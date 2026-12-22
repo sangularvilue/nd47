@@ -15,6 +15,8 @@ export class GeoBuilder {
     this.col.push(...color, ...color, ...color);
   }
   quad(a, b, c, d, ua, ub, uc, ud, color) { this.tri(a, b, c, ua, ub, uc, color); this.tri(a, c, d, ua, uc, ud, color); }
+  // facade cell frame for every vertex added since the last call: [x, y, z, bay, dx, dz, 0, floor, y0, y1]
+  frame(f) { const c = this.cell || (this.cell = []); while (c.length < this.pos.length / 3 * 10) c.push(...f); }
   get count() { return this.pos.length / 3; }
   build() {
     const g = new THREE.BufferGeometry();
@@ -22,6 +24,7 @@ export class GeoBuilder {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    if (this.cell) { this.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); const pick = (o, n) => { const a = new Float32Array(this.count * n); for (let i = 0; i < this.count; i++) for (let k = 0; k < n; k++) a[i * n + k] = this.cell[i * 10 + o + k]; return new THREE.BufferAttribute(a, n); }; g.setAttribute('aOrg', pick(0, 4)); g.setAttribute('aDir', pick(4, 4)); g.setAttribute('aSpan', pick(8, 2)); }
     g.computeBoundingSphere();
     return g;
   }

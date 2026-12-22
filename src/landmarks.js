@@ -1,12 +1,18 @@
 // Hand-modelled Notre Dame landmarks placed on the OSM footprints.
 import * as THREE from 'three';
+import { patch, limestone } from './materials.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GeoBuilder, W, area, centroid, obb, rayRing, capPoly, mulberry } from './geo.js';
 import { addBand } from './world.js';
+import { inGQ } from './godquad.js';
+import { buildLibraryExterior } from './libext.js';
+import { buildGrotto } from './grotto.js';
+import { robedFigure, coachFigure } from './figures.js';
 import { TER, baseOf } from './terrain.js';
 
 const gold = () => new THREE.MeshStandardMaterial({ color: 0xffc94a, metalness: 1, roughness: 0.18, envMapIntensity: 1.6 });
-const stoneM = (c = 0xe6dcc6) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
+const stoneM = (c = 0xe6dcc6) => limestone(new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
 const brickM = (T) => new THREE.MeshStandardMaterial({ map: T.facade[0].map, roughnessMap: T.facade[0].mask, roughness: 1 });
 const find = (data, n) => data.buildings.find((b) => b.n === n);
 const shadow = (o) => { o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
@@ -17,113 +23,17 @@ export function buildLandmarks(data, T, scene, world) {
   const L = {};
   // ---------- Golden Dome (Main Building) ----------
   {
-    const b = find(data, 'Main Building');
-    const c = centroid(b.o);
-    const g = new THREE.Group();
-    const base = b.h + 5; // wall + mansard
-    const drumM = new THREE.MeshStandardMaterial({ color: 0xf0e8d6, roughness: 0.7 });
-    // square base block, then octagonal-ish drum with columns
-    put(g, new THREE.Mesh(new THREE.BoxGeometry(22, 4, 22), drumM)).position.y = base + 2;
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 10, 8, 32, 1, true), brickM(T));
-    drum.material.map = T.facade[0].map.clone(); drum.material.map.repeat.set(10, 2); drum.material.side = THREE.DoubleSide;
-    drum.position.y = base + 8; g.add(drum);
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 8, 8), drumM);
-      col.position.set(Math.cos(a) * 10.4, base + 8, Math.sin(a) * 10.4); g.add(col);
-    }
-    put(g, new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.9, 32), drumM)).position.y = base + 12.4;
-    // gilded dome (slightly ogival)
-    const pts = [];
-    for (let i = 0; i <= 24; i++) { const t = i / 24; const a = t * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * 10.2 * (1 - 0.05 * t), base + 12.8 + Math.sin(a) * 13.5 * (1 + 0.08 * t * t))); }
-    const dome = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), gold());
-    g.add(dome);
-    // ribs
-    for (let i = 0; i < 16; i++) {
-      const rib = new THREE.Mesh(new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p.x + 0.12, p.y)), 1, (i / 16) * Math.PI * 2, 0.04), gold());
-      g.add(rib);
-    }
-    // lantern + Mary statue (the top of the statue is ~57 m / 187 ft)
-    const lt = base + 12.8 + 14.4;
-    put(g, new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.4, 4.6, 16), gold())).position.y = lt + 2.3;
-    put(g, new THREE.Mesh(new THREE.SphereGeometry(2.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), gold())).position.y = lt + 4.6;
-    const mary = new THREE.Group();
-    const robe = new THREE.Mesh(new THREE.ConeGeometry(0.95, 4.2, 12), gold()); robe.position.y = 2.1; mary.add(robe);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8), gold()); head.position.y = 4.5; mary.add(head);
-    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.08, 6, 24), gold()); crown.position.y = 4.9; crown.rotation.x = Math.PI / 2; mary.add(crown);
-    for (let i = 0; i < 12; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), gold()); const a = (i / 12) * Math.PI * 2; s.position.set(Math.cos(a) * 0.75, 4.95, Math.sin(a) * 0.75); mary.add(s); }
-    mary.position.y = lt + 6.4; g.add(mary);
-    at(g, c[0], c[1]); g.position.y = baseOf(b); shadow(g); scene.add(g);
-    L.dome = { x: c[0], y: c[1], top: lt + 11.5 };
-    // front portico + steps on the south face
-    const o = obb(b.o);
-    const por = new THREE.Group();
-    put(por, new THREE.Mesh(new THREE.BoxGeometry(16, 1.8, 10), stoneM())).position.set(0, 0.9, 0);
-    for (let i = 0; i < 4; i++) put(por, new THREE.Mesh(new THREE.BoxGeometry(16 - i * 1.2, 0.45, 2), stoneM())).position.set(0, 0.2 + i * 0.45, 6 + (3 - i) * 0.8);
-    const minY = Math.min(...b.o.map((p) => p[1]));
-    at(por, c[0], minY - 4); por.position.y = baseOf(b); shadow(por); scene.add(por);
+    // the building, Dome and statue themselves are the hand-built models in godquad.js
+    const b = find(data, 'Main Building'), c = centroid(b.o); L.dome = { x: c[0], y: c[1], top: 62 };
+  }
+  // ---------- Basilica of the Sacred Heart ----------
+  {
+    const b = find(data, 'Basilica of the Sacred Heart'), o = obb(b.o), s = o.u[1] < 0 ? 1 : -1; // steeple at the south end of the long axis
+    L.basilica = { x: o.c[0] + o.u[0] * s * (o.hu - 4), y: o.c[1] + o.u[1] * s * (o.hu - 4) };
   }
 
-  // ---------- Basilica of the Sacred Heart spire (230 ft) ----------
-  {
-    const b = find(data, 'Basilica of the Sacred Heart');
-    const o = obb(b.o);
-    // steeple at the south end of the long axis
-    const s = o.u[1] < 0 ? 1 : -1;
-    const p = [o.c[0] + o.u[0] * s * (o.hu - 4), o.c[1] + o.u[1] * s * (o.hu - 4)];
-    const g = new THREE.Group();
-    const bm = brickM(T); bm.map = T.facade[0].map.clone(); bm.map.repeat.set(3, 10);
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(8.5, 38, 8.5), bm); tower.position.y = 19; g.add(tower);
-    for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.7, 7, 6), stoneM()); pin.position.set(dx * 4.1, 41.5, dz * 4.1); g.add(pin);
-    }
-    const belfry = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 6, 8), stoneM(0xd8cdb4)); belfry.position.y = 41; g.add(belfry);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(3.9, 25, 8), new THREE.MeshStandardMaterial({ color: 0x3e464a, roughness: 0.55, metalness: 0.3 }));
-    spire.position.y = 44 + 12.5; g.add(spire);
-    const cross = new THREE.Group();
-    cross.add(new THREE.Mesh(new THREE.BoxGeometry(0.25, 3, 0.25), gold()));
-    put(cross, new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.25, 0.25), gold())).position.y = 0.5;
-    cross.position.y = 70; g.add(cross);
-    g.rotation.y = -Math.atan2(o.u[1], o.u[0]);
-    at(g, p[0], p[1]); g.position.y = baseOf(b); shadow(g); scene.add(g);
-    L.basilica = { x: p[0], y: p[1] };
-    // rose window on the south facade
-    const rose = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), new THREE.MeshStandardMaterial({ color: 0x31244f, emissive: 0x3a1e5a, emissiveIntensity: 0.6, roughness: 0.2 }));
-    rose.position.set(p[0] + o.u[0] * s * 4.3, 22 + baseOf(b), -(p[1] + o.u[1] * s * 4.3));
-    rose.rotation.y = -Math.atan2(o.u[1], o.u[0]) + (s > 0 ? Math.PI / 2 : -Math.PI / 2);
-    scene.add(rose);
-  }
-
-  // ---------- Hesburgh Library tower + Word of Life mural ----------
-  {
-    const tower = data.buildings.find((b) => b.id === 1185999646);
-    if (tower) {
-      // south-facing edge with the longest length gets the mural
-      let best = null;
-      const r = tower.o;
-      for (let i = 0; i < r.length; i++) {
-        const a = r[i], c = r[(i + 1) % r.length];
-        const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-        const n = [(c[1] - a[1]) / len, -(c[0] - a[0]) / len]; // outward normal for CCW
-        const score = -n[1] * len;
-        if (!best || score > best.score) best = { a, c, len, n, score };
-      }
-      if (data.libDoor) { const d = data.libDoor; best = { a: d.a, c: d.c, len: d.faceLen, n: d.out }; }
-      const mw = Math.min(best.len * 0.72, 21), mh = 41;
-      const mid = [(best.a[0] + best.c[0]) / 2 + best.n[0] * 0.15, (best.a[1] + best.c[1]) / 2 + best.n[1] * 0.15];
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshStandardMaterial({ map: T.mural, roughness: 0.7 }));
-      m.position.set(mid[0], tower.h - mh / 2 - 2.5 + baseOf(tower), -mid[1]);
-      m.rotation.y = Math.atan2(best.n[0], -best.n[1]) + Math.PI;
-      m.rotation.y = Math.atan2(best.n[0], best.n[1] * -1);
-      // PlaneGeometry faces +z; rotate so it faces the outward normal (world (nx, 0, -ny))
-      m.lookAt(m.position.x + best.n[0], m.position.y, m.position.z - best.n[1]);
-      m.receiveShadow = true; scene.add(m);
-      // frame
-      const fr = new THREE.Mesh(new THREE.BoxGeometry(mw + 1.2, mh + 1.2, 0.2), stoneM(0xb8ad9c));
-      fr.position.copy(m.position); fr.quaternion.copy(m.quaternion); fr.translateZ(-0.12); scene.add(fr);
-      L.mural = { x: mid[0], y: mid[1] };
-    }
-  }
+  // ---------- Hesburgh Library: tower, podium and the Word of Life mural ----------
+  if (data.libDoor) { buildLibraryExterior(data, scene, T); const f = data.libDoor.face; L.mural = { x: f[0], y: f[1] }; }
 
   // ---------- Notre Dame Stadium bowl ----------
   {
@@ -148,49 +58,51 @@ export function buildLandmarks(data, T, scene, world) {
   // ---------- Grotto of Our Lady of Lourdes ----------
   {
     const p = data.pois.find((q) => /Grotto/.test(q.n));
-    // it is cut into the slope below the Basilica and opens away from it, toward St. Mary's Lake
-    const bas = find(data, 'Basilica of the Sacred Heart');
-    if (p) L.grotto = buildGrotto(p.p, scene, world, bas ? Math.atan2(p.p[0] - bas.c[0], -(p.p[1] - bas.c[1])) : Math.PI / 4, T);
+    // the lidar has the rock face at x = -98, 27 m long, looking due west over a level court
+    if (p) L.grotto = buildGrotto([-98.4, 2.8], scene, world, -Math.PI / 2, T);
   }
 
   // ---------- Clarke Memorial Fountain ("Stonehenge") ----------
   {
     const a = data.areas.find((q) => q.n === 'Clark Memorial Fountain');
     if (a) {
-      const c = centroid(a.o), g = new THREE.Group(), sm = stoneM(0xd9cfbb);
+      const c = centroid(a.o), g = new THREE.Group(), sm = stoneM(0xb5a88f);
       for (let k = 0; k < 4; k++) {
         const arm = new THREE.Group();
-        const s1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 7, 1.4), sm); s1.position.set(-2.4, 3.5, 7); arm.add(s1);
-        const s2 = s1.clone(); s2.position.x = 2.4; arm.add(s2);
-        const top = new THREE.Mesh(new THREE.BoxGeometry(7, 1.3, 1.6), sm); top.position.set(0, 7.6, 7); arm.add(top);
+        // coursed limestone piers and a jointed lintel
+        const bl = (w, h, d, x, y, z) => { const m = put(arm, new THREE.Mesh(new RoundedBoxGeometry(w - 0.012, h - 0.012, d - 0.012, 1, 0.018), sm)); m.position.set(x, y, z); };
+        for (const x of [-2.4, 2.4]) { for (let r = 0; r < 7; r++) { if (r % 2) { bl(0.7, 1, 1.4, x - 0.35, r + 0.5, 7); bl(0.7, 1, 1.4, x + 0.35, r + 0.5, 7); } else { bl(1.4, 1, 0.7, x, r + 0.5, 6.65); bl(1.4, 1, 0.7, x, r + 0.5, 7.35); } } bl(1.6, 0.22, 1.6, x, 7.05, 7); }
+        for (const x of [-2.33, 0, 2.33]) bl(2.33, 1.25, 1.6, x, 7.78, 7); bl(7.25, 0.2, 1.8, 0, 8.5, 7);
         arm.rotation.y = (k * Math.PI) / 2 + Math.PI / 4; g.add(arm);
       }
       const sph = new THREE.Mesh(new THREE.SphereGeometry(1.6, 24, 16), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, roughness: 0.3, metalness: 0.1 }));
       sph.position.y = 2.4; g.add(sph);
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, 1.2, 16), sm); ped.position.y = 0.6; g.add(ped);
-      at(g, c[0], c[1], 0.1); shadow(g); scene.add(g);
+      // jets: arcs of water breaking into beads, from a ring round the sphere and from the foot of each pier
+      const drops = [], r = mulberry(5), jet = (x, z, vx, vz, vy, n) => { const T2 = 2 * vy / 9.8; for (let i = 0; i < n; i++) { const t = T2 * i / n, k = 0.03 + 0.05 * (i / n) * r(); drops.push([x + vx * t + (r() - 0.5) * k * 2, vy * t - 4.9 * t * t, z + vz * t + (r() - 0.5) * k * 2, k]); } };
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; jet(Math.cos(a) * 4.2, Math.sin(a) * 4.2, -Math.cos(a) * 1.7, -Math.sin(a) * 1.7, 6.4, 90); }
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; for (const o of [-1.2, 0, 1.2]) jet(Math.sin(a) * 7 + Math.cos(a) * o, Math.cos(a) * 7 - Math.sin(a) * o, 0, 0, 7.6, 110); }
+      const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0xe8f1f4, roughness: 0.08, transparent: true, opacity: 0.55, envMapIntensity: 1.6 }), drops.length), m4 = new THREE.Matrix4(); drops.forEach(([x, y, z, k], i) => im.setMatrixAt(i, m4.makeScale(k, k * 2.6, k).setPosition(x, y, z)));
+      at(g, c[0], c[1], 0.1); shadow(g); g.add(im); scene.add(g);
     }
   }
 
   // ---------- statues on pedestals ----------
   {
-    const bronze = new THREE.MeshStandardMaterial({ color: 0x4c3a24, metalness: 0.8, roughness: 0.45 });
-    const white = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.6 });
-    for (const p of data.pois) {
-      if (p.k !== 'art' || p.n === 'The Word of Life Mural') continue;
-      const g = new THREE.Group();
-      const isSacredHeart = Math.hypot(p.p[0] - 23.5, p.p[1] + 132.4) < 2;
-      const mat = isSacredHeart ? bronze : /Rockne|Holtz|Leahy/.test(p.n) ? bronze : Math.random() < 0.5 ? white : bronze;
-      const lime = new THREE.MeshStandardMaterial({ color: 0xb9ae98, roughness: 0.85 });
-      for (const [w, h, y] of [[3.2, 0.35, 0.17], [2.7, 0.3, 0.5], [1.9, 2.1, 1.7], [2.3, 0.3, 2.9]]) put(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, w), lime)).position.y = y;
-      const robe = new THREE.LatheGeometry([[0.55, 0], [0.5, 0.4], [0.4, 1.2], [0.36, 1.7], [0.42, 2.0], [0.2, 2.25], [0, 2.3]].map(([r, y]) => new THREE.Vector2(r, y)), 18);
-      { const p = robe.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j), z = p.getZ(j), a = Math.atan2(z, x), k = 1 + 0.05 * Math.sin(a * 9) * (1 - p.getY(j) / 2.3); p.setXYZ(j, x * k, p.getY(j), z * k); } robe.computeVertexNormals(); }
-      const body = new THREE.Mesh(robe, mat); body.position.y = 3.05; g.add(body);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), mat); head.scale.set(0.9, 1.1, 1); head.position.y = 5.55; g.add(head);
-      if (isSacredHeart) for (const s of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.9, 4, 8), mat); arm.position.set(s * 0.55, 4.75, 0.12); arm.rotation.z = s * 1.05; arm.rotation.x = -0.25; g.add(arm); }
-      bronze.color.set(0x3d2e1c); bronze.metalness = 0.85; bronze.roughness = 0.38;
+    const bronze = limestone(new THREE.MeshStandardMaterial({ color: 0x4a3823, metalness: 0.82, roughness: 0.42, side: THREE.DoubleSide })), marble = limestone(new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.55, side: THREE.DoubleSide })), lime = stoneM(0xb9ae98), steel = new THREE.MeshStandardMaterial({ color: 0x8a5038, metalness: 0.5, roughness: 0.7, side: THREE.DoubleSide });
+    data.pois.forEach((p, k) => {
+      if (p.k !== 'art' || p.n === 'The Word of Life Mural' || inGQ(p.p[0], p.p[1])) return;
+      const g = new THREE.Group(), coach = /Rockne|Holtz|Leahy/.test(p.n), plinth = (rows) => { let y = 0; for (const [w, h] of rows) { put(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, w), lime)).position.y = y + h / 2; y += h; } return y; };
+      if (p.p[1] < -950) { // sculpture park: plain abstract stand-ins, not likenesses of the named works
+        const y = plinth([[1.9, 0.18]]), r = mulberry(k + 11), pts = Array.from({ length: 6 }, (_, i) => new THREE.Vector3(Math.cos(i * 1.5 + r() * 2) * (0.5 + r() * 0.6), y + 0.1 + i * 0.5, Math.sin(i * 1.5 + r() * 2) * (0.4 + r() * 0.4)));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.09 + r() * 0.08, 14), k % 2 ? steel : bronze));
+      } else if (coach) { const y = plinth([[2.4, 0.16], [1.7, 0.7], [1.85, 0.1]]); put(g, coachFigure(bronze, { height: 2.3, cap: /Holtz/.test(p.n) })).position.y = y; }
+      else if (Math.hypot(p.p[0] - 412.7, p.p[1] + 119.8) < 1) { // Fathers Hesburgh and Joyce, side by side on a low granite base, facing the pool
+        put(g, new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 1.5), new THREE.MeshStandardMaterial({ color: 0x7d6d66, roughness: 0.5 }))).position.y = 0.16; const green = new THREE.MeshStandardMaterial({ color: 0x33403a, metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }); for (const [x, h, t] of [[-0.55, 1.95, 0.25], [0.55, 1.9, -0.3]]) { const f = put(g, coachFigure(green, { height: h })); f.position.set(x, 0.32, 0); f.rotation.y = t; } }
+      else if (/Holy Family/.test(p.n)) { const y = plinth([[2.6, 0.2], [2.1, 0.55]]); for (const [x, z, h, o] of [[-0.42, 0, 1.85, { veil: false }], [0.42, 0, 1.68, { arms: 'model' }], [0.02, 0.42, 1.05, { veil: false }]]) put(g, robedFigure(marble, { height: h, ...o })).position.set(x, y + 0.07, z); }
+      else { const y = plinth([[2.2, 0.2], [1.5, 0.12], [1.15, 1.25], [1.35, 0.14]]); put(g, robedFigure(k % 2 ? marble : bronze, { height: 2.1, arms: k % 3 ? 'open' : 'raised', veil: k % 2 === 1 })).position.y = y + 0.08; }
       at(g, p.p[0], p.p[1], 0); shadow(g); scene.add(g);
-    }
+    });
   }
 
   // ---------- water tower ----------
@@ -217,6 +129,41 @@ export function buildLandmarks(data, T, scene, world) {
   return L;
 }
 
+// Outer wall of the bowl as masonry: the same 8 m bays and three storeys as before, now with openings cut through a
+// 1.1 m thick wall, limestone arch rings with keystones, sills, belt courses and a lit concourse wall behind.
+function arcade(arc, ro, P, top, { wall, stone, dark }) {
+  const total = arc[arc.length - 1], bays = Math.round(total / 8), bw = total / bays, fh = top / 3, WALL = [1, 1, 1], S = [1, 1, 1], S2 = [0.82, 0.82, 0.82];
+  let seg = 0;
+  const at3 = (s, h, d = 0) => { s = Math.min(total - 1e-6, Math.max(0, s)); if (s < arc[seg]) seg = 0; while (arc[seg + 1] < s) seg++; const f = (s - arc[seg]) / (arc[seg + 1] - arc[seg]), i = seg, a = P(i, ro[i] - d, h), b = P(i + 1, ro[i + 1] - d, h); return [a[0] + (b[0] - a[0]) * f, h, a[2] + (b[2] - a[2]) * f]; };
+  const q = (g, x0, y0, x1, y1, x2, y2, x3, y3, d, c) => g.quad(at3(x0, y0, d), at3(x1, y1, d), at3(x2, y2, d), at3(x3, y3, d), [x0 / 1.6, y0 / 1.6], [x1 / 1.6, y1 / 1.6], [x2 / 1.6, y2 / 1.6], [x3 / 1.6, y3 / 1.6], c);
+  const jamb = (g, x0, y0, x1, y1, d0, d1, c) => g.quad(at3(x0, y0, d0), at3(x0, y0, d1), at3(x1, y1, d1), at3(x1, y1, d0), [0, y0 / 1.6], [(d1 - d0) / 1.6, y0 / 1.6], [(d1 - d0) / 1.6, y1 / 1.6], [0, y1 / 1.6], c);
+  const block = (x0, x1, y0, y1, out, c = S) => { q(stone, x0, y0, x1, y0, x1, y1, x0, y1, -out, c); jamb(stone, x0, y1, x1, y1, -out, 0, c); jamb(stone, x0, y0, x1, y0, -out, 0, S2); jamb(stone, x0, y0, x0, y1, -out, 0, c); jamb(stone, x1, y0, x1, y1, -out, 0, c); };
+  const R = 1.75, SP = 3.7, N = 14, TH = 1.1;
+  for (let k = 0; k < bays; k++) for (let f = 0; f < 3; f++) {
+    const x0 = k * bw, xm = x0 + bw / 2, x1 = x0 + bw, y0 = f * fh, l = xm - R, r = xm + R, ys = y0 + SP, w0 = y0 + 6.35, w1 = y0 + 7.95, foot = f ? y0 + 1.05 : y0;
+    q(wall, x0, y0, l, y0, l, y0 + fh, x0, y0 + fh, 0, WALL); q(wall, r, y0, x1, y0, x1, y0 + fh, r, y0 + fh, 0, WALL);
+    if (f) { q(wall, l, y0, r, y0, r, foot, l, foot, 0, WALL); jamb(stone, l, foot, r, foot, 0, TH, S); block(l - 0.25, r + 0.25, foot - 0.22, foot, 0.12); }
+    jamb(wall, l, foot, l, ys, 0, TH, WALL); jamb(wall, r, foot, r, ys, 0, TH, WALL);
+    for (let i = 0; i < N; i++) {
+      const a0 = Math.PI * (1 - i / N), a1 = Math.PI * (1 - (i + 1) / N), A = [xm + Math.cos(a0) * R, ys + Math.sin(a0) * R], B = [xm + Math.cos(a1) * R, ys + Math.sin(a1) * R], O = 1 + 0.42 / R, key = i === N / 2 || i === N / 2 - 1;
+      q(wall, ...A, ...B, B[0], w0, A[0], w0, 0, WALL); jamb(stone, ...A, ...B, -0.08, TH, S2);
+      const C = [xm + Math.cos(a1) * R * O, ys + Math.sin(a1) * R * O], D = [xm + Math.cos(a0) * R * O, ys + Math.sin(a0) * R * O], v = 0.9 + 0.1 * ((i * 7 + k * 3) % 5) / 4; if (!key) { q(stone, ...A, ...B, ...C, ...D, -0.08, [v, v, v]); jamb(stone, ...D, ...C, -0.08, 0, S); }
+    }
+    block(xm - 0.3, xm + 0.3, ys + R - 0.05, ys + R + 0.68, 0.18); block(l - 0.42, l + 0.02, ys - 0.28, ys, 0.12); block(r - 0.02, r + 0.42, ys - 0.28, ys, 0.12);
+    // square opening over the arch
+    const ww = 1.05; q(wall, l, w0, xm - ww, w0, xm - ww, w1, l, w1, 0, WALL); q(wall, xm + ww, w0, r, w0, r, w1, xm + ww, w1, 0, WALL); q(wall, l, w1, r, w1, r, y0 + fh, l, y0 + fh, 0, WALL);
+    jamb(wall, xm - ww, w0, xm - ww, w1, 0, 0.6, WALL); jamb(wall, xm + ww, w0, xm + ww, w1, 0, 0.6, WALL); jamb(stone, xm - ww, w0, xm + ww, w0, 0, 0.6, S); jamb(stone, xm - ww, w1, xm + ww, w1, 0, 0.6, S2);
+    block(xm - ww - 0.2, xm + ww + 0.2, w0 - 0.18, w0, 0.1); block(xm - ww - 0.2, xm + ww + 0.2, w1, w1 + 0.3, 0.07);
+    q(dark, xm - ww, w0, xm + ww, w0, xm + ww, w1, xm - ww, w1, 0.6, [0.12, 0.13, 0.15]);
+    // concourse seen through the arch: back wall, floor, soffit, and an iron rail or gate
+    q(dark, x0, y0, x1, y0, x1, y0 + 8.4, x0, y0 + 8.4, 5.2, [0.75, 0.72, 0.66]); jamb(dark, x0, foot > y0 ? y0 + 0.02 : y0 + 0.02, x1, y0 + 0.02, TH, 5.2, [0.6, 0.6, 0.6]); jamb(dark, x0, y0 + 8.4, x1, y0 + 8.4, TH, 5.2, [0.35, 0.34, 0.32]);
+    const ir = [0.06, 0.06, 0.065], h = f ? foot + 0.75 : y0 + 2.5; for (const y of f ? [foot + 0.12, h] : [y0 + 0.15, y0 + 1.3, h]) q(dark, l, y, r, y, r, y + 0.06, l, y + 0.06, 0.55, ir); for (let i = 1; i < 22; i++) { const x = l + (r - l) * i / 22; q(dark, x - 0.014, y0 + (f ? 1.1 : 0.05), x + 0.014, y0 + (f ? 1.1 : 0.05), x + 0.014, h, x - 0.014, h, 0.55, ir); }
+    // pilaster strip between bays, belt courses
+    if (!f) { block(x0, l, 0, 0.75, 0.16); block(r, x1, 0, 0.75, 0.16); }
+    block(x0, x1, y0 + fh - 0.5, y0 + fh - 0.12, 0.14); block(x0, x1, y0 + fh - 0.12, y0 + fh, 0.26);
+  }
+}
+
 function buildStadium(b, T, scene) {
   const outer = b.o, inner = b.hl[0];
   const c = centroid(inner || outer);
@@ -229,6 +176,8 @@ function buildStadium(b, T, scene) {
     ri.push(inner ? rayRing(c, t, inner) : 60); ro.push(rayRing(c, t, outer));
   }
   const P = (i, r, h) => { const t = (i / N) * Math.PI * 2; return [c[0] + Math.cos(t) * r, h, -(c[1] + Math.sin(t) * r)]; };
+  const arc = [0], arcStone = new GeoBuilder(), arcDark = new GeoBuilder();
+  let run = 0; // distance along the outer wall, so bays keep their width around the curve
   const frac = 0.9; // stands occupy inner..90% of outer
   for (let i = 0; i < N; i++) {
     for (let k = 0; k < rows; k++) {
@@ -237,8 +186,8 @@ function buildStadium(b, T, scene) {
       const r0b = ri[i + 1] + (ro[i + 1] * frac - ri[i + 1]) * f0, r1b = ri[i + 1] + (ro[i + 1] * frac - ri[i + 1]) * f1;
       const h0 = innerY + (top - 3 - innerY) * f0, h1 = innerY + (top - 3 - innerY) * f1;
       // riser (vertical) then tread
-      riser.quad(P(i, r0a, h0), P(i + 1, r0b, h0), P(i + 1, r0b, h1), P(i, r0a, h1), [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1]);
-      const u0 = (i / N) * 16, u1 = ((i + 1) / N) * 16;
+      const u0 = (i / N) * 16, u1 = ((i + 1) / N) * 16, v0 = (k % 4) / 4, v1 = v0 + 0.25;
+      riser.quad(P(i, r0a, h0), P(i + 1, r0b, h0), P(i + 1, r0b, h1), P(i, r0a, h1), [u0, v0], [u1, v0], [u1, v1], [u0, v1], [1, 1, 1]);
       tread.quad(P(i + 1, r0b, h1), P(i, r0a, h1), P(i, r1a, h1), P(i + 1, r1b, h1), [u1, (k % 4) / 4], [u0, (k % 4) / 4], [u0, (k % 4 + 1) / 4], [u1, (k % 4 + 1) / 4], [1, 1, 1]);
     }
     // concourse ring at top
@@ -247,18 +196,20 @@ function buildStadium(b, T, scene) {
     // parapet
     concourse.quad(P(i, ra, top - 3), P(i + 1, rb, top - 3), P(i + 1, rb, top - 1.9), P(i, ra, top - 1.9), [0, 0], [1, 0], [1, 1], [0, 1], [0.8, 0.8, 0.8]);
     // field wall (lower bowl front)
-    riser.quad(P(i, ri[i], fieldY), P(i + 1, ri[i + 1], fieldY), P(i + 1, ri[i + 1], innerY), P(i, ri[i], innerY), [0, 0], [1, 0], [1, 1], [0, 1], [0.3, 0.35, 0.5]);
+    concourse.quad(P(i, ri[i], fieldY), P(i + 1, ri[i + 1], fieldY), P(i + 1, ri[i + 1], innerY), P(i, ri[i], innerY), [0, 0], [1, 0], [1, 1], [0, 1], [0.3, 0.35, 0.5]);
     // outer brick wall
     const seg = Math.hypot(Math.cos(((i + 1) / N) * 6.283) * ro[i + 1] - Math.cos((i / N) * 6.283) * ro[i], Math.sin(((i + 1) / N) * 6.283) * ro[i + 1] - Math.sin((i / N) * 6.283) * ro[i]);
-    const uA = (i * seg) / 8;
-    wall.quad(P(i + 1, ro[i + 1], 0), P(i, ro[i], 0), P(i, ro[i], top), P(i + 1, ro[i + 1], top), [uA + seg / 8, 0], [uA, 0], [uA, top / 9], [uA + seg / 8, top / 9], [1, 1, 1]);
+    run += seg; arc.push(run);
     wall.quad(P(i, ro[i], top), P(i, ro[i] - 0.4, top), P(i + 1, ro[i + 1] - 0.4, top), P(i + 1, ro[i + 1], top), [0, 0], [0, 0], [0, 0], [0, 0], [1, 1, 1]);
   }
+  arcade(arc, ro, P, top, { wall, stone: arcStone, dark: arcDark });
   const mats = [
-    [tread, new THREE.MeshStandardMaterial({ map: T.crowd, roughness: 0.9 })],
-    [riser, new THREE.MeshStandardMaterial({ color: 0x9aa0a8, vertexColors: true, roughness: 0.6, metalness: 0.4 })],
-    [wall, new THREE.MeshStandardMaterial({ map: T.facade[6].map, roughnessMap: T.facade[6].mask, roughness: 1, side: THREE.DoubleSide })],
-    [concourse, new THREE.MeshStandardMaterial({ color: 0xbfb8a8, vertexColors: true, roughness: 0.9 })],
+    [tread, new THREE.MeshStandardMaterial({ map: T.crowd, roughness: 0.9, side: THREE.DoubleSide })],
+    [riser, new THREE.MeshStandardMaterial({ map: T.crowd, roughness: 0.9, side: THREE.DoubleSide })],
+    [wall, T.bareBrick],
+    [arcStone, limestone(new THREE.MeshStandardMaterial({ color: 0xbfb093, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }))],
+    [arcDark, patch(new THREE.MeshStandardMaterial({ color: 0x8a8070, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), 'concourse', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(0.34, 0.25, 0.15);'); })],
+    [concourse, new THREE.MeshStandardMaterial({ color: 0xbfb8a8, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })],
   ];
   const g = new THREE.Group();
   for (const [gb, m] of mats) { const mesh = new THREE.Mesh(gb.build(), m); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); }
@@ -294,74 +245,6 @@ function buildStadium(b, T, scene) {
   g.position.y = baseOf(b);
   scene.add(g);
   return { x: c[0], y: c[1], group: g };
-}
-
-function buildGrotto(p, scene, world, facing, T) {
-  const g = new THREE.Group();
-  const rng = mulberry(7);
-  const rs = T.scan?.gray_rocks;
-  const rockM = new THREE.MeshStandardMaterial(rs ? { ...T.scan.set('gray_rocks', 1.4), vertexColors: true, color: 0x9a9690 } : { vertexColors: true, roughness: 1 });
-  // Rock face (~13 m wide, 8 m tall) with an arched cave opening, built from stacked boulders
-  const rocks = [];
-  const inOpening = (x, y) => Math.abs(x) < 2.8 && y < 4.8 * Math.sqrt(Math.max(0, 1 - (x / 2.9) ** 2));
-  const addRock = (x, y, z, r) => {
-    const geo = new THREE.IcosahedronGeometry(r, 2);
-    { const p = geo.attributes.position, s1 = rng() * 10; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const k = 1 + 0.16 * Math.sin(x * 3.1 / r + s1) * Math.cos(z * 2.7 / r - s1) + 0.1 * Math.sin(y * 5.3 / r + s1 * 2); p.setXYZ(i, x * k, y * k * 0.8, z * k); } geo.computeVertexNormals(); }
-    geo.scale(1 + rng() * 0.5, 0.65 + rng() * 0.4, 0.8 + rng() * 0.5);
-    geo.rotateY(rng() * 6); geo.rotateZ((rng() - 0.5) * 0.6);
-    geo.translate(x, y, z);
-    const v = 0.55 + rng() * 0.35, tint = rng() < 0.25 ? [0.8, 0.95, 0.65] : [1, 0.96, 0.9];
-    const col = []; for (let i = 0; i < geo.attributes.position.count; i++) col.push(v * tint[0], v * tint[1], v * tint[2]);
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    rocks.push(geo.index ? geo.toNonIndexed() : geo);
-  };
-  for (let y = 0.3; y < 8.5; y += 0.85) for (let x = -6.6; x <= 6.6; x += 0.95) {
-    const xx = x + (rng() - 0.5) * 0.5, yy = y + (rng() - 0.5) * 0.4;
-    const top = 8.2 - (xx / 6.8) ** 2 * 5.5; if (yy > top) continue;
-    if (inOpening(xx, yy)) continue;
-    const z = -0.6 * (xx / 6.6) ** 2 * 3 - (yy / 8) * 1.6;
-    addRock(xx, yy, z, 0.55 + rng() * 0.45);
-  }
-  // cave interior: back wall + ceiling
-  for (let y = 0.3; y < 5; y += 0.8) for (let x = -3; x <= 3; x += 0.9) { addRock(x, y, -3.4 - rng() * 0.3, 0.6 + rng() * 0.3); }
-  for (let x = -3; x <= 3; x += 0.9) for (let z = -3; z <= -0.4; z += 0.9) addRock(x, 4.9 * Math.sqrt(Math.max(0.1, 1 - (x / 3.1) ** 2)) + 0.3, z, 0.6);
-  for (const s of [-1, 1]) for (let y = 0.3; y < 4.5; y += 0.8) for (let z = -3; z <= -0.6; z += 0.9) addRock(s * 3.3, y, z, 0.6 + rng() * 0.2);
-  // earthen hillside behind the rocks
-  const hill = new THREE.Mesh(new THREE.SphereGeometry(9, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4d5a2c, roughness: 1 }));
-  hill.scale.set(1.1, 0.9, 0.6); hill.position.z = -10; g.add(hill);
-  const rock = new THREE.Mesh(mergeGeometries(rocks), rockM); g.add(rock);
-  // statue niche up and to the right
-  const mary = new THREE.Group();
-  const white = new THREE.MeshStandardMaterial({ color: 0xf6f3ec, roughness: 0.5 });
-  { const robe = new THREE.LatheGeometry([[0.34, 0], [0.3, 0.3], [0.22, 0.9], [0.2, 1.25], [0.24, 1.42], [0.12, 1.6], [0, 1.65]].map(([r, y]) => new THREE.Vector2(r, y)), 20);
-    const p = robe.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j), z = p.getZ(j), a = Math.atan2(z, x), k = 1 + 0.06 * Math.sin(a * 11) * (1 - p.getY(j) / 1.65); p.setXYZ(j, x * k, p.getY(j), z * k); } robe.computeVertexNormals();
-    mary.add(new THREE.Mesh(robe, white));
-    const veil = new THREE.SphereGeometry(0.16, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62); const vm = new THREE.Mesh(veil, white); vm.scale.set(1, 1.25, 1); vm.position.y = 1.66; mary.add(vm);
-    for (const s of [-1, 1]) { const hand = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.22, 3, 6), white); hand.position.set(s * 0.05, 1.18, 0.2); hand.rotation.set(-0.7, 0, s * 0.35); mary.add(hand); } }
-  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x5a86c4 })); sash.position.y = 1.0; mary.add(sash);
-  mary.position.set(3.6, 4.6, 0.2); g.add(mary);
-  const niche = new THREE.Mesh(new THREE.CircleGeometry(0.75, 12), new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 1 })); niche.position.set(3.6, 5.4, -0.25); g.add(niche);
-  // candle racks — hundreds of flickering votives
-  const candG = new THREE.CylinderGeometry(0.045, 0.04, 0.1, 8);
-  const candM = new THREE.MeshStandardMaterial({ color: 0x8a1a14, emissive: 0xff5a14, emissiveIntensity: 1.6, roughness: 0.2 }); // red votive glass
-  const n = 420; const inst = new THREE.InstancedMesh(candG, candM, n);
-  const m4 = new THREE.Matrix4();
-  for (let i = 0; i < n; i++) {
-    const row = i % 7, col = (i / 7) | 0, ncol = n / 7;
-    m4.makeTranslation(-2.3 + (col / ncol) * 4.6, 0.3 + row * 0.16, -1.2 - row * 0.28);
-    inst.setMatrixAt(i, m4);
-  }
-  g.add(inst);
-  const glow = new THREE.PointLight(0xff8a3a, 6, 12, 2); glow.position.set(0, 1.5, -2); g.add(glow);
-  // kneelers
-  const woodM = new THREE.MeshStandardMaterial({ color: 0x5a3d26, roughness: 0.8 });
-  for (let i = -2; i <= 2; i++) put(g, new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.4), woodM)).position.set(i * 2.6, 0.25, 3);
-  g.rotation.y = facing;
-  g.position.set(p[0], TER.h(p[0], p[1]) - 0.2, -p[1]);
-  shadow(g); scene.add(g);
-  { const th = facing, P = (x, z) => [p[0] + x * Math.cos(th) + z * Math.sin(th), p[1] - (-x * Math.sin(th) + z * Math.cos(th))];
-    world.colliders.push({ o: [P(-7, -0.3), P(7, -0.3), P(7, -9), P(-7, -9)].reverse(), hl: [], n: 'Grotto' }); }
-  return { x: p[0], y: p[1], candles: inst };
 }
 
 function buildCompound(b, T, scene, world) {

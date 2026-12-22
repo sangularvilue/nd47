@@ -1,6 +1,6 @@
 // Procedural canvas textures. Everything is generated at load so the project ships no image assets.
 import * as THREE from 'three';
-import { facadeND, facadeHouse, facadeCommercial, facadeConcrete, facadeMetal, facadeLibrary, facadeStadium, roofPBR, leafCard, barkTex } from './pbr.js';
+import { facadeND, facadeHouse, facadeCommercial, facadeConcrete, facadeMetal, facadeLibrary, facadeStadium, facadeModern, facadeSash, sidingPBR, woodPBR, roofPBR, leafCard, barkTex } from './pbr.js';
 
 let seed = 1;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -44,7 +44,7 @@ function groundTex(kind) {
   const S = 512;
   const [c, g] = canvas(S);
   const P = {
-    lawn: ['#5a7a34', 0.22], grass: ['#5f8436', 0.2], wood: ['#4d4a2c', 0.35], meadow: ['#7b8446', 0.3], golf: ['#4f8a38', 0.14],
+    lawn: ['#5a7a34', 0.22], grass: ['#5f8436', 0.2], wood: ['#4d4a2c', 0.35], meadow: ['#7b8446', 0.3],
     residential: ['#607c3a', 0.25], farm: ['#6f6a3e', 0.3], cemetery: ['#5a7a38', 0.2], base: ['#5d7836', 0.26],
   }[kind] || ['#5d7836', 0.25];
   noiseFill(g, S, S, P[0], P[1], 26000, 2.5);
@@ -127,41 +127,6 @@ function crowdTex() {
   return tex(c);
 }
 // "Word of Life" mosaic (134 ft tall, south face of the library tower) — a stylised homage, not a copy.
-function muralTex() {
-  const W = 512, Hh = 1024; const [c, g] = canvas(W, Hh);
-  const stones = ['#b98f63', '#8c6a4f', '#d2b48c', '#6e4a36', '#a0522d', '#c9a67a', '#4b5d6b', '#8b9aa3', '#e2cfa8', '#5c3b2a'];
-  for (let y = 0; y < Hh; y += 8) for (let x = 0; x < W; x += 8) { g.fillStyle = stones[(rnd() * stones.length) | 0]; g.fillRect(x + 0.5, y + 0.5, 7, 7); }
-  // rows of saints/scholars in the lower two thirds
-  for (let row = 0; row < 5; row++) {
-    const y = 520 + row * 95;
-    for (let i = 0; i < 9; i++) {
-      const x = 30 + i * 55 + (row % 2) * 22;
-      g.fillStyle = ['#7a2c1c', '#2c4a6e', '#556b2f', '#5a3a6e', '#8c6d1f'][(i + row) % 5];
-      g.beginPath(); g.moveTo(x, y + 80); g.lineTo(x + 14, y + 18); g.lineTo(x + 28, y + 80); g.fill();
-      g.fillStyle = '#d8b48a'; g.beginPath(); g.arc(x + 14, y + 12, 9, 0, 7); g.fill();
-      g.strokeStyle = '#e8c547'; g.lineWidth = 2; g.beginPath(); g.arc(x + 14, y + 12, 13, 0, 7); g.stroke();
-    }
-  }
-  // central risen Christ with raised arms
-  g.fillStyle = '#efe6d2'; g.beginPath(); g.moveTo(206, 520); g.lineTo(226, 170); g.lineTo(286, 170); g.lineTo(306, 520); g.fill();
-  g.strokeStyle = '#efe6d2'; g.lineWidth = 34; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(236, 190); g.lineTo(150, 110); g.lineTo(120, 30); g.stroke();
-  g.beginPath(); g.moveTo(276, 190); g.lineTo(362, 110); g.lineTo(392, 30); g.stroke();
-  g.fillStyle = '#d4a979'; g.beginPath(); g.arc(256, 140, 30, 0, 7); g.fill();
-  g.strokeStyle = '#e8c547'; g.lineWidth = 8; g.beginPath(); g.arc(256, 140, 46, 0, 7); g.stroke();
-  // pixelate the drawn figures into mosaic tesserae
-  const img = g.getImageData(0, 0, W, Hh), d = img.data;
-  for (let y = 0; y < Hh; y += 8) for (let x = 0; x < W; x += 8) {
-    const i = (y * W + x) * 4; const j = (rnd() - 0.5) * 30;
-    for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 8; xx++) {
-      const k = ((y + yy) * W + x + xx) * 4;
-      if (xx === 7 || yy === 7) { d[k] *= 0.6; d[k + 1] *= 0.6; d[k + 2] *= 0.6; continue; }
-      d[k] = d[i] + j; d[k + 1] = d[i + 1] + j; d[k + 2] = d[i + 2] + j;
-    }
-  }
-  g.putImageData(img, 0, 0);
-  return tex(c, { repeat: false });
-}
 function waterNormals() {
   const S = 256; const [c, g] = canvas(S);
   const h = new Float32Array(S * S);
@@ -205,12 +170,12 @@ function signTex(text, sub = '', bg = '#1d1d1d', fg = '#f5c518') {
 export function makeTextures() {
   reseed(4747);
   return {
-    facade: [facadeND(), facadeHouse(), facadeCommercial(), facadeConcrete(), facadeMetal(), facadeLibrary(), facadeStadium()],
+    facade: [facadeND(), facadeHouse(), facadeCommercial(), facadeConcrete(), facadeMetal(), facadeLibrary(), facadeStadium(), facadeModern(), facadeSash()], siding: sidingPBR(), wood: woodPBR(),
     roof: Object.fromEntries(['slate', 'tile', 'copper', 'shingle', 'flat', 'lead'].map((k) => [k, roofPBR(k)])),
     leaf: leafCard(), bark: barkTex(),
-    ground: Object.fromEntries(['base', 'lawn', 'grass', 'wood', 'meadow', 'golf', 'residential', 'farm', 'cemetery'].map((k) => [k, groundTex(k)])),
+    ground: Object.fromEntries(['base', 'lawn', 'grass', 'wood', 'meadow', 'residential', 'farm', 'cemetery'].map((k) => [k, groundTex(k)])),
     asphalt: asphaltTex(), concrete: concreteTex(), parking: parkingTex(), field: fieldTex(), pitch: pitchTex(),
-    crowd: crowdTex(), mural: muralTex(), waterNormals: waterNormals(), scoreboard: scoreboardTex(),
+    crowd: crowdTex(), waterNormals: waterNormals(), scoreboard: scoreboardTex(),
     sign: signTex,
   };
 }

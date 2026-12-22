@@ -12,12 +12,16 @@ import { loadScans } from './scans.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { buildEzTrees } from './eztrees.js';
+import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
-import { buildWorld } from './world.js';
+import { buildWorld, outskirts } from './world.js';
+import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
+import { prepareGodQuad, buildGodQuad } from './godquad.js';
 import { buildPeople } from './people.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
+import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
 
 const $ = (id) => document.getElementById(id);
@@ -73,14 +77,14 @@ let yaw = 0, pitch = 0.18, camDist = 4.6;
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, leaves, ezTrees, lib, worldObjs = [], footPts = [];
+let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [];
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
   ['God Quad · Sacred Heart', [25, -170], [L.dome.x, L.dome.y]],
-  ['Basilica & Grotto', [L.grotto.x - 14, L.grotto.y + 12], [L.grotto.x, L.grotto.y]],
+  ['Basilica & Grotto', [L.grotto.x - 15, L.grotto.y + 2], [L.grotto.x, L.grotto.y - 1]],
   ["St. Mary's Lake", [-420, 60], [L.dome.x, L.dome.y]],
-  ['Touchdown Jesus', [L.mural.x - 4, L.mural.y - 110], [L.mural.x, L.mural.y]],
+  ['Touchdown Jesus', [L.mural.x + 3.6, L.mural.y - 81], [L.mural.x, L.mural.y]],
   ['Hesburgh Library doors', [L.mural.x, L.mural.y - 14], [L.mural.x, L.mural.y]],
   ['Library Quad · DOE site', [L.doe.x - 10, L.doe.y - 45], [L.doe.x, L.doe.y]],
   ['Nieuwland (physics)', [L.nieuwland.x, L.nieuwland.y - 55], [L.nieuwland.x, L.nieuwland.y]],
@@ -88,7 +92,8 @@ const SPAWNS = () => [
   ['Tailgate lots', [560, -760], [L.stadium.x, L.stadium.y]],
   ['South Quad', [-200, -320], [-384, -332]],
   ['North Quad', [205, 60], [L.dome.x, L.dome.y]],
-  ['Eddy Street', [210, -1180], [L.stadium.x, L.stadium.y]],
+  ['West Quad', [-215, -690], [-190, -560]],
+  ['Moreau Seminary', [-250, 640], [-150, 540]],
 ];
 function spawnAt(i) {
   player.level = null;
@@ -130,24 +135,31 @@ async function init() {
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
   const data = await (await fetch('data/campus.json')).json();
+  await prepareGodQuad(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE;
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
+  T.wordOfLife = T.scan.wordOfLife;
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
   const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-  TER.t = new Terrain(bin.buffer, data.bounds);
+  TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto();
   TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'));
-  data.libDoor = libraryDoor(data);
-  { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.35); }
+  data.libDoor = libraryDoor(data); if (data.libDoor) data.trees.push(...libraryTrees(data.libDoor));
+  { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.04); if (lb && data.libDoor) for (const r of forecourt(data.libDoor)) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
   { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
-  status('Raising 1,500 buildings…'); await tick();
+  status(`Raising ${data.buildings.length.toLocaleString()} buildings…`); await tick();
   T.skipTrees = true;
   world = buildWorld(data, T, scene, { sunDir });
-  status('Growing 8,700 trees (EZ-Tree)…'); await tick();
-  try { ezTrees = await buildEzTrees(data.trees, scene, renderer, quality === 'ultra' ? { nearR: 150, nearMax: 700, res: 320 } : quality === 'high' ? (LITE ? { nearR: 70, nearMax: 160, res: 160, lite: true } : { nearR: 90, nearMax: 320, res: 256 }) : { nearR: 50, nearMax: 120, res: 192 }); console.log('trees', ezTrees.variants.join(' | ')); }
+  // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
+  const survey = LITE ? data.trees.filter((t, i) => t[2] > 0.95 || i % 3 === 0) : data.trees, allTrees = survey.concat(outskirts(data.bounds, LITE ? 2500 : 9000));
+  status(`Growing ${survey.length.toLocaleString()} surveyed trees (EZ-Tree)…`); await tick();
+  try { ezTrees = await buildEzTrees(allTrees, scene, renderer, quality === 'ultra' ? { nearR: 115, nearMax: 420, res: 320 } : quality === 'high' ? (LITE ? { nearR: 55, nearMax: 120, res: 160, lite: true } : { nearR: 75, nearMax: 240, res: 256 }) : { nearR: 45, nearMax: 100, res: 192 }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('ez-tree failed, using fallback trees', e); T.skipTrees = false; }
+  windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 80 : quality === 'high' ? 55 : 24, max: LITE ? 300 : 2600, cast: quality === 'ultra' });
+  status('Building God Quad…'); await tick();
+  gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm, leafTex: T.leaf });
   status('Gilding the Dome…'); await tick();
   L = buildLandmarks(data, T, scene, world);
   void 0;
@@ -155,20 +167,30 @@ async function init() {
   status('Dressing the crowd (Rocketbox avatars)…'); await tick();
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
   status('Filling the lots for kickoff…'); await tick();
-  people = buildPeople(data, world, L, scene, kit, quality === 'ultra' ? { near: 140, nearR: 60, farTris: 1100 } : quality === 'high' ? (LITE ? { near: 40, nearR: 35, farTris: 450, farMax: 2500, density: 0.45 } : { near: 90, nearR: 45, farTris: 800 }) : { near: 40, nearR: 30, farTris: 400 });
+  people = buildPeople(data, world, L, scene, kit, quality === 'ultra' ? { near: 140, nearR: 60, farTris: 1100 } : quality === 'high' ? (LITE ? { lite: true, near: 40, nearR: 35, farTris: 450, farMax: 2500, density: 0.45 } : { near: 90, nearR: 45, farTris: 800 }) : { near: 40, nearR: 30, farTris: 400 });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();
   buildProps(data, scene);
+  undergrowth = buildUndergrowth(data, scene, T, world.draped);
   grass = quality === 'low' ? null : buildGrass(data, scene, LITE ? { patchSize: 26, density: 45 } : undefined);
-  buildUndergrowth(data, scene, T);
   leaves = buildFallingLeaves(scene, T, quality === 'low' ? 300 : 900);
   status('Opening Hesburgh Library…'); await tick();
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   const outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
-  if (lib) outdoor.push({ segs: lib.outdoorSegs });
+  if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
   collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
   hud = buildHud(data, L);
+  $('mapClose').addEventListener('click', () => setMode(prevMode || 'play'));
+  hud.mapInput((x, y) => {
+    if (prevMode === 'drone') { setMode('drone'); drone.set(x, TER.h(x, y) + 60, -y + 90); droneRot.yaw = 0; droneRot.pitch = -0.5; }
+    else {
+      // inside a building or on the water? Take the nearest walk instead
+      let to = [x, y];
+      if (data.buildings.some((b) => inPoly(to, b.o, b.hl)) || world.waterPolys.some((w) => inPoly(to, w.o, w.hl))) { let bd = 1e9; for (const p of footPts) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; to = p; } } }
+      player.level = null; [player.x, player.y] = collider.resolve(to[0], to[1], 0.5); player.speed = 0; setMode('play'); }
+    flash(hud.nameAt(x, y) || 'On foot');
+  });
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
@@ -187,7 +209,7 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
   requestAnimationFrame(loop);
 }
 
@@ -197,7 +219,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && (mode === 'play' || mode === 'drone')) setMode(mode === 'play' ? 'drone' : 'play');
   if (e.code === 'KeyM' && (mode === 'play' || mode === 'drone' || mode === 'map')) setMode(mode === 'map' ? (prevMode || 'play') : 'map');
   if (e.code === 'Tab') { e.preventDefault(); $('mission').classList.toggle('open'); }
-  if (/Digit[1-7]/.test(e.code) && mode !== 'title') tour(+e.code.slice(5));
+  if (/Digit[1-9]/.test(e.code) && mode !== 'title') tour(+e.code.slice(5));
   if (e.target && e.target.tagName === 'INPUT') return;
   if (e.code === 'KeyG' && mode !== 'title') setRefMode(REF_MODES[(REF_MODES.indexOf(gref.mode) + 1) % REF_MODES.length]);
   if (e.code === 'KeyK') openRefPanel();
@@ -219,7 +241,7 @@ const touch = setupTouch({
   onButton: (a) => {
     if (a === 'drone' && (mode === 'play' || mode === 'drone')) setMode(mode === 'play' ? 'drone' : 'play');
     if (a === 'map') setMode(mode === 'map' ? (prevMode || 'play') : 'map');
-    if (a === 'tour') { tourIdx = (tourIdx % 7) + 1; tour(tourIdx); }
+    if (a === 'tour') { tourIdx = (tourIdx % VIEWS().length) + 1; tour(tourIdx); }
     if (a === 'obj') $('mission').classList.toggle('open');
   },
 });
@@ -236,7 +258,7 @@ function setQuality(q) {
   if (grass) grass.mesh.visible = q !== 'low';
   flash('QUALITY: ' + q.toUpperCase());
 }
-function sizeMaps() { const b = $('bigmap'); b.width = innerWidth; b.height = innerHeight; }
+function sizeMaps() { const b = $('bigmap'), k = Math.min(2, devicePixelRatio || 1); b.width = innerWidth * k; b.height = innerHeight * k; if (mode === 'map') hud?.drawBig(); }
 sizeMaps();
 
 let prevMode = null;
@@ -253,17 +275,18 @@ function setMode(m) {
   $('hud').classList.toggle('hidden', m === 'title');
   $('bigmapWrap').classList.toggle('hidden', m !== 'map');
   $('modeTag').textContent = m === 'drone' ? 'DRONE CAMERA — WASD / Space / Ctrl · Shift = fast · F = return to agent' : m === 'play' ? '' : '';
-  if (m === 'map') { document.exitPointerLock?.(); hud.drawBig(player.x, player.y); }
+  if (m === 'map') { document.exitPointerLock?.(); const p = prevMode === 'drone' ? [drone.x, -drone.z, droneRot.yaw] : [player.x, player.y, yaw]; if (hud.view.s) [hud.view.x, hud.view.y] = p; hud.drawBig(...p); }
 }
-// cinematic viewpoints (keys 1–7)
+// cinematic viewpoints (keys 1–9)
 const VIEWS = () => [
   ['The Golden Dome', [L.dome.x + 70, 45, L.dome.y - 110], [L.dome.x, 40, L.dome.y]],
   ['Basilica of the Sacred Heart', [L.basilica.x - 60, 30, L.basilica.y - 70], [L.basilica.x, 40, L.basilica.y]],
   ['Touchdown Jesus', [L.mural.x - 20, 14, L.mural.y - 150], [L.mural.x, 38, L.mural.y]],
   ['Notre Dame Stadium', [L.stadium.x - 260, 140, L.stadium.y - 230], [L.stadium.x, 0, L.stadium.y]],
-  ['The Grotto', [L.grotto.x - 13, 3, L.grotto.y + 10], [L.grotto.x, 2.5, L.grotto.y]],
+  ['The Grotto', [L.grotto.x - 14, 2.4, L.grotto.y + 4], [L.grotto.x, 3, L.grotto.y - 1]],
   ["St. Mary's Lake", [-720, 16, -40], [L.dome.x, 30, L.dome.y]],
   ['Library Quad — DOE facility', [L.doe.x + 30, 50, L.doe.y - 90], [L.doe.x, 5, L.doe.y]],
+  ['South Quad', [-360, 42, -300], [-60, 4, -330]],
 ];
 function setView(p, t) { p = [p[0], p[1] + TER.h(p[0], p[2]), p[2]]; t = [t[0], t[1] + TER.h(t[0], t[2]), t[2]]; drone.set(p[0], p[1], -p[2]); const d = new THREE.Vector3(t[0] - p[0], t[1] - p[1], -(t[2] - p[2])); droneRot.yaw = Math.atan2(-d.x, -d.z); droneRot.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
 function tour(n) { const v = VIEWS()[n - 1]; if (!v) return; if (mode !== 'drone') setMode('drone'); setView(v[1], v[2]); flash(v[0]); camera.fov = 45; camera.updateProjectionMatrix(); }
@@ -280,7 +303,7 @@ const SHOTS = () => [
   [[-760, 12, -60], [-690, 13, -30], [L.dome.x, 34, L.dome.y], 30],
   [[L.stadium.x - 330, 95, L.stadium.y - 160], [L.stadium.x - 250, 80, L.stadium.y - 280], [L.stadium.x, 5, L.stadium.y], 34],
   [[L.basilica.x - 75, 4, L.basilica.y + 25], [L.basilica.x - 60, 6, L.basilica.y + 5], [L.basilica.x, 48, L.basilica.y], 40],
-  [[L.grotto.x - 16, 2.2, L.grotto.y + 14], [L.grotto.x - 11, 2.4, L.grotto.y + 9], [L.grotto.x, 2.8, L.grotto.y], 42],
+  [[L.grotto.x - 18, 2.2, L.grotto.y + 6], [L.grotto.x - 12, 2.2, L.grotto.y + 3], [L.grotto.x, 2.8, L.grotto.y], 42],
 ];
 const tmpV = new THREE.Vector3();
 function loop() {
@@ -333,7 +356,7 @@ function loop() {
   if (lib) lib.update(dt, player, camera.position);
   if (post?.atmo) { const inside = player.level != null && mode !== 'drone';
     hemi.color.set(inside ? 0xfff4e6 : 0x9db6d8); hemi.groundColor.set(inside ? 0xd8cdbb : 0x5e4a30); hemi.intensity = inside ? 1.1 : 0.62; scene.environmentIntensity = inside ? 0.25 : 0.75;
-    post.grade.uniforms.get('exposure').value = inside ? (player.level <= 2 ? 0.66 : 0.52) : 0.46; post.atmo.uniforms.get('uDensity').value = inside ? 0 : 0.0014; post.atmo.uniforms.get('uDebug').value = 0; if (post.rays) post.rays.blendMode.opacity.value = inside ? 0 : 1; }
+    post.grade.uniforms.get('exposure').value = inside ? (player.level <= 2 ? 0.66 : 0.52) : 0.46; post.atmo.uniforms.get('uDensity').value = inside ? 0 : 0.00045; post.atmo.uniforms.get('uDebug').value = 0; if (post.rays) post.rays.blendMode.opacity.value = inside ? 0 : 1; }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt); else animateAgent(agent, player.speed, dt);
   people.update(dt, camera.position);
   if (world.water) world.water.material.uniforms.time.value += dt * 0.5;
@@ -342,6 +365,9 @@ function loop() {
   csm.update();
   if (leaves) { leaves.update(camera.position); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
   if (ezTrees) ezTrees.update(dt, camera.position);
+  if (gq) gq.update(dt, camera.position);
+  if (windows) windows.update(camera.position);
+  if (undergrowth) undergrowth.update(camera.position);
   if (grass) { grass.update(camera.position); if (gref.mode === 'google') grass.mesh.visible = false; }
   skyObj.update(dt, camera.position);
   gref.update();
@@ -394,7 +420,7 @@ function movePlayer(dt) {
   [player.x, player.y] = activeCollider().resolve(player.x, player.y, 0.35);
   // entering / leaving the library through the south doors
   if (lib) {
-    const inside = lib.contains(player.x, player.y);
+    const inside = lib.contains(player.x, player.y, player.level);
     if (inside && player.level == null) setLevel(1);
     else if (!inside && player.level === 1) setLevel(null);
     const near = player.level != null && lib.nearCore(player.x, player.y, player.level);

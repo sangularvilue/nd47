@@ -13,6 +13,8 @@ const VARIANTS = [
   { preset: 'Pine Medium', seed: 77, h: 15, dec: 0 }, { preset: 'Pine Large', seed: 1901, h: 19, dec: 0 },
 ];
 const AUTUMN = [['#6a9a3a', 10], ['#557f2e', 8], ['#86a33c', 7], ['#a8a83a', 6], ['#e0b52c', 10], ['#f0c93e', 7], ['#ee9324', 10], ['#e06a1c', 9], ['#c8401c', 8], ['#a32a1a', 5], ['#b07a30', 3]];
+// named species keep their own October colour
+const SP = { maple: '#c8501f', maplerow: '#d8641e', redmaple: '#a32a1a', oak: '#93702f', elm: '#c9a632', sycamore: '#9a9238', beech: '#b98a35', honeylocust: '#e3bd38', tuliptree: '#e0b52c', horsechestnut: '#a5702a', pear: '#8c3a24', callery: '#6d8a34', magnolia: '#5d7a34', weepbeech: '#a86a2c', purpleleaf: '#5a2630', crabapple: '#b2622c', redbud: '#b9a13a', bluespruce: '#4d6a66' };
 const AT = AUTUMN.reduce((s, a) => s + a[1], 0);
 const pickCol = (r) => { let x = r * AT; for (const [c, w] of AUTUMN) if ((x -= w) <= 0) return c; return AUTUMN[0][0]; };
 const FRAMES = 8;
@@ -88,13 +90,13 @@ function bakeImposter(renderer, V, res) {
 // Cylindrical billboard picking the frame nearest to the view azimuth (shared by colour + shadow passes).
 const BILLBOARD = `
   vec3 ipos = instanceMatrix[3].xyz;
-  float isc = length(instanceMatrix[0].xyz);
+  float isc = length(instanceMatrix[1].xyz), iwd = length(instanceMatrix[0].xyz);
   float iyaw = atan(instanceMatrix[0].z, instanceMatrix[0].x);
   vec2 toCam = cameraPosition.xz - ipos.xz;
   float az = atan(toCam.x, toCam.y) + iyaw;
   float fr = mod(floor(az / 6.2831853 * ${FRAMES}.0 + 0.5), ${FRAMES}.0);
   vec3 right = normalize(vec3(toCam.y, 0.0, -toCam.x));
-  vec3 wp = ipos + right * position.x * uSize.x * isc + vec3(0.0, position.y * uSize.y * isc, 0.0);
+  vec3 wp = ipos + right * position.x * uSize.x * iwd + vec3(0.0, position.y * uSize.y * isc, 0.0);
   vImpUv = vec2((fr + position.x + 0.5) / ${FRAMES}.0, position.y);
 `;
 function imposterMaterial(atlas, size) {
@@ -137,43 +139,45 @@ export async function buildEzTrees(list, scene, renderer, { nearR = 140, nearMax
   for (let i = 0; i < VARIANTS.length; i++) { V.push(buildVariant(VARIANTS[i], i)); await new Promise((r) => setTimeout(r, 0)); }
   const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0);
   const color = new THREE.Color();
+  // Give every tree its species, size and colour first, so each variant's buffers are exactly as long as they need to be
+  const dec = V.filter((v) => v.dec), con = V.filter((v) => !v.dec);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (const v of V) v.n = 0;
+  const trees = list.map((t, i) => {
+    const r = hash1(i * 7 + 13), vs = t[3] ? con : dec, v = vs[(hash1(i * 3 + 5) * vs.length) | 0];
+    const h = t[2] * 16, s = (h / v.hgt) * (0.95 + r * 0.1), wide = h < 9 ? 1.18 : 1;        // t[2] is the measured height / 16 m; young trees are rounder
+    const c = SP[t[4]] ? color.set(SP[t[4]]).offsetHSL((r - 0.5) * 0.03, 0, (r - 0.5) * 0.1).clone() : t[3] ? color.set('#4f7242').offsetHSL(0, 0, (r - 0.5) * 0.08).clone() : color.set(pickCol(hash1(i * 3 + 1))).clone();
+    const gy = TER.h(t[0], t[1]) - 0.15; v.n++;
+    m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(s * wide, s, s * wide));
+    return { x: t[0], y: t[1], v, gy, m: new Float32Array(m4.elements), c };
+  });
   for (const v of V) {
     v.atlas = bakeImposter(renderer, v, res);
-    const cap = list.length;
     v.nearB = new THREE.InstancedMesh(v.branches, v.bark, nearMax); v.nearL = new THREE.InstancedMesh(v.leaves, v.leaf, nearMax);
     v.nearL.instanceMatrix = v.nearB.instanceMatrix;
-    const im = imposterMaterial(v.atlas, [v.w, v.hgt]);
+    const im = imposterMaterial(v.atlas, [v.w, v.hgt]), cap = Math.max(1, v.n);
     v.far = new THREE.InstancedMesh(quad, im.m, cap); v.far.customDepthMaterial = im.d;
     v.far.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
     v.nearL.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(nearMax * 3), 3);
     for (const m of [v.nearB, v.nearL, v.far]) { m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; scene.add(m); }
     v.far.material.userData.instColor = true;
   }
-  const dec = V.filter((v) => v.dec), con = V.filter((v) => !v.dec);
-  const trees = list.map((t, i) => {
-    const r = hash1(i * 7 + 13), vs = t[3] ? con : dec, v = vs[(hash1(i * 3 + 5) * vs.length) | 0];
-    const s = t[2] * (0.85 + r * 0.3);
-    const c = t[3] ? color.set('#2f4f2a').offsetHSL(0, 0, (r - 0.5) * 0.08).clone() : color.set(pickCol(hash1(i * 3 + 1))).clone();
-    return { x: t[0], y: t[1], v, s, yaw: r * Math.PI * 2, c, gy: TER.h(t[0], t[1]) - 0.15 };
-  });
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  let sortT = 1e9;
+  let sortT = 1e9; const last = new THREE.Vector3(1e9, 0, 0);
+  const put = (mesh, i, t) => { mesh.instanceMatrix.array.set(t.m, i * 16); const k = mesh.instanceColor.array; k[i * 3] = t.c.r; k[i * 3 + 1] = t.c.g; k[i * 3 + 2] = t.c.b; };
+  const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
   function update(dt, cam) {
-    sortT += dt; if (sortT < 0.12) return; sortT = 0;
+    sortT += dt; if (sortT < 0.12 || last.distanceToSquared(cam) < 2.2) return; sortT = 0; last.copy(cam);
     for (const v of V) { v.nn = 0; v.nf = 0; }
     const cx = cam.x, cz = cam.z, R2 = nearR * nearR;
     let near = 0;
     for (const t of trees) {
-      const dx = t.x - cx, dz = -t.y - cz, d2 = dx * dx + dz * dz;
-      m4.compose(p.set(t.x, t.gy, -t.y), q.setFromAxisAngle(up, t.yaw), sc.setScalar(t.s));
-      const v = t.v;
+      const dx = t.x - cx, dz = -t.y - cz, d2 = dx * dx + dz * dz, v = t.v;
       if (d2 < 42 && cam.y - t.gy < 22) continue;
-      if (d2 < R2 && v.nn < nearMax && near < nearMax * 2) { v.nearB.setMatrixAt(v.nn, m4); v.nearL.setColorAt(v.nn, t.c); v.nn++; near++; }
-      else { v.far.setMatrixAt(v.nf, m4); v.far.setColorAt(v.nf, t.c); v.nf++; }
+      if (d2 < R2 && v.nn < nearMax && near < nearMax * 2) { put(v.nearL, v.nn++, t); near++; } else put(v.far, v.nf++, t);
     }
     for (const v of V) {
       v.nearB.count = v.nearL.count = v.nn; v.far.count = v.nf;
-      v.nearB.instanceMatrix.needsUpdate = true; v.nearL.instanceColor.needsUpdate = true; v.far.instanceMatrix.needsUpdate = true; v.far.instanceColor.needsUpdate = true;
+      send(v.nearB.instanceMatrix, v.nn); send(v.nearL.instanceColor, v.nn); send(v.far.instanceMatrix, v.nf); send(v.far.instanceColor, v.nf);
     }
   }
   return { update, variants: V.map((v) => `${v.preset}#${v.seed} ${Math.round(v.tris / 1000)}k tris`) };

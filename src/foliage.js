@@ -1,4 +1,5 @@
 // Leaf-card trees (instanced, tiled for culling) and near-camera grass blades.
+import { toPlan } from './godquad.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash1, mulberry } from './geo.js';
@@ -153,8 +154,15 @@ export function grassMask(data) {
   g.fillStyle = '#000';
   for (const a of data.areas) if (['water', 'fountain', 'parking', 'paved', 'plaza', 'playground', 'court', 'farm', 'wood'].includes(a.t)) poly(a.o);
   for (const b of data.buildings) poly(b.o);
+  for (const b of data.beds || []) poly(b);
   g.strokeStyle = '#000'; g.lineCap = 'round'; g.lineJoin = 'round';
   for (const r of data.roads) { g.lineWidth = r.w + 0.6; g.beginPath(); r.p.forEach((p, i) => { const [x, y] = tx(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  if (data.gqMask) { // God Quad paving and beds, half-metre raster in the quad's own frame
+    const m = data.gqMask, q = document.createElement('canvas'); q.width = m.width; q.height = m.height; const h = q.getContext('2d'); h.drawImage(m, 0, 0); const im = h.getImageData(0, 0, q.width, q.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const on = d[i] || d[i + 1]; d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = on ? 255 : 0; } h.putImageData(im, 0, 0);
+    const [ox, oy] = tx(toPlan(-128, -125)), [ax, ay] = tx(toPlan(-127.5, -125)), [bx, by] = tx(toPlan(-128, -124.5));
+    g.setTransform(ax - ox, ay - oy, bx - ox, by - oy, ox, oy); g.drawImage(q, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  }
   const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
   return { tex: t, bounds: new THREE.Vector4(X0, Y0, W, H) };
 }
@@ -169,7 +177,7 @@ export function buildGrass(data, scene, { patchSize = 34, density = 85 } = {}) {
   for (let i = 0; i < seg; i++) {
     const [w0, y0] = rows[i], [w1, y1] = rows[i + 1];
     const quad = [[-w0, y0], [w0, y0], [w1, y1], [-w0, y0], [w1, y1], [-w1, y1]];
-    for (const [x, y] of quad) { pos.push(x, y, 0); nor.push(0, 1, 0.25); const v = 0.45 + 0.55 * y; col.push(v, v, v); }
+    for (const [x, y] of quad) { pos.push(x, y, 0); nor.push(0, 1, 0.25); const v = 0.95 + 0.45 * y; col.push(v, v, v); }
   }
   const base = new THREE.BufferGeometry();
   base.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -183,7 +191,7 @@ export function buildGrass(data, scene, { patchSize = 34, density = 85 } = {}) {
   geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 3));
   geo.instanceCount = n;
   const uCam = { value: new THREE.Vector3() };
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x557a2e, roughness: 0.95, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x5c7a34, roughness: 0.95, side: THREE.DoubleSide });
   patch(mat, 'grass', (sh) => {
     sh.uniforms.uCam = uCam; sh.uniforms.uP = { value: patchSize }; sh.uniforms.uMask = { value: mask.tex }; sh.uniforms.uB = { value: mask.bounds };
     sh.uniforms.uTime = G.time; sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB;
@@ -196,8 +204,9 @@ export function buildGrass(data, scene, { patchSize = 34, density = 85 } = {}) {
         float dist = length(wp - uCam.xz);
         vec2 plan = vec2(wp.x, -wp.y);
         float m = texture2D(uMask, (plan - uB.xy) / uB.zw).r;
-        float hgt = (0.045 + 0.075 * aOff.z) * smoothstep(0.35, 0.8, m) * smoothstep(uP * 0.5, uP * 0.5 - 9.0, dist);
-        float ang = aOff.z * 37.0;
+        float tuft = 0.72 + 0.28 * sin(wp.x * 1.7 + sin(wp.y * 0.9) * 2.0) * sin(wp.y * 1.3 + sin(wp.x * 0.7) * 2.0);
+        float hgt = (0.03 + 0.055 * aOff.z) * tuft * smoothstep(0.35, 0.8, m) * smoothstep(uP * 0.5, uP * 0.5 - 9.0, dist);
+        float ang = fract(aOff.z * 91.7) * 6.283;
         float ca = cos(ang), sa = sin(ang);
         vec3 transformed = vec3(position.x * ca, position.y * hgt, position.x * sa);
         float sway = sin(uTime * 2.1 + wp.x * 0.35 + wp.y * 0.21) * 0.5 + 0.5;

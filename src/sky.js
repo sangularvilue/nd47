@@ -41,7 +41,7 @@ export function makeSky(scene, renderer, sunDir) {
   scene.add(clouds);
 
   // sun disc: the light source for god rays (kept camera-relative in update)
-  const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(110, 24, 12), new THREE.MeshBasicMaterial({ color: 0xffe0b0, fog: false, depthWrite: false }));
+  const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(110, 24, 12), new THREE.MeshBasicMaterial({ color: 0xffe0b0, fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
   sunMesh.frustumCulled = false; scene.add(sunMesh);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const s2 = new THREE.Scene(); const sk = new Sky(); sk.scale.setScalar(1000);

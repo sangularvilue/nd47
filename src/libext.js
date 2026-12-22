@@ -1,0 +1,148 @@
+// Hesburgh Library, outside: blank buff-limestone tower with the Word of Life mural, folded-plate crown, and a two-storey
+// podium floating over a recessed granite-and-glass ground floor. Heights, setbacks and planters are lidar; the ground-floor
+// line is from the Libraries' floor map; materials and joints are from photographs.
+// Local frame: origin mid-face of the tower's south side at grade, +x east along the face, +y up, +z out (south).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mulberry } from './geo.js';
+import { baseOf } from './terrain.js';
+import { limestone, patch } from './materials.js';
+
+export const RECESS = 2.4;                                                            // the glass line stands this far behind the mural
+const UP = [[-48.6, 26.9], [-12, 26.9], [-12, 0], [11, 0], [11, 26.9], [47.3, 26.9], [47.3, -68.7], [-48.6, -68.7]];
+const LOW = [[-46, 22.9], [-16.5, 22.9], [-16.5, -RECESS], [15.5, -RECESS], [15.5, 22.9], [44.7, 22.9], [44.7, -68.6], [-46, -68.6]];
+const SOFF = 4.2, TOPP = 10.95, MB = 10.25, MH = 40.4, MW = 20.8, SHO = 51.3, CR = 59.2;
+const beds = [[-10.4, -3.3], [2.8, 10]].flatMap(([a, b]) => [[3, 8.3], [11.5, 17.1], [19.7, 25.7]].map(([c, d]) => [a, b, c, d]));
+export const libFrame = (door) => { const o = door.face, d = door.dir, n = door.out; return { a: Math.atan2(d[1], d[0]), at: (x, z) => [o[0] + d[0] * x + n[0] * z, o[1] + d[1] * x + n[1] * z] }; };
+export const groundRing = (door) => { const f = libFrame(door); return LOW.map(([x, z]) => f.at(x, z)); };
+const COLS = (() => { const l = [], c = 0.9; for (let k = 0; k < 4; k++) { l.push([-12 - c, 26 - k * 6.8], [11 + c, 26 - k * 6.8]); } for (let k = 1; k < 6; k++) { if (k < 6) l.push([-12.9 - k * 6.9, 26], [11.9 + k * 6.9, 26]); } for (let k = 1; k < 14; k++) l.push([-47.8, 26 - k * 6.8], [46.5, 26 - k * 6.8]); return l; })();
+export function extColliders(door) { const f = libFrame(door), sq = (x, z, w, d) => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([i, j]) => f.at(x + i * w, z + j * d)); return [...COLS.map(([x, z]) => sq(x, z, 0.45, 0.45)), sq(0, -0.35, 0.48, 0.4), ...beds.map(([a, b, c, d]) => sq((a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2))].map((o) => ({ o, hl: [], n: 'Hesburgh Library' })); }
+const PAVED = [[-12.6, 11.6, -2, 27.5], [-27, 26, 26.4, 34.2]];
+export const forecourt = (door) => { const f = libFrame(door); return PAVED.map(([a, b, c, d]) => [f.at(a, d + 0.6), f.at(b, d + 0.6), f.at(b, c), f.at(a, c)]); };
+export function libraryTrees(door) { const f = libFrame(door), rng = mulberry(1964), l = []; for (const [a, b, c, d] of beds) for (const x of [a + 1.7, b - 1.7]) for (const z of [c + 1.5, d - 1.5]) { const p = f.at(x, z); l.push([p[0], p[1], 0.36 + rng() * 0.07, 0, 'callery']); } return l; }
+
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+const ctex = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+function normalFrom(src, k) { // height (grey canvas) -> tangent normals
+  const W = src.width, H = src.height, s = src.getContext('2d').getImageData(0, 0, W, H).data, [c, g] = cv(W, H), o = g.createImageData(W, H), at = (x, y) => s[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const nx = (at(x - 1, y) - at(x + 1, y)) * k, ny = (at(x, y + 1) - at(x, y - 1)) * k, l = Math.hypot(nx, ny, 1), i = (y * W + x) * 4; o.data[i] = (nx / l * 0.5 + 0.5) * 255; o.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; o.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; o.data[i + 3] = 255; }
+  g.putImageData(o, 0, 0); return ctex(c, false);
+}
+function slabs(N) { // sawn Mankato stone: 1.2 x 0.8 m slabs, bedding running either way, honey to buff; tile 9.6 x 9.6 m
+  const rng = mulberry(47), [c, g] = cv(N, N), [h, k] = cv(N, N), pw = N / 8, ph = N / 12; k.fillStyle = '#c8c8c8'; k.fillRect(0, 0, N, N);
+  for (let j = 0; j < 12; j++) for (let i = 0; i < 8; i++) {
+    const x = i * pw, y = j * ph, L = 64 + (rng() - 0.5) * 8, hu = 35 + rng() * 5, sa = 30 + rng() * 10, vert = rng() < 0.45; g.fillStyle = `hsl(${hu},${sa}%,${L}%)`; g.fillRect(x, y, pw, ph); g.save(); g.beginPath(); g.rect(x, y, pw, ph); g.clip();
+    for (let q = 0; q < 26; q++) { g.fillStyle = `hsla(${hu - 5 + rng() * 8},${sa + 6}%,${rng() < 0.6 ? 38 : 76}%,${0.04 + rng() * 0.12})`; const w = (0.5 + rng() * 5) * N / 1024; if (vert) g.fillRect(x + rng() * pw, y, w, ph); else g.fillRect(x, y + rng() * ph, pw, w); } g.restore();
+    g.fillStyle = 'rgba(92,68,40,0.6)'; g.fillRect(x, y, pw, Math.max(1, N / 900)); g.fillRect(x, y, Math.max(1, N / 900), ph); k.fillStyle = '#404040'; k.fillRect(x, y, pw, Math.max(1, N / 700)); k.fillRect(x, y, Math.max(1, N / 700), ph);
+  }
+  return { map: ctex(c), normalMap: normalFrom(h, 0.9) };
+}
+function ashlar(N) { // split-face roman-proportioned stone, long and thin; tile 4 x 4 m
+  const rng = mulberry(63), [c, g] = cv(N, N), [h, k] = cv(N, N), rows = 44, rh = N / rows, P = [[205, 182, 141], [193, 166, 122], [214, 196, 160], [178, 149, 107], [156, 127, 90], [199, 178, 146], [186, 160, 124]]; g.fillStyle = '#8d7a5c'; g.fillRect(0, 0, N, N); k.fillStyle = '#303030'; k.fillRect(0, 0, N, N);
+  for (let r = 0; r < rows; r++) { let x = -rng() * N * 0.08; const m = N / 700; while (x < N) { const w = N * (0.045 + rng() * 0.1), p = P[(rng() * rng() * P.length) | 0], j = 0.88 + rng() * 0.22, e = 150 + rng() * 90; for (const o of [0, -N]) { if (x + o + w < 0) continue; g.fillStyle = `rgb(${p.map((q) => (q * j) | 0)})`; g.fillRect(x + o + m, r * rh + m, w - 2 * m, rh - 2 * m); k.fillStyle = `rgb(${e | 0},${e | 0},${e | 0})`; k.fillRect(x + o + m, r * rh + m, w - 2 * m, rh - 2 * m); for (let q = 0; q < 5; q++) { const a = x + o + rng() * w, b = r * rh + rng() * rh; g.fillStyle = `rgba(${rng() < 0.5 ? '70,50,30' : '240,225,195'},0.13)`; g.fillRect(a, b, rng() * w * 0.4, rh * 0.3); k.fillStyle = `rgba(${rng() < 0.5 ? '0,0,0' : '255,255,255'},0.22)`; k.fillRect(a, b, rng() * w * 0.5, rh * 0.35); } } x += w; } }
+  return { map: ctex(c), normalMap: normalFrom(h, 1.6) };
+}
+function granite(N, base, dark, light) { const rng = mulberry(5), [c, g] = cv(N, N); g.fillStyle = base; g.fillRect(0, 0, N, N); for (let i = 0; i < N * N / 7; i++) { g.fillStyle = rng() < 0.55 ? dark : light; const s = 1 + rng() * 2.2; g.fillRect(rng() * N, rng() * N, s, s); } return ctex(c); }
+function pavers(N) { const rng = mulberry(9), [c, g] = cv(N, N), n = 16, w = N / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { g.fillStyle = `hsl(${25 + rng() * 8},${13 + rng() * 6}%,${55 + rng() * 7}%)`; g.fillRect(i * w, j * w, w - 1, w - 1); } return ctex(c); }
+
+export function buildLibraryExterior(data, scene, T) {
+  const door = data.libDoor, tower = data.buildings.find((b) => b.id === 1185999646), base = data.buildings.find((b) => b.id === 16109833), F = libFrame(door), lite = T.lite;
+  const root = new THREE.Group(); root.position.set(door.face[0], baseOf(base), -door.face[1]); root.rotation.y = F.a; scene.add(root);
+  const S = slabs(lite ? 512 : 1024), A = ashlar(lite ? 512 : 1024), std = (o) => new THREE.MeshStandardMaterial(o);
+  const pinkG = granite(256, '#8d7d75', '#4d4441', '#b9aaa0'), darkG = granite(256, '#3d3532', '#231f1e', '#6a5c56');
+  const M = {
+    slab: limestone(std({ ...S, roughness: 0.82, color: 0xf2e6d2 })), rib: limestone(std({ color: 0xc9b083, roughness: 0.8 })), brick: std({ ...A, roughness: 0.95, color: 0xefdcc0, normalScale: new THREE.Vector2(1.2, 1.2) }),
+    cap: std({ color: 0xcbb48c, roughness: 0.8 }), dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: std({ color: 0xb09a74, roughness: 0.9 }), gran: std({ map: pinkG, roughness: 0.55 }), wallG: std({ map: darkG, roughness: 0.28 }),
+    glass: std({ color: 0x10161a, roughness: 0.05, metalness: 0.35, envMapIntensity: 1.5 }), roof: std({ color: 0x8b8880, roughness: 1 }), pave: std({ map: pavers(512), roughness: 0.92 }), hedge: std({ color: 0x3b5226, roughness: 1 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
+  }, G = Object.fromEntries(Object.keys(M).map((k) => [k, []]));
+  // box with uvs in metres / tile
+  const TILE = { slab: 9.6, brick: 4, gran: 0.9, wallG: 1.1, pave: 4.8 };
+  const uvM = (g, t) => { const p = g.attributes.position, n = g.attributes.normal, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); u[i * 2] = (ay > 0.7 ? p.getX(i) : ax > az ? -p.getZ(i) * Math.sign(n.getX(i)) : p.getX(i) * Math.sign(n.getZ(i) || 1)) / t; u[i * 2 + 1] = (ay > 0.7 ? p.getZ(i) : p.getY(i)) / t; } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g; };
+  const add = (k, g) => { g = g.index ? g.toNonIndexed() : g; G[k].push(uvM(g, TILE[k] || 2)); };
+  const box = (k, x0, x1, y0, y1, z0, z1) => add(k, new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+  const face = (k, a, b, y0, y1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) return; add(k, new THREE.PlaneGeometry(L, y1 - y0).rotateY(Math.atan2(-(b[1] - a[1]), b[0] - a[0])).translate((a[0] + b[0]) / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2)); };
+
+  // ---------- tower ----------
+  const bay = 14.9, yb = MB;
+  box('slab', -bay, bay, yb, SHO - 0.55, -41, -0.35);                                                  // centre slab, front to back
+  box('slab', -21.4, 21.4, yb, SHO - 0.55, -36, -5.2);                                                 // shoulders, set back
+  for (const s of [-1, 1]) { const a = s < 0 ? -bay : MW / 2 + 0.16, b = s < 0 ? -MW / 2 - 0.16 : bay; box('slab', a, b, yb, SHO - 0.55, -0.4, 0.3); } // piers either side of the mural
+  box('dark', -MW / 2 - 0.16, MW / 2 + 0.16, yb - 0.05, SHO - 0.5, -0.36, -0.12);                         // black reveal behind it
+  box('dark', -bay - 0.06, bay + 0.06, SHO - 0.55, SHO, -41.05, 0.38); box('dark', -21.5, 21.5, SHO - 0.62, SHO - 0.08, -36.06, -5.12);
+  for (let x = -bay; x < bay; x += 0.42) box('dark', x, x + 0.07, SHO - 0.55, SHO + 0.02, 0.36, 0.44);       // ribbed fascia
+  for (const s of [-1, 1]) { const x = s * bay; box('glass', Math.min(x, x + s * 0.03), Math.max(x, x + s * 0.03), TOPP, SHO - 0.6, -5.15, -3.75); for (let y = TOPP + 1.2; y < SHO - 1; y += 3.55) box('dark', Math.min(x, x + s * 0.07), Math.max(x, x + s * 0.07), y, y + 0.9, -5.15, -3.75); }
+  // crown: folded stone plates over a dark core
+  box('dark', -14.5, 14.5, SHO - 0.7, CR - 0.4, -34.6, -6.1);
+  const rib = (x, z, ry) => { const sh = new THREE.Shape([[-0.6, 0], [0.6, 0], [0.5, 0.12], [0.34, 0.66], [-0.34, 0.66], [-0.5, 0.12]].map((q) => new THREE.Vector2(...q))); add('rib', new THREE.ExtrudeGeometry(sh, { depth: CR - SHO - 0.2, bevelEnabled: false }).rotateX(-Math.PI / 2).scale(1, 1, -1).rotateY(ry).translate(x, SHO - 0.1, z)); };
+  { // mirrored extrusions need their winding put back
+    const n = 23, p = 29.4 / n; for (let i = 0; i < n; i++) { const x = -14.7 + (i + 0.5) * p; rib(x, -6.12, 0); rib(x, -34.6, Math.PI); } const m = 22, q = 28.5 / m; for (let i = 0; i < m; i++) { const z = -34.6 + (i + 0.5) * q; rib(14.5, z, Math.PI / 2); rib(-14.5, z, -Math.PI / 2); }
+    for (const g of G.rib) { const a = g.attributes.position.array, b = g.attributes.normal.array; for (let i = 0; i < a.length; i += 9) for (const r of [a, b]) for (let k = 0; k < 3; k++) { const t = r[i + 3 + k]; r[i + 3 + k] = r[i + 6 + k]; r[i + 6 + k] = t; } g.computeVertexNormals(); }
+  }
+  box('cap', -15.1, 15.1, CR - 0.4, CR, -35.2, -5.45);
+
+  // ---------- the mural ----------
+  if (T.wordOfLife?.map) {
+    // About 4,000 traced stones. Each one takes its own piece (offset and turn) of a granite sheet, its own polish, and sits a hair out of true.
+    const { map, stones, gold, granite } = T.wordOfLife, mat = patch(std({ map, roughness: 0.3, metalness: 0, envMapIntensity: 1 }), 'mural', (sh) => {
+      Object.assign(sh.uniforms, { tStone: { value: stones }, tGold: { value: gold }, tGran: { value: granite } });
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tStone, tGold, tGran; float muPolish, muGold, muHash, muW;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec2 p = vMapUv * vec2(${MW.toFixed(2)}, ${MH.toFixed(2)}), px = dFdx(p), py = dFdy(p); muW = max(length(px), length(py));
+          vec3 st = texture2D(tStone, vMapUv).rgb * 255.0; muHash = st.r / 255.0; float grain = st.g / 255.0, sp = floor(st.b / 64.0); muPolish = (st.b - sp * 64.0) / 100.0; muGold = texture2D(tGold, vMapUv).r;
+          float a = muHash * 6.2832 * 7.0, c = cos(a), s = sin(a); mat2 r = mat2(c, s, -s, c) / (sp > 0.5 && sp < 1.5 ? 2.6 : 1.5); vec3 g = textureGrad(tGran, r * p + fract(vec2(muHash * 37.0, muHash * 91.0)), r * px, r * py).rgb;
+          float v = sp < 0.5 ? g.r : sp < 1.5 ? g.g : g.b, k = (0.35 + 1.05 * grain) * (1.0 - muGold);
+          float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb * (1.0 + (v - 0.5) * 1.5 * k) + (v - 0.5) * 0.05 * k); // feldspar and mica also show in the dark stones
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.99, 0.95), clamp((v - 0.5) * 2.0, -1.0, 1.0) * k * step(l, 0.6));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.6, 0.17) * clamp(0.5 + 0.8 * l + (g.r - 0.5) * 0.6, 0.0, 1.0), muGold); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(muPolish, 0.26, muGold);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = muGold * 0.75;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + vec3(fract(muHash * 57.3) - 0.5, fract(muHash * 133.7) - 0.5, 0.0) * 0.022 * (1.0 - smoothstep(0.08, 0.3, muW)));');
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), mat); m.position.set(0, MB + MH / 2, -0.06); m.receiveShadow = true; m.name = 'word-of-life'; root.add(m);
+  }
+
+  // ---------- podium: upper storey ----------
+  const n = UP.length, SL = 0.46, S0 = 6.0, S1 = 9.2;
+  for (let i = 0; i < n; i++) {
+    const a = UP[i], b = UP[(i + 1) % n]; if (i === 2) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], inn = [d[1], -d[0]], P = (s, e = 0) => [a[0] + d[0] * s + inn[0] * e, a[1] + d[1] * s + inn[1] * e];
+    const blank = i === 0 || i === 4, slits = []; if (!blank) for (let s = 3.2; s < L - 2; s += 3.4) slits.push(s);
+    let s0 = 0; for (const s of slits) { face('brick', P(s0), P(s - SL / 2), SOFF, TOPP - 0.3); face('brick', P(s - SL / 2), P(s + SL / 2), SOFF, S0); face('brick', P(s - SL / 2), P(s + SL / 2), S1, TOPP - 0.3); face('brick', P(s - SL / 2), P(s - SL / 2, 0.32), S0, S1); face('brick', P(s + SL / 2, 0.32), P(s + SL / 2), S0, S1); face('glass', P(s - SL / 2, 0.32), P(s + SL / 2, 0.32), S0, S1); s0 = s + SL / 2; }
+    face('brick', P(s0), P(L), SOFF, TOPP - 0.3);
+    for (let s = 9.2; s < L - 4; s += 9.2) face('dark', P(s - 0.012, -0.012), P(s + 0.012, -0.012), SOFF + 0.3, TOPP - 0.3);           // movement joints
+    face('cap', P(-0.05, -0.05), P(L + 0.05, -0.05), TOPP - 0.3, TOPP); face('cap', P(-0.04, -0.04), P(L + 0.04, -0.04), SOFF, SOFF + 0.24);
+  }
+  const shape = (r) => new THREE.Shape(r.map(([x, z]) => new THREE.Vector2(x, -z)));
+  { const s = shape(UP.map(([x, z], i) => (i === 2 || i === 3 ? [x, -2] : [x, z]))); add('roof', new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, TOPP - 0.45, 0)); const inner = new THREE.ShapeGeometry(s).rotateX(Math.PI / 2).scale(1, 1, -1); void inner;
+    const g = new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).toNonIndexed(), a = g.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; } g.computeVertexNormals(); add('soffit', g.translate(0, SOFF + 0.01, 0)); }
+  box('roof', -20, 20, TOPP - 0.5, 12.6, -47, -36);
+
+  // ---------- ground floor: dark granite, tall glass, granite piers ----------
+  const W2 = 2.6, HD = door.height + 0.2;
+  for (let i = 0; i < LOW.length; i++) {
+    const a = LOW[i], b = LOW[(i + 1) % LOW.length], entr = i === 2, glazed = entr || i === 1 || i === 3, top = entr ? MB : SOFF + 0.05, L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], P = (s, e = 0) => [a[0] + d[0] * s - d[1] * e, a[1] + d[1] * s + d[0] * e];
+    const k = glazed ? 'glass' : 'wallG';
+    if (entr) { const c = -a[0]; face(k, P(0), P(c - W2 - 0.1), 0, top); face(k, P(c + W2 + 0.1), P(L), 0, top); face(k, P(c - W2 - 0.1), P(c + W2 + 0.1), HD, top); } else face(k, a, b, 0, top);
+    const step = glazed ? 1.62 : 3.2; for (let s = entr ? (-a[0]) % step : step; s < L; s += step) { if (entr && Math.abs(s + a[0]) < W2) { const q = P(s, 0.03); box('dark', q[0] - 0.04, q[0] + 0.04, HD, top, q[1] - 0.05, q[1] + 0.05); continue; } const q = P(s, 0.02), w = glazed ? 0.045 : 0.008; box('dark', q[0] - (Math.abs(d[0]) > 0.5 ? w : 0.07), q[0] + (Math.abs(d[0]) > 0.5 ? w : 0.07), 0, top, q[1] - (Math.abs(d[0]) > 0.5 ? 0.07 : w), q[1] + (Math.abs(d[0]) > 0.5 ? 0.07 : w)); }
+    if (glazed) for (const y of entr ? [HD, 5.1] : [2.7]) { if (Math.abs(d[0]) > 0.5) box('dark', Math.min(a[0], b[0]), Math.max(a[0], b[0]), y, y + 0.14, a[1] - 0.04, a[1] + 0.07); else box('dark', a[0] - 0.07, a[0] + 0.07, y, y + 0.14, Math.min(a[1], b[1]), Math.max(a[1], b[1])); }
+  }
+  box('dark', -15, 15, MB - 1.75, MB - 0.02, -RECESS, 0.26); for (let x = -14.9; x < 14.9; x += 0.42) box('dark', x, x + 0.07, MB - 1.7, MB - 0.1, 0.25, 0.34); // black ribbed fascia under the mural
+  box('gran', -0.48, 0.48, 0, MB - 1.7, -0.75, 0.05); for (const x of [-7.2, 7.2]) box('gran', x - 0.3, x + 0.3, 0, MB - 1.7, -0.6, 0);
+  for (const s of [-1, 1]) { const x = s < 0 ? -12 : 11; box('gran', Math.min(x, x - s * 0.02) - 0.01, Math.max(x, x - s * 0.02) + 0.01, SOFF, MB - 1.7, -RECESS, 0); }
+  for (const [x, z] of COLS) box('gran', x - 0.45, x + 0.45, 0, SOFF + 0.02, z - 0.45, z + 0.45);
+
+  // ---------- forecourt: brick paving, six raised beds (positions from lidar) ----------
+  add('pave', new THREE.ShapeGeometry(shape([[-48.4, 26.8], [-27, 26.8], [-27, 34.2], [26, 34.2], [26, 26.8], [47.1, 26.8], [47.1, -68], [-48.4, -68]])).rotateX(-Math.PI / 2).translate(0, 0.07, 0));
+  for (const x of [-11.6, -2.4, 2.0, 10.6]) box('gran', x - 0.22, x + 0.22, 0, 0.08, 0, 34.2); for (const z of [1.6, 9.9, 18.4, 27, 33.9]) box('gran', -11.8, 10.8, 0, 0.082, z - 0.22, z + 0.22);
+  const hr = mulberry(77);
+  for (const [a, b, c, d] of beds) {
+    for (const [x0, x1, z0, z1] of [[a, b, c, c + 0.3], [a, b, d - 0.3, d], [a, a + 0.3, c + 0.3, d - 0.3], [b - 0.3, b, c + 0.3, d - 0.3]]) box('gran', x0, x1, 0, 0.55, z0, z1);
+    box('soil', a + 0.3, b - 0.3, 0.1, 0.48, c + 0.3, d - 0.3);
+    const lump = (x0, x1, z0, z1) => { const g = new THREE.BoxGeometry(x1 - x0, 0.5, z1 - z0, Math.ceil((x1 - x0) / 0.14), 4, Math.ceil((z1 - z0) / 0.14)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = Math.sin(p.getX(i) * 91.7 + p.getY(i) * 57.1 + p.getZ(i) * 37.3) * 0.045, r = Math.cos(p.getX(i) * 43.1 + p.getZ(i) * 71.9 + p.getY(i) * 23) * 0.045; p.setXYZ(i, p.getX(i) + q, p.getY(i) + r, p.getZ(i) + q * r * 14); } const f = g.toNonIndexed(); f.computeVertexNormals(); add('hedge', f.translate((x0 + x1) / 2, 0.7, (z0 + z1) / 2)); };
+    lump(a + 0.4, b - 0.4, c + 0.4, c + 0.95); lump(a + 0.4, b - 0.4, d - 0.95, d - 0.4); lump(a + 0.4, a + 0.95, c + 0.95, d - 0.95); lump(b - 0.95, b - 0.4, c + 0.95, d - 0.95); void hr;
+  }
+  for (const k in G) if (G[k].length) { const m = new THREE.Mesh(mergeGeometries(G[k].map((g) => { for (const q of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(q)) g.deleteAttribute(q); return g; })), M[k]); m.castShadow = !['pave', 'soil', 'soffit'].includes(k); m.receiveShadow = true; m.name = 'libext-' + k; root.add(m); }
+
+  // lettering on the west wing, top right
+  { const [c, g] = cv(2048, 256); g.fillStyle = '#2a221b'; g.font = '600 104px "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.letterSpacing = '6px'; g.fillText('REV. THEODORE M. HESBURGH, C.S.C.', 2036, 70); g.fillText('LIBRARY', 2036, 190); const t = ctex(c); const m = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 1.7), std({ map: t, transparent: true, roughness: 0.5, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(-12 - 0.9 - 6.8, 9.35, 26.93); root.add(m); }
+  void tower; return root;
+}

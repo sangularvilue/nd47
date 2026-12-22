@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { obb, inPoly, mulberry, centroid } from './geo.js';
 import { makeCrowd } from './crowd.js';
+import { buildCars } from './cars.js';
 import { TER } from './terrain.js';
 
 const FAN = ['#0c2340', '#0c2340', '#0c2340', '#1b3a66', '#c99700', '#d4af37', '#00843d', '#1a9a4f', '#f2f2f2', '#6b6b6b', '#1f1f1f', '#8b1a1a'];
 const PANTS = ['#2b3442', '#1f2227', '#4a5a73', '#6d6150', '#2e3b55', '#bfb39a'];
 const SKIN = ['#f1c9a5', '#e0ac85', '#c68b62', '#8d5a3b', '#5e3b26', '#f5d5b8'];
-const CAR = ['#e8e8e8', '#1b1b1d', '#6d7278', '#9aa0a6', '#1d2f55', '#7a1a1a', '#c7c2b5', '#2f4a3a', '#384250', '#b04a1a'];
 
 export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const rng = mulberry(2024);
@@ -31,7 +31,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
           const r = rng();
           if (r < (near ? 0.12 : 0.35)) continue;
           const head = Math.atan2(o.v[1], o.v[0]) + (side ? Math.PI : 0);
-          cars.push([p[0], p[1], head, (rng() * CAR.length) | 0, rng() < 0.25 ? 1 : 0]);
+          cars.push([p[0], p[1], head, rng(), rng()]);
           if (near && rng() < 0.16) {
             // tent behind the car + a cluster of fans
             const q = [p[0] - Math.cos(head) * 4.2, p[1] - Math.sin(head) * 4.2];
@@ -65,7 +65,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     let len = 0; for (let i = 0; i + 1 < r.p.length; i++) len += Math.hypot(r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1]);
     const c = r.p[(r.p.length / 2) | 0];
     const d = dStad(c[0], c[1]);
-    if (Math.abs(c[0]) > 1100 || c[1] > 1000 || c[1] < -1150) continue;
+    if (c[0] < -1900 || c[0] > 1100 || c[1] > 1000 || c[1] < -1150) continue;
     const dens = (d < 400 ? 1 / 5 : d < 900 ? 1 / 14 : 1 / 45) * (opts.density ?? 1);
     const n = Math.floor(len * dens + rng());
     for (let k = 0; k < n; k++) walkers.push({ r, len, s: rng() * len, dir: rng() < 0.5 ? 1 : -1, speed: 1.0 + rng() * 0.6, off: (rng() - 0.5) * r.w * 0.7, ph: rng() * 6 });
@@ -79,19 +79,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
 
   // cars
-  const body = new THREE.BoxGeometry(1.8, 0.75, 4.4); body.translate(0, 0.62, 0);
-  const cab = new THREE.BoxGeometry(1.6, 0.6, 2.3); cab.translate(0, 1.28, -0.2);
-  const suvBody = new THREE.BoxGeometry(1.95, 0.95, 4.8); suvBody.translate(0, 0.75, 0);
-  const suvCab = new THREE.BoxGeometry(1.85, 0.75, 3.2); suvCab.translate(0, 1.55, -0.4);
-  const carG = mergeGeometries([body, cab]), suvG = mergeGeometries([suvBody, suvCab]);
-  const carM = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.6 });
-  const sedans = cars.filter((c) => !c[4]), suvs = cars.filter((c) => c[4]);
-  for (const [list, geo] of [[sedans, carG], [suvs, suvG]]) {
-    if (!list.length) continue;
-    const im = new THREE.InstancedMesh(geo, carM, list.length);
-    list.forEach((c, i) => { im.setMatrixAt(i, m4.compose(pos.set(c[0], TER.h(c[0], c[1]), -c[1]), q.setFromAxisAngle(up, c[2] + Math.PI / 2), sc.set(1, 1, 1))); im.setColorAt(i, col.set(CAR[c[3]])); });
-    im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
-  }
+  const parked = buildCars(cars, scene, opts.lite ? { near: 50, radius: 40 } : undefined);
   // tents: blue / gold / white pop-up canopies
   const canopy = new THREE.ConeGeometry(2.3, 0.9, 4, 1); canopy.rotateY(Math.PI / 4); canopy.translate(0, 2.65, 0);
   const valance = new THREE.CylinderGeometry(2.1, 2.1, 0.3, 4, 1, true); valance.rotateY(Math.PI / 4); valance.translate(0, 2.1, 0);
@@ -126,6 +114,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
       if (w.s < 0) { w.s = 0; w.dir = 1; } else if (w.s > w.len) { w.s = w.len; w.dir = -1; }
       const r = pt(w); P.x = r[0]; P.y = r[1]; P.h = r[2];
     }
+    if (cam) parked.update(cam);
     if (crowd && cam) crowd.update(dt, cam);
   }
   return { update, count: total, cars: cars.length, tents: tents.length, crowd };

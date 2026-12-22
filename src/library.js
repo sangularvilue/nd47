@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pip, mulberry } from './geo.js';
 import { baseOf } from './terrain.js';
 import { Collider } from './player.js';
+import { RECESS, groundRing, extColliders } from './libext.js';
 
 export const LIB_BASE = 16109833, LIB_TOWER = 1185999646;
 const FLOOR_NAMES = { '-1': 'LOWER LEVEL', 1: '1ST FLOOR', 2: '2ND FLOOR', 3: '3RD FLOOR' };
@@ -28,8 +29,8 @@ export function libraryDoor(data) {
   const a = r[best.i], c = r[best.j % n];
   const mid = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
   const dir = [(c[0] - a[0]) / Math.hypot(c[0] - a[0], c[1] - a[1]), (c[1] - a[1]) / Math.hypot(c[0] - a[0], c[1] - a[1])];
-  const half = 2.6;
-  return { a, c, mid, dir, out: [dir[1], -dir[0]], p0: [mid[0] - dir[0] * half, mid[1] - dir[1] * half], p1: [mid[0] + dir[0] * half, mid[1] + dir[1] * half], height: 3.4, faceLen: best.len };
+  const half = 2.6, out = [dir[1], -dir[0]], face = mid.slice(); mid[0] -= out[0] * RECESS; mid[1] -= out[1] * RECESS; // the doors stand back under the mural
+  return { a, c, mid, face, dir, out, p0: [mid[0] - dir[0] * half, mid[1] - dir[1] * half], p1: [mid[0] + dir[0] * half, mid[1] + dir[1] * half], height: 3.4, faceLen: best.len };
 }
 // Interval [s0, s1] (metres along a→c) of an edge that the door opening cuts, or null.
 export function doorCut(door, a, c) {
@@ -168,7 +169,8 @@ export function buildLibrary(data, lib, scene, T) {
     },
   };
   const styleOf = (lv) => (lv === 1 || lv === 2 ? STYLE.modern : lv === -1 ? STYLE.lower : STYLE.retro);
-  const fpOf = (lv) => (lv >= 3 ? TOWER.o : BASE.o);
+  const G1 = door ? groundRing(door) : BASE.o; // the ground floor is set back under the podium
+  const fpOf = (lv) => (lv >= 3 ? TOWER.o : lv === 1 ? G1 : BASE.o);
   const inside = (fp, x, y) => pip([x, y], fp);
   const edgeDist = (fp, x, y) => { let d = 1e9; for (let i = 0; i < fp.length; i++) { const a = fp[i], b = fp[(i + 1) % fp.length], ex = b[0] - a[0], ey = b[1] - a[1], L2 = ex * ex + ey * ey || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / L2)); d = Math.min(d, Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t)); } return d; };
 
@@ -201,14 +203,16 @@ export function buildLibrary(data, lib, scene, T) {
     const k = LV.k;
     const f = floors[k], lv = f.level, st = styleOf(lv), th = f.th, fp = fpOf(lv);
     const y0 = LV.y, room = LV.room;
-    const keep = (r) => inside(fp, r[0], r[1]);
-    const R = Object.fromEntries(Object.entries(f.regions).map(([n, v]) => [n, v.filter(keep)]));
-    let walls = f.walls.filter(keep);
+    const cT = Math.cos(th), sT = Math.sin(th), keep = (r) => inside(fp, r[0], r[1]);
+    // plan rectangles that run past the set-back wall line are trimmed to it
+    const trim = (r) => { if (lv !== 1) return r; let [x, y, w, h] = r; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let k = 0; k < 60; k++) { const a = i * w / 2, b = j * h / 2; if (inside(fp, x + cT * a - sT * b, y + sT * a + cT * b)) break; const d = Math.min(0.2, i ? w * 0.5 : h * 0.5); if (i) w -= d; else h -= d; x -= (cT * i - sT * j) * d / 2; y -= (sT * i + cT * j) * d / 2; } return [x, y, w, h]; };
+    const R = Object.fromEntries(Object.entries(f.regions).map(([n, v]) => [n, v.filter(keep).map(trim)]));
+    let walls = f.walls.filter(keep).map(trim);
     if (lv === 1) { walls = carve(walls, th); R.core = carve(R.core, th); R.room = carve(R.room, th); }
     const G = { floor: [], ceil: [], wall: [], win: [], core: [], shelf: [], table: [], wood: [], seat: [] };
     const segs = [], lights = [];
     // slab + ceiling
-    for (const r of f.slab.filter(keep)) {
+    for (const r of f.slab.filter(keep).map(trim)) {
       G.floor.push(boxAt(r[0], r[1], r[2] + 0.02, r[3] + 0.02, y0 - 0.3, y0, th));
       G.ceil.push(boxAt(r[0], r[1], r[2] + 0.02, r[3] + 0.02, y0 + room, y0 + room + 0.25, th));
     }
@@ -323,10 +327,6 @@ export function buildLibrary(data, lib, scene, T) {
       place(leaf, s * W2 / 4, (door.height - 0.1) / 2 + 0.02, 0.02);
       leaves.push({ leaf, s, base: s * W2 / 4, slide: W2 / 2 - 0.1 });
     }
-    // lettering over the entrance
-    const [lc, lg] = cv(1024, 128); lg.clearRect(0, 0, 1024, 128); lg.fillStyle = '#2d2620'; lg.font = '600 70px "Trajan Pro", Georgia, serif'; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.fillText('THEODORE M. HESBURGH LIBRARY', 512, 64);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.1), new THREE.MeshStandardMaterial({ map: tex(lc, false), transparent: true, metalness: 0.6, roughness: 0.4 }));
-    place(sign, 0, door.height + 1.0, 0.09);
     doorGrp.traverse((o) => { if (o.isMesh) o.castShadow = o.material !== glassM; });
     scene.add(doorGrp);
   }
@@ -335,10 +335,11 @@ export function buildLibrary(data, lib, scene, T) {
   const pls = []; // emissive fill stands in for fixtures: real point lights would add a lighting pass to every material
   let plT = 1;
 
-  const outdoorShell = ringSegs(BASE.o, door);
+  const outdoorShell = ringSegs(G1, door);
   const api = {
     door, levels, floors: floors.map((f) => f.level), Y0,
-    contains: (x, y) => pip([x, y], BASE.o),
+    contains: (x, y, lv) => pip([x, y], lv == null || lv === 1 ? G1 : BASE.o),
+    outdoorColliders: door ? extColliders(door) : [],
     outdoorSegs: outdoorShell,
     ensure: (lv) => buildFloor(lv),
     floorY: (lv) => levels[lv]?.y ?? Y0,

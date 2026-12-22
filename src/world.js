@@ -1,11 +1,13 @@
 // Builds the OSM-derived world: ground, land areas, roads, generic buildings, trees.
 import * as THREE from 'three';
 import { Water } from 'three/addons/objects/Water.js';
-import { addDetail, facadePatch, MIRROR_CLIP } from './materials.js';
+import { addDetail, facadePatch, lawnPatch, MIRROR_CLIP, limestone, caveCut } from './materials.js';
 import { buildTrees } from './foliage.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
+import { OPEN, openRect, uSnap } from './windows.js';
+import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { doorCut } from './library.js';
-import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip } from './geo.js';
+import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip, inPoly } from './geo.js';
 
 // Split a non-indexed geometry into square tiles by triangle centroid, so off-screen tiles are culled.
 export function splitTiles(g, size) {
@@ -29,10 +31,22 @@ export function splitTiles(g, size) {
   g.dispose();
   return out;
 }
-// facade kinds: 0 ND brick, 1 house, 2 commercial brick, 3 concrete, 4 metal, 5 library granite, 6 stadium
-const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3.2], [8, 9]];
+// facade kinds: 0 ND brick, 1 house, 2 commercial brick, 3 concrete, 4 metal, 5 library granite, 6 stadium, 7 modern academic, 8 tall-sash hall
+const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3.2], [8, 9], [4.4, 4.1], [2.9, 3.9]];
 const HOUSE_COLS = [[0.95, 0.94, 0.9], [0.8, 0.82, 0.84], [0.62, 0.7, 0.8], [0.93, 0.87, 0.68], [0.7, 0.76, 0.66], [0.85, 0.8, 0.72], [0.55, 0.5, 0.48], [0.9, 0.9, 0.92]];
 export const SPECIAL = new Set(['Notre Dame Stadium', 'Stepan Center']);
+
+// Woods and street trees beyond the survey edge, thinning towards the horizon (set dressing only: nothing out there is mapped).
+export function outskirts([x0, y0, x1, y1], n) {
+  const rng = mulberry(90210), out = [], noise = (x, y) => Math.sin(x / 310 + 1.3) * Math.cos(y / 270) + 0.6 * Math.sin(x / 97 + y / 131) + 0.4 * Math.sin(y / 53 - x / 71);
+  for (let i = 0; i < n * 12 && out.length < n; i++) {
+    const d = 12 + Math.pow(rng(), 1.7) * 2600, s = rng() * 4 | 0, W = x1 - x0 + 2 * d, H = y1 - y0 + 2 * d;
+    const [x, y] = s === 0 ? [x0 - d + rng() * W, y0 - d] : s === 1 ? [x0 - d + rng() * W, y1 + d] : s === 2 ? [x0 - d, y0 - d + rng() * H] : [x1 + d, y0 - d + rng() * H];
+    if (noise(x, y) + rng() * 1.2 < 0.35) continue;
+    out.push([x, y, 0.75 + rng() * 0.6, rng() < 0.12 ? 1 : 0]);
+  }
+  return out;
+}
 
 export function buildWorld(data, T, scene, env) {
   const out = { colliders: [], named: [], roofs: [] };
@@ -43,17 +57,28 @@ export function buildWorld(data, T, scene, env) {
   // tint helper for scans: target colour + the scan's average luminance
   const tintOf = (id, hex) => (S && S[id] ? { color: new THREE.Color(hex), avgL: 0.2126 * S[id].avg.r + 0.7152 * S[id].avg.g + 0.0722 * S[id].avg.b } : null);
   const LAWN = '#5b7a33';
-  const groundMat = addDetail(new THREE.MeshStandardMaterial(S ? S.set('leafy_grass', 24 / 5) : { map: T.ground.base, ...matOpts }), 5.1, 0.35, tintOf('leafy_grass', '#587631'));
-  const ground = new THREE.Mesh(TER.t.mesh(T.lite ? 3 : 2), groundMat);
-  ground.receiveShadow = true; scene.add(ground);
-  // flat apron beyond the LiDAR extent, with a hole where the terrain mesh is
-  const [bx0, by0, bx1, by1] = data.bounds;
-  const apronShape = new THREE.Shape([[-30000, -30000], [30000, -30000], [30000, 30000], [-30000, 30000]].map(([x, y]) => new THREE.Vector2(x, y)));
-  apronShape.holes.push(new THREE.Path([[bx0 + 2, by0 + 2], [bx0 + 2, by1 - 2], [bx1 - 2, by1 - 2], [bx1 - 2, by0 + 2]].map(([x, y]) => new THREE.Vector2(x, y))));
-  const apronG = new THREE.ShapeGeometry(apronShape); apronG.rotateX(-Math.PI / 2);
-  { const uv = apronG.attributes.uv, p = apronG.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 24, -p.getZ(i) / 24); }
-  const apron = new THREE.Mesh(apronG, addDetail(new THREE.MeshStandardMaterial(S ? S.set('leafy_grass', 24 / 8) : { map: T.ground.base, ...matOpts }), 5.1, 0.35, tintOf('leafy_grass', '#587631')));
-  apron.position.y = 1.0; apron.receiveShadow = true; scene.add(apron);
+  const groundMat = addDetail(new THREE.MeshStandardMaterial(S ? S.set('leafy_grass', 24 / 5) : { map: T.ground.base, ...matOpts }), 5.1, 0.35, tintOf('leafy_grass', '#5a6637'));
+  lawnPatch(groundMat); caveCut(groundMat, TER.h(-104, 2.8) - 0.1);
+  // the base ground dips under the big land-use layers, so hills never poke through them
+  const covers = data.areas.filter((a) => ['wood', 'meadow', 'residential', 'grass', 'farm', 'cemetery'].includes(a.t) && Math.abs(area(a.o)) > 2500);
+  // one vertex buffer, many index tiles: only the ground in view is drawn
+  for (const g of TER.t.tiles(TER.t.mesh(T.lite ? 3 : 2, covers), 520)) { const ground = new THREE.Mesh(g, groundMat); ground.receiveShadow = true; scene.add(ground); }
+  // Beyond the survey: rings that carry the edge grade outward, then settle to the regional level, so there is no seam and no void
+  {
+    const [x0, y0, x1, y1] = data.bounds, rim = [], cr = 40;                     // perimeter with rounded corners: [x, y, nx, ny]
+    const run = (ax, ay, bx, by, nx, ny) => { const L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / 14); for (let i = 0; i < n; i++) rim.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n, nx, ny]); };
+    const fan = (x, y, a0) => { for (let i = 0; i < 10; i++) { const a = a0 + i / 10 * Math.PI / 2; rim.push([x, y, Math.cos(a), Math.sin(a)]); } };
+    run(x0, y0, x1, y0, 0, -1); fan(x1, y0, -Math.PI / 2); run(x1, y0, x1, y1, 1, 0); fan(x1, y1, 0); run(x1, y1, x0, y1, 0, 1); fan(x0, y1, Math.PI / 2); run(x0, y1, x0, y0, -1, 0); fan(x0, y0, Math.PI);
+    const D = [-9, 0, cr, 160, 420, 900, 1800, 4000, 9000, 26000], pos = [], uv = [], idx = [], n = rim.length;
+    D.forEach((d, k) => rim.forEach(([x, y, nx, ny]) => {
+      const X = x + nx * d, Y = y + ny * d, e = TER.h(Math.min(x1 - 6, Math.max(x0 + 6, X)), Math.min(y1 - 6, Math.max(y0 + 6, Y))), f = Math.min(1, Math.max(0, (d - 900) / 3100));
+      pos.push(X, (k ? e - 0.05 : e - 0.4) * (1 - f) + 3 * f, -Y); uv.push(X / 24, Y / 24);
+    }));
+    for (let k = 0; k + 1 < D.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = k * n + i, b = k * n + j, c = a + n, e = b + n; idx.push(a, c, b, b, c, e); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const mat = groundMat.clone(); mat.userData = { patches: groundMat.userData.patches.slice(), key: groundMat.userData.key }; mat.side = THREE.DoubleSide;
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
+  }
   // Drape a flat GeoBuilder onto the terrain (y values become offsets above grade)
   const draped = (gb, maxLen = 6) => {
     const d = drapeTriangles(gb.pos, gb.uv, TER.t, maxLen * (T.lite ? 3 : 2));
@@ -65,22 +90,23 @@ export function buildWorld(data, T, scene, env) {
   };
   out.draped = draped;
   // wrap a draped geometry into culled tile meshes; returns a Group so callers can keep treating it as one object
-  const tileMeshes = (g, mat) => { const grp = new THREE.Group(); for (const t of splitTiles(g, 320)) { const m = new THREE.Mesh(t, mat); m.receiveShadow = true; grp.add(m); } return grp; };
+  const tileMeshes = (g, mat) => { const grp = new THREE.Group(); for (const t of splitTiles(g, 560)) { const m = new THREE.Mesh(t, mat); m.receiveShadow = true; grp.add(m); } return grp; };
 
   // ---------------- areas ----------------
   const AREA = {
-    residential: { y: 0.012, tex: T.ground.residential, s: 24, scan: 'leafy_grass', tile: 5, tint: '#607b37' }, farm: { y: 0.014, tex: T.ground.farm, s: 20 }, cemetery: { y: 0.014, tex: T.ground.cemetery, s: 20, scan: 'leafy_grass', tile: 5, tint: '#5a7834' },
-    golf: { y: 0.016, tex: T.ground.golf, s: 30, scan: 'leafy_grass', tile: 7, tint: '#4e8a35' }, meadow: { y: 0.016, tex: T.ground.meadow, s: 20, scan: 'leafy_grass', tile: 4, tint: '#8a8747' }, grass: { y: 0.02, tex: T.ground.lawn, s: 18, scan: 'leafy_grass', tile: 4.5, tint: '#5e7e34' },
+    residential: { y: 0.012, tex: T.ground.residential, s: 24, scan: 'leafy_grass', tile: 5, tint: '#606b3b' }, farm: { y: 0.014, tex: T.ground.farm, s: 20 }, cemetery: { y: 0.014, tex: T.ground.cemetery, s: 20, scan: 'leafy_grass', tile: 5, tint: '#5a7834' },
+    meadow: { y: 0.016, tex: T.ground.meadow, s: 20, scan: 'leafy_grass', tile: 4, tint: '#8a8747' }, grass: { y: 0.02, tex: T.ground.lawn, s: 18, scan: 'leafy_grass', tile: 4.5, tint: '#5f6b39' },
     wood: { y: 0.022, tex: T.ground.wood, s: 16, scan: 'forest_leaves_02', tile: 4 }, paved: { y: 0.03, tex: T.concrete, s: 16, scan: 'concrete_pavement', tile: 3, tint: '#a9a396' }, plaza: { y: 0.034, tex: T.concrete, s: 8, scan: 'concrete_pavement', tile: 2.5, tint: '#b8b1a3' },
     playground: { y: 0.036, tex: null, col: 0x8a4b3a }, parking: { y: 0.04, tex: T.parking, s: 20, obb: true },
+    sand: { y: 0.045, tex: T.concrete, s: 8, scan: 'concrete_pavement', tile: 6, tint: '#dccb9e' }, track: { y: 0.04, tex: null, col: 0x8e3f33 },
     pitch: { y: 0.045, tex: T.pitch, s: 40, obb: true }, turf: { y: 0.045, tex: T.pitch, s: 40, obb: true }, court: { y: 0.046, tex: null, col: 0x3d6e5a },
   };
   const areaB = {};
   const waterPolys = [];
   for (const a of data.areas) {
     if (a.t === 'water' || a.t === 'fountain') { waterPolys.push(a); continue; }
-    const cfg = AREA[a.t]; if (!cfg) continue;
-    const gb = areaB[a.t] || (areaB[a.t] = new GeoBuilder());
+    const t = a.t, cfg = AREA[t]; if (!cfg) continue;
+    const gb = areaB[t] || (areaB[t] = new GeoBuilder());
     let uvFn = null;
     if (cfg.obb) {
       const o = obb(a.o);
@@ -93,7 +119,9 @@ export function buildWorld(data, T, scene, env) {
     const useScan = cfg.scan && S && S[cfg.scan];
     const mat = new THREE.MeshStandardMaterial(useScan ? S.set(cfg.scan, cfg.s / cfg.tile) : { map: cfg.tex || null, color: cfg.col || 0xffffff, ...matOpts });
     if (cfg.tex && t !== 'parking' && t !== 'pitch' && t !== 'turf') addDetail(mat, useScan ? 4.3 : 6.1, useScan ? 0.3 : 0.4, useScan && cfg.tint ? tintOf(cfg.scan, cfg.tint) : null);
-    const m = tileMeshes(draped(gb), mat);
+    if (cfg.scan === 'leafy_grass') lawnPatch(mat, t === 'meadow' ? 1.4 : 1);
+    if (['grass', 'wood', 'residential', 'paved', 'plaza'].includes(t)) caveCut(mat, TER.h(-104, 2.8) - 0.1);
+    const m = tileMeshes(draped(gb, 6), mat);
     m.receiveShadow = true; scene.add(m);
   }
 
@@ -105,10 +133,11 @@ export function buildWorld(data, T, scene, env) {
     const lakeW = big.reduce((s2, a) => s2 + Math.abs(area(a.o)), 0) || 1;
     const planeY = big.length ? big.reduce((s2, a) => s2 + (a.level ?? 0) * Math.abs(area(a.o)), 0) / lakeW : 0;
     const mirrored = waterPolys.filter((a) => Math.abs((a.level ?? 0) - planeY) < 2.5);
+    const pool = data.areas.find((a) => a.n === 'Hesburgh Library Reflecting Pool');
     const glossy = waterPolys.filter((a) => !mirrored.includes(a));
     {
       const gb = new GeoBuilder();
-      for (const a of glossy) capPoly(gb, a.o, a.hl, (a.level ?? 0) + 0.02, 6, [1, 1, 1]);
+      for (const a of glossy) if (a !== pool || T.lite) capPoly(gb, a.o, a.hl, (a.level ?? 0) + 0.02, 6, [1, 1, 1]);
       const gm = new THREE.Mesh(gb.build(), new THREE.MeshStandardMaterial({ color: 0x1f3a33, roughness: 0.04, metalness: 0.0, envMapIntensity: 1.2 }));
       gm.receiveShadow = true; scene.add(gm);
     }
@@ -127,22 +156,31 @@ export function buildWorld(data, T, scene, env) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     // Make all faces point +z
-    const water = new Water(g, {
+    const mirror = (g, planeY, o) => { const water = new Water(g, {
       textureWidth: T.lite ? 512 : 1024, textureHeight: T.lite ? 512 : 1024, waterNormals: T.waterNormals,
-      sunDirection: env.sunDir.clone(), sunColor: 0xfff0d8, waterColor: 0x2c4a3c, distortionScale: 0.9, fog: true, alpha: 1.0,
+      sunDirection: env.sunDir.clone(), sunColor: 0xfff0d8, waterColor: o.color, distortionScale: o.wob, fog: true, alpha: 1.0,
     });
     water.material.side = THREE.DoubleSide;
-    water.rotation.x = -Math.PI / 2; water.position.y = planeY;
-    water.material.uniforms.size.value = 0.35; // broad, gentle ripples
+    water.rotation.x = -Math.PI / 2; water.position.y = planeY; water.receiveShadow = false;
+    water.material.uniforms.size.value = o.size; // broad, gentle ripples
     // three's Water uses rf0 = 0.3 and a grey floor, which reads as brushed metal; water is ~0.02
     water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.02;').replace('( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight )', '( reflectionSample * 0.85 + reflectionSample * specularLight )')
-      .replace('vec3 scatter = max( 0.0, dot( surfaceNormal, eyeDirection ) ) * waterColor;', 'vec3 scatter = (0.55 + 0.45 * max( 0.0, dot( surfaceNormal, eyeDirection ) )) * waterColor; reflectance = min(reflectance, 0.62);');
+      .replace('vec3 scatter = max( 0.0, dot( surfaceNormal, eyeDirection ) ) * waterColor;', 'vec3 scatter = (0.55 + 0.45 * max( 0.0, dot( surfaceNormal, eyeDirection ) )) * waterColor; reflectance = min(reflectance, ' + o.max + ');');
     water.material.needsUpdate = true;
     // Reflector's oblique-near-plane clipping doesn't survive logarithmic depth, so clip explicitly during the mirror pass
     { const orig = water.onBeforeRender.bind(water);
-      water.onBeforeRender = (r, s2, c) => { MIRROR_CLIP.constant = -(planeY - 0.3); try { orig(r, s2, c); } finally { MIRROR_CLIP.constant = 1e6; } }; }
+      water.onBeforeRender = (r, s2, c) => { if (o.near && Math.hypot(c.position.x - o.near[0], c.position.z + o.near[1]) > o.near[2]) return; MIRROR_CLIP.constant = -(planeY - 0.3); try { orig(r, s2, c); } finally { MIRROR_CLIP.constant = 1e6; } }; }
+      return water; };
+    const water = mirror(g, planeY, { color: 0x2c4a3c, wob: 0.9, size: 0.35, max: '0.62' });
     scene.add(water);
     out.water = water;
+    // the library's reflecting pool: a black-bottomed mirror with a granite kerb
+    if (pool) {
+      const lv = pool.level ?? 0, r = pool.o, c = pool.c || r.reduce((q, p) => [q[0] + p[0] / r.length, q[1] + p[1] / r.length], [0, 0]);
+      if (!T.lite) { const pg = new THREE.ShapeGeometry(new THREE.Shape(r.map((p) => new THREE.Vector2(p[0], p[1])))); const pw = mirror(pg, lv + 0.02, { color: 0x060a0b, wob: 0.16, size: 0.9, max: '0.94', near: [c[0], c[1], 190] }); scene.add(pw); }
+      const kb = new GeoBuilder(), out2 = outset(r, 0.62), top = Math.max(...out2.map((p) => TER.h(p[0], p[1]))) + 0.4; for (let i = 0; i < r.length; i++) { const j2 = (i + 1) % r.length, V = (p, y) => [p[0], y, -p[1]], L = Math.hypot(r[j2][0] - r[i][0], r[j2][1] - r[i][1]), uv = [[0, 0], [L, 0], [L, 0.6], [0, 0.6]], q = (A, B, C, D) => kb.quad(A, B, C, D, ...uv, [1, 1, 1]); q(V(out2[i], top - 1.4), V(out2[j2], top - 1.4), V(out2[j2], top), V(out2[i], top)); q(V(out2[i], top), V(out2[j2], top), V(r[j2], top), V(r[i], top)); q(V(r[i], top), V(r[j2], top), V(r[j2], lv - 0.3), V(r[i], lv - 0.3)); }
+      const km = new THREE.Mesh(kb.build(), limestone(new THREE.MeshStandardMaterial({ color: 0x94827a, roughness: 0.6, side: THREE.DoubleSide }))); km.castShadow = km.receiveShadow = true; scene.add(km);
+    }
     // shoreline: darker muddy band + reeds hint
     const shore = new GeoBuilder();
     for (const a of waterPolys) {
@@ -190,6 +228,7 @@ export function buildWorld(data, T, scene, env) {
       }
     };
     for (const r of data.roads) {
+      if (r.gq) continue; // the hand-built God Quad has its own paving
       if (r.f) ribbon(path, r.p, r.w, r.t === 'steps' ? 0.058 : 0.055, 8);
       else ribbon(road, r.p, r.w, 0.07, 10);
       if (!r.f && ['primary', 'secondary', 'tertiary', 'trunk'].includes(r.t)) {
@@ -218,28 +257,44 @@ export function buildWorld(data, T, scene, env) {
 
   // ---------------- buildings ----------------
   {
-    const walls = Array.from({ length: 7 }, () => new GeoBuilder());
+    const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
-    const trim = new GeoBuilder(), units = new GeoBuilder();
+    const trim = new GeoBuilder(), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder();
+    const gbs = { walls, roofs, trim, units, plain, plainRed, siding, bay: BAY, cells: out.windows = [], base: 0 };
+    for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b) (b.doors || (b.doors = [])).push(d); }
     const kindOf = (b) => {
       if (b.n === 'Hesburgh Library' || [1185999646, 1185987280, 1188681935].includes(b.id)) return 5;
       return b.k;
     };
-    const allB = () => [...walls, ...Object.values(roofs), trim, units];
+    const allB = () => [...walls, ...Object.values(roofs), trim, units, plain, plainRed, siding];
     let pend = null;
     const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos[k] += base; }); pend = null; };
+    const wingBoxes = (b) => {
+      const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
+      for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; out.colliders.push({ o: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]), n: b.n, id: b.id }); }
+    };
     for (const b of data.buildings) {
       flush();
       if (SPECIAL.has(b.n)) { out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); continue; }
+      if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
+      if (b.gq) { if (b.m) wingBoxes(b); out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
       pend = [allB().map((g) => g.pos.length), baseOf(b)];
       const rng = mulberry(b.id | 0);
       const kind = kindOf(b);
       const [bw, fh] = BAY[kind];
       let tint;
-      if (kind === 0) { const j = rng() * 0.08; tint = [1 - j * 0.3, 0.97 - j, 0.92 - j * 1.2]; }
+      if (kind === 0) { const j = rng() * 0.1; tint = [1 - j * 0.6, 0.98 - j * 0.8, 0.95 - j]; }
       else if (kind === 1) tint = HOUSE_COLS[(rng() * HOUSE_COLS.length) | 0];
       else if (kind === 2) { const j = rng() * 0.15; tint = [1 - j, 0.95 - j, 0.95 - j]; }
       else tint = [0.95 + rng() * 0.05, 0.95 + rng() * 0.05, 0.95 + rng() * 0.05];
+      if (b.m) {
+        gbs.base = baseOf(b); buildFitted(b, gbs, tint);
+        // every wing is a closed box down to the ground, so nobody slips through a seam between two walls
+        wingBoxes(b);
+        if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a });
+        out.roofs.push({ b, top: b.h });
+        continue;
+      }
       let h = b.h, mh = b.mh || (b.part ? 0 : -2.5);
       if (b.rs === 'dome' && b.rh) h = Math.max(mh + 2, h - b.rh);
       if (b.n === 'Hesburgh Library') h = 10;
@@ -390,13 +445,27 @@ export function buildWorld(data, T, scene, env) {
       }
     }
     flush();
-    const mk = (gb, mat) => { if (!gb.count) return; for (const g of splitTiles(gb.build(), 320)) { const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); } };
-    const sc = (id, hex, tile) => (S && S[id] ? { scan: S[id], tint: hex ? new THREE.Color(hex) : S[id].avg.clone(), tile } : null);
-    const FACADE_SCANS = { 0: { brick: sc('brick_wall_001', '#d8caa5', 1.6), lime: sc('large_sandstone_blocks', '#e3d9c3', 3.2) }, 2: { brick: sc('large_red_bricks', null, 1.8) }, 6: { brick: sc('large_red_bricks', '#b98365', 1.8) } };
-    walls.forEach((gb, k) => mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], stone: k === 0 ? 1 : 0, interior: k === 6 ? 0 : 1, key: k + (FACADE_SCANS[k] ? 's' : ''), ...(FACADE_SCANS[k] || {}) })));
-    const ROOF_SCAN = { slate: 'grey_roof_tiles', tile: 'clay_roof_tiles_02', shingle: 'grey_roof_01', flat: 'concrete_pavement' };
-    for (const [k, gb] of Object.entries(roofs)) mk(gb, new THREE.MeshStandardMaterial(ROOF_SCAN[k] && S?.[ROOF_SCAN[k]] ? S.set(ROOF_SCAN[k], k === 'flat' ? 1.2 : 2, { vertexColors: true, color: k === 'slate' ? 0x9aa0a8 : k === 'flat' ? 0xe6ddd0 : 0xffffff }) : { map: T.roof[k].map, roughnessMap: T.roof[k].mask, normalMap: T.roof[k].normal, vertexColors: true, roughness: 1, metalness: k === 'lead' || k === 'copper' ? 0.35 : 0 }));
-    mk(trim, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8 }));
+    const doorB = { trim: new GeoBuilder(), wood: new GeoBuilder(), glass: new GeoBuilder() };
+    buildDoors((data.doors || []).filter((d) => !data.buildings.find((b) => b.id === d[5])?.gq), new Map(data.buildings.map((b) => [b.id, b])), doorB, baseOf, TER.h);
+    const mk = (gb, mat, cast = true) => { if (!gb.count) return; for (const g of splitTiles(gb.build(), 520)) { const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); } };
+    const sc = (id, hex, tile) => (S && S[id] ? { id, scan: S[id], tint: hex ? new THREE.Color(hex) : S[id].avg.clone(), tile } : null);
+    // ND's blended buff brick; limestone trim
+    const buff = sc('yellow_brick', '#a48c68', 1.95), ashlar = sc('sandstone_blocks_08', '#c6bca6', 3.2), red = sc('large_red_bricks', null, 1.8);
+    T.brick = buff; T.ashlar = ashlar;
+    const campusScan = { brick: buff, lime: ashlar };
+    const FACADE_SCANS = { 0: campusScan, 7: campusScan, 8: campusScan, 2: { brick: red }, 6: { brick: sc('large_red_bricks', '#b98365', 1.8) } };
+    walls.forEach((gb, k) => mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], stone: k === 0 ? 1 : 0, interior: k === 6 ? 0 : 1, key: k + (FACADE_SCANS[k] ? 's' : '') + (OPEN[k] ? 'o' : ''), open: OPEN[k] ? openRect(k) : null, snap: uSnap, ...(FACADE_SCANS[k] || {}) })));
+    // windowless brick (gables, parapets, slivers): UVs are metres / 1.6
+    const bare = (q, k) => new THREE.MeshStandardMaterial(q ? S.set(q.id, 1.6 / q.tile, { vertexColors: true, color: q.tint.clone().multiply(new THREE.Color(1 / q.scan.avg.r, 1 / q.scan.avg.g, 1 / q.scan.avg.b)) }) : { map: T.facade[k].map, vertexColors: true, roughness: 0.95 });
+    mk(plain, bare(buff, 0)); mk(plainRed, bare(red, 2));
+    mk(siding, new THREE.MeshStandardMaterial({ map: T.siding.map, normalMap: T.siding.normal, vertexColors: true, roughness: 0.85 }));
+    const ROOF_SCAN = { slate: 'roof_slates_03', tile: 'clay_roof_tiles_02', shingle: 'grey_roof_01', flat: 'concrete_pavement' };
+    for (const [k, gb] of Object.entries(roofs)) mk(gb, new THREE.MeshStandardMaterial(ROOF_SCAN[k] && S?.[ROOF_SCAN[k]] ? S.set(ROOF_SCAN[k], k === 'flat' ? 1.2 : 1, { vertexColors: true, color: 0xffffff }) : { map: T.roof[k].map, roughnessMap: T.roof[k].mask, normalMap: T.roof[k].normal, vertexColors: true, roughness: 1, metalness: k === 'lead' || k === 'copper' ? 0.35 : 0 }));
+    const trimM = limestone(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
+    T.bareBrick = bare(buff, 0); T.bareBrick.side = THREE.DoubleSide;
+    mk(trim, trimM, false); mk(doorB.trim, trimM);
+    mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
+    mk(doorB.glass, new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.05, metalness: 0.2, envMapIntensity: 1.6, side: THREE.DoubleSide }));
     mk(units, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.3 }));
   }
 
