@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { findPath } from './solid.js';
+import { findPath, segDist } from './solid.js';
 
 const rot = (p, th) => [p[0] * Math.cos(th) - p[1] * Math.sin(th), p[0] * Math.sin(th) + p[1] * Math.cos(th)];
 
@@ -47,9 +47,11 @@ export function wireCampus({ engine, data, scene, lib, L, people, world, lite, o
   // ---- library: oak doors in the gaps of the floor plans, made and dropped with each floor
   const rnd = engine.rnd, oak = grain(), wood = new THREE.MeshStandardMaterial({ map: oak, roughness: 0.5, envMapIntensity: 0.3, emissive: 0xffffff, emissiveMap: oak, emissiveIntensity: 0.16 }), frame = new THREE.MeshStandardMaterial({ color: 0x4a4641, roughness: 0.5, metalness: 0.2, emissive: 0x4a4641, emissiveIntensity: 0.15 }), steel = new THREE.MeshStandardMaterial({ color: 0xb9b9b6, roughness: 0.28, metalness: 0.9, emissive: 0x333333 }), glass = new THREE.MeshStandardMaterial({ color: 0xbfd0d2, roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false });
   const live = new Map();
-  lib.onFloor = (lv, f, wallMat, walls, cores, grp, y0, room) => {
+  lib.onFloor = (lv, f, wallMat, walls, cores, grp, y0, room, segs) => {
+    const barred = (p) => segs.some(([a, b]) => [-0.9, -0.5, 0.5, 0.9].some((k) => segDist(p.x + p.out[0] * k, p.y + p.out[1] * k, a[0], a[1], b[0], b[1]) < 0.31)); // furniture right behind it
     const list = [];
     for (const p of planDoors(walls, cores, f.th)) {
+      if (barred(p)) continue;
       const two = p.width > 1.35, H = 2.13, clear = p.width - 0.08, hinge = rnd() < 0.5 ? 'left' : 'right', len = (two ? clear / 2 : clear) - 0.006, a = Math.atan2(p.out[0], -p.out[1]), root = new THREE.Group(); root.position.set(p.x, y0, -p.y); root.rotation.y = a; grp.add(root); // local +x = to the right seen from outside, +z = out
       const box = (w, h, t, x, y, z = 0) => new THREE.BoxGeometry(w, h, t).translate(x, y, z), D = p.deep + 0.05, add = (g, m) => { const q = new THREE.Mesh(g, m); q.castShadow = q.receiveShadow = true; root.add(q); return q; };
       add(mergeGeometries([box(0.05, H + 0.05, D, -p.width / 2 + 0.015, (H + 0.05) / 2), box(0.05, H + 0.05, D, p.width / 2 - 0.015, (H + 0.05) / 2), box(p.width, 0.05, D, 0, H + 0.03)]), frame); if (room > H + 0.1) add(box(p.width, room - H - 0.05, p.deep, 0, (room + H + 0.05) / 2), wallMat);
@@ -57,7 +59,7 @@ export function wireCampus({ engine, data, scene, lib, L, people, world, lite, o
         const o = new THREE.Group(); o.position.set(-s * clear / 2, 0, 0); root.add(o); const X = s * len / 2, put = (g, m) => { const q = new THREE.Mesh(g, m); q.castShadow = m !== glass; q.receiveShadow = true; o.add(q); }, vx = s * (len - 0.2), vw = 0.13, vy = 1.45, vh = 0.7;
         const slab = [[X, H / 2 - (H - vy + vh / 2) / 2, len, vy - vh / 2], [X, (H + vy + vh / 2) / 2, len, H - vy - vh / 2 - 0.004], [(s * 0.003 + vx - s * vw / 2) / 2, vy, Math.abs(vx - s * vw / 2) - 0.003, vh], [(vx + s * vw / 2 + s * len) / 2, vy, len - Math.abs(vx) - vw / 2, vh]].map(([x, y, w, h]) => { const g = new THREE.BoxGeometry(w, h, 0.044).translate(x, y + (y < vy - vh / 2 ? 0.006 : 0), 0), q = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i) / 0.9 + p.x, q.getY(i) / 2.2); return g; });
         put(mergeGeometries(slab), wood); put(box(vw, vh, 0.008, vx, vy), glass);
-        put(mergeGeometries([-1, 1].flatMap((e) => [box(0.05, 0.2, 0.008, s * (len - 0.07), 1.0, e * 0.026).toNonIndexed(), new THREE.CylinderGeometry(0.009, 0.009, 0.05, 8).rotateX(Math.PI / 2).translate(s * (len - 0.07), 1.02, e * 0.05).toNonIndexed(), new RoundedBoxGeometry(0.12, 0.018, 0.014, 2, 0.006).translate(s * (len - 0.12), 1.02, e * 0.072).toNonIndexed()]).concat(box(len - 0.05, 0.22, 0.048, X, 0.13).toNonIndexed())), steel); return o;
+        put(mergeGeometries([-1, 1].flatMap((e) => [box(0.05, 0.2, 0.008, s * (len - 0.07), 1.0, e * 0.026).toNonIndexed(), new THREE.CylinderGeometry(0.009, 0.009, 0.05, 8).rotateX(Math.PI / 2).translate(s * (len - 0.07), 1.02, e * 0.05).toNonIndexed(), new RoundedBoxGeometry(0.12, 0.018, 0.014, 2, 0.006).translate(s * (len - 0.12), 1.02, e * 0.072)]).concat(box(len - 0.05, 0.22, 0.048, X, 0.13).toNonIndexed())), steel); return o;
       });
       list.push(engine.registerDoor({ name: 'Library ' + lv, x: p.x, y: p.y, out: p.out, width: clear, height: H, leaves: two ? 2 : 1, hinge, level: lv, meshes, prompt: true, wallGap: false }));
     }
@@ -83,8 +85,8 @@ export function wireCampus({ engine, data, scene, lib, L, people, world, lite, o
     const leads = new Set(); for (const P of people.people) if (P.w?.lead) leads.add(P.w.lead); let best = null, bs = 1e9;
     for (const P of people.people) { const w = P.w; if (!w || !w.e || P.eng || leads.has(P)) continue; const n = w.fwd ? w.e.B : w.e.A, c = tree.dist.get(n); if (c == null || c < 8) continue; const v = c + rnd() * 90; if (v < bs) { bs = v; best = [P, n]; } }
     if (!best) return; const [P, n0] = best, route = [], go = rooms[(rnd() * rooms.length) | 0], end = walkOut(P); if (!end) return; let n = n0; route.push(jig(n.x, n.y)); while (n !== tree.hub) { n = tree.up.get(n)[0]; route.push(jig(n.x, n.y)); }
-    const lane = rnd() * 0.9, dw = 8 + rnd() * 30, p = go[0][go[0].length - 1];
-    route.push(wp(out(1.35 + lane * 0.5, 30)), wp(out(1.5, 4)), { door: entrance, side: 1 }, ...go[0].map(wp), { wait: dw, face: [p[0] + rnd() - 0.5, p[1] + rnd() - 0.5] }, ...go[1].map(wp), { door: entrance, side: -1 }, wp(out(-1.5, 4)), wp(out(-1.35 - lane * 0.5, 30)), ...end[0]);
+    const lane = rnd() * 0.9, dw = 8 + rnd() * 30, p = go[0][go[0].length - 1], q = jig(p[0], p[1]), stand = engine.solid(1).depth(q.x, q.y, 0.4) > 0 || !engine.solid(1).clear(p[0], p[1], q.x, q.y) ? wp(p) : q; // not all on the same spot
+    route.push(wp(out(1.35 + lane * 0.5, 30)), wp(out(1.5, 4)), { door: entrance, side: 1 }, ...go[0].slice(0, -1).map(wp), stand, { wait: dw, face: [p[0] + rnd() - 0.5, p[1] + rnd() - 0.5] }, ...go[1].map(wp), { door: entrance, side: -1 }, wp(out(-1.5, 4)), wp(out(-1.35 - lane * 0.5, 30)), ...end[0]);
     P.eng = engine.walkers.add({ x: P.x, y: P.y, h: P.h, speed: P.w.speed, route, person: P, done: (w) => { engine.walkers.remove(w); P.eng = null; P.z = undefined; P.w.e = end[1]; P.w.fwd = end[1].A === end[2]; people.aim(P.w); people.crowd?.gait?.(P, P.w.speed); } });
   }
   return {

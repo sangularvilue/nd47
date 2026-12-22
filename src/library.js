@@ -293,7 +293,7 @@ export function buildLibrary(data, lib, scene, T) {
       lights.forEach((p, i) => im.setMatrixAt(i, m4.compose(new THREE.Vector3(p[0], y0 + room - 0.02, -p[1]), q, new THREE.Vector3(1, 1, 1))));
       im.computeBoundingSphere(); grp.add(im);
     }
-    api.onFloor?.(lv, f, st.wall, walls, R.core, grp, y0, room);
+    api.onFloor?.(lv, f, st.wall, walls, R.core, grp, y0, room, segs);
     scene.add(grp);
     // collision: plan walls, cores, shelving, tables + the footprint shell (door gap on floor 1)
     const shell = ringSegs(fp, lv === 1 ? door : null);

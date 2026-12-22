@@ -50,6 +50,7 @@ export function createEngine({ base, walls, seed = 47 }) {
     for (const P of close) { if (P.eng) continue; const v = P.w ? P.w.speed : 0; g.add(P.x, P.y, Math.sin(P.h) * v, -Math.cos(P.h) * v, 0.24, null, 0, 2); }
     e.doors.update(h, e);
     // player
+    me.r = me.level == null ? 0.35 : 0.3; // room doors are narrow
     me.px = me.x; me.py = me.y; me.pz = me.zs; const wall = solid(me.level);
     if (!e.pose) {
       let vx = me.wx, vy = me.wy; if (me.shoved > 0) { me.shoved -= h; vx = vy = 0; }
