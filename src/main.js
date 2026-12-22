@@ -15,6 +15,7 @@ import { buildEzTrees } from './eztrees.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
+import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
 import { prepareGodQuad, buildGodQuad } from './godquad.js';
 import { buildPeople } from './people.js';
@@ -75,7 +76,7 @@ let yaw = 0, pitch = 0.18, camDist = 4.6;
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, leaves, ezTrees, lib, gq, worldObjs = [], footPts = [];
+let world, L, people, hud, collider, grass, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [];
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
@@ -154,6 +155,7 @@ async function init() {
   status(`Growing ${survey.length.toLocaleString()} surveyed trees (EZ-Tree)…`); await tick();
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, quality === 'ultra' ? { nearR: 115, nearMax: 420, res: 320 } : quality === 'high' ? (LITE ? { nearR: 55, nearMax: 120, res: 160, lite: true } : { nearR: 75, nearMax: 240, res: 256 }) : { nearR: 45, nearMax: 100, res: 192 }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('ez-tree failed, using fallback trees', e); T.skipTrees = false; }
+  windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 80 : quality === 'high' ? 55 : 24, max: LITE ? 300 : 2600, cast: quality === 'ultra' });
   status('Building God Quad…'); await tick();
   gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm, leafTex: T.leaf });
   status('Gilding the Dome…'); await tick();
@@ -205,7 +207,7 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get gq() { return gq; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
   requestAnimationFrame(loop);
 }
 
@@ -362,6 +364,7 @@ function loop() {
   if (leaves) { leaves.update(camera.position); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
   if (ezTrees) ezTrees.update(dt, camera.position);
   if (gq) gq.update(dt, camera.position);
+  if (windows) windows.update(camera.position);
   if (grass) { grass.update(camera.position); if (gref.mode === 'google') grass.mesh.visible = false; }
   skyObj.update(dt, camera.position);
   gref.update();

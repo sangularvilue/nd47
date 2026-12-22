@@ -1,0 +1,125 @@
+// Real windows near the camera. Far walls keep their painted facade texture; within a radius the wall shader cuts the opening
+// out and an instanced unit (recessed glass, mullions, sash bars, reveals, sill, hood mould) stands in the hole.
+// Wall shader and instance list use the same rule on the same snapshot of the camera position, so they always agree.
+import * as THREE from 'three';
+import { patch, ROOM_GLSL } from './materials.js';
+
+const PX = 512;
+// opening in facade-texture pixels (y down): [x0, y0, x1, y1, arch rise]; must match src/pbr.js
+export const OPEN = { 0: [124, 84, 388, 384, 0], 7: [82, 102, 430, 376, 0], 8: [164, 100, 348, 416, 34] };
+export const uSnap = { value: new THREE.Vector4(0, -1e5, 0, 0) }; // camera snapshot, radius
+const CELL = { 0: [3.4, 3.9], 7: [4.4, 4.1], 8: [2.9, 3.9] };
+export const openRect = (k) => { const [x0, y0, x1, y1, a] = OPEN[k]; return [x0 / PX, 1 - y1 / PX, x1 / PX, 1 - y0 / PX, a / PX]; };
+
+const LIME = [0.52, 0.475, 0.39], LIME2 = [0.44, 0.4, 0.33], LEAD = [0.045, 0.045, 0.045], BRONZE = [0.05, 0.042, 0.034], WHITE = [0.6, 0.57, 0.5], BUFF = [0.36, 0.28, 0.18];
+class Kit {
+  constructor() { this.p = []; this.c = []; this.u = []; }
+  quad(a, b, c, d, col) { for (const q of [a, b, c, a, c, d]) { this.p.push(...q); this.c.push(...col); this.u.push((q[0] + q[2]) / 2, (q[1] + q[2]) / 2); } }
+  // vertical or horizontal bar from a 2-D profile [[across, out], ...] running from the left edge to the right edge of the bar
+  vert(x, y0, y1, prof, col) { for (let i = 0; i + 1 < prof.length; i++) { const [a, b] = prof[i], [c, d] = prof[i + 1]; this.quad([x + a, y0, b], [x + c, y0, d], [x + c, y1, d], [x + a, y1, b], col); } }
+  horz(y, x0, x1, prof, col, ends = false) { for (let i = 0; i + 1 < prof.length; i++) { const [a, b] = prof[i], [c, d] = prof[i + 1]; this.quad([x0, y + a, b], [x1, y + a, b], [x1, y + c, d], [x0, y + c, d], col); }
+    if (ends) for (let i = 1; i + 1 < prof.length; i++) { const P = (k, x) => [x, y + prof[k][0], prof[k][1]]; this.quad(P(0, x1), P(i, x1), P(i + 1, x1), P(i + 1, x1), col); this.quad(P(i + 1, x0), P(i, x0), P(0, x0), P(0, x0), col); } }
+  box(x0, x1, y0, y1, z0, z1, col) { this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col); this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col); this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col); this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col); this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col); }
+  reveal(x0, x1, y0, y1, z, col, top = true) { this.quad([x0, y0, z], [x0, y0, 0], [x0, y1, 0], [x0, y1, z], col); this.quad([x1, y0, 0], [x1, y0, z], [x1, y1, z], [x1, y1, 0], col); if (top) this.quad([x0, y1, 0], [x1, y1, 0], [x1, y1, z], [x0, y1, z], col); this.quad([x0, y0, z], [x1, y0, z], [x1, y0, 0], [x0, y0, 0], col); }
+  build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.computeVertexNormals(); return g; }
+}
+const chamfer = (w, z0, z1, c) => [[-w, z0], [-w, z1 - c], [-w + c, z1], [w - c, z1], [w, z1 - c], [w, z0]];
+const SILL = [[-0.14, 0], [-0.14, 0.07], [-0.12, 0.085], [-0.02, 0.095], [0.02, -0.16]];
+const HOOD = [[0, 0], [0.005, 0.05], [0.03, 0.09], [0.075, 0.09], [0.11, 0]];
+
+function makeKit(kind) {
+  const [bw, fh] = CELL[kind], m = (x) => x / PX * bw, h = (y) => (1 - y / PX) * fh, [px0, py0, px1, py1] = OPEN[kind];
+  const x0 = m(px0), x1 = m(px1), y0 = h(py1), y1 = h(py0), S = new Kit(), F = new Kit(), GL = [];
+  const pane = (a, b, c, d, z, tilt = 0) => GL.push([a, b, c, d, z, tilt]);
+  if (kind === 0) {
+    // limestone surround laid in blocks, quoins toothed into the brick, chamfered jambs, hood mould with stops, sloping sill
+    const Z = -0.2, w = x1 - x0; S.reveal(x0, x1, y0, y1, Z, LIME2);
+    const bl = (a, b, c, d, z, k) => S.box(a, b, c, d, -0.01, z, LIME.map((v) => v * k));
+    for (let i = 0, y = y0; y < y1 - 0.05; i++) { const y2 = Math.min(y1, y + 0.36), t = i % 2 ? 0.13 : 0.27; bl(x0 - t, x0, y + 0.004, y2 - 0.004, 0.018, 0.95 + (i * 37 % 11) * 0.009); bl(x1, x1 + t, y + 0.004, y2 - 0.004, 0.018, 0.95 + (i * 53 % 11) * 0.009); y = y2; }
+    for (let i = 0; i < 3; i++) bl(x0 - 0.13 + (w + 0.26) * i / 3 + 0.003, x0 - 0.13 + (w + 0.26) * (i + 1) / 3 - 0.003, y1, y1 + 0.2, 0.018, 0.97 + i * 0.02);
+    S.horz(y1 + 0.2, x0 - 0.2, x1 + 0.2, HOOD, LIME, true); for (const x of [x0 - 0.2, x1 + 0.1]) S.box(x, x + 0.1, y1 - 0.02, y1 + 0.2, 0, 0.075, LIME);
+    S.horz(y0, x0 - 0.16, x1 + 0.16, SILL, LIME, true);
+    const mull = chamfer(0.055, Z - 0.03, -0.045, 0.045), ty = h(184 + 6), lw = w / 3;
+    for (const i of [1, 2]) S.vert(x0 + lw * i, y0, y1, mull, LIME); S.horz(ty, x0, x1, chamfer(0.05, Z - 0.03, -0.055, 0.04).map(([a, b]) => [a, b]), LIME);
+    // each light: steel casement frame and leaded panes
+    for (let i = 0; i < 3; i++) for (const [a, b] of [[y0, ty - 0.05], [ty + 0.05, y1]]) {
+      const l = x0 + lw * i + (i ? 0.055 : 0), r = x0 + lw * (i + 1) - (i < 2 ? 0.055 : 0), z = Z + 0.012, t = 0.022;
+      F.box(l, l + t, a, b, Z, z + 0.02, LEAD); F.box(r - t, r, a, b, Z, z + 0.02, LEAD); F.box(l, r, a, a + t, Z, z + 0.02, LEAD); F.box(l, r, b - t, b, Z, z + 0.02, LEAD);
+      const nx = 2, ny = Math.max(2, Math.round((b - a) / 0.27)); F.vert((l + r) / 2, a, b, [[-0.006, Z], [0, z], [0.006, Z]], LEAD);
+      for (let k = 1; k < ny; k++) F.horz(a + (b - a) * k / ny, l, r, [[-0.006, Z], [0, z], [0.006, Z]], LEAD);
+      for (let u = 0; u < nx; u++) for (let v = 0; v < ny; v++) pane(l + (r - l) * u / nx, a + (b - a) * v / ny, l + (r - l) * (u + 1) / nx, a + (b - a) * (v + 1) / ny, Z, 1);
+    }
+  } else if (kind === 7) {
+    const Z = -0.22; S.reveal(x0, x1, y0, y1, Z, BUFF);
+    for (let i = 0; i < 4; i++) { const a = x0 - 0.1 + (x1 - x0 + 0.2) * i / 4, b = x0 - 0.1 + (x1 - x0 + 0.2) * (i + 1) / 4; S.box(a + 0.003, b - 0.003, y1, y1 + 0.31, -0.01, 0.02, LIME.map((v) => v * (0.96 + (i * 31 % 7) * 0.01))); }
+    S.horz(y0, x0 - 0.1, x1 + 0.1, [[-0.2, 0], [-0.2, 0.045], [-0.02, 0.06], [0.015, Z]], LIME, true);
+    const bar = (a, b, c, d, z = 0.05) => F.box(a, b, c, d, Z - 0.02, Z + z, BRONZE), ty = h(184), e = 0.055;
+    bar(x0, x0 + e, y0, y1); bar(x1 - e, x1, y0, y1); bar(x0, x1, y0, y0 + e); bar(x0, x1, y1 - e, y1); for (const p of [84 + 84, 84 + 260]) bar(m(p) - 0.035, m(p) + 0.035, y0, y1, 0.075); bar(x0, x1, ty - 0.035, ty + 0.035, 0.07);
+    const xs = [x0, m(168), m(344), x1]; for (let i = 0; i < 3; i++) { pane(xs[i], y0, xs[i + 1], ty, Z, 0.35); pane(xs[i], ty, xs[i + 1], y1, Z, 0.35); if (i !== 1) { const a = xs[i] + 0.04, b = xs[i + 1] - 0.04; F.box(a + 0.03, a + 0.06, y0 + 0.08, ty - 0.06, Z, Z + 0.035, BRONZE); F.box(b - 0.06, b - 0.03, y0 + 0.08, ty - 0.06, Z, Z + 0.035, BRONZE); } }
+  } else {
+    // segmental brick arch over a double-hung sash
+    const Z = -0.17, rise = 34 / PX * fh, w = x1 - x0, arc = (t, o = 0) => [x0 - o + (w + 2 * o) * t, y1 + (rise + o * 0.6) * 4 * t * (1 - t) + o * 0.35], N = 12; S.reveal(x0, x1, y0, y1, Z, BUFF, false);
+    for (let i = 0; i < N; i++) {
+      const [ax, ay] = arc(i / N), [bx, by] = arc((i + 1) / N); S.quad([ax, ay, 0], [bx, by, 0], [bx, by, Z], [ax, ay, Z], BUFF);
+      const g = 0.0025, [cx, cy] = arc(i / N, 0.26), [dx, dy] = arc((i + 1) / N, 0.26), k = LIME.map((v) => v * (0.9 + (i * 29 % 13) * 0.011)), z = 0.022; // voussoirs
+      S.quad([ax + g, ay, z], [bx - g, by, z], [dx - g, dy, z], [cx + g, cy, z], k); S.quad([ax, ay, 0], [bx, by, 0], [bx, by, z], [ax, ay, z], k); S.quad([cx, cy, z], [dx, dy, z], [dx, dy, 0], [cx, cy, 0], k);
+      const t = 0.07, [ex, ey] = [ax, ay - t], [fx, fy] = [bx, by - t]; F.quad([ex, ey, Z + 0.07], [fx, fy, Z + 0.07], [bx, by, Z + 0.07], [ax, ay, Z + 0.07], WHITE); F.quad([ex, ey, Z], [fx, fy, Z], [fx, fy, Z + 0.07], [ex, ey, Z + 0.07], WHITE);
+      pane(ax, y1 - 0.02, bx, Math.min(ay, by), Z + 0.02, 0);
+    }
+    S.horz(y0, x0 - 0.15, x1 + 0.15, [[-0.15, 0], [-0.15, 0.08], [-0.02, 0.095], [0.02, Z]], LIME, true);
+    const f = 0.07, my = (y0 + y1) / 2 + 0.08, c = (x0 + x1) / 2;
+    F.box(x0, x0 + f, y0, y1 + 0.02, Z - 0.02, Z + 0.07, WHITE); F.box(x1 - f, x1, y0, y1 + 0.02, Z - 0.02, Z + 0.07, WHITE);
+    F.box(x0 + f, x1 - f, y0, y0 + 0.1, Z - 0.02, Z + 0.03, WHITE); F.box(x0 + f, x1 - f, my - 0.03, my + 0.03, Z - 0.02, Z + 0.055, WHITE);
+    F.box(x0 + f, x0 + f + 0.045, y0, my, Z - 0.02, Z + 0.03, WHITE); F.box(x1 - f - 0.045, x1 - f, y0, my, Z - 0.02, Z + 0.03, WHITE); F.box(x0 + f, x0 + f + 0.045, my, y1 + 0.03, Z - 0.02, Z + 0.05, WHITE); F.box(x1 - f - 0.045, x1 - f, my, y1 + 0.03, Z - 0.02, Z + 0.05, WHITE);
+    F.vert(c, y0, my, [[-0.012, Z], [-0.006, Z + 0.024], [0.006, Z + 0.024], [0.012, Z]], WHITE); F.vert(c, my, y1 + rise - 0.03, [[-0.012, Z], [-0.006, Z + 0.044], [0.006, Z + 0.044], [0.012, Z]], WHITE);
+    pane(x0, y0, c, my, Z, 0.5); pane(c, y0, x1, my, Z, 0.5); pane(x0, my, c, y1, Z + 0.02, 0.5); pane(c, my, x1, y1, Z + 0.02, 0.5);
+  }
+  const p = [], uv = [], t = []; GL.forEach(([a, b, c, d, z, k], i) => { const j = [Math.sin(i * 12.9) * k, Math.sin(i * 78.2) * k]; for (const [x, y] of [[a, b], [c, b], [c, d], [a, b], [c, d], [a, d]]) { p.push(x, y, z); uv.push(x / bw, y / fh); t.push(...j); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aTilt', new THREE.Float32BufferAttribute(t, 2)); g.computeVertexNormals();
+  return { stone: S.build(), frame: F.build(), glass: g };
+}
+
+function glassMaterial(kind) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.045, metalness: 0, envMapIntensity: 1.7 });
+  return patch(m, 'unitGlass' + kind, (sh) => {
+    sh.uniforms.uCell = { value: new THREE.Vector3(...CELL[kind], 5.5) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTilt; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed;')
+      .replace('#include <fog_vertex>', `#include <fog_vertex>
+        vec4 gw = instanceMatrix * vec4(transformed, 1.0); vGW = (modelMatrix * gw).xyz; vGN = normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0)); vCell = uv; vTilt = aTilt;
+        vSeed = floor(fract(dot(instanceMatrix[3].xyz, vec3(0.137, 0.291, 0.173))) * 97.0);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed; uniform vec3 uCell;` + ROOM_GLSL)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { // hand-set panes never sit in one plane
+          vec3 gx = normalize(cross(vec3(0.0, 1.0, 0.0), vGN)); vec3 gn = normalize(vGN + gx * vTilt.x * 0.022 + vec3(0.0, vTilt.y * 0.022, 0.0)); normal = normalize((viewMatrix * vec4(gn, 0.0)).xyz); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += roomColor(vCell, normalize(vGW - cameraPosition), normalize(vGN), floor(vSeed + 0.5)) * 0.55;`);
+  });
+}
+
+// cells: { k: facade kind, x, y, z: lower left corner, dx, dz: direction along the wall, sx, sy: stretch to the real bay, cx, cy, cz: centre }
+export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = null, cast = false }) {
+  const kinds = [0, 7, 8], kits = {}, N = cells.length;
+  const stoneM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) }), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
+  for (const k of kinds) {
+    const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
+    im[1].instanceMatrix = im[2].instanceMatrix = im[0].instanceMatrix; kits[k] = im;
+  }
+  const last = new THREE.Vector3(1e9, 0, 0), M = new Float32Array(16);
+  function update(cam, on = true) {
+    const R = on ? radius : 0; if (last.distanceToSquared(cam) < 9 && uSnap.value.w === R) return; last.copy(cam);
+    const n = { 0: 0, 7: 0, 8: 0 }, cand = [], R2 = (R + 0.6) ** 2;
+    let r2 = R2;
+    if (R) for (let i = 0; i < N; i++) { const c = cells[i], dx = c.cx - cam.x, dy = c.cy - cam.y, dz = c.cz - cam.z, d = dx * dx + dy * dy + dz * dz; if (d < R2) cand.push([d, c, dx, dz]); }
+    if (cand.length > max) { cand.sort((a, b) => a[0] - b[0]); r2 = cand[max - 1][0]; }
+    for (const [d, c, dx, dz] of cand) {
+      if (d > r2 || dx * -c.dz + dz * c.dx > 5) continue;                      // turned away from the camera
+      const im = kits[c.k][0], a = im.instanceMatrix.array, o = n[c.k]++ * 16; if (n[c.k] > max) { n[c.k] = max; continue; }
+      M.set([c.dx * c.sx, 0, c.dz * c.sx, 0, 0, c.sy, 0, 0, -c.dz, 0, c.dx, 0, c.x, c.y, c.z, 1]); a.set(M, o);
+    }
+    for (const k of kinds) { for (const q of kits[k]) { q.count = n[k]; q.visible = n[k] > 0; } const b = kits[k][0].instanceMatrix; b.clearUpdateRanges(); b.addUpdateRange(0, n[k] * 16); b.needsUpdate = true; }
+    uSnap.value.set(cam.x, cam.y, cam.z, R ? Math.sqrt(r2) - 0.6 : 0);
+    return n;
+  }
+  return { update, cells, kits, get counts() { return kinds.map((k) => kits[k][0].count); }, tris: kinds.map((k) => kits[k].reduce((s, q) => s + q.geometry.attributes.position.count / 3, 0)) };
+}

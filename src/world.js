@@ -4,6 +4,7 @@ import { Water } from 'three/addons/objects/Water.js';
 import { addDetail, facadePatch, lawnPatch, MIRROR_CLIP } from './materials.js';
 import { buildTrees } from './foliage.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
+import { OPEN, openRect, uSnap } from './windows.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { doorCut } from './library.js';
 import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip, inPoly } from './geo.js';
@@ -248,7 +249,8 @@ export function buildWorld(data, T, scene, env) {
     const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
     const trim = new GeoBuilder(), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder();
-    const gbs = { walls, roofs, trim, units, plain, plainRed, siding, bay: BAY };
+    const gbs = { walls, roofs, trim, units, plain, plainRed, siding, bay: BAY, cells: out.windows = [], base: 0 };
+    for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b) (b.doors || (b.doors = [])).push(d); }
     const kindOf = (b) => {
       if (b.n === 'Hesburgh Library' || [1185999646, 1185987280, 1188681935].includes(b.id)) return 5;
       return b.k;
@@ -274,7 +276,7 @@ export function buildWorld(data, T, scene, env) {
       else if (kind === 2) { const j = rng() * 0.15; tint = [1 - j, 0.95 - j, 0.95 - j]; }
       else tint = [0.95 + rng() * 0.05, 0.95 + rng() * 0.05, 0.95 + rng() * 0.05];
       if (b.m) {
-        buildFitted(b, gbs, tint);
+        gbs.base = baseOf(b); buildFitted(b, gbs, tint);
         // every wing is a closed box down to the ground, so nobody slips through a seam between two walls
         wingBoxes(b);
         if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a });
@@ -440,7 +442,7 @@ export function buildWorld(data, T, scene, env) {
     T.brick = buff; T.ashlar = ashlar;
     const campusScan = { brick: buff, lime: ashlar };
     const FACADE_SCANS = { 0: campusScan, 7: campusScan, 8: campusScan, 2: { brick: red }, 6: { brick: sc('large_red_bricks', '#b98365', 1.8) } };
-    walls.forEach((gb, k) => mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], stone: k === 0 ? 1 : 0, interior: k === 6 ? 0 : 1, key: k + (FACADE_SCANS[k] ? 's' : ''), ...(FACADE_SCANS[k] || {}) })));
+    walls.forEach((gb, k) => mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], stone: k === 0 ? 1 : 0, interior: k === 6 ? 0 : 1, key: k + (FACADE_SCANS[k] ? 's' : '') + (OPEN[k] ? 'o' : ''), open: OPEN[k] ? openRect(k) : null, snap: uSnap, ...(FACADE_SCANS[k] || {}) })));
     // windowless brick (gables, parapets, slivers): UVs are metres / 1.6
     const bare = (q, k) => new THREE.MeshStandardMaterial(q ? S.set(q.id, 1.6 / q.tile, { vertexColors: true, color: q.tint.clone().multiply(new THREE.Color(1 / q.scan.avg.r, 1 / q.scan.avg.g, 1 / q.scan.avg.b)) }) : { map: T.facade[k].map, vertexColors: true, roughness: 0.95 });
     mk(plain, bare(buff, 0)); mk(plainRed, bare(red, 2));

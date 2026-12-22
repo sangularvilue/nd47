@@ -1,10 +1,11 @@
 // Buildings with measured massing: every wing carries the eave height and roof that USGS LiDAR shows, so rooflines are the
 // real ones rather than guesses from the footprint (see tools/fit_roofs.py for the data layout).
 import { W, mulberry } from './geo.js';
+import { OPEN, openRect } from './windows.js';
 
 // roof tint from the aerial photo: [r,g,b] 0..1 with the summer haze taken out
 const dehaze = (hex) => [0, 2, 4].map((i) => Math.min(1, Math.max(0, (parseInt(hex.slice(i, i + 2), 16) - 74) / 165)));
-const LIME = [0.6, 0.56, 0.475], LIME_D = [0.46, 0.43, 0.37], FASCIA = [0.86, 0.85, 0.82], METAL = [0.42, 0.42, 0.42];
+const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], FASCIA = [0.86, 0.85, 0.82], METAL = [0.42, 0.42, 0.42];
 
 // Facade family for campus brick: 0 collegiate gothic, 7 modern academic, 8 tall-sash (Old College era)
 const SASH = /Sorin|Corby|Brownson|St\. Edward|Badin|Walsh Hall|Crowley|LaFortune|Riley|Carroll|Columba|Fatima/;
@@ -36,6 +37,25 @@ function rake(gb, a, ya, b, yb, n, w, t, col) {
   f(W(P(a, h), ya + t), W(P(b, h), yb + t), W(P(b, -h), yb + t), W(P(a, -h), ya + t), col);
 }
 
+// Two wings that share a wall line leave coincident walls; keep the taller one and trim the other to what sticks out.
+function dedupe(ws) {
+  const out = [], list = ws.slice().sort((p, q) => (q[6] > 0) - (p[6] > 0) || q[5] - p[5]);
+  for (const w of list) {
+    const L = Math.hypot(w[2] - w[0], w[3] - w[1]); if (L < 0.05) continue;
+    let parts = [[0, L, w[4]]]; const dx = (w[2] - w[0]) / L, dy = (w[3] - w[1]) / L;
+    if (!(w[6] > 0)) for (const e of out) {
+      const M = Math.hypot(e[2] - e[0], e[3] - e[1]); if (((e[2] - e[0]) * dx + (e[3] - e[1]) * dy) / M < 0.999 || Math.abs((e[0] - w[0]) * dy - (e[1] - w[1]) * dx) > 0.35) continue;
+      const s0 = (e[0] - w[0]) * dx + (e[1] - w[1]) * dy, s1 = s0 + M;
+      parts = parts.flatMap(([a, c, z]) => {
+        if (s1 <= a + 0.05 || s0 >= c - 0.05 || e[4] > z + 0.3 || e[5] < z + 0.3) return [[a, c, z]];
+        return [[a, Math.min(c, s0), z], [Math.max(a, s1), c, z], [Math.max(a, s0), Math.min(c, s1), e[5]]].filter(([p, q, z2]) => q - p > 0.05 && w[5] - z2 > 0.3);
+      });
+    }
+    for (const [a, c, z] of parts) out.push([w[0] + dx * a, w[1] + dy * a, w[0] + dx * c, w[1] + dy * c, z, w[5], w[6]]);
+  }
+  return out;
+}
+
 /**
  * gbs: { walls[], roofs{}, plain (brick without windows), plainRed, trim, units, bay[][] }
  */
@@ -53,8 +73,9 @@ export function buildFitted(b, gbs, tint) {
   });
   const owner = (x, y, e) => M.find((m) => { const dx = x - m.x, dy = y - m.y; return Math.abs(m.e - e) < 0.02 && Math.abs(dx * m.u[0] + dy * m.u[1]) < m.hu + 0.05 && Math.abs(dx * m.v[0] + dy * m.v[1]) < m.hv + 0.05; });
 
+  const cell0 = gbs.cells ? gbs.cells.length : 0;
   // ---- walls
-  for (const [x0, y0, x1, y1, z0, z1, gab] of b.w) {
+  for (const [x0, y0, x1, y1, z0, z1, gab] of campus ? dedupe(b.w) : b.w) {
     const p0 = [x0, y0], p1 = [x1, y1], L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.05) continue;
     const n = [(y1 - y0) / L, -(x1 - x0) / L], mx = (x0 + x1) / 2 - n[0] * 0.3, my = (y0 + y1) / 2 - n[1] * 0.3;
     const own = owner(mx, my, z1), flat = !own || own.k === 0, par = flat && !house && !small ? (campus ? 0.95 : 0.6) : 0;
@@ -68,7 +89,23 @@ export function buildFitted(b, gbs, tint) {
         g.quad(W(p0, ya), W(p1, ya), W(p1, yb), W(p0, yb), uv(0, ya), uv(L, ya), uv(L, yb), uv(0, yb), tint);
       };
       if (plain) put(blank, base, top, true);
-      else { put(gbw, base, z1, false); if (par) put(blank || gbw, z1, top, !!blank); }
+      else if (campus && OPEN[kind]) {
+        // window bays: record each whole window for the near-camera units; bays with a door get plain brick on the ground floor
+        const by = gbs.base, F = H / nf, B = L / bays, dx = (x1 - x0) / L, dy = (y1 - y0) / L, [ox0, oy0, ox1, oy1, oa] = openRect(kind), taken = new Set();
+        for (const d of b.doors || []) { const s = (d[0] - x0) * dx + (d[1] - y0) * dy, off = Math.abs((d[0] - x0) * n[0] + (d[1] - y0) * n[1]); if (off < 0.9 && s > -1 && s < L + 1 && z0 <= 0) for (let i = Math.floor((s - 1.9) / B); i <= Math.floor((s + 1.9) / B); i++) if (i >= 0 && i < bays) taken.add(i); }
+        const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, 0, F, by + base, by + z1];
+        const strip = (i, j, ya, yb) => gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint);
+        const solid = (i, j, ya, yb) => gbs.plain.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i * B / 1.6, ya / 1.6], [j * B / 1.6, ya / 1.6], [j * B / 1.6, yb / 1.6], [i * B / 1.6, yb / 1.6], tint);
+        gbw.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        for (let i = 0; i < bays;) { let j = i + 1; const t = taken.has(i); while (j < bays && taken.has(j) === t) j++; if (t) { solid(i, j, base, Math.min(F, z1)); if (z1 > F) strip(i, j, F, z1); } else strip(i, j, base, z1); i = j; }
+        gbw.frame(fr);
+        for (let i = 0; i < bays; i++) for (let j = 0; j < nf + 1; j++) {
+          if ((j === 0 && taken.has(i)) || by + j * F + oy0 * F <= by + base + 0.1 || by + j * F + (oy1 + oa) * F >= by + z1 - 0.1) continue;
+          const [px, py] = at(i * B), [qx, qy] = at((i + 0.5) * B);
+          gbs.cells.push({ k: kind, x: px, y: by + j * F, z: -py, dx, dz: -dy, sx: B / bw, sy: F / fh, cx: qx, cy: by + (j + 0.5) * F, cz: -qy });
+        }
+        if (par) put(blank || gbw, z1, top, !!blank);
+      } else { put(gbw, base, z1, false); if (par) put(blank || gbw, z1, top, !!blank); }
       if (par) {                                                                   // parapet: inner face + stone coping
         const q0 = [x0 - n[0] * 0.3, y0 - n[1] * 0.3], q1 = [x1 - n[0] * 0.3, y1 - n[1] * 0.3];
         trim.quad(W(q1, z1), W(q0, z1), W(q0, top), W(q1, top), [0, 0], [1, 0], [1, 1], [0, 1], LIME_D);
@@ -90,6 +127,43 @@ export function buildFitted(b, gbs, tint) {
         g.tri(W(q1, z1), W(q0, z1), W(cc, pk + up), [0, 0], [1, 0], [0.5, 1], wall);
         rake(trim, p0, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, LIME); rake(trim, p1, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, LIME);
       }
+    }
+  }
+
+  // ---- dormers and chimneys the lidar shows standing on the pitched roofs (tools/roof_features.py)
+  if (campus) for (const f of b.rf || []) {
+    const m = M[f[1]]; if (!m || !m.r) continue;
+    const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), sl = m.r / half, P = (l, c) => [m.x + m.u[0] * l + m.v[0] * c, m.y + m.u[1] * l + m.v[1] * c], U = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const slope = (c) => m.e + Math.max(0, Math.min(m.cap ? m.cap - m.e : m.r, sl * (m.hv - Math.abs(c))));
+    if (f[0] === 2) {
+      if (kind === 7) continue;
+      const [, , l, c, , , top] = f, w = Math.min(1.5, Math.max(f[4], 0.9)) / 2, d = Math.min(1.1, Math.max(f[5], 0.7)) / 2, y0 = Math.min(slope(c), slope(c + d), slope(c - d)) - 0.3;
+      const ring = (w2, d2, ya, yb, g, col) => { const q = [P(l - w2, c - d2), P(l + w2, c - d2), P(l + w2, c + d2), P(l - w2, c + d2)]; for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], L2 = Math.hypot(B[0] - A[0], B[1] - A[1]) / 1.6; g.quad(W(A, ya), W(B, ya), W(B, yb), W(A, yb), [0, ya / 1.6], [L2, ya / 1.6], [L2, yb / 1.6], [0, yb / 1.6], col); } g.quad(W(q[0], yb), W(q[1], yb), W(q[2], yb), W(q[3], yb), ...U, col); };
+      ring(w, d, y0, top - 0.42, blank, tint); ring(w + 0.05, d + 0.05, top - 0.42, top - 0.3, blank, tint); ring(w + 0.1, d + 0.1, top - 0.3, top - 0.2, blank, tint); ring(w + 0.14, d + 0.14, top - 0.2, top - 0.06, trim, LIME);
+      for (let i = 0, k = Math.max(1, Math.round(w / 0.32)); i < k; i++) { const x = l + (k > 1 ? (i / (k - 1) - 0.5) * 2 * (w - 0.24) : 0), q = (r, t) => P(x + Math.cos(t) * r, c + Math.sin(t) * r); for (let j = 0; j < 8; j++) { const t0 = j / 8 * 6.2832, t1 = (j + 1) / 8 * 6.2832; trim.quad(W(q(0.13, t0), top - 0.06), W(q(0.13, t1), top - 0.06), W(q(0.1, t1), top + 0.26), W(q(0.1, t0), top + 0.26), ...U, [0.42, 0.27, 0.18]); trim.tri(W(P(x, c), top + 0.2), W(q(0.1, t0), top + 0.26), W(q(0.1, t1), top + 0.26), ...U.slice(0, 3), [0.03, 0.03, 0.03]); } }
+      continue;
+    }
+    if (kind === 7) continue;
+    // gabled dormer: brick (gothic) or painted (older halls) face, coped gable, slate cheeks, one paired window
+    const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = slope(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
+    const n = [m.v[0] * sd, m.v[1] * sd], F = (x, y, o = 0) => { const p = P(l + x * sd, c); return W([p[0] - n[0] * o, p[1] - n[1] * o], y); }, G = (x, y, cc) => W(P(l + x * sd, cc), y); // x runs left→right seen from outside
+    const [r, g0, bl] = dehaze(m.c), lum = (r + g0 + bl) / 3, red = r - bl, tex = g0 - Math.max(r, bl) > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : 'slate', rg = roofs[tex], rc = tex === 'slate' ? [0.8 + lum * 0.6, 0.81 + lum * 0.6, 0.84 + lum * 0.58] : [1, 1, 1];
+    const stone = kind === 0, fg = stone ? blank : trim, fc = stone ? tint : [0.6, 0.57, 0.5], X = (x, y) => [x / 1.6, y / 1.6];
+    const L = (x) => -x; // P's along axis runs right→left from outside on the + side; F/G already mirror it
+    const q = (x0, y0, x1, y1, z, col, gg = trim) => gg.quad(F(L(x0), y0, -z), F(L(x1), y0, -z), F(L(x1), y1, -z), F(L(x0), y1, -z), X(x0, y0), X(x1, y0), X(x1, y1), X(x0, y1), col);
+    fg.quad(F(L(-hw), yb - 0.3), F(L(hw), yb - 0.3), F(L(hw), te), F(L(-hw), te), X(-hw, yb), X(hw, yb), X(hw, te), X(-hw, te), fc); fg.tri(F(L(-hw), te), F(L(hw), te), F(0, top), X(-hw, te), X(hw, te), X(0, top), fc);
+    for (const s of [-1, 1]) {
+      const A = G(L(s * hw), yb - 0.05, c), B = G(L(s * hw), te, c), C = G(L(s * hw), te, back(te)); s < 0 ? rg.tri(B, C, A, [0, 0.5], [1, 0.5], [0, 0], rc) : rg.tri(C, B, A, [1, 0.5], [0, 0.5], [0, 0], rc); // cheek
+      const o = 0.14, sg = (top - te) / hw, E0 = G(L(s * (hw + o)), te - o * sg, c + sd * (stone ? -0.1 : 0.16)), R0 = G(0, top, c + sd * (stone ? -0.1 : 0.16)), R1 = G(0, top, back(top)), E1 = G(L(s * (hw + o)), te - o * sg, back(te - o * sg)), len = Math.abs(c - back(te)) / 4.6, w2 = Math.hypot(hw, top - te) / 4.6;
+      s < 0 ? rg.quad(E0, R0, R1, E1, [0, 0], [0, w2], [len, w2], [len, 0], rc) : rg.quad(R0, E0, E1, R1, [0, w2], [0, 0], [len, 0], [len, w2], rc);
+      if (stone) rake(trim, P(l - s * sd * hw * 1.04, c), te - 0.02, P(l, c), top + 0.02, n, 0.34, 0.13, LIME); else rake(trim, P(l - s * sd * (hw + 0.14), c), te - 0.18, P(l, c), top - 0.02, n, 0.36, 0.09, [0.6, 0.57, 0.5]);
+    }
+    const ww = Math.min(hw - 0.22, 0.75), y0 = yb + 0.24, y1 = Math.min(te + 0.05, y0 + 1.5), wc = stone ? LIME : [0.62, 0.59, 0.52];
+    if (ww > 0.25 && y1 - y0 > 0.45) {
+      q(-ww, y0, ww, y1, 0.012, [0.02, 0.022, 0.025], units); // glass
+      for (const x of [-ww, 0, ww]) bar(trim, P(l - L(x - 0.045) * sd, c), P(l - L(x + 0.045) * sd, c), n, 0, 0.07, y0, y1, wc, false);
+      const H = (y, h, z, e = 0) => bar(trim, P(l + (-ww - e) * -sd * -1, c), P(l + (ww + e) * -sd * -1, c), n, 0, z, y, y + h, wc); H(y0 - 0.1, 0.1, 0.11, 0.12); H(y1, 0.14, 0.05, 0.1); H((y0 + y1) / 2 - 0.02, 0.04, 0.05);
+      for (const x of [-ww / 2, ww / 2]) q(x - 0.012, y0, x + 0.012, y1, 0.03, wc);
     }
   }
 
@@ -126,6 +200,11 @@ export function buildFitted(b, gbs, tint) {
     const fc = campus ? LIME_D : FASCIA, edges = m.k === 2 ? [[0, 1], [1, 2], [2, 3], [3, 0]] : [[0, 1], [2, 3]];
     for (const [a, c] of edges) {
       const p = o[a], q = o[c], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L];
+      // half-round gutter, and leaders down the wall every couple of bays where this eave stands over an outside wall
+      if (campus && kind !== 7 && L > 5) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
+        for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays
+        if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0], iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
+        const A = [iw[0] - tx * 0.05, iw[1] - ty * 0.05], B = [iw[0] + tx * 0.05, iw[1] + ty * 0.05], dk = [0.16, 0.13, 0.1]; bar(trim, A, B, n, 0.03, 0.13, 0.15, ye - 0.55, dk, false); bar(trim, [iw[0] - tx * 0.12, iw[1] - ty * 0.12], [iw[0] + tx * 0.12, iw[1] + ty * 0.12], n, 0.0, 0.2, ye - 0.6, ye - 0.3, dk); for (let y = 2.4; y < ye - 1; y += 2.6) bar(trim, [iw[0] - tx * 0.09, iw[1] - ty * 0.09], [iw[0] + tx * 0.09, iw[1] + ty * 0.09], n, 0, 0.14, y, y + 0.05, dk); } }
       bar(trim, p, q, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) bar(trim, p, q, n, 0, 0.1, ye - 0.14, ye + 0.01, house ? FASCIA : [0.2, 0.21, 0.22]);
     }
     if (m.k === 1 && house) for (const e of [-1, 1]) {                               // barge boards + the underside of the verge
