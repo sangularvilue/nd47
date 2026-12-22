@@ -43,7 +43,7 @@ export class Director {
     const f = c.aspect < 1 ? Math.min(75, s.fov * 1.55) : s.fov; if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); }
   }
   // how much the subject grows per dissolve at this shot's speed
-  zoom(s, sec) { const d = (p) => Math.hypot(p[0] - s.look[0], p[1] - s.look[1], p[2] - s.look[2]), v = (d(s.from) - d(s.to)) / this.dur; return d(s.to) / Math.max(1, d(s.to) - v * sec); }
+  zoom(s, sec) { const d = (p) => Math.hypot(p[0] - s.look[0], p[1] - s.look[1], p[2] - s.look[2]), v = (d(s.from) - d(s.to)) / this.dur; return Math.min(1.1, d(s.to) / Math.max(1, d(s.to) - v * sec)); }
   next() { this.t = (Math.floor(this.t / this.dur) + 1) * this.dur; }
   update(dt) {
     this.t += dt; const n = this.shots.length, i = Math.floor(this.t / this.dur) % n, s = this.shots[i];

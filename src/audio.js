@@ -22,16 +22,16 @@ export function surfaceMap(data) {
 // nearest point on a set of rings: where the water meets the bank closest to the listener
 export function nearestEdge(rings, x, y) { let bd = 1e18, bx = 0, by = 0; for (const o of rings) for (let i = 0, k = o.length - 1; i < o.length; k = i++) { const a = o[k], ex = o[i][0] - a[0], ey = o[i][1] - a[1], t = clamp(((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1)), px = a[0] + ex * t, py = a[1] + ey * t, d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; bx = px; by = py; } } return [bx, by, Math.sqrt(bd)]; }
 
-// Footfalls from the walk animation itself (a foot bone that stops falling near the ground); by distance walked if there is no skeleton
+// Footfalls from the walk animation itself (a foot bone that has swung up and come down again); by distance walked if there is no skeleton
 export class Feet {
   constructor() { this.for = null; this.f = []; this.gone = 0; this.t = 9; }
-  bind(agent) { this.for = agent; this.f = []; agent.traverse((o) => { if (o.isBone && /[LR][_ ]?Foot$/i.test(o.name)) this.f.push({ o, y: 0, v: 0, min: 9, max: -9 }); }); }
+  bind(agent) { this.for = agent; this.f = []; agent.traverse((o) => { if (o.isBone && /[LR][_ ]?Foot$/i.test(o.name)) this.f.push({ o, y: 0, up: false, min: 9, max: -9 }); }); }
   // true when a foot lands this frame
   update(dt, agent, speed, ground) {
     if (this.for !== agent) this.bind(agent);
     this.t += dt; if (speed < 0.4 || dt <= 0) { this.gone = 0; return false; }
     this.gone += speed * dt; let hit = false; const stride = speed > 3.2 ? 1.35 : 0.78;
-    for (const f of this.f) { const y = f.o.matrixWorld.elements[13] - ground, v = (y - f.y) / dt; f.min += (Math.min(f.min, y) - f.min) + dt * 0.03; f.max = Math.max(f.max - dt * 0.03, y); if (f.v < -0.12 && v > -0.08 && y < f.min + (f.max - f.min) * 0.35) hit = true; f.y = y; f.v = v; }
+    for (const f of this.f) { const y = f.o.matrixWorld.elements[13] - ground, v = (y - f.y) / dt; f.min += (Math.min(f.min, y) - f.min) + dt * 0.03; f.max = Math.max(f.max - dt * 0.03, y); const u = (y - f.min) / (f.max - f.min + 1e-4); if (u > 0.55) f.up = true; else if (f.up && v < 0 && (u < 0.2 || (u < 0.4 && v > -0.35))) { f.up = false; hit = true; } f.y = y; }
     if ((hit && this.t > 0.2 && this.gone > stride * 0.45) || this.gone > stride * (this.f.length ? 1.5 : 1)) { this.gone = 0; this.t = 0; return true; }
     return false;
   }
