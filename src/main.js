@@ -170,9 +170,10 @@ async function init() {
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
   status('Filling the lots for kickoff…'); await tick();
   const [carKit, gear] = await Promise.all([loadCars(LITE), loadGear().catch((e) => { console.warn(e); return null; })]);
+  const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]); // arrival points stay clear
   people = buildPeople(data, world, L, scene, kit, LITE
-    ? { lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
-    : { cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
+    ? { keep, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+    : { keep, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
       crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();

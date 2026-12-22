@@ -19,7 +19,8 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const tree = (x, y, r) => { const i = Math.floor(x / 4), j = Math.floor(y / 4); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const t of trunks.get(a + ',' + b) || []) if (Math.hypot(t[0] - x, t[1] - y) < r) return true; return false; };
   const pools = [...(world.waterPolys || []), ...data.areas.filter((a) => a.t === 'water' || a.t === 'fountain')].map((w) => ({ o: w.o, b: w.o.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]) }));
   const wet = (x, y, m) => pools.some(({ o, b }) => { if (x < b[0] - m || y < b[1] - m || x > b[2] + m || y > b[3] + m) return false; if (inPoly([x, y], o)) return true; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const ex = o[i][0] - o[j][0], ey = o[i][1] - o[j][1], t = Math.max(0, Math.min(1, ((x - o[j][0]) * ex + (y - o[j][1]) * ey) / (ex * ex + ey * ey || 1))); if (Math.hypot(x - o[j][0] - ex * t, y - o[j][1] - ey * t) < m) return true; } return false; }); // pools have a stone rim
-  const free = (x, y, r = 0.7) => !wet(x, y, 1.8 + r) && !tree(x, y, r) && !inside(x, y) && !inside(x + r, y) && !inside(x - r, y) && !inside(x, y + r) && !inside(x, y - r);
+  const keep = opts.keep || [], lone = (x, y, r) => keep.every((k) => Math.hypot(k[0] - x, k[1] - y) > r);
+  const free = (x, y, r = 0.7) => lone(x, y, 1.6 + r) && !wet(x, y, 1.8 + r) && !tree(x, y, r) && !inside(x, y) && !inside(x + r, y) && !inside(x - r, y) && !inside(x, y + r) && !inside(x, y - r);
   const face = (x, y, tx, ty) => Math.atan2(tx - x, -(ty - y)); // models face +z, plan north is -z
 
   function group(x, y, n, { child = 0.12, wide = 1 } = {}) { // a few people talking in a ring
@@ -44,7 +45,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   // ---- parking: the stalls painted on the asphalt (20 m tile: seven 2.7 m stalls, rows centred 3.8 and 16.4 m, a 7.4 m aisle)
   for (const a of data.areas) {
     if (a.t !== 'parking') continue; const o = obb(a.o); if (!o || o.A < 300) continue; const d0 = dS(...o.c), near = d0 < 1300, ang = Math.atan2(o.u[1], o.u[0]), P = (u, v) => [o.c[0] + o.u[0] * u + o.v[0] * v, o.c[1] + o.u[1] * u + o.v[1] * v], flip = o.u[0] * o.v[1] - o.u[1] * o.v[0] < 0 ? -1 : 1;
-    const ok = (u, v) => [[-1.1, -2.4], [1.1, -2.4], [-1.1, 2.4], [1.1, 2.4]].every(([p, q]) => { const c = P(u + p, v + q); return inPoly(c, a.o, a.hl || []); }) && !inside(...P(u, v)) && !tree(...P(u, v), 1.8);
+    const ok = (u, v) => [[-1.1, -2.4], [1.1, -2.4], [-1.1, 2.4], [1.1, 2.4]].every(([p, q]) => { const c = P(u + p, v + q); return inPoly(c, a.o, a.hl || []); }) && !inside(...P(u, v)) && !tree(...P(u, v), 1.8) && lone(...P(u, v), 4.5);
     for (let j = Math.floor(-(o.hv + 20) / 20); j <= (o.hv + 20) / 20; j++) for (const [row, dir] of [[3.8 - 10, -1], [16.4 - 10, 1]]) {
       const v = j * 20 + row; if (Math.abs(v) > o.hv) continue; const stalls = []; for (let i = Math.floor(-o.hu / 20) - 1; i <= o.hu / 20 + 1; i++) for (let k = 0; k < 7; k++) { const u = i * 20 + 1.35 + 2.7 * k; if (Math.abs(u) < o.hu && ok(u, v)) stalls.push([u, k]); }
       for (let i = 0; i < stalls.length; i++) {
