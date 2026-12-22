@@ -189,6 +189,7 @@ async function init() {
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   engine = createEngine({ base: baseY, walls: (lv) => (lv == null ? collider : lib && (lv === player.level ? lib.ensure(lv) : lib.levels[lv])?.collider) });
   engine.onPrompt = (t) => { $('prompt').classList.toggle('hidden', !t); if (t) $('prompt').lastChild.textContent = ' ' + t; }; engine.onGait = (P, v) => people.crowd?.gait?.(P, v);
+  if (isTouch) $('prompt').querySelector('kbd')?.remove();
   campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
