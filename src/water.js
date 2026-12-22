@@ -24,7 +24,7 @@ export function waveTexture(N = 256) {
 export function waterSurface(g, planeY, env, { lite, chop = 1, deep = 0x101a10, bed = true, near = null, hide = [], max = 1 }) {
   const N = lite ? 512 : 1024, water = new Water(g, { textureWidth: N, textureHeight: N, waterNormals: waveTexture(), sunDirection: env.sunDir.clone(), sunColor: 0xfff0d8, waterColor: deep, distortionScale: 1, fog: false });
   const m = water.material; m.side = THREE.DoubleSide; m.transparent = bed; m.fog = false; groundUniforms({ uniforms: m.uniforms }); m.uniforms.uChop = { value: chop }; m.uniforms.uMaxF = { value: max };
-  water.rotation.x = -Math.PI / 2; water.position.y = planeY; water.receiveShadow = false;
+  water.rotation.x = -Math.PI / 2; water.position.y = planeY; water.receiveShadow = false; water.userData.treatAsOpaque = true; // spares N8AO a second mirror pass
   const vs = m.vertexShader; m.vertexShader = vs.replace('#include <fog_vertex>', '').replace('#include <fog_pars_vertex>', '');
   m.fragmentShader = `
     uniform sampler2D mirrorSampler, normalSampler, uGN; uniform float time, uChop, uMaxF; uniform vec3 sunColor, sunDirection, eye, waterColor;

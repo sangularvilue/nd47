@@ -156,9 +156,11 @@ export const LAWN_GLSL = `
   const vec3 STRAW = vec3(0.300, 0.235, 0.120);
   // October turf: olive to mid green, thinner and yellower in broad patches. dry = share of straw
   vec3 lawnTint(vec2 q, vec4 n1, vec4 n2, out float dry) {
-    vec3 c = mix(vec3(0.074, 0.110, 0.026), vec3(0.128, 0.146, 0.038), smoothstep(0.28, 0.74, n1.r * 0.65 + n2.g * 0.35));
-    dry = smoothstep(0.60, 0.95, n1.g * 0.6 + n2.r * 0.4) * 0.55 + smoothstep(0.72, 1.0, n2.b) * 0.25;
-    return c * (0.86 + 0.28 * n2.r);
+    vec3 c = mix(vec3(0.094, 0.116, 0.034), vec3(0.150, 0.150, 0.050), smoothstep(0.28, 0.74, n1.r * 0.65 + n2.g * 0.35));
+    dry = smoothstep(0.54, 0.86, n1.g * 0.6 + n2.r * 0.4) * 0.6 + smoothstep(0.66, 0.95, n2.b) * 0.35;
+    c *= mix(vec3(1.0), vec3(0.74, 0.88, 0.72), smoothstep(0.60, 0.85, n2.a * 0.55 + n1.b * 0.45)); // lusher, darker clumps
+    vec2 w = q + (n1.rg - 0.5) * 1.2; float bar = smoothstep(-0.25, 0.25, sin(dot(w, vec2(0.966, 0.259)) * 3.1416 / 1.52)); // the mower's last passes, 1.5 m wide
+    return c * (0.84 + 0.30 * n2.r) * (0.955 + 0.09 * bar);
   }`;
 export const TERR_GLSL = `
   uniform sampler2D uTerr; uniform vec4 uTB;
@@ -219,14 +221,13 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         if (hard < 0.998) {
           float dry; vec3 lt = lawnTint(q, n1, n2, dry);
           float wood = smoothstep(0.55, 0.9, B.b + (n3.r - 0.5) * 0.35), mead = smoothstep(0.12, 0.42, B.b) * (1.0 - wood);
-          float mow = sin(dot(q, vec2(0.966, 0.259)) * 2.85) * (1.0 - smoothstep(70.0, 260.0, dist)); lt *= 1.0 + 0.045 * smoothstep(-0.5, 0.5, mow) * (1.0 - mead) - 0.022;
           // soil shows at trunks, along trodden edges and in tired corners
           float worn = B.a * 1.15 + smoothstep(0.34, 0.0, min(sW, sP)) * 0.62 * (0.35 + n2.g) + smoothstep(0.86, 1.0, n1.b * 0.4 + n2.b * 0.6) * 0.5;
           float bare = smoothstep(0.62, 0.92, worn + (n3.r - 0.5) * 0.55 + (n4.g - 0.5) * 0.4) * (1.0 - wood);
           float thatch = clamp(dry + mead * 0.55 + smoothstep(0.35, 0.75, worn) * 0.35, 0.0, 0.85) * smoothstep(0.15, 0.75, n4.b * 0.4 + n3.g * 0.6);
           lay(0.0, q / 1.9, dx / 1.9, dy / 1.9, blend, c, n);
           vec3 g = lt * mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.45); vec2 gs = n.xy * 0.75; float gr = 0.84;
-          g *= mix(0.72, 1.0, smoothstep(3.0, 26.0, dist)); // between the blades it is dark
+          g *= mix(0.82, 1.0, smoothstep(3.0, 26.0, dist)); // between the blades it is dark
           if (thatch > 0.02) { lay(7.0, q / 1.3, dx / 1.3, dy / 1.3, blend, c, n); g = mix(g, STRAW * c * mix(vec3(1.0), vec3(0.72, 0.8, 0.6), mead), thatch); gs = mix(gs, n.xy * 0.7, thatch); }
           if (wood > 0.01) {
             lay(1.0, q / 2.6, dx / 2.6, dy / 2.6, blend, c, n); vec3 lf = c * mix(vec3(0.150, 0.098, 0.048), vec3(0.205, 0.150, 0.078), n2.r); vec2 ls = n.xy;
@@ -249,13 +250,13 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
           vec3 pc = vec3(0.0); vec2 ps = vec2(0.0); float pr = 0.0;
           float near2 = 1.0 - smoothstep(20.0, 55.0, dist), ck = 1.0; if (near2 > 0.01) { vec2 cq = q + (n4.rg - 0.5) * 0.16 + (n3.rg - 0.5) * 0.5; ck = shards(cq / 3.6) * 3.6; }
           if (mW + mC > 0.002) {
-            lay(2.0, q / 2.5, dx / 2.5, dy / 2.5, blend, c, n); vec3 k = c * vec3(0.355, 0.318, 0.262); // broomed walk, a few decades old
+            lay(2.0, q / 2.5, dx / 2.5, dy / 2.5, blend, c, n); vec3 k = mix(vec3(1.0), c, 0.55) * vec3(0.385, 0.335, 0.262); // broomed walk, a few decades old
             vec2 ph = B.rg * 2.0 - 1.0; float on = smoothstep(0.45, 0.7, length(ph)), u = atan(ph.y, ph.x) / 6.2832 * 4.0, id = floor(u + 4.5), jd = abs(fract(u + 0.5) - 0.5) * 1.5; id = mod(id, 4.0);
             k *= 1.0 + 0.16 * on * (h12(vec2(id * 7.1, floor(n1.r * 9.0))) - 0.5) + 0.22 * (n2.r - 0.5);
             k *= 1.0 - 0.30 * smoothstep(0.62, 0.95, n2.b * 0.55 + n3.r * 0.45) - 0.16 * smoothstep(0.6, 0.9, n4.b) * nr;
             float ed = smoothstep(-0.30, 0.0, sW) * step(mC, 0.5); k *= mix(vec3(1.0), vec3(0.66, 0.64, 0.52), ed * (0.35 + 0.65 * n3.g));
             { vec2 gi = floor(q / 0.31), gf = q / 0.31 - gi - 0.2 - 0.6 * h22(gi); float gum = step(0.86, h12(gi + 3.7)) * (1.0 - smoothstep(0.035, 0.055, length(gf) + (n4.a - 0.5) * 0.02)) * nr; k *= 1.0 - 0.5 * gum; }
-            float jl = on * (1.0 - smoothstep(0.004, 0.009 + foot * 0.7, jd)) * min(1.0, 0.016 / max(foot, 0.001)) * mW; k *= 1.0 - 0.72 * jl; ps += n.xy * 0.45 * (mW + mC);
+            float jf = 0.95 * length(vec2(length(dFdx(ph)), length(dFdy(ph)))) / max(length(ph), 0.3), jl = on * (1.0 - smoothstep(0.004, 0.010 + jf, jd)) * min(1.0, 0.016 / max(jf, 0.001)) * mW; k *= 1.0 - 0.72 * jl; ps += n.xy * 0.45 * (mW + mC);
             float cr = (1.0 - smoothstep(0.002, 0.007 + fine, ck)) * smoothstep(0.56, 0.62, n2.g) * near2 * mW * min(1.0, 0.012 / max(fine, 0.001)); k *= 1.0 - 0.7 * cr;
             if (mC > 0.01) { k = mix(k, k * mix(0.82, 1.05, n3.g), mC); }
             pc += k * (mW + mC); pr += mix(0.86, n.z, 0.5) * (mW + mC);
@@ -263,8 +264,8 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
           }
           if (mP > 0.002) { // concrete pavers laid square to the campus grid
             const mat2 M = mat2(0.99915, -0.0412, 0.0412, 0.99915); vec2 u = M * q / 2.0; lay(4.0, u, M * dx / 2.0, M * dy / 2.0, 0.0, c, n);
-            vec3 k = c * vec3(0.285, 0.232, 0.178) * (0.84 + 0.34 * n2.r); vec2 pv = floor(u * vec2(10.0, 5.0)); k *= 0.9 + 0.2 * h12(pv); k *= 1.0 - 0.28 * smoothstep(0.6, 0.95, n2.b * 0.5 + n3.r * 0.5);
-            pc += k * mP; ps += n.xy * 0.8 * mP; pr += mix(0.8, n.z, 0.5) * mP;
+            vec3 k = mix(vec3(dot(c, vec3(0.333))), c, 0.7) * vec3(0.365, 0.280, 0.190) * (0.84 + 0.34 * n2.r); vec2 pv = floor(u * vec2(10.0, 5.0)); k *= 0.9 + 0.2 * h12(pv); k *= 1.0 - 0.28 * smoothstep(0.6, 0.95, n2.b * 0.5 + n3.r * 0.5);
+            pc += k * mP; ps += n.xy * 0.8 * mP; pr += mix(0.92, n.z, 0.4) * mP;
           }
           if (mR > 0.002) {
             lay(3.0, q / 1.15, dx / 1.15, dy / 1.15, blend, c, n); vec3 k = c * mix(vec3(0.074, 0.071, 0.067), vec3(0.112, 0.107, 0.099), n1.r * 0.5 + n2.r * 0.5); // sun-bleached binder, pale stone
@@ -273,7 +274,7 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
             { vec2 pi = floor(q / 17.0), pf = q - (pi + 0.5) * 17.0 - (h22(pi + 5.0) - 0.5) * 7.0, hs = 0.7 + 2.6 * h22(pi + 9.0); vec2 d2 = abs(pf) - hs; float d = max(d2.x, d2.y) + (n4.r - 0.5) * 0.03, onp = step(0.72, h12(pi)); float pm = aa(d, max(foot, 0.01)) * onp; k *= mix(1.0, 0.66, pm); k *= 1.0 - 0.45 * onp * aa(abs(d) - 0.03, max(foot, 0.01)) * min(1.0, 0.06 / foot); }
             // hairline cracks, and tar where they were sealed
             float seal = smoothstep(0.50, 0.56, n1.b * 0.4 + n2.g * 0.6), wd = mix(0.004, 0.026 + 0.02 * n3.g, seal), tar = (1.0 - smoothstep(wd, wd + 0.004 + foot, ck)) * smoothstep(0.40, 0.46, n2.a * 0.5 + n2.r * 0.5) * near2 * min(1.0, wd * 3.0 / max(foot, 0.001));
-            k = mix(k, vec3(0.022), tar * 0.85); ro = mix(ro, 0.45, tar * seal); n.xy *= 1.0 - tar * seal;
+            k = mix(k, vec3(0.022), tar * 0.85); ro = mix(ro, 0.74, tar * seal); n.xy *= 1.0 - tar * seal;
             k *= 1.0 - 0.35 * smoothstep(0.70, 0.95, n3.r * 0.6 + n4.b * 0.4) * smoothstep(0.4, 0.7, n2.b); // oil
             float gut = smoothstep(-0.55, -0.02, sR + (n3.r - 0.5) * 0.3); k = mix(k, k * vec3(0.80, 0.70, 0.56), gut * 0.8);
             pc += k * mR; ps += n.xy * 0.7 * mR; pr += ro * mR;
@@ -371,7 +372,7 @@ export class Paint {
   mesh() {
     const g = new THREE.BufferGeometry(), n = this.p.length / 3, nor = new Float32Array(n * 3); for (let i = 1; i < nor.length; i += 3) nor[i] = 1; for (let i = 0; i < this.x.length; i += 3) { const [a, b, c] = [this.x[i] * 3, this.x[i + 1] * 3, this.x[i + 2] * 3], P = this.p; if ((P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]) < 0) { const t = this.x[i + 1]; this.x[i + 1] = this.x[i + 2]; this.x[i + 2] = t; } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aYel', new THREE.Float32BufferAttribute(this.c, 1)); g.setIndex(this.x); g.computeBoundingSphere();
-    return new THREE.Mesh(g, paintMaterial());
+    const m = new THREE.Mesh(g, paintMaterial()); m.userData.treatAsOpaque = true; return m; // else N8AO masks its AO without testing depth and the lines show through cars and walls
   }
 }
 // thermoplastic that has been driven on: scuffed through to the aggregate

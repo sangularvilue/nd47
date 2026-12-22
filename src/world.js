@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { addDetail, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, Paint, decal } from './ground.js';
+import { lotBays, BAY as STALL } from './bays.js';
 import { waterSurface, waveTexture, shoreline } from './water.js';
 import { buildTrees } from './foliage.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
@@ -158,12 +159,8 @@ export function buildWorld(data, T, scene, env) {
       else if (r.t === 'unclassified') { runs(r, 0.1, false, 0.1, 1); runs(r, -0.1, false, 0.1, 1); }
     }
     for (const c of crossings) { const w = Math.max(4, c.w || 7), dx = Math.cos(c.a), dy = Math.sin(c.a); if (w < 6.5) continue; for (const s of [-1, 1]) { const o = [c.x + dx * s * 3.1, c.y + dy * s * 3.1], half = s > 0 ? [0.3, w / 2 - 0.5] : [-w / 2 + 0.5, -0.3]; const P = (t) => [o[0] - dy * t, o[1] + dx * t]; if (maps.at(...P((half[0] + half[1]) / 2))[1] < -0.3) paint.line(P(half[0]), P(half[1]), 0.4, 0); } } // stop bars
-    // bays: the same rows people.js parks the cars in
-    for (const a of data.areas) {
-      if (a.t !== 'parking') continue; const o = obb(a.o); if (!o || o.A < 300) continue;
-      const P = (u, v) => [o.c[0] + o.u[0] * u + o.v[0] * v, o.c[1] + o.u[1] * u + o.v[1] * v], ok = (p) => { const d = maps.at(p[0], p[1]); return inPoly(p, a.o, a.hl) && d[1] < -0.4 && d[0] > 0.2; };
-      for (let v = -o.hv + 3; v < o.hv - 2; v += 13.6) { let run = null; for (let u = -o.hu + 0.15; u < o.hu; u += 2.7) { for (const [v0, v1] of [[v - 2.6, v + 2.7], [v + 2.7, v + 8]]) if (ok(P(u, v0 + 0.3)) && ok(P(u, v1 - 0.1))) paint.line(P(u, v0), P(u, v1), 0.1, 0); const c = ok(P(u, v + 2.7)) && ok(P(u + 2.7, v + 2.7)); if (c && run == null) run = u; if (!c && run != null) { paint.line(P(run, v + 2.7), P(u, v + 2.7), 0.1, 0); run = null; } } }
-    }
+    const done = new Set(), once = (a, b) => { const k = Math.round((a[0] + b[0]) * 1.5) + ',' + Math.round((a[1] + b[1]) * 1.5); for (const i of [0, -1, 1]) for (const j of [0, -1, 1]) { const [u, v] = k.split(',').map(Number); if (done.has((u + i) + ',' + (v + j))) return; } done.add(k); paint.line(a, b, 0.1, 0); };
+    for (const list of lotBays(data).values()) for (const [x, y, hx, hy] of list) { const P = (d, w) => [x + hx * d - hy * w, y + hy * d + hx * w]; for (const s of [-1, 1]) once(P(-STALL.d / 2, s * STALL.w / 2), P(STALL.d / 2, s * STALL.w / 2)); once(P(STALL.d / 2, -STALL.w / 2), P(STALL.d / 2, STALL.w / 2)); }
     const pm = paint.mesh(); pm.receiveShadow = true; pm.renderOrder = 1; scene.add(pm);
     const rail = new Paint(); for (const p of data.rails) for (let i = 0; i + 1 < p.length; i++) rail.line(p[i], p[i + 1], 4, 0);
     if (rail.x.length) { const m = rail.mesh(); m.material = decal(new THREE.MeshStandardMaterial({ color: 0x5a5048, roughness: 1 })); m.receiveShadow = true; scene.add(m); }

@@ -63,11 +63,12 @@ export function buildGrass(scene, maps, q) {
             float lean = 0.18 + 0.75 * r3 * r3, wid = max(mix(0.0016, 0.0030, r3), dist * uPx * ${seg > 2 ? '0.55' : '0.75'}) * (1.0 - t * t);
             vec2 tv = normalize(uCam.xz - wp + 1e-4), side = normalize(mix(vec2(-sa, ca), vec2(-tv.y, tv.x) * sign(dot(vec2(-sa, ca), vec2(-tv.y, tv.x)) + 1e-4), 0.55));
             vec3 transformed = vec3(wp.x, y0 - 0.004 + hgt * t * (1.0 - 0.3 * lean * t), wp.y); transformed.xz += dir * hgt * lean * t * t + vec2(0.9, 0.35) * gust * hgt * 0.22 * t * t + side * position.x * wid * step(0.001, hgt);
-            vGn = normalize(vec3(dir.x * 0.55, 1.0, dir.y * 0.55));
-            float straw = step(r2, 0.045 + dry * 0.55 + mead * 0.45); vGC = mix(lt * mix(vec3(0.86, 0.94, 0.8), vec3(1.18, 1.10, 1.05), r3), STRAW * (0.7 + 0.6 * r1), straw) * mix(${f ? '0.62' : '0.42'}, 1.28, smoothstep(0.0, 0.85, t)); vTip = t;`}
+            { float fl = 0.55 * (1.0 - 0.8 * smoothstep(5.0, 32.0, dist)); vGn = normalize(vec3(dir.x * fl, 1.0, dir.y * fl)); }
+            float straw = step(r2, 0.045 + dry * 0.55 + mead * 0.45); vGC = mix(lt * mix(vec3(0.90, 0.98, 0.8), vec3(1.22, 1.12, 1.05), r3), STRAW * (0.7 + 0.6 * r1), straw) * mix(${f ? '0.80' : '0.72'}, 1.6, smoothstep(0.0, 0.8, t)); vTip = t;
+            float far = smoothstep(5.0, 32.0, dist); vGC = mix(vGC, mix(lt, STRAW, dry * 0.5) * mix(0.92, 1.08, r1), far * 0.88); vTip = mix(t, 0.5, far); // filtered with distance, so it does not sparkle`}
             if (on < 0.5) transformed = vec3(wp.x, -900.0, wp.y);`);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGC, vGn; varying float vTip;').replace('#include <map_fragment>', 'diffuseColor.rgb = vGC;')
-          .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(vGn, 0.0)).xyz); turfLight(mix(0.6, 1.15, vTip), normal, diffuseColor.rgb);').replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + SUNLIT_GLSL);
+          .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(vGn, 0.0)).xyz); turfLight(mix(0.8, 1.35, vTip), normal, diffuseColor.rgb);').replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + SUNLIT_GLSL);
       });
       const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh);
       fields.push({ uC, size, fwd, cl });

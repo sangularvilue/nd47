@@ -39,53 +39,6 @@ function bricks(g, x0, y0, w, h, bw, bh, base, jitter, mortar) {
   }
 }
 
-// ---- Ground
-function groundTex(kind) {
-  const S = 512;
-  const [c, g] = canvas(S);
-  const P = {
-    lawn: ['#5a7a34', 0.22], grass: ['#5f8436', 0.2], wood: ['#4d4a2c', 0.35], meadow: ['#7b8446', 0.3],
-    residential: ['#607c3a', 0.25], farm: ['#6f6a3e', 0.3], cemetery: ['#5a7a38', 0.2], base: ['#5d7836', 0.26],
-  }[kind] || ['#5d7836', 0.25];
-  noiseFill(g, S, S, P[0], P[1], 26000, 2.5);
-  // clumps
-  for (let i = 0; i < 180; i++) {
-    const x = rnd() * S, y = rnd() * S, r = 10 + rnd() * 40;
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    const dark = rnd() < 0.5;
-    gr.addColorStop(0, dark ? 'rgba(30,40,10,0.10)' : 'rgba(200,190,90,0.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
-  }
-  if (kind === 'wood' || kind === 'lawn' || kind === 'grass' || kind === 'base') {
-    // fallen autumn leaves
-    const n = kind === 'wood' ? 5000 : 700;
-    for (let i = 0; i < n; i++) { const hue = 15 + rnd() * 35; g.fillStyle = `hsla(${hue},70%,${35 + rnd() * 20}%,${0.5 + rnd() * 0.4})`; g.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 3, 2 + rnd() * 2); }
-  }
-  return tex(c);
-}
-function asphaltTex() {
-  const S = 512; const [c, g] = canvas(S);
-  noiseFill(g, S, S, '#4a4b4d', 0.16, 30000, 1.5);
-  for (let i = 0; i < 12; i++) { g.strokeStyle = 'rgba(20,20,20,0.35)'; g.lineWidth = 1.5; g.beginPath(); let x = rnd() * S, y = rnd() * S; g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (rnd() - 0.5) * 40; y += (rnd() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); }
-  return tex(c);
-}
-function concreteTex() {
-  const S = 512; const [c, g] = canvas(S);
-  noiseFill(g, S, S, '#aba497', 0.12, 18000, 1.5);
-  g.fillStyle = 'rgba(70,60,50,0.28)';
-  for (let x = 0; x < S; x += 128) g.fillRect(x, 0, 2, S);
-  for (let y = 0; y < S; y += 128) g.fillRect(0, y, S, 2);
-  return tex(c);
-}
-function parkingTex() {
-  // 1 tile = 20 m x 20 m; stalls 2.7 m wide
-  const S = 512; const [c, g] = canvas(S);
-  noiseFill(g, S, S, '#505154', 0.14, 30000, 1.5);
-  const m = S / 20;
-  g.fillStyle = 'rgba(235,235,225,0.75)';
-  for (let x = 0; x < 20; x += 2.7) { g.fillRect(x * m, 1 * m, 3, 5.2 * m); g.fillRect(x * m, 13.6 * m, 3, 5.2 * m); }
-  return tex(c);
-}
 function fieldTex() {
   // Football field; canvas maps 0..1 across an area 140 m (length) x 70 m (width)
   const W = 2048, Hh = 1024; const [c, g] = canvas(W, Hh);
@@ -108,12 +61,6 @@ function fieldTex() {
   g.fillStyle = '#c99700'; g.font = `bold ${9 * sy}px Georgia, serif`; g.fillText('ND', X(54.85), Y(24.4));
   const t = tex(c, { repeat: false }); return t;
 }
-function pitchTex() {
-  const S = 512; const [c, g] = canvas(S);
-  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#4a8c36' : '#529a3c'; g.fillRect(i * S / 8, 0, S / 8, S); }
-  noiseFill(g, S, S, 'rgba(0,0,0,0)', 0.08, 8000, 2);
-  return tex(c);
-}
 // Stadium crowd: tiny fans in navy / gold / green / white.
 function crowdTex() {
   const W = 1024, Hh = 64; const [c, g] = canvas(W, Hh);
@@ -125,28 +72,6 @@ function crowdTex() {
     g.fillStyle = ['#f1c9a5', '#d9a47a', '#8d5a3b', '#e8b890'][(rnd() * 4) | 0]; g.fillRect(x + 1, y - 2 + rnd() * 2, 3, 3);
   }
   return tex(c);
-}
-// "Word of Life" mosaic (134 ft tall, south face of the library tower) — a stylised homage, not a copy.
-function waterNormals() {
-  const S = 256; const [c, g] = canvas(S);
-  const h = new Float32Array(S * S);
-  for (let o = 0; o < 5; o++) {
-    const f = 2 ** (o + 1), a = 1 / (o + 1);
-    const ph = [rnd() * 6, rnd() * 6, rnd() * 6, rnd() * 6];
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const u = (x / S) * Math.PI * 2, v = (y / S) * Math.PI * 2;
-      h[y * S + x] += a * (Math.sin(u * f + ph[0] + Math.sin(v * f + ph[1])) + Math.sin(v * f * 1 + ph[2] + Math.cos(u * f + ph[3])));
-    }
-  }
-  const img = g.createImageData(S, S);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const dx = h[y * S + ((x + 1) % S)] - h[y * S + ((x - 1 + S) % S)], dy = h[((y + 1) % S) * S + x] - h[((y - 1 + S) % S) * S + x];
-    const n = new THREE.Vector3(-dx * 0.6, -dy * 0.6, 1).normalize();
-    const k = (y * S + x) * 4;
-    img.data[k] = (n.x * 0.5 + 0.5) * 255; img.data[k + 1] = (n.y * 0.5 + 0.5) * 255; img.data[k + 2] = (n.z * 0.5 + 0.5) * 255; img.data[k + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  return tex(c, { srgb: false });
 }
 function scoreboardTex() {
   const W = 1024, Hh = 512; const [c, g] = canvas(W, Hh);
@@ -173,9 +98,8 @@ export function makeTextures() {
     facade: [facadeND(), facadeHouse(), facadeCommercial(), facadeConcrete(), facadeMetal(), facadeLibrary(), facadeStadium(), facadeModern(), facadeSash()], siding: sidingPBR(), wood: woodPBR(),
     roof: Object.fromEntries(['slate', 'tile', 'copper', 'shingle', 'flat', 'lead'].map((k) => [k, roofPBR(k)])),
     leaf: leafCard(), bark: barkTex(),
-    ground: Object.fromEntries(['base', 'lawn', 'grass', 'wood', 'meadow', 'residential', 'farm', 'cemetery'].map((k) => [k, groundTex(k)])),
-    asphalt: asphaltTex(), concrete: concreteTex(), parking: parkingTex(), field: fieldTex(), pitch: pitchTex(),
-    crowd: crowdTex(), waterNormals: waterNormals(), scoreboard: scoreboardTex(),
+    field: fieldTex(),
+    crowd: crowdTex(), scoreboard: scoreboardTex(),
     sign: signTex,
   };
 }
