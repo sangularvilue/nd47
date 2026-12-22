@@ -18,6 +18,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
+- Entrances and windows (`src/extras/doors*`, `assets/doors`): oak grain from Poly Haven's oak_veneer_01; the rooms behind the glass are Poly Haven interior panoramas (hotel_room, relax_inn_seaview_suite, church_meeting_room, poly_haven_studio, church_stairway, entrance_hall, st_fagans_interior, lythwood_lounge), all CC0. They stand in for campus interiors and are not photographs of them. Built by `tools/doors_textures.py`
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
 - Word of Life mural: Millard Sheets, 1964. The textures `assets/tex/word_of_life*` (both sizes) are made from two photographs:
