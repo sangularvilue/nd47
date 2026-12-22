@@ -153,3 +153,19 @@ for k, (c, a) in enumerate(cells):
 im = (np.clip(atlas, 0, 1) * 255 + .5).astype(np.uint8)
 cv2.imwrite(f'{OUT}/sprays.webp', im, [cv2.IMWRITE_WEBP_QUALITY, 88])
 cv2.imwrite(f'{OUT}/512/sprays.webp', cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 86])
+
+# ---- fallen leaves: a tile of 2.6 m, colour left; right = each leaf's rank (0.2..1), so a shader can thin them out leaf by leaf
+S = 1024; flat = (maple + mred) * 2 + oak * 2 + elm * 2 + beech + birch * 2 + linden
+rgb = np.ones((S, S, 3), np.float32) * .8; al = np.zeros((S, S), np.float32); shadow = np.ones((S, S), np.float32)
+order = rng.permutation(np.linspace(0, 1, 1150))
+for i, rk in enumerate(np.sort(order)):                      # low ranks first, so the last ones to go lie on top
+    L = flat[rng.integers(len(flat))]; h, w = L.shape[:2]; k = rng.uniform(34, 54) / max(h * .8, w); a = rng.uniform(0, 6.283); sx = rng.uniform(.55, 1)
+    px = 72; ca, sa = math.cos(a), math.sin(a); M = np.array([[k * sx * ca, -k * sa, 0], [k * sx * sa, k * ca, 0]]); M[:, 2] = np.array([px / 2, px / 2]) - M[:, :2] @ np.array([w / 2, h / 2])
+    pre = max(1, int(1 / k / 1.5)); W = cv2.warpAffine(cv2.blur(np.dstack([L[..., :3] * L[..., 3:], L[..., 3]]), (pre, pre)), M, (px, px)); m = W[..., 3]; c = W[..., :3] / np.maximum(m, 1e-3)[..., None]
+    curl = 1 + .28 * np.clip(((np.mgrid[0:px, 0:px][0] - 36) * math.cos(a * 2) + (np.mgrid[0:px, 0:px][1] - 36) * math.sin(a * 2)) / 22, -1, 1)
+    c = c * curl[..., None] * rng.uniform(.6, 1.2) * rng.normal(1, .07, 3); x, y = rng.integers(0, S, 2); iy = (np.arange(px) + y) % S; ix = (np.arange(px) + x) % S; g = np.ix_(iy, ix)
+    dk = 1 - .5 * np.roll(cv2.GaussianBlur(m, (0, 0), 2.5), (2, 2), (0, 1)); rgb[g] *= dk[..., None]
+    m = (m > .5).astype(np.float32); rgb[g] = np.where(m[..., None] > 0, c, rgb[g]); al[g] = np.where(m > 0, .2 + .8 * rk, al[g])
+print('litter coverage %.2f' % (al > 0).mean())
+im = (np.clip(np.hstack([enc(np.clip(rgb * .4, 0, 1)), np.repeat(al[..., None], 3, 2)]), 0, 1) * 255 + .5).astype(np.uint8)
+cv2.imwrite(f'{OUT}/litter.webp', im, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(f'{OUT}/512/litter.webp', cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 88])

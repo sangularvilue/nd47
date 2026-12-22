@@ -174,7 +174,7 @@ async function init() {
   buildProps(data, scene);
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
   grass = quality === 'low' ? null : buildGrass(data, scene, LITE ? { patchSize: 26, density: 45 } : undefined);
-  leaves = buildFallingLeaves(scene, T, quality === 'low' ? 300 : 900);
+  leaves = buildFallingLeaves(scene, T, quality);
   status('Opening Hesburgh Library…'); await tick();
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
@@ -364,7 +364,7 @@ function loop() {
   G.time.value += dt;
   camera.updateMatrixWorld();
   csm.update();
-  if (leaves) { leaves.update(camera.position); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
+  if (leaves) { leaves.update(camera.position, ezTrees); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
   if (ezTrees) ezTrees.update(dt, camera.position, camera);
   if (gq) gq.update(dt, camera.position);
   if (windows) windows.update(camera.position);

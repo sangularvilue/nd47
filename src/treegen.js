@@ -4,24 +4,24 @@
 import * as THREE from 'three';
 import { mulberry } from './geo.js';
 
-export const KEEP = 0.34, GROW = 1.62;             // the simplified level keeps this share of the sprays and enlarges them
+export const KEEP = 0.42, GROW = 1.42;             // the simplified level keeps this share of the sprays and enlarges them
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // h height, cb crown base, r crown radius, prof(t) radius along the crown (0 base .. 1 top), rt trunk radius, tw spray size, n sprays
 const dome = (a, b) => (t) => Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.94 + 0.06), a)), b);
 export const VARIANTS = [
-  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.7, r: 2.5, prof: dome(0.8, 0.6), rt: 0.085, tw: 0.5, n: 1500, att: 520, cells: [0, 1], bark: 'maple' },
-  { id: 'mapleM', sp: 'maple', h: 13, cb: 2.6, r: 5.0, prof: dome(0.78, 0.62), rt: 0.21, tw: 0.66, n: 4400, att: 1050, cells: [0, 1], bark: 'maple' },
-  { id: 'mapleL', sp: 'maple', h: 21, cb: 3.8, r: 7.4, prof: dome(0.8, 0.6), rt: 0.36, tw: 0.84, n: 6800, att: 1500, cells: [0, 1], bark: 'maple' },
-  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.68, n: 4600, att: 900, cells: [2, 3], bark: 'oak', wild: 1.3 },
-  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.88, n: 7400, att: 1350, cells: [2, 3], bark: 'oak', wild: 1.35 },
-  { id: 'elmM', sp: 'elm', h: 14, cb: 3.4, r: 5.0, prof: dome(1.35, 0.7), rt: 0.22, tw: 0.66, n: 4600, att: 1000, cells: [4, 5], bark: 'oak' },
-  { id: 'elmL', sp: 'elm', h: 22, cb: 5.4, r: 7.6, prof: dome(1.4, 0.7), rt: 0.38, tw: 0.85, n: 7000, att: 1400, cells: [4, 5], bark: 'oak' },
-  { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.5, r: 2.3, prof: dome(0.62, 0.62), rt: 0.085, tw: 0.46, n: 1600, att: 520, cells: [6, 5], bark: 'maple' },
-  { id: 'lindenM', sp: 'linden', h: 15, cb: 2.7, r: 4.7, prof: dome(0.62, 0.62), rt: 0.23, tw: 0.68, n: 4600, att: 1050, cells: [6], bark: 'maple' },
-  { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 0.96, n: 5600, att: 1150, cells: [7], bark: 'smooth', wild: 1.35 },
-  { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.72, n: 4000, att: 800, cells: [8], bark: 'oak', wild: 1.15 },
-  { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.62, n: 3300, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
+  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.7, r: 2.5, prof: dome(0.8, 0.6), rt: 0.085, tw: 0.43, n: 2000, att: 520, cells: [0, 1], bark: 'maple' },
+  { id: 'mapleM', sp: 'maple', h: 13, cb: 2.6, r: 5.0, prof: dome(0.78, 0.62), rt: 0.21, tw: 0.56, n: 6000, att: 1050, cells: [0, 1], bark: 'maple' },
+  { id: 'mapleL', sp: 'maple', h: 21, cb: 3.8, r: 7.4, prof: dome(0.8, 0.6), rt: 0.36, tw: 0.66, n: 10500, att: 1500, cells: [0, 1], bark: 'maple' },
+  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.58, n: 6200, att: 900, cells: [2, 3], bark: 'oak', wild: 1.3 },
+  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.7, n: 11000, att: 1350, cells: [2, 3], bark: 'oak', wild: 1.35 },
+  { id: 'elmM', sp: 'elm', h: 14, cb: 3.4, r: 5.0, prof: dome(1.35, 0.7), rt: 0.22, tw: 0.6, n: 5600, att: 1000, cells: [4, 5], bark: 'oak' },
+  { id: 'elmL', sp: 'elm', h: 22, cb: 5.4, r: 7.6, prof: dome(1.4, 0.7), rt: 0.38, tw: 0.7, n: 10000, att: 1400, cells: [4, 5], bark: 'oak' },
+  { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.5, r: 2.3, prof: dome(0.62, 0.62), rt: 0.085, tw: 0.42, n: 1900, att: 520, cells: [6, 5], bark: 'maple' },
+  { id: 'lindenM', sp: 'linden', h: 15, cb: 2.7, r: 4.7, prof: dome(0.62, 0.62), rt: 0.23, tw: 0.6, n: 5800, att: 1050, cells: [6], bark: 'maple' },
+  { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 0.82, n: 7600, att: 1150, cells: [7], bark: 'smooth', wild: 1.35 },
+  { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.64, n: 5200, att: 800, cells: [8], bark: 'oak', wild: 1.15 },
+  { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.56, n: 4000, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.42, n: 2600, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
@@ -97,7 +97,7 @@ function radii(nodes, rt) {
   const rb = a[0] ** (1 / E), pw = Math.log(rt / 0.008) / Math.log(rb / r0);
   nodes.forEach((n, i) => { n.r = rt * Math.pow(a[i] ** (1 / E) / rb, pw); });
   for (let i = 1; i < nodes.length; i++) { const p = nodes[i].p; if (kid[p] < 0 || nodes[kid[p]].r < nodes[i].r) kid[p] = i; }
-  for (let k = 0; k < 2; k++) { const q = nodes.map((n, i) => (n.p < 0 || kid[i] < 0 || n.y < 0.8 ? null : [n, nodes[n.p], nodes[kid[i]]])); const w = q.map((t) => t && ['x', 'y', 'z'].map((c) => t[0][c] * 0.5 + (t[1][c] + t[2][c]) * 0.25)); nodes.forEach((n, i) => { if (w[i]) [n.x, n.y, n.z] = w[i]; }); }
+  for (let k = 0; k < 4; k++) { const q = nodes.map((n, i) => (n.p < 0 || kid[i] < 0 || n.y < 0.8 ? null : [n, nodes[n.p], nodes[kid[i]]])); const w = q.map((t) => t && ['x', 'y', 'z'].map((c) => t[0][c] * 0.5 + (t[1][c] + t[2][c]) * 0.25)); nodes.forEach((n, i) => { if (w[i]) [n.x, n.y, n.z] = w[i]; }); }
   return kid;
 }
 
@@ -140,7 +140,7 @@ function sprays(s, nodes, kid, rng, share) {
     const px = p.x + (q.x - p.x) * f, py = p.y + (q.y - p.y) * f, pz = p.z + (q.z - p.z) * f, sz = s.tw * (0.72 + rng() * 0.55);
     o.set(px, (py - cy) * 0.6, pz).normalize(); const rd = () => rng() * 2 - 1;
     if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : -0.05), rd()).multiplyScalar(0.55)).normalize(); n.set(rd() * 0.9, 1, rd() * 0.9); }
-    else { d.multiplyScalar(0.55).addScaledVector(o, 0.5).add(o.set(rd(), rd() + 0.1 - (s.droop || 0.12), rd()).multiplyScalar(0.75)).normalize(); n.set(rd(), 0.2 + rng() * 0.6, rd()); }
+    else { d.multiplyScalar(0.55).addScaledVector(o, 0.5).add(o.set(rd(), rd() + 0.1 - (s.droop || 0.12), rd()).multiplyScalar(0.75)).normalize(); n.set(rd(), rd() * 0.7 + 0.12, rd()); }
     n.addScaledVector(d, -n.dot(d)).normalize(); if (n.lengthSq() < 0.5) continue;
     cards.push({ x: px - d.x * sz * 0.08, y: py - d.y * sz * 0.08, z: pz - d.z * sz * 0.08, d: d.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0 });
   }
@@ -153,7 +153,7 @@ function sprays(s, nodes, kid, rng, share) {
     let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G.get(key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))) || 0; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
     c.ao = Math.min(1, 0.24 + 1.0 * a / wsum);
     const t = (c.cy - s.cb) / (s.h - s.cb), rho = Math.hypot(c.cx, c.cz) / s.r;   // colour turns first on the sunlit outside, in patches
-    c.mix = Math.min(1, Math.max(0, 0.02 + 0.34 * t + 0.3 * rho + 0.95 * (vnoise(c.cx / s.r * 2.1 + sd, c.cy / s.r * 2.1, c.cz / s.r * 2.1) - 0.42) + (rng() - 0.5) * 0.3));
+    c.mix = Math.min(1, Math.max(0, 0.02 + 0.34 * t + 0.3 * rho + 1.15 * (vnoise(c.cx / s.r * 2.1 + sd, c.cy / s.r * 2.1, c.cz / s.r * 2.1) - 0.42) + (rng() - 0.5) * 0.42));
   }
   // the simplified level keeps an even sample: shuffle, then rank by order
   for (let i = cards.length; i--;) { const j = (rng() * (i + 1)) | 0; [cards[i], cards[j]] = [cards[j], cards[i]]; } cards.forEach((c, i) => { c.rank = (i + 0.5) / cards.length; });
@@ -180,4 +180,16 @@ export function growTree(s, i, share = 1) {
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
   return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7), wood1: wood(nodes, kid, 1, i * 1.7), leaf0: cardGeometry(cards, crown, true), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+}
+
+// A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle
+export function shrubCards(n, size, cells, seed, loose = 0) {
+  const rng = mulberry(seed), out = [], d = V3(0, 0, 0), nn = V3(0, 0, 0), o = V3(0, 0, 0);
+  for (let i = 0; i < n; i++) {
+    const y = 1 - 1.72 * ((i + 0.5) / n), a = i * 2.39996, e = Math.sqrt(Math.max(0, 1 - y * y)), inner = i % 4 === 0, sq = 1 / Math.max(0.78, Math.max(e, Math.abs(y))) ** 0.55, k = (inner ? 0.62 : 0.84 + rng() * 0.12) * (1 + loose * (rng() - 0.4)) * sq;
+    o.set(Math.cos(a) * e, y, Math.sin(a) * e); const x = o.x * 0.5 * k, yy = 0.44 + o.y * 0.42 * k, z = o.z * 0.5 * k; if (yy < 0.03) continue;
+    d.copy(o).add(nn.set(rng() - 0.5, rng() * 0.7, rng() - 0.5).multiplyScalar(1.5)).normalize(); nn.copy(o).add(V3(rng() - 0.5, rng() - 0.5, rng() - 0.5).multiplyScalar(1.1)); nn.addScaledVector(d, -nn.dot(d)).normalize();
+    const sz = size * (0.8 + rng() * 0.45); out.push({ x: x - d.x * sz * 0.5, y: Math.max(0.01, yy - d.y * sz * 0.5), z: z - d.z * sz * 0.5, d: d.toArray(), n: nn.toArray(), sz, cx: x, cy: yy, cz: z, cell: cells[(rng() * cells.length) | 0], flip: rng() < 0.5, rank: (i + 0.5) / n, mix: Math.min(1, Math.max(0, 0.3 + 0.5 * yy + (rng() - 0.5) * 0.5)), ao: inner ? 0.2 : 0.42 + 0.58 * Math.min(1, yy) });
+  }
+  return out;
 }
