@@ -1,0 +1,139 @@
+// Work the GPU and the frame loop never need to do, decided in one place for every object in the scene:
+//  - each shadow cascade gets only casters whose shadow can reach the slice of the view it covers, and that are big enough for its texels
+//  - things smaller than a pixel are not drawn, with a coarser limit inside mirrors
+//  - a mirror is only re-rendered while some of its water is actually on screen (asked with an occlusion query)
+//  - objects that are standing still stop having their matrices rebuilt
+// It hooks renderer.render and renderer.shadowMap.render, so builders need no changes. Opt-outs, on object.userData:
+//  dynamic: moves now and then (never put to sleep) · allCascades: always a shadow caster
+import * as THREE from 'three';
+
+const _s = new THREE.Sphere(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4(), _pv = new THREE.Matrix4();
+
+// Diameter of the largest single thing an object draws (one instance, not the whole batch), in metres. 1e9: unknown, never cull.
+const sizes = new WeakMap();
+function thingSize(o) {
+  const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius;
+  if (!o.isInstancedMesh) return 2 * r * o.matrixWorld.getMaxScaleOnAxis();
+  const a = o.instanceMatrix; let c = sizes.get(o); if (c && c.v === a.version && c.n === o.count) return c.d;
+  if (c && ++c.changes > 4) return 1e9; // rebuilt by its owner as the camera moves
+  let m = 0; const e = a.array; for (let i = 0, n = o.count * 16; i < n; i += 16) m = Math.max(m, e[i] ** 2 + e[i + 1] ** 2 + e[i + 2] ** 2, e[i + 4] ** 2 + e[i + 5] ** 2 + e[i + 6] ** 2, e[i + 8] ** 2 + e[i + 9] ** 2 + e[i + 10] ** 2);
+  const d = 2 * r * Math.sqrt(m) * o.matrixWorld.getMaxScaleOnAxis(); if (c) Object.assign(c, { v: a.version, n: o.count, d }); else sizes.set(o, { v: a.version, n: o.count, d, changes: 0 }); return d;
+}
+function worldSphere(o) {
+  if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); _s.copy(o.boundingSphere); } else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); _s.copy(g.boundingSphere); }
+  return _s.applyMatrix4(o.matrixWorld);
+}
+
+export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.2, mirrorPixels = 3, texels = 1.5, still = true }) {
+  const Q = new URLSearchParams(location.search); if (Q.has('nocull')) return null;
+  const stats = { casters: [], small: 0, asleep: 0, mirrors: 0, mirrorsSkipped: 0 }, sm = renderer.shadowMap, renderShadows = sm.render, render = renderer.render, gl = renderer.getContext();
+  let fresh = true, depth = 0; const hidden = [];
+
+  // ---- one walk over the visible scene: shadow casters
+  const casters = [];
+  const walk = (o) => { if (!o.visible) return; if ((o.isMesh || o.isLine || o.isPoints)) { if (o.castShadow && o.layers.mask) casters.push(o); else if (o.children.length) for (const c of o.children) walk(c); return; } const k = o.children; for (let i = 0; i < k.length; i++) walk(k[i]); };
+
+  // ---- shadow cascades
+  // The slice of the view a cascade serves, as inward planes. A caster outside a plane whose shadow also travels away from it cannot matter.
+  const planes = Array.from({ length: 6 }, () => new THREE.Plane()), root = new THREE.Group(), one = [null]; root.matrixAutoUpdate = false;
+  function sliceOf(i) {
+    const far = Math.min(camera.far, csm.maxFar), b = csm.breaks, a0 = i ? b[i - 1] * far * 0.7 : 0, a1 = b[i] * far * 1.3 + 1; // cascades cross-fade, so each reaches past its own slice
+    const e = _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    for (let k = 0; k < 4; k++) { const j = k >> 1, s = k & 1 ? -1 : 1; planes[k].setComponents(e[3] + s * e[j], e[7] + s * e[4 + j], e[11] + s * e[8 + j], e[15] + s * e[12 + j]).normalize(); }
+    camera.getWorldDirection(_w); const d = _w.dot(_v.setFromMatrixPosition(camera.matrixWorld)); planes[4].normal.copy(_w); planes[4].constant = -(d + a0); planes[5].normal.copy(_w).negate(); planes[5].constant = d + a1;
+  }
+  function pick(i, light) {
+    const list = root.children; list.length = 0; const cam = light.shadow.camera, w = cam.right - cam.left, texel = w / light.shadow.mapSize.x, min = texel * texels, L = csm.lightDirection, eye = _e.setFromMatrixPosition(camera.matrixWorld);
+    const slack = light.shadow.autoUpdate ? 0.01 : 0.05, pad = 1.5 + texel * 3 + (light.shadow.autoUpdate ? 0 : w * 0.015); // a cascade refreshed every few frames must allow for the view moving meanwhile
+    sliceOf(i);
+    next: for (const o of casters) {
+      if (!o.frustumCulled || o.userData.allCascades || o.isSkinnedMesh || o.children.length) { list.push(o); continue; }
+      const s = worldSphere(o); if (s.radius * 2 < min || (o.isInstancedMesh && thingSize(o) < min)) continue;
+      const r = s.radius + pad + slack * s.center.distanceTo(eye); for (const p of planes) if (p.normal.dot(L) <= 1e-4 && p.distanceToPoint(s.center) < -r) continue next;
+      list.push(o);
+    }
+    stats.casters[i] = list.length;
+  }
+  sm.render = function (lights, sc, cam) {
+    if (sc !== scene || cam !== camera || !csm || (sm.autoUpdate === false && !sm.needsUpdate)) return renderShadows.call(sm, lights, sc, cam);
+    if (!fresh) return; fresh = false; // occlusion passes render the scene again: the maps are already done
+    let due = false; for (const l of lights) due = due || l.shadow.autoUpdate || l.shadow.needsUpdate; if (!due) return;
+    casters.length = 0; walk(scene);
+    for (const l of lights) {
+      if (!l.shadow.autoUpdate && !l.shadow.needsUpdate) continue;
+      const i = csm.lights.indexOf(l); one[0] = l; if (i < 0) { renderShadows.call(sm, one, sc, cam); continue; }
+      pick(i, l); renderShadows.call(sm, one, root, cam);
+    }
+    root.children.length = 0;
+  };
+
+  // ---- sub-pixel things
+  function hideSmall(cam, limit) {
+    const n0 = hidden.length, k = cam.projectionMatrix.elements[5] * (renderer.getRenderTarget()?.height ?? renderer.domElement.height) / 2, ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
+    const go = (o) => {
+      if (!o.visible) return;
+      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && k * (o.isInstancedMesh ? thingSize(o) : s.radius * 2) < limit * d) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
+      const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
+    };
+    go(scene); stats.small = hidden.length - n0; return n0;
+  }
+  const show = (n0) => { while (hidden.length > n0) { const [o, m] = hidden.pop(); o.layers.mask = m; } };
+
+  renderer.render = function (sc, cam) {
+    if (sc !== scene || !cam.isPerspectiveCamera) return render.call(renderer, sc, cam);
+    const again = depth > 0 || (cam === camera && !fresh), auto = scene.matrixWorldAutoUpdate; if (again) scene.matrixWorldAutoUpdate = false; // nothing has moved since the first render of this frame
+    else if (auto) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
+    if (cam.parent === null) cam.updateMatrixWorld();
+    const n0 = hideSmall(cam, cam === camera ? pixels : mirrorPixels); depth++;
+    try { return render.call(renderer, sc, cam); } finally { depth--; show(n0); scene.matrixWorldAutoUpdate = auto; }
+  };
+
+  // ---- mirrors: the water is drawn after everything else that is solid, inside an occlusion query. No pixels last time: keep the old picture.
+  const mirrors = [];
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.material.uniforms || !o.material.uniforms.mirrorSampler || o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) return;
+    const M = { o, seen: true, q: null, wait: false, idle: 0 }, reflect = o.onBeforeRender, after = o.onAfterRender; mirrors.push(M); if (!o.material.transparent) o.renderOrder = Math.max(o.renderOrder, 1);
+    o.onBeforeRender = function (r, s, c, ...rest) {
+      if (c !== camera) { if (depth < 2) reflect.call(o, r, s, c, ...rest); return; } // an environment capture may look into it, another mirror may not
+      if (M.wait && gl.getQueryParameter(M.q, gl.QUERY_RESULT_AVAILABLE)) { M.seen = gl.getQueryParameter(M.q, gl.QUERY_RESULT) > 0; M.wait = false; }
+      if (M.seen) { stats.mirrors++; reflect.call(o, r, s, c, ...rest); } else stats.mirrorsSkipped++;
+      M.open = !M.wait && !M.busy; if (M.open) { M.q = M.q || gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, M.q); }
+    };
+    o.onAfterRender = function (...a) { if (M.open) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); M.open = false; M.wait = true; } after.apply(o, a); };
+  });
+  // a jump of the camera makes the last answer worthless
+  const eye = new THREE.Vector3(1e9, 0, 0), dir = new THREE.Vector3();
+
+  // ---- sleeping matrices. Every frame a handful of objects is checked against the matrix they had; unchanged while the camera travelled: asleep.
+  const pool = [], seen = new WeakMap(); let at = 0, listed = 0;
+  const lively = (o) => { let y = false; o.traverse((c) => { if (c.isBone || c.isSkinnedMesh) y = true; }); return y; };
+  function list() {
+    pool.length = 0; const lights = new Set(csm ? csm.lights.map((l) => l.target) : []);
+    const go = (o) => { if (o.isLight || o.isCamera || lights.has(o) || o.userData.dynamic) return; if ((o.isSkinnedMesh || o.isGroup) && lively(o) && (o.isSkinnedMesh || o.parent !== scene || o.children.length < 30)) return; pool.push(o); for (const c of o.children) go(c); };
+    go(scene); listed = 0;
+  }
+  function audit(n) {
+    if (++listed > 600 || !pool.length) { list(); at = 0; }
+    const e = camera.position;
+    for (let k = Math.min(n, pool.length); k--;) {
+      const o = pool[at = (at + 1) % pool.length]; let r = seen.get(o); if (!r) { if (!o.matrixAutoUpdate) continue; seen.set(o, r = { n: 0, x: e.x, z: e.z, own: false }); }
+      if (!o.matrixAutoUpdate && !r.own) continue; // its builder looks after it
+      _m.compose(o.position, o.quaternion, o.scale); const same = _m.elements.every((v, i) => Math.abs(v - o.matrix.elements[i]) < 1e-6);
+      if (!same) { r.n = 0; if (r.own) { r.own = false; o.matrixAutoUpdate = true; stats.asleep--; r.n = -6; } continue; }
+      if (r.own || Math.abs(r.x - e.x) + Math.abs(r.z - e.z) < 4) continue; r.x = e.x; r.z = e.z;
+      if (++r.n >= 2) { r.own = true; o.matrixAutoUpdate = false; stats.asleep++; }
+    }
+  }
+
+  // once per frame, before the picture is composed
+  const compose = post.composer.render.bind(post.composer);
+  post.composer.render = (dt) => {
+    fresh = true; stats.mirrors = stats.mirrorsSkipped = 0;
+    camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) M.seen = true; eye.copy(camera.position); dir.copy(_w);
+    if (still) audit(64);
+    compose(dt); fresh = true;
+  };
+  // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
+  if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
+  return { stats, mirrors, list };
+}

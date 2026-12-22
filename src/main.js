@@ -23,6 +23,9 @@ import { buildPeople } from './people.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
+import './earlyz.js';
+import { installPerf } from './perf.js';
+import { warmUp, later, settled } from './boot.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loadmsg').textContent = t; };
@@ -164,6 +167,8 @@ async function init() {
   L = buildLandmarks(data, T, scene, world);
   void 0;
   status('Filling the lots for kickoff…'); await tick();
+  // everything down to the library is built while the title is already running; `scene` in here is a stand-in that joins the real one when ready
+  people = { update() {} }; const lateBuild = async (scene) => {
   status('Dressing the crowd (Rocketbox avatars)…'); await tick();
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
   status('Filling the lots for kickoff…'); await tick();
@@ -175,6 +180,7 @@ async function init() {
   grass = quality === 'low' ? null : buildGrass(data, scene, LITE ? { patchSize: 26, density: 45 } : undefined);
   leaves = buildFallingLeaves(scene, T, quality === 'low' ? 300 : 900);
   status('Opening Hesburgh Library…'); await tick();
+  };
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   const outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
@@ -196,7 +202,7 @@ async function init() {
   status('Compiling shaders…'); await tick();
   finalize(scene, csm);
   post = makePost(renderer, scene, camera, quality, { sunDir, sunMesh: skyObj.sunMesh, groundY: TER.h(25, -300) });
-  renderer.compile(scene, camera);
+  await warmUp(renderer, scene, camera, scene, (n, m) => status(`Compiling shaders… ${n}/${m}`)); if (!staged) await finishWorld(T, lateBuild);
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
   footPts = [];
@@ -210,7 +216,7 @@ async function init() {
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
   window.__nd = { get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop); if (staged) setTimeout(finishWorld, 0, T, lateBuild);
 }
 
 // --- input
@@ -428,4 +434,15 @@ function movePlayer(dt) {
   }
 }
 
+// Late builds, culling and texture streaming (src/perf.js). Test browsers get the finished world at once, unless the page is opened with ?stage
+const staged = !navigator.webdriver || /[?&]stage/.test(location.search);
+function finishWorld(T, lateBuild) {
+  const first = agent, P = window.__perf = { settled, ...installPerf({ renderer, scene, camera, csm, post, T, quality, lite: LITE }) };
+  const follow = () => { if (first.parent && staged) { first.position.copy(agent.position); first.rotation.copy(agent.rotation); requestAnimationFrame(follow); } }; // the stand-in walks until the real one is dressed
+  follow();
+  return later({ renderer, scene, camera, install: (o) => { finalize(o, csm); finalize(agent, csm); } }, lateBuild).then((wing) => {
+    worldObjs.push(wing); if (agent !== first) { scene.remove(first); scene.add(agent); }
+    P.sys = { trees: ezTrees, undergrowth, leaves, grass, hud }; P.refresh(wing); P.refined = P.refine(); return staged ? null : P.refined;
+  });
+}
 init().catch((e) => { console.error(e); status('Error: ' + e.message); });
