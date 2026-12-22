@@ -298,6 +298,7 @@ function flash(t) { const e = $('loc'); e.textContent = t.toUpperCase(); e.class
 // --- loop
 const clock = new THREE.Clock();
 let titleT = 0, fpsT = 0, frames = 0;
+let squint = 0;
 const camSmooth = new THREE.Vector3();
 // Title sequence: [from, to, lookAt, fov] in plan coords [x, height above ground, y]
 const SHOTS = () => [
@@ -359,8 +360,10 @@ function loop(now) {
   agent.position.set(player.x, groundY(), -player.y); agent.rotation.y = player.h;
   if (lib) lib.update(dt, player, camera.position);
   { const inside = player.level != null && mode !== 'drone', o = OUTDOORS;
+    // the eye stops down when it faces the sun, and takes half a second to do it
+    squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
     hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
-    post.setLook({ exposure: inside ? (player.level <= 2 ? 1.0 : 0.8) : o.exposure, density: inside ? 0 : o.density, outdoors: !inside }); }
+    post.setLook({ exposure: inside ? (player.level <= 2 ? 1.0 : 0.8) : o.exposure * (1 - 0.3 * squint), density: inside ? 0 : o.density, outdoors: !inside }); }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt); else animateAgent(agent, player.speed, dt);
   people.update(dt, camera.position);
   if (world.water) world.water.material.uniforms.time.value += dt * 0.5;

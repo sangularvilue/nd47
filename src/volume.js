@@ -8,7 +8,7 @@ const VERT = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_
 const mat = (uniforms, fragmentShader, extra = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
 
 export class SunVolumePass extends Pass {
-  constructor(camera, csm, sunDir, { groundY = 0, steps = 24, scale = 0.5, reach = 240, density = 0.0010 } = {}) {
+  constructor(camera, csm, sunDir, { groundY = 0, steps = 24, scale = 0.5, reach = 240, density = 0.0008 } = {}) {
     super('SunVolumePass'); this.needsSwap = false; this.needsDepthTexture = true;
     this.cam = camera; this.csm = csm; this.sun = sunDir.clone().normalize(); this.scale = scale; this.active = true;
     const n = csm.cascades, rt = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false }); t.texture.generateMipmaps = false; t.texture.minFilter = t.texture.magFilter = THREE.NearestFilter; return t; };
