@@ -106,5 +106,5 @@ export function makeCrowd(kit, people, scene, { near = 90, nearR = 45, farMax = 
     }
     for (const n in far) for (const b of far[n]) { for (const m of b.meshes) m.count = b.n; b.first.instanceMatrix.needsUpdate = true; }
   }
-  return { update, poolSize: () => pool.length };
+  return { update, resort: () => { sortT = 1; }, poolSize: () => pool.length };
 }
