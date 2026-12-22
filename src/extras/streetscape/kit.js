@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch } from '../../materials.js';
 
 // finishes, read by the shader below
-export const FIN = { paint: 0, woodX: 1, woodY: 2, aggregate: 3, concrete: 4, galv: 5, glass: 6, blue: 7, plastic: 8, iron: 9, tint: 10 };
+export const FIN = { paint: 0, woodX: 1, woodY: 2, aggregate: 3, concrete: 4, galv: 5, glass: 6, blue: 7, plastic: 8, iron: 9, tint: 10, film: 11, cloth: 12 };
 const col = new THREE.Color();
 export function piece(g, c, { r = 0.6, m = 0, f = 0, x = 0, y = 0, z = 0, flat = false } = {}) {
   if (g.index && flat) { g = g.toNonIndexed(); g.computeVertexNormals(); }
@@ -51,12 +51,14 @@ export function furnitureMaterial(lite) {
         return mix(mix(mix(sH(i), sH(i + vec3(1, 0, 0)), f.x), mix(sH(i + vec3(0, 1, 0)), sH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(sH(i + vec3(0, 0, 1)), sH(i + vec3(1, 0, 1)), f.x), mix(sH(i + vec3(0, 1, 1)), sH(i + 1.0), f.x), f.y), f.z); }
       vec3 sStone(vec3 p) { // pebbles in cement: x shade, y edge, z id
         vec3 i = floor(p), f = fract(p), o = vec3(0.0); float d1 = 9.0, d2 = 9.0;
-        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) { vec3 g = vec3(a, b, c), q = i + g, r = g + 0.15 + 0.7 * vec3(sH(q), sH(q + 7.7), sH(q + 15.1)) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; o.x = sH(q + 3.3); o.z = sH(q + 9.1); } else if (d < d2) d2 = d; }
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) { vec3 g = vec3(a, b, c), q = i + g, r = g + 0.04 + 0.92 * vec3(sH(q), sH(q + 7.7), sH(q + 15.1)) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; o.x = sH(q + 3.3); o.z = sH(q + 9.1); } else if (d < d2) d2 = d; }
         o.y = sqrt(d2) - sqrt(d1); return o; }`)
       .replace('#include <map_fragment>', `{
         vec3 c = vSc, p = vSp + vSeed * 17.0; float fin = vSm.z, id = vSm.w + vSeed, far = clamp(length(fwidth(vSp)) * 90.0, 0.0, 1.0), near = 1.0 - far; sRough = vSm.x; sMetal = vSm.y; sGlow = 0.0; sBump = 0.0;
         float big = sN(p * 2.3), mid = sN(p * 11.0), fine = near > 0.02 ? sN(p * 63.0) : 0.5;
-        if (fin < 0.5 || fin > 9.5) { // paint: sun-chalked, scuffed, a few chips to primer and rust low down
+        if (fin > 11.5) { c *= vSt * (0.90 + 0.12 * big); float wv = near * (sin(vSp.x * 1900.0) * sin(vSp.y * 1900.0)); c *= 1.0 + 0.10 * wv; sBump = 0.0014 * mid; }
+        else if (fin > 10.5) { c *= 0.85 + 0.3 * mid; sRough += 0.18 * (fine - 0.5); sBump = 0.0012 * mid; }
+        else if (fin < 0.5 || fin > 9.5) { // paint: sun-chalked, scuffed, a few chips to primer and rust low down
           if (fin > 9.5) c *= vSt; float chip = smoothstep(0.76, 0.80, sN(p * 27.0) * 0.55 + mid * 0.45 + 0.05 * vSeed - 0.05 * smoothstep(0.0, 1.0, vSp.y)) * near;
           c *= 0.86 + 0.24 * big + 0.08 * (fine - 0.5); c = mix(c, vec3(0.10, 0.042, 0.018) * (0.6 + fine), chip * 0.85); sRough += 0.16 * (mid - 0.5) + chip * 0.35; sMetal *= 1.0 - chip; sBump = -chip * 0.0006 + mid * 0.0002;
         } else if (fin < 2.5) { // timber: grain runs along x or y, silvering with age
@@ -65,13 +67,13 @@ export function furnitureMaterial(lite) {
           c *= (0.60 + 0.42 * ring + 0.30 * gr + 0.22 * (hair - 0.5)) * (0.84 + 0.32 * fract(id * 7.31)); c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.08, 1.03, 0.96), 0.30 * big); c *= 1.0 - 0.55 * crack; sRough += 0.12 * (gr - 0.5); sBump = (gr * 0.0007 + hair * 0.0004 - crack * 0.0016);
         } else if (fin < 3.5) { // cast concrete with exposed pebbles
           vec3 s = near > 0.05 ? sStone(vSp * 85.0) : vec3(0.5, 0.3, 0.5); float peb = smoothstep(0.04, 0.22, s.y);
-          vec3 st = mix(vec3(0.62, 0.56, 0.47), vec3(1.55, 1.42, 1.22), s.x) * mix(vec3(1.0), vec3(1.12, 0.94, 0.80), step(0.7, s.z)); vec3 a = c * mix(vec3(0.62), st, peb);
+          vec3 st = mix(vec3(0.66, 0.60, 0.52), vec3(1.42, 1.32, 1.16), s.x) * mix(vec3(1.0), vec3(1.12, 0.94, 0.80), step(0.7, s.z)); vec3 a = c * mix(vec3(0.62), st, peb);
           c = mix(a, c * 0.98, far) * (0.80 + 0.36 * big); c *= 1.0 - 0.28 * smoothstep(0.45, 0.8, sN(vec3(p.x * 9.0, p.y * 0.7, p.z * 9.0))); sRough = mix(0.92, 0.62, peb * near); sBump = peb * 0.0022;
-        } else if (fin < 4.5) { c *= 0.80 + 0.28 * big + 0.16 * (mid - 0.5) + 0.18 * (fine - 0.5); c *= 1.0 - 0.25 * smoothstep(0.62, 0.8, sN(p * vec3(4.0, 0.8, 4.0))); sBump = fine * 0.0008; }
+        } else if (fin < 4.5) { c *= 0.88 + 0.16 * big + 0.10 * (mid - 0.5) + 0.22 * (fine - 0.5); c *= 1.0 - 0.25 * smoothstep(0.62, 0.8, sN(p * vec3(4.0, 0.8, 4.0))); sBump = fine * 0.0008; }
         else if (fin < 5.5) { // galvanised or mill aluminium: spangle and handling marks
           float sp = near > 0.02 ? sH(floor(p * 70.0 + 3.0 * sN(p * 40.0))) : 0.5; c *= 0.82 + 0.16 * sp + 0.20 * (big - 0.5); sRough += 0.14 * (sp - 0.5) + 0.2 * (mid - 0.5); c = mix(c, vec3(0.20, 0.17, 0.14), 0.35 * smoothstep(0.55, 0.85, mid * 0.6 + big * 0.4)); }
         else if (fin < 6.5) { // frosted pane, lamp behind it just coming on
-          vec2 q = vec2(length(vSp.xz) * 0.0, vSp.y - 4.32); sGlow = 0.34 + 1.35 * exp(-q.y * q.y * 26.0); sGlow *= 0.88 + 0.24 * vSeed; c *= 0.92 + 0.12 * big; c *= 1.0 - 0.35 * smoothstep(4.20, 4.10, vSp.y); }
+          vec2 q = vec2(length(vSp.xz) * 0.0, vSp.y - 4.32); sGlow = 0.24 + 1.5 * exp(-q.y * q.y * 34.0); sGlow *= 0.88 + 0.24 * vSeed; c *= 0.92 + 0.12 * big; c *= 1.0 - 0.35 * smoothstep(4.20, 4.10, vSp.y); }
         else if (fin < 7.5) sGlow = 1.0;
         else if (fin < 8.5) { c *= 0.90 + 0.12 * big + 0.10 * (mid - 0.5); float scuff = smoothstep(0.62, 0.80, sN(p * vec3(24.0, 6.0, 24.0))) * smoothstep(0.75, 0.0, vSp.y); c = mix(c, c * 0.45 + 0.03, 0.55 * scuff); sRough += 0.2 * scuff + 0.1 * (mid - 0.5); }
         else { // cast iron, foot-polished high spots, rust in the pits

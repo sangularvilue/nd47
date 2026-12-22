@@ -80,7 +80,7 @@ export function plan(data, site, { density = 1, lift }) {
   // Hydrants behind the curb
   const hyd = []; for (const r of data.roads) if (!r.f && r.w >= 5) for (const [x0, y0, tx, ty] of along(r.p, 22, 12)) for (const s of [1, -1]) { const o = r.w / 2 + 1.1, x = x0 - ty * o * s, y = y0 + tx * o * s; if (!spaced(hyd, x, y, 105) || !site.clear(x, y, 0.35, { way: 0.7, wall: 2 })) continue; hyd.push([x, y]); add('hydrant', x, y, face(ty * s, -tx * s)); site.take(x, y, 0.4); break; }
   // Emergency telephones: lake paths, lots and the edges of the quads, far apart
-  const calls = []; for (const r of data.roads) if (r.f) for (const [x0, y0, tx, ty] of along(r.p, 14, 7)) { const o = r.w / 2 + 0.7, x = x0 - ty * o, y = y0 + tx * o; if (!site.onCampus(x, y) || !spaced(calls, x, y, 210) || site.wall(x, y, 14) < 10 || !site.clear(x, y, 0.35, { way: 0.4 })) continue; calls.push([x, y]); add('callPost', x, y, face(ty, -tx)); site.take(x, y, 0.5); }
+  const calls = []; for (const r of data.roads) if (r.f) for (const [x0, y0, tx, ty] of along(r.p, 14, 7)) { const o = r.w / 2 + 0.7, x = x0 - ty * o, y = y0 + tx * o; if (!site.onCampus(x, y) || !spaced(calls, x, y, 320) || site.wall(x, y, 14) < 10 || !site.clear(x, y, 0.35, { way: 0.4 })) continue; calls.push([x, y]); add('callPost', x, y, face(ty, -tx)); site.take(x, y, 0.5); }
   // Bike racks along the walls beside residence hall doors, hoops square to the wall
   const tints = ['#24262a', '#7c1f1f', '#1f3d66', '#2f5a45', '#a9acad', '#8d7430', '#4f7f97', '#5b2d4d']; let racks = 0;
   for (const [, ds] of dorms) for (const d of ds.slice(0, 2)) for (const s of [1, -1]) {
