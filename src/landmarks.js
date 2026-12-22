@@ -1,5 +1,6 @@
 // Hand-modelled Notre Dame landmarks placed on the OSM footprints.
 import * as THREE from 'three';
+import { facadePatch } from './materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GeoBuilder, W, area, centroid, obb, rayRing, capPoly, mulberry } from './geo.js';
 import { addBand } from './world.js';
@@ -229,6 +230,7 @@ function buildStadium(b, T, scene) {
     ri.push(inner ? rayRing(c, t, inner) : 60); ro.push(rayRing(c, t, outer));
   }
   const P = (i, r, h) => { const t = (i / N) * Math.PI * 2; return [c[0] + Math.cos(t) * r, h, -(c[1] + Math.sin(t) * r)]; };
+  let run = 0; // distance along the outer wall, so bays keep their width around the curve
   const frac = 0.9; // stands occupy inner..90% of outer
   for (let i = 0; i < N; i++) {
     for (let k = 0; k < rows; k++) {
@@ -237,8 +239,8 @@ function buildStadium(b, T, scene) {
       const r0b = ri[i + 1] + (ro[i + 1] * frac - ri[i + 1]) * f0, r1b = ri[i + 1] + (ro[i + 1] * frac - ri[i + 1]) * f1;
       const h0 = innerY + (top - 3 - innerY) * f0, h1 = innerY + (top - 3 - innerY) * f1;
       // riser (vertical) then tread
-      riser.quad(P(i, r0a, h0), P(i + 1, r0b, h0), P(i + 1, r0b, h1), P(i, r0a, h1), [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1]);
-      const u0 = (i / N) * 16, u1 = ((i + 1) / N) * 16;
+      const u0 = (i / N) * 16, u1 = ((i + 1) / N) * 16, v0 = (k % 4) / 4, v1 = v0 + 0.25;
+      riser.quad(P(i, r0a, h0), P(i + 1, r0b, h0), P(i + 1, r0b, h1), P(i, r0a, h1), [u0, v0], [u1, v0], [u1, v1], [u0, v1], [1, 1, 1]);
       tread.quad(P(i + 1, r0b, h1), P(i, r0a, h1), P(i, r1a, h1), P(i + 1, r1b, h1), [u1, (k % 4) / 4], [u0, (k % 4) / 4], [u0, (k % 4 + 1) / 4], [u1, (k % 4 + 1) / 4], [1, 1, 1]);
     }
     // concourse ring at top
@@ -247,18 +249,18 @@ function buildStadium(b, T, scene) {
     // parapet
     concourse.quad(P(i, ra, top - 3), P(i + 1, rb, top - 3), P(i + 1, rb, top - 1.9), P(i, ra, top - 1.9), [0, 0], [1, 0], [1, 1], [0, 1], [0.8, 0.8, 0.8]);
     // field wall (lower bowl front)
-    riser.quad(P(i, ri[i], fieldY), P(i + 1, ri[i + 1], fieldY), P(i + 1, ri[i + 1], innerY), P(i, ri[i], innerY), [0, 0], [1, 0], [1, 1], [0, 1], [0.3, 0.35, 0.5]);
+    concourse.quad(P(i, ri[i], fieldY), P(i + 1, ri[i + 1], fieldY), P(i + 1, ri[i + 1], innerY), P(i, ri[i], innerY), [0, 0], [1, 0], [1, 1], [0, 1], [0.3, 0.35, 0.5]);
     // outer brick wall
     const seg = Math.hypot(Math.cos(((i + 1) / N) * 6.283) * ro[i + 1] - Math.cos((i / N) * 6.283) * ro[i], Math.sin(((i + 1) / N) * 6.283) * ro[i + 1] - Math.sin((i / N) * 6.283) * ro[i]);
-    const uA = (i * seg) / 8;
+    const uA = run / 8; run += seg;
     wall.quad(P(i + 1, ro[i + 1], 0), P(i, ro[i], 0), P(i, ro[i], top), P(i + 1, ro[i + 1], top), [uA + seg / 8, 0], [uA, 0], [uA, top / 9], [uA + seg / 8, top / 9], [1, 1, 1]);
     wall.quad(P(i, ro[i], top), P(i, ro[i] - 0.4, top), P(i + 1, ro[i + 1] - 0.4, top), P(i + 1, ro[i + 1], top), [0, 0], [0, 0], [0, 0], [0, 0], [1, 1, 1]);
   }
   const mats = [
-    [tread, new THREE.MeshStandardMaterial({ map: T.crowd, roughness: 0.9 })],
-    [riser, new THREE.MeshStandardMaterial({ color: 0x9aa0a8, vertexColors: true, roughness: 0.6, metalness: 0.4 })],
-    [wall, new THREE.MeshStandardMaterial({ map: T.facade[6].map, roughnessMap: T.facade[6].mask, roughness: 1, side: THREE.DoubleSide })],
-    [concourse, new THREE.MeshStandardMaterial({ color: 0xbfb8a8, vertexColors: true, roughness: 0.9 })],
+    [tread, new THREE.MeshStandardMaterial({ map: T.crowd, roughness: 0.9, side: THREE.DoubleSide })],
+    [riser, new THREE.MeshStandardMaterial({ map: T.crowd, roughness: 0.9, side: THREE.DoubleSide })],
+    [wall, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[6].map, roughnessMap: T.facade[6].mask, normalMap: T.facade[6].normal, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { bay: 8, floor: 9, stone: 0, interior: 0, key: 'stadium' + (T.brick ? 's' : ''), brick: T.brick, lime: T.ashlar })],
+    [concourse, new THREE.MeshStandardMaterial({ color: 0xbfb8a8, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })],
   ];
   const g = new THREE.Group();
   for (const [gb, m] of mats) { const mesh = new THREE.Mesh(gb.build(), m); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); }

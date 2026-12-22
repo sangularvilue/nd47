@@ -58,32 +58,61 @@ function brickField(L, x0, y0, w, h, bw, bh, base, jitter, mortar) {
 }
 
 // ---- Facade tiles: one structural bay (u) x one storey (v), 512 px
+// Collegiate gothic: paired leaded casements in a flat-headed, mullioned limestone frame
 export function facadeND() {
   const S = 512, L = new Layers(S);
-  brickField(L, 0, 0, S, S, 42, 13, [216, 192, 142], 0.07, '#c9b893');
-  const wx = 146, ww = 220, wy = 84, wh = 330;
-  L.b = 128; // limestone surround + pointed head
-  L.rect(wx - 22, wy - 10, ww + 44, wh + 26, '#e6dcc4', 225, 0, 0.75);
-  L.path((g) => { g.moveTo(wx - 22, wy); g.lineTo(wx + ww / 2, wy - 56); g.lineTo(wx + ww + 22, wy); g.closePath(); }, '#e6dcc4', 225, 0, 0.75);
-  // reveal (recessed stone)
-  L.rect(wx - 6, wy - 2, ww + 12, wh + 6, '#cfc4ab', 150, 0, 0.8);
-  L.path((g) => { g.moveTo(wx - 6, wy + 2); g.lineTo(wx + ww / 2, wy - 40); g.lineTo(wx + ww + 6, wy + 2); g.closePath(); }, '#cfc4ab', 150, 0, 0.8);
-  L.b = 0; // glass
-  L.rect(wx, wy, ww, wh, '#101418', 60, 1, 0.06);
-  L.path((g) => { g.moveTo(wx, wy + 2); g.lineTo(wx + ww / 2, wy - 34); g.lineTo(wx + ww, wy + 2); g.closePath(); }, '#101418', 60, 1, 0.06);
-  L.b = 128; // stone mullion + transom, lead cames
-  L.rect(wx + ww / 2 - 9, wy - 34, 18, wh + 34, '#ddd2b9', 200, 0, 0.7);
-  L.rect(wx, wy + 104, ww, 14, '#ddd2b9', 200, 0, 0.7);
-  L.b = 0; for (const f of [0.25, 0.75]) L.rect(wx + ww * f - 2, wy, 4, wh, '#2d2a26', 90, 0, 0.5);
-  for (let y = wy + 20; y < wy + wh; y += 26) L.rect(wx, y, ww, 2, '#2d2a26', 90, 0, 0.5);
-  L.b = 128; // sill + string course at the floor line
-  L.rect(wx - 30, wy + wh + 12, ww + 60, 18, '#ede3cc', 235, 0, 0.7);
-  L.rect(0, S - 10, S, 10, '#e2d8c0', 215, 0, 0.75);
+  brickField(L, 0, 0, S, S, 42, 13, [186, 156, 118], 0.07, '#c9b893');
+  const wx = 132, ww = 248, wy = 92, wh = 288;
+  L.b = 128;
+  L.rect(wx - 24, wy - 26, ww + 48, wh + 44, '#ded5bf', 215, 0, 0.75);
+  for (let y = wy - 26; y < wy + wh; y += 78) { L.rect(wx - 42, y, 20, 38, '#ded5bf', 212, 0, 0.75); L.rect(wx + ww + 22, y, 20, 38, '#ded5bf', 212, 0, 0.75); } // toothed quoins
+  L.rect(wx - 34, wy - 38, ww + 68, 13, '#ece3cd', 250, 0, 0.7); // hood mould
+  L.rect(wx - 8, wy - 8, ww + 16, wh + 12, '#bdb29b', 140, 0, 0.8);
+  L.b = 0; L.rect(wx, wy, ww, wh, '#101418', 60, 1, 0.06);
+  L.b = 128;
+  for (const f of [1 / 3, 2 / 3]) L.rect(wx + ww * f - 8, wy, 16, wh, '#d5cbb4', 200, 0, 0.7);
+  L.rect(wx, wy + 92, ww, 13, '#d5cbb4', 200, 0, 0.7);
   L.b = 0;
-  L.speckle(9000, 0.08, 2); L.heightNoise(6000, 0.15, 2);
-  // weathering streaks below sill
-  for (let i = 0; i < 20; i++) { const x = wx - 20 + rnd() * (ww + 40); L.a.fillStyle = 'rgba(70,60,40,0.06)'; L.a.fillRect(x, wy + wh + 30, 3 + rnd() * 5, 30 + rnd() * 50); }
+  for (let i = 0; i < 3; i++) { const x0 = wx + ww * i / 3 + (i ? 8 : 0), w = ww / 3 - (i === 1 ? 16 : 8); L.rect(x0 + w / 2 - 1, wy, 3, wh, '#26241f', 85, 0, 0.5); }
+  for (let y = wy + 24; y < wy + wh; y += 30) L.rect(wx, y, ww, 2, '#26241f', 85, 0, 0.5);
+  L.b = 128; L.rect(wx - 34, wy + wh + 10, ww + 68, 17, '#ece3cd', 245, 0, 0.7);
+  L.b = 0; L.speckle(9000, 0.06, 2); L.heightNoise(6000, 0.12, 2);
+  for (let i = 0; i < 20; i++) { const x = wx - 20 + rnd() * (ww + 40); L.a.fillStyle = 'rgba(70,60,40,0.05)'; L.a.fillRect(x, wy + wh + 30, 3 + rnd() * 5, 30 + rnd() * 50); }
   return L.build(3);
+}
+// Later academic blocks: broad bronze-framed windows between limestone sill and lintel
+export function facadeModern() {
+  const S = 512, L = new Layers(S), F = '#2b2824';
+  brickField(L, 0, 0, S, S, 42, 13, [186, 156, 118], 0.07, '#c9b893');
+  const wx = 84, ww = 344, wy = 104, wh = 270;
+  L.b = 128; L.rect(wx - 14, wy - 40, ww + 28, 38, '#ddd4be', 225, 0, 0.75); L.rect(wx - 14, wy + wh + 2, ww + 28, 26, '#e4dbc6', 240, 0, 0.72);
+  L.b = 0; L.rect(wx - 2, wy - 2, ww + 4, wh + 4, F, 120, 0, 0.45);
+  for (const [x0, w] of [[0, 78], [90, 164], [266, 78]]) { L.rect(wx + x0 + 5, wy + 8, w - 10 + 5, 66, '#101418', 60, 1, 0.05); L.rect(wx + x0 + 5, wy + 84, w - 10 + 5, wh - 92, '#101418', 60, 1, 0.05); }
+  L.speckle(8000, 0.06, 2); L.heightNoise(5000, 0.1, 2);
+  return L.build(3);
+}
+// Older buff-brick halls: tall double-hung sash under a segmental brick arch
+export function facadeSash() {
+  const S = 512, L = new Layers(S), T = '#e9e4d6';
+  brickField(L, 0, 0, S, S, 42, 13, [186, 156, 118], 0.07, '#c9b893');
+  const wx = 166, ww = 180, wy = 96, wh = 320, arch = (g, p, r) => { g.moveTo(wx - p, wy + 4); g.quadraticCurveTo(wx + ww / 2, wy - r, wx + ww + p, wy + 4); g.closePath(); };
+  L.b = 128; L.path((g) => arch(g, 26, 118), '#d8cdb4', 220, 0, 0.75);
+  L.b = 0; L.path((g) => arch(g, 2, 64), T, 150, 0, 0.6); L.rect(wx - 2, wy, ww + 4, wh, T, 150, 0, 0.6);
+  L.path((g) => arch(g, -10, 44), '#101418', 60, 1, 0.05); L.rect(wx + 10, wy + 2, ww - 20, wh / 2 - 12, '#101418', 60, 1, 0.05); L.rect(wx + 10, wy + wh / 2 + 4, ww - 20, wh / 2 - 16, '#101418', 50, 1, 0.05);
+  L.rect(wx + ww / 2 - 4, wy - 20, 8, wh + 16, T, 130, 0, 0.6);
+  L.b = 128; L.rect(wx - 26, wy + wh, ww + 52, 20, '#ddd3bc', 245, 0, 0.72);
+  L.b = 0; L.speckle(8000, 0.06, 2); L.heightNoise(5000, 0.12, 2);
+  return L.build(3);
+}
+export function sidingPBR() { // plain clapboard for gables, 1 tile = 1.6 m
+  const S = 256, L = new Layers(S);
+  for (let y = 0; y < S; y += 32) { L.rect(0, y, S, 32, '#f2f0ea', 150, 0, 0.8); L.rect(0, y, S, 5, '#cfccc5', 100, 0, 0.8); L.rect(0, y + 5, S, 3, '#ffffff', 175, 0, 0.8); }
+  L.speckle(1500, 0.05, 2); return L.build(2.5);
+}
+export function woodPBR() { // oak doors, 1 tile = 1 m
+  const S = 256, L = new Layers(S);
+  for (let x = 0, i = 0; x < S; x += 32, i++) { const v = (rnd() - 0.5) * 18; L.rect(x, 0, 32, S, `rgb(${92 + v | 0},${58 + v | 0},${32 + v * 0.6 | 0})`, 160, 0, 0.62); L.rect(x, 0, 3, S, '#2a1a0e', 60, 0, 0.9); }
+  L.speckle(2500, 0.1, 2); return L.build(3);
 }
 export function facadeHouse() {
   const S = 512, L = new Layers(S);
@@ -133,8 +162,8 @@ export function facadeLibrary() {
 }
 export function facadeStadium() {
   const S = 512, L = new Layers(S);
-  brickField(L, 0, 0, S, S, 42, 13, [176, 112, 78], 0.09, '#a08a74');
-  L.rect(0, 0, S, 28, '#d8ccb4', 230, 0, 0.7); L.rect(0, 236, S, 20, '#d8ccb4', 230, 0, 0.7);
+  brickField(L, 0, 0, S, S, 42, 13, [186, 156, 118], 0.07, '#c9b893');
+  L.b = 128; L.rect(0, 0, S, 28, '#d8ccb4', 230, 0, 0.7); L.rect(0, 236, S, 20, '#d8ccb4', 230, 0, 0.7); L.path((g) => g.arc(256, 320, 146, Math.PI, 0), '#d8ccb4', 225, 0, 0.75); L.b = 0;
   L.rect(128, 320, 256, 192, '#1a1612', 40, 0, 0.9);
   L.path((g) => g.arc(256, 320, 128, Math.PI, 0), '#1a1612', 40, 0, 0.9);
   L.rect(168, 64, 176, 140, '#15191d', 60, 1, 0.1);

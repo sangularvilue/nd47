@@ -1,6 +1,6 @@
 // Procedural canvas textures. Everything is generated at load so the project ships no image assets.
 import * as THREE from 'three';
-import { facadeND, facadeHouse, facadeCommercial, facadeConcrete, facadeMetal, facadeLibrary, facadeStadium, roofPBR, leafCard, barkTex } from './pbr.js';
+import { facadeND, facadeHouse, facadeCommercial, facadeConcrete, facadeMetal, facadeLibrary, facadeStadium, facadeModern, facadeSash, sidingPBR, woodPBR, roofPBR, leafCard, barkTex } from './pbr.js';
 
 let seed = 1;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -205,7 +205,7 @@ function signTex(text, sub = '', bg = '#1d1d1d', fg = '#f5c518') {
 export function makeTextures() {
   reseed(4747);
   return {
-    facade: [facadeND(), facadeHouse(), facadeCommercial(), facadeConcrete(), facadeMetal(), facadeLibrary(), facadeStadium()],
+    facade: [facadeND(), facadeHouse(), facadeCommercial(), facadeConcrete(), facadeMetal(), facadeLibrary(), facadeStadium(), facadeModern(), facadeSash()], siding: sidingPBR(), wood: woodPBR(),
     roof: Object.fromEntries(['slate', 'tile', 'copper', 'shingle', 'flat', 'lead'].map((k) => [k, roofPBR(k)])),
     leaf: leafCard(), bark: barkTex(),
     ground: Object.fromEntries(['base', 'lawn', 'grass', 'wood', 'meadow', 'golf', 'residential', 'farm', 'cemetery'].map((k) => [k, groundTex(k)])),

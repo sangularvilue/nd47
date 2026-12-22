@@ -49,8 +49,10 @@
   #fps { position: absolute; right: 22px; top: 48px; font-size: 11px; color: rgba(255,255,255,0.4); }
   #crosshair { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: rgba(255,255,255,0.7); border-radius: 50%; }
   #bigmapWrap { position: fixed; inset: 0; z-index: 8; }
-  #bigmapWrap .cap { position: absolute; top: 24px; left: 0; right: 0; text-align: center; font-family: 'Barlow Condensed'; letter-spacing: 0.3em; }
-  .credit { position: fixed; right: 10px; bottom: 4px; font-size: 10px; color: rgba(255,255,255,0.45); z-index: 11; }
+  #bigmap { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #bigmap:active { cursor: grabbing; }
+  #bigmapWrap .cap { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); text-align: center; font-family: 'Barlow Condensed'; font-size: 13px; letter-spacing: 0.14em; color: #f5efe0; background: rgba(20,24,28,0.86); padding: 7px 14px; border-radius: 3px; pointer-events: none; }
+  #mapClose { pointer-events: auto; background: none; border: 0; border-left: 1px solid rgba(255,255,255,0.3); padding: 0 0 0 10px; margin-left: 4px; color: #e8c547; font: inherit; letter-spacing: inherit; cursor: pointer; }
+  .credit { position: fixed; right: 10px; bottom: 4px; font-size: 10px; color: rgba(255,255,255,0.6); text-shadow: 0 0 3px rgba(0,0,0,0.8); z-index: 7; }
   #refPanel { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); padding: 0 16px; }
   #refPanel .rp { background: #121417; border-left: 3px solid var(--red); padding: 22px 24px; max-width: 520px; width: 100%; line-height: 1.5; font-size: 14px; }
   #refPanel p { color: #d6d6d2; margin: 10px 0; }
@@ -130,7 +132,7 @@
   <div class="spawnlbl">Or start at</div>
   <div id="spawns"></div>
   <div class="keys">
-    <kbd>WASD</kbd> move · <kbd>Shift</kbd> run · mouse look (click to lock) · <kbd>F</kbd> drone camera · <kbd>M</kbd> map · <kbd>Tab</kbd> objectives · <kbd>1</kbd>–<kbd>7</kbd> landmark views · <kbd>O</kbd> graphics quality · <kbd>G</kbd> Google reference
+    <kbd>WASD</kbd> move · <kbd>Shift</kbd> run · mouse look (click to lock) · <kbd>F</kbd> drone camera · <kbd>M</kbd> map · <kbd>Tab</kbd> objectives · <kbd>1</kbd>–<kbd>9</kbd> landmark views · <kbd>O</kbd> graphics quality · <kbd>G</kbd> Google reference
   </div>
 </div>
 
@@ -139,7 +141,7 @@
   <canvas id="minimap" width="380" height="380"></canvas>
   <div id="loc"></div><div id="near"></div>
   <div id="modeTag"></div><div id="refTag"></div><div id="fps"></div><div id="gattr"></div>
-  <div id="help"><kbd>F</kbd> drone · <kbd>M</kbd> map · <kbd>1</kbd>–<kbd>7</kbd> landmarks<br>Dome · Basilica · Touchdown Jesus · Stadium · Grotto · Lake · DOE</div>
+  <div id="help"><kbd>F</kbd> drone · <kbd>M</kbd> map · <kbd>1</kbd>–<kbd>9</kbd> landmarks<br>Dome · Basilica · Touchdown Jesus · Stadium · Grotto · Lake · DOE · Saint Mary's · Golf</div>
 </div>
 <div id="touch">
   <div class="stick"><div class="knob"></div></div>
@@ -162,7 +164,7 @@
 </div>
 <button id="prompt" class="hidden"><kbd>E</kbd> Elevator</button>
 <div id="elev" class="hidden" role="dialog" aria-label="Elevator"><div class="ep"><div class="mt">HESBURGH LIBRARY</div><div class="ms">Select a floor</div><div id="elevList"></div><button id="elevClose">Close</button></div></div>
-<div id="bigmapWrap" class="hidden"><canvas id="bigmap"></canvas><div class="cap">CAMPUS MAP · M TO CLOSE</div></div>
+<div id="bigmapWrap" class="hidden"><canvas id="bigmap"></canvas><div class="cap">CAMPUS MAP · DRAG TO PAN · SCROLL OR PINCH TO ZOOM · CLICK TO TRAVEL <button id="mapClose">CLOSE (M)</button></div></div>
 <div class="credit">Map data © OpenStreetMap contributors · fan project, not affiliated with the University</div>
 
 <script type="module" src="src/main.js"></script>

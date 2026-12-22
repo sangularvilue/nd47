@@ -52,9 +52,12 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
     ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
     Object.assign(ao.configuration, { aoRadius: 3.0, distanceFalloff: 1.2, intensity: 2.6, color: new THREE.Color(0x1a1612), halfRes: true, gammaCorrection: false, screenSpaceRadius: false });
     ao.setQualityMode(quality === 'ultra' ? 'Medium' : 'Low');
+    // N8AO's final copy is a full-screen quad at depth 0.5. Tested against the scene's depth it skipped everything within ~170 m,
+    // which left the foreground without haze or occlusion.
+    for (const k in ao) if (ao[k]?.material?.isMaterial) { ao[k].material.depthTest = false; ao[k].material.depthWrite = false; }
     composer.addPass(ao);
   }
-  const grade = new GradeEffect({ exposure: 0.46, saturation: 1.1, contrast: 1.14, warm: 0.07 });
+  const grade = new GradeEffect({ exposure: 0.46, saturation: 0.96, contrast: 1.14, warm: 0.07 });
   const bloom = new BloomEffect({ intensity: 0.8, luminanceThreshold: 0.78, luminanceSmoothing: 0.3, mipmapBlur: true, radius: 0.8 });
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   const vignette = new VignetteEffect({ darkness: 0.55, offset: 0.28 });

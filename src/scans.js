@@ -1,7 +1,7 @@
 // Loads CC0 scanned PBR materials (Poly Haven, https://polyhaven.com) from assets/tex/.
 import * as THREE from 'three';
 
-const IDS = ['brick_wall_001', 'large_red_bricks', 'concrete_pavement', 'asphalt_02', 'leafy_grass', 'forest_leaves_02', 'grey_roof_tiles', 'clay_roof_tiles_02', 'grey_roof_01', 'bark_brown_02', 'gray_rocks', 'large_sandstone_blocks'];
+const IDS = ['yellow_brick', 'roof_slates_03', 'brick_wall_001', 'large_red_bricks', 'concrete_pavement', 'asphalt_02', 'leafy_grass', 'forest_leaves_02', 'grey_roof_tiles', 'clay_roof_tiles_02', 'grey_roof_01', 'bark_brown_02', 'gray_rocks', 'sandstone_blocks_08'];
 
 function avgColor(img) {
   const c = document.createElement('canvas'); c.width = c.height = 16;

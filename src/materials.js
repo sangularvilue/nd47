@@ -120,7 +120,7 @@ export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, interior 
       float detailK = 1.0 - smoothstep(0.08, 0.35, cellPx);
       if (win > 0.02 && uInterior > 0.5) {
         vec3 V = normalize(vWPos - cameraPosition);
-        vec3 rc = detailK > 0.01 ? roomColor(vRoughnessMapUv, V, normalize(vWNrm), dot(vColor, vec3(13.1, 7.7, 3.3))) : vec3(0.0);
+        vec3 rc = detailK > 0.01 ? roomColor(vRoughnessMapUv, V, normalize(vWNrm), floor(dot(vColor, vec3(13.1, 7.7, 3.3)) * 24.0 + 0.5)) : vec3(0.0);
         roomCol = mix(vec3(0.09, 0.08, 0.07), rc, detailK);
       }
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.014, 0.016), win);
@@ -155,5 +155,25 @@ export function windPatch(mat, strength = 0.35, key = '') {
         float ph = uTime * 1.3 + ip.x * 0.05 + ip.z * 0.07;
         transformed.x += (sin(ph) * 0.6 + sin(ph * 2.7 + position.x) * 0.25) * bend * uWind.x;
         transformed.z += (cos(ph * 0.8) * 0.6 + sin(ph * 3.1 + position.z) * 0.25) * bend * uWind.y * 1.5;`);
+  });
+}
+
+// Lawns are never one green: broad dry and lush patches, finer clumps, faint mower stripes. Works in world space, so
+// neighbouring polygons share the pattern and their borders disappear.
+export function lawnPatch(mat, amount = 1) {
+  return patch(mat, 'lawn' + amount, (sh) => {
+    worldVaryings(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      float gHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+      float gNoise(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + 1.0), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        vec2 q = vWPos.xz + 4000.0;
+        float broad = gNoise(q / 46.0) * 0.6 + gNoise(q / 17.0) * 0.4, clump = gNoise(q / 3.1) * 0.6 + gNoise(q / 0.9) * 0.4;
+        vec3 k = mix(vec3(0.80, 0.93, 0.78), vec3(1.26, 1.08, 0.80), smoothstep(0.32, 0.72, broad));
+        k *= 0.86 + 0.28 * clump;
+        k *= 1.0 + 0.035 * sin(dot(q, vec2(0.97, 0.26)) * 1.9) * (1.0 - smoothstep(60.0, 220.0, distance(cameraPosition, vWPos)));
+        diffuseColor.rgb *= mix(vec3(1.0), k, ${Math.min(1.5, amount).toFixed(2)});
+      }`);
   });
 }
