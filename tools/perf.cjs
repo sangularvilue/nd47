@@ -8,7 +8,7 @@
 const { chromium, devices } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), zlib = require('zlib');
 const ROOT = process.env.ROOT || path.join(__dirname, '..'), CDN = process.env.CDN || path.join(os.tmpdir(), 'nd47-cdn'); fs.mkdirSync(CDN, { recursive: true });
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = (n) => { const i = args.indexOf('--' + n); if (i < 0) return false; args.splice(i, 1); return true; };
-const jsonOut = opt('json'), TOP = +opt('top', 14), loadOnly = flag('load-only'), query = opt('query', '');
+const jsonOut = opt('json'), TOP = +opt('top', 14), loadOnly = flag('load-only'), query = opt('query', '?stage'); // ?stage: load the way a visitor does
 const VIEWS = opt('views', 'quad=25,1.8,-300,25,14,-60;godquad=0,1.8,-200,60,12,-60;lake=-420,1.8,60,-100,15,-20;library=423.5,2,-190,422.8,18,-90;stadium=436,1.8,-370,440,12,-500;southquad=-200,1.8,-320,-384,8,-332').split(';').map((s) => { const [n, v] = s.split('='); return [n, v.split(',').map(Number)]; });
 const modes = args.length ? args : ['ultra', 'phone'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.txt': 'text/plain' };

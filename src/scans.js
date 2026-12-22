@@ -13,8 +13,9 @@ function avgColor(img) {
 }
 
 // Everything starts from the 512 px set, a tenth of the download; out.refine() then swaps the full size in behind the title screen.
+// (A test browser gets the full size straight away, unless the page is opened with ?stage: it takes its picture before the swap is done.)
 export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
-  const full = !/512\/$/.test(dir), first = full ? dir + '512/' : dir, kin = new Map(); // texture -> [url of the full size, the texture and its clones]
+  const full = !/512\/$/.test(dir) && (!navigator.webdriver || /[?&]stage/.test(location.search)), first = full ? dir + '512/' : dir, kin = new Map(); // texture -> [url of the full size, the texture and its clones]
   const loader = new THREE.TextureLoader();
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const get = (url, srgb) => new Promise((res) => loader.load(url, (t) => {
@@ -31,7 +32,7 @@ export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
     onProgress?.(++done, IDS.length);
   }));
   { // the mural: picture, one data texel per stone (R which cut of granite, G grain strength, B species x 64 + polish), gilding, granite sheet
-    const [map, stones, gold, granite] = await Promise.all([get(`${first}word_of_life.webp`, true), get(`${dir}word_of_life_stones.png`, false), get(`${dir}word_of_life_gold.jpg`, false), get(`${dir}granite.webp`, false)]);
+    const [map, stones, gold, granite] = await Promise.all([get(`${/512\/$/.test(dir) ? dir : dir + '512/'}word_of_life.webp`, true), get(`${dir}word_of_life_stones.png`, false), get(`${dir}word_of_life_gold.jpg`, false), get(`${dir}granite.webp`, false)]);
     if (map && stones && gold && granite) { map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.anisotropy = renderer.capabilities.getMaxAnisotropy(); stones.minFilter = stones.magFilter = THREE.NearestFilter; stones.generateMipmaps = false; out.wordOfLife = { map, stones, gold, granite }; } }
   // A material set with its own repeat, for plain MeshStandardMaterials
   out.set = (id, repeat = 1, extra = {}) => {
