@@ -78,7 +78,7 @@ export function buildHud(data, L) {
   const seen = new Set(), names = [];
   for (const z of zones) names.push({ n: z.n, c: z.c, w: 9e5, zone: true });
   for (const b of named) if (!seen.has(b.n)) { seen.add(b.n); names.push({ n: b.n, c: centroid(b.o), w: b.a * (b.k === 0 ? 4 : 1) }); }
-  for (const a of data.areas) if (a.n && !seen.has(a.n) && !/quad|lake/i.test(a.n) && a.t !== 'residential') { seen.add(a.n); const q = boxOf(a.o); names.push({ n: a.n, c: centroid(a.o), w: (q[2] - q[0]) * (q[3] - q[1]) * 0.15, area: a.t }); }
+  for (const a of data.areas) if (a.n && !seen.has(a.n) && !zones.some((z) => z.n === a.n.toUpperCase()) && !/quad|lake/i.test(a.n) && a.t !== 'residential') { seen.add(a.n); const q = boxOf(a.o); names.push({ n: a.n, c: centroid(a.o), w: (q[2] - q[0]) * (q[3] - q[1]) * 0.15, area: a.t }); }
   names.sort((p, q) => q.w - p.w);
   const streets = []; { const best = new Map(); for (const r of data.roads) if (r.n && !r.f) for (let i = 0; i + 1 < r.p.length; i++) { const [a, b] = [r.p[i], r.p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > (best.get(r.n)?.L || 40)) best.set(r.n, { n: r.n, L, a, b }); } streets.push(...best.values()); }
   const view = { x: -80, y: -120, s: 0 };
