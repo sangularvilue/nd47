@@ -1,0 +1,183 @@
+// Tree growth. Broadleaves: space colonisation inside a species-shaped crown (Runions et al. 2007), so limbs reach for free
+// space and the silhouette comes out uneven like a real one. Conifers: whorls on a straight leader.
+// Every tree gives wood tubes and leaf cards (small leafy sprays from assets/tex/sprays.webp) in two levels of detail.
+import * as THREE from 'three';
+import { mulberry } from './geo.js';
+
+export const KEEP = 0.34, GROW = 1.62;             // the simplified level keeps this share of the sprays and enlarges them
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// h height, cb crown base, r crown radius, prof(t) radius along the crown (0 base .. 1 top), rt trunk radius, tw spray size, n sprays
+const dome = (a, b) => (t) => Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.94 + 0.06), a)), b);
+export const VARIANTS = [
+  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.7, r: 2.5, prof: dome(0.8, 0.6), rt: 0.085, tw: 0.5, n: 1500, att: 520, cells: [0, 1], bark: 'maple' },
+  { id: 'mapleM', sp: 'maple', h: 13, cb: 2.6, r: 5.0, prof: dome(0.78, 0.62), rt: 0.21, tw: 0.66, n: 4400, att: 1050, cells: [0, 1], bark: 'maple' },
+  { id: 'mapleL', sp: 'maple', h: 21, cb: 3.8, r: 7.4, prof: dome(0.8, 0.6), rt: 0.36, tw: 0.84, n: 6800, att: 1500, cells: [0, 1], bark: 'maple' },
+  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.68, n: 4600, att: 900, cells: [2, 3], bark: 'oak', wild: 1.3 },
+  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.88, n: 7400, att: 1350, cells: [2, 3], bark: 'oak', wild: 1.35 },
+  { id: 'elmM', sp: 'elm', h: 14, cb: 3.4, r: 5.0, prof: dome(1.35, 0.7), rt: 0.22, tw: 0.66, n: 4600, att: 1000, cells: [4, 5], bark: 'oak' },
+  { id: 'elmL', sp: 'elm', h: 22, cb: 5.4, r: 7.6, prof: dome(1.4, 0.7), rt: 0.38, tw: 0.85, n: 7000, att: 1400, cells: [4, 5], bark: 'oak' },
+  { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.5, r: 2.3, prof: dome(0.62, 0.62), rt: 0.085, tw: 0.46, n: 1600, att: 520, cells: [6, 5], bark: 'maple' },
+  { id: 'lindenM', sp: 'linden', h: 15, cb: 2.7, r: 4.7, prof: dome(0.62, 0.62), rt: 0.23, tw: 0.68, n: 4600, att: 1050, cells: [6], bark: 'maple' },
+  { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 0.96, n: 5600, att: 1150, cells: [7], bark: 'smooth', wild: 1.35 },
+  { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.72, n: 4000, att: 800, cells: [8], bark: 'oak', wild: 1.15 },
+  { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.62, n: 3300, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
+  { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
+  { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
+  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.42, n: 2600, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
+  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.62, n: 5200, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
+];
+
+const vnoise = (() => {                             // smooth 3D value noise 0..1
+  const h = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }, f = (t) => t * t * (3 - 2 * t), L = (a, b, t) => a + (b - a) * t;
+  return (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = f(x - i), v = f(y - j), w = f(z - k);
+    return L(L(L(h(i, j, k), h(i + 1, j, k), u), L(h(i, j + 1, k), h(i + 1, j + 1, k), u), v), L(L(h(i, j, k + 1), h(i + 1, j, k + 1), u), L(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), u), v), w); };
+})();
+
+// nodes: [{ x, y, z, p: parent, r }]
+function broadleaf(s, rng) {
+  const cH = s.h - s.cb, wild = s.wild || 1, sd = rng() * 50, att = [], R = s.r, D = Math.max(0.2, R * 0.075);
+  const lump = (a, t) => 1 + 0.42 * wild * (vnoise(Math.cos(a) * 1.5 + sd, t * 3.2, Math.sin(a) * 1.5 + sd) - 0.5) * 2 * 0.62;
+  const gaps = Array.from({ length: Math.round(9 * wild) }, () => { const t = 0.12 + rng() * 0.75, a = rng() * 6.283, q = R * s.prof(t) * (0.75 + rng() * 0.35); return [Math.cos(a) * q, s.cb + t * cH, Math.sin(a) * q, (R * (0.13 + rng() * 0.12) * wild) ** 2]; });
+  // foliage hangs in separate masses with sky between them, not in an even ball
+  const lop = rng() * 6.283, env = (a, t) => R * s.prof(t) * lump(a, t) * (1 + 0.14 * Math.cos(a - lop) + 0.08 * Math.cos(2 * a + lop)), masses = [];
+  for (let i = 0; i < 400 && masses.length < Math.round(30 * wild); i++) {
+    const t = Math.pow(rng(), 0.85), a = rng() * 6.283, m = s.prof(t); if (rng() > m + 0.1) continue; const q = env(a, t) * (0.5 + 0.42 * Math.pow(rng(), 0.6)), c = [Math.cos(a) * q, s.cb + t * cH * 0.95, Math.sin(a) * q, R * (0.2 + 0.14 * rng()) * (0.75 + 0.35 * m)];
+    if (masses.every((o) => (o[0] - c[0]) ** 2 + (o[1] - c[1]) ** 2 * 1.3 + (o[2] - c[2]) ** 2 > ((o[3] + c[3]) * 0.58) ** 2)) masses.push(c);
+  }
+  const wt = masses.reduce((a, c) => a + c[3] ** 2.6, 0);
+  while (att.length < s.att) {
+    let x, y, z;
+    if (rng() < 0.12) { const t = rng(), a = rng() * 6.283, q = env(a, t) * Math.sqrt(rng()) * 0.8; x = Math.cos(a) * q; z = Math.sin(a) * q; y = s.cb + t * cH; if (gaps.some((g) => (x - g[0]) ** 2 + (y - g[1]) ** 2 + (z - g[2]) ** 2 < g[3])) continue; }
+    else { let k = rng() * wt, c = masses[0]; for (const o of masses) if ((k -= o[3] ** 2.6) <= 0) { c = o; break; } const u = rng() * 2 - 1, a = rng() * 6.283, q = c[3] * Math.pow(rng(), 0.4), e = Math.sqrt(1 - u * u); x = c[0] + Math.cos(a) * e * q; z = c[2] + Math.sin(a) * e * q; y = c[1] + u * q * 0.78; }
+    if (y < s.cb * 0.8 || y > s.h) continue; att.push({ x, y, z, n: 0, d: 1e9 });
+  }
+  const nodes = [], live = att.slice(), add = (x, y, z, p) => { const i = nodes.length; nodes.push({ x, y, z, p, kids: 0 }); if (p >= 0) nodes[p].kids++; for (const q of live) { const d = (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2; if (d < q.d) { q.d = d; q.n = i; } } return i; };
+  const lean = rng() * 6.283, bow = R * 0.05, lead = s.cb + cH * (s.lead || 0.32); let last = -1;
+  for (let y = 0; y < lead; y += D) { const k = y / lead; last = add(Math.cos(lean) * bow * Math.sin(k * 3) + (vnoise(y * 0.5, sd, 1) - 0.5) * bow * 2 * k, y, Math.sin(lean) * bow * Math.sin(k * 3) + (vnoise(y * 0.5, 3, sd) - 0.5) * bow * 2 * k, last); }
+  const di = (R * 0.75) ** 2, dk = (D * 1.75) ** 2;
+  for (let it = 0; it < 160 && live.length; it++) {
+    const pull = new Map(); let any = false;
+    for (const q of live) { if (q.d > di && it > 25) continue; const n = nodes[q.n], l = Math.sqrt(q.d) || 1; let v = pull.get(q.n); if (!v) pull.set(q.n, v = [0, 0, 0]); v[0] += (q.x - n.x) / l; v[1] += (q.y - n.y) / l; v[2] += (q.z - n.z) / l; }
+    for (const [i, v] of pull) {
+      const n = nodes[i]; if (n.kids > 3) continue; const pn = n.p >= 0 ? nodes[n.p] : null;
+      let l = Math.hypot(...v) || 1; v[0] /= l; v[1] /= l; v[2] /= l;
+      if (pn) { const pl = Math.hypot(n.x - pn.x, n.y - pn.y, n.z - pn.z) || 1; v[0] += 0.55 * (n.x - pn.x) / pl; v[1] += 0.55 * (n.y - pn.y) / pl; v[2] += 0.55 * (n.z - pn.z) / pl; }
+      v[0] += (rng() - 0.5) * 0.42 * wild; v[1] += (rng() - 0.5) * 0.42 * wild + 0.06 - (s.droop || 0) * Math.min(1, Math.hypot(n.x, n.z) / R); v[2] += (rng() - 0.5) * 0.42 * wild;
+      l = Math.hypot(...v) || 1; const x = n.x + v[0] / l * D, y = n.y + v[1] / l * D, z = n.z + v[2] / l * D;
+      if (n.tried && (n.tried[0] - x) ** 2 + (n.tried[1] - y) ** 2 + (n.tried[2] - z) ** 2 < D * D * 0.06) { for (let k = live.length; k--;) if (live[k].n === i) live.splice(k, 1); continue; }
+      n.tried = [x, y, z]; add(x, y, z, i); any = true;
+    }
+    for (let k = live.length; k--;) if (live[k].d < dk) live.splice(k, 1);
+    if (!any) break;
+  }
+  return nodes;
+}
+function conifer(s, rng) {
+  const nodes = [], add = (x, y, z, p) => nodes.push({ x, y, z, p, kids: 0 }) - 1, D = s.gap / 2, spine = []; let last = -1;
+  for (let y = 0; y <= s.h - 0.1; y += D) { last = add((vnoise(y * 0.3, 1, 2) - 0.5) * 0.25, y, (vnoise(y * 0.3, 7, 2) - 0.5) * 0.25, last); if (last) nodes[last - 1].kids++; spine.push(last); }
+  for (let y = s.cb, w = 0; y < s.h - 0.35; y += s.gap * (0.8 + rng() * 0.4), w++) {
+    const t = (y - s.cb) / (s.h - s.cb), n = Math.round(4 + rng() * 2), a0 = rng() * 6.28, bole = spine[Math.min(spine.length - 1, Math.round(y / D))];
+    for (let k = 0; k < n; k++) {
+      if (s.sp === 'pine' && rng() < 0.2) continue;
+      const a = a0 + k / n * 6.283 + (rng() - 0.5) * 0.5, L = (s.r * Math.pow(1 - t, s.pow) * (t < 0.12 ? 0.72 + t * 2.3 : 1) + 0.18) * (0.72 + rng() * 0.42), st = Math.max(0.2, L / 9), ux = Math.cos(a), uz = Math.sin(a); let p = bole, b = nodes[bole], x = b.x, yy = b.y, z = b.z;
+      const slope = s.rise + 0.55 * t + (rng() - 0.5) * 0.15;
+      for (let d = 0, i = 0; d < L; d += st, i++) {
+        const f = d / L, up = slope - (s.sp === 'spruce' ? 0.55 * (1 - f) * (1 - t) - 0.45 * f : 0.25 * Math.sin(f * 3.1) - 0.2 * f); x += ux * st; z += uz * st; yy += up * st; nodes[p].kids++; p = add(x, yy, z, p); nodes[p].out = f;
+        if (i > 0) for (const sd of [-1, 1]) { const sl = (L - d) * 0.42 * (0.7 + rng() * 0.5); if (sl < 0.14 || (s.sp === 'pine' && f < 0.35)) continue; const aa = a + sd * (0.8 + rng() * 0.25), m = Math.max(1, Math.round(sl / st)); let q = p, X = x, Y = yy, Z = z; for (let j = 0; j < m; j++) { X += Math.cos(aa) * sl / m; Z += Math.sin(aa) * sl / m; Y += (s.sp === 'spruce' ? -0.12 : 0.18) * sl / m; nodes[q].kids++; q = add(X, Y, Z, q); nodes[q].out = f; } }
+      }
+    }
+  }
+  return nodes;
+}
+
+function radii(nodes, rt) {
+  const E = 2.35, r0 = 0.012, a = nodes.map(() => 0), kid = nodes.map(() => -1);
+  for (let i = nodes.length; i--;) { if (!a[i]) a[i] = r0 ** E; const p = nodes[i].p; if (p >= 0) a[p] += a[i]; }
+  const rb = a[0] ** (1 / E), pw = Math.log(rt / 0.008) / Math.log(rb / r0);
+  nodes.forEach((n, i) => { n.r = rt * Math.pow(a[i] ** (1 / E) / rb, pw); });
+  for (let i = 1; i < nodes.length; i++) { const p = nodes[i].p; if (kid[p] < 0 || nodes[kid[p]].r < nodes[i].r) kid[p] = i; }
+  for (let k = 0; k < 2; k++) { const q = nodes.map((n, i) => (n.p < 0 || kid[i] < 0 || n.y < 0.8 ? null : [n, nodes[n.p], nodes[kid[i]]])); const w = q.map((t) => t && ['x', 'y', 'z'].map((c) => t[0][c] * 0.5 + (t[1][c] + t[2][c]) * 0.25)); nodes.forEach((n, i) => { if (w[i]) [n.x, n.y, n.z] = w[i]; }); }
+  return kid;
+}
+
+function wood(nodes, kid, lod, seed) {
+  const pos = [], nor = [], uv = [], idx = [], done = new Uint8Array(nodes.length), minR = lod ? 0.022 : 0.0085, order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
+  const X = V3(0, 0, 0), T = V3(0, 0, 0), U = V3(0, 0, 0), W = V3(0, 0, 0), q = V3(0, 0, 0);
+  for (const s0 of order) {
+    let r0 = nodes[s0].r; if (r0 < minR) continue;
+    const ch = []; if (s0) { const p = nodes[nodes[s0].p]; ch.push([p.x, p.y, p.z, Math.min(r0 * 1.12, p.r)]); }
+    for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < 1.4) { if (k === 0) continue; } if (k % skip === 0 || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r]); }
+    if (s0 === 0) { const b = nodes[0], hi = ch[0]; for (const y of (lod ? [1.0, 0.3, 0.05, -0.5] : [1.25, 0.9, 0.62, 0.42, 0.26, 0.13, 0.02, -0.12, -0.5])) { const f = Math.max(0, y) / Math.max(1.4, hi[1]); ch.unshift([b.x + (hi[0] - b.x) * f, y, b.z + (hi[2] - b.z) * f, b.r]); } }
+    if (ch.length < 2) continue;
+    const sides = r0 > 0.12 ? (lod ? 8 : 18) : r0 > 0.05 ? (lod ? 5 : 9) : r0 > 0.02 ? (lod ? 3 : 5) : 3, rep = Math.max(1, Math.round(6.283 * r0 / 0.8)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
+    U.set(1, 0, 0);
+    const P = ch.map((c, i) => {
+      const a = ch[Math.max(0, i - 1)], b = ch[Math.min(ch.length - 1, i + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); U.addScaledVector(T, -U.dot(T)); if (U.lengthSq() < 1e-4) U.set(0, 0, 1).addScaledVector(T, -T.z); U.normalize(); W.crossVectors(T, U);
+      const ring = []; for (let k = 0; k <= sides; k++) { const an = k / sides * 6.28319; let r = c[3];
+        if (s0 === 0) { const y = Math.max(0, c[1]), fl = Math.exp(-y / (r0 * 1.5)); r *= 1 + fl * (0.42 + 0.5 * Math.pow(0.5 + 0.5 * Math.cos(an * 5 + seed + Math.sin(an * 2 + seed) * 0.9), 1.6)) + 0.05 * Math.sin(an * 3 + y * 0.9 + seed); }
+        ring.push([c[0] + (U.x * Math.cos(an) + W.x * Math.sin(an)) * r, c[1] + (U.y * Math.cos(an) + W.y * Math.sin(an)) * r, c[2] + (U.z * Math.cos(an) + W.z * Math.sin(an)) * r]); }
+      return ring; });
+    P.forEach((ring, i) => {
+      if (i) v += Math.hypot(ch[i][0] - ch[i - 1][0], ch[i][1] - ch[i - 1][1], ch[i][2] - ch[i - 1][2]) / tile;
+      const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)];
+      ring.forEach((p, k) => { const l = ring[k ? k - 1 : sides - 1], m = ring[k < sides ? k + 1 : 1]; X.set(m[0] - l[0], m[1] - l[1], m[2] - l[2]); T.set(B[k][0] - A[k][0], B[k][1] - A[k][1], B[k][2] - A[k][2]); q.crossVectors(T, X).normalize(); if (q.x * (p[0] - ch[i][0]) + q.y * (p[1] - ch[i][1]) + q.z * (p[2] - ch[i][2]) < 0) q.negate(); pos.push(...p); nor.push(q.x, q.y, q.z); uv.push(u0 + k / sides * rep, v); });
+      if (i) for (let k = 0; k < sides; k++) { const a = base + (i - 1) * (sides + 1) + k, b = a + sides + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    });
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  return g;
+}
+
+// Leafy sprays on the thin wood
+function sprays(s, nodes, kid, rng, share) {
+  const cards = [], tips = [], N = Math.round(s.n * share), thr = s.con ? 0.016 : 0.02, d = V3(0, 0, 0), n = V3(0, 0, 0), o = V3(0, 0, 0);
+  nodes.forEach((q, i) => { if (q.p < 0 || q.y < s.cb * 0.7) return; if (s.con ? q.out > (s.sp === 'pine' ? 0.4 : 0.1) || (q.out === undefined && kid[i] < 0) : q.r < thr) { tips.push(i); if (kid[i] < 0) tips.push(i, i); } });
+  for (let i = tips.length; i--;) { const j = (rng() * (i + 1)) | 0; [tips[i], tips[j]] = [tips[j], tips[i]]; }
+  const top = s.h, cy = (s.cb + top) / 2;
+  for (let c = 0; c < N && tips.length; c++) {
+    const q = nodes[tips[c % tips.length]], p = nodes[q.p], f = rng(); d.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize();
+    const px = p.x + (q.x - p.x) * f, py = p.y + (q.y - p.y) * f, pz = p.z + (q.z - p.z) * f, sz = s.tw * (0.72 + rng() * 0.55);
+    o.set(px, (py - cy) * 0.6, pz).normalize(); const rd = () => rng() * 2 - 1;
+    if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : -0.05), rd()).multiplyScalar(0.55)).normalize(); n.set(rd() * 0.9, 1, rd() * 0.9); }
+    else { d.multiplyScalar(0.55).addScaledVector(o, 0.5).add(o.set(rd(), rd() + 0.1 - (s.droop || 0.12), rd()).multiplyScalar(0.75)).normalize(); n.set(rd(), 0.2 + rng() * 0.6, rd()); }
+    n.addScaledVector(d, -n.dot(d)).normalize(); if (n.lengthSq() < 0.5) continue;
+    cards.push({ x: px - d.x * sz * 0.08, y: py - d.y * sz * 0.08, z: pz - d.z * sz * 0.08, d: d.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0 });
+  }
+  // light reaching each spray: march a coarse density grid towards the sky
+  const cs = s.r / 6.5, G = new Map(), key = (x, y, z) => ((x + 64) << 14) | ((y + 8) << 7) | (z + 64), at = (v) => Math.floor(v / cs);
+  for (const c of cards) { c.cx = c.x + c.d[0] * c.sz * 0.5; c.cy = c.y + c.d[1] * c.sz * 0.5; c.cz = c.z + c.d[2] * c.sz * 0.5; const k = key(at(c.cx), at(c.cy), at(c.cz)); G.set(k, (G.get(k) || 0) + c.sz * c.sz); }
+  const dirs = [[0, 1, 0, 1.4]]; for (let i = 0; i < 6; i++) dirs.push([Math.cos(i * 1.047) * 0.88, 0.47, Math.sin(i * 1.047) * 0.88, 1]); for (let i = 0; i < 4; i++) dirs.push([Math.cos(i * 1.57 + 0.4) * 0.94, -0.34, Math.sin(i * 1.57 + 0.4) * 0.94, 0.45]);
+  const wsum = dirs.reduce((a, b) => a + b[3], 0), sd = rng() * 90;
+  for (const c of cards) {
+    let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G.get(key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))) || 0; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
+    c.ao = Math.min(1, 0.24 + 1.0 * a / wsum);
+    const t = (c.cy - s.cb) / (s.h - s.cb), rho = Math.hypot(c.cx, c.cz) / s.r;   // colour turns first on the sunlit outside, in patches
+    c.mix = Math.min(1, Math.max(0, 0.02 + 0.34 * t + 0.3 * rho + 0.95 * (vnoise(c.cx / s.r * 2.1 + sd, c.cy / s.r * 2.1, c.cz / s.r * 2.1) - 0.42) + (rng() - 0.5) * 0.3));
+  }
+  // the simplified level keeps an even sample: shuffle, then rank by order
+  for (let i = cards.length; i--;) { const j = (rng() * (i + 1)) | 0; [cards[i], cards[j]] = [cards[j], cards[i]]; } cards.forEach((c, i) => { c.rank = (i + 0.5) / cards.length; });
+  return cards;
+}
+export function cardGeometry(cards, crown, fold) {
+  const n = cards.length, nv = fold ? 6 : 4, pos = new Float32Array(n * nv * 3), nor = new Int8Array(n * nv * 4), uv = new Float32Array(n * nv * 2), aC = new Float32Array(n * nv * 4), aV = new Uint8Array(n * nv * 4), idx = new Uint32Array(n * (fold ? 12 : 6)), e = V3(0, 0, 0), N = V3(0, 0, 0), D = V3(0, 0, 0), b = V3(0, 0, 0); let v = 0, ii = 0;
+  cards.forEach((c) => {
+    D.fromArray(c.d); N.fromArray(c.n); e.crossVectors(D, N); const w = c.sz * 0.5, base = v, u0 = (c.cell % 4) / 4, v0 = 1 - Math.floor(c.cell / 4) / 4 - 0.25, m = 0.004, lift = fold ? 0.16 : 0;
+    const col = fold ? [[-1, lift], [0, -lift], [1, lift]] : [[-1, 0], [1, 0]];
+    for (const [a, l] of col) for (const h of [0, 1]) {
+      const x = c.x + D.x * c.sz * h + e.x * w * a + N.x * w * l, y = c.y + D.y * c.sz * h + e.y * w * a + N.y * w * l - (h ? c.sz * 0.05 : 0), z = c.z + D.z * c.sz * h + e.z * w * a + N.z * w * l;
+      pos.set([x, y, z], v * 3); b.set((x - crown.x) / crown.r, (y - crown.y) / crown.ry, (z - crown.z) / crown.r).normalize(); nor.set([b.x * 127, b.y * 127, b.z * 127, 0], v * 4);
+      uv.set([u0 + m + (0.25 - 2 * m) * ((c.flip ? -a : a) * 0.5 + 0.5), v0 + m + (0.25 - 2 * m) * h], v * 2); aC.set([c.cx, c.cy, c.cz, c.rank], v * 4); aV.set([c.mix * 255, c.ao * 255, (c.rank * 7919 % 1) * 255, 0], v * 4); v++;
+    }
+    if (fold) { idx.set([base, base + 2, base + 3, base, base + 3, base + 1, base + 2, base + 4, base + 5, base + 2, base + 5, base + 3], ii); ii += 12; } else { idx.set([base, base + 2, base + 3, base, base + 3, base + 1], ii); ii += 6; }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aC', new THREE.BufferAttribute(aC, 4)); g.setAttribute('aV', new THREE.BufferAttribute(aV, 4, true)); g.setIndex(new THREE.BufferAttribute(n * nv > 65535 ? idx : new Uint16Array(idx), 1));
+  return g;
+}
+
+export function growTree(s, i, share = 1) {
+  const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = radii(nodes, s.rt), cards = sprays(s, nodes, kid, rng, share);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
+  const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
+  return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7), wood1: wood(nodes, kid, 1, i * 1.7), leaf0: cardGeometry(cards, crown, true), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+}
