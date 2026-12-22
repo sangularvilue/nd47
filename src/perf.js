@@ -7,7 +7,7 @@ export { warmUp } from './boot.js';
 
 export function installPerf({ renderer, scene, camera, csm, post, T, quality, lite, sys }) {
   const Q = new URLSearchParams(location.search), stream = !lite && quality !== 'low' && !Q.has('nostream');
-  const tiles = Q.has('nosplit') ? 0 : splitInstances(scene);
+  const tiles = Q.has('nosplit') ? null : splitInstances(scene);
   const cull = installCulling({ renderer, scene, camera, csm, post, pixels: lite || quality === 'low' ? 2 : 1.2, mirrorPixels: lite ? 6 : 3, texels: lite ? 2 : 1.5 });
   const mural = stream ? streamMural(renderer, scene, camera, 'assets/tex/word_of_life.webp') : null;
   let n = 0; const compose = post.composer.render.bind(post.composer);

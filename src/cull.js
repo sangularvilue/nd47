@@ -27,11 +27,11 @@ function worldSphere(o) {
 export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.2, mirrorPixels = 3, texels = 1.5, still = true }) {
   const Q = new URLSearchParams(location.search); if (Q.has('nocull')) return null;
   const stats = { casters: [], small: 0, asleep: 0, mirrors: 0, mirrorsSkipped: 0 }, sm = renderer.shadowMap, renderShadows = sm.render, render = renderer.render, gl = renderer.getContext();
-  let fresh = true, depth = 0; const hidden = [];
+  let fresh = true, depth = 0, on = true; const hidden = [];
 
   // ---- one walk over the visible scene: shadow casters
   const casters = [];
-  const walk = (o) => { if (!o.visible) return; if ((o.isMesh || o.isLine || o.isPoints)) { if (o.castShadow && o.layers.mask) casters.push(o); else if (o.children.length) for (const c of o.children) walk(c); return; } const k = o.children; for (let i = 0; i < k.length; i++) walk(k[i]); };
+  const walk = (o) => { if (!o.visible) return; if ((o.isMesh || o.isLine || o.isPoints)) { if (o.castShadow && o.layers.mask && !(o.count === 0 && o.children.length)) casters.push(o); else if (o.children.length) for (const c of o.children) walk(c); return; } const k = o.children; for (let i = 0; i < k.length; i++) walk(k[i]); };
 
   // ---- shadow cascades
   // The slice of the view a cascade serves, as inward planes. A caster outside a plane whose shadow also travels away from it cannot matter.
@@ -55,7 +55,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     stats.casters[i] = list.length;
   }
   sm.render = function (lights, sc, cam) {
-    if (sc !== scene || cam !== camera || !csm || (sm.autoUpdate === false && !sm.needsUpdate)) return renderShadows.call(sm, lights, sc, cam);
+    if (!on || sc !== scene || cam !== camera || !csm || (sm.autoUpdate === false && !sm.needsUpdate)) return renderShadows.call(sm, lights, sc, cam);
     if (!fresh) return; fresh = false; // occlusion passes render the scene again: the maps are already done
     let due = false; for (const l of lights) due = due || l.shadow.autoUpdate || l.shadow.needsUpdate; if (!due) return;
     casters.length = 0; walk(scene);
@@ -68,11 +68,14 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   };
 
   // ---- sub-pixel things
+  // Many tiny things close together (litter, ivy) still colour the ground between them, so a batch may only go when it covers next to nothing.
+  const sparse = (o, size) => !o.isInstancedMesh || o.count * size * size < 0.03 * 3.1 * _s.radius * _s.radius;
+  const tiny = (o, s, k, lim) => { if (!o.isInstancedMesh) return k * s.radius * 2 < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
   function hideSmall(cam, limit) {
     const n0 = hidden.length, k = cam.projectionMatrix.elements[5] * (renderer.getRenderTarget()?.height ?? renderer.domElement.height) / 2, ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
     const go = (o) => {
       if (!o.visible) return;
-      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && k * (o.isInstancedMesh ? thingSize(o) : s.radius * 2) < limit * d) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
+      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
       const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
     };
     go(scene); stats.small = hidden.length - n0; return n0;
@@ -80,7 +83,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const show = (n0) => { while (hidden.length > n0) { const [o, m] = hidden.pop(); o.layers.mask = m; } };
 
   renderer.render = function (sc, cam) {
-    if (sc !== scene || !cam.isPerspectiveCamera) return render.call(renderer, sc, cam);
+    if (!on || sc !== scene || !cam.isPerspectiveCamera) return render.call(renderer, sc, cam);
     const again = depth > 0 || (cam === camera && !fresh), auto = scene.matrixWorldAutoUpdate; if (again) scene.matrixWorldAutoUpdate = false; // nothing has moved since the first render of this frame
     else if (auto) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
     if (cam.parent === null) cam.updateMatrixWorld();
@@ -94,6 +97,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     if (!o.isMesh || !o.material.uniforms || !o.material.uniforms.mirrorSampler || o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) return;
     const M = { o, seen: true, q: null, wait: false, idle: 0 }, reflect = o.onBeforeRender, after = o.onAfterRender; mirrors.push(M); if (!o.material.transparent) o.renderOrder = Math.max(o.renderOrder, 1);
     o.onBeforeRender = function (r, s, c, ...rest) {
+      if (!on) { reflect.call(o, r, s, c, ...rest); return; }
       if (c !== camera) { if (depth < 2) reflect.call(o, r, s, c, ...rest); return; } // an environment capture may look into it, another mirror may not
       if (M.wait && gl.getQueryParameter(M.q, gl.QUERY_RESULT_AVAILABLE)) { M.seen = gl.getQueryParameter(M.q, gl.QUERY_RESULT) > 0; M.wait = false; }
       if (M.seen) { stats.mirrors++; reflect.call(o, r, s, c, ...rest); } else stats.mirrorsSkipped++;
@@ -135,5 +139,5 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
   if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
-  return { stats, mirrors, list };
+  return { stats, mirrors, list, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
 }
