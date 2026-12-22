@@ -3,7 +3,8 @@ import { CSM } from 'three/addons/csm/CSM.js';
 import { makeSky } from './sky.js';
 import { makePost } from './post.js';
 import { finalize, G } from './materials.js';
-import { buildGrass } from './foliage.js';
+import { buildGrass } from './grass.js';
+import { loadGround } from './ground.js';
 import { buildProps } from './props.js';
 import { Terrain, TER } from './terrain.js';
 import { isTouch, setupTouch } from './touch.js';
@@ -139,7 +140,7 @@ async function init() {
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE;
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife;
+  T.wordOfLife = T.scan.wordOfLife; T.ground2 = await loadGround(renderer, LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
@@ -172,7 +173,8 @@ async function init() {
   status('Placing benches, lamps & crosswalks…'); await tick();
   buildProps(data, scene);
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
-  grass = quality === 'low' ? null : buildGrass(data, scene, LITE ? { patchSize: 26, density: 45 } : undefined);
+  for (const b of data.beds || []) world.maps.bed(b);
+  grass = quality === 'low' ? null : buildGrass(scene, world.maps, LITE ? 'lite' : quality); if (grass) world.mirrorHide.push(grass.mesh);
   leaves = buildFallingLeaves(scene, T, quality === 'low' ? 300 : 900);
   status('Opening Hesburgh Library…'); await tick();
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
@@ -359,7 +361,9 @@ function loop() {
     post.grade.uniforms.get('exposure').value = inside ? (player.level <= 2 ? 0.66 : 0.52) : 0.46; post.atmo.uniforms.get('uDensity').value = inside ? 0 : 0.00045; post.atmo.uniforms.get('uDebug').value = 0; if (post.rays) post.rays.blendMode.opacity.value = inside ? 0 : 1; }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt); else animateAgent(agent, player.speed, dt);
   people.update(dt, camera.position);
-  if (world.water) world.water.material.uniforms.time.value += dt * 0.5;
+  if (world.water) world.water.material.uniforms.time.value += dt;
+  if (world.pool) world.pool.material.uniforms.time.value += dt * 0.6;
+  world.updateGround(camera.position);
   G.time.value += dt;
   camera.updateMatrixWorld();
   csm.update();
@@ -368,7 +372,7 @@ function loop() {
   if (gq) gq.update(dt, camera.position);
   if (windows) windows.update(camera.position);
   if (undergrowth) undergrowth.update(camera.position);
-  if (grass) { grass.update(camera.position); if (gref.mode === 'google') grass.mesh.visible = false; }
+  if (grass) { grass.update(camera); if (gref.mode === 'google') grass.mesh.visible = false; }
   skyObj.update(dt, camera.position);
   gref.update();
   post.composer.render(dt);

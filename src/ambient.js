@@ -82,7 +82,7 @@ export function buildUndergrowth(data, scene, T, draped) {
     }
   }
   for (const w of data.areas) {
-    if (w.t !== 'water' || w.o.length < 12) continue;
+    if (w.t !== 'water' || w.o.length) continue; // cattails and sedge: water.js
     for (let i = 0; i < w.o.length; i++) {
       const a = w.o[i], c = w.o[(i + 1) % w.o.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);
       for (let s = 0; s < L; s += 2.2) if (rng() < 0.35) reeds.push([a[0] + (c[0] - a[0]) * s / L + (rng() - 0.5), a[1] + (c[1] - a[1]) * s / L + (rng() - 0.5), 0.8 + rng() * 0.6]);

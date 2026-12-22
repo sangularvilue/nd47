@@ -28,7 +28,8 @@ export class Terrain {
     const c = Math.max(0, Math.min(this.W - 2, Math.floor(fx))), r = Math.max(0, Math.min(this.H - 2, Math.floor(fy)));
     const tx = Math.max(0, Math.min(1, fx - c)), ty = Math.max(0, Math.min(1, fy - r));
     const i = r * this.W + c, d = this.d;
-    return (d[i] * (1 - tx) + d[i + 1] * tx) * (1 - ty) + (d[i + this.W] * (1 - tx) + d[i + this.W + 1] * tx) * ty;
+    // the same two triangles the mesh draws, so whatever stands on the ground touches it
+    return tx + ty <= 1 ? d[i] + (d[i + 1] - d[i]) * tx + (d[i + this.W] - d[i]) * ty : d[i + this.W + 1] + (d[i + this.W] - d[i + this.W + 1]) * (1 - tx) + (d[i + 1] - d[i + this.W + 1]) * (1 - ty);
   }
   // The Grotto is a vertical rock face. The smoothed 2 m grid turns it into a bank, so put the level court and the cut back.
   cutGrotto() {
@@ -53,6 +54,21 @@ export class Terrain {
         const x = this.x0 + (c + 0.5) * this.cs, y = this.y0 + (r + 0.5) * this.cs;
         if (inPoly([x, y], a.o, a.hl)) this.d[r * this.W + c] = Math.min(this.d[r * this.W + c], a.level - deep);
       }
+      if (a.o.length > 20) this.bank(a, r0 - 6, r1 + 6, c0 - 6, c1 + 6);
+    }
+  }
+  // Shores: an even slope through the water line, so the lake edge is where ground and water really meet
+  bank(a, r0, r1, c0, c1) {
+    const rings = [a.o, ...(a.hl || [])], RNG = 9, w = c1 - c0 + 1, D = new Float32Array(w * (r1 - r0 + 1)).fill(RNG);
+    for (const ring of rings) for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) {
+      const [ax, ay] = ring[k], ex = ring[i][0] - ax, ey = ring[i][1] - ay, ll = ex * ex + ey * ey || 1e-6, C = (v) => Math.floor((v - this.x0) / this.cs), Q = (v) => Math.floor((v - this.y0) / this.cs);
+      for (let r = Math.max(r0, Q(Math.min(ay, ay + ey) - RNG)); r <= Math.min(r1, Q(Math.max(ay, ay + ey) + RNG)); r++) for (let c = Math.max(c0, C(Math.min(ax, ax + ex) - RNG)); c <= Math.min(c1, C(Math.max(ax, ax + ex) + RNG)); c++) {
+        const x = this.x0 + (c + 0.5) * this.cs - ax, y = this.y0 + (r + 0.5) * this.cs - ay, t = Math.max(0, Math.min(1, (x * ex + y * ey) / ll)), d = Math.hypot(x - ex * t, y - ey * t), q = (r - r0) * w + c - c0; if (d < D[q]) D[q] = d;
+      }
+    }
+    for (let r = Math.max(0, r0); r <= Math.min(this.H - 1, r1); r++) for (let c = Math.max(0, c0); c <= Math.min(this.W - 1, c1); c++) {
+      const d = D[(r - r0) * w + c - c0]; if (d >= RNG) continue; const i = r * this.W + c, inside = inPoly([this.x0 + (c + 0.5) * this.cs, this.y0 + (r + 0.5) * this.cs], a.o, a.hl);
+      if (inside) this.d[i] = a.level - Math.min(2.5, 0.16 * d + 0.03 * d * d); else this.d[i] = Math.max(a.level + Math.min(0.13 * d, 0.45), Math.min(this.d[i], a.level + 0.13 * d + 0.075 * d * d));
     }
   }
   // Keep the terrain just below y inside a polygon (so interior floors never z-fight with grade)
@@ -71,45 +87,6 @@ export class Terrain {
       if (b.part || b.bt === 'roof') continue;
       b.base = b.g != null ? b.g - DATUM : this.h(b.c[0], b.c[1]);
     }
-  }
-  mesh(step = 2, covers = []) {
-    const nx = Math.floor((this.W - 1) / step), ny = Math.floor((this.H - 1) / step);
-    const pos = new Float32Array((nx + 1) * (ny + 1) * 3), uv = new Float32Array((nx + 1) * (ny + 1) * 2);
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-      const x = this.x0 + (i * step + 0.5) * this.cs, y = this.y0 + (j * step + 0.5) * this.cs, k = j * (nx + 1) + i;
-      pos[k * 3] = x; pos[k * 3 + 1] = this.d[(j * step) * this.W + i * step] - 0.04; pos[k * 3 + 2] = -y;
-      uv[k * 2] = x / 24; uv[k * 2 + 1] = y / 24;
-    }
-    // drop vertices that lie under a covering area
-    const cell = step * this.cs, low = new Uint8Array((nx + 1) * (ny + 1));
-    for (const a of covers) {
-      let r0 = 1e9, r1 = -1e9; for (const p of a.o) { r0 = Math.min(r0, p[1]); r1 = Math.max(r1, p[1]); }
-      for (let j = Math.max(0, Math.ceil((r0 - this.y0) / cell)); j <= Math.min(ny, Math.floor((r1 - this.y0) / cell)); j++) {
-        const y = this.y0 + (j * step + 0.5) * this.cs, xs = [];
-        for (const ring of [a.o, ...(a.hl || [])]) for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) { const [xa, ya] = ring[i], [xb, yb] = ring[k]; if ((ya > y) !== (yb > y)) xs.push(xa + (y - ya) * (xb - xa) / (yb - ya)); }
-        xs.sort((p, q) => p - q);
-        for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil((xs[k] - this.x0) / cell)); i <= Math.min(nx, Math.floor((xs[k + 1] - this.x0) / cell)); i++) low[j * (nx + 1) + i] = 1;
-      }
-    }
-    // a little at the rim, well clear of any mound once every neighbour is covered too
-    const deep = (k) => [1, -1, nx + 1, -nx - 1, nx, -nx, nx + 2, -nx - 2].every((d) => low[k + d]);
-    for (let k = 0; k < low.length; k++) if (low[k]) pos[k * 3 + 1] -= deep(k) ? 2 : 0.45;
-    const idx = [];
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.setIndex(idx); g.computeVertexNormals();
-    return g;
-  }
-  // split an indexed terrain mesh into square tiles that share its vertices
-  tiles(g, size) {
-    const P = g.attributes.position.array, I = g.index.array, by = new Map();
-    for (let i = 0; i < I.length; i += 3) { const k = Math.floor(P[I[i] * 3] / size) + ',' + Math.floor(P[I[i] * 3 + 2] / size); let l = by.get(k); if (!l) by.set(k, l = []); l.push(I[i], I[i + 1], I[i + 2]); }
-    return [...by.values()].map((l) => {
-      const t = new THREE.BufferGeometry(); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]); t.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1));
-      const bb = new THREE.Box3(), v = new THREE.Vector3(); for (const i of l) bb.expandByPoint(v.fromArray(P, i * 3)); t.boundingBox = bb; t.boundingSphere = bb.getBoundingSphere(new THREE.Sphere()); return t;
-    });
   }
   texture() {
     const t = new THREE.DataTexture(this.d, this.W, this.H, THREE.RedFormat, THREE.FloatType);
