@@ -23,9 +23,8 @@ import { buildPeople } from './people.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
-import './earlyz.js';
-import { installPerf } from './perf.js';
-import { warmUp, later, settled } from './boot.js';
+import { warmUp, installPerf } from './perf.js';
+import { buildExtras } from './extras.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loadmsg').textContent = t; };
@@ -80,7 +79,7 @@ let yaw = 0, pitch = 0.18, camDist = 4.6;
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [];
+let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [], extras = null;
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
@@ -167,8 +166,6 @@ async function init() {
   L = buildLandmarks(data, T, scene, world);
   void 0;
   status('Filling the lots for kickoff…'); await tick();
-  // everything down to the library is built while the title is already running; `scene` in here is a stand-in that joins the real one when ready
-  people = { update() {} }; const lateBuild = async (scene) => {
   status('Dressing the crowd (Rocketbox avatars)…'); await tick();
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
   status('Filling the lots for kickoff…'); await tick();
@@ -180,11 +177,14 @@ async function init() {
   grass = quality === 'low' ? null : buildGrass(data, scene, LITE ? { patchSize: 26, density: 45 } : undefined);
   leaves = buildFallingLeaves(scene, T, quality === 'low' ? 300 : 900);
   status('Opening Hesburgh Library…'); await tick();
-  };
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   const outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
+  extras = await buildExtras({ scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false }, null, (n) => status('Dressing the campus: ' + n + '…'));
+  for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
+  for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
+  outdoor.push(...extras.ctx.colliders);
   collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
   hud = buildHud(data, L);
   $('mapClose').addEventListener('click', () => setMode(prevMode || 'play'));
@@ -202,7 +202,7 @@ async function init() {
   status('Compiling shaders…'); await tick();
   finalize(scene, csm);
   post = makePost(renderer, scene, camera, quality, { sunDir, sunMesh: skyObj.sunMesh, groundY: TER.h(25, -300) });
-  await warmUp(renderer, scene, camera, scene, (n, m) => status(`Compiling shaders… ${n}/${m}`)); if (!staged) await finishWorld(T, lateBuild);
+  await warmUp(renderer, scene, camera, (n, m) => status(`Compiling shaders… ${n}/${m}`)); perfT = T;
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
   footPts = [];
@@ -215,8 +215,8 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
-  requestAnimationFrame(loop); if (staged) setTimeout(finishWorld, 0, T, lateBuild);
+  window.__nd = { get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  requestAnimationFrame(loop);
 }
 
 // --- input
@@ -360,9 +360,9 @@ function loop() {
   }
   agent.position.set(player.x, groundY(), -player.y); agent.rotation.y = player.h;
   if (lib) lib.update(dt, player, camera.position);
-  if (post?.atmo) { const inside = player.level != null && mode !== 'drone';
+  if (post?.atmo) { const rm = mode !== 'drone' ? room() : null, inside = rm != null || (player.level != null && mode !== 'drone');
     hemi.color.set(inside ? 0xfff4e6 : 0x9db6d8); hemi.groundColor.set(inside ? 0xd8cdbb : 0x5e4a30); hemi.intensity = inside ? 1.1 : 0.62; scene.environmentIntensity = inside ? 0.25 : 0.75;
-    post.grade.uniforms.get('exposure').value = inside ? (player.level <= 2 ? 0.66 : 0.52) : 0.46; post.atmo.uniforms.get('uDensity').value = inside ? 0 : 0.00045; post.atmo.uniforms.get('uDebug').value = 0; if (post.rays) post.rays.blendMode.opacity.value = inside ? 0 : 1; }
+    post.grade.uniforms.get('exposure').value = rm ? rm.exposure ?? 0.6 : inside ? (player.level <= 2 ? 0.66 : 0.52) : 0.46; post.atmo.uniforms.get('uDensity').value = inside ? 0 : 0.00045; post.atmo.uniforms.get('uDebug').value = 0; if (post.rays) post.rays.blendMode.opacity.value = inside ? 0 : 1; }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt); else animateAgent(agent, player.speed, dt);
   people.update(dt, camera.position);
   if (world.water) world.water.material.uniforms.time.value += dt * 0.5;
@@ -372,6 +372,7 @@ function loop() {
   if (leaves) { leaves.update(camera.position); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
   if (ezTrees) ezTrees.update(dt, camera.position);
   if (gq) gq.update(dt, camera.position);
+  if (extras) extras.update(dt, camera.position, player);
   if (windows) windows.update(camera.position);
   if (undergrowth) undergrowth.update(camera.position);
   if (grass) { grass.update(camera.position); if (gref.mode === 'google') grass.mesh.visible = false; }
@@ -387,7 +388,8 @@ function loop() {
   }
   frames++; fpsT += dt; if (fpsT > 1) { $('fps').textContent = `${frames} fps · ${quality}`; frames = 0; fpsT = 0; }
 }
-const groundY = () => (player.level != null && lib ? lib.floorY(player.level) : TER.h(player.x, player.y));
+const groundY = () => (player.level != null && lib ? lib.floorY(player.level) : room()?.floorY(player.x, player.y) ?? TER.h(player.x, player.y));
+const room = () => (extras && player.level == null ? extras.room(player.x, player.y) : null);
 const activeCollider = () => (player.level != null && lib ? lib.ensure(player.level).collider : collider);
 function setLevel(lv, x, y) {
   player.level = lv;
@@ -434,15 +436,6 @@ function movePlayer(dt) {
   }
 }
 
-// Late builds, culling and texture streaming (src/perf.js). Test browsers get the finished world at once, unless the page is opened with ?stage
-const staged = !navigator.webdriver || /[?&]stage/.test(location.search);
-function finishWorld(T, lateBuild) {
-  const first = agent, P = window.__perf = { settled, ...installPerf({ renderer, scene, camera, csm, post, T, quality, lite: LITE }) };
-  const follow = () => { if (first.parent && staged) { first.position.copy(agent.position); first.rotation.copy(agent.rotation); requestAnimationFrame(follow); } }; // the stand-in walks until the real one is dressed
-  follow();
-  return later({ renderer, scene, camera, install: (o) => { finalize(o, csm); finalize(agent, csm); } }, lateBuild).then((wing) => {
-    worldObjs.push(wing); if (agent !== first) { scene.remove(first); scene.add(agent); }
-    P.sys = { trees: ezTrees, undergrowth, leaves, grass, hud }; P.refresh(wing); P.refined = P.refine(); return staged ? null : P.refined;
-  });
-}
-init().catch((e) => { console.error(e); status('Error: ' + e.message); });
+// culling, matrix sleep, texture streaming: src/perf.js
+let perfT = null;
+init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
