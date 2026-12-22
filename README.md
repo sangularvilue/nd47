@@ -16,7 +16,15 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Roof shapes, building heights, tree positions and terrain: USGS 3D Elevation Program lidar, IN_Statewide_Opt1_B1_2017 (public domain)
 - Roof colours: USDA NAIP aerial imagery (public domain)
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
-- People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
+- People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`.
+- Cars and game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
+  "Generic passenger car pack" by comrade1280 (https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), "BBQ Grills" by Caboose3d
+  (https://sketchfab.com/3d-models/99f8e23e8d38459eb75a82d5092251af), "Folding Table" by AK STUDIO / inven2000
+  (https://sketchfab.com/3d-models/dba1b4270fee431290c464742f5fd4f5), "Trash Can" by Lyskilde / longtail
+  (https://sketchfab.com/3d-models/f61aeec14ff441abb0f6add5485a2e90), "Yellow bicycle" by Tatyana Volk.
+  (https://sketchfab.com/3d-models/4cc719f387cb4cb4aea6e12a27e06e2e), "Baseball Cap 01 Package" by didpubs
+  (https://sketchfab.com/3d-models/823e79f5e5ee41668abce9d8755c4926), "Low-poly beanie" by Iggy3D
+  (https://sketchfab.com/3d-models/f1d328dc5d49429e8b381ca3c38a25c4). Tents, chairs, coolers, flags and lamps are made in code.
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.

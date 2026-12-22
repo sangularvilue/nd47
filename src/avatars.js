@@ -1,98 +1,147 @@
-// Microsoft Rocketbox avatars (MIT) — loading, clip prep, and baked low-poly poses for far crowds.
+// Microsoft Rocketbox avatars (MIT), packed by tools/people: one vertex buffer with four detail levels, one colour, one normal +
+// dye-mask and one head/hair texture each, and every clip baked to bone matrices so the GPU can animate whole crowds.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+import { patch, G } from './materials.js';
 
-export const KIT = {
-  fans: [['Male_Adult_01', 'm'], ['Male_Adult_02', 'm'], ['Male_Adult_03', 'm'], ['Male_Adult_05', 'm'], ['Male_Adult_08', 'm'], ['Male_Adult_11', 'm'],
-    ['Female_Adult_01', 'f'], ['Female_Adult_02', 'f'], ['Female_Adult_04', 'f'], ['Female_Adult_06', 'f'], ['Female_Adult_09', 'f'], ['Female_Adult_12', 'f']],
-  staff: [['Police_Male_01', 'm'], ['Security_Male_01', 'm']],
-  vip: [['Business_Male_01', 'm'], ['Business_Female_01', 'f']],
-};
-export const CLIPS = {
-  m: { walk: ['m_walk_neutral_01', 'm_walk_neutral_02'], idle: ['m_idle_neutral_01', 'm_idle_neutral_03'], social: ['m_gestic_talk_relaxed_01', 'm_drink_drinking', 'm_cheer_01', 'm_claphands_01', 'm_cell_phone_textmessage'], run: ['m_run_neutral_01'] },
-  f: { walk: ['f_walk_neutral_01', 'f_walk_neutral_02'], idle: ['f_idle_neutral_01', 'f_idle_neutral_03'], social: ['f_gestic_talk_relaxed_01', 'f_drink_drinking', 'f_cheer_02', 'f_claphands_01', 'f_cell_phone_textmessage'], run: ['m_run_neutral_01'] },
-};
+const DIR = 'assets/people/';
+export const HERO = 'Business_Male_01';
+const HERO_CLIPS = ['m_idle_neutral_01', 'm_walk_neutral_02', 'm_run_neutral_01'];
+
+async function bin(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
+  const T = { Int16Array, Int8Array, Uint16Array, Uint8Array }; head.data = head.parts.map(([t, o, l]) => new T[t](b, 4 + n + o, l)); return head;
+}
+// quaternion + position per bone and frame -> rows of 3x4 matrices in a float texture
+function animTexture(A) {
+  const [D] = A.data, B = A.bones, rows = D.length / (B * 7), out = new Float32Array(rows * B * 12);
+  for (let i = 0, o = 0; i < D.length; i += 7, o += 12) {
+    let x = D[i], y = D[i + 1], z = D[i + 2], w = D[i + 3]; const k = 1 / Math.hypot(x, y, z, w); x *= k; y *= k; z *= k; w *= k; const s = 1 / 8191;
+    out[o] = 1 - 2 * (y * y + z * z); out[o + 1] = 2 * (x * y - z * w); out[o + 2] = 2 * (x * z + y * w); out[o + 3] = D[i + 4] * s;
+    out[o + 4] = 2 * (x * y + z * w); out[o + 5] = 1 - 2 * (x * x + z * z); out[o + 6] = 2 * (y * z - x * w); out[o + 7] = D[i + 5] * s;
+    out[o + 8] = 2 * (x * z - y * w); out[o + 9] = 2 * (y * z + x * w); out[o + 10] = 1 - 2 * (x * x + y * y); out[o + 11] = D[i + 6] * s;
+  }
+  const t = new THREE.DataTexture(out, B * 3, rows, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
+  return { tex: t, clips: Object.fromEntries(A.clips.map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
+}
+
+const VERT_HEAD = `
+  attribute vec4 aJ, aW, aK, iA, iB, iTop, iBot, iHat;
+  uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR;
+  mat4 cwBone(float b, float r) { ivec2 p = ivec2(int(b) * 3, int(r)); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
+  mat4 cwPose(float r) {
+    #ifdef CW_FAR
+      return cwBone(aJ.x, r) * (aW.x / max(aW.x + aW.y, 0.01)) + cwBone(aJ.y, r) * (aW.y / max(aW.x + aW.y, 0.01));
+    #else
+      return cwBone(aJ.x, r) * aW.x + cwBone(aJ.y, r) * aW.y + cwBone(aJ.z, r) * aW.z + cwBone(aJ.w, r) * aW.w;
+    #endif
+  }
+  mat4 cwM; bool cwOff;
+  void cwSkin() {
+    float f = mod(uT * iA.z + iA.w, iA.y), f0 = floor(f);
+    #ifdef CW_FAR
+      cwM = cwPose(iA.x + f0);
+    #else
+      cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
+    #endif
+    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y;
+  }
+  vec3 cwPos(vec3 p) {
+    if (cwOff) return vec3(0.0, -4.0, 0.0);
+    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && p.z > uSkC.z) { vec3 d = (p - uSkC) / uSkR; float l = length(d); if (l > 0.96) p = uSkC + d / l * 0.96 * uSkR; } // hair goes under the hat
+    return (cwM * vec4(p, 1.0)).xyz;
+  }`;
+const FRAG_HEAD = `
+  uniform sampler2D tBody, tHead, tBodyN; uniform vec4 uGain; uniform float uNrm;
+  varying vec4 vTop, vBot, vHat; varying vec4 vK; varying vec4 vCW; varying vec2 vCuv; varying vec3 vCp;
+  float cwCloth, cwSkinK, cwRough, cwTwill; vec3 cwN;
+  float cwH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+  vec3 cwPerturb(vec3 N, vec3 P, vec2 uv, vec3 m) { vec3 q0 = dFdx(P), q1 = dFdy(P); vec2 s0 = dFdx(uv), s1 = dFdy(uv); vec3 a = cross(q1, N), b = cross(N, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(B, B)); float k = d == 0.0 ? 0.0 : inversesqrt(d); return normalize(T * (m.x * k) + B * (m.y * k) + N * m.z); }`;
+
+// the look: dyed cloth with weave, skin with a warm terminator, hair cards, hats and hand props, all from one draw
+export function peopleShader(sh, u) {
+  Object.assign(sh.uniforms, u);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vTop, vBot, vHat, vK, vCW; varying vec2 vCuv; varying vec3 vCp;')
+    .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;')
+    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vTop = iTop; vBot = iBot; vHat = iHat; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), 0.0); vCuv = uv; vCp = position;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
+    .replace('#include <map_fragment>', `
+      { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; }
+      cwCloth = 0.0; cwSkinK = 0.0; cwTwill = 0.0; cwRough = 0.6; cwN = vec3(0.0, 0.0, 1.0); vec3 cc; float tone = vCW.y;
+      if (vK.x < 0.5) {
+        cc = texture2D(tBody, vCuv).rgb; vec3 m = texture2D(tBodyN, vCuv).rgb; float L = dot(cc, vec3(0.2126, 0.7152, 0.0722)), t = smoothstep(0.62, 0.88, m.b), b = 1.0 - smoothstep(0.12, 0.38, m.b);
+        vec3 top = mix(cc / uGain.x, vTop.rgb * vTop.rgb * min(L / uGain.y, 1.9), vTop.a), bot = mix(cc / uGain.z, vBot.rgb * vBot.rgb * min(L / uGain.w, 1.9), vBot.a);
+        cwSkinK = (1.0 - t - b) * smoothstep(0.35, 0.6, vK.z / 255.0); cwCloth = t + b; cwTwill = b;
+        cc = cc * (1.0 - t - b) * mix(1.0, tone, cwSkinK) + top * t + bot * b; cwRough = mix(mix(0.42, 0.55, cwSkinK), 0.9, cwCloth);
+        cwN = vec3((m.xy * 2.0 - 1.0) * uNrm, 1.0);
+      } else if (vK.x < 2.5) {
+        bool card = vK.x > 1.5; vec4 h = texture2D(tHead, vec2((clamp(vCuv.x, 0.003, 0.997) + (card ? 1.0 : 0.0)) * 0.5, vCuv.y)); if (card && h.a < 0.42) discard; cc = h.rgb;
+        float warm = clamp((cc.r - cc.b) * 3.0, 0.0, 1.0); cwSkinK = card ? 0.0 : warm * smoothstep(0.03, 0.16, cc.r); cc *= mix(1.0, tone, cwSkinK); cwRough = mix(0.62, 0.46 + 0.12 * cwH(floor(vCuv * 700.0)), cwSkinK);
+      } else if (vK.y < 2.5) { cc = vHat.rgb * vHat.rgb; cwCloth = 1.0; cwTwill = vK.y < 1.5 ? 1.0 : 0.0; cwRough = 0.92; }
+      else if (vK.y < 3.5) { cc = vec3(0.012); cwRough = 0.12; }
+      else { cc = vK.z > 128.0 ? vec3(0.75) : vec3(0.42, 0.012, 0.016); cwRough = 0.32; }
+      diffuseColor.rgb = cc;`)
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cwRough;')
+    .replace('#include <normal_fragment_maps>', `
+      #ifndef CW_FAR
+      { vec3 P = -vViewPosition; float d = length(P);
+        if (cwCloth > 0.02 && d < 14.0) { // weave: diagonal ribs on trousers and caps, fine vertical knit on tops and beanies
+          vec2 q = vK.x > 2.5 ? vCuv * vec2(70.0, 40.0) : vCuv * 520.0; float fw = 1.0 - smoothstep(0.25, 0.9, max(length(dFdx(q)), length(dFdy(q))));
+          float tw = cos((q.x + q.y) * 6.2832); vec2 kn = vec2(cos(q.x * 6.2832), cos(q.y * 6.2832 + sin(q.x * 3.1416) * 1.2) * 0.7);
+          cwN.xy += mix(kn, vec2(tw), cwTwill) * (0.15 * fw * cwCloth); }
+        normal = cwPerturb(normal, P, vCuv, normalize(cwN)); }
+      #endif`)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+      { float nl = dot(normal, directionalLights[0].direction), nv = saturate(dot(normal, normalize(vViewPosition)));
+        reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.55, 0.95, 0.78), cwSkinK * (1.0 - smoothstep(0.0, 0.42, nl)));   // light bleeding through skin at the terminator
+        reflectedLight.indirectDiffuse *= 1.0 + cwCloth * 0.55 * pow(1.0 - nv, 3.0) + cwSkinK * vec3(0.10, 0.02, 0.0); }           // fuzz on cloth
+      #endif`);
+}
+function depthMaterial(u, far) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (far) m.defines = { CW_FAR: 1 };
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <begin_vertex>', 'cwSkin(); vec3 transformed = cwPos(position); if (iB.z < 0.0) transformed = vec3(0.0, -4.0, 0.0);'); };
+  m.customProgramCacheKey = () => 'crowdDepth' + (far ? 1 : 0); return m;
+}
 
 export async function loadKit(onProgress, { lite = false } = {}) {
-  const gl = new GLTFLoader(), tl = new THREE.TextureLoader();
-  const fans = lite ? KIT.fans.filter((_, i) => i % 2 === 0) : KIT.fans; // phones: 6 fan looks instead of 12
-  const all = [...fans, ...KIT.staff, ...KIT.vip];
-  const sfx = lite ? '_512' : '';
-  const clipNames = [...new Set(Object.values(CLIPS).flatMap((g) => Object.values(g).flat()))];
-  let done = 0; const total = all.length + clipNames.length;
-  const tick = () => onProgress?.(++done, total);
-  const tex = (name, f, srgb = true) => tl.loadAsync(`assets/people/${name}/${f}`).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }).catch(() => null);
-  const avatars = {};
-  await Promise.all(all.map(async ([name, sex]) => {
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast);
+  if (lite) names = names.filter((n, i) => i % 2 === 0 || /Child/.test(n)).slice(0, 13); // phones: half the wardrobe
+  const jobs = names.length + 4 + 2; let done = 0; const tick = () => onProgress?.(++done, jobs);
+  const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
+  const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = animTexture(await bin(`${DIR}anim_${k}.bin`)); tick(); }));
+  const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
+  const avatars = {}, uT = { value: 0 };
+  await Promise.all(names.map(async (name) => {
     try {
-      const [g, body, head, op] = await Promise.all([gl.loadAsync(`assets/people/${name}.glb`), tex(name, `body${sfx}.jpg`), tex(name, `head${sfx}.jpg`), tex(name, `opacity${sfx}.webp`)]);
-      const mats = {
-        body: new THREE.MeshStandardMaterial({ map: body, roughness: 0.78 }),
-        head: new THREE.MeshStandardMaterial({ map: head, roughness: 0.6 }),
-        opacity: new THREE.MeshStandardMaterial({ map: op, roughness: 0.7, alphaTest: 0.5, side: THREE.DoubleSide }),
-      };
-      g.scene.traverse((o) => {
-        if (!o.isMesh) return;
-        const k = /opacity/.test(o.material.name) ? 'opacity' : /head/.test(o.material.name) ? 'head' : 'body';
-        o.material = mats[k]; o.userData.part = k; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      });
-      avatars[name] = { name, sex, scene: g.scene, mats };
+      const child = /Child/.test(name), sex = /Female/.test(name) ? 'f' : 'm', s = lite ? '_s' : '';
+      const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n.jpg`, false)]);
+      const [P, N, U, J, W, K, ...lods] = B.data, pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
+      const attrs = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(N, 4, true), uv: new THREE.BufferAttribute(U, 2, true), aJ: new THREE.BufferAttribute(J, 4), aW: new THREE.BufferAttribute(W, 4, true), aK: new THREE.BufferAttribute(K, 4) };
+      const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 } };
+      const mk = (far) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; if (far) m.defines.CW_FAR = 1; patch(m, 'crowd' + (far ? 1 : 0), (sh) => peopleShader(sh, u)); return m; };
+      avatars[name] = { name, sex, child, attrs, lods, anim, near: mk(false), far: mk(true), depth: depthMaterial(u, false), depthFar: depthMaterial(u, true), cast: c };
     } catch (e) { console.warn('avatar failed', name, e); }
     tick();
   }));
-  const clips = {};
-  await Promise.all(clipNames.map(async (c) => {
-    try {
-      const g = await gl.loadAsync(`assets/people/anim/${c}.glb`);
-      const clip = g.animations[0];
-      clip.tracks = clip.tracks.filter((t) => !/MotionExtractionHelper|Footsteps/.test(t.name));
-      // walks are motion-extracted in XY; drop any residual horizontal drift of the root so paths drive position
-      for (const t of clip.tracks) if (t.name === 'Bip01.position') { const v = t.values; const x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
+  // the agent keeps a real skeleton so gaits can blend
+  const clips = {}; let hero = null;
+  try {
+    const f = lite ? '_512.jpg' : '.jpg', [g, body, head, bn, hn] = await Promise.all([gl.loadAsync(`${DIR}${HERO}.glb`), tex(`${HERO}/body${f}`, true, 8), tex(`${HERO}/head${f}`, true, 8), lite ? null : tex(`${HERO}/body_n.jpg`, false), lite ? null : tex(`${HERO}/head_n.jpg`, false)]);
+    const mats = { body: new THREE.MeshPhysicalMaterial({ map: body, normalMap: bn, roughness: 0.82, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x3a3d46) }), head: new THREE.MeshStandardMaterial({ map: head, normalMap: hn, roughness: 0.5 }) };
+    patch(mats.head, 'heroskin', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.55, 0.95, 0.78), 1.0 - smoothstep(0.0, 0.42, dot(normal, directionalLights[0].direction)));
+      #endif`); });
+    g.scene.traverse((o) => { if (!o.isMesh) return; const k = /opacity/.test(o.material.name) ? 'opacity' : /head/.test(o.material.name) ? 'head' : 'body'; o.userData.part = k; o.material = mats[k] || mats.head; });
+    hero = { scene: g.scene }; tick();
+    await Promise.all(HERO_CLIPS.map(async (c) => {
+      const clip = (await gl.loadAsync(`${DIR}anim/${c}.glb`)).animations[0]; clip.tracks = clip.tracks.filter((t) => !/MotionExtractionHelper|Footsteps/.test(t.name));
+      for (const t of clip.tracks) if (t.name === 'Bip01.position') { const v = t.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } } // paths and the player drive position
       clip.name = c; clips[c] = clip;
-    } catch (e) { console.warn('clip failed', c); }
-    tick();
-  }));
-  await MeshoptSimplifier.ready;
-  return { avatars, clips };
-}
-
-// Bake an avatar in a clip pose into static, simplified geometry per material part.
-export function bakePose(av, clip, t, targetTris = 600) {
-  const root = SkeletonUtils.clone(av.scene);
-  if (clip) { const mixer = new THREE.AnimationMixer(root); mixer.clipAction(clip).play(); mixer.update(t); }
-  root.updateMatrixWorld(true);
-  const parts = {};
-  const v = new THREE.Vector3();
-  let totalTris = 0;
-  const meshes = [];
-  root.traverse((o) => { if (o.isSkinnedMesh || o.isMesh) meshes.push(o); });
-  for (const m of meshes) totalTris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
-  for (const m of meshes) {
-    const g = m.geometry, n = g.attributes.position.count;
-    if (m.isSkinnedMesh) m.skeleton.update();
-    const pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      if (m.isSkinnedMesh) m.getVertexPosition(i, v); else v.fromBufferAttribute(g.attributes.position, i);
-      v.applyMatrix4(m.matrixWorld);
-      pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z;
-    }
-    let index = g.index ? new Uint32Array(g.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
-    const part = m.userData.part || 'body';
-    const share = index.length / 3 / totalTris;
-    const want = Math.max(24, Math.floor(targetTris * share * (part === 'opacity' ? 0.6 : 1))) * 3;
-    if (want < index.length) {
-      const [simp] = MeshoptSimplifier.simplifySloppy(index, pos, 3, null, want, 0.02);
-      if (simp.length >= 36) index = simp;
-    }
-    const out = new THREE.BufferGeometry();
-    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    out.setAttribute('uv', g.attributes.uv.clone());
-    out.setIndex(new THREE.BufferAttribute(index, 1));
-    out.computeVertexNormals();
-    (parts[part] = parts[part] || []).push(out);
-  }
-  return parts;
+    })); tick();
+  } catch (e) { console.warn('agent failed', e); }
+  return { avatars, clips, hero, uT, G };
 }
 export const cloneAvatar = (av) => SkeletonUtils.clone(av.scene);
