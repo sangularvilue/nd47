@@ -95,8 +95,8 @@ export function archAt(path, x) { for (let i = 0; i + 1 < path.length; i++) { co
 export const circle = (cx, cy, r, n, a0 = 0) => Array.from({ length: n }, (_, i) => { const t = a0 - i / n * Math.PI * 2; return [cx + Math.cos(t) * r, cy + Math.sin(t) * r]; });
 // quatrefoil: four lobes meeting in cusps, wound so that a moulding's "across" points inwards
 export function foil(cx, cy, r, lobes = 4, seg = 7, rot = Math.PI / 4) {
-  const out = [], q = r * 0.52, s = Math.PI / lobes, rr = r * 0.50, cusp = Math.PI - s - Math.asin(Math.min(1, q * Math.sin(s) / rr));
-  for (let l = 0; l < lobes; l++) { const a = rot - l * 2 * s; for (let i = 0; i < seg; i++) { const t = a + cusp - (i + 0.5) / seg * 2 * cusp; out.push([cx + Math.cos(a) * q + Math.cos(t) * rr, cy + Math.sin(a) * q + Math.sin(t) * rr]); } }
+  const out = [], q = r * (lobes === 3 ? 0.5 : 0.56), s = Math.PI / lobes, rr = r * (lobes === 3 ? 0.46 : 0.44), cusp = s + Math.asin(Math.min(1, q * Math.sin(s) / rr));
+  for (let l = 0; l < lobes; l++) { const a = rot - l * 2 * s; for (let i = 0; i < seg; i++) { const t = a + cusp - i / (seg - 1) * 2 * cusp * 0.985 - cusp * 0.015; out.push([cx + Math.cos(a) * q + Math.cos(t) * rr, cy + Math.sin(a) * q + Math.sin(t) * rr]); } }
   return out;
 }
 export function extrude(shape, depth, bevel = 0.003, seg = 1, curve = 6) { return new THREE.ExtrudeGeometry(shape, { depth: depth - bevel, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: seg, curveSegments: curve }); }

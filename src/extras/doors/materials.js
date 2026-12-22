@@ -50,8 +50,8 @@ export function carvedStone(tex, { lite = false } = {}) {
         { vec3 q = mod(vDP, 256.0), w = pow(abs(normalize(vDN)), vec3(6.0)); w /= w.x + w.y + w.z; const float K = 1.35;
           vec3 a = texture2D(uSt, q.zy * K).rgb, b = texture2D(uSt, q.xz * K).rgb, c = texture2D(uSt, q.xy * K).rgb; dTone = a.b * w.x + b.b * w.y + c.b * w.z;
           a.xy = a.xy * 2.0 - 1.0; b.xy = b.xy * 2.0 - 1.0; c.xy = c.xy * 2.0 - 1.0; dBump = vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
-          ${lite ? '' : 'float far = texture2D(uSt, vec2(q.x + q.z, q.y) * 0.21).b; dTone += (far - 0.5) * 0.9;'}
-          float occ = clamp(max(vColor.r, max(vColor.g, vColor.b)) / 0.5, 0.0, 1.0), wide = max(abs(vDP.x), 1.0) * 0.0 + dN(vec2(vDP.x + vDP.z, vDP.y) * 0.8);
+          ${lite ? '' : 'float far = texture2D(uSt, (abs(vDN.y) > 0.5 ? q.xz : vec2(q.x + q.z, q.y)) * 0.21).b; dTone += (far - 0.5) * 0.9;'}
+          float occ = clamp(max(vColor.r, max(vColor.g, vColor.b)) / 0.5, 0.0, 1.0), wide = vDN.y > 0.5 ? dN(vDP.xz * 0.9) * 0.6 + dN(vDP.xz * 3.7) * 0.4 : dN(vec2(vDP.x + vDP.z, vDP.y) * 0.8);
           diffuseColor.rgb *= 0.70 + 0.60 * dTone; diffuseColor.rgb *= mix(vec3(0.62, 0.60, 0.58), vec3(1.0), smoothstep(0.30, 0.95, occ + (dTone - 0.5) * 0.5));
           float run = dN(vec2((vDP.x + vDP.z) * 9.0, vDP.y * 0.5)) * dN(vec2((vDP.x - vDP.z) * 31.0, vDP.y * 0.9 + 7.0)); diffuseColor.rgb *= 1.0 - 0.34 * smoothstep(0.28, 0.70, run) * smoothstep(-0.2, 0.3, abs(vDN.x) + abs(vDN.z) - 0.6);
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.69, 0.62), smoothstep(0.75, 0.05, vDL.y + wide * 0.35) * 0.55);
@@ -66,7 +66,7 @@ export function carvedStone(tex, { lite = false } = {}) {
 }
 
 // quarter-sawn oak under old stain and varnish; one tile is 1.1 m of board
-export function stainedOak(tex, stain = 0x9a6a44) {
+export function stainedOak(tex, stain = 0xa58c70) {
   return patch(new THREE.MeshStandardMaterial({ vertexColors: true, color: stain, roughness: 0.5, map: tex.oak }), 'doorOak', (sh) => {
     sh.uniforms.uOn = { value: tex.oakN }; vertex(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uOn; ' + VARY + HASH + 'vec3 dOn;')
@@ -105,7 +105,7 @@ export function doorGlass(tex, room, light = 0.55) {
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * (normalize(cross(vec3(0.0, 1.0, 0.0), vDN)) * dTilt.x + vec3(0.0, dTilt.y, 0.0)));')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.08);') // two faces
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { vec3 v = normalize(vDV); v.xy += dTilt.xy * 0.6; float c = clamp(-v.z, 0.0, 1.0), F = 0.08 + 0.92 * pow(1.0 - c, 5.0), on = 0.6 + 0.8 * vDS; vec3 rm = roomPhoto(vec3(vDL.x, vDL.y, 0.0), vec3(v.x, v.y, -v.z), uRoom.xyz, uRoom.w);
+        { vec3 v = normalize(vDV); v.xy += dTilt.xy * (vDE.x > 0.5 ? 0.6 : 0.3); float c = clamp(-v.z, 0.0, 1.0), F = 0.08 + 0.92 * pow(1.0 - c, 5.0), on = 0.6 + 0.8 * vDS; vec3 rm = roomPhoto(vec3(vDL.x, vDL.y, 0.0), vec3(v.x, v.y, -v.z), uRoom.xyz, uRoom.w);
           totalEmissiveRadiance += min(rm, vec3(6.0)) * uLight * on * vec3(0.90, 0.96, 0.92) * (1.0 - F) * (1.0 - dLead); }`);
   });
 }
