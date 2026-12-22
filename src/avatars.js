@@ -71,7 +71,7 @@ export function peopleShader(sh, u) {
       cwCloth = 0.0; cwSkinK = 0.0; cwTwill = 0.0; cwRough = 0.6; cwN = vec3(0.0, 0.0, 1.0); vec3 cc; float tone = vCW.y;
       if (vK.x < 0.5) {
         cc = texture2D(tBody, vCuv).rgb; vec3 m = texture2D(tBodyN, vCuv).rgb; float L = dot(cc, vec3(0.2126, 0.7152, 0.0722)), t = smoothstep(0.62, 0.88, m.b), b = 1.0 - smoothstep(0.12, 0.38, m.b);
-        vec3 top = mix(cc / uGain.x, vTop.rgb * vTop.rgb * (L / uGain.y), vTop.a), bot = mix(cc / uGain.z, vBot.rgb * vBot.rgb * (L / uGain.w), vBot.a);
+        vec3 top = mix(cc / uGain.x, vTop.rgb * vTop.rgb * min(L / uGain.y, 1.9), vTop.a), bot = mix(cc / uGain.z, vBot.rgb * vBot.rgb * min(L / uGain.w, 1.9), vBot.a);
         cwSkinK = (1.0 - t - b) * smoothstep(0.35, 0.6, vK.z / 255.0); cwCloth = t + b; cwTwill = b;
         cc = cc * (1.0 - t - b) * mix(1.0, tone, cwSkinK) + top * t + bot * b; cwRough = mix(mix(0.42, 0.55, cwSkinK), 0.9, cwCloth);
         cwN = vec3((m.xy * 2.0 - 1.0) * uNrm, 1.0);
