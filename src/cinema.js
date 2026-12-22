@@ -4,7 +4,7 @@
 // Every path was checked against the tree and building data for clearance and a clear line to the subject.
 export const SHOTS = (L) => [
   { name: 'The Golden Dome', sub: 'Main Building', from: [23, 6, -168], to: [21.5, 9, -118], look: [L.dome.x, 37, L.dome.y], fov: 34 },
-  { name: 'Touchdown Jesus', sub: 'The Word of Life, Hesburgh Library', from: [432, 1.5, -171], to: [428, 1.3, -160], look: [426, 24, -98], fov: 48 },
+  { name: 'Touchdown Jesus', sub: 'The Word of Life, Hesburgh Library', from: [432, 1.5, -171], to: [428, 1.3, -160], look: [426, 19.5, -98], fov: 52 },
   { name: 'Main Quad', sub: 'Late afternoon', from: [62, 1.9, -176], to: [58, 1.8, -186], look: [-60, 9, -262], fov: 42 },
   { name: 'Basilica of the Sacred Heart', sub: 'God Quad', from: [-20, 2.2, -130], to: [-26, 3, -112], look: [-46, 32, -60], fov: 46 },
   { name: "St. Mary's Lake", sub: 'Looking east to the Dome', from: [-640, 5, 20], to: [-604, 4.4, 11], look: [L.dome.x, 26, L.dome.y], fov: 26 },
@@ -37,6 +37,8 @@ export class Director {
     // the ground height is taken from the ends, so a path over uneven ground stays a clean line
     const h = m(s.from[1] + this.ground(s.from[0], s.from[2]), s.to[1] + this.ground(s.to[0], s.to[2]));
     c.position.set(x, Math.max(h, this.ground(x, y) + 0.8), -y); c.lookAt(s.look[0], s.look[1] + this.ground(s.look[0], s.look[2]), -s.look[2]);
+    // wide screens: turn a little left, so the subject stands clear of the menu
+    if (c.aspect > 1.2) c.rotateOnWorldAxis(c.up, Math.atan(Math.tan(s.fov * Math.PI / 360) * c.aspect) * 0.2);
     // upright screens: open the lens enough to keep the subject's width
     const f = c.aspect < 1 ? Math.min(75, s.fov * 1.55) : s.fov; if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); }
   }

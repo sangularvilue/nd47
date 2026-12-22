@@ -52,13 +52,13 @@ export class FollowCamera {
     this.move = damp(this.move, clamp(p.speed / 1.9, 0, 1), 5, dt); this.run = damp(this.run, run, 3.2, dt);
     this.intro = this.intro > 0.002 ? this.intro * Math.exp(-dt * 1.5) : 0;
     spring(this.px, p.x, 16, dt); spring(this.py, p.y, 16, dt); spring(this.ph, p.h, 9, dt); // slower vertically: steps and kerbs do not jolt
-    const it = this.intro, yaw = p.yaw, pitch = clamp(p.pitch + it * 0.2, -1.2, 1.25);
+    const it = this.intro, yaw = p.yaw, pitch = clamp(p.pitch + it * 0.07, -1.2, 1.25);
     const sy = Math.sin(yaw), cy = Math.cos(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const x0 = this.px.x, y0 = this.py.x, h0 = this.ph.x + EYE;
     // shoulder first: standing beside a wall pulls the camera in behind the head instead of through the masonry
     const wantS = SHOULDER * (1 - 0.25 * this.run), sr = env.ray(x0, y0, x0 + cy * (wantS + PAD), y0 + sy * (wantS + PAD));
     const s1 = Math.max(0, sr * (wantS + PAD) - PAD); this.side = s1 < this.side ? s1 : damp(this.side, s1, 5, dt);
-    const ax = x0 + cy * this.side, ay = y0 + sy * this.side, ah = h0 + 0.06;
+    const ax = x0 + cy * this.side, ay = y0 + sy * this.side, ah = h0 + 0.06 + it * 1.6;
     // boom: plan direction away from the view is (sin yaw, -cos yaw)
     const want = p.dist * (1 + 0.1 * this.run) + it * 7, bx = sy * cp, by = -cy * cp;
     let d = want;

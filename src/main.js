@@ -77,7 +77,7 @@ let post;
 // --- state
 const keys = new Set();
 let mode = 'title'; // title | play | drone | map | photo
-let yaw = 0, pitch = 0.18, camDist = 4.2;
+let yaw = 0, pitch = 0.05, camDist = 4.2;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const follow = new FollowCamera({ reduced: calm }), fly = new FlyCamera(), look = new Look(), feet = new Feet(), dissolve = new Dissolve(renderer.domElement, calm);
 let director, photo, audio, camCollider, posts;
@@ -110,7 +110,7 @@ function spawnAt(i) {
   for (const p of footPts) { const d = (p[0] - near[0]) ** 2 + (p[1] - near[1]) ** 2; if (d < bd) { bd = d; best = p; } }
   [player.x, player.y] = collider.resolve(best[0], best[1], 0.5);
   const fx = face[0] - player.x, fy = face[1] - player.y, l = Math.hypot(fx, fy) || 1;
-  yaw = Math.atan2(-fx / l, fy / l); pitch = 0.12;
+  yaw = Math.atan2(-fx / l, fy / l); pitch = 0.05;
   player.h = Math.atan2(fx, -fy); player.speed = 0;
   flash(...SPAWNS()[i][0].split(' · ')); follow.ready = false;
 }

@@ -153,13 +153,13 @@
     #compass { width: 220px; margin-left: -110px; } body.touch #compass { top: calc(62px + var(--st)); }
     .cap .tip { display: none; }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 760px) and (min-height: 461px) {
     #title { grid-template-columns: 1fr; row-gap: 14px; padding: calc(20px + var(--st)) 20px calc(64px + var(--sb)); background: linear-gradient(0deg, rgba(6,7,9,0.88) 0%, rgba(6,7,9,0.6) 48%, rgba(6,7,9,0) 82%); }
     body.cine #letterbox i { height: 0; } #title:has(.panel:not(.hidden)) :is(h1, .sub) { display: none; }
     #title .panel { order: -1; max-height: calc(100vh - 380px); padding: 16px 18px; } .sub { margin: 8px 0 16px; font-size: 17px; } #shotCap { display: none; }
     body.touch #compass { left: 50%; } #card { max-width: calc(100vw - 226px); }
   }
-  @media (max-height: 460px) { h1 { font-size: 44px; } .sub { margin: 6px 0 10px; font-size: 15px; } #title nav button { padding: 5px 0; font-size: 17px; } #title nav #start { font-size: 20px; } #title { padding-bottom: 34px; } .panel { max-height: calc(100vh - 70px); } }
+  @media (max-height: 460px) { h1 { font-size: 44px; } .sub { margin: 6px 0 10px; font-size: 15px; } #title nav button { padding: 5px 0; font-size: 17px; } #title nav #start { font-size: 20px; } #title { padding-bottom: calc(24px + var(--sb)); grid-template-columns: 210px minmax(0, 1fr); column-gap: 28px; } .panel { max-height: calc(100vh - 110px); padding: 14px 18px; margin-bottom: 46px; } #shotCap { display: none; } body.touch.photo #photo .pp { right: auto; width: 300px; } }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0.01ms !important; } #title { animation: none; } #loc.show, #loc.show + #locSub { animation-name: locFade; } #dissolve { transition: opacity 1.2s linear !important; } @keyframes locFade { 0%, 100% { opacity: 0; } 9%, 84% { opacity: 1; } } }
 </style>
 <script type="importmap">
