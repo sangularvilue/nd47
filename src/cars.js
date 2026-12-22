@@ -46,7 +46,7 @@ function paint(mat, car, coat) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = crPaint * vFlakeK() * (1.0 - crDirt) + crMetal * 0.9 * (1.0 - crDirt);')
       .replace('void main() {', 'float vFlakeK() { float m = max(vLook.r, max(vLook.g, vLook.b)); return m > 0.9 ? 0.04 : 0.38; }\nvoid main() {')
       .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (crGlass > 0.5) totalEmissiveRadiance += crCabin(vCarP, normalize(vCarV)) * 1.5 * (1.0 - crDirt * 0.6);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (crGlass > 0.5) totalEmissiveRadiance += crCabin(vCarP, normalize(vCarV)) * 0.9 * (1.0 - crDirt * 0.6);');
     if (coat) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.clearcoat = max(crPaint, crLamp) * (1.0 - crDirt * 0.8); material.clearcoatRoughness = 0.04 + crDirt * 0.4;');
   });
 }
