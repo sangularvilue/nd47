@@ -131,7 +131,7 @@ export function animateRocketAgent(agent, speed, dt, heading = 0) {
   u.v += (speed - u.v) * (1 - Math.exp(-dt * 12)); const v = u.v; // smoothed ground speed
   const move = THREE.MathUtils.smoothstep(v, 0.05, 0.9), run = THREE.MathUtils.smoothstep(v, 2.2, 4.2), W = move * (1 - run), R = move * run;
   const Dw = acts.walk?.getClip().duration || 1, Dr = acts.run?.getClip().duration || 0.7; // cycle rate that keeps the planted foot still
-  u.phase = (u.phase + dt * Math.max(0.35, v / ((1 - run) * gait.walk.speed * Dw + run * gait.run.speed * Dr)) * (move > 0.01 ? 1 : 0)) % 1;
+  u.phase = (u.phase + dt * THREE.MathUtils.clamp(v / ((1 - run) * gait.walk.speed * Dw + run * gait.run.speed * Dr), 0.35, 1.55 / (run ? Dr : Dw)) * (move > 0.01 ? 1 : 0)) % 1;
   acts.idle?.setEffectiveWeight(1 - move);
   for (const [n, w, D] of [['walk', W, Dw], ['run', R, Dr]]) { const a = acts[n]; if (!a) continue; a.setEffectiveWeight(w); a.timeScale = 0; a.time = ((u.phase + gait[n].at) % 1) * D; }
   // lean into turns and into the run

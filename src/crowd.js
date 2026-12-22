@@ -57,7 +57,9 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone;
     for (let k = 0; k < 4; k++) { b.iTop.array[o + k] = P.dye[k]; b.iBot.array[o + k] = P.dye[4 + k]; b.iHat.array[o + k] = P.dye[8 + k]; } return [b, i];
   }
+  let ox = 1e9, oy = 0;
   function rebuild(cx, cy) {
+    const cut = Math.hypot(cx - ox, cy - oy) > 12; ox = cx; oy = cy; // a jump (spawn, map) needs no cross-fade
     near.length = vis.length = moving.length = fading.length = 0;
     for (const P of people) { const dx = P.x - cx, dy = P.y - cy; P.d2 = dx * dx + dy * dy; if (P.d2 < R2) vis.push(P); else P.lod = -1; if (P.d2 < lod[1] * lod[1] * 1.3) near.push(P); }
     if (vis.length > farMax) R2 *= 0.9; else if (vis.length < farMax * 0.8 && R2 < far * far) R2 *= 1.08;
@@ -67,8 +69,8 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     for (const P of vis) {
       const d = Math.sqrt(P.d2), h = (l) => lod[l] * (P.lod >= 0 && P.lod <= l ? 1.08 : 1); let l = d < h(0) ? 0 : d < h(1) ? 1 : d < h(2) ? 2 : 3;
       if (l === 0 && (!lod0 || P.rank >= cap[0])) l = 1; if (l === 1 && P.rank >= cap[0] + cap[1]) l = 2;
-      if (l !== P.lod) { P.old = P.lod; P.lod = l; P.fade = P.old < 0 ? 1 : 0; }
-      P.gy = TER.h(P.x, P.y); P.slot = put(P, l, P.fade >= 1 ? 1 : Math.max(0.001, P.fade)); P.slot2 = P.fade < 1 && P.old >= 0 ? put(P, P.old, -Math.max(0.001, P.fade)) : null;
+      if (l !== P.lod) { P.old = P.lod; P.lod = l; P.fade = P.old < 0 || cut ? 1 : 0; }
+      P.gy = TER.h(P.x, P.y); if (cut) P.fade = 1; P.slot = put(P, l, P.fade >= 1 ? 1 : Math.max(0.001, P.fade)); P.slot2 = P.fade < 1 && P.old >= 0 ? put(P, P.old, -Math.max(0.001, P.fade)) : null;
       if (P.w && P.slot) moving.push(P); if (P.fade < 1) fading.push(P);
       if (d < 45 && bn < blobN && !P.up) { s3.set(0.95 * P.s, 1, 0.8 * P.s); blob.setMatrixAt(bn++, m4.compose(p3.set(P.x, P.gy + 0.035, -P.y), q.setFromAxisAngle(up, P.h), s3)); }
     }
@@ -77,7 +79,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   }
   function update(dt, cam) {
     kit.uT.value = (kit.uT.value + dt) % 7200; T += dt;
-    if (T > 0.25) { T = 0; rebuild(cam.x, -cam.z); return; }
+    if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z); return; }
     for (const P of moving) { if (P.lod < 3) P.gy = TER.h(P.x, P.y); place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
     for (let i = fading.length; i--;) { const P = fading[i]; P.fade = Math.min(1, P.fade + dt / 0.3); if (P.slot) { P.slot[0].iB.array[P.slot[1] * 4 + 2] = Math.max(0.001, P.fade); P.slot[0].dirtyB = true; } if (P.slot2) { P.slot2[0].iB.array[P.slot2[1] * 4 + 2] = -Math.max(0.001, P.fade); P.slot2[0].dirtyB = true; } if (P.fade >= 1) fading.splice(i, 1); }
     for (const b of all) { if (b.dirty) { b.dirty = false; b.m.instanceMatrix.needsUpdate = true; } if (b.dirtyB) { b.dirtyB = false; b.iB.needsUpdate = true; } }
