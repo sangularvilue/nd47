@@ -13,6 +13,8 @@ const VARIANTS = [
   { preset: 'Pine Medium', seed: 77, h: 15, dec: 0 }, { preset: 'Pine Large', seed: 1901, h: 19, dec: 0 },
 ];
 const AUTUMN = [['#6a9a3a', 10], ['#557f2e', 8], ['#86a33c', 7], ['#a8a83a', 6], ['#e0b52c', 10], ['#f0c93e', 7], ['#ee9324', 10], ['#e06a1c', 9], ['#c8401c', 8], ['#a32a1a', 5], ['#b07a30', 3]];
+// named species keep their own October colour
+const SP = { maple: '#c8501f', maplerow: '#d8641e', redmaple: '#a32a1a', oak: '#93702f', elm: '#c9a632', sycamore: '#9a9238', beech: '#b98a35', honeylocust: '#e3bd38', tuliptree: '#e0b52c', horsechestnut: '#a5702a', pear: '#8c3a24', magnolia: '#5d7a34', weepbeech: '#a86a2c', purpleleaf: '#5a2630', crabapple: '#b2622c', redbud: '#b9a13a', bluespruce: '#4d6a66' };
 const AT = AUTUMN.reduce((s, a) => s + a[1], 0);
 const pickCol = (r) => { let x = r * AT; for (const [c, w] of AUTUMN) if ((x -= w) <= 0) return c; return AUTUMN[0][0]; };
 const FRAMES = 8;
@@ -144,7 +146,7 @@ export async function buildEzTrees(list, scene, renderer, { nearR = 140, nearMax
   const trees = list.map((t, i) => {
     const r = hash1(i * 7 + 13), vs = t[3] ? con : dec, v = vs[(hash1(i * 3 + 5) * vs.length) | 0];
     const h = t[2] * 16, s = (h / v.hgt) * (0.95 + r * 0.1), wide = h < 9 ? 1.18 : 1;        // t[2] is the measured height / 16 m; young trees are rounder
-    const c = t[3] ? color.set('#2f4f2a').offsetHSL(0, 0, (r - 0.5) * 0.08).clone() : color.set(pickCol(hash1(i * 3 + 1))).clone();
+    const c = SP[t[4]] ? color.set(SP[t[4]]).offsetHSL((r - 0.5) * 0.03, 0, (r - 0.5) * 0.1).clone() : t[3] ? color.set('#2f4f2a').offsetHSL(0, 0, (r - 0.5) * 0.08).clone() : color.set(pickCol(hash1(i * 3 + 1))).clone();
     const gy = TER.h(t[0], t[1]) - 0.15; v.n++;
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(s * wide, s, s * wide));
     return { x: t[0], y: t[1], v, gy, m: new Float32Array(m4.elements), c };

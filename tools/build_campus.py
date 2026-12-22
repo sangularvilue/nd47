@@ -322,19 +322,69 @@ def read_buildings(osm, old):
     return out
 
 
+# ---------------------------------------------------------------- campus limits
+CAMPUS_BOUNDS = (-1010, -1180, 1190, 720)
+UNIVERSITY, BURKE = 16066037, 16058291     # OSM: the University's land; the Burke golf course inside it
+GOLF = {'golf', 'fairway', 'green', 'tee'}
+
+
+def campus_polygon(osm):
+    """Notre Dame's own land between Angela and Douglas, without its golf courses."""
+    g = {i: p for i, t, p in osm.polys() if i in (UNIVERSITY, BURKE)}
+    c = g[UNIVERSITY].difference(g[BURKE].buffer(2)).intersection(box(-1010, -1180, 1190, 655)).buffer(12).buffer(-12)
+    return unary_union([q for q in parts(c) if q.area > 4000])
+
+
+def clip_campus(d, dtm, campus):
+    """Drop everything that isn't Notre Dame, and shrink the survey box to fit. Measured trees outside stay as a backdrop."""
+    x0, y0, x1, y1 = CAMPUS_BOUNDS; frame = box(*CAMPUS_BOUNDS); ox, oy = d['bounds'][:2]
+    near = campus.buffer(26).intersection(frame); shapely.prepare(near); inn = campus.buffer(4); shapely.prepare(inn)
+    has = lambda p, g=near: g.contains(Point(p))
+    d['buildings'] = [b for b in d['buildings'] if has(Polygon(b['o']).buffer(0).centroid, inn)]
+    ids = {b['id'] for b in d['buildings']}; d['doors'] = [q for q in d['doors'] if q[5] in ids]
+    areas = []
+    for a in d['areas']:
+        if a['t'] in GOLF or (a['t'] == 'sand' and not has(Polygon(a['o']).centroid, inn)): continue
+        for q in parts(Polygon(a['o'], a['hl']).buffer(0).intersection(frame if a['t'] in ('water', 'wood', 'meadow') else near)):
+            if q.area > 12:
+                o, h = rings(q); areas.append({**a, 'o': o, 'hl': h})
+    d['areas'] = areas
+    def lines(rows):
+        out = []
+        for r in rows:
+            p = r['p'] if isinstance(r, dict) else r; g = LineString(p).intersection(near)
+            for l in getattr(g, 'geoms', [g]):
+                if l.geom_type == 'LineString' and l.length > 3: q = [r1(v) for v in l.coords]; out.append({**r, 'p': q} if isinstance(r, dict) else q)
+        return out
+    d['roads'] = [r for r in lines(d['roads']) if not (r['t'] == 'path' and not r['n'] and not has(LineString(r['p']).centroid, inn))]
+    d['rails'], d['barriers'] = lines(d['rails']), lines(d['barriers'])
+    d['pois'] = [p for p in d['pois'] if has(p['p'], inn)]; d['props'] = [p for p in d['props'] if has((p['x'], p['y'])) and p['k'] != 'pin']
+    d['trees'] = [t for t in d['trees'] if x0 < t[0] < x1 and y0 < t[1] < y1]
+    d['bounds'] = list(CAMPUS_BOUNDS); d['campus'] = [rings(q)[0] for q in parts(campus.simplify(1.5))]
+    return d, dtm[(y0 - oy) // 2:(y1 - oy) // 2, (x0 - ox) // 2:(x1 - ox) // 2]
+
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('--jobs', type=int, default=4); ap.add_argument('--skip-dtm', action='store_true'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('--jobs', type=int, default=4); ap.add_argument('--clip-only', action='store_true', help='re-cut an existing full survey build to the campus'); a = ap.parse_args()
     path = os.path.join(ROOT, 'data/campus.json'); old = json.load(open(path)); osm = Osm(a.src + '/osm')
+    dtxt = os.path.join(ROOT, 'data/dtm.b64.txt')
+    if a.clip_only:
+        raw = base64.b64decode(open(dtxt).read()); w, h, med = struct.unpack('<IIf', raw[:12]); d, g = clip_campus(old, np.frombuffer(raw[12:], '<i2').reshape(h, w) / 10 + med, campus_polygon(osm))
+        return save(d, g, path, dtxt)
     blds = read_buildings(osm, old['buildings']); areas = read_areas(osm); roads, rails, bars = read_roads(osm); pois, props = read_nodes(osm, roads, old['pois'])
     todo = [b for b in blds if b['n'] not in KEEP and b['id'] not in KEEP_IDS and not b['part'] and b['bt'] != 'roof' and b['rs'] != 'dome']
     todo.sort(key=lambda b: -b['a']); by = {b['id']: b for b in todo}
     with mp.Pool(a.jobs, _init, (a.src,)) as pool:
         for i, r in pool.imap_unordered(fit_building, todo, chunksize=2): by[i].update({k: v for k, v in r.items() if k != 'top'}); by[i]['h'] = r.get('top', by[i]['h'])
     L = Lidar(a.src + '/pts.npz'); dtm = build_dtm(L)
-    if not a.skip_dtm: write_dtm(dtm, os.path.join(ROOT, 'data/dtm.b64.txt'))
     trees = read_trees(L, dtm, blds, roads, areas); doors = read_doors(osm, blds, roads)
-    json.dump(dict(origin=[LAT0, LON0], bounds=list(BOUNDS), buildings=blds, areas=areas, roads=roads, rails=rails, barriers=bars, pois=pois, trees=trees, props=props, doors=doors), open(path, 'w'), separators=(',', ':'), ensure_ascii=False)
-    print({k: len(v) for k, v in dict(buildings=blds, fitted=[b for b in blds if b.get('m')], areas=areas, roads=roads, rails=rails, barriers=bars, pois=pois, trees=trees, props=props, doors=doors).items()}, os.path.getsize(path))
+    d = dict(origin=[LAT0, LON0], bounds=list(BOUNDS), buildings=blds, areas=areas, roads=roads, rails=rails, barriers=bars, pois=pois, trees=trees, props=props, doors=doors)
+    save(*clip_campus(d, dtm, campus_polygon(osm)), path, dtxt)
+
+
+def save(d, dtm, path, dtxt):
+    write_dtm(dtm, dtxt); json.dump(d, open(path, 'w'), separators=(',', ':'), ensure_ascii=False)
+    print({k: len(v) for k, v in d.items()}, 'fitted', sum(1 for b in d['buildings'] if b.get('m')), os.path.getsize(path))
 
 
 if __name__ == '__main__': main()

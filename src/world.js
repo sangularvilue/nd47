@@ -59,7 +59,7 @@ export function buildWorld(data, T, scene, env) {
   const groundMat = addDetail(new THREE.MeshStandardMaterial(S ? S.set('leafy_grass', 24 / 5) : { map: T.ground.base, ...matOpts }), 5.1, 0.35, tintOf('leafy_grass', '#5a6637'));
   lawnPatch(groundMat);
   // the base ground dips under the big land-use layers, so hills never poke through them
-  const covers = data.areas.filter((a) => ['golf', 'wood', 'meadow', 'residential', 'grass', 'farm', 'cemetery'].includes(a.t) && Math.abs(area(a.o)) > 2500);
+  const covers = data.areas.filter((a) => ['wood', 'meadow', 'residential', 'grass', 'farm', 'cemetery'].includes(a.t) && Math.abs(area(a.o)) > 2500);
   // one vertex buffer, many index tiles: only the ground in view is drawn
   for (const g of TER.t.tiles(TER.t.mesh(T.lite ? 3 : 2, covers), 520)) { const ground = new THREE.Mesh(g, groundMat); ground.receiveShadow = true; scene.add(ground); }
   // Beyond the survey: rings that carry the edge grade outward, then settle to the regional level, so there is no seam and no void
@@ -94,20 +94,17 @@ export function buildWorld(data, T, scene, env) {
   // ---------------- areas ----------------
   const AREA = {
     residential: { y: 0.012, tex: T.ground.residential, s: 24, scan: 'leafy_grass', tile: 5, tint: '#606b3b' }, farm: { y: 0.014, tex: T.ground.farm, s: 20 }, cemetery: { y: 0.014, tex: T.ground.cemetery, s: 20, scan: 'leafy_grass', tile: 5, tint: '#5a7834' },
-    golf: { y: 0.016, tex: T.ground.golf, s: 30, scan: 'leafy_grass', tile: 7, tint: '#4e8a35' }, meadow: { y: 0.016, tex: T.ground.meadow, s: 20, scan: 'leafy_grass', tile: 4, tint: '#8a8747' }, grass: { y: 0.02, tex: T.ground.lawn, s: 18, scan: 'leafy_grass', tile: 4.5, tint: '#5f6b39' },
+    meadow: { y: 0.016, tex: T.ground.meadow, s: 20, scan: 'leafy_grass', tile: 4, tint: '#8a8747' }, grass: { y: 0.02, tex: T.ground.lawn, s: 18, scan: 'leafy_grass', tile: 4.5, tint: '#5f6b39' },
     wood: { y: 0.022, tex: T.ground.wood, s: 16, scan: 'forest_leaves_02', tile: 4 }, paved: { y: 0.03, tex: T.concrete, s: 16, scan: 'concrete_pavement', tile: 3, tint: '#a9a396' }, plaza: { y: 0.034, tex: T.concrete, s: 8, scan: 'concrete_pavement', tile: 2.5, tint: '#b8b1a3' },
     playground: { y: 0.036, tex: null, col: 0x8a4b3a }, parking: { y: 0.04, tex: T.parking, s: 20, obb: true },
-    rough: { y: 0.04, tex: T.ground.golf, s: 30, scan: 'leafy_grass', tile: 6, tint: '#55803a' }, fairway: { y: 0.07, tex: T.ground.golf, s: 30, scan: 'leafy_grass', tile: 9, tint: '#5a9440' }, green: { y: 0.11, tex: T.ground.golf, s: 30, scan: 'leafy_grass', tile: 14, tint: '#67a650' }, tee: { y: 0.11, tex: T.ground.golf, s: 30, scan: 'leafy_grass', tile: 12, tint: '#61a04a' },
-    sand: { y: 0.13, tex: T.concrete, s: 8, scan: 'concrete_pavement', tile: 6, tint: '#dccb9e' }, track: { y: 0.04, tex: null, col: 0x8e3f33 },
+    sand: { y: 0.045, tex: T.concrete, s: 8, scan: 'concrete_pavement', tile: 6, tint: '#dccb9e' }, track: { y: 0.04, tex: null, col: 0x8e3f33 },
     pitch: { y: 0.045, tex: T.pitch, s: 40, obb: true }, turf: { y: 0.045, tex: T.pitch, s: 40, obb: true }, court: { y: 0.046, tex: null, col: 0x3d6e5a },
   };
-  const areaB = {}, golf = data.areas.filter((a) => a.t === 'golf');
+  const areaB = {};
   const waterPolys = [];
   for (const a of data.areas) {
     if (a.t === 'water' || a.t === 'fountain') { waterPolys.push(a); continue; }
-    // lawns mapped inside a golf course are its rough: draped and layered with the rest of the course
-    const t = a.t === 'grass' && golf.some((g) => inPoly(centroid(a.o), g.o, g.hl)) ? 'rough' : a.t;
-    const cfg = AREA[t]; if (!cfg) continue;
+    const t = a.t, cfg = AREA[t]; if (!cfg) continue;
     const gb = areaB[t] || (areaB[t] = new GeoBuilder());
     let uvFn = null;
     if (cfg.obb) {
@@ -121,10 +118,8 @@ export function buildWorld(data, T, scene, env) {
     const useScan = cfg.scan && S && S[cfg.scan];
     const mat = new THREE.MeshStandardMaterial(useScan ? S.set(cfg.scan, cfg.s / cfg.tile) : { map: cfg.tex || null, color: cfg.col || 0xffffff, ...matOpts });
     if (cfg.tex && t !== 'parking' && t !== 'pitch' && t !== 'turf') addDetail(mat, useScan ? 4.3 : 6.1, useScan ? 0.3 : 0.4, useScan && cfg.tint ? tintOf(cfg.scan, cfg.tint) : null);
-    if (cfg.scan === 'leafy_grass') lawnPatch(mat, { rough: 0.8, fairway: 0.35, green: 0.2, tee: 0.3, golf: 0.7, meadow: 1.4 }[t] ?? 1);
-    // golf layers lie centimetres apart: push the lower ones back so slopes can't let the rough show through the fairway
-    const back = { golf: 4, rough: 3.5, fairway: 3, tee: 2, green: 2, sand: 1 }[t]; if (back) { mat.polygonOffset = true; mat.polygonOffsetFactor = back; mat.polygonOffsetUnits = back * 4; }
-    const m = tileMeshes(draped(gb, /golf|rough|fairway|green|tee|sand/.test(t) ? 3 : 6), mat);
+    if (cfg.scan === 'leafy_grass') lawnPatch(mat, t === 'meadow' ? 1.4 : 1);
+    const m = tileMeshes(draped(gb, 6), mat);
     m.receiveShadow = true; scene.add(m);
   }
 
@@ -221,6 +216,7 @@ export function buildWorld(data, T, scene, env) {
       }
     };
     for (const r of data.roads) {
+      if (r.gq) continue; // the hand-built God Quad has its own paving
       if (r.f) ribbon(path, r.p, r.w, r.t === 'steps' ? 0.058 : 0.055, 8);
       else ribbon(road, r.p, r.w, 0.07, 10);
       if (!r.f && ['primary', 'secondary', 'tertiary', 'trunk'].includes(r.t)) {
@@ -260,9 +256,14 @@ export function buildWorld(data, T, scene, env) {
     const allB = () => [...walls, ...Object.values(roofs), trim, units, plain, plainRed, siding];
     let pend = null;
     const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos[k] += base; }); pend = null; };
+    const wingBoxes = (b) => {
+      const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
+      for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; out.colliders.push({ o: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]), n: b.n, id: b.id }); }
+    };
     for (const b of data.buildings) {
       flush();
       if (SPECIAL.has(b.n)) { out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); continue; }
+      if (b.gq) { if (b.m) wingBoxes(b); out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
       pend = [allB().map((g) => g.pos.length), baseOf(b)];
       const rng = mulberry(b.id | 0);
       const kind = kindOf(b);
@@ -275,8 +276,7 @@ export function buildWorld(data, T, scene, env) {
       if (b.m) {
         buildFitted(b, gbs, tint);
         // every wing is a closed box down to the ground, so nobody slips through a seam between two walls
-        const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
-        for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; out.colliders.push({ o: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]), n: b.n, id: b.id }); }
+        wingBoxes(b);
         if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a });
         out.roofs.push({ b, top: b.h });
         continue;
@@ -432,7 +432,7 @@ export function buildWorld(data, T, scene, env) {
     }
     flush();
     const doorB = { trim: new GeoBuilder(), wood: new GeoBuilder(), glass: new GeoBuilder() };
-    buildDoors(data.doors || [], new Map(data.buildings.map((b) => [b.id, b])), doorB, baseOf, TER.h);
+    buildDoors((data.doors || []).filter((d) => !data.buildings.find((b) => b.id === d[5])?.gq), new Map(data.buildings.map((b) => [b.id, b])), doorB, baseOf, TER.h);
     const mk = (gb, mat, cast = true) => { if (!gb.count) return; for (const g of splitTiles(gb.build(), 520)) { const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); } };
     const sc = (id, hex, tile) => (S && S[id] ? { id, scan: S[id], tint: hex ? new THREE.Color(hex) : S[id].avg.clone(), tile } : null);
     // ND's blended buff brick; limestone trim

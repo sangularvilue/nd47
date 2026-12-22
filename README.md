@@ -7,8 +7,9 @@ built as the prototype for a Hitman-style game. Not affiliated with or endorsed 
 Phone: left thumb joystick, drag right side to look.
 Map: drag to pan, scroll or pinch to zoom, click or tap anywhere to travel there.
 
-The model covers about 3.5 × 2.9 km: all of Notre Dame, Saint Mary's College, Holy Cross College, the lakes, both golf
-courses, the St. Joseph River and the neighbourhoods between them. The trees beyond that edge are set dressing, not survey data.
+The model covers the Notre Dame campus and nothing else: about 2.2 × 1.9 km, cut at the University's own boundary. The trees
+beyond that edge are set dressing, not survey data. God Quad (Main Building, Basilica, LaFortune and the halls around them, with
+their walks, beds and planting) is modelled by hand; the rest is fitted to lidar.
 
 ## Data sources
 - Buildings, roads, paths, land use, street furniture: © OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright)
@@ -17,7 +18,10 @@ courses, the St. Joseph River and the neighbourhoods between them. The trees bey
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com)
-- Libraries: three.js, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
+- Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
+  by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
+- Our Lady on the Dome and the St Edward statue are original stand-ins (`src/figures.js`), not scans of the real sculptures
+- Libraries: three.js, meshoptimizer, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
 
 ## Rebuilding the map data
 
@@ -28,3 +32,10 @@ courses, the St. Joseph River and the neighbourhoods between them. The trees bey
 Every footprint is fitted with flat, gabled and hipped wings against the lidar surface (`tools/fit_roofs.py`). Facades, door
 styles and parked cars are generated, not surveyed. The lidar is from 2017: buildings finished since then use published or
 OpenStreetMap heights and assumed roofs.
+
+## God Quad assets
+
+`assets/godquad/` holds the baked models: positions, normals, colours and roughness quantised to 20 bytes a vertex, compressed with
+meshoptimizer, in four levels of detail per building. `tools/godquad/` is the baker (`dump.js` writes the source scene out from a
+browser, `tex.mjs` packs textures, `bake.mjs` and `site.mjs` build the levels). The source models are not in this repository.
+`site.mjs` drapes the walks over `data/dtm.b64.txt`, so run it again if the terrain changes.

@@ -56,7 +56,7 @@ export function buildUndergrowth(data, scene, T) {
   const rng = mulberry(404);
   const shrubs = [], reeds = [];
   for (const b of data.buildings) {
-    if (b.part || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || b.n === 'Notre Dame Stadium') continue;
+    if (b.part || b.gq || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || b.n === 'Notre Dame Stadium') continue;
     const ring = outset(b.o, 1.1);
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i], c = ring[(i + 1) % ring.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);

@@ -12,7 +12,7 @@ export function buildHud(data, L) {
   const poly = (r, fill) => { g.beginPath(); r.forEach((p, i) => { const [x, y] = tx(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fillStyle = fill; g.fill(); };
   g.fillStyle = '#1b1f22'; g.fillRect(0, 0, cv.width, cv.height);
   for (const a of data.areas) {
-    const c = { grass: '#24302a', wood: '#1f2a22', golf: '#24302a', fairway: '#2a3a2e', green: '#33483a', sand: '#4a4636', water: '#1d3a4c', fountain: '#1d3a4c', parking: '#2a2c2f', pitch: '#26342a', turf: '#26342a', track: '#4a302b', court: '#2b3f45', cemetery: '#27302b' }[a.t];
+    const c = { grass: '#24302a', wood: '#1f2a22', sand: '#4a4636', water: '#1d3a4c', fountain: '#1d3a4c', parking: '#2a2c2f', pitch: '#26342a', turf: '#26342a', track: '#4a302b', court: '#2b3f45', cemetery: '#27302b' }[a.t];
     if (c) poly(a.o, c);
   }
   g.lineCap = 'round';
@@ -28,9 +28,7 @@ export function buildHud(data, L) {
   namedArea("Saint Mary's Lake", "ST. MARY'S LAKE"); namedArea("Saint Joseph's Lake", "ST. JOSEPH'S LAKE");
   zones.push({ n: 'GOD QUAD', c: [25, -135], r: 110 }, { n: 'MAIN QUAD', c: [25, -290], r: 90 }, { n: 'WEST QUAD', c: [-220, -600], r: 140 },
     { n: 'MOD QUAD', c: [410, 120], r: 110 }, { n: 'LIBRARY QUAD', c: [420, -170], r: 110 }, { n: 'ENGINEERING QUAD', c: [130, -520], r: 90 },
-    { n: 'NOTRE DAME STADIUM', c: [L.stadium.x, L.stadium.y], r: 150 }, { n: 'EDDY STREET COMMONS', c: [210, -1180], r: 150 },
-    { n: "SAINT MARY'S COLLEGE", c: [-1520, 560], r: 330 }, { n: 'HOLY CROSS COLLEGE', c: [-1230, -420], r: 170 }, { n: 'ST. JOSEPH RIVER', c: [-1450, -120], r: 150 },
-    { n: 'WARREN GOLF COURSE', c: [1000, 900], r: 380 }, { n: 'BURKE GOLF COURSE', c: [-680, -650], r: 230 }, { n: 'CEDAR GROVE CEMETERY', c: [-110, -930], r: 130 });
+    { n: 'NOTRE DAME STADIUM', c: [L.stadium.x, L.stadium.y], r: 150 }, { n: 'CEDAR GROVE CEMETERY', c: [-110, -930], r: 130 });
 
   const objectives = [
     { id: 'speech', label: 'The Lecture — Nieuwland Science Hall', sub: 'Target addresses the Physics Department at 11:00', p: L.nieuwland, col: '#e23b3b' },
@@ -69,8 +67,8 @@ export function buildHud(data, L) {
   }
   // ---- full map: redrawn as vectors at any zoom, with labels that make room for each other
   const PAPER = '#ece6d8', INK = '#2b2a26';
-  const AC = { residential: '#e6dfce', farm: '#e3dcbd', cemetery: '#cfdcb8', golf: '#c5d8a4', meadow: '#d8d8a8', grass: '#cbdcae', wood: '#a9c391', paved: '#ddd6c8', plaza: '#e9dfc9', playground: '#d9bfa0', parking: '#d3cec4',
-    fairway: '#b0cd8c', green: '#92bd74', tee: '#9fc381', sand: '#f0e2b6', track: '#c98a70', pitch: '#aacb86', turf: '#8fbd77', court: '#9db9a8', water: '#9cc3d8', fountain: '#9cc3d8' };
+  const AC = { residential: '#e6dfce', farm: '#e3dcbd', cemetery: '#cfdcb8', meadow: '#d8d8a8', grass: '#cbdcae', wood: '#a9c391', paved: '#ddd6c8', plaza: '#e9dfc9', playground: '#d9bfa0', parking: '#d3cec4',
+    sand: '#f0e2b6', track: '#c98a70', pitch: '#aacb86', turf: '#8fbd77', court: '#9db9a8', water: '#9cc3d8', fountain: '#9cc3d8' };
   const RANK = Object.keys(AC), areas = data.areas.filter((a) => AC[a.t]).sort((p, q) => RANK.indexOf(p.t) - RANK.indexOf(q.t));
   const boxOf = (o) => { let a = 1e9, b2 = 1e9, c = -1e9, d = -1e9; for (const [x, y] of o) { a = Math.min(a, x); b2 = Math.min(b2, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b2, c, d]; };
   const withBox = (list, k) => list.map((q) => ({ q, b: boxOf(q[k]) }));

@@ -44,7 +44,7 @@ export function buildProps(data, scene) {
   const rng = mulberry(77);
   const occupied = new Set();
   for (const r of data.roads) {
-    if (!r.f || r.w < 2.4) continue;
+    if (!r.f || r.gq || r.w < 2.4) continue;
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1];
       const L = Math.hypot(bx - ax, by - ay); if (L < 4) continue;

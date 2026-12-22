@@ -44,7 +44,7 @@ function groundTex(kind) {
   const S = 512;
   const [c, g] = canvas(S);
   const P = {
-    lawn: ['#5a7a34', 0.22], grass: ['#5f8436', 0.2], wood: ['#4d4a2c', 0.35], meadow: ['#7b8446', 0.3], golf: ['#4f8a38', 0.14],
+    lawn: ['#5a7a34', 0.22], grass: ['#5f8436', 0.2], wood: ['#4d4a2c', 0.35], meadow: ['#7b8446', 0.3],
     residential: ['#607c3a', 0.25], farm: ['#6f6a3e', 0.3], cemetery: ['#5a7a38', 0.2], base: ['#5d7836', 0.26],
   }[kind] || ['#5d7836', 0.25];
   noiseFill(g, S, S, P[0], P[1], 26000, 2.5);
@@ -208,7 +208,7 @@ export function makeTextures() {
     facade: [facadeND(), facadeHouse(), facadeCommercial(), facadeConcrete(), facadeMetal(), facadeLibrary(), facadeStadium(), facadeModern(), facadeSash()], siding: sidingPBR(), wood: woodPBR(),
     roof: Object.fromEntries(['slate', 'tile', 'copper', 'shingle', 'flat', 'lead'].map((k) => [k, roofPBR(k)])),
     leaf: leafCard(), bark: barkTex(),
-    ground: Object.fromEntries(['base', 'lawn', 'grass', 'wood', 'meadow', 'golf', 'residential', 'farm', 'cemetery'].map((k) => [k, groundTex(k)])),
+    ground: Object.fromEntries(['base', 'lawn', 'grass', 'wood', 'meadow', 'residential', 'farm', 'cemetery'].map((k) => [k, groundTex(k)])),
     asphalt: asphaltTex(), concrete: concreteTex(), parking: parkingTex(), field: fieldTex(), pitch: pitchTex(),
     crowd: crowdTex(), mural: muralTex(), waterNormals: waterNormals(), scoreboard: scoreboardTex(),
     sign: signTex,

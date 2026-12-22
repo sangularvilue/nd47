@@ -1,4 +1,5 @@
 // Leaf-card trees (instanced, tiled for culling) and near-camera grass blades.
+import { toPlan } from './godquad.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash1, mulberry } from './geo.js';
@@ -155,6 +156,12 @@ export function grassMask(data) {
   for (const b of data.buildings) poly(b.o);
   g.strokeStyle = '#000'; g.lineCap = 'round'; g.lineJoin = 'round';
   for (const r of data.roads) { g.lineWidth = r.w + 0.6; g.beginPath(); r.p.forEach((p, i) => { const [x, y] = tx(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  if (data.gqMask) { // God Quad paving and beds, half-metre raster in the quad's own frame
+    const m = data.gqMask, q = document.createElement('canvas'); q.width = m.width; q.height = m.height; const h = q.getContext('2d'); h.drawImage(m, 0, 0); const im = h.getImageData(0, 0, q.width, q.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const on = d[i] || d[i + 1]; d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = on ? 255 : 0; } h.putImageData(im, 0, 0);
+    const [ox, oy] = tx(toPlan(-128, -125)), [ax, ay] = tx(toPlan(-127.5, -125)), [bx, by] = tx(toPlan(-128, -124.5));
+    g.setTransform(ax - ox, ay - oy, bx - ox, by - oy, ox, oy); g.drawImage(q, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  }
   const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
   return { tex: t, bounds: new THREE.Vector4(X0, Y0, W, H) };
 }

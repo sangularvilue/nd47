@@ -16,6 +16,7 @@ import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './lib
 import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
 import { buildLandmarks } from './landmarks.js';
+import { prepareGodQuad, buildGodQuad } from './godquad.js';
 import { buildPeople } from './people.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
@@ -74,7 +75,7 @@ let yaw = 0, pitch = 0.18, camDist = 4.6;
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, leaves, ezTrees, lib, worldObjs = [], footPts = [];
+let world, L, people, hud, collider, grass, leaves, ezTrees, lib, gq, worldObjs = [], footPts = [];
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
@@ -89,11 +90,7 @@ const SPAWNS = () => [
   ['Tailgate lots', [560, -760], [L.stadium.x, L.stadium.y]],
   ['South Quad', [-200, -320], [-384, -332]],
   ['North Quad', [205, 60], [L.dome.x, L.dome.y]],
-  ['Eddy Street', [210, -1180], [L.stadium.x, L.stadium.y]],
   ['West Quad', [-215, -690], [-190, -560]],
-  ["Saint Mary's · Le Mans Hall", [-1440, 330], [-1478, 480]],
-  ['Holy Cross College', [-1205, -330], [-1215, -230]],
-  ['Warren Golf Course', [1190, 730], [1000, 900]],
   ['Moreau Seminary', [-250, 640], [-150, 540]],
 ];
 function spawnAt(i) {
@@ -136,6 +133,7 @@ async function init() {
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
   const data = await (await fetch('data/campus.json')).json();
+  await prepareGodQuad(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE;
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
@@ -156,6 +154,8 @@ async function init() {
   status(`Growing ${survey.length.toLocaleString()} surveyed trees (EZ-Tree)…`); await tick();
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, quality === 'ultra' ? { nearR: 115, nearMax: 420, res: 320 } : quality === 'high' ? (LITE ? { nearR: 55, nearMax: 120, res: 160, lite: true } : { nearR: 75, nearMax: 240, res: 256 }) : { nearR: 45, nearMax: 100, res: 192 }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('ez-tree failed, using fallback trees', e); T.skipTrees = false; }
+  status('Building God Quad…'); await tick();
+  gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm, leafTex: T.leaf });
   status('Gilding the Dome…'); await tick();
   L = buildLandmarks(data, T, scene, world);
   void 0;
@@ -205,7 +205,7 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { get gq() { return gq; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
   requestAnimationFrame(loop);
 }
 
@@ -282,8 +282,7 @@ const VIEWS = () => [
   ['The Grotto', [L.grotto.x - 13, 3, L.grotto.y + 10], [L.grotto.x, 2.5, L.grotto.y]],
   ["St. Mary's Lake", [-720, 16, -40], [L.dome.x, 30, L.dome.y]],
   ['Library Quad — DOE facility', [L.doe.x + 30, 50, L.doe.y - 90], [L.doe.x, 5, L.doe.y]],
-  ["Saint Mary's College", [-1300, 95, 250], [-1490, 0, 500]],
-  ['Warren Golf Course', [650, 70, 640], [1050, 0, 930]],
+  ['South Quad', [-360, 42, -300], [-60, 4, -330]],
 ];
 function setView(p, t) { p = [p[0], p[1] + TER.h(p[0], p[2]), p[2]]; t = [t[0], t[1] + TER.h(t[0], t[2]), t[2]]; drone.set(p[0], p[1], -p[2]); const d = new THREE.Vector3(t[0] - p[0], t[1] - p[1], -(t[2] - p[2])); droneRot.yaw = Math.atan2(-d.x, -d.z); droneRot.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
 function tour(n) { const v = VIEWS()[n - 1]; if (!v) return; if (mode !== 'drone') setMode('drone'); setView(v[1], v[2]); flash(v[0]); camera.fov = 45; camera.updateProjectionMatrix(); }
@@ -362,6 +361,7 @@ function loop() {
   csm.update();
   if (leaves) { leaves.update(camera.position); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
   if (ezTrees) ezTrees.update(dt, camera.position);
+  if (gq) gq.update(dt, camera.position);
   if (grass) { grass.update(camera.position); if (gref.mode === 'google') grass.mesh.visible = false; }
   skyObj.update(dt, camera.position);
   gref.update();

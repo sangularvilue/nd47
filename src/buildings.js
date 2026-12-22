@@ -6,8 +6,8 @@ import { W, mulberry } from './geo.js';
 const dehaze = (hex) => [0, 2, 4].map((i) => Math.min(1, Math.max(0, (parseInt(hex.slice(i, i + 2), 16) - 74) / 165)));
 const LIME = [0.6, 0.56, 0.475], LIME_D = [0.46, 0.43, 0.37], FASCIA = [0.86, 0.85, 0.82], METAL = [0.42, 0.42, 0.42];
 
-// Facade family for campus brick: 0 collegiate gothic, 7 modern academic, 8 tall-sash (Saint Mary's, Holy Cross, Old College era)
-const SASH = /Le Mans|Holy Cross|Bertrand|Regina|McCandless|Riedinger|Augusta|Madeleva|Moreau Seminary|Rosenbaum|Lourdes|Loretto|Sorin|Corby|Brownson|St\. Edward|Badin|Walsh Hall|Crowley|LaFortune|Riley|Carroll|Columba|Fatima/;
+// Facade family for campus brick: 0 collegiate gothic, 7 modern academic, 8 tall-sash (Old College era)
+const SASH = /Sorin|Corby|Brownson|St\. Edward|Badin|Walsh Hall|Crowley|LaFortune|Riley|Carroll|Columba|Fatima/;
 export function facadeOf(b) {
   if (b.k !== 0) return b.k;
   if (SASH.test(b.n)) return 8;
