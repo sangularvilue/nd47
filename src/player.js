@@ -97,31 +97,45 @@ export class Collider {
   }
 }
 
-// Rocketbox business-suit avatar as the agent: idle / walk / run blended by speed.
+// Rocketbox business-suit avatar as the agent. One gait phase drives walk and run together, so the feet stay in step while the two blend,
+// and the phase advances with the distance covered, so they never slide.
+const STRIDE = { walk: 1.373, run: 3.9 }; // m/s the clips were captured at (run is measured from the feet when the clip loads)
 export function makeRocketAgent(kit, cloneAvatar) {
-  const av = kit.avatars.Business_Male_01;
+  const av = kit.hero;
   if (!av) return null;
   const obj = cloneAvatar(av);
   obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.userData.part === 'opacity') o.visible = false; } }); // shaved head
-  const root = new THREE.Group(); root.add(obj);
-  const mixer = new THREE.AnimationMixer(obj);
-  const act = (n) => (kit.clips[n] ? mixer.clipAction(kit.clips[n]) : null);
+  const root = new THREE.Group(), lean = new THREE.Group(); lean.add(obj); root.add(lean);
+  const mixer = new THREE.AnimationMixer(obj), clip = (n) => kit.clips[n];
+  const act = (n) => (clip(n) ? mixer.clipAction(clip(n)) : null);
   const acts = { idle: act('m_idle_neutral_01'), walk: act('m_walk_neutral_02'), run: act('m_run_neutral_01') };
   for (const a of Object.values(acts)) if (a) { a.play(); a.setEffectiveWeight(0); }
-  if (acts.idle) acts.idle.setEffectiveWeight(1);
-  root.userData = { mixer, acts, w: { idle: 1, walk: 0, run: 0 } };
+  const feet = []; obj.traverse((o) => { if (/^Bip01_?[LR]_?Foot$/.test(o.name.replace(/ /g, '_'))) feet.push(o); });
+  // sample one cycle: ground speed of the planted foot, and where the left foot lands (to line the two cycles up)
+  const measure = (n) => {
+    const a = acts[n]; if (!a || feet.length < 2) return { speed: STRIDE[n], at: 0 }; for (const k in acts) acts[k]?.setEffectiveWeight(k === n ? 1 : 0); const D = a.getClip().duration, N = 48, p = new THREE.Vector3(), rows = [];
+    for (let i = 0; i <= N; i++) { mixer.setTime(0); a.time = D * i / N; mixer.update(0); obj.updateMatrixWorld(true); rows.push(feet.map((f) => { f.getWorldPosition(p); return [p.y, p.z]; })); }
+    const lo = Math.min(...rows.flat().map((r) => r[0])), v = []; for (let i = 0; i < N; i++) for (let f = 0; f < 2; f++) if (rows[i][f][0] < lo + 0.025 && rows[i + 1][f][0] < lo + 0.025) v.push(-(rows[i + 1][f][1] - rows[i][f][1]) / (D / N)); v.sort((x, y) => x - y);
+    let at = 0, best = -1e9; for (let i = 0; i < N; i++) { const z = rows[i][0][1] - rows[i][1][1]; if (z > best) { best = z; at = i / N; } } const s = v[v.length >> 1]; return { speed: s > 0.5 && s < 9 ? s : STRIDE[n], at };
+  };
+  const gait = { walk: measure('walk'), run: measure('run') }; for (const a of Object.values(acts)) if (a) { a.time = 0; a.setEffectiveWeight(0); } if (acts.idle) acts.idle.setEffectiveWeight(1); mixer.update(0);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 v; void main() { v = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>\n}',
+    fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying vec2 v; void main() {\n#include <logdepthbuf_fragment>\n float d = 1.0 - smoothstep(0.0, 1.0, length(v)); gl_FragColor = vec4(0.0, 0.0, 0.0, d * d * 0.6); }' })); blob.position.y = 0.03; blob.renderOrder = 2; root.add(blob);
+  root.userData = { mixer, acts, gait, lean, w: 0, v: 0, phase: 0, h: null, turn: 0 };
   return root;
 }
-export function animateRocketAgent(agent, speed, dt) {
-  const u = agent.userData;
-  const target = speed < 0.2 ? { idle: 1, walk: 0, run: 0 } : speed < 3.2 ? { idle: 0, walk: 1, run: 0 } : { idle: 0, walk: 0, run: 1 };
-  const k = 1 - Math.exp(-dt * 8);
-  for (const n of ['idle', 'walk', 'run']) {
-    u.w[n] += (target[n] - u.w[n]) * k;
-    const a = u.acts[n]; if (!a) continue;
-    a.setEffectiveWeight(u.w[n]);
-    if (n === 'walk') a.timeScale = Math.max(0.6, speed / 1.5);
-    if (n === 'run') a.timeScale = Math.max(0.7, speed / 5.0);
-  }
+const wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+export function animateRocketAgent(agent, speed, dt, heading = 0) {
+  const u = agent.userData, { acts, gait } = u; if (dt <= 0) return;
+  u.v += (speed - u.v) * (1 - Math.exp(-dt * 12)); const v = u.v; // smoothed ground speed
+  const move = THREE.MathUtils.smoothstep(v, 0.05, 0.9), run = THREE.MathUtils.smoothstep(v, 2.2, 4.2), W = move * (1 - run), R = move * run;
+  const Dw = acts.walk?.getClip().duration || 1, Dr = acts.run?.getClip().duration || 0.7; // cycle rate that keeps the planted foot still
+  u.phase = (u.phase + dt * Math.max(0.35, v / ((1 - run) * gait.walk.speed * Dw + run * gait.run.speed * Dr)) * (move > 0.01 ? 1 : 0)) % 1;
+  acts.idle?.setEffectiveWeight(1 - move);
+  for (const [n, w, D] of [['walk', W, Dw], ['run', R, Dr]]) { const a = acts[n]; if (!a) continue; a.setEffectiveWeight(w); a.timeScale = 0; a.time = ((u.phase + gait[n].at) % 1) * D; }
+  // lean into turns and into the run
+  const dh = u.h == null ? 0 : wrap(heading - u.h) / dt; u.h = heading; u.turn += (THREE.MathUtils.clamp(dh, -5, 5) - u.turn) * (1 - Math.exp(-dt * 7));
+  u.lean.rotation.z = -u.turn * v * 0.012; u.lean.rotation.x = run * 0.05;
   u.mixer.update(dt);
 }
