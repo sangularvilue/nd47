@@ -138,6 +138,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   const build = async (p, list, { cast = true } = {}) => {
     const g = new THREE.Group(); let t0 = performance.now();
     for (const m of list) {
+      if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
       const me = new THREE.Mesh(geometry(p, m), await matOf(m.c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me);
       if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     }

@@ -71,7 +71,7 @@ export function buildProps(data, scene) {
   const stripes = [];
   for (const c of byK('crossing')) {
     const w = Math.max(4, c.w || 7), dir = [Math.cos(c.a), Math.sin(c.a)], nrm = [-dir[1], dir[0]];
-    for (let t = -w / 2 + 0.3; t < w / 2 - 0.2; t += 0.9) stripes.push({ x: c.x + nrm[0] * t, y: c.y + nrm[1] * t, a: -c.a, z: 0.085 });
+    for (let t = -w / 2 + 0.3; t < w / 2 - 0.2; t += 0.9) stripes.push({ x: c.x + nrm[0] * t, y: c.y + nrm[1] * t, a: -c.a, z: 0.012 });
   }
   const stripeG = colored(new THREE.PlaneGeometry(3.0, 0.45).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).toNonIndexed(), '#e9e7df');
   instanced(stripeG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), stripes, scene, { shadow: false });
