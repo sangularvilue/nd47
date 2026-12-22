@@ -62,3 +62,22 @@ export function robedFigure(mat, { height = 2, arms = 'open', crown = false, vei
   const m = mat.clone(); m.side = THREE.DoubleSide; m.userData = {};
   const me = new THREE.Mesh(geo, m); const grp = new THREE.Group(); grp.add(me); return grp;
 }
+
+// A coach in bronze: trousers with a break, a jacket that hangs open, one hand on the hip, and a cap if asked.
+export function coachFigure(mat, { height = 1.85, cap = false } = {}) {
+  const parts = [];
+  for (const s of [-1, 1]) {
+    parts.push(tube([[s * 0.095, 0.95, 0], [s * 0.115, 0.52, 0.035], [s * 0.15, 0.09, s * 0.03]], [[0, 0.098], [0.45, 0.076], [0.85, 0.068], [1, 0.078]], 20, 20, 0.035));
+    parts.push(surface(20, 12, (u, v) => { const a = u * Math.PI * 2, b = v * Math.PI, r = Math.sin(b); return [s * 0.155 + Math.cos(a) * r * 0.05, Math.max(0, 0.045 + Math.sin(a) * r * 0.055), s * 0.03 + 0.06 - Math.cos(b) * 0.145]; }));
+    const arm = s < 0 ? [[s * 0.2, 1.42, 0], [s * 0.37, 1.18, -0.05], [s * 0.2, 1.0, 0.08]] : [[s * 0.2, 1.42, 0], [s * 0.27, 1.14, 0.02], [s * 0.25, 0.92, 0.14]];
+    parts.push(tube(arm, [[0, 0.076], [0.5, 0.062], [1, 0.05]], 18, 18, 0.05), ball(0.05, ...arm[2], 0.8, 1.05, 0.8));
+  }
+  parts.push(surface(64, 34, (u, v) => { const y = lerp(0.8, 1.5, v), a = u * Math.PI * 2, [rx, rz] = curve([[0, 0.215, 0.165], [0.3, 0.182, 0.138], [0.7, 0.225, 0.142], [0.9, 0.19, 0.105], [1, 0.07, 0.065]], v), front = Math.exp(-((a - Math.PI / 2) ** 2) / 0.02), k = 0.03 * (1 - v) * Math.sin(a * 6 + 1) - front * 0.14 * (1 - 0.4 * v); return [Math.cos(a) * rx * (1 + k), y, Math.sin(a) * rz * (1 + k)]; }));
+  parts.push(tube([[0, 1.46, 0], [0, 1.52, 0.008], [0, 1.58, 0.012]], [[0, 0.064], [1, 0.054]], 16, 6));
+  parts.push(surface(40, 30, (u, v) => { const a = u * Math.PI * 2, b = v * Math.PI, y = -Math.cos(b), r = Math.sin(b), x = Math.cos(a) * r, z = Math.sin(a) * r, q = Math.max(0, z), nose = 0.024 * Math.exp(-(x * x) / 0.018 - ((y + 0.08) ** 2) / 0.03) * q, brow = 0.008 * Math.exp(-((y - 0.2) ** 2) / 0.01) * q, jaw = 1 - 0.16 * Math.max(0, -y); return [x * 0.079 * jaw, 1.69 + y * 0.118, z * 0.098 + 0.01 + nose + brow]; }));
+  for (const s of [-1, 1]) parts.push(ball(0.022, s * 0.08, 1.685, 0, 0.4, 1.2, 0.8));
+  parts.push(ball(0.09, 0, 1.735, -0.012, 0.95, 0.95, 1.1));
+  if (cap) { parts.push(ball(0.1, 0, 1.75, 0, 0.95, 0.72, 1.12)); parts.push(new THREE.CylinderGeometry(0.075, 0.075, 0.01, 24, 1, false, -Math.PI / 2, Math.PI).translate(0, 1.745, 0.095)); }
+  const geo = mergeGeometries(parts.map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); return q; }));
+  geo.scale(height / 1.81, height / 1.81, height / 1.81); const m = new THREE.Mesh(geo, mat), g = new THREE.Group(); g.add(m); return g;
+}

@@ -1,7 +1,7 @@
 // Builds the OSM-derived world: ground, land areas, roads, generic buildings, trees.
 import * as THREE from 'three';
 import { Water } from 'three/addons/objects/Water.js';
-import { addDetail, facadePatch, lawnPatch, MIRROR_CLIP } from './materials.js';
+import { addDetail, facadePatch, lawnPatch, MIRROR_CLIP, limestone } from './materials.js';
 import { buildTrees } from './foliage.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
 import { OPEN, openRect, uSnap } from './windows.js';
@@ -449,7 +449,8 @@ export function buildWorld(data, T, scene, env) {
     mk(siding, new THREE.MeshStandardMaterial({ map: T.siding.map, normalMap: T.siding.normal, vertexColors: true, roughness: 0.85 }));
     const ROOF_SCAN = { slate: 'roof_slates_03', tile: 'clay_roof_tiles_02', shingle: 'grey_roof_01', flat: 'concrete_pavement' };
     for (const [k, gb] of Object.entries(roofs)) mk(gb, new THREE.MeshStandardMaterial(ROOF_SCAN[k] && S?.[ROOF_SCAN[k]] ? S.set(ROOF_SCAN[k], k === 'flat' ? 1.2 : 1, { vertexColors: true, color: 0xffffff }) : { map: T.roof[k].map, roughnessMap: T.roof[k].mask, normalMap: T.roof[k].normal, vertexColors: true, roughness: 1, metalness: k === 'lead' || k === 'copper' ? 0.35 : 0 }));
-    const trimM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+    const trimM = limestone(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
+    T.bareBrick = bare(buff, 0); T.bareBrick.side = THREE.DoubleSide;
     mk(trim, trimM, false); mk(doorB.trim, trimM);
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
     mk(doorB.glass, new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.05, metalness: 0.2, envMapIntensity: 1.6, side: THREE.DoubleSide }));

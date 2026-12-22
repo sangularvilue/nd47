@@ -30,6 +30,13 @@ export class Terrain {
     const i = r * this.W + c, d = this.d;
     return (d[i] * (1 - tx) + d[i + 1] * tx) * (1 - ty) + (d[i + this.W] * (1 - tx) + d[i + this.W + 1] * tx) * ty;
   }
+  // The Grotto is a vertical rock face. The smoothed 2 m grid turns it into a bank, so put the level court and the cut back.
+  cutGrotto() {
+    const floor = this.h(-104, 3);
+    for (let r = 0; r < this.H; r++) { const y = this.y0 + (r + 0.5) * this.cs; if (y < -7.5 || y > 16.5) continue;
+      for (let c = 0; c < this.W; c++) { const x = this.x0 + (c + 0.5) * this.cs; if (x < -110 || x > (y > -3.2 && y < 8.8 ? -91.5 : -96)) continue; const i = r * this.W + c; this.d[i] = Math.min(this.d[i], floor); } }
+    return floor;
+  }
   // Give every water body a level from its shoreline and carve a bed below it.
   carveWater(waterAreas) {
     for (const a of waterAreas) {

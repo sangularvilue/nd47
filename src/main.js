@@ -81,7 +81,7 @@ let world, L, people, hud, collider, grass, leaves, ezTrees, lib, gq, windows, w
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
   ['God Quad · Sacred Heart', [25, -170], [L.dome.x, L.dome.y]],
-  ['Basilica & Grotto', [L.grotto.x - 14, L.grotto.y + 12], [L.grotto.x, L.grotto.y]],
+  ['Basilica & Grotto', [L.grotto.x - 15, L.grotto.y + 2], [L.grotto.x, L.grotto.y - 1]],
   ["St. Mary's Lake", [-420, 60], [L.dome.x, L.dome.y]],
   ['Touchdown Jesus', [L.mural.x - 4, L.mural.y - 110], [L.mural.x, L.mural.y]],
   ['Hesburgh Library doors', [L.mural.x, L.mural.y - 14], [L.mural.x, L.mural.y]],
@@ -142,7 +142,7 @@ async function init() {
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
   const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-  TER.t = new Terrain(bin.buffer, data.bounds);
+  TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto();
   TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'));
   data.libDoor = libraryDoor(data);
   { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.35); }
@@ -281,7 +281,7 @@ const VIEWS = () => [
   ['Basilica of the Sacred Heart', [L.basilica.x - 60, 30, L.basilica.y - 70], [L.basilica.x, 40, L.basilica.y]],
   ['Touchdown Jesus', [L.mural.x - 20, 14, L.mural.y - 150], [L.mural.x, 38, L.mural.y]],
   ['Notre Dame Stadium', [L.stadium.x - 260, 140, L.stadium.y - 230], [L.stadium.x, 0, L.stadium.y]],
-  ['The Grotto', [L.grotto.x - 13, 3, L.grotto.y + 10], [L.grotto.x, 2.5, L.grotto.y]],
+  ['The Grotto', [L.grotto.x - 14, 2.4, L.grotto.y + 4], [L.grotto.x, 3, L.grotto.y - 1]],
   ["St. Mary's Lake", [-720, 16, -40], [L.dome.x, 30, L.dome.y]],
   ['Library Quad — DOE facility', [L.doe.x + 30, 50, L.doe.y - 90], [L.doe.x, 5, L.doe.y]],
   ['South Quad', [-360, 42, -300], [-60, 4, -330]],
@@ -301,7 +301,7 @@ const SHOTS = () => [
   [[-760, 12, -60], [-690, 13, -30], [L.dome.x, 34, L.dome.y], 30],
   [[L.stadium.x - 330, 95, L.stadium.y - 160], [L.stadium.x - 250, 80, L.stadium.y - 280], [L.stadium.x, 5, L.stadium.y], 34],
   [[L.basilica.x - 75, 4, L.basilica.y + 25], [L.basilica.x - 60, 6, L.basilica.y + 5], [L.basilica.x, 48, L.basilica.y], 40],
-  [[L.grotto.x - 16, 2.2, L.grotto.y + 14], [L.grotto.x - 11, 2.4, L.grotto.y + 9], [L.grotto.x, 2.8, L.grotto.y], 42],
+  [[L.grotto.x - 18, 2.2, L.grotto.y + 6], [L.grotto.x - 12, 2.2, L.grotto.y + 3], [L.grotto.x, 2.8, L.grotto.y], 42],
 ];
 const tmpV = new THREE.Vector3();
 function loop() {

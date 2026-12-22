@@ -46,7 +46,7 @@ export async function prepareGodQuad(data) {
     if (run.length > 1) roads.push({ ...r, p: run, gq: g });
   }
   data.roads = roads;
-  data.areas = data.areas.filter((a) => !(['plaza', 'paved'].includes(a.t) && a.o.filter((p) => inGQ(p[0], p[1])).length > a.o.length / 2));
+  data.areas = data.areas.filter((a) => !(['plaza', 'paved'].includes(a.t) && Math.hypot(a.o[0][0] + 108.9, a.o[0][1] + 7.3) > 2 && a.o.filter((p) => inGQ(p[0], p[1])).length > a.o.length / 2));
   data.props = data.props.filter((p) => !(['bench', 'lamp', 'street_lamp', 'bicycle_parking', 'waste_basket'].includes(p.k) && inGQ(p.x, p.y)));
   data.barriers = data.barriers.filter((b) => !b.p.every((p) => inGQ(p[0], p[1])));
   // the quad's own tree list: LiDAR stems with species; heights from the survey where the same tree is there

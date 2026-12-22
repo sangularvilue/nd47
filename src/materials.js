@@ -197,3 +197,26 @@ export function lawnPatch(mat, amount = 1) {
       }`);
   });
 }
+
+// Weathered limestone without UVs: bedding, blotches, fine grain and rain streaks under ledges, all from world position.
+export function limestone(mat) {
+  return patch(mat, 'limestone', (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLsP;').replace('#include <fog_vertex>', `#include <fog_vertex>
+      { vec4 q = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        q = instanceMatrix * q;
+      #endif
+        vLsP = (modelMatrix * q).xyz; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vLsP;
+      float lsH(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+      float lsN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(lsH(i), lsH(i + vec3(1, 0, 0)), f.x), mix(lsH(i + vec3(0, 1, 0)), lsH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(lsH(i + vec3(0, 0, 1)), lsH(i + vec3(1, 0, 1)), f.x), mix(lsH(i + vec3(0, 1, 1)), lsH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float dL = length(vLsP - cameraPosition), nr = 1.0 - smoothstep(12.0, 45.0, dL), md = 1.0 - smoothstep(60.0, 220.0, dL);
+        vec3 lp = mod(vLsP, 512.0);
+        float bl = lsN(lp * 0.9) * 0.6 + lsN(lp * 3.7) * 0.4, st = lsN(vec3(lp.x * 7.0, lp.y * 0.7, lp.z * 7.0)), gr = lsN(lp * 38.0) * 0.6 + lsN(lp * 95.0) * 0.4;
+        diffuseColor.rgb *= 1.0 + md * ((bl - 0.5) * 0.3 - smoothstep(0.55, 0.95, st) * 0.16) + nr * (gr - 0.5) * 0.26;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.03, 1.0, 0.94), bl * md); }`);
+  });
+}

@@ -2,7 +2,7 @@
 // out and an instanced unit (recessed glass, mullions, sash bars, reveals, sill, hood mould) stands in the hole.
 // Wall shader and instance list use the same rule on the same snapshot of the camera position, so they always agree.
 import * as THREE from 'three';
-import { patch, ROOM_GLSL } from './materials.js';
+import { patch, ROOM_GLSL, limestone } from './materials.js';
 
 const PX = 512;
 // opening in facade-texture pixels (y down): [x0, y0, x1, y1, arch rise]; must match src/pbr.js
@@ -100,7 +100,7 @@ function glassMaterial(kind) {
 // cells: { k: facade kind, x, y, z: lower left corner, dx, dz: direction along the wall, sx, sy: stretch to the real bay, cx, cy, cz: centre }
 export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = null, cast = false }) {
   const kinds = [0, 7, 8], kits = {}, N = cells.length;
-  const stoneM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) }), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
+  const stoneM = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) })), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
   for (const k of kinds) {
     const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
     im[1].instanceMatrix = im[2].instanceMatrix = im[0].instanceMatrix; kits[k] = im;

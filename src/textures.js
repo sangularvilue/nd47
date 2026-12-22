@@ -128,38 +128,46 @@ function crowdTex() {
 }
 // "Word of Life" mosaic (134 ft tall, south face of the library tower) — a stylised homage, not a copy.
 function muralTex() {
-  const W = 512, Hh = 1024; const [c, g] = canvas(W, Hh);
-  const stones = ['#b98f63', '#8c6a4f', '#d2b48c', '#6e4a36', '#a0522d', '#c9a67a', '#4b5d6b', '#8b9aa3', '#e2cfa8', '#5c3b2a'];
-  for (let y = 0; y < Hh; y += 8) for (let x = 0; x < W; x += 8) { g.fillStyle = stones[(rnd() * stones.length) | 0]; g.fillRect(x + 0.5, y + 0.5, 7, 7); }
-  // rows of saints/scholars in the lower two thirds
-  for (let row = 0; row < 5; row++) {
-    const y = 520 + row * 95;
-    for (let i = 0; i < 9; i++) {
-      const x = 30 + i * 55 + (row % 2) * 22;
-      g.fillStyle = ['#7a2c1c', '#2c4a6e', '#556b2f', '#5a3a6e', '#8c6d1f'][(i + row) % 5];
-      g.beginPath(); g.moveTo(x, y + 80); g.lineTo(x + 14, y + 18); g.lineTo(x + 28, y + 80); g.fill();
-      g.fillStyle = '#d8b48a'; g.beginPath(); g.arc(x + 14, y + 12, 9, 0, 7); g.fill();
-      g.strokeStyle = '#e8c547'; g.lineWidth = 2; g.beginPath(); g.arc(x + 14, y + 12, 13, 0, 7); g.stroke();
+  const W = 1024, Hh = 2048; const [c, g] = canvas(W, Hh), pick = (a) => a[(rnd() * a.length) | 0];
+  const poly = (f, ...p) => { g.fillStyle = f; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+  // field: angular shards of tan, rust and slate running outward from the risen figure
+  g.fillStyle = '#9a7c58'; g.fillRect(0, 0, W, Hh);
+  for (let i = 0; i < 1500; i++) { const x = rnd() * W, y = rnd() * Hh, a = Math.atan2(y - 420, x - 512) + (rnd() - 0.5) * 0.5, l = 40 + rnd() * 110, w = 8 + rnd() * 26, dx = Math.cos(a), dy = Math.sin(a); poly(pick(['#b98f63', '#a88256', '#c7a779', '#8a6648', '#d1b88c', '#7b5a44', '#98714b', '#6f7b80', '#b0a184']), [x, y], [x + dx * l - dy * w, y + dy * l + dx * w], [x + dx * l * 1.3, y + dy * l * 1.3], [x + dx * l * 0.6 + dy * w, y + dy * l * 0.6 - dx * w]); }
+  // the cross behind Him and the rings of light
+  poly('#6b4a35', [482, 0], [548, 0], [556, 1080], [474, 1080]); poly('#6b4a35', [90, 330], [934, 330], [934, 392], [90, 392]);
+  for (const [r, col] of [[330, '#d9c08e'], [285, '#c3a067'], [236, '#e2cf9f'], [180, '#d0ab63']]) { g.strokeStyle = col; g.lineWidth = 17; g.setLineDash([58, 9, 26, 9]); g.beginPath(); g.arc(512, 330, r, 0, 7); g.stroke(); } g.setLineDash([]);
+  // the assembly: robed figures in overlapping rows, each with a shaded side, a book or scroll, and a nimbus
+  const robe = [['#80503f', '#5f3a2d'], ['#56646f', '#414d57'], ['#6b7056', '#50543f'], ['#6a5a66', '#50434d'], ['#927b4c', '#6f5d3a'], ['#a9987a', '#82745b'], ['#6d5644', '#4f3e31'], ['#4a6a6c', '#334b4d']];
+  for (let row = 0; row < 7; row++) {
+    const n = 9 + row, y = 840 + row * 168, s = 1.1 - row * 0.02;
+    for (let i = 0; i < n; i++) {
+      const x = ((i + (row % 2 ? 0.1 : 0.55)) / n) * W + (rnd() - 0.5) * 16, yy = y + Math.abs(i - (n - 1) / 2) * (row < 3 ? -14 : -4) + rnd() * 18; if (row < 1 && Math.abs(x - 512) < 175) continue;
+      const [a, b2] = pick(robe), w = 40 * s, h = 235, skin = pick(['#d2a67c', '#b98a62', '#c79a70', '#8f6447']);
+      poly(a, [x - w * 0.55, yy + 42], [x + w * 0.55, yy + 42], [x + w * 1.05, yy + 110], [x + w * 0.95, yy + h], [x - w * 0.95, yy + h], [x - w * 1.05, yy + 110]); poly(b2, [x + 4, yy + 42], [x + w * 0.55, yy + 42], [x + w * 1.05, yy + 110], [x + w * 0.95, yy + h], [x + 14, yy + h]);
+      for (let f = -2; f <= 2; f++) { g.strokeStyle = f % 2 ? b2 : '#d8c9a4'; g.lineWidth = f % 2 ? 4 : 2; g.beginPath(); g.moveTo(x + f * 9, yy + 66); g.lineTo(x + f * 15, yy + h); g.stroke(); }
+      g.strokeStyle = '#d9b75a'; g.lineWidth = 5; g.beginPath(); g.arc(x, yy + 20, 27, 0, 7); g.stroke(); g.fillStyle = skin; g.beginPath(); g.ellipse(x, yy + 22, 14, 19, 0, 0, 7); g.fill(); g.fillStyle = pick(['#3b2a20', '#55402e', '#8a8377', '#241c17']); g.beginPath(); g.ellipse(x, yy + 11, 16, 11, 0, Math.PI, 0); g.fill(); if (rnd() < 0.55) { g.beginPath(); g.ellipse(x, yy + 36, 11, 9, 0, 0, Math.PI); g.fill(); }
+      if (rnd() < 0.5) { poly('#e4d6b2', [x - 20, yy + 92], [x + 10, yy + 86], [x + 14, yy + 124], [x - 16, yy + 130]); g.fillStyle = skin; g.beginPath(); g.arc(x + 13, yy + 112, 8, 0, 7); g.fill(); }
     }
   }
-  // central risen Christ with raised arms
-  g.fillStyle = '#efe6d2'; g.beginPath(); g.moveTo(206, 520); g.lineTo(226, 170); g.lineTo(286, 170); g.lineTo(306, 520); g.fill();
-  g.strokeStyle = '#efe6d2'; g.lineWidth = 34; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(236, 190); g.lineTo(150, 110); g.lineTo(120, 30); g.stroke();
-  g.beginPath(); g.moveTo(276, 190); g.lineTo(362, 110); g.lineTo(392, 30); g.stroke();
-  g.fillStyle = '#d4a979'; g.beginPath(); g.arc(256, 140, 30, 0, 7); g.fill();
-  g.strokeStyle = '#e8c547'; g.lineWidth = 8; g.beginPath(); g.arc(256, 140, 46, 0, 7); g.stroke();
-  // pixelate the drawn figures into mosaic tesserae
-  const img = g.getImageData(0, 0, W, Hh), d = img.data;
-  for (let y = 0; y < Hh; y += 8) for (let x = 0; x < W; x += 8) {
-    const i = (y * W + x) * 4; const j = (rnd() - 0.5) * 30;
-    for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 8; xx++) {
-      const k = ((y + yy) * W + x + xx) * 4;
-      if (xx === 7 || yy === 7) { d[k] *= 0.6; d[k + 1] *= 0.6; d[k + 2] *= 0.6; continue; }
-      d[k] = d[i] + j; d[k + 1] = d[i + 1] + j; d[k + 2] = d[i + 2] + j;
-    }
+  // Christ the Teacher, arms raised
+  const RB = '#eadfc4', SH = '#c4b48f', DK = '#9d8a66';
+  poly(RB, [440, 300], [584, 300], [606, 520], [650, 1090], [374, 1090], [418, 520]); poly(SH, [530, 300], [584, 300], [606, 520], [650, 1090], [560, 1090]);
+  poly(RB, [446, 312], [470, 420], [352, 318], [252, 172], [262, 118], [318, 150], [372, 232]); poly(SH, [470, 420], [352, 318], [252, 172], [296, 236], [362, 300]);
+  poly(RB, [578, 312], [554, 420], [672, 318], [772, 172], [762, 118], [706, 150], [652, 232]); poly(SH, [554, 420], [672, 318], [772, 172], [728, 236], [662, 300]);
+  for (const f of [-92, -58, -26, 8, 42, 78, 108]) { g.strokeStyle = f % 4 ? DK : '#f5eddb'; g.lineWidth = 6; g.beginPath(); g.moveTo(512 + f * 0.45, 400); g.quadraticCurveTo(512 + f * 0.8, 700, 512 + f * 1.15, 1088); g.stroke(); }
+  poly('#a8472f', [444, 306], [500, 300], [560, 560], [586, 1000], [530, 1010], [506, 600]); 
+  for (const s of [-1, 1]) { g.fillStyle = '#cf9f74'; g.beginPath(); g.ellipse(512 + s * 252, 98, 22, 38, s * 0.25, 0, 7); g.fill(); for (let k = -2; k <= 2; k++) { g.strokeStyle = '#cf9f74'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(512 + s * 254 + k * 8, 78); g.lineTo(512 + s * 258 + k * 13, 30 + Math.abs(k) * 8); g.stroke(); } }
+  g.fillStyle = '#e3c063'; g.beginPath(); g.arc(512, 212, 92, 0, 7); g.fill(); g.strokeStyle = '#b8913c'; g.lineWidth = 7; g.stroke();
+  g.fillStyle = '#4a3023'; g.beginPath(); g.ellipse(512, 214, 46, 66, 0, 0, 7); g.fill(); g.fillRect(470, 220, 84, 74); g.fillStyle = '#d3a57a'; g.beginPath(); g.ellipse(512, 220, 33, 50, 0, 0, 7); g.fill(); g.fillStyle = '#b98860'; g.beginPath(); g.ellipse(528, 224, 17, 46, 0, 0, 7); g.fill();
+  g.fillStyle = '#4a3023'; g.beginPath(); g.ellipse(512, 262, 28, 26, 0, 0, Math.PI); g.fill(); g.fillRect(488, 208, 16, 5); g.fillRect(520, 208, 16, 5); g.fillRect(500, 250, 24, 5);
+  // cut into granite: irregular stones about 15 cm across, thin joints, and the seams of the hung panels
+  const img = g.getImageData(0, 0, W, Hh), d = img.data, src = new Uint8ClampedArray(d);
+  for (let y = 0; y < Hh; y += 6) for (let x = 0, k = 0; x < W; k++) {
+    const w = 5 + ((rnd() * 7) | 0), ii = (Math.min(Hh - 1, y + 3) * W + Math.min(W - 1, x + (w >> 1))) * 4, j = (rnd() - 0.5) * 34, warm = (rnd() - 0.5) * 10;
+    for (let yy = 0; yy < 6 && y + yy < Hh; yy++) for (let xx = 0; xx < w && x + xx < W; xx++) { const q = ((y + yy) * W + x + xx) * 4, e = xx === w - 1 || yy === 5 ? 0.72 : 1; d[q] = (src[ii] + j + warm) * e; d[q + 1] = (src[ii + 1] + j) * e; d[q + 2] = (src[ii + 2] + j - warm) * e; }
+    x += w;
   }
-  g.putImageData(img, 0, 0);
+  g.putImageData(img, 0, 0); g.fillStyle = 'rgba(40,32,26,0.5)'; for (let y = 0; y < Hh; y += 114) g.fillRect(0, y, W, 2); for (let x = 0; x < W; x += 170) g.fillRect(x, 0, 2, Hh);
   return tex(c, { repeat: false });
 }
 function waterNormals() {
