@@ -1,5 +1,6 @@
 // Shader patching that composes with CSM, plus the bespoke facade / detail / wind patches.
 import * as THREE from 'three';
+import { BRICK_GLSL, GLASS_GLSL, ROOM_GLSL, brickUniforms, glassUniforms } from './masonry.js';
 
 // Mirror clip plane shared by every material: parked far away, moved to the water surface only while the lake reflection renders.
 export const MIRROR_CLIP = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6);
@@ -59,104 +60,73 @@ function worldVaryings(sh) {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + WORLD_VARY_V);
 }
 
-// Interior-mapped rooms, shared by the painted facades and the real window units (needs `uniform vec3 uCell`)
-export const ROOM_GLSL = `
-      float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-      vec3 roomColor(vec2 uv, vec3 V, vec3 N, float seed) {
-        vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N));
-        vec3 rd = vec3(dot(V, T) / uCell.x, V.y / uCell.y, max(dot(V, -N), 1e-3) / uCell.z);
-        rd = sign(rd) * max(abs(rd), vec3(1e-4));
-        vec2 cell = floor(uv) + seed;
-        vec3 ro = vec3(fract(uv), 0.0);
-        vec3 tt = (step(0.0, rd) - ro) / rd;
-        float t = min(min(tt.x, tt.y), tt.z);
-        vec3 hp = ro + rd * t;
-        float r = h21(cell), r2 = h21(cell * 1.73 + 4.1), r3 = h21(cell * 0.61 + 9.7);
-        float lit = step(0.42, r);
-        vec3 wall = mix(vec3(0.62, 0.57, 0.48), vec3(0.72, 0.72, 0.7), r2);
-        if (r3 > 0.85) wall = vec3(0.35, 0.42, 0.52);
-        vec3 col;
-        if (t == tt.z) {
-          col = wall * 0.95;
-          if (hp.y < 0.28 && abs(hp.x - 0.5 + (r2 - 0.5) * 0.3) < 0.28) col = vec3(0.18, 0.13, 0.09);      // desk / bed
-          if (hp.y > 0.42 && hp.y < 0.78 && abs(hp.x - 0.25 - r3 * 0.5) < 0.12) col = mix(vec3(0.1, 0.1, 0.12), vec3(0.8, 0.7, 0.3), step(0.5, r2)); // screen / poster
-          if (r3 < 0.25 && hp.y > 0.2 && hp.y < 0.9 && abs(hp.x - 0.82) < 0.08) col = vec3(0.07, 0.1, 0.25); // ND flag / door
-        } else if (t == tt.y) {
-          if (rd.y > 0.0) { col = vec3(0.86); vec2 q = abs(hp.xz - 0.5); if (q.x < 0.22 && q.y < 0.18) col = mix(vec3(0.5), vec3(2.2, 2.05, 1.8), lit); }
-          else col = mix(vec3(0.22, 0.17, 0.12), vec3(0.35, 0.33, 0.32), r3);
-        } else col = wall * 0.8;
-        col *= 1.0 - hp.z * 0.45;
-        vec3 light = mix(vec3(0.06, 0.07, 0.08), vec3(1.0, 0.86, 0.68), lit);
-        vec3 res = col * light;
-        // blinds / curtains dropping from the top
-        float cover = step(0.55, r2) * (0.15 + 0.7 * h21(cell + 3.1));
-        if (ro.y > 1.0 - cover) res = mix(vec3(0.7, 0.66, 0.58), vec3(0.2, 0.25, 0.4), step(0.8, r3)) * (0.35 + 0.65 * lit) * (0.85 + 0.15 * step(0.5, fract(ro.y * 38.0)));
-        return res;
-      }`;
-
-// Facade: interior-mapped rooms behind glass, limestone base course, ground grime.
-// Mask texture (roughnessMap): R = glass, G = roughness.
-export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, interior = 1, key, brick = null, lime = null, open = null, snap = null }) {
+// Facade: brick laid by the shader, scanned limestone, interior-mapped rooms behind reflecting glass, weather.
+// Mask texture (roughnessMap): R = glass, G = roughness, B = 1 brick, 0.5 limestone.
+export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, brick, lime = null, open = null, snap = null }) {
   return patch(mat, 'facade' + key, (sh) => {
     worldVaryings(sh);
     sh.uniforms.uCell = { value: new THREE.Vector3(bay, floor, depth) };
     sh.uniforms.uStone = { value: stone };
-    sh.uniforms.uInterior = { value: interior };
     sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB;
-    if (open) {
-      sh.uniforms.uOpen = { value: new THREE.Vector4(...open) }; sh.uniforms.uArch = { value: open[4] }; sh.uniforms.uSnap = snap;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aOrg, aDir; attribute vec2 aSpan; varying vec4 vOrg, vDir; varying vec2 vSpan;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vOrg = aOrg; vDir = aDir; vSpan = aSpan;');
-    }
-    const scanU = (p, s) => { sh.uniforms[p + 'D'] = { value: s?.scan.map || null }; sh.uniforms[p + 'N'] = { value: s?.scan.normal || null }; sh.uniforms[p + 'R'] = { value: s?.scan.rough || null }; sh.uniforms[p + 'K'] = { value: s ? s.tint.clone().multiply(new THREE.Color(1 / Math.max(s.scan.avg.r, 0.02), 1 / Math.max(s.scan.avg.g, 0.02), 1 / Math.max(s.scan.avg.b, 0.02))) : new THREE.Color(1, 1, 1) }; sh.uniforms[p + 'T'] = { value: s ? s.tile : 1 }; };
-    scanU('uBk', brick); scanU('uLs', lime);
-    sh.uniforms.uHasBk = { value: brick ? 1 : 0 }; sh.uniforms.uHasLs = { value: lime ? 1 : 0 };
+    brickUniforms(sh, brick.color, brick.blend); glassUniforms(sh);
+    sh.uniforms.uRect = { value: open ? new THREE.Vector4(open[0], open[1], open[2], open[3]) : new THREE.Vector4(0.15, 0.2, 0.85, 0.85) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aOrg, aDir; attribute vec2 aSpan; varying vec4 vOrg, vDir; varying vec2 vSpan;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vOrg = aOrg; vDir = aDir; vSpan = aSpan;');
+    if (open) { sh.uniforms.uOpen = { value: new THREE.Vector4(...open) }; sh.uniforms.uArch = { value: open[4] }; sh.uniforms.uSnap = snap; }
+    sh.uniforms.uLsD = { value: lime?.scan.map || null }; sh.uniforms.uLsN = { value: lime?.scan.normal || null }; sh.uniforms.uLsT = { value: lime ? lime.tile : 1 }; sh.uniforms.uHasLs = { value: lime ? 1 : 0 };
+    sh.uniforms.uLsK = { value: lime ? lime.tint.clone().multiply(new THREE.Color(1 / Math.max(lime.scan.avg.r, 0.02), 1 / Math.max(lime.scan.avg.g, 0.02), 1 / Math.max(lime.scan.avg.b, 0.02))) : new THREE.Color(1, 1, 1) };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D uBkD, uBkN, uBkR, uLsD, uLsN, uLsR; uniform vec3 uBkK, uLsK; uniform float uBkT, uLsT, uHasBk, uHasLs;
-      ${open ? 'uniform vec4 uOpen, uSnap; uniform float uArch; varying vec4 vOrg, vDir; varying vec2 vSpan;' : ''}
-      uniform vec3 uCell; uniform float uStone; uniform float uInterior; uniform sampler2D uTerr; uniform vec4 uTB;
-` + ROOM_GLSL);
+      uniform sampler2D uLsD, uLsN; uniform vec3 uLsK; uniform float uLsT, uHasLs; uniform vec4 uRect;
+      varying vec4 vOrg, vDir; varying vec2 vSpan;
+      ${open ? 'uniform vec4 uOpen, uSnap; uniform float uArch;' : ''}
+      uniform vec3 uCell; uniform float uStone; uniform sampler2D uTerr; uniform vec4 uTB;
+` + BRICK_GLSL + GLASS_GLSL + ROOM_GLSL);
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       vec4 fMask = texture2D(roughnessMap, vRoughnessMapUv);
+      vec2 fc = floor(vRoughnessMapUv), fr = vRoughnessMapUv - fc; vec3 wn = normalize(vWNrm); bool framed = ${open ? 'vDir.w > 0.0' : 'false'};
+      vec2 wUv = framed ? vec2(vRoughnessMapUv.x * vOrg.w, vWPos.y) : vRoughnessMapUv * uCell.xy;      // metres along the wall and up it
+      bool whole = false; float seed = floor(dot(vColor, vec3(13.1, 7.7, 3.3)) * 24.0 + 0.5);
       ${open ? `
-      if (vDir.w > 0.0) {
+      if (framed) {
         // aOrg = wall start (x, height, z) + bay width; aDir = direction (x, z), 0, floor height; aSpan = wall bottom and top
-        vec2 fc = floor(vRoughnessMapUv), fr = vRoughnessMapUv - fc; float y0 = vOrg.y + fc.y * vDir.w;
-        bool whole = y0 + uOpen.y * vDir.w > vSpan.x + 0.1 && y0 + (uOpen.w + uArch) * vDir.w < vSpan.y - 0.1;
+        float y0 = vOrg.y + fc.y * vDir.w; seed = winSeed(vec3(vOrg.x + vDir.x * fc.x * vOrg.w, y0, vOrg.z + vDir.y * fc.x * vOrg.w));
+        whole = y0 + uOpen.y * vDir.w > vSpan.x + 0.1 && y0 + (uOpen.w + uArch) * vDir.w < vSpan.y - 0.1;
         if (!whole) fMask = vec4(0.0, 0.9, 1.0, 1.0);                       // no half windows: brick instead
         else {
           float mid = (fc.x + 0.5) * vOrg.w; vec3 cc = vec3(vOrg.x + vDir.x * mid, y0 + 0.5 * vDir.w, vOrg.z + vDir.y * mid);
           if (distance(cc, uSnap.xyz) < uSnap.w && fr.x > uOpen.x + 0.003 && fr.x < uOpen.z - 0.003 && fr.y > uOpen.y + 0.003) { float t = (fr.x - uOpen.x) / (uOpen.z - uOpen.x); if (fr.y < uOpen.w - 0.003 + uArch * 4.0 * t * (1.0 - t)) discard; }
         }
       }` : ''}
-      float win = fMask.r;
-      // scanned materials: brick where mask.b ≈ 1, limestone where ≈ 0.5 (world-metre UVs)
-      vec2 wUv = vRoughnessMapUv * uCell.xy;
-      float isBk = step(0.75, fMask.b) * uHasBk, isLs = step(0.3, fMask.b) * (1.0 - step(0.75, fMask.b)) * uHasLs;
-      vec2 bkUv = wUv / uBkT, lsUv = wUv / uLsT;
-      if (isBk > 0.5) diffuseColor.rgb = vColor * uBkK * texture2D(uBkD, bkUv).rgb;
-      else if (isLs > 0.5) diffuseColor.rgb = vColor * uLsK * texture2D(uLsD, lsUv).rgb;
-      vec3 roomCol = vec3(0.0);
-      float cellPx = max(length(fwidth(vRoughnessMapUv)), 1e-4);
-      float detailK = 1.0 - smoothstep(0.08, 0.35, cellPx);
-      if (win > 0.02 && uInterior > 0.5) {
-        vec3 V = normalize(vWPos - cameraPosition);
-        vec3 rc = detailK > 0.01 ? roomColor(vRoughnessMapUv, V, normalize(vWNrm), floor(dot(vColor, vec3(13.1, 7.7, 3.3)) * 24.0 + 0.5)) : vec3(0.0);
-        roomCol = mix(vec3(0.09, 0.08, 0.07), rc, detailK);
+      float win = fMask.r, isBk = step(0.75, fMask.b), isLs = step(0.3, fMask.b) * (1.0 - isBk) * uHasLs, gy = vWPos.y - texture2D(uTerr, (vec2(vWPos.x, -vWPos.z) - uTB.xy) / uTB.zw).r;
+      if (uStone > 0.5 && framed && vWPos.y - vOrg.y < 0.93) { isLs = uHasLs; isBk = 0.0; }           // limestone base course
+      vec2 lsUv = wUv / uLsT; float qJ = 1.0;
+      if (framed && vDir.z > 0.5) { // limestone quoins at the outside corners, long and short by turns
+        float code = floor(vDir.z / 1000.0 + 1e-4), len = vDir.z - code * 1000.0, qh = (vWPos.y - vOrg.y - 1.06) / 0.4064, d0 = mod(code, 2.0) > 0.5 ? wUv.x : 99.0, d1 = code > 1.5 ? len - wUv.x : 99.0, d = min(d0, d1), odd = mod(floor(qh), 2.0), lq = mix(0.32, 0.56, d0 < d1 ? odd : 1.0 - odd);
+        if (qh > 0.0 && len > 3.0 && d < lq) { isLs = uHasLs; isBk = 0.0; win = 0.0; float e = min(min(fract(qh), 1.0 - fract(qh)) * 0.4064, lq - d); qJ = mix(1.0, 0.62, (1.0 - smoothstep(0.004, 0.010, e)) * (1.0 - smoothstep(0.004, 0.03, fwidth(wUv.x)))) * (0.90 + 0.18 * mH(vec2(floor(qh), code + 7.0))); }
+      } vec3 nbN = vec3(0.5, 0.5, 1.0), wallC = diffuseColor.rgb;
+      if (isBk > 0.5) wallC = nbAlbedo(wUv, floor(vOrg.xz), nbN); else if (isLs > 0.5) wallC = uLsK * texture2D(uLsD, qJ == 1.0 ? lsUv : lsUv * 0.31 + 0.13).rgb * qJ;
+      wallC *= isLs > 0.5 ? vec3(1.0) : vColor;
+      if (win < 0.98) {
+        wallC = nbWeather(wallC, vWPos, wn, gy);
+        if (whole) { // run-off from the ends of the sill, dust washed off its face
+          float d = (uRect.y - fr.y) * vDir.w, sx = min(abs(fr.x - uRect.x + 0.03), abs(fr.x - uRect.z - 0.03)) * vOrg.w, inn = step(uRect.x - 0.05, fr.x) * step(fr.x, uRect.z + 0.05);
+          if (d > 0.12) wallC *= 1.0 - exp(-(d - 0.12) * 0.95) * (0.30 * exp(-sx * sx * 60.0) + 0.24 * inn * smoothstep(0.35, 0.8, mN(vec2(wUv.x * 9.0, wUv.y * 0.5 + fc.x * 3.0)))); }
+        if (framed && isBk > 0.5) { float top = vSpan.y - vWPos.y; wallC *= 1.0 - 0.30 * exp(-max(top, 0.0) * 1.7) * (0.55 + 0.45 * mN(vec2(wUv.x * 2.3, 1.0))); }  // soot and shade under the eaves
       }
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.014, 0.016), win);
-      // limestone base course + ground grime
-      float gy = vWPos.y - texture2D(uTerr, (vec2(vWPos.x, -vWPos.z) - uTB.xy) / uTB.zw).r;
-      if (uStone > 0.5 && gy < 0.95 && abs(vWNrm.y) < 0.5) {
-        float n = h21(floor(vWPos.xz * 3.0)) * 0.06;
-        diffuseColor.rgb = vec3(0.55, 0.51, 0.43) - n * 0.7 - step(0.9, gy) * 0.05;
+      diffuseColor.rgb = wallC;
+      vec3 roomCol = vec3(0.0); vec4 cover = vec4(0.0);
+      if (win > 0.02) {
+        vec2 px = fwidth(vRoughnessMapUv); float cellPx = max(length(px), 1e-4), fine = 1.0 - smoothstep(0.008, 0.03, cellPx), far = smoothstep(0.35, 1.2, cellPx);
+        roomLook(framed ? fr : vRoughnessMapUv, normalize(vWPos - cameraPosition), wn, seed, uRect, fine, roomCol, cover);
+        roomCol = mix(roomCol, vec3(0.05), far); cover = mix(cover, vec4(0.30, 0.29, 0.26, 0.35), far);
       }
-      diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(0.0, 2.2, gy));`);
+      diffuseColor.rgb = mix(diffuseColor.rgb, cover.rgb * cover.a, win);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += roomCol * win * 0.55;`);
-    sh.fragmentShader = sh.fragmentShader.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
-      'vec3 mapN = (isBk > 0.5 ? texture2D(uBkN, bkUv).xyz : isLs > 0.5 ? texture2D(uLsN, lsUv).xyz : texture2D( normalMap, vNormalMapUv ).xyz) * 2.0 - 1.0;')
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        if (isBk > 0.5) roughnessFactor = texture2D(uBkR, bkUv).g; else if (isLs > 0.5) roughnessFactor = texture2D(uLsR, lsUv).g;`);
+      if (win > 0.02) { vec4 gl = glassLook(normalize(vWPos - cameraPosition), paneN); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * win; }`)
+      .replace('#include <normal_fragment_maps>', `
+        vec3 mapN; if (isBk > 0.5) { mapN.xy = nbN.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); } else mapN = (isLs > 0.5 ? texture2D(uLsN, lsUv).xyz : texture2D(normalMap, vNormalMapUv).xyz) * 2.0 - 1.0;
+        normal = normalize(tbn * mapN); vec3 paneN = wn;
+        if (win > 0.02) { vec2 pane = floor(fr * vec2(6.0, 9.0)) + fc * 7.0 + floor(vOrg.xz); paneN = paneNormal(vWPos, wn, vec2(mH(pane), mH(pane + 5.3)) * 2.0 - 1.0, 1.0); normal = normalize(mix(normal, (viewMatrix * vec4(paneN, 0.0)).xyz, win)); }`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = isBk > 0.5 ? mix(0.97, 0.86, nbN.z) : isLs > 0.5 ? 0.86 : fMask.g;`);
   });
 }
 
@@ -208,7 +178,7 @@ export function limestone(mat) {
       #endif
         vLsP = (modelMatrix * q).xyz; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vLsP;
+      varying vec3 vLsP; float lsBump = 0.0;
       float lsH(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
       float lsN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(mix(lsH(i), lsH(i + vec3(1, 0, 0)), f.x), mix(lsH(i + vec3(0, 1, 0)), lsH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(lsH(i + vec3(0, 0, 1)), lsH(i + vec3(1, 0, 1)), f.x), mix(lsH(i + vec3(0, 1, 1)), lsH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
@@ -217,7 +187,13 @@ export function limestone(mat) {
         vec3 lp = mod(vLsP, 512.0);
         float bl = lsN(lp * 0.9) * 0.6 + lsN(lp * 3.7) * 0.4, st = lsN(vec3(lp.x * 7.0, lp.y * 0.7, lp.z * 7.0)), gr = lsN(lp * 38.0) * 0.6 + lsN(lp * 95.0) * 0.4;
         diffuseColor.rgb *= 1.0 + md * ((bl - 0.5) * 0.3 - smoothstep(0.55, 0.95, st) * 0.16) + nr * (gr - 0.5) * 0.26;
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.03, 1.0, 0.94), bl * md); }`);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, 1.0, 0.90), bl * md);
+        float li = smoothstep(0.66, 0.80, lsN(lp * 2.3 + 50.0)) * smoothstep(0.45, 0.7, lsN(lp * 19.0)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.65, 0.56), li * md * 0.55); // lichen and soot in the hollows
+        lsBump = nr > 0.0 ? (gr * 0.0011 + lsN(vec3(lp.x + lp.z, lp.y, lp.z - lp.x) * vec3(17.0, 230.0, 17.0)) * 0.0007) * nr : 0.0; }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { // drove marks and open grain catch raking light
+        vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
+        vec3 gd = sign(det) * (dFdx(lsBump) * r1 + dFdy(lsBump) * r2); normal = normalize(abs(det) * normal + gd * 1.4); }`);
   });
 }
 

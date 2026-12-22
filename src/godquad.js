@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
+import { brickSkin, roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
 
@@ -120,17 +121,37 @@ function basePatch(mat, key, weather) {
   });
 }
 
+// Glazing of the hand-built halls: the same reflections and rooms as everywhere else. Stained glass is dark from outside, each quarry set a hair differently.
+function hallGlass(mat, c, stained) {
+  return patch(mat, 'hallglass' + c, (sh) => {
+    glassUniforms(sh); sh.uniforms.uCell = { value: new THREE.Vector3(3.1, 4.3, 6) };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uCell;' + GLASS_GLSL + ROOM_GLSL)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 gV = normalize(vGP - cameraPosition), gW = normalize(vGN), roomCol = vec3(0.0); vec4 cover = vec4(0.0); vec2 gw = vec2(dot(vGP.xz, vec2(gW.z, -gW.x)), vGP.y);
+        ${stained ? 'diffuseColor.rgb *= 0.30;' : `roomLook(gw / uCell.xy, gV, gW, floor(dot(gW.xz, vec2(7.0, 13.0)) + 0.5), vec4(0.0, 0.0, 1.0, 1.0), 0.0, roomCol, cover); cover *= step(0.5, mH(floor(gw / uCell.xy) + 3.0)) * step(0.2, abs(fract(gw.x / uCell.x) - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb * 0.2, cover.rgb, cover.a);`}`)
+      .replace('#include <normal_fragment_maps>', `vec2 pane = floor(gw * ${stained ? 'vec2(3.3, 3.3)' : 'vec2(1.9, 1.1)'}); vec3 paneN = abs(gW.y) < 0.5 ? paneNormal(vGP, gW, (vec2(mH(pane), mH(pane + 5.3)) * 2.0 - 1.0) * ${stained ? '3.0' : '1.0'}, 1.2) : gW; normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec4 gl = glassLook(gV, paneN); totalEmissiveRadiance += roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a${stained ? ' * 0.8' : ''};`);
+  });
+}
+
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn, leafTex }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
   const mk = async (c) => {
-    const e = man[c], o = { vertexColors: true, color: 0xffffff };
-    if (e) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
+    const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
+    if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
     if (c === 'leafcard') Object.assign(o, { map: leafTex, alphaTest: 0.45, side: THREE.DoubleSide });
     if (c === 'plain') o.side = THREE.DoubleSide;
     const m = new THREE.MeshStandardMaterial(o);
-    if (/^glass/.test(c)) m.envMapIntensity = c === 'glass' ? 2.4 : 1.4; if (c === 'gold') m.envMapIntensity = 1.9;
-    basePatch(m, c, e?.w || (c === 'plain' || c === 'lime' ? [0.05, 0.08, 0] : [0, 0, 0]));
+    if (/^gold/.test(c)) { m.envMapIntensity = 1.25; MAS.metals.push(m); m.normalScale.setScalar(0.45); }
+    basePatch(m, c, brick ? [0, 0, 0] : c === 'lime' || c === 'ashlar' ? [0.09, 0.2, 0] : e?.w || (c === 'plain' ? [0.05, 0.08, 0] : [0, 0, 0]));
+    if (brick) brickSkin(m, { color: c === 'brick' ? [0.60, 0.475, 0.285] : [0.52, 0.40, 0.235], blend: c === 'brick' ? 0.42 : 0.8, scale: [2.1333, 2.032], world: false, key: c });
+    if (/^gold/.test(c)) patch(m, 'leafgold', (sh) => { // sheets of leaf: faint laps, a little more or less burnished from sheet to sheet
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec3 lf = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(0.94), lf, 0.38);\n#endif')
+        .replace('float roughnessFactor = max(0.03, vRM.x);', 'float lfA = qn(vGP * 1.3) * 0.6 + qn(vGP * 4.7) * 0.4; diffuseColor.rgb *= mix(vec3(0.93, 0.88, 0.76), vec3(1.0), smoothstep(0.25, 0.6, lfA)); float roughnessFactor = 0.20 + 0.16 * lfA;'); });
+    if (/^slate/.test(c)) roofSkin(m, 'slate', c);
+    if (/^glass/.test(c)) hallGlass(m, c, 0); if (c === 'd39') hallGlass(m, c, 1); // d39 = the Basilica's leaded lights
     installMaterial(m, csm); return m;
   };
   const matOf = (c) => mats[c] || (mats[c] = mk(c));
@@ -170,7 +191,8 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   }
   // --- sculpture: the Sacred Heart scan, Our Lady on the Dome, St Edward on his pedestal
   { const p = await loadPack('sacredheart.bin'), bronze = p.m.map((m) => m); const a = await build(p, bronze.filter((m) => m.l === 0)), b = await build(p, bronze.filter((m) => m.l === 2)); items.push({ n: 'sacredheart', box: new THREE.Box3().setFromObject(a), pair: [a, b] }); }
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffc04d, metalness: 1, roughness: 0.34, envMapIntensity: 1.9 }), bronze = new THREE.MeshStandardMaterial({ color: 0x4a3a28, metalness: 0.75, roughness: 0.5 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffc04d, metalness: 1, roughness: 0.30, envMapIntensity: 1.25 }), bronze = new THREE.MeshStandardMaterial({ color: 0x4a3a28, metalness: 0.75, roughness: 0.5 });
+  MAS.metals.push(gold);
   const put = (o, hx, hz, y, turn = 0) => { const [x, py] = toPlan(hx, hz); o.position.set(x, y, -py); o.rotation.y = TH + turn; o.traverse((q) => { q.castShadow = q.receiveShadow = true; }); root.add(o); return o; };
   put(robedFigure(gold, { height: 4.9, crown: true, arms: 'open' }), -0.4, -33.1, 56.05 + 0.2 + 0.95);
   put(robedFigure(bronze, { height: 2.2, arms: 'model', veil: false }), 64.75, -32.7, 1.7 + 0.09 + 0.84);

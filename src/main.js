@@ -9,6 +9,7 @@ import { Terrain, TER } from './terrain.js';
 import { isTouch, setupTouch } from './touch.js';
 import { GoogleReference } from './googletiles.js';
 import { loadScans } from './scans.js';
+import { loadMasonry, captureSurroundings } from './masonry.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { buildEzTrees } from './eztrees.js';
@@ -137,9 +138,9 @@ async function init() {
   const data = await (await fetch('data/campus.json')).json();
   await prepareGodQuad(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
-  T.lite = LITE;
+  T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife;
+  T.wordOfLife = T.scan.wordOfLife; await loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
@@ -195,6 +196,7 @@ async function init() {
   scene.add(agent);
   status('Compiling shaders…'); await tick();
   finalize(scene, csm);
+  if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p); if (undergrowth) undergrowth.update(p); if (skyObj.update) skyObj.update(0, p); } });
   post = makePost(renderer, scene, camera, quality, { sunDir, sunMesh: skyObj.sunMesh, groundY: TER.h(25, -300) });
   renderer.compile(scene, camera);
   // spawn on the main quad south of the Dome, facing it

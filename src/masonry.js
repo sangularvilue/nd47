@@ -1,0 +1,158 @@
+// Campus masonry and glass, shared by the fitted halls, the hand-built God Quad and the stadium.
+// Brick: a regular bond (10 x 30 to the tile), so the shader can name every single brick and tint it on its own. Nothing repeats.
+// Glass: reflects a cube of the real surroundings taken once at start-up, with panes that sit slightly out of true.
+import * as THREE from 'three';
+import { patch, G } from './materials.js';
+
+const blank = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
+export const MAS = { d: { value: blank(170, 170, 168) }, n: { value: blank(128, 128, 255) }, cube: { value: null }, on: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, metals: [], lite: false };
+
+export async function loadMasonry(renderer, dir, lite) {
+  const L = new THREE.TextureLoader(), get = (n, srgb) => new Promise((r) => L.load(`${dir}${n}.webp`, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(lite ? 4 : 12, renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
+  const [d, n] = await Promise.all([get('nd_brick_d', true), get('nd_brick_n', false)]);
+  if (d) MAS.d.value = d; if (n) MAS.n.value = n; MAS.lite = lite;
+}
+
+// One cube of the finished campus, seen from the middle of South Quad: what every pane and the gold leaf reflects.
+export function captureSurroundings(renderer, scene, at, { size = 384, prepare = null, sunDir }) {
+  const rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const cam = new THREE.CubeCamera(1, 20000, rt); cam.position.copy(at); scene.add(cam);
+  const auto = renderer.shadowMap.autoUpdate; prepare?.(cam.position);
+  renderer.shadowMap.needsUpdate = true;
+  try { cam.update(renderer, scene); } finally { renderer.shadowMap.autoUpdate = auto; scene.remove(cam); }
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose();
+  for (const m of MAS.metals) { m.envMap = env; m.needsUpdate = true; }
+  if (sunDir) MAS.sun.value.copy(sunDir);
+  MAS.cube.value = rt.texture; MAS.on.value = 1;
+}
+
+const NOISE = `
+#ifndef MAS_NOISE
+#define MAS_NOISE
+      float mH(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      float mN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(mH(i), mH(i + vec2(1.0, 0.0)), f.x), mix(mH(i + vec2(0.0, 1.0)), mH(i + 1.0), f.x), f.y); }
+#endif`;
+
+export const BRICK_GLSL = NOISE + `
+      uniform sampler2D uNbD, uNbN; uniform vec3 uNbC; uniform float uNbV;
+      // m: metres along the wall and up it, id0: keeps neighbouring walls from sharing the same bricks. nt.z = 1 on brick, 0 in the joint
+      vec3 nbAlbedo(vec2 m, vec2 id0, out vec3 nt) {
+        vec2 uv = m / vec2(2.1333, 2.032), g = uv * vec2(10.0, 30.0);
+        vec3 d = texture2D(uNbD, uv).rgb; nt = texture2D(uNbN, uv).xyz;
+        float row = floor(g.y), px = max(fwidth(g.y), length(vec2(dFdx(g.x), dFdy(g.x))) * 2.0), k = 1.0 - smoothstep(0.45, 1.6, px);
+        vec3 mean = uNbC * mix(vec3(1.0), vec3(0.985, 0.945, 0.885), uNbV), tint = mean;
+        if (k > 0.0) {
+          vec2 id = mod(vec2(floor(g.x + 0.5 * mod(row, 2.0)), row) + id0, 1009.0);
+          float h = mH(id), h2 = mH(id + 71.3);
+          vec3 own = uNbC * (0.90 + 0.20 * h2), alt = h < 0.27 ? uNbC * vec3(1.13, 1.12, 1.07) : h < 0.52 ? uNbC * vec3(1.06, 0.89, 0.71) : h < 0.62 ? uNbC * vec3(0.72, 0.58, 0.46) : h < 0.70 ? uNbC * vec3(0.78, 0.80, 0.84) : own;
+          tint = mix(mean, mix(own, alt * (0.88 + 0.24 * h2), uNbV), k);
+        }
+        return d / 0.40 * mix(vec3(0.44, 0.405, 0.34) * (0.55 + dot(uNbC, vec3(0.9))), tint, nt.z);
+      }
+      // rain, soot and damp. w: along, up; gy: height over grade; N: world normal
+      vec3 nbWeather(vec3 c, vec3 P, vec3 N, float gy) {
+        vec2 w = vec2(dot(P.xz, vec2(-N.z, N.x)), P.y);
+        float b = mN(w * 0.27) * 0.6 + mN(w * 1.07 + 9.0) * 0.4, s = mN(vec2(w.x * 3.7, w.y * 0.16)) * 0.6 + mN(vec2(w.x * 10.3, w.y * 0.31)) * 0.4;
+        c *= 1.0 + (b - 0.5) * 0.30; c *= mix(vec3(1.0), vec3(0.84, 0.82, 0.80), smoothstep(0.60, 0.92, s) * smoothstep(0.35, 0.65, mN(w * vec2(0.21, 0.09) + 17.0)));
+        float damp = 1.0 - smoothstep(0.05, 0.5 + 1.7 * b, gy); c *= mix(vec3(1.0), vec3(0.58, 0.55, 0.51), damp * 0.8);
+#ifndef MAS_LITE
+        float e = smoothstep(0.60, 0.82, mN(w * 0.83 + 31.0)) * smoothstep(0.25, 0.8, gy) * (1.0 - smoothstep(1.4, 3.6, gy)); c = mix(c, vec3(0.50, 0.485, 0.45), e * 0.34 * mN(w * 11.0));
+        float shade = smoothstep(0.1, 0.8, -N.z), mo = shade * (1.0 - smoothstep(0.1, 1.7, gy + (mN(w * 1.9) - 0.5) * 1.8)); c = mix(c, c * vec3(0.55, 0.68, 0.38), mo * 0.75);
+#endif
+        return c;
+      }`;
+export const brickUniforms = (sh, c, v) => { if (MAS.lite) sh.fragmentShader = '#define MAS_LITE\n' + sh.fragmentShader; sh.uniforms.uNbD = MAS.d; sh.uniforms.uNbN = MAS.n; sh.uniforms.uNbC = { value: new THREE.Color(...c) }; sh.uniforms.uNbV = { value: v }; };
+export const NB_NORMAL = 'vec3((nbN.xy * 2.0 - 1.0), 0.0)';
+
+// Plain brick on any mesh whose uv is in metres / scale (sx, sy); `world` lines the courses up with world height.
+export function brickSkin(mat, { color, blend = 0.6, scale = [1.6, 1.6], world = true, weather = true, key = '' }) {
+  if (!mat.normalMap) mat.normalMap = MAS.n.value;                                          // so that three sets up a tangent frame
+  mat.normalScale = new THREE.Vector2(1, 1);
+  return patch(mat, 'nbskin' + key + scale + world + weather, (sh) => {
+    brickUniforms(sh, color, blend); sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNbP, vNbW;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vNbP = (modelMatrix * vec4(transformed, 1.0)).xyz; vNbW = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNbP, vNbW;' + (/uniform sampler2D uTerr/.test(sh.fragmentShader) ? '' : ' uniform sampler2D uTerr; uniform vec4 uTB;') + BRICK_GLSL)
+      .replace('#include <map_fragment>', `vec3 nbN; { vec3 wn = normalize(vNbW); if (!gl_FrontFacing) wn = -wn;
+        vec2 nbM = vNormalMapUv * vec2(${scale[0].toFixed(4)}, ${scale[1].toFixed(4)}); ${world ? 'if (abs(wn.y) < 0.5) nbM.y = vNbP.y;' : ''}
+        diffuseColor.rgb *= nbAlbedo(nbM, floor(wn.xz * 40.0 + 500.0), nbN);
+        ${weather ? 'if (abs(wn.y) < 0.6) diffuseColor.rgb = nbWeather(diffuseColor.rgb, vNbP, wn, vNbP.y - texture2D(uTerr, (vec2(vNbP.x, -vNbP.z) - uTB.xy) / uTB.zw).r);' : ''} }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.97, 0.86, nbN.z);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;')
+      .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN; mapN.xy = nbN.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy)));');
+  });
+}
+
+export const GLASS_GLSL = NOISE + `
+      float winSeed(vec3 p) { return mod(floor(dot(p, vec3(3.17, 5.31, 4.73)) + 0.25), 997.0); } // from the lower left corner of the bay: painted and real windows agree
+      uniform samplerCube uSurr; uniform float uSurrOn;
+      // P, V: world position and view ray, N: wall normal, tilt: how far this pane sits out of true, old: waviness of the sheet
+      vec3 paneNormal(vec3 P, vec3 N, vec2 tilt, float old) {
+        vec3 T = normalize(vec3(N.z, 0.0, -N.x)); vec2 w = vec2(dot(P, T), P.y); float e = 0.05;
+        float n0 = mN(w * 2.6), nx = mN((w + vec2(e, 0.0)) * 2.6), ny = mN((w + vec2(0.0, e)) * 2.6);
+        return normalize(N + T * (tilt.x * 0.009 + (n0 - nx) / e * 0.0035 * old) + vec3(0.0, tilt.y * 0.009 + (n0 - ny) / e * 0.0035 * old, 0.0));
+      }
+      vec4 glassLook(vec3 V, vec3 Ng) { // rgb = reflected light, a = share of light reflected (two faces of glass)
+        vec3 R = reflect(V, Ng); float c = clamp(-dot(V, Ng), 0.0, 1.0), f = 0.085 + 0.915 * pow(1.0 - c, 5.0);
+        vec3 s = uSurrOn > 0.5 ? min(textureCube(uSurr, R).rgb, vec3(5.0)) : mix(vec3(0.10, 0.10, 0.08), vec3(0.45, 0.6, 0.8), smoothstep(-0.02, 0.15, R.y));
+        return vec4(s, f); }`;
+export const glassUniforms = (sh) => { sh.uniforms.uSurr = MAS.cube; sh.uniforms.uSurrOn = MAS.on; };
+
+// Rooms behind the glass. uv: bays and storeys, rect: the opening inside one bay. emi = light coming out, cov = blind or curtain right behind the pane (lit by daylight)
+export const ROOM_GLSL = NOISE + `
+      void roomLook(vec2 uv, vec3 V, vec3 N, float seed, vec4 rect, float fine, out vec3 emi, out vec4 cov) {
+        vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N));
+        vec3 rd = vec3(dot(V, T) / uCell.x, V.y / uCell.y, max(dot(V, -N), 1e-3) / uCell.z); rd = sign(rd) * max(abs(rd), vec3(1e-4));
+        vec2 cell = floor(uv) + seed; vec3 ro = vec3(fract(uv), 0.0);
+        vec3 tt = (step(0.0, rd) - ro) / rd; float t = min(min(tt.x, tt.y), tt.z); vec3 hp = ro + rd * t;
+        float r = mH(cell), r2 = mH(cell + 13.7), r3 = mH(cell + 29.1), r4 = mH(cell + 47.9), lit = step(0.60, r), warm = step(0.45, r4);
+        vec3 wall = r3 < 0.55 ? vec3(0.62, 0.58, 0.50) : r3 < 0.8 ? vec3(0.66, 0.67, 0.66) : r3 < 0.9 ? vec3(0.34, 0.42, 0.50) : vec3(0.52, 0.36, 0.26);
+        vec3 col = wall; float glow = 0.0;
+        if (t == tt.z) {
+          float dx = hp.x - 0.5 - (r2 - 0.5) * 0.4;
+          if (hp.y < 0.24 && abs(dx) < 0.22) col = vec3(0.16, 0.11, 0.07);                                           // desk
+          if (hp.y > 0.38 && hp.y < 0.74 && r4 > 0.3 && abs(dx - 0.1) < 0.13) col = r2 < 0.4 ? vec3(0.05, 0.09, 0.22) : r2 < 0.7 ? vec3(0.62, 0.55, 0.40) : vec3(0.25, 0.07, 0.06);   // poster, picture
+          if (r3 > 0.45 && r3 < 0.75 && hp.y < 0.72 && hp.x > 0.72) col = mix(vec3(0.20, 0.12, 0.07), vec3(0.10 + 0.4 * mH(floor(vec2(hp.x * 46.0, hp.y * 9.0)) + seed)), step(0.22, fract(hp.y * 9.0)) * fine);   // bookcase
+          if (r3 < 0.3 && hp.y < 0.68 && hp.x < 0.24 && hp.x > 0.04) col = vec3(0.17, 0.10, 0.06);                     // door
+          float q = length(vec2(hp.x - 0.5 - (r2 - 0.5) * 0.7, (hp.y - 0.36) * 1.2)); glow = lit * warm * (0.10 / (0.02 + q * q * 9.0)); // desk lamp on the wall
+        } else if (t == tt.y) {
+          if (rd.y > 0.0) { col = vec3(0.80); vec2 q = abs(fract(hp.xz * vec2(2.0, 2.0)) - 0.5); if (q.x < 0.10 && q.y < 0.34) glow = lit * (1.0 - warm) * 7.0; }
+          else { col = r4 < 0.5 ? vec3(0.20, 0.13, 0.08) : vec3(0.24, 0.25, 0.27); if (r2 > 0.5 && abs(hp.x - 0.5) < 0.28 && hp.z > 0.3 && hp.z < 0.75) col = vec3(0.30, 0.10, 0.08); }
+        } else if (hp.y < 0.5 && r2 > 0.6 && hp.z > 0.35 && hp.z < 0.8) col = vec3(0.20, 0.15, 0.11);               // wardrobe on the side wall
+        vec3 lamp = mix(vec3(0.80, 0.92, 1.0), vec3(1.0, 0.66, 0.34), warm);
+        emi = col * (vec3(0.10, 0.115, 0.13) * exp(-hp.z * 2.6) + lamp * lit * (0.16 + glow) * (1.0 - 0.35 * hp.z));
+        // what hangs in the window
+        vec2 wq = clamp((ro.xy - rect.xy) / (rect.zw - rect.xy), 0.0, 1.0); float h = mH(cell + 61.3), a = 0.0; vec3 cc = vec3(0.70, 0.67, 0.60); float fold = 1.0;
+        if (h > 0.30 && h < 0.66) { float drop = r2 < 0.18 ? 1.0 : 0.12 + 0.62 * r2 * r2 * 1.3, half2 = step(0.5, wq.x); if (r4 > 0.7) drop *= mix(0.55, 1.15, half2);     // shade or blind, each sash on its own
+          a = step(1.0 - drop, wq.y); if (r3 > 0.5) { float sl = fract(ro.y * uCell.y * 21.0); fold = mix(0.86, 0.62 + 0.45 * sl, fine); a *= mix(0.94, step(0.10, sl), fine); cc = vec3(0.66, 0.65, 0.62); } }
+        else if (h > 0.66 && h < 0.88) { float open = 0.10 + 0.34 * r2, d = min(wq.x, 1.0 - wq.x), ph = wq.x * 60.0 + sin(wq.y * 3.0 + r * 6.0) * 0.5; a = smoothstep(0.0, 0.02, open - d - 0.02 * sin(wq.y * 3.0 + r * 9.0)); fold = 0.78 + 0.22 * sin(ph) * fine;
+          cc = r3 < 0.55 ? vec3(0.68, 0.64, 0.55) : r3 < 0.68 ? vec3(0.06, 0.10, 0.22) : r3 < 0.8 ? vec3(0.32, 0.30, 0.28) : r3 < 0.92 ? vec3(0.36, 0.24, 0.10) : vec3(0.10, 0.20, 0.12); }
+        cov = vec4(cc * fold * 0.62, a * 0.96); emi = mix(emi, cc * fold * lamp * lit * 0.10, cov.a);
+      }`;
+
+// Roof coverings: a second look at the same map far out of step hides the repeat; slopes in the shade grow lichen, copper runs dark below the seams.
+export function roofSkin(mat, kind, key = '') {
+  return patch(mat, 'roof' + kind + key, (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRfP, vRfN;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vRfP = (modelMatrix * vec4(transformed, 1.0)).xyz; vRfN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRfP, vRfN; float rfWet = 0.0;' + NOISE)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 n = normalize(vRfN); vec2 dn = length(n.xz) > 0.05 ? normalize(n.xz) : vec2(1.0, 0.0), w = vec2(dot(vRfP.xz, vec2(-dn.y, dn.x)), vRfP.y);
+        float a = mN(vRfP.xz * 0.21) * 0.55 + mN(vRfP.xz * 0.83 + 7.0) * 0.45, run = mN(vec2(w.x * 2.9, w.y * 0.22)) * 0.6 + mN(vec2(w.x * 9.1, w.y * 0.45)) * 0.4, sh2 = smoothstep(0.0, 0.7, -n.z);
+        ${kind === 'copper' ? `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.105, 0.06), smoothstep(0.52, 0.86, run) * 0.6); diffuseColor.rgb *= 0.8 + 0.4 * a; rfWet = run;`
+    : kind === 'flat' ? 'diffuseColor.rgb *= 0.72 + 0.5 * a; diffuseColor.rgb *= 1.0 - 0.25 * smoothstep(0.55, 0.7, mN(vRfP.xz * 0.33 + 40.0));'
+    : `float cg = dot(texture2D(map, vMapUv * 0.173 + 0.37).rgb, vec3(0.333)) / max(dot(texture2D(map, vMapUv * 0.173 + 0.37, 6.0).rgb, vec3(0.333)), 0.02);
+        diffuseColor.rgb *= mix(1.0, clamp(cg, 0.6, 1.5), 0.45) * (0.74 + 0.52 * a) * (1.0 - 0.22 * smoothstep(0.55, 0.9, run));
+        float li = smoothstep(0.55, 0.78, mN(vRfP.xz * 1.7 + vRfP.y) * 0.6 + mN(vRfP.xz * 7.3 - vRfP.y * 3.0) * 0.4) * (0.35 + 0.65 * sh2); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.175, 0.10) + diffuseColor.rgb * 0.45, li * 0.55);`} }`);
+  });
+}
+
+// Shop fronts, doors and curtain walls without a room behind them: dark glass that mirrors the campus.
+export function plainGlass(mat, key = '', old = 0.35) {
+  return patch(mat, 'plainglass' + key + old, (sh) => {
+    glassUniforms(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vPgP = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN;' + GLASS_GLSL)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; vec2 w = vec2(dot(vPgP.xz, vec2(n.z, -n.x)), vPgP.y), pn = floor(w * vec2(0.62, 0.36));
+          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6, ${old.toFixed(2)}); vec4 gl = glassLook(v, n); totalEmissiveRadiance += gl.rgb * gl.a; }`);
+  });
+}

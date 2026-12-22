@@ -9,9 +9,10 @@ const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], FASCIA = [0.86, 
 
 // Facade family for campus brick: 0 collegiate gothic, 7 modern academic, 8 tall-sash (Old College era)
 const SASH = /Sorin|Corby|Brownson|St\. Edward|Badin|Walsh Hall|Crowley|LaFortune|Riley|Carroll|Columba|Fatima/;
+const GOTHIC = /South Dining|Rockne Memorial|Corbett Family|Duncan Student|O'Neill Hall|Jordan Hall/, HALL = /South Dining/; // collegiate gothic under flat roofs the massing rule would call modern
 export function facadeOf(b) {
   if (b.k !== 0) return b.k;
-  if (SASH.test(b.n)) return 8;
+  if (SASH.test(b.n)) return 8; if (GOTHIC.test(b.n)) return 0;
   let pitched = 0, all = 0;
   for (const m of b.m) { const a = m[2] * m[3]; all += a; if (m[6]) pitched += a; }
   return pitched > all * 0.3 ? 0 : 7;
@@ -56,12 +57,18 @@ function dedupe(ws) {
   return out;
 }
 
+// Does another wall turn away from this end at an outside corner? Coded for the wall shader, which lays the quoins: 1000 at the start, 2000 at the end.
+function corner(ws, x, y, dx, dy, z0, end) {
+  for (const w of ws) { const L = Math.hypot(w[2] - w[0], w[3] - w[1]); if (L < 1 || w[4] > z0 + 0.5) continue; const ex = (w[2] - w[0]) / L, ey = (w[3] - w[1]) / L, c = end ? dx * ey - dy * ex : ex * dy - ey * dx; if (c > 0.7 && Math.hypot((end ? w[0] : w[2]) - x, (end ? w[1] : w[3]) - y) < 0.4) return end ? 2000 : 1000; }
+  return 0;
+}
+
 /**
  * gbs: { walls[], roofs{}, plain (brick without windows), plainRed, trim, units, bay[][] }
  */
 export function buildFitted(b, gbs, tint) {
   const { walls, roofs, trim, units, bay } = gbs;
-  const kind = facadeOf(b), gbw = walls[kind], [bw, fh] = bay[kind], rng = mulberry(b.id | 0), house = b.k === 1, campus = b.k === 0;
+  const kind0 = facadeOf(b), rng = mulberry(b.id | 0), house = b.k === 1, campus = b.k === 0, great = HALL.test(b.n); let kind = kind0, gbw = walls[kind], [bw, fh] = bay[kind];
   const cs = Math.cos(b.ax), sn = Math.sin(b.ax);
   const blank = campus ? gbs.plain : b.k === 2 ? gbs.plainRed : null;           // gables and slivers carry no windows
   const small = b.bt === 'garage' || b.bt === 'shed' || b.bt === 'garages';
@@ -77,6 +84,7 @@ export function buildFitted(b, gbs, tint) {
   // ---- walls
   for (const [x0, y0, x1, y1, z0, z1, gab] of campus ? dedupe(b.w) : b.w) {
     const p0 = [x0, y0], p1 = [x1, y1], L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.05) continue;
+    kind = great && z0 <= 0 && z1 > 8.5 && L > 3.8 ? 9 : kind0; gbw = walls[kind]; [bw, fh] = bay[kind];
     const n = [(y1 - y0) / L, -(x1 - x0) / L], mx = (x0 + x1) / 2 - n[0] * 0.3, my = (y0 + y1) / 2 - n[1] * 0.3;
     const own = owner(mx, my, z1), flat = !own || own.k === 0, par = flat && !house && !small ? (campus ? 0.95 : 0.6) : 0;
     const top = z1 + par, base = z0 <= 0 ? -1.5 : z0;
@@ -93,7 +101,7 @@ export function buildFitted(b, gbs, tint) {
         // window bays: record each whole window for the near-camera units; bays with a door get plain brick on the ground floor
         const by = gbs.base, F = H / nf, B = L / bays, dx = (x1 - x0) / L, dy = (y1 - y0) / L, [ox0, oy0, ox1, oy1, oa] = openRect(kind), taken = new Set();
         for (const d of b.doors || []) { const s = (d[0] - x0) * dx + (d[1] - y0) * dy, off = Math.abs((d[0] - x0) * n[0] + (d[1] - y0) * n[1]); if (off < 0.9 && s > -1 && s < L + 1 && z0 <= 0) for (let i = Math.floor((s - 1.9) / B); i <= Math.floor((s + 1.9) / B); i++) if (i >= 0 && i < bays) taken.add(i); }
-        const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, 0, F, by + base, by + z1];
+        const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, kind === 0 || kind === 9 ? L + corner(b.w, x0, y0, dx, dy, z0, 0) + corner(b.w, x1, y1, dx, dy, z0, 1) : 0, F, by + base, by + z1];
         const strip = (i, j, ya, yb) => gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint);
         const solid = (i, j, ya, yb) => gbs.plain.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i * B / 1.6, ya / 1.6], [j * B / 1.6, ya / 1.6], [j * B / 1.6, yb / 1.6], [i * B / 1.6, yb / 1.6], tint);
         gbw.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -114,7 +122,7 @@ export function buildFitted(b, gbs, tint) {
       }
       if (campus && z0 <= 0 && L > 0.6) {
         bar(trim, p0, p1, n, 0, 0.1, 0.92, 1.06, LIME, false);                        // water table
-        if (kind === 0 && nf > 2 && L > 2) bar(trim, p0, p1, n, 0, 0.07, H / nf - 0.1, H / nf + 0.08, LIME);
+        if ((kind === 0 || kind === 9) && nf > 2 && L > 2) bar(trim, p0, p1, n, 0, 0.07, H / nf - 0.1, H / nf + 0.08, LIME);
       }
     }
     if (gab > 0) {                                                                  // gable wall
@@ -129,6 +137,8 @@ export function buildFitted(b, gbs, tint) {
       }
     }
   }
+
+  kind = kind0; gbw = walls[kind]; [bw, fh] = bay[kind];
 
   // ---- dormers and chimneys the lidar shows standing on the pitched roofs (tools/roof_features.py)
   if (campus) for (const f of b.rf || []) {
