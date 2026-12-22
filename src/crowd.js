@@ -27,7 +27,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     const A = kit.avatars[n]; P.av = A; P.role ||= '';
     let list = (ACTS[P.act] || ACTS.idle).filter((c) => A.anim.clips[c]); if (!list.length) list = ACTS.idle.filter((c) => A.anim.clips[c]);
     const C = A.anim.clips[list[(rnd() * list.length) | 0]]; P.s ||= (A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1); P.wide = 0.95 + rnd() ** 2 * 0.17;
-    if (P.w) P.speed = P.w.speed; P.rate = C.fps * (P.speed && C.speed ? P.speed / (C.speed * P.s) : 0.92 + rnd() * 0.16); P.row = C.row; P.frames = C.frames; P.phase = rnd() * C.frames;
+    if (P.w) P.speed = P.w.speed; P.rate = C.fps * (P.speed && C.speed ? P.speed / (C.speed * P.s) : 0.92 + rnd() * 0.16); P.row = C.row; P.frames = C.frames; P.phase = rnd() * C.frames; P.clip = C;
     const guard = P.role === 'guard', top = guard ? null : pick(TOPS, rnd()), bot = guard ? null : pick(PANTS, rnd()), r = rnd(), nohat = /_18|Delivery|Wood/.test(n) || guard;
     P.hat = nohat ? 0 : r < (A.sex === 'f' ? 0.14 : 0.36) ? 1 : r < (A.sex === 'f' ? 0.26 : 0.46) ? 2 : 0; P.prop = P.act === 'phone' ? 3 : P.act === 'drink' ? 4 : 0;
     P.dye = new Uint8Array([...(top ? c8(top) : [0, 0, 0]), top ? 255 : 0, ...(bot ? c8(bot) : [0, 0, 0]), bot ? 255 : 0, ...c8(pick(HATS, rnd())), 255]); P.tone = 0.84 + rnd() * 0.24; P.lod = -1; P.old = -1; P.fade = 1;
@@ -70,7 +70,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
       const d = Math.sqrt(P.d2), h = (l) => lod[l] * (P.lod >= 0 && P.lod <= l ? 1.08 : 1); let l = d < h(0) ? 0 : d < h(1) ? 1 : d < h(2) ? 2 : 3;
       if (l === 0 && (!lod0 || P.rank >= cap[0])) l = 1; if (l === 1 && P.rank >= cap[0] + cap[1]) l = 2;
       if (l !== P.lod) { P.old = P.lod; P.lod = l; P.fade = P.old < 0 || cut ? 1 : 0; }
-      P.gy = TER.h(P.x, P.y); if (cut) P.fade = 1; P.slot = put(P, l, P.fade >= 1 ? 1 : Math.max(0.001, P.fade)); P.slot2 = P.fade < 1 && P.old >= 0 ? put(P, P.old, -Math.max(0.001, P.fade)) : null;
+      P.gy = P.z ?? TER.h(P.x, P.y); if (cut) P.fade = 1; P.slot = put(P, l, P.fade >= 1 ? 1 : Math.max(0.001, P.fade)); P.slot2 = P.fade < 1 && P.old >= 0 ? put(P, P.old, -Math.max(0.001, P.fade)) : null;
       if (P.w && P.slot) moving.push(P); if (P.fade < 1) fading.push(P);
       if (d < 45 && bn < blobN && !P.up) { s3.set(0.95 * P.s, 1, 0.8 * P.s); blob.setMatrixAt(bn++, m4.compose(p3.set(P.x, P.gy + 0.035, -P.y), q.setFromAxisAngle(up, P.h), s3)); }
     }
@@ -80,10 +80,16 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   function update(dt, cam) {
     kit.uT.value = (kit.uT.value + dt) % 7200; T += dt;
     if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z); return; }
-    for (const P of moving) { if (P.lod < 3) P.gy = TER.h(P.x, P.y); place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
+    for (const P of moving) { if (P.lod < 3) P.gy = P.z ?? TER.h(P.x, P.y); place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
     for (let i = fading.length; i--;) { const P = fading[i]; P.fade = Math.min(1, P.fade + dt / 0.3); if (P.slot) { P.slot[0].iB.array[P.slot[1] * 4 + 2] = Math.max(0.001, P.fade); P.slot[0].dirtyB = true; } if (P.slot2) { P.slot2[0].iB.array[P.slot2[1] * 4 + 2] = -Math.max(0.001, P.fade); P.slot2[0].dirtyB = true; } if (P.fade >= 1) fading.splice(i, 1); }
     for (const b of all) { if (b.dirty) { b.dirty = false; b.m.instanceMatrix.needsUpdate = true; } if (b.dirtyB) { b.dirtyB = false; b.iB.needsUpdate = true; } }
   }
+  // speed of somebody the engine walks (0 = standing): changes clip or pace without a jump in the stride
+  function gait(P, v) {
+    const c = P.av.anim.clips, C = v ? P.clip : (P.stand ||= c[ACTS.idle[P.phase & 1]] || P.clip), t = kit.uT.value, f = (((t * P.rate + P.phase) / P.frames) % 1 + 1) % 1;
+    P.rate = C.fps * (v && C.speed ? v / (C.speed * P.s) : 1); P.row = C.row; P.frames = C.frames; P.phase = (((f * C.frames - t * P.rate) % C.frames) + C.frames) % C.frames;
+    for (const s of [P.slot, P.slot2]) if (s && P.lod >= 0) { const a = s[0].iA, o = s[1] * 4; a.array[o] = P.row; a.array[o + 1] = P.frames; a.array[o + 2] = P.rate; a.array[o + 3] = P.phase; a.needsUpdate = true; }
+  }
   const counts = () => { const c = [0, 0, 0, 0]; for (const L of sets.values()) L.forEach((b, i) => { c[i] += b.n; }); return c; };
-  return { update, counts, draws: () => all.filter((b) => b.n).length };
+  return { update, gait, counts, draws: () => all.filter((b) => b.n).length };
 }

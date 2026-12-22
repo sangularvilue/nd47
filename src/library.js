@@ -293,6 +293,7 @@ export function buildLibrary(data, lib, scene, T) {
       lights.forEach((p, i) => im.setMatrixAt(i, m4.compose(new THREE.Vector3(p[0], y0 + room - 0.02, -p[1]), q, new THREE.Vector3(1, 1, 1))));
       im.computeBoundingSphere(); grp.add(im);
     }
+    api.onFloor?.(lv, f, st.wall, walls, R.core, grp, y0, room);
     scene.add(grp);
     // collision: plan walls, cores, shelving, tables + the footprint shell (door gap on floor 1)
     const shell = ringSegs(fp, lv === 1 ? door : null);
@@ -302,13 +303,14 @@ export function buildLibrary(data, lib, scene, T) {
   };
   const freeFloor = (lv) => {
     const L = levels[lv]; if (!L || !L.built) return;
+    api.onFree?.(lv);
     L.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     scene.remove(L.grp);
     for (const k of ['grp', 'segs', 'cores', 'corridors', 'lights', 'fp', 'collider']) L[k] = null;
     L.built = false;
   };
 
-  // ---- automatic sliding doors (bronze-anodised frame, two glass leaves) ----
+  // ---- automatic sliding doors (bronze-anodised frame, two glass leaves); src/engine opens them ----
   const doorGrp = new THREE.Group();
   const leaves = [];
   if (door) {
@@ -325,19 +327,18 @@ export function buildLibrary(data, lib, scene, T) {
       for (const e of [-1, 1]) { const st2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, door.height - 0.1, 0.06), frameM); st2.position.x = e * (W2 / 4 - 0.03); leaf.add(st2); }
       const pull = new THREE.Mesh(new THREE.BoxGeometry(W2 / 2 - 0.05, 0.1, 0.06), frameM); pull.position.y = -(door.height - 0.1) / 2 + 0.05; leaf.add(pull);
       place(leaf, s * W2 / 4, (door.height - 0.1) / 2 + 0.02, 0.02);
-      leaves.push({ leaf, s, base: s * W2 / 4, slide: W2 / 2 - 0.1 });
+      leaves.push(leaf);
     }
     doorGrp.traverse((o) => { if (o.isMesh) o.castShadow = o.material !== glassM; });
     scene.add(doorGrp);
   }
-  let openAmt = 0;
   // interior fill lights that follow the player to the nearest fixtures (created once: no shader recompiles)
   const pls = []; // emissive fill stands in for fixtures: real point lights would add a lighting pass to every material
   let plT = 1;
 
   const outdoorShell = ringSegs(G1, door);
   const api = {
-    door, levels, floors: floors.map((f) => f.level), Y0,
+    door, doorLeaves: leaves, levels, onFloor: null, onFree: null, floors: floors.map((f) => f.level), Y0,
     contains: (x, y, lv) => pip([x, y], lv == null || lv === 1 ? G1 : BASE.o),
     outdoorColliders: door ? extColliders(door) : [],
     outdoorSegs: outdoorShell,
@@ -356,11 +357,7 @@ export function buildLibrary(data, lib, scene, T) {
       return best ? [best[0], best[1]] : [x, y];
     },
     update(dt, player, camPos) {
-      // doors: open when the agent is within 4.5 m on either side
       const d = door ? Math.hypot(player.x - door.mid[0], player.y - door.mid[1]) : 1e9;
-      const want = d < 4.5 && (player.level == null || player.level === 1) ? 1 : 0;
-      openAmt += (want - openAmt) * (1 - Math.exp(-dt * (want ? 5 : 2.5)));
-      for (const l of leaves) { const s = l.base + l.s * l.slide * openAmt; l.leaf.position.set(door.mid[0] + door.dir[0] * s + door.out[0] * 0.02, l.leaf.position.y, -(door.mid[1] + door.dir[1] * s + door.out[1] * 0.02)); }
       // which floor is drawn: the one you're on; the lobby too when you're near the entrance outside
       const near = Math.hypot(player.x - BASE.c[0], player.y - BASE.c[1]) < 140;
       const keep = new Set();

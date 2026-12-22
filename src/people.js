@@ -88,8 +88,8 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     let dh = Math.atan2(tx - P.x, -(ty - P.y)) - P.h; dh -= Math.round(dh / 6.2832) * 6.2832; const m = 1.9 * dt; P.h += Math.max(-m, Math.min(m, dh * Math.min(1, dt * 5))); P.x += Math.sin(P.h) * w.speed * dt; P.y -= Math.cos(P.h) * w.speed * dt;
   }
   function update(dt, cam, me) {
-    dt = Math.min(dt, 0.1); fr++; for (let i = 0; i < walkers.length; i++) { const P = walkers[i], L = P.w.lead || P; if (cam && P.lod === -1 ? (L.id & 7) === (fr & 7) : true) step(P, cam && P.lod === -1 ? dt * 8 : dt, me); } if (!cam) return;
+    dt = Math.min(dt, 0.1); fr++; for (let i = 0; i < walkers.length; i++) { const P = walkers[i], L = P.w.lead || P; if (P.eng) continue; if (cam && P.lod === -1 ? (L.id & 7) === (fr & 7) : true) step(P, cam && P.lod === -1 ? dt * 8 : dt, me); } if (!cam) return;
     parked.update(cam); if (Math.hypot(cam.x - last[0], cam.z - last[1]) > 3) { last[0] = cam.x; last[1] = cam.z; gear.update(cam.x, -cam.z); } crowd?.update(dt, cam);
   }
-  return { update, count: people.length, cars: cars.length, tents: set.tents.length, crowd, set, people, carList: cars };
+  return { update, count: people.length, cars: cars.length, tents: set.tents.length, crowd, set, people, edges, aim, carList: cars };
 }

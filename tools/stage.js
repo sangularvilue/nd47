@@ -5,6 +5,7 @@ import { Terrain, TER } from '../src/terrain.js';
 import { buildExtras } from '../src/extras.js';
 import { makeTextures } from '../src/textures.js';
 import { loadScans } from '../src/scans.js';
+import { createEngine } from '../src/engine.js';
 const q = new URLSearchParams(location.search), at = (p) => '../' + p;
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
 renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.46;
@@ -19,12 +20,13 @@ const data = await (await fetch(at('data/campus.json'))).json();
 const bin = Uint8Array.from(atob(await (await fetch(at('data/dtm.b64.txt'))).text()), (c) => c.charCodeAt(0));
 TER.t = new Terrain(bin.buffer, data.bounds);
 const ground = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x4c5a30, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
-const extras = await buildExtras({ scene, T, data, L: null, world: null, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), stage: true }, (q.get('m') || '').split(',').filter(Boolean));
+const engine = createEngine({ base: (x, y) => TER.h(x, y), walls: () => null }), who = { x: 0, y: 0, h: 0, speed: 0, level: null }; // __stage.walk(x, y, vx, vy, sec) sends somebody through a door
+const extras = await buildExtras({ engine, scene, T, data, L: null, world: null, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), stage: true }, (q.get('m') || '').split(',').filter(Boolean));
 function lay(x, y, R = 70, n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i)) - 0.02); g.computeVertexNormals(); ground.geometry.dispose(); ground.geometry = g; ground.visible = !q.has('noground');
   const c = new THREE.Vector3(x, TER.h(x, y), -y), S = +(q.get('sr') || 30), s = sun.shadow.camera; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 200); Object.assign(s, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 500 }); s.updateProjectionMatrix();
 }
-window.__stage = { scene, camera, renderer, extras, TER, THREE, sun, shot(e, t, fov = 50, steps = 3) {
+window.__stage = { engine, walk(x, y, vx, vy, sec) { who.x = x; who.y = y; for (let t = 0; t < sec; t += 1 / 60) { engine.move(vx, vy); engine.update(1 / 60, who); } return [who.x, who.y, engine.doors.list.map((d) => d.openness)]; }, scene, camera, renderer, extras, TER, THREE, sun, shot(e, t, fov = 50, steps = 3) {
   lay(t[0], t[2]); camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(e[0], TER.h(e[0], e[2]) + e[1], -e[2]); camera.lookAt(t[0], TER.h(t[0], t[2]) + t[1], -t[2]); camera.updateMatrixWorld();
   for (let i = 0; i < steps; i++) extras.update(0.033, camera.position, { x: e[0], y: e[2] }); sky.update(0, camera.position); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };
