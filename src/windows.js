@@ -46,8 +46,7 @@ function makeKit(kind) {
     for (let i = 0; i < 3; i++) for (const [a, b] of [[y0, ty - 0.05], [ty + 0.05, y1]]) {
       const l = x0 + lw * i + (i ? 0.055 : 0), r = x0 + lw * (i + 1) - (i < 2 ? 0.055 : 0), z = Z + 0.012, t = 0.022;
       F.box(l, l + t, a, b, Z, z + 0.02, LEAD); F.box(r - t, r, a, b, Z, z + 0.02, LEAD); F.box(l, r, a, a + t, Z, z + 0.02, LEAD); F.box(l, r, b - t, b, Z, z + 0.02, LEAD);
-      const nx = 2, ny = Math.max(2, Math.round((b - a) / 0.27)); F.vert((l + r) / 2, a, b, [[-0.006, Z], [0, z], [0.006, Z]], LEAD);
-      for (let k = 1; k < ny; k++) F.horz(a + (b - a) * k / ny, l, r, [[-0.006, Z], [0, z], [0.006, Z]], LEAD);
+      const nx = 2, ny = Math.max(2, Math.round((b - a) / 0.27)); // the leads themselves are drawn by the glass shader: at 12 mm they would only flicker as geometry
       for (let u = 0; u < nx; u++) for (let v = 0; v < ny; v++) pane(l + (r - l) * u / nx, a + (b - a) * v / ny, l + (r - l) * (u + 1) / nx, a + (b - a) * (v + 1) / ny, Z, 1);
     }
   } else if (kind === 9) {
@@ -61,9 +60,9 @@ function makeKit(kind) {
     for (const i of [1, 2, 3]) S.vert(x0 + lw * i, y0, top(x0 + lw * i), prof(i === 2 ? 0.075 : 0.055), LIME); for (const y of [ty, y1 - 0.12]) S.horz(y, x0, x1, prof(0.055), LIME);
     for (let i = 0; i < 4; i++) for (const y of [ty - 0.34, y1 - 0.46]) { const a = x0 + lw * i + 0.05, b = a + lw - 0.1, m2 = (a + b) / 2, P = [], Q = []; for (let k = 0; k <= 6; k++) { const t = k / 6, x = a + (b - a) * t, h2 = 0.29 * (1 - Math.abs(2 * t - 1) ** 1.8); P.push([x, y + h2 - 0.0]); Q.push([x, y + 0.36]); } void m2; strip(P, Q, Z, -0.14, LIME); } // cusped heads
     for (const s of [0, 1]) { const a = x0 + lw * 2 * s, P = [], Q = []; for (let k = 0; k <= 10; k++) { const t = k / 10, x = a + lw * 2 * t, h2 = Math.min(top(x) - y1, rise * 0.78 * (1 - Math.abs(2 * t - 1) ** 2.2)); P.push([x, y1 + h2 - 0.04]); Q.push([x, y1 + h2 + 0.04]); } strip(P, Q, Z, -0.12, LIME); }
-    for (let i = 0; i < 4; i++) { const l = x0 + lw * i + 0.05, r = l + lw - 0.1, ny = 14; for (let k = 0; k <= ny; k++) { const y = y0 + (y1 - y0) * k / ny; F.horz(y, l, r, [[-0.007, Z], [0, Z + 0.012], [0.007, Z]], LEAD); } F.vert((l + r) / 2, y0, top((l + r) / 2), [[-0.007, Z], [0, Z + 0.012], [0.007, Z]], LEAD);
+    for (let i = 0; i < 4; i++) { const l = x0 + lw * i + 0.05, r = l + lw - 0.1, ny = 14;
       for (const [a, b] of [[l, (l + r) / 2], [(l + r) / 2, r]]) { for (let k = 0; k < ny; k++) pane(a, y0 + (y1 - y0) * k / ny, b, y0 + (y1 - y0) * (k + 1) / ny, Z, 1); } }
-    for (let i = 0; i < N; i++) { const [a, ya] = arc(i / N), [b, yb2] = arc((i + 1) / N); pane(a, y1, b, Math.max(ya, yb2), Z, 0.6); }
+    for (let i = 0; i < N; i++) { const [a, ya] = arc(i / N), [b, yb2] = arc((i + 1) / N); pane(a, y1, b, Math.max(ya, yb2), Z, 1); }
   } else if (kind === 7) {
     const Z = -0.22; S.reveal(x0, x1, y0, y1, Z, BUFF);
     for (let i = 0; i < 4; i++) { const a = x0 - 0.1 + (x1 - x0 + 0.2) * i / 4, b = x0 - 0.1 + (x1 - x0 + 0.2) * (i + 1) / 4; S.box(a + 0.003, b - 0.003, y1, y1 + 0.31, -0.01, 0.02, LIME.map((v) => v * (0.96 + (i * 31 % 7) * 0.01))); }
@@ -89,8 +88,8 @@ function makeKit(kind) {
     F.vert(c, y0, my, [[-0.012, Z], [-0.006, Z + 0.024], [0.006, Z + 0.024], [0.012, Z]], WHITE); F.vert(c, my, y1 + rise - 0.03, [[-0.012, Z], [-0.006, Z + 0.044], [0.006, Z + 0.044], [0.012, Z]], WHITE);
     pane(x0, y0, c, my, Z, 0.5); pane(c, y0, x1, my, Z, 0.5); pane(x0, my, c, y1, Z + 0.02, 0.5); pane(c, my, x1, y1, Z + 0.02, 0.5);
   }
-  const p = [], uv = [], t = []; GL.forEach(([a, b, c, d, z, k], i) => { const j = [Math.sin(i * 12.9) * k, Math.sin(i * 78.2) * k]; for (const [x, y] of [[a, b], [c, b], [c, d], [a, b], [c, d], [a, d]]) { p.push(x, y, z); uv.push(x / bw, y / fh); t.push(...j); } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aTilt', new THREE.Float32BufferAttribute(t, 2)); g.computeVertexNormals();
+  const p = [], uv = [], t = [], qd = []; GL.forEach(([a, b, c, d, z, k], i) => { const j = [Math.sin(i * 12.9) * k, Math.sin(i * 78.2) * k]; for (const [x, y] of [[a, b], [c, b], [c, d], [a, b], [c, d], [a, d]]) { p.push(x, y, z); uv.push(x / bw, y / fh); t.push(...j); qd.push(x - a, y - b, c - a, k === 1 ? d - b : 0); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aQuarry', new THREE.Float32BufferAttribute(qd, 4)); g.setAttribute('aTilt', new THREE.Float32BufferAttribute(t, 2)); g.computeVertexNormals();
   return { stone: S.build(), frame: F.build(), glass: g };
 }
 
@@ -98,18 +97,20 @@ function glassMaterial(kind) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0 }), r = openRect(kind);
   return patch(m, 'unitGlass' + kind, (sh) => {
     sh.uniforms.uCell = { value: new THREE.Vector3(...CELL[kind], kind === 9 ? 12 : 5.5) }; sh.uniforms.uRect = { value: new THREE.Vector4(r[0], r[1], r[2], r[3] + r[4]) }; glassUniforms(sh);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTilt; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTilt; attribute vec4 aQuarry; varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed;')
       .replace('#include <fog_vertex>', `#include <fog_vertex>
-        vec4 gw = instanceMatrix * vec4(transformed, 1.0); vGW = (modelMatrix * gw).xyz; vGN = normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0)); vCell = uv; vTilt = aTilt;
+        vec4 gw = instanceMatrix * vec4(transformed, 1.0); vGW = (modelMatrix * gw).xyz; vGN = normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0)); vCell = uv; vTilt = aTilt; vQuarry = aQuarry;
         vSeed = mod(floor(dot(instanceMatrix[3].xyz, vec3(3.17, 5.31, 4.73)) + 0.25), 997.0);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed; uniform vec3 uCell; uniform vec4 uRect;` + GLASS_GLSL + ROOM_GLSL)
+      varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed; uniform vec3 uCell; uniform vec4 uRect;` + GLASS_GLSL + ROOM_GLSL)
       .replace('#include <map_fragment>', `vec3 gV = normalize(vGW - cameraPosition), gW = normalize(vGN), roomCol; vec4 cover; float fine = 1.0 - smoothstep(0.008, 0.03, length(fwidth(vCell)));
-        float sd = floor(vSeed + 0.5); roomLook(vCell, gV, gW, sd, uRect, fine, roomCol, cover); diffuseColor.rgb = cover.rgb * cover.a;`)
+        float sd = floor(vSeed + 0.5); roomLook(vCell, gV, gW, sd, uRect, fine, roomCol, cover); diffuseColor.rgb = cover.rgb * cover.a;
+        float lead = 0.0; if (vQuarry.w > 0.0) { vec2 e = min(vQuarry.xy, vQuarry.zw - vQuarry.xy), px = max(fwidth(vQuarry.xy), vec2(1e-5)), k = clamp((0.006 - e) / px + 0.5, 0.0, 1.0) * min(vec2(1.0), 0.012 / px + 0.0); lead = max(k.x, k.y); }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045), lead);`)
       .replace('#include <normal_fragment_maps>', `// hand-set panes never sit in one plane
         vec2 sash = vTilt + (vec2(mH(vec2(sd, 3.0)), mH(vec2(sd, 8.0))) - 0.5) * 0.9; vec3 paneN = paneNormal(vGW, gW, sash, ${kind === 7 ? '0.45' : '1.0'}); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        vec4 gl = glassLook(gV, paneN); totalEmissiveRadiance += roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a;`);
+        vec4 gl = glassLook(gV, paneN); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - lead);`);
   });
 }
 

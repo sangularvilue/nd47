@@ -1,6 +1,6 @@
 // Buildings with measured massing: every wing carries the eave height and roof that USGS LiDAR shows, so rooflines are the
 // real ones rather than guesses from the footprint (see tools/fit_roofs.py for the data layout).
-import { W, mulberry } from './geo.js';
+import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
 
 // roof tint from the aerial photo: [r,g,b] 0..1 with the summer haze taken out
@@ -84,6 +84,7 @@ export function buildFitted(b, gbs, tint) {
   // ---- walls
   for (const [x0, y0, x1, y1, z0, z1, gab] of campus ? dedupe(b.w) : b.w) {
     const p0 = [x0, y0], p1 = [x1, y1], L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.05) continue;
+    if (gbs.bowl && pip([(x0 + x1) / 2 + (y1 - y0) / L * 0.4, (y0 + y1) / 2 - (x1 - x0) / L * 0.4], gbs.bowl)) continue; // party walls with the stadium show nothing
     kind = great && z0 <= 0 && z1 > 8.5 && L > 3.8 ? 9 : kind0; gbw = walls[kind]; [bw, fh] = bay[kind];
     const n = [(y1 - y0) / L, -(x1 - x0) / L], mx = (x0 + x1) / 2 - n[0] * 0.3, my = (y0 + y1) / 2 - n[1] * 0.3;
     const own = owner(mx, my, z1), flat = !own || own.k === 0, par = flat && !house && !small ? (campus ? 0.95 : 0.6) : 0;
@@ -178,6 +179,7 @@ export function buildFitted(b, gbs, tint) {
   }
 
   // ---- roofs
+  const buried = (m, p) => M.some((q) => q !== m && q.e > m.e + 0.5 && Math.abs((p[0] - q.x) * q.u[0] + (p[1] - q.y) * q.u[1]) < q.hu && Math.abs((p[0] - q.x) * q.v[0] + (p[1] - q.y) * q.v[1]) < q.hv);
   for (const m of M) {
     const [r, g, bl] = dehaze(m.c), lum = (r + g + bl) / 3, P = (a, c) => [m.x + m.u[0] * a + m.v[0] * c, m.y + m.u[1] * a + m.v[1] * c];
     if (m.k === 0) {
@@ -195,7 +197,7 @@ export function buildFitted(b, gbs, tint) {
     const tex = green > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : house || b.k === 2 ? 'shingle' : 'slate', rg = roofs[tex];
     const j = 0.94 + rng() * 0.1;
     const col = tex === 'slate' ? [0.78 + lum * 0.7, 0.79 + lum * 0.7, 0.82 + lum * 0.68].map((c) => Math.min(1.35, c * j)) : tex === 'shingle' ? [0.5 + r * 1.5, 0.5 + g * 1.45, 0.5 + bl * 1.4].map((c) => c * j) : [j, j, j];
-    const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
+    const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : [-1, 1].some((e) => buried(m, P(0, e * (m.hv - 0.2)))) ? -0.05 : 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
     const eu = m.k === 2 ? ov : house ? 0.35 : -0.3;                                // campus gables stop inside their coping
     const HU = m.hu + eu, HV = m.hv + ov, ye = m.e - ov * s, D = m.cap ? (m.cap - m.e) / s : half, yt = m.e + D * s;
     const iu = m.k === 1 ? HU : m.hu - D, iv = m.hv - D;
@@ -210,6 +212,7 @@ export function buildFitted(b, gbs, tint) {
     const fc = campus ? LIME_D : FASCIA, edges = m.k === 2 ? [[0, 1], [1, 2], [2, 3], [3, 0]] : [[0, 1], [2, 3]];
     for (const [a, c] of edges) {
       const p = o[a], q = o[c], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L];
+      if (campus && buried(m, [(p[0] + q[0]) / 2 - n[0] * (ov + 0.2), (p[1] + q[1]) / 2 - n[1] * (ov + 0.2)])) continue; // this eave runs inside a taller wing
       // half-round gutter, and leaders down the wall every couple of bays where this eave stands over an outside wall
       if (campus && kind !== 7 && L > 5) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
         for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays

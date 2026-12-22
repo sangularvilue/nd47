@@ -139,7 +139,7 @@ export function roofSkin(mat, kind, key = '') {
         float a = mN(vRfP.xz * 0.21) * 0.55 + mN(vRfP.xz * 0.83 + 7.0) * 0.45, run = mN(vec2(w.x * 2.9, w.y * 0.22)) * 0.6 + mN(vec2(w.x * 9.1, w.y * 0.45)) * 0.4, sh2 = smoothstep(0.0, 0.7, -n.z);
         ${kind === 'copper' ? `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.105, 0.06), smoothstep(0.52, 0.86, run) * 0.6); diffuseColor.rgb *= 0.8 + 0.4 * a; rfWet = run;`
     : kind === 'flat' ? 'diffuseColor.rgb *= 0.72 + 0.5 * a; diffuseColor.rgb *= 1.0 - 0.25 * smoothstep(0.55, 0.7, mN(vRfP.xz * 0.33 + 40.0));'
-    : `float cg = dot(texture2D(map, vMapUv * 0.173 + 0.37).rgb, vec3(0.333)) / max(dot(texture2D(map, vMapUv * 0.173 + 0.37, 6.0).rgb, vec3(0.333)), 0.02);
+    : `${key === 'slate' || key === 'slateBand' ? 'diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(map, vMapUv, 9.0).rgb * (0.55 + 0.45 * dot(diffuseColor.rgb, vec3(1.0)) / max(dot(texture2D(map, vMapUv, 9.0).rgb, vec3(1.0)), 0.02)), 0.72);' : ''} float cg = dot(texture2D(map, vMapUv * 0.173 + 0.37).rgb, vec3(0.333)) / max(dot(texture2D(map, vMapUv * 0.173 + 0.37, 6.0).rgb, vec3(0.333)), 0.02);
         diffuseColor.rgb *= mix(1.0, clamp(cg, 0.6, 1.5), 0.45) * (0.74 + 0.52 * a) * (1.0 - 0.22 * smoothstep(0.55, 0.9, run));
         float li = smoothstep(0.55, 0.78, mN(vRfP.xz * 1.7 + vRfP.y) * 0.6 + mN(vRfP.xz * 7.3 - vRfP.y * 3.0) * 0.4) * (0.35 + 0.65 * sh2); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.175, 0.10) + diffuseColor.rgb * 0.45, li * 0.55);`} }`);
   });

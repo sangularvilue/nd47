@@ -18,6 +18,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
+- Campus brick (`assets/tex/nd_brick_*`): single bricks cut from ambientCG Bricks105 (CC0) and relaid by `tools/brick/lay_bricks.py`
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
 - Word of Life mural: Millard Sheets, 1964. The textures `assets/tex/word_of_life*` (both sizes) are made from two photographs:
@@ -42,6 +43,11 @@ OpenStreetMap heights and assumed roofs.
 
 - **Windows** (`src/windows.js`): walls near the camera are cut open and real units (reveals, mullions, sashes, hand-set panes) are instanced
   in the same bays the painted facade uses, so counts never change with distance.
+- **Brick and glass** (`src/masonry.js`): one regular bond at US modular size; the shader tints every brick by its place in the wall, then adds
+  rain streaks, damp, efflorescence and moss. Windows mirror a cube of the campus taken once at start-up from the middle of South Quad,
+  so reflections are plausible, not exact. Rooms, blinds and lamps are generated.
+- **Interpretive masonry**: quoins on the gothic halls, the great-hall windows of South Dining Hall and the stadium concourse behind the arches
+  are drawn in the style of the buildings, not surveyed.
 - **Dormers and chimneys** (`tools/roof_features.py`, `rf` in `campus.json`): whatever the USGS lidar shows standing on the fitted roofs.
   Positions, widths and heights are measured; the faces are drawn in the style of the hall.
 - **Grotto** (`src/grotto.js`): rock profile and orientation follow the lidar; stones, arch, niche, racks, rail and ivy are modelled from

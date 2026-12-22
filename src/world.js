@@ -289,7 +289,7 @@ export function buildWorld(data, T, scene, env) {
       else if (kind === 2) { const j = rng() * 0.15; tint = [1 - j, 0.95 - j, 0.95 - j]; }
       else tint = [0.95 + rng() * 0.05, 0.95 + rng() * 0.05, 0.95 + rng() * 0.05];
       if (b.m) {
-        gbs.base = baseOf(b); buildFitted(b, gbs, tint);
+        gbs.bowl = gbs.bowl || data.buildings.find((q) => q.n === 'Notre Dame Stadium')?.o; gbs.base = baseOf(b); buildFitted(b, gbs, tint);
         // every wing is a closed box down to the ground, so nobody slips through a seam between two walls
         wingBoxes(b);
         if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a });
@@ -460,7 +460,7 @@ export function buildWorld(data, T, scene, env) {
     const ROOF_SCAN = { slate: 'roof_slates_03', tile: 'clay_roof_tiles_02', shingle: 'grey_roof_01', flat: 'concrete_pavement' };
     for (const [k, gb] of Object.entries(roofs)) mk(gb, roofSkin(new THREE.MeshStandardMaterial(ROOF_SCAN[k] && S?.[ROOF_SCAN[k]] ? S.set(ROOF_SCAN[k], k === 'flat' ? 1.2 : 1, { vertexColors: true, color: 0xffffff }) : { map: T.roof[k].map, roughnessMap: T.roof[k].mask, normalMap: T.roof[k].normal, vertexColors: true, roughness: 1, metalness: k === 'lead' || k === 'copper' ? 0.35 : 0 }), k));
     const trimM = limestone(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
-    T.bareBrick = brickSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), { ...BUFF, key: 's' });
+    T.bareBrick = brickSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), { color: [0.40, 0.285, 0.16], blend: 1.0, key: 's' });
     mk(trim, trimM, !!T.ultra); mk(doorB.trim, trimM);
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
     mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })));
