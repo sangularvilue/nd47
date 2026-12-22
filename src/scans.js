@@ -1,7 +1,7 @@
 // Loads CC0 scanned PBR materials (Poly Haven, https://polyhaven.com) from assets/tex/.
 import * as THREE from 'three';
 
-const IDS = ['yellow_brick', 'roof_slates_03', 'brick_wall_001', 'large_red_bricks', 'concrete_pavement', 'asphalt_02', 'leafy_grass', 'forest_leaves_02', 'grey_roof_tiles', 'clay_roof_tiles_02', 'grey_roof_01', 'bark_brown_02', 'gray_rocks', 'sandstone_blocks_08'];
+const IDS = ['yellow_brick', 'roof_slates_03', 'brick_wall_001', 'large_red_bricks', 'concrete_pavement', 'asphalt_02', 'leafy_grass', 'forest_leaves_02', 'grey_roof_tiles', 'clay_roof_tiles_02', 'grey_roof_01', 'bark_brown_02', 'rock_boulder_dry', 'gray_rocks', 'sandstone_blocks_08'];
 
 function avgColor(img) {
   const c = document.createElement('canvas'); c.width = c.height = 16;
@@ -27,6 +27,7 @@ export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
     if (map) out[id] = { map, normal, rough, avg: avgColor(map.image) };
     onProgress?.(++done, IDS.length);
   }));
+  { const [map, orm] = await Promise.all([get(`${dir}word_of_life.jpg`, true), get(`${dir}word_of_life_orm.jpg`, false)]); if (map) { map.anisotropy = renderer.capabilities.getMaxAnisotropy(); out.wordOfLife = { map, orm }; } }
   // A material set with its own repeat, for plain MeshStandardMaterials
   out.set = (id, repeat = 1, extra = {}) => {
     const s = out[id]; if (!s) return extra;

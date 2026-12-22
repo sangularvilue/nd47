@@ -220,3 +220,11 @@ export function limestone(mat) {
         diffuseColor.rgb *= mix(vec3(1.0), vec3(1.03, 1.0, 0.94), bl * md); }`);
   });
 }
+
+// Ground sheets are draped on a coarse mesh; open them where the Grotto's cave goes into the bank.
+export function caveCut(mat, y) {
+  return patch(mat, 'cave', (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCaveP;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vCaveP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCaveP;').replace('void main() {', `void main() {\n if (vCaveP.x > -98.05 && vCaveP.x < -92.6 && abs(vCaveP.z + 2.8) < 4.6 && vCaveP.y > ${y.toFixed(2)}) discard;`);
+  });
+}

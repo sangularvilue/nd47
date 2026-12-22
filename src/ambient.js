@@ -61,7 +61,7 @@ export function buildUndergrowth(data, scene, T, draped) {
   const onWalk = (x, y, m) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const w of grid.get(key(x + i * 8, y + j * 8)) || []) if (Math.hypot(w[0] - x, w[1] - y) < w[2] + m) return true; return false; };
   const paved = data.areas.filter((a) => ['plaza', 'paved', 'parking', 'court', 'fountain', 'water'].includes(a.t));
   for (const b of data.buildings) {
-    if (b.part || b.gq || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || b.n === 'Notre Dame Stadium') continue;
+    if (b.part || b.gq || b.id === 16109833 || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || b.n === 'Notre Dame Stadium') continue;
     const near = solid.filter((o) => o.b !== b && Math.hypot(o.c[0] - b.c[0], o.c[1] - b.c[1]) < 160), pv = paved.filter((a) => a.o.some((q) => Math.hypot(q[0] - b.c[0], q[1] - b.c[1]) < 130)), doors = (data.doors || []).filter((d) => Math.hypot(d[0] - b.c[0], d[1] - b.c[1]) < 140);
     const ring = b.o, B = 1.9;
     for (let i = 0; i < ring.length; i++) {

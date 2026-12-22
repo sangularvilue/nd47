@@ -6,6 +6,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GeoBuilder, W, area, centroid, obb, rayRing, capPoly, mulberry } from './geo.js';
 import { addBand } from './world.js';
 import { inGQ } from './godquad.js';
+import { buildLibraryExterior } from './libext.js';
+import { buildGrotto } from './grotto.js';
 import { robedFigure, coachFigure } from './figures.js';
 import { TER, baseOf } from './terrain.js';
 
@@ -30,36 +32,8 @@ export function buildLandmarks(data, T, scene, world) {
     L.basilica = { x: o.c[0] + o.u[0] * s * (o.hu - 4), y: o.c[1] + o.u[1] * s * (o.hu - 4) };
   }
 
-  // ---------- Hesburgh Library tower + Word of Life mural ----------
-  {
-    const tower = data.buildings.find((b) => b.id === 1185999646);
-    if (tower) {
-      // south-facing edge with the longest length gets the mural
-      let best = null;
-      const r = tower.o;
-      for (let i = 0; i < r.length; i++) {
-        const a = r[i], c = r[(i + 1) % r.length];
-        const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-        const n = [(c[1] - a[1]) / len, -(c[0] - a[0]) / len]; // outward normal for CCW
-        const score = -n[1] * len;
-        if (!best || score > best.score) best = { a, c, len, n, score };
-      }
-      if (data.libDoor) { const d = data.libDoor; best = { a: d.a, c: d.c, len: d.faceLen, n: d.out }; }
-      const mw = Math.min(best.len * 0.72, 21), mh = 41;
-      const mid = [(best.a[0] + best.c[0]) / 2 + best.n[0] * 0.15, (best.a[1] + best.c[1]) / 2 + best.n[1] * 0.15];
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshStandardMaterial({ map: T.mural, roughness: 0.7 }));
-      m.position.set(mid[0], tower.h - mh / 2 - 2.5 + baseOf(tower), -mid[1]);
-      m.rotation.y = Math.atan2(best.n[0], -best.n[1]) + Math.PI;
-      m.rotation.y = Math.atan2(best.n[0], best.n[1] * -1);
-      // PlaneGeometry faces +z; rotate so it faces the outward normal (world (nx, 0, -ny))
-      m.lookAt(m.position.x + best.n[0], m.position.y, m.position.z - best.n[1]);
-      m.receiveShadow = true; scene.add(m);
-      // frame
-      const fr = new THREE.Mesh(new THREE.BoxGeometry(mw + 1.2, mh + 1.2, 0.2), stoneM(0xb8ad9c));
-      fr.position.copy(m.position); fr.quaternion.copy(m.quaternion); fr.translateZ(-0.12); scene.add(fr);
-      L.mural = { x: mid[0], y: mid[1] };
-    }
-  }
+  // ---------- Hesburgh Library: tower, podium and the Word of Life mural ----------
+  if (data.libDoor) { buildLibraryExterior(data, scene, T); const f = data.libDoor.face; L.mural = { x: f[0], y: f[1] }; }
 
   // ---------- Notre Dame Stadium bowl ----------
   {
@@ -123,6 +97,8 @@ export function buildLandmarks(data, T, scene, world) {
         const y = plinth([[1.9, 0.18]]), r = mulberry(k + 11), pts = Array.from({ length: 6 }, (_, i) => new THREE.Vector3(Math.cos(i * 1.5 + r() * 2) * (0.5 + r() * 0.6), y + 0.1 + i * 0.5, Math.sin(i * 1.5 + r() * 2) * (0.4 + r() * 0.4)));
         g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.09 + r() * 0.08, 14), k % 2 ? steel : bronze));
       } else if (coach) { const y = plinth([[2.4, 0.16], [1.7, 0.7], [1.85, 0.1]]); put(g, coachFigure(bronze, { height: 2.3, cap: /Holtz/.test(p.n) })).position.y = y; }
+      else if (Math.hypot(p.p[0] - 412.7, p.p[1] + 119.8) < 1) { // Fathers Hesburgh and Joyce, side by side on a low granite base, facing the pool
+        put(g, new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 1.5), new THREE.MeshStandardMaterial({ color: 0x7d6d66, roughness: 0.5 }))).position.y = 0.16; const green = new THREE.MeshStandardMaterial({ color: 0x33403a, metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }); for (const [x, h, t] of [[-0.55, 1.95, 0.25], [0.55, 1.9, -0.3]]) { const f = put(g, coachFigure(green, { height: h })); f.position.set(x, 0.32, 0); f.rotation.y = t; } }
       else if (/Holy Family/.test(p.n)) { const y = plinth([[2.6, 0.2], [2.1, 0.55]]); for (const [x, z, h, o] of [[-0.42, 0, 1.85, { veil: false }], [0.42, 0, 1.68, { arms: 'model' }], [0.02, 0.42, 1.05, { veil: false }]]) put(g, robedFigure(marble, { height: h, ...o })).position.set(x, y + 0.07, z); }
       else { const y = plinth([[2.2, 0.2], [1.5, 0.12], [1.15, 1.25], [1.35, 0.14]]); put(g, robedFigure(k % 2 ? marble : bronze, { height: 2.1, arms: k % 3 ? 'open' : 'raised', veil: k % 2 === 1 })).position.y = y + 0.08; }
       at(g, p.p[0], p.p[1], 0); shadow(g); scene.add(g);
@@ -269,74 +245,6 @@ function buildStadium(b, T, scene) {
   g.position.y = baseOf(b);
   scene.add(g);
   return { x: c[0], y: c[1], group: g };
-}
-
-function buildGrotto(p, scene, world, facing, T) {
-  const g = new THREE.Group();
-  const rng = mulberry(7);
-  const rs = T.scan?.gray_rocks;
-  const avg = rs?.avg, tone = new THREE.Color('#857e70');
-  const rockM = new THREE.MeshStandardMaterial(rs ? { ...T.scan.set('gray_rocks', 0.9), vertexColors: true, color: avg ? tone.clone().multiply(new THREE.Color(1 / avg.r, 1 / avg.g, 1 / avg.b)) : 0x9a9690, metalness: 0 } : { vertexColors: true, roughness: 1, color: 0x857e70 });
-  // top of the rock along the face, from the lidar (local x runs south), and the low wide mouth of the cave
-  const PROF = [[-14, 1.6], [-12.2, 2.8], [-9.2, 3.2], [-6.2, 3.9], [-3.2, 4.6], [0, 5.3], [2.8, 7.0], [5.8, 7.2], [8.8, 6.2], [11.8, 4.2], [13.2, 2]], topAt = (x) => { for (let i = 1; i < PROF.length; i++) if (x <= PROF[i][0]) { const [a, b] = PROF[i - 1], [c, d] = PROF[i]; return b + (d - b) * Math.max(0, (x - a) / (c - a)); } return 2; };
-  const HW = 3.6, HH = 3.7, arch = (x) => HH * Math.pow(Math.max(0, 1 - Math.abs(x / HW) ** 2.6), 1 / 2.2), rocks = [], NX = 3.6, NY = 4.7;
-  const addRock = (x, y, z, r, dk = 1) => {
-    const geo = new THREE.IcosahedronGeometry(1, dk < 1 || T.lite ? 1 : 2), p = geo.attributes.position, s1 = rng() * 40, planes = Array.from({ length: 7 }, () => { const v = new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5).normalize(); return [v, 0.68 + rng() * 0.24]; }), v = new THREE.Vector3(), U = geo.attributes.uv, col = [];
-    const sx = r * (1 + rng() * 0.55), sy = r * (0.68 + rng() * 0.3), sz = r * (0.85 + rng() * 0.3), e = new THREE.Euler((rng() - 0.5) * 0.4, rng() * 6.28, (rng() - 0.5) * 0.5), val = (0.72 + rng() * 0.42) * dk, tint = rng() < 0.2 ? [0.86, 0.98, 0.72] : rng() < 0.3 ? [1.06, 0.98, 0.86] : [1, 0.99, 0.96];
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i); for (const [n, d] of planes) { const q = v.dot(n) - d; if (q > 0) v.addScaledVector(n, -q * 0.88); } // split faces with worn edges
-      const k = 1 + 0.03 * Math.sin(v.x * 9 + s1) * Math.sin(v.y * 11 + s1) + 0.02 * Math.sin(v.z * 23 + s1); v.multiplyScalar(k).set(v.x * sx, v.y * sy, v.z * sz).applyEuler(e);
-      p.setXYZ(i, v.x + x, v.y + y, v.z + z); const c = val * (0.8 + 0.2 * Math.min(1, Math.max(0, v.y / sy + 0.7))); col.push(c * tint[0], c * tint[1], c * tint[2]);
-    }
-    geo.computeVertexNormals(); const nn = geo.attributes.normal; for (let i = 0; i < p.count; i++) { const ax = Math.abs(nn.getX(i)), ay = Math.abs(nn.getY(i)), az = Math.abs(nn.getZ(i)); az >= ax && az >= ay ? U.setXY(i, p.getX(i) + s1, p.getY(i)) : ay >= ax ? U.setXY(i, p.getX(i) + s1, p.getZ(i)) : U.setXY(i, p.getZ(i) + s1, p.getY(i)); }
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rocks.push(geo.index ? geo.toNonIndexed() : geo);
-  };
-  for (let y = 0.15; y < 7.6; y += 0.5) for (let x = -14 + ((y * 2) % 2) * 0.35; x <= 13.2; x += 0.72) {
-    const xx = x + (rng() - 0.5) * 0.3, yy = y + (rng() - 0.5) * 0.2; if (yy > topAt(xx)) continue;
-    if (Math.abs(xx) < HW + 0.1 && yy < arch(xx) + 0.22) continue;
-    if (((xx - NX) / 0.62) ** 2 + ((yy - NY - 0.95) / 1.15) ** 2 < 1) continue;                                        // Our Lady's niche
-    addRock(xx, yy, -0.1 - (yy / 7) * 0.9 - Math.max(0, Math.abs(xx) - 9) * 0.22 + (rng() - 0.5) * 0.34, 0.4 + rng() * 0.2);
-  }
-  // voussoir-like boulders round the mouth
-  for (let i = 0; i <= 20; i++) { const x = HW * Math.cos(Math.PI * i / 20) * 1.04; addRock(x, Math.max(0.2, arch(x * 0.99) + 0.2), 0.08, 0.34 + rng() * 0.08); }
-  // cave: back wall, sides, smoke-darkened vault; and the turfed cap over it
-  for (let y = 0.2; y < 4; y += 0.6) for (let x = -4; x <= 4; x += 0.8) addRock(x, y, -4 - rng() * 0.3, 0.6, 0.62);
-  for (const s of [-1, 1]) for (let y = 0.2; y < 3.6; y += 0.6) for (let z = -3.8; z <= -0.5; z += 0.75) addRock(s * (HW + 0.45), y, z, 0.55, 0.68);
-  for (let x = -3.6; x <= 3.6; x += 0.75) for (let z = -4; z <= -0.4; z += 0.8) addRock(x, arch(x * 0.94) + 0.55, z, 0.55, 0.5);
-  for (let x = -13; x <= 12.4; x += 0.95) for (let z = Math.abs(x) < 6.6 ? -8.6 : -5.8; z <= -0.9; z += 0.95) addRock(x + rng() * 0.3, topAt(x) - 0.25 - 0.1 * rng(), z, 0.75, 0.85);
-  // statue niche up and to the right
-  const mary = robedFigure(new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.55 }), { height: 1.75, arms: 'model' });
-  mary.position.set(NX, NY - 0.05, -0.55); g.add(mary);
-for (let i = 0; i < 7; i++) addRock(NX + (i - 3) * 0.32, NY + 0.3 + (i % 3) * 0.7, -1.5, 0.6, 0.6); addRock(NX, NY - 0.42, -0.5, 0.52);
-  const rock = new THREE.Mesh(mergeGeometries(rocks), rockM); g.add(rock);
-  // candle racks: seven stepped iron shelves, each votive in its own glass with a flame standing in it
-  const cup = new THREE.LatheGeometry([[0.0, 0], [0.032, 0], [0.043, 0.02], [0.046, 0.085], [0.042, 0.085], [0.038, 0.03]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
-  const flameG = new THREE.LatheGeometry([[0, 0], [0.008, 0.008], [0.01, 0.02], [0.005, 0.038], [0, 0.05]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
-  const n = 420, inst = new THREE.InstancedMesh(cup, new THREE.MeshStandardMaterial({ roughness: 0.18, emissive: 0xff4a10, emissiveIntensity: 0.55, side: THREE.DoubleSide }), n), fl = new THREE.InstancedMesh(flameG, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, 0.8) }), n);
-  const m4 = new THREE.Matrix4(), cc = new THREE.Color(), iron = new THREE.MeshStandardMaterial({ color: 0x1c1b1a, metalness: 0.7, roughness: 0.55 });
-  for (let i = 0; i < n; i++) {
-    const row = i % 7, col = (i / 7) | 0, x = -2.3 + ((col + 0.5) / (n / 7)) * 4.6, y = 0.42 + row * 0.16, z = -1.2 - row * 0.28;
-    inst.setMatrixAt(i, m4.makeTranslation(x, y, z)); inst.setColorAt(i, cc.set(rng() < 0.62 ? 0xa3180f : rng() < 0.6 ? 0x1f3f8c : 0xd8b45a)); fl.setMatrixAt(i, rng() < 0.8 ? m4.makeScale(1, 0.8 + rng() * 0.5, 1).setPosition(x, y + 0.045, z) : m4.makeScale(0, 0, 0));
-  }
-  for (let r = 0; r < 7; r++) { put(g, new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.02, 0.16), iron)).position.set(0, 0.41 + r * 0.16, -1.2 - r * 0.28); put(g, new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.035, 0.012), iron)).position.set(0, 0.44 + r * 0.16, -1.12 - r * 0.28); }
-  for (const x of [-2.32, 0, 2.32]) for (let r = 0; r < 7; r++) put(g, new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.41 + r * 0.16, 0.03), iron)).position.set(x, (0.41 + r * 0.16) / 2, -1.2 - r * 0.28);
-  // wrought-iron rail across the front with a gate gap
-  for (const s of [-1, 1]) { for (const y of [0.18, 0.92]) put(g, new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.035, 0.035), iron)).position.set(s * 3.5, y, 1.7); const bars = []; for (let i = 0; i <= 40; i++) { const h = i % 10 ? 0.98 : 1.12, w = i % 10 ? 0.014 : 0.04; bars.push(new THREE.BoxGeometry(w, h, w).translate(s * (0.9 + i * 0.13), h / 2, 1.7)); if (!(i % 10)) bars.push(new THREE.BoxGeometry(0.06, 0.06, 0.06).rotateY(0.78).translate(s * (0.9 + i * 0.13), 1.15, 1.7)); } g.add(new THREE.Mesh(mergeGeometries(bars), iron)); }
-  // flower pots at the foot of the rock
-  { const pots = [], leaf = [], bl = []; for (const x of [-5.4, -4.5, -3.7, 3.7, 4.5, 5.4]) { const z = 0.75 + rng() * 0.3; pots.push(new THREE.CylinderGeometry(0.2, 0.14, 0.3, 14).translate(x, 0.15, z)); for (let k = 0; k < 46; k++) { const a = rng() * 6.28, r = 0.26 * Math.sqrt(rng()), y = 0.36 + 0.22 * (1 - r / 0.3) + rng() * 0.05; (k % 2 ? leaf : bl).push(new THREE.IcosahedronGeometry(k % 2 ? 0.05 : 0.036, 0).scale(1, 0.5, 1).rotateX(rng() - 0.5).translate(x + Math.cos(a) * r, y, z + Math.sin(a) * r)); } }
-    g.add(new THREE.Mesh(mergeGeometries(pots), new THREE.MeshStandardMaterial({ color: 0x9a5236, roughness: 0.9 })), new THREE.Mesh(mergeGeometries(leaf), new THREE.MeshStandardMaterial({ color: 0x2f4a20, roughness: 0.9 })), new THREE.Mesh(mergeGeometries(bl), new THREE.MeshStandardMaterial({ color: 0xc9861a, roughness: 0.8 }))); }
-  g.add(fl);
-  g.add(inst);
-  const glow = new THREE.PointLight(0xff8a3a, 14, 14, 1.8); glow.position.set(0, 1.9, -1.4); g.add(glow);
-  // kneelers
-  const woodM = new THREE.MeshStandardMaterial({ color: 0x5a3d26, roughness: 0.8 });
-  for (let i = -2; i <= 2; i++) { const x = i * 2.6; for (const [w, h, d, y, z] of [[2.3, 0.05, 0.2, 0.86, 3.2], [2.3, 0.1, 0.24, 0.2, 2.72], [2.2, 0.09, 0.04, 0.72, 3.24], [2.2, 0.06, 0.05, 0.1, 3.2]]) put(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodM)).position.set(x, y, z); for (const s of [-1, 1]) { put(g, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.86, 0.16), woodM)).position.set(x + s * 1.1, 0.43, 3.2); put(g, new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.6), woodM)).position.set(x + s * 1.1, 0.1, 2.95); } }
-  g.rotation.y = facing;
-  g.position.set(p[0], TER.h(-104, p[1]), -p[1]);
-  shadow(g); scene.add(g);
-  { const th = facing, P = (x, z) => [p[0] + x * Math.cos(th) + z * Math.sin(th), p[1] - (-x * Math.sin(th) + z * Math.cos(th))];
-    world.colliders.push({ o: [P(-13, 0.2), P(12.5, 0.2), P(12.5, -5), P(-13, -5)].reverse(), hl: [], n: 'Grotto' }); }
-  return { x: p[0], y: p[1], candles: inst };
 }
 
 function buildCompound(b, T, scene, world) {

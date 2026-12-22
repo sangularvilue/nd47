@@ -60,6 +60,7 @@ export function buildProps(data, scene) {
         if (!campusLike(x, y)) continue;
         const k = Math.round(x / 14) + ',' + Math.round(y / 14);
         if (occupied.has(k)) continue; occupied.add(k);
+        const ld = data.libDoor; if (ld) { const dx = x - ld.face[0], dy = y - ld.face[1], u = dx * ld.dir[0] + dy * ld.dir[1], v = dx * ld.out[0] + dy * ld.out[1]; if (Math.abs(u) < 10 && v > -2 && v < 90) continue; } // photographs show none on the mural's axis
         lamps.push({ x, y, a: rng() * 6 });
       }
     }

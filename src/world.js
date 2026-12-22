@@ -1,7 +1,7 @@
 // Builds the OSM-derived world: ground, land areas, roads, generic buildings, trees.
 import * as THREE from 'three';
 import { Water } from 'three/addons/objects/Water.js';
-import { addDetail, facadePatch, lawnPatch, MIRROR_CLIP, limestone } from './materials.js';
+import { addDetail, facadePatch, lawnPatch, MIRROR_CLIP, limestone, caveCut } from './materials.js';
 import { buildTrees } from './foliage.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
 import { OPEN, openRect, uSnap } from './windows.js';
@@ -58,7 +58,7 @@ export function buildWorld(data, T, scene, env) {
   const tintOf = (id, hex) => (S && S[id] ? { color: new THREE.Color(hex), avgL: 0.2126 * S[id].avg.r + 0.7152 * S[id].avg.g + 0.0722 * S[id].avg.b } : null);
   const LAWN = '#5b7a33';
   const groundMat = addDetail(new THREE.MeshStandardMaterial(S ? S.set('leafy_grass', 24 / 5) : { map: T.ground.base, ...matOpts }), 5.1, 0.35, tintOf('leafy_grass', '#5a6637'));
-  lawnPatch(groundMat);
+  lawnPatch(groundMat); caveCut(groundMat, TER.h(-104, 2.8) - 0.1);
   // the base ground dips under the big land-use layers, so hills never poke through them
   const covers = data.areas.filter((a) => ['wood', 'meadow', 'residential', 'grass', 'farm', 'cemetery'].includes(a.t) && Math.abs(area(a.o)) > 2500);
   // one vertex buffer, many index tiles: only the ground in view is drawn
@@ -120,6 +120,7 @@ export function buildWorld(data, T, scene, env) {
     const mat = new THREE.MeshStandardMaterial(useScan ? S.set(cfg.scan, cfg.s / cfg.tile) : { map: cfg.tex || null, color: cfg.col || 0xffffff, ...matOpts });
     if (cfg.tex && t !== 'parking' && t !== 'pitch' && t !== 'turf') addDetail(mat, useScan ? 4.3 : 6.1, useScan ? 0.3 : 0.4, useScan && cfg.tint ? tintOf(cfg.scan, cfg.tint) : null);
     if (cfg.scan === 'leafy_grass') lawnPatch(mat, t === 'meadow' ? 1.4 : 1);
+    if (['grass', 'wood', 'residential', 'paved', 'plaza'].includes(t)) caveCut(mat, TER.h(-104, 2.8) - 0.1);
     const m = tileMeshes(draped(gb, 6), mat);
     m.receiveShadow = true; scene.add(m);
   }
@@ -132,10 +133,11 @@ export function buildWorld(data, T, scene, env) {
     const lakeW = big.reduce((s2, a) => s2 + Math.abs(area(a.o)), 0) || 1;
     const planeY = big.length ? big.reduce((s2, a) => s2 + (a.level ?? 0) * Math.abs(area(a.o)), 0) / lakeW : 0;
     const mirrored = waterPolys.filter((a) => Math.abs((a.level ?? 0) - planeY) < 2.5);
+    const pool = data.areas.find((a) => a.n === 'Hesburgh Library Reflecting Pool');
     const glossy = waterPolys.filter((a) => !mirrored.includes(a));
     {
       const gb = new GeoBuilder();
-      for (const a of glossy) capPoly(gb, a.o, a.hl, (a.level ?? 0) + 0.02, 6, [1, 1, 1]);
+      for (const a of glossy) if (a !== pool || T.lite) capPoly(gb, a.o, a.hl, (a.level ?? 0) + 0.02, 6, [1, 1, 1]);
       const gm = new THREE.Mesh(gb.build(), new THREE.MeshStandardMaterial({ color: 0x1f3a33, roughness: 0.04, metalness: 0.0, envMapIntensity: 1.2 }));
       gm.receiveShadow = true; scene.add(gm);
     }
@@ -154,22 +156,31 @@ export function buildWorld(data, T, scene, env) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     // Make all faces point +z
-    const water = new Water(g, {
+    const mirror = (g, planeY, o) => { const water = new Water(g, {
       textureWidth: T.lite ? 512 : 1024, textureHeight: T.lite ? 512 : 1024, waterNormals: T.waterNormals,
-      sunDirection: env.sunDir.clone(), sunColor: 0xfff0d8, waterColor: 0x2c4a3c, distortionScale: 0.9, fog: true, alpha: 1.0,
+      sunDirection: env.sunDir.clone(), sunColor: 0xfff0d8, waterColor: o.color, distortionScale: o.wob, fog: true, alpha: 1.0,
     });
     water.material.side = THREE.DoubleSide;
-    water.rotation.x = -Math.PI / 2; water.position.y = planeY;
-    water.material.uniforms.size.value = 0.35; // broad, gentle ripples
+    water.rotation.x = -Math.PI / 2; water.position.y = planeY; water.receiveShadow = false;
+    water.material.uniforms.size.value = o.size; // broad, gentle ripples
     // three's Water uses rf0 = 0.3 and a grey floor, which reads as brushed metal; water is ~0.02
     water.material.fragmentShader = water.material.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.02;').replace('( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight )', '( reflectionSample * 0.85 + reflectionSample * specularLight )')
-      .replace('vec3 scatter = max( 0.0, dot( surfaceNormal, eyeDirection ) ) * waterColor;', 'vec3 scatter = (0.55 + 0.45 * max( 0.0, dot( surfaceNormal, eyeDirection ) )) * waterColor; reflectance = min(reflectance, 0.62);');
+      .replace('vec3 scatter = max( 0.0, dot( surfaceNormal, eyeDirection ) ) * waterColor;', 'vec3 scatter = (0.55 + 0.45 * max( 0.0, dot( surfaceNormal, eyeDirection ) )) * waterColor; reflectance = min(reflectance, ' + o.max + ');');
     water.material.needsUpdate = true;
     // Reflector's oblique-near-plane clipping doesn't survive logarithmic depth, so clip explicitly during the mirror pass
     { const orig = water.onBeforeRender.bind(water);
-      water.onBeforeRender = (r, s2, c) => { MIRROR_CLIP.constant = -(planeY - 0.3); try { orig(r, s2, c); } finally { MIRROR_CLIP.constant = 1e6; } }; }
+      water.onBeforeRender = (r, s2, c) => { if (o.near && Math.hypot(c.position.x - o.near[0], c.position.z + o.near[1]) > o.near[2]) return; MIRROR_CLIP.constant = -(planeY - 0.3); try { orig(r, s2, c); } finally { MIRROR_CLIP.constant = 1e6; } }; }
+      return water; };
+    const water = mirror(g, planeY, { color: 0x2c4a3c, wob: 0.9, size: 0.35, max: '0.62' });
     scene.add(water);
     out.water = water;
+    // the library's reflecting pool: a black-bottomed mirror with a granite kerb
+    if (pool) {
+      const lv = pool.level ?? 0, r = pool.o, c = pool.c || r.reduce((q, p) => [q[0] + p[0] / r.length, q[1] + p[1] / r.length], [0, 0]);
+      if (!T.lite) { const pg = new THREE.ShapeGeometry(new THREE.Shape(r.map((p) => new THREE.Vector2(p[0], p[1])))); const pw = mirror(pg, lv + 0.02, { color: 0x060a0b, wob: 0.16, size: 0.9, max: '0.94', near: [c[0], c[1], 190] }); scene.add(pw); }
+      const kb = new GeoBuilder(), out2 = outset(r, 0.62), top = Math.max(...out2.map((p) => TER.h(p[0], p[1]))) + 0.4; for (let i = 0; i < r.length; i++) { const j2 = (i + 1) % r.length, V = (p, y) => [p[0], y, -p[1]], L = Math.hypot(r[j2][0] - r[i][0], r[j2][1] - r[i][1]), uv = [[0, 0], [L, 0], [L, 0.6], [0, 0.6]], q = (A, B, C, D) => kb.quad(A, B, C, D, ...uv, [1, 1, 1]); q(V(out2[i], top - 1.4), V(out2[j2], top - 1.4), V(out2[j2], top), V(out2[i], top)); q(V(out2[i], top), V(out2[j2], top), V(r[j2], top), V(r[i], top)); q(V(r[i], top), V(r[j2], top), V(r[j2], lv - 0.3), V(r[i], lv - 0.3)); }
+      const km = new THREE.Mesh(kb.build(), limestone(new THREE.MeshStandardMaterial({ color: 0x94827a, roughness: 0.6, side: THREE.DoubleSide }))); km.castShadow = km.receiveShadow = true; scene.add(km);
+    }
     // shoreline: darker muddy band + reeds hint
     const shore = new GeoBuilder();
     for (const a of waterPolys) {
@@ -265,6 +276,7 @@ export function buildWorld(data, T, scene, env) {
     for (const b of data.buildings) {
       flush();
       if (SPECIAL.has(b.n)) { out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); continue; }
+      if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
       if (b.gq) { if (b.m) wingBoxes(b); out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
       pend = [allB().map((g) => g.pos.length), baseOf(b)];
       const rng = mulberry(b.id | 0);

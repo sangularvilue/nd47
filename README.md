@@ -20,6 +20,10 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
+- Word of Life mural: Millard Sheets, 1964. Texture (`assets/tex/word_of_life*.jpg`, both sizes) made from the photograph
+  "Touchdown Jesus at Notre Dame" (https://commons.wikimedia.org/wiki/File:Touchdown_Jesus_at_Notre_Dame_(cropped).jpg) by Mendaliv,
+  CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Changes: cropped to the panel, straightened, resampled, rebalanced,
+  and a gloss/metal map derived from it. Those texture files are likewise licensed CC BY-SA 3.0.
 - Our Lady on the Dome and the St Edward statue are original stand-ins (`src/figures.js`), not scans of the real sculptures
 - Libraries: three.js, meshoptimizer, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
 
@@ -39,9 +43,12 @@ OpenStreetMap heights and assumed roofs.
   in the same bays the painted facade uses, so counts never change with distance.
 - **Dormers and chimneys** (`tools/roof_features.py`, `rf` in `campus.json`): whatever the USGS lidar shows standing on the fitted roofs.
   Positions, widths and heights are measured; the faces are drawn in the style of the hall.
-- **Grotto**: rock profile and orientation follow the lidar; the hillside is cut in `Terrain.cutGrotto()`.
-- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, the stadium's masonry detail and the
-  library mosaic, which is an original drawing on the theme rather than a copy. Sculpture-park pieces are plain stand-ins.
+- **Grotto** (`src/grotto.js`): rock profile and orientation follow the lidar; stones, arch, niche, racks, rail and ivy are modelled from
+  photographs. Individual stones are generated, not surveyed. The hillside is cut in `Terrain.cutGrotto()`.
+- **Hesburgh Library** (`src/libext.js`): heights, setbacks and forecourt planters are lidar; the recessed ground floor follows the Libraries'
+  floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed.
+- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
+  masonry detail. Sculpture-park pieces are plain stand-ins.
 
 ## God Quad assets
 

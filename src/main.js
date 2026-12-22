@@ -12,6 +12,7 @@ import { loadScans } from './scans.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { buildEzTrees } from './eztrees.js';
+import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
@@ -83,7 +84,7 @@ const SPAWNS = () => [
   ['God Quad · Sacred Heart', [25, -170], [L.dome.x, L.dome.y]],
   ['Basilica & Grotto', [L.grotto.x - 15, L.grotto.y + 2], [L.grotto.x, L.grotto.y - 1]],
   ["St. Mary's Lake", [-420, 60], [L.dome.x, L.dome.y]],
-  ['Touchdown Jesus', [L.mural.x - 4, L.mural.y - 110], [L.mural.x, L.mural.y]],
+  ['Touchdown Jesus', [L.mural.x + 3.6, L.mural.y - 81], [L.mural.x, L.mural.y]],
   ['Hesburgh Library doors', [L.mural.x, L.mural.y - 14], [L.mural.x, L.mural.y]],
   ['Library Quad · DOE site', [L.doe.x - 10, L.doe.y - 45], [L.doe.x, L.doe.y]],
   ['Nieuwland (physics)', [L.nieuwland.x, L.nieuwland.y - 55], [L.nieuwland.x, L.nieuwland.y]],
@@ -138,14 +139,15 @@ async function init() {
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE;
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
+  T.wordOfLife = T.scan.wordOfLife;
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
   const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
   TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto();
   TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'));
-  data.libDoor = libraryDoor(data);
-  { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.35); }
+  data.libDoor = libraryDoor(data); if (data.libDoor) data.trees.push(...libraryTrees(data.libDoor));
+  { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.04); if (lb && data.libDoor) for (const r of forecourt(data.libDoor)) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
   { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
   status(`Raising ${data.buildings.length.toLocaleString()} buildings…`); await tick();
   T.skipTrees = true;
@@ -176,7 +178,7 @@ async function init() {
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   const outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
-  if (lib) outdoor.push({ segs: lib.outdoorSegs });
+  if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
   collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
   hud = buildHud(data, L);
   $('mapClose').addEventListener('click', () => setMode(prevMode || 'play'));
@@ -418,7 +420,7 @@ function movePlayer(dt) {
   [player.x, player.y] = activeCollider().resolve(player.x, player.y, 0.35);
   // entering / leaving the library through the south doors
   if (lib) {
-    const inside = lib.contains(player.x, player.y);
+    const inside = lib.contains(player.x, player.y, player.level);
     if (inside && player.level == null) setLevel(1);
     else if (!inside && player.level === 1) setLevel(null);
     const near = player.level != null && lib.nearCore(player.x, player.y, player.level);

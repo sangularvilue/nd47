@@ -58,6 +58,10 @@ export async function prepareGodQuad(data) {
     if (!h || tall[t.sp]) h = (tall[t.sp] || 15) * t.sy / 16;
     data.trees.push([t.x, t.y, Math.max(0.2, h), /pine|spruce|redwood/.test(t.sp) ? 1 : 0, t.sp]);
   }
+  // the wood behind the Grotto: lidar shows one closed canopy here, too dense for single stems to be picked out.
+  // Heights [m] are lidar; stem positions are spread evenly under it. The last few are the understorey along the brow.
+  for (const [x, y, h, sp] of [[-94, 20.5, 26], [-90, 14, 26], [-90, 8, 27], [-89, 1, 23], [-89, -5.5, 18], [-85, 18, 25], [-84, 11, 24], [-84, 5, 23], [-84, -2, 21], [-80, 14, 20], [-79, 7, 25], [-79, 1, 22], [-79, -6, 18], [-90, -13, 14], [-84, -17, 15], [-100, -17.5, 24], [-95, -18, 21],
+    [-91.2, 11, 7, 'callery'], [-91.4, 4.6, 7.5, 'callery'], [-91, -1.6, 7, 'callery'], [-91.2, -8, 6, 'callery'], [-87.6, 15.6, 8, 'callery'], [-94.5, -11.5, 6.5, 'callery']]) if (!data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 2.6)) data.trees.push([x, y, h / 15, 0, sp || ['callery', 'elm', 'sycamore'][h % 3]]);
 }
 
 async function loadPack(name) {

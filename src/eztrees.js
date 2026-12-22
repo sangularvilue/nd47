@@ -14,7 +14,7 @@ const VARIANTS = [
 ];
 const AUTUMN = [['#6a9a3a', 10], ['#557f2e', 8], ['#86a33c', 7], ['#a8a83a', 6], ['#e0b52c', 10], ['#f0c93e', 7], ['#ee9324', 10], ['#e06a1c', 9], ['#c8401c', 8], ['#a32a1a', 5], ['#b07a30', 3]];
 // named species keep their own October colour
-const SP = { maple: '#c8501f', maplerow: '#d8641e', redmaple: '#a32a1a', oak: '#93702f', elm: '#c9a632', sycamore: '#9a9238', beech: '#b98a35', honeylocust: '#e3bd38', tuliptree: '#e0b52c', horsechestnut: '#a5702a', pear: '#8c3a24', magnolia: '#5d7a34', weepbeech: '#a86a2c', purpleleaf: '#5a2630', crabapple: '#b2622c', redbud: '#b9a13a', bluespruce: '#4d6a66' };
+const SP = { maple: '#c8501f', maplerow: '#d8641e', redmaple: '#a32a1a', oak: '#93702f', elm: '#c9a632', sycamore: '#9a9238', beech: '#b98a35', honeylocust: '#e3bd38', tuliptree: '#e0b52c', horsechestnut: '#a5702a', pear: '#8c3a24', callery: '#6d8a34', magnolia: '#5d7a34', weepbeech: '#a86a2c', purpleleaf: '#5a2630', crabapple: '#b2622c', redbud: '#b9a13a', bluespruce: '#4d6a66' };
 const AT = AUTUMN.reduce((s, a) => s + a[1], 0);
 const pickCol = (r) => { let x = r * AT; for (const [c, w] of AUTUMN) if ((x -= w) <= 0) return c; return AUTUMN[0][0]; };
 const FRAMES = 8;
