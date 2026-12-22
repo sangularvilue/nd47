@@ -238,13 +238,13 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
           float shore = smoothstep(2.6, 0.7, sS + (n2.r - 0.5) * 2.4 + (n3.g - 0.5) * 1.2); bare = max(bare, shore);
           if (bare > 0.01) { lay(5.0, q / 1.5, dx / 1.5, dy / 1.5, blend, c, n); vec3 so = c * mix(vec3(0.118, 0.083, 0.052), vec3(0.082, 0.062, 0.042), n2.g); g = mix(g, so, bare); gs = mix(gs, n.xy, bare); gr = mix(gr, 0.95, bare); }
           float peb = shore * smoothstep(0.50, 0.62, n2.a * 0.45 + n3.b * 0.55) * smoothstep(2.4, 1.0, sS); if (peb > 0.01) { lay(6.0, q / 1.4, dx / 1.4, dy / 1.4, 0.0, c, n); peb *= smoothstep(0.35, 0.75, dot(c, vec3(0.333)) + peb * 0.5); g = mix(g, c * vec3(0.200, 0.180, 0.155), peb); gs = mix(gs, n.xy, peb); }
-          float wet = smoothstep(0.75, 0.12, sS + (n3.r - 0.5) * 0.5); g *= 1.0 - 0.52 * wet; gr = mix(gr, 0.32, wet);
+          float wet = smoothstep(0.75, 0.12, sS + (n3.r - 0.5) * 0.5); g *= 1.0 - 0.52 * wet; gr = mix(gr, 0.42, wet); float sunk = smoothstep(-0.02, -0.30, sS); g *= 1.0 - 0.45 * sunk; gr = mix(gr, 1.0, sunk); // the bed is matt: only the surface above it shines
           // hollows and tufts: the lidar grade is smooth, real ground is not
           vec2 e = vec2(0.035, 0.0), e2 = vec2(0.22, 0.0); vec4 b0 = texture2D(uGN, q / 6.7);
           gs += vec2(b0.r - texture2D(uGN, q / 6.7 + e).r, b0.r - texture2D(uGN, q / 6.7 + e.yx).r) * mix(0.55, 1.1, max(wood, mead)) * (1.0 - smoothstep(60.0, 240.0, dist));
           gs += vec2(n1.g - texture2D(uGN, q / 173.0 + e * 0.6).g, n1.g - texture2D(uGN, q / 173.0 + e.yx * 0.6).g) * 0.35;
           gOcc = mix(0.55, 1.0, smoothstep(0.0, 0.07, sH)) * mix(1.0, 0.8, nr * (1.0 - n4.b) * (1.0 - bare));
-          col = g; slope = gs; gRough = gr; gTurf = (1.0 - bare) * (1.0 - wood * 0.75);
+          col = g; slope = gs; gRough = gr; gOcc = mix(gOcc, 0.8, sunk); gs *= 1.0 - 0.6 * sunk; slope = gs; gTurf = (1.0 - bare) * (1.0 - wood * 0.75);
         }
         if (hard > 0.002) {
           vec3 pc = vec3(0.0); vec2 ps = vec2(0.0); float pr = 0.0;

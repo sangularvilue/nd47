@@ -45,7 +45,7 @@ export function waterSurface(g, planeY, env, { lite, chop = 1, deep = 0x101a10, 
       vec2 f = -normalize(V.xz + 1e-5), r = vec2(-f.y, f.x); vec2 off = vec2(dot(s, r) * (0.10 + 1.6 * V.y), dot(s, f) * 1.5) * min(1.0, dist / 5.0);
       vec2 uv = mirrorCoord.xy / mirrorCoord.w; vec3 refl = texture2D(mirrorSampler, clamp(uv + off, 0.002, 0.998)).rgb * 0.6 + texture2D(mirrorSampler, clamp(uv + off * 1.6 + vec2(0.0006, 0.001), 0.002, 0.998)).rgb * 0.4;
       float F = min(uMaxF, 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 5.0)); F = mix(F, F * 0.82, smoothstep(30.0, 200.0, dist));
-      float clearw = exp(-depth * (2.2 + 1.5 * V.y) / max(V.y + 0.25, 0.3)); // path through brown-green lake water
+      float clearw = exp(-depth * (5.0 + 1.5 * V.y) / max(V.y + 0.25, 0.3)); // path through brown-green lake water
       vec3 body = waterColor * (1.0 + 1.6 * exp(-depth * 1.4)) + vec3(0.030, 0.024, 0.010) * exp(-depth * 2.0);
       vec3 h = normalize(V + sunDirection); float gl = pow(max(dot(n, h), 0.0), 1400.0) * 22.0 * smoothstep(0.25, 0.7, dot(refl, vec3(0.333)));
       float a = 1.0 - (1.0 - F) * clearw; vec3 col = (refl * F + body * (1.0 - F) * (1.0 - clearw)) / max(a, 0.02) + sunColor * gl;
@@ -93,8 +93,8 @@ export function shoreline(lakes, scene, T) {
     for (let i = 0; i < ring.length; i++) {
       const p = ring[i], b = ring[(i + 1) % ring.length], L = Math.hypot(b[0] - p[0], b[1] - p[1]); if (L < 0.1) continue; const ux = (b[0] - p[0]) / L, uy = (b[1] - p[1]) / L, nx = -uy * side, ny = ux * side; // into the water
       const at = (t, d) => [p[0] + ux * t + nx * d, p[1] + uy * t + ny * d];
-      for (let k = L * 2.2 * dens; k > rng(); k--) { const [x, y] = at(rng() * L, (rng() + rng() - 1.1) * 1.5); if (rng() < 0.15 + nz(x, y) * nz(x + 40, y) * 1.2) { const r = 0.035 + 0.24 * Math.pow(rng(), 4) + 0.05 * rng(); add('stone' + (rng() * 3 | 0), x, y, { h: TER.h(x, y) + r * 0.12, s: r, sq: 0.7 + rng() * 0.7 }); } }
-      for (let k = L * 1.5 * dens; k > rng(); k--) { const [x, y] = at(rng() * L, -0.5 + rng() * 1.6), n = nz(x * 0.5 + 90, y * 0.5); if (n > 0.55 && rng() < (n - 0.5) * 2.4) add(rng() < 0.6 ? 'cat' : 'sedge', x, y, { h: TER.h(x, y) - 0.03, s: 0.8 + rng() * 0.45, sq: 1 }); }
+      for (let k = L * 4.2 * dens; k > rng(); k--) { const [x, y] = at(rng() * L, (rng() + rng() - 1.1) * 1.5); if (rng() < 0.15 + nz(x, y) * nz(x + 40, y) * 1.2) { const r = 0.035 + 0.26 * Math.pow(rng(), 3.2) + 0.05 * rng(); add('stone' + (rng() * 3 | 0), x, y, { h: TER.h(x, y) + r * 0.12, s: r, sq: 0.7 + rng() * 0.7 }); } }
+      for (let k = L * 1.5 * dens; k > rng(); k--) { const [x, y] = at(rng() * L, -0.5 + rng() * 1.6), n = nz(x * 0.5 + 90, y * 0.5); if (n > 0.46 && rng() < (n - 0.42) * 2.4) add(rng() < 0.6 ? 'cat' : 'sedge', x, y, { h: TER.h(x, y) - 0.03, s: 0.8 + rng() * 0.45, sq: 1 }); }
       for (let k = L * 4.2 * dens; k > rng(); k--) { const d = 0.35 + Math.pow(rng(), 2.2) * 9, [x, y] = at(rng() * L, d); if (rng() < nz(x * 1.3 + 7, y * 1.3) * 1.1 - 0.2 && TER.h(x, y) < a.level - 0.02) add('leaf', x, y, { h: a.level + 0.006, s: 0.028 + rng() * 0.03, sq: 1 }); }
     }
   }
