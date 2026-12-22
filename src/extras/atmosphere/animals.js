@@ -6,7 +6,7 @@ const PI = Math.PI, both = (f) => { f(1); f(-1); };
 
 // ---- waterfowl, floating with the waterline at y = 0
 export const WATERFOWL_POSE = (pv, id = 1) => `
-  if (aPart.x > ${id - 0.5} && aPart.x < ${id + 0.5}) { float w = aPart.y; vec3 c = vec3(0.0, ${pv[0].toFixed(3)}, ${pv[1].toFixed(3)}); p -= c; mat2 a = r2(-iPose.x * w), b = r2(-iPose.y * w); p.yz = a * p.yz; n.yz = a * n.yz; p.xz = b * p.xz; n.xz = b * n.xz; p += c; }
+  if (aPart.x > ${id - 0.5} && aPart.x < ${id + 0.5}) { float w = aPart.y; vec3 c = vec3(0.0, ${pv[0].toFixed(3)}, ${pv[1].toFixed(3)}); p -= c; mat2 a = r2(iPose.x * w), b = r2(-iPose.y * w); p.yz = a * p.yz; n.yz = a * n.yz; p.xz = b * p.xz; n.xz = b * n.xz; p += c; }
   if (aPart.x > 1.5) { p.x += sin(iPose.z) * 0.012 * aPart.y; }`;
 
 function bill(k, c, dark) { return (u) => mix(c, dark, step(k, 1, u) * 0.5); }
@@ -21,7 +21,7 @@ export function mallard(q) {
   both((k) => { s.ball([[k * 0.0268, 0.222, 0.206]], 0.0048, [0.006, 0.005, 0.004], [1, 1], n(6));
     // folded wing over the flank, blue speculum, long tertials and wing tips crossing over the rump
     s.tube([[[0.07, 0.15, 0.006, 0.01, k * 0.045], [0.08, 0.095, 0.016, 0.034, k * 0.083], [0.082, 0, 0.02, 0.045, k * 0.088], [0.086, -0.08, 0.018, 0.038, k * 0.072], [0.09, -0.15, 0.012, 0.022, k * 0.046], [0.092, -0.2, 0.004, 0.008, k * 0.026]]], n(24), n(14), { det: 1,
-      col: (u, a) => { const low = Math.cos(a), sp = step(0.56, 0.58, u) * step(0.7, 0.68, u) * step(-0.25, -0.4, low); let m = mix(rgb('#8d857b'), rgb('#4e453c'), step(0, 0.9, low)); m = mix(m, rgb('#1d3f9a'), sp); let f = mix(BR, BRd, 0.35); f = mix(f, rgb('#1d3f9a'), sp); return [m, f]; } });
+      col: (u, a) => { const low = Math.cos(a), sp = step(0.56, 0.58, u) * step(0.7, 0.68, u) * step(-0.25, -0.4, low); let m = mix(rgb('#8d857b'), rgb('#4e453c'), step(0, 0.9, low)); m = mix(m, rgb('#1a2c66'), sp); let f = mix(BR, BRd, 0.35); f = mix(f, rgb('#1a2c66'), sp); return [m, f]; } });
     for (let i = 0; i < 5; i++) s.feather([k * (0.062 - i * 0.008), 0.112 + i * 0.004, -0.03 - i * 0.012], [-k * 0.13, -0.05 - i * 0.02, -0.99], [k * 0.75, -0.62, 0.2], 0.17 + i * 0.008, 0.034, (u) => [mix(rgb('#6d645a'), rgb('#3a322c'), i / 5), mix(BRd, BRl, 0.18)]);
     for (let i = 0; i < 4; i++) s.feather([k * 0.012 * i, 0.086 - i * 0.004, -0.2], [k * 0.12 * i, 0.12, -0.98], [1, 0, k * 0.12 * i], 0.085, 0.03, () => [W, mix(BRl, W, 0.3)], { part: [2, 0.6] });
     s.feather([k * 0.012, 0.09, -0.2], [k * 0.1, 0.35, -0.93], [1, 0, 0], 0.05, 0.012, () => [BK, BRd], { curl: 0.9 }); });
@@ -29,7 +29,7 @@ export function mallard(q) {
 }
 export function swan(q) {
   const s = new Skin(), n = (a) => Math.max(4, Math.round(a * q)), W = rgb('#efece4'), W2 = rgb('#cfcabf'), OR = rgb('#c4551a'), BK = rgb('#101012');
-  s.tube([[[0.2, -0.62, 0.02, 0.012], [0.17, -0.52, 0.09, 0.05], [0.12, -0.38, 0.17, 0.13], [0.08, -0.12, 0.225, 0.19], [0.08, 0.12, 0.225, 0.195], [0.1, 0.28, 0.18, 0.165], [0.13, 0.38, 0.11, 0.12], [0.145, 0.42, 0.065, 0.075]]], n(36), n(26), { det: 0.45, col: (u, a) => mix(W, rgb('#b3ad9d'), step(0.8, 1, Math.abs(a) / PI)) });
+  s.tube([[[0.2, -0.62, 0.02, 0.012], [0.17, -0.52, 0.09, 0.05], [0.12, -0.38, 0.17, 0.13], [0.08, -0.12, 0.225, 0.19], [0.08, 0.12, 0.225, 0.195], [0.1, 0.28, 0.18, 0.165], [0.13, 0.38, 0.11, 0.12], [0.145, 0.42, 0.065, 0.075]]], n(36), n(26), { det: 0.8, col: (u, a) => mix(W, rgb('#b3ad9d'), step(0.8, 1, Math.abs(a) / PI)) });
   s.tube([[[0.13, 0.3, 0.1, 0.11], [0.24, 0.41, 0.06, 0.066], [0.36, 0.425, 0.042, 0.046], [0.48, 0.375, 0.036, 0.038], [0.6, 0.325, 0.034, 0.036], [0.7, 0.325, 0.033, 0.036], [0.765, 0.365, 0.036, 0.04], [0.772, 0.42, 0.035, 0.037], [0.752, 0.462, 0.024, 0.026], [0.738, 0.482, 0.019, 0.019]]], n(48), n(18), { part: (u) => [1, step(0, 0.85, u)], det: 0.12, col: (u) => mix(W, rgb('#dccda6'), step(0.6, 0.9, u) * 0.5) });
   s.tube([[[0.742, 0.474, 0.0195, 0.019], [0.722, 0.51, 0.0175, 0.013], [0.703, 0.55, 0.0175, 0.008], [0.695, 0.572, 0.013, 0.006], [0.691, 0.582, 0.004, 0.003]]], n(14), n(12), { part: [1, 1], col: (u, a) => (u < 0.12 || (u > 0.9) ? BK : OR) }); s.ball([[0, 0.763, 0.476]], 0.013, BK, [1, 1], n(7));
   both((k) => { s.ball([[k * 0.0315, 0.774, 0.43]], 0.0065, [0.005, 0.005, 0.005], [1, 1], n(6)); s.tube([[[0.745, 0.455, 0.006, 0.011, k * 0.024], [0.756, 0.47, 0.007, 0.01, k * 0.02], [0.76, 0.485, 0.003, 0.004, k * 0.012]]], n(5), n(6), { part: [1, 1], col: () => BK });
@@ -67,7 +67,7 @@ export const SPARROW_POSE = `
   float fly = step(0.01, iPose.y);
   if (aPart.x > 1.5 && aPart.x < 2.5) p = mix(p, vec3(0.0, 0.055, 0.0), fly);
   if (aPart.x > 2.5) p = mix(vec3(0.0, 0.055, 0.0), p, fly);
-  if (aPart.x > 0.5 && aPart.x < 1.5) { vec3 c = vec3(0.0, 0.07, 0.03); p -= c; mat2 a = r2(-iPose.z * aPart.y); p.yz = a * p.yz; n.yz = a * n.yz; p += c; }
+  if (aPart.x > 0.5 && aPart.x < 1.5) { vec3 c = vec3(0.0, 0.07, 0.03); p -= c; mat2 a = r2(iPose.z * aPart.y); p.yz = a * p.yz; n.yz = a * n.yz; p += c; }
   ${FLAP(0.018, 0.075, 0.6)}`;
 export function sparrow(q) {
   const s = new Skin(), n = (a) => Math.max(4, Math.round(a * q)), CN = rgb('#6d3617'), GY = rgb('#77736b'), PL = rgb('#a39a8b'), BK = rgb('#17120f'), WH = rgb('#cfc9bd'), BR = rgb('#7d5530'), DK = rgb('#2e2015'), BF = rgb('#a98f68'), HN = rgb('#776650');
@@ -101,7 +101,7 @@ export const SQUIRREL_POSE = `
   if (aPart.x > 1.5) { float w = aPart.y * aPart.y; p.x += sin(iPose.z + aPart.y * 2.6) * 0.03 * w; p.y += sin(iPose.z * 1.7 + aPart.y * 3.0) * 0.012 * w; }
   else if (aPart.x > 0.5) { vec3 c = mix(vec3(0.0, 0.1, 0.09), vec3(0.0, 0.2, 0.016), s); p -= c; mat2 a = r2(-iPose.w * aPart.y); p.xz = a * p.xz; n.xz = a * n.xz; p += c; }`;
 export function squirrel(q, shells) {
-  const s = new Skin(3), n = (a) => Math.max(4, Math.round(a * q)), GR = rgb('#6f5c44'), DK = rgb('#3b2d20'), RU = rgb('#b0642a'), LT = rgb('#c8873f'), PINK = rgb('#5a4038'), rng = mulberry(5);
+  const s = new Skin(3), n = (a) => Math.max(4, Math.round(a * q)), GR = rgb('#6f5c44'), DK = rgb('#3b2d20'), RU = rgb('#94592c'), LT = rgb('#a57a4a'), PINK = rgb('#5a4038'), rng = mulberry(5);
   const body = [[[0.066, -0.142, 0.012, 0.014], [0.082, -0.118, 0.04, 0.047], [0.088, -0.07, 0.049, 0.057], [0.088, -0.01, 0.042, 0.046], [0.09, 0.045, 0.038, 0.043], [0.1, 0.085, 0.029, 0.032], [0.115, 0.112, 0.0265, 0.028], [0.118, 0.135, 0.0215, 0.022], [0.108, 0.157, 0.0125, 0.013], [0.102, 0.168, 0.0055, 0.0055]],
     [[0.05, -0.1, 0.012, 0.014], [0.08, -0.092, 0.043, 0.049], [0.118, -0.055, 0.051, 0.056], [0.126, -0.008, 0.045, 0.047], [0.11, 0.034, 0.039, 0.043], [0.102, 0.066, 0.03, 0.033], [0.112, 0.093, 0.0265, 0.028], [0.114, 0.116, 0.0215, 0.022], [0.104, 0.138, 0.0125, 0.013], [0.098, 0.149, 0.0055, 0.0055]],
     [[0.016, -0.052, 0.02, 0.016], [0.045, -0.046, 0.05, 0.047], [0.09, -0.032, 0.054, 0.052], [0.135, -0.012, 0.045, 0.044], [0.175, 0.006, 0.036, 0.036], [0.203, 0.018, 0.0275, 0.029], [0.224, 0.034, 0.0265, 0.028], [0.228, 0.057, 0.0215, 0.022], [0.217, 0.079, 0.0125, 0.013], [0.21, 0.09, 0.0055, 0.0055]]];

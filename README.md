@@ -50,6 +50,9 @@ OpenStreetMap heights and assumed roofs.
   floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed.
 - **Word of Life mural**: the picture and most joints come from the photographs; detail finer than about 2 cm is the upscaler's reconstruction.
   About 4,100 stones are traced (the real mural has roughly 6,700). Grain strength is measured from the photo per stone; the granite itself is generated.
+- **Air and animals** (`src/extras/atmosphere.js`): dust, gnats and gossamer that light up toward the sun, grill haze, kitchen steam, lake
+  mist; starlings, geese, mallards, swans, sparrows and fox squirrels. All modelled in code; no downloaded assets. Lakes, walks and trees
+  come from the survey; where each animal is, and which roof units steam, is invention. `tools/stage.html?m=atmosphere&zoo` lines them up.
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
 

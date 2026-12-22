@@ -16,9 +16,9 @@ const LEVELS = {
 };
 
 export async function build(ctx) {
-  const { data, scene, camera, lite, stage } = ctx, Q = LEVELS[lite ? 'phone' : ctx.quality] || LEVELS.high, clock = { value: 40 };
+  const { data, scene, camera, lite, stage } = ctx, Q = LEVELS[lite ? 'phone' : ctx.quality] || LEVELS.high, clock = { value: 40 }, opts = { shy: true }; // shy: false lets a camera come close without scaring anything (for pictures)
   if (stage) { TER.t.carveWater(data.areas.filter((a) => a.t === 'water')); const t = TER.t.texture(); G.terr.value = t.tex; G.terrB.value.copy(t.bounds); }
-  camera.layers.enable(AIR_LAYER); scene.traverse((o) => { if (o.isDirectionalLight && o.shadow) o.layers.enable(AIR_LAYER); });
+  camera.layers.enable(AIR_LAYER);
   const air = airUniforms(ctx, clock, G), U = air.u, stadium = ctx.L?.stadium ? [ctx.L.stadium.x, ctx.L.stadium.y] : [436, -508], dome = ctx.L?.dome ? [ctx.L.dome.x, ctx.L.dome.y] : [20.6, -5], lakes = lakesOf(data);
   const near = []; if (Q.motes) near.push(buildMotes(ctx, U, Q.motes)); if (Q.silk) near.push(buildSilk(ctx, U, Q.silk));
   const wide = [buildPuffs(ctx, U, puffSources(data, stadium, lite, Q.smoke)), buildMist(ctx, U, lakes, Q.mist)].filter(Boolean);
@@ -39,11 +39,11 @@ export async function build(ctx) {
   function update(dt, cam, player) {
     clock.value += dt; air.update(); const jump = last.distanceToSquared(cam) > 2500; last.copy(cam);
     if (zoo) return zoo();
-    const agl = cam.y - TER.h(cam.x, -cam.z), px = player?.x ?? 1e9, py = player?.y ?? 1e9, at = Math.hypot(cam.x - px, cam.z + py) < 14, indoors = at && ((player.level ?? null) !== null || ctx.rooms.some((r) => r.inside(px, py)));
+    const far = opts.shy ? 0 : 1e9, agl = cam.y - TER.h(cam.x, -cam.z), px = player?.x ?? 1e9, py = player?.y ?? 1e9, at = Math.hypot(cam.x - px, cam.z + py) < 14, indoors = at && ((player.level ?? null) !== null || ctx.rooms.some((r) => r.inside(px, py)));
     for (const m of near) m.visible = !indoors && agl < 25; for (const m of wide) m.visible = !indoors;
-    const small = !indoors && agl < 60, run = (d) => { contacts.begin(); if (small) { sparrows.step(d, cam, jump, px, py); squirrels.step(d, cam, jump, px, py); } fowl.step(d, cam); contacts.end(); };
+    const small = !indoors && agl < 60, run = (d) => { contacts.begin(); if (small) { sparrows.step(d, cam, jump, px + far, py, opts.shy); squirrels.step(d, cam, jump, px + far, py, opts.shy); } fowl.step(d, cam); contacts.end(); };
     if (jump) for (let i = 0; i < 40; i++) run(0.1); // arriving somewhere new: let everyone already be busy
     if (!small) { for (const h of [sparrows.herd, squirrels.herd]) { h.begin(); h.end(); } } run(dt); skeins.step(cam);
   }
-  return { update, clock, fowl, sparrows, squirrels, skeins, stats: { walks: walks.length, homes: homes.length, fowl: fowl.birds.length, tris: { squirrel: squirrels.herd.tris, sparrow: sparrows.herd.tris, mallard: fowl.kinds[0].tris, swan: fowl.kinds[1].tris, goose: fowl.kinds[2].tris, skein: skeins.herd.tris } } };
+  return { update, opts, clock, fowl, sparrows, squirrels, skeins, stats: { walks: walks.length, homes: homes.length, fowl: fowl.birds.length, tris: { squirrel: squirrels.herd.tris, sparrow: sparrows.herd.tris, mallard: fowl.kinds[0].tris, swan: fowl.kinds[1].tris, goose: fowl.kinds[2].tris, skein: skeins.herd.tris } } };
 }

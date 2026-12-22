@@ -24,7 +24,7 @@ export function lakesOf(data) {
 // ---- ducks, swans and geese on the lakes, with their wakes
 export function buildWaterfowl(ctx, U, lakes, { near = 14, share = 1, layer }) {
   const rng = mulberry(88), pv = [[0.07, 0.13], [0.17, 0.33], [0.11, 0.22]], ov = { rough: 0.6 };
-  const kinds = [mallard, swan, goose].map((make, i) => new Herd(ctx.scene, [make(ctx.lite ? 0.6 : 1), make(0.4)], animalMaterial(ctx, 'fowl' + i, { pose: WATERFOWL_POSE(pv[i]), size: [0.021, 0.055, 0.04][i], second: i === 0, ...ov }), [48, 6, 24][i], [near, 4, near >> 1][i]));
+  const kinds = [mallard, swan, goose].map((make, i) => new Herd(ctx.scene, [make(ctx.lite ? 0.6 : 1), make(0.4)], animalMaterial(ctx, 'fowl' + i, { pose: WATERFOWL_POSE(pv[i]), size: [0.021, 0.055, 0.04][i], second: i === 0, rim: [-0.14, -0.12, 0.6][i], ...ov }), [48, 6, 24][i], [near, 4, near >> 1][i]));
   const birds = [];
   lakes.forEach((w, li) => {
     const spot = (lo, hi) => { for (let k = 0; k < 400; k++) { const x = w.bb[0] + rng() * (w.bb[2] - w.bb[0]), y = w.bb[1] + rng() * (w.bb[3] - w.bb[1]), d = w.shore(x, y); if (d > lo && d < hi) return [x, y]; } return null; };
@@ -50,7 +50,7 @@ export function buildWaterfowl(ctx, U, lakes, { near = 14, share = 1, layer }) {
       float e = 0.012 * vK.y, h = wave(vP), hx = wave(vP + vec2(e, 0.0)) - h, hy = wave(vP + vec2(0.0, e)) - h; float s = sin(vYaw), c = cos(vYaw); vec2 g = vec2(c * hx + s * hy, -s * hx + c * hy) / e * 0.045 * vK.y * 0.5;
       vec3 V = normalize(cameraPosition - vW), n = normalize(vec3(-g.x, 1.0, -g.y)); vec3 r = reflect(-V, n), r0 = reflect(-V, vec3(0.0, 1.0, 0.0)); float F = 0.03 + 0.97 * pow(1.0 - max(dot(n, V), 0.0), 5.0), F0 = 0.03 + 0.97 * pow(1.0 - max(V.y, 0.0), 5.0);
       float d = (F - F0) * 1.6 + (r.y - r0.y) * 0.35; vec2 edge = smoothstep(vec2(0.0), vec2(0.18), 0.5 - abs(vec2(vP.x / (vK.y * 0.95), (vP.y / vK.y) + 0.08)));
-      float sp = pow(max(dot(r, uSun), 0.0), 180.0) * 2.0, A = clamp(abs(d) * 1.5, 0.0, 0.55) * edge.x * edge.y; gl_FragColor = vec4(d > 0.0 ? vec3(0.75, 0.83, 0.95) : vec3(0.02, 0.035, 0.03), A); gl_FragColor.rgb += vec3(1.0, 0.8, 0.5) * sp; gl_FragColor.a = min(1.0, gl_FragColor.a + sp * 0.3 * edge.x * edge.y);
+      float sp = pow(max(dot(r, uSun), 0.0), 180.0) * 2.0, A = clamp(abs(d) * 1.2, 0.0, 0.45) * edge.x * edge.y; gl_FragColor = vec4(d > 0.0 ? vec3(0.75, 0.83, 0.95) : vec3(0.02, 0.035, 0.03), A); gl_FragColor.rgb += vec3(1.0, 0.8, 0.5) * sp; gl_FragColor.a = min(1.0, gl_FragColor.a + sp * 0.3 * edge.x * edge.y);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` })); wake.frustumCulled = false; wake.renderOrder = 4; wake.layers.set(layer); ctx.scene.add(wake);
@@ -100,8 +100,8 @@ export function buildSparrows(ctx, U, spots, contacts, { groups = 5, size = 8 })
   const G = Array.from({ length: groups }, () => ({ on: false, x: 0, y: 0, alarm: 0, birds: Array.from({ length: size }, (_, i) => ({ st: 0, t: rng(), dur: 1, wait: 0, x: 0, y: 0, h: 0, ax: 0, ay: 0, bx: 0, by: 0, yaw: rng() * TAU, ph: rng() * 9, arch: 2, hen: i % 2, peck: 0, size: 0.94 + rng() * 0.12 })) }));
   const drop = (g, p) => { g.on = true; g.x = p[0]; g.y = p[1]; for (const b of g.birds) { const a = rng() * TAU, r = 0.3 + rng() * 1.7; b.x = b.ax = b.bx = p[0] + Math.cos(a) * r; b.y = b.ay = b.by = p[1] + Math.sin(a) * r; b.st = 0; b.t = rng() * 2; b.h = 0; } };
   const lift = (g, p) => { g.x = p[0]; g.y = p[1]; for (const b of g.birds) { b.st = 2; b.wait = rng() * 0.35; const a = rng() * TAU, r = 0.3 + rng() * 2; b.ax = b.x; b.ay = b.y; b.bx = p[0] + Math.cos(a) * r; b.by = p[1] + Math.sin(a) * r; b.dur = Math.hypot(b.bx - b.ax, b.by - b.ay) / (6.5 + rng()); b.t = 0; b.arch = 1.6 + rng() * 2.6; } };
-  return { groups: G, herd, drop, step(dt, cam, jump, px, py) {
-    herd.begin(); const cx = cam.x, cy = -cam.z, low = cam.y - TER.h(cx, cy) < 3.2;
+  return { groups: G, herd, drop, step(dt, cam, jump, px, py, shy = true) {
+    herd.begin(); const cx = cam.x, cy = -cam.z, low = shy && cam.y - TER.h(cx, cy) < 3.2;
     for (const g of G) {
       if (!g.on || Math.hypot(g.x - cx, g.y - cy) > 85) { const p = spots.pick(cx, cy, jump ? 7 : 38, jump ? 45 : 70, rng, 6); if (!p) { g.on = false; continue; } drop(g, p); }
       let near = 1e9; for (const b of g.birds) if (b.st !== 2) { if (low) near = Math.min(near, Math.hypot(b.x - cx, b.y - cy)); near = Math.min(near, Math.hypot(b.x - px, b.y - py)); }
@@ -137,8 +137,8 @@ export function buildSquirrels(ctx, U, homes, contacts, open, { count = 10, shel
   const R = (s, h) => { const t = s.trunk; if (!t) { const H = s.home[2] * 16; axis[0] = s.home[0]; axis[1] = s.home[1]; return Math.max(0.09, H * 0.018 * (1 - h / H) + 0.05 * Math.exp(-h * 2.5)); } const { pr, m, sx, sy } = t, f = clamp(h / sy / pr.top * pr.n - 0.5, 0, pr.n - 1.001), i = f | 0, k = f - i, g = (q) => pr.c[i * 3 + q] * (1 - k) + pr.c[i * 3 + 3 + q] * k, X = g(0), Z = g(1); axis[0] = m[12] + m[0] * X + m[8] * Z + m[4] * h / sy; axis[1] = -(m[14] + m[2] * X + m[10] * Z + m[6] * h / sy); return g(2) * sx; }, axis = [0, 0];
   const goal = (s, far) => { for (let i = 0; i < 6; i++) { const a = rng() * TAU, r = 1.3 + rng() * (far ? 7 : 4), x = s.home[0] + Math.cos(a) * r, y = s.home[1] + Math.sin(a) * r; if (open(x, y)) { s.tx = x; s.ty = y; return; } } s.tx = s.x; s.ty = s.y; };
   const settle = (s, h) => { s.on = true; s.home = h; s.trunk = null; s.look = 0; s.up = 0; s.h = 0; goal(s, true); s.x = s.tx; s.y = s.ty; s.yaw = rng() * TAU; s.st = 1; s.t = 0; s.dur = 1 + rng() * 6; s.sit = 1; s.gait = 0; };
-  return { list: S, herd, settle, step(dt, cam, jump, px, py) {
-    herd.begin(); const cx = cam.x, cy = -cam.z, low = cam.y - TER.h(cx, cy) < 3.2;
+  return { list: S, herd, settle, step(dt, cam, jump, px, py, shy = true) {
+    herd.begin(); const cx = cam.x, cy = -cam.z, low = shy && cam.y - TER.h(cx, cy) < 3.2;
     for (const s of S) {
       if (!s.on || Math.hypot(s.home[0] - cx, s.home[1] - cy) > 75) { const h = homes.pick(cx, cy, jump ? 6 : 34, jump ? 45 : 62, rng, 5); if (!h || S.some((o) => o !== s && o.on && o.home === h)) { s.on = false; continue; } settle(s, h); }
       if (!s.trunk && (s.look -= dt) < 0) { s.look = 1.5; if (Math.hypot(s.home[0] - cx, s.home[1] - cy) < 60) s.trunk = trunkAt(ctx.scene, s.home[0], s.home[1]); }

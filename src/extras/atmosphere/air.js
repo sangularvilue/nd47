@@ -50,7 +50,7 @@ export function buildMotes(ctx, U, count) {
         vec3 B = vec3(15.0, 6.0, 15.0), c = cameraPosition - B * 0.5, v = vec3(uWind.x, 0.05, uWind.y) * (0.16 + 0.2 * aS.w);
         vec3 q = aS.xyz * B + v * t + vec3(sin(t * 0.31 + aS.x * 40.0), 0.6 * sin(t * 0.23 + aS.y * 50.0), cos(t * 0.27 + aS.z * 40.0)) * 0.45 + 0.06 * sin(t * vec3(1.7, 1.3, 1.9) + aS.wxy * 60.0);
         p = c + mod(q - c, B); vec3 e = abs(p - cameraPosition) / (B * 0.5); gain = 1.0 - smoothstep(0.75, 1.0, max(e.x, max(e.y, e.z)));
-        mm = aS.w > 0.94 ? 0.0075 : 0.0012 + 0.0022 * aS.w * aS.w;                         // a few drifting seed heads among the dust
+        mm = aS.w > 0.95 ? 0.005 : 0.0012 + 0.0022 * aS.w * aS.w;                         // a few drifting seed heads among the dust
       } else {
         float C = 9.0; vec2 cell = floor(cameraPosition.xz / C + 0.5) + floor(vec2(aS.x, aS.y) * 4.0) - 1.5; float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453), h1 = fract(h * 91.7), h3 = fract(h * 531.3);
         vec2 o = (cell + vec2(h, h1) * 0.8) * C; gain = step(h3, 0.45);
@@ -66,7 +66,7 @@ export function buildMotes(ctx, U, count) {
     varying vec2 vU; varying vec3 vC; varying float vA, vSoft;
     void main() {
       #include <logdepthbuf_fragment>
-      float r = length(vU), d = mix(exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)), smoothstep(1.0, 0.82, r) * (0.55 + 0.45 * smoothstep(0.4, 0.95, r)), vSoft); gl_FragColor = vec4(vC * 9.0 * vA * d, 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9 });
+      float r = length(vU), d = mix(exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)), smoothstep(1.0, 0.82, r) * (0.55 + 0.45 * smoothstep(0.4, 0.95, r)), vSoft); gl_FragColor = vec4(vC * 6.0 * vA * d, 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9 });
 }
 
 // Gossamer: threads of spider silk sailing past, seen only where a stretch of thread catches the sun
@@ -97,7 +97,7 @@ export function buildPuffs(ctx, U, list) {
       float n = fract(aS.w * 7.13 + aS.x * 0.37), haze = step(0.5, aT.w) * step(aT.w, 1.5), rate = haze > 0.5 ? 0.022 : aT.w > 1.5 ? 0.17 : 0.075, t = fract(uTime * rate + aS.w), gust = 0.8 + 0.35 * sin(uTime * 0.37 + aS.x * 0.05);
       vec3 p = aS.xyz; p.y += aT.y * t * (1.0 - 0.3 * t); float travel = haze > 0.5 ? t - 0.5 : t * t; p.xz += uWind * aT.z * travel * gust + vec2(sin(t * 5.0 + n * 6.0), cos(t * 4.0 + n * 9.0)) * 0.12 * aT.x * t; float s = aT.x * (haze > 0.5 ? 0.8 + 0.4 * t : 0.22 + 1.1 * sqrt(t));
       vec4 mvPosition = viewMatrix * vec4(p, 1.0); float z = -mvPosition.z; vec3 V = normalize(p - cameraPosition); float mu = max(dot(V, uSun), 0.0);
-      float A = haze > 0.5 ? 0.085 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.7, t) : aT.w > 1.5 ? 0.3 * smoothstep(0.0, 0.06, t) * pow(1.0 - t, 1.7) : 0.13 * smoothstep(0.0, 0.2, t) * pow(1.0 - t, 1.3);
+      float A = haze > 0.5 ? 0.085 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.7, t) : aT.w > 1.5 ? 0.4 * smoothstep(0.0, 0.06, t) * pow(1.0 - t, 1.5) : 0.13 * smoothstep(0.0, 0.2, t) * pow(1.0 - t, 1.3);
       A *= smoothstep(s * 0.35, s * 1.1, z) * (1.0 - smoothstep(420.0, 650.0, z)); vec3 body = aT.w > 1.5 ? vec3(1.05, 1.06, 1.1) : vec3(0.5, 0.56, 0.68);
       vC = vec4(body + vec3(1.0, 0.68, 0.38) * (0.25 + 2.6 * pow(mu, 5.0)) * (0.35 + 0.65 * sunAt(p)), A); vU = uv; vR = n;
       float r = n * 6.28 + t * (n - 0.5) * 2.0; vec2 q = mat2(cos(r), sin(r), -sin(r), cos(r)) * position.xy; if (haze > 0.5) q = position.xy * vec2(1.0, 0.42); mvPosition.xy += q * s * step(0.001, A); ${END}`, `

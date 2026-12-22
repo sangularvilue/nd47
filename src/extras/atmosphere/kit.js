@@ -71,7 +71,7 @@ export class Skin {
 const HASH = 'float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }';
 // pose: GLSL body of  void pose(inout vec3 p, inout vec3 n)  with iPose (vec4 per animal), aPart and aDet in reach.
 // skin 'feather': overlapping feather rows, size in metres; 'fur': shell strands
-export function animalMaterial(ctx, key, { pose, skin = 'feather', size = 0.02, second = false, fur = 0, side = THREE.DoubleSide, rough = 0.78 }) {
+export function animalMaterial(ctx, key, { pose, skin = 'feather', size = 0.02, rim = -0.25, second = false, fur = 0, side = THREE.DoubleSide, rough = 0.78 }) {
   const head = `#include <common>
     attribute vec4 iPose, aDet; attribute vec2 aPart; ${second ? 'attribute vec3 colB;' : ''} ${fur ? 'attribute vec3 pB, nB, pC, nC;' : ''}
     mat2 r2(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
@@ -86,12 +86,12 @@ export function animalMaterial(ctx, key, { pose, skin = 'feather', size = 0.02, 
       float fH = 0.0; { vec2 g = vDet.xy / vec2(${size.toFixed(4)}, ${(size * 0.8).toFixed(4)}); float r = ceil(g.x), l = fract(g.y + 0.5 * mod(r, 2.0)) - 0.5, q = (r - g.x) * (r - g.x) + l * l * 3.4; float id = floor(g.y + 0.5 * mod(r, 2.0));
         if (q > 1.0) { r -= 1.0; l = fract(g.y + 0.5 * mod(r, 2.0)) - 0.5; q = (r - g.x) * (r - g.x) * 0.3 + l * l * 1.5; id = floor(g.y + 0.5 * mod(r, 2.0)); }
         float w = vDet.z * (1.0 - smoothstep(0.25, 0.8, max(fwidth(g.x), fwidth(g.y))));
-        float rim = smoothstep(0.55, 0.98, q), quill = 1.0 - smoothstep(0.0, 0.05, abs(l)), v = h2(vec2(r, id));
+        float rim = smoothstep(0.35, 0.95, q), quill = 1.0 - smoothstep(0.0, 0.06, abs(l)), v = h2(vec2(r, id));
         float barb = 0.5 + 0.5 * sin((l * 9.0 + g.x * 7.0 * sign(l)) * 3.0);
-        diffuseColor.rgb *= 1.0 + w * (mix(-0.3 * rim, 0.75 * rim - 0.32, vAlt) + 0.12 * quill + (v - 0.5) * 0.3 + (barb - 0.5) * 0.12); fH = w * ${(size * 0.09).toFixed(5)} * (1.0 - q); }`;
+        diffuseColor.rgb *= 1.0 + w * (mix(${rim.toFixed(2)} * (rim - 0.4), (1.25 * rim - 0.62) * (0.7 + 0.6 * v), vAlt) + 0.08 * quill + (v - 0.5) * mix(0.16, 0.4, vAlt) + (barb - 0.5) * 0.12); fH = w * ${(size * 0.09).toFixed(5)} * (1.0 - q); }`;
     const furF = `
-      { vec2 g = vDet.xy * 430.0; vec2 c = floor(g); float s = h2(c), d = length(fract(g) - 0.5); if (vDet.w > 0.0 && (s < vDet.w * 0.92 - 0.05 || d > 0.62 - vDet.w * 0.34)) discard;
-        float band = h2(c * 1.7 + 3.0); diffuseColor.rgb *= vDet.z > 0.0 ? (vDet.w > 0.0 ? mix(0.5, 1.18, vDet.w) * (band > 0.72 ? 1.45 : band < 0.24 ? 0.5 : 1.0) : 0.45 + 0.55 * step(vDet.w, -0.5)) : 1.0; }`;
+      { vec2 g = vDet.xy * 680.0; vec2 c = floor(g); float s = h2(c), d = length(fract(g) - 0.5); if (vDet.w > 0.0 && (s < vDet.w * 0.92 - 0.05 || d > 0.62 - vDet.w * 0.34)) discard;
+        float band = h2(c * 1.7 + 3.0); diffuseColor.rgb *= vDet.z > 0.0 ? (vDet.w > 0.0 ? mix(0.5, 1.18, vDet.w) * (band > 0.75 ? 1.28 : band < 0.24 ? 0.62 : 1.0) : vDet.w < -0.5 ? 0.66 + 0.3 * h2(floor(vDet.xy * vec2(240.0, 520.0))) : 0.4) : 1.0; }`;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying vec4 vDet; varying float vAlt; ' + HASH)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (skin === 'fur' ? furF : feather))
       .replace('#include <normal_fragment_maps>', skin === 'fur' ? '#include <normal_fragment_maps>' : `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), a = cross(py, normal), b = cross(normal, px); float dt = dot(px, a); vec3 gr = sign(dt) * (clamp(dFdx(fH), -2e-3, 2e-3) * a + clamp(dFdy(fH), -2e-3, 2e-3) * b); normal = normalize(abs(dt) * normal - gr); }`);
