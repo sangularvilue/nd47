@@ -3,7 +3,7 @@
 import { installCulling } from './cull.js';
 import { splitInstances } from './tiles.js';
 import { streamMural } from './stream.js';
-export { warmUp } from './boot.js';
+export { warmUp, prefetch } from './boot.js';
 
 export function installPerf({ renderer, scene, camera, csm, post, T, quality, lite, sys }) {
   const Q = new URLSearchParams(location.search), stream = !lite && quality !== 'low' && !Q.has('nostream');

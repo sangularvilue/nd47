@@ -114,6 +114,11 @@
   "meshoptimizer/simplifier": "https://cdn.jsdelivr.net/npm/meshoptimizer@1.2.0/meshopt_simplifier.js"
 } }
 </script>
+<!-- first seconds: a still of the campus behind the loader, and the module chain requested at once (src/boot.js, tools/poster.cjs) -->
+<style>#loading { background: linear-gradient(#0a0e1a55, #0a0e1acc), url(assets/poster.webp) center / cover #0a0e1a; }</style>
+<link rel="preload" as="image" href="assets/poster.webp" fetchpriority="high">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/postprocessing@6.36.4/build/index.js"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/n8ao@1.9.4/dist/N8AO.js"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@dgreenheck/ez-tree@1.1.0/build/ez-tree.es.js">
+<link rel="preload" as="fetch" href="data/campus.json" crossorigin><link rel="preload" as="fetch" href="data/dtm.b64.txt" crossorigin>
 </head>
 <body>
 <div id="letterbox"><i></i><i></i></div><div id="fader"></div>

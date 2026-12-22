@@ -23,7 +23,7 @@ import { buildPeople } from './people.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
-import { warmUp, installPerf } from './perf.js';
+import { warmUp, prefetch, installPerf } from './perf.js';
 import { buildExtras } from './extras.js';
 
 const $ = (id) => document.getElementById(id);
@@ -438,4 +438,5 @@ function movePlayer(dt) {
 
 // culling, matrix sleep, texture streaming: src/perf.js
 let perfT = null;
+prefetch(LITE ? 'phone' : 'ultra');
 init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });

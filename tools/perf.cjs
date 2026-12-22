@@ -1,6 +1,6 @@
 // Headless profiler. Counts what the page asks the GPU to do; it does not time a GPU (the headless browser rasterises in software).
 //
-//   node tools/perf.cjs [ultra|high|low|phone ...] [--json out.json] [--views "name=x,h,y,tx,th,ty;..."] [--top 14] [--load-only]
+//   node tools/perf.cjs [ultra|high|low|phone ...] [--json out.json] [--views "name=x,h,y,tx,th,ty;..."] [--top 14] [--load-only] [--write-preload]
 //
 // Needs Playwright with Chromium. Third-party modules are cached in $CDN (default: <tmp>/nd47-cdn). ROOT picks another checkout.
 // What is measured: draw calls, triangles, texture / buffer bytes, programs, bytes downloaded, load phases, long tasks. All exact counts.
@@ -8,7 +8,7 @@
 const { chromium, devices } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), zlib = require('zlib');
 const ROOT = process.env.ROOT || path.join(__dirname, '..'), CDN = process.env.CDN || path.join(os.tmpdir(), 'nd47-cdn'); fs.mkdirSync(CDN, { recursive: true });
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = (n) => { const i = args.indexOf('--' + n); if (i < 0) return false; args.splice(i, 1); return true; };
-const jsonOut = opt('json'), TOP = +opt('top', 14), loadOnly = flag('load-only'), query = opt('query', '?stage'); // ?stage: load the way a visitor does
+const jsonOut = opt('json'), TOP = +opt('top', 14), loadOnly = flag('load-only'), writePreload = flag('write-preload'), query = opt('query', '?stage'); // ?stage: load the way a visitor does
 const VIEWS = opt('views', 'quad=25,1.8,-300,25,14,-60;godquad=0,1.8,-200,60,12,-60;lake=-420,1.8,60,-100,15,-20;library=423.5,2,-190,422.8,18,-90;stadium=436,1.8,-370,440,12,-500;southquad=-200,1.8,-320,-384,8,-332').split(';').map((s) => { const [n, v] = s.split('='); return [n, v.split(',').map(Number)]; });
 const modes = args.length ? args : ['ultra', 'phone'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.txt': 'text/plain' };
@@ -103,7 +103,7 @@ async function run(browser, mode) {
   t0 = Date.now(); await pg.goto(`http://localhost:${srv.address().port}/${query}${phone ? '' : '#' + mode}`);
   await pg.waitForFunction(() => window.__nd || document.getElementById('loadmsg').textContent.startsWith('Error'), null, { polling: 250, timeout: 300000 });
   if (!(await pg.evaluate(() => !!window.__nd))) throw new Error('page failed: ' + (await pg.evaluate(() => document.getElementById('loadmsg').textContent)));
-  const atTitle = served.length; await pg.evaluate(() => __step()); const firstFrame = Date.now() - t0;
+  const atTitle = served.length; /* with a preload list in place this counts what had arrived by then */ await pg.evaluate(() => __step()); const firstFrame = Date.now() - t0;
   const allReady = Date.now() - t0; await pg.evaluate(async () => { if (window.__perf) await __perf.refined; });
   const out = { mode, errors, load: await pg.evaluate(() => { __step(); return { phases: __load.phases, long: __load.long, marks: __load.marks, heap: performance.memory.usedJSHeapSize }; }), firstFrame, allReady, views: {} };
   const group = (list) => { const g = {}; for (const s of list) { const n = /^https/.test(s.u) ? 'cdn modules' : /^(src|index)/.test(s.u) ? 'page + src' : s.u.split('/').slice(0, 2).join('/'); g[n] = g[n] || [0, 0, 0]; g[n][0]++; g[n][1] += s.wire; g[n][2] += s.raw; } return g; };
@@ -124,6 +124,7 @@ async function run(browser, mode) {
     for (const T of __gl.tex.values()) { if (!T.bytes) continue; if (!T.src) { rt(T); const n = `[target ${T.w}x${T.h}${T.d > 1 ? 'x' + T.d : ''}]`; (tex[n] = tex[n] || [0, 0, ''])[0] += T.bytes; tex[n][1]++; continue; } if (/^\(/.test(T.src)) gen += T.bytes; else img += T.bytes; const n = /^\(/.test(T.src) ? `${T.src} ${T.w}x${T.h}` : T.src; (tex[n] = tex[n] || [0, 0, `${T.w}x${T.h}`])[0] += T.bytes; tex[n][1]++; }
     for (const r of __gl.rb.values()) rt(r); let geo = 0; for (const b of __gl.buf.values()) geo += b;
     return { images: img, generated: gen, rtScreenPerPixel: rtScreen / px, rtFixed, geometry: geo, buffers: __gl.buf.size, heap: performance.memory.usedJSHeapSize, tex: Object.entries(tex).sort((a, b) => b[1][0] - a[1][0]) }; });
+  out.files = served.slice(0, atTitle).filter((q) => /^(assets|data)\//.test(q.u) && !/preload\.json|poster/.test(q.u)).map((q) => q.u);
   await cx.close(); srv.close(); return out;
 }
 
@@ -144,5 +145,6 @@ function print(o) {
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu', '--enable-precise-memory-info'] }), all = [];
   for (const m of modes) { const o = await run(browser, m); all.push(o); print(o); if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(all)); }
+  if (writePreload) { const f = path.join(ROOT, 'assets/preload.json'), was = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {}; for (const o of all) was[o.mode] = [...new Set(o.files)]; fs.writeFileSync(f, JSON.stringify(was)); console.log('wrote', f); }
   await browser.close(); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
