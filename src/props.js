@@ -2,6 +2,7 @@
 // lamp posts follow the main campus walks at approximate spacing (the real ones aren't mapped).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry } from './geo.js';
 import { TER } from './terrain.js';
 
@@ -24,22 +25,27 @@ export function buildProps(data, scene) {
   const byK = (k) => data.props.filter((p) => p.k === k);
   const iron = '#1b1c1e';
 
-  // Benches: black iron frame, wood slats
+  // Benches: cast-iron ends with a curved leg and arm, seven oiled slats on a raked back
+  const wood = ['#5f4229', '#6b4a2e', '#553a25', '#64472d'], rb = (w, h, d) => new RoundedBoxGeometry(w, h, d, 1, 0.008);
+  const bar3 = (pts, r, c) => colored(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), 14, r, 6).toNonIndexed(), c);
   const bench = merge([
-    ...[0, 1, 2, 3].map((i) => part(new THREE.BoxGeometry(1.8, 0.04, 0.09), '#6b4a2e', 0, 0.45, -0.18 + i * 0.1)),
-    ...[0, 1].map((i) => part(new THREE.BoxGeometry(1.8, 0.09, 0.035), '#6b4a2e', 0, 0.62 + i * 0.13, -0.24)),
-    ...[-0.8, 0.8].flatMap((x) => [part(new THREE.BoxGeometry(0.05, 0.45, 0.5), iron, x, 0.22, -0.05), part(new THREE.BoxGeometry(0.05, 0.45, 0.04), iron, x, 0.65, -0.26)]),
+    ...[0, 1, 2, 3, 4].map((k) => part(rb(1.8, 0.032, 0.078), wood[k % 4], 0, 0.45 - (k === 4 ? 0.012 : 0) - k * 0.002, -0.2 + k * 0.092)),
+    ...[0, 1, 2, 3].map((k) => { const g = rb(1.8, 0.082, 0.03); g.rotateX(-0.2); return part(g, wood[(k + 1) % 4], 0, 0.55 + k * 0.1, -0.255 - k * 0.021); }),
+    ...[-0.78, 0, 0.78].flatMap((x) => [bar3([[x, 0, 0.23], [x, 0.18, 0.15], [x, 0.36, 0.18], [x, 0.42, 0.2]], 0.02, iron), bar3([[x, 0, -0.33], [x, 0.2, -0.22], [x, 0.42, -0.24], [x, 0.92, -0.36]], 0.02, iron), bar3([[x, 0.425, 0.2], [x, 0.415, 0], [x, 0.425, -0.24]], 0.018, iron),
+      ...(x ? [bar3([[x, 0.42, 0.19], [x, 0.6, 0.23], [x, 0.67, 0.14], [x, 0.66, -0.28]], 0.017, iron)] : [])]),
   ]);
   instanced(bench, mat, byK('bench').map((p) => ({ ...p, a: p.a + Math.PI / 2 })), scene);
 
   // Lamp posts in ND style: fluted black pole, lantern head
-  const lamp = merge([
-    part(new THREE.CylinderGeometry(0.16, 0.2, 0.5, 8), iron, 0, 0.25),
-    part(new THREE.CylinderGeometry(0.055, 0.075, 3.3, 8), iron, 0, 2.0),
-    part(new THREE.CylinderGeometry(0.2, 0.12, 0.12, 8), iron, 0, 3.7),
-    part(new THREE.CylinderGeometry(0.17, 0.13, 0.55, 6), '#f3ead6', 0, 4.05),
-    part(new THREE.ConeGeometry(0.26, 0.3, 6), iron, 0, 4.47),
-  ]);
+  const turn = (rows, n, c) => colored(new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n).toNonIndexed(), c);
+  const shaft = new THREE.CylinderGeometry(0.052, 0.075, 2.55, 32, 1, true); { const q = shaft.attributes.position; for (let k = 0; k < q.count; k++) { const a = Math.atan2(q.getZ(k), q.getX(k)), f = 1 - 0.09 * (0.5 + 0.5 * Math.cos(a * 16)); q.setX(k, q.getX(k) * f); q.setZ(k, q.getZ(k) * f); } shaft.computeVertexNormals(); }
+  const lampIron = merge([
+    turn([[0.24, 0], [0.24, 0.07], [0.2, 0.1], [0.19, 0.42], [0.21, 0.45], [0.2, 0.5], [0.13, 0.58], [0.1, 0.72], [0.12, 0.76], [0.085, 0.82]], 16, iron), part(shaft, iron, 0, 2.08),
+    turn([[0.055, 3.32], [0.09, 3.36], [0.09, 3.4], [0.055, 3.44], [0.06, 3.54], [0.13, 3.64], [0.16, 3.7], [0.155, 3.74], [0, 3.74]], 16, iron),
+    ...[0, 1, 2, 3, 4, 5].map((k) => { const a = k / 6 * 6.2832, g = new THREE.CylinderGeometry(0.009, 0.009, 0.52, 5); g.rotateZ(-0.1); g.rotateY(-a); return part(g, iron, Math.cos(a) * 0.178, 4, Math.sin(a) * 0.178); }),
+    turn([[0.215, 4.25], [0.235, 4.27], [0.225, 4.31], [0.15, 4.42], [0.07, 4.5], [0.05, 4.54], [0.035, 4.56], [0.045, 4.6], [0.02, 4.66], [0, 4.72]], 6, iron),
+  ]), lampGlass = turn([[0.14, 3.74], [0.19, 4.25]], 6, '#ffffff');
+  const lampGlow = new THREE.MeshStandardMaterial({ color: 0xcfc6b2, roughness: 0.35, emissive: 0xffd9a0, emissiveIntensity: 0.7, side: THREE.DoubleSide });
   const lamps = [];
   const rng = mulberry(77);
   const occupied = new Set();
@@ -58,7 +64,7 @@ export function buildProps(data, scene) {
       }
     }
   }
-  instanced(lamp, mat, lamps, scene);
+  instanced(lampIron, mat, lamps, scene); instanced(lampGlass, lampGlow, lamps, scene, { shadow: false });
 
   // Crosswalks: continental stripes across the road
   const stripes = [];

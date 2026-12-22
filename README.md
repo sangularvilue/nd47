@@ -33,6 +33,16 @@ Every footprint is fitted with flat, gabled and hipped wings against the lidar s
 styles and parked cars are generated, not surveyed. The lidar is from 2017: buildings finished since then use published or
 OpenStreetMap heights and assumed roofs.
 
+## Detail on the rest of campus
+
+- **Windows** (`src/windows.js`): walls near the camera are cut open and real units (reveals, mullions, sashes, hand-set panes) are instanced
+  in the same bays the painted facade uses, so counts never change with distance.
+- **Dormers and chimneys** (`tools/roof_features.py`, `rf` in `campus.json`): whatever the USGS lidar shows standing on the fitted roofs.
+  Positions, widths and heights are measured; the faces are drawn in the style of the hall.
+- **Grotto**: rock profile and orientation follow the lidar; the hillside is cut in `Terrain.cutGrotto()`.
+- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, the stadium's masonry detail and the
+  library mosaic, which is an original drawing on the theme rather than a copy. Sculpture-park pieces are plain stand-ins.
+
 ## God Quad assets
 
 `assets/godquad/` holds the baked models: positions, normals, colours and roughness quantised to 20 bytes a vertex, compressed with

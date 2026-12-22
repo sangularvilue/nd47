@@ -146,7 +146,7 @@ export async function buildEzTrees(list, scene, renderer, { nearR = 140, nearMax
   const trees = list.map((t, i) => {
     const r = hash1(i * 7 + 13), vs = t[3] ? con : dec, v = vs[(hash1(i * 3 + 5) * vs.length) | 0];
     const h = t[2] * 16, s = (h / v.hgt) * (0.95 + r * 0.1), wide = h < 9 ? 1.18 : 1;        // t[2] is the measured height / 16 m; young trees are rounder
-    const c = SP[t[4]] ? color.set(SP[t[4]]).offsetHSL((r - 0.5) * 0.03, 0, (r - 0.5) * 0.1).clone() : t[3] ? color.set('#2f4f2a').offsetHSL(0, 0, (r - 0.5) * 0.08).clone() : color.set(pickCol(hash1(i * 3 + 1))).clone();
+    const c = SP[t[4]] ? color.set(SP[t[4]]).offsetHSL((r - 0.5) * 0.03, 0, (r - 0.5) * 0.1).clone() : t[3] ? color.set('#4f7242').offsetHSL(0, 0, (r - 0.5) * 0.08).clone() : color.set(pickCol(hash1(i * 3 + 1))).clone();
     const gy = TER.h(t[0], t[1]) - 0.15; v.n++;
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(s * wide, s, s * wide));
     return { x: t[0], y: t[1], v, gy, m: new Float32Array(m4.elements), c };

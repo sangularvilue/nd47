@@ -76,7 +76,7 @@ let yaw = 0, pitch = 0.18, camDist = 4.6;
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [];
+let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [];
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
@@ -169,8 +169,8 @@ async function init() {
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();
   buildProps(data, scene);
+  undergrowth = buildUndergrowth(data, scene, T, world.draped);
   grass = quality === 'low' ? null : buildGrass(data, scene, LITE ? { patchSize: 26, density: 45 } : undefined);
-  buildUndergrowth(data, scene, T);
   leaves = buildFallingLeaves(scene, T, quality === 'low' ? 300 : 900);
   status('Opening Hesburgh Library…'); await tick();
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
@@ -365,6 +365,7 @@ function loop() {
   if (ezTrees) ezTrees.update(dt, camera.position);
   if (gq) gq.update(dt, camera.position);
   if (windows) windows.update(camera.position);
+  if (undergrowth) undergrowth.update(camera.position);
   if (grass) { grass.update(camera.position); if (gref.mode === 'google') grass.mesh.visible = false; }
   skyObj.update(dt, camera.position);
   gref.update();
