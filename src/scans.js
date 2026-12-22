@@ -27,7 +27,9 @@ export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
     if (map) out[id] = { map, normal, rough, avg: avgColor(map.image) };
     onProgress?.(++done, IDS.length);
   }));
-  { const [map, orm] = await Promise.all([get(`${dir}word_of_life.jpg`, true), get(`${dir}word_of_life_orm.jpg`, false)]); if (map) { map.anisotropy = renderer.capabilities.getMaxAnisotropy(); out.wordOfLife = { map, orm }; } }
+  { // the mural: picture, one data texel per stone (R which cut of granite, G grain strength, B species x 64 + polish), gilding, granite sheet
+    const [map, stones, gold, granite] = await Promise.all([get(`${dir}word_of_life.webp`, true), get(`${dir}word_of_life_stones.png`, false), get(`${dir}word_of_life_gold.jpg`, false), get(`${dir}granite.webp`, false)]);
+    if (map && stones && gold && granite) { map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.anisotropy = renderer.capabilities.getMaxAnisotropy(); stones.minFilter = stones.magFilter = THREE.NearestFilter; stones.generateMipmaps = false; out.wordOfLife = { map, stones, gold, granite }; } }
   // A material set with its own repeat, for plain MeshStandardMaterials
   out.set = (id, repeat = 1, extra = {}) => {
     const s = out[id]; if (!s) return extra;

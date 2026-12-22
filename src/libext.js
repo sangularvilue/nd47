@@ -82,14 +82,21 @@ export function buildLibraryExterior(data, scene, T) {
 
   // ---------- the mural ----------
   if (T.wordOfLife?.map) {
-    const mat = patch(std({ map: T.wordOfLife.map, roughnessMap: T.wordOfLife.orm, metalnessMap: T.wordOfLife.orm, roughness: 1, metalness: 1, envMapIntensity: 1 }), 'mural', (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        float muH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`)
+    // About 4,000 traced stones. Each one takes its own piece (offset and turn) of a granite sheet, its own polish, and sits a hair out of true.
+    const { map, stones, gold, granite } = T.wordOfLife, mat = patch(std({ map, roughness: 0.3, metalness: 0, envMapIntensity: 1 }), 'mural', (sh) => {
+      Object.assign(sh.uniforms, { tStone: { value: stones }, tGold: { value: gold }, tGran: { value: granite } });
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tStone, tGold, tGran; float muPolish, muGold, muHash, muW;')
         .replace('#include <map_fragment>', `#include <map_fragment>
-        vec2 muM = vMapUv * vec2(${MW.toFixed(2)}, ${MH.toFixed(2)}); float muW = max(fwidth(muM.x), fwidth(muM.y));
-        { float a = muH(floor(muM * 260.0)) , b = muH(floor(muM * 95.0) + 7.0), n1 = 1.0 - smoothstep(0.002, 0.007, muW), n2 = 1.0 - smoothstep(0.005, 0.02, muW);
-          diffuseColor.rgb *= 1.0 + (a - 0.5) * 0.34 * n1 + (b - 0.5) * 0.2 * n2; }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n { vec2 c = floor(muM / vec2(0.62, 0.52)); roughnessFactor = clamp(roughnessFactor + (muH(c) - 0.5) * 0.22, 0.12, 0.6); }');
+        { vec2 p = vMapUv * vec2(${MW.toFixed(2)}, ${MH.toFixed(2)}), px = dFdx(p), py = dFdy(p); muW = max(length(px), length(py));
+          vec3 st = texture2D(tStone, vMapUv).rgb * 255.0; muHash = st.r / 255.0; float grain = st.g / 255.0, sp = floor(st.b / 64.0); muPolish = (st.b - sp * 64.0) / 100.0; muGold = texture2D(tGold, vMapUv).r;
+          float a = muHash * 6.2832 * 7.0, c = cos(a), s = sin(a); mat2 r = mat2(c, s, -s, c) / (sp > 0.5 && sp < 1.5 ? 2.6 : 1.5); vec3 g = textureGrad(tGran, r * p + fract(vec2(muHash * 37.0, muHash * 91.0)), r * px, r * py).rgb;
+          float v = sp < 0.5 ? g.r : sp < 1.5 ? g.g : g.b, k = (0.35 + 1.05 * grain) * (1.0 - muGold);
+          float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb * (1.0 + (v - 0.5) * 1.5 * k) + (v - 0.5) * 0.05 * k); // feldspar and mica also show in the dark stones
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.99, 0.95), clamp((v - 0.5) * 2.0, -1.0, 1.0) * k * step(l, 0.6));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.6, 0.17) * clamp(0.5 + 0.8 * l + (g.r - 0.5) * 0.6, 0.0, 1.0), muGold); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(muPolish, 0.26, muGold);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = muGold * 0.75;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + vec3(fract(muHash * 57.3) - 0.5, fract(muHash * 133.7) - 0.5, 0.0) * 0.022 * (1.0 - smoothstep(0.08, 0.3, muW)));');
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), mat); m.position.set(0, MB + MH / 2, -0.06); m.receiveShadow = true; m.name = 'word-of-life'; root.add(m);
   }

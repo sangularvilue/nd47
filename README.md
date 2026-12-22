@@ -20,10 +20,11 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
-- Word of Life mural: Millard Sheets, 1964. Texture (`assets/tex/word_of_life*.jpg`, both sizes) made from the photograph
-  "Touchdown Jesus at Notre Dame" (https://commons.wikimedia.org/wiki/File:Touchdown_Jesus_at_Notre_Dame_(cropped).jpg) by Mendaliv,
-  CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Changes: cropped to the panel, straightened, resampled, rebalanced,
-  and a gloss/metal map derived from it. Those texture files are likewise licensed CC BY-SA 3.0.
+- Word of Life mural: Millard Sheets, 1964. The textures `assets/tex/word_of_life*` (both sizes) are made from two photographs:
+  "Touchdown Jesus at Notre Dame" (https://commons.wikimedia.org/wiki/File:Touchdown_Jesus_at_Notre_Dame_(cropped).jpg) by Mendaliv, and
+  "University of Notre Dame's Hesburgh Library" (https://commons.wikimedia.org/wiki/File:University_of_Notre_Dame%27s_Hesburgh_Library.JPG) by
+  Michael Fernandes, both CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Changes: straightened, aligned, merged, enlarged 4x
+  with Real-ESRGAN, rebalanced, and traced into stones (`tools/mural/`). Those texture files are likewise licensed CC BY-SA 3.0.
 - Our Lady on the Dome and the St Edward statue are original stand-ins (`src/figures.js`), not scans of the real sculptures
 - Libraries: three.js, meshoptimizer, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
 
@@ -47,6 +48,8 @@ OpenStreetMap heights and assumed roofs.
   photographs. Individual stones are generated, not surveyed. The hillside is cut in `Terrain.cutGrotto()`.
 - **Hesburgh Library** (`src/libext.js`): heights, setbacks and forecourt planters are lidar; the recessed ground floor follows the Libraries'
   floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed.
+- **Word of Life mural**: the picture and most joints come from the photographs; detail finer than about 2 cm is the upscaler's reconstruction.
+  About 4,100 stones are traced (the real mural has roughly 6,700). Grain strength is measured from the photo per stone; the granite itself is generated.
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
 
