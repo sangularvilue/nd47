@@ -2,8 +2,9 @@
 // and an environment map that also knows the ground and the tree line, so glass and water reflect a landscape instead of more sky.
 import * as THREE from 'three';
 
+// `direct` lights the scene; `intensity` is what the air and the clouds scatter (held lower so sky and shafts do not wash out).
 // Sunlight at the ground: 17 degrees up means 3.4 air masses, which is where the warmth comes from
-export const SUN = { intensity: 4.4, color: new THREE.Color().setRGB(1.0, 0.765, 0.475) };
+export const SUN = { intensity: 4.4, direct: 6.0, color: new THREE.Color().setRGB(1.0, 0.765, 0.475) };
 
 const LUT_FRAG = `
   varying vec2 vUv; uniform vec3 uSun;
@@ -38,7 +39,7 @@ export const SKY_GLSL = `
     vec3 c = skyGradient(d); float mu = dot(d, uSkySun);
     c += uSunRad * (0.030 * pow(max(mu, 0.0), 260.0) + 0.30 * exp(-(1.0 - mu) * 6500.0)) * disc;      // aureole
     c += uSunRad * 34.0 * smoothstep(0.9999820, 0.9999885, mu) * disc;                                  // the disc itself, 0.53 deg across
-    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uSunRad * 0.8 * k.x * k.x + uAmb * k.y * k.y; }
+    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uSunRad * 0.95 * k.x * k.x / (1.0 + 2.0 * k.x * k.x) + uAmb * k.y * k.y; }
     return c;
   }`;
 

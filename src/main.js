@@ -3,6 +3,7 @@ import { CSM } from 'three/addons/csm/CSM.js';
 import { makeSky, SUN } from './sky.js';
 import { installSoftShadows, cascadeOptions, SunShadows } from './shadows.js';
 import { Governor } from './governor.js';
+import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
 import { finalize, G } from './materials.js';
 import { buildGrass } from './foliage.js';
@@ -25,6 +26,7 @@ import { buildPeople } from './people.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
+import { buildExtras } from './extras.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loadmsg').textContent = t; };
@@ -65,9 +67,8 @@ const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.deg
 const skyObj = makeSky(scene, renderer, sunDir, { clouds: LITE ? 'assets/tex/512/clouds.webp' : 'assets/tex/clouds.webp' }); // also sets scene.environment
 scene.fog = null; // atmosphere is a depth-based post effect (src/atmosphere.js)
 // One strong warm sun, cool skylight from the environment map, and a little bounce off the lawns
-const OUTDOORS = { env: 1.0, hemi: 0.30, sky: new THREE.Color(0xa9bfe0), ground: new THREE.Color(0x6e5a38), exposure: 2.9, density: 0.00020 };
 installSoftShadows(sunDir, quality, LITE);
-const csm = new CSM({ ...cascadeOptions(quality, LITE), parent: scene, camera, lightDirection: sunDir.clone().negate(), lightIntensity: SUN.intensity });
+const csm = new CSM({ ...cascadeOptions(quality, LITE), parent: scene, camera, lightDirection: sunDir.clone().negate(), lightIntensity: SUN.direct });
 csm.fade = true;
 for (const l of csm.lights) l.color.copy(SUN.color);
 const shadows = new SunShadows(csm, camera);
@@ -80,7 +81,7 @@ let yaw = 0, pitch = 0.18, camDist = 4.6;
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [];
+let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [], extras = null;
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
@@ -182,6 +183,10 @@ async function init() {
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   const outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
+  extras = await buildExtras({ scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false }, null, (n) => status('Dressing the campus: ' + n + '…'));
+  for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
+  for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
+  outdoor.push(...extras.ctx.colliders);
   collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
   hud = buildHud(data, L);
   $('mapClose').addEventListener('click', () => setMode(prevMode || 'play'));
@@ -212,7 +217,7 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
   requestAnimationFrame(loop);
 }
 
@@ -359,11 +364,11 @@ function loop(now) {
   }
   agent.position.set(player.x, groundY(), -player.y); agent.rotation.y = player.h;
   if (lib) lib.update(dt, player, camera.position);
-  { const inside = player.level != null && mode !== 'drone', o = OUTDOORS;
+  { const rm = mode !== 'drone' ? room() : null, inside = rm != null || (player.level != null && mode !== 'drone'), o = OUTDOORS;
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
     hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
-    post.setLook({ exposure: inside ? (player.level <= 2 ? 1.0 : 0.8) : o.exposure * (1 - 0.3 * squint), density: inside ? 0 : o.density, outdoors: !inside }); }
+    post.setLook({ exposure: rm ? rm.exposure ?? 0.9 : inside ? (player.level <= 2 ? 1.0 : 0.8) : o.exposure * (1 - 0.3 * squint), density: inside ? 0 : o.density, outdoors: !inside }); }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt); else animateAgent(agent, player.speed, dt);
   people.update(dt, camera.position);
   if (world.water) world.water.material.uniforms.time.value += dt * 0.5;
@@ -373,6 +378,7 @@ function loop(now) {
   if (leaves) { leaves.update(camera.position); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
   if (ezTrees) ezTrees.update(dt, camera.position);
   if (gq) gq.update(dt, camera.position);
+  if (extras) extras.update(dt, camera.position, player);
   if (windows) windows.update(camera.position);
   if (undergrowth) undergrowth.update(camera.position);
   if (grass) { grass.update(camera.position); if (gref.mode === 'google') grass.mesh.visible = false; }
@@ -388,7 +394,8 @@ function loop(now) {
   }
   frames++; fpsT += dt; if (fpsT > 1) { $('fps').textContent = `${frames} fps · ${quality}`; frames = 0; fpsT = 0; }
 }
-const groundY = () => (player.level != null && lib ? lib.floorY(player.level) : TER.h(player.x, player.y));
+const groundY = () => (player.level != null && lib ? lib.floorY(player.level) : room()?.floorY(player.x, player.y) ?? TER.h(player.x, player.y));
+const room = () => (extras && player.level == null ? extras.room(player.x, player.y) : null);
 const activeCollider = () => (player.level != null && lib ? lib.ensure(player.level).collider : collider);
 function setLevel(lv, x, y) {
   player.level = lv;

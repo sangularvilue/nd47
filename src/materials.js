@@ -178,11 +178,15 @@ export function windPatch(mat, strength = 0.35, key = '') {
   });
 }
 
+// Leaves of grass are rough and see-through: without this a lawn turns into a white sheet when looked at against a low sun.
+export const MATTE_GLSL = '#include <lights_physical_fragment>\n material.specularColor *= 0.25; material.specularF90 = 0.06;';
+
 // Lawns are never one green: broad dry and lush patches, finer clumps, faint mower stripes. Works in world space, so
 // neighbouring polygons share the pattern and their borders disappear.
 export function lawnPatch(mat, amount = 1) {
   return patch(mat, 'lawn' + amount, (sh) => {
     worldVaryings(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', MATTE_GLSL);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       float gHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
       float gNoise(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + 1.0), f.x), f.y); }`)

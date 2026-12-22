@@ -3,7 +3,7 @@ import { toPlan } from './godquad.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash1, mulberry } from './geo.js';
-import { windPatch, patch, G } from './materials.js';
+import { windPatch, patch, G, MATTE_GLSL } from './materials.js';
 import { TER } from './terrain.js';
 
 const AUTUMN = [
@@ -193,6 +193,7 @@ export function buildGrass(data, scene, { patchSize = 34, density = 85 } = {}) {
   const uCam = { value: new THREE.Vector3() };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x5c7a34, roughness: 0.95, side: THREE.DoubleSide });
   patch(mat, 'grass', (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', MATTE_GLSL);
     sh.uniforms.uCam = uCam; sh.uniforms.uP = { value: patchSize }; sh.uniforms.uMask = { value: mask.tex }; sh.uniforms.uB = { value: mask.bounds };
     sh.uniforms.uTime = G.time; sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
