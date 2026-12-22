@@ -62,7 +62,6 @@ export const BRICK_GLSL = NOISE + `
         return c;
       }`;
 export const brickUniforms = (sh, c, v) => { if (MAS.lite) sh.fragmentShader = '#define MAS_LITE\n' + sh.fragmentShader; sh.uniforms.uNbD = MAS.d; sh.uniforms.uNbN = MAS.n; sh.uniforms.uNbC = { value: new THREE.Color(...c) }; sh.uniforms.uNbV = { value: v }; };
-export const NB_NORMAL = 'vec3((nbN.xy * 2.0 - 1.0), 0.0)';
 
 // Plain brick on any mesh whose uv is in metres / scale (sx, sy); `world` lines the courses up with world height.
 export function brickSkin(mat, { color, blend = 0.6, scale = [1.6, 1.6], world = true, weather = true, key = '' }) {
@@ -78,7 +77,7 @@ export function brickSkin(mat, { color, blend = 0.6, scale = [1.6, 1.6], world =
         ${weather ? 'if (abs(wn.y) < 0.6) diffuseColor.rgb = nbWeather(diffuseColor.rgb, vNbP, wn, vNbP.y - texture2D(uTerr, (vec2(vNbP.x, -vNbP.z) - uTB.xy) / uTB.zw).r);' : ''} }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.97, 0.86, nbN.z);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;')
-      .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN; mapN.xy = nbN.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy)));');
+      .replace('#include <normal_fragment_maps>', '{ vec3 mapN; mapN.xy = nbN.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }'); // blue holds the brick mask, not z
   });
 }
 
