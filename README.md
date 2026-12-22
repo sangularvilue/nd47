@@ -61,6 +61,16 @@ OpenStreetMap heights and assumed roofs.
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
 
+## Doors, people and physics
+
+`src/engine.js` (rules in `src/engine/`, no three.js in the core) runs at a fixed 60 ticks a second. A door is data: `registerDoor()` takes an
+opening, a type, a swing and the leaf meshes, and the wall behind it gets its gap. `src/engine/campus.js` wires in the library doors, the room
+doors found in the floor plans, entrance steps, benches, the Grotto candles and the visitors who go in and out of the library.
+
+    node --expose-gc tools/test_engine.mjs    # doors, blocked doorways, walkers, steps, low frame rates; no browser
+
+Room doors stand where the floor plans leave a clean gap in a wall; which way they are hung is a guess.
+
 ## God Quad assets
 
 `assets/godquad/` holds the baked models: positions, normals, colours and roughness quantised to 20 bytes a vertex, compressed with
