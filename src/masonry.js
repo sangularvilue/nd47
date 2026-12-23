@@ -90,9 +90,13 @@ export const GLASS_GLSL = NOISE + `
         float n0 = mN(w * 2.6), nx = mN((w + vec2(e, 0.0)) * 2.6), ny = mN((w + vec2(0.0, e)) * 2.6);
         return normalize(N + T * (tilt.x * 0.009 + (n0 - nx) / e * 0.0035 * old) + vec3(0.0, tilt.y * 0.009 + (n0 - ny) / e * 0.0035 * old, 0.0));
       }
+      vec3 skyline(vec3 R) { // where no picture of the surroundings is taken: lawns, a ragged line of trees with a roof here and there, pale sky low down
+        vec2 h = R.xz / max(length(R.xz), 1e-4); float a = mN(h * 5.0 + 9.0), b = mN(h * 17.0 + 31.0), c = mN(h * 53.0 + 5.0), roof = smoothstep(0.62, 0.66, mN(h * 7.0 + 60.0)), top = mix(0.05 + 0.11 * a + 0.05 * b + 0.025 * c, 0.10 + 0.03 * floor(b * 3.0), roof);
+        vec3 trees = mix(vec3(0.075, 0.095, 0.045), vec3(0.15, 0.16, 0.08), b * 0.6 + c * 0.4), wall = vec3(0.30, 0.25, 0.18), sky = mix(vec3(0.62, 0.70, 0.78), vec3(0.32, 0.47, 0.70), smoothstep(0.05, 0.6, R.y));
+        vec3 land = mix(vec3(0.20, 0.215, 0.115), mix(trees, wall, roof), smoothstep(-0.035, 0.015, R.y + (c - 0.5) * 0.02)); return mix(land, sky, smoothstep(top - 0.025, top + 0.03, R.y)); }
       vec4 glassLook(vec3 V, vec3 Ng) { // rgb = reflected light, a = share of light reflected (two faces of glass)
         vec3 R = reflect(V, Ng); float c = clamp(-dot(V, Ng), 0.0, 1.0), f = 0.085 + 0.915 * pow(1.0 - c, 5.0);
-        vec3 s = uSurrOn > 0.5 ? min(textureCube(uSurr, R).rgb, vec3(5.0)) : mix(vec3(0.10, 0.10, 0.08), vec3(0.45, 0.6, 0.8), smoothstep(-0.02, 0.15, R.y));
+        vec3 s = uSurrOn > 0.5 ? min(textureCube(uSurr, R, 1.2 * (1.0 - smoothstep(0.10, 0.30, abs(R.y)))).rgb, vec3(5.0)) : skyline(R);   // softer round the horizon: old glass smears it
         return vec4(s, f); }`;
 export const glassUniforms = (sh) => { sh.uniforms.uSurr = MAS.cube; sh.uniforms.uSurrOn = MAS.on; };
 

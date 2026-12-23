@@ -95,7 +95,7 @@ const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265
 // one colour for the brick of each hall, over the measured blend
 const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
 const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
-// Arrises of the closest level (edges/<hall>.bin, made by tools/godquad/edges.mjs): four bits a triangle
+// Arrises of the two closest levels (edges/<hall>.bin and <hall>.near.bin, made by tools/godquad/edges.mjs): four bits a triangle
 async function loadEdges(p, name) {
   const r = await fetch(DIR + 'edges/' + name + '.bin').catch(() => null); if (!r?.ok) return p; const b = await r.arrayBuffer(), [k] = new Uint32Array(b, 0, 1), h = new Uint32Array(b, 4, k * 4); p.edges = new Map();
   for (let i = 0; i < k; i++) { const m = p.m[h[i * 4]]; if (m && m.n === h[i * 4 + 1] && m.i === h[i * 4 + 2]) p.edges.set(m, new Uint8Array(b, 4 + k * 16 + h[i * 4 + 3], Math.ceil(m.i / 6))); }
@@ -272,7 +272,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
       if (it.pair) { it.pair[0].visible = d < 60; it.pair[1].visible = d >= 60; continue; }
       const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < T[1] ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
       for (const l of [0, 1]) {
-        if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => (l ? p : loadEdges(p, it.n))).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
+        if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => loadEdges(p, l ? it.n + '.near' : it.n)).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
         if (it.lv[l] && d > T[l] * 3 + 60) { free(it.lv[l]); it.lv[l] = null; }
       }
       let show = want; while (show < 2 && !it.lv[show]) show++;
