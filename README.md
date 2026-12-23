@@ -79,7 +79,7 @@ OpenStreetMap heights and assumed roofs.
 - **Brick and glass** (`src/masonry.js`): one regular bond at US modular size; the shader tints every brick by its place in the wall, then adds
   rain streaks, damp, efflorescence and moss. Windows mirror a cube of the campus taken once at start-up from the middle of South Quad,
   so reflections are plausible, not exact. Rooms, blinds and lamps are generated.
-- **Interpretive masonry**: quoins on the gothic halls, the great-hall windows of South Dining Hall and the stadium concourse behind the arches
+- **Interpretive masonry**: quoins on the gothic halls and the great-hall windows of South Dining Hall
   are drawn in the style of the buildings, not surveyed.
 - **Dormers and chimneys** (`tools/roof_features.py`, `rf` in `campus.json`): whatever the USGS lidar shows standing on the fitted roofs.
   Positions, widths and heights are measured; the faces are drawn in the style of the hall.
@@ -94,15 +94,18 @@ OpenStreetMap heights and assumed roofs.
 - **Air and animals** (`src/extras/atmosphere.js`): dust, gnats and gossamer that light up toward the sun, grill haze, kitchen steam, lake
   mist; starlings, geese, mallards, swans, sparrows and fox squirrels. All modelled in code; no downloaded assets. Lakes, walks and trees
   come from the survey; where each animal is, and which roof units steam, is invention. `tools/stage.html?m=atmosphere&zoo` lines them up.
+- **Stadium exterior** (`src/extras/stadium/wall.js`, `plaza.js`): the line and height of the outer wall, its brick blocks, the Rockne Gate, the upper
+  concourse deck and the rim are measured from the 2017 USGS lidar. Openings, panels, ribs, trim and the square before the gate are proportioned by eye
+  from photographs. The wall behind Corbett, Duncan and O'Neill is not modelled, because nothing shows it. Lettering is the plain gate names only.
+  Assumed: five openings at gates A, D and E (counted only at B), the name of gate E (left out), five bays on each north flank (one is photographed
+  close up, its width fills the measured length five times), what stands on the upper concourse, the number of benches and where the ring in the square lies.
 - **Stadium interior** (`src/extras/stadium.js`, `data/stadium.json`): rake, rim, cross aisle, vomitory positions, wing planes, board and light
   heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own: posed
   figures nearby, lit impostors beyond, baked from the Microsoft Rocketbox avatars (MIT) by `tools/stadium_bake.*` and `stadium_pack.py`.
   Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
-  On foot: north gate, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
-- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
+  On foot: through the Rockne Gate or the middle opening of gates A, B, D and E, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
 - **Clarke Memorial Fountain**: proportions read from two photographs; footprint from OpenStreetMap; ball, jets and which arch carries which name are assumed.
-- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, facings and bases, and the stadium's
-  masonry detail. Sculpture-park pieces are plain stand-ins.
+- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, facings and bases. Sculpture-park pieces are plain stand-ins.
 
 ## Camera, film and sound
 

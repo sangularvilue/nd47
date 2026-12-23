@@ -1,0 +1,56 @@
+// The square before the Rockne Gate: two low curved brick walls with thick caps, pedestals with five-lantern bronze lamp posts, slatted benches, and
+// pale concrete round a dark ring of brick. The bays follow the mapped edge of the square, lamp height and places the lidar; the rest is read off photographs by eye.
+// Assumed: how many benches there are and where exactly they stand, and where in the square the ring lies.
+import * as THREE from 'three';
+import { TER } from '../../terrain.js';
+import { Mesh3 } from './bowl.js';
+import { sweep, tube, NORTH } from './wall.js';
+
+const TAU = Math.PI * 2, up = [0, 1, 0];
+const BAYS = [{ c: [423.7, -360.4], R: 6.9, a: Math.PI, w: 1.02 }, { c: [446.0, -359.9], R: 7.45, a: 0, w: 1.0 }]; // centre, radius, middle direction, half angle
+
+export function buildPlaza({ lite }) {
+  const S = () => { const m = new Mesh3(); m.soft = (a, b, c, d, na, nb, nc, nd, hint, col, uv) => { m.quad(a, b, c, d, hint, col, uv); const k = m.n.length - 12; [na, nb, nc, nd].forEach((v, i) => { for (let j = 0; j < 3; j++) m.n[k + i * 3 + j] = v[j]; }); }; return m; };
+  const brick = S(), cap = S(), conc = S(), bronze = S(), silver = S(), glass = S(), wood = S(), band = S(), colliders = [], g = (x, y) => TER.h(x, y);
+  // ---- lamp post: octagonal shaft on a flared foot, one lantern on top and four on arms
+  const ringed = (M, x, y, prof, n = 8, tw = Math.PI / 8) => { for (let j = 0; j + 1 < prof.length; j++) { const [r0, h0] = prof[j], [r1, h1] = prof[j + 1]; for (let i = 0; i < n; i++) { const a = tw + i / n * TAU, b = tw + (i + 1) / n * TAU, m = (a + b) / 2, l = Math.hypot(h1 - h0, r1 - r0) || 1, P = (t, r, h) => [x + Math.cos(t) * r, h, -(y + Math.sin(t) * r)]; M.quad(P(a, r0, h0), P(b, r0, h0), P(b, r1, h1), P(a, r1, h1), [Math.cos(m) * (h1 - h0) / l, (r0 - r1) / l, -Math.sin(m) * (h1 - h0) / l], 1, [0, 0, 1, 0, 1, 1, 0, 1]); } } };
+  const lantern = (x, y, h) => { ringed(silver, x, y, [[0.045, h - 0.1], [0.06, h - 0.08], [0.06, h], [0.095, h + 0.03], [0.1, h + 0.07]]); ringed(glass, x, y, [[0.095, h + 0.07], [0.15, h + 0.42]]); ringed(silver, x, y, [[0.15, h + 0.4], [0.175, h + 0.41], [0.175, h + 0.45], [0.12, h + 0.51], [0.04, h + 0.57], [0.022, h + 0.6], [0.03, h + 0.63], [0, h + 0.74]]); for (let i = 0; i < 8; i++) { const t = Math.PI / 8 + i / 8 * TAU, P = (r, q) => [x + Math.cos(t) * r, q, -(y + Math.sin(t) * r)]; silver.beam(P(0.1, h + 0.05), P(0.156, h + 0.42), 0.014); if (!lite) silver.beam(P(0.17, h + 0.43), P(0.195, h + 0.53), 0.012); } };
+  const lamp = (x, y, h) => {
+    ringed(bronze, x, y, [[0.235, h], [0.235, h + 0.1], [0.21, h + 0.13], [0.16, h + 0.28], [0.125, h + 0.48], [0.105, h + 0.75], [0.078, h + 2.5], [0.06, h + 2.95]]);
+    for (let k = 0; k < 4; k++) { const t = Math.PI / 4 + k * Math.PI / 2, A = (r, q) => [x + Math.cos(t) * r, h + q, -(y + Math.sin(t) * r)], C = [[0.06, 2.22], [0.12, 2.34], [0.22, 2.42], [0.33, 2.45], [0.42, 2.45]], X = x + Math.cos(t) * 0.42, Y = y + Math.sin(t) * 0.42; for (let i = 0; i + 1 < C.length; i++) bronze.beam(A(...C[i]), A(...C[i + 1]), 0.035, 1, 0.075 - i * 0.008); ringed(bronze, X, Y, [[0, h + 2.12], [0.03, h + 2.3], [0.012, h + 2.34], [0.034, h + 2.4], [0.034, h + 2.5], [0.02, h + 2.52]]); lantern(X, Y, h + 2.6); }
+    lantern(x, y, h + 3.03);
+  };
+  const box = (x, y, w) => [[x - w, y - w], [x + w, y - w], [x + w, y + w], [x - w, y + w]];
+  const pedestal = (x, y) => { const h = Math.min(...box(x, y, 0.7).map((p) => g(...p))) - 0.1, G = g(x, y), t = G + 1.02; sweep(brick, box(x, y, 0.66), [[0, h], [0, G + 0.76]], { closed: true, base: 0 }); sweep(cap, box(x, y, 0.66), [[-0.05, G + 0.74], [0.075, G + 0.745], [0.075, t - 0.02], [0.05, t], [-0.3, t]], { closed: true, base: 0, r: 0.015 }); cap.quad([x - 0.4, t, -y - 0.4], [x + 0.4, t, -y - 0.4], [x + 0.4, t, -y + 0.4], [x - 0.4, t, -y + 0.4], up); lamp(x, y, t); colliders.push({ o: box(x, y, 0.74) }); };
+  const bench = (x, y, t) => { // slats on iron ends, looking along t
+    const G = g(x, y), f = [Math.cos(t), Math.sin(t)], P = (s, d, h) => [x - f[1] * s + f[0] * d, G + h, -(y + f[0] * s + f[1] * d)], bar = (s0, s1, d, h, w, k) => wood.beam(P(s0, d, h), P(s1, d, h), w, 1, k);
+    for (let i = 0; i < 6; i++) bar(-0.92, 0.92, 0.24 - i * 0.082, 0.44 - 0.012 * Math.abs(i - 2.5), 0.062, 0.03); for (let i = 0; i < 5; i++) bar(-0.92, 0.92, -0.235 - i * 0.028, 0.53 + i * 0.085, 0.028, 0.062);
+    for (const s of [-0.84, 0, 0.84]) { bronze.beam(P(s, 0.24, 0), P(s, 0.22, 0.42), 0.045); bronze.beam(P(s, -0.26, 0), P(s, -0.22, 0.42), 0.045); bronze.beam(P(s, 0.25, 0.4), P(s, -0.24, 0.4), 0.04); bronze.beam(P(s, -0.235, 0.4), P(s, -0.375, 0.9), 0.04); } for (const s of [-0.88, 0.88]) { bronze.beam(P(s, 0.22, 0.42), P(s, 0.22, 0.64), 0.035); bronze.beam(P(s, 0.26, 0.65), P(s, -0.3, 0.66), 0.045); }
+    colliders.push({ o: [[-0.95, 0.28], [0.95, 0.28], [0.95, -0.4], [-0.95, -0.4]].map(([s, d]) => { const p = P(s, d, 0); return [p[0], -p[2]]; }) });
+  };
+  for (const { c, R, a, w } of BAYS) {
+    const at = (t, r) => [c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r], n = lite ? 12 : 24, e = 0.62 / R, path = Array.from({ length: n + 1 }, (_, i) => at(a - w + e + (2 * w - 2 * e) * i / n, R)), G = Math.min(...path.map((p) => g(...p))), T = Math.max(...path.map((p) => g(...p)));
+    sweep(brick, path, [[0.2, G - 0.1], [0.2, T + 0.42]], { base: 0, caps: false }); sweep(brick, path.slice().reverse(), [[0.2, G - 0.1], [0.2, T + 0.42]], { base: 0, caps: false }); sweep(cap, path, [[0, T + 0.4], [0.27, T + 0.42], [0.27, T + 0.54], [0.2, T + 0.58], [-0.2, T + 0.58], [-0.27, T + 0.54], [-0.27, T + 0.42], [0, T + 0.4]], { base: 0, r: 0.02, caps: false });
+    for (let i = 0; i < n; i += 3) { const t0 = a - w + (2 * w) * i / n, t1 = a - w + (2 * w) * Math.min(n, i + 3) / n; colliders.push({ o: [at(t0, R + 0.27), at(t1, R + 0.27), at(t1, R - 0.27), at(t0, R - 0.27)] }); }
+    for (const s of [-1, 1]) pedestal(...at(a + s * w, R)); for (const s of [-0.45, 0.45]) bench(...at(a + s, R - 1.05), a + s + Math.PI);
+  }
+  // ---- pale concrete round a dark ring of brick on the axis of the square, saw cuts in it
+  const C = [435.2, -361], RI = 3.15, RO = 3.65, lift = 0.022, X0 = 417.4, X1 = 451.3, Y0 = NORTH.y + 0.02, Y1 = -350.6, N = lite ? 32 : 64;
+  const at = (t, r, dh = 0) => { const x = C[0] + Math.cos(t) * r, y = C[1] + Math.sin(t) * r; return [x, g(x, y) + lift + dh, -y]; }, edge = (t) => { const c = Math.cos(t), s = Math.sin(t); return Math.min(c > 0 ? (X1 - C[0]) / c : c < 0 ? (X0 - C[0]) / c : 1e9, s > 0 ? (Y1 - C[1]) / s : s < 0 ? (Y0 - C[1]) / s : 1e9); };
+  const T = [...Array.from({ length: N }, (_, i) => i / N * TAU), ...[[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([x, y]) => (Math.atan2(y - C[1], x - C[0]) + TAU) % TAU)].sort((a, b) => a - b);
+  const ring = (M, r0, r1, n, dh = 0, k = 1) => T.forEach((a, i) => { const b = i + 1 < T.length ? T[i + 1] : T[0] + TAU; if (b - a < 1e-5) return; for (let j = 0; j < n; j++) { const R = (t, q) => r0 + (r1(t) - r0) * q / n, Q = [at(a, R(a, j), dh), at(b, R(b, j), dh), at(b, R(b, j + 1), dh), at(a, R(a, j + 1), dh)]; M.quad(...Q, up, k, M === band ? [a * r0, R(a, j), b * r0, R(b, j), b * r0, R(b, j + 1), a * r0, R(a, j + 1)].map((v) => v / 1.6) : Q.flatMap((p) => [p[0], -p[2]])); } }), K = (v) => () => v;
+  ring(conc, RO, edge, lite ? 5 : 9); ring(band, RI, K(RO), 1, 0.002); for (const r of [4.55, 8.6]) ring(conc, r, K(r + 0.014), 1, 0.003, 0.28);
+  for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8 * TAU, w = 0.007, n = 6, r0 = 4.56, r1 = edge(t); for (let j = 0; j < n; j++) { const a = r0 + (r1 - r0) * j / n, b = r0 + (r1 - r0) * (j + 1) / n; conc.quad(at(t - w / a, a, 0.003), at(t + w / a, a, 0.003), at(t + w / b, b, 0.003), at(t - w / b, b, 0.003), up, 0.28); } }
+  for (let i = 0; i < 8; i++) { const t = i / 8 * TAU, w = 0.11; band.quad(at(t - w / 0.8, 0.8, 0.002), at(t + w / 0.8, 0.8, 0.002), at(t + w / RI, RI, 0.002), at(t - w / RI, RI, 0.002), up, 1, [0, 0, 0.14, 0, 0.14, 1.5, 0, 1.5]); }
+  return {
+    colliders,
+    group(mm, M) {
+      const G = new THREE.Group(); G.name = 'rockne-plaza'; brick.u = brick.u.map((v) => v / 1.6);
+      const flat = (m) => { m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -3; return m; }, add = (q, m, cast = true) => { const o = q.mesh(m, cast); if (o) G.add(o); };
+      add(brick, mm.brick); add(cap, mm.cap); add(conc, flat(mm.conc), false); add(band, flat(mm.pave), false);
+      add(bronze, M(new THREE.MeshStandardMaterial({ color: 0x2c2620, metalness: 0.7, roughness: 0.46, vertexColors: true, side: THREE.DoubleSide }))); add(silver, M(new THREE.MeshStandardMaterial({ color: 0xaab0b4, metalness: 0.85, roughness: 0.34, vertexColors: true, side: THREE.DoubleSide })));
+      add(glass, M(new THREE.MeshStandardMaterial({ color: 0xb9beba, roughness: 0.25, emissive: 0xffe2b0, emissiveIntensity: 0.12, vertexColors: true, side: THREE.DoubleSide }))); add(wood, M(new THREE.MeshStandardMaterial({ color: 0x5b3a22, roughness: 0.62, vertexColors: true })));
+      return G;
+    },
+  };
+}
