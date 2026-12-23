@@ -9,6 +9,7 @@ import { brickSkin as wallBrick, stoneAge, sandSkin, edgeWear, rainStains, loadW
 import { roofSkin, MAS } from './masonry.js';
 import { findWindows, tagGlass, wearFrames, dropBlinds, hallGlass, oldPaint } from './hallwindows.js';
 import { inPoly } from './geo.js';
+import { release } from './memory.js';
 import { robedFigure } from './figures.js';
 import { carve, bayRain } from './extras/doors/basilica_carve.js';
 import { EDIT, ADD, ironOut, loadHallFixes } from './extras/doors/halls.js';
@@ -102,7 +103,7 @@ const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265
 // one colour for the brick of each hall, over the measured blend
 const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
 const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
-// Arrises of the closest level (edges/<hall>.bin, made by tools/godquad/edges.mjs): four bits a triangle
+// Arrises of the two closest levels (edges/<hall>.bin and <hall>.near.bin, made by tools/godquad/edges.mjs): four bits a triangle
 async function loadEdges(p, name) {
   const r = await fetch(DIR + 'edges/' + name + '.bin').catch(() => null); if (!r?.ok) return p; const b = await r.arrayBuffer(), [k] = new Uint32Array(b, 0, 1), h = new Uint32Array(b, 4, k * 4); p.edges = new Map();
   for (let i = 0; i < k; i++) { const m = p.m[h[i * 4]]; if (m && m.n === h[i * 4 + 1] && m.i === h[i * 4 + 2]) p.edges.set(m, new Uint8Array(b, 4 + k * 16 + h[i * 4 + 3], Math.ceil(m.i / 6))); }
@@ -234,20 +235,25 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   const up = { s: new THREE.Scene(), c: new THREE.Camera(), t: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), m: new THREE.MeshBasicMaterial() };
   const upload = (me) => {
     const g = me.geometry, n = g.drawRange.count, o = new THREE.Mesh(g, up.m), was = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel(); o.frustumCulled = false;
-    up.s.add(o); g.setDrawRange(0, 3); renderer.setRenderTarget(up.t); renderer.render(up.s, up.c); renderer.setRenderTarget(was, face, mip); g.setDrawRange(0, n); up.s.remove(o);
+    if (!g.boundingSphere) g.computeBoundingSphere(); up.s.add(o); g.setDrawRange(0, 3); renderer.setRenderTarget(up.t); renderer.render(up.s, up.c); renderer.setRenderTarget(was, face, mip); g.setDrawRange(0, n); up.s.remove(o);
   };
+  // Then the copy in main memory goes, for the streamed levels. The Basilica keeps its own (the doorway is cut out of it when somebody comes near, extras/basilica.js), and
+  // what may lie under the new walks stays until they have been cut out (extras/walks/front.js, in the frames after a level arrives). A lost context reloads the page (main.js).
+  const bare = new WeakSet(), drop = (g) => { for (const a of [g.index, ...Object.values(g.attributes).map((q) => q.data || q)]) if (!bare.has(a)) { bare.add(a); release(a); } };
+  const letGo = (g, c) => { if (/^(plain|lime)$/.test(c)) setTimeout(drop, 8000, g); else drop(g); };
   const EDITS = { ...EDIT, Basilica2: carve, site: (m, v, ix) => (m.c === 'gran' ? noBoulder(m, v, ix) : ix) };
   const build = async (p, list, { cast = true } = {}) => {
     const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = async (m, v, ix) => { const k = EDITS[hall] ? await EDITS[hall](m, v, ix, level(m), rest) : ix; ironOut(m, v); return k; };
-    let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); } };
+    const streamed = level(list[0] || {}) < 2 && hall in MODELS && hall !== 'Basilica2'; let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); } };
     for (let m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
       const geo = await geometry(p, m, edit, rest); if (!geo) continue; m = geo.userData.m;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); upload(me); }
+      if (streamed) for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) if (q) letGo(q, geo.userData.sand ? 'lime' : c); // the two share their corners
       await rest();
     }
     if (list.length && ADD[hall]) for (const q of ADD[hall](level(list[0]))) {
-      if (q) { const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); }
+      if (q) { const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
       await rest();
     }
     root.add(g); return g;
@@ -283,7 +289,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
       if (it.pair) { it.pair[0].visible = d < 60; it.pair[1].visible = d >= 60; continue; }
       const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < (BIG.has(it.n) ? T[1] : 95 * K) ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
       for (const l of [0, 1]) {
-        if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => (l ? p : loadEdges(p, it.n))).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
+        if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => lite ? p : loadEdges(p, l ? it.n + '.near' : it.n)).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
         if (it.lv[l] && d > OUT[l]) { if (it.fade) settle(it); free(it.lv[l]); it.lv[l] = null; }
       }
       let show = want; while (show < 2 && !it.lv[show]) show++;
