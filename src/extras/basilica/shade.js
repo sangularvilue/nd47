@@ -19,10 +19,10 @@ float whoShadow(vec3 p) { // the visitor, as a soft capsule between p and the su
 vec3 paneAt(vec3 h, float bias) { vec3 c = texture(uPane, h.xy, bias).rgb; return c * c; }
 vec3 sunAt(vec3 p) {
   vec3 h = (uSunM * vec4(p, 1.0)).xyz; if (h.x < 0.0 || h.x > 1.0 || h.y < 0.0 || h.y > 1.0) return vec3(0.0);
-  vec3 c = paneAt(h, 2.4); if (max(c.r, max(c.g, c.b)) < 0.004) return vec3(0.0);
+  vec3 c = (paneAt(h, 2.8) + paneAt(h, 4.0)) * 0.5; if (max(c.r, max(c.g, c.b)) < 0.004) return vec3(0.0);
   float s = 0.0, z = h.z - 0.0011; vec2 o = uPx * 1.3;
   s += step(z, texture(uDepth, h.xy + vec2(o.x, o.y * 0.4)).r); s += step(z, texture(uDepth, h.xy + vec2(-o.x * 0.4, o.y)).r); s += step(z, texture(uDepth, h.xy + vec2(-o.x, -o.y * 0.4)).r); s += step(z, texture(uDepth, h.xy + vec2(o.x * 0.4, -o.y)).r);
-  c = mix(vec3(dot(c, vec3(0.33))), c, 0.62) * 0.62; // thick old glass scatters: soft pale patches
+  c = mix(vec3(dot(c, vec3(0.33))), c, 0.5) * 0.36; // thick old glass scatters: soft pale patches
   return s == 0.0 ? vec3(0.0) : c * uSunC * s * 0.25 * whoShadow(p);
 }`;
 export const NOISE = `
@@ -33,7 +33,7 @@ float n3(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f);
 float fb(vec3 p) { return n3(p) * 0.54 + n3(p * 2.1 + 7.0) * 0.29 + n3(p * 4.4 + 3.0) * 0.17; }`;
 
 const PATTERN = `
-varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint; uniform vec4 uAng[10]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
+varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint; uniform vec4 uAng[14]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
 ${NOISE}${LIGHT}
 float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }
 float foil(vec2 p) { p = abs(p); if (p.y > p.x) p = p.yx; return length(p - vec2(0.17, 0.0)) - 0.135; }          // quatrefoil
@@ -75,8 +75,9 @@ void surface(vec3 n) {
     kAlb = mix(vec3(0.020, 0.060, 0.215), vec3(0.036, 0.100, 0.330), m) * (0.9 + 0.2 * n3(vec3(u * 14.0, 1.0)));
     vec2 q = u / 0.33; q.x += mod(floor(q.y), 2.0) * 0.5; vec2 c = floor(q); float b = h12(c + 77.0), d = mod(c.x + c.y, 2.0) < 1.0 ? star(fract(q) - 0.5, 0.16) : foil((fract(q) - 0.5) * 2.6), s = aa(d) * 0.85;
     kAlb = mix(kAlb, gold * (0.7 + 0.4 * b), s); kMetal = s * 0.8; kRough = mix(0.72, 0.38, s);
-    if (vT.b > 0.5) { bool wide = lq > lr; vec2 sz = wide ? vec2(1.75, 1.27) : vec2(1.55, 1.13), ce = wide ? vec2(1.85, lr * 0.69) : vec2(0.92, lr * 0.70); float sd = u.x > 0.0 ? 1.0 : -1.0; vec2 a = (u - vec2(ce.x * sd, ce.y)) / sz;
-      a = vec2(a.x, -a.y) + 0.5; vec2 da = dFdx(u) / sz, db = dFdy(u) / sz; if (a.x > 0.0 && a.x < 1.0 && a.y > 0.0 && a.y < 1.0) { vec4 r = sd > 0.0 ? uAng[1] : uAng[0]; vec2 S = r.zw - r.xy; vec4 g = textureGrad(uPaint, r.xy + a * S, vec2(da.x, -da.y) * S, vec2(db.x, -db.y) * S); float o = smoothstep(0.2, 0.8, g.a); kAlb = mix(kAlb, g.rgb * 1.1, o); kMetal *= 1.0 - o; kRough = mix(kRough, 0.7, o); } }
+    if (vT.b > 0.5) { // one angel to each half web, six different ones in turn
+      bool wide = lq > lr; float sd = u.x > 0.0 ? 1.0 : -1.0; int v = int(mod(floor((vT.b - 0.5) * 10.0) * 2.0 + (sd > 0.0 ? 1.0 : 0.0), 6.0)), i = v < 2 ? v : v + 8; bool fly = v < 2; vec2 sz = fly ? (wide ? vec2(1.75, 1.27) : vec2(1.55, 1.13)) : vec2(1.62, 1.62), ce = wide ? vec2(1.75, lr * 0.70) : vec2(0.92, lr * 0.70), a = (u - vec2(ce.x * sd, ce.y)) / sz, da = dFdx(u) / sz, db = dFdy(u) / sz;
+      figure(i, vec2(a.x, -a.y) + 0.5, vec2(da.x, -da.y), vec2(db.x, -db.y), fly && (v == 1) != (sd > 0.0) ? -1.0 : 1.0); }
     if (e < 0.14 && u.y > 0.3) { float g = max(aa(abs(e - 0.125) - 0.012), aa(e - 0.045)); kAlb = mix(vec3(0.05, 0.055, 0.075), gold, g); kMetal = g * 0.8; kRough = mix(0.7, 0.4, g); }
   } else if (k == 20.0) { // the crossing: gold, with seated figures on clouds
     vec2 u = vQ; float lr = vT.r * 10.0, lq = vT.g * 10.0, e = (1.0 - vS.w / 255.0) * u.y * lq / lr, sd = u.x > 0.0 ? 1.0 : -1.0; leafed(u); bool wide = lq > lr; vec2 sz = vec2(2.5), ce = vec2(lq * 0.36, lr * 0.75), a = (vec2(u.x * sd, u.y) - ce) / sz; a = vec2(a.x, -a.y) + 0.5; vec2 da = dFdx(u) / sz, db = dFdy(u) / sz;
@@ -87,11 +88,11 @@ void surface(vec3 n) {
     if (y < 11.98) { vec2 sz = vec2(1.5), c = (vec2(a, y) - vec2(0.98, 11.02)) / sz + 0.5, da = vec2(-sd * dFdx(t), dFdx(y)) / sz, db = vec2(-sd * dFdy(t), dFdy(y)) / sz; int i = int(mod(floor(p.z * 0.193) + (sd > 0.0 ? 0.0 : 1.0) + (p.x > 0.0 ? 2.0 : 0.0), 4.0)); figure(6 + i, c, da, db, 1.0); }
     else if (y < 12.62) { float e = abs(y - 12.3) / 0.32; vec2 q = vec2(fract(t * 2.2) - 0.5, (y - 12.3) * 2.2); float l = max(aa(lily(q * 1.15)), aa(abs(abs(q.x) + abs(q.y) - 0.47) - 0.02)); kAlb = mix(vec3(0.70, 0.46, 0.12), vec3(0.87, 0.80, 0.62), l); kMetal *= 1.0 - l; if (e > 0.76) { kAlb = e > 0.92 ? vec3(0.80, 0.55, 0.18) : vec3(0.045, 0.085, 0.24); kMetal = e > 0.92 ? 0.6 : 0.0; } }
   } else if (k == 5.0) { // slate in mixed sizes: eight stones to a 6 x 4 block, blocks shifted row by row
-    vec2 q = p.xz / 0.225, b = vec2(0.0, floor(q.y / 4.0)); q.x += floor(h12(vec2(b.y, 5.0)) * 6.0); b.x = floor(q.x / 6.0); q -= b * vec2(6.0, 4.0); if (h12(b + 11.0) > 0.5) q.x = 6.0 - q.x; vec2 c = floor(q); vec4 r;
+    vec2 q = p.xz / 0.29, b = vec2(0.0, floor(q.y / 4.0)); q.x += floor(h12(vec2(b.y, 5.0)) * 6.0); b.x = floor(q.x / 6.0); q -= b * vec2(6.0, 4.0); if (h12(b + 11.0) > 0.5) q.x = 6.0 - q.x; vec2 c = floor(q); vec4 r;
     if (c.y < 2.0 && c.x < 3.0) r = vec4(0, 0, 3, 2); else if (c.y < 1.0) r = vec4(3, 0, 3, 1); else if (c.y < 3.0 && c.x > 2.0 && c.x < 5.0) r = vec4(3, 1, 2, 2); else if (c.y < 3.0 && c.x > 4.0) r = vec4(5, 1, 1, 2); else if (c.x < 1.0) r = vec4(0, 2, 1, 2); else if (c.y < 3.0) r = vec4(1, 2, 2, 1); else if (c.x < 4.0) r = vec4(1, 3, 3, 1); else r = vec4(4, 3, 2, 1);
-    vec2 g = min(q - r.xy, r.xy + r.zw - q) * 0.225, w = fwidth(p.xz); float l = min(g.x, g.y) + (n3(vec3(p.xz * 34.0, 2.0)) - 0.5) * 0.004, far = clamp(1.3 - max(w.x, w.y) * 16.0, 0.0, 1.0), j = clamp(0.5 - (l - 0.0032) / max(max(w.x, w.y), 1e-5), 0.0, 1.0) * far; vec2 id = b * 8.0 + r.xy; float h = h12(id), h2 = h12(id + 41.0);
+    vec2 g = min(q - r.xy, r.xy + r.zw - q) * 0.29, w = fwidth(p.xz); float l = min(g.x, g.y) + (n3(vec3(p.xz * 34.0, 2.0)) - 0.5) * 0.004, far = clamp(1.3 - max(w.x, w.y) * 16.0, 0.0, 1.0), j = clamp(0.5 - (l - 0.0032) / max(max(w.x, w.y), 1e-5), 0.0, 1.0) * far; vec2 id = b * 8.0 + r.xy; float h = h12(id), h2 = h12(id + 41.0);
     vec3 s = vec3(p.xz * 2.6, h * 40.0); float f = fb(s + 1.4 * fb(s * 1.7)), f2 = fb(vec3(p.xz * 9.0, h2 * 30.0));
-    vec3 A = h < 0.30 ? vec3(0.30, 0.195, 0.095) : h < 0.52 ? vec3(0.245, 0.135, 0.075) : h < 0.76 ? vec3(0.155, 0.165, 0.125) : vec3(0.125, 0.15, 0.165), B = h2 < 0.5 ? vec3(0.33, 0.235, 0.14) : vec3(0.17, 0.165, 0.145);
+    vec3 A = h < 0.28 ? vec3(0.265, 0.195, 0.115) : h < 0.52 ? vec3(0.22, 0.140, 0.090) : h < 0.86 ? vec3(0.165, 0.170, 0.135) : vec3(0.150, 0.160, 0.160), B = h2 < 0.5 ? vec3(0.33, 0.235, 0.14) : vec3(0.17, 0.165, 0.145);
     kAlb = mix(A, B, smoothstep(0.38, 0.66, f)) * (0.95 + 0.6 * f2); kAlb = mix(kAlb, vec3(0.13, 0.115, 0.10), j); kRough = mix(0.36 + 0.26 * f2, 0.85, j); kH = f2 * 0.0022 + f * 0.002 - j * 0.0018;
   } else if (k == 6.0 || k == 15.0) { // wood, grain along x or upright
     vec3 s = k == 15.0 ? vec3(vO.x * 42.0, vO.y * 1.7, vO.z * 42.0) : vec3(vO.y * 42.0, vO.x * 1.7, vO.z * 42.0); float a = fb(s), r = n3(vec3(s.x * 0.18, s.y * 0.7, s.z * 0.18));
@@ -103,11 +104,14 @@ void surface(vec3 n) {
   else if (k == 10.0) { float s = step(0.5, fract(vQ.x * 0.5)); kAlb = mix(vec3(0.42, 0.02, 0.03), vec3(0.62, 0.38, 0.06), s); }
   else if (k == 18.0) { vec2 q = p.xz / 0.062, c = abs(fract(q) - 0.5), w = fwidth(q); float f = clamp(1.2 - max(w.x, w.y) * 1.5, 0.0, 1.0), d = min(abs(length(c) - 0.30), abs(max(c.x, c.y) - 0.46)); kAlb = mix(vec3(0.085, 0.07, 0.058), vec3(0.245, 0.215, 0.18), mix(0.42, aa(d - 0.07), f)); kH = -d * 0.004 * f; }
   else if (k == 13.0) mural(p);
+  else if (k == 22.0) { // carved leaves: gilt on the high parts, bare dark ground in the cuts
+    float x = abs(vQ.x), t = vQ.y, v = abs(fract(t * 3.0 + x * 0.9) - 0.5) * 2.0, hi = (1.0 - 0.75 * smoothstep(0.55, 1.0, x)) * (0.45 + 0.55 * smoothstep(0.05, 0.5, t)) * (0.55 + 0.45 * smoothstep(0.1, 0.5, v)); hi *= 1.0 - 0.5 * smoothstep(0.09, 0.02, abs(x - 0.13));
+    kAlb = mix(vec3(0.055, 0.026, 0.008), kAlb, smoothstep(0.18, 0.72, hi)); kMetal *= hi; kH = hi * 0.006; kRough += 0.2 * (1.0 - hi); }
   else if (k == 12.0 || k == 16.0) { // mouldings painted roll by roll: cream, grey and mauve with gold fillets
     float m = fb(p * 5.0), q = abs(vQ.x) / 0.036, b = floor(q), f = fract(q); vec3 c = mod(b, 3.0) == 1.0 ? vec3(0.44, 0.40, 0.40) : mod(b, 3.0) == 2.0 ? vec3(0.56, 0.52, 0.45) : kAlb; float g = 0.0;
     if (k == 16.0 && vQ.y < -0.24 && vQ.y > -0.63) { float l = fb(vec3(p.xy * 17.0, 3.0)); g = smoothstep(0.40, 0.52, l); c = mix(vec3(0.15, 0.075, 0.025), vec3(0.78, 0.50, 0.17), g); kH = l * 0.02; }
     else if (k == 16.0) { c = kAlb; g = aa(abs(fract(vQ.y * 5.0) - 0.5) - 0.09); c = mix(c, vec3(0.78, 0.52, 0.18), g); }
-    else { g = b == 1.0 ? aa(abs(f - 0.5) - 0.34) : b == 3.0 ? aa(abs(f - 0.45) - 0.4) : 0.0; c = mix(c, vec3(0.70, 0.47, 0.17), g); }
+    else { float fine = clamp(1.6 - fwidth(vQ.x) / 0.036 * 1.4, 0.0, 1.0); g = mix(0.42, b == 1.0 ? aa(abs(f - 0.5) - 0.34) : b == 3.0 ? aa(abs(f - 0.45) - 0.4) : 0.0, fine); c = mix(vec3(0.60, 0.55, 0.47), c, fine); c = mix(c, vec3(0.70, 0.47, 0.17), g); }
     kAlb = c * (0.88 + 0.2 * m); kMetal = g * 0.8; kRough = mix(kRough, 0.38, g); }
   else kAlb *= 0.95 + 0.1 * fb(p * 3.0 + vO);
 }

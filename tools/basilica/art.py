@@ -92,10 +92,25 @@ for i, (n, pts) in enumerate([
         ('carracci', [(.765, .47), (.808, .43), (.875, .43), (.942, .47), (.945, .686), (.887, .73), (.838, .771), (.765, .814), (.692, .814), (.619, .757), (.588, .7), (.63, .643), (.667, .571), (.753, .53)]),
         ('rubens', [(.442, .293), (.52, .293), (.573, .357), (.643, .457), (.643, .53), (.748, .63), (.8, .714), (.695, .75), (.52, .714), (.346, .75), (.24, .8), (.26, .714), (.328, .6), (.294, .47), (.38, .386)]),
         ('carracci', [(.643, .136), (.704, .143), (.728, .214), (.765, .286), (.783, .371), (.765, .43), (.814, .471), (.765, .543), (.643, .6), (.52, .6), (.496, .564), (.557, .471), (.545, .414), (.594, .343), (.655, .314), (.63, .214)])]):
-    im = rd(n); h, w = im.shape[:2]; q = np.array(pts) * [w, h]; c = (q.min(0) + q.max(0)) / 2; r = (q.max(0) - q.min(0)).max() / 2 * 1.06; f = 500 / (2 * r)
-    A = np.float32([[f, 0, 250 - c[0] * f], [0, f, 250 - c[1] * f]]); t = cv2.warpAffine(im, A, (500, 500), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
-    m = np.zeros((500, 500), np.uint8); cv2.fillPoly(m, [((q - c) * f + 250).astype(np.int32)], 255); m = cv2.GaussianBlur(m, (0, 0), 9).astype(np.float32) / 255
-    put(paint, f'seat{i}', fresco(t, 500, 500, 0.62, 1.25, 0.02, (1.0, 1.0, 1.0)), i * 504, 1540, 500, 500, PW, PH); al[1540:2040, i * 504:i * 504 + 500] = (np.clip((m - 0.35) * 3.2, 0, 1) * 255).astype(np.uint8)
+    im = rd(n); h, w = im.shape[:2]; q = np.array(pts) * [w, h]; c = (q.min(0) + q.max(0)) / 2; r = (q.max(0) - q.min(0)).max() / 2 * 1.06; f = 380 / (2 * r)
+    A = np.float32([[f, 0, 190 - c[0] * f], [0, f, 190 - c[1] * f]]); t = cv2.warpAffine(im, A, (380, 380), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+    m = np.zeros((380, 380), np.uint8); cv2.fillPoly(m, [((q - c) * f + 190).astype(np.int32)], 255); m = cv2.GaussianBlur(m, (0, 0), 7).astype(np.float32) / 255
+    put(paint, f'seat{i}', fresco(t, 380, 380, 0.62, 1.25, 0.02, (1.0, 1.0, 1.0)), i * 384, 1540, 380, 380, PW, PH); al[1540:1920, i * 384:i * 384 + 380] = (np.clip((m - 0.35) * 3.2, 0, 1) * 255).astype(np.uint8)
+# four winged angels from a Florentine altarpiece, each on a small bank of cloud
+yy, xx = np.mgrid[0:250, 0:250].astype(np.float32)
+for i, (n, h0, pts) in enumerate([
+        ('ang_b', 380, [(87, 90), (110, 60), (145, 58), (173, 85), (185, 100), (203, 95), (205, 330), (60, 330), (67, 200), (60, 130)]),
+        ('ang_c', 380, [(90, 120), (105, 80), (140, 65), (180, 85), (192, 130), (185, 170), (202, 220), (202, 350), (80, 350), (85, 230), (95, 170)]),
+        ('ang_d', 380, [(115, 130), (130, 85), (165, 65), (200, 85), (210, 130), (215, 200), (220, 345), (100, 345), (105, 220), (115, 170)]),
+        ('ang_e', 380, [(72, 140), (97, 90), (132, 65), (172, 90), (187, 130), (202, 200), (204, 328), (67, 328), (67, 220)])]):
+    im = rd(n); k = im.shape[0] / h0; q = np.array(pts, np.float32) * k; c = (q.min(0) + q.max(0)) / 2; f = 225 / (q[:, 1].max() - q[:, 1].min()); A = np.float32([[f, 0, 125 - c[0] * f], [0, f, 118 - c[1] * f]])
+    t = fresco(cv2.warpAffine(cv2.GaussianBlur(im, (0, 0), 0.45 / f), A, (250, 250), borderMode=cv2.BORDER_REPLICATE), 250, 250, 0.72, 1.2, 0.02, (1.0, 1.0, 1.0)).astype(np.float32)
+    m = np.zeros((250, 250), np.uint8); cv2.fillPoly(m, [((q - c) * f + [125, 118]).astype(np.int32)], 255); m = np.clip((cv2.GaussianBlur(m, (0, 0), 3).astype(np.float32) / 255 - 0.3) * 2.6, 0, 1)
+    cl = np.zeros((250, 250), np.float32); sh = np.zeros((250, 250), np.float32)
+    for _ in range(16): x, y, r = rng.uniform(45, 205), rng.uniform(205, 228), rng.uniform(15, 30); d = np.hypot(xx - x, (yy - y) * 1.25) / r; cl = np.maximum(cl, np.clip((1 - d) * 4, 0, 1)); sh = np.maximum(sh, np.clip(1 - d, 0, 1) * (1 - 0.4 * (yy - y) / r))
+    cl = np.clip(cv2.GaussianBlur(cl, (0, 0), 4) * 1.5 - 0.15, 0, 1); sh = cv2.GaussianBlur(sh, (0, 0), 5)
+    puff = np.array([150, 176, 190], np.float32) * (0.45 + 0.8 * np.clip(sh, 0, 1))[..., None]; g = np.where(yy > 196, cl, 0) ; t = t * (1 - g[..., None]) + puff * g[..., None]; x, y = 1540 + (i % 2) * 253, 1540 + (i // 2) * 253
+    put(paint, f'wing{i}', np.clip(t, 0, 255).astype(np.uint8), x, y, 250, 250, PW, PH); al[y:y + 250, x:x + 250] = (np.maximum(m, g) * 255).astype(np.uint8)
 for d, s in ((OUT, 1), (OUT + '/512', 2)):
     cv2.imwrite(d + '/glass.webp', fit(glass, N // s, N // s), [cv2.IMWRITE_WEBP_QUALITY, 86])
     pa = np.dstack([paint, al]); cv2.imwrite(d + '/paint.webp', fit(pa, PW // s, PH // s), [cv2.IMWRITE_WEBP_QUALITY, 86])
