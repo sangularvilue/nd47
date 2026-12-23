@@ -85,7 +85,8 @@ export function buildCars(cars, scene, models, { lod = [24, 80], cap = 60, shado
   for (const [name, car] of M) {
     const list = all.filter((a) => a.k === name), near = coat ? paint(new THREE.MeshPhysicalMaterial({ map: car.map, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1 }), car, true) : null, far = paint(new THREE.MeshStandardMaterial({ map: car.map, envMapIntensity: 1 }), car, false);
     sets[name] = { list, L: car.lods.map((ix, l) => { const g = new THREE.InstancedBufferGeometry(); for (const k in car.attrs) g.setAttribute(k, car.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); const size = Math.max(1, l === 0 ? Math.min(cap, list.length) : list.length), look = new THREE.InstancedBufferAttribute(new Uint8Array(size * 4), 4, true); g.setAttribute('aLook', look);
-      const m = new THREE.InstancedMesh(g, l === 0 && near ? near : far, size); m.castShadow = l < 2 || shadowFar; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; scene.add(m); return { m, look, size, n: 0 }; }) };
+      const m = new THREE.InstancedMesh(g, l === 0 && near ? near : far, size); m.castShadow = l < 2 || shadowFar; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; m.userData.instances = {}; scene.add(m); return { m, look, size, n: 0 }; }) };
+    const L = sets[name].L; for (const b of L) b.m.userData.instances.shadowIndex = L[L.length - 1].m.geometry.index; // src/instances.js: distant cascades
   }
   // the ground under a car never sees the sky
   const sh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
