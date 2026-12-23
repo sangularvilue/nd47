@@ -34,7 +34,7 @@ function belfry({ hw, y0, ys, rise, head }, lod) {
   { const r0 = lancet(0, hw + 0.04, ys, ys, rise + 0.05, n), r1 = lancet(0, hw + 0.66, ys, ys, rise + 0.60, n); let s = 0; for (let i = 0; i + 1 < r0.length; i++) { const l = Math.hypot(r1[i + 1][0] - r1[i][0], r1[i + 1][1] - r1[i][1]); if (l < 1e-3) continue; const u = (d, t) => [d * 0.46875, t * 0.49213]; K.brick.quad([...r1[i], 0.012], [...r1[i + 1], 0.012], [...r0[i + 1], 0.012], [...r0[i], 0.012], { c: [1, 1, 1], u: [u(0.62, s), u(0.62, s + l), u(0, s + l), u(0, s)] }); s += l; }
     S.sweep(A, lod ? [[-0.05, -0.12], [-0.05, 0.02], [0.05, 0.02]] : [[-0.05, -0.14], [-0.05, -0.05], [-0.035, -0.02], [-0.012, -0.012], [-0.01, 0.018], [0.012, 0.032], [0.036, 0.028], [0.046, 0.010]], o([0.44, 0.34, 0.20]), {}); }
   // the few stones the brick arch has: key, two pairs of blocks, sill
-  const st = (x0, x1, a, b, c) => S.box(x0, x1, a, b, -0.05, 0.05, o(c), 0.012, 'b'); S.add(new THREE.ExtrudeGeometry(new THREE.Shape([[-0.16, 0], [0.16, 0], [0.33, 0.38], [0, 0.54], [-0.33, 0.38]].map((p) => new THREE.Vector2(p[0], p[1] + top - (head === 'flow' ? 0.45 : 0.15)))), { depth: 0.10, bevelEnabled: false }), o(COPE), T(0, 0, -0.03));
+  const st = (x0, x1, a, b, c) => S.box(x0, x1, a, b, -0.05, 0.06, o(c), 0.03, 'b'); plate(S, [[-0.16, 0], [0.16, 0], [0.33, 0.38], [0, 0.54], [-0.33, 0.38]].map((p) => [p[0], p[1] + top - (head === 'flow' ? 0.45 : 0.15)]), [], -0.02, 0.10, o(COPE), lod ? 0 : 0.028);
   for (const s of [-1, 1]) for (const y of [ys - 0.12, tr - 0.14]) st(s > 0 ? hw - 0.02 : -hw - 0.66, s > 0 ? hw + 0.66 : -hw + 0.02, y, y + 0.32, BUFF); S.sweep([[hw + 0.35, y0 - 0.05], [-hw - 0.35, y0 - 0.05]], [[-0.13, 0], [-0.12, 0.08], [-0.02, 0.15], [0.05, 0.13], [0.13, -0.35]], o(COPE), { L: 1.1, caps: true });
   return K;
 }
@@ -42,10 +42,15 @@ function belfry({ hw, y0, ys, rise, head }, lod) {
 // steep gable on each face: weathered coping, broad cream band, thin inner moulding, level feet
 function gable(lod) {
   const K = kits(), S = K.stone, M = K.metal, X = 3.36, foot = 38.0, ap = 43.05, P = (d) => { const q = d * 1.68; return [[X, foot - d], [2.62 - d * 0.42, foot - d], [0, ap - q], [-2.62 + d * 0.42, foot - d], [-X, foot - d]]; };
-  S.sweep(P(0), [[-0.16, 0.0], [-0.15, 0.17], [-0.06, 0.21], [0.05, 0.27], [0.10, 0.25], [0.16, -0.55]], o(mulc(COPE, 0.82)), { L: 1.2 }); const a = P(0.12), b = P(0.72); { const q = S.p.length / 3; slab(S, [...a, ...b.slice().reverse()], [], 0.045, CREAM, 0, 0); for (let i = q; i < S.p.length / 3; i++) if (a.some(([x, y]) => Math.hypot(x - S.p[i * 3], y - S.p[i * 3 + 1]) < 1e-3)) for (let c = 0; c < 3; c++) S.c[i * 3 + c] *= 0.5; } S.sweep(P(0.76), [[-0.07, 0], [-0.06, 0.08], [0.02, 0.11], [0.07, 0.05], [0.07, 0]], o(BUFF), { L: 1.0 });
+  S.sweep(P(0), lod ? [[-0.16, 0.0], [-0.15, 0.17], [-0.06, 0.21], [0.05, 0.27], [0.10, 0.25], [0.16, -0.55]] : [[-0.16, 0.0], [-0.165, 0.10], [-0.15, 0.155], [-0.115, 0.185], [-0.05, 0.205], [0.0, 0.245], [0.045, 0.268], [0.085, 0.262], [0.112, 0.235], [0.125, 0.19], [0.16, -0.55]], o(mulc(COPE, 0.82)), { L: 1.2 }); const a = P(0.12), b = P(0.72); { const q = S.p.length / 3; slab(S, [...a, ...b.slice().reverse()], [], 0.045, CREAM, 0, 0); for (let i = q; i < S.p.length / 3; i++) if (a.some(([x, y]) => Math.hypot(x - S.p[i * 3], y - S.p[i * 3 + 1]) < 1e-3)) for (let c = 0; c < 3; c++) S.c[i * 3 + c] *= 0.5; } S.sweep(P(0.76), [[-0.07, 0], [-0.06, 0.08], [0.02, 0.11], [0.07, 0.05], [0.07, 0]], o(BUFF), { L: 1.0 });
   // small raking windows beside the gable
   for (const s of [-1, 1]) { const w = [[s * 1.72, 41.35], [s * 2.62, 41.35], [s * 2.62, 39.7]], c = w.reduce((q, p) => [q[0] + p[0] / 3, q[1] + p[1] / 3], [0, 0]), i = w.map(([x, y]) => [x + (c[0] - x) * 0.32, y + (c[1] - y) * 0.32]), O = s > 0 ? w.slice().reverse() : w; plate(M, O, [i], 0.0, 0.09, TANDK, 0.015); slab(M, i.slice().reverse().sort(() => 0), [], 0.03, VOID.c); }
-  M.sweep([[4.5, 42.02], [-4.5, 42.02]], [[-0.16, 0], [-0.14, 0.06], [-0.02, 0.09], [0.04, 0.14], [0.14, 0.15], [0.18, -0.6]], TANDK, {}); void lod; return K;
+  M.sweep([[4.5, 42.02], [-4.5, 42.02]], [[-0.16, 0], [-0.14, 0.06], [-0.02, 0.09], [0.04, 0.14], [0.14, 0.15], [0.18, -0.6]], TANDK, {});
+  // pierced parapet on the cornice, either side of the gable's point, up to the corner pinnacles
+  for (const s of [-1, 1]) { const x0 = 0.34, x1 = 3.50, n = 9, w = (x1 - x0) / n, X2 = [s * x0, s * x1].sort((q, p) => q - p), H = []; if (!lod) for (let i = 0; i < n; i++) { const c = s * (x0 + (i + 0.5) * w); H.push([[c + 0.105, 42.40], ...lancet(c, 0.105, 42.66, 42.68, 0.17, 4), [c - 0.105, 42.40]]); }
+    if (lod) { slab(M, rect(X2[0], X2[1], 42.12, 43.0), [], 0.05, mulc(TANDK.c, 0.8)); slab(M, rect(X2[0], X2[1], 42.12, 43.0), [], -0.09, mulc(TANDK.c, 0.8), 0, 0, true); } else plate(M, rect(X2[0], X2[1], 42.12, 43.0), H, -0.08, 0.13, TANDK, 0.012);
+    box(M, X2[0], X2[1], 42.94, 43.08, -0.13, 0.12, TANDK, 0.03, ''); M.quad([X2[1], 42.94, -0.13], [X2[0], 42.94, -0.13], [X2[0], 43.08, -0.13], [X2[1], 43.08, -0.13], TANDK); }
+  return K;
 }
 
 // octagonal pinnacle: gablets round the foot, slim tapering shaft, finial
@@ -53,6 +58,15 @@ function pinnacle(M, x, z, y0, y1, r, lod, n = 8) {
   const h = y1 - y0, yb = y0 + h * 0.16; prism(M, x, z, [[r, y0], [r * 0.86, yb], [r * 0.68, y0 + h * 0.5], [r * 0.66, y0 + h * 0.502], [r * 0.34, y1]], n, TAN);
   if (!lod) { prism(M, x, z, [[r * 0.66, y0 + h * 0.49], [r * 0.76, y0 + h * 0.495], [r * 0.76, y0 + h * 0.51], [r * 0.64, y0 + h * 0.515]], n, TAN); for (let k = 0; k < 4; k++) { const g = new Geo(), w = r * 0.62, d = r * 0.98; g.sweep([[w, y0], [0, yb + h * 0.03], [-w, y0]], [[-0.05, d - 0.15], [-0.05, d + 0.02], [0.03, d + 0.03], [0.05, d - 0.3]], TAN, {}); slab(g, [[-w, y0], [w, y0], [0, yb + h * 0.03]], [], d - 0.03, TANDK.c); for (let e = 1; e < g.e.length; e += 4) if (!g.e[e]) g.e[e] = 0.7; M.merge(g, T(x, 0, z, k * Math.PI / 2)); } }
   finial(M, x, y1 - 0.05, z, Math.max(1.0, r * 1.9), TAN, lod);
+}
+
+// the sloped stones where the buttresses step back: a rolled nose along the lower edge and a round roll up each side instead of knife edges
+function caps(S, lod) {
+  const q = lod ? 5 : 9, m = o(mulc(COPE, 0.95)); for (const [z1, y0, z0, y1, low] of [[5.62, 31.58, 4.97, 32.575], [6.77, 11.58, 6.02, 12.72, 1]]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const turn of [0, 1]) {
+    if (low && sz < 0) continue; const P = (x, y, z) => (turn ? [sx * z, y, VC + sz * x] : [sx * x, y, VC + sz * z]), a = 3.31, b = 4.34, e = 0.045;
+    S.tube([P(a, y0, z0 - 0.1), P(a, y0, z0), P(a, y0, z1 - e), P(a + e * 0.3, y0, z1 - e * 0.3), P(a + e, y0, z1), P(b - e, y0, z1), P(b - e * 0.3, y0, z1 - e * 0.3), P(b, y0, z1 - e), P(b, y0, z0), P(b, y0, z0 - 0.1)], [0.004, 0.074, 0.074, 0.074, 0.074, 0.074, 0.074, 0.074, 0.074, 0.004], m, q);
+    for (const x of [a + 0.02, b - 0.02]) S.tube([P(x, y0 + 0.03, z1 - 0.01), P(x, y0 + 0.09, z1 - 0.03), P(x, y1, z0), P(x, y1 + 0.06, z0 - 0.04)], [0.045, 0.045, 0.045, 0.004], m, q);
+  }
 }
 
 function corners(K, lod) {
@@ -106,6 +120,6 @@ export function tower(lod = 0) {
   // relief, band: mouldings only 5 to 25 cm deep and never nearer than 40 m to the ground cascades: the sun's shadow map cannot hold their shadows (they broke up into speckle), so they cast none and carry their shade in the vertex colours
   const K = kits(), G = new Geo(), C = new Geo(), relief = new Geo(), band = new Geo(), into = { stone: band, metal: relief, brick: K.brick }; for (const [a, d, w] of WINDOWS) { const b = belfry(w, lod), m = T(Math.sin(a) * d, 0, VC + Math.cos(a) * d, a); for (const k in into) into[k].merge(b[k], m); }
   for (let k = 0; k < 4; k++) { const b = gable(lod), a = k * Math.PI / 2, m = T(Math.sin(a) * 4.3, 0, VC + Math.cos(a) * 4.3, a); for (const q in into) into[q].merge(b[q], m); }
-  corners(K, lod); stage(K, C, lod); spire(K, G, lod); const M = K.metal; for (const g of [M, relief]) for (let e = 0; e < g.e.length; e += 4) if (g.e[e] === 0 && g.e[e + 1] === 0) g.e[e + 1] = 0.7;
+  corners(K, lod); caps(K.stone, lod); stage(K, C, lod); spire(K, G, lod); const M = K.metal; for (const g of [M, relief]) for (let e = 0; e < g.e.length; e += 4) if (g.e[e] === 0 && g.e[e + 1] === 0) g.e[e + 1] = 0.7;
   return { stone: K.stone, relief, band, metal: M, brick: K.brick, gold: G, clock: C };
 }

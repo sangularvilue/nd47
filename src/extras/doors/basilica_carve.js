@@ -73,6 +73,7 @@ export function carve(m, v, ix) {
       s[i * 10] = Math.max(0, Math.min(65535, Math.round(s[i * 10] + d * xv / (xv * xv + zv * zv)))); s[i * 10 + 2] = Math.max(0, Math.min(65535, Math.round(s[i * 10 + 2] + d * zv / (xv * xv + zv * zv)))); W[i] = w;
       const e = m.c === 'brick' && sg[side(i)]; if (e) s[i * 10 + 6] = Math.max(0, Math.min(65535, Math.round(s[i * 10 + 6] + d * e * 0.46875 / m.us * 65535))); }
   }
+  if (m.c === 'brick') o = square(out, o, s, U, W, Y, [xu, xv, zu, zv], new Int8Array(v.buffer));
   if (m.c === 'lime') for (let i = 0; i < n; i++) { const tan = Y[i] > 43 || (Math.abs(U[i]) > 7 && W[i] > 38.5 && Y[i] > 17.5), f = tan ? [1.02, 0.90, 0.80] : [0.97, 0.90, 0.81]; for (let c = 0; c < 3; c++) v[i * 20 + 16 + c] = Math.round(v[i * 20 + 16 + c] * f[c]); }
   return out.subarray(0, o);
 }
@@ -81,4 +82,22 @@ export function carve(m, v, ix) {
 export function bayRain(r) {
   const out = []; for (let i = 0; i < r.length; i += 6) { const [u, v] = toUV(r[i], -r[i + 2]), a = Math.abs(u); if (a > 9.6 && a < 11 && v > 38.6 && v < 42 && r[i + 1] < 11.5) continue; const w = bay(a, Math.max(2.7, r[i + 1]), v), q = fromUV(u, w); out.push(w === v ? r[i] : q[0], r[i + 1], w === v ? r[i + 2] : -q[1], r[i + 3], r[i + 4], r[i + 5]); }
   return new Float32Array(out);
+}
+
+// The corners of the tower's brickwork are bevelled by 7 mm in the model: far less than a pixel, so the sun picks them out as a dotted bright line up every buttress. Close them to true corners.
+function square(ix, o, s, U, W, Y, [xu, xv, zu, zv], n8) {
+  const near = (i) => Math.abs(U[i]) < 6.2 && Math.abs(W[i] - VC) < 6.2, to = new Map(), key = (i) => s[i * 10] + s[i * 10 + 1] * 65536 + s[i * 10 + 2] * 4294967296, dd = xu * xu + zu * zu, bev = []; let q = 0;
+  for (let t = 0; t < o; t += 3) {
+    const T3 = [ix[t], ix[t + 1], ix[t + 2]]; if (T3.every(near)) {
+      const u = T3.map((i) => U[i]), w = T3.map((i) => W[i]), y = T3.map((i) => Y[i]), u0 = Math.min(...u), u1 = Math.max(...u), w0 = Math.min(...w), w1 = Math.max(...w);
+      if (u1 - u0 < 0.03 && w1 - w0 < 0.03 && u1 - u0 > 0.0015 && w1 - w0 > 0.0015 && Math.max(...y) - Math.min(...y) > 0.05) {
+        const N = [0, 1, 2].map((c) => (n8[T3[0] * 20 + 8 + c] + n8[T3[1] * 20 + 8 + c] + n8[T3[2] * 20 + 8 + c]) / 381), l = Math.sqrt(dd), nu = (N[0] * xu + N[2] * zu) / l, nw = (N[0] * xv + N[2] * zv) / l;
+        if (Math.abs(nu) > 0.25 && Math.abs(nw) > 0.25) { const K = T3.map(key); K.forEach((k, j) => to.has(k) || to.set(k, [u[j], w[j]])); bev.push([K, nu > 0 ? Math.max : Math.min, nw > 0 ? Math.max : Math.min]); continue; }
+      }
+    }
+    ix[q++] = T3[0]; ix[q++] = T3[1]; ix[q++] = T3[2];
+  }
+  for (let k = 0; k < 6; k++) for (const [K, f, g] of k % 2 ? bev.slice().reverse() : bev) { const c = K.map((z) => to.get(z)), a = f(c[0][0], c[1][0], c[2][0]), b = g(c[0][1], c[1][1], c[2][1]); for (const p of c) { p[0] = a; p[1] = b; } } // a bevel has two strips: agree on one corner
+  if (to.size) for (let i = 0; i < U.length; i++) if (near(i)) { const c = to.get(key(i)); if (!c) continue; const du = c[0] - U[i], dw = c[1] - W[i]; s[i * 10] = Math.round(s[i * 10] + (du * xu + dw * xv) / dd); s[i * 10 + 2] = Math.round(s[i * 10 + 2] + (du * zu + dw * zv) / dd); U[i] = c[0]; W[i] = c[1]; }
+  return q;
 }
