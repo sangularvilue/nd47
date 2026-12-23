@@ -57,7 +57,7 @@ export async function build(ctx) {
   if (lite) { stage?.finish(); return { stats: { chains: list.length, corners: P.corners.length } }; } // phones keep the ground shader's walks
 
   const mat = walkMaterial(await loadSurface(renderer, new URL('../../assets/walks/', import.meta.url).href, 1024), RADIUS[quality] || 190), top = new Batch(), rim = new Batch();
-  const code = (c) => c.kind + 0.02 + 0.93 * rnd(c.id * 7 + 1), T = TER.t, stats = { chains: list.length, pieces: 0, triangles: 0, rimTriangles: 0, plates: 0, covers: 0, drains: 0, flights: 0 };
+  const code = (c) => c.kind + 0.02 + 0.93 * rnd(c.id * 7 + 1), T = TER.t, t00 = performance.now(), stats = { chains: list.length, pieces: 0, triangles: 0, rimTriangles: 0, plates: 0, covers: 0, drains: 0, flights: 0 };
   const lift = (x, y) => { const d = D(x, y); return LIFT * Math.max(0, Math.min(1, d[1] / 0.35)); };
   // each panel has gone its own way since it was poured: a few millimetres up or down, a fraction of a degree over
   const settle = (cell, pn, s, t, sp) => { const k = cell.c.id * 131 + pn * 17; return (rnd(k) - 0.5) * 0.009 + (s - (pn + 0.5) * sp) * (rnd(k + 5) - 0.5) * 0.010 + t * (rnd(k + 9) - 0.5) * 0.007; };
@@ -141,5 +141,5 @@ export async function build(ctx) {
   const near2 = EDGE[quality] ? await dress(ctx, P, slabTop, group, { stage: !!stage }) : null;
   const tops = top.build(mat, group), rims = rim.build(mat, group), far = RADIUS[quality] || 190, near = EDGE[quality] || 0; scene.add(group); stage?.finish([mat, ...(near2?.mats || [])]);
   const seen = (m, cam, R) => { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cam.x, s.center.y - cam.y, s.center.z - cam.z) - s.radius < R; };
-  return { stats, group, seat, corners: P.corners, update(dt, cam) { for (const m of tops) seen(m, cam, far); for (const m of rims) seen(m, cam, near); near2?.update(cam); stage?.update(); } };
+  stats.ms = Math.round(performance.now() - t00); stats.vertices = [...tops, ...rims].reduce((n, m) => n + m.geometry.attributes.position.count, 0); stats.tiles = tops.length; return { stats, group, seat, corners: P.corners, update(dt, cam) { for (const m of tops) seen(m, cam, far); for (const m of rims) seen(m, cam, near); near2?.update(cam); stage?.update(); } };
 }

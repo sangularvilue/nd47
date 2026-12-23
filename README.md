@@ -19,6 +19,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0). Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
+- Walk textures: `brushed_concrete_03` and `granular_concrete` from [Poly Haven](https://polyhaven.com), `PavingStones092` and `LeafSet011/012/015/021` from [ambientCG](https://ambientcg.com), all CC0, baked by `tools/walks/`. Footpath surface tags in `data/walks.json`: © OpenStreetMap contributors, ODbL. `node tools/walks/check.mjs` measures coverage, overlaps and height of every footpath.
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
 - Word of Life mural: Millard Sheets, 1964. The textures `assets/tex/word_of_life*` (both sizes) are made from two photographs:

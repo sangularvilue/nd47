@@ -8,7 +8,7 @@ import { Grid, rnd } from './plan.js';
 
 const R = 24, STEP = 3;
 export async function dress(ctx, P, slabTop, group) {
-  const hi = ctx.quality === 'ultra', nT = hi ? 14000 : 6000, nL = hi ? 5000 : 2500, grid = new Grid(8), trees = new Grid(8), joints = new Grid(8);
+  const hi = ctx.quality === 'ultra', nT = hi ? 14000 : 6000, nL = hi ? 6500 : 3000, grid = new Grid(8), trees = new Grid(8), joints = new Grid(8);
   for (const e of P.edges) grid.add({ e, box: [Math.min(e.a[0], e.b[0]), Math.min(e.a[1], e.b[1]), Math.max(e.a[0], e.b[0]) + 1e-3, Math.max(e.a[1], e.b[1]) + 1e-3] });
   for (const [x, y, s] of ctx.data.trees) { const r = 5 + 4 * Math.min(1.5, s); trees.add({ x, y, r, box: [x - r, y - r, x + r, y + r] }); }
   for (const q of P.cells) joints.add({ q, box: q.box });
@@ -44,7 +44,7 @@ export async function dress(ctx, P, slabTop, group) {
         const h = rnd(key + i * 13), u = (i + h) / m, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, clump = rnd(Math.round(x * 1.7) * 31 + Math.round(y * 1.7) * 577); if (rnd(key + i * 13 + 1) > 0.22 + 1.0 * clump * (1 - 0.6 * sh) || t >= nT) continue;
         const o = 0.004 + 0.035 * rnd(key + i * 13 + 2); put(G, t++, x + n[0] * o, y + n[1] * o, TER.h(x, y) - 0.004, yaw + (h - 0.5) * 1.5, 0.6 + 0.75 * rnd(key + i * 13 + 3) * (0.5 + clump), rnd(key + i * 13 + 4), rnd(key + i * 13 + 5), 0);
       }
-      const drift = rnd(Math.round(mx / 2.3) * 131 + Math.round(my / 2.3) * 977), want = L * (0.5 + 13 * sh * drift * drift); // leaves: windrows under the trees, strays elsewhere
+      const drift = rnd(Math.round(mx / 2.3) * 131 + Math.round(my / 2.3) * 977), want = L * (0.4 + 6 * sh * drift * drift); // leaves: windrows under the trees, strays elsewhere
       for (let i = 0; i < want + rnd(key + 77) - 1 && l < nL; i++) {
         const q = key + 900 + i * 11, u = rnd(q), v = rnd(q + 1), o = v < 0.35 ? 0.10 * v : -0.02 - 0.55 * (v - 0.35) ** 2.2 * 2.6, x = a[0] + (b[0] - a[0]) * u + n[0] * o, y = a[1] + (b[1] - a[1]) * u + n[1] * o, z = o > 0 ? TER.h(x, y) + 0.022 : slabTop(cell, x, y) + 0.002;
         put(F, l++, x, y, z + 0.006 * rnd(q + 2), rnd(q + 3) * 6.283, 0.055 + 0.055 * rnd(q + 4), Math.floor(rnd(q + 5) * 15.99), rnd(q + 6), 0.4 + 1.1 * rnd(q + 7));
