@@ -10,10 +10,28 @@ import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from 
 
 const HERO = /Hesburgh Library|Basilica|Notre Dame Stadium|Main Building|Washington Hall/, SASH = 8, MODERN = 7;
 // The doors this module builds; everything else keeps its own entrance. world.js asks the same question before drawing the plain ones.
-export function ownsDoor(d, b) { return !!b && !!b.m && b.k !== 1 && !b.gq && !HERO.test(b.n); }
+export function ownsDoor(d, b) { return !!b && !plain.has(d) && !!b.m && b.k !== 1 && !b.gq && !HERO.test(b.n); }
 export function kitFor(d, b) { const k = facadeOf(b), main = d[4]; if (b.k !== 0 || k === MODERN) return main ? 'modernGrand' : 'modern'; if (k === SASH) return 'sash'; return main ? 'gothicGrand' : 'gothic'; }
 
 const H = 0.15, TREAD = 0.34;
+const NARROW = { gothicGrand: ['gothic', 'sash'], modernGrand: ['modern'], gothic: ['sash'] }, CLEAR = 0.3, plain = new WeakSet(); // plain: survey doors left to world.js, no portal fits there
+// First kit, and least shift along its wall (up to 4 m), that fits under the eaves and stands CLEAR of every other wall: inner corners, neighbours, hero models.
+function fit(data, b, w, lift, kits) {
+  const { x0, y0, ux, uy, L } = w, near = [], z = baseOf(b) + lift;
+  for (const q of data.buildings) {
+    if (Math.abs(q.c[0] - x0) > 250 || Math.abs(q.c[1] - y0) > 250) continue;
+    const pad = q === b ? 0 : q.n === 'Basilica of the Sacred Heart' ? 2.5 : q.gq ? 0.5 : 0, ws = q.w?.length ? q.w : q.o.map((p, i) => [...p, ...q.o[(i + 1) % q.o.length], 0]); // hero models have buttresses outside the surveyed outline
+    for (const v of ws) { if (baseOf(q) + (v[4] || 0) > z + 4.5) continue; const f = (x, y) => [(x - x0) * ux + (y - y0) * uy, (x - x0) * uy - (y - y0) * ux], a = f(v[0], v[1]), c = f(v[2], v[3]); if (Math.max(a[1], c[1]) + pad > 0.06 && Math.min(a[1], c[1]) - pad < 2 && Math.max(a[0], c[0]) > w.s - 10 && Math.min(a[0], c[0]) < w.s + 10) near.push([a, c, pad]); }
+  }
+  const hits = (s, hw, right) => near.some(([a, c, pad]) => { let t0 = 0, t1 = 1; for (const [k, lo, hi] of [[0, s - hw - CLEAR - pad, s + right + CLEAR + pad], [1, 0.06 - pad, 1.6 + pad]]) { const e = c[k] - a[k]; if (Math.abs(e) < 1e-6) { if (a[k] <= lo || a[k] >= hi) return false; } else { const u = (lo - a[k]) / e, v = (hi - a[k]) / e; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } } return t0 < t1; });
+  for (const kit of kits) {
+    const { hw, right = hw, top } = KITS[kit]; if (w.z1 < lift + top || (kit.endsWith('Grand') && L < hw * 2)) continue;
+    if (L < hw + right) { const s = L < hw * 2 ? L / 2 : hw; if (!hits(s, hw, right)) return { kit, s }; continue; }
+    const s0 = Math.min(L - right, Math.max(hw, w.s));
+    for (let k = 0; k <= 40; k++) for (const g of [1, -1]) { const s = s0 + g * k * 0.1; if (s >= hw && s <= L - right && !hits(s, hw, right)) return { kit, s }; }
+  }
+  return null;
+}
 export function placeDoors(data, TER) {
   const byId = new Map(data.buildings.map((b) => [b.id, b])), walks = [], out = [], cell = new Map(), key = (x, y) => (x >> 4) + ',' + (y >> 4);
   for (const r of data.roads) if (r.f && !r.br && r.t !== 'steps') for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, q = key(x, y); if (!cell.has(q)) cell.set(q, []); cell.get(q).push([x, y, (b[0] - a[0]) / (L || 1), (b[1] - a[1]) / (L || 1), (r.w || 2) / 2]); } }
@@ -22,8 +40,9 @@ export function placeDoors(data, TER) {
     const b = byId.get(d[5]); if (!ownsDoor(d, b)) continue; let [x, y, nx, ny] = d; const name = kitFor(d, b), t = [-ny, nx];
     // onto the nearest ground-floor wall that faces the same way, clear of its corners when it is long enough
     let best = null; for (const [x0, y0, x1, y1, z0, z1] of b.w || []) { if (z0 > 0 || z1 < 3) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > 1.2 || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0, z1 }; }
-    let kit = name, hw = KITS[kit].hw; if (!best) continue; { const lift = TER.h(x + nx * 1.2, y + ny * 1.2) + 0.05 - baseOf(b), low = (k) => best.z1 < Math.max(0.05, lift) + KITS[k].top; // a portal must fit its wall
-      if ((best.L < hw * 2 || low(kit)) && (kit === 'gothicGrand' || kit === 'modernGrand')) { kit = kit === 'gothicGrand' ? 'gothic' : 'modern'; hw = KITS[kit].hw; } if (low(kit)) continue; const right = KITS[kit].right || hw, s = best.L < hw * 2 ? best.L / 2 : best.L < hw + right ? hw : Math.min(best.L - right, Math.max(hw, best.s)); x = best.x0 + best.ux * s; y = best.y0 + best.uy * s; nx = best.uy; ny = -best.ux; t[0] = -ny; t[1] = nx; }
+    if (!best) { plain.add(d); continue; }
+    const { ux, uy, L } = best, lift = Math.max(0.05, TER.h(x + nx * 1.2, y + ny * 1.2) + 0.05 - baseOf(b)), spot = fit(data, b, best, lift, [name, ...(NARROW[name] || [])]);
+    if (!spot) { plain.add(d); continue; } const { kit, s } = spot, hw = KITS[kit].hw; x = best.x0 + ux * s; y = best.y0 + uy * s; nx = uy; ny = -ux; t[0] = ux; t[1] = uy;
     if (out.some((o) => Math.hypot(o.x - x, o.y - y) < o.hw + hw + 0.2)) continue; // two survey points for one doorway
     const g = (o, s = 0) => TER.h(x + nx * o + t[0] * s, y + ny * o + t[1] * s), depth = KITS[kit].depth, sw = Math.min(hw - 0.1, kit === 'gothicGrand' ? 1.62 : hw - 0.1);
     let hi = -1e9; for (const o of [depth, 1.2, 1.7]) for (const s of [-sw, 0, sw]) hi = Math.max(hi, g(o, s)); let floor = Math.max(baseOf(b) + 0.05, hi + 0.05), land = Math.max(1.45, depth + 0.95);
