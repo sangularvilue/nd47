@@ -29,11 +29,12 @@ const tooth = (p, q, r, s) => { const a = Math.min(p, q, r), b = Math.max(p, q, 
 
 // the stair turrets of the model stood free before the front (axis 10.15, 44.3); new ones: basilica_turret.js. Judged by all three corners, so walls and roofs next to them stay whole
 function turret(c, P) {
-  let far = 0, v1 = -1e9, y0 = 1e9, y1 = -1e9, u0 = 1e9, w0 = 1e9, w1 = -1e9; for (const [u, y, v] of P) { const a = Math.abs(u); far = Math.max(far, Math.hypot(a - 10.15, v - 44.3)); v1 = Math.max(v1, v); y0 = Math.min(y0, y); y1 = Math.max(y1, y); u0 = Math.min(u0, a); w0 = Math.min(w0, v); w1 = Math.max(w1, v); }
+  let far = 0, u1 = 0, v1 = -1e9, y0 = 1e9, y1 = -1e9, u0 = 1e9, w0 = 1e9, w1 = -1e9; for (const [u, y, v] of P) { const a = Math.abs(u); far = Math.max(far, Math.hypot(a - 10.15, v - 44.3)); v1 = Math.max(v1, v); y0 = Math.min(y0, y); y1 = Math.max(y1, y); u0 = Math.min(u0, a); u1 = Math.max(u1, a); w0 = Math.min(w0, v); w1 = Math.max(w1, v); }
   if (far > 3.2) return false;
   if (y0 > 18.5) return true;                                                      // lantern, spire
   if (c === 'brick' && far < 2.05 && v1 > 43.0) return true;                       // shaft
   if (c !== 'brick' && c !== 'slate2' && far < 2.6 && v1 > 43.3 && u0 > 8.3) return true; // plinth, strings, slits
+  if (c === 'lime' && y1 - y0 < 0.35 && y0 > 5 && u0 > 8.1 && u1 > 9.8 && w1 > 42.3) return true; // what is left of its string courses, also in the coarsest level
   return u0 > 10.2 && w0 > 42.1 && w1 < 43.7 && y1 < 13 && c !== 'slate2';         // buttress on the corner of the aisle, now inside the turret
 }
 

@@ -6,7 +6,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
 import { brickSkin as wallBrick, stoneAge, sandSkin, rainStains, loadWalls } from './extras/walls.js';
-import { brickSkin, roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
+import { roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
 import { carve } from './extras/doors/basilica_carve.js';
@@ -79,11 +79,11 @@ async function loadStone() {
   const r = await fetch(DIR + 'stone.bin'); if (!r.ok) return; const b = await r.arrayBuffer(), [h, n] = new Uint32Array(b, 0, 2);
   stone = { ...JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, h))), runs: new Uint16Array(b, 8 + h, n / 2), rain: new Float32Array(b, 8 + h + n) };
 }
-// Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone. Gives back the flags, or null
+// Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone, the roughness the height of a coursed plinth over 4 m (0: a single stone). Gives back the flags, or null
 function sandstone(p, m, v) {
   const s = stone?.s[p.name + ':' + p.m.indexOf(m)]; if (!s || s[0] !== m.n) return null;
   const R = stone.runs, u = new Uint16Array(v.buffer), f = new Uint8Array(m.n); let i = 0;
-  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo); for (let e = i + R[k + 1]; i < e; i++) { f[i] = 1; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
+  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
   if (p.name.startsWith('Basilica2')) { // the plinth: the bake has a long splay from 0.15 m up; the real one stands upright to a short bevel
     const q = m.s / 65535, n8 = new Int8Array(v.buffer), z74 = (74 - m.lo[2]) / q;
     for (let j = 0; j < m.n; j++) { if (!f[j] || u[j * 10 + 2] > z74) continue; const y = m.lo[1] + u[j * 10 + 1] * q; if (y < 0.1 || y > 0.8) continue;
@@ -91,7 +91,7 @@ function sandstone(p, m, v) {
   const c = STONE_OF[p.name.split('.')[0]].map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let j = 0; j < m.n; j++) if (f[j]) v.set(c, j * 20 + 16);
   return f;
 }
-const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.30, 0.225, 0.17] };   // linear albedo
+const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.265, 0.22, 0.168] };   // linear albedo
 // one colour for the brick of each hall, over the measured blend
 const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
 const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
@@ -170,7 +170,7 @@ function hallGlass(mat, c, stained) {
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn, leafTex }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
-  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime']), stone || loadStone().catch(() => null)]);
+  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick']), stone || loadStone().catch(() => null)]);
   const mk = async (c) => {
     const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
@@ -179,10 +179,10 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     const m = new THREE.MeshStandardMaterial(o);
     if (/^gold/.test(c)) { m.envMapIntensity = 1.25; MAS.metals.push(m); m.normalScale.setScalar(0.45); }
     basePatch(m, c, brick ? [0, 0, 0] : c === 'lime' || c === 'ashlar' ? [0.09, 0.2, 0] : e?.w || (c === 'plain' ? [0.05, 0.08, 0] : [0, 0, 0]));
-    // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls keep the cleaner one.
+    // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls: the even tan one of the other quads.
     if (c === 'sand') sandSkin(m, lite ? 'l' : '');
     if (c === 'brick') wallBrick(m, { mix: 'buff', algae: 0.2, scale: [2.1333, 2.032], world: false, key: c });
-    else if (brick) brickSkin(m, { color: [0.52, 0.39, 0.215], blend: 0.8, scale: [2.1333, 2.032], world: false, key: c });
+    else if (brick) wallBrick(m, { mix: 'south', scale: [2.1333, 2.032], world: false, key: c });
     if (/^gold/.test(c)) patch(m, 'leafgold', (sh) => { // sheets of leaf: faint laps, a little more or less burnished from sheet to sheet
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec3 lf = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(0.94), lf, 0.38);\n#endif')
         .replace('float roughnessFactor = max(0.03, vRM.x);', 'float lfA = qn(vGP * 1.3) * 0.6 + qn(vGP * 4.7) * 0.4; diffuseColor.rgb *= mix(vec3(0.93, 0.88, 0.76), vec3(1.0), smoothstep(0.25, 0.6, lfA)); float roughnessFactor = 0.20 + 0.16 * lfA;'); });
