@@ -105,7 +105,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   }
   function update(dt, cam, me) {
     dt = Math.min(dt, 0.1); fr++; for (let i = 0; i < walkers.length; i++) { const P = walkers[i], L = P.w.lead || P; if (P.eng) continue; if (cam && P.lod === -1 ? (L.id & 7) === (fr & 7) : true) step(P, cam && P.lod === -1 ? dt * 8 : dt, me); } if (cam) { // parties near the viewer make room for each other when they meet or overtake
-      close.length = 0; for (const P of walkers) if (!P.w.lead && P.lod >= 0 && P.lod < 2) close.push(P);
+      close.length = 0; for (const P of walkers) if (!P.w.lead && !P.eng && P.lod >= 0 && P.lod < 2) close.push(P);
       for (const P of close) for (const O of close) { if (O === P) continue; const dx = O.x - P.x, dy = O.y - P.y, d2 = dx * dx + dy * dy; if (d2 > 4.4) continue; const c = Math.cos(P.h), s = Math.sin(P.h), side = dx * c + dy * s, k = (side > 0 || (side === 0 && O.id > P.id) ? -1 : 1) * (1 - d2 / 4.4) * 0.7 * dt; P.x += c * k; P.y += s * k; }
     }
     if (!cam) return;
