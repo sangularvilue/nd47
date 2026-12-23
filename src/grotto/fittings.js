@@ -26,8 +26,12 @@ export function buildCandles(g, lite) {
   const lit = new Uint8Array(N), wax = new Float32Array(N), m = new THREE.Matrix4(), c = new THREE.Color(), LIT = [0.97, 0.86, 0.7];
   cands.forEach(([x, y, z], i) => { const w = wax[i] = 0.35 + rng() * 0.65; lit[i] = rng() < 0.74 ? 1 : 0; glassI.setMatrixAt(i, m.makeTranslation(x, y, z)); waxI.setMatrixAt(i, m.makeScale(1, w, 1).setPosition(x, y, z)); waxI.setColorAt(i, lit[i] ? c.setRGB(...LIT) : c.setRGB(0.62, 0.6, 0.56)); flameI.setMatrixAt(i, lit[i] ? m.makeScale(1, 0.75 + rng() * 0.5, 1).setPosition(x, y + 0.047 * w, z) : m.makeScale(0, 0, 0)); });
   const metal = new THREE.Mesh(flat(steel), iron); metal.castShadow = metal.receiveShadow = true; g.add(metal, waxI, glassI, flameI);
+  // a soft glow round every flame, so the racks still read as points of warm light from across the court
+  const S = 32, px = new Uint8Array(S * S * 4); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const r = Math.hypot(i - 15.5, j - 15.5) / 15.5, v = Math.max(0, 1 - r) ** 2.4 * 255; px.set([v, v, v, 255], (j * S + i) * 4); } const dot = new THREE.DataTexture(px, S, S); dot.magFilter = THREE.LinearFilter; dot.needsUpdate = true;
+  const spot = new Float32Array(N * 3); cands.forEach(([x, y, z], i) => spot.set(lit[i] ? [x, y + 0.047 * wax[i] + 0.02, z + 0.03] : [x, -50, z], i * 3)); const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(spot, 3)); hg.boundingSphere = new THREE.Sphere(new THREE.Vector3(-1.5, 1, 0), 7);
+  const halo = new THREE.Points(hg, new THREE.PointsMaterial({ map: dot, color: new THREE.Color(1.5, 0.5, 0.11), size: 0.17, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); g.add(halo);
   for (const [x, y, z, k] of [[-1.4, 1.7, -0.9, 3.6], [1.4, 1.7, -0.9, 3.6]]) { const p = new THREE.PointLight(0xff9d52, k, 8, 1.5); p.position.set(x, y, z); g.add(p); }
-  return { cands, lit, solids, iron, light(i) { const [x, y, z] = cands[i]; lit[i] = 1; flameI.setMatrixAt(i, m.makeScale(1, 1.1, 1).setPosition(x, y + 0.047 * wax[i], z)); flameI.instanceMatrix.needsUpdate = true; waxI.setColorAt(i, c.setRGB(...LIT)); waxI.instanceColor.needsUpdate = true; } };
+  return { cands, lit, solids, iron, light(i) { const [x, y, z] = cands[i]; lit[i] = 1; flameI.setMatrixAt(i, m.makeScale(1, 1.1, 1).setPosition(x, y + 0.047 * wax[i], z)); flameI.instanceMatrix.needsUpdate = true; spot.set([x, y + 0.047 * wax[i] + 0.02, z + 0.03], i * 3); hg.attributes.position.needsUpdate = true; waxI.setColorAt(i, c.setRGB(...LIT)); waxI.instanceColor.needsUpdate = true; } };
 }
 
 // ---------- fence and kneeler ----------
