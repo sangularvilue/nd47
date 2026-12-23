@@ -1,9 +1,10 @@
-"""pack.py glass <glass.webp> <glass512.rgb> | pack.py gi <out.raw> <nx> <ny> <nz> <assets/basilica>"""
+"""pack.py glass <glass.webp> <glass512.rgb> | pack.py gi <out.raw,out2.raw,...> <nx> <ny> <nz> <assets/basilica>"""
 import sys, numpy as np, cv2
 if sys.argv[1] == 'glass':
     im = cv2.resize(cv2.imread(sys.argv[2])[..., ::-1], (512, 512), interpolation=cv2.INTER_AREA); l = (im / 255.0) ** 2.2; (np.sqrt(l) * 255).astype(np.uint8).tofile(sys.argv[3]); sys.exit()
-nx, ny, nz = map(int, sys.argv[3:6]); raw = open(sys.argv[2], 'rb').read(); n = nx * ny * nz
-ok = np.frombuffer(raw, np.uint8, n).reshape(nz, ny, nx).astype(np.float32); E = np.frombuffer(raw, np.float32, n * 18, n).reshape(nz, ny, nx, 6, 3).copy()
+nx, ny, nz = map(int, sys.argv[3:6]); n = nx * ny * nz; raws = [open(p, 'rb').read() for p in sys.argv[2].split(',')]
+oks = [np.frombuffer(r, np.uint8, n).reshape(nz, ny, nx).astype(np.float32) for r in raws]; hits = sum(oks); ok = (hits > 0).astype(np.float32)  # mean of the passes in which a point was inside
+E = sum(np.frombuffer(r, np.float32, n * 18, n).reshape(nz, ny, nx, 6, 3) * o[..., None, None] for r, o in zip(raws, oks)) / np.maximum(hits, 1)[..., None, None]
 def blur(a, w):  # small separable filter that ignores points inside walls
     for ax in range(3):
         k = np.array([0.22, 0.56, 0.22], np.float32); b = np.zeros_like(a)

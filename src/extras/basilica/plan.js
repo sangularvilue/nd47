@@ -6,7 +6,10 @@ export const CX = -64.9, FLOOR = 0.9, ID = 16131678;
 export const toUV = (x, y) => { const [a, b] = toHero(x, y); return [a - CX, b]; };
 export const fromUV = (u, v) => toPlan(u + CX, v);
 export const NAVE = [17.9, 22.18, 27.36, 32.54, 37.72, 42.2];               // pier lines of the nave
-export const WIN = [19.59, 24.77, 29.95, 35.13, 40.3];                      // window centres, as on the outside
+export const WIN = [19.59, 24.77, 29.95, 35.13, 40.3];                      // bay centres of the nave
+export const AISLE_WINDOWS = 4;                                             // the fifth aisle bay is a blank wall: the stair turret stands behind it
+// Known difference: outside, the four aisle windows are at 21.0, 26.5, 32.0 and 37.5 (ZONES in ../doors/basilica_carve.js), the last one close to the turret. In here they
+// keep the even 5.18 m bays of the arcade, up to 2.4 m further north; the inside and outside of a window are never seen together.
 export const CHOIR = [6.1, 0.6, -5.9, -12.3, -16.8];                        // pier lines of the chancel aisles
 export const P = {
   w: 4.9, wo: 5.7, aisle: 9.25, glass: 9.55,                                // half-widths: vessel wall, its back, aisle wall, glazing plane

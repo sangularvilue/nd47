@@ -11,11 +11,12 @@ export const FILM_GLSL = `
       vec3 filmLook(vec3 c, float contrast, float saturation, float warm) {
         const mat3 inM = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
         const mat3 outM = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+        float open = clamp((saturation - 1.07) / 0.19, 0.0, 1.0); // 1 with the outdoor look, 0 with the rooms' look
         c = inM * max(c, 0.0);
         c = filmCurve(clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0));
         c = pow(max(c, 0.0), vec3(contrast)); float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c = l + mix(saturation > 1.1 ? 0.88 : saturation, saturation, smoothstep(0.22, 0.62, l)) * (c - l); // outdoors the shade keeps quiet, cooler colours; rooms (low saturation setting) stay even
-        c *= mix(vec3(1.0 - warm, 1.0, 1.0 + warm * 1.4), vec3(1.0 + warm, 1.0, 1.0 - warm * 1.3), smoothstep(saturation > 1.1 ? 0.3 : 0.12, saturation > 1.1 ? 0.75 : 0.62, l));
+        c = l + mix(mix(saturation, 0.88, open), saturation, smoothstep(0.22, 0.62, l)) * (c - l); // outdoors the shade keeps quiet, cooler colours; rooms (low saturation setting) stay even
+        c *= mix(vec3(1.0 - warm, 1.0, 1.0 + warm * 1.4), vec3(1.0 + warm, 1.0, 1.0 - warm * 1.3), smoothstep(mix(0.12, 0.3, open), mix(0.62, 0.75, open), l));
         return pow(max(outM * c, 0.0), vec3(2.2));
       }`;
 
