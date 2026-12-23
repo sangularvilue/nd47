@@ -80,8 +80,10 @@ export function ribbon(c, node) {
     const a = p[i], b = p[i + 1], L = len(a, b); if (L < 0.02) continue; const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], A = m[i], B = m[i + 1], at = (q, z, t) => [q[0] + z[0] * t, q[1] + z[1] * t];
     // outward normals of the two mitre lines, for measuring the run
     const na = [A[1], -A[0]], nb = [B[1], -B[0]], la = Math.hypot(...na), lb = Math.hypot(...nb); const s0 = s;
-    const run = (x, y) => { const da = Math.abs(((x - a[0]) * na[0] + (y - a[1]) * na[1]) / la), db = Math.abs(((x - b[0]) * nb[0] + (y - b[1]) * nb[1]) / lb); return s0 + L * (da + db > 1e-6 ? da / (da + db) : 0.5); };
-    const cell = { c, i, d, a, b, A, B, s: s0, L, run, off: (x, y) => (x - a[0]) * -d[1] + (y - a[1]) * d[0], q: [at(a, A, -hw), at(b, B, -hw), at(b, B, hw), at(a, A, hw)] };
+    // share of the way from one mitre to the other; the lines of equal run all pass through the point where the mitres meet, and sawn(e) is the one at run e
+    const run = (x, y) => { const da = ((x - a[0]) * na[0] + (y - a[1]) * na[1]) / la, db = ((b[0] - x) * nb[0] + (b[1] - y) * nb[1]) / lb; return s0 + L * (da + db > 1e-6 ? Math.max(-3, Math.min(4, da / (da + db))) : 0.5); };
+    const sawn = (e) => { const f = (e - s0) / L, x = (1 - f) * na[0] / la + f * nb[0] / lb, y = (1 - f) * na[1] / la + f * nb[1] / lb, l = Math.hypot(x, y) || 1; return [x / l, y / l, ((1 - f) * (a[0] * na[0] + a[1] * na[1]) / la + f * (b[0] * nb[0] + b[1] * nb[1]) / lb) / l]; };
+    const cell = { c, i, d, a, b, A, B, s: s0, L, run, sawn, off: (x, y) => (x - a[0]) * -d[1] + (y - a[1]) * d[0], q: [at(a, A, -hw), at(b, B, -hw), at(b, B, hw), at(a, A, hw)] };
     cell.box = boxOf(cell.q); cells.push(cell); s += L;
   }
   return cells;

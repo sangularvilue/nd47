@@ -47,7 +47,7 @@ export function fieldMaterial({ c, u }, size) {
         w = max(w, cov(a.x - 47., .056, aa.x) * cov(p.y, .5, aa.y)); // try mark
         if (a.x > 50. && a.x < 60.) { float s = p.y - (p.x - sign(p.x) * 55.) * .9004, k = s / 5.95; w = max(w, cov((fract(k + .5) - .5) * 5.95 * .743, .167, fwidth(s) * .743) * inY * step(abs(k), 4.5)); }
         float ten = floor(p.x / 10. + .5) * 10.; // numbers
-        if (abs(ten) < 45. && a.y > 17.4 && a.y < 19.9) { float side = -sign(p.y), n = 5. - abs(ten) / 10., lx = (p.x - ten) * -side; vec2 q = vec2((abs(lx) - .22) / 1.333, (19.667 - a.y) / 2.);
+        if (abs(ten) < 45. && a.y > 17.4 && a.y < 19.9) { float side = -sign(p.y), n = 5. - abs(ten) / 10., lx = (p.x - ten) * side; vec2 q = vec2((abs(lx) - .22) / 1.333, (19.667 - a.y) / 2.);
           float d = lx < 0. ? n : 0.; if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { float fx = lx < 0. ? 1. - q.x : q.x; w = max(w, texture2DGradEXT(uDig, vec2((d + fx) / 6., q.y), dFdx(vec2(p.x / 8., p.y / 2.)), dFdy(vec2(p.x / 8., p.y / 2.))).r); }
           float ar = abs(p.x) - abs(ten); if (abs(ten) > 5. && ar > 1.75 && ar < 2.65) w = max(w, cov(a.y - 18.45, (2.65 - ar) * .28, aa.y)); }
         return w; }`.replace('texture2DGradEXT', 'textureGrad'))

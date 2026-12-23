@@ -44,6 +44,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   paintings (object pages 436745, 436054, 438691, 436982, 437065, 459087, 439977, 437202, 435817, 437035, 435733). Architecture, vault
   painting, altars, organ and pews are generated in code from the surveyed footprint and published descriptions. Rebuild the picture atlas
   with `tools/basilica/art.py` and the light bake with `tools/basilica/bake.sh`.
+- Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0); the lawn and thatch layers are then replaced by the turf bake below. Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
+- Turf (`assets/turf`, the lawn and straw ground layers): blades, clover, dandelions, leaves and twigs painted and baked by `tools/turf`; the soil under them is Poly Haven mud_forest (CC0)
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
 - Word of Life mural: Millard Sheets, 1964. The textures `assets/tex/word_of_life*` (both sizes) are made from two photographs:
@@ -53,6 +55,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   with Real-ESRGAN, rebalanced, and traced into stones (`tools/mural/`). Those texture files are likewise licensed CC BY-SA 3.0.
 - Our Lady on the Dome and the St Edward statue are original stand-ins (`src/figures.js`), not scans of the real sculptures
 - Typeface: Barlow and Barlow Condensed, © 2017 The Barlow Project Authors, SIL Open Font License 1.1 (`assets/fonts/`)
+- Outdoor statues (`src/extras/statues.js`, `assets/statues/`): original digital sculptures made by `tools/statues/` from posed Microsoft Rocketbox bodies (MIT),
+  simulated cloth and distance-field modelling. Pose, dress and size follow published descriptions where there are any (Sorin, Corby, Moses, Rockne, Our Lady); the poses of Leahy, Holtz, Parseghian, Devine, Hesburgh and Joyce are simplified or assumed, and no face is a likeness. Not scans or copies.
 - Libraries: three.js, meshoptimizer, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
 
 ## Rebuilding the map data
@@ -85,7 +89,14 @@ OpenStreetMap heights and assumed roofs.
 - **Air and animals** (`src/extras/atmosphere.js`): dust, gnats and gossamer that light up toward the sun, grill haze, kitchen steam, lake
   mist; starlings, geese, mallards, swans, sparrows and fox squirrels. All modelled in code; no downloaded assets. Lakes, walks and trees
   come from the survey; where each animal is, and which roof units steam, is invention. `tools/stage.html?m=atmosphere&zoo` lines them up.
+- **Stadium interior** (`src/extras/stadium.js`, `data/stadium.json`): rake, rim, cross aisle, vomitory positions, wing planes, board and light
+  heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own: posed
+  figures nearby, lit impostors beyond, baked from the Microsoft Rocketbox avatars (MIT) by `tools/stadium_bake.*` and `stadium_pack.py`.
+  Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
+  On foot: north gate, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
+- **Clarke Memorial Fountain**: proportions read from two photographs; footprint from OpenStreetMap; ball, jets and which arch carries which name are assumed.
+- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, facings and bases, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
 
 ## Camera, film and sound

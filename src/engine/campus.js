@@ -26,8 +26,8 @@ export function wireCampus({ engine, data, scene, lib, L, people, world, lite, o
   const visits = [];
   // ---- entrance steps of the ordinary buildings, as built in buildings.js: a 1.5 m landing, then 16 cm risers on 34 cm treads
   const byId = new Map(data.buildings.map((b) => [b.id, b]));
-  for (const [x, y, nx, ny, main, id] of data.doors || []) {
-    const b = byId.get(id); if (!b?.m || b.k === 1 || b.gq || ownsDoor([x, y, nx, ny, main, id], b)) continue; const base = b.base ?? (b.g != null ? b.g - 223 : null); if (base == null) continue;
+  for (const d of data.doors || []) {
+    const [x, y, nx, ny, main, id] = d, b = byId.get(id); if (!b?.m || b.k === 1 || b.gq || ownsDoor(d, b)) continue; const base = b.base ?? (b.g != null ? b.g - 223 : null); if (base == null) continue;
     const g = (d) => engine.ground.base(x + nx * d, y + ny * d, null), y0 = Math.max(base, g(1) - 0.1), n = Math.min(8, Math.max(1, Math.round(Math.max(0, y0 + 0.16 - g(1.6)) / 0.16))), w = (b.k !== 0 ? 1.5 : main === 2 ? 1.35 : 1.05) * 2 + 1.4, D = 1.5 + (n - 1) * 0.34;
     engine.addSteps({ x: x + nx * D, y: y + ny * D, dir: [-nx, -ny], width: w, n, rise: 0.16, run: 0.34, landing: 1.5 - 0.34 + 0.1, z: y0 + 0.14 - n * 0.16 });
   }

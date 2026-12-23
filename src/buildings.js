@@ -90,7 +90,7 @@ export function buildFitted(b, gbs, tint) {
     const own = owner(mx, my, z1), flat = !own || own.k === 0, par = flat && !house && !small ? (campus ? 0.95 : 0.6) : 0;
     const top = z1 + par, base = z0 <= 0 ? -1.5 : z0;
     // stretches of this wall behind a portal of src/extras/doors.js: no windows, no water table through the doorway
-    const gaps = z0 > 0 ? [] : (b.portals || []).flatMap((d) => { const s = ((d.x - x0) * (x1 - x0) + (d.y - y0) * (y1 - y0)) / L, off = Math.abs((d.x - x0) * n[0] + (d.y - y0) * n[1]); return off < 0.3 && d.nx * n[0] + d.ny * n[1] > 0.9 && s > -d.hw && s < L + d.hw ? [[s - d.hw, s + d.hw, d.half]] : []; }).sort((p, q) => p[0] - q[0]);
+    const gaps = z0 > 0 ? [] : (b.portals || []).flatMap((d) => { const s = ((d.x - x0) * (x1 - x0) + (d.y - y0) * (y1 - y0)) / L, off = Math.abs((d.x - x0) * n[0] + (d.y - y0) * n[1]); return off < 0.3 && d.nx * n[0] + d.ny * n[1] > 0.9 && s > -d.right && s < L + d.hw ? [[s - d.hw, s + d.right, s, d.half, d.up - 1.5, d.up + d.top]] : []; }).sort((p, q) => p[0] - q[0]);
     if (z1 > z0 + 0.01) {
       const H = z1, nf = Math.max(1, Math.round(H / fh)), k = nf / H, bays = Math.max(1, Math.round(L / bw));
       const plain = blank && (L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
@@ -104,15 +104,16 @@ export function buildFitted(b, gbs, tint) {
         // window bays: record each whole window for the near-camera units; bays with a door get plain brick on the ground floor
         const by = gbs.base, F = H / nf, B = L / bays, dx = (x1 - x0) / L, dy = (y1 - y0) / L, [ox0, oy0, ox1, oy1, oa] = openRect(kind), taken = new Set();
         for (const d of b.doors || []) { const s = (d[0] - x0) * dx + (d[1] - y0) * dy, off = Math.abs((d[0] - x0) * n[0] + (d[1] - y0) * n[1]); if (off < 0.9 && s > -1 && s < L + 1 && z0 <= 0) for (let i = Math.floor((s - 1.9) / B); i <= Math.floor((s + 1.9) / B); i++) if (i >= 0 && i < bays) taken.add(i); }
-        for (const [s0, s1] of gaps) for (let i = Math.max(0, Math.floor((s0 + 0.15) / B)); i <= Math.min(bays - 1, Math.floor((s1 - 0.15) / B)); i++) taken.add(i);
+        const shut = (i, j) => (j === 0 && taken.has(i)) || gaps.some((g) => i >= Math.floor((g[0] + 0.15) / B) && i <= Math.floor((g[1] - 0.15) / B) && (j + oy0) * F < g[5] + 0.1 && (j + oy1 + oa) * F > g[4]); // no window here
+        const mask = Array.from({ length: bays }, (_, i) => { let m = 0; for (let j = 0; j < nf; j++) if (shut(i, j)) m |= 1 << j; return m; });
         const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, kind === 0 || kind === 9 ? L + corner(b.w, x0, y0, dx, dy, z0, 0) + corner(b.w, x1, y1, dx, dy, z0, 1) : 0, F, by + base, by + z1];
         const strip = (i, j, ya, yb) => gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint);
         const solid = (i, j, ya, yb) => gbs.plain.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i * B / 1.6, ya / 1.6], [j * B / 1.6, ya / 1.6], [j * B / 1.6, yb / 1.6], [i * B / 1.6, yb / 1.6], tint);
         gbw.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        for (let i = 0; i < bays;) { let j = i + 1; const t = taken.has(i); while (j < bays && taken.has(j) === t) j++; if (t) { solid(i, j, base, Math.min(F, z1)); if (z1 > F) strip(i, j, F, z1); } else strip(i, j, base, z1); i = j; }
+        for (let i = 0; i < bays;) { let j = i + 1; const t = mask[i]; while (j < bays && mask[j] === t) j++; for (let r = 0; r < nf;) { let q = r + 1; const c = t >> r & 1; while (q < nf && (t >> q & 1) === c) q++; (c ? solid : strip)(i, j, r ? r * F : base, q === nf ? z1 : q * F); r = q; } i = j; }
         gbw.frame(fr);
         for (let i = 0; i < bays; i++) for (let j = 0; j < nf + 1; j++) {
-          if ((j === 0 && taken.has(i)) || by + j * F + oy0 * F <= by + base + 0.1 || by + j * F + (oy1 + oa) * F >= by + z1 - 0.1) continue;
+          if (mask[i] >> j & 1 || by + j * F + oy0 * F <= by + base + 0.1 || by + j * F + (oy1 + oa) * F >= by + z1 - 0.1) continue;
           const [px, py] = at(i * B), [qx, qy] = at((i + 0.5) * B);
           gbs.cells.push({ k: kind, x: px, y: by + j * F, z: -py, dx, dz: -dy, sx: B / bw, sy: F / fh, cx: qx, cy: by + (j + 0.5) * F, cz: -qy });
         }
@@ -125,8 +126,9 @@ export function buildFitted(b, gbs, tint) {
         if (campus && L > 2) bar(trim, p0, p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME); // cornice course
       }
       if (campus && z0 <= 0 && L > 0.6) {
-        { let a = 0; const cut = (s, e) => { if (e - s > 0.05) bar(trim, [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L], [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, 0.1, 0.92, 1.06, LIME, false); }; for (const g of gaps) { const c = (g[0] + g[1]) / 2; cut(a, c - g[2]); a = Math.max(a, c + g[2]); } cut(a, L); } // water table
-        if ((kind === 0 || kind === 9) && nf > 2 && L > 2) bar(trim, p0, p1, n, 0, 0.07, H / nf - 0.1, H / nf + 0.08, LIME);
+        const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L], [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal
+        course(0.1, 0.92, 1.06, false);                                               // water table
+        if ((kind === 0 || kind === 9) && nf > 2 && L > 2) course(0.07, H / nf - 0.1, H / nf + 0.08, true);
       }
     }
     if (gab > 0) {                                                                  // gable wall
