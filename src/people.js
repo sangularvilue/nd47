@@ -1,4 +1,5 @@
 // Game-day population: parked cars, tailgate tents, static fans and walkers following footpaths.
+import { lotBays } from './bays.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { obb, inPoly, mulberry, centroid } from './geo.js';
@@ -22,15 +23,12 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     if (a.t !== 'parking') continue;
     const o = obb(a.o); if (!o || o.A < 300) continue;
     const near = dStad(o.c[0], o.c[1]) < 1300;
-    for (let v = -o.hv + 3; v < o.hv - 2; v += 13.6) {
-      for (const side of [0, 1]) {
-        const vv = v + side * 5.4;
-        for (let u = -o.hu + 1.5; u < o.hu - 1.5; u += 2.7) {
-          const p = [o.c[0] + o.u[0] * u + o.v[0] * vv, o.c[1] + o.u[1] * u + o.v[1] * vv];
-          if (!inPoly(p, a.o, a.hl)) continue;
+    { {
+        for (const [bx, by, hx, hy] of lotBays(data).get(a) || []) {
+          const p = [bx, by];
           const r = rng();
           if (r < (near ? 0.12 : 0.35)) continue;
-          const head = Math.atan2(o.v[1], o.v[0]) + (side ? Math.PI : 0);
+          const head = Math.atan2(hy, hx);
           cars.push([p[0], p[1], head, rng(), rng()]);
           if (near && rng() < 0.16) {
             // tent behind the car + a cluster of fans

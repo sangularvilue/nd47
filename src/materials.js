@@ -178,30 +178,6 @@ export function windPatch(mat, strength = 0.35, key = '') {
   });
 }
 
-// Leaves of grass are rough and see-through: without this a lawn turns into a white sheet when looked at against a low sun.
-export const MATTE_GLSL = '#include <lights_physical_fragment>\n material.specularColor *= 0.25; material.specularF90 = 0.06;';
-
-// Lawns are never one green: broad dry and lush patches, finer clumps, faint mower stripes. Works in world space, so
-// neighbouring polygons share the pattern and their borders disappear.
-export function lawnPatch(mat, amount = 1) {
-  return patch(mat, 'lawn' + amount, (sh) => {
-    worldVaryings(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', MATTE_GLSL);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      float gHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-      float gNoise(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + 1.0), f.x), f.y); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      {
-        vec2 q = vWPos.xz + 4000.0;
-        float broad = gNoise(q / 46.0) * 0.6 + gNoise(q / 17.0) * 0.4, clump = gNoise(q / 3.1) * 0.6 + gNoise(q / 0.9) * 0.4;
-        vec3 k = mix(vec3(0.80, 0.93, 0.78), vec3(1.26, 1.08, 0.80), smoothstep(0.32, 0.72, broad));
-        k *= 0.86 + 0.28 * clump;
-        k *= 1.0 + 0.035 * sin(dot(q, vec2(0.97, 0.26)) * 1.9) * (1.0 - smoothstep(60.0, 220.0, distance(cameraPosition, vWPos)));
-        diffuseColor.rgb *= mix(vec3(1.0), k, ${Math.min(1.5, amount).toFixed(2)});
-      }`);
-  });
-}
-
 // Weathered limestone without UVs: bedding, blotches, fine grain and rain streaks under ledges, all from world position.
 export function limestone(mat) {
   return patch(mat, 'limestone', (sh) => {
@@ -225,10 +201,3 @@ export function limestone(mat) {
   });
 }
 
-// Ground sheets are draped on a coarse mesh; open them where the Grotto's cave goes into the bank.
-export function caveCut(mat, y) {
-  return patch(mat, 'cave', (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCaveP;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vCaveP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCaveP;').replace('void main() {', `void main() {\n if (vCaveP.x > -98.05 && vCaveP.x < -92.6 && abs(vCaveP.z + 2.8) < 4.6 && vCaveP.y > ${y.toFixed(2)}) discard;`);
-  });
-}

@@ -39,7 +39,7 @@ export const SKY_GLSL = `
     vec3 c = skyGradient(d); float mu = dot(d, uSkySun);
     c += uSunRad * (0.030 * pow(max(mu, 0.0), 260.0) + 0.30 * exp(-(1.0 - mu) * 6500.0)) * disc;      // aureole
     c += uSunRad * 34.0 * smoothstep(0.9999820, 0.9999885, mu) * disc;                                  // the disc itself, 0.53 deg across
-    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uSunRad * 0.95 * k.x * k.x / (1.0 + 2.0 * k.x * k.x) + uAmb * k.y * k.y; }
+    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uSunRad * 1.05 * k.x * k.x / (1.0 + 3.4 * k.x * k.x) + uAmb * k.y * k.y; }
     return c;
   }`;
 

@@ -58,7 +58,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   const bloom = new BloomEffect({ intensity: 0.8, luminanceThreshold: 1.6, luminanceSmoothing: 0.5, mipmapBlur: true, radius: 0.72 });
   if (volume && !Q.has('noflare')) lens = new LensEffect(volume, new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity));
   composer.addPass(new EffectPass(camera, ...[bloom, lens, film].filter(Boolean)));
-  composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: 0.34, offset: 0.26 }), new GrainEffect(), new SMAAEffect({ preset: SMAAPreset.HIGH })));
+  composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: 0.22, offset: 0.24 }), new GrainEffect(), new SMAAEffect({ preset: SMAAPreset.HIGH })));
   if (!lite) composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0005, 0.0003), radialModulation: true, modulationOffset: 0.4 })));
   return {
     beams: 0.045, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
