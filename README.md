@@ -17,6 +17,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Roof colours: USDA NAIP aerial imagery (public domain)
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
+- Wall materials (`assets/walls/`): bricks cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0), prepared by `tools/walls/make_tiles.py`
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0). Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Campus brick (`assets/tex/nd_brick_*`): single bricks cut from ambientCG Bricks105 (CC0) and relaid by `tools/brick/lay_bricks.py`
