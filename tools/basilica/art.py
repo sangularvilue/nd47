@@ -56,8 +56,8 @@ put(glass, 'qu', q.astype(np.uint8), 0, 1838, 1024, 208, N, N)
 rb = rd('B75')[200:2980, 240:420]; put(glass, 'bo', cv2.rotate(transmitted(rb, 1.0, 0.8, 1.3), cv2.ROTATE_90_CLOCKWISE), 1028, 1838, 1016, 100, N, N)
 put(glass, 'sk', transmitted(rd('b_DT12118cropped4')[165:330, 60:270], 1.0, 0.9, 1.3), 1028, 1942, 320, 104, N, N)
 
-# paintings: 2048 x 1024, alpha only matters for the angels
-PW, PH = 2048, 1024; paint = np.zeros((PH, PW, 3), np.uint8); al = np.full((PH, PW), 255, np.uint8)
+# paintings: 2048 x 1536, alpha only matters for the angels
+PW, PH = 2048, 1536; paint = np.zeros((PH, PW, 3), np.uint8); al = np.full((PH, PW), 255, np.uint8)
 for i, n in enumerate(['ang_g', 'ang_h']):
     im = rd(n)[170:2680, 190:3640]; w, h = 560, 407; im = fit(im, w, h)
     m = np.full((h, w), cv2.GC_PR_BGD, np.uint8); d = im[..., 2].astype(int) - im[..., 0]; bright = im.max(2)
@@ -78,6 +78,14 @@ x = 0
 for nm, c, w in [('p1', ('p_1', .01, .99, .01, .99), 330), ('p2', ('p_2', .05, .95, .06, .94), 340), ('p3', ('p_3', .01, .99, .01, .99), 340), ('p4', ('p_4', .01, .99, .01, .99), 310), ('p5', ('p_5', .01, .99, .01, .99), 330)]:
     put(paint, nm, crop(*c), x, 410, w, 460, PW, PH); x += w + 2
 im = rd('p_7'); im[im.max(2) < 14] = (60, 120, 170); put(paint, 'mad', im, x, 410, PW - x - 2, 580, PW, PH)
+# the painted vaults and the big dark altarpiece, in one light, dry fresco key: warm ochre, grey, dull gold
+def fresco(im, w, h, gamma, sat, lift, tint):
+    f = np.power(fit(im, w, h).astype(np.float32) / 255, gamma); l = (f @ np.array([0.11, 0.59, 0.30], np.float32))[..., None]
+    return (np.clip((l + (f - l) * sat) * np.array(tint, np.float32) + lift, 0, 1) * 255).astype(np.uint8)
+x = 0
+for nm, c, w, k in [('crown', ('carracci', .075, .72, .06, .965), 820, (0.72, 0.85, 0.05, (0.92, 1.0, 1.06))), ('glory', ('maul', .03, .75, .04, .96), 366, (0.8, 0.8, 0.04, (0.86, 1.0, 1.1))),
+                    ('trinity', ('rubens', .03, .97, .03, .97), 420, (0.85, 0.85, 0.03, (0.95, 1.0, 1.02))), ('vision', ('mengs', .15, .82, .185, .81), 420, (1.5, 0.75, 0.0, (0.75, 0.82, 0.8)))]:
+    put(paint, nm, fresco(crop(*c), w, 510, *k), x, 1024, w, 510, PW, PH); x += w + 4
 for d, s in ((OUT, 1), (OUT + '/512', 2)):
     cv2.imwrite(d + '/glass.webp', fit(glass, N // s, N // s), [cv2.IMWRITE_WEBP_QUALITY, 86])
     pa = np.dstack([paint, al]); cv2.imwrite(d + '/paint.webp', fit(pa, PW // s, PH // s), [cv2.IMWRITE_WEBP_QUALITY, 86])

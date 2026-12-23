@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // surface kinds of the uber-material (see shade.js)
-export const K = { plain: 0, wall: 1, marbled: 2, sky: 3, goldsky: 4, tile: 5, wood: 6, metal: 7, marble: 8, paint: 9, stripe: 10, wax: 11, leaf: 12 };
+export const K = { plain: 0, wall: 1, sky: 3, tile: 5, wood: 6, metal: 7, marble: 8, paint: 9, stripe: 10, wax: 11, leaf: 12, mural: 13, diaper: 14, woodv: 15, band: 16, red: 17, mat: 18, ember: 19 };
 const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 export const M = {
-  stone: { k: K.plain, c: col('#c9b691'), r: 0.8 }, rib: { k: K.leaf, c: col('#cdb98f'), r: 0.6 }, ribGold: { k: K.leaf, c: col('#d8b25a'), r: 0.45 },
-  wall: { k: K.wall, c: col('#c8b48c'), r: 0.82 }, chapel: { k: K.wall, c: col('#a9b09a'), r: 0.82 }, sanct: { k: K.wall, c: col('#c79f62'), r: 0.7 },
-  shaft: { k: K.marbled, c: col('#97704f'), r: 0.38 }, core: { k: K.marbled, c: col('#b39c78'), r: 0.45 }, sky: { k: K.sky, c: [1, 1, 1], r: 0.75 }, goldsky: { k: K.goldsky, c: [1, 1, 1], r: 0.5 },
-  tile: { k: K.tile, c: col('#565a5e'), r: 0.3 }, oak: { k: K.wood, c: col('#935c2e'), r: 0.42 }, dark: { k: K.wood, c: col('#5a3517'), r: 0.4 }, blond: { k: K.wood, c: col('#9a6a38'), r: 0.45 },
-  gold: { k: K.metal, c: col('#e2ad4c'), r: 0.3, m: 1 }, brass: { k: K.metal, c: col('#b98d45'), r: 0.26, m: 1 }, tin: { k: K.metal, c: col('#cfd2d4'), r: 0.2, m: 1 }, iron: { k: K.plain, c: col('#191715'), r: 0.5, m: 0.6 }, bronze: { k: K.metal, c: col('#6e5131'), r: 0.38, m: 1 },
-  white: { k: K.marble, c: col('#e6e0d4'), r: 0.3 }, linen: { k: K.plain, c: col('#f1ede2'), r: 0.9 }, wax: { k: K.wax, c: col('#f3e6c4'), r: 0.5 }, red: { k: K.plain, c: col('#7d1118'), r: 0.85 }, book: { k: K.plain, c: col('#5a1016'), r: 0.6 }, paint: { k: K.paint, c: [1, 1, 1], r: 0.5 }, umbra: { k: K.stripe, c: [1, 1, 1], r: 0.55 },
+  stone: { k: K.plain, c: col('#d9d1c2'), r: 0.6 }, rib: { k: K.leaf, c: col('#cfc3b0'), r: 0.55 }, band: { k: K.band, c: col('#ddd2b8'), r: 0.5 },
+  wall: { k: K.wall, c: col('#d8caa8'), r: 0.82 }, chapel: { k: K.wall, c: col('#cfc8b0'), r: 0.82 }, apse: { k: K.diaper, c: col('#959d92'), r: 0.75 }, mural: { k: K.mural, c: [1, 1, 1], r: 0.7 },
+  shaft: { k: K.plain, c: col('#ebe5d9'), r: 0.4 }, core: { k: K.plain, c: col('#b3a9a6'), r: 0.5 }, block: { k: K.plain, c: col('#a59da3'), r: 0.5 }, sky: { k: K.sky, c: [1, 1, 1], r: 0.75 },
+  tile: { k: K.tile, c: col('#6c675a'), r: 0.45 }, oak: { k: K.wood, c: col('#976a3e'), r: 0.36 }, honey: { k: K.woodv, c: col('#8f5e35'), r: 0.3 }, dark: { k: K.wood, c: col('#58391f'), r: 0.4 }, darkv: { k: K.woodv, c: col('#4d3220'), r: 0.36 }, step: { k: K.wood, c: col('#38241a'), r: 0.2 }, blond: { k: K.wood, c: col('#a9743c'), r: 0.45 },
+  gold: { k: K.metal, c: col('#f3c35c'), r: 0.36, m: 0.72 }, gild: { k: K.metal, c: col('#a8742c'), r: 0.5, m: 0.6 }, brass: { k: K.metal, c: col('#b98d45'), r: 0.26, m: 1 }, tin: { k: K.metal, c: col('#cfd2d4'), r: 0.2, m: 1 }, iron: { k: K.plain, c: col('#191715'), r: 0.5, m: 0.6 }, bronze: { k: K.metal, c: col('#6e5131'), r: 0.38, m: 1 },
+  white: { k: K.marble, c: col('#e6e0d4'), r: 0.3 }, brown: { k: K.marble, c: col('#6f6159'), r: 0.16 }, red2: { k: K.red, c: col('#7d4a34'), r: 0.14 }, linen: { k: K.plain, c: col('#ece2cd'), r: 0.9 }, wax: { k: K.wax, c: col('#f3e6c4'), r: 0.5 }, red: { k: K.plain, c: col('#7d1118'), r: 0.85 }, book: { k: K.plain, c: col('#5a1016'), r: 0.6 }, paint: { k: K.paint, c: [1, 1, 1], r: 0.5 }, umbra: { k: K.stripe, c: [1, 1, 1], r: 0.55 }, mat: { k: K.mat, c: col('#6b6156'), r: 0.95 }, ember: { k: K.ember, c: col('#8a0a10'), r: 0.12 },
 };
 
 export class Mesher {
@@ -94,7 +94,7 @@ export function cell(C, A, B, S, H, nr = 12, nq = 16) {
   if (s > 0) { for (let t = 0; t < idx.length; t += 3) { const q = idx[t]; idx[t] = idx[t + 1]; idx[t + 1] = q; } g = raw(pos, uv, idx, null, ax); }
   return g;
 }
-const RIB = [[-0.13, -0.05], [-0.13, 0.03], [-0.095, 0.075], [-0.07, 0.08], [-0.075, 0.13], [-0.045, 0.185], [0, 0.205], [0.045, 0.185], [0.075, 0.13], [0.07, 0.08], [0.095, 0.075], [0.13, 0.03], [0.13, -0.05]];
+const RIB = [[-0.15, -0.05], [-0.15, 0.015], [-0.13, 0.045], [-0.105, 0.035], [-0.1, 0.075], [-0.08, 0.105], [-0.055, 0.095], [-0.045, 0.15], [0, 0.185], [0.045, 0.15], [0.055, 0.095], [0.08, 0.105], [0.1, 0.075], [0.105, 0.035], [0.13, 0.045], [0.15, 0.015], [0.15, -0.05]]; // several thin rolls side by side
 export const rib = (k = 1) => RIB.map(([a, b]) => [a * k, b * k]);
 // rib over the ground line A -> B (whole span, crown in the middle)
 export function ribLine(A, B, S, H, k = 1, n = 22, flat = false) {
@@ -106,6 +106,16 @@ export function halfRib(A, C, S, H, k = 1, n = 12) { // springing A to crown C
   const d = V(C[0] - A[0], 0, C[1] - A[1]).normalize(); return sweep(path, V(-d.z, 0, d.x), rib(k));
 }
 
+// clustered pier: arcs of a plan, `n` big rolls with a small one in every valley; stack() carries them up through levels [[y, scale], ...]
+export function rolls(R, n, r1, r2, seg = 7, small = 4) {
+  const big = [], little = [], d = R - r1, arc = (cx, cz, r, a, w, m) => Array.from({ length: m + 1 }, (_, i) => { const q = a - w + 2 * w * i / m; return [cx + Math.cos(q) * r, cz + Math.sin(q) * r]; });
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, h = a + Math.PI / n, e = d * Math.cos(Math.PI / n) + r2 * 0.35; big.push(arc(Math.cos(a) * d, Math.sin(a) * d, r1, a, 1.75, seg)); if (r2) little.push(arc(Math.cos(h) * e, Math.sin(h) * e, r2, h, 1.35, small)); }
+  return { big, little };
+}
+export function stack(arcs, levels) {
+  const p = [], ix = []; for (const a of arcs) { const s = p.length / 3, m = a.length; for (const [y, k] of levels) for (const [x, z] of a) p.push(x * k, y, z * k); for (let j = 0; j + 1 < levels.length; j++) for (let i = 0; i + 1 < m; i++) { const q = s + j * m + i; ix.push(q, q + m, q + 1, q + 1, q + m, q + m + 1); } }
+  return raw(p, null, ix);
+}
 // a wall from A to B ([u, v]); it faces the left-hand side of A -> B. s runs from A.
 export class Wall {
   constructor(A, B) { this.A = A; this.B = B; this.L = Math.hypot(B[0] - A[0], B[1] - A[1]); const x = V((B[0] - A[0]) / this.L, 0, (B[1] - A[1]) / this.L); this.side = V(-x.z, 0, x.x); this.m = new THREE.Matrix4().makeBasis(x, V(0, 1, 0), this.side).setPosition(A[0], 0, A[1]); }

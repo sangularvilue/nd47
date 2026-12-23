@@ -1,8 +1,8 @@
 // The Basilica interior itself: nave of five bays, transept, chancel with polygonal apse and ambulatory, four side chapels, Lady Chapel,
 // organ gallery, high altar with its tabernacle tower, pews, lamps and candles. Everything is generated; nothing here is loaded.
 import * as THREE from 'three';
-import { K, M, Mesher, V, T, box, sweep, lathe, prism, arch, prof, cell, rib, ribLine, halfRib, Wall, outline, halfAt, raw } from './kit.js';
-import { P, FLOOR as F, NAVE, WIN, CHOIR, PEWS, chapelRing, ladyEnd, apse } from './plan.js';
+import { K, M, Mesher, V, T, box, sweep, lathe, prism, arch, prof, cell, rib, ribLine, halfRib, Wall, outline, halfAt, raw, rolls, stack } from './kit.js';
+import { P, FLOOR as F, NAVE, WIN, CHOIR, PEWS, chapelRing, ladyEnd, DOOR, RUNNER } from './plan.js';
 import { robedFigure } from '../../figures.js';
 
 const CAP = (r, h) => [[r, 0], [r * 1.25, h * 0.04], [r * 1.25, h * 0.1], [r, h * 0.14], [r * 1.05, h * 0.35], [r * 1.3, h * 0.65], [r * 1.75, h * 0.84], [r * 1.8, h * 0.86], [r * 2, h * 0.9], [r * 2, h], [0, h]];
@@ -14,47 +14,46 @@ function leafGeo(w, h, out) { // one curled capital leaf, foot at the origin, gr
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, c = a + nu + 1; ix.push(a, a + 1, c, a + 1, c + 1, c); }
   return raw(p, null, ix);
 }
-function shaft(b, x, z, r, y0, y1, { seg = 12, mat = M.shaft, cap = true, base = true, ch = 0.42, leaves = 6, a0 = 0, lite = false } = {}) {
-  const yb = base ? y0 + r * 2.8 : y0, yc = cap ? y1 - ch : y1;
-  b.add(lathe([[r, yb], [r, yc]], seg), mat, T(x, 0, z)); if (base) b.add(lathe(BASE(r), seg), M.stone, T(x, y0, z));
-  const mid = (yb + yc) / 2; if (y1 - y0 > 5) b.add(lathe([[r, -0.07], [r * 1.35, -0.045], [r * 1.35, 0.045], [r, 0.07]], seg), M.gold, T(x, mid, z));
+function shaft(b, x, z, r, y0, y1, { seg = 12, mat = M.shaft, cap = true, base = true, ch = 0.6, leaves = 6, a0 = 0, lite = false } = {}) { // slim painted shaft: gilded leaf capital under a mauve-grey block
+  const wood = base && y0 === F, yb = wood ? y0 + 1.3 : base ? y0 + r * 1.6 : y0, yc = cap ? y1 - ch : y1, hb = ch * 0.7;
+  b.add(lathe([[r, yb - 0.02], [r, yc]], seg), mat, T(x, 0, z));
+  if (wood) b.add(lathe([[r * 1.75, 0], [r * 1.75, 0.16], [r * 1.5, 0.2], [r * 1.5, 1.16], [r * 1.75, 1.2], [r * 1.75, 1.27], [r * 1.1, 1.32]], seg), M.honey, T(x, y0, z)); else if (base) b.add(lathe([[0, -r * 2.6], [r * 0.5, -r * 2.2], [r * 1.5, -r * 0.5], [r * 1.7, 0], [r * 1.7, r * 0.5], [r, r * 1.6]], seg), M.gold, T(x, y0, z)); // a gilded corbel where it does not reach the floor
   if (!cap) return;
-  b.add(lathe(CAP(r, ch), seg), M.rib, T(x, yc, z)); if (lite) return;
-  for (let t = 0; t < 2; t++) { const g = leafGeo(r * 1.15, ch * (t ? 0.72 : 0.5), r * (t ? 1.05 : 0.7)); for (let i = 0; i < leaves; i++) { const a = a0 + (i + t * 0.5) / leaves * Math.PI * 2; b.add(g, M.gold, new THREE.Matrix4().multiplyMatrices(T(x, yc + ch * 0.13, z, a), T(0, 0, r * 1.0))); } }
+  b.add(lathe([[r, 0], [r * 1.2, 0.012], [r * 1.2, 0.04], [r, 0.055], [r * 1.02, hb * 0.5], [r * 1.35, hb]], seg), M.gild, T(x, yc, z)); b.add(lathe([[r * 1.35, hb], [r * 1.62, hb + 0.015], [r * 1.62, ch * 0.8], [r * 1.85, ch * 0.86], [r * 1.85, ch], [0, ch]], seg), M.block, T(x, yc, z)); if (lite) return;
+  for (let t = 0; t < 2; t++) { const g = leafGeo(r * 1.15, hb * (t ? 0.95 : 0.6), r * (t ? 0.95 : 0.6)); for (let i = 0; i < leaves; i++) { const a = a0 + (i + t * 0.5) / leaves * Math.PI * 2; b.add(g, M.gold, new THREE.Matrix4().multiplyMatrices(T(x, yc + hb * 0.06, z, a), T(0, 0, r * 1.0))); } }
 }
 const octa = (r, h) => prism(8, r / Math.cos(Math.PI / 8), r / Math.cos(Math.PI / 8), h);
 
-function pierGeo(R, top, lite, k = 1) { // clustered pier: octagonal core, eight shafts, leafy capitals under one abacus
-  const b = new Mesher(), r = 0.115 * k, rr = R * 0.72;
-  b.add(octa(R * 1.12, 0.32), M.stone, T(0, F, 0)); b.add(lathe([[R * 1.04, 0.32], [R * 1.0, 0.38], [R * 0.9, 0.42]], 24), M.stone, T(0, F, 0));
-  b.add(octa(rr, top - F - 0.9), M.core, T(0, F + 0.4, 0));
-  b.add(lathe([[rr, 0], [rr * 1.08, 0.1], [rr * 1.28, 0.36], [rr * 1.34, 0.4]], 16), M.core, T(0, top - 0.6, 0));
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; shaft(b, Math.cos(a) * rr, Math.sin(a) * rr, r, F + 0.4, top - 0.16, { ch: 0.5 * k, a0: a, lite, seg: lite ? 8 : 12 }); }
-  b.add(octa(R * 1.02, 0.07), M.rib, T(0, top - 0.17, 0)); b.add(octa(R * 1.1, 0.1), M.stone, T(0, top - 0.1, 0));
+function pierGeo(R, top, lite, n = 8) { // a cluster of slim shafts on a tall wooden base, under a leafy capital and a moulded block
+  const b = new Mesher(), r1 = R * Math.sin(Math.PI / n) * 0.62, r2 = r1 * 0.42, sg = lite ? 5 : 8, A = rolls(R, n, r1, r2, sg, lite ? 3 : 4), B = rolls(R * 1.12, n, r1 * 1.55, 0, lite ? 4 : 6), ch = 1.0, y = top - ch, all = [...A.big, ...A.little];
+  b.add(stack(B.big, [[F, 1.07], [F + 0.17, 1.07]]), M.darkv); b.add(stack(B.big, [[F + 0.17, 1.07], [F + 0.21, 1.0], [F + 1.14, 1.0]]), M.honey); b.add(stack(B.big, [[F + 1.14, 1.0], [F + 1.17, 1.07], [F + 1.24, 1.07]]), M.darkv); b.add(stack(B.big, [[F + 1.24, 1.07], [F + 1.31, 0.86]]), M.darkv);
+  b.add(stack(A.big, [[F + 1.25, 1], [y, 1]]), M.shaft); b.add(stack(A.little, [[F + 1.25, 1], [y, 1]]), M.core);
+  b.add(stack(all, [[y - 0.03, 1], [y - 0.02, 1.05], [y + 0.03, 1.05], [y + 0.04, 1]]), M.gold); b.add(stack(all, [[y, 1], [y + 0.3, 1.02], [y + 0.52, 1.12], [y + 0.62, 1.22]]), M.gild);
+  b.add(stack(all, [[y + 0.62, 1.2], [y + 0.63, 1.27], [y + 0.67, 1.27]]), M.gold); b.add(stack(all, [[y + 0.67, 1.24], [y + 0.69, 1.29], [y + 0.86, 1.29], [y + 0.9, 1.37], [top, 1.37]]), M.block);
+  if (!lite) for (let i = 0; i < n; i++) for (const [da, h, w, o, y1] of [[-0.42, 0.3, 1.15, 0.07, 0.03], [0.42, 0.3, 1.15, 0.07, 0.03], [0, 0.44, 1.35, 0.10, 0.05], [-0.7, 0.58, 1.0, 0.15, 0.06], [0.7, 0.58, 1.0, 0.15, 0.06], [0, 0.6, 1.3, 0.19, 0.08]]) { const a = i / n * Math.PI * 2, x = Math.cos(a) * (R - r1), z = Math.sin(a) * (R - r1); b.add(leafGeo(r1 * w, h, o), M.gold, new THREE.Matrix4().multiplyMatrices(T(x, y + y1, z, Math.PI / 2 - a + da), T(0, 0, r1 * 0.98))); }
   return b.geometry();
 }
 
-function pewGeo(L, lite) { // solid oak: pierced Gothic ends, sloped back, kneeler, rack with books; faces north (-z), origin on the floor
+function pewGeo(L, lite) { // honey oak: plain square ends with a small carved panel, sloped back, kneeler, books in the rack; faces north (-z)
   const b = new Mesher(), end = new THREE.Shape(), Q = (x, y) => end.lineTo(x, y);
-  end.moveTo(-0.29, 0); Q(0.31, 0); Q(0.31, 0.1); Q(0.25, 0.14); Q(0.27, 0.78); end.quadraticCurveTo(0.27, 0.9, 0.19, 0.93); end.quadraticCurveTo(0.13, 0.98, 0.1, 1.04); end.quadraticCurveTo(0.02, 0.98, -0.03, 0.9); end.quadraticCurveTo(-0.08, 0.68, -0.22, 0.62); end.quadraticCurveTo(-0.29, 0.6, -0.27, 0.5); Q(-0.23, 0.14); Q(-0.29, 0.1); end.closePath();
-  const hole = new THREE.Path(); outline(0.085, 0.24, 0.5, 0.14, 5).forEach(([x, y], i) => (i ? hole.lineTo(x + 0.02, y) : hole.moveTo(x + 0.02, y)));
-  const g = new THREE.ExtrudeGeometry(end, { depth: 0.055, bevelEnabled: !lite, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, curveSegments: 5 }); g.rotateY(-Math.PI / 2);
-  const ins = new THREE.ShapeGeometry(new THREE.Shape(hole.getPoints())); ins.rotateY(-Math.PI / 2);
-  for (const s of [-1, 1]) { b.add(g, M.oak, T(s * L / 2 + 0.0275, 0, 0)); if (!lite) { const q = ins.clone(); b.add(q, M.dark, T(-L / 2 - 0.036, 0, 0)); const q2 = ins.clone(); q2.rotateY(Math.PI); b.add(q2, M.dark, T(L / 2 + 0.036, 0, 0.04)); } }
+  end.moveTo(-0.27, 0); Q(0.3, 0); Q(0.3, 0.98); end.quadraticCurveTo(0.3, 1.02, 0.26, 1.02); Q(0.05, 1.02); end.quadraticCurveTo(0.01, 1.02, 0, 0.97); end.quadraticCurveTo(-0.03, 0.72, -0.21, 0.66); end.quadraticCurveTo(-0.27, 0.64, -0.27, 0.58); end.closePath();
+  const g = new THREE.ExtrudeGeometry(end, { depth: 0.065, bevelEnabled: !lite, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 4 }); g.rotateY(-Math.PI / 2);
   const slab = (w, h, d, x, y, z, rx = 0, m = M.oak) => b.add(box(w, h, d), m, new THREE.Matrix4().multiplyMatrices(T(x, y, z), new THREE.Matrix4().makeRotationX(rx)));
-  slab(L, 0.035, 0.42, 0, 0.44, -0.03, 0.05); slab(L, 0.5, 0.025, 0, 0.68, 0.19, 0.16); slab(L, 0.05, 0.06, 0, 0.945, 0.235); slab(L, 0.32, 0.02, 0, 0.26, 0.16);
-  slab(L - 0.1, 0.09, 0.02, 0, 0.72, 0.3); slab(L - 0.1, 0.012, 0.1, 0, 0.67, 0.26); // book rack on the back
-  slab(L - 0.16, 0.05, 0.13, 0, 0.17, 0.42, 0, M.red); for (const x of [-0.35, 0.35]) slab(0.05, 0.15, 0.09, x * L, 0.075, 0.42, 0, M.dark);
-  if (!lite) for (let i = 0; i < Math.floor(L * 1.6); i++) { const x = -L / 2 + 0.35 + i * 0.6 + Math.sin(i * 7.3 + L) * 0.12; if (Math.abs(x) < L / 2 - 0.1) slab(0.15, 0.2, 0.032, x, 0.785, 0.268, 0.1, i % 3 ? M.book : { ...M.book, c: [0.02, 0.05, 0.09] }); }
+  for (const s of [-1, 1]) { b.add(g, M.honey, T(s * L / 2 + 0.0325, 0, 0)); const X = s * (L / 2 + 0.042); slab(0.02, 0.1, 0.6, X, 0.05, 0.015, 0, M.dark);
+    if (!lite) for (const z of [0.1, 0.2]) { const o = new THREE.ShapeGeometry(new THREE.Shape(outline(0.036, 0.7, 0.86, 0.07, 4).map(([x, y]) => new THREE.Vector2(x, y)))); o.rotateY(s * Math.PI / 2); b.add(o, M.dark, T(X + s * 0.0015, 0, z)); } }
+  slab(L, 0.035, 0.42, 0, 0.44, -0.03, 0.05); slab(L, 0.5, 0.025, 0, 0.68, 0.19, 0.16); slab(L, 0.06, 0.075, 0, 0.955, 0.235); slab(L, 0.32, 0.02, 0, 0.26, 0.16);
+  slab(L - 0.1, 0.1, 0.02, 0, 0.7, 0.31); slab(L - 0.1, 0.014, 0.1, 0, 0.65, 0.265); // book rack on the back
+  slab(L - 0.16, 0.05, 0.13, 0, 0.17, 0.42, 0, M.dark); for (const x of [-0.35, 0.35]) slab(0.05, 0.15, 0.09, x * L, 0.075, 0.42, 0, M.dark);
+  if (!lite) for (let i = 0; i < Math.floor(L * 1.6); i++) { const x = -L / 2 + 0.35 + i * 0.6 + Math.sin(i * 7.3 + L) * 0.12; if (Math.abs(x) < L / 2 - 0.1) slab(0.15, 0.2, 0.032, x, 0.765, 0.272, 0.1, i % 3 ? M.book : M.linen); }
   return b.geometry();
 }
 
-function lampGeo() { // six-sided brass lantern with amber glass; origin at the bottom finial
-  const b = new Mesher(), g = [];
-  b.add(lathe([[0, 0], [0.03, 0.02], [0.05, 0.07], [0.02, 0.1], [0.06, 0.13], [0.16, 0.2], [0.19, 0.21], [0.19, 0.25], [0.15, 0.26]], 12), M.brass);
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; b.add(lathe([[0.013, 0.25], [0.013, 0.72], [0.02, 0.73], [0.0, 0.84]], 6), M.brass, T(Math.cos(a) * 0.165, 0, Math.sin(a) * 0.165)); const m = a + Math.PI / 6, w = new Wall([Math.cos(a) * 0.165, Math.sin(a) * 0.165], [Math.cos(a + Math.PI / 3) * 0.165, Math.sin(a + Math.PI / 3) * 0.165]); b.add(sweep(w.archLine(w.L / 2, 0.075, 0.6, 0.12, 0, 5, 0.26), w.side, [[-0.008, 0], [0, 0.012], [0.008, 0]]), M.brass); void m; }
-  b.add(prism(6, 0.2, 0.2, 0.035, 0.7), M.brass); b.add(prism(6, 0.18, 0.03, 0.34, 0.735), M.brass); b.add(lathe([[0.03, 1.07], [0.055, 1.1], [0.02, 1.14], [0.035, 1.17], [0, 1.2]], 10), M.brass);
-  g.push(prism(6, 0.142, 0.142, 0.44, 0.26)); return { solid: b.geometry(), glow: g[0] };
+function lampGeo() { // slim lantern: a tube of white glass between two bands of pierced metal; origin at the bottom finial
+  const b = new Mesher(), n = 8, r = 0.078;
+  b.add(lathe([[0, 0], [0.018, 0.015], [0.03, 0.04], [0.014, 0.06], [0.055, 0.09], [r + 0.012, 0.13], [r + 0.012, 0.17], [r, 0.18]], 12), M.tin); b.add(lathe([[r, 0.86], [r + 0.014, 0.87], [r + 0.014, 0.92], [r * 0.8, 0.95], [0.03, 1.03], [0.012, 1.1], [0, 1.1]], 12), M.tin);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = (i + 1) / n * Math.PI * 2, w = new Wall([Math.cos(c) * (r + 0.006), Math.sin(c) * (r + 0.006)], [Math.cos(a) * (r + 0.006), Math.sin(a) * (r + 0.006)]), pr = [[-0.005, 0], [0, 0.007], [0.005, 0]]; b.add(box(0.008, 0.7, 0.008), M.tin, T(Math.cos(a) * (r + 0.004), 0.52, Math.sin(a) * (r + 0.004)));
+    b.add(sweep(w.archLine(w.L / 2, w.L / 2, 0.72, 0.07, 0, 3), w.side, pr), M.tin); b.add(new THREE.OctahedronGeometry(0.014, 0), M.tin, T(Math.cos(a) * (r + 0.014), 0.94, Math.sin(a) * (r + 0.014), 0, [1, 2, 1])); }
+  return { solid: b.geometry(), glow: prism(12, r - 0.004, r - 0.004, 0.7, 0.17) };
 }
 
 // Gothic micro-architecture for altars and organ
@@ -98,7 +97,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   const bar = (path, w, r = 0.045, m = M.stone) => b.add(sweep(path, w.side, [[-r, 0.02], [-r * 1.1, -r * 0.5], [0, -r * 1.1], [r * 1.6, -r * 0.6], [r * 1.9, 0], [r * 1.6, r * 0.6], [0, r * 1.1], [-r * 1.1, r * 0.5], [-r, -0.02]]), m);
   const ring = (w, s, y, r, d, t = 0.05) => { const p = []; for (let i = 0; i <= 24; i++) { const a = -i / 24 * Math.PI * 2; p.push(w.at(s + Math.cos(a) * r, y + Math.sin(a) * r, d)); } bar(p, w, t); };
   // splayed opening: outline at the wall face to a smaller one at the glass
-  const splay = (w, s, hw, y0, S, H, e, d, m = M.wall) => {
+  const splay = (w, s, hw, y0, S, H, e, d, m = M.shaft) => {
     const A = outline(hw + e, y0 - e * 0.9, S, H + e, 10), C = outline(hw, y0, S, H, 10), p = [], ix = [], n = A.length;
     A.push(A[0]); C.push(C[0]); for (let i = 0; i <= n; i++) { const q = w.at(s + A[i][0], A[i][1], 0), t = w.at(s + C[i][0], C[i][1], d); p.push(q.x, q.y, q.z, t.x, t.y, t.z); }
     for (let i = 0; i < n; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -106,7 +105,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
     const c = w.at(s, (y0 + S) / 2, 0), N = g.attributes.normal, Q = g.attributes.position; let t = 0; for (let i = 0; i < N.count; i++) t += (c.x - Q.getX(i)) * N.getX(i) + (c.y - Q.getY(i)) * N.getY(i) + (c.z - Q.getZ(i)) * N.getZ(i);
     if (t < 0) { const a = Q.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const x = a[i + k]; a[i + k] = a[i + 3 + k]; a[i + 3 + k] = x; } f(g); }
     b.add(g, m); b.add(w.sweepArch(s, hw + e, S, H + e, [[-0.02, -0.07], [0.05, -0.07], [0.06, -0.02], [0.02, 0.03], [-0.03, 0.02]], 0, y0 - e * 0.9, 10), M.rib);
-    b.add(box(hw * 2 + e * 2 + 0.24, 0.09, 0.2), M.rib, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y0 - e * 0.9 - 0.045, 0.03)));
+    b.add(box(hw * 2 + e * 2 + 0.3, 0.1, 0.34), M.shaft, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y0 - e * 0.9 - 0.05, 0.05))); b.add(box(hw * 2 + e * 2 + 0.2, 0.09, 0.2), M.stone, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y0 - e * 0.9 - 0.14, 0.03)));
     return { s, w: (hw + e) * 2, y0: y0 - e * 0.9, S, H: H + e };
   };
   const bo = atlas.fo, qu = atlas.qu;
@@ -128,6 +127,9 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   // ---- walls
   const LV = [0, 0.02]; void LV;
   const TOP = P.vS + P.vH + 0.15;
+  // a wall down to the floor, with the rail and skirting of its wainscot stopping at the doorways
+  const wall = (w, y1, o = {}, m = M.wall, x = 0) => { const g = w.panel(F, y1, o); if (o.pic) frameUV(g, w, ...o.pic); b.add(g, m, null, x); const cuts = (o.notch || []).filter((h) => !h.up).map((h) => [h.s - h.w / 2, h.s + h.w / 2]).sort((p, q) => p[0] - q[0]); let a = 0; for (const [p, q] of [...cuts, [w.L, w.L]]) { if (p - a > 0.05) for (const [h, d, y] of [[0.1, 0.09, F + 1.2], [0.17, 0.05, F + 0.085]]) b.add(box(p - a, h, d), M.dark, new THREE.Matrix4().multiplyMatrices(w.m, T((a + p) / 2, y, d / 2 - 0.005))); a = Math.max(a, q); } };
+  const frameUV = (g, w, s, y, pw, ph) => { const U = g.attributes.uv, Q = g.attributes.position, v = V(), im = w.m.clone().invert(); for (let i = 0; i < U.count; i++) { v.fromBufferAttribute(Q, i).applyMatrix4(im); U.setXY(i, (v.x - s) / pw + 0.5, (v.y - y) / ph + 0.5); } return g; };
   const ORDER = [[-0.44, -0.12], [-0.44, 0.02], [-0.38, 0.08], [-0.32, 0.1], [-0.3, 0.06], [-0.27, 0.06], [-0.27, 0.17], [-0.21, 0.24], [-0.13, 0.27], [-0.1, 0.22], [-0.06, 0.25], [0.06, 0.25], [0.1, 0.22], [0.13, 0.27], [0.21, 0.24], [0.27, 0.17], [0.27, 0.06], [0.3, 0.06], [0.32, 0.1], [0.38, 0.08], [0.44, 0.02], [0.44, -0.12]];
   const arcade = (w, s, hw, S, H, foot = null, k = 1) => b.add(w.sweepArch(s, hw, S, H, ORDER.map(([x, y]) => [x * k, y * k]), -0.4 * k, foot, 14), M.rib);
   const W = (a, c) => new Wall(a, c);
@@ -143,25 +145,26 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
       b.add(wi.panel(P.arcS, TOP, { notch }), M.wall); b.add(wo.panel(P.arcS, P.arcS + P.ailH + 0.1, { notch }), M.wall); arcade(wi, L / 2, hw, P.arcS, P.arcH);
       // aisle wall and window
       const wa = s > 0 ? W([P.aisle, v0], [P.aisle, v1]) : W([-P.aisle, v1], [-P.aisle, v0]), sw = s > 0 ? WIN[i] - v0 : v1 - WIN[i];
-      const h = twoLight(wa, sw, 3.45, 9.85, 2.15, 0.98, s < 0); b.add(wa.panel(F, P.arcS + P.ailH + 0.1, { holes: [h] }), M.wall);
+      const h = twoLight(wa, sw, 2.95, 9.85, 2.15, 0.98, s < 0); wall(wa, P.arcS + P.ailH + 0.1, { holes: [h] }, M.wall);
       bay(s * (P.wo + P.aisle) / 2, vc, (P.aisle - P.wo) / 2, L / 2, P.arcS, P.ailH, M.sky, 0.75);
-      station(wa, sw, wIdx.n++); await tick();
+      await tick();
     }
-    for (let i = 1; i < 5; i++) { b.add(ribLine([O, NAVE[i]], [s * P.aisle, NAVE[i]], P.arcS, P.ailH, 1.1, nq), M.rib); for (const d of [-0.2, 0, 0.2]) shaft(b, s * (P.aisle - 0.02 - (d ? 0 : 0.1)), NAVE[i] + d, 0.09, F, P.arcS, { ch: 0.4, lite: lite || !!d }); for (const d of [-0.16, 0, 0.16]) { shaft(b, s * (P.w - (d ? 0 : 0.1)), NAVE[i] + d, 0.075, P.arcS + 0.02, P.vS, { ch: 0.4, lite: lite || !!d }); } b.add(box(0.3, 0.08, 0.62), M.rib, T(s * (P.w - 0.1), P.vS, NAVE[i])); }
+    for (let i = 1; i < 5; i++) for (const d of [-0.48, 0.48]) if (wIdx.n < 14) station(s > 0 ? W([P.aisle, NAVE[i] - 1], [P.aisle, NAVE[i] + 1]) : W([-P.aisle, NAVE[i] + 1], [-P.aisle, NAVE[i] - 1]), 1 + d, wIdx.n++); // two by two between the windows
+    for (let i = 1; i < 5; i++) { b.add(ribLine([O, NAVE[i]], [s * P.aisle, NAVE[i]], P.arcS, P.ailH, 1.1, nq), M.rib); for (const d of [-0.2, 0, 0.2]) shaft(b, s * (P.aisle - 0.02 - (d ? 0 : 0.1)), NAVE[i] + d, 0.09, 6.9, P.arcS, { ch: 0.7, lite: lite || !!d }); for (const d of [-0.16, 0, 0.16]) { shaft(b, s * (P.w - (d ? 0 : 0.1)), NAVE[i] + d, 0.075, P.arcS + 0.02, P.vS, { ch: 0.62, lite: lite || !!d }); } b.add(box(0.3, 0.08, 0.62), M.block, T(s * (P.w - 0.1), P.vS, NAVE[i])); }
     // aisle ends against the organ front
-    b.add((s > 0 ? W([P.aisle, 42.2], [P.wo, 42.2]) : W([-P.wo, 42.2], [-P.aisle, 42.2])).panel(F, 12.7), M.wall); b.add((s > 0 ? W([P.aisle, 42.2], [P.w, 42.2]) : W([-P.w, 42.2], [-P.aisle, 42.2])).panel(F, 9), M.wall);
+    wall(s > 0 ? W([P.aisle, 42.2], [P.wo, 42.2]) : W([-P.wo, 42.2], [-P.aisle, 42.2]), 12.7, {}, M.wall); wall(s > 0 ? W([P.aisle, 42.2], [P.w, 42.2]) : W([-P.w, 42.2], [-P.aisle, 42.2]), 9, {}, M.wall);
     door(s > 0 ? W([8.35, 42.15], [6.65, 42.15]) : W([-6.65, 42.15], [-8.35, 42.15]), 1.5, 3.2);
     // ---- transept arm
     await tick();
-    const E = s * P.tr, len = P.tr - P.w, hv = (P.tv1 - P.tv0) / 2;
+    const SKY = M.sky, E = s * P.tr, len = P.tr - P.w, hv = (P.tv1 - P.tv0) / 2;
     for (const c of [0, 1]) bay(s * (P.w + len * (c * 2 + 1) / 4), P.tc, len / 4, hv, P.vS, P.vH, M.sky, 1.05);
     b.add(ribLine([s * (P.w + len / 2), P.tv0], [s * (P.w + len / 2), P.tv1], P.vS, P.vH, 1.4, 24), M.rib);
-    for (const v of [P.tv0, P.tv1]) for (const u of [P.w + len / 2, P.tr - 0.1]) for (const d of [-0.16, 0, 0.16]) shaft(b, s * (u + d * (u > 16 ? 0.7 : 1)), v + (v > 12 ? -1 : 1) * (d ? 0.02 : 0.12), 0.1, F, P.vS, { ch: 0.45, lite: lite || !!d });
+    for (const v of [P.tv0, P.tv1]) for (const u of [P.w + len / 2, P.tr - 0.1]) for (const d of [-0.16, 0, 0.16]) shaft(b, s * (u + d * (u > 16 ? 0.7 : 1)), v + (v > 12 ? -1 : 1) * (d ? 0.02 : 0.12), 0.1, F, P.vS, { ch: 0.7, lite: lite || !!d });
     for (const south of [true, false]) { // side walls of the arm: arch into the aisle, then a tall lancet
       const v = south ? P.tv1 : P.tv0, w = (s > 0) === south ? W([s * P.tr, v], [s * P.w, v]) : W([s * P.w, v], [s * P.tr, v]); const at = (u) => Math.abs(u - w.A[0] * s), ac = at((P.wo + P.aisle) / 2), hw = (P.aisle - P.wo) / 2 - 0.12;
-      const h = twoLight(w, at(12.95), 3.45, 9.85, 2.15, 0.98, south && s < 0);
-      b.add(w.panel(F, TOP, { notch: [{ s: ac, w: hw * 2, S: P.arcS, H: P.ailH - 0.35 }], holes: [h] }), M.wall); arcade(w, ac, hw, P.arcS, P.ailH - 0.35, F, 0.6); station(w, at(12.95), wIdx.n++);
-      const bk = (s > 0) === south ? W([O, v + (south ? 0.45 : -0.45)], [s * P.aisle, v + (south ? 0.45 : -0.45)]) : W([s * P.aisle, v + (south ? 0.45 : -0.45)], [O, v + (south ? 0.45 : -0.45)]); b.add(bk.panel(F, 12.7, { notch: [{ s: bk.L / 2, w: hw * 2, S: P.arcS, H: P.ailH - 0.35 }] }), M.wall);
+      const h = twoLight(w, at(12.95), 2.95, 9.85, 2.15, 0.98, south && s < 0);
+      wall(w, TOP, { notch: [{ s: ac, w: hw * 2, S: P.arcS, H: P.ailH - 0.35 }], holes: [h], pic: [ac, 13.55, 3.5, 4.0] }, M.wall, (south ? 3 : 4) / 255); arcade(w, ac, hw, P.arcS, P.ailH - 0.35, F, 0.6);
+      const bk = (s > 0) === south ? W([O, v + (south ? 0.45 : -0.45)], [s * P.aisle, v + (south ? 0.45 : -0.45)]) : W([s * P.aisle, v + (south ? 0.45 : -0.45)], [O, v + (south ? 0.45 : -0.45)]); wall(bk, 12.7, { notch: [{ s: bk.L / 2, w: hw * 2, S: P.arcS, H: P.ailH - 0.35 }] }, M.wall);
     }
     await tick();
     { // the great window
@@ -174,50 +177,63 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
       for (let i = 0; i < 4; i++) bar(w.archLine(c - hw + (i + 0.5) * lw, lw / 2, S, 0.62, d + 0.05, 6), w, 0.05); for (const x of [-1, 1]) bar(w.archLine(c + x * lw, lw, S, 2.1, d + 0.05, 9), w, 0.055);
       bar(w.archLine(c, hw - 0.03, S, H, d + 0.05, 12, y0), w, 0.06); b.add(box(hw * 2, 0.06, 0.05), M.iron, new THREE.Matrix4().multiplyMatrices(w.m, T(c, y0 + 2.3, d + 0.05)));
       const low = [-1, 1].map((x, i) => oneLight(w, c + x * 3.9, 3.3, 5.9, 0.95, 0.55, [['a' + (i + (s > 0 ? 4 : 1)), 2.05], ['fo', 0.55]], sun));
-      b.add(w.panel(F, TOP, { holes: [h, ...low] }), M.wall); door(new Wall([w.at(c - 0.95, 0, 0.05).x, w.at(c - 0.95, 0, 0.05).z], [w.at(c + 0.95, 0, 0.05).x, w.at(c + 0.95, 0, 0.05).z]), 1.9, 3.1, true);
+      wall(w, TOP, { holes: [h, ...low] }, M.wall); door(new Wall([w.at(c - 0.95, 0, 0.05).x, w.at(c - 0.95, 0, 0.05).z], [w.at(c + 0.95, 0, 0.05).x, w.at(c + 0.95, 0, 0.05).z]), 1.9, 3.1, true);
       // painted saints either side of the door
       for (const [x, n] of [[-2.25, s > 0 ? 'paul' : 'dominic'], [2.25, s > 0 ? 'george' : 'anthony']]) picture(w, c + x, 4.6, 1.05, 1.9, n, true);
     }
     await tick();
     // ---- chancel aisle: solid bay, two chapel arches, corner altar
     const cu = s * (P.wo + P.aisle) / 2, hu = (P.aisle - P.wo) / 2;
-    for (let i = 0; i < 4; i++) { const v1 = CHOIR[i], v0 = CHOIR[i + 1]; bay(cu, (v0 + v1) / 2, hu, (v1 - v0) / 2, P.arcS, P.ailH, M.sky, 0.75); if (i) b.add(ribLine([O, v1], [s * P.aisle, v1], P.arcS, P.ailH, 1.1, nq), M.rib); if (i) for (const d of [-0.2, 0, 0.2]) shaft(b, s * (P.aisle - 0.02 - (d ? 0 : 0.1)), v1 + d, 0.09, F, P.arcS, { ch: 0.4, lite: lite || !!d }); }
+    for (let i = 0; i < 4; i++) { const v1 = CHOIR[i], v0 = CHOIR[i + 1]; bay(cu, (v0 + v1) / 2, hu, (v1 - v0) / 2, P.arcS, P.ailH, M.sky, 0.75); if (i) b.add(ribLine([O, v1], [s * P.aisle, v1], P.arcS, P.ailH, 1.1, nq), M.rib); if (i) for (const d of [-0.2, 0, 0.2]) shaft(b, s * (P.aisle - 0.02 - (d ? 0 : 0.1)), v1 + d, 0.09, F, P.arcS, { ch: 0.62, lite: lite || !!d }); }
     { const w = s > 0 ? W([P.aisle, P.amb], [P.aisle, P.tv0]) : W([-P.aisle, P.tv0], [-P.aisle, P.amb]), at = (v) => (s > 0 ? v - P.amb : P.tv0 - v);
-      const h1 = twoLight(w, at(3.35), 3.45, 9.85, 2.15, 0.9, false), h2 = oneLight(w, at(-14.6), 3.4, 8, 1.6, 0.62, [['b' + (s > 0 ? 1 : 4), 4.6, 0.86]], false), notch = P.chapV.map((v) => ({ s: at(v), w: P.chap.w * 2, S: P.chap.S, H: 3.1 }));
-      b.add(w.panel(F, 12.7, { notch, holes: [h1, h2] }), M.wall); for (const v of P.chapV) { arcade(w, at(v), P.chap.w, P.chap.S, 3.1, F, 0.7); for (const x of [-1, 1]) shaft(b, s * (P.aisle + 0.16), v + x * (P.chap.w - 0.1), 0.1, F, P.chap.S + 0.02, { ch: 0.4, lite }); }
-      const e = s > 0 ? W([P.wo - 0.1, P.amb], [P.aisle, P.amb]) : W([-P.aisle, P.amb], [-P.wo + 0.1, P.amb]), h3 = oneLight(e, e.L / 2, 3.9, 8.2, 1.5, 0.62, [['a' + (s > 0 ? 5 : 2), 2.2], ['a' + (s > 0 ? 0 : 6), 2.1]], false); b.add(e.panel(F, 12.7, { holes: [h3] }), M.chapel); sideAltar(cu, P.amb + 0.1, 0, 2.2, s > 0 ? 'mad' : 'p4', s); }
+      const h1 = twoLight(w, at(3.35), 2.95, 9.85, 2.15, 0.9, false), h2 = oneLight(w, at(-14.6), 3.4, 8, 1.6, 0.62, [['b' + (s > 0 ? 1 : 4), 4.6, 0.86]], false), notch = P.chapV.map((v) => ({ s: at(v), w: P.chap.w * 2, S: P.chap.S, H: 3.1 }));
+      wall(w, 12.7, { notch, holes: [h1, h2] }, M.wall); for (const v of P.chapV) { arcade(w, at(v), P.chap.w, P.chap.S, 3.1, F, 0.7); for (const x of [-1, 1]) shaft(b, s * (P.aisle + 0.16), v + x * (P.chap.w - 0.1), 0.1, F, P.chap.S + 0.02, { ch: 0.4, lite }); }
+      const e = s > 0 ? W([P.wo - 0.1, P.amb], [P.aisle, P.amb]) : W([-P.aisle, P.amb], [-P.wo + 0.1, P.amb]);
+      if (s > 0) { const h3 = oneLight(e, e.L / 2, 3.9, 8.2, 1.5, 0.62, [['a5', 2.2], ['a0', 2.1]], false); wall(e, 12.7, { holes: [h3] }, M.chapel); sideAltar(cu, P.amb + 0.1, 0, 2.2, 'mad', s); }
+      else { wall(e, 12.7, {}, M.chapel); const c = e.L / 2, sh = new THREE.ShapeGeometry(new THREE.Shape(outline(1.45, 3.7, 7.0, 2.3, 10).map(([x, y]) => new THREE.Vector2(x + c, y)))), r = atlas.vision; sh.applyMatrix4(e.m); frameUV(sh, e, c, 6.55, 3.0, 5.7); const u = sh.attributes.uv; for (let q = 0; q < u.count; q++) u.setXY(q, r[0] + (r[2] - r[0]) * u.getX(q), r[1] + (r[3] - r[1]) * u.getY(q)); sh.translate(0, 0, 0.03); b.add(sh, { ...M.paint, r: 0.85 }); b.add(e.sweepArch(c, 1.45, 7.0, 2.3, [[-0.05, -0.09], [0.06, -0.09], [0.09, -0.03], [0.04, 0.02], [-0.04, 0.02]], 0.02, 3.7, 10), M.darkv); b.add(box(3.1, 0.12, 0.16), M.shaft, T(cu, 3.62, P.amb + 0.06)); for (let q = 0; q < 6; q++) b.add(e.sweepArch(c + (q - 2.5) * 0.5, 0.2, 3.05, 0.28, [[-0.02, -0.025], [0, 0.025], [0.025, -0.025]], 0.01, 2.2, 5), M.shaft); }}
     for (const [ci, vc] of P.chapV.entries()) {
       await tick();
       const r = chapelRing(s, vc), C = [s * 11.9, vc], cw = s > 0 ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5], q = cw.map((i) => r[i]); // north to south on the east side: walls face the chapel
-      polyVault(C, r, P.chap.S, P.chap.H, M.goldsky, 0.7, true);
-      for (let i = 0; i < 5; i++) { const w = W(q[i], q[i + 1]), back = i === 2, diag = i === 1 || i === 3, holes = []; if (back || diag) { const south = (w.A[1] + w.B[1]) / 2 > vc; holes.push(oneLight(w, w.L / 2, back ? 4.3 : 3.2, back ? 7.4 : 7.2, back ? 1.3 : 1.2, back ? 0.62 : 0.52, [['a' + (ci * 3 + i + (s > 0 ? 4 : 0)) % 9, back ? 2.2 : 1.95], back ? ['fo', 0.9] : ['a' + (ci * 3 + i + (s > 0 ? 4 : 0) + 5) % 9, 1.95]], s < 0 && (back || south))); } b.add(w.panel(F, 10.2, { holes }), M.chapel); if (i) shaft(b, q[i][0] * 0.997, q[i][1] + Math.sign(vc - q[i][1]) * 0.05, 0.08, F, P.chap.S, { ch: 0.34, lite }); }
+      polyVault(C, r, P.chap.S, P.chap.H, M.sky, 0.7, true);
+      for (let i = 0; i < 5; i++) { const w = W(q[i], q[i + 1]), back = i === 2, diag = i === 1 || i === 3, holes = []; if (back || diag) { const south = (w.A[1] + w.B[1]) / 2 > vc; holes.push(oneLight(w, w.L / 2, back ? 4.3 : 3.2, back ? 7.4 : 7.2, back ? 1.3 : 1.2, back ? 0.62 : 0.52, [['a' + (ci * 3 + i + (s > 0 ? 4 : 0)) % 9, back ? 2.2 : 1.95], back ? ['fo', 0.9] : ['a' + (ci * 3 + i + (s > 0 ? 4 : 0) + 5) % 9, 1.95]], s < 0 && (back || south))); } wall(w, 10.2, { holes }, M.chapel); if (i) shaft(b, q[i][0] * 0.997, q[i][1] + Math.sign(vc - q[i][1]) * 0.05, 0.08, F, P.chap.S, { ch: 0.34, lite }); }
       sideAltar(s * 14.25, vc, -s * Math.PI / 2, 2.0, ['p1', 'p5', 'mad', 'p2'][ci * 2 + (s > 0 ? 1 : 0)], s + ci);
       b.add(octa(1, 0.02), M.white, T(C[0], F, C[1])); lamps.push([C[0], P.chap.S + P.chap.H - 2.6, C[1], 2.2, 0.6]);
     }
     // chancel arcade between vessel and aisle
-    for (const [v0, v1] of [[P.apV, 0.6], [0.6, P.tv0]]) { const L = v1 - v0, hw = L / 2 - 0.46, a = s > 0 ? W([U, v0], [U, v1]) : W([U, v1], [U, v0]), o = s > 0 ? W([O, v1], [O, v0]) : W([O, v0], [O, v1]), notch = [{ s: L / 2, w: hw * 2, S: P.arcS - 1, H: P.arcH + 0.6 }]; b.add(a.panel(P.arcS - 1, TOP, { notch }), M.sanct); b.add(o.panel(P.arcS - 1, 12.7, { notch }), M.wall); arcade(a, L / 2, hw, P.arcS - 1, P.arcH + 0.6); }
-    for (const v of [0.6, P.apV]) for (const d of [-0.16, 0, 0.16]) shaft(b, s * (P.w - (d ? 0 : 0.1)), v + d, 0.075, P.arcS - 0.98, P.vS, { ch: 0.4, lite: lite || !!d });
+    for (const [v0, v1] of [[P.apV, 0.6], [0.6, P.tv0]]) { const L = v1 - v0, hw = L / 2 - 0.46, a = s > 0 ? W([U, v0], [U, v1]) : W([U, v1], [U, v0]), o = s > 0 ? W([O, v1], [O, v0]) : W([O, v0], [O, v1]), notch = [{ s: L / 2, w: hw * 2, S: P.arcS - 1, H: P.arcH + 0.6 }]; b.add(a.panel(P.arcS - 1, TOP, { notch }), M.mural); b.add(o.panel(P.arcS - 1, 12.7, { notch }), M.wall); arcade(a, L / 2, hw, P.arcS - 1, P.arcH + 0.6); }
+    for (const v of [0.6, P.apV]) for (const d of [-0.16, 0, 0.16]) shaft(b, s * (P.w - (d ? 0 : 0.1)), v + d, 0.075, P.arcS - 0.98, P.vS, { ch: 0.62, lite: lite || !!d });
   }
   await tick();
   // ---- nave and crossing vaults
   for (let i = 0; i < 5; i++) { bay(0, (NAVE[i] + NAVE[i + 1]) / 2, P.w, (NAVE[i + 1] - NAVE[i]) / 2, P.vS, P.vH, M.sky, 1); if (i) b.add(ribLine([-P.w, NAVE[i]], [P.w, NAVE[i]], P.vS, P.vH, 1.45, 26), M.rib); }
-  bay(0, P.tc, P.w, (P.tv1 - P.tv0) / 2, P.vS, P.vH, M.goldsky, 1.3, M.ribGold, 2);
-  for (const v of [P.tv0, P.tv1]) b.add(ribLine([-P.w, v], [P.w, v], P.vS, P.vH, 2.7, 28), M.ribGold); for (const u of [-P.w - 0.15, P.w + 0.15]) b.add(ribLine([u, P.tv0], [u, P.tv1], P.vS, P.vH, 2.7, 28), M.ribGold);
-  for (const [v0, v1] of [[P.apV, 0.6], [0.6, P.tv0]]) { bay(0, (v0 + v1) / 2, P.w, (v1 - v0) / 2, P.vS, P.vH, M.goldsky, 1, M.ribGold); b.add(ribLine([-P.w, v0], [P.w, v0], P.vS, P.vH, 1.45, 26), M.ribGold); }
+  const painted = (cu, cv, hu, hv, pics, rk) => { // a bay painted as one open sky, with a scene in some of its webs
+    const C = [cu, cv], q = [[cu - hu, cv - hv], [cu + hu, cv - hv], [cu + hu, cv + hv], [cu - hu, cv + hv]]; for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], g = cell(C, A, B, P.vS, P.vH, nr, nq), lr = Math.hypot((A[0] + B[0]) / 2 - cu, (A[1] + B[1]) / 2 - cv), u = g.attributes.uv, id = pics[i], pw = id === 3 ? 3.0 : 3.7, ph = 4.4, cy = lr * 0.66; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) / pw + 0.5, 0.5 - (u.getY(k) - cy) / (ph * 0.75)); g.deleteAttribute('ax'); b.add(g, M.mural, null, id / 255); b.add(halfRib(A, C, P.vS, P.vH, rk, nr), M.rib); }
+    b.add(lathe([[0, -0.3 * rk], [0.12 * rk, -0.27 * rk], [0.26 * rk, -0.16 * rk], [0.3 * rk, -0.1 * rk], [0.3 * rk, 0]], 16), M.gold, T(cu, P.vS + P.vH, cv));
+  };
+  painted(0, P.tc, P.w, (P.tv1 - P.tv0) / 2, [3, 4, 3, 4], 1.3);
+  for (const v of [P.tv0, P.tv1]) b.add(ribLine([-P.w, v], [P.w, v], P.vS, P.vH, 2.4, 28), M.rib); for (const u of [-P.w - 0.15, P.w + 0.15]) b.add(ribLine([u, P.tv0], [u, P.tv1], P.vS, P.vH, 2.4, 28), M.rib);
+  for (const [v0, v1] of [[P.apV, 0.6], [0.6, P.tv0]]) { painted(0, (v0 + v1) / 2, P.w, (v1 - v0) / 2, [0, 0, 0, 0], 1); if (v0 > P.apV) b.add(ribLine([-P.w, v0], [P.w, v0], P.vS, P.vH, 1.45, 26), M.rib); }
   await tick();
-  { // apse: five painted sides over an open arcade, ambulatory behind
-    const r = apse(P.w), o = apse(5.75), C = [0, P.apV + 0.01]; polyVault(C, r, P.vS, P.vH, M.goldsky, 1);
-    const names = ['paul', 'dominic', 'mad', 'anthony', 'george'];
-    for (let i = 0; i < 5; i++) { const w = W(r[i + 1], r[i]), hw = w.L / 2 - 0.4, notch = [{ s: w.L / 2, w: hw * 2, S: 5.9, H: 2.1 }]; b.add(w.panel(5.9, TOP, { notch }), M.sanct); arcade(w, w.L / 2, hw, 5.9, 2.1, null, 0.62); const bk = W(o[i], o[i + 1]); b.add(bk.panel(5.9, 12.7, { notch: [{ s: bk.L / 2, w: hw * 2, S: 5.9, H: 2.1 }] }), M.wall); picture(w, w.L / 2, 10.1, 1.5, 2.6, names[i], true); shaft(b, r[i][0] * 0.98, P.apV + (r[i][1] - P.apV) * 0.98, 0.09, 5.95, P.vS, { ch: 0.4, lite }); }
-    bay(0, (P.apV + P.amb) / 2, P.wo, (P.apV - P.amb) / 2, P.arcS, P.ailH, M.sky, 0.8);
-    const w = W([-P.wo - 0.1, P.amb], [P.wo + 0.1, P.amb]), c = w.L / 2; b.add(w.panel(F, 12.7, { notch: [{ s: c, w: P.lady.open * 2, S: 7.2, H: 3.9 }] }), M.wall); arcade(w, c, P.lady.open, 7.2, 3.9, F, 0.9); for (const s of sides) shaft(b, s * (P.lady.open - 0.12), P.amb + 0.1, 0.13, F, 7.25, { ch: 0.45, lite });
+  { // apse: a closed curved wall with two narrow lights, a cornice, and the half-dome painted as one scene behind a gilded arch
+    const at = (R, d) => { const a = d * Math.PI / 180; return [Math.cos(a) * R, P.apV - Math.sin(a) * R]; }, D = [0, 11, 22, 54, 66, 78, 90, 102, 114, 126, 158, 169, 180], R = P.w, S = 9.7, DH = 5.5, AS = 8.5;
+    for (let i = 0; i + 1 < D.length; i++) { const w = W(at(R, D[i + 1]), at(R, D[i])), o = {}; if (D[i + 1] - D[i] > 20) o.holes = [oneLight(w, w.L / 2, 3.0, 7.1, 1.15, 0.52, [['b' + (i < 6 ? 1 : 4), 4.1, 0.86]], false)];
+      const g = w.panel(F, S + 0.05, o), N = g.attributes.normal, Q = g.attributes.position; for (let k = 0; k < N.count; k++) { const x = -Q.getX(k), z = P.apV - Q.getZ(k), l = Math.hypot(x, z); N.setXYZ(k, x / l, 0, z / l); } b.add(g, M.apse); const bk = W(at(5.75, D[i]), at(5.75, D[i + 1])); b.add(bk.panel(F, 12.7), M.wall); }
+    const turn = (prof, m, n = 36) => { const p = [], ix = [], k = prof.length; for (let i = 0; i <= n; i++) for (const [r, y] of prof) { const [x, z] = at(r, i / n * 180); p.push(x, y, z); } for (let i = 0; i < n; i++) for (let j = 0; j + 1 < k; j++) { const q = i * k + j; ix.push(q, q + 1, q + k, q + 1, q + k + 1, q + k); } b.add(raw(p, null, ix), m); };
+    turn([[R - 0.02, S - 0.64], [R - 0.24, S - 0.62], [R - 0.24, S - 0.22]], { ...M.gild, r: 0.6 }); turn([[R - 0.2, S - 0.24], [R - 0.28, S - 0.22], [R - 0.31, S - 0.13], [R - 0.39, S - 0.07], [R - 0.39, S + 0.03], [R - 0.02, S + 0.08]], M.shaft); turn([[R - 0.02, S - 0.74], [R - 0.28, S - 0.7], [R - 0.3, S - 0.64], [R - 0.22, S - 0.6]], M.shaft); turn([[R - 0.03, F + 1.14], [R - 0.26, F + 1.16], [R - 0.26, F + 1.24], [R - 0.02, F + 1.26]], M.dark);
+    if (!lite) { const g = leafGeo(0.15, 0.3, 0.05); for (let i = 0; i < 76; i++) { const d = (i + 0.5) / 76 * 180, [x, z] = at(R - 0.25, d); b.add(g, M.gold, new THREE.Matrix4().multiplyMatrices(T(x, S - (i & 1 ? 0.28 : 0.57), z, (d - 90) * Math.PI / 180), new THREE.Matrix4().makeRotationZ(i & 1 ? Math.PI : 0))); } }
+    { const p = [], uv = [], ix = [], n = 40, m = 20; for (let j = 0; j <= m; j++) { const t = Math.sin(j / m * Math.PI / 2), r = 1 - t; for (let i = 0; i <= n; i++) { const [x, z] = at(R * r, i / n * 180), y = S + DH * prof(r); p.push(x, y, z); uv.push(x / (R * 1.56) + 0.5, (y - S) / (DH * 0.9) + 0.04); } } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; ix.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); } b.add(raw(p, uv, ix), M.mural, null, 2 / 255); }
+    const f = W([-P.w, P.apV], [P.w, P.apV]), hw = 4.25, H = 6.1; b.add(f.panel(AS, TOP, { notch: [{ s: P.w, w: hw * 2 + 0.14, S: AS, H: H + 0.08 }] }), M.mural); for (const e of sides) for (const d of [0, 1, 2]) shaft(b, e * (4.42 + d * 0.2), P.apV + 0.14 - d * 0.04, 0.095, F, AS, { ch: 0.85, lite: lite || d === 1 });
+    b.add(f.sweepArch(P.w, hw, AS, H, [[-0.3, -0.3], [-0.3, 0], [0.12, 0], [0.24, -0.03], [0.29, -0.09], [0.25, -0.15], [0.29, -0.2], [0.2, -0.23], [0.16, -0.24], [0.16, -0.63], [0.2, -0.64], [0.29, -0.68], [0.33, -0.75], [0.28, -0.82], [0.1, -0.86], [0, -0.9]], 0, null, 26), M.band);
+    if (!lite) { const ln = f.archLine(P.w, hw + 0.44, AS, H + 0.44, 0.17, 26), lf = [leafGeo(0.17, 0.27, 0.07), leafGeo(0.13, 0.2, 0.09)]; for (let i = 0; i + 1 < ln.length; i++) for (const e of [0, 0.5]) { const q = V().lerpVectors(ln[i], ln[i + 1], e), a = Math.atan2(ln[i + 1].y - ln[i].y, ln[i + 1].x - ln[i].x); for (const [k, da, o] of [[0, 0.75, -0.04], [0, 2.4, 0.04], [1, 1.57, -0.12], [1, -1.57, 0.12]]) b.add(lf[k], M.gold, new THREE.Matrix4().multiplyMatrices(T(q.x - Math.sin(a) * o, q.y + Math.cos(a) * o, q.z), new THREE.Matrix4().makeRotationZ(a + da - 1.57))); } }
+    bay(0, (P.apV - 5.85 + P.amb) / 2, P.wo, (P.apV - 5.85 - P.amb) / 2, P.arcS, P.ailH, M.sky, 0.8); { const sh = new THREE.Shape([new THREE.Vector2(-5.8, 0), new THREE.Vector2(-5.8, 5.9), new THREE.Vector2(5.8, 5.9), new THREE.Vector2(5.8, 0)]); for (let i = 0; i <= 16; i++) sh.lineTo(Math.cos(i / 16 * Math.PI) * 5.75, Math.sin(i / 16 * Math.PI) * 5.75); b.add(new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2), M.wall, new THREE.Matrix4().makeScale(1, 1, -1).setPosition(0, 11.9, P.apV)); }
+    const w = W([-P.wo - 0.1, P.amb], [P.wo + 0.1, P.amb]), c = w.L / 2; wall(w, 12.7, { notch: [{ s: c, w: P.lady.open * 2, S: 7.2, H: 3.9 }] }, M.wall); arcade(w, c, P.lady.open, 7.2, 3.9, F, 0.9); for (const s of sides) shaft(b, s * (P.lady.open - 0.12), P.amb + 0.1, 0.13, F, 7.25, { ch: 0.45, lite });
   }
   await tick();
   { // ---- Lady Chapel
-    const L = P.lady, r = ladyEnd(), vm = (L.v0 + L.vc) / 2; bay(0, vm, L.w, (L.v0 - L.vc) / 2, L.S, L.H, M.sky, 0.9); polyVault([0, L.vc + 0.01], r, L.S, L.H, M.sky, 0.9); b.add(ribLine([-L.w, L.vc], [L.w, L.vc], L.S, L.H, 1.2, 22), M.ribGold);
-    const front = W([L.w, L.v0], [-L.w, L.v0]); b.add(front.panel(F, 12.4, { notch: [{ s: L.w, w: L.open * 2, S: 7.2, H: 3.9 }] }), M.chapel);
-    for (const s of sides) { const w = s > 0 ? W([L.w, L.vc], [L.w, L.v0]) : W([-L.w, L.v0], [-L.w, L.vc]); b.add(w.panel(F, 12.4, { holes: [oneLight(w, w.L / 2, 3.4, 8.2, 2.1, 0.68, [['b' + (s > 0 ? 5 : 0), 5.0, 0.92]], s < 0)] }), M.chapel); }
-    for (let i = 0; i < 5; i++) { const w = W(r[i + 1], r[i]); b.add(w.panel(F, 12.4, { holes: [oneLight(w, w.L / 2, i === 2 ? 5.2 : 3.4, 8.2, 2.0, 0.66, [['b' + [2, 4, 1, 3, 0][i], i === 2 ? 3.4 : 5.0, i === 2 ? 0.66 : 0.92]], i >= 3)] }), M.chapel); if (i) shaft(b, r[i][0] * 0.985, L.vc + (r[i][1] - L.vc) * 0.985, 0.09, F, L.S, { ch: 0.4, lite }); }
+    const L = P.lady, r = ladyEnd(), vm = (L.v0 + L.vc) / 2; bay(0, vm, L.w, (L.v0 - L.vc) / 2, L.S, L.H, M.sky, 0.9); polyVault([0, L.vc + 0.01], r, L.S, L.H, M.sky, 0.9); b.add(ribLine([-L.w, L.vc], [L.w, L.vc], L.S, L.H, 1.2, 22), M.rib);
+    const front = W([L.w, L.v0], [-L.w, L.v0]); wall(front, 12.4, { notch: [{ s: L.w, w: L.open * 2, S: 7.2, H: 3.9 }] }, M.chapel);
+    for (const s of sides) { const w = s > 0 ? W([L.w, L.vc], [L.w, L.v0]) : W([-L.w, L.v0], [-L.w, L.vc]); wall(w, 12.4, { holes: [oneLight(w, w.L / 2, 3.4, 8.2, 2.1, 0.68, [['b' + (s > 0 ? 5 : 0), 5.0, 0.92]], s < 0)] }, M.chapel); }
+    for (let i = 0; i < 5; i++) { const w = W(r[i + 1], r[i]); wall(w, 12.4, { holes: [oneLight(w, w.L / 2, i === 2 ? 5.2 : 3.4, 8.2, 2.0, 0.66, [['b' + [2, 4, 1, 3, 0][i], i === 2 ? 3.4 : 5.0, i === 2 ? 0.66 : 0.92]], i >= 3)] }, M.chapel); if (i) shaft(b, r[i][0] * 0.985, L.vc + (r[i][1] - L.vc) * 0.985, 0.09, F, L.S, { ch: 0.4, lite }); }
     // baroque altar: twisted columns, broken pediment, the Madonna between them
     const z = -26.6, y = F; b.add(box(4.4, 0.16, 2.6), M.white, T(0, y + 0.08, z + 0.1)); b.add(box(3.8, 0.16, 2.0), M.white, T(0, y + 0.24, z)); b.add(box(2.9, 0.95, 0.8), M.white, T(0, y + 0.8, z + 0.1)); b.add(box(3.1, 0.07, 0.95), M.white, T(0, y + 1.3, z + 0.1)); b.add(box(3.4, 1.4, 0.4), M.white, T(0, y + 1.0, z - 0.45));
     for (const s of sides) { const p = [], ix = [], n = 40, m = 14; for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { const t = j / n, a = i / m * Math.PI * 2, tw = t * Math.PI * 7, e = 0.035; p.push(Math.cos(tw) * e + Math.cos(a) * 0.1, t * 1.9, Math.sin(tw) * e + Math.sin(a) * 0.1); } for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, c = a + m + 1; ix.push(a, c, a + 1, a + 1, c, c + 1); }
@@ -228,38 +244,51 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   }
   await tick();
   { // ---- south front: organ gallery, vestibule
-    const w = W([P.w, 42.2], [-P.w, 42.2]), G = P.gal; b.add(w.panel(F, TOP, { notch: [{ s: P.w, w: 3.2, S: 4.4, H: 1.3 }] }), M.wall); arcade(w, P.w, 1.6, 4.4, 1.3, F, 0.5);
+    const w = W([P.w, 42.2], [-P.w, 42.2]), G = P.gal; wall(w, TOP, { notch: [{ s: P.w, w: 3.2, S: 4.4, H: 1.3 }] }, M.wall); arcade(w, P.w, 1.6, 4.4, 1.3, F, 0.5);
     b.add(box(P.w * 2, 0.3, 42.2 - G.v), M.oak, T(0, G.y + 0.15, (42.2 + G.v) / 2)); for (let i = 0; i < 9; i++) b.add(box(0.16, 0.22, 42.2 - G.v), M.dark, T(-4.4 + i * 1.1, G.y - 0.1, (42.2 + G.v) / 2)); b.add(box(P.w * 2, 0.42, 0.3), M.dark, T(0, G.y - 0.05, G.v + 0.15));
     const f = W([P.w, G.v], [-P.w, G.v]); b.add(box(P.w * 2, 0.14, 0.24), M.oak, T(0, G.y + 1.42, G.v)); b.add(box(P.w * 2, 0.12, 0.2), M.oak, T(0, G.y + 0.36, G.v)); b.add(box(P.w * 2, 1.0, 0.05), M.dark, T(0, G.y + 0.9, G.v + 0.06));
     for (let i = 0; i < 20; i++) { const s = 0.245 + i * 0.49; b.add(f.sweepArch(s, 0.2, G.y + 0.95, 0.3, [[-0.035, -0.02], [-0.02, 0.03], [0.03, 0.03], [0.045, -0.02]], 0.02, G.y + 0.42, 5), M.oak); b.add(new THREE.OctahedronGeometry(0.05, 0), M.gold, T(4.9 - s, G.y + 1.3, G.v - 0.05)); }
     for (const s of sides) { b.add(ribLine([s * P.w, G.v + 0.2], [s * 1.7, G.v + 0.2], 4.2, 1.5, 0.9, 12), M.oak); shaft(b, s * 1.75, G.v + 0.25, 0.1, F, G.y - 0.2, { ch: 0.35, lite, mat: M.oak }); }
     organ(b);
-    const q = P.vest, c = (q.v0 + q.v1) / 2, hv = (q.v1 - q.v0) / 2; bay(0, c, q.w, hv, 4.6, 2.4, M.sky, 0.8);
-    for (const s of sides) b.add((s > 0 ? W([q.w, q.v0], [q.w, q.v1]) : W([-q.w, q.v1], [-q.w, q.v0])).panel(F, 7.1), M.wall); b.add(W([-q.w, q.v0], [q.w, q.v0]).panel(F, 7.1, { notch: [{ s: q.w, w: 3.2, S: 4.4, H: 1.3 }] }), M.wall); b.add(W([q.w, q.v1], [-q.w, q.v1]).panel(F, 7.1, { notch: [{ s: q.w, w: P.door.w * 2, S: P.door.top, H: 0 }] }), M.wall);
-    for (const [u, z] of [[-1.55, 42.55], [1.55, 42.55]]) b.add(box(0.12, 5.2, 0.8), M.wall, T(u * 1.06, F + 2.6, z)); lamps.push([0, 4.5, 45.3, 2.2, 0.8]);
+    const q = P.vest, c = (q.v0 + q.v1) / 2, hv = (q.v1 - q.v0) / 2, S = 6.5, H = 2.9; bay(0, c, q.w, hv, S, H, M.sky, 0.8);
+    for (const s of sides) { const sw = s > 0 ? W([q.w, q.v0], [q.w, q.v1]) : W([-q.w, q.v1], [-q.w, q.v0]); wall(sw, 9.5); for (const v of [q.v0 + 0.12, q.v1 - 0.12]) shaft(b, s * (q.w - 0.1), v, 0.09, F, S, { ch: 0.75, lite });
+      // gabled cupboards against the side walls
+      const m = sw.L / 2; b.add(sw.sweepArch(m, 0.62, F + 1.75, 0.85, [[-0.06, -0.1], [0.12, -0.1], [0.16, -0.04], [0.1, 0.04], [-0.06, 0.03]], 0.03, F, 6), M.darkv); b.add(new THREE.ShapeGeometry(new THREE.Shape(outline(0.62, F, F + 1.75, 0.85, 6).map(([x, y]) => new THREE.Vector2(x + m, y)))).translate(0, 0, 0.06).applyMatrix4(sw.m), M.honey); for (const x of [-0.45, -0.15, 0.15, 0.45]) b.add(sw.sweepArch(m + x, 0.12, F + 1.65, 0.2, [[-0.02, -0.02], [0, 0.03], [0.025, -0.02]], 0.07, F + 0.95, 5), M.darkv); b.add(box(0.6, 0.95, 1.3), M.darkv, T(s * (q.w - 0.32), F + 0.475, c)); b.add(box(0.68, 0.05, 1.38), M.dark, T(s * (q.w - 0.32), F + 0.97, c)); }
+    wall(W([-q.w, q.v0], [q.w, q.v0]), 9.5, { notch: [{ s: q.w, w: 3.2, S: 4.4, H: 1.3 }] }); // and the wall of the doors: a wide pointed frame of dark wood
+    const dw = W([q.w, q.v1], [-q.w, q.v1]); wall(dw, 9.5, { notch: [{ s: q.w, w: DOOR.hw * 2 + 0.06, S: DOOR.spring, H: DOOR.rise + 0.05 }] });
+    b.add(dw.sweepArch(q.w, DOOR.hw, DOOR.spring, DOOR.rise, [[-0.12, 0], [0.1, 0], [0.1, -0.05], [0.14, -0.07], [0.17, -0.12], [0.13, -0.15], [0.19, -0.17], [0.22, -0.22], [0.17, -0.26], [0.2, -0.29], [0.18, -0.34], [0.1, -0.37], [0.0, -0.38]], 0, F, 14), { ...M.darkv, c: [0.055, 0.026, 0.016] }); b.add(box(3.0, 0.05, 0.2), M.brass, T(0, F + 0.02, 47.72));
+    for (const u of sides) for (let i = 0; i < 2; i++) b.add(box(0.34, 0.05, 0.1), M.brass, T(u * 2.1, F + 0.003, 45 + i * 1.6)); // floor registers
+    for (const [u, z] of [[-1.55, 42.55], [1.55, 42.55]]) b.add(box(0.12, 5.2, 0.8), M.wall, T(u * 1.06, F + 2.6, z)); lamps.push([0, 7.0, 44.2, 1.3, 0.5]);
     // the font, just inside
-    b.add(octa(0.75, 0.16), M.white, T(0, F, 37.2)); b.add(lathe([[0.36, 0.16], [0.3, 0.24], [0.16, 0.34], [0.15, 0.66], [0.3, 0.78], [0.46, 0.9], [0.48, 1.08], [0.42, 1.1], [0.38, 1.0], [0, 0.96]], 24), M.white, T(0, F, 37.2)); b.add(lathe([[0.4, 1.09], [0.36, 1.2], [0.12, 1.42], [0.05, 1.6], [0.08, 1.66], [0, 1.74]], 16), M.brass, T(0, F, 37.2));
+    b.add(octa(0.75, 0.14), M.white, T(0, F, 37.2)); b.add(octa(0.5, 0.1), M.white, T(0, F + 0.14, 37.2)); b.add(lathe([[0.26, 0.24], [0.2, 0.3], [0.12, 0.38], [0.12, 0.62], [0.24, 0.72], [0.38, 0.82], [0.4, 0.96], [0.35, 0.98], [0.32, 0.9], [0, 0.88]], 24), M.white, T(0, F, 37.2)); b.add(lathe([[0.34, 0.97], [0.31, 1.03], [0.1, 1.12], [0.035, 1.19], [0.05, 1.23], [0, 1.28]], 20), M.brass, T(0, F, 37.2));
   }
   await tick();
-  { // ---- sanctuary
-    for (const [i, u, v0, v1] of [[0, 4.3, 5.6, 10.2], [1, 4.0, 5.2, 9.7], [2, 3.7, 4.8, 9.2]]) b.add(box(u * 2, 0.15, v1 - v0 + 10), M.white, T(0, F + 0.075 + i * 0.15, (v1 + v0) / 2 - 5));
-    const y = F + 0.45; b.add(box(2.5, 0.1, 1.15), M.oak, T(0, y + 0.95, 7.75)); b.add(box(2.55, 0.012, 0.7), M.linen, T(0, y + 1.007, 7.75)); b.add(box(0.7, 0.45, 0.012), M.linen, T(0, y + 0.78, 8.33)); // the altar of sacrifice, of carved oak
-    for (const v of [7.3, 8.2]) { const w = v > 8 ? W([-1.12, v], [1.12, v]) : W([1.12, v], [-1.12, v]); b.add(w.panel(y, y + 0.9), M.oak); for (let i = 0; i < 4; i++) { b.add(w.sweepArch(0.28 + i * 0.56, 0.22, y + 0.5, 0.26, [[-0.03, -0.03], [-0.02, 0.035], [0.03, 0.035], [0.05, -0.03]], 0.02, y + 0.1, 6), M.blond); } }
-    for (const s of sides) { b.add((s > 0 ? W([1.12, 7.3], [1.12, 8.2]) : W([-1.12, 8.2], [-1.12, 7.3])).panel(y, y + 0.9), M.oak); for (const u of [0.85, 1.6]) candle(b, flames, s * u, u > 1 ? y : y + 1.01, 7.75, 0.34, 0.03, u > 1 ? 1.15 : 0.16); }
+  { // ---- sanctuary: three polished wooden steps to a floor of red-brown marble
+    for (const [i, u, v0, v1] of [[0, 4.3, 5.6, 10.2], [1, 4.0, 5.2, 9.7], [2, 3.7, 4.8, 9.2]]) { const z = (v1 + v0) / 2 - 5, d = v1 - v0 + 10; b.add(box(u * 2, 0.115, d), M.step, T(0, F + 0.0575 + i * 0.15, z)); b.add(box(u * 2 + 0.05, 0.035, d + 0.05), M.step, T(0, F + 0.1325 + i * 0.15, z)); }
+    const y = F + 0.455, cz = 7.55; b.add(box(6.9, 0.01, 13.9), M.red2, T(0, F + 0.452, 1.95));
+    b.add(box(2.6, 0.8, 0.86), M.darkv, T(0, y + 0.4, cz)); b.add(box(2.72, 0.12, 0.98), M.dark, T(0, y + 0.06, cz)); b.add(box(2.72, 0.05, 0.98), M.dark, T(0, y + 0.8, cz)); b.add(box(3.05, 0.17, 1.22), M.brown, T(0, y + 0.91, cz)); b.add(box(1.9, 0.008, 0.6), M.linen, T(0, y + 1.0, cz));
+    const foilPanel = (m, w) => { const at = (x, q, d) => new THREE.Matrix4().multiplyMatrices(m, T(x, q, d)); b.add(box(w, w, 0.02), M.gild, at(0, 0, 0)); for (const e of [-1, 1]) { b.add(box(w + 0.05, 0.035, 0.05), M.gold, at(0, e * w / 2, 0.01)); b.add(box(0.035, w + 0.05, 0.05), M.gold, at(e * w / 2, 0, 0.01)); }
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, t = new THREE.TorusGeometry(w * 0.17, w * 0.032, 5, lite ? 8 : 14, Math.PI * 1.35); t.rotateZ(-Math.PI * 0.675); b.add(t, M.gold, new THREE.Matrix4().multiplyMatrices(at(Math.cos(a) * w * 0.19, Math.sin(a) * w * 0.19, 0.02), new THREE.Matrix4().makeRotationZ(a))); b.add(box(w * 0.3, w * 0.07, 0.03), M.gold, new THREE.Matrix4().multiplyMatrices(at(Math.cos(a) * w * 0.13, Math.sin(a) * w * 0.13, 0.015), new THREE.Matrix4().makeRotationZ(a))); for (const e of [-0.42, 0, 0.42]) { const t = a + 0.785 + e * 0.8, g = new THREE.OctahedronGeometry(w * 0.05, 0); b.add(g, M.gold, new THREE.Matrix4().multiplyMatrices(at(Math.cos(t) * w * (e ? 0.47 : 0.53), Math.sin(t) * w * (e ? 0.47 : 0.53), 0.012), new THREE.Matrix4().makeRotationZ(t).scale(V(1.9, 0.8, 0.5)))); } } };
+    for (let i = 0; i < 4; i++) { foilPanel(T(-0.96 + i * 0.64, y + 0.43, cz + 0.445), 0.52); foilPanel(T(-0.96 + i * 0.64, y + 0.43, cz - 0.445, Math.PI), 0.52); } for (const e of sides) foilPanel(T(e * 1.315, y + 0.43, cz, e * Math.PI / 2), 0.52);
+    for (const e of sides) { const x = e * 1.92; b.add(box(0.42, 0.1, 0.42), M.step, T(x, y + 0.05, cz + 0.2)); b.add(box(0.34, 0.1, 0.34), M.step, T(x, y + 0.15, cz + 0.2)); b.add(box(0.22, 0.86, 0.22), M.darkv, T(x, y + 0.63, cz + 0.2)); b.add(box(0.32, 0.07, 0.32), M.dark, T(x, y + 1.09, cz + 0.2)); for (const d of [-0.075, 0.075]) candle(b, flames, x + d, y + 1.125, cz + 0.2 + d * 0.7, 0.26 + d, 0.034, 0.12); }
+    { // sanctuary lamp: red glass over a gilded bowl, on a long chain
+      const x = 0, z = -2.2, h = 6.7; b.add(lathe([[0, 0], [0.03, 0.03], [0.05, 0.1], [0.03, 0.14], [0.12, 0.2], [0.27, 0.32], [0.3, 0.4], [0.27, 0.42], [0.2, 0.36], [0, 0.34]], 18), M.gold, T(x, h, z)); b.add(lathe([[0.05, 0.34], [0.07, 0.36], [0.07, 0.4], [0.1, 0.46], [0.1, 0.5]], 12), M.gold, T(x, h, z)); b.add(lathe([[0.085, 0.5], [0.095, 0.56], [0.095, 0.88], [0.1, 0.92]], 14), M.ember, T(x, h, z));
+      for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5, A = V(x + Math.cos(a) * 0.29, h + 0.4, z + Math.sin(a) * 0.29), B = V(x, h + 2.7, z); b.add(new THREE.TorusGeometry(0.05, 0.012, 5, 10), M.gold, T(A.x, A.y + 0.05, A.z, -a)); for (let q = 0; q < 14; q++) { const t = V().lerpVectors(A, B, (q + 0.5) / 14); b.add(new THREE.OctahedronGeometry(0.018, 0), q % 3 ? M.tin : M.gold, T(t.x, t.y, t.z, 0, [1, 3.4, 1])); } } b.add(lathe([[0, 2.6], [0.05, 2.66], [0.1, 2.72], [0.03, 2.8], [0.008, 2.85], [0.008, 9.6]], 8), M.gold, T(x, h, z)); }
     // ambo, chairs, umbraculum
-    b.add(box(0.8, 1.1, 0.6), M.oak, T(-2.7, y + 0.55, 3.65)); b.add(box(0.9, 0.05, 0.6), M.oak, new THREE.Matrix4().multiplyMatrices(T(-2.7, y + 1.2, 3.62), new THREE.Matrix4().makeRotationX(-0.35)));
-    for (const x of [2.2, 2.95, 3.0]) { const v = x > 2.96 ? 0.4 : 1.6; b.add(box(0.6, 0.45, 0.55), M.oak, T(x, y + 0.23, v)); b.add(box(0.6, 1.0, 0.08), M.dark, T(x, y + 0.95, v - 0.27)); b.add(box(0.54, 0.05, 0.5), M.red, T(x, y + 0.48, v)); }
-    b.add(lathe([[0.03, 0], [0.03, 2.5]], 8), M.gold, T(-3.0, y, -1.5)); { const p = [], ix = [], uv = [], n = 24; for (let j = 0; j <= 6; j++) for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, t = j / 6, r = 0.62 * Math.sin(t * 1.35) * (1 - 0.04 * Math.cos(a * 12) * t); p.push(Math.cos(a) * r, 2.75 - t * t * 0.75, Math.sin(a) * r); uv.push(i / n * 12, t); } for (let j = 0; j < 6; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, c = a + n + 1; ix.push(a, a + 1, c, a + 1, c + 1, c); } b.add(raw(p, uv, ix), M.umbra, T(-3.0, y, -1.5)); }
+    b.add(box(0.8, 1.1, 0.6), M.darkv, T(-2.7, y + 0.55, 3.65)); b.add(box(0.9, 0.05, 0.6), M.dark, new THREE.Matrix4().multiplyMatrices(T(-2.7, y + 1.2, 3.62), new THREE.Matrix4().makeRotationX(-0.35)));
+    for (let i = 0; i < 6; i++) { const x = -3.2 + (i % 3) * 0.62 + (i > 2 ? 5.15 : 0), v = -2.6; for (const e of [-1, 1]) for (const q of [-0.2, 0.2]) b.add(box(0.035, q < 0 ? 0.95 : 0.44, 0.035), M.darkv, T(x + e * 0.24, y + (q < 0 ? 0.475 : 0.22), v + q)); b.add(box(0.5, 0.09, 0.48), M.linen, T(x, y + 0.46, v)); b.add(box(0.48, 0.42, 0.07), M.linen, T(x, y + 0.8, v - 0.19)); }
+    b.add(lathe([[0.03, 0], [0.03, 2.5]], 8), M.gold, T(6.7, F, -4.2)); { const p = [], ix = [], uv = [], n = 24; for (let j = 0; j <= 6; j++) for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, t = j / 6, r = 0.62 * Math.sin(t * 1.35) * (1 - 0.04 * Math.cos(a * 12) * t); p.push(Math.cos(a) * r, 2.75 - t * t * 0.75, Math.sin(a) * r); uv.push(i / n * 12, t); } for (let j = 0; j < 6; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, c = a + n + 1; ix.push(a, a + 1, c, a + 1, c + 1, c); } b.add(raw(p, uv, ix), M.umbra, T(6.7, F, -4.2)); }
     highAltar(b, st, flames);
   }
   await tick();
-  // ---- floor (tile), with the walks of a church marked in darker bands by the shader
-  b.add(new THREE.PlaneGeometry(36, 78.25).rotateX(-Math.PI / 2), M.tile, T(0, F, 8.625));
+  // ---- slate floor, and the runner inside the doors
+  b.add(new THREE.PlaneGeometry(36, 78.25).rotateX(-Math.PI / 2), M.tile, T(0, F, 8.625)); b.add(box(RUNNER.w, 0.012, RUNNER.v1 - RUNNER.v0), M.mat, T(0, F + 0.006, (RUNNER.v0 + RUNNER.v1) / 2));
   // votive stands at the transept corners and before the Lady Chapel
   const cups = [];
   for (const [u, v, r] of [[-8.6, 7.0, Math.PI / 2], [8.6, 7.0, -Math.PI / 2], [-6.6, -15.0, 0], [6.6, -15.0, 0]]) { const m = T(u, F, v, r); for (let t = 0; t < 4; t++) { b.add(box(1.5, 0.025, 0.14), M.iron, new THREE.Matrix4().multiplyMatrices(m, T(0, 0.72 + t * 0.1, 0.2 - t * 0.15))); for (let i = 0; i < 12; i++) { const q = V(-0.66 + i * 0.12, 0.735 + t * 0.1, 0.2 - t * 0.15).applyMatrix4(m), h = Math.sin(i * 12.9 + t * 78.2 + u) * 43758.5; cups.push([q.x, q.y, q.z, (h - Math.floor(h)) < 0.66 ? 1 : 0]); } } for (const x of [-0.7, 0.7]) b.add(box(0.035, 0.75, 0.4), M.iron, new THREE.Matrix4().multiplyMatrices(m, T(x, 0.375, 0))); }
-  for (const [i, v] of WIN.entries()) for (const s of sides) if (i < 4) lamps.push([s * 3.6, 7.4, v, 5.2, 1]);
-  for (const s of sides) { lamps.push([s * 8.2, 7.6, 12, 6, 1], [s * 13.4, 7.6, 12, 6, 1], [s * 7.45, 6.8, 3.35, 4.2, 0.8], [s * 7.45, 6.8, -9.1, 4.2, 0.8], [s * 3.4, 8.2, -2.6, 5.0, 1]); }
+  for (const [i, v] of WIN.entries()) for (const s of sides) if (i < 4) for (const [e, h, d] of [[0, 0, 0], [0.32, 0.55, 0.3], [-0.05, 1.1, -0.34]]) lamps.push([s * (3.95 + e), 6.3 + h, v - 2.5 + d, 6.4 - h, 0.42]);
+  const hang = (u, y, v, l, k) => { for (const [e, h, d] of [[0, 0, 0], [0.3, 0.5, 0.24], [-0.1, 0.95, -0.3]]) lamps.push([u + e, y + h, v + d, l - h, k * 0.42]); };
+  for (const s of sides) { hang(s * 6.9, 7.0, 15.6, 6.6, 1); hang(s * 13.4, 7.6, 12, 6, 1); lamps.push([s * 7.45, 6.8, 3.35, 4.2, 0.6], [s * 7.45, 6.8, -9.1, 4.2, 0.6]); hang(s * 3.9, 6.6, 3.4, 6.6, 1); for (const v of [-8.6, -10.2]) lamps.push([s * 2.0, 6.0, v, 4.5, 0.2]); }
 
   function picture(w, s, y, pw, ph, name, archd = false) { // gilt frame round a painting; (s, y) is its middle
     const g = new THREE.PlaneGeometry(pw, ph), u = g.attributes.uv, r = atlas[name]; for (let i = 0; i < 4; i++) u.setXY(i, r[0] + (r[2] - r[0]) * u.getX(i), r[1] + (r[3] - r[1]) * u.getY(i));
@@ -267,7 +296,14 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
     for (const x of [-1, 1]) b.add(box(0.09, ph + 0.18, 0.12), m, new THREE.Matrix4().multiplyMatrices(w.m, T(s + x * (pw / 2 + 0.045), y, 0.05))); for (const q of [-1, 1]) b.add(box(pw + 0.18, 0.09, 0.12), m, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y + q * (ph / 2 + 0.045), 0.05))); void f;
     if (archd) { gable(b, w, s, pw + 0.3, y + ph / 2 + 0.1, pw * 0.7, 0.05); for (const x of [-1, 1]) { const q = w.at(s + x * (pw / 2 + 0.12), y - ph / 2, 0.06); pinnacle(b, q.x, q.y, q.z, 0.09, ph + 0.75, M.gold, 2); } }
   }
-  function station(w, s, i) { const n = ['p1', 'p3', 'p2', 'p5', 'p4'][i % 5]; picture(w, s, 2.42, n === 'p4' ? 0.72 : 0.78, 1.12, n); gable(b, w, s, 1.0, 3.0, 0.32, 0.07, M.oak); }
+  function station(w, s, i) { // dark gabled frame between two small buttresses, a cross on every point
+    const n = ['p1', 'p3', 'p2', 'p5', 'p4'][i % 5], r = atlas[n], y = 3.35, at = (x, q, d) => new THREE.Matrix4().multiplyMatrices(w.m, T(s + x, q, d)), add = (g, m, x, q, d) => b.add(g, m, at(x, q, d));
+    const g = new THREE.ShapeGeometry(new THREE.Shape(outline(0.29, y - 0.6, y + 0.28, 0.34, 5).map(([x, q]) => new THREE.Vector2(x, q)))), u = g.attributes.uv, Q = g.attributes.position; for (let k = 0; k < u.count; k++) u.setXY(k, r[0] + (r[2] - r[0]) * (Q.getX(k) / 0.6 + 0.5), r[1] + (r[3] - r[1]) * ((Q.getY(k) - y + 0.6) / 1.22)); add(g, M.paint, 0, 0, 0.075);
+    add(box(0.76, 1.5, 0.06), M.darkv, 0, y - 0.05, 0.03); { const a = new THREE.Shape([[-0.38, y + 0.68], [0.38, y + 0.68], [0, y + 1.12]].map(([x, q]) => new THREE.Vector2(x, q))); add(new THREE.ShapeGeometry(a), M.darkv, 0, 0, 0.06); }
+    b.add(w.sweepArch(s, 0.3, y + 0.28, 0.35, [[-0.02, -0.05], [0.04, -0.04], [0.05, 0], [0.02, 0.02], [-0.02, 0.02]], 0.07, y - 0.62, 5), M.dark); gable(b, w, s, 0.8, y + 0.62, 0.5, 0.1, M.dark); add(box(0.84, 0.09, 0.17), M.dark, 0, y - 0.72, 0.07); add(box(0.7, 0.1, 0.1), M.dark, 0, y - 0.82, 0.05);
+    const cross = (x, q, k) => { add(box(0.028 * k, 0.3 * k, 0.028 * k), M.dark, x, q + 0.15 * k, 0.1); add(box(0.16 * k, 0.028 * k, 0.028 * k), M.dark, x, q + 0.2 * k, 0.1); };
+    for (const x of [-0.41, 0.41]) { add(box(0.085, 1.42, 0.13), M.darkv, x, y - 0.03, 0.065); add(prism(4, 0.075, 0.004, 0.3, 0), M.dark, x, y + 0.68, 0.07); for (const q of [-0.35, 0.2]) add(box(0.1, 0.02, 0.145), M.gold, x, y + q, 0.066); } cross(0, y + 1.1, 1);
+  }
   function door(w, dw, dh, big = false) { const s = w.L / 2; b.add(w.sweepArch(s, dw / 2 + 0.05, F + dh - 0.5, dw * 0.55, [[-0.05, -0.12], [0.1, -0.12], [0.12, 0], [0.05, 0.06], [-0.05, 0.05]], 0, F, 8), M.rib); const n = big ? 2 : 1, sh = new THREE.Shape(outline(dw / 2, F, F + dh - 0.5, dw * 0.55, 8).map(([x, y]) => new THREE.Vector2(x + s, y))); b.add(new THREE.ShapeGeometry(sh).applyMatrix4(w.m), M.dark, null); for (let q = 0; q < n * 2; q++) b.add(w.sweepArch(s + (q - n + 0.5) * dw / (n * 2), dw / (n * 4) - 0.06, F + dh - 0.95, 0.25, [[-0.02, -0.02], [0, 0.03], [0.02, -0.02]], 0.02, F + 0.25, 5), M.oak); }
   function sideAltar(u, v, ry, wd, name, k) { const m = T(u, F, v, ry), at = (x, y, z) => new THREE.Matrix4().multiplyMatrices(m, T(x, y, z)), d = 0.45; b.add(box(wd + 0.8, 0.14, 1.7), M.white, at(0, 0.07, 0.85)); b.add(box(wd, 0.9, 0.6), M.white, at(0, 0.59, d)); b.add(box(wd + 0.16, 0.07, 0.75), M.white, at(0, 1.07, d)); b.add(box(wd + 0.1, 0.02, 0.5), M.linen, at(0, 1.115, d + 0.05)); b.add(box(wd, 0.35, 0.28), M.white, at(0, 1.28, 0.2));
     const A = V(-wd / 2, 0, 0.2).applyMatrix4(m), B = V(wd / 2, 0, 0.2).applyMatrix4(m), w = new Wall([A.x, A.z], [B.x, B.z]); picture(w, wd / 2, F + 2.35, 0.95, 1.4, name, true); for (const x of [-1, 1]) { const q = V(x * wd * 0.38, 0, 0.2).applyMatrix4(m); if (!lite) st.push([q.x, F + 1.52, q.z, ry, 1.0, (k + x + 3) % 2 ? 1 : 0]); for (const e of [0.2, 0.42]) { const c = V(x * wd * e, 0, 0.52).applyMatrix4(m); candle(b, flames, c.x, F + 1.12, c.z, 0.22, 0.016, 0.3); } } }
@@ -276,12 +312,12 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
     b.add(box(3.1, 0.95, 0.85), M.white, T(0, Y + 0.475, z + 0.3)); b.add(box(3.3, 0.08, 1.0), M.white, T(0, Y + 0.99, z + 0.3)); const f = W([-1.55, z + 0.73], [1.55, z + 0.73]); for (let i = 0; i < 5; i++) { b.add(f.sweepArch(0.31 + i * 0.62, 0.23, Y + 0.55, 0.26, [[-0.03, -0.03], [-0.02, 0.04], [0.03, 0.04], [0.05, -0.03]], 0.02, Y + 0.08, 6), M.gold); if (i !== 2) b.add(new THREE.PlaneGeometry(0.4, 0.62), { ...M.metal, k: K.goldsky, c: [1, 1, 1], r: 0.4, m: 0.6 }, T(-1.24 + i * 0.62, Y + 0.42, z + 0.735)); }
     for (const [h, d] of [[0.28, 0.5], [0.52, 0.32]]) b.add(box(3.6, h, d), M.white, T(0, Y + 1.03 + h / 2, z - 0.05)); b.add(box(3.8, 2.6, 0.3), M.white, T(0, Y + 1.3, z - 0.35));
     // reredos: gilt arcade with angels, then the twelve-sided tabernacle tower
-    const w = W([-1.95, z - 0.18], [1.95, z - 0.18]); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = 1.95 + s * (0.78 + i * 0.44), hh = 1.95 - i * 0.22; b.add(w.sweepArch(x, 0.17, Y + 1.6 + hh * 0.42, 0.24, [[-0.03, -0.035], [-0.02, 0.03], [0.03, 0.03], [0.05, -0.035]], 0.05, Y + 1.56, 6), M.gold); b.add(new THREE.PlaneGeometry(0.36, hh * 0.55), { ...M.sky, r: 0.5 }, T(x - 1.95, Y + 1.56 + hh * 0.275, z - 0.175)); gable(b, w, x, 0.44, Y + 1.62 + hh * 0.5, 0.42, 0.07); pinnacle(b, x - 1.95 + s * 0.22, Y + 1.55, z - 0.12, 0.09, hh * 1.05, M.gold, 3); st.push([x - 1.95, Y + 1.57, z - 0.04, 0, 0.78, 1]); }
+    const w = W([-1.95, z - 0.18], [1.95, z - 0.18]); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = 1.95 + s * (0.78 + i * 0.44), hh = 1.15 - i * 0.13; b.add(w.sweepArch(x, 0.17, Y + 1.6 + hh * 0.42, 0.24, [[-0.03, -0.035], [-0.02, 0.03], [0.03, 0.03], [0.05, -0.035]], 0.05, Y + 1.56, 6), M.gold); b.add(new THREE.PlaneGeometry(0.36, hh * 0.55), { ...M.sky, r: 0.5 }, T(x - 1.95, Y + 1.56 + hh * 0.275, z - 0.175)); gable(b, w, x, 0.44, Y + 1.62 + hh * 0.5, 0.42, 0.07); pinnacle(b, x - 1.95 + s * 0.22, Y + 1.55, z - 0.12, 0.09, hh * 1.05, M.gold, 3); st.push([x - 1.95, Y + 1.57, z - 0.04, 0, 0.78, 1]); }
     b.add(box(3.9, 0.06, 0.36), M.gold, T(0, Y + 1.56, z - 0.15));
-    const tier = (r, y0, h, n, m) => { b.add(prism(n, r * 0.86, r * 0.86, h, y0, Math.PI / n), M.bronze, T(0, 0, z)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, wl = new Wall([Math.cos(a1) * r, z + Math.sin(a1) * r], [Math.cos(a0) * r, z + Math.sin(a0) * r]); b.add(lathe([[0.022, 0], [0.022, h * 0.62], [0.035, h * 0.66], [0.02, h * 0.7]], 7), m, T(Math.cos(a0) * r, y0, z + Math.sin(a0) * r)); b.add(wl.sweepArch(wl.L / 2, wl.L / 2 - 0.02, y0 + h * 0.62, wl.L * 0.55, [[-0.018, -0.02], [-0.01, 0.018], [0.02, 0.018], [0.03, -0.02]], 0, null, 5), m); gable(b, wl, wl.L / 2, wl.L, y0 + h * 0.74, wl.L * 0.95, 0.01, m); pinnacle(b, Math.cos(a0) * r, y0 + h * 0.7, z + Math.sin(a0) * r, 0.035 + r * 0.03, h * 0.75, m, 2); } b.add(prism(n, r * 1.1, r * 1.1, 0.05, y0 - 0.05, Math.PI / n), m, T(0, 0, z)); };
-    tier(0.62, Y + 1.62, 1.35, 12, M.gold); tier(0.42, Y + 3.15, 1.05, 12, M.gold); tier(0.25, Y + 4.35, 0.75, 6, M.gold); b.add(prism(6, 0.2, 0.01, 1.25, Y + 5.2, 0), M.gold, T(0, 0, z)); for (let i = 1; i < 7; i++) for (let a = 0; a < 6; a++) b.add(new THREE.OctahedronGeometry(0.03, 0), M.gold, T(Math.cos(a * Math.PI / 3) * 0.2 * (1 - i / 7.5), Y + 5.2 + i * 0.17, z + Math.sin(a * Math.PI / 3) * 0.2 * (1 - i / 7.5)));
-    b.add(new THREE.SphereGeometry(0.075, 14, 10), M.gold, T(0, Y + 6.5, z, 0, [1.7, 1, 0.9])); b.add(new THREE.SphereGeometry(0.045, 10, 8), M.gold, T(0.12, Y + 6.57, z)); b.add(box(0.018, 0.5, 0.018), M.gold, T(-0.02, Y + 6.75, z)); b.add(box(0.2, 0.018, 0.018), M.gold, T(-0.02, Y + 6.88, z)); // the Lamb with the cross
-    b.add(box(0.42, 0.7, 0.05), M.gold, T(0, Y + 1.95, z + 0.56)); b.add(box(0.03, 0.4, 0.03), M.bronze, T(0, Y + 1.98, z + 0.6)); b.add(box(0.22, 0.03, 0.03), M.bronze, T(0, Y + 2.05, z + 0.6));
+    const tier = (r, y0, h, n, m) => { b.add(prism(n, r * 0.86, r * 0.86, h, y0, Math.PI / n), M.gild, T(0, 0, z)); for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, wl = new Wall([Math.cos(a1) * r, z + Math.sin(a1) * r], [Math.cos(a0) * r, z + Math.sin(a0) * r]); b.add(lathe([[0.022, 0], [0.022, h * 0.62], [0.035, h * 0.66], [0.02, h * 0.7]], 7), m, T(Math.cos(a0) * r, y0, z + Math.sin(a0) * r)); b.add(wl.sweepArch(wl.L / 2, wl.L / 2 - 0.02, y0 + h * 0.62, wl.L * 0.55, [[-0.018, -0.02], [-0.01, 0.018], [0.02, 0.018], [0.03, -0.02]], 0, null, 5), m); gable(b, wl, wl.L / 2, wl.L, y0 + h * 0.74, wl.L * 0.95, 0.01, m); pinnacle(b, Math.cos(a0) * r, y0 + h * 0.7, z + Math.sin(a0) * r, 0.035 + r * 0.03, h * 0.75, m, 2); } b.add(prism(n, r * 1.1, r * 1.1, 0.05, y0 - 0.05, Math.PI / n), m, T(0, 0, z)); };
+    tier(0.84, Y + 1.62, 2.1, 12, M.gold); tier(0.6, Y + 4.0, 1.7, 12, M.gold); tier(0.37, Y + 5.95, 1.3, 6, M.gold); const sy = Y + 7.35; b.add(prism(6, 0.26, 0.012, 1.9, sy, 0), M.gold, T(0, 0, z)); for (let i = 1; i < 10; i++) for (let a = 0; a < 6; a++) b.add(new THREE.OctahedronGeometry(0.045, 0), M.gold, T(Math.cos(a * Math.PI / 3) * 0.27 * (1 - i / 10.5), sy + i * 0.18, z + Math.sin(a * Math.PI / 3) * 0.27 * (1 - i / 10.5)));
+    b.add(new THREE.SphereGeometry(0.06, 10, 8), M.gold, T(0, sy + 1.93, z)); b.add(box(0.024, 0.42, 0.024), M.gold, T(0, sy + 2.15, z)); b.add(box(0.22, 0.024, 0.024), M.gold, T(0, sy + 2.2, z));
+    b.add(box(0.42, 0.7, 0.05), M.gold, T(0, Y + 1.98, z + 0.72)); b.add(box(0.03, 0.4, 0.03), M.bronze, T(0, Y + 2.0, z + 0.76)); b.add(box(0.22, 0.03, 0.03), M.bronze, T(0, Y + 2.07, z + 0.76));
     for (const s of [-1, 1]) for (const x of [0.72, 1.12, 1.52]) candle(b, fl, s * x, Y + 1.3, z + 0.08, 0.42, 0.024, 0.62);
   }
   function organ(b) { // Gothic oak case in five towers, tin front pipes, gilt pipe shades
@@ -298,14 +334,13 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   // ---- repeated furniture
   const inst = [];
   const m4 = (l) => l.map((a) => (a.isMatrix4 ? a : T(...a)));
-  inst.push({ name: 'pier', geo: pierGeo(0.62, P.arcS, lite), m: m4([-1, 1].flatMap((s) => NAVE.slice(1, 5).map((v) => [s * 5.3, 0, v]))) });
-  inst.push({ name: 'pierX', geo: pierGeo(0.86, P.vS, lite, 1.25), m: m4([-1, 1].flatMap((s) => [17.45, 6.5].map((v) => [s * 5.3, 0, v]))) });
-  inst.push({ name: 'pierC', geo: pierGeo(0.62, P.arcS - 1, lite), m: m4([-1, 1].flatMap((s) => [0.6, P.apV].map((v) => [s * 5.3, 0, v]))) });
-  inst.push({ name: 'pierA', geo: pierGeo(0.42, 5.9, true, 0.7), m: m4(apse(5.3).slice(1, 5).map(([u, v]) => [u, 0, v])) });
-  for (const L of [3.3, 1.9, 4.0]) inst.push({ name: 'pew' + L, geo: pewGeo(L, lite), m: PEWS.filter((p) => p[2] === L).map(([u, v, , r]) => T(u, F, v, -r)) });
-  await tick(); const lg = lampGeo(); inst.push({ name: 'lamp', geo: lg.solid, m: m4(lamps.map(([x, y, z, , k]) => [x, y, z, 0, 0.9 + k * 0.5])) });
+  inst.push({ name: 'pier', geo: pierGeo(0.6, P.arcS, lite), m: m4([-1, 1].flatMap((s) => NAVE.slice(1, 5).map((v) => [s * 5.3, 0, v]))) });
+  inst.push({ name: 'pierX', geo: pierGeo(0.82, P.vS, lite, 12), m: m4([-1, 1].flatMap((s) => [17.45, 6.5].map((v) => [s * 5.3, 0, v]))) });
+  inst.push({ name: 'pierC', geo: pierGeo(0.6, P.arcS - 1, lite), m: m4([-1, 1].flatMap((s) => [0.6, P.apV].map((v) => [s * 5.3, 0, v]))) });
+  for (const L of new Set(PEWS.map((q) => q[2]))) inst.push({ name: 'pew' + L, geo: pewGeo(L, lite), m: PEWS.filter((p) => p[2] === L).map(([u, v, , r]) => T(u, F, v, -r)) });
+  await tick(); const lg = lampGeo(); inst.push({ name: 'lamp', geo: lg.solid, m: m4(lamps.map(([x, y, z, , k]) => [x, y, z, 0, 0.85 + k * 0.5])) });
   await tick(); const statues = []; { const mat = new THREE.MeshStandardMaterial(); for (const a of [0, 1]) { const l = st.filter((q) => q[5] === a); if (l.length) { const g = robedFigure(mat, { height: 1, arms: a ? 'pray' : 'open' }).children[0].geometry, q = new Mesher().add(g.index ? g : (g.setIndex([...Array(g.attributes.position.count).keys()]), g), a ? M.gold : M.white); statues.push({ geo: q.geometry(), m: l.map(([x, y, z, r, h]) => T(x, y, z, r, h)) }); } } }
   const chains = new Mesher(); for (const [x, y, z, l] of lamps) chains.add(lathe([[0.008, 0], [0.008, l]], 5), M.iron, T(x, y + 1.1, z));
   const gg = raw(glass.p, glass.u, glass.i, glass.n); gg.setAttribute('aG', new THREE.Float32BufferAttribute(glass.a, 2));
-  return { solid: b.geometry(), chains: chains.geometry(), glass: gg, inst, statues, lampGlow: { geo: lg.glow, m: m4(lamps.map(([x, y, z, , k]) => [x, y, z, 0, 0.9 + k * 0.5])) }, lamps, flames, cups };
+  return { solid: b.geometry(), chains: chains.geometry(), glass: gg, inst, statues, lampGlow: { geo: lg.glow, m: m4(lamps.map(([x, y, z, , k]) => [x, y, z, 0, 0.85 + k * 0.5])) }, lamps, flames, cups };
 }

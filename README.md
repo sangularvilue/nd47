@@ -41,7 +41,9 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   [The Metropolitan Museum of Art, Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) (CC0), not
   reproductions of the Basilica's own Carmel du Mans windows or Gregori murals: standing saints from Boppard 1440–46 (37.52.1–.6), Austrian
   panels 1340–50 (65.96.1–.2, 65.97.1–.4, 65.98, 68.224.4–.5), two fresco angels c. 1330, saints by Crivelli and others, and Passion
-  paintings (object pages 436745, 436054, 438691, 436982, 437065, 459087, 439977, 437202, 435817, 437035, 435733). Architecture, vault
+  paintings (object pages 436745, 436054, 438691, 436982, 437065, 459087, 439977, 437202, 435817, 437035, 435733). The painted
+  vaults and the aisle altarpiece use Carracci's Coronation of the Virgin (1971.155), Maulbertsch's Glorification of the Royal Hungarian
+  Saints (2007.28), Rubens's Coronation of the Virgin (1984.433.336) and Mengs's Vision of Saint Anthony (51.160), all CC0. Architecture, vault
   painting, altars, organ and pews are generated in code from the surveyed footprint and published descriptions. Rebuild the picture atlas
   with `tools/basilica/art.py` and the light bake with `tools/basilica/bake.sh`.
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0); the lawn and thatch layers are then replaced by the turf bake below. Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
