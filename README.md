@@ -86,6 +86,12 @@ doors found in the floor plans, entrance steps, benches, the Grotto candles and 
     node --expose-gc tools/test_engine.mjs    # doors, blocked doorways, walkers, steps, low frame rates; no browser
 
 Room doors stand where the floor plans leave a clean gap in a wall; which way they are hung is a guess.
+## Light and air
+- **Sun** (`src/shadows.js`): one 17 degree sun, three shadow cascades (two on phones), filtered by distance to the caster so shadows are crisp at the trunk and soft at the crown. Far cascades refresh every 2nd and 4th frame.
+- **Sunlit air** (`src/volume.js`, `src/atmosphere.js`): the view ray is marched through the shadow cascades at reduced resolution. Rays that cross both light and shade are weighted up, so this is tuned for the picture, not physically exact.
+- **Sky** (`src/sky.js`, `tools/sky`): a scattering atmosphere computed at start-up under cumulus and cirrus baked offline by `tools/sky/bake.sh`. The clouds are invented, and the environment map uses a generic lawn and tree line.
+- **Lens and film** (`src/lens.js`, `src/post.js`): glare, starburst and ghosts fade with the visible share of the sun; AgX-style film curve.
+- **Adaptive resolution** (`src/governor.js`): steps the render scale down below about 50 fps and back up when there is room. `?nogov` turns it off; `?norays`, `?noflare`, `?noao`, `?noatmo` switch off single effects.
 
 ## God Quad assets
 

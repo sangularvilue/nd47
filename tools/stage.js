@@ -1,6 +1,8 @@
 // Small test scene: real terrain, survey data, sky and sun, but only the named module(s). window.__stage.shot([x,h,y],[tx,th,ty],fov) renders a frame.
 import * as THREE from 'three';
-import { makeSky } from '../src/sky.js';
+import { makeSky, SUN } from '../src/sky.js';
+import { installSoftShadows } from '../src/shadows.js';
+import { OUTDOORS, useFilmToneMapping } from '../src/film.js';
 import { Terrain, TER } from '../src/terrain.js';
 import { buildExtras } from '../src/extras.js';
 import { makeTextures } from '../src/textures.js';
@@ -8,13 +10,14 @@ import { loadScans } from '../src/scans.js';
 import { createEngine } from '../src/engine.js';
 const q = new URLSearchParams(location.search), at = (p) => '../' + p;
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
-renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.46;
+renderer.setSize(innerWidth, innerHeight); useFilmToneMapping(renderer); // the campus film curve and exposure
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.append(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 30000);
 const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(73), THREE.MathUtils.degToRad(305));
-const sky = makeSky(scene, renderer, sunDir); scene.environment = sky.env; scene.environmentIntensity = 0.75;
-scene.add(new THREE.HemisphereLight(0x9db6d8, 0x5e4a30, 0.62));
-const sun = new THREE.DirectionalLight(0xffc58f, 4.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0002; scene.add(sun, sun.target);
+installSoftShadows(sunDir, q.get('q') || 'ultra', q.has('lite'));
+const sky = makeSky(scene, renderer, sunDir, { clouds: at('assets/tex/clouds.webp') }); await sky.ready; scene.environmentIntensity = OUTDOORS.env;
+scene.add(new THREE.HemisphereLight(OUTDOORS.sky, OUTDOORS.ground, OUTDOORS.hemi));
+const sun = new THREE.DirectionalLight(SUN.color, SUN.direct); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
 const T = makeTextures(); T.lite = false; T.scan = q.has('noscans') ? {} : await loadScans(renderer, () => {}, at('assets/tex/')).catch(() => ({}));
 const data = await (await fetch(at('data/campus.json'))).json();
 const bin = Uint8Array.from(atob(await (await fetch(at('data/dtm.b64.txt'))).text()), (c) => c.charCodeAt(0));
@@ -25,8 +28,8 @@ const extras = await buildExtras({ engine, scene, T, data, L: null, world: null,
 function lay(x, y, R = 70, n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i)) - 0.02); g.computeVertexNormals(); ground.geometry.dispose(); ground.geometry = g; ground.visible = !q.has('noground');
-  const c = new THREE.Vector3(x, TER.h(x, y), -y), S = +(q.get('sr') || 30), s = sun.shadow.camera; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 200); Object.assign(s, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 500 }); s.updateProjectionMatrix();
+  const c = new THREE.Vector3(x, TER.h(x, y), -y), S = +(q.get('sr') || 30), s = sun.shadow.camera; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 200); Object.assign(s, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 3400 }); s.updateProjectionMatrix(); sun.shadow.radius = 1 / (2 * S); sun.shadow.bias = -0.05 / 3400;
 }
 window.__stage = { engine, walk(x, y, vx, vy, sec) { who.x = x; who.y = y; for (let t = 0; t < sec; t += 1 / 60) { engine.move(vx, vy); engine.update(1 / 60, who); } return [who.x, who.y, engine.doors.list.map((d) => d.openness)]; }, scene, camera, renderer, extras, TER, THREE, sun, shot(e, t, fov = 50, steps = 3) {
   lay(t[0], t[2]); camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(e[0], TER.h(e[0], e[2]) + e[1], -e[2]); camera.lookAt(t[0], TER.h(t[0], t[2]) + t[1], -t[2]); camera.updateMatrixWorld();
-  for (let i = 0; i < steps; i++) extras.update(0.033, camera.position, { x: e[0], y: e[2] }); sky.update(0, camera.position); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };
+  for (let i = 0; i < steps; i++) extras.update(0.033, camera.position, { x: e[0], y: e[2] }); sky.update(0); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };
