@@ -495,5 +495,5 @@ function movePlayer(dt) {
 
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null;
-prefetch(LITE ? 'phone' : 'ultra');
+prefetch(LITE ? 'phone' : quality);
 init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
