@@ -33,7 +33,7 @@ float n3(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f);
 float fb(vec3 p) { return n3(p) * 0.54 + n3(p * 2.1 + 7.0) * 0.29 + n3(p * 4.4 + 3.0) * 0.17; }`;
 
 const PATTERN = `
-varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint; uniform vec4 uAng[14]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
+varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint, uScene; uniform vec4 uAng[15]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
 ${NOISE}${LIGHT}
 float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }
 float foil(vec2 p) { p = abs(p); if (p.y > p.x) p = p.yx; return length(p - vec2(0.17, 0.0)) - 0.135; }          // quatrefoil
@@ -50,7 +50,7 @@ vec3 clouds(vec3 p) { // dry fresco sky: ochre, grey and dull gold, drifting sid
 }
 void mural(vec3 p) {
   kAlb = clouds(p); kRough = 0.7; kMetal = 0.0; int i = int(vS.w + 0.5); vec2 a = vQ, da = dFdx(vQ), db = dFdy(vQ); if (i < 2 || i > 5 || a.x < 0.0 || a.y < 0.0 || a.x > 1.0 || a.y > 1.0) return;
-  vec4 r = uAng[i]; vec2 S = r.zw - r.xy; vec3 c = textureGrad(uPaint, r.xy + a * S, da * S, db * S).rgb; vec2 e = min(a, 1.0 - a); float n = fb(vec3(a * 7.0, 2.0)) * 0.12; kAlb = mix(kAlb, c, smoothstep(0.02, 0.17, e.x + n - 0.05) * smoothstep(0.02, 0.17, e.y + n - 0.05));
+  vec4 r = uAng[i]; vec2 S = r.zw - r.xy; vec3 c = i == 2 ? textureGrad(uScene, r.xy + a * S, da * S, db * S).rgb : textureGrad(uPaint, r.xy + a * S, da * S, db * S).rgb; vec2 e = min(a, 1.0 - a); float n = fb(vec3(a * 7.0, 2.0)) * 0.12; kAlb = mix(kAlb, c, smoothstep(0.02, 0.17, e.x + n - 0.05) * smoothstep(0.02, 0.17, e.y + n - 0.05));
 }
 void leafed(vec2 u) { // a gilded ground, stamped with a small diaper
   vec2 q = u / 0.17; q.x += mod(floor(q.y), 2.0) * 0.5; vec2 w = fwidth(q); float d = foil((fract(q) - 0.5) * 1.5), f = clamp(1.3 - max(w.x, w.y) * 1.6, 0.0, 1.0), s = mix(0.35, aa(d), f), m = fb(vec3(u * 2.3, 5.0));
@@ -58,7 +58,7 @@ void leafed(vec2 u) { // a gilded ground, stamped with a small diaper
 }
 void figure(int i, vec2 a, vec2 da, vec2 db, float flip) { // a painted group, uv 0..1 with v up
   if (a.x < 0.0 || a.y < 0.0 || a.x > 1.0 || a.y > 1.0) return; if (flip < 0.0) { a.x = 1.0 - a.x; da.x = -da.x; db.x = -db.x; }
-  vec4 r = uAng[i]; vec2 S = r.zw - r.xy; vec4 g = textureGrad(uPaint, r.xy + a * S, da * S, db * S); float o = smoothstep(0.15, 0.85, g.a); kAlb = mix(kAlb, g.rgb, o); kMetal *= 1.0 - o; kRough = mix(kRough, 0.7, o);
+  vec4 r = uAng[i]; vec2 S = r.zw - r.xy; vec4 g = i > 5 ? textureGrad(uScene, r.xy + a * S, da * S, db * S) : textureGrad(uPaint, r.xy + a * S, da * S, db * S); float o = smoothstep(0.3, 0.8, g.a); kAlb = mix(kAlb, g.rgb, o); kMetal *= 1.0 - o; kRough = mix(kRough, 0.7, o);
 }
 void surface(vec3 n) {
   float k = floor(vS.x + 0.5); kAlb = vT; kRough = vS.y / 255.0; kMetal = vS.z / 255.0; kH = 0.0; vec3 p = vL;
@@ -90,12 +90,8 @@ void surface(vec3 n) {
       vec2 q = vec2(t / 0.80, y / 0.86); vec2 c = fract(q) - 0.5, c2 = fract(q + 0.5) - 0.5; float d = min(foil(c * 0.86), max(length(c * vec2(1.0, 0.72)) - 0.26, -(abs(abs(c.x) - 0.15) - 0.02))), g = min(max(abs(c2.x) - 0.022, abs(c2.y) - 0.15), max(abs(c2.y) - 0.022, abs(c2.x) - 0.15)); g = min(g, length(vec2(abs(abs(c2.x) - abs(c2.y)), 0.0) + max(abs(c2.x), abs(c2.y)) - 0.045) - 0.03);
       kAlb = mix(kAlb * (0.92 + 0.12 * m), vec3(0.43, 0.41, 0.375), aa(d) * 0.85); float s = aa(g); kAlb = mix(kAlb, vec3(0.72, 0.49, 0.17), s); kMetal = s * 0.5; kH = n3(p * 21.0) * 0.0005; }
   } else if (k == 24.0) { // the rear chapel's ceiling: a cross borne by angels in golden light, ringed by groups on clouds
-    vec2 c = vec2(p.x, p.z + 22.1); float r = length(c * vec2(1.0, 0.72)), an = atan(c.y, c.x), ry = fb(vec3(an * 9.0, r * 0.5, 2.0)), rf = fb(vec3(cos(an) * 14.0, sin(an) * 14.0, r * 0.35)), l = smoothstep(4.6, 0.5, r + (rf - 0.5) * 1.6), cl = fb(vec3(c * vec2(1.1, 1.1), 7.0) + fb(vec3(c * 1.7, 1.0)) * 1.2);
-    kAlb = mix(vec3(0.36, 0.215, 0.075), vec3(0.80, 0.56, 0.21), l); kAlb = mix(kAlb, vec3(0.95, 0.88, 0.70), smoothstep(2.1, 0.4, r + (rf - 0.5) * 0.9)); kAlb *= 0.72 + 0.56 * rf; float rim = smoothstep(2.6, 0.2, vQ.y + (cl - 0.5) * 3.0); kAlb = mix(kAlb, mix(vec3(0.20, 0.145, 0.085), vec3(0.62, 0.50, 0.32), smoothstep(0.36, 0.66, cl)), rim * 0.85); { float t = abs(vQ.y - 1.95 - 0.35 * sin(vQ.x * 1.3)); kAlb = mix(kAlb, mix(vec3(0.34, 0.25, 0.14), vec3(0.72, 0.58, 0.36), smoothstep(0.35, 0.65, cl)), smoothstep(0.5, 0.1, t + (cl - 0.5) * 1.2) * 0.8); }
-    vec2 du = dFdx(vQ), dv = dFdy(vQ); { float w = 1.25, x = vQ.x + 0.5, i = floor(x / w); float j = h12(vec2(i, 9.0)), z = 1.0 + 0.45 * h12(vec2(i, 4.0)); if (j > 0.3) figure(10 + int(mod(floor(j * 40.0), 4.0)), vec2((fract(x / w) - 0.5) * w / z + 0.5, (vQ.y - 1.75 - j * 0.7) / z), du / z, dv / z, 1.0); }
-    { float w = 1.9, i = floor(vQ.x / w); figure(6 + int(mod(i * 3.0 + floor(i / 4.0), 4.0)), vec2((fract(vQ.x / w) - 0.5) * w / 1.8 + 0.5, (vQ.y - 0.12) / 1.8), du / 1.8, dv / 1.8, mod(floor(i / 4.0), 2.0) < 1.0 ? 1.0 : -1.0); }
-    vec2 dx = dFdx(c), dy = dFdy(c); for (int i = 0; i < 2; i++) { float sg = i == 0 ? 1.0 : -1.0; vec2 a = (c - vec2(-sg * 0.82, -0.35)) / vec2(1.45, 1.05) + 0.5; figure(i, a, dx / vec2(1.45, 1.05), dy / vec2(1.45, 1.05), 1.0); }
-    vec2 e = mat2(0.985, 0.174, -0.174, 0.985) * c; float b = min(max(abs(e.x) - 0.10, abs(e.y) - 1.25), max(abs(e.y - 0.55) - 0.10, abs(e.x) - 0.62)); kAlb = mix(kAlb, vec3(0.20, 0.085, 0.03) * (0.7 + 0.6 * fb(vec3(e * 9.0, 3.0))), aa(b)); kMetal = 0.0;
+    vec2 o = vec2(p.x, min(p.z + 23.4, 0.0)); float l = max(length(o), 1e-4), r = l / 4.6; vec2 q = o / l * (4.6 * r + 1.13 * pow(r, 3.1)); // unrolled along the curve of the plaster, as it was painted
+    vec2 u = vec2((q.x + 5.73) / 11.46, 1.0 - (6.1 - (p.z < -23.4 ? q.y : p.z + 23.4)) / 11.83); vec4 b = uAng[14]; vec2 S = b.zw - b.xy; kAlb = textureGrad(uScene, b.xy + clamp(u, 0.0, 1.0) * S, dFdx(u) * S, dFdy(u) * S).rgb; kAlb = min(pow(kAlb, vec3(0.74)) * 1.12, vec3(0.97)) * (0.94 + 0.12 * fb(p * 5.0)); kMetal = 0.0; kRough = 0.7;
   } else if (k == 21.0) { // nave wall over the arches: figures in gilded spandrels, a patterned band, and gold round the small lancets
     float t = vQ.x - 0.5, a = vT.r * 10.0 - abs(t), y = p.y, sd = t > 0.0 ? 1.0 : -1.0; leafed(vec2(t, y));
     if (y < 11.98) { vec2 sz = vec2(1.5), c = (vec2(a, y) - vec2(0.98, 11.02)) / sz + 0.5, da = vec2(-sd * dFdx(t), dFdx(y)) / sz, db = vec2(-sd * dFdy(t), dFdy(y)) / sz; int i = int(mod(floor(p.z * 0.193) + (sd > 0.0 ? 0.0 : 1.0) + (p.x > 0.0 ? 2.0 : 0.0), 4.0)); figure(6 + i, c, da, db, 1.0); }

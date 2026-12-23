@@ -31,7 +31,7 @@ export async function build(ctx) {
   const inv = root.matrixWorld.clone().invert(), sunL = new THREE.Vector3(...sunLocal([sunDir.x, sunDir.y, sunDir.z]));
   const blank = (d) => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; void d; return t; };
   const U = { uGI: { value: null }, uG0: { value: new THREE.Vector3(...GRID.lo) }, uG1: { value: new THREE.Vector3(...GRID.n).multiplyScalar(GRID.step) }, uGS: { value: GI_SCALE }, uAmb: { value: 3.2 }, uPane: { value: blank() }, uDepth: { value: blank() }, uSunM: { value: new THREE.Matrix4() }, uSunL: { value: sunL }, uSunW: { value: sunDir.clone().normalize() }, uSunC: { value: new THREE.Vector3(...SUN) }, uWho: { value: new THREE.Vector3(1e4, 1e4, 0) }, uPx: { value: new THREE.Vector2() },
-    uPaint: { value: null }, uAng: { value: Array.from({ length: 14 }, () => new THREE.Vector4()) }, uRoom: { value: null }, uRoomOn: { value: 0 }, uToL: { value: new THREE.Matrix3().setFromMatrix4(inv) }, uTime: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uInv: { value: inv }, uOut: { value: root.matrixWorld.clone() }, uHaze: { value: 0.0006 }, uRes: { value: 1080 } };
+    uPaint: { value: null }, uScene: { value: null }, uAng: { value: Array.from({ length: 15 }, () => new THREE.Vector4()) }, uRoom: { value: null }, uRoomOn: { value: 0 }, uToL: { value: new THREE.Matrix3().setFromMatrix4(inv) }, uTime: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uInv: { value: inv }, uOut: { value: root.matrixWorld.clone() }, uHaze: { value: 0.0006 }, uRes: { value: 1080 } };
   const doors = { open: 0, want: 0, leaves: [] }, stats = {};
   // --- the two leaves of the main doors, hung at the hinges from the start: the street side in the light of the campus, the church side in the interior's own
   const hung = new THREE.Group(), leaves = []; hung.name = 'basilica-doors'; hung.matrix.copy(root.matrixWorld); hung.matrixAutoUpdate = false; scene.add(hung); hung.updateMatrixWorld(true);
@@ -41,7 +41,7 @@ export async function build(ctx) {
   };
   { const tex = await loadDoorTextures(renderer, lite);
     for (const s of [-1, 1]) {
-      const hinge = new THREE.Group(), leaf = basilicaLeaf(s, tex); hinge.position.set(s * DOOR.u, DOOR.y, DOOR.v); hinge.add(leaf); hung.add(hinge); doors.leaves.push({ o: hinge, s }); leaf.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.geometry = half(o.geometry, true); if (ctx.stage) installMaterial(o.material, null); } });
+      const hinge = new THREE.Group(), leaf = basilicaLeaf(s, tex); hinge.position.set(s * DOOR.u, DOOR.y, DOOR.v); hinge.add(leaf); hung.add(hinge); doors.leaves.push({ o: hinge, s }); leaf.traverse((o) => { if (o.isMesh) { o.geometry.userData.keep = true; o.castShadow = o.receiveShadow = true; o.geometry = half(o.geometry, true); if (ctx.stage) installMaterial(o.material, null); } });
       leaves.push({ inner(mat) { const p = leafParts(s), b = new Mesher(), hang = new THREE.Group(); hang.position.copy(hinge.position); for (const [n, g] of Object.entries(p)) { const q = half(g, false), c = q.attributes.color, start = b.count; q.setIndex([...Array(q.attributes.position.count).keys()]); b.add(q, n === 'wood' ? M.honey : { ...M.iron, r: 0.34, m: 0.1 }); for (let i = 0; i < c.count; i++) { const carved = c.getX(i) < 0.016 && q.attributes.position.getY(i) > 0.3; for (let k = 0; k < 3; k++) b.c[(start + i) * 4 + k] = Math.sqrt(Math.min(1, carved ? [0.062, 0.033, 0.021][k] : c.getComponent(i, k) * (n === 'wood' ? [0.62, 0.66, 0.72][k] : 1))) * 255; } /* the carving is dark brown wood on this side */ } hang.add(new THREE.Mesh(b.geometry(), mat)); root.add(hang); doors.leaves.push({ o: hang, s }); } });
     } }
   let state = 0, beams = null, dust = null;
@@ -49,8 +49,8 @@ export async function build(ctx) {
   async function raise() {
     state = 1; const t0 = performance.now(), tl = new THREE.TextureLoader(), dir = DIR + (lite ? '512/' : '');
     const tex = (n) => new Promise((ok, no) => tl.load(dir + n, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); ok(t); }, undefined, no));
-    const [atlas, glass, paint, gi] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()), tex('glass.webp'), tex('paint.webp'), giVolume(DIR + 'gi.webp')]);
-    U.uGI.value = gi; U.uPaint.value = paint; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision', 'seat0', 'seat1', 'seat2', 'seat3', 'wing0', 'wing1', 'wing2', 'wing3'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n]));
+    const [atlas, glass, paint, sceneTex, gi] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()), tex('glass.webp'), tex('paint.webp'), tex('scene.webp'), giVolume(DIR + 'gi.webp')]);
+    U.uGI.value = gi; U.uPaint.value = paint; U.uScene.value = sceneTex; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision', 'seat0', 'seat1', 'seat2', 'seat3', 'wing0', 'wing1', 'wing2', 'wing3', 'heaven'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n]));
     const m = await buildModel(atlas, { lite: lite || quality === 'low', tick: pause }); await pause();
     const S = solid(U), D = solid(U, { side: THREE.DoubleSide }), casters = [];
     const add = (o, cast) => { o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = false; root.add(o); if (cast) casters.push(o); return o; };
