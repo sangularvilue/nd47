@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
 import { hash1, pip } from './geo.js';
-import { VARIANTS, KEEP, GROW, growTree } from './treegen.js';
+import { VARIANTS, KEEP, GROW, CAST, growTree } from './treegen.js';
 
 // ---------------- species and October colour ----------------
 // each ramp runs from summer green to fully turned; a tree sits somewhere along it and its outer leaves are further on than the inner ones
@@ -21,13 +21,14 @@ const RAMP = {
   locust: ['#73893a', '#a3a036', '#d0b438', '#e0b93a', '#d9ac3c'],
   birch: ['#6a8434', '#97993a', '#cdb03a', '#dcb83e', '#cfa43c'],
   pine: ['#43592f', '#4a5f34', '#566838'], spruce: ['#33502f', '#3b5735', '#466040'], blue: ['#4f6a62', '#5b776e', '#66827a'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
+  copper: ['#54382a', '#66432b', '#785030', '#8a6038'], weep: ['#46642d', '#5b7a36', '#7b9244'], dark: ['#2c4524', '#354f28', '#4f6430', '#8b8a38'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
 // named species from the God Quad list -> [shape, ramp, how far turned, spread]
 const SP = {
   maple: ['maple', 'maple', 0.55, 0.3], maplerow: ['maple', 'maple', 0.6, 0.18], redmaple: ['maple', 'red', 0.75, 0.15], oak: ['oak', 'oak', 0.45, 0.3], elm: ['elm', 'elm', 0.5, 0.25], sycamore: ['sycamore', 'sycamore', 0.45, 0.25],
-  beech: ['elm', 'elm', 0.7, 0.2], honeylocust: ['locust', 'locust', 0.7, 0.2], tuliptree: ['linden', 'linden', 0.75, 0.2], horsechestnut: ['elm', 'oak', 0.75, 0.2], pear: ['linden', 'red', 0.7, 0.2], callery: ['linden', 'red', 0.12, 0.15], magnolia: ['linden', 'linden', 0.2, 0.15],
-  weepbeech: ['elm', 'maple', 0.6, 0.2], purpleleaf: ['linden', 'purple', 0.5, 0.4], crabapple: ['linden', 'maple', 0.55, 0.3], redbud: ['linden', 'linden', 0.55, 0.3], bluespruce: ['spruce', 'blue', 0.5, 0.5], spruce: ['spruce', 'spruce', 0.5, 0.5], pine: ['pine', 'pine', 0.5, 0.5], dawnredwood: ['spruce', 'sycamore', 0.5, 0.2],
+  beech: ['beech', 'elm', 0.6, 0.2], copperbeech: ['beech', 'copper', 0.5, 0.3], weepconifer: ['weep', 'weep', 0.5, 0.3], darkevergreen: ['spruce', 'dark', 0.55, 0.2], multistem: ['multi', 'linden', 0.3, 0.2], darkmulti: ['multi', 'holly', 0.5, 0.3], honeylocust: ['locust', 'locust', 0.7, 0.2], tuliptree: ['linden', 'linden', 0.75, 0.2], horsechestnut: ['elm', 'oak', 0.75, 0.2], pear: ['linden', 'red', 0.7, 0.2], callery: ['linden', 'red', 0.12, 0.15], magnolia: ['multi', 'linden', 0.2, 0.15],
+  weepbeech: ['elm', 'maple', 0.6, 0.2], purpleleaf: ['linden', 'purple', 0.5, 0.4], crabapple: ['multi', 'maple', 0.55, 0.3], redbud: ['multi', 'linden', 0.55, 0.3], bluespruce: ['spruce', 'blue', 0.5, 0.5], spruce: ['spruce', 'spruce', 0.5, 0.5], pine: ['pine', 'pine', 0.5, 0.5], dawnredwood: ['spruce', 'sycamore', 0.5, 0.2],
 };
 const LIN = {}; for (const k in RAMP) LIN[k] = RAMP[k].map((h) => { const c = new THREE.Color(h), l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; return c.lerp(new THREE.Color(l, l, l), 0.2); });
 const ramp = (k, t, out) => { const a = LIN[k], x = Math.min(0.9999, Math.max(0, t)) * (a.length - 1), i = x | 0; return out.copy(a[i]).lerp(a[i + 1], x - i); };
@@ -109,7 +110,11 @@ const INST = 'attribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye; uni
 const leafBegin = (mid, shrub) => `
   vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz), dE = distance(uEye, iP + vec3(0.0, uCrown.y * iS, 0.0));
   float lk = ${mid ? '1.0' : 'smoothstep(uLod.x, uLod.y, dE)'};
+  #ifdef TREE_SHADOW
+  float cardS = ${shrub ? '1.0' : `aInst.z * ${(GROW * Math.sqrt(KEEP / CAST)).toFixed(3)}`};
+  #else
   float cardS = ${shrub ? '1.0' : `aInst.z * (aC.w < ${KEEP} ? mix(1.0, ${GROW}, lk) : 1.0 - smoothstep(0.0, 0.25, lk * 1.25 - (1.0 - aC.w) / ${(1 - KEEP).toFixed(2)}))`};
+  #endif
   vec3 cW = (modelMatrix * instanceMatrix * vec4(aC.xyz, 1.0)).xyz;
   #ifndef TREE_SHADOW
     cardS *= smoothstep(0.35, 1.7, distance(uEye, cW));       // never a leaf across the lens
@@ -124,12 +129,12 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: 0.58, envMapIntensity: 0.8 });
   patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N'), (sh) => {
     share(sh, { uCrown, uTop });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying vec3 vTint; varying vec4 vCr; varying float vFar;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar;`)
       .replace('#include <begin_vertex>', leafBegin(mid, shrub))
       .replace('#include <shadowmap_vertex>', `
         { vec3 cc = (instanceMatrix * vec4(uCrown.w, uCrown.y, 0.0, 1.0)).xyz, rr = vec3(uCrown.x * length(instanceMatrix[0].xyz), uCrown.z * iS, 0.0); rr.z = rr.x;
           vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; float path = crownPath(wp, cc, rr), kd = ${shrub ? '0.0' : 'smoothstep(uLod.z * 0.45, uLod.z * 0.92, dE)'};
-          vTint = mix(aCol2, instanceColor, aV.x) * (0.97 + 0.06 * aV.z); float own = exp(-1.6 * path / rr.x);
+          vTint = mix(aCol2, instanceColor, aV.x) * (0.97 + 0.06 * aV.z); vTurn = instanceColor - aCol2; float own = exp(-1.6 * path / rr.x);
           vCr = vec4(own, smoothstep(aInst.x - 2.0, aInst.x + 2.5, wp.y - iP.y), aV.y, mix(1.0, own, kd));
           vFar = ${shrub ? '0.0' : 'smoothstep(uLod.z, uLod.w, dE)'};
           #if defined(USE_SHADOWMAP)
@@ -138,7 +143,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
         }
         #include <shadowmap_vertex>`)
       .replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint; varying vec4 vCr; varying float vFar; ${DITHER}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar; ${DITHER}`)
       .replace('#include <map_fragment>', `
         if (vFar > 0.002 && ign(gl_FragCoord.xy) < vFar) discard;
         vec4 lt = texture2D(map, vMapUv, -0.6); diffuseColor.a *= lt.a;
@@ -153,7 +158,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
         vec3 faceN = cross(dFdx(vViewPosition), dFdy(vViewPosition)), eyeV = normalize(vViewPosition); { float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; } if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
         diffuseColor.a *= smoothstep(0.14, 0.5, dot(faceN, eyeV));          // a spray seen edge-on would only draw streaks
         float lf = fract(sin(dot(floor(vMapUv * 52.0 + vTint.r * 9.0), vec2(12.9898, 78.233)) + vTint.g * 91.7) * 43758.5453);           // no two leaves alike, also when a spray is only a few pixels
-        diffuseColor.rgb *= vTint * lt.rgb * 2.5 * (0.74 + 0.5 * lf) * mix(vec3(1.0, 0.87 + 0.26 * fract(lf * 13.7), 1.0), vec3(0.72, 0.7, 0.8), step(0.88, fract(lf * 7.1)));`)
+        diffuseColor.rgb *= max(vTint + vTurn * (fract(lf * 31.7) - 0.5) * 0.7, vec3(0.004)) * lt.rgb * 2.5 * (0.74 + 0.5 * lf) * mix(vec3(1.0, 0.87 + 0.26 * fract(lf * 13.7), 1.0), vec3(0.72, 0.7, 0.8), step(0.88, fract(lf * 7.1)));`)
       .replace('#include <color_fragment>', '')
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
       .replace('#include <normal_fragment_begin>', `
@@ -329,6 +334,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const near = leafMaterial(tex, v), mid = leafMaterial(tex, v, { mid: true }), bk = barkMaterial(v.barkTex, v), im = imposterMaterial(v.atlas, v), cap0 = Math.min(v.n, max0), cap1 = Math.min(v.n, max1);
     const pair = (lg, wg, mat, cap, sh) => { const l = mesh(attrs(lg, cap), mat.m, cap), w = mesh(wg, bk.m, cap, l); if (sh) { l.customDepthMaterial = mat.d; w.customDepthMaterial = bk.d; shadowOnly(l, true); shadowOnly(w, true); } return slot(l, w, cap); };
     v.L0 = pair(v.leaf0, v.wood0, near, cap0); v.L1 = pair(v.leaf1, v.wood1, mid, cap1); v.SH = pair(v.leaf1, v.wood1, mid, cap1, true);
+    v.SH.leaf.geometry.setDrawRange(0, Math.round(v.leaf1.index.count / 6 * CAST / KEEP) * 6);          // sprays are stored in rank order
     const f = mesh(attrs(quad, v.n), im.m, v.n); f.customDepthMaterial = im.d; f.castShadow = true; f.onBeforeShadow = (r, o, c, sc2) => { f.count = !first || sc2 === first ? f.userData.n : 0; }; f.onAfterShadow = () => { f.count = f.userData.n; }; f.userData.n = 0; v.F = slot(f, null, v.n);
     if (first) { const a = shadowOnly(mesh(attrs(quad, v.n), im.m, v.n), false); a.customDepthMaterial = im.d; a.userData.n = v.n; v.A = slot(a, null, v.n); let k = 0; for (const t of trees) if (t.v === v) put(v.A, k++, t); send(v.A, v.n); }
     await new Promise((r) => setTimeout(r, 0));

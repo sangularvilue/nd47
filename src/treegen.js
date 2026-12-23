@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mulberry } from './geo.js';
 
-export const KEEP = 0.55, GROW = 1.22;             // the simplified level keeps this share of the sprays and enlarges them
+export const KEEP = 0.55, GROW = 1.22, CAST = 0.3;             // the simplified level keeps this share of the sprays and enlarges them; shadows are cast by the share CAST, larger still
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // h height, cb crown base, r crown radius, prof(t) radius along the crown (0 base .. 1 top), rt trunk radius, tw spray size, n sprays
@@ -22,6 +22,9 @@ export const VARIANTS = [
   { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 0.84, n: 9400, att: 1150, cells: [7], bark: 'smooth', wild: 1.35 },
   { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.74, n: 5600, att: 800, cells: [8], bark: 'oak', wild: 1.15 },
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.6, n: 5200, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
+  { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.2, tw: 0.62, n: 4600, att: 1000, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
+  { id: 'multiS', sp: 'multi', h: 5, cb: 0.75, r: 2.5, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.44, n: 1900, att: 520, cells: [5, 6], bark: 'maple', stems: 5, lead: 0.4 },
+  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 6.2, rt: 0.42, tw: 0.8, n: 6400, cells: [12, 13], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.42, n: 2600, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
@@ -54,7 +57,10 @@ function broadleaf(s, rng) {
   }
   const nodes = [], live = att.slice(), add = (x, y, z, p) => { const i = nodes.length; nodes.push({ x, y, z, p, kids: 0 }); if (p >= 0) nodes[p].kids++; for (const q of live) { const d = (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2; if (d < q.d) { q.d = d; q.n = i; } } return i; };
   const lean = rng() * 6.283, bow = R * 0.05, lead = s.cb + cH * (s.lead || 0.32); let last = -1;
-  for (let y = 0; y < lead; y += D) { const k = y / lead; last = add(Math.cos(lean) * bow * Math.sin(k * 3) + (vnoise(y * 0.5, sd, 1) - 0.5) * bow * 2 * k, y, Math.sin(lean) * bow * Math.sin(k * 3) + (vnoise(y * 0.5, 3, sd) - 0.5) * bow * 2 * k, last); }
+  if (s.stems) {                                    // several stems from one foot, spreading like a vase
+    const foot = add(0, 0, 0, add(0, -0.12, 0, -1));
+    for (let k = 0; k < s.stems; k++) { const a = lean + k / s.stems * 6.283 + (rng() - 0.5) * 0.5, sl = 0.28 + 0.3 * rng(); let p = foot; for (let y = D; y < lead * (0.75 + 0.4 * rng()); y += D) { const q = 0.05 + y * sl * (0.6 + 0.4 * y / lead); p = add(Math.cos(a) * q + (rng() - 0.5) * 0.03, y, Math.sin(a) * q + (rng() - 0.5) * 0.03, p); } }
+  } else for (let y = 0; y < lead; y += D) { const k = y / lead; last = add(Math.cos(lean) * bow * Math.sin(k * 3) + (vnoise(y * 0.5, sd, 1) - 0.5) * bow * 2 * k, y, Math.sin(lean) * bow * Math.sin(k * 3) + (vnoise(y * 0.5, 3, sd) - 0.5) * bow * 2 * k, last); }
   const di = (R * 0.75) ** 2, dk = (D * 1.75) ** 2;
   for (let it = 0; it < 160 && live.length; it++) {
     const pull = new Map(); let any = false;
@@ -83,8 +89,8 @@ function conifer(s, rng) {
       const a = a0 + k / n * 6.283 + (rng() - 0.5) * 0.5, L = (s.r * Math.pow(1 - t, s.pow) * (t < 0.12 ? 0.72 + t * 2.3 : 1) + 0.18) * (0.72 + rng() * 0.42), st = Math.max(0.2, L / 9), ux = Math.cos(a), uz = Math.sin(a); let p = bole, b = nodes[bole], x = b.x, yy = b.y, z = b.z;
       const slope = s.rise + 0.55 * t + (rng() - 0.5) * 0.15;
       for (let d = 0, i = 0; d < L; d += st, i++) {
-        const f = d / L, up = slope - (s.sp === 'spruce' ? 0.55 * (1 - f) * (1 - t) - 0.45 * f : 0.25 * Math.sin(f * 3.1) - 0.2 * f); x += ux * st; z += uz * st; yy += up * st; nodes[p].kids++; p = add(x, yy, z, p); nodes[p].out = f;
-        if (i > 0) for (const sd of [-1, 1]) { const sl = (L - d) * 0.42 * (0.7 + rng() * 0.5); if (sl < 0.14 || (s.sp === 'pine' && f < 0.35)) continue; const aa = a + sd * (0.8 + rng() * 0.25), m = Math.max(1, Math.round(sl / st)); let q = p, X = x, Y = yy, Z = z; for (let j = 0; j < m; j++) { X += Math.cos(aa) * sl / m; Z += Math.sin(aa) * sl / m; Y += (s.sp === 'spruce' ? -0.12 : 0.18) * sl / m; nodes[q].kids++; q = add(X, Y, Z, q); nodes[q].out = f; } }
+        const f = d / L, up = slope - (s.sp === 'weep' ? 1.1 * f * f : s.sp === 'spruce' ? 0.55 * (1 - f) * (1 - t) - 0.45 * f : 0.25 * Math.sin(f * 3.1) - 0.2 * f); x += ux * st; z += uz * st; yy += up * st; nodes[p].kids++; p = add(x, yy, z, p); nodes[p].out = f;
+        if (i > 0) for (const sd of [-1, 1]) { const sl = (L - d) * 0.42 * (0.7 + rng() * 0.5); if (sl < 0.14 || (s.sp === 'pine' && f < 0.35)) continue; const aa = a + sd * (0.8 + rng() * 0.25), m = Math.max(1, Math.round(sl / st)); let q = p, X = x, Y = yy, Z = z; for (let j = 0; j < m; j++) { X += Math.cos(aa) * sl / m; Z += Math.sin(aa) * sl / m; Y += (s.sp === 'weep' ? -1.15 : s.sp === 'spruce' ? -0.12 : 0.18) * sl / m; nodes[q].kids++; q = add(X, Y, Z, q); nodes[q].out = f; } }
       }
     }
   }
@@ -101,14 +107,14 @@ function radii(nodes, rt) {
   return kid;
 }
 
-function wood(nodes, kid, lod, seed) {
+function wood(nodes, kid, lod, seed, low = 1.4) {
   const pos = [], nor = [], uv = [], idx = [], done = new Uint8Array(nodes.length), minR = lod ? 0.022 : 0.0085, order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
   const X = V3(0, 0, 0), T = V3(0, 0, 0), U = V3(0, 0, 0), W = V3(0, 0, 0), q = V3(0, 0, 0);
   for (const s0 of order) {
     let r0 = nodes[s0].r; if (r0 < minR) continue;
     const ch = []; if (s0) { const p = nodes[nodes[s0].p]; ch.push([p.x, p.y, p.z, Math.min(r0 * 1.12, p.r)]); }
-    for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < 1.4) continue; if (k % skip === 0 || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r]); }
-    if (s0 === 0) { const b = nodes[0], hi = ch[0]; for (const y of (lod ? [1.0, 0.3, 0.05, -0.5] : [1.25, 0.9, 0.62, 0.42, 0.26, 0.13, 0.02, -0.12, -0.5])) { const f = Math.max(0, y) / Math.max(1.4, hi[1]); ch.unshift([b.x + (hi[0] - b.x) * f, y, b.z + (hi[2] - b.z) * f, b.r]); } }
+    for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < low) continue; if (k % skip === 0 || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r]); }
+    if (s0 === 0) { const b = nodes[0], hi = ch[0]; for (const y of (lod ? [1.0, 0.3, 0.05, -0.5] : [1.25, 0.9, 0.62, 0.42, 0.26, 0.13, 0.02, -0.12, -0.5])) { if (y > low * 0.9) continue; const f = Math.max(0, y) / Math.max(low, hi[1]); ch.unshift([b.x + (hi[0] - b.x) * f, y, b.z + (hi[2] - b.z) * f, b.r]); } }
     if (ch.length < 2) continue;
     const sides = r0 > 0.12 ? (lod ? 8 : 18) : r0 > 0.05 ? (lod ? 5 : 9) : r0 > 0.02 ? (lod ? 3 : 5) : 3, rep = Math.max(1, Math.round(6.283 * r0 / 0.8)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
     U.set(1, 0, 0);
@@ -139,7 +145,8 @@ function sprays(s, nodes, kid, rng, share) {
     const q = nodes[tips[c % tips.length]], p = nodes[q.p], f = rng(); d.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize();
     const sz = s.tw * (0.72 + rng() * 0.55), off = s.con ? 0 : sz * 0.9, px = p.x + (q.x - p.x) * f + (rng() - 0.5) * off, py = p.y + (q.y - p.y) * f + (rng() - 0.5) * off, pz = p.z + (q.z - p.z) * f + (rng() - 0.5) * off;
     o.set(px, (py - cy) * 0.6, pz).normalize(); const rd = () => rng() * 2 - 1;
-    if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : -0.05), rd()).multiplyScalar(0.55)).normalize(); n.set(rd() * 0.9, 1, rd() * 0.9); }
+    if (s.sp === 'weep') { d.set(rd() * 0.35, -1, rd() * 0.35).normalize(); n.set(rd(), 0, rd()); }
+    else if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : -0.05), rd()).multiplyScalar(0.55)).normalize(); n.set(rd() * 0.9, 1, rd() * 0.9); }
     else { d.multiplyScalar(0.55).addScaledVector(o, 0.5).add(o.set(rd(), rd() + 0.1 - (s.droop || 0.12), rd()).multiplyScalar(0.75)).normalize(); n.set(rd(), rd() * 0.7 + 0.12, rd()); }
     n.addScaledVector(d, -n.dot(d)).normalize(); if (n.lengthSq() < 0.5) continue;
     cards.push({ x: px - d.x * sz * 0.08, y: py - d.y * sz * 0.08, z: pz - d.z * sz * 0.08, d: d.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0 });
@@ -152,8 +159,8 @@ function sprays(s, nodes, kid, rng, share) {
   for (const c of cards) {
     let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G.get(key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))) || 0; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
     c.ao = Math.min(1, 0.12 + 1.15 * a / wsum);
-    const t = (c.cy - s.cb) / (s.h - s.cb), rho = Math.hypot(c.cx, c.cz) / s.r;   // colour turns first on the sunlit outside, in patches
-    c.mix = Math.min(1, Math.max(0, 0.02 + 0.34 * t + 0.3 * rho + 1.15 * (vnoise(c.cx / s.r * 2.1 + sd, c.cy / s.r * 2.1, c.cz / s.r * 2.1) - 0.42) + (rng() - 0.5) * 0.05));
+    const t = (c.cy - s.cb) / (s.h - s.cb), out = Math.min(1.1, Math.hypot(Math.hypot(c.cx, c.cz) / s.r, (c.cy - cy) / (top - cy)));   // colour turns first at the top and on the outside, and works its way in
+    c.mix = Math.min(1, Math.max(0, 0.3 * t + 0.62 * out * out + 0.24 * (vnoise(c.cx / s.r * 1.3 + sd, c.cy / s.r * 1.3, c.cz / s.r * 1.3) - 0.5) + (rng() - 0.5) * 0.1));
   }
   // the simplified level keeps an even sample: shuffle, then rank by order
   for (let i = cards.length; i--;) { const j = (rng() * (i + 1)) | 0; [cards[i], cards[j]] = [cards[j], cards[i]]; } cards.forEach((c, i) => { c.rank = (i + 0.5) / cards.length; });
@@ -179,7 +186,7 @@ export function growTree(s, i, share = 1) {
   const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = radii(nodes, s.rt), cards = sprays(s, nodes, kid, rng, share);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
-  return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7), wood1: wood(nodes, kid, 1, i * 1.7), leaf0: cardGeometry(cards, crown, !!s.con), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+  return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, !!s.con), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle
