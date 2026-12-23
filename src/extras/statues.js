@@ -122,14 +122,7 @@ export async function build(ctx) {
   function figure(g, name, mat, y, scale, { x = 0, z = 0, turn = 0, old = [] } = {}) { const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.y = turn; h.scale.setScalar(scale); g.add(h); items.push({ name, mat, h, lv: [], cur: -1, old, d: new THREE.Vector3() }); }
   function place(x, y, dir, old = null) { const g = new THREE.Group(); g.position.set(x, TER.h(x, y), -y); g.rotation.y = face(dir); root.add(g); g.userData.old = old || (stage ? [] : near(x, y, 0.75)); return g; }
 
-  // --- Sacred Heart: stands on the quad's own pedestal, arms open to the Dome
-  {
-    const [x, y] = [23.5, -132.4], old = stage ? [] : near(x, y, 1.2).filter((o) => { const b = new THREE.Box3().setFromObject(o); return b.min.y - TER.h(x, y) > 1.2 && b.max.y - b.min.y > 0.8; }); let bx = null;
-    if (old.length) { bx = new THREE.Box3(); old.forEach((o) => bx.union(new THREE.Box3().setFromObject(o))); }
-    const g = place(x, y, [20 - x, 4 - y], old); let y0 = 3.1, H = 2.9; if (bx && bx.max.y - bx.min.y < 5) { y0 = bx.min.y - g.position.y; H = bx.max.y - bx.min.y; g.position.x = (bx.min.x + bx.max.x) / 2; g.position.z = (bx.min.z + bx.max.z) / 2; }
-    if (stage) { add(g, join([frustum(2.6, 2.6, 2.2, 2.2, 0.9), box(1.9, 0.35, 1.9, 0, 0.9), box(1.2, 1.2, 1.2, 0, 1.25), box(1.8, 0.65, 1.8, 0, 2.45)]), M.grey); }
-    const b = 0.16; add(g, new THREE.CylinderGeometry(0.56, 0.62, b, 48).translate(0, y0 + b / 2, 0), M.black).material = M.rock; figure(g, 'sacred_heart', M.heart, y0 + b, (H - b) / 1.85, { old }); ctx.stats = { heart: [y0, H, old.length] };
-  }
+  // The Sacred Heart is left alone: God Quad already carries a scan of the real one (src/godquad.js).
   // --- Our Lady on the Dome, facing south
   { const [x, y] = [17.7, 4.5], old = stage ? [] : near(x, y, 2.5, 4).filter((o) => { V.setFromMatrixPosition(o.matrixWorld); return V.y > 54 && o.material.metalness === 1; }), g = place(x, y, [0.04, -1], old); let y0 = stage ? 0.3 : 57.2 - g.position.y; if (old[0]) { V.setFromMatrixPosition(old[0].matrixWorld); g.position.x = V.x; g.position.z = V.z; y0 = V.y - g.position.y; } if (stage || old.length) figure(g, 'mary', M.gold, y0, 4.88 / 1.74, { old }); }
   // --- St Edward by his hall

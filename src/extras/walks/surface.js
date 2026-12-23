@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { patch } from '../../materials.js';
 import { groundUniforms } from '../../ground.js';
+import { SLOTS } from './store.js';
 
 const LAYERS = ['concrete', 'brick', 'iron'];
 export async function loadSurface(renderer, dir, N) {
@@ -16,18 +17,17 @@ export async function loadSurface(renderer, dir, N) {
   const [c, m, w] = await Promise.all([stack('c', true), stack('n', false), wear()]); return { uWC: { value: c }, uWN: { value: m }, uWW: { value: w } };
 }
 
-export const JOINT = (hw) => (hw < 1.1 ? 1.524 : 1.829); // 5 ft and 6 ft panels
-export function walkMaterial(tex, far) {
+export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot is, 0 to 1
   const mat = new THREE.MeshStandardMaterial({ roughness: 1 }), uFar = { value: far };
   return patch(mat, 'walks', (sh) => {
-    groundUniforms(sh); Object.assign(sh.uniforms, tex, { uFar });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF, aD; varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir, vLow;')
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\n vGP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNw = normalize(mat3(modelMatrix) * objectNormal); vF = aF; vDir = aD.xy; vLow = aD.zw;')
+    groundUniforms(sh); Object.assign(sh.uniforms, tex, { uFar, uFade: { value: fade } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF, aD; varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir, vLow; varying float vFade; uniform vec4 uFade[' + SLOTS / 4 + '];')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n vGP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNw = normalize(mat3(modelMatrix) * objectNormal); { float sl = floor(aF.w / 16.0); vF = vec4(aF.xyz, aF.w - sl * 16.0); vFade = uFade[int(sl) / 4][int(sl) % 4]; } vDir = aD.xy; vLow = aD.zw;')
       // far terrain is drawn coarser than the grid the slabs follow: lean them towards the eye with distance
       .replace('#include <project_vertex>', '#include <project_vertex>\n { float dv = length(mvPosition.xyz); gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.006 * smoothstep(60.0, 200.0, dv)), 1.0); }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
-      varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir, vLow; uniform sampler2DArray uGC, uGM, uWC, uWN; uniform sampler2D uGA, uGB, uGN, uWW; uniform vec4 uGBd; uniform float uFar;
+      varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir, vLow; uniform sampler2DArray uGC, uGM, uWC, uWN; uniform sampler2D uGA, uGB, uGN, uWW; uniform vec4 uGBd; uniform float uFar; varying float vFade;
       vec3 gNw; float gRough;
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
@@ -42,7 +42,7 @@ export function walkMaterial(tex, far) {
           if (sR < 0.0) discard; // roads and squares are other hands' work
           if (kind == 1.0 ? sP > 0.0 : (sP < 0.0 || sW > (hw < 0.0 && hw > -40.0 ? 0.0 : 0.10))) discard;
         }
-        if (dist > uFar * 0.86 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < (dist / uFar - 0.86) / 0.14) discard;
+        float solid = min(vFade, (1.0 - dist / uFar) / 0.20); if (solid < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= solid) discard;
         bool plan = hw < 0.0; hw = abs(hw); if (hw > 40.0 && hw < 60.0) hw -= 50.0;
         float nr = 1.0 - smoothstep(16.0, 45.0, dist), mid = 1.0 - smoothstep(45.0, 110.0, dist);
         vec4 n1 = texture2D(uGN, q / 173.0), n2 = texture2D(uGN, q / 23.0), n3 = texture2D(uGN, q / 4.1), n4 = texture2D(uGN, q / 0.9), n5 = texture2D(uGN, q / 0.17);
