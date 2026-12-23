@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
-import { brickSkin as wallBrick, stoneAge, loadWalls } from './extras/walls.js';
+import { brickSkin as wallBrick, stoneAge, sandSkin, rainStains, loadWalls } from './extras/walls.js';
 import { brickSkin, roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
@@ -71,11 +71,35 @@ async function loadPack(name) {
   const buf = await (await fetch(DIR + name)).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
   return { name, ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), b: new Uint8Array(buf, 4 + n) };
 }
+// Old sandstone among the baked limestone and plain parts, and where rain runs off the sills (stone.bin, made by tools/godquad/stone.mjs)
+let stone = null;
+async function loadStone() {
+  const r = await fetch(DIR + 'stone.bin'); if (!r.ok) return; const b = await r.arrayBuffer(), [h, n] = new Uint32Array(b, 0, 2);
+  stone = { ...JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, h))), runs: new Uint16Array(b, 8 + h, n / 2), rain: new Float32Array(b, 8 + h + n) };
+}
+// Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone. Gives back the flags, or null
+function sandstone(p, m, v) {
+  const s = stone?.s[p.name + ':' + p.m.indexOf(m)]; if (!s || s[0] !== m.n) return null;
+  const R = stone.runs, u = new Uint16Array(v.buffer), f = new Uint8Array(m.n); let i = 0;
+  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo); for (let e = i + R[k + 1]; i < e; i++) { f[i] = 1; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
+  if (p.name.startsWith('Basilica2')) { // the plinth: the bake has a long splay from 0.15 m up; the real one stands upright to a short bevel
+    const q = m.s / 65535, n8 = new Int8Array(v.buffer), z74 = (74 - m.lo[2]) / q;
+    for (let j = 0; j < m.n; j++) { if (!f[j] || u[j * 10 + 2] > z74) continue; const y = m.lo[1] + u[j * 10 + 1] * q; if (y < 0.1 || y > 0.8) continue;
+      u[j * 10 + 1] = Math.round(((y < 0.15 ? y + 0.52 : 0.67 + (y - 0.15) * 0.34) - m.lo[1]) / q); const o = j * 20 + 8; let a = n8[o], b = n8[o + 1], c = n8[o + 2]; if (y > 0.152 && b > 12 && b < 122) { b /= 0.34; const l = 127 / Math.hypot(a, b, c); n8[o] = a * l; n8[o + 1] = b * l; n8[o + 2] = c * l; } } }
+  const c = STONE_OF[p.name.split('.')[0]].map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let j = 0; j < m.n; j++) if (f[j]) v.set(c, j * 20 + 16);
+  return f;
+}
+const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.30, 0.225, 0.17] };   // linear albedo
+// one colour for the brick of each hall, over the measured blend
+const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
+const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
 function geometry(p, m, edit = null) {
   const v = new Uint8Array(m.n * 20); let ix = new Uint8Array(m.i * 4);
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
   if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null; ix = new Uint8Array(k.slice().buffer); }
+  hue(p, m, v); let sand = null; const sf = sandstone(p, m, v);
+  if (sf) { const a = new Uint32Array(ix.buffer), r = []; sand = []; for (let i = 0; i < a.length; i += 3) (sf[a[i]] ? sand : r).push(a[i], a[i + 1], a[i + 2]); ix = new Uint8Array(new Uint32Array(r).buffer); }
   // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
   const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(m.n * 4), nor = new Uint32Array(m.n), col = new Uint32Array(m.n), pw = new Uint32Array(pos.buffer);
   for (let i = 0; i < m.n; i++) { pw[i * 2] = w[i * 5]; pw[i * 2 + 1] = w[i * 5 + 1]; nor[i] = w[i * 5 + 2]; col[i] = w[i * 5 + 4]; }
@@ -88,6 +112,7 @@ function geometry(p, m, edit = null) {
   const idx = new Uint32Array(ix.buffer); g.setIndex(new THREE.BufferAttribute(m.n < 65536 ? new Uint16Array(idx) : idx, 1));
   const e = [0, 1, 2].map((q) => (m.h[q] - m.lo[q]) / m.s);
   g.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(...e)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+  if (sand?.length) { const s = g.userData.sand = new THREE.BufferGeometry(); for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); s.setIndex(new THREE.BufferAttribute(m.n < 65536 ? new Uint16Array(sand) : new Uint32Array(sand), 1)); s.boundingBox = g.boundingBox; s.boundingSphere = g.boundingSphere; }
   return g;
 }
 
@@ -143,18 +168,17 @@ function hallGlass(mat, c, stained) {
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn, leafTex }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
-  await loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime']);
+  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime']), stone || loadStone().catch(() => null)]);
   const mk = async (c) => {
     const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
     if (c === 'leafcard') Object.assign(o, { map: leafTex, alphaTest: 0.45, side: THREE.DoubleSide });
-    if (c === 'plain') o.side = THREE.DoubleSide;
+    if (c === 'plain' || c === 'sand') o.side = THREE.DoubleSide;
     const m = new THREE.MeshStandardMaterial(o);
     if (/^gold/.test(c)) { m.envMapIntensity = 1.25; MAS.metals.push(m); m.normalScale.setScalar(0.45); }
     basePatch(m, c, brick ? [0, 0, 0] : c === 'lime' || c === 'ashlar' ? [0.09, 0.2, 0] : e?.w || (c === 'plain' ? [0.05, 0.08, 0] : [0, 0, 0]));
     // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls keep the cleaner one.
-    // Each hall's bake carries one tint for the old map (0.7 to 1.7). The new blend is the measured colour, so only a hint of it stays.
-    if (c === 'brick') patch(m, 'hint', (sh) => { sh.vertexShader = sh.vertexShader.replace('vColor = color * color * 4.0;', 'vColor = pow(color * color * 4.0, vec3(0.2));'); });
+    if (c === 'sand') sandSkin(m, lite ? 'l' : '');
     if (c === 'brick') wallBrick(m, { mix: 'buff', algae: 0.2, scale: [2.1333, 2.032], world: false, key: c });
     else if (brick) brickSkin(m, { color: [0.52, 0.39, 0.215], blend: 0.8, scale: [2.1333, 2.032], world: false, key: c });
     if (/^gold/.test(c)) patch(m, 'leafgold', (sh) => { // sheets of leaf: faint laps, a little more or less burnished from sheet to sheet
@@ -172,7 +196,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     for (const m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
       const geo = geometry(p, m, p.name.startsWith('Basilica2') ? carve : null); if (!geo) continue;
-      const me = new THREE.Mesh(geo, await matOf(m.c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me);
+      for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); }
       if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     }
     root.add(g); return g;
@@ -186,6 +210,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     const box = new THREE.Box3(); for (const m of p.m) if (m.l === 2) { box.expandByPoint(new THREE.Vector3(...m.lo)); box.expandByPoint(new THREE.Vector3(...m.h)); }
     items.push({ n, box, lv: [null, null, g2, g3], busy: [0, 0] });
   }));
+  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
   const sf = await loadPack('site.far.bin'), site = { near: null, far: await build(sf, sf.m), busy: 0 };
   // --- planting
   const pl = await loadPack('plants.bin'), plants = [], c0 = new THREE.Color();
@@ -227,6 +252,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     const [hx, hz] = toHero(cam.x, -cam.z), dx = Math.max(REG[0] - hx, 0, hx - REG[2]), dz = Math.max(REG[1] - hz, 0, hz - REG[3]), ds = Math.hypot(dx, dz, Math.max(0, cam.y - 40));
     if (ds < 40 && !site.near && !site.busy && !lite) { site.busy = 1; loadPack('site.near.bin').then((p) => build(p, p.m)).then((g) => { site.near = g; }); }
     if (site.near) site.near.visible = ds < 40; site.far.visible = !(site.near && site.near.visible);
+    for (const [me, box] of rain) me.visible = box.distanceToPoint(cam) < (lite ? 34 : 75);
     for (const q of plants) q.me.visible = Math.hypot(q.c.x - cam.x, q.c.z - cam.z, cam.y > 60 ? cam.y : 0) < q.r * K;
   }
   return { root, update, items, site, plants, ready: () => items.every((i) => !i.busy || !(i.busy[0] || i.busy[1])) && (lite || site.near || !site.busy) };
