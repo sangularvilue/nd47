@@ -50,6 +50,7 @@ export function segments() {
   }
   line(...ladyEnd()); ring(box(-1.9, -27, 1.9, -25.2)); ring(box(-1.7, -7.6, 1.7, -5.2)); ring(box(-1.25, 7.1, 1.25, 8.4)); ring(box(-3.1, 3.3, -2.3, 4.0));
   for (const [u, v, r] of pierSpots()) ring(Array.from({ length: 8 }, (_, i) => [u + Math.cos(i * Math.PI / 4) * r, v + Math.sin(i * Math.PI / 4) * r]));
+  ring(Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4) * 0.55, 37.2 + Math.cos(i * Math.PI / 4) * 0.55])); // the font
   // blocks of pews: solid enough to walk round, passable between the rows would need a crouch
   for (const s of [-1, 1]) { ring(box(s * 0.97, 18.7, s * 4.27, 35.9)); ring(box(s * 6.4, 18.7, s * 8.3, 35.9)); ring(box(s * 7, 7.35, s * 13.1, 11.35)); ring(box(s * 7, 12.55, s * 13.1, 16.55)); }
   return L.map(([a, b]) => [fromUV(...a), fromUV(...b)]);
