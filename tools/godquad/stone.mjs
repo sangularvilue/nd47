@@ -41,7 +41,7 @@ for (const [h, H] of Object.entries(HALLS)) for (const lod of ['hi', 'near', 'fa
   for (const [o, c] of sills) {
     let mx = 0, mz = 0, xx = 0, zz = 0, xz = 0; const P = c.v.map((i) => [pos(o, i, 0), pos(o, i, 2)]); for (const [x, z] of P) { mx += x / P.length; mz += z / P.length; } for (const [x, z] of P) { xx += (x - mx) ** 2; zz += (z - mz) ** 2; xz += (x - mx) * (z - mz); }
     const th = 0.5 * Math.atan2(2 * xz, xx - zz), ax = Math.cos(th), az = Math.sin(th); let a0 = 1e9, a1 = -1e9, n0 = 1e9, n1 = -1e9; for (const [x, z] of P) { const a = (x - mx) * ax + (z - mz) * az, n = -(x - mx) * az + (z - mz) * ax; a0 = Math.min(a0, a); a1 = Math.max(a1, a); n0 = Math.min(n0, n); n1 = Math.max(n1, n); }
-    if (a1 - a0 < 0.5 || n1 - n0 > 0.8 || c.lo[1] < ground + 0.9) continue;
+    if (a1 - a0 < 0.5 || n1 - n0 > 0.8 || c.lo[1] < ground + 0.9 || (h === 'Basilica2' && mz > 70)) continue;   // the Basilica's front is drawn by src/extras/basilica_front.js
     for (const s of [1, -1]) { const nx = -az * s, nz = ax * s, N1 = s > 0 ? n1 : -n0, dep = n1 - n0; // look back at the wall from just in front of the sill
       const n = Math.max(3, Math.min(60, Math.ceil((a1 - a0) / 0.25))), at = (a, y) => { const x = mx + ax * a + nx * (N1 + 0.3), z = mz + az * a + nz * (N1 + 0.3), t = cast(x, y, z, -nx, -nz, 0.3 + dep + 0.05); return t == null || t < 0.31 ? null : N1 + 0.3 - t; };
       const drop = (a) => { const w = at(a, c.lo[1] - 0.05); if (w == null) return null; let d = 0.05; for (const y of [0.2, 0.4, 0.6, 0.8, 1.05, 1.3, 1.6]) { const q = at(a, c.lo[1] - y); if (q == null || Math.abs(q - w) > 0.006) break; d = y; } return [w, d]; };
