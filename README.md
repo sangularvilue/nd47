@@ -18,6 +18,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
+- Foliage: leaf sprays and litter (`assets/tex/sprays.webp`, `litter.webp`) are composed by `tools/foliage/sprays.py` from ambientCG leaf scans (LeafSet 002, 007,
+  010, 014, 022, 023, 024, 027, 028, 030; CC0); needles are generated. Bark (`bark_*`) is Poly Haven tree_bark_03, bark_willow_02, japanese_sycamore and pine_bark (CC0)
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
 - Word of Life mural: Millard Sheets, 1964. The textures `assets/tex/word_of_life*` (both sizes) are made from two photographs:
@@ -52,6 +54,10 @@ OpenStreetMap heights and assumed roofs.
   About 4,100 stones are traced (the real mural has roughly 6,700). Grain strength is measured from the photo per stone; the granite itself is generated.
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
+
+- **Trees** (`src/treegen.js`, `src/eztrees.js`): positions and heights are lidar, God Quad species come from the quad's own list. Elsewhere the lidar only
+  separates conifers from broadleaves, so species, crown shape and October colour are plausible assignments, not a survey. Sixteen shapes are grown at load by
+  space colonisation; near, middle and far levels share one lighting model with light passing through the leaves.
 
 ## God Quad assets
 

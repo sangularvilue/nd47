@@ -133,10 +133,10 @@ maple = leaves('027', 0) + leaves('010', 0); mred = [np.asarray(x) for x in leav
 oak = leaves('030', 3, (3, 7)); elm = leaves('014', 0); linden = leaves('023', 1); beech = leaves('024', 0, (6, 7, 8)); birch = leaves('007', 1); small = leaves('022', 0, (0, 3)); box = leaves('002', 0)
 cells = []
 def add(fn): c = Cell(); fn(c); cells.append(c.out()); print(len(cells) - 1, 'coverage %.2f' % (cells[-1][1] > .5).mean())
-add(lambda c: spray(c, maple, 285, 26, 6, opposite=True)); add(lambda c: spray(c, mred, 330, 30, 7, opposite=True))
+add(lambda c: spray(c, maple, 215, 34, 7, opposite=True)); add(lambda c: spray(c, mred, 265, 36, 8, opposite=True))
 add(lambda c: spray(c, oak, 290, 46, 6)); add(lambda c: spray(c, oak, 275, 52, 7))
 add(lambda c: spray(c, elm, 195, 84, 8)); add(lambda c: spray(c, beech + elm, 185, 80, 8))
-add(lambda c: spray(c, linden, 220, 54, 7)); add(lambda c: spray(c, maple[:9], 380, 19, 5, sxr=(.65, 1.)))
+add(lambda c: spray(c, linden, 220, 54, 7)); add(lambda c: spray(c, maple[:9], 300, 24, 6, sxr=(.65, 1.)))
 add(lambda c: pinnate(c, small, 15)); add(lambda c: spray(c, birch, 135, 110, 9, spread=.85))
 add(pine); add(pine); add(spruce); add(spruce)
 def boxwood(c):

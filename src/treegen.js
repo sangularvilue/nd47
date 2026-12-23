@@ -48,8 +48,8 @@ function broadleaf(s, rng) {
   const wt = masses.reduce((a, c) => a + c[3] ** 2.6, 0);
   while (att.length < s.att) {
     let x, y, z;
-    if (rng() < 0.12) { const t = rng(), a = rng() * 6.283, q = env(a, t) * Math.sqrt(rng()) * 0.8; x = Math.cos(a) * q; z = Math.sin(a) * q; y = s.cb + t * cH; if (gaps.some((g) => (x - g[0]) ** 2 + (y - g[1]) ** 2 + (z - g[2]) ** 2 < g[3])) continue; }
-    else { let k = rng() * wt, c = masses[0]; for (const o of masses) if ((k -= o[3] ** 2.6) <= 0) { c = o; break; } const u = rng() * 2 - 1, a = rng() * 6.283, q = c[3] * Math.pow(rng(), 0.4), e = Math.sqrt(1 - u * u); x = c[0] + Math.cos(a) * e * q; z = c[2] + Math.sin(a) * e * q; y = c[1] + u * q * 0.78; }
+    if (rng() < 0.36) { const t = rng(), a = rng() * 6.283, q = env(a, t) * Math.pow(rng(), 0.42) * 0.97; if (rng() > s.prof(t) + 0.08) continue; x = Math.cos(a) * q; z = Math.sin(a) * q; y = s.cb + t * cH; if (gaps.some((g) => (x - g[0]) ** 2 + (y - g[1]) ** 2 + (z - g[2]) ** 2 < g[3])) continue; }
+    else { let k = rng() * wt, c = masses[0]; for (const o of masses) if ((k -= o[3] ** 2.6) <= 0) { c = o; break; } const u = rng() * 2 - 1, a = rng() * 6.283, q = c[3] * 1.12 * Math.pow(rng(), 0.5), e = Math.sqrt(1 - u * u); x = c[0] + Math.cos(a) * e * q; z = c[2] + Math.sin(a) * e * q; y = c[1] + u * q * 0.78; }
     if (y < s.cb * 0.8 || y > s.h) continue; att.push({ x, y, z, n: 0, d: 1e9 });
   }
   const nodes = [], live = att.slice(), add = (x, y, z, p) => { const i = nodes.length; nodes.push({ x, y, z, p, kids: 0 }); if (p >= 0) nodes[p].kids++; for (const q of live) { const d = (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2; if (d < q.d) { q.d = d; q.n = i; } } return i; };
@@ -153,7 +153,7 @@ function sprays(s, nodes, kid, rng, share) {
     let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G.get(key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))) || 0; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
     c.ao = Math.min(1, 0.24 + 1.0 * a / wsum);
     const t = (c.cy - s.cb) / (s.h - s.cb), rho = Math.hypot(c.cx, c.cz) / s.r;   // colour turns first on the sunlit outside, in patches
-    c.mix = Math.min(1, Math.max(0, 0.02 + 0.34 * t + 0.3 * rho + 1.15 * (vnoise(c.cx / s.r * 2.1 + sd, c.cy / s.r * 2.1, c.cz / s.r * 2.1) - 0.42) + (rng() - 0.5) * 0.42));
+    c.mix = Math.min(1, Math.max(0, 0.02 + 0.34 * t + 0.3 * rho + 1.15 * (vnoise(c.cx / s.r * 2.1 + sd, c.cy / s.r * 2.1, c.cz / s.r * 2.1) - 0.42) + (rng() - 0.5) * 0.2));
   }
   // the simplified level keeps an even sample: shuffle, then rank by order
   for (let i = cards.length; i--;) { const j = (rng() * (i + 1)) | 0; [cards[i], cards[j]] = [cards[j], cards[i]]; } cards.forEach((c, i) => { c.rank = (i + 0.5) / cards.length; });
