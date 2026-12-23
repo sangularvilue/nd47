@@ -50,7 +50,7 @@ const frame = (e) => ({ ...e, P: (s, h, o = 0) => [e.a[0] + e.u[0] * s + e.n[0] 
 // wall face with rectangular holes [s0, s1, h0, h1]
 function face(M, F, s0, s1, h0, h1, holes, o, col = 1, back = false) {
   const cut = [...new Set([s0, s1, ...holes.flatMap((h) => [h[0], h[1]])])].filter((s) => s >= s0 - 1e-6 && s <= s1 + 1e-6).sort((a, b) => a - b), n = F.N(0, 0, back ? -1 : 1);
-  for (let i = 0; i + 1 < cut.length; i++) { const a = cut[i], b = cut[i + 1]; if (b - a < 1e-4) continue; let y = h0; for (const q of [...holes.filter((h) => h[0] < b - 1e-6 && h[1] > a + 1e-6).sort((p, r) => p[2] - r[2]), [0, 0, h1, h1]]) { if (q[2] > y + 1e-4) M.quad(F.P(a, y, o), F.P(b, y, o), F.P(b, q[2], o), F.P(a, q[2], o), n, col, [a, y, b, y, b, q[2], a, q[2]]); y = Math.max(y, q[3]); } }
+  for (let i = 0; i + 1 < cut.length; i++) { const a = cut[i], b = cut[i + 1]; if (b - a < 1e-4) continue; let y = h0; for (const q of [...holes.filter((h) => h[0] < b - 1e-6 && h[1] > a + 1e-6 && h[2] < h1).sort((p, r) => p[2] - r[2]), [0, 0, h1, h1]]) { if (q[2] > y + 1e-4) M.quad(F.P(a, y, o), F.P(b, y, o), F.P(b, q[2], o), F.P(a, q[2], o), n, col, [a, y, b, y, b, q[2], a, q[2]]); y = Math.max(y, q[3]); } }
 }
 // the four sides of a hole between depths o0 and o1
 function reveal(M, F, [s0, s1, h0, h1], o0, o1, col = 1, floor = true) {
@@ -185,7 +185,7 @@ export function buildWall(B, O, { lite = false } = {}) {
   }
 
   // ---------------------------------------------------------------- upper concourse
-  const rimQ = (t) => B.rim(t)[0], upper = B.rows.filter((R) => R.tier), bw = (t) => r(t, 16.3) + 2.5, tip = (t) => rimQ(t) + 0.5, K = (v) => () => v, LIT = [0.42, 0.36, 0.28];
+  const rimQ = (t) => B.rim(t)[0], upper = B.rows.filter((R) => R.tier), bw = (t) => r(t, 16.3) + 2.5, tip = (t) => rimQ(t) + 0.5, K = (v) => () => v, LIT = [0.24, 0.20, 0.155];
   const arcs = OPEN.map(([a, b]) => [a * RAD, b * RAD]), cuts = (a, b, n = lite ? 160 : 288) => [...new Set([...steps(a, b, n), ...O.brk.filter((t) => t > a && t < b)])].sort((p, q) => p - q);
   const ring = (M, a, b, q0, h0, q1, h1, hint, c0, c1 = c0, n) => { const s = cuts(a, b, n), k = (c) => (typeof c === 'number' ? [c, c, c] : c); for (let i = 0; i + 1 < s.length; i++) { const A = s[i], Z = s[i + 1]; if (Z - A < 1e-6) continue; const m = (A + Z) / 2, R = q0(m), l = Math.hypot(q1(m) - q0(m), h1(m) - h0(m)); if (l < 0.01) continue; const nn = Array.isArray(hint) ? hint : [Math.cos(m) * hint, 0, -Math.sin(m) * hint], v0 = Array.isArray(hint) ? 0 : h0(m); M.quad(P(A, q0(A), h0(A)), P(Z, q0(Z), h0(Z)), P(Z, q1(Z), h1(Z)), P(A, q1(A), h1(A)), nn, [k(c0), k(c0), k(c1), k(c1)], [A * R, v0, Z * R, v0, Z * R, v0 + l, A * R, v0 + l]); } };
   const isGate = (t) => { const d = wrap(t) / RAD; return d < 60.2 || d > 120.3 && d < 141.7 || d > 219 && d < 240.2 || d > 300.6; }, edge = (t) => (isGate(t) ? O.parapet(t) : rimQ(t) + 1.0);

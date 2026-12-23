@@ -8,12 +8,14 @@ const TAU = Math.PI * 2, up = [0, 1, 0], down = [0, -1, 0], wrap = (t) => ((t % 
 export const HALL = 1.75, CEIL = 8.3; // concourse floor, underside of the slab above it
 export const inner = (B, t) => B.r(t, 5.3); // block wall that closes the wedge under the lowest rows
 
+export const EYE = { value: 1 }; // lamplight as the eye takes it: full for someone in the hall, dim behind the gates for someone outside in the sun
 // painted block walls and worn concrete, lit by their own lamps (the light is in the vertex colours). flat: courses follow uv in metres / 2.4
 export function paintedBlock(flat = false) {
   return patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }), flat ? 'hallLit' : 'tunLit', (sh) => {
+    sh.uniforms.uEye = EYE;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp, vTn; varying vec2 vTu;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vTp = position; vTn = normal; vTu = uv * 2.4;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vTp, vTn; varying vec2 vTu; float th(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        varying vec3 vTp, vTn; varying vec2 vTu; uniform float uEye; float th(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(th(i), th(i + vec2(1., 0.)), f.x), mix(th(i + vec2(0., 1.)), th(i + vec2(1., 1.)), f.x), f.y); } float tRgh;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 tw = ${flat ? 'vTu' : 'vec2(abs(vTn.x) > .5 ? vTp.z : vTp.x, vTp.y)'};
@@ -21,7 +23,7 @@ export function paintedBlock(flat = false) {
         else { const vec2 BK = vec2(${flat ? '.2032, .0677' : '.4, .2'}); vec2 q = tw / BK; q.x += .5 * mod(floor(q.y), 2.); vec2 f = min(fract(q), 1. - fract(q)) * BK; float d = min(f.x, f.y), aa = fwidth(tw.y) + fwidth(tw.x), jt = (1. - smoothstep(.004, .006 + aa, d)) / (1. + aa * 60.); // painted block
           diffuseColor.rgb *= (1. - .42 * jt) * (.93 + .1 * th(floor(q))) * mix(.8, 1.06, tn(tw * vec2(.6, 1.6)) * .6 + tn(tw * 7.) * .4); tRgh = .42 + .3 * jt; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRgh;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.62, .56, .47);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.62, .56, .47) * uEye;');
   });
 }
 

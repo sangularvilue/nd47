@@ -7,7 +7,7 @@ import { obb } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { Mesh3, measure, buildStands, runs, steps, FIELD, TOP, HOOD, TUN } from './stadium/bowl.js';
 import { fieldMaterial, YD } from './stadium/field.js';
-import { buildHall, paintedBlock, HALL } from './stadium/hall.js';
+import { buildHall, paintedBlock, HALL, EYE } from './stadium/hall.js';
 import { outline, buildWall, NORTH } from './stadium/wall.js';
 import { buildPlaza } from './stadium/plaza.js';
 import { makeCrowd } from './stadium/crowd.js';
@@ -149,7 +149,7 @@ export async function build(ctx) {
   if (stage) await loadWalls(ctx.renderer, new URL('../../assets/', import.meta.url).href, lite, quality);
   {
     const wall = (o, x = {}) => M(wallSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...x }), { grade: 1.6, ...o })), bk = 1.6, uv = (m) => { m.u = m.u.map((v) => v / bk); return m; };
-    addM(OW.pre, wall({ kind: 'lime', color: [0.52, 0.475, 0.395], block: [2.6, 0.04, 1.24], key: 'sp' })); addM(uv(OW.brick), wall({ kind: 'brick', mix: MIX, scale: [bk, bk], key: 'sb' })); addM(OW.conc, wall({ kind: 'conc', color: [0.46, 0.435, 0.38], weather: false, key: 'sc' })); addM(OW.infill, wall({ kind: 'lime', color: [0.36, 0.35, 0.325], block: [0.4064, 0, 0.2032], key: 'si' }));
+    addM(OW.pre, wall({ kind: 'lime', color: [0.52, 0.475, 0.395], block: [2.6, 0.04, 1.24], grade: 0.5, key: 'sp' })); addM(uv(OW.brick), wall({ kind: 'brick', mix: MIX, scale: [bk, bk], key: 'sb' })); addM(OW.conc, wall({ kind: 'conc', color: [0.46, 0.435, 0.38], weather: false, key: 'sc' })); addM(OW.infill, wall({ kind: 'lime', color: [0.36, 0.35, 0.325], block: [0.4064, 0, 0.2032], key: 'si' }));
     addM(OW.iron, M(new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.5, metalness: 0.55, vertexColors: true, side: THREE.DoubleSide }))); addM(OW.galv, M(new THREE.MeshStandardMaterial({ color: 0x9ba0a2, roughness: 0.42, metalness: 0.75, vertexColors: true })));
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { g.fillRect(i * 16, 0, 2, 128); g.fillRect(0, i * 16, 128, 2); } const net = new THREE.CanvasTexture(c); net.wrapS = net.wrapT = THREE.RepeatWrapping; net.anisotropy = 8;
     addM(OW.mesh, M(new THREE.MeshStandardMaterial({ color: 0x9ba0a2, roughness: 0.45, metalness: 0.7, alphaMap: net, transparent: true, depthWrite: false, side: THREE.DoubleSide })), false);
@@ -181,5 +181,5 @@ export async function build(ctx) {
   ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Concourse', inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y) }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
 
   if (stage) for (const root of [grp, crowd?.group]) root?.traverse((q) => { if (q.isMesh) installMaterial(q.material, null); });
-  return { update(dt, cam) { crowd?.update(dt, cam); }, stats: { people: crowd?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
+  return { update(dt, cam) { crowd?.update(dt, cam); const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.3 : 0.3 + 0.7 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
 }
