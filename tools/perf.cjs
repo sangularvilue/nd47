@@ -97,11 +97,11 @@ const table = (rows) => { const w = rows[0].map((_, i) => Math.max(...rows.map((
 function watchMemory() {
   const peak = {}, look = () => { try { for (const pid of fs.readdirSync('/proc')) { if (!/^\d+$/.test(pid)) continue; let c; try { c = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8'); } catch (e) { continue; } const m = /--type=(renderer|gpu-process)/.exec(c); if (!m || !mine(pid)) continue; const r = /VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${pid}/status`, 'utf8')); if (r) { peak[m[1]] = Math.max(peak[m[1]] || 0, r[1] / 1024); peak[m[1] + ' now'] = r[1] / 1024; } } } catch (e) { /* a process went away */ } };
   const mine = (pid) => { for (let p = +pid, i = 0; p > 1 && i < 6; i++) { if (p === process.pid) return true; try { p = +/PPid:\s+(\d+)/.exec(fs.readFileSync(`/proc/${p}/status`, 'utf8'))[1]; } catch (e) { return false; } } return false; };
-  const t = setInterval(look, 1000); return () => { look(); clearInterval(t); return peak; };
+  const t = setInterval(look, 1000); return { peak, look, stop: () => { look(); clearInterval(t); return peak; } };
 }
 
 async function run(browser, mode) {
-  const stopWatch = watchMemory();
+  const stopWatch = watchMemory().stop;
   const served = []; let t0 = 0; const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/^\//, '') || 'index.html', p = path.join(ROOT, u); fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } const text = /\.(js|json|txt|html|css|svg)$/.test(p); served.push({ u, raw: b.length, wire: text ? zlib.gzipSync(b).length : b.length, t: Date.now() - t0 }); r.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise((r) => srv.listen(0, r));
   const phone = mode === 'phone', cx = await browser.newContext(phone ? { ...devices['iPhone 13'], deviceScaleFactor: 1.2 } : { viewport: { width: 640, height: 360 } }), pg = await cx.newPage(), errors = [];
@@ -152,7 +152,8 @@ function print(o) {
   for (const [n, v] of Object.entries(o.views)) console.log(`\n-- ${n}: biggest owners\n` + table([['owner', 'calls', 'tris', ...passes], ...v.own.filter((q) => q.t > 0).slice(0, TOP).map((q) => [q.n.slice(0, 52), Math.round(q.c), k(q.t), ...passes.map((p) => (q.e[p] ? `${Math.round(q.e[p][0])}/${k(q.e[p][1])}` : ''))])]));
 }
 
-(async () => {
+module.exports = { instrument, watchMemory };
+if (require.main === module) (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu', '--enable-precise-memory-info'] }), all = [];
   for (const m of modes) { const o = await run(browser, m); all.push(o); print(o); if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(all)); }
   if (writePreload) { const f = path.join(ROOT, 'assets/preload.json'), was = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {}; for (const o of all) was[o.mode] = [...new Set(o.files)]; fs.writeFileSync(f, JSON.stringify(was)); console.log('wrote', f); }

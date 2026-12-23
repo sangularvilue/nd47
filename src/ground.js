@@ -368,6 +368,7 @@ export function curbs(maps, mat, tile = 96) {
   for (const s0 of [...starts, ...next.keys()]) { if (seen.has(s0)) continue; const P = []; let k = s0; while (k !== undefined && !seen.has(k)) { seen.add(k); P.push(pt.get(k)); k = next.get(k); } if (k === s0) P.push(pt.get(k)); if (P.length > 5) emit(P); }
   const g = new THREE.Group(), list = [];
   for (const t of tiles.values()) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(t.n, 3)); b.setIndex(t.x); b.computeBoundingSphere(); const m = new THREE.Mesh(b, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); list.push(m); }
+  next.clear(); pt.clear(); seen.clear(); starts.clear(); tiles.clear(); // update() below keeps this whole scope alive
   g.userData.update = (cam) => { for (const m of list) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cam.x, s.center.y - cam.y, s.center.z - cam.z) - s.radius < 170; } };
   return g;
 }
