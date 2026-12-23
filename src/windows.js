@@ -14,15 +14,17 @@ export const openRect = (k) => { const [x0, y0, x1, y1, a] = OPEN[k]; return [x0
 
 const LIME = [0.52, 0.475, 0.39], LIME2 = [0.44, 0.4, 0.33], LEAD = [0.045, 0.045, 0.045], BRONZE = [0.05, 0.042, 0.034], WHITE = [0.6, 0.57, 0.5], BUFF = [0.36, 0.28, 0.18];
 class Kit {
-  constructor() { this.p = []; this.c = []; this.u = []; }
-  quad(a, b, c, d, col) { for (const q of [a, b, c, a, c, d]) { this.p.push(...q); this.c.push(...col); this.u.push((q[0] + q[2]) / 2, (q[1] + q[2]) / 2); } }
+  constructor() { this.p = []; this.c = []; this.u = []; this.e = []; }
+  quad(a, b, c, d, col) { for (const q of [a, b, c, a, c, d]) { this.p.push(...q); this.c.push(...col); this.u.push((q[0] + q[2]) / 2, (q[1] + q[2]) / 2); this.e.push(0, 0, 0, 0); } }
+  // with rounded edges: fl as in GeoBuilder.face
+  face(a, b, c, d, col, fl) { this.quad(a, b, c, d, col); const l = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), w = l(a, b), h = l(a, d), u = fl[0] ? 0 : 100, v = fl[2] ? 0 : 100, W = w + u + (fl[1] ? 0 : 100), H = h + v + (fl[3] ? 0 : 100); this.e.length -= 24; for (const [x, y] of [[0, 0], [w, 0], [w, h], [0, 0], [w, h], [0, h]]) this.e.push(u + x, v + y, W, H); }
   // vertical or horizontal bar from a 2-D profile [[across, out], ...] running from the left edge to the right edge of the bar
   vert(x, y0, y1, prof, col) { for (let i = 0; i + 1 < prof.length; i++) { const [a, b] = prof[i], [c, d] = prof[i + 1]; this.quad([x + a, y0, b], [x + c, y0, d], [x + c, y1, d], [x + a, y1, b], col); } }
   horz(y, x0, x1, prof, col, ends = false) { for (let i = 0; i + 1 < prof.length; i++) { const [a, b] = prof[i], [c, d] = prof[i + 1]; this.quad([x0, y + a, b], [x1, y + a, b], [x1, y + c, d], [x0, y + c, d], col); }
     if (ends) for (let i = 1; i + 1 < prof.length; i++) { const P = (k, x) => [x, y + prof[k][0], prof[k][1]]; this.quad(P(0, x1), P(i, x1), P(i + 1, x1), P(i + 1, x1), col); this.quad(P(i + 1, x0), P(i, x0), P(0, x0), P(0, x0), col); } }
-  box(x0, x1, y0, y1, z0, z1, col) { this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col); this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col); this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col); this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col); this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col); }
+  box(x0, x1, y0, y1, z0, z1, col) { this.face([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, [1, 1, 1, 1]); this.face([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, [0, 1, 1, 1]); this.face([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, [1, 0, 1, 1]); this.face([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col, [1, 1, 1, 0]); this.face([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col, [1, 1, 0, 1]); }
   reveal(x0, x1, y0, y1, z, col, top = true) { this.quad([x0, y0, 0], [x0, y0, z], [x0, y1, z], [x0, y1, 0], col); this.quad([x1, y0, z], [x1, y0, 0], [x1, y1, 0], [x1, y1, z], col); if (top) this.quad([x0, y1, z], [x1, y1, z], [x1, y1, 0], [x0, y1, 0], col); this.quad([x0, y0, 0], [x1, y0, 0], [x1, y0, z], [x0, y0, z], col); }
-  build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.computeVertexNormals(); return g; }
+  build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); if (this.e.some((x) => x)) g.setAttribute('aEd', new THREE.Float32BufferAttribute(this.e, 4)); g.computeVertexNormals(); return g; }
 }
 const chamfer = (w, z0, z1, c) => [[-w, z0], [-w, z1 - c], [-w + c, z1], [w - c, z1], [w, z1 - c], [w, z0]];
 const SILL = [[-0.14, 0], [-0.14, 0.07], [-0.12, 0.085], [-0.02, 0.095], [0.02, -0.16]];
@@ -117,7 +119,7 @@ function glassMaterial(kind) {
 // cells: { k: facade kind, x, y, z: lower left corner, dx, dz: direction along the wall, sx, sy: stretch to the real bay, cx, cy, cz: centre }
 export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = null, cast = false }) {
   const kinds = [0, 7, 8, 9], kits = {}, N = cells.length;
-  const stoneM = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) })), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
+  const stoneM = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) }), true), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
   for (const k of kinds) {
     const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
     im[1].instanceMatrix = im[2].instanceMatrix = im[0].instanceMatrix; kits[k] = im;

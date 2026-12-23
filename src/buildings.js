@@ -19,23 +19,40 @@ export function facadeOf(b) {
 }
 
 // A box from p0 to p1 (plan), pushed `o0..o1` along the outward normal n, from y0 to y1.
-export function bar(gb, p0, p1, n, o0, o1, y0, y1, col, bottom = true) {
-  const P = (p, o) => [p[0] + n[0] * o, p[1] + n[1] * o], u = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  const a = P(p0, o1), b = P(p1, o1), c = P(p1, o0), d = P(p0, o0), dark = col.map((c2) => c2 * 0.8);
-  const f = (q, r, s, t, k) => gb.quad(q, r, s, t, ...u, k);
-  f(W(a, y0), W(b, y0), W(b, y1), W(a, y1), col);
-  f(W(a, y1), W(b, y1), W(c, y1), W(d, y1), col);
-  f(W(c, y0), W(d, y0), W(d, y1), W(c, y1), dark);
-  f(W(b, y0), W(c, y0), W(c, y1), W(b, y1), dark); f(W(d, y0), W(a, y0), W(a, y1), W(d, y1), dark);
-  if (bottom) f(W(d, y0), W(c, y0), W(b, y0), W(a, y0), dark);
+// drop: the top falls that much to the front, to shed the rain. bev: the upper front edge really cut round, for edges seen against the sky
+export function bar(gb, p0, p1, n, o0, o1, y0, y1, col, bottom = true, { drop = 0, bev = 0 } = {}) {
+  const P = (p, o) => [p[0] + n[0] * o, p[1] + n[1] * o], a = P(p0, o1), b = P(p1, o1), c = P(p1, o0), d = P(p0, o0), dark = col.map((c2) => c2 * 0.9), k = o0 < -0.05 ? 1 : 0, yf = y1 - drop - bev, yt = y1 - drop;
+  const f = gb.face ? (...q) => gb.face(...q) : (q, r, s, t, k2) => gb.quad(q, r, s, t, [0, 0], [1, 0], [1, 1], [0, 1], k2), a2 = bev ? P(p0, o1 - bev) : a, b2 = bev ? P(p1, o1 - bev) : b;
+  f(W(a, y0), W(b, y0), W(b, yf), W(a, yf), col, [1, 1, 1, bev ? 0 : 1]);
+  f(W(a2, yt), W(b2, yt), W(c, y1), W(d, y1), col, [1, 1, bev ? 0 : 1, k]);
+  if (o0 !== 0) f(W(c, y0), W(d, y0), W(d, y1), W(c, y1), dark, [1, 1, 1, k]);        // at 0 it lies against the wall
+  f(W(b, y0), W(c, y0), W(c, y1), W(b, yf), dark, [1, k, 1, 1]); f(W(d, y0), W(a, y0), W(a, yf), W(d, y1), dark, [k, 1, 1, 1]);
+  if (bev) { const F = [n[0], 0, -n[1]], T = [0, 1, 0]; gb.smooth([W(a, yf), W(b, yf), W(b2, yt), W(a2, yt)], [F, F, T, T], col); const u = [[0, 0], [1, 0], [0, 1]]; gb.tri(W(b, yf), W(c, y1), W(b2, yt), ...u, dark); gb.tri(W(d, y1), W(a, yf), W(a2, yt), ...u, dark); }
+  if (bottom) f(W(d, y0), W(c, y0), W(b, y0), W(a, y0), dark, [1, 1, k, 1]);
 }
-// A sloping coping along a gable: from a (low) to b (high), w wide centred on the wall, t thick.
+// A sloping coping along a gable: from a (low) to b (high), w wide centred on the wall, t thick. Drawn from both sides by its material.
 function rake(gb, a, ya, b, yb, n, w, t, col) {
-  const u = [[0, 0], [1, 0], [1, 1], [0, 1]], P = (p, o) => [p[0] + n[0] * o, p[1] + n[1] * o], h = w / 2;
-  const f = (q, r, s, v, k) => { gb.quad(q, r, s, v, ...u, k); gb.quad(v, s, r, q, ...u, k); };
-  f(W(P(a, h), ya), W(P(b, h), yb), W(P(b, h), yb + t), W(P(a, h), ya + t), col);
-  f(W(P(a, -h), ya), W(P(b, -h), yb), W(P(b, -h), yb + t), W(P(a, -h), ya + t), col.map((c) => c * 0.8));
-  f(W(P(a, h), ya + t), W(P(b, h), yb + t), W(P(b, -h), yb + t), W(P(a, -h), ya + t), col);
+  const P = (p, o) => [p[0] + n[0] * o, p[1] + n[1] * o], h = w / 2, v = Math.min(0.025, t * 0.3), L = Math.hypot(b[0] - a[0], b[1] - a[1], yb - ya), s = (yb - ya) / L, up = [-(b[0] - a[0]) / L * s, Math.hypot(b[0] - a[0], b[1] - a[1]) / L, (b[1] - a[1]) / L * s];
+  for (const e of [1, -1]) { const q = h * e, c = e > 0 ? col : col.map((x) => x * 0.9); gb.face(W(P(a, q), ya), W(P(b, q), yb), W(P(b, q), yb + t - v), W(P(a, q), ya + t - v), c, [1, 0, 1, 0]);
+    // the two upper edges cut round; the normals follow the side the triangle shows
+    const F = [n[0] * e, 0, -n[1] * e], g = [W(P(a, q), ya + t - v), W(P(b, q), yb + t - v), W(P(b, q - v * e), yb + t), W(P(a, q - v * e), ya + t)], x = g.map((p) => p.map((c2, i) => c2 - g[0][i])), cr = [x[1][1] * x[2][2] - x[1][2] * x[2][1], x[1][2] * x[2][0] - x[1][0] * x[2][2], x[1][0] * x[2][1] - x[1][1] * x[2][0]];
+    if (cr[0] * F[0] + cr[1] + cr[2] * F[2] > 0) gb.smooth(g, [F, F, up, up], col); else gb.smooth([g[1], g[0], g[3], g[2]], [F, F, up, up], col); }
+  gb.face(W(P(a, h - v), ya + t), W(P(b, h - v), yb + t), W(P(b, v - h), yb + t), W(P(a, v - h), ya + t), col, [1, 0, 0, 0]);
+  gb.face(W(P(a, h), ya), W(P(a, -h), ya), W(P(a, -h), ya + t - v), W(P(a, h), ya + t - v), col.map((x) => x * 0.9)); gb.face(W(P(a, -h), ya), W(P(b, -h), yb), W(P(b, h), yb), W(P(a, h), ya), col.map((x) => x * 0.85), [1, 0, 1, 1]);
+}
+// Round pipe through the points P [x, y, z], smooth all round
+function pipe(gb, P, r, seg, col) {
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nz = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; let last = null;
+  const D = P.slice(1).map((p, i) => nz(sub(p, P[i]))), side = nz(D.reduce((s, d) => { const c = X(d, [0.31, 0, 0.95]); return s || (Math.hypot(...c) > 0.2 ? c : null); }, null) || [1, 0, 0]);
+  P.forEach((p, i) => { const t = nz(i && i < D.length ? D[i - 1].map((x, k) => x + D[i][k]) : D[i ? i - 1 : 0]), u = nz(X(t, X(side, t))), v = X(t, u), N = Array.from({ length: seg + 1 }, (_, k) => { const a = k / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return u.map((x, q) => x * c + v[q] * s); }), R = N.map((q) => q.map((x, k) => p[k] + x * r));
+    if (last) for (let k = 0; k < seg; k++) gb.smooth([last[1][k], last[1][k + 1], R[k + 1], R[k]], [last[0][k], last[0][k + 1], N[k + 1], N[k]], col); last = [N, R]; });
+}
+// Half-round eaves gutter with its straps and the wider sleeves where two lengths meet. Its back stands against the fascia at p-q, the lip at height y
+function gutter(gb, p, q, n, y, r, col) {
+  const L = Math.hypot(q[0] - p[0], q[1] - p[1]), t = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], at = (s, o) => [p[0] + t[0] * s + n[0] * o, p[1] + t[1] * s + n[1] * o];
+  const half = (s0, s1, r2, seg) => { for (let i = 0; i < seg; i++) { const g = [i, i + 1].map((k) => k / seg * Math.PI), [A, B] = g, Q = (s, a) => W(at(s, r + Math.cos(a) * r2), y - Math.sin(a) * r2), N = (a) => [n[0] * Math.cos(a), -Math.sin(a), -n[1] * Math.cos(a)]; gb.smooth([Q(s0, B), Q(s1, B), Q(s1, A), Q(s0, A)], [N(B), N(B), N(A), N(A)], col); } };
+  half(0, L, r, 6); for (const [s, e] of [[0, 1], [L, 0]]) for (let i = 1; i < 5; i++) { const Q = (k) => W(at(s, r + Math.cos(k / 5 * Math.PI) * r), y - Math.sin(k / 5 * Math.PI) * r), T = [Q(0), Q(i), Q(i + 1)]; if (!e) T.reverse(); gb.tri(...T, [0, 0], [1, 0], [0, 1], col); }
+  const k = Math.max(1, Math.round(L / 1.9)); for (let i = 0; i <= k; i++) { const s = 0.12 + (L - 0.24) * i / k, w = i && i < k && i % 2 === 0 ? 0.045 : 0.016; half(s - w, s + w, r + (w > 0.02 ? 0.007 : 0.004), 4); }
 }
 
 // Two wings that share a wall line leave coincident walls; keep the taller one and trim the other to what sticks out.
@@ -119,14 +136,15 @@ export function buildFitted(b, gbs, tint) {
         }
         if (par) put(blank || gbw, z1, top, !!blank);
       } else { put(gbw, base, z1, false); if (par) put(blank || gbw, z1, top, !!blank); }
+      const outer = campus && L > 0.6 && corner(b.w, x0, y0, (x1 - x0) / L, (y1 - y0) / L, z0, 0), turn = (o) => (outer ? [x0 - (x1 - x0) / L * o, y0 - (y1 - y0) / L * o] : p0); // round an outside corner one of the two courses runs on, so no notch is left
       if (par) {                                                                   // parapet: inner face + stone coping
         const q0 = [x0 - n[0] * 0.3, y0 - n[1] * 0.3], q1 = [x1 - n[0] * 0.3, y1 - n[1] * 0.3];
         trim.quad(W(q1, z1), W(q0, z1), W(q0, top), W(q1, top), [0, 0], [1, 0], [1, 1], [0, 1], LIME_D);
-        bar(trim, p0, p1, n, -0.34, 0.06, top, top + 0.12, campus ? LIME_D : METAL);
-        if (campus && L > 2) bar(trim, p0, p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME); // cornice course
+        bar(trim, turn(0.06), p1, n, -0.34, 0.06, top, top + 0.12, campus ? LIME_D : METAL, true, campus ? { drop: 0.015, bev: 0.028 } : {});
+        if (campus && L > 2) bar(trim, turn(0.09), p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME, true, { drop: 0.045 }); // cornice course
       }
       if (campus && z0 <= 0 && L > 0.6) {
-        const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L], [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal
+        const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, s ? [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L] : turn(o), [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom, { drop: o * 0.55 }); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal
         course(0.1, 0.92, 1.06, false);                                               // water table
         if ((kind === 0 || kind === 9) && nf > 2 && L > 2) course(0.07, H / nf - 0.1, H / nf + 0.08, true);
       }
@@ -222,8 +240,12 @@ export function buildFitted(b, gbs, tint) {
       if (campus && kind !== 7 && L > 5) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
         for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays
         if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0], iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
-        const A = [iw[0] - tx * 0.05, iw[1] - ty * 0.05], B = [iw[0] + tx * 0.05, iw[1] + ty * 0.05], dk = [0.16, 0.13, 0.1]; bar(trim, A, B, n, 0.03, 0.13, 0.15, ye - 0.55, dk, false); bar(trim, [iw[0] - tx * 0.12, iw[1] - ty * 0.12], [iw[0] + tx * 0.12, iw[1] + ty * 0.12], n, 0.0, 0.2, ye - 0.6, ye - 0.3, dk); for (let y = 2.4; y < ye - 1; y += 2.6) bar(trim, [iw[0] - tx * 0.09, iw[1] - ty * 0.09], [iw[0] + tx * 0.09, iw[1] + ty * 0.09], n, 0, 0.14, y, y + 0.05, dk); } }
-      bar(trim, p, q, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) bar(trim, p, q, n, 0, 0.1, ye - 0.14, ye + 0.01, house ? FASCIA : [0.2, 0.21, 0.22]);
+        const dk = [0.16, 0.13, 0.1], at = (o, y) => W([iw[0] + n[0] * o, iw[1] + n[1] * o], y), side = (w) => [[iw[0] - tx * w, iw[1] - ty * w], [iw[0] + tx * w, iw[1] + ty * w]], c0 = 0.115;
+        pipe(trim, [at(ov + 0.05, ye - 0.07), at(ov + 0.05, ye - 0.16), at(c0, ye - 0.36), at(c0, ye - 0.46)], 0.04, 6, dk);                          // swan neck out of the gutter into the hopper head
+        bar(trim, ...side(0.13), n, 0.0, 0.23, ye - 0.52, ye - 0.40, dk); bar(trim, ...side(0.09), n, 0.03, 0.19, ye - 0.62, ye - 0.52, dk);
+        pipe(trim, [at(c0, ye - 0.6), at(c0, 0.30), at(c0 + 0.03, 0.20), at(c0 + 0.12, 0.13)], 0.05, 8, dk);                                       // down the wall, and a shoe to throw the water clear
+        for (let y = 2.2; y < ye - 1; y += 2.6) { pipe(trim, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 8, dk); bar(trim, ...side(0.10), n, 0, c0 - 0.03, y - 0.02, y + 0.02, dk); } } }   // sockets, with the ears that hold them
+      bar(trim, p, q, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) { if (house) bar(trim, p, q, n, 0, 0.1, ye - 0.14, ye + 0.01, FASCIA); else gutter(trim, p, q, n, ye + 0.0, 0.075, [0.2, 0.21, 0.22]); }
     }
     if (m.k === 1 && house) for (const e of [-1, 1]) {                               // barge boards + the underside of the verge
       const a = P(e * HU, -HV), c = P(e * HU, 0), d = P(e * HU, HV), n = [m.u[0] * e, m.u[1] * e];
