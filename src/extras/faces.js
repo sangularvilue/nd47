@@ -66,7 +66,7 @@ const FRAG = `
   float fI(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
   // skin colour by melanin: darker skin loses blue and green faster than red
   vec3 fSkin(vec3 c, float s) { float m = s < 0.0 ? s * 0.55 : s; c.r *= pow(min(1.0, 2.0 * uSkin.g / uSkin.r), 0.8); return c * exp(-m * vec3(0.84, 1.10, 1.30)); }
-  float fMel(float s) { float r = fract(s * 13.7); return r < 0.62 ? (r / 0.62 - 0.5) * 0.36 : r < 0.84 ? 0.25 + (r - 0.62) * 2.2 : 0.8 + (r - 0.84) * 4.2; }
+  float fMel(float s) { return (fract(s * 13.7) - 0.5) * 0.30; } // a little lighter or darker; real variety comes from the faces themselves, painting one darker looked false
   float fMelA(float s) { float m = fMel(s); return m > 0.0 ? m * smoothstep(0.05, 0.24, uSkin.g) : m; } // people who are dark already stay as they are
   vec3 fHairCol(vec3 c, float s, float mel) { float L = dot(c, vec3(0.2126, 0.7152, 0.0722)), r = fract(s * 29.3); vec3 dark = vec3(0.7, 0.62, 0.55) * L; c = mix(c, dark * 0.42, clamp(mel * 1.6, 0.0, 1.0)); float grey = uOld > 0.95 ? 0.9 : smoothstep(1.0 - uOld, 1.15 - uOld * 0.5, r) * 0.9; return mix(c * mix(0.75, 1.15, fract(s * 53.1)), vec3(1.0, 0.93, 0.83) * pow(L, 0.7) * 0.6, grey); }`;
 
@@ -94,7 +94,7 @@ const HEAD = `
             float amt = pow(fract(seed * 41.3), 1.3), fw = clamp(length(du) * 1100.0, 0.0, 1.0), hairs = mix(smoothstep(0.50, 0.74, fN(vCuv * vec2(1100.0, 620.0))), 0.38, fw); sk = mix(sk, sk * vec3(0.30, 0.29, 0.31) + 0.006, z * amt * clamp(hairs * 1.7, 0.0, 0.92)); sk = mix(sk, sk * vec3(0.84, 0.88, 0.94), z * amt); cwOil -= z * amt * 0.5; }
           cc = mix(cc, sk, cwSkinK); cc = mix(cc, fHairCol(cc, seed, mel), smoothstep(0.35, 0.95, cwHair) * (vK.w > 0.5 && card ? 0.0 : 1.0));
           { vec2 t = vec2(abs(vCuv.x - 0.5), vCuv.y); cwOil += smoothstep(0.10, 0.02, t.x) * smoothstep(0.40, 0.34, t.y) * smoothstep(0.17, 0.22, t.y); float lips = 1.0 - smoothstep(0.7, 1.1, length((t - vec2(0.0, 0.408)) / vec2(0.05, 0.015)));
-            float grain = dist < 5.0 ? fN(vCuv * 620.0) - 0.5 : 0.0; cwRough = mix(0.62, clamp(0.56 - 0.12 * cwOil - 0.35 * spec - 0.08 * lips + 0.16 * grain, 0.28, 0.75), cwSkinK); }
+            float grain = dist < 5.0 ? fN(vCuv * 620.0) - 0.5 : 0.0; cwRough = mix(0.62, clamp(0.64 - 0.10 * cwOil - 0.35 * spec - 0.08 * lips + 0.16 * grain, 0.38, 0.8), cwSkinK); }
           cc *= mix(vec3(1.0), vec3(0.42, 0.34, 0.32), vFace.y); cwRough = mix(cwRough, 0.6, vFace.y); cwThin *= 1.0 - vFace.y;
         }`;
 
@@ -107,12 +107,12 @@ const LIGHTS = `
         #endif
         vec3 alb = diffuseColor.rgb * RECIPROCAL_PI;
         // each colour scatters a different distance: red wraps furthest past the terminator
-        vec3 wr = vec3(0.30, 0.11, 0.055), prof = max(vec3(0.0), (nl + wr) / (1.0 + wr)); prof *= prof / (prof + wr * 0.35); vec3 more = max(vec3(0.0), prof - max(nl, 0.0));
+        vec3 wr = vec3(0.17, 0.10, 0.07), prof = max(vec3(0.0), (nl + wr) / (1.0 + wr)); prof *= prof / (prof + wr * 0.35); vec3 more = max(vec3(0.0), prof - max(nl, 0.0));
         reflectedLight.directDiffuse += alb * sun * more * vis * cwSkinK;
-        reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.16, 0.98, 0.92), cwSkinK * (1.0 - smoothstep(0.1, 0.6, nl)));
+        reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.06, 0.99, 0.96), cwSkinK * (1.0 - smoothstep(0.1, 0.6, nl)));
         // light through ears, nostrils and fingers
         float back = saturate(-nl * 0.8 + 0.25) * (0.45 + 0.55 * pow(saturate(dot(-V, l)), 2.0));
-        reflectedLight.directDiffuse += sqrt(alb) * vec3(0.62, 0.095, 0.03) * sun * back * visF * cwThin * cwSkinK * 1.1;
+        reflectedLight.directDiffuse += sqrt(alb) * vec3(0.62, 0.095, 0.03) * sun * back * visF * cwThin * cwSkinK * 0.6;
         reflectedLight.directSpecular *= mix(1.0, smoothstep(0.0, 0.3, nl), cwSkinK); reflectedLight.indirectSpecular *= 1.0 - 0.25 * cwSkinK; if (vFace.y > 0.01 && cwEye < 0.5) { reflectedLight.indirectSpecular *= 1.0 - 0.95 * vFace.y; reflectedLight.directSpecular *= 1.0 - 0.95 * vFace.y; }
         reflectedLight.indirectDiffuse *= 1.0 + cwSkinK * vec3(0.09, 0.0, -0.02);
         // hair: highlights stretched along the strand, plus the low sun glowing through the outline
@@ -173,7 +173,7 @@ export async function enhancePeople(kit, { sunDir = new THREE.Vector3(-0.78, 0.2
     const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } K.needsUpdate = true;
     const map = await load(A.name + '_m.webp', 2).catch(() => flat), row = (n) => A.anim.clips[n]?.row ?? -9;
     const u = { tFM: { value: map }, tFD: { value: flat }, uDet: { value: 0 }, uOld: { value: OLD[A.name] ?? (A.child ? 0 : 0.06) }, uSkin: { value: new THREE.Vector3(...I.skin) }, uHair: { value: new THREE.Vector3(...I.hair) }, uSex: { value: A.child ? 2 : A.sex === 'm' ? 0 : 1 }, uIris: { value: new THREE.Vector2(...I.iris) }, uEye: { value: new THREE.Vector4(...I.eye) }, uRest: { value: new THREE.Vector3(I.rest[0], I.rest[1], 0) }, uJaw: { value: new THREE.Vector3(...I.jaw) }, uMouth: { value: new THREE.Vector3(...I.mouth) }, uSunW: live.sun, uTalk: { value: new THREE.Vector4(row('gestic_talk_relaxed_01'), row('gestic_talk_neutral_01'), row('gestic_laugh_low'), 0) } };
-    A.face = u; if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; }
+    A.face = u; if (crowd) A.u.uSunIn.value.copy(live.sun.value); if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; }
     if (!lite) later.push(async () => { u.tFD.value = await load(A.name + '_d.jpg', 4); u.uDet.value = 1; });
   }));
   if (crowd && kit.hero && !lite) heroPatch(kit, await load('Business_Male_01_m.webp', 2).catch(() => flat), live.sun);

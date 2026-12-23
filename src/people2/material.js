@@ -21,7 +21,7 @@ const FRAG = `
   uniform sampler2D tSkin, tSkinN, tHair, tPal; uniform highp sampler2DArray tFab; uniform sampler2D tDet; uniform float uDetS; uniform vec4 uCap; flat varying vec4 vPose; uniform vec4 uEye; uniform vec3 uIris, uTone; uniform float uDet;
   varying vec4 vK; varying vec2 vU; varying float vAO; varying vec3 vRest; varying vec3 vEyeV; flat varying float vRow, vSeed, vTone; uniform vec3 uHand; uniform float uSkinG, uRed;
   // the same skin tone as the face this person wears (extras/faces.js)
-  vec3 pTone() { if (vTone < 0.01) return vec3(1.0); float s = fract(vTone * 977.31 + 0.37), r = fract(s * 13.7), m = r < 0.62 ? (r / 0.62 - 0.5) * 0.36 : r < 0.84 ? 0.25 + (r - 0.62) * 2.2 : 0.8 + (r - 0.84) * 4.2; m = m > 0.0 ? m * smoothstep(0.05, 0.24, uSkinG) : m * 0.55; return uHand * vec3(uRed, 1.0, 1.0) * exp(-m * vec3(0.84, 1.10, 1.30)) * vTone; }
+  vec3 pTone() { if (vTone < 0.01) return vec3(1.0); float m = (fract(fract(vTone * 977.31 + 0.37) * 13.7) - 0.5) * 0.30; m = m > 0.0 ? m * smoothstep(0.05, 0.24, uSkinG) : m * 0.55; return uHand * vec3(uRed, 1.0, 1.0) * exp(-m * vec3(0.84, 1.10, 1.30)) * vTone; }
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
     varying vec3 vLift;
   #endif

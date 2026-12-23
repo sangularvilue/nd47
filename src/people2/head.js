@@ -17,7 +17,7 @@ export function makeHead(A, P, hat) {
   const T = P.u.tAnim.value, rows = T.image.height, B = 30, out = new Float32Array(rows * B * 12), a = T.image.data, w = T.image.width * 4, fit = new THREE.Matrix4().set(s, 0, 0, tx, 0, 0, s, tz, 0, -s, 0, -ty, 0, 0, 0, 1), M = new THREE.Matrix4();
   for (let y = 0; y < rows; y++) for (let b = 0; b < B; b++) { const o = y * w + H.bones[b === 5 ? 2 : b === 4 ? 1 : 0] * 12, q = (y * B + b) * 12; M.set(...a.subarray(o, o + 12), 0, 0, 0, 1).multiply(fit); const e = M.elements; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) out[q + i * 4 + j] = e[j * 4 + i]; }
   const tA = new THREE.DataTexture(out, B * 3, rows, THREE.RGBAFormat, THREE.FloatType); tA.needsUpdate = true;
-  const u = { ...A.u, tAnim: { value: tA } }, m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide;
+  const u = { ...A.u, tAnim: { value: tA }, uSunIn: A.face.uSunW }, m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide;
   patch(m, 'crowd0', (sh) => peopleShader(sh, u)); patch(m, 'faces', (sh) => crowdPatch(sh, { ...A.face, uTalk: { value: new THREE.Vector4(-9, -9, -9, 0) } }, false));
   // soft shade where the neck goes into the collar and under the edge of a hat (the bodies carry the same thing baked)
   const uN = { value: new THREE.Vector4(H.collar[0], H.collar[1], hat ? H.rim[0] : 9, H.rim[1]) }, uE = { value: H.eyeY };

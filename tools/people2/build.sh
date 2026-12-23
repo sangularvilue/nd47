@@ -6,4 +6,4 @@
 #   dl/style                             100STYLE Neutral_ID.bvh, Neutral_FW.bvh https://zenodo.org/records/8127870 (CC BY 4.0)
 set -e; cd "$(dirname "$0")/.."; export OUT="$PWD/../assets/people2" OMP_NUM_THREADS=2; [ -d dl ] || { echo "no $PWD/dl"; exit 1; }
 mkdir -p cache out; python3 people2/reg.py; python3 people2/uvmap.py; python3 people2/bodyfit.py man woman; python3 people2/hairtex.py; python3 people2/skin.py man woman
-for n in man woman; do for p in stand walk; do python3 people2/outfits.py $n $p; done; python3 people2/assemble.py $n; python3 people2/heads.py $n; done
+for n in man woman; do for p in stand walk; do python3 people2/outfits.py $n $p; done; python3 people2/assemble.py $n; done; python3 people2/crown.py man:Male_Adult_08:cap woman:Female_Adult_01:beanie

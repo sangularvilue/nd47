@@ -17,6 +17,7 @@ import { loadMasonry, captureSurroundings } from './masonry.js';
 import { loadWalls } from './extras/walls.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
+import { enhancePeople } from './extras/faces.js';
 import { buildEzTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
@@ -188,6 +189,7 @@ async function init() {
   status('Filling the lots for kickoff…'); await tick();
   status('Dressing the crowd (Rocketbox avatars)…'); await tick();
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
+  if (kit) await enhancePeople(kit, { sunDir, lite: LITE }).catch((e) => console.warn('faces', e));
   status('Filling the lots for kickoff…'); await tick();
   const [carKit, gear] = await Promise.all([loadCars(LITE), loadGear().catch((e) => { console.warn(e); return null; })]);
   footPts = [];

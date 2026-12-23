@@ -53,7 +53,7 @@ const VERT_HEAD = `
   }
   vec3 cwPos(vec3 p) {
     if (cwOff) return vec3(0.0, -4.0, 0.0);
-    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && p.z > uSkC.z) { vec3 d = (p - uSkC) / uSkR; float l = length(d); if (l > 0.96) p = uSkC + d / l * 0.96 * uSkR; } // hair goes under the hat
+    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && p.z > uSkC.z - 0.050) { vec3 d = (p - uSkC) / uSkR; float l = length(d), k = smoothstep(uSkC.z - 0.050, uSkC.z - 0.034, p.z) * smoothstep(-0.055, -0.035, p.y - uSkC.y + max(0.0, p.z - uSkC.z) * 9.0); if (l > 0.94) p = mix(p, uSkC + d / l * 0.94 * uSkR, k); } // hair goes under the hat, from the rim up (the rim is lower than the middle of the skull behind; the forehead keeps its shape)
     return (cwM * vec4(cwBulk(p, normal), 1.0)).xyz;
   }`;
 const FRAG_HEAD = `
@@ -109,8 +109,9 @@ export function peopleShader(sh, u) {
       #endif`);
 }
 export function depthMaterial(u, far) {
+  u.uSunIn ||= { value: new THREE.Vector3() }; // towards the sun; casters sit 14 mm behind the surface so hair and cloth do not shade themselves in a grid
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (far) m.defines = { CW_FAR: 1 };
-  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <begin_vertex>', 'cwSkin(); vec3 transformed = cwPos(position); if (iB.z < 0.0) transformed = vec3(0.0, -4.0, 0.0);'); };
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunIn;' + VERT_HEAD).replace('#include <begin_vertex>', 'cwSkin(); vec3 transformed = cwPos(position); transformed -= transpose(mat3(instanceMatrix)) * uSunIn * 0.014; if (iB.z < 0.0) transformed = vec3(0.0, -4.0, 0.0);'); };
   m.customProgramCacheKey = () => 'crowdDepth2' + (far ? 1 : 0); return m;
 }
 
