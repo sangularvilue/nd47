@@ -170,7 +170,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     }
     root.add(g); return g;
   };
-  const free = (g) => { root.remove(g); for (const m of g.children) m.geometry.dispose(); };
+  const free = (g) => { root.remove(g); g.traverse((o) => o.geometry?.dispose()); }; // other modules hang groups in here (the Basilica's cut portal)
   await MeshoptDecoder.ready;
   // --- halls: two far levels resident, the near ones streamed in
   const K = lite ? 0.45 : quality === 'low' ? 0.6 : 1, items = [];
