@@ -53,6 +53,7 @@ export const MIXES = {
   buff: { tile: 'buff', tint: [[0.60, 0.485, 0.275, 0.34], [0.64, 0.545, 0.375, 0.28], [0.49, 0.375, 0.19, 0.16], [0.53, 0.40, 0.295, 0.13], [0.42, 0.365, 0.28, 0.09]], mortar: [0.175, 0.121, 0.085], jitter: 0.09, hue: 0.05, header: 8 },   // Basilica, Main Building and the halls up to 1888: pale yellow and cream, a few ochre, pink and grey
   old: { tint: [[0.43, 0.325, 0.18, 0.44], [0.51, 0.40, 0.245, 0.26], [0.36, 0.26, 0.14, 0.22], [0.27, 0.19, 0.105, 0.08]], mortar: [0.47, 0.41, 0.31], jitter: 0.15, hue: 0.10, header: 6 },                 // Main Building, Washington Hall, LaFortune: dark buff, 1879 to 1885
   zahm: { tint: [[0.44, 0.325, 0.23, 0.46], [0.40, 0.33, 0.255, 0.24], [0.50, 0.36, 0.215, 0.17], [0.25, 0.165, 0.105, 0.10], [0.14, 0.10, 0.078, 0.03]], mortar: [0.40, 0.355, 0.29], jitter: 0.10, hue: 0.05, header: 0 }, // Zahm, Cavanaugh, the south halls: pinkish tan with flashed browns, 1930s
+  south: { tint: [[0.385, 0.298, 0.202, 0.48], [0.430, 0.340, 0.236, 0.24], [0.345, 0.248, 0.158, 0.19], [0.250, 0.178, 0.120, 0.09]], mortar: [0.270, 0.262, 0.242], jitter: 0.065, hue: 0.03, header: 0 },   // the halls from the 1930s on, round South Quad and the library: tan to light brown, even, thin grey joints
   stadium: { tint: [[0.42, 0.30, 0.165, 0.38], [0.49, 0.375, 0.23, 0.22], [0.33, 0.22, 0.125, 0.22], [0.20, 0.13, 0.08, 0.13], [0.24, 0.225, 0.20, 0.05]], mortar: [0.36, 0.325, 0.27], jitter: 0.13, hue: 0.07, header: 6 },
   cream: { tint: [[0.56, 0.44, 0.27, 0.6], [0.61, 0.50, 0.33, 0.25], [0.48, 0.36, 0.21, 0.15]], mortar: [0.50, 0.45, 0.36], jitter: 0.06, hue: 0.03, header: 0 },                                              // Crowley and the newer cream halls
   red: { tint: [[0.29, 0.105, 0.062, 0.5], [0.35, 0.14, 0.08, 0.25], [0.21, 0.075, 0.05, 0.25]], mortar: [0.42, 0.38, 0.32], jitter: 0.10, hue: 0.04, header: 0 },
@@ -69,7 +70,7 @@ export function wallUniforms(sh, { mix = 'zahm', stone = null, block = BLOCK.lim
   const m = typeof mix === 'string' ? MIXES[mix] : mix, u = sh.uniforms, P = [], mean = [0, 0, 0]; let s = 0; const tot = m.tint.reduce((a, t) => a + t[3], 0);
   for (let i = 0; i < 5; i++) { const t = m.tint[Math.min(i, m.tint.length - 1)]; if (i < m.tint.length) { s += t[3] / tot; for (let j = 0; j < 3; j++) mean[j] += t[j] * t[3] / tot; } P.push(new THREE.Vector4(t[0], t[1], t[2], i >= m.tint.length - 1 ? 2 : s)); }
   u.uWlC = WALLS.c; u.uWlN = WALLS.n; u.uWlSun = WALLS.sun; u.uWlP = { value: P }; u.uWlMean = { value: new THREE.Vector3(...mean) }; u.uWlMo = { value: new THREE.Vector3(...m.mortar) }; u.uWlV = { value: new THREE.Vector4(m.jitter, m.hue, m.header, m.tile === 'buff' ? 1 : 0) };
-  u.uWlS = { value: new THREE.Vector3(...(stone || STONE.lime)) }; u.uWlA = { value: algae }; u.uWlB = { value: new THREE.Vector3(...block) };
+  u.uWlS = { value: new THREE.Vector3(...(stone || STONE.lime)) }; u.uWlJ = { value: new THREE.Vector4(...(m.tile === 'buff' ? [0.076, 0.25, 0.955, 0.985] : [0.057, 0.142, 0.985, 0.926])) }; u.uWlA = { value: algae }; u.uWlB = { value: new THREE.Vector3(...block) };
   sh.fragmentShader = LAYERS.map((n) => `#define LY_${n} ${WALLS.at[n] ?? 0}.0\n`).join('') + `#define WL_STEPS ${WALLS.steps}\n${WALLS.lite && !/#define MAS_LITE/.test(sh.fragmentShader) ? '#define MAS_LITE\n' : ''}` + sh.fragmentShader;
 }
 export const brickUniforms = (sh, c, v) => wallUniforms(sh, { mix: typeof c === 'string' ? c : mixOf(c, v) });
@@ -82,11 +83,16 @@ const NOISE = `
 #define MAS_NOISE
       float mH(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float mN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(mH(i), mH(i + vec2(1.0, 0.0)), f.x), mix(mH(i + vec2(0.0, 1.0)), mH(i + 1.0), f.x), f.y); }
+#endif
+#ifndef MAS_NF
+#define MAS_NF
+      float mF(vec2 p, float w) { return w > 0.8 ? 0.5 : mix(mN(p), 0.5, smoothstep(0.3, 0.8, w)); }   // noise that goes even once a grain is smaller than a pixel (w: grains per pixel)
 #endif`;
 const uv4 = 'vec2(0.853333, 0.8128)';
 
 export const BRICK_GLSL = NOISE + `
-      uniform sampler2DArray uWlC, uWlN; uniform vec4 uWlP[5], uWlV; uniform vec3 uWlMean, uWlMo, uWlSun, uWlS, uWlB; uniform float uWlA;
+      uniform sampler2DArray uWlC, uWlN; uniform vec4 uWlP[5], uWlV; uniform vec3 uWlMean, uWlMo, uWlSun, uWlS, uWlB; uniform float uWlA; uniform vec4 uWlJ;
+      vec2 wlStripe(vec2 x, vec2 w) { return floor(x + 0.5 * w) * w + min(fract(x + 0.5 * w), w); }   // how much joint lies below x
 #define LY_B (uWlV.w > 0.5 ? LY_buff : LY_brick)
      
       float wlAO = 1.0, wlSun = 1.0, wlR = 0.9, wlMask = 1.0, wlNear = -1.0, wlKind = 0.0; vec2 wlDx, wlDy; vec3 wlV = vec3(0.0, 0.0, 1.0), wlL = vec3(0.0, 0.0, 1.0); mat3 wlT = mat3(1.0);
@@ -140,19 +146,26 @@ export const BRICK_GLSL = NOISE + `
 
       vec3 nbAlbedo(vec2 m, vec2 id0, out vec3 nt) {
         vec2 dx = wlNear < -0.5 ? dFdx(m) : wlDx, dy = wlNear < -0.5 ? dFdy(m) : wlDy, k = 1.0 / ${uv4}; float px = max(length(vec2(dx.y, dy.y)) / 0.0677, length(vec2(dx.x, dy.x)) / 0.16);
-        wlKind = 0.0; m = wlRelief(m, id0, 0.010, vec2(length(dx), length(dy)));
+        wlKind = 0.0; wlNear *= wlNear > 0.0 ? 1.0 - smoothstep(0.07, 0.18, px) : 1.0; m = wlRelief(m, id0, 0.010, vec2(length(dx), length(dy)));
         vec2 id; float fl; vec3 uv = vec3(wlBrickAt(m, id0, id, fl), LY_B); vec2 kf = k * vec2(fl, 1.0);
         vec4 d = textureGrad(uWlC, uv, dx * kf, dy * kf), n = textureGrad(uWlN, uv, dx * kf, dy * kf); if (fl < 0.0) n.x = 1.0 - n.x;
+        // Farther off the joints are drawn as what they are, two crossing sets of stripes, each averaged exactly over the width of a pixel: the mip chain alone lets one-pixel joints sparkle.
+        float row = floor(m.y / 0.0677333), cw = uWlV.z > 0.5 && mod(row, uWlV.z) < 0.5 ? 0.1066667 : 0.2133333, far = smoothstep(0.075, 0.20, px); vec2 cp = vec2(m.x / cw + (cw < 0.2 ? 0.5 : 0.5 * mod(row, 2.0)), m.y / 0.0677333), jw = vec2(uWlJ.x * 0.2133333 / cw, uWlJ.y), pw = (abs(dx) + abs(dy)) / vec2(cw, 0.0677333) * vec2(2.3, 2.0) + vec2(0.02, 0.07);
+        vec2 cv = clamp((wlStripe(cp + 0.5 * pw, jw) - wlStripe(cp - 0.5 * pw, jw)) / pw, 0.0, 1.0); if (far > 0.0) d.a = mix(d.a, uWlJ.z * (1.0 - cv.y) * (1.0 - mix(cv.x, jw.x, smoothstep(0.26, 0.72, pw.y))), far);
+        vec2 ce = 0.5 - abs(fract(cp) - 0.5); float own = mix(1.0, clamp(min(ce.x / pw.x, ce.y / pw.y) * 1.6, 0.0, 1.0), far), lost = far * 0.8;   // a brick's own colour gives way to the mean where the next one shares the pixel
+        d.rgb = mix(d.rgb, vec3(0.42), lost * 0.5); n.xy = mix(n.xy, vec2(0.5), lost); n.a = mix(n.a, uWlJ.w, lost);
         nt = vec3(n.xy, d.a); wlMask = d.a; wlSun *= 1.0 - 0.05 * (1.0 - max(wlNear, 0.0));   // far away the joint shadows are only a little less light
-         wlAO = n.a; wlR = mix(0.97, 0.90 - 0.10 * d.g, d.a);
-        float near = 1.0 - smoothstep(0.45, 1.6, px); vec3 tint = uWlMean;
-        if (px > 0.45) { float L = max(0.0, log2(px)), s = exp2(floor(L) + 1.0), a = mH(floor(id / vec2(s, s * 3.0))), b = mH(floor(id / vec2(s, s * 3.0) * 0.5) + 9.0); tint *= 1.0 + (mix(a, b, fract(L)) - 0.5) * (uWlV.x * 2.0 + 0.10) / (1.0 + 0.6 * L); }
+        wlAO = n.a; wlR = mix(0.97, 0.90 - 0.10 * d.g, d.a); wlR = min(1.0, sqrt(wlR * wlR + 0.09 * lost));   // relief too fine to see goes into the roughness
+        float near = 1.0 - smoothstep(0.40, 1.1, px); vec3 tint = uWlMean;
+        if (px > 0.12) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
+          float L = max(0.0, log2(px) + 1.2), s = exp2(floor(L)); vec2 q = m / vec2(0.30, 0.0903); float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
+          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35)) * (uWlV.x * 2.0 + 0.16); }
         if (near > 0.0) {
           float h = mH(id + 3.1), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
           vec3 c = h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb;
           c *= (1.0 + 2.0 * v * uWlV.x) * (1.0 + u * 2.0 * uWlV.y * vec3(1.0, 0.0, -1.4));
           vec2 f = m * vec2(9.0, 5.0) + id * 7.7; c *= 1.0 + (mN(f) - 0.5) * (0.12 + uWlV.x) * (1.0 - 0.6 * uWlV.w);             // fire marks across a face
-          tint = mix(tint, c, near);
+          tint = mix(tint, c, near * own);
         }
         vec3 mo = uWlMo * (0.90 + 0.2 * mN(m * 1.7 + id0));
 #ifndef MAS_LITE
@@ -194,17 +207,22 @@ export const BRICK_GLSL = NOISE + `
 
       // rain, soot, damp, moss. P: world position, N: world normal, gy: height over grade
       vec3 nbWeather(vec3 c, vec3 P, vec3 N, float gy) {
-        vec2 w = vec2(dot(P.xz, vec2(-N.z, N.x)), P.y); float j = 1.0 - wlMask;
-        float b = mN(w * 0.27) * 0.6 + mN(w * 1.07 + 9.0) * 0.4, wx = w.x + 0.05 * mN(w * vec2(2.0, 0.8)), s = mN(vec2(wx * 3.7, w.y * 0.16)) * 0.55 + mN(vec2(wx * 11.3, w.y * 0.31)) * 0.45, area = smoothstep(0.35, 0.65, mN(w * vec2(0.21, 0.09) + 17.0));
+        vec2 w = vec2(dot(P.xz, vec2(-N.z, N.x)), P.y); float j = 1.0 - wlMask, q = wlNear < -0.5 ? length(fwidth(w)) : max(length(wlDx), length(wlDy));
+        float b = mN(w * 0.27) * 0.6 + mN(w * 1.07 + 9.0) * 0.4, wx = w.x + 0.05 * mN(w * vec2(2.0, 0.8)), s = mN(vec2(wx * 3.7, w.y * 0.16)) * 0.55 + mF(vec2(wx * 11.3, w.y * 0.31), q * 11.3) * 0.45, area = smoothstep(0.35, 0.65, mN(w * vec2(0.21, 0.09) + 17.0));
+        if (uWlV.w > 0.5) { // the old buff walls: slow stains one to three metres across, some zones pinker, some yellower, darker and greener towards the ground
+          float z1 = mN(w * vec2(0.42, 0.55) + 31.0), z2 = mN(w * vec2(0.75, 0.60) + 57.0) * 0.62 + mN(w * vec2(2.3, 1.7) + 3.0) * 0.26 + mF(w * 7.0, q * 7.0) * 0.12, lo = 1.0 - smoothstep(0.2, 3.4, gy + (b - 0.5) * 2.2);
+          c *= mix(vec3(1.0), z1 < 0.5 ? vec3(1.02, 0.925, 0.93) : vec3(1.02, 0.99, 0.84), smoothstep(0.08, 0.38, abs(z1 - 0.5)));
+          c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.65); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
+        }
         c *= 1.0 + (b - 0.5) * (0.24 - 0.10 * uWlV.w); c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.77), smoothstep(0.54, 0.86, s) * area);
         float edge = 0.18 + 0.75 * b + 0.22 * mN(vec2(w.x * 2.3, 4.0)), damp = 1.0 - smoothstep(edge * 0.35, edge, gy); c *= mix(vec3(1.0), vec3(0.62, 0.59, 0.55), damp * 0.75); wlR *= 1.0 - 0.10 * damp;
 #ifndef MAS_LITE
         c *= 1.0 - 0.20 * j * smoothstep(0.35, 0.75, mN(w * 0.9 + 3.0));                                                                       // dirt sits in the joints
-        float sp = smoothstep(0.25, 0.85, mN(w * vec2(9.0, 5.0)) * 0.35 + mN(w * vec2(47.0, 39.0)) * 0.30 + mN(w * 131.0) * 0.25 + 0.12 - gy * 1.5) * step(-0.5, gy); c = mix(c, c * 0.45 + vec3(0.045, 0.034, 0.022), sp * 0.60);                 // soil splashed up by the rain
-        float tide = smoothstep(0.0, 0.10, gy - edge) * (1.0 - smoothstep(0.10, 0.75, gy - edge)), ef = tide * smoothstep(0.50, 0.75, mN(w * 1.3 + 31.0)) * (0.35 + 0.65 * mN(w * vec2(37.0, 29.0))); c = mix(c, vec3(0.56, 0.54, 0.50), ef * 0.30);   // salts where the damp dries out
+        float sp = smoothstep(0.25, 0.85, mF(w * vec2(9.0, 5.0), q * 9.0) * 0.35 + mF(w * vec2(47.0, 39.0), q * 47.0) * 0.30 + mF(w * 131.0, q * 131.0) * 0.25 + 0.12 - gy * 1.5) * step(-0.5, gy); c = mix(c, c * 0.45 + vec3(0.045, 0.034, 0.022), sp * 0.60);                 // soil splashed up by the rain
+        float tide = smoothstep(0.0, 0.10, gy - edge) * (1.0 - smoothstep(0.10, 0.75, gy - edge)), ef = tide * smoothstep(0.50, 0.75, mN(w * 1.3 + 31.0)) * (0.35 + 0.65 * mF(w * vec2(37.0, 29.0), q * 37.0)); c = mix(c, vec3(0.56, 0.54, 0.50), ef * 0.30);   // salts where the damp dries out
         float up = clamp(N.y, 0.0, 1.0), shade = clamp(smoothstep(0.0, 0.8, -N.z) + up * 0.8 + uWlA, 0.0, 1.0);
-        if (shade > 0.0) { float g = mN(w * 5.3) * 0.30 + mN(w * 1.4 + 5.0) * 0.38 + mN(w * 33.0) * 0.20 + mN(w * 117.0) * 0.12, mo = shade * smoothstep(0.50, 0.74, g + j * 0.13 + 0.24 - (0.30 - 0.22 * uWlA) * min(gy, 2.2) + up * (0.20 + 0.16 * uWlA));
-          c = mix(c, mix(vec3(0.050, 0.066, 0.022), vec3(0.105, 0.115, 0.042), mN(w * 71.0)) * (1.0 + 0.7 * uWlA) + c * 0.12, mo * 0.68); wlR = mix(wlR, 1.0, mo); c *= mix(vec3(1.0), vec3(0.86, 0.91, 0.80), shade * smoothstep(0.45, 0.8, b) * (1.0 - smoothstep(1.5, 5.0, gy))); }   // moss starts in the joints
+        if (shade > 0.0) { float g = mF(w * 5.3, q * 5.3) * 0.30 + mN(w * 1.4 + 5.0) * 0.38 + mF(w * 33.0, q * 33.0) * 0.20 + mF(w * 117.0, q * 117.0) * 0.12, mo = shade * smoothstep(0.50, 0.74, g + j * 0.13 + 0.24 - (0.30 - 0.22 * uWlA) * min(gy, 2.2) + up * (0.20 + 0.16 * uWlA));
+          c = mix(c, mix(vec3(0.050, 0.066, 0.022), vec3(0.105, 0.115, 0.042), mF(w * 71.0, q * 71.0)) * (1.0 + 0.7 * uWlA) + c * 0.12, mo * 0.68); wlR = mix(wlR, 1.0, mo); c *= mix(vec3(1.0), vec3(0.86, 0.91, 0.80), shade * smoothstep(0.45, 0.8, b) * (1.0 - smoothstep(1.5, 5.0, gy))); }   // moss starts in the joints
 #endif
         return c;
       }
@@ -257,6 +275,70 @@ export const stoneAge = (mat, amount = 1, key = '') => patch(mat, 'stoneage' + a
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.30 + mix(vec3(0.060, 0.066, 0.022), vec3(0.125, 0.128, 0.045), mN(vec2(x, P.y + P.z) * 90.0)), a * ${(0.85 * amount).toFixed(3)}); }
       #include <emissivemap_fragment>`);
 });
+
+// The grey-brown sandstone of the older halls' sills, string courses and plinths, for the baked models (stone.bin says which vertices, tools/godquad/stone.mjs).
+// vRM.y: height inside the stone, 0 to 1. vColor: the hall's own stone colour.
+export const sandSkin = (mat, key = '') => patch(mat, 'sandstone' + key + WALLS.lite, (sh) => {
+  sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; sh.uniforms.uWlC = WALLS.c; sh.uniforms.uWlN = WALLS.n;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSaP, vSaN;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vSaP = (modelMatrix * vec4(transformed, 1.0)).xyz; vSaN = normalize(mat3(modelMatrix) * objectNormal);');
+  sh.fragmentShader = `#define SA_L ${WALLS.at.lime ?? 0}.0\n` + sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSaP, vSaN; vec3 saN; float saR = 0.95; uniform sampler2DArray uWlC, uWlN;' + (/uniform sampler2D uTerr/.test(sh.fragmentShader) ? '' : ' uniform sampler2D uTerr; uniform vec4 uTB;') + NOISE + `
+      float saH(vec2 q) { mat2 r = mat2(0.80, 0.60, -0.60, 0.80); vec2 a = r * q, b = r * a; a += 0.035 * vec2(mN(q * 9.0), mN(q * 9.0 + 31.0)); return mN(a * vec2(8.0, 10.0)) * 0.62 + mN(b * 21.0 + 3.0) * 0.28 + mN(r * b * 49.0 + 7.0) * 0.10; }   // the struck face`)
+    .replace('#include <color_fragment>', `{ vec3 n = normalize(vSaN), P = vSaP; if (!gl_FrontFacing) n = -n; vec2 h; float gy = P.y - texture2D(uTerr, (vec2(P.x, -P.z) - uTB.xy) / uTB.zw).r, v = clamp(vRM.y, 0.0, 1.0), up = smoothstep(0.12, 0.60, n.y), side = 1.0 - up;
+        bool top = n.y > 0.8; if (abs(n.x) > abs(n.z)) h = vec2(0.0, 1.0); else h = vec2(1.0, 0.0); vec2 w = top ? (abs(n.x) > abs(n.z) ? P.zx : P.xz) : vec2(dot(P.xz, h), P.y); vec3 T = vec3(h.x, 0.0, h.y), B = cross(n, T); if (top ? dot(B.xz, h.yx) < 0.0 : B.y < 0.0) B = -B;
+        vec3 a = texture(uWlC, vec3(w * 0.93, SA_L)).rgb / 0.42; vec4 m = texture(uWlN, vec3(w * 0.93, SA_L)); float px = max(length(dFdx(w)), length(dFdy(w))), low = 1.0 - smoothstep(0.9, 1.6, gy); vec2 g = (m.xy - 0.5) * 0.8;
+        float H = vRM.x * 4.0, top1 = (1.0 - v) * H, tone = 1.0, face = 1.0; bool ash = H > 0.02; vec2 bj = vec2(0.0); float jo = 0.0;
+        if (ash && !top && side > 0.5) { // coursed ashlar: courses fitted to the height of the plinth, joints broken from course to course, faces struck inside a margin
+          float nc = max(1.0, floor(H / 0.42 + 0.5)), ch = H / nc, cy = v * nc, cr = min(floor(cy), nc - 1.0), bw = 0.92 + 0.36 * mH(vec2(cr, 7.0)), cx = w.x / bw + 0.5 * mod(cr, 2.0) + 0.2 * mH(vec2(cr, 3.0)), ci = floor(cx); vec2 b0 = vec2((cx - ci) * bw, (cy - cr) * ch), b1 = vec2(bw, ch) - b0, bm = min(b0, b1); float be = min(bm.x, bm.y), jh = 0.006;
+          jo = 1.0 - smoothstep(jh, jh + max(px, 0.003), be); jo *= min(1.0, 2.0 * jh / max(px, 1e-4)); bj = (1.0 - smoothstep(jh, jh + 0.016, bm)) * (step(b1, b0) * 2.0 - 1.0) * 0.9 * (1.0 - smoothstep(0.005, 0.014, px)); face = smoothstep(0.025, 0.055, be); tone = 0.80 + 0.40 * mH(vec2(ci, cr + 11.0)); }
+        float bed = mF(w * vec2(3.1, 5.0), px * 5.0) * 0.6 + mF(w * vec2(11.0, 17.0), px * 17.0) * 0.4, big = mN(w * 1.3 + 5.0);
+        vec3 c = vColor * mix(vec3(1.0), a, 0.7) * (0.70 + 0.34 * big + 0.26 * bed) * tone; if (ash) c *= mix(vec3(1.0), vec3(0.95, 1.02, 1.05), 0.7 * (tone - 0.8) * 2.5);
+#ifndef MAS_LITE
+        float fine = 1.0 - smoothstep(0.004, 0.016, px); if (fine > 0.0) { float e = 0.004, s0 = saH(w); vec2 d = vec2(saH(w + vec2(e, 0.0)) - s0, saH(w + vec2(0.0, e)) - s0) / e; g -= d * 0.045 * fine * mix(0.35, ash ? 1.35 * face : 1.0, low * side); c *= 0.86 + 0.28 * s0; }
+#endif
+        g += bj; float jx = abs(fract(w.x / 1.55 + 0.31) - 0.5) * 1.55, j = ash ? 0.0 : low * (1.0 - smoothstep(0.004, 0.004 + max(px, 0.002), jx)) * min(1.0, 0.012 / max(px, 0.002)); c = mix(c, vColor * 1.5 + 0.06, j * 0.75); c *= 1.0 - 0.55 * jo;                                        // pointing between the plinth stones
+        float s = mF(vec2(w.x * 9.0, w.y * 0.45), px * 9.0) * 0.55 + mF(vec2(w.x * 37.0, w.y * 1.1), px * 37.0) * 0.45, fl = mF(vec2(w.x * 90.0, w.y * 2.0), px * 90.0);
+        c *= 1.0 - side * (0.26 * smoothstep(0.46, 0.80, s) + 0.10 * smoothstep(0.35, 0.8, fl) * (1.0 - smoothstep(0.002, 0.007, px)));                    // dark rain streaks
+        float drip = side * low * (ash ? 1.0 - smoothstep(0.05, 0.6, top1) : smoothstep(0.30, 0.62, v)) * smoothstep(0.52, 0.80, mF(vec2(w.x * 27.0, w.y * 0.7), px * 27.0) * 0.6 + mF(vec2(w.x * 71.0, w.y * 1.5 + 4.0), px * 71.0) * 0.4) * smoothstep(0.35, 0.6, mN(vec2(w.x * 0.9, 3.0)));
+        c = mix(c, vColor * 1.35 + 0.10, drip * 0.75);                                                                                                   // pale run-off under the bevel
+        float ag = mN(w * 2.1 + 11.0) * 0.45 + mF(w * 9.0, px * 9.0) * 0.30 + mF(w * 47.0, px * 47.0) * 0.25, north = 0.75 + 0.25 * smoothstep(-0.3, 0.8, -n.z), wet = 1.0 - 0.75 * smoothstep(7.0, 26.0, gy);
+        float al = smoothstep(0.30, 0.62, ag + 0.10) * up + side * smoothstep(0.46, 0.72, ag * 0.6 + s * 0.4 + 0.10 * low * v) * mix(0.30, 0.62, low); al *= north * wet; al *= step(-0.5, n.y);
+        c = mix(c, c * 0.28 + mix(vec3(0.030, 0.040, 0.004), vec3(0.078, 0.086, 0.012), mF(w * 83.0, px * 83.0)), al * 0.85);
+        diffuseColor.rgb *= c; saR = mix(0.92, 1.0, al); saN = normalize(n + (T * g.x + B * g.y) * 1.3); }`)
+    .replace('#include <lights_physical_fragment>', 'roughnessFactor = saR; metalnessFactor = 0.0;\n#include <lights_physical_fragment>')
+    .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(saN, 0.0)).xyz);');
+});
+
+// Run-off on the brick under sills and string courses: thin sheets that darken what lies behind them. list: x, y, z of the middle of the top edge, heading of the wall, width, drop
+export function rainStains(list, { near = 34, far = 75 } = {}) {
+  const n = list.length / 6, g = new THREE.InstancedBufferGeometry(); g.instanceCount = n;
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -1, 0, 0.5, -1, 0, 0.5, 0, 0, -0.5, 0, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const b = new THREE.InstancedInterleavedBuffer(list, 6); g.setAttribute('aP', new THREE.InterleavedBufferAttribute(b, 4, 0)); g.setAttribute('aS', new THREE.InterleavedBufferAttribute(b, 2, 4));
+  const B = new THREE.Box3(); for (let i = 0; i < n; i++) B.expandByPoint(new THREE.Vector3(list[i * 6], list[i * 6 + 1], list[i * 6 + 2])); g.boundingBox = B; g.boundingSphere = B.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 6;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, toneMapped: false, uniforms: { uR: { value: new THREE.Vector2(near, far) }, uTerr: G.terr, uTB: G.terrB },
+    vertexShader: `#include <common>
+      #include <logdepthbuf_pars_vertex>
+      attribute vec4 aP; attribute vec2 aS; uniform vec2 uR; varying vec4 vS; varying vec3 vP; varying float vF; flat varying vec2 vI;
+      void main() { vec2 f = vec2(sin(aP.w), cos(aP.w)); vec3 p = aP.xyz + vec3(f.y, 0.0, -f.x) * position.x * aS.x + vec3(0.0, position.y * aS.y, 0.0) + vec3(f.x, 0.0, f.y) * 0.006;
+        vF = 1.0 - smoothstep(uR.x, uR.y, distance(aP.xyz, cameraPosition)); if (vF <= 0.0) p = aP.xyz; vS = vec4(position.x * aS.x, -position.y * aS.y, aS); vP = p; vI = floor(vec2(aP.x + aP.z * 0.37, aP.y) * 7.0); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+        #include <logdepthbuf_vertex>
+      }`,
+    fragmentShader: `#include <common>
+      #include <logdepthbuf_pars_fragment>
+      uniform sampler2D uTerr; uniform vec4 uTB; varying vec4 vS; varying vec3 vP; varying float vF; flat varying vec2 vI;${NOISE}
+      void main() {
+        #include <logdepthbuf_fragment>
+        float w = vS.z, D = vS.w, d = vS.y, e = 0.5 * w - abs(vS.x), gy = vP.y - texture2D(uTerr, (vec2(vP.x, -vP.z) - uTB.xy) / uTB.zw).r;
+        float h1 = mH(vI + 3.0), h2 = mH(vI.yx + 11.0), h3 = mH(vI + 23.0), x = vS.x + h1 * 90.0, q = fwidth(vS.x), one = step(w, 3.4);                  // h: this sill's own dice
+        float run = mix(smoothstep(0.42, 0.72, mN(vec2(x * 0.55, h2 * 40.0)) * 0.7 + mN(vec2(x * 0.17, 5.0)) * 0.3) * 1.3, h3 < 0.38 ? 0.10 : 0.35 + 1.1 * (h3 - 0.38), one);   // many sills stay clean; long string courses drip here and there
+        float wx = x + 0.05 * (mN(vec2(x * 2.0, d * 1.3)) - 0.5), f = mix(2.2, 6.5, h1), r = mF(vec2(wx * f, d * 0.45), q * f) * 0.55 + mF(vec2(wx * f * 2.7, d * 0.9), q * f * 2.7) * 0.30 + mF(vec2(wx * f * 8.0, d * 2.2), q * f * 8.0) * 0.15;
+        float len = D * (0.10 + 0.95 * pow(mN(vec2(wx * f * 0.8, 9.0 + h2 * 20.0)), 1.6)), a = exp(-d / len) * smoothstep(0.42, 0.74, r) * 0.50 + exp(-d * 18.0) * 0.16;
+        // the drip ends of the sill carry most; seldom both alike
+        float eL = 0.5 * w + vS.x, eR = 0.5 * w - vS.x, wob = 0.03 * mN(vec2(d * 3.0, h1 * 50.0)), side = one * (exp(-pow(max(eL - wob, 0.0) * 9.0, 1.5)) * smoothstep(0.15, 0.75, h1) * exp(-d / (D * (0.15 + 0.6 * h1))) + exp(-pow(max(eR - wob, 0.0) * 9.0, 1.5)) * smoothstep(0.15, 0.75, h2) * exp(-d / (D * (0.15 + 0.6 * h2))));
+        a = a * run + side * (0.35 + 0.65 * r) * 0.62 * mix(1.0, step(0.38, h3) * 0.6 + 0.4, one);
+        a *= smoothstep(0.0, 0.02 + 0.05 * (1.0 - one), e) * (1.0 - smoothstep(0.75, 1.0, d / D)) * vF; vec3 c = mix(vec3(0.60, 0.575, 0.55), vec3(0.62, 0.65, 0.43), smoothstep(0.48, 0.78, mN(vec2(x * 1.3, d * 1.1)) * 0.7 + h2 * 0.3 + 0.12 - gy * 0.04));
+        gl_FragColor = vec4(mix(vec3(1.0), c, clamp(a * 1.35, 0.0, 1.0)), 1.0); }` });
+  const me = new THREE.Mesh(g, m); me.name = 'rain'; me.renderOrder = 1; me.matrixAutoUpdate = false; return me;
+}
 
 // ---------------------------------------------------------------- test wall: 6 x 5 m per material, with a window, sill, lintel, water table and coping
 const C = 0.0677333, HB = 0.1066667;

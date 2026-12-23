@@ -28,7 +28,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
 
   // People who have stopped to talk: a pair stands at an angle, three or more make a loose open arc with uneven gaps, bigger parties break
   // into two conversations, and now and then somebody hangs back.
-  const stand = (x, y, h, act, role = '') => { if (free(x, y, 0.35) && !onWalk(x, y) && !people.some((q) => q.knot === knot && Math.hypot(q.x - x, q.y - y) < 0.62)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
+  const stand = (x, y, h, act, role = '') => { if (!(opts.clear || []).some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !people.some((q) => q.knot === knot && Math.hypot(q.x - x, q.y - y) < 0.62)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
   const manner = () => { const u = rng(); return u < 0.48 ? 'listen' : u < 0.68 ? 'drink' : u < 0.93 ? 'idle' : 'phone'; };
   function group(x, y, n, { child = 0.12 } = {}) {
     knot++; if (n < 2) { const u = rng(); stand(x, y, rng() * 6.28, u < 0.4 ? 'phone' : u < 0.6 ? 'drink' : 'idle'); return; }
