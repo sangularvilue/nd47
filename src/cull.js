@@ -56,7 +56,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
       if (inst?.on && inst.of.has(o)) { const m = inst.cascade(i, o, planes, L, slack, eye, pad, min, floor); if (m.count) list.push(m); continue; }
       if (!o.frustumCulled || o.userData.allCascades || o.isSkinnedMesh || o.children.length) { list.push(o); continue; }
       const s = worldSphere(o); if (s.radius * 2 < min || (o.isInstancedMesh && thingSize(o) < min)) continue;
-      const r = s.radius + pad + slack * s.center.distanceTo(eye); far = travel(s.center.y + s.radius, L, floor); for (const p of planes) { const t = p.normal.dot(L); if (p.distanceToPoint(s.center) + (t > 1e-4 ? t * far : 0) < -r) continue next; }
+      const r = s.radius + pad + slack * s.center.distanceTo(eye); const far = travel(s.center.y + s.radius, L, floor); for (const p of planes) { const t = p.normal.dot(L); if (p.distanceToPoint(s.center) + (t > 1e-4 ? t * far : 0) < -r) continue next; }
       list.push(o);
     }
     stats.casters[i] = list.length;
