@@ -143,7 +143,8 @@ export const BRICK_GLSL = NOISE + `
         wlKind = 0.0; m = wlRelief(m, id0, 0.010, vec2(length(dx), length(dy)));
         vec2 id; float fl; vec3 uv = vec3(wlBrickAt(m, id0, id, fl), LY_B); vec2 kf = k * vec2(fl, 1.0);
         vec4 d = textureGrad(uWlC, uv, dx * kf, dy * kf), n = textureGrad(uWlN, uv, dx * kf, dy * kf); if (fl < 0.0) n.x = 1.0 - n.x;
-        nt = vec3(n.xy, d.a); wlMask = d.a; wlAO = n.a; wlR = mix(0.97, 0.90 - 0.10 * d.g, d.a);
+        nt = vec3(n.xy, d.a); wlMask = d.a; wlSun *= 1.0 - 0.05 * (1.0 - max(wlNear, 0.0));   // far away the joint shadows are only a little less light
+         wlAO = n.a; wlR = mix(0.97, 0.90 - 0.10 * d.g, d.a);
         float near = 1.0 - smoothstep(0.45, 1.6, px); vec3 tint = uWlMean;
         if (px > 0.45) { float L = max(0.0, log2(px)), s = exp2(floor(L) + 1.0), a = mH(floor(id / vec2(s, s * 3.0))), b = mH(floor(id / vec2(s, s * 3.0) * 0.5) + 9.0); tint *= 1.0 + (mix(a, b, fract(L)) - 0.5) * (uWlV.x * 2.0 + 0.10) / (1.0 + 0.6 * L); }
         if (near > 0.0) {
