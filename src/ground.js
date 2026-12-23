@@ -383,7 +383,7 @@ export class Paint {
   }
   mesh() {
     const g = new THREE.BufferGeometry(), n = this.p.length / 3, nor = new Float32Array(n * 3); for (let i = 1; i < nor.length; i += 3) nor[i] = 1; for (let i = 0; i < this.x.length; i += 3) { const [a, b, c] = [this.x[i] * 3, this.x[i + 1] * 3, this.x[i + 2] * 3], P = this.p; if ((P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]) < 0) { const t = this.x[i + 1]; this.x[i + 1] = this.x[i + 2]; this.x[i + 2] = t; } }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aYel', new THREE.Float32BufferAttribute(this.c, 1)); g.setIndex(this.x); g.computeBoundingSphere();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aYel', new THREE.Float32BufferAttribute(this.c, 1)); g.setIndex(this.x); g.computeBoundingSphere(); this.p = this.x = this.c = null;
     const m = new THREE.Mesh(g, paintMaterial()); m.userData.treatAsOpaque = true; return m; // else N8AO masks its AO without testing depth and the lines show through cars and walls
   }
 }
