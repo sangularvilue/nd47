@@ -8,6 +8,7 @@ import { buildExtras } from '../src/extras.js';
 import { makeTextures } from '../src/textures.js';
 import { loadScans } from '../src/scans.js';
 import { createEngine } from '../src/engine.js';
+import { installMaterial } from '../src/materials.js';
 const q = new URLSearchParams(location.search), at = (p) => '../' + p;
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
 renderer.setSize(innerWidth, innerHeight); useFilmToneMapping(renderer); // the campus film curve and exposure
@@ -21,10 +22,14 @@ const sun = new THREE.DirectionalLight(SUN.color, SUN.direct); sun.castShadow = 
 const T = makeTextures(); T.lite = false; T.scan = q.has('noscans') ? {} : await loadScans(renderer, () => {}, at('assets/tex/')).catch(() => ({}));
 const data = await (await fetch(at('data/campus.json'))).json();
 const bin = Uint8Array.from(atob(await (await fetch(at('data/dtm.b64.txt'))).text()), (c) => c.charCodeAt(0));
-TER.t = new Terrain(bin.buffer, data.bounds);
+TER.t = new Terrain(bin.buffer, data.bounds); const wantGrotto = /(^|,)grotto(,|$)/.test(q.get('m') || ''); if (wantGrotto) TER.t.cutGrotto();
 const ground = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x4c5a30, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
 const engine = createEngine({ base: (x, y) => TER.h(x, y), walls: () => null }), who = { x: 0, y: 0, h: 0, speed: 0, level: null }; // __stage.walk(x, y, vx, vy, sec) sends somebody through a door
 const extras = await buildExtras({ engine, scene, T, data, L: null, world: null, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), stage: true }, (q.get('m') || '').split(',').filter(Boolean));
+if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own here
+  const w = { colliders: [] }, L = (await import('../src/grotto.js')).buildGrotto([-98.4, 2.8], scene, w, -Math.PI / 2, T); await L.ready; L.group.traverse((o) => { if (o.material) installMaterial(o.material, null); }); window.__grotto = { ...L, colliders: w.colliders };
+  if (q.has('trees')) { const { buildEzTrees } = await import('../src/eztrees.js'), { HEMLOCKS } = await import('../src/grotto/plan.js'), z = await buildEzTrees(HEMLOCKS.map(([x, y, h, sp]) => [x, y, h / 16, 1, sp]), scene, renderer, { dir: at('assets/tex/'), sunDir, data }); extras.live.push({ name: 'trees', update: (dt, cam) => z.update(dt, cam, camera) }); }
+}
 function lay(x, y, R = 70, n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i)) - 0.02); g.computeVertexNormals(); ground.geometry.dispose(); ground.geometry = g; ground.visible = !q.has('noground');

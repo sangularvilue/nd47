@@ -1,171 +1,88 @@
-// The Grotto of Our Lady of Lourdes, modelled from photographs: mortared fieldstone face with a ring of long radial
-// stones round the mouth, smoke-dark cave, niche with Our Lady, ivy, candle racks, wrought-iron rail and red kneelers.
-// Overall profile, position and orientation come from the lidar. Local frame: +z out of the rock (west), +x to the south.
+// The Grotto of Our Lady of Lourdes, rebuilt stone by stone from photographs: a mound of mortared granite fieldstones round a wide low cave, Our Lady in
+// her niche, votive racks, fence and kneeler, the altar on its dark steps, a bank of loose boulders, and a court of sandstone flags.
+//   grotto/plan.js      outline, arch, court, planting: the numbers            grotto/stones.js    fieldstones, voussoirs, mortar, cave
+//   grotto/court.js     the flags                                              grotto/fittings.js  candles, fence, altar, statues
+// Position, height and direction come from the lidar. Local frame: +z out of the rock (west), +x to the south.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry } from './geo.js';
 import { TER } from './terrain.js';
-import { robedFigure } from './figures.js';
-import { patch } from './materials.js';
+import { claim } from './extras/walks.js';
+import { COURT, BED, DAIS, daisStep, clamp, ss, lerp, fbm, topAt, toPlan, toLocal, inBed, inRing, NICHE, SLOT, X0 } from './grotto/plan.js';
+import { Rocks, boulder, layWall, buildWall, buildMortar, buildCave, buildPocket } from './grotto/stones.js';
+import { buildCourt, damp } from './grotto/court.js';
+import { buildCandles, buildFence, buildAltar, buildStatues, FENCE, FZ, ALTAR, LECTERN, BENCH } from './grotto/fittings.js';
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
-const hash = (x, y, z = 0) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
-const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g); return lerp(lerp(hash(i, j), hash(i + 1, j), a), lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b); };
-const fbm = (x, y) => noise(x, y) * 0.5 + noise(x * 2.1 + 7, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3 + 3) * 0.2;
+claim(COURT); // at the top level: walks are planned before anything here is built
 
-const PROF = [[-14, 1.4], [-12.2, 2.8], [-9.2, 3.7], [-6.2, 4.6], [-3.2, 5.5], [0, 6.2], [2.8, 7.2], [5.8, 7.5], [7.4, 7.0], [8.8, 6.0], [11.8, 3.9], [14, 1.6]];
-const topAt = (x) => { for (let i = 1; i < PROF.length; i++) if (x <= PROF[i][0]) { const [a, b] = PROF[i - 1], [c, d] = PROF[i]; return lerp(b, d, ss(0, 1, (x - a) / (c - a)) * 0.4 + 0.6 * clamp((x - a) / (c - a))); } return 1.4; };
-const HW = 4.15, HH = 4.05, PX = 2.3, PY = 2.0, rho = (x, y) => Math.pow(Math.abs(x / HW) ** PX + Math.max(0, y / HH) ** PY, 1 / 2.15);
-const mouth = (a) => { const c = Math.cos(a), s = Math.sin(a), k = 1 / rho(c * HW, s * HH); return [c * HW * k, s * HH * k]; };
-const NX = 5.25, NY = 4.3, NW = 0.62, NH = 2.3;
+const DIR = new URL('../assets/grotto/', import.meta.url).href;
 
 export function buildGrotto(p, scene, world, facing, T) {
-  const g = new THREE.Group(), rng = mulberry(1896), lite = T.lite, floorY = TER.h(-104, p[1]) + 0.04;
-  const scan = T.scan?.rock_boulder_dry, avg = scan?.avg;
-  const rockMat = (hex, rep) => new THREE.MeshStandardMaterial(scan ? { ...T.scan.set('rock_boulder_dry', rep), vertexColors: true, color: new THREE.Color(hex).multiply(new THREE.Color(1 / avg.r, 1 / avg.g, 1 / avg.b)), normalScale: new THREE.Vector2(1.3, 1.3), metalness: 0, side: THREE.DoubleSide } : { vertexColors: true, color: hex, roughness: 1, side: THREE.DoubleSide });
+  const g = new THREE.Group(), lite = T.lite, floorY = TER.h(-104, p[1]) + 0.04, waits = [], loader = new THREE.TextureLoader(), files = {};
+  const load = (f, srgb) => files[f] || (files[f] = (() => { let done; waits.push(new Promise((r) => { done = r; })); const t = loader.load(DIR + (lite ? '512/' : '') + f + '.webp', done, undefined, done); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
+  const tex = (id, rep = 1) => { const c = load(id + '_c', true), n = load(id + '_n'), k = (t) => { if (rep === 1) return t; const q = t.clone(); q.repeat.set(rep, rep); waits.push(new Promise((r) => { const w = () => (t.image ? (q.needsUpdate = true, r()) : setTimeout(w, 50)); w(); })); return q; }; const nn = k(n); return { map: k(c), normalMap: nn }; };
+  // the normal map carries roughness in blue; three rebuilds z from x and y
+  const rockMat = (color, normal = 1.2, extra = {}) => { const m = new THREE.MeshStandardMaterial({ ...tex('granite'), color, vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(normal, normal), ...extra }); m.userData.packed = true; m.normalMapType = THREE.TangentSpaceNormalMap; packed(m); return m; };
+  const stone = rockMat(0xffffff, 1.25), sooty = rockMat(0xffffff, 1.2, { envMapIntensity: 0.5 }), mortar = rockMat(0xffffff, 0.7);
+  stone.color.setRGB(1.25, 1.25, 1.24);
 
-  // ---------- the stones: an anisotropic cell pattern over the unrolled face ----------
-  const seeds = [], bins = new Map(), B = 1.3, bk = (x, y) => Math.floor(x / B) * 997 + Math.floor(y / B);
-  const seed = (x, y, a, b, rot, ring = 0) => { const s = { x, y, a, b, c: Math.cos(rot), s: Math.sin(rot), ring, h: 0.045 + rng() * 0.1, tx: (rng() - 0.5) * 0.42, ty: (rng() - 0.3) * 0.36, fx: rng() * 6.283, fk: 0.1 + rng() * 0.35, fo: (rng() - 0.3) * 0.16, k: rng(), v: rng() }; seeds.push(s); const q = bk(x, y); (bins.get(q) || bins.set(q, []).get(q)).push(s); };
-  { // long voussoir stones standing radially round the mouth
-    let a = 0.16; while (a < Math.PI - 0.12) { const w = 0.3 + rng() * 0.2, [x, y] = mouth(a), [x2, y2] = mouth(a + 0.01), L = Math.hypot(x2 - x, y2 - y) / 0.01, rad = Math.atan2(x2 - x, -(y2 - y)), len = 0.42 + rng() * 0.2, n = [-(y2 - y), x2 - x], m = -Math.hypot(...n); seed(x + n[0] / m * len * 0.95, y + n[1] / m * len * 0.95, len * 1.25, w * 0.52, Math.atan2(n[1] / m, n[0] / m), 1); void rad; a += w / L; }
-    // the general walling: coursed very loosely, bigger toward the foot and the right-hand end
-    for (let y = 0.1; y < 14; ) { const rowH = 0.27 + rng() * 0.17; let x = -14.4 + rng() * 0.5; while (x < 14.4) { const big = 1 + 0.5 * ss(8, 11, x) + 0.25 * ss(2.4, 0, y), w = (0.3 + rng() * rng() * 0.95) * big; const px = x + w / 2 + (rng() - 0.5) * 0.12, py = y + rowH * (rng() * 1.5 - 0.25), r = rho(px, py); if (!(py < HH + 1.2 && r < 1.27)) { const huge = rng() < 0.14 ? 1.75 : 1; seed(px, py, w * 0.56 * huge, rowH * (0.55 + rng() * 0.5) * big * huge, (rng() - 0.5) * 1.3); }; x += w; } y += rowH; }
-  }
-  const cell = (x, y) => {
-    let d1 = 9, d2 = 9, s1 = null; const i = Math.floor(x / B), j = Math.floor(y / B);
-    for (let p2 = -1; p2 <= 1; p2++) for (let q = -1; q <= 1; q++) for (const s of bins.get((i + p2) * 997 + j + q) || []) { const dx = x - s.x, dy = y - s.y, u = (dx * s.c + dy * s.s) / s.a, v = (-dx * s.s + dy * s.c) / s.b, d = Math.sqrt(u * u + v * v); if (d < d1) { d2 = d1; d1 = d; s1 = s; } else if (d < d2) d2 = d; }
-    return [s1, (d2 - d1) * (s1 ? Math.min(s1.a, s1.b) : 0.3) * 0.62];
+  const lods = (make, at) => { const l = new THREE.LOD(), first = lite ? 1 : 0; for (let i = first; i < 3; i++) l.addLevel(make(i), i === first ? 0 : at[i - 1], 0.08); g.add(l); return l; };
+  const cells = layWall(), pick = mulberry(5);
+  lods((k) => buildWall(cells, k, stone), [24, 60]); g.add(buildMortar(lite ? 0.2 : 0.12, mortar));
+  lods((k) => buildCave(k, sooty), [16, 45]);
+  lods((k) => { const q = new THREE.Group(); q.add(buildPocket(NICHE, 0.95, stone, mulberry(8), k), buildPocket(SLOT, 0.7, stone, mulberry(9), k)); return q; }, [24, 60]);
+
+  // ---------- the bank: natural ground carried over the back of the cave and down beside the wall ----------
+  const natural = (x, z) => { const q = toPlan(x, z); return TER.t.uncut(...q) - floorY; }, ground = (x, z) => TER.h(...toPlan(x, z)) - floorY;
+  const bank = (x, z) => {
+    const N = natural(x, z), inWall = ss(X0 - 0.6, X0 + 0.8, x) * ss(7.3, 6.7, x) * ss(-0.7, -1.7, z), toe = lerp(0.35, 4.2, ss(10.4, 12.6, x)), ramp = Math.min(N, 0.3 + Math.max(0, toe - z) * 1.22), T0 = lerp(Math.min(N, topAt(x) - 0.9), N, ss(-2.4, -6, z));
+    let h = lerp(ramp, Math.max(T0, lerp(topAt(x) - 0.95, N, ss(-1.6, -5.5, z))), inWall); h += 0.16 * (fbm(x * 0.8, z * 0.8) - 0.5); if (h < ground(x, z) + 0.12) h = ground(x, z) + 0.12; return h;
   };
-  // one stone's colour and relief at (u, s): shared by the mesh and by the baked masonry maps
-  const TONES = [[1, 0.975, 0.93], [0.93, 0.95, 0.965], [1.03, 0.93, 0.85], [0.86, 0.85, 0.84], [1.0, 0.9, 0.85], [0.74, 0.735, 0.73]];
-  const stone = (u, s) => {
-    const [c, e] = cell(u, s); if (!c) return [0, 0, null, 0];
-    const dx = u - c.x, dy = s - c.y, m = 0.88 * ss(0.006, 0.034, e) + 0.12 * ss(0.03, 0.09, e), a = fbm(u * 4 + c.k * 40, s * 4) - 0.5, b = fbm(u * 12 + c.k * 40, s * 12) - 0.5;
-    return [m, m * (c.h + (c.ring ? 0.1 : 0) + c.tx * dx + c.ty * dy + a * 0.1 + b * 0.04 - c.fk * Math.max(0, dx * Math.cos(c.fx) + dy * Math.sin(c.fx) - c.fo * 0.6)), c, e, a, b];
-  };
-  // smooth carrier surface: battered face, rounded brow, then back over the bank
-  const base = (u, s) => {
-    const H = topAt(u) + 0.35 * (fbm(u * 0.7 + 9, 2) - 0.5), R = 0.75, L = R * Math.PI / 2, s0 = H - R; let y, z, ph = 0;
-    if (s < s0) { y = s; z = -0.1 * s; } else if (s < s0 + L) { ph = (s - s0) / R; y = s0 + R * Math.sin(ph); z = -0.1 * s0 - R * (1 - Math.cos(ph)); } else { ph = Math.PI / 2; y = H - 0.02 * (s - s0 - L); z = -0.1 * s0 - R - (s - s0 - L); }
-    z -= 0.045 * Math.max(0, Math.abs(u + 0.5) - 8) ** 2; z += 0.35 * (fbm(u * 0.35, s * 0.4) - 0.5);
-    return [u, y, z, ph];
-  };
-  const niche = (x, y) => { const dx = Math.abs(x - NX) - NW, dy = Math.max(NY - y, y - NY - NH + 0.35 * (x - NX) ** 2), d = Math.max(dx, dy); return ss(0.07, -0.07, d); };
-  const ivy = (u, s) => fbm(u * 0.8 + 3, s * 0.85 + 1) * 1.45 - 0.13 + 0.6 * ss(3.2, -4.5, u) + 0.4 * ss(topAt(u) - 1.5, topAt(u) + 0.4, s) + 0.18 * ss(7, 11, u) - 0.28 * ss(2.4, 4.4, u) * ss(9, 6.5, u) - 0.25 * ss(1.4, 0, s);
-  const face = (u, s) => {
-    const [x, y0, z0, ph] = base(u, s), [m, sh, c] = stone(u, s), r = ph < 0.4 ? rho(x, y0) : 9; let h = -0.03, col = [1, 1, 1];
-    if (c) { h += sh; col = [1, 1, 1];
-      const moss = ss(0.55, 0.75, fbm(u * 1.1 + 5, s * 1.1 + 8)) * ss(0.4, 1.5, ph + y0 * 0.12) * (1 - m * 0.55); col = [lerp(1, 0.52, moss), lerp(1, 0.62, moss), lerp(1, 0.34, moss)];
-    }
-    const ni = ph < 1.2 ? niche(x, y0) : 0; h = h * (1 - ni * 0.8);
-    if (Math.abs(x - NX) < 0.8 && y0 > NY - 0.42 && y0 < NY + 0.02) h += 0.3 * ss(0.8, 0.6, Math.abs(x - NX)) * ss(NY - 0.42, NY - 0.2, y0);
-    if (r < 1.1) { const soot = ss(1.1, 0.98, r) * 0.45; col = col.map((q) => q * (1 - soot)); }
-    { const v = ss(0.86, 1.0, ivy(u, s)) * (r > 1.02 ? 1 : 0); col = [lerp(col[0], 0.13, v), lerp(col[1], 0.17, v), lerp(col[2], 0.08, v)]; }
-    const N = [0, Math.sin(ph), Math.cos(ph)]; let P = [x, y0 + N[1] * h, z0 + N[2] * h];
-    if (r < 1 && y0 < HH) { const a = Math.atan2(y0 / HH, x / HW), [mx, my] = mouth(a), t = 1 - r; P = [mx + (x === 0 ? 0 : 0) - Math.cos(a) * h * 0.5, y0 < 0.02 ? 0 : my - Math.sin(a) * h * 0.5, z0 + h * ss(0.12, 0, t) - t * 3.2]; col = col.map((q) => q * (1 - 0.55 * ss(0, 0.2, t))); }
-    return [P, col, ni > 0.55 ? 0 : r, N];
-  };
-  const grid = (nu, nv, f, keep) => {
-    const pos = [], col = [], uv = [], ok = [], idx = [];
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const [P, c, t, k] = f(i / nu, j / nv); pos.push(...P); col.push(...c); uv.push(...t); ok.push(k); }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (keep && !(ok[a] && ok[b] && ok[c] && ok[d])) continue; idx.push(a, b, d, a, d, c); }
-    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals(); return G;
-  };
-  const SM = 13.6, faceMat = (() => {
-    const W = lite ? 768 : 1664, H = Math.round(W * SM / 28), hs = new Float32Array(W * H), mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, ca = mk(), cn = mk(), ga = ca.getContext('2d'), gn = cn.getContext('2d'), A = ga.createImageData(W, H), N = gn.createImageData(W, H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = -14 + 28 * (i + 0.5) / W, s = SM * (1 - (j + 0.5) / H), [m, h, c, e, a, b] = stone(u, s), k = (j * W + i) * 4; hs[j * W + i] = h; let q = [84, 77, 67]; if (c) { const t = TONES[Math.min(5, Math.floor(c.k * c.k * 1.15 * 6))] || TONES[0], v = (0.82 + 0.4 * c.v) * (1 + a * 0.75 + b * 0.7) * lerp(0.78, 1, ss(0.01, 0.045, e)), f = ss(0.004, 0.016, e); q = t.map((z, n) => lerp(q[n], [182, 171, 154][n] * z * v, f)); } for (let n = 0; n < 3; n++) A.data[k + n] = q[n]; A.data[k + 3] = 255; }
-    const d = 28 / W; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const at = (x, y) => hs[clamp(y, 0, H - 1) * W + clamp(x, 0, W - 1)], nx = (at(i - 1, j) - at(i + 1, j)) / d * 0.45, ny = (at(i, j + 1) - at(i, j - 1)) / d * 0.45, l = Math.hypot(nx, ny, 1), k = (j * W + i) * 4; N.data[k] = (nx / l * 0.5 + 0.5) * 255; N.data[k + 1] = (ny / l * 0.5 + 0.5) * 255; N.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; N.data[k + 3] = 255; }
-    ga.putImageData(A, 0, 0); gn.putImageData(N, 0, 0); const tx = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    const m = new THREE.MeshStandardMaterial({ map: tx(ca, true), normalMap: tx(cn), vertexColors: true, roughness: 0.93, side: THREE.DoubleSide });
-    // the scanned rock adds grain to every stone up close
-    return scan ? patch(m, 'grottoFace', (sh) => { sh.uniforms.tRock = { value: scan.map }; sh.uniforms.cRock = { value: avg }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRock; uniform vec3 cRock;').replace('#include <map_fragment>', '#include <map_fragment>\n { vec3 g = texture2D(tRock, vMapUv * vec2(24.0, 11.7)).rgb / cRock; diffuseColor.rgb *= mix(vec3(1.0), g, 0.55); }'); }) : m;
-  })();
-  const st = lite ? 0.12 : 0.06, U0 = -14, U1 = 14;
-  const wall = new THREE.Mesh(grid(Math.round((U1 - U0) / st), Math.round(SM / st), (a, b) => { const u = lerp(U0, U1, a), s = b * SM, [P, c, r] = face(u, s); return [P, c, [(u + 14) / 28, s / SM], r > 0.8]; }, true), faceMat);
-  g.add(wall);
+  { const st = lite ? 0.7 : 0.36, bx0 = -14, bx1 = 15.5, bz0 = -11, bz1 = 4.6, nu = Math.round((bx1 - bx0) / st), nv = Math.round((bz1 - bz0) / st), pos = [], uv = [], ok = [], idx = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const x = lerp(bx0, bx1, i / nu), z = lerp(bz0, bz1, j / nv), e = Math.min(x - bx0, bx1 - x, z - bz0, bz1 - z), k = ss(0, 1.6, e); pos.push(x, lerp(ground(x, z) - 0.12, bank(x, z), k), z); uv.push(x / 2.6, z / 2.6); const wall = x > X0 && x < 6.3; ok.push(!(wall && z > -1.5) && !(x >= 6.3 && x < 10.9 && z > DAIS.back + 0.15) && !(x <= X0 && z > -0.1) ? 1 : 0); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (ok[a] + ok[b] + ok[c] + ok[d] < 4) continue; idx.push(a, c, b, b, c, d); }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals(); const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial(T.scan?.forest_leaves_02 ? T.scan.set('forest_leaves_02', 1, { color: 0x9a8c7c }) : { color: 0x3a3021, roughness: 1 })); m.castShadow = m.receiveShadow = true; g.add(m); }
+  // loose boulders over the bank, along the foot of the wall and round the bed
+  const rocks = []; { const rng = mulberry(21), free = (x, z, r, k = 0.82) => rocks.every((q) => Math.hypot(q.x - x, q.z - z) > (q.r + r) * k), put = (x, z, r, flatness = 0.72, y = null, o = {}) => rocks.push({ x, z, r, a: r * (0.95 + rng() * 0.45), c: r * (0.8 + rng() * 0.3), b: r * (flatness + rng() * 0.22), y, yaw: rng() * 3.14, seed: rng() * 1e6 | 0, ...o });
+    for (const [x, z, r] of [[8.4, -0.75, 0.52], [9.6, -1.1, 0.72], [10.9, -0.5, 0.62], [8.0, -2.1, 0.62], [9.2, -2.9, 0.66], [10.7, -2.5, 0.7], [7.9, -0.05, 0.36], [6.9, 0.55, 0.42], [11.9, 0.6, 0.66], [12.6, -1.6, 0.62]]) put(x, z, r);
+    for (const [r0, r1, n] of [[0.42, 0.6, 400], [0.24, 0.38, 900], [0.12, 0.2, 700]]) for (let t = 0; t < n; t++) { const x = lerp(7.5, 14, rng()), z = lerp(-6.4, 3.4, rng()), r = lerp(r0, r1, rng()); if (z > lerp(0.25, 3.6, ss(10.8, 12.6, x)) || rng() < 0.25 * ss(-2, -6, z) || (z < -3.8 && x < 9.8) || !free(x, z, r, 0.8)) continue; put(x, z, r); }
+    for (let t = 0; t < 500; t++) { const x = lerp(4.1, 6.7, rng()), z = lerp(0.55, 2.3, rng()), r = 0.13 + rng() ** 2 * 0.24; if (Math.abs(x - LECTERN.x) < 0.3 + r && Math.abs(z - LECTERN.z) < 0.24 + r) continue; if (free(x, z, r, 0.86) && !daisStep(x, z - r * 0.3) && (x > 4.35 || z < 1.2)) put(x, z, r, 0.7, 0.45 * ss(2.4, 1.2, z)); }
+    for (let y = 0.5, i = 0; y < 6.4; y += 0.52, i++) for (const z of [-0.95, -1.65, -2.35]) if (y > 0.4 + Math.max(0, -0.6 - z) * 1.1) rocks.push({ x: 7.0 + rng() * 0.22 - 0.07 * y, z: z - 0.05 * y + (i & 1) * 0.3, r: 0.36, a: 0.34 + rng() * 0.12, b: 0.27 + rng() * 0.08, c: 0.36 + rng() * 0.1, y: y - 0.1, yaw: rng() * 0.8, seed: rng() * 1e6 | 0 }); // the end of the wall, turned into the bank
+    for (let t = 0; t < 400; t++) { const x = lerp(-13, -8.6, rng()), z = lerp(-4, 0.4, rng()), r = 0.16 + rng() ** 2 * 0.4; if (free(x, z, r, 0.95)) put(x, z, r); }
+    for (const [x, z, r, f] of [[3.35, 10.6, 0.54, 0.2], [3.45, 9.5, 0.4, 0.42], [5.2, 10.6, 0.55, 0.55], [6.2, 9.4, 0.5, 0.6], [4.75, 9.0, 0.3, 0.6]]) put(x, z, r, f, 0, { pale: 1 });
+    for (let t = 0; t < 700; t++) { const a = rng() * 6.283, q = Math.sqrt(rng()), x = BED.x + Math.cos(a) * q * (BED.a - 0.05), z = BED.z + Math.sin(a) * q * (BED.b - 0.05), r = 0.05 + rng() ** 2 * 0.15; if (free(x, z, r, 1.0)) put(x, z, r, 0.6, 0, { cob: 1 }); } }
+  const seat = (q) => (q.y != null ? q.y + (q.x > 2 && q.z > 8 ? ground(q.x, q.z) + 0.03 : 0) : bank(q.x, q.z));
+  lods((k) => { const R = new Rocks(); for (const q of rocks) { if (k && q.r < [0, 0.09, 0.2][k]) continue; const rng = mulberry(q.seed), e = 0.3, n = q.y == null ? [bank(q.x - e, q.z) - bank(q.x + e, q.z), 2 * e, bank(q.x, q.z - e) - bank(q.x, q.z + e)] : [0, 1, 0], l = Math.hypot(...n), N = [n[0] / l * 0.45, lerp(1, n[1] / l, 0.45), n[2] / l * 0.45], m = Math.hypot(...N); for (let i = 0; i < 3; i++) N[i] /= m; const c = Math.cos(q.yaw), s = Math.sin(q.yaw), d = c * N[0] + s * N[2]; let U = [c - d * N[0], -d * N[1], s - d * N[2]]; const ul = Math.hypot(...U); U = U.map((v) => v / ul); const V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]]; boulder(R, { p: [q.x, seat(q) + q.b * 0.3, q.z], U, V, N }, q.a, q.c, q.b, rng, { lod: Math.min(2, k + (q.r < 0.25 ? 1 : 0) + (q.cob ? 1 : 0)), moss: q.pale || q.cob ? 0.1 : 0.5, ...(q.pale ? { tone: [1.2, 1.16, 1.08] } : {}) }); } return R.mesh(stone); }, [22, 55]);
 
-  // ---------- the cave: a rough vault of flat stones laid on their beds, blackened by a century of candles ----------
-  const cell3 = (x, y, z) => { const S = [0.74, 0.3, 0.6], q = [x / S[0], y / S[1], z / S[2]], i = q.map(Math.floor); let d1 = 9, d2 = 9, k = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const I = i[0] + a, J = i[1] + b, K = i[2] + c, d = Math.hypot(I + 0.15 + 0.7 * hash(I, J, K) - q[0], J + 0.2 + 0.6 * hash(J, K, I + 3) - q[1], K + 0.15 + 0.7 * hash(K, I, J + 9) - q[2]); if (d < d1) { d2 = d1; d1 = d; k = hash(I * 3 + 1, J, K); } else if (d < d2) d2 = d; } return [d2 - d1, k]; };
-  const D = 4.3, cave = new THREE.Mesh(grid(lite ? 110 : 230, lite ? 60 : 120, (a, b) => {
-    const [mx, my] = mouth(Math.PI * a), t = b * Math.PI / 2, k = Math.max(0.001, Math.cos(t)) ** 0.5, x = mx * k, y = my * k, z = -0.55 - D * Math.sin(t), [e, r] = cell3(x, y, z), h = ss(0.02, 0.3, e) * (0.1 + 0.16 * r) + (fbm(x * 6 + z * 5, y * 6) - 0.5) * 0.08, l = Math.hypot(x, y * 1.2, 1.2), v = lerp(0.22, 0.6 + r * 0.55, ss(0, 0.16, e)) * lerp(0.8, 0.55, b);
-    return [[x - x / l * h * 0.9, Math.max(0, y - y / l * h * 0.9), z + h * Math.sin(t)], [v * 1.0, v * 0.96, v * 0.9], [a * 9, b * 5], 1];
-  }), rockMat('#6f675c', 0.6)); g.add(cave);
-  { const f = new THREE.Mesh(new THREE.PlaneGeometry(8.3, 4.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial(T.scan?.concrete_pavement ? T.scan.set('concrete_pavement', 3, { color: 0x9a9488 }) : { color: 0x77726a })); f.position.set(0, 0.012, -2.62); g.add(f); }
+  // low evergreen creeping between the boulders
+  { const pos = [], nor = [], L = 5; for (let i = 0; i < L; i++) { const a = i / L * 6.283, c = Math.cos(a), s = Math.sin(a), w = 0.32, tip = [c, 0.25, s], l = [c * 0.5 - s * w, 0.42, s * 0.5 + c * w], r = [c * 0.5 + s * w, 0.42, s * 0.5 - c * w], m = [c * 0.5, 0.34, s * 0.5]; for (const t of [[[0, 0.05, 0], l, m], [[0, 0.05, 0], m, r], [l, tip, m], [m, tip, r]]) for (const q of t) { pos.push(...q); nor.push(q[0] * 0.5, 1, q[2] * 0.5); } }
+    const leaf = new THREE.BufferGeometry(); leaf.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); leaf.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    const want = lite ? 300 : 900, im = new THREE.InstancedMesh(leaf, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6 }), want), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(); let n = 0;
+    for (let t = 0; t < 40000 && n < want; t++) { const x = lerp(6.8, 14, pick()), z = lerp(-6, 1.5, pick()), k = fbm(x * 0.75 + 3, z * 0.75); if (k < 0.52 || z > lerp(0.2, 3, ss(10.8, 12.6, x))) continue; if (rocks.some((r) => (r.x - x) ** 2 + (r.z - z) ** 2 < (r.r * 0.8) ** 2)) continue; const s = 0.07 + pick() * 0.07; e.set((pick() - 0.5) * 0.7, pick() * 6.28, (pick() - 0.5) * 0.7); im.setMatrixAt(n, m.compose(new THREE.Vector3(x, bank(x, z) + 0.02 + pick() * 0.05, z), q.setFromEuler(e), new THREE.Vector3(s, s, s))); im.setColorAt(n++, c.set(['#3c5a2c', '#4b6a33', '#5b7a3c', '#2f4a28'][pick() * 4 | 0])); }
+    im.count = n; im.castShadow = im.receiveShadow = true; g.add(im); }
 
-  { // the niche: a tall dark alcove with a rock ledge
-    const z0 = base(NX, NY)[2], pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, y = t < 0.4 ? t / 0.4 * (NH - 0.45) : t > 0.6 ? (1 - t) / 0.4 * (NH - 0.45) : NH - 0.45 + 0.4 * Math.sin((t - 0.4) / 0.2 * Math.PI), x = t < 0.4 ? -1 : t > 0.6 ? 1 : -Math.cos((t - 0.4) / 0.2 * Math.PI); pts.push([x * (NW + 0.05), y - 0.05]); }
-    const nic = new THREE.Mesh(grid(72, 34, (a, b) => { const f = a * 24, i = Math.min(23, Math.floor(f)), px = lerp(pts[i][0], pts[i + 1][0], f - i), py = lerp(pts[i][1], pts[i + 1][1], f - i), t = Math.min(1, b / 0.7), k = b > 0.7 ? 1 - (b - 0.7) / 0.3 : 1, z = 0.22 - 1.15 * t, x = px * k, y = lerp(NH * 0.45, py, k), [e, q] = cell3(x * 1.3 + 9, y * 1.1, z * 1.3), h = ss(0.02, 0.25, e) * (0.04 + 0.09 * q) * (b < 0.04 ? 0 : 1), v = lerp(0.35, 0.8 + q * 0.4, ss(0, 0.14, e)) * lerp(1, 0.55, t); return [[NX + x - Math.sign(x) * h * k, NY + y - (y > 1.6 ? h : 0), z0 + z + (1 - k) * h], [v, v * 0.96, v * 0.9], [a * 4, b * 2], 1]; }), rockMat('#8d857a', 0.6)); g.add(nic);
-    for (const [x, w, y, d] of [[-0.42, 0.62, 0.02, 0.5], [0.16, 0.56, 0.05, 0.58], [0.6, 0.42, 0, 0.44]]) { const q = new THREE.IcosahedronGeometry(1, 2), a = q.attributes.position, c = new Float32Array(a.count * 3).fill(0.95); for (let i = 0; i < a.count; i++) { const l = 1 / Math.max(Math.abs(a.getX(i)), Math.abs(a.getY(i)), Math.abs(a.getZ(i))), f = 0.35 * l + 0.65; a.setXYZ(i, a.getX(i) * f * w * 0.56, a.getY(i) * f * 0.17, a.getZ(i) * f * d); } q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.computeVertexNormals(); const m = new THREE.Mesh(q, rockMat('#b3aa9c', 0.8)); m.position.set(NX + x, NY - 0.1 + y, z0 - 0.12); g.add(m); }
-  }
+  // ---------- court and bed ----------
+  const flag = new THREE.MeshStandardMaterial({ ...tex('sandstone'), vertexColors: true, color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }); packed(flag); damp(flag); flag.color.setRGB(1.32, 1.32, 1.32); g.add(buildCourt(flag, floorY));
+  { const n = 48, pos = [BED.x, ground(BED.x, BED.z) + 0.13, BED.z], uv = [BED.x / 2, BED.z / 2], idx = []; for (let r = 1; r <= 4; r++) for (let i = 0; i < n; i++) { const a = i / n * 6.283, k = r / 4, x = BED.x + Math.cos(a) * BED.a * k, z = BED.z + Math.sin(a) * BED.b * k; pos.push(x, ground(x, z) + lerp(0.13, 0.02, k ** 3), z); uv.push(x / 2, z / 2); } for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(0, 1 + j, 1 + i); for (let r = 0; r < 3; r++) { const a = 1 + r * n, b = a + n; idx.push(a + i, a + j, b + i, a + j, b + j, b + i); } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals(); const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial(T.scan?.gray_rocks ? T.scan.set('gray_rocks', 1, { color: 0xb3a08a }) : { color: 0x5a5044, roughness: 1 })); m.receiveShadow = true; g.add(m); }
 
-  // ---------- ivy: Boston ivy, thick over the left side and the brow, turning in October ----------
-  {
-    const out = [[0, 0], [0.16, -0.06], [0.42, 0.06], [0.34, 0.24], [0.52, 0.5], [0.24, 0.5], [0, 0.98], [-0.24, 0.5], [-0.52, 0.5], [-0.34, 0.24], [-0.42, 0.06], [-0.16, -0.06]], pos = [], nor = [];
-    for (let i = 1; i < out.length - 1; i++) for (const q of [out[0], out[i], out[i + 1]]) { pos.push(q[0], -q[1], 0.1 * Math.abs(q[0]) - 0.16 * q[1] * q[1]); nor.push(q[0] * 0.5, 0.2, 1); }
-    const leaf = new THREE.BufferGeometry(); leaf.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); leaf.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); leaf.computeBoundingSphere();
-    const want = lite ? 7000 : 30000, im = new THREE.InstancedMesh(leaf, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6 }), want), m = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), c = new THREE.Color(); let n = 0;
-    const G1 = ['#5a7d2c', '#6d9236', '#7c9c3e', '#4a6c28', '#93a548'], R1 = ['#8e2f1c', '#a8441f', '#b8662a', '#7a2620'];
-    for (let tries = 0; tries < want * 8 && n < want; tries++) {
-      const u = lerp(-13.6, 12.4, rng()), s = rng() * 12, cov = ivy(u, s); if (cov < 0.8 + rng() * 0.16) continue;
-      const [P, , r, N] = face(u, s); if (r < 1.03 || (Math.abs(u - NX) < NW + 0.25 && s > NY - 0.4 && s < NY + NH + 0.1)) continue;
-      Z.set((rng() - 0.5) * 0.9, N[1] + (rng() - 0.2) * 0.7, N[2] + 0.15).normalize(); Y.set((rng() - 0.5) * 0.8, 1, N[1] > 0.6 ? -1.2 : 0); X.crossVectors(Y, Z).normalize(); Y.crossVectors(Z, X); const k = (lite ? 0.24 : 0.128) * (0.65 + rng() * 0.7);
-      m.makeBasis(X.multiplyScalar(k), Y.multiplyScalar(k), Z.multiplyScalar(k)); m.setPosition(P[0], P[1] + N[1] * 0.07 + 0.05, P[2] + N[2] * (0.04 + rng() * 0.13)); im.setMatrixAt(n, m);
-      const turn = fbm(u * 0.8 + 20, s * 0.8) + (rng() - 0.5) * 0.25; const L = turn > 0.73 ? R1 : G1; im.setColorAt(n++, c.set(L[(rng() * L.length) | 0]).multiplyScalar(0.8 + rng() * 0.5));
-    }
-    im.count = n; g.add(im);
-  }
+  // ---------- fittings ----------
+  const k = buildCandles(g, lite), { cands, lit } = k; buildFence(g, k.iron); const top = buildAltar(g, tex, k.iron); buildStatues(g);
+  g.rotation.y = facing; g.position.set(p[0], floorY, -p[1]); g.name = 'grotto'; scene.add(g);
 
-  // ---------- Our Lady: white, hands joined, blue sash ----------
-  const white = new THREE.MeshStandardMaterial({ color: 0xc9c6bd, roughness: 0.55, side: THREE.DoubleSide }), blue = new THREE.MeshStandardMaterial({ color: 0x4f8fc4, roughness: 0.6, side: THREE.DoubleSide });
-  { const z = base(NX, NY)[2] - 0.32, H = 1.78, k = H / 1.72, mary = new THREE.Group(); { const f = robedFigure(white, { height: H, arms: 'pray' }); mary.add(f); }
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.182 * k, 0.186 * k, 0.07 * k, 40, 1, true).scale(1, 1, 0.84), blue); belt.position.y = 1.0 * k; mary.add(belt);
-    for (const [x, len, w] of [[-0.03, 0.66, 0.075], [0.04, 0.56, 0.065]]) { const pts = [], N2 = 14, pg = new THREE.PlaneGeometry(w * k, len * k, 2, N2), q = pg.attributes.position; for (let i = 0; i < q.count; i++) { const t = 0.5 - q.getY(i) / (len * k); q.setZ(i, (0.182 + 0.05 * t + 0.045 * t * t + 0.006 * Math.sin(t * 9)) * k); q.setX(i, q.getX(i) * (0.8 + 0.5 * t) + x * k * (1 + t)); } void pts; pg.computeVertexNormals(); const rb = new THREE.Mesh(pg, blue); rb.position.y = (1.0 - len / 2) * k; mary.add(rb); }
-    mary.scale.set(0.84, 1, 0.9); mary.position.set(NX, NY + 0.06, z); g.add(mary); }
-  // Saint Bernadette kneeling below, looking up at the niche
-  { const b = new THREE.Group(), f = robedFigure(white, { height: 1.6, arms: 'pray' }); f.position.y = -0.42; b.add(f); const tr = new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 18).scale(0.85, 0.8, 1.5), white); tr.position.set(0, 0.08, -0.32); b.add(tr); const pl = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 1.05), new THREE.MeshStandardMaterial({ color: 0x8e8a82, roughness: 0.9 })); pl.position.set(0, -0.2, -0.15); b.add(pl); b.scale.setScalar(0.78); b.position.set(3.1, 0.24, 1.9); b.rotation.y = Math.PI - 0.55; g.add(b); }
+  // ---------- what you can bump into, stand on and use ----------
+  const Q = (x, z) => toPlan(x, z), solid = (...r) => world.colliders.push({ o: r.map(([x, z]) => Q(x, z)).reverse(), hl: [], n: 'Grotto' }), rect = (x, z, w, d) => solid([x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]);
+  solid([-13, 0.2], [-8.6, 0.35], [-3.85, 0.4], [-3.85, -5], [-13, -5]); solid([3.7, 0.45], [4.2, 1.0], [4.5, 2.35], [5.6, 2.3], [6.3, 0.95], [7, 0.45], [10.55, 0.4], [12.4, 4], [15, 4], [15, -5], [3.7, -5]); solid([-3.85, -2.0], [3.7, -2.0], [3.7, -5], [-3.85, -5]); // wall and bank, with the cave let in
+  for (const s of k.solids) solid(...s); for (const [[ax, az], [bx, bz]] of FENCE) { const l = Math.hypot(bx - ax, bz - az), nx = (bz - az) / l * 0.05, nz = -(bx - ax) / l * 0.05; solid([ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]); }
+  rect(-3.12, FZ + 0.36, 9.95, 0.24); rect(-3.05, 1.55, 0.95, 0.5); rect(3.35, 1.1, 0.8, 0.5); rect(ALTAR.x, ALTAR.z, 1.3, 0.75); rect(BENCH.x, BENCH.z - 0.05, 1.5, 0.5); rect(-0.4, 2.55, 0.8, 0.9);
+  for (const q of rocks) if (q.pale && q.r > 0.4) solid(...[0, 1, 2, 3, 4, 5].map((i) => [q.x + Math.cos(-i * 1.0472) * q.r * 1.05, q.z + Math.sin(-i * 1.0472) * q.r * 0.95]));
+  const c0 = Q(DAIS.x - DAIS.a, DAIS.z + DAIS.b), c1 = Q(DAIS.x + DAIS.a, DAIS.back), grounds = [{ x0: Math.min(c0[0], c1[0]), x1: Math.max(c0[0], c1[0]), y0: Math.min(c0[1], c1[1]), y1: Math.max(c0[1], c1[1]), h: (x, y) => { const n = daisStep(...toLocal(x, y)); return n ? floorY + n * DAIS.rise : null; } }];
+  const at = cands.map(([x, , z]) => Q(x, z)), candles = { // votives that can still be lit: nearest one within r of a visitor
+    unlit(x, y, r) { let b = -1, bd = r * r; for (let i = 0; i < at.length; i++) { if (lit[i]) continue; const d = (at[i][0] - x) ** 2 + (at[i][1] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }, light: k.light };
+  void top; void clamp; void inBed; void inRing;
+  return { x: p[0], y: p[1], candles, grounds, seat: { p: Q(BENCH.x, BENCH.z + 0.02), stand: Q(BENCH.x, BENCH.z + 0.62) }, group: g, ready: Promise.all(waits) };
+}
 
-  // ---------- candles: clear glass votives on stepped black racks ----------
-  const iron = new THREE.MeshStandardMaterial({ color: 0x141414, metalness: 0.6, roughness: 0.5 }), steel = [], cands = [], V = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  const box = (w, h, d, x, y, z, ry = 0, o = [0, 0, 0]) => steel.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z).rotateY(ry).translate(...o));
-  const rack = (cx, cz, ry, w, rows, y0 = 0.45, dy = 0.115, dz = 0.12) => { const n = Math.floor(w / 0.118);
-    for (let r = 0; r < rows; r++) { const y = y0 + r * dy, z = -r * dz; box(w, 0.014, dz * 0.95, 0, y - 0.007, z, ry, [cx, 0, cz]); box(w, 0.034, 0.008, 0, y + 0.008, z + dz * 0.48, ry, [cx, 0, cz]); for (let i = 0; i < n; i++) { V.set((i + 0.5 - n / 2) * 0.118, y, z).applyAxisAngle(up, ry); cands.push([cx + V.x, V.y, cz + V.z]); } }
-    for (const s of [-1, 1]) { const top = y0 + rows * dy; box(0.035, y0, 0.035, s * w / 2, y0 / 2, 0, ry, [cx, 0, cz]); box(0.035, top - dy, 0.035, s * w / 2, (top - dy) / 2, -(rows - 1) * dz, ry, [cx, 0, cz]); steel.push(new THREE.BoxGeometry(0.03, Math.hypot(rows * dy, rows * dz), 0.03).rotateX(-Math.atan2(dz, dy)).translate(s * w / 2, y0 + (rows - 1) * dy / 2, -(rows - 1) * dz / 2).rotateY(ry).translate(cx, 0, cz)); } };
-  rack(-1.95, -2.35, 0.22, 1.85, 9); rack(0.02, -2.6, 0, 1.75, 9); rack(1.98, -2.35, -0.22, 1.85, 9);
-  rack(-5.9, 1.55, 0.62, 2.5, 8); rack(6.2, 1.35, -0.62, 2.5, 8);
-  for (let t = 0; t < 8; t++) { const r = 1.0 - t * 0.122, y = 0.36 + t * 0.105, n = Math.max(3, Math.round(6.283 * r / 0.12)); steel.push(new THREE.CylinderGeometry(r + 0.055, r + 0.055, 0.014, 40).translate(0.35, y - 0.007, -0.75)); steel.push(new THREE.TorusGeometry(r + 0.055, 0.008, 5, 48).rotateX(Math.PI / 2).translate(0.35, y + 0.02, -0.75)); for (let i = 0; i < n; i++) cands.push([0.35 + Math.cos(i / n * 6.283) * r, y, -0.75 + Math.sin(i / n * 6.283) * r]); }
-  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; steel.push(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 6).translate(0.35 + Math.cos(a) * 0.95, 0.18, -0.75 + Math.sin(a) * 0.95)); }
-  const lathe = (r, n) => new THREE.LatheGeometry(r.map(([a, b]) => new THREE.Vector2(a, b)), n), seg = lite ? 7 : 12;
-  const N = cands.length, glassI = new THREE.InstancedMesh(lathe([[0.034, 0], [0.041, 0.012], [0.043, 0.09], [0.039, 0.09]], seg), new THREE.MeshStandardMaterial({ color: 0x9fb0b0, roughness: 0.2, metalness: 0, transparent: true, opacity: 0.1, envMapIntensity: 0.4, side: THREE.DoubleSide, depthWrite: false }), N);
-  const waxI = new THREE.InstancedMesh(lathe([[0, 0.004], [0.035, 0.004], [0.036, 0.05], [0, 0.047]], seg), new THREE.MeshStandardMaterial({ color: 0x35261a, roughness: 0.6 }), N), flameI = new THREE.InstancedMesh(lathe([[0, 0], [0.007, 0.007], [0.009, 0.018], [0.004, 0.036], [0, 0.046]], 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.0, 0.24) }), N);
-  waxI.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * vec3(1.0, 0.36, 0.06) * 1.1 * step(0.8, vColor.r);'); };
-  { const m = new THREE.Matrix4(), c = new THREE.Color(); cands.forEach(([x, y, z], i) => { const lit = rng() < 0.8, w = 0.4 + rng() * 0.6; m.makeTranslation(x, y, z); glassI.setMatrixAt(i, m); waxI.setMatrixAt(i, m.makeScale(1, w, 1).setPosition(x, y, z)); waxI.setColorAt(i, lit ? c.setRGB(0.95, 0.84, 0.66) : c.setRGB(0.62, 0.6, 0.56)); flameI.setMatrixAt(i, lit ? m.makeScale(1, 0.8 + rng() * 0.5, 1).setPosition(x, y + 0.05 * w, z) : m.makeScale(0, 0, 0)); }); }
-  const glow = new THREE.PointLight(0xffb274, 9, 12, 1.4); glow.position.set(0.2, 2.3, -1.2); g.add(glow);
-
-  // ---------- wrought-iron rail with spear heads and ringed crosses; padded red kneelers along the outside ----------
-  const FZ = 3.75, bars = [];
-  for (const [x0, x1] of [[-9.2, -5.3], [-4.1, 4.1], [5.3, 9.2]]) {
-    const L = x1 - x0, mid = (x0 + x1) / 2; for (const [y, h, d] of [[0.12, 0.035, 0.03], [0.62, 0.02, 0.03], [0.98, 0.03, 0.075]]) bars.push(new THREE.BoxGeometry(L, h, d).translate(mid, y, FZ));
-    const n = Math.round(L / 0.135); for (let i = 0; i <= n; i++) { const x = x0 + L * i / n, post = i % 16 === 0 || i === n, med = i % 16 === 8; if (post) { bars.push(new THREE.BoxGeometry(0.05, 1.12, 0.05).translate(x, 0.56, FZ), new THREE.SphereGeometry(0.042, 10, 8).translate(x, 1.16, FZ)); continue; } bars.push(new THREE.CylinderGeometry(0.0085, 0.0085, 1.0, 5).translate(x, 0.5, FZ), new THREE.ConeGeometry(0.02, 0.085, 4).translate(x, 1.12, FZ), new THREE.CylinderGeometry(0.0085, 0.0085, 0.1, 5).translate(x, 1.03, FZ));
-      if (med) { bars.push(new THREE.TorusGeometry(0.13, 0.011, 6, 28).translate(x, 0.8, FZ), new THREE.BoxGeometry(0.26, 0.018, 0.018).translate(x, 0.8, FZ)); for (const s of [-1, 1]) for (const v of [-1, 1]) bars.push(new THREE.TorusGeometry(0.07, 0.008, 5, 16, 4.4).rotateZ(s * v * 0.6).translate(x + s * 0.2, 0.36 + v * 0.1, FZ)); } }
-  }
-  const pads = [], red = new THREE.MeshStandardMaterial({ color: 0xa82a2c, roughness: 0.55 });
-  for (let i = 0; i < 6; i++) { const x = -7.55 + i * 3.02, w = 2.86; pads.push(new THREE.CapsuleGeometry(0.062, w - 0.12, 4, 10).rotateZ(Math.PI / 2).scale(1, 0.75, 1.75).translate(x, 0.25, FZ + 0.5)); bars.push(new THREE.BoxGeometry(w, 0.03, 0.2).translate(x, 0.2, FZ + 0.5)); for (const s of [-1, 0, 1]) bars.push(new THREE.BoxGeometry(0.035, 0.2, 0.035).translate(x + s * (w / 2 - 0.2), 0.1, FZ + 0.5), new THREE.TorusGeometry(0.075, 0.012, 6, 18, 4.6).rotateY(Math.PI / 2).translate(x + s * (w / 2 - 0.2), 0.09, FZ + 0.62), new THREE.BoxGeometry(0.025, 0.025, 0.5).translate(x + s * (w / 2 - 0.2), 0.16, FZ + 0.25)); }
-  const flat = (l) => mergeGeometries(l.map((q) => (q.index ? q.toNonIndexed() : q)));
-  g.add(new THREE.Mesh(flat(steel.concat(bars)), iron), new THREE.Mesh(flat(pads), red));
-  // bronze plaques: one on a slanted stand, one let into the wall beside the niche
-  { const bz = new THREE.MeshStandardMaterial({ color: 0x5a4a30, metalness: 0.75, roughness: 0.45 }), a = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.03, 0.5), bz); a.position.set(1.9, 0.86, 1.1); a.rotation.x = 0.6; const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.84, 10), iron); l.position.set(1.9, 0.42, 1.05); const w = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.05), new THREE.MeshStandardMaterial({ color: 0x9a978e, roughness: 0.7 })); w.position.set(7.35, 4.0, base(7.35, 4)[2] + 0.2); g.add(a, l, w); }
-
-  g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.add(waxI, glassI, flameI);
-  g.rotation.y = facing; g.position.set(p[0], floorY, -p[1]); scene.add(g);
-  const th = facing, Q = (x, z) => [p[0] + x * Math.cos(th) + z * Math.sin(th), p[1] - (-x * Math.sin(th) + z * Math.cos(th))], solid = (...r) => world.colliders.push({ o: r.map(([x, z]) => Q(x, z)).reverse(), hl: [], n: 'Grotto' });
-  solid([-13, 0.2], [-4.1, 0.2], [-4.1, -5], [-13, -5]); solid([4.1, 0.2], [12.5, 0.2], [12.5, -5], [4.1, -5]); solid([-4.1, -2.2], [4.1, -2.2], [4.1, -5], [-4.1, -5]);
-  for (const [a, b] of [[-9.2, -5.3], [-4.1, 4.1], [5.3, 9.2]]) solid([a, FZ + 0.1], [b, FZ + 0.1], [b, FZ - 0.1], [a, FZ - 0.1]);
-  // votives that can still be lit: nearest one within r of a visitor, seen from the front
-  const M4 = new THREE.Matrix4(), lit = new Uint8Array(N), at = cands.map(([x, , z]) => Q(x, z)); for (let i = 0; i < N; i++) { flameI.getMatrixAt(i, M4); lit[i] = M4.elements[5] > 0 ? 1 : 0; }
-  const candles = {
-    unlit(x, y, r) { let b = -1, bd = r * r; for (let i = 0; i < N; i++) { if (lit[i]) continue; const d = (at[i][0] - x) ** 2 + (at[i][1] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; },
-    light(i) { const [x, y, z] = cands[i]; waxI.getMatrixAt(i, M4); const w = M4.elements[5]; lit[i] = 1; flameI.setMatrixAt(i, M4.makeScale(1, 1.1, 1).setPosition(x, y + 0.05 * w, z)); flameI.instanceMatrix.needsUpdate = true; waxI.setColorAt(i, new THREE.Color(0.95, 0.84, 0.66)); waxI.instanceColor.needsUpdate = true; },
-  };
-  return { x: p[0], y: p[1], candles };
+// our normal maps keep roughness in the blue channel, so rebuild z and read the roughness from the same texel
+function packed(m) {
+  const own = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * texture2D(normalMap, vNormalMapUv).b;').replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0', 'vec3(texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0, 1.0)').replace('mapN.xy *= normalScale;', 'mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); mapN.xy *= normalScale;')); };
+  (m.userData.patches || (m.userData.patches = [])).push(own); m.userData.key = (m.userData.key || '') + '|grottoPacked';
 }

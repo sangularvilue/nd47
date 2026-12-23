@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const curve = (pts, t) => { let i = 0; while (i < pts.length - 2 && t > pts[i + 1][0]) i++; const [a, ...p] = pts[i], [b, ...q] = pts[i + 1], k = ss(a, b, t); return p.map((v, j) => lerp(v, q[j], k)); };
-function surface(nu, nv, f, closed = true) {
+export function surface(nu, nv, f, closed = true) {
   const pos = [], idx = [], uv = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { pos.push(...f(i / nu, j / nv)); uv.push(i / nu, j / nv); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
@@ -12,11 +12,11 @@ function surface(nu, nv, f, closed = true) {
   if (closed) { const n = g.attributes.normal; for (let j = 0; j <= nv; j++) { const a = j * (nu + 1), b = a + nu, v = new THREE.Vector3(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z); } }
   return g;
 }
-function tube(path, rad, nu = 18, nv = 22, fold = 0) {
+export function tube(path, rad, nu = 18, nv = 22, fold = 0) {
   const c = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p))), fr = c.computeFrenetFrames(nv, false);
   return surface(nu, nv, (u, v) => { const a = u * Math.PI * 2, j = Math.round(v * nv), p = c.getPoint(v), r = curve(rad, v)[0] * (1 + fold * Math.sin(a * 5 + v * 9)); const n = fr.normals[j], b = fr.binormals[j], x = Math.cos(a) * r, y = Math.sin(a) * r; return [p.x + n.x * x + b.x * y, p.y + n.y * x + b.y * y, p.z + n.z * x + b.z * y]; });
 }
-const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => { const g = new THREE.SphereGeometry(r, 20, 14); g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
+export const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => { const g = new THREE.SphereGeometry(r, 20, 14); g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
 
 // height in metres to the top of the head; faces +z. arms: 'open' (palms out, low), 'model' (holds something at the chest), 'raised'
 export function robedFigure(mat, { height = 2, arms = 'open', crown = false, veil = true } = {}) {
