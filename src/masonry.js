@@ -48,12 +48,12 @@ export const BRICK_GLSL = NOISE + `
           tint = mix(mean, mix(own, alt * (0.88 + 0.24 * h2), uNbV), k);
         }
 #ifndef MAS_LITE
-        // too far to tell bricks apart: the blend still shows as patches and runs of courses. Cells stay about three pixels tall, so nothing crawls.
+        // too far to tell bricks apart: the blend still shows as patches and runs of courses. Cells stay about two pixels tall, so nothing crawls.
         if (k < 1.0) {
-          float L = clamp(log2(px * 3.0), 1.0, 6.0), l0 = floor(L), a = 0.0, b = 0.0, wt = 1.0 - (L - l0);
+          float L = clamp(log2(px * 2.2), 1.0, 6.0), l0 = floor(L), a = 0.0, b = 0.0, wt = 1.0 - (L - l0);
           for (int i = 0; i < 2; i++) {
             float sz = exp2(l0 + float(i)); vec2 id = mod(floor(g / vec2(sz * 0.5, sz)) + id0, 1009.0);
-            a += wt * ((mH(id) - 0.5) * 0.62 + (mH(vec2(id.y, id0.x + id0.y)) - 0.5) * 0.30); b += wt * (mH(id + 37.7) - 0.5); wt = 1.0 - wt;
+            a += wt * ((mH(id) - 0.5) * 0.40 + (mH(vec2(id.y, id0.x + id0.y)) - 0.5) * 0.30); b += wt * (mH(id + 37.7) - 0.5); wt = 1.0 - wt;
           }
           tint *= 1.0 + (1.0 - k) * uNbV * (vec3(a) + b * vec3(0.10, -0.08, -0.34)) * exp2(-0.25 * (L - 1.0));
         }

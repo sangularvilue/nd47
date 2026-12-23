@@ -146,7 +146,7 @@ function arcade(arc, ro, P, top, { wall, stone, dark, base, room }) {
   const R = 1.75, SP = 3.7, N = 14;
   const free = Array.from({ length: bays }, (_, k) => Math.min(...[0, 0.25, 0.5, 0.75, 1].map((s) => { const p = at3((k + s) * bw, 0); return room(p[0], -p[2]); })));
   for (let k = 0; k < bays; k++) for (let f = 0; f < 3; f++) {
-    const DP = free[k] >= 9.9 || free[k] < 0.5 ? 9.5 : free[k] - 0.85, TH = Math.min(1.1, DP), deep = DP - TH, GD = Math.min(0.55, TH - 0.15); // the concourse is as deep as the stands leave it
+    const DP = free[k] >= 9.9 ? 9.5 : Math.max(0.45, free[k] - 1.0), TH = Math.min(1.1, DP), deep = DP - TH, GD = Math.min(0.55, TH - 0.15); // the concourse is as deep as the stands leave it
     const x0 = k * bw, xm = x0 + bw / 2, x1 = x0 + bw, y0 = f * fh, l = xm - R, r = xm + R, ys = y0 + SP, w0 = y0 + 6.35, w1 = y0 + 7.95, foot = f ? y0 + 1.05 : y0;
     q(wall, x0, y0, l, y0, l, y0 + fh, x0, y0 + fh, 0, WALL); q(wall, r, y0, x1, y0, x1, y0 + fh, r, y0 + fh, 0, WALL);
     if (f) { q(wall, l, y0, r, y0, r, foot, l, foot, 0, WALL); reveal(stone, l, foot, r, foot, 0, TH, S, 0.5); block(l - 0.25, r + 0.25, foot - 0.22, foot, 0.12); }
@@ -165,9 +165,12 @@ function arcade(arc, ro, P, top, { wall, stone, dark, base, room }) {
     const CH = y0 + 8.35, lx = [TH, TH + deep * 0.274, TH + deep * 0.607, DP], sh = [0.62, 0.34, 0.20, 0.14], g3 = (v, c) => c.map((q) => q * v), fl = f ? y0 + 0.02 : y0 + floor(k), rr = ((k * 7919 + f * 104729) % 97) / 97;
     const lit = (x0, y0, d0, x1, y1, d1, x2, y2, d2, x3, y3, d3, v, c) => { const n = dark.col.length; dark.quad(at3(x0, y0, d0), at3(x1, y1, d1), at3(x2, y2, d2), at3(x3, y3, d3), [0, 0], [1, 0], [1, 1], [0, 1], c); [0, 1, 2, 0, 2, 3].forEach((q, i) => { for (let e = 0; e < 3; e++) dark.col[n + i * 3 + e] = c[e] * v[q]; }); };
     const CONC = [0.92, 0.88, 0.80], BLOCK = [0.86, 0.78, 0.62];
+    if (deep < 2) for (let i = 0; i < 6; i++) { const a = l + (r - l) * i / 6, c = l + (r - l) * (i + 1) / 6; lit(a, f ? y0 : fl, DP, c, f ? y0 : fl, DP, c, CH, DP, a, CH, DP, [0.08, 0.08, 0.035, 0.035], BLOCK); } // hardly any room behind: darkness, and only behind the opening, so that it cannot cut a corner of the wall
+    else {
     for (let i = 0; i < 3; i++) { const a = lx[i], b2 = lx[i + 1], va = sh[i], vb = sh[i + 1]; lit(x0, fl, a, x1, fl, a, x1, fl, b2, x0, fl, b2, [va * 1.25, va * 1.25, vb, vb], [0.74, 0.72, 0.68]); lit(x0, CH - i * 0.5, a, x1, CH - i * 0.5, a, x1, CH - i * 0.5 - 0.5, b2, x0, CH - i * 0.5 - 0.5, b2, [va * 0.62, va * 0.62, vb * 0.9, vb * 0.9], CONC); }
-    const bk = deep < 2 ? 0.3 : 1; lit(x0, fl, DP, x1, fl, DP, x1, deep < 2 ? CH : CH - 1.5, DP, x0, deep < 2 ? CH : CH - 1.5, DP, [0.26 * bk, 0.26 * bk, 0.12 * bk, 0.12 * bk], BLOCK); if (deep > 2) lit(x0, fl, DP - 0.02, x1, fl, DP - 0.02, x1, fl + 1.1, DP - 0.02, x0, fl + 1.1, DP - 0.02, [0.24, 0.24, 0.26, 0.26], [0.10, 0.16, 0.34]);
+    lit(x0, fl, DP, x1, fl, DP, x1, CH - 1.5, DP, x0, CH - 1.5, DP, [0.26, 0.26, 0.12, 0.12], BLOCK); lit(x0, fl, DP - 0.02, x1, fl, DP - 0.02, x1, fl + 1.1, DP - 0.02, x0, fl + 1.1, DP - 0.02, [0.24, 0.24, 0.26, 0.26], [0.10, 0.16, 0.34]);
     lit(x0, y0, TH, l - 0.0, y0, TH, l, CH, TH, x0, CH, TH, [0.1, 0.1, 0.1, 0.1], BLOCK); lit(r, y0, TH, x1, y0, TH, x1, CH, TH, r, CH, TH, [0.1, 0.1, 0.1, 0.1], BLOCK);
+    }
     const post = (x, d, w, y, y2, v, c) => { lit(x - w, y, d - w, x + w, y, d - w, x + w, y2, d - w, x - w, y2, d - w, [v, v, v * 0.6, v * 0.6], c); for (const s of [-w, w]) lit(x + s, y, d - w, x + s, y, d + w, x + s, y2, d + w, x + s, y2, d - w, [v, v * 0.6, v * 0.3, v * 0.6], c); };
     if (deep > 5) post(x0, 5.4, 0.34, fl, CH - 0.6, 0.42, CONC);                                                        // column on the bay line and its raker
     if (deep > 2) for (let i = 0; i < 3; i++) { const h = CH - i * 0.5 - 0.62; lit(x0 - 0.25, h, lx[i], x0 + 0.25, h, lx[i], x0 + 0.25, h - 0.5, lx[i + 1], x0 - 0.25, h - 0.5, lx[i + 1], [sh[i] * 0.4, sh[i] * 0.4, sh[i + 1] * 0.5, sh[i + 1] * 0.5], CONC); for (const s of [-0.25, 0.25]) lit(x0 + s, h, lx[i], x0 + s, h - 0.5, lx[i + 1], x0 + s, h + 0.12, lx[i + 1], x0 + s, h + 0.62, lx[i], [sh[i] * 0.7, sh[i + 1], sh[i + 1], sh[i] * 0.7], CONC); }
@@ -224,7 +227,7 @@ function buildStadium(b, T, scene, bowl, world) {
   }
   // The mapped outline and the lidar disagree by up to 3 m at the two eastern corners, which stand open between the halls. The measurement wins: the wall goes just outside the rim.
   const rimGap = (x, y) => { if (!bowl) return 99; const dx = x - bowl.c[0], dy = y - bowl.c[1], n = bowl.rim.length, u = ((Math.atan2(dy, dx) / (2 * Math.PI) + 1) % 1) * n, i = Math.floor(u); return Math.hypot(dx, dy) - (bowl.rim[i % n][0] + (bowl.rim[(i + 1) % n][0] - bowl.rim[i % n][0]) * (u - i)); };
-  const moved = []; for (let i = 0; i <= N; i++) { const g = (i / N) * 360, open = (g > 34 && g < 60) || (g > 299 && g < 326); if (!open) continue; for (let q = 0; q < 3; q++) { const p = P(i, ro[i], 0), d = 1.3 - rimGap(p[0], -p[2]); if (d > 0) { ro[i] += d; if (moved[moved.length - 1] !== i) moved.push(i); } } }
+  const moved = []; for (let i = 0; i <= N; i++) { const g = (i / N) * 360, open = (g > 34 && g < 60) || (g > 299 && g < 326); if (!open) continue; for (let q = 0; q < 3; q++) { const p = P(i, ro[i], 0), d = 1.6 - rimGap(p[0], -p[2]); if (d > 0) { ro[i] += d; if (moved[moved.length - 1] !== i) moved.push(i); } } }
   const at2 = (i) => { const p = P(i, ro[i], 0); return [p[0], -p[2]]; }, segs = []; for (const i of moved) for (const j of [i - 1, i + 1]) if (j > i || !moved.includes(j)) segs.push([at2(i), at2(j)]);
   if (segs.length) world.colliders.push({ segs });
   for (let i = 0; i < N; i++) wall.quad(P(i, ro[i], top), P(i, ro[i] - 0.4, top), P(i + 1, ro[i + 1] - 0.4, top), P(i + 1, ro[i + 1], top), [0, 0], [0, 0], [0, 0], [0, 0], [1, 1, 1]);
