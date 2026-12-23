@@ -86,7 +86,6 @@ export async function build(ctx) {
       const b = new THREE.Box3(); for (const m of g.children) if (m.geometry?.boundingBox) b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); const c = b.getCenter(new THREE.Vector3()).applyMatrix4(inv);
       if (b.isEmpty() || Math.abs(c.x) > 4 || Math.abs(c.z - 12) > 14 || b.max.y < 40) continue; shells.push(g); for (const m of g.children.slice()) cut(g, m);
     }
-    for (let i = shells.length; i--;) if (!shells[i].parent) shells.splice(i, 1);
   }
   const LO = [-1.53, 0.95, 40.6], HI = [1.53, DOOR.y + DOOR.h0, 48.2];
   function cut(g, me) { // remove everything inside the doorway box
@@ -116,6 +115,7 @@ export async function build(ctx) {
     if (state === 0 && (ctx.stage || near < (lite ? 32 : 62))) { state = 1; raise().catch((e) => { state = 3; console.warn('basilica interior', e); }); }
     hung.visible = near < 260; const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;
+    for (let i = shells.length; i--;) if (!shells[i].parent) shells.splice(i, 1); // unloaded by godquad.js: let its arrays go now, not on the next visit
     if (near < 45) portal(); if (state !== 2) { root.visible = false; deep = false; return; }
     const cin = c.y < 18 && c.y > 0 && (inRoom(c.x, c.z) || (pin && Math.hypot(c.x - px, c.z - py) < 9)), front = c.z > 46 && c.z < 85 && Math.abs(c.x) < 3 + (c.z - 46) * 0.62 && c.y < 14;
     root.visible = ctx.stage || cin || (front && doors.open > 0); deep = !ctx.stage && cin && pin && c.z < 41 && doors.open === 0; me = player; for (const g of shells) if (cin) g.visible = false;
@@ -125,5 +125,5 @@ export async function build(ctx) {
   const size = new THREE.Vector2();
   if (ctx.stage) await raise();
   void CX; void door; void LEAF;
-  return { update, stats, root, U, ready: () => state === 2, doors };
+  return { update, stats, root, U, ready: () => state === 2, doors, shells };
 }
