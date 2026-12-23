@@ -94,8 +94,8 @@ for i, (n, pts) in enumerate([
         ('carracci', [(.643, .136), (.704, .143), (.728, .214), (.765, .286), (.783, .371), (.765, .43), (.814, .471), (.765, .543), (.643, .6), (.52, .6), (.496, .564), (.557, .471), (.545, .414), (.594, .343), (.655, .314), (.63, .214)])]):
     im = rd(n); h, w = im.shape[:2]; q = np.array(pts) * [w, h]; c = (q.min(0) + q.max(0)) / 2; r = (q.max(0) - q.min(0)).max() / 2 * 1.06; f = 380 / (2 * r)
     A = np.float32([[f, 0, 190 - c[0] * f], [0, f, 190 - c[1] * f]]); t = cv2.warpAffine(im, A, (380, 380), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
-    m = np.zeros((380, 380), np.uint8); cv2.fillPoly(m, [((q - c) * f + 190).astype(np.int32)], 255); m = cv2.GaussianBlur(m, (0, 0), 7).astype(np.float32) / 255
-    put(paint, f'seat{i}', fresco(t, 380, 380, 0.62, 1.25, 0.02, (1.0, 1.0, 1.0)), i * 384, 1540, 380, 380, PW, PH); al[1540:1920, i * 384:i * 384 + 380] = (np.clip((m - 0.35) * 3.2, 0, 1) * 255).astype(np.uint8)
+    m = np.zeros((380, 380), np.uint8); cv2.fillPoly(m, [((q - c) * f + 190).astype(np.int32)], 255); m = cv2.GaussianBlur(m, (0, 0), 15).astype(np.float32) / 255
+    put(paint, f'seat{i}', fresco(t, 380, 380, 0.62, 1.25, 0.02, (1.0, 1.0, 1.0)), i * 384, 1540, 380, 380, PW, PH); al[1540:1920, i * 384:i * 384 + 380] = (np.clip((m - 0.42) * 2.2, 0, 1) * 255).astype(np.uint8)
 # four winged angels from a Florentine altarpiece, each on a small bank of cloud
 yy, xx = np.mgrid[0:250, 0:250].astype(np.float32)
 for i, (n, h0, pts) in enumerate([
