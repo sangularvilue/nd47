@@ -10,7 +10,7 @@ def sphere(c, r, n=24):
 class Figure:
     def __init__(s, avatar, pose, h=0.004, lo=(-1.05, -0.02, -0.55), hi=(1.05, 2.5, 0.6), emboss=0.0012, body_emboss=0.0005, levels=2, parts=(0, 1)):
         s.t0 = time.time(); h = 0.008 if K.FAST else h; levels = 1 if K.FAST else levels; s.av = a = body.Avatar(avatar); s.rest = {k: a.pos(k).copy() for k in ('Head', 'Neck', 'L UpperArm', 'R UpperArm')}; pose(a); s.P, s.F, s.part = body.mesh(a, emboss, parts, levels, body_emboss)
-        s.HR = a.G[a.id['Bip01 Head']][:3, :3] @ np.linalg.inv(body.Avatar(avatar).G[a.id['Bip01 Head']][:3, :3]); s.HP = a.pos('Head').copy(); hv = (s.P[s.part == 1] - s.HP) @ s.HR; s.hv = hv  # head in its own upright frame
+        s.HR = a.G[a.id['Bip01 Head']][:3, :3] @ np.linalg.inv(body.Avatar(avatar).G[a.id['Bip01 Head']][:3, :3]); s.HR /= np.cbrt(np.linalg.det(s.HR)); s.HP = a.pos('Head').copy(); hv = (s.P[s.part == 1] - s.HP) @ s.HR; s.hv = hv  # head in its own upright frame
         s.top = hv[:, 1].max(); fr = hv[np.abs(hv[:, 0]) < 0.012]; s.nose_l = fr[fr[:, 2].argmax()]; s.nose = s.HP + s.HR @ s.nose_l
         s.lo, s.hi, s.h = lo, hi, h; s.clay = K.Clay(lo, hi, h); nm = [a.nodes[j]['name'] for j in a.joints]; arm = np.array([any(k in n for k in ARM) for n in nm]); w = (a.W * arm[a.J]).sum(1)
         X = a.skin(); f = a.F[(a.part != 2)]; _, inv, wf, ok = body.weld(a.P, f); first = np.unique(np.round(a.P / 2e-5).astype(np.int64), axis=0, return_index=True)[1]; WP, wa = X[first], w[first]; wf = wf[ok]
@@ -101,7 +101,7 @@ class Figure:
         def f(X):
             d = loc(X)
             if kind == 'cap':
-                q = d * [1 / 0.094, 1 / 0.098, 1 / 0.112]; dome = (np.linalg.norm(q, axis=1) - 1) * 0.095; dome = np.maximum(dome, -d[:, 1] - 0.012); x, z = d[:, 0], d[:, 2] - 0.085; cy = d[:, 1] - 0.004 + 1.6 * x * x + 0.18 * np.clip(z, 0, 1); bill = np.maximum(np.sqrt((x / 0.082) ** 2 + (np.clip(z, -0.03, None) / 0.088) ** 2) * 0.085 - 0.085, np.abs(cy) - 0.0045); return np.minimum(dome, np.where(z < -0.03, 1, bill))
+                q = d * [1 / 0.092, 1 / 0.086, 1 / 0.112]; dome = (np.linalg.norm(q, axis=1) - 1) * 0.095; an = np.arctan2(d[:, 0], d[:, 2]) / np.pi * 3; dome += 0.0022 * np.exp(-((an - np.round(an)) / 0.03) ** 2); dome = np.minimum(dome, np.linalg.norm(d - [0, 0.086, 0], axis=1) - 0.008); dome = np.maximum(dome, -d[:, 1] - 0.012); x, z = d[:, 0], d[:, 2] - 0.085; cy = d[:, 1] - 0.004 + 1.6 * x * x + 0.18 * np.clip(z, 0, 1); bill = np.maximum(np.sqrt((x / 0.082) ** 2 + (np.clip(z, -0.03, None) / 0.088) ** 2) * 0.085 - 0.085, np.abs(cy) - 0.0045); return np.minimum(dome, np.where(z < -0.03, 1, bill))
             r = np.sqrt((d[:, 0] / 0.88) ** 2 + d[:, 2] ** 2); h = d[:, 1]; cr = np.maximum(r - (0.108 - 0.16 * np.clip(h, 0, 1)), np.maximum(-h, h - 0.105 + 0.022 * np.exp(-(d[:, 0] / 0.018) ** 2))); a = np.arctan2(d[:, 0], d[:, 2]); by = h - 0.004 - 0.5 * np.clip(np.abs(d[:, 0]) - 0.09, 0, 1) + 0.1 * np.clip(d[:, 2] - 0.09, 0, 1); brim = np.maximum(r - 0.168, np.abs(by) - 0.0045); band = np.maximum(np.abs(h - 0.018) - 0.014, r - 0.1095); return np.minimum(np.minimum(cr, brim), band)
         s.clay.shape(f, c - [0.2, 0.05, 0.22], c + [0.2, 0.16, 0.24], 0.002)
     def tablet(s, c, half, R, arch=True):

@@ -9,9 +9,9 @@ for (const n of names) {
   for (const T of TRIS) {
     const [q, e] = S.simplifyWithAttributes(idx, V, 3, N, 3, [0.35, 0.35, 0.35], null, Math.min(T * 3, idx.length), 0.05, T < 5000 ? ['Prune'] : []); idx = q; const re = q.slice(), [map, cnt] = E.reorderMesh(re, true, true);
     const vb = new Uint8Array(cnt * 12), dv = new DataView(vb.buffer);
-    for (let i = 0; i < nv; i++) { const j = map[i]; if (j === 0xffffffff) continue; for (let k = 0; k < 3; k++) dv.setUint16(j * 12 + k * 2, Math.round((V[i * 3 + k] - lo[k]) / sc * 65535), true); dv.setUint8(j * 12 + 6, Math.round(A[i * 2] * 255)); dv.setUint8(j * 12 + 7, Math.round(A[i * 2 + 1] * 255));
+    for (let i = 0; i < map.length; i++) { const j = map[i]; if (j === 0xffffffff) continue; for (let k = 0; k < 3; k++) dv.setUint16(j * 12 + k * 2, Math.round((V[i * 3 + k] - lo[k]) / sc * 65535), true); dv.setUint8(j * 12 + 6, Math.round(A[i * 2] * 255)); dv.setUint8(j * 12 + 7, Math.round(A[i * 2 + 1] * 255));
       let [x, y, z] = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]; const s = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= s; y /= s; if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(t)) * (y < 0 ? -1 : 1); } dv.setInt16(j * 12 + 8, Math.round(x * 4095) * 8, true); dv.setInt16(j * 12 + 10, Math.round(y * 4095) * 8, true); }
-    const ev = E.encodeVertexBuffer(vb, cnt, 12), ei = E.encodeIndexBuffer(new Uint8Array(re.buffer, re.byteOffset, re.byteLength), re.length, 4); lods.push({ v: cnt, i: re.length, vl: ev.length, il: ei.length }); blobs.push(ev, ei); err.push(+(e * sc).toFixed(4));
+    const ev = E.encodeVertexBufferLevel(vb, cnt, 12, 2, 0), ei = E.encodeIndexBuffer(new Uint8Array(re.buffer, re.byteOffset, re.byteLength), re.length, 4); lods.push({ v: cnt, i: re.length, vl: ev.length, il: ei.length }); blobs.push(ev, ei); err.push(+(e * sc).toFixed(4));
   }
   const h = Buffer.from(JSON.stringify({ lo: lo.map((v) => +v.toFixed(5)), s: +sc.toFixed(6), lods })), pad = Buffer.alloc((4 - (h.length % 4)) % 4, 32), len = Buffer.alloc(4); len.writeUInt32LE(h.length + pad.length); fs.writeFileSync(`${OUT}/${n}.bin`, Buffer.concat([len, h, pad, ...blobs.map((x) => Buffer.from(x))])); console.log(n, lods.map((l) => l.i / 3 + ' tris'), 'err', err, (fs.statSync(`${OUT}/${n}.bin`).size / 1024 | 0) + ' KB');
 }

@@ -54,6 +54,9 @@ class Avatar:
     def turn(s, n, R):  # rotate bone n and everything below it by the world rotation R about its joint
         i = s.id['Bip01 ' + n]; c = s.G[i][:3, 3].copy(); T = np.eye(4); T[:3, :3] = R; T[:3, 3] = c - R @ c; st = [i]
         while st: k = st.pop(); s.G[k] = T @ s.G[k]; st += s.nodes[k].get('children', [])
+    def grow(s, n, k):  # scale a bone and everything below it (a child's larger head)
+        i = s.id['Bip01 ' + n]; c = s.G[i][:3, 3].copy(); T = np.eye(4); T[:3, :3] *= k; T[:3, 3] = c - k * c; st = [i]
+        while st: q = st.pop(); s.G[q] = T @ s.G[q]; st += s.nodes[q].get('children', [])
     def aim(s, n, child, d, roll=0):
         v = s.pos(child) - s.pos(n); s.turn(n, between(v, d))
         if roll: s.turn(n, axis_rot(d, roll))

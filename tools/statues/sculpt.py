@@ -128,7 +128,7 @@ def tube(col, pts, r, length_k=1.15, nu=24, nv=20, cuff=None, up=(0, 1, 0), **kw
     c = path(pts, nv); T = unit(np.gradient(c, axis=0)); t = np.linspace(0, 1, nv); R = np.interp(t, *np.array(r).T); a0 = None; X = np.zeros((nv, nu, 3)); A = np.arange(nu) / nu * 2 * np.pi
     for i in range(nv):
         a = frame(T[i])[1] if a0 is None else unit(a0 - T[i] * (a0 @ T[i])); a0 = a; b = np.cross(T[i], a); X[i] = c[i] + (np.cos(A)[:, None] * a + np.sin(A)[:, None] * b) * R[i]
-    kw.setdefault('gravity', 3.0); L = np.linalg.norm(np.diff(c, axis=0), axis=1).sum() * length_k; pin = np.zeros((nv, nu), bool); pin[0] = True
+    kw.setdefault('gravity', 0.9); kw.setdefault('stiff', 1.85); L = np.linalg.norm(np.diff(c, axis=0), axis=1).sum() * length_k; pin = np.zeros((nv, nu), bool); pin[0] = True
     if cuff:  # the wrist end rests on the arm instead of sliding down it: cuff = half angle that touches
         q = unit(X[-1] - c[-1]) @ unit(np.array(up, float) - T[-1] * (np.array(up, float) @ T[-1])) > np.cos(cuff); Y = torch.tensor(X[-1][q], dtype=torch.float32)
         for _ in range(8): f, n = col.at(Y); Y = Y - n * (f - 0.003).clamp(-0.03, 0.03)[:, None]

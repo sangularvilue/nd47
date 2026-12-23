@@ -23,7 +23,7 @@ def sacred_heart():
     f = Figure('Male_Adult_02', pose, lo=(-1.0, -0.02, -0.5), hi=(1.0, 2.05, 0.6)); tr, wh = f.collider(f.trunk), f.collider(f.whole)
     robe = f.robe(tr, neck=(1.525, 0.072, 0.075), circ=((0, 0.5), (0.13, 1.3), (0.4, 1.55), (1, 2.6)), length=1.62, belt=(1.08, 0.03, 0.006))
     f.cloth(robe, *[f.sleeve(wh, q, [(0, 0.07), (0.4, 0.075), (1, 0.105)], length_k=1.16, inset=0.05, cuff=1.0) for q in 'LR']); f.bare(); f.cords(1.07)
-    f.cloth(f.cape(f.clay_collider(), 1.60, 1.15, -122, 122, r0=0.095, c=(0, 0, -0.01), shape=lambda A: 1.16 - 0.32 * (np.abs(A) / 122) ** 2), t=0.005); f.hair(length=0.30); f.beard(length=0.075); return f
+    f.cloth(f.cape(f.clay_collider(), 1.60, 1.2, -104, 104, r0=0.095, c=(0, 0, -0.01), shape=lambda A: 1.24 - 0.72 * (np.abs(A) / 104) ** 1.6), t=0.005); f.hair(length=0.30); f.beard(length=0.075); return f
 
 def mary():
     def pose(a):
@@ -132,6 +132,9 @@ def st_mary():
     def pose(a): contrapposto(a, 'R', 0.7); head(a, 0.18, 0.3); arm(a, 'R', [-0.3, -0.9, 0.2], [0.4, 0.15, 0.9], [0.55, 0.3, 0.8], [0.8, 0.2, -0.5], 0.3); arm(a, 'L', [0.3, -0.93, 0.15], [-0.2, -0.45, 0.85], [-0.2, -0.45, 0.85], [-0.6, -0.7, 0], 0.25)
     return robed('Female_Adult_06', pose, length=1.53, neck=1.44, belt=1.1)
 def s_(f, X): return f.HP + X @ f.HR.T
+def child():
+    def pose(a): contrapposto(a, 'L', 0.6); head(a, -0.05); a.grow('Head', 1.32); [arm(a, q, [m * 0.5, -0.85, 0.15], [m * 0.35, -0.2, 0.9], [m * 0.4, -0.1, 0.9], [m * -0.3, 0.9, 0.2], 0.2) for q, m in SIDES]
+    f = robed('Female_Adult_12', pose, mantle=False, bounds=((-0.65, -0.02, -0.45), (0.65, 1.95, 0.65)), length=1.4, neck=1.44, belt=1.05, hem=2.0); f.shorthair(length=0.09, r=0.009, wave=0.012, seed=6); return f
 def st_edward():
     def pose(a): contrapposto(a, 'R', 0.7); head(a, 0.02, 0.12); arm(a, 'L', [0.35, -0.9, 0.15], [-0.15, 0.12, 0.98], [-0.2, 0.05, 0.98], [-0.1, 1, 0], 0.25); arm(a, 'R', [-0.4, -0.85, 0.3], [0.1, 0.35, 0.92], [0.15, 0.4, 0.9], [0.9, 0, -0.2], 0.9, 0.6)
     f = robed('Male_Adult_08', pose, beard=0.13, hair=0.16, bounds=((-0.65, -0.02, -0.5), (0.65, 1.98, 0.75))); h = f.av.pos('L Finger2') + [0, 0.02, 0]
