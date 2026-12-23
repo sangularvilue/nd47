@@ -290,6 +290,13 @@ function imposterMaterial(atlas, V) {
   return { m, d };
 }
 
+// ---------------- off the paving ----------------
+// Surveyed trees that stood in a walk or street: moved to the lawn beside it, or gone (data/tree_fixes.json, made by tools/foliage/settle.mjs)
+export async function settleTrees(data) {
+  const f = await fetch('data/tree_fixes.json').then((r) => r.json()).catch(() => null); if (!f) return; const key = (x, y) => x.toFixed(1) + ',' + y.toFixed(1), to = new Map(f.move.map((m) => [key(m[0], m[1]), m])), gone = new Set(f.drop.map((d) => key(d[0], d[1])));
+  data.trees = data.trees.filter((t) => !gone.has(key(t[0], t[1]))); for (const t of data.trees) { const m = to.get(key(t[0], t[1])); if (m) { t[0] = m[2]; t[1] = m[3]; } }
+}
+
 // ---------------- the forest ----------------
 export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, max0 = 34, max1 = 260, res = 176, frames = 8, share: sprayShare = 1, lite = false, dir = 'assets/tex/', sunDir, csm, data } = {}) {
   if (sunDir) U.sun.value.copy(sunDir).normalize();
