@@ -46,7 +46,7 @@ function face(K, z, inside) {
   // paired lancets with a gablet at the foot
   for (const c of [0.475, 1.075]) {
     const o = lancet(c, 0.225, 1.52, 2.62, 0.385, 8), i = lancet(c, 0.170, 1.56, 2.62, 0.30, 8); field(W, o, z + 0.003, pc); mould(B, o, 0.055, 0.040, z);
-    const arc = i.slice(1, -1), head = lobed(arc, 5, 0.042); plate(B, lancet(c, 0.224, 2.56, 2.62, 0.384, 8), [[[c + 0.166, 2.575], ...head, [c - 0.166, 2.575]]], z + 0.003, 0.015, BLACK, 0.003);
+    const arc = i.slice(1, -1), head = lobed(arc, 5, 0.042); plate(B, [...lancet(c, 0.224, 2.56, 2.62, 0.384, 8), ...head.slice().reverse()], [], z + 0.003, 0.015, BLACK, 0.003);
     const gab = [[c + 0.172, 1.755], [c, 1.885], [c - 0.172, 1.755]]; plate(B, [[c - 0.224, 1.54], [c + 0.224, 1.54], [c + 0.224, 1.72], ...gab, [c - 0.224, 1.72]], [[[c + 0.128, 1.565], ...lobed(lancet(c, 0.128, 1.60, 1.66, 0.150, 6), 5, 0.030), [c - 0.128, 1.565]]], z + 0.003, 0.018, BLACK, 0.004);
     B.sweep([[c + 0.18, 1.758], [c, 1.895], [c - 0.18, 1.758]], [[-0.012, z], [-0.012, z + 0.026], [0.010, z + 0.026], [0.010, z]], BLACK, { caps: true });
     for (const [x, y] of [[c, 1.905], [c - 0.10, 1.835], [c + 0.10, 1.835]]) B.add(new THREE.OctahedronGeometry(0.018, 0), BLACK, new THREE.Matrix4().makeTranslation(x, y, z + 0.022));
