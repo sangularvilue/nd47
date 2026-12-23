@@ -81,10 +81,10 @@ async function loadStone() {
   stone = { ...JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, h))), runs: new Uint16Array(b, 8 + h, n / 2), rain: new Float32Array(b, 8 + h + n) };
 }
 // Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone, the roughness the height of a coursed plinth over 4 m (0: a single stone). Gives back the flags, or null
-function sandstone(p, m, v) {
-  const s = stone?.s[p.name + ':' + p.m.indexOf(m)]; if (!s || s[0] !== m.n) return null;
+function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose numbers the runs refer to
+  const s = stone?.s[p.name + ':' + p.m.indexOf(m0)]; if (!s || s[0] !== m.n) return null;
   const R = stone.runs, u = new Uint16Array(v.buffer), f = new Uint8Array(m.n); let i = 0;
-  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
+  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const y0 = (y) => (y / 65535 * m0.s + m0.lo[1] - m.lo[1]) / m.s * 65535, lo = y0(R[k + 2]), d = Math.max(1, y0(R[k + 3]) - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
   if (p.name.startsWith('Basilica2')) { // the plinth: the bake has a long splay from 0.15 m up; the real one stands upright to a short bevel
     const q = m.s / 65535, n8 = new Int8Array(v.buffer), z74 = (74 - m.lo[2]) / q;
     for (let j = 0; j < m.n; j++) { if (!f[j] || u[j * 10 + 2] > z74) continue; const y = m.lo[1] + u[j * 10 + 1] * q; if (y < 0.1 || y > 0.8) continue;
@@ -96,12 +96,13 @@ const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265
 // one colour for the brick of each hall, over the measured blend
 const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
 const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
-function geometry(p, m, edit = null) {
+function geometry(p, m0, edit = null) {
+  const m = { ...m0 }; // own copy: an edit may change the range of the packed numbers
   const v = new Uint8Array(m.n * 20); let ix = new Uint8Array(m.i * 4);
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
   if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null; ix = new Uint8Array(k.slice().buffer); }
-  hue(p, m, v); let sand = null; const sf = sandstone(p, m, v);
+  hue(p, m, v); let sand = null; const sf = sandstone(p, m, v, m0);
   if (sf) { const a = new Uint32Array(ix.buffer), r = []; sand = []; for (let i = 0; i < a.length; i += 3) (sf[a[i]] ? sand : r).push(a[i], a[i + 1], a[i + 2]); ix = new Uint8Array(new Uint32Array(r).buffer); }
   // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
   const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(m.n * 4), nor = new Uint32Array(m.n), col = new Uint32Array(m.n), pw = new Uint32Array(pos.buffer);
@@ -111,7 +112,7 @@ function geometry(p, m, edit = null) {
   g.setAttribute('color', I(u8, 3, 0)); g.setAttribute('aRough', I(u8, 1, 3));
   const s = new Uint16Array(v.buffer), uv = new Float32Array(m.n * 2), k = m.us / 65535;
   for (let i = 0; i < m.n; i++) { uv[i * 2] = m.u[0] + s[i * 10 + 6] * k; uv[i * 2 + 1] = m.u[1] + s[i * 10 + 7] * k; }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.userData.m = m;
   const idx = new Uint32Array(ix.buffer); g.setIndex(new THREE.BufferAttribute(m.n < 65536 ? new Uint16Array(idx) : idx, 1));
   const e = [0, 1, 2].map((q) => (m.h[q] - m.lo[q]) / m.s);
   g.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(...e)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
@@ -210,9 +211,9 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   const EDITS = { ...EDIT, Basilica2: carve };
   const build = async (p, list, { cast = true } = {}) => {
     const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = (m, v, ix) => { const k = EDITS[hall] ? EDITS[hall](m, v, ix, level(m)) : ix; ironOut(m, v); return k; }; let t0 = performance.now();
-    for (const m0 of list) { const m = { ...m0 }; // own copy: an edit may change the range of the packed numbers
+    for (let m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
-      const geo = geometry(p, m, edit); if (!geo) continue;
+      const geo = geometry(p, m, edit); if (!geo) continue; m = geo.userData.m;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); }
       if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     }

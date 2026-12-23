@@ -120,6 +120,10 @@ export function tower(lod = 0) {
   // relief, band: mouldings only 5 to 25 cm deep and never nearer than 40 m to the ground cascades: the sun's shadow map cannot hold their shadows (they broke up into speckle), so they cast none and carry their shade in the vertex colours
   const K = kits(), G = new Geo(), C = new Geo(), relief = new Geo(), band = new Geo(), into = { stone: band, metal: relief, brick: K.brick }; for (const [a, d, w] of WINDOWS) { const b = belfry(w, lod), m = T(Math.sin(a) * d, 0, VC + Math.cos(a) * d, a); for (const k in into) into[k].merge(b[k], m); }
   for (let k = 0; k < 4; k++) { const b = gable(lod), a = k * Math.PI / 2, m = T(Math.sin(a) * 4.3, 0, VC + Math.cos(a) * 4.3, a); for (const q in into) into[q].merge(b[q], m); }
+  // Sunlight leaks into the inner corners of the buttresses: right at the corner the wall that gives the shade is nearer to the shaded one than the depth bias of the shadow
+  // map, which draws a bright broken line up the tower. Panels inside the brickwork, a good way behind its face, cast the shadow there. Nobody can see them.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const t of [0, 1]) for (const a of [3.66, 3.99]) for (const [y0, y1, z1] of [[12.8, 22, 5.6], [22, 31, 5.2], [31, 41.2, 4.7]]) {
+    const P = (z, y) => (t ? [sx * z, y, VC + sz * a] : [sx * a, y, VC + sz * z]), q = [P(3.6, y0), P(z1, y0), P(z1, y1), P(3.6, y1)], m = { c: [1, 1, 1], u: [[0, 0], [0, 0], [0, 0], [0, 0]] }; K.brick.quad(...q, m); K.brick.quad(...q.reverse(), m); }
   corners(K, lod); caps(K.stone, lod); stage(K, C, lod); spire(K, G, lod); const M = K.metal; for (const g of [M, relief]) for (let e = 0; e < g.e.length; e += 4) if (g.e[e] === 0 && g.e[e + 1] === 0) g.e[e + 1] = 0.7;
   return { stone: K.stone, relief, band, metal: M, brick: K.brick, gold: G, clock: C };
 }

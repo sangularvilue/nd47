@@ -71,10 +71,18 @@ function post(M, [a0, a1, b0, b1, y0, y1]) {
   for (const t of [[[a0, b0], [a0, b1], [a1, b1]], [[a0, b0], [a1, b1], [a1, b0]]]) M.tri(t.map((p) => W(...p, y1)), [[0, 1, 0], [0, 1, 0], [0, 1, 0]], t, col, 0.88);
 }
 
+// Main Building: panels inside the walls beside the inner corners of the side courts (a, b as above, from the front's middle; mirrored). At the very corner the shading wall is
+// closer than the depth bias of the shadow map, and the sun drew a bright line up it.
+const INNER = [[8.72, 23.55, 22.75], [17.3, 23.55, 22.75], [8.72, 14.65, 15.45], [34.9, 24.85, 24.05]];
+function shade(M) {
+  for (const s of [-1, 1]) for (const [a, b0, b1] of INNER) { const P = (b, y) => { const [x, py] = hero(s * a, -b); return [x, y, -py]; }, q = [P(b0, 2), P(b1, 2), P(b1, 19.6), P(b0, 19.6)], n = [0, 1, 0], c = [0.5, 0.5, 0.5];
+    for (const t of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) M.tri(t.map((k) => q[k]), [n, n, n], [[0, 0], [0, 0], [0, 0]], c, 0.9); }
+}
+
 let rows = null;
 export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); }
 export const EDIT = { MainBuilding1: (m, v, ix, l) => (rows ? mainBuilding(m, v, ix, l) : ix) };
 export const ADD = {
-  MainBuilding1: (l) => { if (!rows || l > 1) return []; const M = new Mesh(); rows.forEach((r, i) => hood(M, r, l, i + 1)); return [['plain', M.build()]]; },
+  MainBuilding1: (l) => { if (!rows || l > 1) return []; const M = new Mesh(); rows.forEach((r, i) => hood(M, r, l, i + 1)); const S = new Mesh(); shade(S); return [['plain', M.build()], ['brick', S.build()]]; },
   LaFortune6: (l) => { if (l > 2) return []; const M = new Mesh(); for (const p of POSTS) post(M, p); return [['brick', M.build()]]; },
 };

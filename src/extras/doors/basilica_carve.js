@@ -84,7 +84,7 @@ export function bayRain(r) {
   return new Float32Array(out);
 }
 
-// The corners of the tower's brickwork are bevelled by 7 mm in the model: far less than a pixel, so the sun picks them out as a dotted bright line up every buttress. Close them to true corners.
+// The corners of the tower's brickwork are bevelled by 7 mm in the model, far less than a pixel at any distance. Close them to true corners: a clean edge, and 1,500 triangles less.
 function square(ix, o, s, U, W, Y, [xu, xv, zu, zv], n8) {
   const near = (i) => Math.abs(U[i]) < 6.2 && Math.abs(W[i] - VC) < 6.2, to = new Map(), key = (i) => s[i * 10] + s[i * 10 + 1] * 65536 + s[i * 10 + 2] * 4294967296, dd = xu * xu + zu * zu, bev = []; let q = 0;
   for (let t = 0; t < o; t += 3) {
