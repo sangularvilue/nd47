@@ -137,7 +137,7 @@ export function buildWall(B, O, { lite = false } = {}) {
       face(pre, F, j, L - j, 0, COPE - 0.6, [grow(R1, e)], 0); for (const [a, b] of [[0, j], [L - j, L]]) face(pre, F, a, b, 0, COPE - 0.6, [], -0.1, 0.4); for (const [s, k] of [[j, -1], [L - j, 1]]) pre.quad(F.P(s, 0, 0), F.P(s, 0, -0.1), F.P(s, COPE - 0.6, -0.1), F.P(s, COPE - 0.6, 0), F.N(k, 0, 0), 0.8, [0, 0, 0.1, 0, 0.1, 12, 0, 12]);
       reveal(pre, F, R1, 0, -d1, 1, true, e); pre.panel(); face(pre, F, R1[0], R1[1], 0, R1[3], [grow(R2, e)], -d1); reveal(pre, F, R2, -d1, -d2, 1, true, e); pre.panel(); face(pre, F, R2[0], R2[1], 0, R2[3], [grow(hole, e)], -d2); reveal(pre, F, hole, -d2, -THICK, 1, true, e);
       slab(cope, F, c - w - 0.12, c + w + 0.12, H + 0.1, H + 0.24, -d2, -d2 + 0.09, 1, 0.02); // drip over the opening
-      for (const [a, b] of [[j, R1[0]], [R1[1], L - j]]) { slab(pre, F, a, b, 0, 1.32, 0, 0.1, 1, 0.035, true); slab(pre, F, a, b, 0, 0.32, 0.1, 0.16, 1, 0.04); } for (const [a, b] of [[R1[0], c - w], [c + w, R1[1]]]) slab(pre, F, a, b, 0, 0.32, -d2, -0.03, 1, 0.03, true);
+      for (const [a, b] of [[j, R1[0]], [R1[1], L - j]]) { slab(pre, F, a, b, 0, 1.05, 0, 0.1, 1, 0.035, true); slab(pre, F, a, b, 0, 0.32, 0.1, 0.16, 1, 0.04); } for (const [a, b] of [[R1[0], c - w], [c + w, R1[1]]]) slab(pre, F, a, b, 0, 0.32, -d2, -0.03, 1, 0.03, true);
       grille(F, c - w, c + w, H, -0.62, mid); for (const k of [-1.45, 1.45]) lantern(F, c + k, 5.0, -2.5, 1.2); lining(F, [hole], mid ? [c - w + 0.12, c + w - 0.12] : null);
       for (const [k, q, col] of [[-1, -4.4, 0], [1, -4.4, 1], [0, -6.0, 0]]) banner(F, c + k * 1.9, q, HIGH - 1.4, 3.6, 1.25, col);
       if (mid) { const nm = NAME[F.gate]; word(dark, F, F.gate, c, 9.95, 0, { H: 0.98, depth: 0.05, bevel: 0.01 }); if (nm) word(dark, F, nm, c, 8.72, -d1, { H: 0.33, depth: 0.03, bevel: 0.005, track: 70 }); }
@@ -160,7 +160,7 @@ export function buildWall(B, O, { lite = false } = {}) {
     for (const F of E) if (['gate', 'flank', 'south'].includes(F.k)) face(F.k === 'gate' ? conc : brick, F, 0, F.L, F.k === 'gate' ? DECK : 11.2, COPE - 0.3, [], -SH, 0.8, true); }
 
   function lantern(F, s, h, o, k, top = HIGH) { // hanging lamp in three drums, each with a dark rim; h: its lower end
-    const S = site(F), A = (q) => F.P(s, h + q * k, o), cyl = (M, a, b, r0, r1 = r0, n = 14, col = 1) => tube(M, A(a), A(b), r0 * k, r1 * k, n, col), g = [0.62, 0.50, 0.34], tiers = [[0.12, 0.42, 0.17], [0.46, 0.80, 0.23], [0.84, 1.06, 0.17]];
+    const S = site(F), A = (q) => F.P(s, h + q * k, o), cyl = (M, a, b, r0, r1 = r0, n = 14, col = 1) => tube(M, A(a), A(b), r0 * k, r1 * k, n, col), g = [0.36, 0.27, 0.165], tiers = [[0.12, 0.42, 0.17], [0.46, 0.80, 0.23], [0.84, 1.06, 0.17]];
     for (const [a, b, r] of tiers) { cyl(S.near.lamp, a, b, r, r, 16, g); for (const y of [a, b]) cyl(S.near.iron, y - 0.018, y + 0.018, r + 0.02, r + 0.02, 16); for (let i = 0; i < 8; i++) { const t = i / 8 * TAU, X = (q) => { const p = A(q); return [p[0] + Math.cos(t) * (r + 0.008) * k, p[1], p[2] + Math.sin(t) * (r + 0.008) * k]; }; bar(S.near.iron, X(a), X(b), 0.014); } } cyl(S.near.iron, 0.02, 0.1, 0.05, 0.16); cyl(S.near.iron, -0.05, 0.02, 0.012, 0.04, 8); cyl(S.near.iron, 1.08, 1.2, 0.19, 0.05); tube(S.near.iron, A(1.2), F.P(s, top, o), 0.014, 0.014, 6);
     tube(S.far.lamp, A(0.1), A(1.06), 0.2 * k, 0.2 * k, 6, g); tube(S.far.iron, A(1.06), F.P(s, top, o), 0.02, 0.02, 4); }
   function banner(F, s, o, top, H, W, gold) { // plain cloth on a pole
@@ -202,7 +202,7 @@ export function buildWall(B, O, { lite = false } = {}) {
     // upper floor behind the second row of openings, and lamps that hang in the gateways
     { const G = 5.6; room.quad(F.P(0.6, 6.95, -THICK), F.P(F.L - 0.6, 6.95, -THICK), F.P(F.L - 0.6, 6.95, -G), F.P(0.6, 6.95, -G), up, 0.32); room.quad(F.P(0.6, 6.25, -THICK), F.P(F.L - 0.6, 6.25, -THICK), F.P(F.L - 0.6, 6.25, -G), F.P(0.6, 6.25, -G), down, 0.42); room.quad(F.P(0.6, 6.25, -G), F.P(F.L - 0.6, 6.25, -G), F.P(F.L - 0.6, 6.95, -G), F.P(0.6, 6.95, -G), F.N(0, 0, -1), 0.4); rail(F, 0.6, F.L - 0.6, 6.95, -G);
       for (const m of mids) { lantern(F, m, 4.2, -2.2, 1.05, 6.25); for (const [k, q, g] of [[-1, -4.6, 0], [1, -4.6, 1]]) banner(F, m + k * 1.15, q, 5.75, 1.9, 1.2, g); for (const q of [-1.6, -2.9, -4.2, -5.5]) room.box(F.P(m, 5.93, q), 4.4, 0.32, 0.22, Math.atan2(F.u[1], F.u[0]), 0.2);
-        for (const q of [-2.6, -5.0]) { tube(site(F).near.iron, F.P(m, 10.2, q), F.P(m, HIGH, q), 0.014, 0.014, 6); tube(site(F).near.lamp, F.P(m, 9.72, q), F.P(m, 9.78, q), 0.17, 0.17, 14, [0.62, 0.5, 0.34]); tube(site(F).near.iron, F.P(m, 9.78, q), F.P(m, 10.2, q), 0.21, 0.05, 14); } } }
+        for (const q of [-2.6, -5.0]) { tube(site(F).near.iron, F.P(m, 10.2, q), F.P(m, HIGH, q), 0.014, 0.014, 6); tube(site(F).near.lamp, F.P(m, 9.72, q), F.P(m, 9.78, q), 0.17, 0.17, 14, [0.36, 0.27, 0.165]); tube(site(F).near.iron, F.P(m, 9.78, q), F.P(m, 10.2, q), 0.21, 0.05, 14); } } }
   }
 
   // ---------------------------------------------------------------- upper concourse

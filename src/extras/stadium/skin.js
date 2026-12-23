@@ -18,6 +18,11 @@ const RUN = (n) => `
         return c * mix(vec3(1.0), vec3(0.40, 0.385, 0.36), a * uStA);
       }
 `;
+// light thrown up from the ground: keep its strength under soffits, take out most of its colour (it comes off pale paving here)
+const BELOW = ['#include <aomap_fragment>', `#include <aomap_fragment>
+      { float dn = smoothstep(-0.25, -0.85, normalize(vNbW).y * (gl_FrontFacing ? 1.0 : -1.0)); vec3 e = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.02)); e = vec3(dot(e, vec3(0.30, 0.59, 0.11))) * vec3(1.05, 1.0, 0.92); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, e * diffuseColor.rgb * 0.75, dn * 0.85); }`];
+// one casting is one stone, however its arris turns; green stays off the north side
+const ONE = ['vec2 nbI = floor(wn.xz * 40.0 + 500.0)', 'vec2 nbI = vec2(3.0)'], GREY = ['vec3(0.86, 0.91, 0.80)', 'vec3(0.93, 0.915, 0.88)'];
 const runs = (sh, tops, amount) => { sh.uniforms.uStL = { value: tops }; sh.uniforms.uStA = { value: amount }; };
 
 export function precast(mat, { tops, amount = 0.8, panel = [2.6, 1.22], joint = 0.0075, key, ...o }) {
@@ -27,7 +32,7 @@ export function precast(mat, { tops, amount = 0.8, panel = [2.6, 1.22], joint = 
       [' + 0.5 * mod(row, 2.0) + mH(vec2(r, 3.1)) * 0.2', ''],                                                     // panels stand over one another, not in bond
       [': 0.0028, aa', `: ${joint.toFixed(4)}, aa`], ['smoothstep(j * 1.5, j * 6.0, px)', 'smoothstep(j * 2.0, j * 22.0, px)'],
       ['smoothstep(j, j + 0.004, e2)) * s * 0.32 * (1.0 - smoothstep(0.002, 0.006, px))', 'smoothstep(j, j + 0.016, e2)) * s * 0.62 * (1.0 - smoothstep(0.006, 0.020, px))'],
-      ['c *= (0.89 + 0.22 * h)', 'c *= (0.85 + 0.27 * h)'], ['vec3 mo = (uWlS * 0.55 + 0.13)', 'vec3 mo = (uWlS * 0.20 + 0.01)'], ['mo * 0.68)', 'mo * 0.10)'],
+      ['c *= (0.89 + 0.22 * h)', 'c *= (0.85 + 0.27 * h)'], ['vec3 mo = (uWlS * 0.55 + 0.13)', 'vec3 mo = (uWlS * 0.20 + 0.01)'], ['mo * 0.68)', 'mo * 0.10)'], ONE, GREY, BELOW,
       ['      // rain, soot, damp, moss.', RUN(tops.length) + `
       vec3 stPit(vec3 c, vec2 m, float px, inout vec3 nt) { // air holes left by the mould
         float k = 1.0 - smoothstep(0.0016, 0.0045, px); if (k <= 0.0) return c; for (int i = 0; i < 2; i++) { float s = i == 0 ? 0.055 : 0.021; vec2 q = m / s + float(i) * 3.7, g = floor(q), f = fract(q) - 0.5; float h = mH(g + 0.7); if (h < 0.80) continue; f -= (vec2(mH(g + 9.1), mH(g + 4.3)) - 0.5) * 0.6; float r = 0.05 + 0.10 * fract(h * 61.0), d = length(f), a = 1.0 - smoothstep(r * 0.7, r, d); c *= 1.0 - 0.62 * a * k; nt.xy += normalize(f + 1e-4) * 0.35 * k * (1.0 - smoothstep(0.0, 0.05, abs(d - r))); }
@@ -47,12 +52,12 @@ export function brick(mat, { tops, amount = 0.55, key, ...o }) {
           float h = mH(id + 3.1), z = (mN(q * 0.31 + id0) - 0.5) * 0.35; h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); s += h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb; } return s / 6.0; }
       vec3 nbAlbedo(vec2 m, vec2 id0, out vec3 nt) {`],
       ['vec3 tint = uWlMean;', 'vec3 tint = px > 0.12 ? mix(stTint(m, id0, dx, dy), uWlMean, smoothstep(2.5, 6.0, px)) : uWlMean;'], ['(uWlV.x * 2.0 + 0.16)', '0.10'],
-      ['near * own);', 'near * mix(own, 1.0, 0.35));'], ['mo * 0.68)', 'mo * 0.10)'],
+      ['near * own);', 'near * mix(own, 1.0, 0.35));'], ['mo * 0.68)', 'mo * 0.10)'], GREY, BELOW,
       ['      // rain, soot, damp, moss.', RUN(tops.length) + '      // rain, soot, damp, moss.'], [WEATHER, WEATHER + ' diffuseColor.rgb = stRun(diffuseColor.rgb, vNbP, wn, max(length(wlDx), length(wlDy)));'],
     ]);
   });
 }
 
 export function concrete(mat, { tops, amount = 0.7, key, ...o }) { // cast in place: the stand, its ribs and the rim
-  return patch(wallSkin(mat, { kind: 'conc', weather: true, key: 'st' + key, ...o }), 'stConc' + key + tops.length, (sh) => { runs(sh, tops, amount); swap(sh, [['mo * 0.68)', 'mo * 0.10)'], ['      // rain, soot, damp, moss.', RUN(tops.length) + '      // rain, soot, damp, moss.'], [WEATHER, WEATHER + ' diffuseColor.rgb = stRun(diffuseColor.rgb, vNbP, wn, max(length(wlDx), length(wlDy)));']]); });
+  return patch(wallSkin(mat, { kind: 'conc', weather: true, key: 'st' + key, ...o }), 'stConc' + key + tops.length, (sh) => { runs(sh, tops, amount); swap(sh, [['mo * 0.68)', 'mo * 0.10)'], ONE, GREY, BELOW, ['      // rain, soot, damp, moss.', RUN(tops.length) + '      // rain, soot, damp, moss.'], [WEATHER, WEATHER + ' diffuseColor.rgb = stRun(diffuseColor.rgb, vNbP, wn, max(length(wlDx), length(wlDy)));']]); });
 }
