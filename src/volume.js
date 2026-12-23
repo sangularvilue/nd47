@@ -8,14 +8,14 @@ const VERT = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_
 const mat = (uniforms, fragmentShader, extra = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
 
 export class SunVolumePass extends Pass {
-  constructor(camera, csm, sunDir, { groundY = 0, steps = 24, scale = 0.5, reach = 240, density = 0.0006 } = {}) {
+  constructor(camera, csm, sunDir, { groundY = 0, steps = 24, scale = 0.5, reach = 240, density = 0.0010 } = {}) {
     super('SunVolumePass'); this.needsSwap = false; this.needsDepthTexture = true;
     this.cam = camera; this.csm = csm; this.sun = sunDir.clone().normalize(); this.scale = scale; this.active = true;
     const n = csm.cascades, rt = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false }); t.texture.generateMipmaps = false; t.texture.minFilter = t.texture.magFilter = THREE.NearestFilter; return t; };
     this.a = rt(4, 4); this.b = rt(4, 4); this.occ = rt(1, 1); this.occ.texture.minFilter = this.occ.texture.magFilter = THREE.NearestFilter;
     const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true; this.blank = blank;
     this.sunUv = new THREE.Vector2(); this.sunOn = 0; // 0..1: in front of the camera and near the frame
-    const u = { tD: { value: null }, uPI: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() }, uCP: { value: new THREE.Vector3() }, uFar: { value: camera.far }, uGround: { value: groundY }, uDensity: { value: density }, uEnds: { value: new THREE.Vector3(0, 0, 0) }, uSunUv: { value: this.sunUv }, uMix: { value: new THREE.Vector2(0.06, 4.2) }, uSunOn: { value: 0 }, uAsp: { value: 1 } };
+    const u = { tD: { value: null }, uPI: { value: new THREE.Matrix4() }, uCW: { value: new THREE.Matrix4() }, uCP: { value: new THREE.Vector3() }, uFar: { value: camera.far }, uGround: { value: groundY }, uDensity: { value: density }, uEnds: { value: new THREE.Vector3(0, 0, 0) }, uSunUv: { value: this.sunUv }, uMix: { value: new THREE.Vector2(0.04, 4.6) }, uSunOn: { value: 0 }, uAsp: { value: 1 } };
     for (let i = 0; i < n; i++) { u['uS' + i] = { value: blank }; u['uM' + i] = { value: new THREE.Matrix4() }; }
     const pick = (i) => `{ vec4 s = uM${i} * vec4(p, 1.0); if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0) lit = step(s.z - 0.0001, unpackRGBAToDepth(texture2D(uS${i}, s.xy))); }`;
     this.march = mat(u, `
