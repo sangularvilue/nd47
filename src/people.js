@@ -25,7 +25,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const face = (x, y, tx, ty) => Math.atan2(tx - x, -(ty - y)); // models face +z, plan north is -z
 
   function group(x, y, n, { child = 0.12, wide = 1 } = {}) { // a few people talking in a ring
-    const r = (0.42 + n * 0.13) * wide, a0 = rng() * 6.28; for (let k = 0; k < n; k++) { const a = a0 + (k + (rng() - 0.5) * 0.35) / n * 6.283, d = r * (0.9 + rng() * 0.25), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!free(px, py, 0.4)) continue; const u = rng(); people.push({ x: px, y: py, h: n < 2 ? rng() * 6.28 : face(px, py, x, y) + (rng() - 0.5) * 0.5, act: n < 2 ? (u < 0.45 ? 'phone' : u < 0.7 ? 'drink' : 'idle') : k === 0 ? 'talk' : u < 0.42 ? 'listen' : u < 0.62 ? 'talk' : u < 0.82 ? 'drink' : 'idle', role: n > 1 && rng() < child ? 'child' : '' }); }
+    const r = (0.32 + n * 0.11) * wide, a0 = rng() * 6.28; for (let k = 0; k < n; k++) { const a = a0 + (k + (rng() - 0.5) * 0.35) / n * 6.283, d = r * (0.9 + rng() * 0.25), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!free(px, py, 0.4)) continue; const u = rng(); people.push({ x: px, y: py, h: n < 2 ? rng() * 6.28 : face(px, py, x, y) + (rng() - 0.5) * 0.28, act: n < 2 ? (u < 0.45 ? 'phone' : u < 0.7 ? 'drink' : 'idle') : k === 0 ? 'talk' : u < 0.42 ? 'listen' : u < 0.62 ? 'talk' : u < 0.82 ? 'drink' : 'idle', role: n > 1 && rng() < child ? 'child' : '' }); }
   }
   // a tailgate in its own frame: +u along the row, +v away from the aisle; about 7 x 5 m
   function tailgate(cx, cy, ang, lawn) {
@@ -60,7 +60,9 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     if (a.t !== 'grass' && a.t !== 'plaza') continue; const c = centroid(a.o), d = Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1]) * 0.8), o = obb(a.o); if (!o || d > 900) continue; const irish = a.n === 'Irish Green';
     const at = () => [o.c[0] + o.u[0] * (rng() - 0.5) * 2 * o.hu + o.v[0] * (rng() - 0.5) * 2 * o.hv, o.c[1] + o.u[1] * (rng() - 0.5) * 2 * o.hu + o.v[1] * (rng() - 0.5) * 2 * o.hv];
     if (irish) for (let k = 0, n = o.A / 260; k < n; k++) { const p = at(), an = Math.atan2(o.u[1], o.u[0]) + (rng() - 0.5) * 0.5 + (rng() < 0.5 ? Math.PI : 0); if (![[5, 0], [-5, 0], [0, 5], [0, -5]].every(([q, r]) => inPoly([p[0] + q, p[1] + r], a.o, a.hl || [])) || !free(...p, 4) || !clear(...p, 5.2)) continue; taken.push([...p, 5.2]); tailgate(p[0], p[1], an, true); }
-    const n = Math.min(300, o.A / (irish ? 60 : d < 160 ? 24 : d < 350 ? 110 : 420)) * D; for (let k = 0; k < n; k++) { const p = at(); if (!inPoly(p, a.o, a.hl || []) || !free(...p, 1) || !clear(...p, 2.2)) continue; taken.push([...p, 1]); group(p[0], p[1], rng() < 0.14 ? 1 : 2 + (rng() * 3.6 | 0)); }
+    // knots of two to six people with open lawn between them; paved squares fill more tightly
+    const paved = a.t === 'plaza', gap = paved ? 3.6 : irish || d < 160 ? 7.5 : 11, n = Math.min(300, o.A / (paved ? (d < 160 ? 26 : 90) : irish ? 90 : d < 160 ? 55 : d < 350 ? 260 : 900)) * D;
+    for (let k = 0; k < n; k++) { const p = at(), size = [2, 2, 3, 3, 3, 4, 4, 5, 6][(rng() * 9) | 0], R = 0.32 + size * 0.11; if (!inPoly(p, a.o, a.hl || []) || !free(...p, R + 0.7) || !clear(...p, gap - 1)) continue; taken.push([...p, 1]); group(p[0], p[1], size); }
   }
 
   // ---- walkers: a graph of the mapped footpaths, joined where they share points
