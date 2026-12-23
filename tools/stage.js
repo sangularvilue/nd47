@@ -28,6 +28,7 @@ const engine = createEngine({ base: (x, y) => TER.h(x, y), walls: () => null }),
 const extras = await buildExtras({ engine, scene, T, data, L: null, world: null, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), stage: true }, (q.get('m') || '').split(',').filter(Boolean));
 if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own here
   const w = { colliders: [] }, L = (await import('../src/grotto.js')).buildGrotto([-98.4, 2.8], scene, w, -Math.PI / 2, T); await L.ready; L.group.traverse((o) => { if (o.material) installMaterial(o.material, null); }); window.__grotto = { ...L, colliders: w.colliders };
+  if (q.has('trees')) { const { buildEzTrees } = await import('../src/eztrees.js'), { HEMLOCKS } = await import('../src/grotto/plan.js'), z = await buildEzTrees(HEMLOCKS.map(([x, y, h, sp]) => [x, y, h / 16, 1, sp]), scene, renderer, { dir: at('assets/tex/'), sunDir, data }); extras.live.push({ name: 'trees', update: (dt, cam) => z.update(dt, cam, camera) }); }
 }
 function lay(x, y, R = 70, n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;

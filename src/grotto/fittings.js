@@ -20,7 +20,7 @@ export function buildCandles(g, lite) {
   rack(-2.3, -0.75, 0.2, 1.42, 9); rack(-0.78, -0.95, 0.05, 1.5, 9); rack(0.78, -0.95, -0.05, 1.5, 9); rack(2.26, -0.75, -0.2, 1.42, 9); rack(-6.35, 1.0, 0.1, 1.4, 5, 0.55);
   const lathe = (r, n) => new THREE.LatheGeometry(r.map(([a, b]) => new THREE.Vector2(a, b)), n), seg = lite ? 6 : 10, N = cands.length;
   const glassI = new THREE.InstancedMesh(lathe([[0.03, 0.002], [0.037, 0.012], [0.04, 0.088]], seg), new THREE.MeshStandardMaterial({ color: 0xaebcbc, roughness: 0.12, transparent: true, opacity: 0.2, emissive: 0xff7a28, emissiveIntensity: 0.55, envMapIntensity: 0.6, side: THREE.DoubleSide, depthWrite: false }), N);
-  const waxI = new THREE.InstancedMesh(lathe([[0.031, 0.004], [0.034, 0.05], [0, 0.047]], seg), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.55 }), N), flameI = new THREE.InstancedMesh(lathe([[0, 0], [0.0075, 0.012], [0.006, 0.028], [0, 0.046]], 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 4.6, 1.5) }), N);
+  const waxI = new THREE.InstancedMesh(lathe([[0.031, 0.004], [0.034, 0.05], [0, 0.047]], seg), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.55 }), N), flameI = new THREE.InstancedMesh(lathe([[0, 0], [0.0105, 0.013], [0.008, 0.03], [0, 0.052]], 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 4.6, 1.5) }), N);
   // wax lit from within: brightest at the top, under the flame
   waxI.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWax;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWax = position.y / 0.05;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWax;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * vec3(1.0, 0.33, 0.07) * mix(0.6, 3.2, vWax * vWax) * step(0.8, vColor.r);'); };
   const lit = new Uint8Array(N), wax = new Float32Array(N), m = new THREE.Matrix4(), c = new THREE.Color(), LIT = [0.97, 0.86, 0.7];
@@ -42,7 +42,7 @@ export function buildFence(g, iron) {
       if (i % 2) add(new THREE.TorusGeometry(0.046, 0.0055, 4, 12).translate(x, 0.9, 0)); }
   }
   // the long padded kneeler on its low irons
-  const pads = [], red = new THREE.MeshStandardMaterial({ color: 0x571519, roughness: 0.42 }), x0 = -8.1, x1 = 1.85, n = 5, w = (x1 - x0) / n;
+  const pads = [], red = new THREE.MeshStandardMaterial({ color: 0x4a1014, roughness: 0.42 }), x0 = -8.1, x1 = 1.85, n = 5, w = (x1 - x0) / n;
   for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * w; pads.push(new RoundedBoxGeometry(w - 0.02, 0.085, 0.24, 3, 0.036).translate(x, 0.3, FZ + 0.36)); bars.push(B(w, 0.025, 0.2, x, 0.247, FZ + 0.36)); for (const s of [-0.42, 0, 0.42]) bars.push(B(0.03, 0.24, 0.03, x + s * w, 0.12, FZ + 0.42), B(0.03, 0.03, 0.4, x + s * w, 0.2, FZ + 0.2)); }
   const f = new THREE.Mesh(flat(bars), iron), p = new THREE.Mesh(flat(pads), red); for (const m of [f, p]) { m.castShadow = m.receiveShadow = true; g.add(m); }
   // the two black boxes for fresh candles, with pale tops

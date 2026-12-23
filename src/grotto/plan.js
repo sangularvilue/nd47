@@ -14,7 +14,7 @@ export const inBed = (x, z, m = 0) => ((x - BED.x) / (BED.a + m)) ** 2 + ((z - B
 
 // hemlocks close in behind the rock and at both ends [x, y, height m, species]
 export const HEMLOCKS = [[-95.2, 13.6, 15, 'hemlock'], [-97.2, 11.8, 7, 'hemlocklow'], [-93.8, 9.2, 13, 'hemlock'], [-91.6, 6.4, 16, 'hemlock'], [-92.2, 3.2, 14, 'hemlock'], [-90.4, 0.4, 17, 'hemlock'], [-91.4, -3.2, 15, 'hemlock'], [-92.6, -6.8, 14, 'hemlock'], [-96.2, -10.4, 12, 'hemlock'],
-  [-92.4, 11.2, 6, 'hemlocklow'], [-90.8, 8.6, 7, 'hemlocklow'], [-90.2, 4.4, 7, 'hemlocklow'], [-89.4, -1.4, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-96.4, 16.6, 13, 'hemlock'], [-107.6, -8.9, 13, 'hemlock']];
+  [-92.4, 11.2, 6, 'hemlocklow'], [-90.8, 8.6, 7, 'hemlocklow'], [-90.2, 4.4, 7, 'hemlocklow'], [-89.4, -1.4, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-96.4, 16.6, 13, 'hemlock'], [-107.3, -6.5, 16, 'hemlock']];
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }, f1 = (t) => t * t * (3 - 2 * t);
