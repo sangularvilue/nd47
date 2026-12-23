@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch } from '../../materials.js';
 
 // finishes, read by the shader below
-export const FIN = { paint: 0, woodX: 1, woodY: 2, aggregate: 3, concrete: 4, galv: 5, glass: 6, blue: 7, plastic: 8, iron: 9, tint: 10, film: 11, cloth: 12, hand: 13 };
+export const FIN = { paint: 0, woodX: 1, woodY: 2, aggregate: 3, concrete: 4, galv: 5, glass: 6, blue: 7, plastic: 8, iron: 9, tint: 10, film: 11, cloth: 12, hand: 13, cast: 14, lumber: 15, pad: 16, sod: 17 };
 const col = new THREE.Color();
 export function piece(g, c, { r = 0.6, m = 0, f = 0, x = 0, y = 0, z = 0, flat = false } = {}) {
   if (g.index && flat) { g = g.toNonIndexed(); g.computeVertexNormals(); }
@@ -58,7 +58,19 @@ export function furnitureMaterial(lite) {
         vec3 c = vSc, p = vSp + vSeed * 17.0; float fin = vSm.z, id = vSm.w + vSeed, far = clamp(length(fwidth(vSp)) * 90.0, 0.0, 1.0), near = 1.0 - far; sRough = vSm.x; sMetal = vSm.y; sGlow = 0.0; sBump = 0.0;
         vec3 wn = normalize(vSn); if (!gl_FrontFacing) wn = -wn; float age = fract(vSeed * 7.31), edge = smoothstep(0.35, 0.95, vEd); // no two copies equally old
         float big = sN(p * 2.3), mid = sN(p * 11.0), fine = near > 0.02 ? sN(p * 63.0) : 0.5;
-        if (fin > 12.5) { // iron that hands and sleeves have polished: bright along the top, black paint left in the hollows
+        if (fin > 16.5) c *= 0.75 + 0.5 * mid; // turf over an edge, soil in a joint
+        else if (fin > 15.5) { // broom-finished concrete under a bench: fine ridges, rust and dirt washed from the four feet, soil along the turf
+          vec2 q = abs(vSp.xz); float ridge = near * (sN(vec3(p.x * 5.0, 1.0, p.z * 330.0)) - 0.5), foot = min(length(vSp.xz - vec2(sign(vSp.x) * 0.885, 0.19)), length(vSp.xz - vec2(sign(vSp.x) * 0.885, -0.30))), w = mid * 0.12 + big * 0.10;
+          c *= 0.86 + 0.22 * big + 0.10 * (mid - 0.5) + 0.20 * ridge + 0.16 * near * (fine - 0.5); c *= mix(vec3(1.0), vec3(0.90, 0.76, 0.60), smoothstep(0.24, 0.02, foot + w - 0.10) * 0.55); c = mix(c, vec3(0.20, 0.090, 0.035), smoothstep(0.085, 0.02, foot + w * 0.5 - 0.05) * 0.40 * (0.4 + age));
+          c *= 1.0 - 0.30 * smoothstep(0.50, 0.95, sN(p * vec3(3.1, 1.0, 3.7) + 9.0)); float rim = min(1.1 - q.x, vSp.z + 0.46); c = mix(c, vec3(0.105, 0.085, 0.055), 0.6 * smoothstep(0.10, 0.0, rim + (mid - 0.5) * 0.10)); sBump = ridge * 0.0013 + fine * 0.0004; }
+        else if (fin > 14.5) { // recycled plastic lumber: matte, speckled all through, bleached where the sun lies on it
+          float sp = near > 0.02 ? sN(p * vec3(210.0, 390.0, 390.0)) : 0.5, sp2 = near > 0.02 ? sN(p * vec3(90.0, 640.0, 640.0) + 5.0) : 0.5; c *= 0.90 + 0.12 * big + 0.10 * (mid - 0.5) + near * (0.34 * (sp - 0.5) + 0.22 * (sp2 - 0.5));
+          float sun = smoothstep(0.1, 0.95, wn.y); c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.22, 1.04, 0.92) * 1.10, (0.12 + 0.26 * age) * (0.45 + 0.55 * sun)); c *= 1.0 - 0.20 * smoothstep(0.62, 0.80, sN(p * vec3(5.0, 14.0, 14.0))) * (1.0 - 0.5 * sun); sRough += 0.10 * (sp - 0.5); sBump = sp * 0.00035 + sp2 * 0.0002; }
+        else if (fin > 13.5) { // dark paint on cast aluminium: rubbed pale along the arrises, chalk and lime left in the hollows
+          float n = 0.55 * mid + 0.25 * big + 0.20 * fine, hol = step(0.2, vEd) * step(vEd, 0.33), low = smoothstep(0.50, 0.05, vSp.y); c *= 0.84 + 0.26 * big + 0.12 * (fine - 0.5); c *= 1.0 - 0.28 * hol;
+          float rub = edge * smoothstep(0.36, 0.66, n + 0.12 * age), chalk = hol * smoothstep(0.44, 0.70, n + 0.10 * age + 0.06 * low), bloom = (1.0 - hol) * smoothstep(0.60, 0.82, sN(p * 17.0) * 0.6 + n * 0.4 + 0.06 * low);
+          c = mix(c, vec3(0.26, 0.28, 0.31), clamp(0.62 * rub + 0.48 * chalk + 0.22 * bloom, 0.0, 0.75)); c = mix(c, c * 1.35 + 0.012, 0.35 * smoothstep(0.3, 1.0, wn.y)); sRough += 0.20 * (n - 0.5) + 0.25 * max(rub, chalk); sBump = mid * 0.0003 + fine * 0.00015; }
+        else if (fin > 12.5) { // iron that hands and sleeves have polished: bright along the top, black paint left in the hollows
           float w = smoothstep(0.15, 0.85, wn.y + 0.75 * (mid - 0.5) + 0.5 * (big - 0.5) + 0.25 * age); c = mix(c * (0.75 + 0.4 * mid), vec3(0.30, 0.285, 0.265) * (0.8 + 0.3 * fine), w * 0.9); c = mix(c, vec3(0.10, 0.045, 0.02), (1.0 - w) * 0.6 * smoothstep(0.60, 0.72, mid)); sRough = mix(0.5, 0.24, w); sMetal = mix(0.3, 0.95, w); sBump = -w * 0.0002; }
         else if (fin > 11.5) { c *= vSt * (0.90 + 0.12 * big); float wv = near * (sin(vSp.x * 1900.0) * sin(vSp.y * 1900.0)); c *= 1.0 + 0.10 * wv; sBump = 0.0014 * mid; }
         else if (fin > 10.5) { c *= 0.85 + 0.3 * mid; sRough += 0.18 * (fine - 0.5); sBump = 0.0012 * mid; }
@@ -89,7 +101,7 @@ export function furnitureMaterial(lite) {
         if (fin > 0.5 && fin < 4.5) { // moss and algae: the foot, the north side, whatever stays wet
           float wood = 1.0 - step(2.5, fin), m = 0.50 * smoothstep(0.42, 0.0, vSp.y) + 0.26 * smoothstep(0.2, 0.9, -wn.z) + 0.04 * smoothstep(0.3, 0.9, wn.y) * (1.0 - wood) + 0.30 * (age - 0.5), v = smoothstep(0.66, 0.86, m + 0.35 * mid + 0.22 * sN(p * 31.0) + 0.24 * (fine - 0.5)) * (1.0 - 0.45 * wood);
           c = mix(c, mix(vec3(0.030, 0.042, 0.014), vec3(0.085, 0.105, 0.034), fine), v * 0.8); sRough = mix(sRough, 0.95, v); sBump += v * fine * 0.0012; }
-        float grime = smoothstep(0.34, 0.0, vSp.y + (mid - 0.5) * 0.22); if (fin < 5.5 || fin > 7.5) c = mix(c, vec3(0.060, 0.052, 0.040), grime * 0.32);
+        float grime = smoothstep(0.34, 0.0, vSp.y + (mid - 0.5) * 0.22); if (fin < 5.5 || (fin > 7.5 && fin < 15.5)) c = mix(c, vec3(0.060, 0.052, 0.040), grime * 0.32);
         sRough = clamp(sRough, 0.08, 1.0); diffuseColor.rgb = c; }`)
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = sMetal;')
