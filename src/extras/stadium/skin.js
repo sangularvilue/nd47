@@ -25,14 +25,14 @@ const BELOW = ['#include <aomap_fragment>', `#include <aomap_fragment>
 const ONE = ['vec2 nbI = floor(wn.xz * 40.0 + 500.0)', 'vec2 nbI = vec2(3.0)'], GREY = ['vec3(0.86, 0.91, 0.80)', 'vec3(0.93, 0.915, 0.88)'];
 const runs = (sh, tops, amount) => { sh.uniforms.uStL = { value: tops }; sh.uniforms.uStA = { value: amount }; };
 
-export function precast(mat, { tops, amount = 0.8, panel = [2.6, 1.22], joint = 0.0075, key, ...o }) {
+export function precast(mat, { tops, amount = 0.8, panel = [2.6, 1.22], joint = 0.0075, mortar = [0.2, 0.01], key, ...o }) {
   return patch(wallSkin(mat, { kind: 'lime', block: [panel[0], 0, panel[1]], key: 'st' + key, ...o }), 'stPre' + key + tops.length, (sh) => {
     runs(sh, tops, amount);
     swap(sh, [
       [' + 0.5 * mod(row, 2.0) + mH(vec2(r, 3.1)) * 0.2', ''],                                                     // panels stand over one another, not in bond
       [': 0.0028, aa', `: ${joint.toFixed(4)}, aa`], ['smoothstep(j * 1.5, j * 6.0, px)', 'smoothstep(j * 2.0, j * 22.0, px)'],
       ['smoothstep(j, j + 0.004, e2)) * s * 0.32 * (1.0 - smoothstep(0.002, 0.006, px))', 'smoothstep(j, j + 0.016, e2)) * s * 0.62 * (1.0 - smoothstep(0.006, 0.020, px))'],
-      ['c *= (0.89 + 0.22 * h)', 'c *= (0.85 + 0.27 * h)'], ['vec3 mo = (uWlS * 0.55 + 0.13)', 'vec3 mo = (uWlS * 0.20 + 0.01)'], ['mo * 0.68)', 'mo * 0.10)'], ONE, GREY, BELOW,
+      ['c *= (0.89 + 0.22 * h)', 'c *= (0.85 + 0.27 * h)'], ['vec3 mo = (uWlS * 0.55 + 0.13)', `vec3 mo = (uWlS * ${mortar[0].toFixed(3)} + ${mortar[1].toFixed(3)})`], ['mo * 0.68)', 'mo * 0.10)'], ONE, GREY, BELOW,
       ['      // rain, soot, damp, moss.', RUN(tops.length) + `
       vec3 stPit(vec3 c, vec2 m, float px, inout vec3 nt) { // air holes left by the mould
         float k = 1.0 - smoothstep(0.0016, 0.0045, px); if (k <= 0.0) return c; for (int i = 0; i < 2; i++) { float s = i == 0 ? 0.055 : 0.021; vec2 q = m / s + float(i) * 3.7, g = floor(q), f = fract(q) - 0.5; float h = mH(g + 0.7); if (h < 0.80) continue; f -= (vec2(mH(g + 9.1), mH(g + 4.3)) - 0.5) * 0.6; float r = 0.05 + 0.10 * fract(h * 61.0), d = length(f), a = 1.0 - smoothstep(r * 0.7, r, d); c *= 1.0 - 0.62 * a * k; nt.xy += normalize(f + 1e-4) * 0.35 * k * (1.0 - smoothstep(0.0, 0.05, abs(d - r))); }
