@@ -144,11 +144,3 @@ export function drape(P, T, emit) {
     }
   }
 }
-
-// How far panel j of a walk stands off its nominal height at (s, t) [m]. Neighbours share the lie of the joint between them, so a step has one height
-// along the whole joint: a millimetre or three as a rule, one or two centimetres at one joint in thirty.
-const jointStep = (id, j) => { const k = id * 131 + j * 17, h = rnd(k + 3), v = h > 0.967 ? 0.011 + 0.009 * rnd(k + 7) : 0.0008 + 0.0050 * h * h; return rnd(k + 5) < 0.5 ? -v : v; };
-export function panelRise(id, j, s, t, sp) {
-  const lie = (i) => { const k = id * 131 + i * 17; return (rnd(k) - 0.5) * 0.006 + Math.max(-2, Math.min(2, t)) * (rnd(k + 9) - 0.5) * 0.004; }, u = Math.max(0, Math.min(1, s / sp - j));
-  return (lie(j) + jointStep(id, j) / 2) * (1 - u) + (lie(j + 1) - jointStep(id, j + 1) / 2) * u;
-}
