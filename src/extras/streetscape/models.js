@@ -35,14 +35,7 @@ export function benchTimber(l, v = 0) { // weathered planks on two posts, set in
     [-0.58, 0.58].map((x) => [part(box(0.075, 0.42, 0.075), black, { x, y: 0.205, z: 0.02, ...P }), part(box(0.05, 0.035, 0.44), black, { x, y: 0.405, z: 0.07, ...P }), (() => { const g = box(0.05, 0.62, 0.03); g.rotateX(-0.255); return part(g, black, { x, y: 0.72, z: -0.268, ...P }); })(),
       l ? null : [part(rod([x, 0.30, 0.02], [x, 0.44, -0.20], 0.016, 6), black, P), part(cbox(0.17, 0.014, 0.17, 0.003), black, { x, y: 0.032, z: 0.02, ...P }), [0, 1, 2].map((k) => part(new THREE.SphereGeometry(0.011, 8, 5), zinc, { x, y: 0.47 - k * 0.012, z: 0.235 - k * 0.158, ...GALV })), [0, 1, 2, 3].map((k) => part(new THREE.SphereGeometry(0.011, 8, 5), zinc, { x, y: 0.536 + k * 0.131, z: -0.178 - k * 0.034, ...GALV }))]])]);
 }
-export function benchIron(l, v = 0) { // cast-iron ends with a curved leg and arm, brown slats on a raked back, small plate
-  const wood = ['#6d4a2f', '#75502f', '#644429', '#70492d'], bar = (pts, r, f) => part(tube(pts, r, l ? 3 : 16, l ? 3 : 8), black, f ? { ...IRON, f } : IRON);
-  return join([part(l ? box(2.35, 0.2, 1.2) : cbox(2.35, 0.2, 1.2, 0.012), '#a39b8c', { y: -0.075, z: -0.04, r: 0.92, f: FIN.concrete }),
-    [0, 1, 2, 3, 4].map((k) => plank(1.8, 0.032, 0.078, v === 1 && k === 3 ? '#8d6843' : wood[(k + v) % 4], (k % 2) * 0.003, 0.475 - (k === 4 ? 0.012 : 0) - k * 0.002, -0.2 + k * 0.092, 0, l, v)), [0, 1, 2, 3].map((k) => plank(1.8, 0.082, 0.03, wood[(k + 1 + v) % 4], 0, 0.575 + k * 0.1, -0.255 - k * 0.021, -0.2, l, v)),
-    [-0.78, 0, 0.78].map((x) => [bar([[x, 0.02, 0.23], [x, 0.2, 0.15], [x, 0.38, 0.18], [x, 0.445, 0.2]], 0.021), bar([[x, 0.02, -0.33], [x, 0.22, -0.22], [x, 0.44, -0.24], [x, 0.945, -0.36]], 0.021), bar([[x, 0.45, 0.2], [x, 0.44, 0], [x, 0.45, -0.24]], 0.019), x ? bar([[x, 0.44, 0.19], [x, 0.62, 0.23], [x, 0.695, 0.14], [x, 0.685, -0.28]], 0.018, l ? 0 : FIN.hand) : null,
-      l ? null : [[-1, 1].map((q) => part(cyl(0.034, 0.042, 0.018, 12), black, { x, y: 0.034, z: q > 0 ? 0.23 : -0.33, ...IRON })), x ? part(tube([[x, 0.46, 0.05], [x, 0.53, 0.12], [x, 0.60, 0.06], [x, 0.55, -0.02], [x, 0.52, 0.04]], 0.009, 18, 6), black, IRON) : null, [0, 1, 2, 3, 4].map((k) => part(new THREE.SphereGeometry(0.008, 6, 4), zinc, { x, y: 0.492 - k * 0.002, z: -0.2 + k * 0.092, ...GALV }))]]),
-    l ? null : part(cbox(0.15, 0.05, 0.004, 0.001), '#8a6a35', { y: 0.876, z: -0.288, r: 0.35, m: 0.8 })]);
-}
+export { benchIron, benchPad, PAD } from './bench.js';
 
 export function bin(l, recycling, v = 0) { // pebble-concrete drum; liner folded over the rim, or a blue lid with a round hole
   const n = l ? 12 : 40, drum = part(lathe(l ? [[0.26, 0], [0.335, 0.7], [0.335, 0.76], [0.28, 0.76]] : [[0.235, 0], [0.262, 0.0], [0.268, 0.02], [0.328, 0.66], [0.345, 0.675], [0.352, 0.70], [0.352, 0.745], [0.343, 0.762], ...(recycling ? [[0.300, 0.762]] : [[0.33, 0.765]])], n), '#8f8473', AGG);
