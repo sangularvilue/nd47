@@ -48,7 +48,7 @@ function gold() { return patch(new THREE.MeshStandardMaterial({ color: 0xffbf52,
   varying vec3 vStP; varying vec3 vStN; varying vec2 vStO; ${NOISE}`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(0.62, 0.4, 0.22), vec3(1.0), smoothstep(0.15, 0.7, vStO.x) * (1.0 - smoothstep(0.55, 0.85, 1.0 - vStO.y) * 0.5));')
   .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor += (stF(mod(vStP, 512.0) * 6.0) - 0.5) * 0.2;').replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectSpecular *= mix(0.3, 1.0, smoothstep(0.1, 0.8, vStO.x));'); }); }
 // Granite: three minerals, sharp close up, average colour far away. soil: darkening up from the ground and rain runs under ledges.
-function granite(hex, { rough = 0.62, grain = 1, polish = 0, occ = false, lime = 0 } = {}) {
+export function granite(hex, { rough = 0.62, grain = 1, polish = 0, occ = false, lime = 0 } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0 });
   return patch(m, 'stGran' + (occ ? 'o' : ''), (sh) => { sh.uniforms.uGr = { value: new THREE.Vector3(grain, polish, lime) }; vary(sh, occ);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -66,7 +66,7 @@ function granite(hex, { rough = 0.62, grain = 1, polish = 0, occ = false, lime =
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float o = mix(0.35, 1.0, vStO.x); reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; }'); });
 }
 
-async function loadStatue(url) {
+export async function loadStatue(url) {
   const [buf] = await Promise.all([fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }), MeshoptDecoder.ready]), n = new Uint32Array(buf, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
   return { h, geo: h.lods.map((l) => {
     const src = [o, o + l.vl]; o += l.vl + l.il; let g = null;

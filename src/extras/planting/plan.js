@@ -119,7 +119,7 @@ export function planBeds(data) {
   };
   const trunk = new Hash(3); for (const t of data.trees || []) trunk.add(t[0] - 1.2, t[1] - 1.2, t[0] + 1.2, t[1] + 1.2, t);
   for (const b of data.buildings) {
-    if (b.part || b.gq || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
+    if (b.part || (b.gq && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
     const scheme = schemeOf(b), rng = mulberry(b.id | 0), share = SPORT.test(b.n) ? 0.3 : b.n ? 0.74 : 0.5;
     for (const f of facades(b)) {
       if (f.L < 3.2) continue;
