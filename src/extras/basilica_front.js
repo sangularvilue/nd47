@@ -9,7 +9,7 @@ import { turrets, AXIS, FOOT } from './doors/basilica_turret.js';
 
 const pause = () => new Promise((r) => setTimeout(r, 0));
 export async function build(ctx) {
-  const { scene, renderer, lite, quality, TER, stage } = ctx, gq = scene.getObjectByName('godquad'); if (stage || !gq?.userData.matOf) return null;
+  const { scene, renderer, lite, quality, TER } = ctx, gq = scene.getObjectByName('godquad'); if (!gq?.userData.matOf) return null;
   const tex = await loadDoorTextures(renderer, lite), root = new THREE.Group(); root.name = 'basilica-front';
   { const o = fromUV(0, 0), e = fromUV(1, 0), s = fromUV(0, 1); root.matrix.makeBasis(new THREE.Vector3(e[0] - o[0], 0, -(e[1] - o[1])), new THREE.Vector3(0, 1, 0), new THREE.Vector3(s[0] - o[0], 0, -(s[1] - o[1]))).setPosition(o[0], 0, -o[1]); root.matrixAutoUpdate = false; }
   const metal = metalwork(tex), stone = carvedStone(tex, { lite }), mats = { stone, band: stone, wood: stainedOak(tex, 0xffffff), metal, gold: metal, clock: metal, relief: metal, glass: doorGlass(tex, [6.4, 9.5, 9, 5], 0.2), brick: await gq.userData.matOf('brick'), slate: await gq.userData.matOf('slate2'), cloth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }) };

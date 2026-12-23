@@ -10,6 +10,7 @@ import { roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.j
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
 import { carve } from './extras/doors/basilica_carve.js';
+import { EDIT, ADD, ironOut, loadHallFixes } from './extras/doors/halls.js';
 
 const DIR = 'assets/godquad/';
 const TH = 0.0412241, A0 = [19.4, -28.5], CS = Math.cos(TH), SN = Math.sin(TH), REG = [-128, -125, 168, 290];
@@ -122,12 +123,12 @@ function geometry(p, m, edit = null) {
 function basePatch(mat, key, weather) {
   return patch(mat, 'gq' + key, (sh) => {
     sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; sh.uniforms.uWeather = { value: new THREE.Vector3(...weather) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough, aMetal; varying vec2 vRM; varying vec3 vGP, vGN;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough, aMetal, aFade; varying vec2 vRM; varying vec3 vGP, vGN; flat varying float vFade;')
       .replace('#include <color_vertex>', `vColor = color * color * 4.0;
         #ifdef USE_INSTANCING_COLOR
           vColor *= instanceColor;
         #endif
-        vRM = vec2(aRough, aMetal);`)
+        vRM = vec2(aRough, aMetal); vFade = aFade;`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         #ifdef USE_INSTANCING
           vGP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
@@ -136,10 +137,12 @@ function basePatch(mat, key, weather) {
         #endif
         vGN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vRM; varying vec3 vGP, vGN; uniform vec3 uWeather; uniform sampler2D uTerr; uniform vec4 uTB;
+      varying vec2 vRM; varying vec3 vGP, vGN; flat varying float vFade; uniform vec3 uWeather; uniform sampler2D uTerr; uniform vec4 uTB;
       float qh(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
       float qn(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f);
         return mix(mix(mix(qh(i), qh(i + vec3(1,0,0)), f.x), mix(qh(i + vec3(0,1,0)), qh(i + vec3(1,1,0)), f.x), f.y), mix(mix(qh(i + vec3(0,0,1)), qh(i + vec3(1,0,1)), f.x), mix(qh(i + vec3(0,1,1)), qh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <clipping_planes_fragment>', `if (vFade != 0.0) { float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vFade > 0.0 ? dz >= vFade : dz < -vFade) discard; } // see dissolve()
+      #include <clipping_planes_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       if (uWeather.x + uWeather.y > 0.0) {
         // broad patches, rain streaks down the wall, damp and grime above grade
@@ -167,10 +170,21 @@ function hallGlass(mat, c, stained) {
   });
 }
 
+// Two levels of a hall cross-fade by dissolve: the new one shows f of its pixels, the old one the others. The meshes have no aFade attribute, so the shader reads the
+// constant that is set here for the length of one draw; it is 0 (whole) for everything else.
+function dissolve(g, f) {
+  g.traverse((o) => {
+    if (!o.isMesh) return; if (o.userData.cast === undefined) o.userData.cast = o.castShadow; o.castShadow = f >= 0 && o.userData.cast;
+    if (f === 0) { delete o.onBeforeRender; delete o.onAfterRender; return; }
+    const at = (r, m) => r.properties.get(m).currentProgram?.getAttributes().aFade?.location;
+    o.onBeforeRender = (r, s, c, q, m) => { const l = at(r, m); if (l !== undefined) r.getContext().vertexAttrib1f(l, f); }; o.onAfterRender = (r, s, c, q, m) => { const l = at(r, m); if (l !== undefined) r.getContext().vertexAttrib1f(l, 0); };
+  });
+}
+
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn, leafTex }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
-  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick']), stone || loadStone().catch(() => null)]);
+  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick']), stone || loadStone().catch(() => null), loadHallFixes(DIR)]);
   const mk = async (c) => {
     const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
@@ -193,14 +207,16 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   };
   const matOf = (c) => mats[c] || (mats[c] = mk(c));
   const root = new THREE.Group(); root.name = 'godquad'; root.userData.matOf = matOf; scene.add(root);
+  const EDITS = { ...EDIT, Basilica2: carve };
   const build = async (p, list, { cast = true } = {}) => {
-    const g = new THREE.Group(); let t0 = performance.now();
+    const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = (m, v, ix) => { const k = EDITS[hall] ? EDITS[hall](m, v, ix, level(m)) : ix; ironOut(m, v); return k; }; let t0 = performance.now();
     for (const m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
-      const geo = geometry(p, m, p.name.startsWith('Basilica2') ? carve : null); if (!geo) continue;
+      const geo = geometry(p, m, edit); if (!geo) continue;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); }
       if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     }
+    if (list.length && ADD[hall]) for (const [c, geo] of ADD[hall](level(list[0]))) { const me = new THREE.Mesh(geo, await matOf(c)); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); }
     root.add(g); return g;
   };
   const free = (g) => { root.remove(g); g.traverse((o) => o.geometry?.dispose()); }; // other modules hang groups in here (the Basilica's cut portal)
@@ -237,19 +253,22 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   put(robedFigure(gold, { height: 4.9, crown: true, arms: 'open' }), -0.4, -33.1, 56.05 + 0.2 + 0.95);
   put(robedFigure(bronze, { height: 2.2, arms: 'model', veil: false }), 64.75, -32.7, 1.7 + 0.09 + 0.84);
 
-  const T = [22 * K, 95 * K, 430 * K], P = new THREE.Vector3(); let acc = 1;
+  const T = [22 * K, 130 * K, 430 * K], OUT = [22 * K * 3 + 60, 95 * K * 3 + 60], FADE = 0.6, last = new THREE.Vector3(1e6); let acc = 1; // OUT: a level is let go beyond this
+  const settle = (it) => { const [a, b] = it.fade; it.fade = null; dissolve(it.lv[a], 0); dissolve(it.lv[b], 0); it.lv[a].visible = false; it.lv[b].visible = true; };
   function update(dt, cam) {
-    acc += dt; if (acc < 0.2) return; acc = 0;
+    for (const it of items) if (it.fade) { const q = it.fade; q[2] += dt / FADE; if (q[2] >= 1) settle(it); else { dissolve(it.lv[q[0]], -q[2]); dissolve(it.lv[q[1]], q[2]); } }
+    acc += dt; if (acc < 0.2) return; acc = 0; const jump = last.distanceToSquared(cam) > 900; last.copy(cam);
     for (const it of items) {
       const d = it.box.distanceToPoint(cam);
       if (it.pair) { it.pair[0].visible = d < 60; it.pair[1].visible = d >= 60; continue; }
       const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < T[1] ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
       for (const l of [0, 1]) {
         if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
-        if (it.lv[l] && d > T[l] * 3 + 60) { free(it.lv[l]); it.lv[l] = null; }
+        if (it.lv[l] && d > OUT[l]) { if (it.fade) settle(it); free(it.lv[l]); it.lv[l] = null; }
       }
       let show = want; while (show < 2 && !it.lv[show]) show++;
-      it.show = show; it.lv.forEach((g, i) => { if (g) g.visible = i === show; });
+      if (show !== it.show) { if (it.fade) settle(it); const old = it.show; it.show = show; if (old !== undefined && it.lv[old] && !jump && !lite) { it.fade = [old, show, 0.02]; dissolve(it.lv[old], -0.02); dissolve(it.lv[show], 0.02); } }
+      it.lv.forEach((g, i) => { if (g) g.visible = i === show || (!!it.fade && i === it.fade[0]); });
     }
     const [hx, hz] = toHero(cam.x, -cam.z), dx = Math.max(REG[0] - hx, 0, hx - REG[2]), dz = Math.max(REG[1] - hz, 0, hz - REG[3]), ds = Math.hypot(dx, dz, Math.max(0, cam.y - 40));
     if (ds < 40 && !site.near && !site.busy && !lite) { site.busy = 1; loadPack('site.near.bin').then((p) => build(p, p.m)).then((g) => { site.near = g; }); }
