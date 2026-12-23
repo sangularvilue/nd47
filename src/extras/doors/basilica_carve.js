@@ -5,7 +5,7 @@ import { toUV } from '../basilica/plan.js';
 
 const between = (x, a, b) => x > a && x < b;
 // u east, y up, v south of a triangle's middle; c = baked material
-function gone(c, u, y, v) {
+function gone(c, u, y, v, ring) {
   const a = Math.abs(u), r = v - VC, b = Math.abs(r), brick = c === 'brick', flat = Math.hypot(u, r);
   if (c === 'd47' && y > 48) return false;                                                         // slates of the spire
   if (y < 1.3 && !brick && a < 3.36 && between(v, 46.9, 54)) return true; // steps, rails, plinth
@@ -20,15 +20,18 @@ function gone(c, u, y, v) {
     if (between(y, 38.35, 50) && between(a, 3.3, 6.2) && between(b, 3.3, 6.2)) return true;        // corner caps and pinnacles
     if (y > 40.9 && y < 57 && flat < 6.6) return !(y > 50.6 && flat < SPIRE(y) + 0.17);            // clock stage; the ribs of the spire stay
     if (y >= 57 && flat < 4) return c === 'goldS' || y > 65.7 || flat > SPIRE(y) + 0.17;            // collar, cap, cross
-  } else if (between(y, 38.75, 41.3) && between(a, 3.9, 5.6) && between(b, 3.9, 5.6)) return true;  // stumps of the corner shafts
+  } else if (ring && (between(y, 20.4, 25.2) || between(y, 33.4, 37.75))) return true;                // toothed arch rings over the belfry windows
+  else if (between(y, 38.75, 41.3) && between(a, 3.9, 5.6) && between(b, 3.9, 5.6)) return true;  // stumps of the corner shafts
   return false;
 }
+// bricks of the baked arch rings: they stand 3 cm behind to 7 cm before the wall face (4.2 from the tower's axis); the wall itself is flat, the window reveals go deep
+const tooth = (p, q, r, s) => { const a = Math.min(p, q, r), b = Math.max(p, q, r); return a > 4.14 && b < 4.30 && (b - a > 0.055 || Math.abs((a + b) / 2 - 4.2) > 0.022) && s < 2.6; };
 
 export function carve(m, v, ix) {
   const s = new Uint16Array(v.buffer), n = m.n, U = new Float32Array(n), Y = new Float32Array(n), W = new Float32Array(n), k = m.s / 65535, out = new Uint32Array(ix.length); let o = 0;
   const o0 = toUV(m.lo[0], -m.lo[2]), ex = toUV(m.lo[0] + 1, -m.lo[2]), ez = toUV(m.lo[0], -m.lo[2] - 1), xu = (ex[0] - o0[0]) * k, xv = (ex[1] - o0[1]) * k, zu = (ez[0] - o0[0]) * k, zv = (ez[1] - o0[1]) * k; // the frame is a plain rotation
   for (let i = 0; i < n; i++) { const x = s[i * 10], z = s[i * 10 + 2]; U[i] = o0[0] + x * xu + z * zu; W[i] = o0[1] + x * xv + z * zv; Y[i] = m.lo[1] + s[i * 10 + 1] * k; }
-  for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (gone(m.c, (U[a] + U[b] + U[c]) / 3, (Y[a] + Y[b] + Y[c]) / 3, (W[a] + W[b] + W[c]) / 3)) continue; out[o++] = a; out[o++] = b; out[o++] = c; }
+  for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (gone(m.c, (U[a] + U[b] + U[c]) / 3, (Y[a] + Y[b] + Y[c]) / 3, (W[a] + W[b] + W[c]) / 3, m.c === 'brick' && (tooth(Math.abs(W[a] - VC), Math.abs(W[b] - VC), Math.abs(W[c] - VC), Math.abs(U[a])) || tooth(Math.abs(U[a]), Math.abs(U[b]), Math.abs(U[c]), Math.abs(W[a] - VC))))) continue; out[o++] = a; out[o++] = b; out[o++] = c; }
   if (m.c === 'lime') for (let i = 0; i < n; i++) { const tan = Y[i] > 43 || (Math.abs(U[i]) > 7 && W[i] > 40 && Y[i] > 17.5), f = tan ? [1.02, 0.90, 0.80] : [0.97, 0.90, 0.81]; for (let c = 0; c < 3; c++) v[i * 20 + 16 + c] = Math.round(v[i * 20 + 16 + c] * f[c]); }
   return out.subarray(0, o);
 }
