@@ -111,7 +111,7 @@ export function buildWall(B, O, { lite = false } = {}) {
   const plan = (F, s0, s1, o = 0) => [s0, s1].map((s) => { const p = F.P(s, 0, o); return [p[0], -p[2]]; });
   // ---- the inside of the wall and what holds people back; doors: [s0, s1] left open
   const HIGH = 12.55 - G0, lining = (F, holes, open) => { const i0 = (F.ia[0] - F.a[0]) * F.u[0] + (F.ia[1] - F.a[1]) * F.u[1], i1 = (F.ib[0] - F.a[0]) * F.u[0] + (F.ib[1] - F.a[1]) * F.u[1]; if (i1 - i0 < 0.02) return; const k = 1 / 2.4;
-      const Fi = { ...F }; const n0 = room.u.length; face(room, Fi, i0, i1, -0.1, 1.25, holes, -THICK, [0.40, 0.375, 0.33], true); face(room, Fi, i0, i1, 1.25, HIGH, holes, -THICK, [0.40, 0.285, 0.18], true); for (let i = n0; i < room.u.length; i++) room.u[i] *= k;
+      const Fi = { ...F }; const n0 = room.u.length; face(room, Fi, i0, i1, -0.1, 1.25, holes, -THICK, [0.36, 0.34, 0.30], true); face(room, Fi, i0, i1, 1.25, HIGH, holes, -THICK, [0.33, 0.24, 0.16], true); for (let i = n0; i < room.u.length; i++) room.u[i] *= k;
       const at = (s, o) => { const p = F.P(s, 0, o); return [p[0], -p[2]]; }; if (!open) segs.push([F.a, F.b], [F.ia, F.ib]); else { const [a, b] = open; segs.push([F.a, at(a, 0)], [at(b, 0), F.b], [F.ia, at(a, -THICK)], [at(b, -THICK), F.ib], [at(a, 0), at(a, -THICK)], [at(b, 0), at(b, -THICK)]); doors.push({ a: at(a, 0), F, s: (a + b) / 2, w: (b - a) / 2 }); } };
   const E = O.E.map(frame);
 

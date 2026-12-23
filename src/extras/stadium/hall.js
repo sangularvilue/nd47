@@ -23,12 +23,13 @@ export function paintedBlock(flat = false) {
         else { const vec2 BK = vec2(${flat ? '.2032, .0677' : '.4, .2'}); vec2 q = tw / BK; q.x += .5 * mod(floor(q.y), 2.); vec2 f = min(fract(q), 1. - fract(q)) * BK; float d = min(f.x, f.y), aa = fwidth(tw.y) + fwidth(tw.x), jt = (1. - smoothstep(.004, .006 + aa, d)) / (1. + aa * 60.); // painted block
           diffuseColor.rgb *= (1. - .42 * jt) * (.93 + .1 * th(floor(q))) * mix(.8, 1.06, tn(tw * vec2(.6, 1.6)) * .6 + tn(tw * 7.) * .4); tRgh = .42 + .3 * jt; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRgh;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.62, .56, .47) * uEye;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.80, .72, .60) * uEye;')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= .3; reflectedLight.indirectSpecular *= .35;');
   });
 }
 
 export function buildHall(B, O, { gate, axis, ramp, yEnd, yMouth, lite, doors }) { // O: outline() of wall.js, doors: the gates that stand open
-  const { cx, cy, P, r, vom } = B, m = new Mesh3(), lamp = new Mesh3(), stall = new Mesh3(), sign = new Mesh3(), segs = [], people = [], N = lite ? 144 : 240, FOOT = [0.40, 0.375, 0.33], WALL = [0.40, 0.285, 0.18], LINE = [0.30, 0.27, 0.22];
+  const { cx, cy, P, r, vom } = B, m = new Mesh3(), lamp = new Mesh3(), stall = new Mesh3(), sign = new Mesh3(), segs = [], people = [], N = lite ? 144 : 240, FOOT = [0.36, 0.34, 0.30], WALL = [0.33, 0.24, 0.16], LINE = [0.30, 0.27, 0.22];
   // Rx: inner face of the outer wall (wall.js); Rw: line of the rim columns, which the fittings keep to; Rc: from here outwards the room is taller; Rb: end of the tunnel
   const X0 = TUN.half + 0.12, HI = 12.55, Rw = (t) => B.rim(t)[0] + 0.45, Rx = O.inner, Rc = (t) => (O.open(t) ? Math.min(Rx(t) - 6.5, Rw(t) + 1) : Rx(t)), Rb = (t) => (Math.sin(t) > 0.9 ? Math.min(Rx(t), (yEnd - cy) / Math.sin(t)) : Rx(t));
   const low = vom.filter((v) => v.l === 0), radii = (t) => [inner(B, t) + 4, r(t, 14.5) - 3, Rw(t) - 3], tall = (t) => Rx(t) - 2.6;
