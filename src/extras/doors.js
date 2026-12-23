@@ -30,14 +30,14 @@ export function placeDoors(data, TER) {
     let pass = false; for (const [px, py, ux, uy, hwid] of near(x, y)) { const s = (px - x) * t[0] + (py - y) * t[1], o = (px - x) * nx + (py - y) * ny; if (Math.abs(ux * nx + uy * ny) < 0.5 && Math.abs(s) < sw + 0.5 && o > 0 && o - hwid < land + 0.4) pass = true; }
     let n = 0; if (pass) floor = Math.min(floor, hi + 0.03); else for (n = 1; n < 8; n++) if (floor - 0.02 - n * H <= g(land + (n - 1) * TREAD + 0.1) + 0.03) break; const foot = n ? land + (n - 1) * TREAD : land;
     let low = 0.3; for (const s of [-sw, sw]) for (const o of [0.4, land, foot]) low = Math.max(low, floor - 0.02 - n * H - g(o, s) + 0.25);
-    out.push({ kit, x, y, nx, ny, t, hw, sw, floor, land, n, low: Math.min(low, 2.5), rails: n >= 3, pass, id: b.id, m: new THREE.Matrix4().set(t[0], 0, nx, x, 0, 1, 0, floor, -t[1], 0, -ny, -y, 0, 0, 0, 1) });
+    out.push({ kit, x, y, nx, ny, t, hw, sw, half: KITS[kit].half, floor, land, n, low: Math.min(low, 2.5), rails: n >= 3, pass, id: b.id, m: new THREE.Matrix4().set(t[0], 0, nx, x, 0, 1, 0, floor, -t[1], 0, -ny, -y, 0, 0, 0, 1) });
   }
   return out;
 }
 
 export async function build(ctx) {
   const { scene, data, TER, renderer, lite, stage, quality } = ctx; if (!stage && !data.doorKits) { console.warn('doors: world.js still draws the plain entrances (see ownsDoor)'); return null; }
-  const tex = await loadDoorTextures(renderer, lite), spots = placeDoors(data, TER), mats = { stone: carvedStone(tex, { lite }), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';
+  const tex = await loadDoorTextures(renderer, lite), spots = Array.isArray(data.doorKits) ? data.doorKits : placeDoors(data, TER), mats = { stone: carvedStone(tex, { lite }), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';
   for (const m of Object.values(mats)) m.shadowSide = THREE.DoubleSide;
   for (const [name, def] of Object.entries(KITS)) {
     const list = spots.filter((s) => s.kit === name); if (!list.length) continue; const glass = doorGlass(tex, def.room), set = { list, lods: [] };
@@ -57,6 +57,7 @@ export async function build(ctx) {
     if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); ctx.colliders.push({ segs });
   }
   const last = new THREE.Vector3(1e9, 0, 0), order = [];
+  if (ctx.engine) for (const s of spots) if (s.n) { const D = s.land + (s.n - 1) * TREAD; ctx.engine.addSteps({ x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }); }
   function update(dt, cam) {
     if (last.distanceToSquared(cam) < 4) return; last.copy(cam);
     for (const set of sets) {

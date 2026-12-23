@@ -1,6 +1,7 @@
 // Materials for entrances and windows, and the photographed rooms behind the glass.
 import * as THREE from 'three';
 import { patch } from '../../materials.js';
+import { GLASS_GLSL, glassUniforms } from '../../masonry.js';
 
 export const ROOMS = ['dorm', 'suite', 'seminar room', 'office', 'stair hall', 'entrance hall', 'lobby', 'lounge'];
 const load = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
@@ -90,12 +91,12 @@ export function metalwork(tex) {
 }
 
 // Panes. aExt = lead pattern (0 plain, 1 squares, 2 diamonds), quarry width, height, waviness. room: vec4 width, height, depth, layer
-export function doorGlass(tex, room, light = 0.55) {
-  const m = new THREE.MeshStandardMaterial({ color: 0x000000, vertexColors: true, roughness: 0.045, metalness: 0, envMapIntensity: 0.8 });
+export function doorGlass(tex, room, light = 0.34) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x000000, vertexColors: true, roughness: 0.045, metalness: 0, envMapIntensity: 0 });
   return patch(m, 'doorGlass', (sh) => {
-    sh.uniforms.uRooms = { value: tex.rooms }; sh.uniforms.uRoom = { value: new THREE.Vector4(...room) }; sh.uniforms.uLight = { value: light }; vertex(sh, 'varying vec3 vDV;');
+    sh.uniforms.uRooms = { value: tex.rooms }; sh.uniforms.uRoom = { value: new THREE.Vector4(...room) }; sh.uniforms.uLight = { value: light }; glassUniforms(sh); vertex(sh, 'varying vec3 vDV;');
     sh.vertexShader = sh.vertexShader.replace('vDE = aExt; }', 'vDE = aExt; vDV = transpose(mat3(dm)) * (vDP - cameraPosition); }');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uRooms; uniform vec4 uRoom; uniform float uLight; varying vec3 vDV; ' + VARY + HASH + ROOM_PHOTO_GLSL + 'float dLead; vec3 dTilt;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uRooms; uniform vec4 uRoom; uniform float uLight; varying vec3 vDV; ' + VARY + HASH + GLASS_GLSL + ROOM_PHOTO_GLSL + 'float dLead; vec3 dTilt;')
       .replace('#include <map_fragment>', `dLead = 0.0; dTilt = vec3(0.0); { vec2 id = vec2(0.0);
           if (vDE.x > 0.5) { vec2 q = vDL.xy / vDE.yz, k; float s; if (vDE.x > 1.5) { q = vec2(q.x + q.y, q.x - q.y); s = vDE.y * vDE.z / length(vDE.yz); } else s = 1.0; id = floor(q); vec2 f = 0.5 - abs(fract(q) - 0.5), m2 = vDE.x > 1.5 ? vec2(s) : vDE.yz, fw = fwidth(q) * m2 + 1e-5;
             k = clamp((0.0042 - f * m2) / fw + 0.5, 0.0, 1.0) * min(vec2(1.0), 0.0084 / fw); dLead = max(k.x, k.y); }
@@ -105,7 +106,7 @@ export function doorGlass(tex, room, light = 0.55) {
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * (normalize(cross(vec3(0.0, 1.0, 0.0), vDN)) * dTilt.x + vec3(0.0, dTilt.y, 0.0)));')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.08);') // two faces
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { vec3 v = normalize(vDV); v.xy += dTilt.xy * (vDE.x > 0.5 ? 0.6 : 0.3); float c = clamp(-v.z, 0.0, 1.0), F = 0.08 + 0.92 * pow(1.0 - c, 5.0), on = 0.6 + 0.8 * vDS; vec3 rm = roomPhoto(vec3(vDL.x, vDL.y, 0.0), vec3(v.x, v.y, -v.z), uRoom.xyz, uRoom.w);
-          totalEmissiveRadiance += min(rm, vec3(6.0)) * uLight * on * vec3(0.90, 0.96, 0.92) * (1.0 - F) * (1.0 - dLead); }`);
+        { vec3 v = normalize(vDV); v.xy += dTilt.xy * (vDE.x > 0.5 ? 0.6 : 0.3); float on = 0.6 + 0.8 * vDS; vec3 wn = normalize(vDN), wv = normalize(vDP - cameraPosition); vec4 gl = glassLook(wv, normalize(wn + normalize(cross(vec3(0.0, 1.0, 0.0), wn)) * dTilt.x + vec3(0.0, dTilt.y, 0.0))); vec3 rm = roomPhoto(vec3(vDL.x, vDL.y, 0.0), vec3(v.x, v.y, -v.z), uRoom.xyz, uRoom.w);
+          totalEmissiveRadiance += min(rm, vec3(6.0)) * uLight * on * vec3(0.90, 0.96, 0.92) * (1.0 - gl.a) * (1.0 - dLead) + gl.rgb * gl.a * (1.0 - dLead); }`);
   });
 }
