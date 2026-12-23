@@ -40,11 +40,11 @@ const root = (c) => c.map((x) => Math.sqrt(x / 4));
 // half of a two-centred arch from the springing to the point, or the straight leg below it: [x, y] at t = 0..1 (x > 0)
 const arc = (w, ys, top) => { const h = top - ys, R = (w * w + h * h) / (2 * w), a = Math.asin(Math.min(1, h / R)); return (t) => [w - R + R * Math.cos(a * t), ys + R * Math.sin(a * t)]; };
 // across the hood: share of the way from the opening to the outer edge, and how far it stands out. A bead on the opening, a sunk plate, a fillet, the big outer roll
-const PROF = [[[0, -0.12], [0, 0.028], [0.07, 0.052], [0.19, 0.050], [0.25, 0.026], [0.58, 0.034], [0.63, 0.078], [0.72, 0.112], [0.84, 0.122], [0.95, 0.098], [1, 0.045], [1, -0.02]], [[0, -0.12], [0.03, 0.04], [0.58, 0.036], [0.78, 0.118], [1, 0.05], [1, -0.02]]];
+const PROF = [[[0, -0.006], [0, 0.028], [0.07, 0.052], [0.19, 0.050], [0.25, 0.026], [0.58, 0.034], [0.63, 0.078], [0.72, 0.112], [0.84, 0.122], [0.95, 0.098], [1, 0.045], [1, -0.02]], [[0, -0.006], [0.03, 0.04], [0.58, 0.036], [0.78, 0.118], [1, 0.05], [1, -0.02]]];
 function hood(M, row, lod, seed) {
-  const [x, y, deg, w, b0, sp, ap, W, top] = row.map((q, i) => (i === 2 ? q / 10 : q / 100)), a = deg * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), I = arc(w - 0.012, sp, ap - 0.012), O = arc(W, sp - 0.05, top), n = lod ? 4 : 7, pr = PROF[lod], shade = 0.86 + 0.28 * ((seed * 0.618) % 1), col = root(MAROON.map((q) => q * shade));
+  const [x, y, deg, w, b0, sp, ap, W, top] = row.map((q, i) => (i === 2 ? q / 10 : q / 100)), a = deg * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), I = arc(w + 0.01, sp, ap + 0.015), O = arc(W, sp - 0.05, top), n = lod ? 4 : 7, pr = PROF[lod], shade = 0.86 + 0.28 * ((seed * 0.618) % 1), col = root(MAROON.map((q) => q * shade));
   const world = (s, h, z) => [x - ny * s + nx * z, h, -(y + nx * s + ny * z)], dir = (s, h, z) => [-ny * s + nx * z, h, -(nx * s + ny * z)];
-  const S = []; for (let i = 0; i <= n; i++) { const t = i / n; S.push([I(t), O(t), 1]); } S.push([[w - 0.012, b0 + 0.16], [W, b0 + 0.16], 1]); // stations from the point down: arch, leg, rounded foot
+  const S = []; for (let i = 0; i <= n; i++) { const t = i / n; S.push([I(t), O(t), 1]); } S.push([[w + 0.01, b0 + 0.16], [W, b0 + 0.16], 1]); // stations from the point down: arch, leg, rounded foot
   const L = [...S.slice(0, n + 1).reverse(), S[n + 1]], mid = (w + W) / 2, hw = (W - w) / 2; for (const q of lod ? [1] : [0.5, 0.86, 1]) { const c = Math.sqrt(1 - q * q); L.push([[mid - hw * Math.max(c, 0.02), b0 + 0.16 - 0.17 * q], [mid + hw * Math.max(c, 0.02), b0 + 0.16 - 0.17 * q], 0.35 + 0.65 * c]); }
   L[0][0][0] = L[0][1][0] = 0;
   for (const s of [-1, 1]) {
