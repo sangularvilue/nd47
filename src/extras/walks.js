@@ -5,7 +5,7 @@ import { TER } from '../terrain.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, loadGround } from '../ground.js';
 import { inPoly, obb } from '../geo.js';
 import { dress } from './walks/dressing.js';
-import { plan, chains, drape, minus, half, areaOf, boxOf, Grid, KIND, rnd } from './walks/plan.js';
+import { plan, chains, drape, minus, half, areaOf, boxOf, Grid, KIND, rnd, panelRise } from './walks/plan.js';
 import { loadSurface, walkMaterial, JOINT } from './walks/surface.js';
 
 export const LIFT = 0.030; // slabs stand this far above the turf's soil line [m], give or take what each has settled
@@ -59,9 +59,7 @@ export async function build(ctx) {
   const mat = walkMaterial(await loadSurface(renderer, new URL('../../assets/walks/', import.meta.url).href, 1024), RADIUS[quality] || 190), top = new Batch(), rim = new Batch();
   const code = (c) => c.kind + 0.02 + 0.93 * rnd(c.id * 7 + 1), T = TER.t, t00 = performance.now(), stats = { chains: list.length, pieces: 0, triangles: 0, rimTriangles: 0, plates: 0, covers: 0, drains: 0, flights: 0 };
   const lift = (x, y) => { const d = D(x, y); return LIFT * Math.max(0, Math.min(1, d[1] / 0.35)); };
-  // each panel has gone its own way since it was poured: a few millimetres up or down, a fraction of a degree over
-  const settle = (cell, pn, s, t, sp) => { const k = cell.c.id * 131 + pn * 17; return (rnd(k) - 0.5) * 0.009 + (s - (pn + 0.5) * sp) * (rnd(k + 5) - 0.5) * 0.010 + t * (rnd(k + 9) - 0.5) * 0.007; };
-  const slabTop = (cell, x, y, pn = null) => { const g = TER.h(x, y), d = D(x, y), f = Math.max(0, Math.min(1, d[1] / 0.35)); if (cell.c.kind !== KIND.concrete) return g + LIFT * 0.7 * f; const sp = JOINT(cell.c.w / 2), s = cell.run(x, y); return g + f * (LIFT + settle(cell, pn ?? Math.floor(s / sp), s, cell.off(x, y), sp)); };
+  const slabTop = (cell, x, y, pn = null) => { const g = TER.h(x, y), d = D(x, y), f = Math.max(0, Math.min(1, d[1] / 0.35)); if (cell.c.kind !== KIND.concrete) return g + LIFT * 0.7 * f; const sp = JOINT(cell.c.w / 2), s = cell.run(x, y); return g + f * (LIFT + panelRise(cell.c.id, pn ?? Math.floor(s / sp), s, cell.off(x, y), sp)); };
   const lay = (poly, cell, kk, hw, run, off, up = 0, top3 = null) => drape(poly, T, (Q) => {
     let cx = 0, cy = 0; for (const q of Q) { cx += q[0] / Q.length; cy += q[1] / Q.length; } const d = D(cx, cy); if (up === 0 && (d[1] < -1.1 || ((kk < 1 || kk >= 2) && (hw > 0 || hw < -40) && d[2] < -1.1))) return; const b = top.at(cx, cy); let o = -1;
     for (let i = 0; i < Q.length; i++) { const [x, y] = Q[i], v = Batch.v(b, x, y, top3 ? top3(x, y) : TER.h(x, y) + (up || lift(x, y)), normalAt(x, y), run(x, y), off(x, y), hw, kk, cell); if (o < 0) o = v; if (i > 1) b.x.push(o, v - 1, v); } stats.triangles += Q.length - 2;
@@ -74,8 +72,8 @@ export async function build(ctx) {
       const e = (j + 1) * sp, last = e >= hi - 1e-3, f = (e - q.s) / q.L, o = [q.a[0] + (q.b[0] - q.a[0]) * f, q.a[1] + (q.b[1] - q.a[1]) * f], m = [q.A[0] + (q.B[0] - q.A[0]) * f, q.A[1] + (q.B[1] - q.A[1]) * f], l = Math.hypot(...m), a = m[1] / l, b = -m[0] / l, c = a * o[0] + b * o[1], part = last ? rest : half(rest, a, b, c);
       if (part.length > 2) lay(part, q.d, kk, hw, (x, y) => Math.max(j * sp + 1e-4, Math.min(e - 1e-4, q.run(x, y))), q.off, 0, (x, y) => slabTop(q, x, y, j));
       if (last) break; rest = half(rest, -a, -b, -c);
-      const cut = part.filter((v) => Math.abs(a * v[0] + b * v[1] - c) < 1e-5); if (cut.length < 2 || !EDGE[quality]) continue; cut.sort((u, v) => q.off(...u) - q.off(...v)); const A = cut[0], B = cut.at(-1), n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 0.9)); // the step between two panels has a face
-      for (let i = 0; i < n; i++) { const [u, v] = [i / n, (i + 1) / n].map((k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k]), h = [u, v].map((w) => [slabTop(q, ...w, j), slabTop(q, ...w, j + 1)]), up = h[0][0] + h[1][0] > h[0][1] + h[1][1], N = up ? [q.d[0], 0.4, -q.d[1]] : [-q.d[0], 0.4, q.d[1]], G = rim.at(...u), V = (w, z, y) => Batch.v(G, w[0], w[1], y, N, 0, 0, 9, 8.5, q.d), W = [V(u, 0, Math.min(...h[0]) - 0.004), V(v, 0, Math.min(...h[1]) - 0.004), V(v, 0, Math.max(...h[1])), V(u, 0, Math.max(...h[0]))]; if (up) G.x.push(W[0], W[2], W[1], W[0], W[3], W[2]); else G.x.push(W[0], W[1], W[2], W[0], W[2], W[3]); stats.rimTriangles += 2; }
+      const cut = part.filter((v) => Math.abs(a * v[0] + b * v[1] - c) < 1e-5); if (cut.length < 2 || !EDGE[quality]) continue; cut.sort((u, v) => q.off(...u) - q.off(...v)); const A = cut[0], B = cut.at(-1), n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 0.9)); // the step between two panels has a face: the higher slab's own concrete, dirty where it meets the lower
+      for (let i = 0; i < n; i++) { const [u, v] = [i / n, (i + 1) / n].map((k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k]), h = [u, v].map((w) => [slabTop(q, ...w, j), slabTop(q, ...w, j + 1)]), up = h[0][0] + h[1][0] > h[0][1] + h[1][1], N = up ? [q.d[0], 0.4, -q.d[1]] : [-q.d[0], 0.4, q.d[1]], G = rim.at(...u), V = (w, y, low) => Batch.v(G, w[0], w[1], y, N, e + (up ? -0.03 : 0.03), q.off(...w), hw, kk, q.d, low), W = [V(u, Math.min(...h[0]) - 0.002, 0.7), V(v, Math.min(...h[1]) - 0.002, 0.7), V(v, Math.max(...h[1]), 0.1), V(u, Math.max(...h[0]), 0.1)]; if (up) G.x.push(W[0], W[2], W[1], W[0], W[3], W[2]); else G.x.push(W[0], W[1], W[2], W[0], W[2], W[3]); stats.rimTriangles += 2; }
     }
   }
   // inside the quad the outline comes from its own plan, a little wider than the survey's lines: a margin on each side, trimmed by the shader
@@ -86,9 +84,15 @@ export async function build(ctx) {
   const squares = (stage?.squares || data.areas).filter((a) => a.t === 'plaza');
   squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, kk = KIND.brick + 0.02 + 0.93 * rnd(id * 13 + 5), run = (x, y) => (x - o.c[0]) * d[0] + (y - o.c[1]) * d[1], off = (x, y) => -(x - o.c[0]) * d[1] + (y - o.c[1]) * d[0], pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { let Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); lay(Q, d, kk, 500, run, off); } });
 
+  // an edge breaks where its slabs do, so each length of arris belongs to one panel
+  function atJoints({ a, b, cell }) {
+    if (cell.c.kind !== KIND.concrete || !panels) return [[a, b]]; const sp = JOINT(cell.c.w / 2), s0 = cell.run(...a) / sp, s1 = cell.run(...b) / sp, at = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], cut = [0];
+    if (Math.abs(s1 - s0) > 1e-6) for (let j = Math.ceil(Math.min(s0, s1)); j <= Math.max(s0, s1); j++) { const u = (j - s0) / (s1 - s0); if (u > 0.002 && u < 0.998) cut.push(u); } cut.push(1); cut.sort((p, q) => p - q);
+    return cut.slice(1).map((u, i) => [at(cut[i]), at(u)]);
+  }
   // slab sides: a rounded arris and a face that runs down into the soil
-  if (EDGE[quality]) for (const e of P.edges) {
-    const { a, b, n, cell } = e, k = code(cell.c), hw = cell.c.w / 2, B = rim.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), rows = [a, b].map((p) => { const N = normalAt(...p), s = cell.run(...p), t = cell.off(...p), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], pj = Math.floor(cell.run(...mid) / JOINT(hw)), u = slabTop(cell, ...p, pj) - TER.h(...p), far = 0.05 + 0.09 * rnd(Math.round(p[0] * 41) + Math.round(p[1] * 37) * 1009); return [[0, u, 0.0], [0.007, u - 0.004, 0.25], [0.012, u - 0.013, 0.55], [0.014, 0.005, 1], [far, 0.002, 0.9, 1]].map(([o, h, l, ap = 0]) => { const x = p[0] + n[0] * o, y = p[1] + n[1] * o, w = ap ? 0 : l * 1.3, m = [N[0] + n[0] * w, N[1], N[2] - n[1] * w], L = Math.hypot(...m); return Batch.v(B, x, y, TER.h(p[0], p[1]) + h, m.map((v) => v / L), s, t, hw, k, cell.d, l, ap); }); });
+  if (EDGE[quality]) for (const e of P.edges) for (const [a, b] of atJoints(e)) {
+    const { n, cell } = e, k = code(cell.c), hw = cell.c.w / 2, B = rim.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), rows = [a, b].map((p) => { const N = normalAt(...p), s = cell.run(...p), t = cell.off(...p), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], pj = Math.floor(cell.run(...mid) / JOINT(hw)), u = slabTop(cell, ...p, pj) - TER.h(...p), far = 0.05 + 0.09 * rnd(Math.round(p[0] * 41) + Math.round(p[1] * 37) * 1009); return [[0, u, 0.0], [0.007, u - 0.004, 0.25], [0.012, u - 0.013, 0.55], [0.014, 0.005, 1], [far, 0.002, 0.9, 1]].map(([o, h, l, ap = 0]) => { const x = p[0] + n[0] * o, y = p[1] + n[1] * o, w = ap ? 0 : l * 1.3, m = [N[0] + n[0] * w, N[1], N[2] - n[1] * w], L = Math.hypot(...m); return Batch.v(B, x, y, TER.h(p[0], p[1]) + h, m.map((v) => v / L), s, t, hw, k, cell.d, l, ap); }); });
     for (let i = 0; i < 4; i++) B.x.push(rows[0][i], rows[1][i], rows[0][i + 1], rows[1][i], rows[1][i + 1], rows[0][i + 1]); stats.rimTriangles += 8;
   }
 
