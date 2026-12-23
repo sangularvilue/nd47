@@ -366,8 +366,8 @@ function flash(t, sub = '') { if (hud) hud.card(t, sub); }
 
 // --- loop
 const clock = new THREE.Clock();
-let fpsT = 0, frames = 0, squint = 0;
-const tmpV = new THREE.Vector3(), tmpE = new THREE.Euler();
+let fpsT = 0, frames = 0, squint = 0, eye = null; // eye: how far the picture has settled to the light of the place the player is in
+const tmpV = new THREE.Vector3(), tmpE = new THREE.Euler(), tmpC = new THREE.Color();
 const camEnv = {
   ray: (a, b, c, d) => { let t = walls().raycast(a, b, c, d); if (player.level === 1) t = Math.min(t, camCollider.raycast(a, b, c, d)); return Math.min(t, doorRay(a, b, c, d)); }, // on the library's ground floor the boom may reach out through the doors
   push: (x, y, r) => walls().resolve(x, y, r), ground: (x, y) => baseY(x, y, player.level), ceil: null, posts: null };
@@ -411,8 +411,16 @@ function loop(now) {
   { const here = !flying() ? room() : null, rm = here?.outdoor ? null : here, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
-    hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
-    post.setLook({ exposure: rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure * (1 - 0.3 * squint), density: inside ? 0 : o.density, outdoors: !inside }); }
+    // walking through a door the picture follows over about a second; after a jump (map, tour, drone, loading) it is there at once
+    const aim = rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure, away = flying() || mode === 'title';
+    if (!eye || away || eye.away || Math.hypot(player.x - eye.x, player.y - eye.y) > 4) eye = { exposure: aim, t: inside ? 1 : 0, baked: rm?.baked ? 1 : 0 };
+    eye.x = player.x; eye.y = player.y; eye.away = away;
+    eye.exposure *= (aim / eye.exposure) ** (1 - Math.exp(-dt * 4)); eye.t = THREE.MathUtils.clamp(eye.t + (inside ? dt : -dt), 0, 1); const k = THREE.MathUtils.smoothstep(eye.t, 0, 1);
+    hemi.color.set(o.sky).lerp(tmpC.set(0xfff4e6), k); hemi.groundColor.set(o.ground).lerp(tmpC.set(0xd8cdbb), k); hemi.intensity = o.hemi + (1.1 - o.hemi) * k; scene.environmentIntensity = o.env + (0.25 - o.env) * k;
+    // a room with baked shading needs no contact shadows from the screen: they fade out on the way in, then the pass rests until the way out
+    if (post.ao) { eye.baked = THREE.MathUtils.clamp(eye.baked + (rm?.baked ? dt : -dt), 0, 1); const on = quality !== 'low' && eye.baked < 1, a = 3 * (1 - THREE.MathUtils.smoothstep(eye.baked, 0, 1)); if (post.ao.enabled !== on) post.setAO(on); if (post.ao.configuration.intensity !== a) post.ao.configuration.intensity = a; }
+    post.setLook({ exposure: eye.exposure * (1 - 0.3 * squint * (1 - k)), density: o.density * (1 - k), outdoors: eye.t < 1 });
+    if (post.volume && k > 0) for (const n of ['uShafts', 'uBeams']) post.atmo.uniforms.get(n).value *= 1 - k; }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, wdt, player.h); else animateAgent(agent, player.speed, wdt);
   poseSeat(agent, player.seat || 0);
   people.update(wdt, camera.position, player); props?.update(camera.position.x, -camera.position.z);
