@@ -23,6 +23,10 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     let list = (ACTS[P.act] || ACTS.idle).filter((c) => A.anim.clips[c]); if (!list.length) list = ACTS.idle.filter((c) => A.anim.clips[c]);
     const C = A.anim.clips[list[(rnd() * list.length) | 0]]; P.s ||= (A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1); P.wide = 0.95 + rnd() ** 2 * 0.17;
     if (P.w) P.speed = P.w.speed; P.rate = C.fps * (P.speed && C.speed ? P.speed / (C.speed * P.s) : 0.92 + rnd() * 0.16); P.row = C.row; P.frames = C.frames; P.phase = rnd() * C.frames; P.clip = C;
+    if (P.w?.lead?.clip?.speed && P.speed) { // companions fall into step when one of their gaits has nearly the same cadence, so nobody's feet slide
+      const L = P.w.lead, beat = L.rate / L.frames, own = (c) => c.fps * P.speed / (c.speed * P.s) / c.frames; let b = null; for (const n of list) { const c = A.anim.clips[n], e = c.speed ? Math.abs(Math.log(own(c) / beat)) : 9; if (!b || e < b[1]) b = [c, e]; }
+      if (b[1] < 0.1) { P.clip = b[0]; P.row = b[0].row; P.frames = b[0].frames; P.rate = beat * P.frames; P.phase = (L.phase / L.frames + (rnd() - 0.5) * 0.05 + 1) % 1 * P.frames; }
+    }
     const guard = P.role === 'guard', r = rnd(), nohat = /_18|Delivery|Wood/.test(n) || guard;
     P.hat = nohat ? 0 : r < (A.sex === 'f' ? 0.14 : 0.36) ? 1 : r < (A.sex === 'f' ? 0.26 : 0.46) ? 2 : 0; P.prop = P.act === 'phone' ? 3 : P.act === 'drink' ? 4 : 0;
     P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.lod = -1; P.old = -1; P.fade = 1;

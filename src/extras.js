@@ -17,12 +17,13 @@ import * as faces from './extras/faces.js';
 import * as clothing from './extras/clothing.js';
 import * as stadium from './extras/stadium.js';
 import * as basilica from './extras/basilica.js';
+import * as basilicaFront from './extras/basilica_front.js';
 import * as statues from './extras/statues.js';
 import * as streetscape from './extras/streetscape.js';
 import * as planting from './extras/planting.js';
 import * as atmosphere from './extras/atmosphere.js';
 
-export const MODULES = { walls, turf, walks, roofs, doors, faces, clothing, stadium, basilica, statues, streetscape, planting, atmosphere };
+export const MODULES = { walls, turf, walks, roofs, doors, faces, clothing, stadium, basilica, basilicaFront, statues, streetscape, planting, atmosphere };
 
 export async function buildExtras(ctx, only = null, onName = () => {}) {
   Object.assign(ctx, { THREE, colliders: [], walls: new Map(), rooms: [], areas: [] });

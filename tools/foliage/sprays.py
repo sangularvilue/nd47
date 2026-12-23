@@ -72,30 +72,36 @@ def curve(x0, y0, ang, L, bend, n=24):
     p = [(x0, y0)]; a = ang
     for i in range(n): a += bend / n; p.append((p[-1][0] + math.sin(a) * L / n, p[-1][1] - math.cos(a) * L / n))
     return p
-def spray(cell, L, size, n, sides=4, spread=.9, opposite=False, jitter=.35, sxr=(.5, 1.), up=.55):
-    """a branch tip: main twig, side twigs, leaves set along all of them, back ones first and darker"""
-    main = curve(C / 2, C - 6, rng.uniform(-.1, .1), C * .72, rng.uniform(-.35, .35)); tw = [(main, 1.)]
+def lace(cell, L, size, n, sides=9, sxr=(.35, 1.)):
+    """many separate leaves spread evenly over an uneven patch, with sky between them: no card has an outline of its own"""
+    main = curve(C / 2, C - 6, rng.uniform(-.2, .2), C * .8, rng.uniform(-.5, .5)); tw = [main]
     for i in range(sides):
-        t = .22 + .55 * i / max(1, sides - 1); q = main[int(t * 24)]; sd = 1 if i % 2 else -1
-        tw.append((curve(q[0], q[1], sd * (spread + rng.uniform(-.3, .3)), C * (.5 - .2 * t) * rng.uniform(.55, 1.), -sd * rng.uniform(.1, .5)), .7))
-    for p, w in tw: cell.twig(p, 7 * w, 2 * w)
-    todo = []
-    for p, w in tw:
-        k = max(2, round(n * (len(p) and w) / sum(x[1] for x in tw)))
-        for j in range(k):
-            t = (.16 if w == 1 else .25) + (.84 if w == 1 else .75) * (j + rng.uniform(0, .5)) / k; i = min(23, int(t * 24)); q = p[i]
-            a = math.atan2(p[i + 1][0] - p[i][0], p[i][1] - p[i + 1][1])
-            for sd in ((-1, 1) if opposite else ((1 if j % 2 else -1),)): todo.append((q, a + sd * (up + .5 * (1 - t)) + rng.normal(0, jitter), t))
-        todo.append((p[-1], math.atan2(p[-1][0] - p[-2][0], p[-2][1] - p[-1][1]) + rng.normal(0, .15), 1.))
-    rng.shuffle(todo); N = len(todo)
-    for i, (q, a, t) in enumerate(todo):
-        s = size * rng.uniform(.72, 1.12) * (1.05 - .25 * t)
-        # keep the blade inside the cell
-        for _ in range(6):
-            ex, ey = q[0] + math.sin(a) * s, q[1] - math.cos(a) * s
-            if 30 < ex < C - 30 and 24 < ey < C - 20: break
-            a *= .8; s *= .88
-        cell.leaf(L[rng.integers(len(L))], q[0], q[1], a, s, rng.uniform(*sxr) * rng.choice([-1, 1]), .72 + .36 * i / N + rng.uniform(-.08, .08))
+        q = main[2 + int(19 * i / (sides - 1))]; sd = 1 if i % 2 else -1
+        tw.append(curve(q[0], q[1], sd * rng.uniform(.7, 1.45), C * rng.uniform(.18, .38), -sd * rng.uniform(0, .7)))
+    ok = lambda x, y: 20 < x < C - 20 and 14 < y < C - 4
+    tw = [[q for q in p if ok(*q)] for p in tw]
+    for i, p in enumerate(tw):
+        if len(p) > 2: cell.twig(p, 5 if i == 0 else 3, 2)
+    S = np.array([q for p in tw for q in p]); ph = rng.uniform(0, 6.283, 4); P = []
+    def rad(a): return C * .47 * (.8 + .13 * math.sin(3 * a + ph[0]) + .1 * math.sin(5 * a + ph[1]) + .08 * math.sin(9 * a + ph[2]))
+    for _ in range(n):                                       # best of a few tries: the one furthest from the leaves already there
+        best = None
+        for _ in range(7):
+            while True:
+                x, y = rng.uniform(0, C, 2); dx, dy = x - C / 2, y - C / 2
+                if math.hypot(dx, dy) < rad(math.atan2(dy, dx)): break
+            d = min((math.hypot(x - a, y - b) for a, b in P), default=1e9)
+            if best is None or d > best[0]: best = (d, x, y)
+        P.append(best[1:])
+    for i, (x, y) in enumerate(P):
+        k = np.argmin(np.hypot(S[:, 0] - x, S[:, 1] - y)); a = math.atan2(x - S[k, 0], S[k, 1] - y) + rng.normal(0, .5); s = size * rng.uniform(.68, 1.15)
+        fx, fy = x - math.sin(a) * s * .5, y + math.cos(a) * s * .5
+        for _ in range(8):
+            ex, ey = fx + math.sin(a) * s, fy - math.cos(a) * s; m = s * .42
+            if m < min(fx, ex) + 8 and max(fx, ex) < C - m + 8 and 8 < min(fy, ey) and max(fy, ey) < C - 4: break
+            fx += (C / 2 - fx) * .1; fy += (C / 2 - fy) * .1
+        cell.twig([tuple(S[k]), (fx, fy)], 2, 2)
+        cell.leaf(L[rng.integers(len(L))], fx, fy, a, s, rng.uniform(*sxr) * rng.choice([-1, 1]), .66 + .4 * i / n + rng.uniform(-.1, .1))
 def pinnate(cell, L, n=9):
     """honey locust: feathery compound leaves, 7-10 pairs of small leaflets each"""
     main = curve(C / 2, C - 6, rng.uniform(-.1, .1), C * .6, rng.uniform(-.3, .3)); cell.twig(main, 8, 3)
@@ -131,13 +137,13 @@ def spruce(cell):
 
 maple = leaves('027', 0) + leaves('010', 0); mred = [np.asarray(x) for x in leaves('028', 1, (13,))]
 oak = leaves('030', 3, (3, 7)); elm = leaves('014', 0); linden = leaves('023', 1); beech = leaves('024', 0, (6, 7, 8)); birch = leaves('007', 1); small = leaves('022', 0, (0, 3)); box = leaves('002', 0)
-FL = (.35, 1.); cells = []
+cells = []
 def add(fn): c = Cell(); fn(c); cells.append(c.out()); print(len(cells) - 1, 'coverage %.2f' % (cells[-1][1] > .5).mean())
-add(lambda c: spray(c, maple, 150, 74, 10, opposite=True, sxr=FL)); add(lambda c: spray(c, mred, 185, 84, 11, opposite=True, sxr=FL))
-add(lambda c: spray(c, oak, 175, 125, 10, sxr=FL)); add(lambda c: spray(c, oak, 165, 135, 11, sxr=FL))
-add(lambda c: spray(c, elm, 120, 190, 11, sxr=FL)); add(lambda c: spray(c, beech + elm, 118, 185, 11, sxr=FL))
-add(lambda c: spray(c, linden, 140, 125, 10, sxr=FL)); add(lambda c: spray(c, maple[:9], 215, 56, 9, sxr=FL))
-add(lambda c: pinnate(c, small, 26)); add(lambda c: spray(c, birch, 92, 240, 12, spread=.85, sxr=FL))
+add(lambda c: lace(c, maple, 175, 66)); add(lambda c: lace(c, mred, 205, 80))
+add(lambda c: lace(c, oak, 185, 74)); add(lambda c: lace(c, oak, 175, 80))
+add(lambda c: lace(c, elm, 120, 115)); add(lambda c: lace(c, beech + elm, 118, 115))
+add(lambda c: lace(c, linden, 140, 76)); add(lambda c: lace(c, maple[:9], 215, 44))
+add(lambda c: pinnate(c, small, 26)); add(lambda c: lace(c, birch, 95, 170))
 add(pine); add(pine); add(spruce); add(spruce)
 def boxwood(c):
     for i in range(15):
