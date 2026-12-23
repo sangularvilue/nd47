@@ -5,7 +5,7 @@ import { HEMLOCKS, PLAZA, CAVE_END } from './grotto/plan.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
-import { brickSkin as wallBrick, stoneAge, sandSkin, rainStains, loadWalls } from './extras/walls.js';
+import { brickSkin as wallBrick, stoneAge, sandSkin, edgeWear, rainStains, loadWalls } from './extras/walls.js';
 import { roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
@@ -100,26 +100,52 @@ const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265
 // one colour for the brick of each hall, over the measured blend
 const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
 const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
+// Arrises of the closest level (edges/<hall>.bin, made by tools/godquad/edges.mjs): four bits a triangle
+async function loadEdges(p, name) {
+  const r = await fetch(DIR + 'edges/' + name + '.bin').catch(() => null); if (!r?.ok) return p; const b = await r.arrayBuffer(), [k] = new Uint32Array(b, 0, 1), h = new Uint32Array(b, 4, k * 4); p.edges = new Map();
+  for (let i = 0; i < k; i++) { const m = p.m[h[i * 4]]; if (m && m.n === h[i * 4 + 1] && m.i === h[i * 4 + 2]) p.edges.set(m, new Uint8Array(b, 4 + k * 16 + h[i * 4 + 3], Math.ceil(m.i / 6))); }
+  return p;
+}
+// Tells every triangle with an arris how far its corners lie from it: 1 - metres / 32 for each side, 0 where the side is no arris; w = 1 where the bake has a bevel there already. Those triangles need corners of their own.
+function arrises(m, v, ix, bits, src, sf) {
+  const n = m.n, T = ix.length / 3, first = new Int32Array(n).fill(-1), bev = new Int32Array(n).fill(-1), paint = /^plain/.test(m.c), from = []; let next = n;
+  const at = (t) => { const q = src ? src[t] : t, b = bits[q >> 1] >> ((q & 1) * 4) & 15; return b & 8 && paint && !(sf && sf[ix[t * 3]]) ? 0 : b; }; // paint does not chip
+  for (let t = 0; t < T; t++) if (!at(t)) for (let k = 0; k < 3; k++) first[ix[t * 3 + k]] = -2;
+  // corners: plain triangles keep theirs, a bevel's facets share one set, every triangle with an arris has its own
+  for (let t = 0; t < T; t++) { const b = at(t); if (b) for (let k = 0; k < 3; k++) { const i = ix[t * 3 + k]; if (b === 8 && bev[i] >= 0) { ix[t * 3 + k] = bev[i]; continue; } let o = i; if (first[i] !== -1) { o = next++; from.push(i); } else first[i] = t; if (b === 8) bev[i] = o; ix[t * 3 + k] = o; } }
+  const w = new Uint32Array(next * 5), ed = new Uint16Array(next * 4), f = sf && new Uint8Array(next), u = new Uint16Array(w.buffer), q = m.s / 65535, len = (x, y, z) => Math.sqrt(x * x + y * y + z * z); w.set(new Uint32Array(v.buffer, 0, n * 5)); if (f) f.set(sf);
+  from.forEach((i, k) => { for (let j = 0; j < 5; j++) w[(n + k) * 5 + j] = w[i * 5 + j]; if (f) f[n + k] = f[i]; });
+  const orig = (i) => (i < n ? i : from[i - n]);
+  for (let t = 0; t < T; t++) { const i0 = ix[t * 3], q0 = src ? src[t] : t; let b = bits[q0 >> 1] >> ((q0 & 1) * 4) & 15; if (b & 8 && paint && !(sf && sf[orig(i0)])) b = 0; if (!b) continue;
+    if (b === 8) { for (let k = 0; k < 3; k++) { const i = ix[t * 3 + k] * 4; ed[i] = ed[i + 3] = 65535; } continue; }
+    const a = i0 * 10, c = ix[t * 3 + 1] * 10, e = ix[t * 3 + 2] * 10, x1 = u[c] - u[a], y1 = u[c + 1] - u[a + 1], z1 = u[c + 2] - u[a + 2], x2 = u[e] - u[a], y2 = u[e + 1] - u[a + 1], z2 = u[e + 2] - u[a + 2];
+    const A = len(y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2) * q, h = [A / (len(x1, y1, z1) || 1), A / (len(x2 - x1, y2 - y1, z2 - z1) || 1), A / (len(x2, y2, z2) || 1)];  // height over side 0-1, 1-2, 2-0
+    for (let k = 0; k < 3; k++) { const i = ix[t * 3 + k] * 4; if (b & 8) ed[i + 3] = 65535; for (let j = 0; j < 3; j++) if (b >> j & 1) ed[i + j] = Math.round((1 - Math.min(31, (k === (j + 2) % 3 ? h[j] : 0)) / 32) * 65535); } }
+  return { n: next, v: new Uint8Array(w.buffer), ed, sf: f };
+}
 function geometry(p, m, edit = null) {
-  const v = new Uint8Array(m.n * 20); let ix = new Uint8Array(m.i * 4);
+  let v = new Uint8Array(m.n * 20), ix = new Uint8Array(m.i * 4), n = m.n, ed = null, src = null; const bits = p.edges?.get(m);
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
-  if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null; ix = new Uint8Array(k.slice().buffer); }
-  hue(p, m, v); let sand = null; const sf = sandstone(p, m, v);
+  if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null;
+    if (bits) { const o = new Uint32Array(ix.buffer); src = new Uint32Array(k.length / 3); for (let t = 0, s = 0; t < src.length; t++, s++) { while (o[s * 3] !== k[t * 3] || o[s * 3 + 1] !== k[t * 3 + 1] || o[s * 3 + 2] !== k[t * 3 + 2]) if (++s * 3 >= o.length) { src = null; break; } if (!src) break; src[t] = s; } }
+    ix = new Uint8Array(k.slice().buffer); }
+  hue(p, m, v); let sand = null, sf = sandstone(p, m, v);
+  if (bits && (!edit || src)) { const a = new Uint32Array(ix.buffer), e = arrises(m, v, a, bits, src, sf); ({ n, v, ed, sf } = e); }
   if (sf) { const a = new Uint32Array(ix.buffer), r = []; sand = []; for (let i = 0; i < a.length; i += 3) (sf[a[i]] ? sand : r).push(a[i], a[i + 1], a[i + 2]); ix = new Uint8Array(new Uint32Array(r).buffer); }
   // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
-  const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(m.n * 4), nor = new Uint32Array(m.n), col = new Uint32Array(m.n), pw = new Uint32Array(pos.buffer);
-  for (let i = 0; i < m.n; i++) { pw[i * 2] = w[i * 5]; pw[i * 2 + 1] = w[i * 5 + 1]; nor[i] = w[i * 5 + 2]; col[i] = w[i * 5 + 4]; }
+  const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(n * 4), nor = new Uint32Array(n), col = new Uint32Array(n), pw = new Uint32Array(pos.buffer);
+  for (let i = 0; i < n; i++) { pw[i * 2] = w[i * 5]; pw[i * 2 + 1] = w[i * 5 + 1]; nor[i] = w[i * 5 + 2]; col[i] = w[i * 5 + 4]; }
   const at = (a) => new THREE.InterleavedBuffer(a, 4), u16 = at(pos), i8 = at(new Int8Array(nor.buffer)), u8 = at(new Uint8Array(col.buffer)), I = (b, n2, o) => new THREE.InterleavedBufferAttribute(b, n2, o, true);
   g.setAttribute('position', I(u16, 3, 0)); g.setAttribute('normal', I(i8, 3, 0)); g.setAttribute('aMetal', I(i8, 1, 3));
   g.setAttribute('color', I(u8, 3, 0)); g.setAttribute('aRough', I(u8, 1, 3));
-  const s = new Uint16Array(v.buffer), uv = new Float32Array(m.n * 2), k = m.us / 65535;
-  for (let i = 0; i < m.n; i++) { uv[i * 2] = m.u[0] + s[i * 10 + 6] * k; uv[i * 2 + 1] = m.u[1] + s[i * 10 + 7] * k; }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  const idx = new Uint32Array(ix.buffer); g.setIndex(new THREE.BufferAttribute(m.n < 65536 ? new Uint16Array(idx) : idx, 1));
+  const s = new Uint16Array(v.buffer), uv = new Float32Array(n * 2), k = m.us / 65535;
+  for (let i = 0; i < n; i++) { uv[i * 2] = m.u[0] + s[i * 10 + 6] * k; uv[i * 2 + 1] = m.u[1] + s[i * 10 + 7] * k; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (ed) g.setAttribute('aEg', new THREE.BufferAttribute(ed, 4, true));
+  const idx = new Uint32Array(ix.buffer); g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(idx) : idx, 1));
   const e = [0, 1, 2].map((q) => (m.h[q] - m.lo[q]) / m.s);
   g.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(...e)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
-  if (sand?.length) { const s = g.userData.sand = new THREE.BufferGeometry(); for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); s.setIndex(new THREE.BufferAttribute(m.n < 65536 ? new Uint16Array(sand) : new Uint32Array(sand), 1)); s.boundingBox = g.boundingBox; s.boundingSphere = g.boundingSphere; }
+  if (sand?.length) { const s = g.userData.sand = new THREE.BufferGeometry(); for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); s.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(sand) : new Uint32Array(sand), 1)); s.boundingBox = g.boundingBox; s.boundingSphere = g.boundingSphere; }
   return g;
 }
 
@@ -193,6 +219,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     if (c === 'lime' || c === 'ashlar') stoneAge(m, c === 'ashlar' ? 1 : 0.8, c);
     if (/^slate/.test(c)) roofSkin(m, 'slate', c);
     if (/^glass/.test(c)) hallGlass(m, c, 0); if (c === 'd39') hallGlass(m, c, 1); // d39 = the Basilica's leaded lights
+    if (!lite && (brick || c === 'sand' || /^(lime|ashlar|plain)/.test(c))) edgeWear(m, brick ? 2 : c === 'plain' ? 0 : 1, c);
     installMaterial(m, csm); return m;
   };
   const matOf = (c) => mats[c] || (mats[c] = mk(c));
@@ -235,7 +262,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
       if (it.pair) { it.pair[0].visible = d < 60; it.pair[1].visible = d >= 60; continue; }
       const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < T[1] ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
       for (const l of [0, 1]) {
-        if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
+        if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => (l ? p : loadEdges(p, it.n))).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
         if (it.lv[l] && d > T[l] * 3 + 60) { free(it.lv[l]); it.lv[l] = null; }
       }
       let show = want; while (show < 2 && !it.lv[show]) show++;
