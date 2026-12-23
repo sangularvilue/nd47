@@ -13,20 +13,21 @@ export const P = {
   tr: 16.3, tv0: 6.1, tv1: 17.9, tc: 12, apV: -5.9, amb: -16.8,
   lady: { w: 4.6, v0: -17.3, vc: -23.4, S: 7.4, H: 4.6, open: 3.1 },
   chap: { w: 2.1, S: 6.4, H: 3.6 }, chapV: [-2.55, -9.15],
-  door: { w: 1.5, top: 4.95, v: 47.75 }, vest: { w: 3.4, v0: 42.9, v1: 47.7 },
+  door: { w: 1.5, top: 4.8, v: 47.75 }, vest: { w: 3.4, v0: 42.9, v1: 47.7 },
   gal: { v: 37.9, y: 5.9 },
 };
+export const DOOR = { hw: 1.47, spring: 5.8, rise: 2.45, u: 1.5, y: 0.93, v: 47.8, h0: 3.55, h1: 3.87 };  // the pointed opening, and where the leaves of extras/doors/basilica_leaf.js hang
+export const RUNNER = { w: 2.9, v0: 42.6, v1: 47.55 };
 export const chapelRing = (s, vc) => [[9.25, vc + 2.85], [12.5, vc + 2.85], [14.3, vc + 1.4], [14.3, vc - 1.4], [12.5, vc - 2.85], [9.25, vc - 2.85]].map(([u, v]) => [s * u, v]);
-export const ladyEnd = (n = 5) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n; return [Math.cos(a) * P.lady.w, P.lady.vc - Math.sin(a) * P.lady.w]; });
+export const ladyEnd = (n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n; return [Math.cos(a) * P.lady.w, P.lady.vc - Math.sin(a) * P.lady.w]; });
 export const apse = (r, n = 5) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n; return [Math.cos(a) * r, P.apV - Math.sin(a) * r]; });
 export const pierSpots = () => {
   const l = [];
-  for (const s of [-1, 1]) { for (const v of NAVE.slice(1, 5)) l.push([s * 5.3, v, 0.62]); for (const v of [17.4, 6.4]) l.push([s * 5.3, v, 0.85]); l.push([s * 5.3, 0.6, 0.62]); }
-  for (const [u, v] of apse(5.3)) l.push([u, v, 0.4]);
+  for (const s of [-1, 1]) { for (const v of NAVE.slice(1, 5)) l.push([s * 5.3, v, 0.56]); for (const v of [17.4, 6.4]) l.push([s * 5.3, v, 0.85]); l.push([s * 5.3, 0.6, 0.62]); }
   return l;
 };
 export const PEWS = [];                                                     // u centre, v, length, facing (0 = north, +-90 deg = towards the crossing)
-for (let i = 0; i < 17; i++) { const v = 19.1 + i * 1.02; for (const s of [-1, 1]) { PEWS.push([s * 2.62, v, 3.3, 0]); if (v < 36) PEWS.push([s * 7.35, v, 1.9, 0]); } }
+for (let i = 0; i < 17; i++) { const v = 19.1 + i * 1.02, clear = NAVE.every((p) => Math.abs(p - v) > 1.15); for (const s of [-1, 1]) { PEWS.push(clear ? [s * 3.44, v, 4.26, 0] : [s * 2.79, v, 2.96, 0]); if (v < 36) PEWS.push([s * 8.02, v, 2.2, 0]); } } // between the piers the nave pews run on into the arcade
 for (const s of [-1, 1]) for (let i = 0; i < 6; i++) for (const v of [9.35, 14.55]) PEWS.push([s * (7.4 + i * 1.05), v, 4.0, -s * Math.PI / 2]);
 
 const inside = (ring, u, v) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [d, e] = ring[j]; if ((b > v) !== (e > v) && u < (d - a) * (v - b) / (e - b) + a) c = !c; } return c; };
@@ -46,18 +47,24 @@ export function segments() {
     line([s * door.w, 47.9], [s * door.w, vest.v1], [s * vest.w, vest.v1], [s * vest.w, vest.v0], [s * 1.6, vest.v0], [s * 1.6, 42.2], [s * 9.25, 42.2], [s * 9.25, 17.9], [s * 16.3, 17.9], [s * 16.3, 6.1], [s * 9.25, 6.1], [s * 9.25, P.chapV[0] + chap.w]);
     line([s * 9.25, P.chapV[0] - chap.w], [s * 9.25, P.chapV[1] + chap.w]); line([s * 9.25, P.chapV[1] - chap.w], [s * 9.25, P.amb], [s * lady.open, P.amb], [s * lady.open, lady.v0], [s * lady.w, lady.v0], [s * lady.w, lady.vc]);
     for (const v of P.chapV) { const r = chapelRing(s, v); line([s * 9.25, v + chap.w], ...r, [s * 9.25, v - chap.w]); ring(box(s * 13.9, v - 1, s * 12.6, v + 1)); }
-    line([s * 7.3, 36], [s * 7.3, 36.01]); ring(box(s * 6.3, -16.6, s * 8.7, -15.5));
+    line([s * 7.3, 36], [s * 7.3, 36.01]); if (s > 0) ring(box(s * 6.3, -16.6, s * 8.7, -15.5));
   }
-  line(...ladyEnd()); ring(box(-1.9, -27, 1.9, -25.2)); ring(box(-1.7, -7.6, 1.7, -5.2)); ring(box(-1.25, 7.1, 1.25, 8.4)); ring(box(-3.1, 3.3, -2.3, 4.0));
+  line(...ladyEnd());
   for (const [u, v, r] of pierSpots()) ring(Array.from({ length: 8 }, (_, i) => [u + Math.cos(i * Math.PI / 4) * r, v + Math.sin(i * Math.PI / 4) * r]));
-  ring(Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4) * 0.55, 37.2 + Math.cos(i * Math.PI / 4) * 0.55])); // the font
-  // blocks of pews: solid enough to walk round, passable between the rows would need a crouch
-  for (const s of [-1, 1]) { ring(box(s * 0.97, 18.7, s * 4.27, 35.9)); ring(box(s * 6.4, 18.7, s * 8.3, 35.9)); ring(box(s * 7, 7.35, s * 13.1, 11.35)); ring(box(s * 7, 12.55, s * 13.1, 16.55)); }
+  for (const r of [4.9, 5.75]) line(...apse(r, 12)); // the closed wall of the apse
+  return L.map(([a, b]) => [fromUV(...a), fromUV(...b)]);
+}
+// what the camera may look over: pews, altars, the font, chapel furniture. Solid enough to walk round
+export function lowSegments() {
+  const L = [], ring = (r) => r.forEach((p, i) => L.push([p, r[(i + 1) % r.length]]));
+  ring(box(-2.1, -27.4, 2.1, -25.6)); ring(box(-0.65, -21.8, 0.65, -21.05)); ring(box(-1.7, -7.6, 1.7, -5.2)); ring(box(-1.55, 6.9, 1.55, 8.2)); ring(box(-3.1, 3.3, -2.3, 4.0)); for (const s of [-1, 1]) { ring(box(s * 3.1, -23, s * 4.6, -18)); ring(box(s * 0.7, -19.8, s * 2.5, -18.2)); ring(box(s * 1.7, 7.5, s * 2.15, 8.0)); ring(box(s * 1.0, -2.8, s * 3.45, 0)); ring(box(s * 2.75, 44.6, s * 3.4, 46.0)); }
+  ring(Array.from({ length: 8 }, (_, i) => [-3.45 + Math.sin(i * Math.PI / 4) * 0.6, 40.4 + Math.cos(i * Math.PI / 4) * 0.6])); // the font, beside the way in
+  for (const s of [-1, 1]) { ring(box(s * 1.31, 18.7, s * 4.27, 35.9)); ring(box(s * 6.9, 18.7, s * 9.2, 35.9)); ring(box(s * 7, 7.35, s * 13.1, 11.35)); ring(box(s * 7, 12.55, s * 13.1, 16.55)); let run = []; for (const [u, v, l] of PEWS) if (l === 4.26 && u * s > 0) { if (run.length && v - run[run.length - 1] > 1.5) { ring(box(s * 4.2, run[0] - 0.35, s * 5.58, run[run.length - 1] + 0.4)); run = []; } run.push(v); } ring(box(s * 4.2, run[0] - 0.35, s * 5.58, run[run.length - 1] + 0.4)); }
   return L.map(([a, b]) => [fromUV(...a), fromUV(...b)]);
 }
 // ---- light, shared by the bake and the live shaders
 export const GRID = { lo: [-17, 0.4, -29.5], step: 0.5, n: [68, 36, 154] }; // to u 17, y 18.4, v 47.5
-export const SUN = [34, 26, 17], LAMP = [3.2, 1.85, 0.8], GI_SCALE = 6;
+export const SUN = [19, 16.4, 12.8], LAMP = [2.9, 2.3, 1.65], GI_SCALE = 6;
 export function sunLocal(d = null) { // campus sun (17 deg up, south-west) turned into the building's frame
   const ph = 73 * Math.PI / 180, th = 305 * Math.PI / 180, [x, y, z] = d || [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)], t = 0.0412241;
   return [x * Math.cos(t) - z * Math.sin(t), y, x * Math.sin(t) + z * Math.cos(t)];

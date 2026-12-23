@@ -408,7 +408,7 @@ function loop(now) {
   agent.position.set(player.x, groundY(), -player.y); agent.rotation.y = player.h;
   agent.visible = !(mode === 'play' || mode === 'map') || follow.dist > 0.75; // backed against a wall, the lens is inside his head
   if (lib) lib.update(dt, player, camera.position);
-  { const rm = !flying() ? room() : null, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
+  { const here = !flying() ? room() : null, rm = here?.outdoor ? null : here, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
     hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
@@ -422,12 +422,12 @@ function loop(now) {
   G.time.value += wdt;
   camera.updateMatrixWorld();
   if (audio.running) {
-    const indoors = (player.level != null || room() != null) && !flying() && mode !== 'title';
+    const spot = room(), indoors = (player.level != null || (spot != null && !spot.outdoor)) && !flying() && mode !== 'title';
     if (mode === 'play' && !player.seat && feet.update(dt, agent, player.speed, groundY())) audio.step(player.x, player.y, player.speed > 3.2, indoors);
     audio.update(dt, { cam: camera.position, dir: camera.getWorldDirection(tmpV), inside: indoors, paused: mode === 'photo', doors: engine.doors.live, floor: groundY() });
   }
   shadows.update();
-  if (leaves) { leaves.update(camera.position, ezTrees); if (player.level != null && !flying()) leaves.mesh.visible = false; }
+  if (leaves) { leaves.update(camera.position, ezTrees); if (!flying() && (player.level != null || (room() != null && !room().outdoor))) leaves.mesh.visible = false; }
   if (ezTrees) ezTrees.update(wdt, camera.position, camera);
   if (gq) gq.update(wdt || 1e-3, camera.position);
   if (extras) extras.update(wdt, camera.position, player);
