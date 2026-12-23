@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { piece, join, lathe, cbox, FIN } from './kit.js';
 
-const X = 0.885, W = 0.024, CAST = { r: 0.5, m: 0.12, f: FIN.cast }, GREY = '#4b4f56', LUMBER = '#8e6c52';
+const X = 0.885, W = 0.024, CAST = { r: 0.5, m: 0.12, f: FIN.cast }, GREY = '#44484f', LUMBER = '#8e6c52';
 export const PAD = { w: 2.2, back: -0.46, front: 0.94, top: 0.022 }; // top: above the turf's soil line, a hair under the walk's slabs
 const jit = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
 // side view, [z, y]
@@ -91,7 +91,7 @@ export function benchIron(l, v = 0) { // l 0 near, 2 middle, 1 far; v: another c
 
 // Its pad: a broom-finished slab poured against the walk's edge, a cold joint in front, turf creeping over the back and sides
 export function benchPad(l, v = 0) {
-  const d = PAD.front - PAD.back, z = (PAD.front + PAD.back) / 2, out = [piece((l ? new THREE.BoxGeometry(PAD.w, 0.22, d) : cbox(PAD.w, 0.22, d, 0.009)).translate(0, -0.11, z), '#c2b7a4', { r: 0.93, f: FIN.pad }), piece(new THREE.BoxGeometry(PAD.w, 0.1, 0.07).translate(0, -0.062, PAD.front + 0.033), '#2b251c', { r: 1, f: FIN.sod })];
+  const d = PAD.front - PAD.back, D = d + 0.22, z = PAD.back + D / 2, out = [piece((l ? new THREE.BoxGeometry(PAD.w, 0.22, D) : cbox(PAD.w, 0.22, D, 0.009)).translate(0, -0.11, z), '#c2b7a4', { r: 0.93, f: FIN.pad })]; // it runs on a little under the walk's slab, so that a curving edge leaves no gap
   if (l) return join(out);
   const p = [], n = [], ix = [], tint = []; const blade = (x, z, dx, dz, len, w) => { const o = p.length / 3, a = Math.hypot(dx, dz) || 1, ux = dx / a, uz = dz / a; for (let k = 0; k < 3; k++) { const t = k / 2, r = len * t, y = -0.012 + len * (0.95 * t - 0.72 * t * t); for (const s of k < 2 ? [-1, 1] : [0]) { p.push(x + ux * r - uz * s * w * (1 - t * 0.5), Math.max(y, k ? 0.003 : -0.02), z + uz * r + ux * s * w * (1 - t * 0.5)); n.push(ux * 0.3, 0.95, uz * 0.3); tint.push(0); } } for (const [i, j, k] of [[0, 1, 2], [1, 3, 2], [2, 3, 4]]) ix.push(o + i, o + j, o + k, o + i, o + k, o + j); };
   const H = PAD.w / 2, lots = [[], [], []]; for (let i = 0; i < 330; i++) { const a = Math.abs(jit(i, v + 21)), c = jit(i, v + 33), len = 0.035 + 0.05 * Math.abs(jit(i, 5)), clump = 0.5 + 0.5 * Math.sin(a * 23 + v * 2 + (i % 3)), k = i % 3; if (Math.abs(jit(i, 9)) > 0.35 + 0.65 * clump) continue; lots[k].push(i % 5 < 3 ? [(a * 2 - 1) * H, PAD.back - 0.012, c * 0.8, 1, len * (0.7 + 0.6 * clump)] : [(c > 0 ? 1 : -1) * (H + 0.012), PAD.back + a * (d - 0.12), c > 0 ? -1 : 1, jit(i, 3), len * 0.75]); }

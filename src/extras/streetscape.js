@@ -87,7 +87,8 @@ function settle(it, maps, TER) {
   const c = Math.cos(it.a), s = Math.sin(it.a), at = (u, v) => [it.x + c * u + s * v, it.y + s * u - c * v], h = (u, v) => TER.h(...at(u, v)), { w, back, front, top } = M.PAD, H = w / 2, lim = (v) => Math.max(-0.07, Math.min(0.07, v));
   const du = lim((h(H, front) + h(H, back) - h(-H, front) - h(-H, back)) / (2 * w)), dv = lim((h(-H, front) + h(H, front) - h(-H, back) - h(H, back)) / (2 * (front - back))), y0 = (h(-H, front) + h(H, front)) / 2 + top - dv * front; // the front edge keeps the walk's level
   const X = new THREE.Vector3(c, du, -s).normalize(), Z = new THREE.Vector3(s, dv, c), Y = new THREE.Vector3().crossVectors(Z, X).normalize(); Z.crossVectors(X, Y);
-  it.m = new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(it.x, y0, -it.y); it.pad = [at(-H, back), at(H, back), at(H, front + 0.01), at(-H, front + 0.01)];
+  it.m = new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(it.x, y0, -it.y); it.pad = [at(-H, back), at(H, back)];
+  for (let k = 6; k >= 0; k--) { const u = (k / 3 - 1) * H; let v = front + 0.01; if (maps) for (let q = front - 0.3; q < front + 0.3; q += 0.02) { const d = maps.at(...at(u, q)); if (Math.min(d[0], d[2]) <= 0) { v = q; break; } } it.pad.push(at(u, v)); } // turf stays off as far as the walk itself
 }
 
 // Test stage only: one of each, shoulder to shoulder, at plan (25, -300)
