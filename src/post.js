@@ -67,7 +67,8 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
     setAO(on) { if (ao) ao.enabled = copy.enabled = on; }, // always together, see the buffer order above
     // indoors: no haze, no shafts, no sun in the lens
     setLook({ exposure, density, outdoors }) {
-      film.uniforms.get('exposure').value = exposure; bloom.luminanceMaterial.threshold = 1.05 / exposure; atmo.uniforms.get('uDensity').value = density;
+      film.uniforms.get('exposure').value = exposure; film.uniforms.get('saturation').value = outdoors ? FILM.saturation : 1.07; film.uniforms.get('contrast').value = outdoors ? FILM.contrast : 1.55; // rooms keep the look they were lit with
+      bloom.luminanceMaterial.threshold = 1.05 / exposure; atmo.uniforms.get('uDensity').value = density;
       if (volume) { volume.active = outdoors; atmo.uniforms.get('uShafts').value = outdoors ? 1 : 0; atmo.uniforms.get('uBeams').value = outdoors ? this.beams : 0; }
     },
   };
