@@ -9,7 +9,7 @@ import { brickSkin as wallBrick, stoneAge, sandSkin, rainStains, loadWalls } fro
 import { roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
-import { carve } from './extras/doors/basilica_carve.js';
+import { carve, bayRain } from './extras/doors/basilica_carve.js';
 import { EDIT, ADD, ironOut, loadHallFixes } from './extras/doors/halls.js';
 
 const DIR = 'assets/godquad/';
@@ -210,7 +210,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   const EDITS = { ...EDIT, Basilica2: carve };
   const build = async (p, list, { cast = true } = {}) => {
     const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = (m, v, ix) => { const k = EDITS[hall] ? EDITS[hall](m, v, ix, level(m)) : ix; ironOut(m, v); return k; }; let t0 = performance.now();
-    for (const m of list) {
+    for (const m0 of list) { const m = { ...m0 }; // own copy: an edit may change the range of the packed numbers
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
       const geo = geometry(p, m, edit); if (!geo) continue;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); }
@@ -228,7 +228,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     const box = new THREE.Box3(); for (const m of p.m) if (m.l === 2) { box.expandByPoint(new THREE.Vector3(...m.lo)); box.expandByPoint(new THREE.Vector3(...m.h)); }
     items.push({ n, box, lv: [null, null, g2, g3], busy: [0, 0] });
   }));
-  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
+  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(n === 'Basilica2' ? bayRain(stone.rain.slice(a * 6, (a + k) * 6)) : stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
   const sf = await loadPack('site.far.bin'), site = { near: null, far: await build(sf, sf.m), busy: 0 };
   // --- planting
   const pl = await loadPack('plants.bin'), plants = [], c0 = new THREE.Color();
