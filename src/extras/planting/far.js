@@ -45,6 +45,6 @@ export function farMaterial(pic, range, sun) {
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz + normalize(vViewPosition) * 0.2), nonPerturbedNormal = normal;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.directDiffuse *= mix(0.45, 1.0, gAo); reflectedLight.directSpecular *= 0.12;`)
-      .replace('#include <aomap_fragment>', '{ vec3 amb = reflectedLight.indirectDiffuse * ( 0.55 + 1.25 * gAo ); reflectedLight.indirectDiffuse = mix( vec3( dot( amb, vec3( 0.3, 0.6, 0.1 ) ) ), amb, 0.8 ); } reflectedLight.indirectSpecular *= gAo * 0.3;');
+      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = gAo; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * 1.15; } reflectedLight.indirectSpecular *= gAo * 0.3;');
   });
 }

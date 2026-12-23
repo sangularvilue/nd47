@@ -54,6 +54,8 @@ const MUM = [1, 2, 3];                                                      // g
 const spaced = (len, step, m, fn) => { const n = Math.max(1, Math.round((len - 2 * m) / step)), g = (len - 2 * m) / n; for (let i = 0; i < n; i++) fn(m + g * (i + 0.5), i, n); };
 // a row as it looks after some years: bushes of different sizes in groups that touch or grow into each other, a gap where one has died, none quite in line
 const HALF = { yew: 0.76, round: 0.65, dome: 0.62, viburnum: 0.7, ball: 0.42 };
+// a hedge's two ends; returns how far in from the end of the run its straight part starts
+function hedgeEnds(type, len, d, rng, put) { if (len < 2.6) return 0.25; const e = 0.52; for (const s of [e, len - e]) put(type, s, d, 0.98 + 0.05 * rng(), { turn: rng() * 0.5 - 0.25 + (s > e ? Math.PI : 0) }); return e; }
 function drift(len, rng, kinds, d, lo, hi, put) {
   let s = 0.15 + rng() * 0.4, left = 2 + (rng() * 4 | 0), t = kinds[(rng() * kinds.length) | 0], base = rng();
   while (true) {
@@ -70,7 +72,7 @@ const SCHEMES = {
   },
   // one long hedge, low box balls or a mat of pachysandra in front
   hedge({ len, D, put, rng, pick }) {
-    const n = Math.max(1, Math.round((len - 0.5) / 1.4)), g = (len - 0.5) / n; for (let i = 0; i < n; i++) put('hedge', 0.25 + g * (i + 0.5), 0.72, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
+    const e = hedgeEnds('tip', len, 0.72, rng, put), n = Math.max(1, Math.round((len - 2 * e) / 1.4)), g = (len - 2 * e) / n; for (let i = 0; i < n; i++) put('hedge', e + g * (i + 0.5), 0.72, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
     if (D < 1.75) return; if (pick < 0.5) drift(len, rng, ['ball'], 1.56, 0.62, 1.16, put); else spaced(len, 0.8, 0.4, (s) => put('cover', s, 1.58 + (rng() - 0.5) * 0.1, 1.05));
   },
   // mixed border: burning bush, hydrangea, grasses and box in a repeating group
@@ -86,7 +88,7 @@ const SCHEMES = {
   // newer halls: a drift of feather reed grass behind a low clipped box hedge
   grasses({ len, D, put, rng }) {
     spaced(len, 0.92, 0.35, (s, i) => put('grass', s, 0.72 + (i % 2) * 0.16, 0.86 + rng() * 0.24));
-    if (D < 1.6) return; const n = Math.max(1, Math.round((len - 0.5) / 1.4)), g = (len - 0.5) / n; for (let i = 0; i < n; i++) put('low', 0.25 + g * (i + 0.5), 1.5, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
+    if (D < 1.6) return; const e = hedgeEnds('lowTip', len, 1.5, rng, put), n = Math.max(1, Math.round((len - 2 * e) / 1.4)), g = (len - 2 * e) / n; for (let i = 0; i < n; i++) put('low', e + g * (i + 0.5), 1.5, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
   },
 };
 const schemeOf = (b) => { const h = hash1(b.id | 0); if (b.bt === 'dormitory') return h < 0.4 ? 'loaves' : h < 0.66 ? 'hedge' : 'mixed'; return h < 0.24 ? 'loaves' : h < 0.48 ? 'hedge' : h < 0.74 ? 'mixed' : 'grasses'; };

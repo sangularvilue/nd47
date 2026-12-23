@@ -21,7 +21,10 @@ const beds = []; for (const q of balls) { const hit = beds.filter((c) => c.some(
 for (const c of beds) {
   if (c.length > 8 && Math.max(...c.map((q) => Math.hypot(q.x - c[0].x, q.y - c[0].y))) < 0.4) { const lo = Math.min(...c.map((q) => q.lo)), hi = Math.max(...c.map((q) => q.hi)); plants.push(['cone', R(c[0].x), R(c[0].y), R(hash(c[0].x, 1) * 6.283), 1.1, R((hi - lo + 0.25) / 2.15)]); continue; }
   const big = c.filter((q) => q.d > 0.68).length > c.length / 2, r = hash(Math.round(c[0].x / 3), Math.round(c[0].y / 3)), cx = c.reduce((s, q) => s + q.x, 0) / c.length, cy = c.reduce((s, q) => s + q.y, 0) / c.length, church = Math.hypot(cx + 43, cy + 85) < 14;
-  const kind = !big ? 'ball' : church ? 'viburnum' : r < 0.42 ? 'round' : r < 0.74 ? 'dome' : 'viburnum', dia = { ball: 0.84, round: 1.3, dome: 1.25, viburnum: 1.4 };
+  if (big && church) { // beside the Basilica's front: yew, viburnum and box of different heights, two of each three grown into each other
+    const w = cx < -43, mix = w ? [['round', 1.22, 1.16, 0.46], ['viburnum', 1.18, 1.26, 0], ['dome', 1.0, 0.82, 0]] : [['dome', 1.16, 0.98, 0.2], ['viburnum', 1.24, 1.32, -0.3], ['round', 1.08, 1.0, 0]];
+    [...c].sort((a, b) => a.x - b.x).forEach((q, i) => { const [t, k, tall, dx] = mix[i % 3]; plants.push([t, R(q.x + dx), R(q.y + (hash(q.x, q.y) - 0.5) * 0.3), R(hash(q.y, q.x) * 6.283), k, tall]); }); continue; }
+  const kind = !big ? 'ball' : r < 0.42 ? 'round' : r < 0.74 ? 'dome' : 'viburnum', dia = { ball: 0.84, round: 1.3, dome: 1.25, viburnum: 1.4 };
   for (const q of c) { const t = q.d < 0.68 ? 'ball' : kind, h = hash(q.x, q.y), D2 = q.d + 0.2; plants.push([t, R(q.x), R(q.y), R(h * 6.283), R(D2 / dia[t] * (0.96 + 0.08 * h)), R(D2 / dia[t] * (0.93 + 0.12 * hash(q.y, q.x)))]); }
 }
 // ---- the instanced plants: only their places are used ----
@@ -31,4 +34,7 @@ if (!/Boxwood/.test(P.m[15].name) || !/Lavender/.test(P.m[28].name) || !/Tulip/.
 add('cover', [0], 0.95); add('hosta', [1, 4, 6, 9, 12], 1); add('dome', [15, 17, 19], 1.03); add('ball', [21, 22, 23], 0.7, { gap: 0.4 }); add('pansy', [25, 26, 27], 0.95, { gap: 0.36 }); add('viburnum', [24], 0.85);
 add('lavender', [28, 30], 1, { gap: 0.42 });
 add('mum', [32, 34, 36], 0.98, { gap: 0.44, tint: (x) => (x > 26.5 ? 1 : 2) }); // the bake has tulips; in October the beds hold mums, gold and white
+// the rows of box along the walks: heights that wander from bush to bush, and a lower, rounder one where a row ends
+{ const row = plants.filter((p) => p[0] === 'dome'), near = row.map((p) => row.filter((q) => q !== p && Math.hypot(q[1] - p[1], q[2] - p[2]) < 1.55).length);
+  row.forEach((p, i) => { const h = hash(p[1] * 1.7, p[2]), wave = Math.sin(p[2] * 0.9 + p[1]) * 0.05; if (near[i] === 1) { p[4] = R(p[4] * 0.93); p[5] = R(p[5] * (0.76 + 0.08 * h)); } else if (near[i] > 1) { p[4] = R(p[4] * (0.97 + 0.12 * h)); p[5] = R(p[5] * (0.92 + 0.16 * h + wave)); } }); }
 fs.writeFileSync(out, JSON.stringify(plants)); const n2 = {}; for (const p of plants) n2[p[0]] = (n2[p[0]] || 0) + 1; console.log(n2, plants.length, fs.statSync(out).size);

@@ -88,7 +88,7 @@ export function plantMaterial(tex, range) {
         #if NUM_DIR_LIGHTS > 0
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) ), 4.0 ) );
         #endif`)
-      .replace('#include <aomap_fragment>', '{ vec3 amb = reflectedLight.indirectDiffuse * ( 0.55 + 1.25 * vPl.x ); reflectedLight.indirectDiffuse = mix( vec3( dot( amb, vec3( 0.3, 0.6, 0.1 ) ) ), amb, 0.8 ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
+      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.0 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
   });
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = (sh) => { uni(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT}`).replace('#include <begin_vertex>', BEGIN); }; d.customProgramCacheKey = () => 'plantingDepth';
@@ -115,7 +115,7 @@ function bedMeshes(beds, mat, scene, lite) {
       for (let b = 0; b < R; b++) {
         const skirt = b - ROWS.length, d = skirt < 0 ? 0.02 + (D - 0.02) * ROWS[b][0] : D + 0.012 + skirt * 0.03, x = r.a[0] + r.u[0] * s + r.n[0] * d, y = r.a[1] + r.u[1] * s + r.n[1] * d, wob = hash1((x * 40) | 0) * 0.012;
         t.o.push(skirt < 0 ? 0 : 0.05 + skirt * 0.13); t.p.push(x, TER.h(x, y) + (skirt < 0 ? 0.048 + (ROWS[b][1] - 0.048) * end + wob * (ROWS[b][0] < 1 ? 1 : 0) : skirt === 0 ? 0.03 : -0.12), -y);
-        let ao = skirt >= 0 ? 0.13 : ROWS[b][0] >= 1 ? 0.5 : 0.62 + 0.38 * Math.min(1, d / 0.6); if (skirt < 0) for (const q of r.near || []) { const e = Math.hypot(q[0] - x, q[1] - y) / q[2]; if (e < 1.35) ao *= 0.42 + 0.58 * Math.max(0, (e - 0.35)); } t.c.push(ao * 1.7, ao * 1.65, ao * 1.6);
+        let ao = skirt >= 0 ? 0.13 : ROWS[b][0] >= 1 ? 0.5 : 0.62 + 0.38 * Math.min(1, d / 0.6); if (skirt < 0) for (const q of r.near || []) { const e = Math.hypot(q[0] - x, q[1] - y) / q[2]; if (e < 1.35) ao *= 0.42 + 0.58 * Math.max(0, (e - 0.35)); } t.c.push(ao * 1.2, ao * 1.2, ao * 1.2);
       } }
     for (let a = 0; a < n; a++) for (let b = 0; b + 1 < R; b++) { const i = v0 + a * R + b, j = i + R; t.i.push(i, i + 1, j, i + 1, j + 1, j); }
   }
@@ -151,7 +151,7 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 }
 
 // ---------------- runtime ----------------
-const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], low: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [12, 32, 90], mum: [11, 30, 120], pansy: [9, 24, 60], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
+const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [12, 32, 90], mum: [11, 30, 120], pansy: [9, 24, 60], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
 const UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
 const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#ffffff', '#f4c8d0', '#ffdcc0', '#e0b0b8'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
@@ -166,7 +166,7 @@ export async function build(ctx) {
 
   const add = (type, x, h, y, m9, sc, col) => { (items[type] || (items[type] = [])).push({ x, h, y, m9, sc, col }); };
   const yaw = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };         // columns of a turn about y
-  const NEAR = { yew: 0.7, round: 0.6, dome: 0.6, viburnum: 0.6, lavender: 0.25, hedge: 0.75, low: 0.5, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, cover: 0.42, pansy: 0.25 }, byBed = new Map();
+  const NEAR = { yew: 0.7, round: 0.6, dome: 0.6, viburnum: 0.6, lavender: 0.25, hedge: 0.75, low: 0.5, tip: 0.42, lowTip: 0.3, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, cover: 0.42, pansy: 0.25 }, byBed = new Map();
   { const grid = new Map(); for (const b of plan.beds) { b.near = []; for (let s = 0; s <= b.len; s += 2) { const x = b.a[0] + b.u[0] * s + b.n[0], y = b.a[1] + b.u[1] * s + b.n[1], k = Math.floor(x / 3) + ',' + Math.floor(y / 3); (grid.get(k) || grid.set(k, new Set()).get(k)).add(b); } }
     for (const [t, x, y, turn, k, long, tint, r] of plan.plants) {
       const pal = TINTS[t]; if (tint > 0 && tint < 4) cc.copy(MUMC[tint]); else if (tint === 5) cc.copy(HOLLY); else if (pal) cc.set(pal[(r * pal.length) | 0]); else cc.set('#ffffff'); const v = 0.9 + 0.2 * ((r * 53) % 1); cc.multiplyScalar(v);
