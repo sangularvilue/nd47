@@ -52,16 +52,28 @@ export function obstacles(data) {
 // Each scheme lays out one run: s along the wall from 0 to len, d out from the wall. put(type, s, d, scale, { stretch, tint, turn, jit })
 const MUM = [1, 2, 3];                                                      // gold, white, deep bronze
 const spaced = (len, step, m, fn) => { const n = Math.max(1, Math.round((len - 2 * m) / step)), g = (len - 2 * m) / n; for (let i = 0; i < n; i++) fn(m + g * (i + 0.5), i, n); };
+// a row as it looks after some years: bushes of different sizes in groups that touch or grow into each other, a gap where one has died, none quite in line
+const HALF = { yew: 0.76, round: 0.65, dome: 0.62, viburnum: 0.7, ball: 0.42 };
+// a hedge's two ends; returns how far in from the end of the run its straight part starts
+function hedgeEnds(type, len, d, rng, put) { if (len < 2.6) return 0.25; const e = 0.52; for (const s of [e, len - e]) put(type, s, d, 0.98 + 0.05 * rng(), { turn: rng() * 0.5 - 0.25 + (s > e ? Math.PI : 0) }); return e; }
+function drift(len, rng, kinds, d, lo, hi, put) {
+  let s = 0.15 + rng() * 0.4, left = 2 + (rng() * 4 | 0), t = kinds[(rng() * kinds.length) | 0], base = rng();
+  while (true) {
+    const k = lo + (hi - lo) * Math.min(1, 0.55 * base + 0.6 * rng()), long = 0.86 + rng() * 0.32, h = HALF[t] * k * long; if (s + 2 * h > len - 0.1) break;
+    put(t, s + h, d + (rng() - 0.5) * 0.24 * HALF[t] - (1 - k) * 0.2, k, { long, turn: t === 'yew' ? (rng() - 0.5) * 0.24 : (rng() - 0.5) * 0.7 + (rng() < 0.5 ? Math.PI : 0) }); s += 2 * h - h * 0.3 * rng();
+    if (--left < 1) { left = 1 + (rng() * 6 | 0); s += HALF[t] * (0.5 + rng() * 2.6); base = rng(); t = kinds[(rng() * kinds.length) | 0]; } else s += rng() < 0.3 ? rng() * 0.45 : 0;
+  }
+}
 const SCHEMES = {
-  // clipped yew loaves with hostas between and in front (as along the walk to the Main Building)
-  loaves({ len, D, put, rng }) {
-    spaced(len, 2.05, 0.35, (s, i) => { put('yew', s, 0.86, 0.95 + rng() * 0.1); });
+  // yews, some clipped to loaves and some let go, with hostas between and in front (as along the walk to the Main Building)
+  loaves({ len, D, put, rng, pick }) {
+    drift(len, rng, pick < 0.45 ? ['yew'] : pick < 0.75 ? ['round', 'round', 'yew'] : ['dome', 'round', 'viburnum'], 0.86, 0.68, 1.16, put);
     if (D < 1.75) return; spaced(len, 0.62, 0.45, (s, i) => { if (Math.floor(i / 5) % 2 || len < 7) put('hosta', s, Math.min(D - 0.42, 1.72) + (rng() - 0.5) * 0.14, 0.85 + rng() * 0.35); else put('cover', s, Math.min(D - 0.4, 1.7), 0.95); });
   },
   // one long hedge, low box balls or a mat of pachysandra in front
   hedge({ len, D, put, rng, pick }) {
-    const n = Math.max(1, Math.round((len - 0.5) / 1.4)), g = (len - 0.5) / n; for (let i = 0; i < n; i++) put('hedge', 0.25 + g * (i + 0.5), 0.72, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
-    if (D < 1.75) return; if (pick < 0.5) spaced(len, 1.02, 0.5, (s) => put('ball', s, 1.58, 0.92 + rng() * 0.14)); else spaced(len, 0.8, 0.4, (s) => put('cover', s, 1.58 + (rng() - 0.5) * 0.1, 1.05));
+    const e = hedgeEnds('tip', len, 0.72, rng, put), n = Math.max(1, Math.round((len - 2 * e) / 1.4)), g = (len - 2 * e) / n; for (let i = 0; i < n; i++) put('hedge', e + g * (i + 0.5), 0.72, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
+    if (D < 1.75) return; if (pick < 0.5) drift(len, rng, ['ball'], 1.56, 0.62, 1.16, put); else spaced(len, 0.8, 0.4, (s) => put('cover', s, 1.58 + (rng() - 0.5) * 0.1, 1.05));
   },
   // mixed border: burning bush, hydrangea, grasses and box in a repeating group
   mixed({ len, D, put, rng }) {
@@ -70,13 +82,13 @@ const SCHEMES = {
       const o = k * g, q = g / G, m = k % 2 ? (s) => o + g - s * q : (s) => o + s * q;
       put('euonymus', m(1.05), 0.95, 0.95 + rng() * 0.18); if (q > 0.55) put('hydrangea', m(2.75), 0.95, 0.95 + rng() * 0.15); if (q > 0.8) put('hydrangea', m(3.95), 0.85, 0.85 + rng() * 0.15);
       if (q > 0.62) for (const [s, d] of [[5.1, 0.75], [5.95, 0.95], [6.8, 0.72]]) put('grass', m(s), d, 0.88 + rng() * 0.2);
-      if (D > 1.7) { for (const s of [2.3, 3.2, 4.1]) put('ball', m(s), 1.62, 0.8 + rng() * 0.1); for (const s of [4.95, 5.5, 6.05, 6.6, 7.15]) put('hosta', m(s), 1.66 + (rng() - 0.5) * 0.12, 0.8 + rng() * 0.3); for (const s of [0.35, 1.05]) put('cover', m(s), 1.7, 0.95); }
+      if (D > 1.7) { for (const s of [2.2, 3.0, 3.75, 4.35]) if (rng() < 0.85) put('ball', m(s + (rng() - 0.5) * 0.3), 1.58 + (rng() - 0.5) * 0.16, 0.6 + rng() * 0.45); for (const s of [4.95, 5.5, 6.05, 6.6, 7.15]) put('hosta', m(s), 1.66 + (rng() - 0.5) * 0.12, 0.8 + rng() * 0.3); for (const s of [0.35, 1.05]) put('cover', m(s), 1.7, 0.95); }
     }
   },
   // newer halls: a drift of feather reed grass behind a low clipped box hedge
   grasses({ len, D, put, rng }) {
     spaced(len, 0.92, 0.35, (s, i) => put('grass', s, 0.72 + (i % 2) * 0.16, 0.86 + rng() * 0.24));
-    if (D < 1.6) return; const n = Math.max(1, Math.round((len - 0.5) / 1.4)), g = (len - 0.5) / n; for (let i = 0; i < n; i++) put('hedge', 0.25 + g * (i + 0.5), 1.5, 0.52, { long: g / 1.4 / 0.52, turn: i % 2 ? Math.PI : 0, tint: 5 });
+    if (D < 1.6) return; const e = hedgeEnds('lowTip', len, 1.5, rng, put), n = Math.max(1, Math.round((len - 2 * e) / 1.4)), g = (len - 2 * e) / n; for (let i = 0; i < n; i++) put('low', e + g * (i + 0.5), 1.5, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
   },
 };
 const schemeOf = (b) => { const h = hash1(b.id | 0); if (b.bt === 'dormitory') return h < 0.4 ? 'loaves' : h < 0.66 ? 'hedge' : 'mixed'; return h < 0.24 ? 'loaves' : h < 0.48 ? 'hedge' : h < 0.74 ? 'mixed' : 'grasses'; };
@@ -135,8 +147,8 @@ export function planBeds(data) {
           const base = Math.atan2(f.u[1], f.u[0]);
           plantRun(run, scheme, rng, (t, s, d, k, o = {}) => {
             if (s < 0.05 || s > len - 0.05) return; const p = P(s, d); for (const q of trunk.at(p[0], p[1])) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.7) return;
-            plants.push([t, p[0], p[1], base + (o.turn ?? (t === 'hedge' || t === 'pansy' || t === 'cover' ? (rng() < 0.5 ? Math.PI : 0) : rng() * 6.283)), k, o.long || 1, o.tint ?? -1, rng()]);
-            if (t === 'hedge' && k > 0.8) { const hw = 0.72 * (o.long || 1); solid.push([P(s - hw, 0), P(s + hw, 0), P(s + hw, d + 0.36), P(s - hw, d + 0.36)]); } else if (t === 'yew') solid.push([P(s - 0.5, 0), P(s + 0.5, 0), P(s + 0.5, d + 0.42), P(s - 0.5, d + 0.42)]);
+            plants.push([t, p[0], p[1], base + (o.turn ?? (t === 'hedge' || t === 'low' || t === 'pansy' || t === 'cover' ? (rng() < 0.5 ? Math.PI : 0) : rng() * 6.283)), k, o.long || 1, o.tint ?? -1, rng()]);
+            if (t === 'hedge' && k > 0.8) { const hw = 0.72 * (o.long || 1); solid.push([P(s - hw, 0), P(s + hw, 0), P(s + hw, d + 0.36), P(s - hw, d + 0.36)]); } else if (HALF[t] > 0.5) { const hw = HALF[t] * k * 0.75; solid.push([P(s - hw, 0), P(s + hw, 0), P(s + hw, d + 0.45 * k), P(s - hw, d + 0.45 * k)]); }
           }, ends);
         }
         i = j + 1;

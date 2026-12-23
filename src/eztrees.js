@@ -20,14 +20,14 @@ const RAMP = {
   sycamore: ['#64793a', '#80833a', '#9c8c3c', '#ab8a40', '#9c7440'],
   locust: ['#73893a', '#a3a036', '#d0b438', '#e0b93a', '#d9ac3c'],
   birch: ['#6a8434', '#97993a', '#cdb03a', '#dcb83e', '#cfa43c'],
-  pine: ['#43592f', '#4a5f34', '#566838'], spruce: ['#33502f', '#3b5735', '#466040'], blue: ['#4f6a62', '#5b776e', '#66827a'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
+  pine: ['#43592f', '#4a5f34', '#566838'], spruce: ['#33502f', '#3b5735', '#466040'], hemlock: ['#26391f', '#2c4224', '#35502b'], blue: ['#4f6a62', '#5b776e', '#66827a'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
 };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
 // named species from the God Quad list -> [shape, ramp, how far turned, spread]
 const SP = {
   maple: ['maple', 'maple', 0.55, 0.3], maplerow: ['maple', 'maple', 0.6, 0.18], redmaple: ['maple', 'red', 0.75, 0.15], oak: ['oak', 'oak', 0.45, 0.3], elm: ['elm', 'elm', 0.5, 0.25], sycamore: ['sycamore', 'sycamore', 0.45, 0.25],
   beech: ['elm', 'elm', 0.7, 0.2], honeylocust: ['locust', 'locust', 0.7, 0.2], tuliptree: ['linden', 'linden', 0.75, 0.2], horsechestnut: ['elm', 'oak', 0.75, 0.2], pear: ['linden', 'red', 0.7, 0.2], callery: ['linden', 'red', 0.12, 0.15], magnolia: ['linden', 'linden', 0.2, 0.15],
-  weepbeech: ['elm', 'maple', 0.6, 0.2], purpleleaf: ['linden', 'purple', 0.5, 0.4], crabapple: ['linden', 'maple', 0.55, 0.3], redbud: ['linden', 'linden', 0.55, 0.3], bluespruce: ['spruce', 'blue', 0.5, 0.5], spruce: ['spruce', 'spruce', 0.5, 0.5], pine: ['pine', 'pine', 0.5, 0.5], dawnredwood: ['spruce', 'sycamore', 0.5, 0.2],
+  hemlock: ['hemlock', 'hemlock', 0.5, 0.4], hemlocklow: ['spruce', 'hemlock', 0.5, 0.4], weepbeech: ['elm', 'maple', 0.6, 0.2], purpleleaf: ['linden', 'purple', 0.5, 0.4], crabapple: ['linden', 'maple', 0.55, 0.3], redbud: ['linden', 'linden', 0.55, 0.3], bluespruce: ['spruce', 'blue', 0.5, 0.5], spruce: ['spruce', 'spruce', 0.5, 0.5], pine: ['pine', 'pine', 0.5, 0.5], dawnredwood: ['spruce', 'sycamore', 0.5, 0.2],
 };
 const LIN = {}; for (const k in RAMP) LIN[k] = RAMP[k].map((h) => { const c = new THREE.Color(h), l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; return c.lerp(new THREE.Color(l, l, l), 0.2); });
 const ramp = (k, t, out) => { const a = LIN[k], x = Math.min(0.9999, Math.max(0, t)) * (a.length - 1), i = x | 0; return out.copy(a[i]).lerp(a[i + 1], x - i); };

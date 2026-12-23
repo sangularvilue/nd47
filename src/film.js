@@ -14,7 +14,7 @@ export const FILM_GLSL = `
         c = inM * max(c, 0.0);
         c = filmCurve(clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0));
         c = pow(max(c, 0.0), vec3(contrast)); float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c = l + saturation * (c - l);
+        c = l + mix(1.0 + (saturation - 1.0) * 0.25, saturation, smoothstep(0.05, 0.35, l)) * (c - l); // shade keeps quiet colours
         c *= mix(vec3(1.0 - warm, 1.0, 1.0 + warm * 1.4), vec3(1.0 + warm, 1.0, 1.0 - warm * 1.3), smoothstep(0.12, 0.62, l));
         return pow(max(outM * c, 0.0), vec3(2.2));
       }`;

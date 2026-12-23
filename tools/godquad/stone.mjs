@@ -18,13 +18,13 @@ function stones(o) { // connected parts, corners welded
 const flat = (c) => { const s = c.hi.map((x, q) => x - c.lo[q]), l = Math.hypot(s[0], s[2]); return s[1] > 0.05 && s[1] < 0.45 && l > 0.6; };
 const out = { v: 1, s: {}, r: {} }, runs = [], rain = [];
 for (const [h, H] of Object.entries(HALLS)) for (const lod of ['hi', 'near', 'far']) {
-  const file = `${h}.${lod}.bin`, all = load(file); let sills = [];
+  const file = `${h}.${lod}.bin`, all = load(file), ground0 = Math.min(...all.map((o) => o.m.lo[1])); let sills = [];
   for (const o of all) { if (o.m.c !== H.c) continue; const { C, of } = stones(o);
-    const is = (c) => (H.col ? c.col === H.col : flat(c) || (H.low && c.hi[1] < H.low && c.lo[2] < 74)); C.forEach((c) => { c.is = is(c); });
+    const is = (c) => (H.col ? c.col === H.col : flat(c) || (H.low && c.hi[1] < H.low && c.lo[2] < 74)); C.forEach((c) => { c.is = is(c); c.plinth = h !== 'Basilica2' && c.hi[1] - c.lo[1] > 0.45 && c.hi[1] - c.lo[1] < 3.2 && Math.hypot(c.hi[0] - c.lo[0], c.hi[2] - c.lo[2]) > 1.6 && c.lo[1] < ground0 + 2.2; });   // plinth: laid in courses
     if (lod === 'hi') sills.push(...C.filter((c) => c.is && flat(c)));
     if (H.stains) continue;
-    const a = runs.length; let last = 0; for (let i = 0; i < o.m.n;) { const c = of[i]; if (!c.is) { i++; continue; } let e = i; while (e < o.m.n && of[e] === c) e++; let s = i - last, n = e - i; while (s > 65535) { runs.push(65535, 0, 0, 0); s -= 65535; }
-      const q = (y) => Math.round((y - o.m.lo[1]) / o.m.s * 65535); runs.push(s, n, q(c.lo[1]), q(c.hi[1])); last = i = e; }
+    const a = runs.length; let last = 0; for (let i = 0; i < o.m.n;) { const c = of[i]; if (!c.is) { i++; continue; } let e = i; while (e < o.m.n && of[e] === c && e - i < 32767) e++; let s = i - last, n = e - i; while (s > 65535) { runs.push(65535, 0, 0, 0); s -= 65535; }
+      const q = (y) => Math.round((y - o.m.lo[1]) / o.m.s * 65535); runs.push(s, n | (c.plinth ? 32768 : 0), q(c.lo[1]), q(c.hi[1])); last = i = e; }
     if (runs.length > a) out.s[file + ':' + o.k] = [o.m.n, a, runs.length - a]; }
   if (lod !== 'hi') continue;
   // rain below each sill: rays across to the wall, only plain brick counts

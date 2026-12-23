@@ -66,7 +66,7 @@ export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {
         vec3 d = normalize(vDir);
         ${env ? `
         vec3 c = skyColor(vec3(d.x, max(d.y, 0.0), d.z), 0.0);
-        c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.25); // shade is cool, not blue
+        c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.1);
         // lawns and walks in sun and shade, darker toward the foot of the trees; the tree line stands about 6 degrees high
         float az = atan(d.x, d.z), side = 0.5 - 0.5 * dot(normalize(d.xz + 1e-5), normalize(uSkySun.xz));
         vec3 ground = mix(vec3(0.050, 0.056, 0.022), vec3(0.085, 0.082, 0.050), smoothstep(-0.25, -0.9, d.y));

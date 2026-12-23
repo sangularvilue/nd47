@@ -14,9 +14,9 @@ xs = (np.arange(W) + .5) / 2 - .5; ys = (np.arange(H) + .5) / 2 - .5
 c = np.clip(xs.astype(int), 0, w - 2); r = np.clip(ys.astype(int), 0, h - 2); tx = np.clip(xs - c, 0, 1)[None]; ty = np.clip(ys - r, 0, 1)[:, None]
 g = (d[np.ix_(r, c)] * (1 - tx) + d[np.ix_(r, c + 1)] * tx) * (1 - ty) + (d[np.ix_(r + 1, c)] * (1 - tx) + d[np.ix_(r + 1, c + 1)] * tx) * ty
 X = np.arange(W) + X0 + .5; Y = np.arange(H) + Y0 + .5
-m = (Y > -7.5) & (Y < 16.5); i, j = int(3 - Y0), int(-104 - X0); fl = g[i, j]
+m = (Y > -8.5) & (Y < 16.5); i, j = int(3 - Y0), int(-104 - X0); fl = g[i, j]; brow = float(g[int(3 - Y0), int(-91 - X0)])
 for yy in np.where(m)[0]:
-    y = Y[yy]; k = (X > -110) & (X < (-91.5 if -3.2 < y < 8.8 else -96)); g[yy, k] = np.minimum(g[yy, k], fl)
+    y = Y[yy]; k = (X > -110) & (X < (-89.5 if -3.6 < y < 10 else -96)); g[yy, k] = np.minimum(g[yy, k], fl)
 # --- what lies on it
 im = Image.new('L', (W, H), CLS['grass']); dr = ImageDraw.Draw(im); q = lambda P: [(x - X0, y - Y0) for x, y in P]
 for a in D['areas']:
@@ -71,6 +71,7 @@ for i, (x, y, hh, con, sp) in enumerate(tr):
     if hh < 2: continue
     gx = g[min(H - 1, max(0, int(y - Y0))), min(W - 1, max(0, int(x - X0)))]; col = (.05, .07, .035) if con else AUT[int(abs(math.sin(i * 12.9898) * 43758.5453) % 1 * 6)]
     C.append((x, y, gx + hh * (.06 if con else .22), gx + hh, hh * (.17 if con else .29), .45 if con else .24, *col))
+C.append((-92.3, 3.2, fl + 4.2, max(brow, fl + 5) + 1.5, 6.2, 2.5, .10, .095, .08))  # the rock over the Grotto's cave: a crown no light gets through
 C = np.array(C, 'f4'); print('crowns', len(C))
 with open(out, 'wb') as f:
     f.write(struct.pack('<6i', W, H, X0, Y0, len(C), 0)); f.write(g.astype('f4').tobytes()); f.write(top.astype('f4').tobytes()); f.write(cls.astype('u1').tobytes()); f.write(N.tobytes()); f.write(C.tobytes())
