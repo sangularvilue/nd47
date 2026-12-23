@@ -60,7 +60,7 @@ export class Field {
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(1, 0, 0), s = new THREE.Vector3();
     for (const it of items) { it.m = new THREE.Matrix4().compose(p.set(it.x, TER.h(it.x, it.y) + (it.z || 0), -it.y), q.setFromAxisAngle(up, it.a || 0).multiply(q2.setFromAxisAngle(ax, it.tilt || 0)), s.setScalar(it.s || 1)); it.c = [...sq(it.tint || '#ffffff'), Math.round((it.k || 0) * 255)]; }
     lods.forEach((g0, l) => { const g = new THREE.InstancedBufferGeometry(); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); const t = new THREE.InstancedBufferAttribute(new Uint8Array(items.length * 4), 4, true); t.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iTint', t);
-      const m = new THREE.InstancedMesh(g, mat || (cloth ? clothMat : solidMat), items.length); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; scene.add(m); this.L.push({ m, t, n: 0 }); });
+      const m = new THREE.InstancedMesh(g, mat || (cloth ? clothMat : solidMat), items.length); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; m.userData.instances = {}; scene.add(m); this.L.push({ m, t, n: 0 }); });
   }
   update(cx, cy) {
     if (!this.L.length) return; for (const b of this.L) b.n = 0;
