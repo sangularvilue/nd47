@@ -83,6 +83,6 @@ let rows = null;
 export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); }
 export const EDIT = { MainBuilding1: (m, v, ix, l) => (rows ? mainBuilding(m, v, ix, l) : ix) };
 export const ADD = {
-  MainBuilding1: (l) => { if (!rows || l > 1) return []; const M = new Mesh(); rows.forEach((r, i) => hood(M, r, l, i + 1)); const S = new Mesh(); shade(S); return [['plain', M.build()], ['brick', S.build()]]; },
+  MainBuilding1: (l) => { if (!rows || l > 1) return []; const C = {}; rows.forEach((r, i) => { const k = Math.round(r[0] / 2600) + (r[1] > -2000 ? 'n' : 's'); hood(C[k] = C[k] || new Mesh(), r, l, i + 1); }); const S = new Mesh(); shade(S); return [...Object.values(C).map((M) => ['plain', M.build()]), ['brick', S.build()]]; },
   LaFortune6: (l) => { if (l > 2) return []; const M = new Mesh(); for (const p of POSTS) post(M, p); return [['brick', M.build()]]; },
 };
