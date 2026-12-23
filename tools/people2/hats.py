@@ -22,7 +22,7 @@ def cap(sk,eye):
     nx,ny=26,6; B=[]
     for a in np.linspace(-1,1,nx+1)*np.radians(50): # the peak: long in the middle, bent down over the sides like a slice of a pipe
         e0=_rim_e(sk,a,rf); r=_pos(sk,np.array([a]),np.array([e0+.012]),np.array([.0058]))[0]; s=a/np.radians(50); L=.084*max(0,1-abs(s)**2.4)**.8
-        for f in np.linspace(0,1,ny+1): x=r[0]+np.sin(a)*L*f*.20; g=min(1,L*f/.045); B.append(np.array([x,r[1]-L*f,r[2]-.09*L*f-.12*(L*f)**2/.08-3.6*x*x*g*(2-g)]))
+        for f in np.linspace(0,1,ny+1): x=r[0]+np.sin(a)*L*f*.20; g=min(1,L*f/.045); B.append(np.array([x,r[1]-L*f,r[2]-.09*L*f-.12*(L*f)**2/.08-2.3*x*x*g*(2-g)]))
     B=np.array(B); k=(np.arange(nx)[:,None]*(ny+1)+np.arange(ny)[None]).ravel(); Q=np.c_[k,k+ny+1,k+ny+2,k+1]; n=xpbd.vnorm(B,Q); 
     if n[:,2].mean()<0: n=-n; Q=Q[:,::-1]
     edge=np.tile(np.r_[np.zeros(ny),1],nx+1); 
