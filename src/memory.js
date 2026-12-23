@@ -15,7 +15,8 @@ function watch(t) { const v = t.version, id = setInterval(() => { if (t.version 
 
 // Still read while playing, so they stay: the God Quad's halls (the Basilica's doors are cut out of them), tree positions (squirrels climb the
 // real trunk), anything animated on the CPU, and whatever sets geometry.userData.keep.
-const reads = (o, m) => o.isSkinnedMesh || o.geometry.userData.keep || o.geometry.morphAttributes.position || m?.wireframe;
+const moves = (g) => Object.values(g.attributes).some((a) => !a.isInstancedBufferAttribute && !a.isInterleavedBufferAttribute && !a.isGLBufferAttribute && a.usage !== THREE.StaticDrawUsage); // refilled while playing, index and all
+const reads = (o, m) => o.isSkinnedMesh || moves(o.geometry) || o.geometry.userData.keep || o.geometry.morphAttributes.position || m?.wireframe;
 
 export async function settle(renderer, scene, camera, { batch = 12e6, maps, onProgress = () => {} } = {}) {
   // ---- textures: the ones in material slots and the ones only shaders know
@@ -33,7 +34,7 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, onPr
     if (t.isDataTexture || t.isDataArrayTexture || t.isData3DTexture) if (size > 200000 && !t.userData.live) { t.source.data = { width: im.width, height: im.height, depth: im.depth, data: null }; for (const m of t.mipmaps) m.data = null; if (test) watch(t); }
     await turn(size);
   }
-  if (maps) maps.B = null; // only its constructor and the texture use it; A answers maps.at()
+  if (maps) maps.B = null; // only builders write it; A stays, the walk tiles around the eye are cut from it while playing
   // ---- geometry: a stand-in with an invisible material makes three upload the buffers and draw nothing
   const stub = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ visible: false })), sc = new THREE.Scene(), done = new Set(); stub.frustumCulled = false; sc.add(stub);
   // every bound three would work out at first sight, before the first release: some geometries share arrays, and an empty array gives NaN
