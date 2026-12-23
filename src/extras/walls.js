@@ -319,13 +319,13 @@ export const edgeWear = (mat, kind, key = '') => patch(mat, 'edge' + kind + key,
       if (px < 0.11 && vEg.x + vEg.y + vEg.z > 0.0) { vec3 q = mod(vGP, 512.0), ds = (1.0 - vEg.xyz) * 32.0; float fine = 1.0 - smoothstep(0.004, 0.012, px), r0 = ${['0.004', '0.015', '0.009'][kind]}, chip = 0.0, lim = r0;
         ${kind === 1 ? 'float c1 = qn(q * 13.0), c2 = qn(q * 43.0); chip = smoothstep(0.60, 0.70, c1 * 0.7 + c2 * 0.3) * fine; r0 *= mix(1.0, 0.65 + 0.7 * c1, fine); lim = r0 * (1.0 + 1.6 * c2);' : ''}
         ${kind === 2 ? 'float row = floor(q.y / 0.0677333), c1 = qh(vec3(row, floor(q.x * 1.3), floor(q.z * 1.3))), c2 = qn(q * 47.0); chip = step(0.72, c1) * smoothstep(0.42, 0.55, c2) * fine; r0 *= mix(1.0, 0.6 + 0.9 * c1, fine); lim = r0 * (1.0 + 2.0 * c2);' : ''}
-        float r = max(r0, 1.3 * px), amp = min(1.0, 1.5 * r0 / r) * (1.0 - smoothstep(0.05, 0.11, px)), near = min(ds.x, min(ds.y, ds.z)); vec3 d = clamp(1.0 - ds / r, 0.0, 1.0) * amp; float w = max(d.x, max(d.y, d.z)), far = smoothstep(0.012, 0.04, px) * (1.0 - smoothstep(0.05, 0.11, px)), worn = smoothstep(0.35, 0.75, qn(q * 1.3));
+        float r = max(r0, 1.3 * px), amp = min(1.0, 1.5 * r0 / r) * (1.0 - smoothstep(0.05, 0.11, px)), near = min(ds.x, min(ds.y, ds.z)); vec3 d = clamp(1.0 - ds / r, 0.0, 1.0) * amp; float w = max(d.x, max(d.y, d.z)), far = smoothstep(0.012, 0.04, px) * (1.0 - smoothstep(0.05, 0.11, px));
         vec3 q1 = cross(ey, normal), q2 = cross(normal, ex); float det = dot(ex, q1), dt = det < 0.0 ? -1.0 : 1.0; ${kind ? 'chip *= 1.0 - smoothstep(lim * 0.75, lim, near); vec3 facet = vec3(qn(q * 27.0 + 3.0), qn(q * 27.0 + 17.0), qn(q * 27.0 + 41.0)) - 0.5;' : ''}
         if (w > 0.0 && vEg.w < 0.5) { vec3 t = d * 0.707 / sqrt(1.0 - 0.5 * d * d), b = vec3(0.0);   // vEg grows towards the edge
           if (d.x > 0.0) b += normalize((q1 * gx.x + q2 * gy.x) * dt + 1e-12) * t.x; if (d.y > 0.0) b += normalize((q1 * gx.y + q2 * gy.y) * dt + 1e-12) * t.y; if (d.z > 0.0) b += normalize((q1 * gx.z + q2 * gy.z) * dt + 1e-12) * t.z;
           normal = normalize(normal - b); }
         ${kind ? 'normal = normalize(normal + mat3(viewMatrix) * facet * 0.85 * chip);' : ''}
-        ${kind ? 'w = mix(w, clamp(1.0 - near / max(0.035, 1.3 * px), 0.0, 1.0) * min(1.0, 0.055 / px) * worn, far);' : ''}   // from afar: lengths of edge weathered pale, others not, so no line runs ruler straight
+        ${kind ? 'if (far > 0.0) { float s = clamp((qn(q * 1.1) * 0.65 + qn(q * 3.3 + 40.0) * 0.35 - 0.5) * 3.6, -1.0, 1.0); w *= 1.0 - far; diffuseColor.rgb *= 1.0 + far * (1.0 - smoothstep(0.3, 1.0, near / max(' + (kind === 1 ? '0.085' : '0.05') + ', 1.6 * px))) * min(1.0, 0.09 / px) * (s < 0.0 ? s * ' + (kind === 1 ? '0.50' : '0.30') + ' : s * 0.22); }' : ''}   // from afar: lengths of edge sooty, others bleached, so no line runs ruler straight
         diffuseColor.rgb *= (1.0 + w * ${['0.10', '0.26', '0.12'][kind]}) * ${kind ? '(1.0 + ' + (kind === 1 ? '0.34' : '0.26') + ' * chip)' : '1.0'};
       } }
       #include <emissivemap_fragment>`);

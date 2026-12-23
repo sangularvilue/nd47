@@ -272,7 +272,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
       if (it.pair) { it.pair[0].visible = d < 60; it.pair[1].visible = d >= 60; continue; }
       const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < T[1] ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
       for (const l of [0, 1]) {
-        if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => loadEdges(p, l ? it.n + '.near' : it.n)).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
+        if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => lite ? p : loadEdges(p, l ? it.n + '.near' : it.n)).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
         if (it.lv[l] && d > T[l] * 3 + 60) { free(it.lv[l]); it.lv[l] = null; }
       }
       let show = want; while (show < 2 && !it.lv[show]) show++;
