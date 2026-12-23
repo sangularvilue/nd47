@@ -59,13 +59,16 @@ export function buildHud(data, L) {
     cg.globalAlpha = 1; cg.fillStyle = '#fff'; cg.beginPath(); cg.moveTo(w / 2, 39); cg.lineTo(w / 2 - 5, 46); cg.lineTo(w / 2 + 5, 46); cg.fill();
   }
   let lastNear = null;
+  // The minimap draws from a small cut-out round the player. Drawing the whole campus canvas every frame made the browser copy all of it each time.
+  const ZOOM = 1.6, SLACK = 60, patch = document.createElement('canvas'), ng = patch.getContext('2d'); patch.width = patch.height = Math.ceil(mini.width / ZOOM) + 2 * SLACK; let cutX = 1e9, cutY = 0;
+  function cut(mx, my) { if (Math.abs(mx - cutX) < SLACK && Math.abs(my - cutY) < SLACK) return; cutX = Math.round(mx); cutY = Math.round(my); ng.clearRect(0, 0, patch.width, patch.height); ng.drawImage(cv, patch.width / 2 - cutX, patch.height / 2 - cutY); }
   function update(dt, px, py, heading, mode) {
     drawCompass(px, py, heading);
     // minimap (rotates with camera heading)
-    const R = mini.width / 2, zoom = 1.6, [mx, my] = tx([px, py]), c = Math.cos(heading), sn = Math.sin(heading);
-    mg.save(); mg.clearRect(0, 0, mini.width, mini.height);
+    const R = mini.width / 2, zoom = ZOOM, [mx, my] = tx([px, py]), c = Math.cos(heading), sn = Math.sin(heading);
+    cut(mx, my); mg.save(); mg.clearRect(0, 0, mini.width, mini.height);
     mg.beginPath(); mg.arc(R, R, R - 4, 0, 7); mg.clip(); mg.fillStyle = '#23292b'; mg.fill();
-    mg.translate(R, R); mg.rotate(heading); mg.scale(zoom, zoom); mg.drawImage(cv, -mx, -my); mg.restore();
+    mg.translate(R, R); mg.rotate(heading); mg.scale(zoom, zoom); mg.drawImage(patch, cutX - patch.width / 2 - mx, cutY - patch.height / 2 - my); mg.restore();
     // field of view
     const cone = mg.createRadialGradient(R, R, 0, R, R, R * 0.62); cone.addColorStop(0, 'rgba(255,255,255,0.34)'); cone.addColorStop(1, 'rgba(255,255,255,0)');
     mg.fillStyle = cone; mg.beginPath(); mg.moveTo(R, R); mg.arc(R, R, R * 0.62, -Math.PI / 2 - 0.62, -Math.PI / 2 + 0.62); mg.fill();
