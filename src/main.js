@@ -24,6 +24,8 @@ import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
 import { prepareGodQuad, buildGodQuad } from './godquad.js';
 import { buildPeople } from './people.js';
+import { loadCars } from './cars.js';
+import { loadGear } from './gear.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
@@ -83,7 +85,7 @@ let yaw = 0, pitch = 0.18, camDist = 4.6;
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [], extras = null;
+let world, L, people, props, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [], extras = null;
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
@@ -174,10 +176,20 @@ async function init() {
   status('Dressing the crowd (Rocketbox avatars)…'); await tick();
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
   status('Filling the lots for kickoff…'); await tick();
-  people = buildPeople(data, world, L, scene, kit, quality === 'ultra' ? { near: 140, nearR: 60, farTris: 1100 } : quality === 'high' ? (LITE ? { lite: true, near: 40, nearR: 35, farTris: 450, farMax: 2500, density: 0.45 } : { near: 90, nearR: 45, farTris: 800 }) : { near: 40, nearR: 30, farTris: 400 });
+  const [carKit, gear] = await Promise.all([loadCars(LITE), loadGear().catch((e) => { console.warn(e); return null; })]);
+  footPts = [];
+  for (const r of data.roads) if (r.f && r.w >= 2) for (let i = 0; i + 1 < r.p.length; i++) {
+    const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+    for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
+  }
+  const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]); // arrival points stay clear
+  people = buildPeople(data, world, L, scene, kit, LITE
+    ? { keep, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+    : { keep, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
+      crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();
-  buildProps(data, scene);
+  props = buildProps(data, scene, gear, { lite: LITE, quality });
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
   for (const b of data.beds || []) world.maps.bed(b);
   grass = quality === 'low' ? null : buildGrass(scene, world.maps, LITE ? 'lite' : quality); if (grass) world.mirrorHide.push(grass.mesh);
@@ -212,11 +224,6 @@ async function init() {
   renderer.compile(scene, camera);
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
-  footPts = [];
-  for (const r of data.roads) if (r.f && r.w >= 2) for (let i = 0; i + 1 < r.p.length; i++) {
-    const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
-    for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
-  }
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
   for (const b of $('spawns').querySelectorAll('button')) b.addEventListener('click', () => { spawnAt(+b.dataset.i); setMode('play'); try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
   $('loading').classList.add('hidden');
@@ -371,8 +378,8 @@ function loop(now) {
   { const rm = mode !== 'drone' ? room() : null, inside = rm != null || (player.level != null && mode !== 'drone'), o = OUTDOORS;
     hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
     post.setLook({ exposure: rm ? rm.exposure ?? 0.9 : inside ? (player.level <= 2 ? 1.0 : 0.8) : o.exposure, density: inside ? 0 : o.density, outdoors: !inside }); }
-  if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt); else animateAgent(agent, player.speed, dt);
-  people.update(dt, camera.position);
+  if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt, player.h); else animateAgent(agent, player.speed, dt);
+  people.update(dt, camera.position, player); props?.update(camera.position.x, -camera.position.z);
   if (world.water) world.water.material.uniforms.time.value += dt;
   if (world.pool) world.pool.material.uniforms.time.value += dt * 0.6;
   world.updateGround(camera.position);
