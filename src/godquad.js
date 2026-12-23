@@ -228,16 +228,26 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   };
   const matOf = (c) => mats[c] || (mats[c] = mk(c));
   const root = new THREE.Group(); root.name = 'godquad'; root.userData.matOf = matOf; scene.add(root);
+  // sends a mesh to the graphics card as soon as it is made (one triangle into a single pixel), or a whole level, up to 80 MB, would go up in the frame that first shows it
+  const up = { s: new THREE.Scene(), c: new THREE.Camera(), t: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), m: new THREE.MeshBasicMaterial() };
+  const upload = (me) => {
+    const g = me.geometry, n = g.drawRange.count, o = new THREE.Mesh(g, up.m), was = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel(); o.frustumCulled = false;
+    up.s.add(o); g.setDrawRange(0, 3); renderer.setRenderTarget(up.t); renderer.render(up.s, up.c); renderer.setRenderTarget(was, face, mip); g.setDrawRange(0, n); up.s.remove(o);
+  };
   const EDITS = { ...EDIT, Basilica2: carve, site: (m, v, ix) => (m.c === 'gran' ? noBoulder(m, v, ix) : ix) };
   const build = async (p, list, { cast = true } = {}) => {
-    const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = (m, v, ix) => { const k = EDITS[hall] ? EDITS[hall](m, v, ix, level(m)) : ix; ironOut(m, v); return k; }; let t0 = performance.now();
+    const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = (m, v, ix) => { const k = EDITS[hall] ? EDITS[hall](m, v, ix, level(m)) : ix; ironOut(m, v); return k; };
+    let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); } };
     for (let m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
       const geo = geometry(p, m, edit); if (!geo) continue; m = geo.userData.m;
-      for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); }
-      if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
+      for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); upload(me); }
+      await rest();
     }
-    if (list.length && ADD[hall]) for (const [c, geo] of ADD[hall](level(list[0]))) { const me = new THREE.Mesh(geo, await matOf(c)); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); }
+    if (list.length && ADD[hall]) for (const q of ADD[hall](level(list[0]))) {
+      if (q) { const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); }
+      await rest();
+    }
     root.add(g); return g;
   };
   const free = (g) => { root.remove(g); g.traverse((o) => o.geometry?.dispose()); }; // other modules hang groups in here (the Basilica's cut portal)

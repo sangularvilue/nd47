@@ -1,5 +1,5 @@
 // Corrections to the baked halls of God Quad, applied as each level of detail arrives (godquad.js), so a hall that was let go and comes back is corrected again.
-// EDIT[hall](mesh, packed vertices, indices, level) -> indices that stay (colours may change in place); ADD[hall](level) -> [[material, geometry], ...] in campus space.
+// EDIT[hall](mesh, packed vertices, indices, level) -> indices that stay (colours may change in place); ADD[hall](level) yields [material, geometry] in campus space, or nothing where the caller may take a break.
 // Main Building: painted pointed hoods with one clean mitre in place of the baked ones (assets/godquad/hoods.json: place, facing and arch of every window, buried ones left out),
 //   no dark bands between them, window casings in the tan of the sashes instead of black, worn treads on the iron side stairs. LaFortune: the notch in two corner pilasters filled.
 import * as THREE from 'three';
@@ -32,9 +32,22 @@ function mainBuilding(m, v, ix, l) {
 }
 
 // ---- geometry with the attributes of the baked meshes
-class Mesh { constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.r = []; }
-  tri(P, N, U, c, r) { for (let i = 0; i < 3; i++) { this.p.push(...P[i]); this.n.push(...N[i]); this.u.push(...U[i]); this.c.push(...c); this.r.push(r); } }
-  build() { const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('aRough', f(this.r, 1)); g.setAttribute('aMetal', f(new Float32Array(this.r.length), 1)); g.setIndex([...this.r.keys()]); return g; } }
+// (positions and uv as floats, normal, colour and roughness in bytes), four corners a quad; written into growing buffers
+class Mesh {
+  constructor() { this.n = 0; this.f = new Float32Array(5 * 1024); this.b = new Uint8Array(8 * 1024); this.i = []; }
+  at(p, n, u, c, r) {
+    const k = this.n++; if (k * 5 >= this.f.length) { const f = new Float32Array(this.f.length * 2), b = new Uint8Array(this.b.length * 2); f.set(this.f); b.set(this.b); this.f = f; this.b = b; }
+    this.f.set([p[0], p[1], p[2], u[0], u[1]], k * 5); const o = k * 8, B = this.b; for (let q = 0; q < 3; q++) { B[o + q] = Math.round(n[q] * 127) & 255; B[o + 4 + q] = Math.round(c[q] * 255); } B[o + 7] = Math.round(r * 255); return k;
+  }
+  tri(P, N, U, c, r) { for (let i = 0; i < 3; i++) this.i.push(this.at(P[i], N[i], U[i], c, r)); }
+  quad(P, N, U, c, r, flip) { const k = this.n; for (let i = 0; i < 4; i++) this.at(P[i], N[i], U[i], c, r); if (flip) this.i.push(k, k + 2, k + 1, k, k + 3, k + 2); else this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  build() {
+    const g = new THREE.BufferGeometry(), f = new THREE.InterleavedBuffer(this.f.slice(0, this.n * 5), 5), b = this.b.slice(0, this.n * 8), s8 = new THREE.InterleavedBuffer(new Int8Array(this.n * 4), 4), u8 = new THREE.InterleavedBuffer(new Uint8Array(this.n * 4), 4), A = (q, n, o, t) => new THREE.InterleavedBufferAttribute(q, n, o, t);
+    const w = new Uint32Array(b.buffer), a = new Uint32Array(s8.array.buffer), c = new Uint32Array(u8.array.buffer); for (let i = 0; i < this.n; i++) { a[i] = w[i * 2]; c[i] = w[i * 2 + 1]; }
+    g.setAttribute('position', A(f, 3, 0)); g.setAttribute('uv', A(f, 2, 3)); g.setAttribute('normal', A(s8, 3, 0, true)); g.setAttribute('color', A(u8, 3, 0, true)); g.setAttribute('aRough', A(u8, 1, 3, true)); g.setAttribute('aMetal', A(s8, 1, 3, true));
+    g.setIndex(new THREE.BufferAttribute(this.n < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i), 1)); return g;
+  }
+}
 const root = (c) => c.map((x) => Math.sqrt(x / 4));
 
 // half of a two-centred arch from the springing to the point, or the straight leg below it: [x, y] at t = 0..1 (x > 0)
@@ -52,7 +65,7 @@ function hood(M, row, lod, seed) {
     const along = (i, j) => sub(P[Math.min(m - 1, i + 1)][j], P[Math.max(0, i - 1)][j]), N = (i, j) => cr(sub(P[i][j + 1], P[i][j]), along(i, j)).map((k) => -s * k); // smooth along the arch, crisp across it
     for (let i = 0; i + 1 < m; i++) for (let j = 0; j + 1 < pr.length; j++) {
       const q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], na = N(i, j), nb = N(i + 1, j), nn = [na, nb, nb, na].map((k) => dir(...k)), W4 = q.map((k) => world(...k)), uv = q.map((k) => [k[0], k[1]]);
-      for (const t of s > 0 ? [[0, 1, 2], [0, 2, 3]] : [[0, 2, 1], [0, 3, 2]]) M.tri(t.map((k) => W4[k]), t.map((k) => nn[k]), t.map((k) => uv[k]), col, 0.5);
+      M.quad(W4, nn, uv, col, 0.5, s < 0);
     }
   }
   if (!lod) { // a small leaf carved in the spandrel
@@ -83,6 +96,9 @@ let rows = null;
 export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); }
 export const EDIT = { MainBuilding1: (m, v, ix, l) => (rows ? mainBuilding(m, v, ix, l) : ix) };
 export const ADD = {
-  MainBuilding1: (l) => { if (!rows || l > 1) return []; const C = {}; rows.forEach((r, i) => { const k = Math.round(r[0] / 2600) + (r[1] > -2000 ? 'n' : 's'); hood(C[k] = C[k] || new Mesh(), r, l, i + 1); }); const S = new Mesh(); shade(S); return [...Object.values(C).map((M) => ['plain', M.build()]), ['brick', S.build()]]; },
-  LaFortune6: (l) => { if (l > 2) return []; const M = new Mesh(); for (const p of POSTS) post(M, p); return [['brick', M.build()]]; },
+  *MainBuilding1(l) {
+    if (!rows || l > 1) return; const C = {}; for (const [i, r] of rows.entries()) { const k = Math.round(r[0] / 2600) + (r[1] > -2000 ? 'n' : 's'); hood(C[k] = C[k] || new Mesh(), r, l, i + 1); yield; }
+    for (const M of Object.values(C)) yield ['plain', M.build()]; const S = new Mesh(); shade(S); yield ['brick', S.build()];
+  },
+  *LaFortune6(l) { if (l > 2) return; const M = new Mesh(); for (const p of POSTS) post(M, p); yield ['brick', M.build()]; },
 };
