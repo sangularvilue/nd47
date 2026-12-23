@@ -35,9 +35,10 @@ export function grade(t) {
   if (t.corby) return; t.corby = true; const cs = t.cs, [cx, cy] = toSite(-8, 8);
   for (let r = 0; r < t.H; r++) { const y = t.y0 + (r + 0.5) * cs; if (Math.abs(y - cy) > 48) continue;
     for (let c = 0; c < t.W; c++) { const x = t.x0 + (c + 0.5) * cs; if (Math.abs(x - cx) > 58) continue; const [a, b] = toHall(x, y), i = r * t.W + c, was = t.d[i]; let d = was; const mix = (h, k) => { d += (h - d) * Math.max(0, Math.min(1, k)); };
-      if (a > -46 && a < 34) mix(ZERO - 0.16, sm(-17, -5.5, b) * (1 - sm(12, 15, b)) * sm(-46, -35, a) * (1 - sm(25.8, 33, a)) * (a < -31.5 && b > wallAt(a) - 0.2 ? 0 : 1));   // front lawn and the terrace beside the tower
-      if (a < -27.5 && a > -48 && b > Math.max(-4, wallAt(a) - 0.2)) mix(ZERO + B - 0.08, sm(-48, -43, a) * (1 - sm(30, 36, b)));                                                   // drive and west court
+      if (a > -46 && a < 34) mix(ZERO - 0.16, sm(-17, -5.5, b) * (1 - sm(12, 15, b)) * sm(-46, -35, a) * (1 - sm(25.8, 33, a)) * (a < -31.5 && b > wallAt(a) - 1.1 ? 0 : 1));   // front lawn and the terrace beside the tower
+      if (a < -27.5 && a > -48 && b > Math.max(-4, wallAt(a) - 1.1)) mix(ZERO + B - 0.08, sm(-48, -43, a) * (1 - sm(30, 36, b)));                                                   // drive and west court
       if (a >= -27.5 && a < -8 && b > 24) mix(ZERO + B - 0.08, (1 - sm(31, 37, b)) * (1 - sm(-13, -8.5, a)));                                                     // along the north end of the west wing
+      if (a >= -27.5 && a < -16.6 && b > 5 && b <= 26) d = ZERO + B - 0.4;                                                                                   // under the hall, so that nothing slopes up to its walls
       if (b > 14.6 && b < 27 && a > 48 && a < 53) mix(Math.min(was, -0.35), 1);
       t.d[i] = d; } }
 }
@@ -62,3 +63,6 @@ export function prepareCorby(data) {
   data.barriers = data.barriers.filter((q) => !(Math.hypot(q.p[0][0] + 147.1, q.p[0][1] + 67.1) < 0.6));
 }
 export const ground = (x, y) => TER.h(...toSite(x, y)) - ZERO; // height of the lawn over the first floor
+// height of the terrace beside its wall, and of the paved strip behind the wall (2.4 m wide): null elsewhere
+export const terraceTop = (p) => Math.min(-0.04, ground(p[0] + 0.5, p[1] - 3.6) + 0.05);
+export function terraceAt(x, y) { for (let i = 0; i + 1 < TERRACE.length; i++) { const A = TERRACE[i], C = TERRACE[i + 1], l = Math.hypot(C[0] - A[0], C[1] - A[1]), u = [(C[0] - A[0]) / l, (C[1] - A[1]) / l], t = (x - A[0]) * u[0] + (y - A[1]) * u[1], d = -(x - A[0]) * u[1] + (y - A[1]) * u[0]; if (t >= -0.3 && t <= l + 0.3 && d >= 0 && d < 2.4) return terraceTop(A) + (terraceTop(C) - terraceTop(A)) * Math.max(0, Math.min(1, t / l)); } return null; }

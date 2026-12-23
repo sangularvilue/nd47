@@ -1,7 +1,7 @@
 // Corby Hall (rebuilt 2018 to 2020) and the low wing that joins it to the Basilica. Dimensions and their sources: corby/plan.js; shapes: corby/hall.js.
 // Three levels of detail. The far one is built with the campus; the others when somebody comes near, a few milliseconds a frame.
 import * as THREE from 'three';
-import { ID, LINK, ZERO, RING, WING_RING, PORCH, TERRACE, DOORS, toSite, dirSite, toHall, prepareCorby, grade } from './corby/plan.js';
+import { ID, LINK, ZERO, RING, WING_RING, PORCH, TERRACE, DOORS, toSite, dirSite, toHall, prepareCorby, grade, terraceAt } from './corby/plan.js';
 import { LIFT, pack, UNITS, windowUnit, doorUnit, balusterUnit, rockerUnit, armchairUnit } from './corby/kit.js';
 import { buildHall } from './corby/hall.js';
 import { dressSite } from './corby/site.js';
@@ -46,6 +46,7 @@ export async function build(ctx) {
   ctx.colliders.push({ low: true, segs: seg([[-29.5, 20.4], [-32.0, 20.4], [-32.0, 17.3], [-32.0, 10.6], [-29.5, 10.6]]) }, { low: true, segs: seg(TERRACE) });
   const c = [p.x0, p.x1].flatMap((x) => [p.y0 - 0.05, p.y1].map((y) => toSite(x, y))), xs = c.map((q) => q[0]), ys = c.map((q) => q[1]);
   engine?.addGround({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), h: (x, y) => { const [a, b] = toHall(x, y); return a > p.x0 && a < p.x1 && b > p.y0 - 0.05 && b < p.y1 ? ZERO : null; } });
+  { const c = TERRACE.map((q) => toSite(...q)); engine?.addGround({ x0: Math.min(...c.map((q) => q[0])) - 3, x1: Math.max(...c.map((q) => q[0])) + 3, y0: Math.min(...c.map((q) => q[1])) - 3, y1: Math.max(...c.map((q) => q[1])) + 1, h: (x, y) => { const h = terraceAt(...toHall(x, y)); return h == null ? null : ZERO + h; } }); }
   for (const [x, y, nx, ny] of DOORS) engine?.registerDoor({ x: toSite(x, y)[0], y: toSite(x, y)[1], out: dirSite(nx, ny), width: 1.9, height: 2.3, leaves: [], locked: true, wallGap: false });
 
   // --- levels by distance to the outline; whoever arrives by a jump gets the finished hall at once
