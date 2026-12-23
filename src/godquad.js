@@ -9,7 +9,8 @@ import { brickSkin as wallBrick, stoneAge, sandSkin, edgeWear, rainStains, loadW
 import { roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
-import { carve } from './extras/doors/basilica_carve.js';
+import { carve, bayRain } from './extras/doors/basilica_carve.js';
+import { EDIT, ADD, ironOut, loadHallFixes } from './extras/doors/halls.js';
 
 const DIR = 'assets/godquad/';
 const TH = 0.0412241, A0 = [19.4, -28.5], CS = Math.cos(TH), SN = Math.sin(TH), REG = [-128, -125, 168, 290];
@@ -85,10 +86,10 @@ async function loadStone() {
   stone = { ...JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, h))), runs: new Uint16Array(b, 8 + h, n / 2), rain: new Float32Array(b, 8 + h + n) };
 }
 // Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone, the roughness the height of a coursed plinth over 4 m (0: a single stone). Gives back the flags, or null
-function sandstone(p, m, v) {
-  const s = stone?.s[p.name + ':' + p.m.indexOf(m)]; if (!s || s[0] !== m.n) return null;
+function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose numbers the runs refer to
+  const s = stone?.s[p.name + ':' + p.m.indexOf(m0)]; if (!s || s[0] !== m.n) return null;
   const R = stone.runs, u = new Uint16Array(v.buffer), f = new Uint8Array(m.n); let i = 0;
-  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
+  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const y0 = (y) => (y / 65535 * m0.s + m0.lo[1] - m.lo[1]) / m.s * 65535, lo = y0(R[k + 2]), d = Math.max(1, y0(R[k + 3]) - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
   if (p.name.startsWith('Basilica2')) { // the plinth: the bake has a long splay from 0.15 m up; the real one stands upright to a short bevel
     const q = m.s / 65535, n8 = new Int8Array(v.buffer), z74 = (74 - m.lo[2]) / q;
     for (let j = 0; j < m.n; j++) { if (!f[j] || u[j * 10 + 2] > z74) continue; const y = m.lo[1] + u[j * 10 + 1] * q; if (y < 0.1 || y > 0.8) continue;
@@ -123,14 +124,15 @@ function arrises(m, v, ix, bits, src, sf) {
     for (let k = 0; k < 3; k++) { const i = ix[t * 3 + k] * 4; if (b & 8) ed[i + 3] = 65535; for (let j = 0; j < 3; j++) if (b >> j & 1) ed[i + j] = Math.round((1 - Math.min(31, (k === (j + 2) % 3 ? h[j] : 0)) / 32) * 65535); } }
   return { n: next, v: new Uint8Array(w.buffer), ed, sf: f };
 }
-function geometry(p, m, edit = null) {
-  let v = new Uint8Array(m.n * 20), ix = new Uint8Array(m.i * 4), n = m.n, ed = null, src = null; const bits = p.edges?.get(m);
+function geometry(p, m0, edit = null) {
+  const m = { ...m0 }; // own copy: an edit may change the range of the packed numbers
+  let v = new Uint8Array(m.n * 20), ix = new Uint8Array(m.i * 4), n = m.n, ed = null, src = null; const bits = p.edges?.get(m0);
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
   if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null;
     if (bits) { const o = new Uint32Array(ix.buffer); src = new Uint32Array(k.length / 3); for (let t = 0, s = 0; t < src.length; t++, s++) { while (o[s * 3] !== k[t * 3] || o[s * 3 + 1] !== k[t * 3 + 1] || o[s * 3 + 2] !== k[t * 3 + 2]) if (++s * 3 >= o.length) { src = null; break; } if (!src) break; src[t] = s; } }
     ix = new Uint8Array(k.slice().buffer); }
-  hue(p, m, v); let sand = null, sf = sandstone(p, m, v);
+  hue(p, m, v); let sand = null, sf = sandstone(p, m, v, m0);
   if (bits && (!edit || src)) { const a = new Uint32Array(ix.buffer), e = arrises(m, v, a, bits, src, sf); ({ n, v, ed, sf } = e); }
   if (sf) { const a = new Uint32Array(ix.buffer), r = []; sand = []; for (let i = 0; i < a.length; i += 3) (sf[a[i]] ? sand : r).push(a[i], a[i + 1], a[i + 2]); ix = new Uint8Array(new Uint32Array(r).buffer); }
   // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
@@ -141,7 +143,7 @@ function geometry(p, m, edit = null) {
   g.setAttribute('color', I(u8, 3, 0)); g.setAttribute('aRough', I(u8, 1, 3));
   const s = new Uint16Array(v.buffer), uv = new Float32Array(n * 2), k = m.us / 65535;
   for (let i = 0; i < n; i++) { uv[i * 2] = m.u[0] + s[i * 10 + 6] * k; uv[i * 2 + 1] = m.u[1] + s[i * 10 + 7] * k; }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (ed) g.setAttribute('aEg', new THREE.BufferAttribute(ed, 4, true));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.userData.m = m; if (ed) g.setAttribute('aEg', new THREE.BufferAttribute(ed, 4, true));
   const idx = new Uint32Array(ix.buffer); g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(idx) : idx, 1));
   const e = [0, 1, 2].map((q) => (m.h[q] - m.lo[q]) / m.s);
   g.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(...e)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
@@ -153,12 +155,12 @@ function geometry(p, m, edit = null) {
 function basePatch(mat, key, weather) {
   return patch(mat, 'gq' + key, (sh) => {
     sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; sh.uniforms.uWeather = { value: new THREE.Vector3(...weather) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough, aMetal; varying vec2 vRM; varying vec3 vGP, vGN;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRough, aMetal, aFade; varying vec2 vRM; varying vec3 vGP, vGN; flat varying float vFade;')
       .replace('#include <color_vertex>', `vColor = color * color * 4.0;
         #ifdef USE_INSTANCING_COLOR
           vColor *= instanceColor;
         #endif
-        vRM = vec2(aRough, aMetal);`)
+        vRM = vec2(aRough, aMetal); vFade = aFade;`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         #ifdef USE_INSTANCING
           vGP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
@@ -167,10 +169,12 @@ function basePatch(mat, key, weather) {
         #endif
         vGN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vRM; varying vec3 vGP, vGN; uniform vec3 uWeather; uniform sampler2D uTerr; uniform vec4 uTB;
+      varying vec2 vRM; varying vec3 vGP, vGN; flat varying float vFade; uniform vec3 uWeather; uniform sampler2D uTerr; uniform vec4 uTB;
       float qh(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
       float qn(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f);
         return mix(mix(mix(qh(i), qh(i + vec3(1,0,0)), f.x), mix(qh(i + vec3(0,1,0)), qh(i + vec3(1,1,0)), f.x), f.y), mix(mix(qh(i + vec3(0,0,1)), qh(i + vec3(1,0,1)), f.x), mix(qh(i + vec3(0,1,1)), qh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <clipping_planes_fragment>', `if (vFade != 0.0) { float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vFade > 0.0 ? dz >= vFade : dz < -vFade) discard; } // see dissolve()
+      #include <clipping_planes_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       if (uWeather.x + uWeather.y > 0.0) {
         // broad patches, rain streaks down the wall, damp and grime above grade
@@ -198,10 +202,21 @@ function hallGlass(mat, c, stained) {
   });
 }
 
+// Two levels of a hall cross-fade by dissolve: the new one shows f of its pixels, the old one the others. The meshes have no aFade attribute, so the shader reads the
+// constant that is set here for the length of one draw; it is 0 (whole) for everything else.
+function dissolve(g, f) {
+  g.traverse((o) => {
+    if (!o.isMesh) return; if (o.userData.cast === undefined) o.userData.cast = o.castShadow; o.castShadow = f >= 0 && o.userData.cast;
+    if (f === 0) { delete o.onBeforeRender; delete o.onAfterRender; return; }
+    const at = (r, m) => r.properties.get(m).currentProgram?.getAttributes().aFade?.location;
+    o.onBeforeRender = (r, s, c, q, m) => { const l = at(r, m); if (l !== undefined) r.getContext().vertexAttrib1f(l, f); }; o.onAfterRender = (r, s, c, q, m) => { const l = at(r, m); if (l !== undefined) r.getContext().vertexAttrib1f(l, 0); };
+  });
+}
+
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
-  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick']), stone || loadStone().catch(() => null)]);
+  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick']), stone || loadStone().catch(() => null), loadHallFixes(DIR)]);
   const mk = async (c) => {
     const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
@@ -224,14 +239,16 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   };
   const matOf = (c) => mats[c] || (mats[c] = mk(c));
   const root = new THREE.Group(); root.name = 'godquad'; root.userData.matOf = matOf; scene.add(root);
+  const EDITS = { ...EDIT, Basilica2: carve, site: (m, v, ix) => (m.c === 'gran' ? noBoulder(m, v, ix) : ix) };
   const build = async (p, list, { cast = true } = {}) => {
-    const g = new THREE.Group(); let t0 = performance.now();
-    for (const m of list) {
+    const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = (m, v, ix) => { const k = EDITS[hall] ? EDITS[hall](m, v, ix, level(m)) : ix; ironOut(m, v); return k; }; let t0 = performance.now();
+    for (let m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
-      const geo = geometry(p, m, p.name.startsWith('Basilica2') ? carve : p.name.startsWith('site') && m.c === 'gran' ? noBoulder : null); if (!geo) continue;
+      const geo = geometry(p, m, edit); if (!geo) continue; m = geo.userData.m;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); }
       if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     }
+    if (list.length && ADD[hall]) for (const [c, geo] of ADD[hall](level(list[0]))) { const me = new THREE.Mesh(geo, await matOf(c)); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); }
     root.add(g); return g;
   };
   const free = (g) => { root.remove(g); g.traverse((o) => o.geometry?.dispose()); }; // other modules hang groups in here (the Basilica's cut portal)
@@ -243,7 +260,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     const box = new THREE.Box3(); for (const m of p.m) if (m.l === 2) { box.expandByPoint(new THREE.Vector3(...m.lo)); box.expandByPoint(new THREE.Vector3(...m.h)); }
     items.push({ n, box, lv: [null, null, g2, g3], busy: [0, 0] });
   }));
-  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
+  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(n === 'Basilica2' ? bayRain(stone.rain.slice(a * 6, (a + k) * 6)) : stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
   const sf = await loadPack('site.far.bin'), site = { near: null, far: await build(sf, sf.m), busy: 0 };
   // the beds are planted by extras/planting.js, from the places in assets/planting/quad.json
   // --- sculpture: the Sacred Heart scan, Our Lady on the Dome, St Edward on his pedestal
@@ -254,19 +271,23 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   put(robedFigure(gold, { height: 4.9, crown: true, arms: 'open' }), -0.4, -33.1, 56.05 + 0.2 + 0.95);
   put(robedFigure(bronze, { height: 2.2, arms: 'model', veil: false }), 64.75, -32.7, 1.7 + 0.09 + 0.84);
 
-  const T = [22 * K, 95 * K, 430 * K], P = new THREE.Vector3(); let acc = 1;
+  const BIG = new Set(['MainBuilding1', 'Basilica2', 'LaFortune6']); // these fill the view from across the quad and keep their detail to 130 m, the others to 95
+  const T = [22 * K, 130 * K, 430 * K], OUT = [22 * K * 3 + 60, 95 * K * 3 + 60], FADE = 0.6, last = new THREE.Vector3(1e6); let acc = 1; // OUT: a level is let go beyond this
+  const settle = (it) => { const [a, b] = it.fade; it.fade = null; dissolve(it.lv[a], 0); dissolve(it.lv[b], 0); it.lv[a].visible = false; it.lv[b].visible = true; };
   function update(dt, cam) {
-    acc += dt; if (acc < 0.2) return; acc = 0;
+    for (const it of items) if (it.fade) { const q = it.fade; q[2] += dt / FADE; if (q[2] >= 1) settle(it); else { dissolve(it.lv[q[0]], -q[2]); dissolve(it.lv[q[1]], q[2]); } }
+    acc += dt; if (acc < 0.2) return; acc = 0; const jump = last.distanceToSquared(cam) > 900; last.copy(cam);
     for (const it of items) {
       const d = it.box.distanceToPoint(cam);
       if (it.pair) { it.pair[0].visible = d < 60; it.pair[1].visible = d >= 60; continue; }
-      const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < T[1] ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
+      const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < (BIG.has(it.n) ? T[1] : 95 * K) ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
       for (const l of [0, 1]) {
         if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => (l ? p : loadEdges(p, it.n))).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
-        if (it.lv[l] && d > T[l] * 3 + 60) { free(it.lv[l]); it.lv[l] = null; }
+        if (it.lv[l] && d > OUT[l]) { if (it.fade) settle(it); free(it.lv[l]); it.lv[l] = null; }
       }
       let show = want; while (show < 2 && !it.lv[show]) show++;
-      it.show = show; it.lv.forEach((g, i) => { if (g) g.visible = i === show; });
+      if (show !== it.show) { if (it.fade) settle(it); const old = it.show; it.show = show; if (old !== undefined && it.lv[old] && !jump && !lite) { it.fade = [old, show, 0.02]; dissolve(it.lv[old], -0.02); dissolve(it.lv[show], 0.02); } }
+      it.lv.forEach((g, i) => { if (g) g.visible = i === show || (!!it.fade && i === it.fade[0]); });
     }
     const [hx, hz] = toHero(cam.x, -cam.z), dx = Math.max(REG[0] - hx, 0, hx - REG[2]), dz = Math.max(REG[1] - hz, 0, hz - REG[3]), ds = Math.hypot(dx, dz, Math.max(0, cam.y - 40));
     if (ds < 40 && !site.near && !site.busy && !lite) { site.busy = 1; loadPack('site.near.bin').then((p) => build(p, p.m)).then((g) => { site.near = g; }); }
