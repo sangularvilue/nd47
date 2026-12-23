@@ -95,7 +95,7 @@ export function plan(data, tags, opt = {}) {
   const list = opt.chains || chains(data, tags), nodes = new Map(), grid = new Grid(), keep = opt.keep || (() => true);
   for (const c of list) c.p.forEach((p, i) => { const k = key(p), n = nodes.get(k) || nodes.set(k, { p, arms: [], thru: 0, ch: new Set() }).get(k); n.ch.add(c); if (i && i + 1 < c.p.length) n.thru++; if (i) n.arms.push(arm(c, dir(p, c.p, i, -1))); if (i + 1 < c.p.length) n.arms.push(arm(c, dir(p, c.p, i, 1))); });
   // a walk that stops at a node nobody passes through reaches on by half its width and closes the corner
-  const open = (c, p) => { const n = nodes.get(key(p)); return !n || !n.thru; };
+  const open = (c, p) => { if (c.shut) return false; const n = nodes.get(key(p)); return !n || !n.thru; };
   const cells = []; for (const c of list) { c.cells = c.steps ? [] : ribbon(c, open); for (const q of c.cells) { cells.push(q); grid.add(q); } }
   for (const h of opt.holes || []) grid.add(h); // convex ground that belongs to somebody else: every walk stops at its edge
   const beats = (o, q) => (o.c === q.c ? o.i < q.i && q.i - o.i > 1 && !(o.i === 0 && q.i === q.c.cells.length - 1 && len(q.c.p[0], q.c.p.at(-1)) < 0.1) : o.c.rank < q.c.rank);
