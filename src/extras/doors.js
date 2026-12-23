@@ -21,8 +21,9 @@ export function placeDoors(data, TER) {
   for (const d of data.doors || []) {
     const b = byId.get(d[5]); if (!ownsDoor(d, b)) continue; let [x, y, nx, ny] = d; const name = kitFor(d, b), t = [-ny, nx];
     // onto the nearest ground-floor wall that faces the same way, clear of its corners when it is long enough
-    let best = null; for (const [x0, y0, x1, y1, z0] of b.w || []) { if (z0 > 0) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > 1.2 || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0 }; }
-    let kit = name, hw = KITS[kit].hw; if (best) { if (best.L < hw * 2 && (kit === 'gothicGrand' || kit === 'modernGrand')) { kit = kit === 'gothicGrand' ? 'gothic' : 'modern'; hw = KITS[kit].hw; } const s = best.L < hw * 2 ? best.L / 2 : Math.min(best.L - hw, Math.max(hw, best.s)); x = best.x0 + best.ux * s; y = best.y0 + best.uy * s; nx = best.uy; ny = -best.ux; t[0] = -ny; t[1] = nx; }
+    let best = null; for (const [x0, y0, x1, y1, z0, z1] of b.w || []) { if (z0 > 0 || z1 < 3) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > 1.2 || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0, z1 }; }
+    let kit = name, hw = KITS[kit].hw; if (!best) continue; { const lift = TER.h(x + nx * 1.2, y + ny * 1.2) + 0.05 - baseOf(b), low = (k) => best.z1 < Math.max(0.05, lift) + KITS[k].top; // a portal must fit its wall
+      if ((best.L < hw * 2 || low(kit)) && (kit === 'gothicGrand' || kit === 'modernGrand')) { kit = kit === 'gothicGrand' ? 'gothic' : 'modern'; hw = KITS[kit].hw; } if (low(kit)) continue; const right = KITS[kit].right || hw, s = best.L < hw * 2 ? best.L / 2 : best.L < hw + right ? hw : Math.min(best.L - right, Math.max(hw, best.s)); x = best.x0 + best.ux * s; y = best.y0 + best.uy * s; nx = best.uy; ny = -best.ux; t[0] = -ny; t[1] = nx; }
     if (out.some((o) => Math.hypot(o.x - x, o.y - y) < o.hw + hw + 0.2)) continue; // two survey points for one doorway
     const g = (o, s = 0) => TER.h(x + nx * o + t[0] * s, y + ny * o + t[1] * s), depth = KITS[kit].depth, sw = Math.min(hw - 0.1, kit === 'gothicGrand' ? 1.62 : hw - 0.1);
     let hi = -1e9; for (const o of [depth, 1.2, 1.7]) for (const s of [-sw, 0, sw]) hi = Math.max(hi, g(o, s)); let floor = Math.max(baseOf(b) + 0.05, hi + 0.05), land = Math.max(1.45, depth + 0.95);
@@ -30,7 +31,7 @@ export function placeDoors(data, TER) {
     let pass = false; for (const [px, py, ux, uy, hwid] of near(x, y)) { const s = (px - x) * t[0] + (py - y) * t[1], o = (px - x) * nx + (py - y) * ny; if (Math.abs(ux * nx + uy * ny) < 0.5 && Math.abs(s) < sw + 0.5 && o > 0 && o - hwid < land + 0.4) pass = true; }
     let n = 0; if (pass) floor = Math.min(floor, hi + 0.03); else for (n = 1; n < 8; n++) if (floor - 0.02 - n * H <= g(land + (n - 1) * TREAD + 0.1) + 0.03) break; const foot = n ? land + (n - 1) * TREAD : land;
     let low = 0.3; for (const s of [-sw, sw]) for (const o of [0.4, land, foot]) low = Math.max(low, floor - 0.02 - n * H - g(o, s) + 0.25);
-    out.push({ kit, x, y, nx, ny, t, hw, sw, half: KITS[kit].half, floor, land, n, low: Math.min(low, 2.5), rails: n >= 3, pass, id: b.id, m: new THREE.Matrix4().set(t[0], 0, nx, x, 0, 1, 0, floor, -t[1], 0, -ny, -y, 0, 0, 0, 1) });
+    out.push({ kit, x, y, nx, ny, t, hw, sw, half: KITS[kit].half, right: KITS[kit].right || hw, top: KITS[kit].top, up: floor - baseOf(b), floor, land, n, low: Math.min(low, 2.5), rails: n >= 3, pass, id: b.id, m: new THREE.Matrix4().set(t[0], 0, nx, x, 0, 1, 0, floor, -t[1], 0, -ny, -y, 0, 0, 0, 1) });
   }
   return out;
 }
