@@ -181,7 +181,7 @@ async function init() {
   catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
   windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 80 : quality === 'high' ? 55 : 24, max: LITE ? 300 : 2600, cast: quality === 'ultra' });
   status('Building God Quad…'); await tick();
-  gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm, leafTex: T.leaf });
+  gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm });
   status('Gilding the Dome…'); await tick();
   L = buildLandmarks(data, T, scene, world);
   void 0;
