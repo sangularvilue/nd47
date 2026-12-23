@@ -3,6 +3,7 @@
 // ctx: { THREE, scene, T, data, L, world, TER, renderer, camera, sunDir, quality ('ultra'|'high'|'low'), lite (phone), stage (true in stage.html),
 //        colliders: push { o: ring, hl?: rings } or { segs: [[a, b], ...] } in plan metres,
 //        replaceWalls(buildingId, segs): swap a building's collision outline for wall segments with a door gap,
+//        engine: doors that open, steps to climb, E prompts: engine.registerDoor({...}), see src/engine.js (stage.html: __stage.walk() tries it),
 //        rooms: push { inside(x, y) -> bool, floorY(x, y) -> world height, exposure? } for walkable interiors at ground level,
 //        areas: push { name, inside(x, y) } for location cards }
 // A failing module is skipped with a warning; it never stops the campus from loading.

@@ -1,0 +1,126 @@
+// Geometry kit for the Basilica interior: creased sweeps, pointed arches, vault cells, walls with openings, and two mesh builders
+// (one uber-material for everything solid, one for glass).
+import * as THREE from 'three';
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// surface kinds of the uber-material (see shade.js)
+export const K = { plain: 0, wall: 1, marbled: 2, sky: 3, goldsky: 4, tile: 5, wood: 6, metal: 7, marble: 8, paint: 9, stripe: 10, wax: 11, leaf: 12 };
+const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
+export const M = {
+  stone: { k: K.plain, c: col('#c9b691'), r: 0.8 }, rib: { k: K.leaf, c: col('#cdb98f'), r: 0.6 }, ribGold: { k: K.leaf, c: col('#d8b25a'), r: 0.45 },
+  wall: { k: K.wall, c: col('#c8b48c'), r: 0.82 }, chapel: { k: K.wall, c: col('#a9b09a'), r: 0.82 }, sanct: { k: K.wall, c: col('#c79f62'), r: 0.7 },
+  shaft: { k: K.marbled, c: col('#97704f'), r: 0.38 }, core: { k: K.marbled, c: col('#b39c78'), r: 0.45 }, sky: { k: K.sky, c: [1, 1, 1], r: 0.75 }, goldsky: { k: K.goldsky, c: [1, 1, 1], r: 0.5 },
+  tile: { k: K.tile, c: col('#565a5e'), r: 0.3 }, oak: { k: K.wood, c: col('#935c2e'), r: 0.42 }, dark: { k: K.wood, c: col('#5a3517'), r: 0.4 }, blond: { k: K.wood, c: col('#9a6a38'), r: 0.45 },
+  gold: { k: K.metal, c: col('#e2ad4c'), r: 0.3, m: 1 }, brass: { k: K.metal, c: col('#b98d45'), r: 0.26, m: 1 }, tin: { k: K.metal, c: col('#cfd2d4'), r: 0.2, m: 1 }, iron: { k: K.plain, c: col('#191715'), r: 0.5, m: 0.6 }, bronze: { k: K.metal, c: col('#6e5131'), r: 0.38, m: 1 },
+  white: { k: K.marble, c: col('#e6e0d4'), r: 0.3 }, linen: { k: K.plain, c: col('#f1ede2'), r: 0.9 }, wax: { k: K.wax, c: col('#f3e6c4'), r: 0.5 }, red: { k: K.plain, c: col('#7d1118'), r: 0.85 }, book: { k: K.plain, c: col('#5a1016'), r: 0.6 }, paint: { k: K.paint, c: [1, 1, 1], r: 0.5 }, umbra: { k: K.stripe, c: [1, 1, 1], r: 0.55 },
+};
+
+export class Mesher {
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.a = []; this.i = []; this.count = 0; }
+  // add a BufferGeometry with one material entry; `ax` (optional attribute) is a free 0..1 per-vertex value
+  add(g, m, mx = null, x = 0) {
+    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, X = g.attributes.ax, v = new THREE.Vector3(), nm = mx && new THREE.Matrix3().getNormalMatrix(mx), b = this.count, flip = mx && mx.determinant() < 0;
+    const cr = m.c[0] * 255, cg = m.c[1] * 255, cb = m.c[2] * 255, ro = m.r * 255, me = (m.m || 0) * 255;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i); if (mx) v.applyMatrix4(mx); this.p.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(N, i); if (mx) v.applyMatrix3(nm).normalize(); this.n.push(v.x * 127, v.y * 127, v.z * 127, 0);
+      U ? this.u.push(U.getX(i), U.getY(i)) : this.u.push(0, 0); this.c.push(Math.sqrt(m.c[0]) * 255, Math.sqrt(m.c[1]) * 255, Math.sqrt(m.c[2]) * 255, 255); this.a.push(m.k, ro, me, (X ? X.getX(i) : x) * 255);
+    }
+    const I = g.index, n = I ? I.count : P.count, at = (q) => b + (I ? I.getX(q) : q);
+    for (let q = 0; q < n; q += 3) flip ? this.i.push(at(q), at(q + 2), at(q + 1)) : this.i.push(at(q), at(q + 1), at(q + 2));
+    this.count += P.count; return this;
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    g.setAttribute('aC', new THREE.BufferAttribute(new Uint8Array(this.c.map(Math.round)), 4, true)); g.setAttribute('aP', new THREE.BufferAttribute(new Uint8Array(this.a.map(Math.round)), 4)); g.setIndex(this.count < 65536 ? new THREE.Uint16BufferAttribute(this.i, 1) : new THREE.Uint32BufferAttribute(this.i, 1));
+    this.p = this.n = this.u = this.c = this.a = this.i = null; return g;
+  }
+}
+export const T = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), typeof s === 'number' ? V(s, s, s) : V(...s));
+export const raw = (pos, uv, idx, nrm = null, ax = null) => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (ax) g.setAttribute('ax', new THREE.Float32BufferAttribute(ax, 1)); g.setIndex(idx);
+  if (nrm) g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); else g.computeVertexNormals(); return g;
+};
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
+// a profile [[s, n], ...] carried through frames {o, B, N}; corners sharper than ~40 deg stay sharp
+function skin(frames, prof, closed = false) {
+  const seg = [], np = prof.length, m = closed ? np : np - 1;
+  for (let i = 0; i < m; i++) { const a = prof[i], b = prof[(i + 1) % np], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; seg.push([-dy / l, dx / l]); }
+  const mix = (i, j) => { if (j < 0 || j >= m) { if (!closed) return seg[i]; j = (j + m) % m; } const a = seg[i], b = seg[j]; if (a[0] * b[0] + a[1] * b[1] < 0.74) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  const pos = [], nrm = [], idx = [], uv = [], F = frames.length;
+  for (let i = 0; i < m; i++) {
+    const a = prof[i], b = prof[(i + 1) % np], na = mix(i, i - 1), nb = mix(i, i + 1), s = pos.length / 3;
+    for (const f of frames) for (const [q, w] of [[a, na], [b, nb]]) {
+      pos.push(f.o.x + f.B.x * q[0] + f.N.x * q[1], f.o.y + f.B.y * q[0] + f.N.y * q[1], f.o.z + f.B.z * q[0] + f.N.z * q[1]);
+      nrm.push(f.B.x * w[0] + f.N.x * w[1], f.B.y * w[0] + f.N.y * w[1], f.B.z * w[0] + f.N.z * w[1]); uv.push(q[0], q[1]);
+    }
+    for (let j = 0; j + 1 < F; j++) { const p = s + j * 2; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+  }
+  // face the way the normals point
+  const g = raw(pos, uv, idx, nrm), A = V(), B = V(), C = V(); let d = 0;
+  for (let t = 0; t < idx.length; t += Math.max(3, Math.floor(idx.length / 90) * 3)) { A.fromArray(pos, idx[t] * 3); B.fromArray(pos, idx[t + 1] * 3); C.fromArray(pos, idx[t + 2] * 3); B.sub(A); C.sub(A); d += B.cross(C).dot(V(nrm[idx[t] * 3], nrm[idx[t] * 3 + 1], nrm[idx[t] * 3 + 2])); }
+  if (d < 0) for (let t = 0; t < idx.length; t += 3) { const q = idx[t]; idx[t] = idx[t + 1]; idx[t + 1] = q; } g.setIndex(idx); return g;
+}
+// sweep along a path in a vertical plane whose horizontal normal is `side`; +n points to the inside of an arch drawn left to right
+export function sweep(path, side, prof, closed = false) {
+  const n = path.length, fr = path.map((o, i) => { const t = V().subVectors(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]).normalize(); return { o, B: side, N: V().crossVectors(t, side).normalize() }; });
+  return skin(fr, prof, closed);
+}
+export function lathe(prof, seg = 16, a0 = 0, a1 = Math.PI * 2) { // [[r, y], ...] bottom to top
+  const fr = []; for (let i = 0; i <= seg; i++) { const a = a0 + (a1 - a0) * i / seg; fr.push({ o: V(0, 0, 0), B: V(Math.cos(a), 0, Math.sin(a)), N: V(0, 1, 0) }); }
+  const g = skin(fr, prof.slice().reverse()); return g;
+}
+export function prism(n, r0, r1, h, y = 0, ph = Math.PI / n) { // n-sided, flat-shaded, capped
+  const g = new THREE.CylinderGeometry(r1, r0, h, n, 1, false, ph); g.translate(0, y + h / 2, 0); const f = g.toNonIndexed(); f.computeVertexNormals(); f.setIndex([...Array(f.attributes.position.count).keys()]); return f;
+}
+
+// pointed arch from (-hw, 0) over (0, H) to (hw, 0)
+export function arch(hw, H, n = 10) {
+  const k = H / hw, c = (k * k - 1) / 2, R = 1 + c, A = Math.acos(Math.max(-1, Math.min(1, c / R))), r = [];
+  for (let i = 0; i <= n; i++) { const a = A * i / n; r.push([(-c + R * Math.cos(a)) * hw, R * Math.sin(a) * hw]); }
+  const right = r.map((p) => p.slice()); right[n][0] = 0; return [...right.map(([x, y]) => [-x, y]), ...right.slice(0, n).reverse()];
+}
+const KV = 1.5, CV = (KV * KV - 1) / 2, RV = 1 + CV;
+export const prof = (x) => { x = Math.min(1, Math.abs(x)); return Math.sqrt(Math.max(0, RV * RV - (x + CV) ** 2)) / KV; }; // 1 at the crown, 0 at the wall
+const AV = Math.acos(CV / RV), even = (t) => { const s = Math.sign(t), a = (1 - Math.abs(t)) * AV; return s * (RV * Math.cos(a) - CV); }; // spreads samples evenly along the curve
+
+// one web of a rib vault: centre C, springing points A and B ([u, v]), seen from below. ax = nearness to the ribs
+export function cell(C, A, B, S, H, nr = 12, nq = 16) {
+  const pos = [], uv = [], ax = [], idx = [], mx = (A[0] + B[0]) / 2 - C[0], my = (A[1] + B[1]) / 2 - C[1], hx = (B[0] - A[0]) / 2, hy = (B[1] - A[1]) / 2, lr = Math.hypot(mx, my), lq = Math.hypot(hx, hy);
+  for (let i = 0; i <= nr; i++) for (let j = 0; j <= nq; j++) { const r = Math.abs(even(i / nr)), q = even(j / nq * 2 - 1); pos.push(C[0] + mx * r + hx * r * q, S + H * prof(r * q), C[1] + my * r + hy * r * q); uv.push(r * q * lq, r * lr); ax.push(Math.abs(q)); }
+  for (let i = 0; i < nr; i++) for (let j = 0; j < nq; j++) { const a = i * (nq + 1) + j, b = a + 1, c = a + nq + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  let g = raw(pos, uv, idx, null, ax), N = g.attributes.normal, s = 0; for (let i = 0; i < N.count; i++) s += N.getY(i);
+  if (s > 0) { for (let t = 0; t < idx.length; t += 3) { const q = idx[t]; idx[t] = idx[t + 1]; idx[t + 1] = q; } g = raw(pos, uv, idx, null, ax); }
+  return g;
+}
+const RIB = [[-0.13, -0.05], [-0.13, 0.03], [-0.095, 0.075], [-0.07, 0.08], [-0.075, 0.13], [-0.045, 0.185], [0, 0.205], [0.045, 0.185], [0.075, 0.13], [0.07, 0.08], [0.095, 0.075], [0.13, 0.03], [0.13, -0.05]];
+export const rib = (k = 1) => RIB.map(([a, b]) => [a * k, b * k]);
+// rib over the ground line A -> B (whole span, crown in the middle)
+export function ribLine(A, B, S, H, k = 1, n = 22, flat = false) {
+  const path = []; for (let i = 0; i <= n; i++) { const t = flat ? i / n * 2 - 1 : even(i / n * 2 - 1), f = (t + 1) / 2; path.push(V(A[0] + (B[0] - A[0]) * f, flat ? S + H : S + H * prof(t), A[1] + (B[1] - A[1]) * f)); }
+  const d = V(B[0] - A[0], 0, B[1] - A[1]).normalize(); return sweep(path, V(-d.z, 0, d.x), rib(k));
+}
+export function halfRib(A, C, S, H, k = 1, n = 12) { // springing A to crown C
+  const path = []; for (let i = 0; i <= n; i++) { const t = even(-1 + i / n), f = 1 + t; path.push(V(A[0] + (C[0] - A[0]) * f, S + H * prof(t), A[1] + (C[1] - A[1]) * f)); }
+  const d = V(C[0] - A[0], 0, C[1] - A[1]).normalize(); return sweep(path, V(-d.z, 0, d.x), rib(k));
+}
+
+// a wall from A to B ([u, v]); it faces the left-hand side of A -> B. s runs from A.
+export class Wall {
+  constructor(A, B) { this.A = A; this.B = B; this.L = Math.hypot(B[0] - A[0], B[1] - A[1]); const x = V((B[0] - A[0]) / this.L, 0, (B[1] - A[1]) / this.L); this.side = V(-x.z, 0, x.x); this.m = new THREE.Matrix4().makeBasis(x, V(0, 1, 0), this.side).setPosition(A[0], 0, A[1]); }
+  at(s, y, d = 0) { return V(s, y, d).applyMatrix4(this.m); }
+  // notches reach the floor of the panel, holes float: { s, w, y0, S, H } (S springing height, H rise; H = 0 for a square head)
+  panel(y0, y1, { notch = [], holes = [] } = {}) {
+    const sh = new THREE.Shape(), out = (h, yb) => [[h.s - h.w / 2, yb], ...(h.H ? arch(h.w / 2, h.H).map(([x, y]) => [h.s + x, h.S + y]) : [[h.s - h.w / 2, h.S], [h.s + h.w / 2, h.S]]), [h.s + h.w / 2, yb]];
+    sh.moveTo(0, y0); for (const h of notch.slice().sort((a, b) => a.s - b.s)) for (const p of out(h, y0)) sh.lineTo(...p); sh.lineTo(this.L, y0); sh.lineTo(this.L, y1); sh.lineTo(0, y1); sh.closePath();
+    for (const h of holes) { const p = new THREE.Path(); out(h, h.y0).forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q))); p.closePath(); sh.holes.push(p); }
+    const g = new THREE.ShapeGeometry(sh); g.applyMatrix4(this.m); return g;
+  }
+  archLine(s, hw, S, H, d = 0, n = 12, foot = null) { const p = arch(hw, H, n).map(([x, y]) => this.at(s + x, S + y, d)); if (foot != null) { p.unshift(this.at(s - hw, foot, d)); p.push(this.at(s + hw, foot, d)); } return p; }
+  sweepArch(s, hw, S, H, pr, d = 0, foot = null, n = 12) { return sweep(this.archLine(s, hw, S, H, d, n, foot), this.side, pr); }
+}
+export const outline = (hw, y0, S, H, n = 10) => [[-hw, y0], ...arch(hw, H, n).map(([x, y]) => [x, S + y]), [hw, y0]];
+export const halfAt = (hw, S, H, y) => { // half-width of a lancet at height y
+  if (y <= S) return hw; const k = H / hw, c = (k * k - 1) / 2, R = 1 + c, q = (y - S) / hw; return Math.max(0, (Math.sqrt(Math.max(0, R * R - q * q)) - c) * hw);
+};

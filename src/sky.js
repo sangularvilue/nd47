@@ -1,52 +1,95 @@
-// Preetham sky + a drifting fair-weather cumulus layer.
+// Sky: a single-scattering atmosphere computed once on the GPU, a baked deck of sunlit cumulus and cirrus (tools/sky), a real sun disc,
+// and an environment map that also knows the ground and the tree line, so glass and water reflect a landscape instead of more sky.
 import * as THREE from 'three';
-import { Sky } from 'three/addons/objects/Sky.js';
 
-export function makeSky(scene, renderer, sunDir) {
-  const sky = new Sky(); sky.scale.setScalar(8000);
-  const su = sky.material.uniforms;
-  su.turbidity.value = 5.5; su.rayleigh.value = 2.4; su.mieCoefficient.value = 0.0055; su.mieDirectionalG.value = 0.9;
-  su.sunPosition.value.copy(sunDir);
-  scene.add(sky);
+// `direct` lights the scene; `intensity` is what the air and the clouds scatter (held lower so sky and shafts do not wash out).
+// Sunlight at the ground: 17 degrees up means 3.4 air masses, which is where the warmth comes from
+export const SUN = { intensity: 4.4, direct: 6.0, color: new THREE.Color().setRGB(1.0, 0.765, 0.475) };
 
-  const cloudMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
-    uniforms: { uSun: { value: sunDir.clone() }, uTime: { value: 0 } },
-    vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.9999; }`,
-    fragmentShader: `
-      uniform vec3 uSun; uniform float uTime; varying vec3 vDir;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-      float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 6; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }
+const LUT_FRAG = `
+  varying vec2 vUv; uniform vec3 uSun;
+  const float R = 6360e3, A = 6420e3; const vec3 bR = vec3(5.8e-6, 13.5e-6, 33.1e-6), bO = vec3(0.65e-6, 1.881e-6, 0.085e-6); const float bM = 7.0e-6;
+  float hit(vec3 o, vec3 d, float r) { float b = dot(o, d), c = dot(o, o) - r * r; return -b + sqrt(max(b * b - c, 0.0)); }
+  vec3 dens(float h) { return vec3(exp(-h / 8000.0), exp(-h / 1200.0), max(0.0, 1.0 - abs(h - 25000.0) / 15000.0)); }
+  vec3 ext(vec3 od) { return exp(-(bR * od.x + bM * 1.1 * od.y + bO * od.z)); }
+  void main() {
+    float az = vUv.x * 6.2831853, el = vUv.y * vUv.y * 1.5707963;
+    vec3 d = vec3(cos(el) * sin(az), sin(el), cos(el) * cos(az)), o = vec3(0.0, R + 250.0, 0.0), od = vec3(0.0), sr = vec3(0.0), sm = vec3(0.0), sa = vec3(0.0);
+    float T = hit(o, d, A), prev = 0.0;
+    for (int i = 0; i < 32; i++) {
+      float x = (float(i) + 1.0) / 32.0, t = T * x * x, st = t - prev; vec3 p = o + d * (prev + st * 0.5); prev = t;
+      float h = length(p) - R; vec3 q = dens(h) * st; od += q * 0.5;
+      float L = hit(p, uSun, A); vec3 ol = vec3(0.0); float pl = 0.0;
+      for (int k = 0; k < 10; k++) { float y = (float(k) + 1.0) / 10.0, l = L * y * y, sl = l - pl; vec3 e = p + uSun * (pl + sl * 0.5); pl = l; ol += dens(length(e) - R) * sl; }
+      vec3 a = ext(od), s = a * ext(ol); sr += s * q.x; sm += s * q.y;
+      sa += a * q.x * mix(ext(ol * 0.35), vec3(1.0), 0.25); // light scattered more than once
+      od += q * 0.5;
+    }
+    float mu = dot(d, uSun), g = 0.78, pr = 0.0596831 * (1.0 + mu * mu), pm = 0.1193662 * (1.0 - g * g) * (1.0 + mu * mu) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
+    gl_FragColor = vec4(6.4 * (sr * bR * pr + sm * bM * pm + sa * bR * 0.030), 1.0);
+  }`;
+
+// Shared by the dome, the environment map and the haze
+export const SKY_GLSL = `
+  uniform sampler2D uLut; uniform sampler2D uClouds; uniform vec3 uSkySun; uniform vec3 uSunRad; uniform vec3 uAmb; uniform float uHasClouds, uTurn;
+  vec2 skyUv(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + 0.5, sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963)); }
+  vec3 skyGradient(vec3 d) { vec2 u = skyUv(d); return texture2D(uLut, vec2(u.x - 0.5, clamp(u.y, 0.03, 0.996))).rgb; }
+  vec3 cloudLayers(vec3 d) { vec2 u = skyUv(d); u.x = u.x - 0.5 + uTurn; float v = clamp(u.y, 0.002, 0.998) / 3.0; return vec3(texture2D(uClouds, vec2(u.x, v + 2.0 / 3.0)).r, texture2D(uClouds, vec2(u.x, v + 1.0 / 3.0)).r, texture2D(uClouds, vec2(u.x, v)).r); }
+  vec3 skyColor(vec3 d, float disc) {
+    vec3 c = skyGradient(d); float mu = dot(d, uSkySun);
+    c += uSunRad * (0.030 * pow(max(mu, 0.0), 260.0) + 0.30 * exp(-(1.0 - mu) * 6500.0)) * disc;      // aureole
+    c += uSunRad * 34.0 * smoothstep(0.9999820, 0.9999885, mu) * disc;                                  // the disc itself, 0.53 deg across
+    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uSunRad * 1.05 * k.x * k.x / (1.0 + 3.4 * k.x * k.x) + uAmb * k.y * k.y; }
+    return c;
+  }`;
+
+export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {}) {
+  const sunRad = new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity);
+  // --- the clear sky, once
+  const lutRT = new THREE.WebGLRenderTarget(256, 128, { type: THREE.HalfFloatType, depthBuffer: false });
+  lutRT.texture.wrapS = THREE.RepeatWrapping;
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uSun: { value: sunDir.clone() } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: LUT_FRAG }));
+  quad.frustumCulled = false; const qs = new THREE.Scene(); qs.add(quad); renderer.setRenderTarget(lutRT); renderer.render(qs, new THREE.Camera()); renderer.setRenderTarget(null);
+
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
+  const shared = { uLut: { value: lutRT.texture }, uClouds: { value: blank }, uSkySun: { value: sunDir.clone() }, uSunRad: { value: sunRad }, uAmb: { value: new THREE.Vector3(0.21, 0.255, 0.33) }, uHasClouds: { value: 0 }, uTurn: { value: 0 } };
+
+  const dome = (env) => new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: shared,
+    vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99998; }',
+    fragmentShader: SKY_GLSL + `
+      varying vec3 vDir;
+      ${env ? `float tl(float a) { return 0.5 + 0.22 * sin(a * 7.0) + 0.14 * sin(a * 17.0 + 1.3) + 0.1 * sin(a * 41.0 + 0.4); }` : ''}
       void main() {
         vec3 d = normalize(vDir);
-        if (d.y < 0.015) discard;
-        vec2 p = d.xz / (d.y + 0.08) * 1.6 + vec2(uTime * 0.004, uTime * 0.0015);
-        float n = fbm(p);
-        float cov = smoothstep(0.52, 0.78, n);
-        float thick = smoothstep(0.52, 0.95, n);
-        // light: sun-facing puffs bright, dense cores grey-blue
-        float sunAmt = clamp(dot(d, normalize(uSun)) * 0.5 + 0.5, 0.0, 1.0);
-        float nl = fbm(p + normalize(uSun.xz) * 0.08);
-        float lit = clamp(0.55 + (n - nl) * 4.0, 0.0, 1.0);
-        vec3 col = mix(vec3(0.46, 0.5, 0.62), vec3(1.25, 0.98, 0.78), lit) * mix(0.85, 1.45, pow(sunAmt, 3.0));
-        col = mix(col, vec3(0.45, 0.5, 0.58), thick * 0.35);
-        float horizon = smoothstep(0.015, 0.2, d.y);
-        gl_FragColor = vec4(col * 1.6, cov * horizon * 0.92);
+        ${env ? `
+        vec3 c = skyColor(vec3(d.x, max(d.y, 0.0), d.z), 0.0);
+        c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.25); // shade is cool, not blue
+        // lawns and walks in sun and shade, darker toward the foot of the trees; the tree line stands about 6 degrees high
+        float az = atan(d.x, d.z), side = 0.5 - 0.5 * dot(normalize(d.xz + 1e-5), normalize(uSkySun.xz));
+        vec3 ground = mix(vec3(0.050, 0.056, 0.022), vec3(0.085, 0.082, 0.050), smoothstep(-0.25, -0.9, d.y));
+        vec3 trees = mix(vec3(0.020, 0.020, 0.014), vec3(0.125, 0.075, 0.030), side);
+        c = mix(c, trees, smoothstep(0.02, -0.02, d.y - 0.115 * tl(az)));
+        c = mix(c, ground, smoothstep(0.0, -0.05, d.y));` : 'vec3 c = skyColor(d, 1.0) * 1.3;'}
+        gl_FragColor = vec4(c, 1.0);
+        ${env ? '' : '#include <tonemapping_fragment>\n #include <colorspace_fragment>'}
       }`,
   });
-  const clouds = new THREE.Mesh(new THREE.SphereGeometry(7000, 48, 24), cloudMat);
-  clouds.renderOrder = -1;
-  scene.add(clouds);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(7000, 48, 24), dome(false));
+  sky.frustumCulled = false; sky.renderOrder = 1000; scene.add(sky); // after the opaque scene: hidden sky costs nothing
+  sky.onBeforeRender = (r, s, cam) => { sky.position.setFromMatrixPosition(cam.matrixWorld); sky.updateMatrixWorld(); };
 
-  // sun disc: the light source for god rays (kept camera-relative in update)
-  const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(110, 24, 12), new THREE.MeshBasicMaterial({ color: 0xffe0b0, fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
-  sunMesh.frustumCulled = false; scene.add(sunMesh);
+  // --- what everything reflects
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const s2 = new THREE.Scene(); const sk = new Sky(); sk.scale.setScalar(1000);
-  for (const k of ['turbidity', 'rayleigh', 'mieCoefficient', 'mieDirectionalG']) sk.material.uniforms[k].value = su[k].value;
-  sk.material.uniforms.sunPosition.value.copy(sunDir); s2.add(sk);
-  const env = pmrem.fromScene(s2, 0).texture;
-  return { sky, clouds, env, sunMesh, update(dt, camPos) { cloudMat.uniforms.uTime.value += dt; clouds.position.copy(camPos); sky.position.copy(camPos); sunMesh.position.copy(camPos).addScaledVector(sunDir, 6000); } };
+  const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), dome(true)));
+  let envRT = null; const out = { sky, shared, env: null, lut: lutRT.texture };
+  const bakeEnv = () => { const n = pmrem.fromScene(es, 0, 0.1, 1000); out.env = n.texture; scene.environment = n.texture; envRT?.dispose(); envRT = n; };
+  bakeEnv();
+  out.ready = !cloudUrl ? Promise.resolve() : new Promise((res) => new THREE.TextureLoader().load(cloudUrl, (t) => {
+    t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter;
+    shared.uClouds.value = t; shared.uHasClouds.value = 1; bakeEnv(); res();
+  }, undefined, () => res()));
+  let time = 0;
+  out.update = (dt) => { time += dt; shared.uTurn.value = 0.004 * Math.sin(time / 240); }; // the deck drifts a degree or two and back
+  return out;
 }

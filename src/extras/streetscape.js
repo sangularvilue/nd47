@@ -1,2 +1,77 @@
-// streetscape: see src/extras.js for the interface.
-export async function build(ctx) { return null; }
+// streetscape: lamp posts, benches, bins, bikes, hydrants, call posts, signs and game-day dressing. See src/extras.js for the interface.
+// Everything solid is drawn by two batched meshes, everything printed by one lettering mesh cut into tiles.
+import * as THREE from 'three';
+import { Street } from './streetscape/kit.js';
+import { Print, FONT } from './streetscape/print.js';
+import { Site, plan, along } from './streetscape/place.js';
+import { installMaterial } from '../materials.js';
+import * as M from './streetscape/models.js';
+
+const both = (f, ...a) => ({ lods: [f(0, ...a), f(1, ...a)] });
+const TYPES = () => ({
+  lamp: { lods: [M.lamp(0), M.lamp(2)], near: 45, cull: 620 }, lampMid: { ...both(M.lamp), near: 40, cull: 300 }, benchTimber: { ...both(M.benchTimber), near: 28, cull: 240 }, benchIron: { ...both(M.benchIron), near: 28, cull: 240 },
+  bin: { ...both(M.bin, false), near: 30, cull: 220 }, recycle: { ...both(M.bin, true), near: 30, cull: 220 }, hydrant: { ...both(M.hydrant), near: 26, cull: 200 }, callPost: { ...both(M.callPost), near: 35, cull: 420 },
+  hallSign: { ...both(M.hallSign), near: 35, cull: 320 }, panelSign: { ...both(M.panelSign), near: 35, cull: 320 }, wayPanel: { ...both(M.wayPanel), near: 35, cull: 320 }, streetPole: { ...both(M.pole(2.85)), near: 35, cull: 300 }, signPole: { ...both(M.pole(2.55, true)), near: 30, cull: 260 },
+  blade: { ...both(M.blade), near: 35, cull: 300 }, clamp: { ...both(M.bladeClamp), near: 25, cull: 60 }, oct: { ...both(M.octPlate), near: 40, cull: 300 }, plateP: { ...both(M.plate(0.46, 0.62)), near: 30, cull: 260 }, plateW: { ...both(M.plate(1.16, 0.36, 0.006, '#d8d7d2')), near: 30, cull: 260 },
+  bollard: { ...both(M.bollard), near: 32, cull: 240 }, manhole: { ...both(M.manhole), near: 18, cull: 70 }, grate: { ...both(M.grate), near: 18, cull: 70 }, transformer: { ...both(M.transformer), near: 30, cull: 260 },
+  barrier: { ...both(M.barrier), near: 30, cull: 260 }, cone: { ...both(M.cone), near: 26, cull: 240 }, chair: { ...both(M.chair), near: 24, cull: 150 }, table: { ...both(M.table), near: 24, cull: 180 }, aBoard: { ...both(M.aBoard), near: 28, cull: 180 },
+  banner: { ...both(M.bannerArm), near: 45, cull: 420 }, hoop: { ...both(M.hoop), near: 22, cull: 160 }, bike: { ...both(M.bike), near: 20, cull: 160 }, railPost: { ...both(M.railPost), near: 28, cull: 200 }, railBar: { ...both(M.railBar), near: 28, cull: 200 },
+});
+
+const up = new THREE.Vector3(0, 1, 0), WHITE = '#e6e4dc', RED = '#9c1218', INK = '#1d1209', CREAM = '#e4d9bd', GOLD = '#b48a3c';
+function lettering(P, it, F) { // F: the object's matrix; the printed face looks along +z
+  const flip = (z = 0) => F.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)), S = P.solid();
+  if (it.t === 'hallSign') { const words = it.name.toUpperCase().replace(' HALL', '\nHALL').replace('SAINT', 'ST.'), [a, b] = words.split('\n'); for (const f of [F, flip()]) {
+    if (b) { P.put(f, P.text(a, 520, 110, { font: FONT.slab, size: 0.92, track: 0.04 }), 0, 1.075, 1.06, 0.222, 0.0305, INK, 0.75); P.put(f, S, 0, 0.945, 0.80, 0.006, 0.0305, INK, 0.75); P.put(f, P.text(b, 300, 76, { font: FONT.slab, size: 0.9, track: 0.18 }), 0, 0.855, 0.52, 0.13, 0.0305, INK, 0.75); }
+    else P.put(f, P.text(a, 520, 110, { font: FONT.slab, size: 0.92, track: 0.04 }), 0, 0.98, 1.06, 0.222, 0.0305, INK, 0.75); } }
+  else if (it.t === 'panelSign') { const w = it.name.split(' '); let two = it.name; if (it.name.length > 17) { let best = 1e9, k0 = 1; for (let k = 1; k < w.length; k++) { const v = Math.max(w.slice(0, k).join(' ').length, w.slice(k).join(' ').length); if (v < best) { best = v; k0 = k; } } two = w.slice(0, k0).join(' ') + '\n' + w.slice(k0).join(' '); }
+    for (const f of [F, flip()]) P.put(f, P.text(two, 560, 157, { font: FONT.serif, weight: 400, size: two.includes('\n') ? 0.84 : 0.55 }), 0, 0.90, 1.34, 0.377, 0.0365, CREAM, 0.45); }
+  else if (it.t === 'wayPanel') { P.put(F, P.text('UNIVERSITY OF NOTRE DAME', 520, 40, { font: FONT.serif, weight: 400, size: 0.8, track: 0.06 }), 0, 2.165, 0.82, 0.063, 0.0265, CREAM); P.put(F, S, 0, 2.11, 0.86, 0.005, 0.0265, GOLD, 0.35); it.rows.forEach(([n, d], i) => { const y = 2.0 - i * 0.158; P.put(F, P.arrow(d), -0.385, y, 0.088, 0.088, 0.0265, CREAM); P.put(F, P.text(n.replace(' of the Sacred Heart', '').replace('Performing Arts Center', 'Performing Arts').replace('Athletic Center', 'Center').replace('Notre Dame Stadium', 'Stadium'), 440, 70, { font: FONT.sans, weight: 600, size: 0.72 }), 0.075, y, 0.75, 0.119, 0.0265, CREAM); }); }
+  else if (it.t === 'blade') { const s = it.name.replace('North ', 'N ').replace('South ', 'S ').replace('East ', 'E ').replace('West ', 'W ').replace('Boulevard', 'Blvd').replace('Avenue', 'Ave').replace('Street', 'St').replace(/Drive$/, 'Dr').replace(/Road$/, 'Rd').replace('Saint ', 'St ').replace('Circle', 'Cir'); for (const f of [F, flip()]) { P.put(f, P.text(s, 460, 78, { size: 0.9, weight: 600 }), 0, 0, 0.84, 0.142, 0.004, WHITE, 0.3); P.put(f, S, 0, 0.088, 0.88, 0.005, 0.004, WHITE, 0.3); P.put(f, S, 0, -0.088, 0.88, 0.005, 0.004, WHITE, 0.3); } }
+  else if (it.t === 'oct') { P.put(F, P.octagon(), 0, 0, 0.752, 0.752, 0.003, WHITE, 0.32); P.put(F, P.octagon(), 0, 0, 0.71, 0.71, 0.0036, RED, 0.32); P.put(F, P.text('STOP', 360, 170, { size: 0.98 }), 0, 0, 0.56, 0.264, 0.0042, WHITE, 0.32); }
+  else if (it.t === 'plateP') { const R = P.solid(5), k = it.kind; P.put(F, R, 0, 0, 0.45, 0.61, 0.0025, WHITE, 0.35); const c = k === 1 ? '#17592f' : k === 2 ? RED : '#16294f'; P.put(F, P.text(['PERMIT\nPARKING', 'GAME DAY\nPARKING', 'NO PARKING\nFIRE LANE'][k], 380, 210, { size: 0.86 }), 0, 0.10, 0.40, 0.221, 0.003, c, 0.35); P.put(F, S, 0, -0.045, 0.38, 0.006, 0.003, c, 0.35); P.put(F, P.text(['ALL HOURS\nEXCEPT AS POSTED', 'PASS REQUIRED\nFOLLOW ATTENDANTS', 'AT ANY TIME'][k], 380, 110, { size: 0.8, weight: 600 }), 0, -0.13, 0.36, 0.104, 0.003, c, 0.35); }
+  else if (it.t === 'plateW') { P.put(F, P.text(it.name, 640, 150, { size: 0.95 }), 0, 0, 1.02, 0.239, 0.004, INK, 0.4); }
+  else if (it.t === 'callPost') { const V = F.clone().multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)); for (const f of [V, new THREE.Matrix4().multiplyMatrices(F, new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2))]) P.put(f, P.text('EMERGENCY', 520, 90, { size: 0.95, track: 0.06 }), -1.90, 0, 0.92, 0.159, 0.1015, WHITE, 0.3); P.put(F, P.text('PUSH FOR HELP', 260, 36, { size: 0.9 }), 0, 1.195, 0.17, 0.0235, 0.1108, INK); }
+  else if (it.t === 'aBoard') { const lines = it.menu ? ['STEAK\nSANDWICHES', 'SODA · WATER'] : ['BURGERS\nBRATS\nHOT DOGS', 'CHIPS · SODA']; for (const s of [0, 1]) { const f = F.clone().multiply(new THREE.Matrix4().makeRotationY(s * Math.PI)).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.19)).multiply(new THREE.Matrix4().makeRotationX(-0.2)); P.put(f, P.text(lines[0], 380, 330, { size: 0.82, font: '"Segoe Print", "Chalkboard SE", "Comic Neue", "DejaVu Sans", sans-serif', weight: 400 }), 0, 0.62, 0.48, 0.417, 0.0075, '#dcd9cc', 0.9); P.put(f, P.text(lines[1], 380, 80, { size: 0.7, font: '"Segoe Print", "Chalkboard SE", "Comic Neue", "DejaVu Sans", sans-serif', weight: 400 }), 0, 0.26, 0.46, 0.097, 0.0075, '#d8b454', 0.9); } }
+  else if (it.t === 'transformer') { P.put(F, P.solid(5), -0.38, 0.95, 0.24, 0.17, 0.677, '#c99a1c', 0.45); P.put(F, P.text('WARNING\nHIGH VOLTAGE', 260, 130, { size: 0.72 }), -0.38, 0.95, 0.21, 0.105, 0.678, '#14120c', 0.45); }
+  else if (it.t === 'banner') { const c = it.dark ? '#c39a43' : '#111d38'; for (const [f, x] of [[F, 0.46], [flip(), -0.46]]) { const V = f.clone().multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)); P.put(V, P.text('GAME DAY', 560, 120, { font: FONT.serif, weight: 700, size: 0.9, track: 0.05 }), -2.76, x, 1.12, 0.24, 0.016, c, 0.85); for (const y of [2.10, 3.43]) P.put(f, S, x, y, 0.5, 0.012, 0.016, c, 0.85); } }
+}
+
+// The older lamps, benches, bollards and stop signs in src/props.js are replaced by the ones here: found by their shape and taken out.
+function retire(scene) {
+  const gone = [], near = (a, b, e = 0.03) => Math.abs(a - b) < e;
+  for (const o of [...scene.children]) {
+    if (!o.isInstancedMesh || o.name) continue; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const { min: a, max: b } = g.boundingBox, w = b.x - a.x, n = o.instanceMatrix.count;
+    const k = (near(b.y, 4.72) && w < 0.6) ? 'lamp' : (near(a.y, 3.74) && near(b.y, 4.25)) ? 'lamp glass' : (near(w, 1.8, 0.05) && b.y > 0.85 && b.y < 1) ? 'bench' : (n === 40 && w < 0.35 && b.y > 0.95 && b.y < 1.1) ? 'bollard' : (n === 6 && w > 0.7 && w < 0.85 && b.y > 2.4 && b.y < 2.7) ? 'stop' : null;
+    if (k) { scene.remove(o); gone.push(k); }
+  }
+  return gone;
+}
+
+export async function build(ctx) {
+  const { data, scene, TER, quality, lite } = ctx, K = lite ? 0.45 : quality === 'ultra' ? 1 : quality === 'high' ? 0.7 : 0.45, newGround = ctx.stage || !!ctx.world?.maps; // the earlier ground lays paths and roads a few centimetres above grade
+  const site = new Site(data), pl = plan(data, site, { density: lite ? 0.5 : 1, lift: newGround ? { road: 0, path: 0 } : { road: 0.07, path: 0.055 } }), T = TYPES(), P = new Print(lite), items = [], q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const frame = (x, y, h, a, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, TER.h(x, y) + h, -y), new THREE.Quaternion().setFromAxisAngle(up, a), new THREE.Vector3(s, s, s)), sub = (F, t, x, y, z, a, o) => { const m = F.clone().multiply(new THREE.Matrix4().makeRotationY(a)); m.setPosition(v.set(x, y, z).applyMatrix4(F)); const e = m.elements; const it = { t, x: e[12], y: -e[14], m, ...o }; items.push(it); lettering(P, it, m); return it; };
+  if (ctx.stage) lineup(pl.items);
+  for (const it of pl.items) {
+    const F = frame(it.x, it.y, it.z || 0, it.a, it.s);
+    if (it.t === 'streetPole') { items.push(it); it.blades.forEach(([name, d], k) => sub(frame(it.x, it.y, 0, 0), 'blade', 0, 3.14 - k * 0.215, 0, Math.atan2(d[1], d[0]), { name })); sub(F, 'clamp', 0, 2.77, 0, 0); continue; }
+    if (it.t === 'stop') { sub(F, 'signPole', 0, 0, 0, 0); sub(F, 'oct', 0, 2.2, 0.027, 0); continue; }
+    if (it.t === 'parkSign') { sub(F, 'signPole', 0, -0.25, 0, 0); sub(F, 'plateP', 0, 1.95, 0.026, 0, { kind: it.kind }); continue; }
+    if (it.lean) { it.m = F.clone().multiply(new THREE.Matrix4().makeRotationX(it.lean)); }
+    items.push(it); lettering(P, it, F); if (it.note) sub(F, 'plateW', 0, 0.68, -0.024, Math.PI, { name: it.note }), sub(F, 'plateW', 0, 0.68, 0.024, 0, { name: it.note });
+  }
+  for (const run of pl.rails) { const pts = [[run[0][0], run[0][1]], ...along(run, 1.35, 1.35), run[run.length - 1]].map((p) => new THREE.Vector3(p[0], TER.h(p[0], p[1]) + 0.92, -p[1])); pts.forEach((p, i) => { items.push({ t: 'railPost', x: p.x, y: -p.z, a: 0 }); if (!i) return; const o = pts[i - 1], d = p.clone().sub(o), L = d.length(); if (L < 0.05) return; items.push({ t: 'railBar', x: p.x, y: -p.z, m: new THREE.Matrix4().compose(o.clone().add(p).multiplyScalar(0.5), q.setFromUnitVectors(v.set(1, 0, 0), d.divideScalar(L)).clone(), new THREE.Vector3(L, 1, 1)) }); }); }
+
+  const street = new Street(T, items, scene, TER, { lite, K }); P.build(scene); if (ctx.stage) for (const m of [street.mat, P.mat]) installMaterial(m, null); const gone = ctx.stage ? [] : retire(scene);
+  // things a walker bumps into
+  const R = { lamp: 0.26, bin: 0.35, recycle: 0.35, hydrant: 0.2, callPost: 0.2, bollard: 0.12, streetPole: 0.08, signPole: 0.08 }, B = { benchTimber: [0.92, 0.32], benchIron: [0.92, 0.34], hallSign: [0.76, 0.1], panelSign: [0.84, 0.08], wayPanel: [0.58, 0.08], transformer: [0.9, 0.82], barrier: [1.14, 0.08], table: [0.92, 0.38] };
+  for (const it of items) { const r = R[it.t], b = B[it.t]; if (r) ctx.colliders.push({ o: [[r, 0], [0, r], [-r, 0], [0, -r]].map(([x, y]) => [it.x + x, it.y + y]) }); else if (b) { const c = Math.cos(it.a), s = Math.sin(it.a); ctx.colliders.push({ o: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [it.x + c * b[0] * i + s * b[1] * j, it.y + s * b[0] * i - c * b[1] * j]) }); } }
+  return { street, print: P, stats: { ...pl.count, items: items.length, trisPerSet: street.tris, replaced: gone }, items, update(dt, cam) { street.update(cam.x, -cam.z); P.update(cam.x, -cam.z, 220 * K); } };
+}
+
+// Test stage only: one of each, shoulder to shoulder, at plan (25, -300)
+function lineup(L) {
+  const X = 0, Y = -300, row = [['lamp', 0], ['banner', 0, { dark: true, tint: '#12203f' }], ['bin', 1], ['recycle', 1.9], ['benchTimber', 4], ['benchIron', 6.8], ['hydrant', 8.8], ['callPost', 9.9], ['hallSign', 11.6, { name: 'Zahm Hall' }], ['panelSign', 13.8, { name: 'LaFortune Student Center' }], ['stop', 15.6], ['parkSign', 16.6, { kind: 1 }], ['wayPanel', 18, { rows: [['Notre Dame Stadium', 'up'], ['Hesburgh Library', 'upright'], ['Main Building', 'left'], ['Basilica of the Sacred Heart', 'upleft'], ['Morris Inn', 'back']] }], ['streetPole', 19.6, { blades: [['Moose Krause Circle', [1, 0]], ['Holy Cross Drive', [0.3, 1]]] }], ['bollard', 20.8], ['barrier', 22.8, { note: 'ROAD CLOSED' }], ['cone', 24.5], ['cone', 25.1], ['table', 26.8], ['chair', 26.4, {}, -0.8], ['chair', 27.3, {}, -0.8], ['chair', 28.4], ['aBoard', 29.4], ['transformer', 31.2], ['manhole', 33], ['grate', 34], ['hoop', 35, {}, 0, Math.PI / 2], ['bike', 35.18, { tint: '#1f3d66', lean: 0.1 }, 0, Math.PI / 2], ['hoop', 36, {}, 0, Math.PI / 2], ['bike', 37.6, { tint: '#7c1f1f' }]];
+  for (const [t, x, o = {}, v = 0, a = 0] of row) L.push({ t, x: X + x, y: Y - v * -1, a, ...o });
+}

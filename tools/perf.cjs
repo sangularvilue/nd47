@@ -60,12 +60,12 @@ function instrument() {
 async function overdraw() {
   const T = await import('three'), N = __nd, R = N.renderer, gl = R.getContext(), W = 480, H = Math.round(480 / N.camera.aspect), rt = new T.WebGLRenderTarget(W, H, { stencilBuffer: true }), keep = R.renderBufferDirect, auto = R.autoClear;
   const early = (m) => !m.isShaderMaterial && m.defines && 'VERTEX_DEPTH' in m.defines; let ink = 0, inkEarly = 0;
-  R.state.reset(); R.setRenderTarget(rt); R.autoClear = true; gl.enable(gl.STENCIL_TEST); gl.stencilMask(255); gl.stencilFunc(gl.ALWAYS, 0, 255); const nd = __gl.nodraw; __gl.nodraw = false;
+  R.state.reset(); R.setRenderTarget(rt); R.autoClear = true; gl.enable(gl.STENCIL_TEST); gl.disable = (c) => { if (c !== gl.STENCIL_TEST) WebGL2RenderingContext.prototype.disable.call(gl, c); }; gl.stencilMask(255); gl.stencilFunc(gl.ALWAYS, 0, 255); const nd = __gl.nodraw; __gl.nodraw = false; const sh = R.shadowMap.enabled, su = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false;
   R.renderBufferDirect = function (c, s, g, m, o, gr) { if (c === N.camera) gl.stencilOp(gl.KEEP, early(m) ? gl.KEEP : gl.INCR, gl.INCR); return keep.call(this, c, s, g, m, o, gr); };
-  R.render(N.scene, N.camera); R.renderBufferDirect = keep; gl.disable(gl.STENCIL_TEST); R.state.reset(); R.autoClear = false; R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(true, false, false);
+  R.render(N.scene, N.camera); R.renderBufferDirect = keep; delete gl.disable; gl.disable(gl.STENCIL_TEST); R.state.reset(); R.autoClear = false; R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(true, false, false);
   const m = new T.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(4.0 / 255.0); }', depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true, stencilWrite: true, stencilWriteMask: 0, stencilFunc: T.LessStencilFunc }), sc = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), m), c = new T.OrthographicCamera(); q.frustumCulled = false; sc.add(q);
   for (let k = 0; k < 60; k++) { m.stencilRef = k; R.render(sc, c); }
-  const px = new Uint8Array(W * H * 4); R.readRenderTargetPixels(rt, 0, 0, W, H, px); let s = 0, over = 0; for (let i = 0; i < px.length; i += 4) { s += px[i] / 4; if (px[i] / 4 > 8) over++; } R.setRenderTarget(null); R.autoClear = auto; rt.dispose(); __gl.nodraw = nd; R.state.reset(); return { mean: s / W / H, over8: over / W / H };
+  const px = new Uint8Array(W * H * 4); R.readRenderTargetPixels(rt, 0, 0, W, H, px); let s = 0, over = 0; for (let i = 0; i < px.length; i += 4) { s += px[i] / 4; if (px[i] / 4 > 8) over++; } R.shadowMap.autoUpdate = su; R.setRenderTarget(null); R.autoClear = auto; rt.dispose(); __gl.nodraw = nd; R.state.reset(); return { mean: s / W / H, over8: over / W / H };
 }
 
 // --- runs in the page once the world exists: attributes every draw to a pass and an owner
@@ -93,7 +93,15 @@ function attach() {
 const mb = (b) => +(b / 1048576).toFixed(1), k = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(0) + 'k' : String(Math.round(n)));
 const table = (rows) => { const w = rows[0].map((_, i) => Math.max(...rows.map((r) => String(r[i] ?? '').length))); return rows.map((r) => r.map((c, i) => (i ? String(c ?? '').padStart(w[i]) : String(c ?? '').padEnd(w[i]))).join('  ')).join('\n'); };
 
+// peak resident memory of the browser's processes, from /proc (Linux). In a headless browser the GPU process also holds what would be video memory.
+function watchMemory() {
+  const peak = {}, look = () => { try { for (const pid of fs.readdirSync('/proc')) { if (!/^\d+$/.test(pid)) continue; let c; try { c = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8'); } catch (e) { continue; } const m = /--type=(renderer|gpu-process)/.exec(c); if (!m || !mine(pid)) continue; const r = /VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${pid}/status`, 'utf8')); if (r) { peak[m[1]] = Math.max(peak[m[1]] || 0, r[1] / 1024); peak[m[1] + ' now'] = r[1] / 1024; } } } catch (e) { /* a process went away */ } };
+  const mine = (pid) => { for (let p = +pid, i = 0; p > 1 && i < 6; i++) { if (p === process.pid) return true; try { p = +/PPid:\s+(\d+)/.exec(fs.readFileSync(`/proc/${p}/status`, 'utf8'))[1]; } catch (e) { return false; } } return false; };
+  const t = setInterval(look, 1000); return () => { look(); clearInterval(t); return peak; };
+}
+
 async function run(browser, mode) {
+  const stopWatch = watchMemory();
   const served = []; let t0 = 0; const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]).replace(/^\//, '') || 'index.html', p = path.join(ROOT, u); fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } const text = /\.(js|json|txt|html|css|svg)$/.test(p); served.push({ u, raw: b.length, wire: text ? zlib.gzipSync(b).length : b.length, t: Date.now() - t0 }); r.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise((r) => srv.listen(0, r));
   const phone = mode === 'phone', cx = await browser.newContext(phone ? { ...devices['iPhone 13'], deviceScaleFactor: 1.2 } : { viewport: { width: 640, height: 360 } }), pg = await cx.newPage(), errors = [];
@@ -112,8 +120,8 @@ async function run(browser, mode) {
   if (!loadOnly) for (const [name, v] of VIEWS) {
     await pg.evaluate((a) => { __gl.nodraw = true; __nd.camera.fov = 50; __nd.camera.updateProjectionMatrix(); __nd.setView(a.slice(0, 3), a.slice(3, 6)); __step(); __step(); }, v);
     for (let i = 0; i < 80; i++) { if (await pg.evaluate(() => { const g = __nd.gq; if (!g) return true; g.update(1, __nd.camera.position); return !!g.ready(); }) && i > 2) break; await new Promise((r) => setTimeout(r, 200)); }
-    // two real frames so that visibility queries have answers, then counted frames without rasterising
-    for (let i = 0; i < 3; i++) { await pg.evaluate(() => { __gl.nodraw = false; __step(); __gl.nodraw = true; }); await new Promise((r) => setTimeout(r, 120)); }
+    // one real frame, shadow maps left out, so that visibility queries have an answer; the counted frames are not rasterised
+    await pg.evaluate(() => { const m = __nd.renderer.shadowMap, f = m.render; m.render = function (...a) { const n = __gl.nodraw; __gl.nodraw = true; try { return f.apply(this, a); } finally { __gl.nodraw = n; } }; __gl.nodraw = false; __step(); __gl.nodraw = true; m.render = f; }); await new Promise((r) => setTimeout(r, 150));
     const F = 16; await pg.evaluate(() => { Object.assign(__c, { pass: {}, own: {}, ms: {}, on: true }); __gl.draws = __gl.tris = __gl.bufferUp = 0; __c.frame = []; });
     for (let i = 0; i < F; i++) await pg.evaluate(() => { const t = performance.now(); __step(); __c.frame.push(performance.now() - t); });
     const od = await pg.evaluate(overdraw).catch((e) => ({ mean: NaN, err: e.message }));
@@ -123,9 +131,10 @@ async function run(browser, mode) {
   out.memory = await pg.evaluate(() => { const tex = {}, asp = innerWidth / innerHeight; let img = 0, gen = 0, rtScreen = 0, rtFixed = 0, px = __nd.renderer.domElement.width * __nd.renderer.domElement.height; const rt = (T) => { if (Math.abs(T.w / T.h / asp - 1) < 0.05) rtScreen += T.bytes; else rtFixed += T.bytes; };
     for (const T of __gl.tex.values()) { if (!T.bytes) continue; if (!T.src) { rt(T); const n = `[target ${T.w}x${T.h}${T.d > 1 ? 'x' + T.d : ''}]`; (tex[n] = tex[n] || [0, 0, ''])[0] += T.bytes; tex[n][1]++; continue; } if (/^\(/.test(T.src)) gen += T.bytes; else img += T.bytes; const n = /^\(/.test(T.src) ? `${T.src} ${T.w}x${T.h}` : T.src; (tex[n] = tex[n] || [0, 0, `${T.w}x${T.h}`])[0] += T.bytes; tex[n][1]++; }
     for (const r of __gl.rb.values()) rt(r); let geo = 0; for (const b of __gl.buf.values()) geo += b;
-    return { images: img, generated: gen, rtScreenPerPixel: rtScreen / px, rtFixed, geometry: geo, buffers: __gl.buf.size, heap: performance.memory.usedJSHeapSize, tex: Object.entries(tex).sort((a, b) => b[1][0] - a[1][0]) }; });
+    let kept = 0, canv = 0; const A = new Set(), C = new Set(); __nd.scene.traverse((o) => { if (o.instanceMatrix) A.add(o.instanceMatrix.array.buffer); const g = o.geometry; if (g) { for (const n in g.attributes) { const a = g.attributes[n]; A.add((a.array || a.data.array).buffer); } if (g.index) A.add(g.index.array.buffer); } for (const m of [].concat(o.material || [])) for (const n in m) { const t = m[n]; if (t && t.isTexture && t.image instanceof HTMLCanvasElement) C.add(t.image); } }); for (const a of A) kept += a.byteLength; for (const c of C) canv += c.width * c.height * 4;
+    return { kept, canv, images: img, generated: gen, rtScreenPerPixel: rtScreen / px, rtFixed, geometry: geo, buffers: __gl.buf.size, heap: performance.memory.usedJSHeapSize, tex: Object.entries(tex).sort((a, b) => b[1][0] - a[1][0]) }; });
   out.files = served.slice(0, atTitle).filter((q) => /^(assets|data)\//.test(q.u) && !/preload\.json|poster/.test(q.u)).map((q) => q.u);
-  await cx.close(); srv.close(); return out;
+  out.rss = stopWatch(); await cx.close(); srv.close(); return out;
 }
 
 function print(o) {
@@ -133,7 +142,8 @@ function print(o) {
   console.log(`title after ${(L.marks.title / 1000).toFixed(1)} s · first frame ${(o.firstFrame / 1000).toFixed(1)} s · everything in ${(o.allReady / 1000).toFixed(1)} s (software renderer, local files) · download ${mb(o.download.atTitle)} MB before the title, ${mb(o.download.total)} MB in all`);
   console.log(table([['downloads', 'files', 'MB (gzip)', 'MB raw'], ...Object.entries(o.download.groups).sort((a, b) => b[1][1] - a[1][1]).map(([n, g]) => [n, g[0], mb(g[1]), mb(g[2])])]));
   const ph = L.phases, end = L.marks.title || o.firstFrame; console.log('\n' + table([['load phase', 'starts s', 'takes s', 'longest block ms'], ...ph.map(([n, t], i) => { const e = ph[i + 1] ? ph[i + 1][1] : end; return [n.slice(0, 60), (t / 1000).toFixed(1), ((e - t) / 1000).toFixed(2), Math.round(Math.max(0, ...L.long.filter(([s]) => s >= t - 1 && s < e).map((q) => q[1])))]; })]));
-  const M = o.memory; console.log(`\nmemory: image textures ${mb(M.images)} MB · generated textures ${mb(M.generated)} MB · geometry ${mb(M.geometry)} MB in ${M.buffers} buffers · fixed render targets ${mb(M.rtFixed)} MB · screen targets ${M.rtScreenPerPixel.toFixed(0)} B/px (${mb(M.rtScreenPerPixel * 2560 * 1440)} MB at 2560x1440) · JS heap ${mb(M.heap)} MB`);
+  const M = o.memory; console.log(`\nmemory: image textures ${mb(M.images)} MB · generated textures ${mb(M.generated)} MB · geometry ${mb(M.geometry)} MB in ${M.buffers} buffers · fixed render targets ${mb(M.rtFixed)} MB · screen targets ${M.rtScreenPerPixel.toFixed(0)} B/px (${mb(M.rtScreenPerPixel * 2560 * 1440)} MB at 2560x1440) · JS heap ${mb(M.heap)} MB · array buffers of geometry kept in JS ${mb(M.kept)} MB · canvases kept ${mb(M.canv)} MB`);
+  if (o.rss) console.log('process memory, MB: ' + Object.entries(o.rss).map(([n, v]) => `${n} ${Math.round(v)}`).join(' · ') + ' (software renderer: the gpu-process holds textures, buffers and targets in main memory)');
   console.log(table([['texture', 'MB', 'copies', 'size'], ...M.tex.slice(0, TOP * 2).map(([n, [b, c, s]]) => [n.slice(0, 64), mb(b), c, s])]));
   if (!Object.keys(o.views).length) return;
   const passes = [...new Set(Object.values(o.views).flatMap((v) => Object.keys(v.pass)))].sort();

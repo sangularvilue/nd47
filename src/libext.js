@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry } from './geo.js';
 import { baseOf } from './terrain.js';
 import { limestone, patch } from './materials.js';
+import { plainGlass } from './masonry.js';
 
 export const RECESS = 2.4;                                                            // the glass line stands this far behind the mural
 const UP = [[-48.6, 26.9], [-12, 26.9], [-12, 0], [11, 0], [11, 26.9], [47.3, 26.9], [47.3, -68.7], [-48.6, -68.7]];
@@ -53,7 +54,7 @@ export function buildLibraryExterior(data, scene, T) {
   const M = {
     slab: limestone(std({ ...S, roughness: 0.82, color: 0xf2e6d2 })), rib: limestone(std({ color: 0xc9b083, roughness: 0.8 })), brick: std({ ...A, roughness: 0.95, color: 0xefdcc0, normalScale: new THREE.Vector2(1.2, 1.2) }),
     cap: std({ color: 0xcbb48c, roughness: 0.8 }), dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: std({ color: 0xb09a74, roughness: 0.9 }), gran: std({ map: pinkG, roughness: 0.55 }), wallG: std({ map: darkG, roughness: 0.28 }),
-    glass: std({ color: 0x10161a, roughness: 0.05, metalness: 0.35, envMapIntensity: 1.5 }), roof: std({ color: 0x8b8880, roughness: 1 }), pave: std({ map: pavers(512), roughness: 0.92 }), hedge: std({ color: 0x3b5226, roughness: 1 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
+    glass: plainGlass(std({ color: 0x10161a, roughness: 0.05 }), 'lib', 0.2), roof: std({ color: 0x8b8880, roughness: 1 }), pave: std({ map: pavers(512), roughness: 0.92 }), hedge: std({ color: 0x3b5226, roughness: 1 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
   }, G = Object.fromEntries(Object.keys(M).map((k) => [k, []]));
   // box with uvs in metres / tile
   const TILE = { slab: 9.6, brick: 4, gran: 0.9, wallG: 1.1, pave: 4.8 };
