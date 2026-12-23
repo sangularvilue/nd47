@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GeoBuilder } from '../../geo.js';
 
-const PALE = [0.545, 0.500, 0.415], PALE2 = [0.48, 0.44, 0.362], DARK = [0.04, 0.036, 0.032], BRONZE = [0.075, 0.056, 0.038], ONE = [1, 1, 1], ROOM = [4.3, 4.1];
+const PALE = [0.590, 0.548, 0.462], PALE2 = [0.51, 0.47, 0.392], DARK = [0.04, 0.036, 0.032], BRONZE = [0.075, 0.056, 0.038], ONE = [1, 1, 1], ROOM = [4.3, 4.1];
 
 export class Parts {
   constructor() { this.brick = new GeoBuilder(); this.stone = new GeoBuilder(true); this.glass = new GeoBuilder(); this.pane = []; this.grille = new GeoBuilder(); this.slots = new GeoBuilder(); this.near = new GeoBuilder(true); this.nearBrick = new GeoBuilder(); this.rain = []; this.roof = [new GeoBuilder(), new GeoBuilder(), new GeoBuilder()]; }
