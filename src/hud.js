@@ -48,6 +48,9 @@ export function buildHud(data, L) {
   const shown = new Map(); let here = '', clock = 0, hold = 0;
   function card(title, sub = '') { const e = $('loc'); e.textContent = title; $('locSub').textContent = sub; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); hold = 5; for (const z of zones) if (title.startsWith(z.n)) { here = z.n; shown.set(z.n, clock); } }
 
+  // take the finished card off the page: left in place, the browser keeps compositing its last frame
+  $('locSub').addEventListener('animationend', () => { $('loc').classList.remove('show'); });
+
   const comp = $('compass'), cg = comp.getContext('2d'), NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
   const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif';
   function drawCompass(px, py, heading) {
