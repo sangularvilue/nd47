@@ -6,7 +6,7 @@ import { patch } from '../materials.js';
 import { COURT, toLocal, toPlan, inBed, inRing, fbm, lerp, daisStep, MOUTH, RACKS } from './plan.js';
 
 const LIFT = 0.045, U = 0.28, JOINT = 0.005, WEAR = 0.004; // top above the ground shader's plane; module; half a joint; how far the edge is worn down
-const TONES = [[1.12, 0.97, 0.74, 24], [1.16, 1.04, 0.85, 24], [1.05, 0.86, 0.62, 13], [1.14, 0.93, 0.79, 14], [0.95, 0.91, 0.83, 9], [0.84, 0.85, 0.85, 4], [1.24, 1.15, 0.98, 12], [0.9, 0.75, 0.6, 5]], TW = TONES.reduce((s, t) => s + t[3], 0);
+const TONES = [[1.12, 0.97, 0.74, 24], [1.16, 1.04, 0.85, 24], [1.05, 0.86, 0.62, 13], [1.14, 0.93, 0.79, 14], [0.95, 0.91, 0.83, 9], [0.88, 0.86, 0.81, 4], [1.24, 1.15, 0.98, 12], [0.9, 0.75, 0.6, 5]], TW = TONES.reduce((s, t) => s + t[3], 0);
 const SIZES = [[4, 2, 18], [3, 2, 22], [3, 1, 10], [2, 2, 12], [2, 1, 16], [4, 1, 6], [3, 3, 5], [1, 1, 3], [5, 2, 6]];
 
 const slice = (P, a, b, c) => { const o = []; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], d = a * p[0] + b * p[1] - c, e = a * q[0] + b * q[1] - c; if (d <= 0) o.push(p); if ((d < 0 && e > 0) || (d > 0 && e < 0)) { const t = d / (d - e); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return o; };
@@ -20,7 +20,7 @@ export function buildCourt(mat, floorY) {
     for (let t = 0; t < 5; t++) { let r = rng() * 98, q = SIZES[0]; for (const k of SIZES) if ((r -= k[2]) <= 0) { q = k; break; } let ok = i + q[0] <= nx && j + q[1] <= nz; for (let b = 0; b < q[1] && ok; b++) for (let a = 0; a < q[0]; a++) if (used[(j + b) * nx + i + a]) { ok = false; break; } if (ok) { [w, d] = q; break; } }
     for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) used[(j + b) * nx + i + a] = 1;
     const a0 = x0 + i * U, a1 = a0 + w * U, b0 = z0 + j * U, b1 = b0 + d * U, cx = (a0 + a1) / 2, cz = (b0 + b1) / 2;
-    if ((cz < -0.6 && Math.abs(cx) > 3.6 && cx > -9) || cz < -5 || (cx > 6.4 && cz < 0.7) || inBed(cx, cz, -0.45) || daisStep(cx, cz) > 1) continue;
+    if ((cz < -0.6 && Math.abs(cx) > 4.1 && cx > -9) || cz < -5 || (cx > 6.4 && cz < 0.7) || inBed(cx, cz, -0.45) || daisStep(cx, cz) > 1) continue;
     let r = rng() * TW, tone = TONES[0]; for (const t of TONES) if ((r -= t[3]) <= 0) { tone = t; break; } const g = (cz < -0.2 ? 0.4 : 1) * (0.84 + rng() * 0.34) * (0.9 + 0.25 * fbm(cx * 0.3, cz * 0.3)), h = (rng() - 0.5) * 0.007, tx = (rng() - 0.5) * 0.004, tz = (rng() - 0.5) * 0.004, ox = rng() * 9, oz = rng() * 9, c = tone.slice(0, 3).map((q) => q * g), dirt = c.map((q, k) => q * [0.42, 0.4, 0.36][k]), sand = [0.4, 0.36, 0.29];
     const at = (x, y, z, k, n) => V(x, y + h + (x - cx) * tx + (z - cz) * tz, z, k, (x + ox) / 1.6, (z + oz) / 1.6, n), up = [0, 1, 0];
     const corners = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]], inside = corners.filter((p) => inRing(p[0], p[1], L)).length;

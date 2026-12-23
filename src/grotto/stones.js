@@ -81,7 +81,7 @@ export function layWall() {
     if (P.length > 2) for (const f of fixed) { // where a cell runs into something already set, give up as little of it as one straight cut allows
       const c = centre(f.P); if (Math.hypot(c[0] - a.u, c[1] - a.s) > 3.4) continue; let O = f.P; for (let i = 0; i < P.length && O.length > 2; i++) { const p = P[i], q = P[(i + 1) % P.length]; O = cut(O, q[1] - p[1], p[0] - q[0], (q[1] - p[1]) * p[0] - (q[0] - p[0]) * p[1]); } if (O.length < 3 || area(O) < 1e-4) continue;
       let best = [], ba = 0; for (let i = 0; i < f.P.length; i++) { const p = f.P[i], q = f.P[(i + 1) % f.P.length], nx = q[1] - p[1], ny = p[0] - q[0], K = cut(P, -nx, -ny, -(nx * p[0] + ny * p[1])); if (K.length > 2 && area(K) > ba) { ba = area(K); best = K; } } P = best; if (P.length < 3) break; }
-    if (P.length > 2 && area(P) > 0.02) cells.push({ P, h: 0.13 + 0.3 * a.r * (0.6 + rng() * 0.8) });
+    if (P.length > 2 && area(P) > 0.02 && !((c) => inRing(c[0], Math.max(0.03, c[1]), MOUTH))(centre(P))) cells.push({ P, h: 0.13 + 0.3 * a.r * (0.6 + rng() * 0.8) });
   }
   for (const f of fixed) if (!f.hole) cells.push(f);
   // chinking: small stones wherever a gap is left
