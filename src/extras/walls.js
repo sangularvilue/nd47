@@ -168,6 +168,9 @@ export const BRICK_GLSL = NOISE + `
           tint = mix(tint, c, near * own);
         }
         vec3 mo = uWlMo * (0.90 + 0.2 * mN(m * 1.7 + id0));
+        if (uWlV.w > 0.5) { // hand-laid: faces a degree or two out of true; here and there the joints were raked out and filled again, paler and fuller
+          nt.xy += (vec2(mH(id + 5.5), mH(id.yx + 61.3)) - 0.5) * 0.085 * max(wlNear, 0.0) * d.a;
+          float pt = smoothstep(0.70, 0.74, mN(m * vec2(0.42, 0.60) + id0 * 0.37 + 70.0) + 0.10 * (mN(m * 3.1) - 0.5)); mo = mix(mo, vec3(0.33, 0.295, 0.235) * (0.9 + 0.2 * mN(m * 23.0)), pt * 0.62); nt.xy = mix(nt.xy, vec2(0.5), pt * (1.0 - d.a) * 0.7); wlAO = mix(wlAO, 1.0, pt * (1.0 - d.a) * 0.6); wlSun = mix(wlSun, 1.0, pt * (1.0 - d.a) * 0.6); }
 #ifndef MAS_LITE
         float fine = 1.0 - smoothstep(0.0004, 0.0011, max(length(dx), length(dy)));                 // sand grain, for a nose against the wall
         if (fine > 0.0) { vec3 q = vec3(m * 4.3, LY_lime); d.rgb *= mix(1.0, textureGrad(uWlC, q, dx * 4.3, dy * 4.3).g / 0.42, 0.9 * fine); nt.xy += (textureGrad(uWlN, q, dx * 4.3, dy * 4.3).xy - 0.5) * (0.22 + 0.30 * d.a) * fine; }
@@ -306,6 +309,25 @@ export const sandSkin = (mat, key = '') => patch(mat, 'sandstone' + key + WALLS.
         diffuseColor.rgb *= c; saR = mix(0.92, 1.0, al); saN = normalize(n + (T * g.x + B * g.y) * 1.3); }`)
     .replace('#include <lights_physical_fragment>', 'roughnessFactor = saR; metalnessFactor = 0.0;\n#include <lights_physical_fragment>')
     .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(saN, 0.0)).xyz);');
+});
+
+// Arrises of the baked halls: the normal bends round every hard outer edge the geometry marks (aEg, src/godquad.js), never narrower than a pixel and gone where it would be finer;
+// edges the bake has bevelled already (w) are only worn. kind: 0 painted wood and metal, 1 stone with chips knocked out, 2 brick, every course a little different. Needs vGP (basePatch)
+export const edgeWear = (mat, kind, key = '') => patch(mat, 'edge' + kind + key, (sh) => {
+  sh.vertexShader = 'attribute vec4 aEg; varying vec4 vEg;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEg = aEg;');
+  sh.fragmentShader = 'varying vec4 vEg;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `{ float px = max(length(dFdx(vGP)), length(dFdy(vGP))); vec3 gx = dFdx(vEg.xyz), gy = dFdy(vEg.xyz), ex = dFdx(vViewPosition), ey = dFdy(vViewPosition);
+      if (px < 0.045 && vEg.x + vEg.y + vEg.z > 0.0) { vec3 q = mod(vGP, 512.0), ds = (1.0 - vEg.xyz) * 32.0; float fine = 1.0 - smoothstep(0.004, 0.012, px), r0 = ${['0.004', '0.015', '0.009'][kind]}, chip = 0.0, lim = r0;
+        ${kind === 1 ? 'float c1 = qn(q * 13.0), c2 = qn(q * 43.0); chip = smoothstep(0.60, 0.70, c1 * 0.7 + c2 * 0.3) * fine; r0 *= mix(1.0, 0.65 + 0.7 * c1, fine); lim = r0 * (1.0 + 1.6 * c2);' : ''}
+        ${kind === 2 ? 'float row = floor(q.y / 0.0677333), c1 = qh(vec3(row, floor(q.x * 1.3), floor(q.z * 1.3))), c2 = qn(q * 47.0); chip = step(0.72, c1) * smoothstep(0.42, 0.55, c2) * fine; r0 *= mix(1.0, 0.6 + 0.9 * c1, fine); lim = r0 * (1.0 + 2.0 * c2);' : ''}
+        float r = max(r0, 1.3 * px), amp = min(1.0, 1.5 * r0 / r) * (1.0 - smoothstep(0.014, 0.045, px)), near = min(ds.x, min(ds.y, ds.z)); vec3 d = clamp(1.0 - ds / r, 0.0, 1.0) * amp; float w = max(d.x, max(d.y, d.z));
+        vec3 q1 = cross(ey, normal), q2 = cross(normal, ex); float det = dot(ex, q1), dt = det < 0.0 ? -1.0 : 1.0; ${kind ? 'chip *= 1.0 - smoothstep(lim * 0.75, lim, near); vec3 facet = vec3(qn(q * 27.0 + 3.0), qn(q * 27.0 + 17.0), qn(q * 27.0 + 41.0)) - 0.5;' : ''}
+        if (w > 0.0 && vEg.w < 0.5) { vec3 t = d * 0.707 / sqrt(1.0 - 0.5 * d * d), b = vec3(0.0);   // vEg grows towards the edge
+          if (d.x > 0.0) b += normalize((q1 * gx.x + q2 * gy.x) * dt + 1e-12) * t.x; if (d.y > 0.0) b += normalize((q1 * gx.y + q2 * gy.y) * dt + 1e-12) * t.y; if (d.z > 0.0) b += normalize((q1 * gx.z + q2 * gy.z) * dt + 1e-12) * t.z;
+          normal = normalize(normal - b); }
+        ${kind ? 'normal = normalize(normal + mat3(viewMatrix) * facet * 1.3 * chip);' : ''}
+        diffuseColor.rgb *= (1.0 + w * ${['0.10', '0.26', '0.12'][kind]}) * ${kind ? '(1.0 + ' + (kind === 1 ? '0.34' : '0.26') + ' * chip)' : '1.0'};
+      } }
+      #include <emissivemap_fragment>`);
 });
 
 // Run-off on the brick under sills and string courses: thin sheets that darken what lies behind them. list: x, y, z of the middle of the top edge, heading of the wall, width, drop
