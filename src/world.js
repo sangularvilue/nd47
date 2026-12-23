@@ -8,7 +8,7 @@ import { buildTrees } from './foliage.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
 import { OPEN, openRect, uSnap } from './windows.js';
 import { brickSkin as wallBrick } from './extras/walls.js';
-import { brickSkin, roofSkin, plainGlass } from './masonry.js';
+import { brickSkin, roofSkin, plainGlass, stadiumBrick } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
 import { doorCut } from './library.js';
@@ -374,7 +374,7 @@ export function buildWorld(data, T, scene, env) {
     const ROOF_SCAN = { slate: 'roof_slates_03', tile: 'clay_roof_tiles_02', shingle: 'grey_roof_01', flat: 'concrete_pavement' };
     for (const [k, gb] of Object.entries(roofs)) mk(gb, roofSkin(new THREE.MeshStandardMaterial(ROOF_SCAN[k] && S?.[ROOF_SCAN[k]] ? S.set(ROOF_SCAN[k], k === 'flat' ? 1.2 : 1, { vertexColors: true, color: 0xffffff }) : { map: T.roof[k].map, roughnessMap: T.roof[k].mask, normalMap: T.roof[k].normal, vertexColors: true, roughness: 1, metalness: k === 'lead' || k === 'copper' ? 0.35 : 0 }), k));
     const trimM = limestone(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
-    T.bareBrick = brickSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), { color: [0.40, 0.285, 0.16], blend: 1.0, key: 's' });
+    T.bareBrick = brickSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), { color: [0.42, 0.295, 0.155], blend: 1.0, key: 's' }); stadiumBrick(T.bareBrick, 9, 8.5);
     mk(trim, trimM, !!T.ultra); mk(doorB.trim, trimM);
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
     mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })));

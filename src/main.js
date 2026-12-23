@@ -155,7 +155,7 @@ async function init() {
   status('Painting brick & limestone…'); await tick();
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
-  const data = await (await fetch('data/campus.json')).json();
+  const data = await (await fetch('data/campus.json')).json(); data.bowl = await fetch('data/stadium.json').then((r) => r.json()).catch(() => null); // measured rim: the stadium's outer wall must stand clear of it
   await prepareGodQuad(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
