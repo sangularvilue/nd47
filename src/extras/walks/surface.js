@@ -19,7 +19,7 @@ export async function loadSurface(renderer, dir, N) {
 
 export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot is, 0 to 1
   const mat = new THREE.MeshStandardMaterial({ roughness: 1 }), uFar = { value: far };
-  return patch(mat, 'walks', (sh) => {
+  return patch(mat, 'ground walks', (sh) => { // 'ground' keeps src/earlyz.js off it: slabs are metres across, and at the feet depth set per vertex would sink them into the soil
     groundUniforms(sh); Object.assign(sh.uniforms, tex, { uFar, uFade: { value: fade } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF, aD; varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir, vLow; varying float vFade; uniform vec4 uFade[' + SLOTS / 4 + '];')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\n vGP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNw = normalize(mat3(modelMatrix) * objectNormal); { float sl = floor(aF.w / 16.0); vF = vec4(aF.xyz, aF.w - sl * 16.0); vFade = uFade[int(sl) / 4][int(sl) % 4]; } vDir = aD.xy; vLow = aD.zw;')
@@ -36,7 +36,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
       .replace('#include <map_fragment>', `
       {
         vec2 q = vec2(vGP.x, -vGP.z), dqx = dFdx(q), dqy = dFdy(q), guv = (q - uGBd.xy) / uGBd.zw; float dist = distance(cameraPosition, vGP), foot = max(length(dqx), length(dqy));
-        float s = vF.x, t = vF.y, hw = vF.z, kind = floor(vF.w + 0.001), seed = fract(vF.w) * 97.0; vec2 dx = vec2(dFdx(t), dFdx(s)), dy = vec2(dFdy(t), dFdy(s)); float ws = max(length(vec2(dx.y, dy.y)), 1e-4), wt = max(length(vec2(dx.x, dy.x)), 1e-4);
+        float s = vF.x, t = vF.y, hw = vF.z, kind = floor(vF.w + 0.001), seed = floor(fract(vF.w) * 1024.0 + 0.5) / 1024.0 * 97.0; /* exact again after interpolation, or the hashes flicker from pixel to pixel */ vec2 dx = vec2(dFdx(t), dFdx(s)), dy = vec2(dFdy(t), dFdy(s)); float ws = max(length(vec2(dx.y, dy.y)), 1e-4), wt = max(length(vec2(dx.x, dy.x)), 1e-4);
         vec4 A = textureLod(uGA, guv, 0.0), B = texture2D(uGB, guv); float sW = (0.5 - A.r) * 4.0, sR = (0.5 - A.g) * 4.0, sP = (0.5 - A.b) * 4.0;
         if (kind < 3.5) {
           if (sR < 0.0) discard; // roads and squares are other hands' work
@@ -100,7 +100,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           bool dk = kind == 11.0; vec2 M = dk ? vec2(0.235, 0.100) : vec2(0.254, 0.127), st = vec2(s, t), dA = abs(dx.x) + abs(dx.y) > abs(dy.x) + abs(dy.y) ? dx.yx : dy.yx; k = vec3(0.0); vec2 id, f;
           for (int i = 0; i < 5; i++) { // a pixel far off takes in several units: look at five places along it
             vec2 g = (st + dA * (float(i) - 2.0) * 0.22) / M; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 j = floor(g); if (i == 2) { id = j; f = g - j; } float h = h12(j + seed), v = h12(j * 1.7 + 31.3 + seed);
-            vec3 one = dk ? mix(vec3(0.052, 0.043, 0.040), vec3(0.086, 0.069, 0.062), v) : h < 0.27 ? mix(vec3(0.094, 0.068, 0.058), vec3(0.132, 0.098, 0.084), v) : h < 0.54 ? mix(vec3(0.232, 0.180, 0.130), vec3(0.300, 0.232, 0.168), v) : mix(vec3(0.355, 0.290, 0.208), vec3(0.440, 0.365, 0.268), v); k += one * 0.2; }
+            vec3 one = dk ? mix(vec3(0.078, 0.062, 0.055), vec3(0.128, 0.099, 0.085), v) : h < 0.27 ? mix(vec3(0.094, 0.068, 0.058), vec3(0.132, 0.098, 0.084), v) : h < 0.54 ? mix(vec3(0.232, 0.180, 0.130), vec3(0.300, 0.232, 0.168), v) : mix(vec3(0.355, 0.290, 0.208), vec3(0.440, 0.365, 0.268), v); k += one * 0.2; }
           vec2 e = min(f, 1.0 - f) * M, sg = sign(0.5 - f), h = h22(id + seed); float near = 1.0 - smoothstep(4.0, 14.0, dist), shp = nr * (1.0 - smoothstep(0.004, 0.012, ws));
           vec2 mu = (vec2(t, s) + h * 5.0) / 0.80; c = textureGrad(uGC, vec3(mu, 2.0), dx / 0.80, dy / 0.80).rgb * 5.0; n = textureGrad(uGM, vec3(mu, 2.0), dx / 0.80, dy / 0.80).rgb; n.xy = n.xy * 2.0 - 1.0; float cl2 = dot(c, vec3(0.333)); k *= mix(1.0, cl2, 0.75) * (0.90 + 0.22 * n5.g * near + 0.12 * n4.r) * (0.90 + 0.20 * n2.r);
           k = mix(k, vec3(dot(k, vec3(0.333))) * vec3(1.35, 1.27, 1.12), smoothstep(0.55, 0.85, n3.g * 0.6 + n2.a * 0.4) * (dk ? 0.12 : 0.22)); // lime bloom
@@ -119,7 +119,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           // soil washed over the edge in tongues, each with a firm outline, and crumbs of it along the arris
           float tg = texture2D(uGN, vec2(s / 1.7 + seed, t / 9.0)).g * 0.55 + texture2D(uGN, vec2(s / 0.31, t / 3.0)).r * 0.45, wsh = 1.0 - smoothstep(-0.006, 0.006 + foot, ed - 0.30 * max(0.0, tg - 0.42)), grain = smoothstep(0.35, 0.65, n5.r * 0.6 + n4.b * 0.4); if (kind > 0.5) wsh *= 0.6;
           k = mix(k, vec3(0.150, 0.118, 0.080) * (0.75 + 0.5 * n5.g), wsh * mid * (0.30 + 0.45 * grain)); float crumb = smoothstep(0.045, 0.0, ed + (n5.r - 0.5) * 0.05 + (n4.g - 0.5) * 0.07) * nr; k = mix(k, vec3(0.092, 0.068, 0.043) * (0.6 + 0.8 * n5.g), crumb * 0.8); ro = mix(ro, 0.97, max(crumb, wsh * 0.7));
-          k *= 1.0 - 0.55 * smoothstep(-0.001, -0.02, hw - abs(t)) * (plan || kind == 1.0 ? 0.0 : 0.5); k = mix(k, vec3(0.098, 0.074, 0.047) * (0.5 + n5.g), smoothstep(0.35, 0.9, vLow.x)); k *= 1.0 - 0.68 * smoothstep(0.45, 1.0, vLow.x) * (1.0 - smoothstep(0.0, 0.16, vLow.y)); // the contact line ro = mix(ro, 1.0, vLow.x); if (vLow.y > 0.25 + 1.1 * (n4.g * 0.5 + n5.b * 0.5)) discard; sl *= 1.0 - vLow.x; damp0 = 1.0 - vLow.x;
+          k *= 1.0 - 0.55 * smoothstep(-0.001, -0.02, hw - abs(t)) * (plan || kind == 1.0 ? 0.0 : 0.5); k = mix(k, vec3(0.098, 0.074, 0.047) * (0.5 + n5.g), smoothstep(0.35, 0.9, vLow.x)); k *= 1.0 - 0.68 * smoothstep(0.45, 1.0, vLow.x) * (1.0 - smoothstep(0.0, 0.16, vLow.y)); /* the contact line */ ro = mix(ro, 1.0, vLow.x); if (vLow.y > 0.25 + 1.1 * (n4.g * 0.5 + n5.b * 0.5)) discard; sl *= 1.0 - vLow.x; damp0 = 1.0 - vLow.x;
         }
         // this morning's shower: same puddles as the ground around
         float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw); float in0 = smoothstep(0.1, 0.8, kind == 1.0 ? -sP : -sW); if (kind > 3.5 && kind < 8.5) in0 = 0.0; in0 *= damp0; pud *= in0; damp *= in0; if (kind == 3.0) pud *= 0.3;
