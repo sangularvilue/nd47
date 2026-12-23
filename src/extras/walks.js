@@ -69,7 +69,7 @@ export async function build(ctx) {
     const kk = code(q.c); stats.pieces++; if (q.c.kind !== KIND.concrete || !panels) return lay(poly, q.d, kk, hw, q.run, q.off, 0, (x, y) => slabTop(q, x, y));
     const sp = JOINT(q.c.w / 2); let lo = 1e9, hi = -1e9; for (const v of poly) { const s = q.run(...v); lo = Math.min(lo, s); hi = Math.max(hi, s); } let rest = poly;
     for (let j = Math.floor(lo / sp + 1e-4); rest.length > 2; j++) {
-      const e = (j + 1) * sp, last = e >= hi - 1e-3, f = (e - q.s) / q.L, o = [q.a[0] + (q.b[0] - q.a[0]) * f, q.a[1] + (q.b[1] - q.a[1]) * f], m = [q.A[0] + (q.B[0] - q.A[0]) * f, q.A[1] + (q.B[1] - q.A[1]) * f], l = Math.hypot(...m), a = m[1] / l, b = -m[0] / l, c = a * o[0] + b * o[1], part = last ? rest : half(rest, a, b, c);
+      const e = (j + 1) * sp, last = e >= hi - 1e-3, [a, b, c] = q.sawn(e), part = last ? rest : half(rest, a, b, c);
       if (part.length > 2) lay(part, q.d, kk, hw, (x, y) => Math.max(j * sp + 1e-4, Math.min(e - 1e-4, q.run(x, y))), q.off, 0, (x, y) => slabTop(q, x, y, j));
       if (last) break; rest = half(rest, -a, -b, -c);
       const cut = part.filter((v) => Math.abs(a * v[0] + b * v[1] - c) < 1e-5); if (cut.length < 2 || !EDGE[quality]) continue; cut.sort((u, v) => q.off(...u) - q.off(...v)); const A = cut[0], B = cut.at(-1), n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 0.9)); // the step between two panels has a face: the higher slab's own concrete, dirty where it meets the lower

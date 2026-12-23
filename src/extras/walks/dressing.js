@@ -23,8 +23,8 @@ export async function dress(ctx, P, slabTop, group) {
   const uEye = { value: new THREE.Vector3() }, place = (scale) => `vec3 transformed = turnY(position * ${scale}, iA.w) ; { float ds = distance(iA.xyz, uEye); transformed *= 1.0 - smoothstep(${(R * 0.7).toFixed(1)}, ${(R - 1).toFixed(1)}, ds); } transformed += iA.xyz;`;
   const tm = patch(new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), 'walkTuft', (sh) => {
     groundUniforms(sh); sh.uniforms.uEye = uEye;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + head + LAWN_GLSL + '\nuniform vec3 uEye; attribute float aT; varying vec3 vTC;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = turnY(normal, iA.w);')
-      .replace('#include <begin_vertex>', place('vec3(iB.x)') + ' { vec2 pl = vec2(iA.x, -iA.z); float dry; vTC = lawnTint(pl, textureLod(uGN, pl / 173.0, 0.0), textureLod(uGN, pl / 23.0, 0.0), dry); vTC = mix(vTC, STRAW * 0.9, step(0.80 - dry * 0.4, iB.y)) * mix(0.40, 1.35, aT) * (0.8 + 0.4 * iB.z); }');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + head + '#define TURF_VERTEX\n' + LAWN_GLSL + '\nuniform vec3 uEye; attribute float aT; varying vec3 vTC;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = turnY(normal, iA.w);')
+      .replace('#include <begin_vertex>', place('vec3(iB.x)') + ' { vec2 pl = vec2(iA.x, -iA.z); Sward sw = sward(pl, 0.05, 1.0, 0.05, 4.0, textureLod(uGB, (pl - uGBd.xy) / uGBd.zw, 0.0), GN(pl / 173.0), GN(pl / 23.0), GN(pl / 4.1), GN(pl / 0.9)); vTC = mix(sw.tint, STRAW * 0.9, step(0.80 - sw.dry * 0.4, iB.y)) * mix(0.40, 1.35, aT) * (0.8 + 0.4 * iB.z); }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTC;').replace('#include <map_fragment>', 'diffuseColor.rgb = vTC;');
   });
   const atlas = await new THREE.TextureLoader().loadAsync(new URL('../../../assets/walks/leaves.webp', import.meta.url).href); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
