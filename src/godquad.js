@@ -125,18 +125,20 @@ function arrises(m, v, ix, bits, src, sf) {
     for (let k = 0; k < 3; k++) { const i = ix[t * 3 + k] * 4; if (b & 8) ed[i + 3] = 65535; for (let j = 0; j < 3; j++) if (b >> j & 1) ed[i + j] = Math.round((1 - Math.min(31, (k === (j + 2) % 3 ? h[j] : 0)) / 32) * 65535); } }
   return { n: next, v: new Uint8Array(w.buffer), ed, sf: f };
 }
-function geometry(p, m0, edit = null) {
+async function geometry(p, m0, edit, rest) { // rest(): takes a break if the frame is used up
   const m = { ...m0 }; // own copy: an edit may change the range of the packed numbers
   let v = new Uint8Array(m.n * 20), ix = new Uint8Array(m.i * 4), n = m.n, ed = null, src = null; const bits = p.edges?.get(m0);
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
-  if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null;
+  await rest();
+  if (edit) { const k = await edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null;
     if (bits) { const o = new Uint32Array(ix.buffer); src = new Uint32Array(k.length / 3); for (let t = 0, s = 0; t < src.length; t++, s++) { while (o[s * 3] !== k[t * 3] || o[s * 3 + 1] !== k[t * 3 + 1] || o[s * 3 + 2] !== k[t * 3 + 2]) if (++s * 3 >= o.length) { src = null; break; } if (!src) break; src[t] = s; } }
     ix = new Uint8Array(k.slice().buffer); }
-  hue(p, m, v); wearFrames(p, m, v); let sand = null, sf = sandstone(p, m, v, m0);
+  await rest(); hue(p, m, v); wearFrames(p, m, v); let sand = null, sf = sandstone(p, m, v, m0);
+  await rest();
   if (bits && (!edit || src)) { const a = new Uint32Array(ix.buffer), e = arrises(m, v, a, bits, src, sf); ({ n, v, ed, sf } = e); }
   if (sf) { const a = new Uint32Array(ix.buffer), r = []; sand = []; for (let i = 0; i < a.length; i += 3) (sf[a[i]] ? sand : r).push(a[i], a[i + 1], a[i + 2]); ix = new Uint8Array(new Uint32Array(r).buffer); }
-  ix = dropBlinds(p, m, v, ix);
+  ix = dropBlinds(p, m, v, ix); await rest();
   // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
   const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(n * 4), nor = new Uint32Array(n), col = new Uint32Array(n), pw = new Uint32Array(pos.buffer);
   for (let i = 0; i < n; i++) { pw[i * 2] = w[i * 5]; pw[i * 2 + 1] = w[i * 5 + 1]; nor[i] = w[i * 5 + 2]; col[i] = w[i * 5 + 4]; }
@@ -236,11 +238,11 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   };
   const EDITS = { ...EDIT, Basilica2: carve, site: (m, v, ix) => (m.c === 'gran' ? noBoulder(m, v, ix) : ix) };
   const build = async (p, list, { cast = true } = {}) => {
-    const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = (m, v, ix) => { const k = EDITS[hall] ? EDITS[hall](m, v, ix, level(m)) : ix; ironOut(m, v); return k; };
+    const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = async (m, v, ix) => { const k = EDITS[hall] ? await EDITS[hall](m, v, ix, level(m), rest) : ix; ironOut(m, v); return k; };
     let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); } };
     for (let m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
-      const geo = geometry(p, m, edit); if (!geo) continue; m = geo.userData.m;
+      const geo = await geometry(p, m, edit, rest); if (!geo) continue; m = geo.userData.m;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); upload(me); }
       await rest();
     }
