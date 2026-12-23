@@ -254,6 +254,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   put(robedFigure(gold, { height: 4.9, crown: true, arms: 'open' }), -0.4, -33.1, 56.05 + 0.2 + 0.95);
   put(robedFigure(bronze, { height: 2.2, arms: 'model', veil: false }), 64.75, -32.7, 1.7 + 0.09 + 0.84);
 
+  const BIG = new Set(['MainBuilding1', 'Basilica2', 'LaFortune6']); // these fill the view from across the quad and keep their detail to 130 m, the others to 95
   const T = [22 * K, 130 * K, 430 * K], OUT = [22 * K * 3 + 60, 95 * K * 3 + 60], FADE = 0.6, last = new THREE.Vector3(1e6); let acc = 1; // OUT: a level is let go beyond this
   const settle = (it) => { const [a, b] = it.fade; it.fade = null; dissolve(it.lv[a], 0); dissolve(it.lv[b], 0); it.lv[a].visible = false; it.lv[b].visible = true; };
   function update(dt, cam) {
@@ -262,7 +263,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     for (const it of items) {
       const d = it.box.distanceToPoint(cam);
       if (it.pair) { it.pair[0].visible = d < 60; it.pair[1].visible = d >= 60; continue; }
-      const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < T[1] ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
+      const max = lite || quality === 'low' ? 1 : 0; let want = d < T[0] ? 0 : d < (BIG.has(it.n) ? T[1] : 95 * K) ? 1 : d < T[2] ? 2 : 3; want = Math.max(want, max);
       for (const l of [0, 1]) {
         if ((l === want || (l === 1 && want === 0)) && !it.lv[l] && !it.busy[l]) { it.busy[l] = 1; loadPack(`${it.n}.${l ? 'near' : 'hi'}.bin`).then((p) => build(p, p.m)).then((g) => { g.visible = false; it.lv[l] = g; it.busy[l] = 0; }).catch(() => { setTimeout(() => { it.busy[l] = 0; }, 5000); }); }
         if (it.lv[l] && d > OUT[l]) { if (it.fade) settle(it); free(it.lv[l]); it.lv[l] = null; }
