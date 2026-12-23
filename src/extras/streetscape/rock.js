@@ -40,6 +40,6 @@ export function fieldstone(T, { size = [1.35, 0.62, 1.05], sunk = 0.1, seed = 28
           vec3 r = normalize(N + k * (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.xy, 0.0) * w.z)); normal = normalize(normal + normalize(normalMatrix * r) - normalize(normalMatrix * N)); }`);
     sh.fragmentShader = sh.fragmentShader.replace('varying vec3 fP, fN;', 'uniform mat3 normalMatrix; varying vec3 fP, fN;');
   });
-  const o = new THREE.LOD(); [[lite ? 7 : 16, 0], [lite ? 3 : 6, 9]].forEach(([k, d]) => { const q = new THREE.Mesh(shape(k, size, seed), m); q.castShadow = q.receiveShadow = true; o.addLevel(q, d); });
+  const o = new THREE.LOD(); [[lite ? 7 : 16, 0], [lite ? 3 : 8, 7]].forEach(([k, d]) => { const q = new THREE.Mesh(shape(k, size, seed), m); q.castShadow = q.receiveShadow = true; o.addLevel(q, d); });
   o.name = 'fieldstone'; o.userData.sunk = sunk; return o;
 }

@@ -10,8 +10,8 @@ import { fieldstone } from './streetscape/rock.js';
 
 const both = (f, ...a) => ({ lods: [f(0, ...a), f(1, ...a)] });
 const TYPES = () => ({
-  lamp: { lods: [M.lamp(0), M.lamp(2), M.lamp(1)], near: 34, mid: 105, cull: 540 }, benchTimber: { ...both(M.benchTimber), alt: [M.benchTimber(0, 1), M.benchTimber(0, 2)], near: 23, cull: 240 }, benchIron: { ...both(M.benchIron), alt: [M.benchIron(0, 1), M.benchIron(0, 2)], near: 23, cull: 240 },
-  bin: { ...both(M.bin, false), alt: [M.bin(0, false, 1), M.bin(0, false, 2)], near: 22, cull: 220 }, recycle: { ...both(M.bin, true), near: 24, cull: 220 }, hydrant: { ...both(M.hydrant), near: 26, cull: 200 }, callPost: { ...both(M.callPost), near: 35, cull: 420 },
+  lamp: { lods: [M.lamp(0), M.lamp(2), M.lamp(1)], near: 27, mid: 95, cull: 540 }, benchTimber: { ...both(M.benchTimber), alt: [M.benchTimber(0, 1), M.benchTimber(0, 2)], near: 23, cull: 240 }, benchIron: { ...both(M.benchIron), alt: [M.benchIron(0, 1), M.benchIron(0, 2)], near: 23, cull: 240 },
+  bin: { ...both(M.bin, false), alt: [M.bin(0, false, 1), M.bin(0, false, 2)], near: 17, cull: 220 }, recycle: { ...both(M.bin, true), near: 24, cull: 220 }, hydrant: { ...both(M.hydrant), near: 26, cull: 200 }, callPost: { ...both(M.callPost), near: 35, cull: 420 },
   hallSign: { ...both(M.hallSign), near: 35, cull: 320 }, panelSign: { ...both(M.panelSign), near: 35, cull: 320 }, wayPanel: { ...both(M.wayPanel), near: 35, cull: 320 }, streetPole: { ...both(M.pole(2.85)), near: 35, cull: 300 }, signPole: { ...both(M.pole(2.55, true)), near: 30, cull: 260 },
   blade: { ...both(M.blade), near: 35, cull: 300 }, clamp: { ...both(M.bladeClamp), near: 25, cull: 60 }, oct: { ...both(M.octPlate), near: 40, cull: 300 }, plateP: { ...both(M.plate(0.46, 0.62)), near: 30, cull: 260 }, plateW: { ...both(M.plate(1.16, 0.36, 0.006, '#d8d7d2')), near: 30, cull: 260 },
   bollard: { ...both(M.bollard), near: 32, cull: 240 }, manhole: { ...both(M.manhole), near: 18, cull: 70 }, grate: { ...both(M.grate), near: 18, cull: 70 }, transformer: { ...both(M.transformer), near: 30, cull: 260 },
