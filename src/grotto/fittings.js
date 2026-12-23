@@ -18,7 +18,7 @@ export function buildCandles(g, lite) {
     solids.push([[-w / 2, 0.12], [w / 2, 0.12], [w / 2, -deep - 0.1], [-w / 2, -deep - 0.1]].map(([x, z]) => { V.set(x, 0, z).applyMatrix4(M); return [V.x, V.z]; })); };
   // four stands side by side across the cave, the outer ones turned in a little; a lower one in front; one more outside on the left
   rack(-2.3, -0.75, 0.2, 1.42, 9); rack(-0.78, -0.95, 0.05, 1.5, 9); rack(0.78, -0.95, -0.05, 1.5, 9); rack(2.26, -0.75, -0.2, 1.42, 9); rack(-6.35, 1.0, 0.1, 1.4, 5, 0.55);
-  const lathe = (r, n) => new THREE.LatheGeometry(r.map(([a, b]) => new THREE.Vector2(a, b)), n), seg = lite ? 6 : 10, N = cands.length;
+  const lathe = (r, n) => new THREE.LatheGeometry(r.map(([a, b]) => new THREE.Vector2(a, b)), n), seg = lite ? 6 : 8, N = cands.length;
   const glassI = new THREE.InstancedMesh(lathe([[0.03, 0.002], [0.037, 0.012], [0.04, 0.088]], seg), new THREE.MeshStandardMaterial({ color: 0xaebcbc, roughness: 0.12, transparent: true, opacity: 0.2, emissive: 0xff7a28, emissiveIntensity: 0.55, envMapIntensity: 0.6, side: THREE.DoubleSide, depthWrite: false }), N);
   const waxI = new THREE.InstancedMesh(lathe([[0.031, 0.004], [0.034, 0.05], [0, 0.047]], seg), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.55 }), N), flameI = new THREE.InstancedMesh(lathe([[0, 0], [0.0105, 0.013], [0.008, 0.03], [0, 0.052]], 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 4.6, 1.5) }), N);
   // wax lit from within: brightest at the top, under the flame
