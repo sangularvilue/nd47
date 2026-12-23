@@ -6,7 +6,7 @@
 //   turfAccent(kind, rng) -> { position [m], normal, uv }                 'clover' | 'dandelion' | 'bloom' | 'clock' | 'plantain' | 'seed' | 'leaves'
 //   TURF_BLADE_GLSL  vertex: turfStrip(), turfBlade()      TURF_FACE_GLSL  fragment: turfFace()      TURF_LIGHT_GLSL  fragment: light model
 //   turfLit(shader)       installs the light model in any MeshStandardMaterial shader; set tfN, tfT, tfFar, tfTr, tfK before the lights run
-//   loadTurf(lite)        -> { c, n, mean } atlas textures;  loadTurfGround(name, lite) -> { c, n } full-size bakes ('lawn' | 'straw' | 'soil')
+//   loadTurf(lite)        -> { c, n, mean } atlas textures;  loadTurfGround(name, lite) -> { c, n } one layer of src/ground.js as plain textures ('lawn' | 'straw' | 'soil')
 import * as THREE from 'three';
 import { patch, installMaterial, G } from '../materials.js';
 import { mulberry } from '../geo.js';
@@ -112,7 +112,7 @@ export async function loadTurf(lite, dir = 'assets/turf/') {
   const d = dir + (lite ? '512/' : ''), [c, n, j] = await Promise.all([get(d + 'blades_c.webp', true), get(d + 'blades_n.webp', false), fetch(dir + 'turf.json').then((r) => r.json())]);
   TURF.mean = j.mean; c.wrapS = c.wrapT = n.wrapS = n.wrapT = THREE.ClampToEdgeWrapping; return { c, n, mean: new THREE.Vector3(...j.mean) };
 }
-export async function loadTurfGround(name, lite, dir = 'assets/turf/') { const d = dir + (lite ? '512/' : ''), [c, n] = await Promise.all([get(`${d}${name}_c.webp`, true), get(`${d}${name}_n.webp`, false)]); return { c, n }; }
+export async function loadTurfGround(name, lite, dir = 'assets/tex/') { const d = dir + (lite ? '512/' : '') + 'ground/', [c, n] = await Promise.all([get(`${d}${name}_c.webp`, true), get(`${d}${name}_n.webp`, false)]); return { c, n }; }
 
 // ---------------- test sample ----------------
 const NOISE = `
@@ -124,8 +124,8 @@ const NOISE = `
     return uTfTint * mix(vec3(0.86, 0.93, 0.92), vec3(1.16, 1.06, 1.0), a * 0.55 + b * 0.45) * (0.86 + 0.28 * c) * (0.88 + 0.24 * tfV(q / 17.0)) * (0.95 + 0.10 * smoothstep(-0.25, 0.25, sin(dot(q + (a - 0.5) * 0.5, vec2(0.966, 0.259)) * 2.067)));
   }`;
 async function sample(ctx) {
-  const { THREE: T3, TER, scene, lite } = ctx, P = [0, -60], at = '../assets/turf/', q = lite ? 'lite' : ctx.quality;
-  const [atlas, lawn, straw, soil] = await Promise.all([loadTurf(lite, at), loadTurfGround('lawn', lite, at), loadTurfGround('straw', lite, at), loadTurfGround('soil', lite, at)]);
+  const { THREE: T3, TER, scene, lite } = ctx, P = [0, -60], at = '../assets/turf/', gd = '../assets/tex/', q = lite ? 'lite' : ctx.quality;
+  const [atlas, lawn, straw, soil] = await Promise.all([loadTurf(lite, at), loadTurfGround('lawn', lite, gd), loadTurfGround('straw', lite, gd), loadTurfGround('soil', lite, gd)]);
   const noise = NOISE.replace('SPOT', `${(P[0] + 1.3).toFixed(1)}, ${(P[1] + 1.2).toFixed(1)}`), tint = { value: new T3.Vector3(...TURF.tint) }, group = new T3.Group(), rng = mulberry(9), uCam = { value: new T3.Vector3() }, uPx = { value: 0.001 }, fields = [];
   // terrain heights near the sample as a texture, so blades stand where the ground is drawn
   const HN = 64, hd = new Float32Array(HN * HN); for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) hd[j * HN + i] = TER.h(P[0] - 64 + i * 2, P[1] - 64 + j * 2); const ht = new T3.DataTexture(hd, HN, HN, T3.RedFormat, T3.FloatType); ht.needsUpdate = true;
