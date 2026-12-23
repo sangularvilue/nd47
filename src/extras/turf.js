@@ -101,9 +101,10 @@ export const TURF_LIGHT_GLSL = `
     reflectedLight.directSpecular += E * vis * fr * mix(min(a / (3.14159 * dd * dd), 4.0) * 0.25 * step(0.0, nl), 0.045, max(tfFar, 0.25));
   }`;
 export function turfLit(sh) {
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + TURF_LIGHT_GLSL + '\n#undef RE_Direct\n#define RE_Direct RE_Direct_Turf\n')
+  // A low sun reaches some 20 cm into a standing sward, so shadows on grass have no crisp edge: widen the smallest penumbra of src/shadows.js there
+  sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', () => 'float tfPen = 0.0;\n' + THREE.ShaderChunk.shadowmap_pars_fragment.replace('gap * 0.0062, 1.1 * texel,', 'gap * 0.0062, max( 1.1 * texel, tfPen ),')).replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + TURF_LIGHT_GLSL + '\n#undef RE_Direct\n#define RE_Direct RE_Direct_Turf\n')
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      { float ao = mix(1.0, mix(mix(0.45, 1.0, clamp(tfT, 0.0, 1.0)), 0.74, tfFar), tfK); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(1.0, 0.45 * ao, tfK); }`);
+      { float ao = mix(1.0, mix(mix(0.70, 1.75, clamp(tfT, 0.0, 1.0)), 1.40, tfFar), tfK); /* above 1: skylight comes through the blades too, with the same gain as the sun */ reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(1.0, 0.30 * ao, tfK); }`);
 }
 
 // ---------------- textures ----------------
@@ -145,7 +146,7 @@ async function sample(ctx) {
         if (bare > 0.02) { two(l2, n2, u, bl, c1, m); c1 *= vec3(0.098, 0.070, 0.046) * 5.0; float k = smoothstep(-0.15, 0.15, m.a - n.a * 0.6 + (bare * 1.9 - 1.25)); c = mix(c, c1, k); n = mix(n, m, k); gK = 1.0 - k; }
         diffuseColor.rgb = c; gT = n.a; gR = n.b; vec2 s = n.xy * 2.0 - 1.0; gN = normalize(vec3(s.x, sqrt(max(0.05, 1.0 - dot(s, s))), -s.y));
       }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')
-      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(gN + vec3(0.0, gK, 0.0)), 0.0)).xyz); tfN = gN; tfT = gT; tfK = gK; tfTr = 0.7; tfFar = turfFar(length(vViewPosition));'); turfLit(sh);
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(gN + vec3(0.0, gK, 0.0)), 0.0)).xyz); tfN = gN; tfT = gT; tfK = gK; tfPen = 0.17 * gK; tfTr = 0.7; tfFar = turfFar(length(vViewPosition));'); turfLit(sh);
   }); installMaterial(gm, null);
   const gg = new T3.PlaneGeometry(120, 120, 60, 60); gg.rotateX(-Math.PI / 2); gg.translate(P[0], 0, -P[1]); { const p = gg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i))); } gg.computeVertexNormals(); const gmesh = new T3.Mesh(gg, gm); gmesh.receiveShadow = true; group.add(gmesh);
 
@@ -156,7 +157,7 @@ async function sample(ctx) {
   const add = (geo, mat) => { installMaterial(mat, null); const m = new T3.Mesh(geo, mat); m.frustumCulled = false; m.receiveShadow = true; group.add(m); };
   const frag = (sh, cut) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTfN, vTfS, vTfC; varying vec2 vTfUv; varying float vTfT; vec3 fN; float fTr; ${TURF_FACE_GLSL}`)
     .replace('#include <map_fragment>', `{ vec4 f = turfFace(vTfUv, vTfN, vTfS, 0.0, fN, fTr); ${cut ? 'if (f.a < 0.35) discard;' : ''} float fr = smoothstep(3.0, 16.0, length(vViewPosition)); diffuseColor.rgb = vTfC * ${cut ? 'f.rgb' : 'mix(f.rgb, vec3(1.0), fr * 0.9)'}; }`)
-    .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(fN * (fN.y < 0.0 ? -1.0 : 1.0) + vec3(0.0, 1.0, 0.0)), 0.0)).xyz); tfN = fN; tfT = vTfT; tfTr = fTr; tfFar = turfFar(length(vViewPosition));'); turfLit(sh); };
+    .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(fN * (fN.y < 0.0 ? -1.0 : 1.0) + vec3(0.0, 1.0, 0.0)), 0.0)).xyz); tfN = fN; tfPen = 0.17; tfT = vTfT; tfTr = fTr; tfFar = turfFar(length(vViewPosition));'); turfLit(sh); };
   let inner = null;
   for (const [lv, size, dens] of TURF.fields[q] || TURF.fields.high) {
     const { position, aB } = turfTuft(lv, rng), geo = new T3.InstancedBufferGeometry(), uC = { value: new T3.Vector2() }, inn = inner; geo.setAttribute('position', new T3.Float32BufferAttribute(position, 3)); geo.setAttribute('normal', new T3.Float32BufferAttribute(new Float32Array(position.length).fill(0.577), 3)); geo.setAttribute('aB', new T3.Float32BufferAttribute(aB, 4)); scatter(geo, Math.floor(size * size * dens), size);

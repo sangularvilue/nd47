@@ -73,10 +73,12 @@ function geometry(p, m) {
   const v = new Uint8Array(m.n * 20), ix = new Uint8Array(m.i * 4);
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
-  const g = new THREE.BufferGeometry(), at = (T, s) => new THREE.InterleavedBuffer(new T(v.buffer), s);
-  const u16 = at(Uint16Array, 10), i8 = at(Int8Array, 20), u8 = at(Uint8Array, 20), I = (b, n2, o) => new THREE.InterleavedBufferAttribute(b, n2, o, true);
-  g.setAttribute('position', I(u16, 3, 0)); g.setAttribute('normal', I(i8, 3, 8)); g.setAttribute('aMetal', I(i8, 1, 11));
-  g.setAttribute('color', I(u8, 3, 16)); g.setAttribute('aRough', I(u8, 1, 19));
+  // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
+  const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(m.n * 4), nor = new Uint32Array(m.n), col = new Uint32Array(m.n), pw = new Uint32Array(pos.buffer);
+  for (let i = 0; i < m.n; i++) { pw[i * 2] = w[i * 5]; pw[i * 2 + 1] = w[i * 5 + 1]; nor[i] = w[i * 5 + 2]; col[i] = w[i * 5 + 4]; }
+  const at = (a) => new THREE.InterleavedBuffer(a, 4), u16 = at(pos), i8 = at(new Int8Array(nor.buffer)), u8 = at(new Uint8Array(col.buffer)), I = (b, n2, o) => new THREE.InterleavedBufferAttribute(b, n2, o, true);
+  g.setAttribute('position', I(u16, 3, 0)); g.setAttribute('normal', I(i8, 3, 0)); g.setAttribute('aMetal', I(i8, 1, 3));
+  g.setAttribute('color', I(u8, 3, 0)); g.setAttribute('aRough', I(u8, 1, 3));
   const s = new Uint16Array(v.buffer), uv = new Float32Array(m.n * 2), k = m.us / 65535;
   for (let i = 0; i < m.n; i++) { uv[i * 2] = m.u[0] + s[i * 10 + 6] * k; uv[i * 2 + 1] = m.u[1] + s[i * 10 + 7] * k; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

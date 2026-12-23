@@ -12,7 +12,10 @@ function avgColor(img) {
   return new THREE.Color().setRGB(r / n / 255, gg / n / 255, b / n / 255, THREE.SRGBColorSpace);
 }
 
+// Everything starts from the 512 px set, a tenth of the download; out.refine() then swaps the full size in behind the title screen.
+// (A test browser gets the full size straight away, unless the page is opened with ?stage: it takes its picture before the swap is done.)
 export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
+  const full = !/512\/$/.test(dir) && (!navigator.webdriver || /[?&]stage/.test(location.search)), first = full ? dir + '512/' : dir, kin = new Map(); // texture -> [url of the full size, the texture and its clones]
   const loader = new THREE.TextureLoader();
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const get = (url, srgb) => new Promise((res) => loader.load(url, (t) => {
@@ -23,18 +26,28 @@ export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
   const out = {};
   let done = 0;
   await Promise.all(IDS.map(async (id) => {
-    const [map, normal, rough] = await Promise.all([get(`${dir}${id}_diff.jpg`, true), get(`${dir}${id}_nor.jpg`, false), get(`${dir}${id}_rough.jpg`, false)]);
+    const [map, normal, rough] = await Promise.all([get(`${first}${id}_diff.jpg`, true), get(`${first}${id}_nor.jpg`, false), get(`${first}${id}_rough.jpg`, false)]);
+    if (full) for (const [t, k] of [[map, 'diff'], [normal, 'nor'], [rough, 'rough']]) if (t) kin.set(t, [`${dir}${id}_${k}.jpg`, [t]]);
     if (map) out[id] = { map, normal, rough, avg: avgColor(map.image) };
     onProgress?.(++done, IDS.length);
   }));
   { // the mural: picture, one data texel per stone (R which cut of granite, G grain strength, B species x 64 + polish), gilding, granite sheet
-    const [map, stones, gold, granite] = await Promise.all([get(`${dir}word_of_life.webp`, true), get(`${dir}word_of_life_stones.png`, false), get(`${dir}word_of_life_gold.jpg`, false), get(`${dir}granite.webp`, false)]);
+    const [map, stones, gold, granite] = await Promise.all([get(/512\/$/.test(dir) ? dir + 'word_of_life_s.webp' : dir + '512/word_of_life.webp', true), get(`${dir}word_of_life_stones.png`, false), get(`${dir}word_of_life_gold.jpg`, false), get(`${dir}granite.webp`, false)]);
     if (map && stones && gold && granite) { map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.anisotropy = renderer.capabilities.getMaxAnisotropy(); stones.minFilter = stones.magFilter = THREE.NearestFilter; stones.generateMipmaps = false; out.wordOfLife = { map, stones, gold, granite }; } }
   // A material set with its own repeat, for plain MeshStandardMaterials
   out.set = (id, repeat = 1, extra = {}) => {
     const s = out[id]; if (!s) return extra;
-    const cl = (t) => { if (!t) return null; const c = t.clone(); c.repeat.set(repeat, repeat); c.needsUpdate = true; return c; };
+    const cl = (t) => { if (!t) return null; const c = t.clone(); c.repeat.set(repeat, repeat); c.needsUpdate = true; kin.get(t)?.[1].push(c); return c; };
     return { map: cl(s.map), normalMap: cl(s.normal), roughnessMap: cl(s.rough), roughness: 1, ...extra };
+  };
+  // one texture at a time, decoded off the main thread, so no frame carries more than one upload
+  out.refine = async (pause = () => new Promise((r) => setTimeout(r, 60))) => {
+    for (const [url, list] of kin.values()) {
+      const im = new Image(); im.src = url; try { await im.decode(); } catch (e) { continue; }
+      for (const t of list) t.dispose(); list[0].source.data = im; for (const t of list) t.needsUpdate = true;
+      for (const t of list) renderer.initTexture(t); await pause();
+    }
+    kin.clear();
   };
   return out;
 }
