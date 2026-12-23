@@ -29,6 +29,7 @@ export const VARIANTS = [
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.42, n: 2600, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
   { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.62, n: 5200, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
+  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.66, n: 5600, cells: [12, 13], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
 ];
 
 const vnoise = (() => {                             // smooth 3D value noise 0..1

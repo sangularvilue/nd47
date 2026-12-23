@@ -39,6 +39,8 @@ export function wireCampus({ engine, data, scene, lib, L, people, world, lite, o
   }
   // ---- Grotto: light a candle
   const cn = L.grotto?.candles; if (cn) engine.addProbe((P) => { if (P.level != null || Math.hypot(P.x - L.grotto.x, P.y - L.grotto.y) > 14) return null; const c = cn.unlit(P.x, P.y, 1.3); return c < 0 ? null : { label: 'Light a candle', act: () => cn.light(c) }; });
+  for (const q of L.grotto?.grounds || []) engine.addGround(q); // the altar steps
+  if (L.grotto?.seat) { const { p, stand } = L.grotto.seat; engine.addUse({ x: stand[0], y: stand[1], r: 0.9, label: 'Sit', act: (P) => engine.sit(p[0], p[1], Math.atan2(stand[0] - p[0], p[1] - stand[1]), P) }); }
   if (!lib) return { update() {} };
 
   // ---- library: the sliding doors under the mural

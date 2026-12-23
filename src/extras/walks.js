@@ -10,11 +10,20 @@ import { plan, chains, minus, areaOf, boxOf, Grid, KIND, rnd } from './walks/pla
 import { Store, JOINT, LIFT, SLOTS, seeded } from './walks/store.js';
 import { Stream } from './walks/stream.js';
 import { loadSurface, walkMaterial } from './walks/surface.js';
+import { front, Cutter, Furnish } from './walks/front.js';
+import { repave, thread, publish } from './walks/squares.js';
 
 const FAR = { ultra: 120, high: 120, low: 100 }, EDGE = { ultra: 120, high: 75, low: 0 }; // slabs, and their sides and fringes, as far as this [m]
 let FLIGHTS = [];
 // top of a flight of steps at a plan point, or null: for whoever wants to stand on it
 export function stepHeight(x, y) { for (const f of FLIGHTS) { const h = f(x, y); if (h != null) return h; } return null; }
+
+// Ground another module paves itself: claim(ring), plan metres, any simple outline. No slab, edge, joint, paver, cover, drain or step of ours is laid inside it.
+// Walks are planned early, so call it while your module loads (at its top level), not in its build(). The ground shader's own colouring there stays yours to cover or change.
+const CLAIMS = [];
+export function claim(ring) { CLAIMS.push(ring); }
+const claimed = (x, y) => CLAIMS.some((r) => inPoly([x, y], r, []));
+function claimedCells() { const out = []; for (const r of CLAIMS) for (const t of THREE.ShapeUtils.triangulateShape(r.map((p) => new THREE.Vector2(...p)), [])) { const q = t.map((i) => r[i]); if (areaOf(q) < 0) q.reverse(); if (areaOf(q) > 1e-6) out.push({ q, box: boxOf(q), c: { rank: -3, id: -1 }, i: 0 }); } return out; }
 
 // the plan height of one flight, holding on to nothing but its own numbers
 const flight = (o, d, n, hw, cuts, end, h0, r) => (x, y) => { const X = x - o[0], Y = y - o[1], s = X * d[0] + Y * d[1], t = X * n[0] + Y * n[1]; if (Math.abs(t) > hw || s < cuts[0] || s > end) return null; let i = 0; while (i + 1 < cuts.length && cuts[i + 1] <= s) i++; return h0 + r * (i + 1) + 0.012; };
@@ -31,28 +40,31 @@ function recentre(c, D) {
 export async function build(ctx) {
   const { scene, renderer, quality } = ctx; let maps = ctx.world?.maps, stage = null;
   if (ctx.stage) { const s = await import('./walks/stage.js'); stage = await s.setup(ctx, { loadGround, GroundMaps, setGround, groundMaterial, terrainTiles }); maps = stage.maps; }
-  const tags = (await fetch(new URL('../../data/walks.json', import.meta.url)).then((r) => r.json()).catch(() => ({ ways: {} }))).ways, group = new THREE.Group(); group.name = 'walks';
+  const tags = (await fetch(new URL('../../data/walks.json', import.meta.url)).then((r) => r.json()).catch(() => ({ ways: {} }))), group = new THREE.Group(); group.name = 'walks';
   const near = EDGE[quality] ?? 0, far = FAR[quality] ?? 120, out = compile(ctx, maps, tags, stage, near > 0, group); maps.texA.needsUpdate = maps.texB.needsUpdate = true;
-  if (!out.store) { stage?.finish(); return { stats: out.stats }; } // phones keep the ground shader's walks
+  const cutter = out.front && new Cutter(scene, out.front.clear, out.front.walks); cutter?.update(Infinity);
+  if (!out.store) { stage?.finish(); return { stats: out.stats, update: () => cutter?.update() }; } // phones keep the ground shader's walks
   const S = out.store, fade = new Float32Array(SLOTS), mat = walkMaterial(await loadSurface(renderer, new URL('../../assets/walks/', import.meta.url).href, 1024), far, fade);
   ctx.footing = (x, y) => { const h = stepHeight(x, y); if (h != null) return h; S.dist(x, y); return S.d[0] < 0 && S.d[2] > 0 ? TER.h(x, y) + LIFT * S.curb() : null; }; // where a shoe rests on a walk
-  const stream = new Stream(S, group, mat, fade, { far, near }), trim = near ? await dress(ctx, S, group) : null; scene.add(group); stage?.finish([mat, ...(trim?.mats || [])]);
+  const stream = new Stream(S, group, mat, fade, { far, near }), trim = near ? await dress(ctx, S, group) : null; const set = out.front && near ? new Furnish(ctx, group) : null; scene.add(group); stage?.finish([mat, ...(trim?.mats || [])]);
   // flush(): finish everything round this eye at once, for stills and for a cut behind a black screen
-  return { stats: out.stats, group, stream, flush(cam) { stream.update(0, cam, true); trim?.update(cam, Infinity); }, update(dt, cam) { const all = stream.first; stream.update(dt, cam); trim?.update(cam, all ? Infinity : 0.8); stage?.update(); } };
+  return { stats: out.stats, group, stream, flush(cam) { cutter?.update(Infinity); set?.update(cam); stream.update(0, cam, true); trim?.update(cam, Infinity); }, update(dt, cam) { const all = stream.first; stream.update(dt, cam); trim?.update(cam, all ? Infinity : 0.8); cutter?.update(); set?.update(cam); stage?.update(); } };
 }
 
 // Everything that needs the whole plan as objects happens in here, so that none of it outlives the call: only the packed store does.
 function compile(ctx, maps, tags, stage, relief, group) {
   const { data } = ctx, lite = ctx.lite;
-  const D = (x, y) => maps.at(x, y), list = stage?.chains || chains(data, tags);
+  const D = (x, y) => maps.at(x, y), sq = stage ? null : repave(data, maps, tags); let list = stage?.chains || chains(data, tags.ways);
+  const F = stage ? null : front(data, maps, sq.all.filter((q) => q.quad)); if (F) list.unshift(F.chain); // the Basilica's plaza and the walk that leads to it
   // hard-surfaced trails join the walks; nothing is drawn in rooms, on roads or in squares
   for (const c of list) if (c.trail) for (let i = 0; i + 1 < c.p.length; i++) maps.seg(0, c.p[i], c.p[i + 1], c.w / 2);
-  for (const c of list) if (c.gq && !c.steps) recentre(c, D); // the quad's own plan knows its walks better than the survey's lines do
-  const P = plan(data, tags, { chains: list, keep: (x, y) => { const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
+  if (sq) { list = list.flatMap((c) => thread(c, sq, D, recentre)); list.forEach((c, i) => { if (c.own) return; c.rank = c.id = i; c.L = c.p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - c.p[k - 1][0], q[1] - c.p[k - 1][1]) : 0), 0); }); } // the quad's own plan knows its walks better than the survey's lines do
+  const own = claimedCells(), P = plan(data, tags.ways, { chains: list, holes: [...own, ...(F?.holes || [])], keep: (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
 
+  if (sq) publish(data, maps, sq);
   // corners become part of the paved map, so turf stays off them; beside some of them feet have worn the lawn to soil
-  for (const k of P.corners) { if (P.grid.near(boxOf([k.mid])).size && k.tri.length < 1) continue; if (D(...k.mid)[1] < 0.05 || D(...k.mid)[2] < 0.05) continue; maps.poly(0, k.ring, []); if (k.h > 0.6) { const r = 0.35 + 0.7 * k.h, x = k.mid[0] + k.out[0] * r * 0.55, y = k.mid[1] + k.out[1] * r * 0.55; maps.near1([x, y], [x + 0.01, y], r + 0.8, (i, d) => { const e = D(maps.X0 + i % maps.W1 + 0.5, maps.Y0 + Math.floor(i / maps.W1) + 0.5); if (Math.min(e[0], e[1], e[2]) < 0.6) return; const v = 215 * Math.exp(-((d / r) ** 2)); if (v > maps.B[i * 4 + 3]) maps.B[i * 4 + 3] = v; }); } }
-  if (lite) return { stats: { chains: list.length, corners: P.corners.length } };
+  for (const k of P.corners) { if (claimed(...k.mid)) continue; if (P.grid.near(boxOf([k.mid])).size && k.tri.length < 1) continue; if (D(...k.mid)[1] < 0.05 || D(...k.mid)[2] < 0.05) continue; maps.poly(0, k.ring, []); if (k.h > 0.6) { const r = 0.35 + 0.7 * k.h, x = k.mid[0] + k.out[0] * r * 0.55, y = k.mid[1] + k.out[1] * r * 0.55; maps.near1([x, y], [x + 0.01, y], r + 0.8, (i, d) => { const e = D(maps.X0 + i % maps.W1 + 0.5, maps.Y0 + Math.floor(i / maps.W1) + 0.5); if (Math.min(e[0], e[1], e[2]) < 0.6) return; const v = 215 * Math.exp(-((d / r) ** 2)); if (v > maps.B[i * 4 + 3]) maps.B[i * 4 + 3] = v; }); } }
+  if (lite) return { front: F, stats: { chains: list.length, corners: P.corners.length } };
 
   const t0 = performance.now(), S = new Store(TER.t, maps, data.bounds, relief), stats = { chains: list.length, pieces: P.pieces.length, seams: P.seams.length, plates: 0, covers: 0, drains: 0, flights: 0 };
   for (const q of P.cells) S.cell(q); for (const p of P.pieces) S.slab(p.P, p.cell, p.cell.c.gq ? 1 : p.corner ? 2 : 0);
@@ -60,9 +72,10 @@ function compile(ctx, maps, tags, stage, relief, group) {
   { const G = new Grid(); for (const q of P.cells) if (q.c.gq) for (const s of [-1, 1]) { const w = q.c.w / 2, W = w + 0.7, at = (p, m, t) => [p[0] + m[0] * t, p[1] + m[1] * t], Q = s > 0 ? [at(q.a, q.A, w), at(q.b, q.B, w), at(q.b, q.B, W), at(q.a, q.A, W)] : [at(q.a, q.A, -W), at(q.b, q.B, -W), at(q.b, q.B, -w), at(q.a, q.A, -w)]; if (areaOf(Q) < 0.01) continue; const box = boxOf(Q); let f = [Q]; for (const o of P.grid.near(box)) if (o !== q) f = f.flatMap((A) => minus(A, o.q)); for (const o of G.near(box)) f = f.flatMap((A) => minus(A, o.q)); if (Q.every((v, i) => { const a = Q[(i + 1) % 4], b = Q[(i + 2) % 4]; return (a[0] - v[0]) * (b[1] - a[1]) - (a[1] - v[1]) * (b[0] - a[0]) > 0; })) G.add({ q: Q, box }); for (const A of f) if (areaOf(A) > 0.01 && A.some((v) => D(v[0], v[1])[0] < 0.3)) S.slab(A, q, 1); }
   }
 
-  // squares in clay pavers, coursed along their long side
-  const squares = (stage?.squares || data.areas).filter((a) => a.t === 'plaza');
-  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, 500, seeded(KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); S.flat(Q, fr); } });
+  F?.lay(S);
+  // squares: concrete in a grid along their long side, or asphalt; clay pavers only on the test stage
+  const squares = stage ? stage.squares.filter((a) => a.t === 'plaza') : sq.all;
+  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, a.kind === 10 ? -2.4 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); if (!stage) for (const o of P.grid.near(boxOf(Q))) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } } });
 
   if (relief) { for (const e of P.edges) S.edge(e); for (const e of P.seams) S.seam(e); } // sides that meet turf; cold joints between neighbouring pours
 
@@ -73,9 +86,9 @@ function compile(ctx, maps, tags, stage, relief, group) {
   };
   const STREET = new Set(['unclassified', 'residential', 'tertiary', 'secondary', 'primary']), streets = new Grid(16);
   for (const r of data.roads) if (!r.f) for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], m = r.w / 2 + 1; streets.add({ r, a, b, box: [Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m] }); }
-  const seat = []; const clear = (p, r) => !seat.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < r + q[2]);
+  const seat = []; const clear = (p, r) => !claimed(p[0], p[1]) && !seat.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < r + q[2]);
   for (const c of list) {
-    if (c.steps || c.kind === KIND.gravel) continue; let since = 14 + 40 * rnd(c.id + 3), was = null; const sp = JOINT(c.w / 2), hw = c.w / 2;
+    if (c.steps || c.own || c.kind === KIND.gravel) continue; let since = 14 + 40 * rnd(c.id + 3), was = null; const sp = JOINT(c.w / 2), hw = c.w / 2;
     for (const q of c.cells) { const st = 0.2; for (let u = 0; u < q.L; u += st) {
       const p = [q.a[0] + q.d[0] * u, q.a[1] + q.d[1] * u], sR = D(...p)[1], sgn = sR < 0; since += st;
       if (was != null && sgn !== was) { // over the edge of some asphalt: a street, not a drive?
@@ -93,7 +106,7 @@ function compile(ctx, maps, tags, stage, relief, group) {
 
   // steps, only where the lidar shows a real change of level and no building or detailed quad already has them
   FLIGHTS = []; const pipe = []; if (!stage?.chains) for (const c of list) {
-    if (!c.steps || c.gq) continue; const a = c.p[0], b = c.p.at(-1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), dh = TER.h(...b) - TER.h(...a); if (Math.abs(dh) < 0.6 || L < 1.5 || data.buildings.some((o) => inPoly(a, o.o, []) || inPoly(b, o.o, []))) continue;
+    if (!c.steps || c.gq) continue; const a = c.p[0], b = c.p.at(-1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), dh = TER.h(...b) - TER.h(...a); if (Math.abs(dh) < 0.6 || L < 1.5 || claimed((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || data.buildings.some((o) => inPoly(a, o.o, []) || inPoly(b, o.o, []))) continue;
     const up = dh > 0, o = up ? a : b, e = up ? b : a, d = [(e[0] - o[0]) / L, (e[1] - o[1]) / L], n = [-d[1], d[0]], N = Math.round(Math.abs(dh) / 0.155), r = Math.abs(dh) / N, h0 = TER.h(...o), hw = c.w / 2, kk = seeded(KIND.concrete, rnd(c.id)), at = (s, t) => [o[0] + d[0] * s + n[0] * t, o[1] + d[1] * s + n[1] * t], cuts = [];
     for (let i = 0; i < N; i++) { let s = 0; while (s < L && Math.max(...[-hw, 0, hw].map((t) => TER.h(...at(s, t)))) < h0 + r * (i + 0.55)) s += 0.02; cuts.push(Math.max(s, i ? cuts[i - 1] + 0.29 : 0)); }
     const B = { v: [], i: [] }, V = (s, t, z, nn, u, v) => { const p = at(s, t); B.v.push(p[0], z, p[1], ...nn, u, v, -hw, kk, d[0], d[1], 0, 0); return B.v.length / 14 - 1; }, quad = (...i) => B.i.push(i[0], i[1], i[2], i[0], i[2], i[3]), w3 = (s, t, y) => new THREE.Vector3(...((p) => [p[0], y, -p[1]])(at(s, t)));
@@ -105,5 +118,5 @@ function compile(ctx, maps, tags, stage, relief, group) {
     S.raw(o[0], o[1], B); FLIGHTS.push(flight(o, d, n, hw, cuts, end(N - 1), h0, r)); stats.flights++;
   }
   if (pipe.length) { const g = new THREE.CylinderGeometry(0.021, 0.021, 1, 10), m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.42, metalness: 0.6 }), pipe.length), q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), M = new THREE.Matrix4(); pipe.forEach(([a, b], i) => { v.subVectors(b, a); const l = v.length(); q.setFromUnitVectors(U, v.normalize()); m.setMatrixAt(i, M.compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), q, new THREE.Vector3(1, l + 0.03, 1))); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); }
-  S.seal(); stats.ms = Math.round(performance.now() - t0); return { store: S, stats };
+  S.seal(); stats.ms = Math.round(performance.now() - t0); return { store: S, stats, front: F };
 }
