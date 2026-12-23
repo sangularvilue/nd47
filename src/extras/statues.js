@@ -109,7 +109,7 @@ function boulder(seed, w, h, d) { // field stone with a flat standing place
 export async function build(ctx) {
   const { scene, data, lite, stage, quality } = ctx, root = new THREE.Group(); root.name = 'statues'; scene.add(root);
   const M = {
-    bronze: metal({ body: 0x5e4630, dark: 0x1d1713, green: 0x55655a, amt: 0.14, rough: 0.4 }), old: metal({ body: 0x4f3f2e, dark: 0x1b1714, green: 0x587a6d, amt: 0.34, rough: 0.48 }), heart: metal({ body: 0x5d837e, dark: 0x35524f, green: 0x8fbcb4, amt: 0.86, rough: 0.55, metalness: 0.55, env: 1, paint: 1 }),
+    bronze: metal({ body: 0x5c4a38, dark: 0x1e1a17, green: 0x55655a, amt: 0.14, rough: 0.4 }), old: metal({ body: 0x55493a, dark: 0x211d1a, green: 0x5f7f73, amt: 0.38, rough: 0.48 }), heart: metal({ body: 0x5d837e, dark: 0x35524f, green: 0x8fbcb4, amt: 0.86, rough: 0.55, metalness: 0.55, env: 1, paint: 1 }),
     moses: metal({ body: 0x4a3c2b, dark: 0x191613, green: 0x4a6e61, amt: 0.3, rough: 0.5 }), gold: gold(), marble: granite(0xdcd8ce, { rough: 0.5, lime: 1, occ: true }),
     grey: granite(0x8f8d8a), pink: granite(0x8d6f66, { rough: 0.45 }), lime: granite(0xb9ae97, { rough: 0.85, lime: 1 }), black: granite(0x26272a, { rough: 0.22, polish: 1, grain: 0.6 }), rock: granite(0x7f7a72, { rough: 0.92, grain: 0.5 }),
   };
@@ -142,7 +142,7 @@ export async function build(ctx) {
     figure(g, 'sorin', M.old, y1, 2.44 / 1.82); ring(g, 2.15);
   }
   // --- Father Corby on his boulder
-  { const g = place(-134.5, -82, [0, -1]), rk = add(g, boulder(3.1, 1.75, 0.82, 1.5), ctx.T.scan?.rock_boulder_dry ? new THREE.MeshStandardMaterial(ctx.T.scan.set('rock_boulder_dry', 2, { normalScale: new THREE.Vector2(1.4, 1.4) })) : M.rock); rk.position.y = -0.03; figure(g, 'corby', M.old, 0.75, 2.05 / 1.82); const p = letters(['REV. WILLIAM CORBY, C.S.C.', 'GETTYSBURG', 'JULY 2, 1863'], 0.52, 0.3, { bronze: true }); p.position.set(0, 0.36, 0.8); p.rotation.x = -0.22; g.add(p); ring(g, 1.5, 1.3); }
+  { const g = place(-134.5, -82, [0, -1]), rk = add(g, boulder(3.1, 1.75, 0.82, 1.5), ctx.T.scan?.rock_boulder_dry ? new THREE.MeshStandardMaterial(ctx.T.scan.set('rock_boulder_dry', 2, { normalScale: new THREE.Vector2(1.4, 1.4) })) : M.rock); rk.position.y = -0.03; figure(g, 'corby', M.old, 0.79, 2.05 / 1.82); const p = letters(['REV. WILLIAM CORBY, C.S.C.', 'GETTYSBURG', 'JULY 2, 1863'], 0.52, 0.3, { bronze: true }); p.position.set(0, 0.36, 0.8); p.rotation.x = -0.22; g.add(p); ring(g, 1.5, 1.3); }
   // --- Moses, west of the library: about five metres to the fingertip on a low square of granite
   { const g = place(367.6, -58.5, [-1, 0]); add(g, box(2.7, 0.4, 2.9, 0, 0, 0.1, 0.02), M.grey); add(g, box(2.35, 0.08, 2.6, 0, 0.4, 0.12), M.moses).geometry.setAttribute('aOcc', new THREE.BufferAttribute(new Float32Array(box(2.35, 0.08, 2.6).attributes.position.count * 2).fill(0.7), 2)); figure(g, 'moses', M.moses, 0.48, 2.15, { z: -0.1 }); ring(g, 2.7, 2.9); }
   // --- the coaches at the gates, facing the people coming in
