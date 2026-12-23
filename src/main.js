@@ -7,7 +7,7 @@ import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
 import { finalize, G } from './materials.js';
 import { sunVector } from './sun.js';
-import { GI, loadGI, setOutdoorLight } from './gi.js';
+import { GI, loadGI, setOutdoorLight, localLight } from './gi.js';
 import { buildGrass } from './grass.js';
 import { loadGround } from './ground.js';
 import { buildProps } from './props.js';
@@ -369,7 +369,7 @@ function flash(t, sub = '') { if (hud) hud.card(t, sub); }
 
 // --- loop
 const clock = new THREE.Clock();
-let fpsT = 0, frames = 0, squint = 0;
+let fpsT = 0, frames = 0, squint = 0, shadeEye = 1; const eyeAt = new THREE.Vector3(1e9, 0, 0);
 const tmpV = new THREE.Vector3(), tmpE = new THREE.Euler();
 const camEnv = {
   ray: (a, b, c, d) => { let t = walls().raycast(a, b, c, d); if (player.level === 1) t = Math.min(t, camCollider.raycast(a, b, c, d)); return Math.min(t, doorRay(a, b, c, d)); }, // on the library's ground floor the boom may reach out through the doors
@@ -414,8 +414,10 @@ function loop(now) {
   { const here = !flying() ? room() : null, rm = here?.outdoor ? null : here, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
+    // and opens up under dense trees, judging by the light a few metres ahead
+    { camera.getWorldDirection(tmpV); const l = localLight(camera.position.x + tmpV.x * 8, -camera.position.z - tmpV.z * 8), want = camera.position.y - TER.h(camera.position.x, -camera.position.z) > 25 ? 1 : THREE.MathUtils.clamp(Math.pow(Math.max(l, 0.05) / 0.7, -0.55), 1, 1.75); shadeEye += (want - shadeEye) * (eyeAt.distanceToSquared(camera.position) > 150 ? 1 : 1 - Math.exp(-dt * 1.6)); eyeAt.copy(camera.position); }
     hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; if (!GI.hold) setOutdoorLight(inside ? 0 : 1); scene.environmentIntensity = inside ? 0.25 : o.env;
-    post.setLook({ exposure: rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure * (1 - 0.3 * squint), density: inside ? 0 : o.density, outdoors: !inside }); }
+    post.setLook({ exposure: rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure * (1 - 0.3 * squint) * shadeEye, density: inside ? 0 : o.density, outdoors: !inside }); }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, wdt, player.h); else animateAgent(agent, player.speed, wdt);
   poseSeat(agent, player.seat || 0);
   people.update(wdt, camera.position, player); props?.update(camera.position.x, -camera.position.z);

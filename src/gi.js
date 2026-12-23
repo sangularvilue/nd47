@@ -10,6 +10,12 @@ const blank = () => { const t = new THREE.Data3DTexture(new Uint8Array(4), 1, 1,
 export const GI = { lite: false, wanted: true, ready: false, u: { uGi: { value: blank() }, uGiA: { value: V4() }, uGiAw: { value: V4() }, uGiF: { value: V4() }, uGiFw: { value: V4() }, uGiK: { value: V4() }, uGiH: { value: new THREE.Vector2() }, uGiO: { value: [V3(), V3(), V3(), V3()] } } };
 export const setOutdoorLight = (k) => { GI.u.uGiK.value.x = GI.ready ? k : 0; };
 
+// How bright the shade is round a plan point, against the open field: 1 in the open, about 0.3 under dense trees. For the eye's adaptation
+export function localLight(x, y) {
+  const e = GI.eye; if (!e) return 1; let s = 0, n = 0;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = Math.floor((x - e.x0) / e.c) + i, b = Math.floor((y - e.y0) / e.c) + j; if (a < 0 || b < 0 || a >= e.nx || b >= e.ny) continue; s += e.d[b * e.nx + a]; n++; }
+  return n ? s / n / e.open : 1;
+}
 async function pixels(url) {
   const b = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); b.close(); return g.getImageData(0, 0, c.width, c.height).data;
@@ -34,6 +40,7 @@ export async function loadGI({ lite = false, dir = 'assets/gi/' } = {}) {
     }
     const f = n === 'fine', at = f ? u.uGiF.value : u.uGiA.value, in_ = f ? u.uGiFw.value : u.uGiAw.value; at.set(x0, y0, 1 / (c * W), 1 / (c * H)); in_.set(x0 + nx * c / 2, y0 + ny * c / 2, nx * c / 2 - c, ny * c / 2 - c);
   });
+  if (names[0] === 'coarse') { const [x0, y0, nx, ny, c] = j.vol.coarse, P = px[0], d = new Float32Array(nx * ny); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const s = (y * nx * NL + x + nx) * 4; d[y * nx + x] = (P[s + 1] / 255) ** 2 * j.scale; } GI.eye = { x0, y0, nx, ny, c, d, open: j.open[0][1] }; }
   const t = new THREE.Data3DTexture(a, W, H, D); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
   u.uGi.value.dispose(); u.uGi.value = t; u.uGiK.value.set(1, j.scale, D, names.indexOf('fine') * per); u.uGiH.value.set(lo, step); j.open.forEach((v, i) => u.uGiO.value[i].fromArray(v));
   GI.coarse = names.includes('coarse'); GI.fine = names.includes('fine'); GI.ready = true; GI.bytes = a.length;

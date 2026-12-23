@@ -81,7 +81,7 @@ export function furnitureMaterial(lite) {
         else if (fin < 5.5) { // galvanised or mill aluminium: spangle and handling marks
           float sp = near > 0.02 ? sH(floor(p * 70.0 + 3.0 * sN(p * 40.0))) : 0.5; c *= 0.82 + 0.16 * sp + 0.20 * (big - 0.5); sRough += 0.14 * (sp - 0.5) + 0.2 * (mid - 0.5); c = mix(c, vec3(0.20, 0.17, 0.14), 0.35 * smoothstep(0.55, 0.85, mid * 0.6 + big * 0.4)); }
         else if (fin < 6.5) { // frosted pane, lamp behind it just coming on
-          vec2 q = vec2(length(vSp.xz) * 0.0, vSp.y - 4.32); sGlow = 0.24 + 1.5 * exp(-q.y * q.y * 34.0); sGlow *= 0.05 * (0.88 + 0.24 * vSeed); c *= 0.92 + 0.12 * big; c *= 1.0 - 0.35 * smoothstep(4.20, 4.10, vSp.y); }
+          vec2 q = vec2(length(vSp.xz) * 0.0, vSp.y - 4.32); sGlow = 0.24 + 1.5 * exp(-q.y * q.y * 34.0); sGlow *= 0.05 * (0.88 + 0.24 * vSeed); c *= 0.6; c *= 0.92 + 0.12 * big; c *= 1.0 - 0.35 * smoothstep(4.20, 4.10, vSp.y); }
         else if (fin < 7.5) sGlow = 1.0;
         else if (fin < 8.5) { c *= 0.90 + 0.12 * big + 0.10 * (mid - 0.5); float scuff = smoothstep(0.62, 0.80, sN(p * vec3(24.0, 6.0, 24.0))) * smoothstep(0.75, 0.0, vSp.y); c = mix(c, c * 0.45 + 0.03, 0.55 * scuff); sRough += 0.2 * scuff + 0.1 * (mid - 0.5); }
         else { // cast iron, foot-polished high spots, rust in the pits

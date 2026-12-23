@@ -70,7 +70,7 @@ AUT = [(.34, .22, .05), (.36, .16, .05), (.20, .19, .05), (.30, .20, .07), (.24,
 for i, (x, y, hh, con, sp) in enumerate(tr):
     if hh < 2: continue
     gx = g[min(H - 1, max(0, int(y - Y0))), min(W - 1, max(0, int(x - X0)))]; col = (.05, .07, .035) if con else AUT[int(abs(math.sin(i * 12.9898) * 43758.5453) % 1 * 6)]
-    C.append((x, y, gx + hh * (.06 if con else .22), gx + hh, hh * (.17 if con else .29), .45 if con else .24, *col))
+    C.append((x, y, gx + hh * (.06 if con else .22), gx + hh, hh * (.17 if con else .29), .30 if con else .16, *col))
 C.append((-92.3, 3.2, fl + 4.2, max(brow, fl + 5) + 1.5, 6.2, 2.5, .10, .095, .08))  # the rock over the Grotto's cave: a crown no light gets through
 C = np.array(C, 'f4'); print('crowns', len(C))
 with open(out, 'wb') as f:

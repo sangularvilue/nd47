@@ -1,9 +1,9 @@
 // The picture's look, shared by the post stack and the small test stage.
 import * as THREE from 'three';
 
-export const FILM = { contrast: 1.6, saturation: 1.24, warm: 0.025 };
+export const FILM = { contrast: 1.6, saturation: 1.24, warm: 0.045 };
 // Daylight balance outdoors: image-based skylight, a trace of hemisphere fill, exposure and haze density
-export const OUTDOORS = { env: 1.0, hemi: 0.16, sky: new THREE.Color(0xa9bfe0), ground: new THREE.Color(0x8a6a3c), exposure: 2.4, density: 0.00008 };
+export const OUTDOORS = { env: 1.0, hemi: 0.16, sky: new THREE.Color(0xa9bfe0), ground: new THREE.Color(0x8a6a3c), exposure: 2.1, density: 0.00005 };
 
 // AgX log curve (highlights near the sun roll off to pale gold instead of clipping) → contrast, saturation, cool shadows under warm lights
 export const FILM_GLSL = `

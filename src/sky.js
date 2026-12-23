@@ -6,7 +6,7 @@ import { sunLight } from './sun.js';
 // `direct` lights the scene; `intensity` is what the air and the clouds scatter (held lower so sky and shafts do not wash out).
 // `sky` lifts the computed air to what a real clear sky gives: about a sixth of the light of the direct sun on open ground
 const AT = sunLight();
-export const SUN = { intensity: 4.4, direct: AT.strength, sky: 1.8, color: new THREE.Color().setRGB(...AT.color) };
+export const SUN = { intensity: 4.4, direct: AT.strength, sky: 2.15, color: new THREE.Color().setRGB(...AT.color) };
 
 const LUT_FRAG = `
   varying vec2 vUv; uniform vec3 uSun;
@@ -28,7 +28,7 @@ const LUT_FRAG = `
       od += q * 0.5;
     }
     float mu = dot(d, uSun), g = 0.78, pr = 0.0596831 * (1.0 + mu * mu), pm = 0.1193662 * (1.0 - g * g) * (1.0 + mu * mu) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
-    gl_FragColor = vec4(${(6.4 * SUN.sky).toFixed(3)} * (sr * bR * pr + sm * bM * pm + sa * bR * 0.030) + vec3(0.050, 0.065, 0.085), 1.0); // the last part: thin high haze, light scattered many times over
+    gl_FragColor = vec4(${(6.4 * SUN.sky).toFixed(3)} * (sr * bR * pr + sm * bM * pm + sa * bR * 0.030) + vec3(0.060, 0.078, 0.102), 1.0); // the last part: thin high haze, light scattered many times over
   }`;
 
 // Shared by the dome, the environment map and the haze

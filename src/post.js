@@ -63,12 +63,12 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: 0.22, offset: 0.24 }), new GrainEffect(), new SMAAEffect({ preset: SMAAPreset.HIGH })));
   if (!lite) composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0005, 0.0003), radialModulation: true, modulationOffset: 0.4 })));
   return {
-    beams: 0.045, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
+    beams: 0.03, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
     setAO(on) { if (ao) ao.enabled = copy.enabled = on; }, // always together, see the buffer order above
     // indoors: no haze, no shafts, no sun in the lens
     setLook({ exposure, density, outdoors }) {
       film.uniforms.get('exposure').value = exposure; film.uniforms.get('saturation').value = outdoors ? FILM.saturation : 1.07; film.uniforms.get('contrast').value = outdoors ? FILM.contrast : 1.55; // rooms keep the look they were lit with
-      bloom.luminanceMaterial.threshold = 1.05 / exposure; atmo.uniforms.get('uDensity').value = density;
+      bloom.luminanceMaterial.threshold = outdoors ? 2.7 / exposure : 1.05 / exposure /* outdoors only glints and the dome glow, not every sunlit wall */; atmo.uniforms.get('uDensity').value = density;
       if (volume) { volume.active = outdoors; atmo.uniforms.get('uShafts').value = outdoors ? 1 : 0; atmo.uniforms.get('uBeams').value = outdoors ? this.beams : 0; }
     },
   };
