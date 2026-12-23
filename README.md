@@ -3,8 +3,8 @@
 A non-commercial fan project: a walkable 3D model of the University of Notre Dame campus on a football Saturday,
 built as the prototype for a Hitman-style game. Not affiliated with or endorsed by the University of Notre Dame.
 
-**Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, M map, 1–9 landmarks, O quality, G Google reference.
-Phone: left thumb joystick, drag right side to look.
+**Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, Tab objectives, 1–8 landmarks, N sound,
+O quality, G Google reference. Phone: left thumb joystick, drag right side to look, buttons along the top.
 Map: drag to pan, scroll or pinch to zoom, click or tap anywhere to travel there.
 
 The model covers the Notre Dame campus and nothing else: about 2.2 × 1.9 km, cut at the University's own boundary. The trees
@@ -42,6 +42,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   Michael Fernandes, both CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Changes: straightened, aligned, merged, enlarged 4x
   with Real-ESRGAN, rebalanced, and traced into stones (`tools/mural/`). Those texture files are likewise licensed CC BY-SA 3.0.
 - Our Lady on the Dome and the St Edward statue are original stand-ins (`src/figures.js`), not scans of the real sculptures
+- Typeface: Barlow and Barlow Condensed, © 2017 The Barlow Project Authors, SIL Open Font License 1.1 (`assets/fonts/`)
 - Libraries: three.js, meshoptimizer, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
 
 ## Rebuilding the map data
@@ -77,6 +78,14 @@ OpenStreetMap heights and assumed roofs.
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
 
+## Camera, film and sound
+
+- **Camera** (`src/camera.js`): the third-person boom is tested against walls, terrain, ceilings and tree trunks every frame. Looking around is never
+  filtered through the follow spring. The drone and photo cameras have inertia.
+- **Title sequence** (`src/cinema.js`): add a shot to `SHOTS`. Viewers who ask for reduced motion get still frames that dissolve, and no camera sway.
+- **Photo mode** (`src/photo.js`): pauses the world; saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
+- **Sound** (`src/audio.js`, `src/synth.js`): all synthesised in the browser, no recordings. The bells, the drum cadence and the bird calls are
+  original imitations, not the Basilica's real bells or any band's music. Nothing plays before the first click, tap or key.
 ## Doors, people and physics
 
 `src/engine.js` (rules in `src/engine/`, no three.js in the core) runs at a fixed 60 ticks a second. A door is data: `registerDoor()` takes an
