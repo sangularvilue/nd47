@@ -25,7 +25,9 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   "University of Notre Dame's Hesburgh Library" (https://commons.wikimedia.org/wiki/File:University_of_Notre_Dame%27s_Hesburgh_Library.JPG) by
   Michael Fernandes, both CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Changes: straightened, aligned, merged, enlarged 4x
   with Real-ESRGAN, rebalanced, and traced into stones (`tools/mural/`). Those texture files are likewise licensed CC BY-SA 3.0.
-- Our Lady on the Dome and the St Edward statue are original stand-ins (`src/figures.js`), not scans of the real sculptures
+- Outdoor statues (`src/extras/statues.js`, `assets/statues/`): original digital sculptures made by `tools/statues/` from posed Microsoft Rocketbox bodies (MIT),
+  simulated cloth and distance-field modelling. Pose, dress and size follow published descriptions where there are any (Sorin, Corby, Moses, Rockne, Our Lady,
+  the Sacred Heart); the poses of Leahy, Holtz, Parseghian, Devine, Hesburgh and Joyce are simplified or assumed, and no face is a likeness. Not scans or copies.
 - Libraries: three.js, meshoptimizer, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
 
 ## Rebuilding the map data
@@ -50,7 +52,8 @@ OpenStreetMap heights and assumed roofs.
   floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed.
 - **Word of Life mural**: the picture and most joints come from the photographs; detail finer than about 2 cm is the upscaler's reconstruction.
   About 4,100 stones are traced (the real mural has roughly 6,700). Grain strength is measured from the photo per stone; the granite itself is generated.
-- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
+- **Clarke Memorial Fountain**: proportions read from two photographs; footprint from OpenStreetMap; ball, jets and which arch carries which name are assumed.
+- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, facings and bases, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
 
 ## God Quad assets

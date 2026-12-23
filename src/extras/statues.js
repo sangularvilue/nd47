@@ -18,7 +18,7 @@ const vary = (sh, occ) => { sh.vertexShader = sh.vertexShader.replace('#include 
   vStP = (modelMatrix * vec4(transformed, 1.0)).xyz; vStN = normalize(mat3(modelMatrix) * objectNormal); vStO = ${occ ? 'aOcc' : 'vec2(1.0, 0.5)'};`); };
 
 // Cast metal. body: the metal where it is rubbed clean, dark: its brown film, green: corrosion salts; amt: how far the corrosion has gone.
-function metal({ body = 0x8a5a2c, dark = 0x2e2118, green = 0x5f9184, amt = 0.35, rough = 0.42, metalness = 0.9, env = 1.3, paint = 0, key = '' }) {
+function metal({ body = 0x8a5a2c, dark = 0x2e2118, green = 0x5f9184, amt = 0.35, rough = 0.42, metalness = 0.9, env = 1.9, paint = 0, key = '' }) {
   const C = [body, dark, green].map((c) => new THREE.Color(c)), m = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness, roughness: rough, envMapIntensity: env });
   return patch(m, 'stMetal', (sh) => {
     Object.assign(sh.uniforms, { cBody: { value: C[0] }, cDark: { value: C[1] }, cGreen: { value: C[2] }, uAmt: { value: amt }, uPaint: { value: paint } }); vary(sh, true);
@@ -59,7 +59,7 @@ function granite(hex, { rough = 0.62, grain = 1, polish = 0, occ = false, lime =
         if (uGr.z < 0.5) { k = mix(k, vec3(0.3, 0.3, 0.33), smoothstep(0.62, 0.7, a) * 0.85); k = mix(k, vec3(1.35, 1.3, 1.25), smoothstep(0.62, 0.7, b) * 0.7); k *= 0.88 + 0.24 * c; gSp = smoothstep(0.7, 0.78, c); k = mix(vec3(0.97), k, cr * uGr.x); }
         else { float pit = smoothstep(0.68, 0.8, stN(p * vec3(60.0, 90.0, 60.0))); k *= mix(1.0, 0.9 + 0.2 * a - pit * 0.22, cr); k *= 0.94 + 0.12 * stN(vec3(p.x * 1.3, p.y * 9.0, p.z * 1.3)); }
         float bl = stF(p * 1.7), wall = 1.0 - abs(vStN.y), wx = stN(p * 1.9) * 0.35, st = (stN(vec3(p.x * 6.0 + wx, p.y * 0.45, p.z * 6.0 + wx)) * 0.5 + stF(vec3(p.x * 19.0 + wx * 4.0, p.y * 1.3, p.z * 19.0 + wx * 4.0)) * 0.5) * (0.75 + 0.5 * bl);
-        k *= 0.86 + 0.28 * bl; k *= 1.0 - (0.2 + 0.25 * uGr.z) * smoothstep(0.42, 0.78, st) * wall * (1.0 - uGr.y * 0.8); k = mix(k, k * vec3(0.8, 0.84, 0.72), smoothstep(0.55, 0.8, bl) * 0.35 * clamp(vStN.y, 0.0, 1.0));
+        k *= 0.86 + 0.28 * bl; k *= 1.0 - (0.18 + 0.02 * uGr.z) * smoothstep(0.42, 0.78, st) * wall * (1.0 - uGr.y * 0.8); k = mix(k, k * vec3(0.8, 0.84, 0.72), smoothstep(0.55, 0.8, bl) * 0.35 * clamp(vStN.y, 0.0, 1.0));
         gH = a * 0.5 + b * 0.5; diffuseColor.rgb *= k * mix(0.5, 1.0, vStO.x); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor - gSp * 0.25 * gNr, 0.06, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (gNr > 0.0 && uGr.y < 0.5) { vec3 q = mod(vStP, 512.0); normal = stBump(normal, -vViewPosition, gH * 0.0007 + stN(q * 24.0) * 0.0018, gNr); }')
