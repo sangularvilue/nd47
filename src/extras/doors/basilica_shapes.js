@@ -39,9 +39,9 @@ export function finial(g, x, y, z, s, o, lod = 0) {
   if (!lod) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, d = [Math.sin(a), Math.cos(a)], P = (r, yy, w) => [x + d[0] * r * s + d[1] * w * s, y + yy * s, z + d[1] * r * s - d[0] * w * s], q = (a0, a1) => { g.quad(P(...a0, -a0[2] || 0), P(...a0), P(...a1), P(a1[0], a1[1], -a1[2]), o); g.quad(P(...a0), P(a0[0], a0[1], -a0[2]), P(a1[0], a1[1], -a1[2]), P(...a1), o); }; void q;
     const L = [[0.06, 0.48, 0.03], [0.17, 0.58, 0.055], [0.23, 0.70, 0.05], [0.25, 0.62, 0.025]]; for (let i = 0; i < 3; i++) { const [r0, y0, w0] = L[i], [r1, y1, w1] = L[i + 1]; g.quad(P(r0, y0, w0), P(r0, y0, -w0), P(r1, y1, -w1), P(r1, y1, w1), o); g.quad(P(r0, y0, -w0), P(r0, y0, w0), P(r1, y1, w1), P(r1, y1, -w1), o); } }
 }
-// brick faces need uv in metres x 0.476 to line up with the baked walls
+// brick faces need uv in metres x (0.46875, 0.49213) to line up with the baked walls
 export function brickBox(g, x0, x1, y0, y1, z0, z1, skip = '') {
-  const q = (a, b, c, d, u) => g.quad(a, b, c, d, { c: [1, 1, 1], u: u.map(([s, t]) => [s * 0.476, t * 0.476]) }), has = (s) => !skip.includes(s);
+  const q = (a, b, c, d, u) => g.quad(a, b, c, d, { c: [1, 1, 1], u: u.map(([s, t]) => [s * 0.46875, t * 0.49213]) }), has = (s) => !skip.includes(s);
   if (has('f')) q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], rect(x0, x1, y0, y1)); if (has('n')) q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], rect(-x1, -x0, y0, y1));
   if (has('r')) q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], rect(-z1, -z0, y0, y1)); if (has('l')) q([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], rect(z0, z1, y0, y1));
 }
