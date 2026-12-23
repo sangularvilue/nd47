@@ -6,6 +6,10 @@ import { TER } from './terrain.js';
 import { leafMaterial, spray, LEAF_LIGHT, TRANS } from './eztrees.js';
 import { cardGeometry, shrubCards } from './treegen.js';
 import { mulberry, GeoBuilder, W, inPoly } from './geo.js';
+import { INDOORS } from './grotto/plan.js';
+
+// nothing falls or lies inside the Grotto's cave (world x, z)
+const ROOFED = `bool roofed(vec2 p) { return p.x > ${INDOORS[0].toFixed(2)} && p.x < ${INDOORS[2].toFixed(2)} && p.y > ${(-INDOORS[3]).toFixed(2)} && p.y < ${(-INDOORS[1]).toFixed(2)}; }`;
 
 const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
 
@@ -32,7 +36,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
     common(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aT, aS, aK; uniform float uTime; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vLC;
-      mat3 leafRot; vec3 leafPos;
+      mat3 leafRot; vec3 leafPos; ${ROOFED}
       void leafMove() {      // aT tree x, z, crown bottom, crown radius; aS phase, angle, distance, height share; aK colour, kind
         float cyc = 34.0 + aS.x * 22.0, t = fract(uTime / cyc + aS.x * 7.3) * cyc, drop = aT.z + aS.w * 4.0, T = drop / 0.95, k = clamp(t / T, 0.0, 1.0), w = 1.0 - smoothstep(0.93, 1.0, k);
         vec2 xz = aT.xy + vec2(cos(aS.y), sin(aS.y)) * aT.w * aS.z + vec2(1.6, 0.6) * k * 1.4 + vec2(sin(t * 1.5 + aS.y * 5.0), cos(t * 1.15 + aS.y * 3.0)) * 0.42 * k;
@@ -43,7 +47,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
       }`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = vec2(0.75, 0.0) + (vec2(mod(aK.w, 2.0), 1.0 - floor(aK.w * 0.5)) + uv * 0.98 + 0.01) * 0.125; vLC = aK.rgb;')
       .replace('#include <beginnormal_vertex>', 'leafMove(); vec3 objectNormal = leafRot * normal;')
-      .replace('#include <begin_vertex>', 'vec3 transformed = leafPos + leafRot * position * (0.1 + 0.035 * fract(aS.x * 31.0));');
+      .replace('#include <begin_vertex>', 'vec3 transformed = leafPos + leafRot * position * (roofed(leafPos.xz) ? 0.0 : 0.1 + 0.035 * fract(aS.x * 31.0));');
     leafLit(sh, 'diffuseColor.rgb *= vLC * lt.rgb * 2.5; diffuseColor.a *= lt.a;', 'varying vec3 vLC;');
   });
   const air = new THREE.Mesh(geo, mat); air.frustumCulled = false; air.receiveShadow = true; group.add(air);
@@ -60,9 +64,9 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
         vec3 transformed = vec3(lp.x, gh + 0.055 + distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012, lp.y); vC1 = aC1; vC2 = aC2; vL = vec4(lp, length(position.xz), aT.w);`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (aT.xy + position.xz * aT.z) / 2.6;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vC1, vC2; varying vec4 vL; float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
+      varying vec3 vC1, vC2; varying vec4 vL; ${ROOFED} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
-        vec4 lt = texture2D(map, vMapUv); float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, dens = vL.w * smoothstep(1.0, 0.25, vL.z) * smoothstep(0.12, 0.75, nz + 0.25 * (1.0 - vL.z));
+        if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vMapUv); float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, dens = vL.w * smoothstep(1.0, 0.25, vL.z) * smoothstep(0.12, 0.75, nz + 0.25 * (1.0 - vL.z));
         dens = min(1.0, dens * 1.5); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vMapUv)) * 1024.0;     // whole leaves up close, an even tint far off
         diffuseColor.a = mix(near, dens * 0.46, smoothstep(5.0, 22.0, px)); if (diffuseColor.a < 0.01) discard;
         float h = lhash(floor(vec2(lt.a * 61.0, 1.0))); vec3 lc = mix(vC2, vC1, smoothstep(0.1, 0.7, h)); float dry = lhash(vec2(floor(lt.a * 61.0), 7.0)); lc = mix(lc, vec3(0.2, 0.115, 0.055), step(0.62, dry) * 0.7);

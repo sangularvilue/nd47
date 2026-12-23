@@ -14,6 +14,7 @@ import { isTouch, setupTouch } from './touch.js';
 import { GoogleReference } from './googletiles.js';
 import { loadScans } from './scans.js';
 import { loadMasonry, captureSurroundings } from './masonry.js';
+import { loadWalls } from './extras/walls.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { buildEzTrees } from './eztrees.js';
@@ -159,7 +160,7 @@ async function init() {
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife; await loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE); T.ground2 = await loadGround(renderer, LITE);
+  T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick'])]); T.ground2 = await loadGround(renderer, LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
@@ -196,8 +197,8 @@ async function init() {
   }
   const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]); // arrival points stay clear
   people = buildPeople(data, world, L, scene, kit, LITE
-    ? { keep, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
-    : { keep, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
+    ? { keep, clear: L.grotto?.clear, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+    : { keep, clear: L.grotto?.clear, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
       crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();
@@ -503,5 +504,5 @@ function movePlayer(dt) {
 
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null;
-prefetch(LITE ? 'phone' : 'ultra');
+prefetch(LITE ? 'phone' : quality);
 init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });

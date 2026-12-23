@@ -1,11 +1,12 @@
-// God Quad: the hand-modelled quad (Main Building, Basilica, ten halls, walks, beds, planting), baked to compressed
+// God Quad: the hand-modelled quad (Main Building, Basilica, ten halls, walks, beds), baked to compressed
 // meshes in assets/godquad and streamed by distance. The bake frame is already campus plan coordinates.
 import * as THREE from 'three';
+import { HEMLOCKS, PLAZA, CAVE_END } from './grotto/plan.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
 import { brickSkin as wallBrick, stoneAge, sandSkin, rainStains, loadWalls } from './extras/walls.js';
-import { brickSkin, roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
+import { roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
 import { carve } from './extras/doors/basilica_carve.js';
@@ -61,12 +62,18 @@ export async function prepareGodQuad(data) {
     if (!h || tall[t.sp]) h = (tall[t.sp] || 15) * t.sy / 16;
     data.trees.push([t.x, t.y, Math.max(0.2, h), /pine|spruce|redwood/.test(t.sp) ? 1 : 0, t.sp]);
   }
-  // the wood behind the Grotto: lidar shows one closed canopy here, too dense for single stems to be picked out.
-  // Heights [m] are lidar; stem positions are spread evenly under it. The last few are the understorey along the brow.
-  for (const [x, y, h, sp] of [[-94, 20.5, 26], [-90, 14, 26], [-90, 8, 27], [-89, 1, 23], [-89, -5.5, 18], [-85, 18, 25], [-84, 11, 24], [-84, 5, 23], [-84, -2, 21], [-80, 14, 20], [-79, 7, 25], [-79, 1, 22], [-79, -6, 18], [-90, -13, 14], [-84, -17, 15], [-100, -17.5, 24], [-95, -18, 21],
-    [-91.2, 11, 7, 'callery'], [-91.4, 4.6, 7.5, 'callery'], [-91, -1.6, 7, 'callery'], [-91.2, -8, 6, 'callery'], [-87.6, 15.6, 8, 'callery'], [-94.5, -11.5, 6.5, 'callery']]) if (!data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 2.6)) data.trees.push([x, y, h / 15, 0, sp || ['callery', 'elm', 'sycamore'][h % 3]]);
+  // the wood behind the Grotto: lidar shows one closed canopy here, too dense for single stems to be picked out. Heights [m] are lidar; stem
+  // positions are spread evenly under it. Photographs show dark hemlocks closing in right behind the rock and at both ends of it (HEMLOCKS, placed by eye).
+  { const court = data.areas.find((a) => a.t === 'plaza' && Math.hypot(a.o[0][0] + 108.9, a.o[0][1] + 7.3) < 2); if (court) court.o = PLAZA.map((p) => (p[0] === CAVE_END ? [CAVE_END + 2.2, p[1]] : [...p])); }
+  for (const [x, y, h, sp] of [...HEMLOCKS, [-94, 20.5, 26], [-90, 14, 26], [-87.6, 8, 27], [-86.8, 1, 23], [-87, -5.5, 18], [-85, 18, 25], [-83.6, 11, 24], [-83, 5, 23], [-83, -2, 21], [-80, 14, 20], [-79, 7, 25], [-79, 1, 22], [-79, -6, 18], [-90, -13, 14], [-84, -17, 15], [-100, -17.5, 24], [-95, -18, 21]])
+    if (!data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < (/hemlock/.test(sp) ? 1.4 : 2.6))) data.trees.push([x, y, h / 16, /hemlock/.test(sp) ? 1 : 0, sp || ['callery', 'elm', 'sycamore'][h % 3]]);
 }
 
+// the model's boulder on the lawn at (28.8, -48.4) is a plain grey lump: its triangles are left out and a fieldstone takes its place
+export function noBoulder(m, v, ix) {
+  const u = new Uint16Array(v.buffer), k = m.s / 65535, inside = (i) => { const x = m.lo[0] + u[i * 10] * k, z = m.lo[2] + u[i * 10 + 2] * k; return x > 28 && x < 29.7 && z > 47.7 && z < 49.1; }, r = [];
+  for (let i = 0; i < ix.length; i += 3) if (!(inside(ix[i]) && inside(ix[i + 1]) && inside(ix[i + 2]))) r.push(ix[i], ix[i + 1], ix[i + 2]); return new Uint32Array(r);
+}
 async function loadPack(name) {
   const buf = await (await fetch(DIR + name)).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
   return { name, ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), b: new Uint8Array(buf, 4 + n) };
@@ -77,11 +84,11 @@ async function loadStone() {
   const r = await fetch(DIR + 'stone.bin'); if (!r.ok) return; const b = await r.arrayBuffer(), [h, n] = new Uint32Array(b, 0, 2);
   stone = { ...JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, h))), runs: new Uint16Array(b, 8 + h, n / 2), rain: new Float32Array(b, 8 + h + n) };
 }
-// Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone. Gives back the flags, or null
+// Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone, the roughness the height of a coursed plinth over 4 m (0: a single stone). Gives back the flags, or null
 function sandstone(p, m, v) {
   const s = stone?.s[p.name + ':' + p.m.indexOf(m)]; if (!s || s[0] !== m.n) return null;
   const R = stone.runs, u = new Uint16Array(v.buffer), f = new Uint8Array(m.n); let i = 0;
-  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo); for (let e = i + R[k + 1]; i < e; i++) { f[i] = 1; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
+  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
   if (p.name.startsWith('Basilica2')) { // the plinth: the bake has a long splay from 0.15 m up; the real one stands upright to a short bevel
     const q = m.s / 65535, n8 = new Int8Array(v.buffer), z74 = (74 - m.lo[2]) / q;
     for (let j = 0; j < m.n; j++) { if (!f[j] || u[j * 10 + 2] > z74) continue; const y = m.lo[1] + u[j * 10 + 1] * q; if (y < 0.1 || y > 0.8) continue;
@@ -89,7 +96,7 @@ function sandstone(p, m, v) {
   const c = STONE_OF[p.name.split('.')[0]].map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let j = 0; j < m.n; j++) if (f[j]) v.set(c, j * 20 + 16);
   return f;
 }
-const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.30, 0.225, 0.17] };   // linear albedo
+const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.265, 0.22, 0.168] };   // linear albedo
 // one colour for the brick of each hall, over the measured blend
 const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
 const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
@@ -165,22 +172,21 @@ function hallGlass(mat, c, stained) {
   });
 }
 
-export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn, leafTex }) {
+export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
-  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime']), stone || loadStone().catch(() => null)]);
+  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick']), stone || loadStone().catch(() => null)]);
   const mk = async (c) => {
     const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
-    if (c === 'leafcard') Object.assign(o, { map: leafTex, alphaTest: 0.45, side: THREE.DoubleSide });
     if (c === 'plain' || c === 'sand') o.side = THREE.DoubleSide;
     const m = new THREE.MeshStandardMaterial(o);
     if (/^gold/.test(c)) { m.envMapIntensity = 1.25; MAS.metals.push(m); m.normalScale.setScalar(0.45); }
     basePatch(m, c, brick ? [0, 0, 0] : c === 'lime' || c === 'ashlar' ? [0.09, 0.2, 0] : e?.w || (c === 'plain' ? [0.05, 0.08, 0] : [0, 0, 0]));
-    // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls keep the cleaner one.
+    // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls: the even tan one of the other quads.
     if (c === 'sand') sandSkin(m, lite ? 'l' : '');
     if (c === 'brick') wallBrick(m, { mix: 'buff', algae: 0.2, scale: [2.1333, 2.032], world: false, key: c });
-    else if (brick) brickSkin(m, { color: [0.52, 0.39, 0.215], blend: 0.8, scale: [2.1333, 2.032], world: false, key: c });
+    else if (brick) wallBrick(m, { mix: 'south', scale: [2.1333, 2.032], world: false, key: c });
     if (/^gold/.test(c)) patch(m, 'leafgold', (sh) => { // sheets of leaf: faint laps, a little more or less burnished from sheet to sheet
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec3 lf = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(0.94), lf, 0.38);\n#endif')
         .replace('float roughnessFactor = max(0.03, vRM.x);', 'float lfA = qn(vGP * 1.3) * 0.6 + qn(vGP * 4.7) * 0.4; diffuseColor.rgb *= mix(vec3(0.93, 0.88, 0.76), vec3(1.0), smoothstep(0.25, 0.6, lfA)); float roughnessFactor = 0.20 + 0.16 * lfA;'); });
@@ -195,7 +201,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     const g = new THREE.Group(); let t0 = performance.now();
     for (const m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
-      const geo = geometry(p, m, p.name.startsWith('Basilica2') ? carve : null); if (!geo) continue;
+      const geo = geometry(p, m, p.name.startsWith('Basilica2') ? carve : p.name.startsWith('site') && m.c === 'gran' ? noBoulder : null); if (!geo) continue;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); }
       if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     }
@@ -212,21 +218,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   }));
   const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
   const sf = await loadPack('site.far.bin'), site = { near: null, far: await build(sf, sf.m), busy: 0 };
-  // --- planting
-  const pl = await loadPack('plants.bin'), plants = [], c0 = new THREE.Color();
-  for (const m of pl.m) {
-    const mat = await matOf(m.c), g = geometry(pl, m);
-    if (!m.inst) { const me = new THREE.Mesh(g, mat); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = me.receiveShadow = true; root.add(me); plants.push({ me, c: new THREE.Vector3((m.lo[0] + m.h[0]) / 2, 0, (m.lo[2] + m.h[2]) / 2), r: 220 }); continue; }
-    // beds are spread over the quad: split the instances into 40 m cells so only close ones draw
-    const cells = new Map(), n = m.inst.length / 16, D = new THREE.Matrix4().makeTranslation(...m.lo).multiply(new THREE.Matrix4().makeScale(m.s, m.s, m.s));
-    for (let i = 0; i < n; i++) { const k = Math.round(m.inst[i * 16 + 12] / 40) + ',' + Math.round(m.inst[i * 16 + 14] / 40); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(i); }
-    for (const l of cells.values()) {
-      const im = new THREE.InstancedMesh(g, mat, l.length), M = new THREE.Matrix4(), c = new THREE.Vector3();
-      l.forEach((i, j) => { M.fromArray(m.inst, i * 16); c.x += M.elements[12] / l.length; c.z += M.elements[14] / l.length; im.setMatrixAt(j, M.multiply(D)); if (m.icol) im.setColorAt(j, c0.fromArray(m.icol, i * 3)); });
-      if (!m.icol && mat.userData.icol) for (let j = 0; j < l.length; j++) im.setColorAt(j, c0.set(0xffffff));
-      im.castShadow = !lite; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); plants.push({ me: im, c, r: (g.index.count / 3 > 900 ? 60 : 95) });
-    }
-  }
+  // the beds are planted by extras/planting.js, from the places in assets/planting/quad.json
   // --- sculpture: the Sacred Heart scan, Our Lady on the Dome, St Edward on his pedestal
   { const p = await loadPack('sacredheart.bin'), bronze = p.m.map((m) => m); const a = await build(p, bronze.filter((m) => m.l === 0)), b = await build(p, bronze.filter((m) => m.l === 2)); items.push({ n: 'sacredheart', box: new THREE.Box3().setFromObject(a), pair: [a, b] }); }
   const gold = new THREE.MeshStandardMaterial({ color: 0xffc04d, metalness: 1, roughness: 0.30, envMapIntensity: 1.25 }), bronze = new THREE.MeshStandardMaterial({ color: 0x4a3a28, metalness: 0.75, roughness: 0.5 });
@@ -253,7 +245,6 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     if (ds < 40 && !site.near && !site.busy && !lite) { site.busy = 1; loadPack('site.near.bin').then((p) => build(p, p.m)).then((g) => { site.near = g; }); }
     if (site.near) site.near.visible = ds < 40; site.far.visible = !(site.near && site.near.visible);
     for (const [me, box] of rain) me.visible = box.distanceToPoint(cam) < (lite ? 34 : 75);
-    for (const q of plants) q.me.visible = Math.hypot(q.c.x - cam.x, q.c.z - cam.z, cam.y > 60 ? cam.y : 0) < q.r * K;
   }
-  return { root, update, items, site, plants, ready: () => items.every((i) => !i.busy || !(i.busy[0] || i.busy[1])) && (lite || site.near || !site.busy) };
+  return { root, update, items, site, ready: () => items.every((i) => !i.busy || !(i.busy[0] || i.busy[1])) && (lite || site.near || !site.busy) };
 }
