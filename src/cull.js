@@ -6,6 +6,7 @@
 // It hooks renderer.render and renderer.shadowMap.render, so builders need no changes. Opt-outs, on object.userData:
 //  dynamic: moves now and then (never put to sleep) · allCascades: always a shadow caster
 import * as THREE from 'three';
+import { Instances } from './instances.js';
 
 const _s = new THREE.Sphere(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4(), _pv = new THREE.Matrix4();
 
@@ -27,26 +28,29 @@ function worldSphere(o) {
 export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.2, mirrorPixels = 3, texels = 1.5, still = true }) {
   const Q = new URLSearchParams(location.search); if (Q.has('nocull')) return null;
   const stats = { casters: [], small: 0, asleep: 0, mirrors: 0, mirrorsSkipped: 0 }, sm = renderer.shadowMap, renderShadows = sm.render, render = renderer.render, gl = renderer.getContext();
-  let fresh = true, depth = 0, on = true; const hidden = [];
+  let fresh = true, depth = 0, on = true; const hidden = [], inst = Q.has('noinst') ? null : new Instances(scene, csm ? csm.lights.length : 0);
 
   // ---- one walk over the visible scene: shadow casters
   const casters = [];
-  const walk = (o) => { if (!o.visible) return; if ((o.isMesh || o.isLine || o.isPoints)) { if (o.castShadow && o.layers.mask && !(o.count === 0 && o.children.length)) casters.push(o); else if (o.children.length) for (const c of o.children) walk(c); return; } const k = o.children; for (let i = 0; i < k.length; i++) walk(k[i]); };
+  const walk = (o) => { if (!o.visible || o.userData.copy) return; if (inst?.of.has(o)) { if (o.castShadow && o.count) casters.push(o); return; } if ((o.isMesh || o.isLine || o.isPoints)) { if (o.castShadow && o.layers.mask && !(o.count === 0 && o.children.length)) casters.push(o); else if (o.children.length) for (const c of o.children) walk(c); return; } const k = o.children; for (let i = 0; i < k.length; i++) walk(k[i]); };
 
   // ---- shadow cascades
   // The slice of the view a cascade serves, as inward planes. A caster outside a plane whose shadow also travels away from it cannot matter.
   const planes = Array.from({ length: 6 }, () => new THREE.Plane()), root = new THREE.Group(), one = [null]; root.matrixAutoUpdate = false;
+  function sides(cam) {
+    const e = _pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
+    for (let k = 0; k < 4; k++) { const j = k >> 1, s = k & 1 ? -1 : 1; planes[k].setComponents(e[3] + s * e[j], e[7] + s * e[4 + j], e[11] + s * e[8 + j], e[15] + s * e[12 + j]).normalize(); }
+  }
   function sliceOf(i) {
     const far = Math.min(camera.far, csm.maxFar), b = csm.breaks, a0 = i ? b[i - 1] * far * 0.7 : 0, a1 = b[i] * far * 1.3 + 1; // cascades cross-fade, so each reaches past its own slice
-    const e = _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
-    for (let k = 0; k < 4; k++) { const j = k >> 1, s = k & 1 ? -1 : 1; planes[k].setComponents(e[3] + s * e[j], e[7] + s * e[4 + j], e[11] + s * e[8 + j], e[15] + s * e[12 + j]).normalize(); }
-    camera.getWorldDirection(_w); const d = _w.dot(_v.setFromMatrixPosition(camera.matrixWorld)); planes[4].normal.copy(_w); planes[4].constant = -(d + a0); planes[5].normal.copy(_w).negate(); planes[5].constant = d + a1;
+    sides(camera); camera.getWorldDirection(_w); const d = _w.dot(_v.setFromMatrixPosition(camera.matrixWorld)); planes[4].normal.copy(_w); planes[4].constant = -(d + a0); planes[5].normal.copy(_w).negate(); planes[5].constant = d + a1;
   }
   function pick(i, light) {
     const list = root.children; list.length = 0; const cam = light.shadow.camera, w = cam.right - cam.left, texel = w / light.shadow.mapSize.x, min = texel * texels, L = csm.lightDirection, eye = _e.setFromMatrixPosition(camera.matrixWorld);
     const slack = light.shadow.autoUpdate ? 0.01 : 0.05, pad = 1.5 + texel * 3 + (light.shadow.autoUpdate ? 0 : w * 0.015); // a cascade refreshed every few frames must allow for the view moving meanwhile
     sliceOf(i);
     next: for (const o of casters) {
+      if (inst?.on && inst.of.has(o)) { const m = inst.cascade(i, o, planes, L, slack, eye, pad, min); if (m.count) list.push(m); continue; }
       if (!o.frustumCulled || o.userData.allCascades || o.isSkinnedMesh || o.children.length) { list.push(o); continue; }
       const s = worldSphere(o); if (s.radius * 2 < min || (o.isInstancedMesh && thingSize(o) < min)) continue;
       const r = s.radius + pad + slack * s.center.distanceTo(eye); for (const p of planes) if (p.normal.dot(L) <= 1e-4 && p.distanceToPoint(s.center) < -r) continue next;
@@ -69,13 +73,15 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
 
   // ---- sub-pixel things
   // Many tiny things close together (litter, ivy) still colour the ground between them, so a batch may only go when it covers next to nothing.
-  const sparse = (o, size) => !o.isInstancedMesh || o.count * size * size < 0.03 * 3.1 * _s.radius * _s.radius;
+  // They are rarely spread evenly (the Grotto's candles stand on racks), so the share is small; and what glows shows far below a pixel.
+  const glows = (m) => m.isMeshBasicMaterial || (m.emissive && m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b) > 0.05);
+  const sparse = (o, size) => !o.isInstancedMesh || o.count * size * size < 0.002 * 3.1 * _s.radius * _s.radius;
   const tiny = (o, s, k, lim) => { if (!o.isInstancedMesh) return k * s.radius * 2 < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
   function hideSmall(cam, limit) {
     const n0 = hidden.length, k = cam.projectionMatrix.elements[5] * (renderer.getRenderTarget()?.height ?? renderer.domElement.height) / 2, ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
     const go = (o) => {
       if (!o.visible) return;
-      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
+      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
       const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
     };
     go(scene); stats.small = hidden.length - n0; return n0;
@@ -88,7 +94,8 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     else if (auto) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
     if (cam.parent === null) cam.updateMatrixWorld();
     const n0 = hideSmall(cam, cam === camera ? pixels : mirrorPixels); depth++;
-    try { return render.call(renderer, sc, cam); } finally { depth--; show(n0); scene.matrixWorldAutoUpdate = auto; }
+    const go = () => render.call(renderer, sc, cam), mine = inst?.on && cam === camera && !inst.shown.length;
+    try { if (mine) { sides(cam); inst.view(planes); } return inst && cam !== camera && inst.shown.length ? inst.aside(go) : go(); } finally { if (mine) inst.restore(); depth--; show(n0); scene.matrixWorldAutoUpdate = auto; }
   };
 
   // ---- mirrors: the water is drawn after everything else that is solid, inside an occlusion query. No pixels last time: keep the old picture.
@@ -139,5 +146,5 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
   if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
-  return { stats, mirrors, list, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
+  return { stats, mirrors, list, inst, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
 }

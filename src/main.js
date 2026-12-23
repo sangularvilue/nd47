@@ -14,6 +14,7 @@ import { isTouch, setupTouch } from './touch.js';
 import { GoogleReference } from './googletiles.js';
 import { loadScans } from './scans.js';
 import { loadMasonry, captureSurroundings } from './masonry.js';
+import { loadWalls } from './extras/walls.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { buildEzTrees } from './eztrees.js';
@@ -159,7 +160,7 @@ async function init() {
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife; await loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE); T.ground2 = await loadGround(renderer, LITE);
+  T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick'])]); T.ground2 = await loadGround(renderer, LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
@@ -495,5 +496,5 @@ function movePlayer(dt) {
 
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null;
-prefetch(LITE ? 'phone' : 'ultra');
+prefetch(LITE ? 'phone' : quality);
 init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
