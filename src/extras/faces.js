@@ -1,11 +1,12 @@
 // Faces and hands. enhancePeople(kit) upgrades the crowd and agent materials in place (call it right after loadKit, before the first frame):
 //   skin: wrapped, reddened terminator that respects the sun shadow, light through ears and nostrils, pore normals, oily T-zone, melanin and age variation
-//   eyes: gaze with small jumps, some people look at the player, blinking lids, cornea bump, limbal ring, shade under the lid
+//   eyes: gaze with small jumps, some people look at the player, lids that follow it (blinking is off, see FACE_BLINK), cornea bump, limbal ring, shade under the lid
 //   hair: strand-aligned highlights and back light, softened card edges, natural colour range and grey;  stubble;  talking mouths
 // All of it lives in the existing instanced draws (no extra draw calls). Beyond 8 m the detail map and pores are skipped; the far levels
 // keep only the per-person skin and hair colour. Data: assets/faces, made by tools/faces/build.py. lite (phones): colour, gaze and blinking only.
 import * as THREE from 'three';
 import { patch } from '../materials.js';
+import { sunVector } from '../sun.js';
 
 const DIR = new URL('../../assets/faces/', import.meta.url).href;
 const OLD = { Male_Adult_03: 1, Security_Male_01: 1, Male_Adult_13: 0.6, Male_Adult_14: 0.7, Male_Adult_12: 0.35, Male_Adult_17: 0.3, Male_Adult_20: 0.2, Wood_Male_01: 0.3, Female_Adult_07: 0.3, Female_Adult_09: 0.35, Female_Adult_14: 0.3, Female_Adult_04: 0.2 }; // how likely grey is: only faces that carry it
@@ -38,19 +39,22 @@ const VERT = `
     g = clamp(g, vec2(-0.6, -0.3), vec2(0.6, 0.26));
     // blink: every three to six seconds, sometimes twice
     float bp = 3.0 + 3.0 * s, bt = mod(uT + s * 40.0, bp), b = smoothstep(0.0, 0.07, bt) * (1.0 - smoothstep(0.1, 0.22, bt)); if (fH(floor((uT + s * 40.0) / bp)) > 0.75) b = max(b, smoothstep(0.32, 0.38, bt) * (1.0 - smoothstep(0.42, 0.54, bt)));
+    #ifndef FACE_BLINK
+      b = 0.0; // off: these lids were not modelled to close, and up close a shut eye looked torn
+    #endif
     if (aK.x < 1.5 && aK.w > 240.0) {
       mat3 R = fRz(g.x - uRest.x * sd) * fRx(-(g.y - uRest.y)); p = c + R * (p - c); n = R * n; vec3 e = (p - c) / uEye.w;
       vFace.y = 0.0; vFace.z = 1.0 - 0.72 * smoothstep(0.02, 0.46 - b * 0.3, e.z) - 0.25 * smoothstep(0.3, 0.6, -e.z) - 0.35 * smoothstep(0.45, 0.8, abs(e.x));
     } else {
-      float lt = aK.w < 99.5 ? aK.w / 99.0 : 0.0, lb = aK.w > 99.5 && aK.w < 199.5 ? (aK.w - 100.0) / 99.0 : 0.0, sq = 0.05 + 0.1 * fH(s * 3.0);
-      float la = lt * (b * 0.62 + sq - g.y * 0.55) - lb * (b * 0.1 + sq * 0.6 + g.y * 0.3); if (lt + lb > 0.0) { mat3 R = fRx(la); p = c + R * (p - c); n = R * n; }
+      float lt = aK.w < 99.5 ? aK.w / 99.0 : 0.0, lb = aK.w > 99.5 && aK.w < 199.5 ? (aK.w - 100.0) / 99.0 : 0.0, sq = 0.02 + 0.17 * fH(s * 3.0);
+      float la = lt * (b * 0.62 + sq - max(g.y, -0.14) * 0.55) - lb * (b * 0.1 + sq * 0.6 + g.y * 0.3); if (lt + lb > 0.0) { mat3 R = fRx(la); p = c + R * (p - c); n = R * n; }
       if (aK.x < 1.5) {
         vFace.y = aK.w > 199.5 && aK.w < 240.0 ? 1.0 : -lt * b; // below zero: a lid coming down
         float talk = iA.x == uTalk.x || iA.x == uTalk.y ? 1.0 : 0.0, laugh = iA.x == uTalk.z ? 1.0 : 0.0, tt = uT * 1.0 + s * 90.0;
         float open = talk * max(0.0, 0.035 + 0.05 * sin(tt * 13.1) * sin(tt * 4.7 + 1.0) + 0.03 * sin(tt * 21.0)) * smoothstep(-0.35, 0.1, sin(tt * 1.3) + 0.5 * sin(tt * 2.9)) + laugh * (0.06 + 0.03 * sin(tt * 17.0));
         float jw = aK.z < 127.5 ? aK.z / 127.0 : 0.0; if (jw > 0.0 && open > 0.0) p = uJaw + fRx(open * jw) * (p - uJaw);
-        vec3 mc = p - vec3(uMouth.x * sd, uMouth.yz); float cor = exp(-dot(mc, mc) / 0.00022), sm = (fH(s * 11.0) * 0.8 - 0.15) * (0.7 + 0.3 * sin(tt * 0.31)) + laugh * 1.3; p += vec3(sd * 0.0032, 0.0022, 0.0038) * cor * sm;
-        vec3 br = p - vec3(uEye.x * sd * 1.1, uEye.y - 0.02, uEye.z + 0.019); float bw = exp(-dot(br * vec3(0.7, 0.5, 1.2), br * vec3(0.7, 0.5, 1.2)) / 0.00016); if (aK.w < 0.5) p.z += bw * 0.0026 * (smoothstep(0.35, 1.0, sin(tt * 0.53) * sin(tt * 0.91 + 2.0)) + talk * 0.5 * smoothstep(0.2, 0.9, sin(tt * 1.7)));
+        vec3 mc = p - vec3(uMouth.x * sd, uMouth.yz); float cor = exp(-dot(mc, mc) / 0.00022), sm = (fH(s * 11.0) * 1.5 - 0.45) * (0.7 + 0.3 * sin(tt * 0.31)) + laugh * 1.3; p += vec3(sd * 0.0032, 0.0022, 0.0038) * cor * sm;
+        vec3 br = p - vec3(uEye.x * sd * 1.1, uEye.y - 0.02, uEye.z + 0.019); float bw = exp(-dot(br * vec3(0.7, 0.5, 1.2), br * vec3(0.7, 0.5, 1.2)) / 0.00016); if (aK.w < 0.5) p.z += bw * 0.0026 * ((fH(s * 5.0) - 0.45) * 1.5 + smoothstep(0.35, 1.0, sin(tt * 0.53) * sin(tt * 0.91 + 2.0)) + talk * 0.5 * smoothstep(0.2, 0.9, sin(tt * 1.7)));
       }
     }
     #endif
@@ -112,11 +116,12 @@ const LIGHTS = `
         reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.06, 0.99, 0.96), cwSkinK * (1.0 - smoothstep(0.1, 0.6, nl)));
         // light through ears, nostrils and fingers
         float back = saturate(-nl * 0.8 + 0.25) * (0.45 + 0.55 * pow(saturate(dot(-V, l)), 2.0));
-        reflectedLight.directDiffuse += sqrt(alb) * vec3(0.62, 0.095, 0.03) * sun * back * visF * cwThin * cwSkinK * 0.6;
+        reflectedLight.directDiffuse += sqrt(alb) * vec3(0.62, 0.095, 0.03) * sun * back * visF * cwThin * cwSkinK * 0.3;
         reflectedLight.directSpecular *= mix(1.0, smoothstep(0.0, 0.3, nl), cwSkinK); reflectedLight.indirectSpecular *= 1.0 - 0.25 * cwSkinK; if (vFace.y > 0.01 && cwEye < 0.5) { reflectedLight.indirectSpecular *= 1.0 - 0.95 * vFace.y; reflectedLight.directSpecular *= 1.0 - 0.95 * vFace.y; }
         reflectedLight.indirectDiffuse *= 1.0 + cwSkinK * vec3(0.09, 0.0, -0.02);
         // hair: highlights stretched along the strand, plus the low sun glowing through the outline
         if (cwHair > 0.02) {
+          reflectedLight.indirectDiffuse *= 1.0 + 1.6 * cwHair; // light passes from strand to strand, so hair in the shade is never as dark as one strand
           vec2 fl = cwFlow; float an = 0.5 * atan(fl.y, fl.x); vec3 T = normalize(cwDu * cos(an) + cwDv * sin(an) + 1e-5); T = normalize(T - normal * dot(T, normal)); float sh = (dot(diffuseColor.rgb, vec3(0.4)) / (0.05 + dot(diffuseColor.rgb, vec3(1.0))) - 0.2) * 0.4 + (fN(vCuv * 500.0) - 0.5) * 0.09;
           vec3 H = normalize(l + V); float a1 = dot(normalize(T + normal * (0.06 + sh)), H), a2 = dot(normalize(T - normal * (0.14 - sh)), H), s1 = pow(max(1.0 - a1 * a1, 0.0), 70.0), s2 = pow(max(1.0 - a2 * a2, 0.0), 14.0), tl = dot(T, l), lit = smoothstep(-0.25, 0.35, nl);
           vec3 tint = sqrt(max(diffuseColor.rgb, vec3(0.0))); float vs = max(vis, 0.0);
@@ -164,7 +169,7 @@ function heroPatch(kit, tex, sun) {
   });
 }
 
-export async function enhancePeople(kit, { sunDir = new THREE.Vector3(-0.78, 0.29, 0.55), lite = false, crowd = true } = {}) {
+export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVector()), lite = false, crowd = true } = {}) {
   if (!kit || kit.faces) return kit?.faces; const [info, raw] = await Promise.all([fetch(DIR + 'faces.json').then((r) => r.json()), fetch(DIR + 'faces.bin').then((r) => r.arrayBuffer())]);
   const tl = new THREE.TextureLoader(), load = (f, an) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; t.anisotropy = an; t.colorSpace = THREE.NoColorSpace; return t; }), flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
   const later = [], live = { sun: { value: sunDir.clone().normalize() } };

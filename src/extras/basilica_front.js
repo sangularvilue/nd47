@@ -9,7 +9,7 @@ import { turrets, AXIS, FOOT } from './doors/basilica_turret.js';
 
 const pause = () => new Promise((r) => setTimeout(r, 0));
 export async function build(ctx) {
-  const { scene, renderer, lite, quality, TER, stage } = ctx, gq = scene.getObjectByName('godquad'); if (stage || !gq?.userData.matOf) return null;
+  const { scene, renderer, lite, quality, TER } = ctx, gq = scene.getObjectByName('godquad'); if (!gq?.userData.matOf) return null;
   const tex = await loadDoorTextures(renderer, lite), root = new THREE.Group(); root.name = 'basilica-front';
   { const o = fromUV(0, 0), e = fromUV(1, 0), s = fromUV(0, 1); root.matrix.makeBasis(new THREE.Vector3(e[0] - o[0], 0, -(e[1] - o[1])), new THREE.Vector3(0, 1, 0), new THREE.Vector3(s[0] - o[0], 0, -(s[1] - o[1]))).setPosition(o[0], 0, -o[1]); root.matrixAutoUpdate = false; }
   const metal = metalwork(tex), stone = carvedStone(tex, { lite }), mats = { stone, band: stone, wood: stainedOak(tex, 0xffffff), metal, gold: metal, clock: metal, relief: metal, glass: doorGlass(tex, [6.4, 9.5, 9, 5], 0.2), brick: await gq.userData.matOf('brick'), slate: await gq.userData.matOf('slate2'), cloth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }) };
@@ -21,7 +21,7 @@ export async function build(ctx) {
   scene.add(root); root.updateMatrixWorld(true);
   // the new buttresses, the feet of the turrets and the rails stop people
   const segs = [], line = (...p) => { for (let i = 0; i + 1 < p.length; i++) segs.push([fromUV(...p[i]), fromUV(...p[i + 1])]); };
-  for (const s of [-1, 1]) { line([s * 3.29, 49.4], [s * 3.29, 52.34], [s * 5.43, 52.34], [s * 5.43, 49.4]); line(...RAIL.map(([x, z]) => [s * x, z])); const [a, b] = AXIS, f = FOOT + 0.07; line([s * 10.3, b - f], [s * (a + f), b - f], [s * (a + f), b + f], [s * (a - f), b + f], [s * (a - f), 42.8]); } ctx.colliders.push({ segs });
+  for (const s of [-1, 1]) { line([s * 3.29, 49.4], [s * 3.29, 52.34], [s * 5.43, 52.34], [s * 5.43, 49.4]); line(...RAIL.map(([x, z]) => [s * x, z])); const [a, b] = AXIS, f = FOOT + 0.07; line([s * 10.3, b - f], [s * (a + f), b - f], [s * (a + f), b + f], [s * (a - f), b + f], [s * (a - f), 42.9]); } ctx.colliders.push({ segs });
   const show = (cam) => { const [u, v] = toUV(cam.x, -cam.z), d = Math.hypot(u, v - 48, Math.max(0, cam.y - 45)); for (const { L, far } of sets) { const i = L.length > 1 && d > far ? 1 : 0; L.forEach((q, k) => { q.g.visible = k === i; }); } };
   show({ x: 0, y: 0, z: 0 });
   return { update: (dt, cam) => show(cam), stats, root };

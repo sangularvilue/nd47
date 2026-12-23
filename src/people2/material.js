@@ -55,7 +55,7 @@ const MAP = `
     } else { // ---- cloth
       vec4 pal = texelFetch(tPal, ivec2(int(vK.y + 0.5), int(vRow)), 0); cc = pal.rgb; float id = floor(pal.a + 0.5); vec4 f = pFab(id); pUv = vU / f.w; vec3 w = texture(tFab, vec3(pUv, id)).rgb; pClothK = 1.0; pFuzz = f.z; pRough = f.y; float nearK = 1.0 - smoothstep(5.0, 14.0, dist);
       vec2 du = vU * 0.25 * uDetS; vec2 hd = du * 0.5, gx = dFdx(hd), gy = dFdy(hd); vec4 d0 = textureGrad(tDet, hd, gx, gy), d1 = textureGrad(tDet, hd + vec2(0.5, 0.0), gx, gy), d2 = textureGrad(tDet, hd + vec2(0.0, 0.5), gx, gy), d3 = textureGrad(tDet, hd + 0.5, gx, gy);
-      vec4 d = vec4(d0.xy * vPose.x + d1.xy * vPose.y + d2.xy * vPose.z + d3.xy * vPose.w, d0.b, dot(vec4(d0.a, d1.a, d2.a, d3.a), vPose)); vec2 fold = (d.xy * 2.0 - 1.0) * 1.35; bool rib = false, jacket = vK.y > 6.5 || (vK.y > 1.5 && id > 6.5 && id < 7.5); float cav = vK.y > 4.5 ? 1.0 : (d.a - 0.5) * 1.4 + 0.5; pAO *= min(1.0, cav * cav); cc *= mix(1.0, cav, 0.65); if (vK.y > 4.5) { fold = vec2(0.0); d.b = 1.0; }
+      vec4 d = vec4(d0.xy * vPose.x + d1.xy * vPose.y + d2.xy * vPose.z + d3.xy * vPose.w, d0.b, dot(vec4(d0.a, d1.a, d2.a, d3.a), vPose)); vec2 fold = (d.xy * 2.0 - 1.0) * 1.35; bool rib = false, jacket = vK.y > 6.5 || (vK.y > 1.5 && id > 6.5 && id < 7.5); bool plain = vK.y > 4.5 || (vK.y < 1.5 && vK.z > 0.9); float cav = plain ? 1.0 : (d.a - 0.5) * 1.4 + 0.5; pAO *= min(1.0, cav * cav); cc *= mix(1.0, cav, 0.65); if (plain) { fold = vec2(0.0); d.b = 1.0; }
       if (vK.y > 4.5 && vK.y < 5.5 && id > 3.5) { // cap: six panels with a felled seam and two rows of stitching, eyelets, rows of stitching round the brim
         vec3 c = vRest - vec3(uCap.x, 0.0, uCap.z); float h = uCap.y - vRest.y, r = length(c.xz), pxm = max(fwidth(r), fwidth(h)) + 1e-5, brim = step(0.5, vK.w);
         float an = atan(c.x, c.z) / 1.0471976 + 0.0, sd = abs(fract(an + 0.5) - 0.5) * 1.0471976 * r, crown = 1.0 - brim;
@@ -91,7 +91,7 @@ const LIGHT = `
     // skin: red light scatters furthest, so it reaches past the terminator and softens small bumps
     vec3 wr = vec3(0.075, 0.046, 0.036), prof = max(vec3(0.0), (nl + wr) / (1.0 + wr)); prof *= prof / (prof + wr * 0.3); prof *= 1.0 - smoothstep(24.0, 40.0, length(vViewPosition)); vec3 more = max(vec3(0.0), prof - max(nl, 0.0));
     reflectedLight.directDiffuse += alb * sun * more * vis * pSkinK; float back = saturate(-nl * 0.8 + 0.25) * (0.45 + 0.55 * pow(saturate(dot(-V, l)), 2.0));
-    reflectedLight.directDiffuse += sqrt(alb) * vec3(0.60, 0.085, 0.025) * sun * back * vis * pThin * pSkinK;
+    reflectedLight.directDiffuse += sqrt(alb) * vec3(0.60, 0.085, 0.025) * sun * back * vis * pThin * pSkinK * 0.5;
     // hair: two highlights shifted along the strand, plus light through the edge
     if (pHairK > 0.0) { vec3 T = normalize(pHairT); float sh = (vK.w - 0.5) * 0.16; vec3 H = normalize(l + V); float a1 = dot(normalize(T + normal * (0.07 + sh)), H), a2 = dot(normalize(T - normal * (0.16 - sh)), H), s1 = pow(max(1.0 - a1 * a1, 0.0), 90.0), s2 = pow(max(1.0 - a2 * a2, 0.0), 18.0), tl = dot(T, l), lit = smoothstep(-0.3, 0.4, nl) * vis; vec3 tint = sqrt(diffuseColor.rgb);
       reflectedLight.directSpecular *= 0.05; reflectedLight.indirectSpecular *= 0.35; reflectedLight.directDiffuse *= 0.6 + 0.4 * sqrt(max(1.0 - tl * tl, 0.0)); reflectedLight.directDiffuse += alb * sun * vis * 0.4 * max(0.0, smoothstep(-0.5, 0.5, nl) - max(nl, 0.0));

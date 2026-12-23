@@ -6,6 +6,8 @@ import { Governor } from './governor.js';
 import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
 import { finalize, G } from './materials.js';
+import { sunVector } from './sun.js';
+import { GI, loadGI, setOutdoorLight, localLight } from './gi.js';
 import { buildGrass } from './grass.js';
 import { loadGround } from './ground.js';
 import { buildProps } from './props.js';
@@ -18,6 +20,7 @@ import { loadWalls } from './extras/walls.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { enhancePeople } from './extras/faces.js';
+import { PAIR } from './extras/people2.js';
 import { buildEzTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
@@ -75,9 +78,8 @@ let post;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 30000);
 
-// --- sky & sun: mid-October, ~2:30 pm, sun in the south-west
-// Saturday Oct 17, ~4:45 pm EDT at Notre Dame: sun ~17° up, compass azimuth ~235° (SW) → three azimuth 305°
-const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 17), THREE.MathUtils.degToRad(305));
+// --- sky & sun: a late October afternoon, see src/sun.js
+const sunDir = new THREE.Vector3(...sunVector());
 const skyObj = makeSky(scene, renderer, sunDir, { clouds: LITE ? 'assets/tex/512/clouds.webp' : 'assets/tex/clouds.webp' }); // also sets scene.environment
 scene.fog = null; // atmosphere is a depth-based post effect (src/atmosphere.js)
 // One strong warm sun, cool skylight from the environment map, and a little bounce off the lawns
@@ -171,6 +173,7 @@ async function init() {
   data.libDoor = libraryDoor(data); if (data.libDoor) data.trees.push(...libraryTrees(data.libDoor));
   { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.04); if (lb && data.libDoor) for (const r of forecourt(data.libDoor)) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
   { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
+  GI.wanted = !new URLSearchParams(location.search).has('nogi'); await loadGI({ lite: LITE || quality === 'low' }).catch((e) => console.warn('no baked light, using the plain sky', e));
   status(`Raising ${data.buildings.length.toLocaleString()} buildings…`); await tick();
   T.skipTrees = true;
   world = buildWorld(data, T, scene, { sunDir });
@@ -182,7 +185,7 @@ async function init() {
   catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
   windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 80 : quality === 'high' ? 55 : 24, max: LITE ? 300 : 2600, cast: quality === 'ultra' });
   status('Building God Quad…'); await tick();
-  gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm, leafTex: T.leaf });
+  gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm });
   status('Gilding the Dome…'); await tick();
   L = buildLandmarks(data, T, scene, world);
   void 0;
@@ -197,7 +200,7 @@ async function init() {
     const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
     for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
   }
-  const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]); // arrival points stay clear
+  const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
   people = buildPeople(data, world, L, scene, kit, LITE
     ? { keep, clear: L.grotto?.clear, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
     : { keep, clear: L.grotto?.clear, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
@@ -218,7 +221,7 @@ async function init() {
   campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
-  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false }, null, (n) => status('Dressing the campus: ' + n + '…'));
+  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false, kit }, null, (n) => status('Dressing the campus: ' + n + '…'));
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
@@ -257,7 +260,7 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { GI, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
   requestAnimationFrame(loop);
 }
 
@@ -369,8 +372,9 @@ function flash(t, sub = '') { if (hud) hud.card(t, sub); }
 
 // --- loop
 const clock = new THREE.Clock();
-let fpsT = 0, frames = 0, squint = 0;
-const tmpV = new THREE.Vector3(), tmpE = new THREE.Euler();
+const AO_ROOM = { aoRadius: 1.7, distanceFalloff: 0.8, intensity: 3 }, AO_FINE = { aoRadius: 0.8, distanceFalloff: 0.6, intensity: 1.6 }; // in the open the baked light leaves only fine contact to draw
+let fpsT = 0, frames = 0, squint = 0, shadeEye = 1, eye = null; // eye: how far the picture has settled to the light of the place the player is in
+const eyeAt = new THREE.Vector3(1e9, 0, 0), tmpV = new THREE.Vector3(), tmpE = new THREE.Euler(), tmpC = new THREE.Color();
 const camEnv = {
   ray: (a, b, c, d) => { let t = walls().raycast(a, b, c, d); if (player.level === 1) t = Math.min(t, camCollider.raycast(a, b, c, d)); return Math.min(t, doorRay(a, b, c, d)); }, // on the library's ground floor the boom may reach out through the doors
   push: (x, y, r) => walls().resolve(x, y, r), ground: (x, y) => baseY(x, y, player.level), ceil: null, posts: null };
@@ -414,8 +418,18 @@ function loop(now) {
   { const here = !flying() ? room() : null, rm = here?.outdoor ? null : here, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
-    hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
-    post.setLook({ exposure: rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure * (1 - 0.3 * squint), density: inside ? 0 : o.density, outdoors: !inside }); }
+    // and opens up under dense trees, judging by the light a few metres ahead
+    { camera.getWorldDirection(tmpV); const l = localLight(camera.position.x + tmpV.x * 8, -camera.position.z - tmpV.z * 8), want = camera.position.y - TER.h(camera.position.x, -camera.position.z) > 25 ? 1 : THREE.MathUtils.clamp(Math.pow(Math.max(l, 0.05) / 0.7, -0.85), 1, 2.6); shadeEye += (want - shadeEye) * (eyeAt.distanceToSquared(camera.position) > 150 ? 1 : 1 - Math.exp(-dt * 1.6)); eyeAt.copy(camera.position); }
+    // walking through a door the picture follows over about a second; after a jump (map, tour, drone, loading) it is there at once
+    const aim = rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure, away = flying() || mode === 'title';
+    if (!eye || away || eye.away || Math.hypot(player.x - eye.x, player.y - eye.y) > 4) eye = { exposure: aim, t: inside ? 1 : 0, baked: rm?.baked ? 1 : 0 };
+    eye.x = player.x; eye.y = player.y; eye.away = away;
+    eye.exposure *= (aim / eye.exposure) ** (1 - Math.exp(-dt * 4)); eye.t = THREE.MathUtils.clamp(eye.t + (inside ? dt : -dt), 0, 1); const k = THREE.MathUtils.smoothstep(eye.t, 0, 1);
+    hemi.color.set(o.sky).lerp(tmpC.set(0xfff4e6), k); hemi.groundColor.set(o.ground).lerp(tmpC.set(0xd8cdbb), k); hemi.intensity = o.hemi + (1.1 - o.hemi) * k; scene.environmentIntensity = o.env + (0.25 - o.env) * k; if (!GI.hold) setOutdoorLight(1 - k);
+    // a room with baked shading needs no contact shadows from the screen: they fade out on the way in, then the pass rests until the way out
+    if (post.ao) { const AO_OUT = GI.ready ? AO_FINE : AO_ROOM; eye.baked = THREE.MathUtils.clamp(eye.baked + (rm?.baked ? dt : -dt), 0, 1); const on = quality !== 'low' && eye.baked < 1, a = (AO_OUT.intensity + (AO_ROOM.intensity - AO_OUT.intensity) * k) * (1 - THREE.MathUtils.smoothstep(eye.baked, 0, 1)); if (post.ao.enabled !== on) post.setAO(on); if (post.ao.configuration.intensity !== a) { const c = post.ao.configuration; c.intensity = a; c.aoRadius = AO_OUT.aoRadius + (AO_ROOM.aoRadius - AO_OUT.aoRadius) * k; c.distanceFalloff = AO_OUT.distanceFalloff + (AO_ROOM.distanceFalloff - AO_OUT.distanceFalloff) * k; } }
+    post.setLook({ exposure: eye.exposure * (1 - 0.3 * squint * (1 - k)) * (shadeEye + (1 - shadeEye) * k), density: o.density * (1 - k), outdoors: eye.t < 1, room: k });
+    if (post.volume && k > 0) for (const n of ['uShafts', 'uBeams']) post.atmo.uniforms.get(n).value *= 1 - k; }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, wdt, player.h); else animateAgent(agent, player.speed, wdt);
   poseSeat(agent, player.seat || 0);
   people.update(wdt, camera.position, player); props?.update(camera.position.x, -camera.position.z);

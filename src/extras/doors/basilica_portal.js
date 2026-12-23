@@ -83,6 +83,7 @@ function joinery(K, lod) {
   // both faces: the inner one is the same work, turned round and darker
   const Z = 47.80, copy = (to, from, k) => { const m = from.p.length / 9; for (let i = 0; i < m; i++) for (const q of [0, 2, 1]) { const j = i * 3 + q; to.vert([from.p[j * 3], from.p[j * 3 + 1], Math.max(47.70, 2 * Z - 0.02 - (from.p[j * 3 + 2]))], [from.n[j * 3], from.n[j * 3 + 1], -from.n[j * 3 + 2]], from.c.slice(j * 3, j * 3 + 3).map((v) => v * k), from.u.slice(j * 2, j * 2 + 2), from.e.slice(j * 4, j * 4 + 4)); } };
   W.merge(front, new THREE.Matrix4()); B.merge(fm, new THREE.Matrix4()); if (!lod) { copy(W, front, 0.8); copy(B, fm, 1); }
+  { const y = (h) => FL + h + 0.01; W.sweep([[1.50, y(LEAF.h0)], [0, y(LEAF.h1)], [-1.50, y(LEAF.h0)]], [[-0.034, 47.70], [-0.034, 47.705], [-0.004, 47.705], [-0.004, 47.90]], o(mulc(DW, 0.7))); } // soffit over the leaves: the beam is not hollow from below
   // panes: leaded and dim outside, coloured and lit from behind inside
   const gl = lancet(0, GH + 0.02, YS, YS, GA + 0.02 - YS, n).map(([x, y]) => [x, Math.max(y, GY0)]), s = new THREE.ShapeGeometry(new THREE.Shape(gl.map(([x, y]) => new THREE.Vector2(x, y)))); s.translate(0, 0, z - 0.045); K.glass.add(s, { c: [1, 1, 1], e: [1, 0.115, 0.15, 1] });
   if (!lod) { // small stained quarries behind lead, seen from the vestibule

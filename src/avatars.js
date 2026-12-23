@@ -77,7 +77,7 @@ export function peopleShader(sh, u) {
       if (vK.x < 0.5) {
         cc = texture2D(tBody, vCuv).rgb; vec3 m = texture2D(tBodyN, vCuv).rgb; float L = dot(cc, vec3(0.2126, 0.7152, 0.0722)), t = smoothstep(0.62, 0.88, m.b), b = 1.0 - smoothstep(0.12, 0.38, m.b);
         cwSkinK = (1.0 - t - b) * smoothstep(0.35, 0.6, vK.z / 255.0); cwCloth = t + b; vec3 worn = cc * mix(1.0, tone, cwSkinK); float rough = mix(0.42, 0.55, cwSkinK);
-        if (vK.z < 60.0) { worn = cwShoe(cc); rough = cwRough; } else if (vG.y > 0.5 && cwL(0).a > 0.5 && cwBit(floor(cwL(4).a * 255.0 + 0.5), 2.0)) { worn = cwSleeve(L); cwSkinK = 0.0; cwCloth = 1.0; rough = cwRough; }
+        if (vK.z < 60.0) { worn = cwShoe(cc); rough = cwRough; } else if (t < 0.5 && vG.y > 0.45 && cwL(0).a > 0.5 && cwBit(floor(cwL(4).a * 255.0 + 0.5), 2.0)) { worn = cwSleeve(L); cwSkinK = 0.0; cwCloth = 1.0; rough = cwRough; }
         if (t > 0.5) cc = mix(worn, cwTop(L, cc / uGain.x), t); else if (b > 0.5) cc = mix(worn, cwBottom(L, cc / uGain.z), b); else { cc = worn; if (cwCloth < 0.99) { cwFuzz = 0.0; cwDepth = 0.0; } }
         cwRough = mix(rough, cwRough, cwCloth);
         cwN = vec3((m.xy * 2.0 - 1.0) * uNrm * mix(1.0, 1.35, cwCloth) + cwBend, 1.0);

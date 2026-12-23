@@ -18,8 +18,8 @@ export const CLOTH_VERT = `
   vec4 cwL(int i) { return texelFetch(tLook, ivec2(i, int(cwRow())), 0); }
   bool cwBit(float v, float b) { return mod(floor(v / b), 2.0) > 0.5; }
   bool cwGearOff(float kind, float hat) { if (kind < 4.5) return true; float a = floor(cwL(7).a * 255.0 + 0.5); return !((kind < 5.5 && cwBit(a, ${ACC.scarf}.0)) || (kind > 5.5 && kind < 6.5 && cwBit(a, ${ACC.backpack}.0)) || (kind > 6.5 && kind < 7.5 && cwBit(a, ${ACC.clear}.0)) || (kind > 7.5 && kind < 8.5 && cwBit(a, ${ACC.hood}.0)) || (kind > 8.5 && hat > 1.5 && cwBit(a, ${ACC.pom}.0))); }
-  vec3 cwBulk(vec3 p, vec3 n) { if (aK.x > 0.5) return p; vec4 b = cwL(4), t = cwL(6), d = cwL(0); if (d.a < 0.5) return p; float f = floor(b.a * 255.0 + 0.5), k = floor(f / 8.0) / 31.0 * 0.03; if (abs(floor(t.a * 15.94) - ${PAT.vest}.0) < 0.5) k *= 1.0 - 0.75 * smoothstep(0.35, 0.65, aG.z);
-    return p + n * (k * aG.x + (cwBit(f, 2.0) ? 0.009 : 0.0) * aG.y); }`;
+  vec3 cwBulk(vec3 p, vec3 n) { if (aK.x > 0.5 && aG.x < 0.5) return p; vec4 b = cwL(4), t = cwL(6), d = cwL(0); if (d.a < 0.5) return p; float f = floor(b.a * 255.0 + 0.5), k = floor(f / 8.0) / 31.0 * 0.03; if (abs(floor(t.a * 15.94) - ${PAT.vest}.0) < 0.5) k *= 1.0 - 0.75 * smoothstep(0.35, 0.65, aG.z);
+    return p + n * (k * aG.x + (cwBit(f, 2.0) ? 0.009 : 0.0) * max(0.0, aG.y * 2.0 - 1.0)); }`;
 
 export const CLOTH_FRAG = `
   uniform highp sampler2DArray tFab; uniform sampler2D tLook; uniform vec4 uFit; uniform vec2 uCloth;

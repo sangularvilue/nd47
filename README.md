@@ -131,6 +131,10 @@ Room doors stand where the floor plans leave a clean gap in a wall; which way th
 ## Light and air
 - **Sun** (`src/shadows.js`): one 17 degree sun, three shadow cascades (two on phones), filtered by distance to the caster so shadows are crisp at the trunk and soft at the crown. Far cascades refresh every 2nd and 4th frame.
 - **Sunlit air** (`src/volume.js`, `src/atmosphere.js`): the view ray is marched through the shadow cascades at reduced resolution. Rays that cross both light and shade are weighted up, so this is tuned for the picture, not physically exact.
+- **The sun** (`src/sun.js`): Saturday, October 24, 3:15 pm EDT, 31.4 degrees up, true bearing 210.8. `?sun=altitude,bearing` tries another hour; the baked parts stay as they are.
+- **Bounced light** (`src/gi.js`, `tools/light`): sky visibility and sunlight thrown back by lawns, walks, walls and leaves, path traced offline over a rough model of the
+  campus (`halls.mjs`, `scene.py`, `bake.c`, `pack.py`) and read as a volume of first-order spherical harmonics. Surface colours and leaf density are estimates. It covers the
+  campus at 4 m and 825 x 712 m round God Quad and the library at 1.5 m (2.7 MB; phones load the coarse part only). `?nogi` turns it off.
 - **Sky** (`src/sky.js`, `tools/sky`): a scattering atmosphere computed at start-up under cumulus and cirrus baked offline by `tools/sky/bake.sh`. The clouds are invented, and the environment map uses a generic lawn and tree line.
 - **Lens and film** (`src/lens.js`, `src/post.js`): glare, starburst and ghosts fade with the visible share of the sun; AgX-style film curve.
 - **Adaptive resolution** (`src/governor.js`): steps the render scale down below about 50 fps and back up when there is room. `?nogov` turns it off; `?norays`, `?noflare`, `?noao`, `?noatmo` switch off single effects.
