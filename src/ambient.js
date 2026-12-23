@@ -66,6 +66,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
         dens = min(1.0, dens * 1.5); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vMapUv)) * 1024.0;     // whole leaves up close, an even tint far off
         diffuseColor.a = mix(near, dens * 0.46, smoothstep(5.0, 22.0, px)); if (diffuseColor.a < 0.01) discard;
         float h = lhash(floor(vec2(lt.a * 61.0, 1.0))); vec3 lc = mix(vC2, vC1, smoothstep(0.1, 0.7, h)); float dry = lhash(vec2(floor(lt.a * 61.0), 7.0)); lc = mix(lc, vec3(0.2, 0.115, 0.055), step(0.62, dry) * 0.7);
+        lc = vec3(max(lc.r, lc.g * (1.05 + 0.45 * dry)), lc.g, lc.b * 0.7);          // what has fallen has turned, even under a tree that is still green
         diffuseColor.rgb *= lc * lt.rgb * 2.7;`);
   });
   const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit);

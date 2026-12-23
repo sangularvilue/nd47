@@ -129,7 +129,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
       .replace('#include <shadowmap_vertex>', `
         { vec3 cc = (instanceMatrix * vec4(uCrown.w, uCrown.y, 0.0, 1.0)).xyz, rr = vec3(uCrown.x * length(instanceMatrix[0].xyz), uCrown.z * iS, 0.0); rr.z = rr.x;
           vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; float path = crownPath(wp, cc, rr), kd = ${shrub ? '0.0' : 'smoothstep(uLod.z * 0.45, uLod.z * 0.92, dE)'};
-          vTint = mix(aCol2, instanceColor, aV.x) * (0.9 + 0.2 * aV.z) * vec3(1.0, 0.93 + 0.14 * fract(aV.z * 7.7), 1.0); float own = exp(-1.6 * path / rr.x);
+          vTint = mix(aCol2, instanceColor, aV.x) * (0.97 + 0.06 * aV.z); float own = exp(-1.6 * path / rr.x);
           vCr = vec4(own, smoothstep(aInst.x - 2.0, aInst.x + 2.5, wp.y - iP.y), aV.y, mix(1.0, own, kd));
           vFar = ${shrub ? '0.0' : 'smoothstep(uLod.z, uLod.w, dE)'};
           #if defined(USE_SHADOWMAP)
@@ -141,15 +141,23 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint; varying vec4 vCr; varying float vFar; ${DITHER}`)
       .replace('#include <map_fragment>', `
         if (vFar > 0.002 && ign(gl_FragCoord.xy) < vFar) discard;
-        vec4 lt = texture2D(map, vMapUv); diffuseColor.a *= lt.a;
+        vec4 lt = texture2D(map, vMapUv, -0.6); diffuseColor.a *= lt.a;
+        { // a spray only a few dozen pixels wide has mips filled in to one big lobed shape: cut it back into leaf-sized bits
+          float px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))), k = smoothstep(0.004, 0.011, px);
+          vec2 q = vMapUv * 38.0 + vTint.rg * 23.0, i = floor(q), f = fract(q); f *= f * (3.0 - 2.0 * f);
+          #define LH(o) fract(sin(dot(i + o, vec2(12.9898, 78.233))) * 43758.5453)
+          float n = mix(mix(LH(vec2(0.0)), LH(vec2(1.0, 0.0)), f.x), mix(LH(vec2(0.0, 1.0)), LH(vec2(1.0)), f.x), f.y);
+          i = floor(q * 0.31 + 5.5); f = fract(q * 0.31 + 5.5); f *= f * (3.0 - 2.0 * f);                    // and whole twigs, so the outline is never the same leaf-like star
+          float m = mix(mix(LH(vec2(0.0)), LH(vec2(1.0, 0.0)), f.x), mix(LH(vec2(0.0, 1.0)), LH(vec2(1.0)), f.x), f.y);
+          diffuseColor.a *= mix(1.0, smoothstep(0.27, 0.47, n * 0.62 + m * 0.38) * 1.15, k); }
         vec3 faceN = cross(dFdx(vViewPosition), dFdy(vViewPosition)), eyeV = normalize(vViewPosition); { float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; } if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
-        diffuseColor.a *= smoothstep(0.04, 0.26, dot(faceN, eyeV));          // a spray seen edge-on would only draw streaks
+        diffuseColor.a *= smoothstep(0.14, 0.5, dot(faceN, eyeV));          // a spray seen edge-on would only draw streaks
         float lf = fract(sin(dot(floor(vMapUv * 52.0 + vTint.r * 9.0), vec2(12.9898, 78.233)) + vTint.g * 91.7) * 43758.5453);           // no two leaves alike, also when a spray is only a few pixels
         diffuseColor.rgb *= vTint * lt.rgb * 2.5 * (0.74 + 0.5 * lf) * mix(vec3(1.0, 0.87 + 0.26 * fract(lf * 13.7), 1.0), vec3(0.72, 0.7, 0.8), step(0.88, fract(lf * 7.1)));`)
       .replace('#include <color_fragment>', '')
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
       .replace('#include <normal_fragment_begin>', `
-        float faceDirection = 1.0; gLeafN = normalize(mix(faceN, normalize(vNormal) + eyeV * 0.25, 0.7 * smoothstep(8.0, 60.0, vViewPosition.z)));         // single sprays stop reading as shapes
+        float faceDirection = 1.0; gLeafN = normalize(mix(faceN, normalize(vNormal) + eyeV * 0.25, 0.5 + 0.42 * smoothstep(5.0, 35.0, vViewPosition.z)));         // single sprays stop reading as shapes
         vec3 normal = normalize(normalize(vNormal) + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gAtt = vCr.w;`)
       .replace('#include <lights_fragment_end>', LEAF_END)
       .replace('#include <aomap_fragment>', LEAF_AO);
@@ -298,7 +306,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     let shape, rk, turn;
     if (named) { [shape, rk] = named; turn = named[2] - (rk === 'maple' || rk === 'elm' ? 0.12 : 0.04) + (g - 0.5) * 2.4 * named[3]; }
     else if (t[3]) { shape = rk = hash1(i * 5 + 1) < 0.55 ? 'spruce' : 'pine'; turn = r; }
-    else { shape = pickSp(hash1(i * 3 + 1)); if (h < 9 && (shape === 'sycamore' || shape === 'oak')) shape = 'linden'; rk = shape; if (shape === 'red') shape = 'maple'; if (h < 9 && rk === 'linden' && r < 0.35) rk = 'red'; turn = 0.4 + (g - 0.5) * 2.7; if (rk === 'oak') turn -= 0.08; if (shape !== 'locust' && shape !== 'birch' && hash1(i * 31 + 9) < 0.12) rk = 'tan'; }
+    else { shape = pickSp(hash1(i * 3 + 1)); if (h < 9 && (shape === 'sycamore' || shape === 'oak')) shape = 'linden'; rk = shape; if (shape === 'red') shape = 'maple'; if (h < 9 && rk === 'linden' && r < 0.35) rk = 'red'; turn = 0.33 + (g - 0.5) * 2.7; if (rk === 'oak') turn -= 0.08; if (shape !== 'locust' && shape !== 'birch' && hash1(i * 31 + 9) < 0.12) rk = 'tan'; }
     const vs = by[shape]; let v = vs[0], bd = 1e9; for (const k of vs) { const d = Math.abs(Math.log(h / k.top)) + 0.12 * hash1(i * 19 + k.i); if (d < bd) { bd = d; v = k; } }
     const s = h / v.top, wide = s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.2, c1).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - 0.36, c2);

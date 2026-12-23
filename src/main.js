@@ -30,6 +30,7 @@ import { loadGear } from './gear.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
+import { warmUp, prefetch, installPerf } from './perf.js';
 import { buildExtras } from './extras.js';
 import { createEngine } from './engine.js';
 import { wireCampus } from './engine/campus.js';
@@ -240,10 +241,10 @@ async function init() {
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
-  finalize(scene, csm); await skyObj.ready;
+  finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps }); perfT = T;
   if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, groundY: TER.h(25, -300) });
-  renderer.compile(scene, camera);
+  await renderer.compileAsync(scene, camera);
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
@@ -407,7 +408,7 @@ function loop(now) {
   agent.position.set(player.x, groundY(), -player.y); agent.rotation.y = player.h;
   agent.visible = !(mode === 'play' || mode === 'map') || follow.dist > 0.75; // backed against a wall, the lens is inside his head
   if (lib) lib.update(dt, player, camera.position);
-  { const rm = !flying() ? room() : null, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
+  { const here = !flying() ? room() : null, rm = here?.outdoor ? null : here, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
     hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
@@ -421,12 +422,12 @@ function loop(now) {
   G.time.value += wdt;
   camera.updateMatrixWorld();
   if (audio.running) {
-    const indoors = (player.level != null || room() != null) && !flying() && mode !== 'title';
+    const spot = room(), indoors = (player.level != null || (spot != null && !spot.outdoor)) && !flying() && mode !== 'title';
     if (mode === 'play' && !player.seat && feet.update(dt, agent, player.speed, groundY())) audio.step(player.x, player.y, player.speed > 3.2, indoors);
     audio.update(dt, { cam: camera.position, dir: camera.getWorldDirection(tmpV), inside: indoors, paused: mode === 'photo', doors: engine.doors.live, floor: groundY() });
   }
   shadows.update();
-  if (leaves) { leaves.update(camera.position, ezTrees); if (player.level != null && !flying()) leaves.mesh.visible = false; }
+  if (leaves) { leaves.update(camera.position, ezTrees); if (!flying() && (player.level != null || (room() != null && !room().outdoor))) leaves.mesh.visible = false; }
   if (ezTrees) ezTrees.update(wdt, camera.position, camera);
   if (gq) gq.update(wdt || 1e-3, camera.position);
   if (extras) extras.update(wdt, camera.position, player);
@@ -492,4 +493,7 @@ function movePlayer(dt) {
   }
 }
 
-init().catch((e) => { console.error(e); status('Error: ' + e.message); });
+// culling, matrix sleep, texture streaming, early downloads: src/perf.js
+let perfT = null;
+prefetch(LITE ? 'phone' : 'ultra');
+init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
