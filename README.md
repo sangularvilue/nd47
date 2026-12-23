@@ -87,6 +87,11 @@ OpenStreetMap heights and assumed roofs.
 - **Air and animals** (`src/extras/atmosphere.js`): dust, gnats and gossamer that light up toward the sun, grill haze, kitchen steam, lake
   mist; starlings, geese, mallards, swans, sparrows and fox squirrels. All modelled in code; no downloaded assets. Lakes, walks and trees
   come from the survey; where each animal is, and which roof units steam, is invention. `tools/stage.html?m=atmosphere&zoo` lines them up.
+- **Stadium interior** (`src/extras/stadium.js`, `data/stadium.json`): rake, rim, cross aisle, vomitory positions, wing planes, board and light
+  heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own: posed
+  figures nearby, lit impostors beyond, baked from the Microsoft Rocketbox avatars (MIT) by `tools/stadium_bake.*` and `stadium_pack.py`.
+  Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
+  On foot: north gate, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
 
