@@ -8,7 +8,7 @@ export class Mesh3 { // indexed quads; the hint says which way a face looks
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const l = Math.hypot(nx, ny, nz) || 1, f = nx * hint[0] + ny * hint[1] + nz * hint[2] < 0 ? -1 / l : 1 / l; nx *= f; ny *= f; nz *= f;
     const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d); for (let q = 0; q < 4; q++) this.n.push(nx, ny, nz);
-    if (uv) this.u.push(...uv); else { const lu = Math.hypot(b[0] - a[0], b[2] - a[2], b[1] - a[1]) * s, lv = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) * s, o = (a[0] + a[2]) * s, v = a[1] * s; this.u.push(o, v, o + lu, v, o + lu, v + lv, o, v + lv); }
+    if (uv) this.u.push(...uv); else for (const q of [a, b, c, d]) { if (Math.abs(ny) > 0.7) this.u.push(q[0] * s, q[2] * s); else { const h = Math.hypot(nx, nz); this.u.push((q[0] * nz - q[2] * nx) / h * s, q[1] * s); } }
     const cc = typeof col === 'number' ? [col, col, col] : col; for (let q = 0; q < 4; q++) this.c.push(...(Array.isArray(cc[0]) ? cc[q] : cc));
     if (f > 0) this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); else this.i.push(k, k + 2, k + 1, k, k + 3, k + 2);
   }

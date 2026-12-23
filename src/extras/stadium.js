@@ -97,7 +97,7 @@ export async function build(ctx) {
     for (const n of [-17, -6, 5, 16]) { for (const [d, h, dp, th] of [[0, 0.42, 0.34, 0.05], [0.24 * s, 0.72, 0.05, 0.22]]) kit.box(FP(n, 32.6 * s + d, h), dp, th, 9.2, yawN); for (const k of [-4.4, -1.5, 1.5, 4.4]) kit.box(FP(n + k, 32.6 * s, 0), 0.3, 0.42, 0.06, yawN); }
     for (const n of [-24, 24]) { kit.box(FP(n, 33 * s, 0.72), 0.75, 0.04, 2.4, yawN); for (const k of [-1.1, 1.1]) kit.box(FP(n + k, 33 * s, 0), 0.6, 0.72, 0.04, yawN); for (const k of [-0.8, -0.2, 0.5]) orange.box(FP(n + k, 33 * s, 0.76), 0.36, 0.5, 0.36, yawN); }
     let q = 31 * (s + 2); const rnd = () => ((q = (q * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 95; i++) { const n = (rnd() - 0.5) * 52, w = (29.3 + rnd() * rnd() * 5.6) * s; if (Math.abs(w) > 31.6 && Math.abs(w) < 33.6) continue; const p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.7, 0, 0, -1, 1.1, s > 0 ? [0.012, 0.026, 0.07] : [0.6, 0.6, 0.58]]); }
+    for (let i = 0; i < 75; i++) { const n = (rnd() - 0.5) * 52, w = (29.3 + rnd() * rnd() * 5.6) * s; if (Math.abs(w) > 31.6 && Math.abs(w) < 33.6) continue; const p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.7, 0, 0, -1, 1.1, s > 0 ? (rnd() < 0.7 ? [0.012, 0.026, 0.07] : [0.4, 0.4, 0.39]) : (rnd() < 0.45 ? [0.55, 0.55, 0.53] : [0.05, 0.05, 0.055])]); }
     for (let i = 0; i < 26; i++) { const n = (rnd() < 0.5 ? -1 : 1) * (28 + rnd() * 28), w = (30.5 + rnd() * 2.5) * s, p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.5, 0, 0, -1, 1.1, [0.03, 0.03, 0.032]]); }
     for (const e of [-60, 60]) for (const w of [26.67 * s]) for (const x of [e, e - Math.sign(e) * 10]) orange.box(FP(x, w, 0), 0.1, 0.46, 0.1, yawN);
   }
