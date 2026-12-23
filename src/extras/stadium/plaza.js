@@ -4,7 +4,13 @@
 import * as THREE from 'three';
 import { TER } from '../../terrain.js';
 import { Mesh3 } from './bowl.js';
-import { sweep, tube, NORTH } from './wall.js';
+import { sweep, tube } from './wall.js';
+import { claim } from '../walks.js';
+import { inPoly } from '../../geo.js';
+
+// mapped edge of the square; the campus walks leave the ground inside it to this file
+const EDGE = [[451.4, -375.1], [451.4, -370.5], [450.2, -369.0], [449.7, -366.5], [449.6, -365.0], [450.6, -364.2], [451.7, -363.3], [452.3, -362.3], [453.3, -360.5], [453.4, -358.8], [452.9, -357.0], [451.9, -355.0], [450.5, -353.6], [449.5, -353.4], [449.4, -349.3], [420.5, -350.7], [420.5, -354.4], [418.3, -354.5], [417.5, -356.6], [416.9, -359.5], [416.9, -361.6], [417.4, -363.4], [418.2, -365.0], [419.0, -366.2], [420.5, -366.4], [420.5, -368.0], [420.7, -369.7], [419.1, -370.9], [419.3, -375.4], [420.9, -375.4], [420.9, -380.1], [427.7, -379.9], [438.5, -379.6], [450.0, -379.7], [449.8, -375.1]];
+claim(EDGE);
 
 const TAU = Math.PI * 2, up = [0, 1, 0];
 const BAYS = [{ c: [423.7, -360.4], R: 6.9, a: Math.PI, w: 1.02 }, { c: [446.0, -359.9], R: 7.45, a: 0, w: 1.0 }]; // centre, radius, middle direction, half angle
@@ -39,12 +45,14 @@ export function buildPlaza({ lite }) {
     for (const s of [-1, 1]) pedestal(...at(a + s * w, R)); for (const s of [-0.45, 0.45]) bench(...at(a + s, R - 1.05), a + s + Math.PI);
   }
   // ---- pale concrete round a dark ring of brick on the axis of the square, saw cuts in it
-  const C = [435.2, -361], RI = 3.15, RO = 3.65, lift = 0.022, X0 = 417.4, X1 = 451.3, Y0 = NORTH.y + 0.02, Y1 = -350.6, N = lite ? 32 : 64;
-  const at = (t, r, dh = 0) => { const x = C[0] + Math.cos(t) * r, y = C[1] + Math.sin(t) * r; return [x, g(x, y) + lift + dh, -y]; }, edge = (t) => { const c = Math.cos(t), s = Math.sin(t); return Math.min(c > 0 ? (X1 - C[0]) / c : c < 0 ? (X0 - C[0]) / c : 1e9, s > 0 ? (Y1 - C[1]) / s : s < 0 ? (Y0 - C[1]) / s : 1e9); };
-  const T = [...Array.from({ length: N }, (_, i) => i / N * TAU), ...[[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([x, y]) => (Math.atan2(y - C[1], x - C[0]) + TAU) % TAU)].sort((a, b) => a - b);
-  const ring = (M, r0, r1, n, dh = 0, k = 1) => T.forEach((a, i) => { const b = i + 1 < T.length ? T[i + 1] : T[0] + TAU; if (b - a < 1e-5) return; for (let j = 0; j < n; j++) { const R = (t, q) => r0 + (r1(t) - r0) * q / n, Q = [at(a, R(a, j), dh), at(b, R(b, j), dh), at(b, R(b, j + 1), dh), at(a, R(a, j + 1), dh)]; M.quad(...Q, up, k, M === band ? [a * r0, R(a, j), b * r0, R(b, j), b * r0, R(b, j + 1), a * r0, R(a, j + 1)].map((v) => v / 1.6) : Q.flatMap((p) => [p[0], -p[2]])); } }), K = (v) => () => v;
-  ring(conc, RO, edge, lite ? 5 : 9); ring(band, RI, K(RO), 1, 0.002); for (const r of [4.55, 8.6]) ring(conc, r, K(r + 0.014), 1, 0.003, 0.28);
-  for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8 * TAU, w = 0.007, n = 6, r0 = 4.56, r1 = edge(t); for (let j = 0; j < n; j++) { const a = r0 + (r1 - r0) * j / n, b = r0 + (r1 - r0) * (j + 1) / n; conc.quad(at(t - w / a, a, 0.003), at(t + w / a, a, 0.003), at(t + w / b, b, 0.003), at(t - w / b, b, 0.003), up, 0.28); } }
+  const C = [435.2, -361], RI = 3.15, RO = 3.65, lift = 0.022, N = lite ? 32 : 64, inside = (x, y) => inPoly([x, y], EDGE);
+  const at = (t, r, dh = 0) => { const x = C[0] + Math.cos(t) * r, y = C[1] + Math.sin(t) * r; return [x, g(x, y) + lift + dh, -y]; };
+  { const hole = Array.from({ length: N }, (_, i) => new THREE.Vector2(C[0] + Math.cos(i / N * TAU) * RO, C[1] + Math.sin(i / N * TAU) * RO)), rim = EDGE.map((p) => new THREE.Vector2(...p)), all = [...rim, ...hole];
+    const lay = (a, b, c) => { const d = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)], m = Math.max(...d); if (m > 3) { const [p, q, o] = d[0] === m ? [a, b, c] : d[1] === m ? [b, c, a] : [c, a, b], h = p.clone().lerp(q, 0.5); lay(p, h, o); lay(h, q, o); return; } const Q = [a, b, c, c].map((p) => [p.x, g(p.x, p.y) + lift, -p.y]); conc.quad(...Q, up, 1, Q.flatMap((p) => [p[0], -p[2]])); conc.i.length -= 3; }; // follows the ground in pieces of three metres at most
+    for (const t of THREE.ShapeUtils.triangulateShape(rim, [hole])) lay(...t.map((i) => all[i])); }
+  const ring = (M, r0, r1, dh = 0, k = 1, n = N) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2, Q = [at(a, r0, dh), at(b, r0, dh), at(b, r1, dh), at(a, r1, dh)]; if (!inside(C[0] + Math.cos(m) * r1, C[1] + Math.sin(m) * r1)) continue; M.quad(...Q, up, k, M === band ? [a * r0, r0, b * r0, r0, b * r0, r1, a * r0, r1].map((v) => v / 1.6) : Q.flatMap((p) => [p[0], -p[2]])); } };
+  ring(band, RI, RO, 0.002); for (const r of [4.55, 8.6]) ring(conc, r, r + 0.014, 0.003, 0.28, N * 2);
+  for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8 * TAU, w = 0.007; for (let r = 4.56; r < 26; r += 1.5) { const a = r, b = r + 1.5; if (!inside(C[0] + Math.cos(t) * b, C[1] + Math.sin(t) * b)) break; conc.quad(at(t - w / a, a, 0.003), at(t + w / a, a, 0.003), at(t + w / b, b, 0.003), at(t - w / b, b, 0.003), up, 0.28); } }
   // inside the ring: brick pavers laid in rounds, eight pale spokes and a hub
   { const N2 = lite ? 32 : 64, R = [0.55, 1.2, 1.85, 2.5, RI]; for (let i = 0; i < N2; i++) { const a = i / N2 * TAU, b = (i + 1) / N2 * TAU; for (let j = 0; j + 1 < R.length; j++) { const m = (R[j] + R[j + 1]) / 2, k = 0.92 + 0.16 * (((i >> 3) * 5 + j * 3) % 7) / 6; field.quad(at(a, R[j]), at(b, R[j]), at(b, R[j + 1]), at(a, R[j + 1]), up, k, [a * m, R[j], b * m, R[j], b * m, R[j + 1], a * m, R[j + 1]].map((v) => v / 1.6)); } pale.quad(at(a, 0, 0.002), at(b, 0.0001, 0.002), at(b, 0.55, 0.002), at(a, 0.55, 0.002), up, 1); }
     for (let i = 0; i < 8; i++) { const t = i / 8 * TAU, w = 0.1; pale.quad(at(t - w / 0.5, 0.5, 0.003), at(t + w / 0.5, 0.5, 0.003), at(t + w / RI, RI, 0.003), at(t - w / RI, RI, 0.003), up, 1); } }
