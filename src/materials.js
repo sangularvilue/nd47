@@ -182,7 +182,7 @@ export function limestone(mat, edges = false) {
           float r = max(r0, 1.3 * px), amp = min(1.0, 1.5 * r0 / r) * (1.0 - smoothstep(0.05, 0.12, px)); vec2 d = clamp(1.0 - vec2(min(e.x, e.y), min(e.z, e.w)) / r, 0.0, 1.0);
           lsTilt = d * 0.707 / sqrt(1.0 - 0.5 * d * d) * vec2(e.x < e.y ? -1.0 : 1.0, e.z < e.w ? -1.0 : 1.0) * amp;
           float far = smoothstep(0.012, 0.04, px) * (1.0 - smoothstep(0.05, 0.12, px)), near = min(min(e.x, e.y), min(e.z, e.w)), w = max(d.x, d.y) * amp;
-          if (far * lsSt > 0.0) { float s = clamp((lsN(lp * 1.1) * 0.65 + lsN(lp * 3.3 + 40.0) * 0.35 - 0.5) * 3.6, -1.0, 1.0); w *= 1.0 - far; diffuseColor.rgb *= 1.0 + far * (1.0 - smoothstep(0.3, 1.0, near / max(0.085, 1.6 * px))) * min(1.0, 0.09 / px) * (s < 0.0 ? s * 0.50 : s * 0.22); } // from afar: lengths of edge sooty, others bleached
+          if (far * lsSt > 0.0) { float s = clamp((lsN(lp * 1.1) * 0.65 + lsN(lp * 3.3 + 40.0) * 0.35 - 0.5) * 3.6, -1.0, 1.0); w *= 1.0 - far; diffuseColor.rgb *= 1.0 + far * (1.0 - smoothstep(0.3, 1.0, near / max(0.085, 1.6 * px))) * min(1.0, 0.09 / px) * (s < 0.0 ? s * 0.62 : s * 0.26); } // from afar: lengths of edge sooty, others bleached
           diffuseColor.rgb *= 1.0 + lsSt * w * (0.16 - 0.34 * chip) + (1.0 - lsSt) * w * 0.10;
           float L = mod(vEd.z, 100.0), h = mod(vEd.w, 100.0); if (lsSt > 0.5 && L > 2.4 && h < 0.7) { // stones of about four feet
             float n = floor(L / 1.22 + 0.5), s = L / n, u = mod(vEd.x, 100.0) / s, i = floor(u), j = min(fract(u), 1.0 - fract(u)) * s; if (i < 0.5 && fract(u) < 0.5 || i > n - 1.5 && fract(u) > 0.5) j = 1.0;

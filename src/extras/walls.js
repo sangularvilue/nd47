@@ -325,7 +325,7 @@ export const edgeWear = (mat, kind, key = '') => patch(mat, 'edge' + kind + key,
           if (d.x > 0.0) b += normalize((q1 * gx.x + q2 * gy.x) * dt + 1e-12) * t.x; if (d.y > 0.0) b += normalize((q1 * gx.y + q2 * gy.y) * dt + 1e-12) * t.y; if (d.z > 0.0) b += normalize((q1 * gx.z + q2 * gy.z) * dt + 1e-12) * t.z;
           normal = normalize(normal - b); }
         ${kind ? 'normal = normalize(normal + mat3(viewMatrix) * facet * 0.85 * chip);' : ''}
-        ${kind ? 'if (far > 0.0) { float s = clamp((qn(q * 1.1) * 0.65 + qn(q * 3.3 + 40.0) * 0.35 - 0.5) * 3.6, -1.0, 1.0); w *= 1.0 - far; diffuseColor.rgb *= 1.0 + far * (1.0 - smoothstep(0.3, 1.0, near / max(' + (kind === 1 ? '0.085' : '0.05') + ', 1.6 * px))) * min(1.0, 0.09 / px) * (s < 0.0 ? s * ' + (kind === 1 ? '0.50' : '0.30') + ' : s * 0.22); }' : ''}   // from afar: lengths of edge sooty, others bleached, so no line runs ruler straight
+        ${kind ? 'if (far > 0.0) { float s = clamp((qn(q * 1.1) * 0.65 + qn(q * 3.3 + 40.0) * 0.35 - 0.5) * 3.6, -1.0, 1.0); w *= 1.0 - far; diffuseColor.rgb *= 1.0 + far * (1.0 - smoothstep(0.3, 1.0, near / max(' + (kind === 1 ? '0.085' : '0.05') + ', 1.6 * px))) * min(1.0, 0.09 / px) * (s < 0.0 ? s * ' + (kind === 1 ? '0.62' : '0.42') + ' : s * 0.26); }' : ''}   // from afar: lengths of edge sooty, others bleached, so no line runs ruler straight
         diffuseColor.rgb *= (1.0 + w * ${['0.10', '0.26', '0.12'][kind]}) * ${kind ? '(1.0 + ' + (kind === 1 ? '0.34' : '0.26') + ' * chip)' : '1.0'};
       } }
       #include <emissivemap_fragment>`);
