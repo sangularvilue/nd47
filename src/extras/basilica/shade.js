@@ -10,7 +10,7 @@ vec3 giSide(vec3 q, float f) { vec3 a = texture(uGI, vec3((clamp(q.x, 0.008, 0.9
 vec3 giAt(vec3 p, vec3 n) {
   vec3 q = (p + n * 0.32 - uG0) / uG1, w = n * n;
   vec3 e = (giSide(q, n.x > 0.0 ? 0.0 : 1.0) * w.x + giSide(q, n.y > 0.0 ? 2.0 : 3.0) * w.y + giSide(q, n.z > 0.0 ? 4.0 : 5.0) * w.z) * uGS;
-  vec2 d = p.xz - uWho.xy; float h = max(0.0, p.y - uWho.z); e *= uAmb * pow(max(dot(e, vec3(0.33)), 0.004) / 0.45, -0.28); return e * (1.0 - 0.62 * exp(-dot(d, d) * 7.0) * exp(-h * 3.0));
+  vec2 d = p.xz - uWho.xy; float h = max(0.0, p.y - uWho.z); e = mix(e, dot(e, vec3(0.3, 0.55, 0.15)) * vec3(1.62, 1.42, 1.34), 0.8 * smoothstep(39.0, 41.0, p.z)); /* few bounced rays reach the vestibule: keep their brightness, not their stray tint */ e *= uAmb * pow(max(dot(e, vec3(0.33)), 0.004) / 0.45, -0.28); return e * (1.0 - 0.62 * exp(-dot(d, d) * 7.0) * exp(-h * 3.0));
 }
 float whoShadow(vec3 p) { // the visitor, as a soft capsule between p and the sun
   vec2 a = uWho.xy - p.xz, s = uSunL.xz; float t = dot(a, s) / dot(s, s); if (t < 0.0 || t > 14.0) return 1.0;
