@@ -5,9 +5,9 @@ import os from 'os';
 import path from 'path';
 import { pathToFileURL, fileURLToPath } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'walks-'));
-fs.writeFileSync(dir + '/package.json', '{"type":"module"}'); fs.copyFileSync(root + '/src/extras/walks/plan.js', dir + '/plan.js'); fs.copyFileSync(root + '/src/geo.js', dir + '/geo0.js');
+fs.writeFileSync(dir + '/package.json', '{"type":"module"}'); fs.copyFileSync(root + '/src/extras/walks/plan.js', dir + '/plan.js'); fs.copyFileSync(root + '/src/extras/walks/store.js', dir + '/store.js'); fs.copyFileSync(root + '/src/geo.js', dir + '/geo0.js');
 fs.writeFileSync(dir + '/geo.js', fs.readFileSync(root + '/src/geo.js', 'utf8').replace(/import \* as THREE from 'three';/, 'const THREE = {};')); fs.writeFileSync(dir + '/terrain.js', fs.readFileSync(root + '/src/terrain.js', 'utf8').replace(/import \* as THREE from 'three';/, 'const THREE = {};'));
-const { plan, chains, areaOf, half, drape, boxOf, Grid, panelRise } = await import(pathToFileURL(dir + '/plan.js')), { Terrain } = await import(pathToFileURL(dir + '/terrain.js'));
+const { plan, chains, areaOf, half, drape, boxOf, Grid} = await import(pathToFileURL(dir + '/plan.js')), { panelRise } = await import(pathToFileURL(dir + '/store.js')), { Terrain } = await import(pathToFileURL(dir + '/terrain.js'));
 const data = JSON.parse(fs.readFileSync(process.argv[2] || root + '/data/campus.json')), tags = JSON.parse(fs.readFileSync(root + '/data/walks.json')).ways;
 const T = new Terrain(Uint8Array.from(Buffer.from(fs.readFileSync(root + '/data/dtm.b64.txt', 'utf8'), 'base64')).buffer, data.bounds);
 const t0 = performance.now(), P = plan(data, tags), t1 = performance.now();
@@ -23,3 +23,6 @@ console.log(JSON.stringify({ footpath_m: +len.toFixed(0), uncovered_centre_m: +h
 // steps between panels, everywhere: height, and how far that height drifts from one end of the joint to the other
 { const st = []; let drift = 0; for (const c of P.cells) { if (c.c.kind) continue; const hw = c.c.w / 2, sp = hw < 1.1 ? 1.524 : 1.829; for (let j = Math.ceil(c.s / sp + 1e-6); j * sp < c.s + c.L; j++) { const h = [-hw, 0, hw].map((t) => panelRise(c.c.id, j, j * sp, t, sp) - panelRise(c.c.id, j - 1, j * sp, t, sp)); st.push(Math.max(...h.map(Math.abs))); drift = Math.max(drift, Math.max(...h) - Math.min(...h)); } }
   st.sort((a, b) => a - b); console.log(JSON.stringify({ joints: st.length, step_mm: Object.fromEntries([0.5, 0.95, 0.99, 1].map((q) => ['p' + q * 100, +(1000 * st[Math.min(st.length - 1, Math.floor(q * st.length))]).toFixed(1)])), over_15mm_pct: +(100 * st.filter((h) => h > 0.015).length / st.length).toFixed(2), drift_along_joint_mm: +(1000 * drift).toFixed(3) })); }
+// saw cuts must lie on lines of equal run, or the wedge between the two is painted as solid joint; bends skew the mitres, so shift them too
+{ let n = 0, worst = 0; for (const p of P.pieces) { const q = p.cell; if (q.c.kind) continue; const sp = q.c.w / 2 < 1.1 ? 1.524 : 1.829, r = p.P.map((v) => q.run(...v)), hi = Math.max(...r); for (let e = (Math.floor(Math.min(...r) / sp + 1e-4) + 1) * sp; e < hi - 1e-3; e += sp) { const [a, b, c] = q.sawn(e); for (const v of half(p.P, a, b, c)) if (Math.abs(a * v[0] + b * v[1] - c) < 1e-6) { n++; worst = Math.max(worst, Math.abs(q.run(...v) - e)); } } }
+  console.log(JSON.stringify({ saw_cut_points: n, worst_cut_to_joint_mm: +(1000 * worst).toFixed(2) })); }

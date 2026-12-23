@@ -174,8 +174,8 @@ export function buildWorld(data, T, scene, env) {
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
     const trim = new GeoBuilder(), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder();
     const gbs = { walls, roofs, trim, units, plain, plainRed, siding, bay: BAY, cells: out.windows = [], base: 0 };
-    for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
     data.doorKits = placeDoors(data, TER); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
+    for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
     const kindOf = (b) => {
       if (b.n === 'Hesburgh Library' || [1185999646, 1185987280, 1188681935].includes(b.id)) return 5;
       return b.k;

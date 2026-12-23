@@ -55,6 +55,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   with Real-ESRGAN, rebalanced, and traced into stones (`tools/mural/`). Those texture files are likewise licensed CC BY-SA 3.0.
 - Our Lady on the Dome and the St Edward statue are original stand-ins (`src/figures.js`), not scans of the real sculptures
 - Typeface: Barlow and Barlow Condensed, © 2017 The Barlow Project Authors, SIL Open Font License 1.1 (`assets/fonts/`)
+- Outdoor statues (`src/extras/statues.js`, `assets/statues/`): original digital sculptures made by `tools/statues/` from posed Microsoft Rocketbox bodies (MIT),
+  simulated cloth and distance-field modelling. Pose, dress and size follow published descriptions where there are any (Sorin, Corby, Moses, Rockne, Our Lady); the poses of Leahy, Holtz, Parseghian, Devine, Hesburgh and Joyce are simplified or assumed, and no face is a likeness. Not scans or copies.
 - Libraries: three.js, meshoptimizer, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
 
 ## Rebuilding the map data
@@ -93,6 +95,8 @@ OpenStreetMap heights and assumed roofs.
   Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
   On foot: north gate, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, and the stadium's
+- **Clarke Memorial Fountain**: proportions read from two photographs; footprint from OpenStreetMap; ball, jets and which arch carries which name are assumed.
+- **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, facings and bases, and the stadium's
   masonry detail. Sculpture-park pieces are plain stand-ins.
 
 ## Camera, film and sound
