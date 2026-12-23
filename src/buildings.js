@@ -1,6 +1,6 @@
 // Buildings with measured massing: every wing carries the eave height and roof that USGS LiDAR shows, so rooflines are the
 // real ones rather than guesses from the footprint (see tools/fit_roofs.py for the data layout).
-import { W, mulberry } from './geo.js';
+import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
 
 // roof tint from the aerial photo: [r,g,b] 0..1 with the summer haze taken out
@@ -9,9 +9,10 @@ const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], FASCIA = [0.86, 
 
 // Facade family for campus brick: 0 collegiate gothic, 7 modern academic, 8 tall-sash (Old College era)
 const SASH = /Sorin|Corby|Brownson|St\. Edward|Badin|Walsh Hall|Crowley|LaFortune|Riley|Carroll|Columba|Fatima/;
+const GOTHIC = /South Dining|Rockne Memorial|Corbett Family|Duncan Student|O'Neill Hall|Jordan Hall/, HALL = /South Dining/; // collegiate gothic under flat roofs the massing rule would call modern
 export function facadeOf(b) {
   if (b.k !== 0) return b.k;
-  if (SASH.test(b.n)) return 8;
+  if (SASH.test(b.n)) return 8; if (GOTHIC.test(b.n)) return 0;
   let pitched = 0, all = 0;
   for (const m of b.m) { const a = m[2] * m[3]; all += a; if (m[6]) pitched += a; }
   return pitched > all * 0.3 ? 0 : 7;
@@ -56,12 +57,18 @@ function dedupe(ws) {
   return out;
 }
 
+// Does another wall turn away from this end at an outside corner? Coded for the wall shader, which lays the quoins: 1000 at the start, 2000 at the end.
+function corner(ws, x, y, dx, dy, z0, end) {
+  for (const w of ws) { const L = Math.hypot(w[2] - w[0], w[3] - w[1]); if (L < 1 || w[4] > z0 + 0.5) continue; const ex = (w[2] - w[0]) / L, ey = (w[3] - w[1]) / L, c = end ? dx * ey - dy * ex : ex * dy - ey * dx; if (c > 0.7 && Math.hypot((end ? w[0] : w[2]) - x, (end ? w[1] : w[3]) - y) < 0.4) return end ? 2000 : 1000; }
+  return 0;
+}
+
 /**
  * gbs: { walls[], roofs{}, plain (brick without windows), plainRed, trim, units, bay[][] }
  */
 export function buildFitted(b, gbs, tint) {
   const { walls, roofs, trim, units, bay } = gbs;
-  const kind = facadeOf(b), gbw = walls[kind], [bw, fh] = bay[kind], rng = mulberry(b.id | 0), house = b.k === 1, campus = b.k === 0;
+  const kind0 = facadeOf(b), rng = mulberry(b.id | 0), house = b.k === 1, campus = b.k === 0, great = HALL.test(b.n); let kind = kind0, gbw = walls[kind], [bw, fh] = bay[kind];
   const cs = Math.cos(b.ax), sn = Math.sin(b.ax);
   const blank = campus ? gbs.plain : b.k === 2 ? gbs.plainRed : null;           // gables and slivers carry no windows
   const small = b.bt === 'garage' || b.bt === 'shed' || b.bt === 'garages';
@@ -77,9 +84,13 @@ export function buildFitted(b, gbs, tint) {
   // ---- walls
   for (const [x0, y0, x1, y1, z0, z1, gab] of campus ? dedupe(b.w) : b.w) {
     const p0 = [x0, y0], p1 = [x1, y1], L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.05) continue;
+    if (gbs.bowl && pip([(x0 + x1) / 2 + (y1 - y0) / L * 0.4, (y0 + y1) / 2 - (x1 - x0) / L * 0.4], gbs.bowl)) continue; // party walls with the stadium show nothing
+    kind = great && z0 <= 0 && z1 > 8.5 && L > 3.8 ? 9 : kind0; gbw = walls[kind]; [bw, fh] = bay[kind];
     const n = [(y1 - y0) / L, -(x1 - x0) / L], mx = (x0 + x1) / 2 - n[0] * 0.3, my = (y0 + y1) / 2 - n[1] * 0.3;
     const own = owner(mx, my, z1), flat = !own || own.k === 0, par = flat && !house && !small ? (campus ? 0.95 : 0.6) : 0;
     const top = z1 + par, base = z0 <= 0 ? -1.5 : z0;
+    // stretches of this wall behind a portal of src/extras/doors.js: no windows, no water table through the doorway
+    const gaps = z0 > 0 ? [] : (b.portals || []).flatMap((d) => { const s = ((d.x - x0) * (x1 - x0) + (d.y - y0) * (y1 - y0)) / L, off = Math.abs((d.x - x0) * n[0] + (d.y - y0) * n[1]); return off < 0.3 && d.nx * n[0] + d.ny * n[1] > 0.9 && s > -d.right && s < L + d.hw ? [[s - d.hw, s + d.right, s, d.half, d.up - 1.5, d.up + d.top]] : []; }).sort((p, q) => p[0] - q[0]);
     if (z1 > z0 + 0.01) {
       const H = z1, nf = Math.max(1, Math.round(H / fh)), k = nf / H, bays = Math.max(1, Math.round(L / bw));
       const plain = blank && (L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
@@ -93,14 +104,16 @@ export function buildFitted(b, gbs, tint) {
         // window bays: record each whole window for the near-camera units; bays with a door get plain brick on the ground floor
         const by = gbs.base, F = H / nf, B = L / bays, dx = (x1 - x0) / L, dy = (y1 - y0) / L, [ox0, oy0, ox1, oy1, oa] = openRect(kind), taken = new Set();
         for (const d of b.doors || []) { const s = (d[0] - x0) * dx + (d[1] - y0) * dy, off = Math.abs((d[0] - x0) * n[0] + (d[1] - y0) * n[1]); if (off < 0.9 && s > -1 && s < L + 1 && z0 <= 0) for (let i = Math.floor((s - 1.9) / B); i <= Math.floor((s + 1.9) / B); i++) if (i >= 0 && i < bays) taken.add(i); }
-        const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, 0, F, by + base, by + z1];
+        const shut = (i, j) => (j === 0 && taken.has(i)) || gaps.some((g) => i >= Math.floor((g[0] + 0.15) / B) && i <= Math.floor((g[1] - 0.15) / B) && (j + oy0) * F < g[5] + 0.1 && (j + oy1 + oa) * F > g[4]); // no window here
+        const mask = Array.from({ length: bays }, (_, i) => { let m = 0; for (let j = 0; j < nf; j++) if (shut(i, j)) m |= 1 << j; return m; });
+        const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, kind === 0 || kind === 9 ? L + corner(b.w, x0, y0, dx, dy, z0, 0) + corner(b.w, x1, y1, dx, dy, z0, 1) : 0, F, by + base, by + z1];
         const strip = (i, j, ya, yb) => gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint);
         const solid = (i, j, ya, yb) => gbs.plain.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i * B / 1.6, ya / 1.6], [j * B / 1.6, ya / 1.6], [j * B / 1.6, yb / 1.6], [i * B / 1.6, yb / 1.6], tint);
         gbw.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        for (let i = 0; i < bays;) { let j = i + 1; const t = taken.has(i); while (j < bays && taken.has(j) === t) j++; if (t) { solid(i, j, base, Math.min(F, z1)); if (z1 > F) strip(i, j, F, z1); } else strip(i, j, base, z1); i = j; }
+        for (let i = 0; i < bays;) { let j = i + 1; const t = mask[i]; while (j < bays && mask[j] === t) j++; for (let r = 0; r < nf;) { let q = r + 1; const c = t >> r & 1; while (q < nf && (t >> q & 1) === c) q++; (c ? solid : strip)(i, j, r ? r * F : base, q === nf ? z1 : q * F); r = q; } i = j; }
         gbw.frame(fr);
         for (let i = 0; i < bays; i++) for (let j = 0; j < nf + 1; j++) {
-          if ((j === 0 && taken.has(i)) || by + j * F + oy0 * F <= by + base + 0.1 || by + j * F + (oy1 + oa) * F >= by + z1 - 0.1) continue;
+          if (mask[i] >> j & 1 || by + j * F + oy0 * F <= by + base + 0.1 || by + j * F + (oy1 + oa) * F >= by + z1 - 0.1) continue;
           const [px, py] = at(i * B), [qx, qy] = at((i + 0.5) * B);
           gbs.cells.push({ k: kind, x: px, y: by + j * F, z: -py, dx, dz: -dy, sx: B / bw, sy: F / fh, cx: qx, cy: by + (j + 0.5) * F, cz: -qy });
         }
@@ -113,8 +126,9 @@ export function buildFitted(b, gbs, tint) {
         if (campus && L > 2) bar(trim, p0, p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME); // cornice course
       }
       if (campus && z0 <= 0 && L > 0.6) {
-        bar(trim, p0, p1, n, 0, 0.1, 0.92, 1.06, LIME, false);                        // water table
-        if (kind === 0 && nf > 2 && L > 2) bar(trim, p0, p1, n, 0, 0.07, H / nf - 0.1, H / nf + 0.08, LIME);
+        const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L], [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal
+        course(0.1, 0.92, 1.06, false);                                               // water table
+        if ((kind === 0 || kind === 9) && nf > 2 && L > 2) course(0.07, H / nf - 0.1, H / nf + 0.08, true);
       }
     }
     if (gab > 0) {                                                                  // gable wall
@@ -129,6 +143,8 @@ export function buildFitted(b, gbs, tint) {
       }
     }
   }
+
+  kind = kind0; gbw = walls[kind]; [bw, fh] = bay[kind];
 
   // ---- dormers and chimneys the lidar shows standing on the pitched roofs (tools/roof_features.py)
   if (campus) for (const f of b.rf || []) {
@@ -168,6 +184,7 @@ export function buildFitted(b, gbs, tint) {
   }
 
   // ---- roofs
+  const buried = (m, p) => M.some((q) => q !== m && q.e > m.e + 0.5 && Math.abs((p[0] - q.x) * q.u[0] + (p[1] - q.y) * q.u[1]) < q.hu && Math.abs((p[0] - q.x) * q.v[0] + (p[1] - q.y) * q.v[1]) < q.hv);
   for (const m of M) {
     const [r, g, bl] = dehaze(m.c), lum = (r + g + bl) / 3, P = (a, c) => [m.x + m.u[0] * a + m.v[0] * c, m.y + m.u[1] * a + m.v[1] * c];
     if (m.k === 0) {
@@ -185,7 +202,7 @@ export function buildFitted(b, gbs, tint) {
     const tex = green > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : house || b.k === 2 ? 'shingle' : 'slate', rg = roofs[tex];
     const j = 0.94 + rng() * 0.1;
     const col = tex === 'slate' ? [0.78 + lum * 0.7, 0.79 + lum * 0.7, 0.82 + lum * 0.68].map((c) => Math.min(1.35, c * j)) : tex === 'shingle' ? [0.5 + r * 1.5, 0.5 + g * 1.45, 0.5 + bl * 1.4].map((c) => c * j) : [j, j, j];
-    const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
+    const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : [-1, 1].some((e) => buried(m, P(0, e * (m.hv - 0.2)))) ? -0.05 : 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
     const eu = m.k === 2 ? ov : house ? 0.35 : -0.3;                                // campus gables stop inside their coping
     const HU = m.hu + eu, HV = m.hv + ov, ye = m.e - ov * s, D = m.cap ? (m.cap - m.e) / s : half, yt = m.e + D * s;
     const iu = m.k === 1 ? HU : m.hu - D, iv = m.hv - D;
@@ -200,6 +217,7 @@ export function buildFitted(b, gbs, tint) {
     const fc = campus ? LIME_D : FASCIA, edges = m.k === 2 ? [[0, 1], [1, 2], [2, 3], [3, 0]] : [[0, 1], [2, 3]];
     for (const [a, c] of edges) {
       const p = o[a], q = o[c], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L];
+      if (campus && buried(m, [(p[0] + q[0]) / 2 - n[0] * (ov + 0.2), (p[1] + q[1]) / 2 - n[1] * (ov + 0.2)])) continue; // this eave runs inside a taller wing
       // half-round gutter, and leaders down the wall every couple of bays where this eave stands over an outside wall
       if (campus && kind !== 7 && L > 5) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
         for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays

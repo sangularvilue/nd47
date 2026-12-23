@@ -1,0 +1,15 @@
+// node --import ./loader (see bake.sh): writes the interior as a triangle soup with average colours, for bake.c
+import fs from 'fs';
+const { buildModel } = await import('../../src/extras/basilica/model.js'), { K } = await import('../../src/extras/basilica/kit.js'), { GRID, SUN, sunLocal, LAMP } = await import('../../src/extras/basilica/plan.js');
+const m = await buildModel(JSON.parse(fs.readFileSync(new URL('../../assets/basilica/atlas.json', import.meta.url)))), out = [];
+const alb = (k, c, y) => k === K.wall ? (y < 2.4 ? [0.17, 0.075, 0.045] : c.map((x) => x * 0.92)) : k === K.sky ? [0.07, 0.085, 0.17] : k === K.goldsky ? [0.42, 0.27, 0.10] : k === K.tile ? [0.082, 0.087, 0.09] : k === K.paint ? [0.2, 0.15, 0.09] : k === K.metal ? c.map((x) => x * 0.65) : k === K.marbled || k === K.wood ? c.map((x) => x * 0.85) : c;
+const push = (g, mats) => { const P = g.attributes.position.array, C = g.attributes.aC, A = g.attributes.aP, I = g.index.array; for (const mx of mats) { const e = mx && mx.elements, at = (i) => { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; return e ? [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]] : [x, y, z]; };
+  for (let t = 0; t < I.length; t += 3) { const i = I[t], a = at(i), b = at(I[t + 1]), c = at(I[t + 2]), u = b.map((q, k) => q - a[k]), v = c.map((q, k) => q - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-9) continue; const s = A.array, k = s[i * 4]; if (k === K.metal && l < 2e-3) continue;
+    out.push(...a, ...b, ...c, n[0] / l, n[1] / l, n[2] / l, ...alb(k, [0, 1, 2].map((q) => (C.array[i * 4 + q] / 255) ** 2), a[1]), 0, 0, 0, 0, 0, 0, 0); } } };
+push(m.solid, [null]); for (const q of m.inst) if (q.name !== 'lamp') push(q.geo, q.m);
+{ const g = m.glass, P = g.attributes.position.array, U = g.attributes.uv.array, N = g.attributes.normal.array, A = g.attributes.aG.array, I = g.index.array; for (let t = 0; t < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]]; out.push(...v.flatMap((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), N[v[0] * 3], 0, N[v[0] * 3 + 2], 0, 0, 0, A[v[0] * 2 + 1] ? 2 : 1, ...v.flatMap((i) => [U[i * 2], U[i * 2 + 1]])); } }
+const lamps = m.lamps.map(([x, y, z, , k]) => [x, y + 0.35 + 0.2 * k, z, ...LAMP.map((q) => q * k)]);
+for (let i = 0; i < 4; i++) { const c = m.cups.slice(i * 48, i * 48 + 48), a = [0, 1, 2].map((k) => c.reduce((s, q) => s + q[k], 0) / 48); lamps.push([a[0], a[1] + 0.25, a[2], 1.5, 0.5, 0.22]); }
+for (const g of [[0, 3.4, -5.6], [0, 3, 8.2], [0, 3.2, -26.2]]) lamps.push([...g, 0.9, 0.55, 0.22]);
+const H = Buffer.alloc(60), n = out.length / 22; [n, lamps.length, ...GRID.n].forEach((q, i) => H.writeInt32LE(q, i * 4)); [...GRID.lo, GRID.step, ...sunLocal(), ...SUN].forEach((q, i) => H.writeFloatLE(q, 20 + i * 4));
+fs.writeFileSync(process.argv[2], Buffer.concat([H, Buffer.from(new Float32Array(out).buffer), Buffer.from(new Float32Array(lamps.flat()).buffer)])); console.log('triangles', n, 'lamps', lamps.length);

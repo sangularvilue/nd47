@@ -1,0 +1,63 @@
+// Plan of the Basilica interior in its own frame: u east, v south, y up (campus datum), metres. The frame is the one the exterior model
+// was baked in (see toPlan in godquad.js); outer walls follow the surveyed footprint and that model's inner wall faces.
+import { toHero, toPlan } from '../../godquad.js';
+export const CX = -64.9, FLOOR = 0.9, ID = 16131678;
+export const toUV = (x, y) => { const [a, b] = toHero(x, y); return [a - CX, b]; };
+export const fromUV = (u, v) => toPlan(u + CX, v);
+export const NAVE = [17.9, 22.18, 27.36, 32.54, 37.72, 42.2];               // pier lines of the nave
+export const WIN = [19.59, 24.77, 29.95, 35.13, 40.3];                      // window centres, as on the outside
+export const CHOIR = [6.1, 0.6, -5.9, -12.3, -16.8];                        // pier lines of the chancel aisles
+export const P = {
+  w: 4.9, wo: 5.7, aisle: 9.25, glass: 9.55,                                // half-widths: vessel wall, its back, aisle wall, glazing plane
+  arcS: 8.9, arcH: 2.8, ailH: 3.6, vS: 10.8, vH: 6.7,                       // springings and rises
+  tr: 16.3, tv0: 6.1, tv1: 17.9, tc: 12, apV: -5.9, amb: -16.8,
+  lady: { w: 4.6, v0: -17.3, vc: -23.4, S: 7.4, H: 4.6, open: 3.1 },
+  chap: { w: 2.1, S: 6.4, H: 3.6 }, chapV: [-2.55, -9.15],
+  door: { w: 1.5, top: 4.95, v: 47.75 }, vest: { w: 3.4, v0: 42.9, v1: 47.7 },
+  gal: { v: 37.9, y: 5.9 },
+};
+export const chapelRing = (s, vc) => [[9.25, vc + 2.85], [12.5, vc + 2.85], [14.3, vc + 1.4], [14.3, vc - 1.4], [12.5, vc - 2.85], [9.25, vc - 2.85]].map(([u, v]) => [s * u, v]);
+export const ladyEnd = (n = 5) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n; return [Math.cos(a) * P.lady.w, P.lady.vc - Math.sin(a) * P.lady.w]; });
+export const apse = (r, n = 5) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n; return [Math.cos(a) * r, P.apV - Math.sin(a) * r]; });
+export const pierSpots = () => {
+  const l = [];
+  for (const s of [-1, 1]) { for (const v of NAVE.slice(1, 5)) l.push([s * 5.3, v, 0.62]); for (const v of [17.4, 6.4]) l.push([s * 5.3, v, 0.85]); l.push([s * 5.3, 0.6, 0.62]); }
+  for (const [u, v] of apse(5.3)) l.push([u, v, 0.4]);
+  return l;
+};
+export const PEWS = [];                                                     // u centre, v, length, facing (0 = north, +-90 deg = towards the crossing)
+for (let i = 0; i < 17; i++) { const v = 19.1 + i * 1.02; for (const s of [-1, 1]) { PEWS.push([s * 2.62, v, 3.3, 0]); if (v < 36) PEWS.push([s * 7.35, v, 1.9, 0]); } }
+for (const s of [-1, 1]) for (let i = 0; i < 6; i++) for (const v of [9.35, 14.55]) PEWS.push([s * (7.4 + i * 1.05), v, 4.0, -s * Math.PI / 2]);
+
+const inside = (ring, u, v) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [d, e] = ring[j]; if ((b > v) !== (e > v) && u < (d - a) * (v - b) / (e - b) + a) c = !c; } return c; };
+const box = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+const WALK = [box(-9.25, -16.8, 9.25, 42.2), box(-16.3, 6.1, 16.3, 17.9), box(-3.4, 42, 3.4, 47.7), box(-1.5, 47.6, 1.5, 49.75), box(-4.6, -23.4, 4.6, -16.7), ladyEnd(),
+  ...[-1, 1].flatMap((s) => P.chapV.map((v) => chapelRing(s, v)))];
+export const inRoom = (u, v) => WALK.some((r) => inside(r, u, v));
+export const inStep = (u, v) => Math.abs(u) < 2.2 && v >= 49.75 && v < 51.6; // the flight in front of the portal
+
+// collision: every wall as segments, with the main door open
+export function segments() {
+  const L = [], line = (...p) => { for (let i = 0; i + 1 < p.length; i++) L.push([p[i], p[i + 1]]); }, ring = (r) => line(...r, r[0]);
+  const { door, vest, lady, chap } = P;
+  for (const s of [-1, 1]) {
+    // outside skin, then the inside one
+    line([s * 1.55, 47.9], [s * 2.4, 49.5], [s * 4.3, 49.5], [s * 4.3, 42.95], [s * 10.3, 42.95], [s * 10.3, 18.5], [s * 17.3, 18.5], [s * 17.3, 5.5], [s * 10.3, 5.5], [s * 10.2, 0.4], [s * 12.8, 0.5], [s * 14.9, -1.5], [s * 14.9, -4.4], [s * 13.2, -6], [s * 14.8, -7.7], [s * 14.8, -10.6], [s * 12.9, -12.3], [s * 12.9, -15.2], [s * 10.6, -17.2], [s * 5.8, -17.2], [s * 5.9, -25.5], [s * 2.8, -28.6], [0, -28.7]);
+    line([s * door.w, 47.9], [s * door.w, vest.v1], [s * vest.w, vest.v1], [s * vest.w, vest.v0], [s * 1.6, vest.v0], [s * 1.6, 42.2], [s * 9.25, 42.2], [s * 9.25, 17.9], [s * 16.3, 17.9], [s * 16.3, 6.1], [s * 9.25, 6.1], [s * 9.25, P.chapV[0] + chap.w]);
+    line([s * 9.25, P.chapV[0] - chap.w], [s * 9.25, P.chapV[1] + chap.w]); line([s * 9.25, P.chapV[1] - chap.w], [s * 9.25, P.amb], [s * lady.open, P.amb], [s * lady.open, lady.v0], [s * lady.w, lady.v0], [s * lady.w, lady.vc]);
+    for (const v of P.chapV) { const r = chapelRing(s, v); line([s * 9.25, v + chap.w], ...r, [s * 9.25, v - chap.w]); ring(box(s * 13.9, v - 1, s * 12.6, v + 1)); }
+    line([s * 7.3, 36], [s * 7.3, 36.01]); ring(box(s * 6.3, -16.6, s * 8.7, -15.5));
+  }
+  line(...ladyEnd()); ring(box(-1.9, -27, 1.9, -25.2)); ring(box(-1.7, -7.6, 1.7, -5.2)); ring(box(-1.25, 7.1, 1.25, 8.4)); ring(box(-3.1, 3.3, -2.3, 4.0));
+  for (const [u, v, r] of pierSpots()) ring(Array.from({ length: 8 }, (_, i) => [u + Math.cos(i * Math.PI / 4) * r, v + Math.sin(i * Math.PI / 4) * r]));
+  // blocks of pews: solid enough to walk round, passable between the rows would need a crouch
+  for (const s of [-1, 1]) { ring(box(s * 0.97, 18.7, s * 4.27, 35.9)); ring(box(s * 6.4, 18.7, s * 8.3, 35.9)); ring(box(s * 7, 7.35, s * 13.1, 11.35)); ring(box(s * 7, 12.55, s * 13.1, 16.55)); }
+  return L.map(([a, b]) => [fromUV(...a), fromUV(...b)]);
+}
+// ---- light, shared by the bake and the live shaders
+export const GRID = { lo: [-17, 0.4, -29.5], step: 0.5, n: [68, 36, 154] }; // to u 17, y 18.4, v 47.5
+export const SUN = [34, 26, 17], LAMP = [3.2, 1.85, 0.8], GI_SCALE = 6;
+export function sunLocal(d = null) { // campus sun (17 deg up, south-west) turned into the building's frame
+  const ph = 73 * Math.PI / 180, th = 305 * Math.PI / 180, [x, y, z] = d || [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)], t = 0.0412241;
+  return [x * Math.cos(t) - z * Math.sin(t), y, x * Math.sin(t) + z * Math.cos(t)];
+}
