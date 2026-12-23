@@ -88,7 +88,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     const x = (e.A.x + e.B.x) / 2, y = (e.A.y + e.B.y) / 2; if (x < -1900 || x > 1100 || y > 1000 || y < -1150) continue; const d = Math.min(dS(x, y), Math.hypot(x - Q[0], y - Q[1]) + 60), n = Math.floor(e.len * (d < 330 ? 1 / 9 : d < 800 ? 1 / 26 : 1 / 75) * Math.min(1.4, e.w / 3) * D + rng());
     for (let k = 0; k < n; k++) { const fwd = rng() < 0.5, s = rng() * e.len, size = e.w < 2.4 ? 1 : rng() < 0.42 ? 1 : rng() < 0.84 ? 2 : 3, speed = 1.05 + rng() * 0.45, w = { e, fwd, lane: 0.25 + rng() * 0.6, speed, turn: 0 }; aim(w);
       const P = { x: w.ax + w.ux * s + w.uy * w.off, y: w.ay + w.uy * s - w.ux * w.off, h: Math.atan2(w.ux, -w.uy), w, act: 'walk', role: '' }; people.push(P); walkers.push(P);
-      for (let j = 1; j < size; j++) { const F = { x: P.x, y: P.y, h: P.h, act: 'walk', role: rng() < 0.16 ? 'child' : '', w: { lead: P, speed, side: (j === 1 ? -1 : 1) * (0.72 + rng() * 0.12), back: (rng() - 0.5) * 0.35 } }; people.push(F); walkers.push(F); } }
+      for (let j = 1; j < size; j++) { const F = { x: P.x, y: P.y, h: P.h, act: 'walk', role: rng() < 0.16 ? 'child' : '', w: { lead: P, speed, side: (j === 1 ? -1 : 1) * (0.86 + rng() * 0.16), back: (rng() - 0.5) * 0.35 } }; people.push(F); walkers.push(F); } }
   }
   // ushers by the gates
   for (const p of data.props) if (p.k === 'gate' && dS(p.x, p.y) < 260) for (const s of [-1, 1]) { const x = p.x + s * 1.6, y = p.y; if (free(x, y, 0.5)) people.push({ x, y, h: face(x, y, S[0], S[1]) + Math.PI, act: 'idle', role: 'guard' }); }
