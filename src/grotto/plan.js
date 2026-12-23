@@ -3,25 +3,44 @@
 export const AT = [-98.4, 2.8];
 export const toPlan = (x, z) => [AT[0] - z, AT[1] - x], toLocal = (px, py) => [AT[1] - py, AT[0] - px];
 
-// The flagged court: the survey's plaza, carried in under the rock and round the altar. ARM is the rest of that plaza, the walk up to the steps.
-export const COURT = [[-108.9, -7.3], [-108.1, -7.7], [-105.3, -10.1], [-103.2, -8.5], [-100.4, -7.9], [-98.2, -6.9], [-93.4, -1.6], [-93.4, 6.8], [-96.6, 10.6], [-98.6, 13.2], [-98, 14.9], [-97.1, 16.3], [-96.5, 21.2],
+// The flagged court: the survey's plaza, carried in under the rock, round the altar and out to the foot of both flights of steps.
+export const COURT = [[-108.9, -7.3], [-108.1, -7.7], [-106.0, -10.7], [-103.0, -7.7], [-100.4, -7.9], [-98.2, -6.9], [-93.4, -1.6], [-93.4, 6.8], [-96.6, 10.6], [-98.6, 13.2], [-98, 14.9], [-97.1, 16.3], [-96.2, 20.3], [-97.95, 23.8],
   [-104.4, 22.8], [-116.5, 10.1], [-118.6, 8.3], [-121.1, 8], [-124, 9.1], [-126.9, 6.7], [-126.6, 5.4], [-127, 2], [-124.9, -1.5], [-123.3, -3.1], [-119.8, -5.7], [-116.1, -6.8], [-111.4, -6.9]];
 export const CAVE_END = -93.4; // the paved ground runs on a little behind the end of the cave, so no grass comes up in it
 // plan box of the inside of the cave [x0, y0, x1, y1]: no leaves fall or lie there; and where nobody should stand about, local x, z, radius: the gate and before the racks
 export const INDOORS = [-98.0, -1.7, -92.6, 7.2], CLEAR = [[2.6, 3.75, 1.7], [2.6, 5.4, 1.2], [-2.3, 0.7, 1.5], [0, 0.7, 1.5], [2.3, 0.9, 1.5]];
-export const ARM = [[-84.3, 27.5], [-79.9, 29.3], [-77.5, 29.7], [-85.3, 31.7], [-84.7, 30.7], [-85.3, 29.7], [-93.9, 25.4]];
-export const PLAZA = COURT.slice(0, 13).concat(ARM, COURT.slice(13));
+export const PLAZA = COURT; // the arm of the survey's plaza that led up to the northern steps now lies under them
 // planted bed with the big pale boulders, let into the court: centre and half axes, local x and z
 export const BED = { x: 6.3, z: 9.7, a: 4.1, b: 1.75 };
 export const inBed = (x, z, m = 0) => ((x - BED.x) / (BED.a + m)) ** 2 + ((z - BED.z) / (BED.b + m)) ** 2 < 1;
 
 // hemlocks close in behind the rock and at both ends, all of them on ground the cut leaves alone: rooted in it they would stand in the cave [x, y, height m, species]
 export const HEMLOCKS = [[-95.2, 13.6, 15, 'hemlock'], [-97.2, 11.8, 7, 'hemlocklow'], [-91.2, 12.4, 13, 'hemlock'], [-88.9, 9.4, 15, 'hemlock'], [-88.6, 5.8, 14, 'hemlock'], [-88.4, 2.4, 16, 'hemlock'], [-88.8, -0.9, 15, 'hemlock'], [-89.0, -4.0, 15, 'hemlock'], [-92.6, -6.8, 14, 'hemlock'], [-96.2, -10.4, 12, 'hemlock'],
-  [-93.6, 11.6, 6, 'hemlocklow'], [-88.9, 7.6, 7, 'hemlocklow'], [-88.8, 4.1, 7, 'hemlocklow'], [-88.9, 0.8, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-92.2, -5.2, 6, 'hemlocklow'], [-91.0, -8.0, 8, 'hemlocklow'], [-94.6, -7.6, 5, 'hemlocklow'], [-89.4, -10.6, 15, 'hemlock'], [-96.4, 16.6, 13, 'hemlock'], [-107.3, -6.5, 16, 'hemlock']];
+  [-93.6, 11.6, 6, 'hemlocklow'], [-88.9, 7.6, 7, 'hemlocklow'], [-88.8, 4.1, 7, 'hemlocklow'], [-88.9, 0.8, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-92.2, -5.2, 6, 'hemlocklow'], [-91.0, -8.0, 8, 'hemlocklow'], [-94.6, -7.6, 5, 'hemlocklow'], [-89.4, -10.6, 15, 'hemlock'], [-96.4, 16.6, 13, 'hemlock'], [-107.3, -6.5, 16, 'hemlock'],
+  // on the hillside between the wall and the northern steps, and round both flights
+  [-92.4, 17.2, 7, 'hemlocklow'], [-94.4, 18.2, 4, 'hemlocklow'], [-90.6, 20.6, 12, 'spruce'], [-88.6, 23.4, 9, 'hemlocklow'], [-96.4, 27.6, 6, 'hemlocklow'], [-92.6, 29.2, 11, 'spruce'], [-102.4, -14.6, 8, 'hemlocklow'], [-104.8, -14.2, 14, 'hemlock'], [-101.4, -17.0, 12, 'spruce'], [-96.6, -11.6, 5, 'hemlocklow']];
 
 // the racks of candles [x, z, turn, width, rows, first shelf, rise, depth of a shelf], and the points their light is taken from
 export const RACKS = [[-2.3, -0.75, 0.2, 1.42, 9], [-0.78, -0.95, 0.05, 1.5, 9], [0.78, -0.95, -0.05, 1.5, 9], [2.26, -0.75, -0.2, 1.42, 9], [-6.35, 1.0, 0.1, 1.4, 5, 0.55]];
 export const RACK_GLOW = RACKS.flatMap(([x, z, r, w, n, y0 = 0.4]) => [-0.32, 0.32].flatMap((u) => [0.25, 0.8].map((v) => { const d = -(n - 1) * 0.125 * v; return [x + Math.cos(r) * u * w + Math.sin(r) * d, y0 + 0.1 + (n - 1) * 0.118 * v, z - Math.sin(r) * u * w + Math.cos(r) * d, n / 9]; })));
+
+// ---------- the steps on either side ----------
+// foot: middle of the lowest riser [plan]; to: where the walk goes on at the head; hw: half the clear width; runs: risers in each run, with a landing after each.
+// Lines, ends and rise are the survey's and the lidar's; risers of about 15 cm, widths, landings and rails are by eye from photographs.
+const steps = (o) => { const L = Math.hypot(o.to[0] - o.foot[0], o.to[1] - o.foot[1]), d = [(o.to[0] - o.foot[0]) / L, (o.to[1] - o.foot[1]) / L], cuts = [], landings = []; let s = 0; o.runs.forEach((n, i) => { for (let k = 0; k < n; k++) { cuts.push(s); s += o.tread; } if (i + 1 < o.runs.length) { landings.push([s - o.tread, s - o.tread + o.land]); s += o.land - o.tread; } }); return { ...o, L, d, n: [-d[1], d[0]], cuts, landings, z0: 0, z1: 2.75, rise: 0.155 }; };
+export const FLIGHTS = [
+  steps({ name: 'south', foot: [-104.2, -9.3], to: [-98.6, -14.2], hw: 1.75, tread: 0.32, runs: [9, 9], land: 1.25, bar: [0.04, 0.04], color: 0x6f675d, lamp: [1.5, 2.55] }),
+  steps({ name: 'north', foot: [-97.2, 22.2], to: [-86.3, 27.7], hw: 1.7, tread: 0.39, runs: [5, 4, 4, 5], land: 1.55, bar: [0.014, 0.075], color: 0xe2ddd2, cheeks: true })];
+export const flightPoint = (f, s, t) => [f.foot[0] + f.d[0] * s + f.n[0] * t, f.foot[1] + f.d[1] * s + f.n[1] * t], onFlight = (f, x, y) => { const X = x - f.foot[0], Y = y - f.foot[1]; return [X * f.d[0] + Y * f.d[1], X * f.n[0] + Y * f.n[1]]; };
+export const stepTop = (f, s) => { if (s < 0 || s > f.L) return null; let i = 0; while (i + 1 < f.cuts.length && f.cuts[i + 1] <= s) i++; return f.z0 + (i + 1) * f.rise; };
+export function nosing(f, s) { // the slope a flight lies on: through the middle of every riser, level over the landings, the court's level before it and the head's after
+  const { cuts: C, rise: r, tread: w } = f; if (s <= C[0] - w / 2) return f.z0; let i = C.length - 1; while (i > 0 && C[i] - w / 2 > s) i--; return f.z0 + r * (i + Math.min(1, (s - C[i] + w / 2) / w));
+}
+// give both flights their levels: from the court up to the ground at the head. Called once the lidar grid is in.
+export function levelFlights(floor, h) { for (const f of FLIGHTS) { f.z0 = floor + 0.045; f.z1 = h(...flightPoint(f, f.L + 0.3, 0)) + 0.05; f.rise = (f.z1 - f.z0) / f.cuts.length; } }
+export const flightRing = (f, m = 0.5, s0 = -0.05, s1 = f.L) => [[s0, -f.hw - m], [s1, -f.hw - m], [s1, f.hw + m], [s0, f.hw + m]].map(([s, t]) => flightPoint(f, s, t));
+// metres from the edge of the court, in local x and z: negative on it
+export const courtDist = (x, z) => { const [px, py] = toPlan(x, z); let d = 1e9; for (let i = 0, j = COURT.length - 1; i < COURT.length; j = i++) { const [ax, ay] = COURT[j], ex = COURT[i][0] - ax, ey = COURT[i][1] - ay, t = clamp(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey)); d = Math.min(d, Math.hypot(px - ax - ex * t, py - ay - ey * t)); } return inRing(px, py, COURT) ? -d : d; };
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }, f1 = (t) => t * t * (3 - 2 * t);

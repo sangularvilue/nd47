@@ -1,7 +1,7 @@
 // God Quad: the hand-modelled quad (Main Building, Basilica, ten halls, walks, beds), baked to compressed
 // meshes in assets/godquad and streamed by distance. The bake frame is already campus plan coordinates.
 import * as THREE from 'three';
-import { HEMLOCKS, PLAZA, CAVE_END } from './grotto/plan.js';
+import { HEMLOCKS, PLAZA, CAVE_END, FLIGHTS, onFlight } from './grotto/plan.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
@@ -65,8 +65,9 @@ export async function prepareGodQuad(data) {
   // the wood behind the Grotto: lidar shows one closed canopy here, too dense for single stems to be picked out. Heights [m] are lidar; stem
   // positions are spread evenly under it. Photographs show dark hemlocks closing in right behind the rock and at both ends of it (HEMLOCKS, placed by eye).
   { const court = data.areas.find((a) => a.t === 'plaza' && Math.hypot(a.o[0][0] + 108.9, a.o[0][1] + 7.3) < 2); if (court) court.o = PLAZA.map((p) => (p[0] === CAVE_END ? [CAVE_END + 2.2, p[1]] : [...p])); }
+  data.trees = data.trees.filter((t) => !FLIGHTS.some((f) => { const [a, b] = onFlight(f, t[0], t[1]); return a > -1 && a < f.L && Math.abs(b) < f.hw + 0.8; })); // a stem the lidar has where the steps now are
   for (const [x, y, h, sp] of [...HEMLOCKS, [-94, 20.5, 26], [-90, 14, 26], [-87.6, 8, 27], [-86.8, 1, 23], [-87, -5.5, 18], [-85, 18, 25], [-83.6, 11, 24], [-83, 5, 23], [-83, -2, 21], [-80, 14, 20], [-79, 7, 25], [-79, 1, 22], [-79, -6, 18], [-90, -13, 14], [-84, -17, 15], [-100, -17.5, 24], [-95, -18, 21]])
-    if (!data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < (/hemlock/.test(sp) ? 1.4 : 2.6))) data.trees.push([x, y, h / 16, /hemlock/.test(sp) ? 1 : 0, sp || ['callery', 'elm', 'sycamore'][h % 3]]);
+    if (!data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < (/hemlock|spruce/.test(sp) ? 1.4 : 2.6))) data.trees.push([x, y, h / 16, /hemlock|spruce/.test(sp) ? 1 : 0, sp || ['callery', 'elm', 'sycamore'][h % 3]]);
 }
 
 // the model's boulder on the lawn at (28.8, -48.4) is a plain grey lump: its triangles are left out and a fieldstone takes its place
