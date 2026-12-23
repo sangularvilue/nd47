@@ -24,12 +24,13 @@ export const VARIANTS = [
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.6, n: 5200, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
   { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.17, tw: 0.62, n: 2900, att: 1000, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
   { id: 'multiS', sp: 'multi', h: 5, cb: 0.75, r: 2.5, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.44, n: 1900, att: 520, cells: [5, 6], bark: 'maple', stems: 5, lead: 0.4 },
-  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.8, rt: 0.42, tw: 0.8, n: 6400, cells: [12, 13], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
+  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.8, rt: 0.42, tw: 0.8, n: 6400, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.42, n: 2600, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
   { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.62, n: 5200, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
-  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.66, n: 5600, cells: [12, 13], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
+  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.75, rt: 0.17, tw: 0.31, n: 14000, cells: [13], bark: 'pine', gap: 0.27, pow: 1.02, rise: -0.08 },
+  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.66, n: 5600, cells: [12], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
 ];
 
 const vnoise = (() => {                             // smooth 3D value noise 0..1
@@ -90,8 +91,8 @@ function conifer(s, rng) {
       const a = a0 + k / n * 6.283 + (rng() - 0.5) * 0.5, L = (s.r * Math.pow(1 - t, s.pow) * (t < 0.12 ? 0.72 + t * 2.3 : 1) + 0.18) * (0.72 + rng() * 0.42), st = Math.max(0.2, L / 9), ux = Math.cos(a), uz = Math.sin(a); let p = bole, b = nodes[bole], x = b.x, yy = b.y, z = b.z;
       const slope = s.rise + 0.55 * t + (rng() - 0.5) * 0.15;
       for (let d = 0, i = 0; d < L; d += st, i++) {
-        const f = d / L, up = slope - (s.sp === 'weep' ? 1.1 * f * f : s.sp === 'spruce' ? 0.55 * (1 - f) * (1 - t) - 0.45 * f : 0.25 * Math.sin(f * 3.1) - 0.2 * f); x += ux * st; z += uz * st; yy += up * st; nodes[p].kids++; p = add(x, yy, z, p); nodes[p].out = f;
-        if (i > 0) for (const sd of [-1, 1]) { const sl = (L - d) * 0.42 * (0.7 + rng() * 0.5); if (sl < 0.14 || (s.sp === 'pine' && f < 0.35)) continue; const aa = a + sd * (0.8 + rng() * 0.25), m = Math.max(1, Math.round(sl / st)); let q = p, X = x, Y = yy, Z = z; for (let j = 0; j < m; j++) { X += Math.cos(aa) * sl / m; Z += Math.sin(aa) * sl / m; Y += (s.sp === 'weep' ? -1.15 : s.sp === 'spruce' ? -0.12 : 0.18) * sl / m; nodes[q].kids++; q = add(X, Y, Z, q); nodes[q].out = f; } }
+        const f = d / L, up = slope - (s.sp === 'weep' ? 1.1 * f * f : /spruce/.test(s.sp) ? 0.55 * (1 - f) * (1 - t) - 0.45 * f : 0.25 * Math.sin(f * 3.1) - 0.2 * f); x += ux * st; z += uz * st; yy += up * st; nodes[p].kids++; p = add(x, yy, z, p); nodes[p].out = f;
+        if (i > 0) for (const sd of [-1, 1]) { const sl = (L - d) * 0.42 * (0.7 + rng() * 0.5); if (sl < 0.14 || (s.sp === 'pine' && f < 0.35)) continue; const aa = a + sd * (0.8 + rng() * 0.25), m = Math.max(1, Math.round(sl / st)); let q = p, X = x, Y = yy, Z = z; for (let j = 0; j < m; j++) { X += Math.cos(aa) * sl / m; Z += Math.sin(aa) * sl / m; Y += (s.sp === 'weep' ? -1.15 : /spruce/.test(s.sp) ? -0.12 : 0.18) * sl / m; nodes[q].kids++; q = add(X, Y, Z, q); nodes[q].out = f; } }
       }
     }
   }
@@ -147,7 +148,7 @@ function sprays(s, nodes, kid, rng, share) {
     const sz = s.tw * (0.72 + rng() * 0.55), off = s.con ? 0 : sz * 0.9, px = p.x + (q.x - p.x) * f + (rng() - 0.5) * off, py = p.y + (q.y - p.y) * f + (rng() - 0.5) * off, pz = p.z + (q.z - p.z) * f + (rng() - 0.5) * off;
     o.set(px, (py - cy) * 0.6, pz).normalize(); const rd = () => rng() * 2 - 1;
     if (s.sp === 'weep') { d.set(rd() * 0.35, -1, rd() * 0.35).normalize(); n.set(rd(), 0, rd()); }
-    else if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : -0.05), rd()).multiplyScalar(0.55)).normalize(); n.set(rd() * 0.9, 1, rd() * 0.9); }
+    else if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : -0.05), rd()).multiplyScalar(0.55)).normalize(); /spruce/.test(s.sp) ? n.set(rd(), 0.5, rd()) : n.set(rd() * 0.9, 1, rd() * 0.9); }  // spruce shoots stand all round the branch, so the crown is closed from the side as well
     else { d.multiplyScalar(0.55).addScaledVector(o, 0.5).add(o.set(rd(), rd() + 0.1 - (s.droop || 0.12), rd()).multiplyScalar(0.75)).normalize(); n.set(rd(), rd() * 0.7 + 0.12, rd()); }
     n.addScaledVector(d, -n.dot(d)).normalize(); if (n.lengthSq() < 0.5) continue;
     cards.push({ x: px - d.x * sz * 0.08, y: py - d.y * sz * 0.08, z: pz - d.z * sz * 0.08, d: d.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0 });

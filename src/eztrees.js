@@ -20,15 +20,15 @@ const RAMP = {
   sycamore: ['#64793a', '#80833a', '#9c8c3c', '#ab8a40', '#9c7440'],
   locust: ['#73893a', '#a3a036', '#d0b438', '#e0b93a', '#d9ac3c'],
   birch: ['#6a8434', '#97993a', '#cdb03a', '#dcb83e', '#cfa43c'],
-  pine: ['#43592f', '#4a5f34', '#566838'], spruce: ['#33502f', '#3b5735', '#466040'], hemlock: ['#26391f', '#2c4224', '#35502b'], blue: ['#4f6a62', '#5b776e', '#66827a'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
+  pine: ['#43592f', '#4a5f34', '#566838'], spruce: ['#33502f', '#3b5735', '#466040'], hemlock: ['#26391f', '#2c4224', '#35502b'], blue: ['#3e5450', '#4b625e', '#647c78'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
   copper: ['#966848', '#ab7950', '#be8c59', '#ca9a63'], weep: ['#3b5729', '#4b6830', '#637c3a'], dark: ['#2c4524', '#354f28', '#4f6430', '#8b8a38'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
-// named species from the God Quad list -> [shape, ramp, how far turned, spread]
+// named species from the God Quad list -> [shape, ramp, how far turned, spread, leaf size]
 const SP = {
   maple: ['maple', 'maple', 0.55, 0.3], maplerow: ['maple', 'maple', 0.6, 0.18], redmaple: ['maple', 'red', 0.75, 0.15], oak: ['oak', 'oak', 0.45, 0.3], elm: ['elm', 'elm', 0.5, 0.25], sycamore: ['sycamore', 'sycamore', 0.45, 0.25],
   beech: ['beech', 'elm', 0.6, 0.2], copperbeech: ['beech', 'copper', 0.5, 0.3], weepconifer: ['weep', 'weep', 0.5, 0.3], darkevergreen: ['spruce', 'dark', 0.55, 0.2], multistem: ['multi', 'linden', 0.3, 0.2], darkmulti: ['multi', 'holly', 0.5, 0.3], honeylocust: ['locust', 'locust', 0.7, 0.2], tuliptree: ['linden', 'linden', 0.75, 0.2], horsechestnut: ['elm', 'oak', 0.75, 0.2], pear: ['linden', 'red', 0.7, 0.2], callery: ['linden', 'red', 0.12, 0.15], magnolia: ['multi', 'linden', 0.2, 0.15],
-  hemlock: ['hemlock', 'hemlock', 0.5, 0.4], hemlocklow: ['spruce', 'hemlock', 0.5, 0.4], weepbeech: ['elm', 'maple', 0.6, 0.2], purpleleaf: ['linden', 'purple', 0.5, 0.4], crabapple: ['multi', 'maple', 0.55, 0.3], redbud: ['multi', 'linden', 0.55, 0.3], bluespruce: ['spruce', 'blue', 0.5, 0.5], spruce: ['spruce', 'spruce', 0.5, 0.5], pine: ['pine', 'pine', 0.5, 0.5], dawnredwood: ['spruce', 'sycamore', 0.5, 0.2],
+  hemlock: ['hemlock', 'hemlock', 0.5, 0.4], hemlocklow: ['spruce', 'hemlock', 0.5, 0.4], weepbeech: ['elm', 'maple', 0.6, 0.2], purpleleaf: ['linden', 'purple', 0.5, 0.4], crabapple: ['multi', 'maple', 0.55, 0.3], redbud: ['multi', 'linden', 0.55, 0.3], jmaple: ['multi', 'jmaple', 0.55, 0.35, 0.76], bluespruce: ['bspruce', 'blue', 0.5, 0.5], spruce: ['spruce', 'spruce', 0.5, 0.5], pine: ['pine', 'pine', 0.5, 0.5], dawnredwood: ['spruce', 'sycamore', 0.5, 0.2],
 };
 const LIN = {}; for (const k in RAMP) LIN[k] = RAMP[k].map((h) => { const c = new THREE.Color(h), l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; return c.lerp(new THREE.Color(l, l, l), 0.2); });
 const ramp = (k, t, out) => { const a = LIN[k], x = Math.min(0.9999, Math.max(0, t)) * (a.length - 1), i = x | 0; return out.copy(a[i]).lerp(a[i + 1], x - i); };
@@ -328,7 +328,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     ramp(rk, turn + 0.13, c1).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - 0.36, c2);
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
-    return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), r, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))), 0], cell: v.cells[0], con: !!v.con };
+    return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), r, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), 0], cell: v.cells[0], con: !!v.con };
   });
 
   const quad = new THREE.PlaneGeometry(2, 2), first = csm?.lights[0].shadow.camera;
