@@ -54,7 +54,7 @@ export function buildLibraryExterior(data, scene, T) {
   const M = {
     slab: limestone(std({ ...S, roughness: 0.82, color: 0xf2e6d2 })), rib: limestone(std({ color: 0xc9b083, roughness: 0.8 })), brick: std({ ...A, roughness: 0.95, color: 0xefdcc0, normalScale: new THREE.Vector2(1.2, 1.2) }),
     cap: std({ color: 0xcbb48c, roughness: 0.8 }), dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: std({ color: 0xb09a74, roughness: 0.9 }), gran: std({ map: pinkG, roughness: 0.55 }), wallG: std({ map: darkG, roughness: 0.28 }),
-    glass: plainGlass(std({ color: 0x10161a, roughness: 0.05 }), 'lib', 0.2), roof: std({ color: 0x8b8880, roughness: 1 }), pave: std({ map: pavers(512), roughness: 0.92 }), hedge: std({ color: 0x3b5226, roughness: 1 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
+    glass: plainGlass(std({ color: 0x10161a, roughness: 0.05 }), 'lib', 0.2), roof: std({ color: 0x8b8880, roughness: 1 }), pave: std({ map: pavers(512), roughness: 0.92 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
   }, G = Object.fromEntries(Object.keys(M).map((k) => [k, []]));
   // box with uvs in metres / tile
   const TILE = { slab: 9.6, brick: 4, gran: 0.9, wallG: 1.1, pave: 4.8 };
@@ -134,12 +134,11 @@ export function buildLibraryExterior(data, scene, T) {
   // ---------- forecourt: brick paving, six raised beds (positions from lidar) ----------
   add('pave', new THREE.ShapeGeometry(shape([[-48.4, 26.8], [-27, 26.8], [-27, 34.2], [26, 34.2], [26, 26.8], [47.1, 26.8], [47.1, -68], [-48.4, -68]])).rotateX(-Math.PI / 2).translate(0, 0.07, 0));
   for (const x of [-11.6, -2.4, 2.0, 10.6]) box('gran', x - 0.22, x + 0.22, 0, 0.08, 0, 34.2); for (const z of [1.6, 9.9, 18.4, 27, 33.9]) box('gran', -11.8, 10.8, 0, 0.082, z - 0.22, z + 0.22);
-  const hr = mulberry(77);
+  const low = root.userData.lowHedges = [];                                                // clipped hedges round each bed: grown by extras/planting.js
   for (const [a, b, c, d] of beds) {
     for (const [x0, x1, z0, z1] of [[a, b, c, c + 0.3], [a, b, d - 0.3, d], [a, a + 0.3, c + 0.3, d - 0.3], [b - 0.3, b, c + 0.3, d - 0.3]]) box('gran', x0, x1, 0, 0.55, z0, z1);
     box('soil', a + 0.3, b - 0.3, 0.1, 0.48, c + 0.3, d - 0.3);
-    const lump = (x0, x1, z0, z1) => { const g = new THREE.BoxGeometry(x1 - x0, 0.5, z1 - z0, Math.ceil((x1 - x0) / 0.14), 4, Math.ceil((z1 - z0) / 0.14)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = Math.sin(p.getX(i) * 91.7 + p.getY(i) * 57.1 + p.getZ(i) * 37.3) * 0.045, r = Math.cos(p.getX(i) * 43.1 + p.getZ(i) * 71.9 + p.getY(i) * 23) * 0.045; p.setXYZ(i, p.getX(i) + q, p.getY(i) + r, p.getZ(i) + q * r * 14); } const f = g.toNonIndexed(); f.computeVertexNormals(); add('hedge', f.translate((x0 + x1) / 2, 0.7, (z0 + z1) / 2)); };
-    lump(a + 0.4, b - 0.4, c + 0.4, c + 0.95); lump(a + 0.4, b - 0.4, d - 0.95, d - 0.4); lump(a + 0.4, a + 0.95, c + 0.95, d - 0.95); lump(b - 0.95, b - 0.4, c + 0.95, d - 0.95); void hr;
+    low.push([a + 0.4, b - 0.4, c + 0.4, c + 0.95], [a + 0.4, b - 0.4, d - 0.95, d - 0.4], [a + 0.4, a + 0.95, c + 0.95, d - 0.95], [b - 0.95, b - 0.4, c + 0.95, d - 0.95]);
   }
   for (const k in G) if (G[k].length) { const m = new THREE.Mesh(mergeGeometries(G[k].map((g) => { for (const q of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(q)) g.deleteAttribute(q); return g; })), M[k]); m.castShadow = !['pave', 'soil', 'soffit'].includes(k); m.receiveShadow = true; m.name = 'libext-' + k; root.add(m); }
 

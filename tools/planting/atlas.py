@@ -183,14 +183,21 @@ def plumes(c):
     for k in range(4):
         L = seed[k % len(seed)]; h, w = L.shape[:2]; L = L[:int(h * .93)]; h = L.shape[0]; W = min(230 / w, .95 * (C - 6) / h * 1.6); M = np.array([[W, 0, 256 * k + 128 - w * W / 2], [0, (C - 6) / h, 3]], np.float64); q = cv2.warpAffine(np.dstack([L[..., :3] * L[..., 3:], L[..., 3]]).astype(np.float32), M, (C, C)); a = np.clip(q[..., 3] * 1.3, 0, 1); c.over(q[..., :3] / np.maximum(q[..., 3], 1e-3)[..., None], a)
 add(plumes)
-IVY = [creeper(hexc(h), 30 + i) for i, h in enumerate(('8e2a2c', '74202a', '9c3a2c', 'a8552f', '5c1a20', '86323a', '84652e', '525c2c'))]
-def ivy(c):                                                   # leaves hang, tips down and outward, upper ones over lower
-    for i in range(46):
-        t = i / 45; y = C * (.80 - .62 * t); x = C / 2 + (((i * .618) % 1) * 2 - 1) * C * (.4 - .2 * abs(t - .5)); s = rng.uniform(250, 340); k = rng.choice(8, p=[.19, .17, .15, .1, .13, .12, .08, .06]); a = math.pi + rng.normal(0, .38) + (C / 2 - x) / C * .7
-        c.leaf(IVY[k], x, max(30, y - s * .55), a, s, rng.uniform(.8, 1.) * rng.choice([-1, 1]), rng.uniform(.72, 1.18), .55)
+IVY = [creeper(hexc(h), 30 + i) for i, h in enumerate(('36432a', '434d2c', '5a2427', '481b21', '6b2b29', '6e452d', '8f5630', '525331'))]; PI = [.22, .16, .2, .16, .1, .07, .04, .05]
+def ivy(c):                                                   # a mat of small leaves, about 0.8 m across: three layers, tips hanging, the edge broken into fingers
+    lobes = [(rng.uniform(.3, .7), rng.uniform(.26, .74), rng.uniform(.12, .2)) for _ in range(7)] + [(rng.uniform(.12, .88), rng.uniform(.1, .9), rng.uniform(.05, .09)) for _ in range(9)]; pts = []
+    while len(pts) < 235:
+        x, y = rng.uniform(.07, .93, 2); k = max(1 - math.hypot(x - u, y - v) / r for u, v, r in lobes)
+        if k > 0 and rng.random() < .35 + k: pts.append((x, y, k))
+    for u, v, r in lobes[7:]: c.twig(curve(C * .5, C * .5, math.atan2(u - .5, .5 - v) + rng.uniform(-.2, .2), C * math.hypot(u - .5, v - .5), rng.uniform(-.5, .5)), 5, 3, hexc('3d2a20'))
+    for i, (x, y, k) in enumerate(pts):
+        t = i / len(pts); s = rng.uniform(96, 168); q = rng.choice(8, p=PI); c.leaf(IVY[q], x * C, max(12, y * C - s * .5), math.pi + rng.normal(0, .5), s, rng.uniform(.75, 1.) * rng.choice([-1, 1]), (.42 + .62 * t) * rng.uniform(.8, 1.2), .6)
 add(ivy)
-def ivy1(c):
-    for k, i in enumerate((0, 3, 5, 7)): c.leaf(IVY[i], 256 + 512 * (k % 2), 496 + 512 * (k // 2), 0, 480, 1, 1, 0)
+def ivy1(c):                                                  # two single leaves, two runners with leaves getting smaller to the tip
+    for k, i in enumerate((2, 0)): c.leaf(IVY[i], 256 + 512 * k, 496, 0, 480, 1, 1, 0)
+    for k in range(2):
+        p = curve(256 + 512 * k, 1018, rng.uniform(-.12, .12), 440, rng.uniform(-.45, .45)); c.twig(p, 5, 2, hexc('4a2f24'))
+        for i in range(13): t = i / 12; q, a = at(p, .06 + .93 * t); sd = 1 if i % 2 else -1; c.leaf(IVY[rng.choice(8, p=PI)], q[0], q[1], a + sd * rng.uniform(.7, 1.35) * (1 - .8 * (i == 12)), 150 - 88 * t, rng.uniform(.8, 1.), rng.uniform(.75, 1.15), .4)
 add(ivy1)
 def misc(c):
     wf = lambda t: .8 * np.clip(np.sin(np.clip((t - .16) / .84, 0, 1) ** .62 * math.pi), 0, 1) ** .72 + .035 * (t < .3)
