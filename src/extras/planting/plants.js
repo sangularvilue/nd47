@@ -20,14 +20,14 @@ class Kit {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.k = []; this.v = []; }
   vert(p, n, u, v, col, cen, flex, a) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, v); this.c.push(col[0], col[1], col[2]); this.k.push(cen.x, cen.y, cen.z, flex); this.v.push(...a); }
   // a card with its foot at `foot`, running along `up`, facing `out`; nx, ny subdivide it, bend curls the tip away from `out`, cup folds it along the midrib
-  card(foot, up, out, h, cell, { w = h * cell[4], col = [1, 1, 1], ao = 1, r = 0, tr = 1, own = 0, flex = 1, nor = null, nx = 1, ny = 1, bend = 0, cup = 0 } = {}) {
+  card(foot, up, out, h, cell, { w = h * cell[4], col = [1, 1, 1], ao = 1, r = 0, tr = 1, own = 0, flex = 1, nor = null, nx = 1, ny = 1, bend = 0, cup = 0, foot0 = 1 } = {}) {
     const side = up.clone().cross(out).normalize(), face = side.clone().cross(up).normalize(), P = [], cen = foot.clone().addScaledVector(up, h * 0.5), N = nor || face;
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const s = i / nx - 0.5, t = j / ny, th = bend * t, y = bend ? Math.sin(th) / bend : t, z = bend ? -(1 - Math.cos(th)) / bend : 0;
       const q = foot.clone().addScaledVector(up, y * h).addScaledVector(face, z * h + Math.abs(s) * 2 * cup * w).addScaledVector(side, s * w), nn = nor ? N : N.clone().multiplyScalar(Math.cos(th)).addScaledVector(up, Math.sin(th)).addScaledVector(side, -s * cup * 3).normalize();
-      P.push([q, nn, cell[0] + (cell[2] - cell[0]) * (s + 0.5), cell[1] + (cell[3] - cell[1]) * t]);
+      P.push([q, nn, cell[0] + (cell[2] - cell[0]) * (s + 0.5), cell[1] + (cell[3] - cell[1]) * t, [ao * (foot0 + (1 - foot0) * t), r, tr, own]]);
     }
-    const a = [ao, r, tr, own], X = nx + 1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (const k of [0, 1, X + 1, 0, X + 1, X]) { const e = P[j * X + i + k]; this.vert(e[0], e[1], e[2], e[3], col, cen, flex, a); }
+    const X = nx + 1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (const k of [0, 1, X + 1, 0, X + 1, X]) { const e = P[j * X + i + k]; this.vert(e[0], e[1], e[2], e[3], col, cen, flex, e[4]); }
   }
   // flower head: a shallow dome of four facets
   head(c, out, R, cell, o) { const t = Math.abs(out.y) < 0.9 ? UP.clone().cross(out).normalize() : V(1, 0, 0), b = out.clone().cross(t), a = [o.ao, o.r, 0.5, o.own ?? 1], P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [c.clone().addScaledVector(t, x * R).addScaledVector(b, y * R).addScaledVector(out, -R * 0.42), cell[0] + (cell[2] - cell[0]) * (x + 1) / 2, cell[1] + (cell[3] - cell[1]) * (y + 1) / 2]);
@@ -43,24 +43,32 @@ class Kit {
   build(top) { const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); f('position', this.p, 3); f('normal', this.n, 3); f('uv', this.u, 2); f('color', this.c, 3); f('aC', this.k, 4); f('aV', this.v, 4); g.userData = { tris: this.p.length / 9, top }; return g; }
 }
 
-// a clipped body: superellipsoid (p high = boxy) of half sizes a, c and height H, optionally drawn in towards the top
-function body(a, H, c, p, taper = 0) {
-  const cy = H * 0.46, up = H - cy, dn = cy * 1.02;
-  return (d) => { // direction -> [point, normal, how far up]
-    const ry = d.y > 0 ? up : dn, q = d.y > 0 ? p : 9, r = (Math.abs(d.x / a) ** q + Math.abs(d.y / ry) ** q + Math.abs(d.z / c) ** q) ** (-1 / q), v = d.clone().multiplyScalar(r), s = (x, k) => Math.sign(x) * Math.abs(x / k) ** (q - 1) / k, n = V(s(v.x, a), s(v.y, ry), s(v.z, c)).normalize(), t = Math.max(0, (v.y + cy) / H);
+// a shrub's outline: superellipsoid (p high = boxy) of half sizes a, c and height H, its underside rounded by pb, drawn in towards the top by taper.
+// lump: the branches behind it push the surface out and leave hollows between them
+function body(a, H, c, p, { taper = 0, pb = 9, lump = 0.03, f = 1 } = {}) {
+  const cy = H * 0.46, up = H - cy, dn = cy * 1.02, W = [[8.3, 6.1, 3.2, 0.7], [-4.1, 7.7, 9.4, 2.1], [13.7, -9.2, 11.9, 4.4], [17.3, 12.8, -15.1, 1.3]].map((w) => [w[0] * f, w[1] * f, w[2] * f, w[3]]);
+  return (d) => { // direction -> [point, normal, how far up, bulge -1..1]
+    const ry = d.y > 0 ? up : dn, q = d.y > 0 ? p : pb, r = (Math.abs(d.x / a) ** q + Math.abs(d.y / ry) ** q + Math.abs(d.z / c) ** q) ** (-1 / q), v = d.clone().multiplyScalar(r), s = (x, k) => Math.sign(x) * Math.abs(x / k) ** (q - 1) / k, n = V(s(v.x, a), s(v.y, ry), s(v.z, c)).normalize(), t = Math.max(0, (v.y + cy) / H);
     if (taper) { const k = 1 - taper * t ** 1.25; v.x *= k; v.z *= k; n.y += taper * a / H * 1.2; n.normalize(); }
-    const w = 1 + 0.018 * Math.sin(v.x * 9 + v.y * 7) + 0.016 * Math.sin(v.z * 11 - v.y * 6 + 2); v.x *= w; v.z *= w; v.y = v.y * w + cy; return [v, n, t];
+    let b = 0; for (const w of W) b += Math.sin(v.x * w[0] + v.y * w[1] + v.z * w[2] + w[3]) * 0.36; b = Math.max(-1, Math.min(1, b));
+    v.addScaledVector(n, b * lump); v.y += cy; return [v, n, t, b];
   };
 }
-function clipped(kit, rng, fn, dims, n, size, cells, dense, tint, { skip = 1, core = true, coreIn = 0.085, coreCol = 0.16, open = 0.3 } = {}) {
-  const [a, H, c] = dims, A = [4 * a * c, 4 * a * H * 0.5, 4 * c * H * 0.5, 0], sum = A[0] + A[1] * 2 + A[2] * 2;
-  if (core) { const g = new THREE.IcosahedronGeometry(1, skip), P = g.attributes.position; for (let i = 0; i < P.count; i += 3) { const tr = [0, 1, 2].map((k) => { const [v, nn] = fn(V(P.getX(i + k), P.getY(i + k), P.getZ(i + k))); v.addScaledVector(nn, -Math.min(coreIn, 0.6 * Math.hypot(v.x, v.z))); v.y = Math.max(-0.02, v.y); return [v, nn]; }), uv = [[0, 0], [1, 0], [0.5, 1]], cen = tr[0][0].clone().add(tr[1][0]).add(tr[2][0]).divideScalar(3); tr.forEach(([v, nn], k) => kit.vert(v, nn, dense[0] + (dense[2] - dense[0]) * uv[k][0], dense[1] + (dense[3] - dense[1]) * uv[k][1], tint.map((q) => q * (skip < 3 && n < 120 ? 0.5 : coreCol)), cen, 0.1, [0.35 + 0.4 * Math.min(1, v.y / H), 0.5, 0.2, 1])); } }
-  for (let i = 0; i < n; i++) {
-    let q = rng() * sum, d; const x = rng() * 2 - 1, y = rng() * 2 - 1; // a point on the bounding box, by area, sends the ray
-    if (q < A[0]) d = V(x * a, H * 0.54, y * c); else if ((q -= A[0]) < A[1] * 2) d = V(x * a, y * H * 0.5, q < A[1] ? c : -c); else d = V(q - A[1] * 2 < A[2] ? a : -a, y * H * 0.5, x * c);
-    const [v, nn, t] = fn(d.normalize()); if (v.y < 0.03) continue; const s = size * (0.78 + rng() * 0.45), t1 = V(rng() - 0.5, rng() * 0.9 - 0.12, rng() - 0.5).cross(nn).normalize().cross(nn).negate().normalize(), ang = open + rng() * 0.45;
-    const up = t1.multiplyScalar(Math.cos(ang)).addScaledVector(nn, Math.sin(ang)).normalize(), out = nn.clone().addScaledVector(up, -nn.dot(up)).normalize(), foot = v.clone().addScaledVector(up, -s * 0.62).addScaledVector(nn, (rng() - 0.6) * 0.035), k = 0.8 + rng() * 0.38;
-    kit.card(foot, up, out, s, cells[(rng() * cells.length) | 0], { col: tint.map((q2) => q2 * k), ao: (0.5 + 0.5 * Math.min(1, v.y / (H * 0.5))) * (0.82 + 0.18 * nn.y), r: rng(), tr: 0.55, own: 1, flex: 0.25, nor: nn });
+// Leaves on that outline. Three depths: spray tips that stand out of the surface by uneven amounts, a darker layer of sprays behind them that shows
+// through the gaps, and a small, almost black heart so that no daylight comes through. The foot is left open on a few bare stems.
+function shrub(kit, rng, fn, [a, H, c], { n, inner = n / 4, size, cells, dense, tint = [1, 0.9, 0.86], detail = 1, open = [0.35, 0.8], jag = 0.03, base = 0.03, stems = 0, stray = 0.05, core = 0.72, tr = 0.55, nx = 1, bark = [0.2, 0.15, 0.1], paint = null }) {
+  const A0 = 4 * a * c, A1 = 2 * a * H, A2 = 2 * c * H, sum = A0 + A1 * 2 + A2 * 2, fr = (x) => x - Math.floor(x);
+  { const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position; for (let i = 0; i < P.count; i += 3) { const T = [0, 1, 2].map((k) => { const [v, nn] = fn(V(P.getX(i + k), P.getY(i + k), P.getZ(i + k))); v.x *= core; v.z *= core; v.y = Math.max(base + 0.05, H * 0.48 + (v.y - H * 0.48) * (core + 0.06)); return [v, nn]; }), uv = [[0, 0], [1, 0], [0.5, 1]], cen = T[0][0].clone().add(T[1][0]).add(T[2][0]).divideScalar(3); T.forEach(([v, nn], k) => kit.vert(v, nn, dense[0] + (dense[2] - dense[0]) * uv[k][0], dense[1] + (dense[3] - dense[1]) * uv[k][1], tint.map((q) => q * 0.22), cen, 0.1, [0.16 + 0.16 * Math.min(1, v.y / H), 0.5, 0, 1])); } }
+  for (let i = 0; i < stems; i++) { const e = i / stems * 6.283 + rng(), q = 0.35 + rng() * 0.5, p0 = V(Math.cos(e) * a * 0.22 * (0.4 + rng()), -0.03, Math.sin(e) * c * 0.22 * (0.4 + rng())); kit.tube([p0, V(Math.cos(e) * a * 0.4 * q, H * 0.2, Math.sin(e) * c * 0.4 * q), V(Math.cos(e + 0.2) * a * 0.75 * q, H * 0.5, Math.sin(e + 0.2) * c * 0.75 * q)], 0.011 + rng() * 0.007, 0.006, bark, 4, 0.05, 0.55); }
+  for (let i = 0, N = Math.round(n + inner); i < N; i++) {
+    const deep = i >= n; let q = fr(i * 0.8191725134 + 0.31) * sum, d; const x = fr(i * 0.6710436067 + 0.17) * 2 - 1 + (rng() - 0.5) * 0.04, y = fr(i * 0.5497004779 + 0.73) * 2 - 1 + (rng() - 0.5) * 0.04; // an even spread over the bounding box: chance alone would leave bald patches
+    if (q < A0) d = V(x * a, H * 0.54, y * c); else if ((q -= A0) < A1 * 2) d = V(x * a, y * H * 0.5, q < A1 ? c : -c); else d = V(q - A1 * 2 < A2 ? a : -a, y * H * 0.5, x * c);
+    const [v, nn, t, b] = fn(d.normalize()); if (v.y < base + rng() * base) continue; const s = size * (0.74 + rng() * 0.5) * (deep ? 1.45 : 1), wild = !deep && rng() < stray;
+    if (deep) { const k = 0.83 + rng() * 0.07; v.x *= k; v.z *= k; v.y = H * 0.48 + (v.y - H * 0.48) * (k + 0.03); }
+    const t1 = V(rng() - 0.5, rng() * 0.9 - 0.12, rng() - 0.5).cross(nn).normalize().cross(nn).negate().normalize(), ang = deep ? 0.15 + rng() * 0.3 : wild ? 1 + rng() * 0.4 : open[0] + rng() * (open[1] - open[0]);
+    const up = t1.multiplyScalar(Math.cos(ang)).addScaledVector(nn, Math.sin(ang)).normalize(), out = nn.clone().addScaledVector(up, -nn.dot(up)).add(V(rng() - 0.5, rng() - 0.5, rng() - 0.5).multiplyScalar(0.5)); out.addScaledVector(up, -out.dot(up)).normalize();
+    const foot = v.clone().addScaledVector(up, -s * (wild ? 0.45 : 0.68)).addScaledVector(nn, (rng() - 0.55) * 2 * jag), k = (0.78 + rng() * 0.42) * (deep ? 0.62 : 1), low = Math.min(1, v.y / (H * 0.5)), col = paint ? paint(rng, t) : tint;
+    kit.card(foot, up, out, s, cells[(rng() * cells.length) | 0], { col: col.map((w) => w * k), ao: deep ? 0.22 + 0.16 * low : (0.42 + 0.58 * low) * (0.86 + 0.14 * nn.y) * (0.76 + 0.24 * b), foot0: deep ? 0.8 : 0.2, r: rng(), tr, own: 1, flex: wild ? 0.6 : 0.25, nx, cup: nx > 1 ? 0.12 : 0, nor: nn.clone().addScaledVector(up, 0.3).add(V(rng() - 0.5, rng() - 0.5, rng() - 0.5).multiplyScalar(0.35)).normalize() });
   }
 }
 const rndDir = (rng, y0 = -0.1) => { const a = rng() * 6.283, y = y0 + (1 - y0) * rng(), q = Math.sqrt(Math.max(0, 1 - y * y)); return V(Math.cos(a) * q, y, Math.sin(a) * q); };
@@ -69,10 +77,18 @@ const arc = (p, d, L, sag, n) => { const o = [p.clone()], v = d.clone(); for (le
 // each returns the geometry for level l = 0 close, 1 middle, 2 far
 const L3 = (l, ...a) => a[l];
 export const MAKERS = {
-  yew(l) { const k = new Kit(), r = mulberry(5), D = [0.76, 1.02, 0.64], f = body(...D, 3.1); clipped(k, r, f, D, L3(l, 2100, 480, 90), L3(l, 0.118, 0.215, 0.43), CELL.yew, DENSE.yew, [1, 1, 1], { skip: L3(l, 4, 3, 2) }); return k.build(1); },
-  hedge(l) { const k = new Kit(), r = mulberry(6), D = [0.76, 0.96, 0.42], f = body(...D, 6); clipped(k, r, f, D, L3(l, 2100, 470, 88), L3(l, 0.118, 0.215, 0.43), CELL.yew, DENSE.yew, [1, 1, 1], { skip: L3(l, 4, 3, 2) }); return k.build(1); },
-  cone(l) { const k = new Kit(), r = mulberry(7), D = [0.52, 2.15, 0.52], f = body(...D, 3, 0.8); clipped(k, r, f, D, L3(l, 2300, 520, 100), L3(l, 0.122, 0.22, 0.44), CELL.yew, DENSE.yew, [1.05, 1.06, 0.95], { skip: L3(l, 4, 3, 2) }); return k.build(2); },
-  ball(l) { const k = new Kit(), r = mulberry(8), D = [0.42, 0.66, 0.42], f = body(...D, 2.3); clipped(k, r, f, D, L3(l, 1050, 230, 50), L3(l, 0.092, 0.172, 0.33), CELL.box, DENSE.box, [0.62, 0.66, 0.66], { skip: L3(l, 3, 2, 1), coreIn: 0.065, coreCol: 0.2, open: 0.35 }); return k.build(0.7); },
+  yew(l) { const k = new Kit(), D = [0.76, 1.02, 0.64]; shrub(k, mulberry(5), body(...D, 3.1, { pb: 6, lump: 0.035 }), D, { n: L3(l, 2350, 640, 170), inner: L3(l, 520, 130, 30), size: L3(l, 0.118, 0.205, 0.4), cells: CELL.yew, dense: DENSE.yew, detail: L3(l, 3, 2, 1), base: 0.07, stems: L3(l, 7, 4, 0) }); return k.build(1); },
+  hedge(l) { const k = new Kit(), D = [0.76, 0.96, 0.42]; shrub(k, mulberry(6), body(...D, 9, { lump: 0.018 }), D, { n: L3(l, 2350, 620, 160), inner: L3(l, 500, 120, 26), size: L3(l, 0.108, 0.195, 0.38), cells: CELL.yew, dense: DENSE.yew, detail: L3(l, 3, 2, 1), jag: 0.016, stray: 0.025, open: [0.3, 0.62], core: 0.78, base: 0.06, stems: L3(l, 7, 3, 0) }); return k.build(1); },
+  cone(l) { const k = new Kit(), D = [0.52, 2.15, 0.52]; shrub(k, mulberry(7), body(...D, 3, { taper: 0.8, lump: 0.03 }), D, { n: L3(l, 2600, 680, 180), inner: L3(l, 560, 140, 34), size: L3(l, 0.122, 0.21, 0.42), cells: CELL.yew, dense: DENSE.yew, tint: [1.05, 1.06, 0.95], detail: L3(l, 3, 2, 1), base: 0.08, stems: L3(l, 5, 3, 0) }); return k.build(2); },
+  // round yew, clipped once a year and grown out since: tips stand proud
+  round(l) { const k = new Kit(), D = [0.65, 1.14, 0.65]; shrub(k, mulberry(21), body(...D, 2.25, { pb: 2.4, lump: 0.065 }), D, { n: L3(l, 2250, 600, 160), inner: L3(l, 520, 130, 30), size: L3(l, 0.125, 0.215, 0.41), cells: CELL.yew, dense: DENSE.yew, detail: L3(l, 3, 2, 1), jag: 0.06, stray: 0.11, open: [0.5, 1.12], base: 0.11, stems: L3(l, 9, 5, 0) }); return k.build(1); },
+  ball(l) { const k = new Kit(), D = [0.42, 0.66, 0.42]; shrub(k, mulberry(8), body(...D, 2.3, { pb: 2.9, lump: 0.026, f: 1.5 }), D, { n: L3(l, 1400, 330, 76), inner: L3(l, 320, 80, 18), size: L3(l, 0.076, 0.142, 0.285), cells: CELL.box, dense: DENSE.box, tint: [0.27, 0.36, 0.46], detail: L3(l, 2, 1, 1), jag: 0.028, stray: 0.06, base: 0.045, stems: L3(l, 7, 4, 0) }); return k.build(0.7); },
+  dome(l) { const k = new Kit(), D = [0.625, 1.06, 0.6]; shrub(k, mulberry(22), body(...D, 2.35, { pb: 2.4, lump: 0.062 }), D, { n: L3(l, 2600, 560, 130), inner: L3(l, 560, 130, 30), size: L3(l, 0.086, 0.172, 0.345), cells: CELL.box, dense: DENSE.box, tint: [0.25, 0.34, 0.44], detail: L3(l, 3, 2, 1), jag: 0.05, stray: 0.1, open: [0.45, 1.1], base: 0.1, stems: L3(l, 9, 5, 0) }); return k.build(1); },
+  // arrowwood viburnum in October: broad toothed leaves, dark green with some gone wine red, never clipped close
+  viburnum(l) { const k = new Kit(), r = mulberry(23), D = [0.7, 1.3, 0.68], bark = [0.27, 0.22, 0.17], red = (q) => q() < 0.1 ? [0.5, 0.2, 0.42] : q() < 0.14 ? [0.75, 0.62, 0.6] : [0.27, 0.5, 0.62];
+    shrub(k, r, body(...D, 2.1, { pb: 2.3, lump: 0.1, f: 0.75 }), D, { n: L3(l, 760, 250, 76), inner: L3(l, 230, 80, 22), size: L3(l, 0.185, 0.285, 0.48), cells: CELL.hydLeaf, dense: DENSE.box, tint: [0.4, 0.5, 0.45], detail: L3(l, 2, 1, 1), jag: 0.07, stray: 0.16, open: [0.45, 1.15], base: 0.13, stems: L3(l, 12, 6, 0), core: 0.58, tr: 0.8, nx: l ? 1 : 2, bark, paint: red });
+    if (!l) for (let i = 0; i < 16; i++) { const e = rndDir(r, 0.15), p = V(e.x * D[0] * 0.7, D[1] * 0.5 + e.y * D[1] * 0.36, e.z * D[2] * 0.7); k.tube(arc(p, e.clone().add(V((r() - 0.5) * 0.5, 0.5, (r() - 0.5) * 0.5)).normalize(), 0.3 + r() * 0.16, 0.05, 2), 0.005, 0.0022, bark, 3, 0.7, 0.8); }
+    return k.build(1.3); },
   euonymus(l) {
     const k = new Kit(), r = mulberry(9), a = 0.82, H = 1.42, n = L3(l, 460, 135, 36), s = L3(l, 0.235, 0.38, 0.66), bark = [0.3, 0.25, 0.19];
     if (l < 2) for (let i = 0; i < (l ? 7 : 16); i++) { const e = rndDir(r, 0.45), p = arc(V(e.x * 0.12, 0, e.z * 0.12), V(e.x * 0.75, 1, e.z * 0.75).normalize(), H * (0.62 + r() * 0.25), -0.2, l ? 2 : 4); k.tube(p, 0.014, 0.005, bark, 3, 0.3, 0.6); if (!l) for (let q = 0; q < 2; q++) k.tube(arc(p[2], V(r() - 0.5, 0.8, r() - 0.5).normalize(), 0.42, 0, 2), 0.007, 0.003, bark, 3, 0.4, 0.6); }
@@ -95,6 +111,11 @@ export const MAKERS = {
     const n = L3(l, 210, 34, 9); for (let i = 0; i < n; i++) { const a = r() * 6.283, o = out(a), lean = 0.12 + r() * 0.5, h = (0.62 + r() * 0.42) * (l ? 0.92 : 1), st = r(), c = [2.3 + st * 1.9, 1.15 + st * 0.55, 1.3 + st * 0.7], g = 0.55 + r() * 0.45, up = V(o.x * lean, 1, o.z * lean).normalize(), f = V(o.x * r() * 0.13, 0, o.z * r() * 0.13); k.card(f, up, o.clone().negate().addScaledVector(out(a + 1.57), r() - 0.5).normalize(), h, l ? CELL.blades[0] : CELL.blade[i % 8], { w: l ? L3(l, 0, 0.24, 0.46) : 0.019, col: c.map((q) => q * g), ao: 0.8, r: r(), flex: 1.6, ny: l ? 2 : 4, bend: -(0.5 + r() * 1.1), nor: up.clone().addScaledVector(o, 0.8).normalize() }); }
     const m = L3(l, 40, 9, 3); for (let i = 0; i < m; i++) { const a = r() * 6.283, o = out(a), lean = r() * 0.13, h = 1.2 + r() * 0.32, up = V(o.x * lean, 1, o.z * lean).normalize(), g = 0.95 + r() * 0.4, face = out(r() * 6.283); k.card(V(o.x * 0.08 * r(), 0, o.z * 0.08 * r()), up, face, h, l ? CELL.plumes[0] : CELL.plume[i % 4], { w: l ? L3(l, 0, 0.32, 0.5) : 0.1, col: [g * 1.2, g * 1.02, g * 0.78], ao: 1, r: r(), flex: 2, ny: 2, bend: 0.1 + r() * 0.35, nor: up.clone().addScaledVector(face, 0.6).normalize() }); }
     return k.build(1.5);
+  },
+  lavender(l) { // after its last cut: a grey-green cushion with a few spent spikes
+    const k = new Kit(), r = mulberry(24), n = L3(l, 260, 46, 12); for (let i = 0; i < n; i++) { const d = rndDir(r, 0.05), g = 0.65 + r() * 0.55, up = d.clone().add(V(0, 0.35, 0)).normalize(), h = (0.27 + r() * 0.1) * (l ? 1.1 : 1), o = V(-up.y * d.x, 1 - up.y * up.y, -up.y * d.z).normalize(); k.card(V(d.x * 0.09, 0.03 + r() * 0.05, d.z * 0.09), up, o, h, l ? CELL.blades[0] : CELL.blade[i % 8], { w: l ? L3(l, 0, 0.17, 0.32) : 0.011, col: [1.35 * g, 0.92 * g, 2.5 * g], ao: 0.5 + 0.4 * d.y, foot0: 0.35, r: r(), flex: 0.9, nor: d.clone().add(V(0, 0.4, 0)).normalize(), ny: l ? 1 : 2, bend: -0.35 }); }
+    for (let i = 0, m = L3(l, 9, 2, 0); i < m; i++) { const d = rndDir(r, 0.55), g = 0.6 + r() * 0.35, up = d.clone().add(V(0, 0.5, 0)).normalize(), f = V(-up.z, 0, up.x).normalize(); k.card(V(d.x * 0.12, 0.1, d.z * 0.12), up, f, 0.42 + r() * 0.1, l ? CELL.plumes[0] : CELL.plume[i % 4], { w: l ? 0.2 : 0.045, col: [g, g * 0.86, g], ao: 0.95, r: r(), flex: 1.3, nor: UP.clone().add(d).normalize() }); }
+    return k.build(0.6);
   },
   mum(l) { // cushion chrysanthemum
     const k = new Kit(), r = mulberry(12), R = 0.27, H = 0.36;

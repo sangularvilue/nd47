@@ -97,17 +97,17 @@ box = cut(f'{LS}/002'); elm = [neutral(x) for x in cut(f'{LS}/014')]; ob = [neut
 grass = [x for x in cut(f'{FO}/Foliage001', 0, (), 3000)]; seed = [x for x in cut(f'{FO}/Foliage002', 0, (), 2500, 5)]
 print('scans', [len(x) for x in (box, elm, ob, big, mum, mred, grass, seed)])
 cells = []
-def add(fn): c = Cell(); fn(c); cells.append(c.out()); print(len(cells) - 1, fn.__name__, 'coverage %.2f' % (cells[-1][1] > .5).mean())
+def add(fn): global rng; rng = np.random.default_rng(147 + len(cells)); c = Cell(); fn(c); cells.append(c.out()); print(len(cells) - 1, fn.__name__, 'coverage %.2f' % (cells[-1][1] > .5).mean())
 
 def yew(c):
-    old, new = needle(hexc('2f4a26')), needle(hexc('6f8f42')); main = curve(C / 2, C - 6, rng.uniform(-.08, .08), C * .84, rng.uniform(-.3, .3)); tw = [(main, 1., .1)]
-    for i in range(9): q, a = at(main, .1 + .078 * i); sd = 1 if i % 2 else -1; tw.append((curve(q[0], q[1], a + sd * rng.uniform(.75, 1.), C * (.42 - .025 * i) * rng.uniform(.85, 1.1), -sd * rng.uniform(.2, .6)), .75, .0))
+    old, new = needle(hexc('2f4a26')), needle(hexc('526c36')); main = curve(C / 2, C - 6, rng.uniform(-.08, .08), C * .84, rng.uniform(-.3, .3)); tw = [(main, 1., .1)]
+    for i in range(11): q, a = at(main, .08 + .07 * i); sd = 1 if i % 2 else -1; tw.append((curve(q[0], q[1], a + sd * rng.uniform(.7, 1.05), C * (.46 - .026 * i) * rng.uniform(.85, 1.1), -sd * rng.uniform(.2, .6)), .75, .0))
     for p, w, i0 in [tw[k] for k in rng.permutation(range(1, len(tw)))] + tw[:1]:
-        c.twig(p, 9 * w, 5 * w, hexc('4d5a2c')); n = int(34 * w + 8); d = rng.uniform(.75, 1.15)
+        c.twig(p, 9 * w, 5 * w, hexc('4d5a2c')); n = int(25 * w + 6); d = rng.uniform(.62, 1.2)
         for j in range(n):
             t = i0 + (1 - i0) * j / n; q, a = at(p, t); f = np.clip((t - .62) / .38, 0, 1)
-            for sd in (-1, 1): c.leaf(new if rng.random() < f * .75 else old, q[0], q[1], a + sd * (1.02 - .55 * t ** 3 + rng.normal(0, .1)), 100 * (.72 + .5 * math.sin(math.pi * min(t + .2, 1))) * rng.uniform(.85, 1.1), rng.uniform(.8, 1.15), d * rng.uniform(.8, 1.2), .32)
-        q, a = at(p, .999); [c.leaf(new, q[0], q[1], a + e, 62, 1, d, .2) for e in (-.35, .3, 0)]
+            for sd in (-1, 1): c.leaf(new if rng.random() < f * .5 else old, q[0], q[1], a + sd * (1.02 - .55 * t ** 3 + rng.normal(0, .12)), 66 * (.72 + .5 * math.sin(math.pi * min(t + .2, 1))) * rng.uniform(.85, 1.1), rng.uniform(.8, 1.15), d * (.55 + .5 * t) * rng.uniform(.75, 1.25), .32)
+        q, a = at(p, .999); [c.leaf(new, q[0], q[1], a + e, 46, 1, d, .2) for e in (-.35, .3, 0)]
 add(yew); add(yew)
 def boxw(c):
     todo = [(C / 2 + rng.normal(0, 40), C - 8 - 250 * rng.random() ** 1.3, rng.normal(0, .62), rng.uniform(420, 640)) for _ in range(15)]; todo.sort(key=lambda t: abs(t[2]), reverse=True)

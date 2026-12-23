@@ -1,4 +1,4 @@
-// God Quad: the hand-modelled quad (Main Building, Basilica, ten halls, walks, beds, planting), baked to compressed
+// God Quad: the hand-modelled quad (Main Building, Basilica, ten halls, walks, beds), baked to compressed
 // meshes in assets/godquad and streamed by distance. The bake frame is already campus plan coordinates.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -165,14 +165,13 @@ function hallGlass(mat, c, stained) {
   });
 }
 
-export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn, leafTex }) {
+export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
   await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime']), stone || loadStone().catch(() => null)]);
   const mk = async (c) => {
     const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
-    if (c === 'leafcard') Object.assign(o, { map: leafTex, alphaTest: 0.45, side: THREE.DoubleSide });
     if (c === 'plain' || c === 'sand') o.side = THREE.DoubleSide;
     const m = new THREE.MeshStandardMaterial(o);
     if (/^gold/.test(c)) { m.envMapIntensity = 1.25; MAS.metals.push(m); m.normalScale.setScalar(0.45); }
@@ -212,21 +211,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   }));
   const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
   const sf = await loadPack('site.far.bin'), site = { near: null, far: await build(sf, sf.m), busy: 0 };
-  // --- planting
-  const pl = await loadPack('plants.bin'), plants = [], c0 = new THREE.Color();
-  for (const m of pl.m) {
-    const mat = await matOf(m.c), g = geometry(pl, m);
-    if (!m.inst) { const me = new THREE.Mesh(g, mat); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = me.receiveShadow = true; root.add(me); plants.push({ me, c: new THREE.Vector3((m.lo[0] + m.h[0]) / 2, 0, (m.lo[2] + m.h[2]) / 2), r: 220 }); continue; }
-    // beds are spread over the quad: split the instances into 40 m cells so only close ones draw
-    const cells = new Map(), n = m.inst.length / 16, D = new THREE.Matrix4().makeTranslation(...m.lo).multiply(new THREE.Matrix4().makeScale(m.s, m.s, m.s));
-    for (let i = 0; i < n; i++) { const k = Math.round(m.inst[i * 16 + 12] / 40) + ',' + Math.round(m.inst[i * 16 + 14] / 40); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(i); }
-    for (const l of cells.values()) {
-      const im = new THREE.InstancedMesh(g, mat, l.length), M = new THREE.Matrix4(), c = new THREE.Vector3();
-      l.forEach((i, j) => { M.fromArray(m.inst, i * 16); c.x += M.elements[12] / l.length; c.z += M.elements[14] / l.length; im.setMatrixAt(j, M.multiply(D)); if (m.icol) im.setColorAt(j, c0.fromArray(m.icol, i * 3)); });
-      if (!m.icol && mat.userData.icol) for (let j = 0; j < l.length; j++) im.setColorAt(j, c0.set(0xffffff));
-      im.castShadow = !lite; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); plants.push({ me: im, c, r: (g.index.count / 3 > 900 ? 60 : 95) });
-    }
-  }
+  // the beds are planted by extras/planting.js, from the places in assets/planting/quad.json
   // --- sculpture: the Sacred Heart scan, Our Lady on the Dome, St Edward on his pedestal
   { const p = await loadPack('sacredheart.bin'), bronze = p.m.map((m) => m); const a = await build(p, bronze.filter((m) => m.l === 0)), b = await build(p, bronze.filter((m) => m.l === 2)); items.push({ n: 'sacredheart', box: new THREE.Box3().setFromObject(a), pair: [a, b] }); }
   const gold = new THREE.MeshStandardMaterial({ color: 0xffc04d, metalness: 1, roughness: 0.30, envMapIntensity: 1.25 }), bronze = new THREE.MeshStandardMaterial({ color: 0x4a3a28, metalness: 0.75, roughness: 0.5 });
@@ -253,7 +238,6 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     if (ds < 40 && !site.near && !site.busy && !lite) { site.busy = 1; loadPack('site.near.bin').then((p) => build(p, p.m)).then((g) => { site.near = g; }); }
     if (site.near) site.near.visible = ds < 40; site.far.visible = !(site.near && site.near.visible);
     for (const [me, box] of rain) me.visible = box.distanceToPoint(cam) < (lite ? 34 : 75);
-    for (const q of plants) q.me.visible = Math.hypot(q.c.x - cam.x, q.c.z - cam.z, cam.y > 60 ? cam.y : 0) < q.r * K;
   }
-  return { root, update, items, site, plants, ready: () => items.every((i) => !i.busy || !(i.busy[0] || i.busy[1])) && (lite || site.near || !site.busy) };
+  return { root, update, items, site, ready: () => items.every((i) => !i.busy || !(i.busy[0] || i.busy[1])) && (lite || site.near || !site.busy) };
 }
