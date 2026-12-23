@@ -9,6 +9,7 @@ for a in sys.argv[2:]:
     q = [np.sqrt(np.clip(A / S, 0, 1))] + [np.clip(d[:, i] / (2 * A), -1, 1) * .5 + .5 for i in (1, 2, 3)]
     im = np.concatenate([np.concatenate(list(p), 1) for p in q], 0); Image.fromarray(np.uint8(im * 255 + .5)).save(f'{out}/{n}.webp', quality=95, method=6)
     J['vol'][n] = [float(x0), float(y0), nx, ny, float(c)]; print(n, im.shape, os.path.getsize(f'{out}/{n}.webp') // 1024, 'kB')
-    o = d[4].reshape(4, -1, 3); k = o[3, :, 1] > np.percentile(o[3, :, 1], 60); J['open'] = [[round(float(x), 4) for x in m[k].mean(0)] for m in o]      # the open field
     e = np.asarray(Image.open(f'{out}/{n}.webp').convert('RGB')).astype('f4') / 255 - im; print('  rms error', float(np.sqrt((e ** 2).mean())))
+    if 'open' in J: continue
+    o = d[4].reshape(4, -1, 3); k = o[3, :, 1] > np.percentile(o[3, :, 1], 60); J['open'] = [[round(float(x), 4) for x in m[k].mean(0)] for m in o]      # the open field
 json.dump(J, open(out + '/gi.json', 'w')); print(J)
