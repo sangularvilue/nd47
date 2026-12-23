@@ -11,23 +11,23 @@ def _weld(v,Q,na,m):
     n=xpbd.vnorm(v,Q); a,b=np.arange(m),na*m+np.arange(m); s=nrm(n[a]+n[b]); n[a]=n[b]=s; return n
 def _tri(Q): t=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]); return t
 def cap(sk,eye):
-    rf=rim(eye,.056,.36); na,nb=60,14; an=np.linspace(-np.pi,np.pi,na+1); v=[];uv=[]
+    rf=rim(eye,.050,.27); na,nb=60,14; an=np.linspace(-np.pi,np.pi,na+1); v=[];uv=[]
     for a in an:
-        e0=_rim_e(sk,a,rf); f=np.linspace(0,1,nb); e=e0+(np.pi/2-e0)*f; front=np.exp(-(a/.75)**2); pan=np.cos(((a/(np.pi/3)+.5)%1-.5)*np.pi); st=.0050+.0095*front*(1-f)**1.5+(.0040+.0100*front)*np.sin(np.pi*np.minimum(1,f*1.02)**.70)+.0085*f+.0022*pan*np.sin(np.pi*f); st+=.0012*np.sin(5*a+9*f)*np.sin(np.pi*f)
+        e0=_rim_e(sk,a,rf); f=np.linspace(0,1,nb); e=e0+(np.pi/2-e0)*f; front=np.exp(-(a/.75)**2); pan=np.cos(((a/(np.pi/3)+.5)%1-.5)*np.pi); st=.0050+front*(.0025+.0165*np.sin(np.pi*np.minimum(1,f*1.0)**.72)**1.2)*(1-.35*f)+(1-front)*.0050*np.sin(np.pi*f**.8)+.0050*f+.0016*pan*np.sin(np.pi*f); st+=.0010*np.sin(5*a+9*f)*np.sin(np.pi*f)
         w=_pos(sk,np.full(nb,a),e,st); inn=_pos(sk,np.array([a,a]),np.array([e0+.10,e0]),np.array([.0015,.0035])); v+=list(inn)+list(w); uv+=[(a*.1,-.02),(a*.1,-.008)]+[(a*.1,x*.16) for x in f]
     m=nb+2; q=(np.arange(na)[:,None]*m+np.arange(m-1)[None]).ravel(); Q=np.c_[q,q+m,q+m+1,q+1]; v=np.array(v); n=_weld(v,Q,na,m); d=nrm(v-sk.C); out=(n*d).sum(1); n[m//2::m]*=1; 
     if np.median(out)<0: n=-n; Q=Q[:,::-1]
     K=np.zeros((len(v),4)); K[:,0]=4; K[:,1]=5; parts=[(v,n,np.array(uv),_tri(Q),K)]
     # brim: a curved board, top and underside
     nx,ny=26,6; B=[]
-    for a in np.linspace(-1,1,nx+1)*np.radians(56):
-        e0=_rim_e(sk,a,rf); r=_pos(sk,np.array([a]),np.array([e0+.012]),np.array([.0058]))[0]; s=a/np.radians(56); L=.074*max(0,1-abs(s)**2.4)**.5
-        for f in np.linspace(0,1,ny+1): B.append(r+np.array([np.sin(a)*L*f*.18,-L*f,-.07*L*f-.10*L*f*f-.036*s*s*f*L/.074]))
+    for a in np.linspace(-1,1,nx+1)*np.radians(55): # the peak: long in the middle, bent down over the sides like a slice of a pipe
+        e0=_rim_e(sk,a,rf); r=_pos(sk,np.array([a]),np.array([e0+.012]),np.array([.0058]))[0]; s=a/np.radians(55); L=.084*max(0,1-abs(s)**2.2)**.5
+        for f in np.linspace(0,1,ny+1): x=r[0]+np.sin(a)*L*f*.20; g=min(1,L*f/.045); B.append(np.array([x,r[1]-L*f,r[2]-.11*L*f-.22*(L*f)**2/.08-2.3*x*x*g*(2-g)]))
     B=np.array(B); k=(np.arange(nx)[:,None]*(ny+1)+np.arange(ny)[None]).ravel(); Q=np.c_[k,k+ny+1,k+ny+2,k+1]; n=xpbd.vnorm(B,Q); 
     if n[:,2].mean()<0: n=-n; Q=Q[:,::-1]
     edge=np.tile(np.r_[np.zeros(ny),1],nx+1); 
     for sg in (1,-1):
-        vv=B+n*(.0012*sg); nn=nrm(n*sg+np.array([0,-1.,0])*edge[:,None]*.9); K=np.zeros((len(B),4)); K[:,0]=4; K[:,1]=5; K[:,3]=255; K[:,2]=0 if sg>0 else 255; parts.append((vv,nn,B[:,:2]*[1,-1],_tri(Q if sg>0 else Q[:,::-1]),K))
+        vv=B+n*(.0015*sg); nn=nrm(n*sg+np.array([0,-1.,0])*edge[:,None]*.9); K=np.zeros((len(B),4)); K[:,0]=4; K[:,1]=5; K[:,3]=255; K[:,2]=0 if sg>0 else 255; parts.append((vv,nn,B[:,:2]*[1,-1],_tri(Q if sg>0 else Q[:,::-1]),K))
     # covered button
     top=v[m-1]; a=np.linspace(0,2*np.pi,11)[:-1]; bv=np.concatenate([np.c_[.0075*np.cos(a),.0075*np.sin(a),0*a-.001],np.c_[.005*np.cos(a),.005*np.sin(a),0*a+.0032],[[0,0,.0042]]])+top; bn=nrm(bv-top+np.array([0,0,.003])); i=np.arange(10); j=(i+1)%10; F=np.r_[np.c_[i,j,j+10],np.c_[i,j+10,i+10],np.c_[i+10,j+10,0*i+20]]; K=np.zeros((21,4)); K[:,0]=4; K[:,1]=5; K[:,3]=255; parts.append((bv,bn,bv[:,:2],F,K))
     return _join(parts),rf

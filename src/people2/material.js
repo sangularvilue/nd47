@@ -8,7 +8,7 @@ import { patch } from '../materials.js';
 const VERT = `
   attribute vec4 aJ, aW, aK, iA, iB, iW;
   uniform highp sampler2D tAnim; uniform highp isampler2D tDrape, tDrapeN; uniform vec3 uSunW;
-  varying vec4 vK; varying vec2 vU; varying float vAO; varying vec3 vRest; varying vec3 vEyeV; flat varying float vRow, vSeed; flat varying vec4 vPose;
+  varying vec4 vK; varying vec2 vU; varying float vAO; varying vec3 vRest; varying vec3 vEyeV; flat varying float vRow, vSeed, vTone; flat varying vec4 vPose;
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined(P2_DEPTH)
     varying vec3 vLift;
   #endif
@@ -19,7 +19,9 @@ const VERT = `
 
 const FRAG = `
   uniform sampler2D tSkin, tSkinN, tHair, tPal; uniform highp sampler2DArray tFab; uniform sampler2D tDet; uniform float uDetS; uniform vec4 uCap; flat varying vec4 vPose; uniform vec4 uEye; uniform vec3 uIris, uTone; uniform float uDet;
-  varying vec4 vK; varying vec2 vU; varying float vAO; varying vec3 vRest; varying vec3 vEyeV; flat varying float vRow, vSeed;
+  varying vec4 vK; varying vec2 vU; varying float vAO; varying vec3 vRest; varying vec3 vEyeV; flat varying float vRow, vSeed, vTone; uniform vec3 uHand; uniform float uSkinG, uRed;
+  // the same skin tone as the face this person wears (extras/faces.js)
+  vec3 pTone() { if (vTone < 0.01) return vec3(1.0); float s = fract(vTone * 977.31 + 0.37), r = fract(s * 13.7), m = r < 0.62 ? (r / 0.62 - 0.5) * 0.36 : r < 0.84 ? 0.25 + (r - 0.62) * 2.2 : 0.8 + (r - 0.84) * 4.2; m = m > 0.0 ? m * smoothstep(0.05, 0.24, uSkinG) : m * 0.55; return uHand * vec3(uRed, 1.0, 1.0) * exp(-m * vec3(0.84, 1.10, 1.30)) * vTone; }
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
     varying vec3 vLift;
   #endif
@@ -33,7 +35,7 @@ const FRAG = `
 const MAP = `
   { pSkinK = pHairK = pEyeK = pClothK = pThin = pFuzz = 0.0; pRough = 0.7; pSpec = 1.0; pNt = vec3(0.0, 0.0, 1.0); pUv = vU; pAO = vAO; vec3 cc; float dist = length(vViewPosition);
     float cardOnly = 0.0; if (vK.x < 0.5) { // ---- skin
-      cc = texture2D(tSkin, vU).rgb; vec3 m = texture2D(tSkinN, vU).rgb; cc = max(mix(vec3(dot(cc, vec3(0.3, 0.6, 0.1))), cc, 1.06), 0.0) * vec3(0.96, 0.92, 0.89); pSkinK = 1.0; pThin = vK.z; cc *= mix(vec3(0.74, 0.62, 0.58), vec3(1.0), smoothstep(0.12, 0.70, vAO)); pRough = min(1.0, m.b * 1.12 + 0.11); pNt = vec3((m.xy * 2.0 - 1.0) * 1.45, 1.0);
+      cc = texture2D(tSkin, vU).rgb; vec3 m = texture2D(tSkinN, vU).rgb; cc *= pTone(); pSkinK = 1.0; pThin = vK.z; cc *= mix(vec3(0.74, 0.62, 0.58), vec3(1.0), smoothstep(0.12, 0.70, vAO)); pRough = min(1.0, m.b * 1.12 + 0.11); pNt = vec3((m.xy * 2.0 - 1.0) * 1.45, 1.0);
     } else if (vK.x < 1.5) { // ---- eye: the iris sits behind a clear cornea, so shift it along the refracted view ray
       pEyeK = 1.0; vec2 e = (vU - 0.5) * 4.0; vec3 v = normalize(vEyeV); vec2 g = uEye.xy; vec2 q = e - g; float r = length(q), R0 = uEye.z;
       vec2 off = -(v.xy - g * v.z) / max(v.z, 0.35) * 0.16 * (1.0 - smoothstep(R0 * 0.6, R0 * 1.02, r)); vec2 qi = q + off; float ri = length(qi) / R0, a = atan(qi.y, qi.x);
@@ -108,7 +110,7 @@ export function personMaterial(u) {
     Object.assign(sh.uniforms, u); const rep = (s, a, b) => { if (!s.includes(a)) console.warn('people2: no hook', a); return s.replace(a, () => b); };
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = rep(v, '#include <common>', '#include <common>' + VERT); v = rep(v, '#include <beginnormal_vertex>', 'pSkin(); vec3 objectNormal = mat3(pM) * pN;');
-    v = rep(v, '#include <begin_vertex>', `vec3 transformed = (pM * vec4(pP, 1.0)).xyz; vK = vec4(aK.xy, aK.zw / 255.0); vU = aK.x > 3.5 && aK.x < 4.5 ? uv * 4.0 : uv; vRest = position; vRow = iB.x; vSeed = iB.y; vPose = iW;
+    v = rep(v, '#include <begin_vertex>', `vec3 transformed = (pM * vec4(pP, 1.0)).xyz; vK = vec4(aK.xy, aK.zw / 255.0); vU = aK.x > 3.5 && aK.x < 4.5 ? uv * 4.0 : uv; vRest = position; vRow = iB.x; vSeed = iB.y; vTone = iB.z; vPose = iW;
       { mat3 B = mat3(pM), I = mat3(instanceMatrix); vec3 w = (instanceMatrix * vec4(transformed, 1.0)).xyz; vEyeV = transpose(B) * (transpose(I) * (cameraPosition - w)); }`);
     v = rep(v, '#include <project_vertex>', `#include <project_vertex>
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0

@@ -109,6 +109,7 @@ def cloth_parts(name,Gs,X0,Ms,Bd,S0):
         G=Gs[keys[i]]; L=lap([list(f) for f in G['F']],len(r)); k=(~r).astype(float)
         for _ in range(3 if keys[i]=='jeans' else 9): k=np.maximum(k,(L@k>1e-9)) # keep a margin
         r=k<.5
+        if 'lab' in G: r&=np.asarray(G['lab'])!=4 # the collar shows from above
         if keys[i]=='jeans': o_=Gs[keys[i+1]]; r|=G['start'][:,2]>o_['start'][o_['tors']>.9][:,2].min()-.012
         if keys[i]=='shirt': r|=(G['al']+G['ar'])>.35
         return r

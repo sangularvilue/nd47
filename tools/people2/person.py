@@ -59,10 +59,11 @@ def skin_atlas(name):
     for tile,S,ox,oy in ((0,1024,0,0),(1,512,1024,0)):
         tid,bc=rast.uvraster(m['vt'],T_,tile,S); p=(V[F_[np.maximum(tid,0)]]*bc[...,None]).sum(2); dd,ii=edt(tid<0,return_indices=True); p=p[tuple(ii)]; tid=np.where(dd<7,1,-1); r=hair.region(p.reshape(-1,3),(c1+c2)/2,'m' if name=='man' else 'f').reshape(S,S); k=np.clip((r+.001+.0018*SK.noise(S,7,rg)+.0028*SK.noise(S,1.6,rg))/(.020 if man else .013),0,1)*(tid>=0); d_=p-sk.C; out=np.linalg.norm(d_,axis=-1)-sk.r(d_/np.linalg.norm(d_,axis=-1,keepdims=True)); k=k*(1-strands.ss(.0035,.008,out)*(abs(p[...,0])>.055)); k=k*((.80+.15*strands.ss(.010,.050,r)) if man else .97); k=gf(k,.7)[::-1][...,None]; q=A[oy:oy+S,ox:ox+S]; A[oy:oy+S,ox:ox+S]=SK.srgb(SK.lin(q)*(1-k)+hc*(.75 if name=='man' else 1.25)*k)
     a=Image.fromarray((np.clip(A,0,1)*255).astype(np.uint8)); a.save(OUT+name+'_c.webp',quality=90,method=6); b.save(OUT+name+'_n.webp',quality=90,method=6)
+EXTRA={}
 def finish(name,parts,names,poses,pal,q,eyes): # parts carry one bind-space drape per key pose: V, N, A (occlusion)
     ps=[]
     for p in parts: J,W=pack.top4(p['W_']); ps.append(dict(V=np.stack(p['V'],1),N=np.stack(p['N'],1),A=np.stack(p['A'],1),uv=p['uv'],J=J,W=W,K=p['K'],F=p['F'],set=p.get('set',0)))
-    o=pack.merge(ps); n,g=pack.write(OUT+name+'.bin',o,poses,dict(eye=q.get('eye',[0.03,-0.02,.37,.36]),iris=q['iris'],pal=pal,det=q.get('det',1),cap=q.get('cap'),walkw=q.get('walkw'))); print(name,'tris',len(o['F']),'verts',len(o['uv']),'KB',n//1024,'gzip',g//1024)
+    o=pack.merge(ps); n,g=pack.write(OUT+name+'.bin',o,poses,dict(eye=q.get('eye',[0.03,-0.02,.37,.36]),iris=q['iris'],pal=pal,det=q.get('det',1),cap=q.get('cap'),walkw=q.get('walkw'),**EXTRA)); print(name,'tris',len(o['F']),'verts',len(o['uv']),'KB',n//1024,'gzip',g//1024)
 if __name__=='__main__':
     for name in sys.argv[1:]:
         H=build_head(name); parts=head_parts(name,H); skin_atlas(name); I=np.tile(np.eye(4),(2,len(H[5]),1,1)); finish(name,parts,H[5],I,[[[.1,.1,.1,0]]*8],H[0],None)

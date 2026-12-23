@@ -108,7 +108,7 @@ export function peopleShader(sh, u) {
         reflectedLight.directDiffuse += reflectedLight.directDiffuse / base * fibre * (fz * rim * 0.9); reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse / base * fibre * (fz * rim * 0.55); reflectedLight.directSpecular *= 1.0 - 0.8 * saturate(fz); }
       #endif`);
 }
-function depthMaterial(u, far) {
+export function depthMaterial(u, far) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (far) m.defines = { CW_FAR: 1 };
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <begin_vertex>', 'cwSkin(); vec3 transformed = cwPos(position); if (iB.z < 0.0) transformed = vec3(0.0, -4.0, 0.0);'); };
   m.customProgramCacheKey = () => 'crowdDepth2' + (far ? 1 : 0); return m;
@@ -131,7 +131,7 @@ export async function loadKit(onProgress, { lite = false } = {}) {
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
       const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
       const mk = (far) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; if (far) m.defines.CW_FAR = 1; patch(m, 'crowd' + (far ? 1 : 0), (sh) => peopleShader(sh, u)); return m; };
-      avatars[name] = { name, sex, child, attrs, lods, anim, near: mk(false), far: mk(true), depth: depthMaterial(u, false), depthFar: depthMaterial(u, true), cast: c };
+      avatars[name] = { name, sex, child, attrs, lods, anim, u, near: mk(false), far: mk(true), depth: depthMaterial(u, false), depthFar: depthMaterial(u, true), cast: c };
     } catch (e) { console.warn('avatar failed', name, e); }
     tick();
   }));
