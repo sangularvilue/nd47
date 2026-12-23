@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Turf bake</title>
+<!-- Lays the tufts of src/extras/turf.js out on one 1.9 m tile that wraps, looks straight down, and returns colour, normal and height. Driven by bake.cjs. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { TURF, turfTuft, turfAccent, TURF_BLADE_GLSL } from '../../src/extras/turf.js';
+import { mulberry } from '../../src/geo.js';
+const N = 4096, P = TURF.tile, rd = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); rd.setPixelRatio(1); rd.setSize(N, N, false); rd.outputColorSpace = THREE.LinearSRGBColorSpace; document.body.append(rd.domElement);
+const load = (u) => new THREE.TextureLoader().loadAsync(u).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; });
+const [ac, an, sc, sn] = await Promise.all(['../../assets/turf/blades_c.webp', '../../assets/turf/blades_n.webp', '../../assets/tex/ground/soil_c.webp', '../../assets/tex/ground/soil_n.webp'].map(load)); ac.colorSpace = sc.colorSpace = THREE.SRGBColorSpace;
+const cam = new THREE.OrthographicCamera(-P / 2, P / 2, P / 2, -P / 2, 0, 2); cam.position.set(0, 1, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
+const uPass = { value: 0 }, OUT = `
+  if (uPass == 0) gl_FragColor = vec4(mix(12.92 * c, 1.055 * pow(max(c, 1e-6), vec3(0.41666)) - 0.055, step(0.0031308, c)), 1.0);
+  else if (uPass == 1) { n = normalize(n); if (n.y < 0.0) n = -n; gl_FragColor = vec4(n.x * 0.5 + 0.5, -n.z * 0.5 + 0.5, r, 1.0); } else gl_FragColor = vec4(vec3(h), 1.0);`;
+// living tufts and dead litter per m2, share of dead blades, litter, leafy accents
+const SETS = { lawn: { live: 1500, dry: 0.045, litter: 110, hgt: 1, clover: 5, soil: 0.5 }, straw: { live: 40, dry: 0.45, litter: 900, hgt: 0.7, clover: 0, soil: 0.8 }, soil: { live: 4, dry: 0.3, litter: 34, hgt: 0.55, clover: 0, soil: 1 } };
+function scene(set) {
+  const sc3 = new THREE.Scene(), rng = mulberry(77), S = SETS[set], copies = [];
+  const wrap = (n, w) => { const m = Math.ceil(Math.sqrt(n)), o = []; for (let i = 0; i < n; i++) { const x = ((i % m) + rng()) / m * P - P / 2, y = (Math.floor(i / m) + rng()) / m * P - P / 2, r = rng(); if (Math.floor(i / m) >= m) continue; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (Math.abs(x + a * P) < P / 2 + w && Math.abs(y + b * P) < P / 2 + w) o.push(x + a * P, y + b * P, r); } return new THREE.InstancedBufferAttribute(new Float32Array(o), 3); };
+  const blades = (dens, lay, dry) => { const { position, aB } = turfTuft(0, rng), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(aB, 4)); const o = wrap(Math.floor(dens * P * P), 0.2); g.setAttribute('aOff', o); g.instanceCount = o.count;
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uPass, uC: { value: ac }, uN: { value: an }, uDry: { value: dry } }, vertexShader: `attribute vec3 aOff; attribute vec4 aB; uniform float uDry; varying vec3 vN, vS, vC; varying vec2 vU; varying float vH; ${TURF_BLADE_GLSL}
+      void main() { float r1 = fract(aB.w * 7.13 + aOff.z * 3.7), r2 = fract(aB.w * 3.1 + aOff.z * 17.3), r3 = fract(aB.w * 11.7 + aOff.z * 5.9), r4 = fract(aB.w * 23.1 + aOff.z * 9.1), H = ${(TURF.height * S.hgt).toFixed(4)}; vec2 wp = aOff.xy + aB.xy * ${lay ? '0.09' : TURF.levels[0][2].toFixed(3)};
+        float strip = turfStrip(r4, uDry), fes = step(4.5, strip) * step(strip, 8.5), dead = step(12.5, strip); vec3 o, n, s; vec2 u;
+        ${lay ? 'turfBlade(position.xy, H * mix(0.35, 1.25, r2), mix(1.30, 1.50, r3), mix(-0.25, 0.25, r1) * step(r3, 0.8), aB.z + aOff.z * 97.0, mix(0.0008, 0.0019, r3), 0.6, strip, vec2(1.0, 0.0), 0.0, 0.0, o, n, s, u); o.y = max(o.y * 0.5, 0.0) + 0.002 + 0.010 * r1;' : 'turfBlade(position.xy, H * mix(0.62, 1.28, r2) * (1.0 + 0.25 * dead), mix(0.08, 0.62, r3) + dead * 0.5, mix(0.15, 1.15, r1 * r1), aB.z + aOff.z * 6.283, mix(0.0013, 0.0021, r3) * mix(1.0, 0.62, fes), step(0.3, r2), strip, vec2(1.0, 0.0), 0.0, 0.0, o, n, s, u);'}
+        vN = n; vS = s; vU = u; vH = o.y / ${TURF.height.toFixed(4)}; vC = turfVary(r3, r1) * ${lay ? 'mix(0.55, 1.05, r1)' : '1.0'}; gl_Position = projectionMatrix * viewMatrix * vec4(vec3(wp.x, 0.0, wp.y) + o, 1.0); }`,
+    fragmentShader: `uniform sampler2D uC, uN; uniform int uPass; varying vec3 vN, vS, vC; varying vec2 vU; varying float vH; void main() { vec3 c = texture2D(uC, vU).rgb * vC, m = texture2D(uN, vU).xyz; vec2 k = (m.xy * 2.0 - 1.0) * 1.3; vec3 n = normalize(vN + vS * k.x + cross(vS, vN) * k.y); float h = clamp(vH, 0.0, 1.0), r = 0.58; ${OUT} }` })); m.frustumCulled = false; sc3.add(m); };
+  const leaves = (kind, dens) => { const a = turfAccent(kind, rng), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(a.normal, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(a.uv, 2)); const o = wrap(Math.max(1, Math.floor(dens * P * P)), 0.2); g.setAttribute('aOff', o); g.instanceCount = o.count;
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uPass, uC: { value: ac } }, vertexShader: `attribute vec3 aOff; varying vec3 vN; varying vec2 vU; varying float vH; void main() { float a = aOff.z * 44.0; mat2 R = mat2(cos(a), sin(a), -sin(a), cos(a)); vec3 p = position; p.xz = R * p.xz; vN = normal; vN.xz = R * vN.xz; vU = uv; vH = p.y / ${TURF.height.toFixed(4)}; gl_Position = projectionMatrix * viewMatrix * vec4(p + vec3(aOff.x, 0.0, aOff.y), 1.0); }`, fragmentShader: `uniform sampler2D uC; uniform int uPass; varying vec3 vN; varying vec2 vU; varying float vH; void main() { vec4 t = texture2D(uC, vU); if (t.a < 0.5) discard; vec3 c = t.rgb, n = vN; float h = clamp(vH, 0.0, 1.0), r = 0.6; ${OUT} }` })); m.frustumCulled = false; sc3.add(m); };
+  // bare earth: the scanned forest mud (CC0), its darker parts sunk
+  const g = new THREE.PlaneGeometry(P, P); g.rotateX(-Math.PI / 2);
+  sc3.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uPass, uC: { value: sc }, uN: { value: sn } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform sampler2D uC, uN; uniform int uPass; varying vec2 vU; void main() { vec3 c = texture2D(uC, vU).rgb * 5.0 * vec3(0.098, 0.070, 0.046) * ${S.soil.toFixed(2)}, m = texture2D(uN, vU).xyz, n = normalize(vec3(m.x * 2.0 - 1.0, 1.0, 1.0 - m.y * 2.0)); float h = clamp(dot(c, vec3(${(1.6 / S.soil).toFixed(2)})), 0.0, 0.3), r = m.z; ${OUT} }` })));
+  blades(S.live, false, S.dry); blades(S.litter, true, 1.0); if (S.clover) leaves('clover', S.clover); return sc3;
+}
+window.bake = (set, pass) => { if (window.cur !== set) { window.cur = set; window.sc = scene(set); } uPass.value = pass; rd.render(window.sc, cam); return rd.domElement.toDataURL('image/png').split(',')[1]; };
+window.ready = true;
+</script>

@@ -1,14 +1,18 @@
 import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
-import { makeSky } from './sky.js';
+import { makeSky, SUN } from './sky.js';
+import { installSoftShadows, cascadeOptions, SunShadows } from './shadows.js';
+import { Governor } from './governor.js';
 import { makePost } from './post.js';
 import { finalize, G } from './materials.js';
-import { buildGrass } from './foliage.js';
+import { buildGrass } from './grass.js';
+import { loadGround } from './ground.js';
 import { buildProps } from './props.js';
 import { Terrain, TER } from './terrain.js';
 import { isTouch, setupTouch } from './touch.js';
 import { GoogleReference } from './googletiles.js';
 import { loadScans } from './scans.js';
+import { loadMasonry, captureSurroundings } from './masonry.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { buildEzTrees } from './eztrees.js';
@@ -20,10 +24,15 @@ import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
 import { prepareGodQuad, buildGodQuad } from './godquad.js';
 import { buildPeople } from './people.js';
+import { loadCars } from './cars.js';
+import { loadGear } from './gear.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
 import { buildExtras } from './extras.js';
+import { createEngine } from './engine.js';
+import { wireCampus } from './engine/campus.js';
+import { poseSeat } from './engine/pose.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loadmsg').textContent = t; };
@@ -36,7 +45,9 @@ let quality = QUALITIES.includes(location.hash.slice(1)) ? location.hash.slice(1
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
 const LITE = isTouch;
-const pixelRatio = () => Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? (LITE ? 1.2 : 1.25) : 1);
+const governor = new Governor(() => applyResolution(), { enabled: !new URLSearchParams(location.search).has('nogov') });
+const pixelRatio = () => Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? (LITE ? 1.2 : 1.25) : 1) * governor.scale;
+function applyResolution() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight); post?.setSize(innerWidth, innerHeight); }
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.NoToneMapping; // tone mapping runs in the post stack
@@ -52,24 +63,23 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
   setTimeout(() => { location.hash = next; location.reload(); }, 900);
 });
 
+let post;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 30000);
 
 // --- sky & sun: mid-October, ~2:30 pm, sun in the south-west
 // Saturday Oct 17, ~4:45 pm EDT at Notre Dame: sun ~17° up, compass azimuth ~235° (SW) → three azimuth 305°
 const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 17), THREE.MathUtils.degToRad(305));
-const skyObj = makeSky(scene, renderer, sunDir);
-scene.environment = skyObj.env; scene.environmentIntensity = 0.75;
+const skyObj = makeSky(scene, renderer, sunDir, { clouds: LITE ? 'assets/tex/512/clouds.webp' : 'assets/tex/clouds.webp' }); // also sets scene.environment
 scene.fog = null; // atmosphere is a depth-based post effect (src/atmosphere.js)
-// Cascaded shadows: crisp near the camera, still present on distant buildings
-const csm = new CSM({
-  maxFar: quality === 'low' ? 500 : 1000, cascades: quality === 'low' || LITE ? 2 : 3, mode: 'practical', parent: scene, shadowMapSize: LITE ? 1536 : quality === 'ultra' ? 3072 : quality === 'high' ? 2048 : 1024,
-  lightDirection: sunDir.clone().negate(), camera, lightIntensity: 4.2, lightNear: 1, lightFar: 3000, shadowBias: -0.00012,
-});
+// One strong warm sun, cool skylight from the environment map, and a little bounce off the lawns
+const OUTDOORS = { env: 1.0, hemi: 0.30, sky: new THREE.Color(0xa9bfe0), ground: new THREE.Color(0x6e5a38), exposure: 2.9, density: 0.00020 };
+installSoftShadows(sunDir, quality, LITE);
+const csm = new CSM({ ...cascadeOptions(quality, LITE), parent: scene, camera, lightDirection: sunDir.clone().negate(), lightIntensity: SUN.intensity });
 csm.fade = true;
-for (const l of csm.lights) { l.color.set(0xffc58f); l.shadow.normalBias = 0.35; }
-const hemi = new THREE.HemisphereLight(0x9db6d8, 0x5e4a30, 0.62); scene.add(hemi);
-let post;
+for (const l of csm.lights) l.color.copy(SUN.color);
+const shadows = new SunShadows(csm, camera);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, OUTDOORS.hemi); scene.add(hemi);
 
 // --- state
 const keys = new Set();
@@ -78,7 +88,7 @@ let yaw = 0, pitch = 0.18, camDist = 4.6;
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [], extras = null;
+let world, L, people, props, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [], extras = null, engine = null, campus = null, pace = 0, inT = 0;
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
@@ -138,9 +148,9 @@ async function init() {
   const data = await (await fetch('data/campus.json')).json();
   await prepareGodQuad(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
-  T.lite = LITE;
+  T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife;
+  T.wordOfLife = T.scan.wordOfLife; await loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE); T.ground2 = await loadGround(renderer, LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
@@ -155,9 +165,10 @@ async function init() {
   world = buildWorld(data, T, scene, { sunDir });
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
   const survey = LITE ? data.trees.filter((t, i) => t[2] > 0.95 || i % 3 === 0) : data.trees, allTrees = survey.concat(outskirts(data.bounds, LITE ? 2500 : 9000));
-  status(`Growing ${survey.length.toLocaleString()} surveyed trees (EZ-Tree)…`); await tick();
-  try { ezTrees = await buildEzTrees(allTrees, scene, renderer, quality === 'ultra' ? { nearR: 115, nearMax: 420, res: 320 } : quality === 'high' ? (LITE ? { nearR: 55, nearMax: 120, res: 160, lite: true } : { nearR: 75, nearMax: 240, res: 256 }) : { nearR: 45, nearMax: 100, res: 192 }); console.log('trees', ezTrees.variants.join(' | ')); }
-  catch (e) { console.warn('ez-tree failed, using fallback trees', e); T.skipTrees = false; }
+  status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
+  const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : quality === 'high' ? (LITE ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
+  try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: LITE ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
+  catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
   windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 80 : quality === 'high' ? 55 : 24, max: LITE ? 300 : 2600, cast: quality === 'ultra' });
   status('Building God Quad…'); await tick();
   gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm, leafTex: T.leaf });
@@ -168,23 +179,38 @@ async function init() {
   status('Dressing the crowd (Rocketbox avatars)…'); await tick();
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
   status('Filling the lots for kickoff…'); await tick();
-  people = buildPeople(data, world, L, scene, kit, quality === 'ultra' ? { near: 140, nearR: 60, farTris: 1100 } : quality === 'high' ? (LITE ? { lite: true, near: 40, nearR: 35, farTris: 450, farMax: 2500, density: 0.45 } : { near: 90, nearR: 45, farTris: 800 }) : { near: 40, nearR: 30, farTris: 400 });
+  const [carKit, gear] = await Promise.all([loadCars(LITE), loadGear().catch((e) => { console.warn(e); return null; })]);
+  footPts = [];
+  for (const r of data.roads) if (r.f && r.w >= 2) for (let i = 0; i + 1 < r.p.length; i++) {
+    const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+    for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
+  }
+  const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]); // arrival points stay clear
+  people = buildPeople(data, world, L, scene, kit, LITE
+    ? { keep, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+    : { keep, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
+      crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();
-  buildProps(data, scene);
+  props = buildProps(data, scene, gear, { lite: LITE, quality });
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
-  grass = quality === 'low' ? null : buildGrass(data, scene, LITE ? { patchSize: 26, density: 45 } : undefined);
-  leaves = buildFallingLeaves(scene, T, quality === 'low' ? 300 : 900);
+  for (const b of data.beds || []) world.maps.bed(b);
+  grass = quality === 'low' ? null : buildGrass(scene, world.maps, LITE ? 'lite' : quality); if (grass) world.mirrorHide.push(grass.mesh);
+  leaves = buildFallingLeaves(scene, T, quality);
   status('Opening Hesburgh Library…'); await tick();
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
-  const outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
+  engine = createEngine({ base: baseY, walls: (lv) => (lv == null ? collider : lib && (lv === player.level ? lib.ensure(lv) : lib.levels[lv])?.collider) });
+  engine.onPrompt = (t) => { $('prompt').classList.toggle('hidden', !t); if (t) $('prompt').lastChild.textContent = ' ' + t; }; engine.onGait = (P, v) => people.crowd?.gait?.(P, v);
+  if (isTouch) $('prompt').querySelector('kbd')?.remove();
+  campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
+  let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
-  extras = await buildExtras({ scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false }, null, (n) => status('Dressing the campus: ' + n + '…'));
+  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false }, null, (n) => status('Dressing the campus: ' + n + '…'));
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
-  collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
+  outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
   hud = buildHud(data, L);
   $('mapClose').addEventListener('click', () => setMode(prevMode || 'play'));
   hud.mapInput((x, y) => {
@@ -199,22 +225,18 @@ async function init() {
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
-  finalize(scene, csm);
-  post = makePost(renderer, scene, camera, quality, { sunDir, sunMesh: skyObj.sunMesh, groundY: TER.h(25, -300) });
+  finalize(scene, csm); await skyObj.ready;
+  if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
+  post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, groundY: TER.h(25, -300) });
   renderer.compile(scene, camera);
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
-  footPts = [];
-  for (const r of data.roads) if (r.f && r.w >= 2) for (let i = 0; i + 1 < r.p.length; i++) {
-    const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
-    for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
-  }
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
   for (const b of $('spawns').querySelectorAll('button')) b.addEventListener('click', () => { spawnAt(+b.dataset.i); setMode('play'); try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
   requestAnimationFrame(loop);
 }
 
@@ -228,7 +250,7 @@ addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   if (e.code === 'KeyG' && mode !== 'title') setRefMode(REF_MODES[(REF_MODES.indexOf(gref.mode) + 1) % REF_MODES.length]);
   if (e.code === 'KeyK') openRefPanel();
-  if (e.code === 'KeyE' && !$('prompt').classList.contains('hidden')) openElevator();
+  if (e.code === 'KeyE' && mode === 'play' && !e.repeat) engine?.use(player);
   if (e.code === 'KeyO') setQuality(QUALITIES[(QUALITIES.indexOf(quality) + 1) % QUALITIES.length]);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -255,11 +277,11 @@ if (isTouch) $('mission').classList.remove('open');
 addEventListener('wheel', (e) => { camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.004, 2.2, 14); });
 $('start').addEventListener('click', () => { setMode('play'); try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
 $('startDrone').addEventListener('click', () => { drone.set(-150, 180, 420); droneRot.yaw = -0.3; droneRot.pitch = -0.35; setMode('drone'); try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); post?.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); csm.updateFrustums(); sizeMaps(); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyResolution(); sizeMaps(); });
 // Runtime quality switch: AO, grass and resolution (cascade count is fixed at load)
 function setQuality(q) {
-  quality = q; renderer.setPixelRatio(pixelRatio()); post.setSize(innerWidth, innerHeight);
-  if (post.ao) { post.ao.enabled = q !== 'low'; post.ao.configuration.halfRes = q !== 'ultra'; }
+  quality = q; governor.restart(); applyResolution();
+  if (post.ao) { post.setAO(q !== 'low'); post.ao.configuration.halfRes = q !== 'ultra'; }
   if (grass) grass.mesh.visible = q !== 'low';
   flash('QUALITY: ' + q.toUpperCase());
 }
@@ -311,8 +333,9 @@ const SHOTS = () => [
   [[L.grotto.x - 18, 2.2, L.grotto.y + 6], [L.grotto.x - 12, 2.2, L.grotto.y + 3], [L.grotto.x, 2.8, L.grotto.y], 42],
 ];
 const tmpV = new THREE.Vector3();
-function loop() {
+function loop(now) {
   requestAnimationFrame(loop);
+  governor.frame(now);
   const dt = Math.min(0.1, clock.getDelta());
   if (mode === 'title') {
     titleT += dt;
@@ -357,25 +380,29 @@ function loop() {
     drone.y = Math.max(TER.h(drone.x, -drone.z) + 1.5, drone.y);
     camera.position.copy(drone); camera.lookAt(tmpV.copy(drone).add(f));
   }
+  if (mode !== 'play') { engine.move(0, 0); engine.update(mode === 'photo' ? 0 : dt, player, { focus: { x: camera.position.x, y: -camera.position.z } }); } campus.update(dt, player); // doors and people go on without the player
   agent.position.set(player.x, groundY(), -player.y); agent.rotation.y = player.h;
   if (lib) lib.update(dt, player, camera.position);
-  if (post?.atmo) { const rm = mode !== 'drone' ? room() : null, inside = rm != null || (player.level != null && mode !== 'drone');
-    hemi.color.set(inside ? 0xfff4e6 : 0x9db6d8); hemi.groundColor.set(inside ? 0xd8cdbb : 0x5e4a30); hemi.intensity = inside ? 1.1 : 0.62; scene.environmentIntensity = inside ? 0.25 : 0.75;
-    post.grade.uniforms.get('exposure').value = rm ? rm.exposure ?? 0.6 : inside ? (player.level <= 2 ? 0.66 : 0.52) : 0.46; post.atmo.uniforms.get('uDensity').value = inside ? 0 : 0.00045; post.atmo.uniforms.get('uDebug').value = 0; if (post.rays) post.rays.blendMode.opacity.value = inside ? 0 : 1; }
-  if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt); else animateAgent(agent, player.speed, dt);
-  people.update(dt, camera.position);
-  if (world.water) world.water.material.uniforms.time.value += dt * 0.5;
+  { const rm = mode !== 'drone' ? room() : null, inside = rm != null || (player.level != null && mode !== 'drone'), o = OUTDOORS;
+    hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
+    post.setLook({ exposure: rm ? rm.exposure ?? 0.9 : inside ? (player.level <= 2 ? 1.0 : 0.8) : o.exposure, density: inside ? 0 : o.density, outdoors: !inside }); }
+  if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt, player.h); else animateAgent(agent, player.speed, dt);
+  poseSeat(agent, player.seat || 0);
+  people.update(dt, camera.position, player); props?.update(camera.position.x, -camera.position.z);
+  if (world.water) world.water.material.uniforms.time.value += dt;
+  if (world.pool) world.pool.material.uniforms.time.value += dt * 0.6;
+  world.updateGround(camera.position);
   G.time.value += dt;
   camera.updateMatrixWorld();
-  csm.update();
-  if (leaves) { leaves.update(camera.position); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
-  if (ezTrees) ezTrees.update(dt, camera.position);
+  shadows.update();
+  if (leaves) { leaves.update(camera.position, ezTrees); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
+  if (ezTrees) ezTrees.update(dt, camera.position, camera);
   if (gq) gq.update(dt, camera.position);
   if (extras) extras.update(dt, camera.position, player);
   if (windows) windows.update(camera.position);
   if (undergrowth) undergrowth.update(camera.position);
-  if (grass) { grass.update(camera.position); if (gref.mode === 'google') grass.mesh.visible = false; }
-  skyObj.update(dt, camera.position);
+  if (grass) { grass.update(camera); if (gref.mode === 'google') grass.mesh.visible = false; }
+  skyObj.update(dt);
   gref.update();
   post.composer.render(dt);
   if (gref.mode !== 'off') $('gattr').textContent = 'Google · ' + gref.attributions();
@@ -387,13 +414,14 @@ function loop() {
   }
   frames++; fpsT += dt; if (fpsT > 1) { $('fps').textContent = `${frames} fps · ${quality}`; frames = 0; fpsT = 0; }
 }
-const groundY = () => (player.level != null && lib ? lib.floorY(player.level) : room()?.floorY(player.x, player.y) ?? TER.h(player.x, player.y));
+const baseY = (x, y, lv) => (lv != null && lib ? lib.floorY(lv) : extras?.room(x, y)?.floorY(x, y) ?? TER.h(x, y));
+const groundY = () => player.z ?? baseY(player.x, player.y, player.level); // the engine smooths steps and kerbs
 const room = () => (extras && player.level == null ? extras.room(player.x, player.y) : null);
 const activeCollider = () => (player.level != null && lib ? lib.ensure(player.level).collider : collider);
 function setLevel(lv, x, y) {
   player.level = lv;
   if (lv != null && x != null) { const p = lib.arrive(lv, x, y); [player.x, player.y] = p; }
-  camSmooth.set(player.x, groundY() + 1.8, -player.y);
+  player.z = undefined; camSmooth.set(player.x, groundY() + 1.8, -player.y);
   if (lv != null) flash('HESBURGH LIBRARY · ' + floorName(lv));
 }
 function openElevator() {
@@ -404,14 +432,14 @@ function openElevator() {
   $('elev').classList.remove('hidden');
 }
 $('elevClose').addEventListener('click', () => $('elev').classList.add('hidden'));
-$('prompt').addEventListener('click', openElevator);
+$('prompt').addEventListener('click', () => engine?.use(player));
 function movePlayer(dt) {
   let ix = 0, iy = 0;
   if (keys.has('KeyW')) iy += 1; if (keys.has('KeyS')) iy -= 1; if (keys.has('KeyA')) ix -= 1; if (keys.has('KeyD')) ix += 1;
   if (Math.hypot(touch.x, touch.y) > 0.15) { ix = touch.x; iy = touch.y; }
   const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || touch.run || Math.hypot(touch.x, touch.y) > 0.92;
   const target = ix || iy ? (run ? 5.6 : 1.9) : 0;
-  player.speed = THREE.MathUtils.lerp(player.speed, target, 1 - Math.exp(-dt * 8));
+  pace = THREE.MathUtils.lerp(pace, target, 1 - Math.exp(-dt * 8)); let vx = Math.sin(player.h) * pace, vy = -Math.cos(player.h) * pace;
   if (ix || iy) {
     // camera-relative: forward = away from camera
     const fwd = [-Math.sin(yaw), Math.cos(yaw)]; // in plan coordinates (x east, y north)
@@ -420,18 +448,15 @@ function movePlayer(dt) {
     const want = Math.atan2(mx, -my); // Rocketbox agent faces -z locally
     let d = want - player.h; d = Math.atan2(Math.sin(d), Math.cos(d));
     player.h += d * (1 - Math.exp(-dt * 12));
-    player.x += mx * player.speed * dt; player.y += my * player.speed * dt;
-  } else if (player.speed > 0.05) {
-    player.x += Math.sin(player.h) * player.speed * dt; player.y += -Math.cos(player.h) * player.speed * dt;
-  }
-  [player.x, player.y] = activeCollider().resolve(player.x, player.y, 0.35);
+    vx = mx * pace; vy = my * pace;
+  } else if (pace < 0.05) vx = vy = 0;
+  if (player.seat && target === 0) pace = 0;
+  engine.move(vx, vy); engine.update(dt, player, { active: true }); // walls, doors, steps, people
   // entering / leaving the library through the south doors
   if (lib) {
-    const inside = lib.contains(player.x, player.y, player.level);
-    if (inside && player.level == null) setLevel(1);
-    else if (!inside && player.level === 1) setLevel(null);
-    const near = player.level != null && lib.nearCore(player.x, player.y, player.level);
-    $('prompt').classList.toggle('hidden', !near);
+    // walked through, not teleported: only the floor changes; half a step of slack so the threshold does not flicker
+    const s = lib.door.out, inside = lib.contains(player.x - (player.level === 1 ? s[0] * 0.3 : 0), player.y - (player.level === 1 ? s[1] * 0.3 : 0), player.level); inT -= dt;
+    if (inside !== (player.level != null) && (player.level == null || player.level === 1)) { player.level = inside ? 1 : null; if (inT <= 0) flash(inside ? 'HESBURGH LIBRARY · ' + floorName(1) : 'LIBRARY QUAD'); inT = 4; }
   }
 }
 
