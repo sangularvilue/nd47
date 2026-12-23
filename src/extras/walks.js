@@ -54,8 +54,8 @@ export async function build(ctx) {
 // Everything that needs the whole plan as objects happens in here, so that none of it outlives the call: only the packed store does.
 function compile(ctx, maps, tags, stage, relief, group) {
   const { data } = ctx, lite = ctx.lite;
-  const D = (x, y) => maps.at(x, y), sq = stage ? null : repave(data, maps, tags); let list = stage?.chains || chains(data, tags.ways);
-  const F = stage ? null : front(data, maps, sq.all.filter((q) => q.quad)); if (F) list.unshift(F.chain); // the Basilica's plaza and the walk that leads to it
+  const D = (x, y) => maps.at(x, y), sample = !!stage?.chains, sq = sample ? null : repave(data, maps, tags); let list = stage?.chains || chains(data, tags.ways);
+  const F = sample ? null : front(data, maps, sq.all.filter((q) => q.quad), tags.pavers); if (F) list.unshift(F.chain); // the Basilica's plaza and the walk that leads to it
   // hard-surfaced trails join the walks; nothing is drawn in rooms, on roads or in squares
   for (const c of list) if (c.trail) for (let i = 0; i + 1 < c.p.length; i++) maps.seg(0, c.p[i], c.p[i + 1], c.w / 2);
   if (sq) { list = list.flatMap((c) => thread(c, sq, D, recentre)); list.forEach((c, i) => { if (c.own) return; c.rank = c.id = i; c.L = c.p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - c.p[k - 1][0], q[1] - c.p[k - 1][1]) : 0), 0); }); } // the quad's own plan knows its walks better than the survey's lines do
@@ -73,9 +73,9 @@ function compile(ctx, maps, tags, stage, relief, group) {
   }
 
   F?.lay(S);
-  // squares: concrete in a grid along their long side, or asphalt; clay pavers only on the test stage
-  const squares = stage ? stage.squares.filter((a) => a.t === 'plaza') : sq.all;
-  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, a.kind === 10 ? -2.4 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); if (!stage) for (const o of P.grid.near(boxOf(Q))) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } } });
+  // squares: concrete in a grid along their long side, or asphalt; clay pavers only in the test stage's sample
+  const squares = sample ? stage.squares.filter((a) => a.t === 'plaza') : sq.all;
+  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, a.kind === 10 ? -2.4 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); if (!sample) for (const o of P.grid.near(boxOf(Q))) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } } });
 
   if (relief) { for (const e of P.edges) S.edge(e); for (const e of P.seams) S.seam(e); } // sides that meet turf; cold joints between neighbouring pours
 
