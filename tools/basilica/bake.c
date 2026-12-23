@@ -1,5 +1,5 @@
 /* Light bake for the Basilica interior: path-traced irradiance on a grid, six directions per point.
-   cc -O3 -march=native -fopenmp bake.c -lm -o bake ; ./bake scene.bin glass512.rgb out.raw rays
+   cc -O3 -march=native -fopenmp bake.c -lm -o bake ; ./bake scene.bin glass512.rgb out.raw rays [pass]
    scene.bin (from dump.mjs): int nTri, nLamp, nx, ny, nz; float lo[3], step, sun[3], sunC[3];
    per triangle 9 floats position, 3 normal, 3 albedo, 1 kind (0 solid, 1 glass, 2 sunlit glass), 6 uv; per lamp 3 position + 3 intensity. */
 #include <stdio.h>
@@ -55,7 +55,7 @@ int main(int c, char **v) {
   float *O = calloc((size_t)nx * ny * nz * 6 * 3, 4); unsigned char *ok = calloc((size_t)nx * ny * nz, 1);
 #pragma omp parallel for schedule(dynamic, 1)
   for (int z = 0; z < nz; z++) for (int y = 0; y < ny; y++) for (int x = 0; x < nx; x++) {
-    unsigned s = 1u + (x * 73856093u ^ y * 19349663u ^ z * 83492791u); s = s ? s : 7; for (int i = 0; i < 4; i++) rnd(&s); float p[3] = {F[0] + (x + .5f) * F[3], F[1] + (y + .5f) * F[3], F[2] + (z + .5f) * F[3]}, *o = O + ((size_t)(z * ny + y) * nx + x) * 18; int bad = 0, done = 0;
+    unsigned s = 1u + (x * 73856093u ^ y * 19349663u ^ z * 83492791u) + (c > 5 ? atoi(v[5]) : 0) * 2654435761u; s = s ? s : 7; for (int i = 0; i < 4; i++) rnd(&s); float p[3] = {F[0] + (x + .5f) * F[3], F[1] + (y + .5f) * F[3], F[2] + (z + .5f) * F[3]}, *o = O + ((size_t)(z * ny + y) * nx + x) * 18; int bad = 0, done = 0;
     for (int i = 0; i < R; i++) { float u = (i + rnd(&s)) / R, a = 6.2831853f * (i * 0.61803399f + rnd(&s) * 0.02f), w = 1 - 2 * u, q = sqrtf(fmaxf(0, 1 - w * w)), d[3] = {q * cosf(a), w, q * sinf(a)}, l[3]; done++; bad += trace(p, d, &s, l); if (done == 24 && bad > 11) break; float m = fmaxf(l[0], fmaxf(l[1], l[2])); if (m > 40) for (int k = 0; k < 3; k++) l[k] *= 40 / m;
       for (int e = 0; e < 6; e++) { float cc = d[e / 2] * (e & 1 ? -1 : 1); if (cc > 0) for (int k = 0; k < 3; k++) o[e * 3 + k] += l[k] * cc * 12.566371f / R; } }
     ok[((size_t)z * ny + y) * nx + x] = !(bad > done * 0.4);

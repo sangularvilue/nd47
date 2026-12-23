@@ -2,7 +2,7 @@
 // organ gallery, high altar with its tabernacle tower, pews, lamps and candles. Everything is generated; nothing here is loaded.
 import * as THREE from 'three';
 import { K, M, Mesher, V, T, box, sweep, lathe, prism, arch, prof, cell, rib, ribLine, halfRib, Wall, outline, halfAt, raw, rolls, stack } from './kit.js';
-import { P, FLOOR as F, NAVE, WIN, CHOIR, PEWS, chapelRing, ladyEnd, DOOR, RUNNER } from './plan.js';
+import { P, FLOOR as F, NAVE, WIN, AISLE_WINDOWS, CHOIR, PEWS, chapelRing, ladyEnd, DOOR, RUNNER } from './plan.js';
 import { robedFigure } from '../../figures.js';
 
 const CAP = (r, h) => [[r, 0], [r * 1.25, h * 0.04], [r * 1.25, h * 0.1], [r, h * 0.14], [r * 1.05, h * 0.35], [r * 1.3, h * 0.65], [r * 1.75, h * 0.84], [r * 1.8, h * 0.86], [r * 2, h * 0.9], [r * 2, h], [0, h]];
@@ -195,7 +195,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
       b.add(frameUV(wi.panel(P.arcS, TOP, { notch, holes: cl }), wi, L / 2, 0, 1, 1), { ...M.frieze, c: [L / 20, 0, 0] }); b.add(wi.sweepArch(L / 2, 1.32, 14.0, 2.1, [[-0.02, -0.07], [0.05, -0.06], [0.08, 0], [0.05, 0.06], [-0.02, 0.07]], 0, 12.66, 8), M.gold); for (const y of [11.98, 12.62]) b.add(box(0.12, 0.07, L), M.shaft, T(U - s * 0.03, y, vc)); b.add(wo.panel(P.arcS, P.arcS + P.ailH + 0.1, { notch }), M.wall); arcade(wi, L / 2, hw, P.arcS, P.arcH);
       // aisle wall and window
       const wa = s > 0 ? W([P.aisle, v0], [P.aisle, v1]) : W([-P.aisle, v1], [-P.aisle, v0]), sw = s > 0 ? WIN[i] - v0 : v1 - WIN[i];
-      const h = twoLight(wa, sw, 2.95, 9.85, 2.15, 0.98, s < 0); wall(wa, P.arcS + P.ailH + 0.1, { holes: [h] }, M.wall);
+      const lit = i < AISLE_WINDOWS; wall(wa, P.arcS + P.ailH + 0.1, { holes: lit ? [twoLight(wa, sw, 2.95, 9.85, 2.15, 0.98, s < 0)] : [] }, M.wall); if (!lit) sid[s > 0 ? 1 : 0]++; // the figures of the windows beyond stay as they are
       bay(s * (P.wo + P.aisle) / 2, vc, (P.aisle - P.wo) / 2, L / 2, P.arcS, P.ailH, M.sky, 0.75);
       await tick();
     }
