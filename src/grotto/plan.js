@@ -6,15 +6,18 @@ export const toPlan = (x, z) => [AT[0] - z, AT[1] - x], toLocal = (px, py) => [A
 // The flagged court: the survey's plaza, carried in under the rock and round the altar. ARM is the rest of that plaza, the walk up to the steps.
 export const COURT = [[-108.9, -7.3], [-108.1, -7.7], [-105.3, -10.1], [-103.2, -8.5], [-100.4, -7.9], [-98.2, -6.9], [-93.4, -1.6], [-93.4, 6.8], [-96.6, 10.6], [-98.6, 13.2], [-98, 14.9], [-97.1, 16.3], [-96.5, 21.2],
   [-104.4, 22.8], [-116.5, 10.1], [-118.6, 8.3], [-121.1, 8], [-124, 9.1], [-126.9, 6.7], [-126.6, 5.4], [-127, 2], [-124.9, -1.5], [-123.3, -3.1], [-119.8, -5.7], [-116.1, -6.8], [-111.4, -6.9]];
+export const CAVE_END = -93.4; // the paved ground runs on a little behind the end of the cave, so no grass comes up in it
+// plan box of the inside of the cave [x0, y0, x1, y1]: no leaves fall or lie there; and where nobody should stand about, local x, z, radius: the gate and before the racks
+export const INDOORS = [-98.0, -1.7, -92.6, 7.2], CLEAR = [[2.6, 3.75, 1.7], [2.6, 5.4, 1.2], [-2.3, 0.7, 1.5], [0, 0.7, 1.5], [2.3, 0.9, 1.5]];
 export const ARM = [[-84.3, 27.5], [-79.9, 29.3], [-77.5, 29.7], [-85.3, 31.7], [-84.7, 30.7], [-85.3, 29.7], [-93.9, 25.4]];
 export const PLAZA = COURT.slice(0, 13).concat(ARM, COURT.slice(13));
 // planted bed with the big pale boulders, let into the court: centre and half axes, local x and z
 export const BED = { x: 6.3, z: 9.7, a: 4.1, b: 1.75 };
 export const inBed = (x, z, m = 0) => ((x - BED.x) / (BED.a + m)) ** 2 + ((z - BED.z) / (BED.b + m)) ** 2 < 1;
 
-// hemlocks close in behind the rock and at both ends [x, y, height m, species]
-export const HEMLOCKS = [[-95.2, 13.6, 15, 'hemlock'], [-97.2, 11.8, 7, 'hemlocklow'], [-93.8, 9.2, 13, 'hemlock'], [-91.6, 6.4, 16, 'hemlock'], [-92.2, 3.2, 14, 'hemlock'], [-90.4, 0.4, 17, 'hemlock'], [-91.4, -3.2, 15, 'hemlock'], [-92.6, -6.8, 14, 'hemlock'], [-96.2, -10.4, 12, 'hemlock'],
-  [-92.4, 11.2, 6, 'hemlocklow'], [-90.8, 8.6, 7, 'hemlocklow'], [-90.2, 4.4, 7, 'hemlocklow'], [-89.4, -1.4, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-96.4, 16.6, 13, 'hemlock'], [-107.3, -6.5, 16, 'hemlock']];
+// hemlocks close in behind the rock and at both ends, all of them on ground the cut leaves alone: rooted in it they would stand in the cave [x, y, height m, species]
+export const HEMLOCKS = [[-95.2, 13.6, 15, 'hemlock'], [-97.2, 11.8, 7, 'hemlocklow'], [-91.2, 12.4, 13, 'hemlock'], [-88.9, 9.4, 15, 'hemlock'], [-88.6, 5.8, 14, 'hemlock'], [-88.4, 2.4, 16, 'hemlock'], [-88.8, -0.9, 15, 'hemlock'], [-89.0, -4.0, 15, 'hemlock'], [-92.6, -6.8, 14, 'hemlock'], [-96.2, -10.4, 12, 'hemlock'],
+  [-93.6, 11.6, 6, 'hemlocklow'], [-88.9, 7.6, 7, 'hemlocklow'], [-88.8, 4.1, 7, 'hemlocklow'], [-88.9, 0.8, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-96.4, 16.6, 13, 'hemlock'], [-107.3, -6.5, 16, 'hemlock']];
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }, f1 = (t) => t * t * (3 - 2 * t);
