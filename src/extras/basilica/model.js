@@ -97,7 +97,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   const bar = (path, w, r = 0.045, m = M.stone) => b.add(sweep(path, w.side, [[-r, 0.02], [-r * 1.1, -r * 0.5], [0, -r * 1.1], [r * 1.6, -r * 0.6], [r * 1.9, 0], [r * 1.6, r * 0.6], [0, r * 1.1], [-r * 1.1, r * 0.5], [-r, -0.02]]), m);
   const ring = (w, s, y, r, d, t = 0.05) => { const p = []; for (let i = 0; i <= 24; i++) { const a = -i / 24 * Math.PI * 2; p.push(w.at(s + Math.cos(a) * r, y + Math.sin(a) * r, d)); } bar(p, w, t); };
   // splayed opening: outline at the wall face to a smaller one at the glass
-  const splay = (w, s, hw, y0, S, H, e, d, m = M.shaft) => {
+  const splay = (w, s, hw, y0, S, H, e, d, m = M.shaft, sill = true) => {
     const A = outline(hw + e, y0 - e * 0.9, S, H + e, 10), C = outline(hw, y0, S, H, 10), p = [], ix = [], n = A.length;
     A.push(A[0]); C.push(C[0]); for (let i = 0; i <= n; i++) { const q = w.at(s + A[i][0], A[i][1], 0), t = w.at(s + C[i][0], C[i][1], d); p.push(q.x, q.y, q.z, t.x, t.y, t.z); }
     for (let i = 0; i < n; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -105,7 +105,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
     const c = w.at(s, (y0 + S) / 2, 0), N = g.attributes.normal, Q = g.attributes.position; let t = 0; for (let i = 0; i < N.count; i++) t += (c.x - Q.getX(i)) * N.getX(i) + (c.y - Q.getY(i)) * N.getY(i) + (c.z - Q.getZ(i)) * N.getZ(i);
     if (t < 0) { const a = Q.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const x = a[i + k]; a[i + k] = a[i + 3 + k]; a[i + 3 + k] = x; } f(g); }
     b.add(g, m); b.add(w.sweepArch(s, hw + e, S, H + e, [[-0.02, -0.07], [0.05, -0.07], [0.06, -0.02], [0.02, 0.03], [-0.03, 0.02]], 0, y0 - e * 0.9, 10), M.rib);
-    b.add(box(hw * 2 + e * 2 + 0.3, 0.1, 0.34), M.shaft, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y0 - e * 0.9 - 0.05, 0.05))); b.add(box(hw * 2 + e * 2 + 0.2, 0.09, 0.2), M.stone, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y0 - e * 0.9 - 0.14, 0.03)));
+    if (sill) b.add(box(hw * 2 + e * 2 + 0.3, 0.1, 0.34), M.shaft, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y0 - e * 0.9 - 0.05, 0.05))); if (sill) b.add(box(hw * 2 + e * 2 + 0.2, 0.09, 0.2), M.stone, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y0 - e * 0.9 - 0.14, 0.03)));
     return { s, w: (hw + e) * 2, y0: y0 - e * 0.9, S, H: H + e };
   };
   const bo = atlas.fo, qu = atlas.qu;
@@ -118,8 +118,8 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
     bar(w.archLine(s, hw - 0.03, S, H, d + 0.05, 10, y0), w); b.add(box(hw * 2, 0.05, 0.04), M.iron, new THREE.Matrix4().multiplyMatrices(w.m, T(s, ym, d + 0.05)));
     pools.push({ w, s, y: (y0 + S) / 2 }); return h;
   };
-  const oneLight = (w, s, y0, S, H, hw, panels, sun, d = -0.25) => {
-    const h = splay(w, s, hw, y0, S, H, 0.17, d), g = d + 0.02; let y = y0;
+  const oneLight = (w, s, y0, S, H, hw, panels, sun, d = -0.25, e = 0.17) => {
+    const h = splay(w, s, hw, y0, S, H, e, d, M.shaft, e > 0.1), g = d + 0.02; let y = y0;
     for (const [n, ph, crop = 1] of panels) { quad(w, s - hw, s + hw, y, y + ph, g, sub(atlas[n], 0, 0, 1, crop), 1, sun); y += ph; if (y < S + H - 0.2) b.add(box(hw * 2, 0.04, 0.04), M.iron, new THREE.Matrix4().multiplyMatrices(w.m, T(s, y, d + 0.04))); }
     if (y < S) quad(w, s - hw, s + hw, y, S, g, sub(qu, 0, 0, 0.32, 1), 0.9, sun); strips(w, s, hw, Math.max(y, S), S, H, S + H, g, bo, 0.95, sun, 6);
     bar(w.archLine(s, hw - 0.03, S, H, d + 0.05, 9, y0), w, 0.04); return h;
@@ -142,7 +142,8 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
       const v0 = NAVE[i], v1 = NAVE[i + 1], L = v1 - v0, vc = (v0 + v1) / 2, hw = L / 2 - 0.46;
       // the wall must face the nave (towards -s u) and, on its back, the aisle
       const wi = s > 0 ? W([U, v0], [U, v1]) : W([U, v1], [U, v0]), wo = s > 0 ? W([O, v1], [O, v0]) : W([O, v0], [O, v1]), notch = [{ s: L / 2, w: hw * 2, S: P.arcS, H: P.arcH }];
-      b.add(wi.panel(P.arcS, TOP, { notch }), M.wall); b.add(wo.panel(P.arcS, P.arcS + P.ailH + 0.1, { notch }), M.wall); arcade(wi, L / 2, hw, P.arcS, P.arcH);
+      const cl = [-0.8, 0, 0.8].map((x, q) => oneLight(wi, L / 2 + x, 12.95, 14.1 + (q === 1 ? 0.45 : 0), 0.55, 0.29, [['b' + (i * 3 + q + (s > 0 ? 1 : 0)) % 6, 1.2, 0.86]], s < 0, -0.2, 0.08)); // the clerestory: three small lancets under a gilt gable
+      b.add(frameUV(wi.panel(P.arcS, TOP, { notch, holes: cl }), wi, L / 2, 0, 1, 1), { ...M.frieze, c: [L / 20, 0, 0] }); b.add(wi.sweepArch(L / 2, 1.32, 14.0, 2.1, [[-0.02, -0.07], [0.05, -0.06], [0.08, 0], [0.05, 0.06], [-0.02, 0.07]], 0, 12.66, 8), M.gold); for (const y of [11.98, 12.62]) b.add(box(0.12, 0.07, L), M.shaft, T(U - s * 0.03, y, vc)); b.add(wo.panel(P.arcS, P.arcS + P.ailH + 0.1, { notch }), M.wall); arcade(wi, L / 2, hw, P.arcS, P.arcH);
       // aisle wall and window
       const wa = s > 0 ? W([P.aisle, v0], [P.aisle, v1]) : W([-P.aisle, v1], [-P.aisle, v0]), sw = s > 0 ? WIN[i] - v0 : v1 - WIN[i];
       const h = twoLight(wa, sw, 2.95, 9.85, 2.15, 0.98, s < 0); wall(wa, P.arcS + P.ailH + 0.1, { holes: [h] }, M.wall);
@@ -210,7 +211,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
     const C = [cu, cv], q = [[cu - hu, cv - hv], [cu + hu, cv - hv], [cu + hu, cv + hv], [cu - hu, cv + hv]]; for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], g = cell(C, A, B, P.vS, P.vH, nr, nq), lr = Math.hypot((A[0] + B[0]) / 2 - cu, (A[1] + B[1]) / 2 - cv), u = g.attributes.uv, id = pics[i], pw = id === 3 ? 3.0 : 3.7, ph = 4.4, cy = lr * 0.66; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) / pw + 0.5, 0.5 - (u.getY(k) - cy) / (ph * 0.75)); g.deleteAttribute('ax'); b.add(g, M.mural, null, id / 255); b.add(halfRib(A, C, P.vS, P.vH, rk, nr), M.rib); }
     b.add(lathe([[0, -0.3 * rk], [0.12 * rk, -0.27 * rk], [0.26 * rk, -0.16 * rk], [0.3 * rk, -0.1 * rk], [0.3 * rk, 0]], 16), M.gold, T(cu, P.vS + P.vH, cv));
   };
-  painted(0, P.tc, P.w, (P.tv1 - P.tv0) / 2, [3, 4, 3, 4], 1.3);
+  bay(0, P.tc, P.w, (P.tv1 - P.tv0) / 2, P.vS, P.vH, M.golden, 1.3);
   for (const v of [P.tv0, P.tv1]) b.add(ribLine([-P.w, v], [P.w, v], P.vS, P.vH, 2.4, 28), M.rib); for (const u of [-P.w - 0.15, P.w + 0.15]) b.add(ribLine([u, P.tv0], [u, P.tv1], P.vS, P.vH, 2.4, 28), M.rib);
   for (const [v0, v1] of [[P.apV, 0.6], [0.6, P.tv0]]) { painted(0, (v0 + v1) / 2, P.w, (v1 - v0) / 2, [0, 0, 0, 0], 1); if (v0 > P.apV) b.add(ribLine([-P.w, v0], [P.w, v0], P.vS, P.vH, 1.45, 26), M.rib); }
   await tick();
@@ -286,7 +287,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   // votive stands at the transept corners and before the Lady Chapel
   const cups = [];
   for (const [u, v, r] of [[-8.6, 7.0, Math.PI / 2], [8.6, 7.0, -Math.PI / 2], [-6.6, -15.0, 0], [6.6, -15.0, 0]]) { const m = T(u, F, v, r); for (let t = 0; t < 4; t++) { b.add(box(1.5, 0.025, 0.14), M.iron, new THREE.Matrix4().multiplyMatrices(m, T(0, 0.72 + t * 0.1, 0.2 - t * 0.15))); for (let i = 0; i < 12; i++) { const q = V(-0.66 + i * 0.12, 0.735 + t * 0.1, 0.2 - t * 0.15).applyMatrix4(m), h = Math.sin(i * 12.9 + t * 78.2 + u) * 43758.5; cups.push([q.x, q.y, q.z, (h - Math.floor(h)) < 0.66 ? 1 : 0]); } } for (const x of [-0.7, 0.7]) b.add(box(0.035, 0.75, 0.4), M.iron, new THREE.Matrix4().multiplyMatrices(m, T(x, 0.375, 0))); }
-  for (const [i, v] of WIN.entries()) for (const s of sides) if (i < 4) for (const [e, h, d] of [[0, 0, 0], [0.32, 0.55, 0.3], [-0.05, 1.1, -0.34]]) lamps.push([s * (3.95 + e), 6.3 + h, v - 2.5 + d, 6.4 - h, 0.42]);
+  for (const v of WIN) for (const s of sides) if (v < P.gal.v) lamps.push([s * 5.3, 6.9, v, 3.7, 1]); // one lantern in every arch of the nave
   const hang = (u, y, v, l, k) => { for (const [e, h, d] of [[0, 0, 0], [0.3, 0.5, 0.24], [-0.1, 0.95, -0.3]]) lamps.push([u + e, y + h, v + d, l - h, k * 0.42]); };
   for (const s of sides) { hang(s * 6.9, 7.0, 15.6, 6.6, 1); hang(s * 13.4, 7.6, 12, 6, 1); lamps.push([s * 7.45, 6.8, 3.35, 4.2, 0.6], [s * 7.45, 6.8, -9.1, 4.2, 0.6]); hang(s * 3.9, 6.6, 3.4, 6.6, 1); for (const v of [-8.6, -10.2]) lamps.push([s * 2.0, 6.0, v, 4.5, 0.2]); }
 
@@ -334,7 +335,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   // ---- repeated furniture
   const inst = [];
   const m4 = (l) => l.map((a) => (a.isMatrix4 ? a : T(...a)));
-  inst.push({ name: 'pier', geo: pierGeo(0.6, P.arcS, lite), m: m4([-1, 1].flatMap((s) => NAVE.slice(1, 5).map((v) => [s * 5.3, 0, v]))) });
+  inst.push({ name: 'pier', geo: pierGeo(0.52, P.arcS, lite), m: m4([-1, 1].flatMap((s) => NAVE.slice(1, 5).map((v) => [s * 5.3, 0, v]))) });
   inst.push({ name: 'pierX', geo: pierGeo(0.82, P.vS, lite, 12), m: m4([-1, 1].flatMap((s) => [17.45, 6.5].map((v) => [s * 5.3, 0, v]))) });
   inst.push({ name: 'pierC', geo: pierGeo(0.6, P.arcS - 1, lite), m: m4([-1, 1].flatMap((s) => [0.6, P.apV].map((v) => [s * 5.3, 0, v]))) });
   for (const L of new Set(PEWS.map((q) => q[2]))) inst.push({ name: 'pew' + L, geo: pewGeo(L, lite), m: PEWS.filter((p) => p[2] === L).map(([u, v, , r]) => T(u, F, v, -r)) });

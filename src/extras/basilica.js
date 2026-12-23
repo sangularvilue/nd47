@@ -12,7 +12,7 @@ import { loadDoorTextures } from './doors/materials.js';
 import { installMaterial } from '../materials.js';
 
 const DIR = new URL('../../assets/basilica/', import.meta.url).href;
-const EXPOSURE = 1.3; // of the film curve, for eyes used to the dim nave
+const EXPOSURE = 1.5; // of the film curve, for eyes used to the dim nave
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 export async function build(ctx) {
@@ -31,7 +31,7 @@ export async function build(ctx) {
   const inv = root.matrixWorld.clone().invert(), sunL = new THREE.Vector3(...sunLocal([sunDir.x, sunDir.y, sunDir.z]));
   const blank = (d) => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; void d; return t; };
   const U = { uGI: { value: null }, uG0: { value: new THREE.Vector3(...GRID.lo) }, uG1: { value: new THREE.Vector3(...GRID.n).multiplyScalar(GRID.step) }, uGS: { value: GI_SCALE }, uAmb: { value: 3.2 }, uPane: { value: blank() }, uDepth: { value: blank() }, uSunM: { value: new THREE.Matrix4() }, uSunL: { value: sunL }, uSunW: { value: sunDir.clone().normalize() }, uSunC: { value: new THREE.Vector3(...SUN) }, uWho: { value: new THREE.Vector3(1e4, 1e4, 0) }, uPx: { value: new THREE.Vector2() },
-    uPaint: { value: null }, uAng: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uRoom: { value: null }, uRoomOn: { value: 0 }, uToL: { value: new THREE.Matrix3().setFromMatrix4(inv) }, uTime: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uInv: { value: inv }, uOut: { value: root.matrixWorld.clone() }, uHaze: { value: 0.0011 }, uRes: { value: 1080 } };
+    uPaint: { value: null }, uAng: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uRoom: { value: null }, uRoomOn: { value: 0 }, uToL: { value: new THREE.Matrix3().setFromMatrix4(inv) }, uTime: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uInv: { value: inv }, uOut: { value: root.matrixWorld.clone() }, uHaze: { value: 0.0006 }, uRes: { value: 1080 } };
   const doors = { open: 0, want: 0, leaves: [] }, stats = {};
   // --- the two leaves of the main doors, hung at the hinges from the start: the street side in the light of the campus, the church side in the interior's own
   const hung = new THREE.Group(), leaves = []; hung.name = 'basilica-doors'; hung.matrix.copy(root.matrixWorld); hung.matrixAutoUpdate = false; scene.add(hung); hung.updateMatrixWorld(true);
@@ -50,7 +50,7 @@ export async function build(ctx) {
     state = 1; const t0 = performance.now(), tl = new THREE.TextureLoader(), dir = DIR + (lite ? '512/' : '');
     const tex = (n) => new Promise((ok, no) => tl.load(dir + n, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); ok(t); }, undefined, no));
     const [atlas, glass, paint, gi] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()), tex('glass.webp'), tex('paint.webp'), giVolume(DIR + 'gi.webp')]);
-    U.uGI.value = gi; U.uPaint.value = paint; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n]));
+    U.uGI.value = gi; U.uPaint.value = paint; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision', 'seat0', 'seat1', 'seat2', 'seat3'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n]));
     const m = await buildModel(atlas, { lite: lite || quality === 'low', tick: pause }); await pause();
     const S = solid(U), D = solid(U, { side: THREE.DoubleSide }), casters = [];
     const add = (o, cast) => { o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = false; root.add(o); if (cast) casters.push(o); return o; };

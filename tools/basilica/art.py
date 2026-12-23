@@ -56,8 +56,8 @@ put(glass, 'qu', q.astype(np.uint8), 0, 1838, 1024, 208, N, N)
 rb = rd('B75')[200:2980, 240:420]; put(glass, 'bo', cv2.rotate(transmitted(rb, 1.0, 0.8, 1.3), cv2.ROTATE_90_CLOCKWISE), 1028, 1838, 1016, 100, N, N)
 put(glass, 'sk', transmitted(rd('b_DT12118cropped4')[165:330, 60:270], 1.0, 0.9, 1.3), 1028, 1942, 320, 104, N, N)
 
-# paintings: 2048 x 1536, alpha only matters for the angels
-PW, PH = 2048, 1536; paint = np.zeros((PH, PW, 3), np.uint8); al = np.full((PH, PW), 255, np.uint8)
+# paintings: 2048 x 2048, alpha only matters for the angels
+PW, PH = 2048, 2048; paint = np.zeros((PH, PW, 3), np.uint8); al = np.full((PH, PW), 255, np.uint8)
 for i, n in enumerate(['ang_g', 'ang_h']):
     im = rd(n)[170:2680, 190:3640]; w, h = 560, 407; im = fit(im, w, h)
     m = np.full((h, w), cv2.GC_PR_BGD, np.uint8); d = im[..., 2].astype(int) - im[..., 0]; bright = im.max(2)
@@ -86,6 +86,16 @@ x = 0
 for nm, c, w, k in [('crown', ('carracci', .075, .72, .06, .965), 820, (0.72, 0.85, 0.05, (0.92, 1.0, 1.06))), ('glory', ('maul', .03, .75, .04, .96), 366, (0.8, 0.8, 0.04, (0.86, 1.0, 1.1))),
                     ('trinity', ('rubens', .03, .97, .03, .97), 420, (0.85, 0.85, 0.03, (0.95, 1.0, 1.02))), ('vision', ('mengs', .15, .82, .185, .81), 420, (1.5, 0.75, 0.0, (0.75, 0.82, 0.8)))]:
     put(paint, nm, fresco(crop(*c), w, 510, *k), x, 1024, w, 510, PW, PH); x += w + 4
+# seated groups on clouds, cut out for the gold vault of the crossing and the spandrels of the nave (points are in the pictures' own pixels)
+for i, (n, pts) in enumerate([
+        ('carracci', [(.047, .43), (.105, .407), (.172, .43), (.246, .43), (.276, .486), (.331, .63), (.4, .714), (.386, .757), (.313, .8), (.264, .871), (.154, .857), (.068, .771), (.047, .67)]),
+        ('carracci', [(.765, .47), (.808, .43), (.875, .43), (.942, .47), (.945, .686), (.887, .73), (.838, .771), (.765, .814), (.692, .814), (.619, .757), (.588, .7), (.63, .643), (.667, .571), (.753, .53)]),
+        ('rubens', [(.442, .293), (.52, .293), (.573, .357), (.643, .457), (.643, .53), (.748, .63), (.8, .714), (.695, .75), (.52, .714), (.346, .75), (.24, .8), (.26, .714), (.328, .6), (.294, .47), (.38, .386)]),
+        ('carracci', [(.643, .136), (.704, .143), (.728, .214), (.765, .286), (.783, .371), (.765, .43), (.814, .471), (.765, .543), (.643, .6), (.52, .6), (.496, .564), (.557, .471), (.545, .414), (.594, .343), (.655, .314), (.63, .214)])]):
+    im = rd(n); h, w = im.shape[:2]; q = np.array(pts) * [w, h]; c = (q.min(0) + q.max(0)) / 2; r = (q.max(0) - q.min(0)).max() / 2 * 1.06; f = 500 / (2 * r)
+    A = np.float32([[f, 0, 250 - c[0] * f], [0, f, 250 - c[1] * f]]); t = cv2.warpAffine(im, A, (500, 500), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+    m = np.zeros((500, 500), np.uint8); cv2.fillPoly(m, [((q - c) * f + 250).astype(np.int32)], 255); m = cv2.GaussianBlur(m, (0, 0), 9).astype(np.float32) / 255
+    put(paint, f'seat{i}', fresco(t, 500, 500, 0.62, 1.25, 0.02, (1.0, 1.0, 1.0)), i * 504, 1540, 500, 500, PW, PH); al[1540:2040, i * 504:i * 504 + 500] = (np.clip((m - 0.35) * 3.2, 0, 1) * 255).astype(np.uint8)
 for d, s in ((OUT, 1), (OUT + '/512', 2)):
     cv2.imwrite(d + '/glass.webp', fit(glass, N // s, N // s), [cv2.IMWRITE_WEBP_QUALITY, 86])
     pa = np.dstack([paint, al]); cv2.imwrite(d + '/paint.webp', fit(pa, PW // s, PH // s), [cv2.IMWRITE_WEBP_QUALITY, 86])
