@@ -20,6 +20,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
 - Foliage: leaf sprays and litter (`assets/tex/sprays.webp`, `litter.webp`) are composed by `tools/foliage/sprays.py` from ambientCG leaf scans (LeafSet 002, 007,
   010, 014, 022, 023, 024, 027, 028, 030; CC0); needles are generated. Bark (`bark_*`) is Poly Haven tree_bark_03, bark_willow_02, japanese_sycamore and pine_bark (CC0)
+- Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0). Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
 - Word of Life mural: Millard Sheets, 1964. The textures `assets/tex/word_of_life*` (both sizes) are made from two photographs:

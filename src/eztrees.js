@@ -14,6 +14,7 @@ const RAMP = {
   maple: ['#5a7a2e', '#7f8f30', '#b99a2c', '#d99a2a', '#d07a2e', '#bd552e', '#a03c2c'],
   red: ['#64772e', '#8f7a2e', '#b3652f', '#b8502f', '#a43c2f', '#8e322d'],
   oak: ['#4f6b2a', '#64732c', '#83762e', '#96702f', '#9a5f30', '#8a4a2c'],
+  tan: ['#6d7434', '#87783a', '#94713a', '#8f653a', '#7d5636'],
   elm: ['#5d7d2e', '#83902f', '#b3a233', '#d1ac34', '#d0a236', '#b98a38'],
   linden: ['#557a2c', '#7d9030', '#b2a432', '#d6b035', '#cfa038'],
   sycamore: ['#64793a', '#80833a', '#9c8c3c', '#ab8a40', '#9c7440'],
@@ -28,7 +29,7 @@ const SP = {
   beech: ['elm', 'elm', 0.7, 0.2], honeylocust: ['locust', 'locust', 0.7, 0.2], tuliptree: ['linden', 'linden', 0.75, 0.2], horsechestnut: ['elm', 'oak', 0.75, 0.2], pear: ['linden', 'red', 0.7, 0.2], callery: ['linden', 'red', 0.12, 0.15], magnolia: ['linden', 'linden', 0.2, 0.15],
   weepbeech: ['elm', 'maple', 0.6, 0.2], purpleleaf: ['linden', 'purple', 0.5, 0.4], crabapple: ['linden', 'maple', 0.55, 0.3], redbud: ['linden', 'linden', 0.55, 0.3], bluespruce: ['spruce', 'blue', 0.5, 0.5], spruce: ['spruce', 'spruce', 0.5, 0.5], pine: ['pine', 'pine', 0.5, 0.5], dawnredwood: ['spruce', 'sycamore', 0.5, 0.2],
 };
-const LIN = {}; for (const k in RAMP) LIN[k] = RAMP[k].map((h) => new THREE.Color(h));
+const LIN = {}; for (const k in RAMP) LIN[k] = RAMP[k].map((h) => { const c = new THREE.Color(h), l = c.r * 0.21 + c.g * 0.72 + c.b * 0.07; return c.lerp(new THREE.Color(l, l, l), 0.2); });
 const ramp = (k, t, out) => { const a = LIN[k], x = Math.min(0.9999, Math.max(0, t)) * (a.length - 1), i = x | 0; return out.copy(a[i]).lerp(a[i + 1], x - i); };
 
 // ---------------- textures ----------------
@@ -98,10 +99,10 @@ export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
 const LEAF_END = `#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
     { float into = pow( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) ), 4.0 );
-      reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.26 + 0.95 * into ); }
+      reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.95 * into ); }
   #endif`;
-const LEAF_AO = `reflectedLight.indirectDiffuse = ( reflectedLight.indirectDiffuse + RECIPROCAL_PI * gTrans * reflectedLight.indirectDiffuse / max( BRDF_Lambert( material.diffuseColor ), vec3( 0.004 ) ) * 0.4 ) * vCr.z; reflectedLight.indirectSpecular *= vCr.z * 0.6;`;
-export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.98, 0.92, 0.5);';
+const LEAF_AO = `reflectedLight.indirectDiffuse = ( reflectedLight.indirectDiffuse + RECIPROCAL_PI * gTrans * reflectedLight.indirectDiffuse / max( BRDF_Lambert( material.diffuseColor ), vec3( 0.004 ) ) * 0.65 ) * vCr.z; reflectedLight.indirectSpecular *= vCr.z * 0.6;`;
+export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.94, 0.94, 0.6);';
 
 const SAFE = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(24.0));\n#include <opaque_fragment>'); };
 const INST = 'attribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye; uniform vec4 uLod; uniform float uTop;';
@@ -143,8 +144,8 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
         vec4 lt = texture2D(map, vMapUv); diffuseColor.a *= lt.a;
         vec3 faceN = cross(dFdx(vViewPosition), dFdy(vViewPosition)), eyeV = normalize(vViewPosition); { float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; } if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
         diffuseColor.a *= smoothstep(0.04, 0.26, dot(faceN, eyeV));          // a spray seen edge-on would only draw streaks
-        float lf = fract(sin(dot(floor(vMapUv * 34.0 + vTint.r * 9.0), vec2(12.9898, 78.233)) + vTint.g * 91.7) * 43758.5453);           // no two leaves alike, also when a spray is only a few pixels
-        diffuseColor.rgb *= vTint * lt.rgb * 2.5 * (0.72 + 0.56 * lf) * vec3(1.0, 0.86 + 0.28 * fract(lf * 13.7), 1.0);`)
+        float lf = fract(sin(dot(floor(vMapUv * 52.0 + vTint.r * 9.0), vec2(12.9898, 78.233)) + vTint.g * 91.7) * 43758.5453);           // no two leaves alike, also when a spray is only a few pixels
+        diffuseColor.rgb *= vTint * lt.rgb * 2.5 * (0.74 + 0.5 * lf) * mix(vec3(1.0, 0.87 + 0.26 * fract(lf * 13.7), 1.0), vec3(0.72, 0.7, 0.8), step(0.88, fract(lf * 7.1)));`)
       .replace('#include <color_fragment>', '')
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
       .replace('#include <normal_fragment_begin>', `
@@ -214,7 +215,7 @@ const billboard = (N, shadow) => `
   vec3 op = toObj * (bw - ctr) / uC.w, od = normalize(toObj * ${shadow ? '(-uSun)' : '(bw - cameraPosition)'}), oc = normalize(toObj * vd);
   vec2 gu = octUv(oc) * ${(N - 1).toFixed(1)}, g0 = min(floor(gu), vec2(${(N - 2).toFixed(1)})), gf = gu - g0; bool up = gf.x > gf.y;
   vec2 F1 = g0, F2 = g0 + (up ? vec2(1.0, 0.0) : vec2(0.0, 1.0)), F3 = g0 + 1.0; vec3 w = up ? vec3(1.0 - gf.x, gf.x - gf.y, gf.y) : vec3(1.0 - gf.y, gf.y - gf.x, gf.x);
-  w = pow(w, vec3(1.8)); vW = vec3(w.xy / (w.x + w.y + w.z), up ? 1.0 : 0.0);
+  w = pow(w, vec3(5.0)); vW = vec3(w.xy / (w.x + w.y + w.z), up ? 1.0 : 0.0);
   vA = vec4(F1, frameUv(F1, op, od)); vB = vec4(frameUv(F2, op, od), frameUv(F3, op, od));`;
 const FRAME = (N) => `${OCT(N)}
   uniform vec4 uC; varying vec3 vW; varying vec4 vA, vB;
@@ -222,7 +223,7 @@ const FRAME = (N) => `${OCT(N)}
 const FETCH = (N, res) => `
   varying vec3 vW; varying vec4 vA, vB;
   vec4 impF(sampler2D t, vec2 f, vec2 v, float lod) { vec2 q = clamp(v * 0.5 + 0.5, ${(0.75 / res).toFixed(5)}, ${(1 - 0.75 / res).toFixed(5)}); return textureLod(t, (f + q) / ${N}.0, lod); }
-  vec4 impFetch(sampler2D t) { vec2 px = vA.zw * ${(res / 2).toFixed(1)}; float lod = clamp(0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))) - 0.35, 0.0, ${Math.max(2, Math.log2(res) - 3.6).toFixed(1)});
+  vec4 impFetch(sampler2D t) { vec2 px = vA.zw * ${(res / 2).toFixed(1)}; float lod = clamp(0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))) - 0.8, 0.0, ${Math.max(2, Math.log2(res) - 3.6).toFixed(1)});
     vec2 f = floor(vA.xy + 0.5); vec3 W = vec3(vW.xy, 1.0 - vW.x - vW.y);
     vec4 a = impF(t, f, vA.zw, lod), b = impF(t, f + (vW.z > 0.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)), vB.xy, lod), c = impF(t, f + 1.0, vB.zw, lod); vec3 w = W * vec3(a.a, b.a, c.a) + 1e-4; vec4 o = vec4((a.rgb * w.x + b.rgb * w.y + c.rgb * w.z) / (w.x + w.y + w.z), a.a * W.x + b.a * W.y + c.a * W.z); o.a *= 1.0 + lod * 0.22; return o; }`;
 function imposterMaterial(atlas, V) {
@@ -242,9 +243,13 @@ function imposterMaterial(atlas, V) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; ${DITHER} ${FETCH(N, res)}`)
       .replace('#include <map_fragment>', `
         if (vI.y < 0.998 && ign(gl_FragCoord.xy) >= vI.y) discard;
-        vec4 ac = impFetch(map); diffuseColor.a *= ac.a;
+        vec4 ac = impFetch(map);
+        { vec2 nq = vA.zw * uCrown.x * 3.2, ni = floor(nq), nf = fract(nq); nf *= nf * (3.0 - 2.0 * nf); vec3 nk = vec3(12.9898, 78.233, 43758.5453);       // twigs break the outline up again after the views are blended
+          #define NH(o) fract(sin(dot(ni + o + vI.x * 7.0, nk.xy)) * nk.z)
+          float nn = mix(mix(NH(vec2(0.0)), NH(vec2(1.0, 0.0)), nf.x), mix(NH(vec2(0.0, 1.0)), NH(vec2(1.0)), nf.x), nf.y); if (ac.g > 0.2) { ac.a -= (nn - 0.35) * 0.62 * smoothstep(1.0, 0.75, ac.a); ac.r *= 0.78 + 0.44 * nn; } }
+        diffuseColor.a *= ac.a;
         gWood = 1.0 - smoothstep(0.1, 0.2, ac.g); float turned = clamp((ac.g - 0.25) / 0.75, 0.0, 1.0);
-        diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.35), uBark * ac.r * 0.5, gWood);
+        diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6), uBark * ac.r * 0.5, gWood);
         // stand the flat card up into the crown's shape
         { vec3 v = normalize(vV); float b = dot(vQ, v), k = dot(vQ, vQ) - 0.74; float t = -b + sqrt(max(b * b - k, 0.0)); vec3 q = vQ + v * t; gWN = normalize(q + v * 0.12);
           vec3 d = uSun; float e = dot(q, d), path = max(-e + sqrt(max(e * e - dot(q, q) + 1.0, 0.0)), 0.0), own = exp(-1.6 * path); own = mix(own, max(own, 0.5), gWood);
@@ -291,9 +296,9 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     // t = [x, y, measured height / 16 m, conifer, species]
     const r = hash1(i * 7 + 13), h = t[2] * 16, named = SP[t[4]], g = (hash1(i * 11 + 2) + hash1(i * 13 + 4) + hash1(i * 17 + 6)) / 3;
     let shape, rk, turn;
-    if (named) { [shape, rk] = named; turn = named[2] + (g - 0.5) * 2.4 * named[3]; }
+    if (named) { [shape, rk] = named; turn = named[2] - (rk === 'maple' || rk === 'elm' ? 0.12 : 0.04) + (g - 0.5) * 2.4 * named[3]; }
     else if (t[3]) { shape = rk = hash1(i * 5 + 1) < 0.55 ? 'spruce' : 'pine'; turn = r; }
-    else { shape = pickSp(hash1(i * 3 + 1)); if (h < 9 && (shape === 'sycamore' || shape === 'oak')) shape = 'linden'; rk = shape; if (shape === 'red') shape = 'maple'; if (h < 9 && rk === 'linden' && r < 0.35) rk = 'red'; turn = 0.5 + (g - 0.5) * 2.5; if (rk === 'oak') turn -= 0.12; }
+    else { shape = pickSp(hash1(i * 3 + 1)); if (h < 9 && (shape === 'sycamore' || shape === 'oak')) shape = 'linden'; rk = shape; if (shape === 'red') shape = 'maple'; if (h < 9 && rk === 'linden' && r < 0.35) rk = 'red'; turn = 0.4 + (g - 0.5) * 2.7; if (rk === 'oak') turn -= 0.08; if (shape !== 'locust' && shape !== 'birch' && hash1(i * 31 + 9) < 0.12) rk = 'tan'; }
     const vs = by[shape]; let v = vs[0], bd = 1e9; for (const k of vs) { const d = Math.abs(Math.log(h / k.top)) + 0.12 * hash1(i * 19 + k.i); if (d < bd) { bd = d; v = k; } }
     const s = h / v.top, wide = s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.2, c1).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - 0.36, c2);

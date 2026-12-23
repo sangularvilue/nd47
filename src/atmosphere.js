@@ -1,45 +1,56 @@
-// Depth-based atmosphere (post effect): exponential height fog + Mie-ish sun in-scattering.
+// Depth-based atmosphere (post effect): exponential height fog coloured by the sky behind it, plus the marched shafts of src/volume.js.
 // Works with the logarithmic depth buffer: w = 2^(depth·log2(far+1)) − 1 is the view distance along the axis.
 import * as THREE from 'three';
 import { Effect, EffectAttribute } from 'postprocessing';
+import { SUN } from './sky.js';
 
 export class AtmosphereEffect extends Effect {
-  constructor(camera, sunDir, { density = 0.00045, falloff = 80, haze = new THREE.Color(0xe0e4e8), sun = new THREE.Color(0xf7c28c), groundY = 0 } = {}) {
+  constructor(camera, sunDir, { density = 0.00045, falloff = 80, groundY = 0, lut = null, volume = null } = {}) {
     super('AtmosphereEffect', `
       uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform vec3 uSun; uniform float uFar;
-      uniform float uDensity; uniform float uFalloff; uniform vec3 uHaze; uniform vec3 uSunCol; uniform float uGround; uniform float uDebug;
+      uniform float uDensity; uniform float uFalloff; uniform vec3 uSunRad; uniform float uGround; uniform float uShafts; uniform float uBeams; uniform sampler2D uLut; uniform sampler2D uVol; uniform vec2 uVolRes;
       void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
         float rawD = texture2D(depthBuffer, uv).r; // raw log depth (the passed depth is linearised for perspective buffers)
         float w = exp2(rawD * log2(uFar + 1.0)) - 1.0;
         vec4 vd = uProjInv * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vec3 dv = normalize(vd.xyz / vd.w);
         vec3 dir = normalize((uCamWorld * vec4(dv, 0.0)).xyz);
-        float dist = w / max(-dv.z, 1e-3);
-        if (uDebug > 0.5) { outputColor = vec4(vec3(fract(rawD * 10.0)), 1.0); if (uDebug > 1.5) outputColor = vec4(vec3(depth), 1.0); return; }
-        float mu = max(dot(dir, uSun), 0.0);
-        vec3 col = mix(uHaze, uSunCol, pow(mu, 6.0) * 0.85 + pow(mu, 48.0) * 0.6);
-        // the same haze veils the foot of the sky, so land and sky meet without a line
-        if (rawD > 0.99999) { outputColor = vec4(mix(inputColor.rgb, col, 0.97 * exp(-max(dir.y, 0.0) * 14.0) * step(1e-6, uDensity)), inputColor.a); return; }
-        // integral of d0·exp(−(y−g)/H) along the ray
-        float h0 = uCamPos.y - uGround, dy = dir.y * dist;
-        float e0 = exp(-h0 / uFalloff);
-        float od = abs(dy) > 0.01 ? uDensity * uFalloff * e0 * (1.0 - exp(-dy / uFalloff)) / dir.y : uDensity * e0 * dist;
-        od += dist * 0.00012 * step(1e-6, uDensity); // aerosol: ~20% at 2 km, the campus edge fades into haze
-        od += pow(dist / 4600.0, 2.0) * step(1e-6, uDensity); // the far country dissolves completely
-        float fog = 1.0 - exp(-max(od, 0.0));
-        outputColor = vec4(mix(inputColor.rgb, col, fog), inputColor.a);
+        float dist = w / max(-dv.z, 1e-3), on = step(1e-6, uDensity);
+        // haze takes the colour of the low sky in the same direction: gold toward the sun, blue-grey away from it
+        float az = atan(dir.x, dir.z) / 6.2831853; vec3 low = texture2D(uLut, vec2(az, 0.21)).rgb; low /= 1.0 + 0.9 * dot(low, vec3(0.3333));
+        float mu = dot(dir, uSun); vec3 c = inputColor.rgb, haze = mix(low, vec3(dot(low, vec3(0.3333))), 0.25);
+        if (rawD > 0.99999) c = mix(c, haze, 0.9 * exp(-max(dir.y, 0.0) * 16.0) * on); // land and sky meet without a line
+        else {
+          // integral of d0·exp(−(y−g)/H) along the ray
+          float h0 = uCamPos.y - uGround, dy = dir.y * dist, e0 = exp(-h0 / uFalloff);
+          float od = abs(dy) > 0.01 ? uDensity * uFalloff * e0 * (1.0 - exp(-dy / uFalloff)) / dir.y : uDensity * e0 * dist;
+          od += (dist * 0.00012 + pow(dist / 4600.0, 2.0)) * on; // aerosol, and the far country dissolves completely
+          c = mix(c, haze, 1.0 - exp(-max(od, 0.0)));
+        }
+        if (uShafts > 0.0) {
+          // four nearest marched texels, weighted by position and by how well their depth agrees with this pixel
+          vec2 g = uv * uVolRes - 0.5, b = floor(g), f = g - b; vec2 s = vec2(0.0); float k = 0.0;
+          for (int i = 0; i < 4; i++) { vec2 o = vec2(mod(float(i), 2.0), floor(float(i) * 0.5)); vec3 q = texture2D(uVol, (b + o + 0.5) / uVolRes).rgb;
+            float a = mix(1.0 - f.x, f.x, o.x) * mix(1.0 - f.y, f.y, o.y), r = (a + 0.02) / (1.0 + 24.0 * abs(q.g - min(w, 60000.0)) / (min(w, 60000.0) + 0.5)); s += q.rb * r; k += r; }
+          s /= k;
+          float gg = 0.64, hg = 0.0795775 * (1.0 - gg * gg) / pow(1.0 + gg * gg - 2.0 * gg * mu, 1.5);
+          c = c * (1.0 - min(s.x, 0.8) * 0.5) + uSunRad * vec3(1.0, 0.9, 0.74) * (s.x * uShafts * (hg + 0.010) + s.y * uBeams);
+        }
+        outputColor = vec4(c, inputColor.a);
       }`, {
       attributes: EffectAttribute.DEPTH,
       uniforms: new Map([
         ['uProjInv', new THREE.Uniform(new THREE.Matrix4())], ['uCamWorld', new THREE.Uniform(new THREE.Matrix4())], ['uCamPos', new THREE.Uniform(new THREE.Vector3())],
         ['uSun', new THREE.Uniform(sunDir.clone().normalize())], ['uFar', new THREE.Uniform(camera.far)], ['uDensity', new THREE.Uniform(density)], ['uFalloff', new THREE.Uniform(falloff)],
-        ['uHaze', new THREE.Uniform(haze)], ['uSunCol', new THREE.Uniform(sun)], ['uGround', new THREE.Uniform(groundY)], ['uDebug', new THREE.Uniform(0)],
+        ['uSunRad', new THREE.Uniform(new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity))], ['uGround', new THREE.Uniform(groundY)],
+        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))],
       ]),
     });
-    this.cam = camera;
+    this.cam = camera; this.volume = volume;
   }
   update() {
     const u = this.uniforms, c = this.cam;
     u.get('uProjInv').value.copy(c.projectionMatrixInverse); u.get('uCamWorld').value.copy(c.matrixWorld);
     u.get('uCamPos').value.setFromMatrixPosition(c.matrixWorld); u.get('uFar').value = c.far;
+    if (this.volume) u.get('uVolRes').value.set(this.volume.a.width, this.volume.a.height);
   }
 }
