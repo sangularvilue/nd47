@@ -47,6 +47,17 @@ export const BRICK_GLSL = NOISE + `
           vec3 own = uNbC * (0.90 + 0.20 * h2), alt = h < 0.27 ? uNbC * vec3(1.13, 1.12, 1.07) : h < 0.52 ? uNbC * vec3(1.06, 0.89, 0.71) : h < 0.62 ? uNbC * vec3(0.72, 0.58, 0.46) : h < 0.70 ? uNbC * vec3(0.78, 0.80, 0.84) : own;
           tint = mix(mean, mix(own, alt * (0.88 + 0.24 * h2), uNbV), k);
         }
+#ifndef MAS_LITE
+        // too far to tell bricks apart: the blend still shows as patches and runs of courses. Cells stay about three pixels tall, so nothing crawls.
+        if (k < 1.0) {
+          float L = clamp(log2(px * 3.0), 1.0, 6.0), l0 = floor(L), a = 0.0, b = 0.0, wt = 1.0 - (L - l0);
+          for (int i = 0; i < 2; i++) {
+            float sz = exp2(l0 + float(i)); vec2 id = mod(floor(g / vec2(sz * 0.5, sz)) + id0, 1009.0);
+            a += wt * ((mH(id) - 0.5) * 0.62 + (mH(vec2(id.y, id0.x + id0.y)) - 0.5) * 0.30); b += wt * (mH(id + 37.7) - 0.5); wt = 1.0 - wt;
+          }
+          tint *= 1.0 + (1.0 - k) * uNbV * (vec3(a) + b * vec3(0.10, -0.08, -0.34)) * exp2(-0.25 * (L - 1.0));
+        }
+#endif
         return d / 0.40 * mix(vec3(0.44, 0.405, 0.34) * (0.55 + dot(uNbC, vec3(0.9))), tint, nt.z);
       }
       // rain, soot and damp. w: along, up; gy: height over grade; N: world normal
@@ -79,6 +90,19 @@ export function brickSkin(mat, { color, blend = 0.6, scale = [1.6, 1.6], world =
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;')
       .replace('#include <normal_fragment_maps>', '{ vec3 mapN; mapN.xy = nbN.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }'); // blue holds the brick mask, not z
   });
+}
+
+// A wall in shade is lit by the sky and by sunlit lawn and paving in front of it: warm from below, fading upward. P, N: names of the world position and normal in the shader
+const BOUNCE = (P, N) => `#include <aomap_fragment>
+      { float bg = ${P}.y - texture2D(uTerr, (vec2(${P}.x, -${P}.z) - uTB.xy) / uTB.zw).r; reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(1.50, 1.27, 1.0), (0.45 + 0.55 * exp(-max(bg, 0.0) / 9.0)) * (1.0 - smoothstep(0.1, 0.75, ${N}.y))); }`;
+// Outer face of the stadium. The uv height restarts at the foot, so the shade under each belt course (undersides `under` m up every `storey` m) can be drawn from it.
+export function stadiumBrick(mat, storey, under) {
+  return patch(mat, 'stadbrick', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', BOUNCE('vNbP', 'vNbW') + `
+      { float ly = ${under.toFixed(3)} - mod(vNormalMapUv.y * 1.6, ${storey.toFixed(3)}); if (ly > 0.0) { float ao = 1.0 - 0.5 * exp(-ly / 0.28); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.4); } }`); });
+}
+export function bounceStone(mat) { // goes on after limestone(), whose world position it shares
+  return patch(mat, 'bouncestone', (sh) => { sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uTerr; uniform vec4 uTB;').replace('#include <aomap_fragment>', '{ vec3 bN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);\n' + BOUNCE('vLsP', 'bN') + ' }'); });
 }
 
 export const GLASS_GLSL = NOISE + `
