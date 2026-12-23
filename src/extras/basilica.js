@@ -87,7 +87,7 @@ export async function build(ctx) {
       if (b.isEmpty() || Math.abs(c.x) > 4 || Math.abs(c.z - 12) > 14 || b.max.y < 40) continue; shells.push(g); for (const m of g.children.slice()) cut(g, m);
     }
   }
-  const BOXES = [[[-3.36, 0.95, 40.6], [3.36, 9.3, 47.55]], [[-1.53, 0.95, 47.55], [1.53, DOOR.y + DOOR.h0, 48.2]]], EPS = 1e-4; // the room behind the doors, and the doorway
+  const BOXES = [[[-3.42, 0.95, 40.6], [3.42, 9.3, 47.72]], [[-1.53, 0.95, 47.72], [1.53, DOOR.y + DOOR.h0, 48.2]]], EPS = 1e-4; // the room behind the doors, and the doorway
   function cut(g, me) { // remove everything inside the boxes
     const G = me.geometry, A = G.attributes, X = G.index, bb = G.boundingBox.clone().applyMatrix4(me.matrixWorld).applyMatrix4(inv); if (BOXES.every(([LO, HI]) => [0, 1, 2].some((k) => bb.min.getComponent(k) > HI[k] || bb.max.getComponent(k) < LO[k]))) return;
     const n = A.position.count, L = new Float32Array(n * 3), v = new THREE.Vector3(), mx = inv.clone().multiply(me.matrixWorld); for (let i = 0; i < n; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(mx); L[i * 3] = v.x; L[i * 3 + 1] = v.y; L[i * 3 + 2] = v.z; }

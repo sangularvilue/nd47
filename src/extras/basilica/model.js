@@ -326,7 +326,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
     wall(W([-q.w, q.v0], [q.w, q.v0]), 9.5, { notch: [{ s: q.w, w: 3.2, S: 4.4, H: 1.3 }] }); // and the wall of the doors: a wide pointed frame of dark wood
     const dw = W([q.w, q.v1], [-q.w, q.v1]); wall(dw, 9.5, { notch: [{ s: q.w, w: DOOR.hw * 2 + 0.06, S: DOOR.spring, H: DOOR.rise + 0.05 }] });
     b.add(dw.sweepArch(q.w, DOOR.hw, DOOR.spring, DOOR.rise, [[-0.12, 0], [0.1, 0], [0.1, -0.05], [0.14, -0.07], [0.17, -0.12], [0.13, -0.15], [0.19, -0.17], [0.22, -0.22], [0.17, -0.26], [0.2, -0.29], [0.18, -0.34], [0.1, -0.37], [0.0, -0.38]], 0, F, 14), { ...M.darkv, c: [0.055, 0.026, 0.016] }); b.add(box(3.0, 0.05, 0.2), M.brass, T(0, F + 0.02, 47.72));
-    for (const u of sides) for (let i = 0; i < 2; i++) b.add(box(0.34, 0.05, 0.1), M.brass, T(u * 2.1, F + 0.003, 45 + i * 1.6)); // floor registers
+    for (const u of sides) for (let i = 0; i < 2; i++) { const z = 45 + i * 1.6; b.add(box(0.36, 0.008, 0.14), M.iron, T(u * 2.1, F, z)); for (let k = 0; k < 9; k++) b.add(box(0.014, 0.004, 0.10), M.brass, T(u * 2.1 - 0.144 + k * 0.036, F + 0.004, z)); } // floor registers: grilles let into the slate
     for (const [u, z] of [[-1.55, 42.55], [1.55, 42.55]]) b.add(box(0.12, 5.2, 0.6), M.wall, T(u * 1.06, F + 2.6, z)); // the depth of the arch, clear of the wall's face
     lamps.push([0, 7.0, 44.2, 1.3, 0.5]);
     // the font, just inside
