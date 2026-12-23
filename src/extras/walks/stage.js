@@ -14,6 +14,6 @@ export async function setup(ctx, { loadGround, GroundMaps, setGround, groundMate
     out.chains = chains(data, {}); out.squares = data.areas;
   }
   const maps = out.maps = new GroundMaps(data, kit); setGround(kit, maps); const gm = groundMaterial({ lite }), land = terrainTiles(gm); installMaterial(gm, null); scene.add(land);
-  out.finish = (mat) => { if (mat) installMaterial(mat, null); if (!q.has('nograss')) { const g = buildGrass(scene, maps, lite ? 'lite' : 'ultra'); g.mesh.traverse((o) => { if (o.material) installMaterial(o.material, null); }); out.update = () => { g.update(ctx.camera); land.userData.update(ctx.camera.position); }; } else out.update = () => land.userData.update(ctx.camera.position); };
+  out.finish = (mat) => { for (const m of mat || []) installMaterial(m, null); if (!q.has('nograss')) { const g = buildGrass(scene, maps, lite ? 'lite' : 'ultra'); g.mesh.traverse((o) => { if (o.material) installMaterial(o.material, null); }); out.update = () => { g.update(ctx.camera); land.userData.update(ctx.camera.position); }; } else out.update = () => land.userData.update(ctx.camera.position); };
   return out;
 }

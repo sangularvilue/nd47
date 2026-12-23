@@ -76,14 +76,10 @@ def wander(x, y, a, L, w, depth=0):
         if depth < 2 and rng.random() < .035: wander(x, y, a + rng.choice([-1, 1]) * rng.uniform(.6, 1.3), L * rng.uniform(.15, .4), w * .6, depth + 1)
 for _ in range(11): wander(rng.uniform(0, M), rng.uniform(0, M), rng.uniform(0, 6.28), rng.uniform(300, 1300), rng.uniform(1.4, 3.4))
 stain = np.zeros((M, M), np.float32)
-def leaf(kind, n=120):
-    im = Image.new('L', (n, n), 0); q = ImageDraw.Draw(im); th = np.linspace(0, 2 * np.pi, 90, endpoint=False)
-    if kind == 0: r = .55 + .33 * np.cos(5 * th) + .10 * np.cos(15 * th) + rng.normal(0, .015, 90)      # maple
-    elif kind == 1: r = (.36 + .56 * np.abs(np.cos(th)) ** 1.4) * (1 + .20 * np.cos(9 * th))              # oak
-    else: r = .32 + .55 * np.abs(np.cos(th)) ** 1.8                                                         # elm, ash
-    q.polygon([(n / 2 + n * .46 * a * np.cos(b), n / 2 + n * .46 * a * np.sin(b)) for a, b in zip(r, th)], fill=255); q.line([n / 2, n / 2, n * .97, n / 2], fill=255, width=2); return im
-for _ in range(330):
-    sz = int(rng.uniform(16, 40)); im = leaf(rng.integers(0, 3)).rotate(rng.uniform(0, 360)).resize((sz, sz), Image.LANCZOS).filter(ImageFilter.GaussianBlur(rng.uniform(.4, 1.4))); a = np.asarray(im, np.float32) / 255; edge = np.clip(a - gaussian_filter(a, 2.5) * .8, 0, 1); a = (a * .55 + edge * .9) * rng.uniform(.15, 1) ** 1.5
+LF = np.asarray(Image.open(OUT + '/leaves.webp').getchannel('A'))  # run bake_leaves.py first: the prints are of the same leaves
+def leaf(kind): r, d = divmod(int(kind), 4); return Image.fromarray(LF[r * 256:r * 256 + 256, d * 256:d * 256 + 256])
+for _ in range(420):  # a leaf that lay there wet leaves a dark rim and a paler middle, half of it washed away
+    sz = int(rng.uniform(14, 30)); im = leaf(rng.integers(0, 16)).rotate(rng.uniform(0, 360)).resize((sz, sz), Image.LANCZOS); a = np.asarray(im, np.float32) / 255; edge = np.clip(a - gaussian_filter(a, 1.5) * .75, 0, 1); part = np.clip(gaussian_filter(rng.standard_normal((sz, sz)), 4) * 14 + .75, 0, 1); a = (a * .5 + edge * .9) * part * rng.uniform(.2, 1)
     ix, iy = np.ix_((np.arange(sz) + rng.integers(0, M)) % M, (np.arange(sz) + rng.integers(0, M)) % M); stain[ix, iy] = np.maximum(stain[ix, iy], a)
 spots = np.zeros((M, M), np.float32)
 for i in range(420):
