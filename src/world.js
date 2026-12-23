@@ -8,7 +8,7 @@ import { buildTrees } from './foliage.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
 import { OPEN, openRect, uSnap } from './windows.js';
 import { brickSkin as wallBrick } from './extras/walls.js';
-import { brickSkin, roofSkin, plainGlass } from './masonry.js';
+import { roofSkin, plainGlass } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
 import { doorCut } from './library.js';
