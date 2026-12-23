@@ -4,14 +4,14 @@
 //   no dark bands between them, window casings in the tan of the sashes instead of black, worn treads on the iron side stairs. LaFortune: the notch in two corner pilasters filled.
 import * as THREE from 'three';
 
-const MAROON = [0.100, 0.050, 0.040], CASING = [0.275, 0.215, 0.175], IRON = [0.034, 0.033, 0.032], TREAD = [0.150, 0.145, 0.138], CAST = [0.060, 0.058, 0.056], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
+const MAROON = [0.100, 0.050, 0.040], CASING = [0.275, 0.215, 0.175], IRON = [0.034, 0.033, 0.032], TREAD = [0.190, 0.184, 0.175], CAST = [0.075, 0.073, 0.070], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
 const near3 = (v, o, r, g, b) => Math.abs(v[o] - r) < 3 && Math.abs(v[o + 1] - g) < 3 && Math.abs(v[o + 2] - b) < 3;
 const place = (m, v) => { const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535; return (i) => [m.lo[0] + s[i * 10] * k, m.lo[1] + s[i * 10 + 1] * k, -(m.lo[2] + s[i * 10 + 2] * k)]; }; // plan x, height, plan y
 
 // --- black paint reflects about 3 %; the bake has 0.5 %, which turns every rail and stair in the shade into a hole
 export function ironOut(m, v) { if (m.c !== 'plain') return; const c = enc(IRON); for (let o = 16; o < v.length; o += 20) if (v[o] < 14 && v[o + 1] < 14 && v[o + 2] < 14) v.set(c, o); }
 
-const ODD = [[-10.7, -5.9, 16.9, 21.1, -11.6, -10.5], [17.2, 21.9, 16.9, 21.1, -32.1, -31.0], [43.2, 47.9, 16.9, 21.1, -9.3, -8.2], [10.5, 28.6, 9.0, 9.9, -36, -28]]; // the big twin windows, the porch. The hoods over the side doors go too: they cut through the stone surround
+const ODD = [[-10.6, -5.9, 7.0, 10.8, -12.6, -11.3], [43.6, 47.6, 7.0, 10.8, -10.2, -9.1], [-10.7, -5.9, 16.9, 21.1, -11.6, -10.5], [17.2, 21.9, 16.9, 21.1, -32.1, -31.0], [43.2, 47.9, 16.9, 21.1, -9.3, -8.2], [10.5, 28.6, 9.0, 9.9, -36, -28]]; // what stays of the baked ones: the arched brackets of the side doors, the big twin windows, the porch
 const inside = (b, p) => p[0] > b[0] && p[0] < b[1] && p[1] > b[2] && p[1] < b[3] && p[2] > b[4] && p[2] < b[5];
 const band = (p) => (Math.abs(p[1] - 7.6) < 0.25 || Math.abs(p[1] - 12.5) < 0.25 || Math.abs(p[1] - 17.2) < 0.25) && p[0] > 3 && p[0] < 36 && Math.abs(p[2] + 28.6) < 1.1;
 const STAIR = [[-10.4, -6.0, -17.8, -9.6], [43.6, 47.8, -16.2, -8.9]]; // the iron flights to the side doors

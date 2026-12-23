@@ -62,7 +62,7 @@ function pinnacle(M, x, z, y0, y1, r, lod, n = 8) {
 
 // the sloped stones where the buttresses step back: a rolled nose along the lower edge and a round roll up each side instead of knife edges
 function caps(S, lod) {
-  const q = lod ? 5 : 9, m = o(mulc(COPE, 0.95)); for (const [z1, y0, z0, y1, low] of [[5.62, 31.58, 4.97, 32.575], [6.77, 11.58, 6.02, 12.72, 1]]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const turn of [0, 1]) {
+  const q = lod ? 5 : 9, m = o([0.42, 0.34, 0.235]); for (const [z1, y0, z0, y1, low] of [[5.62, 31.58, 4.97, 32.575], [6.77, 11.58, 6.02, 12.72, 1]]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const turn of [0, 1]) {
     if (low && sz < 0) continue; const P = (x, y, z) => (turn ? [sx * z, y, VC + sz * x] : [sx * x, y, VC + sz * z]), a = 3.31, b = 4.34, e = 0.045;
     S.tube([P(a, y0, z0 - 0.1), P(a, y0, z0), P(a, y0, z1 - e), P(a + e * 0.3, y0, z1 - e * 0.3), P(a + e, y0, z1), P(b - e, y0, z1), P(b - e * 0.3, y0, z1 - e * 0.3), P(b, y0, z1 - e), P(b, y0, z0), P(b, y0, z0 - 0.1)], [0.004, 0.074, 0.074, 0.074, 0.074, 0.074, 0.074, 0.074, 0.074, 0.004], m, q);
     for (const x of [a + 0.02, b - 0.02]) S.tube([P(x, y0 + 0.03, z1 - 0.01), P(x, y0 + 0.09, z1 - 0.03), P(x, y1, z0), P(x, y1 + 0.06, z0 - 0.04)], [0.045, 0.045, 0.045, 0.004], m, q);
