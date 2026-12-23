@@ -150,7 +150,7 @@ export async function build(ctx) {
   addM(rig, steel); addM(pod, M(new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.42, metalness: 0.6, vertexColors: true, side: THREE.DoubleSide }))); addM(lampF, glow(0xf4f6ff, 7), false);
   const sites = [], eyeP = new THREE.Vector3();
   // ---- the outer wall in its materials. Brick: tan, orange and buff with dark ones between, pale thin joints
-  const MIX = { tint: [[0.427, 0.286, 0.181, 0.34], [0.5, 0.316, 0.175, 0.2], [0.447, 0.343, 0.238, 0.25], [0.554, 0.443, 0.311, 0.17], [0.254, 0.18, 0.125, 0.04]], mortar: [0.42, 0.37, 0.29], jitter: 0.06, hue: 0.05, header: 0 };
+  const MIX = 'south'; // the campus blend of the halls from the 1930s on
   if (stage) await loadWalls(ctx.renderer, new URL('../../assets/', import.meta.url).href, lite, quality);
   {
     const wall = (o, x = {}) => M(wallSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...x }), { grade: 1.6, ...o })), bk = 1.6, uv = (m) => { m.u = m.u.map((v) => v / bk); return m; };
