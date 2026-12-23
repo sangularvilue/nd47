@@ -7,6 +7,7 @@ import { TER } from './terrain.js';
 import { brickSkin, roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
+import { carve } from './extras/doors/basilica_carve.js';
 
 const DIR = 'assets/godquad/';
 const TH = 0.0412241, A0 = [19.4, -28.5], CS = Math.cos(TH), SN = Math.sin(TH), REG = [-128, -125, 168, 290];
@@ -67,12 +68,13 @@ export async function prepareGodQuad(data) {
 
 async function loadPack(name) {
   const buf = await (await fetch(DIR + name)).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
-  return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), b: new Uint8Array(buf, 4 + n) };
+  return { name, ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), b: new Uint8Array(buf, 4 + n) };
 }
-function geometry(p, m) {
-  const v = new Uint8Array(m.n * 20), ix = new Uint8Array(m.i * 4);
+function geometry(p, m, edit = null) {
+  const v = new Uint8Array(m.n * 20); let ix = new Uint8Array(m.i * 4);
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
+  if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null; ix = new Uint8Array(k.slice().buffer); }
   // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
   const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(m.n * 4), nor = new Uint32Array(m.n), col = new Uint32Array(m.n), pw = new Uint32Array(pos.buffer);
   for (let i = 0; i < m.n; i++) { pw[i * 2] = w[i * 5]; pw[i * 2 + 1] = w[i * 5 + 1]; nor[i] = w[i * 5 + 2]; col[i] = w[i * 5 + 4]; }
@@ -157,12 +159,13 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     installMaterial(m, csm); return m;
   };
   const matOf = (c) => mats[c] || (mats[c] = mk(c));
-  const root = new THREE.Group(); root.name = 'godquad'; scene.add(root);
+  const root = new THREE.Group(); root.name = 'godquad'; root.userData.matOf = matOf; scene.add(root);
   const build = async (p, list, { cast = true } = {}) => {
     const g = new THREE.Group(); let t0 = performance.now();
     for (const m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
-      const me = new THREE.Mesh(geometry(p, m), await matOf(m.c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me);
+      const geo = geometry(p, m, p.name.startsWith('Basilica2') ? carve : null); if (!geo) continue;
+      const me = new THREE.Mesh(geo, await matOf(m.c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me);
       if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     }
     root.add(g); return g;
