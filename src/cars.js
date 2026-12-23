@@ -7,6 +7,7 @@ import { patch } from './materials.js';
 const DIR = 'assets/cars/';
 // [colour, weight, flake]: what stands in a Midwestern car park
 const PAINT = [['#e4e5e3', 23, 0.05], ['#0b0c0e', 19, 0.25], ['#4a4e53', 17, 0.5], ['#a3a7aa', 14, 0.65], ['#14223f', 8, 0.35], ['#5e0f12', 8, 0.3], ['#234669', 4, 0.45], ['#7e7663', 3, 0.5], ['#1f3527', 2, 0.35], ['#7c3410', 1, 0.4], ['#c8c2b2', 1, 0.3]];
+const PALE = new Set(['#e4e5e3', '#a3a7aa', '#c8c2b2', '#7e7663']); // never two of these side by side
 const KINDS = [['suv', 27], ['sedan', 20], ['pickup', 15], ['minivan', 11], ['hatchback', 9], ['wagon', 7], ['compact', 5], ['coupe', 4]];
 const pick = (r, list) => { let v = r * list.reduce((s, q) => s + q[1], 0); for (const q of list) if ((v -= q[1]) <= 0) return q; return list[0]; };
 
@@ -73,7 +74,7 @@ export function buildCars(cars, scene, models, { lod = [24, 80], cap = 60, shado
   const near = new Map(), jump = (r, k) => (r + k * 0.6180339) % 1; // no twins in neighbouring bays: neither the same model nor the same colour
   const choose = (x, y, r0, r1) => {
     const gx = Math.round(x / 7), gy = Math.round(y / 7), by = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get((gx + a) + ',' + (gy + b)) || []) if (Math.hypot(o.x - x, o.y - y) < 6.6) by.push(o);
-    let k, col; for (let t = 0; t < 14; t++) { k = pick(jump(r1, t), kinds)[0]; if (!by.some((o) => o.k === k)) break; } for (let t = 0; t < 14; t++) { col = pick(jump(r0, t), PAINT); if (!by.some((o) => o.col === col)) break; }
+    let k, col; for (let t = 0; t < 14; t++) { k = pick(jump(r1, t), kinds)[0]; if (!by.some((o) => o.k === k)) break; } for (let t = 0; t < 14; t++) { col = pick(jump(r0, t), PAINT); if (!by.some((o) => o.col === col || (PALE.has(o.col[0]) && PALE.has(col[0]) && Math.hypot(o.x - x, o.y - y) < 3.4))) break; }
     const c = gx + ',' + gy; if (!near.has(c)) near.set(c, []); near.get(c).push({ x, y, k, col }); return [k, col]; };
   const all = cars.map(([x, y, h, r0, r1], i) => {
     const g = TER.h(x, y); n.set(TER.h(x - 1, y) - TER.h(x + 1, y), 2, TER.h(x, y + 1) - TER.h(x, y - 1)).normalize(); // sit on the slope

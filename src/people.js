@@ -22,10 +22,23 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const wet = (x, y, m) => pools.some(({ o, b }) => { if (x < b[0] - m || y < b[1] - m || x > b[2] + m || y > b[3] + m) return false; if (inPoly([x, y], o)) return true; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const ex = o[i][0] - o[j][0], ey = o[i][1] - o[j][1], t = Math.max(0, Math.min(1, ((x - o[j][0]) * ex + (y - o[j][1]) * ey) / (ex * ex + ey * ey || 1))); if (Math.hypot(x - o[j][0] - ex * t, y - o[j][1] - ey * t) < m) return true; } return false; }); // pools have a stone rim
   const keep = opts.keep || [], lone = (x, y, r) => keep.every((k) => Math.hypot(k[0] - x, k[1] - y) > r);
   const free = (x, y, r = 0.7) => lone(x, y, 1.6 + r) && !wet(x, y, 1.8 + r) && !tree(x, y, r) && !inside(x, y) && !inside(x + r, y) && !inside(x - r, y) && !inside(x, y + r) && !inside(x, y - r);
+  const lanes = new Map(); for (const r of data.roads) if (r.w >= 1.8) for (let i = 0; i + 1 < r.p.length; i++) { const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], s = [ax, ay, bx - ax, by - ay, r.w / 2], len = Math.hypot(s[2], s[3]), seen = new Set(); for (let t = 0, n = Math.ceil(len / 5) || 1; t <= n; t++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (Math.floor((ax + s[2] * t / n) / 10) + a) + ',' + (Math.floor((ay + s[3] * t / n) / 10) + b); if (seen.has(k)) continue; seen.add(k); if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(s); } }
+  const onWalk = (x, y, m = 0.45) => (lanes.get(Math.floor(x / 10) + ',' + Math.floor(y / 10)) || []).some(([ax, ay, ex, ey, h]) => { const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - ax - ex * t, y - ay - ey * t) < h + m; }); // nobody stops to talk in the middle of a path
   const face = (x, y, tx, ty) => Math.atan2(tx - x, -(ty - y)); // models face +z, plan north is -z
 
-  function group(x, y, n, { child = 0.12, wide = 1 } = {}) { // a few people talking in a ring
-    const r = (0.32 + n * 0.11) * wide, a0 = rng() * 6.28; for (let k = 0; k < n; k++) { const a = a0 + (k + (rng() - 0.5) * 0.35) / n * 6.283, d = r * (0.9 + rng() * 0.25), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!free(px, py, 0.4)) continue; const u = rng(); people.push({ x: px, y: py, h: n < 2 ? rng() * 6.28 : face(px, py, x, y) + (rng() - 0.5) * 0.28, act: n < 2 ? (u < 0.45 ? 'phone' : u < 0.7 ? 'drink' : 'idle') : k === 0 ? 'talk' : u < 0.42 ? 'listen' : u < 0.62 ? 'talk' : u < 0.82 ? 'drink' : 'idle', role: n > 1 && rng() < child ? 'child' : '' }); }
+  // People who have stopped to talk: a pair stands at an angle, three or more make a loose open arc with uneven gaps, bigger parties break
+  // into two conversations, and now and then somebody hangs back.
+  const stand = (x, y, h, act, role = '') => { if (free(x, y, 0.35) && !onWalk(x, y) && !people.some((q) => q.knot === knot && Math.hypot(q.x - x, q.y - y) < 0.62)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
+  const manner = () => { const u = rng(); return u < 0.48 ? 'listen' : u < 0.68 ? 'drink' : u < 0.93 ? 'idle' : 'phone'; };
+  function group(x, y, n, { child = 0.12 } = {}) {
+    knot++; if (n < 2) { const u = rng(); stand(x, y, rng() * 6.28, u < 0.4 ? 'phone' : u < 0.6 ? 'drink' : 'idle'); return; }
+    if (n > 4) { const k = 2 + (rng() * (n - 3) | 0), a = rng() * 6.28, d = 1.25 + rng() * 0.7, id = knot; talk(x + Math.cos(a) * d, y + Math.sin(a) * d, k, child); knot = id; talk(x - Math.cos(a) * d, y - Math.sin(a) * d, n - k, child); return; }
+    talk(x, y, n, child);
+  }
+  function talk(x, y, n, child) {
+    const a0 = rng() * 6.28, back = n > 2 && rng() < 0.3 ? (rng() * n) | 0 : -1, gaps = Array.from({ length: n }, () => 0.75 + rng() * 0.75), open = n < 3 ? 0 : 1 + rng() * 1.5, sum = gaps.reduce((s, g) => s + g, 0) - gaps[0], arc = n === 2 ? 1.9 + rng() * 1.24 : 6.28 - open - 6.28 / (n + 1) * 0.5; // the arc is left open on one side
+    const r0 = n === 2 ? 0.62 + rng() * 0.14 : 0.62 + n * 0.09 + rng() * 0.16, spk = (rng() * n) | 0, pts = []; let a = a0; for (let k = 0; k < n; k++) { if (k) a += arc * gaps[k] / sum; const d = r0 * (0.86 + rng() * 0.3) + (k === back ? 0.45 : 0); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); }
+    pts.forEach(([px, py], k) => { const [sx, sy] = pts[spk], w = k === spk ? 0 : 0.35 + rng() * 0.45, small = k !== spk && rng() < child; stand(px, py, face(px, py, x + (sx - x) * w, y + (sy - y) * w) + (rng() - 0.5) * (k === back ? 1.1 : 0.45), k === spk ? 'talk' : k === back && rng() < 0.4 ? 'phone' : manner(), small ? 'child' : ''); });
   }
   // a tailgate in its own frame: +u along the row, +v away from the aisle; about 7 x 5 m
   function tailgate(cx, cy, ang, lawn) {
@@ -60,9 +73,10 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     if (a.t !== 'grass' && a.t !== 'plaza') continue; const c = centroid(a.o), d = Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1]) * 0.8), o = obb(a.o); if (!o || d > 900) continue; const irish = a.n === 'Irish Green';
     const at = () => [o.c[0] + o.u[0] * (rng() - 0.5) * 2 * o.hu + o.v[0] * (rng() - 0.5) * 2 * o.hv, o.c[1] + o.u[1] * (rng() - 0.5) * 2 * o.hu + o.v[1] * (rng() - 0.5) * 2 * o.hv];
     if (irish) for (let k = 0, n = o.A / 260; k < n; k++) { const p = at(), an = Math.atan2(o.u[1], o.u[0]) + (rng() - 0.5) * 0.5 + (rng() < 0.5 ? Math.PI : 0); if (![[5, 0], [-5, 0], [0, 5], [0, -5]].every(([q, r]) => inPoly([p[0] + q, p[1] + r], a.o, a.hl || [])) || !free(...p, 4) || !clear(...p, 5.2)) continue; taken.push([...p, 5.2]); tailgate(p[0], p[1], an, true); }
-    // knots of two to six people with open lawn between them; paved squares fill more tightly
-    const paved = a.t === 'plaza', gap = paved ? 3.6 : irish || d < 160 ? 7.5 : 11, n = Math.min(300, o.A / (paved ? (d < 160 ? 26 : 90) : irish ? 90 : d < 160 ? 55 : d < 350 ? 260 : 900)) * D;
-    for (let k = 0; k < n; k++) { const p = at(), size = [2, 2, 3, 3, 3, 4, 4, 5, 6][(rng() * 9) | 0], R = 0.32 + size * 0.11; if (!inPoly(p, a.o, a.hl || []) || !free(...p, R + 0.7) || !clear(...p, gap - 1)) continue; taken.push([...p, 1]); group(p[0], p[1], size); }
+    // parties of every size with uneven room between them: the crowd thickens and thins across a lawn instead of filling it like a grid
+    const paved = a.t === 'plaza', n = Math.min(360, o.A / (paved ? (d < 160 ? 20 : 70) : irish ? 60 : d < 160 ? 38 : d < 350 ? 170 : 600)) * D;
+    for (let k = 0; k < n; k++) { const p = at(), busy = 0.5 + 0.28 * Math.sin(p[0] * 0.13 + 1.7 * Math.sin(p[1] * 0.071)) + 0.28 * Math.sin(p[1] * 0.17 + 1.3 * Math.sin(p[0] * 0.053) + 2); if (rng() > busy * 1.25) continue;
+      const size = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6][(rng() * 12) | 0], R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6, gap = R + (paved ? 0.9 : 1.6) + rng() * rng() * (paved ? 4 : d < 160 ? 8 : 12); if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.4 + R * 0.6) || !clear(...p, gap)) continue; taken.push([...p, R]); group(p[0], p[1], size); }
   }
 
   // ---- walkers: a graph of the mapped footpaths, joined where they share points
@@ -72,7 +86,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const onward = (w) => { const n = w.fwd ? w.e.B : w.e.A; let best = null, bs = -1e9; for (const e of n.e) { if (e === w.e) continue; const f = e.A === n, o = f ? e.B : e.A, c = ((o.x - n.x) * w.ux + (o.y - n.y) * w.uy) / e.len, s = c + Math.random() * 0.9 + e.w * 0.05; if (c > -0.75 && s > bs) { bs = s; best = [e, f]; } } if (best) { [w.e, w.fwd] = best; } else w.fwd = !w.fwd; aim(w); };
   for (const e of edges) {
     const x = (e.A.x + e.B.x) / 2, y = (e.A.y + e.B.y) / 2; if (x < -1900 || x > 1100 || y > 1000 || y < -1150) continue; const d = Math.min(dS(x, y), Math.hypot(x - Q[0], y - Q[1]) + 60), n = Math.floor(e.len * (d < 330 ? 1 / 9 : d < 800 ? 1 / 26 : 1 / 75) * Math.min(1.4, e.w / 3) * D + rng());
-    for (let k = 0; k < n; k++) { const fwd = rng() < 0.5, s = rng() * e.len, size = e.w < 2.4 ? 1 : rng() < 0.4 ? 1 : rng() < 0.75 ? 2 : 3, speed = 1.05 + rng() * 0.45, w = { e, fwd, lane: 0.25 + rng() * 0.6, speed, turn: 0 }; aim(w);
+    for (let k = 0; k < n; k++) { const fwd = rng() < 0.5, s = rng() * e.len, size = e.w < 2.4 ? 1 : rng() < 0.42 ? 1 : rng() < 0.84 ? 2 : 3, speed = 1.05 + rng() * 0.45, w = { e, fwd, lane: 0.25 + rng() * 0.6, speed, turn: 0 }; aim(w);
       const P = { x: w.ax + w.ux * s + w.uy * w.off, y: w.ay + w.uy * s - w.ux * w.off, h: Math.atan2(w.ux, -w.uy), w, act: 'walk', role: '' }; people.push(P); walkers.push(P);
       for (let j = 1; j < size; j++) { const F = { x: P.x, y: P.y, h: P.h, act: 'walk', role: rng() < 0.16 ? 'child' : '', w: { lead: P, speed, side: (j === 1 ? -1 : 1) * (0.72 + rng() * 0.12), back: (rng() - 0.5) * 0.35 } }; people.push(F); walkers.push(F); } }
   }
@@ -80,7 +94,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   for (const p of data.props) if (p.k === 'gate' && dS(p.x, p.y) < 260) for (const s of [-1, 1]) { const x = p.x + s * 1.6, y = p.y; if (free(x, y, 0.5)) people.push({ x, y, h: face(x, y, S[0], S[1]) + Math.PI, act: 'idle', role: 'guard' }); }
 
   const parked = buildCars(cars, scene, opts.cars || [], opts.carOpts), gear = buildTailgates(set, scene, opts.gear, opts);
-  const crowd = kit ? makeCrowd(kit, people, scene, opts.crowd) : null, last = [1e9, 0]; let fr = 0; walkers.forEach((P, i) => { P.id = i; });
+  const crowd = kit ? makeCrowd(kit, people, scene, opts.crowd) : null, last = [1e9, 0]; const close = []; let fr = 0; walkers.forEach((P, i) => { P.id = i; });
   // steer towards a point a little ahead on the right-hand side of the walk; bodies turn at a human rate, so corners are rounded
   function step(P, dt, me) {
     const w = P.w; if (w.lead) { const l = w.lead, c = Math.cos(l.h), s = Math.sin(l.h), tx = l.x + c * w.side + s * w.back, ty = l.y + s * w.side - c * w.back, k = Math.min(1, dt * 2.5); P.x += (tx - P.x) * k + s * l.w.speed * dt * (1 - k); P.y += (ty - P.y) * k - c * l.w.speed * dt * (1 - k); let dh = l.h - P.h; dh -= Math.round(dh / 6.2832) * 6.2832; P.h += dh * Math.min(1, dt * 4); return; }
@@ -90,7 +104,11 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     let dh = Math.atan2(tx - P.x, -(ty - P.y)) - P.h; dh -= Math.round(dh / 6.2832) * 6.2832; const m = 1.9 * dt; P.h += Math.max(-m, Math.min(m, dh * Math.min(1, dt * 5))); P.x += Math.sin(P.h) * w.speed * dt; P.y -= Math.cos(P.h) * w.speed * dt;
   }
   function update(dt, cam, me) {
-    dt = Math.min(dt, 0.1); fr++; for (let i = 0; i < walkers.length; i++) { const P = walkers[i], L = P.w.lead || P; if (P.eng) continue; if (cam && P.lod === -1 ? (L.id & 7) === (fr & 7) : true) step(P, cam && P.lod === -1 ? dt * 8 : dt, me); } if (!cam) return;
+    dt = Math.min(dt, 0.1); fr++; for (let i = 0; i < walkers.length; i++) { const P = walkers[i], L = P.w.lead || P; if (P.eng) continue; if (cam && P.lod === -1 ? (L.id & 7) === (fr & 7) : true) step(P, cam && P.lod === -1 ? dt * 8 : dt, me); } if (cam) { // parties near the viewer make room for each other when they meet or overtake
+      close.length = 0; for (const P of walkers) if (!P.w.lead && P.lod >= 0 && P.lod < 2) close.push(P);
+      for (const P of close) for (const O of close) { if (O === P) continue; const dx = O.x - P.x, dy = O.y - P.y, d2 = dx * dx + dy * dy; if (d2 > 4.4) continue; const c = Math.cos(P.h), s = Math.sin(P.h), side = dx * c + dy * s, k = (side > 0 || (side === 0 && O.id > P.id) ? -1 : 1) * (1 - d2 / 4.4) * 0.7 * dt; P.x += c * k; P.y += s * k; }
+    }
+    if (!cam) return;
     parked.update(cam); if (Math.hypot(cam.x - last[0], cam.z - last[1]) > 3) { last[0] = cam.x; last[1] = cam.z; gear.update(cam.x, -cam.z); } crowd?.update(dt, cam);
   }
   return { update, count: people.length, cars: cars.length, tents: set.tents.length, crowd, set, people, edges, aim, carList: cars };
