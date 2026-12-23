@@ -77,12 +77,25 @@ void surface(vec3 n) {
     kAlb = mix(kAlb, gold * (0.7 + 0.4 * b), s); kMetal = s * 0.8; kRough = mix(0.72, 0.38, s);
     if (vT.b > 0.5) { // one angel to each half web, six different ones in turn
       bool wide = lq > lr; float sd = u.x > 0.0 ? 1.0 : -1.0; int v = int(mod(floor((vT.b - 0.5) * 10.0) * 2.0 + (sd > 0.0 ? 1.0 : 0.0), 6.0)), i = v < 2 ? v : v + 8; bool fly = v < 2; vec2 sz = fly ? (wide ? vec2(1.75, 1.27) : vec2(1.55, 1.13)) : vec2(1.62, 1.62), ce = wide ? vec2(1.75, lr * 0.70) : vec2(0.92, lr * 0.70), a = (u - vec2(ce.x * sd, ce.y)) / sz, da = dFdx(u) / sz, db = dFdy(u) / sz;
-      figure(i, vec2(a.x, -a.y) + 0.5, vec2(da.x, -da.y), vec2(db.x, -db.y), fly && (v == 1) != (sd > 0.0) ? -1.0 : 1.0); }
+      if (!fly && wide) figure(i, vec2(a.y, -a.x * sd) + 0.5, vec2(da.y, -da.x * sd), vec2(db.y, -db.x * sd), 1.0); // heads towards the ridge
+      else figure(i, vec2(a.x, -a.y) + 0.5, vec2(da.x, -da.y), vec2(db.x, -db.y), fly && (v == 1) != (sd > 0.0) ? -1.0 : 1.0); }
     if (e < 0.14 && u.y > 0.3) { float g = max(aa(abs(e - 0.125) - 0.012), aa(e - 0.045)); kAlb = mix(vec3(0.05, 0.055, 0.075), gold, g); kMetal = g * 0.8; kRough = mix(0.7, 0.4, g); }
   } else if (k == 20.0) { // the crossing: gold, with seated figures on clouds
     vec2 u = vQ; float lr = vT.r * 10.0, lq = vT.g * 10.0, e = (1.0 - vS.w / 255.0) * u.y * lq / lr, sd = u.x > 0.0 ? 1.0 : -1.0; leafed(u); bool wide = lq > lr; vec2 sz = vec2(2.5), ce = vec2(lq * 0.36, lr * 0.75), a = (vec2(u.x * sd, u.y) - ce) / sz; a = vec2(a.x, -a.y) + 0.5; vec2 da = dFdx(u) / sz, db = dFdy(u) / sz;
     figure(6 + (sd > 0.0 ? 0 : 1) + (wide ? 2 : 0), a, vec2(da.x * sd, -da.y), vec2(db.x * sd, -db.y), 1.0);
     if (e < 0.30) { float t = abs(fract(u.y * 7.0) - 0.5) * 2.0, g = aa(e - 0.12 - 0.05 * t); kAlb = mix(kAlb, vec3(0.40, 0.21, 0.05), g * 0.8); if (e < 0.075) { kAlb = vec3(0.80, 0.73, 0.58); kMetal = 0.0; } }
+  } else if (k == 23.0) { // the rear chapel: grey stencilled medallions on pale plaster, small gold crosses between them
+    float t = p.z < -23.4 ? atan(p.x, -p.z - 23.4) * 4.6 : abs(n.z) > 0.8 ? p.x : sign(p.x) * (7.2257 + p.z + 23.4), y = p.y, m = fb(p * 1.3);
+    if (y < 2.1) { boards(p, t, m); kAlb *= 0.45; } else {
+      vec2 q = vec2(t / 0.80, y / 0.86); vec2 c = fract(q) - 0.5, c2 = fract(q + 0.5) - 0.5; float d = min(foil(c * 0.86), max(length(c * vec2(1.0, 0.72)) - 0.26, -(abs(abs(c.x) - 0.15) - 0.02))), g = min(max(abs(c2.x) - 0.022, abs(c2.y) - 0.15), max(abs(c2.y) - 0.022, abs(c2.x) - 0.15)); g = min(g, length(vec2(abs(abs(c2.x) - abs(c2.y)), 0.0) + max(abs(c2.x), abs(c2.y)) - 0.045) - 0.03);
+      kAlb = mix(kAlb * (0.92 + 0.12 * m), vec3(0.43, 0.41, 0.375), aa(d) * 0.85); float s = aa(g); kAlb = mix(kAlb, vec3(0.72, 0.49, 0.17), s); kMetal = s * 0.5; kH = n3(p * 21.0) * 0.0005; }
+  } else if (k == 24.0) { // the rear chapel's ceiling: a cross borne by angels in golden light, ringed by groups on clouds
+    vec2 c = vec2(p.x, p.z + 22.1); float r = length(c * vec2(1.0, 0.72)), an = atan(c.y, c.x), ry = fb(vec3(an * 9.0, r * 0.5, 2.0)), rf = fb(vec3(cos(an) * 14.0, sin(an) * 14.0, r * 0.35)), l = smoothstep(4.6, 0.5, r + (rf - 0.5) * 1.6), cl = fb(vec3(c * vec2(1.1, 1.1), 7.0) + fb(vec3(c * 1.7, 1.0)) * 1.2);
+    kAlb = mix(vec3(0.36, 0.215, 0.075), vec3(0.80, 0.56, 0.21), l); kAlb = mix(kAlb, vec3(0.95, 0.88, 0.70), smoothstep(2.1, 0.4, r + (rf - 0.5) * 0.9)); kAlb *= 0.72 + 0.56 * rf; float rim = smoothstep(2.6, 0.2, vQ.y + (cl - 0.5) * 3.0); kAlb = mix(kAlb, mix(vec3(0.20, 0.145, 0.085), vec3(0.62, 0.50, 0.32), smoothstep(0.36, 0.66, cl)), rim * 0.85);
+    vec2 du = dFdx(vQ), dv = dFdy(vQ); { float w = 1.25, x = vQ.x + 0.5, i = floor(x / w); figure(10 + int(mod(i * 3.0, 4.0)), vec2(fract(x / w), (vQ.y - 1.95) / 1.25), du / 1.25, dv / 1.25, 1.0); }
+    { float w = 1.9, i = floor(vQ.x / w); figure(6 + int(mod(i * 3.0 + floor(i / 4.0), 4.0)), vec2((fract(vQ.x / w) - 0.5) * w / 1.8 + 0.5, (vQ.y - 0.12) / 1.8), du / 1.8, dv / 1.8, mod(floor(i / 4.0), 2.0) < 1.0 ? 1.0 : -1.0); }
+    vec2 dx = dFdx(c), dy = dFdy(c); for (int i = 0; i < 2; i++) { float sg = i == 0 ? 1.0 : -1.0; vec2 a = (c - vec2(-sg * 0.82, -0.35)) / vec2(1.45, 1.05) + 0.5; figure(i, a, dx / vec2(1.45, 1.05), dy / vec2(1.45, 1.05), 1.0); }
+    vec2 e = mat2(0.985, 0.174, -0.174, 0.985) * c; float b = min(max(abs(e.x) - 0.10, abs(e.y) - 1.25), max(abs(e.y - 0.55) - 0.10, abs(e.x) - 0.62)); kAlb = mix(kAlb, vec3(0.20, 0.085, 0.03) * (0.7 + 0.6 * fb(vec3(e * 9.0, 3.0))), aa(b)); kMetal = 0.0;
   } else if (k == 21.0) { // nave wall over the arches: figures in gilded spandrels, a patterned band, and gold round the small lancets
     float t = vQ.x - 0.5, a = vT.r * 10.0 - abs(t), y = p.y, sd = t > 0.0 ? 1.0 : -1.0; leafed(vec2(t, y));
     if (y < 11.98) { vec2 sz = vec2(1.5), c = (vec2(a, y) - vec2(0.98, 11.02)) / sz + 0.5, da = vec2(-sd * dFdx(t), dFdx(y)) / sz, db = vec2(-sd * dFdy(t), dFdy(y)) / sz; int i = int(mod(floor(p.z * 0.193) + (sd > 0.0 ? 0.0 : 1.0) + (p.x > 0.0 ? 2.0 : 0.0), 4.0)); figure(6 + i, c, da, db, 1.0); }

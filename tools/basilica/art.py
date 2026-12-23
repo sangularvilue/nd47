@@ -20,7 +20,7 @@ def bbox(im, thr=60, pad=0):
     c, r = np.where(g.mean(0) > 0.25)[0], np.where(g.mean(1) > 0.15)[0]
     return im[max(0, r[0] - pad):r[-1] + 1 + pad, max(0, c[0] - pad):c[-1] + 1 + pad]
 
-def transmitted(im, gain=1.0, gamma=0.86, sat=1.22):
+def transmitted(im, gain=1.0, gamma=0.86, sat=1.42):
     """a photograph of glass on a light table -> what comes through it: black lead, clean colour"""
     f = np.clip(im.astype(np.float32) / 255 - 0.035, 0, 1) / 0.965
     f = np.power(f, gamma) * gain; l = f @ np.array([0.11, 0.59, 0.30], np.float32)

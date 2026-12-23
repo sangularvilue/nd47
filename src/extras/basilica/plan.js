@@ -19,7 +19,7 @@ export const P = {
 export const DOOR = { hw: 1.47, spring: 5.8, rise: 2.45, u: 1.5, y: 0.93, v: 47.8, h0: 3.55, h1: 3.87 };  // the pointed opening, and where the leaves of extras/doors/basilica_leaf.js hang
 export const RUNNER = { w: 2.9, v0: 42.6, v1: 47.55 };
 export const chapelRing = (s, vc) => [[9.25, vc + 2.85], [12.5, vc + 2.85], [14.3, vc + 1.4], [14.3, vc - 1.4], [12.5, vc - 2.85], [9.25, vc - 2.85]].map(([u, v]) => [s * u, v]);
-export const ladyEnd = (n = 5) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n; return [Math.cos(a) * P.lady.w, P.lady.vc - Math.sin(a) * P.lady.w]; });
+export const ladyEnd = (n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n; return [Math.cos(a) * P.lady.w, P.lady.vc - Math.sin(a) * P.lady.w]; });
 export const apse = (r, n = 5) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * i / n; return [Math.cos(a) * r, P.apV - Math.sin(a) * r]; });
 export const pierSpots = () => {
   const l = [];
@@ -57,7 +57,7 @@ export function segments() {
 // what the camera may look over: pews, altars, the font, chapel furniture. Solid enough to walk round
 export function lowSegments() {
   const L = [], ring = (r) => r.forEach((p, i) => L.push([p, r[(i + 1) % r.length]]));
-  ring(box(-1.9, -27, 1.9, -25.2)); ring(box(-1.7, -7.6, 1.7, -5.2)); ring(box(-1.55, 6.9, 1.55, 8.2)); ring(box(-3.1, 3.3, -2.3, 4.0)); for (const s of [-1, 1]) { ring(box(s * 1.7, 7.5, s * 2.15, 8.0)); ring(box(s * 1.0, -2.8, s * 3.45, 0)); ring(box(s * 2.75, 44.6, s * 3.4, 46.0)); }
+  ring(box(-2.1, -27.4, 2.1, -25.6)); ring(box(-0.65, -21.8, 0.65, -21.05)); ring(box(-1.7, -7.6, 1.7, -5.2)); ring(box(-1.55, 6.9, 1.55, 8.2)); ring(box(-3.1, 3.3, -2.3, 4.0)); for (const s of [-1, 1]) { ring(box(s * 3.1, -23, s * 4.6, -18)); ring(box(s * 0.7, -19.8, s * 2.5, -18.2)); ring(box(s * 1.7, 7.5, s * 2.15, 8.0)); ring(box(s * 1.0, -2.8, s * 3.45, 0)); ring(box(s * 2.75, 44.6, s * 3.4, 46.0)); }
   ring(Array.from({ length: 8 }, (_, i) => [-3.45 + Math.sin(i * Math.PI / 4) * 0.6, 40.4 + Math.cos(i * Math.PI / 4) * 0.6])); // the font, beside the way in
   for (const s of [-1, 1]) { ring(box(s * 1.31, 18.7, s * 4.27, 35.9)); ring(box(s * 6.9, 18.7, s * 9.2, 35.9)); ring(box(s * 7, 7.35, s * 13.1, 11.35)); ring(box(s * 7, 12.55, s * 13.1, 16.55)); let run = []; for (const [u, v, l] of PEWS) if (l === 4.26 && u * s > 0) { if (run.length && v - run[run.length - 1] > 1.5) { ring(box(s * 4.2, run[0] - 0.35, s * 5.58, run[run.length - 1] + 0.4)); run = []; } run.push(v); } ring(box(s * 4.2, run[0] - 0.35, s * 5.58, run[run.length - 1] + 0.4)); }
   return L.map(([a, b]) => [fromUV(...a), fromUV(...b)]);

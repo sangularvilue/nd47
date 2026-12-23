@@ -12,7 +12,7 @@ import { loadDoorTextures } from './doors/materials.js';
 import { installMaterial } from '../materials.js';
 
 const DIR = new URL('../../assets/basilica/', import.meta.url).href;
-const EXPOSURE = 1.5; // of the film curve, for eyes used to the dim nave
+const EXPOSURE = 1.65; // of the film curve, for eyes used to the dim nave
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 export async function build(ctx) {
