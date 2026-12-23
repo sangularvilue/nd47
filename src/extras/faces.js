@@ -45,7 +45,7 @@ const VERT = `
       float lt = aK.w < 99.5 ? aK.w / 99.0 : 0.0, lb = aK.w > 99.5 && aK.w < 199.5 ? (aK.w - 100.0) / 99.0 : 0.0, sq = 0.05 + 0.1 * fH(s * 3.0);
       float la = lt * (b * 0.62 + sq - g.y * 0.55) - lb * (b * 0.1 + sq * 0.6 + g.y * 0.3); if (lt + lb > 0.0) { mat3 R = fRx(la); p = c + R * (p - c); n = R * n; }
       if (aK.x < 1.5) {
-        vFace.y = aK.w > 199.5 && aK.w < 240.0 ? 1.0 : 0.0;
+        vFace.y = aK.w > 199.5 && aK.w < 240.0 ? 1.0 : -lt * b; // below zero: a lid coming down
         float talk = iA.x == uTalk.x || iA.x == uTalk.y ? 1.0 : 0.0, laugh = iA.x == uTalk.z ? 1.0 : 0.0, tt = uT * 1.0 + s * 90.0;
         float open = talk * max(0.0, 0.035 + 0.05 * sin(tt * 13.1) * sin(tt * 4.7 + 1.0) + 0.03 * sin(tt * 21.0)) * smoothstep(-0.35, 0.1, sin(tt * 1.3) + 0.5 * sin(tt * 2.9)) + laugh * (0.06 + 0.03 * sin(tt * 17.0));
         float jw = aK.z < 127.5 ? aK.z / 127.0 : 0.0; if (jw > 0.0 && open > 0.0) p = uJaw + fRx(open * jw) * (p - uJaw);
@@ -95,12 +95,12 @@ const HEAD = `
           cc = mix(cc, sk, cwSkinK); cc = mix(cc, fHairCol(cc, seed, mel), smoothstep(0.35, 0.95, cwHair) * (vK.w > 0.5 && card ? 0.0 : 1.0));
           { vec2 t = vec2(abs(vCuv.x - 0.5), vCuv.y); cwOil += smoothstep(0.10, 0.02, t.x) * smoothstep(0.40, 0.34, t.y) * smoothstep(0.17, 0.22, t.y); float lips = 1.0 - smoothstep(0.7, 1.1, length((t - vec2(0.0, 0.408)) / vec2(0.05, 0.015)));
             float grain = dist < 5.0 ? fN(vCuv * 620.0) - 0.5 : 0.0; cwRough = mix(0.62, clamp(0.64 - 0.10 * cwOil - 0.35 * spec - 0.08 * lips + 0.16 * grain, 0.38, 0.8), cwSkinK); }
-          cc *= mix(vec3(1.0), vec3(0.42, 0.34, 0.32), vFace.y); cwRough = mix(cwRough, 0.6, vFace.y); cwThin *= 1.0 - vFace.y;
+          float inM = max(vFace.y, 0.0); cc = mix(cc, uSkin * vec3(0.80, 0.72, 0.70) * tone, clamp(-vFace.y * 1.6, 0.0, 0.9)); cc *= mix(vec3(1.0), vec3(0.42, 0.34, 0.32), inM); cwRough = mix(cwRough, 0.6, inM); cwThin *= 1.0 - inM; // a closed lid shows skin, not the dark fold it was painted with
         }`;
 
 const LIGHTS = `
       #if NUM_DIR_LIGHTS > 0
-      if (cwSkinK + cwHair + cwEye + vFace.y > 0.02) {
+      if (cwSkinK + cwHair + cwEye + max(vFace.y, 0.0) > 0.02) {
         vec3 l = directionalLights[0].direction, V = normalize(vViewPosition), sun = directionalLights[0].color; float nl = dot(normal, l), dist = length(vViewPosition), keep = 1.0 - smoothstep(11.0, 16.0, dist), vis = 0.0, visF = 0.0;
         #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined(CW_FAR) && !defined(FACE_LITE)
           if (keep > 0.0 && receiveShadow) visF = vis = keep * getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, 1.0, directionalLightShadows[0].shadowBias, 1.5, vec4(vLift, 1.0));
@@ -191,7 +191,7 @@ export async function build(ctx) {
   const saved = kit.avatars; let i = 0; for (const P of people) { const n = wanted[i++]; if (saved[n]) P.only = n; }
   // cast one by one so each face lands where it is asked for
   const crowds = people.map((P) => makeCrowd({ ...kit, avatars: { [P.only || all[0]]: saved[P.only || all[0]] } }, [P], ctx.scene, { far: 200, farMax: 50 }));
-  people.forEach((P, k) => { P.hat = Q.has('hats') ? P.hat : 0; P.tone = 0.84 + 0.24 * ((k % 8) * 0.137 + 0.05 + +(Q.get('seed') || 0)) % 1.08; if (P.tone < 0.84) P.tone += 0.24; });
+  people.forEach((P, k) => { P.hat = Q.has('hats') ? +Q.get('hats') || P.hat : 0; P.tone = 0.84 + 0.24 * ((k % 8) * 0.137 + 0.05 + +(Q.get('seed') || 0)) % 1.08; if (P.tone < 0.84) P.tone += 0.24; });
   finalize(ctx.scene, null); kit.uT.value = +(Q.get('t') || 3);
   return { update(dt, cam) { const t = kit.uT.value; for (const c of crowds) { c.update(0.3, cam); } kit.uT.value = t + dt; } };
 }

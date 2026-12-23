@@ -30,7 +30,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
       const L = P.w.lead, beat = L.rate / L.frames, own = (c) => c.fps * P.speed / (c.speed * P.s) / c.frames; let b = null; for (const n of list) { const c = A.anim.clips[n], e = c.speed ? Math.abs(Math.log(own(c) / beat)) : 9; if (!b || e < b[1]) b = [c, e]; }
       if (b[1] < 0.1) { P.clip = b[0]; P.row = b[0].row; P.frames = b[0].frames; P.rate = beat * P.frames; P.phase = (L.phase / L.frames + (rnd() - 0.5) * 0.05 + 1) % 1 * P.frames; }
     }
-    const guard = P.role === 'guard', r = rnd() * (BALD.test(n) ? 0.6 : 1), nohat = /_1[78]$|Delivery|Wood/.test(n) || guard;
+    const guard = P.role === 'guard', r = rnd() * (BALD.test(n) ? 0.6 : 1), nohat = /_1[78]$|_04$|Delivery|Wood/.test(n) || guard;
     P.hat = nohat ? 0 : r < (A.sex === 'f' ? 0.14 : 0.36) ? 1 : r < (A.sex === 'f' ? 0.26 : 0.46) ? 2 : 0; P.prop = P.act === 'phone' ? 3 : P.act === 'drink' ? 4 : 0;
     P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.lod = -1; P.old = -1; P.fade = 1;
   }
