@@ -254,7 +254,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   }
   await tick();
   // ---- floor (tile), with the walks of a church marked in darker bands by the shader
-  b.add(new THREE.PlaneGeometry(36, 80).rotateX(-Math.PI / 2), M.tile, T(0, F, 9.5));
+  b.add(new THREE.PlaneGeometry(36, 78.25).rotateX(-Math.PI / 2), M.tile, T(0, F, 8.625));
   // votive stands at the transept corners and before the Lady Chapel
   const cups = [];
   for (const [u, v, r] of [[-8.6, 7.0, Math.PI / 2], [8.6, 7.0, -Math.PI / 2], [-6.6, -15.0, 0], [6.6, -15.0, 0]]) { const m = T(u, F, v, r); for (let t = 0; t < 4; t++) { b.add(box(1.5, 0.025, 0.14), M.iron, new THREE.Matrix4().multiplyMatrices(m, T(0, 0.72 + t * 0.1, 0.2 - t * 0.15))); for (let i = 0; i < 12; i++) { const q = V(-0.66 + i * 0.12, 0.735 + t * 0.1, 0.2 - t * 0.15).applyMatrix4(m), h = Math.sin(i * 12.9 + t * 78.2 + u) * 43758.5; cups.push([q.x, q.y, q.z, (h - Math.floor(h)) < 0.66 ? 1 : 0]); } } for (const x of [-0.7, 0.7]) b.add(box(0.035, 0.75, 0.4), M.iron, new THREE.Matrix4().multiplyMatrices(m, T(x, 0.375, 0))); }
