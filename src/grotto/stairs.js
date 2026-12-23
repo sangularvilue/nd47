@@ -2,7 +2,8 @@
 // levels are in grotto/plan.js (FLIGHTS); src/terrain.js cuts the lidar ground out from under them, and src/grotto.js shapes the hillside up to their edges.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FLIGHTS, flightPoint, stepTop, nosing, toLocal, fbm, lerp, ss } from './plan.js';
+import { cast } from './court.js';
+import { FLIGHTS, flightPoint, stepTop, toLocal, fbm, lerp, ss } from './plan.js';
 
 const CH = 0.014; // worn arris
 class Slabs { // concrete: position, normal, colour and uv in metres, in the Grotto's local frame
@@ -52,10 +53,9 @@ function lamp(f, floorY, seat, iron) { // the lantern on its dark post beside th
   for (const geo of [post, cap]) { const m = new THREE.Mesh(geo, iron); m.castShadow = true; g.add(m); } const e = new THREE.Mesh(glass, new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: 0.3, emissive: 0xffc987, emissiveIntensity: 1.1, side: THREE.DoubleSide })); g.add(e); g.position.set(q[0], seat(q[0], q[1]), q[1]); return g;
 }
 
-export function buildStairs(g, T, floorY, iron, seat, lite) {
+export function buildStairs(g, floorY, iron, seat, lite) {
   for (const f of FLIGHTS) {
-    const mat = new THREE.MeshStandardMaterial(T.scan?.concrete_pavement ? { ...T.scan.set('concrete_pavement', 1, { color: f.color }) } : { color: f.color, roughness: 0.95 }); mat.vertexColors = true;
+    const mat = cast(new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.93, vertexColors: true }));
     g.add(steps(f, floorY, mat, lite)); const r = new THREE.Mesh(rails(f, floorY), iron); r.castShadow = r.receiveShadow = true; r.name = 'grotto step rails'; g.add(r); if (f.lamp) g.add(lamp(f, floorY, seat, iron));
   }
-  void nosing;
 }

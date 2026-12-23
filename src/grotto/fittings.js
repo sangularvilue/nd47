@@ -1,5 +1,6 @@
 // What people brought to the rock: racks of votive candles, the iron fence and its kneeler, the altar, lectern and bench, and the two white statues.
 import * as THREE from 'three';
+import { cast } from './court.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry } from '../geo.js';
@@ -57,7 +58,7 @@ export function buildFence(g, iron) {
 // ---------- altar, lectern, bench ----------
 export const ALTAR = { x: 7.3, z: 2.35 }, LECTERN = { x: 5.6, z: 1.15, y: 0.62 }, BENCH = { x: 9.05, z: 0.85 };
 export function buildAltar(g, tex, iron) {
-  const Q = DAIS, red = new THREE.MeshStandardMaterial({ ...tex('granite', 1.6), color: 0x7a4f49, roughness: 0.42, normalScale: new THREE.Vector2(0.02, 0.02) }), dark = new THREE.MeshStandardMaterial({ ...tex('granite', 1), color: 0x7a7067, roughness: 1, normalScale: new THREE.Vector2(0.5, 0.5) }), rough = new THREE.MeshStandardMaterial({ ...tex('granite', 1.2), color: 0xa08c86, roughness: 0.9 }), pale = new THREE.MeshStandardMaterial({ color: 0x9b918c, roughness: 0.6 });
+  const Q = DAIS, red = new THREE.MeshStandardMaterial({ ...tex('granite', 1.6), color: 0x7a4f49, roughness: 0.42, normalScale: new THREE.Vector2(0.02, 0.02) }), dark = cast(new THREE.MeshStandardMaterial({ color: 0x5f5951, roughness: 0.9 })), rough = new THREE.MeshStandardMaterial({ ...tex('granite', 1.2), color: 0xa08c86, roughness: 0.9 }), pale = new THREE.MeshStandardMaterial({ color: 0x9b918c, roughness: 0.6 });
   const steps = [], top = Q.n * Q.rise; for (let i = 0; i < Q.n; i++) { const a = Q.a - i * Q.tread, b = Q.b - i * Q.tread, s = new THREE.Shape(), n = 40; s.moveTo(-a, -Q.back + Q.z); for (let k = 0; k <= n; k++) { const t = Math.PI - k / n * Math.PI, c = Math.cos(t), v = Math.sin(t); s.lineTo(Math.sign(c) * Math.abs(c) ** (2 / 2.6) * a, -(v ** (2 / 2.6)) * b); } s.lineTo(a, -Q.back + Q.z); s.closePath(); const e = new THREE.ExtrudeGeometry(s, { depth: Q.rise - 0.012 + (i ? 0 : 0.25), bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }); e.rotateX(-Math.PI / 2).translate(Q.x, i * Q.rise - (i ? 0 : 0.25), Q.z); steps.push(e); }
   const put = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; }; put(flat(steps), dark);
   const { x, z } = ALTAR; put(flat([new RoundedBoxGeometry(1.14, 0.98, 0.62, 2, 0.012).translate(x, top + 0.49, z)]), red); put(new RoundedBoxGeometry(1.24, 0.07, 0.72, 2, 0.01).translate(x, top + 0.035, z), red);
