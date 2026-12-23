@@ -24,7 +24,7 @@ export const VARIANTS = [
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.6, n: 5200, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
   { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.2, tw: 0.62, n: 4600, att: 1000, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
   { id: 'multiS', sp: 'multi', h: 5, cb: 0.75, r: 2.5, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.44, n: 1900, att: 520, cells: [5, 6], bark: 'maple', stems: 5, lead: 0.4 },
-  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 6.2, rt: 0.42, tw: 0.8, n: 6400, cells: [12, 13], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
+  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.8, rt: 0.42, tw: 0.8, n: 6400, cells: [12, 13], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.42, n: 2600, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },

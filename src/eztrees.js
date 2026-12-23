@@ -21,7 +21,7 @@ const RAMP = {
   locust: ['#73893a', '#a3a036', '#d0b438', '#e0b93a', '#d9ac3c'],
   birch: ['#6a8434', '#97993a', '#cdb03a', '#dcb83e', '#cfa43c'],
   pine: ['#43592f', '#4a5f34', '#566838'], spruce: ['#33502f', '#3b5735', '#466040'], blue: ['#4f6a62', '#5b776e', '#66827a'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
-  copper: ['#54382a', '#66432b', '#785030', '#8a6038'], weep: ['#46642d', '#5b7a36', '#7b9244'], dark: ['#2c4524', '#354f28', '#4f6430', '#8b8a38'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
+  copper: ['#7a5239', '#8e6241', '#a3754a', '#b08452'], weep: ['#3b5729', '#4b6830', '#637c3a'], dark: ['#2c4524', '#354f28', '#4f6430', '#8b8a38'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
 // named species from the God Quad list -> [shape, ramp, how far turned, spread]
@@ -148,7 +148,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
         if (vFar > 0.002 && ign(gl_FragCoord.xy) < vFar) discard;
         vec4 lt = texture2D(map, vMapUv, -0.6); diffuseColor.a *= lt.a;
         { // a spray only a few dozen pixels wide has mips filled in to one big lobed shape: cut it back into leaf-sized bits
-          float px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))), k = smoothstep(0.004, 0.011, px);
+          float px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))), k = smoothstep(0.004, 0.011, px) * (1.0 - smoothstep(0.012, 0.026, px));
           vec2 q = vMapUv * 38.0 + vTint.rg * 23.0, i = floor(q), f = fract(q); f *= f * (3.0 - 2.0 * f);
           #define LH(o) fract(sin(dot(i + o, vec2(12.9898, 78.233))) * 43758.5453)
           float n = mix(mix(LH(vec2(0.0)), LH(vec2(1.0, 0.0)), f.x), mix(LH(vec2(0.0, 1.0)), LH(vec2(1.0)), f.x), f.y);
@@ -200,7 +200,7 @@ const OCT = (N) => `
 const octDirJS = (i, j, N) => { const ex = i / (N - 1) * 2 - 1, ey = j / (N - 1) * 2 - 1, px = (ex + ey) / 2, pz = (ex - ey) / 2; return new THREE.Vector3(px, Math.max(1 - Math.abs(px) - Math.abs(pz), 0), pz).normalize(); };
 function bakeImposter(renderer, V, tex, res, N) {
   const SS = res * N * 2 <= renderer.capabilities.maxTextureSize ? 2 : 1, W = res * N, C = new THREE.Vector3(V.crown.x, V.top * 0.5, V.crown.z); let R = V.top * 0.5; { const p = V.leaf1.attributes.position; for (let i = 0; i < p.count; i++) R = Math.max(R, Math.hypot(p.getX(i) - C.x, p.getY(i) - C.y, p.getZ(i) - C.z)); } R *= 1.02;
-  const leaf = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: tex } }, vertexShader: `attribute vec4 aC, aV; varying vec2 u; varying vec4 v; void main() { u = uv; v = aV; gl_Position = projectionMatrix * modelViewMatrix * vec4(aC.xyz + (position - aC.xyz) * ${GROW}, 1.0); }`, fragmentShader: `uniform sampler2D t; varying vec2 u; varying vec4 v; void main() { vec4 c = texture2D(t, u); if (c.a < ${CUT}) discard; gl_FragColor = vec4(min(dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 1.25, 1.0), 0.25 + 0.75 * v.x, v.y, 1.0); }` });
+  const leaf = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: tex } }, vertexShader: `attribute vec4 aC, aV; varying vec2 u; varying vec4 v; void main() { u = uv; v = aV; gl_Position = projectionMatrix * modelViewMatrix * vec4(aC.xyz + (position - aC.xyz) * ${GROW}, 1.0); }`, fragmentShader: `uniform sampler2D t; varying vec2 u; varying vec4 v; void main() { vec4 c = texture2D(t, u, -1.0); if (c.a < 0.5) discard; gl_FragColor = vec4(min(dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 1.25, 1.0), 0.25 + 0.75 * v.x, v.y, 1.0); }` });
   const bark = new THREE.ShaderMaterial({ uniforms: { t: { value: V.barkTex.map }, k: { value: new THREE.Color(V.tint || 0xffffff) } }, vertexShader: `varying vec2 u; varying float a; void main() { u = uv; vec3 q = (position - vec3(0.0, ${V.crown.y.toFixed(3)}, 0.0)) / vec3(${V.crown.r.toFixed(3)}, ${V.crown.ry.toFixed(3)}, ${V.crown.r.toFixed(3)}); a = mix(0.42, 1.0, smoothstep(0.35, 1.05, length(q))); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: 'uniform sampler2D t; uniform vec3 k; varying vec2 u; varying float a; void main() { gl_FragColor = vec4(dot(texture2D(t, u).rgb * k, vec3(0.3, 0.59, 0.11)) * 2.0, 0.0, a, 1.0); }' });
   const scene = new THREE.Scene(); scene.add(new THREE.Mesh(V.wood1, bark), new THREE.Mesh(V.leaf1, leaf)); for (const m of scene.children) m.frustumCulled = false;
   const mk = (w, mip) => new THREE.WebGLRenderTarget(w, w, { colorSpace: THREE.NoColorSpace, depthBuffer: !mip, generateMipmaps: !!mip, minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter, magFilter: mip ? THREE.LinearFilter : THREE.NearestFilter });
@@ -259,7 +259,8 @@ function imposterMaterial(atlas, V) {
         vec4 ac = impFetch(map);
         { vec2 nq = vA.zw * uCrown.x * 3.2, ni = floor(nq), nf = fract(nq); nf *= nf * (3.0 - 2.0 * nf); vec3 nk = vec3(12.9898, 78.233, 43758.5453);       // twigs break the outline up again after the views are blended
           #define NH(o) fract(sin(dot(ni + o + vI.x * 7.0, nk.xy)) * nk.z)
-          float nn = mix(mix(NH(vec2(0.0)), NH(vec2(1.0, 0.0)), nf.x), mix(NH(vec2(0.0, 1.0)), NH(vec2(1.0)), nf.x), nf.y); if (ac.g > 0.2) { ac.a -= (nn - 0.35) * 0.62 * smoothstep(1.0, 0.75, ac.a); ac.r *= 0.78 + 0.44 * nn; } }
+          float nn = mix(mix(NH(vec2(0.0)), NH(vec2(1.0, 0.0)), nf.x), mix(NH(vec2(0.0, 1.0)), NH(vec2(1.0)), nf.x), nf.y); if (ac.g > 0.2) { ac.a -= (nn - 0.35) * 0.62 * smoothstep(1.0, 0.75, ac.a); ac.r *= 0.78 + 0.44 * nn; }
+          ni = floor(vA.zw * uCrown.x * 9.0); float fine = 1.0 - smoothstep(0.5, 1.6, max(length(dFdx(vA.zw)), length(dFdy(vA.zw))) * uCrown.x * 9.0); if (ac.g > 0.2) { float lf = NH(vec2(0.0)) - 0.5; ac.r *= 1.0 + 0.5 * lf * fine; ac.a -= (lf + 0.12) * 0.5 * fine * smoothstep(1.0, 0.7, ac.a); } }
         diffuseColor.a *= ac.a;
         gWood = 1.0 - smoothstep(0.1, 0.2, ac.g); float turned = clamp((ac.g - 0.25) / 0.75, 0.0, 1.0);
         diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6), uBark * ac.r * 0.5, gWood);
@@ -271,7 +272,7 @@ function imposterMaterial(atlas, V) {
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
       .replace('#include <normal_fragment_begin>', `
         float faceDirection = 1.0; vec3 wn = (viewMatrix * vec4(gWN, 0.0)).xyz; float jit = fract(ac.r * 7.3 + ac.b * 3.1) - 0.5;
-        gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= 1.0 - gWood; gAtt = vCr.w * mix(0.34, 1.0, smoothstep(0.35, 0.95, ac.b));`)
+        gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= 1.0 - gWood; gAtt = vCr.w * mix(0.16, 1.08, smoothstep(0.3, 0.9, ac.b));`)
       .replace('#include <lights_fragment_end>', LEAF_END)
       .replace('#include <aomap_fragment>', LEAF_AO);
   });
@@ -314,7 +315,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     else { shape = pickSp(hash1(i * 3 + 1)); if (h < 9 && (shape === 'sycamore' || shape === 'oak')) shape = 'linden'; rk = shape; if (shape === 'red') shape = 'maple'; if (h < 9 && rk === 'linden' && r < 0.35) rk = 'red'; turn = 0.33 + (g - 0.5) * 2.7; if (rk === 'oak') turn -= 0.08; if (shape !== 'locust' && shape !== 'birch' && hash1(i * 31 + 9) < 0.12) rk = 'tan'; }
     const vs = by[shape]; let v = vs[0], bd = 1e9; for (const k of vs) { const d = Math.abs(Math.log(h / k.top)) + 0.12 * hash1(i * 19 + k.i); if (d < bd) { bd = d; v = k; } }
     const s = h / v.top, wide = s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
-    ramp(rk, turn + 0.2, c1).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - 0.36, c2);
+    ramp(rk, turn + 0.13, c1).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - 0.36, c2);
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
     return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), r, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))), 0], cell: v.cells[0], con: !!v.con };
