@@ -16,6 +16,13 @@ let FLIGHTS = [];
 // top of a flight of steps at a plan point, or null: for whoever wants to stand on it
 export function stepHeight(x, y) { for (const f of FLIGHTS) { const h = f(x, y); if (h != null) return h; } return null; }
 
+// Ground another module paves itself: claim(ring), plan metres, any simple outline. No slab, edge, joint, paver, cover, drain or step of ours is laid inside it.
+// Walks are planned early, so call it while your module loads (at its top level), not in its build(). The ground shader's own colouring there stays yours to cover or change.
+const CLAIMS = [];
+export function claim(ring) { CLAIMS.push(ring); }
+const claimed = (x, y) => CLAIMS.some((r) => inPoly([x, y], r, []));
+function claimedCells() { const out = []; for (const r of CLAIMS) for (const t of THREE.ShapeUtils.triangulateShape(r.map((p) => new THREE.Vector2(...p)), [])) { const q = t.map((i) => r[i]); if (areaOf(q) < 0) q.reverse(); if (areaOf(q) > 1e-6) out.push({ q, box: boxOf(q), c: { rank: -3, id: -1 }, i: 0 }); } return out; }
+
 // the plan height of one flight, holding on to nothing but its own numbers
 const flight = (o, d, n, hw, cuts, end, h0, r) => (x, y) => { const X = x - o[0], Y = y - o[1], s = X * d[0] + Y * d[1], t = X * n[0] + Y * n[1]; if (Math.abs(t) > hw || s < cuts[0] || s > end) return null; let i = 0; while (i + 1 < cuts.length && cuts[i + 1] <= s) i++; return h0 + r * (i + 1) + 0.012; };
 
@@ -48,10 +55,10 @@ function compile(ctx, maps, tags, stage, relief, group) {
   // hard-surfaced trails join the walks; nothing is drawn in rooms, on roads or in squares
   for (const c of list) if (c.trail) for (let i = 0; i + 1 < c.p.length; i++) maps.seg(0, c.p[i], c.p[i + 1], c.w / 2);
   for (const c of list) if (c.gq && !c.steps) recentre(c, D); // the quad's own plan knows its walks better than the survey's lines do
-  const P = plan(data, tags, { chains: list, keep: (x, y) => { const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
+  const own = claimedCells(), P = plan(data, tags, { chains: list, holes: own, keep: (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
 
   // corners become part of the paved map, so turf stays off them; beside some of them feet have worn the lawn to soil
-  for (const k of P.corners) { if (P.grid.near(boxOf([k.mid])).size && k.tri.length < 1) continue; if (D(...k.mid)[1] < 0.05 || D(...k.mid)[2] < 0.05) continue; maps.poly(0, k.ring, []); if (k.h > 0.6) { const r = 0.35 + 0.7 * k.h, x = k.mid[0] + k.out[0] * r * 0.55, y = k.mid[1] + k.out[1] * r * 0.55; maps.near1([x, y], [x + 0.01, y], r + 0.8, (i, d) => { const e = D(maps.X0 + i % maps.W1 + 0.5, maps.Y0 + Math.floor(i / maps.W1) + 0.5); if (Math.min(e[0], e[1], e[2]) < 0.6) return; const v = 215 * Math.exp(-((d / r) ** 2)); if (v > maps.B[i * 4 + 3]) maps.B[i * 4 + 3] = v; }); } }
+  for (const k of P.corners) { if (claimed(...k.mid)) continue; if (P.grid.near(boxOf([k.mid])).size && k.tri.length < 1) continue; if (D(...k.mid)[1] < 0.05 || D(...k.mid)[2] < 0.05) continue; maps.poly(0, k.ring, []); if (k.h > 0.6) { const r = 0.35 + 0.7 * k.h, x = k.mid[0] + k.out[0] * r * 0.55, y = k.mid[1] + k.out[1] * r * 0.55; maps.near1([x, y], [x + 0.01, y], r + 0.8, (i, d) => { const e = D(maps.X0 + i % maps.W1 + 0.5, maps.Y0 + Math.floor(i / maps.W1) + 0.5); if (Math.min(e[0], e[1], e[2]) < 0.6) return; const v = 215 * Math.exp(-((d / r) ** 2)); if (v > maps.B[i * 4 + 3]) maps.B[i * 4 + 3] = v; }); } }
   if (lite) return { stats: { chains: list.length, corners: P.corners.length } };
 
   const t0 = performance.now(), S = new Store(TER.t, maps, data.bounds, relief), stats = { chains: list.length, pieces: P.pieces.length, seams: P.seams.length, plates: 0, covers: 0, drains: 0, flights: 0 };
@@ -62,7 +69,7 @@ function compile(ctx, maps, tags, stage, relief, group) {
 
   // squares in clay pavers, coursed along their long side
   const squares = (stage?.squares || data.areas).filter((a) => a.t === 'plaza');
-  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, 500, seeded(KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); S.flat(Q, fr); } });
+  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, 500, seeded(KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-4) S.flat(A, fr); } });
 
   if (relief) { for (const e of P.edges) S.edge(e); for (const e of P.seams) S.seam(e); } // sides that meet turf; cold joints between neighbouring pours
 
@@ -73,7 +80,7 @@ function compile(ctx, maps, tags, stage, relief, group) {
   };
   const STREET = new Set(['unclassified', 'residential', 'tertiary', 'secondary', 'primary']), streets = new Grid(16);
   for (const r of data.roads) if (!r.f) for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], m = r.w / 2 + 1; streets.add({ r, a, b, box: [Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m] }); }
-  const seat = []; const clear = (p, r) => !seat.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < r + q[2]);
+  const seat = []; const clear = (p, r) => !claimed(p[0], p[1]) && !seat.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < r + q[2]);
   for (const c of list) {
     if (c.steps || c.kind === KIND.gravel) continue; let since = 14 + 40 * rnd(c.id + 3), was = null; const sp = JOINT(c.w / 2), hw = c.w / 2;
     for (const q of c.cells) { const st = 0.2; for (let u = 0; u < q.L; u += st) {
@@ -93,7 +100,7 @@ function compile(ctx, maps, tags, stage, relief, group) {
 
   // steps, only where the lidar shows a real change of level and no building or detailed quad already has them
   FLIGHTS = []; const pipe = []; if (!stage?.chains) for (const c of list) {
-    if (!c.steps || c.gq) continue; const a = c.p[0], b = c.p.at(-1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), dh = TER.h(...b) - TER.h(...a); if (Math.abs(dh) < 0.6 || L < 1.5 || data.buildings.some((o) => inPoly(a, o.o, []) || inPoly(b, o.o, []))) continue;
+    if (!c.steps || c.gq) continue; const a = c.p[0], b = c.p.at(-1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), dh = TER.h(...b) - TER.h(...a); if (Math.abs(dh) < 0.6 || L < 1.5 || claimed((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || data.buildings.some((o) => inPoly(a, o.o, []) || inPoly(b, o.o, []))) continue;
     const up = dh > 0, o = up ? a : b, e = up ? b : a, d = [(e[0] - o[0]) / L, (e[1] - o[1]) / L], n = [-d[1], d[0]], N = Math.round(Math.abs(dh) / 0.155), r = Math.abs(dh) / N, h0 = TER.h(...o), hw = c.w / 2, kk = seeded(KIND.concrete, rnd(c.id)), at = (s, t) => [o[0] + d[0] * s + n[0] * t, o[1] + d[1] * s + n[1] * t], cuts = [];
     for (let i = 0; i < N; i++) { let s = 0; while (s < L && Math.max(...[-hw, 0, hw].map((t) => TER.h(...at(s, t)))) < h0 + r * (i + 0.55)) s += 0.02; cuts.push(Math.max(s, i ? cuts[i - 1] + 0.29 : 0)); }
     const B = { v: [], i: [] }, V = (s, t, z, nn, u, v) => { const p = at(s, t); B.v.push(p[0], z, p[1], ...nn, u, v, -hw, kk, d[0], d[1], 0, 0); return B.v.length / 14 - 1; }, quad = (...i) => B.i.push(i[0], i[1], i[2], i[0], i[2], i[3]), w3 = (s, t, y) => new THREE.Vector3(...((p) => [p[0], y, -p[1]])(at(s, t)));
