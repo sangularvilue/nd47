@@ -7,12 +7,12 @@ import * as THREE from 'three';
 import { mulberry } from './geo.js';
 import { TER } from './terrain.js';
 import { claim } from './extras/walks.js';
-import { COURT, BED, DAIS, daisStep, clamp, ss, lerp, fbm, topAt, toPlan, toLocal, inBed, inRing, NICHE, SLOT, X0 } from './grotto/plan.js';
+import { COURT, CAVE_END, CLEAR, BED, DAIS, daisStep, clamp, ss, lerp, fbm, topAt, toPlan, toLocal, inBed, inRing, NICHE, SLOT, X0 } from './grotto/plan.js';
 import { Rocks, boulder, layWall, buildWall, buildMortar, buildCave, buildPocket } from './grotto/stones.js';
 import { buildCourt, damp } from './grotto/court.js';
 import { buildCandles, buildFence, buildAltar, buildStatues, FENCE, FZ, ALTAR, LECTERN, BENCH } from './grotto/fittings.js';
 
-claim(COURT); // at the top level: walks are planned before anything here is built
+claim(COURT.map((p) => (p[0] === CAVE_END ? [CAVE_END + 2.2, p[1]] : p))); // at the top level: walks are planned before anything here is built
 
 const DIR = new URL('../assets/grotto/', import.meta.url).href;
 
@@ -78,7 +78,7 @@ export function buildGrotto(p, scene, world, facing, T) {
   const at = cands.map(([x, , z]) => Q(x, z)), candles = { // votives that can still be lit: nearest one within r of a visitor
     unlit(x, y, r) { let b = -1, bd = r * r; for (let i = 0; i < at.length; i++) { if (lit[i]) continue; const d = (at[i][0] - x) ** 2 + (at[i][1] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }, light: k.light };
   void top; void clamp; void inBed; void inRing;
-  return { x: p[0], y: p[1], candles, grounds, seat: { p: Q(BENCH.x, BENCH.z + 0.02), stand: Q(BENCH.x, BENCH.z + 0.62) }, group: g, ready: Promise.all(waits) };
+  return { x: p[0], y: p[1], candles, grounds, clear: CLEAR.map(([x, z, r]) => [...Q(x, z), r]), seat: { p: Q(BENCH.x, BENCH.z + 0.02), stand: Q(BENCH.x, BENCH.z + 0.62) }, group: g, ready: Promise.all(waits) };
 }
 
 // our normal maps keep roughness in the blue channel, so rebuild z and read the roughness from the same texel
