@@ -29,6 +29,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   (https://sketchfab.com/3d-models/823e79f5e5ee41668abce9d8755c4926), "Low-poly beanie" by Iggy3D
   (https://sketchfab.com/3d-models/f1d328dc5d49429e8b381ca3c38a25c4). Tents, chairs, coolers, flags and lamps are made in code.
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
+- Foliage: leaf sprays and litter (`assets/tex/sprays.webp`, `litter.webp`) are composed by `tools/foliage/sprays.py` from ambientCG leaf scans (LeafSet 002, 007,
+  010, 014, 022, 023, 024, 027, 028, 030; CC0); needles are generated. Bark (`bark_*`) is Poly Haven tree_bark_03, bark_willow_02, japanese_sycamore and pine_bark (CC0)
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0). Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Campus brick (`assets/tex/nd_brick_*`): single bricks cut from ambientCG Bricks105 (CC0) and relaid by `tools/brick/lay_bricks.py`
 - Roof slates: original 16-slate atlas (`tools/roofs_atlas.py`); rooftop plant measured from USGS 3DEP lidar, public domain (`tools/roofs_units.py`)
@@ -101,6 +103,9 @@ Room doors stand where the floor plans leave a clean gap in a wall; which way th
 - **Sky** (`src/sky.js`, `tools/sky`): a scattering atmosphere computed at start-up under cumulus and cirrus baked offline by `tools/sky/bake.sh`. The clouds are invented, and the environment map uses a generic lawn and tree line.
 - **Lens and film** (`src/lens.js`, `src/post.js`): glare, starburst and ghosts fade with the visible share of the sun; AgX-style film curve.
 - **Adaptive resolution** (`src/governor.js`): steps the render scale down below about 50 fps and back up when there is room. `?nogov` turns it off; `?norays`, `?noflare`, `?noao`, `?noatmo` switch off single effects.
+- **Trees** (`src/treegen.js`, `src/eztrees.js`): positions and heights are lidar, God Quad species come from the quad's own list. Elsewhere the lidar only
+  separates conifers from broadleaves, so species, crown shape and October colour are plausible assignments, not a survey. Sixteen shapes are grown at load by
+  space colonisation; near, middle and far levels share one lighting model with light passing through the leaves.
 
 ## God Quad assets
 

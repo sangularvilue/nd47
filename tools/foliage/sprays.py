@@ -77,7 +77,7 @@ def spray(cell, L, size, n, sides=4, spread=.9, opposite=False, jitter=.35, sxr=
     main = curve(C / 2, C - 6, rng.uniform(-.1, .1), C * .72, rng.uniform(-.35, .35)); tw = [(main, 1.)]
     for i in range(sides):
         t = .22 + .55 * i / max(1, sides - 1); q = main[int(t * 24)]; sd = 1 if i % 2 else -1
-        tw.append((curve(q[0], q[1], sd * (spread + rng.uniform(-.15, .15)), C * (.5 - .2 * t), -sd * rng.uniform(.1, .5)), .7))
+        tw.append((curve(q[0], q[1], sd * (spread + rng.uniform(-.3, .3)), C * (.5 - .2 * t) * rng.uniform(.55, 1.), -sd * rng.uniform(.1, .5)), .7))
     for p, w in tw: cell.twig(p, 7 * w, 2 * w)
     todo = []
     for p, w in tw:
@@ -101,12 +101,12 @@ def pinnate(cell, L, n=9):
     main = curve(C / 2, C - 6, rng.uniform(-.1, .1), C * .6, rng.uniform(-.3, .3)); cell.twig(main, 8, 3)
     for j in range(n):
         q = main[int(2 + 21 * j / (n - 1))]; sd = 1 if j % 2 else -1; a = sd * rng.uniform(.5, 1.15) if j < n - 1 else 0.
-        Ln = C * rng.uniform(.3, .4); p = curve(q[0], q[1], a, Ln, sd * rng.uniform(.1, .6)); 
+        Ln = C * rng.uniform(.2, .3); p = curve(q[0], q[1], a, Ln, sd * rng.uniform(.1, .6)); 
         while not all(24 < x < C - 24 and 24 < y < C - 4 for x, y in p): Ln *= .9; a *= .9; p = curve(q[0], q[1], a, Ln, sd * .15)
         cell.twig(p, 3, 2, .6); sh = .72 + .36 * j / n
         for k in range(3, 24, 2):
             aa = math.atan2(p[k + 1][0] - p[k][0], p[k][1] - p[k + 1][1]) if k < 24 else 0
-            for s2 in (-1, 1): cell.leaf(L[rng.integers(len(L))], p[k][0], p[k][1], aa + s2 * rng.uniform(1.0, 1.35), 62 * (1 - .4 * abs(k / 24 - .45)), rng.uniform(.75, 1), sh * rng.uniform(.88, 1.12))
+            for s2 in (-1, 1): cell.leaf(L[rng.integers(len(L))], p[k][0], p[k][1], aa + s2 * rng.uniform(1.0, 1.35), 44 * (1 - .4 * abs(k / 24 - .45)), rng.uniform(.75, 1), sh * rng.uniform(.88, 1.12))
 def needles(cell, pts, length, n, spread, w, base, i0=0):
     m = np.zeros((C, C), np.uint8); shade = np.zeros((C, C), np.float32); K = len(pts) - 1
     for j in range(n):
@@ -131,13 +131,13 @@ def spruce(cell):
 
 maple = leaves('027', 0) + leaves('010', 0); mred = [np.asarray(x) for x in leaves('028', 1, (13,))]
 oak = leaves('030', 3, (3, 7)); elm = leaves('014', 0); linden = leaves('023', 1); beech = leaves('024', 0, (6, 7, 8)); birch = leaves('007', 1); small = leaves('022', 0, (0, 3)); box = leaves('002', 0)
-cells = []
+FL = (.35, 1.); cells = []
 def add(fn): c = Cell(); fn(c); cells.append(c.out()); print(len(cells) - 1, 'coverage %.2f' % (cells[-1][1] > .5).mean())
-add(lambda c: spray(c, maple, 285, 26, 6, opposite=True)); add(lambda c: spray(c, mred, 330, 30, 7, opposite=True))
-add(lambda c: spray(c, oak, 290, 46, 6)); add(lambda c: spray(c, oak, 275, 52, 7))
-add(lambda c: spray(c, elm, 195, 84, 8)); add(lambda c: spray(c, beech + elm, 185, 80, 8))
-add(lambda c: spray(c, linden, 220, 54, 7)); add(lambda c: spray(c, maple[:9], 380, 19, 5, sxr=(.65, 1.)))
-add(lambda c: pinnate(c, small, 15)); add(lambda c: spray(c, birch, 135, 110, 9, spread=.85))
+add(lambda c: spray(c, maple, 150, 74, 10, opposite=True, sxr=FL)); add(lambda c: spray(c, mred, 185, 84, 11, opposite=True, sxr=FL))
+add(lambda c: spray(c, oak, 175, 125, 10, sxr=FL)); add(lambda c: spray(c, oak, 165, 135, 11, sxr=FL))
+add(lambda c: spray(c, elm, 120, 190, 11, sxr=FL)); add(lambda c: spray(c, beech + elm, 118, 185, 11, sxr=FL))
+add(lambda c: spray(c, linden, 140, 125, 10, sxr=FL)); add(lambda c: spray(c, maple[:9], 215, 56, 9, sxr=FL))
+add(lambda c: pinnate(c, small, 26)); add(lambda c: spray(c, birch, 92, 240, 12, spread=.85, sxr=FL))
 add(pine); add(pine); add(spruce); add(spruce)
 def boxwood(c):
     for i in range(15):

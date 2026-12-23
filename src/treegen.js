@@ -10,18 +10,18 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // h height, cb crown base, r crown radius, prof(t) radius along the crown (0 base .. 1 top), rt trunk radius, tw spray size, n sprays
 const dome = (a, b) => (t) => Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.94 + 0.06), a)), b);
 export const VARIANTS = [
-  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.7, r: 2.5, prof: dome(0.8, 0.6), rt: 0.085, tw: 0.43, n: 2000, att: 520, cells: [0, 1], bark: 'maple' },
-  { id: 'mapleM', sp: 'maple', h: 13, cb: 2.6, r: 5.0, prof: dome(0.78, 0.62), rt: 0.21, tw: 0.56, n: 6000, att: 1050, cells: [0, 1], bark: 'maple' },
-  { id: 'mapleL', sp: 'maple', h: 21, cb: 3.8, r: 7.4, prof: dome(0.8, 0.6), rt: 0.36, tw: 0.66, n: 10500, att: 1500, cells: [0, 1], bark: 'maple' },
-  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.58, n: 6200, att: 900, cells: [2, 3], bark: 'oak', wild: 1.3 },
-  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.7, n: 11000, att: 1350, cells: [2, 3], bark: 'oak', wild: 1.35 },
-  { id: 'elmM', sp: 'elm', h: 14, cb: 3.4, r: 5.0, prof: dome(1.35, 0.7), rt: 0.22, tw: 0.6, n: 5600, att: 1000, cells: [4, 5], bark: 'oak' },
-  { id: 'elmL', sp: 'elm', h: 22, cb: 5.4, r: 7.6, prof: dome(1.4, 0.7), rt: 0.38, tw: 0.7, n: 10000, att: 1400, cells: [4, 5], bark: 'oak' },
-  { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.5, r: 2.3, prof: dome(0.62, 0.62), rt: 0.085, tw: 0.42, n: 1900, att: 520, cells: [6, 5], bark: 'maple' },
-  { id: 'lindenM', sp: 'linden', h: 15, cb: 2.7, r: 4.7, prof: dome(0.62, 0.62), rt: 0.23, tw: 0.6, n: 5800, att: 1050, cells: [6], bark: 'maple' },
-  { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 0.82, n: 7600, att: 1150, cells: [7], bark: 'smooth', wild: 1.35 },
-  { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.64, n: 5200, att: 800, cells: [8], bark: 'oak', wild: 1.15 },
-  { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.56, n: 4000, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
+  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.7, r: 2.5, prof: dome(0.8, 0.6), rt: 0.085, tw: 0.56, n: 1500, att: 520, cells: [0, 1], bark: 'maple' },
+  { id: 'mapleM', sp: 'maple', h: 13, cb: 2.6, r: 5.0, prof: dome(0.78, 0.62), rt: 0.21, tw: 0.76, n: 4300, att: 1050, cells: [0, 1], bark: 'maple' },
+  { id: 'mapleL', sp: 'maple', h: 21, cb: 3.8, r: 7.4, prof: dome(0.8, 0.6), rt: 0.36, tw: 0.88, n: 7600, att: 1500, cells: [0, 1], bark: 'maple' },
+  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.78, n: 4400, att: 900, cells: [2, 3], bark: 'oak', wild: 1.3 },
+  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.92, n: 7800, att: 1350, cells: [2, 3], bark: 'oak', wild: 1.35 },
+  { id: 'elmM', sp: 'elm', h: 14, cb: 3.4, r: 5.0, prof: dome(1.35, 0.7), rt: 0.22, tw: 0.78, n: 4300, att: 1000, cells: [4, 5], bark: 'oak' },
+  { id: 'elmL', sp: 'elm', h: 22, cb: 5.4, r: 7.6, prof: dome(1.4, 0.7), rt: 0.38, tw: 0.92, n: 7400, att: 1400, cells: [4, 5], bark: 'oak' },
+  { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.5, r: 2.3, prof: dome(0.62, 0.62), rt: 0.085, tw: 0.54, n: 1500, att: 520, cells: [6, 5], bark: 'maple' },
+  { id: 'lindenM', sp: 'linden', h: 15, cb: 2.7, r: 4.7, prof: dome(0.62, 0.62), rt: 0.23, tw: 0.76, n: 4300, att: 1050, cells: [6], bark: 'maple' },
+  { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 1.0, n: 6000, att: 1150, cells: [7], bark: 'smooth', wild: 1.35 },
+  { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.84, n: 4200, att: 800, cells: [8], bark: 'oak', wild: 1.15 },
+  { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.72, n: 3300, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.42, n: 2600, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
@@ -37,7 +37,7 @@ const vnoise = (() => {                             // smooth 3D value noise 0..
 // nodes: [{ x, y, z, p: parent, r }]
 function broadleaf(s, rng) {
   const cH = s.h - s.cb, wild = s.wild || 1, sd = rng() * 50, att = [], R = s.r, D = Math.max(0.2, R * 0.075);
-  const lump = (a, t) => 1 + 0.42 * wild * (vnoise(Math.cos(a) * 1.5 + sd, t * 3.2, Math.sin(a) * 1.5 + sd) - 0.5) * 2 * 0.62;
+  const lump = (a, t) => 1 + 0.6 * wild * (vnoise(Math.cos(a) * 1.5 + sd, t * 3.2, Math.sin(a) * 1.5 + sd) - 0.5) * 2 * 0.62;
   const gaps = Array.from({ length: Math.round(9 * wild) }, () => { const t = 0.12 + rng() * 0.75, a = rng() * 6.283, q = R * s.prof(t) * (0.75 + rng() * 0.35); return [Math.cos(a) * q, s.cb + t * cH, Math.sin(a) * q, (R * (0.13 + rng() * 0.12) * wild) ** 2]; });
   // foliage hangs in separate masses with sky between them, not in an even ball
   const lop = rng() * 6.283, env = (a, t) => R * s.prof(t) * lump(a, t) * (1 + 0.14 * Math.cos(a - lop) + 0.08 * Math.cos(2 * a + lop)), masses = [];
@@ -48,8 +48,8 @@ function broadleaf(s, rng) {
   const wt = masses.reduce((a, c) => a + c[3] ** 2.6, 0);
   while (att.length < s.att) {
     let x, y, z;
-    if (rng() < 0.12) { const t = rng(), a = rng() * 6.283, q = env(a, t) * Math.sqrt(rng()) * 0.8; x = Math.cos(a) * q; z = Math.sin(a) * q; y = s.cb + t * cH; if (gaps.some((g) => (x - g[0]) ** 2 + (y - g[1]) ** 2 + (z - g[2]) ** 2 < g[3])) continue; }
-    else { let k = rng() * wt, c = masses[0]; for (const o of masses) if ((k -= o[3] ** 2.6) <= 0) { c = o; break; } const u = rng() * 2 - 1, a = rng() * 6.283, q = c[3] * Math.pow(rng(), 0.4), e = Math.sqrt(1 - u * u); x = c[0] + Math.cos(a) * e * q; z = c[2] + Math.sin(a) * e * q; y = c[1] + u * q * 0.78; }
+    if (rng() < 0.36) { const t = rng(), a = rng() * 6.283, q = env(a, t) * Math.pow(rng(), 0.42) * 0.97; if (rng() > s.prof(t) + 0.08) continue; x = Math.cos(a) * q; z = Math.sin(a) * q; y = s.cb + t * cH; if (gaps.some((g) => (x - g[0]) ** 2 + (y - g[1]) ** 2 + (z - g[2]) ** 2 < g[3])) continue; }
+    else { let k = rng() * wt, c = masses[0]; for (const o of masses) if ((k -= o[3] ** 2.6) <= 0) { c = o; break; } const u = rng() * 2 - 1, a = rng() * 6.283, q = c[3] * 1.12 * Math.pow(rng(), 0.5), e = Math.sqrt(1 - u * u); x = c[0] + Math.cos(a) * e * q; z = c[2] + Math.sin(a) * e * q; y = c[1] + u * q * 0.78; }
     if (y < s.cb * 0.8 || y > s.h) continue; att.push({ x, y, z, n: 0, d: 1e9 });
   }
   const nodes = [], live = att.slice(), add = (x, y, z, p) => { const i = nodes.length; nodes.push({ x, y, z, p, kids: 0 }); if (p >= 0) nodes[p].kids++; for (const q of live) { const d = (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2; if (d < q.d) { q.d = d; q.n = i; } } return i; };
@@ -153,7 +153,7 @@ function sprays(s, nodes, kid, rng, share) {
     let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G.get(key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))) || 0; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
     c.ao = Math.min(1, 0.24 + 1.0 * a / wsum);
     const t = (c.cy - s.cb) / (s.h - s.cb), rho = Math.hypot(c.cx, c.cz) / s.r;   // colour turns first on the sunlit outside, in patches
-    c.mix = Math.min(1, Math.max(0, 0.02 + 0.34 * t + 0.3 * rho + 1.15 * (vnoise(c.cx / s.r * 2.1 + sd, c.cy / s.r * 2.1, c.cz / s.r * 2.1) - 0.42) + (rng() - 0.5) * 0.42));
+    c.mix = Math.min(1, Math.max(0, 0.02 + 0.34 * t + 0.3 * rho + 1.15 * (vnoise(c.cx / s.r * 2.1 + sd, c.cy / s.r * 2.1, c.cz / s.r * 2.1) - 0.42) + (rng() - 0.5) * 0.2));
   }
   // the simplified level keeps an even sample: shuffle, then rank by order
   for (let i = cards.length; i--;) { const j = (rng() * (i + 1)) | 0; [cards[i], cards[j]] = [cards[j], cards[i]]; } cards.forEach((c, i) => { c.rank = (i + 0.5) / cards.length; });
