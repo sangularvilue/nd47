@@ -144,7 +144,7 @@ export function buildWall(B, O, { lite = false } = {}) {
     for (const F of E) { const k = ['gate', 'flank', 'south'].includes(F.k) ? F.k : null; if (k !== kind || !k) { done(); kind = k; } if (k) { if (!run.length) run.push(F.a); run.push(F.b); } } done();
     for (const F of E) if (['gate', 'flank', 'south'].includes(F.k)) face(F.k === 'gate' ? conc : brick, F, 0, F.L, F.k === 'gate' ? DECK : 11.2, COPE - 0.3, [], -SH, 0.8, true); }
 
-  function lantern(F, s, h, o, k, top = HIGH) { tube(iron, F.P(s, h + 0.85 * k, o), F.P(s, top, o), 0.02, 0.02, 6); for (const [r0, r1, h0, h1, M] of [[0.16, 0.2, 0, 0.65, lamp], [0.24, 0.1, 0.65, 0.85, iron], [0.05, 0.18, -0.13, 0, iron]]) tube(M, F.P(s, h + h0 * k, o), F.P(s, h + h1 * k, o), r0 * k, r1 * k, 8, M === lamp ? [0.5, 0.42, 0.3] : 1); }
+  function lantern(F, s, h, o, k, top = HIGH) { tube(iron, F.P(s, h + 0.85 * k, o), F.P(s, top, o), 0.02, 0.02, 6); for (const [r0, r1, h0, h1, M] of [[0.16, 0.2, 0, 0.65, lamp], [0.24, 0.1, 0.65, 0.85, iron], [0.05, 0.18, -0.13, 0, iron]]) tube(M, F.P(s, h + h0 * k, o), F.P(s, h + h1 * k, o), r0 * k, r1 * k, 8, M === lamp ? [1.1, 0.85, 0.55] : 1); }
   function mast(F, s, h0, h1) { const o = 0.75, A = (h, q = o) => F.P(s, h, q); tube(iron, A(h0 - 0.4), A(h1), 0.11, 0.06, 12); tube(iron, A(h1), A(h1 + 0.22), 0.1, 0.02, 10); for (const h of [h0, h0 + 2.6]) { slab(iron, F, s - 0.14, s + 0.14, h - 0.35, h + 0.35, 0, 0.07); bar(iron, F.P(s, h, 0.05), A(h), 0.09); } tube(iron, F.P(s, h0 - 0.3, 0.05), A(h0 + 0.5), 0.035); }
 
   function flank(F) { // five bays, counted off the photographed one: mesh rail in a flat opening, a narrow second gap, block infill below, all in a shallow panel between brick piers

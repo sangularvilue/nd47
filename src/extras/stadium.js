@@ -181,5 +181,5 @@ export async function build(ctx) {
   ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Concourse', inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y) }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
 
   if (stage) for (const root of [grp, crowd?.group]) root?.traverse((q) => { if (q.isMesh) installMaterial(q.material, null); });
-  return { update(dt, cam) { crowd?.update(dt, cam); const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.3 : 0.3 + 0.7 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
+  return { update(dt, cam) { crowd?.update(dt, cam); const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.2 : 0.2 + 0.8 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
 }
