@@ -20,6 +20,12 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Wall materials (`assets/walls/`): bricks cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0); the buff brick of the older halls and the limestone are procedural. All made by `tools/walls/make_tiles.py`
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`.
 - Faces, eyes, hair and hands: close-up maps in `assets/faces`, derived by `tools/faces/build.py` from the same Rocketbox originals (MIT, notice in `assets/faces/LICENSE.txt`).
+- New people, a first pair (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; not in the crowd yet):
+  - heads: ICT-FaceKit, © 2020 USC Institute for Creative Technologies, MIT (https://github.com/ICT-VGL/ICT-FaceKit, notice in `assets/people2/LICENSE.txt`). Each face is a random mix of the model's shapes, not a likeness
+  - bodies, hands, skeleton and skin photographs: MakeHuman / MPFB2 data by the MakeHuman community, CC0 (https://github.com/makehumancommunity/mpfb2)
+  - tennis shoes: "TennisShoes" by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), from the MakeHuman community assets, recoloured; ankle boots by MRT (toigo), CC0
+  - poses: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0 (https://zenodo.org/records/8127870, https://creativecommons.org/licenses/by/4.0/), one stride fitted to our skeleton
+  - clothes, hair, cup and eyes are made in code; fabric weaves are the site's Poly Haven scans (CC0)
 - Cars and game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
   "Generic passenger car pack" by comrade1280 (https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), "BBQ Grills" by Caboose3d
   (https://sketchfab.com/3d-models/99f8e23e8d38459eb75a82d5092251af), "Folding Table" by AK STUDIO / inven2000
