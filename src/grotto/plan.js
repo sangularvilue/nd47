@@ -17,7 +17,11 @@ export const inBed = (x, z, m = 0) => ((x - BED.x) / (BED.a + m)) ** 2 + ((z - B
 
 // hemlocks close in behind the rock and at both ends, all of them on ground the cut leaves alone: rooted in it they would stand in the cave [x, y, height m, species]
 export const HEMLOCKS = [[-95.2, 13.6, 15, 'hemlock'], [-97.2, 11.8, 7, 'hemlocklow'], [-91.2, 12.4, 13, 'hemlock'], [-88.9, 9.4, 15, 'hemlock'], [-88.6, 5.8, 14, 'hemlock'], [-88.4, 2.4, 16, 'hemlock'], [-88.8, -0.9, 15, 'hemlock'], [-89.0, -4.0, 15, 'hemlock'], [-92.6, -6.8, 14, 'hemlock'], [-96.2, -10.4, 12, 'hemlock'],
-  [-93.6, 11.6, 6, 'hemlocklow'], [-88.9, 7.6, 7, 'hemlocklow'], [-88.8, 4.1, 7, 'hemlocklow'], [-88.9, 0.8, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-96.4, 16.6, 13, 'hemlock'], [-107.3, -6.5, 16, 'hemlock']];
+  [-93.6, 11.6, 6, 'hemlocklow'], [-88.9, 7.6, 7, 'hemlocklow'], [-88.8, 4.1, 7, 'hemlocklow'], [-88.9, 0.8, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-92.2, -5.2, 6, 'hemlocklow'], [-91.0, -8.0, 8, 'hemlocklow'], [-94.6, -7.6, 5, 'hemlocklow'], [-89.4, -10.6, 15, 'hemlock'], [-96.4, 16.6, 13, 'hemlock'], [-107.3, -6.5, 16, 'hemlock']];
+
+// the racks of candles [x, z, turn, width, rows, first shelf, rise, depth of a shelf], and the points their light is taken from
+export const RACKS = [[-2.3, -0.75, 0.2, 1.42, 9], [-0.78, -0.95, 0.05, 1.5, 9], [0.78, -0.95, -0.05, 1.5, 9], [2.26, -0.75, -0.2, 1.42, 9], [-6.35, 1.0, 0.1, 1.4, 5, 0.55]];
+export const RACK_GLOW = RACKS.flatMap(([x, z, r, w, n, y0 = 0.4]) => [-0.32, 0.32].flatMap((u) => [0.25, 0.8].map((v) => { const d = -(n - 1) * 0.125 * v; return [x + Math.cos(r) * u * w + Math.sin(r) * d, y0 + 0.1 + (n - 1) * 0.118 * v, z - Math.sin(r) * u * w + Math.cos(r) * d, n / 9]; })));
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }, f1 = (t) => t * t * (3 - 2 * t);
