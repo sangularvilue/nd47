@@ -324,7 +324,7 @@ export const edgeWear = (mat, kind, key = '') => patch(mat, 'edge' + kind + key,
         if (w > 0.0 && vEg.w < 0.5) { vec3 t = d * 0.707 / sqrt(1.0 - 0.5 * d * d), b = vec3(0.0);   // vEg grows towards the edge
           if (d.x > 0.0) b += normalize((q1 * gx.x + q2 * gy.x) * dt + 1e-12) * t.x; if (d.y > 0.0) b += normalize((q1 * gx.y + q2 * gy.y) * dt + 1e-12) * t.y; if (d.z > 0.0) b += normalize((q1 * gx.z + q2 * gy.z) * dt + 1e-12) * t.z;
           normal = normalize(normal - b); }
-        ${kind ? 'normal = normalize(normal + mat3(viewMatrix) * facet * 1.3 * chip);' : ''}
+        ${kind ? 'normal = normalize(normal + mat3(viewMatrix) * facet * 0.85 * chip);' : ''}
         diffuseColor.rgb *= (1.0 + w * ${['0.10', '0.26', '0.12'][kind]}) * ${kind ? '(1.0 + ' + (kind === 1 ? '0.34' : '0.26') + ' * chip)' : '1.0'};
       } }
       #include <emissivemap_fragment>`);
