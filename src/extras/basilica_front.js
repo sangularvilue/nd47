@@ -1,11 +1,10 @@
 // The Basilica's south entrance and tower, built by hand over the baked model. Shapes: doors/basilica_portal.js, basilica_tower.js; what they replace: basilica_carve.js.
-// The opening door leaves (doors/basilica_leaf.js) are hung by basilica.js; ?leaves=1 hangs them shut from here, for pictures only.
+// The opening door leaves (doors/basilica_leaf.js) are hung by basilica.js.
 import * as THREE from 'three';
 import { fromUV, toUV } from './basilica/plan.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
 import { portal, STEP, RAIL } from './doors/basilica_portal.js';
 import { tower } from './doors/basilica_tower.js';
-import { basilicaLeaf, LEAF } from './doors/basilica_leaf.js';
 
 const pause = () => new Promise((r) => setTimeout(r, 0));
 export async function build(ctx) {
@@ -18,7 +17,6 @@ export async function build(ctx) {
     if (k === 'brick') { const n = geo.p.length / 3, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.set([0.431, 0.42, 0.427], i * 3); b.setAttribute('color', new THREE.BufferAttribute(col, 3)); b.setAttribute('aRough', new THREE.BufferAttribute(new Float32Array(n).fill(0.88), 1)); b.setAttribute('aMetal', new THREE.BufferAttribute(new Float32Array(n), 1)); }
     const m = new THREE.Mesh(b, mats[k]); m.castShadow = k !== 'glass'; m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); } g.visible = false; g.matrixAutoUpdate = false; root.add(g); return { g, tris }; };
   const sets = []; for (const [name, make, far] of [['portal', (l) => portal(l, ground), quality === 'ultra' ? 60 : 40], ['tower', tower, quality === 'ultra' ? 150 : 100]]) { const L = []; for (const l of lite ? [1] : [0, 1]) { L.push(group(make(l))); await pause(); } sets.push({ L, far }); stats[name] = L.map((q) => q.tris); }
-  if (/[?&]leaves=1/.test(globalThis.location?.search || '')) for (const s of [-1, 1]) { const q = basilicaLeaf(s, tex); q.position.set(s * LEAF.w, LEAF.floor, LEAF.v); root.add(q); }
   scene.add(root); root.updateMatrixWorld(true);
   // the new buttresses and the rails stop people
   const segs = [], line = (...p) => { for (let i = 0; i + 1 < p.length; i++) segs.push([fromUV(...p[i]), fromUV(...p[i + 1])]); };
