@@ -415,7 +415,7 @@ function loop(now) {
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
     // and opens up under dense trees, judging by the light a few metres ahead
-    { camera.getWorldDirection(tmpV); const l = localLight(camera.position.x + tmpV.x * 8, -camera.position.z - tmpV.z * 8), want = camera.position.y - TER.h(camera.position.x, -camera.position.z) > 25 ? 1 : THREE.MathUtils.clamp(Math.pow(Math.max(l, 0.05) / 0.7, -0.55), 1, 1.75); shadeEye += (want - shadeEye) * (eyeAt.distanceToSquared(camera.position) > 150 ? 1 : 1 - Math.exp(-dt * 1.6)); eyeAt.copy(camera.position); }
+    { camera.getWorldDirection(tmpV); const l = localLight(camera.position.x + tmpV.x * 8, -camera.position.z - tmpV.z * 8), want = camera.position.y - TER.h(camera.position.x, -camera.position.z) > 25 ? 1 : THREE.MathUtils.clamp(Math.pow(Math.max(l, 0.05) / 0.7, -0.85), 1, 2.6); shadeEye += (want - shadeEye) * (eyeAt.distanceToSquared(camera.position) > 150 ? 1 : 1 - Math.exp(-dt * 1.6)); eyeAt.copy(camera.position); }
     hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; if (!GI.hold) setOutdoorLight(inside ? 0 : 1); scene.environmentIntensity = inside ? 0.25 : o.env;
     post.setLook({ exposure: rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure * (1 - 0.3 * squint) * shadeEye, density: inside ? 0 : o.density, outdoors: !inside }); }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, wdt, player.h); else animateAgent(agent, player.speed, wdt);
