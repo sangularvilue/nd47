@@ -145,7 +145,7 @@ export async function build(ctx) {
     for (const h of hb) for (let i = 0; i < n; i++) { const t = A + (Z - A) * (i + 0.5) / n, p = at(t, 0, h + 0.05), yaw = Math.atan2(-Math.cos(t), Math.sin(t)); rig.box(p, 0.72, 0.5, 0.3, yaw, 0.7); const f = [-Math.cos(t), Math.sin(t)], c = [p[0] + f[0] * 0.17, p[1] + 0.25, p[2] + f[1] * 0.17], tx = [-f[1], f[0]], Q = (u, v) => [c[0] + tx[0] * u, c[1] + v, c[2] + tx[1] * u]; lampF.quad(Q(-0.31, -0.2), Q(0.31, -0.2), Q(0.31, 0.2), Q(-0.31, 0.2), [f[0], 0, f[1]]); } }
   addM(rig, steel); addM(lampF, glow(0xf4f6ff, 7), false);
   // ---- the outer wall in its materials. Brick: tan, orange and buff with dark ones between, pale thin joints
-  const MIX = { tint: [[0.41, 0.265, 0.165, 0.36], [0.51, 0.31, 0.165, 0.20], [0.44, 0.35, 0.25, 0.22], [0.58, 0.46, 0.31, 0.08], [0.15, 0.10, 0.075, 0.14]], mortar: [0.42, 0.37, 0.29], jitter: 0.12, hue: 0.06, header: 0 };
+  const MIX = { tint: [[0.41, 0.265, 0.165, 0.36], [0.51, 0.31, 0.165, 0.20], [0.44, 0.35, 0.25, 0.22], [0.58, 0.46, 0.31, 0.08], [0.15, 0.10, 0.075, 0.14]], mortar: [0.42, 0.37, 0.29], jitter: 0.03, hue: 0.05, header: 0 };   // low jitter: the five tints carry the variety, and from afar jitter turns into blotches
   if (stage) await loadWalls(ctx.renderer, new URL('../../assets/', import.meta.url).href, lite, quality);
   {
     const wall = (o, x = {}) => M(wallSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...x }), { grade: 1.6, ...o })), bk = 1.6, uv = (m) => { m.u = m.u.map((v) => v / bk); return m; };
