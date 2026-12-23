@@ -375,10 +375,11 @@ export function curbs(maps, mat, tile = 96) {
     while (st.length) { const [a, b] = st.pop(); let bd = 0.035, bi = -1; const ex = P[b][0] - P[a][0], ey = P[b][1] - P[a][1], L = Math.hypot(ex, ey) || 1e-6; for (let i = a + 1; i < b; i++) { const d = L < 0.01 ? Math.hypot(P[i][0] - P[a][0], P[i][1] - P[a][1]) : Math.abs((P[i][0] - P[a][0]) * ey - (P[i][1] - P[a][1]) * ex) / L; if (d > bd) { bd = d; bi = i; } } if (bi < 0 && b - a > 1 && L > 3) bi = (a + b) >> 1; if (bi > 0) { keepPt[bi] = 1; st.push([a, bi], [bi, b]); } }
     const Q = bends(P, keepPt), n = Q.length; { const a = Q[0], b = Q[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) / L * 0.3, ny = (b[0] - a[0]) / L * 0.3; if (maps.at(mx + nx, my + ny)[1] < maps.at(mx - nx, my - ny)[1]) Q.reverse(); }
     const closed = Math.hypot(Q[0][0] - Q[n - 1][0], Q[0][1] - Q[n - 1][1]) < 0.01;
+    // the face stands 45 mm back from the outline: a chord of a bend never dips into the asphalt, whose colour would show on it
     const row = Q.map((p, i) => {
       const a = Q[i ? i - 1 : closed ? n - 2 : 0], b = Q[i < n - 1 ? i + 1 : closed ? 1 : n - 1], la = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1e9, lb = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1e9; // outward, away from the asphalt: square to the bend itself, however unequal the two pieces are
       let nx = -(p[1] - a[1]) / la - (b[1] - p[1]) / lb, ny = (p[0] - a[0]) / la + (b[0] - p[0]) / lb; { const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L; }
-      const c = curbAt(maps.at(p[0] + nx * 0.3, p[1] + ny * 0.3)), h = c * CURB.h, sec = [[0.0, -0.05, 0], [0.015, h - 0.02, 0], [0.04, h, 1], [CURB.w, h, 1], [CURB.w + CURB.back, -0.03, 2]];
+      const c = curbAt(maps.at(p[0] + nx * 0.3, p[1] + ny * 0.3)), h = c * CURB.h, sec = [[0.045, -0.05, 0], [0.055, h - 0.02, 0], [0.08, h, 1], [CURB.w, h, 1], [CURB.w + CURB.back, -0.03, 2]];
       return { h, v: sec.map(([o, y, k]) => { const x = p[0] + nx * o, z = p[1] + ny * o; return [x, TER.h(x, z) + y, -z, k ? (k === 2 ? nx * 0.12 : 0) : -nx, k ? 1 : 0.15, k ? (k === 2 ? -ny * 0.12 : 0) : ny]; }) };
     });
     for (let i = 0; i + 1 < n; i++) {
@@ -392,7 +393,7 @@ export function curbs(maps, mat, tile = 96) {
   const g = new THREE.Group(), list = [];
   for (const t of tiles.values()) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(t.n, 3)); b.setIndex(t.x); b.computeBoundingSphere(); const m = new THREE.Mesh(b, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); list.push(m); }
   next.clear(); pt.clear(); seen.clear(); starts.clear(); tiles.clear(); // update() below keeps this whole scope alive
-  g.userData.update = (cam) => { for (const m of list) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cam.x, s.center.y - cam.y, s.center.z - cam.z) - s.radius < 170; } };
+  g.userData.update = (cam) => { for (const m of list) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cam.x, s.center.y - cam.y, s.center.z - cam.z) - s.radius < 125; } };
   return g;
 }
 
