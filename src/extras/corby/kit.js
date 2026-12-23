@@ -4,6 +4,7 @@ import { Geo } from '../doors/geo.js';
 import { openRect } from '../../windows.js';
 import { toSite, ZERO } from './plan.js';
 
+export const LIFT = 6; // laid shapes are stored this much higher and drawn lower, so the stone's splash zone (by height in the mesh) stays out of them
 export const STONE = { c: [0.55, 0.50, 0.41], arris: 1.05 }, TAUPE = { c: [0.37, 0.305, 0.235], arris: 1.05 }, PAVE = { c: [0.17, 0.172, 0.178] };
 export const BROWN = { c: [0.135, 0.088, 0.058], e: [0, 0.42, 0, 0] }, DARK = { c: [0.040, 0.034, 0.030], e: [0.1, 0.42, 0, 0] }, IRON = { c: [0.020, 0.020, 0.022], e: [0.25, 0.45, 0, 0] }, GREY = { c: [0.40, 0.365, 0.315], e: [0, 0.5, 0, 0] }, YELLOW = { c: [0.80, 0.50, 0.02], e: [0, 0.4, 0, 0] };
 export const LEAD = { c: [0.20, 0.205, 0.215], e: [0.35, 0.6, 0, 0] }, GOLD = { c: [0.95, 0.62, 0.22], e: [1, 0.3, 0, 0] }, BLUE = { c: [0.020, 0.075, 0.17], e: [0, 0.6, 0, 0] };
@@ -12,15 +13,15 @@ export class Part extends Geo {
   constructor() { super(); this.along([0, 0], [1, 0]); }
   // from here on x runs from A to B (hall plan; left to right seen from outside), y is height over the first floor, z comes out of the wall
   along(A, B) { const a = toSite(...A), b = toSite(...B), l = Math.hypot(b[0] - a[0], b[1] - a[1]); this.o = [a[0], -a[1]]; this.d = [(b[0] - a[0]) / l, -(b[1] - a[1]) / l]; return this; }
-  vert(p, n, c, u, e) { const { o, d } = this; super.vert([o[0] + p[0] * d[0] - p[2] * d[1], ZERO + p[1], o[1] + p[0] * d[1] + p[2] * d[0]], [n[0] * d[0] - n[2] * d[1], n[1], n[0] * d[1] + n[2] * d[0]], c, u, e); }
+  vert(p, n, c, u, e) { const { o, d } = this; super.vert([o[0] + p[0] * d[0] - p[2] * d[1], LIFT + ZERO + p[1], o[1] + p[0] * d[1] + p[2] * d[0]], [n[0] * d[0] - n[2] * d[1], n[1], n[0] * d[1] + n[2] * d[0]], c, u, e); }
   // flat polygon, turned to face `up` ([x, y, z]); any number of corners, convex
   face(P, o, up = [0, 1, 0]) { const s = (a, b) => a.map((v, i) => v - b[i]), u = s(P[1], P[0]), v = s(P[2], P[0]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (n[0] * up[0] + n[1] * up[1] + n[2] * up[2] < 0) P = P.slice().reverse(); for (let i = 1; i + 1 < P.length; i += 2) this.quad(P[0], P[i], P[i + 1], P[i + 2] || P[i + 1], o); }
-  // slab with holes standing in the wall plane: outline and holes counter-clockwise [x, y]; front at z0, back at z1. skip: f(ront) b(ack) e(dges) h(ole edges)
+  // slab with holes standing in the wall plane: outline and holes counter-clockwise [x, y]; front at z0, back at z1. skip: f(ront) b(ack) e(dges) h(ole edges) d(own: the lowest edge)
   slab(out, holes, z0, z1, o, skip = '') {
     const V = (r) => r.map((p) => new THREE.Vector2(...p)), all = out.concat(...holes), tri = THREE.ShapeUtils.triangulateShape(V(out), holes.map(V));
     for (let [a, b, c] of tri) { const A = all[a], D = all[b], G = all[c]; if ((D[0] - A[0]) * (G[1] - A[1]) - (D[1] - A[1]) * (G[0] - A[0]) < 0) [b, c] = [c, b]; const P = (i, z) => [all[i][0], all[i][1], z];
       if (!skip.includes('f')) this.quad(P(a, z0), P(b, z0), P(c, z0), P(c, z0), o); if (!skip.includes('b')) this.quad(P(a, z1), P(c, z1), P(b, z1), P(b, z1), o); }
-    const rim = (r, s) => r.forEach((p, i) => { const q = r[(i + 1) % r.length], [a, b] = s ? [p, q] : [q, p]; this.quad([...a, z0], [...a, z1], [...b, z1], [...b, z0], o); });
+    const low = skip.includes('d') ? Math.min(...out.map((p) => p[1])) : -1e9, rim = (r, s) => r.forEach((p, i) => { const q = r[(i + 1) % r.length]; if (p[1] === low && q[1] === low) return; const [a, b] = s ? [p, q] : [q, p]; this.quad([...a, z0], [...a, z1], [...b, z1], [...b, z0], o); });
     if (!skip.includes('e')) rim(out, true); if (!skip.includes('h')) for (const h of holes) rim(h, false);
   }
   // level moulding round corners: path in hall plan (counter-clockwise, outside on the right), profile [[out, up], ...] from the wall outwards and up
@@ -39,9 +40,9 @@ export class Part extends Geo {
 }
 // tight buffers: float positions, byte normals and colours
 export function pack(g, { color = true, ext = 'aExt', uv = true } = {}) {
-  const n = g.p.length / 3, q = new THREE.BufferGeometry(), N = new Int8Array(n * 4), o = g.p.slice(0, 3), P = new Float32Array(g.p.length); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(g.n[i * 3 + k] * 127); P[i * 3 + k] = g.p[i * 3 + k]; } void o;
+  const n = g.p.length / 3, q = new THREE.BufferGeometry(), N = new Int8Array(n * 4), P = new Float32Array(g.p.length); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(g.n[i * 3 + k] * 127); P[i * 3 + k] = g.p[i * 3 + k]; }
   q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); if (uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2));
-  if (color) { const c = new Uint16Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 4 + k] = Math.min(65535, g.c[i * 3 + k] * 65535); q.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); for (let i = 3; i < c.length; i += 4) c[i] = 65535; }
+  if (color) { const c = new Uint16Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = Math.min(65535, g.c[i * 3 + k] * 65535); q.setAttribute('color', new THREE.BufferAttribute(c, 3, true)); }
   if (ext) q.setAttribute(ext, new THREE.Float32BufferAttribute(g.e, 4)); q.computeBoundingSphere(); q.computeBoundingBox(); return q;
 }
 
