@@ -3,52 +3,84 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch, windPatch, G } from './materials.js';
 import { TER } from './terrain.js';
+import { leafMaterial, spray, LEAF_LIGHT, TRANS } from './eztrees.js';
+import { cardGeometry, shrubCards } from './treegen.js';
 import { mulberry, GeoBuilder, W, inPoly } from './geo.js';
 
 const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
 
-// Leaves drift down inside a box that follows the camera; each leaf loops on its own phase.
-export function buildFallingLeaves(scene, T, count = 900) {
-  const quad = new THREE.PlaneGeometry(0.12, 0.12);
-  const geo = new THREE.InstancedBufferGeometry().copy(quad);
-  const off = new Float32Array(count * 4), col = new Float32Array(count * 3);
-  const rng = mulberry(11), pal = ['#d0a52a', '#dd8a26', '#cc621e', '#b53d1d', '#912a1c', '#9a6a2e', '#6f9038'];
-  const c = new THREE.Color();
-  for (let i = 0; i < count; i++) {
-    off.set([rng(), rng(), rng(), rng()], i * 4);
-    c.set(pal[(rng() * pal.length) | 0]); col.set([c.r, c.g, c.b], i * 3);
-  }
-  geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4));
-  geo.setAttribute('aCol', new THREE.InstancedBufferAttribute(col, 3));
-  geo.instanceCount = count;
-  const uCam = { value: new THREE.Vector3() };
-  const mat = new THREE.MeshStandardMaterial({ map: T.leaf, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 });
-  patch(mat, 'fallingLeaves', (sh) => {
-    sh.uniforms.uCam = uCam; sh.uniforms.uTime = G.time; sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB;
+// lit front, glowing back: the crown leaves' lighting for a loose leaf
+function leafLit(sh, colour, decl = '') {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + decl).replace('#include <map_fragment>', 'vec4 lt = texture2D(map, vMapUv);' + colour).replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
+    .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n gLeafN = normal; ${TRANS} gAtt = 1.0;`)
+    .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 1.5;');
+}
+const KIND = (t) => (t.cell < 2 || t.cell === 7 ? 0 : t.cell < 4 ? 1 : t.cell === 9 || t.cell === 8 ? 3 : 2);     // which single leaf falls from which tree
+// Single leaves let go of nearby crowns, tumble down at about a metre a second and lie where they land. Each tree owns a few,
+// so a leaf's path depends only on its tree and the clock. Under the crowns the ground carries litter in the tree's own colours.
+export function buildFallingLeaves(scene, T, quality = 'ultra') {
+  const lite = T.lite, PER = quality === 'ultra' ? 7 : 4, TREES = lite ? 8 : quality === 'low' ? 10 : 26, MAXL = lite ? 26 : quality === 'low' ? 40 : 150, RL = lite ? 26 : quality === 'low' ? 45 : 95;
+  const group = new THREE.Group(); scene.add(group);
+  if (!spray.map) return { mesh: group, update() {} };
+  // --- in the air
+  const geo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1, 2, 2)), n = TREES * PER; { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (p.getX(i) ** 2 * 0.5 - p.getY(i) ** 2 * 0.3) * 0.9); geo.computeVertexNormals(); }
+  const at = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, aT = at(4), aS = at(4), aK = at(4);
+  geo.setAttribute('aT', aT); geo.setAttribute('aS', aS); geo.setAttribute('aK', aK); geo.instanceCount = 0;
+  const mat = new THREE.MeshStandardMaterial({ map: spray.map, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.65 });
+  const common = (sh) => { sh.uniforms.uTime = G.time; sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; };
+  patch(mat, 'fallingLeaf', (sh) => {
+    common(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aOff; attribute vec3 aCol; uniform vec3 uCam; uniform float uTime; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vLeafCol;`)
-      .replace('#include <begin_vertex>', `
-        const float BOX = 46.0, H = 16.0;
-        vec2 cb = uCam.xz - BOX * 0.5;
-        vec2 xz = cb + mod(aOff.xy * BOX - cb, BOX);
-        float t = uTime * (0.25 + aOff.z * 0.2) + aOff.w * 10.0;
-        float fall = fract(t / 6.0);
+      attribute vec4 aT, aS, aK; uniform float uTime; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vLC;
+      mat3 leafRot; vec3 leafPos;
+      void leafMove() {      // aT tree x, z, crown bottom, crown radius; aS phase, angle, distance, height share; aK colour, kind
+        float cyc = 34.0 + aS.x * 22.0, t = fract(uTime / cyc + aS.x * 7.3) * cyc, drop = aT.z + aS.w * 4.0, T = drop / 0.95, k = clamp(t / T, 0.0, 1.0), w = 1.0 - smoothstep(0.93, 1.0, k);
+        vec2 xz = aT.xy + vec2(cos(aS.y), sin(aS.y)) * aT.w * aS.z + vec2(1.6, 0.6) * k * 1.4 + vec2(sin(t * 1.5 + aS.y * 5.0), cos(t * 1.15 + aS.y * 3.0)) * 0.42 * k;
         float g = texture2D(uTerr, (vec2(xz.x, -xz.y) - uTB.xy) / uTB.zw).r;
-        xz += vec2(sin(t * 1.7 + aOff.x * 20.0), cos(t * 1.3 + aOff.y * 20.0)) * 0.9 + vec2(0.8, 0.3) * fall * 3.0;
-        float y = g + H * (1.0 - fall);
-        float a = t * 3.0, b = t * 2.3;
-        mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, cos(a), sin(a), 0.0, -sin(a), cos(a));
-        mat3 ry = mat3(cos(b), 0.0, -sin(b), 0.0, 1.0, 0.0, sin(b), 0.0, cos(b));
-        vec3 transformed = ry * rx * position + vec3(xz.x, y, xz.y);
-        vLeafCol = aCol;`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal = vec3(0.0, 1.0, 0.0);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeafCol;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= vLeafCol * 1.6;');
+        leafPos = vec3(xz.x, g + 0.06 + drop * (1.0 - k) , xz.y);
+        float a = 1.5708 + (sin(t * 2.1 + aS.y) * 1.1 + t * 0.7) * w, b = t * 1.7 * w + aS.y * 9.0, c = aS.y * 4.0 + t * 0.9 * w; if (k >= 1.0) { a = 1.5708; b = aS.y * 9.0; c = aS.y * 4.0; }
+        leafRot = mat3(cos(b), 0.0, -sin(b), 0.0, 1.0, 0.0, sin(b), 0.0, cos(b)) * mat3(1.0, 0.0, 0.0, 0.0, cos(a), sin(a), 0.0, -sin(a), cos(a)) * mat3(cos(c), sin(c), 0.0, -sin(c), cos(c), 0.0, 0.0, 0.0, 1.0);
+      }`)
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = vec2(0.75, 0.0) + (vec2(mod(aK.w, 2.0), 1.0 - floor(aK.w * 0.5)) + uv * 0.98 + 0.01) * 0.125; vLC = aK.rgb;')
+      .replace('#include <beginnormal_vertex>', 'leafMove(); vec3 objectNormal = leafRot * normal;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = leafPos + leafRot * position * (0.1 + 0.035 * fract(aS.x * 31.0));');
+    leafLit(sh, 'diffuseColor.rgb *= vLC * lt.rgb * 2.5; diffuseColor.a *= lt.a;', 'varying vec3 vLC;');
   });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.frustumCulled = false; mesh.castShadow = false;
-  scene.add(mesh);
-  return { mesh, update(cam) { uCam.value.copy(cam); mesh.visible = cam.y - TER.h(cam.x, -cam.z) < 60; } };
+  const air = new THREE.Mesh(geo, mat); air.frustumCulled = false; air.receiveShadow = true; group.add(air);
+  // --- on the ground: a disc draped on the terrain, thinning out leaf by leaf from the trunk to past the crown's edge
+  const disc = new THREE.InstancedBufferGeometry(), dp = [0, 0, 0], di = [], RN = 7, SN = 18; for (let r = 1; r <= RN; r++) for (let s = 0; s < SN; s++) { const a = s / SN * 6.28319; dp.push(Math.cos(a) * r / RN, 0, Math.sin(a) * r / RN); const c = 1 + (r - 1) * SN + s, d = 1 + (r - 1) * SN + (s + 1) % SN; if (r === 1) di.push(0, d, c); else { const e = c - SN, f = d - SN; di.push(e, d, c, e, f, d); } }
+  disc.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); disc.setAttribute('normal', new THREE.Float32BufferAttribute(dp.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); disc.setIndex(di);
+  const lat = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXL * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, lT = lat(4), l1 = lat(3), l2 = lat(3); disc.setAttribute('aT', lT); disc.setAttribute('aC1', l1); disc.setAttribute('aC2', l2); disc.instanceCount = 0;
+  const lm = new THREE.MeshStandardMaterial({ map: spray.litter, transparent: true, depthWrite: false, roughness: 0.85, envMapIntensity: 0.7 });
+  patch(lm, 'litter', (sh) => {
+    common(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec4 aT; attribute vec3 aC1, aC2; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vC1, vC2; varying vec4 vL; float lh(vec2 p) { return texture2D(uTerr, (vec2(p.x, -p.y) - uTB.xy) / uTB.zw).r; }`)
+      .replace('#include <begin_vertex>', `vec2 lp = aT.xy + position.xz * aT.z + vec2(0.35, 0.13) * aT.z * dot(position.xz, position.xz); float gh = lh(lp);
+        vec3 transformed = vec3(lp.x, gh + 0.055 + distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012, lp.y); vC1 = aC1; vC2 = aC2; vL = vec4(lp, length(position.xz), aT.w);`)
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (aT.xy + position.xz * aT.z) / 2.6;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vC1, vC2; varying vec4 vL; float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `
+        vec4 lt = texture2D(map, vMapUv); float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, dens = vL.w * smoothstep(1.0, 0.25, vL.z) * smoothstep(0.12, 0.75, nz + 0.25 * (1.0 - vL.z));
+        dens = min(1.0, dens * 1.5); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vMapUv)) * 1024.0;     // whole leaves up close, an even tint far off
+        diffuseColor.a = mix(near, dens * 0.46, smoothstep(5.0, 22.0, px)); if (diffuseColor.a < 0.01) discard;
+        float h = lhash(floor(vec2(lt.a * 61.0, 1.0))); vec3 lc = mix(vC2, vC1, smoothstep(0.1, 0.7, h)); float dry = lhash(vec2(floor(lt.a * 61.0), 7.0)); lc = mix(lc, vec3(0.2, 0.115, 0.055), step(0.62, dry) * 0.7);
+        diffuseColor.rgb *= lc * lt.rgb * 2.7;`);
+  });
+  const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit);
+  let key = '';
+  return { mesh: group, update(cam, trees) {
+    const h = cam.y - TER.h(cam.x, -cam.z); group.visible = h < 70; if (!group.visible || !trees) return;
+    const k = trees.near.length + ':' + (trees.near[0]?.x || 0) + ':' + Math.round(cam.x / 2) + ':' + Math.round(cam.z / 2); if (k === key) return; key = k;
+    let i = 0, j = 0, nt = 0;
+    for (const t of trees.near) {
+      if (t.con || t.h < 4) continue; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > RL) continue;
+      if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.45, 0.42 + 0.55 * t.inst[1]], j * 4); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
+      if (nt < TREES && d < 48) { nt++; for (let q = 0; q < PER; q++) { const s = Math.sin(t.x * 12.9 + t.y * 78.2 + q * 37.7) * 43758.5453, r = s - Math.floor(s), r2 = (r * 97.13) % 1, r3 = (r * 311.7) % 1; aT.array.set([t.x, t.z, Math.max(1.6, t.cy * 0.75), t.cr], i * 4); aS.array.set([r, r2 * 6.283, 0.35 + 0.7 * r3, (r * 53.1) % 1], i * 4); const c = r3 < 0.7 ? t.c : t.c2; aK.array.set([c[0], c[1], c[2], KIND(t)], i * 4); i++; } }
+    }
+    geo.instanceCount = i; disc.instanceCount = j; air.visible = i > 0; lit.visible = j > 0; for (const a of [aT, aS, aK, lT, l1, l2]) a.needsUpdate = true;
+  } };
 }
 
 // Low clipped shrubs in beds along the walls of campus buildings, and reeds along lake edges.
@@ -88,27 +120,20 @@ export function buildUndergrowth(data, scene, T, draped) {
       for (let s = 0; s < L; s += 2.2) if (rng() < 0.35) reeds.push([a[0] + (c[0] - a[0]) * s / L + (rng() - 0.5), a[1] + (c[1] - a[1]) * s / L + (rng() - 0.5), 0.8 + rng() * 0.6]);
     }
   }
-  // clipped shrubs: a dark twiggy core under a skin of separate leaves; a coarser skin takes over with distance
-  const shrubGeo = (leaves, size) => {
-    const pos = [], nor = [], col = [], r2 = mulberry(9), v = new THREE.Vector3(), nn = new THREE.Vector3(), t = new THREE.Vector3(), b2 = new THREE.Vector3();
-    const core = new THREE.IcosahedronGeometry(0.46, 2).scale(1, 0.86, 1).translate(0, 0.42, 0), cp = core.attributes.position; for (let i = 0; i < cp.count; i++) { pos.push(cp.getX(i), Math.max(0, cp.getY(i)), cp.getZ(i)); nor.push(0, 1, 0); col.push(0.1, 0.11, 0.08); }
-    for (let i = 0; i < leaves; i++) {
-      const y = 1 - 1.75 * ((i + 0.5) / leaves), a = i * 2.39996, q = Math.sqrt(1 - y * y), lump = 1 + 0.07 * Math.sin(a * 3 + y * 5) + 0.05 * Math.sin(y * 9 + a); nn.set(Math.cos(a) * q, y, Math.sin(a) * q);
-      const d = (0.9 + r2() * 0.16) * lump; v.set(nn.x * 0.54 * d, 0.44 + nn.y * 0.45 * d, nn.z * 0.54 * d); if (v.y < 0.01) continue;
-      t.set(r2() - 0.5, r2() - 0.5, r2() - 0.5).cross(nn).normalize(); b2.copy(nn).applyAxisAngle(t, 0.6 + r2() * 0.9).cross(t).normalize(); const w = size * 0.42, l = size * (0.8 + r2() * 0.5), k = (0.62 + 0.4 * (nn.y * 0.5 + 0.5)) * (0.75 + r2() * 0.45);
-      const P0 = v.clone().addScaledVector(b2, -l / 2), P1 = v.clone().addScaledVector(t, w), P2 = v.clone().addScaledVector(b2, l / 2), P3 = v.clone().addScaledVector(t, -w);
-      for (const p of [P0, P1, P2, P0, P2, P3]) { pos.push(p.x, p.y, p.z); nor.push(nn.x, nn.y, nn.z); col.push(k, k, k * 0.92); }
+  // clipped shrubs: a shell of leafy sprays over a darker inner layer; fewer, larger sprays take over with distance
+  const groups = [], HUE = [['#6a8a40', '#4c6a30'], ['#5f7842', '#465c34'], ['#b8442f', '#8a5a34']];           // boxwood, yew, burning bush in October: outer, inner
+  if (spray.map) {
+    const CR = { r: 0.54, y: 0.44, ry: 0.46, x: 0, z: 0 }, { m: shrubM, d: shrubD } = leafMaterial(spray.map, { crown: CR, top: 6 }, { shrub: true });
+    const N = T.lite ? 90 : 300, geos = [[14], [12, 14], [4, 5]].map((cells, k) => [cardGeometry(shrubCards(N, T.lite ? 0.36 : [0.25, 0.24, 0.27][k], cells, 9 + k, [0, 0.12, 0.3][k]), CR, !T.lite), cardGeometry(shrubCards(64, 0.46, cells, 29 + k, [0, 0.1, 0.25][k]), CR, false)]), tiles = new Map();
+    for (const q of shrubs) { const k = Math.floor(q[0] / 28) + ',' + Math.floor(q[1] / 28) + ',' + q[3]; (tiles.get(k) || tiles.set(k, []).get(k)).push(q); }
+    const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), cc = new THREE.Color(), cd = new THREE.Color();
+    for (const list of tiles.values()) {
+      const kind = list[0][3], n = list.length, col2 = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), inst = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+      const ims = geos[kind].map((g) => { const o = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setAttribute('aCol2', col2); o.setAttribute('aInst', inst); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.45, 0), 0.9); const im = new THREE.InstancedMesh(o, shrubM, n); im.customDepthMaterial = shrubD; im.castShadow = im.receiveShadow = true; return im; });
+      list.forEach(([x, y, sc, k], i) => { m4.compose(pv.set(x, TER.h(x, y) + 0.02, -y), q4.setFromAxisAngle(up, rng() * 6.28), sv.set(sc, sc * (0.92 + rng() * 0.14), sc)); const dh = (rng() - 0.5) * 0.02, dl = (rng() - 0.5) * 0.05; cc.set(HUE[k][0]).offsetHSL(dh, 0, dl); cd.set(HUE[k][1]).offsetHSL(dh, 0, dl); col2.setXYZ(i, cd.r, cd.g, cd.b); inst.setXYZW(i, 99, rng(), 1, 0); for (const im of ims) { im.setMatrixAt(i, m4); im.setColorAt(i, cc); } });
+      for (const im of ims) { im.computeBoundingSphere(); scene.add(im); } groups.push({ ims, c: ims[0].boundingSphere.center, r: ims[0].boundingSphere.radius });
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
-  };
-  const shrubM = windPatch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62 }), 0.12, 'shrub');
-  const nearG = shrubGeo(T.lite ? 260 : 900, T.lite ? 0.13 : 0.075), farG = shrubGeo(110, 0.21), tiles = new Map(), groups = [];
-  for (const q of shrubs) { const k = Math.floor(q[0] / 28) + ',' + Math.floor(q[1] / 28); (tiles.get(k) || tiles.set(k, []).get(k)).push(q); }
-  const HUE = ['#3f5f2c', '#4a5a30', '#6d2a22']; // boxwood, yew, burning bush in October
-  { const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), cc = new THREE.Color();
-    for (const list of tiles.values()) { const ims = [nearG, farG].map((g) => { const im = new THREE.InstancedMesh(g, shrubM, list.length); im.castShadow = im.receiveShadow = true; return im; });
-      list.forEach(([x, y, sc, k], i) => { m4.compose(pv.set(x, TER.h(x, y) + 0.02, -y), q4.setFromAxisAngle(up, rng() * 6.28), sv.set(sc, sc * (0.92 + rng() * 0.14), sc)); cc.set(HUE[k]).offsetHSL((rng() - 0.5) * 0.02, 0, (rng() - 0.5) * 0.04); for (const im of ims) { im.setMatrixAt(i, m4); im.setColorAt(i, cc); } });
-      for (const im of ims) { im.computeBoundingSphere(); scene.add(im); } groups.push({ ims, c: ims[0].boundingSphere.center, r: ims[0].boundingSphere.radius }); } }
+  }
   if (bed.count) { const g = draped(bed, 3), set = T.scan?.forest_leaves_02 ? T.scan.set('forest_leaves_02', 1, { color: 0x6b5140 }) : { color: 0x3a2a1e, roughness: 1 }; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial(set)); m.receiveShadow = true; scene.add(m); }
   const update = (cam) => { for (const { ims, c, r } of groups) { const d = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) - r, n = d < (T.lite ? 12 : 26); ims[0].visible = n; ims[1].visible = !n && d < 260; } };
   // reeds: crossed thin blades
