@@ -68,7 +68,7 @@ export class GroundMaps {
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) this.poly(2, b.o, b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
-    this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften();
+    this.trees = data.trees; this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften();
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
     this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1);
   }
@@ -183,6 +183,8 @@ export const LAWN_GLSL = `
     c = mix(c, vec3(0.235, 0.205, 0.090), s.dry * 0.62); c *= mix(vec3(1.0), vec3(0.80, 0.91, 0.82), s.clo * 0.85); c *= mix(vec3(1.0), vec3(0.78, 0.90, 0.95), s.fes * 0.8);
     s.tint = c * (0.80 + 0.40 * n2.r) * (0.80 + 0.40 * n3.g) * (0.90 + 0.20 * n4.r); return s;
   }
+  // colour alone, for plants that are not part of the turf fields (tufts in the joints of a walk)
+  vec3 lawnTint(vec2 q, vec4 n1, vec4 n2, out float dry) { Sward s = sward(q, 2.0, 2.0, 2.0, 8.0, vec4(0.5, 0.5, 0.0, 0.0), n1, n2, GN(q / 4.1), GN(q / 0.9)); dry = s.dry; return s.tint; }
   // Hollows and tussocks the 2 m lidar grid cannot see, as a slope (east, north)
   vec2 swardSlope(vec2 q) { vec2 e = vec2(0.035, 0.0); vec4 b = GN(q / 6.7), a = GN(q / 41.0); return vec2(b.r - GN(q / 6.7 + e).r, b.r - GN(q / 6.7 + e.yx).r) * 0.23 + vec2(a.g - GN(q / 41.0 + e).g, a.g - GN(q / 41.0 + e.yx).g) * 0.32; }`;
 export const TERR_GLSL = `
@@ -299,7 +301,7 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         gNw = normalize(normalize(vGNw) + vec3(slope.x, 0.0, -slope.y) * sf);
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz); tfN = gTn; tfT = gTh; tfK = gTurf; tfTr = 0.7; tfUp = gTu; tfLay = gLay; tfFar = turfFar(length(vViewPosition));');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz); tfN = gTn; tfT = gTh; tfK = gTurf; tfPen = 0.17 * gTurf; tfTr = 0.7; tfUp = gTu; tfLay = gLay; tfFar = turfFar(length(vViewPosition));');
     turfLit(sh);
   });
 }
