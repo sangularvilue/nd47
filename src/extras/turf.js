@@ -15,7 +15,7 @@ export const TURF = {
   tile: 1.9,                                 // metres covered by one ground tile
   height: 0.062,                             // mown canopy height; t = height above soil / this
   mean: [0.1, 0.1, 0.1],                     // mean linear colour of the visible canopy in the bake (filled from assets/turf/turf.json)
-  tint: [0.124, 0.168, 0.046],               // the same canopy in mid-October Indiana green: what the shaders should average to
+  tint: [0.116, 0.170, 0.045],               // the same canopy in mid-October Indiana green: what the shaders should average to
   // [blades a tuft, segments, tuft radius m, pointed]
   levels: [[14, 4, 0.045], [8, 2, 0.075], [6, 1, 0.20]],
   // recommended nested fields per quality: [level, field size m, tufts per m2]
@@ -88,18 +88,18 @@ export const TURF_LIGHT_GLSL = `
     float mS = dot(up, L); if (mS <= 0.0) return; float mV = max(dot(up, V), 0.05), cg = clamp(dot(L, V), -0.9999, 0.9999), g = acos(cg), sg = sqrt(1.0 - cg * cg);
     float nv = dot(N, V), nl = dot(N, L) * (nv < 0.0 ? -1.0 : 1.0);
     vec2 fb = mix(vec2(max(nl, 0.0), max(-nl, 0.0)) * 0.85 + 0.06, vec2(sg + (3.14159 - g) * cg, sg - g * cg) * 0.2122, tfFar);
-    float vis = mix(exp(-TFK * max(1.0 - tfT, 0.0) / (mS + 0.05)), mix(mS / (mS + mV), 1.0, 0.45 * exp(-5.0 * g)), tfFar);
+    float vis = mix(exp(-TFK * max(1.0 - tfT, 0.0) / (mS + 0.05)), mix(mS / (mS + 0.5 * mV + 0.22), 1.0, 0.35 * exp(-5.0 * g)), tfFar);
     vec3 E = directLight.color * tfK, c = material.diffuseColor;
-    reflectedLight.directDiffuse += E * c * 0.31831 * (vis * (fb.x * 1.15 + fb.y * tfTr * vec3(1.75, 1.45, 0.62)) + 0.5 * mS * mix(0.35 + 0.65 * clamp(tfT, 0.0, 1.0), 0.8, tfFar));
+    reflectedLight.directDiffuse += E * c * 0.31831 * (vis * (fb.x * 1.65 + fb.y * tfTr * vec3(2.45, 2.10, 0.85)) + 0.65 * mS * mix(0.35 + 0.65 * clamp(tfT, 0.0, 1.0), 0.8, tfFar));
     // waxy sheen
     vec3 H = normalize(L + V); float fr = 0.035 + 0.965 * pow(1.0 - clamp(dot(L, H), 0.0, 1.0), 5.0), nh = abs(dot(N, H)), a = 0.10, dd = nh * nh * (a - 1.0) + 1.0;
     reflectedLight.directSpecular += E * vis * fr * mix(min(a / (3.14159 * dd * dd), 4.0) * 0.25 * step(0.0, nl), 0.045, max(tfFar, 0.25));
   }`;
-const Qy = new URLSearchParams(globalThis.location?.search || ''), TFK = Qy.get('tfk') || '0.62', FARX = Qy.get('far') || 'smoothstep(3.0, 16.0, d)';
+const Qy = new URLSearchParams(globalThis.location?.search || ''), TFK = Qy.get('tfk') || '0.45', FARX = Qy.get('far') || 'smoothstep(3.0, 16.0, d)';
 export function turfLit(sh) {
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + TURF_LIGHT_GLSL.replace('TFK', TFK).replace('FARX', FARX) + '\n#undef RE_Direct\n#define RE_Direct RE_Direct_Turf\n')
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      { float ao = mix(1.0, mix(mix(0.22, 1.0, clamp(tfT, 0.0, 1.0)), 0.74, tfFar), tfK); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(1.0, 0.45 * ao, tfK); }`);
+      { float ao = mix(1.0, mix(mix(0.30, 1.0, clamp(tfT, 0.0, 1.0)), 0.74, tfFar), tfK); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(1.0, 0.45 * ao, tfK); }`);
 }
 
 // ---------------- textures ----------------
@@ -117,7 +117,7 @@ const NOISE = `
   uniform vec3 uTfTint;
   vec3 sampleTint(vec2 q, out float dry, out float bare) { // stands in for lawnTint() and the wear map
     float a = tfV(q / 5.3), b = tfV(q / 1.1 + 7.0), c = tfV(q / 0.31 + 3.0); dry = smoothstep(0.45, 0.95, a * 0.6 + b * 0.4) * 0.28; vec2 w = q - vec2(SPOT); bare = smoothstep(0.75, 0.2, length(w * vec2(1.0, 1.6)) + (b - 0.5) * 0.5 + (c - 0.5) * 0.45);
-    return uTfTint * mix(vec3(0.86, 0.93, 0.92), vec3(1.16, 1.06, 1.0), a * 0.55 + b * 0.45) * (0.90 + 0.2 * c);
+    return uTfTint * mix(vec3(0.86, 0.93, 0.92), vec3(1.16, 1.06, 1.0), a * 0.55 + b * 0.45) * (0.86 + 0.28 * c) * (0.88 + 0.24 * tfV(q / 17.0)) * (0.95 + 0.10 * smoothstep(-0.25, 0.25, sin(dot(q + (a - 0.5) * 0.5, vec2(0.966, 0.259)) * 2.067)));
   }`;
 async function sample(ctx) {
   const { THREE: T3, TER, scene, lite } = ctx, P = [0, -60], at = '../assets/turf/', q = lite ? 'lite' : ctx.quality;
@@ -162,22 +162,23 @@ async function sample(ctx) {
         .replace('#include <begin_vertex>', `${place(inn, size)}
           float r1 = fract(aB.w * 7.13 + aOff.z * 3.7), r2 = fract(aB.w * 3.1 + aOff.z * 17.3), r3 = fract(aB.w * 11.7 + aOff.z * 5.9), r4 = fract(aB.w * 23.1 + aOff.z * 9.1);
           wp += aB.xy * ${TURF.levels[lv][2].toFixed(3)}; vec2 pl = vec2(wp.x, -wp.y); float dry, bare; vec3 tint = sampleTint(pl, dry, bare); float on = step(r1, fade * (1.0 - bare)), dist = length(wp - uCam.xz), y0 = gH(pl);
-          float hh = ${TURF.height.toFixed(3)} * (0.86 + 0.28 * tfV(pl / 0.17)) * (1.0 - 0.45 * bare), L = hh * mix(0.62, 1.28, r2), strip = turfStrip(r4, 0.05 + dry * 0.55 + bare * 0.3), fes = step(4.5, strip) * step(strip, 8.5), dead = step(12.5, strip);
+          float hh = ${TURF.height.toFixed(3)} * (0.76 + 0.48 * tfV(pl / 0.21)) * (1.0 - 0.45 * bare), L = hh * mix(0.62, 1.28, r2), strip = turfStrip(r4, 0.05 + dry * 0.55 + bare * 0.3), fes = step(4.5, strip) * step(strip, 8.5), dead = step(12.5, strip);
           float gust = sin(uTime * 1.9 + wp.x * 0.55 + wp.y * 0.31) * 0.5 + sin(uTime * 4.7 + wp.x * 1.9 - wp.y * 1.3 + r3 * 2.0) * 0.22;
           vec3 o, bn, bs; vec2 buv; turfBlade(position.xy, L * (1.0 + 0.25 * dead), mix(0.08, 0.62, r3) + dead * 0.5, mix(0.15, 1.15, r1 * r1) + gust * 0.10, aB.z + aOff.z * 6.283, mix(0.0013, 0.0021, r3) * mix(1.0, 0.62, fes), step(0.3, r2), strip, normalize(uCam.xz - wp + 1e-4), dist * uPx * ${lv ? '0.75' : '0.55'}, ${lv ? '0.6' : '0.25'}, o, bn, bs, buv);
+          o.xz += (vec2(tfV(pl / 0.45), tfV(pl / 0.45 + 19.0)) - 0.5) * hh * 1.5 * position.y * position.y; // clumps lie the way feet and mower left them
           vec3 transformed = vec3(wp.x, y0 - 0.003, wp.y) + o; if (on < 0.5) transformed = vec3(wp.x, -900.0, wp.y);
           vTfN = bn; vTfS = bs; vTfUv = buv; vTfT = o.y / hh; vTfC = tint * mix(turfVary(r3, r1), vec3(1.0), 0.7 * smoothstep(3.0, 16.0, dist));`); frag(sh, false);
     })); fields.push(inner = { uC, size, fwd: size * 0.36 });
   }
   // --- accents
-  for (const [kind, size, dens, gate] of lite ? [] : [['clover', 12, 26, 1], ['dandelion', 14, 0.55, 0], ['plantain', 14, 0.35, 0], ['seed', 9, 0.9, 0], ['bloom', 20, 0.05, 0], ['clock', 20, 0.03, 0]]) {
+  for (const [kind, size, dens, gate] of lite ? [] : [['clover', 12, 26, 1], ['dandelion', 14, 0.55, 0], ['plantain', 14, 0.35, 0], ['seed', 9, 0.4, 0], ['bloom', 20, 0.05, 0], ['clock', 20, 0.03, 0]]) {
     const g = turfAccent(kind, rng), geo = new T3.InstancedBufferGeometry(), uC = { value: new T3.Vector2() }; geo.setAttribute('position', new T3.Float32BufferAttribute(g.position, 3)); geo.setAttribute('normal', new T3.Float32BufferAttribute(g.normal, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(g.uv, 2)); scatter(geo, Math.max(1, Math.floor(size * size * dens)), size);
     add(geo, patch(new T3.MeshStandardMaterial({ roughness: 0.6, side: T3.DoubleSide }), 'turfaccent' + kind, (sh) => {
       U(sh); sh.uniforms.uC = uC; sh.uniforms.uC1 = uC;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aOff; uniform vec2 uC, uC1; varying vec3 vTfN, vTfS, vTfC; varying vec2 vTfUv; varying float vTfT; ${noise} ${HG}`)
         .replace('#include <begin_vertex>', `${place(null, size)} vec2 pl = vec2(wp.x, -wp.y); float dry, bare; vec3 tint = sampleTint(pl, dry, bare); ${gate ? 'fade *= smoothstep(0.55, 0.72, tfV(pl / 1.7 + 31.0) * 0.7 + tfV(pl / 0.4) * 0.3);' : ''}
           float h = aOff.z * 6.283 * 7.0, c = cos(h), s = sin(h), sc = 0.8 + 0.45 * fract(aOff.z * 13.0); mat2 R = mat2(c, s, -s, c); vec3 transformed = position * sc; transformed.xz = R * transformed.xz; vec3 nn = normal; nn.xz = R * nn.xz; vTfT = transformed.y / ${TURF.height.toFixed(3)} + 0.12; transformed += vec3(wp.x, gH(pl), wp.y);
-          if (fract(aOff.z * 57.0) > fade || bare > 0.5) transformed = vec3(wp.x, -900.0, wp.y); vTfN = nn; vTfS = vec3(c, 0.0, s); vTfUv = uv; vTfC = ${kind === 'bloom' || kind === 'clock' || kind === 'seed' ? 'uTfMeanV' : 'mix(uTfMeanV, tint, 0.6)'} * (0.85 + 0.3 * fract(aOff.z * 31.0));`).replace('#include <common>', '#include <common>\nuniform vec3 uTfMeanV;'); sh.uniforms.uTfMeanV = { value: atlas.mean }; frag(sh, true);
+          if (fract(aOff.z * 57.0) > fade || bare > 0.5) transformed = vec3(wp.x, -900.0, wp.y); vTfN = nn; vTfS = vec3(c, 0.0, s); vTfUv = uv; vTfC = ${kind === 'bloom' || kind === 'clock' || kind === 'seed' ? (kind === 'seed' ? 'uTfMeanV * 0.6' : 'uTfMeanV') : 'mix(uTfMeanV, tint, 0.6)'} * (0.85 + 0.3 * fract(aOff.z * 31.0));`).replace('#include <common>', '#include <common>\nuniform vec3 uTfMeanV;'); sh.uniforms.uTfMeanV = { value: atlas.mean }; frag(sh, true);
     })); fields.push({ uC, size, fwd: size * 0.3 });
   }
   // --- a regulation football for scale: 28 cm by 17 cm
