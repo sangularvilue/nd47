@@ -42,7 +42,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           if (sR < 0.0) discard; // roads and squares are other hands' work
           if (kind == 1.0 ? sP > 0.0 : (sP < 0.0 || sW > (hw < 0.0 && hw > -40.0 ? 0.0 : 0.10))) discard;
         }
-        bool grid = kind == 10.0; if (grid) kind = 0.0; float solid = min(vFade, (1.0 - dist / uFar) / 0.20); if (solid < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= solid) discard;
+        bool grid = kind == 10.0; if (grid) { if (sW > 0.10) discard; kind = 0.0; } float solid = min(vFade, (1.0 - dist / uFar) / 0.20); if (solid < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= solid) discard;
         bool plan = hw < 0.0; hw = abs(hw); if (hw > 40.0 && hw < 60.0) hw -= 50.0;
         float nr = 1.0 - smoothstep(16.0, 45.0, dist), mid = 1.0 - smoothstep(45.0, 110.0, dist);
         vec4 n1 = texture2D(uGN, q / 173.0), n2 = texture2D(uGN, q / 23.0), n3 = texture2D(uGN, q / 4.1), n4 = texture2D(uGN, q / 0.9), n5 = texture2D(uGN, q / 0.17);
@@ -58,12 +58,12 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           float jn = min(jd, cj), near = 1.0 - smoothstep(1.6, 5.5, dist), band = nr * (1.0 - smoothstep(0.050, 0.060, min(jn, ed + 0.008) + (n4.r - 0.5) * 0.008)); // edging tool: a smooth margin along joints and edges
           // the slab itself: cured, weathered paste; every panel shows its own piece of the scan, turned at random
           float turn = step(0.5, of.x); vec2 mu = mix(vec2(t, s), vec2(-s, t), turn) / 2.3 + of * 7.0, mx = mix(dx, vec2(-dx.y, dx.x), turn) / 2.3, my = mix(dy, vec2(-dy.y, dy.x), turn) / 2.3; c = textureGrad(uGC, vec3(mu, 2.0), mx, my).rgb * 5.0; n = textureGrad(uGM, vec3(mu, 2.0), mx, my).rgb; n.xy = (n.xy * 2.0 - 1.0) * 0.55;
-          float cl2 = dot(c, vec3(0.333)); k = mix(vec3(1.0), mix(vec3(cl2), c, 0.6), 0.85) * vec3(0.385, 0.340, 0.272);
+          float cl2 = dot(c, vec3(0.333)); k = mix(vec3(1.0), mix(vec3(cl2), c, 0.6), 0.85) * vec3(0.500, 0.446, 0.358); if (grid && abs(hw - 1.25) < 0.01) k *= vec3(0.93, 1.01, 0.96); // pale, and warm in the sun, as the aerial and the quad itself show it
           if (near > 0.01) { vec2 uv = vec2(t, s) / 0.42 + of; vec3 bc = textureGrad(uWC, vec3(uv, 0.0), dx / 0.42, dy / 0.42).rgb * 5.0, bn = textureGrad(uWN, vec3(uv, 0.0), dx / 0.42, dy / 0.42).rgb; float bk = near * mix(1.0, 0.12, band); k *= mix(vec3(1.0), bc, 0.18 * bk); n.xy += (bn.xy * 2.0 - 1.0) * 0.32 * bk; } // the broom: strokes a couple of millimetres apart, gone a few steps away
           float fresh = step(0.955, h2), dark = step(0.90, h12(pid + 23.7)); // a panel replaced in the last few years; one from another mix
-          k *= 1.0 + 0.30 * (h1 - 0.5) + 0.12 * (n2.r - 0.5) + 0.05 * band; k *= mix(vec3(1.0), vec3(1.05, 0.985, 0.90), h12(pid + 7.7)); k = mix(k, vec3(0.50, 0.455, 0.375) * mix(1.0, cl2, 0.5), fresh * 0.75); k *= 1.0 - 0.20 * dark;
+          k *= 1.0 + 0.30 * (h1 - 0.5) + 0.12 * (n2.r - 0.5) + 0.05 * band; k *= mix(vec3(1.0), vec3(1.05, 0.985, 0.90), h12(pid + 7.7)); k = mix(k, vec3(0.60, 0.545, 0.450) * mix(1.0, cl2, 0.5), fresh * 0.75); k *= 1.0 - 0.13 * dark;
           // rain films: grey, hard-edged, the last one's tide line a shade darker
-          float film = n3.r * 0.55 + n2.b * 0.25 + n4.b * 0.20, tide = (1.0 - smoothstep(0.0, 0.010 + foot * 0.5, abs(film - 0.56))) * mid; k *= 1.0 - 0.09 * smoothstep(0.55, 0.57, film) - 0.10 * tide;
+          float film = n3.r * 0.55 + n2.b * 0.25 + n4.b * 0.20, tide = (1.0 - smoothstep(0.0, 0.010 + foot * 0.5, abs(film - 0.56))) * mid; k *= 1.0 - 0.055 * smoothstep(0.55, 0.57, film) - 0.06 * tide;
           // joints weep: damp and lime creep out of them by uneven lengths
           float along = cj < jd ? s : t, wp = texture2D(uGN, vec2(along / 1.1, (id + seed) * 0.137)).r * 0.6 + texture2D(uGN, vec2(along / 0.23, (id + seed) * 0.31)).g * 0.4, reach = 0.012 + 0.16 * pow(clamp(wp - 0.30, 0.0, 1.0), 1.6), weep = 1.0 - smoothstep(reach * 0.75, reach + 0.006 + foot, jn); k *= mix(vec3(1.0), vec3(0.70, 0.675, 0.63), weep * mid * (1.0 - 0.7 * fresh));
           // tooled joints: a rounded groove 9 mm wide, 14 for the fibre strips; silt and moss in them
@@ -100,7 +100,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           bool dk = kind == 11.0; vec2 M = dk ? vec2(0.235, 0.100) : vec2(0.254, 0.127), st = vec2(s, t), dA = abs(dx.x) + abs(dx.y) > abs(dy.x) + abs(dy.y) ? dx.yx : dy.yx; k = vec3(0.0); vec2 id, f;
           for (int i = 0; i < 5; i++) { // a pixel far off takes in several units: look at five places along it
             vec2 g = (st + dA * (float(i) - 2.0) * 0.22) / M; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 j = floor(g); if (i == 2) { id = j; f = g - j; } float h = h12(j + seed), v = h12(j * 1.7 + 31.3 + seed);
-            vec3 one = dk ? mix(vec3(0.105, 0.080, 0.068), vec3(0.165, 0.125, 0.104), v) : h < 0.23 ? mix(vec3(0.185, 0.130, 0.104), vec3(0.245, 0.175, 0.140), v) : h < 0.54 ? mix(vec3(0.300, 0.225, 0.148), vec3(0.385, 0.290, 0.195), v) : mix(vec3(0.470, 0.385, 0.262), vec3(0.570, 0.475, 0.335), v); k += one * 0.2; }
+            vec3 one = dk ? mix(vec3(0.105, 0.080, 0.068), vec3(0.165, 0.125, 0.104), v) : h < 0.25 ? mix(vec3(0.215, 0.152, 0.136), vec3(0.285, 0.206, 0.184), v) : h < 0.50 ? mix(vec3(0.310, 0.232, 0.152), vec3(0.395, 0.298, 0.200), v) : mix(vec3(0.480, 0.393, 0.268), vec3(0.580, 0.482, 0.340), v); k += one * 0.2; }
           vec2 e = min(f, 1.0 - f) * M, sg = sign(0.5 - f), h = h22(id + seed); float near = 1.0 - smoothstep(4.0, 14.0, dist), shp = nr * (1.0 - smoothstep(0.004, 0.012, ws));
           vec2 mu = (vec2(t, s) + h * 5.0) / 0.80; c = textureGrad(uGC, vec3(mu, 2.0), dx / 0.80, dy / 0.80).rgb * 5.0; n = textureGrad(uGM, vec3(mu, 2.0), dx / 0.80, dy / 0.80).rgb; n.xy = n.xy * 2.0 - 1.0; float cl2 = dot(c, vec3(0.333)); k *= mix(1.0, cl2, 0.75) * (0.90 + 0.22 * n5.g * near + 0.12 * n4.r) * (0.90 + 0.20 * n2.r);
           k = mix(k, vec3(dot(k, vec3(0.333))) * vec3(1.35, 1.27, 1.12), smoothstep(0.55, 0.85, n3.g * 0.6 + n2.a * 0.4) * (dk ? 0.12 : 0.22)); // lime bloom
@@ -114,7 +114,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
         }
         if (kind < 3.5 || kind > 8.5) {
           // what October and a few thousand feet leave behind: tannin prints of leaves, gum, soil washed over the edge
-          float trees = smoothstep(0.42, 0.72, n1.b * 0.35 + n2.a * 0.65); vec2 wv = vec2(t * 0.97 + s * 0.22, s * 0.97 - t * 0.22) + seed; float tan1 = texture2D(uWW, wv / 5.1).g * mid; k *= mix(vec3(1.0), vec3(0.62, 0.50, 0.36), tan1 * (0.25 + 0.65 * trees) * (kind == 0.0 ? 1.0 : 0.5));
+          float trees = smoothstep(0.42, 0.72, n1.b * 0.35 + n2.a * 0.65); vec2 wv = vec2(t * 0.97 + s * 0.22, s * 0.97 - t * 0.22) + seed; float tan1 = texture2D(uWW, wv / 5.1).g * mid; k *= mix(vec3(1.0), vec3(0.62, 0.50, 0.36), tan1 * (0.25 + 0.65 * trees) * (kind == 0.0 ? 0.65 : 0.5));
           if (kind < 2.5) { float gum = W1.b * nr * smoothstep(0.3, 0.6, n2.r); k = mix(k, kind == 2.0 ? vec3(0.16) : vec3(0.060, 0.055, 0.050), gum * 0.72); sl *= 1.0 - gum * 0.6; }
           // soil washed over the edge in tongues, each with a firm outline, and crumbs of it along the arris
           float tg = texture2D(uGN, vec2(s / 1.7 + seed, t / 9.0)).g * 0.55 + texture2D(uGN, vec2(s / 0.31, t / 3.0)).r * 0.45, wsh = 1.0 - smoothstep(-0.006, 0.006 + foot, ed - 0.30 * max(0.0, tg - 0.42)), grain = smoothstep(0.35, 0.65, n5.r * 0.6 + n4.b * 0.4); if (kind > 0.5) wsh *= 0.6;
@@ -123,7 +123,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
         }
         // this morning's shower: same puddles as the ground around
         float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw); float in0 = smoothstep(0.1, 0.8, kind == 1.0 ? -sP : -sW); if (kind > 3.5 && kind < 8.5) in0 = 0.0; in0 *= damp0; pud *= in0; damp *= in0; if (kind == 3.0) pud *= 0.3;
-        k *= 1.0 - 0.42 * damp - 0.22 * pud; ro = mix(ro, 0.42, damp * 0.6); ro = mix(ro, 0.035, pud); sl *= 1.0 - 0.985 * pud;
+        k *= 1.0 - (kind == 0.0 ? 0.26 : 0.42) * damp - 0.22 * pud; ro = mix(ro, 0.42, damp * 0.6); ro = mix(ro, 0.035, pud); sl *= 1.0 - 0.985 * pud;
         diffuseColor.rgb = k * occ; gRough = ro; gNw = normalize(normalize(vGNw) + vec3(sl.x, 0.0, -sl.y) * (1.0 - 0.6 * smoothstep(40.0, 200.0, dist)));
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
