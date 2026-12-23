@@ -38,7 +38,6 @@ export function walkMaterial(tex, far) {
         vec2 q = vec2(vGP.x, -vGP.z), dqx = dFdx(q), dqy = dFdy(q), guv = (q - uGBd.xy) / uGBd.zw; float dist = distance(cameraPosition, vGP), foot = max(length(dqx), length(dqy));
         float s = vF.x, t = vF.y, hw = vF.z, kind = floor(vF.w + 0.001), seed = fract(vF.w) * 97.0; vec2 dx = vec2(dFdx(t), dFdx(s)), dy = vec2(dFdy(t), dFdy(s)); float ws = max(length(vec2(dx.y, dy.y)), 1e-4), wt = max(length(vec2(dx.x, dy.x)), 1e-4);
         vec4 A = textureLod(uGA, guv, 0.0), B = texture2D(uGB, guv); float sW = (0.5 - A.r) * 4.0, sR = (0.5 - A.g) * 4.0, sP = (0.5 - A.b) * 4.0;
-        if (hw < 0.0 && hw > -40.0 && kind == 0.0 && sP < 0.0) kind = 1.0; // the quad's own plan says which of its walks are brick
         if (kind < 3.5) {
           if (sR < 0.0) discard; // roads and squares are other hands' work
           if (kind == 1.0 ? sP > 0.0 : (sP < 0.0 || sW > (hw < 0.0 && hw > -40.0 ? 0.0 : 0.10))) discard;
@@ -56,27 +55,30 @@ export function walkMaterial(tex, far) {
           float side = 0.0, cj = 9.0; if (!plan && hw > 1.45) { cj = abs(t); side = step(0.0, t); }
           float ex = step(4.5, mod(id + floor(seed), 6.0)); // every sixth joint is an isolation joint with a fibre strip
           vec2 pid = vec2(pn + side * 57.0, seed); float h1 = h12(pid), h2 = h12(pid + 11.3); vec2 of = h22(pid + 3.1);
-          vec2 uv = vec2(t, s) / 2.0 + of; c = textureGrad(uWC, vec3(uv, 0.0), dx / 2.0, dy / 2.0).rgb * 5.0; n = textureGrad(uWN, vec3(uv, 0.0), dx / 2.0, dy / 2.0).rgb; n.xy = n.xy * 2.0 - 1.0;
-          float jn = min(jd, cj), band = nr * (1.0 - smoothstep(0.050, 0.062, min(jn, ed + 0.008) + (n4.r - 0.5) * 0.008)); // edging tool: a smooth margin along joints and edges
-          k = mix(vec3(1.0), c, mix(0.95, 0.40, band)) * vec3(0.385, 0.335, 0.262); n.xy *= mix(1.0, 0.25, band); k *= 1.0 + 0.045 * band;
-          float fresh = step(0.955, h2); // a panel replaced in the last few years
-          k *= 1.0 + 0.17 * (h1 - 0.5) + 0.22 * (n2.r - 0.5); k = mix(k, vec3(0.52, 0.475, 0.39) * mix(vec3(1.0), c, 0.6), fresh * 0.6);
-          float grime = smoothstep(0.50, 0.95, n2.b * 0.5 + n3.r * 0.5), wash = smoothstep(0.35, 0.9, n4.b * 0.45 + n3.g * 0.55); k *= 1.0 - (0.30 * grime + 0.13 * wash) * (1.0 - 0.6 * fresh);
-          k *= 1.0 - 0.10 * (1.0 - smoothstep(0.0, 0.28, jn)) * (0.4 + n3.b); // water sits near the joints
-          k *= mix(vec3(1.0), vec3(1.03, 0.97, 0.86), smoothstep(0.55, 0.9, n3.g)); 
+          float jn = min(jd, cj), near = 1.0 - smoothstep(1.6, 5.5, dist), band = nr * (1.0 - smoothstep(0.050, 0.060, min(jn, ed + 0.008) + (n4.r - 0.5) * 0.008)); // edging tool: a smooth margin along joints and edges
+          // the slab itself: cured, weathered paste; every panel shows its own piece of the scan, turned at random
+          float turn = step(0.5, of.x); vec2 mu = mix(vec2(t, s), vec2(-s, t), turn) / 2.3 + of * 7.0, mx = mix(dx, vec2(-dx.y, dx.x), turn) / 2.3, my = mix(dy, vec2(-dy.y, dy.x), turn) / 2.3; c = textureGrad(uGC, vec3(mu, 2.0), mx, my).rgb * 5.0; n = textureGrad(uGM, vec3(mu, 2.0), mx, my).rgb; n.xy = (n.xy * 2.0 - 1.0) * 0.55;
+          float cl2 = dot(c, vec3(0.333)); k = mix(vec3(1.0), mix(vec3(cl2), c, 0.6), 0.85) * vec3(0.385, 0.340, 0.272);
+          if (near > 0.01) { vec2 uv = vec2(t, s) / 0.42 + of; vec3 bc = textureGrad(uWC, vec3(uv, 0.0), dx / 0.42, dy / 0.42).rgb * 5.0, bn = textureGrad(uWN, vec3(uv, 0.0), dx / 0.42, dy / 0.42).rgb; float bk = near * mix(1.0, 0.12, band); k *= mix(vec3(1.0), bc, 0.18 * bk); n.xy += (bn.xy * 2.0 - 1.0) * 0.32 * bk; } // the broom: strokes a couple of millimetres apart, gone a few steps away
+          float fresh = step(0.955, h2), dark = step(0.90, h12(pid + 23.7)); // a panel replaced in the last few years; one from another mix
+          k *= 1.0 + 0.30 * (h1 - 0.5) + 0.12 * (n2.r - 0.5) + 0.05 * band; k *= mix(vec3(1.0), vec3(1.05, 0.985, 0.90), h12(pid + 7.7)); k = mix(k, vec3(0.50, 0.455, 0.375) * mix(1.0, cl2, 0.5), fresh * 0.75); k *= 1.0 - 0.20 * dark;
+          // rain films: grey, hard-edged, the last one's tide line a shade darker
+          float film = n3.r * 0.55 + n2.b * 0.25 + n4.b * 0.20, tide = (1.0 - smoothstep(0.0, 0.010 + foot * 0.5, abs(film - 0.56))) * mid; k *= 1.0 - 0.09 * smoothstep(0.55, 0.57, film) - 0.10 * tide;
+          // joints weep: damp and lime creep out of them by uneven lengths
+          float along = cj < jd ? s : t, wp = texture2D(uGN, vec2(along / 1.1, (id + seed) * 0.137)).r * 0.6 + texture2D(uGN, vec2(along / 0.23, (id + seed) * 0.31)).g * 0.4, reach = 0.012 + 0.16 * pow(clamp(wp - 0.30, 0.0, 1.0), 1.6), weep = 1.0 - smoothstep(reach * 0.75, reach + 0.006 + foot, jn); k *= mix(vec3(1.0), vec3(0.70, 0.675, 0.63), weep * mid * (1.0 - 0.7 * fresh));
           // tooled joints: a rounded groove 9 mm wide, 14 for the fibre strips; silt and moss in them
-          float wd = mix(0.0045, 0.0075, ex), jl = line(jd, wd, ws), cl = line(cj, 0.0045, wt), silt = n4.g * 0.6 + n3.b * 0.5; vec3 fill = mix(vec3(0.050, 0.043, 0.034), mix(vec3(0.13, 0.105, 0.07), vec3(0.055, 0.075, 0.022), smoothstep(0.55, 0.75, n3.r)), smoothstep(0.45, 0.75, silt) * 0.45);
+          float wd = mix(0.0062, 0.0095, ex), jl = line(jd, wd, ws), cl = line(cj, 0.0062, wt), silt = n4.g * 0.6 + n3.b * 0.5; vec3 fill = mix(vec3(0.050, 0.043, 0.034), mix(vec3(0.13, 0.105, 0.07), vec3(0.055, 0.075, 0.022), smoothstep(0.55, 0.75, n3.r)), smoothstep(0.45, 0.75, silt) * 0.45);
           float shp = nr * (1.0 - smoothstep(0.003, 0.010, ws)), su = (u - id) * sp, tuft = ex * smoothstep(0.60, 0.72, n3.r * 0.6 + n4.g * 0.4) * nr; jl = max(jl, tuft * line(jd, 0.006 + 0.016 * n5.r, ws)); fill = mix(fill, vec3(0.055, 0.082, 0.022) * (0.6 + n5.g), tuft);
-          sl += S * sign(su) * smoothstep(0.013, 0.006, jd) * smoothstep(0.0, 0.004, jd) * -0.55 * shp; if (cj < 0.02) sl += T * sign(t) * smoothstep(0.013, 0.006, cj) * -0.5 * shp;
+          sl += S * sign(su) * smoothstep(0.019, 0.007, jd) * smoothstep(0.0, 0.004, jd) * -0.7 * shp; if (cj < 0.02) sl += T * sign(t) * smoothstep(0.019, 0.007, cj) * -0.8 * shp;
           float seam = max(jl, cl); 
           // panels settle a little: one side of some joints stands proud and shades the other
-          float lip = (h12(vec2(id, seed + 5.0)) - 0.5) * 2.0; sl += (S * (h1 - 0.5) + T * (h2 - 0.5)) * 0.022; k *= 1.0 - 0.45 * smoothstep(0.55, 1.0, abs(lip)) * smoothstep(0.016, 0.004, jd) * step(0.0, su * lip) * shp;
+          float lip = (h12(vec2(id, seed + 5.0)) - 0.5) * 2.0; sl += (S * (h1 - 0.5) + T * (h2 - 0.5)) * 0.060; k *= 1.0 - 0.45 * smoothstep(0.55, 1.0, abs(lip)) * smoothstep(0.022, 0.006, jd) * step(0.0, su * lip) * shp;
           // cracks run out at the next joint
           vec2 cu = vec2(t, s) + of * 8.0; float crk = 0.0; if (h2 > 0.72 && fresh < 0.5 && mid > 0.0) { vec2 e = vec2(0.004, 0.0); float c0 = textureGrad(uWW, cu / 8.0, dx / 8.0, dy / 8.0).r; crk = smoothstep(0.10, 0.55, c0) * mid; sl += (T * (c0 - textureGrad(uWW, (cu + e) / 8.0, dx / 8.0, dy / 8.0).r) + S * (c0 - textureGrad(uWW, (cu + e.yx) / 8.0, dx / 8.0, dy / 8.0).r)) * -0.6 * shp; }
-          k = mix(k, fill, max(seam * 0.90, crk * 0.72)); occ *= 1.0 - 0.25 * seam;
+          k = mix(k, fill, max(seam * 0.96, crk * 0.72)); occ *= 1.0 - 0.25 * seam;
           // pitting where salt has lifted the skin
           float spall = smoothstep(0.62, 0.80, n2.g * 0.35 + n3.b * 0.35 + n5.b * 0.30) * step(0.5, h2) * nr; if (spall > 0.01) { vec3 a = textureGrad(uGC, vec3(q / 0.55, 6.0), dqx / 0.55, dqy / 0.55).rgb * 5.0; k = mix(k, a * vec3(0.21, 0.18, 0.14), spall * 0.55); n.xy += (textureGrad(uGM, vec3(q / 0.55, 6.0), dqx / 0.55, dqy / 0.55).rg * 2.0 - 1.0) * spall * 0.4; }
-          sl += (T * n.x - S * n.y) * 0.62; ro = mix(0.93, n.z, 0.5) - 0.05 * band;
+          sl += (T * n.x - S * n.y) * 0.8; ro = mix(0.90, n.z, 0.4) - 0.05 * band;
         } else if (kind == 1.0) {
           const float M = 1.35; float w = 0.0; 
           float bnd = plan ? 0.0 : 0.0, curb = clamp((0.16 - ed) / max(foot, 0.004) + 0.5, 0.0, 1.0); // a flush concrete band holds the edge
@@ -102,8 +104,10 @@ export function walkMaterial(tex, far) {
           // what October and a few thousand feet leave behind: tannin prints of leaves, gum, soil washed over the edge
           float trees = smoothstep(0.42, 0.72, n1.b * 0.35 + n2.a * 0.65); vec2 wv = vec2(t * 0.97 + s * 0.22, s * 0.97 - t * 0.22) + seed; float tan1 = texture2D(uWW, wv / 5.1).g * mid; k *= mix(vec3(1.0), vec3(0.62, 0.50, 0.36), tan1 * (0.25 + 0.65 * trees) * (kind == 0.0 ? 1.0 : 0.5));
           if (kind < 2.5) { float gum = W1.b * nr * smoothstep(0.3, 0.6, n2.r); k = mix(k, kind == 2.0 ? vec3(0.16) : vec3(0.060, 0.055, 0.050), gum * 0.72); sl *= 1.0 - gum * 0.6; }
-          float soil = smoothstep(0.26, 0.0, ed + (n3.g - 0.5) * 0.24 + (n4.r - 0.5) * 0.10); k = mix(k, k * vec3(0.66, 0.56, 0.42), soil * 0.75); float crumb = smoothstep(0.075, 0.0, ed + (n4.g - 0.45) * 0.11 + (n5.r - 0.5) * 0.03) * mid; k = mix(k, mix(vec3(0.105, 0.078, 0.050), vec3(0.070, 0.082, 0.030), n4.b) * (0.65 + 0.8 * n5.g), crumb * 0.8); ro = mix(ro, 0.97, crumb);
-          k *= 1.0 - 0.55 * smoothstep(-0.001, -0.02, hw - abs(t)) * (plan || kind == 1.0 ? 0.0 : 0.5); k = mix(k, vec3(0.098, 0.074, 0.047) * (0.5 + n5.g), min(1.0, vLow.x * 1.6)) * (1.0 - 0.25 * vLow.x); ro = mix(ro, 1.0, vLow.x); if (vLow.y > 0.25 + 1.1 * (n4.g * 0.5 + n5.b * 0.5)) discard; sl *= 1.0 - vLow.x; damp0 = 1.0 - vLow.x;
+          // soil washed over the edge in tongues, each with a firm outline, and crumbs of it along the arris
+          float tg = texture2D(uGN, vec2(s / 1.7 + seed, t / 9.0)).g * 0.55 + texture2D(uGN, vec2(s / 0.31, t / 3.0)).r * 0.45, wsh = 1.0 - smoothstep(-0.006, 0.006 + foot, ed - 0.30 * max(0.0, tg - 0.42)), grain = smoothstep(0.35, 0.65, n5.r * 0.6 + n4.b * 0.4); if (kind == 1.0 || kind > 1.5) wsh *= 0.6;
+          k = mix(k, vec3(0.150, 0.118, 0.080) * (0.75 + 0.5 * n5.g), wsh * mid * (0.30 + 0.45 * grain)); float crumb = smoothstep(0.045, 0.0, ed + (n5.r - 0.5) * 0.05 + (n4.g - 0.5) * 0.07) * nr; k = mix(k, vec3(0.092, 0.068, 0.043) * (0.6 + 0.8 * n5.g), crumb * 0.8); ro = mix(ro, 0.97, max(crumb, wsh * 0.7));
+          k *= 1.0 - 0.55 * smoothstep(-0.001, -0.02, hw - abs(t)) * (plan || kind == 1.0 ? 0.0 : 0.5); k = mix(k, vec3(0.098, 0.074, 0.047) * (0.5 + n5.g), smoothstep(0.35, 0.9, vLow.x)); k *= 1.0 - 0.68 * smoothstep(0.45, 1.0, vLow.x) * (1.0 - smoothstep(0.0, 0.16, vLow.y)); // the contact line ro = mix(ro, 1.0, vLow.x); if (vLow.y > 0.25 + 1.1 * (n4.g * 0.5 + n5.b * 0.5)) discard; sl *= 1.0 - vLow.x; damp0 = 1.0 - vLow.x;
         }
         // this morning's shower: same puddles as the ground around
         float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw); float in0 = smoothstep(0.1, 0.8, kind == 1.0 ? -sP : -sW); if (kind > 3.5) in0 = 0.0; in0 *= damp0; pud *= in0; damp *= in0; if (kind == 3.0) pud *= 0.3;
