@@ -3,21 +3,18 @@
 // except for the one north bay that opens onto the players' tunnel. Set `L.stadium.inside = false` before the extras run to keep the old interior.
 import * as THREE from 'three';
 import { installMaterial, limestone, patch } from '../materials.js';
-import { obb, centroid, rayRing } from '../geo.js';
+import { obb } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { Mesh3, measure, buildStands, runs, steps, FIELD, WALK, TOP, HOOD, TUN } from './stadium/bowl.js';
 import { fieldMaterial, YD } from './stadium/field.js';
+import { arcadeBays, buildHall, paintedBlock, HALL } from './stadium/hall.js';
 import { makeCrowd } from './stadium/crowd.js';
 
 const up = [0, 1, 0], TAU = Math.PI * 2;
 
-// north gate: the arch of the exterior arcade nearest the tunnel. Same bay rule as arcade() in landmarks.js.
-function gateBay(b) {
-  const c = centroid(b.hl[0] || b.o), N = 180, ro = []; for (let i = 0; i <= N; i++) ro.push(rayRing(c, i / N * TAU, b.o));
-  const Q = (i) => [c[0] + Math.cos(i / N * TAU) * ro[i], c[1] + Math.sin(i / N * TAU) * ro[i]], arc = [0]; for (let i = 0; i < N; i++) { const p = Q(i), q = Q(i + 1); arc.push(arc[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }
-  const bays = Math.round(arc[N] / 8), bw = arc[N] / bays; let best = null;
-  for (let k = 0; k < bays; k++) { const s = (k + 0.5) * bw; let i = 0; while (arc[i + 1] < s) i++; const f = (s - arc[i]) / (arc[i + 1] - arc[i]), p = Q(i), q = Q(i + 1), m = [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; if (m[1] > c[1] + 60 && (!best || Math.abs(m[0] - TUN.x) < Math.abs(best[0] - TUN.x))) best = m; }
-  return best;
+// north gate: the arch of the exterior arcade nearest the tunnel
+function gateBay(A) {
+  let best = null; for (let k = 0; k < A.n; k++) { const m = A.at((k + 0.5) * A.bw); if (m[1] > -440 && (!best || Math.abs(m[0] - TUN.x) < Math.abs(best[0] - TUN.x))) best = m; } return best;
 }
 function drop(mesh, test) { // take triangles out of a finished mesh by centroid
   const g = mesh.geometry, p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, keep = [], at = (i) => (ix ? ix.getX(i) : i);
@@ -46,20 +43,23 @@ export async function build(ctx) {
   const wrapA = (t) => ((t % TAU) + TAU) % TAU;
 
   // ---- take out the old interior, and whatever of the old wall stands inside the measured rim (the wings behind it hide that stretch outside)
-  const gate = gateBay(b), axis = (y) => { const k = Math.min(1, Math.max(0, (y + 436) / (gate[1] - 5.2 + 436))); return TUN.x + (gate[0] - TUN.x) * k * k * (3 - 2 * k); };
+  const A = arcadeBays(b), gate = gateBay(A), k0 = Math.floor(A.find(...gate)[0] / A.bw), portal = (k) => k !== k0 && (A.way(k) || Math.abs(k - k0) === 1), axis = (y) => { const k = Math.min(1, Math.max(0, (y + 436) / (gate[1] - 5.2 + 436))); return TUN.x + (gate[0] - TUN.x) * k * k * (3 - 2 * k); };
+  const isRoom = (o) => !!o.material.userData.key?.includes('concourse');
   if (S?.group) for (const o of S.group.children) {
     const mp = o.material?.map, old = mp && (mp === T.crowd || mp === T.field), ring = o.isMesh && !mp && o.material?.vertexColors && o.material.color?.getHex() === 0xbfb8a8;
     const flat = !o.isMesh || o.geometry.type !== 'BufferGeometry'; // board group, flag poles, flags
     if (old || ring || flat) { o.visible = false; continue; }
-    drop(o, (x, y, py) => { const dx = x - cx, dy = py - cy, t = Math.atan2(dy, dx); if (Math.hypot(dx, dy) < B.rim(t)[0] + 0.7) return true; return Math.abs(x - gate[0]) < 4.4 && py > gate[1] - 6 && py < gate[1] - 0.3 && y < 8.6 && !!o.material.userData.key?.includes('concourse'); });
+    drop(o, (x, y, py) => { const dx = x - cx, dy = py - cy, t = Math.atan2(dy, dx); if (Math.hypot(dx, dy) < B.rim(t)[0] + 0.7) return true; return Math.abs(x - gate[0]) < 4.4 && py > gate[1] - 6 && py < gate[1] - 0.3 && y < 8.6 && isRoom(o) || y < 8.7 && t > 1.14 && t < 2.11 && isRoom(o) && (([s, d]) => d > 8.85 && d < 9.7 && portal(Math.floor(s / A.bw)))(A.find(x, py)); });
   }
   // ---- terrain: sink it under the stands, level it at the field and grade the tunnel ramp. Walking uses these heights, too
   const TT = TER.t, y1 = gate[1] - 1.2, grade = TER.h(gate[0], gate[1] + 2), ramp = (y) => { const k = Math.min(1, Math.max(0, (y + 440) / (y1 + 440))); return FIELD + (grade - FIELD) * k; };
   const inTun = (x, y, pad = 0) => y > -446 && y < y1 && Math.abs(x - axis(y)) < TUN.half + pad;
   if (TT?.d) {
-    const sunk = (x, y) => { const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), t = Math.atan2(dy, dx); if (inTun(x, y, 3.4)) return ramp(y) - 0.03; return r < B.rim(t)[0] - 2 ? FIELD - 0.03 : null; };
+    // field level inside the wall, an easy slope under the lowest rows (steeper ground would hold back whoever climbs the aisle above it), then the concourse
+    const sunk = (x, y) => { const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), t = Math.atan2(dy, dx); if (inTun(x, y, 2.2)) return ramp(y) - 0.03; if (r > B.rim(t)[0] + 0.5) return null; const w = B.wall(t) + 0.6, a = w + 1.2, c = Math.max(a + 7, B.r(t, 3.4)), k = (q) => Math.min(1, Math.max(0, q)); return FIELD - 0.03 + 1.33 * k((r - w) / 1.2) + (HALL - FIELD - 1.32) * k((r - a) / (c - a)); };
     for (let j = 0; j < TT.H; j++) { const y = TT.y0 + (j + 0.5) * TT.cs; if (y < -640 || y > -376) continue; for (let i = 0; i < TT.W; i++) { const x = TT.x0 + (i + 0.5) * TT.cs; if (x < 330 || x > 545) continue; const h = sunk(x, y); if (h != null) TT.d[j * TT.W + i] = h; } }
-    const done = new Set(); scene.traverse((o) => { const p = o.isMesh && o.geometry.attributes.position; if (!p || done.has(p) || Math.abs(p.getX(0) - TT.x0 - TT.cs / 2) > 0.01 || Math.abs(p.getZ(0) + TT.y0 + TT.cs / 2) > 0.01) return; done.add(p); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = -p.getZ(i); if (x < 330 || x > 545 || y < -640 || y > -376) continue; if (sunk(x, y) != null) p.setY(i, -4); } p.needsUpdate = true; });
+    // the drawn terrain comes in tiles whose levels of detail share one vertex buffer: keep it below every floor in here
+    const done = new Set(), grid = (v, o) => Math.abs((v - o) / TT.cs - 0.5 - Math.round((v - o) / TT.cs - 0.5)) < 0.01; scene.traverse((o) => { const p = o.isMesh && !o.matrixAutoUpdate && o.parent?.userData.update && o.geometry.attributes.position; if (!p || done.has(p) || !grid(p.getX(0), TT.x0) || !grid(-p.getZ(0), TT.y0)) return; done.add(p); let hit = false; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = -p.getZ(i); if (x < 330 || x > 545 || y < -640 || y > -376) continue; const h = sunk(x, y); if (h != null) { p.setY(i, h > HALL - 0.1 ? HALL - 0.4 : -4); hit = true; } } if (hit) p.needsUpdate = true; });
   }
 
   // ---- materials
@@ -97,7 +97,7 @@ export async function build(ctx) {
     for (const n of [-17, -6, 5, 16]) { for (const [d, h, dp, th] of [[0, 0.42, 0.34, 0.05], [0.24 * s, 0.72, 0.05, 0.22]]) kit.box(FP(n, 32.6 * s + d, h), dp, th, 9.2, yawN); for (const k of [-4.4, -1.5, 1.5, 4.4]) kit.box(FP(n + k, 32.6 * s, 0), 0.3, 0.42, 0.06, yawN); }
     for (const n of [-24, 24]) { kit.box(FP(n, 33 * s, 0.72), 0.75, 0.04, 2.4, yawN); for (const k of [-1.1, 1.1]) kit.box(FP(n + k, 33 * s, 0), 0.6, 0.72, 0.04, yawN); for (const k of [-0.8, -0.2, 0.5]) orange.box(FP(n + k, 33 * s, 0.76), 0.36, 0.5, 0.36, yawN); }
     let q = 31 * (s + 2); const rnd = () => ((q = (q * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 95; i++) { const n = (rnd() - 0.5) * 52, w = (29.3 + rnd() * rnd() * 5.6) * s; if (Math.abs(w) > 31.6 && Math.abs(w) < 33.6) continue; const p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.7, 0, 0, -1, 1.1, s > 0 ? [0.012, 0.026, 0.07] : [0.6, 0.6, 0.58]]); }
+    for (let i = 0; i < 75; i++) { const n = (rnd() - 0.5) * 52, w = (29.3 + rnd() * rnd() * 5.6) * s; if (Math.abs(w) > 31.6 && Math.abs(w) < 33.6) continue; const p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.7, 0, 0, -1, 1.1, s > 0 ? (rnd() < 0.7 ? [0.012, 0.026, 0.07] : [0.4, 0.4, 0.39]) : (rnd() < 0.45 ? [0.55, 0.55, 0.53] : [0.05, 0.05, 0.055])]); }
     for (let i = 0; i < 26; i++) { const n = (rnd() < 0.5 ? -1 : 1) * (28 + rnd() * 28), w = (30.5 + rnd() * 2.5) * s, p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.5, 0, 0, -1, 1.1, [0.03, 0.03, 0.032]]); }
     for (const e of [-60, 60]) for (const w of [26.67 * s]) for (const x of [e, e - Math.sign(e) * 10]) orange.box(FP(x, w, 0), 0.1, 0.46, 0.1, yawN);
   }
@@ -122,18 +122,15 @@ export async function build(ctx) {
     const hT = rs[rs.length - 1].h1 + 0.95; cheek.quad(CP(TUN.x - 3.1, yMouth, HOOD), CP(TUN.x + 3.1, yMouth, HOOD), CP(TUN.x + 3.1, yMouth, hT), CP(TUN.x - 3.1, yMouth, hT), [0, 0, 1], 0.95); cheek.quad(CP(TUN.x - 3.1, yMouth, hT), CP(TUN.x + 3.1, yMouth, hT), CP(TUN.x + 3.1, yMouth + 0.2, hT), CP(TUN.x - 3.1, yMouth + 0.2, hT), up, 1);
     addM(cheek, concM);
     const gx = axis(yEnd), f = ramp(yEnd), top = base + 8.4, PQ = (x0, x1, h0, h1) => { wallM.quad(CP(x0, yEnd, h0), CP(x1, yEnd, h0), CP(x1, yEnd, h1), CP(x0, yEnd, h1), [0, 0, -1], 0.42); }; PQ(gx - 4.6, gx - TUN.half, f - 0.3, top); PQ(gx + TUN.half, gx + 4.6, f - 0.3, top); PQ(gx - TUN.half, gx + TUN.half, f + HT, top);
-    addM(wallM, M(patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }), 'tunLit', (sh) => { 
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp, vTn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vTp = position; vTn = normal;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vTp, vTn; float th(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-        float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(th(i), th(i + vec2(1., 0.)), f.x), mix(th(i + vec2(0., 1.)), th(i + vec2(1., 1.)), f.x), f.y); } float tRgh;`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        tRgh = .6; if (abs(vTn.y) > .7) { float a = tn(vTp.xz * 1.3) * .5 + tn(vTp.xz * 5.) * .3 + tn(vTp.xz * 22.) * .2, j = smoothstep(.0, .02, abs(fract(vTp.z / 3.) - .5) - .488); diffuseColor.rgb *= mix(.62, 1.22, a) * (1. - .55 * j) * (.93 + .14 * th(floor(vTp.xz * 260.))); tRgh = vTn.y > 0. ? mix(.22, .7, smoothstep(.3, .62, a)) : .9; }
-        else { vec2 q = vec2(abs(vTn.x) > .5 ? vTp.z : vTp.x, vTp.y) / vec2(.4, .2); q.x += .5 * mod(floor(q.y), 2.); vec2 f = min(fract(q), 1. - fract(q)) * vec2(.4, .2); float d = min(f.x, f.y), aa = fwidth(vTp.y) + fwidth(vTp.z), jt = (1. - smoothstep(.004, .006 + aa, d)) / (1. + aa * 60.); // painted block
-          diffuseColor.rgb *= (1. - .42 * jt) * (.93 + .1 * th(floor(q))) * mix(.8, 1.06, tn(vTp.zy * vec2(.6, 1.6)) * .6 + tn(vTp.zy * 7.) * .4); tRgh = .42 + .3 * jt; }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRgh;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.62, .56, .47);'); }))); addM(lamp, glow(0xfff0d8, 5), false);
+    addM(wallM, M(paintedBlock())); addM(lamp, glow(0xfff0d8, 5), false);
   }
+
+  // ---- concourse under the stands, the ways from it to the rows, and everything one can stand on
+  const hall = buildHall(B, A, { gate, axis, ramp, yEnd, yMouth, lite });
+  addM(hall.m, M(paintedBlock(true)), false); addM(hall.lamp, glow(0xfff0d8, 5), false); addM(hall.stall, darkM, false); addM(hall.sign, M(new THREE.MeshStandardMaterial({ map: hall.signs(), emissive: 0xffffff, emissiveMap: hall.signs(), emissiveIntensity: 0.35, roughness: 0.6, side: THREE.DoubleSide })), false);
+  for (const h of [hall.stands, hall.under]) ctx.engine?.addGround({ x0: cx - 125, x1: cx + 125, y0: cy - 130, y1: cy + 130, h });
+  // a few empty places beside the aisles near the north gate: E sits down
+  const taken = new Set(); if (ctx.engine) for (const a of B.lowA) { if (Math.sin(a) < 0.6 || !B.reaches(a, 12)) continue; for (const k of [8, 12, 16]) { const near = st.seats.filter((q) => q[5] === 0 && q[6] === k && Math.abs(wrapA(q[4] - a + Math.PI) - Math.PI) * 80 < 1.7).sort((p, q) => Math.abs(p[4] - a) - Math.abs(q[4] - a)).slice(0, 2); if (near.length < 2) continue; for (const q of near) taken.add(q); const [q] = near, R = B.r(a, B.rows[k].h) + 0.2; ctx.engine.addUse({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, r: 0.9, label: 'Take a seat', act: (player) => ctx.engine.sit(q[0], -q[2], Math.atan2(-Math.cos(q[4]), Math.sin(q[4])), player) }); } }
 
   // ---- the three wings as they face the bowl: stone frame, curtain wall, terraces, press level (east), ribbon boards. Planes and heights from the lidar
   const glass = new Mesh3(), warm = new Mesh3(), led = [], glassM = M(new THREE.MeshPhysicalMaterial({ color: 0x2a3b48, roughness: 0.06, metalness: 0.35, envMapIntensity: 1.5, emissive: 0x3a2c1a, emissiveIntensity: 0.35, vertexColors: true }));
@@ -171,18 +168,21 @@ export async function build(ctx) {
   scene.add(grp);
 
   // ---- crowd
-  const crowd = await makeCrowd(ctx, [...st.seats, ...people], { lite, quality, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
+  const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q)), ...people, ...hall.people.map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
 
   // ---- walking: open the north arch, keep the player between the tunnel walls and inside the field wall
   const segs = [], o = b.o; for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], N = p[1] > -400 && q[1] > -400, a = gate[0] - 1.7, c = gate[0] + 1.7; if (!N || Math.max(p[0], q[0]) < a || Math.min(p[0], q[0]) > c) { segs.push([p, q]); continue; } const at = (x) => { const k = (x - p[0]) / (q[0] - p[0]); return [x, p[1] + (q[1] - p[1]) * k]; }, [l, r] = p[0] < q[0] ? [p, q] : [q, p]; if (l[0] < a) segs.push([l, at(a)]); if (r[0] > c) segs.push([at(c), r]); }
-  for (const s of [-1, 1]) { segs.push([[gate[0] + s * 1.7, gate[1] + 0.3], [gate[0] + s * 1.7, gate[1] - 1.1]], [[gate[0] + s * 1.7, gate[1] - 1.1], [gate[0] + s * 4.2, gate[1] - 1.1]], [[gate[0] + s * 4.2, gate[1] - 1.1], [gate[0] + s * 4.2, yEnd]], [[gate[0] + s * 4.2, yEnd], [axis(yEnd) + s * TUN.half, yEnd]]); for (let y = yEnd; y > cy + B.wall(Math.PI / 2); y -= 4) { const z = Math.max(cy + B.wall(Math.PI / 2) - 0.1, y - 4); segs.push([[axis(y) + s * TUN.half, y], [axis(z) + s * TUN.half, z]]); } }
+  for (const s of [-1, 1]) { segs.push([[gate[0] + s * 1.7, gate[1] + 0.3], [gate[0] + s * 1.7, gate[1] - 1.1]], [[gate[0] + s * 4.6, yEnd], [axis(yEnd) + s * TUN.half, yEnd]]); for (const [ya, yb] of [[yEnd, cy + 104], [yMouth, cy + B.wall(Math.PI / 2) - 0.1]]) for (let y = ya; y > yb; y -= 4) { const z = Math.max(yb, y - 4); // under the rows and the cross aisle the ground sheets do this, see hall.js
+    segs.push([[axis(y) + s * TUN.half, y], [axis(z) + s * TUN.half, z]]); } }
   for (const [a, c] of runs([[Math.PI / 2, TUN.half / 65]])) { const s = steps(a, c, 90); for (let i = 0; i + 1 < s.length; i++) { const p = P(s[i], B.wall(s[i]), 0), q = P(s[i + 1], B.wall(s[i + 1]), 0); segs.push([[p[0], -p[2]], [q[0], -q[2]]]); } }
+  segs.push(...hall.segs);
   const boxC = (n, w, hn, hw) => { const c = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => { const p = FP(n + i * hn, w + j * hw, 0); return [p[0], -p[2]]; }); ctx.colliders.push({ o: c }); };
   for (const s of [1, -1]) { for (const n of [-17, -6, 5, 16]) boxC(n, 32.7 * s, 5.1, 0.3); for (const n of [-24, 24]) boxC(n, 33 * s, 1.4, 0.45); boxC(62.2 * s, 0, 0.27, 0.27); }
   const shell = ctx.world?.colliders?.find((c) => c.n === 'Notre Dame Stadium'); if (shell) shell.segs = segs; else ctx.colliders.push({ segs });
   ctx.rooms.push({ inside: (x, y) => y < y1 - 3 && y > yMouth + 2 && Math.abs(x - axis(y)) < TUN.half + 0.3, floorY: (x, y) => TER.h(x, y), exposure: 0.62 });
-  ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
+  const me = ctx.engine?.me; ctx.rooms.push({ inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y), floorY: () => HALL, exposure: 0.72 });
+  ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Concourse', inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y) }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
 
   if (stage) for (const root of [grp, crowd?.group]) root?.traverse((q) => { if (q.isMesh) installMaterial(q.material, null); });
-  return { update(dt, cam) { crowd?.update(dt, cam); }, stats: { people: crowd?.count, gate, rows: B.rows.length, vomitories: B.vom.length } };
+  return { update(dt, cam) { crowd?.update(dt, cam); }, stats: { people: crowd?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
 }
