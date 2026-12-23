@@ -18,7 +18,7 @@ export function* buildHall(q) {
   // a wall from A to C with window units [floor height, type, x, x, ...], an optional gable { c, half, sh, st, ap } and free holes
   function wall(A, C, y0, y1, wins = [], g = null, holes = []) {
     const L = at(A, C), hs = [], top = !g ? [[L, y1], [0, y1]] : [[L, y1], [g.c + g.half, y1], [g.c + g.half, g.sh], [g.c + g.half - g.st, g.sh], [g.c, g.ap], [g.c - g.half + g.st, g.sh], [g.c - g.half, g.sh], [g.c - g.half, y1], [0, y1]];
-    for (const [fy, t, ...xs] of wins) for (const x of xs) { put(t, x, fy); if (t === 'D') { hs.push([[x - 0.95, fy], [x + 0.95, fy], [x + 0.95, fy + 2.86], [x - 0.95, fy + 2.86]]); continue; } const u = UNITS[t], s = fy + (u.sill ?? SILL), w = u.w / 2; hs.push([[x - w, s], [x + w, s], [x + w, s + u.h], [x - w, s + u.h]]); }
+    for (const [fy, t, ...xs] of wins) for (const x of xs) { put(t, x, fy); if (t === 'D') { hs.push([[x - 0.95, fy], [x + 0.95, fy], [x + 0.95, fy + 2.86], [x - 0.95, fy + 2.86]]); continue; } const u = UNITS[t], s = fy + (u.sill ?? SILL), w = u.w / 2, k = t === 'F' ? 0 : 0.036; hs.push([[x - w, s - k], [x + w, s - k], [x + w, s + u.h], [x - w, s + u.h]]); }
     const out = [[0, y0], [L, y0], ...top].filter((p, i, a) => { const n = a[(i + 1) % a.length]; return Math.hypot(p[0] - n[0], p[1] - n[1]) > 1e-4; });
     brick.slab(out, q === 2 ? [] : hs.concat(holes), 0, -0.17, BRICK, 'be');
     if (g) { const up = top.slice(1, -1).filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1e-4); brick.slab(up, [], 0, -0.35, BRICK, 'fd');

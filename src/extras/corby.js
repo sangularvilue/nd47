@@ -13,7 +13,7 @@ import { loadStatue, granite } from './statues.js';
 import { installMaterial } from '../materials.js';
 
 // read by eye off the photographs: even buff brick, joints a little lighter than the shadows between
-const MIX = { tint: [[0.54, 0.40, 0.215, 0.5], [0.60, 0.465, 0.275, 0.25], [0.47, 0.335, 0.17, 0.2], [0.40, 0.275, 0.14, 0.05]], mortar: [0.46, 0.385, 0.28], jitter: 0.06, hue: 0.03, header: 0 };
+const MIX = { tint: [[0.52, 0.385, 0.235, 0.5], [0.58, 0.45, 0.295, 0.25], [0.455, 0.325, 0.185, 0.2], [0.39, 0.27, 0.155, 0.05]], mortar: [0.46, 0.385, 0.28], jitter: 0.06, hue: 0.03, header: 0 };
 
 export async function build(ctx) {
   const { scene, data, TER, renderer, lite, quality, stage, engine } = ctx; if (stage) { grade(TER.t); prepareCorby(data); await loadWalls(renderer, new URL('../../assets/', import.meta.url).href, lite, quality, ['buff', 'lime', 'brick']); }
@@ -49,7 +49,7 @@ export async function build(ctx) {
   for (const [x, y, nx, ny] of DOORS) engine?.registerDoor({ x: toSite(x, y)[0], y: toSite(x, y)[1], out: dirSite(nx, ny), width: 1.9, height: 2.3, leaves: [], locked: true, wallGap: false });
 
   // --- levels by distance to the outline; whoever arrives by a jump gets the finished hall at once
-  const NEAR = lite ? 0 : quality === 'ultra' ? 42 : 28, MID = lite ? 45 : quality === 'ultra' ? 150 : 105, jobs = [null, null], box = [-33, 53, -4, 32.5];
+  const NEAR = lite ? 0 : quality === 'ultra' ? 30 : 22, MID = lite ? 45 : quality === 'ultra' ? 130 : 95, jobs = [null, null], box = [-33, 53, -4, 32.5];
   const dist = (cam) => { const [a, b] = toHall(cam.x, -cam.z); return Math.hypot(Math.max(box[0] - a, 0, a - box[1]), Math.max(box[2] - b, 0, b - box[3]), Math.max(0, cam.y - 20)); };
   if (stage) for (const q of [0, 1]) { lv[q] = run(level(q)); root.add(lv[q]); }
   stats.ms = Math.round(performance.now() - T0); console.log('corby', JSON.stringify(stats));
