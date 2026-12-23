@@ -11,6 +11,7 @@ import { Store, JOINT, LIFT, SLOTS, seeded } from './walks/store.js';
 import { Stream } from './walks/stream.js';
 import { loadSurface, walkMaterial } from './walks/surface.js';
 import { front, Cutter, Furnish } from './walks/front.js';
+import { repave, thread, publish } from './walks/squares.js';
 
 const FAR = { ultra: 120, high: 120, low: 100 }, EDGE = { ultra: 120, high: 75, low: 0 }; // slabs, and their sides and fringes, as far as this [m]
 let FLIGHTS = [];
@@ -39,9 +40,9 @@ function recentre(c, D) {
 export async function build(ctx) {
   const { scene, renderer, quality } = ctx; let maps = ctx.world?.maps, stage = null;
   if (ctx.stage) { const s = await import('./walks/stage.js'); stage = await s.setup(ctx, { loadGround, GroundMaps, setGround, groundMaterial, terrainTiles }); maps = stage.maps; }
-  const tags = (await fetch(new URL('../../data/walks.json', import.meta.url)).then((r) => r.json()).catch(() => ({ ways: {} }))).ways, group = new THREE.Group(); group.name = 'walks';
+  const tags = (await fetch(new URL('../../data/walks.json', import.meta.url)).then((r) => r.json()).catch(() => ({ ways: {} }))), group = new THREE.Group(); group.name = 'walks';
   const near = EDGE[quality] ?? 0, far = FAR[quality] ?? 120, out = compile(ctx, maps, tags, stage, near > 0, group); maps.texA.needsUpdate = maps.texB.needsUpdate = true;
-  const cutter = out.front && new Cutter(scene, out.front.clear); cutter?.update(Infinity);
+  const cutter = out.front && new Cutter(scene, out.front.clear, out.front.walks); cutter?.update(Infinity);
   if (!out.store) { stage?.finish(); return { stats: out.stats, update: () => cutter?.update() }; } // phones keep the ground shader's walks
   const S = out.store, fade = new Float32Array(SLOTS), mat = walkMaterial(await loadSurface(renderer, new URL('../../assets/walks/', import.meta.url).href, 1024), far, fade);
   ctx.footing = (x, y) => { const h = stepHeight(x, y); if (h != null) return h; S.dist(x, y); return S.d[0] < 0 && S.d[2] > 0 ? TER.h(x, y) + LIFT * S.curb() : null; }; // where a shoe rests on a walk
@@ -53,13 +54,14 @@ export async function build(ctx) {
 // Everything that needs the whole plan as objects happens in here, so that none of it outlives the call: only the packed store does.
 function compile(ctx, maps, tags, stage, relief, group) {
   const { data } = ctx, lite = ctx.lite;
-  const D = (x, y) => maps.at(x, y), list = stage?.chains || chains(data, tags);
-  const F = stage ? null : front(data, maps); if (F) list.unshift(F.chain); // the Basilica's plaza and the walk that leads to it
+  const D = (x, y) => maps.at(x, y), sq = stage ? null : repave(data, maps, tags); let list = stage?.chains || chains(data, tags.ways);
+  const F = stage ? null : front(data, maps, sq.all.filter((q) => q.quad)); if (F) list.unshift(F.chain); // the Basilica's plaza and the walk that leads to it
   // hard-surfaced trails join the walks; nothing is drawn in rooms, on roads or in squares
   for (const c of list) if (c.trail) for (let i = 0; i + 1 < c.p.length; i++) maps.seg(0, c.p[i], c.p[i + 1], c.w / 2);
-  for (const c of list) if (c.gq && !c.steps) recentre(c, D); // the quad's own plan knows its walks better than the survey's lines do
-  const own = claimedCells(), P = plan(data, tags, { chains: list, holes: [...own, ...(F?.holes || [])], keep: (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
+  if (sq) { list = list.flatMap((c) => thread(c, sq, D, recentre)); list.forEach((c, i) => { if (c.own) return; c.rank = c.id = i; c.L = c.p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - c.p[k - 1][0], q[1] - c.p[k - 1][1]) : 0), 0); }); } // the quad's own plan knows its walks better than the survey's lines do
+  const own = claimedCells(), P = plan(data, tags.ways, { chains: list, holes: [...own, ...(F?.holes || [])], keep: (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
 
+  if (sq) publish(data, maps, sq);
   // corners become part of the paved map, so turf stays off them; beside some of them feet have worn the lawn to soil
   for (const k of P.corners) { if (claimed(...k.mid)) continue; if (P.grid.near(boxOf([k.mid])).size && k.tri.length < 1) continue; if (D(...k.mid)[1] < 0.05 || D(...k.mid)[2] < 0.05) continue; maps.poly(0, k.ring, []); if (k.h > 0.6) { const r = 0.35 + 0.7 * k.h, x = k.mid[0] + k.out[0] * r * 0.55, y = k.mid[1] + k.out[1] * r * 0.55; maps.near1([x, y], [x + 0.01, y], r + 0.8, (i, d) => { const e = D(maps.X0 + i % maps.W1 + 0.5, maps.Y0 + Math.floor(i / maps.W1) + 0.5); if (Math.min(e[0], e[1], e[2]) < 0.6) return; const v = 215 * Math.exp(-((d / r) ** 2)); if (v > maps.B[i * 4 + 3]) maps.B[i * 4 + 3] = v; }); } }
   if (lite) return { front: F, stats: { chains: list.length, corners: P.corners.length } };
@@ -71,9 +73,9 @@ function compile(ctx, maps, tags, stage, relief, group) {
   }
 
   F?.lay(S);
-  // squares in clay pavers, coursed along their long side
-  const squares = (stage?.squares || data.areas).filter((a) => a.t === 'plaza');
-  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, 500, seeded(KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-4) S.flat(A, fr); } });
+  // squares: concrete in a grid along their long side, or asphalt; clay pavers only on the test stage
+  const squares = stage ? stage.squares.filter((a) => a.t === 'plaza') : sq.all;
+  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, a.kind === 10 ? -2.4 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); if (!stage) for (const o of P.grid.near(boxOf(Q))) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } } });
 
   if (relief) { for (const e of P.edges) S.edge(e); for (const e of P.seams) S.seam(e); } // sides that meet turf; cold joints between neighbouring pours
 
