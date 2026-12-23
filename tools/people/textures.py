@@ -15,8 +15,11 @@ load = lambda n, k, m='RGB': np.asarray(Image.open(glob.glob(f'{SRC}/av/{n}__*{k
 size = lambda im, w, h: cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
 ALL = {}
 # lettering, prints and maker's marks on the garments, covered with clean cloth from the same garment: (x, y, w, h, source x, source y) / 640
-MARKS = {'Male_Adult_17': [(326, 306, 62, 32, 250, 306)], 'Male_Adult_06': [(380, 512, 22, 22, 340, 512)], 'Male_Child_01': [(280, 342, 80, 100, 280, 90)], 'Female_Adult_08': [(276, 296, 92, 104, 276, 60)], 'Female_Child_01': [(358, 448, 38, 26, 310, 448), (546, 406, 18, 18, 520, 420)], 'Female_Adult_12': [(330, 356, 62, 60, 230, 380)]}
+MARKS = {'Male_Adult_06': [(380, 512, 22, 22, 340, 512)], 'Male_Child_01': [(280, 342, 80, 100, 280, 90)], 'Female_Adult_08': [(276, 296, 92, 104, 276, 60)], 'Female_Child_01': [(358, 448, 38, 26, 310, 448), (546, 406, 18, 18, 520, 420)], 'Female_Adult_12': [(330, 356, 62, 60, 230, 380)]}
+THIN = {'Male_Adult_17': [(322, 308, 60, 30, 45)], 'Female_Adult_17': [(334, 352, 26, 18, 12), (372, 488, 26, 18, 12)]}   # small stitched signatures: only the thread itself is filled in (last number: how much brighter than the cloth)
 def unmark(name, im):
+    for x, y, w, h, t in THIN.get(name, []):
+        k = im.shape[0] / 640; x, y, w, h = (int(round(v * k)) for v in (x, y, w, h)); g = COL[y:y + h, x:x + w, 1]; m = cv2.dilate((cv2.morphologyEx(g, cv2.MORPH_TOPHAT, np.ones((int(9 * k), int(5 * k)), np.uint8)) > t).astype(np.uint8), np.ones((7, 7))); im = im.copy(); im[y:y + h, x:x + w] = cv2.inpaint(im[y:y + h, x:x + w].copy(), m, 9, cv2.INPAINT_TELEA)
     for x, y, w, h, sx, sy in MARKS.get(name, []):
         k = im.shape[0] / 640; x, y, w, h, sx, sy = (int(round(v * k)) for v in (x, y, w, h, sx, sy)); im = im.copy(); im[y:y + h, x:x + w] = cv2.seamlessClone(im[sy:sy + h, sx:sx + w].copy(), im, np.full((h, w), 255, np.uint8), (x + w // 2, y + h // 2), cv2.NORMAL_CLONE)[y:y + h, x:x + w]
     return im
@@ -42,7 +45,7 @@ for name, cfg in cast.items():
                     P = (uv[t] * S).round().astype(np.int32); cv2.fillConvexPoly(isl, P, int(k) if k else 1)
                     if k == 3: cv2.fillConvexPoly(hand, P, 255)
                     if any(('Forearm' in nm[q] or 'UpperArm' in nm[q] or 'Calf' in nm[q] or 'Neck' in nm[q]) for q in t): cv2.fillConvexPoly(fore, P, 255)
-    col = unmark(name, load(name, 'body_color')); col = cv2.resize(col, (S, S)) if col.shape[0] != S else col
+    COL = load(name, 'body_color'); col = unmark(name, COL); col = cv2.resize(col, (S, S)) if col.shape[0] != S else col
     lab = cv2.cvtColor(col, cv2.COLOR_RGB2LAB).astype(np.float32); hs = lab[hand > 0].mean(0) if hand.any() else np.array([170, 140, 145])
     d = np.sqrt(((lab[..., 1:] - hs[1:]) ** 2).sum(-1)); skin = (d < cfg.get('skin', 11)) & (lab[..., 0] > hs[0] * 0.55) & ((fore > 0) | (d < 6)) & (isl > 0) & (isl < 3)
     if cfg.get('bare') is False: skin[:] = False
