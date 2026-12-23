@@ -1,0 +1,92 @@
+// The three student-centre blocks that stand against the stadium: Duncan (west), Corbett (east), O'Neill (south).
+// Stepped tiers with precast copings, brick piers, corbelled bands, tall arched windows, grilles, stone bay windows: parts in crossroads/kit.js, placed by crossroads/table.js.
+import * as THREE from 'three';
+import { limestone, installMaterial, patch } from '../materials.js';
+import { baseOf } from '../terrain.js';
+import { brickSkin } from './walls.js';
+import { BRICK_GLSL, GLASS_GLSL, ROOM_GLSL, glassUniforms } from '../masonry.js';
+import { roofMetals, roofPatch } from './roofs.js';
+import { Parts, Front, lid } from './crossroads/kit.js';
+import { TABLE, IDS, frame, settle } from './crossroads/table.js';
+
+const NEAR = 85, TILE = 36;
+// tan, buff and brown with some dark ones
+export const MIX = { tint: [[0.43, 0.340, 0.245, 0.35], [0.52, 0.430, 0.325, 0.23], [0.35, 0.250, 0.170, 0.22], [0.17, 0.122, 0.090, 0.15], [0.28, 0.262, 0.235, 0.05]], mortar: [0.40, 0.37, 0.32], jitter: 0.14, hue: 0.06, header: 0 };
+const VARY = 'varying vec3 vXp; varying vec2 vXu;', VMAIN = '#include <fog_vertex>\n vXp = (modelMatrix * vec4(transformed, 1.0)).xyz; vXu = uv;';
+const base = (sh, decl = '') => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VARY).replace('#include <fog_vertex>', VMAIN); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + VARY + decl); };
+
+// glass with a room behind every storey and the metal frame of each light drawn on it
+function glassMaterial() {
+  return patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0, envMapIntensity: 0.6 }), 'xrGlass', (sh) => {
+    glassUniforms(sh); sh.uniforms.uCell = { value: new THREE.Vector3(4.3, 4.1, 7) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPane; varying vec4 vPane; varying vec3 vXn;' + VARY).replace('#include <fog_vertex>', VMAIN + ' vPane = aPane; vXn = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPane; varying vec3 vXn; uniform vec3 uCell;' + VARY + GLASS_GLSL + ROOM_GLSL)
+      .replace('#include <map_fragment>', `vec3 gV = normalize(vXp - cameraPosition), gW = normalize(vXn), roomCol; vec4 cover; float px = max(fwidth(vPane.x), fwidth(vPane.y)), fine = 1.0 - smoothstep(0.03, 0.12, px), far = smoothstep(0.6, 3.0, px), sd = floor(abs(gW.x) > 0.5 ? 31.0 + gW.x * 7.0 : 57.0 + gW.z * 7.0);
+        roomLook(vXu, gV, gW, sd, vec4(0.0, 0.05, 1.0, 0.95), fine, roomCol, cover); roomCol = mix(roomCol, vec3(0.045), far); cover = mix(cover, vec4(0.3, 0.29, 0.26, 0.3), far);
+        float arch = step(50.0, vPane.w); vec2 e2 = min(vPane.xy, vPane.zw - vPane.xy); float e = arch > 0.5 ? min(e2.x, vPane.y) : min(e2.x, e2.y), rail = vPane.w > 2.2 ? abs(mod(vPane.y - 0.95, 1.55)) : 9.0; if (vPane.w > 50.0) rail = 9.0;
+        float t = min(e - 0.045, rail - 0.03), fr = clamp(0.5 - t / max(px, 1e-4), 0.0, 1.0) * min(1.0, 0.07 / max(px, 1e-4)); if (px < 0.05) fr = clamp(0.5 - t / max(px, 1e-4), 0.0, 1.0);
+        diffuseColor.rgb = mix(cover.rgb * cover.a, vec3(0.045, 0.04, 0.036), fr);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.06, 0.5, fr);')
+      .replace('#include <normal_fragment_maps>', 'vec2 pn = floor(vPane.zw * 7.0 + vXu * 0.5); vec3 paneN = paneNormal(vXp, gW, vec2(mH(pn), mH(pn + 5.3)) * 1.4 - 0.7, 0.4); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n vec4 gl = glassLook(gV, paneN); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - fr);');
+  });
+}
+// cast metal screens over the plant storeys: a lattice of rings and bars in front of the dark
+const grilleMaterial = () => patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.2 }), 'xrGrille', (sh) => {
+  base(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 q = vXu / 0.30, c = fract(q) - 0.5; float px = max(fwidth(q.x), fwidth(q.y)), w = px * 0.7 + 1e-4;
+      float r = length(c), ring = abs(r - 0.36) - 0.055, dia = abs(abs(c.x) + abs(c.y) - 0.5) - 0.045, dot0 = r - 0.09, bar = 0.5 - max(abs(c.x), abs(c.y)) - 0.05, d = min(min(ring, dia), min(dot0, bar));
+      float m = mix(1.0 - smoothstep(-w, w, d), 0.52, smoothstep(0.35, 0.9, px)); diffuseColor.rgb = mix(vec3(0.006), vec3(0.055, 0.044, 0.034), m);`);
+});
+// the dark slots between the corbels, seen from far; same rhythm as the bricks of kit.corbel()
+const slotMaterial = () => patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'xrSlots', (sh) => {
+  base(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `float s = abs(fract(vXu.x) - 0.5), px = fwidth(vXu.x); float m = mix(1.0 - smoothstep(0.25 - px, 0.25 + px, s), 0.5, smoothstep(0.5, 1.2, px)); diffuseColor.rgb = mix(vec3(0.10, 0.075, 0.05), vec3(0.37, 0.27, 0.17), m) * (0.55 + 0.45 * smoothstep(1.0, 0.2, vXu.y));`);
+});
+// planted roof: sedum in drifts of green, rust and straw
+const greenMaterial = () => patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 'xrGreen', (sh) => {
+  base(sh, BRICK_GLSL.slice(0, BRICK_GLSL.indexOf('#endif') + 6)); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 w = vXp.xz; float a = mN(w * 0.35), b = mN(w * 1.3 + 7.0), c = mN(w * 6.0 + 3.0), px = fwidth(w.x) + fwidth(w.y), f = mix(mN(w * 31.0), 0.5, smoothstep(0.02, 0.06, px));
+      vec3 k = mix(vec3(0.075, 0.10, 0.032), vec3(0.15, 0.155, 0.05), b); k = mix(k, vec3(0.17, 0.095, 0.05), smoothstep(0.55, 0.8, a * 0.6 + c * 0.4) * 0.7); k = mix(k, vec3(0.24, 0.20, 0.11), smoothstep(0.62, 0.85, b * 0.5 + c * 0.5) * 0.5); diffuseColor.rgb = k * (0.55 + 0.9 * f);`);
+});
+
+function assemble(b, y0, ground, lite) {
+  const T = TABLE[b.id], at = frame(b), parts = new Parts(), tiles = new Map(); void ground;
+  for (const r of T.lids) lid(parts, at, [...r.slice(0, 4), y0 + r[4]], y0 + r[5], { kind: r[6], sides: r[7] });
+  for (const [side, plane, a, e, z0, z1, o, bays] of T.fronts) {
+    const h0 = y0 + z0, h1 = y0 + z1, f = new Front(parts, at, side, plane, a, e, h0, h1), P = f.P((f.t0 + f.t1) / 2, 0, 0), k = Math.floor(P[0] / TILE) + ',' + Math.floor(P[2] / TILE);
+    if (!tiles.has(k)) tiles.set(k, { stone: new parts.near.constructor(true), brick: new parts.near.constructor() }); parts.near = tiles.get(k).stone; parts.nearBrick = tiles.get(k).brick;
+    for (const [x, d] of bays) {
+      const t = x * f.sg, up = (r) => r.map(([p, q, m = {}]) => [y0 + p, y0 + q, lift(m, y0)]);
+      if (d.k === 'g') f.group(t, { ...d, rows: up(d.rows) }); else if (d.k === 'win') f.window(t, d.w, y0 + d.a, y0 + d.b, lift(d.o, y0)); else if (d.k === 'slot') f.slot(t, d.w, y0 + d.a, y0 + d.b);
+      else if (d.k === 'bay') f.bayWindow(t, d.w, y0 + d.a, y0 + d.b, d.st.map((v) => v.map((q) => q + y0))); else if (d.k === 'ent') f.entrance(t, d.w, d.h, { ...d.o, ground: y0 + 0.16 }); else if (d.k === 'orn') f.ornament(t, y0 + d.a, y0 + d.b); else if (d.k === 'lamp') f.lamp(t, y0 + d.h);
+    }
+    f.wall(parts.brick);
+    if (o.corbel) f.corbel(f.t0, f.t1, h1 - 1.42);
+    for (const h of o.belts || []) f.belt(f.t0, f.t1, y0 + h);
+    if (o.plinth) { let t = f.t0; const top = y0 + 1.0; for (const h of f.holes.filter((q) => q.h0 < top - 0.02).sort((p, q) => p.a - q.a)) { f.box(parts.stone, t, h.a - 0.55, h0, top, 0, 0.08, undefined, { bot: false, drop: 0.06 }); t = h.b + 0.55; } f.box(parts.stone, t, f.t1, h0, top, 0, 0.08, undefined, { bot: false, drop: 0.06 }); }
+    for (const x of o.piers || []) f.pier(x * f.sg, o.pier.w, h0, h1, { out: o.pier.out, steps: (o.pier.steps || []).map((q) => y0 + q) });
+  }
+  void lite; return { parts, tiles };
+}
+const lift = (m, y0) => ({ ...m, span: (m.span || []).map((v) => v.map((q) => q + y0)), trans: (m.trans || []).map((q) => q + y0) });
+export { assemble };
+
+let mats = null;
+async function materials(ctx) {
+  if (mats) return mats; await roofMetals(ctx); const M = (o = {}) => new THREE.MeshStandardMaterial({ color: 0xffffff, ...o });
+  mats = { brick: brickSkin(M(), { mix: MIX, scale: [1, 1], key: 'xroads' }), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial() };
+  for (const m of Object.values(mats)) { m.shadowSide = THREE.DoubleSide; installMaterial(m, null); } return mats;
+}
+
+export async function build(ctx) {
+  const { scene, data, lite, stage, TER, quality } = ctx, m = await materials(ctx), near = [], stats = { tris: 0, near: 0 }, group = new THREE.Group(); group.name = 'crossroads'; scene.add(group); settle(data);
+  const put = (gb, mat, { cast = true, extra = null, uv = true } = {}) => { if (!gb.count) return null; const g = gb.build(); if (extra) extra(g); g.deleteAttribute(mat === m.stone ? 'uv' : 'color'); if (!uv) g.deleteAttribute('uv'); const o = new THREE.Mesh(g, mat); o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
+  for (const b of data.buildings) {
+    if (!IDS.has(b.id)) continue; const { parts: p, tiles } = assemble(b, baseOf(b), TER, lite);
+    put(p.brick, m.brick); put(p.stone, m.stone); put(p.glass, m.glass, { cast: false, extra: (g) => g.setAttribute('aPane', new THREE.Float32BufferAttribute(p.pane, 4)) }); put(p.grille, m.grille, { cast: false }); put(p.slots, m.slots, { cast: false, extra: (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i += 6) { const a = Math.min(u.getX(i), u.getX(i + 1)), L = Math.abs(u.getX(i + 1) - u.getX(i)), n = Math.round(L / 0.30), y = u.getY(i); for (let k = i; k < i + 6; k++) u.setXY(k, (u.getX(k) - a) / L * n, (u.getY(k) - y) / 0.62); } } });
+    p.roof.forEach((g, i) => put(g, m['roof' + i], { cast: true }));
+    for (const k of ['brick', 'stone', 'glass', 'grille', 'slots']) stats.tris += p[k].count / 3;
+    if (!lite) for (const t of tiles.values()) for (const [g, mat] of [[t.stone, m.stone], [t.brick, m.brick]]) { const o = put(g, mat, { cast: false }); if (o) { o.visible = false; o.geometry.computeBoundingBox(); near.push(o); stats.near += g.count / 3; } }
+  }
+  const D = quality === 'ultra' ? NEAR : quality === 'high' ? 60 : 40, last = new THREE.Vector3(1e9, 0, 0);
+  void stage;
+  return { stats, group, update(dt, cam) { if (last.distanceToSquared(cam) < 4) return; last.copy(cam); for (const o of near) o.visible = o.geometry.boundingBox.distanceToPoint(cam) < D; } };
+}
