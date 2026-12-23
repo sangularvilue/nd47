@@ -141,9 +141,15 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint; varying vec4 vCr; varying float vFar; ${DITHER}`)
       .replace('#include <map_fragment>', `
         if (vFar > 0.002 && ign(gl_FragCoord.xy) < vFar) discard;
-        vec4 lt = texture2D(map, vMapUv); diffuseColor.a *= lt.a;
+        vec4 lt = texture2D(map, vMapUv, -0.6); diffuseColor.a *= lt.a;
+        { // a spray only a few dozen pixels wide has mips filled in to one big lobed shape: cut it back into leaf-sized bits
+          float px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))), k = smoothstep(0.0025, 0.007, px);
+          vec2 q = vMapUv * 38.0 + vTint.rg * 23.0, i = floor(q), f = fract(q); f *= f * (3.0 - 2.0 * f);
+          #define LH(o) fract(sin(dot(i + o, vec2(12.9898, 78.233))) * 43758.5453)
+          float n = mix(mix(LH(vec2(0.0)), LH(vec2(1.0, 0.0)), f.x), mix(LH(vec2(0.0, 1.0)), LH(vec2(1.0)), f.x), f.y);
+          diffuseColor.a *= mix(1.0, smoothstep(0.24, 0.5, n) * 1.15, k); }
         vec3 faceN = cross(dFdx(vViewPosition), dFdy(vViewPosition)), eyeV = normalize(vViewPosition); { float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; } if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
-        diffuseColor.a *= smoothstep(0.04, 0.26, dot(faceN, eyeV));          // a spray seen edge-on would only draw streaks
+        diffuseColor.a *= smoothstep(0.14, 0.5, dot(faceN, eyeV));          // a spray seen edge-on would only draw streaks
         float lf = fract(sin(dot(floor(vMapUv * 52.0 + vTint.r * 9.0), vec2(12.9898, 78.233)) + vTint.g * 91.7) * 43758.5453);           // no two leaves alike, also when a spray is only a few pixels
         diffuseColor.rgb *= vTint * lt.rgb * 2.5 * (0.74 + 0.5 * lf) * mix(vec3(1.0, 0.87 + 0.26 * fract(lf * 13.7), 1.0), vec3(0.72, 0.7, 0.8), step(0.88, fract(lf * 7.1)));`)
       .replace('#include <color_fragment>', '')

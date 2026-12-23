@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mulberry } from './geo.js';
 
-export const KEEP = 0.42, GROW = 1.42;             // the simplified level keeps this share of the sprays and enlarges them
+export const KEEP = 0.64, GROW = 1.14;             // the simplified level keeps this share of the sprays and enlarges them
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // h height, cb crown base, r crown radius, prof(t) radius along the crown (0 base .. 1 top), rt trunk radius, tw spray size, n sprays
@@ -107,7 +107,7 @@ function wood(nodes, kid, lod, seed) {
   for (const s0 of order) {
     let r0 = nodes[s0].r; if (r0 < minR) continue;
     const ch = []; if (s0) { const p = nodes[nodes[s0].p]; ch.push([p.x, p.y, p.z, Math.min(r0 * 1.12, p.r)]); }
-    for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < 1.4) { if (k === 0) continue; } if (k % skip === 0 || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r]); }
+    for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < 1.4) continue; if (k % skip === 0 || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r]); }
     if (s0 === 0) { const b = nodes[0], hi = ch[0]; for (const y of (lod ? [1.0, 0.3, 0.05, -0.5] : [1.25, 0.9, 0.62, 0.42, 0.26, 0.13, 0.02, -0.12, -0.5])) { const f = Math.max(0, y) / Math.max(1.4, hi[1]); ch.unshift([b.x + (hi[0] - b.x) * f, y, b.z + (hi[2] - b.z) * f, b.r]); } }
     if (ch.length < 2) continue;
     const sides = r0 > 0.12 ? (lod ? 8 : 18) : r0 > 0.05 ? (lod ? 5 : 9) : r0 > 0.02 ? (lod ? 3 : 5) : 3, rep = Math.max(1, Math.round(6.283 * r0 / 0.8)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
