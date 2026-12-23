@@ -350,7 +350,8 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   }
   await tick();
   // ---- slate floor, and the runner inside the doors
-  b.add(new THREE.PlaneGeometry(36, 78.25).rotateX(-Math.PI / 2), M.tile, T(0, F, 8.625)); b.add(box(RUNNER.w, 0.012, RUNNER.v1 - RUNNER.v0), M.mat, T(0, F + 0.006, (RUNNER.v0 + RUNNER.v1) / 2));
+  // the floor keeps inside the outer walls: seen from the front, anything wider would show beside the tower
+  for (const [u0, u1, v0, v1] of [[-3.45, 3.45, 42.3, 47.9], [-9.6, 9.6, 18, 42.3], [-16.6, 16.6, 5.9, 18], [-14.6, 14.6, -12.3, 5.9], [-9.6, 9.6, -17.3, -12.3], [-4.9, 4.9, -28.2, -17.3]]) b.add(new THREE.PlaneGeometry(u1 - u0, v1 - v0).rotateX(-Math.PI / 2), M.tile, T((u0 + u1) / 2, F, (v0 + v1) / 2)); b.add(box(RUNNER.w, 0.012, RUNNER.v1 - RUNNER.v0), M.mat, T(0, F + 0.006, (RUNNER.v0 + RUNNER.v1) / 2));
   // votive stands at the transept corners and before the Lady Chapel
   const cups = [];
   for (const [u, v, r] of [[-8.6, 7.0, Math.PI / 2], [8.6, 7.0, -Math.PI / 2], [-6.6, -15.0, 0], [6.6, -15.0, 0]]) { const m = T(u, F, v, r); for (let t = 0; t < 4; t++) { b.add(box(1.5, 0.025, 0.14), M.iron, new THREE.Matrix4().multiplyMatrices(m, T(0, 0.72 + t * 0.1, 0.2 - t * 0.15))); for (let i = 0; i < 12; i++) { const q = V(-0.66 + i * 0.12, 0.735 + t * 0.1, 0.2 - t * 0.15).applyMatrix4(m), h = Math.sin(i * 12.9 + t * 78.2 + u) * 43758.5; cups.push([q.x, q.y, q.z, (h - Math.floor(h)) < 0.66 ? 1 : 0]); } } for (const x of [-0.7, 0.7]) b.add(box(0.035, 0.75, 0.4), M.iron, new THREE.Matrix4().multiplyMatrices(m, T(x, 0.375, 0))); }

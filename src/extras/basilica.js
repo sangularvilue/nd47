@@ -82,7 +82,7 @@ export async function build(ctx) {
   function portal() {
     gqRoot = gqRoot || scene.getObjectByName('godquad'); if (!gqRoot) return;
     for (const g of gqRoot.children) {
-      if (!g.isGroup || cutDone.has(g) || !g.children.length) continue; cutDone.add(g);
+      if (!g.isGroup || cutDone.has(g) || !g.children.length) continue; cutDone.add(g); g.updateWorldMatrix(true, true); // just streamed in: not yet placed by a render
       const b = new THREE.Box3(); for (const m of g.children) if (m.geometry?.boundingBox) b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); const c = b.getCenter(new THREE.Vector3()).applyMatrix4(inv);
       if (b.isEmpty() || Math.abs(c.x) > 4 || Math.abs(c.z - 12) > 14 || b.max.y < 40) continue; shells.push(g); for (const m of g.children.slice()) cut(g, m);
     }
