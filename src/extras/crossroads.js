@@ -10,8 +10,6 @@ import { Parts, Front, lid } from './crossroads/kit.js';
 import { TABLE, IDS, frame, settle } from './crossroads/table.js';
 
 const NEAR = 85, TILE = 36;
-// tan, buff and brown with some dark ones
-export const MIX = { tint: [[0.400, 0.300, 0.195, 0.36], [0.470, 0.365, 0.250, 0.22], [0.335, 0.232, 0.140, 0.23], [0.170, 0.118, 0.080, 0.14], [0.285, 0.258, 0.220, 0.05]], mortar: [0.300, 0.280, 0.245], jitter: 0.12, hue: 0.06, header: 0 };
 const VARY = 'varying vec3 vXp; varying vec2 vXu;', VMAIN = '#include <fog_vertex>\n vXp = (modelMatrix * vec4(transformed, 1.0)).xyz; vXu = uv;';
 const base = (sh, decl = '') => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VARY).replace('#include <fog_vertex>', VMAIN); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + VARY + decl); };
 
@@ -85,7 +83,7 @@ export { assemble };
 let mats = null;
 async function materials(ctx) {
   if (mats) return mats; await roofMetals(ctx); const M = (o = {}) => new THREE.MeshStandardMaterial({ color: 0xffffff, ...o });
-  mats = { brick: age(wallSkin(M(), { kind: 'brick', mix: MIX, scale: [1, 1], key: 'xroads' })), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial() };
+  mats = { brick: age(wallSkin(M(), { kind: 'brick', mix: 'south', scale: [1, 1], key: 'xroads' })), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial() };
   for (const m of Object.values(mats)) { m.shadowSide = THREE.DoubleSide; if (ctx.stage) installMaterial(m, null); } return mats; // on campus finalize() installs them with the shadow cascades; without it every cascade's sun would add up
 }
 
