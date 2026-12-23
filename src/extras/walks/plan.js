@@ -97,6 +97,7 @@ export function plan(data, tags, opt = {}) {
   // a walk that stops at a node nobody passes through reaches on by half its width and closes the corner
   const open = (c, p) => { const n = nodes.get(key(p)); return !n || !n.thru; };
   const cells = []; for (const c of list) { c.cells = c.steps ? [] : ribbon(c, open); for (const q of c.cells) { cells.push(q); grid.add(q); } }
+  for (const h of opt.holes || []) grid.add(h); // convex ground that belongs to somebody else: every walk stops at its edge
   const beats = (o, q) => (o.c === q.c ? o.i < q.i && q.i - o.i > 1 && !(o.i === 0 && q.i === q.c.cells.length - 1 && len(q.c.p[0], q.c.p.at(-1)) < 0.1) : o.c.rank < q.c.rank);
   const pieces = [];
   for (const q of cells) { let f = [q.q]; for (const o of grid.near(q.box)) { if (o === q || !beats(o, q)) continue; f = f.flatMap((P) => minus(P, o.q)); if (!f.length) break; } for (const P of f) if (areaOf(P) > 0.002) pieces.push({ P, cell: q }); }
