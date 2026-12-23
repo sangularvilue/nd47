@@ -7,5 +7,5 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   pg.on('console', (m) => { if (/error|warn/.test(m.type()) && !/GPU stall/.test(m.text())) console.log(m.text().slice(0, 600)); }); pg.on('pageerror', (e) => console.log(e.stack));
   if (cdn) await pg.route(/^https:/, (rt) => { const f = path.join(cdn, encodeURIComponent(rt.request().url()).slice(0, 200)); return fs.existsSync(f) ? rt.fulfill({ body: fs.readFileSync(f), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }) : rt.continue(); });
   await pg.goto(`http://localhost:${srv.address().port}/tools/turf/bake.html`); await pg.waitForFunction(() => window.ready, null, { timeout: 60000 });
-  for (const s of ['lawn', 'straw', 'soil']) for (let p = 0; p < 3; p++) fs.writeFileSync(`${out}/${s}_${p}.png`, Buffer.from(await pg.evaluate(([a, c]) => window.bake(a, c), [s, p]), 'base64')); await b.close(); process.exit(0);
+  for (const s of ['lawn', 'straw']) for (let p = 0; p < 3; p++) fs.writeFileSync(`${out}/${s}_${p}.png`, Buffer.from(await pg.evaluate(([a, c]) => window.bake(a, c), [s, p]), 'base64')); await b.close(); process.exit(0);
 })();

@@ -184,7 +184,7 @@ export const LAWN_GLSL = `
     s.tint = c * (0.80 + 0.40 * n2.r) * (0.80 + 0.40 * n3.g) * (0.90 + 0.20 * n4.r); return s;
   }
   // Hollows and tussocks the 2 m lidar grid cannot see, as a slope (east, north)
-  vec2 swardSlope(vec2 q) { vec2 e = vec2(0.035, 0.0); vec4 b = GN(q / 6.7), a = GN(q / 41.0); return vec2(b.r - GN(q / 6.7 + e).r, b.r - GN(q / 6.7 + e.yx).r) * 0.30 + vec2(a.g - GN(q / 41.0 + e).g, a.g - GN(q / 41.0 + e.yx).g) * 0.32; }`;
+  vec2 swardSlope(vec2 q) { vec2 e = vec2(0.035, 0.0); vec4 b = GN(q / 6.7), a = GN(q / 41.0); return vec2(b.r - GN(q / 6.7 + e).r, b.r - GN(q / 6.7 + e.yx).r) * 0.23 + vec2(a.g - GN(q / 41.0 + e).g, a.g - GN(q / 41.0 + e.yx).g) * 0.32; }`;
 export const TERR_GLSL = `
   uniform sampler2D uTerr; uniform vec4 uTB;
   vec2 terrG = vec2(0.0); // gradient (east, north) where terrH was last asked
