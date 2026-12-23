@@ -9,7 +9,7 @@ const PX = 512;
 // opening in facade-texture pixels (y down): [x0, y0, x1, y1, arch rise]; must match src/pbr.js
 export const OPEN = { 0: [124, 84, 388, 384, 0], 7: [82, 102, 430, 376, 0], 8: [164, 100, 348, 416, 34], 9: [112, 139, 400, 389, 61] };
 export const uSnap = { value: new THREE.Vector4(0, -1e5, 0, 0) }; // camera snapshot, radius
-const CELL = { 0: [3.4, 3.9], 7: [4.4, 4.1], 8: [2.9, 3.9], 9: [4.8, 9.6] };
+export const CELL = { 0: [3.4, 3.9], 7: [4.4, 4.1], 8: [2.9, 3.9], 9: [4.8, 9.6] };
 export const openRect = (k) => { const [x0, y0, x1, y1, a] = OPEN[k]; return [x0 / PX, 1 - y1 / PX, x1 / PX, 1 - y0 / PX, a / PX]; };
 
 const LIME = [0.52, 0.475, 0.39], LIME2 = [0.44, 0.4, 0.33], LEAD = [0.045, 0.045, 0.045], BRONZE = [0.05, 0.042, 0.034], WHITE = [0.6, 0.57, 0.5], BUFF = [0.36, 0.28, 0.18];

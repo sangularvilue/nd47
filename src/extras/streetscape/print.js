@@ -6,11 +6,11 @@ import { patch } from '../../materials.js';
 const SERIF = '"Libre Caslon Text", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", serif', SANS = '"Highway Gothic", "Arial Narrow", "Helvetica Neue", Arial, "DejaVu Sans Condensed", "Liberation Sans Narrow", sans-serif', SLAB = 'Rockwell, "Roboto Slab", "Rockwell Nova", "Courier Prime", Georgia, "DejaVu Serif", serif';
 export const FONT = { serif: SERIF, sans: SANS, slab: SLAB };
 export class Print {
-  constructor(lite) { this.k = lite ? 0.5 : 1; this.W = 4096 * this.k; this.H = 3072 * this.k; this.cv = document.createElement('canvas'); this.cv.width = this.W; this.cv.height = this.H; this.g = this.cv.getContext('2d', { willReadFrequently: true }); this.g.fillStyle = '#000'; this.g.fillRect(0, 0, this.W, this.H); this.shelves = []; this.y = 0; this.cells = new Map(); this.quads = []; }
+  constructor(lite) { this.k = lite ? 0.5 : 1; this.W = 4096 * this.k; this.H = 4096 * this.k; this.cv = document.createElement('canvas'); this.cv.width = this.W; this.cv.height = this.H; this.g = this.cv.getContext('2d', { willReadFrequently: true }); this.g.fillStyle = '#000'; this.g.fillRect(0, 0, this.W, this.H); this.shelves = []; this.y = 0; this.cells = new Map(); this.quads = []; }
   // draws into a new cell of w x h pixels (at full size); returns its uv rectangle
   cell(key, w, h, draw) {
     if (this.cells.has(key)) return this.cells.get(key); const k = this.k, W = Math.ceil(w * k) + 8, H = Math.ceil(h * k) + 8;
-    let q = this.shelves.find((v) => v.h >= H && v.h <= H * 1.25 + 4 && v.x + W <= this.W); if (!q) { if (this.y + H > this.H) { console.warn('sign atlas full'); return [0, 0, 0, 0]; } this.shelves.push(q = { x: 0, y: this.y, h: H }); this.y += H; }
+    let q = this.shelves.find((v) => v.h >= H && v.h <= H * 1.25 + 4 && v.x + W <= this.W); if (!q) { if (this.y + H > this.H) { if (!this.full) console.warn('sign atlas full', this.cells.size); this.full = (this.full || 0) + 1; return [0, 0, 0, 0]; } this.shelves.push(q = { x: 0, y: this.y, h: H }); this.y += H; }
     const g = this.g; g.save(); g.beginPath(); g.rect(q.x, q.y, W, H); g.clip(); g.translate(q.x + 4, q.y + 4); g.scale(k, k); g.fillStyle = g.strokeStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; draw(g, w, h); g.restore();
     const uv = [(q.x + 4) / this.W, 1 - (q.y + 4 + h * k) / this.H, (q.x + 4 + w * k) / this.W, 1 - (q.y + 4) / this.H]; q.x += W; this.cells.set(key, uv); return uv;
   }

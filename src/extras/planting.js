@@ -6,7 +6,7 @@
 // Lighting and wind follow the trees (src/eztrees.js): soft normals out of the crown, light through the leaf, one wind field.
 import * as THREE from 'three';
 import { patch, installMaterial, G } from '../materials.js';
-import { openRect } from '../windows.js';
+import { openRect, CELL } from '../windows.js';
 import { TER } from '../terrain.js';
 import { mulberry, hash1 } from '../geo.js';
 import { MAKERS } from './planting/plants.js';
@@ -128,7 +128,6 @@ function bedMeshes(beds, mat, scene, lite) {
 // Notre Dame Magazine (18 Oct 2019, "De-vine intervention") puts ivy on Fitzpatrick Hall facing Eck Hall of Law and on the Snite, and on "numerous"
 // older buildings before the grounds crew began taking it down. So: patches, not blankets, on Fitzpatrick and three of the oldest South Quad halls.
 const IVY = { 'Fitzpatrick Hall of Engineering': 0.5, 'Alumni Hall': 0.34, 'Dillon Hall': 0.34, 'Lyons Hall': 0.3 };
-const SIZE = { 0: [3.4, 3.9], 7: [4.4, 4.1], 8: [2.9, 3.9] };
 const fbm = (x, y) => { const f = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, h = (p, q) => hash1((i + p) * 7919 + (j + q) * 104729), s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h(0, 0) * (1 - s) + h(1, 0) * s) * (1 - t) + (h(0, 1) * (1 - s) + h(1, 1) * s) * t; }; return f(x, y) * 0.6 + f(x * 2.1 + 9, y * 2.1) * 0.4; };
 export function ivyOnWall(f, base, holes, seed, put, share = 1) {
   const rng = mulberry(seed), G = 0.36, top = Math.min(f.h - 0.5, 9.5), roots = []; for (let s = 1.2 + rng() * 2; s < f.L - 0.8; s += 3 + rng() * 4) if (rng() < share) roots.push([s, 1.3 + rng() * 2, top * (0.45 + rng() * 0.55)]);
@@ -172,7 +171,7 @@ export async function build(ctx) {
     if (!stage) for (const b of data.buildings) { const share = IVY[b.n]; if (!share || b.part) continue; const base = b.g - 223, near = cells.filter((c) => Math.hypot(c.cx - b.c[0], -c.cz - b.c[1]) < 90);
       facades(b).forEach((f, i) => {
         if (f.L < 5 || hash1((b.id | 0) + i * 31) > share) return; const holes = [];
-        for (const c of near) { const off = (c.x - f.a[0]) * f.n[0] + (-c.z - f.a[1]) * f.n[1], s0 = (c.x - f.a[0]) * f.u[0] + (-c.z - f.a[1]) * f.u[1], w = c.sx * SIZE[c.k][0], h = c.sy * SIZE[c.k][1]; if (Math.abs(off) > 0.4 || s0 < -w || s0 > f.L || Math.abs(c.dx * f.u[0] - c.dz * f.u[1]) < 0.95) continue; const [ox0, oy0, ox1, oy1, oa] = openRect(c.k); holes.push([s0 + ox0 * w, c.y - base + oy0 * h, s0 + ox1 * w, c.y - base + (oy1 + oa) * h]); }
+        for (const c of near) { const off = (c.x - f.a[0]) * f.n[0] + (-c.z - f.a[1]) * f.n[1], s0 = (c.x - f.a[0]) * f.u[0] + (-c.z - f.a[1]) * f.u[1], w = c.sx * CELL[c.k][0], h = c.sy * CELL[c.k][1]; if (Math.abs(off) > 0.4 || s0 < -w || s0 > f.L || Math.abs(c.dx * f.u[0] - c.dz * f.u[1]) < 0.95) continue; const [ox0, oy0, ox1, oy1, oa] = openRect(c.k); holes.push([s0 + ox0 * w, c.y - base + oy0 * h, s0 + ox1 * w, c.y - base + (oy1 + oa) * h]); }
         if (!holes.length) return;                                                                          // windows unknown: leave the wall alone
         for (const d of data.doors || []) { const o = Math.abs((d[0] - f.a[0]) * f.n[0] + (d[1] - f.a[1]) * f.n[1]), s = (d[0] - f.a[0]) * f.u[0] + (d[1] - f.a[1]) * f.u[1]; if (o < 2 && s > -3 && s < f.L + 3) holes.push([s - 2, -1, s + 2, 4]); }
         ivyOnWall(f, base, holes, (b.id | 0) + i, put(f, base, i));
