@@ -22,7 +22,7 @@ export const VARIANTS = [
   { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 0.84, n: 9400, att: 1150, cells: [7], bark: 'smooth', wild: 1.35 },
   { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.74, n: 5600, att: 800, cells: [8], bark: 'oak', wild: 1.15 },
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.6, n: 5200, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
-  { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.2, tw: 0.62, n: 4600, att: 1000, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
+  { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.17, tw: 0.62, n: 2900, att: 1000, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
   { id: 'multiS', sp: 'multi', h: 5, cb: 0.75, r: 2.5, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.44, n: 1900, att: 520, cells: [5, 6], bark: 'maple', stems: 5, lead: 0.4 },
   { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.8, rt: 0.42, tw: 0.8, n: 6400, cells: [12, 13], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },

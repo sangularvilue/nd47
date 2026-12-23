@@ -21,7 +21,7 @@ const RAMP = {
   locust: ['#73893a', '#a3a036', '#d0b438', '#e0b93a', '#d9ac3c'],
   birch: ['#6a8434', '#97993a', '#cdb03a', '#dcb83e', '#cfa43c'],
   pine: ['#43592f', '#4a5f34', '#566838'], spruce: ['#33502f', '#3b5735', '#466040'], hemlock: ['#26391f', '#2c4224', '#35502b'], blue: ['#4f6a62', '#5b776e', '#66827a'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
-  copper: ['#7a5239', '#8e6241', '#a3754a', '#b08452'], weep: ['#3b5729', '#4b6830', '#637c3a'], dark: ['#2c4524', '#354f28', '#4f6430', '#8b8a38'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
+  copper: ['#966848', '#ab7950', '#be8c59', '#ca9a63'], weep: ['#3b5729', '#4b6830', '#637c3a'], dark: ['#2c4524', '#354f28', '#4f6430', '#8b8a38'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
 // named species from the God Quad list -> [shape, ramp, how far turned, spread]
@@ -154,7 +154,10 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
           float n = mix(mix(LH(vec2(0.0)), LH(vec2(1.0, 0.0)), f.x), mix(LH(vec2(0.0, 1.0)), LH(vec2(1.0)), f.x), f.y);
           i = floor(q * 0.31 + 5.5); f = fract(q * 0.31 + 5.5); f *= f * (3.0 - 2.0 * f);                    // and whole twigs, so the outline is never the same leaf-like star
           float m = mix(mix(LH(vec2(0.0)), LH(vec2(1.0, 0.0)), f.x), mix(LH(vec2(0.0, 1.0)), LH(vec2(1.0)), f.x), f.y);
-          diffuseColor.a *= mix(1.0, smoothstep(0.27, 0.47, n * 0.62 + m * 0.38) * 1.15, k); }
+          diffuseColor.a *= mix(1.0, smoothstep(0.27, 0.47, n * 0.62 + m * 0.38) * 1.15, k);
+          // further off a leaf is less than a pixel: whole twigs open the sheet instead, and carry its light and dark
+          float far = smoothstep(0.012, 0.026, px) * (1.0 - smoothstep(0.06, 0.11, px)); i = floor(q * 0.42 + 9.5); f = fract(q * 0.42 + 9.5);
+          n = mix(mix(LH(vec2(0.0)), LH(vec2(1.0, 0.0)), f.x), mix(LH(vec2(0.0, 1.0)), LH(vec2(1.0)), f.x), f.y); diffuseColor.a *= mix(1.0, smoothstep(0.16, 0.4, n) * 1.1, far); diffuseColor.rgb *= mix(1.0, 0.68 + 0.6 * n, max(far, 0.6 * k)); }
         vec3 faceN = cross(dFdx(vViewPosition), dFdy(vViewPosition)), eyeV = normalize(vViewPosition); { float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; } if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
         diffuseColor.a *= smoothstep(0.14, 0.5, dot(faceN, eyeV));          // a spray seen edge-on would only draw streaks
         float lf = fract(sin(dot(floor(vMapUv * 52.0 + vTint.r * 9.0), vec2(12.9898, 78.233)) + vTint.g * 91.7) * 43758.5453);           // no two leaves alike, also when a spray is only a few pixels
