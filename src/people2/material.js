@@ -33,7 +33,7 @@ const FRAG = `
 const MAP = `
   { pSkinK = pHairK = pEyeK = pClothK = pThin = pFuzz = 0.0; pRough = 0.7; pSpec = 1.0; pNt = vec3(0.0, 0.0, 1.0); pUv = vU; pAO = vAO; vec3 cc; float dist = length(vViewPosition);
     float cardOnly = 0.0; if (vK.x < 0.5) { // ---- skin
-      cc = texture2D(tSkin, vU).rgb; vec3 m = texture2D(tSkinN, vU).rgb; cc = max(mix(vec3(dot(cc, vec3(0.3, 0.6, 0.1))), cc, 1.22), 0.0) * vec3(0.93, 0.88, 0.84); pSkinK = 1.0; pThin = vK.z; cc *= mix(vec3(0.74, 0.62, 0.58), vec3(1.0), smoothstep(0.12, 0.70, vAO)); pRough = min(1.0, m.b * 1.12 + 0.11); pNt = vec3((m.xy * 2.0 - 1.0) * 1.45, 1.0);
+      cc = texture2D(tSkin, vU).rgb; vec3 m = texture2D(tSkinN, vU).rgb; cc = max(mix(vec3(dot(cc, vec3(0.3, 0.6, 0.1))), cc, 1.06), 0.0) * vec3(0.96, 0.92, 0.89); pSkinK = 1.0; pThin = vK.z; cc *= mix(vec3(0.74, 0.62, 0.58), vec3(1.0), smoothstep(0.12, 0.70, vAO)); pRough = min(1.0, m.b * 1.12 + 0.11); pNt = vec3((m.xy * 2.0 - 1.0) * 1.45, 1.0);
     } else if (vK.x < 1.5) { // ---- eye: the iris sits behind a clear cornea, so shift it along the refracted view ray
       pEyeK = 1.0; vec2 e = (vU - 0.5) * 4.0; vec3 v = normalize(vEyeV); vec2 g = uEye.xy; vec2 q = e - g; float r = length(q), R0 = uEye.z;
       vec2 off = -(v.xy - g * v.z) / max(v.z, 0.35) * 0.16 * (1.0 - smoothstep(R0 * 0.6, R0 * 1.02, r)); vec2 qi = q + off; float ri = length(qi) / R0, a = atan(qi.y, qi.x);

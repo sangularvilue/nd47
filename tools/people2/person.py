@@ -4,8 +4,8 @@ from mathutils.bvhtree import BVHTree
 from head import *
 from PIL import Image
 P={
- 'man':dict(id=44,sc=.75,hs=1.03,body=dict(gender=1.,age=.62,muscle=.50,weight=.62,height=.535,prop=.6),expr=dict(mouthSmile_L=.30,mouthSmile_R=.42,cheekSquint_L=.35,cheekSquint_R=.35,eyeSquint_L=.22,eyeSquint_R=.16,eyeBlink_L=.13,eyeBlink_R=.10,browDown_L=.16,browDown_R=.10),iris=[.075,.095,.105],lash=.75),
- 'woman':dict(id=63,sc=.75,hs=1.01,body=dict(gender=0.,age=.5,muscle=.45,weight=.48,height=.58,prop=.7),expr=dict(mouthSmile_L=.56,mouthSmile_R=.44,mouthDimple_L=.2,mouthDimple_R=.2,cheekSquint_L=.30,cheekSquint_R=.30,eyeSquint_L=.18,eyeSquint_R=.22,eyeBlink_L=.14,eyeBlink_R=.17,browOuterUp_L=.14,browOuterUp_R=.08),iris=[.075,.042,.020],lash=1.05),
+ 'man':dict(id=45,sc=.75,hs=1.03,body=dict(gender=1.,age=.62,muscle=.50,weight=.62,height=.535,prop=.6),expr=dict(mouthSmile_L=.30,mouthSmile_R=.42,cheekSquint_L=.35,cheekSquint_R=.35,eyeSquint_L=.22,eyeSquint_R=.16,eyeBlink_L=.17,eyeBlink_R=.14,browDown_L=.16,browDown_R=.10),iris=[.075,.095,.105],lash=.75),
+ 'woman':dict(id=113,sc=.62,fem=1.,hs=1.01,body=dict(gender=0.,age=.5,muscle=.45,weight=.48,height=.58,prop=.7),expr=dict(mouthSmile_L=.56,mouthSmile_R=.44,mouthDimple_L=.2,mouthDimple_R=.2,cheekSquint_L=.30,cheekSquint_R=.30,eyeSquint_L=.18,eyeSquint_R=.22,eyeBlink_L=.17,eyeBlink_R=.20,browOuterUp_L=.14,browOuterUp_R=.08),iris=[.075,.042,.020],lash=1.05),
 }
 import os; OUT=os.environ['OUT'].rstrip('/')+'/'
 def tri_uvsplit(V,F,T,vt,cols): # split vertices at uv seams; F,T triangles
@@ -16,8 +16,14 @@ def atlas_uv(uv):
     o=np.empty_like(uv); f=uv[:,0]<1; o[f]=uv[f]*1024/AT; n=~f; o[n]=((uv[n]-[1,0])*512+[1024,512])/AT; return o # v up: scalp in the top right quarter
 HAND=(.355,.785,.0,.21) # MakeHuman skin region of both hands (v up)
 def hand_uv(uv): a,b,c,d=HAND; return ((uv-[a,c])/[b-a,d-c]*[512,256]+[1024,0])/AT
+def refine(V,k): # softer jaw, chin and brow ridge, smaller nose and ears
+    if not k: return V
+    from strands import ss
+    V=V.copy(); e=(V[21451:22221].mean(0)+V[23021:23791].mean(0))/2; n0=V[L68[30]].copy(); b=V[L68[33]].copy(); d=np.linalg.norm(V-n0,axis=1); w=np.exp(-(d/.016)**2)*k; piv=b+np.array([0,.012,.004]); V=V+(piv-V)*(.13*w)[:,None]*[1.25,1,.55]
+    z=V[:,2]-e[2]; y=V[:,1]-e[1]; s=V[:,0]>0; jw=ss(-.030,-.085,z)*ss(.110,.060,y)*k; V[:,0]*=1-.085*jw; br=np.exp(-((z-.022)/.011)**2)*ss(.03,.0,y)*k; V[:,1]+=.0016*br*np.exp(-(np.abs(V[:,0])/.045)**4)
+    ear=ss(.066,.074,np.abs(V[:,0]))*ss(.045,.060,y)*ss(.135,.115,y)*ss(-.075,-.060,z)*ss(.03,.012,z)*k; c=np.stack([np.where(s,1,-1)*.070,np.full(len(V),e[1]+.080),np.full(len(V),e[2]-.022)],1); return V+(c-V)*(.16*ear)[:,None]*[1.6,1,1]
 def build_head(name):
-    q=P[name]; m=ict.load(); V=identity(q['id'],q.get('sc',.85),q['expr']); import bodyfit; fj=json.load(open(ict.R+f'/cache/body_{name}.json')); v0,Dt=bodyfit.setup(name); B=bodyfit.build(v0,Dt,fj['x']); rig,names,Wt=mh.rig(B); G=mh.base()[4]; cube=lambda n:B[np.unique(mh.base()[2][G==n])].mean(0)
+    q=P[name]; m=ict.load(); V=refine(identity(q['id'],q.get('sc',.85),q['expr']),q.get('fem',0)); import bodyfit; fj=json.load(open(ict.R+f'/cache/body_{name}.json')); v0,Dt=bodyfit.setup(name); B=bodyfit.build(v0,Dt,fj['x']); rig,names,Wt=mh.rig(B); G=mh.base()[4]; cube=lambda n:B[np.unique(mh.base()[2][G==n])].mean(0)
     e=(cube('joint-l-eye')+cube('joint-r-eye'))/2; c1,R1=fitsphere(V[21451:22221]); c2,R2=fitsphere(V[23021:23791]); print('eyes',c1,R1,c2,R2)
     s=q.get('hs',1.); off=e-(c1+c2)/2*s; off[0]=0; V=V*s+off; return q,m,V,B,rig,names,Wt,(c1*s+off,R1*s,c2*s+off,R2*s)
 def head_parts(name,H,nose=None):
@@ -25,7 +31,7 @@ def head_parts(name,H,nose=None):
     skinT=F; N=vnormals(V[:14062],F); tree=BVHTree.FromPolygons(V[:14062].tolist(),F.tolist()); eyes=[eye_part(c1,R1,V,tree),eye_part(c2,R2,V,tree)]
     et=BVHTree.FromPolygons(np.r_[eyes[0]['v'],eyes[1]['v']].tolist(),np.r_[eyes[0]['F'],eyes[1]['F']+len(eyes[0]['v'])].tolist()); A=ao(V[:14062],N,[tree,et],40,.12,4e-4)
     keep=(F<11248).all(1)|(T>=0).all(1)&(F<14062).all(1); mouth=(F>=11248).any(1); vi,uv,Fn=tri_uvsplit(V,F[~mouth],T[~mouth],m['vt'],None)
-    v=V[vi]; ey=v[:,1]-c1[1]; ez=v[:,2]-c1[2]; ear=np.clip((abs(v[:,0])-.0795)/.006,0,1)*np.clip((ey-.062)/.008,0,1)*np.clip((.122-ey)/.01,0,1)*np.clip((.012-ez)/.008,0,1)*np.clip((ez+.062)/.008,0,1); nose=np.exp(-((np.linalg.norm(v-V[L68[33]],axis=1)/.014)**2)); K=np.zeros((len(v),4)); K[:,2]=np.clip(ear*.8+nose*.35,0,1)*255
+    v=V[vi]; ey=v[:,1]-c1[1]; ez=v[:,2]-c1[2]; ear=np.clip((abs(v[:,0])-.0795)/.006,0,1)*np.clip((ey-.062)/.008,0,1)*np.clip((.122-ey)/.01,0,1)*np.clip((.012-ez)/.008,0,1)*np.clip((ez+.062)/.008,0,1); nose=np.exp(-((np.linalg.norm(v-V[L68[33]],axis=1)/.014)**2)); K=np.zeros((len(v),4)); K[:,2]=np.clip(ear*.8+nose*.08,0,1)*255
     parts=[dict(v=v,n=N[vi],F=Fn,uv=atlas_uv(uv),ao=A[vi],K=K)]
     # mouth bag and eye sockets: flat dark skin so nothing shows through
     vi2,_,F2=tri_uvsplit(V,F[mouth],F[mouth]*0,m['vt'],None); K=np.zeros((len(vi2),4)); parts.append(dict(v=V[vi2],n=N[vi2],F=F2,uv=np.tile(atlas_uv(m['vt'][[0]]*0+[.5,.42]),(len(vi2),1)),ao=np.zeros(len(vi2)),K=K))

@@ -75,13 +75,13 @@ def drop_cards(hs):
     for h in hs:
         kv=ok[h['row']]; mp=np.cumsum(kv)-1; g={k:(a[kv] if isinstance(a,np.ndarray) and len(a)==len(kv) else a) for k,a in h.items() if k not in('ok','m','F')}; g['F']=mp[h['F'][kv[h['F'][:,0]]]]; out.append(g)
     return out
-def lob(V,F,eye,rng,cols,n=660,m=9,length=.292,part=.022,below=None):
+def lob(V,F,eye,rng,cols,n=660,m=9,length=.292,part=.022,below=None,tucked=False):
     """loose shoulder-length hair from a side parting. Roots near the parting end up outside, roots near the ears underneath"""
-    P,_=scalp(V,F,eye,'f',rng,int(n*(1.5 if below is None else 4))); r=region(P,eye,'f'); k=rng.uniform(size=len(P))<np.clip(.40+r/.012,0,1); k&=True if below is None else (P[:,2]<below(P[:,1])+.030)&(P[:,2]>eye[2]-.055); P=P[k][:n]; r0=r[k][:n]; n=len(P); t=cKDTree(V[:11248]); VN=vnormals(V[:14062],F[(F<14062).all(1)])[:11248]; N=VN[t.query(P,k=6)[1]].mean(1); N/=np.linalg.norm(N,axis=1,keepdims=True)
+    P,_=scalp(V,F,eye,'f',rng,int(n*(1.5 if below is None and not tucked else 4))); r=region(P,eye,'f'); k=rng.uniform(size=len(P))<np.clip(.40+r/.012,0,1); k&=(P[:,1]>eye[1]+.10) if tucked else True if below is None else (P[:,2]<below(P[:,1])+.030)&(P[:,2]>eye[2]-.055); P=P[k][:n]; r0=r[k][:n]; n=len(P); t=cKDTree(V[:11248]); VN=vnormals(V[:14062],F[(F<14062).all(1)])[:11248]; N=VN[t.query(P,k=6)[1]].mean(1); N/=np.linalg.norm(N,axis=1,keepdims=True)
     hi=np.clip((P[:,2]-eye[2])/.095,0,1); back=np.clip((P[:,1]-eye[1]-.02)/.15,0,1); s=np.sign(P[:,0]-part+rng.normal(size=n)*.0012); lift=.0020+.0070*hi**1.5+.0030*rng.uniform(size=n)+.006*np.exp(-(((P[:,1]-eye[1]-.085)/.030)**2+((P[:,2]-eye[2]+.01)/.04)**2)); ramp=np.minimum(1,np.arange(m)/3.5)
     dirn=np.c_[s*(1.-.90*back),.30+.75*back,-.30-.75*back]+flow_noise(P,rng,16,.018)*.10; fr=np.clip((eye[1]+.035-P[:,1])/.05,0,1)[:,None]; dirn=dirn*(1-fr)+np.c_[s*.85,np.full(n,.95),np.full(n,.10)]*fr; ln=length*(1+.05*hi)*rng.uniform(.93,1.03,n)-.55*np.clip(eye[2]+.05-P[:,2],0,.12)
     def keep(q): # combed back past the temples and cheeks, a little further on the right
-        q=q.copy(); z=q[:,2]-eye[2]; y0=eye[1]-.030+.074*np.clip((.066-z)/.030,0,1)-.010*np.clip((-.075-z)/.05,0,1)-.035*np.clip((-.13-z)/.08,0,1)-.006*(q[:,0]>0)+(q[:,0]<0)*.105*np.clip((-.050-z)/.075,0,1); a=q[:,1]<y0; q[a,1]=y0[a]; return q
+        q=q.copy(); z=q[:,2]-eye[2]; y0=eye[1]-.030+.074*np.clip((.066-z)/.030,0,1)-.010*np.clip((-.075-z)/.05,0,1)-.035*np.clip((-.13-z)/.08,0,1)-.006*(q[:,0]>0)+(q[:,0]<0)*.105*np.clip((-.050-z)/.075,0,1); y0=np.maximum(y0,eye[1]+.108) if tucked else y0; a=q[:,1]<y0; q[a,1]=y0[a]; return q
     sg=np.linspace(.38,1.3,m-1); sg/=sg.sum(); h=ln[:,None]*sg[None]; q=P-N*.001; pts=[q]; nn=N
     for k in range(1,m):
         g=np.clip((k-1)/2.2,0,1); d0=dirn*(1-g)+np.array([0,.10,-1.])*g; tn=d0-(d0*nn).sum(1,keepdims=True)*nn*(k<4); tn/=np.linalg.norm(tn,axis=1,keepdims=True)+1e-9; q=keep(q+tn*h[:,k-1:k]); d,i=t.query(q); nn=VN[i]; pen=((q-V[i])*nn).sum(1); q=q+(np.maximum(0,lift*ramp[k]+.0015-pen)*(d<.05))[:,None]*nn; pts.append(q)
@@ -105,4 +105,4 @@ def lob(V,F,eye,rng,cols,n=660,m=9,length=.292,part=.022,below=None):
     for tr,aa,nr,gg in cl: # clear of clothes again after shaping
         Y=X[:,fix:].reshape(-1,3); d,i=tr.query(Y,workers=2); pen=((Y-aa[i])*nr[i]).sum(1); hit=(d<.045)&(pen<gg); Y[hit]+=(gg-pen[hit])[:,None]*nr[i][hit]; X[:,fix:]=Y.reshape(n,m-fix,3)
     e_=X[:,3:].reshape(-1,3); dd=cKDTree(e_).query(e_,k=14)[0].mean(1).reshape(n,-1).max(1); ok_=dd<=np.quantile(dd,.94); # lone cards are dropped by the caller, the same ones in every pose
-    N=X-c; N[...,2]=np.maximum(0,X[...,2]-eye[2]-.01); N/=np.linalg.norm(N,axis=2,keepdims=True)+1e-9; o=np.clip((lift-.002)/.009,0,1); h=ribbons(X,N,rng.uniform(.009,.015,n)*np.interp(o,[0,1],[1.5,.85])*np.clip(.45+r0/.03,.45,1),rng.choice(8,n,p=[.24,.24,.20,.18,.08,.06,0,0]),False,rng,tipw=.72); T=np.tile(np.repeat(a,2),n); h['ao']=np.clip(.50+.38*np.repeat(np.clip(r0/.05,0,1),2*m)+.12*T,0,1); h['ok']=ok_; h['m']=m; return h
+    N=X-c; N[...,2]=np.maximum(0,X[...,2]-eye[2]-.01); N/=np.linalg.norm(N,axis=2,keepdims=True)+1e-9; o=np.clip((lift-.002)/.009,0,1); h=ribbons(X,N,rng.uniform(.009,.015,n)*np.interp(o,[0,1],[1.5,.85])*np.clip(.45+r0/.03,.45,1),rng.choice(8,n,p=[.24,.24,.20,.18,.08,.06,0,0]),False,rng,tipw=.42); T=np.tile(np.repeat(a,2),n); h['ao']=np.clip(.50+.38*np.repeat(np.clip(r0/.05,0,1),2*m)+.12*T,0,1); h['ok']=ok_; h['m']=m; return h

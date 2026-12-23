@@ -13,7 +13,7 @@ def _tri(Q): t=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]); return t
 def cap(sk,eye):
     rf=rim(eye,.056,.36); na,nb=60,14; an=np.linspace(-np.pi,np.pi,na+1); v=[];uv=[]
     for a in an:
-        e0=_rim_e(sk,a,rf); f=np.linspace(0,1,nb); e=e0+(np.pi/2-e0)*f; front=np.exp(-(a/.75)**2); pan=np.cos(((a/(np.pi/3)+.5)%1-.5)*np.pi); st=.0050+.0065*front*(1-f)**2+(.0035+.0075*front)*np.sin(np.pi*np.minimum(1,f*1.02)**.70)+.0045*f+.0022*pan*np.sin(np.pi*f); st+=.0012*np.sin(5*a+9*f)*np.sin(np.pi*f)
+        e0=_rim_e(sk,a,rf); f=np.linspace(0,1,nb); e=e0+(np.pi/2-e0)*f; front=np.exp(-(a/.75)**2); pan=np.cos(((a/(np.pi/3)+.5)%1-.5)*np.pi); st=.0050+.0095*front*(1-f)**1.5+(.0040+.0100*front)*np.sin(np.pi*np.minimum(1,f*1.02)**.70)+.0085*f+.0022*pan*np.sin(np.pi*f); st+=.0012*np.sin(5*a+9*f)*np.sin(np.pi*f)
         w=_pos(sk,np.full(nb,a),e,st); inn=_pos(sk,np.array([a,a]),np.array([e0+.10,e0]),np.array([.0015,.0035])); v+=list(inn)+list(w); uv+=[(a*.1,-.02),(a*.1,-.008)]+[(a*.1,x*.16) for x in f]
     m=nb+2; q=(np.arange(na)[:,None]*m+np.arange(m-1)[None]).ravel(); Q=np.c_[q,q+m,q+m+1,q+1]; v=np.array(v); n=_weld(v,Q,na,m); d=nrm(v-sk.C); out=(n*d).sum(1); n[m//2::m]*=1; 
     if np.median(out)<0: n=-n; Q=Q[:,::-1]
@@ -22,7 +22,7 @@ def cap(sk,eye):
     nx,ny=26,6; B=[]
     for a in np.linspace(-1,1,nx+1)*np.radians(56):
         e0=_rim_e(sk,a,rf); r=_pos(sk,np.array([a]),np.array([e0+.012]),np.array([.0058]))[0]; s=a/np.radians(56); L=.074*max(0,1-abs(s)**2.4)**.5
-        for f in np.linspace(0,1,ny+1): B.append(r+np.array([np.sin(a)*L*f*.18,-L*f,-.10*L*f-.10*L*f*f-.024*s*s*f*L/.074]))
+        for f in np.linspace(0,1,ny+1): B.append(r+np.array([np.sin(a)*L*f*.18,-L*f,-.07*L*f-.10*L*f*f-.036*s*s*f*L/.074]))
     B=np.array(B); k=(np.arange(nx)[:,None]*(ny+1)+np.arange(ny)[None]).ravel(); Q=np.c_[k,k+ny+1,k+ny+2,k+1]; n=xpbd.vnorm(B,Q); 
     if n[:,2].mean()<0: n=-n; Q=Q[:,::-1]
     edge=np.tile(np.r_[np.zeros(ny),1],nx+1); 

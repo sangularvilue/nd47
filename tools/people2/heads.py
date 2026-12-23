@@ -9,14 +9,14 @@ def neck(Hf,C,name): # the scanned neck flares out at its base: draw it in under
     J,chin,yf=C['J'],C['chin'],C['yf']; tilt=(.36,.100) if name=='man' else (.40,.030); nr=np.array([0,-tilt[0],1.]); nr/=np.linalg.norm(nr); v=Hf['v']; dn=(v-np.array([0,yf,chin[2]-tilt[1]]))@nr; jn,jh=J['neck_01'],J['head']; ax=(jh-jn)/np.linalg.norm(jh-jn); w=v-jn; h=w@ax; radial=w-h[:,None]*ax; rad=np.linalg.norm(radial,axis=1); R=.067 if name=='man' else .058
     k=np.clip((chin[2]-.030-v[:,2])/.03,0,1)*np.clip((.085-h)/.02,0,1); Hf['v']=v-radial*((1-np.minimum(1,R/np.maximum(rad,1e-6)))*k)[:,None]; F0=Hf['F'][dn[Hf['F']].min(1)>-.035]
     f,err=simplify(F0,Hf['v'],np.c_[Hf['n'],Hf['uv'],Hf['K'][:,2]/255],[.05]*3+[.3]*2+[.05],5900); return take(Hf,f)
-PAL=dict(man=[(.040,.024,.0145,0),(.30,.305,.32,8),(.0105,.0165,.040,7),(.050,.078,.135,3),(0,0,0,0),(.010,.015,.033,4),(.62,.60,.56,4),(.52,.44,.31,5)],woman=[(.090,.046,.023,0),(.6,.6,.6,0),(.50,.42,.31,2),(.026,.034,.052,3),(.010,.030,.019,5),(.30,.165,.035,2),(.5,.4,.1,4),(0,0,0,0)])
+PAL=dict(man=[(.031,.019,.012,0),(.30,.305,.32,8),(.0105,.0165,.040,7),(.050,.078,.135,3),(0,0,0,0),(.010,.015,.033,4),(.62,.60,.56,4),(.52,.44,.31,5)],woman=[(.085,.042,.021,0),(.6,.6,.6,0),(.50,.42,.31,2),(.026,.034,.052,3),(.010,.030,.019,5),(.30,.165,.035,2),(.5,.4,.1,4),(0,0,0,0)])
 def main(name):
     C=pickle.load(open(f'{ict.R}/cache/final_{name}.pkl','rb')); M,names=C['M'],C['names']; nK=len(M); hb=names.index('head'); H=person.build_head(name); q,m,V,Bv,rig,_,Wt,(c1,R1,c2,R2)=H; eye=(c1+c2)/2
     person.skin_atlas(name); heads=person.head_parts(name,H); heads[0]=neck(heads[0],C,name); heads[1]=light(heads[1],260); heads[2]=light(heads[2],420); heads[3]=light(heads[3],420)
     Ff,_=rast.tris(m['F'][:14034],m['T'][:14034]); sk=ST.Skull(V,Ff,eye); R=np.random.default_rng; hair={}
     if name=='man': hair[1]=ST.quiff(V,Ff,eye,R(12),sk); hat,rf=hats.cap(sk,eye); hair[2]=ST.quiff(V,Ff,eye,R(12),sk,hat=rf)
     else:
-        hair[1]=ST.updo(V,Ff,eye,R(21),sk); hat,rf=hats.beanie(sk,eye); res=[HR.lob(V,Ff,eye,R(21),cols,n=560,below=rf) for cols in (C['cols'][0],sum(C['cols'][1:],[]))]; hair[2]=HR.drop_cards(res)
+        top=ST.updo(V,Ff,eye,R(21),sk,knot=False); cs=(C['cols'][0],sum(C['cols'][1:],[])); hair[1]=[ST.merge([top,x]) for x in HR.drop_cards([HR.lob(V,Ff,eye,R(22),c,n=300,tucked=True,below=lambda y:0*y+eye[2]+.055) for c in cs])]; hat,rf=hats.beanie(sk,eye); res=[HR.lob(V,Ff,eye,R(21),cols,n=560,below=rf) for cols in (C['cols'][0],sum(C['cols'][1:],[]))]; hair[2]=HR.drop_cards(res)
     solid=[]
     for k in range(nK):
         o=0;v=[];F=[]

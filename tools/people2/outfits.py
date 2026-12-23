@@ -115,12 +115,12 @@ def smooth_chest(B): # clothes hide it, and small dense features of the body mes
     for k in range(90): d=L@B.v-B.v; n=vn(B.v,B.F) if k%6==0 else n; dn=(d*n).sum(1,keepdims=True)*n; B.v=B.v+(.6*t)[:,None]*(d-dn)
     trapezius(B); B.v[mid,0]=0
 def jacket(B,name): # open varsity jacket: ribbed collar, cuffs and hem
-    g=top(B,name,collar='rib',front=9.,opening=.034,ease=.013,arm=(.066,.050),long=.0,sleeve_long=.045,relax=12,hempin=0.,hemfit=.97,hem=-.004,wrist=.004,kind='jacket',cuffpin=.8); f=np.exp(-(np.abs(g['start'][:,0])/.045)**2)*(g['bn'][:,1]<.2); g['pins']=np.maximum(g['pins'],.045*f); return g
-def shirt(B,name): return top(B,name,collar='crew',ease=.007,arm=(.056,.054),short=.27,long=.028,sleeve_long=.03,relax=10,hempin=0.,hemfit=.98,hem=-.022,fit=.6)
+    g=top(B,name,collar='rib',front=9.,opening=.010,ease=.013,arm=(.067,.052),long=.0,sleeve_long=.085,relax=12,hempin=0.,hemfit=.97,hem=-.004,wrist=.004,kind='jacket',cuffpin=.8); f=np.exp(-(np.abs(g['start'][:,0])/.045)**2)*(g['bn'][:,1]<.2); g['pins']=np.maximum(g['pins'],.045*f); return g
+def shirt(B,name): return top(B,name,collar='crew',ease=.015,arm=(.056,.054),short=.27,long=.040,sleeve_long=.03,relax=6,hempin=0.,hemfit=1.,hem=-.026,fit=.85)
 def quarterzip(B,name): return top(B,name,collar='zip',ease=.006,arm=(.051,.041),long=.030,sleeve_long=.07,relax=10,hempin=0.,hemfit=.96,hem=.008)
 def tee(B,name): # only its collar shows
     g=top(B,name,collar='crew',ease=.001); g['start']=g['bodyv']+g['bn']*(.0040+.0022*g['coll'])[:,None]; keep=(g['start'][:,2]>B.J['neck_01'][2]-.17)&(g['tors']>.8)&(np.abs(g['start'][:,0])<.105+.1*(g['coll']>.5))&((g['bn'][:,1]<.1)|(g['coll']>.5)); f=keep[g['F']].all(1); u=np.unique(g['F'][f]); m=-np.ones(len(keep),int); m[u]=np.arange(len(u)); return {**{k:(x[u] if isinstance(x,np.ndarray) and len(x)==len(keep) and k!='F' else x) for k,x in g.items()},'F':m[g['F'][f]],'static':1,'kind':'tee'}
-def sweater(B,name): return top(B,name,collar='roll',ease=.005,arm=(.050,.039),hem=-.050,long=.022,hempin=.0,sleeve_long=.035,wrist=.012,hemfit=.95,fit=.45)
+def sweater(B,name): return top(B,name,collar='roll',ease=.009,arm=(.055,.045),hem=-.050,long=.050,hempin=.06,sleeve_long=.105,wrist=.012,hemfit=.95,fit=.45)
 def vest(B,name):
     J=B.J; zc=J['neck_01'][2]; hem=J['pelvis'][2]-.004; arma=B.arm['l']+B.arm['r']; keep=(B.v[:,2]<zc+.09)&(B.v[:,2]>hem-.05)&(arma<.93); chin=B.chin; pn,nrm=neck_cut(B)
     cuts=[((0,0,hem),(0,0,-1),None),(pn,nrm,None)]
