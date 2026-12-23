@@ -17,9 +17,10 @@
 //     normal = wlNormal(nt);  roughness = wlR;  and wallLight(sh) for joint shadows and occlusion (without wlFrame: flat but correct)
 import * as THREE from 'three';
 import { patch, G, installMaterial } from '../materials.js';
+import { sunVector } from '../sun.js';
 
 const N1 = (r, g, b, a) => { const t = new THREE.DataArrayTexture(new Uint8Array([r, g, b, a]), 1, 1, 1); t.needsUpdate = true; return t; };
-export const WALLS = { c: { value: N1(170, 170, 168, 255) }, n: { value: N1(128, 128, 200, 255) }, sun: { value: new THREE.Vector3(-0.783, 0.292, 0.549) }, steps: 8, lite: false, loaded: null, at: {} };
+export const WALLS = { c: { value: N1(170, 170, 168, 255) }, n: { value: N1(128, 128, 200, 255) }, sun: { value: new THREE.Vector3(...sunVector()) }, steps: 8, lite: false, loaded: null, at: {} };
 const LAYERS = ['brick', 'rock', 'lime', 'conc', 'buff'];
 
 export function loadWalls(renderer, base = 'assets/', lite = false, quality = 'ultra', layers = LAYERS) {

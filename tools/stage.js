@@ -9,13 +9,14 @@ import { makeTextures } from '../src/textures.js';
 import { loadScans } from '../src/scans.js';
 import { createEngine } from '../src/engine.js';
 import { installMaterial } from '../src/materials.js';
+import { sunVector } from '../src/sun.js';
 import { GI, loadGI, setOutdoorLight } from '../src/gi.js';
 const q = new URLSearchParams(location.search), at = (p) => '../' + p;
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
 renderer.setSize(innerWidth, innerHeight); useFilmToneMapping(renderer); // the campus film curve and exposure
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.append(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 30000);
-const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(73), THREE.MathUtils.degToRad(305));
+const sunDir = new THREE.Vector3(...sunVector());
 installSoftShadows(sunDir, q.get('q') || 'ultra', q.has('lite'));
 const sky = makeSky(scene, renderer, sunDir, { clouds: at('assets/tex/clouds.webp') }); await sky.ready; scene.environmentIntensity = OUTDOORS.env;
 scene.add(new THREE.HemisphereLight(OUTDOORS.sky, OUTDOORS.ground, OUTDOORS.hemi));

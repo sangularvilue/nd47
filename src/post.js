@@ -5,6 +5,7 @@ import { N8AOPostPass } from 'n8ao';
 import { AtmosphereEffect } from './atmosphere.js';
 import { SunVolumePass } from './volume.js';
 import { LensEffect } from './lens.js';
+import { GI } from './gi.js';
 import { SUN } from './sky.js';
 import { FILM, FILM_GLSL } from './film.js';
 
@@ -45,7 +46,8 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   let ao = null, copy = null;
   if (quality !== 'low' && !Q.has('noao')) {
     ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
-    Object.assign(ao.configuration, { aoRadius: 1.7, distanceFalloff: 0.8, intensity: 3.0, color: new THREE.Color(0x14110d), halfRes: true, gammaCorrection: false, screenSpaceRadius: false });
+    Object.assign(ao.configuration, { ...(GI.ready ? { aoRadius: 0.8, distanceFalloff: 0.6, intensity: 1.6 } : { aoRadius: 1.7, distanceFalloff: 0.8, intensity: 3.0 }), // with the baked light it only has to draw the fine contact
+      color: new THREE.Color(0x14110d), halfRes: true, gammaCorrection: false, screenSpaceRadius: false });
     ao.setQualityMode(quality === 'ultra' ? 'Medium' : 'Low');
     // N8AO's final copy is a full-screen quad at depth 0.5. Tested against the scene's depth it skipped everything within ~170 m,
     // which left the foreground without haze or occlusion.

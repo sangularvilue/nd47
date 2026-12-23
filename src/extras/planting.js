@@ -85,7 +85,7 @@ function plantMaterial(tex, range) {
         #if NUM_DIR_LIGHTS > 0
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) ), 4.0 ) );
         #endif`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vPl.x; reflectedLight.indirectSpecular *= vPl.x * 0.6;');
+      .replace('#include <aomap_fragment>', '\n#ifdef GI_NL\n reflectedLight.indirectDiffuse *= mix(1.0, vPl.x, 0.6);\n#else\n reflectedLight.indirectDiffuse *= vPl.x;\n#endif\n reflectedLight.indirectSpecular *= vPl.x * 0.6;');
   });
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = (sh) => { uni(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT}`).replace('#include <begin_vertex>', BEGIN); }; d.customProgramCacheKey = () => 'plantingDepth';

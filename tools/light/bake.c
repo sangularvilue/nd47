@@ -1,6 +1,7 @@
 // bake.c: light that has bounced outdoors. For a grid of points at five heights above the ground it gathers the open sky and the sunlight thrown
 // back by lawns, walks, walls and leaves (two or three bounces), and stores it as first-order spherical harmonics per colour.
 //   gcc -O3 -march=native -ffast-math -fopenmp -o bake bake.c -lm
+//   ./bake scene.bin cover <sun altitude> <bearing> ...: how much of God Quad lies in the sun
 //   ./bake scene.bin sky.bin <x0> <y0> <nx> <ny> <cell m> <rays> out.f32 [previous.f32 x0 y0 nx ny cell]
 // Out: float32 [layer][A,Bx,By,Bz][y][x][rgb]; irradiance on a surface facing n = A + B.n (plan axes x east, y north, z up)
 #include <stdio.h>
@@ -13,7 +14,7 @@ static const float LH[NL] = {0.3f, 1.5f, 4.14f, 9.95f, 22.7f};      // 2.2^k - 0
 static int W, H, X0, Y0, NC; static float *G, *T; static uint8_t *K; static int8_t *N;
 typedef struct { float z0, z1; uint8_t s, c; } Leaf; static Leaf *LF; static uint8_t *LN; enum { LM = 3 };
 static float (*CC)[3]; static float *MX; static int MW, MH; enum { B = 8 };
-static float SKY[32][64][3], ESKY[3], SUND[3]; static const float SUNE[3] = {6.0f, 4.59f, 2.85f};
+static float SKY[32][64][3], ESKY[3], SUND[3]; static float SUNE[3];
 // ground and wall colours, linear: grass walk asphalt plaza water wood wall stone sand field
 static const float ALB[10][3] = {{.085f,.105f,.034f},{.30f,.27f,.22f},{.085f,.083f,.08f},{.27f,.23f,.19f},{.03f,.04f,.04f},{.13f,.09f,.04f},{.40f,.30f,.18f},{.36f,.33f,.27f},{.40f,.34f,.24f},{.06f,.11f,.035f}};
 static const float ROOF[3] = {.10f,.10f,.105f};
@@ -57,22 +58,26 @@ static void look(const float *o, const float *d, float *c, uint32_t *s) {
   Hit h; walk(o, d, &h, s, 400); if (!h.kind) { sky(d, c); return; }
   float p[3] = {o[0] + d[0] * h.t, o[1] + d[1] * h.t, o[2] + d[2] * h.t}, e[3];
   if (h.kind == 2) { static const float up[3] = {0, 0, 0}; float sun = walk(p, SUND, 0, s, 300); prev(p, up, e); for (int k = 0; k < 3; k++) c[k] = CC[h.cls][k] * 0.3183f * (SUNE[k] * sun * 0.6f + e[k] * 1.3f); return; }
-  float q[3]; for (int k = 0; k < 3; k++) q[k] = p[k] + h.n[k] * 0.12f; const float *a = h.cls < 0 ? ROOF : ALB[h.cls]; float nl = h.n[0] * SUND[0] + h.n[1] * SUND[1] + h.n[2] * SUND[2], sun = nl > 0 ? nl * walk(q, SUND, 0, s, 300) : 0;
+  float q[3]; for (int k = 0; k < 3; k++) q[k] = p[k] + h.n[k] * 0.12f; const float *a = h.cls < 0 ? ROOF : ALB[h.cls]; float lit[3]; if (h.cls == 0) { int gx = (int)(q[0] - X0), gy = (int)(q[1] - Y0); if (gx >= 0 && gy >= 0 && gx < W && gy < H && LN[(size_t)gy * W + gx]) { const float *l = CC[LF[((size_t)gy * W + gx) * LM].c]; for (int k = 0; k < 3; k++) lit[k] = a[k] * 0.65f + l[k] * 0.35f; a = lit; } } float nl = h.n[0] * SUND[0] + h.n[1] * SUND[1] + h.n[2] * SUND[2], sun = nl > 0 ? nl * walk(q, SUND, 0, s, 300) : 0;
   prev(q, h.n, e); for (int k = 0; k < 3; k++) c[k] = a[k] * 0.3183f * (SUNE[k] * sun + e[k]);
 }
 static void *get(FILE *f, size_t n) { void *p = malloc(n); if (fread(p, 1, n, f) != n) { puts("short read"); exit(1); } return p; }
+static float sunto(float alt, float az) {      // altitude and compass bearing in degrees; strength and colour as sunLight() in src/sky.js
+  float e = alt * 0.0174532925f, a = az * 0.0174532925f, m = 1 / (sinf(e) + 0.50572f * powf(alt + 6.07995f, -1.6364f)), k = 6.0f * expf(0.09f * (3.4f - m)); SUND[0] = cosf(e) * sinf(a); SUND[1] = cosf(e) * cosf(a); SUND[2] = sinf(e);
+  SUNE[0] = k; SUNE[1] = k * expf(-0.0788f * m); SUNE[2] = k * expf(-0.219f * m); return m; }
 int main(int c, char **v) {
-  if (c < 10) return puts("see the head of the file"), 1;
+  int cover = c > 2 && !strcmp(v[2], "cover"); if (c < 10 && !cover) return puts("see the head of the file"), 1;
   FILE *f = fopen(v[1], "rb"); int hd[6]; if (fread(hd, 4, 6, f) != 6) return 1; W = hd[0]; H = hd[1]; X0 = hd[2]; Y0 = hd[3]; NC = hd[4]; size_t A = (size_t)W * H;
   G = get(f, A * 4); T = get(f, A * 4); K = get(f, A); N = get(f, A * 2); float *C = get(f, (size_t)NC * 36); fclose(f);
-  f = fopen(v[2], "rb"); if (fread(SKY, 1, sizeof SKY, f) != sizeof SKY) return 1; fclose(f);
-  float se = 17 * 0.0174532925f, az = 305 * 0.0174532925f; SUND[0] = cosf(se) * sinf(az); SUND[1] = -cosf(se) * cosf(az); SUND[2] = sinf(se);
+  if (!cover) { f = fopen(v[2], "rb"); float a[2]; if (fread(a, 4, 2, f) != 2 || fread(SKY, 1, sizeof SKY, f) != sizeof SKY) return 1; fclose(f); sunto(a[0], a[1]); printf("sun %.1f deg up, bearing %.1f, strength %.2f %.2f %.2f\n", a[0], a[1], SUNE[0], SUNE[1], SUNE[2]); }
   for (int j = 0; j < 32; j++) for (int i = 0; i < 64; i++) { float e = (j + .5f) / 32 * 1.5707963f, w = cosf(e) * sinf(e) * 1.5707963f / 32 * 6.2831853f / 64; for (int k = 0; k < 3; k++) ESKY[k] += SKY[j][i][k] * w; }
   LF = calloc(A * LM, sizeof(Leaf)); LN = calloc(A, 1); CC = malloc(256 * 12); int nc = 0;
   for (int i = 0; i < NC; i++) { float *t = C + i * 9; int ci = -1; for (int k = 0; k < nc; k++) if (fabsf(CC[k][0] - t[6]) + fabsf(CC[k][1] - t[7]) + fabsf(CC[k][2] - t[8]) < 1e-3f) ci = k; if (ci < 0) { ci = nc++; memcpy(CC[ci], t + 6, 12); }
     float zc = (t[2] + t[3]) / 2, zr = (t[3] - t[2]) / 2, R = t[4]; for (int y = (int)floorf(t[1] - R - Y0); y <= t[1] + R - Y0; y++) for (int x = (int)floorf(t[0] - R - X0); x <= t[0] + R - X0; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; float dx = (x + .5f + X0 - t[0]) / R, dy = (y + .5f + Y0 - t[1]) / R, q = 1 - dx * dx - dy * dy; if (q <= 0) continue; q = sqrtf(q) * zr;
       size_t k = (size_t)y * W + x; if (LN[k] < LM) LF[k * LM + LN[k]++] = (Leaf){zc - q, zc + q, (uint8_t)(t[5] * 100), (uint8_t)ci}; else { Leaf *l = &LF[k * LM]; l->z0 = fminf(l->z0, zc - q); l->z1 = fmaxf(l->z1, zc + q); } } }
   MW = (W + B - 1) / B; MH = (H + B - 1) / B; MX = malloc((size_t)MW * MH * 4); for (int i = 0; i < MW * MH; i++) MX[i] = -99; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { size_t k = (size_t)y * W + x; float m = T[k]; for (int l = 0; l < LN[k]; l++) m = fmaxf(m, LF[k * LM + l].z1); float *q = &MX[y / B * MW + x / B]; *q = fmaxf(*q, m + .01f); }
+  if (cover) { for (int s = 3; s + 1 < c; s += 2) { sunto(atof(v[s]), atof(v[s + 1])); double sum = 0; int n = 0, full = 0; for (int y = -260; y < 0; y++) for (int x = -60; x < 110; x++) { size_t k = (size_t)(y - Y0) * W + x - X0; if (T[k] > G[k] + 1) continue; float o[3] = {x + .5f, y + .5f, G[k] + .1f}, t = walk(o, SUND, 0, 0, 400); n++; sum += t; full += t > .6f; }
+      printf("sun %s deg up, bearing %s: %.0f%% of God Quad in full sun, mean %.2f\n", v[s], v[s + 1], 100.0 * full / n, sum / n); } return 0; }
   float x0 = atof(v[3]), y0 = atof(v[4]), cell = atof(v[7]); int nx = atoi(v[5]), ny = atoi(v[6]), rays = atoi(v[8]);
   if (c > 15) { PV = (Vol){0, atoi(v[13]), atoi(v[14]), atof(v[11]), atof(v[12]), atof(v[15])}; f = fopen(v[10], "rb"); PV.d = get(f, (size_t)PV.nx * PV.ny * NL * 48); fclose(f); }
   size_t s = (size_t)nx * ny; float *out = calloc(s * NL * 12, 4); uint8_t *ok = calloc(s * NL, 1); enum { SUB = 4 }; int per = rays / SUB;

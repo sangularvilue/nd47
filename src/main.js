@@ -6,6 +6,7 @@ import { Governor } from './governor.js';
 import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
 import { finalize, G } from './materials.js';
+import { sunVector } from './sun.js';
 import { GI, loadGI, setOutdoorLight } from './gi.js';
 import { buildGrass } from './grass.js';
 import { loadGround } from './ground.js';
@@ -74,9 +75,8 @@ let post;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 30000);
 
-// --- sky & sun: mid-October, ~2:30 pm, sun in the south-west
-// Saturday Oct 17, ~4:45 pm EDT at Notre Dame: sun ~17° up, compass azimuth ~235° (SW) → three azimuth 305°
-const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 17), THREE.MathUtils.degToRad(305));
+// --- sky & sun: a late October afternoon, see src/sun.js
+const sunDir = new THREE.Vector3(...sunVector());
 const skyObj = makeSky(scene, renderer, sunDir, { clouds: LITE ? 'assets/tex/512/clouds.webp' : 'assets/tex/clouds.webp' }); // also sets scene.environment
 scene.fog = null; // atmosphere is a depth-based post effect (src/atmosphere.js)
 // One strong warm sun, cool skylight from the environment map, and a little bounce off the lawns
