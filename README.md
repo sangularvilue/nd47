@@ -25,7 +25,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   - bodies, hands, skeleton and skin photographs: MakeHuman / MPFB2 data by the MakeHuman community, CC0 (https://github.com/makehumancommunity/mpfb2)
   - tennis shoes: "TennisShoes" by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), from the MakeHuman community assets, recoloured; ankle boots by MRT (toigo), CC0
   - poses: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0 (https://zenodo.org/records/8127870, https://creativecommons.org/licenses/by/4.0/), one stride fitted to our skeleton
-  - clothes, hair, cup and eyes are made in code; fabric weaves are the site's Poly Haven scans (CC0)
+  - clothes, hair, cap, knit hat, cup and eyes are made in code; fabric weaves are the site's Poly Haven scans (CC0)
 - Cars and game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
   "Generic passenger car pack" by comrade1280 (https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), "BBQ Grills" by Caboose3d
   (https://sketchfab.com/3d-models/99f8e23e8d38459eb75a82d5092251af), "Folding Table" by AK STUDIO / inven2000

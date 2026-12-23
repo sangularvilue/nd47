@@ -12,9 +12,9 @@ def scalp(V,F,eye,sex,rng,n,extra=None):
     ear=(np.abs(c[:,0])>.079)&(c[:,1]-eye[1]>.06)&(c[:,1]-eye[1]<.112)&(c[:,2]-eye[2]<.004); ok&=~ear
     if extra is not None: ok&=extra(c)
     f=F[ok]; a=np.linalg.norm(np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]),axis=1); k=rng.choice(len(f),n,p=a/a.sum()); u=rng.uniform(size=(n,2)); u=np.where(u.sum(1,keepdims=True)>1,1-u,u); w=np.c_[1-u.sum(1),u]; return (V[f[k]]*w[...,None]).sum(1),k
-def ribbons(P,N,width,cols,short,rng,kind=3,pal=0,tipw=.55):
+def ribbons(P,N,width,cols,short,rng,kind=3,pal=0,tipw=.55,rt=(.10,.45)):
     """P: n x m x 3 centre lines, N: n x m x 3 facing normals"""
-    n,m,_=P.shape; T=np.gradient(P,axis=1); T/=np.linalg.norm(T,axis=2,keepdims=True)+1e-9; S=np.cross(T,N); S/=np.linalg.norm(S,axis=2,keepdims=True)+1e-9; t=np.linspace(0,1,m); w=width[:,None]*(1-(1-tipw)*t**2)*np.interp(t,[0,.10],[.45,1])*.5; A=P-S*w[...,None]; B=P+S*w[...,None]; v=np.stack([A,B],2).reshape(-1,3); u0=cols/8; uu=np.stack([np.broadcast_to(u0[:,None]+.002,(n,m)),np.broadcast_to(u0[:,None]+.123,(n,m))],2); vv=(.249-t*.247) if short else (.998-t*.745); uv=np.stack([uu,np.broadcast_to(vv[None,:,None],(n,m,2))],-1).reshape(-1,2)
+    n,m,_=P.shape; T=np.gradient(P,axis=1); T/=np.linalg.norm(T,axis=2,keepdims=True)+1e-9; S=np.cross(T,N); S/=np.linalg.norm(S,axis=2,keepdims=True)+1e-9; t=np.linspace(0,1,m); w=width[:,None]*(1-(1-tipw)*t**2)*np.interp(t,[0,rt[0]],[rt[1],1])*.5; A=P-S*w[...,None]; B=P+S*w[...,None]; v=np.stack([A,B],2).reshape(-1,3); u0=cols/8; uu=np.stack([np.broadcast_to(u0[:,None]+.002,(n,m)),np.broadcast_to(u0[:,None]+.123,(n,m))],2); vv=(.249-t*.247) if short else (.998-t*.745); uv=np.stack([uu,np.broadcast_to(vv[None,:,None],(n,m,2))],-1).reshape(-1,2)
     i=(np.arange(n)[:,None]*m+np.arange(m-1)[None]).ravel()*2; F=np.concatenate([np.c_[i,i+1,i+2],np.c_[i+1,i+3,i+2]]); nn=np.repeat(N,2,axis=1).reshape(-1,3); K=np.zeros((len(v),4)); K[:,0]=kind; K[:,1]=pal; K[:,2]=np.tile(np.repeat(t,2),n)*255; K[:,3]=np.repeat(rng.uniform(size=n),2*m)*255
     return dict(v=v,n=nn,uv=uv,F=F,K=K,row=np.repeat(np.arange(n),2*m),t=np.tile(np.repeat(t,2),n))
 def short_hair(V,F,eye,rng,n=520,cap=None,length=(.014,.024),top=1.):
@@ -75,10 +75,10 @@ def drop_cards(hs):
     for h in hs:
         kv=ok[h['row']]; mp=np.cumsum(kv)-1; g={k:(a[kv] if isinstance(a,np.ndarray) and len(a)==len(kv) else a) for k,a in h.items() if k not in('ok','m','F')}; g['F']=mp[h['F'][kv[h['F'][:,0]]]]; out.append(g)
     return out
-def lob(V,F,eye,rng,cols,n=660,m=9,length=.292,part=.022):
+def lob(V,F,eye,rng,cols,n=660,m=9,length=.292,part=.022,below=None):
     """loose shoulder-length hair from a side parting. Roots near the parting end up outside, roots near the ears underneath"""
-    P,_=scalp(V,F,eye,'f',rng,int(n*1.5)); r=region(P,eye,'f'); k=rng.uniform(size=len(P))<np.clip(.40+r/.012,0,1); P=P[k][:n]; r0=r[k][:n]; n=len(P); t=cKDTree(V[:11248]); VN=vnormals(V[:14062],F[(F<14062).all(1)])[:11248]; N=VN[t.query(P,k=6)[1]].mean(1); N/=np.linalg.norm(N,axis=1,keepdims=True)
-    hi=np.clip((P[:,2]-eye[2])/.095,0,1); back=np.clip((P[:,1]-eye[1]-.02)/.15,0,1); s=np.sign(P[:,0]-part+rng.normal(size=n)*.0012); lift=.0020+.0070*hi**1.5+.0030*rng.uniform(size=n); ramp=np.minimum(1,np.arange(m)/3.5)
+    P,_=scalp(V,F,eye,'f',rng,int(n*(1.5 if below is None else 4))); r=region(P,eye,'f'); k=rng.uniform(size=len(P))<np.clip(.40+r/.012,0,1); k&=True if below is None else (P[:,2]<below(P[:,1])+.030)&(P[:,2]>eye[2]-.055); P=P[k][:n]; r0=r[k][:n]; n=len(P); t=cKDTree(V[:11248]); VN=vnormals(V[:14062],F[(F<14062).all(1)])[:11248]; N=VN[t.query(P,k=6)[1]].mean(1); N/=np.linalg.norm(N,axis=1,keepdims=True)
+    hi=np.clip((P[:,2]-eye[2])/.095,0,1); back=np.clip((P[:,1]-eye[1]-.02)/.15,0,1); s=np.sign(P[:,0]-part+rng.normal(size=n)*.0012); lift=.0020+.0070*hi**1.5+.0030*rng.uniform(size=n)+.006*np.exp(-(((P[:,1]-eye[1]-.085)/.030)**2+((P[:,2]-eye[2]+.01)/.04)**2)); ramp=np.minimum(1,np.arange(m)/3.5)
     dirn=np.c_[s*(1.-.90*back),.30+.75*back,-.30-.75*back]+flow_noise(P,rng,16,.018)*.10; fr=np.clip((eye[1]+.035-P[:,1])/.05,0,1)[:,None]; dirn=dirn*(1-fr)+np.c_[s*.85,np.full(n,.95),np.full(n,.10)]*fr; ln=length*(1+.05*hi)*rng.uniform(.93,1.03,n)-.55*np.clip(eye[2]+.05-P[:,2],0,.12)
     def keep(q): # combed back past the temples and cheeks, a little further on the right
         q=q.copy(); z=q[:,2]-eye[2]; y0=eye[1]-.030+.074*np.clip((.066-z)/.030,0,1)-.010*np.clip((-.075-z)/.05,0,1)-.035*np.clip((-.13-z)/.08,0,1)-.006*(q[:,0]>0)+(q[:,0]<0)*.105*np.clip((-.050-z)/.075,0,1); a=q[:,1]<y0; q[a,1]=y0[a]; return q

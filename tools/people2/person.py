@@ -4,8 +4,8 @@ from mathutils.bvhtree import BVHTree
 from head import *
 from PIL import Image
 P={
- 'man':dict(id=28,hs=1.03,body=dict(gender=1.,age=.62,muscle=.50,weight=.62,height=.535,prop=.6),expr=dict(mouthSmile_L=.30,mouthSmile_R=.36,cheekSquint_L=.35,cheekSquint_R=.35,eyeSquint_L=.20,eyeSquint_R=.20,eyeBlink_L=.04,eyeBlink_R=.04,browDown_L=.08,browDown_R=.08),iris=[.075,.095,.105],lash=.75),
- 'woman':dict(id=1,hs=1.02,body=dict(gender=0.,age=.5,muscle=.45,weight=.48,height=.58,prop=.7),expr=dict(mouthSmile_L=.60,mouthSmile_R=.54,mouthDimple_L=.2,mouthDimple_R=.2,cheekSquint_L=.30,cheekSquint_R=.30,eyeSquint_L=.16,eyeSquint_R=.16,eyeBlink_L=.02,eyeBlink_R=.02,browOuterUp_L=.12,browOuterUp_R=.12),iris=[.075,.042,.020],lash=1.05),
+ 'man':dict(id=44,sc=.75,hs=1.03,body=dict(gender=1.,age=.62,muscle=.50,weight=.62,height=.535,prop=.6),expr=dict(mouthSmile_L=.30,mouthSmile_R=.42,cheekSquint_L=.35,cheekSquint_R=.35,eyeSquint_L=.22,eyeSquint_R=.16,eyeBlink_L=.13,eyeBlink_R=.10,browDown_L=.16,browDown_R=.10),iris=[.075,.095,.105],lash=.75),
+ 'woman':dict(id=63,sc=.75,hs=1.01,body=dict(gender=0.,age=.5,muscle=.45,weight=.48,height=.58,prop=.7),expr=dict(mouthSmile_L=.56,mouthSmile_R=.44,mouthDimple_L=.2,mouthDimple_R=.2,cheekSquint_L=.30,cheekSquint_R=.30,eyeSquint_L=.18,eyeSquint_R=.22,eyeBlink_L=.14,eyeBlink_R=.17,browOuterUp_L=.14,browOuterUp_R=.08),iris=[.075,.042,.020],lash=1.05),
 }
 import os; OUT=os.environ['OUT'].rstrip('/')+'/'
 def tri_uvsplit(V,F,T,vt,cols): # split vertices at uv seams; F,T triangles
@@ -17,7 +17,7 @@ def atlas_uv(uv):
 HAND=(.355,.785,.0,.21) # MakeHuman skin region of both hands (v up)
 def hand_uv(uv): a,b,c,d=HAND; return ((uv-[a,c])/[b-a,d-c]*[512,256]+[1024,0])/AT
 def build_head(name):
-    q=P[name]; m=ict.load(); V=identity(q['id'],.85,q['expr']); import bodyfit; fj=json.load(open(ict.R+f'/cache/body_{name}.json')); v0,Dt=bodyfit.setup(name); B=bodyfit.build(v0,Dt,fj['x']); rig,names,Wt=mh.rig(B); G=mh.base()[4]; cube=lambda n:B[np.unique(mh.base()[2][G==n])].mean(0)
+    q=P[name]; m=ict.load(); V=identity(q['id'],q.get('sc',.85),q['expr']); import bodyfit; fj=json.load(open(ict.R+f'/cache/body_{name}.json')); v0,Dt=bodyfit.setup(name); B=bodyfit.build(v0,Dt,fj['x']); rig,names,Wt=mh.rig(B); G=mh.base()[4]; cube=lambda n:B[np.unique(mh.base()[2][G==n])].mean(0)
     e=(cube('joint-l-eye')+cube('joint-r-eye'))/2; c1,R1=fitsphere(V[21451:22221]); c2,R2=fitsphere(V[23021:23791]); print('eyes',c1,R1,c2,R2)
     s=q.get('hs',1.); off=e-(c1+c2)/2*s; off[0]=0; V=V*s+off; return q,m,V,B,rig,names,Wt,(c1*s+off,R1*s,c2*s+off,R2*s)
 def head_parts(name,H,nose=None):
@@ -49,13 +49,13 @@ def skin_atlas(name):
         x=np.asarray(Image.open(d+'/tennisshoes.png').convert('RGB').resize((512,256),Image.LANCZOS))/255.; blue=np.clip((x[...,2]-x[...,0]-.04)*8,0,1)[...,None]; x=x*(1-blue)+blue*np.array([.80,.80,.77]); x=np.clip(x,0,1)*np.array([.86,.85,.82]); a.paste(Image.fromarray((x*255).astype(np.uint8)),(1024,512)); y=np.asarray(Image.open(d+'/tennisshoes_normals.png').convert('RGB').resize((512,256),Image.LANCZOS))/255.; y[...,2]=.55; b.paste(Image.fromarray((y*255).astype(np.uint8)),(1024,512))
     else:
         x=np.asarray(Image.open(d+'/BootsAnkle.png').convert('L').resize((512,256),Image.LANCZOS))/255.; x=np.clip(x/np.median(x),0,1.3)[...,None]*np.array([.36,.21,.13]); g=np.random.default_rng(0).normal(size=(256,512)); x*=1+.05*gf(g,3)[...,None]*6; a.paste(Image.fromarray((np.clip(x,0,1)*255).astype(np.uint8)),(1024,512)); y=np.full((256,512,3),.5); y[...,2]=.38; b.paste(Image.fromarray((y*255).astype(np.uint8)),(1024,512))
-    import hair,skin as SK; V=identity(P[name]['id'],.85,{}); m=ict.load(); c1,_=fitsphere(V[21451:22221]); c2,_=fitsphere(V[23021:23791]); F_,T_=rast.tris(m['F'][:11144],m['T'][:11144]); A=np.asarray(a).astype(float)/255.; rg=np.random.default_rng(2); hc=np.array(SK.CAST[name]['hair'])
+    import hair,skin as SK; V=identity(P[name]['id'],P[name].get('sc',.85),{}); m=ict.load(); c1,_=fitsphere(V[21451:22221]); c2,_=fitsphere(V[23021:23791]); F_,T_=rast.tris(m['F'][:11144],m['T'][:11144]); A=np.asarray(a).astype(float)/255.; rg=np.random.default_rng(2); import strands; from scipy.ndimage import distance_transform_edt as edt; sk=strands.Skull(V,F_,(c1+c2)/2); man=name=='man'; hc=np.array(SK.CAST[name]['hair'])
     for tile,S,ox,oy in ((0,1024,0,0),(1,512,1024,0)):
-        tid,bc=rast.uvraster(m['vt'],T_,tile,S); p=(V[F_[np.maximum(tid,0)]]*bc[...,None]).sum(2); r=hair.region(p.reshape(-1,3),(c1+c2)/2,'m' if name=='man' else 'f').reshape(S,S); k=np.clip((r+.001+.0018*SK.noise(S,7,rg)+.0028*SK.noise(S,1.6,rg))/.016,0,1)*(tid>=0); ear=(abs(p[...,0])>.0785)&(p[...,1]-c1[1]>.055)&(p[...,1]-c1[1]<.114)&(p[...,2]-c1[2]<.006); k=np.where(ear,0,k)*(.93 if name=='man' else .97); k=gf(k,.7)[::-1][...,None]; q=A[oy:oy+S,ox:ox+S]; A[oy:oy+S,ox:ox+S]=SK.srgb(SK.lin(q)*(1-k)+hc*(.75 if name=='man' else 1.25)*k)
+        tid,bc=rast.uvraster(m['vt'],T_,tile,S); p=(V[F_[np.maximum(tid,0)]]*bc[...,None]).sum(2); dd,ii=edt(tid<0,return_indices=True); p=p[tuple(ii)]; tid=np.where(dd<7,1,-1); r=hair.region(p.reshape(-1,3),(c1+c2)/2,'m' if name=='man' else 'f').reshape(S,S); k=np.clip((r+.001+.0018*SK.noise(S,7,rg)+.0028*SK.noise(S,1.6,rg))/(.020 if man else .013),0,1)*(tid>=0); d_=p-sk.C; out=np.linalg.norm(d_,axis=-1)-sk.r(d_/np.linalg.norm(d_,axis=-1,keepdims=True)); k=k*(1-strands.ss(.0035,.008,out)*(abs(p[...,0])>.055)); k=k*((.80+.15*strands.ss(.010,.050,r)) if man else .97); k=gf(k,.7)[::-1][...,None]; q=A[oy:oy+S,ox:ox+S]; A[oy:oy+S,ox:ox+S]=SK.srgb(SK.lin(q)*(1-k)+hc*(.75 if name=='man' else 1.25)*k)
     a=Image.fromarray((np.clip(A,0,1)*255).astype(np.uint8)); a.save(OUT+name+'_c.webp',quality=90,method=6); b.save(OUT+name+'_n.webp',quality=90,method=6)
 def finish(name,parts,names,poses,pal,q,eyes): # parts carry one bind-space drape per key pose: V, N, A (occlusion)
     ps=[]
-    for p in parts: J,W=pack.top4(p['W_']); ps.append(dict(V=np.stack(p['V'],1),N=np.stack(p['N'],1),A=np.stack(p['A'],1),uv=p['uv'],J=J,W=W,K=p['K'],F=p['F']))
+    for p in parts: J,W=pack.top4(p['W_']); ps.append(dict(V=np.stack(p['V'],1),N=np.stack(p['N'],1),A=np.stack(p['A'],1),uv=p['uv'],J=J,W=W,K=p['K'],F=p['F'],set=p.get('set',0)))
     o=pack.merge(ps); n,g=pack.write(OUT+name+'.bin',o,poses,dict(eye=q.get('eye',[0.03,-0.02,.37,.36]),iris=q['iris'],pal=pal,det=q.get('det',1),cap=q.get('cap'),walkw=q.get('walkw'))); print(name,'tris',len(o['F']),'verts',len(o['uv']),'KB',n//1024,'gzip',g//1024)
 if __name__=='__main__':
     for name in sys.argv[1:]:

@@ -33,7 +33,7 @@ const FRAG = `
 const MAP = `
   { pSkinK = pHairK = pEyeK = pClothK = pThin = pFuzz = 0.0; pRough = 0.7; pSpec = 1.0; pNt = vec3(0.0, 0.0, 1.0); pUv = vU; pAO = vAO; vec3 cc; float dist = length(vViewPosition);
     float cardOnly = 0.0; if (vK.x < 0.5) { // ---- skin
-      cc = texture2D(tSkin, vU).rgb; vec3 m = texture2D(tSkinN, vU).rgb; cc = max(mix(vec3(dot(cc, vec3(0.3, 0.6, 0.1))), cc, 1.22), 0.0) * vec3(0.93, 0.88, 0.84); pSkinK = 1.0; pThin = vK.z; pRough = min(1.0, m.b * 1.12 + 0.05); pNt = vec3((m.xy * 2.0 - 1.0) * 1.45, 1.0);
+      cc = texture2D(tSkin, vU).rgb; vec3 m = texture2D(tSkinN, vU).rgb; cc = max(mix(vec3(dot(cc, vec3(0.3, 0.6, 0.1))), cc, 1.22), 0.0) * vec3(0.93, 0.88, 0.84); pSkinK = 1.0; pThin = vK.z; cc *= mix(vec3(0.74, 0.62, 0.58), vec3(1.0), smoothstep(0.12, 0.70, vAO)); pRough = min(1.0, m.b * 1.12 + 0.11); pNt = vec3((m.xy * 2.0 - 1.0) * 1.45, 1.0);
     } else if (vK.x < 1.5) { // ---- eye: the iris sits behind a clear cornea, so shift it along the refracted view ray
       pEyeK = 1.0; vec2 e = (vU - 0.5) * 4.0; vec3 v = normalize(vEyeV); vec2 g = uEye.xy; vec2 q = e - g; float r = length(q), R0 = uEye.z;
       vec2 off = -(v.xy - g * v.z) / max(v.z, 0.35) * 0.16 * (1.0 - smoothstep(R0 * 0.6, R0 * 1.02, r)); vec2 qi = q + off; float ri = length(qi) / R0, a = atan(qi.y, qi.x);
@@ -47,7 +47,7 @@ const MAP = `
     else if (vK.x < 3.5) { // ---- hair cards: r = strand tone, g = depth, b = root to tip, a = coverage
       vec4 h = texture2D(tHair, vU); vec2 ts = vec2(textureSize(tHair, 0)); float lod = max(0.0, 0.5 * log2(max(dot(dFdx(vU * ts), dFdx(vU * ts)), dot(dFdy(vU * ts), dFdy(vU * ts))))), al = h.a * (1.0 + 0.30 * lod);
       float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (al < mix(0.42, 0.20 + 0.5 * ign, 0.30)) discard;
-      vec4 pal = texelFetch(tPal, ivec2(int(vK.y + 0.5), int(vRow)), 0); vec3 base = pal.rgb; float tone = (h.r - 0.5) * 1.15 + (vK.w - 0.5) * 0.09; cc = base * exp2(tone) * mix(vec3(1.0), vec3(1.22, 1.08, 0.94), smoothstep(0.3, 1.0, vK.z)); cc *= mix(0.45, 1.0, h.g); pHairK = 1.0; pRough = 0.55; pAO *= mix(0.55, 1.0, h.g);
+      vec4 pal = texelFetch(tPal, ivec2(int(vK.y + 0.5), int(vRow)), 0); vec3 base = pal.rgb; float tone = (h.r - 0.5) * 1.15 + (vK.w - 0.5) * 0.14; cc = base * exp2(tone) * mix(vec3(1.0), vec3(1.22, 1.08, 0.94), smoothstep(0.3, 1.0, vK.z)); cc *= mix(0.45, 1.0, h.g); pHairK = 1.0; pRough = 0.55; pAO *= mix(0.55, 1.0, h.g);
     } else if (vK.x > 4.5) { // ---- shoes
       cc = texture2D(tSkin, vU).rgb; vec3 m = texture2D(tSkinN, vU).rgb; pRough = m.b; pNt = vec3((m.xy * 2.0 - 1.0) * 1.2, 1.0); pClothK = 0.001;
     } else { // ---- cloth
@@ -55,7 +55,7 @@ const MAP = `
       vec2 du = vU * 0.25 * uDetS; vec2 hd = du * 0.5, gx = dFdx(hd), gy = dFdy(hd); vec4 d0 = textureGrad(tDet, hd, gx, gy), d1 = textureGrad(tDet, hd + vec2(0.5, 0.0), gx, gy), d2 = textureGrad(tDet, hd + vec2(0.0, 0.5), gx, gy), d3 = textureGrad(tDet, hd + 0.5, gx, gy);
       vec4 d = vec4(d0.xy * vPose.x + d1.xy * vPose.y + d2.xy * vPose.z + d3.xy * vPose.w, d0.b, dot(vec4(d0.a, d1.a, d2.a, d3.a), vPose)); vec2 fold = (d.xy * 2.0 - 1.0) * 1.35; bool rib = false, jacket = vK.y > 6.5 || (vK.y > 1.5 && id > 6.5 && id < 7.5); float cav = vK.y > 4.5 ? 1.0 : (d.a - 0.5) * 1.4 + 0.5; pAO *= min(1.0, cav * cav); cc *= mix(1.0, cav, 0.65); if (vK.y > 4.5) { fold = vec2(0.0); d.b = 1.0; }
       if (vK.y > 4.5 && vK.y < 5.5 && id > 3.5) { // cap: six panels with a felled seam and two rows of stitching, eyelets, rows of stitching round the brim
-        vec3 c = vRest - vec3(uCap.x, 0.0, uCap.z); float h = uCap.y - vRest.y, r = length(c.xz), pxm = max(fwidth(r), fwidth(h)) + 1e-5, brim = step(0.105, c.z);
+        vec3 c = vRest - vec3(uCap.x, 0.0, uCap.z); float h = uCap.y - vRest.y, r = length(c.xz), pxm = max(fwidth(r), fwidth(h)) + 1e-5, brim = step(0.5, vK.w);
         float an = atan(c.x, c.z) / 1.0471976 + 0.0, sd = abs(fract(an + 0.5) - 0.5) * 1.0471976 * r, crown = 1.0 - brim;
         float ln = (1.0 - smoothstep(0.0004, 0.0008 + pxm, sd)) + 0.5 * (1.0 - smoothstep(0.0004, 0.0008 + pxm, abs(sd - 0.0045))) * smoothstep(0.3, 0.5, abs(fract(h * 330.0) - 0.5) + 0.15); cc *= 1.0 - 0.55 * min(ln, 1.0) * crown * smoothstep(0.012, 0.02, r) / (1.0 + pxm * 400.0);
         fold.x += (smoothstep(0.0, 0.006, sd) - 1.0) * 0.0; float ey = length(vec2(abs(fract(an) - 0.5) * 1.0471976 * r, h - 0.045)); cc *= 1.0 - 0.7 * crown * (1.0 - smoothstep(0.0018, 0.0026 + pxm, ey)); cc *= 1.0 + 0.25 * crown * smoothstep(0.0018, 0.0026, ey) * (1.0 - smoothstep(0.0036, 0.0044 + pxm, ey));
@@ -93,7 +93,7 @@ const LIGHT = `
     // hair: two highlights shifted along the strand, plus light through the edge
     if (pHairK > 0.0) { vec3 T = normalize(pHairT); float sh = (vK.w - 0.5) * 0.16; vec3 H = normalize(l + V); float a1 = dot(normalize(T + normal * (0.07 + sh)), H), a2 = dot(normalize(T - normal * (0.16 - sh)), H), s1 = pow(max(1.0 - a1 * a1, 0.0), 90.0), s2 = pow(max(1.0 - a2 * a2, 0.0), 18.0), tl = dot(T, l), lit = smoothstep(-0.3, 0.4, nl) * vis; vec3 tint = sqrt(diffuseColor.rgb);
       reflectedLight.directSpecular *= 0.05; reflectedLight.indirectSpecular *= 0.35; reflectedLight.directDiffuse *= 0.6 + 0.4 * sqrt(max(1.0 - tl * tl, 0.0)); reflectedLight.directDiffuse += alb * sun * vis * 0.4 * max(0.0, smoothstep(-0.5, 0.5, nl) - max(nl, 0.0));
-      reflectedLight.directSpecular += sun * lit * RECIPROCAL_PI * (0.05 * s1 + 0.16 * s2 * tint) * pAO; reflectedLight.directDiffuse += sun * diffuseColor.rgb * RECIPROCAL_PI * vis * pow(saturate(dot(-V, l)), 4.0) * 1.5; }
+      reflectedLight.directSpecular += sun * lit * RECIPROCAL_PI * (0.09 * s1 + 0.26 * s2 * tint) * pAO; reflectedLight.directDiffuse += sun * diffuseColor.rgb * RECIPROCAL_PI * vis * pow(saturate(dot(-V, l)), 4.0) * 1.5; }
     // cloth: loose fibres at grazing angles
     if (pClothK > 0.0) { float rim = pow(1.0 - nv, 3.0) * pFuzz; vec3 base = max(diffuseColor.rgb, vec3(0.004)), fib = mix(base, vec3(dot(base, vec3(0.33)) * 0.7 + 0.04), 0.5); reflectedLight.directDiffuse += reflectedLight.directDiffuse / base * fib * rim * 0.7; reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse / base * fib * rim * 0.45; reflectedLight.directSpecular *= 1.0 - 0.8 * saturate(pFuzz); reflectedLight.indirectSpecular *= 1.0 - 0.6 * saturate(pFuzz); }
     if (pEyeK > 0.0) { reflectedLight.directSpecular *= smoothstep(0.25, 0.6, pAO); reflectedLight.indirectSpecular *= smoothstep(0.1, 0.9, pAO) * 0.9; reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, alb * sun * vis * 0.4, 0.35); }

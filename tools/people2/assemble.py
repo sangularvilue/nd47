@@ -55,19 +55,6 @@ def subdiv(G,arrs): # one Catmull-Clark step shared by several arrays (topology 
         o.data.vertices.foreach_set('co',np.asarray(a,np.float32).ravel()); o.data.update(); m2=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); r.append(co(m2)); F=np.array(quads(m2)); bpy.data.meshes.remove(m2)
     bpy.data.objects.remove(o); return r,F
 TARGET=dict(shirt=1300,jeans=2900,jacket=4700,sweater=2200,vest=3000); MAT=dict(shirt=1,jacket=2,sweater=2,jeans=3,vest=4)
-def beanie(V,F,eye):
-    """ribbed knit hat with a turned-up cuff, laid over the skull"""
-    t=BVHTree.FromPolygons(V.tolist(),F.tolist()); C=np.array([0,eye[1]+.085,eye[2]+.035]); rim=lambda y:eye[2]+.046-.40*np.clip(y-eye[1],0,.2); na=48; an=np.linspace(-np.pi,np.pi,na+1); th=np.radians(np.linspace(-50,90,90)); R=np.zeros((na+1,90))
-    for i,a in enumerate(an):
-        for j,e in enumerate(th):
-            d=np.array([np.sin(a)*np.cos(e),-np.cos(a)*np.cos(e),np.sin(e)]); h=t.ray_cast((C+d*.25).tolist(),(-d).tolist()); R[i,j]=np.linalg.norm(np.array(h[0])-C) if h[0] is not None else .09
-    R[-1]=R[0]; R=gf(R,[2.2,2.5],mode=['wrap','nearest']); pos=lambda i,e,o:C+(np.interp(e,th,R[i])+o)*np.array([np.sin(an[i])*np.cos(e),-np.cos(an[i])*np.cos(e),np.sin(e)]); rows=[]; rng=np.random.default_rng(5); k1,k2=rng.uniform(0,6,2); v=[];uv=[]
-    prof=[(.000,.005),(-.003,.011),(.000,.017),(.006,.0195),(.024,.0205),(.042,.0195),(.048,.017),(.050,.012)]; nb=11
-    for i in range(na+1):
-        z=np.array([pos(i,e,0)[2]-rim(pos(i,e,0)[1]) for e in th]); e0=np.interp(0,z,th); r0=np.interp(e0,th,R[i]); e1=e0+.044/r0
-        for s,o in prof: v.append(pos(i,e0+s/r0,o)); uv.append((an[i]*.098,(s if o<.012 else -s)))
-        for k in range(nb): f=k/(nb-1); e=e1+(np.pi/2-e1)*f; sl=.011+.016*np.sin(np.pi*min(1,f*1.1)*.5)**2+.0022*np.sin(3*an[i]+k1+5*f)*np.sin(np.pi*f)+.0014*np.sin(7*an[i]+k2-6*f)*np.sin(np.pi*f); p=pos(i,e,sl); p[1]+=.010*f*f; v.append(p); uv.append((an[i]*.098,.05+f*.17))
-    m=len(prof)+nb; q=(np.arange(na)[:,None]*m+np.arange(m-1)[None]).ravel(); Q=np.c_[q,q+m,q+m+1,q+1]; Q=Q[(np.arange(len(q))%(m-1))!=len(prof)-1] if 0 else Q; T=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]); v=np.array(v); n=xpbd.vnorm(v,Q); a,b=np.arange(m),na*m+np.arange(m); s=n[a]+n[b]; s/=np.linalg.norm(s,axis=1,keepdims=True)+1e-9; n[a]=n[b]=s; K=np.zeros((len(v),4)); K[:,0]=4; K[:,1]=5; K[:,3]=255; return dict(v=v,n=n,uv=np.array(uv)/UVM+.5,F=T,K=K),rim
 def keyfit(Gs,Gw,Ms,nk=3):
     """three drapes whose blend, in bind space, comes closest to all phases of the walk; one set of weights per phase for the whole outfit"""
     import itertools; from scipy.optimize import nnls; U=[]
@@ -186,25 +173,9 @@ def cloth_parts(name,Gs,X0,Ms,Bd,S0):
         parts.append(p)
     ii=tuple(edt(~cov,return_distances=False,return_indices=True)); q=[np.dstack([xy[w][ii],aux[w][ii],cavM[w][ii]]) for w in range(4)]; big=np.concatenate([np.concatenate([q[0],q[1]],1),np.concatenate([q[2],q[3]],1)],0) # v up: standing | key 1 / key 2 | key 3
     Image.fromarray((np.clip(big[::-1],0,1)*255+.5).astype(np.uint8)).save(OUT+name+'_d.webp',quality=90,alpha_quality=85,method=6,exact=True); return parts,scale
-def cap_mesh(V,F,eye,skew=0.):
-    """a plain six-panel cap made from the skull itself: crown stood off the head, curved brim"""
-    t=BVHTree.FromPolygons(V.tolist(),F.tolist()); C=np.array([0,eye[1]+.088,eye[2]+.045]); na,nb=60,16; an=np.linspace(-np.pi,np.pi,na+1); R=np.zeros((na+1,nb)); el=np.linspace(np.radians(-2),np.pi/2,nb); D=lambda a,e:np.array([np.sin(a)*np.cos(e),-np.cos(a)*np.cos(e),np.sin(e)])
-    for i,a in enumerate(an):
-        for j,e in enumerate(el): h=t.ray_cast((C+D(a,e)*.3).tolist(),(-D(a,e)).tolist()); R[i,j]=np.linalg.norm(np.array(h[0])-C) if h[0] is not None else .1
-    R[-1]=R[0]; R=gf(R,[3,2],mode=['wrap','nearest']); v=[];uv=[];Q=[]
-    for i,a in enumerate(an):
-        for j,e in enumerate(el): pan=np.cos(((a/(np.pi/3)+.5)%1-.5)*np.pi)*.0022*np.sin(j/(nb-1)*np.pi); stand=.006+.012*np.sin(min(1,j/(nb-1)*1.15)*np.pi)**1.2*(1+.35*np.cos(a)); v.append(C+D(a,e)*(R[i,j]+stand+pan)); uv.append((a*.1,(j/(nb-1))*.16))
-    for i in range(na):
-        for j in range(nb-1): k=i*nb+j; Q.append([k,k+nb,k+nb+1,k+1])
-    o=len(v); nx,ny=24,7 # brim: grows out of the front of the rim, bowed across and dipping forward
-    for i in range(nx+1):
-        a=(i/nx-.5)*2*np.radians(66); r=np.array(v[int(round((a+np.pi)/(2*np.pi)*na))*nb]); s=i/nx*2-1
-        for j in range(ny+1): f=j/ny; L=.072*np.sqrt(max(0,1-abs(s)**2.6)); v.append(r+np.array([np.sin(a)*L*f*.25,-L*f,-.30*L*f-.020*s*s*f-.004*f*f+.001])); uv.append((r[0]+np.sin(a)*L*f*.25,-L*f))
-    for i in range(nx):
-        for j in range(ny): k=o+i*(ny+1)+j; Q.append([k,k+1,k+ny+2,k+ny+1])
-    v=np.array(v); Q=np.array(Q); n=xpbd.vnorm(v,Q); n*=np.where((n*(v-C)).sum(1)>0,1,-1)[:,None]; n[o:]*=np.where(n[o:,2:3]<0,-1,1); K=np.zeros((len(v),4)); K[:,0]=4; K[:,1]=5; return dict(v=v,n=n,uv=np.array(uv)/UVM+.5,F=tri(Q),K=K)
 NROW=32 # animation rows of one stride
-def main(name):
+def body(name):
+    """everything below the head; kept in cache/final_<name>.pkl so that heads can be rebuilt on their own"""
     B,H=body_of(name); (MsS,Gs,S)=pickle.load(open(f'{ict.R}/cache/dress_{name}_stand.pkl','rb')); (MsW,Gw,_)=pickle.load(open(f'{ict.R}/cache/dress_{name}_walk.pkl','rb')); names=B.names; hb=names.index('head'); reset(); rng=np.random.default_rng(12); ks,wk=keyfit(Gs,Gw,MsW); M=[MsS[0]]+[MsW[k] for k in ks]; nK=len(M)
     q,m,V,Bv,rig,_,Wt,(c1,R1,c2,R2)=H; eye=(c1+c2)/2; heads=person.head_parts(name,H); Hf=heads[0]
     tilt=(.36,.100) if name=='man' else (.40,.030); nr_=np.array([0,-tilt[0],1.]); nr_/=np.linalg.norm(nr_); yf=B.v[(abs(B.v[:,0])<.02)&(abs(B.v[:,2]-(B.chin[2]-.035))<.02)&((B.arm['l']+B.arm['r'])<.5)][:,1].min(); dn=(Hf['v']-np.array([0,yf,B.chin[2]-tilt[1]]))@nr_; jn,jh=B.J['neck_01'],B.J['head']; ax=(jh-jn)/np.linalg.norm(jh-jn); w_=Hf['v']-jn; rad=np.linalg.norm(w_-(w_@ax)[:,None]*ax,axis=1); R_=.067 if name=='man' else .058; k_=np.clip((B.chin[2]-.030-Hf['v'][:,2])/.03,0,1)*np.clip((.085-w_@ax)/.02,0,1); pull=np.minimum(1,R_/np.maximum(rad,1e-6)); radial=w_-(w_@ax)[:,None]*ax; Hf['v']=Hf['v']-radial*((1-pull)*k_)[:,None]; F0=Hf['F'][dn[Hf['F']].min(1)>-.035] # the scanned neck flares out at its base: draw it in under the collar
@@ -219,16 +190,6 @@ def main(name):
     hands=light(hands,1700); heads[2]=light(heads[2],420); heads[3]=light(heads[3],420); heads[1]=light(heads[1],260)
     key,ix,inv=np.unique(np.c_[S['F'].ravel(),S['T'].ravel()],axis=0,return_index=True,return_inverse=True); vi=key[:,0]; sn=vn(S['v'],[list(a) for a in S['F']]); K=np.zeros((len(vi),4)); K[:,0]=5; shoe=light(dict(v=S['v'][vi],n=sn[vi],uv=(S['vt'][key[:,1]]*[512,256]+[1024,256])/person.AT,F=tri(inv.reshape(-1,4)),K=K,W_=S['W'][vi]),1400)
     onehot=np.zeros(len(names)); onehot[hb]=1; extra=[]; Ff,_=rast.tris(m['F'][:14034],m['T'][:14034])
-    if name=='man': h=HR.crop(V,Ff,eye,np.random.default_rng(12)); hs=[h]*nK
-    else:
-        res=[]
-        for ws in ([0],range(1,nK)): # standing hair, and one that clears the shoulders all through the stride
-            cols=[]
-            for w in ws:
-                inv_=np.linalg.inv(M[w][hb])
-                for g in ('sweater','vest'): x=np.asarray(X0[g][w],float); x=puffer(Gs[g],x) if g=='vest' else x; n=xpbd.vnorm(x,Gs[g]['F']); k=x[:,2]>B.J['pelvis'][2]+.15; cols.append(((x[k]@inv_[:3,:3].T+inv_[:3,3]),n[k]@inv_[:3,:3].T,.004))
-            res.append(HR.lob(V,Ff,eye,np.random.default_rng(21),cols))
-        res=HR.drop_cards(res); hs=[res[0]]+[res[1]]*(nK-1)
     if name=='man': # a plain paper cup, standing upright in the curled right hand; it is folded away in the other poses
         jp=lambda b:(lambda i:M[0][i][:3,:3]@B.rig[b]['head']+M[0][i][:3,3])(names.index(b)); tips=np.array([jp(f'{f}_{k}_r') for f in('index','middle','ring') for k in('02','03')]); th=np.array([jp('thumb_03_r')]); c=(tips.mean(0)+th[0])/2; kn=np.array([jp(f'{f}_01_r') for f in('index','middle','ring')]).mean(0); c=c*.75+kn*.25; prof=[(0,-.052),(.027,-.052),(.028,-.050),(.0385,.052),(.0402,.054),(.0402,.057),(.0380,.057),(.0350,.040),(0,.040)]; ns_=20; vv=[];nn=[];ff=[];rr=[]
         for i,(r,h) in enumerate(prof):
@@ -244,13 +205,13 @@ def main(name):
         for x,f in a: v.append(x); F.append(f+o); o+=len(x)
         solid.append(BVHTree.FromPolygons(np.concatenate(v).tolist(),np.concatenate(F).tolist()))
     unit=lambda n:n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9); final=[]; nr=20
-    hcap=np.exp(-(HR.dist_scalp(V,eye,heads[0]['v'],'m' if name=='man' else 'f')/.012)**2)*.35 # skin at the hairline sits in the shade of the hair
-    for p in heads+[hands,shoe]+extra:
+    #hcap=np.exp(-(HR.dist_scalp(V,eye,heads[0]['v'],'m' if name=='man' else 'f')/.012)**2)*.35 # skin at the hairline sits in the shade of the hair
+    for p in [hands,shoe]+extra:
         is_=p['K'][0,0]
         if is_ in(1,2): A_=[p['ao']]*nK
         else:
             A_=[ao(pose.lbs(p['v'],p['W_'],M[k]),unit(np.einsum('vij,vj->vi',np.einsum('vb,bij->vij',p['W_'],M[k])[:,:3,:3],p['n'])),[solid[k]],nr,.30,2.5e-3) for k in (0,1)]; A_=[A_[0]]+[A_[1]]*(nK-1)
-            if 'ao' in p and is_==0: A_=[np.minimum(a*1.05,p['ao'])*(1-(hcap if p is heads[0] else 0)) for a in A_]
+            if 'ao' in p and is_==0: A_=[np.minimum(a*1.05,p['ao']) for a in A_]
         vv_=[p['v']]*nK
         if p.get('cup'): vv_=[p['v']]+[np.tile(B.J['hand_r'],(len(p['v']),1))]*(nK-1)
         final.append(dict(V=vv_,N=[p['n']]*nK,A=A_,uv=p['uv'],W_=p['W_'],K=p['K'],F=p['F']))
@@ -258,8 +219,10 @@ def main(name):
         J4,W4=pack.top4(p['W_']); W=np.zeros_like(p['W_']); np.put_along_axis(W,J4,W4,1); VV=[];NN=[];AA=[] # weights are cut to four bones before unposing, so the pose comes back exactly
         for k in range(nK): A=np.einsum('vb,bij->vij',W,M[k]); VV.append(np.linalg.solve(A[:,:3,:3],(p['x'][k]-A[:,:3,3])[...,None])[...,0]); NN.append(unit(np.linalg.solve(A[:,:3,:3],p['nn'][k][...,None])[...,0])); AA.append(ao(p['x'][k],p['nn'][k],[solid[k]],nr,.30,4e-3))
         final.append(dict(V=VV,N=NN,A=AA,uv=p['uv'],W_=W,K=p['K'],F=p['F']))
-    h=hs[0]; final.append(dict(V=[x['v'] for x in hs],N=[x['n'] for x in hs],A=[h['ao']]*nK,uv=h['uv'],W_=np.tile(onehot,(len(h['v']),1)),K=h['K'],F=h['F'])); print('hair',len(h['F']),{g:sum(len(p['F']) for p in parts if p['g']==g) for g in Gs},'head',[len(p['F']) for p in heads],'hands',len(hands['F']),'shoes',len(shoe['F']))
-    PAL=dict(man=[(.034,.021,.013,0),(.30,.305,.32,8),(.0105,.0165,.040,7),(.050,.078,.135,3),(0,0,0,0),(.010,.015,.033,4),(.62,.60,.56,4),(.52,.44,.31,5)],woman=[(.072,.036,.018,0),(.6,.6,.6,0),(.50,.42,.31,2),(.026,.034,.052,3),(.010,.030,.019,5),(.010,.015,.033,4),(.5,.4,.1,4),(0,0,0,0)])[name]
-    cyc_=np.stack([get_pose(B,name,'walk%.6f'%(k/NROW)) for k in range(NROW)]); person.finish(name,final,names,np.concatenate([M[0][None],cyc_]),[PAL],{**q,'det':UVM/scale,'cap':[0,0,0,0,0],'walkw':np.round(wk,4).tolist()},None); person.skin_atlas(name)
+    sol=[[(pose.lbs(p['v'],p['W_'],M[k]),p['F']) for p in [hands,shoe]+([] if k else extra)]+[(p['x'][k],p['F']) for p in parts] for k in range(nK)]
+    cols=[[(pose.lbs(0*x+x,np.tile(onehot,(len(x),1)),[np.linalg.inv(m) for m in M[k]]),n@M[k][hb][:3,:3],.004) for g in Gs if g not in('jeans','shirt') for x in [puffer(Gs[g],np.asarray(X0[g][k],float)) if g=='vest' else np.asarray(X0[g][k],float)] for n in [xpbd.vnorm(x,Gs[g]['F'])]] for k in range(nK)]
+    cols=[[(x[x[:,2]>B.J['pelvis'][2]+.15],n[x[:,2]>B.J['pelvis'][2]+.15],g) for x,n,g in c] for c in cols]
+    cyc_=np.stack([get_pose(B,name,'walk%.6f'%(k/NROW)) for k in range(NROW)]); print({g:sum(len(p['F']) for p in parts if p['g']==g) for g in Gs},'hands',len(hands['F']),'shoes',len(shoe['F']))
+    J=B.J; pickle.dump(dict(final=final,M=M,poses=np.concatenate([M[0][None],cyc_]),wk=wk,scale=scale,sol=sol,cols=cols,chin=B.chin,J=J,yf=yf,names=names),open(f'{ict.R}/cache/final_{name}.pkl','wb'))
 if __name__=='__main__':
-    for n in sys.argv[1:]: main(n)
+    for n in sys.argv[1:]: body(n)

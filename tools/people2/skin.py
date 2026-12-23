@@ -75,20 +75,25 @@ def make(P,out,S=2048):
     for ids,sg in ((range(17,22),-1),(range(26,21,-1),1)):
         q=np.array([mu(L68[i]) for i in ids]); q[:,1]+=P.get('browup',0)*px; t=np.linspace(0,4,200); cv=np.stack([np.interp(t,range(5),q[:,k]) for k in (0,1)],1); cv=np.stack([gf(cv[:,k],14,mode='nearest') for k in (0,1)],1) # outer -> inner
         for _ in range(P.get('nbrow',520)):
-            s=rng.beta(1.25,1.0); s=min(s,.999); p=cv[int(s*199)]; wd=P.get('browh',4.2)*px*(.25+.75*np.clip(s*1.9,0,1))*(1-.25*sm(.85,1,s)); v=rng.normal()*.36*wd; v=np.clip(v,-.6*wd,.6*wd)
+            s=rng.beta(1.25,1.0); s=min(s,.999)
+            if rng.uniform()>.25+.75*np.clip((1-s)/.22,0,1): continue
+            p=cv[int(s*199)]; wd=P.get('browh',4.2)*px*(.25+.75*np.clip(s*1.9,0,1))*(1-.25*sm(.85,1,s)); v=rng.normal()*.36*wd; v=np.clip(v,-.6*wd,.6*wd)
             out_=np.array([sg*1.,0]); tang=cv[max(0,int(s*199)-6)]-cv[min(199,int(s*199)+6)]; tang/=np.linalg.norm(tang); upk=sm(.55,1,s); a=tang*(1-.75*upk)+np.array([0,1.])*(.95*upk+(-.45*np.sign(v)*.6 if s<.8 else 0)); a+=rng.normal(size=2)*.16; a/=np.linalg.norm(a); l=rng.uniform(3.8,7.5)*px*(.6+.4*np.clip(s*2,0,1)); 
             p0=p+np.array([0,v]); bend=tang*.45; pts=[tuple((p0+a*l*k+bend*l*k*k*.5)*2) for k in np.linspace(0,1,6)]; d.line(pts[:4],fill=int(rng.uniform(120,235)),width=2); d.line(pts[3:],fill=int(rng.uniform(60,140)),width=1)
-    s=gf(np.asarray(br.resize((S,S),Image.BOX))/255.,.55)*1.35; s=np.clip(s,0,1); c*=np.exp(-gf(s,1.6*px)[...,None]*np.array([.7,.65,.6])); c=c*(1-s[...,None]*.92)+s[...,None]*.92*np.array(P.get('brow',np.array(P['hair'])*.28)); h+=.10*s; rough=rough*(1-s)+.55*s
+    s=gf(np.asarray(br.resize((S,S),Image.BOX))/255.,.55)*1.35; s=np.clip(s,0,1); c*=np.exp(-gf(s,1.8*px)[...,None]*np.array([.75,.7,.65])); c=c*(1-s[...,None]*.74)+s[...,None]*.74*np.array(P.get('brow',np.array(P['hair'])*.28)); h+=.10*s; rough=rough*(1-s)+.55*s
+    # lash line and wet lid edge
+    for ids,up in (((36,37,38,39),1),((42,43,44,45),1),((36,41,40,39),0),((42,47,46,45),0)):
+        q=np.array([mu(L68[i]) for i in ids]); t=np.linspace(0,1,60); from scipy.interpolate import CubicSpline; w_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; cv=CubicSpline(w_/w_[-1],q)(t); im=Image.new('L',(S,S)); ImageDraw.Draw(im).line([tuple(x) for x in cv],fill=255,width=int((1.5 if up else .9)*px)); l=gf(np.asarray(im)/255.,.42*px); k=P.get('lash',.7)*(1 if up else .45); c=c*(1-k*l[...,None])+k*l[...,None]*np.array([.030,.016,.011] if up else [.16,.065,.05]); rough=rough*(1-l)+l*(.40 if up else .22)
     N=np.stack([-(np.roll(h,-1,1)-np.roll(h,1,1))/2*px,-(np.roll(h,-1,0)-np.roll(h,1,0))/2*px],-1); W=1024
     def small(a): return np.stack([zoom(gf(a[...,k],.45*S/W),W/S,order=1,grid_mode=True,mode='nearest') for k in range(a.shape[-1])],-1)
     cs,ns,rs=small(c),small(N),small(rough[...,None])
     # neck, back of the head
-    S1=768; c1=base('t1',S1); lo=np.stack([gf(c1[...,k],25) for k in range(3)],-1); c1=tone*np.array([.97,.95,.96])*np.clip(c1/np.maximum(lo,1e-3),.6,1.5)**.5
+    S1=768; c1=base('t1',S1); lo=np.stack([gf(c1[...,k],25) for k in range(3)],-1); c1=tone*np.array([.97,.95,.96])*np.clip(c1.mean(-1,keepdims=True)/np.maximum(lo.mean(-1,keepdims=True),1e-3),.7,1.3)**.4
     c1=np.stack([zoom(c1[...,k],512/768,order=1,grid_mode=True,mode='nearest') for k in range(3)],-1)
     return dict(c=cs,n=ns,r=rs[...,0],neck=c1,tone=c.mean((0,1)))
 CAST={
- 'man':dict(id=28,seed=5,skin='middleage_caucasian_male',tone=[.40,.245,.165],lips=[.30,.135,.105],lipk=.62,beard=.5,hair=[.045,.028,.018],brow=[.034,.017,.009],nbrow=900,browh=5.0,photo=.8,pores=1.1,red=1.0,lines=1.),
- 'woman':dict(id=1,seed=9,skin='young_caucasian_female2',tone=[.43,.268,.183],lips=[.40,.145,.125],lipk=.78,liprough=.36,hair=[.075,.040,.020],nbrow=1000,browh=4.4,browup=-2.0,brow=[.085,.036,.014],photo=.6,pores=.55,red=.8,lines=.5,freckles=70,bags=.12,rim=[.46,.27,.20]),
+ 'man':dict(id=28,seed=5,skin='middleage_caucasian_male',tone=[.40,.245,.165],lips=[.29,.145,.110],lipk=.45,beard=.5,hair=[.045,.028,.018],brow=[.034,.017,.009],nbrow=640,browh=4.3,photo=.8,pores=1.35,red=1.15,lines=1.2,lash=.62),
+ 'woman':dict(id=1,seed=9,skin='young_caucasian_female2',tone=[.43,.268,.183],lips=[.37,.155,.130],lipk=.62,liprough=.38,hair=[.075,.040,.020],nbrow=680,browh=3.1,browup=-2.0,brow=[.060,.027,.012],photo=.6,pores=.8,red=1.25,lines=.7,lash=.85,freckles=70,bags=.12,rim=[.46,.27,.20]),
 }
 def save(P,p):
     r=make(P,p); 

@@ -30,21 +30,24 @@ export function setPose(P, i, pose, one = null) {
   A.needsUpdate = W.needsUpdate = true;
 }
 export function shared(sunDir) { const tl = new THREE.TextureLoader(); return { sun: sunDir.clone().normalize(), fab: loadFabrics(false), hair: tl.loadAsync(DIR + 'hair.webp').then((t) => { t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t; }) }; }
+// one of the heads a person comes with: 1 bare, 2 hat. Same vertices, another set of triangles
+export function wear(P, set) { const g = new THREE.InstancedBufferGeometry(); for (const k in P.g.attributes) if (!P.g.attributes[k].isInstancedBufferAttribute) g.setAttribute(k, P.g.attributes[k]); const ix = P.g.index.array, s = P.H.sets, o = [0]; s.forEach((n, i) => (o[i + 1] = o[i] + n)); const a = new ix.constructor(s[0] + s[set]); a.set(ix.subarray(0, s[0])); a.set(ix.subarray(o[set], o[set + 1]), s[0]); g.setIndex(new THREE.BufferAttribute(a, 1)); return { ...P, g }; }
 export function place(P, list, scene) { // list: { x, y (plan metres), z (ground), h heading, pose, row }
   const n = list.length, g = P.g, m = new THREE.InstancedMesh(g, P.mat, n), M = new THREE.Matrix4(), iB = new Float32Array(n * 4);
   list.forEach((p, i) => { iB.set([p.row || 0, i * 0.37, 0, 0], i * 4); m.setMatrixAt(i, M.makeRotationY(p.h).setPosition(p.x, p.z, -p.y)); });
   for (const k of ['iA', 'iW']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(iB, 4)); list.forEach((p, i) => setPose(P, i, p.pose, p.one ?? null));
   m.customDepthMaterial = P.depth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
 }
-export async function build(ctx) { // stage: man and woman standing, then mid-stride; ?old=1 puts today's Rocketbox people beside them; ?cycle=man|woman the walk in eight steps
+export async function build(ctx) { // stage: man and woman standing, then mid-stride; ?old=1 adds today's Rocketbox people, ?shade=1 puts them in open shade; ?cycle=man|woman the walk in eight steps
   const Q = new URLSearchParams(location.search), spot = Q.get('people2')?.split(',').map(Number); if (!ctx.stage && !spot) return null; // not in the campus yet, except for a look: ?people2=x,y,heading
   const S = shared(ctx.sunDir), X = spot ? spot[0] : 400, Y = spot ? spot[1] : -300, out = [], face = spot ? spot[2] || 0 : +(Q.get('h') ?? -0.25);
   const at = (dx, pose, h = face, dy = 0) => ({ x: X + dx * Math.cos(spot ? face : 0), y: Y + dy - dx * Math.sin(spot ? face : 0) * -1, z: ctx.TER.h(X + dx, Y + dy) - 0.02, h, pose }), cyc = Q.get('cycle');
-  if (cyc) { const P = await loadPerson(cyc, S), one = Q.has('one') ? 0 : null; place(P, Array.from({ length: 8 }, (_, i) => ({ ...at(i * 1.6, i / 8, +(Q.get('h') ?? -0.7)), one })), ctx.scene); const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: [P] }; }
-  // pairs, old on the left: standing man, standing woman, walking man, walking woman
-  const old = Q.has('old'), gap = spot ? 1.7 : 2.9, off = old ? 0.45 : 0, ph = +(Q.get('ph') ?? 0.5), pose = [['stand', ph], ['stand', ph]];
-  for (const [i, n] of ['man', 'woman'].entries()) { const P = await loadPerson(n, S); out.push(P); place(P, [at(i * gap + off, pose[i][0]), at((2 + i) * gap + off, pose[i][1])], ctx.scene); }
-  let step = null; if (old) step = await rocketbox(ctx, Q, [[-0.45, 'idle', 0], [gap - 0.45, 'idle', 1], [2 * gap - 0.45, 'walk', 0], [3 * gap - 0.45, 'walk', 1]].map(([dx, act, f]) => { const p = at(dx, 0); return { x: p.x, y: p.y, h: face, act, s: 1, f }; }));
+  if (cyc) { const P = await loadPerson(cyc, S), one = Q.has('one') ? 0 : null; place(wear(P, +(Q.get('set') ?? 1)), Array.from({ length: 8 }, (_, i) => ({ ...at(i * 1.6, i / 8, +(Q.get('h') ?? -0.7)), one })), ctx.scene); const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: [P] }; }
+  // groups of three: today's person, the new one bare-headed, the new one with a hat. Standing man, standing woman, walking man, walking woman
+  const old = Q.has('old'), ph = +(Q.get('ph') ?? 0.5), G = 3.6;
+  for (const [i, n] of ['man', 'woman'].entries()) { const P = await loadPerson(n, S); for (const set of [1, 2]) { const W = wear(P, set); out.push(W); place(W, [at(i * G + (set - 1) * 0.9, 'stand'), at((2 + i) * G + (set - 1) * 0.9, ph)], ctx.scene); } }
+  let step = null; if (old) step = await rocketbox(ctx, Q, [0, 1, 2, 3].map((k) => { const p = at(k * G - 0.9, 0); return { x: p.x, y: p.y, h: face, act: k < 2 ? 'idle' : 'walk', s: 1, f: k % 2 }; }));
+  if (Q.has('shade')) { const b = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })), c = new THREE.Vector3(X + 5, ctx.TER.h(X, Y), -Y); b.position.copy(c).addScaledVector(ctx.sunDir, 14); b.lookAt(c); b.castShadow = true; ctx.scene.add(b); } // open shade: an unseen wall between them and the sun
   if (ctx.stage) { const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); } return { people: out, update(dt, cam) { step?.(dt, cam); } };
 }
 // comparison only: today's crowd people as the campus shows them
