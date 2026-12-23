@@ -67,25 +67,26 @@ function paint(mat, car, coat) {
   });
 }
 
-// cars: [x, y, heading, r0, r1] with two random numbers for colour and shape
+// cars: [x, y, heading, r0, r1] with two random numbers for colour and shape; a kind and a colour of PAINT may follow
 export function buildCars(cars, scene, models, { lod = [24, 80], cap = 60, shadowFar = true, coat = true } = {}) {
   const M = new Map(models.filter(Boolean).map((m) => [m.name, m])); if (!M.size) return { count: 0, update() {}, sizes: {} };
   const kinds = KINDS.filter((k) => M.has(k[0])), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
   const near = new Map(), jump = (r, k) => (r + k * 0.6180339) % 1; // no twins in neighbouring bays: neither the same model nor the same colour
-  const choose = (x, y, r0, r1) => {
+  const choose = (x, y, r0, r1, kind, tone) => {
     const gx = Math.round(x / 7), gy = Math.round(y / 7), by = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get((gx + a) + ',' + (gy + b)) || []) if (Math.hypot(o.x - x, o.y - y) < 6.6) by.push(o);
     let k, col; for (let t = 0; t < 14; t++) { k = pick(jump(r1, t), kinds)[0]; if (!by.some((o) => o.k === k)) break; } for (let t = 0; t < 14; t++) { col = pick(jump(r0, t), PAINT); if (!by.some((o) => o.col === col || (PALE.has(o.col[0]) && PALE.has(col[0]) && Math.hypot(o.x - x, o.y - y) < 3.4))) break; }
-    const c = gx + ',' + gy; if (!near.has(c)) near.set(c, []); near.get(c).push({ x, y, k, col }); return [k, col]; };
-  const all = cars.map(([x, y, h, r0, r1], i) => {
+    if (M.has(kind)) k = kind; if (tone) col = PAINT.find((p) => p[0] === tone) || col; const c = gx + ',' + gy; if (!near.has(c)) near.set(c, []); near.get(c).push({ x, y, k, col }); return [k, col]; };
+  const all = cars.map(([x, y, h, r0, r1, kind, tone], i) => {
     const g = TER.h(x, y); n.set(TER.h(x - 1, y) - TER.h(x + 1, y), 2, TER.h(x, y + 1) - TER.h(x, y - 1)).normalize(); // sit on the slope
-    q.setFromUnitVectors(up, n).multiply(qs.setFromAxisAngle(up, h + Math.PI / 2)); const m = new THREE.Matrix4().compose(p.set(x, g + 0.045, -y), q, one), [k, col] = choose(x, y, r0, r1); c.set(col[0]);
+    q.setFromUnitVectors(up, n).multiply(qs.setFromAxisAngle(up, h + Math.PI / 2)); const m = new THREE.Matrix4().compose(p.set(x, g + 0.045, -y), q, one), [k, col] = choose(x, y, r0, r1, kind, tone); c.set(col[0]);
     const f = 0.9 + ((i * 7919) % 97) / 97 * 0.2, dirt = ((i * 104729) % 101) / 101; return { x, y, k, m, look: [c.r * f, c.g * f, c.b * f].map((v) => Math.min(255, Math.round(Math.sqrt(v) * 255))).concat(Math.round((0.10 + dirt * dirt * dirt * 0.9) * 255)) };
   });
   const sets = {};
   for (const [name, car] of M) {
     const list = all.filter((a) => a.k === name), near = coat ? paint(new THREE.MeshPhysicalMaterial({ map: car.map, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1 }), car, true) : null, far = paint(new THREE.MeshStandardMaterial({ map: car.map, envMapIntensity: 1 }), car, false);
     sets[name] = { list, L: car.lods.map((ix, l) => { const g = new THREE.InstancedBufferGeometry(); for (const k in car.attrs) g.setAttribute(k, car.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); const size = Math.max(1, l === 0 ? Math.min(cap, list.length) : list.length), look = new THREE.InstancedBufferAttribute(new Uint8Array(size * 4), 4, true); g.setAttribute('aLook', look);
-      const m = new THREE.InstancedMesh(g, l === 0 && near ? near : far, size); m.castShadow = l < 2 || shadowFar; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; scene.add(m); return { m, look, size, n: 0 }; }) };
+      const m = new THREE.InstancedMesh(g, l === 0 && near ? near : far, size); m.castShadow = l < 2 || shadowFar; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; m.userData.instances = {}; scene.add(m); return { m, look, size, n: 0 }; }) };
+    const L = sets[name].L; for (const b of L) b.m.userData.instances.shadowIndex = L[L.length - 1].m.geometry.index; // src/instances.js: distant cascades
   }
   // the ground under a car never sees the sky
   const sh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
