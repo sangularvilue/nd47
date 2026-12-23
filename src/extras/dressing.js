@@ -10,7 +10,7 @@ import { PLACES, SCUFFS } from './dressing/places.js';
 
 // spots to keep free of standing people: [x, y, radius]
 export const CLEAR = PLACES.filter((v) => v.keep).map((v) => [v.x, v.y, v.keep]);
-const NEAR = 38, FAR = 72, CUTS = 14;
+const NEAR = 30, FAR = 72, CUTS = 14;
 
 const LEAF = ['#ffffff', '#f3d9a8', '#e8b27a', '#d9c98e', '#c98a5a', '#b58d62'];
 Bake.prototype.leaves = function (n, place, seed) { // loose leaves, each a bent quad from the walks' leaf atlas
@@ -24,7 +24,7 @@ Bake.prototype.leaves = function (n, place, seed) { // loose leaves, each a bent
 };
 Bake.prototype.flatten = function (name, w, d, x, z, a = 0, rough = 0.95, k = 1) { // chalk, water: a sheet that follows the ground
   const n = Q.hi ? 8 : 2, g = new THREE.PlaneGeometry(w, d, n, n).rotateX(-Math.PI / 2), u = g.attributes.uv, [u0, v0, u1, v1] = cell(name), C = new Uint8Array(u.count * 4); for (let i = 0; i < u.count; i++) { u.setXY(i, u0 + (u1 - u0) * u.getX(i), v0 + (v1 - v0) * u.getY(i)); C[i * 4] = rough * 255; C[i * 4 + 1] = k * 255; }
-  g.setAttribute('aC', new THREE.BufferAttribute(C, 4, true)); g.userData.flat = 1; return this.add(g, x, z, a, { y: 0.004, drape: true });
+  g.setAttribute('aC', new THREE.BufferAttribute(C, 4, true)); g.userData.flat = 1; return this.add(g, x, z, a, { y: 0.013, drape: true });
 };
 
 // grass stands aside: blades under cloth and tubs, fallen leaves where the lawn has been raked
@@ -46,7 +46,7 @@ export async function build(ctx) {
     if (few && !p.few) continue; const v = { ...p };
     if (p.on) { let best = 3, it = null; for (const i of street) if (i.t === p.on) { const d = Math.hypot(i.x - p.x, i.y - p.y); if (d < best) { best = d; it = i; } } if (!it && stage) { it = p; v.build = (b) => { const g = b.add(street0(p.on), 0, 0); p.build(b); return g; }; } if (!it) { stats.left.push(p.id); continue; } v.x = it.x; v.y = it.y; if (p.on !== 'lamp') v.a = it.a || 0; if (best > 0.05) stats.moved.push([p.id, +it.x.toFixed(2), +it.y.toFixed(2)]); }
     const e = { v, g: {} };
-    for (const hi of few ? [false] : [true, false]) { Q.hi = hi; Q.d = hi ? 1 : 0.42; const b = new Bake(v, v.step ? (x, y) => TER.h(x, y) + v.step : ground); try { v.build(b); } catch (err) { console.warn('dressing: ' + v.id, err); continue; } const l = hi ? 0 : 1; e.o = b.o; e.g[l] = { solid: merge(b.solid), leaf: merge(b.leaf), flat: l && !few ? null : merge(b.flat) }; stats[hi ? 'near' : 'far'] += ['solid', 'leaf', 'flat'].reduce((s, k) => s + (e.g[l][k]?.index.count || 0) / 3, 0); }
+    for (const hi of few ? [false] : [true, false]) { Q.hi = hi; Q.d = hi ? 1 : 0.42; const b = new Bake(v, v.step ? (x, y) => TER.h(x, y) + v.step : ground); b.stage = stage; b.near = (t, x, y, m) => { let n = null; for (const i of street) { const d = Math.hypot(i.x - x, i.y - y); if (i.t === t && d < m) { m = d; n = i; } } return n; }; try { v.build(b); } catch (err) { console.warn('dressing: ' + v.id, err); continue; } const l = hi ? 0 : 1; e.o = b.o; e.g[l] = { solid: merge(b.solid), leaf: merge(b.leaf), flat: l && !few ? null : merge(b.flat) }; stats[hi ? 'near' : 'far'] += ['solid', 'leaf', 'flat'].reduce((s, k) => s + (e.g[l][k]?.index.count || 0) / 3, 0); }
     stats.each ||= {}; stats.each[v.id] = [v.x, v.y, ...[0, 1].map((l) => ['solid', 'leaf', 'flat'].reduce((s, k) => s + (e.g[l]?.[k]?.index.count || 0) / 3, 0))];
     list.push(e); stats.places++; if (stats.places % 4 === 0) await new Promise((r) => setTimeout(r, 0));
     const F = new Bake(v, ground); if (p.hit) { const [x, z, a, d] = p.hit; ctx.colliders.push({ o: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => F.plan(x + a * i, z + d * j)), low: true }); }
