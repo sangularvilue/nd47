@@ -73,16 +73,20 @@ export function tagGlass(g, p, m) {
 
 // Painted window frames among the plain parts, known by their paint: the unused negative half of the metalness says how worn, most at the sill. v: packed vertices
 const PAINT = new Set(['76,70,65,128', '80,74,66,128', '50,52,55,128', '56,57,60,115']);
-// The bake also hung one and the same flat blind before many panes; those go, the shader draws better ones behind the glass. Gives back the triangles left (ix: bytes of the index)
-const BLIND = new Set(['86,82,70,229', '97,93,84,242']);
-export function wearFrames(p, m, v, ix) {
-  const grid = tables.get(hallOf(p.name)); if (!grid || m.c !== 'plain') return ix;
+export function wearFrames(p, m, v) {
+  const grid = tables.get(hallOf(p.name)); if (!grid || m.c !== 'plain') return;
   const u = new Uint16Array(v.buffer), q = m.s / 65535; let last = null, paint = false;
   for (let i = 0; i < m.n; i++) {
     const o = i * 20 + 16, k = v[o] << 24 | v[o + 1] << 16 | v[o + 2] << 8 | v[o + 3]; if (k !== last) { last = k; paint = PAINT.has(v[o] + ',' + v[o + 1] + ',' + v[o + 2] + ',' + v[o + 3]); } if (!paint) continue;
     const y = m.lo[1] + u[i * 10 + 1] * q, w = windowAt(grid, m.lo[0] + u[i * 10] * q, y, m.lo[2] + u[i * 10 + 2] * q, 0.2); if (!w) continue;
     const own = 0.25 + 0.75 * (hash(w.s, 5, 9) % 100) / 100, low = 1 - Math.min(1, Math.max(0, (y - w.y0) / 0.9)); v[i * 20 + 11] = 256 - Math.max(1, Math.round(127 * own * (0.35 + 0.65 * low)));
   }
+}
+
+// The bake also hung one and the same flat blind before many panes; those go, the shader draws better ones behind the glass. Gives back the triangles left (ix: bytes of the index)
+const BLIND = new Set(['86,82,70,229', '97,93,84,242']);
+export function dropBlinds(p, m, v, ix) {
+  if (m.c !== 'plain' || !tables.has(hallOf(p.name))) return ix;
   const I = new Uint32Array(ix.buffer); let n = 0, was = null, blind = false;
   for (let i = 0; i < I.length; i += 3) { const o = I[i] * 20 + 16, k = v[o] << 24 | v[o + 1] << 16 | v[o + 2] << 8 | v[o + 3]; if (k !== was) { was = k; blind = BLIND.has(v[o] + ',' + v[o + 1] + ',' + v[o + 2] + ',' + v[o + 3]); } if (blind) continue; I[n] = I[i]; I[n + 1] = I[i + 1]; I[n + 2] = I[i + 2]; n += 3; }
   return n === I.length ? ix : new Uint8Array(I.slice(0, n).buffer);

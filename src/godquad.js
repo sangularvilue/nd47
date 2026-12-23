@@ -7,7 +7,7 @@ import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
 import { brickSkin as wallBrick, stoneAge, sandSkin, rainStains, loadWalls } from './extras/walls.js';
 import { roofSkin, MAS } from './masonry.js';
-import { findWindows, tagGlass, wearFrames, hallGlass, oldPaint } from './hallwindows.js';
+import { findWindows, tagGlass, wearFrames, dropBlinds, hallGlass, oldPaint } from './hallwindows.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
 import { carve } from './extras/doors/basilica_carve.js';
@@ -101,8 +101,9 @@ function geometry(p, m, edit = null) {
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
   if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null; ix = new Uint8Array(k.slice().buffer); }
-  hue(p, m, v); ix = wearFrames(p, m, v, ix); let sand = null; const sf = sandstone(p, m, v);
+  hue(p, m, v); wearFrames(p, m, v); let sand = null; const sf = sandstone(p, m, v);
   if (sf) { const a = new Uint32Array(ix.buffer), r = []; sand = []; for (let i = 0; i < a.length; i += 3) (sf[a[i]] ? sand : r).push(a[i], a[i + 1], a[i + 2]); ix = new Uint8Array(new Uint32Array(r).buffer); }
+  ix = dropBlinds(p, m, v, ix);
   // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
   const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(m.n * 4), nor = new Uint32Array(m.n), col = new Uint32Array(m.n), pw = new Uint32Array(pos.buffer);
   for (let i = 0; i < m.n; i++) { pw[i * 2] = w[i * 5]; pw[i * 2 + 1] = w[i * 5 + 1]; nor[i] = w[i * 5 + 2]; col[i] = w[i * 5 + 4]; }
