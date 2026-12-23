@@ -1,7 +1,9 @@
 // Planting at close-up quality: clipped yew and box, burning bush, hydrangea, feather reed grass, hostas, pachysandra, mums and
 // pansies in edged mulch beds along the campus facades, and Boston ivy on a few old walls.
 //   planting/plan.js    the rule: which stretches of wall get a bed, and what stands in it (from data/campus.json alone)
+//   assets/planting/quad.json  the God Quad's own beds, plant by plant (tools/planting/quad.mjs)
 //   planting/plants.js  the plants, three densities each, all cut from one atlas (tools/planting/atlas.py)
+//   planting/far.js     what the shrubs turn into in the distance: one card with a picture of the plant from that side
 // Drawn as one instanced mesh per plant and density, refilled from a grid as the camera moves; densities cross-fade by dissolve.
 // Lighting and wind follow the trees (src/eztrees.js): soft normals out of the crown, light through the leaf, one wind field.
 import * as THREE from 'three';
@@ -11,6 +13,7 @@ import { TER } from '../terrain.js';
 import { mulberry, hash1 } from '../geo.js';
 import { MAKERS } from './planting/plants.js';
 import { planBeds, plantRun, facades } from './planting/plan.js';
+import { bakeFar, farMaterial } from './planting/far.js';
 
 const DIR = new URL('../../assets/planting/', import.meta.url).href, CUT = 0.42;
 const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url)); i.src = url; });
@@ -45,18 +48,18 @@ const VERT = `attribute vec4 aC, aV; uniform vec3 uEye, uSun; uniform vec4 uRang
 const BEGIN = `vec3 iP = instanceMatrix[3].xyz, transformed = position; transformed += swayP(position, aC.xyz, iP, aC.w, aV.y);`;
 const DITHER = 'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 const LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
-  vec3 gLeafN, gTrans;
+  vec3 gLeafN, gTrans; float gGloss;
   void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
     float nl = dot( geometryNormal, directLight.direction ), cl = dot( gLeafN, directLight.direction ), into = pow( saturate( - dot( geometryViewDir, directLight.direction ) ), 5.0 );
     vec3 li = directLight.color;
     float front = 0.55 * saturate( nl * 0.65 + 0.35 ) + 0.6 * saturate( cl ), back = 0.3 * saturate( 0.6 - nl * 0.4 ) + 0.75 * saturate( - cl );
-    reflectedLight.directSpecular += li * saturate( cl ) * min( BRDF_GGX( directLight.direction, geometryViewDir, normalize( geometryNormal * 0.5 + gLeafN ), material ), vec3( 0.14 ) ) * vPl.x;
+    reflectedLight.directSpecular += li * saturate( cl ) * min( BRDF_GGX( directLight.direction, geometryViewDir, normalize( geometryNormal * 0.5 + gLeafN ), material ), vec3( 0.03 ) ) * vPl.x * gGloss;
     reflectedLight.directDiffuse += li * RECIPROCAL_PI * mix( 0.45, 1.0, vPl.x ) * ( material.diffuseColor * front + gTrans * back * ( 1.0 + 1.6 * into ) );
   }
   #undef RE_Direct
   #define RE_Direct RE_Direct_Leaf
 `;
-function plantMaterial(tex, range) {
+export function plantMaterial(tex, range) {
   const uRange = { value: range }, uni = (sh) => { sh.uniforms.uEye = U.eye; sh.uniforms.uSun = U.sun; sh.uniforms.uRange = uRange; sh.uniforms.uTime = G.time; sh.uniforms.uWind = G.wind; };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: 0.52, envMapIntensity: 0.8 });
   patch(m, 'planting', (sh) => {
@@ -74,7 +77,7 @@ function plantMaterial(tex, range) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint; varying vec4 vPl; varying vec2 vFade; ${DITHER}`)
       .replace('#include <map_fragment>', `
         { float dz = ign(gl_FragCoord.xy); if (vFade.x < 0.999 && 1.0 - dz > vFade.x) discard; if (vFade.y < 0.999 && dz >= vFade.y) discard; }
-        vec4 lt = texture2D(map, vMapUv); diffuseColor.a *= lt.a; diffuseColor.rgb *= vTint * lt.rgb;
+        vec4 lt = texture2D(map, vMapUv); diffuseColor.a *= lt.a; diffuseColor.rgb *= vTint * lt.rgb; gGloss = smoothstep(0.02, 0.3, lt.g) * (0.35 + 0.65 * vPl.z);
         vec3 faceN = cross(dFdx(vViewPosition), dFdy(vViewPosition)), eyeV = normalize(vViewPosition); { float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; } if (dot(faceN, eyeV) < 0.0) faceN = -faceN;`)
       .replace('#include <color_fragment>', '')
       .replace('#include <lights_physical_pars_fragment>', LIGHT)
@@ -85,7 +88,7 @@ function plantMaterial(tex, range) {
         #if NUM_DIR_LIGHTS > 0
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) ), 4.0 ) );
         #endif`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vPl.x; reflectedLight.indirectSpecular *= vPl.x * 0.6;');
+      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.0 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
   });
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = (sh) => { uni(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT}`).replace('#include <begin_vertex>', BEGIN); }; d.customProgramCacheKey = () => 'plantingDepth';
@@ -112,7 +115,7 @@ function bedMeshes(beds, mat, scene, lite) {
       for (let b = 0; b < R; b++) {
         const skirt = b - ROWS.length, d = skirt < 0 ? 0.02 + (D - 0.02) * ROWS[b][0] : D + 0.012 + skirt * 0.03, x = r.a[0] + r.u[0] * s + r.n[0] * d, y = r.a[1] + r.u[1] * s + r.n[1] * d, wob = hash1((x * 40) | 0) * 0.012;
         t.o.push(skirt < 0 ? 0 : 0.05 + skirt * 0.13); t.p.push(x, TER.h(x, y) + (skirt < 0 ? 0.048 + (ROWS[b][1] - 0.048) * end + wob * (ROWS[b][0] < 1 ? 1 : 0) : skirt === 0 ? 0.03 : -0.12), -y);
-        let ao = skirt >= 0 ? 0.13 : ROWS[b][0] >= 1 ? 0.5 : 0.62 + 0.38 * Math.min(1, d / 0.6); if (skirt < 0) for (const q of r.near || []) { const e = Math.hypot(q[0] - x, q[1] - y) / q[2]; if (e < 1.35) ao *= 0.42 + 0.58 * Math.max(0, (e - 0.35)); } t.c.push(ao, ao, ao);
+        let ao = skirt >= 0 ? 0.13 : ROWS[b][0] >= 1 ? 0.5 : 0.62 + 0.38 * Math.min(1, d / 0.6); if (skirt < 0) for (const q of r.near || []) { const e = Math.hypot(q[0] - x, q[1] - y) / q[2]; if (e < 1.35) ao *= 0.42 + 0.58 * Math.max(0, (e - 0.35)); } t.c.push(ao * 1.2, ao * 1.2, ao * 1.2);
       } }
     for (let a = 0; a < n; a++) for (let b = 0; b + 1 < R; b++) { const i = v0 + a * R + b, j = i + R; t.i.push(i, i + 1, j, i + 1, j + 1, j); }
   }
@@ -129,45 +132,59 @@ function bedMeshes(beds, mat, scene, lite) {
 // older buildings before the grounds crew began taking it down. So: patches, not blankets, on Fitzpatrick and three of the oldest South Quad halls.
 const IVY = { 'Fitzpatrick Hall of Engineering': 0.5, 'Alumni Hall': 0.34, 'Dillon Hall': 0.34, 'Lyons Hall': 0.3 };
 const fbm = (x, y) => { const f = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, h = (p, q) => hash1((i + p) * 7919 + (j + q) * 104729), s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h(0, 0) * (1 - s) + h(1, 0) * s) * (1 - t) + (h(0, 1) * (1 - s) + h(1, 1) * s) * t; }; return f(x, y) * 0.6 + f(x * 2.1 + 9, y * 2.1) * 0.4; };
+// Grown, not painted: runners climb from a few roots, wander, fork and turn away from openings, and carry a mat of leaves that thins towards their tips.
+// put(type, s, y, scale, random, off, turn)
 export function ivyOnWall(f, base, holes, seed, put, share = 1) {
-  const rng = mulberry(seed), G = 0.36, top = Math.min(f.h - 0.5, 9.5), roots = []; for (let s = 1.2 + rng() * 2; s < f.L - 0.8; s += 3 + rng() * 4) if (rng() < share) roots.push([s, 1.3 + rng() * 2, top * (0.45 + rng() * 0.55)]);
-  // rows from the ground up: a leaf needs one below it, so nothing hangs in the air; it thins to small shoots at the edge
-  let below = null; for (let y = 0.15; y < top; y += G) {
-    const row = new Set(); for (let s = 0.3, i = 0; s < f.L - 0.25; s += G, i++) {
-      let k = 0; for (const [rs, w, h] of roots) { const t = y / h, wide = w * (0.45 + 1.1 * Math.sin(Math.min(1, t * 0.9 + 0.12) * 2.6)); k = Math.max(k, 1 - Math.max(Math.abs(s - rs) / Math.max(0.2, wide), t)); }
-      k += (fbm(s * 0.75 + seed % 97, y * 0.6) - 0.5) * 1.5 + (fbm(s * 2.6, y * 1.9 + seed % 31) - 0.5) * 0.7 - 0.26; if (k < 0 || (below && !below.has(i) && !below.has(i - 1) && !below.has(i + 1))) continue;
-      const S = s + (rng() - 0.5) * 0.3, Y = y + (rng() - 0.5) * 0.3, m = 0.17 + 0.1 * Math.min(1, k * 3); let ok = true; for (const [a, b, c, d] of holes) if (S > a - m && S < c + m && Y > b - m && Y < d + m) { ok = false; break; }
-      if (!ok) continue; row.add(i);
-      put(S, Y, 0.48 + 0.62 * Math.min(1, k * 3) + rng() * 0.2, rng(), 0.03 + (Math.abs(Y - 0.99) < 0.4 ? 0.075 : 0));
-    } below = row; }
+  const rng = mulberry(seed), top = Math.min(f.h - 0.5, 9.5), taken = new Map(), key = (s, y) => Math.floor(s / 0.3) + ',' + Math.floor(y / 0.3);
+  const gap = (s, y) => { let d = Math.min(s, f.L - s, top - y); for (const [a, b, c, e] of holes) { const x = Math.max(a - s, s - c), z = Math.max(b - y, y - e); d = Math.min(d, x > 0 && z > 0 ? Math.hypot(x, z) : Math.max(x, z)); } return d; }, off = (y) => 0.012 + (Math.abs(y - 0.99) < 0.45 ? 0.08 : 0) + rng() * 0.012;
+  const grow = (s, y, ang, left, full, depth) => {
+    let last = null; while (left > 0) {
+      ang += (rng() - 0.5) * 0.75 - ang * 0.1; let best = null; for (const t of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) { const q = [s + Math.sin(ang + t) * 0.24, y + Math.cos(ang + t) * 0.24], g = gap(...q); if (g > 0.09 && q[1] > 0.2) { best = [q, ang + t, g]; break; } } // the straightest way that is clear of the windows
+      if (!best) break; const [q, a, g] = best; [s, y] = q; ang = a; left -= 0.24; last = [s, y, ang];
+      const k = key(s, y), c = taken.get(k) || 0, thick = Math.min(1, left / full * 2.2); if (!c) { const m = Math.min(0.42 + 0.72 * thick * (0.7 + 0.3 * rng()), (g + 0.1) / 0.4); if (m <= 0.34) put('runner', s - Math.sin(ang) * 0.15, y - Math.cos(ang) * 0.15, 0.55 + rng() * 0.2, rng(), off(y), -ang); else { taken.set(k, c + 1); put('creeper', s + (rng() - 0.5) * 0.12, y + (rng() - 0.5) * 0.12, m, rng(), off(y), (rng() - 0.5) * 1.1); } }
+      if (g > 0.3 && rng() < 0.09) put('runner', s, y - 0.1, 0.5 + rng() * 0.45, rng(), off(y) + 0.02, Math.PI + (rng() - 0.5) * 0.7);              // tips hanging out of the mat
+      if (depth < 3 && rng() < 0.34) grow(s, y, ang + (rng() < 0.5 ? -1 : 1) * (0.5 + rng() * 0.9), left * (0.35 + rng() * 0.4), full * 0.6, depth + 1);
+    }
+    if (last && gap(last[0] + Math.sin(ang) * 0.5, last[1] + Math.cos(ang) * 0.5) > 0.1) put('runner', last[0], last[1], 0.7 + rng() * 0.4, rng(), off(last[1]), -ang);
+  };
+  for (let s = 1 + rng() * 2; s < f.L - 0.8; s += 2.6 + rng() * 4.5) { if (rng() > share || gap(s, 0.5) < 0.12) continue; const h = top * (0.35 + rng() ** 1.4 * 0.7); put('stock', s, 0, 0.8 + rng() * 0.4, rng(), 0.01, 0); for (let i = 0, n = 2 + (rng() * 3 | 0); i < n; i++) grow(s + (rng() - 0.5) * 0.2, 0.28 + rng() * 0.25, (i - (n - 1) / 2) * 0.62, h * (0.55 + rng() * 0.55), h, 0); }
 }
 
 // ---------------- runtime ----------------
-const FAR = { yew: [11, 36, 230], hedge: [11, 36, 230], cone: [12, 40, 260], ball: [9, 28, 150], euonymus: [12, 38, 260], hydrangea: [12, 36, 170], grass: [11, 32, 190], mum: [8, 22, 120], pansy: [7, 18, 60], hosta: [8, 24, 95], cover: [7, 20, 80], chips: [9, 0, 0], creeper: [12, 40, 330] };
-const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], euonymus: ['#ffffff', '#f4c8d0', '#ffdcc0', '#e0b0b8'], creeper: ['#ffffff', '#f0d8c0', '#d8b8b8', '#e8dcb0'] };
+const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [12, 32, 90], mum: [11, 30, 120], pansy: [9, 24, 60], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
+const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
+const UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
+const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#ffffff', '#f4c8d0', '#ffdcc0', '#e0b0b8'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
 const MUMC = [null, '#f0b41c', '#f7f3e4', '#8e2f1e'].map((h) => h && new THREE.Color(h)), HOLLY = new THREE.Color('#d6f0b8');
 
 export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
-  const [atlas, mul] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp')]); U.sun.value.copy(ctx.sunDir);
+  const [atlas, mul, quad] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), stage && !new URLSearchParams(location.search).has('quad') ? [] : fetch(DIR + 'quad.json').then((r) => r.json())]); U.sun.value.copy(ctx.sunDir);
   const plan = planBeds(data), site = stage ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
   if (!stage) { const old = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m)) return; const key = m.userData.key || ''; if ((o.isInstancedMesh && (/\|leafS/.test(key) || /shrub/.test(key))) || (o.isMesh && !o.isInstancedMesh && m.color && m.color.getHex() === 0x6b5140)) old.push(o); }); for (const o of old) { o.removeFromParent(); } data.beds = plan.beds.map((b) => b.o); }
 
   const add = (type, x, h, y, m9, sc, col) => { (items[type] || (items[type] = [])).push({ x, h, y, m9, sc, col }); };
   const yaw = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };         // columns of a turn about y
-  const NEAR = { yew: 0.7, hedge: 0.75, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, cover: 0.42, pansy: 0.25 }, byBed = new Map();
+  const NEAR = { yew: 0.7, round: 0.6, dome: 0.6, viburnum: 0.6, lavender: 0.25, hedge: 0.75, low: 0.5, tip: 0.42, lowTip: 0.3, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, cover: 0.42, pansy: 0.25 }, byBed = new Map();
   { const grid = new Map(); for (const b of plan.beds) { b.near = []; for (let s = 0; s <= b.len; s += 2) { const x = b.a[0] + b.u[0] * s + b.n[0], y = b.a[1] + b.u[1] * s + b.n[1], k = Math.floor(x / 3) + ',' + Math.floor(y / 3); (grid.get(k) || grid.set(k, new Set()).get(k)).add(b); } }
     for (const [t, x, y, turn, k, long, tint, r] of plan.plants) {
       const pal = TINTS[t]; if (tint > 0 && tint < 4) cc.copy(MUMC[tint]); else if (tint === 5) cc.copy(HOLLY); else if (pal) cc.set(pal[(r * pal.length) | 0]); else cc.set('#ffffff'); const v = 0.9 + 0.2 * ((r * 53) % 1); cc.multiplyScalar(v);
-      add(t, x, TER.h(x, y) + 0.07, y, yaw(turn), [k * long, k * (0.94 + 0.1 * ((r * 97) % 1)), k], [cc.r, cc.g, cc.b]);
+      add(t, x, TER.h(x, y) + 0.07, y, yaw(turn), [k * long, k * (UNEVEN.has(t) ? 0.8 + 0.34 * ((r * 97) % 1) : 0.94 + 0.1 * ((r * 97) % 1)), k], [cc.r, cc.g, cc.b]);
       const seen = new Set(); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of grid.get(Math.floor(x / 3 + i) + ',' + Math.floor(y / 3 + j)) || []) if (!seen.has(b)) { seen.add(b); b.near.push([x, y, NEAR[t] * k]); }
     }
+    // the God Quad: its beds are part of the baked ground
+    for (const [t, x, y, turn, k, tall, tint] of quad) { const r = hash1((x * 100 | 0) * 31 + (y * 100 | 0)), pal = TINTS[t]; if (tint) cc.copy(MUMC[tint]); else cc.set(pal ? pal[(r * pal.length) | 0] : '#ffffff'); cc.multiplyScalar(0.9 + 0.2 * ((r * 53) % 1)); add(t, x, TER.h(x, y) + 0.02, y, yaw(turn), [k, tall, k], [cc.r, cc.g, cc.b]); }
+    // the library's six raised beds (src/libext.js): a low hedge round each, standing in the soil
+    if (!stage) { let lib = null; scene.traverse((o) => { if (o.userData.lowHedges) lib = o; }); if (lib) { lib.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Vector3();
+      for (const [x0, x1, z0, z1] of lib.userData.lowHedges) { const wide = x1 - x0 > z1 - z0, L = wide ? x1 - x0 : z1 - z0, m = Math.max(1, Math.round(L / 1.42)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; p.set(wide ? x0 + L * t : (x0 + x1) / 2, 0.45, wide ? (z0 + z1) / 2 : z0 + L * t).applyMatrix4(lib.matrixWorld); q.set(wide ? 1 : 0, 0, wide ? 0 : 1).transformDirection(lib.matrixWorld);
+        const v = 0.93 + 0.14 * rng(); add('low', p.x, p.y, -p.z, yaw(Math.atan2(-q.z, q.x) + (i % 2) * Math.PI), [L / m / 1.42, 0.98 + 0.04 * rng(), 1], [v, v, v]); } } } }
     if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.75; s < b.len - 0.6; s += 1) for (let d = 0.56; d < Math.min(b.D(s - 0.5), b.D(s + 0.5)) - 0.45; d += 0.9) { const x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; add('chips', x, TER.h(x, y) + 0.098, y, yaw(Math.atan2(b.u[1], b.u[0]) + ((rng() * 4) | 0) * Math.PI / 2), [1, 1, 1], [1, 1, 1]); } }
 
   // climbers
-  let ivy = 0; { const cells = ctx.world?.windows || [], put = (f, base, seed) => (S, Y, k, r, off) => { const x = f.a[0] + f.u[0] * S + f.n[0] * off, y = f.a[1] + f.u[1] * S + f.n[1] * off, a = (r - 0.5) * 0.5, c = Math.cos(a), s = Math.sin(a), u = [f.u[0], 0, -f.u[1]], n = [f.n[0], 0, -f.n[1]]; cc.set(TINTS.creeper[(r * 311 | 0) % 4]).multiplyScalar((0.7 + 0.65 * fbm(S * 0.7 + seed, Y * 0.7)) * (0.85 + 0.3 * ((r * 17) % 1)));
-      add('creeper', x, base + Y, y, [u[0] * c, s, u[2] * c, -u[0] * s, c, -u[2] * s, n[0], n[1], n[2]], [k, k, k], [cc.r, cc.g, cc.b]); ivy++; };
+  let ivy = 0; { const cells = ctx.world?.windows || [], put = (f, base, seed) => (type, S, Y, k, r, off, a) => { const x = f.a[0] + f.u[0] * S + f.n[0] * off, y = f.a[1] + f.u[1] * S + f.n[1] * off, c = Math.cos(a), s = Math.sin(a), u = [f.u[0], 0, -f.u[1]], n = [f.n[0], 0, -f.n[1]]; const ripe = fbm(S * 0.45 + seed, Y * 0.45 + 3) + Y * 0.02; cc.set(TINTS.creeper[(r * 311 | 0) % 4]).multiplyScalar((0.72 + 0.45 * fbm(S * 0.8 + seed, Y * 0.8)) * (0.85 + 0.3 * ((r * 17) % 1))); cc.r *= 0.66 + 0.6 * ripe; cc.g *= 1.25 - 0.5 * ripe; // turning in patches, the top first
+      
+      add(type, x, base + Y, y, [u[0] * c, s, u[2] * c, -u[0] * s, c, -u[2] * s, n[0], n[1], n[2]], [k, k, k], [cc.r, cc.g, cc.b]); ivy++; };
     if (!stage) for (const b of data.buildings) { const share = IVY[b.n]; if (!share || b.part) continue; const base = b.g - 223, near = cells.filter((c) => Math.hypot(c.cx - b.c[0], -c.cz - b.c[1]) < 90);
       facades(b).forEach((f, i) => {
         if (f.L < 5 || hash1((b.id | 0) + i * 31) > share) return; const holes = [];
@@ -184,16 +201,19 @@ export async function build(ctx) {
     const far = FAR[name].map((v) => v * near2), grid = new Map(), n = list.length, M = new Float32Array(n * 16), C = new Float32Array(n * 3);
     list.forEach((q, i) => { const [a, b, c] = q.sc, m = q.m9; M.set([m[0] * a, m[1] * a, m[2] * a, 0, m[3] * b, m[4] * b, m[5] * b, 0, m[6] * c, m[7] * c, m[8] * c, 0, q.x, q.h, -q.y, 1], i * 16); C.set(q.col, i * 3); const k = Math.floor(q.x / CELLS) * 4096 + Math.floor(-q.y / CELLS); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); });
     const cells = [...grid.entries()].map(([k, l]) => { let x = 0, z = 0; for (const i of l) { x += M[i * 16 + 12]; z += M[i * 16 + 14]; } x /= l.length; z /= l.length; let r = 0; for (const i of l) r = Math.max(r, Math.hypot(M[i * 16 + 12] - x, M[i * 16 + 14] - z)); return { x, z, r: r + 1.5, l: Int32Array.from(l) }; });
-    const lods = [0, 1, 2].map((l) => {
-      const a = l ? far[l - 1] : 0, b = far[l]; if (b <= a) return null; const g = MAKERS[name](lite && l < 2 ? l + (l === 0 ? 1 : 0) : l); if (!g) return null;
-      const fade = (d) => Math.min(d * 0.14, 14), mat = plantMaterial(atlas, new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b))), cap = Math.min(n, Math.ceil(l === 0 ? 420 : l === 1 ? 1600 : 7000)), im = new THREE.InstancedMesh(g, mat.m, cap);
-      im.name = `planting-${name}-${l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && (l === 0 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && ['cone', 'euonymus', 'hedge', 'yew', 'grass'].includes(name))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
+    const fade = (d) => Math.min(d * 0.14, 14), picture = far.length > 3 ? bakeFar(renderer, atlas, MAKERS[name](1), CUT) : null;
+    const lods = far.map((b, l) => {
+      const a = l ? far[l - 1] : 0; if (b <= a) return null; const g = l > 2 ? picture.card : MAKERS[name](lite && l === 0 ? 1 : l); if (!g) return null;
+      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(n, [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
+      im.name = `planting-${name}-${l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l === 0 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
       return { im, a: Math.max(0, a - (a ? fade(a) : 0) - 1.6), b: b + 1.6, cap, n: 0, tris: g.userData.tris };
     });
-    types.push({ name, M, C, cells, lods, far: far[2] || far[0], n });
+    types.push({ name, M, C, cells, lods, far: Math.max(...far), n });
   }
   const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy())), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
+  // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along
+  const WIDE = { round: 0.55, dome: 0.52, viburnum: 0.5, cone: 0.42 }; if (!stage) for (const [t, x, y, , k] of quad) if (WIDE[t]) { const r = WIDE[t] * k; if (data.roads.some((w) => w.p.some((q, i) => i && Math.hypot(q[0] - x, q[1] - y) < 150 && onSeg(x, y, w.p[i - 1], q) < w.w / 2 + r + 0.1))) continue; ctx.colliders.push({ o: Array.from({ length: 6 }, (_, i) => [x + r * Math.cos(i * 1.0472), y + r * Math.sin(i * 1.0472)]) }); }
 
   const last = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), lastLook = new THREE.Vector3();
   function fill(cam) {
@@ -223,6 +243,8 @@ export async function build(ctx) {
     for (const s of [3.6, 8.2]) { const w = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 0.1), new THREE.MeshStandardMaterial({ color: 0x11151a, roughness: 0.08 })), q = P(s, -0.02); w.position.set(q[0], base + 2.2, -q[1]); w.rotation.y = th; scene.add(w); }
     const schemes = new URLSearchParams(location.search).get('scheme')?.split(',') || ['mixed'], r = mulberry(5);
     schemes.forEach((sch, k) => { const a = P(1.6, k * 6), len = 8, D = (s) => { const e = Math.min(1, Math.min(s, len - s) / 1.1); return (2.1 + 0.13 * Math.sin(s * 0.62 + 2)) * (0.3 + 0.7 * Math.sqrt(Math.max(0, 1 - (1 - e) ** 2))); }, run = { a, u, n, len, D }; plan.beds.push(run);
+      const row = { shrubs: ['round', 'dome', 'viburnum', 'yew', 'ball'], rows: ['low', 'cone', 'euonymus', 'hydrangea', 'lavender'] }[sch]; // one of each, side by side
+      if (row) { row.forEach((t, i) => plan.plants.push([t, ...[0, 1].map((q) => a[q] + u[q] * (0.9 + i * 1.6) + n[q] * 1.0), th + 0.4 * i, 1, 1, -1, 0.1])); return; }
       plantRun(run, sch, r, (t, s, d, kk, o = {}) => plan.plants.push([t, a[0] + u[0] * s + n[0] * d, a[1] + u[1] * s + n[1] * d, th + (o.turn ?? (t === 'hedge' || t === 'pansy' || t === 'cover' ? 0 : r() * 6.283)), kk, o.long || 1, o.tint ?? -1, r()]), [false, true]); });
     return { f: { a: A, u, n, L: W, h: H }, base };
   }

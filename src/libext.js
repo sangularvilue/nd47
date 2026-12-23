@@ -4,6 +4,7 @@
 // Local frame: origin mid-face of the tower's south side at grade, +x east along the face, +y up, +z out (south).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry } from './geo.js';
 import { baseOf } from './terrain.js';
 import { limestone, patch } from './materials.js';
@@ -44,23 +45,31 @@ function ashlar(N) { // split-face roman-proportioned stone, long and thin; tile
   return { map: ctex(c), normalMap: normalFrom(h, 1.6) };
 }
 function granite(N, base, dark, light) { const rng = mulberry(5), [c, g] = cv(N, N); g.fillStyle = base; g.fillRect(0, 0, N, N); for (let i = 0; i < N * N / 7; i++) { g.fillStyle = rng() < 0.55 ? dark : light; const s = 1 + rng() * 2.2; g.fillRect(rng() * N, rng() * N, s, s); } return ctex(c); }
+function flamed(N, base) { // granite with a flamed face: angular grains of feldspar, quartz and mica a few millimetres across, each standing at its own height
+  const rng = mulberry(5), [c, g] = cv(N, N), [h, k] = cv(N, N), P = [['#a08b80', 0.30], ['#b7a79c', 0.22], ['#8b7a72', 0.22], ['#6d625d', 0.13], ['#3b3431', 0.13]]; g.fillStyle = base; g.fillRect(0, 0, N, N); k.fillStyle = '#808080'; k.fillRect(0, 0, N, N);
+  for (let i = 0; i < N * N / 7; i++) { let v = rng(), q = P[0][0], b = 0; for (const [t, w] of P) { q = t; if ((v -= w) <= 0) break; b++; } const x = rng() * N, y = rng() * N, r = (0.7 + rng() * rng() * 2.3) * N / 512, a = rng() * 6.28, z = (b === 4 ? 70 : 105 + rng() * 110) | 0; g.fillStyle = q; k.fillStyle = `rgb(${z},${z},${z})`;
+    for (const ox of x < r * 1.5 ? [0, N] : x > N - r * 1.5 ? [0, -N] : [0]) for (const oy of y < r * 1.5 ? [0, N] : y > N - r * 1.5 ? [0, -N] : [0]) for (const e of [g, k]) { e.beginPath(); for (let j = 0; j < 5; j++) { const t = a + j * 1.257; e.lineTo(x + ox + Math.cos(t) * r * (j & 1 ? 1.3 : 0.8), y + oy + Math.sin(t) * r); } e.fill(); } }
+  return { map: ctex(c), normalMap: normalFrom(h, 0.55) };
+}
 function pavers(N) { const rng = mulberry(9), [c, g] = cv(N, N), n = 16, w = N / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { g.fillStyle = `hsl(${25 + rng() * 8},${13 + rng() * 6}%,${55 + rng() * 7}%)`; g.fillRect(i * w, j * w, w - 1, w - 1); } return ctex(c); }
 
 export function buildLibraryExterior(data, scene, T) {
   const door = data.libDoor, tower = data.buildings.find((b) => b.id === 1185999646), base = data.buildings.find((b) => b.id === 16109833), F = libFrame(door), lite = T.lite;
   const root = new THREE.Group(); root.position.set(door.face[0], baseOf(base), -door.face[1]); root.rotation.y = F.a; scene.add(root);
   const S = slabs(lite ? 512 : 1024), A = ashlar(lite ? 512 : 1024), std = (o) => new THREE.MeshStandardMaterial(o);
-  const pinkG = granite(256, '#8d7d75', '#4d4441', '#b9aaa0'), darkG = granite(256, '#3d3532', '#231f1e', '#6a5c56');
+  const pinkG = flamed(lite ? 256 : 512, '#8d7d75'), darkG = granite(256, '#3d3532', '#231f1e', '#6a5c56');
   const M = {
     slab: limestone(std({ ...S, roughness: 0.82, color: 0xf2e6d2 })), rib: limestone(std({ color: 0xc9b083, roughness: 0.8 })), brick: std({ ...A, roughness: 0.95, color: 0xefdcc0, normalScale: new THREE.Vector2(1.2, 1.2) }),
-    cap: std({ color: 0xcbb48c, roughness: 0.8 }), dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: std({ color: 0xb09a74, roughness: 0.9 }), gran: std({ map: pinkG, roughness: 0.55 }), wallG: std({ map: darkG, roughness: 0.28 }),
-    glass: plainGlass(std({ color: 0x10161a, roughness: 0.05 }), 'lib', 0.2), roof: std({ color: 0x8b8880, roughness: 1 }), pave: std({ map: pavers(512), roughness: 0.92 }), hedge: std({ color: 0x3b5226, roughness: 1 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
-  }, G = Object.fromEntries(Object.keys(M).map((k) => [k, []]));
+    cap: std({ color: 0xcbb48c, roughness: 0.8 }), dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: std({ color: 0xb09a74, roughness: 0.9 }), gran: std({ ...pinkG, roughness: 0.62 }), wallG: std({ map: darkG, roughness: 0.28 }),
+    glass: plainGlass(std({ color: 0x10161a, roughness: 0.05 }), 'lib', 0.2), roof: std({ color: 0x8b8880, roughness: 1 }), pave: std({ map: pavers(512), roughness: 0.92 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
+  }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran;
   // box with uvs in metres / tile
-  const TILE = { slab: 9.6, brick: 4, gran: 0.9, wallG: 1.1, pave: 4.8 };
+  const TILE = { slab: 9.6, brick: 4, gran: 0.9, eased: 0.9, wallG: 1.1, pave: 4.8 };
+  const far = []; // plain boxes that stand in for the eased stone from 110 m
   const uvM = (g, t) => { const p = g.attributes.position, n = g.attributes.normal, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); u[i * 2] = (ay > 0.7 ? p.getX(i) : ax > az ? -p.getZ(i) * Math.sign(n.getX(i)) : p.getX(i) * Math.sign(n.getZ(i) || 1)) / t; u[i * 2 + 1] = (ay > 0.7 ? p.getZ(i) : p.getY(i)) / t; } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g; };
   const add = (k, g) => { g = g.index ? g.toNonIndexed() : g; G[k].push(uvM(g, TILE[k] || 2)); };
   const box = (k, x0, x1, y0, y1, z0, z1) => add(k, new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+  const arris = (k, x0, x1, y0, y1, z0, z1, r = 0.018) => { far.push(uvM(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).toNonIndexed(), TILE[k])); add(k, new RoundedBoxGeometry(x1 - x0, y1 - y0, z1 - z0, 1, r).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); }; // cut stone with its edges eased
   const face = (k, a, b, y0, y1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) return; add(k, new THREE.PlaneGeometry(L, y1 - y0).rotateY(Math.atan2(-(b[1] - a[1]), b[0] - a[0])).translate((a[0] + b[0]) / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2)); };
 
   // ---------- tower ----------
@@ -127,21 +136,22 @@ export function buildLibraryExterior(data, scene, T) {
     if (glazed) for (const y of entr ? [HD, 5.1] : [2.7]) { if (Math.abs(d[0]) > 0.5) box('dark', Math.min(a[0], b[0]), Math.max(a[0], b[0]), y, y + 0.14, a[1] - 0.04, a[1] + 0.07); else box('dark', a[0] - 0.07, a[0] + 0.07, y, y + 0.14, Math.min(a[1], b[1]), Math.max(a[1], b[1])); }
   }
   box('dark', -15, 15, MB - 1.75, MB - 0.02, -RECESS, 0.26); for (let x = -14.9; x < 14.9; x += 0.42) box('dark', x, x + 0.07, MB - 1.7, MB - 0.1, 0.25, 0.34); // black ribbed fascia under the mural
-  box('gran', -0.48, 0.48, 0, MB - 1.7, -0.75, 0.05); for (const x of [-7.2, 7.2]) box('gran', x - 0.3, x + 0.3, 0, MB - 1.7, -0.6, 0);
+  arris('eased', -0.48, 0.48, -0.05, MB - 1.7, -0.75, 0.05); for (const x of [-7.2, 7.2]) arris('eased', x - 0.3, x + 0.3, -0.05, MB - 1.7, -0.6, 0);
   for (const s of [-1, 1]) { const x = s < 0 ? -12 : 11; box('gran', Math.min(x, x - s * 0.02) - 0.01, Math.max(x, x - s * 0.02) + 0.01, SOFF, MB - 1.7, -RECESS, 0); }
-  for (const [x, z] of COLS) box('gran', x - 0.45, x + 0.45, 0, SOFF + 0.02, z - 0.45, z + 0.45);
+  for (const [x, z] of COLS) arris('eased', x - 0.45, x + 0.45, -0.05, SOFF + 0.02, z - 0.45, z + 0.45);
 
   // ---------- forecourt: brick paving, six raised beds (positions from lidar) ----------
   add('pave', new THREE.ShapeGeometry(shape([[-48.4, 26.8], [-27, 26.8], [-27, 34.2], [26, 34.2], [26, 26.8], [47.1, 26.8], [47.1, -68], [-48.4, -68]])).rotateX(-Math.PI / 2).translate(0, 0.07, 0));
   for (const x of [-11.6, -2.4, 2.0, 10.6]) box('gran', x - 0.22, x + 0.22, 0, 0.08, 0, 34.2); for (const z of [1.6, 9.9, 18.4, 27, 33.9]) box('gran', -11.8, 10.8, 0, 0.082, z - 0.22, z + 0.22);
-  const hr = mulberry(77);
+  const low = root.userData.lowHedges = [];                                                // clipped hedges round each bed: grown by extras/planting.js
   for (const [a, b, c, d] of beds) {
-    for (const [x0, x1, z0, z1] of [[a, b, c, c + 0.3], [a, b, d - 0.3, d], [a, a + 0.3, c + 0.3, d - 0.3], [b - 0.3, b, c + 0.3, d - 0.3]]) box('gran', x0, x1, 0, 0.55, z0, z1);
+    for (const [x0, x1, z0, z1] of [[a, b, c, c + 0.3], [a, b, d - 0.3, d], [a, a + 0.3, c + 0.3, d - 0.3], [b - 0.3, b, c + 0.3, d - 0.3]]) { // slabs about 1.8 m long on a mortar bed, joints left open 6 mm
+      const wide = x1 - x0 > z1 - z0, L = wide ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(L / 1.8)), e = 0.003; for (let i = 0; i < n; i++) { const p = L * i / n + (i ? e : 0), q = L * (i + 1) / n - (i < n - 1 ? e : 0); if (wide) arris('eased', x0 + p, x0 + q, -0.05, 0.55, z0, z1, 0.022); else arris('eased', x0, x1, -0.05, 0.55, z0 + p, z0 + q, 0.022); }
+      box('soil', x0 + 0.03, x1 - 0.03, 0, 0.515, z0 + 0.03, z1 - 0.03); }
     box('soil', a + 0.3, b - 0.3, 0.1, 0.48, c + 0.3, d - 0.3);
-    const lump = (x0, x1, z0, z1) => { const g = new THREE.BoxGeometry(x1 - x0, 0.5, z1 - z0, Math.ceil((x1 - x0) / 0.14), 4, Math.ceil((z1 - z0) / 0.14)), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = Math.sin(p.getX(i) * 91.7 + p.getY(i) * 57.1 + p.getZ(i) * 37.3) * 0.045, r = Math.cos(p.getX(i) * 43.1 + p.getZ(i) * 71.9 + p.getY(i) * 23) * 0.045; p.setXYZ(i, p.getX(i) + q, p.getY(i) + r, p.getZ(i) + q * r * 14); } const f = g.toNonIndexed(); f.computeVertexNormals(); add('hedge', f.translate((x0 + x1) / 2, 0.7, (z0 + z1) / 2)); };
-    lump(a + 0.4, b - 0.4, c + 0.4, c + 0.95); lump(a + 0.4, b - 0.4, d - 0.95, d - 0.4); lump(a + 0.4, a + 0.95, c + 0.95, d - 0.95); lump(b - 0.95, b - 0.4, c + 0.95, d - 0.95); void hr;
+    low.push([a + 0.4, b - 0.4, c + 0.4, c + 0.95], [a + 0.4, b - 0.4, d - 0.95, d - 0.4], [a + 0.4, a + 0.95, c + 0.95, d - 0.95], [b - 0.95, b - 0.4, c + 0.95, d - 0.95]);
   }
-  for (const k in G) if (G[k].length) { const m = new THREE.Mesh(mergeGeometries(G[k].map((g) => { for (const q of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(q)) g.deleteAttribute(q); return g; })), M[k]); m.castShadow = !['pave', 'soil', 'soffit'].includes(k); m.receiveShadow = true; m.name = 'libext-' + k; root.add(m); }
+  for (const k in G) if (G[k].length) { const m = new THREE.Mesh(mergeGeometries(G[k].map((g) => { for (const q of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(q)) g.deleteAttribute(q); return g; })), M[k]); m.castShadow = !['pave', 'soil', 'soffit'].includes(k); m.receiveShadow = true; m.name = 'libext-' + k; if (k === 'eased') { const l = new THREE.LOD(), f = new THREE.Mesh(mergeGeometries(far), M.gran); f.castShadow = f.receiveShadow = true; l.addLevel(m, 0); l.addLevel(f, 110); root.add(l); } else root.add(m); }
 
   // lettering on the west wing, top right
   { const [c, g] = cv(2048, 256); g.fillStyle = '#2a221b'; g.font = '600 104px "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.letterSpacing = '6px'; g.fillText('REV. THEODORE M. HESBURGH, C.S.C.', 2036, 70); g.fillText('LIBRARY', 2036, 190); const t = ctex(c); const m = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 1.7), std({ map: t, transparent: true, roughness: 0.5, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(-12 - 0.9 - 6.8, 9.35, 26.93); root.add(m); }
