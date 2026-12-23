@@ -17,13 +17,13 @@ export class AtmosphereEffect extends Effect {
         float dist = w / max(-dv.z, 1e-3), on = step(1e-6, uDensity);
         // haze takes the colour of the low sky in the same direction: gold toward the sun, blue-grey away from it
         float az = atan(dir.x, dir.z) / 6.2831853; vec3 low = texture2D(uLut, vec2(az, 0.21)).rgb; low /= 1.0 + 0.9 * dot(low, vec3(0.3333));
-        float mu = dot(dir, uSun); vec3 c = inputColor.rgb, haze = mix(low, vec3(dot(low, vec3(0.3333))), 0.25);
+        float mu = dot(dir, uSun); vec3 c = inputColor.rgb, haze = mix(low, vec3(dot(low, vec3(0.3333))), 0.25) * 0.75;
         if (rawD > 0.99999) c = mix(c, haze, 0.9 * exp(-max(dir.y, 0.0) * 16.0) * on); // land and sky meet without a line
         else {
           // integral of d0·exp(−(y−g)/H) along the ray
           float h0 = uCamPos.y - uGround, dy = dir.y * dist, e0 = exp(-h0 / uFalloff);
           float od = abs(dy) > 0.01 ? uDensity * uFalloff * e0 * (1.0 - exp(-dy / uFalloff)) / dir.y : uDensity * e0 * dist;
-          od += (dist * 0.00012 + pow(dist / 4600.0, 2.0)) * on; // aerosol, and the far country dissolves completely
+          od += (dist * 0.00009 + pow(dist / 4600.0, 2.0)) * on; // aerosol, and the far country dissolves completely
           c = mix(c, haze, 1.0 - exp(-max(od, 0.0)));
         }
         if (uShafts > 0.0) {

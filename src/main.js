@@ -3,6 +3,7 @@ import { CSM } from 'three/addons/csm/CSM.js';
 import { makeSky, SUN } from './sky.js';
 import { installSoftShadows, cascadeOptions, SunShadows } from './shadows.js';
 import { Governor } from './governor.js';
+import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
 import { finalize, G } from './materials.js';
 import { buildGrass } from './grass.js';
@@ -12,6 +13,7 @@ import { Terrain, TER } from './terrain.js';
 import { isTouch, setupTouch } from './touch.js';
 import { GoogleReference } from './googletiles.js';
 import { loadScans } from './scans.js';
+import { loadMasonry, captureSurroundings } from './masonry.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { buildEzTrees } from './eztrees.js';
@@ -21,12 +23,21 @@ import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
 import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
-import { prepareGodQuad, buildGodQuad } from './godquad.js';
+import { prepareGodQuad, buildGodQuad, inGQ, gqPaved } from './godquad.js';
 import { buildPeople } from './people.js';
+import { loadCars } from './cars.js';
+import { loadGear } from './gear.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
 import { buildExtras } from './extras.js';
+import { createEngine } from './engine.js';
+import { wireCampus } from './engine/campus.js';
+import { poseSeat } from './engine/pose.js';
+import { FollowCamera, FlyCamera, Look, Posts } from './camera.js';
+import { Director, Dissolve, SHOTS } from './cinema.js';
+import { PhotoMode } from './photo.js';
+import { makeAudio, Feet } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loadmsg').textContent = t; };
@@ -67,9 +78,8 @@ const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.deg
 const skyObj = makeSky(scene, renderer, sunDir, { clouds: LITE ? 'assets/tex/512/clouds.webp' : 'assets/tex/clouds.webp' }); // also sets scene.environment
 scene.fog = null; // atmosphere is a depth-based post effect (src/atmosphere.js)
 // One strong warm sun, cool skylight from the environment map, and a little bounce off the lawns
-const OUTDOORS = { env: 1.0, hemi: 0.30, sky: new THREE.Color(0xa9bfe0), ground: new THREE.Color(0x6e5a38), exposure: 2.9, density: 0.00020 };
 installSoftShadows(sunDir, quality, LITE);
-const csm = new CSM({ ...cascadeOptions(quality, LITE), parent: scene, camera, lightDirection: sunDir.clone().negate(), lightIntensity: SUN.intensity });
+const csm = new CSM({ ...cascadeOptions(quality, LITE), parent: scene, camera, lightDirection: sunDir.clone().negate(), lightIntensity: SUN.direct });
 csm.fade = true;
 for (const l of csm.lights) l.color.copy(SUN.color);
 const shadows = new SunShadows(csm, camera);
@@ -77,12 +87,16 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, OUTDOORS.hemi); scene
 
 // --- state
 const keys = new Set();
-let mode = 'title'; // title | play | drone | map
-let yaw = 0, pitch = 0.18, camDist = 4.6;
+let mode = 'title'; // title | play | drone | map | photo
+let yaw = 0, pitch = 0.05, camDist = 4.2;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const follow = new FollowCamera({ reduced: calm }), fly = new FlyCamera(), look = new Look(), feet = new Feet(), dissolve = new Dissolve(renderer.domElement, calm);
+let director, photo, audio, camCollider, posts;
+const redraw = () => post.composer.render(0);
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
 const drone = new THREE.Vector3(), droneRot = { yaw: 0, pitch: -0.3 };
-let world, L, people, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [], extras = null;
+let world, L, people, props, hud, collider, grass, undergrowth, leaves, ezTrees, lib, gq, windows, worldObjs = [], footPts = [], extras = null, engine = null, campus = null, pace = 0, inT = 0;
 // Start points: [label, [x, y] near, [x, y] to face]. Each snaps to the nearest walkway.
 const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
@@ -101,15 +115,15 @@ const SPAWNS = () => [
   ['Moreau Seminary', [-250, 640], [-150, 540]],
 ];
 function spawnAt(i) {
-  player.level = null;
+  player.level = null; player.z = undefined;
   const [, near, face] = SPAWNS()[i];
   let best = near, bd = 1e9;
   for (const p of footPts) { const d = (p[0] - near[0]) ** 2 + (p[1] - near[1]) ** 2; if (d < bd) { bd = d; best = p; } }
   [player.x, player.y] = collider.resolve(best[0], best[1], 0.5);
   const fx = face[0] - player.x, fy = face[1] - player.y, l = Math.hypot(fx, fy) || 1;
-  yaw = Math.atan2(-fx / l, fy / l); pitch = 0.12;
+  yaw = Math.atan2(-fx / l, fy / l); pitch = 0.05;
   player.h = Math.atan2(fx, -fy); player.speed = 0;
-  flash(SPAWNS()[i][0]);
+  flash(...SPAWNS()[i][0].split(' · ')); follow.ready = false;
 }
 // Google Photorealistic 3D Tiles reference (G cycles off → Google only → both; key entered in the Reference panel)
 const gref = new GoogleReference(scene, camera, renderer);
@@ -120,8 +134,8 @@ function setRefMode(m) {
   gref.mode = m;
   for (const o of worldObjs) o.visible = m !== 'google';
   if (gref.tiles) gref.tiles.group.visible = m !== 'off';
-  $('refTag').textContent = m === 'off' ? '' : m === 'google' ? 'REFERENCE: GOOGLE 3D TILES' : 'REFERENCE: GOOGLE + NDGAME OVERLAY';
-  flash(m === 'off' ? 'REFERENCE OFF' : m === 'google' ? 'GOOGLE 3D TILES' : 'OVERLAY: GOOGLE + OURS');
+  $('refTag').textContent = m === 'off' ? '' : m === 'google' ? 'Reference: Google 3D Tiles' : 'Reference: Google with ours overlaid';
+  flash(m === 'off' ? 'Reference off' : m === 'google' ? 'Google 3D Tiles' : 'Google and ours overlaid');
 }
 function openRefPanel() { $('refKey').value = gref.key; $('refPanel').classList.remove('hidden'); document.exitPointerLock?.(); }
 $('refSave').addEventListener('click', () => { gref.setKey($('refKey').value.trim()); $('refPanel').classList.add('hidden'); if (gref.key) setRefMode('google'); });
@@ -142,9 +156,9 @@ async function init() {
   const data = await (await fetch('data/campus.json')).json();
   await prepareGodQuad(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
-  T.lite = LITE;
+  T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife; T.ground2 = await loadGround(renderer, LITE);
+  T.wordOfLife = T.scan.wordOfLife; await loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE); T.ground2 = await loadGround(renderer, LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
@@ -173,10 +187,20 @@ async function init() {
   status('Dressing the crowd (Rocketbox avatars)…'); await tick();
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
   status('Filling the lots for kickoff…'); await tick();
-  people = buildPeople(data, world, L, scene, kit, quality === 'ultra' ? { near: 140, nearR: 60, farTris: 1100 } : quality === 'high' ? (LITE ? { lite: true, near: 40, nearR: 35, farTris: 450, farMax: 2500, density: 0.45 } : { near: 90, nearR: 45, farTris: 800 }) : { near: 40, nearR: 30, farTris: 400 });
+  const [carKit, gear] = await Promise.all([loadCars(LITE), loadGear().catch((e) => { console.warn(e); return null; })]);
+  footPts = [];
+  for (const r of data.roads) if (r.f && r.w >= 2) for (let i = 0; i + 1 < r.p.length; i++) {
+    const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
+    for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
+  }
+  const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]); // arrival points stay clear
+  people = buildPeople(data, world, L, scene, kit, LITE
+    ? { keep, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+    : { keep, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
+      crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();
-  buildProps(data, scene);
+  props = buildProps(data, scene, gear, { lite: LITE, quality });
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
   for (const b of data.beds || []) world.maps.bed(b);
   grass = quality === 'low' ? null : buildGrass(scene, world.maps, LITE ? 'lite' : quality); if (grass) world.mirrorHide.push(grass.mesh);
@@ -184,108 +208,144 @@ async function init() {
   status('Opening Hesburgh Library…'); await tick();
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
-  const outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
+  engine = createEngine({ base: baseY, walls: (lv) => (lv == null ? collider : lib && (lv === player.level ? lib.ensure(lv) : lib.levels[lv])?.collider) });
+  engine.onPrompt = (t) => { $('prompt').classList.toggle('hidden', !t); if (t) $('prompt').lastChild.textContent = ' ' + t; }; engine.onGait = (P, v) => people.crowd?.gait?.(P, v);
+  if (isTouch) $('prompt').querySelector('kbd')?.remove();
+  campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
+  let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
-  extras = await buildExtras({ scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false }, null, (n) => status('Dressing the campus: ' + n + '…'));
+  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false }, null, (n) => status('Dressing the campus: ' + n + '…'));
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
-  collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
+  const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
+  // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
+  const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
+  const low = new Set([...(lib ? lib.outdoorColliders : []), ...world.colliders.filter((c) => c.n === '' || c.n === 'bench'), ...extras.ctx.colliders.filter((c) => c.low || (c.o && size(c) < 2.6) || (c.segs && c.segs.length <= 2))]);
+  camCollider = new Collider(engine.cutWalls(whole.filter((c) => !low.has(c))));
+  posts = new Posts(data.trees.map((t) => [t[0], t[1], 0.1 + 0.16 * t[2]]));
+  audio = makeAudio({ data, L, ground: TER.h.bind(TER), lite: LITE, paved: (x, y) => inGQ(x, y) && gqPaved(x, y) > 0 }); soundUi();
   hud = buildHud(data, L);
   $('mapClose').addEventListener('click', () => setMode(prevMode || 'play'));
   hud.mapInput((x, y) => {
-    if (prevMode === 'drone') { setMode('drone'); drone.set(x, TER.h(x, y) + 60, -y + 90); droneRot.yaw = 0; droneRot.pitch = -0.5; }
+    look.clear(); cut(0.8);
+    if (prevMode === 'drone') { setMode('drone'); fly.stop(); drone.set(x, TER.h(x, y) + 60, -y + 90); droneRot.yaw = 0; droneRot.pitch = -0.5; }
     else {
       // inside a building or on the water? Take the nearest walk instead
       let to = [x, y];
       if (data.buildings.some((b) => inPoly(to, b.o, b.hl)) || world.waterPolys.some((w) => inPoly(to, w.o, w.hl))) { let bd = 1e9; for (const p of footPts) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; to = p; } } }
-      player.level = null; [player.x, player.y] = collider.resolve(to[0], to[1], 0.5); player.speed = 0; setMode('play'); }
+      player.level = null; player.z = undefined; [player.x, player.y] = collider.resolve(to[0], to[1], 0.5); player.speed = 0; follow.ready = false; setMode('play'); }
     flash(hud.nameAt(x, y) || 'On foot');
   });
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
   finalize(scene, csm); await skyObj.ready;
+  if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, groundY: TER.h(25, -300) });
   renderer.compile(scene, camera);
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
-  footPts = [];
-  for (const r of data.roads) if (r.f && r.w >= 2) for (let i = 0; i + 1 < r.p.length; i++) {
-    const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
-    for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
-  }
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
-  for (const b of $('spawns').querySelectorAll('button')) b.addEventListener('click', () => { spawnAt(+b.dataset.i); setMode('play'); try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
+  for (const b of $('spawns').querySelectorAll('button')) b.addEventListener('click', () => { cut(1.4); spawnAt(+b.dataset.i); arrive(); });
+  director = new Director({ shots: SHOTS(L), camera, ground: TER.h.bind(TER), dissolve, render: redraw, caption: $('shotCap'), reduced: calm });
+  photo = new PhotoMode({ camera, renderer, lite: LITE, render: redraw, resize: () => { renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight); }, onExit: () => setMode(photoFrom), place: () => hud.nameAt(camera.position.x, -camera.position.z), credit: () => (gref.mode === 'off' ? '' : 'Google · ' + gref.attributions()) });
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { titleT = t; }, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
   requestAnimationFrame(loop);
 }
 
 // --- input
 addEventListener('keydown', (e) => {
   keys.add(e.code);
+  if (mode === 'photo') { photo.key(e.code); if (e.code === 'KeyP' || e.code === 'Escape') setMode(photoFrom); if (e.code === 'KeyN') $('mute').click(); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') e.preventDefault(); return; }
+  if (mode === 'title') { if (e.code === 'Enter' && document.activeElement === document.body) $('start').click(); if (e.code === 'Escape') panel(null); if (e.code !== 'KeyK' && e.code !== 'KeyO' && e.code !== 'KeyN') return; }
   if (e.code === 'KeyF' && (mode === 'play' || mode === 'drone')) setMode(mode === 'play' ? 'drone' : 'play');
   if (e.code === 'KeyM' && (mode === 'play' || mode === 'drone' || mode === 'map')) setMode(mode === 'map' ? (prevMode || 'play') : 'map');
   if (e.code === 'Tab') { e.preventDefault(); $('mission').classList.toggle('open'); }
   if (/Digit[1-9]/.test(e.code) && mode !== 'title') tour(+e.code.slice(5));
   if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.code === 'KeyP' && (mode === 'play' || mode === 'drone')) setMode('photo');
+  if (e.code === 'KeyN') $('mute').click();
   if (e.code === 'KeyG' && mode !== 'title') setRefMode(REF_MODES[(REF_MODES.indexOf(gref.mode) + 1) % REF_MODES.length]);
   if (e.code === 'KeyK') openRefPanel();
-  if (e.code === 'KeyE' && !$('prompt').classList.contains('hidden')) openElevator();
+  if (e.code === 'KeyE' && mode === 'play' && !e.repeat) engine?.use(player);
   if (e.code === 'KeyO') setQuality(QUALITIES[(QUALITIES.indexOf(quality) + 1) % QUALITIES.length]);
 });
-addEventListener('keyup', (e) => keys.delete(e.code));
-renderer.domElement.addEventListener('click', () => { if (mode === 'play' || mode === 'drone') try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
+addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+renderer.domElement.addEventListener('click', () => { if (mode === 'title') { director?.next(); panel(null); } if (mode === 'play' || mode === 'drone') try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
+let lockT = 0; document.addEventListener('pointerlockchange', () => { lockT = performance.now(); });
 addEventListener('mousemove', (e) => {
+  if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400 || performance.now() - lockT < 60) return; // browsers report one wild jump as the pointer locks
   if (document.pointerLockElement !== renderer.domElement && !(e.buttons & 1)) return; // drag-to-look fallback
-  if (mode === 'play') { yaw -= e.movementX * 0.0025; pitch = THREE.MathUtils.clamp(pitch + e.movementY * 0.0022, -0.5, 1.1); }
-  if (mode === 'drone') { droneRot.yaw -= e.movementX * 0.0025; droneRot.pitch = THREE.MathUtils.clamp(droneRot.pitch - e.movementY * 0.0022, -1.5, 1.4); }
+  if (mode === 'play' || mode === 'drone' || mode === 'photo') look.add(e.movementX * 0.0025 * lens(), e.movementY * 0.0022 * lens());
 });
 const touch = setupTouch({
   onLook: (dx, dy) => {
-    if (mode === 'play') { yaw -= dx * 0.005; pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, -0.5, 1.1); }
-    if (mode === 'drone') { droneRot.yaw -= dx * 0.005; droneRot.pitch = THREE.MathUtils.clamp(droneRot.pitch - dy * 0.004, -1.5, 1.4); }
+    if (mode === 'play' || mode === 'drone' || mode === 'photo') look.add(dx * 0.005 * lens(), dy * 0.004 * lens());
   },
   onButton: (a) => {
     if (a === 'drone' && (mode === 'play' || mode === 'drone')) setMode(mode === 'play' ? 'drone' : 'play');
     if (a === 'map') setMode(mode === 'map' ? (prevMode || 'play') : 'map');
+    if (a === 'photo') setMode(mode === 'photo' ? photoFrom : 'photo');
     if (a === 'tour') { tourIdx = (tourIdx % VIEWS().length) + 1; tour(tourIdx); }
     if (a === 'obj') $('mission').classList.toggle('open');
   },
 });
 let tourIdx = 0;
-if (isTouch) $('mission').classList.remove('open');
-addEventListener('wheel', (e) => { camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.004, 2.2, 14); });
-$('start').addEventListener('click', () => { setMode('play'); try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
-$('startDrone').addEventListener('click', () => { drone.set(-150, 180, 420); droneRot.yaw = -0.3; droneRot.pitch = -0.35; setMode('drone'); try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} });
+// a long lens turns slower, as it should
+function lens() { return mode === 'play' ? 1 : Math.min(1, camera.fov / 50); }
+addEventListener('wheel', (e) => { if (mode === 'photo') { photo.zoom(e.deltaY); return; } if (mode === 'play') camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.004, 2.2, 14); });
+const lock = () => { if (!isTouch) try { renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); } catch (e) {} };
+// dissolve from what is on screen now; call it before moving the camera
+function cut(sec) { if (post && mode !== 'map') dissolve.take(redraw, sec, 1.015); }
+function arrive() { setMode('play'); follow.arrive(); lock(); }
+$('start').addEventListener('click', () => { cut(1.4); arrive(); flash('Main Quad', 'South of the Golden Dome'); });
+$('startDrone').addEventListener('click', () => { cut(1.4); setMode('drone'); fly.stop(); drone.set(-150, 180, 420); droneRot.yaw = -0.3; droneRot.pitch = -0.35; camera.fov = 50; camera.updateProjectionMatrix(); lock(); });
+// title panels: one open at a time
+function panel(id) { for (const b of document.querySelectorAll('#title [data-panel]')) { const on = b.dataset.panel === id && b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); $(b.dataset.panel).classList.toggle('hidden', !on); } }
+for (const b of document.querySelectorAll('#title [data-panel]')) b.addEventListener('click', () => panel(b.dataset.panel));
+$('openCredits').addEventListener('click', () => { document.exitPointerLock?.(); $('credits').classList.remove('hidden'); $('crClose').focus(); });
+$('crClose').addEventListener('click', () => $('credits').classList.add('hidden'));
+$('credits').addEventListener('click', (e) => { if (e.target.id === 'credits') $('credits').classList.add('hidden'); });
+addEventListener('keydown', (e) => { if (e.code === 'Escape') for (const id of ['credits', 'refPanel', 'elev']) $(id).classList.add('hidden'); });
+// sound starts with the first gesture anywhere, never before
+function soundUi() {
+  const show = () => { $('sound').classList.toggle('muted', audio.muted || audio.volume === 0); $('mute').setAttribute('aria-pressed', !audio.muted); $('vol').value = Math.round(audio.volume * 100); };
+  const wake = () => { audio.start(); if (audio.running) for (const t of ['pointerup', 'keydown', 'touchend']) removeEventListener(t, wake, true); };
+  for (const t of ['pointerup', 'keydown', 'touchend']) addEventListener(t, wake, true);
+  $('mute').addEventListener('click', () => { audio.setMuted(!audio.muted); show(); $('mute').blur(); }); $('vol').addEventListener('input', (e) => { audio.setVolume(e.target.value / 100); show(); }); $('vol').addEventListener('change', () => $('vol').blur()); show();
+}
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyResolution(); sizeMaps(); });
 // Runtime quality switch: AO, grass and resolution (cascade count is fixed at load)
 function setQuality(q) {
   quality = q; governor.restart(); applyResolution();
   if (post.ao) { post.setAO(q !== 'low'); post.ao.configuration.halfRes = q !== 'ultra'; }
   if (grass) grass.mesh.visible = q !== 'low';
-  flash('QUALITY: ' + q.toUpperCase());
+  flash('Graphics: ' + q);
 }
 function sizeMaps() { const b = $('bigmap'), k = Math.min(2, devicePixelRatio || 1); b.width = innerWidth * k; b.height = innerHeight * k; if (mode === 'map') hud?.drawBig(); }
 sizeMaps();
 
-let prevMode = null;
+let prevMode = null, photoFrom = 'play';
 function setMode(m) {
   if (m === 'map') prevMode = mode;
-  if (m === 'drone' && mode === 'play') { camera.getWorldPosition(drone); const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); droneRot.yaw = e.y; droneRot.pitch = e.x; }
+  if (mode === 'photo' && m !== 'photo') { photo.clean(false); if (m !== 'title') { camera.fov = photo.back; camera.updateProjectionMatrix(); } }
+  if (m === 'photo') { photoFrom = mode; document.exitPointerLock?.(); keys.clear(); photo.enter(); }
+  look.clear(); if (m !== mode) fly.stop();
+  if ((m === 'drone' && mode === 'play') || (m === 'photo' && mode !== 'drone')) { camera.getWorldPosition(drone); const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); droneRot.yaw = e.y; droneRot.pitch = e.x; if (m === 'drone' && camera.aspect >= 1) { camera.fov = 50; camera.updateProjectionMatrix(); } }
+  if (m === 'play' && mode !== 'map') follow.ready = false;
   mode = m;
   document.body.classList.toggle('cine', m === 'title');
   if (m !== 'title') $('fader').style.opacity = '0';
-  if (m === 'play') camSmooth.copy(camera.position);
   document.body.classList.toggle('playing', m !== 'title');
-  document.body.classList.toggle('drone', m === 'drone');
+  document.body.classList.toggle('drone', m === 'drone' || m === 'photo'); document.body.classList.toggle('photo', m === 'photo');
   $('title').classList.toggle('hidden', m !== 'title');
   $('hud').classList.toggle('hidden', m === 'title');
   $('bigmapWrap').classList.toggle('hidden', m !== 'map');
-  $('modeTag').textContent = m === 'drone' ? 'DRONE CAMERA — WASD / Space / Ctrl · Shift = fast · F = return to agent' : m === 'play' ? '' : '';
+  $('modeTag').textContent = m === 'drone' ? 'Drone camera. Space up, Ctrl down, Shift faster, F to return' : '';
   if (m === 'map') { document.exitPointerLock?.(); const p = prevMode === 'drone' ? [drone.x, -drone.z, droneRot.yaw] : [player.x, player.y, yaw]; if (hud.view.s) [hud.view.x, hud.view.y] = p; hud.drawBig(...p); }
 }
 // cinematic viewpoints (keys 1–9)
@@ -299,111 +359,102 @@ const VIEWS = () => [
   ['Library Quad — DOE facility', [L.doe.x + 30, 50, L.doe.y - 90], [L.doe.x, 5, L.doe.y]],
   ['South Quad', [-360, 42, -300], [-60, 4, -330]],
 ];
-function setView(p, t) { p = [p[0], p[1] + TER.h(p[0], p[2]), p[2]]; t = [t[0], t[1] + TER.h(t[0], t[2]), t[2]]; drone.set(p[0], p[1], -p[2]); const d = new THREE.Vector3(t[0] - p[0], t[1] - p[1], -(t[2] - p[2])); droneRot.yaw = Math.atan2(-d.x, -d.z); droneRot.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
-function tour(n) { const v = VIEWS()[n - 1]; if (!v) return; if (mode !== 'drone') setMode('drone'); setView(v[1], v[2]); flash(v[0]); camera.fov = 45; camera.updateProjectionMatrix(); }
-function flash(t) { const e = $('loc'); e.textContent = t.toUpperCase(); e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); }
+function setView(p, t) { fly.stop(); look.clear(); p = [p[0], p[1] + TER.h(p[0], p[2]), p[2]]; t = [t[0], t[1] + TER.h(t[0], t[2]), t[2]]; drone.set(p[0], p[1], -p[2]); const d = new THREE.Vector3(t[0] - p[0], t[1] - p[1], -(t[2] - p[2])); droneRot.yaw = Math.atan2(-d.x, -d.z); droneRot.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
+function tour(n) { const v = VIEWS()[n - 1]; if (!v) return; cut(0.9); if (mode !== 'drone') setMode('drone'); setView(v[1], v[2]); flash(v[0]); camera.fov = 45; camera.updateProjectionMatrix(); }
+function flash(t, sub = '') { if (hud) hud.card(t, sub); }
 
 // --- loop
 const clock = new THREE.Clock();
-let titleT = 0, fpsT = 0, frames = 0;
-const camSmooth = new THREE.Vector3();
-// Title sequence: [from, to, lookAt, fov] in plan coords [x, height above ground, y]
-const SHOTS = () => [
-  [[L.dome.x + 14, 7, L.dome.y - 200], [L.dome.x + 6, 11, L.dome.y - 150], [L.dome.x, 44, L.dome.y], 36],
-  [[L.mural.x - 14, 2.5, L.mural.y - 170], [L.mural.x - 6, 3.5, L.mural.y - 125], [L.mural.x, 34, L.mural.y], 38],
-  [[-760, 12, -60], [-690, 13, -30], [L.dome.x, 34, L.dome.y], 30],
-  [[L.stadium.x - 330, 95, L.stadium.y - 160], [L.stadium.x - 250, 80, L.stadium.y - 280], [L.stadium.x, 5, L.stadium.y], 34],
-  [[L.basilica.x - 75, 4, L.basilica.y + 25], [L.basilica.x - 60, 6, L.basilica.y + 5], [L.basilica.x, 48, L.basilica.y], 40],
-  [[L.grotto.x - 18, 2.2, L.grotto.y + 6], [L.grotto.x - 12, 2.2, L.grotto.y + 3], [L.grotto.x, 2.8, L.grotto.y], 42],
-];
-const tmpV = new THREE.Vector3();
+let fpsT = 0, frames = 0, squint = 0;
+const tmpV = new THREE.Vector3(), tmpE = new THREE.Euler();
+const camEnv = {
+  ray: (a, b, c, d) => { let t = walls().raycast(a, b, c, d); if (player.level === 1) t = Math.min(t, camCollider.raycast(a, b, c, d)); return Math.min(t, doorRay(a, b, c, d)); }, // on the library's ground floor the boom may reach out through the doors
+  push: (x, y, r) => walls().resolve(x, y, r), ground: (x, y) => baseY(x, y, player.level), ceil: null, posts: null };
+const walls = () => (player.level != null && lib ? activeCollider() : camCollider), rig = { x: 0, y: 0, h: 0, yaw: 0, pitch: 0, dist: 4, speed: 0, aspect: 1 };
+// a leaf that has swung shut (or is still in the way) stops the boom like a wall; a revolving door always does once you are through it
+function doorRay(x0, y0, x1, y1) {
+  let t = 1; const dx = x1 - x0, dy = y1 - y0, cross = (ax, ay, bx, by) => { const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return; const q = ((ax - x0) * ey - (ay - y0) * ex) / den, u = ((ax - x0) * dy - (ay - y0) * dx) / den; if (q >= 0 && q < t && u >= 0 && u <= 1) t = q; };
+  for (const d of engine.doors.live) { if (d.gone || !d.on(player.level) || Math.abs(d.x - x0) + Math.abs(d.y - y0) > 24) continue;
+    if (d.type === 'revolving') { if (Math.hypot(d.x - x0, d.y - y0) > d.R) cross(d.x - d.tx * d.hw, d.y - d.ty * d.hw, d.x + d.tx * d.hw, d.y + d.ty * d.hw); }
+    else for (const l of d.leaves) cross(l.seg[0], l.seg[1], l.seg[2], l.seg[3]); }
+  return t;
+}
+const flyFloor = (x, y) => TER.h(x, y) + (mode === 'photo' ? 0.35 : 1.5);
 function loop(now) {
   requestAnimationFrame(loop);
   governor.frame(now);
-  const dt = Math.min(0.1, clock.getDelta());
+  const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
+  dissolve.frame(raw * 1000);
+  const [lx, ly] = look.take(dt);
   if (mode === 'title') {
-    titleT += dt;
-    const shots = SHOTS(), DUR = 9, i = Math.floor(titleT / DUR) % shots.length, k = (titleT % DUR) / DUR;
-    const [from, to, look, fov] = shots[i];
-    const e = k * k * (3 - 2 * k) * 0.85 + k * 0.15;
-    const lerp3 = (a, b) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
-    const p = lerp3(from, to);
-    camera.position.set(p[0], p[1] + TER.h(p[0], p[2]), -p[2]);
-    camera.lookAt(look[0], look[1] + TER.h(look[0], look[2]), -look[2]);
-    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
-    const fade = Math.min(1, Math.min(k, 1 - k) * DUR / 0.9);
-    $('fader').style.opacity = String(1 - fade);
+    director.update(dt);
   } else if (mode === 'play' || mode === 'map') {
+    yaw -= lx; pitch = THREE.MathUtils.clamp(pitch + ly, -0.7, 1.1);
     if (mode === 'play') movePlayer(dt);
-    // third-person camera over the right shoulder
-    const gy = groundY();
-    const tgt = new THREE.Vector3(player.x, gy + 1.62, -player.y);
-    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-    let want = tgt.clone().addScaledVector(dir, camDist).addScaledVector(right, 0.55);
-    if (player.level != null && lib) {
-      // indoors: pull the camera in front of walls and under the ceiling
-      const hit = activeCollider().raycast(player.x, player.y, want.x, -want.z);
-      if (hit < 1) want = tgt.clone().lerp(want, Math.max(0.12, hit - 0.08));
-      want.y = Math.min(want.y, lib.ceilY(player.level) - 0.25);
-      want.y = Math.max(want.y, gy + 0.4);
-    } else want.y = Math.max(TER.h(want.x, -want.z) + 0.5, want.y);
-    camSmooth.lerp(want, 1 - Math.exp(-dt * 10)); // damped follow
-    camera.position.copy(camSmooth);
-    camera.lookAt(tgt.x + right.x * 0.55, tgt.y, tgt.z + right.z * 0.55);
-    if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
-  } else if (mode === 'drone') {
-    const f = new THREE.Vector3(-Math.sin(droneRot.yaw) * Math.cos(droneRot.pitch), Math.sin(droneRot.pitch), -Math.cos(droneRot.yaw) * Math.cos(droneRot.pitch));
-    const r = new THREE.Vector3(Math.cos(droneRot.yaw), 0, -Math.sin(droneRot.yaw));
-    const sp = (keys.has('ShiftLeft') || touch.run ? 180 : 45) * dt;
-    if (touch.x || touch.y) { drone.addScaledVector(f, touch.y * sp); drone.addScaledVector(r, touch.x * sp); }
-    drone.y += touch.up * sp;
-    if (keys.has('KeyW')) drone.addScaledVector(f, sp); if (keys.has('KeyS')) drone.addScaledVector(f, -sp);
-    if (keys.has('KeyD')) drone.addScaledVector(r, sp); if (keys.has('KeyA')) drone.addScaledVector(r, -sp);
-    if (keys.has('Space') || keys.has('KeyE')) drone.y += sp; if (keys.has('ControlLeft') || keys.has('KeyQ')) drone.y -= sp;
-    drone.y = Math.max(TER.h(drone.x, -drone.z) + 1.5, drone.y);
-    camera.position.copy(drone); camera.lookAt(tmpV.copy(drone).add(f));
+    const inside = player.level != null && lib; camEnv.ceil = inside ? lib.ceilY(player.level) : room()?.ceilY?.(player.x, player.y) ?? null; camEnv.posts = inside ? null : posts;
+    rig.x = player.x; rig.y = player.y; rig.h = groundY(); rig.yaw = yaw; rig.pitch = pitch; rig.dist = camDist; rig.speed = mode === 'play' ? player.speed : 0; rig.aspect = camera.aspect;
+    follow.update(dt, rig, camEnv).apply(camera);
+  } else if (mode === 'drone' || mode === 'photo') {
+    const ph = mode === 'photo', on = (...k) => k.some((c) => keys.has(c)), ax = (a, b) => (a ? 1 : 0) - (b ? 1 : 0);
+    droneRot.yaw -= lx; droneRot.pitch = THREE.MathUtils.clamp(droneRot.pitch - ly, -1.5, 1.4);
+    const fast = on('ShiftLeft', 'ShiftRight') || touch.run, cl = THREE.MathUtils.clamp;
+    fly.update(dt, drone, droneRot.yaw, droneRot.pitch, cl(ax(on('KeyD'), on('KeyA')) + touch.x, -1, 1), cl(ax(on('KeyW'), on('KeyS')) + touch.y, -1, 1), cl(ax(on('Space', 'KeyE'), on('ControlLeft', 'KeyQ')) + touch.up, -1, 1),
+      ph ? (fast ? 14 : 3) : fast ? 180 : 45, { floor: flyFloor, accel: ph ? 6 : 2.6, brake: ph ? 7 : 1.9 });
+    camera.position.copy(drone); camera.rotation.set(droneRot.pitch, droneRot.yaw, ph ? THREE.MathUtils.degToRad(photo.roll) : calm ? 0 : fly.bank, 'YXZ');
+    if (ph && camera.fov !== photo.fov) { camera.fov = photo.fov; camera.updateProjectionMatrix(); }
   }
+  if (mode !== 'play') { engine.move(0, 0); engine.update(mode === 'photo' ? 0 : dt, player, { focus: { x: camera.position.x, y: -camera.position.z } }); } campus.update(dt, player); // doors and people go on without the player
   agent.position.set(player.x, groundY(), -player.y); agent.rotation.y = player.h;
+  agent.visible = !(mode === 'play' || mode === 'map') || follow.dist > 0.75; // backed against a wall, the lens is inside his head
   if (lib) lib.update(dt, player, camera.position);
-  { const rm = mode !== 'drone' ? room() : null, inside = rm != null || (player.level != null && mode !== 'drone'), o = OUTDOORS;
+  { const rm = !flying() ? room() : null, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
+    // the eye stops down when it faces the sun, and takes half a second to do it
+    squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
     hemi.color.set(inside ? 0xfff4e6 : o.sky); hemi.groundColor.set(inside ? 0xd8cdbb : o.ground); hemi.intensity = inside ? 1.1 : o.hemi; scene.environmentIntensity = inside ? 0.25 : o.env;
-    post.setLook({ exposure: rm ? rm.exposure ?? 0.9 : inside ? (player.level <= 2 ? 1.0 : 0.8) : o.exposure, density: inside ? 0 : o.density, outdoors: !inside }); }
-  if (agent.userData.mixer) animateRocketAgent(agent, player.speed, dt); else animateAgent(agent, player.speed, dt);
-  people.update(dt, camera.position);
-  if (world.water) world.water.material.uniforms.time.value += dt;
-  if (world.pool) world.pool.material.uniforms.time.value += dt * 0.6;
+    post.setLook({ exposure: rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure * (1 - 0.3 * squint), density: inside ? 0 : o.density, outdoors: !inside }); }
+  if (agent.userData.mixer) animateRocketAgent(agent, player.speed, wdt, player.h); else animateAgent(agent, player.speed, wdt);
+  poseSeat(agent, player.seat || 0);
+  people.update(wdt, camera.position, player); props?.update(camera.position.x, -camera.position.z);
+  if (world.water) world.water.material.uniforms.time.value += wdt;
+  if (world.pool) world.pool.material.uniforms.time.value += wdt * 0.6;
   world.updateGround(camera.position);
-  G.time.value += dt;
+  G.time.value += wdt;
   camera.updateMatrixWorld();
+  if (audio.running) {
+    const indoors = (player.level != null || room() != null) && !flying() && mode !== 'title';
+    if (mode === 'play' && !player.seat && feet.update(dt, agent, player.speed, groundY())) audio.step(player.x, player.y, player.speed > 3.2, indoors);
+    audio.update(dt, { cam: camera.position, dir: camera.getWorldDirection(tmpV), inside: indoors, paused: mode === 'photo', doors: engine.doors.live, floor: groundY() });
+  }
   shadows.update();
-  if (leaves) { leaves.update(camera.position, ezTrees); if (player.level != null && mode !== 'drone') leaves.mesh.visible = false; }
-  if (ezTrees) ezTrees.update(dt, camera.position, camera);
-  if (gq) gq.update(dt, camera.position);
-  if (extras) extras.update(dt, camera.position, player);
+  if (leaves) { leaves.update(camera.position, ezTrees); if (player.level != null && !flying()) leaves.mesh.visible = false; }
+  if (ezTrees) ezTrees.update(wdt, camera.position, camera);
+  if (gq) gq.update(wdt || 1e-3, camera.position);
+  if (extras) extras.update(wdt, camera.position, player);
   if (windows) windows.update(camera.position);
   if (undergrowth) undergrowth.update(camera.position);
   if (grass) { grass.update(camera); if (gref.mode === 'google') grass.mesh.visible = false; }
-  skyObj.update(dt);
+  skyObj.update(wdt);
   gref.update();
   post.composer.render(dt);
   if (gref.mode !== 'off') $('gattr').textContent = 'Google · ' + gref.attributions();
   else $('gattr').textContent = '';
-  if (mode !== 'title') {
-    const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+  if (mode !== 'title' && mode !== 'photo') {
+    const e = tmpE.setFromQuaternion(camera.quaternion, 'YXZ');
     const px = mode === 'drone' ? camera.position.x : player.x, py = mode === 'drone' ? -camera.position.z : player.y;
     hud.update(dt, px, py, e.y, mode);
   }
-  frames++; fpsT += dt; if (fpsT > 1) { $('fps').textContent = `${frames} fps · ${quality}`; frames = 0; fpsT = 0; }
+  frames++; fpsT += dt; if (fpsT > 1) { $('fps').textContent = `${frames} fps, ${quality}`; frames = 0; fpsT = 0; }
 }
-const groundY = () => (player.level != null && lib ? lib.floorY(player.level) : room()?.floorY(player.x, player.y) ?? TER.h(player.x, player.y));
+const flying = () => mode === 'drone' || mode === 'photo';
+const baseY = (x, y, lv) => (lv != null && lib ? lib.floorY(lv) : extras?.room(x, y)?.floorY(x, y) ?? TER.h(x, y));
+const groundY = () => player.z ?? baseY(player.x, player.y, player.level); // the engine smooths steps and kerbs
 const room = () => (extras && player.level == null ? extras.room(player.x, player.y) : null);
 const activeCollider = () => (player.level != null && lib ? lib.ensure(player.level).collider : collider);
 function setLevel(lv, x, y) {
   player.level = lv;
   if (lv != null && x != null) { const p = lib.arrive(lv, x, y); [player.x, player.y] = p; }
-  camSmooth.set(player.x, groundY() + 1.8, -player.y);
-  if (lv != null) flash('HESBURGH LIBRARY · ' + floorName(lv));
+  player.z = undefined; follow.ready = false;
+  if (lv != null) flash('Hesburgh Library', floorName(lv));
 }
 function openElevator() {
   if (!lib || player.level == null) return;
@@ -413,14 +464,14 @@ function openElevator() {
   $('elev').classList.remove('hidden');
 }
 $('elevClose').addEventListener('click', () => $('elev').classList.add('hidden'));
-$('prompt').addEventListener('click', openElevator);
+$('prompt').addEventListener('click', () => engine?.use(player));
 function movePlayer(dt) {
   let ix = 0, iy = 0;
   if (keys.has('KeyW')) iy += 1; if (keys.has('KeyS')) iy -= 1; if (keys.has('KeyA')) ix -= 1; if (keys.has('KeyD')) ix += 1;
   if (Math.hypot(touch.x, touch.y) > 0.15) { ix = touch.x; iy = touch.y; }
   const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || touch.run || Math.hypot(touch.x, touch.y) > 0.92;
   const target = ix || iy ? (run ? 5.6 : 1.9) : 0;
-  player.speed = THREE.MathUtils.lerp(player.speed, target, 1 - Math.exp(-dt * 8));
+  pace = THREE.MathUtils.lerp(pace, target, 1 - Math.exp(-dt * 8)); let vx = Math.sin(player.h) * pace, vy = -Math.cos(player.h) * pace;
   if (ix || iy) {
     // camera-relative: forward = away from camera
     const fwd = [-Math.sin(yaw), Math.cos(yaw)]; // in plan coordinates (x east, y north)
@@ -429,18 +480,15 @@ function movePlayer(dt) {
     const want = Math.atan2(mx, -my); // Rocketbox agent faces -z locally
     let d = want - player.h; d = Math.atan2(Math.sin(d), Math.cos(d));
     player.h += d * (1 - Math.exp(-dt * 12));
-    player.x += mx * player.speed * dt; player.y += my * player.speed * dt;
-  } else if (player.speed > 0.05) {
-    player.x += Math.sin(player.h) * player.speed * dt; player.y += -Math.cos(player.h) * player.speed * dt;
-  }
-  [player.x, player.y] = activeCollider().resolve(player.x, player.y, 0.35);
+    vx = mx * pace; vy = my * pace;
+  } else if (pace < 0.05) vx = vy = 0;
+  if (player.seat && target === 0) pace = 0;
+  engine.move(vx, vy); engine.update(dt, player, { active: true }); // walls, doors, steps, people
   // entering / leaving the library through the south doors
   if (lib) {
-    const inside = lib.contains(player.x, player.y, player.level);
-    if (inside && player.level == null) setLevel(1);
-    else if (!inside && player.level === 1) setLevel(null);
-    const near = player.level != null && lib.nearCore(player.x, player.y, player.level);
-    $('prompt').classList.toggle('hidden', !near);
+    // walked through, not teleported: only the floor changes; half a step of slack so the threshold does not flicker
+    const s = lib.door.out, inside = lib.contains(player.x - (player.level === 1 ? s[0] * 0.3 : 0), player.y - (player.level === 1 ? s[1] * 0.3 : 0), player.level); inT -= dt;
+    if (inside !== (player.level != null) && (player.level == null || player.level === 1)) { player.level = inside ? 1 : null; if (inT <= 0) inside ? flash('Hesburgh Library', floorName(1)) : flash('Library Quad'); inT = 4; }
   }
 }
 

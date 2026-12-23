@@ -3,10 +3,10 @@
 // between them cannot be seen. In the campus this module adds nothing by itself: src/grass.js and src/ground.js import the pieces below.
 //
 //   turfTuft(level, rng)  -> { position (side, t, blade no), aB (offset xy, heading, random) }   same layout as the instanced fields expect
-//   turfAccent(kind, rng) -> { position [m], normal, uv }                 'clover' | 'dandelion' | 'bloom' | 'clock' | 'plantain' | 'seed'
+//   turfAccent(kind, rng) -> { position [m], normal, uv }                 'clover' | 'dandelion' | 'bloom' | 'clock' | 'plantain' | 'seed' | 'leaves'
 //   TURF_BLADE_GLSL  vertex: turfStrip(), turfBlade()      TURF_FACE_GLSL  fragment: turfFace()      TURF_LIGHT_GLSL  fragment: light model
 //   turfLit(shader)       installs the light model in any MeshStandardMaterial shader; set tfN, tfT, tfFar, tfTr, tfK before the lights run
-//   loadTurf(lite)        -> { c, n, mean } atlas textures;  loadTurfGround(name, lite) -> { c, n } full-size bakes ('lawn' | 'straw' | 'soil')
+//   loadTurf(lite)        -> { c, n, mean } atlas textures;  loadTurfGround(name, lite) -> { c, n } one layer of src/ground.js as plain textures ('lawn' | 'straw' | 'soil')
 import * as THREE from 'three';
 import { patch, installMaterial, G } from '../materials.js';
 import { mulberry } from '../geo.js';
@@ -15,9 +15,9 @@ export const TURF = {
   tile: 1.9,                                 // metres covered by one ground tile
   height: 0.062,                             // mown canopy height; t = height above soil / this
   mean: [0.1, 0.1, 0.1],                     // mean linear colour of the visible canopy in the bake (filled from assets/turf/turf.json)
-  tint: [0.124, 0.168, 0.046],               // the same canopy in mid-October Indiana green: what the shaders should average to
+  tint: [0.116, 0.170, 0.045],               // the same canopy in mid-October Indiana green: what the shaders should average to
   // [blades a tuft, segments, tuft radius m, pointed]
-  levels: [[14, 4, 0.045], [8, 2, 0.075], [6, 1, 0.20]],
+  levels: [[14, 3, 0.045], [8, 2, 0.075], [6, 1, 0.20]],
   // recommended nested fields per quality: [level, field size m, tufts per m2]
   fields: { ultra: [[0, 5, 230], [1, 15, 92], [2, 52, 14]], high: [[1, 11, 105], [2, 34, 18]], low: [[1, 7, 80], [2, 22, 14]], lite: [[2, 14, 22]] },
 };
@@ -44,12 +44,16 @@ export function turfAccent(kind, rng) {
     for (let i = 0; i < 4; i++) { const j = (i + 1) & 3; n.crossVectors(a.subVectors(R[i], c), b.subVectors(R[j], c)).normalize(); if (n.y < 0) n.negate(); for (const [P, t] of [[c, m], [R[i], T[i]], [R[j], T[j]]]) { position.push(P.x, P.y, P.z); normal.push(n.x, n.y, n.z); uv.push(...t); } } };
   const stalk = (x0, z0, x1, y1, z1, w, strip = 2) => { const u = (strip * 64 + 20) / 1024; for (const [ex, ez] of [[w, 0], [0, w]]) quad([V(x0 - ex, 0, z0 - ez), V(x0 + ex, 0, z0 + ez), V(x1 + ex * 0.8, y1, z1 + ez * 0.8), V(x1 - ex * 0.8, y1, z1 - ez * 0.8)], [[u, 0.6], [u + 0.02, 0.6], [u + 0.02, 0.8], [u, 0.8]]); };
   if (kind === 'clover') for (let i = 0; i < 7; i++) { const r = 0.055 * Math.sqrt(rng()), h = rng() * 6.283, x = Math.cos(h) * r, z = Math.sin(h) * r, y = 0.026 + rng() * 0.030, ox = x + (rng() - 0.5) * 0.02, oz = z + (rng() - 0.5) * 0.02; stalk(ox, oz, x, y, z, 0.0006); disc([0, 512 + 256 * (rng() < 0.35), 256], 0.0095 + rng() * 0.006, x, y, z, 0.1 + rng() * 0.4, rng() * 6.283, -0.003); }
+  else if (kind === 'leaves') for (let i = 0; i < 4; i++) { // three leaves and now and then a twig, lying on the blade tips
+    const k = i < 3 ? Math.floor(rng() * 5) : 5, B = [768 + 128 * (k & 1), 640 + 128 * (k >> 1)], r = (k < 5 ? 0.032 + rng() * 0.026 : 0.06 + rng() * 0.05), h = rng() * 6.283, c = Math.cos(h) * r, s = Math.sin(h) * r, x0 = (rng() - 0.5) * 1.3, z0 = (rng() - 0.5) * 1.3, tx = (rng() - 0.5) * 0.7, tz = (rng() - 0.5) * 0.7, cup = k < 5 ? 0.25 + rng() * 0.45 : 0, y0 = 0.05 + rng() * 0.012;
+    const at = (u, v) => V(x0 + c * u - s * v, y0 + r * (tx * u + tz * v + cup * (u * u * 0.7 + v * v * 0.3)), z0 + s * u + c * v), uvAt = (u, v) => px(B[0] + 64 + u * 63, B[1] + 64 + v * 63), n = k < 5 ? [-1, 0, 1] : [-1, 1];
+    for (let a1 = 0; a1 + 1 < n.length; a1++) for (let b1 = 0; b1 + 1 < n.length; b1++) { const q = [[n[a1], n[b1]], [n[a1 + 1], n[b1]], [n[a1 + 1], n[b1 + 1]], [n[a1], n[b1 + 1]]]; quad(q.map((w) => at(...w)), q.map((w) => uvAt(...w))); } }
   else if (kind === 'plantain') for (let i = 0; i < 7; i++) leaf([512, 512, 128, 512], 0.07 + rng() * 0.05, 0.034 + rng() * 0.012, i * 2.4 + rng() * 0.5, 0.45 + rng() * 0.3, 0.45);
   else if (kind === 'seed') for (let i = 0; i < 3; i++) { const h = rng() * 6.283, x = (rng() - 0.5) * 0.05, z = (rng() - 0.5) * 0.05, H = 0.07 + rng() * 0.035, W = 0.0085, dx = (rng() - 0.5) * 0.03, dz = (rng() - 0.5) * 0.03, c = Math.cos(h) * W, s = Math.sin(h) * W, X = 640 + 64 * (rng() < 0.5); for (const [ex, ez] of [[c, s], [-s, c]]) quad([V(x - ex, 0, z - ez), V(x + ex, 0, z + ez), V(x + dx + ex, H, z + dz + ez), V(x + dx - ex, H, z + dz - ez)], [px(X, 1023), px(X + 64, 1023), px(X + 64, 513), px(X, 513)]); }
   else {
     for (let i = 0; i < 10; i++) leaf([rng() < 0.5 ? 256 : 384, 512, 128, 512], 0.075 + rng() * 0.05, 0.020 + rng() * 0.009, i * 2.4 + rng() * 0.6, 0.35 + rng() * 0.35, 0.35 + rng() * 0.15);
-    if (kind === 'bloom') { stalk(0, 0, 0.012, 0.058, 0.006, 0.0014); disc([768, 512, 256], 0.018, 0.012, 0.058, 0.006, 0.25, 1, 0.006); }
-    if (kind === 'clock') { stalk(0, 0, -0.01, 0.105, 0.008, 0.0013); for (let k = 0; k < 3; k++) disc([768, 768, 256], 0.019, -0.01, 0.113, 0.008, k * 1.05, k * 2.1); }
+    if (kind === 'bloom') { stalk(0, 0, 0.012, 0.058, 0.006, 0.0014); disc([768, 512, 128], 0.018, 0.012, 0.058, 0.006, 0.25, 1, 0.006); }
+    if (kind === 'clock') { stalk(0, 0, -0.01, 0.105, 0.008, 0.0013); for (let k = 0; k < 3; k++) disc([896, 512, 128], 0.019, -0.01, 0.113, 0.008, k * 1.05, k * 2.1); }
   }
   return { position, normal, uv };
 }
@@ -80,26 +84,26 @@ export const TURF_FACE_GLSL = `
 // above it (Beer's law along the sun). Far: the exact average of the same thing over blades of every orientation (Ross / Monsi-Saeki), so
 // blades and ground converge to one brightness from every direction, including the glow against the sun.
 export const TURF_LIGHT_GLSL = `
-  float tfT = 1.0, tfFar = 0.0, tfTr = 0.8, tfK = 1.0; vec3 tfN = vec3(0.0, 1.0, 0.0);
-  float turfFar(float d) { return FARX; }
+  float tfT = 1.0, tfFar = 0.0, tfTr = 0.8, tfK = 1.0; vec3 tfN = vec3(0.0, 1.0, 0.0), tfUp = vec3(0.0, 1.0, 0.0); vec2 tfLay = vec2(0.0); // tfUp: the lie of the ground; tfLay: which way (world x, z) the blades are combed
+  float turfFar(float d) { return smoothstep(3.0, 16.0, d); }
   void RE_Direct_Turf(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
     if (tfK < 0.999) { ReflectedLight z = ReflectedLight(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0)); RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, z); reflectedLight.directDiffuse += z.directDiffuse * (1.0 - tfK); reflectedLight.directSpecular += z.directSpecular * (1.0 - tfK); if (tfK < 0.001) return; }
-    vec3 L = directLight.direction, V = geometryViewDir, up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), N = normalize((viewMatrix * vec4(tfN, 0.0)).xyz);
-    float mS = dot(up, L); if (mS <= 0.0) return; float mV = max(dot(up, V), 0.05), cg = clamp(dot(L, V), -0.9999, 0.9999), g = acos(cg), sg = sqrt(1.0 - cg * cg);
+    vec3 L = directLight.direction, V = geometryViewDir, up = normalize((viewMatrix * vec4(tfUp, 0.0)).xyz), N = normalize((viewMatrix * vec4(tfN, 0.0)).xyz);
+    float m0 = dot((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, L); if (m0 <= 0.0) return; float mS = max(dot(up, L), 0.03); float mV = max(dot(up, V), 0.05), cg = clamp(dot(L, V), -0.9999, 0.9999), g = acos(cg), sg = sqrt(1.0 - cg * cg);
     float nv = dot(N, V), nl = dot(N, L) * (nv < 0.0 ? -1.0 : 1.0);
-    vec2 fb = mix(vec2(max(nl, 0.0), max(-nl, 0.0)) * 0.85 + 0.06, vec2(sg + (3.14159 - g) * cg, sg - g * cg) * 0.2122, tfFar);
-    float vis = mix(exp(-TFK * max(1.0 - tfT, 0.0) / (mS + 0.05)), mix(mS / (mS + mV), 1.0, 0.45 * exp(-5.0 * g)), tfFar);
-    vec3 E = directLight.color * tfK, c = material.diffuseColor;
-    reflectedLight.directDiffuse += E * c * 0.31831 * (vis * (fb.x * 1.15 + fb.y * tfTr * vec3(1.75, 1.45, 0.62)) + 0.5 * mS * mix(0.35 + 0.65 * clamp(tfT, 0.0, 1.0), 0.8, tfFar));
+    vec2 fb = mix(vec2(max(nl, 0.0), max(-nl, 0.0)) * 0.74 + 0.16, vec2(sg + (3.14159 - g) * cg, sg - g * cg) * 0.2122, tfFar);
+    float vis = mix(exp(-0.34 * max(1.0 - tfT, 0.0) / (mS + 0.05)), mix(mS / (mS + 0.5 * mV + 0.22), 1.0, 0.35 * exp(-5.0 * g)), tfFar);
+    vec2 vh = normalize((vec4(V, 0.0) * viewMatrix).xz + 1e-5); float comb = 1.0 - 0.34 * dot(tfLay, vh) * (1.0 - 0.6 * mV);              // combed away from the eye shows its lit faces
+    vec3 E = directLight.color * tfK * pow(clamp(mS / max(m0, 0.05), 0.0, 2.5), 0.7) * comb, c = material.diffuseColor; // a bank turned to the low sun takes far more of it
+    reflectedLight.directDiffuse += E * c * 0.31831 * (vis * (fb.x * 1.65 + fb.y * tfTr * vec3(2.45, 2.10, 0.85)) + 0.65 * mS * mix(0.35 + 0.65 * clamp(tfT, 0.0, 1.0), 0.8, tfFar));
     // waxy sheen
     vec3 H = normalize(L + V); float fr = 0.035 + 0.965 * pow(1.0 - clamp(dot(L, H), 0.0, 1.0), 5.0), nh = abs(dot(N, H)), a = 0.10, dd = nh * nh * (a - 1.0) + 1.0;
     reflectedLight.directSpecular += E * vis * fr * mix(min(a / (3.14159 * dd * dd), 4.0) * 0.25 * step(0.0, nl), 0.045, max(tfFar, 0.25));
   }`;
-const Qy = new URLSearchParams(globalThis.location?.search || ''), TFK = Qy.get('tfk') || '0.62', FARX = Qy.get('far') || 'smoothstep(3.0, 16.0, d)';
 export function turfLit(sh) {
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + TURF_LIGHT_GLSL.replace('TFK', TFK).replace('FARX', FARX) + '\n#undef RE_Direct\n#define RE_Direct RE_Direct_Turf\n')
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + TURF_LIGHT_GLSL + '\n#undef RE_Direct\n#define RE_Direct RE_Direct_Turf\n')
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      { float ao = mix(1.0, mix(mix(0.22, 1.0, clamp(tfT, 0.0, 1.0)), 0.74, tfFar), tfK); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(1.0, 0.45 * ao, tfK); }`);
+      { float ao = mix(1.0, mix(mix(0.45, 1.0, clamp(tfT, 0.0, 1.0)), 0.74, tfFar), tfK); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(1.0, 0.45 * ao, tfK); }`);
 }
 
 // ---------------- textures ----------------
@@ -108,7 +112,7 @@ export async function loadTurf(lite, dir = 'assets/turf/') {
   const d = dir + (lite ? '512/' : ''), [c, n, j] = await Promise.all([get(d + 'blades_c.webp', true), get(d + 'blades_n.webp', false), fetch(dir + 'turf.json').then((r) => r.json())]);
   TURF.mean = j.mean; c.wrapS = c.wrapT = n.wrapS = n.wrapT = THREE.ClampToEdgeWrapping; return { c, n, mean: new THREE.Vector3(...j.mean) };
 }
-export async function loadTurfGround(name, lite, dir = 'assets/turf/') { const d = dir + (lite ? '512/' : ''), [c, n] = await Promise.all([get(`${d}${name}_c.webp`, true), get(`${d}${name}_n.webp`, false)]); return { c, n }; }
+export async function loadTurfGround(name, lite, dir = 'assets/tex/') { const d = dir + (lite ? '512/' : '') + 'ground/', [c, n] = await Promise.all([get(`${d}${name}_c.webp`, true), get(`${d}${name}_n.webp`, false)]); return { c, n }; }
 
 // ---------------- test sample ----------------
 const NOISE = `
@@ -117,11 +121,11 @@ const NOISE = `
   uniform vec3 uTfTint;
   vec3 sampleTint(vec2 q, out float dry, out float bare) { // stands in for lawnTint() and the wear map
     float a = tfV(q / 5.3), b = tfV(q / 1.1 + 7.0), c = tfV(q / 0.31 + 3.0); dry = smoothstep(0.45, 0.95, a * 0.6 + b * 0.4) * 0.28; vec2 w = q - vec2(SPOT); bare = smoothstep(0.75, 0.2, length(w * vec2(1.0, 1.6)) + (b - 0.5) * 0.5 + (c - 0.5) * 0.45);
-    return uTfTint * mix(vec3(0.86, 0.93, 0.92), vec3(1.16, 1.06, 1.0), a * 0.55 + b * 0.45) * (0.90 + 0.2 * c);
+    return uTfTint * mix(vec3(0.86, 0.93, 0.92), vec3(1.16, 1.06, 1.0), a * 0.55 + b * 0.45) * (0.86 + 0.28 * c) * (0.88 + 0.24 * tfV(q / 17.0)) * (0.95 + 0.10 * smoothstep(-0.25, 0.25, sin(dot(q + (a - 0.5) * 0.5, vec2(0.966, 0.259)) * 2.067)));
   }`;
 async function sample(ctx) {
-  const { THREE: T3, TER, scene, lite } = ctx, P = [0, -60], at = '../assets/turf/', q = lite ? 'lite' : ctx.quality;
-  const [atlas, lawn, straw, soil] = await Promise.all([loadTurf(lite, at), loadTurfGround('lawn', lite, at), loadTurfGround('straw', lite, at), loadTurfGround('soil', lite, at)]);
+  const { THREE: T3, TER, scene, lite } = ctx, P = [0, -60], at = '../assets/turf/', gd = '../assets/tex/', q = lite ? 'lite' : ctx.quality;
+  const [atlas, lawn, straw, soil] = await Promise.all([loadTurf(lite, at), loadTurfGround('lawn', lite, gd), loadTurfGround('straw', lite, gd), loadTurfGround('soil', lite, gd)]);
   const noise = NOISE.replace('SPOT', `${(P[0] + 1.3).toFixed(1)}, ${(P[1] + 1.2).toFixed(1)}`), tint = { value: new T3.Vector3(...TURF.tint) }, group = new T3.Group(), rng = mulberry(9), uCam = { value: new T3.Vector3() }, uPx = { value: 0.001 }, fields = [];
   // terrain heights near the sample as a texture, so blades stand where the ground is drawn
   const HN = 64, hd = new Float32Array(HN * HN); for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) hd[j * HN + i] = TER.h(P[0] - 64 + i * 2, P[1] - 64 + j * 2); const ht = new T3.DataTexture(hd, HN, HN, T3.RedFormat, T3.FloatType); ht.needsUpdate = true;
@@ -162,22 +166,23 @@ async function sample(ctx) {
         .replace('#include <begin_vertex>', `${place(inn, size)}
           float r1 = fract(aB.w * 7.13 + aOff.z * 3.7), r2 = fract(aB.w * 3.1 + aOff.z * 17.3), r3 = fract(aB.w * 11.7 + aOff.z * 5.9), r4 = fract(aB.w * 23.1 + aOff.z * 9.1);
           wp += aB.xy * ${TURF.levels[lv][2].toFixed(3)}; vec2 pl = vec2(wp.x, -wp.y); float dry, bare; vec3 tint = sampleTint(pl, dry, bare); float on = step(r1, fade * (1.0 - bare)), dist = length(wp - uCam.xz), y0 = gH(pl);
-          float hh = ${TURF.height.toFixed(3)} * (0.86 + 0.28 * tfV(pl / 0.17)) * (1.0 - 0.45 * bare), L = hh * mix(0.62, 1.28, r2), strip = turfStrip(r4, 0.05 + dry * 0.55 + bare * 0.3), fes = step(4.5, strip) * step(strip, 8.5), dead = step(12.5, strip);
+          float hh = ${TURF.height.toFixed(3)} * (0.76 + 0.48 * tfV(pl / 0.21)) * (1.0 - 0.45 * bare), L = hh * mix(0.62, 1.28, r2), strip = turfStrip(r4, 0.05 + dry * 0.55 + bare * 0.3), fes = step(4.5, strip) * step(strip, 8.5), dead = step(12.5, strip);
           float gust = sin(uTime * 1.9 + wp.x * 0.55 + wp.y * 0.31) * 0.5 + sin(uTime * 4.7 + wp.x * 1.9 - wp.y * 1.3 + r3 * 2.0) * 0.22;
           vec3 o, bn, bs; vec2 buv; turfBlade(position.xy, L * (1.0 + 0.25 * dead), mix(0.08, 0.62, r3) + dead * 0.5, mix(0.15, 1.15, r1 * r1) + gust * 0.10, aB.z + aOff.z * 6.283, mix(0.0013, 0.0021, r3) * mix(1.0, 0.62, fes), step(0.3, r2), strip, normalize(uCam.xz - wp + 1e-4), dist * uPx * ${lv ? '0.75' : '0.55'}, ${lv ? '0.6' : '0.25'}, o, bn, bs, buv);
+          o.xz += (vec2(tfV(pl / 0.45), tfV(pl / 0.45 + 19.0)) - 0.5) * hh * 1.5 * position.y * position.y; // clumps lie the way feet and mower left them
           vec3 transformed = vec3(wp.x, y0 - 0.003, wp.y) + o; if (on < 0.5) transformed = vec3(wp.x, -900.0, wp.y);
           vTfN = bn; vTfS = bs; vTfUv = buv; vTfT = o.y / hh; vTfC = tint * mix(turfVary(r3, r1), vec3(1.0), 0.7 * smoothstep(3.0, 16.0, dist));`); frag(sh, false);
     })); fields.push(inner = { uC, size, fwd: size * 0.36 });
   }
   // --- accents
-  for (const [kind, size, dens, gate] of lite ? [] : [['clover', 12, 26, 1], ['dandelion', 14, 0.55, 0], ['plantain', 14, 0.35, 0], ['seed', 9, 0.9, 0], ['bloom', 20, 0.05, 0], ['clock', 20, 0.03, 0]]) {
+  for (const [kind, size, dens, gate] of lite ? [] : [['clover', 12, 26, 1], ['dandelion', 14, 0.55, 0], ['plantain', 14, 0.35, 0], ['seed', 9, 0.4, 0], ['bloom', 20, 0.05, 0], ['clock', 20, 0.03, 0]]) {
     const g = turfAccent(kind, rng), geo = new T3.InstancedBufferGeometry(), uC = { value: new T3.Vector2() }; geo.setAttribute('position', new T3.Float32BufferAttribute(g.position, 3)); geo.setAttribute('normal', new T3.Float32BufferAttribute(g.normal, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(g.uv, 2)); scatter(geo, Math.max(1, Math.floor(size * size * dens)), size);
     add(geo, patch(new T3.MeshStandardMaterial({ roughness: 0.6, side: T3.DoubleSide }), 'turfaccent' + kind, (sh) => {
       U(sh); sh.uniforms.uC = uC; sh.uniforms.uC1 = uC;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aOff; uniform vec2 uC, uC1; varying vec3 vTfN, vTfS, vTfC; varying vec2 vTfUv; varying float vTfT; ${noise} ${HG}`)
         .replace('#include <begin_vertex>', `${place(null, size)} vec2 pl = vec2(wp.x, -wp.y); float dry, bare; vec3 tint = sampleTint(pl, dry, bare); ${gate ? 'fade *= smoothstep(0.55, 0.72, tfV(pl / 1.7 + 31.0) * 0.7 + tfV(pl / 0.4) * 0.3);' : ''}
           float h = aOff.z * 6.283 * 7.0, c = cos(h), s = sin(h), sc = 0.8 + 0.45 * fract(aOff.z * 13.0); mat2 R = mat2(c, s, -s, c); vec3 transformed = position * sc; transformed.xz = R * transformed.xz; vec3 nn = normal; nn.xz = R * nn.xz; vTfT = transformed.y / ${TURF.height.toFixed(3)} + 0.12; transformed += vec3(wp.x, gH(pl), wp.y);
-          if (fract(aOff.z * 57.0) > fade || bare > 0.5) transformed = vec3(wp.x, -900.0, wp.y); vTfN = nn; vTfS = vec3(c, 0.0, s); vTfUv = uv; vTfC = ${kind === 'bloom' || kind === 'clock' || kind === 'seed' ? 'uTfMeanV' : 'mix(uTfMeanV, tint, 0.6)'} * (0.85 + 0.3 * fract(aOff.z * 31.0));`).replace('#include <common>', '#include <common>\nuniform vec3 uTfMeanV;'); sh.uniforms.uTfMeanV = { value: atlas.mean }; frag(sh, true);
+          if (fract(aOff.z * 57.0) > fade || bare > 0.5) transformed = vec3(wp.x, -900.0, wp.y); vTfN = nn; vTfS = vec3(c, 0.0, s); vTfUv = uv; vTfC = ${kind === 'bloom' || kind === 'clock' || kind === 'seed' ? (kind === 'seed' ? 'uTfMeanV * 0.6' : 'uTfMeanV') : 'mix(uTfMeanV, tint, 0.6)'} * (0.85 + 0.3 * fract(aOff.z * 31.0));`).replace('#include <common>', '#include <common>\nuniform vec3 uTfMeanV;'); sh.uniforms.uTfMeanV = { value: atlas.mean }; frag(sh, true);
     })); fields.push({ uC, size, fwd: size * 0.3 });
   }
   // --- a regulation football for scale: 28 cm by 17 cm
