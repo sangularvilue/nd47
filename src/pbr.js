@@ -104,6 +104,16 @@ export function facadeSash() {
   L.b = 0; L.speckle(8000, 0.06, 2); L.heightNoise(5000, 0.12, 2);
   return L.build(3);
 }
+// Great-hall window: four tall lights under a four-centred head, one storey the height of the room (4.8 x 9.6 m)
+export function facadeHall() {
+  const S = 512, L = new Layers(S), T = '#d5cbb4', x0 = 112, x1 = 400, y0 = 139, y1 = 389, head = (g, p) => { g.moveTo(x0 - p, y1); g.lineTo(x0 - p, y0); for (let i = 0; i <= 16; i++) { const t = i / 16; g.lineTo(x0 - p + (x1 - x0 + 2 * p) * t, y0 - p * 0.8 - 61 * 4 * t * (1 - t)); } g.lineTo(x1 + p, y1); g.closePath(); };
+  L.b = 255; L.rect(0, 0, S, S, '#b09a74', 170, 0, 0.9);
+  L.b = 128; L.path((g) => head(g, 25), '#ded5bf', 215, 0, 0.75); L.rect(x0 - 30, y1, x1 - x0 + 60, 12, '#ece3cd', 245, 0, 0.7);
+  L.b = 0; L.path((g) => head(g, 0), '#101418', 60, 1, 0.06);
+  L.b = 128; for (const f of [0.25, 0.5, 0.75]) L.rect(x0 + (x1 - x0) * f - 6, y0 - 61 * 4 * f * (1 - f), 12, y1 - y0 + 61 * 4 * f * (1 - f), T, 200, 0, 0.7);
+  for (const y of [y0 - 3, 262]) L.rect(x0, y, x1 - x0, 8, T, 200, 0, 0.7);
+  return L.build(3);
+}
 export function sidingPBR() { // plain clapboard for gables, 1 tile = 1.6 m
   const S = 256, L = new Layers(S);
   for (let y = 0; y < S; y += 32) { L.rect(0, y, S, 32, '#f2f0ea', 150, 0, 0.8); L.rect(0, y, S, 5, '#cfccc5', 100, 0, 0.8); L.rect(0, y + 5, S, 3, '#ffffff', 175, 0, 0.8); }

@@ -161,5 +161,11 @@ export function buildGrotto(p, scene, world, facing, T) {
   const th = facing, Q = (x, z) => [p[0] + x * Math.cos(th) + z * Math.sin(th), p[1] - (-x * Math.sin(th) + z * Math.cos(th))], solid = (...r) => world.colliders.push({ o: r.map(([x, z]) => Q(x, z)).reverse(), hl: [], n: 'Grotto' });
   solid([-13, 0.2], [-4.1, 0.2], [-4.1, -5], [-13, -5]); solid([4.1, 0.2], [12.5, 0.2], [12.5, -5], [4.1, -5]); solid([-4.1, -2.2], [4.1, -2.2], [4.1, -5], [-4.1, -5]);
   for (const [a, b] of [[-9.2, -5.3], [-4.1, 4.1], [5.3, 9.2]]) solid([a, FZ + 0.1], [b, FZ + 0.1], [b, FZ - 0.1], [a, FZ - 0.1]);
-  return { x: p[0], y: p[1] };
+  // votives that can still be lit: nearest one within r of a visitor, seen from the front
+  const M4 = new THREE.Matrix4(), lit = new Uint8Array(N), at = cands.map(([x, , z]) => Q(x, z)); for (let i = 0; i < N; i++) { flameI.getMatrixAt(i, M4); lit[i] = M4.elements[5] > 0 ? 1 : 0; }
+  const candles = {
+    unlit(x, y, r) { let b = -1, bd = r * r; for (let i = 0; i < N; i++) { if (lit[i]) continue; const d = (at[i][0] - x) ** 2 + (at[i][1] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; },
+    light(i) { const [x, y, z] = cands[i]; waxI.getMatrixAt(i, M4); const w = M4.elements[5]; lit[i] = 1; flameI.setMatrixAt(i, M4.makeScale(1, 1.1, 1).setPosition(x, y + 0.05 * w, z)); flameI.instanceMatrix.needsUpdate = true; waxI.setColorAt(i, new THREE.Color(0.95, 0.84, 0.66)); waxI.instanceColor.needsUpdate = true; },
+  };
+  return { x: p[0], y: p[1], candles };
 }

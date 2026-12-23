@@ -1,0 +1,115 @@
+// The material every walk shares: broomed concrete, clay pavers, asphalt, gravel and the ironwork set in them, drawn in the walk's own frame
+// (s = run along the walk, t = offset from its centre line), so joints, broom strokes and courses always sit square to the way it goes.
+import * as THREE from 'three';
+import { patch } from '../../materials.js';
+import { groundUniforms } from '../../ground.js';
+
+const LAYERS = ['concrete', 'brick', 'iron'];
+export async function loadSurface(renderer, dir, N) {
+  const n = LAYERS.length, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true }), an = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const image = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('missing ' + u)); i.src = u; });
+  const stack = async (k, srgb) => {
+    const im = await Promise.all(LAYERS.map((l) => image(`${dir}${l}_${k}.webp`))), px = new Uint8Array(N * N * 4 * n); im.forEach((i, l) => { g.drawImage(i, 0, 0, N, N); px.set(g.getImageData(0, 0, N, N).data, l * N * N * 4); });
+    const t = new THREE.DataArrayTexture(px, N, N, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = an; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t;
+  };
+  const wear = async () => { const t = new THREE.Texture(await image(dir + 'wear.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  const [c, m, w] = await Promise.all([stack('c', true), stack('n', false), wear()]); return { uWC: { value: c }, uWN: { value: m }, uWW: { value: w } };
+}
+
+export const JOINT = (hw) => (hw < 1.1 ? 1.524 : 1.829); // 5 ft and 6 ft panels
+export function walkMaterial(tex, far) {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 1 }), uFar = { value: far };
+  return patch(mat, 'walks', (sh) => {
+    groundUniforms(sh); Object.assign(sh.uniforms, tex, { uFar });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF, aD; varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir; varying float vLow;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n vGP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNw = normalize(mat3(modelMatrix) * objectNormal); vF = aF; vDir = aD.xy; vLow = aD.z;')
+      // far terrain is drawn coarser than the grid the slabs follow: lean them towards the eye with distance
+      .replace('#include <project_vertex>', '#include <project_vertex>\n { float dv = length(mvPosition.xyz); gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.006 * smoothstep(60.0, 200.0, dv)), 1.0); }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      precision highp sampler2DArray;
+      varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir; varying float vLow; uniform sampler2DArray uGC, uGM, uWC, uWN; uniform sampler2D uGA, uGB, uGN, uWW; uniform vec4 uGBd; uniform float uFar;
+      vec3 gNw; float gRough;
+      float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
+      vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
+      // share of a pixel w wide covered by a line of half-width r at distance d
+      float line(float d, float r, float w) { return clamp((r - d) / w + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r / w); }`)
+      .replace('#include <map_fragment>', `
+      {
+        vec2 q = vec2(vGP.x, -vGP.z), dqx = dFdx(q), dqy = dFdy(q), guv = (q - uGBd.xy) / uGBd.zw; float dist = distance(cameraPosition, vGP), foot = max(length(dqx), length(dqy));
+        float s = vF.x, t = vF.y, hw = vF.z, kind = floor(vF.w + 0.001), seed = fract(vF.w) * 97.0; vec2 dx = vec2(dFdx(t), dFdx(s)), dy = vec2(dFdy(t), dFdy(s)); float ws = max(length(vec2(dx.y, dy.y)), 1e-4), wt = max(length(vec2(dx.x, dy.x)), 1e-4);
+        vec4 A = textureLod(uGA, guv, 0.0), B = texture2D(uGB, guv); float sW = (0.5 - A.r) * 4.0, sR = (0.5 - A.g) * 4.0, sP = (0.5 - A.b) * 4.0;
+        if (kind < 3.5) {
+          if (sR < 0.0) discard; // roads and squares are other hands' work
+          if (kind == 1.0 ? sP > 0.0 : (sP < 0.0 || sW > (hw < 0.0 && hw > -40.0 ? 0.0 : 0.10))) discard;
+        }
+        if (dist > uFar * 0.86 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < (dist / uFar - 0.86) / 0.14) discard;
+        bool plan = hw < 0.0; hw = abs(hw); if (hw > 40.0 && hw < 60.0) hw -= 50.0;
+        float nr = 1.0 - smoothstep(16.0, 45.0, dist), mid = 1.0 - smoothstep(45.0, 110.0, dist);
+        vec4 n1 = texture2D(uGN, q / 173.0), n2 = texture2D(uGN, q / 23.0), n3 = texture2D(uGN, q / 4.1), n4 = texture2D(uGN, q / 0.9), n5 = texture2D(uGN, q / 0.17);
+        // depth inside the outline: exact across the walk, from the map where walks join
+        float edM = -sW, ed = plan ? edM : edM > 0.32 ? edM : max(0.0, max(hw - abs(t), edM - 0.06)); if (kind == 1.0) ed = -sP; if (sR < 0.6) ed = max(ed, 0.3);
+        vec2 T = vec2(-vDir.y, vDir.x), S = vDir, sl = vec2(0.0); vec3 k = vec3(0.3), c, n; float ro = 0.9, occ = 1.0;
+        vec4 W1 = texture2D(uWW, vec2(t + seed * 1.7, s) / 8.0);
+        if (kind == 0.0) {
+          float sp = hw < 1.1 ? 1.524 : 1.829, u = s / sp, id = floor(u + 0.5), jd = abs(u - id) * sp, pn = floor(u); // nearest joint, panel number
+          float side = 0.0, cj = 9.0; if (!plan && hw > 1.45) { cj = abs(t); side = step(0.0, t); }
+          float ex = step(4.5, mod(id + floor(seed), 6.0)); // every sixth joint is an isolation joint with a fibre strip
+          vec2 pid = vec2(pn + side * 57.0, seed); float h1 = h12(pid), h2 = h12(pid + 11.3); vec2 of = h22(pid + 3.1);
+          vec2 uv = vec2(t, s) / 2.0 + of; c = textureGrad(uWC, vec3(uv, 0.0), dx / 2.0, dy / 2.0).rgb * 5.0; n = textureGrad(uWN, vec3(uv, 0.0), dx / 2.0, dy / 2.0).rgb; n.xy = n.xy * 2.0 - 1.0;
+          float jn = min(jd, cj), band = nr * (1.0 - smoothstep(0.050, 0.062, min(jn, ed + 0.008) + (n4.r - 0.5) * 0.008)); // edging tool: a smooth margin along joints and edges
+          k = mix(vec3(1.0), c, mix(0.95, 0.40, band)) * vec3(0.385, 0.335, 0.262); n.xy *= mix(1.0, 0.25, band); k *= 1.0 + 0.045 * band;
+          float fresh = step(0.955, h2); // a panel replaced in the last few years
+          k *= 1.0 + 0.17 * (h1 - 0.5) + 0.22 * (n2.r - 0.5); k = mix(k, vec3(0.52, 0.475, 0.39) * mix(vec3(1.0), c, 0.6), fresh * 0.6);
+          float grime = smoothstep(0.50, 0.95, n2.b * 0.5 + n3.r * 0.5), wash = smoothstep(0.35, 0.9, n4.b * 0.45 + n3.g * 0.55); k *= 1.0 - (0.30 * grime + 0.13 * wash) * (1.0 - 0.6 * fresh);
+          k *= 1.0 - 0.10 * (1.0 - smoothstep(0.0, 0.28, jn)) * (0.4 + n3.b); // water sits near the joints
+          k *= mix(vec3(1.0), vec3(1.03, 0.97, 0.86), smoothstep(0.55, 0.9, n3.g)); 
+          // tooled joints: a rounded groove 9 mm wide, 14 for the fibre strips; silt and moss in them
+          float wd = mix(0.0045, 0.0075, ex), jl = line(jd, wd, ws), cl = line(cj, 0.0045, wt), silt = n4.g * 0.6 + n3.b * 0.5; vec3 fill = mix(vec3(0.050, 0.043, 0.034), mix(vec3(0.13, 0.105, 0.07), vec3(0.055, 0.075, 0.022), smoothstep(0.55, 0.75, n3.r)), smoothstep(0.45, 0.75, silt) * 0.45);
+          float su = (u - id) * sp, tuft = ex * smoothstep(0.60, 0.72, n3.r * 0.6 + n4.g * 0.4) * nr; jl = max(jl, tuft * line(jd, 0.012 + 0.022 * n5.r, ws)); fill = mix(fill, vec3(0.055, 0.082, 0.022) * (0.6 + n5.g), tuft);
+          sl += S * sign(su) * smoothstep(0.013, 0.006, jd) * smoothstep(0.0, 0.004, jd) * -0.55 * nr; if (cj < 0.02) sl += T * sign(t) * smoothstep(0.013, 0.006, cj) * -0.5 * nr;
+          float seam = max(jl, cl); 
+          // panels settle a little: one side of some joints stands proud and shades the other
+          float lip = (h12(vec2(id, seed + 5.0)) - 0.5) * 2.0; sl += (S * (h1 - 0.5) + T * (h2 - 0.5)) * 0.022; k *= 1.0 - 0.45 * smoothstep(0.55, 1.0, abs(lip)) * smoothstep(0.016, 0.004, jd) * step(0.0, su * lip) * nr;
+          // cracks run out at the next joint
+          vec2 cu = vec2(t, s) + of * 8.0; float crk = 0.0; if (h2 > 0.72 && fresh < 0.5 && mid > 0.0) { vec2 e = vec2(0.004, 0.0); float c0 = textureGrad(uWW, cu / 8.0, dx / 8.0, dy / 8.0).r; crk = smoothstep(0.10, 0.55, c0) * mid; sl += (T * (c0 - textureGrad(uWW, (cu + e) / 8.0, dx / 8.0, dy / 8.0).r) + S * (c0 - textureGrad(uWW, (cu + e.yx) / 8.0, dx / 8.0, dy / 8.0).r)) * -0.6 * nr; }
+          k = mix(k, fill, max(seam * 0.90, crk * 0.72)); occ *= 1.0 - 0.25 * seam;
+          // pitting where salt has lifted the skin
+          float spall = smoothstep(0.62, 0.80, n2.g * 0.35 + n3.b * 0.35 + n5.b * 0.30) * step(0.5, h2) * nr; if (spall > 0.01) { vec3 a = texture(uGC, vec3(q / 0.55, 6.0)).rgb * 5.0; k = mix(k, a * vec3(0.21, 0.18, 0.14), spall * 0.55); n.xy += (texture(uGM, vec3(q / 0.55, 6.0)).rg * 2.0 - 1.0) * spall * 0.4; }
+          sl += (T * n.x - S * n.y) * 0.62; ro = mix(0.93, n.z, 0.5) - 0.05 * band;
+        } else if (kind == 1.0) {
+          const float M = 1.35; float w = 0.0; 
+          float bnd = plan ? 0.0 : 0.0, curb = clamp((0.16 - ed) / max(foot, 0.004) + 0.5, 0.0, 1.0); // a flush concrete band holds the edge
+          vec2 uv = vec2(t, s) / M, bl = floor(uv + 0.5 * n1.rg); c = textureGrad(uWC, vec3(uv, 1.0), dx / M, dy / M).rgb * 5.0; n = textureGrad(uWN, vec3(uv, 1.0), dx / M, dy / M).rgb; n.xy = n.xy * 2.0 - 1.0;
+          vec3 c2 = textureGrad(uWC, vec3(uv * vec2(-1.0, 1.0) + vec2(0.31, 0.4 + 0.0), 1.0), dx / M, dy / M).rgb * 5.0; // the turned copy lends its colours only
+          k = c * mix(vec3(1.0), clamp(c2 / max(dot(c2, vec3(0.333)), 0.05), 0.6, 1.5), 0.45) * vec3(0.265, 0.178, 0.122) * (0.86 + 0.30 * n2.r);
+          k = mix(k, k * vec3(0.72, 0.70, 0.66), smoothstep(0.55, 0.95, n2.b * 0.5 + n3.r * 0.5)); k = mix(k, vec3(dot(k, vec3(0.333))) * vec3(1.25, 1.16, 1.0), smoothstep(0.62, 0.9, n3.g * 0.6 + n2.a * 0.4) * 0.35); // salts
+          float jt = 1.0 - smoothstep(0.35, 0.75, dot(c, vec3(0.333))); k = mix(k, vec3(0.040, 0.056, 0.017), jt * smoothstep(0.60, 0.75, n3.b * 0.5 + n2.g * 0.5) * 0.7);
+          // the bed gives: broad dips that catch the light
+          vec2 e = vec2(0.03, 0.0); sl += vec2(n3.g - texture2D(uGN, q / 4.1 + e).g, n3.g - texture2D(uGN, q / 4.1 + e.yx).g) * 0.10 * mid; sl += (T * n.x - S * n.y) * 0.8; ro = mix(0.9, n.z, 0.45);
+          if (curb > 0.0) { vec3 kc = vec3(0.37, 0.325, 0.255) * (0.85 + 0.3 * n3.r) * mix(1.0, n5.a + 0.5, 0.15 * nr); kc *= 1.0 - 0.7 * line(abs(ed - 0.155), 0.005, max(foot, 0.002)); k = mix(k, kc, curb); sl *= 1.0 - curb; ro = mix(ro, 0.9, curb); }
+        } else if (kind == 2.0) {
+          c = texture(uGC, vec3(q / 1.15, 3.0)).rgb * 5.0; n = texture(uGM, vec3(q / 1.15, 3.0)).rgb; n.xy = n.xy * 2.0 - 1.0; k = c * mix(vec3(0.092, 0.088, 0.082), vec3(0.135, 0.128, 0.117), n1.r * 0.5 + n2.r * 0.5);
+          float crk = smoothstep(0.10, 0.5, W1.r) * mid * smoothstep(0.35, 0.5, n2.g); k = mix(k, vec3(0.030, 0.027, 0.022), crk * 0.85); k = mix(k, k * vec3(0.95, 0.82, 0.62), smoothstep(0.5, 0.0, ed + (n3.r - 0.5) * 0.3) * 0.7); sl += n.xy * 0.7; ro = 0.9;
+        } else if (kind == 3.0) {
+          c = texture(uGC, vec3(q / 0.62, 6.0)).rgb * 5.0; n = texture(uGM, vec3(q / 0.62, 6.0)).rgb; n.xy = n.xy * 2.0 - 1.0; vec3 so = texture(uGC, vec3(q / 1.3, 5.0)).rgb * 5.0; float fines = smoothstep(0.30, 0.75, n3.g * 0.5 + n4.b * 0.5 + 0.12 * smoothstep(0.7, 0.1, abs(abs(t) - 0.5)));
+          k = mix(c * vec3(0.230, 0.200, 0.158), so * vec3(0.205, 0.165, 0.115), fines * 0.8); k = mix(k, so * vec3(0.10, 0.082, 0.045), smoothstep(0.45, 0.0, ed + (n3.r - 0.5) * 0.5)); sl += n.xy * mix(0.9, 0.35, fines); ro = 0.95;
+        } else if (kind == 8.0) { k = mix(vec3(0.045, 0.038, 0.030), vec3(0.15, 0.122, 0.085), smoothstep(0.5, 0.8, n4.g * 0.6 + n3.b * 0.4) * 0.5); ro = 0.95;
+        } else { // ironwork: one quarter of the sheet each
+          float cell = kind - 4.0; vec2 ij = vec2(mod(cell, 2.0), floor(cell / 2.0)), uv = (ij + vec2(t, s) * 0.984 + 0.008) * 0.5; c = textureGrad(uWC, vec3(uv, 2.0), dx * 0.5, dy * 0.5).rgb; n = textureGrad(uWN, vec3(uv, 2.0), dx * 0.5, dy * 0.5).rgb; n.xy = n.xy * 2.0 - 1.0; k = c * (0.85 + 0.3 * n3.g); sl += T * n.x - S * n.y; ro = n.z; ed = 1.0;
+        }
+        if (kind < 3.5) {
+          // what October and a few thousand feet leave behind: tannin prints of leaves, gum, soil washed over the edge
+          float trees = smoothstep(0.42, 0.72, n1.b * 0.35 + n2.a * 0.65); vec2 wv = vec2(t * 0.97 + s * 0.22, s * 0.97 - t * 0.22) + seed; float tan1 = texture2D(uWW, wv / 5.1).g * mid; k *= mix(vec3(1.0), vec3(0.62, 0.50, 0.36), tan1 * (0.25 + 0.65 * trees) * (kind == 0.0 ? 1.0 : 0.5));
+          if (kind < 2.5) { float gum = W1.b * nr * smoothstep(0.3, 0.6, n2.r); k = mix(k, kind == 2.0 ? vec3(0.16) : vec3(0.060, 0.055, 0.050), gum * 0.72); sl *= 1.0 - gum * 0.6; }
+          float soil = smoothstep(0.26, 0.0, ed + (n3.g - 0.5) * 0.24 + (n4.r - 0.5) * 0.10); k = mix(k, k * vec3(0.66, 0.56, 0.42), soil * 0.75); float crumb = smoothstep(0.075, 0.0, ed + (n4.g - 0.45) * 0.11 + (n5.r - 0.5) * 0.03) * mid; k = mix(k, mix(vec3(0.105, 0.078, 0.050), vec3(0.070, 0.082, 0.030), n4.b) * (0.65 + 0.8 * n5.g), crumb * 0.8); ro = mix(ro, 0.97, crumb);
+          k *= 1.0 - 0.55 * smoothstep(-0.001, -0.02, hw - abs(t)) * (plan || kind == 1.0 ? 0.0 : 1.0); k *= 1.0 - 0.6 * vLow;
+        }
+        // this morning's shower: same puddles as the ground around
+        float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw); float in0 = smoothstep(0.1, 0.8, kind == 1.0 ? -sP : -sW); if (kind > 3.5) in0 = 0.0; pud *= in0; damp *= in0; if (kind == 3.0) pud *= 0.3;
+        k *= 1.0 - 0.42 * damp - 0.22 * pud; ro = mix(ro, 0.42, damp * 0.6); ro = mix(ro, 0.035, pud); sl *= 1.0 - 0.985 * pud;
+        diffuseColor.rgb = k * occ; gRough = ro; gNw = normalize(normalize(vGNw) + vec3(sl.x, 0.0, -sl.y) * (1.0 - 0.6 * smoothstep(40.0, 200.0, dist)));
+      }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz);');
+  });
+}

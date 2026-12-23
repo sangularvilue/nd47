@@ -78,6 +78,20 @@ export function footstep(kind, rng) {
   for (let i = 0; i < 600; i++) a[n - 1 - i] *= i / 600;
   return peak(a, 0.8);
 }
+// doors: a latch and a breath of air, a heavy leaf coming home, a locked one rattling, a sliding pair on its track
+export function doorSound(kind, rng) {
+  const D = { open: 0.55, shut: 0.7, locked: 0.5, slide: 1.1 }[kind], n = Math.floor(D * SR), a = new Float32Array(n);
+  const tick = (t0, g, f) => { const i0 = Math.floor(t0 * SR); for (let k = 0; k < 900 && i0 + k < n; k++) { const t = k / SR; a[i0 + k] += g * ((rng() * 2 - 1) * 0.5 * Math.exp(-t * 420) + (Math.sin(TAU * f * t) + 0.6 * Math.sin(TAU * f * 1.73 * t)) * 0.4 * Math.exp(-t * 190)); } };
+  const thud = (t0, g, f) => { const i0 = Math.floor(t0 * SR); let l = 0; for (let k = 0; i0 + k < n; k++) { const t = k / SR; l += ((rng() * 2 - 1) - l) * 0.08; a[i0 + k] += g * (Math.sin(TAU * f * t * (1 - 0.6 * t)) * Math.exp(-t * 19) + l * 2.4 * Math.exp(-t * 34)); } };
+  const air = (g, k0) => { let l = 0; for (let k = 0; k < n; k++) { l += ((rng() * 2 - 1) - l) * k0; a[k] += l * g * Math.sin(Math.PI * k / n) ** 1.5; } };
+  const j = () => 0.93 + rng() * 0.14;
+  if (kind === 'open') { tick(0, 0.7, 1500 * j()); tick(0.055, 0.45, 1100 * j()); air(0.35, 0.07); }
+  else if (kind === 'shut') { thud(0.01, 1, 74 * j()); tick(0.028, 0.6, 1250 * j()); tick(0.075, 0.25, 1700 * j()); }
+  else if (kind === 'locked') { for (let i = 0; i < 3; i++) { tick(i * 0.095, 0.7 - i * 0.12, 900 * j()); thud(i * 0.095, 0.3, 120 * j()); } }
+  else { air(1, 0.12); for (let k = 0; k < n; k++) a[k] += 0.12 * Math.sin(TAU * 118 * k / SR) * Math.sin(Math.PI * k / n); thud(0.9, 0.35, 95 * j()); }
+  for (let i = 0; i < 480; i++) a[n - 1 - i] *= i / 480;
+  return peak(a, 0.8);
+}
 // an original eight-bar street cadence: bass, snares with rim accents and rolls, a cymbal every other bar
 export function cadence(rng) {
   const beat = 60 / 116, bars = 8, a = new Float32Array(Math.ceil((bars * 4 * beat + 1.2) * SR));
@@ -91,11 +105,12 @@ export function cadence(rng) {
 }
 
 // ---------- the bank ----------
+export const DOORS = ['open', 'shut', 'locked', 'slide'];
 export const SURFACES = ['grass', 'paved', 'leaves', 'stone', 'gravel'];
 export function synthesize(job, seed) {
   const r = rngOf(seed), [k, a, b] = job;
   if (k === 'pink') return pink(a, r); if (k === 'impulse') return impulse(a, r); if (k === 'lap') return lapping(a, r); if (k === 'splash') return splash(a, r);
-  if (k === 'bird') return BIRDS[a](r); if (k === 'step') return footstep(a, r); if (k === 'bell') return bell(a, r); if (k === 'cadence') return cadence(r);
+  if (k === 'bird') return BIRDS[a](r); if (k === 'step') return footstep(a, r); if (k === 'door') return doorSound(a, r); if (k === 'bell') return bell(a, r); if (k === 'cadence') return cadence(r);
   if (k === 'crowd') { const o = new Float32Array(b * SR); for (let i = 0; i < a; i++) talker(o, r, 0.35 + r() * r()); return level(loopable(o, 1), 0.1); } // a talkers, b seconds
   throw new Error('unknown sound ' + k);
 }

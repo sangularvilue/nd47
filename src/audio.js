@@ -2,7 +2,7 @@
 // tailgates, a far-off drumline (an original cadence), the Basilica's bells and the agent's footsteps by surface.
 // Nothing is created until the first user gesture; mute and volume are remembered in this browser.
 import { inPoly, centroid } from './geo.js';
-import { SR, rngOf, BIRDS, SURFACES, synthesize } from './synth.js';
+import { SR, rngOf, BIRDS, DOORS, SURFACES, synthesize } from './synth.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
@@ -76,6 +76,7 @@ export function makeAudio({ data, L, ground, lite = false, makeContext = null, p
     N.rustle = []; for (let i = 0; i < (lite ? 2 : 4); i++) { const p = pan(7, 1.1, out), g = gain(0, p), f = filt('highpass', 1700, filt('lowpass', 7200, g)); loop(pk, f, 1 + i * 0.07); N.rustle.push({ p, g, t: i * 0.7, ph: rng() * 9, q: null }); }
     N.room = gain(0, N.master); loop(pk, filt('lowpass', 210, N.room), 0.6);
     for (const k of SURFACES) steps[k] = await Promise.all([0, 1, 2, 3, 4].map(() => make('step', k)));
+    const D = {}; for (const k of DOORS) D[k] = await Promise.all([0, 1, 2].map(() => make('door', k))); N.doors = D;
     N.verb = ctx.createConvolver(); N.verb.normalize = false; N.verb.buffer = atRate((await make('impulse', lite ? 1.6 : 2.6)).getChannelData(0)); N.verb.connect(N.master);
     N.lapP = pan(5, 1.5, out); N.lap = gain(0, N.lapP); loop(await make('lap', 12), N.lap);
     if (jets.length) { N.jetP = pan(3.2, 1.7, out); N.jet = gain(0, N.jetP); loop(await make('splash', 5), N.jet); }
@@ -98,10 +99,19 @@ export function makeAudio({ data, L, ground, lite = false, makeContext = null, p
   }
   function apply(tc = 0.08) { if (ctx) glide(N.master.gain, st.muted ? 0 : st.volume ** 1.6 * 2, tc); }
   // a passing voice with its own panner, removed again when it ends
-  function at(b, x, h, y, ref, roll, o = {}) { const p = pan(ref, roll, N.out); p._once = true; place(p, x, h, y); if (o.wet) { const w = gain(o.wet, N.verb); p.connect(w); } once(b, p, o); }
+  function at(b, x, h, y, ref, roll, o = {}) { const p = pan(ref, roll, o.dry ? N.master : N.out); p._once = true; place(p, x, h, y); if (o.wet) { const w = gain(o.wet, N.verb); p.connect(w); } once(b, p, o); }
 
-  function update(dt, { cam, dir, inside = false, paused = false, px, py }) {
-    if (!ctx || !N.ready) return; t += dt; slow -= dt;
+  // the engine raises no door events, so its awake doors are watched: `moves` counts openings, `ring` is set as a leaf latches or a locked one is tried
+  const seen = new WeakMap();
+  function doorway(doors, x, y, inside, floor) {
+    for (const d of doors) {
+      let s = seen.get(d); if (!s) { seen.set(d, { moves: d.moves, ring: d.ring, t: d.ringT }); continue; }
+      const kind = d.moves !== s.moves ? (d.type === 'sliding' ? 'slide' : 'open') : d.ring && (!s.ring || d.ringT < s.t) ? (d.locked ? 'locked' : 'shut') : null;
+      s.moves = d.moves; s.ring = d.ring; s.t = d.ringT; if (!kind || Math.hypot(d.x - x, d.y - y) > 35) continue;
+      at(N.doors[kind][Math.floor(rng() * 3)], d.x, floor + 1.1, d.y, 3.5, 1.4, { g: kind === 'shut' ? 0.5 : 0.36, rate: 0.95 + rng() * 0.1, wet: inside ? 0.35 : 0.06, dry: inside }); }
+  }
+  function update(dt, { cam, dir, inside = false, paused = false, doors = null, floor = 0 }) {
+    if (!ctx || !N.ready) return; t += dt; slow -= dt; if (doors && !paused) doorway(doors, cam.x, -cam.z, inside, floor);
     const l = ctx.listener, x = cam.x, y = -cam.z, h = cam.y, now = ctx.currentTime;
     if (l.positionX) { l.positionX.value = cam.x; l.positionY.value = h; l.positionZ.value = cam.z; l.forwardX.value = dir.x; l.forwardY.value = dir.y; l.forwardZ.value = dir.z; } else { l.setPosition(cam.x, h, cam.z); l.setOrientation(dir.x, dir.y, dir.z, 0, 1, 0); }
     if (slow > 0) return; slow = 0.12;

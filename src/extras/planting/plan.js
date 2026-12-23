@@ -1,0 +1,147 @@
+// Where planting goes. planBeds(data) walks every facade in the survey data and returns
+//   beds   [{ o: ring, row: [[s, depth], ...], a, u, n, D(s), len, b }]   mulch beds, clear of doors, walks, paving and other buildings
+//   plants [[type, x, y, turn, scale, stretch, tint, dy]]                 what stands in them
+// It has no dependencies on the scene, so the grass mask can use the same rings (data.beds = planBeds(data).beds.map((b) => b.o)).
+import { mulberry, inPoly, hash1 } from '../../geo.js';
+
+const HARD = new Set(['plaza', 'paved', 'parking', 'court', 'fountain', 'water', 'pitch', 'turf', 'track', 'playground', 'sand']);
+const SKIP = new Set([16109833, 1185999646]);                               // Hesburgh Library has its own forecourt
+const GQ = new Set(['Main Building', 'Basilica of the Sacred Heart']);      // hand-modelled planting there; the other God Quad halls carry b.gq at run time
+const OPEN_AIR = /Stadium|Fire Station|Maintenance|Utilities|Batting|Hockey|Facilities Building/;
+const SPORT = /Sports|Athletic|Arena|Tennis|Aquatic|Recreation|Laboratory|Engineering Research|Technology/;
+const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
+const segD = (px, py, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(px - a[0] - ex * t, py - a[1] - ey * t); };
+
+// ground-level wall lines of a building: the fitted wings where there are any, else the surveyed outline
+export function facades(b) {
+  const raw = b.w && b.w.length ? b.w.filter((w) => w[4] <= 0).map((w) => [[w[0], w[1]], [w[2], w[3]], w[5]]) : b.o.map((p, i) => [p, b.o[(i + 1) % b.o.length], b.h]);
+  const out = [];
+  for (const [a, c, h] of raw) {
+    const L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 0.3) continue; const u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L];
+    const p = out[out.length - 1];
+    if (p && Math.hypot(p.c[0] - a[0], p.c[1] - a[1]) < 0.12 && p.u[0] * u[0] + p.u[1] * u[1] > 0.9995) { p.c = c; p.L = Math.hypot(c[0] - p.a[0], c[1] - p.a[1]); p.u = [(c[0] - p.a[0]) / p.L, (c[1] - p.a[1]) / p.L]; p.n = [p.u[1], -p.u[0]]; p.h = Math.min(p.h, h); continue; }
+    out.push({ a, c, L, u, n: [u[1], -u[0]], h });
+  }
+  return out;
+}
+
+class Hash {
+  constructor(s) { this.s = s; this.m = new Map(); }
+  k(i, j) { return i * 100003 + j; }
+  add(x0, y0, x1, y1, v) { const s = this.s; for (let i = Math.floor(x0 / s); i <= Math.floor(x1 / s); i++) for (let j = Math.floor(y0 / s); j <= Math.floor(y1 / s); j++) { const k = this.k(i, j), l = this.m.get(k); if (l) l.push(v); else this.m.set(k, [v]); } }
+  at(x, y) { return this.m.get(this.k(Math.floor(x / this.s), Math.floor(y / this.s))) || []; }
+}
+const box = (r) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of r) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
+
+export function obstacles(data) {
+  const walks = new Hash(10), polys = new Hash(12), doors = new Hash(10), ends = new Map(), K = (p) => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2);
+  for (const r of data.roads) for (const p of [r.p[0], r.p[r.p.length - 1]]) ends.set(K(p), (ends.get(K(p)) || 0) + 1);
+  const put = (a, b, w) => walks.add(Math.min(a[0], b[0]) - w - 1, Math.min(a[1], b[1]) - w - 1, Math.max(a[0], b[0]) + w + 1, Math.max(a[1], b[1]) + w + 1, [a, b, w]);
+  for (const r of data.roads) {
+    const n = r.p.length; for (let i = 0; i + 1 < n; i++) put(r.p[i], r.p[i + 1], r.w / 2);
+    // a walk that simply stops leads to a door, listed or not: keep its line open up to the wall
+    for (const [e, q] of [[r.p[0], r.p[1]], [r.p[n - 1], r.p[n - 2]]]) if (r.f && q && ends.get(K(e)) === 1) { const l = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1; put(e, [e[0] + (e[0] - q[0]) / l * 4.5, e[1] + (e[1] - q[1]) / l * 4.5], r.w / 2 + 0.3); }
+  }
+  for (const a of data.areas) if (HARD.has(a.t)) { const q = box(a.o); polys.add(...q, [a, q]); }
+  for (const b of data.buildings) if (b.bt !== 'roof' && b.a > 6) { const q = box(b.o); polys.add(...q, [b, q]); }
+  for (const d of data.doors || []) doors.add(d[0] - 9, d[1] - 9, d[0] + 9, d[1] + 9, d);
+  return { walks, polys, doors };
+}
+
+// ---------------- planting schemes ----------------
+// Each scheme lays out one run: s along the wall from 0 to len, d out from the wall. put(type, s, d, scale, { stretch, tint, turn, jit })
+const MUM = [1, 2, 3];                                                      // gold, white, deep bronze
+const spaced = (len, step, m, fn) => { const n = Math.max(1, Math.round((len - 2 * m) / step)), g = (len - 2 * m) / n; for (let i = 0; i < n; i++) fn(m + g * (i + 0.5), i, n); };
+const SCHEMES = {
+  // clipped yew loaves with hostas between and in front (as along the walk to the Main Building)
+  loaves({ len, D, put, rng }) {
+    spaced(len, 2.05, 0.35, (s, i) => { put('yew', s, 0.86, 0.95 + rng() * 0.1); });
+    if (D < 1.75) return; spaced(len, 0.62, 0.45, (s, i) => { if (Math.floor(i / 5) % 2 || len < 7) put('hosta', s, Math.min(D - 0.42, 1.72) + (rng() - 0.5) * 0.14, 0.85 + rng() * 0.35); else put('cover', s, Math.min(D - 0.4, 1.7), 0.95); });
+  },
+  // one long hedge, low box balls or a mat of pachysandra in front
+  hedge({ len, D, put, rng, pick }) {
+    const n = Math.max(1, Math.round((len - 0.5) / 1.4)), g = (len - 0.5) / n; for (let i = 0; i < n; i++) put('hedge', 0.25 + g * (i + 0.5), 0.72, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
+    if (D < 1.75) return; if (pick < 0.5) spaced(len, 1.02, 0.5, (s) => put('ball', s, 1.58, 0.92 + rng() * 0.14)); else spaced(len, 0.8, 0.4, (s) => put('cover', s, 1.58 + (rng() - 0.5) * 0.1, 1.05));
+  },
+  // mixed border: burning bush, hydrangea, grasses and box in a repeating group
+  mixed({ len, D, put, rng }) {
+    const G = 7.6, n = Math.max(1, Math.round(len / G)), g = len / n;
+    for (let k = 0; k < n; k++) {
+      const o = k * g, q = g / G, m = k % 2 ? (s) => o + g - s * q : (s) => o + s * q;
+      put('euonymus', m(1.05), 0.95, 0.95 + rng() * 0.18); if (q > 0.55) put('hydrangea', m(2.75), 0.95, 0.95 + rng() * 0.15); if (q > 0.8) put('hydrangea', m(3.95), 0.85, 0.85 + rng() * 0.15);
+      if (q > 0.62) for (const [s, d] of [[5.1, 0.75], [5.95, 0.95], [6.8, 0.72]]) put('grass', m(s), d, 0.88 + rng() * 0.2);
+      if (D > 1.7) { for (const s of [2.3, 3.2, 4.1]) put('ball', m(s), 1.62, 0.8 + rng() * 0.1); for (const s of [4.95, 5.5, 6.05, 6.6, 7.15]) put('hosta', m(s), 1.66 + (rng() - 0.5) * 0.12, 0.8 + rng() * 0.3); for (const s of [0.35, 1.05]) put('cover', m(s), 1.7, 0.95); }
+    }
+  },
+  // newer halls: a drift of feather reed grass behind a low clipped box hedge
+  grasses({ len, D, put, rng }) {
+    spaced(len, 0.92, 0.35, (s, i) => put('grass', s, 0.72 + (i % 2) * 0.16, 0.86 + rng() * 0.24));
+    if (D < 1.6) return; const n = Math.max(1, Math.round((len - 0.5) / 1.4)), g = (len - 0.5) / n; for (let i = 0; i < n; i++) put('hedge', 0.25 + g * (i + 0.5), 1.5, 0.52, { long: g / 1.4 / 0.52, turn: i % 2 ? Math.PI : 0, tint: 5 });
+  },
+};
+const schemeOf = (b) => { const h = hash1(b.id | 0); if (b.bt === 'dormitory') return h < 0.4 ? 'loaves' : h < 0.66 ? 'hedge' : 'mixed'; return h < 0.24 ? 'loaves' : h < 0.48 ? 'hedge' : h < 0.74 ? 'mixed' : 'grasses'; };
+
+export function plantRun(run, scheme, rng, put, ends = [false, false]) {
+  const { len } = run, D = run.D(len / 2);
+  // door ends get the show: mums and pansies in school colours, an upright yew to close the row
+  let s0 = 0, s1 = len; const show = Math.min(2.5, len * 0.36);
+  const end = (s, dir) => {
+    const at = (t) => s + dir * t, W = run.D(at(1.2)); const c = MUM[(rng() * 3) | 0], c2 = MUM[(c + (rng() < 0.5 ? 0 : 1)) % 3];
+    put('cone', at(0.85), 0.72, 0.9 + rng() * 0.12);
+    for (let i = 0; i < 4; i++) put('mum', at(1.62 + (i % 2) * 0.24 + (rng() - 0.5) * 0.05), 0.4 + i * 0.32, 0.92 + rng() * 0.2, { tint: c });
+    if (W > 1.5) { for (let i = 0; i < 4; i++) put('mum', at(0.4 + i * 0.44 + (rng() - 0.5) * 0.06), 1.38, 0.86 + rng() * 0.2, { tint: i % 2 && c !== c2 ? c2 : c }); if (W > 1.75) for (let i = 0; i < 3; i++) put('pansy', at(0.45 + i * 0.6), 1.72, 1); }
+  };
+  if (ends[0] && len > 3) { end(0, 1); s0 = show; } if (ends[1] && len > 6) { end(len, -1); s1 = len - show; }
+  const L = s1 - s0; if (L < 1.4) return;
+  if (L < 3.2 && scheme !== 'hedge') { put('yew', s0 + L / 2, 0.86, Math.min(1, L / 1.9)); return; }
+  SCHEMES[scheme]({ len: L, D, rng, pick: rng(), put: (t, s, d, k, o) => { if (d < run.D(s0 + s) - 0.12) put(t, s0 + s, d, k, o); } });
+}
+
+export function planBeds(data) {
+  const { walks, polys, doors } = obstacles(data), taken = new Hash(4), beds = [], plants = [], solid = [];
+  const free = (x, y, b, pad) => {
+    for (const [p, q, w] of walks.at(x, y)) if (segD(x, y, p, q) < w + 0.22 + pad) return false;
+    for (const [o, q] of polys.at(x, y)) if (x > q[0] && x < q[2] && y > q[1] && y < q[3] && inPoly([x, y], o.o, o.t || o === b ? o.hl : [])) return false;
+    for (const r of taken.at(x, y)) if (Math.hypot(r[0] - x, r[1] - y) < 0.55) return false;
+    return true;
+  };
+  const trunk = new Hash(3); for (const t of data.trees || []) trunk.add(t[0] - 1.2, t[1] - 1.2, t[0] + 1.2, t[1] + 1.2, t);
+  for (const b of data.buildings) {
+    if (b.part || b.gq || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
+    const scheme = schemeOf(b), rng = mulberry(b.id | 0), share = SPORT.test(b.n) ? 0.3 : b.n ? 0.74 : 0.5;
+    for (const f of facades(b)) {
+      if (f.L < 3.2) continue;
+      const at = (s, d) => [f.a[0] + f.u[0] * s + f.n[0] * d, f.a[1] + f.u[1] * s + f.n[1] * d], want = scheme === 'mixed' ? 2.3 : 2.1, ST = 0.5, N = Math.floor((f.L - 0.5) / ST), dep = new Float32Array(N + 1), door = new Uint8Array(N + 1);
+      for (let i = 0; i <= N; i++) {
+        const s = 0.25 + i * ST; let d = 0.25; const q = at(s, 1);
+        const blocked = doors.at(q[0], q[1]).some((e) => { const ex = q[0] - e[0], ey = q[1] - e[1], along = Math.abs(ex * -e[3] + ey * e[2]), out = ex * e[2] + ey * e[3]; return out > -3 && along < 2.5; });
+        if (blocked) { door[i] = 1; continue; }
+        while (d <= want + 0.3 && free(...at(s, d), d < 0.6 ? null : b, 0)) d += 0.3; dep[i] = Math.min(want, d - 0.4);
+        if (dep[i] < 0.95) dep[i] = 0;
+      }
+      for (let i = 0; i <= N;) {
+        if (!dep[i]) { i++; continue; } let j = i; while (j + 1 <= N && dep[j + 1]) j++;
+        const st = 0.25 + i * ST - 0.1, len = (j - i) * ST + 0.2;
+        const nearDoor = (k) => { for (let q = 1; q <= 6; q++) if (door[k * q + (k < 0 ? i : j)]) return true; return false; }, ends = [nearDoor(-1), nearDoor(1)];
+        // lawn runs up to the wall in places, on the sports buildings mostly; entrances are always planted
+        if (len > 2 && (ends[0] || ends[1] || rng() < share)) {
+          const raw = []; for (let k = i; k <= j; k++) { let m = 9; for (let q = -1; q <= 1; q++) m = Math.min(m, dep[Math.min(j, Math.max(i, k + q))]); raw.push(m); }
+          const sm = raw.map((_, k) => { let a = 0, w = 0; for (let q = -2; q <= 2; q++) { const e = raw[Math.min(raw.length - 1, Math.max(0, k + q))]; a += e; w++; } return Math.min(a / w, raw[k]); }), ph = rng() * 6.28;
+          const D = (s) => { const t = Math.max(0, Math.min(sm.length - 1.001, (s - 0.1) / ST)), k = t | 0, v = sm[k] + ((sm[k + 1] ?? sm[k]) - sm[k]) * (t - k), e = Math.min(1, Math.min(s, len - s) / 1.1); return Math.max(0.3, (v - 0.13 + 0.13 * Math.sin(s * 0.62 + ph)) * (0.3 + 0.7 * Math.sqrt(Math.max(0, 1 - (1 - e) ** 2)))); };
+          const run = { a: at(st, 0), u: f.u, n: f.n, len, D, b, h: f.h }, P = (s, d) => [run.a[0] + f.u[0] * s + f.n[0] * d, run.a[1] + f.u[1] * s + f.n[1] * d];
+          const front = []; for (let k = 0, m = Math.max(2, Math.round(len / 1)); k <= m; k++) front.push(P(len * k / m, D(len * k / m)));
+          run.o = [P(0, 0.02), ...front, P(len, 0.02)]; beds.push(run);
+          for (let s = 0.2; s < len; s += 0.45) for (let d = 0.2; d < D(s); d += 0.45) { const p = P(s, d); taken.add(p[0] - 0.55, p[1] - 0.55, p[0] + 0.55, p[1] + 0.55, p); }
+          const base = Math.atan2(f.u[1], f.u[0]);
+          plantRun(run, scheme, rng, (t, s, d, k, o = {}) => {
+            if (s < 0.05 || s > len - 0.05) return; const p = P(s, d); for (const q of trunk.at(p[0], p[1])) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.7) return;
+            plants.push([t, p[0], p[1], base + (o.turn ?? (t === 'hedge' || t === 'pansy' || t === 'cover' ? (rng() < 0.5 ? Math.PI : 0) : rng() * 6.283)), k, o.long || 1, o.tint ?? -1, rng()]);
+            if (t === 'hedge' && k > 0.8) { const hw = 0.72 * (o.long || 1); solid.push([P(s - hw, 0), P(s + hw, 0), P(s + hw, d + 0.36), P(s - hw, d + 0.36)]); } else if (t === 'yew') solid.push([P(s - 0.5, 0), P(s + 0.5, 0), P(s + 0.5, d + 0.42), P(s - 0.5, d + 0.42)]);
+          }, ends);
+        }
+        i = j + 1;
+      }
+    }
+  }
+  return { beds, plants, solid };
+}
