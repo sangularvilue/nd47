@@ -4,7 +4,7 @@ export const AT = [-98.4, 2.8];
 export const toPlan = (x, z) => [AT[0] - z, AT[1] - x], toLocal = (px, py) => [AT[1] - py, AT[0] - px];
 
 // The flagged court: the survey's plaza, carried in under the rock, round the altar and out to the foot of both flights of steps.
-export const COURT = [[-108.9, -7.3], [-108.1, -7.7], [-105.4, -11.05], [-102.63, -7.88], [-100.4, -7.9], [-98.2, -6.9], [-93.4, -1.6], [-93.4, 6.8], [-96.6, 10.6], [-98.6, 13.2], [-98, 14.9], [-97.1, 16.3], [-96.03, 20.44], [-97.92, 24.19],
+export const COURT = [[-108.9, -7.3], [-108.1, -7.7], [-105.4, -11.05], [-102.63, -7.88], [-101.0, -7.1], [-98.2, -6.9], [-93.4, -1.6], [-93.4, 6.8], [-96.6, 10.6], [-98.6, 13.2], [-98, 14.9], [-97.1, 16.3], [-96.03, 20.44], [-97.92, 24.19],
   [-104.4, 22.8], [-116.5, 10.1], [-118.6, 8.3], [-121.1, 8], [-124, 9.1], [-126.9, 6.7], [-126.6, 5.4], [-127, 2], [-124.9, -1.5], [-123.3, -3.1], [-119.8, -5.7], [-116.1, -6.8], [-111.4, -6.9]];
 export const CAVE_END = -93.4; // the paved ground runs on a little behind the end of the cave, so no grass comes up in it
 // plan box of the inside of the cave [x0, y0, x1, y1]: no leaves fall or lie there; and where nobody should stand about, local x, z, radius: the gate and before the racks

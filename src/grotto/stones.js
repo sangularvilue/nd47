@@ -65,6 +65,7 @@ export function layWall() {
     let l = 1.95; const end = MOUTH_L - 1.75;
     while (l < end) { const mid = Math.abs(l / MOUTH_L - 0.5), key = Math.abs(mouthAt(l)[0] - 0.05) < 0.3 && !fixed.key; let w = key ? 0.62 : 0.24 + rng() ** 1.4 * 0.3; if (end - l - w < 0.24) w = end - l; if (key) fixed.key = true; const len = key ? 1.2 : lerp(1.0, 0.62, ss(0.1, 0.42, mid)) * (0.82 + rng() * 0.36), a = mouthAt(l - 0.015), b = mouthAt(l + w + 0.015), o = (p, d) => [p[0] + p[2] * d, p[1] + p[3] * d], e = mouthAt(l + w * (0.3 + 0.4 * rng())); fixed.push({ P: ccw([o(a, -0.02 - rng() * 0.07), o(e, -0.05 - rng() * 0.07), o(b, -0.02 - rng() * 0.07), o(b, len * (0.8 + rng() * 0.14)), o(e, len * 1.02), o(a, len * (0.8 + rng() * 0.14))]), h: 0.2 + rng() * 0.2, ring: 1 }); l += w; }
     for (let i = 1; i < MOUTH.length; i++) { const p = MOUTH[i - 1], q = MOUTH[i], c = [0, 1]; fixed.push({ P: ccw([p, q, c]), hole: 1 }); }
+    fixed.push({ P: ccw([[MOUTH[0][0], -0.3], [MOUTH.at(-1)[0], -0.3], MOUTH.at(-1), [0, 1], MOUTH[0]]), hole: 1 }); // and no foot of a stone reaches in over the threshold
     for (const [P, h] of OWN) fixed.push({ P: ccw(P), h, own: 1 });
     for (const P of [[[3.92, 3.98], [4.98, 3.98], [5.0, 5.1], [3.96, 5.4]], [[3.96, 5.4], [5.0, 5.1], [4.74, 5.5], [4.7, 6.35], [4.2, 6.35], [3.98, 5.7]], SLOT]) fixed.push({ P: ccw(P), hole: 1 });
   }
