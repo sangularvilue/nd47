@@ -10,7 +10,7 @@ vec3 giSide(vec3 q, float f) { vec3 a = texture(uGI, vec3((clamp(q.x, 0.008, 0.9
 vec3 giAt(vec3 p, vec3 n) {
   vec3 q = (p + n * 0.32 - uG0) / uG1, w = n * n;
   vec3 e = (giSide(q, n.x > 0.0 ? 0.0 : 1.0) * w.x + giSide(q, n.y > 0.0 ? 2.0 : 3.0) * w.y + giSide(q, n.z > 0.0 ? 4.0 : 5.0) * w.z) * uGS;
-  vec2 d = p.xz - uWho.xy; float h = max(0.0, p.y - uWho.z); return e * uAmb * (1.0 - 0.62 * exp(-dot(d, d) * 7.0) * exp(-h * 3.0));
+  vec2 d = p.xz - uWho.xy; float h = max(0.0, p.y - uWho.z); e *= uAmb * pow(max(dot(e, vec3(0.33)), 0.004) / 0.45, -0.5); return e * (1.0 - 0.62 * exp(-dot(d, d) * 7.0) * exp(-h * 3.0));
 }
 float whoShadow(vec3 p) { // the visitor, as a soft capsule between p and the sun
   vec2 a = uWho.xy - p.xz, s = uSunL.xz; float t = dot(a, s) / dot(s, s); if (t < 0.0 || t > 14.0) return 1.0;
@@ -74,7 +74,7 @@ void surface(vec3 n) {
     vec2 q = p.xz / 0.254, c = floor(q), g = fract(q), w = fwidth(q); float l = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)), far = clamp(1.0 - max(w.x, w.y) * 1.3, 0.0, 1.0), r = h12(c), j = aa(l - 0.011) * far;
     vec3 cl = fb(vec3(p.xz * 3.0, r * 40.0)) * vec3(0.05) + mix(vec3(0.060, 0.068, 0.076), vec3(0.098, 0.103, 0.104), r); float ax = abs(p.x); bool nave = p.z > 6.0 && p.z < 42.0;
     if (nave && (ax < 0.92 && ax > 0.66)) cl *= 0.55; if (nave && ax < 0.66 && mod(c.x + c.y, 2.0) < 1.0) cl *= 1.5;
-    kAlb = mix(cl, vec3(0.045, 0.043, 0.04), j); kRough = mix(0.21 + 0.14 * r + 0.1 * n3(vec3(p.xz * 7.0, 1.0)), 0.8, j); kH = -j * 0.0012 + r * 0.0002;
+    kAlb = mix(cl * 1.7, vec3(0.08, 0.076, 0.07), j); kRough = mix(0.21 + 0.14 * r + 0.1 * n3(vec3(p.xz * 7.0, 1.0)), 0.8, j); kH = -j * 0.0012 + r * 0.0002;
   } else if (k == 6.0) { // wood
     vec3 s = abs(vO.x) > 0.0 ? vec3(vO.y * 42.0, vO.x * 1.7, vO.z * 42.0) : vec3(vO * 9.0); if (vS.w > 0.0) s = s.yxz; float a = fb(s), r = n3(vec3(s.x * 0.18, s.y * 0.7, s.z * 0.18));
     kAlb *= 0.55 + 0.7 * a + 0.25 * (r - 0.5); kRough += 0.16 * (a - 0.5) + 0.12 * n3(p * 6.0); kH = a * 0.0007;

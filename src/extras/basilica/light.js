@@ -23,7 +23,7 @@ export function shootSun(renderer, solids, glass, atlas, sunL, U, size) {
 // Shafts: camera-facing slices through the air, each point asking which pane the sun reaches it through. The depth test ends them at walls and pews.
 export function makeBeams(U, n) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); g.instanceCount = n; g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(n).map((_, i) => n - 1 - i), 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, defines: { N: n.toFixed(1) }, uniforms: U, vertexShader: `#include <common>
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, defines: { N: n.toFixed(1), TAPS: n > 40 ? 4 : n > 20 ? 3 : 2 }, uniforms: U, vertexShader: `#include <common>
 #include <logdepthbuf_pars_vertex>
 attribute float aI; varying vec3 vW; varying vec2 vD; varying float vI; uniform mat4 uCam;
 void main() { vI = aI; float t0 = aI / N, t1 = (aI + 1.0) / N, d = 0.7 + 46.0 * pow(t0, 1.55), e = 0.7 + 46.0 * pow(t1, 1.55); vD = vec2(d, e - d); vec4 v = vec4(position.x / projectionMatrix[0][0] * d, position.y / projectionMatrix[1][1] * d, -d, 1.0); vW = (uCam * v).xyz; gl_Position = projectionMatrix * v;
@@ -34,8 +34,11 @@ varying vec3 vW; varying vec2 vD; varying float vI; uniform mat4 uInv; uniform f
 ${NOISE}${LIGHT}
 void main() {
 #include <logdepthbuf_fragment>
-  vec3 r = (vW - cameraPosition) / vD.x; float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + vI * 0.618034); vec3 p = (uInv * vec4(cameraPosition + r * (vD.x + vD.y * (j - 1.0)), 1.0)).xyz;
-  vec3 h = (uSunM * vec4(p, 1.0)).xyz; if (h.x < 0.0 || h.x > 1.0 || h.y < 0.0 || h.y > 1.0) discard; vec3 c = paneAt(h, 2.0); if (c.r + c.g + c.b < 0.006) discard; if (h.z > texture(uDepth, h.xy).r) discard;
+  vec3 r = (vW - cameraPosition) / vD.x, sum = vec3(0.0), p; float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + vI * 0.618034);
+  for (int k = 0; k < TAPS; k++) { // several samples in every slice, so the shafts stay smooth without a denoiser
+    p = (uInv * vec4(cameraPosition + r * (vD.x - vD.y * (float(k) + j) / float(TAPS)), 1.0)).xyz; vec3 h = (uSunM * vec4(p, 1.0)).xyz; if (h.x < 0.0 || h.x > 1.0 || h.y < 0.0 || h.y > 1.0) continue; if (h.z > textureLod(uDepth, h.xy, 0.0).r) continue; vec3 q = textureLod(uPane, h.xy, 3.2).rgb; sum += q * q;
+  }
+  vec3 c = sum / float(TAPS); if (c.r + c.g + c.b < 0.004) discard;
   float mu = dot(normalize(r), uSunW), ph = 0.35 + 0.95 / pow(1.0 + 0.42 - 1.3 * mu, 1.5) * 0.45, d = 0.55 + 0.9 * n3(p * 0.7 + vec3(uTime * 0.05, -uTime * 0.03, uTime * 0.02));
   gl_FragColor = vec4(c * uSunC * uHaze * vD.y * length(r) * ph * d * whoShadow(p), 1.0);
   #include <tonemapping_fragment>
