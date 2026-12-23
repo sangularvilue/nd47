@@ -1,10 +1,11 @@
 """Wall material tiles for src/extras/walls.js.
-usage: make_tiles.py SRC_DIR OUT_DIR
+usage: make_tiles.py SRC_DIR OUT_DIR [brick rock lime conc buff]
 SRC_DIR holds CC0 scans: Bricks105/ (ambientCG 2K JPG), sandstone_blocks_05_*.jpg and concrete_wall_008_*.jpg (Poly Haven 2k).
 Every material ships two files, joined into RGBA texture arrays when loaded:
   <name>_c.webp  albedo, sRGB, with the average colour of each brick or stone taken out (mean 0.42 linear) so the shader decides the blend
   <name>_m.webp  grey, five planes stacked top to bottom: normal x, normal y, height, ambient occlusion, roughness (brick: 1 on brick, 0 in the joint)
 brick: 0.853 x 0.813 m, 4 x 9 loose stretchers and 8 x 3 loose headers, each with half a joint around it. The shader lays them.
+buff:  the same grid of loose bricks, all procedural: soft-mud buff brick of the 1870s and 80s, brown mortar nearly flush and smeared over ragged edges.
 rock:  3 x 6 loose rock-faced stones without joints. lime: 1 m of Indiana limestone. conc: 2.6 m of board-marked concrete."""
 import sys, numpy as np
 from PIL import Image
@@ -113,4 +114,68 @@ def conc():
     D = col / col.mean((0, 1)); g = D @ LUM; D = .42 * np.clip(1 + (g - 1) * 1.5, .4, 1.6)[..., None] * (D / g[..., None])
     D *= (1 + noise((60, 6), .03) + noise(45, .04) + noise(.7, .03))[..., None]
     H = (dis - dis.mean()) * 14; save('conc', D, nor[..., 0], nor[..., 1], (H + 8) / 12, ao(H, 2.5), .55 + .4 * ro)
-for f in (brick, rock, lime, conc): f()
+
+def buff():
+    import cv2
+    K = 2; n = N * K; rg = np.random.default_rng(1871); mmx, mmy = 853.333 / n, 812.8 / n
+    def nz(sx, sy=None, s=1.):                                                                # sizes in mm
+        z = nd.gaussian_filter(rg.normal(size=(n, n)).astype(np.float32), ((sy or sx) / mmy, sx / mmx), mode='wrap', truncate=3); return z / z.std() * s
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) + .5; X, Y = xx * mmx, (n - yy) * mmy
+    row = np.floor(Y / 67.7333).astype(int).clip(0, 11); hd = row >= 9; cw = np.where(hd, 106.6667, 213.3333).astype(np.float32); cx = np.floor(X / cw).astype(int); key = row * 8 + cx
+    u, v = X - cx * cw - cw / 2, Y - row * 67.7333 - 67.7333 / 2
+    r = rg.normal(0, 1, (96, 10)).astype(np.float32); R = r[key]; q = rg.random((96, 10)).astype(np.float32); Q = q[key]
+    # what the pointing leaves to see of each brick: about 198 x 50 mm, out of square, corners gone, edge ragged at every scale
+    hw, hh = (cw - 14.5 + np.clip(R[..., 0], -1.8, 1.8) * 2.2) / 2, (67.7333 - 17.5 + np.clip(R[..., 1], -1.8, 1.8) * 1.8) / 2
+    uu = u - R[..., 2] * 1.0 + v * R[..., 3] * .05; vv = v - np.clip(R[..., 4], -1.5, 1.5) * 1.0 - u * R[..., 5] * .008 + nz(38, 38, .9)
+    rc = 4.0; ax, ay = np.abs(uu) - hw + rc, np.abs(vv) - hh + rc
+    ed = rc - np.hypot(np.maximum(ax, 0), np.maximum(ay, 0)) - np.minimum(np.maximum(ax, ay), 0) + nz(9, 6, .95) + nz(3.0, 2.2, .95) + nz(1.0, 1.0, .45)
+    chip = nz(7, 5); ed -= np.clip(chip - 1.55, 0, 1.4) * 5.5
+    # mortar wiped over the faces: thin torn strips, most of them along the upper edge
+    top = hh - vv; oth = np.minimum(hw - np.abs(uu), vv + hh); st = nz(8, 1.1) * .8 + nz(2.2, 1.0) * .45 + nz(30, 10) * .55
+    sm = np.maximum(st - .82 - np.clip(top - 1, 0, 99) * .13, st - 1.55 - np.clip(oth - 1, 0, 99) * .22)
+    a = np.clip(ed / .9 + .5, 0, 1); smear = np.clip(sm / .22, 0, 1) * (ed > 0); mask = a * (1 - smear)
+    # strokes: hairline cracks, folds of the clay, holes. One drawing for the whole tile, each kept inside its brick
+    crack, fold, hole = (np.zeros((n, n), np.uint8) for _ in range(3)); lift = np.zeros((n, n), np.float32)
+    px = lambda x, y: (int(x / mmx * 16), int((812.8 - y) / mmy * 16))
+    def walk(x, y, ang, L, step, bend):
+        P = [px(x, y)]
+        for _ in range(max(2, int(L / step))): ang += rg.normal(0, bend); x += np.cos(ang) * step; y += np.sin(ang) * step; P.append(px(x, y))
+        return np.array(P, np.int32), x, y, ang
+    for i in range(96):
+        rw = i // 8; h = rw >= 9; w = 106.6667 if h else 213.3333; c = i % 8
+        if not h and c > 3: continue
+        x0, y0 = (c + .5) * w, (rw + .5) * 67.7333; big = 1 if h else 2
+        rx = lambda k=.42: x0 + rg.uniform(-k, k) * w; ry = lambda k=.3: y0 + rg.uniform(-k, k) * 67.7
+        if rg.random() < .42:
+            P, x, y, an = walk(rx(.38), y0 + rg.choice([-1, 1]) * 22, rg.choice([-1, 1]) * np.pi / 2 + rg.normal(0, .5), rg.uniform(10, 34), 1.5, .38); an += 0
+            cv2.polylines(crack, [P], False, 255, 1, cv2.LINE_AA, 4)
+            if rg.random() < .6: m = P[len(P) // 2]; P2, *_ = walk(m[0] / 16 * mmx, 812.8 - m[1] / 16 * mmy, rg.uniform(0, 6.3), rg.uniform(5, 16), 1.2, .4); cv2.polylines(crack, [P2], False, 170, 1, cv2.LINE_AA, 4)
+        for _ in range(rg.poisson(1.3 * big)): P, *_ = walk(rx(), ry(), rg.choice([rg.normal(0, .5), rg.normal(1.5, .5)]), rg.uniform(4, 22), 1.2, .30); cv2.polylines(fold, [P], False, int(rg.uniform(90, 255)), 1 + int(rg.random() < .4), cv2.LINE_AA, 4)
+        for _ in range(rg.poisson(.7 * big)): cv2.ellipse(hole, (int(rx() / mmx), int((812.8 - ry()) / mmy)), (int(rg.uniform(2, 8)), int(rg.uniform(1, 4))), rg.uniform(-40, 40), 0, 360, int(rg.uniform(120, 255)), -1, cv2.LINE_AA)
+        for _ in range(int(rg.gamma(1.1, 80) * big)): x, y = rx(.48), ry(.42); cv2.circle(hole, (int(x / mmx * 16), int((812.8 - y) / mmy * 16)), int(rg.gamma(2.2, .30) * 16) + 5, int(rg.uniform(80, 235)), -1, cv2.LINE_AA, 4)
+    f8 = lambda im, s=.6: nd.gaussian_filter(im.astype(np.float32) / 255, s)
+    crack, foldd, folds, hole = f8(crack, .55) * 2.0, f8(fold, .8) * 1.6, f8(fold, 5) * 6, f8(hole, .5)
+    # colour of the face: upright bands from the kiln stack, drag lines of the mould, clouds, soot and rust-brown stains
+    band = np.zeros((n, n), np.float32); U = u / cw
+    for k in range(3):
+        c0, w0, am = (q[:, k] - .5)[key], (.04 + .16 * q[:, 3 + k])[key], (np.where(q[:, 6 + k] < .62, np.clip(r[:, 6 + k], -1.7, 1.7) * .15, 0))[key]
+        soft = .004 + .012 * Q[..., 9]; band += am * (1 / (1 + np.exp(-np.clip((w0 - np.abs(U - c0 + nz(6, 40, .004))) / soft, -30, 30))))
+    lines = nz(.5, 14, 1) * .5 + nz(1.6, 25, 1) * .5; drag = np.where(Q[..., 7] < .35, .055, .022) * lines
+    g = 1 + band + drag + nz(11, 9, .035) + nz(3, 3, .03) + nz(.6, .6, .05)
+    g *= 1 - np.clip(crack, 0, 1) * .74; g *= 1 - np.clip(foldd, 0, 1) * .16; g *= 1 - np.clip(hole, 0, 1) * .66
+    face = g[..., None] * np.array([1, 1, 1], np.float32)
+    so = np.clip(nz(10, 7) * .62 + nz(2.0, 1.6) * .22 + nz(.7, .7) * .42 + Q[..., 4] ** 2 * 1.9 - 2.05, 0, 1) * .85; face *= 1 - so[..., None] * np.array([.46, .53, .60], np.float32)
+    ru = np.clip(nz(14, 8) * .7 + nz(2.5, 2) * .3 + Q[..., 5] * 1.7 - 1.75, 0, 1) * .8; face *= 1 - ru[..., None] * np.array([.14, .27, .46], np.float32)
+    w = (mask > .9).astype(np.float32); cnt = np.maximum(1, np.bincount(key.ravel(), w.ravel(), 96)); lum = face @ LUM; m = np.bincount(key.ravel(), (lum * w).ravel(), 96) / cnt; face = face / m[key][..., None]
+    # mortar: brown sand, a few pale grains, bits of an older grey mortar left beside the uprights
+    sand = 1 + nz(.45, .45, .13) + nz(1.1, 1.1, .07) + nz(18, 12, .06); sand += (nz(.7) > 3.1) * .8
+    old = np.clip((nz(5, 5) * .7 + nz(1.6, 1.6) * .5 - 2.05) / .25, 0, 1) * np.clip(1 - np.abs(ed) / 5, 0, 1); mort = sand[..., None] * (1 + old[..., None] * np.array([1.1, 1.5, 2.0], np.float32))
+    D = .42 * (mort * (1 - mask[..., None]) + face * mask[..., None])
+    gap = np.clip(nz(7, 4) - 1.35, 0, 1) * np.exp(-(ed + .6) ** 2 / .9); D *= (1 - .55 * np.clip(gap, 0, 1))[..., None]    # where the pointing has come away from the brick
+    face_h = 6 + nz(26, 16, .45) + nz(5, 5, .10) + nz(.8, .8, .045) + drag * 2 - np.clip(folds, 0, 1) * .5 - foldd * .55 - crack * .9 - hole * 1.3 + R[..., 9] * .35
+    mort_h = 4.7 + nz(16, 8, .35) + nz(4, 3, .16) + nz(.6, .6, .11); H = mort_h * (1 - a) + face_h * a; H = np.where(smear > 0, H + smear * .35, H) - gap * 1.6
+    gx, gy = -(np.roll(H, -1, 1) - np.roll(H, 1, 1)) / (2 * mmx), (np.roll(H, -1, 0) - np.roll(H, 1, 0)) / (2 * mmy); A = ao(H, mmx)
+    dn = lambda im: im.reshape(N, K, N, K, *im.shape[2:]).mean((1, 3)); cov = np.bincount(row.ravel(), mask.ravel()) / np.bincount(row.ravel()); print('share of brick: stretchers', cov[:9].mean().round(2), 'headers', cov[9:].mean().round(2))
+    save('buff', dn(D), dn(np.clip(gx, -2, 2)), dn(np.clip(gy, -2, 2)), (dn(H) + 2) / 10, dn(A), dn(mask))
+F = dict(brick=brick, rock=rock, lime=lime, conc=conc, buff=buff)
+for f in sys.argv[3:] or F: F[f]()
