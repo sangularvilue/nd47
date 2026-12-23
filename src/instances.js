@@ -1,7 +1,7 @@
 // Per-instance culling for big moving batches (people, cars, their gear): three draws an InstancedMesh whole or not at all, in every pass.
 // Each batch that asks for it gets one compact copy of its visible instances per pass: the view, each shadow cascade, and whatever else looks at the scene meanwhile (a mirror). The copies share
 // geometry and material with the batch; only instance data is copied. Nothing that could reach the picture is left out.
-// Opt in with mesh.userData.instances = { shadowIndex?: index buffer of a coarser level, for every cascade after the first; pad?: metres }
+// Opt in with mesh.userData.instances = { shadowIndex?: index buffer of a coarser level, for every cascade after the first, farIndex?: for the last; pad?: metres }
 import * as THREE from 'three';
 
 const P = new Float64Array(30);
@@ -12,7 +12,7 @@ class Batch {
     const O = o.userData.instances, g = o.geometry; this.o = o; this.pad = O.pad ?? 0.6; if (!g.boundingSphere) g.computeBoundingSphere(); this.c = g.boundingSphere.center; this.r = g.boundingSphere.radius; this.copies = [];
     const names = Object.keys(g.attributes).filter((k) => g.attributes[k].isInstancedBufferAttribute); this.names = names; const cap = o.instanceMatrix.count;
     for (let s = 0; s < slots; s++) {
-      const q = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) q.setAttribute(k, names.includes(k) ? fresh(g.attributes[k], cap) : g.attributes[k]); q.setIndex(s > 1 && s < slots - 1 && O.shadowIndex ? O.shadowIndex : g.index); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox;
+      const q = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) q.setAttribute(k, names.includes(k) ? fresh(g.attributes[k], cap) : g.attributes[k]); const mid = s > 1 && s < slots - 1, last = s > 2 && s === slots - 2; q.setIndex((last && O.farIndex) || (mid && O.shadowIndex) || g.index); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox;
       const m = new THREE.InstancedMesh(q, o.material, 0); m.instanceMatrix = fresh(o.instanceMatrix, cap); if (o.instanceColor) m.instanceColor = fresh(o.instanceColor, cap);
       Object.assign(m, { castShadow: o.castShadow, receiveShadow: o.receiveShadow, renderOrder: o.renderOrder, customDepthMaterial: o.customDepthMaterial, frustumCulled: false, matrixAutoUpdate: false, visible: false, count: 0, name: o.name }); m.layers.mask = o.layers.mask; m.userData = { copy: true, dynamic: true, treatAsOpaque: o.userData.treatAsOpaque }; this.copies.push(m);
     }
