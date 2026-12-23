@@ -6,7 +6,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
 import { brickSkin as wallBrick, stoneAge, sandSkin, rainStains, loadWalls } from './extras/walls.js';
-import { roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
+import { roofSkin, MAS } from './masonry.js';
+import { findWindows, tagGlass, wearFrames, hallGlass, oldPaint } from './hallwindows.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
 import { carve } from './extras/doors/basilica_carve.js';
@@ -100,7 +101,7 @@ function geometry(p, m, edit = null) {
   MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1]));
   MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
   if (edit) { const k = edit(m, v, new Uint32Array(ix.buffer)); if (!k.length) return null; ix = new Uint8Array(k.slice().buffer); }
-  hue(p, m, v); let sand = null; const sf = sandstone(p, m, v);
+  hue(p, m, v); ix = wearFrames(p, m, v, ix); let sand = null; const sf = sandstone(p, m, v);
   if (sf) { const a = new Uint32Array(ix.buffer), r = []; sand = []; for (let i = 0; i < a.length; i += 3) (sf[a[i]] ? sand : r).push(a[i], a[i + 1], a[i + 2]); ix = new Uint8Array(new Uint32Array(r).buffer); }
   // one tight buffer per number format: three uploads a view by its bytes, so three views of the packed vertices would go up three times
   const g = new THREE.BufferGeometry(), w = new Uint32Array(v.buffer), pos = new Uint16Array(m.n * 4), nor = new Uint32Array(m.n), col = new Uint32Array(m.n), pw = new Uint32Array(pos.buffer);
@@ -113,6 +114,7 @@ function geometry(p, m, edit = null) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const idx = new Uint32Array(ix.buffer); g.setIndex(new THREE.BufferAttribute(m.n < 65536 ? new Uint16Array(idx) : idx, 1));
   const e = [0, 1, 2].map((q) => (m.h[q] - m.lo[q]) / m.s);
+  if (/^glass/.test(m.c)) tagGlass(g, p, m);
   g.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(...e)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
   if (sand?.length) { const s = g.userData.sand = new THREE.BufferGeometry(); for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); s.setIndex(new THREE.BufferAttribute(m.n < 65536 ? new Uint16Array(sand) : new Uint32Array(sand), 1)); s.boundingBox = g.boundingBox; s.boundingSphere = g.boundingSphere; }
   return g;
@@ -153,20 +155,6 @@ function basePatch(mat, key, weather) {
   });
 }
 
-// Glazing of the hand-built halls: the same reflections and rooms as everywhere else. Stained glass is dark from outside, each quarry set a hair differently.
-function hallGlass(mat, c, stained) {
-  return patch(mat, 'hallglass' + c, (sh) => {
-    glassUniforms(sh); sh.uniforms.uCell = { value: new THREE.Vector3(3.1, 4.3, 6) };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uCell;' + GLASS_GLSL + ROOM_GLSL)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 gV = normalize(vGP - cameraPosition), gW = normalize(vGN), roomCol = vec3(0.0); vec4 cover = vec4(0.0); vec2 gw = vec2(dot(vGP.xz, vec2(gW.z, -gW.x)), vGP.y);
-        ${stained ? 'diffuseColor.rgb *= 0.30;' : `roomLook(gw / uCell.xy, gV, gW, floor(dot(gW.xz, vec2(7.0, 13.0)) + 0.5), vec4(0.0, 0.0, 1.0, 1.0), 0.0, roomCol, cover); cover *= step(0.5, mH(floor(gw / uCell.xy) + 3.0)) * step(0.2, abs(fract(gw.x / uCell.x) - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb * 0.2, cover.rgb, cover.a);`}`)
-      .replace('#include <normal_fragment_maps>', `vec2 pane = floor(gw * ${stained ? 'vec2(3.3, 3.3)' : 'vec2(1.9, 1.1)'}); vec3 paneN = abs(gW.y) < 0.5 ? paneNormal(vGP, gW, (vec2(mH(pane), mH(pane + 5.3)) * 2.0 - 1.0) * ${stained ? '3.0' : '1.0'}, 1.2) : gW; normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        vec4 gl = glassLook(gV, paneN); totalEmissiveRadiance += roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a${stained ? ' * 0.8' : ''};`);
-  });
-}
-
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn, leafTex }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
@@ -188,7 +176,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
         .replace('float roughnessFactor = max(0.03, vRM.x);', 'float lfA = qn(vGP * 1.3) * 0.6 + qn(vGP * 4.7) * 0.4; diffuseColor.rgb *= mix(vec3(0.93, 0.88, 0.76), vec3(1.0), smoothstep(0.25, 0.6, lfA)); float roughnessFactor = 0.20 + 0.16 * lfA;'); });
     if (c === 'lime' || c === 'ashlar') stoneAge(m, c === 'ashlar' ? 1 : 0.8, c);
     if (/^slate/.test(c)) roofSkin(m, 'slate', c);
-    if (/^glass/.test(c)) hallGlass(m, c, 0); if (c === 'd39') hallGlass(m, c, 1); // d39 = the Basilica's leaded lights
+    if (c === 'plain') oldPaint(m); if (/^glass/.test(c)) hallGlass(m, c, 0); if (c === 'd39') hallGlass(m, c, 1); // d39 = the Basilica's leaded lights
     installMaterial(m, csm); return m;
   };
   const matOf = (c) => mats[c] || (mats[c] = mk(c));
@@ -208,7 +196,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   // --- halls: two far levels resident, the near ones streamed in
   const K = lite ? 0.45 : quality === 'low' ? 0.6 : 1, items = [];
   await Promise.all(Object.keys(MODELS).map(async (n) => {
-    const p = await loadPack(n + '.far.bin'), g2 = await build(p, p.m.filter((m) => m.l === 2)), g3 = await build(p, p.m.filter((m) => m.l === 3));
+    const p = await loadPack(n + '.far.bin'); findWindows(p); const g2 = await build(p, p.m.filter((m) => m.l === 2)), g3 = await build(p, p.m.filter((m) => m.l === 3));
     const box = new THREE.Box3(); for (const m of p.m) if (m.l === 2) { box.expandByPoint(new THREE.Vector3(...m.lo)); box.expandByPoint(new THREE.Vector3(...m.h)); }
     items.push({ n, box, lv: [null, null, g2, g3], busy: [0, 0] });
   }));
