@@ -15,6 +15,11 @@ import { IDS as CROSSROADS, settle as settleCrossroads } from './extras/crossroa
 import { doorCut } from './library.js';
 import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip, inPoly } from './geo.js';
 
+// Small parts in tiles of `size` metres, drawn only while the camera is within `far` metres of the tile; they throw no shadow
+export function nearOnly(gb, mat, size, far) {
+  return gb.count ? splitTiles(gb.build(), size).map((g) => { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; l.position.copy(c); m.position.copy(c).negate(); m.receiveShadow = true; l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), far + g.boundingSphere.radius); return l; }) : [];
+}
+
 // Split a non-indexed geometry into square tiles by triangle centroid, so off-screen tiles are culled.
 export function splitTiles(g, size) {
   const P = g.attributes.position.array, n = P.length / 9, buckets = new Map();
@@ -174,8 +179,8 @@ export function buildWorld(data, T, scene, env) {
   {
     const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
-    const trim = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder();
-    const gbs = { walls, roofs, trim, units, plain, plainRed, siding, bay: BAY, cells: out.windows = [], base: 0 };
+    const trim = new GeoBuilder(true), fine = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder();
+    const gbs = { walls, roofs, trim, fine, units, plain, plainRed, siding, bay: BAY, cells: out.windows = [], base: 0 };
     settleCrossroads(data); // the student centre's three blocks are drawn in src/extras/crossroads.js
     data.doorKits = placeDoors(data, TER); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
     for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
@@ -183,7 +188,7 @@ export function buildWorld(data, T, scene, env) {
       if (b.n === 'Hesburgh Library' || [1185999646, 1185987280, 1188681935].includes(b.id)) return 5;
       return b.k;
     };
-    const allB = () => [...walls, ...Object.values(roofs), trim, units, plain, plainRed, siding];
+    const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding];
     let pend = null;
     const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos[k] += base; }); pend = null; };
     const wingBoxes = (b) => {
@@ -378,6 +383,7 @@ export function buildWorld(data, T, scene, env) {
     const trimM = limestone(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), true);
     T.bareBrick = brickSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), { color: [0.40, 0.285, 0.16], blend: 1.0, key: 's' });
     mk(trim, trimM, !!T.ultra); mk(doorB.trim, trimM);
+    scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70));
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
     mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })));
     mk(units, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.3 }));

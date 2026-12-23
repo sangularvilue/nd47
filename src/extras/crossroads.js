@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { limestone, installMaterial, patch } from '../materials.js';
 import { baseOf } from '../terrain.js';
-import { brickSkin } from './walls.js';
+import { wallSkin, rainStains } from './walls.js';
 import { BRICK_GLSL, GLASS_GLSL, ROOM_GLSL, glassUniforms } from '../masonry.js';
 import { roofMetals, roofPatch } from './roofs.js';
 import { Parts, Front, lid } from './crossroads/kit.js';
@@ -11,7 +11,7 @@ import { TABLE, IDS, frame, settle } from './crossroads/table.js';
 
 const NEAR = 85, TILE = 36;
 // tan, buff and brown with some dark ones
-export const MIX = { tint: [[0.43, 0.340, 0.245, 0.35], [0.52, 0.430, 0.325, 0.23], [0.35, 0.250, 0.170, 0.22], [0.17, 0.122, 0.090, 0.15], [0.28, 0.262, 0.235, 0.05]], mortar: [0.40, 0.37, 0.32], jitter: 0.14, hue: 0.06, header: 0 };
+export const MIX = { tint: [[0.400, 0.300, 0.195, 0.36], [0.470, 0.365, 0.250, 0.22], [0.335, 0.232, 0.140, 0.23], [0.170, 0.118, 0.080, 0.14], [0.285, 0.258, 0.220, 0.05]], mortar: [0.300, 0.280, 0.245], jitter: 0.12, hue: 0.06, header: 0 };
 const VARY = 'varying vec3 vXp; varying vec2 vXu;', VMAIN = '#include <fog_vertex>\n vXp = (modelMatrix * vec4(transformed, 1.0)).xyz; vXu = uv;';
 const base = (sh, decl = '') => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VARY).replace('#include <fog_vertex>', VMAIN); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + VARY + decl); };
 
@@ -31,6 +31,16 @@ function glassMaterial() {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n vec4 gl = glassLook(gV, paneN); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - fr);');
   });
 }
+// Years of rain on the brick, to be read from 10 to 60 m: soot and wash below the coping, long streaks, storey-high patches of tone. vWlM.y holds the depth below the coping here (wallSkin takes its courses from world height)
+const age = (mat) => patch(mat, 'xrAge', (sh) => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    if (abs(vNbW.y) < 0.5) { float u = vWlM.x, d = max(vWlM.y, 0.0), q = fwidth(u);
+      float st = mF(vec2(u * 1.9, d * 0.10), q * 1.9) * 0.5 + mF(vec2(u * 6.3, d * 0.22), q * 6.3) * 0.32 + mF(vec2(u * 19.0, d * 0.5), q * 19.0) * 0.18, big = mN(vec2(u * 0.16, vNbP.y * 0.23)) * 0.6 + mN(vec2(u * 0.55, vNbP.y * 0.8) + 9.0) * 0.4;
+      float len = 0.8 + 5.5 * mN(vec2(u * 1.1, 4.0)), run = smoothstep(0.50, 0.78, st) * exp(-d / len);
+      diffuseColor.rgb *= (1.0 - 0.36 * run) * (1.0 - 0.24 * exp(-d * 1.6) * (0.4 + 0.6 * st)) * (0.86 + 0.28 * big);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.465, 0.40), 0.16 * smoothstep(0.66, 0.86, 1.0 - st) * smoothstep(0.55, 0.75, big)); }   // lime washed out of the joints
+  `);
+});
 // cast metal screens over the plant storeys: a lattice of rings and bars in front of the dark
 const grilleMaterial = () => patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.2 }), 'xrGrille', (sh) => {
   base(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec2 q = vXu / 0.30, c = fract(q) - 0.5; float px = max(fwidth(q.x), fwidth(q.y)), w = px * 0.7 + 1e-4;
@@ -51,8 +61,8 @@ function assemble(b, y0, ground, lite) {
   const T = TABLE[b.id], at = frame(b), parts = new Parts(), tiles = new Map(); void ground;
   for (const r of T.lids) lid(parts, at, [...r.slice(0, 4), y0 + r[4]], y0 + r[5], { kind: r[6], sides: r[7] });
   for (const [side, plane, a, e, z0, z1, o, bays] of T.fronts) {
-    const h0 = y0 + z0, h1 = y0 + z1, f = new Front(parts, at, side, plane, a, e, h0, h1), P = f.P((f.t0 + f.t1) / 2, 0, 0), k = Math.floor(P[0] / TILE) + ',' + Math.floor(P[2] / TILE);
-    if (!tiles.has(k)) tiles.set(k, { stone: new parts.near.constructor(true), brick: new parts.near.constructor() }); parts.near = tiles.get(k).stone; parts.nearBrick = tiles.get(k).brick;
+    const h0 = y0 + z0, h1 = y0 + z1, f = new Front(parts, at, side, plane, a, e, h0, h1), n0 = parts.brick.count, P = f.P((f.t0 + f.t1) / 2, 0, 0), k = Math.floor(P[0] / TILE) + ',' + Math.floor(P[2] / TILE);
+    if (!tiles.has(k)) tiles.set(k, { stone: new parts.near.constructor(true), brick: new parts.near.constructor() }); parts.near = tiles.get(k).stone; parts.nearBrick = tiles.get(k).brick; const n1 = parts.nearBrick.count;
     for (const [x, d] of bays) {
       const t = x * f.sg, up = (r) => r.map(([p, q, m = {}]) => [y0 + p, y0 + q, lift(m, y0)]);
       if (d.k === 'g') f.group(t, { ...d, rows: up(d.rows) }); else if (d.k === 'win') f.window(t, d.w, y0 + d.a, y0 + d.b, lift(d.o, y0)); else if (d.k === 'slot') f.slot(t, d.w, y0 + d.a, y0 + d.b);
@@ -63,29 +73,34 @@ function assemble(b, y0, ground, lite) {
     for (const h of o.belts || []) f.belt(f.t0, f.t1, y0 + h);
     if (o.plinth) { let t = f.t0; const top = y0 + 1.0; for (const h of f.holes.filter((q) => q.h0 < top - 0.02).sort((p, q) => p.a - q.a)) { f.box(parts.stone, t, h.a - 0.55, h0, top, 0, 0.08, undefined, { bot: false, drop: 0.06 }); t = h.b + 0.55; } f.box(parts.stone, t, f.t1, h0, top, 0, 0.08, undefined, { bot: false, drop: 0.06 }); }
     for (const x of o.piers || []) f.pier(x * f.sg, o.pier.w, h0, h1, { out: o.pier.out, steps: (o.pier.steps || []).map((q) => y0 + q) });
+    below(parts.brick, n0, h1); below(parts.nearBrick, n1, h1);
   }
   void lite; return { parts, tiles };
 }
+// depth below the coping in place of the height, for age()
+const below = (gb, from, top) => { for (let i = from; i < gb.count; i++) gb.uv[i * 2 + 1] = top - gb.pos[i * 3 + 1]; return gb.count; };
 const lift = (m, y0) => ({ ...m, span: (m.span || []).map((v) => v.map((q) => q + y0)), trans: (m.trans || []).map((q) => q + y0) });
 export { assemble };
 
 let mats = null;
 async function materials(ctx) {
   if (mats) return mats; await roofMetals(ctx); const M = (o = {}) => new THREE.MeshStandardMaterial({ color: 0xffffff, ...o });
-  mats = { brick: brickSkin(M(), { mix: MIX, scale: [1, 1], key: 'xroads' }), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial() };
-  for (const m of Object.values(mats)) { m.shadowSide = THREE.DoubleSide; installMaterial(m, null); } return mats;
+  mats = { brick: age(wallSkin(M(), { kind: 'brick', mix: MIX, scale: [1, 1], key: 'xroads' })), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial() };
+  for (const m of Object.values(mats)) { m.shadowSide = THREE.DoubleSide; if (ctx.stage) installMaterial(m, null); } return mats; // on campus finalize() installs them with the shadow cascades; without it every cascade's sun would add up
 }
 
 export async function build(ctx) {
-  const { scene, data, lite, stage, TER, quality } = ctx, m = await materials(ctx), near = [], stats = { tris: 0, near: 0 }, group = new THREE.Group(); group.name = 'crossroads'; scene.add(group); settle(data);
+  const { scene, data, lite, stage, TER, quality } = ctx, m = await materials(ctx), near = [], rain = [], stats = { tris: 0, near: 0 }, group = new THREE.Group(); group.name = 'crossroads'; scene.add(group); settle(data);
   const put = (gb, mat, { cast = true, extra = null, uv = true } = {}) => { if (!gb.count) return null; const g = gb.build(); if (extra) extra(g); g.deleteAttribute(mat === m.stone ? 'uv' : 'color'); if (!uv) g.deleteAttribute('uv'); const o = new THREE.Mesh(g, mat); o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
   for (const b of data.buildings) {
     if (!IDS.has(b.id)) continue; const { parts: p, tiles } = assemble(b, baseOf(b), TER, lite);
     put(p.brick, m.brick); put(p.stone, m.stone); put(p.glass, m.glass, { cast: false, extra: (g) => g.setAttribute('aPane', new THREE.Float32BufferAttribute(p.pane, 4)) }); put(p.grille, m.grille, { cast: false }); put(p.slots, m.slots, { cast: false, extra: (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i += 6) { const a = Math.min(u.getX(i), u.getX(i + 1)), L = Math.abs(u.getX(i + 1) - u.getX(i)), n = Math.round(L / 0.30), y = u.getY(i); for (let k = i; k < i + 6; k++) u.setXY(k, (u.getX(k) - a) / L * n, (u.getY(k) - y) / 0.62); } } });
     p.roof.forEach((g, i) => put(g, m['roof' + i], { cast: true }));
+    rain.push(...p.rain);
     for (const k of ['brick', 'stone', 'glass', 'grille', 'slots']) stats.tris += p[k].count / 3;
     if (!lite) for (const t of tiles.values()) for (const [g, mat] of [[t.stone, m.stone], [t.brick, m.brick]]) { const o = put(g, mat, { cast: false }); if (o) { o.visible = false; o.geometry.computeBoundingBox(); near.push(o); stats.near += g.count / 3; } }
   }
+  if (!lite && quality !== 'low') { const me = rainStains(new Float32Array(rain), { near: 40, far: 95 }); group.add(me); stats.sills = rain.length / 6; }
   const D = quality === 'ultra' ? NEAR : quality === 'high' ? 60 : 40, last = new THREE.Vector3(1e9, 0, 0);
   void stage;
   return { stats, group, update(dt, cam) { if (last.distanceToSquared(cam) < 4) return; last.copy(cam); for (const o of near) o.visible = o.geometry.boundingBox.distanceToPoint(cam) < D; } };

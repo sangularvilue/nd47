@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { GeoBuilder } from '../../geo.js';
 
-const PALE = [0.56, 0.52, 0.44], PALE2 = [0.50, 0.46, 0.385], DARK = [0.04, 0.036, 0.032], BRONZE = [0.075, 0.056, 0.038], ONE = [1, 1, 1], ROOM = [4.3, 4.1];
+const PALE = [0.545, 0.500, 0.415], PALE2 = [0.48, 0.44, 0.362], DARK = [0.04, 0.036, 0.032], BRONZE = [0.075, 0.056, 0.038], ONE = [1, 1, 1], ROOM = [4.3, 4.1];
 
 export class Parts {
-  constructor() { this.brick = new GeoBuilder(); this.stone = new GeoBuilder(true); this.glass = new GeoBuilder(); this.pane = []; this.grille = new GeoBuilder(); this.slots = new GeoBuilder(); this.near = new GeoBuilder(true); this.nearBrick = new GeoBuilder(); this.roof = [new GeoBuilder(), new GeoBuilder(), new GeoBuilder()]; }
+  constructor() { this.brick = new GeoBuilder(); this.stone = new GeoBuilder(true); this.glass = new GeoBuilder(); this.pane = []; this.grille = new GeoBuilder(); this.slots = new GeoBuilder(); this.near = new GeoBuilder(true); this.nearBrick = new GeoBuilder(); this.rain = []; this.roof = [new GeoBuilder(), new GeoBuilder(), new GeoBuilder()]; }
 }
 const NRM = { W: [-1, 0], E: [1, 0], N: [0, 1], S: [0, -1] };
 
@@ -47,7 +47,7 @@ export class Front {
   frameOf(x0, w, y0, h, list) { for (const [x, y] of list) this.p.pane.push(x - x0, y - y0, w, h); }
 
   // one window: [w, h0, h1, { rise, lights, trans: [heights], span: [[h0, h1]], sur, deep, frame }]
-  window(t, w, y0, y1, { rise = 0, lights = 1, trans = [], span = [], sur = 0, deep = 0.3, sash = 1.1, sill = false, stoneJamb = false } = {}) {
+  window(t, w, y0, y1, { rise = 0, lights = 1, trans = [], span = [], sur = 0, deep = 0.46, sill = false, stoneJamb = false } = {}) {
     const p = this.p, a = t - w / 2, b = t + w / 2, hole = { a, b, h0: y0, h1: y1, rise }; this.holes.push(hole); const G = stoneJamb || sur ? p.stone : p.brick, face = (A, B, C, D, uv, fl) => (G.edges ? G.face(A, B, C, D, PALE2, fl) : G.quad(A, B, C, D, ...uv, ONE)), P = (x, o, h) => this.P(x, o, h);
     face(P(a, 0, y0), P(a, -deep, y0), P(a, -deep, y1), P(a, 0, y1), [[a, y0], [a + deep, y0], [a + deep, y1], [a, y1]], [1, 0, 0, 0]);
     face(P(b, -deep, y0), P(b, 0, y0), P(b, 0, y1), P(b, -deep, y1), [[b - deep, y0], [b, y0], [b, y1], [b - deep, y1]], [0, 1, 0, 0]);
@@ -75,7 +75,7 @@ export class Front {
     }
     if (sill) this.sill(a - 0.12, b + 0.12, y0);
   }
-  sill(a, b, h) { this.box(this.p.stone, a, b, h - 0.2, h + 0.01, 0, 0.11, PALE, { drop: 0.05 }); }
+  sill(a, b, h) { const p = this.P((a + b) / 2, 0, h - 0.2), r = this.P((a + b) / 2, 1, h); this.p.rain.push(...p, Math.atan2(r[0] - p[0], r[2] - p[2]), b - a, Math.min(3.2, h - this.h0)); this.box(this.p.stone, a, b, h - 0.2, h + 0.01, 0, 0.11, PALE, { drop: 0.05 }); }
   // fluted stone panel between two storeys of one window
   spandrel(a, b, h0, h1, o, lights = 1) {
     this.box(this.p.stone, a, b, h0, h1, o, o + 0.09, PALE, { ends: false }); const w = (b - a) / lights;
@@ -90,10 +90,10 @@ export class Front {
     }
   }
   reveal(a, b, y0, y1, d, G = this.p.brick) { const P = (x, o, h) => this.P(x, o, h), f = (A, B, C, D) => (G.edges ? G.face(A, B, C, D, PALE2, [0, 0, 0, 0]) : G.quad(A, B, C, D, [0, 0], [d, 0], [d, y1 - y0], [0, y1 - y0], ONE)); f(P(a, 0, y0), P(a, -d, y0), P(a, -d, y1), P(a, 0, y1)); f(P(b, -d, y0), P(b, 0, y0), P(b, 0, y1), P(b, -d, y1)); f(P(a, -d, y1), P(b, -d, y1), P(b, 0, y1), P(a, 0, y1)); f(P(a, 0, y0), P(b, 0, y0), P(b, -d, y0), P(a, -d, y0)); }
-  grille(t, w, y0, y1, d = 0.16) { const a = t - w / 2, b = t + w / 2; this.holes.push({ a, b, h0: y0, h1: y1 }); this.reveal(a, b, y0, y1, d); this.p.grille.quad(this.P(a, -d, y0), this.P(b, -d, y0), this.P(b, -d, y1), this.P(a, -d, y1), [0, 0], [w, 0], [w, y1 - y0], [0, y1 - y0], ONE); }
+  grille(t, w, y0, y1, d = 0.32) { const a = t - w / 2, b = t + w / 2; this.holes.push({ a, b, h0: y0, h1: y1 }); this.reveal(a, b, y0, y1, d); this.p.grille.quad(this.P(a, -d, y0), this.P(b, -d, y0), this.P(b, -d, y1), this.P(a, -d, y1), [0, 0], [w, 0], [w, y1 - y0], [0, y1 - y0], ONE); }
   slot(t, w, y0, y1, d = 0.7) { const a = t - w / 2, b = t + w / 2; this.holes.push({ a, b, h0: y0, h1: y1 }); this.reveal(a, b, y0, y1, d); this.p.stone.face(this.P(a, -d, y0), this.P(b, -d, y0), this.P(b, -d, y1), this.P(a, -d, y1), DARK, [0, 0, 0, 0]); this.box(this.p.stone, a - 0.08, b + 0.08, y0 - 0.16, y0, 0, 0.07, PALE); }
   // brick pier; steps: heights where it steps back under a sloping stone cap. It ends in a stepped precast cap
-  pier(t, w, h0, h1, { out = 0.42, steps = [], cap = 0.5 } = {}) {
+  pier(t, w, h0, h1, { out = 0.42, steps = [], cap = 0.42 } = {}) {
     const p = this.p; let y = h0, o = out, ww = w; const n = steps.length;
     for (let i = 0; i <= n; i++) {
       const top = i < n ? steps[i] : h1; this.box(p.brick, t - ww / 2, t + ww / 2, y, top, 0, o, ONE, { top: false, bot: false });
