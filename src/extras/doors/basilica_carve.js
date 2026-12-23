@@ -8,8 +8,8 @@ const between = (x, a, b) => x > a && x < b;
 function gone(c, u, y, v) {
   const a = Math.abs(u), r = v - VC, b = Math.abs(r), brick = c === 'brick', flat = Math.hypot(u, r);
   if (c === 'd47' && y > 48) return false;                                                         // slates of the spire
-  if (y < 1.3 && !brick && a < 3.36 && between(v, 46.9, 54)) return !(a < 1.55 && y > 0.9 && v < 48.6 && door(c)); // steps, rails, plinth
-  if (y < 13.4 && !brick && a < 3.37 && between(v, 46.9, 51.5)) return !(a < 1.55 && y < 5.05 && v < 48.6 && door(c)); // portal, fanlight, gable, string courses
+  if (y < 1.3 && !brick && a < 3.36 && between(v, 46.9, 54)) return true; // steps, rails, plinth
+  if (y < 13.4 && !brick && a < 3.37 && between(v, 46.9, 51.5)) return true; // doors, portal, fanlight, gable, string courses
   if (c === 'lime' && y < 1.08 && between(a, 3.05, 5.42) && between(v, 49.6, 53)) return true;       // plinth inside the new buttresses
   if (!brick && c !== 'lime' && between(a, 3.3, 6.75) && y < 1.3 && between(v, 49.6, 54)) return true; // urns that stood where the buttresses are
   if (!brick && between(a, 3.3, 8.2) && between(y, 1.0, 11.2) && v > 49.45 && v < 57) return c !== 'lime' || (a < 6.2 && y < 8.4); // plaques, flags, small gables
@@ -23,7 +23,6 @@ function gone(c, u, y, v) {
   } else if (between(y, 38.75, 41.3) && between(a, 3.9, 5.6) && between(b, 3.9, 5.6)) return true;  // stumps of the corner shafts
   return false;
 }
-const door = (c) => c !== 'lime'; // closed doors of the baked portal
 
 export function carve(m, v, ix) {
   const s = new Uint16Array(v.buffer), n = m.n, U = new Float32Array(n), Y = new Float32Array(n), W = new Float32Array(n), k = m.s / 65535, out = new Uint32Array(ix.length); let o = 0;
