@@ -7,11 +7,12 @@ import { mulberry } from './geo.js';
 import { groundUniforms, LAWN_GLSL, TERR_GLSL, CURB } from './ground.js';
 import { TURF, turfTuft, turfAccent, turfLit, TURF_BLADE_GLSL, TURF_FACE_GLSL } from './extras/turf.js';
 
+const LEAF = '(0.12 + 0.88 * textureLod(uFall, guv, 0.0).r) * (0.35 + 0.65 * smoothstep(0.30, 0.65, n2.a * 0.5 + n3.b * 0.5))';
 // kind: [field size m, plants per m2, share standing, given the sward s]
 const ACCENTS = {
-  ultra: { clover: [11, 26, 's.clo'], leaves: [38, 1.0, '0.12 + 0.88 * smoothstep(0.35, 0.8, n2.a * 0.6 + n3.b * 0.4)'], dandelion: [15, 0.7, 'smoothstep(0.35, 0.65, n2.g)'], plantain: [15, 0.45, 'smoothstep(0.1, 0.5, s.thin)'], seed: [9, 0.6, 'n3.r * (1.0 - s.thin)'], bloom: [24, 0.035, '1.0'], clock: [20, 0.02, '1.0'] },
-  high: { clover: [8, 24, 's.clo'], leaves: [30, 0.8, '0.12 + 0.88 * smoothstep(0.35, 0.8, n2.a * 0.6 + n3.b * 0.4)'], dandelion: [12, 0.6, 'smoothstep(0.35, 0.65, n2.g)'] },
-  lite: { leaves: [20, 0.3, 'n2.a'] },
+  ultra: { clover: [11, 26, 's.clo'], leaves: [38, 2.6, LEAF], dandelion: [15, 0.7, 'smoothstep(0.35, 0.65, n2.g)'], plantain: [15, 0.45, 'smoothstep(0.1, 0.5, s.thin)'], seed: [9, 0.6, 'n3.r * (1.0 - s.thin)'], bloom: [24, 0.035, '1.0'], clock: [20, 0.02, '1.0'] },
+  high: { clover: [8, 24, 's.clo'], leaves: [30, 2.0, LEAF], dandelion: [12, 0.6, 'smoothstep(0.35, 0.65, n2.g)'] },
+  lite: { leaves: [20, 0.8, LEAF] },
 };
 // where a plant stands and what the lawn is like there
 const PLACE = (size, inner) => `
@@ -30,12 +31,23 @@ const HEAD = `#include <common>
 function face(sh, leaf) {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTfN, vTfS, vTfC; varying vec4 vTfL; varying vec2 vTfUv; varying float vTfT; vec3 fN; float fTr; ${TURF_FACE_GLSL}`)
     .replace('#include <map_fragment>', `{ vec4 f = turfFace(vTfUv, vTfN, vTfS, 0.0, fN, fTr); ${leaf ? 'if (f.a < 0.35) discard;' : ''} float fr = smoothstep(3.0, 16.0, length(vViewPosition)); diffuseColor.rgb = vTfC * ${leaf ? 'f.rgb' : 'mix(f.rgb, vec3(1.0), fr * 0.92)'}; }`)
-    .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(fN * (fN.y < 0.0 ? -1.0 : 1.0) + vec3(0.0, 1.0, 0.0)), 0.0)).xyz); tfN = fN; tfT = vTfT; tfTr = fTr; tfFar = turfFar(length(vViewPosition)); tfUp = normalize(vec3(vTfL.x, 1.0, vTfL.y)); tfLay = vTfL.zw;');
+    .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(fN * (fN.y < 0.0 ? -1.0 : 1.0) + vec3(0.0, 1.0, 0.0)), 0.0)).xyz); tfN = fN; tfPen = 0.17; tfT = vTfT; tfTr = fTr; tfFar = turfFar(length(vViewPosition)); tfUp = normalize(vec3(vTfL.x, 1.0, vTfL.y)); tfLay = vTfL.zw;');
   turfLit(sh);
 }
 
+// How thickly leaves lie, 2 m a texel: a drift under and downwind (east-south-east, as in ambient.js) of every broadleaf tree in the survey
+function fallMap(maps) {
+  const W = maps.W1 >> 1, H = maps.H1 >> 1, d = new Float32Array(W * H), px = new Uint8Array(W * H), wx = 0.936, wy = -0.351;
+  for (const [x, y, s, con] of maps.trees || []) {
+    if (con) continue; const r = 3.6 * Math.max(0.5, Math.min(1.6, s)), cx = (x + wx * r - maps.X0) / 2, cy = (y + wy * r - maps.Y0) / 2, R = Math.ceil(r * 2.2);
+    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, cy + R); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, cx + R); i++) { const u = (i + 0.5 - cx) * 2, v = (j + 0.5 - cy) * 2, a = u * wx + v * wy, b = v * wx - u * wy; d[j * W + i] += 0.8 * Math.exp(-((a / (1.9 * r)) ** 2) - (b / (1.15 * r)) ** 2); }
+  }
+  for (let i = 0; i < px.length; i++) px[i] = 255 * (1 - Math.exp(-1.4 * d[i]));
+  const t = new THREE.DataTexture(px, W, H, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
+
 export function buildGrass(scene, maps, q) {
-  const group = new THREE.Group(), rng = mulberry(5), fields = [], uCam = { value: new THREE.Vector3() }, uPx = { value: 0.001 }; let inner = null;
+  const group = new THREE.Group(), rng = mulberry(5), fields = [], uCam = { value: new THREE.Vector3() }, uPx = { value: 0.001 }, uFall = { value: fallMap(maps) }; let inner = null;
   const scatter = (geo, size, dens) => { // jittered grid: no clots, no holes
     const n = Math.max(1, Math.floor(size * size * dens)), o = new Float32Array(n * 3), m = Math.ceil(Math.sqrt(n));
     for (let i = 0; i < n; i++) { o[i * 3] = ((i % m) + rng()) / m * size; o[i * 3 + 1] = (Math.floor(i / m) + rng()) / m * size; o[i * 3 + 2] = rng(); } geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(o, 3)); geo.instanceCount = n;
@@ -49,7 +61,7 @@ export function buildGrass(scene, maps, q) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', HEAD + '\nattribute vec4 aB;' + TURF_BLADE_GLSL).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
         .replace('#include <begin_vertex>', PLACE(size, inn).replace('WPADD', `wp += aB.xy * ${TURF.levels[lv][2].toFixed(3)};`) + `
           float r1 = fract(aB.w * 7.13 + aOff.z * 3.7), r2 = fract(aB.w * 3.1 + aOff.z * 17.3), r3 = fract(aB.w * 11.7 + aOff.z * 5.9), r4 = fract(aB.w * 23.1 + aOff.z * 9.1), t = position.y;
-          float on = smoothstep(r1 - 0.001, r1 + 0.12, s.live * fade * 1.12), hh = ${TURF.height.toFixed(3)} * s.hgt, strip = turfStrip(r4, clamp(0.035 + s.dry * 0.45 + s.mead * 0.4 + s.thin * 0.18, 0.0, 0.8)), dead = step(12.5, strip), fes = max(s.fes, step(4.5, strip) * step(strip, 8.5) * 0.4);
+          float on = smoothstep(r1 - 0.001, r1 + 0.12, s.live * fade * 1.12), hh = ${TURF.height.toFixed(3)} * s.hgt * (1.0 - 0.5 * smoothstep(10.0, 24.0, dist)), /* sinks into the ground shader rather than ending in a row of teeth */ strip = turfStrip(r4, clamp(0.035 + s.dry * 0.45 + s.mead * 0.4 + s.thin * 0.18, 0.0, 0.8)), dead = step(12.5, strip), fes = max(s.fes, step(4.5, strip) * step(strip, 8.5) * 0.4);
           float gust = sin(uTime * 1.9 + wp.x * 0.55 + wp.y * 0.31) * 0.5 + sin(uTime * 4.7 + wp.x * 1.9 - wp.y * 1.3 + r3 * 2.0) * 0.22;
           vec3 o, bn, bs; vec2 buv; turfBlade(position.xy, hh * mix(0.62, 1.28, r2) * (1.0 + 0.25 * dead) * on, mix(0.08, 0.62, r3) + dead * 0.5, mix(0.15, 1.15, r1 * r1) + gust * 0.10, aB.z + aOff.z * 6.283,
             mix(0.0013, 0.0021, r3) * mix(1.0, 1.35, s.fes) * mix(1.0, 0.62, fes * (1.0 - s.fes)), step(0.3, r2), strip, normalize(uCam.xz - wp + 1e-4), dist * uPx * ${lv ? '0.75' : '0.55'}, ${lv ? '0.6' : '0.25'}, o, bn, bs, buv);
@@ -64,8 +76,8 @@ export function buildGrass(scene, maps, q) {
     const g = turfAccent(kind, rng), geo = new THREE.InstancedBufferGeometry(), uC = { value: new THREE.Vector2() }, own = kind === 'bloom' || kind === 'clock' || kind === 'leaves', lf = kind === 'leaves';
     geo.setAttribute('position', new THREE.Float32BufferAttribute(g.position, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.normal, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2)); scatter(geo, size, dens);
     add(geo, 'turf' + kind + q, (sh) => {
-      groundUniforms(sh); Object.assign(sh.uniforms, { uC, uC1: uC, uCam, uPx });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', HEAD + '\nuniform vec3 uTfMean;')
+      groundUniforms(sh); Object.assign(sh.uniforms, { uC, uC1: uC, uCam, uPx, uFall });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', HEAD + '\nuniform vec3 uTfMean; uniform sampler2D uFall;')
         .replace('#include <begin_vertex>', PLACE(size, null).replace('WPADD', '') + `
           float h = aOff.z * 44.0, c = cos(h), sn = sin(h), on = step(fract(aOff.z * 57.0), (${share}) * fade * ${lf ? 'step(0.12, sH) * step(1.0, sS) * (1.0 - 0.7 * s.wood)' : 'smoothstep(0.05, 0.25, s.live) * (1.0 - 0.8 * s.mead)'}); mat2 R = mat2(c, sn, -sn, c);
           vec3 transformed = position * (0.8 + 0.45 * fract(aOff.z * 13.0)); transformed.xz = R * transformed.xz; ${lf ? 'transformed.y = position.y - 0.05 + 0.040 * min(s.hgt, 1.3) * (1.0 - s.bare) + 0.006;' : ''} vec3 nn = normal; nn.xz = R * nn.xz; vTfT = ${lf ? '1.0' : `transformed.y / ${TURF.height.toFixed(3)} + 0.12`}; transformed += vec3(wp.x, y0, wp.y);
@@ -74,7 +86,7 @@ export function buildGrass(scene, maps, q) {
     });
     fields.push({ uC, size, fwd: size * 0.32 });
   }
-  scene.add(group); const d = new THREE.Vector3();
+  group.name = 'turf'; scene.add(group); const d = new THREE.Vector3();
   return { mesh: group, update(camera) {
     const c = camera.position; uCam.value.copy(c); uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; camera.getWorldDirection(d); const l = Math.hypot(d.x, d.z) || 1;
     for (const f of fields) f.uC.value.set(c.x + d.x / l * f.fwd, c.z + d.z / l * f.fwd); // the fields lie ahead of the eye, where the blades are seen
