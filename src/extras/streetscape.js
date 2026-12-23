@@ -6,16 +6,17 @@ import { Print, FONT } from './streetscape/print.js';
 import { Site, plan, along } from './streetscape/place.js';
 import { installMaterial } from '../materials.js';
 import * as M from './streetscape/models.js';
+import { fieldstone } from './streetscape/rock.js';
 
 const both = (f, ...a) => ({ lods: [f(0, ...a), f(1, ...a)] });
 const TYPES = () => ({
-  lamp: { lods: [M.lamp(0), M.lamp(2)], near: 45, cull: 620 }, lampMid: { ...both(M.lamp), near: 40, cull: 300 }, benchTimber: { ...both(M.benchTimber), near: 28, cull: 240 }, benchIron: { ...both(M.benchIron), near: 28, cull: 240 },
-  bin: { ...both(M.bin, false), near: 30, cull: 220 }, recycle: { ...both(M.bin, true), near: 30, cull: 220 }, hydrant: { ...both(M.hydrant), near: 26, cull: 200 }, callPost: { ...both(M.callPost), near: 35, cull: 420 },
+  lamp: { lods: [M.lamp(0), M.lamp(2), M.lamp(1)], near: 34, mid: 105, cull: 620 }, benchTimber: { ...both(M.benchTimber), alt: [M.benchTimber(0, 1), M.benchTimber(0, 2)], near: 23, cull: 240 }, benchIron: { ...both(M.benchIron), alt: [M.benchIron(0, 1), M.benchIron(0, 2)], near: 23, cull: 240 },
+  bin: { ...both(M.bin, false), alt: [M.bin(0, false, 1), M.bin(0, false, 2)], near: 22, cull: 220 }, recycle: { ...both(M.bin, true), near: 24, cull: 220 }, hydrant: { ...both(M.hydrant), near: 26, cull: 200 }, callPost: { ...both(M.callPost), near: 35, cull: 420 },
   hallSign: { ...both(M.hallSign), near: 35, cull: 320 }, panelSign: { ...both(M.panelSign), near: 35, cull: 320 }, wayPanel: { ...both(M.wayPanel), near: 35, cull: 320 }, streetPole: { ...both(M.pole(2.85)), near: 35, cull: 300 }, signPole: { ...both(M.pole(2.55, true)), near: 30, cull: 260 },
   blade: { ...both(M.blade), near: 35, cull: 300 }, clamp: { ...both(M.bladeClamp), near: 25, cull: 60 }, oct: { ...both(M.octPlate), near: 40, cull: 300 }, plateP: { ...both(M.plate(0.46, 0.62)), near: 30, cull: 260 }, plateW: { ...both(M.plate(1.16, 0.36, 0.006, '#d8d7d2')), near: 30, cull: 260 },
   bollard: { ...both(M.bollard), near: 32, cull: 240 }, manhole: { ...both(M.manhole), near: 18, cull: 70 }, grate: { ...both(M.grate), near: 18, cull: 70 }, transformer: { ...both(M.transformer), near: 30, cull: 260 },
   barrier: { ...both(M.barrier), near: 30, cull: 260 }, cone: { ...both(M.cone), near: 26, cull: 240 }, chair: { ...both(M.chair), near: 24, cull: 150 }, table: { ...both(M.table), near: 24, cull: 180 }, aBoard: { ...both(M.aBoard), near: 28, cull: 180 },
-  banner: { ...both(M.bannerArm), near: 45, cull: 420 }, hoop: { ...both(M.hoop), near: 22, cull: 160 }, bike: { ...both(M.bike), near: 20, cull: 160 }, railPost: { ...both(M.railPost), near: 28, cull: 200 }, railBar: { ...both(M.railBar), near: 28, cull: 200 },
+  banner: { ...both(M.bannerArm), near: 45, cull: 420 }, hoop: { ...both(M.hoop), alt: [M.hoop(0, 2), M.hoop(0, 1), M.hoop(0, 2)], near: 22, cull: 160 }, bike: { ...both(M.bike), alt: [M.bike(0, 1), M.bike(0, 2)], near: 16, cull: 160 }, railPost: { ...both(M.railPost), near: 28, cull: 200 }, railBar: { ...both(M.railBar), near: 28, cull: 200 },
 });
 
 const up = new THREE.Vector3(0, 1, 0), WHITE = '#e6e4dc', RED = '#9c1218', INK = '#1d1209', CREAM = '#e4d9bd', GOLD = '#b48a3c';
@@ -51,11 +52,13 @@ function retire(scene) {
 export async function build(ctx) {
   const { data, scene, TER, quality, lite } = ctx, K = lite ? 0.45 : quality === 'ultra' ? 1 : quality === 'high' ? 0.7 : 0.45, newGround = ctx.stage || !!ctx.world?.maps; // the earlier ground lays paths and roads a few centimetres above grade
   const site = new Site(data), pl = plan(data, site, { density: lite ? 0.5 : 1, lift: newGround ? { road: 0, path: 0 } : { road: 0.07, path: 0.055 } }), T = TYPES(), P = new Print(lite), items = [], q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  const frame = (x, y, h, a, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, TER.h(x, y) + h, -y), new THREE.Quaternion().setFromAxisAngle(up, a), new THREE.Vector3(s, s, s)), sub = (F, t, x, y, z, a, o) => { const m = F.clone().multiply(new THREE.Matrix4().makeRotationY(a)); m.setPosition(v.set(x, y, z).applyMatrix4(F)); const e = m.elements; const it = { t, x: e[12], y: -e[14], m, ...o }; items.push(it); lettering(P, it, m); return it; };
+  // years of frost and shoulders: whatever stands on a post has settled a little out of true, the same way for everything at that spot
+  const LEAN = { lamp: 0.007, banner: 0.007, bin: 0.018, recycle: 0.018, hallSign: 0.016, panelSign: 0.007, hydrant: 0.02, bollard: 0.018, benchTimber: 0.006, benchIron: 0.006, stop: 0.022, parkSign: 0.028, streetPole: 0.012, hoop: 0.008, wayPanel: 0.005 }, h2 = (x, y, k) => { const v = Math.sin(Math.round(x * 20) * 12.9898 + Math.round(y * 20) * 78.233 + k * 37.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, tilt = new THREE.Quaternion(), eul = new THREE.Euler();
+  const frame = (x, y, h, a, s = 1, k = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, TER.h(x, y) + h, -y), new THREE.Quaternion().setFromAxisAngle(up, a).premultiply(tilt.setFromEuler(eul.set(k * h2(x, y, 1), 0, k * h2(x, y, 2)))), new THREE.Vector3(s, s, s)), sub = (F, t, x, y, z, a, o) => { const m = F.clone().multiply(new THREE.Matrix4().makeRotationY(a)); m.setPosition(v.set(x, y, z).applyMatrix4(F)); const e = m.elements; const it = { t, x: e[12], y: -e[14], m, ...o }; items.push(it); lettering(P, it, m); return it; };
   if (ctx.stage) lineup(pl.items);
   for (const it of pl.items) {
-    const F = frame(it.x, it.y, it.z || 0, it.a, it.s);
-    if (it.t === 'streetPole') { items.push(it); it.blades.forEach(([name, d], k) => sub(frame(it.x, it.y, 0, 0), 'blade', 0, 3.14 - k * 0.215, 0, Math.atan2(d[1], d[0]), { name })); sub(F, 'clamp', 0, 2.77, 0, 0); continue; }
+    const k = LEAN[it.t] || 0, F = frame(it.x, it.y, it.z || 0, it.a, it.s, k); if (k) it.m = F;
+    if (it.t === 'streetPole') { items.push(it); it.blades.forEach(([name, d], n) => sub(frame(it.x, it.y, 0, 0, 1, k), 'blade', 0, 3.14 - n * 0.215, 0, Math.atan2(d[1], d[0]), { name })); sub(F, 'clamp', 0, 2.77, 0, 0); continue; }
     if (it.t === 'stop') { sub(F, 'signPole', 0, 0, 0, 0); sub(F, 'oct', 0, 2.2, 0.027, 0); continue; }
     if (it.t === 'parkSign') { sub(F, 'signPole', 0, -0.25, 0, 0); sub(F, 'plateP', 0, 1.95, 0.026, 0, { kind: it.kind }); continue; }
     if (it.lean) { it.m = F.clone().multiply(new THREE.Matrix4().makeRotationX(it.lean)); }
@@ -64,6 +67,7 @@ export async function build(ctx) {
   for (const run of pl.rails) { const pts = [[run[0][0], run[0][1]], ...along(run, 1.35, 1.35), run[run.length - 1]].map((p) => new THREE.Vector3(p[0], TER.h(p[0], p[1]) + 0.92, -p[1])); pts.forEach((p, i) => { items.push({ t: 'railPost', x: p.x, y: -p.z, a: 0 }); if (!i) return; const o = pts[i - 1], d = p.clone().sub(o), L = d.length(); if (L < 0.05) return; items.push({ t: 'railBar', x: p.x, y: -p.z, m: new THREE.Matrix4().compose(o.clone().add(p).multiplyScalar(0.5), q.setFromUnitVectors(v.set(1, 0, 0), d.divideScalar(L)).clone(), new THREE.Vector3(L, 1, 1)) }); }); }
 
   const street = new Street(T, items, scene, TER, { lite, K }); P.build(scene); if (ctx.stage) for (const m of [street.mat, P.mat]) installMaterial(m, null); const gone = ctx.stage ? [] : retire(scene);
+  { const [x, y] = ctx.stage ? [40, -300] : [28.85, -48.4], r = fieldstone(ctx.T, { lite }); r.position.set(x, TER.h(x, y) - r.userData.sunk, -y); r.rotation.y = 0.35; scene.add(r); if (ctx.stage) installMaterial(r.levels[0].object.material, null); ctx.colliders.push({ o: [[0.6, 0.2], [0.2, 0.48], [-0.5, 0.4], [-0.62, -0.1], [-0.2, -0.48], [0.45, -0.38]].map(([a, b]) => [x + a, y + b]) }); }
   // things a walker bumps into
   const R = { lamp: 0.26, bin: 0.35, recycle: 0.35, hydrant: 0.2, callPost: 0.2, bollard: 0.12, streetPole: 0.08, signPole: 0.08 }, B = { benchTimber: [0.92, 0.32], benchIron: [0.92, 0.34], hallSign: [0.76, 0.1], panelSign: [0.84, 0.08], wayPanel: [0.58, 0.08], transformer: [0.9, 0.82], barrier: [1.14, 0.08], table: [0.92, 0.38] };
   for (const it of items) { const r = R[it.t], b = B[it.t]; if (r) ctx.colliders.push({ o: [[r, 0], [0, r], [-r, 0], [0, -r]].map(([x, y]) => [it.x + x, it.y + y]) }); else if (b) { const c = Math.cos(it.a), s = Math.sin(it.a); ctx.colliders.push({ o: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [it.x + c * b[0] * i + s * b[1] * j, it.y + s * b[0] * i - c * b[1] * j]) }); } }
