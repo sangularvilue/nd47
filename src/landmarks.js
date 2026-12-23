@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { limestone } from './materials.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { GeoBuilder, W, centroid, obb, mulberry } from './geo.js';
+import { centroid, obb, mulberry } from './geo.js';
 import { inGQ } from './godquad.js';
 import { buildLibraryExterior } from './libext.js';
 import { buildGrotto } from './grotto.js';
 import { robedFigure, coachFigure } from './figures.js';
 import { TER, baseOf } from './terrain.js';
+import { chainLink, barrierArm } from './extras/streetscape/compound.js';
 
 const gold = () => new THREE.MeshStandardMaterial({ color: 0xffc94a, metalness: 1, roughness: 0.18, envMapIntensity: 1.6 });
 const stoneM = (c = 0xe6dcc6) => limestone(new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
@@ -115,7 +116,7 @@ export function buildLandmarks(data, T, scene, world) {
   // ---------- Fictional: DOE compound around the Radiation Research Building ----------
   {
     const b = find(data, 'Radiation Research Building');
-    if (b) L.doe = buildCompound(b, T, scene, world);
+    if (b) L.doe = buildCompound(b, T, scene, world, data);
   }
   // Nieuwland (physics) — speech venue marker position
   const nw = find(data, 'Nieuwland Science Hall');
@@ -125,61 +126,22 @@ export function buildLandmarks(data, T, scene, world) {
   return L;
 }
 
-function buildCompound(b, T, scene, world) {
-  const g = new THREE.Group();
-  const o = obb(b.o);
-  const pad = 14;
-  const postM0 = new THREE.MeshStandardMaterial({ color: 0x777777, metalness: 0.6 });
+export function buildCompound(b, T, scene, world, data) {
+  const o = obb(b.o), pad = 14, lite = T.lite;
   const P = (su, sv) => [o.c[0] + o.u[0] * su + o.v[0] * sv, o.c[1] + o.u[1] * su + o.v[1] * sv];
-  const corners = [P(-o.hu - pad, -o.hv - pad), P(o.hu + pad, -o.hv - pad), P(o.hu + pad, o.hv + pad), P(-o.hu - pad, o.hv + pad)];
-  const fence = new GeoBuilder();
-  const fm = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, metalness: 0.7, roughness: 0.4, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-  for (let i = 0; i < 4; i++) {
-    const a = corners[i], c = corners[(i + 1) % 4];
-    if (i === 0) { // gap for the gatehouse on the first side
-      const m1 = [a[0] + (c[0] - a[0]) * 0.42, a[1] + (c[1] - a[1]) * 0.42], m2 = [a[0] + (c[0] - a[0]) * 0.58, a[1] + (c[1] - a[1]) * 0.58];
-      fence.quad(W(a, 0), W(m1, 0), W(m1, 3), W(a, 3), [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1]);
-      fence.quad(W(m2, 0), W(c, 0), W(c, 3), W(m2, 3), [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1]);
-      world.colliders.push(thinWall(a, m1), thinWall(m2, c));
-      // temporary security canopy + folding table + barrier arm
-      const tent = new THREE.Group();
-      const cm = new THREE.MeshStandardMaterial({ color: 0x1d1f24, roughness: 0.8, side: THREE.DoubleSide });
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 0.7, 4), cm); roof.rotation.y = Math.PI / 4; roof.position.y = 2.6; tent.add(roof);
-      for (const [dx, dz] of [[1.4, 1.4], [1.4, -1.4], [-1.4, 1.4], [-1.4, -1.4]]) put(tent, new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.3, 4), postM0)).position.set(dx, 1.15, dz);
-      put(tent, new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.7), new THREE.MeshStandardMaterial({ color: 0xe8e8e4 }))).position.y = 0.75;
-      tent.position.set(m1[0], 0, -m1[1]); g.add(tent);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 1), new THREE.MeshStandardMaterial({ color: 0xcc2222 }));
-      arm.scale.z = Math.hypot(m2[0] - m1[0], m2[1] - m1[1]);
-      arm.position.set((m1[0] + m2[0]) / 2, 1.1, -(m1[1] + m2[1]) / 2); arm.lookAt(m2[0], 1.1, -m2[1]); g.add(arm);
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshStandardMaterial({ map: T.sign('RESTRICTED', 'U.S. DEPT. OF ENERGY — AUTHORIZED ONLY'), roughness: 0.5 }));
-      const n = [(c[1] - a[1]), -(c[0] - a[0])]; const nl = Math.hypot(...n);
-      sign.position.set(m1[0] - n[0] / nl * 0.2 - (m2[0] - m1[0]) * 0.8, 1.8, -(m1[1] - n[1] / nl * 0.2 - (m2[1] - m1[1]) * 0.8));
-      sign.lookAt(sign.position.x + n[0], 1.8, sign.position.z - n[1]); g.add(sign);
-    } else {
-      fence.quad(W(a, 0), W(c, 0), W(c, 3), W(a, 3), [0, 0], [1, 0], [1, 1], [0, 1], [1, 1, 1]);
-      world.colliders.push(thinWall(a, c));
-    }
-  }
-  g.add(new THREE.Mesh(fence.build(), fm));
-  // fence posts
-  const postM = new THREE.MeshStandardMaterial({ color: 0x5b6065, metalness: 0.6, roughness: 0.5 });
-  for (let i = 0; i < 4; i++) {
-    const a = corners[i], c = corners[(i + 1) % 4], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-    for (let s = 0; s <= len; s += 4) { const q = [a[0] + (c[0] - a[0]) * s / len, a[1] + (c[1] - a[1]) * s / len]; const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.3, 5), postM); post.position.set(q[0], 1.65, -q[1]); g.add(post); }
-  }
-  // black SUVs (temporary)
-  const suvM = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, metalness: 0.6, roughness: 0.25 });
-  for (let k = 0; k < 3; k++) {
-    const q = P(-o.hu + 4 + k * 6, -o.hv - pad * 0.55);
-    const suv = new THREE.Group();
-    put(suv, new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.1, 5), suvM)).position.y = 0.8;
-    put(suv, new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.8, 3.2), suvM)).position.set(0, 1.7, -0.3);
-    suv.position.set(q[0], 0, -q[1]); suv.rotation.y = Math.atan2(o.v[0], o.v[1]); g.add(suv);
-  }
-  g.position.y = baseOf(b);
-  shadow(g); scene.add(g);
-  return { x: o.c[0], y: o.c[1], corners };
+  const corners = [P(-o.hu - pad, -o.hv - pad), P(o.hu + pad, -o.hv - pad), P(o.hu + pad, o.hv + pad), P(-o.hu - pad, o.hv + pad)], [a, c] = corners, mix = (k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
+  const m1 = mix(0.42), m2 = mix(0.58), runs = [[a, m1], [m2, c], [corners[1], corners[2]], [corners[2], corners[3]], [corners[3], corners[0]]]; // gap for the gatehouse on the first side
+  scene.add(chainLink(runs, 3, { lite }), barrierArm(m1, m2, lite)); for (const [p, q] of runs) world.colliders.push(thinWall(p, q));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshStandardMaterial({ map: T.sign('RESTRICTED', 'U.S. DEPT. OF ENERGY'), roughness: 0.5 }));
+  { const n = [c[1] - a[1], -(c[0] - a[0])], l = Math.hypot(...n), x = m1[0] - n[0] / l * 0.2 - (m2[0] - m1[0]) * 0.8, y = m1[1] - n[1] / l * 0.2 - (m2[1] - m1[1]) * 0.8, h = TER.h(x, y) + 1.8; sign.position.set(x, h, -y); sign.lookAt(x + n[0], h, -y - n[1]); shadow(sign); scene.add(sign); }
+  // what stands inside comes from the kits of the car parks: black SUVs, a canopy and a folding table (people.js adds them to its own)
+  const free = (p, r) => !data.trees.some((t) => Math.hypot(t[0] - p[0], t[1] - p[1]) < r), side = Math.atan2(o.u[1], o.u[0]), cars = [], box = (p, u, v) => ({ o: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [p[0] + o.u[0] * u * i + o.v[0] * v * j, p[1] + o.u[1] * u * i + o.v[1] * v * j]), hl: [], n: '' });
+  for (let k = 0, u = -o.hu + 4; k < 3 && u < o.hu; u += 0.5) { const p = P(u, -o.hv - pad * 0.52); if (!free(p, 2.7)) continue; cars.push([...p, Math.atan2(o.v[1], o.v[0]) + (k - 1) * 0.02, 0.5, 0.5, 'suv', '#0b0c0e']); world.colliders.push(box(p, 1.0, 2.3)); k++; u += 5.5; }
+  let t = null; for (let d = 1.9; d < 12 && !t; d += 0.5) { const p = P((m1[0] - o.c[0]) * o.u[0] + (m1[1] - o.c[1]) * o.u[1] - d, -o.hv - pad + 2.1); if (free(p, 1.9)) t = p; }
+  const desk = t && [t[0] - o.v[0] * 0.6, t[1] - o.v[1] * 0.6]; if (t) world.colliders.push(box(desk, 0.92, 0.38));
+  return { x: o.c[0], y: o.c[1], corners, cars, tents: t ? [{ x: t[0], y: t[1], a: side, tint: '#1d1f24' }] : [], tables: t ? [{ x: desk[0], y: desk[1], a: side, tint: '#e6e3da', k: 0.3 }] : [] };
 }
+
 function thinWall(a, c) {
   const dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l * 0.15, ny = dx / l * 0.15;
   return { o: [[a[0] - nx, a[1] - ny], [c[0] - nx, c[1] - ny], [c[0] + nx, c[1] + ny], [a[0] + nx, a[1] + ny]], hl: [], n: '' };

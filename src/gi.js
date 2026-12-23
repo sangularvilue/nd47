@@ -1,0 +1,84 @@
+// Light that has bounced outdoors. tools/light traces, once and offline for our fixed sun, how much sky every spot sees and what the lawns, walks,
+// sunlit walls and leaves around it throw back; the campus carries the answer as a volume of first-order spherical harmonics (five heights above the
+// ground). It takes the place of the one environment light that used to be the same everywhere, and dims reflections where the sky is hidden.
+import * as THREE from 'three';
+import { TER } from './terrain.js';
+
+const NL = 5, V4 = () => new THREE.Vector4(), V3 = () => new THREE.Vector3();
+const blank = () => { const t = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; return t; };
+// uGiA / uGiF: where a volume lies (x0, y0, cells per metre x, y in texture units); uGiW its usable part; uGiK: on, range of A, texture depth, there is a fine volume
+export const GI = { lite: false, wanted: true, ready: false, u: { uGi: { value: blank() }, uGiA: { value: V4() }, uGiAw: { value: V4() }, uGiF: { value: V4() }, uGiFw: { value: V4() }, uGiK: { value: V4() }, uGiH: { value: new THREE.Vector2() }, uGiO: { value: [V3(), V3(), V3(), V3()] } } };
+export const setOutdoorLight = (k) => { GI.u.uGiK.value.x = GI.ready ? k : 0; };
+
+async function pixels(url) {
+  const b = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); b.close(); return g.getImageData(0, 0, c.width, c.height).data;
+}
+// Call once the terrain is final. lite: the coarse volume only, brightness by direction and one tint per spot (two lookups instead of four)
+export async function loadGI({ lite = false, dir = 'assets/gi/' } = {}) {
+  GI.lite = lite; if (!GI.wanted) return;
+  const j = await (await fetch(dir + 'gi.json')).json(), names = ['coarse', 'fine'].filter((n) => j.vol[n] && !(lite && n === 'fine' && j.vol.coarse)), px = await Promise.all(names.map((n) => pixels(dir + n + '.webp')));
+  const W = Math.max(...names.map((n) => j.vol[n][2])), H = Math.max(...names.map((n) => j.vol[n][3])), per = lite ? 2 * NL : 3 * NL + 1, D = per * names.length, a = new Uint8Array(W * H * D * 4), u = GI.u;
+  const d = TER.t.d; let lo = 1e9, hi = -1e9; for (let i = 0; i < d.length; i++) { if (d[i] < lo) lo = d[i]; if (d[i] > hi) hi = d[i]; } const step = Math.max(0.05, (hi - lo) / 254);
+  names.forEach((n, vi) => {
+    const [x0, y0, nx, ny, c] = j.vol[n], P = px[vi], row = nx * NL, z0 = vi * per;
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const h = (TER.h(x0 + (x + 0.5) * c, y0 + (y + 0.5) * c) - lo) / step, h1 = Math.floor(h), h2 = Math.round((h - h1) * 255), o = (y * W + x) * 4, L = W * H * 4;
+      if (!lite) { const k = (z0 + 3 * NL) * L + o; a[k] = h1; a[k + 1] = h2; }
+      for (let l = 0; l < NL; l++) for (let m = 0; m < 4; m++) {
+        const s = ((y + m * ny) * row + x + l * nx) * 4;
+        if (!lite) for (let q = 0; q < 3; q++) a[(z0 + q * NL + l) * L + o + m] = P[s + q];
+        else if (m) { let v = 0, w = 0; const t = ((y * row) + x + l * nx) * 4; for (let q = 0; q < 3; q++) { const k = [0.3, 0.55, 0.15][q] * P[t + q] * P[t + q]; v += P[s + q] * k; w += k; } a[(z0 + l) * L + o + m] = w ? v / w : 128; }
+        else { const r = P[s] ** 2, g = P[s + 1] ** 2, b = P[s + 2] ** 2, Y = 0.3 * r + 0.55 * g + 0.15 * b || 1, k = (z0 + NL + l) * L + o; a[(z0 + l) * L + o] = Math.sqrt(Y); a[k] = Math.min(255, 85 * r / Y); a[k + 1] = Math.min(255, 85 * b / Y); a[k + 2] = h1; a[k + 3] = h2; }
+      }
+    }
+    const f = n === 'fine', at = f ? u.uGiF.value : u.uGiA.value, in_ = f ? u.uGiFw.value : u.uGiAw.value; at.set(x0, y0, 1 / (c * W), 1 / (c * H)); in_.set(x0 + nx * c / 2, y0 + ny * c / 2, nx * c / 2 - c, ny * c / 2 - c);
+  });
+  const t = new THREE.Data3DTexture(a, W, H, D); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
+  u.uGi.value.dispose(); u.uGi.value = t; u.uGiK.value.set(1, j.scale, D, names.indexOf('fine') * per); u.uGiH.value.set(lo, step); j.open.forEach((v, i) => u.uGiO.value[i].fromArray(v));
+  GI.coarse = names.includes('coarse'); GI.fine = names.includes('fine'); GI.ready = true; GI.bytes = a.length;
+}
+
+const PARS = () => `
+  #define GI_NL ${NL}.0
+  uniform sampler3D uGi; uniform vec4 uGiA, uGiAw, uGiF, uGiFw, uGiK; uniform vec2 uGiH; uniform vec3 uGiO[4];
+  // sample a volume at plan point p, height w above datum: c[0] = mean, c[1..3] = east, north, up, irradiance on a face n is c[0] + c[1..3].n
+  void giVol(vec4 at, float z0, vec2 p, float w, out vec3 a, out vec3 bx, out vec3 by, out vec3 bz) {
+    vec2 q = (p - at.xy) * at.zw; ${GI.lite ? `
+    vec4 e = texture(uGi, vec3(q, (z0 + GI_NL + 0.5) / uGiK.z)); float h = max(w - uGiH.x - (e.b * 255.0 + e.a) * uGiH.y, 0.3), l = min(log2(h + 0.7) * 0.8791, GI_NL - 1.0) + 0.5;
+    e = texture(uGi, vec3(q, (z0 + GI_NL + l) / uGiK.z)); vec4 s = texture(uGi, vec3(q, (z0 + l) / uGiK.z)); vec3 t = vec3(e.r * 3.0, 0.0, e.g * 3.0); t.g = max(0.0, (1.0 - 0.3 * t.r - 0.15 * t.b) / 0.55); t *= s.r * s.r * uGiK.y; s = s * 4.0 - 2.0;
+    a = t; bx = t * s.g; by = t * s.b; bz = t * s.a; float up = smoothstep(23.0, 45.0, h);` : `
+    vec2 e = texture(uGi, vec3(q, (z0 + 3.0 * GI_NL + 0.5) / uGiK.z)).rg; float h = max(w - uGiH.x - (e.x * 255.0 + e.y) * uGiH.y, 0.3), l = z0 + min(log2(h + 0.7) * 0.8791, GI_NL - 1.0) + 0.5;
+    vec4 r = texture(uGi, vec3(q, l / uGiK.z)), g = texture(uGi, vec3(q, (l + GI_NL) / uGiK.z)), b = texture(uGi, vec3(q, (l + 2.0 * GI_NL) / uGiK.z));
+    a = vec3(r.r, g.r, b.r); a *= a * uGiK.y; bx = a * (vec3(r.g, g.g, b.g) * 4.0 - 2.0); by = a * (vec3(r.b, g.b, b.b) * 4.0 - 2.0); bz = a * (vec3(r.a, g.a, b.a) * 4.0 - 2.0); float up = smoothstep(23.0, 45.0, h);`}
+    a = mix(a, uGiO[0], up); bx = mix(bx, uGiO[1], up); by = mix(by, uGiO[2], up); bz = mix(bz, uGiO[3], up);
+  }
+  // E: skylight and bounced light on this face; open: how much of the open sky's light comes from the mirrored direction
+  void giAt(vec3 wp, vec3 n, vec3 r, out vec3 E, out vec3 open) {
+    vec3 s = wp + n * vec3(1.1, 0.25, 1.1); vec2 p = vec2(s.x, -s.z); vec3 a = uGiO[0], bx = uGiO[1], by = uGiO[2], bz = uGiO[3], a2, x2, y2, z2; float k = 0.0;
+    ${GI.fine ? `{ vec2 f = uGiFw.zw - abs(p - uGiFw.xy); k = clamp(min(f.x, f.y) * 0.1, 0.0, 1.0); } if (k > 0.0) giVol(uGiF, uGiK.w, p, s.y, a, bx, by, bz);` : ''}
+    ${GI.coarse ? `if (k < 1.0) { giVol(uGiA, 0.0, clamp(p, uGiAw.xy - uGiAw.zw, uGiAw.xy + uGiAw.zw), s.y, a2, x2, y2, z2); a = mix(a2, a, k); bx = mix(x2, bx, k); by = mix(y2, by, k); bz = mix(z2, bz, k); }` : `a = mix(uGiO[0], a, k); bx = mix(uGiO[1], bx, k); by = mix(uGiO[2], by, k); bz = mix(uGiO[3], bz, k);`}
+    E = max(a * 0.06, a + bx * n.x - by * n.z + bz * n.y);
+    vec3 e0 = max(uGiO[0] * 0.25, uGiO[0] + uGiO[1] * r.x - uGiO[2] * r.z + uGiO[3] * r.y); open = clamp(max(a * 0.06, a + bx * r.x - by * r.z + bz * r.y) / e0, 0.0, 1.5);
+  }`;
+const USE = `#include <lights_fragment_maps>
+  #if defined( RE_IndirectDiffuse )
+  if (uGiK.x > 0.0) { vec3 giE, giO, giN = inverseTransformDirection(geometryNormal, viewMatrix), giR = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
+    giAt(cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, giN, giR, giE, giO); irradiance *= 1.0 - uGiK.x;
+    #if defined( RE_IndirectSpecular )
+      iblIrradiance = mix(iblIrradiance, giE, uGiK.x); radiance *= mix(vec3(1.0), giO, uGiK.x);
+      #ifdef USE_CLEARCOAT
+        clearcoatRadiance *= mix(vec3(1.0), giO, uGiK.x);
+      #endif
+    #else
+      irradiance += giE * uGiK.x;
+    #endif
+  }
+  #endif`;
+// Called for every material as it compiles (src/materials.js), after its own patches
+export const giKey = (m) => (GI.ready && !m.userData.indoor ? (GI.lite ? '|giL' : '|gi') : '');
+export function giPatch(m, sh) {
+  if (!GI.ready || m.userData.indoor) return;
+  Object.assign(sh.uniforms, GI.u);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', (s) => s + PARS()).replace('#include <lights_fragment_maps>', () => USE);
+}

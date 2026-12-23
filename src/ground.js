@@ -340,6 +340,26 @@ export function decal(mat, pull = 0.008) {
 }
 
 // ---------------- curbs ----------------
+// The outline comes from a half-metre grid, simplified to 35 mm. Straight runs stay as they are; where it bends, the points left out are taken back
+// to 12 mm, the grid's jitter is averaged away, and what still turns more than 7 degrees at a point is rounded once more.
+function bends(P, keep) {
+  const K = []; keep.forEach((k, i) => { if (k) K.push(i); }); if (K.length < 3) return K.map((i) => P[i]);
+  const turn = (a, b, c) => { const x = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]); return x > Math.PI ? x - 2 * Math.PI : x < -Math.PI ? x + 2 * Math.PI : x; }, len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const T = K.map((i, k) => (k && k < K.length - 1 ? turn(P[K[k - 1]], P[i], P[K[k + 1]]) : 0)), soft = (t) => Math.abs(t) > 0.03 && Math.abs(t) < 0.8;
+  const S = P.map((p, i) => { if (i < 2 || i > P.length - 3 || Math.abs(turn(P[i - 2], p, P[i + 2])) > 0.8) return p; const w = [1, 4, 6, 4, 1]; let x = 0, y = 0; for (let k = 0; k < 5; k++) { x += P[i + k - 2][0] * w[k] / 16; y += P[i + k - 2][1] * w[k] / 16; } return [x, y]; });
+  let Q = [], C = [];
+  for (let k = 0; k + 1 < K.length; k++) {
+    const a = K[k], b = K[k + 1], curve = (soft(T[k]) || soft(T[k + 1])) && len(P[a], P[b]) < 14 && !(T[k] * T[k + 1] < 0 && Math.min(Math.abs(T[k]), Math.abs(T[k + 1])) > 0.03 && len(P[a], P[b]) < 1.2);
+    Q.push(soft(T[k]) ? S[a] : P[a]); C.push(soft(T[k])); if (!curve) continue;
+    const add = []; const st = [[a, b]]; while (st.length) { const [i, j] = st.pop(), p = S[i], q = S[j], L = len(p, q) || 1e-6; let m = -1, d = 0.012; for (let e = i + 1; e < j; e++) { const v = Math.abs((S[e][0] - p[0]) * (q[1] - p[1]) - (S[e][1] - p[1]) * (q[0] - p[0])) / L; if (v > d) { d = v; m = e; } } if (m > 0) { add.push(m); st.push([i, m], [m, j]); } }
+    for (const e of add.sort((x, y) => x - y)) { Q.push(S[e]); C.push(true); }
+  }
+  Q.push(P[K.at(-1)]); C.push(false);
+  const O = [Q[0]]; // corner cutting, only at the soft bends
+  for (let i = 1; i + 1 < Q.length; i++) { const [a, p, b] = [Q[i - 1], Q[i], Q[i + 1]], t = Math.abs(turn(a, p, b)), la = len(a, p), lb = len(p, b); if (!C[i] || t < 0.12 || t > 0.9 || la < 0.1 || lb < 0.1) { O.push(p); continue; } const r = Math.min(la, lb, 1.6) * 0.32, e = r * Math.tan(t / 2) * 0.35, m = [(a[0] - p[0]) / la + (b[0] - p[0]) / lb, (a[1] - p[1]) / la + (b[1] - p[1]) / lb], l = Math.hypot(m[0], m[1]) || 1; // pushed out by a third of what the cut takes off, so the kerb keeps its line
+    const s = -e / l; O.push([p[0] + (a[0] - p[0]) / la * r + m[0] * s, p[1] + (a[1] - p[1]) / la * r + m[1] * s], [p[0] + (b[0] - p[0]) / lb * r + m[0] * s, p[1] + (b[1] - p[1]) / lb * r + m[1] * s]); }
+  O.push(Q.at(-1)); return O;
+}
 // Outline of everything asphalt (marching squares on the road channel), extruded as a 6-inch curb that ramps down to nothing at walks
 export function curbs(maps, mat, tile = 96) {
   const { W, H, S, X0, Y0, A } = maps, V = (i, j) => A[(j * W + i) * 4 + 1] - 127.5, next = new Map(), pt = new Map();
@@ -353,11 +373,13 @@ export function curbs(maps, mat, tile = 96) {
     // straight runs keep only what they need
     const keepPt = new Uint8Array(P.length); keepPt[0] = keepPt[P.length - 1] = 1; const st = [[0, P.length - 1]];
     while (st.length) { const [a, b] = st.pop(); let bd = 0.035, bi = -1; const ex = P[b][0] - P[a][0], ey = P[b][1] - P[a][1], L = Math.hypot(ex, ey) || 1e-6; for (let i = a + 1; i < b; i++) { const d = L < 0.01 ? Math.hypot(P[i][0] - P[a][0], P[i][1] - P[a][1]) : Math.abs((P[i][0] - P[a][0]) * ey - (P[i][1] - P[a][1]) * ex) / L; if (d > bd) { bd = d; bi = i; } } if (bi < 0 && b - a > 1 && L > 3) bi = (a + b) >> 1; if (bi > 0) { keepPt[bi] = 1; st.push([a, bi], [bi, b]); } }
-    const Q = P.filter((_, i) => keepPt[i]), n = Q.length; { const a = Q[0], b = Q[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) / L * 0.3, ny = (b[0] - a[0]) / L * 0.3; if (maps.at(mx + nx, my + ny)[1] < maps.at(mx - nx, my - ny)[1]) Q.reverse(); }
+    const Q = bends(P, keepPt), n = Q.length; { const a = Q[0], b = Q[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) / L * 0.3, ny = (b[0] - a[0]) / L * 0.3; if (maps.at(mx + nx, my + ny)[1] < maps.at(mx - nx, my - ny)[1]) Q.reverse(); }
     const closed = Math.hypot(Q[0][0] - Q[n - 1][0], Q[0][1] - Q[n - 1][1]) < 0.01;
+    // the face stands 45 mm back from the outline: a chord of a bend never dips into the asphalt, whose colour would show on it
     const row = Q.map((p, i) => {
-      const a = Q[i ? i - 1 : closed ? n - 2 : 0], b = Q[i < n - 1 ? i + 1 : closed ? 1 : n - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L; // outward, away from the asphalt
-      const c = curbAt(maps.at(p[0] + nx * 0.3, p[1] + ny * 0.3)), h = c * CURB.h, sec = [[0.0, -0.05, 0], [0.015, h - 0.02, 0], [0.04, h, 1], [CURB.w, h, 1], [CURB.w + CURB.back, -0.03, 2]];
+      const a = Q[i ? i - 1 : closed ? n - 2 : 0], b = Q[i < n - 1 ? i + 1 : closed ? 1 : n - 1], la = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1e9, lb = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1e9; // outward, away from the asphalt: square to the bend itself, however unequal the two pieces are
+      let nx = -(p[1] - a[1]) / la - (b[1] - p[1]) / lb, ny = (p[0] - a[0]) / la + (b[0] - p[0]) / lb; { const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L; }
+      const c = curbAt(maps.at(p[0] + nx * 0.3, p[1] + ny * 0.3)), h = c * CURB.h, sec = [[0.045, -0.05, 0], [0.055, h - 0.02, 0], [0.08, h, 1], [CURB.w, h, 1], [CURB.w + CURB.back, -0.03, 2]];
       return { h, v: sec.map(([o, y, k]) => { const x = p[0] + nx * o, z = p[1] + ny * o; return [x, TER.h(x, z) + y, -z, k ? (k === 2 ? nx * 0.12 : 0) : -nx, k ? 1 : 0.15, k ? (k === 2 ? -ny * 0.12 : 0) : ny]; }) };
     });
     for (let i = 0; i + 1 < n; i++) {
@@ -371,7 +393,7 @@ export function curbs(maps, mat, tile = 96) {
   const g = new THREE.Group(), list = [];
   for (const t of tiles.values()) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(t.n, 3)); b.setIndex(t.x); b.computeBoundingSphere(); const m = new THREE.Mesh(b, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); list.push(m); }
   next.clear(); pt.clear(); seen.clear(); starts.clear(); tiles.clear(); // update() below keeps this whole scope alive
-  g.userData.update = (cam) => { for (const m of list) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cam.x, s.center.y - cam.y, s.center.z - cam.z) - s.radius < 170; } };
+  g.userData.update = (cam) => { for (const m of list) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cam.x, s.center.y - cam.y, s.center.z - cam.z) - s.radius < 125; } };
   return g;
 }
 

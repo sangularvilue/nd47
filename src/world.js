@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { addDetail, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, Paint, decal } from './ground.js';
+import { smoothRoads } from './roads.js';
 import { lotBays, BAY as STALL } from './bays.js';
 import { waterSurface, waveTexture, shoreline } from './water.js';
 import { buildTrees } from './foliage.js';
@@ -57,6 +58,7 @@ export function buildWorld(data, T, scene, env) {
   const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
+  smoothRoads(data); // before anything is laid along a street
   // ---------------- ground ----------------
   const S = T.scan;
   // tint helper for scans: target colour + the scan's average luminance

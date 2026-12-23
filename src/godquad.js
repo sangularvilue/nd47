@@ -69,6 +69,11 @@ export async function prepareGodQuad(data) {
     if (!data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < (/hemlock/.test(sp) ? 1.4 : 2.6))) data.trees.push([x, y, h / 16, /hemlock/.test(sp) ? 1 : 0, sp || ['callery', 'elm', 'sycamore'][h % 3]]);
 }
 
+// the model's boulder on the lawn at (28.8, -48.4) is a plain grey lump: its triangles are left out and a fieldstone takes its place
+export function noBoulder(m, v, ix) {
+  const u = new Uint16Array(v.buffer), k = m.s / 65535, inside = (i) => { const x = m.lo[0] + u[i * 10] * k, z = m.lo[2] + u[i * 10 + 2] * k; return x > 28 && x < 29.7 && z > 47.7 && z < 49.1; }, r = [];
+  for (let i = 0; i < ix.length; i += 3) if (!(inside(ix[i]) && inside(ix[i + 1]) && inside(ix[i + 2]))) r.push(ix[i], ix[i + 1], ix[i + 2]); return new Uint32Array(r);
+}
 async function loadPack(name) {
   const buf = await (await fetch(DIR + name)).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
   return { name, ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), b: new Uint8Array(buf, 4 + n) };
@@ -196,7 +201,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     const g = new THREE.Group(); let t0 = performance.now();
     for (const m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
-      const geo = geometry(p, m, p.name.startsWith('Basilica2') ? carve : null); if (!geo) continue;
+      const geo = geometry(p, m, p.name.startsWith('Basilica2') ? carve : p.name.startsWith('site') && m.c === 'gran' ? noBoulder : null); if (!geo) continue;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); }
       if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
     }

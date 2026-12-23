@@ -1,10 +1,12 @@
 // Sky: a single-scattering atmosphere computed once on the GPU, a baked deck of sunlit cumulus and cirrus (tools/sky), a real sun disc,
 // and an environment map that also knows the ground and the tree line, so glass and water reflect a landscape instead of more sky.
 import * as THREE from 'three';
+import { sunLight } from './sun.js';
 
 // `direct` lights the scene; `intensity` is what the air and the clouds scatter (held lower so sky and shafts do not wash out).
-// Sunlight at the ground: 17 degrees up means 3.4 air masses, which is where the warmth comes from
-export const SUN = { intensity: 4.4, direct: 6.0, color: new THREE.Color().setRGB(1.0, 0.765, 0.475) };
+// `sky` lifts the computed air to what a real clear sky gives: about a sixth of the light of the direct sun on open ground
+const AT = sunLight();
+export const SUN = { intensity: 4.4, direct: AT.strength, sky: 1.8, color: new THREE.Color().setRGB(...AT.color) };
 
 const LUT_FRAG = `
   varying vec2 vUv; uniform vec3 uSun;
@@ -26,7 +28,7 @@ const LUT_FRAG = `
       od += q * 0.5;
     }
     float mu = dot(d, uSun), g = 0.78, pr = 0.0596831 * (1.0 + mu * mu), pm = 0.1193662 * (1.0 - g * g) * (1.0 + mu * mu) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
-    gl_FragColor = vec4(6.4 * (sr * bR * pr + sm * bM * pm + sa * bR * 0.030), 1.0);
+    gl_FragColor = vec4(${(6.4 * SUN.sky).toFixed(3)} * (sr * bR * pr + sm * bM * pm + sa * bR * 0.030) + vec3(0.050, 0.065, 0.085), 1.0); // the last part: thin high haze, light scattered many times over
   }`;
 
 // Shared by the dome, the environment map and the haze
@@ -52,7 +54,7 @@ export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {
   quad.frustumCulled = false; const qs = new THREE.Scene(); qs.add(quad); renderer.setRenderTarget(lutRT); renderer.render(qs, new THREE.Camera()); renderer.setRenderTarget(null);
 
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
-  const shared = { uLut: { value: lutRT.texture }, uClouds: { value: blank }, uSkySun: { value: sunDir.clone() }, uSunRad: { value: sunRad }, uAmb: { value: new THREE.Vector3(0.21, 0.255, 0.33) }, uHasClouds: { value: 0 }, uTurn: { value: 0 } };
+  const shared = { uLut: { value: lutRT.texture }, uClouds: { value: blank }, uSkySun: { value: sunDir.clone() }, uSunRad: { value: sunRad }, uAmb: { value: new THREE.Vector3(0.21, 0.255, 0.33).multiplyScalar(1.5) }, uHasClouds: { value: 0 }, uTurn: { value: 0 } };
 
   const dome = (env) => new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: shared,
@@ -64,13 +66,13 @@ export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {
         vec3 d = normalize(vDir);
         ${env ? `
         vec3 c = skyColor(vec3(d.x, max(d.y, 0.0), d.z), 0.0);
-        c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.25); // shade is cool, not blue
+        c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.1);
         // lawns and walks in sun and shade, darker toward the foot of the trees; the tree line stands about 6 degrees high
         float az = atan(d.x, d.z), side = 0.5 - 0.5 * dot(normalize(d.xz + 1e-5), normalize(uSkySun.xz));
         vec3 ground = mix(vec3(0.050, 0.056, 0.022), vec3(0.085, 0.082, 0.050), smoothstep(-0.25, -0.9, d.y));
         vec3 trees = mix(vec3(0.020, 0.020, 0.014), vec3(0.125, 0.075, 0.030), side);
         c = mix(c, trees, smoothstep(0.02, -0.02, d.y - 0.115 * tl(az)));
-        c = mix(c, ground, smoothstep(0.0, -0.05, d.y));` : 'vec3 c = skyColor(d, 1.0) * 1.3;'}
+        c = mix(c, ground, smoothstep(0.0, -0.05, d.y));` : 'vec3 c = skyColor(d, 1.0);'}
         gl_FragColor = vec4(c, 1.0);
         ${env ? '' : '#include <tonemapping_fragment>\n #include <colorspace_fragment>'}
       }`,

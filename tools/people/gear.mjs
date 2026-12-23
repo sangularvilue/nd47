@@ -8,8 +8,8 @@ const [, , SRC, OUT] = process.argv, v = new THREE.Vector3(), lin = (h) => { con
 const M = { Plastic: ['#17181a', 0.62, 0, 0], Chrome: ['#b9bcc0', 0.24, 1, 0], Grill_Metal: ['#8f9195', 0.34, 1, 0], Black_Metal: ['#ffffff', 0.22, 0, 3], Black_Metal_2: ['#1b1c1e', 0.3, 0.2, 0], Wood: ['#8a5a34', 0.6, 0, 1], TrashCanGrey: ['#ffffff', 0.55, 0, 3], Circle__0: ['#1c1c1c', 0.6, 0, 0],
   'Material.001': ['#ffffff', 0.2, 0, 3], 'Material.005': ['#33251c', 0.7, 0, 0], 'Material.002': ['#c6c8ca', 0.25, 0.9, 0], 'Material.006': ['#17181a', 0.85, 0, 0], 'Material.004': ['#202124', 0.8, 0, 0], 'Material.007': ['#2b2c2e', 0.4, 0.8, 0] };
 const jobs = [
-  { name: 'table', f: 'ftable', keep: () => true, h: 0.74, lods: [2600, 260], fin: (p, b) => (p[1] > b[4] - 0.055 ? ['#e6e5df', 0.55, 0, 0] : ['#6d7175', 0.4, 0.7, 0]) },
-  { name: 'kettle', f: 'grills', keep: (b) => b[3] < -4, h: 1.06, lods: [2600, 300] }, { name: 'gas', f: 'grills', keep: (b) => b[0] > -4, h: 1.18, lods: [2200, 240] },
+  { name: 'table', f: 'ftable', keep: () => true, h: 0.74, lods: [2600, 800, 260], fin: (p, b) => (p[1] > b[4] - 0.055 ? ['#e6e5df', 0.55, 0, 0] : ['#6d7175', 0.4, 0.7, 0]) },
+  { name: 'kettle', f: 'grills', keep: (b) => b[3] < -4, h: 1.06, lods: [2600, 900, 300] }, { name: 'gas', f: 'grills', keep: (b) => b[0] > -4, h: 1.18, lods: [2200, 800, 240] },
   { name: 'bin', f: 'trash', keep: (b, m) => m === 'TrashCanGrey', h: 1.07, lods: [980, 160] },
   { name: 'bike', f: 'bike2', keep: (b, m, n) => !/^Cube\.007/.test(n), h: 1.05, yaw: -0.192, lods: [9000, 1500, 260] },
 ];
