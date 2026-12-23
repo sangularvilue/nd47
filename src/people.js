@@ -93,6 +93,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   // ushers by the gates
   for (const p of data.props) if (p.k === 'gate' && dS(p.x, p.y) < 260) for (const s of [-1, 1]) { const x = p.x + s * 1.6, y = p.y; if (free(x, y, 0.5)) people.push({ x, y, h: face(x, y, S[0], S[1]) + Math.PI, act: 'idle', role: 'guard' }); }
 
+  if (L.doe?.cars) { cars.push(...L.doe.cars); set.tents.push(...L.doe.tents); set.tables.push(...L.doe.tables); } // the research yard
   const parked = buildCars(cars, scene, opts.cars || [], opts.carOpts), gear = buildTailgates(set, scene, opts.gear, opts);
   const crowd = kit ? makeCrowd(kit, people, scene, opts.crowd) : null, last = [1e9, 0]; const close = []; let fr = 0; walkers.forEach((P, i) => { P.id = i; });
   // steer towards a point a little ahead on the right-hand side of the walk; bodies turn at a human rate, so corners are rounded
