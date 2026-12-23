@@ -25,7 +25,7 @@ function gone(c, u, y, v, ring) {
   return false;
 }
 // bricks of the baked arch rings: they stand 3 cm behind to 7 cm before the wall face (4.2 from the tower's axis); the wall itself is flat, the window reveals go deep
-const tooth = (p, q, r, s) => { const a = Math.min(p, q, r), b = Math.max(p, q, r); return a > 4.14 && b < 4.30 && (b - a > 0.055 || Math.abs((a + b) / 2 - 4.2) > 0.022) && s < 2.6; };
+const tooth = (p, q, r, s) => { const a = Math.min(p, q, r), b = Math.max(p, q, r); return a > 4.14 && b < 4.30 && (b - a > 0.055 || (b > 4.225 && b - a > 0.03) || Math.abs((a + b) / 2 - 4.2) > 0.022) && s < 2.6; };
 
 // the stair turrets of the model stood free before the front (axis 10.15, 44.3); new ones: basilica_turret.js. Judged by all three corners, so walls and roofs next to them stay whole
 function turret(c, P) {
