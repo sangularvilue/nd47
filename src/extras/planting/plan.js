@@ -122,6 +122,7 @@ export function planBeds(data) {
     if (b.part || (b.gq && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
     const scheme = schemeOf(b), rng = mulberry(b.id | 0), share = SPORT.test(b.n) ? 0.3 : b.n ? 0.74 : 0.5;
     for (const f of facades(b)) {
+      if (b.bare?.some((r) => inPoly([(f.a[0] + f.c[0]) / 2 + f.n[0], (f.a[1] + f.c[1]) / 2 + f.n[1]], r))) continue; // porches and drives
       if (f.L < 3.2) continue;
       const at = (s, d) => [f.a[0] + f.u[0] * s + f.n[0] * d, f.a[1] + f.u[1] * s + f.n[1] * d], want = scheme === 'mixed' ? 2.3 : 2.1, ST = 0.5, N = Math.floor((f.L - 0.5) / ST), dep = new Float32Array(N + 1), door = new Uint8Array(N + 1);
       for (let i = 0; i <= N; i++) {

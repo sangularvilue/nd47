@@ -1,7 +1,7 @@
 // Corby Hall (rebuilt 2018 to 2020) and the low wing that joins it to the Basilica. Dimensions and their sources: corby/plan.js; shapes: corby/hall.js.
 // Three levels of detail. The far one is built with the campus; the others when somebody comes near, a few milliseconds a frame.
 import * as THREE from 'three';
-import { ID, LINK, ZERO, B, RING, WING_RING, WING, PORCH, TERRACE, DOORS, toSite, dirSite, toHall, prepareCorby, grade, ground } from './corby/plan.js';
+import { ID, LINK, ZERO, RING, WING_RING, PORCH, TERRACE, DOORS, toSite, dirSite, toHall, prepareCorby, grade } from './corby/plan.js';
 import { LIFT, pack, UNITS, windowUnit, doorUnit, balusterUnit, rockerUnit, armchairUnit } from './corby/kit.js';
 import { buildHall } from './corby/hall.js';
 import { dressSite } from './corby/site.js';
@@ -19,7 +19,7 @@ export async function build(ctx) {
   const { scene, data, TER, renderer, lite, quality, stage, engine } = ctx; if (stage) { grade(TER.t); prepareCorby(data); await loadWalls(renderer, new URL('../../assets/', import.meta.url).href, lite, quality, ['buff', 'lime', 'brick']); }
   if (!data.buildings.some((b) => b.id === ID && b.hand)) return null;
   const [tex, roofs, mary] = await Promise.all([loadDoorTextures(renderer, lite), roofMetals(ctx), loadStatue(new URL('../../assets/statues/mary.bin', import.meta.url).href).catch(() => null)]);
-  const M = { brick: wallSkin(new THREE.MeshStandardMaterial(), { kind: 'brick', mix: MIX, key: 'corby' }), stone: carvedStone(tex, { lite }), metal: metalwork(tex), slate: roofs.slate, wood: stainedOak(tex, 0xa8743f), chair: stainedOak(tex, 0x8a5a30), pane: doorGlass(tex, [3.2, 3.6, 5, 5], 0.4),
+  const M = { brick: wallSkin(new THREE.MeshStandardMaterial(), { kind: 'brick', mix: MIX, weather: false, key: 'corby' }), stone: carvedStone(tex, { lite }), metal: metalwork(tex), slate: roofs.slate, wood: stainedOak(tex, 0xa8743f), chair: stainedOak(tex, 0x8a5a30), pane: doorGlass(tex, [3.2, 3.6, 5, 5], 0.4),
     screen: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.8, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }), white: granite('#d8d6cf', { rough: 0.7, grain: 0.4, occ: true }) };
   for (const u of Object.values(UNITS)) M['g' + u.kind] ||= glassMaterial(u.kind);
   const root = new THREE.Group(); root.name = 'corby'; scene.add(root); for (const m of Object.values(M)) if (stage) installMaterial(m, null); else { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.visible = false; root.add(o); } // seen by finalize(), so levels made later wear finished materials
@@ -47,15 +47,14 @@ export async function build(ctx) {
   const c = [p.x0, p.x1].flatMap((x) => [p.y0 - 0.05, p.y1].map((y) => toSite(x, y))), xs = c.map((q) => q[0]), ys = c.map((q) => q[1]);
   engine?.addGround({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), h: (x, y) => { const [a, b] = toHall(x, y); return a > p.x0 && a < p.x1 && b > p.y0 - 0.05 && b < p.y1 ? ZERO : null; } });
   for (const [x, y, nx, ny] of DOORS) engine?.registerDoor({ x: toSite(x, y)[0], y: toSite(x, y)[1], out: dirSite(nx, ny), width: 1.9, height: 2.3, leaves: [], locked: true, wallGap: false });
-  void B; void ground;
 
-  // --- levels by distance to the outline
+  // --- levels by distance to the outline; whoever arrives by a jump gets the finished hall at once
   const NEAR = lite ? 0 : quality === 'ultra' ? 42 : 28, MID = lite ? 45 : quality === 'ultra' ? 150 : 105, jobs = [null, null], box = [-33, 53, -4, 32.5];
   const dist = (cam) => { const [a, b] = toHall(cam.x, -cam.z); return Math.hypot(Math.max(box[0] - a, 0, a - box[1]), Math.max(box[2] - b, 0, b - box[3]), Math.max(0, cam.y - 20)); };
   if (stage) for (const q of [0, 1]) { lv[q] = run(level(q)); root.add(lv[q]); }
   stats.ms = Math.round(performance.now() - T0); console.log('corby', JSON.stringify(stats));
   let shown = -1; const forced = stage ? new URLSearchParams(location.search).get('lod') : null;
   const show = (d) => { let q = forced != null ? +forced : d < NEAR ? 0 : d < MID ? 1 : 2; while (q < 2 && !lv[q]) q++; if (q === shown) return; shown = q; lv.forEach((g, i) => { if (g) g.visible = i === q; }); };
-  show(1e9);
-  return { stats, levels: lv, update(dt, cam) { const d = dist(cam); for (const q of [1, 0]) { if (lv[q] || d > [NEAR + 25, MID + 40][q] || (q === 0 && !NEAR)) continue; const j = jobs[q] ||= level(q), t = performance.now(); let r; do r = j.next(); while (!r.done && performance.now() - t < 5); if (r.done) { lv[q] = r.value; lv[q].visible = false; root.add(lv[q]); shown = -1; } break; } show(d); site.update(d); } };
+  let was = 1e9; show(1e9);
+  return { stats, levels: lv, update(dt, cam) { const d = dist(cam), jump = Math.abs(d - was) > 15; was = d; for (const q of [1, 0]) { if (lv[q] || d > [NEAR + 25, MID + 40][q] || (q === 0 && !NEAR)) continue; const j = jobs[q] ||= level(q), t = performance.now(); let r; do r = j.next(); while (!r.done && (jump || performance.now() - t < 5)); if (r.done) { lv[q] = r.value; lv[q].visible = false; root.add(lv[q]); shown = -1; } if (!jump) break; } show(d); site.update(d); } };
 }

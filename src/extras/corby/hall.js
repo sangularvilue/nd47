@@ -3,7 +3,7 @@ import { F, B, E, PORCH, RING, WING, TERRACE, ground } from './plan.js';
 import { Part, UNITS, SILL, STONE, TAUPE, PAVE, BROWN, DARK, IRON, GREY, YELLOW, LEAD, GOLD, BLUE } from './kit.js';
 import { lantern } from '../doors/kits.js';
 
-const BRICK = { c: [1, 1, 1] }, SLATE = { c: [1, 1, 1], e: [0.10, 0.07, 1, 0.41] }, OAK = { c: [1, 1, 1] }, RISE = 0.72, EZ = E + 0.25;
+const BRICK = { c: [1, 1, 1] }, SLATE = { c: [1, 1, 1], e: [0.01, 0.04, 0.84, 0.41] }, OAK = { c: [1, 1, 1] }, RISE = 0.72, EZ = E + 0.25;
 const H = (x, y, h) => [x, h, -y]; // hall plan to the frame of an unturned Part
 const line = (n, a, b) => Array.from({ length: n }, (_, i) => a + (b - a) * (i + 0.5) / n);
 
@@ -163,7 +163,7 @@ export function* buildHall(q) {
     yield;
   }
   function* site() { // retaining wall and rail of the terrace beside the tower
-    for (let i = 0; i + 1 < TERRACE.length; i++) { const A = TERRACE[i + 1], C = TERRACE[i], l = at(A, C), z = Math.max(-0.1, ground(...A) + 0.06), y = Math.max(-0.1, ground(...C) + 0.06), o = { c: STONE.c.map((v) => v * 0.9), arris: 1.05 };
+    for (let i = 0; i + 1 < TERRACE.length; i++) { const A = TERRACE[i], C = TERRACE[i + 1], top = (p) => Math.min(-0.04, ground(p[0] + 0.5, p[1] - 1.7) + 0.12), l = at(A, C), z = top(A), y = top(C), o = { c: [0.44, 0.37, 0.27], arris: 1.05 };
       const n = q === 2 ? 1 : Math.ceil(l / 1.6); for (let k = 0; k < n; k++) { const a = l * k / n, c = l * (k + 1) / n, ya = z + (y - z) * k / n, yc = z + (y - z) * (k + 1) / n; stone.quad([a, B - 1.6, 0], [c, B - 1.6, 0], [c, yc, 0], [a, ya, 0], { ...o, e: [0, 0, 0, 0] }); beam(stone, [a, ya], [c, yc], 0.14, -0.42, 0.05, STONE); stone.quad([c, B, -0.36], [a, B, -0.36], [a, ya, -0.36], [c, yc, -0.36], o); if (q < 2) { for (const h of [1.05, 0.22]) metal.tube([[a, ya + h, -0.18], [c, yc + h, -0.18]], h > 1 ? 0.022 : 0.012, IRON, q ? 4 : 6); metal.box(a - 0.02, a + 0.02, ya + 0.1, ya + 1.05, -0.2, -0.16, IRON, 0); if (fine) for (const x of line(Math.round((c - a) / 0.13), a, c)) { const yy = ya + (yc - ya) * (x - a) / (c - a); metal.tube([[x, yy + 0.22, -0.18], [x, yy + 1.05, -0.18]], 0.007, IRON, 4); } } } }
     yield;
   }

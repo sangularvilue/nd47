@@ -28,14 +28,15 @@ export const DRIVE = [[-45, 5.4], [-29.3, 5.0], [-29.3, 9.2], [-45, 9.6]];
 // raised terrace west of the tower: the retaining wall the survey has there
 export const TERRACE = [[-33, 0.15], [-37.1, 0.0], [-40.6, -1.2], [-43.2, -3.2], [-44.0, -6.3], [-49.1, -6.3]];
 
+const wallAt = (a) => { for (let i = 0; i + 1 < TERRACE.length; i++) { const [x, y] = TERRACE[i], [u, v] = TERRACE[i + 1]; if (a <= x && a > u) return y + (v - y) * (x - a) / (x - u); } return a > TERRACE[0][0] ? 1.2 : TERRACE[TERRACE.length - 1][1]; };
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // The ground of 2020 where the photographs show it and the lidar of 2017 cannot: lawn up to the front, the drive cut down to the garage, the lower court to the north-west
 export function grade(t) {
   if (t.corby) return; t.corby = true; const cs = t.cs, [cx, cy] = toSite(-8, 8);
   for (let r = 0; r < t.H; r++) { const y = t.y0 + (r + 0.5) * cs; if (Math.abs(y - cy) > 48) continue;
     for (let c = 0; c < t.W; c++) { const x = t.x0 + (c + 0.5) * cs; if (Math.abs(x - cx) > 58) continue; const [a, b] = toHall(x, y), i = r * t.W + c, was = t.d[i]; let d = was; const mix = (h, k) => { d += (h - d) * Math.max(0, Math.min(1, k)); };
-      if (a > -46 && a < 34) mix(ZERO - 0.16, sm(-17, -5.5, b) * (1 - sm(12, 15, b)) * sm(-46, -35, a) * (1 - sm(25.8, 33, a)) * (b > 1.2 && a < -31.5 ? 0 : 1));   // front lawn and the terrace beside the tower
-      if (a < -27.5 && a > -47 && b > 1.2) mix(ZERO + B - 0.08, sm(-46.5, -38, a) * (1 - sm(30, 36, b)));                                                   // drive and west court
+      if (a > -46 && a < 34) mix(ZERO - 0.16, sm(-17, -5.5, b) * (1 - sm(12, 15, b)) * sm(-46, -35, a) * (1 - sm(25.8, 33, a)) * (a < -31.5 && b > wallAt(a) - 0.2 ? 0 : 1));   // front lawn and the terrace beside the tower
+      if (a < -27.5 && a > -48 && b > Math.max(-4, wallAt(a) - 0.2)) mix(ZERO + B - 0.08, sm(-48, -43, a) * (1 - sm(30, 36, b)));                                                   // drive and west court
       if (a >= -27.5 && a < -8 && b > 24) mix(ZERO + B - 0.08, (1 - sm(31, 37, b)) * (1 - sm(-13, -8.5, a)));                                                     // along the north end of the west wing
       if (b > 14.6 && b < 27 && a > 48 && a < 53) mix(Math.min(was, -0.35), 1);
       t.d[i] = d; } }
@@ -48,10 +49,11 @@ export function prepareCorby(data) {
   const walls = (ring, top, floor) => ring.map((p, i) => { const q = ring[(i + 1) % ring.length]; return [...toSite(...p), ...toSite(...q), floor, top, 0]; });
   const g = ZERO + 223 - 0.16; Object.assign(b, { gq: true, hand: true, ax: TH, g, h: 19.4, o: RING.map((p) => toSite(...p)), rf: [],
     m: [box(-29.15, -14.5, -1, 28.5, E, 2, 5.2), box(10.75, 25.4, -1, 28.5, E, 2, 5.2), box(-14.5, 10.75, -0.7, 14, E, 1, 5.2), box(-33, -27.6, -1.15, 3.35, E + 2), box(-9.8, 5.4, 14, 23, 7)], w: walls(RING, E, -1) });
+  b.bare = [[[-8.6, -4.6], [5.1, -4.6], [5.1, 0], [-8.6, 0]], [[-32.6, 3], [-29, 3], [-29, 21], [-32.6, 21]]].map((r) => r.map((p) => toSite(...p)));
   if (l) Object.assign(l, { gq: true, hand: true, ax: TH, o: WING_RING.map((p) => toSite(...p)), rf: [], m: [box(WING.x0, WING.x1, WING.y0, WING.y1, 5), box(WING.bump[0], WING.bump[1], WING.y1, WING.bump[2], 5), box(WING.x1, WING.end, ...WING.neck, 5)], w: walls(WING_RING, 5, -1) });
   data.doors = data.doors.filter((d) => d[5] !== ID && d[5] !== LINK).concat(DOORS.map(([x, y, nx, ny], i) => [...toSite(x, y), ...dirSite(nx, ny), i ? 0 : 2, ID]));
-  // trees of 2017 that the photographs of 2020 and 2022 no longer show on the front lawn; young ones that they do show, placed by eye
-  const gone = [[-96.5, -73.5], [-135.5, -77.5], [-129.5, -86.5], [-124.5, -37.5]]; data.trees = data.trees.filter((t) => !gone.some(([x, y]) => Math.hypot(t[0] - x, t[1] - y) < 0.6));
+  // trees of 2017 that the photographs of 2020 and 2022 no longer show; young ones that they do show, placed by eye
+  const gone = [[-96.5, -73.5], [-135.5, -77.5], [-129.5, -86.5], [-124.5, -37.5], toSite(-36.3, 0.7)]; data.trees = data.trees.filter((t) => !gone.some(([x, y]) => Math.hypot(t[0] - x, t[1] - y) < 0.7));
   for (const t of data.trees) if (Math.hypot(t[0] + 164.5, t[1] + 43.5) < 0.6) t[4] = 'sycamore';                       // the old sycamore left of the drive
   for (const [x, y, h, sp] of [[-13.4, -6.6, 4.4, 'purpleleaf'], [14.8, -7.0, 4.6, 'purpleleaf'], [11.6, -5.4, 3.6, 'sapling'], [-7.6, -23, 7, 'honeylocust'], [6.4, -22.6, 7.4, 'honeylocust']]) data.trees.push([...toSite(x, y), h / 16, 0, sp]);
   for (const x of [-4.6, 1.1]) data.props.push({ k: 'bollard', x: toSite(x, -21.9)[0], y: toSite(x, -21.9)[1], a: 0 });
