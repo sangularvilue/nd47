@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
 import { brickSkin as wallBrick, stoneAge, sandSkin, rainStains, loadWalls } from './extras/walls.js';
-import { brickSkin, roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
+import { roofSkin, GLASS_GLSL, ROOM_GLSL, glassUniforms, MAS } from './masonry.js';
 import { inPoly } from './geo.js';
 import { robedFigure } from './figures.js';
 import { carve } from './extras/doors/basilica_carve.js';
@@ -168,7 +168,7 @@ function hallGlass(mat, c, stained) {
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn, leafTex }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
-  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime']), stone || loadStone().catch(() => null)]);
+  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick']), stone || loadStone().catch(() => null)]);
   const mk = async (c) => {
     const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
@@ -177,10 +177,10 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     const m = new THREE.MeshStandardMaterial(o);
     if (/^gold/.test(c)) { m.envMapIntensity = 1.25; MAS.metals.push(m); m.normalScale.setScalar(0.45); }
     basePatch(m, c, brick ? [0, 0, 0] : c === 'lime' || c === 'ashlar' ? [0.09, 0.2, 0] : e?.w || (c === 'plain' ? [0.05, 0.08, 0] : [0, 0, 0]));
-    // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls keep the cleaner one.
+    // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls: the even tan one of the other quads.
     if (c === 'sand') sandSkin(m, lite ? 'l' : '');
     if (c === 'brick') wallBrick(m, { mix: 'buff', algae: 0.2, scale: [2.1333, 2.032], world: false, key: c });
-    else if (brick) brickSkin(m, { color: [0.52, 0.39, 0.215], blend: 0.8, scale: [2.1333, 2.032], world: false, key: c });
+    else if (brick) wallBrick(m, { mix: 'south', scale: [2.1333, 2.032], world: false, key: c });
     if (/^gold/.test(c)) patch(m, 'leafgold', (sh) => { // sheets of leaf: faint laps, a little more or less burnished from sheet to sheet
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec3 lf = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(0.94), lf, 0.38);\n#endif')
         .replace('float roughnessFactor = max(0.03, vRM.x);', 'float lfA = qn(vGP * 1.3) * 0.6 + qn(vGP * 4.7) * 0.4; diffuseColor.rgb *= mix(vec3(0.93, 0.88, 0.76), vec3(1.0), smoothstep(0.25, 0.6, lfA)); float roughnessFactor = 0.20 + 0.16 * lfA;'); });
