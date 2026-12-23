@@ -176,12 +176,14 @@ export function limestone(mat, edges = false) {
 #ifdef LS_EDGE
         lsSt = step(0.06, vColor.r - vColor.b) * step(0.27, vColor.g); // stone; the rest is painted metal or wood
         float px = max(length(dFdx(vLsP)), length(dFdy(vLsP)));
-        if (vEd.z > 0.0 && px < 0.07) {
+        if (vEd.z > 0.0 && px < 0.12) {
           vec4 e = vec4(vEd.x, vEd.z - vEd.x, vEd.y, vEd.w - vEd.y); float r0 = mix(0.007, 0.016, lsSt), c1 = lsN(lp * 21.0), c2 = lsN(lp * 63.0);
           float fine = 1.0 - smoothstep(0.004, 0.012, px), chip = lsSt * smoothstep(0.70, 0.86, c1 * 0.75 + c2 * 0.25) * fine; r0 *= mix(1.0, 0.70 + 0.6 * c1 + 1.1 * chip, lsSt * fine);
-          float r = max(r0, 1.3 * px), amp = min(1.0, 1.5 * r0 / r) * (1.0 - smoothstep(0.02, 0.07, px)); vec2 d = clamp(1.0 - vec2(min(e.x, e.y), min(e.z, e.w)) / r, 0.0, 1.0);
+          float r = max(r0, 1.3 * px), amp = min(1.0, 1.5 * r0 / r) * (1.0 - smoothstep(0.05, 0.12, px)); vec2 d = clamp(1.0 - vec2(min(e.x, e.y), min(e.z, e.w)) / r, 0.0, 1.0);
           lsTilt = d * 0.707 / sqrt(1.0 - 0.5 * d * d) * vec2(e.x < e.y ? -1.0 : 1.0, e.z < e.w ? -1.0 : 1.0) * amp;
-          float w = max(d.x, d.y) * amp; diffuseColor.rgb *= 1.0 + lsSt * w * (0.16 - 0.34 * chip) + (1.0 - lsSt) * w * 0.10;
+          float far = smoothstep(0.012, 0.04, px) * (1.0 - smoothstep(0.05, 0.12, px)), near = min(min(e.x, e.y), min(e.z, e.w)), w = max(d.x, d.y) * amp;
+          if (far * lsSt > 0.0) { float s = clamp((lsN(lp * 1.1) * 0.65 + lsN(lp * 3.3 + 40.0) * 0.35 - 0.5) * 3.6, -1.0, 1.0); w *= 1.0 - far; diffuseColor.rgb *= 1.0 + far * (1.0 - smoothstep(0.3, 1.0, near / max(0.085, 1.6 * px))) * min(1.0, 0.09 / px) * (s < 0.0 ? s * 0.62 : s * 0.26); } // from afar: lengths of edge sooty, others bleached
+          diffuseColor.rgb *= 1.0 + lsSt * w * (0.16 - 0.34 * chip) + (1.0 - lsSt) * w * 0.10;
           float L = mod(vEd.z, 100.0), h = mod(vEd.w, 100.0); if (lsSt > 0.5 && L > 2.4 && h < 0.7) { // stones of about four feet
             float n = floor(L / 1.22 + 0.5), s = L / n, u = mod(vEd.x, 100.0) / s, i = floor(u), j = min(fract(u), 1.0 - fract(u)) * s; if (i < 0.5 && fract(u) < 0.5 || i > n - 1.5 && fract(u) > 0.5) j = 1.0;
             diffuseColor.rgb *= (0.94 + 0.12 * lsH(vec3(i, floor(vLsP.y), n))) * (1.0 - 0.45 * (1.0 - smoothstep(0.0025, 0.0025 + max(px, 0.002), j)) * min(1.0, 0.006 / px)); }
