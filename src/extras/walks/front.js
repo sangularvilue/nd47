@@ -6,7 +6,7 @@ import { TER } from '../../terrain.js';
 import { areaOf, boxOf, minus, ribbon, rnd } from './plan.js';
 import { seeded, LIFT } from './store.js';
 import { Street } from '../streetscape/kit.js';
-import { benchIron, bike, lamp } from '../streetscape/models.js';
+import { benchIron, bike } from '../streetscape/models.js';
 
 export const SLABS = 10, PAVERS = 9, BRICK = 11; // surface kinds in surface.js
 const O = [-43.392, -80.882], C = 0.99915, N = 0.04121; // main doors; the church stands 2.4 degrees off the grid
@@ -59,6 +59,8 @@ export function front(data, maps) {
   const way = (p, w) => { for (let i = 0; i + 1 < p.length; i++) maps.seg(0, p[i], p[i + 1], w / 2); };
   way([P(AX, 13), [-41.7, -120.1]], 2.6); way([[-35.1, -82.4], [-33.9, -81.6], [-30.8, -79.7], [-28.2, -77.2], [-26.2, -74.2], [-24.1, -69.8], [-22.6, -64.9], [-21.4, -60.8]], 3.2); // straight path into the trees; the curving walk along the nave
   way([[-64, -82.3], [-62.5, -84.1], [-61.1, -86.7], [-60.4, -89.2], [-60.4, -90.9], [-61, -94.3], [-62.8, -97.3], [-65.5, -99.6]], 2.6); // round the turning circle
+  // the survey gives every footway 2.6 m; lamps and bins keep clear of these by their true widths
+  const wide = [[[-18.4, -89.8], [-60.4, -90.9], 6.4], [[-18.3, -130], [-12.9, -89.5], FULL * 2], [[-18.3, -130], [-20.5, -166.8], FULL * 2]], same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.3; for (const [a, b, w] of wide) for (const r of data.roads) if (r.f && ((same(r.p[0], a) && same(r.p.at(-1), b)) || (same(r.p[0], b) && same(r.p.at(-1), a)))) r.w = Math.max(r.w, w);
   // other modules plan by the survey's own squares: hand this one back to them, so no lamp or bed lands on it
   data.areas.push({ t: 'paved', o: ccw([...main.map((u) => P(u, far(u))), P(E0, 0.5), P(W0, 0.5)]), hl: [], n: '' }); for (const Q of [quad(-18.5, 7, W0, 13), quad(E0, 7, 22, 13), sleeve]) data.areas.push({ t: 'paved', o: ccw(Q), hl: [], n: '' });
 
@@ -102,10 +104,10 @@ const dark = (l) => { // the cast-iron bench without its footing slab, in weathe
 export class Furnish {
   constructor(ctx, group) {
     this.scene = ctx.scene; this.group = group; const at = (t, u, w, a, o = {}) => { const [x, y] = P(u, w); return { t, x, y, z: LIFT, a: a + N, ...o }; }, F = Math.PI;
-    const items = [at('bench', 6.0, 13.35, F), at('bike', 7.75, 13.5, 0.12, { tint: '#3aa79f', s: 1 }), at('lamp', -3.4, 33, 0.7, { z: 0 })];
+    const items = [at('bench', 6.0, 13.35, F), at('bike', 7.75, 13.5, 0.12, { tint: '#3aa79f', s: 1 })];
     for (const it of items) if (it.t === 'bike') { it.m = new THREE.Matrix4().compose(new THREE.Vector3(it.x, TER.h(it.x, it.y) + it.z, -it.y), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.09, it.a, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)); }
-    this.street = new Street({ bench: { lods: [dark(0), dark(1)], near: 30, cull: 240 }, bike: { lods: [bike(0), bike(1)], near: 26, cull: 160 }, lamp: { lods: [lamp(0), lamp(2)], near: 45, cull: 500 } }, items, group, TER);
-    ctx.colliders.push({ o: quad(5.05, 13.0, 6.95, 13.7) }, { o: quad(6.95, 13.3, 8.6, 13.7) }, { o: [[0.26, 0], [0, 0.26], [-0.26, 0], [0, -0.26]].map(([a, b]) => [items[2].x + a, items[2].y + b]) }); this.items = items;
+    this.street = new Street({ bench: { lods: [dark(0), dark(1)], near: 30, cull: 240 }, bike: { lods: [bike(0), bike(1)], near: 26, cull: 160 } }, items, group, TER);
+    ctx.colliders.push({ o: quad(5.05, 13.0, 6.95, 13.7) }, { o: quad(6.95, 13.3, 8.6, 13.7) }); this.items = items;
     // hydrangeas either side of the path's mouth, three deep, not quite in rows
     this.beds = [[1.95, 9.4], [-6.9, -1.79]]; const pl = this.plants = []; for (const [a, b] of this.beds) for (let r = 0; r < 3; r++) { const n = Math.round((b - a) / 1.22); for (let i = 0; i < n; i++) { const h = rnd(i * 71 + r * 13 + Math.round(a * 9)), g = rnd(i * 31 + r * 97 + 5), u = a + (i + 0.5 + (r % 2 ? 0.25 : -0.2)) * (b - a) / n + (h - 0.5) * 0.3, w = 14.95 + r * 1.1 + (g - 0.5) * 0.3; if (Math.abs(u - AX) < HW + 0.75 || (r === 0 && w < far(u) + 0.6)) continue; pl.push([...P(u, w), h * 6.283, 0.92 + 0.26 * g]); } }
   }
