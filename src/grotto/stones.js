@@ -122,8 +122,18 @@ export function buildCave(lod, mat) {
     const g = 0.1 + rng() * 0.16; boulder(rocks, { p: [p[0] - N[0] * (0.34 - g), Math.max(0, p[1] - N[1] * (0.34 - g)), p[2] - N[2] * 0.1], U, V: W, N: Z }, w, h, 0.26 + rng() * 0.16, rng, { lod: Math.min(2, lod + 1), tone: ((v) => [v, v * 0.95, v * 0.89])((0.012 + 0.02 * rng()) * (1 + 2.6 * ss(0.3, 0, t))), moss: 0 });
   }
   for (let i = 0, n = [64, 48, 30][lod]; i < n; i++) boulder(rocks, { p: [lerp(-2.9, 2.8, (i * 0.7548777) % 1), 2.4 * ((i * 0.5698403) % 1), -4.75 - 0.1 * rng()], U: [1, 0, 0], V: [0, 1, 0], N: [0, 0, 1] }, 0.36 + rng() * 0.2, 0.15 + rng() * 0.1, 0.26, rng, { lod: Math.min(2, lod + 1), tone: ((v) => [v, v * 0.95, v * 0.89])(0.012 + 0.02 * rng()), moss: 0 }); // the end wall
-  const m = rocks.mesh(mat), pos = [], idx = [], A = 40, B = 14; for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const p = at(MOUTH_L * i / A, Math.PI / 2 * Math.max(0, j - 1) / (B - 1)), n = mouthAt(MOUTH_L * i / A); pos.push(p[0] + n[2] * 0.42, p[1] + n[3] * 0.42, j ? Math.min(p[2] - 0.15, -0.6) : -0.55); }; for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const a = j * (A + 1) + i; idx.push(a, a + 1, a + A + 2, a, a + A + 2, a + A + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const back = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x040404, roughness: 1, side: THREE.DoubleSide })); back.castShadow = true; m.add(back); return m;
+  const m = rocks.mesh(mat), back = new THREE.Mesh(caveShell(), new THREE.MeshStandardMaterial({ color: 0x040404, roughness: 1, side: THREE.DoubleSide })); back.castShadow = true; back.name = 'grotto cave shell'; m.add(back); return m;
+}
+// The closed box the cave stones stand in: the outline of the mouth, let out by 0.42 m and carried straight back, down to well below the floor, with a flat
+// end and a floor of its own just under the flags. The terrain, its grass and its fallen leaves are all outside or under it.
+const SHELL = { front: 0.3, back: -5.5, foot: -0.6, floor: -0.022 };
+export function caveShell() {
+  const pos = [], idx = [], A = 40, L = [0, ...Array.from({ length: A + 1 }, (_, i) => MOUTH_L * i / A), MOUTH_L], n = L.length;
+  for (const [out, deep] of [[0.03, null], [0.42, null], [0.42, SHELL.back]]) L.forEach((l, i) => { const p = mouthAt(l), x = p[0] + p[2] * out, y = i && i < n - 1 ? p[1] + p[3] * out : SHELL.foot; pos.push(x, y, deep ?? carrier(x, Math.max(0, y))[2] - 0.05); }); // a collar close behind the mortar, then straight back
+  for (let r = 0; r < 2; r++) for (let i = 0; i < n - 1; i++) { const a = r * n + i; idx.push(a, a + 1, a + 1 + n, a, a + 1 + n, a + n); }
+  const c = pos.length / 3; pos.push(0, 1, SHELL.back); for (let i = 0; i < n; i++) idx.push(c, 2 * n + i, 2 * n + (i + 1) % n);
+  const f = pos.length / 3; pos.push(-4.4, SHELL.floor, SHELL.front, 4.2, SHELL.floor, SHELL.front, 4.2, SHELL.floor, SHELL.back, -4.4, SHELL.floor, SHELL.back); idx.push(f, f + 1, f + 2, f, f + 2, f + 3);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // a dark pocket behind a hole in the face
 export function buildPocket(ring, depth, mat, rng, lod) {

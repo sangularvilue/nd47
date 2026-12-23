@@ -32,11 +32,11 @@ export class Terrain {
     return tx + ty <= 1 ? d[i] + (d[i + 1] - d[i]) * tx + (d[i + this.W] - d[i]) * ty : d[i + this.W + 1] + (d[i + this.W] - d[i + this.W + 1]) * (1 - tx) + (d[i + 1] - d[i + this.W + 1]) * (1 - ty);
   }
   // The Grotto is a vertical rock face over a cave. The smoothed 2 m grid turns it into a bank, so put the level court and the cut back:
-  // under the built wall as deep as the cave, beside it (south) only as far as the altar steps reach. What was there before stays known to uncut().
+  // under the built wall and one sample of the grid beyond the end of the cave (so its slope starts behind the rock), beside it (south) only as far as the altar steps reach. What was there before stays known to uncut().
   cutGrotto() {
     const floor = this.h(-104, 3), was = this.was = new Map();
     for (let r = 0; r < this.H; r++) { const y = this.y0 + (r + 0.5) * this.cs; if (y < -8.5 || y > 16.5) continue;
-      for (let c = 0; c < this.W; c++) { const x = this.x0 + (c + 0.5) * this.cs; if (x < -110 || x > (y > -3.6 && y < 8.8 ? -91.5 : -96)) continue; const i = r * this.W + c; if (this.d[i] > floor) { was.set(i, this.d[i]); this.d[i] = floor; } } }
+      for (let c = 0; c < this.W; c++) { const x = this.x0 + (c + 0.5) * this.cs; if (x < -110 || x > (y > -3.6 && y < 10 ? -89.5 : -96)) continue; const i = r * this.W + c; if (this.d[i] > floor) { was.set(i, this.d[i]); this.d[i] = floor; } } }
     return floor;
   }
   uncut(x, y) { // height as the lidar has it, without the Grotto's cut

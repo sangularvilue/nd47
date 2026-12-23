@@ -37,4 +37,5 @@ function lay(x, y, R = 70, n = 70) { // terrain patch around the subject
 }
 window.__stage = { engine, walk(x, y, vx, vy, sec) { who.x = x; who.y = y; for (let t = 0; t < sec; t += 1 / 60) { engine.move(vx, vy); engine.update(1 / 60, who); } return [who.x, who.y, engine.doors.list.map((d) => d.openness)]; }, scene, camera, renderer, extras, TER, THREE, sun, shot(e, t, fov = 50, steps = 3) {
   lay(t[0], t[2]); camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(e[0], TER.h(e[0], e[2]) + e[1], -e[2]); camera.lookAt(t[0], TER.h(t[0], t[2]) + t[1], -t[2]); camera.updateMatrixWorld();
+  if (q.has('holes')) { const pink = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide }); ground.material = pink; scene.background = new THREE.Color(0xff00ff); scene.traverse((o) => { if (o.isMesh && o.material?.isShaderMaterial) o.visible = false; }); } // whatever shows through a wall or floor shows pink
   for (let i = 0; i < steps; i++) extras.update(0.033, camera.position, { x: e[0], y: e[2] }); sky.update(0); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };
