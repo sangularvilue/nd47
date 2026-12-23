@@ -77,11 +77,11 @@ async function loadStone() {
   const r = await fetch(DIR + 'stone.bin'); if (!r.ok) return; const b = await r.arrayBuffer(), [h, n] = new Uint32Array(b, 0, 2);
   stone = { ...JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, h))), runs: new Uint16Array(b, 8 + h, n / 2), rain: new Float32Array(b, 8 + h + n) };
 }
-// Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone. Gives back the flags, or null
+// Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone, the roughness the height of a coursed plinth over 4 m (0: a single stone). Gives back the flags, or null
 function sandstone(p, m, v) {
   const s = stone?.s[p.name + ':' + p.m.indexOf(m)]; if (!s || s[0] !== m.n) return null;
   const R = stone.runs, u = new Uint16Array(v.buffer), f = new Uint8Array(m.n); let i = 0;
-  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo); for (let e = i + R[k + 1]; i < e; i++) { f[i] = 1; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
+  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const lo = R[k + 2], d = Math.max(1, R[k + 3] - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
   if (p.name.startsWith('Basilica2')) { // the plinth: the bake has a long splay from 0.15 m up; the real one stands upright to a short bevel
     const q = m.s / 65535, n8 = new Int8Array(v.buffer), z74 = (74 - m.lo[2]) / q;
     for (let j = 0; j < m.n; j++) { if (!f[j] || u[j * 10 + 2] > z74) continue; const y = m.lo[1] + u[j * 10 + 1] * q; if (y < 0.1 || y > 0.8) continue;
@@ -89,7 +89,7 @@ function sandstone(p, m, v) {
   const c = STONE_OF[p.name.split('.')[0]].map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let j = 0; j < m.n; j++) if (f[j]) v.set(c, j * 20 + 16);
   return f;
 }
-const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.30, 0.225, 0.17] };   // linear albedo
+const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.265, 0.22, 0.168] };   // linear albedo
 // one colour for the brick of each hall, over the measured blend
 const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
 const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
