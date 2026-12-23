@@ -72,6 +72,7 @@ export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {
         c = mix(c, trees, smoothstep(0.02, -0.02, d.y - 0.115 * tl(az)));
         c = mix(c, ground, smoothstep(0.0, -0.05, d.y));` : 'vec3 c = skyColor(d, 1.0) * 1.3;'}
         gl_FragColor = vec4(c, 1.0);
+        ${env ? '' : '#include <tonemapping_fragment>\n #include <colorspace_fragment>'}
       }`,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(7000, 48, 24), dome(false));
