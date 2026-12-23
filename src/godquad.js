@@ -91,7 +91,7 @@ function sandstone(p, m, v) {
 }
 const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.30, 0.225, 0.17] };   // linear albedo
 // one colour for the brick of each hall, over the measured blend
-const HUE = { Basilica2: [1.0, 0.99, 0.96], MainBuilding1: [0.92, 0.87, 0.77], Washington4: [1.02, 0.96, 0.80], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.07, 1.00, 0.80], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
+const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
 const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
 function geometry(p, m, edit = null) {
   const v = new Uint8Array(m.n * 20); let ix = new Uint8Array(m.i * 4);

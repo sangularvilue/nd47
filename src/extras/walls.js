@@ -147,7 +147,7 @@ export const BRICK_GLSL = NOISE + `
         wlKind = 0.0; m = wlRelief(m, id0, 0.010, vec2(length(dx), length(dy)));
         vec2 id; float fl; vec3 uv = vec3(wlBrickAt(m, id0, id, fl), LY_B); vec2 kf = k * vec2(fl, 1.0);
         vec4 d = textureGrad(uWlC, uv, dx * kf, dy * kf), n = textureGrad(uWlN, uv, dx * kf, dy * kf); if (fl < 0.0) n.x = 1.0 - n.x;
-        float calm = uWlV.w * (0.32 * smoothstep(0.045, 0.18, px) + 0.60 * smoothstep(0.14, 0.62, px)); d.a = mix(d.a, 0.66, calm); d.rgb = mix(d.rgb, vec3(0.42), calm * 0.8); n.xy = mix(n.xy, vec2(0.5), calm * 0.9); n.a = mix(n.a, 0.90, calm);   // at some paces the eye reads the wall, not the joints; the average stays
+        float calm = uWlV.w * (0.24 * smoothstep(0.045, 0.18, px) + 0.38 * smoothstep(0.35, 1.0, px)); d.a = mix(d.a, 0.66, calm); d.rgb = mix(d.rgb, vec3(0.42), calm * 0.8); n.xy = mix(n.xy, vec2(0.5), calm * 0.9); n.a = mix(n.a, 0.90, calm);   // at some paces the eye reads the wall, not the joints; the average stays
         nt = vec3(n.xy, d.a); wlMask = d.a; wlSun *= 1.0 - 0.05 * (1.0 - max(wlNear, 0.0));   // far away the joint shadows are only a little less light
          wlAO = n.a; wlR = mix(0.97, 0.90 - 0.10 * d.g, d.a);
         float near = 1.0 - smoothstep(0.45, 1.6, px); vec3 tint = uWlMean;
@@ -204,7 +204,7 @@ export const BRICK_GLSL = NOISE + `
         if (uWlV.w > 0.5) { // the old buff walls: slow stains one to three metres across, some zones pinker, some yellower, darker and greener towards the ground
           float z1 = mN(w * vec2(0.42, 0.55) + 31.0), z2 = mN(w * vec2(0.75, 0.60) + 57.0) * 0.62 + mN(w * vec2(2.3, 1.7) + 3.0) * 0.26 + mF(w * 7.0, q * 7.0) * 0.12, lo = 1.0 - smoothstep(0.2, 3.4, gy + (b - 0.5) * 2.2);
           c *= mix(vec3(1.0), z1 < 0.5 ? vec3(1.02, 0.925, 0.93) : vec3(1.02, 0.99, 0.84), smoothstep(0.08, 0.38, abs(z1 - 0.5)));
-          c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.85); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.45 + 0.55 * smoothstep(0.35, 0.65, z2)));
+          c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.65); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
         }
         c *= 1.0 + (b - 0.5) * (0.24 - 0.10 * uWlV.w); c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.77), smoothstep(0.54, 0.86, s) * area);
         float edge = 0.18 + 0.75 * b + 0.22 * mN(vec2(w.x * 2.3, 4.0)), damp = 1.0 - smoothstep(edge * 0.35, edge, gy); c *= mix(vec3(1.0), vec3(0.62, 0.59, 0.55), damp * 0.75); wlR *= 1.0 - 0.10 * damp;
