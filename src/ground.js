@@ -140,7 +140,6 @@ export class GroundMaps {
   h(x, y) { return TER.h(x, y); }
   // signed distances at a plan point: walk, road, paving, shore (negative inside)
   at(x, y) {
-    if (!this.A) throw new Error('GroundMaps.at() after loading: the map now lives on the graphics card only (src/memory.js)');
     const u = (x - this.X0) * this.S - 0.5, v = (y - this.Y0) * this.S - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, o = [2, 2, 2, 8]; if (i < 0 || j < 0 || i >= this.W - 1 || j >= this.H - 1) return o;
     const k = (j * this.W + i) * 4, A = this.A, w = this.W * 4; for (let c = 0; c < 4; c++) o[c] = (0.5 - ((A[k + c] * (1 - f) + A[k + 4 + c] * f) * (1 - g) + (A[k + w + c] * (1 - f) + A[k + w + 4 + c] * f) * g) / 255) * (c === 3 ? 2 * SH : 2 * R); return o;
   }
@@ -341,7 +340,7 @@ export function decal(mat, pull = 0.008) {
 // ---------------- curbs ----------------
 // Outline of everything asphalt (marching squares on the road channel), extruded as a 6-inch curb that ramps down to nothing at walks
 export function curbs(maps, mat, tile = 96) {
-  const { W, H, S, X0, Y0 } = maps, V = (i, j) => maps.A[(j * W + i) * 4 + 1] - 127.5, next = new Map(), pt = new Map();
+  const { W, H, S, X0, Y0, A } = maps, V = (i, j) => A[(j * W + i) * 4 + 1] - 127.5, next = new Map(), pt = new Map();
   const cut = (i, j, v) => { const k = (j * W + i) * 2 + v; if (!pt.has(k)) { const a = V(i, j), b = v ? V(i, j + 1) : V(i + 1, j), t = a / (a - b); pt.set(k, [X0 + (i + 0.5 + (v ? 0 : t)) / S, Y0 + (j + 0.5 + (v ? t : 0)) / S]); } return k; };
   for (let j = 1; j < H - 2; j++) for (let i = 1; i < W - 2; i++) {
     const a = V(i, j) > 0, b = V(i + 1, j) > 0, c = V(i + 1, j + 1) > 0, d = V(i, j + 1) > 0, n = a + b + c + d; if (n === 0 || n === 4) continue;

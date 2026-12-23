@@ -33,7 +33,7 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, onPr
     if (t.isDataTexture || t.isDataArrayTexture || t.isData3DTexture) if (size > 200000 && !t.userData.live) { t.source.data = { width: im.width, height: im.height, depth: im.depth, data: null }; for (const m of t.mipmaps) m.data = null; if (test) watch(t); }
     await turn(size);
   }
-  if (maps) maps.A = maps.B = null; // only builders ask maps.at() (curbs, road paint, walks); anyone later fails loudly
+  if (maps) maps.B = null; // only its constructor and the texture use it; A answers maps.at()
   // ---- geometry: a stand-in with an invisible material makes three upload the buffers and draw nothing
   const stub = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ visible: false })), sc = new THREE.Scene(), done = new Set(); stub.frustumCulled = false; sc.add(stub);
   // every bound three would work out at first sight, before the first release: some geometries share arrays, and an empty array gives NaN
