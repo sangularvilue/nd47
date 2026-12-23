@@ -128,9 +128,13 @@ const WINDOW_GLSL = `
           else { alb = a5 < 0.5 ? vec3(0.21, 0.14, 0.085) : vec3(0.23, 0.24, 0.25); if (a6 > 0.4) alb = mix(alb, vec3(0.28, 0.12, 0.09), wbox(h.xz, vec2(x0 + 0.6, 1.0), vec2(x1 - 0.6, 2.8), 0.02)); }
         } else alb *= 0.92;
         if (t != tt.y) { float my = h.y - yF; if (my < 0.72 && h.z > D - 1.7 && a7 > 0.35) alb = vec3(0.24, 0.16, 0.10) * (my > 0.68 ? 1.5 : 0.8); }                       // desk or bed along the wall
+        // cornice and picture rail where the walls end, dark corners, a dome lamp on the ceiling of a room with warm light
+        vec3 L0 = vec3(x0 + rw * (0.40 + 0.2 * a5), yC, 1.0 + 0.8 * a9); float up = yC - h.y, ls = 0.006 + px * 2.0, ed3 = min(min(h.x - x0, x1 - h.x), D - h.z), shut = 1.0, dl = length((h - L0) * vec3(1.0, 1.5, 1.0));
+        if (t == tt.y) { shut = mix(0.62, 1.0, smoothstep(0.0, 0.55, ed3)); if (v.y > 0.0) { alb *= 0.90 + 0.16 * mN(h.xz * 1.7 + a2 * 50.0); alb *= 1.0 - 0.30 * (1.0 - smoothstep(0.0, ls + 0.012, abs(ed3 - 0.11))); float dm = length(h.xz - L0.xz); glow += lit * warm * 5.0 * (1.0 - smoothstep(0.15 - ls, 0.15 + ls, dm)); alb = mix(alb, vec3(0.30, 0.22, 0.12), lit * warm * (1.0 - smoothstep(ls, ls * 2.0 + 0.012, abs(dm - 0.17)))); } }
+        else { float c3 = t == tt.z ? min(h.x - x0, x1 - h.x) : min(h.z + 0.3, D - h.z); shut = mix(0.66, 1.0, smoothstep(0.0, 0.5, min(c3, up + 0.05))); alb *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, ls + 0.014, abs(up - 0.42))) - 0.25 * (1.0 - smoothstep(0.0, ls + 0.02, abs(up - 0.09))); }
         // daylight fades into the room, lamps fill the rest
         float day = 0.105 / (1.0 + h.z * h.z * 0.55) * min(1.0, sz.x * sz.y * 0.5) * smoothstep(-0.1, 0.9, h.z + 0.25); vec3 lamp = mix(vec3(0.86, 0.93, 1.0), vec3(1.0, 0.64, 0.32), warm);
-        emi = alb * (vec3(0.80, 0.92, 1.05) * day + lamp * lit * (0.25 + glow));
+        emi = alb * (vec3(0.80, 0.92, 1.05) * day + lamp * lit * (mix(0.25, 0.07 + 0.42 / (1.0 + dl * dl * 0.9), warm) + glow)) * shut;
         vec3 S = vec3(dot(uSunW, T), uSunW.y, -dot(uSunW, N)); vec2 sp = h.xy + S.xy * (h.z / max(-S.z, 0.05)); sun = step(S.z, -0.05) * wbox(sp, vec2(0.06), sz - 0.06, 0.02 + h.z * 0.006) * smoothstep(0.02, 0.05, abs(sp.x - sz.x * 0.5));
 
         cov = vec4(0.0); vec3 cc; float a;
@@ -153,17 +157,20 @@ const WINDOW_GLSL = `
         q = p + v.xy / v.z * 0.07; float wide = step(1.7, sz.x), half2 = wide * step(sz.x * 0.5, q.x), w = sz.x / (1.0 + wide), xl = q.x - half2 * w, b1 = mix(a5, a6, half2), kind = mix(a1, fract(a1 * 7.3), 0.5 * half2), fine = 1.0 - smoothstep(0.35, 1.1, px / 0.035);
         float nB = mix(0.52, 0.36, dorm), nC = nB + mix(0.07, 0.19, dorm) * small, nF = nC + 0.07 * dorm * small, nP = nF + 0.05 * small; a = 0.0; cc = vec3(0.6); float fold = 1.0;
         if (kind < nB) {                                                                                            // blind or roller shade
-          float drop = b1 < 0.13 ? 1.0 : b1 < 0.30 ? 0.10 : 0.12 + 0.70 * a9 * mix(1.0, 0.6 + 0.8 * a7, half2), slope = a8 > 0.7 ? (a7 - 0.5) * 0.09 : 0.0, yb = sz.y * (1.0 - min(drop, 1.0)) + slope * (xl - w * 0.5) / w * 2.0;
+          float drop = b1 < 0.13 ? 0.90 + 0.085 * a9 : b1 < 0.30 ? 0.10 : 0.12 + 0.70 * a9 * mix(1.0, 0.6 + 0.8 * a7, half2), slope = a8 > 0.7 ? (a7 - 0.5) * 0.09 : 0.0, yb = sz.y * (1.0 - min(drop, 1.0)) + slope * (xl - w * 0.5) / w * 2.0;
           a = smoothstep(yb - s, yb + s, q.y);
           if (a3 > 0.42) { float n = q.y / 0.035, sl = fract(n), i = floor(n), turn = a4, bent = step(abs(i - floor((yb / 0.035) + 6.0 + a2 * 30.0)), 0.5) * step(0.72, a6) * (1.0 - smoothstep(0.0, 0.10, abs(xl - w * a7)));
             fold = mix(0.80, 0.55 + 0.55 * sl, fine); a *= mix(1.0 - 0.45 * turn, max(step(q.y, yb + 0.03), smoothstep(turn * 0.55 - 0.05, turn * 0.55 + 0.05, sl) * (1.0 - bent)), fine); cc = a4 < 0.75 ? vec3(0.62, 0.60, 0.55) : vec3(0.42, 0.33, 0.22);
             fold *= 1.0 - 0.35 * fine * (1.0 - smoothstep(0.004, 0.012, abs(abs(xl - w * 0.5) - w * 0.3))); }          // ladder cords
-          else { cc = a4 < 0.62 ? vec3(0.62, 0.56, 0.43) : a4 < 0.85 ? vec3(0.66, 0.65, 0.61) : vec3(0.10, 0.16, 0.11); fold = 0.94 + 0.10 * mN(q * vec2(2.0, 5.0) + a1 * 30.0) - 0.22 * (1.0 - smoothstep(0.0, 0.012, abs(q.y - yb - 0.035)));
+          else { cc = a4 < 0.62 ? vec3(0.62, 0.56, 0.43) : a4 < 0.85 ? vec3(0.66, 0.65, 0.61) : vec3(0.10, 0.16, 0.11); float ln = xl * 7.0 + 1.4 * mN(vec2(xl * 3.0, q.y * 0.7) + a1 * 30.0); fold = 0.90 + 0.09 * sin(ln) * (0.4 + 0.6 * smoothstep(yb, sz.y, q.y)) + 0.10 * mN(q * vec2(2.0, 5.0) + a1 * 30.0)   // cloth that buckles a little below its roller
+              - 0.30 * smoothstep(0.10, 0.02, sz.y - q.y) - 0.22 * (1.0 - smoothstep(0.0, 0.012, abs(q.y - yb - 0.035)));
             float r = abs(length(vec2(xl - w * 0.5, q.y - yb + 0.05)) - 0.017); a = max(a, (1.0 - smoothstep(0.003, 0.003 + s, r)) * fine); }
+          float gp = 0.012 + 0.022 * a5, skew = (a6 - 0.5) * 0.02; a *= smoothstep(gp - s, gp + s, xl + skew) * (1.0 - smoothstep(w - gp - s, w - gp + s, xl + skew));   // light shows past both sides
         } else if (kind < nC) {                                                                                     // curtains, some tied back, some thin
           float y = q.y / sz.y, wd = sz.x * (0.13 + 0.34 * a5 * a5) * (1.0 - 0.5 * step(0.6, a6) * exp(-(y - 0.36) * (y - 0.36) * 20.0)), side = q.x < sz.x * 0.5 ? 1.0 : -1.0, off = side > 0.0 ? q.x : sz.x - q.x; off += side * 0.15 * (a7 - 0.5) * sz.x;
-          float ph = q.x * 58.0 + 6.6 * mN(vec2(q.x * 9.0, q.y * 0.8) + a2 * 60.0); a = 1.0 - smoothstep(-0.01, 0.012 + s, off - wd - 0.012 * sin(q.y * 5.0 + a3 * 9.0)); fold = mix(0.80, 0.80 + 0.22 * sin(ph), 1.0 - smoothstep(0.02, 0.07, px));
-          cc = a4 < 0.36 ? vec3(0.60, 0.56, 0.47) : a4 < 0.54 ? vec3(0.05, 0.085, 0.19) : a4 < 0.68 ? vec3(0.34, 0.33, 0.31) : a4 < 0.80 ? vec3(0.38, 0.27, 0.10) : a4 < 0.90 ? vec3(0.09, 0.19, 0.11) : vec3(0.34, 0.09, 0.07); a *= a9 < 0.25 ? 0.62 : 1.0;
+          float ph = q.x * 58.0 + 6.6 * mN(vec2(q.x * 9.0, q.y * 0.8) + a2 * 60.0); a = 1.0 - smoothstep(-0.01, 0.012 + s, off - wd - 0.012 * sin(q.y * 5.0 + a3 * 9.0)); float pl = sin(ph); fold = mix(0.74, 0.52 + 0.46 * smoothstep(-0.9, 0.9, pl) - 0.10 * smoothstep(0.75, 1.0, -pl), 1.0 - smoothstep(0.02, 0.07, px)) * (0.92 + 0.16 * mN(vec2(q.x * 5.0, q.y * 0.6) + a3 * 40.0)) * (1.0 - 0.35 * smoothstep(0.16, 0.05, sz.y - q.y));   // deep folds, gathered and dark under the rail
+          a *= smoothstep(0.012 - s, 0.012 + s, off - side * 0.15 * (a7 - 0.5) * sz.x) * smoothstep(0.02 - s, 0.02 + s, abs(q.x - sz.x * (0.5 + 0.08 * (a7 - 0.5))));
+          cc = a4 < 0.36 ? vec3(0.60, 0.56, 0.47) : a4 < 0.54 ? vec3(0.05, 0.085, 0.19) : a4 < 0.68 ? vec3(0.34, 0.33, 0.31) : a4 < 0.80 ? vec3(0.38, 0.27, 0.10) : a4 < 0.90 ? vec3(0.09, 0.19, 0.11) : vec3(0.22, 0.045, 0.04); a *= a9 < 0.25 ? 0.62 : 1.0;
         } else if (kind < nF) {                                                                                     // game-day flag: plain stripes, hung by two corners
           float top = sz.y * 0.96 - 0.05 * sin(clamp(q.x / sz.x, 0.0, 1.0) * 3.1416), ht = min(sz.y * 0.62, sz.x * 0.75); vec2 f = vec2(q.x / sz.x, (top - q.y) / ht); a = wbox(f, vec2(0.05, 0.0), vec2(0.95 - 0.03 * sin(f.y * 6.0), 1.0 + 0.03 * sin(f.x * 8.0 + a2 * 6.0)), s);
           vec3 navy = vec3(0.022, 0.045, 0.13), gold = vec3(0.58, 0.38, 0.075), green = vec3(0.025, 0.17, 0.075), white = vec3(0.64); float m3 = floor(f.x * 3.0);
@@ -171,9 +178,9 @@ const WINDOW_GLSL = `
         } else if (kind < nP) {                                                                                     // sheet of paper taped to the pane, its back to the street
           vec2 f = p - sz * vec2(0.25 + 0.4 * a7, 0.42 + 0.2 * a5); f += (a6 - 0.5) * 0.12 * vec2(-f.y, f.x); a = wbox(f, vec2(-0.16, -0.21), vec2(0.16, 0.21), s); cc = vec3(0.60, 0.59, 0.54); fold = 0.9 + 0.1 * mN(f * 14.0) - 0.25 * wbox(f, vec2(-0.12, -0.14), vec2(0.10, 0.12), 0.02) * a4;
         }
-        vec2 e2 = max(min(p, sz - p), vec2(0.0)); fold *= 0.62 + 0.38 * smoothstep(0.0, 0.10, min(e2.x, sz.y - p.y));    // shade of the frame
+        vec2 e2 = max(min(p, sz - p), vec2(0.0)); fold *= (0.62 + 0.38 * smoothstep(0.0, 0.10, min(e2.x, sz.y - p.y))) * (0.70 + 0.30 * smoothstep(0.0, 0.55, (sz.y - p.y) / sz.y));    // shade of the frame, and of the lintel further in
         vec3 gl = vec3(1.0, 0.60, 0.27); emi += gl * halo.x * 0.16; emi = mix(emi, cov.rgb * 0.05 + gl * halo.y, cov.a);
-        emi = mix(emi, cc * fold * (lamp * lit * 0.09 + gl * halo.x * 0.5), a); cov = mix(cov, vec4(cc * fold, 1.0), a);
+        emi = mix(emi, cc * fold * (lamp * lit * 0.09 + gl * halo.x * 0.5), a); cov = mix(cov, vec4(cc * fold * 0.72, 1.0), a);   // the pane takes its share of the light both ways
         // lower sash pushed up a little: a gap without glass and the bottom rail above it
         open = 0.0; float rail = 0.0; if (hung > 0.5 && sz.x > 0.7 && sz.x < 1.65 && sz.y > 1.5 && sz.y < 3.4 && wh(11.0) < mix(0.08, 0.20, dorm)) { float g = 0.20 + 0.34 * wh(12.0) * wh(13.0); open = 1.0 - smoothstep(g - s, g + s, p.y); rail = wbox(p, vec2(-1.0, g), vec2(99.0, g + 0.055), s); cov = mix(cov, vec4(vec3(0.33, 0.29, 0.24), 1.0), rail); emi *= 1.0 - rail; }
         // rain leaves its dust in the corners and along the lower edge
@@ -195,7 +202,7 @@ export function hallGlass(mat, c, stained) {
         : `vec3 paneN = gW; if (abs(gW.y) < 0.5) { vec2 sash = wId + vec2(floor(vWin.x / 0.9), step(vWin.w * 0.5, vWin.y) * 7.0) + 0.5; // each sash hangs a little differently; one window in four has new, flat glass
           float old = vWin.z > 0.3 ? (wh(15.0) < 0.25 ? 0.15 : 0.3 + 0.55 * wh(16.0)) : 0.6; paneN = paneNormal(vGP, gW, (vec2(mH(sash), mH(sash + 5.3)) * 2.0 - 1.0) * (0.6 + old * 1.5), old); } normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        vec4 gl = glassLook(gV, paneN); gl.a *= (1.0 - wOpen) * (1.0 - 0.6 * wDirt); totalEmissiveRadiance += ${stained ? '' : 'roomCol * (1.0 - gl.a) * (1.0 - wDirt) + '}gl.rgb * gl.a${stained ? ' * 0.8' : ''};`);
+        vec4 gl = glassLook(gV, paneN); gl.a += 0.14 * cover.a * (1.0 - gl.a); gl.a *= (1.0 - wOpen) * (1.0 - 0.6 * wDirt); totalEmissiveRadiance += ${stained ? '' : 'roomCol * (1.0 - gl.a) * (1.0 - wDirt) + '}gl.rgb * gl.a${stained ? ' * 0.8' : ''};`);
     if (!stained) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
         totalEmissiveRadiance += roomAlb * wSun * (1.0 - cover.a) * (1.0 - wDirt) * 0.75 * reflectedLight.directDiffuse / diffuseColor.rgb; // the sun that reaches this pane, shadows and all, falls into the room`);
   });
