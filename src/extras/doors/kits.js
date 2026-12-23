@@ -175,8 +175,8 @@ function modern(grand, lod) {
 }
 const STEPO = { c: STEP, arris: 1.08 };
 
-export const KITS = { gothicGrand: { make: (l) => gothic(true, l), hw: 1.95, depth: 0.70, room: [5.5, 3.3, 7, 4] }, gothic: { make: (l) => gothic(false, l), hw: 1.25, depth: 0.30, room: [4.2, 3.0, 6, 5] }, sash: { make: sash, hw: 1.25, depth: 0.28, room: [4.6, 3.4, 7, 5] },
-  modernGrand: { make: (l) => modern(true, l), hw: 2.1, depth: 0.40, room: [10, 3.5, 8, 6] }, modern: { make: (l) => modern(false, l), hw: 1.35, depth: 0.40, room: [6, 3.0, 7, 6] } };
+export const KITS = { gothicGrand: { make: (l) => gothic(true, l), hw: 1.95, depth: 0.70, half: 1.80, room: [5.5, 3.3, 7, 4] }, gothic: { make: (l) => gothic(false, l), hw: 1.25, depth: 0.30, half: 1.05, room: [4.2, 3.0, 6, 5] }, sash: { make: sash, hw: 1.25, depth: 0.28, half: 1.15, room: [4.6, 3.4, 7, 5] },
+  modernGrand: { make: (l) => modern(true, l), hw: 2.1, depth: 0.40, half: 2.02, room: [10, 3.5, 8, 6] }, modern: { make: (l) => modern(false, l), hw: 1.35, depth: 0.40, half: 1.28, room: [6, 3.0, 7, 6] } };
 
 // Landing and flight: top of the landing at y = -0.02, n risers of h down to the walk. Wrought-iron rails when there is something to fall off.
 export function stoop({ hw, land, n, h = 0.15, tread = 0.34, low, rails }) {
