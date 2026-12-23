@@ -10,7 +10,7 @@ import { PLACES, SCUFFS } from './dressing/places.js';
 
 // spots to keep free of standing people: [x, y, radius]
 export const CLEAR = PLACES.filter((v) => v.keep).map((v) => [v.x, v.y, v.keep]);
-const NEAR = 38, FAR = 72, CUTS = 12;
+const NEAR = 38, FAR = 72, CUTS = 14;
 
 const LEAF = ['#ffffff', '#f3d9a8', '#e8b27a', '#d9c98e', '#c98a5a', '#b58d62'];
 Bake.prototype.leaves = function (n, place, seed) { // loose leaves, each a bent quad from the walks' leaf atlas
@@ -41,16 +41,18 @@ export async function build(ctx) {
   const { scene, TER, quality, lite, stage } = ctx, few = lite || quality === 'low', at = (f) => new URL('../../assets/' + f, import.meta.url).href;
   const [surf, , leafTex] = await Promise.all([loadSurfaces(lite), loadCloth(), new THREE.TextureLoader().loadAsync(at('walks/' + (lite ? '512/' : '') + 'leaves.webp'))]); leafTex.colorSpace = THREE.SRGBColorSpace; leafTex.anisotropy = 4;
   const mats = { solid: solidMaterial(surf, printSheet(lite), lite), leaf: leafMaterial(leafTex), flat: flatMaterial(groundSheet(lite)) }, stats = { places: 0, left: [], moved: [], near: 0, far: 0 };
-  const foot = ctx.footing, ground = (x, y) => (foot && foot(x, y)) ?? TER.h(x, y), street = (ctx.live || []).find((e) => e.name === 'streetscape')?.items || [], list = [];
+  const foot = ctx.footing, ground = (x, y) => (foot && foot(x, y)) ?? TER.h(x, y) + (few ? 0.02 : 0) /* the coarse lawn cuts corners */, street = (ctx.live || []).find((e) => e.name === 'streetscape')?.items || [], list = [];
   for (const p of PLACES) {
     if (few && !p.few) continue; const v = { ...p };
     if (p.on) { let best = 3, it = null; for (const i of street) if (i.t === p.on) { const d = Math.hypot(i.x - p.x, i.y - p.y); if (d < best) { best = d; it = i; } } if (!it && stage) { it = p; v.build = (b) => { const g = b.add(street0(p.on), 0, 0); p.build(b); return g; }; } if (!it) { stats.left.push(p.id); continue; } v.x = it.x; v.y = it.y; if (p.on !== 'lamp') v.a = it.a || 0; if (best > 0.05) stats.moved.push([p.id, +it.x.toFixed(2), +it.y.toFixed(2)]); }
     const e = { v, g: {} };
-    for (const hi of few ? [false] : [true, false]) { Q.hi = hi; Q.d = hi ? 1 : 0.42; const b = new Bake(v, ground); try { v.build(b); } catch (err) { console.warn('dressing: ' + v.id, err); continue; } const l = hi ? 0 : 1; e.o = b.o; e.g[l] = { solid: merge(b.solid), leaf: merge(b.leaf), flat: l && !few ? null : merge(b.flat) }; stats[hi ? 'near' : 'far'] += ['solid', 'leaf', 'flat'].reduce((s, k) => s + (e.g[l][k]?.index.count || 0) / 3, 0); }
+    for (const hi of few ? [false] : [true, false]) { Q.hi = hi; Q.d = hi ? 1 : 0.42; const b = new Bake(v, v.step ? (x, y) => TER.h(x, y) + v.step : ground); try { v.build(b); } catch (err) { console.warn('dressing: ' + v.id, err); continue; } const l = hi ? 0 : 1; e.o = b.o; e.g[l] = { solid: merge(b.solid), leaf: merge(b.leaf), flat: l && !few ? null : merge(b.flat) }; stats[hi ? 'near' : 'far'] += ['solid', 'leaf', 'flat'].reduce((s, k) => s + (e.g[l][k]?.index.count || 0) / 3, 0); }
+    stats.each ||= {}; stats.each[v.id] = [v.x, v.y, ...[0, 1].map((l) => ['solid', 'leaf', 'flat'].reduce((s, k) => s + (e.g[l]?.[k]?.index.count || 0) / 3, 0))];
     list.push(e); stats.places++; if (stats.places % 4 === 0) await new Promise((r) => setTimeout(r, 0));
     const F = new Bake(v, ground); if (p.hit) { const [x, z, a, d] = p.hit; ctx.colliders.push({ o: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => F.plan(x + a * i, z + d * j)), low: true }); }
     e.cuts = [...(p.cut || []).map((c) => [c, 0]), ...(p.rake || []).map((c) => [c, 1])].map(([[x, z, a, d, t = 0], kind]) => { const [X, Y] = F.plan(x, z), w = (v.a || 0) + t; return [X, -Y, Math.cos(w), -Math.sin(w), a, d, kind]; });
   }
+  const pads = street.filter((i) => /^bench/.test(i.t) && i.x > -145 && i.x < 135 && i.y > -265 && i.y < 65).map((i) => { const o = i.t === 'benchIron' ? -0.04 : 0.05, c = Math.cos(i.a || 0), s = Math.sin(i.a || 0); return [i.x + s * o, -(i.y - c * o), c, -s, 1.16, 0.585, 0]; }); // no grass through the slabs the benches stand on
   const sets = []; // one batched mesh per kind and distance
   for (const [kind, l, shadow] of [['solid', 0, true], ['solid', 1, false], ['leaf', 0, false], ['leaf', 1, false], ['flat', 0, false], ['flat', 1, false]]) {
     const own = list.filter((e) => e.g[l]?.[kind]); if (!own.length) continue; let nv = 0, ni = 0; for (const e of own) { nv += e.g[l][kind].attributes.position.count; ni += e.g[l][kind].index.count; }
@@ -63,6 +65,7 @@ export async function build(ctx) {
   return { stats, sets, list, update(dt, cam) {
     const x = cam.x, y = -cam.z; if (Math.hypot(x - lx, y - ly) < 1.5) return; lx = x; ly = y; const cuts = [];
     for (const e of list) { const d = Math.hypot(e.v.x - x, e.v.y - y), up = cam.y - e.o[1] > 60, near = d < NEAR && !few && !up, far = !near && d < FAR * K && !up; for (const [b, id, l] of e.on) b.setVisibleAt(id, l === 0 ? near : l === 1 ? far : near || far); if (d < 45) for (const c of e.cuts) cuts.push([d, c]); }
+    for (const c of pads) { const d = Math.hypot(c[0] - x, c[1] + y); if (d < 30) cuts.push([d, c]); }
     cuts.sort((a, b) => a[0] - b[0]); uN.value = Math.min(CUTS, cuts.length); for (let i = 0; i < uN.value; i++) { const c = cuts[i][1]; uA.value[i].set(c[0], c[1], c[2], c[3]); uB.value[i].set(c[4], c[5], c[6], 0); }
     if (!stats.grass) stats.grass = partGrass(scene);
   } };

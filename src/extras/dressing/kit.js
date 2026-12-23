@@ -28,17 +28,17 @@ export function solidMaterial(surf, print, lite) {
       .replace('#include <shadowmap_vertex>', '{ vec3 sN = transformedNormal; if (dot(sN, mvPosition.xyz) > 0.0) transformedNormal = -sN; }\n#include <shadowmap_vertex>'); // thin cloth: the shadow lookup is pushed off the side one sees
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray; uniform sampler2DArray uSurf; uniform sampler2D uPrint; uniform float uTile[${LAYERS}]; varying vec4 vC, vP; varying vec2 vU; vec4 dS; float dRough, dK; vec2 dN;
-      float band(float x, float a, float b) { float w = fwidth(x) + 1e-4; return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
+      float band(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
       // a sett of the day's colours, woven: warp and weft each half the cloth, threads crossing in twill
-      vec3 sett(float x) { x = fract(x); vec3 navy = vec3(0.010, 0.020, 0.060), green = vec3(0.012, 0.075, 0.032), gold = vec3(0.46, 0.27, 0.05), cream = vec3(0.52, 0.47, 0.36); vec3 c = navy; c = mix(c, green, band(x, 0.22, 0.60)); c = mix(c, navy, band(x, 0.36, 0.46)); c = mix(c, gold, band(x, 0.405, 0.42)); c = mix(c, cream, band(x, 0.92, 0.945)); return mix(c, cream, band(x, 0.10, 0.112)); }`)
+      vec3 sett(float X) { float x = fract(X), w = fwidth(X) + 1e-4; vec3 navy = vec3(0.010, 0.020, 0.060), green = vec3(0.012, 0.075, 0.032), gold = vec3(0.46, 0.27, 0.05), cream = vec3(0.52, 0.47, 0.36); vec3 c = navy; c = mix(c, green, band(x, 0.22, 0.60, w)); c = mix(c, navy, band(x, 0.36, 0.46, w)); c = mix(c, gold, band(x, 0.405, 0.42, w)); c = mix(c, cream, band(x, 0.92, 0.945, w)); return mix(c, cream, band(x, 0.10, 0.112, w)); }`)
       .replace('#include <map_fragment>', `{
         int L = int(vC.a + 0.5), pt = int(vP.z + 0.5); bool pr = pt == ${PAT.print}; vec2 q = pr ? vU * 1.7 : vU / uTile[L]; dS = texture(uSurf, vec3(q, float(pr ? ${SURF.paper} : L))); dK = 1.0;
         vec3 c = vC.rgb; if (pr) { c *= texture2D(uPrint, vU).rgb; dK = 0.25; }
         if (pt == ${PAT.tartan}) { vec2 p = vU / 0.27; float tw = fract((vU.x + vU.y) * 420.0), far = clamp(fwidth(vU.x) * 420.0, 0.0, 1.0); c = mix(sett(p.x), sett(p.y), mix(step(0.5, tw), 0.5, far)); }
-        else if (pt == ${PAT.stripes}) c = mix(c, vec3(0.42, 0.25, 0.045), band(fract(vU.x / 0.22), 0.35, 0.65));
+        else if (pt == ${PAT.stripes}) c = mix(c, vec3(0.42, 0.25, 0.045), band(fract(vU.x / 0.22), 0.35, 0.65, fwidth(vU.x / 0.22) + 1e-4));
         c *= pow(dS.r / 0.62, 2.2); dRough = clamp(vP.x + (dS.a - 0.55) * (L == 0 || L == 9 ? 0.7 : 0.4), 0.06, 1.0); dN = (dS.gb * 2.0 - 1.0) * dK;
         if (pt == ${PAT.quilt}) { float s = fract(vU.y / 0.085) * 2.0 - 1.0; dN.y += s * abs(s) * 0.75; c *= 1.0 - 0.45 * smoothstep(0.80, 1.0, abs(s)); }
-        if (pt == ${PAT.rib}) { float s = sin(vU.x * 700.0); dN.x += s * 0.5; c *= 0.86 + 0.14 * cos(vU.x * 700.0); }
+        if (pt == ${PAT.rib}) { float k = clamp(1.3 - fwidth(vU.x) * 900.0, 0.0, 1.0); dN.x += sin(vU.x * 1150.0) * 0.26 * k; c *= 1.0 - 0.10 * k * (0.5 - 0.5 * cos(vU.x * 1150.0)); }
         diffuseColor.rgb = c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = dRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vP.y;')
       .replace('#include <normal_fragment_maps>', `{ vec3 p1 = dFdx(-vViewPosition), p2 = dFdy(-vViewPosition); vec2 t1 = dFdx(vU), t2 = dFdy(vU); vec3 a = cross(p2, normal), b = cross(normal, p1), T = a * t1.x + b * t2.x, B = a * t1.y + b * t2.y; float m = max(dot(T, T), dot(B, B));
@@ -52,7 +52,7 @@ export function solidMaterial(surf, print, lite) {
 export function leafMaterial(tex) { // the walks' leaf atlas, 4 x 4
   return patch(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, roughness: 0.78, side: THREE.DoubleSide }), 'dressLeaf', (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; varying vec3 vLc;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLc = aC.rgb * 1.25;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLc;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.15)) * vLc;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = gl_FrontFacing ? 1.0 : -1.0; vec3 normal = normalize(vNormal); if (dot(normal, vViewPosition) < 0.0) normal = -normal; vec3 nonPerturbedNormal = normal;').replace('#include <common>', '#include <common>\nvarying vec3 vLc;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.15)) * vLc;');
   });
 }
 // what lies flat: rgb + coverage from the ground sheet; aC.r = roughness, aC.g = strength. Pulled a hair towards the eye, since the depth buffer is logarithmic
