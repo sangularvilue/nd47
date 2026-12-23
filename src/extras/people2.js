@@ -1,0 +1,56 @@
+// New people (stage 1): two characters built by tools/people2, each a single instanced draw with GPU skinning.
+import * as THREE from 'three';
+import { personMaterial, personDepth } from '../people2/material.js';
+import { loadFabrics } from './clothing/fabric.js';
+
+const DIR = new URL('../../assets/people2/', import.meta.url).href;
+const TYPES = { Int16Array, Int8Array, Uint16Array, Uint8Array, Float32Array, Uint32Array };
+export async function loadPerson(name, shared) {
+  const r = await fetch(DIR + name + '.bin.gz'); if (!r.ok) throw new Error('people2 ' + name + ' ' + r.status); let b = await r.arrayBuffer(); if (new Uint8Array(b, 0, 2)[0] === 0x1f && new Uint8Array(b, 1, 1)[0] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); // some hosts unpack .gz themselves
+  const n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = (k) => { const [t, o, l] = H.parts[k]; return new TYPES[t](b, 4 + n + o, l); }, N = H.verts, D = H.drapes;
+  // drapes: later ones are stored as differences from the first
+  const p = get('pos'), ao = get('ao'), q = get('nrm'), rows = Math.ceil((N * 4) / 2048), dP = new Int16Array(2048 * rows * 4), dN = new Int8Array(2048 * rows * 4), f = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) for (let k = 0; k < D; k++) { const o = (i * 4 + k) * 4; for (let c = 0; c < 3; c++) { dP[o + c] = p[(k * 3 + c) * N + i] + (k ? p[c * N + i] : 0); dN[o + c] = q[(k * 3 + c) * N + i] + (k ? q[c * N + i] : 0); } dP[o + 3] = ao[k * N + i] + (k ? ao[i] : 0); }
+  for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) f[i * 3 + c] = p[c * N + i] / 12000;
+  const itex = (a, type, fmt) => { const t = new THREE.DataTexture(a, 2048, rows, THREE.RGBAIntegerFormat, type); t.internalFormat = fmt; t.unpackAlignment = 4; t.needsUpdate = true; return t; };
+  const g = new THREE.InstancedBufferGeometry(), A = (k, s, norm) => new THREE.BufferAttribute(get(k), s, norm);
+  g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.setAttribute('uv', A('uv', 2, true)); g.setAttribute('aJ', A('J', 4)); g.setAttribute('aW', A('W', 4, true)); g.setAttribute('aK', A('K', 4)); g.setIndex(A('ix', 1));
+  const tl = new THREE.TextureLoader(), tex = async (f, srgb, an = 8) => { const t = await tl.loadAsync(DIR + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = an; return t; };
+  const an = get('anim'), tA = new THREE.DataTexture(new Float32Array(an), H.bones * 3, an.length / (H.bones * 12), THREE.RGBAFormat, THREE.FloatType); tA.needsUpdate = true;
+  const pal = new Float32Array(H.pal.flat(2)), tP = new THREE.DataTexture(pal, H.pal[0].length, H.pal.length, THREE.RGBAFormat, THREE.FloatType); tP.needsUpdate = true;
+  const [c, nm, hair, det] = await Promise.all([tex(name + '_c.webp', true), tex(name + '_n.webp', false), shared.hair, tex(name + '_d.webp', false)]);
+  const u = { tAnim: { value: tA }, tPal: { value: tP }, tDrape: { value: itex(dP, THREE.ShortType, 'RGBA16I') }, tDrapeN: { value: itex(dN, THREE.ByteType, 'RGBA8I') }, tSkin: { value: c }, tSkinN: { value: nm }, tHair: { value: hair }, tDet: { value: det }, uDetS: { value: H.det }, uCap: { value: new THREE.Vector4(H.cap[0], H.cap[3], H.cap[2], H.cap[1]) }, tFab: { value: await shared.fab }, uSunW: { value: shared.sun }, uEye: { value: new THREE.Vector4(...H.eye) }, uIris: { value: new THREE.Vector3(...H.iris) } };
+  return { name, H, g, u, mat: personMaterial(u), depth: personDepth(u) };
+}
+// pose: 'stand', or a phase 0..1 of the walk. Row 0 of the animation is the stance, the rest is one stride
+export function setPose(P, i, pose, one = null) {
+  const A = P.g.attributes.iA, W = P.g.attributes.iW; if (pose === 'stand') { A.setXYZ(i, 0, 0, 0); W.setXYZW(i, 1, 0, 0, 0); } else {
+    const w = P.H.walkw, n = P.tRows || (P.tRows = P.u.tAnim.value.image.height - 1), x = (((pose % 1) + 1) % 1) * n, a = Math.floor(x) % n, y = (x / n) * w.length, j = Math.floor(y) % w.length, k = (j + 1) % w.length, t = y - Math.floor(y), m = (c) => w[j][c] * (1 - t) + w[k][c] * t;
+    A.setXYZ(i, 1 + a, 1 + ((a + 1) % n), x - Math.floor(x)); if (one === null) W.setXYZW(i, 0, m(0), m(1), m(2)); else W.setXYZW(i, 0, +(one === 0), +(one === 1), +(one === 2)); } // one: a single drape for the whole stride, to compare
+  A.needsUpdate = W.needsUpdate = true;
+}
+export function shared(sunDir) { const tl = new THREE.TextureLoader(); return { sun: sunDir.clone().normalize(), fab: loadFabrics(false), hair: tl.loadAsync(DIR + 'hair.webp').then((t) => { t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t; }) }; }
+export function place(P, list, scene) { // list: { x, y (plan metres), z (ground), h heading, pose, row }
+  const n = list.length, g = P.g, m = new THREE.InstancedMesh(g, P.mat, n), M = new THREE.Matrix4(), iB = new Float32Array(n * 4);
+  list.forEach((p, i) => { iB.set([p.row || 0, i * 0.37, 0, 0], i * 4); m.setMatrixAt(i, M.makeRotationY(p.h).setPosition(p.x, p.z, -p.y)); });
+  for (const k of ['iA', 'iW']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(iB, 4)); list.forEach((p, i) => setPose(P, i, p.pose, p.one ?? null));
+  m.customDepthMaterial = P.depth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
+}
+export async function build(ctx) { // stage: man and woman standing, then mid-stride; ?old=1 puts today's Rocketbox people beside them; ?cycle=man|woman the walk in eight steps
+  const Q = new URLSearchParams(location.search), spot = Q.get('people2')?.split(',').map(Number); if (!ctx.stage && !spot) return null; // not in the campus yet, except for a look: ?people2=x,y,heading
+  const S = shared(ctx.sunDir), X = spot ? spot[0] : 400, Y = spot ? spot[1] : -300, out = [], face = spot ? spot[2] || 0 : +(Q.get('h') ?? -0.25);
+  const at = (dx, pose, h = face, dy = 0) => ({ x: X + dx * Math.cos(spot ? face : 0), y: Y + dy - dx * Math.sin(spot ? face : 0) * -1, z: ctx.TER.h(X + dx, Y + dy) - 0.02, h, pose }), cyc = Q.get('cycle');
+  if (cyc) { const P = await loadPerson(cyc, S), one = Q.has('one') ? 0 : null; place(P, Array.from({ length: 8 }, (_, i) => ({ ...at(i * 1.6, i / 8, +(Q.get('h') ?? -0.7)), one })), ctx.scene); const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: [P] }; }
+  // pairs, old on the left: standing man, standing woman, walking man, walking woman
+  const old = Q.has('old'), gap = spot ? 1.7 : 2.9, off = old ? 0.45 : 0, ph = +(Q.get('ph') ?? 0.5), pose = [['stand', ph], ['stand', ph]];
+  for (const [i, n] of ['man', 'woman'].entries()) { const P = await loadPerson(n, S); out.push(P); place(P, [at(i * gap + off, pose[i][0]), at((2 + i) * gap + off, pose[i][1])], ctx.scene); }
+  let step = null; if (old) step = await rocketbox(ctx, Q, [[-0.45, 'idle', 0], [gap - 0.45, 'idle', 1], [2 * gap - 0.45, 'walk', 0], [3 * gap - 0.45, 'walk', 1]].map(([dx, act, f]) => { const p = at(dx, 0); return { x: p.x, y: p.y, h: face, act, s: 1, f }; }));
+  if (ctx.stage) { const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); } return { people: out, update(dt, cam) { step?.(dt, cam); } };
+}
+// comparison only: today's crowd people as the campus shows them
+async function rocketbox(ctx, Q, people) {
+  const [{ loadKit }, { makeCrowd }, { enhancePeople }] = await Promise.all([import('../avatars.js'), import('../crowd.js'), import('./faces.js')]), real = window.fetch, abs = (p) => (typeof p === 'string' && p.startsWith('assets/') ? '../' + p : p);
+  window.fetch = (p, o) => real(abs(p), o); THREE.DefaultLoadingManager.setURLModifier(abs); const kit = await loadKit(null, { lite: false }); await (await enhancePeople(kit, { sunDir: ctx.sunDir, lite: false })).detail; window.fetch = real;
+  const names = (Q.get('cast') || 'Male_Adult_08,Female_Adult_01').split(','), crowds = people.map((P) => makeCrowd({ ...kit, avatars: { [names[P.f]]: kit.avatars[names[P.f]] } }, [P], ctx.scene, { far: 200, farMax: 50 })); kit.uT.value = +(Q.get('t') || 3);
+  return (dt, cam) => { for (const c of crowds) c.update(0.3, cam); };
+}
