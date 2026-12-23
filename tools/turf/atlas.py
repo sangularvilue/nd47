@@ -1,6 +1,6 @@
 """Paints the blade / leaf atlas for src/extras/turf.js.   usage: atlas.py OUTDIR
 1024 x 1024, tips up. Upper half: 16 blade strips of 64 px (0-4 Kentucky bluegrass, 5-8 fescue, 9-10 browned tips, 11-12 yellowing, 13-15 dead).
-Lower half: two clover leaves (256), two dandelion leaves and a plantain leaf (128 x 512), two seed heads (64 x 512), dandelion flower and clock (256).
+Lower half: two clover leaves (256), two dandelion leaves and a plantain leaf (128 x 512), two seed heads (64 x 512), dandelion flower and clock, two maple leaves, an oak leaf, an elm leaf, a brown leaf and a twig (128).
 blades_c: albedo + alpha.  blades_n: R,G = OpenGL normal xy, B = light let through."""
 import sys, os
 import numpy as np
@@ -84,12 +84,33 @@ c = np.zeros((Q, Q, 3)); a = np.zeros((Q, Q)); h = np.zeros((Q, Q))
 for ring, (n, R) in enumerate([(46, .97), (40, .82), (34, .66), (26, .48), (16, .3)]):
     s = (th / (2 * np.pi) * n + ring * .37) % 1 - .5; i = np.floor(th / (2 * np.pi) * n + ring * .37).astype(int) % n; Rl = R * rng.uniform(.88, 1.03, n)[i]; m = (r < Rl - .03 * (np.abs(s) > .16) * 1.2) & (np.abs(s) < .5 - .05 * (r > .3))
     q = V([.86, .53, .010]) * (.62 + .38 * ss(R - .5, R, r) - .22 * (np.abs(s) > .38) + ring * .02)[..., None]; c[m] = q[m]; a[m] = 1; h[m] = ring * 6 + np.cos(s * np.pi)[m] * 3
-paste(768, 512, c, a, h, .4 + 0 * a)
+small = lambda c, a, h: (np.dstack([(c[..., k] * a).reshape(128, 2, 128, 2).mean((1, 3)) for k in range(3)]) / np.maximum(a.reshape(128, 2, 128, 2).mean((1, 3)), .25)[..., None], (a.reshape(128, 2, 128, 2).mean((1, 3)) > .4) * 1.0, h[::2, ::2] * .5)
+c, a, h = small(c, a, h); paste(768, 512, c, a, h, .4 + 0 * a)
 c = np.ones((Q, Q, 3)) * V([.60, .58, .53]); a = np.zeros((Q, Q)); a[r < .13] = 1; c[r < .13] = V([.20, .15, .08])
 for _ in range(120):
     an, R = rng.uniform(0, 6.283), np.sqrt(rng.uniform(.02, .86)); px, py = R * np.cos(an), R * np.sin(an); t = np.clip((xx * px + yy * py) / (R * R), .12 / R, 1); a[np.hypot(xx - px * t, yy - py * t) < .006] = 1
     dx, dy = xx - px, yy - py; d = np.hypot(dx, dy); g = np.arctan2(dy, dx); a[(d < .16) & (np.abs(np.sin(g * 5 + an)) * d < .013)] = 1
-paste(768, 768, c, a, a * 4, .9 + 0 * a)
+c, a, h = small(c, a, a * 4); paste(896, 512, c, a, h, .9 + 0 * a)
+# ---- what the trees drop
+def leaf(X, Y, kind, tone, tone2, seed):
+    r = np.hypot(xx, yy + .12); th = np.arctan2(xx, -(yy + .12)); big = noise(Q, Q, 18, 18); fine = noise(Q, Q, 1.5, 1.5); vein = np.zeros((Q, Q))
+    if kind == 'maple':
+        R = np.zeros((Q, Q)) + .34
+        for an, L, w in ((0, .84, .62), (.92, .82, .62), (-.92, .80, .62), (1.85, .56, .60), (-1.85, .58, .60)):
+            d = np.abs((th - an + np.pi) % (2 * np.pi) - np.pi); R = np.maximum(R, L * np.clip(1 - (d / w) ** 1.15, 0, 1) ** .8 * (1 - .20 * np.sin(np.clip(d * 9.5, 0, np.pi)) ** 2) + .02); vein += np.exp(-(d * r / .014) ** 2) * (r < L)
+        m = r < R + .015
+    else:
+        v0 = (.86 - yy) / 1.72; env = np.sin(np.pi * np.clip(v0, 0, 1) ** (.75 if kind == 'oak' else .9)) ** .7 * (.50 if kind == 'oak' else .46)
+        W = env * (.76 + .24 * np.sin(v0 * 27 + 1 + .5 * (xx > 0))) if kind == 'oak' else env * (1 - .05 * np.abs(np.sin(v0 * 60)))
+        x0 = xx - .06 * np.sin(v0 * 3); m = np.abs(x0) < W; vein = np.exp(-(x0 / .016) ** 2) + .5 * np.exp(-(np.sin((v0 - np.abs(x0) * .45) * 30) / .16) ** 2)
+    stem = (np.abs(xx - .03 * np.sin(yy * 5)) < .018) & (yy > .05) & (yy < .97); k = ss(-.8, 1.2, big)[..., None]; c = (V(tone) * (1 - k) + V(tone2) * k) * (1 + .08 * fine)[..., None]
+    c = c * (1 + .30 * np.clip(vein, 0, 1))[..., None]; spot = (noise(Q, Q, 3, 3) > 2.0)[..., None]; c = np.where(spot, c * .5, c); c = np.where((stem & ~m)[..., None], V([.20, .13, .06]), c)
+    q = small(c, (m | stem) * 1.0, vein * 5 + big * 3); paste(X, Y, q[0], q[1], q[2], .55 + 0 * q[1])
+leaf(768, 640, 'maple', [.52, .17, .022], [.60, .34, .035], 0); leaf(896, 640, 'maple', [.58, .42, .060], [.46, .24, .040], 1); leaf(768, 768, 'oak', [.235, .125, .052], [.33, .17, .06], 2); leaf(896, 768, 'elm', [.55, .40, .055], [.38, .26, .07], 3); leaf(768, 896, 'maple', [.215, .118, .058], [.30, .19, .10], 4)
+c = np.ones((Q, Q, 3)) * V([.125, .088, .058]) * (1 + .25 * noise(Q, Q, 9, 1.4))[..., None]; a = np.zeros((Q, Q))
+for (x0, y0, x1, y1, w0) in ((-.1, .95, .05, .1, .034), (.05, .1, -.05, -.92, .024), (.03, .25, .5, -.35, .018), (0, -.2, -.42, -.7, .015), (.3, -.1, .32, -.62, .012)):
+    t = np.clip(((xx - x0) * (x1 - x0) + (yy - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1); a[np.hypot(xx - x0 - t * (x1 - x0) - .02 * np.sin(t * 9), yy - y0 - t * (y1 - y0)) < w0 * (1 - .4 * t)] = 1
+c, a, h = small(c, a, a * 6); paste(896, 896, c, a, h, 0 * a)
 
 # bleed the colours past the cut-outs so mip levels do not pick up black rims
 low = alp[512:] > .5; ix = distance_transform_edt(~low, return_distances=False, return_indices=True); b = col[512:]; b[:] = b[ix[0], ix[1]]
