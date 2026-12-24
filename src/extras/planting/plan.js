@@ -141,7 +141,7 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
     for (let s = 0.2; s < len; s += 0.45) for (let d = 0.2; d < D(s); d += 0.45) { const p = P(s, d); taken.add(p[0] - 0.55, p[1] - 0.55, p[0] + 0.55, p[1] + 0.55, p); }
     const base = Math.atan2(f.u[1], f.u[0]);
     const put = (t, s, d, k, o = {}) => {
-      if (s < 0.05 || s > len - 0.05) return; const p = P(s, d); for (const q of trunk.at(p[0], p[1])) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.7) return;
+      if (s < 0.05 || s > len - 0.05) return; if (d > D(s) - 0.1) { if (HALF[t] ? d > D(s) + 0.05 : true) return; } const p = P(s, d); for (const q of trunk.at(p[0], p[1])) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.7) return;
       for (const q of own.at(p[0], p[1])) if (Math.hypot(q[1] - p[0], q[2] - p[1]) < (HALF[q[0]] || 0.35) * q[4] + (WIDE[t] || 0.25) * k) return;
       plants.push([t, p[0], p[1], base + (o.turn ?? (t === 'hedge' || t === 'low' || t === 'pansy' || t === 'cover' ? (rng() < 0.5 ? Math.PI : 0) : rng() * 6.283)), k, o.long || 1, o.tint ?? -1, rng()]);
       if (t === 'hedge' && k > 0.8) { const hw = 0.72 * (o.long || 1); solid.push([P(s - hw, 0), P(s + hw, 0), P(s + hw, d + 0.36), P(s - hw, d + 0.36)]); } else if (HALF[t] > 0.5) { const hw = HALF[t] * k * 0.75; solid.push([P(s - hw, 0), P(s + hw, 0), P(s + hw, d + 0.45 * k), P(s - hw, d + 0.45 * k)]); }
@@ -154,7 +154,7 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
     const b = data.buildings.find((q) => q.id === r.b); if (!b) continue; const rng = mulberry((r.a[0] * 100 | 0) * 7 + (r.a[1] * 100 | 0)), at = (s, d) => [r.a[0] + r.u[0] * s + r.n[0] * d, r.a[1] + r.u[1] * s + r.n[1] * d];
     const clear = (x, y) => (!paved || paved(x, y) > 0.3) && !walks.at(x, y).some(([p, q, w]) => segD(x, y, p, q) < w + 0.25) && !doors.at(x, y).some((e) => Math.hypot(e[0] - x, e[1] - y) < 2.3), m = r.dep.length;
     const dep = r.dep.map((v, k) => { let d = 0.2; while (d < v + 0.1 && clear(...at(k * 0.5, d)) && clear(...at(k * 0.5 + 0.5, d))) d += 0.1; return Math.min(v, d - 0.1); });
-    for (let i = 0; i < m;) { if (dep[i] < 0.95) { i++; continue; } let j = i; while (j + 1 < m && dep[j + 1] >= 0.95) j++; if (j - i > 3) lay(b, at(i * 0.5, 0), r, (j - i + 1) * 0.5, dep.slice(i, j + 1), [i ? true : r.end[0], j < m - 1 ? true : r.end[1]], schemeOf(b), rng); i = j + 1; }
+    for (let i = 0; i < m;) { if (dep[i] < 0.95) { i++; continue; } let j = i; while (j + 1 < m && dep[j + 1] >= 0.95) j++; if (j - i > 5) lay(b, at(i * 0.5, 0), r, (j - i + 1) * 0.5, dep.slice(i, j + 1), [i ? true : r.end[0], j < m - 1 ? true : r.end[1]], schemeOf(b) === 'grasses' ? 'loaves' : schemeOf(b), rng); i = j + 1; }
   }
   for (const b of data.buildings) {
     if (b.part || (b.gq && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;

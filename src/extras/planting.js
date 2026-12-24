@@ -105,7 +105,7 @@ function mulchMaterial(im, aniso) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec4 mA = texture2D(map, vMapUv), mB = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vMapUv * 0.63 + 0.37); float mK = smoothstep(0.35, 0.65, texture2D(map, vMapUv * 0.09).g * 3.0 + texture2D(map, vMapUv * 0.31).r * 1.5); vec3 mC = mix(mA.rgb, mB.rgb, mK * 0.6); float mL = dot(mC, vec3(0.35, 0.5, 0.15));
       float w1 = texture2D(map, vMapUv * 0.043 + 0.21).g * 9.0, w2 = texture2D(map, vMapUv * 0.17 + 0.63).g * 9.0, piece = texture2D(map, vMapUv * 1.0 + 0.0).b * 12.0; // slow fields out of the same tile
       vec3 bark = mC * vec3(0.98, 1.28, 1.42), grey = mL * vec3(2.05, 1.8, 1.5), damp = mC * vec3(0.52, 0.62, 0.66), tan = mL * vec3(2.9, 2.15, 1.35);
-      mC = mix(bark, grey, smoothstep(0.30, 0.62, w1 * 0.6 + w2 * 0.4) * 0.62); mC = mix(mC, damp, smoothstep(0.42, 0.2, w2 * 0.65 + w1 * 0.35) * 0.7); mC = mix(mC, tan, smoothstep(0.42, 0.7, piece) * 0.45);
+      mC = mix(bark, grey, smoothstep(0.30, 0.62, w1 * 0.6 + w2 * 0.4) * 0.5); mC = mix(mC, damp, smoothstep(0.42, 0.2, w2 * 0.65 + w1 * 0.35) * 0.7); mC = mix(mC, tan, smoothstep(0.42, 0.7, piece) * 0.45);
       diffuseColor.rgb *= mC;`)
       .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0; mapN.xy *= normalScale; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.62 + 0.38 * texture2D(normalMap, vNormalMapUv).b;');
@@ -157,10 +157,10 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 }
 
 // ---------------- runtime ----------------
-const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [12, 32, 90], mum: [9, 26, 120], pansy: [9, 24, 60], aster: [9, 26, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [8, 30], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
+const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
 const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
-const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#ffffff', '#f4c8d0', '#ffdcc0', '#e0b0b8'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
+const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#dcb8a8', '#d8a8a8', '#e4c4a0', '#c49a98'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
 // 1-3 and 8: mums, gold, white, bronze and maroon; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
 const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55)].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
 
@@ -168,7 +168,7 @@ export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
   const inQuad = !stage || new URLSearchParams(location.search).has('quad'), [atlas, mul, quad, halls] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), ...['quad.json', 'halls.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : []))]); U.sun.value.copy(ctx.sunDir);
   const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
-  const plan = planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), site = stage ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
+  const plan = planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
   if (!stage) { const old = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m)) return; const key = m.userData.key || ''; if ((o.isInstancedMesh && (/\|leafS/.test(key) || /shrub/.test(key))) || (o.isMesh && !o.isInstancedMesh && m.color && m.color.getHex() === 0x6b5140)) old.push(o); }); for (const o of old) { o.removeFromParent(); } data.beds = plan.beds.map((b) => b.o); }
 
@@ -185,7 +185,7 @@ export async function build(ctx) {
     }
     // the God Quad: its beds are part of the baked ground
     // the walks moved the beds beside the middle walk a little, and laid concrete where some shrubs stood
-    { const at = maps, keep = quad.filter((p) => { const d = p.moved; if (p[1] > 13 && p[1] < 29 && p[2] > -57.5 && p[2] < -53.9) return false; return !at || at.at(p[1], p[2])[0] > (LOW.has(p[0]) ? 0.18 : d ? -0.12 : p[0] === 'ball' ? -9 : -0.3); }); quad.length = 0; quad.push(...keep); }
+    { const at = maps, keep = quad.filter((p) => { const d = p.moved; if (p[1] > 13 && p[1] < 29 && p[2] > -57.5 && p[2] < -53.9) return false; return !at || at.at(p[1], p[2])[0] > (LOW.has(p[0]) ? 0.12 : d ? -0.12 : p[0] === 'ball' ? -9 : -0.3); }); quad.length = 0; quad.push(...keep); }
     for (const [t, x, y, turn, k, tall, tint] of quad) { const r = hash1((x * 100 | 0) * 31 + (y * 100 | 0)), pal = TINTS[t]; if (tint) cc.copy(MUMC[tint]); else cc.set(pal ? pal[(r * pal.length) | 0] : '#ffffff'); cc.multiplyScalar(0.9 + 0.2 * ((r * 53) % 1)); add(t, x, TER.h(x, y) + 0.02, y, yaw(turn), [k, tall, k], [cc.r, cc.g, cc.b]); }
     // the library's six raised beds (src/libext.js): a low hedge round each, standing in the soil
     if (!stage) { let lib = null; scene.traverse((o) => { if (o.userData.lowHedges) lib = o; }); if (lib) { lib.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Vector3();
@@ -226,7 +226,7 @@ export async function build(ctx) {
   for (const [name, list] of Object.entries(items)) addType(name, list);
   const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy())), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
-  if (maps?.bed) for (const b of plan.beds) maps.bed(b.o);                    // no lawn growing through the bark
+  if (maps?.bed) for (const b of plan.beds) if (b.o) maps.bed(b.o);                    // no lawn growing through the bark
   // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along
   const WIDE = { round: 0.55, dome: 0.52, viburnum: 0.5, cone: 0.42 }; if (!stage) for (const [t, x, y, , k] of quad) if (WIDE[t]) { const r = WIDE[t] * k; if (data.roads.some((w) => w.p.some((q, i) => i && Math.hypot(q[0] - x, q[1] - y) < 150 && onSeg(x, y, w.p[i - 1], q) < w.w / 2 + r + 0.1))) continue; ctx.colliders.push({ o: Array.from({ length: 6 }, (_, i) => [x + r * Math.cos(i * 1.0472), y + r * Math.sin(i * 1.0472)]) }); }
 
