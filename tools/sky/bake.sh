@@ -1,8 +1,8 @@
 #!/bin/bash
 # Bakes the cloud deck (assets/tex/clouds.webp, the phone copy, film_assets/clouds.webp at twice the size) and the shadow it throws (assets/gi/clouds.webp).
 # gcc + numpy + Pillow. SEED picks another sky: keep the campus in the sun at the start (see the shade map). Takes a few minutes.
-set -e; cd "$(dirname "$0")"; T=$(mktemp -d); PY=${PY:-python3}; export SEED=${SEED:-5}
-gcc -O3 -ffast-math -fopenmp clouds.c -lm -o $T/clouds; $T/clouds dome ${1:-8192} ${2:-2048} $T/c.pgm; $T/clouds shade 512 448 $T/s.pgm
+set -e; cd "$(dirname "$0")"; T=$(mktemp -d); PY=${PY:-python3}; export SEED=${SEED:-6}
+gcc -O3 -march=native -ffast-math -fopenmp clouds.c -lm -o $T/clouds; $T/clouds dome ${1:-8192} ${2:-2048} $T/c.pgm; $T/clouds shade 512 448 $T/s.pgm
 mkdir -p ../../film_assets
 $PY - $T ../../assets ../../film_assets <<'P'
 import sys

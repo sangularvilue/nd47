@@ -94,7 +94,7 @@ static void look(V d, F jit, F px, F *out) {
 }
 int main(int ac, char **av) {
   F el = 31.4, az = 210.8; if (getenv("SUN")) sscanf(getenv("SUN"), "%f,%f", &el, &az); el *= M_PI / 180; az *= M_PI / 180; S = v3(cosf(el) * sinf(az), sinf(el), -cosf(el) * cosf(az));
-  int W = atoi(av[2]), H = atoi(av[3]), seed = getenv("SEED") ? atoi(getenv("SEED")) : 5; tiles(); grow(seed); FILE *f = fopen(av[4], "wb");
+  int W = atoi(av[2]), H = atoi(av[3]), seed = getenv("SEED") ? atoi(getenv("SEED")) : 6; tiles(); grow(seed); FILE *f = fopen(av[4], "wb");
   if (av[1][0] == 's') { F *b = malloc(W * H * 4);
 #pragma omp parallel for schedule(dynamic, 4)
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { F sum = 0; for (int k = 0; k < 6; k++) { // half a degree of sun
