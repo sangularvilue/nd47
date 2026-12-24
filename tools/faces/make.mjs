@@ -49,7 +49,7 @@ export function face(q, r, used = {}) { // q: sliders, all optional; r: random n
     const J = ks.map((k) => Array.from({ length: MODES }, (_, m) => meas[sex][k][nd + m] / sd[sex][k])), M = J.map((x, i) => J.map((y, j) => x.reduce((s, v, m) => s + v * y[m], 0) + (i === j ? 0.03 : 0))), l = solve(M, ks.map((k) => all[k] - z(k))); for (let m = 0; m < MODES; m++) c[m] = clamp(c[m] + J.reduce((s, x, i) => s + x[m] * l[i], 0), -2.6, 2.6); }
   c.forEach((v, m) => { I[29 + m] = Math.round(v * K.coef); });
   // expression, last, so that a seed keeps its person: most have the start of a smile, few are stern, some screw up their eyes in the sun
-  const e = r(), smile = q.smile ?? (e < 0.12 ? 0 : e < 0.72 ? 0.12 + r() * 0.3 : 0.4 + r() * 0.25), raise = q.raise ?? (r() < 0.45 ? r() * 0.6 : 0.08), squint = q.squint ?? clamp(smile * 0.45 + (r() < 0.3 ? r() * 0.5 : 0), 0, 1), n4 = (v) => Math.round(clamp(v, 0, 1) * 15); rec[22] = n4(smile) | (n4(raise) << 4); rec[23] = n4(squint);
+  const e = r(), smile = q.smile ?? (e < 0.12 ? 0 : e < 0.72 ? 0.12 + r() * 0.3 : 0.4 + r() * 0.25), raise = q.raise ?? (r() < 0.45 ? r() * 0.6 : 0.08), squint = q.squint ?? clamp(smile * 0.3 + (r() < 0.25 ? r() * 0.4 : 0), 0, 0.5), n4 = (v) => Math.round(clamp(v, 0, 1) * 15); rec[22] = n4(smile) | (n4(raise) << 4); rec[23] = n4(squint);
   return { rec, q: { host, sex, age: Math.round(age_), cropped: crop ? 1 : 0, beard: rec[21], skin: +skin.toFixed(2), hair: hairName, eyes: eye, ...Object.fromEntries(SLIDERS.map((k) => [k, +z(k).toFixed(1)])) } };
 }
 export function judge(f) { // reasons to throw a face away

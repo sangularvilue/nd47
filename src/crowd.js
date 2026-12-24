@@ -1,5 +1,6 @@
 // Crowd renderer. Everyone is GPU-skinned from baked bone matrices in instanced draws, one per avatar and detail level, so the number of
 // people never changes the number of draw calls. Levels cross-fade with a dither; the closest (most detailed) ones are capped.
+import { attend } from './extras/facegen/attend.js';
 import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { plainRow, ROWS } from './extras/clothing/outfits.js';
@@ -50,7 +51,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   function put(P, l, fade) {
     const b = sets.get(P.av)[l]; if (b.n >= b.size) return null; const i = b.n++; place(P).toArray(b.m.instanceMatrix.array, i * 16);
     let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone;
-    a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = P.face >> 8; return [b, i];
+    a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) | (P.att || 0) << 4; return [b, i];
   }
   let ox = 1e9, oy = 0;
   function rebuild(cx, cy, high = 0) {
@@ -58,7 +59,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     near.length = vis.length = moving.length = fading.length = 0;
     for (const l of masses ? [people, masses.near(cx, cy, high)] : [people]) for (const P of l) { const dx = P.x - cx, dy = P.y - cy; P.d2 = dx * dx + dy * dy; if (P.d2 < R2) vis.push(P); else P.lod = -1; if (P.d2 < lod[1] * lod[1] * 1.3) near.push(P); }
     if (vis.length > farMax) R2 *= 0.9; else if (vis.length < farMax * 0.8 && R2 < far * far) R2 *= 1.08;
-    near.sort((a, b) => a.d2 - b.d2); near.forEach((P, i) => { P.rank = i; });
+    near.sort((a, b) => a.d2 - b.d2); near.forEach((P, i) => { P.rank = i; }); attend(near);
     for (const b of all) b.n = 0;
     let bn = 0;
     for (const P of vis) {
