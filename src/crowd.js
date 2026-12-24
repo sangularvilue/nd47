@@ -57,7 +57,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   function put(P, l, fade) {
     const b = sets.get(P.av)[l]; if (b.n >= b.size) return null; const i = b.n++; place(P).toArray(b.m.instanceMatrix.array, i * 16);
     let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone;
-    a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; return [b, i];
+    a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = P.face >> 8; return [b, i];
   }
   let ox = 1e9, oy = 0;
   function rebuild(cx, cy) {

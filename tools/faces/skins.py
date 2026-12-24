@@ -1,0 +1,18 @@
+"""Face skins that any head can borrow.  python skins.py SRC ASSETS
+SRC: Rocketbox avatars (<name>__*_head_color.tga, MIT). All heads share one UV layout, so the middle of the face is cut out of every beardless head and
+divided by that head's own skin colour: what is left (lips, brows, lines, blotches) can be painted in any colour. ASSETS/faces/gen/skins.webp: tiles, colour above, brow and hair mask below."""
+import sys, glob, json, os, numpy as np, cv2
+from PIL import Image
+SRC, AS = sys.argv[1:3]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); W, H = 320, 288; U0, U1, V0, V1 = .33, .67, .18, .49
+NAMES = [f'Male_Adult_{n}' for n in ('01', '02', '03', '06', '08', '10', '12', '13', '14', '18', '20')] + [f'Female_Adult_{n}' for n in ('01', '04', '05', '07', '08', '09', '12', '13', '14', '17')]
+info = json.load(open(AS + '/faces/faces.json')); size = lambda a, w, h: cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA); T, K = [], []
+for n in NAMES:
+    c = np.array(Image.open(sorted(glob.glob(f'{SRC}/{n}__*head_color.tga'))[0]).convert('RGB')); S = c.shape[0]; c = c[int(V0 * S):int(V1 * S), int(U0 * S):int(U1 * S)].astype(np.float32) / 255; lin = size(c, W, H) ** 2.2; q = np.array(info[n]['skin'])
+    # brows: darker than the skin around them, in the strip above the eyes
+    L = (lin / q).mean(2); low = cv2.GaussianBlur(L, (0, 0), 22); v = np.linspace(V0, V1, H)[:, None]; u = np.linspace(U0, U1, W)[None]; band = np.clip((v - .218) / .01, 0, 1) * np.clip((.266 - v) / .012, 0, 1) * np.clip((np.abs(u - .5) - .018) / .012, 0, 1) * np.clip((.135 - np.abs(u - .5)) / .015, 0, 1); br = np.clip((1 - L / low - .06) / .3, 0, 1) * band
+    T.append((np.sqrt(np.clip(lin / q / 2, 0, 1)) * 255).round().astype(np.uint8)); K.append((br * 255).astype(np.uint8))
+hair = {}
+for n in json.load(open(AS + '/people/cast.json')):  # the hair colour painted on each head, to repaint it
+    h = np.array(Image.open(f'{AS}/people/{n}_h.webp').convert('RGB'))[:, :512].astype(np.float32) / 255; m = cv2.resize(np.array(Image.open(f'{AS}/faces/{n}_m.webp'))[:, :128, 2], (512, 512)); q = h[:180][m[:180] > 200] ** 2.2; q = q[q.sum(1) > .004]; hair[n] = np.median(q, 0).round(4).tolist() if len(q) > 300 else info[n]['hair']
+print(hair); row = lambda a: np.hstack(a); g = 7; tiles = [np.vstack([row(T[i:i + g]) for i in range(0, len(T), g)]), np.vstack([row([np.dstack([k] * 3) for k in K[i:i + g]]) for i in range(0, len(K), g)])]
+os.makedirs(AS + '/faces/gen', exist_ok=True); Image.fromarray(np.vstack(tiles)).save(AS + '/faces/gen/skins.webp', quality=88, method=6); json.dump(dict(w=W, h=H, cols=g, names=NAMES, hair=hair, skin=[info[n]['skin'] for n in NAMES]), open(AS + '/faces/gen/skins.json', 'w'), separators=(',', ':')); print(os.path.getsize(AS + '/faces/gen/skins.webp'))
