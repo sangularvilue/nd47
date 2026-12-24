@@ -158,7 +158,11 @@ def greenspruce(c):                                         # a hanging spray: s
     for p in tw: c.twig(p, 8, 5, .45)
     for p in tw[::-1]:
         n = int(60 + 1.1 * math.hypot(p[-1][0] - p[0][0], p[-1][1] - p[0][1])); needles(c, p, 30, n, 1.05, 4, .55); needles(c, p, 28, n * 2 // 3, .75, 3, .85); needles(c, p, 24, n // 3, .55, 3, 1.35, int(len(p) * .6))
-keep, rng = rng, np.random.default_rng(5); cells.pop(); add(bluespruce); rng = np.random.default_rng(11); last = cells.pop(); cells.pop(); add(greenspruce); cells.append(last); rng = keep
+keep, rng = rng, np.random.default_rng(5); cells.pop(); add(bluespruce); rng = np.random.default_rng(11); last = cells.pop(); cells.pop(); add(greenspruce); cells.append(last)
+rng = np.random.default_rng(23)                             # maple and oak again with leaves of their real size (10 to 16 cm on the tree) and more of them
+for k, L, size, n in ((0, maple, 130, 118), (1, mred, 150, 135), (2, oak, 130, 145), (3, oak, 124, 158), (7, maple[:9], 165, 74)):
+    c = Cell(); lace(c, L, size, n); cells[k] = c.out(); print(k, 'coverage %.2f' % (cells[k][1] > .5).mean())
+rng = keep
 def boxwood(c):
     for i in range(15):
         x = C / 2 + rng.normal(0, 60); c.leaf(box[rng.integers(6)], x, C - 10 - i * 34 * (i > 4), rng.normal(0, .55), rng.uniform(300, 430), rng.uniform(.7, 1), .7 + .035 * i)

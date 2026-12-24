@@ -114,8 +114,8 @@ function radii(nodes, rt, straight) {
   return kid;
 }
 
-function wood(nodes, kid, lod, seed, low = 1.4) {
-  const pos = [], nor = [], uv = [], idx = [], done = new Uint8Array(nodes.length), minR = lod ? 0.022 : 0.0085, order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
+function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085) {
+  const pos = [], nor = [], uv = [], idx = [], done = new Uint8Array(nodes.length), order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
   const X = V3(0, 0, 0), T = V3(0, 0, 0), U = V3(0, 0, 0), W = V3(0, 0, 0), q = V3(0, 0, 0);
   for (const s0 of order) {
     let r0 = nodes[s0].r; if (r0 < minR) continue;
@@ -194,7 +194,8 @@ export function growTree(s, i, share = 1) {
   const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = radii(nodes, s.rt, s.con), cards = sprays(s, nodes, kid, rng, share);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
-  return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, s.sp === 'pine'), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+  // the last twigs are 8 mm thick: on broadleaved trees they are drawn too, or the sprays at the edge of the crown hang in the air
+  return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0085 : 0.0079), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, s.sp === 'pine'), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle
