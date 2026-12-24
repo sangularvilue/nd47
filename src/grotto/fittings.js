@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry } from '../geo.js';
 import { robedFigure, surface } from '../figures.js';
-import { DAIS, RACKS, lerp, ss, frame } from './plan.js';
+import { DAIS, daisEdge, RACKS, lerp, ss, frame } from './plan.js';
 
 const flat = (l) => mergeGeometries(l.map((q) => { const g = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; }));
 const B = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), C = (r, h, x, y, z, n = 6, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n).translate(x, y, z);
@@ -55,21 +55,18 @@ export function buildFence(g, iron) {
   for (const m of [box, top]) { m.castShadow = m.receiveShadow = true; g.add(m); }
 }
 
-// ---------- altar, lectern, bench ----------
-export const ALTAR = { x: 7.3, z: 2.35 }, LECTERN = { x: 5.6, z: 1.15, y: 0.62 }, BENCH = { x: 9.05, z: 0.85 };
+// ---------- altar and lectern (the bench behind them is one of streetscape's) ----------
+export const ALTAR = { x: 7.3, z: 2.35 }, LECTERN = { x: 5.6, z: 1.15, y: 0.62 };
 export function buildAltar(g, tex, iron) {
   const Q = DAIS, red = new THREE.MeshStandardMaterial({ ...tex('granite', 1.6), color: 0x7a4f49, roughness: 0.42, normalScale: new THREE.Vector2(0.02, 0.02) }), dark = cast(new THREE.MeshStandardMaterial({ color: 0x5f5951, roughness: 0.9 })), rough = new THREE.MeshStandardMaterial({ ...tex('granite', 1.2), color: 0xa08c86, roughness: 0.9 }), pale = new THREE.MeshStandardMaterial({ color: 0x9b918c, roughness: 0.6 });
-  const steps = [], top = Q.n * Q.rise; for (let i = 0; i < Q.n; i++) { const a = Q.a - i * Q.tread, b = Q.b - i * Q.tread, s = new THREE.Shape(), n = 40; s.moveTo(-a, -Q.back + Q.z); for (let k = 0; k <= n; k++) { const t = Math.PI - k / n * Math.PI, c = Math.cos(t), v = Math.sin(t); s.lineTo(Math.sign(c) * Math.abs(c) ** (2 / 2.6) * a, -(v ** (2 / 2.6)) * b); } s.lineTo(a, -Q.back + Q.z); s.closePath(); const e = new THREE.ExtrudeGeometry(s, { depth: Q.rise - 0.012 + (i ? 0 : 0.25), bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }); e.rotateX(-Math.PI / 2).translate(Q.x, i * Q.rise - (i ? 0 : 0.25), Q.z); steps.push(e); }
+  const steps = [], top = Q.n * Q.rise; for (let i = 0; i < Q.n; i++) { const [a, b, c] = daisEdge(i), e = new THREE.ExtrudeGeometry(new THREE.Shape([[-a, Q.back - Q.z], [-a, b - c], [c - a, b], [a - c, b], [a, b - c], [a, Q.back - Q.z]].map(([u, v]) => new THREE.Vector2(u, -v))), { depth: Q.rise - 0.012 + (i ? 0 : 0.25), bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }); e.rotateX(-Math.PI / 2).translate(Q.x, i * Q.rise - (i ? 0 : 0.25), Q.z); steps.push(e); }
   const put = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; }; put(flat(steps), dark);
   const { x, z } = ALTAR; put(flat([new RoundedBoxGeometry(1.14, 0.98, 0.62, 2, 0.012).translate(x, top + 0.49, z)]), red); put(new RoundedBoxGeometry(1.24, 0.07, 0.72, 2, 0.01).translate(x, top + 0.035, z), red);
   { const t = new RoundedBoxGeometry(1.92, 0.17, 0.92, 4, 0.03), p = t.attributes.position; for (let i = 0; i < p.count; i++) { const e = Math.max(Math.abs(p.getX(i)) / 0.96, Math.abs(p.getZ(i)) / 0.46); if (e > 0.98) { const h = Math.sin(p.getX(i) * 23 + p.getY(i) * 31) * Math.cos(p.getZ(i) * 27) * 0.012; p.setX(i, p.getX(i) + h); p.setZ(i, p.getZ(i) + h); } } t.computeVertexNormals(); t.translate(x, top + 1.065, z); put(t, rough); }
   const emblem = (cx, cy, cz, r) => [new THREE.TorusGeometry(r, r * 0.05, 6, 40).translate(cx, cy, cz), B(r * 0.16, r * 1.3, 0.008, cx, cy, cz), B(r * 0.8, r * 0.16, 0.008, cx, cy + r * 0.2, cz)]; // a plain cross in a ring
   const { x: lx, z: lz, y: ly } = LECTERN; put(flat([new RoundedBoxGeometry(0.44, 1.34, 0.36, 2, 0.012).translate(lx, ly + 0.67, lz), new RoundedBoxGeometry(0.54, 0.12, 0.46, 2, 0.012).translate(lx, ly + 0.03, lz)]), red); put(new RoundedBoxGeometry(0.6, 0.07, 0.52, 2, 0.015).rotateX(0.2).translate(lx, ly + 1.4, lz), rough);
   put(flat([...emblem(x, top + 0.56, z + 0.313, 0.17), ...emblem(lx, ly + 0.92, lz + 0.183, 0.1)]), pale);
-  // slatted bench
-  const wood = [], legs = [], { x: bx, z: bz } = BENCH, W = 1.5; for (let i = 0; i < 6; i++) wood.push(new RoundedBoxGeometry(W, 0.028, 0.062, 1, 0.006).translate(bx, top + 0.44, bz - 0.16 + i * 0.074)); for (let i = 0; i < 6; i++) wood.push(new RoundedBoxGeometry(W, 0.062, 0.024, 1, 0.006).rotateX(-0.16).translate(bx, top + 0.51 + i * 0.073, bz - 0.2 - i * 0.012));
-  for (const s of [-1, 1]) { const X = bx + s * (W / 2 - 0.05); legs.push(B(0.05, 0.44, 0.05, X, top + 0.22, bz + 0.2), new THREE.BoxGeometry(0.05, 0.98, 0.04).rotateX(-0.12).translate(X, top + 0.47, bz - 0.23), B(0.05, 0.03, 0.46, X, top + 0.41, bz), B(0.05, 0.03, 0.46, X, top + 0.64, bz + 0.01), B(0.05, 0.22, 0.04, X, top + 0.53, bz + 0.21)); }
-  put(flat(wood), new THREE.MeshStandardMaterial({ color: 0x8b7c6a, roughness: 0.8 })); put(flat(legs), iron); return top;
+  return top;
 }
 
 // ---------- statues ----------

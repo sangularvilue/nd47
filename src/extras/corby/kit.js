@@ -5,7 +5,7 @@ import { openRect } from '../../windows.js';
 import { toSite, ZERO } from './plan.js';
 
 export const LIFT = 6; // laid shapes are stored this much higher and drawn lower, so the stone's splash zone (by height in the mesh) stays out of them
-export const STONE = { c: [0.55, 0.50, 0.41], arris: 1.05 }, TAUPE = { c: [0.37, 0.305, 0.235], arris: 1.05 }, PAVE = { c: [0.17, 0.172, 0.178] };
+export const STONE = { c: [0.55, 0.50, 0.41], arris: 1.05 }, TAUPE = { c: [0.37, 0.305, 0.235], arris: 1.05 }, PAVE = { c: [0.190, 0.172, 0.150] };
 export const BROWN = { c: [0.135, 0.088, 0.058], e: [0, 0.42, 0, 0] }, DARK = { c: [0.040, 0.034, 0.030], e: [0.1, 0.42, 0, 0] }, IRON = { c: [0.020, 0.020, 0.022], e: [0.25, 0.45, 0, 0] }, GREY = { c: [0.40, 0.365, 0.315], e: [0, 0.5, 0, 0] }, YELLOW = { c: [0.80, 0.50, 0.02], e: [0, 0.4, 0, 0] };
 export const LEAD = { c: [0.20, 0.205, 0.215], e: [0.35, 0.6, 0, 0] }, GOLD = { c: [0.95, 0.62, 0.22], e: [1, 0.3, 0, 0] }, BLUE = { c: [0.020, 0.075, 0.17], e: [0, 0.6, 0, 0] };
 
