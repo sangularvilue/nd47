@@ -7,7 +7,7 @@ import { canOpen, openCar } from './cars_open.js';
 
 const DIR = 'assets/cars/';
 // [colour, weight, flake]: what stands in a Midwestern car park
-const PAINT = [['#e9eae8', 26, 0.05], ['#b4b8bb', 17, 0.65], ['#6a6f75', 17, 0.5], ['#0b0c0e', 13, 0.25], ['#2f5c92', 7, 0.45], ['#1b2f59', 5, 0.35], ['#96191d', 6, 0.3], ['#6a1417', 3, 0.3], ['#8f8672', 2, 0.5], ['#2b4a37', 2, 0.35], ['#c9c3b3', 1, 0.3], ['#a04a1a', 1, 0.4]];
+const PAINT = [['#e9eae8', 26, 0.05], ['#b4b8bb', 17, 0.65], ['#6a6f75', 17, 0.5], ['#0b0c0e', 13, 0.25], ['#2f5c92', 7, 0.45], ['#1b2f59', 5, 0.35], ['#96191d', 6, 0.3], ['#6a1417', 3, 0.3], ['#8f8672', 2, 0.5], ['#2b4a37', 2, 0.35], ['#c9c3b3', 1, 0.3], ['#a04a1a', 0.5, 0.4]];
 const KINDS = [['suv', 27], ['sedan', 20], ['pickup', 15], ['minivan', 11], ['hatchback', 9], ['wagon', 7], ['compact', 5], ['coupe', 4]];
 const pick = (r, list) => { let v = r * list.reduce((s, q) => s + q[1], 0); for (const q of list) if ((v -= q[1]) <= 0) return q; return list[0]; };
 
