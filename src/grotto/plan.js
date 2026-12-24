@@ -85,5 +85,7 @@ export function frame(u, s) { // origin, along, up, out
 }
 
 // ---------- the altar platform: three dark steps with a bowed front ----------
-export const DAIS = { x: 7.3, z: 1.5, a: 3.25, b: 2.3, back: 0.35, n: 3, rise: 0.16, tread: 0.42 };
-export const daisStep = (x, z) => { const q = DAIS; let k = 0; for (let i = 0; i < q.n; i++) { const a = q.a - i * q.tread, b = q.b - i * q.tread, dz = Math.max(0, z - q.z); if (z >= q.back && Math.abs((x - q.x) / a) ** 2.6 + (dz / b) ** 2.6 <= 1) k = i + 1; } return k; };
+// three steps with their front corners cut off (c); the bench stands on the top one, behind the altar's right end
+export const DAIS = { x: 7.3, z: 1.5, a: 3.25, b: 2.3, c: 1.35, back: 0.35, n: 3, rise: 0.16, tread: 0.42 }, BENCH = { x: 8.75, z: 0.85 };
+export const daisEdge = (i) => [DAIS.a - i * DAIS.tread, DAIS.b - i * DAIS.tread, DAIS.c - i * DAIS.tread * 0.586]; // half width, depth and corner of step i: treads equally wide all round
+export const daisStep = (x, z) => { const q = DAIS; let k = 0; for (let i = 0; i < q.n; i++) { const [a, b, c] = daisEdge(i), u = a - Math.abs(x - q.x), v = b - (z - q.z); if (z >= q.back && u >= 0 && v >= 0 && u + v >= c) k = i + 1; } return k; };
