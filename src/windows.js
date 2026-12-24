@@ -95,7 +95,7 @@ function makeKit(kind) {
   return { stone: S.build(), frame: F.build(), glass: g };
 }
 
-function glassMaterial(kind) {
+export function glassMaterial(kind) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0 }), r = openRect(kind);
   return patch(m, 'unitGlass' + kind, (sh) => {
     sh.uniforms.uCell = { value: new THREE.Vector3(...CELL[kind], kind === 9 ? 12 : 5.5) }; sh.uniforms.uRect = { value: new THREE.Vector4(r[0], r[1], r[2], r[3] + r[4]) }; glassUniforms(sh);

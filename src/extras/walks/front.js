@@ -8,6 +8,7 @@ import { seeded, LIFT } from './store.js';
 import { Street } from '../streetscape/kit.js';
 import { benchIron, bike } from '../streetscape/models.js';
 import { MAKERS } from '../planting/plants.js';
+import { pavers } from './pavers.js';
 
 export const SLABS = 10, PAVERS = 9, BRICK = 11; // surface kinds in surface.js
 const O = [-43.392, -80.882], C = 0.99915, N = 0.04121; // main doors; the church stands 2.4 degrees off the grid
@@ -33,7 +34,7 @@ function erase(maps, ring, ch) { // whatever channel ch says inside the ring, fo
   const [x0, y0, x1, y1] = boxOf(ring), { S, X0, Y0, W, A } = maps; for (let j = Math.floor((y0 - Y0) * S) - 4; j <= (y1 - Y0) * S + 4; j++) for (let i = Math.floor((x0 - X0) * S) - 4; i <= (x1 - X0) * S + 4; i++) { const k = (j * W + i) * 4 + ch, v = Math.max(0, Math.min(255, (0.5 + distTo(ring, X0 + (i + 0.5) / S, Y0 + (j + 0.5) / S) / 4) * 255)); if (A[k] > v) A[k] = v; }
 }
 
-export function front(data, maps, walks = []) {
+export function front(data, maps, walks = [], plan = null) {
   const flats = [], holes = [], west = line(WEST, FULL * 2), kk = (kind, i) => seeded(kind, rnd(i * 37 + 11));
   // surfaces in order of right of way: each gives way to those before it. f: frame [dx, dy, r0, o0, half width or panel size, kind + seed]
   const lay = (Q, f) => { const box = boxOf(Q); let l = [ccw(Q)]; for (const h of holes) if (h.box[0] < box[2] && h.box[2] > box[0] && h.box[1] < box[3] && h.box[3] > box[1]) l = l.flatMap((A) => minus(A, h.q)); for (const A of l) if (areaOf(A) > 1e-4) flats.push({ P: A, f }); }, own = (Q) => { const q = ccw(Q); holes.push({ q, box: boxOf(q), c: { rank: -2, id: -1 }, i: 0 }); };
@@ -49,6 +50,7 @@ export function front(data, maps, walks = []) {
   const field = sq(0, 0, -1, PAVERS, 6), put = (list, f) => { for (const Q of list) lay(Q, f); for (const Q of list) own(Q); };
   for (const s of [-1, 1]) { const a = s < 0 ? -IN - 0.254 : IN, Q = [P(a, arc(IN)), P(a + 0.254, arc(IN)), P(a + 0.254, 0.1), P(a, 0.1)]; put([Q], up(0, a, 7)); }
   put(strips(main, (u) => arc(u) + BAND - 0.03, far), field); put(strips(cuts(-IN, IN, 0.7), () => -0.1, (u) => arc(u) - BAND + 0.03), field);
+  if (plan && walks[1]) pavers(maps, walks[1], plan, { lay, own, along, side, line, seed: kk, SLABS });
   // concrete: links to the drive and to the west walk, aprons each side of the steps, the meeting of the walks at the north end
   put([quad(-18.5, 7, W0, 13), quad(E0, 7, 22, 13)], sq(0, -13, -2, SLABS, 8)); put([quad(W0, 0, -IN, 5.6), quad(IN, 1.2, E0, 5.6), quad(W0, -6.6, -4.3, 0), quad(-16.5, -5.1, W0, -2.5)], sq(W0, 0, -1.85, SLABS, 9)); put(tri(NODE), sq(0, -13, -2, SLABS, 10));
 
