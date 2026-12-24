@@ -32,6 +32,8 @@ for n in sys.argv[2:]:
     J = f'{WORK}/hair_{n}.json'
     if os.path.exists(J):
         j = json.load(open(J)); parts = {p: j[p] for p in ('tail', 'cards') if p in j}
+        SK_ = globals().setdefault('SKULL_', np.load(f'{WORK}/skull.npz')); from scipy.spatial import cKDTree; tr_ = cKDTree(SK_[n][0])
+        for p in parts: v_ = np.array(parts[p]['v']).reshape(-1, 3); d_, i_ = tr_.query(v_, 8); w_ = 1 / (d_ ** 2 + 4e-5); parts[p]['v'] = np.round(v_ + (SK_[n][1][i_] * (w_ / w_.sum(1, keepdims=True))[..., None]).sum(1), 5).ravel().tolist() # the pieces follow the evened skull
         if n in ('Female_Adult_12', 'Female_Adult_09'): c_ = parts['cards']; v_ = np.array(c_['v']).reshape(-1, 3); t_ = np.array(c_['i']).reshape(-1, 3); c_['i'] = t_[(v_[t_][:, :, 2] < -.05).all(1)].ravel().tolist() # its fringe is torn
         if parts: json.dump(parts, open(f'{OUT}/hair/{n}.json', 'w'), separators=(',', ':'))
         for p in parts: Image.open(f'{WORK}/{p}_{n}.png').save(f'{OUT}/hair/{n}_{p}.webp', quality=72)
