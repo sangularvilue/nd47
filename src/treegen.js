@@ -22,15 +22,15 @@ export const VARIANTS = [
   { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 0.84, n: 9400, att: 1150, cells: [7], bark: 'smooth', wild: 1.35 },
   { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.74, n: 5600, att: 800, cells: [8], bark: 'oak', wild: 1.15 },
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.6, n: 5200, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
-  { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.17, tw: 0.62, n: 2900, att: 1000, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
+  { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.17, tw: 0.56, n: 2500, att: 900, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
   { id: 'multiS', sp: 'multi', h: 5, cb: 0.75, r: 2.5, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.44, n: 1900, att: 520, cells: [5, 6], bark: 'maple', stems: 5, lead: 0.4 },
-  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.8, rt: 0.42, tw: 0.8, n: 6400, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
+  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.2, rt: 0.42, tw: 0.62, n: 13000, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
-  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.42, n: 2600, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
-  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.62, n: 5200, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
+  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.32, n: 5200, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
+  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.44, n: 9500, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
   { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.75, rt: 0.17, tw: 0.31, n: 14000, cells: [13], bark: 'pine', gap: 0.27, pow: 1.02, rise: -0.08 },
-  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.66, n: 5600, cells: [12], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
+  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.43, n: 11500, cells: [12], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
 ];
 
 const vnoise = (() => {                             // smooth 3D value noise 0..1
@@ -99,31 +99,37 @@ function conifer(s, rng) {
   return nodes;
 }
 
-function radii(nodes, rt) {
+function radii(nodes, rt, straight) {
   const E = 2.35, r0 = 0.012, a = nodes.map(() => 0), kid = nodes.map(() => -1);
   for (let i = nodes.length; i--;) { if (!a[i]) a[i] = r0 ** E; const p = nodes[i].p; if (p >= 0) a[p] += a[i]; }
   const rb = a[0] ** (1 / E), pw = Math.log(rt / 0.008) / Math.log(rb / r0);
   nodes.forEach((n, i) => { n.r = rt * Math.pow(a[i] ** (1 / E) / rb, pw); });
   for (let i = 1; i < nodes.length; i++) { const p = nodes[i].p; if (kid[p] < 0 || nodes[kid[p]].r < nodes[i].r) kid[p] = i; }
-  for (let k = 0; k < 4; k++) { const q = nodes.map((n, i) => (n.p < 0 || kid[i] < 0 || n.y < 0.8 ? null : [n, nodes[n.p], nodes[kid[i]]])); const w = q.map((t) => t && ['x', 'y', 'z'].map((c) => t[0][c] * 0.5 + (t[1][c] + t[2][c]) * 0.25)); nodes.forEach((n, i) => { if (w[i]) [n.x, n.y, n.z] = w[i]; }); }
+  for (let k = 0; k < (straight ? 4 : 3); k++) { const q = nodes.map((n, i) => (n.p < 0 || kid[i] < 0 || n.y < 0.8 ? null : [n, nodes[n.p], nodes[kid[i]]])); const w = q.map((t) => t && ['x', 'y', 'z'].map((c) => t[0][c] * 0.5 + (t[1][c] + t[2][c]) * 0.25)); nodes.forEach((n, i) => { if (w[i]) [n.x, n.y, n.z] = w[i]; }); }
+  if (!straight) for (const n of nodes) { // limbs are never straight: they kink and bow between forks
+    const a = Math.min(1, Math.max(0, (n.y - 1.2) * 0.6)) * Math.min(1, 0.05 / n.r + 0.15), w = (k, f, o) => vnoise(n.x * f + o, n.y * f + k, n.z * f - o) - 0.5;
+    n.dx = a * (0.3 * w(3, 1.1, 7) + 0.13 * w(9, 3.1, 1)); n.dy = a * (0.22 * w(17, 1.1, 4) + 0.12 * w(23, 3.1, 8)); n.dz = a * (0.3 * w(31, 1.1, 2) + 0.13 * w(37, 3.1, 5));
+  }
+  if (!straight) for (const n of nodes) { n.x += n.dx; n.y += n.dy; n.z += n.dz; }
   return kid;
 }
 
-function wood(nodes, kid, lod, seed, low = 1.4) {
-  const pos = [], nor = [], uv = [], idx = [], done = new Uint8Array(nodes.length), minR = lod ? 0.022 : 0.0085, order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
+function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085) {
+  const pos = [], nor = [], uv = [], idx = [], done = new Uint8Array(nodes.length), order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
   const X = V3(0, 0, 0), T = V3(0, 0, 0), U = V3(0, 0, 0), W = V3(0, 0, 0), q = V3(0, 0, 0);
   for (const s0 of order) {
     let r0 = nodes[s0].r; if (r0 < minR) continue;
-    const ch = []; if (s0) { const p = nodes[nodes[s0].p]; ch.push([p.x, p.y, p.z, Math.min(r0 * 1.12, p.r)]); }
+    const ch = []; if (s0) { const p = nodes[nodes[s0].p]; ch.push([p.x, p.y, p.z, Math.min(r0 * 1.7, p.r)]); }
     for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < low) continue; if (k % skip === 0 || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r]); }
     if (s0 === 0) { const b = nodes[0], hi = ch[0]; for (const y of (lod ? [1.0, 0.3, 0.05, -0.5] : [1.25, 0.9, 0.62, 0.42, 0.26, 0.13, 0.02, -0.12, -0.5])) { if (y > low * 0.9) continue; const f = Math.max(0, y) / Math.max(low, hi[1]); ch.unshift([b.x + (hi[0] - b.x) * f, y, b.z + (hi[2] - b.z) * f, b.r]); } }
     if (ch.length < 2) continue;
-    const sides = r0 > 0.12 ? (lod ? 8 : 18) : r0 > 0.05 ? (lod ? 5 : 9) : r0 > 0.02 ? (lod ? 3 : 5) : 3, rep = Math.max(1, Math.round(6.283 * r0 / 0.8)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
+    const sides = r0 > 0.12 ? (lod ? 8 : 28) : r0 > 0.05 ? (lod ? 5 : 11) : r0 > 0.02 ? (lod ? 3 : 5) : 3, rep = Math.max(1, Math.round(6.283 * r0 / 0.8)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
     U.set(1, 0, 0);
     const P = ch.map((c, i) => {
       const a = ch[Math.max(0, i - 1)], b = ch[Math.min(ch.length - 1, i + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); U.addScaledVector(T, -U.dot(T)); if (U.lengthSq() < 1e-4) U.set(0, 0, 1).addScaledVector(T, -T.z); U.normalize(); W.crossVectors(T, U);
       const ring = []; for (let k = 0; k <= sides; k++) { const an = k / sides * 6.28319; let r = c[3];
         if (s0 === 0) { const y = Math.max(0, c[1]), fl = Math.exp(-y / (r0 * 1.5)); r *= 1 + fl * (0.42 + 0.5 * Math.pow(0.5 + 0.5 * Math.cos(an * 5 + seed + Math.sin(an * 2 + seed) * 0.9), 1.6)) + 0.05 * Math.sin(an * 3 + y * 0.9 + seed); }
+        if (c[3] > 0.05) r *= 1 + 0.2 * (vnoise(Math.cos(an) * 1.6 + seed, c[1] * 1.7, Math.sin(an) * 1.6 + s0) - 0.5) + (lod ? 0 : 0.09 * (vnoise(Math.cos(an) * 4 + seed, c[1] * 3.1, Math.sin(an) * 4 + s0) - 0.5)); // swellings and flutes
         ring.push([c[0] + (U.x * Math.cos(an) + W.x * Math.sin(an)) * r, c[1] + (U.y * Math.cos(an) + W.y * Math.sin(an)) * r, c[2] + (U.z * Math.cos(an) + W.z * Math.sin(an)) * r]); }
       return ring; });
     P.forEach((ring, i) => {
@@ -148,7 +154,7 @@ function sprays(s, nodes, kid, rng, share) {
     const sz = s.tw * (0.72 + rng() * 0.55), off = s.con ? 0 : sz * 0.9, px = p.x + (q.x - p.x) * f + (rng() - 0.5) * off, py = p.y + (q.y - p.y) * f + (rng() - 0.5) * off, pz = p.z + (q.z - p.z) * f + (rng() - 0.5) * off;
     o.set(px, (py - cy) * 0.6, pz).normalize(); const rd = () => rng() * 2 - 1;
     if (s.sp === 'weep') { d.set(rd() * 0.35, -1, rd() * 0.35).normalize(); n.set(rd(), 0, rd()); }
-    else if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : -0.05), rd()).multiplyScalar(0.55)).normalize(); /spruce/.test(s.sp) ? n.set(rd(), 0.5, rd()) : n.set(rd() * 0.9, 1, rd() * 0.9); }  // spruce shoots stand all round the branch, so the crown is closed from the side as well
+    else if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : /^(spruce|hemlock)/.test(s.sp) ? -0.55 : -0.05), rd()).multiplyScalar(0.55)).normalize(); /spruce/.test(s.sp) ? n.set(rd(), 0.5, rd()) : s.sp === 'hemlock' ? n.set(rd(), 0.8, rd()) : n.set(rd() * 0.9, 1, rd() * 0.9); }  // spruce shoots stand all round the branch, so the crown is closed from the side as well
     else { d.multiplyScalar(0.55).addScaledVector(o, 0.5).add(o.set(rd(), rd() + 0.1 - (s.droop || 0.12), rd()).multiplyScalar(0.75)).normalize(); n.set(rd(), rd() * 0.7 + 0.12, rd()); }
     n.addScaledVector(d, -n.dot(d)).normalize(); if (n.lengthSq() < 0.5) continue;
     cards.push({ x: px - d.x * sz * 0.08, y: py - d.y * sz * 0.08, z: pz - d.z * sz * 0.08, d: d.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0 });
@@ -185,10 +191,11 @@ export function cardGeometry(cards, crown, fold) {
 }
 
 export function growTree(s, i, share = 1) {
-  const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = radii(nodes, s.rt), cards = sprays(s, nodes, kid, rng, share);
+  const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = radii(nodes, s.rt, s.con), cards = sprays(s, nodes, kid, rng, share);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
-  return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, !!s.con), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+  // the last twigs are 8 mm thick: on broadleaved trees they are drawn too, or the sprays at the edge of the crown hang in the air
+  return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0085 : 0.0079), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, s.sp === 'pine'), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle
