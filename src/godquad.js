@@ -63,7 +63,8 @@ export async function prepareGodQuad(data) {
     if (!t.r || !inGQ(t.x, t.y)) continue;
     let h = 0, bd = 20; for (const o of old) { const d = (o[0] - t.x) ** 2 + (o[1] - t.y) ** 2; if (d < bd) { bd = d; h = o[2]; } }
     if (!h || tall[t.sp]) h = (tall[t.sp] || 15) * t.sy / 16;
-    data.trees.push([t.x, t.y, Math.max(0.2, h), /pine|spruce|redwood/.test(t.sp) ? 1 : 0, t.sp]);
+    if (t.h) h = t.h / 16;
+    data.trees.push([t.x, t.y, Math.max(t.h ? 0.1 : 0.2, h), /pine|spruce|redwood|weepconifer|evergreen/.test(t.sp) ? 1 : 0, t.sp]);
   }
   // the wood behind the Grotto: lidar shows one closed canopy here, too dense for single stems to be picked out. Heights [m] are lidar; stem
   // positions are spread evenly under it. Photographs show dark hemlocks closing in right behind the rock and at both ends of it (HEMLOCKS, placed by eye).

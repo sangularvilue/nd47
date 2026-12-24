@@ -145,6 +145,12 @@ add(lambda c: lace(c, elm, 120, 115)); add(lambda c: lace(c, beech + elm, 118, 1
 add(lambda c: lace(c, linden, 140, 76)); add(lambda c: lace(c, maple[:9], 215, 44))
 add(lambda c: pinnate(c, small, 26)); add(lambda c: lace(c, birch, 95, 170))
 add(pine); add(pine); add(spruce); add(spruce)
+def bluespruce(c):                                          # stiff shoots, needles all round standing well off the twig, the young ends paler
+    main = curve(C / 2, C - 6, .03, C * .84, .12); tw = [main]
+    for i in range(7): q = main[1 + int(i * 2.7)]; sd = 1 if i % 2 else -1; tw.append(curve(q[0], q[1], sd * .95, C * (.46 - .035 * i), -sd * .3))
+    for p in tw: c.twig(p, 10, 6, .5)
+    for p in tw[::-1]: needles(c, p, 52, 420, .95, 5, .58); needles(c, p, 48, 260, .7, 4, .95); needles(c, p, 46, 150, .55, 4, 1.5, int(len(p) * .6))
+keep, rng = rng, np.random.default_rng(5); cells.pop(); add(bluespruce); rng = keep
 def boxwood(c):
     for i in range(15):
         x = C / 2 + rng.normal(0, 60); c.leaf(box[rng.integers(6)], x, C - 10 - i * 34 * (i > 4), rng.normal(0, .55), rng.uniform(300, 430), rng.uniform(.7, 1), .7 + .035 * i)
