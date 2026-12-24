@@ -18,7 +18,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   // before kick-off most people are on their way in: open lines to the gates (flow.js) share the texture of the circuits
   const flow = buildFlow(data, { blocked, height: (x, y) => TER.h(x, y) + 0.01, gates: gates || [], centre, base0: routes.count, lines: quality === 'lite' ? 70 : 170, pulls: [{ x: quad[0] + 1, y: quad[1] - 38, w: 26 }, { x: quad[0] - 14, y: quad[1] - 20, w: 9 }, ...(from || [])] });
   if (flow.count) { const d = new Float32Array(routes.data.length + flow.data.length); d.set(routes.data); d.set(flow.data, routes.data.length); routes.data = d; routes.count += flow.count; }
-  const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: Math.max(total, standing.length) + 1500, level }), left = { blocked: 0, queue: 0 };
+  const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * WALKING) + 1500, level }), left = { blocked: 0, queue: 0 };
   for (const P of standing) { if (!P.set && blocked(P.x, P.y)) { left.blocked++; continue; } masses.stand(P.x, P.y, TER.h(P.x, P.y), P.h, P.act, { role: P.role, up: P.up || 0, seat: P.seat, phase: P.sync ?? null }); }
 
   // ---- queues at the open gates: lanes that start 2 m before the opening, two abreast here and there, fraying towards the end
