@@ -6,9 +6,11 @@ export class Mesh3 { // indexed quads; the hint says which way a face looks
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
   quad(a, b, c, d, hint, col = 1, uv = null, s = 1 / 2.4) {
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.hypot(nx, ny, nz) < 1e-9) { const u = [0, 1, 2].map((i) => c[i] - a[i]), v = [0, 1, 2].map((i) => d[i] - b[i]); nx = u[1] * v[2] - u[2] * v[1]; ny = u[2] * v[0] - u[0] * v[2]; nz = u[0] * v[1] - u[1] * v[0]; } // two corners in one place: the diagonals still say where it faces
+    if (Math.hypot(nx, ny, nz) < 1e-12) [nx, ny, nz] = hint.some((q) => q) ? hint : [0, 1, 0]; // nothing left of it. A normal of zero length turns into NaN in the shader, and one such pixel blackens the picture once it is blurred
     const l = Math.hypot(nx, ny, nz) || 1, f = nx * hint[0] + ny * hint[1] + nz * hint[2] < 0 ? -1 / l : 1 / l; nx *= f; ny *= f; nz *= f;
     const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d); for (let q = 0; q < 4; q++) this.n.push(nx, ny, nz);
-    if (uv) this.u.push(...uv); else for (const q of [a, b, c, d]) { if (Math.abs(ny) > 0.7) this.u.push(q[0] * s, q[2] * s); else { const h = Math.hypot(nx, nz); this.u.push((q[0] * nz - q[2] * nx) / h * s, q[1] * s); } }
+    if (uv) this.u.push(...uv); else for (const q of [a, b, c, d]) { if (Math.abs(ny) > 0.7) this.u.push(q[0] * s, q[2] * s); else { const h = Math.hypot(nx, nz) || 1; this.u.push((q[0] * nz - q[2] * nx) / h * s, q[1] * s); } }
     const cc = typeof col === 'number' ? [col, col, col] : col; for (let q = 0; q < 4; q++) this.c.push(...(Array.isArray(cc[0]) ? cc[q] : cc));
     if (f > 0) this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); else this.i.push(k, k + 2, k + 1, k, k + 3, k + 2);
   }
