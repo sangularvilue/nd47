@@ -6,11 +6,11 @@ import { obb, inPoly, mulberry, centroid } from './geo.js';
 import { makeCrowd } from './crowd.js';
 import { buildCars } from './cars.js';
 import { buildTailgates } from './tailgate.js';
-
-const TENTS = [['#1a2740', 5], ['#b08c3e', 2], ['#e6e3da', 3], ['#264d38', 2], ['#8d9196', 1]], CHAIRS = ['#1a2740', '#1a2740', '#264d38', '#5b5f64', '#7a2a2c', '#b08c3e', '#24262a'];
+import { layoutTailgates } from './tailgate/layout.js';
+import { PLACES, ANCHORS } from './extras/dressing/places.js';
 
 export function buildPeople(data, world, L, scene, kit, opts = {}) {
-  const rng = mulberry(2024), people = [], cars = [], set = { tents: [], chairs: [], tables: [], coolers: [], kettles: [], gas: [], bins: [], balls: [], flags: [], boards: [], smoke: [] }, D = opts.density ?? 1;
+  const rng = mulberry(2024), people = [], cars = [], D = opts.density ?? 1;
   const S = [L.stadium.x, L.stadium.y], Q = [423, -180], dS = (x, y) => Math.hypot(x - S[0], y - S[1]), wpick = (l) => { let v = rng() * l.reduce((s, q) => s + q[1], 0); for (const q of l) if ((v -= q[1]) <= 0) return q[0]; return l[0][0]; }, any = (l) => l[(rng() * l.length) | 0];
 
   // ---- where nobody can stand: buildings and water (coarse grid of outlines), trunks
@@ -28,7 +28,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
 
   // People who have stopped to talk: a pair stands at an angle, three or more make a loose open arc with uneven gaps, bigger parties break
   // into two conversations, and now and then somebody hangs back.
-  const stand = (x, y, h, act, role = '') => { if (!(opts.clear || []).some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !people.some((q) => q.knot === knot && Math.hypot(q.x - x, q.y - y) < 0.62)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
+  const vacant = [...(opts.clear || []), ...PLACES.filter((v) => v.keep).map((v) => [v.x, v.y, v.keep])], stand = (x, y, h, act, role = '') => { if (!vacant.some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !people.some((q) => q.knot === knot && Math.hypot(q.x - x, q.y - y) < 0.62)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
   const manner = () => { const u = rng(); return u < 0.48 ? 'listen' : u < 0.68 ? 'drink' : u < 0.93 ? 'idle' : 'phone'; };
   function group(x, y, n, { child = 0.12 } = {}) {
     knot++; if (n < 2) { const u = rng(); stand(x, y, rng() * 6.28, u < 0.4 ? 'phone' : u < 0.6 ? 'drink' : 'idle'); return; }
@@ -40,39 +40,27 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     const r0 = n === 2 ? 0.62 + rng() * 0.14 : 0.62 + n * 0.09 + rng() * 0.16, spk = (rng() * n) | 0, pts = []; let a = a0; for (let k = 0; k < n; k++) { if (k) a += arc * gaps[k] / sum; const d = r0 * (0.86 + rng() * 0.3) + (k === back ? 0.45 : 0); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); }
     pts.forEach(([px, py], k) => { const [sx, sy] = pts[spk], w = k === spk ? 0 : 0.35 + rng() * 0.45, small = k !== spk && rng() < child; stand(px, py, face(px, py, x + (sx - x) * w, y + (sy - y) * w) + (rng() - 0.5) * (k === back ? 1.1 : 0.45), k === spk ? 'talk' : k === back && rng() < 0.4 ? 'phone' : manner(), small ? 'child' : ''); });
   }
-  // a tailgate in its own frame: +u along the row, +v away from the aisle; about 7 x 5 m
-  function tailgate(cx, cy, ang, lawn) {
-    const cu = Math.cos(ang), su = Math.sin(ang), at = (u, v) => [cx + cu * u - su * v, cy + su * u + cu * v], T = any([wpick(TENTS), '#1a2740']), rough = (k) => (rng() - 0.5) * k;
-    const tent = rng() < 0.85, s = rng() < 0.5 ? 1 : -1; if (tent) { const [x, y] = at(-0.4 * s, 0); set.tents.push({ x, y, a: ang + rough(0.06), tint: T }); }
-    { const [x, y] = at(-0.4 * s, 0.85); set.tables.push({ x, y, a: ang + rough(0.1), tint: rng() < 0.5 ? '#1a2740' : '#b08c3e', k: rng(), cover: rng() < 0.62, food: true }); if (rng() < 0.35) { const [x2, y2] = at(-0.4 * s - 1.55 * s, -0.2); set.tables.push({ x: x2, y: y2, a: ang + Math.PI / 2 + rough(0.1), tint: '#e6e3da', k: rng(), cover: rng() < 0.3, food: rng() < 0.6 }); }
-      const n = 1 + (rng() * 2.2 | 0); for (let k = 0; k < n; k++) { const px = -0.4 * s + (k - (n - 1) / 2) * 0.8, [x1, y1] = at(px, 0.1 + rough(0.2)); people.push({ x: x1, y: y1, h: face(x1, y1, ...at(px, 1)), act: rng() < 0.6 ? 'grill' : 'drink', role: '' }); } }
-    { const [x, y] = at(2.55 * s, 1.35), g = rng() < 0.5; (g ? set.kettles : set.gas).push({ x, y, a: ang + (g ? rng() * 6 : 0), tint: any(['#101113', '#101113', '#5a1414', '#14263f']) }); if (rng() < 0.6) set.smoke.push({ x, y, z: g ? 0.95 : 1.05 }); const [cx1, cy1] = at(2.5 * s, 0.66); people.push({ x: cx1, y: cy1, h: face(cx1, cy1, x, y), act: 'grill', sex: rng() < 0.7 ? 'm' : 'f' }); }
-    for (let k = 0, n = 1 + (rng() * 2.5 | 0); k < n; k++) { const [x, y] = at((1.35 + k * 0.05) * s, 1.75 - k * 0.55); set.coolers.push({ x, y, a: ang + Math.PI / 2 + rough(0.3), tint: any(['#2a4a78', '#8c2020', '#2a4a78', '#3b5d49', '#55595e']) }); }
-    const n = 2 + (rng() * 4 | 0); for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) * 0.92 + rough(0.15), v = -1.55 - Math.abs(k - (n - 1) / 2) * -0.16 + rough(0.15), [x, y] = at(u, v), h = face(x, y, ...at(0, 0.6)) + rough(0.35); set.chairs.push({ x, y, a: h, s: 1.07, tint: any(CHAIRS) }); if (rng() < 0.68 * Math.max(D, 0.6)) people.push({ x: x - Math.sin(h) * 0.1, y: y + Math.cos(h) * 0.1, h, act: 'sit', up: -0.045, s: 0.98, role: '' }); }
-    if (rng() < 0.8) { const [x, y] = at((2.6 + rough(0.6)) * s, -0.9 + rough(0.6)); group(x, y, 2 + (rng() * 2.4 | 0)); }
-    if (rng() < 0.42) { const [x, y] = at(-3.1 * s, 2.0); set.flags.push({ x, y, a: 0, k: (Math.floor(rng() * 3) + 0.5) / 4 }); }
-    if (rng() < 0.4) { const [x, y] = at(-2.6 * s, 1.5); set.bins.push({ x, y, a: ang + rough(0.4), tint: any(['#4d5257', '#24435e', '#2c4a38']) }); }
-    if (rng() < 0.3) { const [x, y] = at(rough(4), -0.7 + rough(1)); set.balls.push({ x, y, z: 0.086, a: rng() * 6 }); }
-    if (lawn && rng() < 0.45) { const [x, y] = at(0, -7), dx = Math.cos(ang), dy = Math.sin(ang), W = 3.6; for (const e of [-1, 1]) { const bx = x + dx * W * e, by = y + dy * W * e, a = Math.atan2(dx * e, -dy * e); set.boards.push({ x: bx, y: by, a, tint: e > 0 ? '#1a2740' : '#b08c3e' }); for (const q of [-1, 1]) { const px = bx - dy * 0.75 * q, py = by + dx * 0.75 * q; people.push({ x: px, y: py, h: face(px, py, x, y), act: rng() < 0.4 ? 'cheer' : 'drink' }); } } }
-  }
+  // ---- the lawns the tailgates may use, then the tailgates themselves (tailgate/layout.js): what stands where, and the places people take
+  const taken = [], clear = (x, y, r) => taken.every((t) => Math.hypot(t[0] - x, t[1] - y) > r + t[2]), lawns = [];
+  for (const a of data.areas) { if (a.n !== 'Irish Green') continue; const o = obb(a.o); for (let k = 0, n = o.A / 170; k < n; k++) { const u = (rng() - 0.5) * 2 * o.hu, v = (rng() - 0.5) * 2 * o.hv, p = [o.c[0] + o.u[0] * u + o.v[0] * v, o.c[1] + o.u[1] * u + o.v[1] * v], an = Math.atan2(o.u[1], o.u[0]) + (rng() - 0.5) * 0.5 + (rng() < 0.5 ? Math.PI : 0); if (![[5, 0], [-5, 0], [0, 5], [0, -5]].every(([q, r]) => inPoly([p[0] + q, p[1] + r], a.o, a.hl || [])) || !free(...p, 4) || !clear(...p, 5.4)) continue; taken.push([...p, 5.4]); lawns.push([...p, an]); } }
+  const set = layoutTailgates(data, { stadium: S, lawns, ok: (x, y) => !inside(x, y) && !tree(x, y, 1.8) && lone(x, y, 4.5) });
+  // some of the places are taken. Others may fill them: everything is in set.anchors
+  const ACT = { grill: 'grill', serve: 'grill', eat: 'drink', drink: 'drink', talk: 'talk', listen: 'listen', cheer: 'cheer', toss: 'cheer', phone: 'phone' };
+  set.anchors.push(...ANCHORS);
+  for (const a of set.anchors) { if (rng() > a.p * Math.min(1, 0.35 + 0.65 * D) || inside(a.x, a.y)) continue; a.used = true; people.push({ x: a.x, y: a.y, h: a.h, act: a.kind === 'sit' ? 'sit' : ACT[a.act] || (rng() < 0.25 ? 'phone' : 'idle'), role: a.child ? 'child' : '', ...(a.kind === 'sit' ? { up: -0.045, s: 0.98 } : {}) }); }
 
-  // ---- parking: the bays painted by world.js (bays.js); a tailgate takes over three neighbouring ones
+  // ---- parking: the bays painted by world.js (bays.js), less the ones a tailgate has taken over
   for (const [a, bays] of lotBays(data)) {
-    const o = obb(a.o), d0 = dS(...o.c), near = d0 < 1300, next = (p, q) => q && Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.9 && p[2] * q[2] + p[3] * q[3] > 0.9;
-    const stalls = bays.filter(([x, y]) => !inside(x, y) && !tree(x, y, 1.8) && lone(x, y, 4.5));
-    for (let i = 0; i < stalls.length; i++) {
-      const [x, y, hx, hy] = stalls[i], nx = stalls[i + 1], nn = stalls[i + 2];
-      if (near && next(stalls[i], nx) && next(nx, nn) && rng() < 0.085 * (d0 < 800 ? 1.25 : 0.7)) { tailgate(nx[0], nx[1], Math.atan2(-hx, hy), false); i += 2; continue; }
+    const near = dS(...obb(a.o).c) < 1300;
+    for (const b of bays) { const [x, y, hx, hy] = b; if (set.isTaken(b) || inside(x, y) || tree(x, y, 1.8) || !lone(x, y, 4.5)) continue;
       if (rng() < (near ? 0.07 : 0.38)) continue; const n = rng() < 0.8 ? 1 : -1, u = (rng() - 0.5) * 0.24, v = (rng() - 0.5) * 0.4;
       cars.push([x - hy * u + hx * v, y + hx * u + hy * v, Math.atan2(hy * n, hx * n) + (rng() - 0.5) * 0.035, rng(), rng()]);
     }
   }
-  // ---- lawns: tailgates on the Irish Green, groups on every lawn near the stadium and thickest on the quad below the library
-  const taken = []; const clear = (x, y, r) => taken.every((t) => Math.hypot(t[0] - x, t[1] - y) > r + t[2]);
+  // ---- lawns: groups on every lawn near the stadium and thickest on the quad below the library
   for (const a of data.areas) {
     if (a.t !== 'grass' && a.t !== 'plaza') continue; const c = centroid(a.o), d = Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1]) * 0.8), o = obb(a.o); if (!o || d > 900) continue; const irish = a.n === 'Irish Green';
     const at = () => [o.c[0] + o.u[0] * (rng() - 0.5) * 2 * o.hu + o.v[0] * (rng() - 0.5) * 2 * o.hv, o.c[1] + o.u[1] * (rng() - 0.5) * 2 * o.hu + o.v[1] * (rng() - 0.5) * 2 * o.hv];
-    if (irish) for (let k = 0, n = o.A / 260; k < n; k++) { const p = at(), an = Math.atan2(o.u[1], o.u[0]) + (rng() - 0.5) * 0.5 + (rng() < 0.5 ? Math.PI : 0); if (![[5, 0], [-5, 0], [0, 5], [0, -5]].every(([q, r]) => inPoly([p[0] + q, p[1] + r], a.o, a.hl || [])) || !free(...p, 4) || !clear(...p, 5.2)) continue; taken.push([...p, 5.2]); tailgate(p[0], p[1], an, true); }
     // parties of every size with uneven room between them: the crowd thickens and thins across a lawn instead of filling it like a grid
     const paved = a.t === 'plaza', n = Math.min(360, o.A / (paved ? (d < 160 ? 20 : 70) : irish ? 60 : d < 160 ? 38 : d < 350 ? 170 : 600)) * D;
     for (let k = 0; k < n; k++) { const p = at(), busy = 0.5 + 0.28 * Math.sin(p[0] * 0.13 + 1.7 * Math.sin(p[1] * 0.071)) + 0.28 * Math.sin(p[1] * 0.17 + 1.3 * Math.sin(p[0] * 0.053) + 2); if (rng() > busy * 1.25) continue;
@@ -93,7 +81,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   // ushers by the gates
   for (const p of data.props) if (p.k === 'gate' && dS(p.x, p.y) < 260) for (const s of [-1, 1]) { const x = p.x + s * 1.6, y = p.y; if (free(x, y, 0.5)) people.push({ x, y, h: face(x, y, S[0], S[1]) + Math.PI, act: 'idle', role: 'guard' }); }
 
-  if (L.doe?.cars) { cars.push(...L.doe.cars); set.tents.push(...L.doe.tents); set.tables.push(...L.doe.tables); } // the research yard
+  if (L.doe?.cars) { cars.push(...L.doe.cars); for (const t of L.doe.tents) set.items.push({ ...t, t: 'tent', k: 0.5 }); for (const t of L.doe.tables) set.items.push({ ...t, t: 'table', k: 0.5 }, { ...t, t: 'cover', k: 0.5 }); } // the research yard
   const parked = buildCars(cars, scene, opts.cars || [], opts.carOpts), gear = buildTailgates(set, scene, opts.gear, opts);
   const crowd = kit ? makeCrowd(kit, people, scene, opts.crowd) : null, last = [1e9, 0]; const close = []; let fr = 0; walkers.forEach((P, i) => { P.id = i; });
   // steer towards a point a little ahead on the right-hand side of the walk; bodies turn at a human rate, so corners are rounded
@@ -112,5 +100,5 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     if (!cam) return;
     parked.update(cam); if (Math.hypot(cam.x - last[0], cam.z - last[1]) > 3) { last[0] = cam.x; last[1] = cam.z; gear.update(cam.x, -cam.z); } crowd?.update(dt, cam);
   }
-  return { update, count: people.length, cars: cars.length, tents: set.tents.length, crowd, set, people, edges, aim, carList: cars };
+  return { update, count: people.length, cars: cars.length, tents: set.items.reduce((s, i) => s + (i.t === 'tent'), 0), tailgates: gear, crowd, set, people, edges, aim, carList: cars };
 }
