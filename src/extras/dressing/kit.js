@@ -53,7 +53,7 @@ export function solidMaterial(surf, print, lite) {
         if (pt == ${PAT.rib}) { float k = clamp(1.3 - fwidth(vU.x) * 900.0, 0.0, 1.0); dN.x += sin(vU.x * 1150.0) * 0.26 * k; c *= 1.0 - 0.10 * k * (0.5 - 0.5 * cos(vU.x * 1150.0)); }
         { // used things: uneven fading, hand marks that dull or polish, dust on top, dirt from the ground up
           vec3 q3 = vL + vId; float a = wN(q3 * 5.3), b = wN(q3 * 23.0 + 7.0), lo = dot(c, vec3(0.3, 0.6, 0.1)), rub = a * 0.6 + b * 0.4, amt = L == 4 ? 0.3 : 0.65, up = saturate(normalize(vNormal * mat3(viewMatrix)).y);
-          c = mix(c, vec3(lo), 0.10 * a) * (1.0 + 0.26 * amt * (rub - 0.54)); c = mix(c, vec3(0.20, 0.175, 0.14), 0.12 * amt * up * smoothstep(0.35, 0.8, b * 0.5 + a * 0.5)); c = mix(c, vec3(0.115, 0.092, 0.066), 0.36 * smoothstep(0.10 + 0.09 * b, 0.0, vL.y) * (0.35 + 0.65 * a));
+          c = mix(c, vec3(lo), 0.10 * a) * (1.0 + 0.26 * amt * (rub - 0.54)); c = mix(c, vec3(0.20, 0.175, 0.14), 0.12 * amt * up * smoothstep(0.35, 0.8, b * 0.5 + a * 0.5)); c = mix(c, vec3(0.115, 0.092, 0.066), 0.36 * smoothstep(0.05 + 0.07 * b, 0.0, vL.y) * (0.35 + 0.65 * a));
           dRough = clamp(dRough + (rub - 0.48) * 0.34, 0.06, 1.0); }
         diffuseColor.rgb = c; }`)
       .replace('#include <color_fragment>', '')

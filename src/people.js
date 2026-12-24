@@ -7,6 +7,7 @@ import { makeCrowd } from './crowd.js';
 import { buildCars } from './cars.js';
 import { buildTailgates } from './tailgate.js';
 import { layoutTailgates } from './tailgate/layout.js';
+import { PLACES, ANCHORS } from './extras/dressing/places.js';
 
 export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const rng = mulberry(2024), people = [], cars = [], D = opts.density ?? 1;
@@ -27,7 +28,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
 
   // People who have stopped to talk: a pair stands at an angle, three or more make a loose open arc with uneven gaps, bigger parties break
   // into two conversations, and now and then somebody hangs back.
-  const stand = (x, y, h, act, role = '') => { if (!(opts.clear || []).some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !people.some((q) => q.knot === knot && Math.hypot(q.x - x, q.y - y) < 0.62)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
+  const vacant = [...(opts.clear || []), ...PLACES.filter((v) => v.keep).map((v) => [v.x, v.y, v.keep])], stand = (x, y, h, act, role = '') => { if (!vacant.some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !people.some((q) => q.knot === knot && Math.hypot(q.x - x, q.y - y) < 0.62)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
   const manner = () => { const u = rng(); return u < 0.48 ? 'listen' : u < 0.68 ? 'drink' : u < 0.93 ? 'idle' : 'phone'; };
   function group(x, y, n, { child = 0.12 } = {}) {
     knot++; if (n < 2) { const u = rng(); stand(x, y, rng() * 6.28, u < 0.4 ? 'phone' : u < 0.6 ? 'drink' : 'idle'); return; }
@@ -45,6 +46,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const set = layoutTailgates(data, { stadium: S, lawns, ok: (x, y) => !inside(x, y) && !tree(x, y, 1.8) && lone(x, y, 4.5) });
   // some of the places are taken. Others may fill them: everything is in set.anchors
   const ACT = { grill: 'grill', serve: 'grill', eat: 'drink', drink: 'drink', talk: 'talk', listen: 'listen', cheer: 'cheer', toss: 'cheer', phone: 'phone' };
+  set.anchors.push(...ANCHORS);
   for (const a of set.anchors) { if (rng() > a.p * Math.min(1, 0.35 + 0.65 * D) || inside(a.x, a.y)) continue; a.used = true; people.push({ x: a.x, y: a.y, h: a.h, act: a.kind === 'sit' ? 'sit' : ACT[a.act] || (rng() < 0.25 ? 'phone' : 'idle'), role: a.child ? 'child' : '', ...(a.kind === 'sit' ? { up: -0.045, s: 0.98 } : {}) }); }
 
   // ---- parking: the bays painted by world.js (bays.js), less the ones a tailgate has taken over
