@@ -22,6 +22,7 @@ const W0 = -8.0, E0 = 9.3, IN = 3.35, FOOT = 14.0, AX = 0.08, HW = 1.3, FL = 1.7
 const arc = (u) => 5.4 - u * u / 36, far = (u) => { const d = Math.abs(u - AX); return d < HW ? FOOT + FL : d > HW + FL ? FOOT : FOOT + FL - Math.sqrt(Math.max(0, FL * FL - (HW + FL - d) ** 2)); };
 const cuts = (a, b, step) => { const n = Math.ceil((b - a) / step); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
 const strips = (us, top, foot) => us.slice(1).map((v, i) => { const u = us[i]; return [P(u, foot(u)), P(v, foot(v)), P(v, top(v)), P(u, top(u))]; });
+export const FRONT_BEDS = [[1.95, 9.4], [-6.9, -1.79]].map(([a, b]) => { const us = cuts(a, b, 0.5); return [...us.map((u) => P(u, Math.max(far(u) + 0.1, 14.1))), P(b, 17.95), P(a, 17.95)]; }); // the two beds by the church doors
 // ---- the west walk: middle line, south to north ----
 const WEST = [[-22.9, -173.5], [-23.3, -170], [-22.6, -165], [-21.91, -160], [-19.42, -142], [-18.59, -136], [-17.85, -130], [-17.38, -124], [-16.385, -112], [-15.17, -97.5]], CORE = 2.05, EDGE = 0.30, TRIM = 0.18, FULL = CORE + EDGE + TRIM;
 const NODE = [P(22, 7), [-21.5, -85.8], [-20.3, -84.7], [-19.6, -81.6], [-13.6, -81.3], [-9.4, -82.3], [-7.3, -83.9], [-7, -85.9], [-5.4, -87.2], [-5.1, -90.3], [-6, -92.7], [-7.3, -94.3], [-9.1, -96.3], [-10.8, -97.5], [-12.6, -98], [-13.1, -97.5], [-17.4, -97.5], [-18.1, -95.4], [-19.2, -93.8], [-20.7, -93.1], P(22, 13)];

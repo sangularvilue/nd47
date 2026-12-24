@@ -1,15 +1,14 @@
 // Crowd renderer. Everyone is GPU-skinned from baked bone matrices in instanced draws, one per avatar and detail level, so the number of
 // people never changes the number of draw calls. Levels cross-fade with a dither; the closest (most detailed) ones are capped.
+import { attend } from './extras/facegen/attend.js';
 import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { plainRow, ROWS } from './extras/clothing/outfits.js';
+import { ACTS, PROP, SEAT, SYNC, clipFor } from './crowd/acts.js';
+import { gaze } from './crowd/gaze.js';
 
-export const ACTS = {
-  walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_03'], idle: ['idle_neutral_01', 'idle_neutral_03', 'idle_look_around_01'], talk: ['gestic_talk_relaxed_01', 'gestic_talk_neutral_01'],
-  listen: ['gestic_listen_relaxed_01', 'gestic_listen_relaxed_01', 'gestic_laugh_low'], drink: ['drink_idle', 'drink_idle', 'drink_drinking'], phone: ['cell_phone_textmessage'], sit: ['sit_chair_idle_neutral_01', 'sit_chair_idle_relaxed_01'],
-  cheer: ['cheer_01', 'cheer_02', 'claphands_01'], grill: ['work_table'],
-};
-export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 80], far = 800, farMax = 4000, farShadow = true, lod0 = true } = {}) {
+export { ACTS };
+export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 80], far = 800, farMax = 4000, farShadow = true, lod0 = true, masses = null } = {}) {
   const names = Object.keys(kit.avatars); if (!names.length) return null;
   const adults = names.filter((n) => !kit.avatars[n].child && !/Security/.test(n)), kids = names.filter((n) => kit.avatars[n].child), guards = names.filter((n) => /Security/.test(n));
   let seed = 99; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, W = kit.wardrobe, staff = plainRow(W, ROWS - 1); W.tex.needsUpdate = true;
@@ -23,26 +22,25 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     const pool = P.role === 'child' && kids.length ? kids : P.role === 'guard' && guards.length ? guards : P.sex ? adults.filter((n) => kit.avatars[n].sex === P.sex) : adults;
     let n = pool[(rnd() * pool.length) | 0]; for (let k = 0; k < 12 && (double(P, n) || (BALD.test(n) && rnd() < 0.5)); k++) n = pool[(rnd() * pool.length) | 0]; remember(P, n);
     const A = kit.avatars[n]; P.av = A; P.role ||= '';
-    let list = (ACTS[P.act] || ACTS.idle).filter((c) => A.anim.clips[c]); if (!list.length) list = ACTS.idle.filter((c) => A.anim.clips[c]);
-    const C = A.anim.clips[list[(rnd() * list.length) | 0]]; P.s ||= (A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1); P.wide = 0.95 + rnd() ** 2 * 0.17;
-    if (P.w) P.speed = P.w.speed; P.rate = C.fps * (P.speed && C.speed ? P.speed / (C.speed * P.s) : 0.92 + rnd() * 0.16); P.row = C.row; P.frames = C.frames; P.phase = rnd() * C.frames; P.clip = C;
-    if (P.w?.lead?.clip?.speed && P.speed) { // companions fall into step when one of their gaits has nearly the same cadence, so nobody's feet slide
-      const L = P.w.lead, beat = L.rate / L.frames, own = (c) => c.fps * P.speed / (c.speed * P.s) / c.frames; let b = null; for (const n of list) { const c = A.anim.clips[n], e = c.speed ? Math.abs(Math.log(own(c) / beat)) : 9; if (!b || e < b[1]) b = [c, e]; }
-      if (b[1] < 0.1) { P.clip = b[0]; P.row = b[0].row; P.frames = b[0].frames; P.rate = beat * P.frames; P.phase = (L.phase / L.frames + (rnd() - 0.5) * 0.05 + 1) % 1 * P.frames; }
-    }
+    P.s ||= P.sync != null ? 1 : A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1; P.wide = 0.95 + rnd() ** 2 * 0.17; if (P.seat) P.up = Math.max(0, P.seat - SEAT * P.s);
+    if (P.w) P.speed = P.w.speed; const C = A.anim.clips[clipFor(A.anim.clips, P.act, P.speed, P.s, rnd())];
+    P.rate = C.fps * (P.speed && C.speed ? P.speed / (C.speed * P.s) : SYNC.has(P.act) ? 1 : 0.92 + rnd() * 0.16); P.row = C.row; P.frames = C.frames; P.phase = (P.sync ?? rnd()) * C.frames; P.clip = C;
     const guard = P.role === 'guard', r = rnd() * (BALD.test(n) ? 0.6 : 1), nohat = /_1[78]$|_04$|Delivery|Wood/.test(n) || guard;
-    P.hat = nohat ? 0 : r < (A.sex === 'f' ? 0.14 : 0.36) ? 1 : r < (A.sex === 'f' ? 0.26 : 0.46) ? 2 : 0; P.prop = P.act === 'phone' ? 3 : P.act === 'drink' ? 4 : 0;
-    P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.lod = -1; P.old = -1; P.fade = 1;
+    P.hat = nohat ? 0 : r < (A.sex === 'f' ? 0.14 : 0.36) ? 1 : r < (A.sex === 'f' ? 0.26 : 0.46) ? 2 : 0; P.prop = PROP[P.act] || 0;
+    P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.face = P.face ?? (guard ? 0 : kit.gen?.pick(n, P.x * 3.1 + P.y * 7.7) ?? 0); if (P.face) P.tone = 0.93 + (P.tone - 0.84) * 0.45; P.lod = -1; P.old = -1; P.fade = 1;
   }
 
+  { const at = new Map(), k = (x, y) => Math.floor(x / 4) + ',' + Math.floor(y / 4); for (const P of people) { P.eye = P.s * (P.av.child ? 1.1 : 1.62); const c = k(P.x, P.y); if (!at.has(c)) at.set(c, []); at.get(c).push(P); }
+    for (const P of people) { const l = []; for (let i = -4; i < 5; i += 4) for (let j = -4; j < 5; j += 4) l.push(...(at.get(k(P.x + i, P.y + j)) || [])); P.gaze = gaze(P, l.filter((o) => o !== P && !o.w === !P.w), rnd()); } }
+
   // ---- buffers: capacity follows how many people wear each avatar
-  const wearing = new Map(); for (const P of people) wearing.set(P.av, (wearing.get(P.av) || 0) + 1);
+  const wearing = new Map(); if (masses) for (const A of Object.values(kit.avatars)) wearing.set(A, Math.ceil(masses.level.most / names.length * 4)); for (const P of people) wearing.set(P.av, (wearing.get(P.av) || 0) + 1);
   const all = []; const sets = new Map();
   for (const [A, n] of wearing) {
     const L = A.lods.map((ix, l) => {
       const size = Math.min(n, l === 0 ? cap[0] + 6 : l === 1 ? cap[1] : l === 2 ? 420 : farMax), g = new THREE.InstancedBufferGeometry(); for (const k in A.attrs) g.setAttribute(k, A.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const mk = (T, k, norm) => { const a = new THREE.InstancedBufferAttribute(new T(size * 4), 4, norm); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-      const b = { size, n: 0, iA: mk(Float32Array, 'iA'), iB: mk(Float32Array, 'iB'), iLook: mk(Uint8Array, 'iLook', false) }, low = l > 1;
+      const b = { size, n: 0, iA: mk(Float32Array, 'iA'), iB: mk(Float32Array, 'iB'), iC: mk(Float32Array, 'iC'), iLook: mk(Uint8Array, 'iLook', false) }, low = l > 1;
       const m = b.m = new THREE.InstancedMesh(g, low ? A.far : A.near, size); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = low ? A.depthFar : A.depth; m.castShadow = l < 3 || farShadow; m.receiveShadow = l < 3; m.frustumCulled = false; m.count = 0; m.visible = false; m.matrixAutoUpdate = false; m.userData.instances = {}; scene.add(m); all.push(b); return b;
     }); sets.set(A, L); for (const b of L) b.m.userData.instances.shadowIndex = L[L.length - 1].m.geometry.index; // src/instances.js: distant cascades
   }
@@ -56,16 +54,16 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   let T = 1e9, R2 = far * far; const near = [], vis = [], moving = [], fading = [];
   function put(P, l, fade) {
     const b = sets.get(P.av)[l]; if (b.n >= b.size) return null; const i = b.n++; place(P).toArray(b.m.instanceMatrix.array, i * 16);
-    let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone;
-    a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; return [b, i];
+    let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone; a = b.iC.array; for (let j = 0; j < 4; j++) a[o + j] = P.gaze ? P.gaze[j] : 0;
+    a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) | (P.att || 0) << 4; return [b, i];
   }
   let ox = 1e9, oy = 0;
-  function rebuild(cx, cy) {
+  function rebuild(cx, cy, high = 0) {
     const cut = Math.hypot(cx - ox, cy - oy) > 12; ox = cx; oy = cy; // a jump (spawn, map) needs no cross-fade
     near.length = vis.length = moving.length = fading.length = 0;
-    for (const P of people) { const dx = P.x - cx, dy = P.y - cy; P.d2 = dx * dx + dy * dy; if (P.d2 < R2) vis.push(P); else P.lod = -1; if (P.d2 < lod[1] * lod[1] * 1.3) near.push(P); }
+    for (const l of masses ? [people, masses.near(cx, cy, high)] : [people]) for (const P of l) { const dx = P.x - cx, dy = P.y - cy; P.d2 = dx * dx + dy * dy; if (P.d2 < R2) vis.push(P); else P.lod = -1; if (P.d2 < lod[1] * lod[1] * 1.3) near.push(P); }
     if (vis.length > farMax) R2 *= 0.9; else if (vis.length < farMax * 0.8 && R2 < far * far) R2 *= 1.08;
-    near.sort((a, b) => a.d2 - b.d2); near.forEach((P, i) => { P.rank = i; });
+    near.sort((a, b) => a.d2 - b.d2); near.forEach((P, i) => { P.rank = i; }); attend(near);
     for (const b of all) b.n = 0;
     let bn = 0;
     for (const P of vis) {
@@ -76,13 +74,13 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
       if (P.w && P.slot) moving.push(P); if (P.fade < 1) fading.push(P);
       if (d < 45 && bn < blobN && !P.up) { s3.set(0.95 * P.s, 1, 0.8 * P.s); blob.setMatrixAt(bn++, m4.compose(p3.set(P.x, P.gy + 0.035, -P.y), q.setFromAxisAngle(up, P.h), s3)); }
     }
-    for (const b of all) { b.m.count = b.n; b.m.visible = b.n > 0; if (!b.n) continue; for (const a of [b.m.instanceMatrix, b.iA, b.iB, b.iLook]) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; } }
+    for (const b of all) { b.m.count = b.n; b.m.visible = b.n > 0; if (!b.n) continue; for (const a of [b.m.instanceMatrix, b.iA, b.iB, b.iC, b.iLook]) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; } }
     blob.count = bn; blob.instanceMatrix.needsUpdate = true;
   }
-  function update(dt, cam) {
-    kit.uT.value = (kit.uT.value + dt) % 7200; T += dt;
-    if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z); return; }
-    for (const P of moving) { if (P.lod < 3) P.gy = P.z ?? TER.h(P.x, P.y); place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
+  function update(dt, cam, me) {
+    kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; masses?.step(dt, cam.x, -cam.z, me);
+    if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z, masses ? Math.max(0, cam.y - TER.h(cam.x, -cam.z) - 2) : 0); return; }
+    for (const P of moving) { if (P.retimed) { P.retimed = false; for (const s of [P.slot, P.slot2]) if (s) { const a = s[0].iA; a.array[s[1] * 4 + 2] = P.rate; a.array[s[1] * 4 + 3] = P.phase; a.needsUpdate = true; } } if (P.lod < 3) P.gy = P.z ?? TER.h(P.x, P.y); place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
     for (let i = fading.length; i--;) { const P = fading[i]; P.fade = Math.min(1, P.fade + dt / 0.3); if (P.slot) { P.slot[0].iB.array[P.slot[1] * 4 + 2] = Math.max(0.001, P.fade); P.slot[0].dirtyB = true; } if (P.slot2) { P.slot2[0].iB.array[P.slot2[1] * 4 + 2] = -Math.max(0.001, P.fade); P.slot2[0].dirtyB = true; } if (P.fade >= 1) fading.splice(i, 1); }
     for (const b of all) { if (b.dirty) { b.dirty = false; b.m.instanceMatrix.needsUpdate = true; } if (b.dirtyB) { b.dirtyB = false; b.iB.needsUpdate = true; } }
   }

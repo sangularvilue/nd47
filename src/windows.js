@@ -122,7 +122,7 @@ export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = nul
   const kinds = [0, 7, 8, 9], kits = {}, N = cells.length;
   const stoneM = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) }), true), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
   for (const k of kinds) {
-    const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
+    const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.userData.instances = {}; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
     im[1].instanceMatrix = im[2].instanceMatrix = im[0].instanceMatrix; kits[k] = im;
   }
   const far = mid > radius ? new MidWindows(kinds, kits, scene, { rect: openRect, cell: CELL, budget, stoneM }) : null, rest = [];

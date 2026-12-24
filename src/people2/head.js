@@ -3,14 +3,15 @@
 import * as THREE from 'three';
 import { patch } from '../materials.js';
 import { peopleShader, depthMaterial } from '../avatars.js';
-import { crowdPatch } from '../extras/faces.js';
+import { crowdPatch, faceDepth } from '../extras/faces.js';
 
 // A: an avatar of loadKit() after enhancePeople(); P: a body of loadPerson(); hat: tuck the hair under it
-export function makeHead(A, P, hat) {
+// bare: without its own hair cards (another style is worn, people2/extras.js)
+export function makeHead(A, P, hat, bare = false) {
   const H = P.H.head, s = H.scale, [tx, ty, tz] = H.shift, k = A.attrs.aK.array, src = A.attrs.position.array, pos = new Float32Array(src), c = A.u.uSkC.value, r = A.u.uSkR.value;
   // below the collar nothing shows: drop it, so it cannot come through the cloth
   const inTail = (i) => hat && H.tail && src[i * 3 + 1] > c.y + r.y * 0.6 && Math.hypot((src[i * 3] - c.x) / r.x, (src[i * 3 + 1] - c.y) / r.y, Math.max(0, src[i * 3 + 2] - c.z) / r.z) > H.tail[2];
-  const low = H.cut, lod = A.lods[0], ix = []; for (let i = 0; i < lod.length; i += 3) { const a = lod[i], b = lod[i + 1], d = lod[i + 2]; if (k[a * 4] < 1 || k[a * 4] > 2 || Math.max(src[a * 3 + 2], src[b * 3 + 2], src[d * 3 + 2]) < low && k[a * 4] === 1) continue; if (k[a * 4] === 1 && (inTail(a) !== inTail(b) || inTail(b) !== inTail(d))) continue; ix.push(a, b, d); }
+  const low = H.cut, lod = A.lods[0], ix = []; for (let i = 0; i < lod.length; i += 3) { const a = lod[i], b = lod[i + 1], d = lod[i + 2]; if (k[a * 4] < 1 || k[a * 4] > (bare ? 1 : 2) || Math.max(src[a * 3 + 2], src[b * 3 + 2], src[d * 3 + 2]) < low && k[a * 4] === 1) continue; if (k[a * 4] === 1 && (inTail(a) !== inTail(b) || inTail(b) !== inTail(d))) continue; ix.push(a, b, d); }
   if (hat) tuck(pos, c, r, H.rim, H.tail);
   const g = new THREE.InstancedBufferGeometry(); for (const n in A.attrs) g.setAttribute(n, A.attrs[n]); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(ix);
   // our bone matrices (y up) times where the head sits in our rest pose (z up in the head's own file)
@@ -24,8 +25,8 @@ export function makeHead(A, P, hat) {
   patch(m, 'neck', (sh) => { sh.uniforms.uNeck = uN; sh.uniforms.uEyeY = uE; const at = '#include <lights_fragment_end>'; if (!sh.fragmentShader.includes(at)) console.warn('people2: no hook for the neck'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', () => '#include <common>\nuniform vec4 uNeck; uniform float uEyeY;')
     .replace(at, () => at + '\n{ float cz = mix(uNeck.x, uNeck.y, smoothstep(uEyeY - 0.03, uEyeY + 0.11, vCp.y)), nk = smoothstep(cz - 0.035, cz + 0.045, vCp.z), ht = 1.0 - smoothstep(-0.035, 0.0, vCp.z - (uNeck.z - uNeck.w * clamp(vCp.y - uEyeY, -0.06, 0.2))); vec3 k = pow(vec3(mix(0.12, 1.0, nk) * mix(0.45, 1.0, ht)), vec3(0.8, 1.0, 1.05)); reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k; reflectedLight.directDiffuse *= mix(0.35, 1.0, nk); }'); });
   // hands take the colour of the face
-  P.u.uHand.value.set(...A.face.uSkin.value.toArray().map((v, i) => v / H.hand[i])); P.u.uSkinG.value = A.face.uSkin.value.y; P.u.uRed.value = Math.pow(Math.min(1, 2 * A.face.uSkin.value.y / A.face.uSkin.value.x), 0.8);
-  return { g, mat: m, depth: depthMaterial(u, false), tris: ix.length / 3 };
+  const sk = P.look?.skin || A.face.uSkin.value.toArray(); P.u.uHand.value.set(...sk.map((v, i) => v / H.hand[i])); P.u.uSkinG.value = sk[1]; P.u.uRed.value = Math.pow(Math.min(1, 2 * sk[1] / sk[0]), 0.8);
+  return { g, mat: m, depth: faceDepth(depthMaterial(u, false), A.face), tris: ix.length / 3 };
 }
 // hair above the rim goes inside the skull; a pony tail slides down to come out below the rim
 function tuck(pos, c, r, rim, tail) {

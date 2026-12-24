@@ -9,6 +9,20 @@ const COL = [[0.013, 0.025, 0.066, 36], [0.02, 0.045, 0.12, 12], [0.022, 0.10, 0
 const WHO = [0, 1, 2, 3, 4, 5, 7]; // the sixth look has a headscarf: present, not one in eight
 const TOT = COL.reduce((s, c) => s + c[3], 0);
 
+// The stands live: every half minute a cheer starts on one side and runs round the bowl both ways, people get up as it reaches them and clap when it has
+// passed; in between small patches of a section clap along. The same sum in the shader (far) and in poseAt() (near), so nobody changes at the border.
+const LIVE = `
+  float fanPose(vec3 b, float pose, float ph, float t) {
+    float h = fract(ph * 7.31 + b.x * .37), th = atan(b.z - 509., b.x - 438.), n = floor(t / 27.), a = n * 2.4, w = t - n * 27. - 2.6 * (1. - cos(th - a)) - h * 1.1;
+    float up = smoothstep(0., 1.2, w) * (1. - smoothstep(4., 8., w)) * (.62 + .3 * sin(n * 1.7)), after = smoothstep(4., 6., w) * (1. - smoothstep(9., 13., w)), patch_ = step(.86, sin(th * 11. + floor(t / 5. + h) * 2.3) * sin(b.y * .45 + floor(t / 5. + h) * 1.7));
+    if (up > h) return h < .55 * up ? 3. : max(pose, 2.); if (after * .5 > h) return 1.; if (patch_ > .5 && h < .55) return pose > 1.5 ? 3. : 1.;
+    if (pose < .5) return step(.965, sin(t * .31 + ph * 18.85 + b.x * .05)); if (pose > 1.5 && pose < 2.5) return pose + step(.95, sin(t * .4 + ph * 31.4)); return pose; }`;
+const fr = (v) => v - Math.floor(v), ss = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+export function poseAt(p, t) {
+  const h = fr(p.ph * 7.31 + p.x * 0.37), th = Math.atan2(p.z - 509, p.x - 438), n = Math.floor(t / 27), w = t - n * 27 - 2.6 * (1 - Math.cos(th - n * 2.4)) - h * 1.1, k = Math.floor(t / 5 + h);
+  const up = ss(0, 1.2, w) * (1 - ss(4, 8, w)) * (0.62 + 0.3 * Math.sin(n * 1.7)), after = ss(4, 6, w) * (1 - ss(9, 13, w)); if (up > h) return h < 0.55 * up ? 3 : Math.max(p.pose, 2); if (after * 0.5 > h) return 1; if (Math.sin(th * 11 + k * 2.3) * Math.sin(p.y * 0.45 + k * 1.7) >= 0.86 && h < 0.55) return p.pose > 1.5 ? 3 : 1;
+  if (p.pose < 0.5) return Math.sin(t * 0.31 + p.ph * 18.85 + p.x * 0.05) >= 0.965 ? 1 : 0; if (p.pose === 2) return Math.sin(t * 0.4 + p.ph * 31.4) >= 0.95 ? 3 : 2; return p.pose;
+}
 const TINT = `
   vec3 dress(vec3 c, float mask, vec4 tint, float gain) { float l = dot(c, vec3(.3, .6, .1)); vec3 d = tint.rgb * clamp(.45 + .55 * l / max(gain, .02), .35, 1.7); return mix(c, d, mask * tint.a); }`;
 
@@ -26,17 +40,17 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1 }) {
     P.push({ x: q[0] + (rnd() - 0.5) * 0.1, y: q[1], z: q[2] + (rnd() - 0.5) * 0.1, yaw: q[3] + (rnd() - 0.5) * 0.5, a: rnd() < 0.985 ? WHO[(rnd() * 7) | 0] : 6, pose, ph: rnd(), sc: 0.93 + rnd() * 0.13, tint: [C[0] * v, C[1] * v, C[2] * v, own], t }); }
   // ---- impostors, eight sectors
   const U = { uNearP: { value: new THREE.Vector3(1e9, 0, 0) }, uNearR: { value: 0 }, uNrm: { value: nrm }, uGain: { value: J.gain }, uTime: G.time };
-  const imp = new THREE.MeshStandardMaterial({ map: col, roughness: 0.9, envMapIntensity: 0.55, side: THREE.DoubleSide });
+  const imp = new THREE.MeshStandardMaterial({ map: col, roughness: 0.9, envMapIntensity: 0.8, side: THREE.DoubleSide });
   imp.defines = { ...imp.defines, USE_UV: '' };
   patch(imp, 'fanImp', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 iA; attribute vec4 iB; attribute vec4 iC; uniform vec3 uNearP; uniform float uNearR, uTime; uniform float uGain[8];
-      varying vec4 vTint; varying vec3 vR, vU, vD; varying vec2 vCell; varying float vH, vGain;`)
+      varying vec4 vTint; varying vec3 vR, vU, vD; varying vec2 vCell; varying float vH, vGain;${LIVE}`)
       .replace('#include <begin_vertex>', `
         float ph = iB.z * 6.2832; vec3 base = iA.xyz, d = cameraPosition - base - vec3(0., .9, 0.); if (isOrthographic) d = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float dl = length(d); d /= dl;
         float cy = cos(iA.w), sy = sin(iA.w), az = atan(d.x * cy - d.z * sy, -(d.x * sy + d.z * cy)), yi = mod(floor(az / .7853982 + .5), 8.), el = step(.34, d.y);
-        float pose = iB.y; if (pose < .5) pose = step(.965, sin(uTime * .31 + ph * 3. + iA.x * .05)); else if (pose > 1.5 && pose < 2.5) pose += step(.95, sin(uTime * .4 + ph * 5.)); // now and then someone claps or throws their arms up
+        float pose = fanPose(base, iB.y, iB.z, uTime);
         float cell = iB.x * 64. + pose * 16. + el * 8. + yi; vCell = vec2(mod(cell, 32.), floor(cell / 32.));
         vec3 dh = normalize(vec3(d.x, 0., d.z)); vR = vec3(dh.z, 0., -dh.x); vD = el > .5 ? normalize(dh + vec3(0., .877, 0.)) : dh; vU = cross(vD, vR);
         float big = uNearR > 0. && distance(base + vec3(0., .9, 0.), uNearP) < uNearR ? 0. : iB.w, hgt = position.y + .5;
@@ -51,8 +65,10 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1 }) {
         vec2 cu = clamp(vUv, .012, .988), px = cu * vec2(64., 128.), gx = dFdx(vUv) * vec2(1. / 32., 1. / 16.), gy = dFdy(vUv) * vec2(1. / 32., 1. / 16.), at = (vCell + vec2(cu.x, 1. - cu.y)) / vec2(32., 16.); gx.y = -gx.y; gy.y = -gy.y;
         float lod = max(0., .5 * log2(max(dot(gx, gx), dot(gy, gy)) * 2048. * 2048.)), lk = exp2(min(0., 3.2 - lod)); // stop the mip chain before cells run into each other
         vec4 tc = textureGrad(map, at, gx * lk, gy * lk); if (tc.a * (1. + .22 * min(lod, 3.5)) < .5) discard;
-        vec3 nt = textureGrad(uNrm, at, gx * lk, gy * lk).rgb; diffuseColor.rgb = dress(tc.rgb, smoothstep(.3, .6, nt.b), vTint, vGain) * mix(.42, 1., smoothstep(.12, .52, vH));`)
-      .replace('#include <normal_fragment_maps>', 'vec2 nn = nt.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(vR * nn.x + vU * nn.y + vD * sqrt(max(.05, 1. - dot(nn, nn))), 0.)).xyz);');
+        float far = smoothstep(.9, 3.6, lod); vec3 nt = textureGrad(uNrm, at, gx * lk, gy * lk).rgb; diffuseColor.rgb = dress(tc.rgb, smoothstep(.3, .6, nt.b), vTint, vGain) * mix(mix(.42, .7, far), 1., smoothstep(.12, .52, vH));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.180, .162, .146), .62 * far); // a few pixels hold clothes, skin, hair and the gaps between: what is left is mostly their mean`)
+      .replace('#include <normal_fragment_maps>', 'vec2 nn = (nt.xy * 2. - 1.) * (1. - .7 * far); normal = normalize((viewMatrix * vec4(vR * nn.x + vU * nn.y + vD * sqrt(max(.05, 1. - dot(nn, nn))), 0.)).xyz);')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= 1. + 1.2 * far;') // seen from afar the upturned heads, shoulders and laps take the whole sky, which one upright card does not;
   });
   const group = new THREE.Group(); group.name = 'stadium-crowd';
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -88,11 +104,11 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1 }) {
     });
     const cell = 6, grid = new Map(), key = (x, z) => Math.floor(x / cell) * 4096 + Math.floor(z / cell); for (const p of P) { const k = key(p.x, p.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
     const last = new THREE.Vector3(1e9, 0, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), T = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), list = [];
-    near = (cam) => {
-      if (last.distanceToSquared(cam) < 0.8) return; last.copy(cam); list.length = 0;
+    let then = -1; near = (cam) => {
+      const now = G.time.value; if (last.distanceToSquared(cam) < 0.8 && Math.abs(now - then) < 0.2) return; last.copy(cam); then = now; list.length = 0;
       for (let x = cam.x - R; x < cam.x + R + cell; x += cell) for (let z = cam.z - R; z < cam.z + R + cell; z += cell) { const g = grid.get(key(x, z)); if (g) for (const p of g) { p.d = Math.hypot(p.x - cam.x, p.y + 0.9 - cam.y, p.z - cam.z); if (p.d < R) list.push(p); } }
       list.sort((a, b) => a.d - b.d); for (const m of pool) m.count = 0; let r = R, i = 0;
-      for (; i < list.length; i++) { const p = list[i], lod = i < HI ? 0 : 1; if (i >= HI + LO) break; let m = pool[lod * 32 + p.a * 4 + p.pose]; if (m.count >= m.instanceMatrix.count) { if (lod) break; m = pool[32 + p.a * 4 + p.pose]; if (m.count >= m.instanceMatrix.count) break; }
+      for (; i < list.length; i++) { const p = list[i], lod = i < HI ? 0 : 1, pose = poseAt(p, now); if (i >= HI + LO) break; let m = pool[lod * 32 + p.a * 4 + pose]; if (m.count >= m.instanceMatrix.count) { if (lod) break; m = pool[32 + p.a * 4 + pose]; if (m.count >= m.instanceMatrix.count) break; }
         const k = m.count++; M.compose(T.set(p.x, p.y, p.z), Q.setFromAxisAngle(Y, p.yaw), S.setScalar(p.sc)); m.setMatrixAt(k, M); m.geometry.attributes.iTint.array.set(p.tint, k * 4); const f = m.geometry.attributes.iPh.array; f[k * 2] = p.ph; f[k * 2 + 1] = p.a; }
       if (i < list.length) r = list[i].d;
       for (const m of pool) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.iTint.needsUpdate = true; m.geometry.attributes.iPh.needsUpdate = true; } }
