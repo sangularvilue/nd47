@@ -8,7 +8,7 @@ export function dropLocks(A, eye) { // islands of hair that start below the ears
     const up = new Map(), f = (x) => { while (up.get(x) !== x) x = up.get(x); return x; }, box = new Map(), out = [];
     for (let t = 0; t < L.length; t += 3) if (K[L[t] * 4] === 2) { const q = [key(L[t]), key(L[t + 1]), key(L[t + 2])]; for (const v of q) if (!up.has(v)) up.set(v, v); up.set(f(q[0]), f(q[1])); up.set(f(q[1]), f(q[2])); }
     for (const v of up.keys()) { const r = f(v), z = +v.split(',')[2] / 1000 - eye[2], b = box.get(r); if (!b) box.set(r, [z, z]); else { b[0] = Math.min(b[0], z); b[1] = Math.max(b[1], z); } }
-    for (let t = 0; t < L.length; t += 3) { if (K[L[t] * 4] === 2) { const [lo, hi] = box.get(f(key(L[t]))); if (hi < 0.045 && lo < -0.045 && lo > -0.2) continue; const m = (a) => (P[L[t] * 3 + a] + P[L[t + 1] * 3 + a] + P[L[t + 2] * 3 + a]) / 3 - (a ? eye[a] : 0); if (/05$/.test(A.name || '') && Math.abs(m(0)) < 0.062 && m(1) < 0.022 && m(2) < 0.048 && Math.hypot(Math.abs(m(0)) - eye[0], m(1), m(2)) > 0.026) continue; /* a forelock that ends as a thorn in the brow */ } out.push(L[t], L[t + 1], L[t + 2]); }
+    for (let t = 0; t < L.length; t += 3) { if (K[L[t] * 4] === 2) { const [lo, hi] = box.get(f(key(L[t]))); if (hi < 0.045 && lo < -0.045 && lo > -0.2) continue; if (/05$/.test(A.name || '') && [0, 1, 2].some((c) => { const v = L[t + c] * 3; return Math.abs(P[v]) < 0.047 && P[v + 1] - eye[1] < -0.024 && P[v + 2] - eye[2] < 0.045; })) continue; /* a forelock that ends as a thorn in the brow */ } out.push(L[t], L[t + 1], L[t + 2]); }
     return out.length === L.length ? L : new L.constructor(out);
   });
 }

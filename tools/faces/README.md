@@ -21,3 +21,13 @@ Faces are thrown away and drawn again when skin folds through itself, an eye tou
 Data (needed only to rebuild the basis): `python basis.py ICT-FaceKit-master/FaceXModel assets WORK` and `python skins.py SRC assets`.
 Shapes: ICT-FaceKit light model (c) 2020 USC Institute for Creative Technologies, MIT, statistics of many scans; library faces, skins and meshes: Microsoft Rocketbox, MIT.
 No face is fitted to, named for or meant to resemble anybody, and no photograph goes in.
+
+## Looking at every face
+
+`dev`-style test page: open the faces stage with `&audit` (`src/extras/facegen/audit.js`). `__audit.shot(id, yaw, distance, shade, fov)` shows one person with the crowd's own material, light and exposure;
+`id` may also be the name of an avatar (its own face). The rule for keeping a face: nobody a stranger would stare at.
+
+The set in `faces.bin` (164): `--count 170 --seed 31` and `--count 60 --seed 77 --sex f --mix 28,24,20,16,12`, 66 of them removed by eye. Do not add faces without looking at them in sun and in shade.
+
+What the generator refuses by itself: any slider beyond `LIMIT()` (1.1 to 1.5 standard deviations), eyes or mouth more than about 1 mm uneven, folded or creased skin, an eye through its lid,
+skin that stays dark round eyes and nose (`shade` in skins.json, measured by skins.py), skin too dark to show eyes and mouth in open shade. Women never get skins of men; painted beards exist only on avatars that have one.
