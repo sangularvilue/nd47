@@ -7,9 +7,18 @@ import { makeMasses, LEVELS } from '../src/crowd/masses.js';
 import { makeBlocked, buildCircuits, random } from '../src/crowd/routes.js';
 import { party } from '../src/crowd/party.js';
 import { finalize } from '../src/materials.js';
+import { buildPeople } from '../src/people.js';
+import { loadCars } from '../src/cars.js';
+import { loadTailgates } from '../src/tailgate.js';
 export async function build({ scene, data, TER, renderer, sunDir, extras, camera, q }) {
   const real = window.fetch, abs = (p) => (typeof p === 'string' && p.startsWith('assets/') ? '../' + p : p); window.fetch = (p, o) => real(abs(p), o); THREE.DefaultLoadingManager.setURLModifier(abs);
   const kit = await loadKit(null, {}); await enhancePeople(kit, { sunDir, lite: false }); const N = +q.get('crowd') || 10000, quality = q.get('q') || 'ultra', rnd = random(11), S = [438, -509], Q = [423, -180];
+  if (q.has('people')) { // the campus placement itself (src/people.js + src/crowd/campus.js), with cars and tailgates but without buildings
+    const [cars, gear] = await Promise.all([loadCars(false).catch((e) => { console.warn('cars', e); return []; }), loadTailgates(false).catch((e) => { console.warn('gear', e); return null; })]);
+    const P = buildPeople(data, { waterPolys: [] }, { stadium: { x: S[0], y: S[1] } }, scene, kit, { keep: [], cars, gear, quality, masses: quality, total: N, near: [11, 30, 55], density: 1, carOpts: { lod: [26, 85], cap: 70 }, crowd: { lod: [11, 30, 85], cap: [16, 80] } });
+    P.finish({ renderer, sunDir, TER, colliders: P.set.colliders, gates: [['N', 436, -375, 0, 1]] }); finalize(scene, null); extras.live.push({ name: 'crowd', update(dt, cam, p) { P.update(dt, cam, p); } });
+    return { people: P, masses: P.masses, crowd: P.crowd, kit, report: () => ({ people: P.count, walking: P.masses.walking, left: P.filled.left, took: P.took, near: P.masses.live.size, reach: +P.masses.reach.toFixed(1), levels: P.crowd.counts(), anchors: P.set.anchors.length, bytes: P.masses.bytes(), nan: [...P.around].filter((o) => !(o.x > -1e5 && o.y > -1e5)).length }) };
+  }
   const water = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'), blocked = makeBlocked({ rings: [...data.buildings, ...water.map((w) => ({ ...w, m: 0.8 }))], posts: data.trees.map((t) => ({ x: t[0], y: t[1], r: 0.45 })) }), D = (x, y) => Math.min(Math.hypot(x - S[0], y - S[1]), Math.hypot(x - Q[0], y - Q[1]) + 60);
   const t0 = performance.now(), routes = buildCircuits(data, { blocked, height: (x, y) => TER.h(x, y) + 0.01, layers: [{ within: (x, y) => D(x, y) < 380 }, { within: (x, y) => D(x, y) < 900 }, { within: (x, y) => x > -1900 && x < 1100 && y > -1150 && y < 1000 }] }), t1 = performance.now();
   const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: N + 8, level: { ...LEVELS[quality], ...(q.has('reach') ? { reach: +q.get('reach') } : {}) } }); renderer.getContext().finish(); const t2 = performance.now(), share = [0.5, 0.35, 0.15];
