@@ -34,7 +34,7 @@ export function makeFace(P, { V, eyes, maps, iris = { color: [0.16, 0.075, 0.03]
       d.copy(o).multiplyScalar(l.up ? 0.9 : 0.75); d.x += s * l.sway * 0.55; d.y += l.up ? -0.32 : -0.55; d.normalize(); const st = l.len / SEG; for (let q = 0; q <= SEG; q++) { const w = (l.up ? 0.00009 : 0.00005) * (1 - q / SEG) + 0.00001; W.copy(tan).multiplyScalar(w); for (const g of [-1, 1]) { lp[v] = p.x + W.x * g; lp[v + 1] = p.y + W.y * g; lp[v + 2] = p.z + W.z * g; lt[v] = tan.x * g; lt[v + 1] = tan.y * g; lt[v + 2] = tan.z * g; ln[v] = o.x; ln[v + 1] = o.y * 0.6 + 0.4; ln[v + 2] = o.z; v += 3; } p.addScaledVector(d, st); d.y += (l.up ? 0.36 + l.lift * 0.5 : 0.10); d.normalize(); } }
     lg.attributes.aT.needsUpdate = lg.attributes.position.needsUpdate = lg.attributes.normal.needsUpdate = true;
   }
-  root.add(group); const api = { group: root, head: group, iris, rig, mesh, balls, lashes, geo, shared, controls: rig.w, maps, cost: 0,
+  root.add(group); const api = { group: root, head: group, r2g, iris, rig, mesh, balls, lashes, geo, shared, controls: rig.w, maps, cost: 0,
     set(name, v) { if (name in rig.w) rig.w[name] = v; else if (name + 'Left' in rig.w) rig.w[name + 'Left'] = rig.w[name + 'Right'] = v; else throw new Error('no control ' + name); return api; }, reset() { for (const k in rig.w) rig.w[k] = 0; rig.shut = rig.bite = 0; rig.head = [0, 0, 0]; return api; },
     express(name, k = 1) { const e = EXPRESSIONS[name]; for (const c in e) rig.w[c] = Math.max(rig.w[c], e[c] * k); return api; },
     say(s) { for (const k in s.c) rig.w[k] = s.c[k]; rig.shut = s.shut; rig.bite = s.teeth; rig.head = [s.head.pitch, s.head.yaw, s.head.roll]; return api; }, // one moment of makeSpeech(...).at(t)
