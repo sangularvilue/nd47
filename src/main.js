@@ -251,7 +251,7 @@ async function init() {
   scene.add(agent);
   status('Compiling shaders…'); await tick();
   finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps }); perfT = T;
-  if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
+  if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, film: FILM, groundY: TER.h(25, -300) });
   await renderer.compileAsync(scene, camera);
   // spawn on the main quad south of the Dome, facing it

@@ -6,6 +6,7 @@ import { MIRROR_CLIP, patch, G } from './materials.js';
 import { TERR_GLSL, groundUniforms } from './ground.js';
 import { TER } from './terrain.js';
 import { mulberry } from './geo.js';
+import { FILM } from './level.js';
 
 // Tiling wave field: many short crested waves around one wind direction, stored as slopes
 let WAVES = null;
@@ -22,7 +23,7 @@ export function waveTexture(N = 256) {
 
 // g lies in the plane z = 0. hide: things not worth drawing twice (grass). bed: real depth from the terrain, else a dark basin.
 export function waterSurface(g, planeY, env, { lite, chop = 1, deep = 0x101a10, bed = true, near = null, hide = [], max = 1 }) {
-  const N = lite ? 512 : 1024, water = new Water(g, { textureWidth: N, textureHeight: N, waterNormals: waveTexture(), sunDirection: env.sunDir.clone(), sunColor: 0xfff0d8, waterColor: deep, distortionScale: 1, fog: false });
+  const N = lite ? 512 : FILM ? 2048 : 1024, water = new Water(g, { textureWidth: N, textureHeight: N, waterNormals: waveTexture(), sunDirection: env.sunDir.clone(), sunColor: 0xfff0d8, waterColor: deep, distortionScale: 1, fog: false });
   const m = water.material; m.side = THREE.DoubleSide; m.transparent = bed; m.fog = false; groundUniforms({ uniforms: m.uniforms }); m.uniforms.uChop = { value: chop }; m.uniforms.uMaxF = { value: max };
   water.rotation.x = -Math.PI / 2; water.position.y = planeY; water.receiveShadow = false; water.userData.treatAsOpaque = true; // spares N8AO a second mirror pass
   const vs = m.vertexShader; m.vertexShader = vs.replace('#include <fog_vertex>', '').replace('#include <fog_pars_vertex>', '');
