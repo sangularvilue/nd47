@@ -52,9 +52,10 @@ export function face(q, r, used = {}) { // q: sliders, all optional; r: random n
   { const x = express(r, q); rec[22] = x.a; rec[23] = x.b; } // last, so that a seed keeps its person
   return { rec, q: { host, sex, age: Math.round(age_), cropped: crop ? 1 : 0, beard: rec[21], skin: +skin.toFixed(2), hair: hairName, eyes: eye, ...Object.fromEntries(SLIDERS.map((k) => [k, +z(k).toFixed(1)])) } };
 }
-export function express(r, q = {}) { // -> bytes 22 and 23. 45 % pleasant, 35 % smile (nearly half of them show teeth), 15 % neutral, 5 % something else
-  const e = r(), a = r(), b = r(), c = r(), d = r(), n4 = (v) => Math.round(clamp(v, 0, 1) * 15), kind = e < 0.15 ? 'neutral' : e < 0.6 ? 'pleasant' : e < 0.95 ? (a < 0.45 ? 'teeth' : 'smile') : 'other';
-  const smile = q.smile ?? { neutral: 0.05 * b, pleasant: 0.25 + 0.25 * b, smile: 0.6 + 0.25 * b, teeth: 0.1 + 0.1 * b, other: 0.1 }[kind], teeth = q.teeth ?? (kind === 'teeth' ? 0.55 + 0.35 * b : 0), raise = q.raise ?? (kind === 'other' ? 0.7 : 0.3 * c), squint = q.squint ?? (kind === 'smile' ? 0.25 + 0.2 * d : kind === 'other' ? 0 : d > 0.75 ? 0.25 : 0);
+const TEETH = 0; // share of the smiles that show teeth: on these heads they read as sneers
+export function express(r, q = {}) { // -> bytes 22 and 23. 45 % pleasant, 35 % smile, 15 % neutral, 5 % something else
+  const e = r(), a = r(), b = r(), c = r(), d = r(), n4 = (v) => Math.round(clamp(v, 0, 1) * 15), kind = e < 0.15 ? 'neutral' : e < 0.6 ? 'pleasant' : e < 0.95 ? (a < TEETH ? 'teeth' : 'smile') : 'other';
+  const smile = q.smile ?? { neutral: 0.05 * b, pleasant: 0.25 + 0.25 * b, smile: 0.6 + 0.25 * b, teeth: 0.1 + 0.1 * b, other: 0.1 }[kind], teeth = q.teeth ?? (kind === 'teeth' ? 0.55 + 0.35 * b : 0), raise = q.raise ?? (kind === 'other' ? 0.7 : 0.3 * c), squint = q.squint ?? (kind === 'smile' ? 0.35 + 0.25 * d : kind === 'other' ? 0 : d > 0.75 ? 0.25 : 0);
   return { a: n4(smile) | (n4(raise) << 4), b: n4(squint) | (n4(teeth) << 4), kind };
 }
 export function fitting(f) { // the expression gives way where this face cannot carry it, not the person: otherwise the smiling ones are thrown away

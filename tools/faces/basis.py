@@ -71,6 +71,10 @@ for sex, ref, skip in (('m', 'Male_Adult_08', ('Security_Male_01', 'Delivery_Mal
     for e, q in enumerate(full[100:]):  # an expression changes fast at the lips: even it out over neighbours
         for _ in range(4 if e == 4 else 8): q[:] = .5 * q + .5 * (G @ q)
     full = full[:, weld]
+    lt_ = cKDTree(mean[skin]); near = np.nonzero(skin & (np.linalg.norm((mean - np.array([0, mc[1], mc[2]])) * [.45, .6, 1], axis=1) < .014))[0]; nd_, ni_ = lt_.query(mean[near], 24)  # lips that touch stay together in a closed smile: both sides of the slit take the same way
+    g_ = np.exp(-(nd_ / .0045) ** 2); g_ /= g_.sum(1, keepdims=True); k_ = np.exp(-(np.abs(mean[near, 2] - mc[2]) / .007) ** 2)[:, None]
+    for q in (full[100], full[103]):
+        for _ in range(3): q[near] += k_ * (np.einsum('ik,ika->ia', g_, q[skin][ni_]) - q[near])
     full[:, eyeb] = np.where(mean[eyeb][:, :1] > 0, 1, 0)[None] * (EL @ R / k)[:, None] + np.where(mean[eyeb][:, :1] > 0, 0, 1)[None] * (ER @ R / k)[:, None]
     full[:, inner] = np.repeat(full[:, skin & (np.linalg.norm(mean - np.array([0, mc[1] - .012, mc[2]]), axis=1) < .03)].mean(1)[:, None], inner.sum(), 1)
     # crown, ears' back and neck stay as they are, so every hat, hair cut and collar fits every face; the overall size of a head goes with them
