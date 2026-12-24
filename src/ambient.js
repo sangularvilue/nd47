@@ -62,14 +62,14 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aT; attribute vec3 aC1, aC2; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vC1, vC2; varying vec4 vL; float lh(vec2 p) { return texture2D(uTerr, (vec2(p.x, -p.y) - uTB.xy) / uTB.zw).r; }`)
       .replace('#include <begin_vertex>', `vec2 lp = aT.xy + position.xz * aT.z + vec2(0.35, 0.13) * aT.z * dot(position.xz, position.xz); float gh = lh(lp);
-        vec3 transformed = vec3(lp.x, gh + 0.055 + distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012, lp.y); vC1 = aC1; vC2 = aC2; vL = vec4(lp, length(position.xz), aT.w);`)
+        vec3 transformed = vec3(lp.x, gh + (aT.w > 0.99 ? 0.07 : 0.055) + (aT.w > 0.99 ? min(0.1, distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.006) : distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012), lp.y); vC1 = aC1; vC2 = aC2; vL = vec4(lp, length(position.xz), aT.w);`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (aT.xy + position.xz * aT.z) / 2.6;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vC1, vC2; varying vec4 vL; ${ROOFED} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
         if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vMapUv); float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, dens = vL.w * smoothstep(1.0, 0.25, vL.z) * smoothstep(0.12, mix(0.75, 0.45, step(0.99, vL.w)), nz + 0.25 * (1.0 - vL.z));
         dens = min(1.0, dens * 1.5); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vMapUv)) * 1024.0;     // whole leaves up close, an even tint far off
-        diffuseColor.a = mix(near, dens * 0.46, smoothstep(5.0, 22.0, px)); if (diffuseColor.a < 0.01) discard;
+        diffuseColor.a = mix(near, dens * mix(0.46, 0.72, step(0.99, vL.w)), smoothstep(5.0, 22.0, px)); if (diffuseColor.a < 0.01) discard;
         float h = lhash(floor(vec2(lt.a * 61.0, 1.0))); vec3 lc = mix(vC2, vC1, smoothstep(0.1, 0.7, h)); float dry = lhash(vec2(floor(lt.a * 61.0), 7.0)); lc = mix(lc, vec3(0.2, 0.115, 0.055), step(0.62, dry) * 0.7);
         lc = vec3(max(lc.r, lc.g * (1.05 + 0.45 * dry)), lc.g, lc.b * 0.7);          // what has fallen has turned, even under a tree that is still green
         diffuseColor.rgb *= lc * lt.rgb * 2.7;`);
@@ -79,21 +79,21 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
   // nearest crowns, so a yellow maple lies in a yellow carpet that thins out a few metres past its edge and mixes with its neighbour's
   const NT = 8, NG = lite || quality === 'low' ? 0 : quality === 'ultra' ? 92 : 64, SG = 0.17, UT = { value: Array.from({ length: NT }, () => new THREE.Vector4(0, 0, 1, 0)) }, UC = { value: Array.from({ length: NT }, () => new THREE.Vector4()) }; let lying = null;
   if (NG) {
-    const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1); g.index = pl.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, pl.attributes[k]); g.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(NG * NG * 2).map((_, i) => (i & 1 ? Math.floor((i >> 1) / NG) : (i >> 1) % NG)), 2)); g.instanceCount = NG * NG;
+    const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1); g.index = pl.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, pl.attributes[k]); g.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(NG * NG * 6).map((_, i) => { const n = Math.floor(i / 3), q = n % (NG * NG); return [q % NG, Math.floor(q / NG), n < NG * NG ? 1 : 2][i % 3]; }), 3)); g.instanceCount = NG * NG * 2;      // a fine grid, and round it one twice as wide
     const m = new THREE.MeshStandardMaterial({ map: spray.map, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.75 });
     patch(m, 'lying', (sh) => {
       common(sh); sh.uniforms.uT = UT; sh.uniforms.uC = UC;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec2 aG; uniform sampler2D uTerr; uniform vec4 uTB, uT[${NT}], uC[${NT}]; varying vec3 vLC; vec3 lyP; mat3 lyR; vec2 lyUv; ${ROOFED}
+        attribute vec3 aG; uniform sampler2D uTerr; uniform vec4 uTB, uT[${NT}], uC[${NT}]; varying vec3 vLC; vec3 lyP; mat3 lyR; vec2 lyUv; ${ROOFED}
         vec4 lyH(vec2 p) { return fract(sin(vec4(dot(p, vec2(12.9898, 78.233)), dot(p, vec2(39.346, 11.135)), dot(p, vec2(73.156, 52.235)), dot(p, vec2(26.651, 91.727)))) * 43758.5453); }
         float lyN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lyH(i).x, lyH(i + vec2(1.0, 0.0)).x, f.x), mix(lyH(i + vec2(0.0, 1.0)).x, lyH(i + 1.0).x, f.x), f.y); }
         void lie() {
-          vec2 cell = floor(cameraPosition.xz / ${SG}) + aG - ${(NG / 2).toFixed(1)}; vec2 id = mod(cell, 4096.0); vec4 h = lyH(id), k = lyH(id + 17.0); vec2 xz = (cell + h.xy) * ${SG}; float sum = 0.0, kind = -1.0; vec3 c = vec3(0.0), lim = vec3(0.0); float patchy = 0.35 + 0.95 * lyN(xz * 0.7);
+          float S = ${SG} * aG.z; vec2 cell = floor(cameraPosition.xz / S) + aG.xy - ${(NG / 2).toFixed(1)}; vec2 id = mod(cell + aG.z * 577.0, 4096.0); vec4 h = lyH(id), k = lyH(id + 17.0); vec2 xz = (cell + h.xy) * S; float sum = 0.0, kind = -1.0; vec3 c = vec3(0.0), lim = vec3(0.0); float patchy = 0.35 + 0.95 * lyN(xz * 0.7);
           for (int i = 0; i < ${NT}; i++) { vec2 d = xz - uT[i].xy - vec2(0.13, 0.05) * uT[i].z; sum += uT[i].w * smoothstep(1.0, 0.3, length(d) / uT[i].z) * patchy; if (kind < 0.0 && h.z < sum) { kind = floor(uC[i].w); c = uC[i].rgb; } }
-          float r = distance(xz, cameraPosition.xz) / ${(NG / 2 * SG).toFixed(2)}, s = kind < 0.0 || roofed(xz) ? 0.0 : (0.1 + 0.055 * h.w) * (1.0 - smoothstep(0.75, 1.0, r)); kind = max(kind, 0.0);
-          float a = k.x * 6.283, t = (k.y - 0.5) * 0.9, u = (k.z - 0.5) * 0.9, ca = cos(a), sa = sin(a);
+          float r = distance(xz, cameraPosition.xz) / ${(NG / 2 * SG).toFixed(2)}, s = kind < 0.0 || roofed(xz) ? 0.0 : (0.1 + 0.055 * h.w) * (aG.z < 1.5 ? 1.0 - smoothstep(0.75, 1.0, r) : 1.5 * smoothstep(0.75, 1.0, r) * (1.0 - smoothstep(1.5, 2.0, r))); kind = max(kind, 0.0);
+          float a = k.x * 6.283, t = (k.y - 0.5) * 0.6, u = (k.z - 0.5) * 0.6, ca = cos(a), sa = sin(a);
           lyR = mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca) * mat3(1.0, 0.0, 0.0, 0.0, cos(t), sin(t), 0.0, -sin(t), cos(t)) * mat3(cos(u), sin(u), 0.0, -sin(u), cos(u), 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0);
-          vec3 q = position * s; q.z = (position.x * position.x * 1.2 + position.y * position.y * 0.6 - 0.25) * s * k.w; lyP = vec3(xz.x, texture2D(uTerr, (vec2(xz.x, -xz.y) - uTB.xy) / uTB.zw).r + 0.05 + 0.025 * k.y, xz.y) + lyR * q;
+          vec3 q = position * s; q.z = (position.x * position.x * 1.2 + position.y * position.y * 0.6 - 0.25) * s * k.w; lyP = vec3(xz.x, texture2D(uTerr, (vec2(xz.x, -xz.y) - uTB.xy) / uTB.zw).r + 0.068 + 0.02 * k.y, xz.y) + lyR * q;
           vLC = mix(c, vec3(max(c.r, c.g) * 0.95, c.g * 0.66, c.b * 0.6), step(0.6, k.z)) * (0.7 + 0.5 * k.w); vLC = mix(vLC, vec3(0.24, 0.135, 0.06), 0.75 * step(0.72, k.y)); lyUv = vec2(0.75, 0.0) + (vec2(mod(kind, 2.0), 1.0 - floor(kind * 0.5)) + uv * 0.98 + 0.01) * 0.125;
         }`)
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(); vMapUv = lyUv;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = lyR * normal;').replace('#include <begin_vertex>', 'vec3 transformed = lyP;');
@@ -106,7 +106,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
     const h = cam.y - TER.h(cam.x, -cam.z); group.visible = h < 70; if (!group.visible || !trees) return;
     const k = trees.near.length + ':' + (trees.near[0]?.x || 0) + ':' + Math.round(cam.x / 2) + ':' + Math.round(cam.z / 2); if (k === key) return; key = k;
     let i = 0, j = 0, nt = 0;
-    if (lying) { const c = trees.near.filter((t) => !t.con && t.h > 4).map((t) => [Math.hypot(t.x - cam.x, t.z - cam.z) - t.cr * 1.35, t]).filter((a) => a[0] < NG / 2 * SG).sort((a, b) => a[0] - b[0]); lying.visible = c.length > 0 && h < 25; UT.value.forEach((u, q) => { const t = c[q]?.[1]; if (!t) { u.w = 0; return; } u.set(t.x, t.z, t.cr * 1.4, t.v.shell ? 0.85 : 0.3); UC.value[q].set(...t.c, KIND(t)); }); }
+    if (lying) { const c = trees.near.filter((t) => !t.con && t.h > 4).map((t) => [Math.hypot(t.x - cam.x, t.z - cam.z) - t.cr * 1.35, t]).filter((a) => a[0] < NG * SG).sort((a, b) => a[0] - b[0]); lying.visible = c.length > 0 && h < 25; UT.value.forEach((u, q) => { const t = c[q]?.[1]; if (!t) { u.w = 0; return; } u.set(t.x, t.z, t.cr * 1.4, t.v.shell ? 1.05 : 0.3); UC.value[q].set(...t.c, KIND(t)); }); }
     for (const t of trees.near) {
       if (t.con || t.h < 4) continue; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > RL) continue;
       if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.45, t.v.shell ? 1.0 + 0.1 * (1 - t.inst[1]) : 0.42 + 0.55 * t.inst[1]], j * 4); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
