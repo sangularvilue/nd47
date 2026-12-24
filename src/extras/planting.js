@@ -129,7 +129,7 @@ function bedMeshes(beds, mat, scene, lite) {
     const g = new THREE.BufferGeometry(), N = t.p.length / 3, uv = new Float32Array(N * 2); for (let i = 0; i < N; i++) { uv[i * 2] = (t.p[i * 3] + t.o[i]) / 1.5; uv[i * 2 + 1] = (t.o[i] - t.p[i * 3 + 2]) / 1.5; }
     g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(t.c, 3)); g.setIndex(t.i); g.computeVertexNormals(); g.computeBoundingSphere();
     if (g.attributes.normal.getY(0) < 0) { const q = t.i; for (let i = 0; i < q.length; i += 3) { const s = q[i + 1]; q[i + 1] = q[i + 2]; q[i + 2] = s; } g.setIndex(q); g.computeVertexNormals(); }
-    const m = new THREE.Mesh(g, mat); m.name = 'planting-mulch'; m.receiveShadow = true; scene.add(m); out.push(m);
+    const m = new THREE.Mesh(g, mat); m.name = 'planting-mulch'; m.userData.thin = 0.15; m.receiveShadow = true; scene.add(m); out.push(m);
   } return out;
 }
 
