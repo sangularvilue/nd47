@@ -12,19 +12,19 @@ const frame = (x, y) => { x = x.clone().normalize(); y = y.clone().addScaledVect
 
 // where the donor's joints are: the point both bones of a joint agree on in every frame; where a hinge leaves that open, the middle of the shared skin
 export function joints(A) {
-  if (A.anim.joints) return A.anim.joints; const a = A.anim.tex.image.data, w = A.anim.tex.image.width * 4, P = A.attrs.position.array, J = A.attrs.aJ.array, W = A.attrs.aW.array, K = A.attrs.aK.array, mid = SRC.map(() => [0, 0, 0, 0]), rows = [];
+  if (A.anim.joints) return A.anim.joints; const a = A.anim.tex.image.data, P = A.attrs.position.array, J = A.attrs.aJ.array, W = A.attrs.aW.array, K = A.attrs.aK.array, mid = SRC.map(() => [0, 0, 0, 0]), rows = [];
   for (let i = 0; i < P.length / 3; i++) { if (K[i * 4] > 1) continue; for (let k = 0; k < 4; k++) for (let m = 0; m < 4; m++) { const c = J[i * 4 + k], p = J[i * 4 + m], q = Math.min(W[i * 4 + k], W[i * 4 + m]); if (UP[c] === p && c !== p && q > 60) { const M = mid[c]; for (let e = 0; e < 3; e++) M[e] += P[i * 3 + e] * q; M[3] += q; } } }
   for (const n in A.anim.clips) { const c = A.anim.clips[n]; for (let f = c.speed ? 0 : 14; f < c.frames; f += 9) rows.push(c.row + f); }
   return (A.anim.joints = SRC.map((_, b) => {
     const p = UP[b], pr = mid[b][3] ? mid[b].slice(0, 3).map((v) => v / mid[b][3]) : null; if (p < 0) return null; const M = [0, 0, 0, 0, 0, 0, 0, 0, 0], r = [0, 0, 0], lam = pr ? 0.004 * rows.length : 1e-6; for (let i = 0; i < 3; i++) { M[i * 4] = lam; r[i] = lam * (pr ? pr[i] : 0); }
-    for (const y of rows) { const o = y * w + b * 12, q = y * w + p * 12; for (let i = 0; i < 3; i++) { const d = [0, 1, 2].map((k) => a[q + i * 4 + k] - a[o + i * 4 + k]), t = a[o + i * 4 + 3] - a[q + i * 4 + 3]; for (let j = 0; j < 3; j++) { r[j] += d[j] * t; for (let k = 0; k < 3; k++) M[j * 3 + k] += d[j] * d[k]; } } }
+    for (const y of rows) { const o = A.anim.at(y, b), q = A.anim.at(y, p); for (let i = 0; i < 3; i++) { const d = [0, 1, 2].map((k) => a[q + i * 4 + k] - a[o + i * 4 + k]), t = a[o + i * 4 + 3] - a[q + i * 4 + 3]; for (let j = 0; j < 3; j++) { r[j] += d[j] * t; for (let k = 0; k < 3; k++) M[j * 3 + k] += d[j] * d[k]; } } }
     return V(...r).applyMatrix3(new THREE.Matrix3().set(...M).invert()); }));
 }
 // the donor's matrices take a z-up body to a y-up world; ours are worked out z up throughout
-function upright(anim) { if (anim.upright) return anim.upright; const a = anim.tex.image.data, o = new Float32Array(a.length); for (let i = 0; i < a.length; i += 12) for (let k = 0; k < 4; k++) { o[i + k] = a[i + k]; o[i + 4 + k] = -a[i + 8 + k]; o[i + 8 + k] = a[i + 4 + k]; } return (anim.upright = o); }
+function upright(anim) { if (anim.upright) return anim.upright; const a = anim.tex.image.data, B = SRC.length, o = new Float32Array(a.length); for (let r = 0; r < a.length / (B * 12); r++) for (let b = 0; b < B; b++) { const i = (r * B + b) * 12, j = anim.at(r, b); for (let k = 0; k < 4; k++) { o[i + k] = a[j + k]; o[i + 4 + k] = -a[j + 8 + k]; o[i + 8 + k] = a[j + 4 + k]; } } return (anim.upright = o); }
 // adds the clips to the animation texture of a body; P.clips[name] = { row, frames, fps }
 export function addClips(P, A, names) {
-  const rig = P.H.rig, N = rig.names.length, at = (b) => rig.names.indexOf(b), H = rig.head.map((h) => V(...h)), old = P.u.tAnim.value.image, src = upright(A.anim), sw = A.anim.tex.image.width * 4, S = joints(A), clips = names.map((n) => [n, A.anim.clips[n]]).filter((c) => c[1]);
+  const rig = P.H.rig, N = rig.names.length, at = (b) => rig.names.indexOf(b), H = rig.head.map((h) => V(...h)), old = P.u.tAnim.value.image, src = upright(A.anim), sw = SRC.length * 12, S = joints(A), clips = names.map((n) => [n, A.anim.clips[n]]).filter((c) => c[1]);
   const kids = rig.names.map((_, i) => rig.parent.map((p, k) => (p === i ? k : -1)).filter((k) => k >= 0)), order = []; { const go = (b) => { order.push(b); kids[b].forEach(go); }; rig.parent.forEach((p, i) => p < 0 && go(i)); }
   const from = rig.names.map((n) => SRC.indexOf(n)), sj = (b) => S[SRC.indexOf(b)], mj = (b) => H[at(b)], dir = (f, a, b) => f(b).clone().sub(f(a)), fit = {}, I = new THREE.Quaternion();
   for (const s of ['_l', '_r']) { const u = turn(dir(mj, 'upperarm' + s, 'lowerarm' + s), dir(sj, 'upperarm' + s, 'lowerarm' + s)), l = turn(dir(mj, 'lowerarm' + s, 'hand' + s).applyQuaternion(u), dir(sj, 'lowerarm' + s, 'hand' + s)).multiply(u); fit['upperarm' + s] = u; fit['lowerarm' + s] = l;

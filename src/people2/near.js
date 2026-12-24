@@ -69,7 +69,7 @@ export async function makeNear(kit, sunDir, { tile = 512 } = {}) {
   const keyOf = (P) => { if (P.nk === undefined) { if (!heads(P.av) || P.role === 'child' || P.role === 'guard') P.nk = null; else { const o = (P.wearing = wears(P)); P.nk = [P.av.name, o.build, o.bottom, o.top, o.outer, o.shoes, o.hat].join(); } } return P.nk; };
   function make(P, lod) {
     const A = P.av, o = P.wearing, w = W[o.sex], full = o.build ? `${o.sex}_${o.build}` : o.sex, C = (A.carry ||= {}), X = person(w, { ...o, style: undefined, face: 0 }, kit, F, A.name, w.hand, { lod, campus: (H) => (C[full] ||= mover(carry(w, full, w.rig, A, H))) }); renumber(X.g, w.H.names);
-    X.u.tAnim = { value: A.anim.tex }; X.u.uT = kit.uT; X.u.uCut = kit.uCut; const p = w.H.walkw, wk = Array.from({ length: 8 }, (_, i) => V(...p[i % p.length])); X.u.uWalkW = { value: wk };
+    X.u.tAnim = { value: A.anim.tex }; X.u.uT = kit.uT; X.u.uSkC = A.u.uSkC; X.u.uCut = kit.uCut; const p = w.H.walkw, wk = Array.from({ length: 8 }, (_, i) => V(...p[i % p.length])); X.u.uWalkW = { value: wk };
     return { g: X.g, mat: personMaterial(X.u, WARD, true), depth: personDepth(X.u, true), head: X.head, tris: X.tris + X.head.tris };
   }
   // a row of the palette for this person: the outfit's own row, its main colours those of the distant figure, and the colour of the hands
