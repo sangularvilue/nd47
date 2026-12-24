@@ -37,12 +37,13 @@ function glassMaterial() {
 const age = (mat) => patch(mat, 'xrAge', (sh) => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     if (abs(vNbW.y) < 0.5) { float u = vWlM.x, d = max(vWlM.y, 0.0), y = vNbP.y, q = max(fwidth(u), 1e-4), qy = max(fwidth(y), 1e-4);
-      float far = smoothstep(0.012, 0.05, q), lot = mF(vec2(u * 1.5, y * 4.9), max(q * 1.5, qy * 4.9)) * 0.5 + mF(vec2(u * 3.7 + 7.0, y * 9.8), max(q * 3.7, qy * 9.8)) * 0.3 + mF(vec2(u * 0.6, y * 2.1 + 3.0), qy * 2.1) * 0.2;   // pallets of darker and paler brick: what is left of the blend once single bricks run together
-      vec3 k = mix(vec3(0.80, 0.75, 0.69), vec3(1.17, 1.16, 1.14), smoothstep(0.26, 0.74, lot)); diffuseColor.rgb *= mix(vec3(1.0), k, 0.35 + 0.65 * far);
+      float far = smoothstep(0.012, 0.05, q), r1 = floor(y / 0.2032), r2 = floor(y / 0.0677333), f1 = 1.0 - smoothstep(0.10, 0.30, max(q * 0.35, qy)), f2 = 1.0 - smoothstep(0.03, 0.10, max(q * 0.35, qy));
+      float lot = 0.5 + (mH(mod(vec2(floor(u / 0.61 + 0.5 * mod(r1, 2.0) + 0.37 * mH(vec2(r1, 5.0))), r1), 997.0)) - 0.5) * 0.55 * f1 + (mH(mod(vec2(floor(u / 0.4267 + 0.5 * mod(r2, 2.0)), r2), 997.0)) - 0.5) * 0.65 * f2;   // runs of darker and paler brick, course by course: what is left of the blend once single bricks run together
+      vec3 k = mix(vec3(0.80, 0.76, 0.70), vec3(1.17, 1.16, 1.14), clamp(lot, 0.0, 1.0)); diffuseColor.rgb *= mix(vec3(1.0), k, 0.25 + 0.65 * far);
       float st = mF(vec2(u * 1.9, d * 0.10), q * 1.9) * 0.5 + mF(vec2(u * 6.3, d * 0.22), q * 6.3) * 0.32 + mF(vec2(u * 19.0, d * 0.5), q * 19.0) * 0.18, b1 = mN(vec2(u * 0.16, y * 0.23)), b2 = mN(vec2(u * 0.55, y * 0.8) + 9.0), big = b1 * 0.6 + b2 * 0.4;
       float len = 1.2 + 8.0 * mN(vec2(u * 1.1, 4.0)), run = smoothstep(0.46, 0.72, st) * exp(-d / len);
-      diffuseColor.rgb *= (1.0 - 0.52 * run) * (1.0 - 0.38 * exp(-d * 1.3) * (0.4 + 0.6 * st)) * (0.74 + 0.52 * smoothstep(0.15, 0.85, big));
-      diffuseColor.rgb *= mix(vec3(1.05, 0.985, 0.90), vec3(0.97, 1.0, 1.05), smoothstep(0.3, 0.7, b2 * 0.6 + b1 * 0.4));                              // warmer here, greyer there
+      diffuseColor.rgb *= (1.0 - 0.52 * run) * (1.0 - 0.38 * exp(-d * 1.3) * (0.4 + 0.6 * st)) * (0.86 + 0.28 * smoothstep(0.15, 0.85, big));
+      diffuseColor.rgb *= mix(vec3(1.03, 0.99, 0.94), vec3(0.98, 1.0, 1.03), smoothstep(0.3, 0.7, b2 * 0.6 + b1 * 0.4));                              // warmer here, greyer there
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.465, 0.40), 0.22 * smoothstep(0.60, 0.84, 1.0 - st) * smoothstep(0.50, 0.72, big)); }   // lime washed out of the joints
   `);
 });
