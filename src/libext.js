@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mulberry } from './geo.js';
 import { baseOf } from './terrain.js';
 import { limestone, patch } from './materials.js';
-import { plainGlass } from './masonry.js';
+import { GLASS_GLSL, glassUniforms } from './masonry.js';
 
 export const RECESS = 2.4;                                                            // the glass line stands this far behind the mural
 const UP = [[-48.6, 26.9], [-12, 26.9], [-12, 0], [11, 0], [11, 26.9], [47.3, 26.9], [47.3, -68.7], [-48.6, -68.7]];
@@ -51,18 +51,65 @@ function flamed(N, base) { // granite with a flamed face: angular grains of feld
     for (const ox of x < r * 1.5 ? [0, N] : x > N - r * 1.5 ? [0, -N] : [0]) for (const oy of y < r * 1.5 ? [0, N] : y > N - r * 1.5 ? [0, -N] : [0]) for (const e of [g, k]) { e.beginPath(); for (let j = 0; j < 5; j++) { const t = a + j * 1.257; e.lineTo(x + ox + Math.cos(t) * r * (j & 1 ? 1.3 : 0.8), y + oy + Math.sin(t) * r); } e.fill(); } }
   return { map: ctex(c), normalMap: normalFrom(h, 0.55) };
 }
-function pavers(N) { const rng = mulberry(9), [c, g] = cv(N, N), n = 16, w = N / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { g.fillStyle = `hsl(${25 + rng() * 8},${13 + rng() * 6}%,${55 + rng() * 7}%)`; g.fillRect(i * w, j * w, w - 1, w - 1); } return ctex(c); }
+function pavers(N) { // clay pavers, 30 cm, sanded joints; every one sits a hair higher or lower than the next
+  const rng = mulberry(9), [c, g] = cv(N, N), [h, k] = cv(N, N), n = 16, w = N / n, m = Math.max(1, N / 700); g.fillStyle = '#5d5146'; g.fillRect(0, 0, N, N); k.fillStyle = '#505050'; k.fillRect(0, 0, N, N);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * w, y = j * w, e = 165 + rng() * 40 | 0; g.fillStyle = `hsl(${24 + rng() * 6},${11 + rng() * 5}%,${49 + rng() * 8}%)`; g.fillRect(x, y, w - m, w - m); k.fillStyle = `rgb(${e},${e},${e})`; k.fillRect(x, y, w - m, w - m);
+    for (let q = 0; q < 34; q++) { const a = x + rng() * (w - m - 2), b = y + rng() * (w - m - 2), l = rng() < 0.5; g.fillStyle = l ? 'rgba(235,222,205,0.10)' : 'rgba(50,38,28,0.12)'; k.fillStyle = l ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)'; const z = 1 + rng() * 2.5; g.fillRect(a, b, z, z); k.fillRect(a, b, z, z); } }
+  return { map: ctex(c), normalMap: normalFrom(h, 1.1) };
+}
+// Sixty years of weather, read from 5 m to 200 m. top: height of the coping above grade, run: how far its streaks reach; cells: stones to the tile of the map, each re-toned so the tile never shows; grey: how much of the map's yellow goes
+const LB_VARY = 'varying vec3 vLbP, vLbN;', LB_NOISE = `
+  float lbH(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float lbN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lbH(i), lbH(i + vec2(1.0, 0.0)), f.x), mix(lbH(i + vec2(0.0, 1.0)), lbH(i + 1.0), f.x), f.y); }
+  float lbF(vec2 p, float w) { return w > 0.8 ? 0.5 : mix(lbN(p), 0.5, smoothstep(0.3, 0.8, w)); }`;
+const lbVert = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + LB_VARY).replace('#include <fog_vertex>', '#include <fog_vertex>\n vLbP = (modelMatrix * vec4(transformed, 1.0)).xyz; vLbN = normalize(mat3(modelMatrix) * objectNormal);'); };
+function weathered(mat, key, y0, { top = 0, run = 2, cells = null, grey = 0, damp = 1, amount = 1 } = {}) {
+  return patch(mat, 'libage' + key, (sh) => {
+    lbVert(sh); sh.uniforms.uLbY = { value: new THREE.Vector2(y0, y0 + top) };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uLbY; ' + LB_VARY + LB_NOISE).replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 n = normalize(vLbN), c = diffuseColor.rgb; float up = smoothstep(0.5, 0.9, n.y), gy = vLbP.y - uLbY.x; vec2 h = normalize(vec2(-n.z, n.x) + 1e-5), w = up > 0.5 ? vLbP.xz : vec2(dot(vLbP.xz, h), vLbP.y); float q = max(length(dFdx(w)), length(dFdy(w)));
+        c = mix(c, vec3(dot(c, vec3(0.30, 0.55, 0.15))) * vec3(1.06, 1.0, 0.88), ${grey.toFixed(2)});
+        ${cells ? `vec2 id = floor(vMapUv * vec2(${cells[0].toFixed(1)}, ${cells[1].toFixed(1)}) + 0.001); float t1 = lbH(mod(id, 997.0) + 3.0), t2 = lbH(mod(id, 997.0) + 41.0); c *= mix(vec3(0.84, 0.81, 0.77), vec3(1.10, 1.09, 1.07), t1) * mix(vec3(1.03, 0.99, 0.92), vec3(0.97, 1.0, 1.05), t2);` : ''}
+        float b1 = lbN(w * vec2(0.11, 0.15) + 5.0), b2 = lbN(w * vec2(0.47, 0.62) + 19.0), b3 = lbF(w * vec2(1.7, 2.3), q * 2.3), big = b1 * 0.45 + b2 * 0.35 + b3 * 0.20; c *= 1.0 + ${(0.46 * amount).toFixed(3)} * (big - 0.5);
+        c *= mix(vec3(1.0), mix(vec3(1.04, 0.985, 0.91), vec3(0.96, 1.0, 1.04), smoothstep(0.35, 0.65, b2)), ${Math.min(1, amount).toFixed(2)});
+        if (up < 0.5) { ${top ? `float d = max(uLbY.y - vLbP.y, 0.0), st = lbF(vec2(w.x * 1.3, d * 0.06), q * 1.3) * 0.45 + lbF(vec2(w.x * 4.7, d * 0.13), q * 4.7) * 0.33 + lbF(vec2(w.x * 15.0, d * 0.4), q * 15.0) * 0.22, len = ${run.toFixed(1)} * (0.25 + 1.5 * lbN(vec2(w.x * 0.8, 7.0)));
+          c *= mix(vec3(1.0), vec3(0.53, 0.51, 0.49), ${Math.min(1.25, amount).toFixed(2)} * smoothstep(0.45, 0.72, st) * exp(-d / len)); c *= 1.0 - 0.30 * exp(-d * 2.2) * (0.4 + 0.6 * st); c = mix(c, c * 1.22 + 0.02, 0.5 * smoothstep(0.60, 0.80, 1.0 - st) * smoothstep(0.45, 0.7, b2));` : ''}
+          float dm = ${damp.toFixed(2)} * (1.0 - smoothstep(0.06, 0.35 + 1.1 * b2, gy)); c *= mix(vec3(1.0), vec3(0.60, 0.57, 0.52), dm); }   // rain splashed up from the paving
+        else { float s1 = lbF(w * 0.9 + 60.0, q * 0.9) * 0.6 + lbF(w * 3.1, q * 3.1) * 0.4, spot = smoothstep(0.80, 0.88, lbF(w * 5.3 + 9.0, q * 5.3)) * (1.0 - smoothstep(0.01, 0.05, q)); c *= 1.0 - 0.30 * smoothstep(0.50, 0.75, s1); c *= 1.0 - 0.35 * spot; }   // leaf stains, gum, water marks
+        diffuseColor.rgb = c; }`);
+  });
+}
+// Big sheets of tinted glass with the reading rooms behind them: ceiling with rows of lights, shelves and columns at the back, seen in true perspective
+function hallGlass(mat, y0) {
+  return patch(mat, 'libglass', (sh) => {
+    glassUniforms(sh); lbVert(sh); sh.uniforms.uLbY = { value: y0 };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLbY; ' + LB_VARY + GLASS_GLSL).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec3 v = normalize(vLbP - cameraPosition), n = normalize(vLbN); if (dot(v, n) > 0.0) n = -n; vec3 T = normalize(vec3(n.z, 0.0, -n.x)); float x = dot(vLbP, T), y = vLbP.y - uLbY;
+        float f0 = y < 4.35 ? 0.0 : y < 10.9 ? 4.7 : 10.9 + 3.55 * floor((y - 10.9) / 3.55), f1 = y < 4.35 ? 4.1 : y < 10.9 ? 10.0 : f0 + 3.2, D = 11.0;
+        vec3 r = vec3(dot(v, T), v.y, max(dot(v, -n), 0.02)); float tb = D / r.z, tv = r.y > 0.0 ? (f1 - y) / max(r.y, 1e-4) : (y - f0) / max(-r.y, 1e-4), t = max(min(tb, tv), 0.0); vec3 p = vec3(x + r.x * t, y + r.y * t, r.z * t); float px = max(fwidth(x), 1e-3) * (1.0 + t * 0.3), sec = mH(vec2(floor(p.x / 7.2), f0)), on = 0.45 + 0.55 * step(0.25, sec), fall = exp(-p.z * 0.13); vec3 c;
+        if (tb < tv) { float hh = (p.y - f0) / (f1 - f0), col = 1.0 - smoothstep(0.35, 0.35 + px * 2.0, abs(mod(p.x, 7.2) - 3.6)), sh1 = step(hh, 0.55) * step(0.35, mH(vec2(floor(p.x / 3.6), f0 + 3.0))), bk = mix(mH(vec2(floor(p.x * 14.0), floor(hh * 13.0))), 0.5, smoothstep(0.03, 0.12, px)); c = mix(vec3(0.42, 0.37, 0.29), mix(vec3(0.10, 0.07, 0.05), vec3(0.34, 0.22, 0.15), bk), sh1); c = mix(c, vec3(0.50, 0.47, 0.41), col); c *= 0.30 * on; }
+        else if (r.y > 0.0) { vec2 g = abs(fract(vec2(p.x / 2.4, p.z / 1.8)) - 0.5); float l = (1.0 - smoothstep(0.24, 0.26 + px * 0.5, g.x)) * (1.0 - smoothstep(0.06, 0.08 + px * 0.5, g.y)); c = vec3(0.13, 0.125, 0.115) * on + vec3(1.0, 0.93, 0.80) * l * 1.5 * step(0.25, sec) * (0.5 + 0.5 * fall); }
+        else { c = vec3(0.15, 0.13, 0.11) * (0.25 * on + 0.75 * exp(-p.z * 0.6)); float tab = step(0.55, mH(floor(vec2(p.x / 2.6, p.z / 2.4)) + f0)) * step(abs(fract(p.x / 2.6) - 0.5), 0.30) * step(abs(fract(p.z / 2.4) - 0.5), 0.22); c = mix(c, vec3(0.16, 0.10, 0.06) * on, tab); }
+        vec2 w = vec2(x, y), pn = floor(w * vec2(0.617, 0.37) + 0.01); float d1 = mH(pn + 2.0); n = paneNormal(vLbP, n, (vec2(mH(pn), mH(pn + 5.3)) - 0.5) * 3.0, 0.35); vec4 gl = glassLook(v, n);
+        float dust = 0.012 * (1.0 - smoothstep(0.0, 0.7, y)); totalEmissiveRadiance += c * vec3(0.72, 0.70, 0.64) * (0.7 + 0.5 * d1) * (1.0 - gl.a) + gl.rgb * gl.a * (0.8 + 0.3 * d1) + dust; }`);
+  });
+}
+// the underside of the podium: plaster in panels of 1.7 m with a shadow gap, water stains towards the edge
+const soffitSkin = (mat) => patch(mat, 'libsoffit', (sh) => { lbVert(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LB_VARY + LB_NOISE).replace('#include <map_fragment>', `{ vec2 w = vLbP.xz, g = abs(fract(w / 1.7) - 0.5) * 1.7; float px = max(fwidth(w.x), fwidth(w.y)), e = 0.85 - max(g.x, g.y); diffuseColor.rgb *= (0.86 + 0.28 * lbN(w * 0.7)) * (0.95 + 0.10 * lbH(floor(w / 1.7))) * (1.0 - 0.6 * (1.0 - smoothstep(0.008, 0.008 + px, e)) * min(1.0, 0.016 / px)); }`); });
+
 
 export function buildLibraryExterior(data, scene, T) {
   const door = data.libDoor, tower = data.buildings.find((b) => b.id === 1185999646), base = data.buildings.find((b) => b.id === 16109833), F = libFrame(door), lite = T.lite;
   const root = new THREE.Group(); root.position.set(door.face[0], baseOf(base), -door.face[1]); root.rotation.y = F.a; scene.add(root);
   const S = slabs(lite ? 512 : 1024), A = ashlar(lite ? 512 : 1024), std = (o) => new THREE.MeshStandardMaterial(o);
   const pinkG = flamed(lite ? 256 : 512, '#8d7d75'), darkG = granite(256, '#3d3532', '#231f1e', '#6a5c56');
+  const Y0 = baseOf(base), W_ = (m, key, o) => weathered(m, key, Y0, o);
   const M = {
-    slab: limestone(std({ ...S, roughness: 0.82, color: 0xf2e6d2 })), rib: limestone(std({ color: 0xc9b083, roughness: 0.8 })), brick: std({ ...A, roughness: 0.95, color: 0xefdcc0, normalScale: new THREE.Vector2(1.2, 1.2) }),
-    cap: std({ color: 0xcbb48c, roughness: 0.8 }), dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: std({ color: 0xb09a74, roughness: 0.9 }), gran: std({ ...pinkG, roughness: 0.62 }), wallG: std({ map: darkG, roughness: 0.28 }),
-    glass: plainGlass(std({ color: 0x10161a, roughness: 0.05 }), 'lib', 0.2), roof: std({ color: 0x8b8880, roughness: 1 }), pave: std({ map: pavers(512), roughness: 0.92 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
-  }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran;
+    slab: W_(limestone(std({ ...S, roughness: 0.84, color: 0xece0cb, normalScale: new THREE.Vector2(1.5, 1.5) })), 'slab', { top: SHO - 0.55, run: 14, cells: [8, 12], grey: 0.68, amount: 1.6, damp: 0 }), rib: W_(limestone(std({ color: 0xb8a98c, roughness: 0.82 })), 'rib', { top: CR - 0.4, run: 5, grey: 0.25, damp: 0 }),
+    brick: W_(std({ ...A, roughness: 0.95, color: 0xd6cdbd, normalScale: new THREE.Vector2(1.7, 1.7) }), 'ash', { top: TOPP - 0.3, run: 4.2, grey: 0.58, amount: 1.25, damp: 0 }), cap: W_(limestone(std({ color: 0xb8ad98, roughness: 0.84 })), 'cap', { grey: 0.3, damp: 0, amount: 0.8 }),
+    dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0x9c958a, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ map: darkG, roughness: 0.30 }), 'wallg', { damp: 0.5, amount: 0.6 }),
+    glass: hallGlass(std({ color: 0x04050a, roughness: 0.05 }), Y0), roof: W_(std({ color: 0x8b8880, roughness: 1 }), 'roof', { amount: 0.7 }), pave: W_(std({ ...pavers(lite ? 512 : 1024), roughness: 0.93 }), 'pave', { amount: 0.8 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
+  }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran; for (const k of ['brick', 'roof', 'cap', 'glass', 'wallG']) M[k].shadowSide = THREE.DoubleSide; // single sheets: without it the podium throws no shadow on the walls under it
   // box with uvs in metres / tile
   const TILE = { slab: 9.6, brick: 4, gran: 0.9, eased: 0.9, wallG: 1.1, pave: 4.8 };
   const far = []; // plain boxes that stand in for the eased stone from 110 m
@@ -119,7 +166,11 @@ export function buildLibraryExterior(data, scene, T) {
     let s0 = 0; for (const s of slits) { face('brick', P(s0), P(s - SL / 2), SOFF, TOPP - 0.3); face('brick', P(s - SL / 2), P(s + SL / 2), SOFF, S0); face('brick', P(s - SL / 2), P(s + SL / 2), S1, TOPP - 0.3); face('brick', P(s - SL / 2), P(s - SL / 2, 0.32), S0, S1); face('brick', P(s + SL / 2, 0.32), P(s + SL / 2), S0, S1); face('glass', P(s - SL / 2, 0.32), P(s + SL / 2, 0.32), S0, S1); s0 = s + SL / 2; }
     face('brick', P(s0), P(L), SOFF, TOPP - 0.3);
     for (let s = 9.2; s < L - 4; s += 9.2) face('dark', P(s - 0.012, -0.012), P(s + 0.012, -0.012), SOFF + 0.3, TOPP - 0.3);           // movement joints
-    face('cap', P(-0.05, -0.05), P(L + 0.05, -0.05), TOPP - 0.3, TOPP); face('cap', P(-0.04, -0.04), P(L + 0.04, -0.04), SOFF, SOFF + 0.24);
+    const solid = (k, s, t, e0, e1, y0, y1) => { const p = P(s, e0), q = P(t, e1); box(k, Math.min(p[0], q[0]), Math.max(p[0], q[0]), y0, y1, Math.min(p[1], q[1]), Math.max(p[1], q[1])); };
+    const co = (j) => { const p = UP[(j - 1 + n) % n], q = UP[j], r = UP[(j + 1) % n]; return Math.sign((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0])); }, e = (j) => (co(j) < 0 ? 0.09 : -0.42), ea = i === 3 ? 0.09 : e(i), eb = i === 1 ? 0.09 : e((i + 1) % n);   // mitred by butting: out at the outer corners, back at the inner ones
+    solid('cap', -ea, L + eb, -0.09, 0.42, TOPP - 0.26, TOPP); solid('cap', -ea + 0.03, L + eb - 0.03, -0.05, 0.02, TOPP - 0.34, TOPP - 0.26); face('brick', P(L, 0.40), P(0, 0.40), TOPP - 0.46, TOPP - 0.26);   // coping with a drip, back of the parapet
+    solid('cap', 0, L, -0.045, 0.02, SOFF, SOFF + 0.22);
+    for (const s of slits) { solid('cap', s - SL / 2 - 0.10, s + SL / 2 + 0.10, -0.055, 0.30, S0 - 0.13, S0); for (const g of [-1, 1]) solid('dark', s + g * (SL / 2 - 0.02) - 0.02, s + g * (SL / 2 - 0.02) + 0.02, 0.26, 0.34, S0, S1); solid('dark', s - SL / 2, s + SL / 2, 0.26, 0.34, (S0 + S1) / 2 - 0.02, (S0 + S1) / 2 + 0.02); }
   }
   const shape = (r) => new THREE.Shape(r.map(([x, z]) => new THREE.Vector2(x, -z)));
   { const s = shape(UP.map(([x, z], i) => (i === 2 || i === 3 ? [x, -2] : [x, z]))); add('roof', new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, TOPP - 0.45, 0)); const inner = new THREE.ShapeGeometry(s).rotateX(Math.PI / 2).scale(1, 1, -1); void inner;

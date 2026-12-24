@@ -103,7 +103,7 @@ OpenStreetMap heights and assumed roofs.
   The ground is regraded to match (`grade()` in `corby/plan.js`). Assumed: north, east and court sides, the chapel's glass pattern, porch furniture layout. The low wing
   to the Basilica has its measured outline, eaves and ridge; its windows, the light wells at the Basilica end and its materials are assumed.
 - **Hesburgh Library** (`src/libext.js`): heights, setbacks and forecourt planters are lidar; the recessed ground floor follows the Libraries'
-  floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed.
+  floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed; so are the stains, the soffit panels and what is seen behind the big panes.
 - **Word of Life mural**: the picture and most joints come from the photographs; detail finer than about 2 cm is the upscaler's reconstruction.
   About 4,100 stones are traced (the real mural has roughly 6,700). Grain strength is measured from the photo per stone; the granite itself is generated.
 - **Game-day dressing** (`src/extras/dressing.js`, places in `src/extras/dressing/places.js`): some three dozen small scenes in and around God Quad, each set by hand with its own coordinates: instrument cases by the steps, a blanket under the maple, half-raked lawn, pennants going up, a half-painted sheet. What lies on a bench follows the bench; nothing permanent is added. The scenes are assumptions about a football Saturday, not a record of one
