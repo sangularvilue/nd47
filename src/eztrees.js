@@ -21,8 +21,8 @@ const RAMP = {
   sycamore: ['#62703a', '#7c7a3c', '#907c40', '#967440', '#865f3a'],
   locust: ['#6e7c3a', '#8f843a', '#a78638', '#b08336', '#a47536'],
   birch: ['#667a36', '#88803a', '#a5863a', '#ae843a', '#a07338'],
-  pine: ['#374a30', '#3f5337', '#4a5d3f'], spruce: ['#293d29', '#304630', '#394f38'], hemlock: ['#26372a', '#2d4131', '#3a5140'], blue: ['#3e5450', '#4b625e', '#647c78'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
-  copper: ['#84583a', '#966840', '#a67846', '#ad8650'], weep: ['#34502a', '#40602f', '#547037'], dark: ['#2c4524', '#354f28', '#4f6430', '#8b8a38'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
+  pine: ['#374a30', '#3f5337', '#4a5d3f'], spruce: ['#293d29', '#304630', '#394f38'], hemlock: ['#2b3e30', '#334a38', '#415c48'], blue: ['#324441', '#3d4f4d', '#516562'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
+  copper: ['#84583a', '#966840', '#a67846', '#ad8650'], weep: ['#293e2d', '#324a31', '#3e583a'], dark: ['#26392f', '#2e4231', '#3b5138'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
 // named species from the God Quad list -> [shape, ramp, how far turned, spread, leaf size]
@@ -84,7 +84,7 @@ const SWAY = `
 // A spray that is a third leaf stays a third leaf at any distance, with open gaps and a feathered edge, and never closes to one solid patch.
 const SPOT = `
   float spot(vec2 p) { float l = max(length(dFdx(p)), length(dFdy(p))), s = exp2(ceil(log2(max(l, 1e-7)))); vec2 c = floor(p / s); return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }`;
-const CUTOUT = `{ float px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))) * 2048.0; if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.75, 0.5, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }`;
+const CUTOUT = `{ float px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))) * 2048.0; if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }`;
 const DITHER = 'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 const CROWN = `
   uniform vec3 uSun; uniform vec4 uCrown;
@@ -98,7 +98,7 @@ export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
     vec3 li = directLight.color * gAtt;
     float front = 0.55 * saturate( nl * 0.65 + 0.35 ) + 0.6 * saturate( cl ), back = 0.3 * saturate( 0.6 - nl * 0.4 ) + 0.75 * saturate( - cl );
     reflectedLight.directSpecular += li * saturate( cl ) * min( BRDF_GGX( directLight.direction, geometryViewDir, normalize( geometryNormal * 0.6 + gLeafN ), material ), vec3( 0.12 ) ) * min( 1.0, 2.2 * ( 1.0 - material.roughness ) );
-    reflectedLight.directDiffuse += li * RECIPROCAL_PI * ( material.diffuseColor * front + gTrans * back * ( 1.0 + 1.6 * into ) );
+    reflectedLight.directDiffuse += li * RECIPROCAL_PI * ( material.diffuseColor * ( front + ( uThin < 0.5 ? 0.42 + 0.7 * saturate( - cl ) : 0.0 ) ) + gTrans * back * ( 1.0 + 1.6 * into ) );
   }
   #undef RE_Direct
   #define RE_Direct RE_Direct_Leaf
@@ -110,7 +110,7 @@ const LEAF_END = `#include <lights_fragment_end>
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.95 * into );
       if (uThin < 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( 0.1 + 0.12 * vCr.z );      // no conifer is black inside
       #ifdef BAKED
-        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * mix( material.diffuseColor, gTrans, 0.5 * step( 0.5, uThin ) ) * vCr.y * ( uThin < 0.5 ? 0.3 : 0.36 ) * ( 0.6 + 0.4 * vCr.z );      // sunlight handed on from leaf to leaf
+        if (uThin > 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * mix( material.diffuseColor, gTrans, 0.5 ) * vCr.y * 0.36 * ( 0.6 + 0.4 * vCr.z );      // sunlight handed on from leaf to leaf
       #endif
     }
   #endif`;
@@ -139,7 +139,7 @@ const BAKED_MAP = `
         float id = mix(clamp((ln.z - 0.5) * 1.25 + 0.5, 0.0, 1.0), lh.x, far), i2 = fract(id * 17.3 + vTint.g * 31.0);
         // every spray lacks other leaves, so no two have the same outline
         float gone = fract(sin(floor(ln.z * 24.0) * 12.9898 + floor(vSd * 255.0 + 0.5) * 78.233) * 43758.5453), gone2 = fract(sin(dot(floor(vMapUv * 30.0), vec2(12.9898, 78.233)) + floor(vSd * 255.0 + 0.5) * 3.7) * 43758.5453);
-        if (uThin > 0.5) diffuseColor.a *= mix(abs(ln.z - 0.5) < 0.03 || gone > 0.3 ? 1.0 : 0.0, gone2 > 0.2 ? 1.0 : 0.0, far);
+        if (uThin > 0.5) diffuseColor.a *= mix(abs(ln.z - 0.5) < 0.03 || gone > 0.3 ? 1.0 : 0.0, gone2 > 0.05 ? 1.0 : 0.0, far);
         vec3 tint = mix(vTint, vTint + vTurn, clamp(vMix + (id - 0.5) * 0.9, 0.0, 1.0)); float grey = dot(tint, vec3(0.3, 0.59, 0.11));
         tint = mix(tint, mix(vec3(grey), vec3(0.3, 0.17, 0.09) * (0.5 + grey * 2.0), 0.75), 0.75 * smoothstep(0.86, 0.93, i2) * step(0.5, uThin));               // some have dried
         diffuseColor.rgb *= tint * lt.rgb * 2.5 * (uThin < 0.5 ? 1.0 + 0.5 * i2 : 0.42 + 0.4 * i2);`;
@@ -187,7 +187,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' };
   patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : ''), (sh) => {
-    share(sh, { uCrown, uTop, uNor: { value: spray.nor }, uThin: { value: V.con ? 0.22 : 1 } });            // needles let hardly any light through
+    share(sh, { uCrown, uTop, uNor: { value: spray.nor }, uThin: { value: V.con ? 0.05 : 1 } });            // needles let hardly any light through
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar;`)
       .replace('#include <begin_vertex>', leafBegin(mid, shrub))
       .replace('#include <shadowmap_vertex>', `
@@ -235,7 +235,7 @@ ${BAKED_MAP}
       .replace('#include <normal_fragment_begin>', `
         #ifdef BAKED
         float faceDirection = 1.0; gLeafN = normalize(mix(bakedN, normalize(vNormal) + eyeV * 0.2, 0.45 * smoothstep(22.0, 95.0, vViewPosition.z)));
-        vec3 normal = normalize(normalize(vNormal) * 0.7 + gLeafN), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = vCr.w;
+        vec3 normal = normalize(normalize(vNormal) * 0.7 + gLeafN), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = uThin < 0.5 ? mix( 0.38, 1.0, vCr.w ) : vCr.w;      // needles hand sunlight on too, but only where the shadow map lets it in: a conifer in the shade of a building stays dark
         #else
         float faceDirection = 1.0; gLeafN = normalize(mix(faceN, normalize(vNormal) + eyeV * 0.25, 0.5 + 0.42 * smoothstep(5.0, 35.0, vViewPosition.z)));
         gLeafN = normalize(gLeafN + (leafTilt - 0.5) * 2.6 * mix(0.3, 1.0, uThin) * (1.0 - smoothstep(9.0, 26.0, vViewPosition.z)));   // close by every leaf hangs at its own angle
@@ -341,8 +341,8 @@ function imposterMaterial(atlas, V) {
   const lb = uBark.value.r * 0.3 + uBark.value.g * 0.59 + uBark.value.b * 0.11; uBark.value.multiplyScalar(1 / Math.max(0.02, lb)); if (V.bark === 'oak') uBark.value.lerp(new THREE.Color(1.04, 1, 0.9), 0.8); uBark.value.multiply(barkK(V)).multiplyScalar(V.needle ? 0.55 : 1);     // the same tint as the near bark
   const m = new THREE.MeshStandardMaterial({ map: atlas.tex, alphaTest: 0.4, roughness: V.con ? 0.85 : 0.7, envMapIntensity: V.con ? 0.3 : 0.8, shadowSide: THREE.DoubleSide });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' };
-  patch(m, 'impostor' + N + '_' + res + (V.baked ? 'B' : '') + (V.needle ? 'N' : ''), (sh) => {
-    share(sh, { uC, uCrown, uBark, uThin: { value: V.con ? 0.22 : 1 } });
+  patch(m, 'impostor' + N + '_' + res + (V.baked ? 'B' : '') + (V.needle ? (V.sp === 'pine' ? 'P' : 'N') : V.bark === 'oak' ? 'O' : ''), (sh) => {
+    share(sh, { uC, uCrown, uBark, uThin: { value: V.con ? 0.05 : 1 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye, uSun; uniform vec4 uLod, uCrown; ${FRAME(N)} varying vec3 vQ, vV, vC1, vC2; varying vec4 vI;`)
       .replace('#include <begin_vertex>', `${billboard(N, false)} vec3 transformed = vec3(0.0);
         vec3 cc = iP + vec3(0.0, uCrown.y * iS, 0.0), cr = vec3(uCrown.x * iW, uCrown.z * iS, uCrown.x * iW); vQ = (bw - cc) / cr; vV = (cameraPosition - bw) / cr; vC1 = instanceColor; vC2 = aCol2;
@@ -351,7 +351,7 @@ function imposterMaterial(atlas, V) {
       .replace('#include <worldpos_vertex>', `#if defined(USE_ENVMAP) || defined(USE_SHADOWMAP)
         vec4 worldPosition = vec4(bw + uSun * (cr.x * 1.15 + 1.0), 1.0);
       #endif`).replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; const vec2 NEEDLE = vec2(1.36, 0.55); ${DITHER} ${FETCH(N, res)}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; const vec2 NEEDLE = vec2(${V.sp === 'pine' ? '1.0' : '1.72'}, 0.55); ${DITHER} ${FETCH(N, res)}`)
       .replace('#include <map_fragment>', `
         if (vI.y < 0.999 && spot(vA.zw * 1.3 + 0.17) >= vI.y * 1.65) discard;
         vec4 ac = impFetch(map); float a0 = ac.a;
@@ -360,12 +360,12 @@ function imposterMaterial(atlas, V) {
           float nn = mix(mix(NH(vec2(0.0)), NH(vec2(1.0, 0.0)), nf.x), mix(NH(vec2(0.0, 1.0)), NH(vec2(1.0)), nf.x), nf.y); if (ac.g > 0.2) { ac.a -= (nn - 0.35) * 0.62 * smoothstep(1.0, 0.75, ac.a); ac.r *= 0.78 + 0.44 * nn; }
           ni = floor(vA.zw * uCrown.x * 9.0); float fine = 1.0 - smoothstep(0.5, 1.6, max(length(dFdx(vA.zw)), length(dFdy(vA.zw))) * uCrown.x * 9.0); if (ac.g > 0.2) { float lf = NH(vec2(0.0)) - 0.5; ac.r *= 1.0 + ${V.baked ? '0.1' : '0.5'} * lf * fine; ac.a -= (lf + 0.12) * 0.5 * fine * smoothstep(1.0, 0.7, ac.a); }
           #ifdef BAKED
-            if (a0 < 0.1) ac.a = 0.0; else if (ac.g > 0.2) { ac.r *= 0.72 + 0.56 * spot(vA.zw + vI.x * 3.1); ac.a += 0.4 - mix(0.1, 0.62, spot(vA.zw * 1.013 + 0.31)); }          // leaves, one or two pixels each; no closed outline
+            if (a0 < 0.1) ac.a = 0.0; else if (ac.g > 0.2) { ac.r *= 0.72 + 0.56 * spot(vA.zw + vI.x * 3.1); ac.a += ${V.needle ? '0.46' : '0.32'} - mix(0.1, 1.02, spot(vA.zw * 1.013 + 0.31)); }          // leaves, one or two pixels each; no closed outline
           #endif
         }
         diffuseColor.a *= ac.a;
         gWood = 1.0 - smoothstep(0.15, 0.38, ac.g); float turned = clamp((ac.g - 0.4) / 0.6, 0.0, 1.0);
-        diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6)${V.fine ? ' * 0.68' : V.needle ? ' * NEEDLE.x' : ''}, uBark * ac.r * 0.5, gWood);
+        diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6)${V.bark === 'oak' ? ' * 0.81' : V.fine ? ' * 0.94' : V.needle ? ' * NEEDLE.x' : ''}, uBark * ac.r * 0.5, gWood);
         // stand the flat card up into the crown's shape
         { vec3 v = normalize(vV); float b = dot(vQ, v), k = dot(vQ, vQ) - 0.74; float t = -b + sqrt(max(b * b - k, 0.0)); vec3 q = vQ + v * t; gWN = normalize(q + v * 0.12);
           vec3 d = uSun; float e = dot(q, d), path = max(-e + sqrt(max(e * e - dot(q, q) + 1.0, 0.0)), 0.0), own = exp(-1.6 * path);

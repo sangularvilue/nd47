@@ -31,8 +31,9 @@ class Kit {
   }
   // flower head: a shallow dome of four facets
   head(c, out, R, cell, o) { const t = Math.abs(out.y) < 0.9 ? UP.clone().cross(out).normalize() : V(1, 0, 0), b = out.clone().cross(t), a = [o.ao, o.r, 0.5, o.own ?? 1], P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [c.clone().addScaledVector(t, x * R).addScaledVector(b, y * R).addScaledVector(out, -R * 0.42), cell[0] + (cell[2] - cell[0]) * (x + 1) / 2, cell[1] + (cell[3] - cell[1]) * (y + 1) / 2]);
+    const rim = [o.ao * 0.3, o.r, 0.5, o.own ?? 1];          // darker between the heads, so that each stands by itself
     if (o.flat) { for (const k of [0, 1, 2, 0, 2, 3]) this.vert(P[k][0], out, P[k][1], P[k][2], o.col, c, 0.6, a); return; }
-    const m = [c.clone().addScaledVector(out, R * 0.12), (cell[0] + cell[2]) / 2, (cell[1] + cell[3]) / 2]; for (let k = 0; k < 4; k++) for (const e of [P[k], P[(k + 1) % 4], m]) this.vert(e[0], out, e[1], e[2], o.col, c, 0.6, a); }
+    const m = [c.clone().addScaledVector(out, R * 0.12), (cell[0] + cell[2]) / 2, (cell[1] + cell[3]) / 2]; for (let k = 0; k < 4; k++) for (const e of [P[k], P[(k + 1) % 4], m]) this.vert(e[0], out, e[1], e[2], o.col, c, 0.6, e === m ? a : rim); }
   // tapering stem along a list of points
   tube(pts, r0, r1, col, sides = 3, flex = 0.5, ao = 0.8) { const uv = [(SOLID[0] + SOLID[2]) / 2, (SOLID[1] + SOLID[3]) / 2]; let prev = null; pts.forEach((p, i) => { const d = (pts[i + 1] || p).clone().sub(pts[i - 1] || pts[0]).normalize(), t = d.clone().cross(Math.abs(d.x) < 0.9 ? V(1) : V(0, 0, 1)).normalize(), b = d.clone().cross(t), r = r0 + (r1 - r0) * i / (pts.length - 1), ring = Array.from({ length: sides }, (_, k) => { const a = k / sides * 6.283, n = t.clone().multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a)); return [p.clone().addScaledVector(n, r), n]; });
     if (prev) for (let k = 0; k < sides; k++) { const a = prev[k], c = prev[(k + 1) % sides], e = ring[k], f = ring[(k + 1) % sides]; for (const q of [a, c, f, a, f, e]) this.vert(q[0], q[1], ...uv, col, q[0], flex, [ao, 0.5, 0, 0]); } prev = ring; }); }
@@ -131,10 +132,10 @@ export const MAKERS = {
   mum(l) { // cushion chrysanthemum: a few shoots grown into each other, so the dome has shoulders and hollows; flowers open, half open and in bud, thicker in some places than others
     const k = new Kit(), r = mulberry(12), R = 0.27, H = 0.36, lump = (d) => 1 + 0.1 * Math.sin(d.x * 4.6 + 0.8) * Math.sin(d.z * 5.3 - 0.6) + 0.06 * Math.sin(d.x * 9.1 + d.z * 7.3 + d.y * 6) - 0.09 * Math.max(0, d.y) ** 6, thick = (d) => 0.5 + 0.3 * Math.sin(d.x * 7.7 + 2) * Math.sin(d.z * 8.9 + d.y * 3) + 0.2 * Math.sin(d.x * 15 - d.z * 13);
     for (let i = 0, n = L3(l, 95, 30, 7), s = L3(l, 0.12, 0.17, 0.27); i < n; i++) { const d = rndDir(r, -0.25), v = V(d.x * R * 0.82, 0.13 + d.y * (H - 0.15) * 0.82, d.z * R * 0.82), up = d.clone().add(V((r() - 0.5) * 1.2, 0.3, (r() - 0.5) * 1.2)).normalize(), g = 0.5 + r() * 0.42; v.multiplyScalar(lump(d) * (0.98 + r() * 0.14)); k.card(v.addScaledVector(up, -s * 0.5), up, d, s, CELL.mumLeaf[0], { col: [g * 0.95, g * 0.9, g * 0.85], ao: 0.45 + 0.4 * Math.max(0, d.y), r: r(), flex: 0.3, nor: d }); }
-    for (let i = 0, n = L3(l, 262, 100, 28); i < n; i++) {
+    for (let i = 0, n = L3(l, 400, 130, 30); i < n; i++) {
       const y = Math.max(-0.08, Math.min(1, 1 - 1.02 * (i + 0.5) / n + (r() - 0.5) * 0.09)), a = i * 2.39996 + (r() - 0.5) * 0.35 / Math.max(0.3, Math.sqrt(1 - y * y)), q = Math.sqrt(Math.max(0, 1 - y * y)), d = V(Math.cos(a) * q, y, Math.sin(a) * q), t = thick(d); if (l < 2 && r() > 0.62 + t) continue;
-      const f = lump(d) * (0.95 + r() * 0.15), v = V(d.x * R * f, 0.12 + d.y * (H - 0.12) * f, d.z * R * f), o = d.clone().add(V((r() - 0.5) * 1.1, 0.25 + r() * 0.3, (r() - 0.5) * 1.1)).normalize(), g = 0.74 + r() * 0.36, w = r(), bud = w < 0.13, old = w > 0.93, s = L3(l, 0.025, 0.036, 0.064) * (bud ? 0.42 + r() * 0.18 : 0.7 + r() * 0.55);
-      k.head(v, o, s, CELL.mum[(r() * 4) | 0], { col: old ? [g * 0.55, g * 0.45, g * 0.36] : bud ? [g * 0.8, g * 0.85, g * 0.6] : [g, g * (0.93 + 0.1 * r()), g], ao: (0.55 + 0.45 * Math.max(0, y)) * (0.8 + 0.2 * Math.min(1, f)), r: r(), flat: l > 0 });
+      const f = lump(d) * (0.95 + r() * 0.15), v = V(d.x * R * f, 0.12 + d.y * (H - 0.12) * f, d.z * R * f), o = d.clone().add(V((r() - 0.5) * 1.1, 0.25 + r() * 0.3, (r() - 0.5) * 1.1)).normalize(), g = 0.56 + r() * 0.52, w = r(), bud = w < 0.13, old = w > 0.93, s = L3(l, 0.02, 0.032, 0.062) * (bud ? 0.42 + r() * 0.18 : 0.7 + r() * 0.55);
+      k.head(v, o, s, CELL.mum[(r() * 4) | 0], { col: old ? [g * 0.55, g * 0.45, g * 0.36] : bud ? [g * 0.8, g * 0.85, g * 0.6] : [g, g * (0.93 + 0.1 * r()), g], ao: (0.55 + 0.45 * Math.max(0, y)) * (0.8 + 0.2 * Math.min(1, f)), r: r(), flat: l > 1 });
     }
     return k.build(0.4);
   },
