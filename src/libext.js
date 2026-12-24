@@ -109,7 +109,7 @@ export function buildLibraryExterior(data, scene, T) {
     brick: W_(std({ ...A, roughness: 0.95, color: 0xd6cdbd, normalScale: new THREE.Vector2(1.7, 1.7) }), 'ash', { top: TOPP - 0.3, run: 4.2, grey: 0.58, amount: 1.25, damp: 0 }), cap: W_(limestone(std({ color: 0xb8ad98, roughness: 0.84 })), 'cap', { grey: 0.3, damp: 0, amount: 0.8 }),
     dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0x9c958a, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ map: darkG, roughness: 0.30 }), 'wallg', { damp: 0.5, amount: 0.6 }),
     glass: hallGlass(std({ color: 0x04050a, roughness: 0.05 }), Y0), roof: W_(std({ color: 0x8b8880, roughness: 1 }), 'roof', { amount: 0.7 }), pave: W_(std({ ...pavers(lite ? 512 : 1024), roughness: 0.93 }), 'pave', { amount: 0.8 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
-  }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran;
+  }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran; for (const k of ['brick', 'roof', 'cap', 'glass', 'wallG']) M[k].shadowSide = THREE.DoubleSide; // single sheets: without it the podium throws no shadow on the walls under it
   // box with uvs in metres / tile
   const TILE = { slab: 9.6, brick: 4, gran: 0.9, eased: 0.9, wallG: 1.1, pave: 4.8 };
   const far = []; // plain boxes that stand in for the eased stone from 110 m
