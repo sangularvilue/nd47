@@ -2,6 +2,7 @@
 // three levels of detail, drawn as instances; the shader moves them between the keys and along their runs. Plain uniforms with numbers: no logos, no names, nobody real.
 import * as THREE from 'three';
 import { patch, G } from '../../materials.js';
+import { SURF } from '../../surface.js';
 
 const A = new URL('../../../assets/stadium/', import.meta.url).href, TAU = Math.PI * 2;
 const HOME = 0, AWAY = 1, REF = 2, COACH = 3, COACH_AWAY = 4, CREW = 5;
@@ -27,7 +28,7 @@ export async function makeTeams(ctx, { FP, FIELD, un, uw, lite, quality }) {
   const yawTo = (dn, dw) => { const x = un[0] * dn + uw[0] * dw, y = un[1] * dn + uw[1] * dw; return Math.atan2(-x, y); }, YD = 0.9144;
   // n, w: yards from midfield to the north and from the middle to the west; face: direction to look, how: see keyOf()
   const HOW = { hips: 0, stance: 7, jog: 1, walk: 6, throw: 4, catch: 5, toes: 3, sit: 3, jack: 2, lunge: 3, kick: 4, three: 7 };
-  const put = (team, pose, n, w, face, o = {}) => { const j = o.big ? 0.02 : 0.25, p = FP(n + (rnd() - 0.5) * j, w + (rnd() - 0.5) * j, 0.01), d = o.run ? [o.run[0], o.run[1]] : null, num = o.num ?? 1 + Math.floor(rnd() * 98);
+  const put = (team, pose, n, w, face, o = {}) => { const j = o.big ? 0.02 : 0.25, p = FP(n + (rnd() - 0.5) * j, w + (rnd() - 0.5) * j, 0), d = o.run ? [o.run[0], o.run[1]] : null, num = o.num ?? 1 + Math.floor(rnd() * 98); p[1] = SURF.h(p[0], -p[2]);
     L.push({ pose, p, yaw: yawTo(...face) + (rnd() - 0.5) * (o.tidy ? 0.12 : 0.5), how: HOW[pose], ph: o.ph ?? rnd(), team, num, skin: rnd() < 0.6 ? 0.75 + rnd() * 0.25 : rnd() * 0.45, tone: rnd(), size: (o.big ? 1.07 : 1.02) + rnd() * 0.05, wide: o.big ? 1.12 + rnd() * 0.06 : 1.0 + rnd() * 0.05, run: d ? [(un[0] * d[0] + uw[0] * d[1]) * YD, -(un[1] * d[0] + uw[1] * d[1]) * YD, o.T, rnd()] : [0, 0, 0, 0] }); };
   for (const [T, s] of [[HOME, 1], [AWAY, -1]]) { const C = T === HOME ? COACH : COACH_AWAY, N = (n) => n * s, m = [-s, 0];
     // stretching: five ranks on the lines, each rank doing the same exercise

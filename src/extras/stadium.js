@@ -7,6 +7,7 @@ import { precast, brick as brickFinish, concrete, plain } from './stadium/skin.j
 import { obb } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { SURF } from '../surface.js';
+import { claim } from './walks.js';
 import { Mesh3, measure, buildStands, runs, steps, FIELD, TOP, HOOD, TUN } from './stadium/bowl.js';
 import { fieldMaterial, YD } from './stadium/field.js';
 import { buildHall, paintedBlock, HALL, EYE } from './stadium/hall.js';
@@ -18,6 +19,8 @@ import { makeCrowd } from './stadium/crowd.js';
 
 const up = [0, 1, 0], TAU = Math.PI * 2;
 
+// the ground inside the outer wall is ours: no survey walk is laid through the concourse (outline of the building, 25 cm in)
+claim([[399.7,-635.6],[406.7,-636.7],[417.1,-636.9],[455.4,-636.4],[469.0,-635.3],[479.4,-633.0],[488.1,-630.8],[491.4,-629.0],[504.8,-622.0],[500.4,-614.8],[506.8,-610.1],[511.8,-605.4],[515.5,-600.9],[518.4,-596.8],[522.5,-589.7],[525.1,-583.5],[527.1,-577.6],[524.1,-576.9],[526.6,-566.4],[527.3,-557.4],[526.2,-455.0],[525.4,-446.5],[523.6,-436.9],[521.0,-429.2],[517.1,-421.9],[513.5,-416.0],[509.3,-410.9],[504.3,-405.9],[498.4,-400.8],[502.9,-393.6],[490.9,-386.9],[477.4,-382.8],[462.4,-380.6],[452.0,-379.9],[450.0,-379.9],[438.5,-379.8],[436.1,-379.8],[427.7,-380.1],[420.9,-380.3],[411.8,-380.7],[398.9,-382.8],[389.1,-385.4],[379.5,-388.9],[370.5,-394.4],[374.9,-401.7],[370.0,-405.3],[363.6,-411.8],[357.7,-418.7],[352.8,-426.4],[349.5,-434.7],[347.9,-438.2],[345.0,-447.6],[344.5,-456.2],[344.6,-556.0],[346.4,-567.9],[349.1,-579.1],[349.6,-581.5],[353.3,-589.8],[355.6,-593.7],[359.2,-599.7],[363.6,-605.1],[370.0,-611.6],[375.1,-615.5],[376.5,-616.3],[372.3,-623.8],[388.0,-631.9]]);
 function screenTex() { // picture for the videoboard: the east sideline, a score line, no marks of any kind
   const c = document.createElement('canvas'); c.width = 1024; c.height = 580; const g = c.getContext('2d');
   g.fillStyle = '#27401f'; g.fillRect(0, 0, 1024, 500);
@@ -182,6 +185,7 @@ export async function build(ctx) {
   scene.add(grp);
 
   // ---- crowd
+  SURF.add((x, y) => (Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) ? FIELD : null)); // the turf, as drawn
   const teams = await makeTeams(ctx, { FP, FIELD, un, uw, lite, quality }).catch((e) => { console.warn('stadium teams', e); return null; });
   if (teams) { const cam = new Mesh3(); for (const { p, yaw } of teams.rigs) { const f = [-Math.sin(yaw), 0, -Math.cos(yaw)], at = (d, h, s = 0) => [p[0] + f[0] * d - f[2] * s, p[1] + h, p[2] + f[2] * d + f[0] * s]; for (const a of [0, 2.1, 4.2]) cam.beam(at(Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45), at(0, 1.35), 0.035); cam.beam(at(0, 1.3), at(0, 1.5), 0.09); cam.beam(at(-0.28, 1.62), at(0.25, 1.62), 0.2); cam.beam(at(0.25, 1.62), at(0.62, 1.62), 0.13); cam.beam(at(0.6, 1.62), at(0.78, 1.62), 0.18); cam.beam(at(-0.1, 1.76), at(0.2, 1.8), 0.05); cam.beam(at(-0.28, 1.5), at(-0.6, 1.3, 0.1), 0.03); } addM(cam, steel); }
   const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q) && !(q[5] === 1 && inLoge(q[0], -q[2]))), ...PR.people.map((q) => { q[4] = wrapA(Math.atan2(-q[2] - cy, q[0] - cx)); q[5] = 2; return q; }), ...people, ...[...hall.people, ...OW.people].map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
@@ -193,6 +197,7 @@ export async function build(ctx) {
     segs.push([[axis(y) + s * TUN.half, y], [axis(z) + s * TUN.half, z]]); } }
   for (const [a, c] of runs([[Math.PI / 2, TUN.half / 65]])) { const s = steps(a, c, 90); for (let i = 0; i + 1 < s.length; i++) { const p = P(s[i], B.wall(s[i]), 0), q = P(s[i + 1], B.wall(s[i + 1]), 0); segs.push([[p[0], -p[2]], [q[0], -q[2]]]); } }
   segs.push(...hall.segs);
+  ctx.colliders.push({ o: [[527.2, -581.2], [528.4, -580.4], [529.2, -581.6], [528.0, -582.4]] }); // foot of the pier south-east, outside the surveyed outline: somebody stood in it
   const boxC = (n, w, hn, hw) => { const c = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => { const p = FP(n + i * hn, w + j * hw, 0); return [p[0], -p[2]]; }); ctx.colliders.push({ o: c }); };
   for (const s of [1, -1]) { for (const n of [-17, -6, 5, 16]) boxC(n, 32.7 * s, 5.1, 0.3); for (const n of [-24, 24]) boxC(n, 33 * s, 1.4, 0.45); boxC(62.2 * s, 0, 0.27, 0.27); }
   const shell = ctx.world?.colliders?.find((c) => c.n === 'Notre Dame Stadium'); if (shell) shell.segs = segs; else ctx.colliders.push({ segs });
