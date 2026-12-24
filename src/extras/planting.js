@@ -157,6 +157,7 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 }
 
 // ---------------- runtime ----------------
+const LITTER = false; // bark splinters and leaves on the beds come out white and red on the campus (their own colours get lost): off until that is mended
 const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
 const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
@@ -191,7 +192,7 @@ export async function build(ctx) {
     if (!stage) { let lib = null; scene.traverse((o) => { if (o.userData.lowHedges) lib = o; }); if (lib) { lib.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Vector3();
       for (const [x0, x1, z0, z1] of lib.userData.lowHedges) { const wide = x1 - x0 > z1 - z0, L = wide ? x1 - x0 : z1 - z0, m = Math.max(1, Math.round(L / 1.42)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; p.set(wide ? x0 + L * t : (x0 + x1) / 2, 0.45, wide ? (z0 + z1) / 2 : z0 + L * t).applyMatrix4(lib.matrixWorld); q.set(wide ? 1 : 0, 0, wide ? 0 : 1).transformDirection(lib.matrixWorld);
         const v = 0.93 + 0.14 * rng(); add('low', p.x, p.y, -p.z, yaw(Math.atan2(-q.z, q.x) + (i % 2) * Math.PI), [L / m / 1.42, 0.98 + 0.04 * rng(), 1], [v, v, v]); } } } }
-    if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.75; s < b.len - 0.6; s += 1) for (let d = 0.56; d < Math.min(b.D(s - 0.5), b.D(s + 0.5)) - 0.45; d += 0.9) { const x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; add('chips', x, TER.h(x, y) + 0.098, y, yaw(Math.atan2(b.u[1], b.u[0]) + ((rng() * 4) | 0) * Math.PI / 2), [1, 1, 1], [1, 1, 1]); if (rng() < 0.55) add('litter', x, TER.h(x, y) + 0.09, y, yaw(rng() * 6.28), [1, 1, 1], [1, 1, 1]); }
+    if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.75; s < b.len - 0.6; s += 1) for (let d = 0.56; d < Math.min(b.D(s - 0.5), b.D(s + 0.5)) - 0.45; d += 0.9) { const x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; add('chips', x, TER.h(x, y) + 0.098, y, yaw(Math.atan2(b.u[1], b.u[0]) + ((rng() * 4) | 0) * Math.PI / 2), [1, 1, 1], [1, 1, 1]); if (rng() < 0.55 && (stage || LITTER)) add('litter', x, TER.h(x, y) + 0.09, y, yaw(rng() * 6.28), [1, 1, 1], [1, 1, 1]); }
     if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.2; s < b.len - 0.1; s += 0.24 + 0.14 * rng()) { const d = b.D(s) + 0.02 + 0.07 * rng(), x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; tuft(x, y, b.n); } }
 
   // climbers
@@ -252,7 +253,7 @@ export async function build(ctx) {
     const now = performance.now(), gap = then ? now - then : 0, until = now + Math.max(4, Math.min(gap * 0.5, 4000)); then = now;
     if (!job) { const g = lite ? null : bedsOf(scene.getObjectByName('godquad')); if (!g || !settled(g) || (++wait < 4 && gap < 250)) return; g.userData.mounded = true; wait = 0; job = moundBeds(g, mulch, stands, maps); }
     while (job && performance.now() < until) { const r = job.next(); if (!r.done) continue; job = null; const v = r.value; if (!v) break; stats.quadbeds = { tris: v.tris, ms: v.ms };
-      if (quality !== 'low' && !stats.lip) { const T = [], L = []; for (const [x, y, nx, ny] of v.lip) tuft(x, y, [nx, ny], T); for (const [x, y, h] of v.litter) { const q = rng() * 6.28, c = Math.cos(q), s = Math.sin(q); L.push({ x, h, y, m9: [c, 0, -s, 0, 1, 0, s, 0, c], sc: [1, 1, 1], col: [1, 1, 1] }); } stats.lip = T.length; if (T.length) addType('tuft', T); if (L.length) addType('litter', L); last.set(1e9, 0, 0); } }
+      if (quality !== 'low' && !stats.lip) { const T = [], L = []; for (const [x, y, nx, ny] of v.lip) tuft(x, y, [nx, ny], T); for (const [x, y, h] of v.litter) { const q = rng() * 6.28, c = Math.cos(q), s = Math.sin(q); L.push({ x, h, y, m9: [c, 0, -s, 0, 1, 0, s, 0, c], sc: [1, 1, 1], col: [1, 1, 1] }); } stats.lip = T.length; if (T.length) addType('tuft', T); if (L.length && (stage || LITTER)) addType('litter', L); last.set(1e9, 0, 0); } }
   };
   return { stats, update(dt, cam) { beds();
     U.eye.value.copy(cam); camera.getWorldDirection(look); const high = cam.y - TER.h(cam.x, -cam.z) > 260; group.visible = !high; if (high) return;
