@@ -19,7 +19,13 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Wall materials (`assets/walls/`): bricks of the halls from the 1930s on cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0); the buff brick of the older halls and the limestone are procedural. All made by `tools/walls/make_tiles.py`
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`.
+- How people move (`assets/people/anim_*.bin`, made by `tools/people/clips.mjs`): motion capture of the Microsoft Rocketbox library (MIT, as above) and, for the
+  manner of walking (hands in pockets, on the phone, old, proud, elated, waving, skipping, hands behind the back), of the 100STYLE dataset by Ian Mason, Sebastian
+  Starke and Taku Komura, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/, https://doi.org/10.5281/zenodo.8127870, paper https://doi.org/10.1145/3522618).
+  Changed: retargeted, cut into loops, feet locked to the ground, arms of one capture on the legs of another. Throwing, bean bags, grilling, eating, carrying,
+  hands held, directing cars and sitting on the ground are posed by us on captured motion.
 - Faces, eyes, hair and hands: close-up maps in `assets/faces`, derived by `tools/faces/build.py` from the same Rocketbox originals (MIT, notice in `assets/faces/LICENSE.txt`).
+- Generated faces (`assets/faces/gen`, made by `tools/faces`): shapes from the ICT-FaceKit light model, © 2020 USC Institute for Creative Technologies, MIT, carried over to the Rocketbox heads; face skins cut from the same Rocketbox originals (MIT). Notices in `assets/faces/LICENSE.txt`. No face is modelled on a real person.
 - New people, a first pair (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; not in the crowd yet):
   - heads: those of the Microsoft Rocketbox people above (MIT), drawn from `assets/people` and `assets/faces` on the new bodies; `tools/people2/crown.py` places them and makes the hats
   - ICT-FaceKit, © 2020 USC Institute for Creative Technologies, MIT (https://github.com/ICT-VGL/ICT-FaceKit, notice in `assets/people2/LICENSE.txt`): used in the build for the proportions of head and neck and the skin atlas of the hands
@@ -60,6 +66,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   painting, altars, organ and pews are generated in code from the surveyed footprint and published descriptions. Rebuild the picture atlas
   with `tools/basilica/art.py` and the light bake with `tools/basilica/bake.sh`.
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0); the lawn and thatch layers are then replaced by the turf bake below. Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
+- Asphalt from above (`assets/tex/ground/lot.webp`, and its 4K original for the `#film` level, fetched by `tools/film_assets.py` and not kept here): Poly Haven aerial_asphalt_01 (CC0)
 - Turf (`assets/turf`, the lawn and straw ground layers): blades, clover, dandelions, leaves and twigs painted and baked by `tools/turf`; the soil under them is Poly Haven mud_forest (CC0)
 - Sacred Heart statue: This work is based on "Sacred Heart of Jesus" (https://sketchfab.com/3d-models/sacred-heart-of-jesus-3fee1b268bbd4c409bbee2e71e67466d)
   by brittosunny2 (https://sketchfab.com/brittosunny2) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Simplified and recoloured.
@@ -110,6 +117,7 @@ OpenStreetMap heights and assumed roofs.
   floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed; so are the stains, the soffit panels and what is seen behind the big panes.
 - **Word of Life mural**: the picture and most joints come from the photographs; detail finer than about 2 cm is the upscaler's reconstruction.
   About 4,100 stones are traced (the real mural has roughly 6,700). Grain strength is measured from the photo per stone; the granite itself is generated.
+- **Tailgates** (`src/tailgate/`): the parties in the car parks by the stadium and on the Irish Green. Thirteen arrangements are written by hand in `layout.js` (canopies, tables of food, grills, coolers, chairs, bean-bag boards, flags in plain colours, rows of portable toilets); which bays they take is drawn by a fixed seed and is an assumption, as is every one of them. The gear is modelled in code (`shapes.js`), apart from the table, kettle, gas grill and bin credited above, and drawn in one batched call. `set.anchors` lists the places people take: standing, sitting and queueing, with heading and what they do there. No brands, no emblems
 - **Game-day dressing** (`src/extras/dressing.js`, places in `src/extras/dressing/places.js`): some three dozen small scenes in and around God Quad, each set by hand with its own coordinates: instrument cases by the steps, a blanket under the maple, half-raked lawn, pennants going up, a half-painted sheet. What lies on a bench follows the bench; nothing permanent is added. The scenes are assumptions about a football Saturday, not a record of one
 - **Air and animals** (`src/extras/atmosphere.js`): dust, gnats and gossamer that light up toward the sun, grill haze, kitchen steam, lake
   mist; starlings, geese, mallards, swans, sparrows and fox squirrels. All modelled in code; no downloaded assets. Lakes, walks and trees
@@ -138,6 +146,21 @@ OpenStreetMap heights and assumed roofs.
 - **Photo mode** (`src/photo.js`): pauses the world; saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
 - **Sound** (`src/audio.js`, `src/synth.js`): all synthesised in the browser, no recordings. The bells, the drum cadence and the bird calls are
   original imitations, not the Basilica's real bells or any band's music. Nothing plays before the first click, tap or key.
+## The crowd
+
+About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3,000 at high, low and on phones), besides those in the stands. Add
+`?crowd=50000` to the address for another number, and `?fps` for a readout of frame time, graphics time and what is drawn on your computer.
+
+- `src/crowd/routes.js` joins the mapped footpaths into closed one-way circuits; whoever keeps right on them meets nobody head on. The shader
+  works out where each walker is from a start and a speed, so distant people cost no processor time.
+- `src/crowd/sheet.js` photographs a dozen of the Rocketbox people from all sides when the page loads (nothing extra is downloaded). Beyond
+  about 70 m everybody is a card with such a picture, wearing the same outfit as the full body that takes its place when you come closer.
+- `src/crowd/masses.js` holds the people, 40 bytes each, and hands those nearby to `src/crowd.js`, where they step round you and each other.
+- `src/crowd/acts.js` says which clips stand for what people do, `party.js` who walks with whom, `flow.js` leads most of them from the car parks and
+  halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
+- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. `src/cars_open.js`: pickups with the tailgate down, SUVs with the hatch up.
+- `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
+
 ## Doors, people and physics
 
 `src/engine.js` (rules in `src/engine/`, no three.js in the core) runs at a fixed 60 ticks a second. A door is data: `registerDoor()` takes an
@@ -154,7 +177,7 @@ Room doors stand where the floor plans leave a clean gap in a wall; which way th
 - **Bounced light** (`src/gi.js`, `tools/light`): sky visibility and sunlight thrown back by lawns, walks, walls and leaves, path traced offline over a rough model of the
   campus (`halls.mjs`, `scene.py`, `bake.c`, `pack.py`) and read as a volume of first-order spherical harmonics. Surface colours and leaf density are estimates. It covers the
   campus at 4 m and 825 x 712 m round God Quad and the library at 1.5 m (2.7 MB; phones load the coarse part only). `?nogi` turns it off.
-- **Sky** (`src/sky.js`, `tools/sky`): a scattering atmosphere computed at start-up under cumulus and cirrus baked offline by `tools/sky/bake.sh`. The clouds are invented, and the environment map uses a generic lawn and tree line.
+- **Sky and wind** (`src/sky.js`, `src/clouds.js`, `tools/sky`): a scattering atmosphere computed at start-up, graded to the deep blue of a dry October day, under cumulus and cirrus baked offline by `tools/sky/bake.sh`. The same clouds cast the moving shadows on the ground (`assets/gi/clouds.webp`). One wind (`WIND`) carries clouds, smoke, leaves, flags, crowns and ripples. The clouds are invented, and so are the woods and fields beyond the survey (`farLand` in `src/world.js`). The environment map uses a generic lawn and tree line.
 - **Lens and film** (`src/lens.js`, `src/post.js`): glare, starburst and ghosts fade with the visible share of the sun; AgX-style film curve.
 - **Adaptive resolution** (`src/governor.js`): steps the render scale down below about 50 fps and back up when there is room. `?nogov` turns it off; `?norays`, `?noflare`, `?noao`, `?noatmo` switch off single effects.
 - **Trees** (`src/treegen.js`, `src/eztrees.js`): positions and heights are lidar, God Quad species come from the quad's own list. Elsewhere the lidar only

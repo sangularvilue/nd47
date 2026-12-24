@@ -57,6 +57,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     const slack = light.shadow.autoUpdate ? 0.01 : 0.05, pad = 1.5 + texel * 3 + (light.shadow.autoUpdate ? 0 : w * 0.015); // a cascade refreshed every few frames must allow for the view moving meanwhile
     sliceOf(i);
     next: for (const o of casters) {
+      if (o.userData.thing < min) continue; // a batch that says how large one of its things is (the crowd's cards)
       if (inst?.on && inst.of.has(o)) { const m = inst.cascade(i, o, planes, L, slack, eye, pad, min, floor); if (m.count) list.push(m); continue; }
       if (!o.frustumCulled || o.userData.allCascades || o.isSkinnedMesh || o.children.length) { list.push(o); continue; }
       const s = worldSphere(o); if (s.radius * 2 < min || (o.isInstancedMesh && thingSize(o) < min)) continue;
@@ -83,12 +84,13 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   // They are rarely spread evenly (the Grotto's candles stand on racks), so the share is small; and what glows shows far below a pixel.
   const glows = (m) => m.isMeshBasicMaterial || (m.emissive && m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b) > 0.05);
   const sparse = (o, size) => !o.isInstancedMesh || o.count * size * size < 0.002 * 3.1 * _s.radius * _s.radius;
-  const tiny = (o, s, k, lim) => { if (!o.isInstancedMesh) return k * s.radius * 2 < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
+  // thin: something flat on the ground, that many metres high from the side. A mirror looks up at it from below the water and sees only that edge.
+  const tiny = (o, s, k, lim, mirror) => { if (!o.isInstancedMesh) return k * (mirror && o.userData.thin ? Math.min(o.userData.thin, s.radius * 2) : s.radius * 2) < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
   function hideSmall(cam, limit) {
     const n0 = hidden.length, k = cam.projectionMatrix.elements[5] * (renderer.getRenderTarget()?.height ?? renderer.domElement.height) / 2, ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
     const go = (o) => {
       if (!o.visible) return;
-      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
+      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d, cam !== camera) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
       const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
     };
     go(scene); stats.small = hidden.length - n0; return n0;

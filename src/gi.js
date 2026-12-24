@@ -3,11 +3,12 @@
 // ground). It takes the place of the one environment light that used to be the same everywhere, and dims reflections where the sky is hidden.
 import * as THREE from 'three';
 import { TER } from './terrain.js';
+import { CLOUDS } from './clouds.js';
 
 const NL = 5, V4 = () => new THREE.Vector4(), V3 = () => new THREE.Vector3();
 const blank = () => { const t = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; return t; };
 // uGiA / uGiF: where a volume lies (x0, y0, cells per metre x, y in texture units); uGiW its usable part; uGiK: on, range of A, texture depth, there is a fine volume
-export const GI = { lite: false, wanted: true, ready: false, u: { uGi: { value: blank() }, uGiA: { value: V4() }, uGiAw: { value: V4() }, uGiF: { value: V4() }, uGiFw: { value: V4() }, uGiK: { value: V4() }, uGiH: { value: new THREE.Vector2() }, uGiO: { value: [V3(), V3(), V3(), V3()] } } };
+export const GI = { lite: false, wanted: true, ready: false, u: { uGi: { value: blank() }, uGiA: { value: V4() }, uGiAw: { value: V4() }, uGiF: { value: V4() }, uGiFw: { value: V4() }, uGiK: { value: V4() }, uGiH: { value: new THREE.Vector2() }, uGiO: { value: [V3(), V3(), V3(), V3()] }, uCloudK: { value: V4() }, ...CLOUDS.u } };
 export const setOutdoorLight = (k) => { GI.u.uGiK.value.x = GI.ready ? k : 0; };
 
 // How bright the shade is round a plan point, against the open field: 1 in the open, about 0.3 under dense trees. For the eye's adaptation
@@ -24,7 +25,7 @@ async function pixels(url) {
 export async function loadGI({ lite = false, dir = 'assets/gi/' } = {}) {
   GI.lite = lite; if (!GI.wanted) return;
   const j = await (await fetch(dir + 'gi.json')).json(), names = ['coarse', 'fine'].filter((n) => j.vol[n] && !(lite && n === 'fine' && j.vol.coarse)), px = await Promise.all(names.map((n) => pixels(dir + n + '.webp')));
-  const W = Math.max(...names.map((n) => j.vol[n][2])), H = Math.max(...names.map((n) => j.vol[n][3])), per = lite ? 2 * NL : 3 * NL + 1, D = per * names.length, a = new Uint8Array(W * H * D * 4), u = GI.u;
+  const W = Math.max(...names.map((n) => j.vol[n][2])), H = Math.max(...names.map((n) => j.vol[n][3])), per = lite ? 2 * NL : 3 * NL + 1, D = per * names.length + 1, a = new Uint8Array(W * H * D * 4), u = GI.u;
   const d = TER.t.d; let lo = 1e9, hi = -1e9; for (let i = 0; i < d.length; i++) { if (d[i] < lo) lo = d[i]; if (d[i] > hi) hi = d[i]; } const step = Math.max(0.05, (hi - lo) / 254);
   names.forEach((n, vi) => {
     const [x0, y0, nx, ny, c] = j.vol[n], P = px[vi], row = nx * NL, z0 = vi * per;
@@ -40,6 +41,9 @@ export async function loadGI({ lite = false, dir = 'assets/gi/' } = {}) {
     }
     const f = n === 'fine', at = f ? u.uGiF.value : u.uGiA.value, in_ = f ? u.uGiFw.value : u.uGiAw.value; at.set(x0, y0, 1 / (c * W), 1 / (c * H)); in_.set(x0 + nx * c / 2, y0 + ny * c / 2, nx * c / 2 - c, ny * c / 2 - c);
   });
+  // the last slice: shadows of the clouds (tools/sky), 26 m a pixel, carried by the wind. In here because it costs no extra texture unit
+  const sky = await createImageBitmap(await (await fetch(dir + 'clouds.webp')).blob(), { colorSpaceConversion: 'none' }).catch(() => null);
+  if (sky && sky.width <= W && sky.height <= H) { const cv = document.createElement('canvas'); cv.width = sky.width; cv.height = sky.height; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(sky, 0, 0); const q = g.getImageData(0, 0, cv.width, cv.height).data, L = (D - 1) * W * H * 4, m = CLOUDS.map = { w: cv.width, h: cv.height, c: 26, d: new Float32Array(cv.width * cv.height) }; for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) { const v = q[(y * cv.width + x) * 4]; a[L + (y * W + x) * 4] = v; m.d[y * cv.width + x] = v / 255; } u.uCloudK.value.set(1 / (26 * W), 1 / (26 * H), cv.width, cv.height); }
   if (names[0] === 'coarse') { const [x0, y0, nx, ny, c] = j.vol.coarse, P = px[0], d = new Float32Array(nx * ny); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const s = (y * nx * NL + x + nx) * 4; d[y * nx + x] = (P[s + 1] / 255) ** 2 * j.scale; } GI.eye = { x0, y0, nx, ny, c, d, open: j.open[0][1] }; }
   const t = new THREE.Data3DTexture(a, W, H, D); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
   u.uGi.value.dispose(); u.uGi.value = t; u.uGiK.value.set(1, j.scale, D, names.indexOf('fine') * per); u.uGiH.value.set(lo, step); j.open.forEach((v, i) => u.uGiO.value[i].fromArray(v));
@@ -49,6 +53,10 @@ export async function loadGI({ lite = false, dir = 'assets/gi/' } = {}) {
 const PARS = () => `
   #define GI_NL ${NL}.0
   uniform sampler3D uGi; uniform vec4 uGiA, uGiAw, uGiF, uGiFw, uGiK; uniform vec2 uGiH; uniform vec3 uGiO[4];
+  uniform vec4 uCloudK, uSlideA, uSlideB; // share of the direct sun the clouds let through at world point w
+  float gCloud = 1.0;
+  float cloudAt(vec2 w) { vec2 e = uCloudK.zw * 13.0, q = clamp(w + e, vec2(26.0), e * 2.0 - 26.0); return texture(uGi, vec3(q * uCloudK.xy, (uGiK.z - 0.5) / uGiK.z)).r; }
+  float cloudSun(vec3 w) { if (uCloudK.x == 0.0) return 1.0; float s = cloudAt(w.xz - uSlideA.xy); if (uSlideB.w > 0.0) s = mix(s, cloudAt(w.xz - uSlideB.xy), uSlideB.w); return mix(1.0, 0.14 + 0.86 * s, uGiK.x); }
   // sample a volume at plan point p, height w above datum: c[0] = mean, c[1..3] = east, north, up, irradiance on a face n is c[0] + c[1..3].n
   void giVol(vec4 at, float z0, vec2 p, float w, out vec3 a, out vec3 bx, out vec3 by, out vec3 bz) {
     vec2 q = (p - at.xy) * at.zw; ${GI.lite ? `
@@ -72,7 +80,7 @@ const PARS = () => `
 const USE = `#include <lights_fragment_maps>
   #if defined( RE_IndirectDiffuse )
   if (uGiK.x > 0.0) { vec3 giE, giO, giN = inverseTransformDirection(geometryNormal, viewMatrix), giR = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
-    giAt(cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz, giN, giR, giE, giO); irradiance *= 1.0 - uGiK.x;
+    vec3 giP = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz; giAt(giP, giN, giR, giE, giO); gCloud = cloudSun(giP); giE *= 0.72 + 0.28 * gCloud; /* what the sunlit surroundings throw back goes with the sun */ irradiance *= 1.0 - uGiK.x;
     #if defined( RE_IndirectSpecular )
       iblIrradiance = mix(iblIrradiance, giE, uGiK.x); radiance *= mix(vec3(1.0), giO, uGiK.x);
       #ifdef USE_CLEARCOAT
@@ -83,10 +91,16 @@ const USE = `#include <lights_fragment_maps>
     #endif
   }
   #endif`;
+// after everything that adds sunlight (leaves glow through, skin scatters), right before the shares are summed
+const SHADE = `
+  #if defined( RE_Direct )
+  reflectedLight.directDiffuse *= gCloud; reflectedLight.directSpecular *= gCloud;
+  #endif
+`;
 // Called for every material as it compiles (src/materials.js), after its own patches
 export const giKey = (m) => (GI.ready && !m.userData.indoor ? (GI.lite ? '|giL' : '|gi') : '');
 export function giPatch(m, sh) {
   if (!GI.ready || m.userData.indoor) return;
   Object.assign(sh.uniforms, GI.u);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', (s) => s + PARS()).replace('#include <lights_fragment_maps>', () => USE);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', (s) => s + PARS()).replace('#include <lights_fragment_maps>', () => USE).replace(/(#include <aomap_fragment>)|(vec3 outgoingLight\s*=)/, (s) => SHADE + s);
 }

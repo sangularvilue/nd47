@@ -2,6 +2,7 @@
 // share one material and all cloth another. A Field holds the instances of one prop, culls them by distance and swaps detail levels.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { sunVector } from './sun.js';
 import { TER } from './terrain.js';
 import { patch, G } from './materials.js';
 
@@ -119,20 +120,32 @@ export function spreadShape(rounded) { // what ends up on a tailgate table: foil
 export const clothTop = () => { const w = 0.93, d = 0.4, drop = 0.34; const g = []; g.push(piece(grid(8, 4, (u, v) => [(u * 2 - 1) * w, 0.748, (1 - v * 2) * d]), '#ffffff', { f: 4, r: 0.9 })); for (const [ax, L, o] of [['x', w, d], ['x', w, -d], ['z', d, w], ['z', d, -w]]) g.push(piece(grid(22, 3, (u, v) => { const a = (u * 2 - 1) * L, k = 1 - v, out = Math.sign(o) * (0.012 + k * (0.035 + 0.028 * Math.sin(a * 17 + o * 5))); return ax === 'x' ? [a, 0.748 - k * drop, o + out] : [o + out, 0.748 - k * drop, a]; }), '#ffffff', { f: 4, r: 0.9, sway: (x, y) => Math.max(0, 0.748 - y) })); return join(g); };
 
 // Thin blue smoke over the grills: camera-facing puffs animated entirely in the shader
+// Smoke of the grills: each cook makes a different amount. Puffs leave the lid, rise while they are hot, then lean over and go with the wind (G.wind),
+// opening up and thinning until they are gone some eight metres on. Where a puff is depends only on the clock.
 export function buildSmoke(items, scene, per = 9) {
-  if (!items.length) return null; const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.setIndex(q.index); g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const N = items.length * per, a = new Float32Array(N * 4);
-  items.forEach((it, i) => { for (let k = 0; k < per; k++) a.set([it.x, TER.h(it.x, it.y) + (it.z ?? 1.05), -it.y, k / per + (i * 0.37) % 1], (i * per + k) * 4); }); g.setAttribute('aS', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = N;
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: G.time, uWind: G.wind }, vertexShader: `#include <common>
+  if (!items.length) return null; const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(1, 1); g.setIndex(q.index); g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); const N = items.length * per, a = new Float32Array(N * 4), b = new Float32Array(N * 2);
+  items.forEach((it, i) => { const much = 0.3 + 0.7 * ((i * 0.618) % 1) ** 1.6; for (let k = 0; k < per; k++) { a.set([it.x, TER.h(it.x, it.y) + (it.z ?? 1.05), -it.y, k / per + (i * 0.37) % 1], (i * per + k) * 4); b.set([much, (i * per + k) * 0.7548 % 1], (i * per + k) * 2); } }); g.setAttribute('aS', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('aM', new THREE.InstancedBufferAttribute(b, 2)); g.instanceCount = N;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: G.time, uWind: G.wind, uSun: { value: new THREE.Vector3(...sunVector()) } }, defines: { PER: per.toFixed(1) }, vertexShader: `#include <common>
     #include <logdepthbuf_pars_vertex>
-    attribute vec4 aS; uniform float uTime; uniform vec2 uWind; varying vec2 vU; varying float vA, vR;
-    void main() { float n = fract(aS.w * 7.13), t = fract(uTime * 0.16 + aS.w); vec3 p = aS.xyz; float gust = 0.75 + 0.35 * sin(uTime * 0.6 + aS.x); p.y += t * 2.3 * (1.0 - 0.3 * t); p.xz += uWind * t * t * 2.4 * gust + vec2(sin(t * 7.0 + n * 6.0), cos(t * 6.0 + n * 9.0)) * 0.12 * t; float s = 0.16 + t * 1.15;
-      float r = n * 6.28 + t * (n - 0.5) * 3.0; vec2 c = mat2(cos(r), sin(r), -sin(r), cos(r)) * position.xy; vU = uv; vR = n; vec4 mvPosition = viewMatrix * vec4(p, 1.0); float far = 1.0 - smoothstep(70.0, 130.0, -mvPosition.z); vA = smoothstep(0.0, 0.12, t) * pow(1.0 - t, 1.6) * 0.17 * far * smoothstep(0.4, 1.6, -mvPosition.z); mvPosition.xy += c * s * step(0.001, far); gl_Position = projectionMatrix * mvPosition;
+    attribute vec4 aS; attribute vec2 aM; uniform float uTime; uniform vec2 uWind; uniform vec3 uSun; varying vec2 vU; varying float vR, vT; varying vec4 vC;
+    void main() {
+      const float LIFE = 9.0; float n = aM.y, c = uTime / LIFE + aS.w, t = fract(c), born = uTime - t * LIFE, own = aS.x * 0.37 + aS.z * 0.21;
+      float puff = 0.55 + 0.45 * sin(born * 0.9 + own) * sin(born * 0.37 + own * 1.7), gust = 0.95 + 0.3 * sin(born * 0.43 + own * 0.1) + 0.12 * sin(uTime * 0.8 + own), veer = 0.35 * sin(born * 0.31 + own * 0.2);
+      vec2 w = uWind * gust; w += vec2(-w.y, w.x) * veer; vec3 p = aS.xyz;
+      p.y += 2.9 * (1.0 - exp(-2.4 * t)) * (1.15 - 0.25 * gust); p.xz += w * LIFE * t * t / (t + 0.12);
+      float s = 0.20 + 2.0 * pow(t, 0.85); p += vec3(sin(born * 2.1 + n * 9.0), 0.6 * sin(born * 1.7 + n * 23.0), cos(born * 1.9 + n * 15.0)) * 0.22 * s;
+      float r = n * 6.28 + (n - 0.5) * 1.6 * t; vec2 q = mat2(cos(r), sin(r), -sin(r), cos(r)) * position.xy; vec4 mvPosition = viewMatrix * vec4(p, 1.0); float z = -mvPosition.z, mu = max(dot(normalize(p - cameraPosition), uSun), 0.0);
+      float A = aM.x * puff * smoothstep(0.0, 0.05, t) * pow(1.0 - t, 1.2) * min(0.42, 0.30 / s) * (9.0 / (PER + 3.0)) * smoothstep(0.5, 2.2, z / s) * (1.0 - smoothstep(260.0, 380.0, z));
+      vC = vec4(vec3(0.36, 0.41, 0.50) + vec3(1.0, 0.89, 0.74) * (0.42 + 1.3 * pow(mu, 5.0)), A); vU = uv; vR = n; vT = t;
+      mvPosition.xy += q * s * step(0.002, A); gl_Position = projectionMatrix * mvPosition;
       #include <logdepthbuf_vertex>
     }`, fragmentShader: `#include <common>
     #include <logdepthbuf_pars_fragment>
-    varying vec2 vU; varying float vA, vR;
+    varying vec2 vU; varying float vR, vT; varying vec4 vC;
     float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); } float n(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
     void main() {
       #include <logdepthbuf_fragment>
-      vec2 q = vU * 2.0 - 1.0; float d = max(0.0, 1.0 - length(q)), k = n(vU * 4.0 + vR * 50.0) * 0.6 + n(vU * 9.0 + vR * 90.0) * 0.4; gl_FragColor = vec4(vec3(0.62, 0.64, 0.68), vA * smoothstep(0.0, 0.7, d) * (0.35 + 1.1 * k)); }` })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return m;
+      vec2 q = vU * 2.0 - 1.0; float d = 1.0 - dot(q, q); if (d <= 0.0) discard;
+      vec2 u = q * (1.0 + 0.8 * vT) + vR * 40.0; u += 0.55 * vec2(n(u * 1.6 + vT * 2.0), n(u.yx * 1.6 + 7.0 - vT * 1.5)); float k = n(u * 2.1) * 0.55 + n(u * 4.7 + 3.0) * 0.3 + n(u * 10.0) * 0.15; // curled, not cloudy
+      gl_FragColor = vec4(vC.rgb * (0.86 + 0.28 * k), vC.a * d * smoothstep(0.22, 0.72, k * 0.75 + d * 0.35)); }` })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return m;
 }

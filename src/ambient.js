@@ -6,6 +6,7 @@ import { TER } from './terrain.js';
 import { leafMaterial, spray, LEAF_LIGHT, TRANS } from './eztrees.js';
 import { cardGeometry, shrubCards } from './treegen.js';
 import { mulberry, GeoBuilder, W, inPoly } from './geo.js';
+import { FILM } from './level.js';
 import { INDOORS } from './grotto/plan.js';
 
 // nothing falls or lies inside the Grotto's cave (world x, z)
@@ -23,7 +24,7 @@ const KIND = (t) => (t.cell < 2 || t.cell === 7 ? 0 : t.cell < 4 ? 1 : t.cell ==
 // Single leaves let go of nearby crowns, tumble down at about a metre a second and lie where they land. Each tree owns a few,
 // so a leaf's path depends only on its tree and the clock. Under the crowns the ground carries litter in the tree's own colours.
 export function buildFallingLeaves(scene, T, quality = 'ultra') {
-  const lite = T.lite, PER = quality === 'ultra' ? 7 : 4, TREES = lite ? 8 : quality === 'low' ? 10 : 26, MAXL = lite ? 26 : quality === 'low' ? 40 : 150, RL = lite ? 26 : quality === 'low' ? 45 : 95;
+  const lite = T.lite, PER = FILM ? 12 : quality === 'ultra' ? 8 : 4, TREES = FILM ? 70 : lite ? 8 : quality === 'low' ? 10 : 30, MAXL = lite ? 26 : quality === 'low' ? 40 : 150, RL = lite ? 26 : quality === 'low' ? 45 : 95;
   const group = new THREE.Group(); scene.add(group);
   if (!spray.map) return { mesh: group, update() {} };
   // --- in the air
@@ -82,7 +83,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
     for (const t of trees.near) {
       if (t.con || t.h < 4) continue; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > RL) continue;
       if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.45, 0.42 + 0.55 * t.inst[1]], j * 4); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
-      if (nt < TREES && d < 48) { nt++; for (let q = 0; q < PER; q++) { const s = Math.sin(t.x * 12.9 + t.y * 78.2 + q * 37.7) * 43758.5453, r = s - Math.floor(s), r2 = (r * 97.13) % 1, r3 = (r * 311.7) % 1; aT.array.set([t.x, t.z, Math.max(1.6, t.cy * 0.75), t.cr], i * 4); aS.array.set([r, r2 * 6.283, 0.35 + 0.7 * r3, (r * 53.1) % 1], i * 4); const c = r3 < 0.7 ? t.c : t.c2; aK.array.set([c[0], c[1], c[2], KIND(t)], i * 4); i++; } }
+      if (nt < TREES && d < (FILM ? 90 : 48)) { nt++; for (let q = 0; q < PER; q++) { const s = Math.sin(t.x * 12.9 + t.y * 78.2 + q * 37.7) * 43758.5453, r = s - Math.floor(s), r2 = (r * 97.13) % 1, r3 = (r * 311.7) % 1; aT.array.set([t.x, t.z, Math.max(1.6, t.cy * 0.75), t.cr], i * 4); aS.array.set([r, r2 * 6.283, 0.35 + 0.7 * r3, (r * 53.1) % 1], i * 4); const c = r3 < 0.7 ? t.c : t.c2; aK.array.set([c[0], c[1], c[2], KIND(t)], i * 4); i++; } }
     }
     geo.instanceCount = i; disc.instanceCount = j; air.visible = i > 0; lit.visible = j > 0; for (const a of [aT, aS, aK, lT, l1, l2]) a.needsUpdate = true;
   } };

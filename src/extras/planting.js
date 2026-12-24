@@ -129,7 +129,7 @@ function bedMeshes(beds, mat, scene, lite) {
     const g = new THREE.BufferGeometry(), N = t.p.length / 3, uv = new Float32Array(N * 2); for (let i = 0; i < N; i++) { uv[i * 2] = (t.p[i * 3] + t.o[i]) / 1.5; uv[i * 2 + 1] = (t.o[i] - t.p[i * 3 + 2]) / 1.5; }
     g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(t.c, 3)); g.setIndex(t.i); g.computeVertexNormals(); g.computeBoundingSphere();
     if (g.attributes.normal.getY(0) < 0) { const q = t.i; for (let i = 0; i < q.length; i += 3) { const s = q[i + 1]; q[i + 1] = q[i + 2]; q[i + 2] = s; } g.setIndex(q); g.computeVertexNormals(); }
-    const m = new THREE.Mesh(g, mat); m.name = 'planting-mulch'; m.receiveShadow = true; scene.add(m); out.push(m);
+    const m = new THREE.Mesh(g, mat); m.name = 'planting-mulch'; m.userData.thin = 0.15; m.receiveShadow = true; scene.add(m); out.push(m);
   } return out;
 }
 
@@ -157,7 +157,6 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 }
 
 // ---------------- runtime ----------------
-const LITTER = false; // bark splinters and leaves on the beds come out white and red on the campus (their own colours get lost): off until that is mended
 const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
 const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
@@ -192,7 +191,7 @@ export async function build(ctx) {
     if (!stage) { let lib = null; scene.traverse((o) => { if (o.userData.lowHedges) lib = o; }); if (lib) { lib.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Vector3();
       for (const [x0, x1, z0, z1] of lib.userData.lowHedges) { const wide = x1 - x0 > z1 - z0, L = wide ? x1 - x0 : z1 - z0, m = Math.max(1, Math.round(L / 1.42)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; p.set(wide ? x0 + L * t : (x0 + x1) / 2, 0.45, wide ? (z0 + z1) / 2 : z0 + L * t).applyMatrix4(lib.matrixWorld); q.set(wide ? 1 : 0, 0, wide ? 0 : 1).transformDirection(lib.matrixWorld);
         const v = 0.93 + 0.14 * rng(); add('low', p.x, p.y, -p.z, yaw(Math.atan2(-q.z, q.x) + (i % 2) * Math.PI), [L / m / 1.42, 0.98 + 0.04 * rng(), 1], [v, v, v]); } } } }
-    if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.75; s < b.len - 0.6; s += 1) for (let d = 0.56; d < Math.min(b.D(s - 0.5), b.D(s + 0.5)) - 0.45; d += 0.9) { const x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; add('chips', x, TER.h(x, y) + 0.098, y, yaw(Math.atan2(b.u[1], b.u[0]) + ((rng() * 4) | 0) * Math.PI / 2), [1, 1, 1], [1, 1, 1]); if (rng() < 0.55 && (stage || LITTER)) add('litter', x, TER.h(x, y) + 0.09, y, yaw(rng() * 6.28), [1, 1, 1], [1, 1, 1]); }
+    if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.75; s < b.len - 0.6; s += 1) for (let d = 0.56; d < Math.min(b.D(s - 0.5), b.D(s + 0.5)) - 0.45; d += 0.9) { const x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; add('chips', x, TER.h(x, y) + 0.098, y, yaw(Math.atan2(b.u[1], b.u[0]) + ((rng() * 4) | 0) * Math.PI / 2), [1, 1, 1], [1, 1, 1]); if (rng() < 0.55) add('litter', x, TER.h(x, y) + 0.09, y, yaw(rng() * 6.28), [1, 1, 1], [1, 1, 1]); }
     if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.2; s < b.len - 0.1; s += 0.24 + 0.14 * rng()) { const d = b.D(s) + 0.02 + 0.07 * rng(), x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; tuft(x, y, b.n); } }
 
   // climbers
@@ -211,20 +210,26 @@ export async function build(ctx) {
 
   // ---------------- draw lists ----------------
   const CELLS = 24, near2 = lite ? 0.55 : quality === 'ultra' ? 1 : quality === 'high' ? 0.85 : 0.6, types = [], group = new THREE.Group(); group.name = 'planting'; scene.add(group);
-  const addType = (name, list) => {
-    const far = FAR[name].map((v) => v * near2), grid = new Map(), n = list.length, M = new Float32Array(n * 16), C = new Float32Array(n * 3);
-    list.forEach((q, i) => { const [a, b, c] = q.sc, m = q.m9; M.set([m[0] * a, m[1] * a, m[2] * a, 0, m[3] * b, m[4] * b, m[5] * b, 0, m[6] * c, m[7] * c, m[8] * c, 0, q.x, q.h, -q.y, 1], i * 16); C.set(q.col, i * 3); const k = Math.floor(q.x / CELLS) * 4096 + Math.floor(-q.y / CELLS); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); });
-    const cells = [...grid.entries()].map(([k, l]) => { let x = 0, z = 0; for (const i of l) { x += M[i * 16 + 12]; z += M[i * 16 + 14]; } x /= l.length; z /= l.length; let r = 0; for (const i of l) r = Math.max(r, Math.hypot(M[i * 16 + 12] - x, M[i * 16 + 14] - z)); return { x, z, r: r + 1.5, l: Int32Array.from(l) }; });
+  // room: made empty, for what is only known later (the quad's beds). Its materials have to be there before the campus sets up its light and patches on every
+  // material (finalize in materials.js); one made afterwards would be drawn bare, without its colours. Returns the function that fills it.
+  const addType = (name, list, room = 0) => {
+    const far = FAR[name].map((v) => v * near2), sort = (list) => {
+      const grid = new Map(), n = list.length, M = new Float32Array(n * 16), C = new Float32Array(n * 3);
+      list.forEach((q, i) => { const [a, b, c] = q.sc, m = q.m9; M.set([m[0] * a, m[1] * a, m[2] * a, 0, m[3] * b, m[4] * b, m[5] * b, 0, m[6] * c, m[7] * c, m[8] * c, 0, q.x, q.h, -q.y, 1], i * 16); C.set(q.col, i * 3); const k = Math.floor(q.x / CELLS) * 4096 + Math.floor(-q.y / CELLS); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); });
+      const cells = [...grid.entries()].map(([k, l]) => { let x = 0, z = 0; for (const i of l) { x += M[i * 16 + 12]; z += M[i * 16 + 14]; } x /= l.length; z /= l.length; let r = 0; for (const i of l) r = Math.max(r, Math.hypot(M[i * 16 + 12] - x, M[i * 16 + 14] - z)); return { x, z, r: r + 1.5, l: Int32Array.from(l) }; });
+      return { M, C, cells, n };
+    };
     const fade = (d) => Math.min(d * 0.14, 14), picture = far.length > 3 ? bakeFar(renderer, atlas, MAKERS[name](1), CUT) : null;
     const lods = far.map((b, l) => {
       const a = l ? far[l - 1] : 0; if (b <= a) return null; const g = l > 2 ? picture.card : MAKERS[name](lite && l === 0 ? 1 : l); if (!g) return null;
-      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(n, [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
+      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(room || list.length, [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
       im.name = `planting-${name}-${l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l === 0 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
       return { im, a: Math.max(0, a - (a ? fade(a) : 0) - 1.6), b: b + 1.6, cap, n: 0, tris: g.userData.tris };
     });
-    types.push({ name, M, C, cells, lods, far: Math.max(...far), n });
+    const t = { name, ...sort(list), lods, far: Math.max(...far) }; types.push(t); return (l) => Object.assign(t, sort(l));
   };
   for (const [name, list] of Object.entries(items)) addType(name, list);
+  const late = lite || quality === 'low' ? null : { tuft: addType('tuft', [], 4000), litter: addType('litter', [], 1500) };
   const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy())), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
   if (maps?.bed) for (const b of plan.beds) if (b.o) maps.bed(b.o);                    // no lawn growing through the bark
@@ -253,7 +258,7 @@ export async function build(ctx) {
     const now = performance.now(), gap = then ? now - then : 0, until = now + Math.max(4, Math.min(gap * 0.5, 4000)); then = now;
     if (!job) { const g = lite ? null : bedsOf(scene.getObjectByName('godquad')); if (!g || !settled(g) || (++wait < 4 && gap < 250)) return; g.userData.mounded = true; wait = 0; job = moundBeds(g, mulch, stands, maps); }
     while (job && performance.now() < until) { const r = job.next(); if (!r.done) continue; job = null; const v = r.value; if (!v) break; stats.quadbeds = { tris: v.tris, ms: v.ms };
-      if (quality !== 'low' && !stats.lip) { const T = [], L = []; for (const [x, y, nx, ny] of v.lip) tuft(x, y, [nx, ny], T); for (const [x, y, h] of v.litter) { const q = rng() * 6.28, c = Math.cos(q), s = Math.sin(q); L.push({ x, h, y, m9: [c, 0, -s, 0, 1, 0, s, 0, c], sc: [1, 1, 1], col: [1, 1, 1] }); } stats.lip = T.length; if (T.length) addType('tuft', T); if (L.length && (stage || LITTER)) addType('litter', L); last.set(1e9, 0, 0); } }
+      if (late && !stats.lip) { const T = [], L = []; for (const [x, y, nx, ny] of v.lip) tuft(x, y, [nx, ny], T); for (const [x, y, h] of v.litter) { const q = rng() * 6.28, c = Math.cos(q), s = Math.sin(q); L.push({ x, h, y, m9: [c, 0, -s, 0, 1, 0, s, 0, c], sc: [1, 1, 1], col: [1, 1, 1] }); } stats.lip = T.length; late.tuft(T); late.litter(L); last.set(1e9, 0, 0); } }
   };
   return { stats, update(dt, cam) { beds();
     U.eye.value.copy(cam); camera.getWorldDirection(look); const high = cam.y - TER.h(cam.x, -cam.z) > 260; group.visible = !high; if (high) return;

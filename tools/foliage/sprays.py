@@ -150,7 +150,19 @@ def bluespruce(c):                                          # stiff shoots, need
     for i in range(7): q = main[1 + int(i * 2.7)]; sd = 1 if i % 2 else -1; tw.append(curve(q[0], q[1], sd * .95, C * (.46 - .035 * i), -sd * .3))
     for p in tw: c.twig(p, 10, 6, .5)
     for p in tw[::-1]: needles(c, p, 52, 420, .95, 5, .58); needles(c, p, 48, 260, .7, 4, .95); needles(c, p, 46, 150, .55, 4, 1.5, int(len(p) * .6))
-keep, rng = rng, np.random.default_rng(5); cells.pop(); add(bluespruce); rng = keep
+def greenspruce(c):                                         # a hanging spray: side twigs of all lengths, forked, short needles all round, bare gaps between
+    main = curve(C / 2, C - 6, rng.uniform(-.12, .12), C * .8, .35); tw = [main]
+    for i in range(12):
+        q = main[1 + int(i * 1.75)]; sd = 1 if rng.random() < .5 + .35 * (-1) ** i else -1; L = C * (.58 - .036 * i) * rng.uniform(.5, 1.1); t = curve(q[0], q[1], sd * rng.uniform(.6, 1.2), L, -sd * rng.uniform(0, .7)); tw.append(t)
+        if L > C * .2: k = t[int(rng.uniform(8, 15))]; tw.append(curve(k[0], k[1], sd * rng.uniform(-.1, 1.5), L * rng.uniform(.3, .5), 0))
+    for p in tw: c.twig(p, 8, 5, .45)
+    for p in tw[::-1]:
+        n = int(60 + 1.1 * math.hypot(p[-1][0] - p[0][0], p[-1][1] - p[0][1])); needles(c, p, 30, n, 1.05, 4, .55); needles(c, p, 28, n * 2 // 3, .75, 3, .85); needles(c, p, 24, n // 3, .55, 3, 1.35, int(len(p) * .6))
+keep, rng = rng, np.random.default_rng(5); cells.pop(); add(bluespruce); rng = np.random.default_rng(11); last = cells.pop(); cells.pop(); add(greenspruce); cells.append(last)
+rng = np.random.default_rng(23)                             # maple and oak again with leaves of their real size (10 to 16 cm on the tree) and more of them
+for k, L, size, n in ((0, maple, 130, 118), (1, mred, 150, 135), (2, oak, 130, 145), (3, oak, 124, 158), (7, maple[:9], 165, 74)):
+    c = Cell(); lace(c, L, size, n); cells[k] = c.out(); print(k, 'coverage %.2f' % (cells[k][1] > .5).mean())
+rng = keep
 def boxwood(c):
     for i in range(15):
         x = C / 2 + rng.normal(0, 60); c.leaf(box[rng.integers(6)], x, C - 10 - i * 34 * (i > 4), rng.normal(0, .55), rng.uniform(300, 430), rng.uniform(.7, 1), .7 + .035 * i)
