@@ -50,7 +50,7 @@ function rails(f, floorY) {
 function lamp(f, floorY, seat, iron) { // the lantern on its dark post beside the southern flight
   const [s, t] = f.lamp, q = toLocal(...flightPoint(f, s, t)), g = new THREE.Group(), L = (p, n) => new THREE.LatheGeometry(p.map((v) => new THREE.Vector2(...v)), n);
   const post = L([[0.2, -0.3], [0.2, 0.06], [0.15, 0.12], [0.13, 0.5], [0.08, 0.58], [0.062, 0.7], [0.048, 2.9], [0.075, 2.95], [0.05, 3.0], [0.1, 3.08], [0.13, 3.1], [0, 3.1]], 14), cap = L([[0.225, 3.56], [0.23, 3.59], [0.1, 3.74], [0.05, 3.78], [0.05, 3.83], [0.0, 3.9]], 8), glass = L([[0.12, 3.1], [0.205, 3.56]], 8);
-  for (const geo of [post, cap]) { const m = new THREE.Mesh(geo, iron); m.castShadow = true; g.add(m); } const e = new THREE.Mesh(glass, new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: 0.3, emissive: 0xffc987, emissiveIntensity: 1.1, side: THREE.DoubleSide })); g.add(e); g.position.set(q[0], seat(q[0], q[1]), q[1]); return g;
+  for (const geo of [post, cap]) { const m = new THREE.Mesh(geo, iron); m.castShadow = true; g.add(m); } const e = new THREE.Mesh(glass, new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: 0.3, emissive: 0xffc987, emissiveIntensity: 0.05, side: THREE.DoubleSide })); g.add(e); g.position.set(q[0], seat(q[0], q[1]), q[1]); return g;
 }
 
 export function buildStairs(g, floorY, iron, seat, lite) {

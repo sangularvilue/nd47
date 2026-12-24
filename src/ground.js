@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
-import { mulberry } from './geo.js';
+import { mulberry, inPoly } from './geo.js';
 import { turfLit, loadTurf, TURF } from './extras/turf.js';
 
 const LAYERS = ['lawn', 'leaves', 'concrete', 'asphalt', 'pavers', 'soil', 'pebbles', 'straw'];
@@ -68,7 +68,7 @@ export class GroundMaps {
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) this.poly(2, b.o, b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
-    this.trees = data.trees; this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften();
+    this.trees = data.trees; this.dry = data.dry || []; this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften();
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
     this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1);
   }
@@ -129,7 +129,7 @@ export class GroundMaps {
   lows() { // on paving the wear channel means "holds water": the spot sits below its surroundings
     for (let j = 6; j < this.H1 - 6; j++) for (let i = 6; i < this.W1 - 6; i++) {
       const hard = Math.max(this.a1(i, j, 0), this.a1(i, j, 1), this.a1(i, j, 2)); if (hard < 128) continue;
-      const x = this.X0 + i + 0.5, y = this.Y0 + j + 0.5, h = TER.h(x, y); let m = 0; for (let k = 0; k < 8; k++) m += TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5) / 8;
+      const x = this.X0 + i + 0.5, y = this.Y0 + j + 0.5, h = TER.h(x, y); if (this.dry.some((r) => inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } let m = 0; for (let k = 0; k < 8; k++) m += TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5) / 8;
       this.B[(j * this.W1 + i) * 4 + 3] = Math.max(0, Math.min(255, (m - h) / 0.09 * 255));
     }
   }

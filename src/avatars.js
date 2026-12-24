@@ -53,7 +53,7 @@ const VERT_HEAD = `
   }
   vec3 cwPos(vec3 p) {
     if (cwOff) return vec3(0.0, -4.0, 0.0);
-    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && p.z > uSkC.z) { vec3 d = (p - uSkC) / uSkR; float l = length(d); if (l > 0.96) p = uSkC + d / l * 0.96 * uSkR; } // hair goes under the hat
+    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && p.z > uSkC.z - 0.050) { vec3 d = (p - uSkC) / uSkR; float l = length(d), k = smoothstep(uSkC.z - 0.050, uSkC.z - 0.034, p.z) * smoothstep(-0.055, -0.035, p.y - uSkC.y + max(0.0, p.z - uSkC.z) * 9.0); if (l > 0.94) p = mix(p, uSkC + d / l * 0.94 * uSkR, k); } // hair goes under the hat, from the rim up (the rim is lower than the middle of the skull behind; the forehead keeps its shape)
     return (cwM * vec4(cwBulk(p, normal), 1.0)).xyz;
   }`;
 const FRAG_HEAD = `
@@ -77,7 +77,7 @@ export function peopleShader(sh, u) {
       if (vK.x < 0.5) {
         cc = texture2D(tBody, vCuv).rgb; vec3 m = texture2D(tBodyN, vCuv).rgb; float L = dot(cc, vec3(0.2126, 0.7152, 0.0722)), t = smoothstep(0.62, 0.88, m.b), b = 1.0 - smoothstep(0.12, 0.38, m.b);
         cwSkinK = (1.0 - t - b) * smoothstep(0.35, 0.6, vK.z / 255.0); cwCloth = t + b; vec3 worn = cc * mix(1.0, tone, cwSkinK); float rough = mix(0.42, 0.55, cwSkinK);
-        if (vK.z < 60.0) { worn = cwShoe(cc); rough = cwRough; } else if (vG.y > 0.5 && cwL(0).a > 0.5 && cwBit(floor(cwL(4).a * 255.0 + 0.5), 2.0)) { worn = cwSleeve(L); cwSkinK = 0.0; cwCloth = 1.0; rough = cwRough; }
+        if (vK.z < 60.0) { worn = cwShoe(cc); rough = cwRough; } else if (t < 0.5 && vG.y > 0.45 && cwL(0).a > 0.5 && cwBit(floor(cwL(4).a * 255.0 + 0.5), 2.0)) { worn = cwSleeve(L); cwSkinK = 0.0; cwCloth = 1.0; rough = cwRough; }
         if (t > 0.5) cc = mix(worn, cwTop(L, cc / uGain.x), t); else if (b > 0.5) cc = mix(worn, cwBottom(L, cc / uGain.z), b); else { cc = worn; if (cwCloth < 0.99) { cwFuzz = 0.0; cwDepth = 0.0; } }
         cwRough = mix(rough, cwRough, cwCloth);
         cwN = vec3((m.xy * 2.0 - 1.0) * uNrm * mix(1.0, 1.35, cwCloth) + cwBend, 1.0);
@@ -91,6 +91,7 @@ export function peopleShader(sh, u) {
       vec3 cwW = vec3(0.5); if (cwCloth > 0.02) { cwW = texture(tFab, vec3(cwCuv, cwLayer)).rgb; cc *= 1.0 + (cwW.b * 2.0 - 1.0) * cwCloth; }
       diffuseColor.rgb = cc;`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cwRough;')
+    .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vK.x > 1.5 && vK.x < 2.5) { normal *= faceDirection; nonPerturbedNormal = normal; } // hair is lit by its outward side from both sides')
     .replace('#include <normal_fragment_maps>', `
       #ifndef CW_FAR
       { vec3 P = -vViewPosition; float d = length(P);
@@ -108,12 +109,22 @@ export function peopleShader(sh, u) {
         reflectedLight.directDiffuse += reflectedLight.directDiffuse / base * fibre * (fz * rim * 0.9); reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse / base * fibre * (fz * rim * 0.55); reflectedLight.directSpecular *= 1.0 - 0.8 * saturate(fz); }
       #endif`);
 }
-function depthMaterial(u, far) {
+export function depthMaterial(u, far) {
+  u.uSunIn ||= { value: new THREE.Vector3() }; // towards the sun; casters sit 14 mm behind the surface, hair cards (solid in the shadow map) 50 mm, so nothing shades itself in a grid
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (far) m.defines = { CW_FAR: 1 };
-  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <begin_vertex>', 'cwSkin(); vec3 transformed = cwPos(position); if (iB.z < 0.0) transformed = vec3(0.0, -4.0, 0.0);'); };
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunIn;' + VERT_HEAD).replace('#include <begin_vertex>', 'cwSkin(); vec3 transformed = cwPos(position); transformed -= transpose(mat3(instanceMatrix)) * uSunIn * (aK.x > 1.5 && aK.x < 2.5 ? 0.05 : 0.014); if (iB.z < 0.0) transformed = vec3(0.0, -4.0, 0.0);'); };
   m.customProgramCacheKey = () => 'crowdDepth2' + (far ? 1 : 0); return m;
 }
 
+// the source models carry most hair cards twice, back to back in the same place; drawn two-sided they fight each other in a grid of dots. Keep the copy that faces away from the skull
+function singleCards(ix, P, N, K, c) {
+  const seen = new Map(), out = [], at = (i) => P[i * 3] + ',' + P[i * 3 + 1] + ',' + P[i * 3 + 2];
+  for (let t = 0; t < ix.length; t += 3) { const v = [ix[t], ix[t + 1], ix[t + 2]]; if (K[v[0] * 4] !== 2) { out.push(...v); continue; }
+    const p = v.map(at), s = [...p].sort(), i = p.indexOf(s[0]), turn = p[(i + 1) % 3] === s[1] ? 1 : -1, key = s.join('|'); let up = 0; for (const a of v) for (let k = 0; k < 3; k++) up += N[a * 4 + k] * (P[a * 3 + k] / 12000 - c[k]);
+    const o = seen.get(key + -turn); if (o) { if (up > o.up) { for (let k = 0; k < 3; k++) out[o.at + k] = v[k]; } seen.delete(key + -turn); continue; }
+    seen.set(key + turn, { at: out.length, up }); out.push(...v); }
+  return new ix.constructor(out);
+}
 export async function loadKit(onProgress, { lite = false } = {}) {
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast);
   if (lite) names = names.filter((n, i) => i % 2 === 0 || /Child/.test(n)).slice(0, 13); // phones: half the wardrobe
@@ -126,12 +137,12 @@ export async function loadKit(onProgress, { lite = false } = {}) {
     try {
       const child = /Child/.test(name), sex = /Female/.test(name) ? 'f' : 'm', s = lite ? '_s' : '';
       const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n.jpg`, false)]);
-      const [P, N, U, J, W, K, ...lods0] = B.data, pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
+      const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = lods1.map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
       const D = fitGear({ pos, nor: N, uv: U, J, W, K, lods: lods0, skull: B.skull, mask: readMask(nrm) }), lods = D.lods;
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
       const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
       const mk = (far) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; if (far) m.defines.CW_FAR = 1; patch(m, 'crowd' + (far ? 1 : 0), (sh) => peopleShader(sh, u)); return m; };
-      avatars[name] = { name, sex, child, attrs, lods, anim, near: mk(false), far: mk(true), depth: depthMaterial(u, false), depthFar: depthMaterial(u, true), cast: c };
+      avatars[name] = { name, sex, child, attrs, lods, anim, u, near: mk(false), far: mk(true), depth: depthMaterial(u, false), depthFar: depthMaterial(u, true), cast: c };
     } catch (e) { console.warn('avatar failed', name, e); }
     tick();
   }));
