@@ -45,7 +45,7 @@ function bar(b, pts, n, w, d, x, r = 0.005, warp) {
 function board(h, t, r, L, arc, { R = r, grooves = [], caps = true } = {}) {
   const P = [], H = h / 2, T = t / 2, corner = (cy, cz, a0, q) => { for (let k = 0; k <= arc; k++) { const a = a0 + k / arc * Math.PI / 2; P.push([cy + Math.sin(a) * q, cz + Math.cos(a) * q, Math.sin(a), Math.cos(a)]); } };
   corner(H - r, T - r, 0, r); corner(H - r, -T + r, Math.PI / 2, r); corner(-H + r, -T + r, Math.PI, r); corner(-H + R, T - R, Math.PI * 1.5, R);
-  for (const g of grooves) P.push([g - 0.0055, T, 0, 1], [g - 0.0055, T, -0.8, 0.6], [g - 0.003, T - 0.006, -0.6, 0.8], [g + 0.003, T - 0.006, 0.6, 0.8], [g + 0.0055, T, 0.8, 0.6], [g + 0.0055, T, 0, 1]);
+  for (const g of grooves) P.push([g - 0.0055, T, 0, 1], [g - 0.0055, T, 0.8, 0.6], [g - 0.003, T - 0.006, 0.6, 0.8], [g + 0.003, T - 0.006, -0.6, 0.8], [g + 0.0055, T, -0.8, 0.6], [g + 0.0055, T, 0, 1]);
   const b = new Buf(), id = P.map(([y, z, ny, nz]) => [-L / 2, L / 2].map((x) => b.v(x, y, z, 0, ny, nz, 0))); for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length; if (Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) > 1e-5) b.q(id[i][0], id[i][1], id[j][1], id[j][0]); }
   if (caps) for (const s of [-1, 1]) { const v = [[-H + r, -T], [H - r, -T], [H - r, T], [-H + r, T]].map(([y, z]) => b.v(s * L / 2, y, z, s, 0, 0, 0)); b.q(...v); } return b.geo();
 }
