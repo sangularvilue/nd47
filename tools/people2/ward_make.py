@@ -39,16 +39,19 @@ def skirt_down(v,F,z,flare,step=.012,cut_z=None):
     return np.concatenate(V),np.concatenate(FF)
 def upper(B,name,band='crew',front=None,ease=.008,arm=(.064,.046),long=.03,sleeve_long=.08,hem=-.012,down=None,flare=.25,fit=.7,wrist=.012,hemfit=1.,hemrib=.05,relax=12,hempin=0.,opening=.02,short=None,kind='top',fab={},cuffpin=.75,cuffrib=.915,cpin=.55,zip_=False,neck=0.,sleeveless=False,selfc=1,env=.0,stiffc=1.):
     """any garment for the trunk. front: None closed, a length in metres opened from the neck down, or 9 for a coat front. band: see BANDS. down: carry the hem this far below the hips"""
-    J=B.J; zc=J['neck_01'][2]; hz=J['pelvis'][2]+hem; hands=B.hand['l']+B.hand['r']; aw=B.arm['l']+B.arm['r']; armv=aw>.5; keep=(B.v[:,2]<zc+.09)&(B.v[:,2]>hz-.05)&(aw<.93) if sleeveless else ((B.v[:,2]<zc+.09)&(B.v[:,2]>hz-.05)&~armv|armv&(hands<.99)); pn,nrm=neck_cut(B); pn=pn+np.array([0,0,-neck]); cuts=[((0,0,hz),(0,0,-1),None if sleeveless else ~armv),(pn,nrm,None if sleeveless else ~armv)]
+    J=B.J; zc=J['neck_01'][2]
+    if hem<-.038 and down is None and not sleeveless: down,hem,flare=-hem,-.035,0. # past the hips a garment is one tube, the body two
+    if B.sex=='woman': arm=tuple(a*.89 for a in arm)
+    hz=J['pelvis'][2]+hem; hands=B.hand['l']+B.hand['r']; aw=B.arm['l']+B.arm['r']; armv=aw>.5; keep=(B.v[:,2]<zc+.09)&(B.v[:,2]>hz-.05)&(aw<.93) if sleeveless else ((B.v[:,2]<zc+.09)&(B.v[:,2]>hz-.05)&~armv|armv&(hands<.99)); pn,nrm=neck_cut(B); pn=pn+np.array([0,0,-neck]); cuts=[((0,0,hz),(0,0,-1),None if sleeveless else ~armv),(pn,nrm,None if sleeveless else ~armv)]
     for x,sg in (('l',1),('r',-1)):
         if sleeveless: cuts.append((J['upperarm_'+x]+np.array([-sg*.014,0,0]),np.array([sg*.995,0,.10]),None)); continue
         d=J['hand_'+x]-J['lowerarm_'+x]; d/=np.linalg.norm(d)
         if short is None: cuts.append((J['hand_'+x]+d*wrist,d,armv))
         else: a,b=J['upperarm_'+x],J['lowerarm_'+x]; cuts.append((a+(b-a)*short,(b-a)/np.linalg.norm(b-a),armv))
     v,F=extract(B,keep,cuts); hem_z=hz
-    if down is not None: v,F=skirt_down(v,F,J['pelvis'][2]-down,flare,cut_z=hz); hem_z=J['pelvis'][2]-down
+    if down is not None: v,F=skirt_down(v,F,J['pelvis'][2]-down,flare,cut_z=hz,step=.012 if down>.1 else .009); hem_z=J['pelvis'][2]-down
     fn,rows=BANDS[band]; v,F,cr=add_band(B,v,F,pn,nrm,fn,rows); full=front is not None and front>1; sa=sb=None
-    if front is not None: z_open=pn[2]-front; v,F,(cr,),sa,sb=split_front(v,F,z_open,9,[cr])
+    if front is not None: z_open=pn[2]-front; v,F,(cr,),sa,sb=split_front(v,F,z_open,9,[cr],(cr>0)&(v[:,1]<J['neck_01'][1]-.02))
     F=[list(f) for f in F]; n=len(v); L=lap(F,n); ext=(v[:,2]<hz-.006); W=transfer(B,v,sm=L,it=20 if sleeveless else 12)
     if ext.any(): # skirts and coat tails move with both thighs, less the lower they hang
         T=[B.names.index('thigh_'+x) for x in 'lr']; pv=B.names.index('pelvis'); a=np.clip((hz-v[:,2])/.12,0,1); s=ss(-.07,.07,v[:,0]); W2=np.zeros_like(W); W2[:,T[0]]=s*.7; W2[:,T[1]]=(1-s)*.7; W2[:,pv]=.3; W=np.where(ext[:,None],W*(1-a)[:,None]+W2*a[:,None],W)

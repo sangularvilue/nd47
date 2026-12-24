@@ -16,7 +16,7 @@ def clothes(d,B,obj=None):
     for l in L[i:]:
         if len(l)==1 and l[0].isdigit(): refs.append((int(l[0]),)*3+(1,0,0,0,0,0))
         elif len(l)>=9: refs.append(tuple(int(x) for x in l[:3])+tuple(float(x) for x in l[3:9]))
-        elif l and not l[0][0].isdigit(): break
+        elif l and refs and not l[0][0].isdigit(): break
     R=np.array(refs); v=sum(o[R[:,k].astype(int)]*R[:,3+k:4+k] for k in range(3))+R[:,6:9]*sc
     vt=[];F=[];T=[]
     for l in open(glob.glob(d+'/*.obj')[0],errors='ignore'):
@@ -25,9 +25,9 @@ def clothes(d,B,obj=None):
         if a[0]=='vt': vt.append(a[1:3])
         if a[0]=='f': q=[x.split('/') for x in a[1:]]; q=q+[q[-1]]*(4-len(q)); F.append([int(x[0])-1 for x in q[:4]]); T.append([int(x[1])-1 for x in q[:4]])
     v=v[:,[0,2,1]]*[1,-1,1]*.1; i=np.array([int(x) for x in R[:,0]]); return dict(v=v,vt=np.array(vt,float),F=np.array(F),T=np.array(T),dir=d,near=i)
-def split_front(v,F,z0,z1,extra):
+def split_front(v,F,z0,z1,extra,also=None):
     """open the centre front between z0 and z1: vertices on x=0 get a twin for the wearer's right side"""
-    F=np.array(F); front=vn(v,[list(f) for f in F])[:,1]<0; m0=v[F].mean(1)[:,0]; Lf=np.zeros(len(v),bool); Rf=Lf.copy(); Lf[F[m0>0].ravel()]=1; Rf[F[m0<0].ravel()]=1; on=np.where(Lf&Rf&(v[:,2]>z0)&front)[0]; twin={int(i):len(v)+k for k,i in enumerate(on)}; F2=F.copy()
+    F=np.array(F); front=vn(v,[list(f) for f in F])[:,1]<0; front=front if also is None else front|also; m0=v[F].mean(1)[:,0]; Lf=np.zeros(len(v),bool); Rf=Lf.copy(); Lf[F[m0>0].ravel()]=1; Rf[F[m0<0].ravel()]=1; on=np.where(Lf&Rf&(v[:,2]>z0)&front)[0]; twin={int(i):len(v)+k for k,i in enumerate(on)}; F2=F.copy()
     for k in np.where((v[F].mean(1)[:,0]<0)&np.isin(F,on).any(1))[0]: F2[k]=[twin.get(int(i),int(i)) for i in F[k]]
     q=v[F]; m=q.mean(1); bad=(m[:,2]>z0)&front[F].all(1)&(q[:,:,0].min(1)<-1e-3)&(q[:,:,0].max(1)>1e-3); F2=F2[~bad] # nothing may bridge the opening
     sel=np.r_[np.arange(len(v)),on]; tw=np.arange(len(v),len(v)+len(on)); from scipy.sparse.csgraph import connected_components; E=np.concatenate([F2[:,[k,(k+1)%4]] for k in range(4)]); nc,c=connected_components(sp.coo_matrix((np.ones(len(E)),E.T),(len(sel),)*2),False); n=np.bincount(c[F2[:,0]],minlength=nc); f=n[c[F2[:,0]]]>.15*n.max(); F2=F2[f]; u=np.unique(F2); mp=-np.ones(len(sel),int); mp[u]=np.arange(len(u)); g=(mp[on]>=0)&(mp[tw]>=0) # and no loose scraps

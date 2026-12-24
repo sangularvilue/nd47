@@ -3,7 +3,7 @@ ward_pack.py garment man hoodie jeans ...   one cache/g_<sex>_<garment>.pkl each
 ward_pack.py body man                       the bare body, hands and shoes
 ward_pack.py join man                       -> assets: ward_<sex>.bin.gz, ward_<sex>.webp (detail maps, one tile per garment)"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import json, glob
+import json, glob, gzip, pack, pickle, rast, person
 from ward_make import *
 import assemble as AS
 from assemble import unwrap,layout,simplify,tri,subdiv
