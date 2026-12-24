@@ -174,7 +174,7 @@ function heroPatch(kit, tex, sun) {
 export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVector()), lite = false, crowd = true, file } = {}) {
   if (!kit || kit.faces) return kit?.faces; const [info, raw] = await Promise.all([fetch(DIR + 'faces.json').then((r) => r.json()), fetch(DIR + 'faces.bin').then((r) => r.arrayBuffer())]);
   const tl = new THREE.TextureLoader(), load = (f, an) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; t.anisotropy = an; t.colorSpace = THREE.NoColorSpace; return t; }), flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
-  const gen = (kit.gen = await loadFaces(kit, { lite, file })), names = [...gen.S.names, ...Object.keys(info).filter((n) => !gen.S.names.includes(n) && kit.avatars[n])], none = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1), det = { value: none }, on = { value: 0 }; none.needsUpdate = true;
+  const gen = (kit.gen = await loadFaces(kit, { lite, file })), soft = gen.S.names.length, names = [...gen.S.names, ...gen.S.soft, ...Object.keys(info).filter((n) => !gen.S.names.includes(n) && kit.avatars[n])], none = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1), det = { value: none }, on = { value: 0 }; none.needsUpdate = true;
   const live = { sun: { value: sunDir.clone().normalize() } };
   await Promise.all(Object.values(kit.avatars).map(async (A) => {
     const I = info[A.name], K = A.attrs.aK; if (!I || K.count < I.n) { console.warn('faces: no data for', A.name); return; }
@@ -186,7 +186,8 @@ export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVect
   if (crowd && kit.hero && !lite) heroPatch(kit, await load('Business_Male_01_m.webp', 2).catch(() => flat), live.sun);
   // close-up maps stream in behind the loading screen: one array, so that a face can wear the pores and lines of another head
   live.detail = lite ? Promise.resolve() : (async () => { const w = 768, h = 448, px = new Uint8Array(w * h * 4 * names.length), cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true }), il = new THREE.ImageLoader(); cv.width = w; cv.height = h;
-    for (const [i, n] of names.entries()) { const m = await il.loadAsync(DIR + n + '_d.jpg').catch(() => null); if (m) { g.drawImage(m, 0, 0); px.set(g.getImageData(0, 0, w, h).data, i * w * h * 4); } else px.fill(128, i * w * h * 4, (i + 1) * w * h * 4); }
+    for (const [i, n] of names.entries()) { const m = await il.loadAsync(DIR + n + '_d.jpg').catch(() => null); if (m) { g.drawImage(m, 0, 0); px.set(g.getImageData(0, 0, w, h).data, i * w * h * 4);
+      if (i >= soft && i < soft + gen.S.soft.length) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Math.hypot((x / w * 0.6 - 0.3) / 0.07, (y / h * 0.35 - 0.285) / 0.055) < 1) px[(i * h + y) * w * 4 + x * 4 + 2] = 128; } else px.fill(128, i * w * h * 4, (i + 1) * w * h * 4); }
     const t = new THREE.DataArrayTexture(px, w, h, names.length); t.format = THREE.RGBAFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; det.value = t; on.value = 1; })().catch((e) => console.warn('faces: no close-up maps', e.message));
   return (kit.faces = live);
 }
@@ -197,7 +198,7 @@ export async function build(ctx) {
   const real = window.fetch, abs = (p) => (typeof p === 'string' && p.startsWith('assets/') ? '../' + p : p); window.fetch = (p, o) => real(abs(p), o); THREE.DefaultLoadingManager.setURLModifier(abs); const kit = await loadKit(null, { lite: ctx.lite }); if (!Q.has('plain')) await (await enhancePeople(kit, { sunDir: ctx.sunDir, lite: ctx.lite, file: Q.get('faces') || undefined })).detail; const ids = (Q.get('gen') || '').split(',').filter(Boolean).flatMap((v) => { const [a, b] = v.split('-').map(Number); return Array.from({ length: (b || a) - a + 1 }, (_, i) => a + i); }), F = kit.gen; window.fetch = real;
   // a line-up: eight heads shoulder to shoulder (seen from 1.2 m or 5 m), a second line with the sun behind
   const cast = (Q.get('cast') || 'Male_Adult_08,Female_Adult_01,Male_Adult_04,Female_Adult_12,Male_Adult_14,Female_Adult_07,Male_Adult_12,Female_Adult_13').split(','), all = Object.keys(kit.avatars), people = [], X = 400, Y = -300, acts = ['idle', 'listen', 'talk', 'idle', 'listen', 'talk', 'idle', 'phone'];
-  const wanted = []; if (ids.length) ids.forEach((f, i) => { people.push({ x: X + (i % 8 - 3.5) * 0.52, y: Y + 30 * Math.floor(i / 8), h: -0.25, act: 'idle', s: 1, face: f }); wanted.push(F.hostOf[f]); }); else for (const [y, h] of [[Y, -0.25], [Y + 30, Math.PI - 0.5]]) cast.forEach((n, i) => { people.push({ x: X + (i - 3.5) * 0.52, y, h, act: acts[i], s: 1 }); wanted.push(n); });
+  const wanted = []; if (ids.length) ids.forEach((f, i) => { people.push({ x: X + (i % 8 - 3.5) * 0.52, y: Y + 30 * Math.floor(i / 8), h: -0.25, act: 'idle', s: 1, face: Q.has('host') ? 0 : f }); wanted.push(F.hostOf[f]); }); else for (const [y, h] of [[Y, -0.25], [Y + 30, Math.PI - 0.5]]) cast.forEach((n, i) => { people.push({ x: X + (i - 3.5) * 0.52, y, h, act: acts[i], s: 1 }); wanted.push(n); });
   const saved = kit.avatars; let i = 0; for (const P of people) { const n = wanted[i++]; if (saved[n]) P.only = n; }
   // cast one by one so each face lands where it is asked for
   const crowds = people.map((P) => makeCrowd({ ...kit, avatars: { [P.only || all[0]]: saved[P.only || all[0]] } }, [P], ctx.scene, { far: 200, farMax: 50 }));
