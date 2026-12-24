@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { patch, G, installMaterial } from '../materials.js';
 import { sunVector } from '../sun.js';
+import { aniso } from '../level.js';
 
 const N1 = (r, g, b, a) => { const t = new THREE.DataArrayTexture(new Uint8Array([r, g, b, a]), 1, 1, 1); t.needsUpdate = true; return t; };
 export const WALLS = { c: { value: N1(170, 170, 168, 255) }, n: { value: N1(128, 128, 200, 255) }, sun: { value: new THREE.Vector3(...sunVector()) }, steps: 8, lite: false, loaded: null, at: {} };
@@ -42,7 +43,7 @@ export function loadWalls(renderer, base = 'assets/', lite = false, quality = 'u
       }
     }
     const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, s, s, nl); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
-      t.anisotropy = Math.min(lite ? 4 : 12, renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t; };
+      t.anisotropy = aniso(renderer, lite ? 4 : 12); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t; };
     WALLS.c.value = mk(C, true); WALLS.n.value = mk(M, false);
   })().catch((e) => { WALLS.loaded = null; console.warn('walls: ' + e.message); }));
 }
@@ -183,9 +184,11 @@ export const BRICK_GLSL = NOISE + `
       vec3 wlStone(float kind, vec2 m, vec2 id0, out vec3 nt) {
         vec2 dx = wlNear < -0.5 ? dFdx(m) : wlDx, dy = wlNear < -0.5 ? dFdy(m) : wlDy, id = vec2(0.0); float px = max(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))); vec4 d, n; vec3 c = uWlS; wlKind = kind; bool rk = kind > 2.5 && kind < 3.5;
         if (kind > 3.5 && kind < 4.5) {
-          vec2 q = m / 2.6; d = textureGrad(uWlC, vec3(q, LY_conc), dx / 2.6, dy / 2.6); n = textureGrad(uWlN, vec3(q, LY_conc), dx / 2.6, dy / 2.6);
-          vec2 q2 = m * 1.31 + 0.4; vec3 f = textureGrad(uWlC, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).rgb; vec2 fn = textureGrad(uWlN, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).xy - 0.5;
-          vec2 lift = floor(m / vec2(1.2, 2.44) + 0.02); c *= (0.94 + 0.12 * mH(lift + id0)) * (0.90 + 0.20 * mN(m * 0.7 + id0));
+          vec2 lift = floor(m / vec2(1.2, 2.44) + 0.02), lo4 = vec2(mH(lift + id0 + 3.0), mH(lift + id0 + 9.0)); // every form panel shows its own piece of the scan: nothing comes back
+          vec2 q = m / 2.6 + lo4 * 5.0; d = textureGrad(uWlC, vec3(q, LY_conc), dx / 2.6, dy / 2.6); n = textureGrad(uWlN, vec3(q, LY_conc), dx / 2.6, dy / 2.6);
+          vec2 q2 = m * 1.31 + 0.4 + lo4.yx * 3.0; vec3 f = textureGrad(uWlC, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).rgb; vec2 fn = textureGrad(uWlN, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).xy - 0.5;
+          vec2 fe = abs(fract(m / vec2(1.2, 2.44) + 0.02 + 0.5) - 0.5) * vec2(1.2, 2.44); float fin = (1.0 - smoothstep(0.002, 0.004 + px, min(fe.x, fe.y))) * min(1.0, 0.006 / px);
+          c *= (0.92 + 0.16 * mH(lift + id0)) * (0.84 + 0.20 * mN(m * 0.7 + id0) + 0.12 * mN(m * vec2(3.1, 0.9) + id0)) * (1.0 - 0.30 * fin); // panels cured apart, blotches, the fin where two forms met
           nt = vec3(n.xy + fn * 0.8, 1.0); wlR = d.a; wlAO = n.a; wlMask = 1.0; return c * d.rgb * f.rgb / 0.1764;
         }
         if (rk) m = wlRelief(m, id0, 0.055, vec2(length(dx), length(dy)));

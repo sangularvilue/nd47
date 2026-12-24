@@ -7,6 +7,12 @@ const loc = typeof location === 'undefined' ? { hash: '', search: '' } : locatio
 export const FILM = loc.hash.slice(1) === 'film' || /[?&]film(&|=|$)/.test(loc.search); // ?film for the small test stage
 export const ANISO = FILM ? 16 : 0;                                                      // 0: the module's own choice
 export const aniso = (renderer, own) => Math.min(ANISO || own, renderer.capabilities.getMaxAnisotropy());
+// Every texture of the page at 16 taps, whatever its own module asked for. Call it once, right after the renderer is made.
+export function filmFiltering(renderer, THREE) {
+  if (!FILM) return; const gl = renderer.getContext(), ext = gl.getExtension('EXT_texture_filter_anisotropic'); if (!ext) return;
+  const set = gl.texParameterf.bind(gl), top = Math.min(ANISO, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+  THREE.Texture.DEFAULT_ANISOTROPY = top; gl.texParameterf = (target, name, v) => set(target, name, name === ext.TEXTURE_MAX_ANISOTROPY_EXT ? top : v);
+}
 const DIR = new URL('../film_assets/', import.meta.url).href;
 // the film's picture as an ImageBitmap with untouched values, or null when this is not the film or the file is missing
 export async function filmImage(name) {

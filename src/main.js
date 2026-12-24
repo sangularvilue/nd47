@@ -38,7 +38,7 @@ import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
 import { warmUp, prefetch, installPerf } from './perf.js';
 import { buildExtras } from './extras.js';
-import { FILM } from './level.js';
+import { FILM, filmFiltering } from './level.js';
 import { createEngine } from './engine.js';
 import { wireCampus } from './engine/campus.js';
 import { poseSeat } from './engine/pose.js';
@@ -56,6 +56,7 @@ const QUALITIES = ['ultra', 'high', 'low'];
 // Phones get 'high': modern phones (A17/A18-class) handle AO, grass and cascaded shadows fine
 let quality = FILM ? 'ultra' : QUALITIES.includes(location.hash.slice(1)) ? location.hash.slice(1) : isTouch ? 'high' : 'ultra';
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+filmFiltering(renderer, THREE);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
 const LITE = isTouch;
 const governor = new Governor(() => applyResolution(), { enabled: !new URLSearchParams(location.search).has('nogov') });
