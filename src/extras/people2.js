@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { personMaterial, personDepth } from '../people2/material.js';
 import { makeHead } from '../people2/head.js';
+import { addClips } from '../people2/clips.js';
+import { GROUPS, SPOTS } from '../people2/quad.js';
 import { loadFabrics } from './clothing/fabric.js';
 
 const DIR = new URL('../../assets/people2/', import.meta.url).href;
@@ -31,8 +33,9 @@ export function setPose(P, i, pose, one = null) {
   A.needsUpdate = W.needsUpdate = true;
 }
 export function shared(sunDir) { const tl = new THREE.TextureLoader(); return { sun: sunDir.clone().normalize(), fab: loadFabrics(false), hair: tl.loadAsync(DIR + 'hair.webp').then((t) => { t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t; }) }; }
-// 1 bare-headed, 2 with the hat. Same vertices, another set of triangles
-export function wear(P, set) { const g = new THREE.InstancedBufferGeometry(); for (const k in P.g.attributes) if (!P.g.attributes[k].isInstancedBufferAttribute) g.setAttribute(k, P.g.attributes[k]); const ix = P.g.index.array, s = P.H.sets, o = [0]; s.forEach((n, i) => (o[i + 1] = o[i] + n)); const a = new ix.constructor(s[0] + s[set]); a.set(ix.subarray(0, s[0])); a.set(ix.subarray(o[set], o[set + 1]), s[0]); g.setIndex(new THREE.BufferAttribute(a, 1)); return { ...P, g }; }
+// 1 bare-headed, 2 with the hat; or a list of set names (P.H.setNames). Same vertices, other sets of triangles
+export function wear(P, set) { if (P.H.setNames && set === 2) set = [0, P.H.setNames.findIndex((n) => n.startsWith(P.H.head.name))]; if (Array.isArray(set)) return { ...P, g: join(P, set.map((k) => (typeof k === 'string' ? P.H.setNames.indexOf(k) : k))) }; const g = new THREE.InstancedBufferGeometry(); for (const k in P.g.attributes) if (!P.g.attributes[k].isInstancedBufferAttribute) g.setAttribute(k, P.g.attributes[k]); const ix = P.g.index.array, s = P.H.sets, o = [0]; s.forEach((n, i) => (o[i + 1] = o[i] + n)); const a = new ix.constructor(s[0] + s[set]); a.set(ix.subarray(0, s[0])); a.set(ix.subarray(o[set], o[set + 1]), s[0]); g.setIndex(new THREE.BufferAttribute(a, 1)); return { ...P, g }; }
+function join(P, sets) { const g = new THREE.InstancedBufferGeometry(), ix = P.g.index.array, o = [0]; P.H.sets.forEach((n, i) => (o[i + 1] = o[i] + n)); for (const k in P.g.attributes) if (!P.g.attributes[k].isInstancedBufferAttribute) g.setAttribute(k, P.g.attributes[k]); const use = sets.filter((k) => k >= 0), a = new ix.constructor(use.reduce((n, k) => n + P.H.sets[k], 0)); let n = 0; for (const k of use) { a.set(ix.subarray(o[k], o[k + 1]), n); n += P.H.sets[k]; } g.setIndex(new THREE.BufferAttribute(a, 1)); return g; }
 let count = 0; // everybody gets a tone of their own; gaze and expression follow from it
 export function place(P, list, scene) { for (const p of list) p.tone ??= 0.90 + 0.13 * ((count++ * 0.618 + 0.3) % 1);
   // list: { x, y (plan metres), z (ground), h heading, pose, row }
@@ -52,6 +55,11 @@ export async function build(ctx) { // stage: man and woman standing, then mid-st
   const Q = new URLSearchParams(location.search), S = shared(ctx.sunDir), X = 400, Y = -300, out = [], face = +(Q.get('h') ?? -0.25);
   const at = (dx, pose, h = face, dy = 0) => ({ x: X + dx, y: Y + dy, z: ctx.TER.h(X + dx, Y + dy) - 0.02, h, pose }), cyc = Q.get('cycle');
   if (cyc) { const P = await loadPerson(cyc, S), K = await campusHeads(ctx, Q), set = +(Q.get('set') ?? 1), one = Q.has('one') ? 0 : null; place({ ...wear(P, set), head: makeHead(K.avatars[P.H.head.name], P, set === 2) }, Array.from({ length: 8 }, (_, i) => ({ ...at(i * 1.6, i / 8, +(Q.get('h') ?? -0.7)), one })), ctx.scene); const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: [P] }; }
+  if (Q.has('quad')) { // the people of God Quad in a row, group by group, or one group as it stands: ?quad=3
+    const K = await campusHeads(ctx, Q), B = Object.fromEntries(await Promise.all(['man', 'woman'].map(async (n) => [n, await loadPerson(n, S)]))), n = Q.get('quad'), t0 = +(Q.get('t') || 3), all = [], put = (p, x, y, h) => all.push(makePerson(B[K.avatars[p.head].sex === 'f' ? 'woman' : 'man'], K.avatars[p.head], { ...p, x, y, z: ctx.TER.h(x, y), h }, ctx.scene)); let i = 0;
+    if (n !== '') { const g = GROUPS[+n], c = SPOTS[+n]; for (const p of g.people) put(p, X + p.at[0] - c[0], Y + p.at[1] - c[1], Math.atan2(p.look[0] - p.at[0], -(p.look[1] - p.at[1]))); } else for (const g of GROUPS) for (const p of g.people) put({ ...p, clip: Q.get('clip') || p.clip }, X + i++ * 0.85, Y, face);
+    console.log('people', all.length, 'tris', all.map((q) => q.tris + '/' + q.trisFar).join(' ')); K.uT.value = t0; const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: all, update(dt, cam) { K.uT.value += dt; for (const q of all) q.update(K.uT.value, Math.hypot(q.p.x - cam.x, q.p.y + cam.z)); } }; }
+  if (Q.get('heads')) { const n = Q.get('heads'), P = await loadPerson(n, S), K = await campusHeads(ctx, Q), sex = n[0] === 'w' ? 'Female_' : 'Male_', names = Object.keys(K.avatars).filter((k) => k.includes(sex) && !/Child/.test(k) && (sex !== 'Male_' || !k.includes('Female'))); names.forEach((k, i) => place({ ...wear(P, 1), head: makeHead(K.avatars[k], P, false) }, [at(i * 0.8, 'stand')], ctx.scene)); console.log(names.join()); const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: [P] }; } // every head on one body
   // groups of three: today's person, the new one bare-headed, the new one with a hat. Standing man, standing woman, walking man, walking woman
   const old = Q.has('old'), ph = +(Q.get('ph') ?? 0.5), G = 3.6;
   const kit = await campusHeads(ctx, Q); kit.uT.value = +(Q.get('t') || 4.2); // between two blinks
@@ -60,19 +68,31 @@ export async function build(ctx) { // stage: man and woman standing, then mid-st
   if (Q.has('shade')) { const b = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })), c = new THREE.Vector3(X + 5, ctx.TER.h(X, Y), -Y); b.position.copy(c).addScaledVector(ctx.sunDir, 14); b.lookAt(c); b.castShadow = true; ctx.scene.add(b); } // open shade: an unseen wall between them and the sun
   const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: out, update(dt, cam) { step?.(dt, cam); } };
 }
-// On the campus: the man in the cap and the woman in the knit hat, talking beside the walk below the Main Building. They stand still for now.
+// ---- one person: body, outfit colours, hat, what they hold, the head on top, and a clip they live in
+const CLIPS = { idle: 'idle_neutral_01', idle3: 'idle_neutral_03', look: 'idle_look_around_01', talk: 'gestic_talk_relaxed_01', talk2: 'gestic_talk_neutral_01', listen: 'gestic_listen_relaxed_01', laugh: 'gestic_laugh_low', drink: 'drink_idle', sip: 'drink_drinking', phone: 'cell_phone_textmessage' };
+export function makePerson(P, A, p, scene, sun) {
+  if (!P.clips) { P.tRows = P.u.tAnim.value.image.height - 1; const c = A.anim.clips; addClips(P, A, Object.values(CLIPS).filter((n) => c[n])); }
+  const u = { ...P.u, uHand: { value: new THREE.Vector3(1, 1, 1) }, uSkinG: { value: 0.3 }, uRed: { value: 1 } }, pal = new Float32Array(P.H.pal[0].flat()); for (const k in p.wear || {}) pal.set(p.wear[k], k * 4); if (p.holds === 'phone') pal.set([0.012, 0.013, 0.016, 4], 24);
+  u.tPal = { value: new THREE.DataTexture(pal, 8, 1, THREE.RGBAFormat, THREE.FloatType) }; u.tPal.value.needsUpdate = true; const face = p.face || 0, B = { ...P, u, look: p.look }, C = P.clips, rows = ['talk', 'talk2', 'laugh'].map((k) => C[CLIPS[k]]?.row ?? -9), head = makeHead(A, B, p.hat || false, rows), hat = p.hat ? p.head + ':' + p.hat : null; if (hat && !P.H.setNames.includes(hat)) console.warn('people2: no hat', hat);
+  const extra = [p.holds, hat].filter(Boolean), near = join(P, ['base', ...extra].map((n) => P.H.setNames.indexOf(n))), far = join(P, ['far', ...extra].map((n) => P.H.setNames.indexOf(n))), clip = C[CLIPS[p.clip]] || C[CLIPS.idle], tone = 0.90 + 0.13 * ((count++ * 0.618 + 0.3) % 1), phase = p.phase ?? ((count * 0.377) % 1) * clip.frames, rate = clip.fps * (0.94 + 0.12 * ((count * 0.73) % 1));
+  const one = (v) => new THREE.InstancedBufferAttribute(new Float32Array(v), 4), iA = one([0, 0, 0, 0]), iW = one([1, 0, 0, 0]), iB = one([0, count * 0.37, tone, 0]), hA = one([clip.row, clip.frames, rate, phase]), hB = one([0, 0, 1, tone]), hL = new THREE.InstancedBufferAttribute(new Uint8Array([0, 0, face & 255, face >> 8]), 4);
+  for (const g of [near, far]) { g.setAttribute('iA', iA); g.setAttribute('iW', iW); g.setAttribute('iB', iB); } for (const g of [head.g, head.gFar]) { g.setAttribute('iA', hA); g.setAttribute('iB', hB); g.setAttribute('iLook', hL); }
+  const M = new THREE.Matrix4().makeRotationY(p.h).setPosition(p.x, p.z, -p.y).scale(new THREE.Vector3().setScalar(p.height || 1)), mesh = (g, m, d) => { const o = new THREE.InstancedMesh(g, m, 1); o.setMatrixAt(0, M); o.customDepthMaterial = d; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; scene.add(o); return o; }, body = mesh(near, personMaterial(u), P.depth), top = mesh(head.g, head.mat, head.depth), meshes = [body, top];
+  return { p, meshes, tris: near.index.count / 3 + head.g.index.count / 3, trisFar: far.index.count / 3 + head.gFar.index.count / 3, update(t, d) {
+    const show = d < 150; body.visible = top.visible = show; if (!show) return; body.castShadow = top.castShadow = d < 70; const lo = d > 20; body.geometry = lo ? far : near; top.geometry = lo ? head.gFar : head.g;
+    const f = (((t * rate + phase) % clip.frames) + clip.frames) % clip.frames, a = Math.floor(f); iA.setXYZ(0, clip.row + a, clip.row + ((a + 1) % clip.frames), f - a); iA.needsUpdate = true; } };
+}
+// On the campus: the people of God Quad (people2/quad.js). ?people2=x,y instead lines some of them up there with six of the campus people
 export const PAIR = [19, -77];
+export const KEEP = SPOTS;
 async function campus(ctx) {
   const { kit, scene, TER } = ctx; if (!kit?.faces || ctx.lite || ctx.quality === 'low') return null;
-  const S = shared(ctx.sunDir), spot = new URLSearchParams(location.search).get('people2')?.split(',').map(Number), meshes = [], man = await loadPerson('man', S), woman = await loadPerson('woman', S), bodies = [man, woman].map((P) => ({ ...wear(P, 2), head: makeHead(kit.avatars[P.H.head.name], P, true) }));
-  const stand = (x, y, h) => ({ x, y, z: TER.h(x, y) - 0.02, h, pose: 'stand' }), from = scene.children.length, [px, py] = PAIR, lists = [[stand(px - 0.45, py, 1.15)], [stand(px + 0.5, py - 0.15, -1.35)]]; let row = null;
-  if (spot) { // a look at everybody side by side: ?people2=x,y puts three of the campus people on either side of the pair
-    const [x, y] = spot, names = ['Male_Adult_08', 'Female_Adult_13', 'Male_Adult_04', 'Female_Adult_08', 'Male_Adult_01', 'Female_Adult_01'], { makeCrowd } = await import('../crowd.js');
-    lists[0].push(stand(x - 0.375, y, -0.25)); lists[1].push(stand(x + 0.375, y, -0.25));
-    const crowds = names.map((n, i) => makeCrowd({ ...kit, avatars: { [n]: kit.avatars[n] } }, [{ x: x + (i < 3 ? i - 3.5 : i - 1.5) * 0.75, y, h: -0.25, act: i % 2 ? 'listen' : 'idle', s: 1 }], scene, { far: 60, farMax: 50 })); row = (cam) => { const t = kit.uT.value; for (const c of crowds) c.update(0.3, cam); kit.uT.value = t; };
-  }
-  bodies.forEach((P, i) => place(P, lists[i], scene)); for (const o of scene.children.slice(from)) if (o.geometry?.attributes.iW || o.geometry?.attributes.iLook && o.instanceMatrix.count <= 2 && bodies.some((P) => P.head.g === o.geometry)) meshes.push(o);
-  const ats = lists.flat(); return { people: bodies, meshes, update(dt, cam) { const d = Math.min(...ats.map((p) => Math.hypot(p.x - cam.x, p.y + cam.z))); for (const m of meshes) { m.visible = d < 140; m.castShadow = d < 60; } row?.(cam); } };
+  const S = shared(ctx.sunDir), spot = new URLSearchParams(location.search).get('people2')?.split(',').map(Number), bodies = Object.fromEntries(await Promise.all(['man', 'woman'].map(async (n) => [n, await loadPerson(n, S)]))), all = []; let row = null;
+  const add = (p, x, y, h) => { const A = kit.avatars[p.head]; if (!A?.face) return console.warn('people2: no head', p.head); const face = p.seed != null && kit.gen ? kit.gen.pick(p.head, p.seed) : 0; all.push(makePerson(bodies[A.sex === 'f' ? 'woman' : 'man'], A, { ...p, face, look: face ? kit.gen.look(face) : null, x, y, z: TER.h(x, y), h }, scene)); };
+  for (const g of GROUPS) for (const p of g.people) add(p, ...p.at, Math.atan2(p.look[0] - p.at[0], -(p.look[1] - p.at[1])));
+  if (spot) { const [x, y] = spot, names = ['Male_Adult_08', 'Female_Adult_13', 'Male_Adult_04', 'Female_Adult_08', 'Male_Adult_01', 'Female_Adult_01'], { makeCrowd } = await import('../crowd.js'); [0, 1].forEach((i) => add(GROUPS[0].people[i], x + i * 0.75 - 0.375, y, -0.25));
+    const crowds = names.map((n, i) => makeCrowd({ ...kit, avatars: { [n]: kit.avatars[n] } }, [{ x: x + (i < 3 ? i - 3.5 : i - 1.5) * 0.75, y, h: -0.25, act: i % 2 ? 'listen' : 'idle', s: 1 }], scene, { far: 60, farMax: 50 })); row = (cam) => { const t = kit.uT.value; for (const c of crowds) c.update(0.3, cam); kit.uT.value = t; }; }
+  return { people: all, meshes: all.flatMap((q) => q.meshes), update(dt, cam) { for (const q of all) q.update(kit.uT.value, Math.hypot(q.p.x - cam.x, q.p.y + cam.z)); row?.(cam); } };
 }
 // the avatars the campus already loads: their heads go on the new bodies
 async function campusHeads(ctx) {

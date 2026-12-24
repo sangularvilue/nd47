@@ -20,7 +20,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Wall materials (`assets/walls/`): bricks of the halls from the 1930s on cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0); the buff brick of the older halls and the limestone are procedural. All made by `tools/walls/make_tiles.py`
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`.
 - Faces, eyes, hair and hands: close-up maps in `assets/faces`, derived by `tools/faces/build.py` from the same Rocketbox originals (MIT, notice in `assets/faces/LICENSE.txt`).
-- New people, a first pair (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; not in the crowd yet):
+- New people, 24 of them on God Quad (`src/people2/quad.js`) with two bodies (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; the large crowd still uses the people above):
+  - idle, talking, drinking and phone clips: the Microsoft Rocketbox clips above (MIT), carried over to the new skeleton at load time by `src/people2/clips.js`
   - heads: those of the Microsoft Rocketbox people above (MIT), drawn from `assets/people` and `assets/faces` on the new bodies; `tools/people2/crown.py` places them and makes the hats
   - ICT-FaceKit, © 2020 USC Institute for Creative Technologies, MIT (https://github.com/ICT-VGL/ICT-FaceKit, notice in `assets/people2/LICENSE.txt`): used in the build for the proportions of head and neck and the skin atlas of the hands
   - bodies, hands, skeleton and skin photographs: MakeHuman / MPFB2 data by the MakeHuman community, CC0 (https://github.com/makehumancommunity/mpfb2)
