@@ -182,6 +182,7 @@ export async function build(ctx) {
   // ---- crowd
   const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q)), ...people, ...[...hall.people, ...OW.people].map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
 
+  ctx.gates = hall.route.gates; // open gates [name, x, y, outward x, y]: people queue there, see src/crowd/campus.js
   // ---- walking: keep the player between the tunnel walls and inside the field wall
   const segs = [...OW.segs];
   for (const s of [-1, 1]) { for (const [ya, yb] of [[yEnd, cy + 104], [yMouth, cy + B.wall(Math.PI / 2) - 0.1]]) for (let y = ya; y > yb; y -= 4) { const z = Math.max(yb, y - 4); // under the rows and the cross aisle the ground sheets do this, see hall.js

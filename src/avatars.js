@@ -7,6 +7,7 @@ import { patch, G } from './materials.js';
 import { CLOTH_VERT, CLOTH_FRAG, loadFabrics, readMask } from './extras/clothing/fabric.js';
 import { makeWardrobe } from './extras/clothing/outfits.js';
 import { fitGear } from './extras/clothing/gear.js';
+import { addHeld, HELD } from './crowd/held.js';
 
 const DIR = new URL('../assets/people/', import.meta.url).href;
 export const HERO = 'Business_Male_01';
@@ -29,8 +30,8 @@ function animTexture(A) {
   return { tex: t, clips: Object.fromEntries(A.clips.map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
 }
 
-const VERT_HEAD = `
-  attribute vec4 aJ, aW, aK, iA, iB;
+export const VERT_HEAD = `
+  attribute vec4 aJ, aW, aK, iA, iB; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres; everybody has their own place in that band and fades within one metre
   uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR;
   mat4 cwBone(float b, float r) { ivec2 p = ivec2(int(b) * 3, int(r)); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
   mat4 cwPose(float r) {
@@ -49,7 +50,7 @@ const VERT_HEAD = `
     #else
       cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
     #endif
-    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && cwGearOff(aK.y, iB.x);
+    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
   }
   vec3 cwPos(vec3 p) {
     if (cwOff) return vec3(0.0, -4.0, 0.0);
@@ -58,21 +59,21 @@ const VERT_HEAD = `
   }`;
 const FRAG_HEAD = `
   uniform sampler2D tBody, tHead, tBodyN; uniform vec4 uGain; uniform float uNrm;
-  varying vec4 vK; varying vec4 vCW; varying vec2 vCuv; varying vec3 vCp;
+  varying vec4 vK; varying vec4 vCW; varying float vCut; varying vec2 vCuv; varying vec3 vCp;
   float cwCloth, cwSkinK, cwRough; vec3 cwN;
   float cwH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-  ${CLOTH_FRAG}
+  ${CLOTH_FRAG}${HELD}
   vec3 cwPerturb(vec3 N, vec3 P, vec2 uv, vec3 m) { vec3 q0 = dFdx(P), q1 = dFdy(P); vec2 s0 = dFdx(uv), s1 = dFdy(uv); vec3 a = cross(q1, N), b = cross(N, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(B, B)); float k = d == 0.0 ? 0.0 : inversesqrt(d); return normalize(T * (m.x * k) + B * (m.y * k) + N * m.z); }`;
 
 // the look: dyed cloth with weave, skin with a warm terminator, hair cards, hats and hand props, all from one draw
 export function peopleShader(sh, u) {
   Object.assign(sh.uniforms, u);
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying float vCut; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
     .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;')
-    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), 0.0); vCuv = uv; vCp = position;');
+    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), 0.0); vCut = clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0); vCuv = uv; vCp = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
     .replace('#include <map_fragment>', `
-      { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; }
+      { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; if (n >= vCut) discard; }
       cwCloth = 0.0; cwSkinK = 0.0; cwRough = 0.6; cwFuzz = 0.0; cwDepth = 0.0; cwLayer = 0.0; cwAlpha = 0.0; cwBend = vec2(0.0); cwCuv = vCuv * uCloth; cwN = vec3(0.0, 0.0, 1.0); vec3 cc; float tone = vCW.y;
       if (vK.x < 0.5) {
         cc = texture2D(tBody, vCuv).rgb; vec3 m = texture2D(tBodyN, vCuv).rgb; float L = dot(cc, vec3(0.2126, 0.7152, 0.0722)), t = smoothstep(0.62, 0.88, m.b), b = 1.0 - smoothstep(0.12, 0.38, m.b);
@@ -85,6 +86,7 @@ export function peopleShader(sh, u) {
         bool card = vK.x > 1.5; vec4 h = texture2D(tHead, vec2((clamp(vCuv.x, 0.003, 0.997) + (card ? 1.0 : 0.0)) * 0.5, vCuv.y)); if (card && h.a < 0.42) discard; cc = h.rgb;
         float warm = clamp((cc.r - cc.b) * 3.0, 0.0, 1.0); cwSkinK = card ? 0.0 : warm * smoothstep(0.03, 0.16, cc.r); cc *= mix(1.0, tone, cwSkinK); cwRough = mix(0.62, 0.46 + 0.12 * cwH(floor(vCuv * 700.0)), cwSkinK);
       } else if (vK.y < 2.5) { cc = cwHat(vK.y); cwCloth = 1.0; }
+      else if (vK.y > 9.5) cc = cwHeld(vK.y, vK.z);
       else if (vK.y > 4.5) { cc = cwGear(vK.y); cwCloth = 1.0; cwN = vec3(cwBend, 1.0); }
       else if (vK.y < 3.5) { cc = vec3(0.012); cwRough = 0.12; }
       else { cc = vK.z > 128.0 ? vec3(0.75) : vec3(0.42, 0.012, 0.016); cwRough = 0.32; }
@@ -98,6 +100,7 @@ export function peopleShader(sh, u) {
         cwN.xy += (cwW.rg * 2.0 - 1.0) * (cwDepth * cwCloth);
         normal = cwPerturb(normal, P, vCuv, normalize(cwN)); }
       #endif`)
+    .replace('#include <opaque_fragment>', `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight)) || !(dot(outgoingLight, vec3(1.0)) < 1e4)) outgoingLight = vec3(0.02); outgoingLight = clamp(outgoingLight, 0.0, 60.0); // one bad pixel would spread over the whole picture in the glow\n#include <opaque_fragment>`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
       { float nl = dot(normal, directionalLights[0].direction), nv = saturate(dot(normal, normalize(vViewPosition)));
@@ -132,15 +135,15 @@ export async function loadKit(onProgress, { lite = false } = {}) {
   const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
   const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = animTexture(await bin(`${DIR}anim_${k}.bin`)); tick(); }));
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
-  const avatars = {}, uT = { value: 0 }, tFab = { value: await fabrics.catch((e) => { console.warn('fabrics', e); const t = new THREE.DataArrayTexture(new Uint8Array(11 * 4).fill(128), 1, 1, 11); t.needsUpdate = true; return t; }) }, tLook = { value: wardrobe.tex };
+  const avatars = {}, uT = { value: 0 }, uCut = { value: new THREE.Vector4(0, 0, 1e9, 1) }, tFab = { value: await fabrics.catch((e) => { console.warn('fabrics', e); const t = new THREE.DataArrayTexture(new Uint8Array(11 * 4).fill(128), 1, 1, 11); t.needsUpdate = true; return t; }) }, tLook = { value: wardrobe.tex };
   await Promise.all(names.map(async (name) => {
     try {
       const child = /Child/.test(name), sex = /Female/.test(name) ? 'f' : 'm', s = lite ? '_s' : '';
       const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n.jpg`, false)]);
       const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = lods1.map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
-      const D = fitGear({ pos, nor: N, uv: U, J, W, K, lods: lods0, skull: B.skull, mask: readMask(nrm) }), lods = D.lods;
+      const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0 }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm) }), lods = D.lods;
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
-      const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
+      const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uCut, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
       const mk = (far) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; if (far) m.defines.CW_FAR = 1; patch(m, 'crowd' + (far ? 1 : 0), (sh) => peopleShader(sh, u)); return m; };
       avatars[name] = { name, sex, child, attrs, lods, anim, u, near: mk(false), far: mk(true), depth: depthMaterial(u, false), depthFar: depthMaterial(u, true), cast: c };
     } catch (e) { console.warn('avatar failed', name, e); }
@@ -163,6 +166,6 @@ export async function loadKit(onProgress, { lite = false } = {}) {
       clip.name = c; clips[c] = clip;
     })); tick();
   } catch (e) { console.warn('agent failed', e); }
-  return { avatars, clips, hero, uT, G, wardrobe };
+  return { avatars, clips, hero, uT, uCut, G, wardrobe };
 }
 export const cloneAvatar = (av) => SkeletonUtils.clone(av.scene);
