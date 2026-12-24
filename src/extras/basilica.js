@@ -12,7 +12,7 @@ import { loadDoorTextures } from './doors/materials.js';
 import { installMaterial } from '../materials.js';
 
 const DIR = new URL('../../assets/basilica/', import.meta.url).href;
-const EXPOSURE = 1.65; // of the film curve, for eyes used to the dim nave
+const EXPOSURE = 2.0; // of the film curve, for eyes used to the dim nave
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 export async function build(ctx) {
@@ -21,8 +21,8 @@ export async function build(ctx) {
   ctx.replaceWalls(ID, segments()); ctx.colliders.push({ segs: lowSegments(), low: true }); // pews and altars stop the walker, not the camera
   const uvOf = (x, y) => toUV(x, y), ramp = (v) => (v < 49.75 ? FLOOR : FLOOR + (ctx.TER.h(...fromUV(0, 51.6)) - FLOOR) * (v - 49.75) / 1.85);
   const ceil = (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return v > 42.3 ? 9 : v < -17 ? 11 : v > 38 && a < 5 ? 5.8 : a > 5.2 && (v > 18 || v < 6) ? 10.6 : 15; };
-  ctx.rooms.push({ inside: (x, y) => { const q = uvOf(x, y); return q[1] > 40.2 && inRoom(...q); }, floorY: () => FLOOR, exposure: 3.0, ceilY: ceil, baked: true }, // under the tower it is dim, and the eye opens up
-    { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : a < 3.7 && v < 9.2 ? 0.45 : a < 4 && v < 9.7 ? 0.3 : a < 4.3 && v < 10.2 ? 0.15 : 0); }, exposure: EXPOSURE, ceilY: ceil, baked: true }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
+  ctx.rooms.push({ inside: (x, y) => { const q = uvOf(x, y); return q[1] > 40.2 && inRoom(...q); }, floorY: () => FLOOR, exposure: 3.4, ceilY: ceil, baked: true }, // under the tower it is dim, and the eye opens up
+    { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : (a < 3.7 && v < 9.2) || (a < 4.75 && v < 4.7) ? 0.45 : a < 4 && v < 9.7 ? 0.3 : a < 4.3 && v < 10.2 ? 0.15 : 0); }, exposure: EXPOSURE, ceilY: ceil, baked: true }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
   ctx.areas.push({ name: 'Basilica of the Sacred Heart', inside: (x, y) => inRoom(...uvOf(x, y)) });
 
   const root = new THREE.Group(); root.name = 'basilica-interior'; root.visible = false;

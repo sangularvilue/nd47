@@ -154,9 +154,12 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
       .replace('#include <lights_fragment_begin>', `
         vec3 geometryPosition = -vViewPosition, geometryNormal = normal, geometryViewDir = normalize(vViewPosition), geometryClearcoatNormal = vec3(0.0); IncidentLight directLight;
         { vec3 s = sunAt(vL + gN * 0.02); if (s.r + s.g + s.b > 0.0) { directLight.color = s; directLight.direction = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
+        if (abs(vL.x) < 4.95 && vL.z < 9.3 && vL.z > -11.2) { // warm spotlights in the crossing, trained on the high altar and the lamp before it, and one on the altar table
+          for (int i = 0; i < 3; i++) { vec3 a = i == 0 ? vec3(-3.6, 11.5, 11.0) : i == 1 ? vec3(3.6, 11.5, 11.0) : vec3(0.0, 13.0, 12.0), b = i == 2 ? vec3(0.0, 1.8, 6.0) : vec3(0.0, 4.6, -6.0), d = a - vL; float l = length(d); d /= l; float c = dot(d, normalize(a - b)), k = i == 2 ? smoothstep(0.93, 0.985, c) * 0.7 : smoothstep(0.955, 0.990, c) * (vL.z > -1.6 && vL.y > 5.0 ? 2.6 : 0.95); if (k <= 0.0 || dot(d, gN) <= 0.0) continue;
+            directLight.color = vec3(1.0, 0.80, 0.54) * k; directLight.direction = normalize((viewMatrix * vec4(d * uToL, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
         vec3 iblIrradiance = vec3(0.0), clearcoatRadiance = vec3(0.0), irradiance = giAt(vL, gN), radiance = vec3(0.0);`)
       .replace('#include <lights_fragment_maps>', `{ vec3 r = reflect(-geometryViewDir, normal); r = normalize(mix(r, normal, material.roughness * material.roughness)); radiance = roomSpec(uToL * inverseTransformDirection(r, viewMatrix), vL, material.roughness, gN); }`)
-      .replace('#include <emissivemap_fragment>', 'if (vS.x == 11.0) totalEmissiveRadiance += vec3(0.5, 0.26, 0.09) * 0.5; else if (vS.x == 19.0) totalEmissiveRadiance += vec3(1.5, 0.05, 0.05);');
+      .replace('#include <emissivemap_fragment>', 'if (vS.x == 11.0) totalEmissiveRadiance += vec3(0.5, 0.26, 0.09) * 0.5; else if (vS.x == 19.0) totalEmissiveRadiance += vec3(2.1, 0.03, 0.03);');
   };
   m.customProgramCacheKey = () => 'bas-solid'; return m;
 }
