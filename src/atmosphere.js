@@ -25,10 +25,10 @@ export class AtmosphereEffect extends Effect {
           // integral of d0·exp(−(y−g)/H) along the ray
           float h0 = uCamPos.y - uGround, dy = dir.y * dist, e0 = exp(-h0 / uFalloff);
           float od = abs(dy) > 0.01 ? uDensity * uFalloff * e0 * (1.0 - exp(-dy / uFalloff)) / dir.y : uDensity * e0 * dist;
-          od += (dist * 0.00012 + pow(dist / 9000.0, 2.0)) * on; // aerosol: the far country goes blue step by step, and is gone at the horizon
+          od += (max(dist - 200.0, 0.0) * 0.00012 + pow(dist / 9000.0, 2.0)) * on; // aerosol: the far country goes blue step by step, and is gone at the horizon
           // moisture and dust from lawns, trees and lakes stay low: a layer some thirty metres deep that shows between one row of crowns and the next
           float e1 = exp(-max(h0, 0.0) / LAYER), low1 = abs(dy) > 0.01 ? LAYER * e1 * (1.0 - exp(-dy / LAYER)) / dir.y : e1 * dist;
-          od += 0.00020 * max(low1, 0.0) * smoothstep(30.0, 260.0, dist) * on;
+          od += 0.00020 * max(low1, 0.0) * smoothstep(120.0, 500.0, dist) * on;
           vec3 veil = 1.0 - exp(-max(od, 0.0) * vec3(0.82, 1.0, 1.26)); // small particles: blue comes in first, red gets through longest
           c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(0.95, 0.96, 0.98), sw), farAir, smoothstep(2000.0, 12000.0, dist)), veil);
         }
