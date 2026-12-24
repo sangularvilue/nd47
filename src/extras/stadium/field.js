@@ -41,11 +41,12 @@ export function fieldMaterial({ c, u }, size) {
         float inX = cov(p.x, 60., aa.x), inY = cov(p.y, 26.667, aa.y), oX = cov(p.x, 62., aa.x), oY = cov(p.y, 28.667, aa.y);
         w = oX * oY - inX * inY; // six-foot border
         w = max(w, cov(a.x - 50., .111, aa.x) * inY); // goal lines
+        w = max(w, cov(max(a.x - 66., a.y - 32.6) , .11, max(aa.x, aa.y)) * step(.5, fract((a.y - 32.6 > a.x - 66. ? p.x : p.y) / 2.)) * step(a.x, 66.2) * step(a.y, 32.8)); // broken line four yards outside the border
         float g5 = (fract(p.x / 5. + .5) - .5) * 5., in50 = step(a.x, 49.9);
         w = max(w, cov(g5, .056, aa.x) * inY * in50);
         float g1 = fract(p.x + .5) - .5; w = max(w, cov(g1, .056, aa.x) * in50 * max(cov(a.y - 7., .333, aa.y), cov(a.y - 26.22, .333, aa.y))); // hashes and sideline ticks
         w = max(w, cov(a.x - 47., .056, aa.x) * cov(p.y, .5, aa.y)); // try mark
-        if (a.x > 50. && a.x < 60.) { float s = p.y - (p.x - sign(p.x) * 55.) * .9004, k = s / 5.95; w = max(w, cov((fract(k + .5) - .5) * 5.95 * .743, .167, fwidth(s) * .743) * inY * step(abs(k), 4.5)); }
+        if (a.x > 51.6 && a.x < 58.4) { float s = p.y - (p.x - sign(p.x) * 55.) * .9004, k = s / 5.95; w = max(w, cov((fract(k + .5) - .5) * 5.95 * .743, .167, fwidth(s) * .743) * inY * step(abs(k), 4.5)); }
         float ten = floor(p.x / 10. + .5) * 10.; // numbers
         if (abs(ten) < 45. && a.y > 17.4 && a.y < 19.9) { float side = -sign(p.y), n = 5. - abs(ten) / 10., lx = (p.x - ten) * side; vec2 q = vec2((abs(lx) - .22) / 1.333, (19.667 - a.y) / 2.);
           float d = lx < 0. ? n : 0.; if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { float fx = lx < 0. ? 1. - q.x : q.x; w = max(w, texture2DGradEXT(uDig, vec2((d + fx) / 6., q.y), dFdx(vec2(p.x / 8., p.y / 2.)), dFdy(vec2(p.x / 8., p.y / 2.))).r); }
@@ -55,7 +56,7 @@ export function fieldMaterial({ c, u }, size) {
         vec2 rp = vPl - uFo.xy, yd = vec2(dot(rp, uFo.zw), dot(rp, vec2(-uFo.w, uFo.z))) / .9144;
         vec3 t1 = texture2D(map, vPl / 1.2).rgb, t2 = texture2D(map, mat2(.8, .6, -.6, .8) * vPl / 3.7).rgb; float lum = dot(t1, vec3(.3, .6, .1));
         float dst = length(vViewPosition), far = smoothstep(6., 45., dst);
-        vec3 turf = mix(t1 * mix(.75, 1.25, t2.g * 3.), vec3(.058, .080, .031) * (.8 + 2.2 * t2.g), far);
+        vec3 turf = mix(t1 * vec3(.80, .82, .84) * mix(.75, 1.25, t2.g * 3.), vec3(.046, .084, .030) * (.8 + 2.2 * t2.g), far);
         float band = step(.5, fract(yd.x / 10.)) * step(abs(yd.x), 60.) * step(abs(yd.y), 26.67); turf *= mix(.93, 1.07, band) * mix(.86, 1.12, vn(vPl * .11)) * mix(.93, 1.07, vn(vPl * .9));
         float scuff = vn(vPl * .5) * exp(-pow(yd.y / 11., 2.)); turf = mix(turf, vec3(.075, .09, .045), .22 * scuff);
         float pw = paint(yd) * (.93 - .16 * vn(vPl * 3.)); vec3 white = vec3(.70, .71, .68) * mix(clamp(.35 + lum * 5.2, .3, 1.15), .95, far);
