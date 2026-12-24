@@ -5,6 +5,7 @@ import { lotBays } from './bays.js';
 import { obb, inPoly, mulberry, centroid } from './geo.js';
 import { makeCrowd } from './crowd.js';
 import { fillCampus, TOTAL, WALKING } from './crowd/campus.js';
+import { atAnchor, gameDay } from './crowd/gameday.js';
 import { buildCars } from './cars.js';
 import { buildTailgates } from './tailgate.js';
 import { layoutTailgates } from './tailgate/layout.js';
@@ -47,9 +48,9 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   for (const a of data.areas) { if (a.n !== 'Irish Green') continue; const o = obb(a.o); for (let k = 0, n = o.A / 170; k < n; k++) { const u = (rng() - 0.5) * 2 * o.hu, v = (rng() - 0.5) * 2 * o.hv, p = [o.c[0] + o.u[0] * u + o.v[0] * v, o.c[1] + o.u[1] * u + o.v[1] * v], an = Math.atan2(o.u[1], o.u[0]) + (rng() - 0.5) * 0.5 + (rng() < 0.5 ? Math.PI : 0); if (![[5, 0], [-5, 0], [0, 5], [0, -5]].every(([q, r]) => inPoly([p[0] + q, p[1] + r], a.o, a.hl || [])) || !free(...p, 4) || !clear(...p, 5.4)) continue; taken.push([...p, 5.4]); lawns.push([...p, an]); } }
   const set = layoutTailgates(data, { stadium: S, lawns, ok: (x, y) => !inside(x, y) && !tree(x, y, 1.8) && lone(x, y, 4.5) });
   // some of the places are taken. Others may fill them: everything is in set.anchors
-  const ACT = { grill: 'grill', serve: 'grill', eat: 'drink', drink: 'drink', talk: 'talk', listen: 'listen', cheer: 'cheer', toss: 'cheer', phone: 'phone' };
+  const games = [];
   set.anchors.push(...ANCHORS);
-  for (const a of set.anchors) { if (rng() > a.p * Math.min(1, 0.35 + 0.65 * D) || inside(a.x, a.y)) continue; a.used = true; people.push({ set: true, x: a.x, y: a.y, h: a.h, act: a.kind === 'sit' ? 'sit' : ACT[a.act] || (rng() < 0.25 ? 'phone' : 'idle'), role: a.child ? 'child' : '', ...(a.kind === 'sit' ? { up: -0.045, s: 0.98 } : {}) }); }
+  for (const a of set.anchors) { if (rng() > a.p * Math.min(1, 0.35 + 0.65 * D) || inside(a.x, a.y)) continue; a.used = true; people.push(atAnchor(a, set, rng, games)); }
 
   // ---- parking: the bays painted by world.js (bays.js), less the ones a tailgate has taken over
   for (const [a, bays] of lotBays(data)) {
@@ -59,6 +60,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
       cars.push([x - hy * u + hx * v, y + hx * u + hy * v, Math.atan2(hy * n, hx * n) + (rng() - 0.5) * 0.035, rng(), rng()]);
     }
   }
+  gameDay({ data, set, people, cars, games, taken, free, clear, S, Q, pairs: many ? 22 : 6 });
   // ---- lawns: groups on every lawn near the stadium and thickest on the quad below the library
   for (const a of data.areas) {
     if (a.t !== 'grass' && a.t !== 'plaza') continue; const c = centroid(a.o), d = Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1]) * 0.8), o = obb(a.o); if (!o || d > 900) continue; const irish = a.n === 'Irish Green';
@@ -104,16 +106,16 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     let dh = Math.atan2(tx - P.x, -(ty - P.y)) - P.h; dh -= Math.round(dh / 6.2832) * 6.2832; const m = 1.9 * dt; P.h += Math.max(-m, Math.min(m, dh * Math.min(1, dt * 5))); P.x += Math.sin(P.h) * w.speed * dt; P.y -= Math.cos(P.h) * w.speed * dt;
   }
   function update(dt, cam, me) {
-    dt = Math.min(dt, 0.1); fr++; for (let i = 0; i < walkers.length; i++) { const P = walkers[i], L = P.w.lead || P; if (P.eng) continue; if (cam && P.lod === -1 ? (L.id & 7) === (fr & 7) : true) step(P, cam && P.lod === -1 ? dt * 8 : dt, me); } if (cam) { // parties near the viewer make room for each other when they meet or overtake
+    dt = Math.min(dt, 0.1); fr++; for (let i = 0; i < walkers.length; i++) { const P = walkers[i], L = P.w.lead || P; if (P.eng) continue; P.due = (P.due || 0) + dt; if (!cam || P.lod !== -1 || (L.id & 7) === (fr & 7)) { step(P, P.due, me); P.due = 0; } } if (cam) { // parties near the viewer make room for each other when they meet or overtake
       close.length = 0; for (const P of walkers) if (!P.w.lead && !P.eng && P.lod >= 0 && P.lod < 2) close.push(P);
       for (const P of close) for (const O of close) { if (O === P) continue; const dx = O.x - P.x, dy = O.y - P.y, d2 = dx * dx + dy * dy; if (d2 > 4.4) continue; const c = Math.cos(P.h), s = Math.sin(P.h), side = dx * c + dy * s, k = (side > 0 || (side === 0 && O.id > P.id) ? -1 : 1) * (1 - d2 / 4.4) * 0.7 * dt; P.x += c * k; P.y += s * k; }
     }
     if (!cam) return;
-    parked.update(cam); if (Math.hypot(cam.x - last[0], cam.z - last[1]) > 3) { last[0] = cam.x; last[1] = cam.z; gear.update(cam.x, -cam.z); } crowd?.update(dt, cam, me);
+    parked.update(cam); if (Math.hypot(cam.x - last[0], cam.z - last[1]) > 3) { last[0] = cam.x; last[1] = cam.z; gear.update(cam.x, -cam.z); } crowd?.update(dt, cam, me); api.filled?.play.update(kit.uT.value, cam);
   }
   // once everything solid is known: { renderer, sunDir, TER, colliders, gates }
   function finish(o) {
-    if (!many) return; const t = performance.now(), f = fillCampus({ data, kit, scene, ...o, quality: opts.masses, total: many, standing, cars, centre: S, quad: Q }); standing = []; crowd = api.crowd = makeCrowd(kit, people, scene, { ...opts.crowd, lod: opts.near || opts.crowd.lod, far: f.masses.level.reach + 40, farMax: f.masses.level.most + 60, masses: f.masses });
+    if (!many) return; const t = performance.now(), f = fillCampus({ data, kit, scene, ...o, quality: opts.masses, total: many, standing, cars, centre: S, quad: Q, games, from: set.units.filter((u) => u.name !== 'toilets').map((u) => ({ x: u.x, y: u.y, w: 0.25 })) }); standing = []; crowd = api.crowd = makeCrowd(kit, people, scene, { ...opts.crowd, lod: opts.near || opts.crowd.lod, far: f.masses.level.reach + 40, farMax: f.masses.level.most + 60, masses: f.masses });
     api.masses = f.masses; api.filled = f; api.count = people.length + f.masses.count; api.around = { *[Symbol.iterator]() { yield* people; yield* f.masses.out; } }; api.took = Math.round(performance.now() - t);
   }
   const api = { update, finish, around: people, count: people.length, cars: cars.length, tents: set.items.reduce((s, i) => s + (i.t === 'tent'), 0), tailgates: gear, crowd, set, people, edges, aim, carList: cars }; return api;

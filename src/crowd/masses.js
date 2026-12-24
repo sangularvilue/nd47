@@ -9,10 +9,10 @@ import * as THREE from 'three';
 import { patch } from '../materials.js';
 import { bakeSheet, skinOf, CELL, SPAN, MID, HIGH, STILL } from './sheet.js';
 import { where, WHERE, random } from './routes.js';
-import { ACTS } from '../crowd.js';
+import { NAMES, POSE, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
 import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
 
-const POSE = { idle: 0, listen: 0, phone: 2, talk: 1, grill: 1, drink: 2, sit: 3, cheer: 4, clap: 5 }, NAMES = ['idle', 'listen', 'phone', 'talk', 'grill', 'drink', 'sit', 'cheer', 'clap', 'walk'], CELLN = 16;
+const CELLN = 16;
 export const LEVELS = { ultra: { reach: 70, most: 900, bodies: 12, cell: 40, shadow: true }, high: { reach: 50, most: 500, bodies: 10, cell: 36, shadow: true }, low: { reach: 30, most: 220, bodies: 7, cell: 32, shadow: false }, lite: { reach: 24, most: 90, bodies: 6, cell: 32, shadow: false } };
 
 // mean colour of the clothes an avatar was photographed in: [top, trousers]; behind them in uPhoto: its skin against that of its body on the sheet
@@ -24,25 +24,27 @@ function photographed(A) {
 
 export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, level = LEVELS.ultra, seed = 5 }) {
   const rnd = random(seed), sheet = bakeSheet(renderer, kit, level), W = kit.wardrobe, all = Object.values(kit.avatars).sort((a, b) => (a.name < b.name ? -1 : 1)), adults = all.filter((a) => !a.child && !/Security/.test(a.name)), kids = all.filter((a) => a.child), guards = all.filter((a) => /Security/.test(a.name));
-  const iP = new Float32Array(max * 4), iQ = new Float32Array(max * 4), iK = new Uint8Array(max * 4), iR = new Uint8Array(max * 4), av = new Uint8Array(max), act = new Uint8Array(max), mate = new Uint8Array(max), clipOf = new Uint8Array(max), lift = new Float32Array(max), own = new Map(); let n = 0;
+  const iP = new Float32Array(max * 4), iQ = new Float32Array(max * 4), iK = new Uint8Array(max * 4), iR = new Uint8Array(max * 4), av = new Uint8Array(max), act = new Uint8Array(max), lead = new Int32Array(max), behind = new Float32Array(max), told = new Uint32Array(max), slowly = new Float32Array(max), aside = new Float32Array(max), clipOf = new Uint8Array(max), lift = new Float32Array(max), own = new Map(); let n = 0, widest = 2;
   const cut = kit.uCut.value; cut.set(0, 0, level.reach, Math.max(4, level.reach * 0.12));
   // ---- wardrobe: rows are shared, always by people of the same build
   const rows = new Map(all.map((a) => [a, [[], []]])), LK = W.data; // [any, without a bag]
   { const list = [...adults, ...adults, ...kids], k = Math.max(0, Math.min(1500, ROWS - 500)); for (let i = 0; i < k; i++) { const a = list[i % list.length], r = W.outfit(a.name, { act: '', child: a.child }), q = rows.get(a); q[0].push(r); if (!(LK[(r * 8 + 7) * 4 + 3] & ACC.backpack)) q[1].push(r); } W.tex.needsUpdate = true; }
   const any = (l) => l[(rnd() * l.length) | 0], BALD = /Male_Adult_1[34]$/, NOHAT = /_1[78]$|_04$|Delivery|Wood|Security/;
-  function dress(i, name, role, sex) {
-    const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A = any(pool), f = A.sex === 'f', bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = name === 'sit' && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1;
-    av[i] = all.indexOf(A); act[i] = NAMES.indexOf(name); const list = (ACTS[name] || ACTS.idle).filter((c) => A.anim.clips[c]); clipOf[i] = list.length ? (rnd() * list.length) | 0 : 0;
+  const names = new Map(), clipsOf = (A) => { let l = names.get(A.anim); if (!l) names.set(A.anim, l = Object.keys(A.anim.clips)); return l; };
+  function dress(i, name, role, sex, speed = 0) {
+    const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A = any(pool), f = A.sex === 'f', bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = isSit(name) && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1;
+    av[i] = all.indexOf(A); act[i] = Math.max(0, NAMES.indexOf(name)); const sc = A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1; clipOf[i] = clipsOf(A).indexOf(clipFor(A.anim.clips, name, speed, sc, rnd()));
     iR.set([look & 255, look >> 8, NOHAT.test(A.name) ? 0 : r < (f ? 0.14 : 0.36) ? 1 : r < (f ? 0.26 : 0.46) ? 2 : 0, rnd() * 255], i * 4);
-    iQ[i * 4 + 3] = A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1; iK.set([sheet.bodyOf.get(A), name === 'walk' ? 8 : POSE[name] ?? 0, av[i] * 2 + (name === 'walk' ? 1 : 0), 90 + rnd() ** 2 * 140], i * 4); iQ[i * 4 + 1] = rnd(); return A;
+    iQ[i * 4 + 3] = sc; iK.set([sheet.bodyOf.get(A), POSE[name] ?? 0, av[i] * 2 + (isWalk(name) ? 1 : 0), 90 + rnd() ** 2 * 140], i * 4); iQ[i * 4 + 1] = rnd(); return A;
   }
-  const clip = (i) => { const A = all[av[i]], c = A.anim.clips, l = (ACTS[NAMES[act[i]]] || ACTS.idle).filter((k) => c[k]); return c[l[clipOf[i]] || ACTS.idle.find((k) => c[k])]; };
-  // somebody who stays: h heading, z height above sea level, act, role 'child' | 'guard', sex. P: a record of the caller's that is used when near
-  function stand(x, y, z, h, name = 'idle', { role = '', sex = null, up = 0, P = null } = {}) { if (n >= max) return -1; const i = n++; dress(i, name, role, sex); iP.set([x, z + up, -y, h], i * 4); lift[i] = up; if (P) own.set(i, P); return i; }
-  // a party of `size` that walks circuit c from s metres on
-  function walk(c, s, size = 1, { speed = 1.05 + rnd() * 0.45 } = {}) {
-    const lane = 0.35 + rnd() * 0.9, first = n; for (let j = 0; j < size && n < max; j++) { const i = n++, A = dress(i, 'walk', j && rnd() < 0.16 ? 'child' : ''), C = clip(i), sc = iQ[i * 4 + 3], cad = C.fps * speed / ((C.speed || 1.2) * sc) / C.frames; mate[i] = j;
-      iP.set([c.base, c.len, s + (j === 2 ? -0.9 : (rnd() - 0.5) * 0.35), speed], i * 4); iQ[i * 4] = j === 2 ? lane + 0.3 : lane + j * (0.62 + rnd() * 0.12); iQ[i * 4 + 1] = cad; iQ[i * 4 + 2] = rnd(); if (j && iK[first * 4 + 3]) { const b = iQ[first * 4 + 1]; if (Math.abs(Math.log(cad / b)) < 0.1) { iQ[i * 4 + 1] = b; iQ[i * 4 + 2] = (iQ[first * 4 + 2] + (rnd() - 0.5) * 0.05 + 1) % 1; } } } return first;
+  const clip = (i) => { const A = all[av[i]]; return A.anim.clips[clipsOf(A)[clipOf[i]]]; };
+  // somebody who stays: h heading, z height above sea level, act, role 'child' | 'guard', sex, seat: height of the seat, phase 0..1 for acts that keep time. P: a record of the caller's that is used when near
+  function stand(x, y, z, h, name = 'idle', { role = '', sex = null, up = 0, seat = 0, phase = null, P = null } = {}) { if (n >= max) return -1; const i = n++; dress(i, name, role, sex); lead[i] = i; if (isSit(name)) up += (seat || SEAT) - SEAT * iQ[i * 4 + 3]; if (phase != null) { iQ[i * 4 + 1] = phase; iQ[i * 4 + 3] = 1; } iP.set([x, z + up, -y, h], i * 4); lift[i] = up; if (P) own.set(i, P); return i; }
+  // a party (party.js) that walks line c from s metres on: one pace for all, each with their own stride and never in step
+  function walk(c, s, p) {
+    const first = n, w = Math.max(...p.who.map((q) => q.side)), lane = c.open ? 0.15 + rnd() * Math.max(0, c.wide - w - 0.15) : 0.35 + rnd() * 0.9;
+    for (const q of p.who) { if (n >= max) break; const i = n++; dress(i, q.act, q.child ? 'child' : '', q.sex, p.speed); const C = clip(i), sc = iQ[i * 4 + 3]; lead[i] = first; behind[i] = q.back; widest = Math.max(widest, Math.min(9, lane + q.side));
+      iP.set([c.base, c.len, s - q.back, p.speed], i * 4); iQ[i * 4] = lane + q.side; iQ[i * 4 + 1] = C.fps * p.speed / ((C.speed || 1.2) * sc) / C.frames * (C.strides || 1); iQ[i * 4 + 2] = rnd(); } return first;
   }
 
   // ---- the cards
@@ -122,32 +124,46 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const live = new Map(), out = [], o4 = [0, 0, 0, 0, false], hist = new Uint32Array(256); let clock = 0, reach = level.reach, lx = 1e9, ly = 0;
   function record(i) {
     let P = live.get(i); if (P) return P; const A = all[av[i]], C = clip(i), a = i * 4, walking = !!(iK[a + 2] & 1), held = own.get(i);
-    P = held || {}; Object.assign(P, { i, av: A, act: NAMES[act[i]], s: iQ[a + 3], wide: 0.95 + ((iK[a + 3] - 90) / 140) * 0.17, clip: C, row: C.row, frames: C.frames, hat: iR[a + 2], prop: act[i] === 2 ? 3 : act[i] === 5 ? 4 : 0, look: iR[a] | iR[a + 1] << 8, tone: 0.84 + iR[a + 3] / 255 * 0.24, lod: -1, old: -1, fade: 1 });
-    if (walking) { P.w = P.w || {}; P.speed = P.w.speed = iP[a + 3]; P.rate = iQ[a + 1] * C.frames; P.phase = iQ[a + 2] * C.frames; P.lane = iQ[a]; P.home = P.lane; P.slow = 1; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; }
+    P = held || {}; Object.assign(P, { i, av: A, act: NAMES[act[i]], s: iQ[a + 3], wide: 0.95 + ((iK[a + 3] - 90) / 140) * 0.17, clip: C, row: C.row, frames: C.frames, hat: iR[a + 2], prop: PROP[NAMES[act[i]]] || 0, look: iR[a] | iR[a + 1] << 8, tone: 0.84 + iR[a + 3] / 255 * 0.24, lod: -1, old: -1, fade: 1 });
+    if (walking) { P.w = P.w || {}; P.speed = P.w.speed = iP[a + 3]; const k = C.frames / (C.strides || 1); P.rate = iQ[a + 1] * k; P.phase = iQ[a + 2] * k + (i % (C.strides || 1)) * k; P.lane = iQ[a]; P.rate0 = P.rate; P.home = P.lane; P.slow = 1; P.wait = 0; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; if (SYNC.has(P.act)) { P.rate = C.fps; P.phase = iQ[a + 1] * C.frames; } else { P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; } }
     live.set(i, P); return P;
   }
   const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.x = o4[0]; P.y = o4[1]; P.h = o4[3]; P.gone = o4[4]; };
   // walkers who may be near: a slice of everybody each frame, so that no frame looks at all of them (except after a jump)
   const around = new Set(), xy = [0, 0]; let turn = 0;
   const spot = (i, t) => { const a = i * 4; let s = (iP[a + 2] + iP[a + 3] * t) % iP[a + 1]; if (s < 0) s += iP[a + 1]; const q = (iP[a] + (s | 0)) * 4; xy[0] = routes.data[q]; xy[1] = routes.data[q + 1]; };
-  function look(cx, cy, from, to) { const R = level.reach + 9, t = kit.uT.value; for (let j = from; j < to; j++) { const i = walkers[j]; spot(i, t); if (Math.abs(xy[0] - cx) < R && Math.abs(xy[1] - cy) < R) around.add(i); else around.delete(i); } }
+  function look(cx, cy, from, to) { const R = level.reach + 11 + widest, t = kit.uT.value; for (let j = from; j < to; j++) { const i = walkers[j]; spot(i, t); if (Math.abs(xy[0] - cx) < R && Math.abs(xy[1] - cy) < R) around.add(i); else around.delete(i); } }
   function near(cx, cy, up = 0) { // everybody within reach; when that is more than `most`, the reach shrinks and the cards begin nearer
     clock++; out.length = 0; hist.fill(0); const top = Math.sqrt(Math.max(0, level.reach ** 2 - up * up)), R = top + 2, R2 = R * R, t = kit.uT.value, want = Math.min(R, reach + 5), w2 = want * want;
     const see = (i, x, y) => { const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > R2) return; hist[Math.min(255, d2 / R2 * 255) | 0]++; if (d2 < w2) { const P = record(i); P.seen = clock; if (P.w) put(P); if (!P.gone) out.push(P); } };
     for (let x = cx - R; x < cx + R + CELLN; x += CELLN) for (let y = cy - R; y < cy + R + CELLN; y += CELLN) { const l = grid.get(gk(x, y)); if (l) for (const i of l) see(i, iP[i * 4], -iP[i * 4 + 2]); }
-    if (Math.hypot(cx - lx, cy - ly) > 12) look(cx, cy, 0, walkers.length); for (const i of around) { spot(i, t); see(i, xy[0], xy[1]); }
+    if (Math.hypot(cx - lx, cy - ly) > 12) look(cx, cy, 0, walkers.length); for (const i of around) { const a = i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * t, iQ[a], o4); see(i, o4[0], o4[1]); }
     let c = 0, k = 0; while (k < 256 && c + hist[k] <= level.most) c += hist[k++]; const aim = Math.min(top, Math.sqrt(k / 255) * R); /* from high up nobody is near */ reach = aim < reach ? Math.max(aim, reach * 0.8) : Math.min(aim, reach + 1.5); if (Math.hypot(cx - lx, cy - ly) > 12) reach = aim; lx = cx; ly = cy;
     cut.z = reach; cut.w = Math.max(3, reach * 0.12); if (top < 1) cut.z = -9; drop(); return out;
   }
-  function drop() { let any = false; for (const [i, P] of live) if (P.seen !== clock) { live.delete(i); if (P.w && P.moved && wmesh) { any = true; const j = slot[i], G = wmesh.geometry.attributes; G.iP.array[j * 4 + 2] = iP[i * 4 + 2]; G.iQ.array[j * 4] = iQ[i * 4] = P.lane; G.iP.addUpdateRange(j * 4, 4); G.iQ.addUpdateRange(j * 4, 4); G.iP.needsUpdate = G.iQ.needsUpdate = true; } } return any; }
-  // the few within 18 m: step aside, or wait when there is no room. A pause is taken off the walk itself, so nobody ever has to catch up
-  const close = [];
+  // what a body has done differently goes back into its card: pauses, the lane, the foot it is on. Done as soon as it is out of the way of others, well before the card shows
+  function tell(P) { const j = slot[P.i], i = P.i * 4, G = wmesh.geometry.attributes, k = P.frames / (P.clip.strides || 1), t = kit.uT.value, z = (t * P.rate + P.phase) / k - t * iQ[i + 1]; iQ[i + 2] = z - Math.floor(z); iQ[i] = P.lane; G.iP.array[j * 4 + 2] = iP[i + 2]; G.iQ.array[j * 4] = P.lane; G.iQ.array[j * 4 + 2] = iQ[i + 2]; G.iP.addUpdateRange(j * 4, 4); G.iQ.addUpdateRange(j * 4, 4); G.iP.needsUpdate = G.iQ.needsUpdate = true; P.moved = false; }
+  function drop() { for (const [i, P] of live) { const gone = P.seen !== clock; if (P.w && P.moved && wmesh && (gone || (!P.busy && P.slow === 1))) tell(P); if (gone) live.delete(i); } }
+  // The few within 18 m step aside, or let the other pass when there is no room; a party does so as one. A stop is taken with both feet down, and the
+  // stride slows with the walk, so feet stay where they are put. A pause is taken off the walk itself: nobody has to catch up, but for the few
+  // centimetres by which companions stopped apart.
+  const close = []; let tick = 0;
+  function pace(P, v) { const t = kit.uT.value, r = P.rate0 * v, f = P.phase + t * (P.rate - r); P.phase = f - Math.floor(f / P.frames) * P.frames; P.rate = r; P.slow = v; P.retimed = P.moved = true; }
   function step(dt, cx, cy, me) {
-    cut.x = cx; cut.y = -cy; close.length = 0; { const k = Math.ceil(walkers.length / 16); look(cx, cy, Math.min(walkers.length, turn * k), Math.min(walkers.length, (turn + 1) * k)); turn = (turn + 1) % 16; } for (const P of out) { if (P.eng) continue; if (P.w) { if (P.slow < 1) { iP[P.i * 4 + 2] -= P.speed * dt * (1 - P.slow); P.moved = true; } put(P); } if ((P.x - cx) ** 2 + (P.y - cy) ** 2 < 324) close.push(P); }
-    for (const P of close) { if (!P.w) continue; const s = Math.sin(P.h), c = Math.cos(P.h); let push = (P.home - P.lane) * 0.5, slow = 1; const meet = (x, y, r, theirs) => { const dx = x - P.x, dy = y - P.y, ahead = dx * s - dy * c, side = dx * c + dy * s; if (ahead < -0.3 || ahead > 2.6 || Math.abs(side) > r) return; const k = (1 - Math.abs(side) / r) * (1 - Math.max(0, ahead) / 2.6); push += (side > 0 || (side === 0 && theirs) ? -1 : 1) * k * 2.2; if (ahead > 0 && ahead < 0.75 && Math.abs(side) < 0.4) slow = Math.min(slow, 0.05); };
-      if (me && me.level == null) meet(me.x, me.y, 0.95, false); for (const O of close) if (O !== P && Math.abs(O.i - P.i) > 3) meet(O.x, O.y, 0.75, O.i > P.i);
-      if (push) { const l = Math.max(-0.4, Math.min(2.4, P.lane + Math.max(-1, Math.min(1, push)) * dt)); if (Math.abs(l - P.lane) > 1e-5) { P.lane = l; P.moved = true; } }
-      P.slow += (slow - P.slow) * Math.min(1, dt * 5); if (P.slow > 0.995) P.slow = 1; }
+    cut.x = cx; cut.y = -cy; close.length = 0; tick++; { const k = Math.ceil(walkers.length / 16); look(cx, cy, Math.min(walkers.length, turn * k), Math.min(walkers.length, (turn + 1) * k)); turn = (turn + 1) % 16; }
+    for (const P of out) { if (P.eng) continue; if (P.w) { if (P.slow < 1) iP[P.i * 4 + 2] -= P.speed * dt * (1 - P.slow); put(P); } if ((P.x - cx) ** 2 + (P.y - cy) ** 2 < 324) close.push(P); else if (P.busy) { if (P.slow < 1) pace(P, Math.min(1, P.slow + dt * 2)); else P.busy = false; } }
+    for (const P of close) {
+      if (!P.w) continue; P.busy = true; const s = Math.sin(P.h), c = Math.cos(P.h), L = lead[P.i]; let push = 0, slow = 1; if (told[L] !== tick) { told[L] = tick; slowly[L] = 1; aside[L] = 0; }
+      const meet = (x, y, r, theirs) => { const dx = x - P.x, dy = y - P.y, ahead = dx * s - dy * c, side = dx * c + dy * s; if (ahead < -0.3 || ahead > 2.6 || Math.abs(side) > r) return; const k = (1 - Math.abs(side) / r) * (1 - Math.max(0, ahead) / 2.6); push += (side > 0 || (side === 0 && theirs) ? -1 : 1) * k * 2.2; if (theirs && ahead > 0 && ahead < 0.85 && Math.abs(side) < 0.4) slow = 0; }; // of two in each other's way one waits
+      if (me && me.level == null) meet(me.x, me.y, 0.95, true); for (const O of close) if (O !== P && lead[O.i] !== L) meet(O.x, O.y, 0.75, O.i > P.i);
+      slowly[L] = Math.min(slowly[L], slow); if (Math.abs(push) > Math.abs(aside[L])) aside[L] = push;
+    }
+    for (const P of close) {
+      if (!P.w) continue; const L = lead[P.i], a = P.i * 4; let stop = slowly[L] < 0.5; if (P.slow === 0) P.wait += dt; else if (P.wait > 0 && !stop) P.wait = 0; if (P.wait > 2.5) { stop = false; if ((P.wait += dt) > 4.5) P.wait = 0; } // long enough: walk round
+      const push = Math.max(-1, Math.min(1, (P.home - P.lane) * 0.5 + aside[L])) * P.slow, l = Math.max(-0.4, Math.min(Math.max(2.4, P.home + 0.8), P.lane + push * dt)); if (Math.abs(l - P.lane) > 1e-5) { P.lane = l; P.moved = true; }
+      if (stop && P.slow > 0) { const k = P.frames / (P.clip.strides || 1) / 2, f = (kit.uT.value * P.rate + P.phase) / k, e = Math.abs(f - Math.round(f)); pace(P, P.slow <= 0.4 && e < 0.06 ? 0 : Math.max(0.35, P.slow - dt * 2.5)); } else if (!stop && P.slow < 1) pace(P, Math.min(1, P.slow + dt * 2));
+      if (P.slow === 1 && L !== P.i && live.get(L)?.slow === 1) { const d = iP[L * 4 + 2] - behind[P.i] - iP[a + 2]; if (Math.abs(d) > 0.004 && Math.abs(d) < 3) { iP[a + 2] += Math.max(-0.08 * dt, Math.min(0.08 * dt, d)); P.moved = true; } }
+    }
   }
   const api = { out, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.data.byteLength, sheet: sheet.bytes }) };
   return api;
