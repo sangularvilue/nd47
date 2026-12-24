@@ -53,10 +53,10 @@ export function dress(W, o, { lod = 0, extra = [] } = {}) {
 }
 // a whole person: clothes, one of the campus heads (kit.avatars[name] after enhancePeople), hat, hair or beard. -> what place() takes; hand: mean colour of the body's own hands
 export function person(W, o, kit, faces, name, hand, { lod = 0 } = {}) {
-  const A = kit.avatars[name], F = faces[name], full = o.build ? `${W.sex}_${o.build}` : W.sex, H = headSeat(W, full, name, F, hand), S = skullOf(A, name, F), extra = [], hatted = !!o.hat, own = !(o.style >= 0);
-  if (hatted) extra.push(...hat(W, o.hat, H, S, o.seed % 5)); if (!own && W.styles) extra.push(hair(W, W.styles[o.style], H, S, hatted)); if (o.beard) extra.push(beard(W, A, H, S, o.beard, rng(o.seed)));
-  const P = dress(W, o, { lod, extra }), c = o.dye || F.hair; palette.image.data.set([c[0], c[1], c[2], 0], P.row * 64); if (o.hat === 'cap') { const m = [H.shift[0], S.C[2] + H.shift[2], -(S.C[1] + H.shift[1])]; P.u.uCap = { value: new THREE.Vector4(m[0], S.at(0, 1.57, 0.0185)[2] + H.shift[2], m[2], 0) }; P.mat = personMaterial(P.u, WARD); }
-  P.H.head = H; P.head = makeHead(A, P, hatted, !own); return P;
+  const A = kit.avatars[name], F = faces[name], full = o.build ? `${W.sex}_${o.build}` : W.sex, H = headSeat(W, full, name, F, hand), S = skullOf(A, name, F), extra = [], hatted = !!o.hat, own = !(o.style >= 0), look = o.face ? kit.gen?.look(o.face) : null; // a generated face brings its own skin and hair colours
+  if (hatted) extra.push(...hat(W, o.hat, H, S, o.seed % 5)); if (!own && W.styles) extra.push(hair(W, W.styles[o.style], H, S, hatted)); if (o.beard && !look?.beard) extra.push(beard(W, A, H, S, o.beard, rng(o.seed)));
+  const P = dress(W, o, { lod, extra }), c = o.dye || look?.hair || F.hair; palette.image.data.set([c[0], c[1], c[2], 0], P.row * 64); if (o.hat === 'cap') { const m = [H.shift[0], S.C[2] + H.shift[2], -(S.C[1] + H.shift[1])]; P.u.uCap = { value: new THREE.Vector4(m[0], S.at(0, 1.57, 0.0185)[2] + H.shift[2], m[2], 0) }; P.mat = personMaterial(P.u, WARD); }
+  P.H.head = H; P.face = o.face || 0; P.look = look; P.head = makeHead(A, P, hatted, !own); return P;
 }
 export function colours(o) { const r = rows++ % PALROWS; paint(o, palette.image.data, r * 64); palette.needsUpdate = true; return r; }
 // what still shows of a lower layer near the upper one goes under it, in all four drapes
