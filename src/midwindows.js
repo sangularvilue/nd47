@@ -32,7 +32,7 @@ export class MidWindows {
     this.kinds = kinds; this.on = true; this.budget = budget; this.kit = {}; this.M = new Float32Array(16); this.hist = new Float64Array(64);
     for (const k of kinds) {
       const g = midKit(k, rect(k), ...cell[k]), cap = Math.floor(budget / g.tris), im = [new THREE.InstancedMesh(g.stone, stoneM, cap), new THREE.InstancedMesh(g.glass, near[k][2].material, cap)];
-      im[1].instanceMatrix = im[0].instanceMatrix; for (const q of im) { q.count = 0; q.visible = false; q.frustumCulled = false; q.receiveShadow = true; q.castShadow = false; scene.add(q); }
+      im[1].instanceMatrix = im[0].instanceMatrix; for (const q of im) { q.count = 0; q.visible = false; q.frustumCulled = false; q.userData.instances = {}; q.receiveShadow = true; q.castShadow = false; scene.add(q); }
       this.kit[k] = { im, tris: g.tris, cap };
     }
   }

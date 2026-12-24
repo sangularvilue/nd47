@@ -1,6 +1,6 @@
 // Builds the OSM-derived world: ground, land areas, roads, generic buildings, trees.
 import * as THREE from 'three';
-import { addDetail, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
+import { addDetail, patch, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, Paint, decal } from './ground.js';
 import { smoothRoads } from './roads.js';
 import { lotBays, BAY as STALL } from './bays.js';
@@ -48,6 +48,23 @@ const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3
 const HOUSE_COLS = [[0.95, 0.94, 0.9], [0.8, 0.82, 0.84], [0.62, 0.7, 0.8], [0.93, 0.87, 0.68], [0.7, 0.76, 0.66], [0.85, 0.8, 0.72], [0.55, 0.5, 0.48], [0.9, 0.9, 0.92]];
 export const SPECIAL = new Set(['Notre Dame Stadium', 'Stepan Center']);
 
+// The country beyond the survey, as it looks from the air: woods in autumn colours, pasture, stubble and ploughed fields in a square northern Indiana grid.
+// Painted on the ground, because out there a tree is smaller than a pixel. Invented, like the trees below: nothing out there is mapped.
+function farLand(mat, [x0, y0, x1, y1]) {
+  return patch(mat, 'farland', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    float fh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float fn(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + 1.0), f.x), f.y); }`)
+    .replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
+    { vec2 fp = vec2(vGP.x, -vGP.z), fo = max(vec2(${x0.toFixed(1)}, ${y0.toFixed(1)}) - fp, fp - vec2(${x1.toFixed(1)}, ${y1.toFixed(1)})); float fd = length(max(fo, 0.0)), fpx = length(fwidth(fp)) * 0.5;
+      vec2 fc = fp / vec2(402.0, 201.0), fi = floor(fc), fe = min(fract(fc), 1.0 - fract(fc)) * vec2(402.0, 201.0); float fk = fh(fi + 3.0);
+      vec3 field = fk < 0.3 ? vec3(0.060, 0.100, 0.022) : fk < 0.6 ? vec3(0.230, 0.180, 0.085) : fk < 0.8 ? vec3(0.150, 0.110, 0.062) : vec3(0.105, 0.125, 0.040); field *= 0.85 + 0.3 * fn(fp / 37.0);
+      float big = 0.55 * fn(fp / 610.0 + 7.0) + 0.30 * fn(fp / 190.0) + 0.15 * fn(fp / 47.0), wood = smoothstep(0.47, 0.52, big + 0.06 * smoothstep(900.0, 3500.0, fd)); wood = max(wood, 0.85 * smoothstep(9.0, 4.0, min(fe.x, fe.y) - 3.0 * fn(fp / 13.0))); // hedgerows between the fields
+      vec2 tc = fp / 9.0 + 0.7 * vec2(fn(fp / 6.0), fn(fp / 6.0 + 9.0)), ti = floor(tc), tf = fract(tc) - 0.5; float th = fh(ti), near = 1.0 - smoothstep(2.0, 7.0, fpx), dome = 1.15 - 1.5 * dot(tf, tf) + 0.35 * dot(tf, vec2(-0.5, -0.86));
+      vec3 crown = th < 0.36 ? vec3(0.085, 0.105, 0.028) : th < 0.62 ? vec3(0.250, 0.165, 0.035) : th < 0.82 ? vec3(0.200, 0.095, 0.030) : th < 0.9 ? vec3(0.150, 0.045, 0.025) : vec3(0.040, 0.060, 0.028);
+      vec3 mean = vec3(0.150, 0.110, 0.031) * (0.75 + 0.5 * fn(fp / 83.0)); crown = mix(mean * 0.72, crown * clamp(dome, 0.25, 1.2), near); // past a few hundred metres only the mixture is left
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(field, crown, wood), smoothstep(60.0, 420.0, fd + 160.0 * (fn(fp / 71.0) - 0.5))); }`); });
+}
+
 // Woods and street trees beyond the survey edge, thinning towards the horizon (set dressing only: nothing out there is mapped).
 export function outskirts([x0, y0, x1, y1], n) {
   const rng = mulberry(90210), out = [], noise = (x, y) => Math.sin(x / 310 + 1.3) * Math.cos(y / 270) + 0.6 * Math.sin(x / 97 + y / 131) + 0.4 * Math.sin(y / 53 - x / 71);
@@ -86,7 +103,7 @@ export function buildWorld(data, T, scene, env) {
     }));
     for (let k = 0; k + 1 < D.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = k * n + i, b = k * n + j, c = a + n, e = b + n; idx.push(a, c, b, b, c, e); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const mat = groundMaterial({ lite: T.lite }); mat.side = THREE.DoubleSide;
+    const mat = farLand(groundMaterial({ lite: T.lite }), data.bounds); mat.side = THREE.DoubleSide;
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
   }
   // Drape a flat GeoBuilder onto the terrain (y values become offsets above grade)

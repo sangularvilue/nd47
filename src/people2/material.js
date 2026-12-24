@@ -104,19 +104,21 @@ const LIGHT = `
   }
   #endif`;
 
-export function personMaterial(u) {
+// W (people2/clothes.js): the shading of the mixed wardrobe takes the place of the shoes and cloth above
+export function personMaterial(u, W = null) {
+  const cutMap = (m) => { const a = m.indexOf('} else if (vK.x > 4.5) { // ---- shoes'), b = m.lastIndexOf('    }\n    diffuseColor.rgb'); if (a < 0 || b < 0) console.warn('people2: no place for the wardrobe'); return m.slice(0, a) + W.map + m.slice(b); };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide;
-  patch(m, 'people2', (sh) => {
+  patch(m, W ? 'people2w' : 'people2', (sh) => {
     Object.assign(sh.uniforms, u); const rep = (s, a, b) => { if (!s.includes(a)) console.warn('people2: no hook', a); return s.replace(a, () => b); };
     let v = sh.vertexShader, f = sh.fragmentShader;
-    v = rep(v, '#include <common>', '#include <common>' + VERT); v = rep(v, '#include <beginnormal_vertex>', 'pSkin(); vec3 objectNormal = mat3(pM) * pN;');
-    v = rep(v, '#include <begin_vertex>', `vec3 transformed = (pM * vec4(pP, 1.0)).xyz; vK = vec4(aK.xy, aK.zw / 255.0); vU = aK.x > 3.5 && aK.x < 4.5 ? uv * 4.0 : uv; vRest = position; vRow = iB.x; vSeed = iB.y; vTone = iB.z; vPose = iW;
+    v = rep(v, '#include <common>', '#include <common>' + VERT + (W ? W.vert : '')); v = rep(v, '#include <beginnormal_vertex>', 'pSkin(); vec3 objectNormal = mat3(pM) * pN;');
+    v = rep(v, '#include <begin_vertex>', `vec3 transformed = (pM * vec4(pP, 1.0)).xyz; vK = vec4(aK.xy, aK.zw / 255.0); vU = aK.x > 3.5 && aK.x < 4.5 ? uv * 4.0 : uv; vRest = position; vRow = iB.x; vSeed = iB.y; vTone = iB.z; vPose = iW; ${W ? W.main : ''}
       { mat3 B = mat3(pM), I = mat3(instanceMatrix); vec3 w = (instanceMatrix * vec4(transformed, 1.0)).xyz; vEyeV = transpose(B) * (transpose(I) * (cameraPosition - w)); }`);
     v = rep(v, '#include <project_vertex>', `#include <project_vertex>
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
         vLift = (directionalShadowMatrix[0] * vec4((instanceMatrix * vec4(transformed, 1.0)).xyz + uSunW * 0.03 + normalize(mat3(instanceMatrix) * objectNormal) * 0.008, 1.0)).xyz;
       #endif`);
-    f = rep(f, '#include <common>', '#include <common>'); f = rep(f, '#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + FRAG); f = rep(f, '#include <map_fragment>', MAP); f = rep(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = pRough;');
+    f = rep(f, '#include <common>', '#include <common>'); f = rep(f, '#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + FRAG + (W ? W.frag : '')); f = rep(f, '#include <map_fragment>', W ? cutMap(MAP) : MAP); f = rep(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = pRough;');
     f = rep(f, '#include <normal_fragment_maps>', '{ mat3 F = pFrame(normal, -vViewPosition, pUv); pHairT = F[1]; normal = normalize(F * pNt); if (vK.x > 2.5 && vK.x < 3.5) normal = normalize(normal * (gl_FrontFacing ? 1.0 : -1.0)); }');
     f = rep(f, '#include <lights_fragment_end>', '#include <lights_fragment_end>' + LIGHT); sh.vertexShader = v; sh.fragmentShader = f;
   }); return m;

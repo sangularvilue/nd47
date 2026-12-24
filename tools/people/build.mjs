@@ -1,5 +1,5 @@
-// Rocketbox avatars + clips -> compact crowd assets.  node build.mjs SRC OUT   (npm i three meshoptimizer)
-// SRC/av/<name>.glb and SRC/an/<clip>.glb are the Rocketbox FBX files run through FBX2glTF; SRC/glb holds the two hats.
+// Rocketbox avatars -> compact crowd assets.  node build.mjs SRC OUT   (npm i three meshoptimizer)
+// SRC/av/<name>.glb are the Rocketbox FBX files run through FBX2glTF; SRC/glb holds the two hats. The clips: clips.mjs.
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
@@ -17,32 +17,6 @@ function load(name) {
   return { G, sk, inv };
 }
 
-// ---- clips
-const FPS = 15;
-function bakeClip(A, file, { dur, fps = FPS, loop = true, k = 1 }) {
-  const C = glb(`${SRC}/an/${file}.glb`), an = C.j.animations[0], tr = {}; let end = 0;
-  for (const c of an.channels) { const s = an.samplers[c.sampler], t = C.acc(s.input), v = C.acc(s.output); end = Math.max(end, t[t.length - 1]); (tr[C.j.nodes[c.target.node].name] ||= {})[c.target.path] = { t, v }; }
-  const samp = (T, x, n) => { let i = 0; while (i < T.t.length - 2 && T.t[i + 1] < x) i++; const a = T.t[i], b = T.t[Math.min(i + 1, T.t.length - 1)], f = b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : 0; return [T.v.slice(i * n, i * n + n), T.v.slice(Math.min(i + 1, T.t.length - 1) * n, Math.min(i + 1, T.t.length - 1) * n + n), f]; };
-  const adult = A.G.j.nodes.find((n) => n.name === 'Bip01').translation, ref = C.j.nodes.find((n) => n.name === 'Bip01').translation, hip = adult[1] / ref[1], child = Math.abs(hip - 1) > 0.04;
-  // ground speed of a walk = what the exporter moved into the helper bone
-  const H = tr.MotionExtractionHelper?.translation; let speed = 0; if (H) { const n = H.v.length; speed = Math.hypot(H.v[n - 3] - H.v[0], H.v[n - 2] - H.v[1], H.v[n - 1] - H.v[2]) / end * hip; }
-  const walk = /walk|run/.test(file), len = Math.min(end, dur || end), frames = Math.max(2, Math.round(len * fps)), xf = loop && !walk ? Math.min(frames >> 1, Math.round(fps * 0.7)) : 0, total = frames + xf;
-  const idx = A.G.j.nodes.map((n) => n.name), P = [], base = locals(A.G); let x0 = null;
-  for (let f = 0; f < total; f++) {
-    const x = Math.min(end, f / fps), L = base.map((l) => ({ t: l.t.clone(), q: l.q.clone(), s: l.s }));
-    idx.forEach((nm, i) => { const T = tr[nm]; if (!T || /Footsteps/.test(nm)) return;
-      if (T.rotation) { const [a, b, u] = samp(T.rotation, x, 4); L[i].q.fromArray(a).slerp(new THREE.Quaternion(...b), u); }
-      if (T.translation && nm === 'Bip01') { const [a, b, u] = samp(T.translation, x, 3); L[i].t.set(...a.map((q, m) => q + (b[m] - q) * u)).multiplyScalar(child ? hip : 1); x0 ||= [L[i].t.x, L[i].t.z]; L[i].t.x -= walk ? L[i].t.x : x0[0]; L[i].t.z -= walk ? L[i].t.z : x0[1]; } });
-    const W = worlds(A.G, L); P.push(BONES.map((b, k) => { const m = W[idx.indexOf(b)].clone().multiply(A.inv[k]), t = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(t, q, s); return { t, q, s: s.x }; }));
-  }
-  for (let f = 0; f < xf; f++) { const u = (f + 0.5) / xf, a = P[frames + f], b = P[f]; P[f] = a.map((p, i) => ({ t: p.t.clone().lerp(b[i].t, u), q: p.q.clone().slerp(b[i].q, u), s: p.s })); }
-  P.length = frames; return { name: file, frames, fps, speed: +speed.toFixed(3), P, end };
-}
-function writeAnim(id, av, list) {
-  const A = load(av), C = list.map(([f, o]) => bakeClip(A, f, o || {})), n = C.reduce((s, c) => s + c.frames, 0), D = new Int16Array(n * BONES.length * 7); let r = 0, o = 0; const S = 8191;
-  const meta = C.map((c) => { const m = { name: c.name, row: r, frames: c.frames, fps: c.fps, speed: c.speed }; r += c.frames; for (const F of c.P) { for (const p of F) { D.set([p.q.x, p.q.y, p.q.z, p.q.w].map((v) => Math.round(v * 32767)), o); D.set([p.t.x, p.t.y, p.t.z].map((v) => Math.round(Math.max(-3.99, Math.min(3.99, v)) * S)), o + 4); o += 7; } } return m; });
-  write(`${OUT}/${id}.bin`, { bones: BONES.length, clips: meta }, [D]); console.log(id, n, 'frames', C.map((c) => `${c.name} ${c.frames}/${c.end.toFixed(1)}s v${c.speed} s${c.P[0][0].s.toFixed(3)}`).join(' | '));
-}
 // ---- extras that ride on a bone: a cap, a knitted hat, a phone, a cup
 const cap0 = shrink(prim(glb(`${SRC}/glb/cap.glb`), (m) => !/eyelet|Label|button/.test(m)), 620), bean0 = shrink(prim(glb(`${SRC}/glb/beanie.glb`)), 460);
 const fromThree = (g) => { const h = g.index ? g : g; return { pos: new Float32Array(h.attributes.position.array), nor: new Float32Array(h.attributes.normal.array), idx: new Uint32Array(h.index.array) }; };
@@ -97,5 +71,4 @@ function avatar(name, cfg) {
   console.log(name, 'verts', c, 'tris', L.map((l) => l.length / 3 | 0).join('/'), 'extras', extra.length / 3);
 }
 const only = process.env.ONLY;
-if (!only) for (const [id, { av, clips }] of Object.entries(CAST.anims)) writeAnim(id, av, clips);
 for (const [n, c] of Object.entries(CAST.avatars)) if (!only || n === only) avatar(n, c);

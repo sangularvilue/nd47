@@ -10,13 +10,14 @@ import { lakesOf, buildWaterfowl, buildContacts, buildSparrows, buildSquirrels, 
 
 const LEVELS = {
   ultra: { motes: 3000, silk: 60, mist: 46, smoke: 1, flock: 700, sparrows: [5, 8], squirrels: 12, shells: 9, fowl: 1.4 },
+  film: { motes: 5000, silk: 90, mist: 60, smoke: 1.6, flock: 900, sparrows: [6, 9], squirrels: 14, shells: 14, fowl: 1.6 },
   high: { motes: 1600, silk: 34, mist: 30, smoke: 0.7, flock: 450, sparrows: [4, 7], squirrels: 8, shells: 6, fowl: 1 },
   low: { motes: 0, silk: 0, mist: 14, smoke: 0.35, flock: 220, sparrows: [2, 6], squirrels: 4, shells: 0, fowl: 0.6 },
   phone: { motes: 350, silk: 0, mist: 10, smoke: 0.3, flock: 200, sparrows: [2, 5], squirrels: 3, shells: 0, fowl: 0.5 },
 };
 
 export async function build(ctx) {
-  const { data, scene, camera, lite, stage } = ctx, Q = LEVELS[lite ? 'phone' : ctx.quality] || LEVELS.high, clock = { value: 40 }, opts = { shy: true }; // shy: false lets a camera come close without scaring anything (for pictures)
+  const { data, scene, camera, lite, stage } = ctx, Q = LEVELS[lite ? 'phone' : ctx.film ? 'film' : ctx.quality] || LEVELS.high, clock = { value: 40 }, opts = { shy: true }; // shy: false lets a camera come close without scaring anything (for pictures)
   if (stage) { TER.t.carveWater(data.areas.filter((a) => a.t === 'water')); const t = TER.t.texture(); G.terr.value = t.tex; G.terrB.value.copy(t.bounds); }
   camera.layers.enable(AIR_LAYER);
   const air = airUniforms(ctx, clock, G), U = air.u, stadium = ctx.L?.stadium ? [ctx.L.stadium.x, ctx.L.stadium.y] : [436, -508], dome = ctx.L?.dome ? [ctx.L.dome.x, ctx.L.dome.y] : [20.6, -5], lakes = lakesOf(data);
@@ -40,7 +41,7 @@ export async function build(ctx) {
     clock.value += dt; air.update(); const jump = last.distanceToSquared(cam) > 2500; last.copy(cam);
     if (zoo) return zoo();
     const far = opts.shy ? 0 : 1e9, agl = cam.y - TER.h(cam.x, -cam.z), px = player?.x ?? 1e9, py = player?.y ?? 1e9, at = Math.hypot(cam.x - px, cam.z + py) < 14, indoors = at && ((player.level ?? null) !== null || ctx.rooms.some((r) => r.inside(px, py)));
-    for (const m of near) m.visible = !indoors && agl < 25; for (const m of wide) m.visible = !indoors;
+    U.uNear.value = 1 - THREE.MathUtils.smoothstep(agl, 9, 24); for (const m of near) m.visible = !indoors && agl < 24; for (const m of wide) m.visible = !indoors;
     const small = !indoors && agl < 60, run = (d) => { contacts.begin(); if (small) { sparrows.step(d, cam, jump, px + far, py, opts.shy); squirrels.step(d, cam, jump, px + far, py, opts.shy); } fowl.step(d, cam); contacts.end(); };
     if (jump) for (let i = 0; i < 40; i++) run(0.1); // arriving somewhere new: let everyone already be busy
     if (!small) { for (const h of [sparrows.herd, squirrels.herd]) { h.begin(); h.end(); } } run(dt); skeins.step(cam);
