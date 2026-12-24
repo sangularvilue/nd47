@@ -37,8 +37,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   - clothes, cap, knit hat and cup are made in code; fabric weaves are the site's Poly Haven scans (CC0)
 - Wardrobe for the new people (`assets/people2/ward_*`, `hair_styles.*`, `src/people2/wardrobe.js`, `outfit.js`, `extras.js`, built by `tools/people2/ward_*.py`); garments are our own patterns, draped by our own cloth simulation. All other pieces come from the MakeHuman community assets (http://www.makehumancommunity.org), thinned out and recoloured:
   - shoes: tennis shoes, running shoes and sneakers by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/); oxfords by Mindfront, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); CC0: ankle boots by MargaretToigo, laced boots by culturalibre
-  - hair, CC0: short01, short02, short04, afro01, bob01, ponytail01 by the MakeHuman team; blunt bob and curled under bob by MargaretToigo; long01 by 04saken; bun by RehmanPolanski; french braid and double braid by Elvaerwyn
-  - hair, CC BY (https://creativecommons.org/licenses/by/4.0/): curly01 by 04saken (adapted by punkduck); braided rows and inverted curly bob by Elvaerwyn
+  - hair, CC0: short01, short02, short04, afro01, bob01, long01, ponytail01 by the MakeHuman team; blunt bob and curled under bob by MargaretToigo; bun by RehmanPolanski; french braid and double braid by Elvaerwyn
+  - hair, CC BY (https://creativecommons.org/licenses/by/4.0/): curly01 by 04saken (adapted by punkduck); braided rows and "Ashley May" by Elvaerwyn
 - Cars and game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
   "Generic passenger car pack" by comrade1280 (https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), "BBQ Grills" by Caboose3d
   (https://sketchfab.com/3d-models/99f8e23e8d38459eb75a82d5092251af), "Folding Table" by AK STUDIO / inven2000
@@ -102,6 +102,9 @@ OpenStreetMap heights and assumed roofs.
   so reflections are plausible, not exact. Rooms, blinds and lamps are generated.
 - **Interpretive masonry**: quoins on the gothic halls and the great-hall windows of South Dining Hall
   are drawn in the style of the buildings, not surveyed.
+- **Roofs from the air** (`src/extras/roofs.js`, `src/extras/roofs/`): machines stand only where the lidar shows something flat-topped on a roof that is drawn (`tools/roofs_units.py`). Hatches, fans, vent
+  pipes, drains, ducts between those machines, membrane seams, puddle marks and patches are assumed, as are the corbelled courses and lead round the Main Building's chimneys. The slate bands of the Main Building
+  (four courses each) and Washington Hall (five each) are counted and coloured after photographs.
 - **Dormers and chimneys** (`tools/roof_features.py`, `rf` in `campus.json`): whatever the USGS lidar shows standing on the fitted roofs.
   Positions, widths and heights are measured; the faces are drawn in the style of the hall.
 - **Grotto** (`src/grotto.js`, `src/grotto/`): position, height and direction are lidar; the outline, arch, niche, racks, fence, altar and court are measured by eye

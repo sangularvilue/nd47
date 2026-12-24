@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { patch } from '../materials.js';
 import { peopleShader, depthMaterial } from '../avatars.js';
-import { crowdPatch } from '../extras/faces.js';
+import { crowdPatch, faceDepth } from '../extras/faces.js';
 
 // A: an avatar of loadKit() after enhancePeople(); P: a body of loadPerson(); hat: tuck the hair under it
 export function makeHead(A, P, hat, talk = null, bare = false, campus = false) { // hat: which kind (or true for the one the body was made with); talk: animation rows during which this person speaks, speaks, laughs; bare: without its own hair cards (another style is worn, people2/extras.js)
@@ -30,7 +30,7 @@ export function makeHead(A, P, hat, talk = null, bare = false, campus = false) {
   // hands take the colour of the face
   const skin = P.look?.skin ? new THREE.Vector3(...(P.look.skin.toArray?.() ?? P.look.skin)) : A.face.uSkin.value;
   P.u.uHand.value.set(...skin.toArray().map((v, i) => v / H.hand[i])); P.u.uSkinG.value = skin.y; P.u.uRed.value = Math.pow(Math.min(1, 2 * skin.y / skin.x), 0.8);
-  return { g, gFar, mat: m, depth: depthMaterial(u, false), tris: ix.length / 3 };
+  return { g, gFar, mat: m, depth: faceDepth(depthMaterial(u, false), A.face), tris: ix.length / 3 };
 }
 // hair above the rim goes inside the skull; a pony tail slides down to come out below the rim
 function tuck(pos, c, r, rim, tail) {

@@ -40,14 +40,12 @@ export function carry(W, full, rig, A, seat) {
     const yaw = (v) => Math.atan2(v.x, -v.y), y = yaw(d(s, fo, ba)) - yaw(d(h, fo, ba)), fq = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), y), to = s(fo).clone(); to.z = h(fo).z + W.ground; out[fo] = out[ba] = about(h(fo), to, fq); }
   return rig.names.map((n) => out[n] || trunk);
 }
-// a dressed person (wardrobe.js) -> the same in the rest pose and with the bone numbers of the campus skeleton
-function rebind(P, F, names) {
-  const g = P.g, n = g.attributes.position.count, J = g.attributes.aJ.array, Wt = g.attributes.aW.array, dP = P.u.tDrape.value.image.data, dN = P.u.tDrapeN.value.image.data, E = F.map((m) => m.elements), m = new Float64Array(12), J2 = new Uint8Array(J.length);
-  const to = names.map((b) => Math.max(0, SRC.indexOf(b === 'Root' ? 'pelvis' : b.replace('_03_', '_02_').replace('spine_02_', 'spine_03_'))));
-  for (let i = 0; i < n; i++) { m.fill(0); let sum = 0; for (let k = 0; k < 4; k++) { const w = Wt[i * 4 + k], e = E[J[i * 4 + k]]; J2[i * 4 + k] = to[J[i * 4 + k]]; if (!w) continue; sum += w; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) m[r * 4 + c] += e[c * 4 + r] * w; } for (let k = 0; k < 12; k++) m[k] /= sum || 1;
-    for (let k = 0; k < 4; k++) { const o = (i * 4 + k) * 4, x = dP[o] / 12000, y = -dP[o + 2] / 12000, z = dP[o + 1] / 12000, a = dN[o], b = -dN[o + 2], c = dN[o + 1]; for (let r = 0; r < 3; r++) dP[o + r] = Math.round((m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3]) * 12000); const u = m[0] * a + m[1] * b + m[2] * c, v = m[4] * a + m[5] * b + m[6] * c, w = m[8] * a + m[9] * b + m[10] * c, l = 127 / (Math.hypot(u, v, w) || 1); dN[o] = u * l; dN[o + 1] = v * l; dN[o + 2] = w * l; } }
-  g.setAttribute('aJ', new THREE.BufferAttribute(J2, 4));
-}
+// moves one piece of clothing (all four drapes) into the rest pose of the campus skeleton
+const mover = (F) => { const E = F.map((m) => m.elements), m = new Float64Array(12); return (p, pos, nrm) => { const N = p.n;
+  for (let i = 0; i < N; i++) { m.fill(0); let sum = 0; for (let k = 0; k < 4; k++) { const w = p.W[i * 4 + k], e = E[p.J[i * 4 + k]]; if (!w) continue; sum += w; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) m[r * 4 + c] += e[c * 4 + r] * w; } for (let k = 0; k < 12; k++) m[k] /= sum || 1;
+    for (let k = 0; k < 4; k++) { const o = (k * N + i) * 3, x = pos[o], y = -pos[o + 2], z = pos[o + 1], a = nrm[o], b = -nrm[o + 2], c = nrm[o + 1]; for (let r = 0; r < 3; r++) pos[o + r] = m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3]; const u = m[0] * a + m[1] * b + m[2] * c, v = m[4] * a + m[5] * b + m[6] * c, w = m[8] * a + m[9] * b + m[10] * c, l = 1 / (Math.hypot(u, v, w) || 1); nrm[o] = u * l; nrm[o + 1] = v * l; nrm[o + 2] = w * l; } } }; };
+// our bone numbers -> those of the campus skeleton
+function renumber(g, names) { const to = names.map((b) => Math.max(0, SRC.indexOf(b === 'Root' ? 'pelvis' : b.replace('_03_', '_02_')))); g.setAttribute('aJ', new THREE.BufferAttribute(g.attributes.aJ.array.map((j) => to[j]), 4)); }
 // where in its stride a clip is: the row at which the left thigh is farthest forward, as a share of the stride
 const swing = (a, w, row, rows, b, up) => { let c = 0, s = 0; for (let i = 0; i < rows; i++) { const o = (row + i) * w + b * 12, v = up ? a[o + 9] : a[o + 10]; const t = (i / rows) * Math.PI * 2; c += v * Math.cos(t); s += v * Math.sin(t); } return Math.atan2(s, c) / (Math.PI * 2); };
 
@@ -70,8 +68,7 @@ export async function makeNear(kit, sunDir, { tile = 512 } = {}) {
   }
   const keyOf = (P) => { if (P.nk === undefined) { if (!heads(P.av) || P.role === 'child' || P.role === 'guard') P.nk = null; else { const o = (P.wearing = wears(P)); P.nk = [P.av.name, o.build, o.bottom, o.top, o.outer, o.shoes, o.hat].join(); } } return P.nk; };
   function make(P, lod) {
-    const A = P.av, o = P.wearing, w = W[o.sex], full = o.build ? `${o.sex}_${o.build}` : o.sex, X = person(w, { ...o, style: undefined, face: 0 }, kit, F, A.name, w.hand, { lod, campus: true });
-    const C = (A.carry ||= {}); rebind(X, (C[full] ||= carry(w, full, w.rig, A, X.H.head)), w.H.names);
+    const A = P.av, o = P.wearing, w = W[o.sex], full = o.build ? `${o.sex}_${o.build}` : o.sex, C = (A.carry ||= {}), X = person(w, { ...o, style: undefined, face: 0 }, kit, F, A.name, w.hand, { lod, campus: (H) => (C[full] ||= mover(carry(w, full, w.rig, A, H))) }); renumber(X.g, w.H.names);
     X.u.tAnim = { value: A.anim.tex }; X.u.uT = kit.uT; X.u.uCut = kit.uCut; const p = w.H.walkw, wk = Array.from({ length: 8 }, (_, i) => V(...p[i % p.length])); X.u.uWalkW = { value: wk };
     return { g: X.g, mat: personMaterial(X.u, WARD, true), depth: personDepth(X.u, true), head: X.head, tris: X.tris + X.head.tris };
   }
@@ -79,7 +76,7 @@ export async function makeNear(kit, sunDir, { tile = 512 } = {}) {
   function rowOf(P) {
     let r = rows.get(P); if (r !== undefined) return r; r = next; next = (next + 1) % PALROWS; for (const [q, v] of rows) if (v === r) { rows.delete(q); break; } rows.set(P, r);
     const D = palette.image.data, at = r * 64, o = P.wearing, t = (i) => [0, 1, 2].map((c) => (W0.data[(P.look * 8 + i) * 4 + c] / 255) ** 2), look = P.face ? kit.gen?.look(P.face) : null, skin = look?.skin ? look.skin.toArray?.() ?? look.skin : P.av.face.uSkin.value.toArray(), hair = look?.hair || F[P.av.name].hair; paint(o, D, at);
-    const k = (o.outer ? 3 : 2) * 4; const wash = (c, f) => { const g = c[0] * 0.21 + c[1] * 0.72 + c[2] * 0.07; return c.map((v) => (v + (g - v) * 0.26) * f); }; D.set(wash(t(0), 0.84), at + k); D.set(wash(t(1), 0.9), at + k + 32); D.set(wash(t(2), 0.9), at + 4); // washed cloth, not the sample card D.set([hair[0], hair[1], hair[2], 0], at); const hd = W[o.sex].hand; D.set([skin[0] / hd[0], skin[1] / hd[1], skin[2] / hd[2], skin[1]], at + 32); palette.needsUpdate = true; return r;
+    const k = (o.outer ? 3 : 2) * 4; const wash = (c, f) => { const g = c[0] * 0.21 + c[1] * 0.72 + c[2] * 0.07; return c.map((v) => (v + (g - v) * 0.26) * f); }; D.set(wash(t(0), 0.84), at + k); D.set(wash(t(1), 0.9), at + k + 32); D.set(wash(t(2), 0.9), at + 4); D.set([hair[0], hair[1], hair[2], 0], at); const hd = W[o.sex].hand; D.set([skin[0] / hd[0], skin[1] / hd[1], skin[2] / hd[2], skin[1]], at + 32); palette.needsUpdate = true; return r;
   }
   function drape(P) { const C = P.clip, A = P.av; if (!C.speed) return -1; let v = ph.get(C); if (v === undefined) { const w = W[A.sex === 'f' ? 'woman' : 'man'], an = w.anim[w.sex], s = C.strides || 1, own = swing(an.tex.image.data, an.tex.image.width * 4, 1, an.rows - 1, w.H.names.indexOf('thigh_l'), true), n = Math.round(C.frames / s); v = ((own - swing(A.anim.tex.image.data, A.anim.tex.image.width * 4, C.row, n, SRC.indexOf('thigh_l'), false)) % 1 + 1) % 1 + s * 2; ph.set(C, v); } return v; } // share of the stride + 2 x strides in the clip
   return { keyOf, make, rowOf, drape, cache, W };
