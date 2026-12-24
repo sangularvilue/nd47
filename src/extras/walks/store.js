@@ -79,6 +79,16 @@ export class Store {
     const g = this.T.h(x, y); this.dist(x, y); const f = this.curb(); if (this.id[2 * c + 1] !== KIND.concrete) return g + LIFT * 0.7 * f;
     const sp = JOINT(this.c[c * C + 12]), s = this.run(c, x, y); return g + f * (LIFT + panelRise(this.id[2 * c], j < 0 ? Math.floor(s / sp) : j, s, this.off(c, x, y), sp));
   }
+  // height of the slab, paver or plate that lies at a point, or null where none does. Each tile sorts its pieces into bins of 2 m the first time it is asked
+  rest(x, y) {
+    const t = this.tileAt(x, y); if (t < 0 || this.start[t] === this.start[t + 1]) return null; const B = TILE / 2, V = this.v, bins = (this.bins ||= new Map()); let l = bins.get(t);
+    if (!l) { bins.set(t, l = Array.from({ length: B * B }, () => [])); const X = this.X + (t % this.nx) * TILE, Y = this.Y + Math.floor(t / this.nx) * TILE, c = (v) => Math.max(0, Math.min(B - 1, Math.floor(v / 2)));
+      for (let i = this.start[t]; i < this.start[t + 1]; i++) { if (this.type[i] !== SLAB && this.type[i] !== FLAT) continue; const a = this.at[i] * 2, P = V.subarray(a, a + this.n[i] * 2), n = this.n[i]; for (let q = c(range(P, n, 0) - X), q1 = c(range(P, n, 0, 1) - X); q <= q1; q++) for (let r = c(range(P, n, 1) - Y), r1 = c(range(P, n, 1, 1) - Y); r <= r1; r++) l[r * B + q].push(i); } }
+    let best = null; const X = x - this.X, Y = y - this.Y; for (const i of l[Math.floor((Y % TILE) / 2) * B + Math.floor((X % TILE) / 2)]) {
+      const a = this.at[i] * 2, n = this.n[i]; let s = 0, k = 0; for (; k < n; k++) { const p = a + 2 * k, q = a + 2 * ((k + 1) % n), z = (V[q] - V[p]) * (y - V[p + 1]) - (V[q + 1] - V[p + 1]) * (x - V[p]); if (Math.abs(z) < 1e-7) continue; if (s && z > 0 !== s > 0) break; s = z; } if (k < n) continue;
+      let h; if (this.type[i] === SLAB) h = this.top(this.ref[i], x, y); else { const up = this.f[this.ref[i] * Fr + 7]; this.dist(x, y); h = this.T.h(x, y) + (up || LIFT * this.curb()); } if (best == null || h > best) best = h; }
+    return best;
+  }
   normal(x, y) { // terrain normal, blended the way the ground mesh blends it
     const T = this.T, d = T.d, W = T.W, fx = (x - T.x0) / T.cs - 0.5, fy = (y - T.y0) / T.cs - 0.5, c = Math.max(1, Math.min(T.W - 3, Math.floor(fx))), r = Math.max(1, Math.min(T.H - 3, Math.floor(fy))), u = Math.max(0, Math.min(1, fx - c)), v = Math.max(0, Math.min(1, fy - r)); let gx = 0, gy = 0;
     for (let m = 0; m < 4; m++) { const i = m & 1, j = m >> 1, w = (i ? u : 1 - u) * (j ? v : 1 - v), k = (r + j) * W + c + i; gx += w * (d[k + 1] - d[k - 1]) / 4; gy += w * (d[k + W] - d[k - W]) / 4; }
