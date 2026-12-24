@@ -1,14 +1,15 @@
-// Parked cars: eight generic, badge-free models (CC BY, see README), one instanced draw per model and detail level. The shader paints them:
+// Parked cars. The SUV is our own (src/cars_near.js, tools/cars); the other generic, badge-free models are CC BY (see README), one instanced draw per model and detail level. The shader paints them:
 // clearcoat over metallic flake, dusty sills, dark glass that mirrors sky and trees by angle over a visible cabin, plates with made-up numbers.
 import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { patch } from './materials.js';
 import { canOpen, openCar } from './cars_open.js';
+import { loadNear, openGate, carLevels } from './cars_near.js';
 
 const DIR = new URL('../assets/cars/', import.meta.url).href;
 // [colour, weight, flake]: what stands in a Midwestern car park
-const PAINT = [['#e9eae8', 26, 0.05], ['#b4b8bb', 17, 0.65], ['#6a6f75', 17, 0.5], ['#0b0c0e', 13, 0.25], ['#2f5c92', 7, 0.45], ['#1b2f59', 5, 0.35], ['#96191d', 6, 0.3], ['#6a1417', 3, 0.3], ['#8f8672', 2, 0.5], ['#2b4a37', 2, 0.35], ['#c9c3b3', 1, 0.3], ['#a04a1a', 0.5, 0.4]];
-const KINDS = [['suv', 27], ['sedan', 20], ['pickup', 15], ['minivan', 11], ['hatchback', 9], ['wagon', 7], ['compact', 5], ['coupe', 4]];
+const PAINT = [['#e9eae8', 26, 0.05], ['#b4b8bb', 17, 0.65], ['#6a6f75', 17, 0.5], ['#0b0c0e', 13, 0.25], ['#2a4a70', 7, 0.45], ['#1b2f59', 5, 0.35], ['#7f1619', 6, 0.3], ['#6a1417', 3, 0.3], ['#8f8672', 2, 0.5], ['#2a3f33', 2, 0.35], ['#c9c3b3', 1, 0.3], ['#a04a1a', 0.5, 0.4]];
+const KINDS = [['suv', 34], ['sedan', 20], ['pickup', 15], ['minivan', 11], ['hatchback', 9], ['compact', 5], ['coupe', 4]];
 const pick = (r, list) => { let v = r * list.reduce((s, q) => s + q[1], 0); for (const q of list) if ((v -= q[1]) <= 0) return q; return list[0]; };
 
 async function load(name, lite) {
@@ -17,7 +18,7 @@ async function load(name, lite) {
   const pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 10000; const kind = new Uint8Array(N.length / 4); for (let i = 0; i < kind.length; i++) kind[i] = Math.round(N[i * 4 + 3] / 40);
   return { name, map, cabin: H.cabin, size: H.size, lods, attrs: { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(N, 4, true), uv: new THREE.BufferAttribute(U, 2, true), aKind: new THREE.BufferAttribute(kind, 1) } };
 }
-export const loadCars = (lite) => Promise.all(KINDS.map(([k]) => load(k, lite).catch((e) => { console.warn('car failed', k, e); return null; })));
+export const loadCars = (lite) => Promise.all(KINDS.map(([k]) => (k === 'suv' ? loadNear(k, lite) : load(k, lite)).catch((e) => { console.warn('car failed', k, e); return null; })));
 
 function paint(mat, car, coat) {
   return patch(mat, 'car' + (coat ? 1 : 0), (sh) => {
@@ -70,7 +71,7 @@ function paint(mat, car, coat) {
 
 // cars: [x, y, heading, r0, r1] with two random numbers for colour and shape; a kind and a colour of PAINT may follow
 export function buildCars(cars, scene, models, { lod = [24, 80], beyond = 500, cap = 60, shadowFar = true, coat = true } = {}) {
-  if (cars.some((c) => /Open$/.test(c[5]))) models = models.flatMap((m) => (m && canOpen(m.name) ? [m, openCar(m)] : [m]));
+  if (cars.some((c) => /Open$/.test(c[5]))) models = models.flatMap((m) => (m?.fresh ? [m, openGate(m)] : m && canOpen(m.name) ? [m, openCar(m)] : [m]));
   const M = new Map(models.filter(Boolean).map((m) => [m.name, m])); if (!M.size) return { count: 0, update() {}, sizes: {} };
   const kinds = KINDS.filter((k) => M.has(k[0])), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
   const near = new Map(), jump = (r, k) => (r + k * 0.6180339) % 1; // no twins in neighbouring bays: neither the same model nor the same colour
@@ -85,7 +86,8 @@ export function buildCars(cars, scene, models, { lod = [24, 80], beyond = 500, c
   });
   const sets = {};
   for (const [name, car] of M) {
-    const list = all.filter((a) => a.k === name), near = coat ? paint(new THREE.MeshPhysicalMaterial({ map: car.map, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1 }), car, true) : null, far = paint(new THREE.MeshStandardMaterial({ map: car.map, envMapIntensity: 1 }), car, false);
+    const list = all.filter((a) => a.k === name); if (car.fresh) { const S = sets[name] = { list, fresh: true, ...carLevels(car, list.length, { cap: Math.min(cap, 12), coat, shadowFar }) }; scene.add(...new Set(S.L.flatMap((b) => (b.twin ? [b.m, b.twin] : [b.m]))), S.ground); continue; }
+    const near = coat ? paint(new THREE.MeshPhysicalMaterial({ map: car.map, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1 }), car, true) : null, far = paint(new THREE.MeshStandardMaterial({ map: car.map, envMapIntensity: 1 }), car, false);
     sets[name] = { list, L: car.lods.map((ix, l) => { const g = new THREE.InstancedBufferGeometry(); for (const k in car.attrs) g.setAttribute(k, car.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); const size = Math.max(1, l === 0 ? Math.min(cap, list.length) : list.length), look = new THREE.InstancedBufferAttribute(new Uint8Array(size * 4), 4, true); g.setAttribute('aLook', look);
       const m = new THREE.InstancedMesh(g, l === 0 && near ? near : far, size); m.castShadow = l < 2 || shadowFar; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; m.userData.instances = {}; scene.add(m); return { m, look, size, n: 0 }; }) };
     const L = sets[name].L; for (const b of L) Object.assign(b.m.userData.instances, { shadowIndex: L[Math.min(2, L.length - 1)].m.geometry.index, farIndex: L[L.length - 1].m.geometry.index }); // src/instances.js: distant cascades
@@ -94,10 +96,14 @@ export function buildCars(cars, scene, models, { lod = [24, 80], beyond = 500, c
   const sh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 v; void main() { v = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying vec2 v; void main() {\n#include <logdepthbuf_fragment>\n vec2 e = smoothstep(vec2(1.0), vec2(0.62, 0.8), abs(v)); gl_FragColor = vec4(0.0, 0.0, 0.0, e.x * e.y * 0.78); }' }), Math.min(500, Math.max(1, all.length))); sh.frustumCulled = false; sh.renderOrder = 2; scene.add(sh);
-  const last = new THREE.Vector3(1e9, 0, 0), m4 = new THREE.Matrix4(), big = {}; for (const [k, car] of M) big[k] = new THREE.Matrix4().makeTranslation(0, 0.012, (car.size[3] * 2 + car.size[2]) / 2).multiply(new THREE.Matrix4().makeScale(car.size[0] * 1.06, 1, car.size[2] * 1.02));
+  const last = new THREE.Vector3(1e9, 0, 0), m4 = new THREE.Matrix4(), first = new Float32Array(16), big = {}; for (const [k, car] of M) if (!car.fresh) big[k] = new THREE.Matrix4().makeTranslation(0, 0.012, (car.size[3] * 2 + car.size[2]) / 2).multiply(new THREE.Matrix4().makeScale(car.size[0] * 1.06, 1, car.size[2] * 1.02));
   return { count: all.length, sizes: Object.fromEntries([...M].map(([k, v]) => [k, v.size])), all, update(cam, moved) {
     if (!moved && last.distanceToSquared(cam) < 6) return; last.copy(cam); let bn = 0;
-    for (const k in sets) { const { list, L } = sets[k]; for (const b of L) b.n = 0;
+    for (const k in sets) { const { list, L, fresh } = sets[k]; for (const b of L) b.n = 0;
+      if (fresh) { // the close-up mesh goes to the few nearest cars only
+        const S = sets[k], N = L[0].twin ? L[0].size : 0; let r0 = N ? lod[0] : 0; if (N) { let c = 0; for (const a of list) { const d = Math.hypot(a.x - cam.x, a.y + cam.z); if (d >= lod[0]) continue; let i = Math.min(c, N); if (c >= N && d >= first[N - 1]) { c++; continue; } if (i === N) i--; while (i > 0 && first[i - 1] > d) { first[i] = first[i - 1]; i--; } first[i] = d; c++; } if (c > N) r0 = first[N - 1]; } S.gn = 0;
+        for (const a of list) { const d = Math.hypot(a.x - cam.x, a.y + cam.z), b = L[N && d <= r0 && L[0].n < N && d < lod[0] ? 0 : d < lod[1] ? 1 : 2]; a.m.toArray(b.m.instanceMatrix.array, b.n * 16); b.look.array.set(a.look, b.n * 4); if (a.brake) b.look.array[b.n * 4 + 3] = 255; b.n++; if (d < 110 && S.gn < S.ground.instanceMatrix.count) S.ground.setMatrixAt(S.gn++, m4.multiplyMatrices(a.m, S.lift)); }
+        for (const b of L) { b.m.count = b.n; b.m.visible = b.n > 0; b.m.instanceMatrix.needsUpdate = b.look.needsUpdate = true; if (b.twin) { b.twin.count = b.n; b.twin.visible = b.n > 0; } } S.ground.count = S.gn; S.ground.instanceMatrix.needsUpdate = true; continue; }
       for (const a of list) { const d = Math.hypot(a.x - cam.x, a.y + cam.z); let l = d < lod[0] ? 0 : d < lod[1] ? 1 : d < beyond || !L[3] ? 2 : 3; if (l === 0 && L[0].n >= L[0].size) l = 1; const b = L[l]; a.m.toArray(b.m.instanceMatrix.array, b.n * 16); b.look.array.set(a.look, b.n * 4); if (a.brake) b.look.array[b.n * 4 + 3] = 255; b.n++; if (d < 110 && bn < sh.instanceMatrix.count) sh.setMatrixAt(bn++, m4.multiplyMatrices(a.m, big[k])); }
       for (const b of L) { b.m.count = b.n; b.m.visible = b.n > 0; b.m.instanceMatrix.needsUpdate = b.look.needsUpdate = true; } }
     sh.count = bn; sh.instanceMatrix.needsUpdate = true;

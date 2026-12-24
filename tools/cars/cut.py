@@ -29,29 +29,30 @@ class Surf:
     def centres(s): c = s.V[s.F].mean(1); n = s.N[s.F].mean(1); return c, n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
 class Mesh:
     """growing triangle soup: position, normal, kind"""
-    def __init__(s): s.P, s.N, s.K, s.F, s.n = [], [], [], [], 0
-    def add(s, P, N, F, kind):
+    part = staticmethod(lambda c: 0) # which piece a part belongs to, by its centre
+    def __init__(s): s.P, s.N, s.K, s.F, s.T, s.n = [], [], [], [], [], 0
+    def add(s, P, N, F, kind, t=None):
         P, F = np.asarray(P, float), np.asarray(F, int); 
         if not len(F): return
-        s.P.append(P); s.N.append(np.asarray(N, float)); s.K.append(np.full(len(P), kind)); s.F.append(F + s.n); s.n += len(P)
+        s.P.append(P); s.N.append(np.asarray(N, float)); s.K.append(np.full(len(P), kind)); s.T.append(np.full(len(P), s.part(P[np.unique(F)].mean(0)) if t is None else t)); s.F.append(F + s.n); s.n += len(P)
     def get(s): return np.concatenate(s.P), np.concatenate(s.N), np.concatenate(s.K), np.concatenate(s.F)
-def panels(M, S, reg, props):
+def panels(M, S, reg, props, tag):
     """props[r] = dict(k kind, off offset, wall kind, back=(offset, kind))"""
-    F, V, N = S.F, S.V, S.N; ar = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1); ok = ar > 1e-12; F, reg = F[ok], reg[ok]
+    F, V, N = S.F, S.V, S.N; ar = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1); ok = ar > 1e-12; F, reg, tag = F[ok], reg[ok], tag[ok]
     e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); key = e.min(1).astype(np.int64) * len(V) + e.max(1); fi = np.tile(np.arange(len(F)), 3); o = np.argsort(key, kind='stable'); ks = key[o]; same = np.where(ks[1:] == ks[:-1])[0]; nb = np.full(len(key), -1); nb[o[same]] = fi[o[same + 1]]; nb[o[same + 1]] = fi[o[same]]
     off = np.zeros(max(props) + 1); [off.__setitem__(r, q.get('off', 0)) for r, q in props.items()]
-    for r, q in props.items():
-        m = reg == r
+    for r, q, tg in [(r, q, t) for r, q in props.items() for t in (0, 1)]:
+        m = (reg == r) & (tag == tg)
         if not m.any(): continue
         ed = np.where(m[fi] & (nb >= 0) & (reg[np.maximum(nb, 0)] != r))[0]; a, b = e[ed, 0], e[ed, 1]; nr = reg[nb[ed]]; T = np.cross(V[b] - V[a], N[a] + N[b]); T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
         tv = np.zeros_like(V); np.add.at(tv, a, T); np.add.at(tv, b, T); tv /= np.maximum(np.linalg.norm(tv, axis=1, keepdims=True), 1e-9)
         P = V + N * q.get('off', 0); Nn = N.copy(); drop = off[nr] < q.get('off', 0) - 1e-4
-        u, inv = np.unique(F[m], return_inverse=True); M.add(P[u], Nn[u], inv.reshape(-1, 3), q['k'])
-        if q.get('back'): bo, bk = q['back']; M.add(V[u] + N[u] * bo, N[u], inv.reshape(-1, 3), bk)
+        u, inv = np.unique(F[m], return_inverse=True); M.add(P[u], Nn[u], inv.reshape(-1, 3), q['k'], tg)
+        if q.get('back'): bo, bk = q['back']; M.add(V[u] + N[u] * bo, N[u], inv.reshape(-1, 3), bk, tg)
         lo = np.where(drop, off[nr], q.get('off', 0)); lo = np.minimum(lo, q['back'][0]) if q.get('back') else lo; w = lo < q.get('off', 0) - 1e-4; a, b, lo = a[w], b[w], lo[w]; j = np.arange(len(a)) * 4
         if len(a):
             Q = np.stack([P[a], P[b], V[b] + N[b] * lo[:, None], V[a] + N[a] * lo[:, None]], 1).reshape(-1, 3); s = -1 if q.get('back') else 1; W = np.stack([tv[a] * s + N[a] * 1.8, tv[b] * s + N[b] * 1.8, tv[b] * s, tv[a] * s], 1).reshape(-1, 3) # the edge is rolled over: it catches the light
-            f = np.r_[np.stack([j, j + 2, j + 1], 1), np.stack([j, j + 3, j + 2], 1)]; f = f if s > 0 else f[:, ::-1]; dk = np.tile(np.isin(nr[w], q.get('dark', [])), 2); [M.add(Q[np.unique(g)], W[np.unique(g)], np.unique(g, return_inverse=True)[1].reshape(-1, 3), kk) for g, kk in ((f[~dk], q.get('wall', q['k'])), (f[dk], 4)) if len(g)] # inside a shut line it is dark
+            f = np.r_[np.stack([j, j + 2, j + 1], 1), np.stack([j, j + 3, j + 2], 1)]; f = f if s > 0 else f[:, ::-1]; dk = np.tile(np.isin(nr[w], q.get('dark', [])), 2); [M.add(Q[np.unique(g)], W[np.unique(g)], np.unique(g, return_inverse=True)[1].reshape(-1, 3), kk, tg) for g, kk in ((f[~dk], q.get('wall', q['k'])), (f[dk], 4)) if len(g)] # inside a shut line it is dark
 # ---- simple solids
 def grid(n, m, wrap=False): i, j = np.meshgrid(np.arange(n - 1), np.arange(m if wrap else m - 1), indexing='ij'); a = (i * m + j).ravel(); b = (i * m + (j + 1) % m).ravel(); return np.r_[np.stack([a, b, b + m], 1), np.stack([a, b + m, a + m], 1)]
 def fixn(P, F, ref=None):
