@@ -125,10 +125,14 @@ export const MAKERS = {
     for (let i = 0, m = L3(l, 9, 2, 0); i < m; i++) { const d = rndDir(r, 0.55), g = 0.6 + r() * 0.35, up = d.clone().add(V(0, 0.5, 0)).normalize(), f = V(-up.z, 0, up.x).normalize(); k.card(V(d.x * 0.12, 0.1, d.z * 0.12), up, f, 0.42 + r() * 0.1, l ? CELL.plumes[0] : CELL.plume[i % 4], { w: l ? 0.2 : 0.045, col: [g, g * 0.86, g], ao: 0.95, r: r(), flex: 1.3, nor: UP.clone().add(d).normalize() }); }
     return k.build(0.6);
   },
-  mum(l) { // cushion chrysanthemum
-    const k = new Kit(), r = mulberry(12), R = 0.27, H = 0.36;
-    for (let i = 0, n = L3(l, 95, 30, 7), s = L3(l, 0.12, 0.17, 0.27); i < n; i++) { const d = rndDir(r, -0.25), v = V(d.x * R * 0.82, 0.13 + d.y * (H - 0.15) * 0.82, d.z * R * 0.82), up = d.clone().add(V(r() - 0.5, 0.3, r() - 0.5)).normalize(), g = 0.75 + r() * 0.5; k.card(v.addScaledVector(up, -s * 0.5), up, d, s, CELL.mumLeaf[0], { col: [g, g, g], ao: 0.45 + 0.4 * Math.max(0, d.y), r: r(), flex: 0.3, nor: d }); }
-    for (let i = 0, n = L3(l, 230, 90, 26); i < n; i++) { const y = 1 - 0.98 * (i + 0.5) / n, a = i * 2.39996, q = Math.sqrt(1 - y * y), d = V(Math.cos(a) * q, y, Math.sin(a) * q), v = V(d.x * R * (0.98 + r() * 0.08), 0.12 + d.y * (H - 0.12) * (0.97 + r() * 0.1), d.z * R * (0.98 + r() * 0.08)), o = d.clone().add(V((r() - 0.5) * 0.5, 0.15, (r() - 0.5) * 0.5)).normalize(), g = 0.8 + r() * 0.3, old = r() < 0.05; k.head(v, o, L3(l, 0.025, 0.036, 0.064) * (0.8 + r() * 0.35), CELL.mum[(r() * 4) | 0], { col: old ? [g * 0.6, g * 0.5, g * 0.4] : [g, g, g], ao: 0.62 + 0.38 * y, r: r(), flat: l > 0 }); }
+  mum(l) { // cushion chrysanthemum: a few shoots grown into each other, so the dome has shoulders and hollows; flowers open, half open and in bud, thicker in some places than others
+    const k = new Kit(), r = mulberry(12), R = 0.27, H = 0.36, lump = (d) => 1 + 0.1 * Math.sin(d.x * 4.6 + 0.8) * Math.sin(d.z * 5.3 - 0.6) + 0.06 * Math.sin(d.x * 9.1 + d.z * 7.3 + d.y * 6) - 0.09 * Math.max(0, d.y) ** 6, thick = (d) => 0.5 + 0.3 * Math.sin(d.x * 7.7 + 2) * Math.sin(d.z * 8.9 + d.y * 3) + 0.2 * Math.sin(d.x * 15 - d.z * 13);
+    for (let i = 0, n = L3(l, 95, 30, 7), s = L3(l, 0.12, 0.17, 0.27); i < n; i++) { const d = rndDir(r, -0.25), v = V(d.x * R * 0.82, 0.13 + d.y * (H - 0.15) * 0.82, d.z * R * 0.82), up = d.clone().add(V((r() - 0.5) * 1.2, 0.3, (r() - 0.5) * 1.2)).normalize(), g = 0.5 + r() * 0.42; v.multiplyScalar(lump(d) * (0.98 + r() * 0.14)); k.card(v.addScaledVector(up, -s * 0.5), up, d, s, CELL.mumLeaf[0], { col: [g * 0.95, g * 0.9, g * 0.85], ao: 0.45 + 0.4 * Math.max(0, d.y), r: r(), flex: 0.3, nor: d }); }
+    for (let i = 0, n = L3(l, 262, 100, 28); i < n; i++) {
+      const y = Math.max(-0.08, Math.min(1, 1 - 1.02 * (i + 0.5) / n + (r() - 0.5) * 0.09)), a = i * 2.39996 + (r() - 0.5) * 0.35 / Math.max(0.3, Math.sqrt(1 - y * y)), q = Math.sqrt(Math.max(0, 1 - y * y)), d = V(Math.cos(a) * q, y, Math.sin(a) * q), t = thick(d); if (l < 2 && r() > 0.62 + t) continue;
+      const f = lump(d) * (0.95 + r() * 0.15), v = V(d.x * R * f, 0.12 + d.y * (H - 0.12) * f, d.z * R * f), o = d.clone().add(V((r() - 0.5) * 1.1, 0.25 + r() * 0.3, (r() - 0.5) * 1.1)).normalize(), g = 0.74 + r() * 0.36, w = r(), bud = w < 0.13, old = w > 0.93, s = L3(l, 0.025, 0.036, 0.064) * (bud ? 0.42 + r() * 0.18 : 0.7 + r() * 0.55);
+      k.head(v, o, s, CELL.mum[(r() * 4) | 0], { col: old ? [g * 0.55, g * 0.45, g * 0.36] : bud ? [g * 0.8, g * 0.85, g * 0.6] : [g, g * (0.93 + 0.1 * r()), g], ao: (0.55 + 0.45 * Math.max(0, y)) * (0.8 + 0.2 * Math.min(1, f)), r: r(), flat: l > 0 });
+    }
     return k.build(0.4);
   },
   pansy(l) { // a strip of six bedding plants
