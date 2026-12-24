@@ -56,7 +56,7 @@ export function makeWardrobe(seed = 47) {
     if (cold < 0.15) acc |= ACC.scarf; if (cold < 0.15 && pat !== PAT.quilt) acc &= ~ACC.hood;
     if (!seated && act !== 'cheer') { const b = rnd(); if (b < (child ? 0.12 : 0.075)) acc |= ACC.backpack; /* the clear stadium bag stays off: its box went through the arms and its strap showed in pieces */ } if (acc & ACC.backpack) acc &= ~ACC.hood; if (rnd() < 0.55) acc |= ACC.pom;
     put(row, 0, r.c[0], 255); put(row, 1, r.c[1], fab * 16, 0.03); put(row, 2, wpick(jeans ? DENIM : CHINO), rnd() < 0.2 ? 0 : (jeans ? FAB.denim : rnd() < 0.12 ? FAB.cord : FAB.twill) * 16);
-    { const D = (t) => { const i = (row * COLS + t) * 4; return 0.21 * (data[i] / 255) ** 2 + 0.72 * (data[i + 1] / 255) ** 2 + 0.07 * (data[i + 2] / 255) ** 2; }; if (D(0) < 0.05 && D(2) < 0.05) put(row, 2, jeans ? '#5f7488' : '#8d7853', data[(row * COLS + 2) * 4 + 3]); } // black on black reads as a hole
+    { const D = (t) => { const i = (row * COLS + t) * 4; return 0.21 * (data[i] / 255) ** 2 + 0.72 * (data[i + 1] / 255) ** 2 + 0.07 * (data[i + 2] / 255) ** 2; }; if (D(0) < 0.05 && D(2) < 0.05) put(row, 2, jeans ? '#5f7488' : '#8d7853', data[(row * COLS + 2) * 4 + 3] || (jeans ? FAB.denim : FAB.twill) * 16); } // black on black reads as a hole
     const h = fan(); put(row, 3, any(h), rnd() * 255); put(row, 4, any(wpick([[WHITE, 5], [GREY, 4], [NAVY, 3], [BLACK, 2], [GOLD, 1]])), cut | (rnd() < 0.86 ? CUT.undersleeve : 0) | bulk << 3); put(row, 5, any(SHOES), (rnd() * 99 | 0) + 1);
     const q = fan(); put(row, 6, any(q), pat * 16 + 8, 0.03); put(row, 7, any(BAGS), acc); return row;
   }
