@@ -4,6 +4,7 @@ import { Pass } from 'postprocessing';
 import { fly } from './flight.mjs';
 import { SHOTS, LENS } from './shots.mjs';
 import { traffic } from './traffic.mjs';
+import { G } from '/src/materials.js';
 
 const N = window.__nd, V = new THREE.Vector3();
 const seeded = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -64,14 +65,15 @@ export async function start(opt) {
     shutter.blur.uniforms.A.value.copy(vp(F.at(Math.max(0, cur.t - half)))); shutter.blur.uniforms.B.value.copy(vp(F.at(cur.t + half))); real(dt);
   };
   function step(t, d, render) { // d: how far the world moves on
-    cur = { t, pose: F.at(t) }; N.drone.set(cur.pose.x, cur.pose.z, -cur.pose.y); N.droneRot.yaw = cur.pose.yaw; N.droneRot.pitch = cur.pose.pitch; draw = render; now += d * 1000; if (S.traffic) cars.update(t, V.set(cur.pose.x, cur.pose.z, -cur.pose.y));
+    cur = { t, pose: F.at(t) }; N.drone.set(cur.pose.x, cur.pose.z, -cur.pose.y); N.droneRot.yaw = cur.pose.yaw; N.droneRot.pitch = cur.pose.pitch; draw = render; now += d * 1000; if (cars && S.traffic) cars.update(t, V.set(cur.pose.x, cur.pose.z, -cur.pose.y));
     if (render) for (const p of shadows.pose) p.p.set(1e9, 0, 0); const R = Math.random; Math.random = seeded(((S.seed || 1) * 7919 + Math.round(t * 1000)) | 0); try { window.__step(); } finally { Math.random = R; }
   }
   async function open(name) { // set up for a shot and fly it once without drawing, waiting at each stop for whatever streams in
     S = SHOTS[name]; F = fly(S); f = -1; camera.fov = S.fov || LENS.fov; camera.updateProjectionMatrix(); if (!opt.fast) trees?.rings(...(S.trees || [40, 150]));
     csm.customSplitsCallback = S.cascades ? (n, a, far, out) => { for (const e of S.cascades) out.push(e / far); out.push(1); } : splits; shadows.key = '';
-    if (S.traffic && !cars) cars = await traffic(N, await (await fetch('/data/campus.json')).json()); if (cars) cars.root.visible = !!S.traffic;
+    if (S.traffic && !cars && !people.traffic) cars = /* until the game has its own */ await traffic(N, await (await fetch('/data/campus.json')).json()); if (cars) cars.root.visible = !!S.traffic;
     for (let k = 0; k <= 6; k++) { step(S.sec * k / 6, 0, false); await settle(); } step(0, 0, false);
+    const from = S.world ?? 12; while (G.time.value < from - 1e-6) step(0, Math.min(0.1, from - G.time.value), false); // the afternoon is already under way: smoke has risen, parties are walking
   }
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); }, meter = canvas(64, 36), [w, h] = opt.out, full = canvas(w, h); full.imageSmoothingQuality = 'high';
   const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2); let clocked = false;

@@ -21,7 +21,7 @@ export const SHOTS = {
     { t: 0, at: [424, -196, 10], look: [433, -380, 13] }, { t: 4, at: [426, -229, 9.5], look: [434, -380, 14] }, { t: 8, at: [428, -262, 11], look: [435, -380, 16] }] },
   lots: { sec: 8, traffic: true, seed: 79, trees: [46, 170], keys: [
     { t: 0, at: [578, -826, 8.5], look: [470, -668, 16] }, { t: 4, at: [556, -797, 8.5], look: [458, -660, 18] }, { t: 8, at: [531, -765, 12], look: [446, -655, 20] }] },
-  bowl: { sec: 14, traffic: true, seed: 97, trees: [40, 170], cascades: [160, 420], keys: [
+  bowl: { sec: 14, world: 48 /* a cheer runs round the stands at 54 s */, traffic: true, seed: 97, trees: [40, 170], cascades: [160, 420], keys: [
     { t: 0, at: [454, -790, 33], look: [438, -640, 34] }, { t: 3.5, at: [451, -775, 45], look: [437, -600, 28] },
     { t: 8.5, at: [446, -748, 69], look: [436, -520, 8] }, { t: 14, at: [441, -722, 94], look: [435, -490, 4] }] },
 };
