@@ -165,6 +165,6 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
       if (P.slow === 1 && L !== P.i && live.get(L)?.slow === 1) { const d = iP[L * 4 + 2] - behind[P.i] - iP[a + 2]; if (Math.abs(d) > 0.004 && Math.abs(d) < 3) { iP[a + 2] += Math.max(-0.08 * dt, Math.min(0.08 * dt, d)); P.moved = true; } }
     }
   }
-  const api = { out, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.data.byteLength, sheet: sheet.bytes }) };
+  const api = { out, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes }) };
   return api;
 }
