@@ -161,7 +161,7 @@ export const BRICK_GLSL = NOISE + `
         float near = 1.0 - smoothstep(0.40, 1.1, px); vec3 tint = uWlMean;
         if (px > 0.12) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
           float L = max(0.0, log2(px) + 1.2), s = exp2(floor(L)); vec2 q = m / vec2(0.30, 0.0903); float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
-          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35)) * (uWlV.x * 2.0 + 0.26); }
+          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35)) * (uWlV.x * 2.0 + 0.16) * 1.35; }
         if (near > 0.0) {
           float h = mH(id + 3.1), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
           vec3 c = h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb;
