@@ -8,7 +8,7 @@ export class AtmosphereEffect extends Effect {
   constructor(camera, sunDir, { density = 0.00045, falloff = 80, groundY = 0, lut = null, volume = null } = {}) {
     super('AtmosphereEffect', `
       uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform vec3 uSun; uniform float uFar;
-      uniform float uDensity; uniform float uFalloff; uniform vec3 uSunRad; uniform float uGround; uniform float uShafts; uniform float uBeams; uniform sampler2D uLut; uniform sampler2D uVol; uniform vec2 uVolRes;
+      uniform float uDensity; uniform float uFalloff; uniform vec3 uSunRad; uniform float uGround; uniform float uShafts; uniform float uBeams; uniform sampler2D uLut; uniform sampler2D uVol; uniform vec2 uVolRes; uniform vec4 uSunAt;
       void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
         float rawD = texture2D(depthBuffer, uv).r; // raw log depth (the passed depth is linearised for perspective buffers)
         float w = exp2(rawD * log2(uFar + 1.0)) - 1.0;
@@ -32,6 +32,11 @@ export class AtmosphereEffect extends Effect {
           for (int i = 0; i < 4; i++) { vec2 o = vec2(mod(float(i), 2.0), floor(float(i) * 0.5)); vec3 q = texture2D(uVol, (b + o + 0.5) / uVolRes).rgb;
             float a = mix(1.0 - f.x, f.x, o.x) * mix(1.0 - f.y, f.y, o.y), r = (a + 0.02) / (1.0 + 24.0 * abs(q.g - min(w, 60000.0)) / (min(w, 60000.0) + 0.5)); s += q.rb * r; k += r; }
           s /= k;
+          // the even glow round the sun is no shaft: what counts is where a line from the sun is brighter than its neighbours
+          if (uSunAt.w > 0.0 && uBeams > 0.0) { vec2 a = vec2(uSunAt.z, 1.0), e = (uv - uSunAt.xy) * a; float m = 0.0, mx = 0.02 * s.x, n = 0.02;
+            for (int i = 1; i <= 4; i++) { float q = 0.035 * float(i * i) * 0.7 + 0.03, co = cos(q), si = sin(q); for (int k = -1; k <= 1; k += 2) { float z = si * float(k); vec3 t = texture2D(uVol, uSunAt.xy + vec2(co * e.x - z * e.y, z * e.x + co * e.y) / a).rgb; m += t.b; float g = smoothstep(0.35, 0.8, t.g / max(min(w, 60000.0), 0.1)); mx += t.r * g; n += g; } }
+            s.x = 0.7 * s.x + 2.2 * max(s.x - mx / n, 0.0) * uSunAt.w;
+            s.y = (0.15 * s.y + 2.6 * max(s.y - m * 0.125, 0.0)) * (1.0 - exp(-min(w, 400.0) / 14.0)); }
           float gg = 0.64, hg = 0.0795775 * (1.0 - gg * gg) / pow(1.0 + gg * gg - 2.0 * gg * mu, 1.5);
           c = c * (1.0 - min(s.x, 0.8) * 0.5) + uSunRad * vec3(1.0, 0.9, 0.74) * (s.x * uShafts * (hg + 0.010) + s.y * uBeams);
         }
@@ -42,7 +47,7 @@ export class AtmosphereEffect extends Effect {
         ['uProjInv', new THREE.Uniform(new THREE.Matrix4())], ['uCamWorld', new THREE.Uniform(new THREE.Matrix4())], ['uCamPos', new THREE.Uniform(new THREE.Vector3())],
         ['uSun', new THREE.Uniform(sunDir.clone().normalize())], ['uFar', new THREE.Uniform(camera.far)], ['uDensity', new THREE.Uniform(density)], ['uFalloff', new THREE.Uniform(falloff)],
         ['uSunRad', new THREE.Uniform(new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity))], ['uGround', new THREE.Uniform(groundY)],
-        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))],
+        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())],
       ]),
     });
     this.cam = camera; this.volume = volume;
@@ -51,6 +56,6 @@ export class AtmosphereEffect extends Effect {
     const u = this.uniforms, c = this.cam;
     u.get('uProjInv').value.copy(c.projectionMatrixInverse); u.get('uCamWorld').value.copy(c.matrixWorld);
     u.get('uCamPos').value.setFromMatrixPosition(c.matrixWorld); u.get('uFar').value = c.far;
-    if (this.volume) u.get('uVolRes').value.set(this.volume.a.width, this.volume.a.height);
+    if (this.volume) { u.get('uVolRes').value.set(this.volume.a.width, this.volume.a.height); u.get('uSunAt').value.set(this.volume.sunUv.x, this.volume.sunUv.y, c.aspect, this.volume.sunOn); }
   }
 }

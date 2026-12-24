@@ -392,17 +392,27 @@ export function buildWorld(data, T, scene, env) {
 
   // ---------------- fences ----------------
   {
-    const f = new GeoBuilder();
+    const f = new GeoBuilder(), rw = new GeoBuilder(); // retaining walls are 0.35 m of cast stone with a coping, not a sheet
     for (const bar of data.barriers) {
       const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0;
       for (let i = 0; i + 1 < p.length; i++) {
         const L = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
         const g0 = TER.h(p[i][0], p[i][1]), g1 = TER.h(p[i + 1][0], p[i + 1][1]);
-        f.quad(W(p[i], g0 - 0.2), W(p[i + 1], g1 - 0.2), W(p[i + 1], g1 + hgt), W(p[i], g0 + hgt), [0, 0], [L / 2, 0], [L / 2, 1], [0, 1], bar.t === 'fence' ? [0.2, 0.22, 0.2] : [0.7, 0.68, 0.62]);
+        if (bar.t !== 'fence') {
+          const ux = (p[i + 1][0] - p[i][0]) / (L || 1), uy = (p[i + 1][1] - p[i][1]) / (L || 1), at = (q, o, s) => [q[0] - uy * o + ux * s, q[1] + ux * o + uy * s], body = [0.40, 0.385, 0.35], cap = [0.47, 0.455, 0.42];
+          for (const [w, y0, y1, col] of [[0.175, -0.4, hgt - 0.1, body], [0.215, hgt - 0.1, hgt, cap]]) {
+            const e = w * 0.4, A = at(p[i], w, -e), B = at(p[i + 1], w, e), C = at(p[i + 1], -w, e), D = at(p[i], -w, -e);
+            for (const [a, b, ga, gb2] of [[D, C, g0, g1], [B, A, g1, g0], [A, D, g0, g0], [C, B, g1, g1]]) rw.quad(W(a, ga + y0), W(b, gb2 + y0), W(b, gb2 + y1), W(a, ga + y1), [0, 0], [1, 0], [1, 1], [0, 1], col);
+            if (y1 === hgt) rw.quad(W(D, g0 + y1), W(C, g1 + y1), W(B, g1 + y1), W(A, g0 + y1), [0, 0], [1, 0], [1, 1], [0, 1], cap);
+          }
+          continue;
+        }
+        f.quad(W(p[i], g0 - 0.2), W(p[i + 1], g1 - 0.2), W(p[i + 1], g1 + hgt), W(p[i], g0 + hgt), [0, 0], [L / 2, 0], [L / 2, 1], [0, 1], bar.t === 'fence' ? [0.2, 0.22, 0.2] : [0.40, 0.36, 0.29]);
       }
     }
     const m = new THREE.Mesh(f.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, transparent: false }));
     m.castShadow = true; scene.add(m);
+    if (rw.count) { const r = new THREE.Mesh(rw.build(), limestone(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }))); r.castShadow = r.receiveShadow = true; scene.add(r); }
   }
 
   // ---------------- trees ----------------
