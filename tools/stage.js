@@ -38,6 +38,7 @@ if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own he
   if (q.has('trees')) { const { buildEzTrees } = await import('../src/eztrees.js'), { HEMLOCKS } = await import('../src/grotto/plan.js'), z = await buildEzTrees(HEMLOCKS.map(([x, y, h, sp]) => [x, y, h / 16, 1, sp]), scene, renderer, { dir: at('assets/tex/'), sunDir, data }); extras.live.push({ name: 'trees', update: (dt, cam) => z.update(dt, cam, camera) }); }
 }
 if (q.has('crowd')) window.__crowd = await (await import('./crowd_stage.js')).build({ scene, data, TER, renderer, sunDir, extras, camera, q }); // crowd=10000: that many people on the real walks and lawns
+if (q.has('cars')) window.__cars = await (await import('./cars/stage_cars.js')).build({ scene, TER, q });
 function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i)) - 0.02); g.computeVertexNormals(); ground.geometry.dispose(); ground.geometry = g; ground.visible = !q.has('noground');
