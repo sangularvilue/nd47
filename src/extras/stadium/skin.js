@@ -1,7 +1,7 @@
 // Finishes of the stadium's outer wall, on top of the campus walls (src/extras/walls.js): precast panels with deep joints, run-off under every ledge, brick whose
 // courses and dark headers stay readable from across the square.
 import { patch } from '../../materials.js';
-import { wallSkin } from '../walls.js';
+import { wallSkin, WALLS } from '../walls.js';
 
 const swap = (sh, list) => { let f = sh.fragmentShader; for (const [a, b] of list) { if (!f.includes(a)) console.warn('stadium skin: not found: ' + a.slice(0, 60)); f = f.replace(a, b); } sh.fragmentShader = f; };
 const WEATHER = 'diffuseColor.rgb = nbWeather(diffuseColor.rgb, vNbP, wn, gy);';
@@ -62,6 +62,10 @@ export function brick(mat, { tops, amount = 0.55, key, ...o }) {
   });
 }
 
+// The campus does not load the concrete tile, and a missing tile reads as the first one in the list, which is brick: joints all over the square and the rim.
+// Then the fine limestone grain does the work, laid twice across itself. With 'conc' among the tiles of loadWalls() this steps aside.
+export const plain = (mat) => (WALLS.at.conc != null ? mat : patch(mat, 'stNoConc', (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/#define LY_conc [\d.]+/, '#define LY_conc LY_lime'); swap(sh, [['vec2 q2 = m * 1.31 + 0.4;', 'vec2 q2 = m.yx * 1.31 + 0.4;'], ['vec3(q2, LY_lime), dx * 1.31, dy * 1.31).rgb', 'vec3(q2, LY_lime), dx.yx * 1.31, dy.yx * 1.31).rgb'], ['vec3(q2, LY_lime), dx * 1.31, dy * 1.31).xy - 0.5', 'vec3(q2, LY_lime), dx.yx * 1.31, dy.yx * 1.31).yx - 0.5']]); }));
+
 export function concrete(mat, { tops, amount = 0.7, key, ...o }) { // cast in place: the stand, its ribs and the rim
-  return patch(wallSkin(mat, { kind: 'conc', weather: true, key: 'st' + key, ...o }), 'stConc' + key + tops.length, (sh) => { runs(sh, tops, amount); swap(sh, [['mo * 0.68)', 'mo * 0.10)'], ONE, GREY, BELOW, ['      // rain, soot, damp, moss.', RUN(tops.length) + '      // rain, soot, damp, moss.'], [WEATHER, WEATHER + ' diffuseColor.rgb = stRun(diffuseColor.rgb, vNbP, wn, max(length(wlDx), length(wlDy)));']]); });
+  return patch(plain(wallSkin(mat, { kind: 'conc', weather: true, key: 'st' + key, ...o })), 'stConc' + key + tops.length, (sh) => { runs(sh, tops, amount); swap(sh, [['mo * 0.68)', 'mo * 0.10)'], ONE, GREY, BELOW, ['      // rain, soot, damp, moss.', RUN(tops.length) + '      // rain, soot, damp, moss.'], [WEATHER, WEATHER + ' diffuseColor.rgb = stRun(diffuseColor.rgb, vNbP, wn, max(length(wlDx), length(wlDy)));']]); });
 }

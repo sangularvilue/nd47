@@ -114,7 +114,7 @@ OpenStreetMap heights and assumed roofs.
 - **Stadium exterior** (`src/extras/stadium/wall.js`, `plaza.js`): the line and height of the outer wall, its brick blocks, the Rockne Gate, the upper
   concourse deck and the rim are measured from the 2017 USGS lidar. Openings, panels, ribs, trim and the square before the gate are proportioned by eye
   from photographs. The wall behind Corbett, Duncan and O'Neill is not modelled, because nothing shows it. Lettering is the plain gate names
-  only, raised capitals with outlines from Liberation Serif (SIL Open Font License 1.1, `letters.js`). Ironwork, mesh and lanterns have a fine version within 20 m
+  only, raised capitals with outlines from Liberation Serif (SIL Open Font License 1.1, `letters.js`). Ironwork, mesh and lanterns have a fine version within 12 m
   of each gate and a plain one beyond.
   Assumed: five openings at gates A, D and E (counted only at B), the name of gate E (left out), five bays on each north flank (one is photographed
   close up, its width fills the measured length five times), what stands on the upper concourse, lanterns, beams and banners
