@@ -86,6 +86,13 @@ const FRAG = `
   float fI(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
   ${GEN_FRAG}
   // skin colour by melanin: darker skin loses blue and green faster than red
+  float ageL(vec2 uv, float s) { /* depth of the lines at a point of the face */
+    float a = abs(uv.x - 0.5 + (fN(uv * 30.0 + s * 9.0) - 0.5) * 0.006), v = uv.y, l = 0.0, t = clamp((v - 0.350) / 0.062, 0.0, 1.0), d = (a - 0.026 - 0.030 * t) / 0.0042; l += 0.85 * exp(-d * d) * smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.7, 1.0, t));
+    t = clamp((v - 0.420) / 0.03, 0.0, 1.0); d = (a - 0.050 + 0.006 * t) / 0.0036; l += 0.45 * exp(-d * d) * smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.5, 1.0, t));
+    vec2 q = vec2(a - 0.084, v - 0.281); float r = length(q), w = atan(q.y, q.x), f = 0.0; for (int i = 0; i < 4; i++) { d = (w + 0.62 - 0.4 * float(i) - 0.1 * fract(s * 7.0 + float(i) * 0.37)) * r / 0.0016; f += exp(-d * d) * (0.6 + 0.4 * fract(s * 13.0 + float(i) * 0.61)); } l += 0.5 * f * smoothstep(0.012, 0.018, r) * (1.0 - smoothstep(0.022, 0.036, r));
+    q = vec2((a - 0.067) / 0.031, (v - 0.280) / 0.021); d = (length(q) - 1.35) / 0.13; l += 0.4 * exp(-d * d) * smoothstep(0.3, 0.8, q.y);
+    float y = (v - 0.200) / 0.011 + (fN(vec2(uv.x * 22.0 + s * 5.0, 3.0)) - 0.5) * 0.9, b = fract(y) - 0.5; l += 0.32 * exp(-b * b * 60.0) * step(0.0, y) * step(y, 3.0) * (1.0 - smoothstep(0.04, 0.075, a)) * (0.5 + 0.7 * fN(vec2(uv.x * 40.0, floor(y) * 7.0 + s * 20.0)));
+    return min(l, 1.0); }
   vec3 fSkin(vec3 c, float s) { float m = s < 0.0 ? s * 0.55 : s; vec3 us = fgOn ? fgSkin : uSkin; c.r *= pow(min(1.0, 2.0 * us.g / us.r), 0.8 - 0.55 * fgDk); return c * exp(-m * vec3(0.84, 1.10, 1.30)); }
   float fMel(float s) { return (fract(s * 13.7) - 0.5) * 0.30; } // a little lighter or darker; real variety comes from the faces themselves, painting one darker looked false
   float fMelA(float s) { if (fgOn) return 0.0; float m = fMel(s); return m > 0.0 ? m * smoothstep(0.05, 0.24, uSkin.g) : m; } // people who are dark already stay as they are
@@ -109,7 +116,13 @@ const HEAD = `
           #if !defined(CW_FAR) && !defined(FACE_LITE)
           if (!card && uDet > 0.5 && dist < 8.5 && f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0) { nearK = (1.0 - smoothstep(6.0, 8.5, dist)) * smoothstep(0.0, 0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y))); vec2 k = vec2(0.6, 0.35); vec3 dt = textureGrad(tFD, vec3(f, uDetL), du / k, dv / k).rgb; if (fgOn && fgW > 0.01) dt = mix(dt, textureGrad(tFD, vec3(f, floor(fgR[0].x * 255.0 + 0.5)), du / k, dv / k).rgb, fgW); cc *= exp2((dt.b * 255.0 - 128.0) / 128.0 * 3.0 * nearK); float age = fgOn ? fgR[4].x : smoothstep(0.55, 1.0, fract(seed * 29.3)) * min(1.0, uOld * 2.0); vec2 n2 = dt.xy * 2.0 - 1.0; { vec2 fr = (vCuv - vec2(0.5, 0.262)) / vec2(0.034, 0.04); n2 *= 1.0 - 0.8 * exp(-dot(fr, fr)); } /* no painted frown */ cwN = vec3(n2 * vec2(1.0, -1.0) * nearK * (1.35 + 0.2 * age), 1.0); crease = nearK * age * smoothstep(0.08, 0.35, length(n2)); }
           #endif
-          vec3 sk = fSkin(cc, mel) * tone; sk *= 1.0 - 0.08 * crease; { float thin = clamp(vFace.x * 1.4, 0.0, 1.0), no = exp(-dot(vCuv - vec2(0.5, 0.352), vCuv - vec2(0.5, 0.352)) * 1800.0), fo = smoothstep(0.24, 0.19, vCuv.y); sk *= mix(vec3(1.0), vec3(1.12, 0.80, 0.76), max(thin * 0.8, no * 0.45) * (1.0 - 0.6 * fgDk)); sk *= mix(vec3(1.0), vec3(1.0, 0.985, 0.90), fo * (1.0 - fgDk)); } // blood in ears and nose, a yellower forehead
+          vec3 sk = fSkin(cc, mel) * tone; sk *= 1.0 - 0.08 * crease;
+          #ifndef CW_FAR
+          if (!card && fgOn && fgR[4].x > 0.61 && dist < 7.0) { /* lines of age for women over 55 (men have theirs from the photos): folds beside nose and mouth, crow's feet, under the eyes, forehead */
+            float k = smoothstep(0.61, 0.95, fgR[4].x) * 0.6 + 0.4, e = 0.0012; k *= (1.0 - smoothstep(4.0, 7.0, dist)) * (1.0 - hm); float l0 = ageL(vCuv, seed); vec2 g = vec2(ageL(vCuv + vec2(e, 0.0), seed), ageL(vCuv + vec2(0.0, e), seed)) - l0;
+            sk *= 1.0 - vec3(0.36, 0.46, 0.48) * l0 * k; cwN.xy -= g * vec2(1.0, -1.0) * 2.2 * k; }
+          #endif
+          { float thin = clamp(vFace.x * 1.4, 0.0, 1.0), no = exp(-dot(vCuv - vec2(0.5, 0.352), vCuv - vec2(0.5, 0.352)) * 1800.0), fo = smoothstep(0.24, 0.19, vCuv.y); sk *= mix(vec3(1.0), vec3(1.12, 0.80, 0.76), max(thin * 0.8, no * 0.45) * (1.0 - 0.6 * fgDk)); sk *= mix(vec3(1.0), vec3(1.0, 0.985, 0.90), fo * (1.0 - fgDk)); } // blood in ears and nose, a yellower forehead
           { vec2 q = vCuv * vec2(1.0, 1.0); float bl = fN(q * 34.0 + seed * 40.0) - 0.5, fr = smoothstep(0.80, 1.0, fN(q * 390.0 + seed * 90.0)) * (fgOn ? fgR[3].w : smoothstep(0.70, 0.95, fract(seed * 17.9))) * smoothstep(0.17, 0.05, length((q - vec2(0.5, 0.345)) * vec2(0.8, 1.7))); float b2 = fN(q * 95.0 + seed * 13.0) - 0.5, yel = fN(q * 17.0 + seed * 71.0) - 0.5; sk *= 1.0 + (vec3(0.05, -0.09, -0.08) * (bl + 0.7 * b2) * 2.0 + vec3(0.0, 0.03, -0.12) * yel) * (1.0 - 0.5 * fgDk);
             vec2 a = vec2(abs(q.x - 0.5), q.y); float ue = smoothstep(1.0, 0.2, length((a - vec2(0.072, 0.322)) / vec2(0.036, 0.014))), fold = smoothstep(1.0, 0.1, length((a - vec2(0.047 + (a.y - 0.38) * 0.45, 0.380)) / vec2(0.016, 0.035))), chin = smoothstep(1.0, 0.0, length((a - vec2(0.0, 0.452)) / vec2(0.05, 0.03))), jaw = smoothstep(0.40, 0.46, a.y) * smoothstep(0.52, 0.48, a.y);
             sk *= mix(vec3(1.0), vec3(0.92, 0.85, 0.88), ue * 0.5) * mix(vec3(1.0), vec3(1.0, 0.86, 0.84), max(fold, chin * 0.8) * (1.0 - fgDk)) * mix(vec3(1.0), uSex < 0.5 ? vec3(0.88, 0.93, 0.98) : vec3(0.96, 0.96, 0.95), jaw);
