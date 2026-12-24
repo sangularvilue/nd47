@@ -54,13 +54,18 @@ export function prepareCorby(data) {
   if (l) Object.assign(l, { gq: true, hand: true, ax: TH, o: WING_RING.map((p) => toSite(...p)), rf: [], m: [box(WING.x0, WING.x1, WING.y0, WING.y1, 5), box(WING.bump[0], WING.bump[1], WING.y1, WING.bump[2], 5), box(WING.x1, WING.end, ...WING.neck, 5)], w: walls(WING_RING, 5, -1) });
   data.doors = data.doors.filter((d) => d[5] !== ID && d[5] !== LINK).concat(DOORS.map(([x, y, nx, ny], i) => [...toSite(x, y), ...dirSite(nx, ny), i ? 0 : 2, ID]));
   // trees of 2017 that the photographs of 2020 and 2022 no longer show; young ones that they do show, placed by eye
-  const gone = [[-96.5, -73.5], [-135.5, -77.5], [-129.5, -86.5], [-124.5, -37.5], toSite(-36.3, 0.7)]; data.trees = data.trees.filter((t) => !gone.some(([x, y]) => Math.hypot(t[0] - x, t[1] - y) < 0.7));
+  const gone = [[-96.5, -73.5], [-135.5, -77.5], [-129.5, -86.5], [-124.5, -37.5], toSite(-36.3, 0.7), [-168.5, -53.5], [-175.5, -56.5], [-160.5, -69.5]]; data.trees = data.trees.filter((t) => !gone.some(([x, y]) => Math.hypot(t[0] - x, t[1] - y) < 0.7));
   for (const t of data.trees) if (Math.hypot(t[0] + 164.5, t[1] + 43.5) < 0.6) t[4] = 'sycamore';                       // the old sycamore left of the drive
   for (const [x, y, h, sp] of [[-13.4, -6.6, 4.4, 'purpleleaf'], [14.8, -7.0, 4.6, 'purpleleaf'], [11.6, -5.4, 3.6, 'sapling'], [-7.6, -23, 7, 'honeylocust'], [6.4, -22.6, 7.4, 'honeylocust']]) data.trees.push([...toSite(x, y), h / 16, 0, sp]);
   for (const x of [-4.6, 1.1]) data.props.push({ k: 'bollard', x: toSite(x, -21.9)[0], y: toSite(x, -21.9)[1], a: 0 });
-  // the drive now ends at the garage door; the terrace wall is part of the hall
-  for (const r of data.roads) if (!r.f && Math.hypot(r.p[0][0] + 147.1, r.p[0][1] + 59.2) < 0.6) { r.p.unshift(toSite(-29.4, 7.0)); r.w = 5.6; }
-  data.barriers = data.barriers.filter((q) => !(Math.hypot(q.p[0][0] + 147.1, q.p[0][1] + 67.1) < 0.6));
+  // the drive now ends at the garage door and reaches the street south of the boulder's island; it is drained, so no puddles
+  const way = [toSite(-29.4, 7.0), [-156.5, -60.0], [-163.4, -61.3], [-170, -62.4], [-177.5, -61.6]];
+  for (const r of data.roads) if (!r.f && Math.hypot(r.p[0][0] + 147.1, r.p[0][1] + 59.2) < 0.6) { r.p.splice(0, 2, ...way); r.w = 5.6; }
+  (data.dry ||= []).push([[-29, 2], [-46, 0], [-70, -4], [-70, 12], [-46, 12], [-29, 11]].map((p) => toSite(...p)));
+  // garden walls west of the statue: outlines from the map, drawn by corby/site.js; the terrace wall is part of the hall
+  const mine = (q) => q.t === 'retaining_wall' && q.p.every((p) => p[0] < -146 && p[0] > -175 && p[1] < -60 && p[1] > -95), wide = (q) => Math.hypot(q.p[0][0] + 147.1, q.p[0][1] + 67.1) < 0.6;
+  b.garden = data.barriers.filter((q) => mine(q) && !wide(q)).map((q) => q.p.filter((p) => p[1] < -66.4)); // clear of the drive's verge
+  data.barriers = data.barriers.filter((q) => !mine(q) && !wide(q));
 }
 export const ground = (x, y) => TER.h(...toSite(x, y)) - ZERO; // height of the lawn over the first floor
 // height of the terrace beside its wall, and of the paved strip behind the wall (2.4 m wide): null elsewhere

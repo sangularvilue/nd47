@@ -45,10 +45,10 @@ export function buildPlaza({ lite }) {
     for (const s of [-1, 1]) pedestal(...at(a + s * w, R)); for (const s of [-0.45, 0.45]) bench(...at(a + s, R - 1.05), a + s + Math.PI);
   }
   // ---- pale concrete round a dark ring of brick on the axis of the square, saw cuts in it
-  const C = [435.2, -361], RI = 3.15, RO = 3.65, lift = 0.022, N = lite ? 32 : 64, inside = (x, y) => inPoly([x, y], EDGE);
+  const C = [435.2, -361], RI = 3.15, RO = 3.65, lift = 0.048, N = lite ? 32 : 64, inside = (x, y) => inPoly([x, y], EDGE);
   const at = (t, r, dh = 0) => { const x = C[0] + Math.cos(t) * r, y = C[1] + Math.sin(t) * r; return [x, g(x, y) + lift + dh, -y]; };
   { const hole = Array.from({ length: N }, (_, i) => new THREE.Vector2(C[0] + Math.cos(i / N * TAU) * RO, C[1] + Math.sin(i / N * TAU) * RO)), rim = EDGE.map((p) => new THREE.Vector2(...p)), all = [...rim, ...hole];
-    const lay = (a, b, c) => { const d = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)], m = Math.max(...d); if (m > 3) { const [p, q, o] = d[0] === m ? [a, b, c] : d[1] === m ? [b, c, a] : [c, a, b], h = p.clone().lerp(q, 0.5); lay(p, h, o); lay(h, q, o); return; } const Q = [a, b, c, c].map((p) => [p.x, g(p.x, p.y) + lift, -p.y]); conc.quad(...Q, up, 1, Q.flatMap((p) => [p[0], -p[2]])); conc.i.length -= 3; }; // follows the ground in pieces of three metres at most
+    const lay = (a, b, c) => { const d = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)], m = Math.max(...d); if (m > 1.5) { const [p, q, o] = d[0] === m ? [a, b, c] : d[1] === m ? [b, c, a] : [c, a, b], h = p.clone().lerp(q, 0.5); lay(p, h, o); lay(h, q, o); return; } const Q = [a, b, c, c].map((p) => [p.x, g(p.x, p.y) + lift, -p.y]); conc.quad(...Q, up, 1, Q.flatMap((p) => [p[0], -p[2]])); conc.i.length -= 3; }; // follows the ground in pieces of a metre and a half at most, or the campus ground shows through
     for (const t of THREE.ShapeUtils.triangulateShape(rim, [hole])) lay(...t.map((i) => all[i])); }
   const ring = (M, r0, r1, dh = 0, k = 1, n = N) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2, Q = [at(a, r0, dh), at(b, r0, dh), at(b, r1, dh), at(a, r1, dh)]; if (!inside(C[0] + Math.cos(m) * r1, C[1] + Math.sin(m) * r1)) continue; M.quad(...Q, up, k, M === band ? [a * r0, r0, b * r0, r0, b * r0, r1, a * r0, r1].map((v) => v / 1.6) : Q.flatMap((p) => [p[0], -p[2]])); } };
   ring(band, RI, RO, 0.002); for (const r of [4.55, 8.6]) ring(conc, r, r + 0.014, 0.003, 0.28, N * 2);
