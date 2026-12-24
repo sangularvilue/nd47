@@ -3,8 +3,10 @@
 // the walls, spots = [x, y, r] of single shrubs, bank(x, y) = true on a planted slope.
 import { makeBlocked } from './routes.js';
 
-export function makePlanted({ sheets = null, rings = [], spots = [], bank = null } = {}) {
-  const inRing = makeBlocked({ rings: rings.map((o) => ({ o, m: 1e-6 })), posts: spots.map(([x, y, r]) => ({ x, y, r })) }), rows = sheets?.rows || [];
+export function makePlanted({ sheets = null, shift = null, rings = [], spots = [], bank = null } = {}) {
+  const inRing = makeBlocked({ rings: rings.map((o) => ({ o, m: 1e-6 })), posts: spots.map(([x, y, r]) => ({ x, y, r })) });
+  // shift(x, y): how far the broad walk has pushed the bark at that place to the east (walks/front.js)
+  const rows = (sheets?.rows || []).map((r, j) => { if (!shift) return r; const o = []; for (let k = 0; k < r.length; k += 2) { const d = shift(sheets.x + (r[k] + r[k + 1]) / 2 * sheets.c, sheets.y + (j + 0.5) * sheets.c) / sheets.c; o.push(Math.floor(r[k] + d), Math.ceil(r[k + 1] + d)); } return o; });
   const sheet = (x, y) => { const r = rows[Math.floor((y - sheets.y) / sheets.c)]; if (!r) return false; const i = Math.floor((x - sheets.x) / sheets.c); for (let k = 0; k < r.length; k += 2) if (i >= r[k] && i < r[k + 1]) return true; return false; };
   const at = (x, y) => (rows.length > 0 && sheet(x, y)) || inRing(x, y) || !!bank?.(x, y), S = Math.SQRT1_2;
   return (x, y, m = 0) => at(x, y) || (m > 0 && (at(x + m, y) || at(x - m, y) || at(x, y + m) || at(x, y - m) || at(x + m * S, y + m * S) || at(x - m * S, y + m * S) || at(x + m * S, y - m * S) || at(x - m * S, y - m * S)));
