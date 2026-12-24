@@ -10,15 +10,16 @@ export const ACTS = {
   idle: ['idle_neutral_01', 'idle_neutral_02', 'idle_neutral_03', 'idle_neutral_05', 'idle_neutral_06', 'idle_look_around_01', 'idle_waiting_01', 'idle_waiting_02', 'idle_touch_face_01'], wait: ['idle_waiting_01', 'idle_waiting_02', 'idle_neutral_02', 'idle_neutral_05', 'idle_neutral_06', 'idle_look_around_01', 'idle_scratch_head_01', 'idle_neutral_01'],
   talk: ['gestic_talk_relaxed_01', 'gestic_talk_neutral_01', 'gestic_talk_neutral_02', 'gestic_talk_excited_01', 'gestic_talk_cool'], listen: ['gestic_listen_relaxed_01', 'gestic_listen_neutral_01', 'gestic_listen_neutral_01', 'gestic_laugh_low', 'idle_neutral_03', 'idle_neutral_06'], laugh: ['gestic_laugh_loud', 'gestic_laugh_low'],
   drink: ['drink_idle', 'drink_idle', 'drink_drinking'], phone: ['cell_phone_textmessage'], call: ['cell_phone_talk_01'], photo: ['take_picture'], wave: ['wave_01'],
-  cheer: ['cheer_01', 'cheer_02', 'cheer_03', 'cheer_04', 'cheer_05', 'claphands_01', 'claphands_02'], clap: ['claphands_01', 'claphands_02'], grill: ['grill'], serve: ['grill'], toss: ['toss'], bag: ['bag'], direct: ['direct'],
+  cheer: ['cheer_01', 'cheer_02', 'cheer_03', 'cheer_04', 'cheer_05', 'claphands_01', 'claphands_02'], clap: ['claphands_01', 'claphands_02'], eat: ['eat'], grill: ['grill'], serve: ['grill'], toss: ['toss'], bag: ['bag'], direct: ['direct'],
   // ---- seated: the seat is 0.43 m above the soles
-  sit: ['sit_chair_idle_neutral_01', 'sit_chair_idle_relaxed_01', 'sit_chair_idle_neutral_02', 'sit_chair_idle_look_around', 'sit_chair_idle_waiting_01'], sitTalk: ['sit_talk'], sitDrink: ['sit_drink'], sitText: ['sit_text'], sitClap: ['sit_clap'],
+  sit: ['sit_chair_idle_neutral_01', 'sit_chair_idle_relaxed_01', 'sit_chair_idle_neutral_02', 'sit_chair_idle_look_around', 'sit_chair_idle_waiting_01', 'sit_lean', 'sit_lean'], sitTalk: ['sit_talk'], sitDrink: ['sit_drink', 'sit_lean_drink'], sitEat: ['sit_eat'], sitText: ['sit_text'], sitClap: ['sit_clap'],
+  ground: ['sit_ground', 'sit_ground_back'], // on a blanket
 };
 export const NAMES = Object.keys(ACTS), SEAT = 0.43, isWalk = (a) => /^walk/.test(a), isSit = (a) => /^sit/.test(a);
-// right hand: 3 phone, 4 cup (tools/people/build.mjs), 10 cooler by its handle, 11 box before the chest, 12 tongs (held.js)
-export const PROP = { phone: 3, call: 3, photo: 3, walkText: 3, walkCall: 3, sitText: 3, drink: 4, sitDrink: 4, walkCarry: 10, walkBox: 11, grill: 12, serve: 12 };
+// right hand: 3 phone, 4 cup (tools/people/build.mjs), 10 cooler by its handle, 11 box before the chest, 12 tongs (held.js); left hand: 13 a plate
+export const PROP = { phone: 3, call: 3, photo: 3, walkText: 3, walkCall: 3, sitText: 3, drink: 4, sitDrink: 4, walkCarry: 10, walkBox: 11, grill: 12, serve: 12, eat: 13, sitEat: 13 };
 // pictures of the card sheet: 0 standing, 1 talking, 2 a hand up, 3 seated, 4 arms up, 5 clapping, 8 walking
-export const POSE = { ...Object.fromEntries(NAMES.map((n) => [n, isWalk(n) ? 8 : isSit(n) ? 3 : 0]).filter((e) => e[1])), talk: 1, laugh: 1, grill: 1, serve: 1, bag: 1, drink: 2, phone: 2, call: 2, photo: 2, wave: 4, toss: 2, direct: 4, cheer: 4, clap: 5 };
+export const POSE = { ...Object.fromEntries(NAMES.map((n) => [n, isWalk(n) ? 8 : isSit(n) ? 3 : 0]).filter((e) => e[1])), talk: 1, laugh: 1, grill: 1, serve: 1, bag: 1, ground: 3, eat: 2, drink: 2, phone: 2, call: 2, photo: 2, wave: 4, toss: 2, direct: 4, cheer: 4, clap: 5 };
 export const SYNC = new Set(['toss', 'bag']); // played at the captured pace from a given moment, because a ball flies in between
 // the clip of an act for this body: any, or for a walk one whose own speed is close to the speed asked for. u: 0..1
 export function clipFor(clips, act, speed, scale, u) {

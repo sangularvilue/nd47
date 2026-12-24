@@ -5,11 +5,18 @@ import { enhancePeople } from '../src/extras/faces.js';
 import { makeCrowd } from '../src/crowd.js';
 import { makeMasses, LEVELS } from '../src/crowd/masses.js';
 import { makeBlocked, buildCircuits, random } from '../src/crowd/routes.js';
+import { loadCars } from '../src/cars.js';
+import { buildPeople } from '../src/people.js';
 import { party } from '../src/crowd/party.js';
 import { finalize } from '../src/materials.js';
 export async function build({ scene, data, TER, renderer, sunDir, extras, camera, q }) {
   const real = window.fetch, abs = (p) => (typeof p === 'string' && p.startsWith('assets/') ? '../' + p : p); window.fetch = (p, o) => real(abs(p), o); THREE.DefaultLoadingManager.setURLModifier(abs);
   const kit = await loadKit(null, {}); await enhancePeople(kit, { sunDir, lite: false }); const N = +q.get('crowd') || 10000, quality = q.get('q') || 'ultra', rnd = random(11), S = [438, -509], Q = [423, -180];
+  if (q.has('real')) { // &real: the whole of src/people.js, with tailgates, lines to the gates and games, on bare ground
+    const gates = [['A', 50], ['N', 88], ['E', 138], ['D', 229], ['B', 312]].map(([k, a]) => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return [k, S[0] + c * 116, S[1] + s * 116, c, s]; });
+    const people = buildPeople(data, { waterPolys: [] }, { stadium: { x: S[0], y: S[1] } }, scene, kit, { masses: quality, total: N, density: 1, crowd: { lod: [11, 30, 85], cap: [16, 80] }, cars: q.has('nocars') ? [] : await loadCars(false), traffic: !q.has('nocars') }); people.finish({ renderer, sunDir, TER, colliders: people.set.colliders, gates }); finalize(scene, null);
+    extras.live.push({ name: 'crowd', update(dt, cam) { people.update(dt, cam); } }); return { people, masses: people.masses, crowd: people.crowd, kit, TER, uT: kit.uT };
+  }
   const water = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'), blocked = makeBlocked({ rings: [...data.buildings, ...water.map((w) => ({ ...w, m: 0.8 }))], posts: data.trees.map((t) => ({ x: t[0], y: t[1], r: 0.45 })) }), D = (x, y) => Math.min(Math.hypot(x - S[0], y - S[1]), Math.hypot(x - Q[0], y - Q[1]) + 60);
   const t0 = performance.now(), routes = buildCircuits(data, { blocked, height: (x, y) => TER.h(x, y) + 0.01, layers: [{ within: (x, y) => D(x, y) < 380 }, { within: (x, y) => D(x, y) < 900 }, { within: (x, y) => x > -1900 && x < 1100 && y > -1150 && y < 1000 }] }), t1 = performance.now();
   const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: N + 8, level: { ...LEVELS[quality], ...(q.has('reach') ? { reach: +q.get('reach') } : {}) } }); renderer.getContext().finish(); const t2 = performance.now(), share = [0.5, 0.35, 0.15];

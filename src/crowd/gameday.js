@@ -2,12 +2,12 @@
 // between them, company at the grills, attendants at the car parks, sitters on benches, whoever photographs the mural. No three.js here.
 import { inPoly, mulberry, centroid } from '../geo.js';
 const face = (x, y, tx, ty) => Math.atan2(tx - x, -(ty - y));
-const ACT = { grill: 'grill', serve: 'serve', eat: 'drink', drink: 'drink', talk: 'talk', listen: 'listen', cheer: 'cheer', toss: 'cheer', phone: 'phone', wait: 'wait', look: 'wait' };
+const ACT = { grill: 'grill', serve: 'serve', eat: 'eat', drink: 'drink', talk: 'talk', listen: 'listen', cheer: 'cheer', toss: 'cheer', phone: 'phone', wait: 'wait', look: 'wait', play: 'ground' };
 
 // the person at an anchor (tailgate/layout.js); bean bags: turned to the board at the other end, the two of a team in turn
 export function atAnchor(a, set, rng, games) {
   const u = rng(), P = { set: true, x: a.x, y: a.y, h: a.h, role: a.child ? 'child' : '', act: 'idle' };
-  if (a.kind === 'sit') { P.act = a.child || u < 0.4 ? 'sit' : a.act === 'drink' ? 'sitDrink' : u < 0.92 ? 'sitTalk' : 'sitText'; P.seat = a.up || 0.42; return P; }
+  if (a.kind === 'sit') { P.act = a.child || u < 0.3 ? 'sit' : u < 0.45 ? 'sitEat' : a.act === 'drink' ? 'sitDrink' : u < 0.92 ? 'sitTalk' : 'sitText'; P.seat = a.up || 0.42; return P; }
   P.act = u < 0.25 && (!ACT[a.act] || ACT[a.act] === 'wait') ? 'phone' : ACT[a.act] || 'idle'; if (a.act !== 'toss' || a.child) return P;
   const b = set.items.find((i) => { const d = Math.hypot(i.x - a.x, i.y - a.y); return i.t === 'board' && i.unit === a.unit && d > 4 && d < 12; }); if (!b) return P;
   P.h = face(a.x, a.y, b.x, b.y); P.act = 'bag'; P.sync = (games.filter((g) => g.to).length * 0.5) % 1; const v = rng() * 6.28, r = 0.12 + rng() * 0.5; games.push({ a: [a.x, a.y, P.h], to: [b.x + Math.cos(v) * r, b.y + Math.sin(v) * r], phase: P.sync }); return P;
@@ -23,6 +23,12 @@ export function gameDay({ data, set, people, cars, games, taken, free, clear, S,
   for (const u of units) { if (pairs >= most) break; for (let t = 0; t < 40; t++) {
     const an = r() * 6.28, d = 5 + r() * 9, L = 9 + r() * 5, x = u.x + Math.cos(an) * d, y = u.y + Math.sin(an) * d, g = r() * 6.28, dx = Math.cos(g) * L, dy = Math.sin(g) * L; let ok = clear(x, y, 1) && clear(x + dx, y + dy, 1); for (let s = 0; s <= L && ok; s += 1.2) ok = open(x + dx * s / L, y + dy * s / L, 1.45); if (!ok) continue;
     const phase = r(), h = face(0, 0, dx, dy); add(x, y, h, 'toss', { sync: phase }); add(x + dx, y + dy, h + Math.PI, 'toss', { sync: (phase + 0.5) % 1 }); games.push({ a: [x, y, h], b: [x + dx, y + dy, h + Math.PI], phase }); for (let s = 0; s <= L; s += 1.5) { taken.push([x + dx * s / L, y + dy * s / L, 1.3]); put(x + dx * s / L, y + dy * s / L); } pairs++; break; } }
+  // ---- on the blankets
+  for (const i of set.items) if (i.t === 'blanket') for (const v of [-0.38, 0.38]) if (r() < 0.7) { const c = Math.cos(i.a), s = Math.sin(i.a), x = i.x + c * v, y = i.y + s * v; if (people.some((P) => Math.hypot(P.x - x, P.y - y) < 0.6)) continue; add(x, y, i.a + (r() - 0.5) * 0.9 + (v > 0 ? -0.35 : 0.35), 'ground', { up: 0.02 }); put(x, y); }
+  // ---- next to a party somebody has backed in: tailgate down or hatch up (src/cars_open.js), and two sit on the edge
+  for (const u of set.units) { if (u.name === 'toilets' || u.lawn) continue; const zx = Math.sin(u.a), zy = -Math.cos(u.a), by = cars.filter((c) => !c[5] && Math.hypot(c[0] - u.x, c[1] - u.y) < u.size * 1.4 + 3.4 && Math.abs((c[0] - u.x) * zx + (c[1] - u.y) * zy) < 1.5); for (const c of by.slice(0, 2)) { if (r() > 0.6) continue;
+    const up = r() < 0.6; c[5] = up ? 'pickupOpen' : 'suvOpen'; if (Math.cos(c[2]) * zx + Math.sin(c[2]) * zy > 0) c[2] += Math.PI; const fx = Math.cos(c[2]), fy = Math.sin(c[2]), d = up ? 2.72 : 2.22, h = Math.atan2(-fx, fy); // the way they look: out over the edge
+    for (const v of r() < 0.65 ? [-0.36, 0.36] : [r() < 0.5 ? -0.3 : 0.3]) add(c[0] - fx * d + fy * v, c[1] - fy * d - fx * v, h + (r() - 0.5) * 0.3, ['sitDrink', 'sitTalk', 'sit', 'sitEat'][(r() * 4) | 0], { seat: up ? 0.80 : 0.79 }); put(c[0] - fx * 3.4, c[1] - fy * 3.4); } }
   // ---- nobody grills alone
   for (const a of set.anchors) { if (a.act !== 'grill' || !a.used || a.place) continue; const gx = a.x + Math.sin(a.h) * 0.5, gy = a.y - Math.cos(a.h) * 0.5; for (let n = (r() * 4) | 0; n > 0; n--) { const b = a.h + (r() < 0.5 ? -1 : 1) * (0.9 + r() * 1.5) + Math.PI, d = 1.15 + r() * 0.5, x = gx + Math.sin(b) * d, y = gy - Math.cos(b) * d; if (!open(x, y, 0.75)) continue; put(x, y); add(x, y, face(x, y, gx + (r() - 0.5) * 0.6, gy + (r() - 0.5) * 0.6), ['drink', 'listen', 'drink', 'talk', 'laugh'][(r() * 5) | 0]); } }
   // ---- an attendant where a road enters a car park near the stadium, turned to whoever drives in

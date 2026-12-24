@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { patch } from './materials.js';
+import { canOpen, openCar } from './cars_open.js';
 
 const DIR = 'assets/cars/';
 // [colour, weight, flake]: what stands in a Midwestern car park
@@ -43,8 +44,8 @@ function paint(mat, car, coat) {
         return c; }`)
       .replace('#include <map_fragment>', `
         vec4 tx = texture2D(map, vMapUv); float al = tx.a; crGlass = vKind > 0.5 && vKind < 1.5 ? 1.0 : 0.0; float plate = step(1.5, vKind); crPaint = (1.0 - crGlass) * (1.0 - plate) * smoothstep(0.80, 0.95, al); crMetal = (1.0 - crGlass) * (1.0 - plate) * (1.0 - smoothstep(0.5, 0.68, al)) * smoothstep(0.3, 0.45, al); crLamp = (1.0 - crGlass) * (1.0 - plate) * (1.0 - smoothstep(0.3, 0.42, al));
-        vec2 dp = vec2(vCarP.z * 2.3 + vLook.a * 91.0, vCarP.y * 2.6 + vCarP.x * 1.7); float splash = 1.0 - smoothstep(0.06, 0.62, vCarP.y - crN(dp) * 0.2);
-        crDirt = clamp(splash * 0.5 + crN(dp * 5.0) * 0.06 + 0.02, 0.0, 1.0) * vLook.a * (1.0 - plate) * (1.0 - crLamp * 0.6);
+        float brake = step(0.96, vLook.a), soil = brake > 0.5 ? 0.25 : vLook.a; vec2 dp = vec2(vCarP.z * 2.3 + soil * 91.0, vCarP.y * 2.6 + vCarP.x * 1.7); float splash = 1.0 - smoothstep(0.06, 0.62, vCarP.y - crN(dp) * 0.2);
+        crDirt = clamp(splash * 0.5 + crN(dp * 5.0) * 0.06 + 0.02, 0.0, 1.0) * soil * (1.0 - plate) * (1.0 - crLamp * 0.6);
         vec3 cc = mix(tx.rgb * mix(1.0, 1.5, crMetal), vLook.rgb * vLook.rgb * tx.r * 0.92, crPaint);
         if (crGlass > 0.5) cc = vec3(0.012);
         if (plate > 0.5) cc = crPlate(vMapUv);
@@ -61,7 +62,7 @@ function paint(mat, car, coat) {
           #endif
         }
         #endif`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (crGlass > 0.5) totalEmissiveRadiance += crCabin(vCarP, normalize(vCarV)) * 0.9 * (1.0 - crDirt * 0.6);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (crLamp > 0.1 && vLook.a > 0.96 && vCarP.z < -0.6) totalEmissiveRadiance += vec3(3.2, 0.07, 0.03) * crLamp * smoothstep(0.03, 0.12, tx.r - tx.b * 0.8); // braking: a full alpha is the signal\n if (crGlass > 0.5) totalEmissiveRadiance += crCabin(vCarP, normalize(vCarV)) * 0.9 * (1.0 - crDirt * 0.6);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = mix(material.specularColor, vec3(0.075), crGlass);');
     if (coat) sh.fragmentShader = sh.fragmentShader.replace('material.specularColor = mix(', 'material.clearcoat = max(crPaint * 0.6, crLamp) * (1.0 - crDirt * 0.8); material.clearcoatRoughness = 0.05 + crDirt * 0.4;\n material.specularColor = mix(');
   });
@@ -69,6 +70,7 @@ function paint(mat, car, coat) {
 
 // cars: [x, y, heading, r0, r1] with two random numbers for colour and shape; a kind and a colour of PAINT may follow
 export function buildCars(cars, scene, models, { lod = [24, 80], beyond = 350, cap = 60, shadowFar = true, coat = true } = {}) {
+  if (cars.some((c) => /Open$/.test(c[5]))) models = models.flatMap((m) => (m && canOpen(m.name) ? [m, openCar(m)] : [m]));
   const M = new Map(models.filter(Boolean).map((m) => [m.name, m])); if (!M.size) return { count: 0, update() {}, sizes: {} };
   const kinds = KINDS.filter((k) => M.has(k[0])), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
   const near = new Map(), jump = (r, k) => (r + k * 0.6180339) % 1; // no twins in neighbouring bays: neither the same model nor the same colour
@@ -79,7 +81,7 @@ export function buildCars(cars, scene, models, { lod = [24, 80], beyond = 350, c
   const all = cars.map(([x, y, h, r0, r1, kind, tone], i) => {
     const g = TER.h(x, y); n.set(TER.h(x - 1, y) - TER.h(x + 1, y), 2, TER.h(x, y + 1) - TER.h(x, y - 1)).normalize(); // sit on the slope
     q.setFromUnitVectors(up, n).multiply(qs.setFromAxisAngle(up, h + Math.PI / 2)); const m = new THREE.Matrix4().compose(p.set(x, g + 0.045, -y), q, one), [k, col] = choose(x, y, r0, r1, kind, tone); c.set(col[0]);
-    const f = 0.9 + ((i * 7919) % 97) / 97 * 0.2, dirt = ((i * 104729) % 101) / 101; return { x, y, k, m, look: [c.r * f, c.g * f, c.b * f].map((v) => Math.min(255, Math.round(Math.sqrt(v) * 255))).concat(Math.round((0.10 + dirt * dirt * dirt * 0.9) * 255)) };
+    const f = 0.9 + ((i * 7919) % 97) / 97 * 0.2, dirt = ((i * 104729) % 101) / 101; return { x, y, k, m, look: [c.r * f, c.g * f, c.b * f].map((v) => Math.min(255, Math.round(Math.sqrt(v) * 255))).concat(Math.round((0.10 + dirt * dirt * dirt * 0.8) * 255)) };
   });
   const sets = {};
   for (const [name, car] of M) {
@@ -93,10 +95,10 @@ export function buildCars(cars, scene, models, { lod = [24, 80], beyond = 350, c
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 v; void main() { v = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>\n}',
     fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying vec2 v; void main() {\n#include <logdepthbuf_fragment>\n vec2 e = smoothstep(vec2(1.0), vec2(0.62, 0.8), abs(v)); gl_FragColor = vec4(0.0, 0.0, 0.0, e.x * e.y * 0.78); }' }), Math.min(500, Math.max(1, all.length))); sh.frustumCulled = false; sh.renderOrder = 2; scene.add(sh);
   const last = new THREE.Vector3(1e9, 0, 0), m4 = new THREE.Matrix4(), big = {}; for (const [k, car] of M) big[k] = new THREE.Matrix4().makeTranslation(0, 0.012, (car.size[3] * 2 + car.size[2]) / 2).multiply(new THREE.Matrix4().makeScale(car.size[0] * 1.06, 1, car.size[2] * 1.02));
-  return { count: all.length, sizes: Object.fromEntries([...M].map(([k, v]) => [k, v.size])), all, update(cam) {
-    if (last.distanceToSquared(cam) < 6) return; last.copy(cam); let bn = 0;
+  return { count: all.length, sizes: Object.fromEntries([...M].map(([k, v]) => [k, v.size])), all, update(cam, moved) {
+    if (!moved && last.distanceToSquared(cam) < 6) return; last.copy(cam); let bn = 0;
     for (const k in sets) { const { list, L } = sets[k]; for (const b of L) b.n = 0;
-      for (const a of list) { const d = Math.hypot(a.x - cam.x, a.y + cam.z); let l = d < lod[0] ? 0 : d < lod[1] ? 1 : d < beyond || !L[3] ? 2 : 3; if (l === 0 && L[0].n >= L[0].size) l = 1; const b = L[l]; a.m.toArray(b.m.instanceMatrix.array, b.n * 16); b.look.array.set(a.look, b.n * 4); b.n++; if (d < 110 && bn < sh.instanceMatrix.count) sh.setMatrixAt(bn++, m4.multiplyMatrices(a.m, big[k])); }
+      for (const a of list) { const d = Math.hypot(a.x - cam.x, a.y + cam.z); let l = d < lod[0] ? 0 : d < lod[1] ? 1 : d < beyond || !L[3] ? 2 : 3; if (l === 0 && L[0].n >= L[0].size) l = 1; const b = L[l]; a.m.toArray(b.m.instanceMatrix.array, b.n * 16); b.look.array.set(a.look, b.n * 4); if (a.brake) b.look.array[b.n * 4 + 3] = 255; b.n++; if (d < 110 && bn < sh.instanceMatrix.count) sh.setMatrixAt(bn++, m4.multiplyMatrices(a.m, big[k])); }
       for (const b of L) { b.m.count = b.n; b.m.visible = b.n > 0; b.m.instanceMatrix.needsUpdate = b.look.needsUpdate = true; } }
     sh.count = bn; sh.instanceMatrix.needsUpdate = true;
   } };
