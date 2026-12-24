@@ -1,6 +1,7 @@
 """Rooftop plant: compact, flat-topped things the 2017 USGS lidar shows standing on the fitted flat roofs.
 
   python tools/roofs_units.py points.pkl data/campus.json assets/roofs/units.json
+(campus.json with the three student-centre blocks settled first, see settle() in src/extras/crossroads/table.js)
 points.pkl: {building index: array [x, y, height above b['g'], ...]} of non-ground returns, as used by tools/roof_features.py.
 Output per building id: [x, y, size along, size across, turn, roof height, height above roof].
 """
@@ -21,7 +22,7 @@ for i,q in B.items():
       if wj==wi or o[5]+o[7]<e+.4: continue
       ou=(-sn,cs) if o[4] else (cs,sn);oa=abs((x-o[0])*ou[0]+(y-o[1])*ou[1]);od=abs(-(x-o[0])*ou[1]+(y-o[1])*ou[0]);ok&=~((oa<o[2]+.8)&(od<o[3]+.8))
     if ok.sum()<60: continue
-    a,d,r=a[ok],d[ok],z[ok];r=r-np.median(r)   # roof plane = median return
+    a,d,Z=a[ok],d[ok],z[ok];r=Z-np.median(Z)   # roof plane = median return
     I=((a+hu)/cell).astype(int);J=((d+hv)/cell).astype(int);w,h=I.max()+1,J.max()+1
     hi=np.full((w,h),-9.);np.maximum.at(hi,(I,J),r);n=np.zeros((w,h));np.add.at(n,(I,J),1)
     up=(n>0)&(hi>.7)&(hi<6);up=ndimage.binary_closing(up,np.ones((2,2)));lab,k=ndimage.label(up,np.ones((3,3)))
@@ -32,8 +33,12 @@ for i,q in B.items():
       if min(sa,sd)<.9 or area>220 or max(sa,sd)/min(sa,sd)>9: continue
       box=(a>a0)&(a<a1)&(d>d0)&(d<d1);fill=(r[box]>.5).mean();spread=np.percentile(r[s],85)-np.percentile(r[s],35)
       if fill<.62 or spread>.75: continue    # ragged = foliage or an antenna
+      # it has to stand on the roof that is drawn: the returns round it lie at the fitted height, its top well above. Else it is another roof level, or a yard where the building came after the survey
+      ring=(a>a0-2)&(a<a1+2)&(d>d0-2)&(d<d1+2)&~((a>a0-.5)&(a<a1+.5)&(d>d0-.5)&(d<d1+.5));ht=np.percentile(Z[s],85)-e
+      if min(sa,sd)<1.5 and (hu-max(abs(a0),abs(a1))<1.3 and sa<sd or hv-max(abs(d0),abs(d1))<1.3 and sd<sa): continue   # a strip along the edge is the parapet
+      if ring.sum()<5 or abs(np.median(Z[ring])-e)>.8 or ht<.6: continue
       al,ac=(a0+a1)/2,(d0+d1)/2
-      rows.append([round(cx+u[0]*al+v[0]*ac,2),round(cy+u[1]*al+v[1]*ac,2),round(sa,2),round(sd,2),turn,round(e,2),round(float(top),2)])
+      rows.append([round(cx+u[0]*al+v[0]*ac,2),round(cy+u[1]*al+v[1]*ac,2),round(sa,2),round(sd,2),turn,round(e,2),round(float(ht),2)])
   if rows: out[b['id']]=rows
 # tidy: plain numbers, drop repeats and anything that is really an unmodelled storey
 fin={}
