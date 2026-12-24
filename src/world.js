@@ -403,7 +403,7 @@ export function buildWorld(data, T, scene, env) {
     }
     const m = new THREE.Mesh(f.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, transparent: false }));
     m.castShadow = true; scene.add(m);
-    if (rw.count) for (const [g, mat] of [[rw, wallSkin(new THREE.MeshStandardMaterial({ color: 0xffffff }), { kind: 'tooled', key: 'rw' })], [cap, limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), true)]]) { const o = new THREE.Mesh(g.build(), mat); if (g === rw) o.geometry.deleteAttribute('color'); o.castShadow = o.receiveShadow = true; scene.add(o); }
+    if (rw.count) for (const [g, mat] of [[rw, wallSkin(new THREE.MeshStandardMaterial({ color: 0xd2ccc2 }), { kind: 'tooled', key: 'rw' })], [cap, limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), true)]]) { const o = new THREE.Mesh(g.build(), mat); if (g === rw) o.geometry.deleteAttribute('color'); o.castShadow = o.receiveShadow = true; scene.add(o); }
   }
 
   // ---------------- trees ----------------
@@ -413,7 +413,7 @@ export function buildWorld(data, T, scene, env) {
 
 // Low wall of coursed limestone with a coping that throws the rain clear, mitred round the bends. rw: faces, uv in metres; cap: coping
 // Assumed: height, thickness and stone. The survey gives only the line of these walls.
-function retaining(rw, cap, p, hgt, t = 0.19, over = 0.05, ct = 0.11, col = [0.47, 0.432, 0.36]) {
+function retaining(rw, cap, p, hgt, t = 0.19, over = 0.05, ct = 0.11, col = [0.42, 0.388, 0.325]) {
   const n = p.length, dir = []; for (let i = 0; i + 1 < n; i++) { const x = p[i + 1][0] - p[i][0], y = p[i + 1][1] - p[i][1], l = Math.hypot(x, y) || 1; dir.push([x / l, y / l, l]); }
   const off = p.map((q, i) => { const a = dir[Math.max(0, i - 1)], b = dir[Math.min(n - 2, i)], x = -a[1] - b[1], y = a[0] + b[0], k = Math.min(1.6, 2 / Math.max(0.5, x * x + y * y)); return [x * k, y * k]; });
   const at = (i, o, e = 0) => { const d = i ? dir[n - 2] : dir[0]; return [p[i][0] + off[i][0] * o + d[0] * e, p[i][1] + off[i][1] * o + d[1] * e]; }, H = p.map((q) => TER.h(q[0], q[1]) + hgt); let u = 0;
