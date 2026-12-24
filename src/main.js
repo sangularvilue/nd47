@@ -5,7 +5,7 @@ import { installSoftShadows, cascadeOptions, SunShadows } from './shadows.js';
 import { Governor } from './governor.js';
 import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
-import { finalize, G } from './materials.js';
+import { finalize, installMaterial, G } from './materials.js';
 import { sunVector } from './sun.js';
 import { GI, loadGI, setOutdoorLight, localLight } from './gi.js';
 import { buildGrass } from './grass.js';
@@ -254,6 +254,7 @@ async function init() {
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
+  if (kit) kit.install = (m) => installMaterial(m, csm); // for people dressed later
   finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps }); perfT = T;
   const cards = people.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
   if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });

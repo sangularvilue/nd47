@@ -50,13 +50,13 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying vec2 v; void main() {\n#include <logdepthbuf_fragment>\n float d = 1.0 - smoothstep(0.0, 1.0, length(v)); gl_FragColor = vec4(0.0, 0.0, 0.0, d * d * 0.55); }' }), blobN); blob.frustumCulled = false; blob.renderOrder = 2; blob.count = 0; scene.add(blob);
 
   // ---- new clothes and bodies for the closest two levels (people2/near.js), as soon as they are loaded; made one at a time, nearest first
-  const looks = new Map(), queue = []; let made = 0, madeMs = 0, fails = 0;
+  const looks = new Map(), queue = []; let made = 0, madeMs = 0, fails = 0, sewn = 0;
   function look(P, l) { const N = kit.near; if (!N || l > 1) return null; const k = N.keyOf(P); if (!k) return null; const L = looks.get(k), b = L?.[l]; if (b) { b.used = made; return b; } if (b === undefined) queue.push([P, l, k]); return null; }
   function tailor(limit = 1) {
-    queue.sort((a, b) => a[0].d2 - b[0].d2); while (limit-- > 0 && queue.length) { const [P, l, k] = queue.shift(), L = looks.get(k) || []; looks.set(k, L); if (L[l] !== undefined) { limit++; continue; } const t = performance.now(); let N; try { N = kit.near.make(P, l); } catch (e) { L[l] = null; if (!fails++) console.warn('near person', k, e); continue; }
-      const size = 16, attr = (T, k) => { const a = new THREE.InstancedBufferAttribute(new T(size * 4), 4); a.setUsage(THREE.DynamicDrawUsage); if (k !== 'iLook') N.g.setAttribute(k, a); if (k !== 'iW') N.head.g.setAttribute(k, a); return a; };
+    queue.sort((a, b) => a[0].d2 - b[0].d2); while (limit-- > 0 && queue.length) { const [P, l, k] = queue.shift(), L = looks.get(k) || []; looks.set(k, L); if (L[l] !== undefined) { limit++; continue; } const t = performance.now(); let N; try { N = kit.near.make(P, l); if (!N) { L[l] = null; continue; } } catch (e) { L[l] = null; if (!fails++) console.warn('near person', k, e); continue; }
+      const size = 16, attr = (T, k) => { const a = new THREE.InstancedBufferAttribute(new T(size * 4), 4); a.setUsage(THREE.DynamicDrawUsage); N.g.setAttribute(k, a); if (k !== 'iW' && N.head) N.head.g.setAttribute(k, a); return a; };
       const b = { size, n: 0, look: k, used: made, iA: attr(Float32Array, 'iA'), iB: attr(Float32Array, 'iB'), iC: attr(Float32Array, 'iC'), iLook: attr(Uint8Array, 'iLook'), iW: attr(Float32Array, 'iW') }, mesh = (g, m, d) => { const o = new THREE.InstancedMesh(g, m, size); o.customDepthMaterial = d; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.count = 0; o.visible = false; o.matrixAutoUpdate = false; kit.near.install?.(m); return o; };
-      b.m = mesh(N.g, N.mat, N.depth); b.m2 = mesh(N.head.g, N.head.mat, N.head.depth); b.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); b.m2.instanceMatrix = b.m.instanceMatrix; b.m.userData.instances = {}; b.m2.userData.instances = {}; scene.add(b.m, b.m2); all.push(b); L[l] = b; made++; if (all.length > 260) { const o = all.filter((x) => x.m2 && !x.n && x !== b).sort((x, y) => x.used - y.used)[0]; if (o) { all.splice(all.indexOf(o), 1); const Q = looks.get(o.look); Q[Q.indexOf(o)] = undefined; scene.remove(o.m, o.m2); for (const m of [o.m, o.m2]) { m.geometry.dispose(); m.material.dispose(); m.customDepthMaterial.dispose(); } } } madeMs += performance.now() - t; T = 1e9; }
+      b.m = mesh(N.g, N.mat, N.depth); if (N.head) b.m2 = mesh(N.head.g, N.head.mat, N.head.depth); b.only = N.only; b.neu = true; b.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); b.m.userData.instances = {}; scene.add(b.m); if (b.m2) { b.m2.instanceMatrix = b.m.instanceMatrix; b.m2.userData.instances = {}; scene.add(b.m2); } all.push(b); L[l] = b; made++; if (all.length > 260) { const o = all.filter((x) => x.neu && !x.n && x !== b).sort((x, y) => x.used - y.used)[0]; if (o) { all.splice(all.indexOf(o), 1); const Q = looks.get(o.look); Q[Q.indexOf(o)] = undefined; for (const m of [o.m, o.m2]) { if (!m) continue; scene.remove(m); m.geometry.dispose(); m.material.dispose(); m.customDepthMaterial.dispose(); } } } madeMs += performance.now() - t; T = 1e9; }
     queue.length = 0;
   }
 
@@ -64,7 +64,11 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   const place = (P, neu) => m4.compose(p3.set(P.x, P.gy + (P.up || 0), -P.y), q.setFromAxisAngle(up, P.h), s3.set(P.s * (neu ? 1 + (P.wide - 1) * 0.2 : P.wide), P.s, P.s * (neu ? 1 + (P.wide - 1) * 0.2 : P.wide)));
   let T = 1e9, R2 = far * far; const near = [], vis = [], moving = [], fading = [];
   function put(P, l, fade, neu = null) {
-    const b = neu && neu.n < neu.size ? neu : sets.get(P.av)[l]; if (b.n >= b.size) return null; const i = b.n++; place(P, b.iW).toArray(b.m.instanceMatrix.array, i * 16);
+    if (neu?.only) { const s = put(P, l, fade), h = neu.n < neu.size ? fill(P, neu, fade) : null; if (s && h) s[0].iB.array[s[1] * 4] = 1.5; /* hair stays tucked in, the old hat is not drawn */ return s && Object.assign(s, { hat: h }); }
+    const b = neu && neu.n < neu.size ? neu : sets.get(P.av)[l]; return b.n >= b.size ? null : fill(P, b, fade);
+  }
+  function fill(P, b, fade) {
+    const i = b.n++; place(P, b.iW && !b.only).toArray(b.m.instanceMatrix.array, i * 16);
     let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone; if (P.gaze && b.iC) { a = b.iC.array; for (let j = 0; j < 4; j++) a[o + j] = P.gaze[j]; }
     a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) | (P.att || 0) << 4; if (b.iW) { b.iB.array[o] = 0; a = b.iW.array; a[o] = kit.near.drape(P); a[o + 1] = kit.near.rowOf(P); } return [b, i];
   }
@@ -89,18 +93,18 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     blob.count = bn; blob.instanceMatrix.needsUpdate = true;
   }
   function update(dt, cam, me) {
-    kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; if (queue.length) tailor(); masses?.step(dt, cam.x, -cam.z, me);
-    if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z, masses ? Math.max(0, cam.y - TER.h(cam.x, -cam.z) - 2) : 0); return; }
-    for (const P of moving) { if (P.retimed) { P.retimed = false; for (const s of [P.slot, P.slot2]) if (s) { const a = s[0].iA; a.array[s[1] * 4 + 2] = P.rate; a.array[s[1] * 4 + 3] = P.phase; a.needsUpdate = true; } } if (P.lod < 3) P.gy = P.z ?? TER.h(P.x, P.y); for (const s of [P.slot, P.slot2]) if (s) { place(P, s[0].iW); m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
-    for (let i = fading.length; i--;) { const P = fading[i]; P.fade = Math.min(1, P.fade + dt / 0.3); if (P.slot) { P.slot[0].iB.array[P.slot[1] * 4 + 2] = Math.max(0.001, P.fade); P.slot[0].dirtyB = true; } if (P.slot2) { P.slot2[0].iB.array[P.slot2[1] * 4 + 2] = -Math.max(0.001, P.fade); P.slot2[0].dirtyB = true; } if (P.fade >= 1) fading.splice(i, 1); }
+    kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; if (queue.length && ((sewn += dt) > 0.12 || kit.near.all)) { sewn = 0; tailor(kit.near.all ? 200 : 1); } masses?.step(dt, cam.x, -cam.z, me);
+    const jump = Math.hypot(cam.x - ox, cam.z + oy) > 12; if (T > 0.25 || jump) { const go = () => { T = 0; rebuild(cam.x, -cam.z, masses ? Math.max(0, cam.y - TER.h(cam.x, -cam.z) - 2) : 0); }; go(); if (jump && queue.length) { tailor(kit.near.all ? 200 : 4); ox = 1e9; go(); } return; } // after a cut the nearest are dressed at once
+    for (const P of moving) { if (P.retimed) { P.retimed = false; for (const s of [P.slot, P.slot?.hat, P.slot2, P.slot2?.hat]) if (s) { const a = s[0].iA; a.array[s[1] * 4 + 2] = P.rate; a.array[s[1] * 4 + 3] = P.phase; a.needsUpdate = true; } } if (P.lod < 3) P.gy = P.z ?? TER.h(P.x, P.y); for (const s of [P.slot, P.slot?.hat, P.slot2, P.slot2?.hat]) if (s) { place(P, s[0].iW && !s[0].only); m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
+    for (let i = fading.length; i--;) { const P = fading[i]; P.fade = Math.min(1, P.fade + dt / 0.3); for (const [q, k] of [[P.slot, 1], [P.slot2, -1]]) for (const s of [q, q?.hat]) if (s) { s[0].iB.array[s[1] * 4 + 2] = k * Math.max(0.001, P.fade); s[0].dirtyB = true; } if (P.fade >= 1) fading.splice(i, 1); }
     for (const b of all) { if (b.dirty) { b.dirty = false; b.m.instanceMatrix.needsUpdate = true; } if (b.dirtyB) { b.dirtyB = false; b.iB.needsUpdate = true; } }
   }
   // speed of somebody the engine walks (0 = standing): changes clip or pace without a jump in the stride
   function gait(P, v) {
     const c = P.av.anim.clips, C = v ? P.clip : (P.stand ||= c[ACTS.idle[P.phase & 1]] || P.clip), t = kit.uT.value, f = (((t * P.rate + P.phase) / P.frames) % 1 + 1) % 1;
     P.rate = C.fps * (v && C.speed ? v / (C.speed * P.s) : 1); P.row = C.row; P.frames = C.frames; P.phase = (((f * C.frames - t * P.rate) % C.frames) + C.frames) % C.frames;
-    for (const s of [P.slot, P.slot2]) if (s && P.lod >= 0) { const a = s[0].iA, o = s[1] * 4; a.array[o] = P.row; a.array[o + 1] = P.frames; a.array[o + 2] = P.rate; a.array[o + 3] = P.phase; a.needsUpdate = true; }
+    for (const s of [P.slot, P.slot?.hat, P.slot2, P.slot2?.hat]) if (s && P.lod >= 0) { const a = s[0].iA, o = s[1] * 4; a.array[o] = P.row; a.array[o + 1] = P.frames; a.array[o + 2] = P.rate; a.array[o + 3] = P.phase; a.needsUpdate = true; }
   }
   const counts = () => { const c = [0, 0, 0, 0]; for (const L of sets.values()) L.forEach((b, i) => { c[i] += b.n; }); return c; };
-  return { update, gait, tailor, looks: () => ({ made, ms: Math.round(madeMs), fails, shown: all.filter((b) => b.m2 && b.n).length, people: all.reduce((n, b) => n + (b.m2 ? b.n : 0), 0) }), counts, draws: () => all.filter((b) => b.n).length };
+  return { update, gait, tailor, looks: () => ({ made, ms: Math.round(madeMs), fails, shown: all.filter((b) => b.neu && b.n).length, people: all.reduce((n, b) => n + (b.neu ? b.n : 0), 0) }), counts, draws: () => all.filter((b) => b.n).length };
 }

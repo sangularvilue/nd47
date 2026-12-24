@@ -91,6 +91,8 @@ export const PAIR = [19, -77];
 export const KEEP = SPOTS;
 async function campus(ctx) {
   const { kit, scene, TER } = ctx; if (!kit?.faces || ctx.lite || ctx.quality === 'low') return null;
+  const still = ctx.film || navigator.webdriver, sewing = makeNear(kit, ctx.sunDir).then((N) => { N.install = (m) => kit.install?.(m); N.all = still; kit.near = N; }).catch((e) => console.warn('people2: wardrobe', e)); // comes in after the start
+  if (still) await sewing; // films and stills: everybody dressed in the first picture
   const S = shared(ctx.sunDir), spot = new URLSearchParams(location.search).get('people2')?.split(',').map(Number), bodies = Object.fromEntries(await Promise.all(['man', 'woman'].map(async (n) => [n, await loadPerson(n, S)]))), all = []; let row = null;
   const add = (p, x, y, h) => { const A = kit.avatars[p.head]; if (!A?.face) return console.warn('people2: no head', p.head); const face = p.seed != null && kit.gen ? kit.gen.pick(p.head, p.seed) : 0; all.push(makePerson(bodies[A.sex === 'f' ? 'woman' : 'man'], A, { ...p, face, look: face ? kit.gen.look(face) : null, x, y, z: TER.h(x, y), h }, scene)); };
   for (const g of GROUPS) for (const p of g.people) add(p, ...p.at, Math.atan2(p.look[0] - p.at[0], -(p.look[1] - p.at[1])));

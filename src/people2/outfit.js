@@ -1,7 +1,7 @@
 // Who wears what. An outfit is a small object, or the same thing as a code of about ten characters; its colours follow from the code alone,
 // so the low-detail crowd and the full figures agree. No logos, no team marks: plain numerals and the words of extras/clothing/outfits.js only.
 export const PALROWS = 512;
-const FAB = { sweat: 0, fleece: 1, knit: 2, denim: 3, twill: 4, nylon: 5, leather: 6, wool: 7, cord: 8 }, PAT = { plain: 0, plaid: 1, stripes: 2, heather: 3, herringbone: 4, number: 5, word: 6, sleeves: 7, yoke: 8, breton: 9, houndstooth: 10 };
+export const FAB = { sweat: 0, fleece: 1, knit: 2, denim: 3, twill: 4, nylon: 5, leather: 6, wool: 7, cord: 8 }, PAT = { plain: 0, plaid: 1, stripes: 2, heather: 3, herringbone: 4, number: 5, word: 6, sleeves: 7, yoke: 8, breton: 9, houndstooth: 10 };
 export const SETS = { sex: ['man', 'woman'], build: ['', 'slim', 'heavy', 'older'], bottom: ['jeans', 'slim', 'leggings'], skirt: ['', 'skirt'], top: ['tee', 'flannel', 'sweater', 'qzip', 'hoodie'], outer: ['', 'bomber', 'fleece', 'puffer', 'coat', 'overshirt', 'jersey', 'vest'], shoes: [0, 1, 2, 3, 4, 5, 6], hat: ['', 'cap', 'beanie', 'pom'], scarf: ['', 'scarf'], bag: ['', 'pack', 'clear'], hair: Array.from({ length: 16 }, (_, i) => i) };
 const KEYS = Object.keys(SETS), SPAN = KEYS.reduce((n, k) => n * SETS[k].length, 1);
 export function encode(o) { let n = 0; for (const k of KEYS) n = n * SETS[k].length + Math.max(0, SETS[k].indexOf(o[k] ?? SETS[k][0])); return n.toString(36) + '-' + (o.seed & 0xffff).toString(36); }
