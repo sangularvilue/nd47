@@ -19,7 +19,7 @@ function glassMaterial() {
     glassUniforms(sh); sh.uniforms.uCell = { value: new THREE.Vector3(4.3, 4.1, 7) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPane; varying vec4 vPane; varying vec3 vXn;' + VARY).replace('#include <fog_vertex>', VMAIN + ' vPane = aPane; vXn = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPane; varying vec3 vXn; uniform vec3 uCell;' + VARY + GLASS_GLSL + ROOM_GLSL)
-      .replace('#include <map_fragment>', `vec3 gV = normalize(vXp - cameraPosition), gW = normalize(vXn), roomCol; vec4 cover; float px = max(fwidth(vPane.x), fwidth(vPane.y)), fine = 1.0 - smoothstep(0.03, 0.12, px), far = smoothstep(0.6, 3.0, px), sd = floor(abs(gW.x) > 0.5 ? 31.0 + gW.x * 7.0 : 57.0 + gW.z * 7.0);
+      .replace('#include <map_fragment>', `vec3 gV = normalize(vXp - cameraPosition), gW = normalize(vXn), roomCol; vec4 cover; float px = max(fwidth(vPane.x), fwidth(vPane.y)), fine = 1.0 - smoothstep(0.03, 0.12, px), far = smoothstep(0.04, 0.35, px), sd = floor(abs(gW.x) > 0.5 ? 31.0 + gW.x * 7.0 : 57.0 + gW.z * 7.0);
         roomLook(vXu, gV, gW, sd, vec4(0.0, 0.05, 1.0, 0.95), fine, roomCol, cover); vec2 pid = vXu * uCell.xy - vPane.xy; float p1 = mN(pid * vec2(3.1, 1.7) + sd), p2 = mN(pid * vec2(2.3, 2.9) + sd + 40.0), p3 = mN(pid * vec2(0.23, 0.31) + sd + 80.0);   // dice of this pane, and of its part of the house
         cover *= vec4(vec3(0.55), 0.75); roomCol *= 0.45 + 1.3 * p2; if (p1 > 0.70) { float drop = 0.12 + 2.0 * (p1 - 0.70), b = smoothstep(-0.02, 0.02, vPane.y / min(vPane.w, 9.0) - 1.0 + drop) * 0.92; vec3 cl = mix(vec3(0.215, 0.205, 0.180), vec3(0.150, 0.146, 0.138), p2); cover = mix(cover, vec4(cl, 1.0), b); }   // its own blind
         roomCol = mix(roomCol, vec3(0.045) * (0.4 + 1.4 * p2), far); cover = mix(cover, vec4(0.18, 0.175, 0.16, 0.3), far);
@@ -27,9 +27,9 @@ function glassMaterial() {
         float t = min(e - 0.045, rail - 0.03), fr = clamp(0.5 - t / max(px, 1e-4), 0.0, 1.0) * min(1.0, 0.07 / max(px, 1e-4)); if (px < 0.05) fr = clamp(0.5 - t / max(px, 1e-4), 0.0, 1.0);
         diffuseColor.rgb = mix(cover.rgb * cover.a, vec3(0.045, 0.04, 0.036), fr);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.06, 0.5, fr);')
-      .replace('#include <normal_fragment_maps>', 'vec2 pn = floor(vPane.zw * 7.0 + vXu * 0.5); vec3 paneN = paneNormal(vXp, gW, vec2(mH(pn), mH(pn + 5.3)) * 1.4 - 0.7 + (vec2(p1, p2) - 0.5) * 9.0, 0.7); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);')
+      .replace('#include <normal_fragment_maps>', 'vec2 pn = floor(vPane.zw * 7.0 + vXu * 0.5); vec3 paneN = paneNormal(vXp, gW, vec2(mH(pn), mH(pn + 5.3)) * 1.4 - 0.7 + (vec2(p1, p2) - 0.5) * mix(9.0, 2.5, far), 0.7); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);')
       // the coating greys the sky, no two panes alike
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n vec4 gl = glassLook(gV, paneN); gl.a = min(1.0, gl.a * 0.92 + 0.08); gl.rgb = mix(gl.rgb, vec3(dot(gl.rgb, vec3(0.30, 0.55, 0.15))) * vec3(1.02, 1.0, 0.93), 0.45) * mix(0.55, 1.15, smoothstep(0.25, 0.75, p1 * 0.5 + p3 * 0.5)); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - fr);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n vec4 gl = glassLook(gV, paneN); gl.a = min(1.0, gl.a * 0.92 + 0.08); gl.rgb = mix(gl.rgb, vec3(dot(gl.rgb, vec3(0.30, 0.55, 0.15))) * vec3(1.02, 1.0, 0.93), 0.45) * mix(mix(0.55, 0.75, far), mix(1.15, 0.95, far), smoothstep(0.25, 0.75, p1 * 0.5 + p3 * 0.5)); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - fr);');
   });
 }
 // Years of rain on the brick, to be read from 10 to 80 m: lots of brick laid course by course, soot below the coping, long streaks, storey-high patches of tone.
