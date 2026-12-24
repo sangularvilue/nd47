@@ -7,7 +7,7 @@ P={
  'man':dict(id=45,sc=.75,hs=1.03,body=dict(gender=1.,age=.62,muscle=.50,weight=.62,height=.535,prop=.6),expr=dict(mouthSmile_L=.30,mouthSmile_R=.42,cheekSquint_L=.35,cheekSquint_R=.35,eyeSquint_L=.22,eyeSquint_R=.16,eyeBlink_L=.17,eyeBlink_R=.14,browDown_L=.16,browDown_R=.10),iris=[.075,.095,.105],lash=.75),
  'woman':dict(id=113,sc=.62,fem=1.,hs=1.01,body=dict(gender=0.,age=.5,muscle=.45,weight=.48,height=.58,prop=.7),expr=dict(mouthSmile_L=.56,mouthSmile_R=.44,mouthDimple_L=.2,mouthDimple_R=.2,cheekSquint_L=.30,cheekSquint_R=.30,eyeSquint_L=.18,eyeSquint_R=.22,eyeBlink_L=.17,eyeBlink_R=.20,browOuterUp_L=.14,browOuterUp_R=.08),iris=[.075,.042,.020],lash=1.05),
 }
-for _n in ('slim','heavy','older'): P['man_'+_n]=P['man']; P['woman_'+_n]=P['woman'] # more builds; the face comes from a campus head
+for _n in ('slim','heavy','older','hero'): P['man_'+_n]=P['man']; P['woman_'+_n]=P['woman'] # more builds; the face comes from a campus head
 OUT=os.environ['OUT'].rstrip('/')+'/'
 def tri_uvsplit(V,F,T,vt,cols): # split vertices at uv seams; F,T triangles
     key=F.astype(np.int64)*1000003+T; k,i,inv=np.unique(key.ravel(),return_index=True,return_inverse=True); vi=F.ravel()[i]; ti=T.ravel()[i]; return vi,vt[ti],inv.reshape(-1,3)
