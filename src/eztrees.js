@@ -21,8 +21,8 @@ const RAMP = {
   sycamore: ['#62703a', '#7c7a3c', '#907c40', '#967440', '#865f3a'],
   locust: ['#6e7c3a', '#8f843a', '#a78638', '#b08336', '#a47536'],
   birch: ['#667a36', '#88803a', '#a5863a', '#ae843a', '#a07338'],
-  pine: ['#374a30', '#3f5337', '#4a5d3f'], spruce: ['#293d29', '#304630', '#394f38'], hemlock: ['#2b3e30', '#334a38', '#415c48'], blue: ['#324441', '#3d4f4d', '#516562'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
-  copper: ['#84583a', '#966840', '#a67846', '#ad8650'], weep: ['#293e2d', '#324a31', '#3e583a'], dark: ['#26392f', '#2e4231', '#3b5138'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
+  pine: ['#374a28', '#3f532e', '#4a5d35'], spruce: ['#293d24', '#30462a', '#394f31'], hemlock: ['#27382a', '#2e4331', '#3a533f'], blue: ['#324441', '#3d4f4d', '#516562'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
+  copper: ['#84583a', '#966840', '#a67846', '#ad8650'], weep: ['#273b24', '#2f4727', '#3b542e'], dark: ['#283926', '#304227', '#3e512d'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
 // named species from the God Quad list -> [shape, ramp, how far turned, spread, leaf size]
@@ -92,13 +92,13 @@ const CROWN = `
   float crownPath(vec3 p, vec3 c, vec3 r) { vec3 q = (p - c) / r, d = uSun / r; float a = dot(d, d), b = dot(q, d), k = dot(q, q) - 1.0; return clamp((-b + sqrt(max(b * b - a * min(k, 0.0), 0.0))) / a, 0.0, 60.0); }`;
 // Light on a leaf: the lit side is a soft diffuse surface, the other side glows with what comes through, most of all looking into the sun.
 export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
-  vec3 gLeafN, gTrans; float gAtt;
+  vec3 gLeafN, gTrans; float gAtt;      // also used by ambient.js: no uniforms of the trees in here
   void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
     float nl = dot( geometryNormal, directLight.direction ), cl = dot( gLeafN, directLight.direction ), into = pow( saturate( - dot( geometryViewDir, directLight.direction ) ), 5.0 );
     vec3 li = directLight.color * gAtt;
     float front = 0.55 * saturate( nl * 0.65 + 0.35 ) + 0.6 * saturate( cl ), back = 0.3 * saturate( 0.6 - nl * 0.4 ) + 0.75 * saturate( - cl );
     reflectedLight.directSpecular += li * saturate( cl ) * min( BRDF_GGX( directLight.direction, geometryViewDir, normalize( geometryNormal * 0.6 + gLeafN ), material ), vec3( 0.12 ) ) * min( 1.0, 2.2 * ( 1.0 - material.roughness ) );
-    reflectedLight.directDiffuse += li * RECIPROCAL_PI * ( material.diffuseColor * ( front + ( uThin < 0.5 ? 0.42 + 0.7 * saturate( - cl ) : 0.0 ) ) + gTrans * back * ( 1.0 + 1.6 * into ) );
+    reflectedLight.directDiffuse += li * RECIPROCAL_PI * ( material.diffuseColor * front + gTrans * back * ( 1.0 + 1.6 * into ) );
   }
   #undef RE_Direct
   #define RE_Direct RE_Direct_Leaf
@@ -186,7 +186,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uTop = { value: V.top };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' };
-  patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : ''), (sh) => {
+  patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : ''), (sh) => {
     share(sh, { uCrown, uTop, uNor: { value: spray.nor }, uThin: { value: V.con ? 0.05 : 1 } });            // needles let hardly any light through
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar;`)
       .replace('#include <begin_vertex>', leafBegin(mid, shrub))
@@ -197,7 +197,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
           vCr = vec4(own, smoothstep(aInst.x - 2.0, aInst.x + 2.5, wp.y - iP.y), aV.y, mix(1.0, own, kd));
           #ifdef BAKED
             vec3 sl = uSun * mat3(instanceMatrix); vec2 sq = sl.xz * sl.xz / max(dot(sl.xz, sl.xz), 1e-6); float thru = (sl.x > 0.0 ? aS.x : aS.z) * sq.x + (sl.z > 0.0 ? aS.y : aS.w) * sq.y;
-            thru = pow(thru, 1.35); vCr.x = thru; vCr.w = thru; kd = 1.0; vTint = aCol2; vMix = aV.x + 0.35 * (thru - 0.4); vSd = aV.z;             // the crown's own shade is all in the baked value; the shadow map only adds buildings and neighbours
+            ${V.needle ? '/* needles: the plain crown shade and the shadow map, else whole conifers glow */' : 'thru = pow(thru, 1.35); vCr.x = thru; vCr.w = thru; kd = 1.0;'} vTint = aCol2; vMix = aV.x + 0.35 * (thru - 0.4); vSd = aV.z;             // the crown's own shade is all in the baked value; the shadow map only adds buildings and neighbours
           #endif
           #if defined(USE_SHADOWMAP)
             worldPosition.xyz += uSun * mix(${shrub ? '0.05' : '0.35'}, path + 1.0, kd);
@@ -235,7 +235,7 @@ ${BAKED_MAP}
       .replace('#include <normal_fragment_begin>', `
         #ifdef BAKED
         float faceDirection = 1.0; gLeafN = normalize(mix(bakedN, normalize(vNormal) + eyeV * 0.2, 0.45 * smoothstep(22.0, 95.0, vViewPosition.z)));
-        vec3 normal = normalize(normalize(vNormal) * 0.7 + gLeafN), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = uThin < 0.5 ? mix( 0.38, 1.0, vCr.w ) : vCr.w;      // needles hand sunlight on too, but only where the shadow map lets it in: a conifer in the shade of a building stays dark
+        vec3 normal = normalize(normalize(vNormal) * 0.7 + gLeafN), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = vCr.w;
         #else
         float faceDirection = 1.0; gLeafN = normalize(mix(faceN, normalize(vNormal) + eyeV * 0.25, 0.5 + 0.42 * smoothstep(5.0, 35.0, vViewPosition.z)));
         gLeafN = normalize(gLeafN + (leafTilt - 0.5) * 2.6 * mix(0.3, 1.0, uThin) * (1.0 - smoothstep(9.0, 26.0, vViewPosition.z)));   // close by every leaf hangs at its own angle
@@ -351,7 +351,7 @@ function imposterMaterial(atlas, V) {
       .replace('#include <worldpos_vertex>', `#if defined(USE_ENVMAP) || defined(USE_SHADOWMAP)
         vec4 worldPosition = vec4(bw + uSun * (cr.x * 1.15 + 1.0), 1.0);
       #endif`).replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; const vec2 NEEDLE = vec2(${V.sp === 'pine' ? '1.0' : '1.72'}, 0.55); ${DITHER} ${FETCH(N, res)}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; const vec2 NEEDLE = vec2(${V.sp === 'pine' ? '0.9' : '1.48'}, 0.55); ${DITHER} ${FETCH(N, res)}`)
       .replace('#include <map_fragment>', `
         if (vI.y < 0.999 && spot(vA.zw * 1.3 + 0.17) >= vI.y * 1.65) discard;
         vec4 ac = impFetch(map); float a0 = ac.a;
