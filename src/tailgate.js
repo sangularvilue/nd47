@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { Field, flagCloth, buildSmoke, loadGear } from './gear.js';
-import { Q, merge, loadSurfaces, solidMaterial } from './extras/dressing/kit.js';
+import { Q, PAT, merge, loadSurfaces, solidMaterial } from './extras/dressing/kit.js';
 import { loadCloth, football, cloth } from './extras/dressing/models.js';
 import { printSheet } from './extras/dressing/sheets.js';
 import * as S from './tailgate/shapes.js';
@@ -20,7 +20,7 @@ export function buildTailgates(L, scene, gear, { lite = false, quality = 'ultra'
   const T = {
     tent: kind(() => S.tent(), [13, 40], lite ? 900 : 1500, () => cut(() => S.tent(true), 0.42)), sandbag: kind(S.sandbag, [9, 0], 45), bunting: kind(S.bunting, [16, 0], 90), balloons: kind(S.balloons, [14, 0], 140), pole: kind(S.pole, [14, 0], 260),
     chair: kind(S.chair, [9, 24], 100, () => cut(() => S.chairFar(), 0.4)), lawnchair: kind(S.lawnChair, [8, 22], 85, () => cut(() => S.chairFar('#c6c9cb', 0.89), 0.4), 0.3), cooler: kind(S.cooler, [8, 0], 110), coolerOpen: kind(S.coolerOpen, [8, 0], 90, null, 0.25), jug: kind(S.jug, [10, 0], 60), griddle: kind(S.griddle, [9, 0], 110, null, 0.25), smoker: kind(S.smoker, [12, 0], 120), propane: kind(S.propane, [8, 0], 55), sack: kind(() => S.sack(), [8, 0], 45),
-    cover: kind(S.cover, [11, 28], 150, () => cut(S.coverFar, 0.4)), wagon: kind(S.wagon, [8, 0], 80, null, 0.25), radio: kind(S.radio, [8, 0], 40), pack: kind(S.packs.backpack, [9, 0], 60), rubbish: kind(() => S.rubbish(), [9, 0], 70), recycling: kind(S.recycling, [7, 0], 50, null, 0.25), strays: kind(S.strays, [8, 0], 26), football: kind(() => [football()], [8, 0], 30), board: kind(S.board, [12, 0], 130), beanbag: kind(S.beanbag, [9, 0], 40), blanket: kind(() => [cloth('blanket', 'wool', '#7a2a2c', { r: 0.95 })], [10, 0], 60), toilet: kind(S.toilet, [16, 0], 420),
+    cover: kind(S.cover, [11, 28], 150, () => cut(S.coverFar, 0.4)), wagon: kind(S.wagon, [8, 0], 80, null, 0.25), radio: kind(S.radio, [8, 0], 40), pack: kind(S.packs.backpack, [9, 0], 60), rubbish: kind(() => S.rubbish(), [9, 0], 70), recycling: kind(S.recycling, [7, 0], 50, null, 0.25), strays: kind(S.strays, [8, 0], 26), football: kind(() => [football()], [8, 0], 30), board: kind(S.board, [12, 0], 130), beanbag: kind(S.beanbag, [9, 0], 40), blanket: kind(() => [cloth('blanket', 'wool', '#ffffff', { r: 0.95, pat: PAT.dye })], [10, 0], 60), toilet: kind(S.toilet, [16, 0], 420),
     ...Object.fromEntries(Object.entries(S.SPREADS).map(([k, f]) => ['food_' + k, kind(f, [6, 0], 36, null, 0.16)])),
   };
   if (gear) { T.table = pack(gear.table, [12, 30], 170); T.kettle = pack(gear.kettle.map(S.shut), [10, 26], 120); T.gas = pack(gear.gas, [10, 26], 130); T.bin = pack(gear.bin, [16], 130); }
