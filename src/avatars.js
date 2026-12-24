@@ -30,7 +30,7 @@ function animTexture(A) {
 }
 
 export const VERT_HEAD = `
-  attribute vec4 aJ, aW, aK, iA, iB; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres
+  attribute vec4 aJ, aW, aK, iA, iB; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres; everybody has their own place in that band and fades within one metre
   uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR;
   mat4 cwBone(float b, float r) { ivec2 p = ivec2(int(b) * 3, int(r)); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
   mat4 cwPose(float r) {
@@ -69,7 +69,7 @@ export function peopleShader(sh, u) {
   Object.assign(sh.uniforms, u);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying float vCut; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
     .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;')
-    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), 0.0); vCut = clamp((uCut.z - distance(instanceMatrix[3].xz, uCut.xy)) / uCut.w, 0.0, 1.0); vCuv = uv; vCp = position;');
+    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), 0.0); vCut = clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0); vCuv = uv; vCp = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
     .replace('#include <map_fragment>', `
       { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; if (n >= vCut) discard; }

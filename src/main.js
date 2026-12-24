@@ -40,6 +40,7 @@ import { warmUp, prefetch, installPerf } from './perf.js';
 import { buildExtras } from './extras.js';
 import { createEngine } from './engine.js';
 import { wireCampus } from './engine/campus.js';
+import { makeMeter } from './meter.js';
 import { poseSeat } from './engine/pose.js';
 import { FollowCamera, FlyCamera, Look, Posts } from './camera.js';
 import { Director, Dissolve, SHOTS } from './cinema.js';
@@ -261,8 +262,8 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { GI, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
-  requestAnimationFrame(loop);
+  window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  requestAnimationFrame(frame);
 }
 
 // --- input
@@ -389,8 +390,9 @@ function doorRay(x0, y0, x1, y1) {
   return t;
 }
 const flyFloor = (x, y) => TER.h(x, y) + (mode === 'photo' ? 0.35 : 1.5);
+const meter = new URLSearchParams(location.search).has('fps') ? makeMeter(renderer, () => `${quality}, ${people?.masses?.count ?? people?.count ?? 0} people, ${people?.crowd?.counts?.().join('/') ?? ''} bodies near`) : null; // ?fps: measure a real computer
+function frame(now) { requestAnimationFrame(frame); meter?.begin(); loop(now); meter?.end(); }
 function loop(now) {
-  requestAnimationFrame(loop);
   governor.frame(now);
   const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
   dissolve.frame(raw * 1000);

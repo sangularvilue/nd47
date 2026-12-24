@@ -1,25 +1,40 @@
 // The card sheet: our own people, photographed on the graphics card at load from the same meshes, textures and clips as the near ones, so
-// nothing is downloaded and a new avatar gets its cards by itself. Two textures, both premultiplied by coverage so that every mip is exact:
+// nothing is downloaded and a new avatar gets its cards by itself. Three textures, all premultiplied by coverage so that every mip is exact:
 //   A  skin, hair and shoes in rgb (linear light, stored as sRGB), coverage in alpha
 //   B  normal x, y | light and shade of the top | of the trousers: the outfit colour is multiplied in per person
+//   C  how much is sleeve | a long sleeve worn under a short one, or a shoe (told apart by height) | scarf | cap. The last two are drawn
+//      over the body and only count for people who wear them
 // Cells: directions seen x poses x two heights. A walk is symmetric, so four pictures of half a stride, mirrored, make eight;
 // someone standing is mirrored for the directions 5 to 7.
 import * as THREE from 'three';
 import { VERT_HEAD } from '../avatars.js';
-import { ROWS } from '../extras/clothing/outfits.js';
+import { ROWS, ACC, plainRow } from '../extras/clothing/outfits.js';
 
 export const STILL = ['idle', 'talk', 'drink', 'sit', 'cheer', 'clap'], SPAN = 2.24, MID = SPAN / 2 - 0.05, HIGH = 0.7, LOW = 0.06;
 const CLIP = { walk: ['walk_neutral_02', 0], idle: ['idle_neutral_01', 0.3], talk: ['gestic_talk_relaxed_01', 0.4], drink: ['drink_drinking', 0.35], sit: ['sit_chair_idle_neutral_01', 0.2], cheer: ['cheer_01', 0.45], clap: ['claphands_01', 0.5] };
 const WALK = 4 * 8, EL = WALK + STILL.length * 5, PER = EL * 2; // cells per height, per body
 
+// mean skin colour of a face
+export function skinOf(A) {
+  if (A.skinMean) return A.skinMean; const c = document.createElement('canvas'), n = 64; c.width = 2 * n; c.height = n; const g = c.getContext('2d', { willReadFrequently: true }), lin = (v) => ((v / 255) ** 2.2), s = [0, 0, 0, 1e-6]; g.drawImage(A.u.tHead.value.image, 0, 0, 2 * n, n); const P = g.getImageData(0, 0, n, n).data;
+  for (let i = 0; i < P.length; i += 4) { const r = lin(P[i]), gr = lin(P[i + 1]), b = lin(P[i + 2]), w = Math.max(0, Math.min(1, (r - b) * 3)) * Math.max(0, Math.min(1, (r - 0.04) / 0.1)); s[0] += r * w; s[1] += gr * w; s[2] += b * w; s[3] += w; }
+  return (A.skinMean = new THREE.Vector3(s[0], s[1], s[2]).multiplyScalar(1 / s[3]));
+}
+// how much of the shins is skin: shorts and skirts stand in for each other, not for trousers
+function bareLegs(A) {
+  if (A.bareLegs !== undefined) return A.bareLegs; const c = document.createElement('canvas'), n = c.width = c.height = 128, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(A.u.tBodyN.value.image, 0, 0, n, n); const M = g.getImageData(0, 0, n, n).data, P = A.attrs.position, U = A.attrs.uv, K = A.attrs.aK, H = A.u.uFit.value.x; let bare = 0, all = 0;
+  for (let i = 0; i < P.count; i++) { const z = P.getZ(i) / H; if (z < 0.24 || z > 0.42 || K.getX(i) > 0.5 || K.getZ(i) < 60) continue; const m = M[(Math.min(n - 1, U.getY(i) * n | 0) * n + Math.min(n - 1, U.getX(i) * n | 0)) * 4 + 2]; all++; if (m > 80 && m < 175) bare++; }
+  return (A.bareLegs = all ? bare / all : 0);
+}
 export function pickBodies(kit, n) { // a mix of both sexes, every child and guard, plain looks first
-  const all = Object.values(kit.avatars).sort((a, b) => (a.name < b.name ? -1 : 1)), kids = all.filter((a) => a.child), rest = all.filter((a) => !a.child && !/Security/.test(a.name)), f = rest.filter((a) => a.sex === 'f'), m = rest.filter((a) => a.sex !== 'f'), out = kids.slice(0, n > 8 ? 2 : 1);
+  const all = Object.values(kit.avatars).sort((a, b) => (a.name < b.name ? -1 : 1)), kids = all.filter((a) => a.child), rest = all.filter((a) => !a.child && !/Security/.test(a.name)), dark = (a) => { const v = skinOf(a); return 0.3 * v.x + 0.6 * v.y + 0.1 * v.z; }, spread = (l, k) => { l = l.filter((a) => !/Delivery/.test(a.name)).sort((p, q) => dark(p) - dark(q)); return Array.from({ length: Math.min(k, l.length) }, (_, i) => l[Math.floor((i + 0.5) * l.length / k)]); }, out = kids.slice(0, n > 8 ? 2 : 1), half = (n - out.length) / 2, f = spread(rest.filter((a) => a.sex === 'f'), Math.floor(half)), m = spread(rest.filter((a) => a.sex !== 'f'), Math.ceil(half)); // every complexion
   for (let i = 0; out.length < n && i < all.length; i++) { if (f[i]) out.push(f[i]); if (m[i] && out.length < n) out.push(m[i]); } return out;
 }
 export function bakeSheet(renderer, kit, { bodies = 12, cell = 48 } = {}) {
   const list = pickBodies(kit, bodies), W = cell, H = cell * 2, cols = Math.floor(2048 / W), rows = Math.ceil(list.length * PER / cols), w = 2048, h = rows * H;
-  const rt = new THREE.WebGLRenderTarget(w, h, { count: 2, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
-  rt.textures[0].colorSpace = THREE.SRGBColorSpace; for (const t of rt.textures) t.anisotropy = 2; rt.textures[0].name = 'crowd-cards'; rt.textures[1].name = 'crowd-cards-cloth';
+  const rt = new THREE.WebGLRenderTarget(w, h, { count: 3, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+  rt.textures[0].colorSpace = THREE.SRGBColorSpace; for (const t of rt.textures) t.anisotropy = 2; rt.textures[0].name = 'crowd-cards'; rt.textures[1].name = 'crowd-cards-cloth'; rt.textures[2].name = 'crowd-cards-worn';
+  plainRow(kit.wardrobe, ROWS - 1); plainRow(kit.wardrobe, ROWS - 2); kit.wardrobe.data[((ROWS - 2) * 8 + 7) * 4 + 3] = ACC.scarf; kit.wardrobe.tex.needsUpdate = true;
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(), trash = []; let tris = 0; scene.matrixWorldAutoUpdate = false;
   list.forEach((A, b) => {
     const n = PER, iA = new Float32Array(n * 4), iB = new Float32Array(n * 4), iLook = new Uint8Array(n * 4), iCell = new Float32Array(n * 4), clips = A.anim.clips, plain = ROWS - 1;
@@ -27,24 +42,31 @@ export function bakeSheet(renderer, kit, { bodies = 12, cell = 48 } = {}) {
     for (let el = 0; el < 2; el++) { for (let p = 0; p < 4; p++) for (let d = 0; d < 8; d++) pose(p * 8 + d, 0, el, d, 'walk', p / 8); STILL.forEach((name, p) => { for (let d = 0; d < 5; d++) pose(WALK + p * 5 + d, 0, el, d, name); }); }
     const g = new THREE.InstancedBufferGeometry(); for (const k in A.attrs) g.setAttribute(k, A.attrs[k]); g.setIndex(new THREE.BufferAttribute(A.lods[cell > 40 ? 1 : 2], 1)); g.instanceCount = n; tris += n * g.index.count / 3;
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(iA, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(iB, 4)); g.setAttribute('iLook', new THREE.InstancedBufferAttribute(iLook, 4)); g.setAttribute('iCell', new THREE.InstancedBufferAttribute(iCell, 4));
-    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...A.u, uGrid: { value: new THREE.Vector4(cols, rows, cols * W / w, 1) } },
+    for (const gear of [false, true]) {
+    let G = g; if (gear) { const K = A.attrs.aK.array, src = A.lods[1], ix = []; for (let i = 0; i < src.length; i += 3) { const y = K[src[i] * 4 + 1], x = K[src[i] * 4]; if (x > 2.5 && (y === 1 || y === 5)) ix.push(src[i], src[i + 1], src[i + 2]); } if (!ix.length) continue;
+      G = g.clone(); for (const k in A.attrs) G.setAttribute(k, A.attrs[k]); G.setIndex(ix); const B = new Float32Array(iB), L = new Uint8Array(iLook); for (let i = 0; i < n; i++) { B[i * 4] = 1; L[i * 4] = (ROWS - 2) & 255; L[i * 4 + 1] = (ROWS - 2) >> 8; } G.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); G.setAttribute('iLook', new THREE.InstancedBufferAttribute(L, 4)); G.instanceCount = n; }
+    const m = new THREE.ShaderMaterial({ ...(gear ? { defines: { GEAR: 1 }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor } : {}), glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...A.u, uGrid: { value: new THREE.Vector4(cols, rows, cols * W / w, 1) } },
       vertexShader: VERT_HEAD + `
-        in vec4 iCell; uniform vec4 uGrid; out vec3 vN; out vec2 vL, vCuv; flat out float vWhat; flat out float vAsh;
+        in vec4 iCell; uniform vec4 uGrid; out vec3 vN; out vec2 vL, vCuv; flat out float vWhat; flat out float vAsh; flat out float vKind; out vec2 vArm;
         void main() { cwSkin(); vec3 p = cwPos(position), n = mat3(cwM) * normal; float a = iCell.z, e = iCell.w; vec3 d = vec3(sin(a) * cos(e), sin(e), cos(a) * cos(e)), x = vec3(cos(a), 0.0, -sin(a)), y = cross(d, x);
-          vec3 q = p - vec3(0.0, ${MID.toFixed(4)}, 0.0); vL = vec2(dot(q, x) / ${(SPAN / 4).toFixed(4)}, dot(q, y) / ${(SPAN / 2).toFixed(4)}); vN = vec3(dot(n, x), dot(n, y), dot(n, d)); vCuv = uv; vWhat = aK.x; vAsh = aK.z;
+          vec3 q = p - vec3(0.0, ${MID.toFixed(4)}, 0.0); vL = vec2(dot(q, x) / ${(SPAN / 4).toFixed(4)}, dot(q, y) / ${(SPAN / 2).toFixed(4)}); vN = vec3(dot(n, x), dot(n, y), dot(n, d)); vCuv = uv; vWhat = aK.x; vAsh = aK.z; vKind = aK.y; vArm = aG.yz;
           vec2 c = (iCell.xy + vL * 0.5 + 0.5) / uGrid.xy; c.x *= uGrid.z; gl_Position = vec4(c * 2.0 - 1.0, -dot(q, d) * 0.2, 1.0); if (cwOff) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
-      fragmentShader: `precision highp float; layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB; in vec3 vN; in vec2 vL, vCuv; flat in float vWhat; flat in float vAsh; uniform sampler2D tBody, tHead, tBodyN; uniform vec4 uGain;
-        void main() { if (abs(vL.x) > 0.97 || abs(vL.y) > 0.985 || vWhat > 2.5) discard; vec3 c; float t = 0.0, b = 0.0, L = 0.0;
-          if (vWhat < 0.5) { c = texture(tBody, vCuv).rgb; float m = texture(tBodyN, vCuv).b; L = dot(c, vec3(0.2126, 0.7152, 0.0722)); t = smoothstep(0.62, 0.88, m); b = 1.0 - smoothstep(0.12, 0.38, m); if (vAsh < 60.0) { t = 0.0; b = 0.0; } }
+      fragmentShader: `precision highp float; layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB; layout(location = 2) out vec4 oC; in vec3 vN; in vec2 vArm; flat in float vKind; in vec2 vL, vCuv; flat in float vWhat; flat in float vAsh; uniform sampler2D tBody, tHead, tBodyN; uniform vec4 uGain;
+        void main() { if (abs(vL.x) > 0.97 || abs(vL.y) > 0.985 ) discard; vec3 c; float t = 0.0, b = 0.0, L = 0.0, under = 0.0;
+          #ifdef GEAR
+            oA = vec4(0.0); oB = vec4(0.0); oC = vKind < 1.5 ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 0.0); return;
+          #endif
+          if (vWhat > 2.5) discard;
+          if (vWhat < 0.5) { c = texture(tBody, vCuv).rgb; float m = texture(tBodyN, vCuv).b; L = dot(c, vec3(0.2126, 0.7152, 0.0722)); t = smoothstep(0.62, 0.88, m); b = 1.0 - smoothstep(0.12, 0.38, m); if (vAsh < 60.0) { t = 0.0; b = 0.0; under = 1.0; } else if (t < 0.5 && vArm.x > 0.45) under = 1.0; }
           else { bool card = vWhat > 1.5; vec4 h = texture(tHead, vec2((clamp(vCuv.x, 0.003, 0.997) + (card ? 1.0 : 0.0)) * 0.5, vCuv.y)); if (card && h.a < 0.42) discard; c = h.rgb; }
           vec3 n = normalize(vN); if (n.z < 0.0) n = -n;
-          oA = vec4(c * (1.0 - t - b), 1.0); oB = vec4(n.xy * 0.5 + 0.5, t * min(L / uGain.y, 1.9) / 1.9, b * min(L / uGain.w, 1.9) / 1.9); }` });
-    const o = new THREE.Mesh(g, m); o.frustumCulled = false; scene.add(o); trash.push(g, m);
+          oA = vec4(c * (1.0 - t - b), 1.0); oB = vec4(n.xy * 0.5 + 0.5, t * min(L / uGain.y, 1.9) / 1.9, b * min(L / uGain.w, 1.9) / 1.9); oC = vec4(t * smoothstep(0.42, 0.58, vArm.y), under, 0.0, 0.0); }` });
+    const o = new THREE.Mesh(G, m); o.renderOrder = gear ? 1 : 0; o.frustumCulled = false; scene.add(o); trash.push(G, m); }
   });
   const old = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate, log = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.autoClear = true;
   renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = log; for (const t of trash) t.dispose();
-  const index = new Map(list.map((a, i) => [a, i])), same = (a) => { if (index.has(a)) return index.get(a); const l = list.map((q, i) => [q, i]).filter(([q]) => q.sex === a.sex && q.child === a.child), p = l.length ? l : list.map((q, i) => [q, i]); let k = 0; for (const c of a.name) k = (k * 31 + c.charCodeAt(0)) >>> 0; return p[k % p.length][1]; };
-  return { a: rt.textures[0], b: rt.textures[1], rt, cols, rows, w, h, used: cols * W / w, cell: W, bodies: list, bodyOf: new Map(Object.values(kit.avatars).map((a) => [a, same(a)])), bytes: Math.round(w * h * 8 * 4 / 3), tris };
+  const index = new Map(list.map((a, i) => [a, i])), same = (a) => { if (index.has(a)) return index.get(a); const l = list.map((q, i) => [q, i]).filter(([q]) => q.sex === a.sex && q.child === a.child), p = l.length ? l : list.map((q, i) => [q, i]); const y = (q) => { const v = skinOf(q); return Math.log(0.3 * v.x + 0.6 * v.y + 0.1 * v.z + 1e-4); }, near = p.map(([q, i]) => [Math.abs(y(q) - y(a)) + (bareLegs(q) > 0.5 === bareLegs(a) > 0.5 ? 0 : 2), i]).sort((u, v) => u[0] - v[0]), few = near.filter((u) => u[0] < near[0][0] + 0.12); let k = 0; for (const c of a.name) k = (k * 31 + c.charCodeAt(0)) >>> 0; return few[k % few.length][1]; /* closest complexion */ };
+  return { a: rt.textures[0], b: rt.textures[1], c: rt.textures[2], rt, cols, rows, w, h, used: cols * W / w, cell: W, bodies: list, legs: Object.values(kit.avatars).map((a) => [a.name, +bareLegs(a).toFixed(2)]), bodyOf: new Map(Object.values(kit.avatars).map((a) => [a, same(a)])), bytes: Math.round(w * h * 12 * 4 / 3), tris };
 }
 // which cell: view direction d in world axes (towards the eye), heading, pose (0..5 still, 8 walking), stride 0..1 -> cell x, y, mirrored
 export const CELL = `
