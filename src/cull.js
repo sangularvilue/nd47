@@ -83,12 +83,13 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   // They are rarely spread evenly (the Grotto's candles stand on racks), so the share is small; and what glows shows far below a pixel.
   const glows = (m) => m.isMeshBasicMaterial || (m.emissive && m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b) > 0.05);
   const sparse = (o, size) => !o.isInstancedMesh || o.count * size * size < 0.002 * 3.1 * _s.radius * _s.radius;
-  const tiny = (o, s, k, lim) => { if (!o.isInstancedMesh) return k * s.radius * 2 < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
+  // thin: something flat on the ground, that many metres high from the side. A mirror looks up at it from below the water and sees only that edge.
+  const tiny = (o, s, k, lim, mirror) => { if (!o.isInstancedMesh) return k * (mirror && o.userData.thin ? Math.min(o.userData.thin, s.radius * 2) : s.radius * 2) < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
   function hideSmall(cam, limit) {
     const n0 = hidden.length, k = cam.projectionMatrix.elements[5] * (renderer.getRenderTarget()?.height ?? renderer.domElement.height) / 2, ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
     const go = (o) => {
       if (!o.visible) return;
-      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
+      if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d, cam !== camera) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
       const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
     };
     go(scene); stats.small = hidden.length - n0; return n0;
