@@ -84,7 +84,11 @@ def levels(F,x,n,uv,T): # nested detail levels over one vertex set
 def garment(sex,g):
     B,_=body_w(sex); ks,wk=keys(sex); Ms,G=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_stand.pkl','rb')); Mw,Gw=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_walk.pkl','rb')); M=[Ms[0]]+[Mw[k] for k in ks]; xs=[np.asarray(G['cyc'][0],float)]+[np.asarray(Gw['cyc'][k],float) for k in ks]; F=G['F']; L=lap([list(f) for f in F],len(xs[0])); N=len(xs[0]); nK=4; G.setdefault('cr',np.zeros(N)); G.setdefault('band',np.zeros(N))
     if g in('puffer','vest'): 
-        for _ in range(45): xs=[x+.5*(L@x-x)*(1-.8*(boundary(F,N)>0))[:,None] for x in xs]
+        keep=np.maximum(boundary(F,N)>0,G['cr']>0).astype(float)
+        for _ in range(7): keep=np.maximum(keep,(L@keep>.02)*1.)
+        soft=1-keep
+        for _ in range(4): soft=np.minimum(soft,L@soft)
+        for i in range(45): xs=[x+.5*(L@x-x)*(soft if i>9 else 1-.8*(boundary(F,N)>0))[:,None] for x in xs]
         xs=[baffles(G,x) for x in xs]
     if g in('hoodie','sweater','qzip','fleece','bomber'): xs=[flat_hem(G,x,L) for x in xs]
     if g in('jeans','slim'): xs=shoeclear(xs,M,B,WEAR[sex][:-1] if sex=='woman' else WEAR[sex])

@@ -47,5 +47,5 @@ export function paint(o, out, at) {
   p = pick(r, [[BLACK, 4], [GREY, 3], [EARTH, 3], [RUST, 2], [NAVY, 2]]); set(7, any(p), o.skirt ? pick(r, [[FAB.wool, 4], [FAB.denim, 2], [FAB.cord, 2]]) : FAB.nylon); set(15, any(pick(r, [[BLACK, 2], [WHITE, 2]])), o.skirt ? pick(r, [[PAT.plain, 4], [n(PAT.plaid, 15), 3], [PAT.houndstooth, 1]]) : 0);
 }
 // pieces withheld until they hold up at 2 m give way to others: bags, ankle and knee boots, socks under leggings
-export function vet(o) { const w = o.sex === 'woman', leg = o.bottom === 'leggings' || o.skirt; return { ...o, bag: '', shoes: o.shoes === 3 ? 2 : o.shoes === 6 ? 1 : o.shoes === 4 ? 5 : w && leg && o.shoes === 0 ? 1 : o.shoes }; }
+export function vet(o) { const w = o.sex === 'woman', leg = o.bottom === 'leggings' || o.skirt; return { ...o, bag: '', beard: 0, outer: w && o.outer === 'puffer' ? 'fleece' : o.outer, style: [8, 9, 10].includes(o.style) ? 7 : o.style, shoes: o.shoes === 3 ? 2 : o.shoes === 6 ? 1 : o.shoes === 4 ? 5 : w && leg && o.shoes === 0 ? 1 : o.shoes }; }
 export { SPAN };
