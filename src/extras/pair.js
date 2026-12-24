@@ -1,0 +1,14 @@
+// Stage only: the hero pair. ?h= heading, ?walk=0..1 mid-stride at that phase, ?mix=1 one standing and one walking set side by side, ?t= seconds, ?shade=1, ?head=0 without heads
+import * as THREE from 'three';
+import { loadPair, pairMaterial, makePair, headBody, placeHeads, HEADS, STRIDE } from '../people2/pair.js';
+import { loadFabrics } from './clothing/fabric.js';
+import { makeHead } from '../people2/head.js';
+import { campusHeads } from './people2.js';
+export const LOOK = { man: { skin: [0.40, 0.185, 0.11], top: [0.205, 0.215, 0.225], jean: [0.030, 0.048, 0.092], shoe: [1.0, 1.0, 1.0], fab: 1 }, woman: { skin: [0.50, 0.28, 0.19], top: [0.50, 0.42, 0.31], jean: [0.052, 0.082, 0.145], shoe: [1.1, 1.08, 1.04], fab: 8 } };
+export async function build(ctx) {
+  if (!ctx.stage) return null; const Q = new URLSearchParams(location.search), sun = ctx.sunDir.clone().normalize(), DIR = new URL('../../assets/pair/', import.meta.url).href, tl = new THREE.TextureLoader(), t0 = performance.now(), [fab, shoe, shoeN] = await Promise.all([loadFabrics(false), tl.loadAsync(DIR + 'shoe_c.webp'), tl.loadAsync(DIR + 'shoe_n.webp')]); shoe.colorSpace = THREE.SRGBColorSpace; for (const t of [shoe, shoeN]) t.anisotropy = 8;
+  const own = Q.get('head') === 'mhr', kit = own ? null : await campusHeads(ctx); const X = 400, Y = -300, h = +(Q.get('h') ?? 0), both = Q.has('mix'), ph = +(Q.get('walk') ?? 0), list = []; let k = 0;
+  for (const sex of ['man', 'woman']) { const P = await loadPair(sex), n = both ? 2 : 1, A = kit?.avatars[HEADS[sex].name], look = { ...LOOK[sex], ...(A ? { skin: A.face.uSkin.value.toArray() } : {}) }, o = makePair(P, pairMaterial(P, sun, { fab, shoe, shoeN }, look), n, { head: own }), hd = A && placeHeads(P, makeHead(A, headBody(P), false), o.body, n); ctx.scene.add(o.sole, o.body); if (hd) ctx.scene.add(hd.mesh); list.push('skin ' + look.skin.map((v) => v.toFixed(3))); for (let i = 0; i < n; i++) { const walking = both ? i === 1 : Q.has('walk'), x = X + (both ? k * 1.0 - 1.5 + i * 2 : k * 1.05 - 0.52); const at = { x, y: Y, z: ctx.TER.h(x, Y) - 0.02 + 0.02, h: h + (walking ? 0 : k ? -0.12 : 0.10), walking, t: walking ? (ph + k * 0.45) * STRIDE : +(Q.get('t') ?? 0) }; o.set(i, at); hd?.set(i, at); } k++; list.push(`${sex} ${P.H.tris} tris ${P.H.height} m stride ${P.H.stride}`); }
+  if (Q.has('shade')) { const b = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); b.position.set(X, ctx.TER.h(X, Y) + 2, -Y).addScaledVector(sun, 14); b.lookAt(b.position.clone().add(sun)); b.castShadow = true; ctx.scene.add(b); }
+  console.warn('pair', Math.round(performance.now() - t0), 'ms', list.join(' | ')); const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return {};
+}

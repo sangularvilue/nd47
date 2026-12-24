@@ -7,10 +7,10 @@ from ward_make import *
 HERO=dict(man='man_hero',woman='woman_hero')
 RELAX=[[16,10,14],[24,30,16],[29,36,18],[34,40,20],[37,42,22]] # thumb to little finger, a hand that does nothing
 OF.STAND.update({
- 'man_hero':dict(weight='l',shift=(.040,.0),knee=.998,hips=(1,-4.5,-5),waist=(0,-1,-3),ribs=(1,4,0),chest=(2,3.5,2),neck=(9,1,4),head=(-1,-1,9),foot_l=(.075,.0,10),foot_r=(.150,-.07,24),
-   arm_l=dict(shrug=-9,fwd=-2,**{'raise':-5},out=5,**{'in':12},bend=15,wrist=3,roll=0),arm_r=dict(shrug=-9,fwd=-2,**{'raise':-3},out=7,**{'in':16},bend=22,wrist=4)),
- 'woman_hero':dict(weight='r',shift=(-.040,.0),knee=.998,hips=(3,6,6),waist=(-1,2,3),ribs=(-1,-3,1),chest=(0,-4.5,-2),neck=(9,-2,-4),head=(-1,2,-10),foot_r=(.062,.0,9),foot_l=(.120,-.075,22),
-   arm_r=dict(shrug=-9,fwd=-2,**{'raise':-6},out=6,**{'in':10},bend=14,wrist=4),arm_l=dict(shrug=-9,fwd=-2,**{'raise':-3},out=8,**{'in':16},bend=24,wrist=5))})
+ 'man_hero':dict(weight='l',shift=(.055,.004),knee=.999,hips=(1,-7.5,-9),waist=(0,-1,-4),ribs=(1,6,1),chest=(3,6,4),neck=(9,0,6),head=(0,-3,14),foot_l=(.060,.0,8),foot_r=(.165,-.105,32),
+   arm_l=dict(shrug=-9,fwd=-2,**{'raise':-7},out=3,**{'in':8},bend=12,wrist=3,roll=0),arm_r=dict(shrug=-7,fwd=0,**{'raise':3},out=9,**{'in':26},bend=34,wrist=6)),
+ 'woman_hero':dict(weight='r',shift=(-.055,.0),knee=.999,hips=(3,9,9),waist=(-1,2,4),ribs=(-1,-5,-1),chest=(0,-7,-4),neck=(8,0,-6),head=(0,4,-15),foot_r=(.050,.0,8),foot_l=(.135,-.105,28),
+   arm_r=dict(shrug=-9,fwd=-2,**{'raise':-8},out=4,**{'in':8},bend=10,wrist=4),arm_l=dict(shrug=-7,fwd=0,**{'raise':4},out=9,**{'in':28},bend=38,wrist=8))})
 OF.WALK.update(man_hero=dict(swing=1.15,bend=6,out=4,shrug=8,look=3),woman_hero=dict(swing=1.1,bend=8,out=4,shrug=8,look=-3))
 def get_pose(B,person_,which):
     c=dict(l=RELAX,r=RELAX)
@@ -26,7 +26,7 @@ def clay(sex):
     M=get_pose(B,n,'stand'); r=view(M,[(0,-6.2,1.3),(-4,-4.8,1.3),(-6.2,0,1.3),(1,6.1,1.3)])
     for p in (0,.12,.3,.5): r+=view(get_pose(B,n,'walk%f'%p),[(-4,-4.8,1.3)])
     j=pose.lbs(B.v,B.W,M)[(B.hand['l']>.9)].mean(0); r+=view(M,[tuple(j+[.55,-.75,.15])],l=70,at=tuple(j)); Image.fromarray(np.concatenate(r,1)).save(f'{ict.R}/out/clay_{sex}.jpg',quality=90)
-KS,KW=12,40 # keys of the standing loop (breath and a slow shift of weight) and of the stride
+KS,KW=8,40 # keys of the standing loop (breath and a slow shift of weight) and of the stride
 def idle(n,k):
     """the stance at step k of its loop"""
     import copy; a=2*np.pi*k/KS; q=copy.deepcopy(OF.STAND[n]); sg=1 if q['weight']=='l' else -1; add=lambda key,d:q.__setitem__(key,tuple(x+y for x,y in zip(q[key],d)))
@@ -57,21 +57,23 @@ class Hero:
         grp=lambda x,ks:B.W[:,[k for k,a in enumerate(names) if a.endswith('_'+x) and a.split('_')[0] in ks]].sum(1); fin=('hand','thumb','index','middle','ring','pinky'); B.arm={x:grp(x,('upperarm','lowerarm')+fin) for x in 'lr'}; B.hand={x:grp(x,fin) for x in 'lr'}; find_dots(B); s.B=B; s.side=s.W@np.array([(1. if a.endswith('_l') else -1.)*(a.split('_')[0] in ('upperarm','lowerarm')+fin) for a in names])
     def track(s,which):
         """bone matrices and skin per solver frame: in from the rest pose, settle, twice round the loop; and which frames are the keys"""
-        a=0 if which=='stand' else 30+s.KS; n=s.KS if which=='stand' else KW; st=4 if which=='stand' else 1; ids=list(range(a,a+30))+[a+30]*(20 if which=='stand' else 0); mix=[(i,i,0.) for i in ids]+[(a+30+(k//st)%n,a+30+(k//st+1)%n,(k%st)/st) for k in range(1,2*n*st+1)]; last=len(mix)-1; per=n*st; keys=[last-per+k*(st if which=='stand' else 2) for k in range(n if which=='stand' else n//2)]
+        a=0 if which=='stand' else 30+s.KS; n=s.KS if which=='stand' else KW; st=6 if which=='stand' else 1; ids=list(range(a,a+30))+[a+30]*(20 if which=='stand' else 0); mix=[(i,i,0.) for i in ids]+[(a+30+(k//st)%n,a+30+(k//st+1)%n,(k%st)/st) for k in range(1,2*n*st+1)]; last=len(mix)-1; per=n*st; keys=[last-per+k*(st if which=='stand' else 2) for k in range(n if which=='stand' else n//2)]
         return [s.M[i]*(1-t)+s.M[j]*t for i,j,t in mix],(lambda k:(lambda i,j,t:s.pose[i]*(1-t)+s.pose[j]*t)(*mix[min(k,last)])),keys,[mix[k][0] for k in keys]
 def vn3(v,F): n=np.zeros_like(v); fn=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]); [np.add.at(n,F[:,k],fn) for k in range(3)]; return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
 WEAR=dict(man=['jeans','hoodie'],woman=['jeans','sweater'])
-CUT=dict(man=dict(jeans=lambda B,n:pants(B,n,leg=(.063,.053),length=.014,long=.030),hoodie=lambda B,n:upper(B,n,'hood',ease=.010,arm=(.061,.046),long=.045,sleeve_long=.10,hem=-.045,hemfit=.94,hempin=.07,fit=.72,cpin=.50,stiffc=2.5,wrist=.004,fab=dict(KNIT,kbend=6.))),
- woman=dict(jeans=lambda B,n:pants(B,n,leg=(.056,.047),length=.018,long=.026),sweater=lambda B,n:upper(B,n,'crew',ease=.008,arm=(.060,.047),long=.040,sleeve_long=.10,hem=-.040,hemfit=.95,hempin=.06,fit=.62,wrist=.004,fab=KNIT)))
+CUT=dict(man=dict(jeans=lambda B,n:pants(B,n,leg=(.064,.055),length=.040,long=.014),hoodie=lambda B,n:upper(B,n,'hood',ease=.010,arm=(.061,.046),long=.022,sleeve_long=.055,hem=-.045,hemfit=.975,hempin=.05,fit=.50,cpin=.50,stiffc=2.5,wrist=.004,fab=dict(KNIT,kbend=6.))),
+ woman=dict(jeans=lambda B,n:pants(B,n,leg=(.057,.048),length=.042,long=.014),sweater=lambda B,n:upper(B,n,'crew',ease=.008,arm=(.060,.047),long=.022,sleeve_long=.055,hem=-.040,hemfit=.98,hempin=.04,fit=.45,wrist=.004,fab=KNIT)))
 def shoes(H):
     """the sneaker (community asset, CC0) set on the rig's foot"""
+    def ax(a): # where a foot points, as an angle on the ground
+        g=np.linalg.eigh(np.cov((a[:,:2]-a[:,:2].mean(0)).T))[1][:,1]; g=g*(-1 if g[1]>0 else 1); return np.arctan2(g[0],g[1])
     B=H.B; S=clothes(SHOE['man'],B); v=S['v']; names=H.names
-    for x,sg in (('l',1),('r',-1)): m=v[:,0]*sg>0; f=(H.W[:,[k for k,a in enumerate(names) if a.split('_')[0] in('foot','ball') and a.endswith('_'+x)]].sum(1)>.6); p=H.rest[f]; q=v[m]; c=(q[:,:2].min(0)+q[:,:2].max(0))/2; e=(p[:,:2].min(0)+p[:,:2].max(0))/2; k=((p[:,1].max()-p[:,1].min())+.020)/(q[:,1].max()-q[:,1].min()); w=np.array([.95*k,k,k]); o=np.array([c[0],c[1],q[:,2].min()]); v[m]=(q-o)*w+np.array([e[0],e[1],p[:,2].min()-.012]); print('shoe',x,'scale',round(k,3))
+    for x,sg in (('l',1),('r',-1)): m=v[:,0]*sg>0; f=(H.W[:,[k for k,a in enumerate(names) if a.split('_')[0] in('foot','ball') and a.endswith('_'+x)]].sum(1)>.6); p=H.rest[f]; q=v[m]; c=(q[:,:2].min(0)+q[:,:2].max(0))/2; e=(p[:,:2].min(0)+p[:,:2].max(0))/2; k=((p[:,1].max()-p[:,1].min())+.020)/(q[:,1].max()-q[:,1].min()); t=ax(q)-ax(p); cs,sn_=np.cos(t),np.sin(t); Rz=np.array([[cs,-sn_],[sn_,cs]]); c=q[:,:2].mean(0); q2=q.copy(); q2[:,:2]=(q[:,:2]-c)@Rz.T; u=np.array([np.sin(ax(p)),np.cos(ax(p))]); n_=np.array([-u[1],u[0]]); a0,a1=(p[:,:2]@u).min()-.010,(p[:,:2]@u).max()+.010; b0,b1=(q2[:,:2]@u).min(),(q2[:,:2]@u).max(); k=(a1-a0)/(b1-b0); wd=lambda a:(a@n_).max()-(a@n_).min(); kw=max(.92*k,(wd(p[:,:2])+.012)/wd(q2[:,:2])); al=(q2[:,:2]@u-b0)*k+a0; la=(q2[:,:2]@n_-((q2[:,:2]@n_).max()+(q2[:,:2]@n_).min())/2)*kw+((p[:,:2]@n_).max()+(p[:,:2]@n_).min())/2; v[m]=np.c_[al[:,None]*u+la[:,None]*n_,(q[:,2]-q[:,2].min())*k*1.04+p[:,2].min()-.012]; print('shoe',x,'length',round(k,3),'width',round(kw,3),'turn',round(np.degrees(t),1))
     W=np.zeros((len(v),len(names))); jb=B.names
     for x,sg in (('l',1),('r',-1)): m=v[:,0]*sg>0; b=H.Z['J'][names.index('ball_'+x)]; t=np.clip((b[1]+.012-v[:,1])/.03,0,1); t=t*t*(3-2*t); W[m,names.index('foot_'+x)]=(1-t)[m]; W[m,names.index('ball_'+x)]=t[m]
     S['v'],S['W']=v,W; return S
 def drape_pair(sex):
-    H=Hero(sex); B=H.B; S=shoes(H); pickle.dump(S,open(f'{ict.R}/cache/pair_{sex}_shoes.pkl','wb')); F4=np.c_[H.F,H.F[:,2]]; keep=np.where(H.W[:,[k for k,a in enumerate(H.names) if a.split('_')[0] in('hand','thumb','index','middle','ring','pinky','jaw','teeth','tongue','eye')]].sum(1)<.95)[0]; side=H.side[keep]; sn=xpbd.vnorm(S['v'],S['F']); ax=np.where(S['v'][:,0]>0,1,-1)*H.Z['J'][H.names.index('foot_l')][0]; so=np.where((S['v'][:,2]<.075)&(sn[:,2]>-.3)&((((S['v'][:,0]-ax)*sn[:,0])>.004)|(sn[:,2]>.6)))[0]
+    H=Hero(sex); B=H.B; S=shoes(H); pickle.dump(S,open(f'{ict.R}/cache/pair_{sex}_shoes.pkl','wb')); F4=np.c_[H.F,H.F[:,2]]; keep=np.where((H.W[:,[k for k,a in enumerate(H.names) if a.split('_')[0] in('hand','thumb','index','middle','ring','pinky','jaw','teeth','tongue','eye')]].sum(1)<.95)&~((H.rest[:,2]<H.rest[:,2].min()+.085)&(np.abs(H.rest[:,0])<.4)))[0]; side=H.side[keep]; sn=xpbd.vnorm(S['v'],S['F']); ax=np.where(S['v'][:,0]>0,1,-1)*H.Z['J'][H.names.index('foot_l')][0]; so=np.where((S['v'][:,2]<.075)&(sn[:,2]>-.3)&((((S['v'][:,0]-ax)*sn[:,0])>.004)|(sn[:,2]>.6)))[0]
     pat={g:CUT[sex][g](B,g) for g in WEAR[sex]}
     for which in ('stand','walk'):
         Ms,skin,keys,ids=H.track(which); last=len(Ms)-1; memo={}
@@ -82,8 +84,8 @@ def drape_pair(sex):
         def shoe(t): x=pose.lbs(S['v'],S['W'],Ms[min(t,last)]); return x[so],xpbd.vnorm(x,S['F'])[so]
         done=[]
         for g in WEAR[sex]:
-            G=pat[g]; sd=H.names; me=G['W']@np.array([(1. if a.endswith('_l') else -1.)*(a.split('_')[0] in('upperarm','lowerarm','hand','thumb','index','middle','ring','pinky')) for a in sd]); rk=dict(rest2=pose.lbs(G['rest'],G['W'],H.M[30]),mix=G['cap']) if 'cap' in G else {}
-            c=xpbd.Cloth(G['start'],G['rest'],G['F'],**rk,**{**FAB[G['kind']],**G.get('fab',{})}); cols=[(body,.0055,side,me)]
+            G=pat[g]; sd=H.names; G['dots']=B.dots; me=G['W']@np.array([(1. if a.endswith('_l') else -1.)*(a.split('_')[0] in('upperarm','lowerarm','hand','thumb','index','middle','ring','pinky')) for a in sd]); rk=dict(rest2=pose.lbs(G['rest'],G['W'],H.M[30]),mix=G['cap']) if 'cap' in G else {}
+            c=xpbd.Cloth(G['start'],G['rest'],G['F'],**rk,**{**FAB[G['kind']],**G.get('fab',{}),**(dict(kbend=5.,kcomp=.35) if g=='jeans' else {})}); cols=[(body,.0055,side,me)]
             if g=='jeans': cols.append((shoe,.004,None,None))
             for tr,q in done: cols.append(((lambda t,tr=tr,q=q:(lambda x:(x,xpbd.vnorm(x,q['F'])))(tr[min(t,last)].astype(float))),.0085,q['W']@np.zeros(len(sd)),me))
             c.run(last,cols,lambda t:pose.lbs(G['start'],G['W'],Ms[min(t,last)]),G['pins'],self_r=.0055,fric=.3 if g=='jeans' else .6,log=f'{sex} {which} {g}',damp=.5,rec=True); done.append((c.track,G)); pickle.dump((ids,np.stack([c.track[t] for t in keys]),G),open(f'{ict.R}/cache/pair_{sex}_{g}_{which}.pkl','wb')); print('DONE',sex,which,g,flush=True)
@@ -94,9 +96,101 @@ def look(sex):
         for (_,c,g),col in zip(G,((.10,.14,.24),(.42,.42,.44))): cyc.mesh(g['name'],c[k]-dz,g['F'],col,rough=.9)
         for e in es: cyc.shot(f'{ict.R}/out/_d.jpg',e,(0,0,.9),110,(420,860)); row.append(np.asarray(Image.open(f'{ict.R}/out/_d.jpg')))
     Image.fromarray(np.concatenate(row,1)).save(f'{ict.R}/out/pdrape_{sex}.jpg',quality=90)
+YUP=lambda v:np.stack([v[...,0],v[...,2],-v[...,1]],-1)
+def thin(v,F,n):
+    """fewer triangles, but only corners that exist in the draped cloth: returns their indices and the new triangles"""
+    from scipy.spatial import cKDTree; bpy.ops.object.select_all(action='DESELECT') if bpy.context.scene.objects else None; o=mk('t',v,[list(dict.fromkeys(f)) for f in F.tolist()]); m=o.modifiers.new('t','TRIANGULATE'); d=o.modifiers.new('d','DECIMATE'); d.ratio=min(1,n/(2*len(F))); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); q,T=co(me),np.array([list(p.vertices) for p in me.polygons]); bpy.data.objects.remove(o); i=cKDTree(v).query(q)[1]; T=i[T]; T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; u,inv=np.unique(T,return_inverse=True); return u,inv.reshape(-1,3)
+def part(P,Nn,T,aR,aN,aK): return dict(P=P,N=Nn,T=T,aR=aR,aN=aN,aK=aK) # P,N: keys x verts x 3
+def split(T,lab,n):
+    """corners shared by two pieces of cloth are doubled along the seam"""
+    fl=np.array([np.bincount(lab[t],minlength=8).argmax() for t in T]); k=T+fl[:,None]*n; u,inv=np.unique(k,return_inverse=True); return u%n,u//n,inv.reshape(-1,3)
+def lip(p,t=.0028,w=.014):
+    """turned-in edge at hems, cuffs and openings, so that cloth has a thickness"""
+    T=p['T']; E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); P0=np.round(p['P'][0]/1e-6).astype(np.int64); _,wid=np.unique(P0,axis=0,return_inverse=True); wid=wid.ravel(); se=np.sort(wid[E],1); u,iv,c=np.unique(se,axis=0,return_inverse=True,return_counts=True); be=E[c[iv.ravel()]==1]; r=np.unique(be); 
+    if not len(r): return p
+    n=p['P'].shape[1]; mp=-np.ones(n,int); mp[r]=np.arange(len(r)); A=sp.coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(n,n)).tocsr(); A.data[:]=1; inn=np.ones(n); inn[r]=0; A2=A@sp.diags(inn); A3=A2@A2+A2; g=np.maximum(np.asarray(A3.sum(1)).ravel(),1e-9)[:,None]
+    b=p['P'][:,r]; nn=p['N'][:,r]; d=np.stack([(A3@q/g)[r] for q in p['P']])-b; d-=(d*nn).sum(-1,keepdims=True)*nn; d/=np.maximum(np.linalg.norm(d,axis=-1,keepdims=True),1e-6); bb=[b,b-nn*t*.35-d*.0012,b-nn*t*1.1-d*.0004,b-nn*t*1.4+d*w]; bn=[nn,(nn-d)*.7,-d,-nn]; V=[p['P']];M=[p['N']];F=[T]; idx=[r,*[n+k*len(r)+np.arange(len(r)) for k in range(3)]]
+    for k in range(3): V.append(bb[k+1]);M.append(bn[k+1]); a,c_=mp[be[:,0]],mp[be[:,1]]; F+=[np.c_[idx[k][c_],idx[k][a],idx[k+1][a]],np.c_[idx[k][c_],idx[k+1][a],idx[k+1][c_]]]
+    rep=lambda x:np.concatenate([x]+[x[r]]*3); return part(np.concatenate(V,1),np.concatenate(M,1),np.concatenate(F),rep(p['aR']),rep(p['aN']),rep(p['aK']))
+def strings(G,C,N,zt,x0=.034,L=.17):
+    """the two cords of a hood: they lie on the chest and follow the cloth"""
+    from scipy.spatial import cKDTree; out=[]; R=G['start']; fr=np.where((G['cr']<=0)&(G['bn'][:,1]<0)&(G['tors']>.6))[0]; t=cKDTree(R[fr][:,[0,2]]); m=22; S=6
+    for sg,ln in ((1,L),(-1,L*1.06)):
+        s=np.linspace(0,1,m); path=np.c_[sg*(x0-.006*s+.004*np.sin(s*4+sg)),zt-.004-ln*s]; q,i=t.query(path,k=5); w=1/(q+.003)**2; w/=w.sum(1,keepdims=True); c=(C[:,fr[i]]*w[None,...,None]).sum(2); n=(N[:,fr[i]]*w[None,...,None]).sum(2)
+        for _ in range(6): c[:,1:-1]=.5*c[:,1:-1]+.25*(c[:,:-2]+c[:,2:]); n[:,1:-1]=.5*n[:,1:-1]+.25*(n[:,:-2]+n[:,2:])
+        n/=np.linalg.norm(n,axis=-1,keepdims=True); c=c+n*(.0045+.004*np.exp(-s*8))[None,:,None]; tg=np.gradient(c,axis=1); tg/=np.linalg.norm(tg,axis=-1,keepdims=True); b=np.cross(tg,n); rad=np.where(s>.93,.0021,.0026); rad[-1]=.0008; P=[];Q=[]
+        for a in np.arange(S)*2*np.pi/S: o=np.cos(a)*n+np.sin(a)*b; P.append(c+o*rad[None,:,None]); Q.append(o)
+        P=np.stack(P,2).reshape(len(c),-1,3); Q=np.stack(Q,2).reshape(len(c),-1,3); T=[(i*S+a,i*S+(a+1)%S,(i+1)*S+a) for i in range(m-1) for a in range(S)]+[(i*S+(a+1)%S,(i+1)*S+(a+1)%S,(i+1)*S+a) for i in range(m-1) for a in range(S)]; ss_=np.repeat(s,S); k=np.zeros((m*S,4)); k[:,0]=7; k[:,1]=ss_; out.append(part(P,Q,np.array(T),np.c_[np.tile(np.arange(S)/S,m),ss_*ln,ss_*0],np.tile([0,0,1.],(m*S,1)),k))
+    return out
+def pack(sex):
+    import json,gzip; H=Hero(sex); B=H.B; Z=H.Z; S=pickle.load(open(f'{ict.R}/cache/pair_{sex}_shoes.pkl','rb')); D={g:[pickle.load(open(f'{ict.R}/cache/pair_{sex}_{g}_{w}.pkl','rb')) for w in ('stand','walk')] for g in WEAR[sex]}; ids=np.array(D['jeans'][0][0]+D['jeans'][1][0]); K=len(ids); nS=len(D['jeans'][0][0]); parts=[]; full=[]; names=H.names; J=dict(zip(names,Z['J'].astype(float)))
+    SV=np.stack([pose.lbs(S['v'],S['W'],H.M[i]) for i in ids]); dz=SV[:,:,2].min(1); sx=S['v'][:,0]>0; print('soles, stand, left and right above ground mm',((SV[:nS][:,sx,2].min(1)-dz[:nS]).max()*1000).round(1),((SV[:nS][:,~sx,2].min(1)-dz[:nS]).max()*1000).round(1)); off=np.stack([dz*0,dz*0,dz],1)[:,None]
+    for g in WEAR[sex]:
+        G=D[g][0][2]; C=np.concatenate([D[g][0][1],D[g][1][1]]).astype(float)-off; F=G['F']; L=lap([list(f) for f in F],len(G['start'])); wd=np.zeros(len(G['start']))
+        for q,rr in (G.get('dots') or B.dots): wd=np.maximum(wd,np.clip((rr+.045-np.linalg.norm(G['start']-np.array(q),axis=1))/.035,0,1)*(g!='jeans'))
+        for q in C:
+            for _ in range(120): q+=(.6*wd)[:,None]*(L@q-q)
+            for _ in range(2): q+=.35*(L@q-q)*(g=='jeans')
+        N=np.stack([xpbd.vnorm(c,F) for c in C]); full.append((C,F)); u,T=thin(C[0],F,22000 if g!='jeans' else 16000); n=len(F and u) if 0 else len(u); R=G['start'][u]; bn=xpbd.vnorm(G['start'],F)[u]
+        if g=='jeans': lab=np.zeros(n,int); base=4
+        else: l=G['lab'][u]; lab=np.where(l==1,1,np.where(l==2,2,np.where(l==4,3,0))); base=1
+        i,l,T=split(T,lab,n); aR=R[i].copy(); aN=bn[i].copy(); k=np.zeros((len(i),4))
+        if g=='jeans': k[:,0]=4; k[:,1]=np.clip(R[i][:,2]-G['start'][:,2].min(),0,2); k[:,2]=G['wear'][u][i]
+        else:
+            k[:,0]=np.where(l==0,1,np.where(l==3,3,2)); k[:,1]=G['rib'][u][i]; k[:,2]=np.where(l==3,G['cr'][u][i],0); k[:,3]=G['band'][u][i]
+            for x,q in (('l',1),('r',2)):
+                d=J['hand_'+x]-J['upperarm_'+x]; d/=np.linalg.norm(d); a=np.cross(d,[0,1.,0]); a/=np.linalg.norm(a); b=np.cross(d,a); m=l==q; o=R[i][m]-J['upperarm_'+x]; aR[m]=np.stack([o@a,o@b,-(o@d)],1); aN[m]=np.stack([bn[i][m]@a,bn[i][m]@b,-(bn[i][m]@d)],1)
+        p=part(C[:,u][:,i],N[:,u][:,i],T,aR,aN,k); parts.append(lip(p)); print(g,len(F),'->',len(T),'lip',len(parts[-1]['T'])-len(T))
+        if g=='hoodie': parts+=strings(G,C,N,G['start'][G['cr']>0][:,2].min())
+    # shoes: one corner per uv
+    F=S['F'];FT=S['T']; k=F.astype(np.int64)*100000+FT; uq,inv=np.unique(k,return_inverse=True); vi,ti=uq//100000,uq%100000; q=inv.reshape(-1,4); T=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; SV=SV-off; N=np.stack([xpbd.vnorm(c,F) for c in SV]); a=np.zeros((len(vi),4)); a[:,0]=5; a[:,1]=S['v'][vi][:,2]-S['v'][:,2].min(); uv=S['vt'][ti]; parts.append(part(SV[:,vi],N[:,vi],T,np.c_[uv,uv[:,0]*0],np.tile([0,0,1.],(len(vi),1)),a)); full.append((SV,F))
+    # skin: hands and the end of the forearm, neck; the rig's own head stays apart until the new one is there
+    V=H.pose[ids]-off; F=H.F; N=np.stack([vn3(v,F) for v in V]); full.append((V,np.c_[F,F[:,2]])); v=H.rest; arm=H.W[:,[k for k,a in enumerate(names) if a.split('_')[0] in('lowerarm','hand','thumb','index','middle','ring','pinky')]].sum(1)>.6; tt=np.zeros(len(v))
+    for x in 'lr': d=J['hand_'+x]-J['lowerarm_'+x]; m=(v[:,0]>0)==(x=='l'); tt=np.where(m&arm,((v-J['lowerarm_'+x])@d)/(d@d),tt)
+    zn=B.J['neck_01'][2]; hand=tt>.72; neck=(np.abs(v[:,0])<.115)&(v[:,2]>zn-.085)&~arm; kk=np.zeros((len(v),4)); kk[:,1]=9; kk[:,2]=0; hd=(v[:,2]>zn+.01)&neck; F1=F[hand[F].all(1)|(neck[F].all(1)&~hd[F].all(1))]; F2=F[hd[F].all(1)]
+    red=np.zeros(len(v)); rn=vn3(v,F)
+    for x,sg in (('l',1),('r',-1)):
+        w=J['hand_'+x]; a,b,c=[J[f'{f}_1_{x}'] for f in('index','pinky','middle')]; dn=np.cross(a-w,b-w); dn/=np.linalg.norm(dn); dn*=np.sign(dn@np.array([sg,0,.6])); out_=(a-b)/np.linalg.norm(a-b)
+        for f in('thumb','index','middle','ring','pinky'):
+            p0,p1=J[f'{f}_3_{x}'],J[f'{f}_null_{x}']; d=p1-p0; Ln=np.linalg.norm(d); d/=Ln; up_=dn if f!='thumb' else dn*.55+out_*.8; up_=up_-(up_@d)*d; up_/=np.linalg.norm(up_); sd=np.cross(d,up_); fi=H.W[:,[k for k,a_ in enumerate(names) if a_ in(f'{f}_3_{x}',f'{f}_null_{x}')]].sum(1)>.5; o=v-p0; t=(o@d)/((o@d)[fi].max() if fi.any() else Ln); hw=np.abs(o@sd)[fi].max() if fi.any() else .008; m=fi&(rn@up_>.05); kk[m,1]=(o@sd)[m]/hw; kk[m,3]=t[m]; red=np.maximum(red,fi*np.clip(t,0,1)*.8)
+            if f==('index'): print('finger',x,'tip mm',round(Ln*1000,1),'half width',round(hw*1000,1),'verts',int(fi.sum()))
+            for q in ((f'{f}_1_{x}',.011),(f'{f}_2_{x}',.008)): red=np.maximum(red,np.exp(-(np.linalg.norm(v-J[q[0]]-dn*.006,axis=1)/q[1])**2)*np.clip(rn@dn,0,1))
+    kk[:,2]=red; tree=None
+    for FF,kind in ((F1,0),):
+        u,inv=np.unique(FF,return_inverse=True); kq=kk[u].copy(); kq[:,0]=kind; parts.append(part(V[:,u],N[:,u],inv.reshape(-1,3),v[u],rn[u],kq))
+    # shade where surfaces meet, by casting rays at the whole dressed body
+    n=[p['P'].shape[1] for p in parts]; o=np.cumsum([0]+n); P=np.concatenate([p['P'] for p in parts],1); Nn=np.concatenate([p['N'] for p in parts],1); Nn/=np.maximum(np.linalg.norm(Nn,axis=-1,keepdims=True),1e-9); rg=np.random.default_rng(1); u1,u2=(np.arange(24)+.5)/24,(np.arange(24)*.618034)%1; h=np.c_[np.sqrt(u1)*np.cos(2*np.pi*u2),np.sqrt(u1)*np.sin(2*np.pi*u2),np.sqrt(1-u1)]; ak=[0]+[nS+int(x) for x in range(0,K-nS,4)]; AO=[]
+    for k_ in ak:
+        vv=[];ff=[];b=0
+        for C,F in full: vv.append(C[k_]); ff+=[[b+int(a) for a in dict.fromkeys(f)] for f in F.tolist()]; b+=len(C[k_])
+        t=BVHTree.FromPolygons(np.concatenate(vv).tolist(),ff); q=P[k_];m_=Nn[k_]; a=np.where(np.abs(m_[:,[0]])<.9,[[1.,0,0]],[[0,1.,0]]); e1=np.cross(m_,a); e1/=np.linalg.norm(e1,axis=1,keepdims=True); e2=np.cross(m_,e1); occ=np.zeros(len(q))
+        for d in h:
+            D_=e1*d[0]+e2*d[1]+m_*d[2]; O=q+m_*.0035+D_*.002
+            for i in range(len(q)):
+                r=t.ray_cast(O[i],D_[i],.45); r=r[3] if r[0] is not None else 9
+                if D_[i][2]<-.05: r=min(r,max(O[i][2],0)/-D_[i][2]*1.6)
+                if r<.45: occ[i]+=(1-r/.45)**.5
+        AO.append(1-occ/24)
+    AO=np.stack(AO); A=np.zeros((K,len(P[0]))); A[:nS]=AO[0]; W_=AO[1:]
+    for k_ in range(K-nS): x=k_/4; i=int(x); A[nS+k_]=W_[i%len(W_)]*(1-(x-i))+W_[(i+1)%len(W_)]*(x-i)
+    base=P.mean(0); base=np.round(base/2e-4)*2e-4; run=lambda q:np.concatenate([q[:1],np.diff(q,axis=0)]).transpose(2,0,1) # component by component, each key as the change from the last: packs five times smaller
+    pa=run(np.round(YUP(P-base)/2e-4).astype(np.int16)); aa=run(np.round(A*127).astype(np.int8)[...,None]); nb_=np.clip(np.round(YUP(Nn)*127),-127,127).astype(np.int8); nb_=run(nb_); T=np.concatenate([p['T']+o[i] for i,p in enumerate(parts)]); head=0
+    # bones the head needs, feet for the shadow on the ground, length of the stride
+    r3=np.array([[1.,0,0],[0,0,1],[0,-1,0]]); bones={}
+    for a,b in (('spine_03','spine_3'),('neck_01','neck'),('head','head')): m=H.M[ids][:,names.index(b)].copy(); m[:,2,3]-=dz; Q=np.tile(np.eye(4),(K,1,1)); Q[:,:3,:3]=r3@m[:,:3,:3]@r3.T; Q[:,:3,3]=m[:,:3,3]@r3.T; bones[a]=np.round(Q[:,:3].reshape(K,12),5).tolist()
+    ft=[np.stack([H.M[i][names.index('foot_'+x)][:3,:3]@(J['foot_'+x]+np.array([0,-.07,-.06]))+H.M[i][names.index('foot_'+x)][:3,3] for i in ids])-off[:,0] for x in 'lr']; w=np.stack([f[nS:] for f in ft]); y=np.concatenate([w[:,:,1],w[:,:1,1]],1); zz=np.concatenate([w[:,:,2],w[:,:1,2]],1); st=0
+    for k_ in range(K-nS): f=np.argmin(zz[:,k_]+zz[:,k_+1]); st+=y[f,k_+1]-y[f,k_]
+    hd=dict(sex=sex,verts=int(o[-1]),tris=len(T),head=head,keys=K,stand=nS,walk=K-nS,stride=round(float(st),4),feet=[np.round(YUP(f),4).tolist() for f in ft],marks=dict(pocket=round(float(D[WEAR[sex][1]][0][2]['hemz'])+.052,4),waist=round(float(D['jeans'][0][2]['start'][:,2].max()),4)),bones=bones,eye=np.round(YUP((J['eye_l']+J['eye_r'])/2),4).tolist(),joints={a:np.round(YUP(J[b]),5).tolist() for a,b in (('spine_03','spine_3'),('neck_01','neck'),('head','head'))},neckline=float(zn+.01),height=float((V[0][:,2]).max()))
+    bufs=[('base',YUP(base).astype(np.float32).T.copy()),('aR',np.concatenate([p['aR'] for p in parts]).astype(np.float32).T.copy()),('aN',np.round(np.concatenate([p['aN'] for p in parts])*127).astype(np.int8).T.copy()),('aK',np.concatenate([p['aK'] for p in parts]).astype(np.float32).T.copy()),('index',np.diff(T.ravel().astype(np.int32),prepend=np.int32(0)).astype(np.int32)),('pos',pa),('nrm',nb_),('ao',aa)]; hd['buf']={};b=b''
+    for k_,x in bufs: x=np.ascontiguousarray(x); hd['buf'][k_]=[len(b),x.size]; b+=x.tobytes(); b+=b'\0'*(-len(b)%4)
+    js=json.dumps(hd).encode(); js+=b' '*(-len(js)%4); open(f'{ict.R}/out/pair_{sex}.bin.gz','wb').write(gzip.compress(np.uint32(len(js)).tobytes()+js+b,6)); print('PACKED',sex,'verts',o[-1],'tris',len(T),'keys',K,'stride',hd['stride'],'height',round(hd['height'],3),'MB',round(os.path.getsize(f'{ict.R}/out/pair_{sex}.bin.gz')/1e6,2),'parts',n)
+    # what the head has to fit
+    m=neck|hd_if(names,H); u,inv=np.unique(F[m[F].all(1)] if 0 else H.F[m[H.F].all(1)],return_inverse=True); np.savez(f'{ict.R}/out/neck_{sex}.npz',verts=YUP(v[u]),tris=inv.reshape(-1,3),normals=YUP(rn[u]),neck_01=YUP(J['neck']),head=YUP(J['head']),spine_03=YUP(J['spine_3']),eye_l=YUP(J['eye_l']),eye_r=YUP(J['eye_r']),height=hd['height'],rest_ground=float(dz[0]))
+def hd_if(names,H): return H.W[:,[k for k,a in enumerate(names) if a.split('_')[0] in('head','jaw','eye','neck')]].sum(1)>.3
 if __name__=='__main__':
     reset(); c,sex=sys.argv[1:3]
     if c=='clay': clay(sex)
     if c in('clay','targets'): targets(sex)
     if c=='drape': drape_pair(sex)
     if c=='look': look(sex)
+    if c=='pack': pack(sex)

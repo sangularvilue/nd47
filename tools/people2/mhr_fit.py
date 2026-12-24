@@ -9,7 +9,7 @@ def skel(p): return ch.joint_parameters_to_skeleton_state(ch.model_parameters_to
 def mat(q): x,y,z,w=(q/q.norm(dim=-1,keepdim=True)).unbind(-1); return torch.stack([1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)],-1).reshape(*q.shape[:-1],3,3)
 mask=lambda f:torch.tensor([bool(f(p)) for p in pn[:nP]]); fingers=('index','middle','ring','pinky','thumb'); scal=mask(lambda p:p.startswith('scale_') and not any(k in p for k in fingers+('eye',))); hold=mask(lambda p:any(k in p for k in fingers) or 'flexible' in p or 'eye' in p)
 # rest: shape, bone lengths and pose; left and right alike
-ri=torch.tensor([ix.get(('l_' if p[0]=='r' else 'r_')+p[2:],i) if p[:2] in('l_','r_') else i for i,p in enumerate(pn[:nP])]); mid=mask(lambda p:'twist' in p and p[:2] not in('l_','r_') or 'lean' in p and p[:2] not in('l_','r_') or p in('root_tx','root_ry','root_rz'))
+ri=torch.tensor([ix.get(('l_' if p[0]=='r' else 'r_')+p[2:],i) if p[:2] in('l_','r_') else i for i,p in enumerate(pn[:nP])]); mid=mask(lambda p:'twist' in p and p[:2] not in('l_','r_') or 'lean' in p and p[:2] not in('l_','r_') or p in('root_tx','root_ry','root_rz','neck_bend','head_bend'))
 sym=lambda q:torch.where(hold|mid,torch.zeros_like(q),.5*(q+q[:,ri]))
 tv=up(T['v']); tv=torch.tensor(tv[tv[:,1]<up(T['chin'])[1]-3],dtype=torch.float32); tJ={n:up(T['J'][i]) for i,n in enumerate(names)}
 pairs={f'{t}_{s}':f'{s}_{b}' for s in 'lr' for t,b in dict(thigh='upleg',calf='lowleg',foot='foot',ball='ball',upperarm='uparm',lowerarm='lowarm',hand='wrist').items()}; ib=[j(b) for b in pairs.values()]; tj=torch.tensor(np.stack([tJ[a] for a in pairs]),dtype=torch.float32)
@@ -28,15 +28,15 @@ M=T['M']; K=len(M); RM=torch.tensor(np.einsum('ab,kibc,dc->kiad',R0,M[:,:,:3,:3]
 at={'root':'pelvis','c_spine1':'spine_01','c_spine2':'spine_02','c_spine3':'spine_03','c_neck':'spine_03','c_head':'neck_01','c_head_null':'head'}
 for s in 'lr': at.update({f'{s}_upleg':'pelvis',f'{s}_lowleg':'thigh_'+s,f'{s}_foot':'calf_'+s,f'{s}_ball':'foot_'+s,f'{s}_uparm':'clavicle_'+s,f'{s}_lowarm':'upperarm_'+s,f'{s}_wrist':'lowerarm_'+s,f'{s}_middle1':'hand_'+s,f'{s}_index1':'hand_'+s,f'{s}_pinky1':'hand_'+s})
 at={a:b for a,b in at.items() if b in names}; jt=[j(a) for a in at]; jb=[names.index(b) for b in at.values()]; P=torch.einsum('kiab,ib->kia',RM[:,jb],pr[jt])+tM[:,jb]
-turn={'root':'pelvis','c_spine3':'spine_03','c_head':'head','l_foot':'foot_l','r_foot':'foot_r','l_wrist':'hand_l','r_wrist':'hand_r'}; rt=[j(a) for a in turn]; rb=[names.index(b) for b in turn.values()]; RT=RM[:,rb]@Rr[rt][None]; wr=torch.tensor([1.,1,1,2,2,.5,.5])
-curl=dict(index=(.30,.42,.22),middle=(.40,.50,.27),ring=(.48,.56,.30),pinky=(.50,.58,.30)); x0=rest.repeat(K,1)
+turn={'root':'pelvis','c_spine3':'spine_03','c_head':'head','l_foot':'foot_l','r_foot':'foot_r','l_wrist':'hand_l','r_wrist':'hand_r'}; rt=[j(a) for a in turn]; rb=[names.index(b) for b in turn.values()]; RT=RM[:,rb]@Rr[rt][None]; wr=torch.tensor([1.,1,1,14,14,.5,.5])
+jw=torch.tensor([10. if 'foot' in a or 'ball' in a else 1. for a in at]); curl=dict(index=(.30,.42,.22),middle=(.40,.50,.27),ring=(.48,.56,.30),pinky=(.50,.58,.30)); x0=rest.repeat(K,1)
 for s in 'lr':
     for f,c in curl.items():
         for k in (1,2,3): i=ix[f'{s}_{f}{k}_rz']; x0[:,i]=c[k-1]
-thumb=mask(lambda p:'thumb' in p and p.endswith(('rx','ry','rz'))); free=~(scal|hold)|thumb; soft=mask(lambda p:any(k in p for k in('twist','lean','clav','wrist','spine','neck','head'))); d=torch.zeros(K,nP,requires_grad=True); o=torch.optim.Adam([d],lr=.04)
+thumb=mask(lambda p:'thumb' in p and p.endswith(('rx','ry','rz'))); free=~(scal|hold)|thumb; soft=mask(lambda p:any(k in p for k in('twist','lean','clav','spine','neck','head'))); d=torch.zeros(K,nP,requires_grad=True); o=torch.optim.Adam([d],lr=.04)
 for it in range(900):
     if it in(500,750): o.param_groups[0]['lr']*=.3
-    dd=torch.where(free,d,torch.zeros_like(d)); y=x0+dd; s=skel(y); e=((s[:,jt,:3]-P)**2).sum(-1).mean(); r=(((mat(s[:,rt,3:7])-RT)**2).sum((-1,-2))*wr).mean(); tip=sum((((s[:,j(f'{h}_thumb_null'),:3]-s[:,j(f'{h}_index2'),:3]).norm(dim=-1)-2.6)**2).mean()+(((s[:,j(f'{h}_thumb_null'),:3]-s[:,j(f'{h}_index1'),:3]).norm(dim=-1)-3.6)**2).mean() for h in 'lr')
+    dd=torch.where(free,d,torch.zeros_like(d)); y=x0+dd; s=skel(y); e=(((s[:,jt,:3]-P)**2).sum(-1)*jw).mean(); r=(((mat(s[:,rt,3:7])-RT)**2).sum((-1,-2))*wr).mean(); tip=sum((((s[:,j(f'{h}_thumb_null'),:3]-s[:,j(f'{h}_index2'),:3]).norm(dim=-1)-2.6)**2).mean()+(((s[:,j(f'{h}_thumb_null'),:3]-s[:,j(f'{h}_index1'),:3]).norm(dim=-1)-3.6)**2).mean() for h in 'lr')
     loss=e+25*r+.25*tip+(dd[:,soft]**2).sum(1).mean()+.05*(dd**2).sum(1).mean()+4*(dd[:,thumb]**2).sum(1).mean()+60*over(y)/K; o.zero_grad(); loss.backward(); o.step()
     if it%300==299: print(it,'pose rms cm',round(float(e.detach())**.5,2),'turn',round(float(r.detach())**.5,3),'thumb',round(float(tip.detach()),2),flush=True)
 y=(x0+torch.where(free,d,torch.zeros_like(d))).detach().numpy(); KS=K-40
