@@ -1,12 +1,13 @@
 // Shader patching that composes with CSM, plus the bespoke facade / detail / wind patches.
 import * as THREE from 'three';
 import { giPatch, giKey } from './gi.js';
+import { WIND } from './clouds.js';
 import { GLASS_GLSL, ROOM_GLSL, glassUniforms } from './masonry.js';
 import { BRICK_GLSL, wallUniforms, wallLight } from './extras/walls.js';
 
 // Mirror clip plane shared by every material: parked far away, moved to the water surface only while the lake reflection renders.
 export const MIRROR_CLIP = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6);
-export const G = { time: { value: 0 }, wind: { value: new THREE.Vector2(0.8, 0.3) }, terr: { value: null }, terrB: { value: new THREE.Vector4(0, 0, 1, 1) } }; // shared uniforms
+export const G = { time: { value: 0 }, wind: { value: WIND }, terr: { value: null }, terrB: { value: new THREE.Vector4(0, 0, 1, 1) } }; // shared uniforms
 
 export function patch(mat, key, fn) {
   (mat.userData.patches || (mat.userData.patches = [])).push(fn);

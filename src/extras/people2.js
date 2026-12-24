@@ -43,9 +43,9 @@ export function place(P, list, scene) { for (const p of list) p.tone ??= 0.90 + 
 }
 // the head follows the same animation rows as its body
 function placeHead(P, list, scene, body) {
-  const { g, mat, depth } = P.head, n = list.length, m = new THREE.InstancedMesh(g, mat, n), rows = P.H.anim, A = new Float32Array(n * 4), B = new Float32Array(n * 4); m.instanceMatrix = body.instanceMatrix;
-  list.forEach((p, i) => { A.set(p.pose === 'stand' ? [0, 1, 0, 0] : [1, rows, 0, (((p.pose % 1) + 1) % 1) * rows], i * 4); B.set([0, 0, 1, p.tone ?? 0.97], i * 4); });
-  g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.setAttribute('iLook', new THREE.InstancedBufferAttribute(new Uint8Array(n * 4), 4)); m.customDepthMaterial = depth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
+  const { g, mat, depth } = P.head, n = list.length, m = new THREE.InstancedMesh(g, mat, n), rows = P.H.anim, A = new Float32Array(n * 4), B = new Float32Array(n * 4), L = new Uint8Array(n * 4); m.instanceMatrix = body.instanceMatrix;
+  list.forEach((p, i) => { A.set(p.pose === 'stand' ? [0, 1, 0, 0] : [1, rows, 0, (((p.pose % 1) + 1) % 1) * rows], i * 4); B.set([0, 0, 1, p.tone ?? 0.97], i * 4); const f = p.face ?? P.face ?? 0; L[i * 4 + 2] = f & 255; L[i * 4 + 3] = f >> 8; });
+  g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.setAttribute('iLook', new THREE.InstancedBufferAttribute(L, 4)); m.customDepthMaterial = depth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
 }
 export async function build(ctx) { // stage: man and woman standing, then mid-stride; ?old=1 adds today's Rocketbox people, ?shade=1 puts them in open shade; ?cycle=man|woman the walk in eight steps
   if (!ctx.stage) return campus(ctx);
@@ -75,7 +75,7 @@ async function campus(ctx) {
   const ats = lists.flat(); return { people: bodies, meshes, update(dt, cam) { const d = Math.min(...ats.map((p) => Math.hypot(p.x - cam.x, p.y + cam.z))); for (const m of meshes) { m.visible = d < 140; m.castShadow = d < 60; } row?.(cam); } };
 }
 // the avatars the campus already loads: their heads go on the new bodies
-async function campusHeads(ctx) {
+export async function campusHeads(ctx) {
   const [{ loadKit }, { enhancePeople }] = await Promise.all([import('../avatars.js'), import('./faces.js')]), real = window.fetch, abs = (p) => (typeof p === 'string' && p.startsWith('assets/') ? '../' + p : p);
   window.fetch = (p, o) => real(abs(p), o); THREE.DefaultLoadingManager.setURLModifier(abs); const kit = await loadKit(null, { lite: false }); await (await enhancePeople(kit, { sunDir: ctx.sunDir, lite: false, crowd: false })).detail; window.fetch = real; return kit;
 }

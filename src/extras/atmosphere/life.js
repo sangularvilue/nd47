@@ -29,7 +29,7 @@ export function buildWaterfowl(ctx, U, lakes, { near = 14, share = 1, layer }) {
   lakes.forEach((w, li) => {
     const spot = (lo, hi) => { for (let k = 0; k < 400; k++) { const x = w.bb[0] + rng() * (w.bb[2] - w.bb[0]), y = w.bb[1] + rng() * (w.bb[3] - w.bb[1]), d = w.shore(x, y); if (d > lo && d < hi) return [x, y]; } return null; };
     const flock = (kind, n, lo, hi, r, sp) => { const c = spot(lo, hi); if (!c) return; const g = { x: c[0], y: c[1], tx: c[0], ty: c[1], t: rng() * 20, w, lo, hi, next: spot };
-      for (let i = 0; i < n; i++) { const a = rng() * TAU, d = Math.sqrt(rng()) * r; birds.push({ kind, g, w, ox: Math.cos(a) * d, oy: Math.sin(a) * d, x: c[0] + Math.cos(a) * d, y: c[1] + Math.sin(a) * d, yaw: rng() * TAU, v: 0, sp: sp * (0.85 + rng() * 0.3), size: 0.93 + rng() * 0.13, hen: kind === 0 && i % 5 > 2 ? 1 : 0, ph: rng() * 50, act: 0, at: rng() * 12, turnv: 0, chk: rng(), safe: 1 }); } };
+      for (let i = 0; i < n; i++) { let a = rng() * TAU, d = Math.sqrt(rng()) * r; if (kind === 1) { a = i * Math.PI + 0.6; d = 1.25; } /* a pair keeps a body's length apart */ birds.push({ kind, g, w, ox: Math.cos(a) * d, oy: Math.sin(a) * d, x: c[0] + Math.cos(a) * d, y: c[1] + Math.sin(a) * d, yaw: rng() * TAU, v: 0, sp: sp * (0.85 + rng() * 0.3), size: 0.93 + rng() * 0.13, hen: kind === 0 && i % 5 > 2 ? 1 : 0, ph: rng() * 50, act: 0, at: rng() * 12, turnv: 0, chk: rng(), safe: 1 }); } };
     for (let i = 0; i < Math.round(5 * share); i++) flock(0, 3 + (rng() * 4 | 0), 4, 16, 2.6, 0.32);
     flock(1, 2, 12, 60, 1.6, 0.4); for (let i = 0; i < Math.round(1.5 * share); i++) flock(2, 4 + (rng() * 3 | 0), 6, 30, 3.4, 0.36);
   });

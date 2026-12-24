@@ -9,14 +9,14 @@ def neck_to_ict(B,V): # the collision body takes over the scanned neck
     d[np.abs(v[:,0])<1e-5,0]=0; B.v=v+d*w[:,None]; return B # the centre line stays a line
 def clothes(d,B,obj=None):
     """fit a MakeHuman community garment (mhclo) to the body"""
-    import glob; d=glob.glob(ict.R+'/dl/*/clothes/'+d)[0]; L=[l.split() for l in open(glob.glob(d+'/*.mhclo')[0],errors='ignore')]; full=B.full; o=np.stack([full[:,0],full[:,2],-full[:,1]],1)*10; sc=np.ones(3); i=0; refs=[]
+    import glob; d=glob.glob(ict.R+'/dl/*/*/'+d)[0]; L=[l.split() for l in open(glob.glob(d+'/*.mhclo')[0],errors='ignore')]; full=B.full; o=np.stack([full[:,0],full[:,2],-full[:,1]],1)*10; sc=np.ones(3); i=0; refs=[]
     for k,l in enumerate(L):
         if l and l[0] in('x_scale','y_scale','z_scale'): ax='xyz'.index(l[0][0]); sc[ax]=abs(o[int(l[1]),ax]-o[int(l[2]),ax])/float(l[3])
         if l and l[0]=='verts': i=k+1; break
     for l in L[i:]:
         if len(l)==1 and l[0].isdigit(): refs.append((int(l[0]),)*3+(1,0,0,0,0,0))
         elif len(l)>=9: refs.append(tuple(int(x) for x in l[:3])+tuple(float(x) for x in l[3:9]))
-        elif l and not l[0][0].isdigit(): break
+        elif l and refs and not l[0][0].isdigit(): break
     R=np.array(refs); v=sum(o[R[:,k].astype(int)]*R[:,3+k:4+k] for k in range(3))+R[:,6:9]*sc
     vt=[];F=[];T=[]
     for l in open(glob.glob(d+'/*.obj')[0],errors='ignore'):
@@ -25,9 +25,9 @@ def clothes(d,B,obj=None):
         if a[0]=='vt': vt.append(a[1:3])
         if a[0]=='f': q=[x.split('/') for x in a[1:]]; q=q+[q[-1]]*(4-len(q)); F.append([int(x[0])-1 for x in q[:4]]); T.append([int(x[1])-1 for x in q[:4]])
     v=v[:,[0,2,1]]*[1,-1,1]*.1; i=np.array([int(x) for x in R[:,0]]); return dict(v=v,vt=np.array(vt,float),F=np.array(F),T=np.array(T),dir=d,near=i)
-def split_front(v,F,z0,z1,extra):
+def split_front(v,F,z0,z1,extra,also=None):
     """open the centre front between z0 and z1: vertices on x=0 get a twin for the wearer's right side"""
-    F=np.array(F); front=vn(v,[list(f) for f in F])[:,1]<0; m0=v[F].mean(1)[:,0]; Lf=np.zeros(len(v),bool); Rf=Lf.copy(); Lf[F[m0>0].ravel()]=1; Rf[F[m0<0].ravel()]=1; on=np.where(Lf&Rf&(v[:,2]>z0)&front)[0]; twin={int(i):len(v)+k for k,i in enumerate(on)}; F2=F.copy()
+    F=np.array(F); front=vn(v,[list(f) for f in F])[:,1]<0; front=front if also is None else front|also; m0=v[F].mean(1)[:,0]; Lf=np.zeros(len(v),bool); Rf=Lf.copy(); Lf[F[m0>0].ravel()]=1; Rf[F[m0<0].ravel()]=1; on=np.where(Lf&Rf&(v[:,2]>z0)&front)[0]; twin={int(i):len(v)+k for k,i in enumerate(on)}; F2=F.copy()
     for k in np.where((v[F].mean(1)[:,0]<0)&np.isin(F,on).any(1))[0]: F2[k]=[twin.get(int(i),int(i)) for i in F[k]]
     q=v[F]; m=q.mean(1); bad=(m[:,2]>z0)&front[F].all(1)&(q[:,:,0].min(1)<-1e-3)&(q[:,:,0].max(1)>1e-3); F2=F2[~bad] # nothing may bridge the opening
     sel=np.r_[np.arange(len(v)),on]; tw=np.arange(len(v),len(v)+len(on)); from scipy.sparse.csgraph import connected_components; E=np.concatenate([F2[:,[k,(k+1)%4]] for k in range(4)]); nc,c=connected_components(sp.coo_matrix((np.ones(len(E)),E.T),(len(sel),)*2),False); n=np.bincount(c[F2[:,0]],minlength=nc); f=n[c[F2[:,0]]]>.15*n.max(); F2=F2[f]; u=np.unique(F2); mp=-np.ones(len(sel),int); mp[u]=np.arange(len(u)); g=(mp[on]>=0)&(mp[tw]>=0) # and no loose scraps
@@ -163,7 +163,7 @@ def get_pose(B,person_,which):
         else: adj.update({'thigh_r':R([0,1,0],6)@R([0,0,1],-10),'calf_r':R([1,0,0],9),'spine_02':R([0,1,0],-2),'head':R([1,0,0],-10)@R([0,1,0],-4)@R([0,0,1],-6),'lowerarm_l':R([1,0,0],-16)})
     M,Q,H=pose.solve(B.rig,B.names,W,cur,adj); v=pose.lbs(B.v,B.W,M); M[:,2,3]-=v[:,2].min(); return M
 def body_of(name):
-    H=person.build_head(name); q,m,V,Bv,rig,names,Wt,_=H; B=neck_to_ict(Body(Bv,rig,names,Wt),V); B.flat=1. if name=='man' else .5; B.trap,B.delt=(.022,.008) if name=='man' else (.012,.003); find_dots(B); smooth_chest(B); B.full=Bv; from skin import L68; B.chin=V[L68[8]]; return B,H
+    H=person.build_head(name); q,m,V,Bv,rig,names,Wt,_=H; B=neck_to_ict(Body(Bv,rig,names,Wt),V); man=name.startswith('man'); B.flat=1. if man else .5; B.trap,B.delt=(.022,.008) if man else (.012,.003); find_dots(B); smooth_chest(B); B.full=Bv; from skin import L68; B.chin=V[L68[8]]; return B,H
 def smooth_pose(B,M,frames):
     """bone matrices blended from the rest pose, bone by bone in the hierarchy"""
     from scipy.spatial.transform import Rotation as Ro

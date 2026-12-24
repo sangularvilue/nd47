@@ -6,6 +6,8 @@ import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
 import { mulberry, inPoly } from './geo.js';
 import { turfLit, loadTurf, TURF } from './extras/turf.js';
+import { lotBays } from './bays.js';
+import { aniso, filmImage } from './level.js';
 
 const LAYERS = ['lawn', 'leaves', 'concrete', 'asphalt', 'pavers', 'soil', 'pebbles', 'straw'];
 const GQ = { x: -116, y: -328 }; // south-west corner of assets/godquad/ground_sdf.png, 0.5 m a pixel, row 0 = south
@@ -22,11 +24,15 @@ export async function loadGround(renderer, lite) {
     im.forEach((i, l) => { if (i) { g.drawImage(i, 0, 0, N, N); px.set(g.getImageData(0, 0, N, N).data, l * N * N * 4); } else px.fill(124, l * N * N * 4, (l + 1) * N * N * 4); });
     const t = new THREE.DataArrayTexture(px, N, N, n);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
-    t.anisotropy = Math.min(lite ? 4 : 8, renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+    t.anisotropy = aniso(renderer, lite ? 4 : 8); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
   };
-  const [col, nor, gq, turf] = await Promise.all([stack('c', true), stack('n', false), image('assets/godquad/ground_sdf.png'), loadTurf(lite)]);
+  const lot = async () => { // 30 x 30 m of a car park photographed from above (Poly Haven aerial_asphalt_01, CC0): R tone, G roughness, 0.5 = unchanged
+    if (lite) return null; const im = (await filmImage('lot.webp')) || (await image('assets/tex/ground/lot.webp')); if (!im) return null;
+    const t = new THREE.Texture(im); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso(renderer, 8); t.needsUpdate = true; return t;
+  };
+  const [col, nor, gq, turf, lotT] = await Promise.all([stack('c', true), stack('n', false), image('assets/godquad/ground_sdf.png'), loadTurf(lite), lot()]);
   let gqs = null; if (gq) { const c = document.createElement('canvas'); c.width = gq.width; c.height = gq.height; const h = c.getContext('2d'); h.drawImage(gq, 0, 0); gqs = h.getImageData(0, 0, c.width, c.height); }
-  return { col, nor, gqs, lite, turf };
+  return { col, nor, gqs, lite, turf, lot: lotT };
 }
 // four independent tiling noise fields; R and G are smooth, B is billowy, A is fine
 function noiseTexture() {
@@ -68,7 +74,7 @@ export class GroundMaps {
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) this.poly(2, b.o, b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
-    this.trees = data.trees; this.dry = data.dry || []; this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften();
+    this.trees = data.trees; this.dry = data.dry || []; this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften(); if (!kit.lite) this.drips(data);
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
     this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1);
   }
@@ -137,6 +143,12 @@ export class GroundMaps {
     const n = this.W1 * this.H1, a = new Uint8Array(n), b = new Uint8Array(n), W = this.W1; for (let i = 0; i < n; i++) a[i] = this.B[i * 4 + 2];
     for (let i = W + 2; i < n - W - 2; i++) b[i] = (a[i - 2] + a[i - 1] + a[i] + a[i + 1] + a[i + 2]) / 5; for (let i = 2 * W; i < n - 2 * W; i++) this.B[i * 4 + 2] = (b[i - 2 * W] + b[i - W] + b[i] + b[i + W] + b[i + 2 * W]) / 5;
   }
+  drips(data) { // where engines stand and drip: on asphalt the first channel, raised above 128 (walks read it only where it swings much wider)
+    for (const bays of lotBays(data).values()) for (const [x, y, hx, hy] of bays) for (const [s, v] of [[1.5, 52], [-1.3, 26]]) {
+      const u = x + hx * s - this.X0 - 0.5, w = y + hy * s - this.Y0 - 0.5, i = Math.floor(u), j = Math.floor(w); if (i < 0 || j < 0 || i > this.W1 - 2 || j > this.H1 - 2) continue;
+      for (const [a, b, k] of [[0, 0, (1 - u + i) * (1 - w + j)], [1, 0, (u - i) * (1 - w + j)], [0, 1, (1 - u + i) * (w - j)], [1, 1, (u - i) * (w - j)]]) { const o = ((j + b) * this.W1 + i + a) * 4; if (this.a1(i + a, j + b, 1) > 140) this.B[o] = Math.min(180, this.B[o] + v * k); }
+    }
+  }
   h(x, y) { return TER.h(x, y); }
   // signed distances at a plan point: walk, road, paving, shore (negative inside)
   at(x, y) {
@@ -147,9 +159,9 @@ export class GroundMaps {
 export const curbAt = (d) => { const s = (v) => { const t = Math.max(0, Math.min(1, (v - 0.15) / 1.35)); return t * t * (3 - 2 * t); }; return s(d[0]) * s(d[2]); };
 
 // ---------------- shader ----------------
-const U = { uGA: { value: null }, uGB: { value: null }, uGN: { value: null }, uGC: { value: null }, uGM: { value: null }, uGBd: { value: new THREE.Vector4(0, 0, 1, 1) }, uTfC: { value: null }, uTfN: { value: null }, uTfMean: { value: new THREE.Vector3(1, 1, 1) } };
+const U = { uGA: { value: null }, uGB: { value: null }, uGN: { value: null }, uGC: { value: null }, uGM: { value: null }, uGBd: { value: new THREE.Vector4(0, 0, 1, 1) }, uTfC: { value: null }, uTfN: { value: null }, uTfMean: { value: new THREE.Vector3(1, 1, 1) }, uGL: { value: null } };
 export const groundUniforms = (sh) => { Object.assign(sh.uniforms, U); sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; sh.uniforms.uTime = G.time; };
-export function setGround(kit, maps) { U.uGA.value = maps.texA; U.uGB.value = maps.texB; U.uGBd.value.copy(maps.bounds); U.uGN.value = noiseTexture(); U.uGC.value = kit.col; U.uGM.value = kit.nor; U.uTfC.value = kit.turf.c; U.uTfN.value = kit.turf.n; U.uTfMean.value = kit.turf.mean; }
+export function setGround(kit, maps) { U.uGA.value = maps.texA; U.uGB.value = maps.texB; U.uGBd.value.copy(maps.bounds); U.uGN.value = noiseTexture(); U.uGC.value = kit.col; U.uGM.value = kit.nor; U.uTfC.value = kit.turf.c; U.uTfN.value = kit.turf.n; U.uTfMean.value = kit.turf.mean; U.uGL.value = kit.lot || null; }
 
 // shared by the ground and the blades standing on it, so the two always match in colour
 export const LAWN_GLSL = `
@@ -164,24 +176,24 @@ export const LAWN_GLSL = `
   // thin: thatch showing between the plants; hgt: height factor; clo / fes: clover and coarse fescue patches; lay: which way it is combed (east, north)
   struct Sward { vec3 tint; float dry, live, thin, bare, hgt, clo, fes, wood, mead; vec2 lay; };
   Sward sward(vec2 q, float sW, float sP, float sH, float sS, vec4 B, vec4 n1, vec4 n2, vec4 n3, vec4 n4) {
-    Sward s; float hard = min(sW, sP);
+    Sward s; float hard = min(sW, sP); vec4 n5 = GN(mat2(0.8, 0.6, -0.6, 0.8) * q / 3.1); // tussocks, 5 to 20 cm: what a lawn is made of from ten metres up
     s.wood = smoothstep(0.50, 0.85, B.b + (n3.r - 0.5) * 0.35); s.mead = smoothstep(0.12, 0.42, B.b) * (1.0 - s.wood);
     // feet cut corners and walk beside the slabs; the shade of a crown thins the sward
     float worn = B.a * 1.1 + smoothstep(0.34, 0.0, hard) * 0.55 * (0.35 + n2.g) + smoothstep(1.3, 0.1, hard) * 0.45 * smoothstep(0.45, 0.75, n2.b * 0.5 + n1.g * 0.5);
     s.bare = smoothstep(0.78, 1.12, worn + (n3.r - 0.5) * 0.45 + (n4.g - 0.5) * 0.45) * (1.0 - s.wood);
     float spot = n3.b * 0.55 + n4.b * 0.45, brd = n1.r * 0.6 + n2.g * 0.4;
-    s.dry = smoothstep(0.52, 0.85, n1.g * 0.55 + n2.r * 0.45) * 0.55 + smoothstep(0.50, 0.90, n2.b) * 0.35 + smoothstep(0.58, 0.80, n3.g * 0.65 + n4.r * 0.35) * 0.35;
+    s.dry = smoothstep(0.52, 0.85, n1.g * 0.55 + n2.r * 0.45) * 0.55 + smoothstep(0.50, 0.90, n2.b) * 0.35 + smoothstep(0.56, 0.74, n3.g * 0.42 + n4.r * 0.26 + n5.a * 0.32) * 0.35;
     s.thin = clamp(smoothstep(0.46, 0.72, spot) * (0.35 + 0.5 * s.dry) + smoothstep(0.25, 0.75, worn + (n3.g - 0.5) * 0.3) * 0.8 + s.mead * 0.35, 0.0, 1.0);
-    s.clo = smoothstep(0.52, 0.64, n3.b * 0.35 + n2.a * 0.45 + n4.r * 0.2) * (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - s.bare);
+    s.clo = smoothstep(0.53, 0.60, n3.b * 0.32 + n2.a * 0.40 + n4.r * 0.12 + n5.a * 0.16) * (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - s.bare);
     s.fes = smoothstep(0.60, 0.70, n3.r * 0.6 + n4.g * 0.25 + n2.r * 0.15) * (1.0 - s.clo);
     // the mower: 1.52 m passes, up and back, wandering a little; and the lie that feet, rain and growth leave
     vec2 w = q + (n1.rg - 0.5) * 1.2; float bar = smoothstep(-0.3, 0.3, sin(dot(w, vec2(0.966, 0.259)) * 2.067)) * 2.0 - 1.0; bar *= 1.0 - s.mead;
-    s.lay = vec2(-0.259, 0.966) * bar * 0.42 + (n3.rg - 0.5) * 1.5 + (n2.gr - 0.5) * 0.7;
+    s.lay = vec2(-0.259, 0.966) * bar * 0.50 + (n3.rg - 0.5) * 0.8 + (n5.rg - 0.5) * 0.5 + (n2.gr - 0.5) * 0.4;
     s.hgt = (0.58 + 0.84 * (n3.r * 0.45 + n4.r * 0.55)) * (1.0 + 0.45 * s.fes) * (1.0 - 0.40 * s.thin) * (1.0 - 0.25 * s.clo) * (1.0 + 0.35 * smoothstep(0.16, 0.0, sH) * step(-0.2, sH)) * mix(1.0, 3.4, s.mead * (0.4 + 0.6 * n4.b));
     s.live = smoothstep(-0.055, 0.015, sH + (n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045) * (1.0 - 0.55 * s.thin) * (1.0 - 0.95 * s.bare) * (1.0 - 0.94 * s.wood) * smoothstep(0.7, 1.9, sS);
     vec3 c = mix(vec3(0.108, 0.146, 0.046), vec3(0.150, 0.168, 0.052), smoothstep(0.30, 0.72, brd)); // cool-season grass in mid October: green still, tired in places
     c = mix(c, vec3(0.235, 0.205, 0.090), s.dry * 0.62); c *= mix(vec3(1.0), vec3(0.80, 0.91, 0.82), s.clo * 0.85); c *= mix(vec3(1.0), vec3(0.78, 0.90, 0.95), s.fes * 0.8);
-    s.tint = c * (0.80 + 0.40 * n2.r) * (0.80 + 0.40 * n3.g) * (0.90 + 0.20 * n4.r); return s;
+    s.tint = c * (0.89 + 0.22 * n2.r) * (0.89 + 0.22 * n3.g) * (0.86 + 0.28 * n4.r) * (0.76 + 0.48 * n5.a); return s;
   }
   // colour alone, for plants that are not part of the turf fields (tufts in the joints of a walk)
   vec3 lawnTint(vec2 q, vec4 n1, vec4 n2, out float dry) { Sward s = sward(q, 2.0, 2.0, 2.0, 8.0, vec4(0.5, 0.5, 0.0, 0.0), n1, n2, GN(q / 4.1), GN(q / 0.9)); dry = s.dry; return s.tint; }
@@ -218,6 +230,16 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         if (t > 0.01) { const mat2 M = mat2(0.62, 0.55, -0.55, 0.62); vec3 c2 = textureGrad(uGC, vec3(M * q + 0.37, l), M * dx, M * dy).rgb * 5.0; a = textureGrad(uGM, vec3(M * q + 0.37, l), M * dx, M * dy); vec3 n2 = a.rgb; lH = mix(lH, (a.a - 0.4) / 0.6, t); n2.xy = (n2.xy * 2.0 - 1.0) * mat2(0.75, 0.66, -0.66, 0.75); c = mix(c, c2, t); nr = mix(nr, n2, t); }
         #endif
       }
+      #ifndef GLITE
+      uniform sampler2D uGL;
+      // The photographed car park, laid as three overlapping pieces, each turned and shifted at random every 19 m: tyre tracks and stains never come back.
+      vec2 lotScan(vec2 q, vec2 dx, vec2 dy) {
+        vec2 u = q / 19.0, s = u + (u.x + u.y) * 0.36603, i = floor(s), f = s - i; float up = step(1.0, f.x + f.y); vec3 w = up > 0.5 ? vec3(f.x + f.y - 1.0, 1.0 - f.x, 1.0 - f.y) : vec3(1.0 - f.x - f.y, f.x, f.y);
+        w = pow(w, vec3(6.0)); w /= w.x + w.y + w.z; vec2 r = vec2(0.0);
+        for (int k = 0; k < 3; k++) { if (w[k] < 0.01) continue; vec2 v = i + (k == 0 ? vec2(up) : k == 1 ? vec2(1.0 - up, up) : vec2(up, 1.0 - up)), h = h22(v + 17.0); float a = floor(h12(v) * 4.0) * 1.5708 + (h.x - 0.5) * 0.5 - 0.041, c = cos(a), e = sin(a); mat2 M = mat2(c, e, -e, c) / 30.0; r += w[k] * (textureGrad(uGL, M * q + h * 7.0, M * dx, M * dy).rg - 0.5); }
+        return r / sqrt(dot(w, w)); // blending would wash the marks out
+      }
+      #endif
       // distance to the joints of an irregular mosaic: cracks
       float shards(vec2 p) { vec2 i = floor(p), f = p - i; float a = 9.0, b = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), r = g + h22(i + g) - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else b = min(b, d); } return sqrt(b) - sqrt(a); }`)
       .replace('void main() {', 'void main() {\n' + (cave == null ? '' : ` if (vGP.x > -98.05 && vGP.x < -92.6 && abs(vGP.z + 2.8) < 4.6 && vGP.y > ${cave.toFixed(2)}) discard;`))
@@ -281,10 +303,26 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
             pc += k * mP; ps += n.xy * 0.8 * mP; pr += mix(0.92, n.z, 0.4) * mP;
           }
           if (mR > 0.002) {
-            lay(3.0, q / 1.15, dx / 1.15, dy / 1.15, blend, c, n); vec3 k = c * mix(vec3(0.074, 0.071, 0.067), vec3(0.112, 0.107, 0.099), n1.r * 0.5 + n2.r * 0.5); // sun-bleached binder, pale stone
-            float ro = 0.88;
-            // square-cut repairs, darker and tighter
+            lay(3.0, q / 1.15, dx / 1.15, dy / 1.15, blend, c, n); float ro = 0.88;
+            #ifdef GLITE
+            vec3 k = c * mix(vec3(0.074, 0.071, 0.067), vec3(0.112, 0.107, 0.099), n1.r * 0.5 + n2.r * 0.5); // sun-bleached binder, pale stone
             { vec2 pi = floor(q / 17.0), pf = q - (pi + 0.5) * 17.0 - (h22(pi + 5.0) - 0.5) * 7.0, hs = 0.7 + 2.6 * h22(pi + 9.0); vec2 d2 = abs(pf) - hs; float d = max(d2.x, d2.y) + (n4.r - 0.5) * 0.03, onp = step(0.72, h12(pi)); float pm = aa(d, max(foot, 0.01)) * onp; k *= mix(1.0, 0.66, pm); k *= 1.0 - 0.45 * onp * aa(abs(d) - 0.03, max(foot, 0.01)) * min(1.0, 0.06 / foot); }
+            #else
+            const mat2 GR = mat2(0.99915, -0.0412, 0.0412, 0.99915); float cls = 1.0 - smoothstep(0.0040, 0.0085, fine); vec2 wide = mix(vec2(1.0), max(vec2(1.0), 0.12 / max(vec2(length(dx), length(dy)), 1e-4)), cls); // near by the photograph gives tone only, the grain is the fine scan's
+            vec2 g = GR * q, sc = lotScan(q, dx * wide.x, dy * wide.y); // g: square to the campus grid, as the lots are
+            vec3 k = mix(vec3(1.0), c, mix(0.6, 1.0, cls)) * mix(vec3(0.095, 0.0945, 0.0935), vec3(0.125, 0.1235, 0.121), n1.r); // binder bleached by the sun, pale stone showing
+            k *= max(1.0 + mix(1.75, 1.3, cls) * sc.x, 0.18); ro += sc.y * 0.8;
+            // the paver's passes, 3.7 m wide, each load a little different; the seam between two opens first
+            float ln = g.x / 3.7, li = floor(ln + 0.5), ld = abs(ln - li) * 3.7 + (n4.g - 0.5) * 0.02, lane = floor(ln), load1 = floor(g.y / 38.0 + h12(vec2(lane, 3.0)));
+            k *= 0.955 + 0.09 * h12(vec2(lane, load1)); float seam = (1.0 - smoothstep(0.006, 0.014 + foot, ld)) * min(1.0, 0.02 / foot) * smoothstep(0.42, 0.60, n2.b * 0.5 + n1.a * 0.2 + h12(vec2(li, 7.0)) * 0.3); k *= 1.0 - 0.55 * seam;
+            // square-cut repairs of every age: black when fresh, bleached and sunk into the rest after some years, with a line of tar round them
+            for (int e = 0; e < 2; e++) { float C = e == 0 ? 31.0 : 13.0; vec2 pi = floor(g / C + float(e) * 0.37), r1 = h22(pi + 5.0 + float(e) * 40.0), r2 = h22(pi + 9.0 + float(e) * 40.0); if (h12(pi + float(e) * 3.0) < (e == 0 ? 0.66 : 0.80)) continue;
+              vec2 hs = e == 0 ? vec2(0.6 + 1.2 * r2.x, 1.5 + 5.5 * r2.y * r2.y) : 0.35 + 0.8 * r2; if (r1.x > 0.5) hs = hs.yx; vec2 pf = g - (pi - float(e) * 0.37 + 0.5) * C - (r1 - 0.5) * (C - 2.0 * hs) * 0.9; float tw = (r2.x - 0.5) * 0.09; pf += vec2(-pf.y, pf.x) * tw;
+              vec2 d2 = abs(pf) - hs; float d = max(d2.x, d2.y) + (n4.r - 0.5) * 0.05, age = h12(pi + 21.0), pm = aa(d, max(foot, 0.012)), tr = aa(abs(d) - 0.03 * (0.4 + n3.g), max(foot, 0.01)) * min(1.0, 0.05 / foot);
+              k *= mix(1.0, mix(0.64, 1.13, age), pm); k = mix(k, vec3(0.03), tr * 0.6 * (1.0 - 0.6 * age)); }
+            // engines have stood here
+            { float dr = clamp((B.r - 0.5) * 5.6, 0.0, 1.0) * smoothstep(0.30, 0.75, n4.b * 0.5 + n3.r * 0.35 + n2.g * 0.25); k *= 1.0 - 0.62 * dr; ro -= 0.25 * dr; }
+            #endif
             // hairline cracks, and tar where they were sealed
             float seal = smoothstep(0.50, 0.56, n1.b * 0.4 + n2.g * 0.6), wd = mix(0.004, 0.026 + 0.02 * n3.g, seal), tar = (1.0 - smoothstep(wd, wd + 0.004 + foot, ck)) * smoothstep(0.40, 0.46, n2.a * 0.5 + n2.r * 0.5) * near2 * min(1.0, wd * 3.0 / max(foot, 0.001));
             k = mix(k, vec3(0.022), tar * 0.85); ro = mix(ro, 0.74, tar * seal); n.xy *= 1.0 - tar * seal;
@@ -294,6 +332,10 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
           }
           // this morning's shower lingers where the paving dips
           float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw);
+          
+          #ifndef GLITE
+          damp *= 1.0 - 0.75 * mR; pud *= 1.0 - 0.85 * mR; // asphalt drains and dries first
+          #endif
           pc *= 1.0 - 0.42 * damp - 0.22 * pud; pr = mix(pr, 0.42, damp * 0.6); pr = mix(pr, 0.035 * hard, pud); ps *= 1.0 - 0.985 * pud;
           col = mix(col, pc / max(hard, 0.01), hard); slope = slope * (1.0 - hard) + ps; gRough = gRough * (1.0 - hard) + pr; gTurf *= 1.0 - hard; gOcc = mix(gOcc, 1.0, hard);
         }
@@ -416,7 +458,7 @@ export function paintMaterial() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.62, transparent: true, depthWrite: false });
   patch(m, 'paint', (sh) => {
     groundUniforms(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aYel; varying float vYel; varying vec3 vGP;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vYel = aYel; vGP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYel; varying vec3 vGP; uniform sampler2D uGN;').replace('#include <map_fragment>', `{ vec4 a = texture2D(uGN, vGP.xz / 0.55), b = texture2D(uGN, vGP.xz / 5.3); diffuseColor.rgb = mix(vec3(0.60, 0.59, 0.55), vec3(0.58, 0.36, 0.045), vYel) * (0.8 + 0.25 * b.g); diffuseColor.a = 0.93 * smoothstep(0.10, 0.42, a.b * 0.45 + a.a * 0.25 + b.r * 0.55 - 0.08); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYel; varying vec3 vGP; uniform sampler2D uGN;').replace('#include <map_fragment>', `{ vec4 a = texture2D(uGN, vGP.xz / 0.55), b = texture2D(uGN, vGP.xz / 5.3); diffuseColor.rgb = mix(vec3(0.60, 0.59, 0.55), vec3(0.58, 0.36, 0.045), vYel) * (0.8 + 0.25 * b.g); diffuseColor.a = 0.93 * smoothstep(-0.06, 0.26, a.b * 0.45 + a.a * 0.25 + b.r * 0.55 - 0.08); }`);
   });
   return decal(m);
 }
