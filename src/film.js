@@ -16,6 +16,8 @@ export const FILM_GLSL = `
         c = filmCurve(clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0));
         c = pow(max(c, 0.0), vec3(contrast)); float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c = l + mix(mix(saturation, 0.88, open), saturation, smoothstep(0.22, 0.62, l)) * (c - l); // outdoors the shade keeps quiet, cooler colours; rooms (low saturation setting) stay even
+        float m = l + open * 2.2 * l * (l - 0.46) * max(0.80 - l, 0.0) * mix(0.45, 1.0, smoothstep(0.0, 0.2, l)); // outdoors: deeper shade, brighter middle; the blacks keep their drawing, pale stone and sky stay put
+        c = m + (c - l) * pow(m / max(l, 1e-3), 0.8) * mix(1.0, 1.04, open); l = m;
         c *= mix(vec3(1.0 - warm, 1.0, 1.0 + warm * 1.4), vec3(1.0 + warm, 1.0, 1.0 - warm * 1.3), smoothstep(mix(0.12, 0.3, open), mix(0.62, 0.75, open), l));
         return pow(max(outM * c, 0.0), vec3(2.2));
       }`;
