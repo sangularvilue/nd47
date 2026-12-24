@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { patch, limestone } from './materials.js';
 import { GLASS_GLSL, ROOM_GLSL, glassUniforms } from './masonry.js';
+import { MidWindows } from './midwindows.js';
 
 const PX = 512;
 // opening in facade-texture pixels (y down): [x0, y0, x1, y1, arch rise]; must match src/pbr.js
@@ -95,7 +96,7 @@ function makeKit(kind) {
   return { stone: S.build(), frame: F.build(), glass: g };
 }
 
-function glassMaterial(kind) {
+export function glassMaterial(kind) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0 }), r = openRect(kind);
   return patch(m, 'unitGlass' + kind, (sh) => {
     sh.uniforms.uCell = { value: new THREE.Vector3(...CELL[kind], kind === 9 ? 12 : 5.5) }; sh.uniforms.uRect = { value: new THREE.Vector4(r[0], r[1], r[2], r[3] + r[4]) }; glassUniforms(sh);
@@ -117,28 +118,32 @@ function glassMaterial(kind) {
 }
 
 // cells: { k: facade kind, x, y, z: lower left corner, dx, dz: direction along the wall, sx, sy: stretch to the real bay, cx, cy, cz: centre }
-export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = null, cast = false }) {
+export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = null, cast = false, mid = 0, budget = 150000 }) {
   const kinds = [0, 7, 8, 9], kits = {}, N = cells.length;
   const stoneM = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) }), true), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
   for (const k of kinds) {
     const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
     im[1].instanceMatrix = im[2].instanceMatrix = im[0].instanceMatrix; kits[k] = im;
   }
-  const last = new THREE.Vector3(1e9, 0, 0), M = new Float32Array(16);
+  const far = mid > radius ? new MidWindows(kinds, kits, scene, { rect: openRect, cell: CELL, budget, stoneM }) : null, rest = [];
+  const last = new THREE.Vector3(1e9, 0, 0), M = new Float32Array(16); let was = -1;
   function update(cam, on = true) {
-    const R = on ? radius : 0; if (last.distanceToSquared(cam) < 9 && uSnap.value.w === R) return; last.copy(cam);
+    const R = on ? radius : 0; if (last.distanceToSquared(cam) < 9 && was === R) return; last.copy(cam); was = R; const far2 = far && far.on && R ? mid * mid : 0; rest.length = 0;
     const n = { 0: 0, 7: 0, 8: 0, 9: 0 }, cand = [], R2 = (R + 0.6) ** 2;
     let r2 = R2;
-    if (R) for (let i = 0; i < N; i++) { const c = cells[i], dx = c.cx - cam.x, dy = c.cy - cam.y, dz = c.cz - cam.z, d = dx * dx + dy * dy + dz * dz; if (d < R2) cand.push([d, c, dx, dz]); }
+    if (R) for (let i = 0; i < N; i++) { const c = cells[i], dx = c.cx - cam.x, dy = c.cy - cam.y, dz = c.cz - cam.z, d = dx * dx + dy * dy + dz * dz; if (d < R2) cand.push([d, c, dx, dz]); else if (d < far2 && dx * -c.dz + dz * c.dx <= 5) rest.push([d, c]); }
     if (cand.length > max) { cand.sort((a, b) => a[0] - b[0]); r2 = cand[max - 1][0]; }
     for (const [d, c, dx, dz] of cand) {
+      if (far2 && d > r2 && dx * -c.dz + dz * c.dx <= 5) rest.push([d, c]);
       if (d > r2 || dx * -c.dz + dz * c.dx > 5) continue;                      // turned away from the camera
       const im = kits[c.k][0], a = im.instanceMatrix.array, o = n[c.k]++ * 16; if (n[c.k] > max) { n[c.k] = max; continue; }
       M.set([c.dx * c.sx, 0, c.dz * c.sx, 0, 0, c.sy, 0, 0, -c.dz, 0, c.dx, 0, c.x, c.y, c.z, 1]); a.set(M, o);
     }
     for (const k of kinds) { for (const q of kits[k]) { q.count = n[k]; q.visible = n[k] > 0; } const b = kits[k][0].instanceMatrix; b.clearUpdateRanges(); b.addUpdateRange(0, n[k] * 16); b.needsUpdate = true; }
-    uSnap.value.set(cam.x, cam.y, cam.z, R ? Math.sqrt(r2) - 0.6 : 0);
+    let cut = R ? Math.sqrt(r2) - 0.6 : 0;
+    if (far) { const F = far2 ? far.fit(rest, mid) : 0; far.fill(rest, F); if (F - 0.6 > cut) cut = F - 0.6; }
+    uSnap.value.set(cam.x, cam.y, cam.z, cut);
     return n;
   }
-  return { update, cells, kits, get counts() { return kinds.map((k) => kits[k][0].count); }, tris: kinds.map((k) => kits[k].reduce((s, q) => s + q.geometry.attributes.position.count / 3, 0)) };
+  return { update, cells, kits, far, get counts() { return kinds.map((k) => kits[k][0].count); }, tris: kinds.map((k) => kits[k].reduce((s, q) => s + q.geometry.attributes.position.count / 3, 0)) };
 }

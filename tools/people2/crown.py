@@ -10,19 +10,64 @@ def donor(n):
 CUT=dict(man=1.40,woman=1.375); COL=dict(man=(1.445,1.50),woman=(1.425,1.455)); RIM=dict(cap=(.050,.27),beanie=(.052,.42)); TAIL=dict(Female_Adult_01=(-.040,-.075,1.12)) # cloth line in front and behind; hat rim over the eyes and its tilt; how far a pony tail moves under a hat
 S=dict(man=(1.0,.012,-.012),woman=(1.0,.003,-.004)) # size, then a shift back and up in metres
 def behind(v,c,r): q=(v-c)/r; q[:,2]=np.maximum(q[:,2],0); return np.linalg.norm(q,axis=1) # below the middle of the skull the neck does not count
+def neckline(name,C,V,D):
+    """the head's own neck is wider than the one the clothes were cut for: lift the shirt out of it, open the jacket a little and lay a knitted crew band round the neck"""
+    P=[{**p,'V':[np.array(x,float) for x in p['V']],'N':[np.array(x,float) for x in p['N']]} for p in C['final']]; F=D['F']; t=BVHTree.FromPolygons(V.tolist(),F.tolist()); yn=C['J']['neck_01'][1]; ss=lambda a,b,x:(lambda q:q*q*(3-2*q))(np.clip((x-a)/(b-a),0,1))
+    def sd(x): a,n,_,d=t.find_nearest(x.tolist()); a=np.array(a); n=np.array(n); return a,n,(x-a)@n
+    for p in P:
+        k=p['K'][0]
+        if k[0]!=4: continue
+        for v in p['V']:
+            if k[1]==1:
+                for i in np.where((v[:,2]>1.385)&(np.abs(v[:,0])<.085))[0]:
+                    for _ in range(3):
+                        a,n,d=sd(v[i])
+                        if d>=.0035 or d<-.04: break
+                        v[i]=a+n*.0036
+            elif k[1] in (2,7):
+                for i in np.where((v[:,2]>1.30)&(v[:,1]<yn-.02)&(np.abs(v[:,0])<.10))[0]:
+                    x=v[i].copy(); _,_,d0=sd(x); w=.020*ss(1.30,1.41,x[2])*max(0,1-abs(x[0])/.10); x[0]+=np.sign(x[0])*w
+                    if x[2]>1.41 and d0<.03: a,n,d=sd(x); x=a+n*max(d0,.0095)
+                    v[i]=x
+    # the band follows a plane, low in front and high behind
+    na=56; an=np.linspace(-np.pi,np.pi,na+1); zf,sl=BAND; c=np.array([0,yn-.004]); prof=[(.0175,-.0015),(.0190,.0022),(.0165,.0046),(.0090,.0058),(.0015,.0050),(-.0080,.0032)]; v=[];n=[];uv=[];L=0;last=None
+    # the skin ends in a ragged edge under the shirt: measure the neck a little above it, all round, and carry that shape down
+    def rad(a):
+        d=np.array([np.sin(a),-np.cos(a),0]); y=c[1]-.055*np.cos(a); r=[]
+        for up in (.017,.022,.027,.032):
+            for _ in range(4): z=zf+sl*(y-(c[1]-.055))+up; o=np.array([0,c[1],z])+d*.2; q=t.ray_cast(o.tolist(),(-d).tolist()); y=q[0][1] if q[0] else y
+            k=(np.array(q[0])[:2]-c)@d[:2] if q[0] else 0; r.append(k if k>.040 else np.nan)
+        return r
+    R=np.array([rad(a) for a in an[:-1]]); R=np.where(np.isnan(R)|(R>.095),np.nan,R); r0=np.nanmax(R,1); r0=np.where(np.isnan(r0),np.interp(an[:-1],an[:-1][~np.isnan(r0)],r0[~np.isnan(r0)]),r0)
+    for _ in range(3): r0=.5*r0+.25*(np.roll(r0,1)+np.roll(r0,-1))
+    r0=np.minimum(r0,.080-.024*np.clip(-np.cos(an[:-1])+.3,0,1)); r0=np.r_[r0,r0[:1]] # behind, it stays inside the collar
+    for a,r in zip(an,r0):
+        d=np.array([np.sin(a),-np.cos(a),0]); b=np.r_[c,0]+d*r; L+=0 if last is None else np.linalg.norm(b-last); last=b
+        for h,o in prof: x=b+d*(o+.10*(.017-h)); x[2]=zf+sl*(x[1]-(c[1]-.055))+h; v.append(x); uv.append((L,h))
+    v=np.array(v); m=len(prof)
+    v=v.reshape(na+1,m,3); q=v[:-1].copy()
+    for _ in range(2): q=.5*q+.25*(np.roll(q,1,0)+np.roll(q,-1,0))
+    v=np.concatenate([q,q[:1]]).reshape(-1,3); i=(np.arange(na)[:,None]*m+np.arange(m-1)[None]).ravel(); Q=np.c_[i,i+m,i+m+1,i+1]; import xpbd; n=xpbd.vnorm(v,Q); a,b=np.arange(m),na*m+np.arange(m); s=unit(n[a]+n[b]); n[a]=n[b]=s
+    if ((n*(v-np.r_[c,0]*[1,1,0]))[:,:2].sum(1)).mean()<0: n=-n; Q=Q[:,::-1]
+    K=np.zeros((len(v),4)); K[:,0]=4; K[:,1]=1; K[:,2]=255; K[:,3]=255; band=dict(v=v,n=n,uv=np.array(uv)/4+.25,F=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]),K=K)
+    return P,band
+BAND=(1.431,.40) # height of the band's lower edge in front, and how it climbs to the back
 def main(name,dn,hk):
     C=pickle.load(open(f'{ict.R}/cache/final_{name}.pkl','rb')); M,names=C['M'],C['names']; nK=len(M); hb=names.index('head'); D=donor(dn); H=person.build_head(name); q=H[0]; c1,_,c2,_=H[7]; mine=(c1+c2)/2; e=np.array([0,*D['face']['eye'][1:3]]); s,dy,dz=S[name]
     T=np.array([0,mine[1]+dy,mine[2]+dz])-s*e; fit=lambda v:v*s+T; V=fit(D['v']); eye=fit(e); el=behind(D['v'],D['skull'][:3],D['skull'][3:]); tailv=(el>1.12)&(dn in TAIL)&(D['v'][:,1]>D['skull'][1]+.6*D['skull'][4]); sk=ST.Skull(V,D['F'][~tailv[D['F']].any(1)],eye); hat,rf=getattr(hats,hk)(sk,eye); one=np.zeros(len(names)); one[hb]=1; hat['W_']=np.tile(one,(len(hat['v']),1))
     vi=np.unique(D['F']); nb={3:'spine_03',4:'neck_01',5:'head'}; Wh=np.zeros((len(V),len(names)))
     for c in range(4):
         for b in np.unique(D['J'][:,c]): k=D['J'][:,c]==b; Wh[k,names.index(nb.get(int(b),'spine_03'))]+=D['W'][k,c]
-    Wh/=np.maximum(Wh.sum(1,keepdims=True),1e-9); solid=[]
+    Wh/=np.maximum(Wh.sum(1,keepdims=True),1e-9); solid=[]; from scipy.spatial import cKDTree
+    if name=='man': C['final'],band=neckline(name,C,V,D); band['W_']=Wh[vi][cKDTree(V[vi]).query(band['v'])[1]]
     for k in range(nK):
         o=0;v=[];F=[]
         for x,f in [(pose.lbs(V,Wh,M[k]),D['F'][~tailv[D['F']].any(1)])]+C['sol'][k]: v.append(x); F.append(f+o); o+=len(x)
         solid.append(BVHTree.FromPolygons(np.concatenate(v).tolist(),np.concatenate(F).tolist()))
     A=[ao(pose.lbs(hat['v'],hat['W_'],M[k]),unit(hat['n']@M[k][hb][:3,:3].T),[solid[k]],20,.30,2.5e-3) for k in (0,1)]; A=[A[0]]+[A[1]]*(nK-1)
     final=[dict(V=[hat['v']]*nK,N=[hat['n']]*nK,A=A,uv=hat['uv'],W_=hat['W_'],K=hat['K'],F=hat['F'],set=2)]
+    if name=='man':
+        A=[ao(pose.lbs(band['v'],band['W_'],M[k]),unit(np.einsum('vij,vj->vi',np.einsum('vb,bij->vij',band['W_'],M[k])[:,:3,:3],band['n'])),[solid[k]],20,.30,2.5e-3) for k in (0,1)]; C['final'].append(dict(V=[band['v']]*nK,N=[band['n']]*nK,A=[A[0]]+[A[1]]*(nK-1),uv=band['uv'],W_=band['W_'],K=band['K'],F=band['F']))
     im=np.asarray(Image.open(person.OUT+name+'_c.webp').convert('RGB'))/255.; im=np.where(im<=.04045,im/12.92,((im+.055)/1.055)**2.4); hu=C['final'][0]['uv']; hand=im[np.clip(((1-hu[:,1])*im.shape[0]).astype(int),0,im.shape[0]-1),np.clip((hu[:,0]*im.shape[1]).astype(int),0,im.shape[1]-1)].mean(0)
     top=max(p['V'][0][:,2].max() for p in C['final'] if p['K'][0,0]==4 and p['K'][0,1]!=6); cc=pack.three(sk.C); print(name,dn,'eye',np.round(eye,3),'shift',np.round(T,4),'collar top',round(top,3),'neck rim',np.round(V[vi][:,2].min(),3),'hat',len(hat['F']),'head',len(D['F'])+len(D['cards']),'hand',np.round(hand,3))
     meta={**q,'det':hats.UVM/C['scale'],'cap':[float(cc[0]),0.,float(cc[2]),float(pack.three(hat['v'])[:,1].max())],'walkw':np.round(C['wk'],4).tolist()}
@@ -47,7 +92,7 @@ def preview(name,D,V,parts,hat,eye,sk,M,Wh):
         for p in parts:
             if p.get('set',0) in (0,2 if hatted else 0): ps.append({**p,'V':[m0(p['V'][0],p['W_'])],'N':[unit(np.einsum('vij,vj->vi',np.einsum('vb,bij->vij',p['W_'],M[0])[:,:3,:3],p['N'][0]))]})
         ey=(vv[np.linalg.norm(D['v']-[.03,*D['face']['eye'][1:3]],axis=1).argmin()])*[0,1,1]; prev.DON=h
-        rows.append(np.concatenate([prev.view(ps,PAL[name],name,ey+np.array([x,y+.08,z]),ey+np.array([0,.075,-.05+dz]),36) for x,y,z,dz in ((.20,-.70,.02,0),(-.70,-.08,.03,0),(.35,.62,.12,0))],1))
+        rows.append(np.concatenate([prev.view(ps,PAL[name],name,ey+np.array([x,y+.08,z]),ey+np.array([0,.075,-.05+dz]),36) for x,y,z,dz in ((.0,-.75,.0,-.06),(.20,-.70,.02,0),(-.70,-.08,.03,0),(.35,.62,.12,0))],1))
     Image.fromarray(np.concatenate(rows)).save(f'{ict.R}/out/p_{name}.jpg',quality=90)
 if __name__=='__main__':
     for a in sys.argv[1:]: main(*a.split(':'))

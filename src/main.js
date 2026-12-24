@@ -21,13 +21,14 @@ import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
 import { enhancePeople } from './extras/faces.js';
 import { PAIR } from './extras/people2.js';
-import { buildEzTrees } from './eztrees.js';
+import { buildEzTrees, settleTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
 import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
+import { prepareCorby, grade as gradeCorby } from './extras/corby/plan.js';
 import { prepareGodQuad, buildGodQuad, inGQ, gqPaved } from './godquad.js';
 import { buildPeople } from './people.js';
 import { loadCars } from './cars.js';
@@ -159,16 +160,16 @@ async function init() {
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
   const data = await (await fetch('data/campus.json')).json();
-  await prepareGodQuad(data);
+  await prepareGodQuad(data); prepareCorby(data); await settleTrees(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick'])]); T.ground2 = await loadGround(renderer, LITE);
+  T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
   const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-  TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto();
+  TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto(); gradeCorby(TER.t);
   TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'));
   data.libDoor = libraryDoor(data); if (data.libDoor) data.trees.push(...libraryTrees(data.libDoor));
   { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.04); if (lb && data.libDoor) for (const r of forecourt(data.libDoor)) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
@@ -183,7 +184,7 @@ async function init() {
   const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : quality === 'high' ? (LITE ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: LITE ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
-  windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 80 : quality === 'high' ? 55 : 24, max: LITE ? 300 : 2600, cast: quality === 'ultra' });
+  windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 80 : quality === 'high' ? 55 : 24, max: LITE ? 300 : 2600, cast: quality === 'ultra', mid: LITE ? 0 : quality === 'ultra' ? 200 : quality === 'high' ? 140 : 0 });
   status('Building God Quad…'); await tick();
   gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm });
   status('Gilding the Dome…'); await tick();
@@ -419,7 +420,7 @@ function loop(now) {
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
     // and opens up under dense trees, judging by the light a few metres ahead
-    { camera.getWorldDirection(tmpV); const l = localLight(camera.position.x + tmpV.x * 8, -camera.position.z - tmpV.z * 8), want = camera.position.y - TER.h(camera.position.x, -camera.position.z) > 25 ? 1 : THREE.MathUtils.clamp(Math.pow(Math.max(l, 0.05) / 0.7, -0.85), 1, 2.6); shadeEye += (want - shadeEye) * (eyeAt.distanceToSquared(camera.position) > 150 ? 1 : 1 - Math.exp(-dt * 1.6)); eyeAt.copy(camera.position); }
+    { camera.getWorldDirection(tmpV); const l = localLight(camera.position.x + tmpV.x * 8, -camera.position.z - tmpV.z * 8), want = camera.position.y - TER.h(camera.position.x, -camera.position.z) > 25 ? 1 : THREE.MathUtils.clamp(0.7 / Math.max(l, 0.05) * (1.35 - 0.35 * THREE.MathUtils.smoothstep(l, 0.3, 0.5)), 1, 2.8); shadeEye += (want - shadeEye) * (eyeAt.distanceToSquared(camera.position) > 150 ? 1 : 1 - Math.exp(-dt * 1.6)); eyeAt.copy(camera.position); }
     // walking through a door the picture follows over about a second; after a jump (map, tour, drone, loading) it is there at once
     const aim = rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure, away = flying() || mode === 'title';
     if (!eye || away || eye.away || Math.hypot(player.x - eye.x, player.y - eye.y) > 4) eye = { exposure: aim, t: inside ? 1 : 0, baked: rm?.baked ? 1 : 0 };

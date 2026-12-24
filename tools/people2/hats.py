@@ -13,16 +13,16 @@ def _tri(Q): t=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]); return t
 def cap(sk,eye):
     rf=rim(eye,.050,.27); na,nb=60,14; an=np.linspace(-np.pi,np.pi,na+1); v=[];uv=[]
     for a in an:
-        e0=_rim_e(sk,a,rf); f=np.linspace(0,1,nb); e=e0+(np.pi/2-e0)*f; front=np.exp(-(a/.75)**2); pan=np.cos(((a/(np.pi/3)+.5)%1-.5)*np.pi); st=.0045+front*(.0015+.0080*np.sin(np.pi*f**.62))+(1-front)*.0035*np.sin(np.pi*f**.8)+.0165*np.sin(np.pi/2*f)**1.4+.0014*pan*np.sin(np.pi*f); st+=.0010*np.sin(5*a+9*f)*np.sin(np.pi*f)
+        e0=_rim_e(sk,a,rf); f=np.linspace(0,1,nb); e=e0+(np.pi/2-e0)*f; front=np.exp(-(a/.75)**2); pan=np.cos(((a/(np.pi/3)+.5)%1-.5)*np.pi); st=.0045+front*(.0015+.0050*np.sin(np.pi*f**.62))+(1-front)*.0035*np.sin(np.pi*f**.8)+.0065*np.sin(np.pi/2*f)**1.4+.0014*pan*np.sin(np.pi*f); st+=.0010*np.sin(5*a+9*f)*np.sin(np.pi*f)
         w=_pos(sk,np.full(nb,a),e,st); inn=_pos(sk,np.array([a,a]),np.array([e0+.10,e0]),np.array([.0015,.0035])); v+=list(inn)+list(w); uv+=[(a*.1,-.02),(a*.1,-.008)]+[(a*.1,x*.16) for x in f]
     m=nb+2; q=(np.arange(na)[:,None]*m+np.arange(m-1)[None]).ravel(); Q=np.c_[q,q+m,q+m+1,q+1]; v=np.array(v); n=_weld(v,Q,na,m); d=nrm(v-sk.C); out=(n*d).sum(1); n[m//2::m]*=1; 
     if np.median(out)<0: n=-n; Q=Q[:,::-1]
     K=np.zeros((len(v),4)); K[:,0]=4; K[:,1]=5; parts=[(v,n,np.array(uv),_tri(Q),K)]
     # brim: a curved board, top and underside
     nx,ny=26,6; B=[]
-    for a in np.linspace(-1,1,nx+1)*np.radians(50): # the peak: long in the middle, bent down over the sides like a slice of a pipe
-        e0=_rim_e(sk,a,rf); r=_pos(sk,np.array([a]),np.array([e0+.012]),np.array([.0058]))[0]; s=a/np.radians(50); L=.084*max(0,1-abs(s)**2.4)**.8
-        for f in np.linspace(0,1,ny+1): x=r[0]+np.sin(a)*L*f*.20; g=min(1,L*f/.045); B.append(np.array([x,r[1]-L*f,r[2]-.09*L*f-.12*(L*f)**2/.08-2.3*x*x*g*(2-g)]))
+    for a in np.linspace(-1,1,nx+1)*np.radians(60): # the peak: long in the middle, bent down over the sides like a slice of a pipe
+        e0=_rim_e(sk,a,rf); r=_pos(sk,np.array([a]),np.array([e0+.012]),np.array([.0058]))[0]; s=a/np.radians(60); L=.096*max(0,1-abs(s)**2.6)**.75
+        for f in np.linspace(0,1,ny+1): x=r[0]+np.sin(a)*L*f*.20; g=min(1,L*f/.045); B.append(np.array([x,r[1]-L*f,r[2]-.16*L*f-.14*(L*f)**2/.08-2.6*x*x*g*(2-g)]))
     B=np.array(B); k=(np.arange(nx)[:,None]*(ny+1)+np.arange(ny)[None]).ravel(); Q=np.c_[k,k+ny+1,k+ny+2,k+1]; n=xpbd.vnorm(B,Q); 
     if n[:,2].mean()<0: n=-n; Q=Q[:,::-1]
     edge=np.tile(np.r_[np.zeros(ny),1],nx+1); 

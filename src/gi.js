@@ -65,7 +65,8 @@ const PARS = () => `
     vec3 s = wp + n * vec3(1.1, 0.25, 1.1); vec2 p = vec2(s.x, -s.z); vec3 a = uGiO[0], bx = uGiO[1], by = uGiO[2], bz = uGiO[3], a2, x2, y2, z2; float k = 0.0;
     ${GI.fine ? `{ vec2 f = uGiFw.zw - abs(p - uGiFw.xy); k = clamp(min(f.x, f.y) * 0.1, 0.0, 1.0); } if (k > 0.0) giVol(uGiF, uGiK.w, p, s.y, a, bx, by, bz);` : ''}
     ${GI.coarse ? `if (k < 1.0) { giVol(uGiA, 0.0, clamp(p, uGiAw.xy - uGiAw.zw, uGiAw.xy + uGiAw.zw), s.y, a2, x2, y2, z2); a = mix(a2, a, k); bx = mix(x2, bx, k); by = mix(y2, by, k); bz = mix(z2, bz, k); }` : `a = mix(uGiO[0], a, k); bx = mix(uGiO[1], bx, k); by = mix(uGiO[2], by, k); bz = mix(uGiO[3], bz, k);`}
-    E = max(a * 0.06, a + bx * n.x - by * n.z + bz * n.y);
+    E = max(a * 0.3, a + bx * n.x - by * n.z + bz * n.y);
+    E *= 1.0 + 0.6 * (1.0 - smoothstep(0.15, 0.5, a.g / uGiO[0].g)); // deep shade: light that sifts through real foliage and off leaves and stones, which solid crowns on a 1 m grid lose
     vec3 e0 = max(uGiO[0] * 0.25, uGiO[0] + uGiO[1] * r.x - uGiO[2] * r.z + uGiO[3] * r.y); open = clamp(max(a * 0.06, a + bx * r.x - by * r.z + bz * r.y) / e0, 0.0, 1.5);
   }`;
 const USE = `#include <lights_fragment_maps>

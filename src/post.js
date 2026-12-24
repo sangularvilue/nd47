@@ -63,7 +63,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: 0.22, offset: 0.24 }), new GrainEffect(), new SMAAEffect({ preset: SMAAPreset.HIGH })));
   if (!lite) composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0005, 0.0003), radialModulation: true, modulationOffset: 0.4 })));
   return {
-    beams: 0.03, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
+    beams: 0.4, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
     setAO(on) { if (ao) ao.enabled = copy.enabled = on; }, // always together, see the buffer order above
     // indoors: no haze, no shafts, no sun in the lens
     setLook({ exposure, density, outdoors, room = outdoors ? 0 : 1 }) { // room: 0 in the open … 1 indoors, eased at the doors
