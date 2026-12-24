@@ -38,7 +38,7 @@ export const WARD = {
       // ---- cloth: weave, fuzz, roughness
       if (${is('bomber')} && tr < 0.5 && vK.w < 0.5 && pat < 7.5 && pat > 6.5) { f = pFab(num); fid = num; }
       if (${is('hoodie')} && inside > 0.5) { fid = 1.0; f = pFab(1.0); }
-      pUv = m / f.w; vec3 w = texture(tFab, vec3(pUv, fid)).rgb; pFuzz = f.z; pRough = f.y; if (fid > 4.5 && fid < 5.5) pRough = mix(0.50, 0.66, fract(vRow * 0.37)); vec2 wv = (w.rg * 2.0 - 1.0) * f.x * nearK; cc *= 1.0 + (w.b * 2.0 - 1.0) * (0.5 + 0.5 * nearK);
+      pUv = m / f.w; vec3 w = texture(tFab, vec3(pUv, fid)).rgb; pFuzz = f.z; pRough = f.y; if (fid > 4.5 && fid < 5.5) pRough = mix(0.50, 0.66, fract(vRow * 0.37)); if (${is('jersey')}) { pRough = 0.82; fold *= 0.7; } vec2 wv = (w.rg * 2.0 - 1.0) * f.x * nearK; cc *= 1.0 + (w.b * 2.0 - 1.0) * (0.5 + 0.5 * nearK);
       if (${is('leggings')} && num > 0.5) { cc = mix(cc, uHand * 0.8, 0.10 + 0.12 * pow(saturate(dot(normalize(vNormal), normalize(vViewPosition))), 3.0)); wv *= 0.3; } // tights: skin shimmers through where they face us
       if (vG.z > 0.25 && vG.z < 0.75) { cc = b * 1.0 + 0.02; pRough = 0.8; wv = vec2(sin((vU.y + vU.x * 0.6) * 1800.0) * 0.6 * nearK, 0.0); } // cords
       // ---- construction
