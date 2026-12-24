@@ -35,7 +35,8 @@ if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own he
   const w = { colliders: [] }, L = (await import('../src/grotto.js')).buildGrotto([-98.4, 2.8], scene, w, -Math.PI / 2, T); await L.ready; L.group.traverse((o) => { if (o.material) installMaterial(o.material, null); }); window.__grotto = { ...L, colliders: w.colliders };
   if (q.has('trees')) { const { buildEzTrees } = await import('../src/eztrees.js'), { HEMLOCKS } = await import('../src/grotto/plan.js'), z = await buildEzTrees(HEMLOCKS.map(([x, y, h, sp]) => [x, y, h / 16, 1, sp]), scene, renderer, { dir: at('assets/tex/'), sunDir, data }); extras.live.push({ name: 'trees', update: (dt, cam) => z.update(dt, cam, camera) }); }
 }
-function lay(x, y, R = 70, n = 70) { // terrain patch around the subject
+if (q.has('crowd')) window.__crowd = await (await import('./crowd_stage.js')).build({ scene, data, TER, renderer, sunDir, extras, camera, q }); // crowd=10000: that many people on the real walks and lawns
+function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i)) - 0.02); g.computeVertexNormals(); ground.geometry.dispose(); ground.geometry = g; ground.visible = !q.has('noground');
   const c = new THREE.Vector3(x, TER.h(x, y), -y), S = +(q.get('sr') || 30), s = sun.shadow.camera; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 200); Object.assign(s, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 3400 }); s.updateProjectionMatrix(); sun.shadow.radius = 1 / (2 * S); sun.shadow.bias = -0.05 / 3400;
