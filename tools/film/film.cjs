@@ -1,7 +1,7 @@
 // Renders shots of the campus film to numbered pictures. Every frame is on disk before the next begins, so it can be stopped at any moment and
 // run again: it goes on where it stopped. Usage: node tools/film/film.cjs <out> <shot,shot|all> [first-last|k,k,k]
 // SIZE=1920x1080 SS=1.5 (drawn larger, scaled down) SUB=2 (exposures per frame) FPS=24 LIMIT=540 (seconds, then it stops by itself)
-// FAST=1 (animatic) TIME=1 (cost of each pass) SHADOW=4096 AO=full EV=0.3 CDN=<folder with cached libraries>
+// QL=film (4K textures from <root>/film_assets, stops if one is missing) FAST=1 (animatic) TIME=1 (cost of each pass) SHADOW=4096 AO=full EV=0.3 CDN=<folder with cached libraries>
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
 const root = path.resolve(__dirname, '../..'), E = process.env, cache = E.CDN, [W, H] = (E.SIZE || '1920x1080').split('x').map(Number), SS = +(E.SS || 1), fps = +(E.FPS || 24), limit = +(E.LIMIT || 540) * 1000, T0 = Date.now();
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain' };
@@ -18,6 +18,7 @@ const srv = http.createServer((q, r) => { const p = path.join(root, decodeURICom
   await pg.addInitScript(() => { window.__q = []; window.requestAnimationFrame = (f) => { window.__q.push(f); return 1; }; window.__step = () => { const q = window.__q; window.__q = []; q.forEach((f) => f(performance.now())); }; });
   await pg.goto(`http://localhost:${srv.address().port}/?nogov#${E.QL || (E.FAST ? 'low' : 'ultra')}`); await pg.waitForFunction(() => window.__nd || document.getElementById('loadmsg').textContent.startsWith('Error'), null, { polling: 500 });
   if (!await pg.evaluate(() => !!window.__nd)) { console.log('FAIL', bad.join('\n')); process.exit(1); } log('loaded', todo);
+  if (E.QL === 'film') { const miss = bad.filter((t) => /film:/.test(t)); if (miss.length) { console.log('FAIL film textures missing, see tools/film\n' + miss.join('\n')); process.exit(1); } } // never spend hours on stand-ins
   await pg.evaluate(async (o) => { const m = await import('/tools/film/rig.mjs'); window.__film = await m.start(o); }, { shot: todo, fps, fast: !!E.FAST, blur: E.BLUR ? +E.BLUR : 1, shadow: +(E.SHADOW || 0), ao: E.AO, out: [W, H] }).catch((e) => { console.log(bad.join('\n')); throw e; }); log('ready');
   let took = 0; const ks = list(todo);
   for (const k of ks) {
