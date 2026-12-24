@@ -121,7 +121,7 @@ const LIGHTS = `
         reflectedLight.indirectDiffuse *= 1.0 + cwSkinK * vec3(0.09, 0.0, -0.02);
         // hair: highlights stretched along the strand, plus the low sun glowing through the outline
         if (cwHair > 0.02) {
-          reflectedLight.indirectDiffuse *= 1.0 + 1.6 * cwHair; // light passes from strand to strand, so hair in the shade is never as dark as one strand
+          reflectedLight.indirectDiffuse *= 1.0 + 1.3 * cwHair; // light passes from strand to strand, so hair in the shade is never as dark as one strand
           vec2 fl = cwFlow; float an = 0.5 * atan(fl.y, fl.x); vec3 T = normalize(cwDu * cos(an) + cwDv * sin(an) + 1e-5); T = normalize(T - normal * dot(T, normal)); float sh = (dot(diffuseColor.rgb, vec3(0.4)) / (0.05 + dot(diffuseColor.rgb, vec3(1.0))) - 0.2) * 0.4 + (fN(vCuv * 500.0) - 0.5) * 0.09;
           vec3 H = normalize(l + V); float a1 = dot(normalize(T + normal * (0.06 + sh)), H), a2 = dot(normalize(T - normal * (0.14 - sh)), H), s1 = pow(max(1.0 - a1 * a1, 0.0), 70.0), s2 = pow(max(1.0 - a2 * a2, 0.0), 14.0), tl = dot(T, l), lit = smoothstep(-0.25, 0.35, nl);
           vec3 tint = sqrt(max(diffuseColor.rgb, vec3(0.0))); float vs = max(vis, 0.0);
