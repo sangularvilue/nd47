@@ -9,6 +9,7 @@ import { Street } from '../streetscape/kit.js';
 import { benchIron, bike } from '../streetscape/models.js';
 import { MAKERS } from '../planting/plants.js';
 import { pavers } from './pavers.js';
+import { oval } from './oval.js';
 
 export const SLABS = 10, PAVERS = 9, BRICK = 11; // surface kinds in surface.js
 const O = [-43.392, -80.882], C = 0.99915, N = 0.04121; // main doors; the church stands 2.4 degrees off the grid
@@ -30,11 +31,11 @@ const ccw = (Q) => (areaOf(Q) < 0 ? Q.slice().reverse() : Q);
 
 // ---- the distance map: signed distance to a ring, negative inside ----
 const distTo = (R, x, y) => { let d = 1e9, s = 1; for (let i = 0, k = R.length - 1; i < R.length; k = i++) { const [ax, ay] = R[k], [bx, by] = R[i], ex = bx - ax, ey = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1))); d = Math.min(d, (x - ax - ex * t) ** 2 + (y - ay - ey * t) ** 2); if ((ay > y) !== (by > y) && x < ax + (y - ay) * ex / ey) s = -s; } return s * Math.sqrt(d); };
-function erase(maps, ring, ch) { // whatever channel ch says inside the ring, forget it
+export function erase(maps, ring, ch) { // whatever channel ch says inside the ring, forget it
   const [x0, y0, x1, y1] = boxOf(ring), { S, X0, Y0, W, A } = maps; for (let j = Math.floor((y0 - Y0) * S) - 4; j <= (y1 - Y0) * S + 4; j++) for (let i = Math.floor((x0 - X0) * S) - 4; i <= (x1 - X0) * S + 4; i++) { const k = (j * W + i) * 4 + ch, v = Math.max(0, Math.min(255, (0.5 + distTo(ring, X0 + (i + 0.5) / S, Y0 + (j + 0.5) / S) / 4) * 255)); if (A[k] > v) A[k] = v; }
 }
 
-export function front(data, maps, walks = [], plan = null) {
+export function front(data, maps, walks = [], plan = null, gate = null) {
   const flats = [], holes = [], west = line(WEST, FULL * 2), kk = (kind, i) => seeded(kind, rnd(i * 37 + 11));
   // surfaces in order of right of way: each gives way to those before it. f: frame [dx, dy, r0, o0, half width or panel size, kind + seed]
   const lay = (Q, f) => { const box = boxOf(Q); let l = [ccw(Q)]; for (const h of holes) if (h.box[0] < box[2] && h.box[2] > box[0] && h.box[1] < box[3] && h.box[3] > box[1]) l = l.flatMap((A) => minus(A, h.q)); for (const A of l) if (areaOf(A) > 1e-4) flats.push({ P: A, f }); }, own = (Q) => { const q = ccw(Q); holes.push({ q, box: boxOf(q), c: { rank: -2, id: -1 }, i: 0 }); };
@@ -51,6 +52,7 @@ export function front(data, maps, walks = [], plan = null) {
   for (const s of [-1, 1]) { const a = s < 0 ? -IN - 0.254 : IN, Q = [P(a, arc(IN)), P(a + 0.254, arc(IN)), P(a + 0.254, 0.1), P(a, 0.1)]; put([Q], up(0, a, 7)); }
   put(strips(main, (u) => arc(u) + BAND - 0.03, far), field); put(strips(cuts(-IN, IN, 0.7), () => -0.1, (u) => arc(u) - BAND + 0.03), field);
   if (plan && walks[1]) pavers(maps, walks[1], plan, { lay, own, along, side, line, seed: kk, SLABS });
+  if (gate) oval(gate, { lay, own, along, side, line, seed: kk, BRICK });
   // concrete: links to the drive and to the west walk, aprons each side of the steps, the meeting of the walks at the north end
   put([quad(-18.5, 7, W0, 13), quad(E0, 7, 22, 13)], sq(0, -13, -2, SLABS, 8)); put([quad(W0, 0, -IN, 5.6), quad(IN, 1.2, E0, 5.6), quad(W0, -6.6, -4.3, 0), quad(-16.5, -5.1, W0, -2.5)], sq(W0, 0, -1.85, SLABS, 9)); put(tri(NODE), sq(0, -13, -2, SLABS, 10));
 
@@ -75,21 +77,21 @@ export function front(data, maps, walks = [], plan = null) {
 
 // The quad's model brings its own floor for these places, some of it streamed in later. Cut our outline out of every such mesh, once.
 // Its red walks go altogether: the aerial shows pale concrete, on slightly different lines. Beds and plants beside the middle walk move over with it.
-const OLD = /\|gq(field|band|plaza)$/, FLOOR = /\|gq(mulch|lime|plain)$/, STRIP = [12, -130, 36, -50], ROW = [13, -57.5, 29, -53.9]; // the steel strips along those beds stay behind on the walk, and a row of shrubs on the landing: both go
+const OLD = /\|gq(field|band|plaza)(\||$)/, FLOOR = /\|gq(mulch|lime|plain)(\||$)/, STRIP = [12, -130, 36, -50], ROW = [13, -57.5, 29, -53.9]; // the steel strips along those beds stay behind on the walk, and a row of shrubs on the landing: both go
 export const bedShift = (x, y) => (x > 13 && x < 33.5 && y > -128 && y < -53 ? (x < 21.3 - (y + 60) * 0.0417 ? -0.85 : -0.5) : 0);
 export class Cutter {
-  constructor(scene, clear, walks) { this.scene = scene; this.walks = walks; clear = [...clear, ...walks]; this.clear = clear; this.grid = new Grid(6); for (const k of clear) this.grid.add(k); this.seen = new WeakSet(); this.n = -1; this.todo = []; this.box = clear.reduce((b, c) => [Math.min(b[0], c.box[0]), Math.min(b[1], c.box[1]), Math.max(b[2], c.box[2]), Math.max(b[3], c.box[3])], [1e9, 1e9, -1e9, -1e9]); }
+  constructor(scene, clear, walks) { this.scene = scene; this.walks = walks; clear = [...clear, ...walks]; this.clear = clear; this.grid = new Grid(6); for (const k of clear) this.grid.add(k); this.seen = new WeakSet(); this.todo = []; this.box = clear.reduce((b, c) => [Math.min(b[0], c.box[0]), Math.min(b[1], c.box[1]), Math.max(b[2], c.box[2]), Math.max(b[3], c.box[3])], [1e9, 1e9, -1e9, -1e9]); }
   update(ms = 2.5) { // a mesh waiting its turn stays hidden, so nothing of the old floor shows through meanwhile
     this.root ||= this.scene.getObjectByName('godquad'); const r = this.root; if (!r) return;
-    if (r.children.length !== this.n) { this.n = r.children.length; for (const g of r.children) if (g.isGroup && !this.seen.has(g)) { this.seen.add(g); for (const m of g.children) if (m.isMesh && OLD.test(m.material.userData?.key || '')) m.visible = false; else if (m.isMesh && FLOOR.test(m.material.userData?.key || '') && this.meets(m)) { m.visible = false; this.todo.push(m); } } }
+    { for (const g of r.children) if (g.isGroup && !this.seen.has(g)) { this.seen.add(g); for (const m of g.children) if (m.isMesh && OLD.test(m.material.userData?.key || '')) m.visible = false; else if (m.isMesh && FLOOR.test(m.material.userData?.key || '') && this.meets(m)) { m.visible = false; this.todo.push(m); } } }
     if (!this.moved) this.shift(r); if (!this.todo.length) return; const t = performance.now(); do { const m = this.todo.pop(); m.visible = true; this.cut(m); } while (this.todo.length && performance.now() - t < ms);
   }
   shift(r) { // what grows in the quad: beside the middle walk it moves with its bed, and nothing stands on a walk
     this.moved = true; const M = new THREE.Matrix4(); for (const m of r.children) { if (m.isMesh && !m.isInstancedMesh && m.geometry.index && m.geometry.boundingBox) { m.updateMatrix(); const g = m.geometry, p = g.attributes.position, I = g.index, e = m.matrix.elements, keep = []; for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), x = e[12] + p.getX(a) * e[0], y = -e[14] - p.getZ(a) * e[0]; if (!(x > ROW[0] && x < ROW[2] && y > ROW[1] && y < ROW[3])) keep.push(a, I.getX(i + 1), I.getX(i + 2)); } if (keep.length < I.count) { g.setIndex(keep); if (!keep.length) m.visible = false; } } if (!m.isInstancedMesh) continue; let n = 0; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const e = M.elements, d = bedShift(e[12], -e[14]), x = e[12] + d, y = -e[14], on = this.walks.some((k) => k.box[0] < x && k.box[2] > x && k.box[1] < y && k.box[3] > y && k.q.every((a, j) => { const b = k.q[(j + 1) % 3]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) > 0; })); if (!d && !on) continue; e[12] = x; if (on) e[13] = -900; m.setMatrixAt(i, M); n++; } if (n) m.instanceMatrix.needsUpdate = true; }
   }
-  meets(m) { const b = m.geometry.boundingBox, k = m.material.userData.key, B = /lime$/.test(k) ? this.clear[0].box : /plain$/.test(k) ? STRIP : this.box, e = m.matrix.elements, s = e[0], ox = e[12], oy = -e[14]; return !(ox + b.min.x * s > B[2] || ox + b.max.x * s < B[0] || oy - b.max.z * s > B[3] || oy - b.min.z * s < B[1]); }
+  meets(m) { const b = m.geometry.boundingBox; if (!b) return false; /* built by hand on a hall, no floor */ const k = m.material.userData.key, B = /\|gqlime(\||$)/.test(k) ? this.clear[0].box : /\|gqplain(\||$)/.test(k) ? STRIP : this.box, e = m.matrix.elements, s = e[0], ox = e[12], oy = -e[14]; return !(ox + b.min.x * s > B[2] || ox + b.max.x * s < B[0] || oy - b.max.z * s > B[3] || oy - b.min.z * s < B[1]); }
   cut(m) {
-    const g = m.geometry, plain = /plain$/.test(m.material.userData.key), B = this.box, e = m.matrix.elements, s = e[0], ox = e[12], oy = -e[14], pos = g.attributes.position, ix = g.index, lime = plain || /lime$/.test(m.material.userData.key);
+    const g = m.geometry, plain = /\|gqplain(\||$)/.test(m.material.userData.key), B = this.box, e = m.matrix.elements, s = e[0], ox = e[12], oy = -e[14], pos = g.attributes.position, ix = g.index, lime = plain || /\|gqlime(\||$)/.test(m.material.userData.key);
     const n = pos.count, X = new Float32Array(n), Y = new Float32Array(n), keep = [], add = []; for (let i = 0; i < n; i++) { X[i] = ox + pos.getX(i) * s; Y[i] = oy - pos.getZ(i) * s; } const mulch = !lime; let moved = false; if (mulch) for (let i = 0; i < n; i++) { const d = bedShift(X[i], Y[i]); if (d) { X[i] += d; moved = true; } }
     for (let t = 0; t < ix.count; t += 3) {
       const a = ix.getX(t), b = ix.getX(t + 1), c = ix.getX(t + 2), x0 = Math.min(X[a], X[b], X[c]), x1 = Math.max(X[a], X[b], X[c]), y0 = Math.min(Y[a], Y[b], Y[c]), y1 = Math.max(Y[a], Y[b], Y[c]);

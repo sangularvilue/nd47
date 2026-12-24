@@ -18,8 +18,8 @@ export const CLOTH_VERT = `
   vec4 cwL(int i) { return texelFetch(tLook, ivec2(i, int(cwRow())), 0); }
   bool cwBit(float v, float b) { return mod(floor(v / b), 2.0) > 0.5; }
   bool cwGearOff(float kind, float hat) { if (kind < 4.5) return true; float a = floor(cwL(7).a * 255.0 + 0.5); return !((kind < 5.5 && cwBit(a, ${ACC.scarf}.0)) || (kind > 5.5 && kind < 6.5 && cwBit(a, ${ACC.backpack}.0)) || (kind > 6.5 && kind < 7.5 && cwBit(a, ${ACC.clear}.0)) || (kind > 7.5 && kind < 8.5 && cwBit(a, ${ACC.hood}.0)) || (kind > 8.5 && hat > 1.5 && cwBit(a, ${ACC.pom}.0))); }
-  vec3 cwBulk(vec3 p, vec3 n) { if (aK.x > 0.5) return p; vec4 b = cwL(4), t = cwL(6), d = cwL(0); if (d.a < 0.5) return p; float f = floor(b.a * 255.0 + 0.5), k = floor(f / 8.0) / 31.0 * 0.03; if (abs(floor(t.a * 15.94) - ${PAT.vest}.0) < 0.5) k *= 1.0 - 0.75 * smoothstep(0.35, 0.65, aG.z);
-    return p + n * (k * aG.x + (cwBit(f, 2.0) ? 0.009 : 0.0) * aG.y); }`;
+  vec3 cwBulk(vec3 p, vec3 n) { if (aK.x > 0.5 && aG.x < 0.5) return p; vec4 b = cwL(4), t = cwL(6), d = cwL(0); if (d.a < 0.5) return p; float f = floor(b.a * 255.0 + 0.5), k = floor(f / 8.0) / 31.0 * 0.03; if (abs(floor(t.a * 15.94) - ${PAT.vest}.0) < 0.5) k *= 1.0 - 0.75 * smoothstep(0.35, 0.65, aG.z);
+    return p + n * (k * aG.x + (cwBit(f, 2.0) ? 0.009 : 0.0) * max(0.0, aG.y * 2.0 - 1.0)); }`;
 
 export const CLOTH_FRAG = `
   uniform highp sampler2DArray tFab; uniform sampler2D tLook; uniform vec4 uFit; uniform vec2 uCloth;
@@ -65,7 +65,7 @@ export const CLOTH_FRAG = `
     if (kind < 6.5) { cwCloth9(5.0); cwDepth = 0.35; cwRough = 0.62; vec3 a = cwSq(bag); float s = 1.0; if (vK.z < 10.0) { float zz = abs(vCuv.y - 0.33); s -= 0.6 * smoothstep(0.004, 0.0015, zz); vec3 k = texture(tFab, vec3(vCuv * 1.4, 9.0)).rgb; cwBend += (k.rg - 0.5) * 1.1; s *= k.b * 1.7 + 0.15; } else if (vK.z > 80.0) { s = 0.8 + 0.2 * step(0.004, abs(abs(vCuv.y - 0.025) - 0.019)); a *= 0.7; } else { vec3 k = texture(tFab, vec3(vCuv * 1.7 + 0.3, 9.0)).rgb; cwBend += (k.rg - 0.5) * 0.9; s = 0.75 + 0.35 * k.b; } return a * s; }
     if (kind < 7.5) { cwCloth9(5.0); cwDepth = 0.0; if (vK.z > 190.0) return cwSq(bag) * 0.7; if (vK.z > 80.0) { cwRough = 0.15; return vec3(0.015); } if (vK.z > 40.0) { cwCloth9(1.0); return cwSq(cwL(4)); }
       vec2 e = min(vCuv, 1.0 - vCuv); float d = min(e.x, e.y); if (d < 0.035) { cwRough = 0.4; return cwSq(bag); } cwAlpha = 1.0; cwRough = 0.08; cwFuzz = 0.0; vec3 k = texture(tFab, vec3(vCuv * 0.7 + vRow * 0.17, 9.0)).rgb; cwBend += (k.rg - 0.5) * 1.6; return vec3(0.32, 0.34, 0.36); }
-    if (kind < 8.5) { vec3 a = cwSq(cwL(0)); cwCloth9(floor(cwL(1).a * 15.94)); vec3 k = texture(tFab, vec3(vCuv * 2.2, 9.0)).rgb; cwBend += (k.rg - 0.5) * 0.9; return a * (0.35 + 0.75 * k.b) * (0.55 + 0.45 * smoothstep(0.0, 0.05, vCuv.y)); }
+    if (kind < 8.5) { vec3 a = cwSq(cwL(0)); cwCloth9(floor(cwL(1).a * 15.94)); vec3 k = texture(tFab, vec3(vCuv * 2.2, 9.0)).rgb; cwBend += (k.rg - 0.5) * 0.9; cwRough = max(cwRough, 0.78); /* a crumpled hood never shows one clean highlight */ float kk = (vCuv.y / 0.3 - 0.2) / 0.8; return a * (0.35 + 0.75 * k.b) * mix(0.35, 1.0, smoothstep(0.0, 0.06, vCuv.y)) * (1.0 - 0.45 * exp(-pow((kk - 0.36) / 0.09, 2.0))); }
     cwCloth9(2.0); cwDepth = 1.0; cwFuzz = 1.4; return mix(cwSq(cwL(6)), cwSq(cwL(3)), step(0.5, cwH(floor(vCuv * 160.0)))) * (0.55 + 0.6 * cwH(floor(vCuv * 330.0))); }
   // short sleeves in October get a long-sleeved layer underneath
   vec3 cwSleeve(float L) { vec4 D = cwL(4); float z = vG.w * 2.0 / uFit.x; vec3 k = texture(tFab, vec3(vec2(vCp.x + vCp.y, z) * vec2(3.2, 2.6) + vRow * 0.37, 9.0)).rgb; cwBend += (k.rg - 0.5) * 1.25; vec3 c = floor(cwL(6).a * 15.94) == ${PAT.sleeves}.0 ? cwSq(cwL(1)) : cwSq(D); cwCloth9(0.0); return c * (0.35 + 1.25 * k.b) * (0.9 + 0.1 * smoothstep(0.0, 0.02, abs(z - 0.94))); }
