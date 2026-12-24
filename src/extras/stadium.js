@@ -1,7 +1,7 @@
 // stadium: the inside of Notre Dame Stadium, rebuilt from the lidar. See src/extras.js for the interface.
 // Outer wall and upper concourse: stadium/wall.js, stands: bowl.js, concourse under them: hall.js, the square before the Rockne Gate: plaza.js.
 import * as THREE from 'three';
-import { installMaterial, limestone, patch } from '../materials.js';
+import { G, installMaterial, limestone, patch } from '../materials.js';
 import { wallSkin, loadWalls } from './walls.js';
 import { precast, brick as brickFinish, concrete, plain } from './stadium/skin.js';
 import { obb } from '../geo.js';
@@ -151,13 +151,15 @@ export async function build(ctx) {
   const sites = [], eyeP = new THREE.Vector3();
   // ---- the outer wall in its materials. Brick: tan, orange and buff with dark ones between, pale thin joints
   const MIX = { tint: [[0.405, 0.318, 0.222, 0.48], [0.458, 0.372, 0.270, 0.25], [0.355, 0.262, 0.172, 0.20], [0.265, 0.195, 0.135, 0.07]], mortar: [0.300, 0.284, 0.250], jitter: 0.065, hue: 0.04, header: 0 }; // the campus blend 'south', a little warmer: this side never sees the sun
-  if (stage) await loadWalls(ctx.renderer, new URL('../../assets/', import.meta.url).href, lite, quality, ['buff', 'lime', 'brick']); // the tiles the campus loads, so that the stage shows what the campus will
+  if (stage) await loadWalls(ctx.renderer, new URL('../../assets/', import.meta.url).href, lite, quality, ['buff', 'lime', 'brick', 'conc']); // the tiles the campus loads, so that the stage shows what the campus will
   {
     const wall = (o, x = {}) => M(wallSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...x }), { grade: 1.6, ...o })), bk = 1.6, uv = (m) => { m.u = m.u.map((v) => v / bk); return m; };
     const std = () => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), one = () => new THREE.MeshStandardMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide }), PRE = [0.565, 0.488, 0.372], g0 = 1.6;
     addM(OW.pre, M(precast(one(), { color: PRE, grade: g0, panel: [99, 1.22], tops: [14.52, 16.8, 11.8, 2.65], key: 'sp' }))); addM(OW.cope, M(precast(one(), { color: PRE, grade: g0, panel: [3.52, 40], tops: [14.5, 16.8, 16.9, 18.2], amount: 1, key: 'sk' })));
     addM(uv(OW.brick), M(brickFinish(std(), { mix: MIX, scale: [bk, bk], grade: g0, tops: [13.5, 16.3, 17.6, 9.65], key: 'sb' }))); addM(OW.conc, M(concrete(std(), { color: [0.46, 0.435, 0.38], grade: -20, tops: [23.8, 14.45, 21.2], key: 'sc' }))); addM(OW.infill, M(precast(std(), { color: [0.37, 0.35, 0.315], grade: g0, panel: [0.4064, 0.2032], joint: 0.0045, mortar: [0.66, 0.02], tops: [6.0], amount: 0.6, key: 'si' })));
     addM(OW.cloth, M(patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 'cloth', (sh) => { sh.uniforms.uEye = EYE; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n uniform float uEye;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.8, .68, .5) * (.25 + .5 * uEye);').replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= .3;'); })), false);
+    addM(OW.pole, M(new THREE.MeshStandardMaterial({ color: 0x465260, roughness: 0.55, metalness: 0, vertexColors: true, side: THREE.DoubleSide })));
+    addM(OW.flags, M(patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), 'flags', (sh) => { sh.uniforms.uTime = G.time; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n uniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += vec3(0.0, 0.05, 0.13) * sin(uv.x * 8.0 - uTime * 5.0 + position.x + uv.y) * uv.x;'); })));
     addM(OW.iron, M(new THREE.MeshStandardMaterial({ color: 0x0e0f10, roughness: 0.6, metalness: 0.2, vertexColors: true, side: THREE.DoubleSide }))); addM(OW.galv, M(new THREE.MeshStandardMaterial({ color: 0x9ba0a2, roughness: 0.42, metalness: 0.75, vertexColors: true })));
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { g.fillRect(i * 16, 0, 2, 128); g.fillRect(0, i * 16, 128, 2); } const net = new THREE.CanvasTexture(c); net.wrapS = net.wrapT = THREE.RepeatWrapping; net.anisotropy = 8;
     addM(OW.mesh, M(new THREE.MeshStandardMaterial({ color: 0x9ba0a2, roughness: 0.45, metalness: 0.7, alphaMap: net, transparent: true, depthWrite: false, side: THREE.DoubleSide })), false);

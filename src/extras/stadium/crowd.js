@@ -26,7 +26,7 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1 }) {
     P.push({ x: q[0] + (rnd() - 0.5) * 0.1, y: q[1], z: q[2] + (rnd() - 0.5) * 0.1, yaw: q[3] + (rnd() - 0.5) * 0.5, a: rnd() < 0.985 ? WHO[(rnd() * 7) | 0] : 6, pose, ph: rnd(), sc: 0.93 + rnd() * 0.13, tint: [C[0] * v, C[1] * v, C[2] * v, own], t }); }
   // ---- impostors, eight sectors
   const U = { uNearP: { value: new THREE.Vector3(1e9, 0, 0) }, uNearR: { value: 0 }, uNrm: { value: nrm }, uGain: { value: J.gain }, uTime: G.time };
-  const imp = new THREE.MeshStandardMaterial({ map: col, roughness: 0.9, envMapIntensity: 0.55, side: THREE.DoubleSide });
+  const imp = new THREE.MeshStandardMaterial({ map: col, roughness: 0.9, envMapIntensity: 1.15, side: THREE.DoubleSide });
   imp.defines = { ...imp.defines, USE_UV: '' };
   patch(imp, 'fanImp', (sh) => {
     Object.assign(sh.uniforms, U);
@@ -51,8 +51,9 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1 }) {
         vec2 cu = clamp(vUv, .012, .988), px = cu * vec2(64., 128.), gx = dFdx(vUv) * vec2(1. / 32., 1. / 16.), gy = dFdy(vUv) * vec2(1. / 32., 1. / 16.), at = (vCell + vec2(cu.x, 1. - cu.y)) / vec2(32., 16.); gx.y = -gx.y; gy.y = -gy.y;
         float lod = max(0., .5 * log2(max(dot(gx, gx), dot(gy, gy)) * 2048. * 2048.)), lk = exp2(min(0., 3.2 - lod)); // stop the mip chain before cells run into each other
         vec4 tc = textureGrad(map, at, gx * lk, gy * lk); if (tc.a * (1. + .22 * min(lod, 3.5)) < .5) discard;
-        vec3 nt = textureGrad(uNrm, at, gx * lk, gy * lk).rgb; diffuseColor.rgb = dress(tc.rgb, smoothstep(.3, .6, nt.b), vTint, vGain) * mix(.42, 1., smoothstep(.12, .52, vH));`)
-      .replace('#include <normal_fragment_maps>', 'vec2 nn = nt.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(vR * nn.x + vU * nn.y + vD * sqrt(max(.05, 1. - dot(nn, nn))), 0.)).xyz);');
+        float far = smoothstep(.9, 3.6, lod); vec3 nt = textureGrad(uNrm, at, gx * lk, gy * lk).rgb; diffuseColor.rgb = dress(tc.rgb, smoothstep(.3, .6, nt.b), vTint, vGain) * mix(mix(.42, .7, far), 1., smoothstep(.12, .52, vH));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.205, .186, .168), .7 * far); // a few pixels hold clothes, skin, hair and the gaps between: what is left is mostly their mean`)
+      .replace('#include <normal_fragment_maps>', 'vec2 nn = (nt.xy * 2. - 1.) * (1. - .7 * far); normal = normalize((viewMatrix * vec4(vR * nn.x + vU * nn.y + vD * sqrt(max(.05, 1. - dot(nn, nn))), 0.)).xyz);');
   });
   const group = new THREE.Group(); group.name = 'stadium-crowd';
   const quad = new THREE.PlaneGeometry(1, 1);
