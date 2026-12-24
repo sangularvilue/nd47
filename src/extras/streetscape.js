@@ -56,7 +56,7 @@ export async function build(ctx) {
   const LEAN = { lamp: 0.007, banner: 0.007, bin: 0.018, recycle: 0.018, hallSign: 0.016, panelSign: 0.007, hydrant: 0.02, bollard: 0.018, benchTimber: 0.006, stop: 0.022, parkSign: 0.028, streetPole: 0.012, hoop: 0.008, wayPanel: 0.005 }, h2 = (x, y, k) => { const v = Math.sin(Math.round(x * 20) * 12.9898 + Math.round(y * 20) * 78.233 + k * 37.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, tilt = new THREE.Quaternion(), eul = new THREE.Euler();
   const frame = (x, y, h, a, s = 1, k = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, TER.h(x, y) + h, -y), new THREE.Quaternion().setFromAxisAngle(up, a).premultiply(tilt.setFromEuler(eul.set(k * h2(x, y, 1), 0, k * h2(x, y, 2)))), new THREE.Vector3(s, s, s)), sub = (F, t, x, y, z, a, o) => { const m = F.clone().multiply(new THREE.Matrix4().makeRotationY(a)); m.setPosition(v.set(x, y, z).applyMatrix4(F)); const e = m.elements; const it = { t, x: e[12], y: -e[14], m, ...o }; items.push(it); lettering(P, it, m); return it; };
   if (ctx.stage) lineup(pl.items);
-  for (const it of pl.items) if (it.t === 'benchIron') settle(it, ctx.stage ? null : ctx.world?.maps, TER);
+  for (const it of pl.items) if (it.t === 'benchIron' && !it.set) settle(it, ctx.stage ? null : ctx.world?.maps, TER);
   if (!ctx.stage && ctx.world?.maps) { for (const it of pl.items) if (it.pad) ctx.world.maps.poly(2, it.pad, []); ctx.world.maps.texA.needsUpdate = true; } // no turf through the slabs
   for (const it of pl.items) {
     const k = LEAN[it.t] || 0, F = it.m || frame(it.x, it.y, it.z || 0, it.a, it.s, k); if (k) it.m = F;
@@ -64,7 +64,7 @@ export async function build(ctx) {
     if (it.t === 'stop') { sub(F, 'signPole', 0, 0, 0, 0); sub(F, 'oct', 0, 2.2, 0.027, 0); continue; }
     if (it.t === 'parkSign') { sub(F, 'signPole', 0, -0.25, 0, 0); sub(F, 'plateP', 0, 1.95, 0.026, 0, { kind: it.kind }); continue; }
     if (it.lean) { it.m = F.clone().multiply(new THREE.Matrix4().makeRotationX(it.lean)); }
-    items.push(it); lettering(P, it, F); if (it.t === 'benchIron') items.push({ t: 'benchPad', x: it.x, y: it.y, m: it.m }); if (it.note) sub(F, 'plateW', 0, 0.68, -0.024, Math.PI, { name: it.note }), sub(F, 'plateW', 0, 0.68, 0.024, 0, { name: it.note });
+    items.push(it); lettering(P, it, F); if (it.t === 'benchIron' && !it.set) items.push({ t: 'benchPad', x: it.x, y: it.y, m: it.m }); if (it.note) sub(F, 'plateW', 0, 0.68, -0.024, Math.PI, { name: it.note }), sub(F, 'plateW', 0, 0.68, 0.024, 0, { name: it.note });
   }
   for (const run of pl.rails) { const pts = [[run[0][0], run[0][1]], ...along(run, 1.35, 1.35), run[run.length - 1]].map((p) => new THREE.Vector3(p[0], TER.h(p[0], p[1]) + 0.92, -p[1])); pts.forEach((p, i) => { items.push({ t: 'railPost', x: p.x, y: -p.z, a: 0 }); if (!i) return; const o = pts[i - 1], d = p.clone().sub(o), L = d.length(); if (L < 0.05) return; items.push({ t: 'railBar', x: p.x, y: -p.z, m: new THREE.Matrix4().compose(o.clone().add(p).multiplyScalar(0.5), q.setFromUnitVectors(v.set(1, 0, 0), d.divideScalar(L)).clone(), new THREE.Vector3(L, 1, 1)) }); }); }
 
