@@ -30,6 +30,8 @@ class GrainEffect extends Effect {
   }
   update(r, i, dt) { this.uniforms.get('t').value = (this.uniforms.get('t').value + dt * 13.0) % 100; }
 }
+// One pixel that is not a number, or infinite, would spread over the whole picture in the bloom: such pixels go dark, very bright ones are held below the half float limit
+class SoundEffect extends Effect { constructor() { super('SoundEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { vec3 c = inputColor.rgb; bool ok = c.r < 1e5 && c.g < 1e5 && c.b < 1e5 && c.r > -1e5 && c.g > -1e5 && c.b > -1e5; outputColor = vec4(ok ? clamp(c, 0.0, 2e4) : vec3(0.0), 1.0); }'); } }
 class CopyEffect extends Effect { constructor() { super('CopyEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = inputColor; }'); } }
 
 export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
@@ -55,7 +57,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
     composer.addPass(ao); copy = new EffectPass(camera, new CopyEffect()); composer.addPass(copy);
   }
   const atmo = new AtmosphereEffect(camera, sunDir, { groundY: env.groundY || 0, lut: env.lut, volume });
-  if (!Q.has('noatmo')) composer.addPass(new EffectPass(camera, atmo));
+  composer.addPass(new EffectPass(camera, ...(Q.has('noatmo') ? [] : [atmo]), new SoundEffect()));
   const film = new FilmEffect();
   const bloom = new BloomEffect({ intensity: 0.8, luminanceThreshold: 1.6, luminanceSmoothing: 0.5, mipmapBlur: true, radius: 0.72 });
   if (volume && !Q.has('noflare')) lens = new LensEffect(volume, new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity));
