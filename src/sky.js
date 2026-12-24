@@ -35,7 +35,9 @@ const LUT_FRAG = `
     // The light it sends to open ground stays the same (tools/light/sky.json was traced with it): 1.1545 makes up for what the darker top loses
     float Y = dot(c, vec3(0.25, 0.55, 0.20)), up = max(d.y, 0.0), sunward = smoothstep(0.55, 0.97, mu), low = 1.0 - smoothstep(0.0, 0.34, up);
     c = Y + (c - Y) * (1.0 + 0.38 * (1.0 - sunward)); c += (Y * vec3(0.70, 1.0, 1.62) - c) * 0.88 * low * (1.0 - 0.55 * sunward);
-    gl_FragColor = vec4(1.1545 * max(c, vec3(Y * 0.12)) * (1.0 - 0.26 * smoothstep(0.12, 0.70, up) * (1.0 - sunward)) * (1.0 - 0.10 * low), 1.0);
+    c = 1.1545 * max(c, vec3(Y * 0.12)) * (1.0 - 0.26 * smoothstep(0.12, 0.70, up) * (1.0 - sunward)) * (1.0 - 0.10 * low);
+    c *= mix(vec3(1.0), vec3(0.68, 0.73, 0.93), clamp((c.b / max(c.r, 1e-4) - 1.15) * 2.0, 0.0, 1.0)); // a dry October blue, deeper and less cyan than one round of scattering gives
+    gl_FragColor = vec4(c, 1.0);
   }`;
 
 // Shared by the dome, the environment map and the haze
