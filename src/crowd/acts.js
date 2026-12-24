@@ -2,14 +2,14 @@
 // The clips are made by tools/people/clips.mjs. A clip named twice is seen twice as often. No three.js here.
 export const ACTS = {
   // ---- on foot; everybody walks at the speed of their party, in the clip of the list that comes nearest to it
-  walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_03', 'walk_neutral_04', 'walk_slow_01', 'walk_slow_02', 'walk_stroll_01', 'walk_cool_01', 'walk_fast_01', 'walk_fast_03'],
-  walkFast: ['walk_fast_01', 'walk_fast_03', 'walk_neutral_03', 'walk_neutral_02'], walkOld: ['walk_old_01', 'walk_old_02', 'walk_behind'], walkPockets: ['walk_pockets'], walkGlad: ['walk_elated', 'walk_proud'],
+  walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_04', 'walk_plain', 'walk_plain', 'walk_heavy', 'walk_pocketL', 'walk_pocketL', 'walk_pocketR', 'walk_pocketR', 'walk_strap', 'walk_strap', 'walk_fold', 'walk_stroll_01', 'walk_stroll_02', 'walk_cool_01', 'walk_brisk', 'walk_fast_01', 'walk_fast_03', 'walk_slow_02'],
+  walkFast: ['walk_brisk', 'walk_fast_01', 'walk_fast_03', 'walk_neutral_03', 'walk_neutral_02'], walkOld: ['walk_old_01', 'walk_old_02', 'walk_behind'], walkPockets: ['walk_pockets'], walkGlad: ['walk_elated', 'walk_proud'],
   walkText: ['walk_text'], walkCall: ['walk_call'], walkWave: ['walk_wave'], walkTalkL: ['walk_talkL'], walkTalkR: ['walk_talkR'], walkHearL: ['walk_hearL'], walkHearR: ['walk_hearR'],
   walkHandL: ['walk_handL'], walkHandR: ['walk_handR'], walkKidL: ['walk_kidL'], walkKidR: ['walk_kidR'], walkCarry: ['walk_carry'], walkBox: ['walk_box'], walkSkip: ['walk_skip'],
   // ---- staying
-  idle: ['idle_neutral_01', 'idle_neutral_02', 'idle_neutral_03', 'idle_neutral_05', 'idle_neutral_06', 'idle_look_around_01', 'idle_waiting_01', 'idle_waiting_02', 'idle_touch_face_01'], wait: ['idle_waiting_01', 'idle_waiting_02', 'idle_neutral_02', 'idle_neutral_05', 'idle_neutral_06', 'idle_look_around_01', 'idle_scratch_head_01', 'idle_neutral_01'],
-  talk: ['gestic_talk_relaxed_01', 'gestic_talk_neutral_01', 'gestic_talk_neutral_02', 'gestic_talk_excited_01', 'gestic_talk_cool'], listen: ['gestic_listen_relaxed_01', 'gestic_listen_neutral_01', 'gestic_listen_neutral_01', 'gestic_laugh_low', 'idle_neutral_03', 'idle_neutral_06'], laugh: ['gestic_laugh_loud', 'gestic_laugh_low'],
-  drink: ['drink_idle', 'drink_idle', 'drink_drinking'], phone: ['cell_phone_textmessage'], call: ['cell_phone_talk_01'], photo: ['take_picture'], wave: ['wave_01'],
+  idle: ['stand_pockets', 'stand_pockets2', 'stand_fold', 'stand_hip', 'stand_behind', 'stand_strap', 'idle_waiting_02', 'idle_touch_face_01'], wait: ['stand_pockets', 'stand_pockets2', 'stand_fold', 'stand_fold', 'stand_strap', 'stand_hip', 'idle_waiting_01', 'idle_waiting_02', 'idle_scratch_head_01'],
+  talk: ['gestic_talk_relaxed_01', 'gestic_talk_neutral_01', 'gestic_talk_neutral_02', 'gestic_talk_excited_01', 'gestic_talk_cool', 'talk_pocket', 'talk_pocket', 'talk_hip', 'talk_hip'], listen: ['listen_fold', 'listen_fold', 'stand_pockets', 'stand_pockets2', 'stand_hip', 'stand_strap', 'stand_behind', 'gestic_listen_relaxed_01', 'gestic_laugh_low'], laugh: ['gestic_laugh_loud', 'gestic_laugh_low'],
+  drink: ['drink_rest', 'drink_pocket', 'drink_pocket', 'drink_drinking'], phone: ['cell_phone_textmessage', 'phone_pocket', 'phone_pocket'], call: ['cell_phone_talk_01'], photo: ['take_picture'], wave: ['wave_01'],
   cheer: ['cheer_01', 'cheer_02', 'cheer_03', 'cheer_04', 'cheer_05', 'claphands_01', 'claphands_02'], clap: ['claphands_01', 'claphands_02'], eat: ['eat'], grill: ['grill'], serve: ['grill'], toss: ['toss'], bag: ['bag'], direct: ['direct'],
   // ---- seated: the seat is 0.43 m above the soles
   sit: ['sit_chair_idle_neutral_01', 'sit_chair_idle_relaxed_01', 'sit_chair_idle_neutral_02', 'sit_chair_idle_look_around', 'sit_chair_idle_waiting_01', 'sit_lean', 'sit_lean'], sitTalk: ['sit_talk'], sitDrink: ['sit_drink', 'sit_lean_drink'], sitEat: ['sit_eat'], sitText: ['sit_text'], sitClap: ['sit_clap'],
@@ -23,7 +23,7 @@ export const POSE = { ...Object.fromEntries(NAMES.map((n) => [n, isWalk(n) ? 8 :
 export const SYNC = new Set(['toss', 'bag']); // played at the captured pace from a given moment, because a ball flies in between
 // the clip of an act for this body: any, or for a walk one whose own speed is close to the speed asked for. u: 0..1
 export function clipFor(clips, act, speed, scale, u) {
-  let l = (ACTS[act] || ACTS.idle).filter((c) => clips[c]); if (!l.length) l = (isWalk(act) ? ACTS.walk : isSit(act) ? ACTS.sit : ACTS.idle).filter((c) => clips[c]);
+  let l = (ACTS[act] || ACTS.idle).filter((c) => clips[c]); if (!l.length) l = (isWalk(act) ? ACTS.walk : isSit(act) ? ACTS.sit : ACTS.idle).filter((c) => clips[c]); if (!l.length) l = ['idle_neutral_01', 'idle_look_around_01', 'gestic_listen_relaxed_01'].filter((c) => clips[c]); // children
   if (speed) { const off = (c) => Math.abs(Math.log(speed / (clips[c].speed * scale))), best = Math.min(...l.map(off)); l = l.filter((c) => off(c) < Math.max(0.16, best + 0.03)); }
   return l[Math.min(l.length - 1, (u * l.length) | 0)];
 }
