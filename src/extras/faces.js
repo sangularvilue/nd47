@@ -28,7 +28,7 @@ const VERT = `
     #ifndef CW_FAR
     if (aK.x < 0.5) { if (aK.z > 250.0) vFace.x = (aJ.x > 9.5 && aJ.x < 19.5) || aJ.x > 27.5 ? 0.45 : 0.0; return; }
     if (aK.x > 2.5) return;
-    float s = fSeed(), sd = p.x > 0.0 ? 1.0 : -1.0; vec3 eo = sd > 0.0 ? fgE[1] : fgE[0], mo = sd > 0.0 ? fgM[1] : fgM[0], c = vec3(uEye.x * sd, uEye.yz) + eo;
+    float s = fSeed(), sd = p.x > 0.0 ? 1.0 : -1.0; if (aK.x > 1.5 && distance(position, vec3(uEye.x * sd, uEye.yz)) < 0.024) vFid |= 65536; /* lashes */ vec3 eo = sd > 0.0 ? fgE[1] : fgE[0], mo = sd > 0.0 ? fgM[1] : fgM[0], c = vec3(uEye.x * sd, uEye.yz) + eo;
     if (aK.x < 1.5 && aK.z > 127.5) vFace.x = (aK.z - 128.0) / 127.0;
     // gaze: steady for a second or two, then a quick jump; about half the people glance at the viewer when close and roughly in front
     float per = 1.1 + s * 1.3, ts = uT / per + s * 57.0, k = floor(ts), f = smoothstep(0.0, 0.05 / per, fract(ts));
@@ -71,7 +71,7 @@ const FRAG = `
   float fI(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
   ${GEN_FRAG}
   // skin colour by melanin: darker skin loses blue and green faster than red
-  vec3 fSkin(vec3 c, float s) { float m = s < 0.0 ? s * 0.55 : s; vec3 us = fgOn ? fgSkin : uSkin; c.r *= pow(min(1.0, 2.0 * us.g / us.r), 0.8); return c * exp(-m * vec3(0.84, 1.10, 1.30)); }
+  vec3 fSkin(vec3 c, float s) { float m = s < 0.0 ? s * 0.55 : s; vec3 us = fgOn ? fgSkin : uSkin; c.r *= pow(min(1.0, 2.0 * us.g / us.r), 0.8 - 0.55 * fgDk); return c * exp(-m * vec3(0.84, 1.10, 1.30)); }
   float fMel(float s) { return (fract(s * 13.7) - 0.5) * 0.30; } // a little lighter or darker; real variety comes from the faces themselves, painting one darker looked false
   float fMelA(float s) { if (fgOn) return 0.0; float m = fMel(s); return m > 0.0 ? m * smoothstep(0.05, 0.24, uSkin.g) : m; } // people who are dark already stay as they are
   vec3 fHairCol(vec3 c, float s, float mel) { float L = dot(c, vec3(0.2126, 0.7152, 0.0722)), r = fract(s * 29.3); vec3 dark = vec3(0.7, 0.62, 0.55) * L; c = mix(c, dark * 0.42, clamp(mel * 1.6, 0.0, 1.0)); float grey = uOld > 0.95 ? 0.9 : smoothstep(1.0 - uOld, 1.15 - uOld * 0.5, r) * 0.9; return mix(c * mix(0.75, 1.15, fract(s * 53.1)), vec3(1.0, 0.93, 0.83) * pow(L, 0.7) * 0.6, grey); }`;
@@ -82,7 +82,7 @@ const HEAD = `
         if (card) { float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)) * 262144.0)), a = h.a * (1.0 + 0.22 * lod); // far mips thin out: scale the coverage back up
           if (a < 0.40 + (fI(gl_FragCoord.xy) - 0.5) * 0.32 * (1.0 - smoothstep(6.0, 16.0, dist))) discard; }
         cc = card ? mix(uHair * 0.8, h.rgb, smoothstep(0.12, 0.6, dot(h.rgb, vec3(0.333)) / dot(uHair, vec3(0.333)))) : h.rgb; // cards also show black atlas gutter in places
-        bool ball = !card && vK.w > 240.0; float hm = card ? 1.0 : fm.b; if (fgOn && !ball) cc = fgPaint(cc, hm, card, vCuv, du, dv); cwHair = hm; cwFlow = fm.rg * 2.0 - 1.0; cwEye = ball ? 1.0 : 0.0; cwThin = vFace.x; float spec = max(fm.a * 2.0 - 1.0, 0.0);
+        bool ball = !card && vK.w > 240.0; float hm = card ? 1.0 : fm.b; if (fgOn && !ball) cc = fgPaint(cc, hm, card ? 1.0 : texture2D(tFM, hu, 2.6).b, card, vCuv, du, dv); cwHair = hm; cwFlow = fm.rg * 2.0 - 1.0; cwEye = ball ? 1.0 : 0.0; cwThin = vFace.x; float spec = max(fm.a * 2.0 - 1.0, 0.0);
         if (cwEye > 0.5) {
           vec2 e = (vCuv - uIris) / 0.0215; float r = length(e), L = dot(cc, vec3(0.333)); cwHair = 0.0; spec = 0.0;
           vec3 iris = mix(vec3(0.16, 0.075, 0.03), fract(seed * 7.7) < 0.5 ? vec3(0.13, 0.19, 0.23) : vec3(0.19, 0.15, 0.08), step(0.5, fract(seed * 3.1)) * step(0.24, uSkin.g * exp(-mel))); if (fgOn) { iris = vec3(fgR[2].w, fgR[3].xy); iris *= iris; } iris *= (0.35 + 2.2 * L) * (0.8 + 0.4 * fN(vec2(atan(e.y, e.x) * 9.0, r * 2.0)));
@@ -99,10 +99,10 @@ const HEAD = `
             vec2 m = vec2(abs(vCuv.x - 0.5), vCuv.y); float top = mix(0.372, 0.425, smoothstep(0.02, 0.09, m.x)) - 0.075 * smoothstep(0.10, 0.20, m.x), z = smoothstep(top - 0.008, top + 0.016, m.y) * (1.0 - smoothstep(0.485, 0.525, m.y)) * (1.0 - smoothstep(0.19, 0.225, m.x)) * smoothstep(0.85, 1.25, length((m - vec2(0.0, 0.408)) / vec2(0.056, 0.015)));
             float amt = fgOn ? fgR[3].z : pow(fract(seed * 41.3), 1.3), fw = clamp(length(du) * 1100.0, 0.0, 1.0), hairs = mix(smoothstep(0.50, 0.74, fN(vCuv * vec2(1100.0, 620.0))), 0.38, fw); sk = mix(sk, sk * vec3(0.30, 0.29, 0.31) + 0.006, z * amt * clamp(hairs * 1.7, 0.0, 0.92)); sk = mix(sk, sk * vec3(0.84, 0.88, 0.94), z * amt); cwOil -= z * amt * 0.5;
             if (fgOn && fgR[5].x > 0.02) { float goat = step(0.5, fgR[5].x), len = (fgR[5].x - 0.5 * goat) * 2.0, n1 = fN(vCuv * vec2(150.0, 90.0)) - 0.5, zb = goat > 0.5 ? smoothstep(1.15, 0.65, length((m - vec2(0.0, 0.425)) / vec2(0.066, 0.064)) + n1 * 0.3) * smoothstep(0.372, 0.386, m.y) * smoothstep(0.85, 1.2, length((m - vec2(0.0, 0.408)) / vec2(0.056, 0.015))) : max(smoothstep(0.25, 0.95, z + n1 * 0.35), smoothstep(1.2, 0.7, length((m - vec2(0.0, 0.389 + m.x * 0.12)) / vec2(0.056, 0.0105)) + n1 * 0.5));
-              float k = zb * smoothstep(0.0, 0.35, len) * mix(0.55, 0.9, len) * mix(mix(0.25 + 1.1 * hairs, 1.0, zb * len), 0.95, fw); sk = mix(sk, mix(fgHC, sk * 0.3, 0.4) * (0.15 + 1.3 * pow(fN(vec2(vCuv.x * 900.0 + n1 * 14.0, vCuv.y * 210.0)), 1.6)), clamp(k, 0.0, 0.94)); cwOil -= k * 2.0; } }
+              float k = zb * smoothstep(0.0, 0.35, len) * mix(0.55, 0.9, len) * mix(mix(0.25 + 1.1 * hairs, 1.0, zb * len), 0.95, fw); sk = mix(sk, mix(fgHC, sk * 0.3, 0.4) * (0.12 + 1.5 * pow(fN(vec2(vCuv.x * 900.0 + n1 * 14.0, vCuv.y * 210.0)), 1.6)) * (0.75 + 0.5 * fN(vCuv * vec2(260.0, 120.0))), clamp(k, 0.0, 0.94)); cwOil -= k * 2.0; if (dist < 5.0) { vec2 bq = vec2(vCuv.x * 900.0 + n1 * 14.0, vCuv.y * 210.0); cwN.xy += vec2(fN(bq + vec2(0.7, 0.0)) - fN(bq - vec2(0.7, 0.0)), fN(vCuv * vec2(260.0, 120.0) + vec2(0.0, 0.6)) - fN(vCuv * vec2(260.0, 120.0) - vec2(0.0, 0.6))) * k * 0.9 * (1.0 - smoothstep(3.0, 5.0, dist)); } } }
           cc = mix(cc, sk, cwSkinK); if (!fgOn) cc = mix(cc, fHairCol(cc, seed, mel), smoothstep(0.35, 0.95, cwHair) * (vK.w > 0.5 && card ? 0.0 : 1.0));
-          { vec2 t = vec2(abs(vCuv.x - 0.5), vCuv.y); cwOil += smoothstep(0.10, 0.02, t.x) * smoothstep(0.40, 0.34, t.y) * smoothstep(0.17, 0.22, t.y); float lips = 1.0 - smoothstep(0.7, 1.1, length((t - vec2(0.0, 0.408)) / vec2(0.05, 0.015)));
-            float grain = dist < 5.0 ? fN(vCuv * 620.0) - 0.5 : 0.0; cwRough = mix(0.62, clamp(0.64 - 0.10 * cwOil - 0.35 * spec - 0.08 * lips + 0.16 * grain, 0.38, 0.8), cwSkinK); }
+          { vec2 t = vec2(abs(vCuv.x - 0.5), vCuv.y); cwOil += smoothstep(0.10, 0.02, t.x) * smoothstep(0.40, 0.34, t.y) * smoothstep(0.17, 0.22, t.y) + 0.8 * smoothstep(1.0, 0.2, length((t - vec2(0.105, 0.318)) / vec2(0.045, 0.026))); float lips = 1.0 - smoothstep(0.7, 1.1, length((t - vec2(0.0, 0.408)) / vec2(0.05, 0.015)));
+            float grain = dist < 5.0 ? fN(vCuv * 620.0) - 0.5 : 0.0; cwRough = mix(0.62, clamp(0.64 - (0.10 + 0.09 * fgDk) * cwOil - 0.35 * spec - 0.08 * lips + 0.16 * grain, 0.38, 0.8), cwSkinK); }
           float inM = max(vFace.y, 0.0); cc = mix(cc, uSkin * vec3(0.80, 0.72, 0.70) * tone, clamp(-vFace.y * 1.6, 0.0, 0.9)); cc *= mix(vec3(1.0), vec3(0.42, 0.34, 0.32), inM); cwRough = mix(cwRough, 0.6, inM); cwThin *= 1.0 - inM; // a closed lid shows skin, not the dark fold it was painted with
         }`;
 
@@ -121,7 +121,7 @@ const LIGHTS = `
         // light through ears, nostrils and fingers
         float back = saturate(-nl * 0.8 + 0.25) * (0.45 + 0.55 * pow(saturate(dot(-V, l)), 2.0));
         reflectedLight.directDiffuse += sqrt(alb) * vec3(0.62, 0.095, 0.03) * sun * back * visF * cwThin * cwSkinK * 0.3;
-        reflectedLight.directSpecular *= mix(1.0, smoothstep(0.0, 0.3, nl), cwSkinK); reflectedLight.indirectSpecular *= 1.0 - 0.25 * cwSkinK; if (vFace.y > 0.01 && cwEye < 0.5) { reflectedLight.indirectSpecular *= 1.0 - 0.95 * vFace.y; reflectedLight.directSpecular *= 1.0 - 0.95 * vFace.y; }
+        reflectedLight.directSpecular *= mix(1.0, smoothstep(0.0, 0.3, nl), cwSkinK); reflectedLight.indirectSpecular *= mix(vec3(1.0), mix(vec3(0.75), vec3(0.62, 0.50, 0.42) * (0.45 + 0.75 * clamp(cwOil, 0.0, 1.0)), fgDk), cwSkinK); reflectedLight.directSpecular *= 1.0 + 0.5 * fgDk * clamp(cwOil, 0.0, 1.0) * cwSkinK; if (vFace.y > 0.01 && cwEye < 0.5) { reflectedLight.indirectSpecular *= 1.0 - 0.95 * vFace.y; reflectedLight.directSpecular *= 1.0 - 0.95 * vFace.y; }
         reflectedLight.indirectDiffuse *= 1.0 + cwSkinK * vec3(0.09, 0.0, -0.02);
         // hair: highlights stretched along the strand, plus the low sun glowing through the outline
         if (cwHair > 0.02) {
@@ -130,13 +130,13 @@ const LIGHTS = `
           vec3 H = normalize(l + V); float a1 = dot(normalize(T + normal * (0.06 + sh)), H), a2 = dot(normalize(T - normal * (0.14 - sh)), H), s1 = pow(max(1.0 - a1 * a1, 0.0), 70.0), s2 = pow(max(1.0 - a2 * a2, 0.0), 14.0), tl = dot(T, l), lit = smoothstep(-0.25, 0.35, nl);
           vec3 tint = sqrt(max(diffuseColor.rgb, vec3(0.0))); float vs = max(vis, 0.0);
           reflectedLight.directSpecular *= mix(1.0, 0.12, cwHair); reflectedLight.directDiffuse *= mix(1.0, 0.55 + 0.45 * sqrt(max(1.0 - tl * tl, 0.0)), cwHair);
-          reflectedLight.directSpecular += cwHair * sun * vs * lit * RECIPROCAL_PI * (0.055 * s1 + 0.17 * s2 * tint);
+          reflectedLight.directSpecular += cwHair * sun * vs * lit * RECIPROCAL_PI * (0.055 * s1 * smoothstep(0.04, 0.32, tint.r) + 0.17 * s2 * tint);
           reflectedLight.directDiffuse += cwHair * sun * tint * tint * RECIPROCAL_PI * visF * pow(saturate(dot(-V, l)), 5.0) * pow(1.0 - saturate(dot(normal, V)), 2.0) * 1.6;
           reflectedLight.directDiffuse += cwHair * alb * sun * vs * 0.35 * max(0.0, smoothstep(-0.4, 0.5, nl) - max(nl, 0.0));
           reflectedLight.indirectSpecular *= mix(1.0, 0.2, cwHair);
         }
         if (cwEye > 0.5) { reflectedLight.indirectSpecular *= vFace.z * vFace.z; reflectedLight.directSpecular *= smoothstep(0.35, 0.8, vFace.z); // the bright sky band in every open eye
-          vec3 R = reflect(-V, normal), up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); reflectedLight.indirectSpecular += vec3(0.75, 0.85, 1.0) * smoothstep(0.42, 0.62, dot(R, up)) * smoothstep(0.92, 0.75, dot(R, up)) * 0.10 * vFace.z * float(cwRough < 0.1); }
+          vec3 R = reflect(-V, normal), up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); reflectedLight.indirectSpecular += vec3(0.75, 0.85, 1.0) * smoothstep(0.42, 0.62, dot(R, up)) * smoothstep(0.92, 0.75, dot(R, up)) * 0.17 * vFace.z * float(cwRough < 0.1); }
       }
       #endif`;
 
