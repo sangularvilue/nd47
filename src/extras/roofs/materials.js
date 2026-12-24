@@ -6,7 +6,6 @@
 // Metals work on any static geometry, instanced or not: iron (gloss black paint), bronze, galvanised, lead, copper.
 import * as THREE from 'three';
 import { patch, installMaterial } from '../../materials.js';
-import { aniso } from '../../level.js';
 
 const COMMON = `
 varying vec3 vRP; varying vec3 vRN; varying vec4 vRT;
@@ -38,7 +37,7 @@ const SLATE = `
   float lo = i + RJ(i), w = i + 1.0 + RJ(i + 1.0) - lo, lx = (x - lo) / w;
   vec3 h = rH3(vec2(i, row)), g = rH3(vec2(row + 17.0, i + 5.0));
   // how much of a single slate, and of its surface, this pixel can still show
-  float one = (1.0 - smoothstep(0.10, 0.32, fu)) * (1.0 - smoothstep(0.09, 0.28, fv)), near = (1.0 - smoothstep(0.012, 0.075, max(fu, fv)));
+  float one = (1.0 - smoothstep(0.09, 0.30, fu)) * (1.0 - smoothstep(0.08, 0.26, fv)), near = (1.0 - smoothstep(0.012, 0.075, max(fu, fv)));
   float fl = g.x < 0.5 ? -1.0 : 1.0; vec2 cell = vec2(floor(h.x * 3.999), floor(fract(h.x * 57.0) * 3.999));
   vec2 lc = vec2(fl > 0.0 ? lx : 1.0 - lx, clamp(ly - (g.y - 0.5) * 0.035, 0.0, 1.0)), at = (cell + 0.006 + 0.988 * lc) * 0.25;
   vec2 gs = vec2(fl / (w * WD), 1.0 / E) * 0.25;
@@ -48,8 +47,7 @@ const SLATE = `
   vec3 c0 = vec3(0.056, 0.061, 0.068), c1 = vec3(0.112, 0.118, 0.127), c2 = vec3(0.090, 0.108, 0.094), c3 = vec3(0.103, 0.086, 0.099), c4 = vec3(0.150, 0.132, 0.106);
   vec3 mean = (c0 * 0.45 + c1 * 0.55) * kd + c2 * gr + c3 * pu + c4 * 0.035;
   vec3 col = h.y < gr ? c2 : h.y < gr + pu ? c3 : h.y < gr + pu + 0.035 ? c4 : mix(c0, c1, smoothstep(0.15, 0.85, h.z));
-  col *= 0.75 + 0.50 * g.z; col = mix(mean, col, one);
-  { vec2 m4 = vec2(q.x / (WD * 3.0), q.y / (E * 3.0)); float grp = rH(floor(m4 + vec2(rH(vec2(floor(m4.y), 5.0)) * 3.0, 0.0))) * 0.5 + rN(m4 * 0.8 + 11.0) * 0.5, far = (1.0 - one) * (1.0 - smoothstep(0.35, 1.1, max(fu, fv))); col *= 1.0 + (grp - 0.5) * 0.24 * far; } // from afar: handfuls of slates off one pallet
+  col *= 0.76 + 0.48 * g.z; col = mix(mean, col, one);
   // roof-scale weathering: broad drift, runs down the slope, bays relaid with newer stone, the odd scatter of darker slates
   float drift = rN(q * vec2(0.16, 0.22) + vRT.w * 91.0) * 0.6 + rN(q * 0.71 + 7.0) * 0.4, run = rN(vec2(q.x * 2.3, q.y * 0.17)) * 0.6 + rN(vec2(q.x * 7.0, q.y * 0.4)) * 0.4;
   float patchy = smoothstep(0.70, 0.76, rN(floor(vec2(q.x * 0.9, q.y * 1.5)) * 0.23 + vRT.w * 37.0));
@@ -103,18 +101,15 @@ const FLAT = `
   float f = max(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))), near = 1.0 - smoothstep(0.004, 0.03, f), mid = 1.0 - smoothstep(0.03, 0.16, f);
   float drift = rN(q * 0.11 + vRT.w * 61.0) * 0.55 + rN(q * 0.43) * 0.3 + rN(q * 1.7) * 0.15;
   // ponds leave a dirty bed with a crisp tide line
-  float pn = rN(q * 0.17 + vRT.w * 29.0 + 40.0) * 0.8 + rN(q * 0.9) * 0.2, pw = 0.006 + f * 0.05, pond = smoothstep(0.60 - pw, 0.63 + pw, pn), tide = pond * (1.0 - smoothstep(0.645, 0.67, pn)), ring = pond * (1.0 - smoothstep(0.0, 0.012 + f * 0.06, abs(fract(pn * 22.0) - 0.5) / 22.0)) * (1.0 - smoothstep(0.10, 0.35, f)); // water dries back in steps
-  // a row of walkway pads towards the units, one to a stretch of roof
-  float pr_ = floor(q.y / 19.0 + vRT.w * 3.0), pv = q.y - (pr_ - vRT.w * 3.0 + 0.5) * 19.0 - (rH(vec2(pr_, 8.0)) - 0.5) * 9.0, pu_ = fract(q.x / 0.95) * 0.95, pad = step(0.35, rH(vec2(pr_, vRT.w * 50.0))) * (1.0 - smoothstep(0.38, 0.38 + f, abs(pv))) * (1.0 - smoothstep(0.42, 0.42 + f, abs(pu_ - 0.475))) * step(0.06, rH(vec2(floor(q.x / 0.95), pr_)));
+  float pn = rN(q * 0.17 + vRT.w * 29.0 + 40.0) * 0.8 + rN(q * 0.9) * 0.2, pond = smoothstep(0.60, 0.66, pn), tide = pond * (1.0 - smoothstep(0.66, 0.70, pn));
   rN_ = rn; rM = 0.0;
   if (vRT.x < 1.5) {
     float wh = step(0.5, vRT.x), SW = mix(3.05, 2.0, wh), s = q.x / SW + vRT.w * 5.0, i = floor(s), e = (s - i) * SW, el = q.y / 14.0 + rH(vec2(i, 5.0)), ee = (el - floor(el)) * 14.0;
     float lw = 0.012 + f, k = min(1.0, 0.03 / f), lap = max(1.0 - smoothstep(lw * 0.5, lw, abs(e - 0.05)), 1.0 - smoothstep(lw * 0.5, lw, abs(ee - 0.08))) * k, dirt = (1.0 - smoothstep(0.0, 0.35, min(e, ee))) * (0.4 + 0.6 * rN(q * 5.0));
-    vec3 base = mix(vec3(0.052, 0.053, 0.055), vec3(0.56, 0.555, 0.53), wh) * (0.8 + 0.4 * vRT.y) * (0.86 + 0.28 * rH(vec2(i, floor(el))));
-    float band = 1.0 - smoothstep(0.15, 0.15 + f, min(e, ee)); base *= 1.0 + band * mix(0.16, -0.07, wh); // the lap, primed and rolled, weathers on its own
+    vec3 base = mix(vec3(0.052, 0.053, 0.055), vec3(0.56, 0.555, 0.53), wh) * (0.8 + 0.4 * vRT.y) * (0.95 + 0.1 * rH(vec2(i, floor(el))));
     base *= 1.0 + (drift - 0.5) * 0.5 + (rN(q * 90.0) - 0.5) * 0.1 * near;
     vec3 mud = mix(vec3(0.105, 0.098, 0.085), vec3(0.30, 0.28, 0.24), wh);
-    base = mix(base, mud, clamp(pond * 0.42 + tide * 0.40 + ring * 0.22 + dirt * 0.30, 0.0, 0.85)); base = mix(base, mix(vec3(0.16, 0.155, 0.145), vec3(0.40, 0.39, 0.365), wh) * (0.9 + 0.2 * rN(q * 3.0)), pad * 0.85); base *= 1.0 - lap * mix(0.45, 0.25, wh);
+    base = mix(base, mud, clamp(pond * 0.42 + tide * 0.35 + dirt * 0.22, 0.0, 0.8)); base *= 1.0 - lap * mix(0.45, 0.25, wh);
     vec2 pc = floor(q / 7.0); vec3 ph = rH3(pc + vRT.w * 100.0); vec2 pd = abs(q - (pc + 0.2 + 0.6 * ph.xy) * 7.0) - vec2(0.18 + 0.3 * ph.z, 0.16); float pt = 1.0 - smoothstep(0.0, 0.012 + f, max(pd.x, pd.y));
     if (ph.z > 0.62) base *= 1.0 + pt * (wh > 0.5 ? 0.10 : 0.55);
     rN_ += (rt * (rN(q * 1.9) - 0.5) + rb * (rN(q * 1.9 + 50.0) - 0.5)) * 0.10 + (rt * step(e, 0.05) * lap + rb * step(ee, 0.08) * lap) * 0.4;
@@ -125,7 +120,7 @@ const FLAT = `
     vec3 h = rH3(id + 3.0); float det = 1.0 - smoothstep(sz * 0.35, sz * 1.4, f), gap = smoothstep(0.0, 0.28, sqrt(d2) - sqrt(d1));
     vec3 mean = mix(vec3(0.235, 0.222, 0.198), vec3(0.17, 0.165, 0.155), step(2.5, vRT.x)) * (0.7 + 0.75 * vRT.y), c = mix(vec3(0.62), vec3(1.55, 1.48, 1.36), h.x); c = h.y > 0.85 ? c * vec3(1.15, 0.86, 0.70) : h.y < 0.12 ? c * vec3(0.55, 0.58, 0.62) : c;
     rA = mean * mix(vec3(0.92), c * mix(0.22, 1.05, gap), det) * (1.0 + (drift - 0.5) * 0.55) * (1.0 + (rN(q * 2.7) - 0.5) * 0.22);
-    rA = mix(rA, rA * vec3(0.62, 0.63, 0.60), pond * 0.55 + tide * 0.25 + ring * 0.15); rA = mix(rA, vec3(0.30, 0.285, 0.26) * (0.85 + 0.3 * rN(q * 3.0)), pad * 0.9);
+    rA = mix(rA, rA * vec3(0.62, 0.63, 0.60), pond * 0.55 + tide * 0.2);
     // ballast kicked aside leaves the membrane showing
     rA = mix(rA, vec3(0.06), smoothstep(0.78, 0.84, rN(q * 0.8 + 77.0) * 0.7 + rN(q * 6.0) * 0.3) * 0.75);
     rN_ -= (rt * to.x + rb * to.y) * 0.9 * det; rR = 0.86 - h.z * 0.2 * det;
@@ -177,7 +172,7 @@ let TEX = null; const uSun = { value: new THREE.Vector3(0, 1, 0) };
 async function atlas(ctx) {
   if (TEX) return TEX;
   const dir = new URL(`../../../assets/roofs/${ctx.lite ? '512/' : ''}`, import.meta.url).href, L = new THREE.TextureLoader();
-  const get = async (n) => { const t = await L.loadAsync(dir + n + '.webp'); t.anisotropy = aniso(ctx.renderer, ctx.lite ? 2 : 8); return t; };
+  const get = async (n) => { const t = await L.loadAsync(dir + n + '.webp'); t.anisotropy = Math.min(ctx.lite ? 2 : 8, ctx.renderer.capabilities.getMaxAnisotropy()); return t; };
   const [n, c] = await Promise.all([get('slate_n'), get('slate_c')]); return (TEX = { n: { value: n }, c: { value: c } });
 }
 
