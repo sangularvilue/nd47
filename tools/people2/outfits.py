@@ -163,7 +163,7 @@ def get_pose(B,person_,which):
         else: adj.update({'thigh_r':R([0,1,0],6)@R([0,0,1],-10),'calf_r':R([1,0,0],9),'spine_02':R([0,1,0],-2),'head':R([1,0,0],-10)@R([0,1,0],-4)@R([0,0,1],-6),'lowerarm_l':R([1,0,0],-16)})
     M,Q,H=pose.solve(B.rig,B.names,W,cur,adj); v=pose.lbs(B.v,B.W,M); M[:,2,3]-=v[:,2].min(); return M
 def body_of(name):
-    H=person.build_head(name); q,m,V,Bv,rig,names,Wt,_=H; B=neck_to_ict(Body(Bv,rig,names,Wt),V); B.flat=1. if name=='man' else .5; B.trap,B.delt=(.022,.008) if name=='man' else (.012,.003); find_dots(B); smooth_chest(B); B.full=Bv; from skin import L68; B.chin=V[L68[8]]; return B,H
+    H=person.build_head(name); q,m,V,Bv,rig,names,Wt,_=H; B=neck_to_ict(Body(Bv,rig,names,Wt),V); man=name.startswith('man'); B.flat=1. if man else .5; B.trap,B.delt=(.022,.008) if man else (.012,.003); find_dots(B); smooth_chest(B); B.full=Bv; from skin import L68; B.chin=V[L68[8]]; return B,H
 def smooth_pose(B,M,frames):
     """bone matrices blended from the rest pose, bone by bone in the hierarchy"""
     from scipy.spatial.transform import Rotation as Ro
