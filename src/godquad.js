@@ -210,7 +210,7 @@ function dissolve(g, f) {
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
-  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick']), stone || loadStone().catch(() => null), loadHallFixes(DIR)]);
+  await Promise.all([loadWalls(renderer, 'assets/', lite, quality, ['buff', 'lime', 'brick', 'conc']), stone || loadStone().catch(() => null), loadHallFixes(DIR)]);
   const mk = async (c) => {
     const e = man[c], o = { vertexColors: true, color: 0xffffff }, brick = /^brick/.test(c);
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }

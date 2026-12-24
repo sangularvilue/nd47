@@ -169,6 +169,6 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   function find(name) { const l = [], k = NAMES.indexOf(name); for (let i = 0; i < n; i++) if (act[i] === k) { const a = i * 4; if (iK[a + 2] & 1) { where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, iQ[a], o4); if (!o4[4]) l.push([...o4.slice(0, 2), o4[3], i]); } else l.push([iP[a], -iP[a + 2], iP[a + 3], i]); } return l; }
   // is anybody on line `base` between a and b metres (for src/traffic.js)
   const online = new Map(); function anyone(base, len, a, b) { if (!online.size) for (const i of walkers) { const k = iP[i * 4]; if (!online.has(k)) online.set(k, []); online.get(k).push(i); } const t = kit.uT.value, w = b - a; for (const i of online.get(base) || []) { const s = (iP[i * 4 + 2] + iP[i * 4 + 3] * t - a) % len; if ((s < 0 ? s + len : s) < w) return true; } return false; }
-  const api = { out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.data.byteLength, sheet: sheet.bytes }) };
+  const api = { out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes }) };
   return api;
 }

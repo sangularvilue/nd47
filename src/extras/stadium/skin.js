@@ -1,7 +1,7 @@
 // Finishes of the stadium's outer wall, on top of the campus walls (src/extras/walls.js): precast panels with deep joints, run-off under every ledge, brick whose
 // courses and dark headers stay readable from across the square.
 import { patch } from '../../materials.js';
-import { wallSkin } from '../walls.js';
+import { wallSkin, WALLS } from '../walls.js';
 
 const swap = (sh, list) => { let f = sh.fragmentShader; for (const [a, b] of list) { if (!f.includes(a)) console.warn('stadium skin: not found: ' + a.slice(0, 60)); f = f.replace(a, b); } sh.fragmentShader = f; };
 const WEATHER = 'diffuseColor.rgb = nbWeather(diffuseColor.rgb, vNbP, wn, gy);';
@@ -32,7 +32,7 @@ export function precast(mat, { tops, amount = 0.8, panel = [2.6, 1.22], joint = 
       [' + 0.5 * mod(row, 2.0) + mH(vec2(r, 3.1)) * 0.2', ''],                                                     // panels stand over one another, not in bond
       [': 0.0028, aa', `: ${joint.toFixed(4)}, aa`], ['smoothstep(j * 1.5, j * 6.0, px)', 'smoothstep(j * 2.0, j * 22.0, px)'],
       ['smoothstep(j, j + 0.004, e2)) * s * 0.32 * (1.0 - smoothstep(0.002, 0.006, px))', 'smoothstep(j, j + 0.016, e2)) * s * 0.62 * (1.0 - smoothstep(0.006, 0.020, px))'],
-      ['c *= (0.89 + 0.22 * h)', 'c *= (0.84 + 0.29 * h)'],
+      ['c *= (0.89 + 0.22 * h)', 'c *= (0.78 + 0.40 * h)'], ['(h2 - 0.4) * 1.2)', '(h2 - 0.4) * 2.4)'],
       // cast stone has no bedding: the grain is laid a second time across the first, so it runs no way at all; soft blotches in place of layers
       ['n = textureGrad(uWlN, vec3(q, LY_lime), dx, dy); wlR = d.a;', `n = textureGrad(uWlN, vec3(q, LY_lime), dx, dy); { vec3 q4 = vec3(m.yx * 1.63 + h * 5.0, LY_lime), q5 = vec3(m * mat2(0.7071, -0.7071, 0.7071, 0.7071) * 3.9 + h2, LY_lime); vec2 x4 = dx.yx * 1.63, y4 = dy.yx * 1.63, x5 = dx * mat2(0.7071, -0.7071, 0.7071, 0.7071) * 3.9, y5 = dy * mat2(0.7071, -0.7071, 0.7071, 0.7071) * 3.9;
             d = d * 0.28 + textureGrad(uWlC, q4, x4, y4) * 0.36 + textureGrad(uWlC, q5, x5, y5) * 0.36; vec4 n4 = textureGrad(uWlN, q4, x4, y4), n5 = textureGrad(uWlN, q5, x5, y5); n.xy = vec2(0.5) + (n.xy - 0.5) * 0.35 + (n4.yx - 0.5) * 0.5 + (n5.xy - 0.5) * 0.7; n.a = min(n.a, min(n4.a, n5.a)); } wlR = d.a;`],
@@ -62,6 +62,10 @@ export function brick(mat, { tops, amount = 0.55, key, ...o }) {
   });
 }
 
+// The campus does not load the concrete tile, and a missing tile reads as the first one in the list, which is brick: joints all over the square and the rim.
+// Then the fine limestone grain does the work, laid twice across itself. With 'conc' among the tiles of loadWalls() this steps aside.
+export const plain = (mat) => (WALLS.at.conc != null ? mat : patch(mat, 'stNoConc', (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/#define LY_conc [\d.]+/, '#define LY_conc LY_lime'); swap(sh, [['vec2 q2 = m * 1.31 + 0.4;', 'vec2 q2 = m.yx * 1.31 + 0.4;'], ['vec3(q2, LY_lime), dx * 1.31, dy * 1.31).rgb', 'vec3(q2, LY_lime), dx.yx * 1.31, dy.yx * 1.31).rgb'], ['vec3(q2, LY_lime), dx * 1.31, dy * 1.31).xy - 0.5', 'vec3(q2, LY_lime), dx.yx * 1.31, dy.yx * 1.31).yx - 0.5']]); }));
+
 export function concrete(mat, { tops, amount = 0.7, key, ...o }) { // cast in place: the stand, its ribs and the rim
-  return patch(wallSkin(mat, { kind: 'conc', weather: true, key: 'st' + key, ...o }), 'stConc' + key + tops.length, (sh) => { runs(sh, tops, amount); swap(sh, [['mo * 0.68)', 'mo * 0.10)'], ONE, GREY, BELOW, ['      // rain, soot, damp, moss.', RUN(tops.length) + '      // rain, soot, damp, moss.'], [WEATHER, WEATHER + ' diffuseColor.rgb = stRun(diffuseColor.rgb, vNbP, wn, max(length(wlDx), length(wlDy)));']]); });
+  return patch(plain(wallSkin(mat, { kind: 'conc', weather: true, key: 'st' + key, ...o })), 'stConc' + key + tops.length, (sh) => { runs(sh, tops, amount); swap(sh, [['mo * 0.68)', 'mo * 0.10)'], ONE, GREY, BELOW, ['      // rain, soot, damp, moss.', RUN(tops.length) + '      // rain, soot, damp, moss.'], [WEATHER, WEATHER + ' diffuseColor.rgb = stRun(diffuseColor.rgb, vNbP, wn, max(length(wlDx), length(wlDy)));']]); });
 }

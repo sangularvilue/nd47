@@ -2,6 +2,7 @@
 // walks, roads, doors and lots, and only where the ground is clear of paving, walls, water, trees and other furniture.
 import { inPoly, mulberry, area } from '../../geo.js';
 import { gqPaved, inGQ } from '../../godquad.js';
+import { BENCH, DAIS, COURT, FLIGHTS, onFlight, toPlan } from '../../grotto/plan.js';
 
 const C = 12;
 export class Site {
@@ -75,8 +76,11 @@ export function plan(data, site, { density = 1, lift }) {
   // Bins stand next to a lamp, as in the photographs; every third pair has recycling
   let q = 0; lamps.forEach(([x, y, tx, ty, s], i) => { if (i % 5) return; for (const d of [0.95, -0.95]) { const X = x + tx * d, Y = y + ty * d; if (site.clear(X, Y, 0.38, { way: 0.12, wall: 0.8 })) { add('bin', X, Y, rng() * 6.283); site.take(X, Y, 0.4); const Z = x + tx * d * 1.86, V = y + ty * d * 1.86; if (q++ % 3 === 0 && site.clear(Z, V, 0.36, { way: 0.12, wall: 0.8 })) { add('recycle', Z, V, rng() * 6.283); site.take(Z, V, 0.4); } break; } } });
   // Benches face the walk from its edge, on pads poured against it. The kind on two posts stays where the survey marks a bench; these are the quads' cast ones.
+  // One stands on the altar steps at the Grotto; none by the rule on that court or round the steps beside it.
+  { const [x, y] = toPlan(BENCH.x, BENCH.z); add('benchIron', x, y, face(-1, 0), { z: DAIS.n * DAIS.rise + 0.04, set: true }); }
+  const grotto = (x, y) => inPoly([x, y], COURT) || FLIGHTS.some((f) => { const [s, t] = onFlight(f, x, y); return s > -5 && s < f.L + 2 && Math.abs(t) < 7; });
   const seats = out.filter((o) => o.t === 'benchTimber').map((o) => [o.x, o.y]);
-  for (const r of data.roads) if (r.f && r.w >= 2.4 && !['steps', 'cycleway', 'path'].includes(r.t)) for (const [x0, y0, tx, ty] of along(r.p, 9, 5)) { const s = rng() < 0.5 ? 1 : -1, o = r.w / 2 + 0.96, x = x0 - ty * o * s, y = y0 + tx * o * s; if (rng() > 0.35 || !site.onCampus(x, y) || !spaced(seats, x, y, 38) || site.item(x, y, 3) < 1.4 || !site.clear(x, y, 0.65, { way: 0.7, wall: 1.6, tree: 1.2 }) || !site.clear(x + tx, y + ty, 0.4, { way: 0.6 }) || !site.clear(x - tx, y - ty, 0.4, { way: 0.6 })) continue; seats.push([x, y]); add('benchIron', x, y, face(ty * s, -tx * s)); site.take(x + tx * 0.6, y + ty * 0.6, 0.8); site.take(x - tx * 0.6, y - ty * 0.6, 0.8); }
+  for (const r of data.roads) if (r.f && r.w >= 2.4 && !['steps', 'cycleway', 'path'].includes(r.t)) for (const [x0, y0, tx, ty] of along(r.p, 9, 5)) { const s = rng() < 0.5 ? 1 : -1, o = r.w / 2 + 0.96, x = x0 - ty * o * s, y = y0 + tx * o * s; if (rng() > 0.35 || grotto(x, y) || !site.onCampus(x, y) || !spaced(seats, x, y, 38) || site.item(x, y, 3) < 1.4 || !site.clear(x, y, 0.65, { way: 0.7, wall: 1.6, tree: 1.2 }) || !site.clear(x + tx, y + ty, 0.4, { way: 0.6 }) || !site.clear(x - tx, y - ty, 0.4, { way: 0.6 })) continue; seats.push([x, y]); add('benchIron', x, y, face(ty * s, -tx * s)); site.take(x + tx * 0.6, y + ty * 0.6, 0.8); site.take(x - tx * 0.6, y - ty * 0.6, 0.8); }
   // Hydrants behind the curb
   const hyd = []; for (const r of data.roads) if (!r.f && r.w >= 5) for (const [x0, y0, tx, ty] of along(r.p, 22, 12)) for (const s of [1, -1]) { const o = r.w / 2 + 1.1, x = x0 - ty * o * s, y = y0 + tx * o * s; if (!spaced(hyd, x, y, 105) || !site.clear(x, y, 0.35, { way: 0.7, wall: 2 })) continue; hyd.push([x, y]); add('hydrant', x, y, face(ty * s, -tx * s)); site.take(x, y, 0.4); break; }
   // Emergency telephones: lake paths, lots and the edges of the quads, far apart

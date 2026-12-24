@@ -69,7 +69,7 @@ function paint(mat, car, coat) {
 }
 
 // cars: [x, y, heading, r0, r1] with two random numbers for colour and shape; a kind and a colour of PAINT may follow
-export function buildCars(cars, scene, models, { lod = [24, 80], beyond = 350, cap = 60, shadowFar = true, coat = true } = {}) {
+export function buildCars(cars, scene, models, { lod = [24, 80], beyond = 500, cap = 60, shadowFar = true, coat = true } = {}) {
   if (cars.some((c) => /Open$/.test(c[5]))) models = models.flatMap((m) => (m && canOpen(m.name) ? [m, openCar(m)] : [m]));
   const M = new Map(models.filter(Boolean).map((m) => [m.name, m])); if (!M.size) return { count: 0, update() {}, sizes: {} };
   const kinds = KINDS.filter((k) => M.has(k[0])), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
