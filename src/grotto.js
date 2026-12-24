@@ -111,7 +111,7 @@ export function buildGrotto(p, scene, world, facing, T) {
   const at = cands.map(([x, , z]) => Q(x, z)), candles = { // votives that can still be lit: nearest one within r of a visitor
     unlit(x, y, r) { let b = -1, bd = r * r; for (let i = 0; i < at.length; i++) { if (lit[i]) continue; const d = (at[i][0] - x) ** 2 + (at[i][1] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }, light: k.light };
   void top; void clamp; void inBed; void inRing;
-  return { x: p[0], y: p[1], candles, grounds, clear: [...CLEAR.map(([x, z, r]) => [...Q(x, z), r]), ...FLIGHTS.flatMap((f) => [-0.5, 2, 4.5, 7, 9.5, 12].filter((s) => s < f.L + 0.5).map((s) => [...flightPoint(f, s, 0), 2.6]))], group: g, ready: Promise.all(waits) };
+  return { x: p[0], y: p[1], candles, grounds, bank: (x, y) => { const q = toLocal(x, y); return onHill(...q) || ((q[0] - BED.x) / BED.a) ** 2 + ((q[1] - BED.z) / BED.b) ** 2 < 1; }, clear: [...CLEAR.map(([x, z, r]) => [...Q(x, z), r]), ...FLIGHTS.flatMap((f) => [-0.5, 2, 4.5, 7, 9.5, 12].filter((s) => s < f.L + 0.5).map((s) => [...flightPoint(f, s, 0), 2.6]))], group: g, ready: Promise.all(waits) };
 }
 
 // our normal maps keep roughness in the blue channel, so rebuild z and read the roughness from the same texel

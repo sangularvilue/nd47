@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GeoBuilder, W, mulberry } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { makeRoofMaterials, roofPatch, install } from './roofs/materials.js';
-import { dressRoof, rooftopUnit, wings } from './roofs/dress.js';
+import { dressRoof, rooftopUnit, roofFittings, wings } from './roofs/dress.js';
 import { buildFitted, facadeOf } from '../buildings.js';
 import { IDS as CROSSROADS } from './crossroads/table.js';
 
@@ -69,6 +69,30 @@ function placeGuards(scene, list, geo, mat) {
   im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); return im;
 }
 
+// God Quad halls (src/godquad.js), whose materials are named by class. Slate is laid out facet by facet in world metres. Bands counted and colours measured on photographs:
+// Main Building four grey-green courses to four purple, Washington Hall five warm grey to five red-purple; St Edward's is plain and pale.
+const DECK = [[0.111, 0.118, 0.138], [0.160, 0.151, 0.150]].map((c) => `distance(vColor, vec3(${c.join(', ')})) < 0.02`).join(' || '); // the baked colours of the flat roofs among the untextured parts
+// generic fittings on the two open decks, at least 0.75 m clear of everything modelled: [0 hatch, 1 fan, 2 vent, 3 drain; plan x, y; height]. Kinds and places are assumed
+const FIT = [[0,16.63,19.88,25.4],[0,-17.63,4.38,25.4],[1,26.38,-9.63,25.39],[1,56.38,10.38,25.4],[1,6.13,5.13,25.4],[1,30.13,8.38,25.4],[1,61.88,4.13,25.4],[1,49.63,9.63,25.4],[2,-26.63,2.13,25.4],[2,-19.38,-1.88,25.4],[2,52.38,6.13,25.4],[2,32.63,-16.63,25.4],[2,61.88,8.13,25.4],[2,2.63,10.38,25.4],[2,14.88,-7.63,25.39],[2,3.38,3.13,25.4],[2,17.13,15.38,25.4],[2,32.63,3.88,25.4],[2,14.38,17.63,25.4],[2,-15.88,11.63,25.4],[2,30.38,14.13,25.4],[2,19.63,-9.63,25.39],[2,-4.88,-1.63,25.4],[2,-16.13,8.38,25.4],[3,24.38,15.88,25.4],[3,29.63,-23.63,25.4],[3,5.88,-2.38,25.4],[3,44.38,14.63,25.4],[3,-13.38,-1.88,25.4],[3,-7.88,12.38,25.4],[3,10.38,-20.13,25.39],[3,26.88,-19.13,25.39],[3,49.13,-2.63,25.4],[0,98.88,36.13,19.59],[1,69.88,35.63,19.59],[1,69.88,48.88,19.59],[1,73.63,66.38,19.59],[2,71.88,56.13,19.59],[2,72.63,36.88,19.59],[2,93.88,36.88,19.59],[2,74.63,45.38,19.59],[2,89.63,40.63,19.59],[2,73.63,58.88,19.59],[2,74.38,34.38,19.59],[3,105.38,38.13,19.59],[3,84.38,39.38,19.59],[3,70.13,42.88,19.59],[3,69.38,61.63,19.59],[3,74.63,51.88,19.59]];
+// the four stacks of the Main Building: centre, height of the deck, underside of the stone cap; 2.40 x 1.40 m, turned with the hall
+const STACK = [[-2.12, 0.64], [-2.41, 7.63], [38.455, 2.31], [38.16, 9.305]], TURN = 0.0412241;
+async function dressHalls(scene, data, mats, stats, { lite, quality }) {
+  const root = scene.getObjectByName('godquad'); stats.gq = 0; if (!root) return;
+  const se = data.buildings.find((b) => b.id === 16214784), X = se?.o.map((p) => p[0]), Y = se?.o.map((p) => p[1]), pale = se && [Math.min(...X) - 1.5, Math.max(...X) + 1.5, -Math.max(...Y) - 1.5, -Math.min(...Y) + 1.5];
+  const GQ = { slate2: ['slate', { tone: [0.13, 0.09, 0.98, 0.41], pale, tint: 0.86 }], slate: ['slate', { tone: [0.06, 0.08, 1, 0.13], band: { n: 4, light: [0.143, 0.153, 0.149], dark: [0.075, 0.070, 0.079] } }], slateBand: ['slate', { tone: [0.09, 0.07, 1.05, 0.77], band: { n: 5, light: [0.152, 0.147, 0.143], dark: [0.078, 0.066, 0.071] } }], slateK: ['slate', { tone: [0.09, 0.07, 1, 0.61] }],
+    plain: ['flat', { tone: [0, 0.42, TURN, 0.23], when: `vGN.y > 0.93 && (${DECK})` }] }, done = new Set();
+  root.traverse((o) => { const m = o.material, k = m?.userData?.key?.match(/^\|gq(\w+)/)?.[1]; if (!k || !GQ[k] || done.has(m)) return; done.add(m); const [kind, more] = GQ[k]; roofPatch(m, kind, { hall: true, ...more }); m.needsUpdate = true; });
+  stats.gq = done.size; if (lite || quality === 'low') return;
+  const gb = new GeoBuilder(), box = (gb, x, y, hu, hv, z0, z1, col, turn = TURN) => { const c = Math.cos(turn), s = Math.sin(turn), Q = ([a, d], z) => W([x + a * c - d * s, y + a * s + d * c], z), P = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]]; P.forEach((q, i) => { const n = P[(i + 1) % 4], w = i % 2 ? hv * 2 : hu * 2; gb.quad(Q(q, z0), Q(n, z0), Q(n, z1), Q(q, z1), [0, z0], [w, z0], [w, z1], [0, z1], col); }); gb.quad(...P.map((q) => Q(q, z1)), ...P, col); gb.quad(...P.map((q) => Q(q, z0)).reverse(), ...P, col); };
+  FIT.forEach(([k, x, y, h], i) => { const g = 0.55 + 0.3 * Math.abs(Math.sin(i * 7.3)); if (k === 0) { box(gb, x, y, 0.60, 0.46, h, h + 0.32, [0.28, 0.28, 0.29]); box(gb, x, y, 0.66, 0.52, h + 0.32, h + 0.40, [g, g, g]); } else pipe(gb, x, y, h, k === 1 ? [[0.36, 0], [0.36, 0.16], [0.26, 0.17], [0.26, 0.46], [0.41, 0.49], [0.40, 0.58], [0.18, 0.66], [0, 0.68]] : k === 2 ? [[0.17, 0.005], [0.09, 0.09], [0.06, 0.10], [0.06, 0.52], [0.042, 0.52], [0.042, 0.46]] : [[0.30, 0.004], [0.17, 0.006], [0.15, 0.09], [0.08, 0.14], [0, 0.15]], k === 3 ? [0.09, 0.09, 0.09] : [g, g, g]); });
+  const co = new GeoBuilder(), hue = [0.97, 0.93, 0.85].map((v) => Math.sqrt(v / 4)); // corbelled courses under the caps, dressed lead round the feet
+  for (const [x, y] of STACK) { box(co, x, y, 1.245, 0.745, 29.34, 29.50, hue); box(co, x, y, 1.245, 0.745, 29.56, 29.71, hue); box(co, x, y, 1.29, 0.79, 29.71, 29.865, hue); box(gb, x, y, 1.225, 0.725, 25.55, 25.92, [0.36, 0.37, 0.39]); }
+  const f = mesh(scene, pack(gb), mats.unit, true), c = co.build(), n = co.count, uv = c.attributes.uv; for (let i = 0; i < n; i++) uv.setXY(i, uv.getX(i) / 2.1333, uv.getY(i) / 2.032);
+  c.setAttribute('aRough', new THREE.Float32BufferAttribute(new Float32Array(n).fill(0.88), 1)); c.setAttribute('aMetal', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
+  f.name = 'hall-roof-fittings'; mesh(scene, c, await root.userData.matOf('brick'), true); stats.hallBits = FIT.length;
+}
+function pipe(gb, x, y, h, prof, col, n = 12) { const at = (r, z, i) => W([x + Math.cos(i / n * 6.2832) * r, y + Math.sin(i / n * 6.2832) * r], h + z), U = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (let k = 0; k + 1 < prof.length; k++) for (let i = 0; i < n; i++) { const [r0, z0] = prof[k], [r1, z1] = prof[k + 1]; if (r1 < 0.001) gb.tri(at(r0, z0, i), at(r0, z0, i + 1), at(0, z1, 0), ...U.slice(0, 3), col); else gb.quad(at(r0, z0, i), at(r0, z0, i + 1), at(r1, z1, i + 1), at(r1, z1, i), ...U, col); } }
+
 export async function build(ctx) {
   const mats = await roofMetals(ctx);
   if (ctx.stage) return stage(ctx, mats);
@@ -92,20 +116,21 @@ export async function build(ctx) {
   // --- metalwork
   const GONE = [[0.3, 0.32, 0.34], [0.2, 0.21, 0.22]], PLANT = [[0.6, 0.61, 0.62]];
   if (found.length) for (const o of seams) stats.dropped += drop(o, Object.keys(units).length ? [...GONE, ...PLANT] : GONE);
-  const metal = new Tiles(260), plant = new Tiles(260), guards = [];
+  const metal = new Tiles(260), plant = new Tiles(260), bits = new Tiles(110), guards = [];
   for (const { b, base } of list) {
     const kind = facadeOf(b), modern = kind === 7 || b.k !== 0, g = !lite && quality !== 'low' ? [] : null;
     if (!CROSSROADS.has(b.id)) dressRoof(b, metal.at(b.c[0], b.c[1]), base, { guards: g, modern, fine: !lite }); if (g?.length) guards.push(g);
     for (const r of units[b.id] || []) { rooftopUnit(plant.at(b.c[0], b.c[1]), r, b.ax, base); stats.units++; }
+    if (!lite && quality !== 'low') stats.fittings = (stats.fittings || 0) + roofFittings(bits.at(b.c[0], b.c[1]), b, base, units[b.id] || []);
   }
   let tris = 0; for (const g of metal.m.values()) if (g.count) { mesh(scene, pack(g), mats.flash); tris += g.count / 3; } for (const g of plant.m.values()) if (g.count) { mesh(scene, pack(g), mats.unit, true); tris += g.count / 3; }
+  const BI = []; for (const g of bits.m.values()) if (g.count) { const o = mesh(scene, pack(g), mats.unit, true); o.visible = false; BI.push(o); stats.bits = (stats.bits || 0) + g.count / 3; }
   const gg = guardGeometry(), GI = guards.map((l) => placeGuards(scene, l, gg, mats.bronze)); stats.guards = guards.reduce((s, l) => s + l.length, 0);
-  // --- God Quad: same slate and leaf on the hand-built halls, laid out from their true-scale UVs. Mirror flips are handled in the shader.
-  const GQ = { slate2: ['slate', [2.222, 2.222], [0.13, 0.09, 0.98, 0.41]], slate: ['slate', [3.4, 3.35], [0.06, 0.08, 0.86, 0.13]], slateBand: ['slate', [2.4, 4.8], [0.09, 0.07, 1.05, 0.77]], slateK: ['slate', [3.6, 2.4], [0.09, 0.07, 1.0, 0.61]], gold: ['gold', [1.95, 2.13], [0, 0, 1, 0.3]] }, done = new Set();
-  scene.getObjectByName('godquad')?.traverse((o) => { const m = o.material, k = m?.userData?.key?.match(/^\|gq(\w+)$/)?.[1]; if (!k || !GQ[k] || done.has(m)) return; done.add(m); const [kind, uv, tone] = GQ[k]; roofPatch(m, kind, { uv, tone }); m.needsUpdate = true; });
-  stats.gq = done.size; stats.tris = tris; stats.ms = Math.round(performance.now() - t0); console.log('roofs', JSON.stringify(stats));
+  // --- God Quad: the same slate and membrane on the hand-built halls
+  await dressHalls(scene, data, mats, stats, { lite, quality });
+stats.tris = tris; stats.ms = Math.round(performance.now() - t0); console.log('roofs', JSON.stringify(stats));
   let acc = 1; const R = quality === 'ultra' ? 75 : 50;
-  return { stats, update(dt, cam) { acc += dt; if (acc < 0.25) return; acc = 0; for (const g of GI) { const s = g.boundingSphere; g.visible = cam.distanceTo(s.center) < s.radius + R; } } };
+  return { stats, update(dt, cam) { acc += dt; if (acc < 0.25) return; acc = 0; for (const g of GI) { const s = g.boundingSphere; g.visible = cam.distanceTo(s.center) < s.radius + R; } for (const o of BI) { const s = o.geometry.boundingSphere; o.visible = cam.distanceTo(s.center) < s.radius + (quality === 'ultra' ? 190 : 90); } } };
 }
 
 // ---- the test sample: an L of two gabled wings with a dormer, a chimney and a flat link, built by the campus rules

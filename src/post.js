@@ -42,7 +42,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   // target; occlusion goes A→B; the plain copy brings the picture back to A; haze reads A + depth and writes B.
   let volume = null, lens = null;
   if (env.csm && !Q.has('norays')) {
-    volume = new SunVolumePass(camera, env.csm, sunDir, { groundY: env.groundY || 0, ...(lite || quality === 'low' ? { steps: 10, scale: 0.25, reach: 160 } : quality === 'high' ? { steps: 16, scale: 0.34 } : { steps: 26, scale: 0.5 }) });
+    volume = new SunVolumePass(camera, env.csm, sunDir, { groundY: env.groundY || 0, ...(lite || quality === 'low' ? { steps: 10, scale: 0.25, reach: 160 } : quality === 'high' ? { steps: 16, scale: 0.34 } : env.film ? { steps: 40, scale: 0.6, reach: 300 } : { steps: 26, scale: 0.5 }) });
     composer.addPass(volume);
   }
   let ao = null, copy = null;
@@ -59,7 +59,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   const atmo = new AtmosphereEffect(camera, sunDir, { groundY: env.groundY || 0, lut: env.lut, volume });
   composer.addPass(new EffectPass(camera, ...(Q.has('noatmo') ? [] : [atmo]), new SoundEffect()));
   const film = new FilmEffect();
-  const bloom = new BloomEffect({ intensity: 0.8, luminanceThreshold: 1.6, luminanceSmoothing: 0.5, mipmapBlur: true, radius: 0.72 });
+  const bloom = new BloomEffect({ intensity: 0.5, luminanceThreshold: 1.6, luminanceSmoothing: 0.5, mipmapBlur: true, radius: 0.72 });
   if (volume && !Q.has('noflare')) lens = new LensEffect(volume, new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity));
   composer.addPass(new EffectPass(camera, ...[bloom, lens, film].filter(Boolean)));
   composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: 0.22, offset: 0.24 }), new GrainEffect(), new SMAAEffect({ preset: SMAAPreset.HIGH })));
