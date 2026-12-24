@@ -9,7 +9,7 @@ export const SHOTS = (L) => [
   { name: 'Basilica of the Sacred Heart', sub: 'God Quad', from: [-20, 2.2, -130], to: [-26, 3, -112], look: [-46, 32, -60], fov: 46 },
   { name: "St. Mary's Lake", sub: 'Looking east to the Dome', from: [-640, 5, 20], to: [-604, 4.4, 11], look: [L.dome.x, 26, L.dome.y], fov: 26 },
   { name: 'Notre Dame Stadium', sub: 'From the south-west', from: [250, 95, -720], to: [300, 84, -760], look: [L.stadium.x, 5, L.stadium.y], fov: 34 },
-  { name: 'The Grotto', sub: 'Our Lady of Lourdes', from: [-118, 2.2, 6], to: [-114.5, 2.1, 4.2], look: [-104, 2.8, 1.5], fov: 42 },
+  { name: 'The Grotto', sub: 'Our Lady of Lourdes', from: [-117.2, 1.75, 0.9], to: [-112.9, 1.65, 1.3], look: [-98.4, 3.0, 1.4], fov: 47 },
 ];
 
 export class Dissolve {

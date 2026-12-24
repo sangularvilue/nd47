@@ -21,8 +21,8 @@ export async function build(ctx) {
   ctx.replaceWalls(ID, segments()); ctx.colliders.push({ segs: lowSegments(), low: true }); // pews and altars stop the walker, not the camera
   const uvOf = (x, y) => toUV(x, y), ramp = (v) => (v < 49.75 ? FLOOR : FLOOR + (ctx.TER.h(...fromUV(0, 51.6)) - FLOOR) * (v - 49.75) / 1.85);
   const ceil = (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return v > 42.3 ? 9 : v < -17 ? 11 : v > 38 && a < 5 ? 5.8 : a > 5.2 && (v > 18 || v < 6) ? 10.6 : 15; };
-  ctx.rooms.push({ inside: (x, y) => { const q = uvOf(x, y); return q[1] > 40.2 && inRoom(...q); }, floorY: () => FLOOR, exposure: 3.0, ceilY: ceil }, // under the tower it is dim, and the eye opens up
-    { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : a < 3.7 && v < 9.2 ? 0.45 : a < 4 && v < 9.7 ? 0.3 : a < 4.3 && v < 10.2 ? 0.15 : 0); }, exposure: EXPOSURE, ceilY: ceil }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
+  ctx.rooms.push({ inside: (x, y) => { const q = uvOf(x, y); return q[1] > 40.2 && inRoom(...q); }, floorY: () => FLOOR, exposure: 3.0, ceilY: ceil, baked: true }, // under the tower it is dim, and the eye opens up
+    { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : a < 3.7 && v < 9.2 ? 0.45 : a < 4 && v < 9.7 ? 0.3 : a < 4.3 && v < 10.2 ? 0.15 : 0); }, exposure: EXPOSURE, ceilY: ceil, baked: true }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
   ctx.areas.push({ name: 'Basilica of the Sacred Heart', inside: (x, y) => inRoom(...uvOf(x, y)) });
 
   const root = new THREE.Group(); root.name = 'basilica-interior'; root.visible = false;
@@ -86,18 +86,25 @@ export async function build(ctx) {
       const b = new THREE.Box3(); for (const m of g.children) if (m.geometry?.boundingBox) b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); const c = b.getCenter(new THREE.Vector3()).applyMatrix4(inv);
       if (b.isEmpty() || Math.abs(c.x) > 4 || Math.abs(c.z - 12) > 14 || b.max.y < 40) continue; shells.push(g); for (const m of g.children.slice()) cut(g, m);
     }
-    for (let i = shells.length; i--;) if (!shells[i].parent) shells.splice(i, 1);
   }
-  const LO = [-1.53, 0.95, 40.6], HI = [1.53, DOOR.y + DOOR.h0, 48.2];
-  function cut(g, me) { // remove everything inside the doorway box
-    const G = me.geometry, A = G.attributes, X = G.index, bb = G.boundingBox.clone().applyMatrix4(me.matrixWorld).applyMatrix4(inv); if ([0, 1, 2].some((k) => bb.min.getComponent(k) > HI[k] || bb.max.getComponent(k) < LO[k])) return;
+  const BOXES = [[[-3.42, 0.95, 40.6], [3.42, 9.3, 47.72]], [[-1.53, 0.95, 47.72], [1.53, DOOR.y + DOOR.h0, 48.2]]], EPS = 1e-4; // the room behind the doors, and the doorway
+  function cut(g, me) { // remove everything inside the boxes
+    const G = me.geometry, A = G.attributes, X = G.index, bb = G.boundingBox.clone().applyMatrix4(me.matrixWorld).applyMatrix4(inv); if (BOXES.every(([LO, HI]) => [0, 1, 2].some((k) => bb.min.getComponent(k) > HI[k] || bb.max.getComponent(k) < LO[k]))) return;
     const n = A.position.count, L = new Float32Array(n * 3), v = new THREE.Vector3(), mx = inv.clone().multiply(me.matrixWorld); for (let i = 0; i < n; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(mx); L[i * 3] = v.x; L[i * 3 + 1] = v.y; L[i * 3 + 2] = v.z; }
     const names = Object.keys(A).filter((k) => k !== 'position'), read = (i) => { const o = [L[i * 3], L[i * 3 + 1], L[i * 3 + 2]]; for (const k of names) for (let c = 0; c < A[k].itemSize; c++) o.push(A[k].getComponent(i, c)); return o; }, keep = [], ix = X.array; let hit = 0;
     for (let t = 0; t < X.count; t += 3) {
-      const a = ix[t], b = ix[t + 1], c = ix[t + 2]; let out = false; for (let k = 0; k < 3 && !out; k++) { const p = L[a * 3 + k], q = L[b * 3 + k], r = L[c * 3 + k]; out = (p <= LO[k] && q <= LO[k] && r <= LO[k]) || (p >= HI[k] && q >= HI[k] && r >= HI[k]); } if (out) continue;
-      let poly = [read(a), read(b), read(c)]; const parts = [], split = (k, lim, s) => { const I = [], O = []; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], dp = (p[k] - lim) * s, dq = (q[k] - lim) * s; (dp <= 0 ? I : O).push(p); if (dp <= 0 !== dq <= 0) { const f = dp / (dp - dq), e = p.map((x, j) => x + (q[j] - x) * f); I.push(e); O.push(e); } } if (O.length > 2) parts.push(O); poly = I; };
-      for (let k = 0; k < 3 && poly.length > 2; k++) { split(k, LO[k], -1); if (poly.length > 2) split(k, HI[k], 1); } if (poly.length < 3) continue;
-      hit++; ix[t + 1] = ix[t + 2] = a; for (const q of parts) for (let i = 1; i + 1 < q.length; i++) keep.push(q[0], q[i], q[i + 1]);
+      const a = ix[t], b = ix[t + 1], c = ix[t + 2]; let polys = null;
+      for (const [LO, HI] of BOXES) {
+        if (!polys) { let out = false; for (let k = 0; k < 3 && !out; k++) { const p = L[a * 3 + k], q = L[b * 3 + k], r = L[c * 3 + k]; out = (p <= LO[k] && q <= LO[k] && r <= LO[k]) || (p >= HI[k] && q >= HI[k] && r >= HI[k]); } if (out) continue; polys = [[read(a), read(b), read(c)]]; }
+        const next = []; for (let poly of polys) {
+          if ([0, 1, 2].some((k) => poly.every((p) => p[k] <= LO[k] + EPS) || poly.every((p) => p[k] >= HI[k] - EPS))) { next.push(poly); continue; }
+          const split = (k, lim, s) => { const I = [], O = []; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], dp = (p[k] - lim) * s, dq = (q[k] - lim) * s; (dp <= 0 ? I : O).push(p); if (dp <= 0 !== dq <= 0) { const f = dp / (dp - dq), e = p.map((x, j) => x + (q[j] - x) * f); I.push(e); O.push(e); } } if (O.length > 2) next.push(O); poly = I; };
+          for (let k = 0; k < 3 && poly.length > 2; k++) { split(k, LO[k], -1); if (poly.length > 2) split(k, HI[k], 1); }
+        }
+        polys = next;
+      }
+      if (!polys) continue;
+      hit++; ix[t + 1] = ix[t + 2] = a; for (const q of polys) for (let i = 1; i + 1 < q.length; i++) keep.push(q[0], q[i], q[i + 1]);
     }
     if (!hit) return; X.needsUpdate = true;
     const mesh = (l, dx) => { const q = new THREE.BufferGeometry(), p = new Float32Array(l.length * 3); l.forEach((o, i) => { p[i * 3] = o[0] - dx; p[i * 3 + 1] = o[1]; p[i * 3 + 2] = o[2] - (dx ? 47.8 : 0); }); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); let o = 3; const r = new THREE.Matrix3().setFromMatrix4(inv); for (const k of names) { const s = A[k].itemSize, d = new Float32Array(l.length * s); l.forEach((e, i) => { for (let c = 0; c < s; c++) d[i * s + c] = e[o + c]; if (k === 'normal') { v.set(e[o], e[o + 1], e[o + 2]).applyMatrix3(r); d.set([v.x, v.y, v.z], i * 3); } }); q.setAttribute(k, new THREE.BufferAttribute(d, s)); o += s; } const w = new THREE.Mesh(q, me.material); w.castShadow = w.receiveShadow = true; return w; };
@@ -116,6 +123,7 @@ export async function build(ctx) {
     if (state === 0 && (ctx.stage || near < (lite ? 32 : 62))) { state = 1; raise().catch((e) => { state = 3; console.warn('basilica interior', e); }); }
     hung.visible = near < 260; const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;
+    for (let i = shells.length; i--;) if (!shells[i].parent) shells.splice(i, 1); // unloaded by godquad.js: let its arrays go now, not on the next visit
     if (near < 45) portal(); if (state !== 2) { root.visible = false; deep = false; return; }
     const cin = c.y < 18 && c.y > 0 && (inRoom(c.x, c.z) || (pin && Math.hypot(c.x - px, c.z - py) < 9)), front = c.z > 46 && c.z < 85 && Math.abs(c.x) < 3 + (c.z - 46) * 0.62 && c.y < 14;
     root.visible = ctx.stage || cin || (front && doors.open > 0); deep = !ctx.stage && cin && pin && c.z < 41 && doors.open === 0; me = player; for (const g of shells) if (cin) g.visible = false;
@@ -125,5 +133,5 @@ export async function build(ctx) {
   const size = new THREE.Vector2();
   if (ctx.stage) await raise();
   void CX; void door; void LEAF;
-  return { update, stats, root, U, ready: () => state === 2, doors };
+  return { update, stats, root, U, ready: () => state === 2, doors, shells };
 }

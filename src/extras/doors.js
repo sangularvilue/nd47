@@ -6,6 +6,7 @@ import { facadeOf } from '../buildings.js';
 import { baseOf } from '../terrain.js';
 import { Geo } from './doors/geo.js';
 import { KITS, stoop } from './doors/kits.js';
+import { ownDoor } from './crossroads/table.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
 
 const HERO = /Hesburgh Library|Basilica|Notre Dame Stadium|Main Building|Washington Hall/, SASH = 8, MODERN = 7;
@@ -37,7 +38,7 @@ export function placeDoors(data, TER) {
   for (const r of data.roads) if (r.f && !r.br && r.t !== 'steps') for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, q = key(x, y); if (!cell.has(q)) cell.set(q, []); cell.get(q).push([x, y, (b[0] - a[0]) / (L || 1), (b[1] - a[1]) / (L || 1), (r.w || 2) / 2]); } }
   const near = (x, y) => { const l = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) l.push(...(cell.get(((x >> 4) + i) + ',' + ((y >> 4) + j)) || [])); return l; };
   for (const d of data.doors || []) {
-    const b = byId.get(d[5]); if (!ownsDoor(d, b)) continue; let [x, y, nx, ny] = d; const name = kitFor(d, b), t = [-ny, nx];
+    const b = byId.get(d[5]); if (!ownsDoor(d, b) || ownDoor(d, b)) continue; let [x, y, nx, ny] = d; const name = kitFor(d, b), t = [-ny, nx];
     // onto the nearest ground-floor wall that faces the same way, clear of its corners when it is long enough
     let best = null; for (const [x0, y0, x1, y1, z0, z1] of b.w || []) { if (z0 > 0 || z1 < 3) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > 1.2 || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0, z1 }; }
     if (!best) { plain.add(d); continue; }

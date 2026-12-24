@@ -1,6 +1,7 @@
 // Bare-earth terrain from USGS 3DEP LiDAR (2 m grid). Heights are metres relative to DATUM.
 import * as THREE from 'three';
 import { pip, inPoly } from './geo.js';
+import { FLIGHTS, onFlight, nosing, levelFlights, courtDist, toLocal } from './grotto/plan.js';
 
 export const DATUM = 223.0; // ≈ median campus grade (ft ≈ 731.6)
 // Global accessor so every module can place things on the ground: TER.h(x, y) with plan coords.
@@ -37,6 +38,13 @@ export class Terrain {
     const floor = this.h(-104, 3), was = this.was = new Map();
     for (let r = 0; r < this.H; r++) { const y = this.y0 + (r + 0.5) * this.cs; if (y < -8.5 || y > 16.5) continue;
       for (let c = 0; c < this.W; c++) { const x = this.x0 + (c + 0.5) * this.cs; if (x < -110 || x > (y > -3.6 && y < 10 ? -89.5 : -96)) continue; const i = r * this.W + c; if (this.d[i] > floor) { was.set(i, this.d[i]); this.d[i] = floor; } } }
+    // nor may the lidar's slope run up under the flags at the edge of the court: they would fold
+    for (let r = Math.floor((-14 - this.y0) / this.cs), re = r + 21; r < re; r++) for (let c = Math.floor((-128 - this.x0) / this.cs), ce = c + 19; c < ce; c++) { const i = r * this.W + c; if (this.d[i] > floor && courtDist(...toLocal(this.x0 + (c + 0.5) * this.cs, this.y0 + (r + 0.5) * this.cs)) < 1.7) { if (!was.has(i)) was.set(i, this.d[i]); this.d[i] = floor; } }
+    // the steps on both sides are let into the slope: under and beside them the grid stays well below the treads, and src/grotto.js carries the hillside up to their edges
+    levelFlights(floor, (x, y) => this.uncut(x, y));
+    for (const f of FLIGHTS) for (let r = Math.floor((Math.min(f.foot[1], f.to[1]) - 8 - this.y0) / this.cs), re = r + Math.ceil((Math.abs(f.to[1] - f.foot[1]) + 16) / this.cs); r <= re; r++) for (let c = Math.floor((f.foot[0] - 6 - this.x0) / this.cs), ce = c + Math.ceil((f.to[0] - f.foot[0] + 12) / this.cs); c <= ce; c++) {
+      const [s, t] = onFlight(f, this.x0 + (c + 0.5) * this.cs, this.y0 + (r + 0.5) * this.cs); if (Math.abs(t) > f.hw + (s < 0 ? 2.9 : 2.1) || s < -4.5 || s > f.L + 1.6) continue; const i = r * this.W + c, to = s < 3 ? floor : s > f.L - 1.2 ? f.z1 - 0.08 : nosing(f, s) - 0.34;
+      if (this.d[i] > to) { if (!was.has(i)) was.set(i, this.d[i]); this.d[i] = to; } }
     return floor;
   }
   uncut(x, y) { // height as the lidar has it, without the Grotto's cut

@@ -19,17 +19,17 @@ export function tube(path, rad, nu = 18, nv = 22, fold = 0) {
 export const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => { const g = new THREE.SphereGeometry(r, 20, 14); g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
 
 // height in metres to the top of the head; faces +z. arms: 'open' (palms out, low), 'model' (holds something at the chest), 'raised'
-export function robedFigure(mat, { height = 2, arms = 'open', crown = false, veil = true } = {}) {
+export function robedFigure(mat, { height = 2, arms = 'open', crown = false, veil = true, q = 1 } = {}) {
   const parts = [], H = 1.72;
   // gown: contrapposto lean, deep folds that open toward the hem
   const lean = (y) => 0.025 * Math.sin(y * 2.1);
-  parts.push(surface(96, 48, (u, v) => {
+  parts.push(surface(Math.round(96 * q), Math.round(48 * q), (u, v) => {
     const y = v * 1.42, a = u * Math.PI * 2, [rx, rz] = curve([[0, 0.31, 0.27], [0.25, 0.255, 0.215], [0.55, 0.205, 0.165], [0.7, 0.175, 0.14], [0.86, 0.215, 0.135], [0.97, 0.13, 0.095], [1, 0.062, 0.06]], v);
     const k = (1 - ss(0.45, 0.8, v)) * (0.075 * Math.sin(a * 13 + Math.sin(y * 3) * 0.8) + 0.05 * Math.sin(a * 7 + 1.3 + y * 1.1)), knee = 0.05 * Math.exp(-((y - 0.48) ** 2) / 0.02) * Math.exp(-((a - 1.95) ** 2) / 0.12);
     return [Math.cos(a) * rx * (1 + k) + lean(y), y, Math.sin(a) * (rz * (1 + k) + knee)];
   }));
   // mantle: over the shoulders, open at the front, falling to mid-calf behind
-  parts.push(surface(72, 40, (u, v) => {
+  parts.push(surface(Math.round(72 * q), Math.round(40 * q), (u, v) => {
     const a = lerp(2.05, 7.38, u), y = lerp(1.4, 0.24 + 0.16 * Math.abs(Math.sin(u * Math.PI)) ** 0.5 * -1 + 0.1, v), t = (y / 1.42);
     const [rx, rz] = curve([[0, 0.335, 0.295], [0.25, 0.3, 0.25], [0.55, 0.27, 0.205], [0.8, 0.265, 0.17], [0.93, 0.185, 0.13], [1, 0.08, 0.075]], Math.min(1, t));
     const k = 0.06 * v * Math.sin(u * 46 + y * 2) + 0.035 * Math.sin(u * 17 + y * 5) * ss(0.1, 0.5, v);
@@ -45,8 +45,8 @@ export function robedFigure(mat, { height = 2, arms = 'open', crown = false, vei
   }
   // neck, head with brow, nose and chin, then the veil or hair around it
   parts.push(tube([[lean(1.4), 1.38, 0], [0, 1.45, 0.005], [0, 1.52, 0.012]], [[0, 0.062], [1, 0.05]], 16, 6));
-  parts.push(surface(40, 30, (u, v) => { const a = u * Math.PI * 2, b = v * Math.PI, y = -Math.cos(b), r = Math.sin(b), x = Math.cos(a) * r, z = Math.sin(a) * r; const f = Math.max(0, z), nose = 0.022 * Math.exp(-(x * x) / 0.012) * Math.exp(-((y + 0.12) ** 2) / 0.035) * (z > 0 ? 1 : 0), eye = 0.008 * Math.exp(-((Math.abs(x) - 0.36) ** 2) / 0.02) * Math.exp(-((y - 0.1) ** 2) / 0.008) * f, jaw = 1 - 0.2 * ss(0, -1, y); return [x * 0.076 * jaw, 1.605 + y * 0.112, 0.016 + z * 0.09 * (z > 0 ? jaw * 0.5 + 0.5 : 1) + nose - eye]; }));
-  if (veil) parts.push(surface(56, 30, (u, v) => {
+  parts.push(surface(Math.round(40 * q), Math.round(30 * q), (u, v) => { const a = u * Math.PI * 2, b = v * Math.PI, y = -Math.cos(b), r = Math.sin(b), x = Math.cos(a) * r, z = Math.sin(a) * r; const f = Math.max(0, z), nose = 0.022 * Math.exp(-(x * x) / 0.012) * Math.exp(-((y + 0.12) ** 2) / 0.035) * (z > 0 ? 1 : 0), eye = 0.008 * Math.exp(-((Math.abs(x) - 0.36) ** 2) / 0.02) * Math.exp(-((y - 0.1) ** 2) / 0.008) * f, jaw = 1 - 0.2 * ss(0, -1, y); return [x * 0.076 * jaw, 1.605 + y * 0.112, 0.016 + z * 0.09 * (z > 0 ? jaw * 0.5 + 0.5 : 1) + nose - eye]; }));
+  if (veil) parts.push(surface(Math.round(56 * q), Math.round(30 * q), (u, v) => {
     const a = lerp(2.35, 7.07, u), q = v * 1.0, top = 1.735, y = top - 0.46 * q ** 1.35, r = q < 0.38 ? Math.sin((q / 0.38) * Math.PI / 2) : 1, sp = 1 + 1.15 * ss(0.45, 1, q), k = 1 + 0.05 * Math.sin(u * 34 + q * 4) * q;
     return [Math.cos(a) * 0.094 * r * sp * k, y, 0.006 + Math.sin(a) * 0.108 * r * (1 + 0.55 * ss(0.45, 1, q)) * k];
   }, false)); else parts.push(ball(0.098, 0, 1.63, -0.012, 0.9, 1.08, 1));

@@ -94,7 +94,7 @@ export const TURF_LIGHT_GLSL = `
     vec2 fb = mix(vec2(max(nl, 0.0), max(-nl, 0.0)) * 0.74 + 0.16, vec2(sg + (3.14159 - g) * cg, sg - g * cg) * 0.2122, tfFar);
     float vis = mix(exp(-0.34 * max(1.0 - tfT, 0.0) / (mS + 0.05)), mix(mS / (mS + 0.5 * mV + 0.22), 1.0, 0.35 * exp(-5.0 * g)), tfFar);
     vec2 vh = normalize((vec4(V, 0.0) * viewMatrix).xz + 1e-5); float comb = 1.0 - 0.34 * dot(tfLay, vh) * (1.0 - 0.6 * mV);              // combed away from the eye shows its lit faces
-    vec3 E = directLight.color * tfK * pow(clamp(mS / max(m0, 0.05), 0.0, 2.5), 0.7) * comb, c = material.diffuseColor; // a bank turned to the low sun takes far more of it
+    vec3 E = directLight.color * tfK * 0.56 /* a lawn gives back about a tenth of the light; the gains below were set for a dimmer sun */ * pow(clamp(mS / max(m0, 0.05), 0.0, 2.5), 0.7) * comb, c = material.diffuseColor; // a bank turned to the low sun takes far more of it
     reflectedLight.directDiffuse += E * c * 0.31831 * (vis * (fb.x * 1.65 + fb.y * tfTr * vec3(2.45, 2.10, 0.85)) + 0.65 * mS * mix(0.35 + 0.65 * clamp(tfT, 0.0, 1.0), 0.8, tfFar));
     // waxy sheen
     vec3 H = normalize(L + V); float fr = 0.035 + 0.965 * pow(1.0 - clamp(dot(L, H), 0.0, 1.0), 5.0), nh = abs(dot(N, H)), a = 0.10, dd = nh * nh * (a - 1.0) + 1.0;

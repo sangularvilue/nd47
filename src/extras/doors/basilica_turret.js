@@ -1,13 +1,13 @@
 // The two stair turrets beside the tower: octagonal brick shaft on a square foot, painted lantern with a gablet on every face, slate spire with ribs, leaf finial.
 // turrets(lod) -> { brick, stone, metal, slate } Geo objects in the building frame. Heights come from the LiDAR survey (cornice 20.7, gablets 24.3, top of the leaves 32.6 m).
-// The survey puts the axis at u 10.05, v 41.85. It stands 1.15 m further south here, because the last aisle window of the model would otherwise run into the shaft.
+// The axis is the surveyed one; basilica_carve.js moves the aisle windows of the model clear of it.
 import * as THREE from 'three';
 import { Geo, foil, circle } from './geo.js';
 import { lancet, lobed, plate } from './basilica_leaf.js';
 import { BUFF, COPE, PALE, TAN, TANDK, VOID, mulc, T, slab, rect, prism, finial, lathe } from './basilica_shapes.js';
 import { flipInto } from './basilica_portal.js';
 
-export const AXIS = [10.05, 43.0], FOOT = 1.56, A0 = 1.50, A1 = 1.40; // axis (u, v); half width of the foot; apothem of the shaft below and above the string course
+export const AXIS = [10.05, 41.85], FOOT = 1.56, A0 = 1.50, A1 = 1.40; // axis (u, v); half width of the foot; apothem of the shaft below and above the string course
 const K8 = Math.tan(Math.PI / 8), R8 = (a) => a / Math.cos(Math.PI / 8), oct = (l) => l.map(([a, y]) => [R8(a), y]), o = (c) => ({ c }), YB = 3.45, YS = 16.15, YC = 19.92, ROOF = 12.4;
 const GLASS = { c: [0.030, 0.036, 0.047], e: [0, 0.13, 0, 0] }, LEAD = { c: [0.02, 0.02, 0.022], e: [0.3, 0.5, 0, 0] };
 
@@ -29,12 +29,12 @@ function lightKit(K, w, z, lod) {
 const LIGHTS = { 0: [light(17.35, 1.75), light(9.4, 1.8)], 1: [light(6.05, 1.95)], 2: [light(17.35, 1.75), light(12.85, 1.75)], 7: [light(12.85, 1.75)], 4: [light(17.35, 1.75)] };
 
 function shaft(K, lod) {
-  const n = lod ? 3 : 8; for (let k = 0; k < 8; k++) { const b = new Geo(), q = { stone: new Geo(), metal: new Geo() }, back = k === 5, L = LIGHTS[k] || [], lo = L.filter((w) => w.y0 < YS), hi = L.filter((w) => w.y0 > YS); // the north-west side is inside the church up to the aisle roof
+  const n = lod ? 3 : 8; for (let k = 0; k < 8; k++) { const b = new Geo(), q = { stone: new Geo(), metal: new Geo() }, back = k === 5 || k === 6, L = LIGHTS[k] || [], lo = L.filter((w) => w.y0 < YS), hi = L.filter((w) => w.y0 > YS); // the west and north-west sides are inside the church up to the roof
     brickFace(b, A0 * K8, back ? ROOF : YB - 0.15, YS, A0, back ? [] : lo.map((w) => hole(w, n)), k * 1.24); brickFace(b, A1 * K8, YS, YC, A1, hi.map((w) => hole(w, n)), k * 1.24); for (const w of lo) lightKit(q, w, A0, lod); for (const w of hi) lightKit(q, w, A1, lod); const m = T(0, 0, 0, k * Math.PI / 4); K.brick.merge(b, m); K.stone.merge(q.stone, m); K.metal.merge(q.metal, m); }
   // string course: weathered moulding over a pale band
   prism(K.stone, 0, 0, oct([[A0, 15.66], [A0 + 0.022, 15.67], [A0 + 0.022, 15.95]]), 8, o(PALE)); prism(K.stone, 0, 0, oct([[A0 + 0.022, 15.95], [A0 + 0.06, 15.97], [A0 + 0.075, 16.02], [A0 + 0.13, 16.08], [A0 + 0.13, 16.15], [A1, 16.34]]), 8, o(COPE));
   // square foot: brick over rough limestone, sloping stones where its corners die into the octagon
-  const f = FOOT, w = light(1.15, 1.95, 0.31); for (const [k, x0, x1] of [[0, -f, f], [2, -f, f], [4, -0.45, f], [6, -f, -0.0]]) { const b = new Geo(), q = { stone: new Geo(), metal: new Geo() }, has = k === 0 || k === 2; if (k === 4 || k === 6) { const a = k === 4 ? [-f, 0.45] : [0, f]; b.quad([a[0], 0.9, f], [a[1], 0.9, f], [a[1], YB, f], [a[0], YB, f], { c: [1, 1, 1], u: rect(a[0], a[1], 0.9, YB).map(([s, t]) => [s * 0.46875, t * 0.49213]) }); q.stone.box(a[0], a[1], -0.6, 1.0, f - 0.3, f + 0.07, o(PALE), 0.03); }
+  const f = FOOT, w = light(1.15, 1.95, 0.31); for (const [k, x0, x1] of [[0, -f, f], [2, -f, f], [4, -0.45, f], [6, -f, -0.0]]) { const b = new Geo(), q = { stone: new Geo(), metal: new Geo() }, has = k === 0 || k === 2; if (k === 4 || k === 6) { const a = k === 4 ? [-f, 0.45] : [0.75, f]; b.quad([a[0], 0.9, f], [a[1], 0.9, f], [a[1], YB, f], [a[0], YB, f], { c: [1, 1, 1], u: rect(a[0], a[1], 0.9, YB).map(([s, t]) => [s * 0.46875, t * 0.49213]) }); q.stone.box(a[0], a[1], -0.6, 1.0, f - 0.3, f + 0.07, o(PALE), 0.03); }
     else { brickFace(b, f, 0.9, YB, f, [hole(w, n)], 0.2); lightKit(q, w, f, lod); q.stone.box(-f - 0.07, f + 0.07, -0.6, 1.0, f - 0.3, f + 0.07, o(PALE), 0.03); } void x0; void x1; void has;
     q.stone.quad([-f, YB, f], [f, YB, f], [f, YB + 0.16, A0 - 0.01], [-f, YB + 0.16, A0 - 0.01], o(COPE)); const m = T(0, 0, 0, k * Math.PI / 4); K.brick.merge(b, m); K.stone.merge(q.stone, m); K.metal.merge(q.metal, m); }
   for (const k of [1, 3, 7]) { const g = new Geo(), c = f * Math.SQRT2, e = (f - 0.56) / Math.SQRT2, d = (f + 0.56) / Math.SQRT2, st = (y0, a0, y1, a1) => { const p = (a, s) => { const t = (c - a) / (c - d); return [s * e * t, 0, a]; }, A = p(a0, -1), B = p(a0, 1), C = p(a1, 1), D = p(a1, -1); g.quad([A[0], y0, a0], [B[0], y0, a0], [C[0], y1, a1], [D[0], y1, a1], o(BUFF)); }; // two weatherings, one above the other

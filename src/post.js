@@ -5,6 +5,7 @@ import { N8AOPostPass } from 'n8ao';
 import { AtmosphereEffect } from './atmosphere.js';
 import { SunVolumePass } from './volume.js';
 import { LensEffect } from './lens.js';
+import { GI } from './gi.js';
 import { SUN } from './sky.js';
 import { FILM, FILM_GLSL } from './film.js';
 
@@ -45,7 +46,8 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   let ao = null, copy = null;
   if (quality !== 'low' && !Q.has('noao')) {
     ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
-    Object.assign(ao.configuration, { aoRadius: 1.7, distanceFalloff: 0.8, intensity: 3.0, color: new THREE.Color(0x14110d), halfRes: true, gammaCorrection: false, screenSpaceRadius: false });
+    Object.assign(ao.configuration, { ...(GI.ready ? { aoRadius: 0.8, distanceFalloff: 0.6, intensity: 1.6 } : { aoRadius: 1.7, distanceFalloff: 0.8, intensity: 3.0 }), // with the baked light it only has to draw the fine contact
+      color: new THREE.Color(0x14110d), halfRes: true, gammaCorrection: false, screenSpaceRadius: false });
     ao.setQualityMode(quality === 'ultra' ? 'Medium' : 'Low');
     // N8AO's final copy is a full-screen quad at depth 0.5. Tested against the scene's depth it skipped everything within ~170 m,
     // which left the foreground without haze or occlusion.
@@ -61,11 +63,13 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: 0.22, offset: 0.24 }), new GrainEffect(), new SMAAEffect({ preset: SMAAPreset.HIGH })));
   if (!lite) composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0005, 0.0003), radialModulation: true, modulationOffset: 0.4 })));
   return {
-    beams: 0.045, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
+    beams: 0.03, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
     setAO(on) { if (ao) ao.enabled = copy.enabled = on; }, // always together, see the buffer order above
     // indoors: no haze, no shafts, no sun in the lens
-    setLook({ exposure, density, outdoors }) {
-      film.uniforms.get('exposure').value = exposure; bloom.luminanceMaterial.threshold = 1.05 / exposure; atmo.uniforms.get('uDensity').value = density;
+    setLook({ exposure, density, outdoors, room = outdoors ? 0 : 1 }) { // room: 0 in the open … 1 indoors, eased at the doors
+      const mix = (a, b) => a + (b - a) * room;
+      film.uniforms.get('exposure').value = exposure; film.uniforms.get('saturation').value = mix(FILM.saturation, 1.07); film.uniforms.get('warm').value = mix(FILM.warm, 0.025); film.uniforms.get('contrast').value = mix(FILM.contrast, 1.55); // rooms keep the look they were lit with
+      bloom.luminanceMaterial.threshold = mix(2.7, 1.05) / exposure /* outdoors only glints and the dome glow, not every sunlit wall */; atmo.uniforms.get('uDensity').value = density;
       if (volume) { volume.active = outdoors; atmo.uniforms.get('uShafts').value = outdoors ? 1 : 0; atmo.uniforms.get('uBeams').value = outdoors ? this.beams : 0; }
     },
   };
