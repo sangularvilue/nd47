@@ -23,15 +23,15 @@ export const VARIANTS = [
   { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 6.0, r: 8.2, prof: dome(0.9, 0.55), rt: 0.42, tw: 0.68, n: 9200, att: 2700, cells: [7], bark: 'smooth', wild: 1.35, fine: 0.43, flat: 0.6 },
   { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.2, r: 5.4, prof: dome(1.1, 0.6), rt: 0.19, tw: 0.6, n: 6200, att: 1900, cells: [8], bark: 'oak', wild: 1.15, fine: 0.3, flat: 0.8 },
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.46, n: 5200, att: 1700, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35, fine: 0.23, flat: 0.45 },
-  { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.17, tw: 0.46, n: 5200, att: 1300, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25, fine: 0.28, flat: 0.8 },
+  { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.17, tw: 0.58, n: 5400, att: 2100, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25, fine: 0.28, flat: 0.6 },
   { id: 'multiS', sp: 'multi', h: 5, cb: 0.75, r: 2.5, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.37, n: 2000, att: 900, cells: [5, 6], bark: 'maple', stems: 5, lead: 0.4, fine: 0.19, flat: 0.6 },
-  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.2, rt: 0.42, tw: 0.62, n: 13000, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
-  { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
-  { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
-  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.32, n: 5200, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
-  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.44, n: 9500, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
-  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.75, rt: 0.17, tw: 0.31, n: 14000, cells: [13], bark: 'pine', gap: 0.27, pow: 1.02, rise: -0.08 },
-  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.43, n: 11500, cells: [12], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
+  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.2, rt: 0.42, tw: 0.56, n: 11000, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5, needle: 1 },
+  { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.5, n: 4200, cells: [10, 11], bark: 'pine', gap: 0.7, pow: 0.7, rise: 0.35, needle: 1 },
+  { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.62, n: 6400, cells: [10, 11], bark: 'pine', gap: 0.95, pow: 0.6, rise: 0.3, needle: 1 },
+  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.3, n: 4600, cells: [12, 13], bark: 'pine', gap: 0.28, pow: 0.95, rise: -0.1, needle: 1 },
+  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.44, n: 9400, cells: [12, 13], bark: 'pine', gap: 0.5, pow: 0.9, rise: -0.15, needle: 1 },
+  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.75, rt: 0.17, tw: 0.36, n: 10500, cells: [13], bark: 'pine', gap: 0.36, pow: 1.02, rise: -0.08, needle: 1 },
+  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.42, n: 9500, cells: [12], bark: 'pine', gap: 0.5, pow: 0.78, rise: -0.02, needle: 1 },
 ];
 
 const vnoise = (() => {                             // smooth 3D value noise 0..1
@@ -86,11 +86,11 @@ function broadleaf(s, rng) {
 function conifer(s, rng) {
   const nodes = [], add = (x, y, z, p) => nodes.push({ x, y, z, p, kids: 0 }) - 1, D = s.gap / 2, spine = []; let last = -1;
   for (let y = 0; y <= s.h - 0.1; y += D) { last = add((vnoise(y * 0.3, 1, 2) - 0.5) * 0.25, y, (vnoise(y * 0.3, 7, 2) - 0.5) * 0.25, last); if (last) nodes[last - 1].kids++; spine.push(last); }
-  for (let y = s.cb, w = 0; y < s.h - 0.35; y += s.gap * (0.8 + rng() * 0.4), w++) {
-    const t = (y - s.cb) / (s.h - s.cb), n = Math.round(4 + rng() * 2), a0 = rng() * 6.28, bole = spine[Math.min(spine.length - 1, Math.round(y / D))];
+  for (let y = s.cb, w = 0; y < s.h - (s.sp === 'pine' ? 0.35 : 0.2); y += s.gap * (0.8 + rng() * 0.4), w++) {
+    const t = (y - s.cb) / (s.h - s.cb), n = Math.round((s.sp === 'pine' ? 4 : 5.5) + rng() * 2), a0 = rng() * 6.28, bole = spine[Math.min(spine.length - 1, Math.round(y / D))];
     for (let k = 0; k < n; k++) {
       if (s.sp === 'pine' && rng() < 0.2) continue;
-      const a = a0 + k / n * 6.283 + (rng() - 0.5) * 0.5, L = (s.r * Math.pow(1 - t, s.pow) * (t < 0.12 ? 0.72 + t * 2.3 : 1) + 0.18) * (0.72 + rng() * 0.42), st = Math.max(0.2, L / 9), ux = Math.cos(a), uz = Math.sin(a); let p = bole, b = nodes[bole], x = b.x, yy = b.y, z = b.z;
+      const a = a0 + k / n * 6.283 + (rng() - 0.5) * 0.5, L = (s.r * Math.pow(1 - t, s.pow) * (t < 0.12 ? 0.72 + t * 2.3 : 1) + 0.09) * (s.sp === 'pine' ? 0.72 + rng() * 0.42 : 0.62 + rng() * 0.55), st = Math.max(0.2, L / 9), ux = Math.cos(a), uz = Math.sin(a); let p = bole, b = nodes[bole], x = b.x, yy = b.y, z = b.z;
       const slope = s.rise + 0.55 * t + (rng() - 0.5) * 0.15;
       for (let d = 0, i = 0; d < L; d += st, i++) {
         const f = d / L, up = slope - (s.sp === 'weep' ? 1.1 * f * f : /spruce/.test(s.sp) ? 0.55 * (1 - f) * (1 - t) - 0.45 * f : 0.25 * Math.sin(f * 3.1) - 0.2 * f); x += ux * st; z += uz * st; yy += up * st; nodes[p].kids++; p = add(x, yy, z, p); nodes[p].out = f;
@@ -154,9 +154,13 @@ function sprays(s, nodes, kid, rng, share) {
   if (s.fine) { layers(s, nodes, kid, rng, N, cards); split(cards, s.tw, rng); }
   else for (let c = 0; c < N && tips.length; c++) {
     const q = nodes[tips[c % tips.length]], p = nodes[q.p], f = rng(); d.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize();
-    const sz = s.tw * (0.72 + rng() * 0.55), off = s.con ? 0 : s.fine ? sz * 0.3 : sz * 0.9, px = p.x + (q.x - p.x) * f + (rng() - 0.5) * off, py = p.y + (q.y - p.y) * f + (rng() - 0.5) * off, pz = p.z + (q.z - p.z) * f + (rng() - 0.5) * off;
+    const sz = s.tw * (0.72 + rng() * 0.55) * (s.needle ? 1 - 0.5 * Math.max(0, (p.y - s.cb) / (s.h - s.cb)) ** 2 : 1), off = s.con ? 0 : s.fine ? sz * 0.3 : sz * 0.9, px = p.x + (q.x - p.x) * f + (rng() - 0.5) * off, py = p.y + (q.y - p.y) * f + (rng() - 0.5) * off, pz = p.z + (q.z - p.z) * f + (rng() - 0.5) * off;
     o.set(px, (py - cy) * 0.6, pz).normalize(); const rd = () => rng() * 2 - 1;
     if (s.sp === 'weep') { d.set(rd() * 0.35, -1, rd() * 0.35).normalize(); n.set(rd(), 0, rd()); }
+    else if (s.needle) { // shoots along the branch lie flat, more or less; spruces also let twigs hang below it, which close the crown from the side and leave gaps between the whorls
+      const hang = s.sp === 'spruce' ? c % 2 : s.sp === 'hemlock' ? c % 3 === 0 : 0, up = { pine: 0.5, bspruce: 0.16, hemlock: -0.22 }[s.sp] ?? -0.1, w = { pine: 0.6, bspruce: 0.62 }[s.sp] || 0.38;
+      if (hang) { d.multiplyScalar(0.45).add(o.set(rd() * 0.3, s.sp === 'spruce' ? -0.95 : -0.6, rd() * 0.3)).normalize(); n.set(rd(), 0.15, rd()); } else { d.multiplyScalar(0.85).add(o.set(rd() * w, rd() * w * 0.6 + up, rd() * w)).normalize(); n.set(rd() * 0.6, s.sp === 'bspruce' ? 0.45 : 0.9, rd() * 0.6); }
+    }
     else if (s.con) { d.multiplyScalar(0.8).add(o.set(rd(), rd() * 0.5 + (s.sp === 'pine' ? 0.35 : /^(spruce|hemlock)/.test(s.sp) ? -0.55 : -0.05), rd()).multiplyScalar(0.55)).normalize(); /spruce/.test(s.sp) ? n.set(rd(), 0.5, rd()) : s.sp === 'hemlock' ? n.set(rd(), 0.8, rd()) : n.set(rd() * 0.9, 1, rd() * 0.9); }  // spruce shoots stand all round the branch, so the crown is closed from the side as well
     else if (0) { d.multiplyScalar(0.7).addScaledVector(o, 0.45).add(o.set(rd(), rd() - 0.1, rd()).multiplyScalar(0.6)).normalize(); n.set(px, 0, pz).normalize().multiplyScalar(0.45); n.x += rd() * 0.75; n.y += 0.32 + rd() * 0.6; n.z += rd() * 0.75; }   // leaves lie across the light: up and outwards
     else { d.multiplyScalar(0.55).addScaledVector(o, 0.5).add(o.set(rd(), rd() + 0.1 - (s.droop || 0.12), rd()).multiplyScalar(0.75)).normalize(); n.set(rd(), rd() * 0.7 + 0.12, rd()); }
@@ -242,11 +246,11 @@ export function cardGeometry(cards, crown, fold) {
 }
 
 export function growTree(s, i, share = 1, sunY = 0.5) {
-  const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = (s.fine && shoots(s, nodes, rng), radii)(nodes, s.rt, s.con), all = sprays(s, nodes, kid, rng, share); if (s.fine) sunDepth(s, all, sunY); const cards = s.fine ? seen(all) : all;
+  const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = (s.fine && shoots(s, nodes, rng), radii)(nodes, s.rt, s.con), all = sprays(s, nodes, kid, rng, share); if (s.fine || s.needle) sunDepth(s, all, sunY); const cards = s.fine || s.needle ? seen(all) : all;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
   // the last twigs are 8 mm thick: on broadleaved trees they are drawn too, or the sprays at the edge of the crown hang in the air
-  return { ...s, baked: !!(s.fine || s.baked), i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0085 : 0.0079), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, s.sp === 'pine'), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+  return { ...s, baked: !!(s.fine || s.needle), i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0085 : 0.0079), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, false), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle

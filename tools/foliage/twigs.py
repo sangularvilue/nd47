@@ -132,9 +132,9 @@ if __name__ == '__main__':
     if 9 in want: broad(9, get(('007', 1), ('014', 0)), 26, .105, 13, 3, 14, .55)                            # birch
     if want & {12, 13}:
         fir = cut('ph/fir_tree_01', 'twig_diff.jpg', 'twig_alpha.png', 'twig_nor_gl.jpg', 0, 20000, (.16, 0, 1, .84), .6, link=9); fir.sort(key=lambda q: -q[1].sum()); print('fir shoots', [q[1].shape for q in fir])
-        if 12 in want: conifer(12, fir[:4], 5, .44, 8, .85, 2, .6, fir[4:], .15)
-        if 13 in want: conifer(13, fir[:3], 6, .5, 7, .8, 3, .56, fir[4:])
+        if 12 in want: conifer(12, fir[:4], 5, .36, 11, .95, 0, .62, fir[4:], .1)      # open: every shoot can be told from the next
+        if 13 in want: conifer(13, fir[:3], 6, .42, 9, .85, 1, .56, fir[4:])
     if want & {10, 11}:
         pine = cut('ph/pine_tree_01', 'twig_diff.jpg', 'twig_alpha.png', 'twig_nor_gl.jpg', 0, 60000, (.02, .02, .235, .45), .4, link=9) + cut('ph/pine_tree_01', 'twig_diff.jpg', 'twig_alpha.png', 'twig_nor_gl.jpg', 1, 60000, (.64, .33, .96, .53), .4, link=9); print('pine shoots', [q[1].shape for q in pine])
-        if 10 in want: conifer(10, pine, 7, .46, 7, .8, 2, .52)
-        if 11 in want: conifer(11, pine, 12, .44, 8, .9, 2, .56)
+        if 10 in want: conifer(10, pine, 7, .46, 6, .85, 1, .5)
+        if 11 in want: conifer(11, pine, 12, .44, 7, .95, 0, .54)

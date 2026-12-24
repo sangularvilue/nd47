@@ -21,7 +21,7 @@ const RAMP = {
   sycamore: ['#62703a', '#7c7a3c', '#907c40', '#967440', '#865f3a'],
   locust: ['#6e7c3a', '#8f843a', '#a78638', '#b08336', '#a47536'],
   birch: ['#667a36', '#88803a', '#a5863a', '#ae843a', '#a07338'],
-  pine: ['#43592f', '#4a5f34', '#566838'], spruce: ['#33502f', '#3b5735', '#466040'], hemlock: ['#26372a', '#2d4131', '#3a5140'], blue: ['#3e5450', '#4b625e', '#647c78'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
+  pine: ['#374a30', '#3f5337', '#4a5d3f'], spruce: ['#293d29', '#304630', '#394f38'], hemlock: ['#26372a', '#2d4131', '#3a5140'], blue: ['#3e5450', '#4b625e', '#647c78'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
   copper: ['#84583a', '#966840', '#a67846', '#ad8650'], weep: ['#34502a', '#40602f', '#547037'], dark: ['#2c4524', '#354f28', '#4f6430', '#8b8a38'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
@@ -40,7 +40,7 @@ const ramp = (k, t, out) => { const a = LIN[k], x = Math.min(0.9999, Math.max(0,
 const CUT = 0.42;
 export const spray = { map: null, litter: null };
 const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-const OPEN = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);              // cells whose cut-out is done by CUTOUT and keeps the plain average
+const OPEN = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);              // cells whose cut-out is done by CUTOUT and keeps the plain average
 async function loadSprays(url) {
   const im = await image(url), W = im.height, c = document.createElement('canvas'); c.width = im.width; c.height = W;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = g.getImageData(0, 0, im.width, W).data;
@@ -163,6 +163,7 @@ const leafBegin = (mid, shrub) => `
     cardS *= 1.0 - smoothstep(-0.12, 0.12, aInst.w * smoothstep(0.35, 1.0, aC.y / uTop) - aV.z);          // tops and outer twigs go bare first
   #endif
   #ifndef TREE_SHADOW
+    ${shrub ? '' : 'cardS *= 1.0 - smoothstep(0.0, 0.25, (aInst.y - 0.4) * 2.084 - aV.z);          // on its way to the far version: spray after spray goes'}
     cardS *= smoothstep(0.35, 1.7, distance(uEye, cW));       // never a leaf across the lens
   #endif
   vec3 arm = (position - aC.xyz) * cardS;
@@ -198,7 +199,6 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
             vec3 sl = uSun * mat3(instanceMatrix); vec2 sq = sl.xz * sl.xz / max(dot(sl.xz, sl.xz), 1e-6); float thru = (sl.x > 0.0 ? aS.x : aS.z) * sq.x + (sl.z > 0.0 ? aS.y : aS.w) * sq.y;
             thru = pow(thru, 1.35); vCr.x = thru; vCr.w = thru; kd = 1.0; vTint = aCol2; vMix = aV.x + 0.35 * (thru - 0.4); vSd = aV.z;             // the crown's own shade is all in the baked value; the shadow map only adds buildings and neighbours
           #endif
-          vFar = ${shrub ? '0.0' : 'smoothstep(uLod.z, uLod.w, dE)'};
           #if defined(USE_SHADOWMAP)
             worldPosition.xyz += uSun * mix(${shrub ? '0.05' : '0.35'}, path + 1.0, kd);
           #endif
@@ -207,14 +207,13 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
       .replace('#include <color_vertex>', '');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uThin; varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar; ${DITHER}\n#ifdef BAKED\nuniform sampler2D uNor; ${SPOT}\n#endif`).replace('#include <alphatest_fragment>', V.baked ? CUTOUT : '#include <alphatest_fragment>')
       .replace('#include <map_fragment>', `
-        if (vFar > 0.002 && ign(gl_FragCoord.xy) < vFar) discard;
         #ifdef BAKED
 ${BAKED_MAP}
         #else
         vec4 lt = texture2D(map, vMapUv, -0.6); diffuseColor.a *= lt.a;
         { // a spray only a few dozen pixels wide has mips filled in to one big lobed shape: cut it back into leaf-sized bits
           float px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))), k = smoothstep(0.004, 0.011, px) * (1.0 - smoothstep(0.012, 0.026, px));
-          vec2 q = vMapUv * 38.0 + vTint.rg * 23.0, i = floor(q), f = fract(q); f *= f * (3.0 - 2.0 * f);
+          diffuseColor.a *= 1.0 + 0.8 * smoothstep(0.003, 0.016, px); vec2 q = vMapUv * 38.0 + vTint.rg * 23.0, i = floor(q), f = fract(q); f *= f * (3.0 - 2.0 * f);
           #define LH(o) fract(sin(dot(i + o, vec2(12.9898, 78.233))) * 43758.5453)
           float n = mix(mix(LH(vec2(0.0)), LH(vec2(1.0, 0.0)), f.x), mix(LH(vec2(0.0, 1.0)), LH(vec2(1.0)), f.x), f.y);
           i = floor(q * 0.31 + 5.5); f = fract(q * 0.31 + 5.5); f *= f * (3.0 - 2.0 * f);                    // and whole twigs, so the outline is never the same leaf-like star
@@ -258,14 +257,14 @@ function barkMaterial(tex, V) {
   const vs = (sh) => { share(sh, { uTop, uCrown, uRelief }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTop; uniform vec3 uEye; uniform vec4 uLod, uCrown; ${SWAY} varying vec2 vBk; varying vec4 vBp;`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz); transformed += sway(position, iP, uTop); vBp = vec4(position * iS, normalize(mat3(instanceMatrix) * normal).z);
-        vBk = vec2(smoothstep(uLod.z, uLod.w, distance(uEye, iP + vec3(0.0, uCrown.y * iS, 0.0))), 0.0); vec3 q = (position - vec3(0.0, uCrown.y, 0.0)) / uCrown.xzx;
+        vBk = vec2(0.0); vec3 q = (position - vec3(0.0, uCrown.y, 0.0)) / uCrown.xzx;
         vBk.y = position.y * iS < 1.2 ? mix(0.55, 1.0, smoothstep(0.0, 1.0, position.y * iS)) : mix(0.72, 1.0, smoothstep(0.35, 1.05, length(q))); }`); };
   patch(m, 'bark' + (V.con ? 'C' : V.bark === 'smooth' ? 'S' : ''), (sh) => { vs(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vBk; varying vec4 vBp; uniform float uRelief; ${DITHER}
         float bH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         float bN(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
           return mix(mix(mix(bH(i), bH(i + e.yxx), f.x), mix(bH(i + e.xyx), bH(i + e.yyx), f.x), f.y), mix(mix(bH(i + e.xxy), bH(i + e.yxy), f.x), mix(bH(i + e.xyy), bH(i + 1.0), f.x), f.y), f.z); }`)
-      .replace('#include <map_fragment>', `if (vBk.x > 0.002 && ign(gl_FragCoord.xy) < vBk.x) discard;
+      .replace('#include <map_fragment>', `
         vec2 bUv = vMapUv; float near = 1.0 - smoothstep(6.0, 11.0, length(vViewPosition)); vec2 gx = dFdx(vMapUv), gy = dFdy(vMapUv); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
         if (near > 0.01) { // the furrows have depth: walk the eye ray down into the bark
           vec3 bn = normalize(vNormal), r = normalize(-vViewPosition), a = cross(py, bn), b = cross(bn, px); float det = dot(px, a);
@@ -279,6 +278,10 @@ function barkMaterial(tex, V) {
           float foot = 1.0 - smoothstep(0.0, 0.5, vBp.y + 0.3 * fine), moss = smoothstep(0.35, 0.75, -vBp.w * 0.45 + 0.6 * broad + 0.35 * fine - 0.12 * vBp.y);
           diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)) * vec3(0.92, 1.12, 0.5), 0.5 * moss); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.042, 0.03), 0.6 * foot); }`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv', 'bUv'))
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+          reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.17 * vBk.y;      // sunlight handed on from the leaves and the ground
+        #endif`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vBk.y * (' + (V.con ? '1.2' : V.bark === 'smooth' ? '2.4' : '2.8') + ' + 0.7 * smoothstep(2.5, 5.0, vBp.y)); reflectedLight.indirectSpecular *= vBk.y;'); });    // limbs catch what the leaves round them scatter
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = vs; d.customProgramCacheKey = () => 'barkDepth';
   return { m, d };
@@ -291,7 +294,7 @@ const OCT = (N) => `
   vec2 octUv(vec3 d) { d.y = max(d.y, 0.0); vec2 p = d.xz / (abs(d.x) + d.y + abs(d.z)); return vec2(p.x + p.y, p.x - p.y) * 0.5 + 0.5; }
   void octBasis(vec3 d, out vec3 r, out vec3 u) { r = normalize(cross(abs(d.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0), d)); u = cross(d, r); }`;
 const octDirJS = (i, j, N) => { const ex = i / (N - 1) * 2 - 1, ey = j / (N - 1) * 2 - 1, px = (ex + ey) / 2, pz = (ex - ey) / 2; return new THREE.Vector3(px, Math.max(1 - Math.abs(px) - Math.abs(pz), 0), pz).normalize(); };
-const barkK = (V) => V.bark === 'oak' ? new THREE.Color(0.5, 0.51, 0.63) : V.fine && V.bark === 'smooth' ? new THREE.Color(0.78, 0.76, 0.72) : V.fine ? new THREE.Color(0.72, 0.76, 0.82) : new THREE.Color(1, 1, 1);
+const barkK = (V) => V.needle ? new THREE.Color(0.95, 1.35, 1.9) : V.bark === 'oak' ? new THREE.Color(0.5, 0.51, 0.63) : V.fine && V.bark === 'smooth' ? new THREE.Color(0.78, 0.76, 0.72) : V.fine ? new THREE.Color(0.72, 0.76, 0.82) : new THREE.Color(1, 1, 1);
 function bakeImposter(renderer, V, tex, res, N) {
   const SS = res * N * 2 <= renderer.capabilities.maxTextureSize ? 2 : 1, W = res * N, C = new THREE.Vector3(V.crown.x, V.top * 0.5, V.crown.z); let R = V.top * 0.5; { const p = V.leaf1.attributes.position; for (let i = 0; i < p.count; i++) R = Math.max(R, Math.hypot(p.getX(i) - C.x, p.getY(i) - C.y, p.getZ(i) - C.z)); } R *= 1.02;
   const leaf = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: tex } }, vertexShader: `attribute vec4 aC, aV; ${V.baked ? 'attribute vec4 aD, aN;' : ''} varying vec2 u; varying vec4 v; void main() { u = uv; v = aV; vec3 arm = (position - aC.xyz) * ${GROW}; ${V.baked ? `{ vec3 toE = vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z); ${SWING} }` : ''} gl_Position = projectionMatrix * modelViewMatrix * vec4(aC.xyz + arm, 1.0); }`, fragmentShader: `uniform sampler2D t; varying vec2 u; varying vec4 v; ${SPOT} void main() { vec4 c = texture2D(t, u, -0.5); if (c.a < ${V.baked ? 'mix(0.05, 0.42, spot(u))' : '0.5'}) discard; gl_FragColor = vec4(${V.baked ? '(0.7 + 0.6 * spot(u + 0.37)) * ' : ''}min(dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 1.25, 1.0), 0.4 + 0.6 * v.x, v.y, 1.0); }` });
@@ -335,22 +338,22 @@ const FETCH = (N, res) => `
     vec4 a = impF(t, f, vA.zw, lod), b = impF(t, f + (vW.z > 0.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)), vB.xy, lod), c = impF(t, f + 1.0, vB.zw, lod); vec3 w = W * vec3(a.a, b.a, c.a) + 1e-4; vec4 o = vec4((a.rgb * w.x + b.rgb * w.y + c.rgb * w.z) / (w.x + w.y + w.z), a.a * W.x + b.a * W.y + c.a * W.z); o.a *= 1.0 + lod * 0.22; return o; }`;
 function imposterMaterial(atlas, V) {
   const { N, res } = atlas, uC = { value: new THREE.Vector4(atlas.C.x, atlas.C.y, atlas.C.z, atlas.R) }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uBark = { value: V.barkTex.avg.clone().multiply(new THREE.Color(V.tint || 0xffffff)) };
-  const lb = uBark.value.r * 0.3 + uBark.value.g * 0.59 + uBark.value.b * 0.11; uBark.value.multiplyScalar(1 / Math.max(0.02, lb)); if (V.bark === 'oak') uBark.value.lerp(new THREE.Color(1.04, 1, 0.9), 0.8); uBark.value.multiply(barkK(V));     // the same tint as the near bark
+  const lb = uBark.value.r * 0.3 + uBark.value.g * 0.59 + uBark.value.b * 0.11; uBark.value.multiplyScalar(1 / Math.max(0.02, lb)); if (V.bark === 'oak') uBark.value.lerp(new THREE.Color(1.04, 1, 0.9), 0.8); uBark.value.multiply(barkK(V)).multiplyScalar(V.needle ? 0.55 : 1);     // the same tint as the near bark
   const m = new THREE.MeshStandardMaterial({ map: atlas.tex, alphaTest: 0.4, roughness: V.con ? 0.85 : 0.7, envMapIntensity: V.con ? 0.3 : 0.8, shadowSide: THREE.DoubleSide });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' };
-  patch(m, 'impostor' + N + '_' + res + (V.baked ? 'B' : ''), (sh) => {
+  patch(m, 'impostor' + N + '_' + res + (V.baked ? 'B' : '') + (V.needle ? 'N' : ''), (sh) => {
     share(sh, { uC, uCrown, uBark, uThin: { value: V.con ? 0.22 : 1 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye, uSun; uniform vec4 uLod, uCrown; ${FRAME(N)} varying vec3 vQ, vV, vC1, vC2; varying vec4 vI;`)
       .replace('#include <begin_vertex>', `${billboard(N, false)} vec3 transformed = vec3(0.0);
         vec3 cc = iP + vec3(0.0, uCrown.y * iS, 0.0), cr = vec3(uCrown.x * iW, uCrown.z * iS, uCrown.x * iW); vQ = (bw - cc) / cr; vV = (cameraPosition - bw) / cr; vC1 = instanceColor; vC2 = aCol2;
-        vI = vec4(cr.x, smoothstep(uLod.z, uLod.w, distance(uEye, cc)), aInst.x, bw.y - iP.y);`)
+        vI = vec4(cr.x, aInst.y, aInst.x, bw.y - iP.y);`)
       .replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4(bw, 1.0); gl_Position = projectionMatrix * mvPosition;')
       .replace('#include <worldpos_vertex>', `#if defined(USE_ENVMAP) || defined(USE_SHADOWMAP)
         vec4 worldPosition = vec4(bw + uSun * (cr.x * 1.15 + 1.0), 1.0);
       #endif`).replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; ${DITHER} ${FETCH(N, res)}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; const vec2 NEEDLE = vec2(1.36, 0.55); ${DITHER} ${FETCH(N, res)}`)
       .replace('#include <map_fragment>', `
-        if (vI.y < 0.998 && ign(gl_FragCoord.xy) >= vI.y) discard;
+        if (vI.y < 0.999 && spot(vA.zw * 1.3 + 0.17) >= vI.y * 1.65) discard;
         vec4 ac = impFetch(map); float a0 = ac.a;
         { vec2 nq = vA.zw * uCrown.x * 3.2, ni = floor(nq), nf = fract(nq); nf *= nf * (3.0 - 2.0 * nf); vec3 nk = vec3(12.9898, 78.233, 43758.5453);       // twigs break the outline up again after the views are blended
           #define NH(o) fract(sin(dot(ni + o + vI.x * 7.0, nk.xy)) * nk.z)
@@ -362,7 +365,7 @@ function imposterMaterial(atlas, V) {
         }
         diffuseColor.a *= ac.a;
         gWood = 1.0 - smoothstep(0.15, 0.38, ac.g); float turned = clamp((ac.g - 0.4) / 0.6, 0.0, 1.0);
-        diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6)${V.fine ? ' * 0.68' : ''}, uBark * ac.r * 0.5, gWood);
+        diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6)${V.fine ? ' * 0.68' : V.needle ? ' * NEEDLE.x' : ''}, uBark * ac.r * 0.5, gWood);
         // stand the flat card up into the crown's shape
         { vec3 v = normalize(vV); float b = dot(vQ, v), k = dot(vQ, vQ) - 0.74; float t = -b + sqrt(max(b * b - k, 0.0)); vec3 q = vQ + v * t; gWN = normalize(q + v * 0.12);
           vec3 d = uSun; float e = dot(q, d), path = max(-e + sqrt(max(e * e - dot(q, q) + 1.0, 0.0)), 0.0), own = exp(-1.6 * path);
@@ -379,7 +382,7 @@ function imposterMaterial(atlas, V) {
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
       .replace('#include <normal_fragment_begin>', `
         float faceDirection = 1.0; vec3 wn = (viewMatrix * vec4(gWN, 0.0)).xyz; float jit = fract(ac.r * 7.3 + ac.b * 3.1) - 0.5;
-        gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin * (1.0 - gWood); gAtt = vCr.w * mix(0.16, 1.08, smoothstep(0.3, 0.9, ac.b));`)
+        gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin * (1.0 - gWood); gAtt = vCr.w * mix(${V.needle ? 'NEEDLE.y' : '0.16'}, 1.08, smoothstep(${V.needle ? '0.1, 0.6' : '0.3, 0.9'}, ac.b));`)
       .replace('#include <lights_fragment_end>', LEAF_END)
       .replace('#include <aomap_fragment>', LEAF_AO);
   });
@@ -434,7 +437,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     ramp(rk, turn + 0.13, c1).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - 0.36, c2);
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
-    return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), r, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.55) * 0.75 : 0], cell: v.cells[0], con: !!v.con };
+    return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.55) * 0.75 : 0], cell: v.cells[0], con: !!v.con };
   });
 
   const quad = new THREE.PlaneGeometry(2, 2), first = csm?.lights[0].shadow.camera;
@@ -448,7 +451,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   for (const v of V) {
     if (!v.n) continue;
     v.atlas = bakeImposter(renderer, v, tex, Math.round(res * (v.top > 18 ? 1 : v.top > 9 ? 0.82 : 0.55) / 16) * 16, frames);
-    const near = leafMaterial(tex, v), mid = leafMaterial(tex, v, { mid: true }), bk = barkMaterial(v.barkTex, v), im = imposterMaterial(v.atlas, v), cap0 = Math.min(v.n, max0), cap1 = Math.min(v.n, max1);
+    const near = leafMaterial(tex, v), mid = leafMaterial(tex, v, { mid: true }), bk = barkMaterial(v.barkTex, v), im = imposterMaterial(v.atlas, v), cap0 = Math.min(v.n, max0), cap1 = Math.min(v.n, max1 + 40);
     const pair = (lg, wg, mat, cap, sh) => { const l = mesh(attrs(lg, cap), mat.m, cap), w = mesh(wg, bk.m, cap, l); if (sh) { l.customDepthMaterial = mat.d; w.customDepthMaterial = bk.d; shadowOnly(l, true); shadowOnly(w, true); } return slot(l, w, cap); };
     v.L0 = pair(v.leaf0, v.wood0, near, cap0); v.L1 = pair(v.leaf1, v.wood1, mid, cap1); v.SH = pair(v.leaf1, v.wood1, mid, cap1, true);
     v.SH.leaf.geometry.setDrawRange(0, Math.round(v.leaf1.index.count / 6 * CAST / KEEP) * 6);          // sprays are stored in rank order
@@ -456,19 +459,26 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     if (first) { const a = shadowOnly(mesh(attrs(quad, v.n), im.m, v.n), false); a.customDepthMaterial = im.d; a.userData.n = v.n; v.A = slot(a, null, v.n); let k = 0; for (const t of trees) if (t.v === v) put(v.A, k++, t); send(v.A, v.n); }
     await new Promise((r) => setTimeout(r, 0));
   }
-  const used = V.filter((v) => v.n), last = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), lastLook = new THREE.Vector3(), near = []; let sortT = 1e9;
+  const used = V.filter((v) => v.n), last = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), lastLook = new THREE.Vector3(), near = [], moving = new Set(), FADE = 0.7; let sortT = 1e9;
   const api = { trees, near, update, rings(a, b) { r0 = a; r1 = b; last.x = 1e9; sortT = 1; }, variants: V.map((v) => `${v.id} x${v.n} ${Math.round((v.leaf0.index.count + v.wood0.index.count) / 3000)}k/${Math.round((v.leaf1.index.count + v.wood1.index.count) / 3000)}k tris`), stats: () => used.map((v) => [v.id, v.L0.n, v.L1.n, v.SH.n, v.F.n]) };
   // Which trees are near, and the impostors: only when the camera has moved
-  function sort(cam) {
+  // A tree is either near or far. It changes over within FADE seconds of passing the ring, spray by spray, and turns back only 7 % further in: at rest none is half way.
+  const poke = (a, i, f) => { a.array[i * 4 + 1] = f; a.addUpdateRange(i * 4, 4); a.needsUpdate = true; };
+  function change(dt) {
+    let done = false; for (const t of moving) { t.f = Math.min(1, Math.max(0, t.f + (t.far ? dt : -dt) / FADE)); t.inst[1] = t.f; poke(t.v.F.leaf.geometry.attributes.aInst, t.fi, t.f); if (t.mb) poke(t.mb.leaf.geometry.attributes.aInst, t.mi, t.f); if (t.f === (t.far ? 1 : 0)) { moving.delete(t); done = true; } }
+    if (done) { let k = 0; for (const t of near) if (t.f < 1) near[k++] = t; near.length = k; } return done;
+  }
+  function sort(cam, snap) {
     near.length = 0; const R = r1 + 12, R2 = R * R; let n0 = 0;
     for (const t of trees) { const dx = t.x - cam.x, dy = t.gy + t.cy - cam.y, dz = t.z - cam.z; t.d = dx * dx + dy * dy + dz * dz; if (t.d < R2) near.push(t); }
     near.sort((a, b) => a.d - b.d); while (n0 < near.length && near[n0].d < r0 * r0) n0++;
     // too many close trees (the lake woods): pull the rings in rather than overflow
     const lim1 = near.length > max1 ? Math.sqrt(near[max1 - 1].d) : r1, lim0 = n0 > max0 ? Math.sqrt(near[max0 - 1].d) : r0, e1 = Math.min(r1, lim1), e0 = Math.min(r0, lim0, e1 * 0.8);
-    U.lod.value.set(e0 * 0.42, e0, e1 * 0.86, e1); const fade2 = (e1 * 0.86) ** 2, end2 = e1 * e1;
+    U.lod.value.set(e0 * 0.42, e0, e1 * 0.86, e1); const out2 = e1 * e1, in2 = out2 * 0.865;
+    for (const t of trees) { const far = t.d > (t.far && !snap ? in2 : out2); if (snap || t.far === undefined || t.d >= R2) { t.f = far ? 1 : 0; moving.delete(t); } else if (far !== t.far) moving.add(t); t.far = far; t.inst[1] = t.f; }
     for (const v of used) { v.F.n = 0; v.SH.n = 0; }
-    for (const t of trees) if (t.d > fade2) put(t.v.F, t.v.F.n++, t);
-    let i = 0; for (const t of near) { if (t.d > end2) break; if (t.v.SH.n < t.v.SH.cap) put(t.v.SH, t.v.SH.n++, t); i++; } near.length = i;
+    for (const t of trees) if (t.f > 0 || t.far) { t.fi = t.v.F.n; put(t.v.F, t.v.F.n++, t); }
+    let i = 0; for (const t of near) { if (t.f === 1 && t.far) continue; near[i] = t; if (t.v.SH.n < t.v.SH.cap) put(t.v.SH, t.v.SH.n++, t); i++; } near.length = i;
     for (const v of used) { v.F.leaf.count = v.F.leaf.userData.n = v.F.n; send(v.F, v.F.n); v.SH.leaf.userData.n = v.SH.wood.userData.n = v.SH.n; send(v.SH, v.SH.n); }
   }
   // Which of the near ones are in view: also when it turns
@@ -476,15 +486,16 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     for (const v of used) { v.L0.n = 0; v.L1.n = 0; }
     const e0 = U.lod.value.y ** 2, tan = camera ? Math.tan(Math.min(1.45, Math.atan(Math.tan(camera.fov * 0.00873) * Math.hypot(camera.aspect, 1)) + 0.12)) : 9, flat = Math.hypot(look.x, look.z), steep = !camera || Math.abs(look.y) > 0.75, lx = look.x / (flat || 1), lz = look.z / (flat || 1);
     for (const t of near) {
-      const dx = t.x - cam.x, dz = t.z - cam.z, a = dx * lx + dz * lz, s = Math.abs(dx * lz - dz * lx), pad = t.cr * 1.6 + 1.5; if (!steep && (a < -pad || s > Math.max(0, a) * tan + pad * (1 + tan * 0.4))) continue;
-      const b = t.d < e0 ? t.v.L0 : t.v.L1; if (b.n < b.cap) put(b, b.n++, t);
+      t.mb = null; const dx = t.x - cam.x, dz = t.z - cam.z, a = dx * lx + dz * lz, s = Math.abs(dx * lz - dz * lx), pad = t.cr * 1.6 + 1.5; if (!steep && (a < -pad || s > Math.max(0, a) * tan + pad * (1 + tan * 0.4))) continue;
+      const b = t.d < e0 ? t.v.L0 : t.v.L1; if (b.n < b.cap) { t.mb = b; t.mi = b.n; put(b, b.n++, t); }
     }
     for (const v of used) for (const b of [v.L0, v.L1]) { b.leaf.count = b.wood.count = b.n; b.leaf.visible = b.wood.visible = b.n > 0; send(b, b.n); }
   }
   function update(dt, cam, camera) {
     U.eye.value.copy(cam); sortT += dt; if (camera) camera.getWorldDirection(look);
-    const moved = sortT > 0.12 && last.distanceToSquared(cam) > 1.4; if (moved) { sortT = 0; last.copy(cam); sort(cam); }
-    if (moved || lastLook.distanceToSquared(look) > 4e-4) { lastLook.copy(look); cull(cam, camera); }
+    const moved = sortT > 0.12 && last.distanceToSquared(cam) > 1.4; if (moved) { const snap = last.distanceToSquared(cam) > 625; sortT = 0; last.copy(cam); sort(cam, snap); }
+    const done = moving.size > 0 && change(Math.min(dt, 0.1));
+    if (moved || done || lastLook.distanceToSquared(look) > 4e-4) { lastLook.copy(look); cull(cam, camera); }
   }
   return api;
 }

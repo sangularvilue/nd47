@@ -6,4 +6,4 @@ for q, d in ((1, 'assets/tex/'), (2, 'assets/tex/512/')):
     for k in ks:
         r = lambda s: cv2.resize(cv2.imread(f'{D}/c{k:02d}_{s}.png'), (m, m), interpolation=cv2.INTER_AREA); y, x = k // 4 * m, k % 4 * m
         col[y:y + m, x:x + m] = r('col'); col[y:y + m, W + x:W + x + m] = r('a'); nor[y:y + m, x:x + m] = r('n')
-    cv2.imwrite(d + 'sprays.webp', col, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(d + 'sprays_n.webp', nor, [cv2.IMWRITE_WEBP_QUALITY, 88])
+    cv2.imwrite(d + 'sprays.webp', col, [cv2.IMWRITE_WEBP_QUALITY, 82]); cv2.imwrite(d + 'sprays_n.webp', nor, [cv2.IMWRITE_WEBP_QUALITY, 74])
