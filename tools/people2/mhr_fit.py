@@ -9,18 +9,18 @@ def skel(p): return ch.joint_parameters_to_skeleton_state(ch.model_parameters_to
 def mat(q): x,y,z,w=(q/q.norm(dim=-1,keepdim=True)).unbind(-1); return torch.stack([1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)],-1).reshape(*q.shape[:-1],3,3)
 mask=lambda f:torch.tensor([bool(f(p)) for p in pn[:nP]]); fingers=('index','middle','ring','pinky','thumb'); scal=mask(lambda p:p.startswith('scale_') and not any(k in p for k in fingers+('eye',))); hold=mask(lambda p:any(k in p for k in fingers) or 'flexible' in p or 'eye' in p)
 # rest: shape, bone lengths and pose; left and right alike
-ri=torch.tensor([ix.get(('l_' if p[0]=='r' else 'r_')+p[2:],i) if p[:2] in('l_','r_') else i for i,p in enumerate(pn[:nP])]); mid=mask(lambda p:'twist' in p and p[:2] not in('l_','r_') or 'lean' in p and p[:2] not in('l_','r_') or p in('root_tx','root_ry','root_rz','neck_bend','head_bend'))
+ri=torch.tensor([ix.get(('l_' if p[0]=='r' else 'r_')+p[2:],i) if p[:2] in('l_','r_') else i for i,p in enumerate(pn[:nP])]); mid=mask(lambda p:'twist' in p and p[:2] not in('l_','r_') or 'lean' in p and p[:2] not in('l_','r_') or p in('root_tx','root_ry','root_rz','head_bend'))
 sym=lambda q:torch.where(hold|mid,torch.zeros_like(q),.5*(q+q[:,ri]))
 tv=up(T['v']); tv=torch.tensor(tv[tv[:,1]<up(T['chin'])[1]-3],dtype=torch.float32); tJ={n:up(T['J'][i]) for i,n in enumerate(names)}
 pairs={f'{t}_{s}':f'{s}_{b}' for s in 'lr' for t,b in dict(thigh='upleg',calf='lowleg',foot='foot',ball='ball',upperarm='uparm',lowerarm='lowarm',hand='wrist').items()}; ib=[j(b) for b in pairs.values()]; tj=torch.tensor(np.stack([tJ[a] for a in pairs]),dtype=torch.float32)
 beta=torch.zeros(1,45,requires_grad=True); q=torch.zeros(1,nP,requires_grad=True)
 with torch.no_grad(): v0,s0=m(beta,q,None); vis=torch.where(v0[0,:,1]<s0[0,j('c_head'),1]+1)[0]; print('rest height',float(v0[0,:,1].max()-v0[0,:,1].min()))
-opt=torch.optim.Adam([dict(params=[beta],lr=.05),dict(params=[q],lr=.02)]); reg=.01 if sex=='woman' else .03
+opt=torch.optim.Adam([dict(params=[beta],lr=.05),dict(params=[q],lr=.02)]); reg=.003 if sex=='woman' else .02; eye=torch.tensor(up(T['eye']),dtype=torch.float32)
 for it in range(300):
     if it==220: [g.__setitem__('lr',g['lr']*.3) for g in opt.param_groups]
     pp=sym(q); v,s=m(beta,pp,None); a=v[0][vis[torch.randperm(len(vis))[:6000]]]; d=torch.cdist(a,tv[torch.randperm(len(tv))[:6000]]); cd=(torch.clamp(d.min(1)[0],max=6)**2).mean()+(torch.clamp(d.min(0)[0],max=6)**2).mean(); jl=((s[0,ib,:3]-tj)**2).sum(1).mean()
-    loss=cd*(.2 if it<80 else 1.5)+(.6 if it<120 else .1)*jl+reg*(beta**2).sum()+.05*(pp[:,~scal]**2).sum()+2*(pp[:,scal]**2).sum()+20*over(pp); opt.zero_grad(); loss.backward(); opt.step()
-    if it%75==74: print(it,'surface',round(float(cd.detach()),2),'joints',round(float(jl.detach())**.5,2),'beta',round(float((beta**2).sum()),1),flush=True)
+    loss=.6*((s[0,[j('l_eye'),j('r_eye')],:3].mean(0)-eye)[1:]**2).sum()+cd*(.2 if it<80 else 1.5)+(.6 if it<120 else .1)*jl+reg*(beta**2).sum()+.05*(pp[:,~scal]**2).sum()+(.7 if sex=='woman' else 2)*(pp[:,scal]**2).sum()+20*over(pp); opt.zero_grad(); loss.backward(); opt.step()
+    if it%75==74: print(it,'eye',(s[0,[j('l_eye'),j('r_eye')],:3].mean(0)-eye).detach().numpy().round(1),'surface',round(float(cd.detach()),2),'joints',round(float(jl.detach())**.5,2),'beta',round(float((beta**2).sum()),1),flush=True)
 beta=beta.detach(); rest=sym(q.detach())
 # poses: every joint keeps its place on the bone that carried it at rest; trunk, feet, hands and head also their direction
 with torch.no_grad(): sr=skel(rest)[0]; pr=sr[:,:3]; Rr=mat(sr[:,3:7])

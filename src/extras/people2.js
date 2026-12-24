@@ -106,7 +106,7 @@ export async function campusHeads(ctx) {
   window.fetch = (p, o) => real(abs(p), o); THREE.DefaultLoadingManager.setURLModifier(abs); const kit = await loadKit(null, { lite: false }); await (await enhancePeople(kit, { sunDir: ctx.sunDir, lite: false, crowd: false })).detail; window.fetch = real; return kit;
 }
 // comparison only: today's crowd people as the campus shows them
-async function rocketbox(kit, ctx, Q, people) {
+export async function rocketbox(kit, ctx, Q, people) {
   const { makeCrowd } = await import('../crowd.js');
   const names = (Q.get('cast') || 'Male_Adult_08,Female_Adult_01').split(','), crowds = people.map((P) => makeCrowd({ ...kit, avatars: { [names[P.f]]: kit.avatars[names[P.f]] } }, [P], ctx.scene, { far: 200, farMax: 50 }));
   return (dt, cam) => { for (const c of crowds) c.update(0.3, cam); };
