@@ -8,7 +8,7 @@ P={
  'woman':dict(id=113,sc=.62,fem=1.,hs=1.01,body=dict(gender=0.,age=.5,muscle=.45,weight=.48,height=.58,prop=.7),expr=dict(mouthSmile_L=.56,mouthSmile_R=.44,mouthDimple_L=.2,mouthDimple_R=.2,cheekSquint_L=.30,cheekSquint_R=.30,eyeSquint_L=.18,eyeSquint_R=.22,eyeBlink_L=.17,eyeBlink_R=.20,browOuterUp_L=.14,browOuterUp_R=.08),iris=[.075,.042,.020],lash=1.05),
 }
 for _n in ('slim','heavy','older'): P['man_'+_n]=P['man']; P['woman_'+_n]=P['woman'] # more builds; the face comes from a campus head
-import os; OUT=os.environ['OUT'].rstrip('/')+'/'
+OUT=os.environ['OUT'].rstrip('/')+'/'
 def tri_uvsplit(V,F,T,vt,cols): # split vertices at uv seams; F,T triangles
     key=F.astype(np.int64)*1000003+T; k,i,inv=np.unique(key.ravel(),return_index=True,return_inverse=True); vi=F.ravel()[i]; ti=T.ravel()[i]; return vi,vt[ti],inv.reshape(-1,3)
 # atlas: 1536 x 1024 -> face (0,0)-(1024,1024), neck/scalp 512x512, hands 512x256
@@ -64,7 +64,10 @@ EXTRA={}
 def finish(name,parts,names,poses,pal,q,eyes): # parts carry one bind-space drape per key pose: V, N, A (occlusion)
     ps=[]
     for p in parts: J,W=pack.top4(p['W_']); ps.append(dict(V=np.stack(p['V'],1),N=np.stack(p['N'],1),A=np.stack(p['A'],1),uv=p['uv'],J=J,W=W,K=p['K'],F=p['F'],set=p.get('set',0)))
-    o=pack.merge(ps); n,g=pack.write(OUT+name+'.bin',o,poses,dict(eye=q.get('eye',[0.03,-0.02,.37,.36]),iris=q['iris'],pal=pal,det=q.get('det',1),cap=q.get('cap'),walkw=q.get('walkw'),**EXTRA)); print(name,'tris',len(o['F']),'verts',len(o['uv']),'KB',n//1024,'gzip',g//1024)
+    o=pack.merge(ps)
+    if 'setNames' in EXTRA: # a coarse version of everything in set 0, for people further away; it shares the vertices
+        from assemble import simplify; b=o['F'][:o['sets'][0]//3]; at=np.c_[pack.three(o['N'])[:,0],o['uv']*2,o['K'][:,0]/4,o['K'][:,1]/8]; f,e=simplify(b,o['V'][:,0],at,[.03]*3+[.05]*2+[.5]*2,3800); o['F']=np.concatenate([o['F'],f]); o['sets'].append(len(f)*3); EXTRA['setNames']=EXTRA['setNames']+['far']; print('far',len(f),'error',round(e,4))
+    n,g=pack.write(OUT+name+'.bin',o,poses,dict(eye=q.get('eye',[0.03,-0.02,.37,.36]),iris=q['iris'],pal=pal,det=q.get('det',1),cap=q.get('cap'),walkw=q.get('walkw'),**EXTRA)); print(name,'tris',len(o['F']),'verts',len(o['uv']),'KB',n//1024,'gzip',g//1024)
 if __name__=='__main__':
     for name in sys.argv[1:]:
         H=build_head(name); parts=head_parts(name,H); skin_atlas(name); I=np.tile(np.eye(4),(2,len(H[5]),1,1)); finish(name,parts,H[5],I,[[[.1,.1,.1,0]]*8],H[0],None)
