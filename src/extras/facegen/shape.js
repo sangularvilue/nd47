@@ -1,11 +1,11 @@
 // Generated faces, the geometry: a face is a few dozen numbers on a shape basis (tools/faces/basis.py). No three.js here: the game and the generator run the same code.
 export const REC = 64, MODES = 35, SPAN = 0.02; // bytes per person; shapes used of the basis; largest offset in metres (one byte per axis)
-// record: 0 host, 1 2 3 skin donors and their mix, 4-6 skin, 7 flush, 8-10 hair, 11 grey, 12-14 iris, 15 stubble, 16 freckles, 17 age, 18 lips, 19 brows, 20-23 spare, 24-27 two library faces and their share, 28 asymmetry, 29-63 shapes
+// record: 0 host, 1 2 3 skin donors and their mix, 4-6 skin, 7 flush, 8-10 hair, 11 grey, 12-14 iris, 15 stubble, 16 freckles, 17 age, 18 lips, 19 brows, 20 cropped, 21 beard, 22 smile and raised brows (a half byte each), 23 narrowed eyes, 24-27 two library faces and their share, 28 asymmetry, 29-63 shapes
 export const K = { coef: 48, share: 200 }; // steps per unit
 
 export function readBasis(buf) {
   const n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = {};
-  for (const s of ['m', 'f']) { const h = H[s], o = h.off.map((v) => v + 4 + n), k = h.donors.length + h.shapes; B[s] = { ...h, uv: new Uint16Array(buf, o[0], h.n * 2), mean: Float32Array.from(new Int16Array(buf, o[1], h.n * 3), (v) => v / 12000), D: new Int8Array(buf, o[2], h.n * 3 * k) }; }
+  for (const s of ['m', 'f']) { const h = H[s], o = h.off.map((v) => v + 4 + n), k = h.donors.length + h.shapes + 3; B[s] = { ...h, uv: new Uint16Array(buf, o[0], h.n * 2), mean: Float32Array.from(new Int16Array(buf, o[1], h.n * 3), (v) => v / 12000), D: new Int8Array(buf, o[2], h.n * 3 * k) }; }
   return B;
 }
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -41,15 +41,18 @@ function normals(H, p) { // smooth over seams
 }
 // record r (64 bytes) on head H: offsets of positions and normals, where eyes and mouth corners went, and figures to judge it by
 export function bake(H, r, judge = false) {
-  const { B, n } = H, nd = B.donors.length, half = [new Float32Array(B.n * 3), new Float32Array(B.n * 3)], c = new Int8Array(r.buffer, r.byteOffset, REC), asym = r[28] / 255;
+  const { B, n } = H, nd = B.donors.length; let half = [new Float32Array(B.n * 3), new Float32Array(B.n * 3)]; const c = new Int8Array(r.buffer, r.byteOffset, REC), asym = r[28] / 255;
   const add = (row, a, b) => { const o = row * B.n * 3, s = B.scale[row], D = B.D, [L, R] = half; const kid = H.size > 1 ? 0.55 : 1; a *= s * kid; b *= s * kid; for (let i = 0; i < B.n * 3; i++) { L[i] += D[o + i] * a; R[i] += D[o + i] * b; } };
   for (const q of [24, 26]) if (r[q + 1]) add(r[q] % nd, r[q + 1] / K.share, r[q + 1] / K.share);
   for (let m = 0; m < MODES; m++) { const v = c[29 + m] / K.coef, j = (((r[29 + m] * 53 + m * 97) % 61) / 30 - 1) * asym * 0.5; if (v || j) add(nd + m, v - j, v + j); }
-  const S = half[0]; for (let j = 0; j < B.n; j++) { const f = 0.5 + 0.5 * Math.tanh(B.mean[j * 3] / 0.012); for (let a = 0; a < 3; a++) S[j * 3 + a] += (half[1][j * 3 + a] - S[j * 3 + a]) * f; }
-  const d = new Float32Array(n * 3), mean = (l) => [0, 1, 2].map((a) => l.reduce((s, j) => s + S[j * 3 + a], 0) / Math.max(1, l.length)), eyes = H.je.map(mean), mouth = H.jm.map((j) => [0, 1, 2].map((a) => S[j * 3 + a]));
+  const blend = ([l, r]) => { for (let j = 0; j < B.n; j++) { const f = 0.5 + 0.5 * Math.tanh(B.mean[j * 3] / 0.012); for (let a = 0; a < 3; a++) l[j * 3 + a] += (r[j * 3 + a] - l[j * 3 + a]) * f; } return l; }, S = blend(half);
+  // expression: moves along the face, so the rule for the forehead below does not hold it back
+  half = [new Float32Array(B.n * 3), new Float32Array(B.n * 3)]; const lop = (r[28] / 255) * 0.5 * (r[29] & 1 ? 1 : -1); [r[22] & 15, r[22] >> 4, r[23] & 15].forEach((v, x) => { if (v) add(nd + B.shapes + x, (v / 15) * (1 - (x < 2 ? lop : 0)), (v / 15) * (1 + (x < 2 ? lop : 0))); }); const X3 = blend(half);
+  const d = new Float32Array(n * 3), mean = (l) => [0, 1, 2].map((a) => l.reduce((s, j) => s + S[j * 3 + a], 0) / Math.max(1, l.length)), eyes = H.je.map(mean), mouth = H.jm.map((j) => [0, 1, 2].map((a) => S[j * 3 + a] + X3[j * 3 + a]));
   for (let i = 0; i < n; i++) { const j = H.own[i]; if (j >= 0) for (let a = 0; a < 3; a++) d[i * 3 + a] = H.base[i * 3 + a] + S[j * 3 + a]; }
   // under the brim of a cap the forehead must not come forward
   for (let i = 0; i < n; i++) { const z = H.pos[i * 3 + 2] - B.eye[2]; if (H.own[i] < 0 || z < 0.016) continue; const x = H.pos[i * 3], y = H.pos[i * 3 + 1] - B.eye[1] - 0.075, l = Math.hypot(x, y) || 1, o = (d[i * 3] * x + d[i * 3 + 1] * y) / l, k = sm(0.014, 0.034, z), cap = 0.012 * (1 - k) - 0.0006 * k; d[i * 3 + 2] *= 1 - k; if (o > cap) { d[i * 3] -= x / l * (o - cap); d[i * 3 + 1] -= y / l * (o - cap); } }
+  for (let i = 0; i < n; i++) { const j = H.own[i]; if (j >= 0) for (let a = 0; a < 3; a++) d[i * 3 + a] += X3[j * 3 + a]; }
   // eyelids stay on the eyeball: neither inside it nor standing off
   const F = [new Float32Array(H.groups * 3), new Float32Array(H.groups)], er = B.eye[3]; 
   for (const [i, s, was] of H.lid) if (H.own[i] >= 0) { const q = [0, 1, 2].map((a) => H.pos[i * 3 + a] + d[i * 3 + a] - ((a ? B.eye[a] : (s ? 1 : -1) * B.eye[0]) + eyes[s][a])), l = Math.hypot(...q), k = 1 - sm(er * 1.12, er * 1.4, was), lo = was * 0.995, hi = was * 1.05, t = l < lo ? lo : l > hi ? hi : l; for (let a = 0; a < 3; a++) d[i * 3 + a] += q[a] * (t / l - 1) * k; }
