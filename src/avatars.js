@@ -133,7 +133,7 @@ function singleCards(ix, P, N, K, c) {
   return new ix.constructor(out);
 }
 export async function loadKit(onProgress, { lite = false } = {}) {
-  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast);
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease */
   if (lite) names = names.filter((n, i) => i % 2 === 0 || /Child/.test(n)).slice(0, 13); // phones: half the wardrobe
   const jobs = names.length + 4 + 2, wardrobe = makeWardrobe(), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
   const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
