@@ -38,7 +38,7 @@ const SLATE = `
   float lo = i + RJ(i), w = i + 1.0 + RJ(i + 1.0) - lo, lx = (x - lo) / w;
   vec3 h = rH3(vec2(i, row)), g = rH3(vec2(row + 17.0, i + 5.0));
   // how much of a single slate, and of its surface, this pixel can still show
-  float one = (1.0 - smoothstep(0.12, 0.40, fu)) * (1.0 - smoothstep(0.10, 0.34, fv)), near = (1.0 - smoothstep(0.012, 0.075, max(fu, fv)));
+  float one = (1.0 - smoothstep(0.10, 0.32, fu)) * (1.0 - smoothstep(0.09, 0.28, fv)), near = (1.0 - smoothstep(0.012, 0.075, max(fu, fv)));
   float fl = g.x < 0.5 ? -1.0 : 1.0; vec2 cell = vec2(floor(h.x * 3.999), floor(fract(h.x * 57.0) * 3.999));
   vec2 lc = vec2(fl > 0.0 ? lx : 1.0 - lx, clamp(ly - (g.y - 0.5) * 0.035, 0.0, 1.0)), at = (cell + 0.006 + 0.988 * lc) * 0.25;
   vec2 gs = vec2(fl / (w * WD), 1.0 / E) * 0.25;
@@ -48,8 +48,8 @@ const SLATE = `
   vec3 c0 = vec3(0.056, 0.061, 0.068), c1 = vec3(0.112, 0.118, 0.127), c2 = vec3(0.090, 0.108, 0.094), c3 = vec3(0.103, 0.086, 0.099), c4 = vec3(0.150, 0.132, 0.106);
   vec3 mean = (c0 * 0.45 + c1 * 0.55) * kd + c2 * gr + c3 * pu + c4 * 0.035;
   vec3 col = h.y < gr ? c2 : h.y < gr + pu ? c3 : h.y < gr + pu + 0.035 ? c4 : mix(c0, c1, smoothstep(0.15, 0.85, h.z));
-  col *= 0.72 + 0.56 * g.z; col = mix(mean, col, one);
-  { vec2 m4 = vec2(q.x / (WD * 3.0), q.y / (E * 3.0)); float grp = rH(floor(m4 + vec2(rH(vec2(floor(m4.y), 5.0)) * 3.0, 0.0))) * 0.5 + rN(m4 * 0.8 + 11.0) * 0.5, far = (1.0 - one) * (1.0 - smoothstep(0.35, 1.1, max(fu, fv))); col *= 1.0 + (grp - 0.5) * 0.42 * far; } // from afar: handfuls of slates off one pallet
+  col *= 0.75 + 0.50 * g.z; col = mix(mean, col, one);
+  { vec2 m4 = vec2(q.x / (WD * 3.0), q.y / (E * 3.0)); float grp = rH(floor(m4 + vec2(rH(vec2(floor(m4.y), 5.0)) * 3.0, 0.0))) * 0.5 + rN(m4 * 0.8 + 11.0) * 0.5, far = (1.0 - one) * (1.0 - smoothstep(0.35, 1.1, max(fu, fv))); col *= 1.0 + (grp - 0.5) * 0.24 * far; } // from afar: handfuls of slates off one pallet
   // roof-scale weathering: broad drift, runs down the slope, bays relaid with newer stone, the odd scatter of darker slates
   float drift = rN(q * vec2(0.16, 0.22) + vRT.w * 91.0) * 0.6 + rN(q * 0.71 + 7.0) * 0.4, run = rN(vec2(q.x * 2.3, q.y * 0.17)) * 0.6 + rN(vec2(q.x * 7.0, q.y * 0.4)) * 0.4;
   float patchy = smoothstep(0.70, 0.76, rN(floor(vec2(q.x * 0.9, q.y * 1.5)) * 0.23 + vRT.w * 37.0));

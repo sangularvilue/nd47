@@ -308,8 +308,9 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
             vec3 k = c * mix(vec3(0.074, 0.071, 0.067), vec3(0.112, 0.107, 0.099), n1.r * 0.5 + n2.r * 0.5); // sun-bleached binder, pale stone
             { vec2 pi = floor(q / 17.0), pf = q - (pi + 0.5) * 17.0 - (h22(pi + 5.0) - 0.5) * 7.0, hs = 0.7 + 2.6 * h22(pi + 9.0); vec2 d2 = abs(pf) - hs; float d = max(d2.x, d2.y) + (n4.r - 0.5) * 0.03, onp = step(0.72, h12(pi)); float pm = aa(d, max(foot, 0.01)) * onp; k *= mix(1.0, 0.66, pm); k *= 1.0 - 0.45 * onp * aa(abs(d) - 0.03, max(foot, 0.01)) * min(1.0, 0.06 / foot); }
             #else
-            const mat2 GR = mat2(0.99915, -0.0412, 0.0412, 0.99915); vec2 g = GR * q, sc = lotScan(q, dx, dy); // g: square to the campus grid, as the lots are
-            vec3 k = mix(vec3(1.0), c, 0.6) * mix(vec3(0.108, 0.105, 0.101), vec3(0.142, 0.138, 0.130), n1.r); // binder bleached by the sun, pale stone showing
+            const mat2 GR = mat2(0.99915, -0.0412, 0.0412, 0.99915); float cls = 1.0 - smoothstep(0.0025, 0.006, foot), wide = mix(1.0, max(1.0, 0.045 / max(foot, 1e-4)), cls); // near by the photograph gives tone only, the grain is the fine scan's
+            vec2 g = GR * q, sc = lotScan(q, dx * wide, dy * wide); // g: square to the campus grid, as the lots are
+            vec3 k = mix(vec3(1.0), c, mix(0.6, 1.0, cls)) * mix(vec3(0.095, 0.0945, 0.0935), vec3(0.125, 0.1235, 0.121), n1.r); // binder bleached by the sun, pale stone showing
             k *= max(1.0 + 1.75 * sc.x, 0.18); ro += sc.y * 0.8;
             // the paver's passes, 3.7 m wide, each load a little different; the seam between two opens first
             float ln = g.x / 3.7, li = floor(ln + 0.5), ld = abs(ln - li) * 3.7 + (n4.g - 0.5) * 0.02, lane = floor(ln), load1 = floor(g.y / 38.0 + h12(vec2(lane, 3.0)));
