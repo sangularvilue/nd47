@@ -186,7 +186,7 @@ export const BRICK_GLSL = NOISE + `
         if (kind > 3.5 && kind < 4.5) {
           vec2 lift = floor(m / vec2(1.2, 2.44) + 0.02), lo4 = vec2(mH(lift + id0 + 3.0), mH(lift + id0 + 9.0)); // every form panel shows its own piece of the scan: nothing comes back
           vec2 q = m / 2.6 + lo4 * 5.0; d = textureGrad(uWlC, vec3(q, LY_conc), dx / 2.6, dy / 2.6); n = textureGrad(uWlN, vec3(q, LY_conc), dx / 2.6, dy / 2.6);
-          vec2 q2 = m * 1.31 + 0.4 + lo4.yx * 3.0; vec3 f = textureGrad(uWlC, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).rgb; vec2 fn = textureGrad(uWlN, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).xy - 0.5;
+          vec2 q2 = m * 1.31 + 0.4; q2 += lo4.yx * 3.0; vec3 f = textureGrad(uWlC, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).rgb; vec2 fn = textureGrad(uWlN, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).xy - 0.5;
           vec2 fe = abs(fract(m / vec2(1.2, 2.44) + 0.02 + 0.5) - 0.5) * vec2(1.2, 2.44); float fin = (1.0 - smoothstep(0.002, 0.004 + px, min(fe.x, fe.y))) * min(1.0, 0.006 / px);
           c *= (0.92 + 0.16 * mH(lift + id0)) * (0.84 + 0.20 * mN(m * 0.7 + id0) + 0.12 * mN(m * vec2(3.1, 0.9) + id0)) * (1.0 - 0.30 * fin); // panels cured apart, blotches, the fin where two forms met
           nt = vec3(n.xy + fn * 0.8, 1.0); wlR = d.a; wlAO = n.a; wlMask = 1.0; return c * d.rgb * f.rgb / 0.1764;
