@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { patch, G, installMaterial } from '../materials.js';
 import { sunVector } from '../sun.js';
+import { aniso } from '../level.js';
 
 const N1 = (r, g, b, a) => { const t = new THREE.DataArrayTexture(new Uint8Array([r, g, b, a]), 1, 1, 1); t.needsUpdate = true; return t; };
 export const WALLS = { c: { value: N1(170, 170, 168, 255) }, n: { value: N1(128, 128, 200, 255) }, sun: { value: new THREE.Vector3(...sunVector()) }, steps: 8, lite: false, loaded: null, at: {} };
@@ -42,7 +43,7 @@ export function loadWalls(renderer, base = 'assets/', lite = false, quality = 'u
       }
     }
     const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, s, s, nl); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
-      t.anisotropy = Math.min(lite ? 4 : 12, renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t; };
+      t.anisotropy = aniso(renderer, lite ? 4 : 12); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t; };
     WALLS.c.value = mk(C, true); WALLS.n.value = mk(M, false);
   })().catch((e) => { WALLS.loaded = null; console.warn('walls: ' + e.message); }));
 }
@@ -160,7 +161,7 @@ export const BRICK_GLSL = NOISE + `
         float near = 1.0 - smoothstep(0.40, 1.1, px); vec3 tint = uWlMean;
         if (px > 0.12) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
           float L = max(0.0, log2(px) + 1.2), s = exp2(floor(L)); vec2 q = m / vec2(0.30, 0.0903); float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
-          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35)) * (uWlV.x * 2.0 + 0.16); }
+          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35)) * (uWlV.x * 2.0 + 0.16) * 1.35; }
         if (near > 0.0) {
           float h = mH(id + 3.1), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
           vec3 c = h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb;
@@ -183,9 +184,11 @@ export const BRICK_GLSL = NOISE + `
       vec3 wlStone(float kind, vec2 m, vec2 id0, out vec3 nt) {
         vec2 dx = wlNear < -0.5 ? dFdx(m) : wlDx, dy = wlNear < -0.5 ? dFdy(m) : wlDy, id = vec2(0.0); float px = max(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))); vec4 d, n; vec3 c = uWlS; wlKind = kind; bool rk = kind > 2.5 && kind < 3.5;
         if (kind > 3.5 && kind < 4.5) {
-          vec2 q = m / 2.6; d = textureGrad(uWlC, vec3(q, LY_conc), dx / 2.6, dy / 2.6); n = textureGrad(uWlN, vec3(q, LY_conc), dx / 2.6, dy / 2.6);
-          vec2 q2 = m * 1.31 + 0.4; vec3 f = textureGrad(uWlC, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).rgb; vec2 fn = textureGrad(uWlN, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).xy - 0.5;
-          vec2 lift = floor(m / vec2(1.2, 2.44) + 0.02); c *= (0.94 + 0.12 * mH(lift + id0)) * (0.90 + 0.20 * mN(m * 0.7 + id0));
+          vec2 lift = floor(m / vec2(1.2, 2.44) + 0.02), lo4 = vec2(mH(lift + id0 + 3.0), mH(lift + id0 + 9.0)); // every form panel shows its own piece of the scan: nothing comes back
+          vec2 q = m / 2.6 + lo4 * 5.0; d = textureGrad(uWlC, vec3(q, LY_conc), dx / 2.6, dy / 2.6); n = textureGrad(uWlN, vec3(q, LY_conc), dx / 2.6, dy / 2.6);
+          vec2 q2 = m * 1.31 + 0.4; q2 += lo4.yx * 3.0; vec3 f = textureGrad(uWlC, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).rgb; vec2 fn = textureGrad(uWlN, vec3(q2, LY_lime), dx * 1.31, dy * 1.31).xy - 0.5;
+          vec2 fe = abs(fract(m / vec2(1.2, 2.44) + 0.02 + 0.5) - 0.5) * vec2(1.2, 2.44); float fin = (1.0 - smoothstep(0.002, 0.004 + px, min(fe.x, fe.y))) * min(1.0, 0.006 / px);
+          c *= (0.92 + 0.16 * mH(lift + id0)) * (0.84 + 0.20 * mN(m * 0.7 + id0) + 0.12 * mN(m * vec2(3.1, 0.9) + id0)) * (1.0 - 0.30 * fin); // panels cured apart, blotches, the fin where two forms met
           nt = vec3(n.xy + fn * 0.8, 1.0); wlR = d.a; wlAO = n.a; wlMask = 1.0; return c * d.rgb * f.rgb / 0.1764;
         }
         if (rk) m = wlRelief(m, id0, 0.055, vec2(length(dx), length(dy)));
@@ -219,6 +222,11 @@ export const BRICK_GLSL = NOISE + `
           c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.65); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
         }
         c *= 1.0 + (b - 0.5) * (0.24 - 0.10 * uWlV.w); c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.77), smoothstep(0.54, 0.86, s) * area);
+        if (uWlV.w < 0.5) { // seen from across a quad: the masons' lifts, each from its own delivery of brick; slow drift over the front; rain that ran a long way down; stretches pointed anew
+          float ly = w.y / 1.42 + 0.30 * (mN(vec2(w.x * 0.31, 3.0)) - 0.5), lf = floor(ly), lx = w.x / 17.0 + 7.0 * mH(vec2(lf, 5.0)), lz = floor(lx), se = smoothstep(0.0, 0.06 + q * 0.7, min(fract(ly), 1.0 - fract(ly)) * 1.42);
+          c *= 1.0 + (mH(vec2(lf, lz)) - 0.5) * se * vec3(0.085, 0.100, 0.135); c *= 1.0 + (mN(w * vec2(0.115, 0.085) + 71.0) - 0.5) * vec3(0.15, 0.16, 0.19);
+          float ru = smoothstep(0.60, 0.80, mN(vec2(wx * 1.15, w.y * 0.055 + 13.0)) * 0.6 + mF(vec2(wx * 6.1, w.y * 0.12), q * 6.1) * 0.4); c *= mix(vec3(1.0), vec3(0.83, 0.82, 0.80), ru);
+          float rp = smoothstep(0.735, 0.755, mN(floor(w / vec2(0.43, 0.20)) * vec2(0.115, 0.085) + 23.0)); c = mix(c, c * 1.07 + 0.012, rp * 0.8); }
         float edge = 0.18 + 0.75 * b + 0.22 * mN(vec2(w.x * 2.3, 4.0)), damp = 1.0 - smoothstep(edge * 0.35, edge, gy); c *= mix(vec3(1.0), vec3(0.62, 0.59, 0.55), damp * 0.75); wlR *= 1.0 - 0.10 * damp;
 #ifndef MAS_LITE
         c *= 1.0 - 0.20 * j * smoothstep(0.35, 0.75, mN(w * 0.9 + 3.0));                                                                       // dirt sits in the joints

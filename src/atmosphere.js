@@ -8,7 +8,7 @@ export class AtmosphereEffect extends Effect {
   constructor(camera, sunDir, { density = 0.00045, falloff = 80, groundY = 0, lut = null, volume = null } = {}) {
     super('AtmosphereEffect', `
       uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform vec3 uSun; uniform float uFar;
-      uniform float uDensity; uniform float uFalloff; uniform vec3 uSunRad; uniform float uGround; uniform float uShafts; uniform float uBeams; uniform sampler2D uLut; uniform sampler2D uVol; uniform vec2 uVolRes; uniform vec4 uSunAt;
+      uniform float uDensity; uniform float uFalloff; uniform vec3 uSunRad; uniform float uGround; uniform float uShafts; uniform float uCloud; uniform float uBeams; uniform sampler2D uLut; uniform sampler2D uVol; uniform vec2 uVolRes; uniform vec4 uSunAt;
       void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
         float rawD = texture2D(depthBuffer, uv).r; // raw log depth (the passed depth is linearised for perspective buffers)
         float w = exp2(rawD * log2(uFar + 1.0)) - 1.0;
@@ -18,13 +18,19 @@ export class AtmosphereEffect extends Effect {
         // haze takes the colour of the low sky in the same direction: gold toward the sun, blue-grey away from it
         float az = atan(dir.x, dir.z) / 6.2831853; vec3 low = texture2D(uLut, vec2(az, 0.21)).rgb; low /= 1.0 + 0.9 * dot(low, vec3(0.3333));
         float mu = dot(dir, uSun); vec3 c = inputColor.rgb, haze = mix(low, vec3(dot(low, vec3(0.3333))), 0.25) * 0.75;
-        if (rawD > 0.99999) c = mix(c, haze, 0.9 * exp(-max(dir.y, 0.0) * 16.0) * on); // land and sky meet without a line
+        // the air in front of the land is bluer than the sky behind it, most of all in the middle distance and away from the sun
+        float sw = smoothstep(0.3, 0.95, mu); vec3 farAir = haze * mix(vec3(0.93, 1.01, 1.11), vec3(1.0, 1.01, 1.03), sw);
+        if (rawD > 0.99999) c = dir.y < -0.0004 && on > 0.0 ? farAir : mix(c, haze, 0.35 * exp(-max(dir.y, 0.0) * 16.0) * on); // the horizon stays a soft but clear line
         else {
           // integral of d0·exp(−(y−g)/H) along the ray
           float h0 = uCamPos.y - uGround, dy = dir.y * dist, e0 = exp(-h0 / uFalloff);
           float od = abs(dy) > 0.01 ? uDensity * uFalloff * e0 * (1.0 - exp(-dy / uFalloff)) / dir.y : uDensity * e0 * dist;
-          od += (dist * 0.00009 + pow(dist / 4600.0, 2.0)) * on; // aerosol, and the far country dissolves completely
-          c = mix(c, haze, 1.0 - exp(-max(od, 0.0)));
+          od += (dist * 0.00012 + pow(dist / 9000.0, 2.0)) * on; // aerosol: the far country goes blue step by step, and is gone at the horizon
+          // moisture and dust from lawns, trees and lakes stay low: a layer some thirty metres deep that shows between one row of crowns and the next
+          float e1 = exp(-max(h0, 0.0) / LAYER), low1 = abs(dy) > 0.01 ? LAYER * e1 * (1.0 - exp(-dy / LAYER)) / dir.y : e1 * dist;
+          od += 0.00020 * max(low1, 0.0) * smoothstep(30.0, 260.0, dist) * on;
+          vec3 veil = 1.0 - exp(-max(od, 0.0) * vec3(0.82, 1.0, 1.26)); // small particles: blue comes in first, red gets through longest
+          c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(0.95, 0.96, 0.98), sw), farAir, smoothstep(2000.0, 12000.0, dist)), veil);
         }
         if (uShafts > 0.0) {
           // four nearest marched texels, weighted by position and by how well their depth agrees with this pixel
@@ -38,16 +44,16 @@ export class AtmosphereEffect extends Effect {
             s.x = 0.7 * s.x + 2.2 * max(s.x - mx / n, 0.0) * uSunAt.w;
             s.y = (0.15 * s.y + 2.6 * max(s.y - m * 0.125, 0.0)) * (1.0 - exp(-min(w, 400.0) / 26.0)); }
           float gg = 0.64, hg = 0.0795775 * (1.0 - gg * gg) / pow(1.0 + gg * gg - 2.0 * gg * mu, 1.5);
-          c = c * (1.0 - min(s.x, 0.8) * 0.5) + uSunRad * vec3(1.0, 0.9, 0.74) * (s.x * uShafts * (hg + 0.010) + s.y * uBeams);
+          c = c * (1.0 - min(s.x, 0.8) * 0.5) + uSunRad * vec3(1.0, 0.9, 0.74) * (s.x * uShafts * uCloud * (hg + 0.010) + s.y * uBeams);
         }
         outputColor = vec4(c, inputColor.a);
       }`, {
-      attributes: EffectAttribute.DEPTH,
+      attributes: EffectAttribute.DEPTH, defines: new Map([['LAYER', '32.0']]),
       uniforms: new Map([
         ['uProjInv', new THREE.Uniform(new THREE.Matrix4())], ['uCamWorld', new THREE.Uniform(new THREE.Matrix4())], ['uCamPos', new THREE.Uniform(new THREE.Vector3())],
         ['uSun', new THREE.Uniform(sunDir.clone().normalize())], ['uFar', new THREE.Uniform(camera.far)], ['uDensity', new THREE.Uniform(density)], ['uFalloff', new THREE.Uniform(falloff)],
         ['uSunRad', new THREE.Uniform(new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity))], ['uGround', new THREE.Uniform(groundY)],
-        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())],
+        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uCloud', new THREE.Uniform(1)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())],
       ]),
     });
     this.cam = camera; this.volume = volume;
@@ -56,6 +62,6 @@ export class AtmosphereEffect extends Effect {
     const u = this.uniforms, c = this.cam;
     u.get('uProjInv').value.copy(c.projectionMatrixInverse); u.get('uCamWorld').value.copy(c.matrixWorld);
     u.get('uCamPos').value.setFromMatrixPosition(c.matrixWorld); u.get('uFar').value = c.far;
-    if (this.volume) { u.get('uVolRes').value.set(this.volume.a.width, this.volume.a.height); u.get('uSunAt').value.set(this.volume.sunUv.x, this.volume.sunUv.y, c.aspect, this.volume.sunOn); }
+    if (this.volume) { u.get('uCloud').value = this.volume.through ?? 1; u.get('uVolRes').value.set(this.volume.a.width, this.volume.a.height); u.get('uSunAt').value.set(this.volume.sunUv.x, this.volume.sunUv.y, c.aspect, this.volume.sunOn); }
   }
 }

@@ -3,6 +3,7 @@
 // Also keeps a 1x1 texture with the share of the sun that is visible, for the lens effects.
 import * as THREE from 'three';
 import { Pass } from 'postprocessing';
+import { sunThrough } from './clouds.js';
 
 const VERT = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 const mat = (uniforms, fragmentShader, extra = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
@@ -62,6 +63,7 @@ export class SunVolumePass extends Pass {
     // where is the sun on screen?
     const p = this.v4.set(this.sun.x, this.sun.y, this.sun.z, 0).applyMatrix4(c.matrixWorldInverse).applyMatrix4(c.projectionMatrix);
     if (p.w > 0.05 && this.active) { const x = p.x / p.w, y = p.y / p.w, m = Math.max(Math.abs(x), Math.abs(y)); this.sunUv.set(x * 0.5 + 0.5, y * 0.5 + 0.5); this.sunOn = 1 - THREE.MathUtils.smoothstep(m, 0.97, 1.22); } else this.sunOn = 0;
+    this.through = sunThrough(c.matrixWorld.elements[12], c.matrixWorld.elements[14]); this.sunOn *= this.through; // a cloud over the camera
     if (this.sunOn > 0) { this.vis.uniforms.uA.value = c.aspect; this.vis.uniforms.uK.value = 1 - Math.exp(-dt * 14); draw(this.vis, this.occ); }
     if (!this.active) return;
     u.uPI.value.copy(c.projectionMatrixInverse); u.uCW.value.copy(c.matrixWorld); u.uCP.value.setFromMatrixPosition(c.matrixWorld); u.uFar.value = c.far; u.uSunOn.value = this.sunOn; u.uAsp.value = c.aspect;

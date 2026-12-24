@@ -6,6 +6,14 @@ GOAL={ # stature is without the head: eye height above the floor
  'woman':dict(eye=1.553,crotch=.775,shoulder=.322,chest=.92,waist=.735,belly=.84,hips=.98,thigh=.565,knee=.365,calf=.36,uarm=.285,farm=.24,neck=.325,ual=.268,fal=.235,shin=.385)}
 CUP={'man':{},'woman':{'breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness':.38}}
 MACRO={'man':dict(gender=1.,age=.60,muscle=.62,weight=.55,height=.45,prop=.55),'woman':dict(gender=0.,age=.56,muscle=.50,weight=.50,height=.45,prop=.6)}
+# further builds: the same measurements, changed where the build differs (stature stays within 5 cm, so clips and clothes carry over)
+def build_of(base,**d): GOAL[d['n']]={**GOAL[base],**{k:round(GOAL[base][k]*v,4) for k,v in d['f'].items()}}; CUP[d['n']]={k:v*d.get('cup',1.) for k,v in CUP[base].items()}; MACRO[d['n']]={**MACRO[base],**d['m']}
+build_of('man',n='man_slim',m=dict(weight=.36,muscle=.50,age=.52),f=dict(eye=1.02,crotch=1.025,shin=1.02,chest=.915,waist=.86,belly=.87,hips=.93,thigh=.90,knee=.94,calf=.93,uarm=.87,farm=.92,neck=.95,shoulder=.97))
+build_of('man',n='man_heavy',m=dict(weight=.86,muscle=.60,age=.66),f=dict(eye=1.005,chest=1.13,waist=1.22,belly=1.21,hips=1.12,thigh=1.12,knee=1.07,calf=1.08,uarm=1.13,farm=1.06,neck=1.07,shoulder=1.02))
+build_of('man',n='man_older',m=dict(weight=.62,muscle=.42,age=.92),f=dict(eye=.975,crotch=.975,shin=.98,chest=1.0,waist=1.09,belly=1.11,hips=1.01,thigh=.95,calf=.95,uarm=.93,farm=.96,shoulder=.965))
+build_of('woman',n='woman_slim',m=dict(weight=.36,muscle=.46,age=.52),cup=.6,f=dict(eye=1.02,crotch=1.025,shin=1.02,chest=.94,waist=.92,belly=.91,hips=.93,thigh=.91,knee=.95,calf=.94,uarm=.90,farm=.94,neck=.97))
+build_of('woman',n='woman_heavy',m=dict(weight=.84,muscle=.45,age=.64),cup=1.3,f=dict(eye=1.0,chest=1.14,waist=1.24,belly=1.20,hips=1.13,thigh=1.13,knee=1.08,calf=1.09,uarm=1.18,farm=1.08,neck=1.06,shoulder=1.02))
+build_of('woman',n='woman_older',m=dict(weight=.62,muscle=.38,age=.92),cup=1.,f=dict(eye=.975,crotch=.975,shin=.98,chest=1.06,waist=1.15,belly=1.12,hips=1.04,thigh=1.0,calf=.98,uarm=1.04,farm=1.0))
 both=lambda s:['arms/l-'+s,'arms/r-'+s]; legs=lambda s:['legs/l-'+s,'legs/r-'+s]
 S=[['torso/measure-shoulder-dist'],['torso/measure-bust-circ'],['torso/measure-underbust-circ'],['torso/measure-waist-circ'],['torso/measure-hips-circ'],['torso/torso-scale-vert'],['torso/torso-scale-horiz'],['torso/torso-scale-depth'],['arms/measure-upperarm-length'],['arms/measure-lowerarm-length'],['arms/measure-upperarm-circ'],both('lowerarm-fat'),['neck/measure-neck-circ'],['neck/neck-scale-vert'],['legs/measure-upperleg-height'],['legs/measure-lowerleg-height'],['legs/measure-thigh-circ'],['legs/measure-knee-circ'],['legs/measure-calf-circ'],['hip/hip-scale-vert'],['hip/hip-scale-horiz'],['stomach/stomach-tone']]
 F,G=mh.base()[2],mh.base()[4]; BF=F[G=='body']; nb=BF.max()+1

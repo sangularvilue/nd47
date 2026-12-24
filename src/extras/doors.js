@@ -64,7 +64,7 @@ export async function build(ctx) {
     const list = spots.filter((s) => s.kit === name); if (!list.length) continue; const glass = doorGlass(tex, def.room), set = { list, lods: [] };
     for (const lod of [0, 1]) {
       const K = def.make(lod), cap = lod ? list.length : Math.min(list.length, 8); let share = null; const ms = [];
-      for (const part of ['stone', 'wood', 'metal', 'glass']) { if (!K[part].p.length) continue; const im = new THREE.InstancedMesh(K[part].build(), part === 'glass' ? glass : mats[part], cap); if (share) im.instanceMatrix = share; else share = im.instanceMatrix; im.count = 0; im.visible = false; im.frustumCulled = false; im.receiveShadow = part !== 'glass'; im.castShadow = part === 'stone' || (part === 'metal' && !lod && !lite); ms.push(im); group.add(im); }
+      for (const part of ['stone', 'wood', 'metal', 'glass']) { if (!K[part].p.length) continue; const im = new THREE.InstancedMesh(K[part].build(), part === 'glass' ? glass : mats[part], cap); if (share) im.instanceMatrix = share; else share = im.instanceMatrix; im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.instances = {}; im.receiveShadow = part !== 'glass'; im.castShadow = part === 'stone' || (part === 'metal' && !lod && !lite); ms.push(im); group.add(im); }
       set.lods.push({ ms, share, cap, tris: Object.values(K).reduce((s, g) => s + g.tris, 0) });
     }
     sets.push(set);
