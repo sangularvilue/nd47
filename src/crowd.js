@@ -6,7 +6,7 @@ import { plainRow, ROWS } from './extras/clothing/outfits.js';
 
 export const ACTS = {
   walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_03'], idle: ['idle_neutral_01', 'idle_neutral_03', 'idle_look_around_01'], talk: ['gestic_talk_relaxed_01', 'gestic_talk_neutral_01'],
-  listen: ['gestic_listen_relaxed_01', 'gestic_listen_relaxed_01', 'gestic_laugh_low'], drink: ['drink_idle', 'drink_idle', 'drink_drinking'], phone: ['cell_phone_textmessage'], sit: ['sit_chair_idle_neutral_01', 'sit_chair_idle_relaxed_01'],
+  listen: ['gestic_listen_relaxed_01', 'gestic_listen_relaxed_01', 'gestic_laugh_low'], drink: ['drink_idle', 'drink_idle', 'drink_drinking'], phone: ['cell_phone_textmessage'], sit: ['sit_chair_idle_neutral_01'] /* the relaxed one needs a seat 0.57 high */,
   cheer: ['cheer_01', 'cheer_02', 'claphands_01'], grill: ['work_table'],
 };
 export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 80], far = 800, farMax = 4000, farShadow = true, lod0 = true } = {}) {

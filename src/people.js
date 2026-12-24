@@ -47,7 +47,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   // some of the places are taken. Others may fill them: everything is in set.anchors
   const ACT = { grill: 'grill', serve: 'grill', eat: 'drink', drink: 'drink', talk: 'talk', listen: 'listen', cheer: 'cheer', toss: 'cheer', phone: 'phone' };
   set.anchors.push(...ANCHORS);
-  for (const a of set.anchors) { if (rng() > a.p * Math.min(1, 0.35 + 0.65 * D) || inside(a.x, a.y)) continue; a.used = true; people.push({ x: a.x, y: a.y, h: a.h, act: a.kind === 'sit' ? 'sit' : ACT[a.act] || (rng() < 0.25 ? 'phone' : 'idle'), role: a.child ? 'child' : '', ...(a.kind === 'sit' ? { up: -0.045, s: 0.98 } : {}) }); }
+  for (const a of set.anchors) { if (rng() > a.p * Math.min(1, 0.35 + 0.65 * D) || inside(a.x, a.y)) continue; a.used = true; people.push({ x: a.x, y: a.y, h: a.h, act: a.kind === 'sit' ? 'sit' : ACT[a.act] || (rng() < 0.25 ? 'phone' : 'idle'), role: a.child ? 'child' : '', ...(a.kind === 'sit' ? { up: (a.up ?? 0.42) - 0.705 /* the clip sits 0.70 above its own origin */, s: 0.98 } : {}) }); }
 
   // ---- parking: the bays painted by world.js (bays.js), less the ones a tailgate has taken over
   for (const [a, bays] of lotBays(data)) {
