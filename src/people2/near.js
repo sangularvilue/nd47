@@ -17,6 +17,8 @@ const frame = (x, y) => { x = x.clone().normalize(); y = y.clone().addScaledVect
 // p -> to + turn (stretched by k along d) (p - from)
 const about = (from, to, q, d, k = 1) => { const n = d ? d.clone().normalize() : V(), s = k - 1, S = M4().set(1 + s * n.x * n.x, s * n.x * n.y, s * n.x * n.z, 0, s * n.y * n.x, 1 + s * n.y * n.y, s * n.y * n.z, 0, s * n.z * n.x, s * n.z * n.y, 1 + s * n.z * n.z, 0, 0, 0, 0, 1); return M4().makeTranslation(to.x, to.y, to.z).multiply(M4().makeRotationFromQuaternion(q)).multiply(S).multiply(M4().makeTranslation(-from.x, -from.y, -from.z)); };
 
+const shrink = (c, k) => M4().set(k, 0, 0, c.x * (1 - k), 0, k, 0, c.y * (1 - k), 0, 0, k, c.z * (1 - k), 0, 0, 0, 1);
+
 // where the joints of a build are: the point both bones agree on in every row of its own small animation, near the joints of the plain build
 function ownJoints(W, full, rig) {
   const an = W.anim[full], a = an.tex.image.data, w = an.tex.image.width * 4, k = an.eye[1] / W.H.anim[W.sex].eye[1];
@@ -26,15 +28,16 @@ function ownJoints(W, full, rig) {
 }
 // our rest pose -> the rest pose of the campus skeleton, one matrix per bone (both z up)
 export function carry(W, full, rig, A, seat) {
-  const S = joints(A), H = ownJoints(W, full, rig), at = (b) => rig.names.indexOf(b), h = (b) => H[at(b)], slim = W.sex === 'man' ? 0.016 : 0.006, s = (b) => { const p = S[SRC.indexOf(b)]; return /^upperarm/.test(b) ? V(p.x - Math.sign(p.x) * slim, p.y, p.z) : p; }, /* its shoulders are broad */ d = (f, a, b) => f(b).clone().sub(f(a)), out = {}, I = new THREE.Quaternion(), len = (a, b) => d(s, a, b).length() / d(h, a, b).length();
+  const S = joints(A), H = ownJoints(W, full, rig), at = (b) => rig.names.indexOf(b), h = (b) => H[at(b)], s = (b) => S[SRC.indexOf(b)], d = (f, a, b) => f(b).clone().sub(f(a)), out = {}, I = new THREE.Quaternion(), len = (a, b) => d(s, a, b).length() / d(h, a, b).length();
   const head = M4().makeTranslation(-seat.shift[0], -seat.shift[1], -seat.shift[2]), hip = (f) => f('thigh_l').clone().add(f('thigh_r')).multiplyScalar(0.5), h0 = hip(h), h1 = h('neck_01'), s0 = hip(s), s1 = h1.clone().applyMatrix4(head);
   if (!A.said) { A.said = 1; carry.log?.push([A.name, full, 'shoulder', s('upperarm_l').x.toFixed(3), h('upperarm_l').x.toFixed(3), 'hip', s('thigh_l').x.toFixed(3), h('thigh_l').x.toFixed(3), 'neck z', s1.z.toFixed(3), h1.z.toFixed(3), 'hipz', s0.z.toFixed(3), h0.z.toFixed(3), 'arm', len('upperarm_l', 'lowerarm_l').toFixed(2), len('lowerarm_l', 'hand_l').toFixed(2), 'leg', len('thigh_l', 'calf_l').toFixed(2), len('calf_l', 'foot_l').toFixed(2)].join(' ')); }
+  const man = W.sex === 'man', SX = man ? 0.94 : 0.95, SR = man ? 0.92 : 0.95; A.slim = [s('upperarm_l').x - (man ? 0.176 : 0.150), 0.012]; // the shoulders of the campus skeleton are too broad: see cwArms in crowd/gaze.js
   // the trunk goes over as one piece, so that clothes keep their shape: hips on hips, base of the neck where the head wants it
-  const kz = (s1.z - s0.z) / (h1.z - h0.z), sh = (s1.y - s0.y - (h1.y - h0.y)) / (h1.z - h0.z), trunk = M4().set(1, 0, 0, s0.x - h0.x, 0, 1, sh, s0.y - h0.y - sh * h0.z, 0, 0, kz, s0.z - kz * h0.z, 0, 0, 0, 1);
+  const kz = (s1.z - s0.z) / (h1.z - h0.z), sh = (s1.y - s0.y - (h1.y - h0.y)) / (h1.z - h0.z), trunk = M4().set(SX, 0, 0, s0.x - h0.x * SX, 0, SX, sh, s0.y - h0.y * SX - sh * h0.z, 0, 0, kz, s0.z - kz * h0.z, 0, 0, 0, 1);
   for (const b of ['Root', 'pelvis', 'spine_01', 'spine_02', 'spine_03']) out[b] = trunk; out.neck_01 = out.head = head;
   for (const e of ['_l', '_r']) { const sg = e === '_l' ? 1 : -1, [cl, ua, la, ha, th, ca, fo, ba] = ['clavicle', 'upperarm', 'lowerarm', 'hand', 'thigh', 'calf', 'foot', 'ball'].map((b) => b + e);
     { const o = s(ua).clone().sub(h(ua).clone().applyMatrix4(trunk)), x0 = h(cl).x, dx = h(ua).x - x0; out[cl] = M4().set(1 + o.x / dx, 0, 0, -x0 * o.x / dx, o.y / dx, 1, 0, -x0 * o.y / dx, o.z / dx, 0, 1, -x0 * o.z / dx, 0, 0, 0, 1).multiply(trunk); void sg; }
-    const u = turn(d(h, ua, la), d(s, ua, la)), l = turn(d(h, la, ha).applyQuaternion(u), d(s, la, ha)).multiply(u); out[ua] = about(h(ua), s(ua), u, d(h, ua, la), len(ua, la)); out[la] = about(h(la), s(la), l, d(h, la, ha), len(la, ha));
+    const u = turn(d(h, ua, la), d(s, ua, la)), l = turn(d(h, la, ha).applyQuaternion(u), d(s, la, ha)).multiply(u); out[ua] = about(h(ua), s(ua), u, d(h, ua, la), len(ua, la) / SR).multiply(shrink(h(ua), SR)); out[la] = about(h(la), s(la), l, d(h, la, ha), len(la, ha) / SR).multiply(shrink(h(la), SR));
     const F = (f) => frame(d(f, ha, 'middle_01' + e), d(f, 'pinky_01' + e, 'index_01' + e)), hq = new THREE.Quaternion().setFromRotationMatrix(F(s).multiply(F(h).transpose())); out[ha] = about(h(ha), s(ha), hq);
     for (const f of ['thumb', 'index', 'middle', 'ring', 'pinky']) { const [a, b, c] = ['_01', '_02', '_03'].map((k) => f + k + e), q = turn(d(h, a, b).applyQuaternion(hq), d(s, a, b)).multiply(hq), A1 = h(a).clone().applyMatrix4(out[ha]); out[a] = about(h(a), A1, q); out[b] = out[c] = about(h(b), h(b).clone().applyMatrix4(out[a]), q); }
     const t = turn(d(h, th, ca), d(s, th, ca)), k = turn(d(h, ca, fo).applyQuaternion(t), d(s, ca, fo)).multiply(t); out[th] = about(h(th), s(th), t, d(h, th, ca), len(th, ca)); out[ca] = about(h(ca), s(ca), k, d(h, ca, fo), len(ca, fo));
@@ -42,8 +45,10 @@ export function carry(W, full, rig, A, seat) {
   return rig.names.map((n) => out[n] || trunk);
 }
 // moves one piece of clothing (all four drapes) into the rest pose of the campus skeleton
-// the campus people have a long trunk and shorter legs: hems are drawn up a little, or every sweater becomes a tunic
-const mover = (F, hip) => { const E = F.map((m) => m.elements), m = new Float64Array(12); return Object.assign((p, pos, nrm) => { const N = p.n, up = p.kind === 4 && p.layer >= 1 ? (p.name === 'coat' ? 0.9 : 0.62) : 1; if (up < 1) for (let i = 0; i < N * 4; i++) { const d = pos[i * 3 + 1] - hip; if (d < 0 && Math.abs(pos[i * 3]) < 0.26) pos[i * 3 + 1] = hip + d * up; }
+// hems of tops end at the crotch at the latest: what hangs lower is drawn up over the whole length below the ribs
+const mover = (F, hip) => { const E = F.map((m) => m.elements), m = new Float64Array(12); return Object.assign((p, pos, nrm) => { const N = p.n;
+  if (p.kind === 4 && p.layer >= 1 && p.name !== 'skirt') { const arm = (i) => Math.abs(pos[i * 3]) > 0.27, top = hip + 0.28, low = hip - (p.name === 'coat' ? 0.30 : 0.055);
+    for (let k = 0; k < 4; k++) { const ys = []; for (let i = k * N; i < k * N + N; i++) if (!arm(i)) ys.push(pos[i * 3 + 1]); ys.sort((a, b) => a - b); const f = Math.min(1, (top - low) / (top - ys[(ys.length * 0.02) | 0])); if (f < 1) for (let i = k * N; i < k * N + N; i++) { const y = pos[i * 3 + 1]; if (y < top && !arm(i)) pos[i * 3 + 1] = top + (y - top) * f; } } }
   for (let i = 0; i < N; i++) { m.fill(0); let sum = 0; for (let k = 0; k < 4; k++) { const w = p.W[i * 4 + k], e = E[p.J[i * 4 + k]]; if (!w) continue; sum += w; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) m[r * 4 + c] += e[c * 4 + r] * w; } for (let k = 0; k < 12; k++) m[k] /= sum || 1;
     for (let k = 0; k < 4; k++) { const o = (k * N + i) * 3, x = pos[o], y = -pos[o + 2], z = pos[o + 1], a = nrm[o], b = -nrm[o + 2], c = nrm[o + 1]; for (let r = 0; r < 3; r++) pos[o + r] = m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3]; const u = m[0] * a + m[1] * b + m[2] * c, v = m[4] * a + m[5] * b + m[6] * c, w = m[8] * a + m[9] * b + m[10] * c, l = 1 / (Math.hypot(u, v, w) || 1); nrm[o] = u * l; nrm[o + 1] = v * l; nrm[o + 2] = w * l; } } }, { hip }); };
 // our bone numbers -> those of the campus skeleton
@@ -62,7 +67,7 @@ const swing = (a, at, row, rows, b, up) => { let c = 0, s = 0; for (let i = 0; i
 const RIG = {}; // joints of the plain builds
 async function rigOf(sex) { return (RIG[sex] ||= (async () => { let b = await (await fetch(new URL(`../../assets/people2/${sex}_rig.json`, import.meta.url))).json(); return b; })()); }
 
-export async function makeNear(kit, sunDir, { tile = 512 } = {}) {
+export async function makeNear(kit, sunDir, { tile = 512, all = false } = {}) {
   const S = { sun: sunDir.clone().normalize(), fab: loadFabrics(false) }, F = await faceData(), W = {};
   for (const s of ['man', 'woman']) { W[s] = await loadWardrobe(s, S, { tile }); W[s].rig = await rigOf(s); W[s].hand = W[s].rig.hand; W[s].ground = W[s].rig.ground || 0; calm(W[s]); }
   const cache = new Map(), rows = new Map(), W0 = kit.wardrobe, ph = new Map(); let next = 0;
@@ -76,11 +81,21 @@ export async function makeNear(kit, sunDir, { tile = 512 } = {}) {
     if (!top) return hat && !/_1[78]$|_04$|Delivery|Wood/.test(A.name) ? { ...base, only: 'hat' } : null;
     const q = rng(A.name.length * 977 + A.name.charCodeAt(A.name.length - 1) * 131 + (P.look & 1)), old = /Male_Adult_1[34]$/.test(A.name); return { ...base, build: old ? 'older' : ['', 'slim', '', 'slim', '', 'heavy'][(q() * 6) | 0], bottom: w ? ['jeans', 'slim', 'slim'][(q() * 3) | 0] : ['jeans', 'jeans', 'slim'][(q() * 3) | 0], top, outer, shoes: w ? [0, 1, 3, 2][(q() * 4) | 0] : [0, 1, 0, 4][(q() * 4) | 0] };
   }
-  const keyOf = (P) => { if (P.nk === undefined) { const o = !heads(P.av) || P.role === 'child' || P.role === 'guard' ? null : wears(P); P.wearing = o; P.nk = !o ? null : [P.av.name, o.only || o.build, o.bottom, o.top, o.outer, o.shoes, o.hat].join(); } return P.nk; };
+  // stage only: the whole wardrobe, shirts and coats too
+  function whole(P) {
+    const A = P.av, r = rng(P.look * 31 + 7), t = (i, c) => W0.data[(P.look * 8 + i) * 4 + c], fab = t(1, 3) >> 4, pat = t(6, 3) >> 4, acc = t(7, 3), w = A.sex === 'f', any = (l) => l[(r() * l.length) | 0];
+    let top = any(['sweater', 'hoodie', 'flannel', 'qzip']), outer = '';
+    if (pat === 7) outer = 'puffer'; else if (pat === 8) { outer = 'vest'; top = any(['flannel', 'sweater']); } else if (pat === 9) top = 'qzip'; else if (pat === 6) { outer = 'bomber'; top = any(['hoodie', 'tee']); } else if (pat === 2) { outer = 'jersey'; top = any(['hoodie', 'tee']); } else if (fab === 1) outer = 'fleece'; else if (fab === 2) top = 'sweater';
+    else if (fab === 0) top = acc & 8 ? 'hoodie' : any(['hoodie', 'sweater']); else if (fab === 7) { if (pat === 1) top = 'flannel'; else outer = 'coat'; } else if (fab === 5) outer = any(['bomber', 'puffer']); else if (fab === 6) outer = 'bomber'; else if (fab === 3 || fab === 8) { outer = 'overshirt'; top = any(['tee', 'hoodie']); } else top = 'flannel';
+    if (outer === 'coat' || outer === 'puffer' || outer === 'fleece') top = any(['sweater', 'qzip', 'flannel']);
+    const q = rng(A.name.length * 977 + A.name.charCodeAt(A.name.length - 1) * 131 + (P.look & 1)), old = /Male_Adult_1[34]$/.test(A.name); return { sex: w ? 'woman' : 'man', build: old ? 'older' : ['', 'slim', 'heavy', ''][(q() * 4) | 0], bottom: w ? ['jeans', 'slim', 'slim'][(q() * 3) | 0] : ['jeans', 'jeans', 'slim'][(q() * 3) | 0], skirt: '', top, outer, shoes: w ? [0, 1, 3, 2][(q() * 4) | 0] : [0, 1, 0, 4][(q() * 4) | 0], hat: P.hat === 1 ? 'cap' : P.hat === 2 ? 'beanie' : '', scarf: '', bag: '', seed: P.look };
+  }
+  const keyOf = (P) => { if (P.nk === undefined) { const o = !heads(P.av) || P.role === 'child' || P.role === 'guard' ? null : (all ? whole : wears)(P); P.wearing = o; P.nk = !o ? null : [P.av.name, o.only || o.build, o.bottom, o.top, o.outer, o.shoes, o.hat].join(); } return P.nk; };
   function make(P, lod) {
     const A = P.av, o = P.wearing, w = W[o.sex], full = o.build ? `${o.sex}_${o.build}` : o.sex, C = (A.carry ||= {}), X = person(w, { ...o, style: undefined, face: 0 }, kit, F, A.name, w.hand, { lod, campus: (H) => (C[full] ||= mover(carry(w, full, w.rig, A, H), w.rig.head[w.rig.names.indexOf('thigh_l')][2] * w.H.anim[full].eye[1] / w.H.anim[w.sex].eye[1])) }); if (!X.tris) return null; renumber(X.g, w.H.names);
-    X.u.tAnim = { value: A.anim.tex }; X.u.uT = kit.uT; X.u.uSkC = A.u.uSkC; X.u.uCut = kit.uCut; const p = w.H.walkw, wk = Array.from({ length: 8 }, (_, i) => V(...p[i % p.length])); X.u.uWalkW = { value: wk };
+    X.u.tAnim = { value: A.anim.tex }; X.u.uT = kit.uT; X.u.uArm = { value: new THREE.Vector2(...A.slim || [0, 0]) }; X.u.uSkC = A.u.uSkC; X.u.uCut = kit.uCut; const p = w.H.walkw, wk = Array.from({ length: 8 }, (_, i) => V(...p[i % p.length])); X.u.uWalkW = { value: wk };
     if (o.only) { if (o.hat === 'cap') { const h = X.seat, S = X.S; X.u.uCap = { value: new THREE.Vector4(h.shift[0], S.at(0, 1.57, 0.0060)[2] + h.shift[2], -(S.C[1] + h.shift[1]), 0) }; } return { only: true, g: X.g, mat: personMaterial(X.u, WARD, true), depth: personDepth(X.u, true), tris: X.tris }; }
+    if (carry.log && !lod) carry.sizes.push(carry.measure(X, A, F[A.name], joints(A), SRC));
     return { g: X.g, mat: personMaterial(X.u, WARD, true), depth: personDepth(X.u, true), head: X.head, tris: X.tris + X.head.tris };
   }
   // a row of the palette for this person: the outfit's own row, its main colours those of the distant figure, and the colour of the hands

@@ -61,7 +61,7 @@ export function person(W, o, kit, faces, name, hand, { lod = 0, campus = false }
   const A = kit.avatars[name], F = faces[name]; const big = o.hat && skullOf(A, name, F).top > 0.125; if (big) o = { ...o, hat: '' }; // no hat sits on hair this high
   const full = o.build ? `${W.sex}_${o.build}` : W.sex, H = headSeat(W, full, name, F, hand), S = skullOf(A, name, F), extra = [], hatted = !!o.hat, own = !(o.style >= 0) || o.hat && o.style === 3, look = o.face ? kit.gen?.look(o.face) : null; // a generated face brings its own skin and hair colours
   if (hatted) extra.push(...hat(W, o.hat, H, S, o.seed % 5)); if (!own && W.styles) extra.push(hair(W, W.styles[o.style], H, S, hatted)); if (o.beard && !look?.beard) extra.push(beard(W, A, H, S, o.beard, rng(o.seed)));
-  if (o.only) return Object.assign(dress(W, o, { lod, extra, loose: campus(H) }), { seat: H, S, F }); const P = dress(W, o, { lod, extra, loose: typeof campus === 'function' ? campus(H) : campus }), c = o.dye || look?.hair || F.hair; palette.image.data.set([c[0], c[1], c[2], 0], P.row * 64); if (o.hat === 'cap') { const m = [H.shift[0], S.C[2] + H.shift[2], -(S.C[1] + H.shift[1])]; P.u.uCap = { value: new THREE.Vector4(m[0], S.at(0, 1.57, 0.0185)[2] + H.shift[2], m[2], 0) }; P.mat = personMaterial(P.u, WARD); }
+  if (o.only) return Object.assign(dress(W, o, { lod, extra, loose: campus(H) }), { seat: H, S, F }); const P = dress(W, o, { lod, extra, loose: typeof campus === 'function' ? campus(H) : campus }), c = o.dye || look?.hair || F.hair; palette.image.data.set([c[0], c[1], c[2], 0], P.row * 64); if (o.hat === 'cap') { const m = [H.shift[0], S.C[2] + H.shift[2], -(S.C[1] + H.shift[1])]; P.u.uCap = { value: new THREE.Vector4(m[0], S.at(0, 1.57, 0.0060)[2] + H.shift[2], m[2], 0) }; P.mat = personMaterial(P.u, WARD); }
   P.H.head = H; P.face = o.face || 0; P.look = look; P.head = makeHead(A, P, hatted, null, !own, !!campus); return P;
 }
 export function colours(o) { const r = rows++ % PALROWS; paint(o, palette.image.data, r * 64); palette.needsUpdate = true; return r; }
@@ -71,6 +71,7 @@ function under(W, g, ups, most) {
   const B = 24, out = new Uint8Array(g.N), arm = W.H.names.map((b) => /^(clavicle|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(b)), sec = (x, z) => ((Math.atan2(z, x) / (Math.PI * 2) + 1) * B) % B | 0;
   for (const h of ups) { if (h.p.kind !== 4 || h.p.layer < 1 && h.p.name !== 'skirt') continue; const hem = new Float32Array(B).fill(9), q = h.at || h.pos; for (let i = 0; i < h.N; i++) if (!arm[h.p.J[i * 4]]) { const s = sec(q[i * 3], q[i * 3 + 2]); if (q[i * 3 + 1] < hem[s]) hem[s] = q[i * 3 + 1]; }
     for (let i = 0; i < g.N; i++) { if (arm[g.p.J[i * 4]]) continue; const at = g.at || g.pos, up = at[i * 3 + 1] - hem[sec(at[i * 3], at[i * 3 + 2])]; if (up > 0.004 && up < 0.4) out[i] = Math.max(out[i], most * Math.min(1, (up - 0.004) / 0.012) * Math.min(1, (0.4 - up) / 0.1)); } }
+  if (g.p.kind === 0 && ups.length) for (let i = 0; i < g.N; i++) if (!arm[g.p.J[i * 4]] && (g.at || g.pos)[i * 3 + 1] > 0.75) out[i] = Math.max(out[i], 45); // the chest never comes through a shirt front
   return out;
 }
 function tuck(g, order, h, gi, more = 0, most = 1) {

@@ -53,6 +53,9 @@ export const VERT_HEAD = `
     #else
       cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
     #endif
+    #ifdef CW_SLIM
+      cwM = cwArms(cwM, iA.x + f0);
+    #endif
     if (iC.x != 0.0 || iC.y != 0.0 || iC.z != 0.0) cwM = cwLook(cwM, iA.x + f0);
     cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
   }

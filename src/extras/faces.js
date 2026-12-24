@@ -26,15 +26,7 @@ const VERT = `
   float fSeed() { return fract(iB.w * 977.31 + 0.37); }
   // where the attention goes, one spell after another: companion, the way ahead, something at the side, the phone. The head takes part of the way, the eyes lead and take the rest
   vec2 fLook(float k, float s, float at) { float r = fH(k + s * 13.0), q = fH(k * 1.7 + s * 5.0) - 0.5; if (at > 13.5) return r < 0.8 ? vec2(q * 0.1, -0.24) : vec2(q * 0.9, 0.0); if (at > 0.5 && r < 0.6) return vec2((at - 7.0) * 0.2, -0.03); return r < 0.82 ? vec2(q * 0.3, -0.09) : vec2(q * 1.7, 0.02); }
-  void fSpell(float s, out vec2 head, out vec2 eyes) { float at = floor(iLook.w / 16.0 + 0.01), per = 3.2 + 3.6 * s, ts = uT / per + s * 41.0, k = floor(ts), f = fract(ts) * per; vec2 a = fLook(k - 1.0, s, at), b = fLook(k, s, at), m = at > 13.5 ? vec2(0.62, 0.0) : vec2(0.62, 0.55); head = clamp(mix(a, b, smoothstep(0.08, 0.75, f)) * m, vec2(-0.72, -0.3), vec2(0.72, 0.3)); eyes = mix(a, b, smoothstep(0.0, 0.10, f)) - head; }
-  mat4 fTurn() { // turns with the weights of the head bone, the neck follows a little
-    #ifdef CW_FAR
-      return mat4(1.0);
-    #else
-    float w = dot(aW, 1.0 - step(0.5, abs(aJ - 5.0))) + 0.4 * dot(aW, 1.0 - step(0.5, abs(aJ - 4.0))); if (w < 0.004) return mat4(1.0);
-    float s = fSeed(), c = cos((s - 0.5) * 0.10 * w), o = sin((s - 0.5) * 0.10 * w); vec2 h, e; fSpell(s, h, e); mat3 R = fRz(h.x * w) * fRx(-h.y * w) * mat3(c, 0.0, -o, 0.0, 1.0, 0.0, o, 0.0, c); vec3 v = vec3(0.0, uEye.y + 0.09, uEye.z - 0.11); return mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(v - R * v, 1.0));
-    #endif
-  }
+  void fSpell(float s, out vec2 head, out vec2 eyes) { float at = floor(iLook.w / 16.0 + 0.01), per = 3.2 + 3.6 * s, ts = uT / per + s * 41.0, k = floor(ts), f = fract(ts) * per; vec2 a = fLook(k - 1.0, s, at), b = fLook(k, s, at); head = vec2(0.0); eyes = mix(a, b, smoothstep(0.0, 0.10, f)) * 0.4 + cwRest; } // the head itself turns in one place only, crowd/gaze.js
   void cwFace(inout vec3 p, inout vec3 n) {
     vFace = vec3(0.0, 0.0, 1.0); fgShape(p, n);
     #ifndef CW_FAR
@@ -154,13 +146,13 @@ const LIGHTS = `
 
 // the shadow of a head has to have the same shape and turn as the head, or the face shades itself in the wrong places
 export function faceDepth(m, u) {
-  const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { was(sh, r); Object.assign(sh.uniforms, u); let v = sh.vertexShader; v = rep(v, 'vec3 cwPos(vec3 p) {', GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {'); sh.vertexShader = rep(v, 'cwSkin(); vec3 transformed = cwPos(position);', 'cwSkin(); cwM = cwM * fTurn(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 transformed = cwPos(fP);'); };
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { was(sh, r); Object.assign(sh.uniforms, u); let v = sh.vertexShader; v = rep(v, 'vec3 cwPos(vec3 p) {', GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {'); sh.vertexShader = rep(v, 'cwSkin(); vec3 transformed = cwPos(position);', 'cwSkin(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 transformed = cwPos(fP);'); };
   m.customProgramCacheKey = () => key + 'face'; return m;
 }
 export function crowdPatch(sh, u, lite) {
   Object.assign(sh.uniforms, u); let v = sh.vertexShader, f = sh.fragmentShader;
   v = rep(v, 'vec3 cwPos(vec3 p) {', (lite ? '#define FACE_LITE\n' : '') + GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {');
-  v = rep(v, 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;', 'cwSkin(); cwM = cwM * fTurn(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 objectNormal = mat3(cwM) * fNn;');
+  v = rep(v, 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;', 'cwSkin(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 objectNormal = mat3(cwM) * fNn;');
   v = rep(v, 'vec3 transformed = cwPos(position);', 'vec3 transformed = cwPos(fP);'); v = rep(v, 'float(cwOff), 0.0);', 'float(cwOff), fSeed());');
   v = rep(v, '#include <project_vertex>', `#include <project_vertex>
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined(CW_FAR) && !defined(FACE_LITE)

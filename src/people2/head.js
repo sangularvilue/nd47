@@ -22,7 +22,7 @@ export function makeHead(A, P, hat, talk = null, bare = false, campus = false) {
   const T = P.u.tAnim.value; let tA = campus ? A.u.tAnim.value : T.headRows; if (!tA) { const rows = T.image.height, B = 30, out = new Float32Array(rows * B * 12), a = T.image.data, w = T.image.width * 4, fit = new THREE.Matrix4().set(s, 0, 0, tx, 0, 0, s, tz, 0, -s, 0, -ty, 0, 0, 0, 1), M = new THREE.Matrix4();
   for (let y = 0; y < rows; y++) for (let b = 0; b < B; b++) { const o = y * w + H.bones[b === 5 ? 2 : b === 4 ? 1 : 0] * 12, q = (y * B + b) * 12; M.set(...a.subarray(o, o + 12), 0, 0, 0, 1).multiply(fit); const e = M.elements; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) out[q + i * 4 + j] = e[j * 4 + i]; }
   tA = T.headRows = new THREE.DataTexture(out, B * 3, rows, THREE.RGBAFormat, THREE.FloatType); tA.needsUpdate = true; }
-  const u = { ...A.u, tAnim: { value: tA }, uSunIn: A.face.uSunW }, m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide;
+  const u = { ...A.u, uArm: { value: new THREE.Vector2(...(A.slim || [0, 0])) }, tAnim: { value: tA }, uSunIn: A.face.uSunW }, m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide;
   patch(m, 'crowd0', (sh) => peopleShader(sh, u)); patch(m, 'faces', (sh) => crowdPatch(sh, campus ? A.face : { ...A.face, uTalk: { value: new THREE.Vector4(...(talk || [-9, -9, -9]), 0) } }, false));
   // soft shade where the neck goes into the collar and under the edge of a hat (the bodies carry the same thing baked)
   const uN = { value: new THREE.Vector4(H.collar[0], H.collar[1], hat ? H.rim[0] : 9, H.rim[1]) }, uE = { value: H.eyeY };
@@ -31,7 +31,8 @@ export function makeHead(A, P, hat, talk = null, bare = false, campus = false) {
   // hands take the colour of the face
   const skin = P.look?.skin ? new THREE.Vector3(...(P.look.skin.toArray?.() ?? P.look.skin)) : A.face.uSkin.value;
   P.u.uHand.value.set(...skin.toArray().map((v, i) => v / H.hand[i])); P.u.uSkinG.value = skin.y; P.u.uRed.value = Math.pow(Math.min(1, 2 * skin.y / skin.x), 0.8);
-  return { g, gFar, mat: m, depth: faceDepth(depthMaterial(u, false), A.face), tris: ix.length / 3 };
+  const dm = faceDepth(depthMaterial(u, false), A.face); if (campus) for (const q of [m, dm]) q.defines = { ...q.defines, CW_SLIM: 1 };
+  return { g, gFar, mat: m, depth: dm, tris: ix.length / 3 };
 }
 // hair above the rim goes inside the skull; a pony tail slides down to come out below the rim
 function tuck(pos, c, r, rim, tail) {
