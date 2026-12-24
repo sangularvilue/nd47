@@ -40,7 +40,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   // target; occlusion goes A→B; the plain copy brings the picture back to A; haze reads A + depth and writes B.
   let volume = null, lens = null;
   if (env.csm && !Q.has('norays')) {
-    volume = new SunVolumePass(camera, env.csm, sunDir, { groundY: env.groundY || 0, ...(lite || quality === 'low' ? { steps: 10, scale: 0.25, reach: 160 } : quality === 'high' ? { steps: 16, scale: 0.34 } : { steps: 26, scale: 0.5 }) });
+    volume = new SunVolumePass(camera, env.csm, sunDir, { groundY: env.groundY || 0, ...(lite || quality === 'low' ? { steps: 10, scale: 0.25, reach: 160 } : quality === 'high' ? { steps: 16, scale: 0.34 } : env.film ? { steps: 40, scale: 0.6, reach: 300 } : { steps: 26, scale: 0.5 }) });
     composer.addPass(volume);
   }
   let ao = null, copy = null;
