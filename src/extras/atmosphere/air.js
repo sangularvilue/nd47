@@ -60,13 +60,13 @@ export function buildMotes(ctx, U, count) {
       vec3 dir = normalize(p - cameraPosition); float mu = dot(dir, uSun), ph = 0.03 + 1.25 * pow(max(mu, 0.0), 10.0) + 0.5 * pow(max(mu, 0.0), 60.0);
       vec4 mvPosition = viewMatrix * vec4(p, 1.0); float z = max(0.05, -mvPosition.z), px = projectionMatrix[1][1] * uPx * 0.5 / z;
       float d = max(mm, 1.3 / px);
-      gain *= ph * min(1.0, (mm * mm * 2.4) / (d * d) + 0.02) * smoothstep(0.9, 2.2, z) * uNear;
+      gain *= ph * min(1.0, (mm * mm * 2.0) / (d * d)) * smoothstep(0.9, 2.2, z) * uNear;
       if (gain > 0.004) gain *= sunAt(p); vA = gain; vC = gnat > 0.5 ? vec3(1.0, 0.78, 0.45) : mix(vec3(1.0, 0.8, 0.52), vec3(1.0, 0.92, 0.78), aS.z); vU = uv * 2.0 - 1.0;
       mvPosition.xy += position.xy * d * 1.6 * step(0.004, gain); ${END}`, `
     varying vec2 vU; varying vec3 vC; varying float vA;
     void main() {
       #include <logdepthbuf_fragment>
-      float r = length(vU), d = exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)); gl_FragColor = vec4(vC * 4.0 * vA * d, 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9 });
+      float r = length(vU), d = exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)); gl_FragColor = vec4(vC * 2.6 * vA * d, 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9 });
 }
 
 // Gossamer: threads of spider silk sailing past, seen only where a stretch of thread catches the sun
