@@ -1,10 +1,11 @@
 // What people brought to the rock: racks of votive candles, the iron fence and its kneeler, the altar, lectern and bench, and the two white statues.
 import * as THREE from 'three';
+import { cast } from './court.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry } from '../geo.js';
 import { robedFigure, surface } from '../figures.js';
-import { DAIS, lerp, ss, frame } from './plan.js';
+import { DAIS, RACKS, lerp, ss, frame } from './plan.js';
 
 const flat = (l) => mergeGeometries(l.map((q) => { const g = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; }));
 const B = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), C = (r, h, x, y, z, n = 6, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n).translate(x, y, z);
@@ -17,10 +18,10 @@ export function buildCandles(g, lite) {
     for (const s of [-1, 0, 1]) { add(B(0.032, y0, 0.032, s * (w / 2 - 0.02), y0 / 2, 0.03)); add(B(0.032, y0 + (rows - 1) * dy, 0.032, s * (w / 2 - 0.02), (y0 + (rows - 1) * dy) / 2, -deep)); add(new THREE.BoxGeometry(0.03, Math.hypot((rows - 1) * dy, deep), 0.03).rotateX(-Math.atan2(dz, dy)).translate(s * (w / 2 - 0.02), y0 + deep * dy / dz / 2 - 0.03, -deep / 2)); }
     solids.push([[-w / 2, 0.12], [w / 2, 0.12], [w / 2, -deep - 0.1], [-w / 2, -deep - 0.1]].map(([x, z]) => { V.set(x, 0, z).applyMatrix4(M); return [V.x, V.z]; })); };
   // four stands side by side across the cave, the outer ones turned in a little; a lower one in front; one more outside on the left
-  rack(-2.3, -0.75, 0.2, 1.42, 9); rack(-0.78, -0.95, 0.05, 1.5, 9); rack(0.78, -0.95, -0.05, 1.5, 9); rack(2.26, -0.75, -0.2, 1.42, 9); rack(-6.35, 1.0, 0.1, 1.4, 5, 0.55);
+  for (const r of RACKS) rack(...r);
   const lathe = (r, n) => new THREE.LatheGeometry(r.map(([a, b]) => new THREE.Vector2(a, b)), n), seg = lite ? 6 : 8, N = cands.length;
-  const glassI = new THREE.InstancedMesh(lathe([[0.03, 0.002], [0.037, 0.012], [0.04, 0.088]], seg), new THREE.MeshStandardMaterial({ color: 0xaebcbc, roughness: 0.12, transparent: true, opacity: 0.2, emissive: 0xff7a28, emissiveIntensity: 0.55, envMapIntensity: 0.6, side: THREE.DoubleSide, depthWrite: false }), N);
-  const waxI = new THREE.InstancedMesh(lathe([[0.031, 0.004], [0.034, 0.05], [0, 0.047]], seg), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.55 }), N), flameI = new THREE.InstancedMesh(lathe([[0, 0], [0.0105, 0.013], [0.008, 0.03], [0, 0.052]], 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 4.6, 1.5) }), N);
+  const glassI = new THREE.InstancedMesh(lathe([[0.033, 0.003], [0.04, 0.088]], seg), new THREE.MeshStandardMaterial({ color: 0xaebcbc, roughness: 0.12, transparent: true, opacity: 0.2, emissive: 0xff7a28, emissiveIntensity: 0.55, envMapIntensity: 0.6, side: THREE.DoubleSide, depthWrite: false }), N);
+  const waxI = new THREE.InstancedMesh(lathe([[0.031, 0.004], [0.034, 0.05], [0, 0.047]], seg), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.55 }), N), flameI = new THREE.InstancedMesh(lathe([[0, 0], [0.0105, 0.013], [0.008, 0.03], [0, 0.052]], 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 4.6, 1.5) }), N);
   // wax lit from within: brightest at the top, under the flame
   waxI.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWax;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWax = position.y / 0.05;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWax;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * vec3(1.0, 0.33, 0.07) * mix(0.6, 3.2, vWax * vWax) * step(0.8, vColor.r);'); };
   const lit = new Uint8Array(N), wax = new Float32Array(N), m = new THREE.Matrix4(), c = new THREE.Color(), LIT = [0.97, 0.86, 0.7];
@@ -57,7 +58,7 @@ export function buildFence(g, iron) {
 // ---------- altar, lectern, bench ----------
 export const ALTAR = { x: 7.3, z: 2.35 }, LECTERN = { x: 5.6, z: 1.15, y: 0.62 }, BENCH = { x: 9.05, z: 0.85 };
 export function buildAltar(g, tex, iron) {
-  const Q = DAIS, red = new THREE.MeshStandardMaterial({ ...tex('granite', 1.6), color: 0x7a4f49, roughness: 0.42, normalScale: new THREE.Vector2(0.12, 0.12) }), dark = new THREE.MeshStandardMaterial({ ...tex('granite', 1), color: 0x7a7067, roughness: 1, normalScale: new THREE.Vector2(0.5, 0.5) }), rough = new THREE.MeshStandardMaterial({ ...tex('granite', 1.2), color: 0xa08c86, roughness: 0.9 }), pale = new THREE.MeshStandardMaterial({ color: 0x9b918c, roughness: 0.6 });
+  const Q = DAIS, red = new THREE.MeshStandardMaterial({ ...tex('granite', 1.6), color: 0x7a4f49, roughness: 0.42, normalScale: new THREE.Vector2(0.02, 0.02) }), dark = cast(new THREE.MeshStandardMaterial({ color: 0x5f5951, roughness: 0.9 })), rough = new THREE.MeshStandardMaterial({ ...tex('granite', 1.2), color: 0xa08c86, roughness: 0.9 }), pale = new THREE.MeshStandardMaterial({ color: 0x9b918c, roughness: 0.6 });
   const steps = [], top = Q.n * Q.rise; for (let i = 0; i < Q.n; i++) { const a = Q.a - i * Q.tread, b = Q.b - i * Q.tread, s = new THREE.Shape(), n = 40; s.moveTo(-a, -Q.back + Q.z); for (let k = 0; k <= n; k++) { const t = Math.PI - k / n * Math.PI, c = Math.cos(t), v = Math.sin(t); s.lineTo(Math.sign(c) * Math.abs(c) ** (2 / 2.6) * a, -(v ** (2 / 2.6)) * b); } s.lineTo(a, -Q.back + Q.z); s.closePath(); const e = new THREE.ExtrudeGeometry(s, { depth: Q.rise - 0.012 + (i ? 0 : 0.25), bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }); e.rotateX(-Math.PI / 2).translate(Q.x, i * Q.rise - (i ? 0 : 0.25), Q.z); steps.push(e); }
   const put = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; }; put(flat(steps), dark);
   const { x, z } = ALTAR; put(flat([new RoundedBoxGeometry(1.14, 0.98, 0.62, 2, 0.012).translate(x, top + 0.49, z)]), red); put(new RoundedBoxGeometry(1.24, 0.07, 0.72, 2, 0.01).translate(x, top + 0.035, z), red);
@@ -75,11 +76,11 @@ export function buildAltar(g, tex, iron) {
 export function buildStatues(g) {
   const white = new THREE.MeshStandardMaterial({ color: 0xd9d8d3, roughness: 0.5, side: THREE.DoubleSide }), blue = new THREE.MeshStandardMaterial({ color: 0x5b9bd0, roughness: 0.55, side: THREE.DoubleSide }), shade = (o) => o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
   { // Our Lady of Lourdes: white, hands joined, a blue sash with two long ends
-    const mary = robedFigure(white, { height: 1.62, arms: 'pray' }), k = 1.62 / 1.72, belt = new THREE.Mesh(new THREE.CylinderGeometry(0.186 * k, 0.192 * k, 0.075 * k, 36, 1, true).scale(1, 1, 0.86), blue); belt.position.y = 1.0 * k; mary.add(belt);
+    const mary = robedFigure(white, { height: 1.62, arms: 'pray', q: 0.64 }), k = 1.62 / 1.72, belt = new THREE.Mesh(new THREE.CylinderGeometry(0.186 * k, 0.192 * k, 0.075 * k, 36, 1, true).scale(1, 1, 0.86), blue); belt.position.y = 1.0 * k; mary.add(belt);
     for (const [x, len, w] of [[-0.035, 0.74, 0.085], [0.045, 0.64, 0.075]]) { const pg = new THREE.PlaneGeometry(w * k, len * k, 2, 14), q = pg.attributes.position; for (let i = 0; i < q.count; i++) { const t = 0.5 - q.getY(i) / (len * k); q.setZ(i, (0.188 + 0.07 * t + 0.05 * t * t + 0.006 * Math.sin(t * 9)) * k); q.setX(i, q.getX(i) * (0.8 + 0.5 * t) + x * k * (1 + t)); } pg.computeVertexNormals(); const rb = new THREE.Mesh(pg, blue); rb.position.y = (1.0 - len / 2) * k; mary.add(rb); }
     mary.scale.set(0.82, 1, 0.88); const F = frame(4.45, 4.1).p; mary.position.set(4.5, 4.04, F[2] - 0.12); mary.rotation.y = -0.12; shade(mary); g.add(mary); }
   { // Bernadette on her knees in the enclosure, looking up at the niche: an upright body on a skirt that spreads behind her
-    const b = new THREE.Group(), f = robedFigure(white, { height: 1.55, arms: 'pray' }); f.position.y = -0.5; f.scale.set(0.94, 1, 0.94); b.add(f);
+    const b = new THREE.Group(), f = robedFigure(white, { height: 1.55, arms: 'pray', q: 0.64 }); f.position.y = -0.5; f.scale.set(0.94, 1, 0.94); b.add(f);
     const sk = surface(64, 18, (u, v) => { const a = u * 6.28318, y = 0.62 * v, r = 1 - v, fold = 1 + (0.05 * Math.sin(a * 9 + v * 3) + 0.035 * Math.sin(a * 15 + 1)) * r, back = Math.max(0, -Math.sin(a)), w = lerp(0.17, 0.3, r ** 0.8), l = lerp(0.145, 0.25 + 0.42 * back ** 1.5, r ** 0.9); return [Math.cos(a) * w * fold, y, Math.sin(a) * l * fold - 0.02]; });
     b.add(new THREE.Mesh(sk, white)); const F = new THREE.Vector2(4.45 + 0.4, 0 - 2.55); b.rotation.y = Math.atan2(F.x, F.y); b.position.set(-0.4, 0.07, 2.55); b.scale.setScalar(0.95); const pl = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.09, 1.12, 2, 0.015).translate(0, -0.03, -0.2), new THREE.MeshStandardMaterial({ color: 0x8c8980, roughness: 0.9 })); b.add(pl); shade(b); g.add(b); }
   { const F = frame(5.28, 4.0), p = new THREE.Mesh(new RoundedBoxGeometry(0.27, 0.46, 0.035, 2, 0.008), new THREE.MeshStandardMaterial({ color: 0xc9c8c0, roughness: 0.55 })); p.position.set(F.p[0], F.p[1], F.p[2] + 0.36); p.castShadow = p.receiveShadow = true; g.add(p); } void ss;

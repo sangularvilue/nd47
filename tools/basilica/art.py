@@ -57,7 +57,7 @@ rb = rd('B75')[200:2980, 240:420]; put(glass, 'bo', cv2.rotate(transmitted(rb, 1
 put(glass, 'sk', transmitted(rd('b_DT12118cropped4')[165:330, 60:270], 1.0, 0.9, 1.3), 1028, 1942, 320, 104, N, N)
 
 # paintings: alpha only matters for the angels
-PW, PH = 2048, 1536; paint = np.zeros((PH, PW, 3), np.uint8); al = np.full((PH, PW), 255, np.uint8)
+PW, PH = 2048, 870; paint = np.zeros((PH, PW, 3), np.uint8); al = np.full((PH, PW), 255, np.uint8)
 for i, n in enumerate(['ang_g', 'ang_h']):
     im = rd(n)[170:2680, 190:3640]; w, h = 560, 407; im = fit(im, w, h)
     m = np.full((h, w), cv2.GC_PR_BGD, np.uint8); d = im[..., 2].astype(int) - im[..., 0]; bright = im.max(2)
@@ -68,8 +68,8 @@ for i, n in enumerate(['ang_g', 'ang_h']):
     for j in range(1, cnt):
         if st[j, 4] > 400: keep[lab == j] = 1
     a = cv2.GaussianBlur(cv2.morphologyEx(keep, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)).astype(np.float32), (0, 0), 1.6)
-    put(paint, f'ang{i}', im, i * 562, 0, w, h, PW, PH); al[0:h, i * 562:i * 562 + w] = (np.clip(a * 1.25 - 0.1, 0, 1) * 255).astype(np.uint8)
-x = 1126
+    x = i * 372; put(paint, f'ang{i}', im, x, 0, 370, 269, PW, PH); al[0:269, x:x + 370] = fit((np.clip(a * 1.25 - 0.1, 0, 1) * 255).astype(np.uint8), 370, 269); al[269:407, x:x + 370] = 0
+x = 744
 def crop(n, y0, y1, x0, x1):
     im = rd(n); h, w = im.shape[:2]; return im[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
 for nm, c, w in [('dominic', ('w_dominic', .03, .97, .04, .96), 226), ('george', ('w_george', .01, .99, .02, .98), 226), ('anthony', ('w_anthony', .04, .99, .03, .97), 226), ('paul', ('w_paul', .02, .97, .07, .93), 232)]:
@@ -77,28 +77,30 @@ for nm, c, w in [('dominic', ('w_dominic', .03, .97, .04, .96), 226), ('george',
 x = 0
 for nm, c, w in [('p1', ('p_1', .01, .99, .01, .99), 330), ('p2', ('p_2', .05, .95, .06, .94), 340), ('p3', ('p_3', .01, .99, .01, .99), 340), ('p4', ('p_4', .01, .99, .01, .99), 310), ('p5', ('p_5', .01, .99, .01, .99), 330)]:
     put(paint, nm, crop(*c), x, 410, w, 460, PW, PH); x += w + 2
-im = rd('p_7'); im[im.max(2) < 14] = (60, 120, 170); put(paint, 'mad', im, x, 410, PW - x - 2, 580, PW, PH)
+im = rd('p_7'); im[im.max(2) < 14] = (60, 120, 170); put(paint, 'mad', im, 1662, 0, 386, 580, PW, PH)
 # the painted vaults and the big dark altarpiece, in one light, dry fresco key: warm ochre, grey, dull gold
 def fresco(im, w, h, gamma, sat, lift, tint):
     f = np.power(fit(im, w, h).astype(np.float32) / 255, gamma); l = (f @ np.array([0.11, 0.59, 0.30], np.float32))[..., None]
     return (np.clip((l + (f - l) * sat) * np.array(tint, np.float32) + lift, 0, 1) * 255).astype(np.uint8)
-x = 0
+vaults = {}
 for nm, c, w, k in [('glory', ('maul', .03, .75, .04, .96), 366, (0.8, 0.8, 0.04, (0.86, 1.0, 1.1))),
                     ('trinity', ('rubens', .03, .97, .03, .97), 420, (0.85, 0.85, 0.03, (0.95, 1.0, 1.02))), ('vision', ('mengs', .15, .82, .185, .81), 420, (1.5, 0.75, 0.0, (0.75, 0.82, 0.8)))]:
-    put(paint, nm, fresco(crop(*c), w, 510, *k), x, 1024, w, 510, PW, PH); x += w + 4
-# the second sheet: the half dome of the sanctuary, the rear chapel's ceiling, and cut-outs on clouds for the vaults
+    vaults[nm] = fresco(crop(*c), w, 510, *k)
+# the second sheet: the half dome of the sanctuary, the rear chapel's ceiling, the wall and vault scenes, and cut-outs on clouds. Packed close: the two sheets,
+# the glass and the light bake stay under 60 MB once decoded
 import heaven
-SC = 2048; scene = np.zeros((SC, SC, 3), np.uint8); sa = np.full((SC, SC), 255, np.uint8); lib = heaven.library(rd)
+SC, SH = 2048, 1984; scene = np.zeros((SH, SC, 3), np.uint8); sa = np.full((SH, SC), 255, np.uint8); lib = heaven.library(rd)
 def sharpen(im, k=0.55): return np.clip(im + (im.astype(np.float32) - cv2.GaussianBlur(im, (0, 0), 1.4).astype(np.float32)) * k, 0, 255).astype(np.uint8)
-put(scene, 'crown', sharpen(fresco(crop('carracci', .075, .72, .06, .965), 1536, 955, 0.66, 0.9, 0.05, (0.92, 1.0, 1.06))), 0, 0, 1536, 955, SC, SC)
-put(scene, 'heaven', sharpen(heaven.ceiling(rd, lib, 1024), 0.4), 0, 1000, 1024, 1024, SC, SC)
+put(scene, 'crown', sharpen(fresco(crop('carracci', .075, .72, .06, .965), 1536, 955, 0.66, 0.9, 0.05, (0.92, 1.0, 1.06))), 0, 0, 1536, 955, SC, SH)
+put(scene, 'heaven', sharpen(heaven.ceiling(rd, lib, 1024), 0.4), 0, 959, 1024, 1024, SC, SH)
+for nm, x, y, w in (('trinity', 1541, 0, 336), ('vision', 1541, 412, 336), ('glory', 1755, 959, 293)): put(scene, nm, vaults[nm], x, y, w, 408, SC, SH)
 for i, n in enumerate(['flute', 'viol', 'mary', 'father']):
-    im, a = heaven.on_cloud(lib[n], 505, 40 + i); x, y = 1030 + (i % 2) * 509, 1000 + (i // 2) * 509; put(scene, f'seat{i}', im, x, y, 505, 505, SC, SC); sa[y:y + 505, x:x + 505] = a
+    im, a = heaven.on_cloud(lib[n], 505, 40 + i); x, y = 1032 + (i % 2) * 359, 959 + (i // 2) * 359; put(scene, f'seat{i}', im, x, y, 355, 355, SC, SH); sa[y:y + 355, x:x + 355] = fit(a, 355, 355)
 for i, f in enumerate(heaven.winged(rd)):
-    im, a = heaven.on_cloud(f, 250, 60 + i, 0.84); x, y = 1540 + (i % 2) * 254, (i // 2) * 254; put(scene, f'wing{i}', im, x, y, 250, 250, SC, SC); sa[y:y + 250, x:x + 250] = a
+    im, a = heaven.on_cloud(f, 250, 60 + i, 0.84); x, y = 1032 + i * 254, 1683; put(scene, f'wing{i}', im, x, y, 250, 250, SC, SH); sa[y:y + 250, x:x + 250] = a
 for d, s in ((OUT, 1), (OUT + '/512', 2)):
     cv2.imwrite(d + '/glass.webp', fit(glass, N // s, N // s), [cv2.IMWRITE_WEBP_QUALITY, 86])
     pa = np.dstack([paint, al]); cv2.imwrite(d + '/paint.webp', fit(pa, PW * 4 // 5 // s, PH * 4 // 5 // s), [cv2.IMWRITE_WEBP_QUALITY, 88])
-    cv2.imwrite(d + '/scene.webp', fit(np.dstack([scene, sa]), SC // s, SC // s), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    cv2.imwrite(d + '/scene.webp', fit(np.dstack([scene, sa]), SC // s, SH // s), [cv2.IMWRITE_WEBP_QUALITY, 88])
 json.dump(uv, open(OUT + '/atlas.json', 'w')); print({k: v for k, v in uv.items()})
 cv2.imwrite(S + '/chk_glass.jpg', fit(glass, 1400, 1400)); bg = np.full_like(paint, (90, 30, 10)); a = al[..., None] / 255; cv2.imwrite(S + '/chk_paint.jpg', (paint * a + bg * (1 - a)).astype(np.uint8)); a = sa[..., None] / 255; bg = np.full_like(scene, (90, 30, 10)); cv2.imwrite(S + '/chk_scene.jpg', fit((scene * a + bg * (1 - a)).astype(np.uint8), 1400, 1400))

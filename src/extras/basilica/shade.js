@@ -50,7 +50,7 @@ vec3 clouds(vec3 p) { // dry fresco sky: ochre, grey and dull gold, drifting sid
 }
 void mural(vec3 p) {
   kAlb = clouds(p); kRough = 0.7; kMetal = 0.0; int i = int(vS.w + 0.5); vec2 a = vQ, da = dFdx(vQ), db = dFdy(vQ); if (i < 2 || i > 5 || a.x < 0.0 || a.y < 0.0 || a.x > 1.0 || a.y > 1.0) return;
-  vec4 r = uAng[i]; vec2 S = r.zw - r.xy; vec3 c = i == 2 ? textureGrad(uScene, r.xy + a * S, da * S, db * S).rgb : textureGrad(uPaint, r.xy + a * S, da * S, db * S).rgb; vec2 e = min(a, 1.0 - a); float n = fb(vec3(a * 7.0, 2.0)) * 0.12; kAlb = mix(kAlb, c, smoothstep(0.02, 0.17, e.x + n - 0.05) * smoothstep(0.02, 0.17, e.y + n - 0.05));
+  vec4 r = uAng[i]; vec2 S = r.zw - r.xy; vec3 c = textureGrad(uScene, r.xy + a * S, da * S, db * S).rgb; vec2 e = min(a, 1.0 - a); float n = fb(vec3(a * 7.0, 2.0)) * 0.12; kAlb = mix(kAlb, c, smoothstep(0.02, 0.17, e.x + n - 0.05) * smoothstep(0.02, 0.17, e.y + n - 0.05));
 }
 void leafed(vec2 u) { // a gilded ground, stamped with a small diaper
   vec2 q = u / 0.17; q.x += mod(floor(q.y), 2.0) * 0.5; vec2 w = fwidth(q); float d = foil((fract(q) - 0.5) * 1.5), f = clamp(1.3 - max(w.x, w.y) * 1.6, 0.0, 1.0), s = mix(0.35, aa(d), f), m = fb(vec3(u * 2.3, 5.0));
@@ -109,7 +109,7 @@ void surface(vec3 n) {
   } else if (k == 7.0) { kRough *= 0.8 + 0.55 * fb(vO * 7.0 + p * 0.3); kAlb *= 0.82 + 0.26 * n3(vO * 17.0); }
   else if (k == 8.0) { float w = fb(p * 1.6), v = abs(fb(p * 2.4 + w * 2.0) - 0.5); kAlb *= 0.9 + 0.14 * w; kAlb = mix(kAlb, kAlb * 0.55 + 0.06, smoothstep(0.05, 0.0, v) * 0.45); }
   else if (k == 17.0) { vec2 q = p.xz / 0.42, c = floor(q), g = min(fract(q), 1.0 - fract(q)); float h = h12(c), w = fb(p * 2.6 + h * 30.0), v = abs(fb(p * 3.4 + w * 2.4 + h * 9.0) - 0.5); kAlb *= 0.6 + 0.8 * w; kAlb = mix(kAlb, vec3(0.52, 0.37, 0.27), smoothstep(0.03, 0.0, v) * 0.35); kAlb *= 1.0 - 0.5 * aa(min(g.x, g.y) - 0.008); }
-  else if (k == 9.0) { kAlb = texture(uPaint, vQ).rgb; }
+  else if (k == 9.0) { vec2 da = dFdx(vQ), db = dFdy(vQ); kAlb = vS.w > 0.5 ? textureGrad(uScene, vQ, da, db).rgb : textureGrad(uPaint, vQ, da, db).rgb; }
   else if (k == 10.0) { float s = step(0.5, fract(vQ.x * 0.5)); kAlb = mix(vec3(0.42, 0.02, 0.03), vec3(0.62, 0.38, 0.06), s); }
   else if (k == 18.0) { vec2 q = p.xz / 0.062, c = abs(fract(q) - 0.5), w = fwidth(q); float f = clamp(1.2 - max(w.x, w.y) * 1.5, 0.0, 1.0), d = min(abs(length(c) - 0.30), abs(max(c.x, c.y) - 0.46)); kAlb = mix(vec3(0.085, 0.07, 0.058), vec3(0.245, 0.215, 0.18), mix(0.42, aa(d - 0.07), f)); kH = -d * 0.004 * f; }
   else if (k == 13.0) mural(p);

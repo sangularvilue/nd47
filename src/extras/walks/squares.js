@@ -1,6 +1,7 @@
-// Open squares and the God Quad's network of walks, from their surveyed outlines. The 2020s public-domain aerial shows every one of them as pale concrete
-// (a few by the stadium are asphalt, as the survey tags them): no clay brick anywhere wider than a kerb. So the distance map is rewritten here before the
-// plan is drawn: what was "paving" becomes walk or asphalt, and the quad's hand-drawn floor gives way to the survey's outline.
+// Open squares and the God Quad's network of walks, from their surveyed outlines. The 2020s public-domain aerial shows them all pale (a few squares by the
+// stadium are asphalt, as the survey tags them), but at 40 cm to the pixel it cannot tell tan pavers from concrete: photographs from the ground show that many
+// of the quad's walks are pavers, and pavers.js lays those. Elsewhere concrete is what we assume, not what the aerial proves. The distance map is rewritten
+// here before the plan is drawn: what was "paving" becomes walk or asphalt, and the quad's hand-drawn floor gives way to the survey's outline.
 import * as THREE from 'three';
 import { inPoly } from '../../geo.js';
 import { inGQ } from '../../godquad.js';

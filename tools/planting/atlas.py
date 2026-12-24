@@ -109,9 +109,12 @@ def yew(c):
             for sd in (-1, 1): c.leaf(new if rng.random() < f * .5 else old, q[0], q[1], a + sd * (1.02 - .55 * t ** 3 + rng.normal(0, .12)), 66 * (.72 + .5 * math.sin(math.pi * min(t + .2, 1))) * rng.uniform(.85, 1.1), rng.uniform(.8, 1.15), d * (.55 + .5 * t) * rng.uniform(.75, 1.25), .32)
         q, a = at(p, .999); [c.leaf(new, q[0], q[1], a + e, 46, 1, d, .2) for e in (-.35, .3, 0)]
 add(yew); add(yew)
-def boxw(c):
-    todo = [(C / 2 + rng.normal(0, 40), C - 8 - 250 * rng.random() ** 1.3, rng.normal(0, .62), rng.uniform(420, 640)) for _ in range(15)]; todo.sort(key=lambda t: abs(t[2]), reverse=True)
-    for i, (x, y, a, s) in enumerate(todo): L = box[rng.integers(len(box))]; g = .55 + .045 * i; c.leaf(L, x, y, a, s, rng.uniform(.8, 1.1) * rng.choice([-1, 1]), np.array([.62, .9, .84], np.float32) * g, .5)
+def boxw(c): # five or six shoots with room between them: leaves big enough to be read a few steps away, and the wood showing at the foot
+    todo = [(C / 2 + rng.normal(0, 26), C - 8 - 120 * rng.random(), a + rng.normal(0, .12), s * rng.uniform(.9, 1.1)) for a, s in ((-1., 470), (.95, 480), (-.62, 600), (.6, 590), (-.25, 720), (.22, 700), (-.45, 470), (.02, 800), (.12, 480))]
+    for x, y, a, s in todo: c.twig(curve(C / 2, C - 4, a, s * .5, .1), 9, 4, hexc('6a563c'))
+    for i, (x, y, a, s) in enumerate(todo):
+        L = box[rng.integers(len(box))].copy(); g = .36 + .085 * i; q = L[..., :3].mean(2); L[..., :3] *= (np.clip(q / q[L[..., 3] > .5].mean(), .25, 2.2) ** .85)[..., None] # leaf set off from leaf, front shoots from those behind: seen small, a spray must not melt into one big leaf
+        c.leaf(L, x, y, a, s, rng.uniform(.95, 1.25) * rng.choice([-1, 1]), np.array([.62, .9, .84], np.float32) * g, .85)
 add(boxw); add(boxw)
 RED = [hexc(h) for h in ('a62228', 'b42c34', '961a24', 'c0443a', '801622', 'ae3440', 'ab3e2c', 'b8583e')]
 def bush(c):
