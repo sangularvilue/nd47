@@ -29,12 +29,17 @@ const LUT_FRAG = `
       od += q * 0.5;
     }
     float mu = dot(d, uSun), g = 0.78, pr = 0.0596831 * (1.0 + mu * mu), pm = 0.1193662 * (1.0 - g * g) * (1.0 + mu * mu) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
-    gl_FragColor = vec4(${(6.4 * SUN.sky).toFixed(3)} * (sr * bR * pr + sm * bM * pm + sa * bR * 0.030) + vec3(0.060, 0.078, 0.102), 1.0); // the last part: thin high haze, light scattered many times over
+    vec3 c = ${(6.4 * SUN.sky).toFixed(3)} * (sr * bR * pr + sm * bM * pm + sa * bR * 0.030) + vec3(0.060, 0.078, 0.102); // the last part: thin high haze, light scattered many times over
+    // What a clear, dry October sky has and one round of scattering leaves out: a deep blue overhead, away from the sun, and a pale cool band at the horizon.
+    // The light it sends to open ground stays the same (tools/light/sky.json was traced with it): 1.1545 makes up for what the darker top loses
+    float Y = dot(c, vec3(0.25, 0.55, 0.20)), up = max(d.y, 0.0), sunward = smoothstep(0.55, 0.97, mu), low = 1.0 - smoothstep(0.0, 0.34, up);
+    c = Y + (c - Y) * (1.0 + 0.38 * (1.0 - sunward)); c += (Y * vec3(0.70, 1.0, 1.62) - c) * 0.88 * low * (1.0 - 0.55 * sunward);
+    gl_FragColor = vec4(1.1545 * max(c, vec3(Y * 0.12)) * (1.0 - 0.26 * smoothstep(0.12, 0.70, up) * (1.0 - sunward)) * (1.0 - 0.10 * low), 1.0);
   }`;
 
 // Shared by the dome, the environment map and the haze
 export const SKY_GLSL = `
-  uniform sampler2D uLut; uniform sampler2D uClouds; uniform vec3 uSkySun; uniform vec3 uSunRad; uniform vec3 uAmb; uniform float uHasClouds; uniform vec4 uSlideA, uSlideB;
+  uniform sampler2D uLut; uniform sampler2D uClouds; uniform vec3 uSkySun; uniform vec3 uSunRad; uniform vec3 uAmb, uCloudSun; uniform float uHasClouds; uniform vec4 uSlideA, uSlideB;
   vec2 skyUv(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + 0.5, sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963)); }
   vec3 skyGradient(vec3 d) { vec2 u = skyUv(d); return texture2D(uLut, vec2(u.x - 0.5, clamp(u.y, 0.03, 0.996))).rgb; }
   // the deck as it stood when it was baked, looked up where the wind has it now: all layers slide on a plane 1.6 km up
@@ -44,7 +49,7 @@ export const SKY_GLSL = `
     vec3 c = skyGradient(d); float mu = dot(d, uSkySun);
     c += uSunRad * (0.030 * pow(max(mu, 0.0), 260.0) + 0.30 * exp(-(1.0 - mu) * 6500.0)) * disc;      // aureole
     c += uSunRad * 34.0 * smoothstep(0.9999820, 0.9999885, mu) * disc;                                  // the disc itself, 0.53 deg across
-    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uSunRad * 1.55 * k.x * k.x / (1.0 + 3.0 * k.x * k.x) + uAmb * k.y * k.y; }
+    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uCloudSun * 2.5 * k.x * k.x / (1.0 + 2.4 * k.x * k.x) + uAmb * k.y * k.y; }
     return c;
   }`;
 
@@ -57,7 +62,8 @@ export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {
   quad.frustumCulled = false; const qs = new THREE.Scene(); qs.add(quad); renderer.setRenderTarget(lutRT); renderer.render(qs, new THREE.Camera()); renderer.setRenderTarget(null);
 
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
-  const shared = { uLut: { value: lutRT.texture }, uClouds: { value: blank }, uSkySun: { value: sunDir.clone() }, uSunRad: { value: sunRad }, uAmb: { value: new THREE.Vector3(0.21, 0.255, 0.33).multiplyScalar(1.5) }, uHasClouds: { value: 0 }, ...CLOUDS.u };
+  const shared = { uLut: { value: lutRT.texture }, uClouds: { value: blank }, uSkySun: { value: sunDir.clone() }, uSunRad: { value: sunRad }, uAmb: { value: new THREE.Vector3(0.26, 0.37, 0.55) }, uCloudSun: { value: new THREE.Vector3(0.95, 1, 1.13).multiplyScalar(0.8 * sunRad.dot(new THREE.Vector3(0.3, 0.5, 0.2))).addScaledVector(sunRad, 0.2) }, // light bounced about inside a cloud loses most of the sun's yellow
+    uHasClouds: { value: 0 }, ...CLOUDS.u };
 
   const dome = (env) => new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: shared,

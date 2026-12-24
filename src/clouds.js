@@ -12,3 +12,9 @@ export function slideClouds(t) {
   CLOUDS.u.uSlideA.value.set(w.x * a * m, w.y * a * m, 0, 1 - k); CLOUDS.u.uSlideB.value.set(w.x * b * m, w.y * b * m, 0, k);
 }
 slideClouds(0);
+// how much of the sun reaches a world point right now, for shafts and lens (the ground reads the same map in src/gi.js)
+export function sunThrough(x, z) {
+  const m = CLOUDS.map; if (!m) return 1; let s = 0;
+  for (const v of [CLOUDS.u.uSlideA.value, CLOUDS.u.uSlideB.value]) { if (!v.w) continue; const i = Math.max(1, Math.min(m.w - 3, (x - v.x) / m.c + m.w / 2 - 0.5)), j = Math.max(1, Math.min(m.h - 3, (z - v.y) / m.c + m.h / 2 - 0.5)), a = Math.floor(i), b = Math.floor(j), f = i - a, g = j - b, k = b * m.w + a; s += v.w * ((m.d[k] * (1 - f) + m.d[k + 1] * f) * (1 - g) + (m.d[k + m.w] * (1 - f) + m.d[k + m.w + 1] * f) * g); }
+  return s;
+}
