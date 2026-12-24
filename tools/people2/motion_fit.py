@@ -105,11 +105,21 @@ for c,(a,n) in rows.items():
 fps=torch.cat([torch.full((n,),float(Q[c]['fps'])) for c,(a,n) in rows.items()])
 print(sex,N,'frames; heel or ball on the ground',round(float(X['con'].amax(-1).mean()),2),flush=True)
 # --- fingers: at ease, and what the capture closes them by
-CURL=dict(index=(.30,.42,.22),middle=(.40,.50,.27),ring=(.48,.56,.30),pinky=(.50,.58,.30)); x0=T_(r0).repeat(N,1); cu=X['curl']; cu=.25*cu[pv]+.5*cu+.25*cu[nx]
+CURL=dict(index=(.30,.42,.22),middle=(.40,.50,.27),ring=(.48,.56,.30),pinky=(.50,.58,.30)); x0=T_(r0).repeat(N,1); cu=X['curl']; EASE=torch.cat([torch.full((n,),1.65 if Q[c]['speed']>0 or not Q[c]['loop'] else 1.45 if c[:4] in('idle','list','sit_') else 1.1) for c,(a,n) in rows.items()]); cu=.25*cu[pv]+.5*cu+.25*cu[nx]
 for h,s in enumerate('lr'):
     for f,(nm,c) in enumerate(CURL.items()):
-        g=torch.clamp(c[0]+.7*torch.clamp(cu[:,h,f],-.35,1.2),.12+.05*f,1.15); r=(g/c[0])**.7
-        for k in (1,2,3): x0[:,ix[f'{s}_{nm}{k}_rz']]=g if k==1 else torch.clamp(c[k-1]*r,.16,1.35)
+        g=torch.clamp(c[0]*EASE+.7*torch.clamp(cu[:,h,f],-.35,1.2),.16+.05*f,1.15); r=(g/c[0])**.8
+        for k in (1,2,3): x0[:,ix[f'{s}_{nm}{k}_rz']]=g if k==1 else torch.clamp(c[k-1]*r,.2,1.35)
+# fingers side by side and the thumb along the index finger: found once on a hand at ease, then worn in every clip
+hx=[i for i,p in enumerate(pn[:nP]) if 'thumb' in p and p.endswith(('rx','ry','rz')) or any(f in p for f in CURL) and p.endswith('1_ry')]; q0=x0[rows[next(iter(rows))][0]:][:1].clone(); dh=torch.zeros(1,nP,requires_grad=True); hm=torch.zeros(nP); hm[hx]=1; oh=torch.optim.Adam([dh],lr=.03)
+for it in range(400):
+    yh=q0+dh*hm; Ph=skel(yh)[0][0]; e=0
+    for s_ in 'lr':
+        J_=lambda b:Ph[j(f'{s_}_{b}')]
+        for a_,b_ in (('index','middle'),('middle','ring'),('ring','pinky')): e=e+((J_(a_+'3')-J_(b_+'3')).norm()-1.75)**2
+        ax=J_('index3')-J_('index1'); pal=torch.linalg.cross(J_('index1')-J_('wrist'),J_('pinky1')-J_('wrist')); pal=pal/pal.norm()*torch.sign((pal*(J_('index_null')-J_('index1'))).sum()); e=e+.8*((J_('thumb_null')-(J_('index1')+.75*ax+1.7*pal)).norm()-1.0).relu()**2
+    ov=(torch.relu(LO-yh[:,LI])**2+torch.relu(yh[:,LI]-HI)**2).sum(); l_=e+60*ov+.6*((dh*hm)**2).sum(); oh.zero_grad(); l_.backward(); oh.step()
+print(' hand at ease, left over',round(float(e.detach()),2)); x0=x0+(dh*hm).detach()
 for c,(kc,_,hs) in ARMS.items():
     if c not in rows: continue
     a,n=rows[c]
