@@ -37,9 +37,8 @@ class ShutterPass extends Pass {
 }
 
 export async function start(opt) {
-  const { post, camera, renderer, csm, shadows, trees, people, extras } = N, S = SHOTS[opt.shot], F = fly(S), dt = 1 / opt.fps, C = post.composer, gl = renderer.getContext();
+  const { post, camera, renderer, csm, shadows, trees, people, extras } = N, dt = 1 / opt.fps, C = post.composer, gl = renderer.getContext(); let S = {}, F, f = -1;
   document.getElementById('hud').style.display = 'none'; N.setMode('drone'); N.governor.enabled = false; for (const e of extras.live) if (e.opts && 'shy' in e.opts) e.opts.shy = false;
-  camera.fov = S.fov || LENS.fov; camera.updateProjectionMatrix();
 
   // ---- picture: a small camera's own profile instead of the game's lens. Grain, sharpening and vignette are added when the film is encoded
   let filmPass; const effect = (n, f) => { for (const p of C.passes) for (const e of p.effects || []) if (e.name === n) f(e, p); }; effect('FilmEffect', (e, p) => { filmPass = p; });
@@ -53,10 +52,9 @@ export async function start(opt) {
   if (opt.fast) { trees?.rings(10, 36); post.setAO(false); if (post.volume) post.volume.enabled = false; }
   else {
     if (opt.shadow) for (const l of csm.lights) { l.shadow.mapSize.set(opt.shadow, opt.shadow); l.shadow.map?.dispose(); l.shadow.map = null; }
-    trees?.rings(S.trees?.[0] ?? 40, S.trees?.[1] ?? 150); if (post.ao) post.ao.configuration.halfRes = opt.ao !== 'full';
+    if (post.ao) post.ao.configuration.halfRes = opt.ao !== 'full';
   }
-  shadows.key = '';
-  const cars = S.traffic ? await traffic(N, await (await fetch('/data/campus.json')).json()) : null;
+  const splits = csm.customSplitsCallback; let cars = null;
   const walks = extras.live.find((e) => e.name === 'walks'), m4 = new THREE.Matrix4(), rot = new THREE.Euler(0, 0, 0, 'YXZ'), qt = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   const vp = (p) => m4.compose(V.set(p.x, p.z, -p.y), qt.setFromEuler(rot.set(p.pitch, p.yaw, p.roll)), one).invert().multiply(camera.matrixWorld).premultiply(camera.projectionMatrix);
   let now = performance.now() + 10, draw = false, cur, half = dt * 0.25, T = {}; const real = C.render.bind(C); performance.now = () => now;
@@ -66,17 +64,21 @@ export async function start(opt) {
     shutter.blur.uniforms.A.value.copy(vp(F.at(Math.max(0, cur.t - half)))); shutter.blur.uniforms.B.value.copy(vp(F.at(cur.t + half))); real(dt);
   };
   function step(t, d, render) { // d: how far the world moves on
-    cur = { t, pose: F.at(t) }; N.drone.set(cur.pose.x, cur.pose.z, -cur.pose.y); N.droneRot.yaw = cur.pose.yaw; N.droneRot.pitch = cur.pose.pitch; draw = render; now += d * 1000; cars?.update(t, V.set(cur.pose.x, cur.pose.z, -cur.pose.y));
+    cur = { t, pose: F.at(t) }; N.drone.set(cur.pose.x, cur.pose.z, -cur.pose.y); N.droneRot.yaw = cur.pose.yaw; N.droneRot.pitch = cur.pose.pitch; draw = render; now += d * 1000; if (S.traffic) cars.update(t, V.set(cur.pose.x, cur.pose.z, -cur.pose.y));
     if (render) for (const p of shadows.pose) p.p.set(1e9, 0, 0); const R = Math.random; Math.random = seeded(((S.seed || 1) * 7919 + Math.round(t * 1000)) | 0); try { window.__step(); } finally { Math.random = R; }
   }
-  // fly the whole shot once without drawing, waiting at each stop for whatever streams in; then start over
-  for (let k = 0; k <= 6; k++) { step(S.sec * k / 6, 0, false); await settle(); } step(0, 0, false);
+  async function open(name) { // set up for a shot and fly it once without drawing, waiting at each stop for whatever streams in
+    S = SHOTS[name]; F = fly(S); f = -1; camera.fov = S.fov || LENS.fov; camera.updateProjectionMatrix(); if (!opt.fast) trees?.rings(...(S.trees || [40, 150]));
+    csm.customSplitsCallback = S.cascades ? (n, a, far, out) => { for (const e of S.cascades) out.push(e / far); out.push(1); } : splits; shadows.key = '';
+    if (S.traffic && !cars) cars = await traffic(N, await (await fetch('/data/campus.json')).json()); if (cars) cars.root.visible = !!S.traffic;
+    for (let k = 0; k <= 6; k++) { step(S.sec * k / 6, 0, false); await settle(); } step(0, 0, false);
+  }
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); }, meter = canvas(64, 36), [w, h] = opt.out, full = canvas(w, h); full.imageSmoothingQuality = 'high';
-  const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2); let f = -1, clocked = false;
+  const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2); let clocked = false;
   function clockPasses() { T = {}; if (clocked) return; clocked = true; const px = new Uint8Array(4), end = () => { gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, wrap = (o, k, name) => { const r = o[k].bind(o); o[k] = (...a) => { const t = Date.now(); r(...a); end(); T[name] = (T[name] || 0) + Date.now() - t; }; };
     for (const p of C.passes) wrap(p, 'render', p.name + (p.effects ? ':' + p.effects.map((e) => e.name.replace('Effect', '')).join('+') : '')); wrap(renderer.shadowMap, 'render', 'shadows (inside RenderPass)'); }
   return {
-    seek(k) { while (f < k - 1) { f++; step(f * dt, dt, false); } }, // everybody has walked as far as they would have
+    open, seek(k) { while (f < k - 1) { f++; step(f * dt, dt, false); } }, // everybody has walked as far as they would have
     async frame(k, { sub = 1, time = false, ev: e = 1 } = {}) {
       const t0 = Date.now(); ev = e; this.seek(k); f = k; if (time) clockPasses(); const sum = sub > 1 ? new Float32Array(w * h * 3) : null, cv = renderer.domElement; half = dt * 0.25 / sub;
       step((k - (sub > 1 ? 0.25 : 0)) * dt, dt * (sub > 1 ? 0.5 : 1), false); await settle();
