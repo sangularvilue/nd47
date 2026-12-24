@@ -11,7 +11,7 @@ Crown, neck and the backs of the ears never move, so hats, hair and collars fit.
 
 Sliders, all optional (a JSON object, or a list of them); shape ones run from -3 to 3, 0 is average, 1 is what one person in six exceeds:
 `faceWidth jawWidth chinWidth faceLength chinLength chinForward jawForward browHeight browDepth eyeSpacing eyeWidth eyeOpen eyeSlant noseWidth noseLength noseBridge noseTip noseHump noseUp mouthWidth mouthHeight upperLip lowerLip cheeks`.
-Others: `sex` m/f, `age` 9-75 (under 14: a child), `weight` -3..3, `host` (an avatar name: decides hair cut and clothes), `skin` 0 light - 1 dark, `flush wrinkles freckles stubble lips brows grey asymmetry` 0-1, `smile raise squint` 0-1 (the resting expression), `beard` 0-1, `goatee` and `cropped` true/false,
+Others: `sex` m/f, `age` 9-75 (under 14: a child), `weight` -3..3, `host` (an avatar name: decides hair cut and clothes), `skin` 0 light - 1 dark, `flush wrinkles freckles stubble lips brows grey asymmetry` 0-1, `smile teeth raise squint` 0-1 (the resting expression), `beard` 0-1, `goatee` and `cropped` true/false,
 `hair` black, dark brown, brown, light brown, auburn, red, dark blonde, blonde, `eyes` dark brown, brown, hazel, green, blue, grey (or linear [r, g, b]), `variety` (0.85), `seed`.
 
     { "sex": "f", "age": 62, "skin": 0.2, "noseLength": 1.5, "cheeks": -1, "hair": "brown", "grey": 0.7 }
