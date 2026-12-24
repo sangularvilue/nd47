@@ -50,7 +50,7 @@ export const VERT_HEAD = `
     #else
       cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
     #endif
-    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && cwGearOff(aK.y, iB.x);
+    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
   }
   vec3 cwPos(vec3 p) {
     if (cwOff) return vec3(0.0, -4.0, 0.0);

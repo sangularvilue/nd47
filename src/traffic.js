@@ -5,7 +5,7 @@ import { buildCars } from './cars.js';
 import { random } from './crowd/routes.js';
 import * as THREE from 'three';
 
-const ROADS = { 'Moose Krause Circle': [15, 15], 'Joyce Drive': [15, 26], 'Holy Cross Drive': [24, 24], 'Leahy Drive': [32, 40], 'Saint Joseph Drive': [45, 45], 'Library Circle': [40, 40] }, LANE = 1.72; // metres per car, along the drawn direction and against it
+const ROADS = { 'Moose Krause Circle': [15, 15], 'Joyce Drive': [15, 26], 'Holy Cross Drive': [28, 32], 'Leahy Drive': [45, 50], 'Saint Joseph Drive': [60, 60], 'Library Circle': [55, 55] }, LANE = 1.72; // metres per car, along the drawn direction and against it
 export function buildTraffic({ data, scene, models, carOpts = {}, TER, routes, masses, centre, share = 1, seed = 13 }) {
   const rnd = random(seed), runs = [], list = [], grid = new Map(), key = (x, y) => Math.floor(x / 4) + ',' + Math.floor(y / 4);
   for (const r of data.roads) { const gap = !r.f && ROADS[r.n]; if (!gap || r.p.every((p) => Math.hypot(p[0] - centre[0], p[1] - centre[1]) > 620)) continue;

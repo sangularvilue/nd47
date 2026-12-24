@@ -29,7 +29,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
 
   // ---- on the walks: parties follow one another in loose trains of nearly the same pace, with empty stretches between them. Most are on the lines to
   // the gates, the others stroll round the circuits
-  const all = Math.round(total * WALKING), stroll = flow.count ? 0.24 : 1; const fill = (C, k, home) => { const sum = C.reduce((s, c) => s + c.len, 0); if (!sum) return;
+  const all = Math.min(Math.round(total * WALKING), total - masses.count), stroll = flow.count ? 0.24 : 1; const fill = (C, k, home) => { const sum = C.reduce((s, c) => s + c.len, 0); if (!sum) return;
     while (k > 0) { let r = rnd() * sum, c = C[0]; for (c of C) if ((r -= c.len) <= 0) break; let s = rnd() * c.len; const lead = party(rnd, { home }); for (let j = 1 + (rnd() * rnd() * 7 | 0), q = lead; j > 0 && k > 0; j--) { masses.walk(c, s, q); k -= q.who.length; s -= Math.max(...q.who.map((w) => w.back)) + 1.6 + rnd() * rnd() * 11; q = party(rnd, { home }); q.speed += (lead.speed - q.speed) * 0.7; } } };
   [0.5, 0.36, 0.14].forEach((v, l) => fill(routes.circuits.filter((c) => c.layer === l), all * stroll * v, false)); const back = 0.12; if (flow.count) { fill(flow.circuits.filter((c) => !c.home), all * (1 - stroll) * (1 - back), false); fill(flow.circuits.filter((c) => c.home), all * (1 - stroll) * back, true); }
   masses.build(); const h = (p) => [p[0], p[1], TER.h(p[0], p[1]), p[2]], play = makePlay(kit, scene, games.map((g) => ({ phase: g.phase, a: h(g.a), ...(g.b ? { b: h(g.b) } : { to: [g.to[0], TER.h(g.to[0], g.to[1]) + 0.3, -g.to[1]] }) })));
