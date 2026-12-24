@@ -98,7 +98,8 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
         if (up > 0.14 && up < 0.9) skin *= 1.0 - smoothstep(0.02, 0.12, cwB.a); // cloth the photograph's mask only half covers
         if (up < 0.45) { if (vShoe.x >= 0.0) { float l = dot(skin, vec3(0.3, 0.6, 0.1)); skin = mix(skin, vShoe * (0.5 + 0.35 * l / (l + 0.1)) + skin * 0.15, C.g); } } else { skin *= mix(vec3(1.0), vTone, smoothstep(0.02, 0.07, skin.r)) * mix(1.0, vK.y, 0.8); if (vUnder.x >= 0.0) skin = mix(skin, vUnder * 0.95, C.g); }
         diffuseColor.rgb = skin + (top * cwB.b + vBot * cwB.a) * 1.9; float ic = 1.0 / max(cover, 0.05); diffuseColor.rgb = mix(diffuseColor.rgb, vScarf, min(1.0, C.b * ic)); diffuseColor.rgb = mix(diffuseColor.rgb, vHat, min(1.0, C.a * ic));`)
-      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(cwNw, 0.0)).xyz);');
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(cwNw, 0.0)).xyz);')
+      .replace('#include <opaque_fragment>', `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight)) || !(dot(outgoingLight, vec3(1.0)) < 1e4)) outgoingLight = vec3(0.02); outgoingLight = clamp(outgoingLight, 0.0, 60.0); // one bad pixel would spread over the whole picture in the glow\n#include <opaque_fragment>`);
   });
   // a card turned to the sun is all a distant shadow needs
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);

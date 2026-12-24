@@ -100,6 +100,7 @@ export function peopleShader(sh, u) {
         cwN.xy += (cwW.rg * 2.0 - 1.0) * (cwDepth * cwCloth);
         normal = cwPerturb(normal, P, vCuv, normalize(cwN)); }
       #endif`)
+    .replace('#include <opaque_fragment>', `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight)) || !(dot(outgoingLight, vec3(1.0)) < 1e4)) outgoingLight = vec3(0.02); outgoingLight = clamp(outgoingLight, 0.0, 60.0); // one bad pixel would spread over the whole picture in the glow\n#include <opaque_fragment>`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
       { float nl = dot(normal, directionalLights[0].direction), nv = saturate(dot(normal, normalize(vViewPosition)));
