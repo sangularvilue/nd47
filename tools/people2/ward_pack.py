@@ -20,16 +20,24 @@ def keys(sex):
     Gw={};Ms=None
     for g in ('jeans','sweater','fleece'): Ms,Gw[g]=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_walk.pkl','rb'))
     r=AS.keyfit(Gw,Gw,Ms); pickle.dump(r,open(p,'wb')); return r
+def flat_hem(G,x,L):
+    """cloth that has rolled over itself above a hem or a cuff is drawn flat; the edges stay"""
+    st=G['start']; b=boundary(G['F'],len(x))>0; arm=np.zeros(len(x)) if G['sleeveless'] else np.maximum(G['al'],G['ar']); z=st[:,2]; tors=arm<.5; hem=z[b&tors&(G['cr']<=0)&(z<1.15)]; hz=np.median(hem) if len(hem) else z.min()
+    w=np.where(tors,1-ss(.09,.16,z-hz),0.)*(G['cr']<=0); 
+    if not G['sleeveless'] and G['s'].max()>.8: w=np.maximum(w,ss(.80,.88,G['s'])*(arm>.5))
+    w=np.where(b,0,w); y=x.copy()
+    for _ in range(70): y=y+.6*w[:,None]*(L@y-y)
+    return y
 def baffles(G,x):
     """down: tubes across the trunk, rings round the sleeves"""
     n=xpbd.vnorm(x,G['F']); N=len(x); L=lap([list(f) for f in G['F']],N); b=boundary(G['F'],N); e=np.maximum(b,(G['cr']>.0)*(G['cr']<.05))
     for _ in range(5): e=np.maximum(e,.84*(L@e))
-    e=np.clip(e*1.5,0,1); st=G['start']; z=st[:,2]+.004*np.sin(st[:,2]*37); th=np.arctan2(st[:,1]-np.median(st[:,1]),st[:,0]); per=.066; arm=np.zeros(N) if G['sleeveless'] else ss(.35,.65,np.maximum(G['al'],G['ar'])); sa=G['s']*.56/per; sb=z/per; r=np.random.default_rng(1); out=np.zeros(N)
+    e=np.clip(e*1.5,0,1); st=G['start']; z=st[:,2]+.004*np.sin(st[:,2]*37); th=np.arctan2(st[:,1]-np.median(st[:,1]),st[:,0]); per=.078; arm=np.zeros(N) if G['sleeveless'] else ss(.35,.65,np.maximum(G['al'],G['ar'])); sa=G['s']*.56/per; sb=z/per; r=np.random.default_rng(1); out=np.zeros(N); rows=[]
     for s,w,t in ((sb,1-arm,th),(sa,arm,np.arctan2(st[:,1],st[:,2]-1.4)*1.)):
-        k=np.floor(s); f=s-k; pk=np.zeros(N)
+        s=s+.10*np.sin(s*2.1+w*3)+.05*np.sin(t*2+s*.9)+.03*np.sin(t*5+s*3); rows.append(np.abs(s-np.round(s))); k=np.floor(s); f=s-k; pk=np.zeros(N)
         for i in range(24): q=r.integers(6,60); pk+=np.sin(t*q+r.uniform(0,6.3)+k*r.uniform(1,9))*r.normal()
-        pk/=4.; pr=1-np.abs(2*f-1)**2.6; out+=w*(.0092*pr*(1+.08*pk)*(1+.16*np.sin(k*2.3+t*2))+.0013*pk*np.sqrt(np.maximum(1-pr,0))*np.exp(-((.5-np.abs(f-.5))/.16)**2)*1.3)
-    col=(G['cr']>.02)*.0045*(1-np.abs(2*np.clip(G['cr'],0,1)-1)**4); G['quilt']=np.abs(np.where(arm>.5,sa,sb)-np.round(np.where(arm>.5,sa,sb)))*per; return x+n*(np.where(G['cr']>0,col,out*(1-e))+.002)[:,None]
+        pk/=4.; pr=(1-np.abs(2*f-1)**3.4)**1.5; big=.72+.20*np.sin(k*2.3+t*2)+.18*np.sin(k*5.1+t*3+1); out+=w*(.0058*pr*big*(1+.10*pk)+.0024*pk*np.sqrt(np.maximum(1-pr,0))*np.exp(-((.5-np.abs(f-.5))/.16)**2)*1.3)
+    col=(G['cr']>.02)*.0045*(1-np.abs(2*np.clip(G['cr'],0,1)-1)**4); G['quilt']=np.where(arm>.5,rows[1],rows[0])*per; return x+n*(np.where(G['cr']>0,col,out*(1-e))+.002)[:,None]
 def lines(G,g,U):
     """drawn construction lines (distance in metres) and trim (1 body, 0 other colour)"""
     src=U['src']; v=G['start']; N=len(v); fr=G['bn'][:,1]<.1; cz=v[:,2]; ln=np.full(N,1.); trim=np.ones(N); body=(G['lab']==0)|(G['lab']==3)
@@ -75,7 +83,10 @@ def levels(F,x,n,uv,T): # nested detail levels over one vertex set
     return o
 def garment(sex,g):
     B,_=body_w(sex); ks,wk=keys(sex); Ms,G=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_stand.pkl','rb')); Mw,Gw=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_walk.pkl','rb')); M=[Ms[0]]+[Mw[k] for k in ks]; xs=[np.asarray(G['cyc'][0],float)]+[np.asarray(Gw['cyc'][k],float) for k in ks]; F=G['F']; L=lap([list(f) for f in F],len(xs[0])); N=len(xs[0]); nK=4; G.setdefault('cr',np.zeros(N)); G.setdefault('band',np.zeros(N))
-    if g in('puffer','vest'): xs=[baffles(G,x) for x in xs]
+    if g in('puffer','vest'): 
+        for _ in range(10): xs=[x+.5*(L@x-x)*(1-.8*(boundary(F,N)>0))[:,None] for x in xs]
+        xs=[baffles(G,x) for x in xs]
+    if g in('hoodie','sweater','qzip','fleece','bomber'): xs=[flat_hem(G,x,L) for x in xs]
     if g in('jeans','slim'): xs=shoeclear(xs,M,B,WEAR[sex][:-1] if sex=='woman' else WEAR[sex])
     if g not in('puffer','vest'):
         for _ in range(2): xs=[x+.35*(L@x-x) for x in xs]
