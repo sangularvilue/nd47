@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { personMaterial, personDepth } from './material.js';
 import { STYLES, WARD } from './clothes.js';
-import { PALROWS, paint } from './outfit.js';
+import { PALROWS, paint, rng } from './outfit.js';
+import { over, headSeat, skullOf, hat, hair, beard, hairStyles } from './extras.js';
+import { makeHead } from './head.js';
 
 const DIR = new URL('../../assets/people2/', import.meta.url).href, TYPES = { Int16Array, Int8Array, Uint16Array, Uint8Array, Float32Array, Uint32Array };
 export const palette = new THREE.DataTexture(new Float32Array(16 * PALROWS * 4), 16, PALROWS, THREE.RGBAFormat, THREE.FloatType); let rows = 0;
@@ -15,24 +17,25 @@ async function tiles(url, n, T) {
   for (let i = 0; i < n; i++) { g.setTransform(1, 0, 0, -1, 0, T); g.drawImage(im, (i % 4) * S, (i >> 2) * S, S, S, 0, 0, T, T); D.set(g.getImageData(0, 0, T, T).data, i * T * T * 4); } im.close?.();
   const t = new THREE.DataArrayTexture(D, T, T, n); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-let shoeTex = null;
+let shoeTex = null, hairTex = null;
 export async function loadWardrobe(sex, shared, { tile = 512 } = {}) {
   const tl = new THREE.TextureLoader(), tex = async (f, srgb) => { const t = await tl.loadAsync(DIR + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; };
-  shoeTex ||= tex('ward_shoes.webp', true); const b = await unzip(DIR + `ward_${sex}.bin.gz`), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = ([t, o, l]) => new TYPES[t](b, 4 + n + o, l), num = H.pieces.filter((p) => p.tile >= 0).length;
-  const [det, skin, skinN, shoe, fab, hair] = await Promise.all([tiles(DIR + `ward_${sex}.webp`, num, tile), tex(sex + '_c.webp', true), tex(sex + '_n.webp', false), shoeTex, shared.fab, shared.hair]), side = new Float32Array(24).fill(1), P = {};
+  shoeTex ||= tex('ward_shoes.webp', true); hairTex ||= tex('hair_styles.webp', false); const b = await unzip(DIR + `ward_${sex}.bin.gz`), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = ([t, o, l]) => new TYPES[t](b, 4 + n + o, l), num = H.pieces.filter((p) => p.tile >= 0).length;
+  const [det, skin, skinN, shoe, fab, hair] = await Promise.all([tiles(DIR + `ward_${sex}.webp`, num, tile), tex(sex + '_c.webp', true), tex(sex + '_n.webp', false), shoeTex, shared.fab, hairTex]), side = new Float32Array(24).fill(1), P = {};
   for (const p of H.pieces) { if (p.tile >= 0) side[p.tile] = p.side; const N = p.n, d = get(p.pos), q = get(p.nrm), ao = get(p.ao), pos = new Float32Array(N * 12), nrm = new Float32Array(N * 12);
     for (let k = 0; k < 4; k++) for (let c = 0; c < 3; c++) for (let i = 0; i < N; i++) { pos[(k * N + i) * 3 + c] = (d[(k * 3 + c) * N + i] + (k ? d[c * N + i] : 0)) / 12000; nrm[(k * N + i) * 3 + c] = (((q[(k * 3 + c) * N + i] + (k ? q[c * N + i] : 0)) << 24) >> 24) / 127; }
     P[p.name] = { ...p, pos, nrm, ao, uv: get(p.uv), J: get(p.J), W: get(p.W), K: get(p.K), an: get(p.an), mor: get(p.mor), ix: p.ix.map(get), cov: p.cov && get(p.cov) }; }
   const u = { tPal: { value: palette }, tSkin: { value: skin }, tSkinN: { value: skinN }, tShoe: { value: shoe }, tHair: { value: hair }, tDet: { value: null }, uDetS: { value: 1 }, uCap: { value: new THREE.Vector4() }, tDetA: { value: det }, uSide: { value: side }, tFab: { value: fab }, uSunW: { value: shared.sun }, uEye: { value: new THREE.Vector4(0, 0, 0.37, 0.36) }, uIris: { value: new THREE.Vector3() } };
   const anim = {}; for (const [k, a] of Object.entries(H.anim)) { const t = new THREE.DataTexture(new Float32Array(get(a.at)), H.bones * 3, a.rows, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; anim[k] = { ...a, tex: t }; }
-  return { sex, H, P, u, anim };
+  return { sex, H, P, u, anim, styles: await hairStyles() };
 }
-const LAYER = { skirt: 1.5, pack: 3, scarf: 2.6 }, SLOT = (p) => (p.kind === 5 ? 4 : p.name === 'skirt' || p.name === 'pack' ? 7 : p.name === 'scarf' ? 6 : p.layer < 1 ? 1 : p.layer < 2 ? 2 : 3);
-// o: an outfit of outfit.js { sex, build, bottom, skirt, top, outer, shoes, scarf, bag, ... }; lod 0..2; extra: more pieces of the same shape (hats, scarves, bags fitted at run time)
+const SKIN = 12, SLOT = (p) => (p.kind === 0 ? SKIN : p.kind === 5 ? 4 : p.kind === 3 ? 0 : p.name === 'hat' ? 5 : p.name === 'skirt' || p.name === 'pack' ? 7 : p.name === 'scarf' ? 6 : p.layer < 1 ? 1 : p.layer < 2 ? 2 : 3);
+// o: an outfit of outfit.js { sex, build, bottom, skirt, top, outer, shoes, scarf, bag, ... }; lod 0..3 (about 12000, 4000, 1400 and 280 triangles); aL.x is the slot, 12 is skin; extra: more pieces of the same shape (hats, scarves, bags fitted at run time)
 export function dress(W, o, { lod = 0, extra = [] } = {}) {
   const names = ['hands', 'skin', 'shoe' + o.shoes, o.bottom, o.skirt && 'skirt', o.top, o.outer].filter(Boolean), over = o.skirt && ['sweater', 'hoodie', 'flannel', 'jersey'].includes(o.top), L = (p) => (p.name === 'skirt' ? (over ? 0.8 : 1.5) : p.name === 'shoe6' ? 0.9 : p.layer), list = names.map((n) => W.P[n]).filter(Boolean).concat(extra).sort((a, b) => L(a) - L(b)), full = o.build ? `${W.sex}_${o.build}` : W.sex, bi = W.H.builds.indexOf(full);
   // each layer in the shape of this build
   const G = list.map((p) => { const N = p.n, pos = new Float32Array(p.pos), nrm = p.nrm; if (bi >= 0 && p.mor) for (let c = 0; c < 3; c++) for (let i = 0; i < N; i++) { const d = p.mor[(bi * 3 + c) * N + i] / 12000; for (let k = 0; k < 4; k++) pos[(k * N + i) * 3 + c] += d; } return { p, N, pos, nrm, ao: new Float32Array(p.ao).map((v) => v / 255), ix: p.ix[Math.min(lod, p.ix.length - 1)] }; });
+  if (lod < 2 && (o.scarf || o.bag)) for (const p of over(W, G, full, o)) G.push({ p, N: p.n, pos: p.pos, nrm: p.nrm, ao: p.ao.map ? Float32Array.from(p.ao, (v) => v / 255) : p.ao, ix: p.ix[0] });
   let nv = 0, ni = 0; const keepV = [], keepT = [];
   G.forEach((g, gi) => { const { p } = g, up = G.slice(gi + 1).filter((h) => h.p.cov), hid = new Uint8Array(g.N), m = (p.kind === 0 ? 24 : 64); // half millimetres
     for (let i = 0; i < g.N; i++) { const a = p.an[i]; if (a !== 65535) for (const h of up) if (h.p.cov[a] > m) { hid[i] = 1; break; } }
@@ -44,8 +47,16 @@ export function dress(W, o, { lod = 0, extra = [] } = {}) {
       uv[v * 2] = p.uv[i * 2] * su; uv[v * 2 + 1] = p.uv[i * 2 + 1] * su; for (let c = 0; c < 4; c++) { J[v * 4 + c] = p.J[i * 4 + c]; Wt[v * 4 + c] = p.W[i * 4 + c]; } K[v * 4] = p.kind; K[v * 4 + 1] = st; K[v * 4 + 2] = p.kind === 0 ? (p.name === 'hands' ? 25 : 0) : p.K[i * 4]; K[v * 4 + 3] = p.K[i * 4 + 1]; A[v * 4] = s; A[v * 4 + 1] = p.K[i * 4 + 2]; A[v * 4 + 2] = p.K[i * 4 + 3]; A[v * 4 + 3] = p.tile >= 0 ? p.tile : 255; v++; } });
   const g = new THREE.InstancedBufferGeometry(), at = (k, a, n, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, n, norm)); at('position', f, 3); at('uv', uv, 2); at('aJ', J, 4); at('aW', Wt, 4, true); at('aK', K, 4); at('aL', A, 4); g.setIndex(new THREE.BufferAttribute(ix, 1));
   const itex = (a, type, fmt) => { const x = new THREE.DataTexture(a, 2048, R, THREE.RGBAIntegerFormat, type); x.internalFormat = fmt; x.needsUpdate = true; return x; }, an = W.anim[full] || W.anim[W.sex];
+  const arm = new Uint8Array(nv), isArm = W.H.names.map((b) => /^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(b)); for (let i = 0; i < nv; i++) { let a = 0; for (let c = 0; c < 4; c++) if (isArm[J[i * 4 + c]]) a += Wt[i * 4 + c]; arm[i] = a > 127 ? 1 : 0; } // sleeves and hands, for cards
   const u = { ...W.u, tAnim: { value: an.tex }, tDrape: { value: itex(dP, THREE.ShortType, 'RGBA16I') }, tDrapeN: { value: itex(dN, THREE.ByteType, 'RGBA8I') }, uHand: { value: new THREE.Vector3(1, 1, 1) }, uSkinG: { value: 0.3 }, uRed: { value: 1 } }, row = colours(o);
-  return { name: full, outfit: o, row, tris: ni / 3, H: { walkw: W.H.walkw, anim: an.rows - 1, names: W.H.names, fit: an }, g, u, mat: personMaterial(u, WARD), depth: personDepth(u) };
+  return { name: full, outfit: o, row, tris: ni / 3, arm, H: { walkw: W.H.walkw, anim: an.rows - 1, names: W.H.names, fit: an }, g, u, mat: personMaterial(u, WARD), depth: personDepth(u) };
+}
+// a whole person: clothes, one of the campus heads (kit.avatars[name] after enhancePeople), hat, hair or beard. -> what place() takes; hand: mean colour of the body's own hands
+export function person(W, o, kit, faces, name, hand, { lod = 0 } = {}) {
+  const A = kit.avatars[name], F = faces[name], full = o.build ? `${W.sex}_${o.build}` : W.sex, H = headSeat(W, full, name, F, hand), S = skullOf(A, name, F), extra = [], hatted = !!o.hat, own = !(o.style >= 0);
+  if (hatted) extra.push(...hat(W, o.hat, H, S, o.seed % 5)); if (!own && W.styles) extra.push(hair(W, W.styles[o.style], H, S, hatted)); if (o.beard) extra.push(beard(W, A, H, S, o.beard, rng(o.seed)));
+  const P = dress(W, o, { lod, extra }), c = o.dye || F.hair; palette.image.data.set([c[0], c[1], c[2], 0], P.row * 64); if (o.hat === 'cap') { const m = [H.shift[0], S.C[2] + H.shift[2], -(S.C[1] + H.shift[1])]; P.u.uCap = { value: new THREE.Vector4(m[0], S.at(0, 1.57, 0.0185)[2] + H.shift[2], m[2], 0) }; P.mat = personMaterial(P.u, WARD); }
+  P.H.head = H; P.head = makeHead(A, P, hatted, !own); return P;
 }
 export function colours(o) { const r = rows++ % PALROWS; paint(o, palette.image.data, r * 64); palette.needsUpdate = true; return r; }
 // what still shows of a lower layer near the upper one goes under it, in all four drapes

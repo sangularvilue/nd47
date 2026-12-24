@@ -6,11 +6,12 @@ import { peopleShader, depthMaterial } from '../avatars.js';
 import { crowdPatch } from '../extras/faces.js';
 
 // A: an avatar of loadKit() after enhancePeople(); P: a body of loadPerson(); hat: tuck the hair under it
-export function makeHead(A, P, hat) {
+// bare: without its own hair cards (another style is worn, people2/extras.js)
+export function makeHead(A, P, hat, bare = false) {
   const H = P.H.head, s = H.scale, [tx, ty, tz] = H.shift, k = A.attrs.aK.array, src = A.attrs.position.array, pos = new Float32Array(src), c = A.u.uSkC.value, r = A.u.uSkR.value;
   // below the collar nothing shows: drop it, so it cannot come through the cloth
   const inTail = (i) => hat && H.tail && src[i * 3 + 1] > c.y + r.y * 0.6 && Math.hypot((src[i * 3] - c.x) / r.x, (src[i * 3 + 1] - c.y) / r.y, Math.max(0, src[i * 3 + 2] - c.z) / r.z) > H.tail[2];
-  const low = H.cut, lod = A.lods[0], ix = []; for (let i = 0; i < lod.length; i += 3) { const a = lod[i], b = lod[i + 1], d = lod[i + 2]; if (k[a * 4] < 1 || k[a * 4] > 2 || Math.max(src[a * 3 + 2], src[b * 3 + 2], src[d * 3 + 2]) < low && k[a * 4] === 1) continue; if (k[a * 4] === 1 && (inTail(a) !== inTail(b) || inTail(b) !== inTail(d))) continue; ix.push(a, b, d); }
+  const low = H.cut, lod = A.lods[0], ix = []; for (let i = 0; i < lod.length; i += 3) { const a = lod[i], b = lod[i + 1], d = lod[i + 2]; if (k[a * 4] < 1 || k[a * 4] > (bare ? 1 : 2) || Math.max(src[a * 3 + 2], src[b * 3 + 2], src[d * 3 + 2]) < low && k[a * 4] === 1) continue; if (k[a * 4] === 1 && (inTail(a) !== inTail(b) || inTail(b) !== inTail(d))) continue; ix.push(a, b, d); }
   if (hat) tuck(pos, c, r, H.rim, H.tail);
   const g = new THREE.InstancedBufferGeometry(); for (const n in A.attrs) g.setAttribute(n, A.attrs[n]); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(ix);
   // our bone matrices (y up) times where the head sits in our rest pose (z up in the head's own file)

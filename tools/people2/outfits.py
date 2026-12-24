@@ -9,7 +9,7 @@ def neck_to_ict(B,V): # the collision body takes over the scanned neck
     d[np.abs(v[:,0])<1e-5,0]=0; B.v=v+d*w[:,None]; return B # the centre line stays a line
 def clothes(d,B,obj=None):
     """fit a MakeHuman community garment (mhclo) to the body"""
-    import glob; d=glob.glob(ict.R+'/dl/*/clothes/'+d)[0]; L=[l.split() for l in open(glob.glob(d+'/*.mhclo')[0],errors='ignore')]; full=B.full; o=np.stack([full[:,0],full[:,2],-full[:,1]],1)*10; sc=np.ones(3); i=0; refs=[]
+    import glob; d=glob.glob(ict.R+'/dl/*/*/'+d)[0]; L=[l.split() for l in open(glob.glob(d+'/*.mhclo')[0],errors='ignore')]; full=B.full; o=np.stack([full[:,0],full[:,2],-full[:,1]],1)*10; sc=np.ones(3); i=0; refs=[]
     for k,l in enumerate(L):
         if l and l[0] in('x_scale','y_scale','z_scale'): ax='xyz'.index(l[0][0]); sc[ax]=abs(o[int(l[1]),ax]-o[int(l[2]),ax])/float(l[3])
         if l and l[0]=='verts': i=k+1; break

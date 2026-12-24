@@ -71,7 +71,7 @@ def shoeclear(xs,Ms,B,which):
     return xs
 def levels(F,x,n,uv,T): # nested detail levels over one vertex set
     ext=np.ptp(x,axis=0).max(); o=[]
-    for t in (.34,.12): f,_=simplify(F,x,np.c_[n,uv],[.02]*3+[.02/ext]*2,int(T*t)); o.append(f)
+    for t in (.34,.12,.022): f,_=simplify(F,x,np.c_[n,uv],[.02 if t>.03 else .004]*3+[(.02 if t>.03 else .001)/ext]*2,int(T*t)); o.append(f)
     return o
 def garment(sex,g):
     B,_=body_w(sex); ks,wk=keys(sex); Ms,G=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_stand.pkl','rb')); Mw,Gw=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_walk.pkl','rb')); M=[Ms[0]]+[Mw[k] for k in ks]; xs=[np.asarray(G['cyc'][0],float)]+[np.asarray(Gw['cyc'][k],float) for k in ks]; F=G['F']; L=lap([list(f) for f in F],len(xs[0])); N=len(xs[0]); nK=4; G.setdefault('cr',np.zeros(N)); G.setdefault('band',np.zeros(N))
@@ -182,13 +182,13 @@ def join(sex,gs):
         for p in parts: F.append(p['F']+o); o+=len(p['uv'])
         P=np.clip(np.round(pack.three(V)*12000),-32767,32767).astype(np.int16); dP=P.copy(); dP[1:]-=P[:1]; nn=np.round(unit(pack.three(N))*127).astype(np.int8); dN=nn.copy(); dN[1:]-=nn[:1]; W=np.round(c('W4')*255).astype(int); W[:,0]+=255-W.sum(1); an=c('an'); near0=cKDTree(base).query(V[0],k=6); w_=1/(near0[0]+.012)**2; w_/=w_.sum(1,keepdims=True)
         mor=[pack.three((((d0 if side is None and layer<0 else d)[near0[1]])*w_[...,None]).sum(1)) for d0,d in D]; uv=c('uv')
-        h=dict(name=nm,layer=layer,n=o,side=side or 0,tile=len([1 for i in H['pieces'] if i['side']]) if side else -1,kind=4 if side else (5 if nm.startswith('shoe') else 0),pit=round(float(G.get('pit',0) or 0),4),hem=round(float(G.get('hemz',0) or 0),4),pos=put(dP.transpose(0,2,1)),nrm=put(dN.transpose(0,2,1)),ao=put(np.clip(np.round(Ao*255),0,255).astype(np.uint8)),uv=put(np.round(np.clip(uv/(side or 1),0,1)*65535).astype(np.uint16)),J=put(c('J').astype(np.uint8)),W=put(W.astype(np.uint8)),K=put(np.clip(np.round(np.stack([c('wear'),c('rib'),c('band'),c('lip')],1)*255),0,255).astype(np.uint8)),an=put(np.where(an<0,65535,near[np.maximum(an,0)]).astype(np.uint16)),mor=put(np.clip(np.round(np.stack(mor).transpose(0,2,1)*12000),-32767,32767).astype(np.int16)),ix=[put(np.concatenate(F).astype(np.uint16)),put(np.concatenate([lod[0]]+[]).astype(np.uint16)),put(lod[1].astype(np.uint16))])
+        h=dict(name=nm,layer=layer,n=o,side=side or 0,tile=len([1 for i in H['pieces'] if i['side']]) if side else -1,kind=4 if side else (5 if nm.startswith('shoe') else 0),pit=round(float(G.get('pit',0) or 0),4),hem=round(float(G.get('hemz',0) or 0),4),pos=put(dP.transpose(0,2,1)),nrm=put(dN.transpose(0,2,1)),ao=put(np.clip(np.round(Ao*255),0,255).astype(np.uint8)),uv=put(np.round(np.clip(uv/(side or 1),0,1)*65535).astype(np.uint16)),J=put(c('J').astype(np.uint8)),W=put(W.astype(np.uint8)),K=put(np.clip(np.round(np.stack([c('wear'),c('rib'),c('band'),c('lip')],1)*255),0,255).astype(np.uint8)),an=put(np.where(an<0,65535,near[np.maximum(an,0)]).astype(np.uint16)),mor=put(np.clip(np.round(np.stack(mor).transpose(0,2,1)*12000),-32767,32767).astype(np.int16)),ix=[put(np.concatenate(F).astype(np.uint16)),put(np.concatenate([lod[0]]+[]).astype(np.uint16)),put(lod[1].astype(np.uint16)),put(lod[2].astype(np.uint16))])
         if cov is not None:
             t=cKDTree(base[~cov]); dist=np.where(cov,t.query(base)[0],0); h['cov']=put((np.clip(np.round(dist*2000),0,255)).astype(np.uint8)[A]) # how deep under the garment each body point lies, in half millimetres
         H['pieces'].append(h)
     hd=json.dumps(H).encode(); hd+=b' '*(-len(hd)%4); z=gzip.compress(len(hd).to_bytes(4,'little')+hd+blob,9,mtime=0); open(f'{OUT}ward_{sex}.bin.gz','wb').write(z); cols=4; S=tiles[0].shape[0]; rows=-(-len(tiles)//cols); im=np.full((rows*S,cols*S,4),(128,128,255,219),np.uint8)
     for i,t in enumerate(tiles): im[(i//cols)*S:(i//cols+1)*S,(i%cols)*S:(i%cols+1)*S]=t
-    Image.fromarray(im).save(f'{OUT}ward_{sex}.webp',quality=82,alpha_quality=80,method=6,exact=True); print(sex,'pieces',len(H['pieces']),'KB',len(z)//1024,'maps KB',os.path.getsize(f'{OUT}ward_{sex}.webp')//1024,[ (p['name'],p['ix'][0][2]//3,p['ix'][1][2]//3,p['ix'][2][2]//3) for p in H['pieces']])
+    Image.fromarray(im).save(f'{OUT}ward_{sex}.webp',quality=82,alpha_quality=80,method=6,exact=True); print(sex,'pieces',len(H['pieces']),'KB',len(z)//1024,'maps KB',os.path.getsize(f'{OUT}ward_{sex}.webp')//1024,[ (p['name'],p['ix'][0][2]//3,p['ix'][1][2]//3,p['ix'][2][2]//3,p['ix'][3][2]//3) for p in H['pieces']])
 def shoes():
     A=Image.new('RGB',(1024,1024),(120,120,120))
     for i,n in enumerate(SHOES):
