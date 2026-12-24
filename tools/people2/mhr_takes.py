@@ -13,6 +13,6 @@ def mat(q): x,y,z,w=(q/q.norm(dim=-1,keepdim=True)).unbind(-1); return torch.sta
 P=[];S=[]
 with torch.no_grad():
     vr,sr=m(beta,torch.tensor(r0)[None],None)
-    for y in seq: v,s=m(beta,torch.tensor(y)[None],None); P.append(back(v[0].numpy()).astype(np.float32)); S.append(s[0])
+    for y in seq: v,s=m(beta,torch.tensor(y,dtype=torch.float32)[None],None); P.append(back(v[0].numpy()).astype(np.float32)); S.append(s[0])
 S=torch.stack(S); Rd=mat(S[...,3:7])@mat(sr[...,3:7]).transpose(-1,-2); td=S[...,:3]-torch.einsum('kiab,ib->kia',Rd,sr[0,:,:3]); G=np.tile(np.eye(4),(*Rd.shape[:2],1,1)); G[...,:3,:3]=np.einsum('ba,kibc,cd->kiad',R0,Rd.numpy(),R0); G[...,:3,3]=back(td.numpy())
 Z.update(pose=np.stack(P),M=G,clips=np.array(list(K)),count=np.array([len(y) for y in K.values()]),params=np.concatenate(list(K.values()))); np.savez(f'{OUT}/mhr_{sex}.npz',**Z); print('TAKES',sex,G.shape)

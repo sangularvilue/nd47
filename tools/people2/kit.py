@@ -33,7 +33,7 @@ def kit_targets(sex):
             q,g=act(n,clip,k)
             if clip=='sit': q['drop']=B.J['thigh_l'][2]-SEAT-.085
             Ms.append(pose.stance(B.rig,B.names,q,c)[0]); gr.append(g)
-    FQ,GQ=mh.base()[2],mh.base()[4]; np.savez(f'{ict.R}/cache/pair_{sex}.npz',eye=B.full[np.unique(np.r_[FQ[GQ=='joint-l-eye'].ravel(),FQ[GQ=='joint-r-eye'].ravel()])].mean(0),v=B.full,J=J,names=np.array(B.names),chin=np.asarray(B.chin),M=np.stack(Ms),clips=np.array(list(CLIPS)),count=np.array(list(CLIPS.values())),grip=np.array(gr))
+    FQ,GQ=mh.base()[2],mh.base()[4]; np.savez(f'{ict.R}/cache/pair_{sex}.npz',eye=B.full[np.unique(np.r_[FQ[GQ=='joint-l-eye'].ravel(),FQ[GQ=='joint-r-eye'].ravel()])].mean(0),v=B.full,J=J,names=np.array(B.names),chin=np.asarray(B.chin),M=np.stack(Ms),clips=np.array(list(CLIPS)),count=np.array(list(SOLVE.values())),grip=np.array(gr))
 def touch(sex):
     """how deep the hands go into the trunk or the legs, clip by clip, millimetres"""
     Z=np.load(f'{ict.R}/cache/mhr_{sex}.npz'); nm=[bone(str(x)) for x in Z['joints']]; n=len(Z['rest']); W=np.zeros((n,len(nm))); [np.add.at(W,(np.arange(n),np.maximum(Z['wi'][:,k],0)),Z['ww'][:,k]) for k in range(Z['wi'].shape[1])]; g=lambda ks:W[:,[k for k,a in enumerate(nm) if a.split('_')[0] in ks]].sum(1)>.6; hand=np.where(g(('hand','thumb','index','middle','ring','pinky')))[0]; arm=g(('hand','thumb','index','middle','ring','pinky','lowerarm','upperarm')); F=Z['F']; B=F[~arm[F].any(1)]; o=0; out={}
