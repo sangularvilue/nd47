@@ -203,9 +203,10 @@ async function init() {
     for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
   }
   const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
+  const askCrowd = Math.min(60000, +new URLSearchParams(location.search).get('crowd') || 0); // ?crowd=50000
   people = buildPeople(data, world, L, scene, kit, LITE
-    ? { keep, clear: L.grotto?.clear, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
-    : { keep, clear: L.grotto?.clear, cars: carKit, gear, quality, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
+    ? { keep, clear: L.grotto?.clear, lite: true, density: 0.5, masses: 'lite', total: askCrowd, near: [0, 9, 20], cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+    : { keep, clear: L.grotto?.clear, cars: carKit, gear, quality, masses: quality, total: askCrowd, near: quality === 'ultra' ? [11, 30, 55] : quality === 'high' ? [7, 20, 40] : [4, 12, 24], density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
       crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();
@@ -228,6 +229,7 @@ async function init() {
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
+  status('Letting everybody in…'); await tick(); people.finish({ renderer, sunDir, TER, colliders: [...outdoor, ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates }); engine.setCrowd(people.around);
   const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
   // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
   const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
@@ -251,7 +253,9 @@ async function init() {
   scene.add(agent);
   status('Compiling shaders…'); await tick();
   finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps }); perfT = T;
+  const cards = people.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
   if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
+  if (cards) cards.visible = true;
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, groundY: TER.h(25, -300) });
   await renderer.compileAsync(scene, camera);
   // spawn on the main quad south of the Dome, facing it

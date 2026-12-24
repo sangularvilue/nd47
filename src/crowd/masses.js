@@ -55,7 +55,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
     ${WHERE}${CELL}
     float cwNear(float d) { return clamp(uCut.z - fract(iR.w * 0.618034) * (uCut.w - 1.0) - d, 0.0, 1.0); }
     vec3 cwBase; float cwHead, cwPose, cwStride;
-    void cwPlace() {
+    void cwPlace() { cwGone = false;
       if (mod(iK.z, 2.0) > 0.5) { vec4 p = cwWhere(iP.x, iP.y, iP.z + iP.w * uT, iQ.x); cwBase = p.xyz; cwHead = p.w; cwPose = 8.0; cwStride = uT * iQ.y + iQ.z; }
       else { cwBase = iP.xyz; cwHead = iP.w; cwPose = iK.y; cwStride = 0.0; if (iK.y < 1.5 && sin(uT * 0.23 + iQ.y * 40.0) > 0.8) cwPose = 1.0 - iK.y; else if (iK.y > 3.5 && sin(uT * 0.5 + iQ.y * 40.0) > 0.2) cwPose = 9.0 - iK.y; } // now and then somebody else has the word
     }`, CARD = `
@@ -71,7 +71,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
         vec3 cwMid = cwBase + vec3(0.0, ${MID.toFixed(3)} * iQ.w, 0.0), cwD = cameraPosition - cwMid; float cwFar = length(cwD); cwD /= cwFar; ${CARD}
         vX = cwX * (cwC.z > 0.5 ? -1.0 : 1.0); vY = cwY; vZ = cwZ; float w = iK.w / 1500.0 + 0.9;
         vec3 transformed = cwMid + (cwX * (position.x * ${(SPAN / 2).toFixed(4)} * w) + cwY * (position.y * ${SPAN.toFixed(4)})) * cwS;
-        float d = distance(cwBase.xz, uCut.xy); vK = vec4(cwNear(d), iR.w / 255.0 * 0.24 + 0.84, iR.z, position.y + 0.5); if (vK.x >= 1.0) transformed = cwMid; // a skinned body stands here
+        float d = distance(cwBase.xz, uCut.xy); vK = vec4(cwNear(d), iR.w / 255.0 * 0.24 + 0.84, iR.z, position.y + 0.5); if (vK.x >= 1.0 || cwGone) transformed = cwMid; // a skinned body stands here
         // the outfit, as src/extras/clothing/fabric.js reads it
         float pat = floor(cwLa(6) / 16.0), dye = cwLa(0), cut = cwLa(4), acc = cwLa(7), who = floor(iK.z / 2.0 + 0.01); bool own = dye < 128.0; int ph = int(who) * 3; vTone = uPhoto[ph + 2];
         vTop = own ? uPhoto[ph] : cwLk(0); vTwo = own ? vTop : cwLk(1); vBot = cwLa(2) < 16.0 ? uPhoto[ph + 1] : cwLk(2); vHat = cwLk(3); vScarf = mix(cwLk(6), cwLk(1), 0.5); vShoe = own ? vec3(-1.0) : cwLk(5); vUnder = mod(floor(cut / 2.0), 2.0) > 0.5 && !own ? cwLk(4) : vec3(-1.0);
@@ -93,6 +93,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
         else if (vF.x == 6.0 || vF.x == 8.0) top = mix(vTop, vTwo, C.r); else if (vF.x == 9.0) top = mix(vTop, vTwo, torso * smoothstep(1.45, 1.47, z));
         if (vF.x == 7.0 || vF.x == 8.0) top *= 1.0 - mix(0.09, 0.3 * smoothstep(0.7, 1.0, abs(fract(z / 0.062 + 0.13) * 2.0 - 1.0)), fine) * (vF.x == 8.0 ? torso : 1.0);
         if (mod(vF.y, 2.0) > 0.5) top = mix(top, vUnder.x < 0.0 ? vTwo : vUnder * 0.8, torso * BAND(z, 0.96, 1.47) * smoothstep(-0.02, 0.02, front - mix(0.98, 0.935, clamp((1.47 - z) / 0.55, 0.0, 1.0)))); // worn open
+        if (up > 0.14 && up < 0.9) skin *= 1.0 - smoothstep(0.02, 0.12, cwB.a); // cloth the photograph's mask only half covers
         if (up < 0.45) { if (vShoe.x >= 0.0) { float l = dot(skin, vec3(0.3, 0.6, 0.1)); skin = mix(skin, vShoe * (0.5 + 0.35 * l / (l + 0.1)) + skin * 0.15, C.g); } } else { skin *= mix(vec3(1.0), vTone, smoothstep(0.02, 0.07, skin.r)) * mix(1.0, vK.y, 0.8); if (vUnder.x >= 0.0) skin = mix(skin, vUnder * 0.95, C.g); }
         diffuseColor.rgb = skin + (top * cwB.b + vBot * cwB.a) * 1.9; float ic = 1.0 / max(cover, 0.05); diffuseColor.rgb = mix(diffuseColor.rgb, vScarf, min(1.0, C.b * ic)); diffuseColor.rgb = mix(diffuseColor.rgb, vHat, min(1.0, C.a * ic));`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(cwNw, 0.0)).xyz);');
@@ -100,7 +101,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   // a card turned to the sun is all a distant shadow needs
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunTo;' + PLACE).replace('#include <begin_vertex>', `cwPlace(); vec3 cwMid = cwBase + vec3(0.0, ${MID.toFixed(3)} * iQ.w, 0.0), cwD = uSunTo; ${CARD}
-      vec3 transformed = cwMid - uSunTo * 0.12 + (cwX * (position.x * ${(SPAN / 2).toFixed(4)}) + cwY * (position.y * ${SPAN.toFixed(4)})) * cwS; float d = distance(cwBase.xz, uCut.xy); if (cwNear(d) > 0.5) transformed = cwMid;`);
+      vec3 transformed = cwMid - uSunTo * 0.12 + (cwX * (position.x * ${(SPAN / 2).toFixed(4)}) + cwY * (position.y * ${SPAN.toFixed(4)})) * cwS; float d = distance(cwBase.xz, uCut.xy); if (cwNear(d) > 0.5 || cwGone) transformed = cwMid;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA; uniform vec4 uGrid; varying vec2 vL, vC;').replace('#include <map_fragment>', 'if (texture2D(tA, (vC + clamp(vL, 0.03, 0.97)) * vec2(uGrid.z, 1.0) / uGrid.xy).a < 0.4) discard;'); }; depth.customProgramCacheKey = () => 'crowdCardDepth';
 
   // ---- one draw for all who walk, one per 256 m square for those who stay
@@ -109,7 +110,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad.attributes.position); g.setAttribute('normal', quad.attributes.normal); g.setAttribute('uv', quad.attributes.uv); g.setIndex(quad.index); g.instanceCount = list.length; const L = list.length;
     for (const [k, A] of [['iP', iP], ['iQ', iQ], ['iK', iK], ['iR', iR]]) { const a = new A.constructor(L * 4); list.forEach((i, j) => { for (let c = 0; c < 4; c++) a[j * 4 + c] = A[i * 4 + c]; slot[i] = j; }); const b = new THREE.InstancedBufferAttribute(a, 4); if (walking && A === iP || walking && A === iQ) b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); }
     const m = new THREE.Mesh(g, mat); m.customDepthMaterial = depth; m.castShadow = level.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.thing = 0.5; m.name = walking ? 'crowd-walking' : 'crowd-standing';
-    if (walking) { m.frustumCulled = false; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); } else { const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of list) b.expandByPoint(v.set(iP[i * 4], iP[i * 4 + 1] + 1, iP[i * 4 + 2])); g.boundingBox = b.expandByScalar(1.6); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); }
+    if (walking) { m.frustumCulled = false; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); let lo = 1e9, hi = -1e9; for (let i = 2; i < routes.data.length; i += 4) { lo = Math.min(lo, routes.data[i]); hi = Math.max(hi, routes.data[i]); } g.boundingBox = new THREE.Box3(new THREE.Vector3(-5e3, lo, -5e3), new THREE.Vector3(5e3, hi + 2.2, 5e3)); } else { const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of list) b.expandByPoint(v.set(iP[i * 4], iP[i * 4 + 1] + 1, iP[i * 4 + 2])); g.boundingBox = b.expandByScalar(1.6); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); }
     group.add(m); meshes.push(m); return m;
   }
   function build() {
@@ -118,25 +119,25 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   }
 
   // ---- who is near: records for src/crowd.js, made when somebody comes close and dropped when they leave
-  const live = new Map(), out = [], o4 = [0, 0, 0, 0], hist = new Uint32Array(256); let clock = 0, reach = level.reach, lx = 1e9, ly = 0;
+  const live = new Map(), out = [], o4 = [0, 0, 0, 0, false], hist = new Uint32Array(256); let clock = 0, reach = level.reach, lx = 1e9, ly = 0;
   function record(i) {
     let P = live.get(i); if (P) return P; const A = all[av[i]], C = clip(i), a = i * 4, walking = !!(iK[a + 2] & 1), held = own.get(i);
     P = held || {}; Object.assign(P, { i, av: A, act: NAMES[act[i]], s: iQ[a + 3], wide: 0.95 + ((iK[a + 3] - 90) / 140) * 0.17, clip: C, row: C.row, frames: C.frames, hat: iR[a + 2], prop: act[i] === 2 ? 3 : act[i] === 5 ? 4 : 0, look: iR[a] | iR[a + 1] << 8, tone: 0.84 + iR[a + 3] / 255 * 0.24, lod: -1, old: -1, fade: 1 });
-    if (walking) { P.w = P.w || {}; P.speed = iP[a + 3]; P.rate = iQ[a + 1] * C.frames; P.phase = iQ[a + 2] * C.frames; P.lane = iQ[a]; P.home = P.lane; P.slow = 1; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; }
+    if (walking) { P.w = P.w || {}; P.speed = P.w.speed = iP[a + 3]; P.rate = iQ[a + 1] * C.frames; P.phase = iQ[a + 2] * C.frames; P.lane = iQ[a]; P.home = P.lane; P.slow = 1; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; }
     live.set(i, P); return P;
   }
-  const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.x = o4[0]; P.y = o4[1]; P.h = o4[3]; };
+  const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.x = o4[0]; P.y = o4[1]; P.h = o4[3]; P.gone = o4[4]; };
   // walkers who may be near: a slice of everybody each frame, so that no frame looks at all of them (except after a jump)
   const around = new Set(), xy = [0, 0]; let turn = 0;
   const spot = (i, t) => { const a = i * 4; let s = (iP[a + 2] + iP[a + 3] * t) % iP[a + 1]; if (s < 0) s += iP[a + 1]; const q = (iP[a] + (s | 0)) * 4; xy[0] = routes.data[q]; xy[1] = routes.data[q + 1]; };
   function look(cx, cy, from, to) { const R = level.reach + 9, t = kit.uT.value; for (let j = from; j < to; j++) { const i = walkers[j]; spot(i, t); if (Math.abs(xy[0] - cx) < R && Math.abs(xy[1] - cy) < R) around.add(i); else around.delete(i); } }
-  function near(cx, cy) { // everybody within reach; when that is more than `most`, the reach shrinks and the cards begin nearer
-    clock++; out.length = 0; hist.fill(0); const R = level.reach + 2, R2 = R * R, t = kit.uT.value, want = Math.min(R, reach + 5), w2 = want * want;
-    const see = (i, x, y) => { const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > R2) return; hist[Math.min(255, d2 / R2 * 255) | 0]++; if (d2 < w2) { const P = record(i); P.seen = clock; if (P.w) put(P); out.push(P); } };
+  function near(cx, cy, up = 0) { // everybody within reach; when that is more than `most`, the reach shrinks and the cards begin nearer
+    clock++; out.length = 0; hist.fill(0); const top = Math.sqrt(Math.max(0, level.reach ** 2 - up * up)), R = top + 2, R2 = R * R, t = kit.uT.value, want = Math.min(R, reach + 5), w2 = want * want;
+    const see = (i, x, y) => { const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > R2) return; hist[Math.min(255, d2 / R2 * 255) | 0]++; if (d2 < w2) { const P = record(i); P.seen = clock; if (P.w) put(P); if (!P.gone) out.push(P); } };
     for (let x = cx - R; x < cx + R + CELLN; x += CELLN) for (let y = cy - R; y < cy + R + CELLN; y += CELLN) { const l = grid.get(gk(x, y)); if (l) for (const i of l) see(i, iP[i * 4], -iP[i * 4 + 2]); }
     if (Math.hypot(cx - lx, cy - ly) > 12) look(cx, cy, 0, walkers.length); for (const i of around) { spot(i, t); see(i, xy[0], xy[1]); }
-    let c = 0, k = 0; while (k < 256 && c + hist[k] <= level.most) c += hist[k++]; const aim = Math.min(level.reach, Math.sqrt(k / 255) * R); reach = aim < reach ? Math.max(aim, reach * 0.8) : Math.min(aim, reach + 1.5); if (Math.hypot(cx - lx, cy - ly) > 12) reach = aim; lx = cx; ly = cy;
-    cut.z = reach; cut.w = Math.max(3, reach * 0.12); drop(); return out;
+    let c = 0, k = 0; while (k < 256 && c + hist[k] <= level.most) c += hist[k++]; const aim = Math.min(top, Math.sqrt(k / 255) * R); /* from high up nobody is near */ reach = aim < reach ? Math.max(aim, reach * 0.8) : Math.min(aim, reach + 1.5); if (Math.hypot(cx - lx, cy - ly) > 12) reach = aim; lx = cx; ly = cy;
+    cut.z = reach; cut.w = Math.max(3, reach * 0.12); if (top < 1) cut.z = -9; drop(); return out;
   }
   function drop() { let any = false; for (const [i, P] of live) if (P.seen !== clock) { live.delete(i); if (P.w && P.moved && wmesh) { any = true; const j = slot[i], G = wmesh.geometry.attributes; G.iP.array[j * 4 + 2] = iP[i * 4 + 2]; G.iQ.array[j * 4] = iQ[i * 4] = P.lane; G.iP.addUpdateRange(j * 4, 4); G.iQ.addUpdateRange(j * 4, 4); G.iP.needsUpdate = G.iQ.needsUpdate = true; } } return any; }
   // the few within 18 m: step aside, or wait when there is no room. A pause is taken off the walk itself, so nobody ever has to catch up
@@ -148,6 +149,6 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
       if (push) { const l = Math.max(-0.4, Math.min(2.4, P.lane + Math.max(-1, Math.min(1, push)) * dt)); if (Math.abs(l - P.lane) > 1e-5) { P.lane = l; P.moved = true; } }
       P.slow += (slow - P.slow) * Math.min(1, dt * 5); if (P.slow > 0.995) P.slow = 1; }
   }
-  const api = { stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.data.byteLength, sheet: sheet.bytes }) };
+  const api = { out, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.data.byteLength, sheet: sheet.bytes }) };
   return api;
 }
