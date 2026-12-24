@@ -105,14 +105,18 @@ const LIGHT = `
   #endif`;
 
 // W (people2/clothes.js): the shading of the mixed wardrobe takes the place of the shoes and cloth above
-export function personMaterial(u, W = null) {
+// crowd: driven like the campus people (avatars.js): iA = clip row, frames, rate, phase; iB = hat, prop, fade, tone; iW = walk drape (share of the stride + 2 x strides, or -1), palette row
+const CROWD = VERT.replace('uniform vec3 uSunW;', 'uniform vec3 uSunW, uWalkW[8]; uniform float uT; uniform vec4 uCut; varying vec2 vFade; vec4 pA, pW; float pF;').replaceAll('iA.x', 'pA.x').replaceAll('iA.y', 'pA.y').replaceAll('iA.z', 'pA.z').replaceAll('iW[k]', 'pW[k]').replace('void pSkin() {', `void pSkin() { pF = mod(uT * iA.z + iA.w, iA.y); { float f0 = floor(pF); pA = vec4(iA.x + f0, iA.x + mod(f0 + 1.0, iA.y), pF - f0, 0.0); pW = vec4(1.0, 0.0, 0.0, 0.0); if (iW.x >= 0.0) { float s = floor(iW.x * 0.5), x = fract(pF / iA.y * s + iW.x - 2.0 * s) * 8.0, j = floor(x); pW = vec4(0.0, mix(uWalkW[int(j) & 7], uWalkW[(int(j) + 1) & 7], x - j)); } }
+    vFade = vec2(iB.z, clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0));`);
+const DITHER = '{ float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vFade.x >= 0.0 ? n > vFade.x : n < -vFade.x) discard; if (n >= vFade.y) discard; }\n';
+export function personMaterial(u, W = null, crowd = false) {
   const cutMap = (m) => { const a = m.indexOf('} else if (vK.x > 4.5) { // ---- shoes'), b = m.lastIndexOf('    }\n    diffuseColor.rgb'); if (a < 0 || b < 0) console.warn('people2: no place for the wardrobe'); return m.slice(0, a) + W.map + m.slice(b); };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide;
-  patch(m, W ? 'people2w' : 'people2', (sh) => {
+  patch(m, (W ? 'people2w' : 'people2') + (crowd ? 'c' : ''), (sh) => {
     Object.assign(sh.uniforms, u); const rep = (s, a, b) => { if (!s.includes(a)) console.warn('people2: no hook', a); return s.replace(a, () => b); };
     let v = sh.vertexShader, f = sh.fragmentShader;
-    v = rep(v, '#include <common>', '#include <common>' + VERT + (W ? W.vert : '')); v = rep(v, '#include <beginnormal_vertex>', 'pSkin(); vec3 objectNormal = mat3(pM) * pN;');
-    v = rep(v, '#include <begin_vertex>', `vec3 transformed = (pM * vec4(pP, 1.0)).xyz; vK = vec4(aK.xy, aK.zw / 255.0); vU = aK.x > 3.5 && aK.x < 4.5 ? uv * 4.0 : uv; vRest = position; vRow = iB.x; vSeed = iB.y; vTone = iB.z; vPose = iW; ${W ? W.main : ''}
+    v = rep(v, '#include <common>', '#include <common>' + (crowd ? CROWD : VERT) + (W ? W.vert : '')); v = rep(v, '#include <beginnormal_vertex>', 'pSkin(); vec3 objectNormal = mat3(pM) * pN;');
+    v = rep(v, '#include <begin_vertex>', `vec3 transformed = (pM * vec4(pP, 1.0)).xyz; vK = vec4(aK.xy, aK.zw / 255.0); vU = aK.x > 3.5 && aK.x < 4.5 ? uv * 4.0 : uv; vRest = position; ${crowd ? 'vRow = iW.y; vSeed = iB.w * 97.0; vTone = iB.w; vPose = pW;' : 'vRow = iB.x; vSeed = iB.y; vTone = iB.z; vPose = iW;'} ${W ? W.main : ''}
       { mat3 B = mat3(pM), I = mat3(instanceMatrix); vec3 w = (instanceMatrix * vec4(transformed, 1.0)).xyz; vEyeV = transpose(B) * (transpose(I) * (cameraPosition - w)); }`);
     v = rep(v, '#include <project_vertex>', `#include <project_vertex>
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -120,13 +124,14 @@ export function personMaterial(u, W = null) {
       #endif`);
     f = rep(f, '#include <common>', '#include <common>'); f = rep(f, '#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + FRAG + (W ? W.frag : '')); f = rep(f, '#include <map_fragment>', W ? cutMap(MAP) : MAP); f = rep(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = pRough;');
     f = rep(f, '#include <normal_fragment_maps>', '{ mat3 F = pFrame(normal, -vViewPosition, pUv); pHairT = F[1]; normal = normalize(F * pNt); if (vK.x > 2.5 && vK.x < 3.5) normal = normalize(normal * (gl_FrontFacing ? 1.0 : -1.0)); }');
-    f = rep(f, '#include <lights_fragment_end>', '#include <lights_fragment_end>' + LIGHT); sh.vertexShader = v; sh.fragmentShader = f;
+    f = rep(f, '#include <lights_fragment_end>', '#include <lights_fragment_end>' + LIGHT); if (crowd) { f = 'varying vec2 vFade;\n' + f.replace('{ pSkinK = pHairK', DITHER + '{ pSkinK = pHairK').replaceAll('uHand', 'pHand').replaceAll('uSkinG', 'pSkinG').replaceAll('uRed', 'pRed').replace('uniform vec3 pHand; uniform float pSkinG, pRed;', '\n#define pHand texelFetch(tPal, ivec2(8, int(vRow)), 0).rgb\n#define pSkinG texelFetch(tPal, ivec2(8, int(vRow)), 0).a\n#define pRed 0.94\n'); if (!f.includes('n >= vFade.y')) console.warn('people2: no fade'); }
+    sh.vertexShader = v; sh.fragmentShader = f;
   }); return m;
 }
-export function personDepth(u) {
+export function personDepth(u, crowd = false) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
-    sh.vertexShader = '#define P2_DEPTH\n' + sh.vertexShader.replace('#include <common>', '#include <common>' + VERT + '\nvarying vec3 vD;').replace('#include <begin_vertex>', 'pSkin(); vD = vec3(uv, aK.x); vec3 transformed = (pM * vec4(pP, 1.0)).xyz; if (aK.x < 2.5 || aK.x > 3.5) transformed -= normalize(mat3(pM) * pN) * 0.004 + transpose(mat3(instanceMatrix)) * uSunW * 0.014; // casters sit just inside the surface, so nothing shadows itself');
+    sh.vertexShader = '#define P2_DEPTH\n' + sh.vertexShader.replace('#include <common>', '#include <common>' + (crowd ? CROWD : VERT) + '\nvarying vec3 vD;').replace('#include <begin_vertex>', 'pSkin(); vD = vec3(uv, aK.x); vec3 transformed = (pM * vec4(pP, 1.0)).xyz; if (aK.x < 2.5 || aK.x > 3.5) transformed -= normalize(mat3(pM) * pN) * 0.004 + transpose(mat3(instanceMatrix)) * uSunW * 0.014; // casters sit just inside the surface, so nothing shadows itself\n' + (crowd ? 'if (iB.z < 0.0) transformed = vec3(0.0, -4.0, 0.0);' : ''));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tHair; varying vec3 vD;').replace('#include <map_fragment>', 'if (vD.z > 2.5 && vD.z < 3.5 && texture2D(tHair, vD.xy).a < 0.45) discard; if (vD.z > 1.5 && vD.z < 2.5) discard;'); };
-  return m;
+  m.customProgramCacheKey = () => 'personDepth' + +crowd; return m;
 }

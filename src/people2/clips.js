@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), side = (s) => ['clavicle', 'upperarm', 'lowerarm', 'hand', ...['thumb', 'index', 'middle', 'ring', 'pinky'].flatMap((f) => [f + '_01', f + '_02']), 'thigh', 'calf', 'foot', 'ball'].map((b) => b + s);
-const SRC = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', ...side('_l'), ...side('_r')], UP = SRC.map((b) => (b === 'pelvis' ? -1 : 0)); // the donor's bones in the order of its file, by our names
+export const SRC = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', ...side('_l'), ...side('_r')], UP = SRC.map((b) => (b === 'pelvis' ? -1 : 0)); // the donor's bones in the order of its file, by our names
 { const up = { spine_01: 'pelvis', spine_02: 'spine_01', spine_03: 'spine_02', neck_01: 'spine_03', head: 'neck_01', clavicle: 'spine_03', upperarm: 'clavicle', lowerarm: 'upperarm', hand: 'lowerarm', thigh: 'pelvis', calf: 'thigh', foot: 'calf', ball: 'foot' };
   SRC.forEach((b, i) => { if (!i) return; const s = /_[lr]$/.test(b) ? b.slice(-2) : '', n = s ? b.slice(0, -2) : b; UP[i] = SRC.indexOf(/_0\d$/.test(n) && s ? (n.endsWith('_02') ? n.slice(0, -1) + '1' + s : 'hand' + s) : up[n] === 'pelvis' || up[n] === 'spine_03' ? up[n] : up[n] + s); }); }
 const quat = (a, o) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(a[o], a[o + 1], a[o + 2], 0, a[o + 4], a[o + 5], a[o + 6], 0, a[o + 8], a[o + 9], a[o + 10], 0, 0, 0, 0, 1));
@@ -11,7 +11,7 @@ const turn = (a, b) => new THREE.Quaternion().setFromUnitVectors(a.clone().norma
 const frame = (x, y) => { x = x.clone().normalize(); y = y.clone().addScaledVector(x, -y.dot(x)).normalize(); return new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)); };
 
 // where the donor's joints are: the point both bones of a joint agree on in every frame; where a hinge leaves that open, the middle of the shared skin
-function joints(A) {
+export function joints(A) {
   if (A.anim.joints) return A.anim.joints; const a = A.anim.tex.image.data, w = A.anim.tex.image.width * 4, P = A.attrs.position.array, J = A.attrs.aJ.array, W = A.attrs.aW.array, K = A.attrs.aK.array, mid = SRC.map(() => [0, 0, 0, 0]), rows = [];
   for (let i = 0; i < P.length / 3; i++) { if (K[i * 4] > 1) continue; for (let k = 0; k < 4; k++) for (let m = 0; m < 4; m++) { const c = J[i * 4 + k], p = J[i * 4 + m], q = Math.min(W[i * 4 + k], W[i * 4 + m]); if (UP[c] === p && c !== p && q > 60) { const M = mid[c]; for (let e = 0; e < 3; e++) M[e] += P[i * 3 + e] * q; M[3] += q; } } }
   for (const n in A.anim.clips) { const c = A.anim.clips[n]; for (let f = c.speed ? 0 : 14; f < c.frames; f += 9) rows.push(c.row + f); }

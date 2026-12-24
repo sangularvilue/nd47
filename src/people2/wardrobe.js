@@ -31,16 +31,17 @@ export async function loadWardrobe(sex, shared, { tile = 512 } = {}) {
 }
 const SKIN = 12, SLOT = (p) => (p.kind === 0 ? SKIN : p.kind === 5 ? 4 : p.kind === 3 ? 0 : p.name === 'hat' ? 5 : p.name === 'skirt' || p.name === 'pack' ? 7 : p.name === 'scarf' ? 6 : p.layer < 1 ? 1 : p.layer < 2 ? 2 : 3);
 // o: an outfit of outfit.js { sex, build, bottom, skirt, top, outer, shoes, scarf, bag, ... }; lod 0..3 (about 12000, 4000, 1400 and 280 triangles); aL.x is the slot, 12 is skin; extra: more pieces of the same shape (hats, scarves, bags fitted at run time)
-export function dress(W, o, { lod = 0, extra = [] } = {}) {
+// loose: the figure will move in many ways, so lower layers stop well short of the edge of the upper one and keep more distance
+export function dress(W, o, { lod = 0, extra = [], loose = false } = {}) {
   const names = ['hands', 'skin', 'shoe' + o.shoes, o.bottom, o.skirt && 'skirt', o.top, o.outer].filter(Boolean), over = o.skirt && ['sweater', 'hoodie', 'flannel', 'jersey'].includes(o.top), L = (p) => (p.name === 'skirt' ? (over ? 0.8 : 1.5) : p.name === 'shoe6' ? 0.9 : p.layer), list = names.map((n) => W.P[n]).filter(Boolean).concat(extra).sort((a, b) => L(a) - L(b)), full = o.build ? `${W.sex}_${o.build}` : W.sex, bi = W.H.builds.indexOf(full);
   // each layer in the shape of this build
   const G = list.map((p) => { const N = p.n, pos = new Float32Array(p.pos), nrm = p.nrm; if (bi >= 0 && p.mor) for (let c = 0; c < 3; c++) for (let i = 0; i < N; i++) { const d = p.mor[(bi * 3 + c) * N + i] / 12000; for (let k = 0; k < 4; k++) pos[(k * N + i) * 3 + c] += d; } return { p, N, pos, nrm, ao: new Float32Array(p.ao).map((v) => v / 255), ix: p.ix[Math.min(lod, p.ix.length - 1)] }; });
   if (lod < 2 && (o.scarf || o.bag)) for (const p of over(W, G, full, o)) G.push({ p, N: p.n, pos: p.pos, nrm: p.nrm, ao: p.ao.map ? Float32Array.from(p.ao, (v) => v / 255) : p.ao, ix: p.ix[0] });
   let nv = 0, ni = 0; const keepV = [], keepT = [];
-  G.forEach((g, gi) => { const { p } = g, up = G.slice(gi + 1).filter((h) => h.p.cov), hid = new Uint8Array(g.N), m = (p.kind === 0 ? 24 : 64); // half millimetres
+  G.forEach((g, gi) => { const { p } = g, up = G.slice(gi + 1).filter((h) => h.p.cov), hid = new Uint8Array(g.N), m = (p.kind === 0 ? 24 : 64) * (loose && p.kind !== 5 ? 0.35 : 1); // half millimetres
     for (let i = 0; i < g.N; i++) { const a = p.an[i]; if (a !== 65535) for (const h of up) if (h.p.cov[a] > m) { hid[i] = 1; break; } }
     const T = [], used = new Int32Array(g.N).fill(-1), order = []; for (let t = 0; t < g.ix.length; t += 3) { const a = g.ix[t], b = g.ix[t + 1], c = g.ix[t + 2]; if (hid[a] && hid[b] && hid[c]) continue; for (const v of [a, b, c]) { if (used[v] < 0) { used[v] = nv + order.length; order.push(v); } T.push(used[v]); } }
-    if (gi && up.length) for (const h of up) tuck(g, order, h, gi); keepV.push(order); keepT.push(T); nv += order.length; ni += T.length; });
+    if (gi && up.length) for (const h of up) tuck(g, order, h, gi, loose && h.p.kind !== 5 ? 0.008 : 0); keepV.push(order); keepT.push(T); nv += order.length; ni += T.length; });
   const f = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), J = new Uint8Array(nv * 4), Wt = new Uint8Array(nv * 4), K = new Uint8Array(nv * 4), A = new Uint8Array(nv * 4), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), R = Math.ceil((nv * 4) / 2048), dP = new Int16Array(2048 * R * 4), dN = new Int8Array(2048 * R * 4); let v = 0, t = 0;
   G.forEach((g, gi) => { const { p, N } = g, st = p.kind === 4 ? Math.max(0, STYLES.indexOf(p.style || p.name)) : 0, s = SLOT(p), su = p.kind === 4 ? (p.side || 4) / 4 / 65535 : 1 / 65535; ix.set(keepT[gi], t); t += keepT[gi].length;
     for (const i of keepV[gi]) { for (let k = 0; k < 4; k++) { const q = (v * 4 + k) * 4, r = (k * N + i) * 3; for (let c = 0; c < 3; c++) { dP[q + c] = Math.round(g.pos[r + c] * 12000); dN[q + c] = Math.round(g.nrm[r + c] * 127); if (!k) f[v * 3 + c] = g.pos[r + c]; } dP[q + 3] = g.ao[(k ? N : 0) + i] * 32767; }
@@ -52,19 +53,19 @@ export function dress(W, o, { lod = 0, extra = [] } = {}) {
   return { name: full, outfit: o, row, tris: ni / 3, arm, H: { walkw: W.H.walkw, anim: an.rows - 1, names: W.H.names, fit: an }, g, u, mat: personMaterial(u, WARD), depth: personDepth(u) };
 }
 // a whole person: clothes, one of the campus heads (kit.avatars[name] after enhancePeople), hat, hair or beard. -> what place() takes; hand: mean colour of the body's own hands
-export function person(W, o, kit, faces, name, hand, { lod = 0 } = {}) {
+export function person(W, o, kit, faces, name, hand, { lod = 0, campus = false } = {}) {
   const A = kit.avatars[name], F = faces[name], full = o.build ? `${W.sex}_${o.build}` : W.sex, H = headSeat(W, full, name, F, hand), S = skullOf(A, name, F), extra = [], hatted = !!o.hat, own = !(o.style >= 0), look = o.face ? kit.gen?.look(o.face) : null; // a generated face brings its own skin and hair colours
   if (hatted) extra.push(...hat(W, o.hat, H, S, o.seed % 5)); if (!own && W.styles) extra.push(hair(W, W.styles[o.style], H, S, hatted)); if (o.beard && !look?.beard) extra.push(beard(W, A, H, S, o.beard, rng(o.seed)));
-  const P = dress(W, o, { lod, extra }), c = o.dye || look?.hair || F.hair; palette.image.data.set([c[0], c[1], c[2], 0], P.row * 64); if (o.hat === 'cap') { const m = [H.shift[0], S.C[2] + H.shift[2], -(S.C[1] + H.shift[1])]; P.u.uCap = { value: new THREE.Vector4(m[0], S.at(0, 1.57, 0.0185)[2] + H.shift[2], m[2], 0) }; P.mat = personMaterial(P.u, WARD); }
-  P.H.head = H; P.face = o.face || 0; P.look = look; P.head = makeHead(A, P, hatted, null, !own); return P;
+  const P = dress(W, o, { lod, extra, loose: campus }), c = o.dye || look?.hair || F.hair; palette.image.data.set([c[0], c[1], c[2], 0], P.row * 64); if (o.hat === 'cap') { const m = [H.shift[0], S.C[2] + H.shift[2], -(S.C[1] + H.shift[1])]; P.u.uCap = { value: new THREE.Vector4(m[0], S.at(0, 1.57, 0.0185)[2] + H.shift[2], m[2], 0) }; P.mat = personMaterial(P.u, WARD); }
+  P.H.head = H; P.face = o.face || 0; P.look = look; P.head = makeHead(A, P, hatted, null, !own, campus); return P;
 }
 export function colours(o) { const r = rows++ % PALROWS; paint(o, palette.image.data, r * 64); palette.needsUpdate = true; return r; }
 // what still shows of a lower layer near the upper one goes under it, in all four drapes
-function tuck(g, order, h, gi) {
-  const C = 0.03, near = new Int32Array(4), gap = h.p.kind === 5 ? 0.004 : g.p.kind === 0 ? 0.004 : 0.0035;
+function tuck(g, order, h, gi, more = 0) {
+  const C = 0.03, near = new Int32Array(4), gap = (h.p.kind === 5 ? 0.004 : g.p.kind === 0 ? 0.004 : 0.0035) + more;
   for (let k = 0; k < 4; k++) { const hs = new Map(), hp = h.pos, o = k * h.N * 3, key = (x, y, z) => (Math.floor(x / C) + 512) * 1048576 + (Math.floor(y / C) + 512) * 1024 + Math.floor(z / C) + 512; for (let i = 0; i < h.N; i++) { if (h.p.K[i * 4 + 3] > 60 || h.p.an[i] === 65535) continue; const q = key(hp[o + i * 3], hp[o + i * 3 + 1], hp[o + i * 3 + 2]); let l = hs.get(q); if (!l) hs.set(q, (l = [])); l.push(i); }
     for (const v of order) { if (g.p.an[v] === 65535) continue; const r = (k * g.N + v) * 3, x = g.pos[r], y = g.pos[r + 1], z = g.pos[r + 2]; let bx = 0, by = 0, bz = 0, nx = 0, ny = 0, nz = 0, sw = 0, bd = C * C;
       for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const l = hs.get(key(x + a * C, y + b * C, z + c * C)); if (l) for (const i of l) { const px = hp[o + i * 3], py = hp[o + i * 3 + 1], pz = hp[o + i * 3 + 2], d = (px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2; if (d < C * C) { const w = 1 / (d + 2e-5) ** 2; sw += w; bx += px * w; by += py * w; bz += pz * w; nx += h.nrm[o + i * 3] * w; ny += h.nrm[o + i * 3 + 1] * w; nz += h.nrm[o + i * 3 + 2] * w; if (d < bd) bd = d; } } }
-      if (!sw) continue; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; bx /= sw; by /= sw; bz /= sw; const d = (x - bx) * nx + (y - by) * ny + (z - bz) * nz, tan = Math.sqrt(Math.max(0, (x - bx) ** 2 + (y - by) ** 2 + (z - bz) ** 2 - d * d)), f = 1 - Math.min(1, Math.max(0, (tan - 0.006) / 0.016)); if (f <= 0) continue;
+      if (!sw) continue; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; bx /= sw; by /= sw; bz /= sw; const d = (x - bx) * nx + (y - by) * ny + (z - bz) * nz, tan = Math.sqrt(Math.max(0, (x - bx) ** 2 + (y - by) ** 2 + (z - bz) ** 2 - d * d)), f = 1 - Math.min(1, Math.max(0, (tan - 0.006 - more) / 0.016)); if (f <= 0) continue;
       if (d > -gap) { const q = (d + gap) * f; g.pos[r] -= nx * q; g.pos[r + 1] -= ny * q; g.pos[r + 2] -= nz * q; } if (k < 2) g.ao[k * g.N + v] *= 1 - 0.5 * f; } }
 }
