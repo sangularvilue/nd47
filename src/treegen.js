@@ -9,12 +9,13 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // h height, cb crown base, r crown radius, prof(t) radius along the crown (0 base .. 1 top), rt trunk radius, tw spray size, n sprays
 const dome = (a, b) => (t) => Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.94 + 0.06), a)), b);
+// fine: a broadleaved tree grown in short steps with layered sprays. baked: its twig cells have a normal map, and every spray knows how much sun reaches it
 export const VARIANTS = [
   { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.7, r: 2.5, prof: dome(0.8, 0.6), rt: 0.085, tw: 0.44, n: 2600, att: 1100, cells: [0, 1], bark: 'maple', fine: 0.2 },
   { id: 'mapleM', sp: 'maple', h: 13, cb: 2.6, r: 5.0, prof: dome(0.78, 0.62), rt: 0.2, tw: 0.58, n: 7300, att: 2600, cells: [0, 1], bark: 'maple', fine: 0.27 },
   { id: 'mapleL', sp: 'maple', h: 21, cb: 3.8, r: 7.4, prof: dome(0.8, 0.6), rt: 0.34, tw: 0.66, n: 12800, att: 3800, cells: [0, 1], bark: 'maple', fine: 0.36 },
-  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.64, n: 7000, att: 900, cells: [2, 3], bark: 'oak', wild: 1.3 },
-  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.76, n: 12500, att: 1350, cells: [2, 3], bark: 'oak', wild: 1.35 },
+  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.64, n: 6800, att: 2600, cells: [2, 3], bark: 'oak', wild: 1.45, fine: 0.31, flat: 0.55 },
+  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.76, n: 11500, att: 3900, cells: [2, 3], bark: 'oak', wild: 1.5, fine: 0.42, flat: 0.55 },
   { id: 'elmM', sp: 'elm', h: 14, cb: 3.4, r: 5.0, prof: dome(1.35, 0.7), rt: 0.22, tw: 0.64, n: 6900, att: 1000, cells: [4, 5], bark: 'oak' },
   { id: 'elmL', sp: 'elm', h: 22, cb: 5.4, r: 7.6, prof: dome(1.4, 0.7), rt: 0.38, tw: 0.76, n: 11800, att: 1400, cells: [4, 5], bark: 'oak' },
   { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.5, r: 2.3, prof: dome(0.62, 0.62), rt: 0.085, tw: 0.45, n: 2400, att: 520, cells: [6, 5], bark: 'maple' },
@@ -24,13 +25,13 @@ export const VARIANTS = [
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.6, n: 5200, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
   { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.17, tw: 0.56, n: 2500, att: 900, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
   { id: 'multiS', sp: 'multi', h: 5, cb: 0.75, r: 2.5, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.44, n: 1900, att: 520, cells: [5, 6], bark: 'maple', stems: 5, lead: 0.4 },
-  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.2, rt: 0.42, tw: 0.62, n: 13000, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
+  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.2, rt: 0.42, tw: 0.62, n: 13000, baked: 1, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
-  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.32, n: 5200, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
-  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.44, n: 9500, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
-  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.75, rt: 0.17, tw: 0.31, n: 14000, cells: [13], bark: 'pine', gap: 0.27, pow: 1.02, rise: -0.08 },
-  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.43, n: 11500, cells: [12], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
+  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.38, n: 5200, baked: 1, slim: 0.5, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
+  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.5, n: 10200, baked: 1, slim: 0.48, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
+  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.75, rt: 0.17, tw: 0.38, n: 13500, baked: 1, slim: 0.55, cells: [13], bark: 'pine', gap: 0.27, pow: 1.02, rise: -0.08 },
+  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.52, n: 11000, baked: 1, slim: 0.6, cells: [12], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
 ];
 
 const vnoise = (() => {                             // smooth 3D value noise 0..1
@@ -160,7 +161,7 @@ function sprays(s, nodes, kid, rng, share) {
     else if (0) { d.multiplyScalar(0.7).addScaledVector(o, 0.45).add(o.set(rd(), rd() - 0.1, rd()).multiplyScalar(0.6)).normalize(); n.set(px, 0, pz).normalize().multiplyScalar(0.45); n.x += rd() * 0.75; n.y += 0.32 + rd() * 0.6; n.z += rd() * 0.75; }   // leaves lie across the light: up and outwards
     else { d.multiplyScalar(0.55).addScaledVector(o, 0.5).add(o.set(rd(), rd() + 0.1 - (s.droop || 0.12), rd()).multiplyScalar(0.75)).normalize(); n.set(rd(), rd() * 0.7 + 0.12, rd()); }
     n.addScaledVector(d, -n.dot(d)).normalize(); if (n.lengthSq() < 0.5) continue;
-    cards.push({ x: px - d.x * sz * 0.08, y: py - d.y * sz * 0.08, z: pz - d.z * sz * 0.08, d: d.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0 });
+    cards.push({ x: px - d.x * sz * 0.08, y: py - d.y * sz * 0.08, z: pz - d.z * sz * 0.08, d: d.toArray(), n: n.toArray(), sz, slim: s.slim, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0 });
   }
   // light reaching each spray: march a coarse density grid towards the sky
   const cs = s.r / 6.5, G = new Map(), key = (x, y, z) => ((x + 64) << 14) | ((y + 8) << 7) | (z + 64), at = (v) => Math.floor(v / cs);
@@ -186,7 +187,7 @@ function layers(s, nodes, kid, rng, N, cards) {
   for (let t = 0; t < N * 4 && cards.length < N && tw.length; t++) {
     const i = tw[(rng() * tw.length) | 0], q = nodes[i], p = nodes[q.p], end = kid[i] < 0, f = rng(), px = p.x + (q.x - p.x) * f, py = p.y + (q.y - p.y) * f, pz = p.z + (q.z - p.z) * f;
     d.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize(); const loose = end && rng() < 0.35, sz = s.tw * (loose ? 0.4 + rng() * 0.3 : 0.55 + 0.75 * rng()), a = loose ? rd() * 0.3 : (end && rng() < 0.4 ? 0 : rng() < 0.5 ? -1 : 1) * (0.55 + rng() * 0.75), ca = Math.cos(a), sa = Math.sin(a), x = d.x * ca - d.z * sa, z = d.x * sa + d.z * ca;
-    const free = rng() < 0.22; d.set(x, d.y * (loose ? 1 : 0.45) - 0.1 - 0.3 * rng(), z); if (free) d.set(d.x + rd() * 0.7, d.y + rd() * 0.7, d.z + rd() * 0.7); d.normalize();
+    const free = rng() > (s.flat || 0.78); d.set(x, d.y * (loose ? 1 : 0.45) - 0.1 - 0.3 * rng(), z); if (free) d.set(d.x + rd() * 0.7, d.y + rd() * 0.7, d.z + rd() * 0.7); d.normalize();
     const cx = px + d.x * sz * 0.5, cy = py + d.y * sz * 0.5, cz = pz + d.z * sz * 0.5; if (vnoise(cx * 1.9 + sd, cy * 2.3, cz * 1.9) < 0.3 && !loose) continue;
     const k = [cx, cy, cz].map((v) => Math.round(v / cell)).join(), m = G.get(k) || 0; if (m >= cap) continue; G.set(k, m + 1);
     const l = Math.hypot(px, pz) || 1; if (free) n.set(rd(), rd(), rd()); else n.set(px / l * 0.3 + rd() * 0.42, 1, pz / l * 0.3 + rd() * 0.42);
@@ -202,14 +203,14 @@ function shoots(s, nodes, rng) {
 // How much sun gets through the rest of the crown to each spray, for a sun at its real height standing in each of the tree's own four quarters
 // (instances are turned, the shader mixes the two nearest). A fine grid, read between cells, so that leaf masses shade each other softly.
 function sunDepth(s, cards, sunY) {
-  const cs = s.r / 11, N = 48, g = new Float32Array(N * N * N), y0 = s.cb - 2 * cs, ix = (v) => v / cs + N / 2, at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= N || y >= N || z >= N ? 0 : g[(y * N + z) * N + x]);
+  const cs = Math.max(s.r / 11, (s.h - s.cb) / 40), N = 48, g = new Float32Array(N * N * N), y0 = s.cb - 2 * cs, ix = (v) => v / cs + N / 2, at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= N || y >= N || z >= N ? 0 : g[(y * N + z) * N + x]);
   const each = (c, fn) => { const x = ix(c.cx) - 0.5, y = (c.cy - y0) / cs - 0.5, z = ix(c.cz) - 0.5, X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); for (let k = 0; k < 8; k++) { const a = X + (k & 1), b = Y + (k >> 1 & 1), d = Z + (k >> 2), w = (k & 1 ? x - X : 1 - x + X) * (k >> 1 & 1 ? y - Y : 1 - y + Y) * (k >> 2 ? z - Z : 1 - z + Z); if (a >= 0 && b >= 0 && d >= 0 && a < N && b < N && d < N) fn((b * N + d) * N + a, w); } };
   for (const c of cards) each(c, (i, w) => { g[i] += c.sz * c.sz * w; });
   const ch = Math.sqrt(1 - sunY * sunY), P = { cx: 0, cy: 0, cz: 0 }, k = 0.13 * Math.min(1, 5200 / cards.length * (s.r / 5) ** 2 * (0.58 / s.tw) ** 2) / (cs * cs);
   const ray = (X, Y, Z) => [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => { let m = 0; for (let q = 1; q <= 13; q++) { const l = cs * (q + 0.1); P.cx = X + a * ch * l; P.cy = Y + sunY * l; P.cz = Z + b * ch * l; each(P, (i, w) => { m += g[i] * w; }); } return Math.exp(-m * k); });
   for (const c of cards) { const e = c.sz * 0.45; c.sun0 = ray(c.cx - c.d[0] * e, c.cy - c.d[1] * e, c.cz - c.d[2] * e); c.sun = ray(c.cx + c.d[0] * e, c.cy + c.d[1] * e, c.cz + c.d[2] * e); }     // at the foot and at the tip
   // light changes gently through a crown: spread every value over the sprays within about 2 m, and set the brightest tenth to 1
-  const hs = Math.max(0.6, s.r / 5.5), M = 24, H = new Float32Array(M * M * M * 6), B = new Float32Array(M * M * M * 6), near = (c, fn) => { const x = c.cx / hs + M / 2 - 0.5, y = (c.cy - s.cb) / hs + 2.5, z = c.cz / hs + M / 2 - 0.5, X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); for (let k = 0; k < 8; k++) { const a = X + (k & 1), b = Y + (k >> 1 & 1), d = Z + (k >> 2); if (a >= 0 && b >= 0 && d >= 0 && a < M && b < M && d < M) fn(((b * M + d) * M + a) * 6, (k & 1 ? x - X : 1 - x + X) * (k >> 1 & 1 ? y - Y : 1 - y + Y) * (k >> 2 ? z - Z : 1 - z + Z)); } };
+  const hs = Math.max(0.6, s.r / 5.5, (s.h - s.cb) / 18), M = 24, H = new Float32Array(M * M * M * 6), B = new Float32Array(M * M * M * 6), near = (c, fn) => { const x = c.cx / hs + M / 2 - 0.5, y = (c.cy - s.cb) / hs + 2.5, z = c.cz / hs + M / 2 - 0.5, X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); for (let k = 0; k < 8; k++) { const a = X + (k & 1), b = Y + (k >> 1 & 1), d = Z + (k >> 2); if (a >= 0 && b >= 0 && d >= 0 && a < M && b < M && d < M) fn(((b * M + d) * M + a) * 6, (k & 1 ? x - X : 1 - x + X) * (k >> 1 & 1 ? y - Y : 1 - y + Y) * (k >> 2 ? z - Z : 1 - z + Z)); } };
   for (const c of cards) near(c, (i, w) => { for (let q = 0; q < 4; q++) H[i + q] += w * (c.sun[q] + c.sun0[q]) / 2; H[i + 4] += w * c.ao; H[i + 5] += w; });
   for (const st of [6, M * 6, M * M * 6]) { B.set(H); for (let i = st; i < H.length - st; i++) H[i] = B[i] * 0.5 + (B[i - st] + B[i + st]) * 0.25; }
   const read = (x, y, z) => { const v = [0, 0, 0, 0, 0, 0]; near({ cx: x, cy: y, cz: z }, (i, w) => { for (let q = 0; q < 6; q++) v[q] += H[i + q] * w; }); return v.map((q) => q / (v[5] || 1)); };
@@ -219,7 +220,7 @@ function sunDepth(s, cards, sunY) {
 export function cardGeometry(cards, crown, fold) {
   const n = cards.length, nv = fold ? 6 : 4, pos = new Float32Array(n * nv * 3), nor = new Int8Array(n * nv * 4), uv = new Float32Array(n * nv * 2), aC = new Float32Array(n * nv * 4), aV = new Uint8Array(n * nv * 4), aS = cards[0]?.sun && new Uint8Array(n * nv * 4), aD = aS && new Int8Array(n * nv * 4), aN = aS && new Int8Array(n * nv * 4), idx = new Uint32Array(n * (fold ? 12 : 6)), e = V3(0, 0, 0), N = V3(0, 0, 0), D = V3(0, 0, 0), b = V3(0, 0, 0); let v = 0, ii = 0;
   cards.forEach((c) => {
-    D.fromArray(c.d); N.fromArray(c.n); e.crossVectors(D, N); const w = c.sz * 0.5, base = v, u0 = (c.cell % 4) / 4, v0 = 1 - Math.floor(c.cell / 4) / 4 - 0.25, m = 0.004, lift = fold ? 0.16 : 0;
+    D.fromArray(c.d); N.fromArray(c.n); e.crossVectors(D, N); const w = c.sz * 0.5 * (c.slim || 1), base = v, u0 = (c.cell % 4) / 4, v0 = 1 - Math.floor(c.cell / 4) / 4 - 0.25, m = 0.004, lift = fold ? 0.16 : 0;
     const col = fold ? [[-1, lift], [0, -lift], [1, lift]] : [[-1, 0], [1, 0]];
     for (const [a, l] of col) for (const h of [0, 1]) {
       const x = c.x + D.x * c.sz * h + e.x * w * a + N.x * w * l, y = c.y + D.y * c.sz * h + e.y * w * a + N.y * w * l - (h ? c.sz * 0.05 : 0), z = c.z + D.z * c.sz * h + e.z * w * a + N.z * w * l;
@@ -233,11 +234,11 @@ export function cardGeometry(cards, crown, fold) {
 }
 
 export function growTree(s, i, share = 1, sunY = 0.5) {
-  const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = (s.fine && shoots(s, nodes, rng), radii)(nodes, s.rt, s.con), cards = sprays(s, nodes, kid, rng, share); if (s.fine) sunDepth(s, cards, sunY);
+  const rng = mulberry(1013 + i * 77), nodes = s.con ? conifer(s, rng) : broadleaf(s, rng), kid = (s.fine && shoots(s, nodes, rng), radii)(nodes, s.rt, s.con), cards = sprays(s, nodes, kid, rng, share); if (s.fine || s.baked) sunDepth(s, cards, sunY);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
   // the last twigs are 8 mm thick: on broadleaved trees they are drawn too, or the sprays at the edge of the crown hang in the air
-  return { ...s, i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0085 : 0.0079), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, s.sp === 'pine'), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+  return { ...s, baked: !!(s.fine || s.baked), i, crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0085 : 0.0079), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4), leaf0: cardGeometry(cards, crown, s.sp === 'pine'), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle
