@@ -22,10 +22,12 @@ export const FILM_GLSL = `
       vec3 dayLook(vec3 c, float n, float saturation, float cool, vec3 white) {
         const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
         c = max(c * white, 0.0); float l = dot(c, Y); c *= max(l - 0.006, 0.0) / max(l - 0.006 + 0.012 * exp(-l / 0.018), 1e-6); // the darkest crevices close
+        c *= 1.0 + 0.6 * exp(-l / 0.06); // faces and walls in open shade stay readable
         float t = clamp((c.g - max(c.r, c.b)) / max(c.g, 1e-4) * 5.0, 0.0, 1.0) * clamp((c.b - c.r) / max(c.g, 1e-4) * 6.0, 0.0, 1.0), e = t * (c.b - c.r); c += e * vec3(0.21, 0.0, -0.60); // needles under a blue sky: olive to blue-green, never mint
         float k = pow(0.18, n) * 0.82 / 0.18; vec3 a = pow(c, vec3(n)); a /= a + k; // middle grey stays, everything else moves away from it and bends over before white
         l = max(dot(c, Y), 1e-6); float y = pow(l, n); y /= y + k; vec3 q = c / l * y; q = y + (q - y) * clamp((1.0 - y) / max(max(q.r, max(q.g, q.b)) - y, 1e-5), 0.0, 1.0); // the same hue at that brightness
-        c = mix(a, q, 0.35); l = dot(c, Y); c = l + (c - l) * saturation; c *= 1.0 + (1.0 - smoothstep(0.02, 0.22, l)) * vec3(-cool, 0.0, cool * 1.5);
+        c = mix(a, q, 0.35); l = dot(c, Y); float hot = clamp((c.g - c.r) * 6.0, 0.0, 1.0) * smoothstep(0.55, 0.9, (c.g - min(c.r, c.b)) / max(c.g, 1e-4)); // dyed greens are held back, or a jacket glows
+        c = l + (c - l) * mix(saturation, 0.86, hot); c *= 1.0 + (1.0 - smoothstep(0.02, 0.22, l)) * vec3(-cool, 0.0, cool * 1.5);
         return clamp(c, 0.0, 1.0);
       }
       vec3 filmLook(vec3 c, float day, float contrast, float saturation, float cool, vec3 white) {
