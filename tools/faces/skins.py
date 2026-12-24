@@ -5,10 +5,12 @@ import sys, glob, json, os, numpy as np, cv2
 from PIL import Image
 SRC, AS = sys.argv[1:3]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); W, H = 320, 288; U0, U1, V0, V1 = .33, .67, .18, .49
 NAMES = [f'Male_Adult_{n}' for n in ('01', '02', '03', '06', '08', '10', '12', '13', '14', '18', '20')] + [f'Female_Adult_{n}' for n in ('01', '04', '05', '07', '08', '09', '12', '13', '14', '17')]
-info = json.load(open(AS + '/faces/faces.json')); size = lambda a, w, h: cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA); T, K = [], []; SOFT, SOFTS = ('Male_Adult_12', 'Male_Adult_18'), []
+info = json.load(open(AS + '/faces/faces.json')); size = lambda a, w, h: cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA); T, K = [], []; SOFT, SOFTS = ('Male_Adult_12', 'Male_Adult_18', 'Male_Adult_03', 'Male_Adult_14'), []
 for n in NAMES:
     c = np.array(Image.open(sorted(glob.glob(f'{SRC}/{n}__*head_color.tga'))[0]).convert('RGB')); S = c.shape[0]; c = c[int(V0 * S):int(V1 * S), int(U0 * S):int(U1 * S)].astype(np.float32) / 255; lin = size(c, W, H) ** 2.2; q = np.array(info[n]['skin'])
     uu, vv = np.meshgrid(np.linspace(U0, U1, W), np.linspace(V0, V1, H)); mid = (np.hypot((uu - .5) / .15, (vv - .33) / .13) < 1) & (np.abs(vv - .285) > .035) & (np.hypot((uu - .5) / .06, (vv - .405) / .03) > 1); q = np.median(lin[mid], 0)  # the whole face, not only under the eyes
+    if q[1] < .12:  # the two dark originals carry a cold sheen and ashen lips: keep their light and shade, give the colour of living skin back
+        S_ = lin / q; L = S_ @ np.array([.3, .6, .1]); Lb = cv2.GaussianBlur(L, (0, 0), 14); L = np.clip(L, 0, 2.2) ** .86 * np.where(Lb > 1, Lb ** -.35, 1); warm = np.stack([L ** .92, L, L ** 1.1], 2); lp = np.clip(1.25 - np.hypot((uu - .5) / .05, (vv - .408) / .017), 0, .45)[..., None] / .45; S_ = S_ * .2 + warm * .8; S_ = S_ * (1 - lp) + np.minimum(L, 1.25)[..., None] * [1.12, .74, .76] * lp; lin = S_ * q
     # brows: darker than the skin around them, in the strip above the eyes
     L = (lin / q).mean(2); low = cv2.GaussianBlur(L, (0, 0), 22); v = np.linspace(V0, V1, H)[:, None]; u = np.linspace(U0, U1, W)[None]; band = np.clip((v - .218) / .01, 0, 1) * np.clip((.266 - v) / .012, 0, 1) * np.clip((np.abs(u - .5) - .018) / .012, 0, 1) * np.clip((.135 - np.abs(u - .5)) / .015, 0, 1); br = np.clip((1 - L / low - .06) / .3, 0, 1) * band
     if n in SOFT:  # the same skin for women: without the hair on lip and chin

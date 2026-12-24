@@ -17,13 +17,13 @@ export async function loadFaces(kit, { lite = false, file = 'gen/faces.bin' } = 
   const tex = new THREE.DataArrayTexture(px, S.w, S.h, k + 1); tex.format = THREE.RGBAFormat; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = lite ? 1 : 4; tex.needsUpdate = true;
   const by = {}; hostOf.forEach((h, f) => { if (f) (by[h] ??= []).push(f); }); const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
   const F = { count, hostOf, far, tex, S, facesOf: (name) => by[name] || [], ms: 0, bytes: px.length * 1.33 };
-  F.attach = (A) => { // uniforms for one avatar
-    const u = { tFC: { value: tex }, uFC: { value: new THREE.Vector4(S.w, S.h, k, 0) }, tFP: { value: none }, uFP: { value: new THREE.Vector4(0, 0, 0, 0) }, uSkinR: { value: new THREE.Vector3(...S.ref[A.name]) }, uHairR: { value: new THREE.Vector3(...(S.hair[A.name] || [0.02, 0.015, 0.01])) } }, list = by[A.name]; if (!list || A.child) return u;
-    const t0 = performance.now(), at = A.attrs, H = bind({ sex: A.sex, pos: Float32Array.from(at.position.array, (v) => (at.position.array instanceof Int16Array ? v / (A.posScale || 12000) : v)), uv: Float32Array.from(at.uv.array, (v) => (at.uv.array instanceof Uint16Array ? v / 65535 : v)), aK: at.aK.array, lods: A.lods }, basis);
+  F.attach = (A, eye) => { // uniforms for one avatar
+    const u = { tFC: { value: tex }, uFC: { value: new THREE.Vector4(S.w, S.h, k, 0) }, tFP: { value: none }, uFP: { value: new THREE.Vector4(0, 0, 0, 0) }, uSkinR: { value: new THREE.Vector3(...S.ref[A.name]) }, uHairR: { value: new THREE.Vector3(...(S.hair[A.name] || [0.02, 0.015, 0.01])) } }, list = by[A.name]; if (!list) return u;
+    const t0 = performance.now(), at = A.attrs, H = bind({ sex: A.sex, eye, pos: Float32Array.from(at.position.array, (v) => (at.position.array instanceof Int16Array ? v / (A.posScale || 12000) : v)), uv: Float32Array.from(at.uv.array, (v) => (at.uv.array instanceof Uint16Array ? v / 65535 : v)), aK: at.aK.array, lods: A.lods }, basis);
     const nv = at.position.count, first = list[0], span = list[list.length - 1] - first + 1, m = Math.ceil(nv / W), block = Math.ceil((HEADS + H.n * 2) / W), h = m + block * list.length, d = new Uint8Array(W * h * 4); // column of each vertex, then a block per face
     H.ids.forEach((v, i) => { const c = i + 1; d[v * 4] = c & 255; d[v * 4 + 1] = c >> 8; }); if (span !== list.length) console.warn('faces: ids of one host must follow each other', A.name);
     const q = (v, s) => Math.max(0, Math.min(255, Math.round(128 + (v / s) * 127)));
-    list.forEach((f, j) => { const r = bake(H, rec.subarray((f - 1) * REC, f * REC)), o = (m + j * block) * W * 4; [r.eyes[0], r.eyes[1], r.mouth[0], r.mouth[1]].forEach((v, a) => { for (let x = 0; x < 3; x++) d[o + a * 4 + x] = q(v[x], SPAN); }); for (let i = 0; i < H.n; i++) for (let x = 0; x < 3; x++) { d[o + (HEADS + i * 2) * 4 + x] = q(r.d[i * 3 + x], SPAN); d[o + (HEADS + i * 2 + 1) * 4 + x] = q(r.dn[i * 3 + x], 1); } });
+    list.forEach((f, j) => { const r = bake(H, rec.subarray((f - 1) * REC, f * REC)), o = (m + j * block) * W * 4; [r.eyes[0], r.eyes[1], r.mouth[0], r.mouth[1]].forEach((v, a) => { for (let x = 0; x < 3; x++) d[o + a * 4 + x] = q(v[x], SPAN); }); d[o + 3] = rec[(f - 1) * REC + 20]; for (let i = 0; i < H.n; i++) for (let x = 0; x < 3; x++) { d[o + (HEADS + i * 2) * 4 + x] = q(r.d[i * 3 + x], SPAN); d[o + (HEADS + i * 2 + 1) * 4 + x] = q(r.dn[i * 3 + x], 1); } });
     const t = new THREE.DataTexture(d, W, h); t.needsUpdate = true; u.tFP.value = t; u.uFP.value.set(first, m, block, list.length); F.ms += performance.now() - t0; F.bytes += d.length; return u;
   };
   return F;
@@ -38,21 +38,22 @@ export const GEN_VERT = `
   vec4 fgT(int o) { return texelFetch(tFP, ivec2(o & 511, o >> 9), 0); }
   void fgShape(inout vec3 p, inout vec3 n) {
     vFid = FACE_ID(); fgE[0] = fgE[1] = fgM[0] = fgM[1] = vec3(0.0);
-    #ifndef CW_FAR
     int f = vFid - int(uFP.x); if (vFid == 0 || f < 0 || f >= int(uFP.w) || aK.x < 0.5 || aK.x > 2.5) return;
-    int o = (int(uFP.y) + f * int(uFP.z)) * 512; const vec3 z = vec3(128.0 / 255.0); const float s = ${(SPAN * 255 / 127).toFixed(6)};
+    int o = (int(uFP.y) + f * int(uFP.z)) * 512; if (aK.x > 1.5 && fgT(o).a > 0.5) { p = vec3(0.0, 0.1, 1.55); return; } // cropped: only the hair painted on the scalp
+    #ifndef CW_FAR
+    const vec3 z = vec3(128.0 / 255.0); const float s = ${(SPAN * 255 / 127).toFixed(6)};
     fgE[0] = (fgT(o).xyz - z) * s; fgE[1] = (fgT(o + 1).xyz - z) * s; fgM[0] = (fgT(o + 2).xyz - z) * s; fgM[1] = (fgT(o + 3).xyz - z) * s;
     vec4 c = fgT(gl_VertexID); int i = int(c.x * 255.0 + 0.5) + int(c.y * 255.0 + 0.5) * 256 - 1; if (i < 0) return;
     p += (fgT(o + ${HEADS} + i * 2).xyz - z) * s; n = normalize(n + (fgT(o + ${HEADS + 1} + i * 2).xyz - z) * 2.008);
     #endif
   }`;
 export const GEN_FRAG = `
-  uniform mediump sampler2DArray tFC; uniform vec4 uFC; uniform vec3 uHairR, uSkinR; flat varying int vFid; vec4 fgR[6]; bool fgOn; float fgW; vec3 fgSkin, fgHair;
-  void fgLoad() { fgOn = vFid > 0; fgW = 0.0; if (!fgOn) return; int o = vFid * 8, w = int(uFC.x); for (int i = 0; i < 6; i++) fgR[i] = texelFetch(tFC, ivec3((o + i) % w, (o + i) / w, int(uFC.z)), 0); // 0: donors, mix, skin.r  1: skin.gb, flush, hair.r  2: hair.gb, grey, iris.r  3: iris.gb, stubble, freckles  4: age, lips, brows
+  uniform mediump sampler2DArray tFC; uniform vec4 uFC; uniform vec3 uHairR, uSkinR; flat varying int vFid; vec4 fgR[6]; bool fgOn; float fgW; vec3 fgSkin, fgHair, fgHC;
+  void fgLoad() { fgOn = vFid > 0; fgW = 0.0; if (!fgOn) return; int o = vFid * 8, w = int(uFC.x); for (int i = 0; i < 6; i++) fgR[i] = texelFetch(tFC, ivec3((o + i) % w, (o + i) / w, int(uFC.z)), 0); // 0: donors, mix, skin.r  1: skin.gb, flush, hair.r  2: hair.gb, grey, iris.r  3: iris.gb, stubble, freckles  4: age, lips, brows, cropped  5: beard (0 none, up to 0.49 full, from 0.5 round the mouth)
     fgSkin = vec3(fgR[0].w, fgR[1].xy); fgSkin *= fgSkin; fgHair = vec3(fgR[1].w, fgR[2].xy); fgHair *= fgHair; }
   vec3 fgPaint(vec3 c, inout float hair, bool card, vec2 uv, vec2 du, vec2 dv) { // skin borrowed from two other heads inside the outline of the face, all of it in this person's colours
-    float L = dot(c, vec3(0.2126, 0.7152, 0.0722)), LR = max(dot(uHairR, vec3(0.2126, 0.7152, 0.0722)), 0.002), gr = fgR[2].z; vec3 hc = mix(fgHair, vec3(0.42, 0.40, 0.375), gr), hs = hc * min(pow(L / LR, 0.8), 1.9 - 0.7 * smoothstep(0.05, 0.3, hc.r)); if (card) return hs;
+    float L = dot(c, vec3(0.2126, 0.7152, 0.0722)), LR = max(dot(uHairR, vec3(0.2126, 0.7152, 0.0722)), 0.002), gr = fgR[2].z; vec3 hc = fgHC = mix(fgHair, vec3(0.42, 0.40, 0.375), gr), hs = hc * min(pow(L / LR, 0.8), 1.9 - 0.7 * smoothstep(0.05, 0.3, hc.r)); if (card) return hs;
     vec2 q = (uv - vec2(0.5, 0.345)) * vec2(1.0, 1.0); float top = smoothstep(0.186, 0.216, uv.y), w = top * (1.0 - smoothstep(0.75, 1.0, length(q / vec2(0.158, 0.142)))); w *= 1.0 - hair * (1.0 - smoothstep(0.222, 0.238, uv.y)); vec3 s = c / uSkinR; float br = 0.0;
     if (w > 0.0 && fgR[0].x < 0.95) { vec2 k = vec2(0.34, 0.31), g = (uv - vec2(0.33, 0.18)) / k; vec4 a = textureGrad(tFC, vec3(g, floor(fgR[0].x * 255.0 + 0.5)), du / k, dv / k), b = textureGrad(tFC, vec3(g, floor(fgR[0].y * 255.0 + 0.5)), du / k, dv / k); vec4 m = mix(a, b, fgR[0].z); m.rgb *= m.rgb * 2.0; s = mix(s, m.rgb, w); fgW = w; br = m.a * w; hair *= 1.0 - w; }
     float lip = (1.0 - smoothstep(0.75, 1.15, length((uv - vec2(0.5, 0.408)) / vec2(0.048, 0.017)))); vec2 ck = vec2(abs(uv.x - 0.5) - 0.085, uv.y - 0.345); s *= mix(vec3(1.0), vec3(1.05, 0.90, 0.90), fgR[1].z * (exp(-dot(ck, ck) * 700.0) + 0.7 * exp(-dot(q - vec2(0.0, 0.0), q) * 1500.0))); s *= mix(vec3(1.0), vec3(1.0, 0.72, 0.74), lip * fgR[4].y);
-    vec3 skin = s * fgSkin; skin = mix(skin, hc * (0.35 + 0.8 * dot(s, vec3(0.333))), br * fgR[4].z); return mix(skin, hs, smoothstep(0.04, 0.5, hair)); }`;
+    vec3 skin = s * fgSkin; skin = mix(skin, hc * (0.35 + 0.8 * dot(s, vec3(0.333))), br * fgR[4].z); return mix(skin, hs, smoothstep(0.08, 0.72, hair + (hair > 0.01 ? (fN(uv * vec2(520.0, 130.0)) - 0.5) * 0.36 : 0.0))); }`;

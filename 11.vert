@@ -136,9 +136,10 @@ uniform highp sampler2D tFP; uniform vec4 uFP; flat varying int vFid;
   vec4 fgT(int o) { return texelFetch(tFP, ivec2(o & 511, o >> 9), 0); }
   void fgShape(inout vec3 p, inout vec3 n) {
     vFid = FACE_ID(); fgE[0] = fgE[1] = fgM[0] = fgM[1] = vec3(0.0);
-    #ifndef CW_FAR
     int f = vFid - int(uFP.x); if (vFid == 0 || f < 0 || f >= int(uFP.w) || aK.x < 0.5 || aK.x > 2.5) return;
-    int o = (int(uFP.y) + f * int(uFP.z)) * 512; const vec3 z = vec3(128.0 / 255.0); const float s = 0.040157;
+    int o = (int(uFP.y) + f * int(uFP.z)) * 512; if (aK.x > 1.5 && fgT(o).a > 0.5) { p = vec3(0.0, 0.1, 1.55); return; } // cropped: only the hair painted on the scalp
+    #ifndef CW_FAR
+    const vec3 z = vec3(128.0 / 255.0); const float s = 0.040157;
     fgE[0] = (fgT(o).xyz - z) * s; fgE[1] = (fgT(o + 1).xyz - z) * s; fgM[0] = (fgT(o + 2).xyz - z) * s; fgM[1] = (fgT(o + 3).xyz - z) * s;
     vec4 c = fgT(gl_VertexID); int i = int(c.x * 255.0 + 0.5) + int(c.y * 255.0 + 0.5) * 256 - 1; if (i < 0) return;
     p += (fgT(o + 4 + i * 2).xyz - z) * s; n = normalize(n + (fgT(o + 5 + i * 2).xyz - z) * 2.008);
