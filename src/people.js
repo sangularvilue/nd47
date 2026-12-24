@@ -72,12 +72,18 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
       const size = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6][(rng() * 12) | 0], R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6, gap = R + (paved ? 0.9 : 1.6) + rng() * rng() * (paved ? 4 : d < 160 ? 8 : 12); if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.4 + R * 0.6) || !clear(...p, gap)) continue; taken.push([...p, R]); group(p[0], p[1], size); }
   }
 
+  const mix = {};
   // ---- a big crowd: gatherings where people already are. Each is a few dozen small parties, close together in the middle and thinning outwards
   if (many) {
-    const near = data.areas.filter((a) => a.t === 'grass' || a.t === 'plaza').map((a) => [a, obb(a.o), centroid(a.o)]).filter(([, o, c]) => o && o.A > 120 && Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1])) < 620), pull = near.map(([a, o, c]) => [[a, o], Math.sqrt(o.A) * (a.t === 'plaza' ? 2.5 : 1) / (60 + Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1])))]);
-    for (let k = 0, want = many * (1 - WALKING); k < 9000 && people.length < want; k++) { const [a, o] = wpick(pull), u = (rng() - 0.5) * 2 * o.hu, v = (rng() - 0.5) * 2 * o.hv, cx = o.c[0] + o.u[0] * u + o.v[0] * v, cy = o.c[1] + o.u[1] * u + o.v[1] * v; if (!inPoly([cx, cy], a.o, a.hl || [])) continue;
+    const SHARE = { 'South Quad': 0.24, 'God Quad': 0.16, 'Debartolo Quad': 0.1 }, near0 = (a) => a.n || '', near = data.areas.filter((a) => a.t === 'grass' || a.t === 'plaza').map((a) => [a, obb(a.o), centroid(a.o)]).filter(([a, o, c]) => o && o.A > 120 && (SHARE[near0(a)] || Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1])) < 620)), pull = near.map(([a, o, c]) => [[a, o], Math.sqrt(o.A) * (a.t === 'plaza' ? 2.5 : 1) / (60 + Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1])))]);
+    // the great quads get a fixed part of the gatherings, whatever their distance from the stadium
+    { const sum = pull.reduce((v, q) => v + (SHARE[near0(q[0][0])] ? 0 : q[1]), 0) / (1 - Object.values(SHARE).reduce((v, q) => v + q, 0)); for (const n in SHARE) { const l = pull.filter((q) => q[0][0].n === n), all = l.reduce((v, q) => v + q[0][1].A, 0); for (const q of l) q[1] = sum * SHARE[n] * q[0][1].A / all; } }
+    mix.before = people.length;
+    for (let k = 0, want = Math.max(many * (1 - WALKING), people.length + many * 0.16); k < 12000 && people.length < want; k++) { const [a, o] = wpick(pull), u = (rng() - 0.5) * 2 * o.hu, v = (rng() - 0.5) * 2 * o.hv, cx = o.c[0] + o.u[0] * u + o.v[0] * v, cy = o.c[1] + o.u[1] * u + o.v[1] * v; if (!inPoly([cx, cy], a.o, a.hl || [])) continue;
       const wide = 4 + rng() * 11, n = 4 + rng() * rng() * 26; for (let j = 0; j < n && people.length < want; j++) { const t = rng() * 6.28, r = wide * Math.sqrt(-Math.log(1 - rng() * 0.95)), p = [cx + Math.cos(t) * r, cy + Math.sin(t) * r], size = 1 + (rng() * rng() * 6 | 0), R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6; if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.3 + R * 0.6) || !clear(...p, R + 0.7)) continue; taken.push([...p, R]); group(p[0], p[1], size); } }
   }
+
+  mix.standing = people.length;
 
   // ---- walkers: a graph of the mapped footpaths, joined where they share points
   const nodes = new Map(), key = (p) => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), node = (p) => { const k = key(p); let n = nodes.get(k); if (!n) nodes.set(k, n = { x: p[0], y: p[1], e: [] }); return n; }, edges = [];
@@ -120,5 +126,5 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     api.traffic = opts.traffic === false ? null : buildTraffic({ data, scene, models: opts.cars, carOpts: opts.carOpts, TER: o.TER, routes: { circuits: [...f.routes.circuits, ...f.flow.circuits] }, masses: f.masses, centre: S, share: opts.lite ? 0.35 : 1 });
     api.masses = f.masses; api.filled = f; api.count = people.length + f.masses.count; api.around = { *[Symbol.iterator]() { yield* people; yield* f.masses.out; } }; api.took = Math.round(performance.now() - t);
   }
-  const api = { update, finish, around: people, count: people.length, cars: cars.length, tents: set.items.reduce((s, i) => s + (i.t === 'tent'), 0), tailgates: gear, crowd, set, people, edges, aim, carList: cars }; return api;
+  const api = { mix, update, finish, around: people, count: people.length, cars: cars.length, tents: set.items.reduce((s, i) => s + (i.t === 'tent'), 0), tailgates: gear, crowd, set, people, edges, aim, carList: cars }; return api;
 }
