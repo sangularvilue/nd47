@@ -87,6 +87,10 @@ OpenStreetMap heights and assumed roofs.
   from photographs. Each stone is its own geometry, but which stone sits where is generated, not surveyed. The hillside is cut in `Terrain.cutGrotto()`, the bank and
   the back of the mound are assumed, and so are the hemlocks (`HEMLOCKS` in `grotto/plan.js`). The court belongs to this module: `claim()` keeps the walks out of it.
   Look at it alone with `tools/stage.html?m=grotto`.
+- **Corby Hall** (`src/extras/corby.js`, `src/extras/corby/`): the hall was rebuilt in 2018 to 2020, after the lidar flight, so the lidar's heights there are the old
+  hall's and are not used. The outline is OpenStreetMap's; heights and openings of the south and west sides are read by eye from photographs, scaled by the outline.
+  The ground is regraded to match (`grade()` in `corby/plan.js`). Assumed: north, east and court sides, the chapel's glass pattern, porch furniture layout. The low wing
+  to the Basilica has its measured outline, eaves and ridge; its windows, the light wells at the Basilica end and its materials are assumed.
 - **Hesburgh Library** (`src/libext.js`): heights, setbacks and forecourt planters are lidar; the recessed ground floor follows the Libraries'
   floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed.
 - **Word of Life mural**: the picture and most joints come from the photographs; detail finer than about 2 cm is the upscaler's reconstruction.

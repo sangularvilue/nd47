@@ -26,6 +26,7 @@ import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
 import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
+import { prepareCorby, grade as gradeCorby } from './extras/corby/plan.js';
 import { prepareGodQuad, buildGodQuad, inGQ, gqPaved } from './godquad.js';
 import { buildPeople } from './people.js';
 import { loadCars } from './cars.js';
@@ -157,7 +158,7 @@ async function init() {
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
   const data = await (await fetch('data/campus.json')).json();
-  await prepareGodQuad(data);
+  await prepareGodQuad(data); prepareCorby(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
@@ -166,7 +167,7 @@ async function init() {
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
   const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-  TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto();
+  TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto(); gradeCorby(TER.t);
   TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'));
   data.libDoor = libraryDoor(data); if (data.libDoor) data.trees.push(...libraryTrees(data.libDoor));
   { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.04); if (lb && data.libDoor) for (const r of forecourt(data.libDoor)) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
