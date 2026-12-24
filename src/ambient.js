@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch, windPatch, G } from './materials.js';
 import { TER } from './terrain.js';
+import { groundUniforms } from './ground.js';
 import { leafMaterial, spray, LEAF_LIGHT, TRANS } from './eztrees.js';
 import { cardGeometry, shrubCards } from './treegen.js';
 import { mulberry, GeoBuilder, W, inPoly } from './geo.js';
@@ -11,6 +12,12 @@ import { INDOORS } from './grotto/plan.js';
 
 // nothing falls or lies inside the Grotto's cave (world x, z)
 const ROOFED = `bool roofed(vec2 p) { return p.x > ${INDOORS[0].toFixed(2)} && p.x < ${INDOORS[2].toFixed(2)} && p.y > ${(-INDOORS[3]).toFixed(2)} && p.y < ${(-INDOORS[1]).toFixed(2)}; }`;
+
+// How leaves gather, from the distances to walks (r), streets (g) and walls, beds and squares (b): swept off the paving, blown together at its edges, at kerbs, hedges and walls
+const DRIFT = `
+  uniform sampler2D uGA; uniform vec4 uGBd;
+  float drift(vec2 xz) { vec3 d = (0.5 - textureLod(uGA, (vec2(xz.x, -xz.y) - uGBd.xy) / uGBd.zw, 0.0).rgb) * 4.0; float hard = min(d.x, min(d.y, d.z));
+    return mix(1.0 + 0.7 * smoothstep(0.8, 0.1, hard) + 1.3 * smoothstep(0.9, 0.15, d.z), 0.09 + 0.8 * smoothstep(-0.35, -0.04, hard) * (d.y < 0.0 ? 1.6 : 0.6), smoothstep(0.06, -0.06, hard)); }`;
 
 const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
 
@@ -58,31 +65,58 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
   const lat = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXL * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, lT = lat(4), l1 = lat(3), l2 = lat(3); disc.setAttribute('aT', lT); disc.setAttribute('aC1', l1); disc.setAttribute('aC2', l2); disc.instanceCount = 0;
   const lm = new THREE.MeshStandardMaterial({ map: spray.litter, transparent: true, depthWrite: false, roughness: 0.85, envMapIntensity: 0.7 });
   patch(lm, 'litter', (sh) => {
-    common(sh);
+    groundUniforms(sh); common(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aT; attribute vec3 aC1, aC2; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vC1, vC2; varying vec4 vL; float lh(vec2 p) { return texture2D(uTerr, (vec2(p.x, -p.y) - uTB.xy) / uTB.zw).r; }`)
       .replace('#include <begin_vertex>', `vec2 lp = aT.xy + position.xz * aT.z + vec2(0.35, 0.13) * aT.z * dot(position.xz, position.xz); float gh = lh(lp);
-        vec3 transformed = vec3(lp.x, gh + 0.055 + distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012, lp.y); vC1 = aC1; vC2 = aC2; vL = vec4(lp, length(position.xz), aT.w);`)
+        vec3 transformed = vec3(lp.x, gh + (aT.w > 0.99 ? 0.07 : 0.055) + (aT.w > 0.99 ? min(0.1, distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.006) : distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012), lp.y); vC1 = aC1; vC2 = aC2; vL = vec4(lp, length(position.xz), aT.w);`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (aT.xy + position.xz * aT.z) / 2.6;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vC1, vC2; varying vec4 vL; ${ROOFED} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
+      varying vec3 vC1, vC2; varying vec4 vL; ${ROOFED} ${DRIFT} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
-        if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vMapUv); float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, dens = vL.w * smoothstep(1.0, 0.25, vL.z) * smoothstep(0.12, 0.75, nz + 0.25 * (1.0 - vL.z));
-        dens = min(1.0, dens * 1.5); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vMapUv)) * 1024.0;     // whole leaves up close, an even tint far off
-        diffuseColor.a = mix(near, dens * 0.46, smoothstep(5.0, 22.0, px)); if (diffuseColor.a < 0.01) discard;
+        if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vMapUv); float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, rim = max(vL.z, vL.z * (0.55 + 0.95 * ln(vL.xy * 0.33 + 9.0))), dens = vL.w * smoothstep(1.0, 0.2, rim) * smoothstep(0.12, mix(0.75, 0.45, step(0.99, vL.w)), nz + 0.25 * (1.0 - vL.z));
+        dens = min(1.0, dens * 1.5 * drift(vL.xy)); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vMapUv)) * 1024.0;     // whole leaves up close, an even tint far off
+        diffuseColor.a = mix(near, dens * 0.5, smoothstep(5.0, 22.0, px)); if (diffuseColor.a < 0.01) discard;
         float h = lhash(floor(vec2(lt.a * 61.0, 1.0))); vec3 lc = mix(vC2, vC1, smoothstep(0.1, 0.7, h)); float dry = lhash(vec2(floor(lt.a * 61.0), 7.0)); lc = mix(lc, vec3(0.2, 0.115, 0.055), step(0.62, dry) * 0.7);
         lc = vec3(max(lc.r, lc.g * (1.05 + 0.45 * dry)), lc.g, lc.b * 0.7);          // what has fallen has turned, even under a tree that is still green
-        diffuseColor.rgb *= lc * lt.rgb * 2.7;`);
+        diffuseColor.rgb *= lc * lt.rgb * mix(2.7, 1.9, smoothstep(5.0, 22.0, px));          // from afar one sees the shadows between the leaves too`);
   });
   const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit);
+  // --- lying leaves close by: one to a cell of a grid that moves with the eye but is fixed to the ground. How likely a cell has one, and of which tree, follows from the
+  // nearest crowns, so a yellow maple lies in a yellow carpet that thins out a few metres past its edge and mixes with its neighbour's
+  const NT = 8, NG = lite || quality === 'low' ? 0 : quality === 'ultra' ? 92 : 64, SG = 0.17, UT = { value: Array.from({ length: NT }, () => new THREE.Vector4(0, 0, 1, 0)) }, UC = { value: Array.from({ length: NT }, () => new THREE.Vector4()) }; let lying = null;
+  if (NG) {
+    const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1); g.index = pl.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, pl.attributes[k]); g.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(NG * NG * 6).map((_, i) => { const n = Math.floor(i / 3), q = n % (NG * NG); return [q % NG, Math.floor(q / NG), n < NG * NG ? 1 : 2][i % 3]; }), 3)); g.instanceCount = NG * NG * 2;      // a fine grid, and round it one twice as wide
+    const m = new THREE.MeshStandardMaterial({ map: spray.map, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.75 });
+    patch(m, 'lying', (sh) => {
+      groundUniforms(sh); common(sh); sh.uniforms.uT = UT; sh.uniforms.uC = UC;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+        attribute vec3 aG; uniform sampler2D uTerr; uniform vec4 uTB, uT[${NT}], uC[${NT}]; varying vec3 vLC; vec3 lyP; mat3 lyR; vec2 lyUv; ${ROOFED} ${DRIFT}
+        vec4 lyH(vec2 p) { return fract(sin(vec4(dot(p, vec2(12.9898, 78.233)), dot(p, vec2(39.346, 11.135)), dot(p, vec2(73.156, 52.235)), dot(p, vec2(26.651, 91.727)))) * 43758.5453); }
+        float lyN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lyH(i).x, lyH(i + vec2(1.0, 0.0)).x, f.x), mix(lyH(i + vec2(0.0, 1.0)).x, lyH(i + 1.0).x, f.x), f.y); }
+        void lie() {
+          float S = ${SG} * aG.z; vec2 cell = floor(cameraPosition.xz / S) + aG.xy - ${(NG / 2).toFixed(1)}; vec2 id = mod(cell + aG.z * 577.0, 4096.0); vec4 h = lyH(id), k = lyH(id + 17.0); vec2 xz = (cell + h.xy) * S; float sum = 0.0, kind = -1.0; vec3 c = vec3(0.0), lim = vec3(0.0); float blown = drift(xz), patchy = (0.35 + 0.95 * lyN(xz * 0.7)) * blown, frayed = 0.55 + 0.95 * lyN(xz * 0.33 + 9.0);
+          for (int i = 0; i < ${NT}; i++) { vec2 d = xz - uT[i].xy - vec2(0.13, 0.05) * uT[i].z; float l = length(d) / uT[i].z; vec2 e = xz - uT[i].xy; sum += uT[i].w * (smoothstep(1.0, 0.25, l * max(1.0, frayed)) * patchy + 0.7 * exp(-dot(e, e) * 0.9) * step(0.5, blown)); if (kind < 0.0 && h.z < sum) { kind = floor(uC[i].w); c = uC[i].rgb; } }
+          float r = distance(xz, cameraPosition.xz) / ${(NG / 2 * SG).toFixed(2)}, s = kind < 0.0 || roofed(xz) ? 0.0 : (0.1 + 0.055 * h.w) * (aG.z < 1.5 ? 1.0 - smoothstep(0.75, 1.0, r) : 1.5 * smoothstep(0.75, 1.0, r) * (1.0 - smoothstep(1.5, 2.0, r))); kind = max(kind, 0.0);
+          float a = k.x * 6.283, t = (k.y - 0.5) * 0.6, u = (k.z - 0.5) * 0.6, ca = cos(a), sa = sin(a);
+          lyR = mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca) * mat3(1.0, 0.0, 0.0, 0.0, cos(t), sin(t), 0.0, -sin(t), cos(t)) * mat3(cos(u), sin(u), 0.0, -sin(u), cos(u), 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0);
+          vec3 q = position * s; q.z = (position.x * position.x * 1.2 + position.y * position.y * 0.6 - 0.25) * s * k.w; lyP = vec3(xz.x, texture2D(uTerr, (vec2(xz.x, -xz.y) - uTB.xy) / uTB.zw).r + mix(0.03, 0.068, step(0.95, blown)) + 0.02 * k.y, xz.y) + lyR * q;
+          vLC = mix(c, vec3(max(c.r, c.g) * 0.95, c.g * 0.66, c.b * 0.6), step(0.6, k.z)) * (0.7 + 0.5 * k.w); vLC = mix(vLC, vec3(0.24, 0.135, 0.06), 0.75 * step(0.72, k.y)); lyUv = vec2(0.75, 0.0) + (vec2(mod(kind, 2.0), 1.0 - floor(kind * 0.5)) + uv * 0.98 + 0.01) * 0.125;
+        }`)
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(); vMapUv = lyUv;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = lyR * normal;').replace('#include <begin_vertex>', 'vec3 transformed = lyP;');
+      leafLit(sh, 'diffuseColor.rgb *= vLC * lt.rgb * 1.7; diffuseColor.a *= lt.a;', 'varying vec3 vLC;');
+    });
+    lying = new THREE.Mesh(g, m); lying.frustumCulled = false; lying.receiveShadow = true; group.add(lying);
+  }
   let key = '';
   return { mesh: group, update(cam, trees) {
     const h = cam.y - TER.h(cam.x, -cam.z); group.visible = h < 70; if (!group.visible || !trees) return;
     const k = trees.near.length + ':' + (trees.near[0]?.x || 0) + ':' + Math.round(cam.x / 2) + ':' + Math.round(cam.z / 2); if (k === key) return; key = k;
     let i = 0, j = 0, nt = 0;
+    if (lying) { const c = trees.near.filter((t) => !t.con && t.h > 4).map((t) => [Math.hypot(t.x - cam.x, t.z - cam.z) - t.cr * 1.35, t]).filter((a) => a[0] < NG * SG).sort((a, b) => a[0] - b[0]); lying.visible = c.length > 0 && h < 25; UT.value.forEach((u, q) => { const t = c[q]?.[1]; if (!t) { u.w = 0; return; } u.set(t.x, t.z, t.cr * 1.4, t.v.shell ? 1.05 : 0.3); UC.value[q].set(...t.c, KIND(t)); }); }
     for (const t of trees.near) {
       if (t.con || t.h < 4) continue; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > RL) continue;
-      if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.45, 0.42 + 0.55 * t.inst[1]], j * 4); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
+      if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.45, t.v.shell ? 1.0 + 0.1 * (1 - t.inst[1]) : 0.42 + 0.55 * t.inst[1]], j * 4); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
       if (nt < TREES && d < (FILM ? 90 : 48)) { nt++; for (let q = 0; q < PER; q++) { const s = Math.sin(t.x * 12.9 + t.y * 78.2 + q * 37.7) * 43758.5453, r = s - Math.floor(s), r2 = (r * 97.13) % 1, r3 = (r * 311.7) % 1; aT.array.set([t.x, t.z, Math.max(1.6, t.cy * 0.75), t.cr], i * 4); aS.array.set([r, r2 * 6.283, 0.35 + 0.7 * r3, (r * 53.1) % 1], i * 4); const c = r3 < 0.7 ? t.c : t.c2; aK.array.set([c[0], c[1], c[2], KIND(t)], i * 4); i++; } }
     }
     geo.instanceCount = i; disc.instanceCount = j; air.visible = i > 0; lit.visible = j > 0; for (const a of [aT, aS, aK, lT, l1, l2]) a.needsUpdate = true;
@@ -130,7 +164,7 @@ export function buildUndergrowth(data, scene, T, draped) {
   const groups = [], HUE = [['#6a8a40', '#4c6a30'], ['#5f7842', '#465c34'], ['#b8442f', '#8a5a34']];           // boxwood, yew, burning bush in October: outer, inner
   if (spray.map) {
     const CR = { r: 0.54, y: 0.44, ry: 0.46, x: 0, z: 0 }, { m: shrubM, d: shrubD } = leafMaterial(spray.map, { crown: CR, top: 6 }, { shrub: true });
-    const N = T.lite ? 90 : 300, geos = [[14], [12, 14], [4, 5]].map((cells, k) => [cardGeometry(shrubCards(N, T.lite ? 0.36 : [0.25, 0.24, 0.27][k], cells, 9 + k, [0, 0.12, 0.3][k]), CR, !T.lite), cardGeometry(shrubCards(64, 0.46, cells, 29 + k, [0, 0.1, 0.25][k]), CR, false)]), tiles = new Map();
+    const N = T.lite ? 90 : 300, geos = [[14], [12, 14], [14]].map((cells, k) => [cardGeometry(shrubCards(N, T.lite ? 0.36 : [0.25, 0.24, 0.27][k], cells, 9 + k, [0, 0.12, 0.3][k]), CR, !T.lite), cardGeometry(shrubCards(64, 0.46, cells, 29 + k, [0, 0.1, 0.25][k]), CR, false)]), tiles = new Map();
     for (const q of shrubs) { const k = Math.floor(q[0] / 28) + ',' + Math.floor(q[1] / 28) + ',' + q[3]; (tiles.get(k) || tiles.set(k, []).get(k)).push(q); }
     const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), cc = new THREE.Color(), cd = new THREE.Color();
     for (const list of tiles.values()) {
