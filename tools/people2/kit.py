@@ -13,10 +13,10 @@ def act(n,clip,k):
     if clip=='talk':
         s2=np.sin(2*a+.5); R.update(to=(.02+.05*s,.25+.03*s2,-.20+.045*s2+.02*c),dir=(.05+.25*s,.95,.22+.25*s2),palm=(-.75,-.1,.62+.2*s),pole=(.35,-.45,-1.)); L.update(bend=L['bend']+8); g=[1.,.6+.25*s]; add('head',(2.5*s2,0,4*s)); add('chest',(1.,0,2.5*s))
     if clip=='pocket':
-        for A in (L,R): A.update(to=(-.040,(.112 if n[0]=='m' else .092)+.002*s,-.375+.003*c),dir=(-.80,-.42,-.42),palm=(0.,-1.,.15),pole=(.55,-1.,-.35),shrug=A['shrug']+7)
-        g=[0.,0.]; add('chest',(-2,0,0)); add('head',(0,0,-8+3*s))
+        for A in (L,R): A.update(to=(-.022,(.135 if n[0]=='m' else .115)+.002*s,-.345+.003*c),dir=(-.90,-.10,-.34),palm=(0.,-1.,.10),pole=(.55,-1.,-.35),shrug=A['shrug']+2)
+        g=[0.,0.]; add('head',(0,0,-8+3*s))
     if clip=='cup': R.update(to=(-.05,.245+.004*s,-.205+.006*c),dir=(-.35,.93,.16),palm=(-.90,-.38,.05),pole=(.25,-.35,-1.)); g=[1.,2.]; add('head',(2,0,7+4*s))
-    if clip=='phone': R.update(to=(-.115,.235,-.135+.004*s),dir=(-.50,.52,.70),palm=(-.25,-.72,.62),pole=(.25,-.2,-1.)); g=[1.,1.7]; add('neck',(12,0,-3)); add('head',(11+1.2*s,0,-6))
+    if clip=='phone': R.update(to=(-.115,.235,-.135+.004*s),dir=(-.50,.52,.70),palm=(-.25,-.72,.62),pole=(.25,-.2,-1.)); g=[1.,1.7]; add('neck',(10,0,-3)); add('head',(12+1.2*s,0,-6))
     if clip=='cheer':
         u=.5-.5*c; b=.03*u
         L.update(to=(.13+.02*s,.09,.405+b),dir=(.10,.12,1.),palm=(-.35,.9,0.),pole=(1.,.35,-.2),shrug=20); R.update(to=(.08-.02*s,.13,.36+.08*u),dir=(-.02,.25-.2*u,1.),palm=(-.9,.3,0.),pole=(1.,.45,-.3),shrug=18); g=[.3,3.]; add('chest',(-5-3*u,0,3*s)); add('head',(-7,0,2*s))
@@ -235,10 +235,17 @@ def pack_garment(sex,g):
             if not bad.any(): break
             far+=1; q[bad]=.3*q[bad]+.7*(L@q)[bad]
         for _ in range(60): q+=(.8*wd)[:,None]*(L@q-q)
+        for _ in range(14): # cloth folded onto itself inside an elbow or under an arm would show as a black slit: opened until it faces out again
+            nn=xpbd.vnorm(q,F); a=nn
+            for _ in range(6): a=.3*a+.7*(L@a)
+            bad=((nn*a).sum(1)<.62*np.linalg.norm(a,axis=1)).astype(float)
+            if not bad.any(): break
+            for _ in range(3): bad=np.maximum(bad,.75*(L@bad>.05))
+            q+=(.7*bad)[:,None]*(L@q-q)
         z=q.copy()
         if leg: # the last centimetres hang as a smooth tube: no crumpled edge on the shoe
-            low=1-ss(.05,.13,zz)
-            for _ in range(40): z=np.where(on[:,None],.5*z+.5*(HA@z),z+(.6*low)[:,None]*(L@z-z))
+            low=1-ss(.07,.19,zz)
+            for _ in range(90): z=np.where(on[:,None],.5*z+.5*(HA@z),z+(.6*low)[:,None]*(L@z-z))
             q=z.copy()
         for _ in range(24): z=np.where(on[:,None],.5*z+.5*(HA@z),z)
         d=z-q
@@ -251,10 +258,22 @@ def pack_garment(sex,g):
                 if h[0] is not None:
                     n_=np.array([h[1][0],h[1][1],0.]); ln=np.linalg.norm(n_); e=np.dot(q[x_]-np.array(h[0]),np.array(h[1]))
                     if ln>.35 and e<.008: mv[x_]=n_/ln*min(.008-e,.035)
-            for _ in range(3): mv=np.maximum(np.abs(mv),np.abs(L@mv))*np.sign(np.where(np.abs(mv)>1e-9,mv,L@mv))
+            for _ in range(5): mv=np.where(np.linalg.norm(mv,axis=1,keepdims=True)>np.linalg.norm(L@mv,axis=1,keepdims=True),mv,L@mv)
+            for _ in range(8): mv=.4*mv+.6*(L@mv)
             q+=mv; q[:,2]=np.maximum(q[:,2],dz[k_]+.004)
         C[k_]=q
-    R0=G['start']; 
+    R0=G['start']
+    if g=='hoodie': # hands in the pouch: its front lies over them, open at the slanted sides
+        y=R0[:,2]-(float(G['hemz'])+.052); hw=.150-.052*ss(.075,.185,y); inside=(G['lab'][:]!=1)&(G['lab'][:]!=2)&(G['lab'][:]!=4)&(R0[:,1]<0)&(np.abs(R0[:,0])<hw)&(y>0)&(y<.185); hv=np.where(H.W[:,[k for k,a in enumerate(H.names) if a.split('_')[0] in('hand','thumb','index','middle','ring','pinky')]].sum(1)>.5)[0]
+        for k_ in np.where(clip[ids]=='pocket')[0]:
+            q=C[k_].astype(float); nn=xpbd.vnorm(q,F); h=H.pose[ids[k_]][hv].astype(float); h=h-[0,0,0]; up=np.zeros(nv)
+            for _ in range(8): nn=.4*nn+.6*(L@nn)
+            for x_ in np.where(inside)[0]:
+                n_=nn[x_]/np.linalg.norm(nn[x_]); d=h-q[x_]; t=d@n_; m=np.linalg.norm(d-t[:,None]*n_,axis=1)<.012
+                if m.any(): up[x_]=np.clip(t[m].max()+.006,0,.09)
+            top=up.copy()
+            for _ in range(30): up=np.where(inside,np.maximum(.3*up+.7*(L@up),top),0)
+            C[k_]=(q+nn/np.linalg.norm(nn,axis=1,keepdims=True)*up[:,None]).astype(np.float32); print('pouch',k_,'out by mm',round(up.max()*1000),flush=True)
     if g=='vest': # quilted channels
         zq=R0[:,2]-R0[:,2].min(); edge=np.ones(nv)
         for _ in range(8): edge=np.where(on|skip,0,.5*edge+.5*(L@edge))
@@ -262,12 +281,14 @@ def pack_garment(sex,g):
         for k_ in range(len(C)): C[k_]+=(xpbd.vnorm(C[k_].astype(float),F)*puff[:,None]).astype(np.float32)
     N=np.stack([xpbd.vnorm(c.astype(float),F) for c in C]).astype(np.float32); u,T=thin(C[0].astype(float),F,NEAR[g],G['start']); n=len(u); R=R0[u]; bn=xpbd.vnorm(R0,F)[u]
     if leg: lab=np.zeros(n,int)
-    else: l=G['lab'][u]; lab=np.where(l==1,1,np.where(l==2,2,np.where(l==4,3,0)))
+    else: l=G['lab'][u]; lab=np.where(l==1,1,np.where(l==2,2,np.where((l==4)&(g!='jersey'),3,0)))
     i,l,Ts=split(T,lab,n); aR=R[i].copy(); aN=bn[i].copy(); k=np.zeros((len(i),4)); mk={}
     if leg:
         k[:,0]=4; k[:,1]=np.clip(R[i][:,2]-R0[:,2].min(),0,2); k[:,2]=G['wear'][u][i]; Ax=np.array([J['foot_l'],J['calf_l'],J['thigh_l']]); k[:,3]=R[i][:,1]-np.interp(R[i][:,2],Ax[:,2],Ax[:,1]); mk=dict(waist=float(R0[:,2].max()),crotch=float(J['thigh_l'][2]-.09),knee=float(J['calf_l'][2]))
     else:
         cf=CUFF.get(g,.915); rib=RIB.get(g,.05); k[:,0]=np.where(l==0,1,np.where(l==3,3,2)); ar_=np.maximum(G['al'],G['ar'])[u][i]>.5; LA=np.linalg.norm(J['hand_l']-J['upperarm_l']); sm=G['s'].max() if not G['sleeveless'] else 1; cf=cf if g!='jersey' else sm-.02/LA; k[:,1]=np.where(l==3,-.2,np.where(ar_&(l>0),(G['s'][u][i]-cf)*LA,G['hemz']+rib-R[i][:,2])); k[:,2]=np.where(l==3,G['cr'][u][i],np.where(l>0,G['s'][u][i],0)); aS=np.clip(G['al']+G['ar'],0,1)
+        if g=='jersey': # way from the neck hole, for a collar band with an even edge
+            from scipy.spatial import cKDTree; ring=R0[on&(np.abs(R0[:,0])<.16)&(R0[:,2]>G['pit']+.06)]; print('neck hole',len(ring)); k[:,2]=np.where(l==0,cKDTree(ring).query(R[i])[0],k[:,2])
         for _ in range(25): aS=.5*aS+.5*(L@aS)
         k[:,3]=aS[u][i]*(not G['sleeveless']); mk=dict(pocket=float(G['hemz'])+.052,hem=float(G['hemz']),waist=float(J['pelvis'][2]),pit=float(G['pit']),chest=float(J['upperarm_l'][2]-.10),rib=rib)
         cr=(G['cr']>0)&(G['cr']<(.2 if 'hood' in str(KIT[sex][g][1].__code__.co_consts) else .6)); q=R0[cr]
