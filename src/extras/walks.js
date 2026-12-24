@@ -3,6 +3,7 @@
 // round the eye built, and walks/surface.js draws them. Out of reach, the ground shader's flat walks take over.
 import * as THREE from 'three';
 import { TER } from '../terrain.js';
+import { SURF } from '../surface.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, loadGround } from '../ground.js';
 import { inPoly, obb } from '../geo.js';
 import { dress } from './walks/dressing.js';
@@ -46,7 +47,7 @@ export async function build(ctx) {
   const cutter = out.front && new Cutter(scene, out.front.clear, out.front.walks); cutter?.update(Infinity);
   if (!out.store) { stage?.finish(); return { stats: out.stats, update: () => cutter?.update() }; } // phones keep the ground shader's walks
   const S = out.store, fade = new Float32Array(SLOTS), mat = walkMaterial(await loadSurface(renderer, new URL('../../assets/walks/', import.meta.url).href, 1024), far, fade);
-  ctx.footing = (x, y) => { const h = stepHeight(x, y); if (h != null) return h; S.dist(x, y); return S.d[0] < 0 && S.d[2] > 0 ? TER.h(x, y) + LIFT * S.curb() : null; }; // where a shoe rests on a walk
+  SURF.add((x, y) => S.rest(x, y)); SURF.add(stepHeight); ctx.footing = (x, y) => { const h = SURF.h(x, y); return h > TER.h(x, y) ? h : null; }; // where a shoe rests on something laid
   const stream = new Stream(S, group, mat, fade, { far, near }), trim = near ? await dress(ctx, S, group) : null; const set = out.front && near ? new Furnish(ctx, group) : null; scene.add(group); stage?.finish([mat, ...(trim?.mats || [])]);
   // flush(): finish everything round this eye at once, for stills and for a cut behind a black screen
   return { stats: out.stats, group, stream, flush(cam) { cutter?.update(Infinity); set?.update(cam); stream.update(0, cam, true); trim?.update(cam, Infinity); }, update(dt, cam) { const all = stream.first; stream.update(dt, cam); trim?.update(cam, all ? Infinity : 0.8); cutter?.update(); set?.update(cam); stage?.update(); } };

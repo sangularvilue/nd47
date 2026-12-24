@@ -29,13 +29,15 @@ export function buildTailgates(L, scene, gear, { lite = false, quality = 'ultra'
   const ids = geo.map((g) => { const i = B.addGeometry(g); const n = g.index.count / 3; g.dispose(); return [i, n]; }), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), one = new THREE.Vector3(), c = new THREE.Color(), hsl = {};
   const flat = new Set(['tent', 'pole', 'balloons', 'bunting', 'toilet']);
   for (const it of items) {
-    const h = TER.h(it.x, it.y); it.id = B.addInstance(ids[T[it.t].lod[0]][0]); it.at = -1; qa.setFromAxisAngle(up, it.a || 0); if (!flat.has(it.t)) { const e = 0.5; n.set(TER.h(it.x - e, it.y) - TER.h(it.x + e, it.y), 2 * e, -(TER.h(it.x, it.y - e) - TER.h(it.x, it.y + e))).normalize(); q.setFromUnitVectors(up, n); } else q.identity(); // things stand square on the slope, poles stay upright
+    const h = it.h = TER.h(it.x, it.y); it.id = B.addInstance(ids[T[it.t].lod[0]][0]); it.at = -1; qa.setFromAxisAngle(up, it.a || 0); if (!flat.has(it.t)) { const e = 0.5; n.set(TER.h(it.x - e, it.y) - TER.h(it.x + e, it.y), 2 * e, -(TER.h(it.x, it.y - e) - TER.h(it.x, it.y + e))).normalize(); q.setFromUnitVectors(up, n); } else q.identity(); // things stand square on the slope, poles stay upright
     M.compose(p.set(it.x, h + (it.z || 0), -it.y), q.multiply(qa), one.setScalar(1)); B.setMatrixAt(it.id, M); c.set(it.tint || '#ffffff'); if (it.tint) { c.getHSL(hsl); c.setHSL(hsl.h, hsl.s * (0.78 + 0.24 * it.k), Math.min(0.95, hsl.l * (0.86 + 0.34 * ((it.k * 7.3) % 1)))); } B.setColorAt(it.id, c); B.setVisibleAt(it.id, false); // some have seen more summers than others
   }
   scene.add(B); const fields = [];
   if (flags.length) { const g = flagCloth(1.5, 0.9, 20); g.translate(0.02, 4.42, 0); fields.push(new Field([g], flags, scene, { cloth: true, cull: 420 * K })); }
   const smoke = buildSmoke(L.smoke, scene, lite ? 5 : 14);
-  return { mesh: B, fields, smoke, items, types: T, tri: (l) => ids[l][1], update(x, y) {
+  // stand everything on what has been laid since (surface.js)
+  const settle = (at) => { for (const it of items) { const d = at(it.x, it.y) - it.h; if (Math.abs(d) < 0.002) continue; it.h += d; B.getMatrixAt(it.id, M); M.elements[13] += d; B.setMatrixAt(it.id, M); } };
+  return { settle, mesh: B, fields, smoke, items, types: T, tri: (l) => ids[l][1], update(x, y) {
     for (const f of fields) f.update(x, y); let tris = 0;
     for (const it of items) { const k = T[it.t], d = Math.hypot(it.x - x, it.y - y); let l = -1; if (d < k.cull) { l = 0; while (l < k.lod.length - 1 && d > k.dist[l]) l++; } if (l >= 0) tris += ids[k.lod[l]][1]; if (l === it.at) continue; if (l < 0) B.setVisibleAt(it.id, false); else { if (it.at < 0) B.setVisibleAt(it.id, true); B.setGeometryIdAt(it.id, ids[k.lod[l]][0]); } it.at = l; }
     this.triangles = tris;

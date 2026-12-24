@@ -381,6 +381,9 @@ export function decal(mat, pull = 0.008) {
   return patch(mat, 'decal' + pull, (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n { vec4 q = vec4(mvPosition.xyz * ${(1 - pull).toFixed(4)}, 1.0); gl_Position = projectionMatrix * q; }`); });
 }
 
+// top of the kerb at a plan point, as curbs() draws it: a flat stone, then the earth heaped against its back
+export const kerbTop = (maps) => (x, y, g) => { const d = maps.at(x, y), r = d[1]; if (r < 0.05 || r > CURB.w + CURB.back) return null; const h = curbAt(d) * CURB.h; if (h < 0.012) return null; return g + (r < CURB.w ? h : h - (h + 0.03) * (r - CURB.w) / CURB.back); };
+
 // ---------------- curbs ----------------
 // The outline comes from a half-metre grid, simplified to 35 mm. Straight runs stay as they are; where it bends, the points left out are taken back
 // to 12 mm, the grid's jitter is averaged away, and what still turns more than 7 degrees at a point is rounded once more.

@@ -12,6 +12,7 @@ import { buildGrass } from './grass.js';
 import { loadGround } from './ground.js';
 import { buildProps } from './props.js';
 import { Terrain, TER } from './terrain.js';
+import { SURF } from './surface.js';
 import { isTouch, setupTouch } from './touch.js';
 import { GoogleReference } from './googletiles.js';
 import { loadScans } from './scans.js';
@@ -221,7 +222,7 @@ async function init() {
   const libData = await (await fetch('data/library.json')).json().catch(() => null);
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   engine = createEngine({ base: baseY, walls: (lv) => (lv == null ? collider : lib && (lv === player.level ? lib.ensure(lv) : lib.levels[lv])?.collider) });
-  engine.onPrompt = (t) => { $('prompt').classList.toggle('hidden', !t); if (t) $('prompt').lastChild.textContent = ' ' + t; }; engine.onGait = (P, v) => people.crowd?.gait?.(P, v);
+  SURF.steps = engine.ground; engine.onPrompt = (t) => { $('prompt').classList.toggle('hidden', !t); if (t) $('prompt').lastChild.textContent = ' ' + t; }; engine.onGait = (P, v) => people.crowd?.gait?.(P, v);
   if (isTouch) $('prompt').querySelector('kbd')?.remove();
   campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
@@ -474,7 +475,7 @@ function loop(now) {
   frames++; fpsT += dt; if (fpsT > 1) { $('fps').textContent = `${frames} fps, ${quality}`; frames = 0; fpsT = 0; }
 }
 const flying = () => mode === 'drone' || mode === 'photo';
-const baseY = (x, y, lv) => (lv != null && lib ? lib.floorY(lv) : extras?.room(x, y)?.floorY(x, y) ?? TER.h(x, y));
+const baseY = (x, y, lv) => (lv != null && lib ? lib.floorY(lv) : extras?.room(x, y)?.floorY(x, y) ?? SURF.h(x, y));
 const groundY = () => player.z ?? baseY(player.x, player.y, player.level); // the engine smooths steps and kerbs
 const room = () => (extras && player.level == null ? extras.room(player.x, player.y) : null);
 const activeCollider = () => (player.level != null && lib ? lib.ensure(player.level).collider : collider);

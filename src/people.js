@@ -1,5 +1,6 @@
 // Game day: who and what is where. Cars stand in the painted stalls of the mapped car parks, tailgates take over runs of stalls and the
 // lawns by the stadium, walkers follow the real footpath network and everyone else stands about in groups.
+import { SURF } from './surface.js';
 import * as THREE from 'three';
 import { lotBays } from './bays.js';
 import { obb, inPoly, mulberry, centroid } from './geo.js';
@@ -122,7 +123,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   }
   // once everything solid is known: { renderer, sunDir, TER, colliders, gates }
   function finish(o) {
-    if (!many) return; const t = performance.now(), f = fillCampus({ data, kit, scene, ...o, quality: opts.masses, total: many, standing, onWalk, cars, centre: S, quad: Q, games, from: set.units.filter((u) => u.name !== 'toilets').map((u) => ({ x: u.x, y: u.y, w: 0.25 })) }); standing = []; crowd = api.crowd = makeCrowd(kit, people, scene, { ...opts.crowd, lod: opts.near || opts.crowd.lod, far: f.masses.level.reach + 40, farMax: f.masses.level.most + 60, masses: f.masses });
+    gear.settle?.(SURF.h); if (!many) return; const t = performance.now(), f = fillCampus({ data, kit, scene, ...o, quality: opts.masses, total: many, standing, onWalk, cars, centre: S, quad: Q, games, from: set.units.filter((u) => u.name !== 'toilets').map((u) => ({ x: u.x, y: u.y, w: 0.25 })) }); standing = []; crowd = api.crowd = makeCrowd(kit, people, scene, { ...opts.crowd, lod: opts.near || opts.crowd.lod, far: f.masses.level.reach + 40, farMax: f.masses.level.most + 60, masses: f.masses });
     api.traffic = opts.traffic === false ? null : buildTraffic({ data, scene, models: opts.cars, carOpts: opts.carOpts, TER: o.TER, routes: { circuits: [...f.routes.circuits, ...f.flow.circuits] }, masses: f.masses, centre: S, share: opts.lite ? 0.35 : 1 });
     api.masses = f.masses; api.filled = f; api.count = people.length + f.masses.count; api.around = { *[Symbol.iterator]() { yield* people; yield* f.masses.out; } }; api.took = Math.round(performance.now() - t);
   }
