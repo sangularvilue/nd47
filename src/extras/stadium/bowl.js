@@ -33,6 +33,8 @@ export class Mesh3 { // indexed quads; the hint says which way a face looks
   }
 }
 
+// Face of the wall round the field, metres from the centre, every 5 degrees from east to north: read off the 2017 survey, people and tents on the turf left out
+const WALL = [33.9, 34, 34.4, 35, 36, 37.3, 39, 41, 43.7, 47.3, 52.5, 59.5, 65, 66.5, 66.3, 65, 63.8, 63.1, 62.8, 63, 63.6, 65, 65.8, 65.8, 63.5, 56.5, 50, 45.2, 42, 39.2, 36.8, 34.8, 33.6, 32.9, 32.5, 32.1, 31.9, 32.1, 32.4, 33, 34, 35.2, 36.9, 39.2, 41.8, 45, 49.5, 56, 64, 66.8, 66.8, 65, 64, 63.2, 63, 63.3, 64.5, 65.8, 66.9, 66.8, 63.5, 60, 53.5, 49, 45, 42, 39.5, 37.5, 36.3, 35.2, 34.6, 34.1];
 const TAU = Math.PI * 2, RAD = Math.PI / 180, wrap = (t) => ((t % TAU) + TAU) % TAU;
 export const FIELD = -1.08, WALK = 13.35, TOP = 21.7, HOOD = 2.8; // playing surface, cross aisle, top walk, underside of the slab over the tunnel mouth
 export const TUN = { half: 2.9, x: 438 };
@@ -43,14 +45,15 @@ export function measure(J, base) {
   const r = (t, h) => { let j = 0; while (j < nl - 2 && h > LV[j + 1]) j++; const a = col(t, j), b = col(t, j + 1); return a + (b - a) * (h - LV[j]) / (LV[j + 1] - LV[j]); };
   const rim = (t) => { const f = wrap(t) / TAU * N, i = Math.floor(f), u = f - i, a = J.rim[i % N], b = J.rim[(i + 1) % N]; return [a[0] + (b[0] - a[0]) * u, a[1]]; };
   const P = (t, q, h) => [cx + Math.cos(t) * q, h, -(cy + Math.sin(t) * q)];
-  const wall = (t) => col(t, 0) - 3.4 - 1.5 * Math.cos(t) ** 2; // face of the wall around the field
+  const wall = (t) => { const f = wrap(t) / TAU * 72, i = Math.floor(f), u = f - i, [a, b, c, d] = [71, 0, 1, 2].map((k) => WALL[(i + k) % 72]); return Math.min(b + 0.5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a))), r(t, 0.04) - 1.3); };
+  const beside = (t) => Math.abs(Math.sin(t)) * wall(t) < 43; // along the sidelines a platform four to five metres deep lies between wall and rows; at the ends and in the corners the seats come down to the wall
   // rows: evenly deep on average, so the measured rake decides how high each one steps
   const mean = LV.map((_, j) => J.r.reduce((s, a) => s + a[j], 0) / N), hOf = (q) => { let j = 0; while (j < nl - 2 && q > mean[j + 1]) j++; return LV[j] + (q - mean[j]) / (mean[j + 1] - mean[j]) * (LV[j + 1] - LV[j]); };
   const rows = []; const tier = (h0, h1, name) => { const a = mean[0] + 0, q0 = (() => { let j = 0; while (j < nl - 2 && h0 > LV[j + 1]) j++; return mean[j] + (h0 - LV[j]) / (LV[j + 1] - LV[j]) * (mean[j + 1] - mean[j]); })(), q1 = (() => { let j = 0; while (j < nl - 2 && h1 > LV[j + 1]) j++; return mean[j] + (h1 - LV[j]) / (LV[j + 1] - LV[j]) * (mean[j + 1] - mean[j]); })(), n = Math.round((q1 - q0) / 0.79); for (let k = 0; k < n; k++) rows.push({ h: hOf(q0 + (q1 - q0) * k / n), h1: hOf(q0 + (q1 - q0) * (k + 1) / n), tier: name, first: k === 0, last: k === n - 1 }); };
-  tier(0.3, 12.6, 0); tier(14.5, 21.6, 1);
+  tier(0.04, 12.6, 0); tier(14.5, 21.6, 1);
   const vom = J.voms.map(([a, l]) => ({ t: a * RAD, l, F: [2.1, 8.8, WALK][l], w: [1.15, 1.35, 1.6][l], H: 2.5 })).filter((v) => !(v.l === 0 && Math.abs(wrap(v.t) - Math.PI / 2) < 4 / 70));
   const tunnel = { t: Math.PI / 2, F: FIELD, w: TUN.half, H: HOOD - FIELD + 0.1, tunnel: true };
-  return { cx, cy, r, rim, P, wall, rows, vom, tunnel, col, base };
+  return { cx, cy, r, rim, P, wall, beside, rows, vom, tunnel, col, base };
 }
 
 // gaps [centre angle, half width in radians] -> filled angular runs over the full circle
@@ -93,16 +96,27 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
   const H0 = rows[0].h, gapT = [[Math.PI / 2, TUN.half / 66]];
   const ring = (mb, r0, h0, r1, h1, hint, c0, c1, gaps = [], s = 1 / 2.4) => { for (const [a, b] of runs(gaps)) { const st = steps(a, b, seg); for (let j = 0; j + 1 < st.length; j++) { const A = st[j], Z = st[j + 1], q = (r0(A) + r1(A)) / 2, L = Math.hypot(r1(A) - r0(A), h1(A) - h0(A)) * s, M = Array.isArray(mb) ? mb[sec((A + Z) / 2)] : mb; M.quad(P(A, r0(A), h0(A)), P(Z, r0(Z), h0(Z)), P(Z, r1(Z), h1(Z)), P(A, r1(A), h1(A)), hint === up ? up : hint === 1 ? out(A) : inw(A), [c0, c0, c1, c1].map((x) => (typeof x === 'number' ? [x, x, x] : x)), [A * 90 * s, 0, Z * 90 * s, 0, Z * 90 * s, L, A * 90 * s, L]); } } };
   const K = (v) => () => v, W = B.wall, r0 = (t) => r(t, H0);
-  ring(conc, W, K(H0), r0, K(H0), up, 0.95, 0.85, gapT);
-  ring(brick, W, K(FIELD - 0.1), W, K(H0 + 0.75), 0, 0.75, 1, gapT); ring(brick, (t) => W(t) + 0.3, K(H0), (t) => W(t) + 0.3, K(H0 + 0.75), 1, 0.6, 0.9, gapT);
-  ring(stone, (t) => W(t) - 0.05, K(H0 + 0.86), (t) => W(t) + 0.35, K(H0 + 0.86), up, 1, 1, gapT); ring(stone, (t) => W(t) - 0.05, K(H0 + 0.74), (t) => W(t) - 0.05, K(H0 + 0.86), 0, 0.9, 1, gapT);
-  if (rails) for (const [a, b] of runs(gapT)) { const st = steps(a, b, seg); for (let j = 0; j + 1 < st.length; j++) { const p = P(st[j], W(st[j]) + 0.15, H0 + 0.86), q = P(st[j + 1], W(st[j + 1]) + 0.15, H0 + 0.86); metal.beam(p, [p[0], p[1] + 0.36, p[2]], 0.035); metal.beam([p[0], p[1] + 0.36, p[2]], [q[0], q[1] + 0.36, q[2]], 0.04); } }
+  ring(conc, W, K(H0), r0, K(H0), up, 0.5, 0.55, gapT);
+  // the wall stands straight at the turf: buff brick under a thin stone cap along the sidelines, navy pads with seams round the ends and corners, a strip of brick above them
+  const CAPH = H0 + 0.5, isPad = (t) => !B.beside(t), ST = Array.from({ length: 360 }, (_, i) => i * TAU / 360), pads = new Mesh3(), covers = new Mesh3();
+  ring(brick, W, K(FIELD - 0.1), W, K(CAPH - 0.1), 0, 0.7, 1, gapT); ring(brick, (t) => W(t) + 0.3, K(H0), (t) => W(t) + 0.3, K(CAPH - 0.1), 1, 0.6, 0.9, gapT);
+  ring(stone, (t) => W(t) - 0.04, K(CAPH), (t) => W(t) + 0.34, K(CAPH), up, 0.9, 0.9, gapT); ring(stone, (t) => W(t) - 0.04, K(CAPH - 0.1), (t) => W(t) - 0.04, K(CAPH), 0, 0.8, 0.9, gapT);
+  for (let i = 0; i < 360; i++) { const A = ST[i], Z = (i === 359 ? TAU : ST[i + 1]), m = (A + Z) / 2; if (!isPad(m) || Math.abs(m - Math.PI / 2) < (TUN.half + 0.9) / 63) continue; // one pad to a degree: 0.8 to 1.2 m
+    const g = 0.009 / W(m), a0 = A + g, z0 = Z - g, lo = FIELD + 0.03, hi = H0 + 0.24, Q = (t, d, h) => P(t, W(t) - d, h), tone = 0.92 + 0.12 * (((i * 37) % 11) / 10);
+    pads.quad(Q(a0, 0.09, lo), Q(z0, 0.09, lo), Q(z0, 0.09, hi - 0.03), Q(a0, 0.09, hi - 0.03), inw(m), tone); pads.quad(Q(a0, 0.09, hi - 0.03), Q(z0, 0.09, hi - 0.03), Q(z0, 0, hi), Q(a0, 0, hi), up, tone * 1.1); for (const [q, k] of [[a0, -1], [z0, 1]]) pads.quad(Q(q, 0, lo), Q(q, 0.09, lo), Q(q, 0.09, hi - 0.03), Q(q, 0, hi), [-Math.sin(q) * k, 0, -Math.cos(q) * k], tone * 0.5); }
+  // seats on the flat behind the wall
+  let q7 = 11; const rn = () => ((q7 = (q7 * 16807) % 2147483647) / 2147483647), spot = (t, q, sit) => { const p = P(t, q, H0), c = inw(t); seats.push([p[0], H0, p[2], Math.atan2(-c[0], -c[2]), t, 0, sit ? (rn() < 0.6 ? 0 : -1) : -1, 1.1]); };
+  for (let i = 0; i < 360; i++) { const A = ST[i], Z = (i === 359 ? TAU : ST[i + 1]), m = (A + Z) / 2; if (Math.abs(m - Math.PI / 2) < (TUN.half + 1) / 63) continue; const lane = lowA.some((a) => Math.abs(wrap(a - m + Math.PI) - Math.PI) * W(m) < 1.0), depth = r0(m) - W(m);
+    if (isPad(m)) { if (lane) continue; const n = Math.max(1, Math.floor((depth - 0.75) / 0.95)); for (let k = 0; k < n; k++) { const o = 0.55 + (depth - 1.25) * (n > 1 ? k / (n - 1) : 0.3); bench[sec(m)].quad(P(A, W(A) + o + 0.1, H0 + 0.43), P(Z, W(Z) + o + 0.1, H0 + 0.43), P(Z, W(Z) + o + 0.38, H0 + 0.43), P(A, W(A) + o + 0.38, H0 + 0.43), up); bench[sec(m)].quad(P(A, W(A) + o + 0.1, H0 + 0.34), P(Z, W(Z) + o + 0.1, H0 + 0.34), P(Z, W(Z) + o + 0.1, H0 + 0.43), P(A, W(A) + o + 0.1, H0 + 0.43), inw(m), 0.8); const c = Math.round((Z - A) * W(m) / 0.52); for (let j = 0; j < c; j++) { const t = A + (Z - A) * (j + 0.5) / c; spot(t, W(t) + o + 0.22, true); } } }
+    else { const o = 0.42, w = 2.5, gold = Math.floor(i / 5) % 7 !== 3; if (gold) { const sag = (t) => 0.10 + 0.05 * Math.sin(t * 190) + 0.03 * Math.sin(t * 57); for (const [d0, d1, h0, h1] of [[o, o + 0.12, 0.02, 0], [o + 0.12, o + w, 0, 0], [o + w, o + w + 0.12, 0, 0.02]]) covers.quad(P(A, W(A) + d0, H0 + (h0 || sag(A))), P(Z, W(Z) + d0, H0 + (h0 || sag(Z))), P(Z, W(Z) + d1, H0 + (h1 || sag(Z))), P(A, W(A) + d1, H0 + (h1 || sag(A))), up, 0.93 + 0.07 * Math.sin(i * 2.4)); } // yellow covers in lengths, as on photographs of the 2020s
+      for (const d of gold ? [w + 1.0, w + 1.7] : [0.8, 1.7, 2.6, w + 1.4]) { const c = Math.max(1, Math.round((Z - A) * W(m) / 0.8)); if (d < depth - 0.2) for (let j = 0; j < c; j++) if (rn() < 0.62) spot(A + (Z - A) * (j + rn()) / c, W(m) + d, false); } } }
   const w0 = (t) => r(t, 12.6), w1 = (t) => r(t, 14.5) - 0.05, upGap = vom.filter((v) => v.l === 2).map((v) => [v.t, v.w / r(v.t, 14.5)]);
-  ring(conc, w0, K(WALK), w1, K(WALK), up, 1, 0.75); ring(conc, w1, K(WALK), w1, K(rows.find((q) => q.tier).h + 0.75), 0, 0.7, 0.95, upGap); ring(conc, w1, K(rows.find((q) => q.tier).h + 0.75), (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h + 0.75), up, 1, 1, upGap); ring(conc, (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h), (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h + 0.75), 1, 0.6, 0.8, upGap);
+  ring(conc, w0, K(WALK), w1, K(WALK), up, 0.62, 0.5); for (let t = 0; t < TAU; t += 0.0125) for (const d of [0.7, 1.7, 2.6]) if (rn() < 0.55) { const u = t + rn() * 0.01, q = w0(u) + d, p = P(u, q, WALK), c = inw(u); if (q < w1(u) - 0.4) seats.push([p[0], WALK, p[2], Math.atan2(-c[0], -c[2]) + (rn() < 0.35 ? (rn() < 0.5 ? 1.6 : -1.6) : 0), u, 0, -1, 0.9]); }
+  ring(conc, w1, K(WALK), w1, K(rows.find((q) => q.tier).h + 0.75), 0, 0.5, 0.66, upGap); ring(conc, w1, K(rows.find((q) => q.tier).h + 0.75), (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h + 0.75), up, 0.72, 0.72, upGap); ring(conc, (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h), (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h + 0.75), 1, 0.6, 0.8, upGap);
   if (rails) for (let i = 0; i < seg; i++) { const t0 = i * TAU / seg, t1 = (i + 1) * TAU / seg, p = P(t0, w0(t0) + 0.08, WALK), q = P(t1, w0(t1) + 0.08, WALK), mid = (t0 + t1) / 2; if (lowA.some((a) => !cap.has(a) && Math.abs(wrap(a - mid + Math.PI) - Math.PI) * 90 < 2.2)) continue; metal.beam(p, [p[0], p[1] + 1.05, p[2]], 0.045); metal.beam(q, [q[0], q[1] + 1.05, q[2]], 0.045); for (const y of [1.05, 0.72, 0.4]) metal.beam([p[0], p[1] + y, p[2]], [q[0], q[1] + y, q[2]], 0.035); }
-  const e0 = (t) => r(t, 21.6), e1 = (t) => B.rim(t)[0], eh = (t) => B.rim(t)[1];
-  ring(conc, e0, K(TOP), e1, K(TOP), up, 1, 0.7); ring(brick, e1, K(TOP), e1, eh, 0, 0.7, 1); ring(brick, (t) => e1(t) + 0.5, K(8.2), (t) => e1(t) + 0.5, eh, 1, 0.8, 1, open);
-  ring(stone, (t) => e1(t) - 0.08, eh, (t) => e1(t) + 0.58, eh, up, 1, 1, open); ring(stone, (t) => e1(t) - 0.08, (t) => eh(t) - 0.28, (t) => e1(t) - 0.08, eh, 0, 0.85, 1); ring(stone, (t) => e1(t) + 0.58, (t) => eh(t) - 0.28, (t) => e1(t) + 0.58, eh, 1, 0.85, 1, open);
+  const PREM = [[0, 0.645], [Math.PI, 0.645]], e0 = (t) => r(t, 21.6), e1 = (t) => B.rim(t)[0], eh = (t) => Math.min(24.1, B.rim(t)[1]);
+  ring(conc, e0, K(TOP), e1, K(TOP), up, 0.75, 0.6); ring(brick, e1, K(TOP), e1, eh, 0, 0.7, 1, PREM); ring(brick, (t) => e1(t) + 0.5, K(8.2), (t) => e1(t) + 0.5, eh, 1, 0.8, 1, open);
+  ring(stone, (t) => e1(t) - 0.08, eh, (t) => e1(t) + 0.58, eh, up, 1, 1, [...open, ...PREM]); ring(stone, (t) => e1(t) - 0.08, (t) => eh(t) - 0.28, (t) => e1(t) - 0.08, eh, 0, 0.85, 1, PREM); ring(stone, (t) => e1(t) + 0.58, (t) => eh(t) - 0.28, (t) => e1(t) + 0.58, eh, 1, 0.85, 1, open);
   // ---- vomitories: floor, cheek walls that follow the rake, the lit throat and the guard rail over it
   for (const v of vom) {
     const y = v.F, rs = rows.filter((R) => R.h > y - 0.12 && R.h < y + v.H), rIn = v.l === 2 ? r(v.t, 14.5) - 0.1 : r(v.t, rs[0].h), last = rs[rs.length - 1], rOut = r(v.t, last.h1), aw = (q) => v.w / q, C = conc[sec(v.t)], end = rOut + (v.l ? 2.2 : 0); v.in = rIn; v.out = rOut; // the lowest ring runs through to the concourse (hall.js); the others end at closed doors
@@ -117,5 +131,5 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
     // section number plate over the opening
     v.sign = { p: P(v.t, rOut - 0.02, (y + v.H + top) / 2), yaw: Math.atan2(-Math.cos(v.t), Math.sin(v.t)) };
   }
-  return { conc, bench, metal, brick, stone, dark, seats, H0 };
+  return { pads, covers, conc, bench, metal, brick, stone, dark, seats, H0 };
 }
