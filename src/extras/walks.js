@@ -118,5 +118,6 @@ function compile(ctx, maps, tags, stage, relief, group) {
     S.raw(o[0], o[1], B); FLIGHTS.push(flight(o, d, n, hw, cuts, end(N - 1), h0, r)); stats.flights++;
   }
   if (pipe.length) { const g = new THREE.CylinderGeometry(0.021, 0.021, 1, 10), m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.42, metalness: 0.6 }), pipe.length), q = new THREE.Quaternion(), U = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), M = new THREE.Matrix4(); pipe.forEach(([a, b], i) => { v.subVectors(b, a); const l = v.length(); q.setFromUnitVectors(U, v.normalize()); m.setMatrixAt(i, M.compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), q, new THREE.Vector3(1, l + 0.03, 1))); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); }
+  for (const r of CLAIMS) maps.poly(0, r, []); // whoever claimed ground has paved it: no turf comes up there
   S.seal(); stats.ms = Math.round(performance.now() - t0); return { store: S, stats, front: F };
 }
