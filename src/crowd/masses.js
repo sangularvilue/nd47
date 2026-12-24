@@ -41,7 +41,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   // ---- the cards
   const rt = new THREE.DataTexture(routes.data.length ? pad(routes.data) : new Float32Array(2048 * 4), 2048, Math.max(1, Math.ceil(routes.count / 2048)), THREE.RGBAFormat, THREE.FloatType); rt.needsUpdate = true;
   function pad(d) { const o = new Float32Array(Math.ceil(d.length / 8192) * 8192); o.set(d); return o; }
-  const U = { tRoute: { value: rt }, tA: { value: sheet.a }, tB: { value: sheet.b }, uT: kit.uT, uCut: kit.uCut, tLook: { value: W.tex }, uGrid: { value: new THREE.Vector4(sheet.cols, sheet.rows, sheet.used, 1) }, uSunTo: { value: sunDir.clone().normalize() } };
+  const U = { tRoute: { value: rt }, tA: { value: sheet.a }, tB: { value: sheet.b }, uT: kit.uT, uCut: kit.uCut, tLook: { value: W.tex }, uGrid: { value: new THREE.Vector4(sheet.cols, sheet.rows, sheet.used, 1) }, uSunTo: { value: sunDir.clone().normalize() }, uHead: { value: Array.from({ length: 16 }, (_, i) => { const u = sheet.bodies[i]?.u; return u ? u.uSkC.value.z + 0.015 : 1.6; }) } };
   const PLACE = `
     attribute vec4 iP, iQ, iK, iR; uniform float uT; uniform vec4 uCut; varying vec2 vL, vC;
     ${WHERE}${CELL}
@@ -56,21 +56,21 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   patch(mat, 'crowdCard', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + PLACE + `
-      uniform sampler2D tLook; uniform vec3 uSunTo; varying vec3 vX, vY, vZ, vTop, vBot, vHat; varying vec4 vK; vec3 cwLk(int i) { vec4 c = texelFetch(tLook, ivec2(i, int(iR.x + iR.y * 256.0 + 0.5)), 0); return c.rgb * c.rgb; } float cwLa(int i) { return floor(texelFetch(tLook, ivec2(i, int(iR.x + iR.y * 256.0 + 0.5)), 0).a * 255.0 + 0.5); }`)
+      uniform sampler2D tLook; uniform vec3 uSunTo; uniform float uHead[16]; varying float vBrow; varying vec3 vX, vY, vZ, vTop, vBot, vHat; varying vec4 vK; vec3 cwLk(int i) { vec4 c = texelFetch(tLook, ivec2(i, int(iR.x + iR.y * 256.0 + 0.5)), 0); return c.rgb * c.rgb; } float cwLa(int i) { return floor(texelFetch(tLook, ivec2(i, int(iR.x + iR.y * 256.0 + 0.5)), 0).a * 255.0 + 0.5); }`)
       .replace('#include <beginnormal_vertex>', 'cwPlace(); vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <begin_vertex>', `
         vec3 cwMid = cwBase + vec3(0.0, ${MID.toFixed(3)} * iQ.w, 0.0), cwD = cameraPosition - cwMid; float cwFar = length(cwD); cwD /= cwFar; ${CARD}
-        vX = cwX * (cwC.z > 0.5 ? -1.0 : 1.0); vY = cwY; vZ = cwZ; float w = iK.w / 1500.0 + 0.9;
+        vBrow = uHead[int(iK.x + 0.5)]; vX = cwX * (cwC.z > 0.5 ? -1.0 : 1.0); vY = cwY; vZ = cwZ; float w = iK.w / 1500.0 + 0.9;
         vec3 transformed = cwMid + (cwX * (position.x * ${(SPAN / 2).toFixed(4)} * w) + cwY * (position.y * ${SPAN.toFixed(4)})) * cwS;
         float d = distance(cwBase.xz, uCut.xy); vK = vec4(clamp((uCut.z - d) / uCut.w, 0.0, 1.0), iR.w / 255.0 * 0.24 + 0.84, iR.z, position.y + 0.5); if (d < uCut.z - uCut.w) transformed = cwMid; // a skinned body stands here
         vec3 a = cwLk(0), b = cwLk(1), t = cwLk(2); float pat = floor(cwLa(6) / 16.0), dye = cwLa(0); vTop = dye < 128.0 ? vec3(0.055, 0.058, 0.065) : pat > 0.5 && pat < 1.5 ? mix(a, b, 0.35) : pat > 4.5 && pat < 5.5 ? mix(a, b, 0.42) : pat > 5.5 && pat < 6.5 || pat > 7.5 && pat < 8.5 ? mix(a, b, 0.25) : a; vBot = cwLa(2) < 16.0 ? vec3(0.05, 0.053, 0.06) : t; vHat = cwLk(3);`)
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined(USE_SHADOWMAP) || defined(USE_ENVMAP) || defined(USE_CSM)\n worldPosition.xyz += uSunTo * 0.35;\n#endif'); // clear of its own shadow card
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n uniform sampler2D tA, tB; uniform vec4 uGrid; varying vec2 vL, vC; varying vec3 vX, vY, vZ, vTop, vBot, vHat; varying vec4 vK; vec4 cwB;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n uniform sampler2D tA, tB; uniform vec4 uGrid; varying vec2 vL, vC; varying vec3 vX, vY, vZ, vTop, vBot, vHat; varying vec4 vK; varying float vBrow; vec4 cwB;')
       .replace('#include <map_fragment>', `
         { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (n < vK.x) discard; }
         vec2 k = vec2(uGrid.z, 1.0) / uGrid.xy, gx = dFdx(vL) * k, gy = dFdy(vL) * k, S = vec2(textureSize(tA, 0)), at = (vC + clamp(vL, 0.03, 0.97)) * k; float lod = max(0.0, 0.5 * log2(max(dot(gx * S, gx * S), dot(gy * S, gy * S)))), lk = exp2(min(0.0, 3.0 - lod)); // stop the mip chain before cells run into each other
         vec4 A = textureGrad(tA, at, gx * lk, gy * lk); cwB = textureGrad(tB, at, gx * lk, gy * lk); if (A.a * (1.0 + 0.25 * min(lod, 3.0)) < 0.5) discard; float ia = 1.0 / max(A.a, 0.05); cwB *= ia; vec3 skin = A.rgb * ia; float up = vK.w * 2.24;
-        if (vK.z > 0.5) { float h = smoothstep(1.60, 1.63, up) * step(max(cwB.b, cwB.a), 0.1); skin = mix(skin, vHat, h); }
+        if (vK.z > 0.5) { float h = smoothstep(vBrow, vBrow + 0.03, up) * step(max(cwB.b, cwB.a), 0.1); skin = mix(skin, vHat, h); }
         diffuseColor.rgb = skin * mix(1.0, vK.y, 0.8) + (vTop * cwB.b + vBot * cwB.a) * 1.9; diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.0, 0.5, up)); // the ground takes light from the legs`)
       .replace('#include <normal_fragment_maps>', 'vec2 nn = cwB.xy * 2.0 - 1.0; normal = normalize((viewMatrix * vec4(vX * nn.x + vY * nn.y + vZ * sqrt(max(0.05, 1.0 - dot(nn, nn))), 0.0)).xyz);');
   });
@@ -103,19 +103,23 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
     live.set(i, P); return P;
   }
   const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.x = o4[0]; P.y = o4[1]; P.h = o4[3]; };
+  // walkers who may be near: a slice of everybody each frame, so that no frame looks at all of them (except after a jump)
+  const around = new Set(), xy = [0, 0]; let turn = 0;
+  const spot = (i, t) => { const a = i * 4; let s = (iP[a + 2] + iP[a + 3] * t) % iP[a + 1]; if (s < 0) s += iP[a + 1]; const q = (iP[a] + (s | 0)) * 4; xy[0] = routes.data[q]; xy[1] = routes.data[q + 1]; };
+  function look(cx, cy, from, to) { const R = level.reach + 9, t = kit.uT.value; for (let j = from; j < to; j++) { const i = walkers[j]; spot(i, t); if (Math.abs(xy[0] - cx) < R && Math.abs(xy[1] - cy) < R) around.add(i); else around.delete(i); } }
   function near(cx, cy) { // everybody within reach; when that is more than `most`, the reach shrinks and the cards begin nearer
-    clock++; out.length = 0; hist.fill(0); const R = level.reach + 2, R2 = R * R, D = routes.data, t = kit.uT.value, want = Math.min(R, reach + 5), w2 = want * want;
+    clock++; out.length = 0; hist.fill(0); const R = level.reach + 2, R2 = R * R, t = kit.uT.value, want = Math.min(R, reach + 5), w2 = want * want;
     const see = (i, x, y) => { const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > R2) return; hist[Math.min(255, d2 / R2 * 255) | 0]++; if (d2 < w2) { const P = record(i); P.seen = clock; if (P.w) put(P); out.push(P); } };
     for (let x = cx - R; x < cx + R + CELLN; x += CELLN) for (let y = cy - R; y < cy + R + CELLN; y += CELLN) { const l = grid.get(gk(x, y)); if (l) for (const i of l) see(i, iP[i * 4], -iP[i * 4 + 2]); }
-    for (let j = 0; j < walkers.length; j++) { const i = walkers[j], a = i * 4; let s = (iP[a + 2] + iP[a + 3] * t) % iP[a + 1]; if (s < 0) s += iP[a + 1]; const q = (iP[a] + (s | 0)) * 4, x = D[q], y = D[q + 1]; if (x - cx < R && cx - x < R && y - cy < R && cy - y < R) see(i, x, y); }
+    if (Math.hypot(cx - lx, cy - ly) > 12) look(cx, cy, 0, walkers.length); for (const i of around) { spot(i, t); see(i, xy[0], xy[1]); }
     let c = 0, k = 0; while (k < 256 && c + hist[k] <= level.most) c += hist[k++]; const aim = Math.min(level.reach, Math.sqrt(k / 255) * R); reach = aim < reach ? Math.max(aim, reach * 0.8) : Math.min(aim, reach + 1.5); if (Math.hypot(cx - lx, cy - ly) > 12) reach = aim; lx = cx; ly = cy;
     cut.z = reach; cut.w = Math.max(3, reach * 0.12); drop(); return out;
   }
   function drop() { let any = false; for (const [i, P] of live) if (P.seen !== clock) { live.delete(i); if (P.w && P.moved && wmesh) { any = true; const j = slot[i], G = wmesh.geometry.attributes; G.iP.array[j * 4 + 2] = iP[i * 4 + 2]; G.iQ.array[j * 4] = iQ[i * 4] = P.lane; G.iP.addUpdateRange(j * 4, 4); G.iQ.addUpdateRange(j * 4, 4); G.iP.needsUpdate = G.iQ.needsUpdate = true; } } return any; }
-  // the few within 25 m: step aside, or wait when there is no room. A pause is taken off the walk itself, so nobody ever has to catch up
+  // the few within 18 m: step aside, or wait when there is no room. A pause is taken off the walk itself, so nobody ever has to catch up
   const close = [];
   function step(dt, cx, cy, me) {
-    cut.x = cx; cut.y = -cy; close.length = 0; for (const P of out) { if (P.eng) continue; if (P.w) { if (P.slow < 1) { iP[P.i * 4 + 2] -= P.speed * dt * (1 - P.slow); P.moved = true; } put(P); } if ((P.x - cx) ** 2 + (P.y - cy) ** 2 < 625) close.push(P); }
+    cut.x = cx; cut.y = -cy; close.length = 0; { const k = Math.ceil(walkers.length / 16); look(cx, cy, Math.min(walkers.length, turn * k), Math.min(walkers.length, (turn + 1) * k)); turn = (turn + 1) % 16; } for (const P of out) { if (P.eng) continue; if (P.w) { if (P.slow < 1) { iP[P.i * 4 + 2] -= P.speed * dt * (1 - P.slow); P.moved = true; } put(P); } if ((P.x - cx) ** 2 + (P.y - cy) ** 2 < 324) close.push(P); }
     for (const P of close) { if (!P.w) continue; const s = Math.sin(P.h), c = Math.cos(P.h); let push = (P.home - P.lane) * 0.5, slow = 1; const meet = (x, y, r, theirs) => { const dx = x - P.x, dy = y - P.y, ahead = dx * s - dy * c, side = dx * c + dy * s; if (ahead < -0.3 || ahead > 2.6 || Math.abs(side) > r) return; const k = (1 - Math.abs(side) / r) * (1 - Math.max(0, ahead) / 2.6); push += (side > 0 || (side === 0 && theirs) ? -1 : 1) * k * 2.2; if (ahead > 0 && ahead < 0.75 && Math.abs(side) < 0.4) slow = Math.min(slow, 0.05); };
       if (me && me.level == null) meet(me.x, me.y, 0.95, false); for (const O of close) if (O !== P && Math.abs(O.i - P.i) > 3) meet(O.x, O.y, 0.75, O.i > P.i);
       if (push) { const l = Math.max(-0.4, Math.min(2.4, P.lane + Math.max(-1, Math.min(1, push)) * dt)); if (Math.abs(l - P.lane) > 1e-5) { P.lane = l; P.moved = true; } }
