@@ -9,8 +9,8 @@ export const ANISO = FILM ? 16 : 0;                                             
 export const aniso = (renderer, own) => Math.min(ANISO || own, renderer.capabilities.getMaxAnisotropy());
 const DIR = new URL('../film_assets/', import.meta.url).href;
 // the film's picture as an ImageBitmap with untouched values, or null when this is not the film or the file is missing
-export async function filmImage(name) {
+export async function filmImage(name, imageOrientation = 'from-image') {
   if (!FILM) return null;
-  try { const r = await fetch(DIR + name); if (!r.ok) throw new Error(r.status); return await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
+  try { const r = await fetch(DIR + name); if (!r.ok) throw new Error(r.status); return await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation }); }
   catch (e) { console.warn(`film: ${name} is missing (${e.message}), using the site's own`); return null; }
 }
