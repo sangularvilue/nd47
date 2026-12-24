@@ -152,6 +152,8 @@ const LIGHTS = `
       }
       #endif`;
 
+// the turn of head and neck alone, for whatever else sits on them (people2/material.js: hats, collars)
+export const TURN = VERT.slice(VERT.indexOf('float fH('), VERT.indexOf('void cwFace(')).replaceAll('uEye', 'uEyeT');
 // the shadow of a head has to have the same shape and turn as the head, or the face shades itself in the wrong places
 export function faceDepth(m, u) {
   const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { was(sh, r); Object.assign(sh.uniforms, u); let v = sh.vertexShader; v = rep(v, 'vec3 cwPos(vec3 p) {', GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {'); sh.vertexShader = rep(v, 'cwSkin(); vec3 transformed = cwPos(position);', 'cwSkin(); cwM = cwM * fTurn(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 transformed = cwPos(fP);'); };

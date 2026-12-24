@@ -25,7 +25,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   Changed: retargeted, cut into loops, feet locked to the ground, arms of one capture on the legs of another. Throwing, bean bags, grilling, eating, carrying,
   hands held, directing cars and sitting on the ground are posed by us on captured motion.
 - Faces, eyes, hair and hands: close-up maps in `assets/faces`, derived by `tools/faces/build.py` from the same Rocketbox originals (MIT, notice in `assets/faces/LICENSE.txt`).
-- New people, 24 of them on God Quad (`src/people2/quad.js`) with two bodies (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; the large crowd still uses the people above):
+- New people, 24 of them on God Quad (`src/people2/quad.js`) with two bodies (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; the rest of the crowd uses the people above, and near the camera hoodies, sweaters, fleeces, jerseys, varsity jackets and hats from the wardrobe below, `src/people2/near.js`):
   - idle, talking, drinking and phone clips: the Microsoft Rocketbox clips above (MIT), carried over to the new skeleton at load time by `src/people2/clips.js`
 - Generated faces (`assets/faces/gen`, made by `tools/faces`): shapes from the ICT-FaceKit light model, © 2020 USC Institute for Creative Technologies, MIT, carried over to the Rocketbox heads; face skins cut from the same Rocketbox originals (MIT). Notices in `assets/faces/LICENSE.txt`. No face is modelled on a real person.
 - New people, a first pair (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; not in the crowd yet):

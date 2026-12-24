@@ -4,6 +4,7 @@
 // aK = kind (0 skin, 1 eye, 2 lash, 3 hair, 4 cloth), material row, translucency / card data, per-part random.
 import * as THREE from 'three';
 import { patch } from '../materials.js';
+import { TURN } from '../extras/faces.js';
 
 const VERT = `
   attribute vec4 aJ, aW, aK, iA, iB, iW;
@@ -106,7 +107,7 @@ const LIGHT = `
 
 // W (people2/clothes.js): the shading of the mixed wardrobe takes the place of the shoes and cloth above
 // crowd: driven like the campus people (avatars.js): iA = clip row, frames, rate, phase; iB = hat, prop, fade, tone; iW = walk drape (share of the stride + 2 x strides, or -1), palette row
-const CROWD = VERT.replace('uniform vec3 uSunW;', 'uniform vec3 uSunW, uWalkW[8]; uniform float uT; uniform vec4 uCut; varying vec2 vFade; vec4 pA, pW; float pF;').replaceAll('iA.x', 'pA.x').replaceAll('iA.y', 'pA.y').replaceAll('iA.z', 'pA.z').replaceAll('iW[k]', 'pW[k]').replace('void pSkin() {', `void pSkin() { pF = mod(uT * iA.z + iA.w, iA.y); { float f0 = floor(pF); pA = vec4(iA.x + f0, iA.x + mod(f0 + 1.0, iA.y), pF - f0, 0.0); pW = vec4(1.0, 0.0, 0.0, 0.0); if (iW.x >= 0.0) { float s = floor(iW.x * 0.5), x = fract(pF / iA.y * s + iW.x - 2.0 * s) * 8.0, j = floor(x); pW = vec4(0.0, mix(uWalkW[int(j) & 7], uWalkW[(int(j) + 1) & 7], x - j)); } }
+const CROWD = VERT.replace('uniform vec3 uSunW;', 'uniform vec3 uSunW, uWalkW[8]; uniform float uT; uniform vec4 uCut; varying vec2 vFade; vec4 pA, pW; float pF;').replaceAll('iA.x', 'pA.x').replaceAll('iA.y', 'pA.y').replaceAll('iA.z', 'pA.z').replaceAll('iW[k]', 'pW[k]').replace('pP = pN = vec3(0.0);', 'pM = pM * fTurn(); pP = pN = vec3(0.0);').replace('void pSkin() {', `attribute vec4 iLook; uniform vec4 uEyeT;\n${TURN}\n  void pSkin() { pF = mod(uT * iA.z + iA.w, iA.y); { float f0 = floor(pF); pA = vec4(iA.x + f0, iA.x + mod(f0 + 1.0, iA.y), pF - f0, 0.0); pW = vec4(1.0, 0.0, 0.0, 0.0); if (iW.x >= 0.0) { float s = floor(iW.x * 0.5), x = fract(pF / iA.y * s + iW.x - 2.0 * s) * 8.0, j = floor(x); pW = vec4(0.0, mix(uWalkW[int(j) & 7], uWalkW[(int(j) + 1) & 7], x - j)); } }
     vFade = vec2(iB.z, clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0));`);
 const DITHER = '{ float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vFade.x >= 0.0 ? n > vFade.x : n < -vFade.x) discard; if (n >= vFade.y) discard; }\n';
 export function personMaterial(u, W = null, crowd = false) {

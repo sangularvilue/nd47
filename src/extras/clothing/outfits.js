@@ -16,11 +16,11 @@ const SHOES = ['#d8d6d0', '#d8d6d0', '#b9b9b6', '#2a2a2c', '#232326', '#5a3e28',
 const BAGS = ['#1a2740', '#22242a', '#22242a', '#3a4b3c', '#6a5a44', '#555a60', '#5a2a2a', '#a8853a'];
 
 // what each scanned garment can plausibly be
-const KIND = { Male_Adult_01: 'tee', Male_Adult_02: 'knit', Male_Adult_03: 'coat', Male_Adult_04: 'jacket', Male_Adult_06: 'sweat', Male_Adult_08: 'shirt', Male_Adult_10: 'track', Male_Adult_12: 'jean', Male_Adult_13: 'knit', Male_Adult_14: 'shirt', Male_Adult_17: 'track', Male_Adult_18: 'shirt', Male_Adult_20: 'sweat', Wood_Male_01: 'shirt', Delivery_Male_01: 'shirt', Male_Child_01: 'sweat',
+export const KIND = { Male_Adult_01: 'tee', Male_Adult_02: 'knit', Male_Adult_03: 'coat', Male_Adult_04: 'jacket', Male_Adult_06: 'sweat', Male_Adult_08: 'shirt', Male_Adult_10: 'track', Male_Adult_12: 'jean', Male_Adult_13: 'knit', Male_Adult_14: 'shirt', Male_Adult_17: 'track', Male_Adult_18: 'shirt', Male_Adult_20: 'sweat', Wood_Male_01: 'shirt', Delivery_Male_01: 'shirt', Male_Child_01: 'sweat',
   Female_Adult_01: 'shirt', Female_Adult_04: 'jacket', Female_Adult_05: 'coat', Female_Adult_07: 'jacket', Female_Adult_08: 'tee', Female_Adult_09: 'coat', Female_Adult_12: 'track', Female_Adult_13: 'tee', Female_Adult_14: 'knit', Female_Adult_17: 'tee', Female_Child_01: 'sweat' };
-const MIX = { // recipe weights per garment
-  tee: { hoodie: 5, crew: 6, jersey: 7, rugby: 2, knit: 2, vest: 2 }, sweat: { hoodie: 8, crew: 7, jersey: 6, half: 3, rugby: 2, knit: 2, vest: 2 }, knit: { knit: 7, crew: 3, half: 3, vest: 2 }, shirt: { flannel: 9, cord: 2, denim: 1, fleece: 2, vest: 3, shirt: 3 },
-  jacket: { puffer: 7, leather: 3, rain: 4, fleece: 2 }, track: { hoodie: 4, letter: 5, fleece: 4, rain: 4 }, coat: { wool: 6, cord: 1, tweed: 3 }, jean: { jean: 5, leather: 2, sherpa: 2, letter: 1 } };
+const MIX = { // recipe weights per garment: only what the cut and seams of the scan can carry (quilting, hoops and vests painted on a knit looked like stacked rings)
+  tee: { hoodie: 6, crew: 6, jersey: 6, knit: 3 }, sweat: { hoodie: 8, crew: 7, jersey: 5, half: 2, knit: 3 }, knit: { knit: 7, crew: 3, half: 2 }, shirt: { flannel: 9, cord: 2, denim: 2, shirt: 4 },
+  jacket: { leather: 3, rain: 5, wool: 2, fleece: 3 }, track: { hoodie: 4, letter: 4, fleece: 4, rain: 4 }, coat: { wool: 6, cord: 1, tweed: 3 }, jean: { jean: 5, leather: 2, sherpa: 2 } };
 
 export function makeWardrobe(seed = 47) {
   let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, any = (l) => l[(rnd() * l.length) | 0], wpick = (l) => { let v = rnd() * l.reduce((t, q) => t + q[1], 0); for (const q of l) if ((v -= q[1]) <= 0) return q[0]; return l[0][0]; };
