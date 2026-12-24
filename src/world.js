@@ -1,11 +1,12 @@
 // Builds the OSM-derived world: ground, land areas, roads, generic buildings, trees.
 import * as THREE from 'three';
 import { addDetail, patch, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
-import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, Paint, decal } from './ground.js';
+import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, kerbTop, Paint, decal } from './ground.js';
 import { smoothRoads } from './roads.js';
 import { lotBays, BAY as STALL } from './bays.js';
 import { waterSurface, waveTexture, shoreline } from './water.js';
 import { buildTrees } from './foliage.js';
+import { SURF } from './surface.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
 import { OPEN, openRect, uSnap } from './windows.js';
 import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
@@ -170,7 +171,7 @@ export function buildWorld(data, T, scene, env) {
 
   // ---------------- road furniture: curbs, paint, rails ----------------
   {
-    const cb = T.lite ? null : curbs(maps, groundMat); if (cb) scene.add(cb);
+    const cb = T.lite ? null : curbs(maps, groundMat); if (cb) { scene.add(cb); const top = kerbTop(maps); SURF.add(top); SURF.kerb = (x, y) => { const r = maps.at(x, y)[1]; return r > -0.14 && r < 0.34 && [0, 0.12, 0.24].some((o) => top(x + o, y, 0) > 0.03 || top(x - o, y, 0) > 0.03 || top(x, y + o, 0) > 0.03 || top(x, y - o, 0) > 0.03); }; }
     out.updateGround = (cam) => { land.userData.update(cam, T.lite ? 80 : 150); out.updateShore?.(cam); if (cb) cb.userData.update(cam); };
     const paint = new Paint(), clear = (x, y, own) => !crossings.some((c) => Math.hypot(c.x - x, c.y - y) < 3.2) && !(joins.get(Math.round(x / 6) + ',' + Math.round(y / 6)) || []).some(([jx, jy, w, id]) => id !== own && Math.hypot(jx - x, jy - y) < w);
     const crossings = data.props.filter((p) => p.k === 'crossing'), MAIN = ['primary', 'secondary', 'tertiary', 'trunk'], joins = new Map(), big = data.roads.filter((r) => !r.f && r.w >= 5);

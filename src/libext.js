@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry } from './geo.js';
 import { baseOf } from './terrain.js';
+import { SURF } from './surface.js';
 import { limestone, patch } from './materials.js';
 import { GLASS_GLSL, glassUniforms } from './masonry.js';
 import { roofPatch } from './extras/roofs/materials.js';
@@ -203,7 +204,7 @@ export function buildLibraryExterior(data, scene, T) {
     box('soil', a + 0.3, b - 0.3, 0.1, 0.48, c + 0.3, d - 0.3);
     low.push([a + 0.4, b - 0.4, c + 0.4, c + 0.95], [a + 0.4, b - 0.4, d - 0.95, d - 0.4], [a + 0.4, a + 0.95, c + 0.95, d - 0.95], [b - 0.95, b - 0.4, c + 0.95, d - 0.95]);
   }
-  for (const k in G) if (G[k].length) { const m = new THREE.Mesh(mergeGeometries(G[k].map((g) => { for (const q of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(q)) g.deleteAttribute(q); return g; })), M[k]); m.castShadow = !['pave', 'soil', 'soffit'].includes(k); m.receiveShadow = true; m.name = 'libext-' + k; if (k === 'eased') { const l = new THREE.LOD(), f = new THREE.Mesh(mergeGeometries(far), M.gran); f.castShadow = f.receiveShadow = true; l.addLevel(m, 0); l.addLevel(f, 110); root.add(l); } else root.add(m); }
+  for (const k in G) if (G[k].length) { const m = new THREE.Mesh(mergeGeometries(G[k].map((g) => { for (const q of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(q)) g.deleteAttribute(q); return g; })), M[k]); if (k === 'pave') SURF.mesh(m); m.castShadow = !['pave', 'soil', 'soffit'].includes(k); m.receiveShadow = true; m.name = 'libext-' + k; if (k === 'eased') { const l = new THREE.LOD(), f = new THREE.Mesh(mergeGeometries(far), M.gran); f.castShadow = f.receiveShadow = true; l.addLevel(m, 0); l.addLevel(f, 110); root.add(l); } else root.add(m); }
 
   // lettering on the west wing, top right
   { const [c, g] = cv(2048, 256); g.fillStyle = '#2a221b'; g.font = '600 104px "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.letterSpacing = '6px'; g.fillText('REV. THEODORE M. HESBURGH, C.S.C.', 2036, 70); g.fillText('LIBRARY', 2036, 190); const t = ctex(c); const m = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 1.7), std({ map: t, transparent: true, roughness: 0.5, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(-12 - 0.9 - 6.8, 9.35, 26.93); root.add(m); }
