@@ -18,13 +18,14 @@ export function wideGlass() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vXp, vXn; varying vec2 vXu; uniform vec3 uCell;' + GLASS_GLSL + ROOM_GLSL) // uv: metres along the wall and above the floor
       .replace('#include <map_fragment>', `vec3 gV = normalize(vXp - cameraPosition), gW = normalize(vXn), roomCol; vec4 cover; vec2 q = max(fwidth(vXu), vec2(1e-4)); float far = smoothstep(0.05, 0.5, q.x);
         roomLook(vXu / uCell.xy, gV, gW, 41.0 + gW.x * 7.0, vec4(0.0, 0.05, 1.0, 0.95), 1.0 - far, roomCol, cover); vec2 pid = floor(vXu / vec2(1.55, 1.25)); float p1 = mH(pid + 3.0), p2 = mH(floor(vXu.xx / 6.2) + 11.0);
-        roomCol = mix(min(roomCol, vec3(0.5)) * 0.4, vec3(0.034, 0.036, 0.034) * (0.8 + 0.4 * p2), 0.35 + 0.35 * far); // dark lounges, here and there a warm lamp
-        float who = step(0.45, mH(floor(vXu.xx / 0.9) + 7.0)) * step(length(vec2((fract(vXu.x / 0.9) - 0.5) * 1.6, max(0.0, vXu.y - 1.05) * 1.4)), 0.42) * (1.0 - 0.6 * far); roomCol = mix(roomCol, mix(vec3(0.02, 0.024, 0.04), vec3(0.09, 0.075, 0.06), mH(floor(vXu.xx / 0.9) + 2.0)), who); // people at the window
+        float on = step(0.30, p2), lx = fract(vXu.x / 2.07) - 0.5, ly = vXu.y - 2.55; // most rooms have their lamps on: warm back walls, a row of pendants
+        roomCol = mix(min(roomCol, vec3(0.6)) * vec3(0.55, 0.50, 0.42), vec3(0.030, 0.030, 0.027), 0.35 * far) + on * vec3(0.20, 0.125, 0.06) * (0.45 + 0.55 * p2) * exp(-0.5 * ly * ly) * (0.7 + 0.3 * mH(floor(vXu.xx / 2.07) + 5.0)) + on * vec3(1.5, 0.95, 0.45) * smoothstep(0.10 + q.x * 0.5, 0.03, length(vec2(lx * 2.07, ly))) * (1.0 - 0.5 * far);
+        float who = step(0.38, mH(floor(vXu.xx / 0.9) + 7.0)) * step(length(vec2((fract(vXu.x / 0.9) - 0.5) * 1.6, max(0.0, vXu.y - 1.05) * 1.4)), 0.42) * (1.0 - 0.45 * far); roomCol = mix(roomCol, 0.6 * mix(vec3(0.02, 0.024, 0.04), vec3(0.09, 0.075, 0.06), mH(floor(vXu.xx / 0.9) + 2.0)), who); // people at the window
         vec2 e = vec2(0.5 * 1.55 - abs(fract(vXu.x / 1.55) * 1.55 - 0.5 * 1.55), abs(vXu.y - 1.12)), w = vec2(0.06, 0.05), f = clamp((w - e) / q + 0.5, 0.0, 1.0) * min(vec2(1.0), 2.0 * w / q); float fr = max(f.x, f.y);
         diffuseColor.rgb = mix(vec3(0.0), vec3(0.46, 0.46, 0.44), fr);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.06, 0.45, fr);')
       .replace('#include <normal_fragment_maps>', 'vec3 paneN = paneNormal(vXp, gW, vec2(mH(pid), mH(pid + 5.3)) * 0.5 - 0.25, 0.1); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n vec4 gl = glassLook(gV, paneN); gl.rgb = mix(gl.rgb, vec3(dot(gl.rgb, vec3(0.3, 0.55, 0.15))) * vec3(0.93, 1.02, 1.0), 0.5) * 0.7; totalEmissiveRadiance += (roomCol * vec3(0.92, 1.0, 0.97) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - fr);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n vec4 gl = glassLook(gV, paneN); gl.rgb = mix(gl.rgb, vec3(dot(gl.rgb, vec3(0.3, 0.55, 0.15))) * vec3(1.03, 1.0, 0.93), 0.75) * 0.6; totalEmissiveRadiance += (roomCol * vec3(1.0, 1.0, 0.95) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - fr);');
   });
 }
 
@@ -47,13 +48,11 @@ export function buildPremium({ lite = false, rim }) {
         for (let y = a; y < b - 1; ) { const w = 4.6 + rnd() * 2.2, z = Math.min(b, y + w); flat(bench, y + 0.5, z - 0.5, d + 0.45, d + 0.78, h + 0.44, 0.9); wall(bench, y + 0.5, z - 0.5, d + 0.45, h + 0.34, h + 0.44, 0.7); const c = Math.floor((z - y - 1) / 0.56), gap = rnd() < 0.12 ? 0.2 : full; for (let i = 0; i < c; i++) if (rnd() < gap) { const p = P(y + 0.5 + (i + 0.5) * (z - y - 1) / c, d + 0.6, h); people.push([p[0], h, p[2], faceUp, 0, 0, rnd() < 0.72 ? 5 : -1, 1.1]); } y = z; } }
       const g = floor + 0.02 + 3 * 0.42; flat(pale, a, b, 4.75, DEEP, g, 0.5); wall(glass, a, b, 6.0, g, ceil); for (const [y, k] of [[a, -1], [b, 1]]) { const m = teal; end(m, y, 0.1, 4.7, floor + 0.3, floor + 2.5, k); }
       for (let y = a + 5; y < b - 2; y += 9.3) { wall(pale, y - 0.3, y + 0.3, 4.6, floor, ceil, 0.7); for (const k of [-1, 1]) end(pale, y + k * 0.3, 4.6, 5.2, floor, ceil, k, 0.55); } };
-    terrace(-575.2, -445.8, 24.5, 28.75);
-    const G0 = -541, G1 = -481; terrace(-575.2, G0, 29.6, 34.0); terrace(G1, -447.9, 29.6, 34.0); // open seats at both ends, glazing between them
-    wall(glass, G0, G1, 1.7, 29.62, 34.0); for (const [y, k] of [[G0, -1], [G1, 1]]) end(glass, y, 1.7, 6.0, 29.62, 34.0, k); flat(pale, G0, G1, 0.3, 1.7, 29.62, 0.7);
-    // booths of concrete and glass that break up the first terrace
-    for (const y of [-534, -508, -487]) { wall(pale, y - 3.4, y + 3.4, 0.35, 24.5, 26.0, 0.95); wall(glass, y - 3.3, y + 3.3, 0.6, 26.0, 28.75); for (const k of [-1, 1]) end(pale, y + k * 3.4, 0.35, 4.8, 24.5, 26.6, k, 0.8); }
+    const G0 = -541, G1 = -481; terrace(-575.2, -445.8, 24.5, 28.75); terrace(-575.2, -447.9, 29.6, 34.0); // open rows from end to end, the rooms lie behind them
+    for (const y of [-534, -508, -487]) for (const k of [-1, 1]) wall(pale, y + k * 3.1 - 0.12, y + k * 3.1 + 0.12, 0.35, 24.5, 26.2, 0.9); // low partitions
     // the glass hall under the roof
-    wall(glass, R0, R1, 0.9, 34.92, 39.7); for (const [y, k] of [[R0, -1], [R1, 1]]) end(glass, y, 0.9, DEEP, 34.92, 39.7, k);
+    wall(glass, R0, R1, 2.6, 34.92, 39.7); flat(pale, R0, R1, 0.3, 2.6, 34.92, 0.8); wall(teal, R0, R1, 0.14, 35.5, 36.0); for (let y = R0 + 1; y < R1 - 1; y += 0.9 + rnd() * 1.6) { const p = P(y, 0.75 + rnd() * 0.8, 34.92); people.push([p[0], 34.92, p[2], faceUp + (rnd() - 0.5), 0, 0, -1, 1.1]); }
+     for (const [y, k] of [[R0, -1], [R1, 1]]) end(glass, y, 2.6, DEEP, 34.92, 39.7, k);
     for (const [a, b] of [[-575, R0], [R1, -448.5]]) { wall(teal, a, b, 0.14, 35.5, 36.3); for (let i = 0; i < 9; i++) { const y = a + (b - a) * rnd(), d = 0.8 + rnd() * 4.5, p = P(y, d, 34.92); people.push([p[0], 34.92, p[2], faceUp + (rnd() - 0.5) * 2, 0, 0, -1, 1.1]); } wall(glass, a, b, DEEP - 0.05, 34.92, 36.9); }
     wall(pale, R0 - 0.4, R1 + 0.4, -0.15, 39.7, 41.15); flat(roof, R0 - 0.4, R1 + 0.4, -0.15, DEEP + 1, 41.2); flat(soffit, R0 - 0.4, R1 + 0.4, -0.15, DEEP, 39.7, 0.6, down); for (const [y, k] of [[R0 - 0.4, -1], [R1 + 0.4, 1]]) end(pale, y, -0.15, DEEP, 39.7, 41.15, k);
     // back of the low terraces beyond the hall

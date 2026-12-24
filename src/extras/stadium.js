@@ -11,6 +11,7 @@ import { fieldMaterial, YD } from './stadium/field.js';
 import { buildHall, paintedBlock, HALL, EYE } from './stadium/hall.js';
 import { outline, buildWall, NORTH, Skin, tube as wallTube } from './stadium/wall.js';
 import { buildPlaza } from './stadium/plaza.js';
+import { makeTeams } from './stadium/team.js';
 import { buildPremium, inLoge, wideGlass } from './stadium/premium.js';
 import { makeCrowd } from './stadium/crowd.js';
 
@@ -20,11 +21,15 @@ function screenTex() { // picture for the videoboard: the east sideline, a score
   const c = document.createElement('canvas'); c.width = 1024; c.height = 580; const g = c.getContext('2d');
   g.fillStyle = '#27401f'; g.fillRect(0, 0, 1024, 500);
   g.fillStyle = '#0c1526'; g.fillRect(0, 500, 1024, 80); g.fillStyle = '#b99a4b'; g.fillRect(0, 498, 1024, 4); g.fillStyle = '#f3f1ea'; g.font = 'bold 46px "Liberation Sans", Arial, sans-serif'; g.textBaseline = 'middle';
-  for (const [t, x] of [['HOME', 40], ['24', 200], ['GUEST', 320], ['17', 500], ['3RD', 640], ['8:42', 750], ['2 & 7', 890]]) g.fillText(t, x, 542);
+  for (const [t, x] of [['HOME', 30], ['0', 185], ['GUEST', 260], ['0', 440], ['KICKOFF IN', 525]]) g.fillText(t, x, 542);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const ready = new THREE.TextureLoader().loadAsync(new URL('../../assets/stadium/screen.webp', import.meta.url).href).then((o) => { g.drawImage(o.image, 0, 0, 1024, 498); t.needsUpdate = true; }).catch(() => {}); // a view of the sideline rendered with this very model
   return { t, ready };
 }
+// half an hour before kick-off: one small text for every clock in the bowl, drawn again when the second changes
+function countdown() { const c = document.createElement('canvas'); c.width = 256; c.height = 80; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; let was = -1;
+  const tick = (now) => { const s = 1800 - (Math.floor(now) % 1500); if (s === was) return; was = s; g.fillStyle = '#06080c'; g.fillRect(0, 0, 256, 80); g.fillStyle = '#ffb43c'; g.font = 'bold 74px "Liberation Sans", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, 128, 44); t.needsUpdate = true; };
+  tick(0); return { t, tick }; }
 function clockTex(text, w = 512, h = 104) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#05070b'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffb43c'; g.font = `bold ${h * 0.7}px "Liberation Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h * 0.54); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 export async function build(ctx) {
@@ -87,7 +92,8 @@ export async function build(ctx) {
     for (let i = 0; i < 26; i++) { const n = (rnd() < 0.5 ? -1 : 1) * (28 + rnd() * 28), w = (30.5 + rnd() * 2.5) * s, p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.5, 0, 0, -1, 1.1, [0.03, 0.03, 0.032]]); }
     for (const e of [-60, 60]) for (const w of [26.67 * s]) for (const x of [e, e - Math.sign(e) * 10]) orange.box(FP(x, w, 0), 0.1, 0.46, 0.1, yawN);
   }
-  addM(kit, benchM); addM(orange, M(new THREE.MeshStandardMaterial({ color: 0xd9571a, roughness: 0.5, vertexColors: true })));
+  addM(kit, benchM); { const cloth = new Mesh3(); for (const s of [1, -1]) for (const n of [-17, -6, 5, 16]) { cloth.box(FP(n, 32.6 * s, 0.47), 0.4, 0.03, 9.3, yawN); cloth.box(FP(n, 32.6 * s + 0.24 * s, 0.64), 0.09, 0.32, 9.3, yawN); } addM(cloth, M(new THREE.MeshStandardMaterial({ color: 0xd9a406, roughness: 0.62, vertexColors: true, side: THREE.DoubleSide }))); }
+  addM(orange, M(new THREE.MeshStandardMaterial({ color: 0xd9571a, roughness: 0.5, vertexColors: true })));
 
   // ---- tunnel: from the field to the north gate, ramping up to grade
   const wallM = new Mesh3(), lamp = new Mesh3(), yMouth = cy + B.r(Math.PI / 2, HOOD + 0.05), HT = 3.85, CP = (x, y, h) => [x, h, -y];
@@ -120,21 +126,22 @@ export async function build(ctx) {
 
   // ---- premium levels over both sides, the videoboard on O'Neill Hall
   const led = [], PR = buildPremium({ lite, rim: (y, sg) => { const t = Math.atan2(y - cy, sg > 0 ? -88 : 88); return cx + Math.cos(t) * B.rim(t)[0]; } }), flatM = (c, x = {}) => M(new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, vertexColors: true, side: THREE.DoubleSide, ...x }));
-  addM(PR.pale, M(precast(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), { color: [0.54, 0.51, 0.45], grade: -20, panel: [9.3, 40], tops: [41.15, 35.5, 30.2, 25.4], amount: 0.3, key: 'pp1' }))); addM(PR.soffit, flatM(0xb0a998), false); addM(PR.roof, flatM(0xc6c4bc, { roughness: 0.55 })); addM(PR.bench, benchM, false); addM(PR.metal, steel, false);
+  addM(PR.pale, M(patch(precast(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), { color: [0.62, 0.575, 0.485], grade: -20, panel: [9.3, 40], tops: [41.15, 35.5, 30.2, 25.4], amount: 0.3, key: 'pp1' }), 'ppShade', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    { vec3 e = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.02)); float L = dot(e, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(e, L * vec3(1.10, 1.0, 0.86), 0.7) * diffuseColor.rgb * 1.55; }`); }))); addM(PR.soffit, flatM(0xb0a998), false); addM(PR.roof, flatM(0xc6c4bc, { roughness: 0.55 })); addM(PR.bench, benchM, false); addM(PR.metal, steel, false);
   addM(PR.glass, M(wideGlass()), false); addM(PR.teal, flatM(0x5f9c94, { transparent: true, opacity: 0.38, roughness: 0.12, depthWrite: false }), false);
   const plate = (w, h, x, y, hh, ry, m) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, hh, -y); o.rotation.y = ry; grp.add(o); led.push(o); return o; };
   const frame = new Mesh3(); frame.box([440.4, 26.2, 636.6], 39.4, 17.4, 1.7); frame.box([440.4, 26, 635.6], 30.3, 0.35, 0.5, 0, 0.5); addM(frame, M(new THREE.MeshStandardMaterial({ color: 0x23262c, roughness: 0.55, metalness: 0.3, vertexColors: true })));
-  const { t: scr, ready: scrReady } = screenTex(); if (stage) await scrReady; plate(29.1, 16.5, 440.4, -635.7, 35, Math.PI, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: scr, emissiveIntensity: 1.7, roughness: 0.5 }))); // facing north
+  const clock = countdown(), clockM = M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: clock.t, emissiveIntensity: 1.8, roughness: 0.5, side: THREE.DoubleSide })), { t: scr, ready: scrReady } = screenTex(); plate(4.6, 1.44, 440.4 - 11.0, -635.66, 27.83, Math.PI, clockM); if (stage) await scrReady; plate(29.1, 16.5, 440.4, -635.7, 35, Math.PI, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: scr, emissiveIntensity: 1.7, roughness: 0.5 }))); // facing north
   { const c = document.createElement('canvas'); c.width = 4096; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#06080c'; g.fillRect(0, 0, 4096, 40); g.textBaseline = 'middle'; g.font = 'bold 35px "Liberation Sans", Arial, sans-serif'; // plain score line, twice along the slab
-    for (const o of [0, 2048]) for (const [t, x, col] of [['HOME', 60, '#f2f0e8'], ['24', 210, '#ffb43c'], ['T.O.  \u2022 \u2022 \u2022', 330, '#d8d5cc'], ['3RD', 560, '#ffb43c'], ['8:42', 680, '#ffb43c'], ['2 & 7', 860, '#f2f0e8'], ['BALL ON 34', 1010, '#d8d5cc'], ['GUEST', 1290, '#f2f0e8'], ['17', 1460, '#ffb43c'], ['T.O.  \u2022 \u2022', 1580, '#d8d5cc'], ['WELCOME', 1790, '#ffb43c']]) { g.fillStyle = col; g.fillText(t, o + x, 21); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m3 = new Mesh3(); for (const { a, b, h, n } of PR.led) { const u = n > 0 ? [0, 1] : [1, 0], L = [a[0], a[1], a[2]], R = [b[0], b[1], b[2]]; m3.quad(L, R, [R[0], R[1] + h, R[2]], [L[0], L[1] + h, L[2]], [n, 0, 0], 1, [u[0], 0, u[1], 0, u[1], 1, u[0], 1]); }
+    for (const o of [0, 1024, 2048, 3072]) for (const [t, x, col] of [['WELCOME', 40, '#ffb43c'], ['HOME', 300, '#f2f0e8'], ['0', 420, '#ffb43c'], ['GUEST', 480, '#f2f0e8'], ['0', 610, '#ffb43c'], ['KICKOFF IN', 690, '#d8d5cc']]) { g.fillStyle = col; g.fillText(t, o + x, 21); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m3 = new Mesh3(); for (const { a, b, h, n } of PR.led) { const u = n > 0 ? [0, 1] : [1, 0], L = [a[0], a[1], a[2]], R = [b[0], b[1], b[2]]; m3.quad(L, R, [R[0], R[1] + h, R[2]], [L[0], L[1] + h, L[2]], [n, 0, 0], 1, [u[0], 0, u[1], 0, u[1], 1, u[0], 1]); for (let k = 0; k < 4; k++) { const f = (k + 0.955) / 4, q = n > 0 ? f : 1 - f; plate(3.3, 1.03, L[0] + (R[0] - L[0]) * q + n * 0.02, -(L[2] + (R[2] - L[2]) * q), L[1] + h / 2, n * Math.PI / 2, clockM); } }
     addM(m3, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.8, roughness: 0.5, side: THREE.DoubleSide })), false); }
   { const box = new Mesh3(), on = new Mesh3(), off = new Mesh3(), S = lite ? 6 : 10; for (const { p, n, on: lit } of PR.lamps) { const D = [n * 0.86, -0.5, 0], e = [0, 0, 1], f = [0.5 * n, 0.86, 0], at = (r, a, d) => [0, 1, 2].map((i) => p[i] + D[i] * d + (e[i] * Math.cos(a) + f[i] * Math.sin(a)) * r); for (let i = 0; i < S; i++) { const a = i / S * TAU, b = (i + 1) / S * TAU, m = (a + b) / 2, h = [0, 1, 2].map((k) => e[k] * Math.cos(m) + f[k] * Math.sin(m)); box.quad(at(0.12, a, -0.3), at(0.12, b, -0.3), at(0.33, b, 0.16), at(0.33, a, 0.16), h, 1); (lit ? on : off).quad(at(0.001, a, 0.12), at(0.29, a, 0.12), at(0.29, b, 0.12), at(0.001, b, 0.12), D, 1); } }
     addM(box, flatM(0x2b2e33, { roughness: 0.5, metalness: 0.4 }), false); addM(on, glow(0xf4f6ff, 9), false); addM(off, flatM(0xaab0b4, { roughness: 0.25 }), false); }
   // slim board on the north rim: the lidar shows a 14.5 m wide panel, top at 30.5 m
   { const f = new Mesh3(), w = new Mesh3(), y = -392.4, z = -y; f.box([439.1, 27.4, z + 0.12], 14.6, 3.1, 0.26); w.box([439.1, 27.36, z - 0.13], 14.7, 3.2, 0.24); for (let i = 0; i <= 48; i++) w.box([431.9 + i * 0.3, 27.42, z - 0.268], 0.05, 3.08, 0.04, 0, 0.94); for (const h of [27.36, 30.5]) w.box([439.1, h, z - 0.27], 14.76, 0.07, 0.1); // white sheet with ribs towards the square
     for (const x of [434.6, 443.6]) { w.box([x, TOP - 0.4, z - 0.46], 0.34, 30.1 - TOP, 0.3); for (const h of [27.7, 28.9, 29.9]) w.box([x, h, z - 0.3], 0.42, 0.12, 0.2); w.box([x, 23.8, z - 0.46], 0.6, 0.06, 0.6); } for (const x of [436.5, 441.7]) { w.beam([x, 27.4, z - 0.2], [x, 27.0, z - 0.75], 0.05); w.box([x, 26.9, z - 0.85], 0.4, 0.14, 0.22); }
-    addM(f, steel); addM(w, M(new THREE.MeshStandardMaterial({ color: 0xd9dcdc, roughness: 0.5, metalness: 0.15, vertexColors: true }))); plate(14, 2.6, 439.1, y - 0.27, 28.95, 0, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: clockTex('HOME 24  8:42  17 GUEST', 1024, 190), emissiveIntensity: 1.3, roughness: 0.5 }))); }
+    addM(f, steel); addM(w, M(new THREE.MeshStandardMaterial({ color: 0xd9dcdc, roughness: 0.5, metalness: 0.15, vertexColors: true }))); plate(14, 2.6, 439.1, y - 0.27, 28.95, 0, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: clockTex('HOME 0         0 GUEST', 1024, 190), emissiveIntensity: 1.3, roughness: 0.5 }))); plate(3.6, 1.12, 439.1, y - 0.25, 28.95, 0, clockM); }
   // floodlight banks on the four corners of the rim, tops at 28.4 m as measured
   const lampF = new Skin(), rig = new Mesh3(), pod = new Skin();
   for (const [a0, a1] of [[37, 52.5], [127.7, 143.4], [219, 234], [308, 323]]) { const A = a0 * TAU / 360, Z = a1 * TAU / 360, n = 26, at = (t, d, h) => P(t, B.rim(t)[0] + d, h), hb = [25.7, 26.7, 27.7]; for (let i = 0; i <= 6; i++) { const t = A + (Z - A) * i / 6; rig.beam(at(t, 0.25, 23.6), at(t, 0.25, 28.4), 0.22); rig.beam(at(t, 0.9, 23.7), at(t, 0.25, 27.6), 0.14); }
@@ -174,6 +181,8 @@ export async function build(ctx) {
   scene.add(grp);
 
   // ---- crowd
+  const teams = await makeTeams(ctx, { FP, FIELD, un, uw, lite, quality }).catch((e) => { console.warn('stadium teams', e); return null; });
+  if (teams) { const cam = new Mesh3(); for (const { p, yaw } of teams.rigs) { const f = [-Math.sin(yaw), 0, -Math.cos(yaw)], at = (d, h, s = 0) => [p[0] + f[0] * d - f[2] * s, p[1] + h, p[2] + f[2] * d + f[0] * s]; for (const a of [0, 2.1, 4.2]) cam.beam(at(Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45), at(0, 1.35), 0.035); cam.beam(at(0, 1.3), at(0, 1.5), 0.09); cam.beam(at(-0.28, 1.62), at(0.25, 1.62), 0.2); cam.beam(at(0.25, 1.62), at(0.62, 1.62), 0.13); cam.beam(at(0.6, 1.62), at(0.78, 1.62), 0.18); cam.beam(at(-0.1, 1.76), at(0.2, 1.8), 0.05); cam.beam(at(-0.28, 1.5), at(-0.6, 1.3, 0.1), 0.03); } addM(cam, steel); }
   const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q) && !(q[5] === 1 && inLoge(q[0], -q[2]))), ...PR.people.map((q) => { q[4] = wrapA(Math.atan2(-q[2] - cy, q[0] - cx)); q[5] = 2; return q; }), ...people, ...[...hall.people, ...OW.people].map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
 
   ctx.gates = hall.route.gates; // open gates [name, x, y, outward x, y]: people queue there, see src/crowd/campus.js
@@ -190,6 +199,6 @@ export async function build(ctx) {
   const me = ctx.engine?.me; ctx.rooms.push({ inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y), floorY: () => HALL, exposure: 0.72 });
   ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Concourse', inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y) }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
 
-  if (stage) for (const root of [grp, crowd?.group]) root?.traverse((q) => { if (q.isMesh) installMaterial(q.material, null); });
-  return { update(dt, cam) { crowd?.update(dt, cam); eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 15 : 12) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.09 : 0.09 + 0.91 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
+  if (stage) for (const root of [grp, crowd?.group, teams?.group]) root?.traverse((q) => { if (q.isMesh && q.material.isMeshStandardMaterial) installMaterial(q.material, null); });
+  return { update(dt, cam) { crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 15 : 12) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.09 : 0.09 + 0.91 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
 }
