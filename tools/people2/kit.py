@@ -11,7 +11,7 @@ def act(n,clip,k):
     """the stance of a clip at key k of its loop, and what each hand does: 0 flat, 1 at rest, 2 round something, 3 fist"""
     K=CLIPS[clip]; q=idle(n,k*KS/K); a=2*np.pi*k/K; s,c=np.sin(a),np.cos(a); L,R=q['arm_l'],q['arm_r']; g=[1.,1.]; add=lambda key,d:q.__setitem__(key,tuple(x+y for x,y in zip(q[key],d)))
     if clip=='talk':
-        s2=np.sin(2*a+.5); R.update(to=(.02+.05*s,.25+.03*s2,-.20+.045*s2+.02*c),dir=(.05+.25*s,.95,.22+.25*s2),palm=(-.75,-.1,.62+.2*s),pole=(.35,-.45,-1.)); L.update(bend=L['bend']+10,**{'in':L['in']+8}); g=[1.,.6+.25*s]; add('head',(2.5*s2,0,4*s)); add('chest',(1.,0,2.5*s))
+        s2=np.sin(2*a+.5); R.update(to=(.02+.05*s,.25+.03*s2,-.20+.045*s2+.02*c),dir=(.05+.25*s,.95,.22+.25*s2),palm=(-.75,-.1,.62+.2*s),pole=(.35,-.45,-1.)); L.update(bend=L['bend']+8); g=[1.,.6+.25*s]; add('head',(2.5*s2,0,4*s)); add('chest',(1.,0,2.5*s))
     if clip=='pocket':
         for A in (L,R): A.update(to=(-.040,(.112 if n[0]=='m' else .092)+.002*s,-.375+.003*c),dir=(-.80,-.42,-.42),palm=(0.,-1.,.15),pole=(.55,-1.,-.35),shrug=A['shrug']+7)
         g=[0.,0.]; add('chest',(-2,0,0)); add('head',(0,0,-8+3*s))
@@ -33,6 +33,15 @@ def kit_targets(sex):
             if clip=='sit': q['drop']=B.J['thigh_l'][2]-SEAT-.085
             Ms.append(pose.stance(B.rig,B.names,q,c)[0]); gr.append(g)
     FQ,GQ=mh.base()[2],mh.base()[4]; np.savez(f'{ict.R}/cache/pair_{sex}.npz',eye=B.full[np.unique(np.r_[FQ[GQ=='joint-l-eye'].ravel(),FQ[GQ=='joint-r-eye'].ravel()])].mean(0),v=B.full,J=J,names=np.array(B.names),chin=np.asarray(B.chin),M=np.stack(Ms),clips=np.array(list(CLIPS)),count=np.array(list(CLIPS.values())),grip=np.array(gr))
+def touch(sex):
+    """how deep the hands go into the trunk or the legs, clip by clip, millimetres"""
+    Z=np.load(f'{ict.R}/cache/mhr_{sex}.npz'); nm=[bone(str(x)) for x in Z['joints']]; n=len(Z['rest']); W=np.zeros((n,len(nm))); [np.add.at(W,(np.arange(n),np.maximum(Z['wi'][:,k],0)),Z['ww'][:,k]) for k in range(Z['wi'].shape[1])]; g=lambda ks:W[:,[k for k,a in enumerate(nm) if a.split('_')[0] in ks]].sum(1)>.6; hand=np.where(g(('hand','thumb','index','middle','ring','pinky')))[0]; arm=g(('hand','thumb','index','middle','ring','pinky','lowerarm','upperarm')); F=Z['F']; B=F[~arm[F].any(1)]; o=0; out={}
+    for c,m in zip(Z['clips'],Z['count']):
+        d=[]
+        for k in range(0,m,2):
+            v=Z['pose'][o+30+k].astype(float); t=BVHTree.FromPolygons(v.tolist(),B.tolist()); q=[t.find_nearest(v[i].tolist(),.12) for i in hand]; d.append(min([np.dot(v[i]-np.array(h[0]),np.array(h[1])) for i,h in zip(hand,q) if h[0] is not None]+[.12]))
+        out[str(c)]=round(min(d)*1000); o+=30+m
+    print('HANDS',sex,'clear of the body by mm',out,flush=True)
 def clay_all(sex):
     """every clip on the bare body: feet, hands, elbows"""
     import cyc; from PIL import Image; Z=np.load(f'{ict.R}/cache/mhr_{sex}.npz'); row=[]; o=0
@@ -44,18 +53,18 @@ def clay_all(sex):
 # ---- garments: what is under them, how they are cut
 K_=dict(KNIT,kbend=3.4)
 KIT=dict(man=dict(
-  jeans=((),lambda B,n:pants(B,n,leg=(.061,.060),length=.030,long=.050)), chino=((),lambda B,n:pants(B,n,leg=(.060,.053),length=.022,long=.036)),
+  jeans=((),lambda B,n:pants(B,n,leg=(.062,.069),length=.022,long=.014)), chino=((),lambda B,n:pants(B,n,leg=(.060,.064),length=.014,long=.010)),
   hoodie=(('jeans',),lambda B,n:upper(B,n,'flathood',ease=.007,arm=(.055,.041),long=.006,sleeve_long=.045,hem=-.045,hemfit=1.0,fit=.30,cpin=.36,stiffc=1.3,wrist=.004,fab=dict(KNIT,kbend=5.))),
   longsleeve=(('jeans',),lambda B,n:upper(B,n,'crew',ease=.003,arm=(.050,.036),long=.0,sleeve_long=.045,hem=-.035,hemfit=1.0,fit=.12,wrist=.006,fab=K_)),
   jersey=(('jeans','longsleeve'),lambda B,n:upper(B,n,'vee',ease=.012,arm=(.072,.080),short=.80,long=.012,sleeve_long=.02,relax=8,hem=-.085,hemrib=0,fit=.55,neck=.012,cpin=.35,fab=dict(kstretch=2500,kshear=250,kbend=2.2,mass=.30))),
-  qzip=(('chino',),lambda B,n:upper(B,n,'stand',front=.13,opening=.012,zip_=True,ease=.005,arm=(.053,.039),long=.004,sleeve_long=.045,hem=-.035,hemfit=1.0,fit=.22,cpin=.4,stiffc=3,wrist=.004,fab=dict(KNIT,kbend=4.5))),
+  qzip=(('chino',),lambda B,n:upper(B,n,'stand',front=.065,opening=.006,zip_=True,ease=.005,arm=(.053,.039),long=.004,sleeve_long=.045,hem=-.035,hemfit=1.0,fit=.22,cpin=.4,stiffc=3,wrist=.004,fab=dict(KNIT,kbend=4.5))),
   vest=(('chino','qzip'),lambda B,n:upper(B,n,'tall',front=9,opening=.022,zip_=True,ease=.012,long=.0,hem=-.030,hemrib=0,sleeveless=True,kind='jacket',cpin=.65,stiffc=5,fit=.35,fab=dict(kbend=20.,kstretch=5000,mass=.36)))),
  woman=dict(
-  jeans=((),lambda B,n:pants(B,n,leg=(.054,.050),length=.034,long=.044)), leggings=((),None),
-  qzip=((),lambda B,n:upper(B,n,'stand',front=.13,opening=.012,zip_=True,ease=.004,arm=(.050,.037),long=.0,sleeve_long=.045,hem=-.045,hemfit=1.03,fit=.14,cpin=.4,stiffc=3,wrist=.006,fab=dict(KNIT,kbend=4.))),
+  jeans=((),lambda B,n:pants(B,n,leg=(.055,.061),length=.024,long=.014)), leggings=((),None),
+  qzip=((),lambda B,n:upper(B,n,'stand',front=.065,opening=.006,zip_=True,ease=.004,arm=(.050,.037),long=.0,sleeve_long=.045,hem=-.045,hemfit=1.03,fit=.14,cpin=.4,stiffc=3,wrist=.006,fab=dict(KNIT,kbend=4.))),
   sweater=(('jeans',),lambda B,n:upper(B,n,'crew',ease=.005,arm=(.052,.040),long=.0,sleeve_long=.050,hem=-.030,hemfit=1.03,fit=.16,wrist=.008,fab=dict(KNIT,kbend=4.5))),
-  djacket=(('jeans','sweater'),lambda B,n:upper(B,n,'shirt',front=9,opening=.034,ease=.011,arm=(.064,.050),long=.0,sleeve_long=.050,hem=-.012,hemrib=.045,hemfit=1.0,fit=.25,cpin=.62,stiffc=5,cuffrib=.93,wrist=.002,kind='jacket',fab=dict(kbend=9.,kstretch=8000,mass=.5))),
-  parka=(('jeans','sweater'),lambda B,n:upper(B,n,'flathood',front=.07,opening=.014,zip_=True,ease=.014,arm=(.070,.056),long=.0,sleeve_long=.045,hem=-.035,down=.17,flare=.22,hemrib=.0,fit=.40,cpin=.5,stiffc=2,cuffrib=.94,wrist=.004,kind='jacket',fab=dict(kbend=13.,kstretch=6000,mass=.45)))))
+  djacket=(('jeans','sweater'),lambda B,n:upper(B,n,'shirt',front=9,opening=.012,ease=.014,arm=(.064,.050),long=.0,sleeve_long=.040,hem=-.020,hemrib=.045,hemfit=.98,fit=.55,cpin=.70,stiffc=7,cuffrib=.93,wrist=.002,kind='jacket',fab=dict(kbend=26.,kstretch=9000,mass=.5))),
+  parka=(('jeans','sweater'),lambda B,n:upper(B,n,'flathood',front=.045,opening=.006,zip_=True,ease=.018,arm=(.070,.056),long=.0,sleeve_long=.035,hem=-.035,down=.20,flare=.42,hemrib=.0,fit=.70,cpin=.5,stiffc=2,cuffrib=.94,wrist=.004,kind='jacket',fab=dict(kbend=42.,kstretch=8000,kcomp=.6,mass=.50)))))
 CUFF=dict(djacket=.93,parka=.94); RIB=dict(djacket=.045,parka=.02,vest=.02,jersey=.02)
 STEP=dict(stand=(6,20),walk=(1,0),talk=(8,14),pocket=(8,14),cup=(8,14),phone=(8,14),cheer=(5,10),sit=(8,24)) # solver frames per key, frames to settle
 def start_of(clip):
@@ -108,10 +117,10 @@ def drape_kit(sex,clips):
         for g in pat:
             if g not in todo and not any(g in KIT[sex][h][0] for h in todo): continue
             G=load(pat[g]); me=G['W']@arm; rk=dict(rest2=pose.lbs(G['rest'],G['W'],H.M[30]).astype(float),mix=G['cap']) if 'cap' in G else {}; leg=G['kind']=='jeans'
-            c=xpbd.Cloth(G['start'],G['rest'],G['F'],**rk,**{**FAB[G['kind']],**G.get('fab',{}),**(dict(kbend=2.3,kcomp=.32) if g=='jeans' else dict(kbend=1.9,kcomp=.30,mass=.38) if g=='chino' else {})}); cols=[(body,.0055,side,me)]
+            c=xpbd.Cloth(G['start'],G['rest'],G['F'],**rk,**{**FAB[G['kind']],**G.get('fab',{}),**(dict(kbend=3.4,kcomp=.38) if g=='jeans' else dict(kbend=2.6,kcomp=.34,mass=.38) if g=='chino' else {})}); cols=[(body,.0055,side,me)]
             if leg: cols.append((shoe,.004,None,None))
             for h in KIT[sex][g][0]: q,_t=tr[h]; cols.append(((lambda t,x=_t,q=q:(lambda x:(x,xpbd.vnorm(x,q['F'])))(x[min(t,last)].astype(float))),.0085,q['W']@arm if q['kind']!='jeans' else np.zeros(len(q['start'])),me))
-            c.run(last,cols,lambda t:pose.lbs(G['start'],G['W'],Ms[min(t,last)]),G['pins'],self_r=.0055,fric=.3 if leg else .6,log=f'{sex} {clip} {g}',damp=.5,rec=True); tr.update({g:(dict(F=G['F'],W=G['W'],kind=G['kind'],start=G['start']),c.track)} if g in used else {}); pickle.dump((ids,np.stack([c.track[t] for t in keys])),open(path(g,clip),'wb')); print('DONE',sex,clip,g,'MB',__import__('resource').getrusage(__import__('resource').RUSAGE_SELF).ru_maxrss//1024,flush=True); del c,G; gc.collect()
+            c.run(last,cols,lambda t:pose.lbs(G['start'],G['W'],Ms[min(t,last)]),G['pins'],self_r=.0055,fric=.3 if leg or G['kind']=='jacket' else .6,log=f'{sex} {clip} {g}',damp=.5,rec=True if any(g in KIT[sex][h][0] and h in todo for h in pat) else set(keys)); tr.update({g:(dict(F=G['F'],W=G['W'],kind=G['kind'],start=G['start']),c.track)} if g in used else {}); pickle.dump((ids,np.stack([c.track[t] for t in keys])),open(path(g,clip),'wb')); print('DONE',sex,clip,g,'MB',__import__('resource').getrusage(__import__('resource').RUSAGE_SELF).ru_maxrss//1024,flush=True); del c,G; gc.collect()
 # ---- packing
 NEAR=dict(jeans=9000,chino=9000,leggings=5200,hoodie=13000,longsleeve=9000,jersey=8500,qzip=12000,sweater=12000,vest=9000,djacket=13000,parka=14000); LODS=(.27,.085)
 WITH=dict(man=dict(jeans='hoodie',chino='vest',hoodie='jeans',longsleeve='jersey',jersey='jeans',qzip='vest',vest='chino'),woman=dict(jeans='sweater',leggings='qzip',qzip='leggings',sweater='djacket',djacket='jeans',parka='jeans')) # what else is worn when the shade is cast
@@ -174,11 +183,11 @@ def store(H,sex,name,p,lods,marks,full,rows,aosel,floor=0.):
     # near corners together: smaller differences, and quicker to read for the graphics card
     b0=RP.mean(0); q=((b0-b0.min(0))/.02).astype(int); o=np.lexsort((q[:,0],q[:,1],q[:,2]//2)); inv=np.empty(n,int); inv[o]=np.arange(n); RP,RN,wi,wq=RP[:,o],RN[:,o],wi[o],wq[o]; aR,aN,aK=p['aR'][o],p['aN'][o],p['aK'][o]; lods=[inv[T] for T in lods]; Pq,Nq=p['P'][:,o],p['N'][:,o]
     nb=RN.mean(0); nb/=np.maximum(np.linalg.norm(nb,axis=1,keepdims=True),1e-9); b0=RP.mean(0); lam=.012; X=np.concatenate([(RP-b0).reshape(K,-1),((RN-nb)*lam).reshape(K,-1)],1).astype(np.float64); wt=np.where(clip=='walk',1.,.8)[:,None]; U,s_,V=np.linalg.svd(X*wt,full_matrices=False); U=U/wt; best=None
-    for m in range(4,33,4):
+    for m in range(4,25,4):
         Y=(U[:,:m]*s_[:m])@V[:m]; e=np.linalg.norm((X-Y)[:,:3*n].reshape(K,n,3),axis=-1)*1000; rm,p99=float(np.sqrt((e**2).mean())),float(np.percentile(e,99)); en=float(np.sqrt((((X-Y)[:,3*n:]/lam)**2).reshape(K,n,3).sum(-1).mean())); best=(m,rm,p99,en)
-        if rm<.9 and p99<3.2 or m==16 and name in('skin','sneaker','boot'): break
-    m=best[0]; C=U[:,:m]*s_[:m]; V=V[:m]; sc=np.abs(C).max(0); C=C/sc; V=V*sc[:,None]; vp=V[:,:3*n].reshape(m,n,3); vn_=V[:,3*n:].reshape(m,n,3)/lam; st=np.maximum(np.abs(vp).reshape(m,-1).max(1)/127,.00035); sn=np.maximum(np.abs(vn_).reshape(m,-1).max(1)/127,.02); qp=np.round(vp/st[:,None,None]).astype(np.int8); qn=np.round(vn_/sn[:,None,None]).astype(np.int8)
-    A=shade(Pq[aosel],Nq[aosel],full); A=np.maximum(A,floor); Am=A.mean(0); D=C[aosel]; G=np.linalg.solve(D.T@D+.35*np.eye(m),D.T@(A-Am)); sa=max(np.abs(G).max()/127,.01); qa=np.round(G/sa).astype(np.int8); co=frames(C,clip); y=lambda v:np.stack([v[...,0],v[...,2],-v[...,1]],-1)
+        if rm<1.25 and p99<4.6 or m==16 and name in('skin','sneaker','boot','neck'): break
+    m=best[0]; C=U[:,:m]*s_[:m]; V=V[:m]; sc=np.abs(C).max(0); C=C/sc; V=V*sc[:,None]; vp=V[:,:3*n].reshape(m,n,3); vn_=V[:,3*n:].reshape(m,n,3)/lam; st=np.maximum(np.abs(vp).reshape(m,-1).max(1)/127,.0006); sn=np.maximum(np.abs(vn_).reshape(m,-1).max(1)/127,.045); qp=np.round(vp/st[:,None,None]).astype(np.int8); qn=np.round(vn_/sn[:,None,None]).astype(np.int8)
+    A=shade(Pq[aosel],Nq[aosel],full); A=np.maximum(A,max(floor,.22)); Am=A.mean(0); D=C[aosel]; G=np.linalg.solve(D.T@D+.35*np.eye(m),D.T@(A-Am)); sa=max(np.abs(G).max()/127,.02); qa=np.round(G/sa).astype(np.int8); co=frames(C,clip); y=lambda v:np.stack([v[...,0],v[...,2],-v[...,1]],-1)
     d8=lambda a:np.diff(a.astype(np.int16),axis=-1,prepend=0).astype(np.int8); d16=lambda a:np.diff(a.astype(np.int32),axis=-1,prepend=0).astype(np.int16); bufs=[('base',d16(np.round(y(b0)*1e4).T)),('nrm',d8(np.clip(np.round(y(nb)*127),-127,127).T)),('ao',d8(np.round(np.clip(Am,0,1)*127)[None])),('bi',wi.astype(np.uint8).T.copy()),('bw',d8(wq.T.astype(np.int16))),('aR',d16(np.round(aR*8192).T)),('aN',d8(np.round(aN*127).T)),('aK',d16(np.round(np.clip(aK,-3.9,9)*3500).T)),('fp',d8(y(qp).transpose(0,2,1)) if 0 else d8(np.stack([qp[...,0],qp[...,2],-qp[...,1]],1))),('fn',d8(np.stack([qn[...,0],qn[...,2],-qn[...,1]],1))),('fa',d8(qa)),('co',co.astype(np.float32).T.copy())]
     for i,T in enumerate(lods): bufs.append((f'ix{i}',np.diff(T.ravel().astype(np.int32),prepend=np.int32(0)).astype(np.int32)))
     mb,size=write(f'{ict.R}/out/kit_{sex}_{name}.bin.gz',dict(sex=sex,name=name,verts=n,shapes=m,sp=st.tolist(),sn=sn.tolist(),sa=float(sa),tris=[len(T) for T in lods],frames=len(co),marks=marks),bufs); print('PACKED',sex,name,'verts',n,'tris',[len(T) for T in lods],'shapes',m,'rms mm',round(best[1],2),'p99 mm',round(best[2],2),'normal rms',round(best[3],3),'MB',mb,'KB',{k:v for k,v in size.items() if v>8},flush=True)
@@ -201,6 +210,10 @@ def pack_garment(sex,g):
         a,b=cut(hand,0,0.),cut(shaft,8,.001); n=a['P'].shape[1]; p=dict(P=np.concatenate([a['P'],b['P']],1),N=np.concatenate([a['N'],b['N']],1),aR=np.concatenate([a['aR'],b['aR']]),aN=np.concatenate([a['aN'],b['aN']]),aK=np.concatenate([a['aK'],b['aK']]),W=np.concatenate([a['W'],b['W']])); T0=np.concatenate([a['T'],b['T']+n]); lods=[T0]
         for r in LODS: u,T=thin(p['P'][0].astype(float),T0,2*int(len(T0)*r*.55),p['aR']); lods.append(u[T])
         return done('skin',p,lods,{},gs=[WITH[sex]['jeans'],'jeans'])
+    if g=='neck': # throat, nape and upper chest, up into the head's own neck
+        v=H.rest; F=H.F; ez=(J['eye_l'][2]+J['eye_r'][2])/2; arm=H.W[:,[k for k,a in enumerate(H.names) if a.split('_')[0] in('lowerarm','upperarm','hand')]].sum(1)>.3; sel=~arm&(v[:,2]>ez-.36)&(v[:,2]<ez-.115)&(np.abs(v[:,0])<.16); V=H.pose[ids]; N=np.stack([vn3(x.astype(float),F) for x in V]).astype(np.float32); FF=F[sel[F].all(1)]; u,inv=np.unique(FF,return_inverse=True); T=inv.reshape(-1,3); k=np.zeros((len(u),4)); k[:,0]=6; k[:,1]=9; k[:,2]=.15; p=part(V[:,u]-N[:,u]*.0008,N[:,u],T,v[u],vn3(v,F)[u],k)|dict(W=H.W[u]); lods=[T]
+        for r in LODS: a,b=thin(p['P'][0].astype(float),T,2*int(len(T)*r),v[u]); lods.append(a[b])
+        return done(g,p,lods,{},gs=[WITH[sex]['jeans'],'jeans'])
     if g in('sneaker','boot'):
         S=H.shoe[g]; F=S['F'];FT=S['T']; k=F.astype(np.int64)*100000+FT; uq,inv=np.unique(k,return_inverse=True); vi,ti=uq//100000,uq%100000; q=inv.reshape(-1,4); T=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; SV=np.stack([pose.lbs(S['v'],S['W'],H.M[i]) for i in ids]).astype(np.float32); N=np.stack([xpbd.vnorm(c,F) for c in SV]).astype(np.float32); a=np.zeros((len(vi),4)); a[:,0]=5; a[:,1]=S['v'][vi][:,2]-S['v'][:,2].min(); uv=S['vt'][ti]; p=part(SV[:,vi],N[:,vi],T,np.c_[uv,uv[:,0]*0] if g=='sneaker' else S['v'][vi],xpbd.vnorm(S['v'],F)[vi],a)|dict(W=S['W'][vi]); lods=[T]
         for r in LODS: u,T1=thin(S['v'][vi].astype(float),T,2*int(len(T)*r*1.1),S['v'][vi]); lods.append(u[T1])
@@ -223,6 +236,10 @@ def pack_garment(sex,g):
             far+=1; q[bad]=.3*q[bad]+.7*(L@q)[bad]
         for _ in range(60): q+=(.8*wd)[:,None]*(L@q-q)
         z=q.copy()
+        if leg: # the last centimetres hang as a smooth tube: no crumpled edge on the shoe
+            low=1-ss(.05,.13,zz)
+            for _ in range(40): z=np.where(on[:,None],.5*z+.5*(HA@z),z+(.6*low)[:,None]*(L@z-z))
+            q=z.copy()
         for _ in range(24): z=np.where(on[:,None],.5*z+.5*(HA@z),z)
         d=z-q
         for _ in range(10): d=np.where(on[:,None],z-q,.92*(L@d))
@@ -273,10 +290,23 @@ def pack_rig(sex):
     o=0;cl={}
     for c,m in CLIPS.items(): cl[c]=[o,m,SEC[c]]; o+=m
     zn=H.B.J['neck_01'][2]; d=lambda a:np.diff(a.astype(np.int32),axis=0,prepend=0).astype(np.int16).transpose(2,1,0).copy(); mb,_=write(f'{ict.R}/out/kit_{sex}_rig.bin.gz',dict(sex=sex,bones=[x for x in H.names],joints=[np.round(YUP(J[x]),4).tolist() for x in H.names],clips=cl,stride=round(float(st),4),seat=SEAT,eye=np.round(YUP((J['eye_l']+J['eye_r'])/2),4).tolist(),neckline=float(zn+.01),frames=F_),[('q',d(np.round(q*32000))),('t',d(np.round(t*1e4))),('feet',np.stack(ft).astype(np.float32))]); print('PACKED',sex,'rig bones',B_,'frames',F_,'stride',round(float(st),4),'MB',mb)
+OUTFIT=dict(man=[('jeans','hoodie'),('jeans','longsleeve','jersey'),('chino','qzip','vest')],woman=[('qzip',),('jeans','sweater','djacket'),('jeans','sweater','parka')])
+COL=dict(jeans=(.10,.14,.24),chino=(.45,.36,.24),hoodie=(.35,.37,.42),longsleeve=(.6,.6,.6),jersey=(.2,.26,.42),qzip=(.6,.55,.45),vest=(.25,.32,.28),sweater=(.62,.56,.46),djacket=(.24,.32,.45),parka=(.36,.38,.26))
+def look_kit(sex,clips):
+    import cyc; from PIL import Image; H=hero(sex); ids,cl=key_ids(); S=H.shoe['sneaker']; rows=[]
+    for gs in OUTFIT[sex]:
+        row=[]
+        for c in clips:
+            i=ids[cl==c][0]; cyc.reset(); z=np.array([0,0,H.dz[i]]); cyc.mesh('b',H.pose[i]-z,H.F); cyc.mesh('s',pose.lbs(S['v'],S['W'],H.M[i])-z,S['F'],(.7,.7,.7))
+            for g in gs: G=pickle.load(open(f'{ict.R}/cache/kitp_{sex}_{g}.pkl','rb')); cyc.mesh(g,pickle.load(open(f'{ict.R}/cache/kit_{sex}_{g}_{c}.pkl','rb'))[1][0]-z,G['F'],COL[g],rough=.9)
+            for e in ((-3.2,-5.4,1.4),(1.5,6,1.5)): cyc.shot(f'{ict.R}/out/_k.jpg',e,(0,0,.92),118,(400,760)); row.append(np.asarray(Image.open(f'{ict.R}/out/_k.jpg')))
+        rows.append(np.concatenate(row,1))
+    Image.fromarray(np.concatenate(rows,0)).save(f'{ict.R}/out/klook_{sex}.jpg',quality=88)
 if __name__=='__main__':
     reset(); c,sex=sys.argv[1:3]
     if c=='targets': kit_targets(sex)
-    if c=='clay': clay_all(sex)
+    if c=='clay': touch(sex); clay_all(sex)
     if c=='drape': drape_kit(sex,sys.argv[3:] or list(CLIPS))
     if c=='pack':
         for g in sys.argv[3:]: pack_rig(sex) if g=='rig' else pack_garment(sex,g)
+    if c=='look': look_kit(sex,sys.argv[3:])

@@ -8,9 +8,9 @@ HERO=dict(man='man_hero',woman='woman_hero')
 RELAX=[[16,10,14],[24,30,16],[29,36,18],[34,40,20],[37,42,22]] # thumb to little finger, a hand that does nothing
 OF.STAND.update({
  'man_hero':dict(weight='l',shift=(.048,.0),knee=.999,hips=(-2,-6,-7),waist=(2,-1,-3),ribs=(3,4,1),chest=(5,5,4),neck=(12,0,5),head=(-2,-3,12),foot_l=(.058,.0,7),foot_r=(.128,-.075,17),
-   arm_l=dict(shrug=-10,fwd=3,**{'raise':-3},out=3,**{'in':12},bend=14,wrist=5,roll=0),arm_r=dict(shrug=-9,fwd=3,**{'raise':0},out=5,**{'in':16},bend=21,wrist=6)),
+   arm_l=dict(shrug=-10,fwd=3,**{'raise':-3},out=9,**{'in':6},bend=27,wrist=7,roll=0),arm_r=dict(shrug=-9,fwd=3,**{'raise':-4},out=11,**{'in':10},bend=33,wrist=8)),
  'woman_hero':dict(weight='r',shift=(-.050,.0),knee=.999,hips=(0,8,7),waist=(1,2,3),ribs=(2,-4,-1),chest=(3,-6,-4),neck=(12,0,-5),head=(-2,4,-13),foot_r=(.046,.0,6),foot_l=(.105,-.070,15),
-   arm_r=dict(shrug=-10,fwd=3,**{'raise':-4},out=3,**{'in':12},bend=13,wrist=5),arm_l=dict(shrug=-9,fwd=3,**{'raise':0},out=6,**{'in':16},bend=23,wrist=6))})
+   arm_r=dict(shrug=-10,fwd=3,**{'raise':-3},out=10,**{'in':5},bend=26,wrist=7),arm_l=dict(shrug=-9,fwd=3,**{'raise':-4},out=12,**{'in':9},bend=34,wrist=8))})
 OF.WALK.update(man_hero=dict(swing=1.15,bend=6,out=4,shrug=8,look=3),woman_hero=dict(swing=1.1,bend=8,out=4,shrug=8,look=-3))
 def get_pose(B,person_,which):
     c=dict(l=RELAX,r=RELAX)
