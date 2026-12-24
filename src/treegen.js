@@ -11,11 +11,11 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const dome = (a, b) => (t) => Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.94 + 0.06), a)), b);
 // fine: a broadleaved tree grown in short steps with layered sprays. baked: its twig cells have a normal map, and every spray knows how much sun reaches it
 export const VARIANTS = [
-  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.7, r: 2.5, prof: dome(0.8, 0.6), rt: 0.085, tw: 0.44, n: 2600, att: 1100, cells: [0, 1], bark: 'maple', fine: 0.2 },
-  { id: 'mapleM', sp: 'maple', h: 13, cb: 2.6, r: 5.0, prof: dome(0.78, 0.62), rt: 0.2, tw: 0.58, n: 7300, att: 2600, cells: [0, 1], bark: 'maple', fine: 0.27 },
-  { id: 'mapleL', sp: 'maple', h: 21, cb: 3.8, r: 7.4, prof: dome(0.8, 0.6), rt: 0.34, tw: 0.66, n: 12800, att: 3800, cells: [0, 1], bark: 'maple', fine: 0.36 },
-  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.64, n: 6800, att: 2600, cells: [2, 3], bark: 'oak', wild: 1.45, fine: 0.31, flat: 0.55 },
-  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.76, n: 11500, att: 3900, cells: [2, 3], bark: 'oak', wild: 1.5, fine: 0.42, flat: 0.55 },
+  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.7, r: 2.5, prof: dome(0.8, 0.6), rt: 0.085, tw: 0.38, n: 3000, att: 1000, cells: [0, 1], bark: 'maple', fine: 0.2 },
+  { id: 'mapleM', sp: 'maple', h: 13, cb: 2.6, r: 5.0, prof: dome(0.78, 0.62), rt: 0.2, tw: 0.5, n: 8600, att: 2300, cells: [0, 1], bark: 'maple', fine: 0.27 },
+  { id: 'mapleL', sp: 'maple', h: 21, cb: 3.8, r: 7.4, prof: dome(0.8, 0.6), rt: 0.34, tw: 0.57, n: 14600, att: 3300, cells: [0, 1], bark: 'maple', fine: 0.36 },
+  { id: 'oakM', sp: 'oak', h: 14, cb: 2.8, r: 5.8, prof: dome(0.92, 0.55), rt: 0.26, tw: 0.52, n: 8400, att: 2300, cells: [2, 3], bark: 'oak', wild: 1.45, fine: 0.31, flat: 0.55 },
+  { id: 'oakL', sp: 'oak', h: 23, cb: 5.0, r: 8.6, prof: dome(0.95, 0.52), rt: 0.45, tw: 0.62, n: 14200, att: 3300, cells: [2, 3], bark: 'oak', wild: 1.5, fine: 0.42, flat: 0.55 },
   { id: 'elmM', sp: 'elm', h: 14, cb: 3.4, r: 5.0, prof: dome(1.35, 0.7), rt: 0.22, tw: 0.64, n: 6900, att: 1000, cells: [4, 5], bark: 'oak' },
   { id: 'elmL', sp: 'elm', h: 22, cb: 5.4, r: 7.6, prof: dome(1.4, 0.7), rt: 0.38, tw: 0.76, n: 11800, att: 1400, cells: [4, 5], bark: 'oak' },
   { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.5, r: 2.3, prof: dome(0.62, 0.62), rt: 0.085, tw: 0.45, n: 2400, att: 520, cells: [6, 5], bark: 'maple' },
@@ -25,13 +25,13 @@ export const VARIANTS = [
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 1.9, r: 3.0, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.6, n: 5200, att: 800, cells: [9], bark: 'smooth', tint: 0xf6f2ea, lead: 0.8, droop: 0.35 },
   { id: 'beechM', sp: 'beech', h: 12, cb: 1.4, r: 4.9, prof: dome(0.72, 0.6), rt: 0.17, tw: 0.56, n: 2500, att: 900, cells: [5], bark: 'smooth', lead: 0.45, wild: 1.25 },
   { id: 'multiS', sp: 'multi', h: 5, cb: 0.75, r: 2.5, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.44, n: 1900, att: 520, cells: [5, 6], bark: 'maple', stems: 5, lead: 0.4 },
-  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.2, rt: 0.42, tw: 0.62, n: 13000, baked: 1, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
+  { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 2.6, r: 7.2, rt: 0.42, tw: 0.62, n: 13000, cells: [12], bark: 'pine', gap: 0.8, pow: 0.55, rise: 0.5 },
   { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.4, r: 3.4, rt: 0.2, tw: 0.62, n: 3800, cells: [10, 11], bark: 'pine', gap: 0.62, pow: 0.7, rise: 0.35 },
   { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 6.0, r: 4.8, rt: 0.34, tw: 0.8, n: 5400, cells: [10, 11], bark: 'pine', gap: 0.85, pow: 0.6, rise: 0.3 },
-  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.38, n: 5200, baked: 1, slim: 0.5, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
-  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.5, n: 10200, baked: 1, slim: 0.48, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
-  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.75, rt: 0.17, tw: 0.38, n: 13500, baked: 1, slim: 0.55, cells: [13], bark: 'pine', gap: 0.27, pow: 1.02, rise: -0.08 },
-  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.52, n: 11000, baked: 1, slim: 0.6, cells: [12], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
+  { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.25, r: 1.9, rt: 0.09, tw: 0.32, n: 5200, cells: [12, 13], bark: 'pine', gap: 0.26, pow: 0.95, rise: -0.1 },
+  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.7, r: 3.1, rt: 0.2, tw: 0.44, n: 9500, cells: [12, 13], bark: 'pine', gap: 0.4, pow: 0.9, rise: -0.15 },
+  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.75, rt: 0.17, tw: 0.31, n: 14000, cells: [13], bark: 'pine', gap: 0.27, pow: 1.02, rise: -0.08 },
+  { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 2.6, r: 4.2, rt: 0.2, tw: 0.43, n: 11500, cells: [12], bark: 'pine', gap: 0.36, pow: 0.62, rise: -0.02 },
 ];
 
 const vnoise = (() => {                             // smooth 3D value noise 0..1
@@ -125,7 +125,7 @@ function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085) {
     for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < low) continue; if (k % skip === 0 || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r]); }
     if (s0 === 0) { const b = nodes[0], hi = ch[0]; for (const y of (lod ? [1.0, 0.3, 0.05, -0.5] : [1.25, 0.9, 0.62, 0.42, 0.26, 0.13, 0.02, -0.12, -0.5])) { if (y > low * 0.9) continue; const f = Math.max(0, y) / Math.max(low, hi[1]); ch.unshift([b.x + (hi[0] - b.x) * f, y, b.z + (hi[2] - b.z) * f, b.r]); } }
     if (ch.length < 2) continue;
-    const sides = r0 > 0.12 ? (lod ? 8 : 28) : r0 > 0.05 ? (lod ? 5 : 11) : r0 > 0.02 ? (lod ? 3 : 5) : 3, rep = Math.max(1, Math.round(6.283 * r0 / 0.8)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
+    const sides = r0 > 0.12 ? (lod ? 8 : 28) : r0 > 0.05 ? (lod ? 5 : 10) : r0 > 0.02 ? (lod ? 3 : 4) : 3, rep = Math.max(1, Math.round(6.283 * r0 / 0.8)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
     U.set(1, 0, 0);
     const P = ch.map((c, i) => {
       const a = ch[Math.max(0, i - 1)], b = ch[Math.min(ch.length - 1, i + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); U.addScaledVector(T, -U.dot(T)); if (U.lengthSq() < 1e-4) U.set(0, 0, 1).addScaledVector(T, -T.z); U.normalize(); W.crossVectors(T, U);
@@ -151,7 +151,7 @@ function sprays(s, nodes, kid, rng, share) {
   nodes.forEach((q, i) => { if (q.p < 0 || q.y < s.cb * 0.7) return; if (s.con ? q.out > (s.sp === 'pine' ? 0.4 : 0.1) || (q.out === undefined && kid[i] < 0) : q.r < thr) { tips.push(i); if (kid[i] < 0) tips.push(i, i); } });
   for (let i = tips.length; i--;) { const j = (rng() * (i + 1)) | 0; [tips[i], tips[j]] = [tips[j], tips[i]]; }
   const top = s.h, cy = (s.cb + top) / 2;
-  if (s.fine) layers(s, nodes, kid, rng, N, cards);
+  if (s.fine) { layers(s, nodes, kid, rng, N, cards); split(cards, s.tw, rng); }
   else for (let c = 0; c < N && tips.length; c++) {
     const q = nodes[tips[c % tips.length]], p = nodes[q.p], f = rng(); d.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize();
     const sz = s.tw * (0.72 + rng() * 0.55), off = s.con ? 0 : s.fine ? sz * 0.3 : sz * 0.9, px = p.x + (q.x - p.x) * f + (rng() - 0.5) * off, py = p.y + (q.y - p.y) * f + (rng() - 0.5) * off, pz = p.z + (q.z - p.z) * f + (rng() - 0.5) * off;
@@ -183,17 +183,23 @@ function sprays(s, nodes, kid, rng, share) {
 function layers(s, nodes, kid, rng, N, cards) {
   const tw = [], d = V3(0, 0, 0), n = V3(0, 0, 0), rd = () => rng() * 2 - 1, cell = s.tw * 0.85, G = new Map(), sd = rng() * 50;
   nodes.forEach((q, i) => { if (q.p >= 0 && q.y > s.cb * 0.7 && q.r < 0.017) tw.push(i); });
-  const seen = new Set(tw.map((i) => [nodes[i].x, nodes[i].y, nodes[i].z].map((v) => Math.round(v / cell)).join())), cap = Math.max(2, Math.ceil(1.5 * N / (seen.size * 1.5)));
+  const seen = new Set(tw.map((i) => [nodes[i].x, nodes[i].y, nodes[i].z].map((v) => Math.round(v / cell)).join())), cap = Math.max(2, Math.ceil(2.3 * N / (seen.size * 1.5)));
   for (let t = 0; t < N * 4 && cards.length < N && tw.length; t++) {
     const i = tw[(rng() * tw.length) | 0], q = nodes[i], p = nodes[q.p], end = kid[i] < 0, f = rng(), px = p.x + (q.x - p.x) * f, py = p.y + (q.y - p.y) * f, pz = p.z + (q.z - p.z) * f;
     d.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize(); const loose = end && rng() < 0.35, sz = s.tw * (loose ? 0.4 + rng() * 0.3 : 0.55 + 0.75 * rng()), a = loose ? rd() * 0.3 : (end && rng() < 0.4 ? 0 : rng() < 0.5 ? -1 : 1) * (0.55 + rng() * 0.75), ca = Math.cos(a), sa = Math.sin(a), x = d.x * ca - d.z * sa, z = d.x * sa + d.z * ca;
     const free = rng() > (s.flat || 0.78); d.set(x, d.y * (loose ? 1 : 0.45) - 0.1 - 0.3 * rng(), z); if (free) d.set(d.x + rd() * 0.7, d.y + rd() * 0.7, d.z + rd() * 0.7); d.normalize();
-    const cx = px + d.x * sz * 0.5, cy = py + d.y * sz * 0.5, cz = pz + d.z * sz * 0.5; if (vnoise(cx * 1.9 + sd, cy * 2.3, cz * 1.9) < 0.3 && !loose) continue;
+    const cx = px + d.x * sz * 0.5, cy = py + d.y * sz * 0.5, cz = pz + d.z * sz * 0.5; if (vnoise(cx * 1.9 + sd, cy * 2.3, cz * 1.9) < 0.25 && !loose) continue;
     const k = [cx, cy, cz].map((v) => Math.round(v / cell)).join(), m = G.get(k) || 0; if (m >= cap) continue; G.set(k, m + 1);
     const l = Math.hypot(px, pz) || 1; if (free) n.set(rd(), rd(), rd()); else n.set(px / l * 0.3 + rd() * 0.42, 1, pz / l * 0.3 + rd() * 0.42);
     n.addScaledVector(d, -n.dot(d)); if (n.lengthSq() < 0.05) continue; n.normalize();
     cards.push({ x: px - d.x * sz * 0.04, y: py - d.y * sz * 0.04, z: pz - d.z * sz * 0.04, d: d.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0 });
   }
+}
+// Sprays that stand alone at the rim would show their outline: each becomes a few small ones, turned apart
+function split(cards, tw, rng) {
+  const h = tw * 0.8, G = new Map(), key = (c, f = 0.5) => [0, 1, 2].map((i) => Math.floor(([c.x, c.y, c.z][i] + c.d[i] * c.sz * f) / h)), n0 = cards.length; for (const c of cards) { const k = key(c).join(); G.set(k, (G.get(k) || 0) + 1); }
+  for (let i = 0; i < n0; i++) { const c = cards[i], [a, b, d] = key(c); let m = -1; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) m += G.get([a + x, b + y, d + z].join()) || 0; if (m > 9) continue;
+    const s0 = c.sz; c.sz *= 0.55; for (let k = 0; k < 2; k++) { const f = 0.25 + 0.3 * k, t = (k ? -1 : 1) * (0.5 + rng() * 0.6), e = [c.n[1] * c.d[2] - c.n[2] * c.d[1], c.n[2] * c.d[0] - c.n[0] * c.d[2], c.n[0] * c.d[1] - c.n[1] * c.d[0]], q = c.d.map((v, j) => v * Math.cos(t) + e[j] * Math.sin(t)); cards.push({ ...c, x: c.x + c.d[0] * s0 * f, y: c.y + c.d[1] * s0 * f, z: c.z + c.d[2] * s0 * f, d: q, sz: s0 * (0.38 + rng() * 0.2), flip: rng() < 0.5 }); } }
 }
 // Bare last shoots that stand out of the outline
 function shoots(s, nodes, rng) {
