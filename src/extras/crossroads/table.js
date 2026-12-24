@@ -160,7 +160,7 @@ export function settle(data) {
   if (data.crossroads) return; data.crossroads = true;
   for (const b of data.buildings) {
     const T = IDS.has(b.id) && TABLE[b.id]; if (!T) continue; const at = frame(b), col = b.m[0][9];
-    b.m = T.lids.map(([x0, x1, y0, y1, e]) => { const [x, y] = at((x0 + x1) / 2, (y0 + y1) / 2); return [x, y, (x1 - x0) / 2, (y1 - y0) / 2, 0, e, 0, 0, 0, col]; });
+    b.m = T.lids.map(([x0, x1, y0, y1, e, , kind]) => { const [x, y] = at((x0 + x1) / 2, (y0 + y1) / 2); return [x, y, (x1 - x0) / 2, (y1 - y0) / 2, 0, e, 0, 0, 0, col, kind === 2]; });   // last: planted roof
     b.w = T.fronts.map(([side, p, a, c, z0, z1]) => { const s = side === 'W' || side === 'N', [u, v] = s ? [c, a] : [a, c], P = (q) => (side === 'W' || side === 'E' ? at(p, q) : at(q, p)); return [...P(u), ...P(v), z0 < 0 ? -1 : z0, z1, 0]; });
     const turn = ([x, y, nx, ny], main) => { const c = Math.cos(b.ax || 0), s = Math.sin(b.ax || 0); return [...at(x, y), nx * c - ny * s, nx * s + ny * c, main, b.id]; };
     if (data.doors) data.doors = [...data.doors.filter((d) => d[5] !== b.id), ...T.doors.map((d) => turn(d, b.id === 16108939 ? 0 : 1)), ...(T.ownDoors || []).map((d) => turn(d, 1))];

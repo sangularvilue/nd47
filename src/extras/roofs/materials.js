@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import { patch, installMaterial } from '../../materials.js';
 
 const COMMON = `
-varying vec3 vRP; varying vec3 vRN; varying vec4 vRT;
 uniform vec3 uRSun;
 float rH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 rH3(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
@@ -47,7 +46,14 @@ const SLATE = `
   vec3 c0 = vec3(0.056, 0.061, 0.068), c1 = vec3(0.112, 0.118, 0.127), c2 = vec3(0.090, 0.108, 0.094), c3 = vec3(0.103, 0.086, 0.099), c4 = vec3(0.150, 0.132, 0.106);
   vec3 mean = (c0 * 0.45 + c1 * 0.55) * kd + c2 * gr + c3 * pu + c4 * 0.035;
   vec3 col = h.y < gr ? c2 : h.y < gr + pu ? c3 : h.y < gr + pu + 0.035 ? c4 : mix(c0, c1, smoothstep(0.15, 0.85, h.z));
+  #ifdef SL_BAND
+  { float bk = 1.0 - smoothstep(0.35, 1.1, fv / (SL_BAND * E)), bd = mod(row, 2.0 * SL_BAND) < SL_BAND ? 0.0 : 1.0; vec3 k = mix((SL_LIGHT + SL_DARK) * 0.5, mix(SL_LIGHT, SL_DARK, bd), bk), odd = h.y > 0.985 ? vec3(0.21, 0.206, 0.195) : h.y < 0.05 ? k * vec3(1.18, 1.05, 0.86) : k; mean = k; col = odd; }   // polychrome slate: bands of courses, a few odd ones among them
+  #endif
   col *= 0.76 + 0.48 * g.z; col = mix(mean, col, one);
+  { vec2 m4 = vec2(q.x / (WD * 3.0), q.y / (E * 3.0)); float grp = rH(floor(m4 + vec2(rH(vec2(floor(m4.y), 5.0)) * 3.0, 0.0))) * 0.4 + rN(m4 * 0.8 + 11.0) * 0.6, far = (1.0 - one) * (1.0 - smoothstep(0.35, 1.1, max(fu, fv))); col *= 1.0 + (grp - 0.5) * 0.22 * far; }   // from afar: handfuls of slates off one pallet
+  #ifdef SL_PALE
+  if (vRP.x > SL_PALE.x && vRP.x < SL_PALE.y && vRP.z > SL_PALE.z && vRP.z < SL_PALE.w) col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(1.0, 1.01, 1.02), 0.6) * 1.4;   // a hall laid in one pale silver-grey slate
+  #endif
   // roof-scale weathering: broad drift, runs down the slope, bays relaid with newer stone, the odd scatter of darker slates
   float drift = rN(q * vec2(0.16, 0.22) + vRT.w * 91.0) * 0.6 + rN(q * 0.71 + 7.0) * 0.4, run = rN(vec2(q.x * 2.3, q.y * 0.17)) * 0.6 + rN(vec2(q.x * 7.0, q.y * 0.4)) * 0.4;
   float patchy = smoothstep(0.70, 0.76, rN(floor(vec2(q.x * 0.9, q.y * 1.5)) * 0.23 + vRT.w * 37.0));
@@ -62,7 +68,7 @@ const SLATE = `
   float tail = 1.0 - smoothstep(0.02, 0.055 + fv / E, ly);
   rN_ = rn + (rt * (g.x - 0.5) * 0.085 + rb * (g.y - 0.5) * 0.075) * one + (rt * (tn.x * 2.0 - 1.0) * fl + rb * (tn.y * 2.0 - 1.0)) * near * 0.95 - rb * tail * 0.55 * one;
   col *= mix(1.0, 0.20, open) * (1.0 - 0.62 * shade * one) * (1.0 - ao * one) * mix(0.90, 1.0, one);
-  rA = col; rR = clamp(mix(0.66, tn.z + (h.z - 0.5) * 0.24 - 0.04, one), 0.3, 1.0); rM = 0.0;`;
+  rA = col; rR = clamp(mix(0.82, tn.z + (h.z - 0.5) * 0.20 + 0.08, one), 0.38, 1.0); rM = 0.0;`;
 
 const CLAY = `
   const float E = 0.34, WD = 0.235;
@@ -101,26 +107,29 @@ const FLAT = `
   float f = max(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))), near = 1.0 - smoothstep(0.004, 0.03, f), mid = 1.0 - smoothstep(0.03, 0.16, f);
   float drift = rN(q * 0.11 + vRT.w * 61.0) * 0.55 + rN(q * 0.43) * 0.3 + rN(q * 1.7) * 0.15;
   // ponds leave a dirty bed with a crisp tide line
-  float pn = rN(q * 0.17 + vRT.w * 29.0 + 40.0) * 0.8 + rN(q * 0.9) * 0.2, pond = smoothstep(0.60, 0.66, pn), tide = pond * (1.0 - smoothstep(0.66, 0.70, pn));
+  float pn = rN(q * 0.17 + vRT.w * 29.0 + 40.0) * 0.8 + rN(q * 0.9) * 0.2, pond = smoothstep(0.60, 0.74, pn), tide = smoothstep(0.60, 0.63, pn) * (1.0 - smoothstep(0.63, 0.68, pn));
   rN_ = rn; rM = 0.0;
   if (vRT.x < 1.5) {
     float wh = step(0.5, vRT.x), SW = mix(3.05, 2.0, wh), s = q.x / SW + vRT.w * 5.0, i = floor(s), e = (s - i) * SW, el = q.y / 14.0 + rH(vec2(i, 5.0)), ee = (el - floor(el)) * 14.0;
-    float lw = 0.012 + f, k = min(1.0, 0.03 / f), lap = max(1.0 - smoothstep(lw * 0.5, lw, abs(e - 0.05)), 1.0 - smoothstep(lw * 0.5, lw, abs(ee - 0.08))) * k, dirt = (1.0 - smoothstep(0.0, 0.35, min(e, ee))) * (0.4 + 0.6 * rN(q * 5.0));
-    vec3 base = mix(vec3(0.052, 0.053, 0.055), vec3(0.56, 0.555, 0.53), wh) * (0.8 + 0.4 * vRT.y) * (0.95 + 0.1 * rH(vec2(i, floor(el))));
+    float lw = 0.012 + f, k = min(1.0, 0.06 / f), lap = max(1.0 - smoothstep(lw * 0.5, lw, abs(e - 0.05)), 1.0 - smoothstep(lw * 0.5, lw, abs(ee - 0.08))) * k, dirt = (1.0 - smoothstep(0.0, 0.40, min(e, ee))) * (0.35 + 0.65 * rN(q * vec2(3.0, 0.6))), sheet = rH(vec2(i, floor(el)) + 0.5);
+    vec3 base = mix(vec3(0.052, 0.053, 0.055), vec3(0.56, 0.555, 0.53), wh) * (0.8 + 0.4 * vRT.y) * (0.88 + 0.24 * sheet);
+    base *= 1.0 + (1.0 - smoothstep(0.15, 0.15 + f, min(e, ee))) * mix(0.16, -0.07, wh);   // the lap, primed and rolled, weathers on its own
     base *= 1.0 + (drift - 0.5) * 0.5 + (rN(q * 90.0) - 0.5) * 0.1 * near;
     vec3 mud = mix(vec3(0.105, 0.098, 0.085), vec3(0.30, 0.28, 0.24), wh);
-    base = mix(base, mud, clamp(pond * 0.42 + tide * 0.35 + dirt * 0.22, 0.0, 0.8)); base *= 1.0 - lap * mix(0.45, 0.25, wh);
+    base = mix(base, mud, clamp(pond * (0.16 + 0.26 * rN(q * 1.3 + 9.0)) + tide * 0.13 + dirt * mix(0.34, 0.26, wh) + 0.22 * smoothstep(0.45, 0.8, rN(vec2(q.x * 1.1, q.y * 0.12) + 30.0)), 0.0, 0.85)); base *= 1.0 - lap * mix(0.45, 0.25, wh);
     vec2 pc = floor(q / 7.0); vec3 ph = rH3(pc + vRT.w * 100.0); vec2 pd = abs(q - (pc + 0.2 + 0.6 * ph.xy) * 7.0) - vec2(0.18 + 0.3 * ph.z, 0.16); float pt = 1.0 - smoothstep(0.0, 0.012 + f, max(pd.x, pd.y));
     if (ph.z > 0.62) base *= 1.0 + pt * (wh > 0.5 ? 0.10 : 0.55);
+    vec2 rc = floor(q / 19.0); vec3 rh = rH3(rc + vRT.w * 77.0 + 3.0); vec2 rd = abs(q - (rc + 0.25 + 0.5 * rh.xy) * 19.0) - vec2(0.9 + 2.2 * rh.z, 0.7 + 1.6 * rh.x); float big = (1.0 - smoothstep(0.0, 0.03 + f, max(rd.x, rd.y))) * step(0.45, rh.y); base = mix(base, mix(vec3(0.085, 0.086, 0.088), vec3(0.62, 0.62, 0.60), wh) * (0.92 + 0.16 * drift), big * 0.8);   // a stretch laid anew
     rN_ += (rt * (rN(q * 1.9) - 0.5) + rb * (rN(q * 1.9 + 50.0) - 0.5)) * 0.10 + (rt * step(e, 0.05) * lap + rb * step(ee, 0.08) * lap) * 0.4;
-    rA = base; rR = mix(0.60, 0.52, wh) + drift * 0.2 - pond * 0.06;
+    rA = base; rR = mix(0.76, 0.62, wh) + drift * 0.2 - pond * 0.06;
   } else {
     float sz = vRT.x < 2.5 ? 0.045 : 0.014; vec2 v = q / sz, vi = floor(v), vf = v - vi; float d1 = 9.0, d2 = 9.0; vec2 id = vi, to = vec2(0.0);
     if (mid > 0.0) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { vec2 o = vec2(a, b), r = o + 0.15 + 0.7 * rH3(vi + o).xy - vf; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; id = vi + o; to = r; } else if (d < d2) d2 = d; }
     vec3 h = rH3(id + 3.0); float det = 1.0 - smoothstep(sz * 0.35, sz * 1.4, f), gap = smoothstep(0.0, 0.28, sqrt(d2) - sqrt(d1));
     vec3 mean = mix(vec3(0.235, 0.222, 0.198), vec3(0.17, 0.165, 0.155), step(2.5, vRT.x)) * (0.7 + 0.75 * vRT.y), c = mix(vec3(0.62), vec3(1.55, 1.48, 1.36), h.x); c = h.y > 0.85 ? c * vec3(1.15, 0.86, 0.70) : h.y < 0.12 ? c * vec3(0.55, 0.58, 0.62) : c;
     rA = mean * mix(vec3(0.92), c * mix(0.22, 1.05, gap), det) * (1.0 + (drift - 0.5) * 0.55) * (1.0 + (rN(q * 2.7) - 0.5) * 0.22);
-    rA = mix(rA, rA * vec3(0.62, 0.63, 0.60), pond * 0.55 + tide * 0.2);
+    rA = mix(rA, rA * vec3(0.62, 0.63, 0.60), pond * 0.75 + tide * 0.2); rA *= 1.0 + 0.30 * (rN(vec2(q.x * 0.55, q.y * 0.07) + vRT.w * 13.0) - 0.5);   // raked out in long strips
+    rA = mix(rA, vec3(0.105, 0.115, 0.055), 0.45 * smoothstep(0.60, 0.80, rN(q * 0.34 + 90.0) * 0.6 + rN(q * 1.9 + 12.0) * 0.4));   // moss where it stays wet
     // ballast kicked aside leaves the membrane showing
     rA = mix(rA, vec3(0.06), smoothstep(0.78, 0.84, rN(q * 0.8 + 77.0) * 0.7 + rN(q * 6.0) * 0.3) * 0.75);
     rN_ -= (rt * to.x + rb * to.y) * 0.9 * det; rR = 0.86 - h.z * 0.2 * det;
@@ -177,32 +186,38 @@ async function atlas(ctx) {
 }
 
 /** kind: slate | clay | copper | patina | flat | gold | iron | bronze | galvanised | lead | flash.
+ *  opts.band: { n, light, dark } slate in bands of n courses; opts.pale: [x0, x1, z0, z1] world box roofed in pale slate.
+ *  opts.hall: the material already carries vGP/vGN (src/godquad.js); courses are laid out per flat facet. opts.when: GLSL condition, the surface only goes where it holds. opts.tint: baked green of the usual hall; darker or paler ones keep half their difference.
  *  opts.uv: [metres per u, metres per v] lays the surface out from the mesh UVs instead of world position; opts.tone: vRT when there is no aRoof attribute. */
-export function roofPatch(mat, kind, { uv = null, tone = [0.12, 0.08, 1, 0.37], attr = false } = {}) {
+export function roofPatch(mat, kind, { uv = null, tone = [0.12, 0.08, 1, 0.37], attr = false, band = null, pale = null, hall = false, when = null, tint = 0 } = {}) {
   const metal = METALS[kind], body = metal || { slate: SLATE, clay: CLAY, copper: SEAM(0.25), patina: SEAM(0.85), flat: FLAT, gold: GOLD }[kind];
-  const frame = metal || kind === 'flat' ? '' : (uv ? FRAME_UV(...uv) : FRAME_WORLD) + FOOT, v4 = tone.map((t) => t.toFixed(3)).join(',');
-  return patch(mat, `roof-${kind}-${uv || ''}-${attr ? 'a' : v4}`, (sh) => {
+  const frame = metal || kind === 'flat' ? '' : (uv ? FRAME_UV(...uv) : FRAME_WORLD) + FOOT, v4 = tone.map((t) => t.toFixed(3)).join(','), v3 = (c) => `vec3(${c.map((t) => t.toFixed(4)).join(', ')})`, DEF = (band ? `#define SL_BAND ${band.n.toFixed(1)}\n#define SL_LIGHT ${v3(band.light)}\n#define SL_DARK ${v3(band.dark)}\n` : '') + (hall ? '#define vRP vGP\n#define vRN vGN\n' : '') + (pale ? `#define SL_PALE vec4(${pale.map((t) => t.toFixed(1)).join(', ')})\n` : '');
+  return patch(mat, `roof-${kind}-${uv || ''}-${attr ? 'a' : v4}${band ? 'b' + band.n : ''}${pale ? 'p' : ''}${hall ? 'h' : ''}${when ? 'w' : ''}${tint ? 't' : ''}`, (sh) => {
     sh.uniforms.uRSun = uSun; if (kind === 'slate') { sh.uniforms.uSlN = TEX.n; sh.uniforms.uSlC = TEX.c; }
-    const V = uv ? '\nvarying vec2 vRUv;' : '';
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vRP; varying vec3 vRN; varying vec4 vRT;${V}${attr ? '\nattribute vec4 aRoof;' : ''}`)
+    const V = uv ? '\nvarying vec2 vRUv;' : '', F = hall && !uv && !when ? '\nflat varying vec3 vRF;' : '', own = hall ? '' : '\nvarying vec3 vRP; varying vec3 vRN;';
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${own}${V}${F}${attr ? '\nvarying vec4 vRT; attribute vec4 aRoof;' : ''}`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
-        #ifdef USE_INSTANCING
+${hall ? '' : `#ifdef USE_INSTANCING
           vRP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vRN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
         #else
           vRP = (modelMatrix * vec4(transformed, 1.0)).xyz; vRN = normalize(mat3(modelMatrix) * objectNormal);
-        #endif
-        vRT = ${attr ? 'aRoof' : `vec4(${v4})`};${uv ? ' vRUv = uv;' : ''}`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${V}${COMMON}${kind === 'slate' ? 'uniform sampler2D uSlN, uSlC;' : ''}`)
+        #endif`}
+        ${attr ? 'vRT = aRoof;' : ''}${uv ? ' vRUv = uv;' : ''}${F ? ' vRF = normalize(mat3(modelMatrix) * objectNormal);' : ''}`);
+    sh.fragmentShader = DEF + sh.fragmentShader.replace('#include <common>', `#include <common>${own}${V}${F}\n${attr ? 'varying vec4 vRT;' : `const vec4 vRT = vec4(${v4});`}${COMMON}${kind === 'slate' ? 'uniform sampler2D uSlN, uSlC;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 rN_, rA; float rR, rM; {
-        vec3 rn = normalize(vRN);
+      vec3 rN_, rA; float rR, rM; bool rOn = ${when || 'true'}; if (rOn) {
+        vec3 rn = normalize(${F ? 'vRF' : 'vRN'});
         #ifdef DOUBLE_SIDED
           rn *= gl_FrontFacing ? 1.0 : -1.0;
         #endif
         ${frame}${body}
-        diffuseColor.rgb = max(rA, vec3(0.0)); rN_ = normalize(rN_); }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(rR, 0.05, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(rM, 0.0, 1.0);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(rN_, 0.0)).xyz);');
+        ${tint ? `rA *= sqrt(vColor.g / ${tint.toFixed(2)});` : ''} diffuseColor.rgb = max(rA, vec3(0.0)); rN_ = normalize(rN_); }`)
+      // whatever set roughness and metalness before (the halls read them from the vertices), this has the last word
+      .replace(/#include <roughnessmap_fragment>|float roughnessFactor = [^;]*;/, (a) => (a[0] === '#' ? 'float roughnessFactor = roughness;' : a) + ' if (rOn) roughnessFactor = clamp(rR, 0.05, 1.0);')
+      .replace(/#include <metalnessmap_fragment>|float metalnessFactor = [^;]*;/, (a) => (a[0] === '#' ? 'float metalnessFactor = metalness;' : a) + ' if (rOn) metalnessFactor = clamp(rM, 0.0, 1.0);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (rOn) normal = normalize((viewMatrix * vec4(rN_, 0.0)).xyz);')
+      // laid slate and dusty membrane are full of edges: no sheet of glare towards a low sun
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${/slate|flat/.test(kind) ? '\n if (rOn) { material.specularColor *= 0.7; material.specularF90 = 0.35; }' : ''}`);
   });
 }
 

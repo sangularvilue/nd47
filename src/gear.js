@@ -33,9 +33,9 @@ const look = (cloth) => (sh) => {
       varying vec4 vGc, vGm; varying vec3 vGp; varying vec3 vGt; varying vec2 vGuv; float gRough;
       float gH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
       float gN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(gH(i), gH(i + vec2(1, 0)), f.x), mix(gH(i + vec2(0, 1)), gH(i + 1.0), f.x), f.y); }
-      vec3 gFlag(vec2 u, float k) { // plain bunting in the colours of the day; k: 0 navy/gold, 1 green/white, 2 gold, 3 stars and stripes
+      vec3 gFlag(vec2 u, float k) { // plain bunting in the colours of the day; k: 0 navy/gold, 1 the Irish tricolour, 2 gold, 3 stars and stripes
         vec3 navy = vec3(0.010, 0.022, 0.065), gold = vec3(0.50, 0.30, 0.045), white = vec3(0.72), green = vec3(0.012, 0.14, 0.055), red = vec3(0.40, 0.015, 0.03);
-        if (k < 0.5) return mix(navy, gold, step(0.62, u.x) * step(u.x, 0.78)); if (k < 1.5) return u.x < 0.34 ? green : u.x < 0.67 ? white : green; if (k < 2.5) return mix(gold, navy, step(0.4, u.y) * step(u.y, 0.6));
+        if (k < 0.5) return mix(navy, gold, step(0.62, u.x) * step(u.x, 0.78)); if (k < 1.5) return u.x < 0.34 ? green : u.x < 0.67 ? white : vec3(0.62, 0.17, 0.02); if (k < 2.5) return mix(gold, navy, step(0.4, u.y) * step(u.y, 0.6));
         vec3 c = mod(floor((1.0 - u.y) * 13.0), 2.0) < 0.5 ? red : white; if (u.x < 0.4 && u.y > 0.4615) { vec2 q = vec2(u.x / 0.4 * 11.0, (u.y - 0.4615) / 0.5385 * 9.0), i = floor(q); c = navy; if (mod(i.x + i.y, 2.0) < 0.5 && length(fract(q) - 0.5) < 0.36) c = white; } return c; }`)
     .replace('#include <map_fragment>', `
       { vec3 c = vGc.rgb * vGc.rgb, tint = vGt * vGt; gRough = vGm.x; float fin = vGm.z;

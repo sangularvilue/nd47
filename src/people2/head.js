@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { patch } from '../materials.js';
 import { peopleShader, depthMaterial } from '../avatars.js';
-import { crowdPatch } from '../extras/faces.js';
+import { crowdPatch, faceDepth } from '../extras/faces.js';
 
 // A: an avatar of loadKit() after enhancePeople(); P: a body of loadPerson(); hat: tuck the hair under it
 // bare: without its own hair cards (another style is worn, people2/extras.js)
@@ -26,7 +26,7 @@ export function makeHead(A, P, hat, bare = false) {
     .replace(at, () => at + '\n{ float cz = mix(uNeck.x, uNeck.y, smoothstep(uEyeY - 0.03, uEyeY + 0.11, vCp.y)), nk = smoothstep(cz - 0.035, cz + 0.045, vCp.z), ht = 1.0 - smoothstep(-0.035, 0.0, vCp.z - (uNeck.z - uNeck.w * clamp(vCp.y - uEyeY, -0.06, 0.2))); vec3 k = pow(vec3(mix(0.12, 1.0, nk) * mix(0.45, 1.0, ht)), vec3(0.8, 1.0, 1.05)); reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k; reflectedLight.directDiffuse *= mix(0.35, 1.0, nk); }'); });
   // hands take the colour of the face
   const sk = P.look?.skin || A.face.uSkin.value.toArray(); P.u.uHand.value.set(...sk.map((v, i) => v / H.hand[i])); P.u.uSkinG.value = sk[1]; P.u.uRed.value = Math.pow(Math.min(1, 2 * sk[1] / sk[0]), 0.8);
-  return { g, mat: m, depth: depthMaterial(u, false), tris: ix.length / 3 };
+  return { g, mat: m, depth: faceDepth(depthMaterial(u, false), A.face), tris: ix.length / 3 };
 }
 // hair above the rim goes inside the skull; a pony tail slides down to come out below the rim
 function tuck(pos, c, r, rim, tail) {
