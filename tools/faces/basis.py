@@ -15,7 +15,7 @@ def ict():
     c = WORK + '/ict.npz'
     if not os.path.exists(c):
         rv = lambda p: np.array([l.split()[1:4] for l in open(p) if l.startswith('v ')], np.float32); g = ICT + '/generic_neutral_mesh.obj'; v = rv(g); F = [[int(q.split('/')[0]) - 1 for q in l.split()[1:]] for l in open(g) if l.startswith('f ')]
-        T = [t for f in F for t in ([f[:3]] if len(f) == 3 else [f[:3], [f[0], f[2], f[3]]])]; x = lambda *n: sum(k * (rv(f'{ICT}/{a}.obj') - v) for a, k in n); np.savez(c, v=v, T=np.array(T), ids=np.stack([rv(f'{ICT}/identity{i:03d}.obj') - v for i in range(100)] + [x(('mouthSmile_L', 1), ('mouthSmile_R', 1), ('cheekSquint_L', .5), ('cheekSquint_R', .5)), x(('browInnerUp_L', 1), ('browInnerUp_R', 1), ('browOuterUp_L', .7), ('browOuterUp_R', .7)), x(('eyeSquint_L', 1), ('eyeSquint_R', 1), ('cheekSquint_L', .4), ('cheekSquint_R', .4))]))  # the last three: smile, raised brows, narrowed eyes
+        T = [t for f in F for t in ([f[:3]] if len(f) == 3 else [f[:3], [f[0], f[2], f[3]]])]; x = lambda *n: sum(k * (rv(f'{ICT}/{a}.obj') - v) for a, k in n); B2 = lambda **k: x(*((f'{a}_{s}', w) for a, w in k.items() for s in 'LR')); np.savez(c, v=v, T=np.array(T), ids=np.stack([rv(f'{ICT}/identity{i:03d}.obj') - v for i in range(100)] + [B2(mouthSmile=1, cheekSquint=.6), B2(browInnerUp=.35, browOuterUp=1), B2(eyeSquint=1, cheekSquint=.4), B2(browInnerUp=.4, browDown=-.7, noseSneer=-.25, mouthSmile=.3, mouthFrown=-.15), B2(mouthSmile=.95, cheekSquint=1, mouthUpperUp=.6, mouthLowerDown=.25, eyeSquint=.3) + x(('jawOpen', .10))]))  # the last five: smile, raised brows, narrowed eyes, correction towards a neutral scan, open smile
     z = np.load(c); t = lambda a: a[..., [0, 2, 1]] * [1, -1, 1] * .01; return t(z['v']), z['T'], t(z['ids'])
 def nearest(P, V, T, k=24):  # closest point on a triangle mesh, by the k nearest triangle centres
     c = cKDTree(V[T].mean(1)); _, I = c.query(P, k); A, B, C = (V[T[I]][:, :, q] for q in range(3)); p = P[:, None]
@@ -68,15 +68,15 @@ for sex, ref, skip in (('m', 'Male_Adult_08', ('Security_Male_01', 'Delivery_Mal
         Z += Dm / np.maximum(Q, 1e-3)[:, None] * .6
     dd, tri, bc, qp = nearest(Z, IV, IT); ok = face & (dd < .006); print('   surface distance mm: median %.2f p95 %.2f, carried %.2f' % (np.median(dd[face]) * 1000, np.quantile(dd[face], .95) * 1000, ok[S].mean()))
     M = np.einsum('kvci,vc->kvi', IDS[:, tri[ok]], bc[ok]) @ R / k; oi = np.nonzero(ok)[0]; dist, nb = cKDTree(Y[oi]).query(Y, 6); ww = 1 / (dist + 1e-4) ** 2; ww /= ww.sum(1, keepdims=True); full = np.einsum('kvni,vn->kvi', M[:, nb], ww); full[:, oi] = M
-    for q in full[100:]:  # an expression changes fast at the lips: even it out over neighbours
-        for _ in range(8): q[:] = .5 * q + .5 * (G @ q)
+    for e, q in enumerate(full[100:]):  # an expression changes fast at the lips: even it out over neighbours
+        for _ in range(4 if e == 4 else 8): q[:] = .5 * q + .5 * (G @ q)
     full = full[:, weld]
     full[:, eyeb] = np.where(mean[eyeb][:, :1] > 0, 1, 0)[None] * (EL @ R / k)[:, None] + np.where(mean[eyeb][:, :1] > 0, 0, 1)[None] * (ER @ R / k)[:, None]
     full[:, inner] = np.repeat(full[:, skin & (np.linalg.norm(mean - np.array([0, mc[1] - .012, mc[2]]), axis=1) < .03)].mean(1)[:, None], inner.sum(), 1)
     # crown, ears' back and neck stay as they are, so every hat, hair cut and collar fits every face; the overall size of a head goes with them
     w = fade(mean, ey, ez, sex); fit = skin * (1 - w + .10)
     G4 = np.concatenate([np.stack([mean - [0, ey, ez], *(np.broadcast_to(a, mean.shape) for a in np.eye(3)), np.stack([0 * mean[:, 0], -(mean[:, 2] - ez), mean[:, 1] - ey], 1)])]); gA = (G4 * np.sqrt(fit)[None, :, None]).reshape(5, -1)
-    X3, full = full[100:].copy(), full[:100]; X3[:, eyeb] = 0
+    X3, full = full[100:].copy(), full[:100]; X3[:, eyeb] = 0; lp = skin & (np.linalg.norm(mean - np.array([0, mc[1], mc[2]]), axis=1) < .022); X3[:, inner] = 0; X3[:, inner, 1] = np.maximum(np.quantile(X3[:, lp, 1], .92, axis=1), 0)[:, None] + np.array([.0028, 0, 0, .0008, .002])[:, None]  # teeth and gums only step back, as far as the lips do
     for q in (full, D): c = np.linalg.lstsq(gA.T, (q * np.sqrt(fit)[None, :, None]).reshape(len(q), -1).T, rcond=None)[0]; q -= .85 * np.einsum('gk,gvi->kvi', c, G4)
     wv = np.where(eyeb, w[eyeb].mean(), w); full *= wv[None, :, None]; D *= wv[None, :, None]; X3 *= wv[None, :, None]
     # the library faces and the forty largest shapes; offsets as bytes, one scale per shape
@@ -91,7 +91,7 @@ for sex, ref, skip in (('m', 'Male_Adult_08', ('Security_Male_01', 'Delivery_Mal
     parts = [U0[idx].astype('<u2'), np.round(mean * 12000).astype('<i2'), Bi, W.astype('u1')]; off = []
     for p in parts: off.append(sum(len(b) for b in blob)); b = p.tobytes(); blob.append(b + b'\0' * (-len(b) % 4))
     out[sex] = dict(n=len(idx), donors=heads, shapes=len(order), scale=[float('%.4g' % x) for x in sc], off=off, eye=[round(v, 5) for v in (ex, ey, ez, er)], mouth=[round(v, 5) for v in mc]); meas[sex] = {a: b.round(3).tolist() for a, b in M_.items()}
-    print('   mm rms', [round(float(np.sqrt((x[skin] ** 2).sum(1).mean()) * 1000), 2) for x in B]); print('   sd mm', {a: round(float(np.sqrt((b[len(heads):-3] ** 2).sum())), 1) for a, b in M_.items()})
+    print('   mm rms', [round(float(np.sqrt((x[skin] ** 2).sum(1).mean()) * 1000), 2) for x in B]); print('   sd mm', {a: round(float(np.sqrt((b[len(heads):-5] ** 2).sum())), 1) for a, b in M_.items()})
     np.savez(f'{WORK}/basis_{sex}.npz', mean=mean, B=B, T=T, U=U0[idx], W=W, Z=Z, weld=weld, vi=vi)
 H = json.dumps(out, separators=(',', ':')).encode(); H += b' ' * (-len(H) % 4); open(AS + '/faces/gen/basis.bin', 'wb').write(struct.pack('<I', len(H)) + H + b''.join(blob)); print('basis.bin', os.path.getsize(AS + '/faces/gen/basis.bin'))
 json.dump(meas, open(os.path.dirname(os.path.abspath(__file__)) + '/measures.json', 'w'), separators=(',', ':'))
