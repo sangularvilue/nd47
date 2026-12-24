@@ -13,6 +13,6 @@ export function buildTailgates(set, scene, gear, { lite = false } = {}) {
   add([join([piece(new THREE.CylinderGeometry(0.018, 0.028, 5.4, 10), '#c9ccce', { r: 0.35, m: 0.7, y: 2.7 }), piece(new THREE.SphereGeometry(0.04, 10, 8), '#c9a24a', { r: 0.3, m: 0.8, y: 5.43 }), piece(new THREE.BoxGeometry(0.5, 0.05, 0.07), '#3a3c3f', { r: 0.7, y: 0.025 }), piece(new THREE.BoxGeometry(0.07, 0.05, 0.5), '#3a3c3f', { r: 0.7, y: 0.025 })])], set.flags, { cull: 260 * k });
   { const g = flagCloth(1.5, 0.9, 20); g.translate(0.02, 4.42, 0); add([g], copy(set.flags).map((f) => ({ ...f, a: -0.35 })), { cloth: true, cull: 420 * k }); }
   if (gear) { add(gear.table, copy(set.tables), { dist: [18 * k, 45 * k], cull: 170 * k }); add(gear.kettle, set.kettles, { dist: [18 * k, 50 * k], cull: 130 * k }); add(gear.gas, set.gas, { dist: [18 * k, 50 * k], cull: 130 * k }); add(gear.bin, set.bins, { dist: [32 * k], cull: 150 * k }); }
-  const smoke = buildSmoke(set.smoke, scene, lite ? 4 : 9);
+  const smoke = buildSmoke(set.smoke, scene, lite ? 5 : 14);
   return { fields: F, smoke, update(x, y) { for (const f of F) f.update(x, y); } };
 }

@@ -1,7 +1,8 @@
-// Sky: a single-scattering atmosphere computed once on the GPU, a baked deck of sunlit cumulus and cirrus (tools/sky), a real sun disc,
+// Sky: a single-scattering atmosphere computed once on the GPU, a baked deck of sunlit cumulus and cirrus (tools/sky) that the wind carries (src/clouds.js), a real sun disc,
 // and an environment map that also knows the ground and the tree line, so glass and water reflect a landscape instead of more sky.
 import * as THREE from 'three';
 import { sunLight } from './sun.js';
+import { CLOUDS, slideClouds } from './clouds.js';
 
 // `direct` lights the scene; `intensity` is what the air and the clouds scatter (held lower so sky and shafts do not wash out).
 // `sky` lifts the computed air to what a real clear sky gives: about a sixth of the light of the direct sun on open ground
@@ -33,15 +34,17 @@ const LUT_FRAG = `
 
 // Shared by the dome, the environment map and the haze
 export const SKY_GLSL = `
-  uniform sampler2D uLut; uniform sampler2D uClouds; uniform vec3 uSkySun; uniform vec3 uSunRad; uniform vec3 uAmb; uniform float uHasClouds, uTurn;
+  uniform sampler2D uLut; uniform sampler2D uClouds; uniform vec3 uSkySun; uniform vec3 uSunRad; uniform vec3 uAmb; uniform float uHasClouds; uniform vec4 uSlideA, uSlideB;
   vec2 skyUv(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + 0.5, sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963)); }
   vec3 skyGradient(vec3 d) { vec2 u = skyUv(d); return texture2D(uLut, vec2(u.x - 0.5, clamp(u.y, 0.03, 0.996))).rgb; }
-  vec3 cloudLayers(vec3 d) { vec2 u = skyUv(d); u.x = u.x - 0.5 + uTurn; float v = clamp(u.y, 0.002, 0.998) / 3.0; return vec3(texture2D(uClouds, vec2(u.x, v + 2.0 / 3.0)).r, texture2D(uClouds, vec2(u.x, v + 1.0 / 3.0)).r, texture2D(uClouds, vec2(u.x, v)).r); }
+  // the deck as it stood when it was baked, looked up where the wind has it now: all layers slide on a plane 1.6 km up
+  vec3 deck(vec3 d, vec2 off) { d = normalize(vec3(d.x * 1600.0 - off.x * d.y, d.y * 1600.0, d.z * 1600.0 - off.y * d.y)); vec2 u = skyUv(d); u.x -= 0.5; float v = clamp(u.y, 0.002, 0.998) / 3.0; return vec3(texture2D(uClouds, vec2(u.x, v + 2.0 / 3.0)).r, texture2D(uClouds, vec2(u.x, v + 1.0 / 3.0)).r, texture2D(uClouds, vec2(u.x, v)).r); }
+  vec3 cloudLayers(vec3 d) { vec3 a = deck(d, uSlideA.xy); if (uSlideB.w > 0.0) { a = mix(a, deck(d, uSlideB.xy), uSlideB.w); } return a; }
   vec3 skyColor(vec3 d, float disc) {
     vec3 c = skyGradient(d); float mu = dot(d, uSkySun);
     c += uSunRad * (0.030 * pow(max(mu, 0.0), 260.0) + 0.30 * exp(-(1.0 - mu) * 6500.0)) * disc;      // aureole
     c += uSunRad * 34.0 * smoothstep(0.9999820, 0.9999885, mu) * disc;                                  // the disc itself, 0.53 deg across
-    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uSunRad * 1.05 * k.x * k.x / (1.0 + 3.4 * k.x * k.x) + uAmb * k.y * k.y; }
+    if (uHasClouds > 0.5 && d.y > 0.004) { vec3 k = cloudLayers(d); float f = smoothstep(0.004, 0.06, d.y); k *= vec3(sqrt(f), sqrt(f), f); c = c * (1.0 - k.z) + uSunRad * 1.55 * k.x * k.x / (1.0 + 3.0 * k.x * k.x) + uAmb * k.y * k.y; }
     return c;
   }`;
 
@@ -54,7 +57,7 @@ export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {
   quad.frustumCulled = false; const qs = new THREE.Scene(); qs.add(quad); renderer.setRenderTarget(lutRT); renderer.render(qs, new THREE.Camera()); renderer.setRenderTarget(null);
 
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
-  const shared = { uLut: { value: lutRT.texture }, uClouds: { value: blank }, uSkySun: { value: sunDir.clone() }, uSunRad: { value: sunRad }, uAmb: { value: new THREE.Vector3(0.21, 0.255, 0.33).multiplyScalar(1.5) }, uHasClouds: { value: 0 }, uTurn: { value: 0 } };
+  const shared = { uLut: { value: lutRT.texture }, uClouds: { value: blank }, uSkySun: { value: sunDir.clone() }, uSunRad: { value: sunRad }, uAmb: { value: new THREE.Vector3(0.21, 0.255, 0.33).multiplyScalar(1.5) }, uHasClouds: { value: 0 }, ...CLOUDS.u };
 
   const dome = (env) => new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: shared,
@@ -92,6 +95,6 @@ export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {
     shared.uClouds.value = t; shared.uHasClouds.value = 1; bakeEnv(); res();
   }, undefined, () => res()));
   let time = 0;
-  out.update = (dt) => { time += dt; shared.uTurn.value = 0.004 * Math.sin(time / 240); }; // the deck drifts a degree or two and back
+  out.update = (dt) => { time += dt; slideClouds(time); };
   return out;
 }

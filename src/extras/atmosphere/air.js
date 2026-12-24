@@ -8,7 +8,7 @@ export const AIR_LAYER = 2;
 const PARS = `#include <common>
   #include <packing>
   #include <logdepthbuf_pars_vertex>
-  uniform float uTime, uPx; uniform vec3 uSun; uniform vec2 uWind; uniform sampler2D uTerr, uShadow; uniform vec4 uTB; uniform mat4 uShadowM; uniform float uHasShadow;
+  uniform float uTime, uPx, uNear; uniform vec3 uSun; uniform vec2 uWind; uniform sampler2D uTerr, uShadow; uniform vec4 uTB; uniform mat4 uShadowM; uniform float uHasShadow;
   float ground(vec2 xz) { return texture2D(uTerr, (vec2(xz.x, -xz.y) - uTB.xy) / uTB.zw).r; }
   float hg(float mu, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5); }
   // 1 in sunlight: looks the point up in the first shadow cascade, so specks shine only inside real shafts of light
@@ -21,7 +21,7 @@ const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\
 
 export function airUniforms(ctx, clock, G) {
   const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
-  const u = { uTime: clock, uPx: { value: 1 }, uSun: { value: ctx.sunDir.clone().normalize() }, uWind: G.wind, uTerr: G.terr, uTB: G.terrB, uShadow: { value: white }, uShadowM: { value: new THREE.Matrix4() }, uHasShadow: { value: 0 } };
+  const u = { uTime: clock, uPx: { value: 1 }, uNear: { value: 1 }, uSun: { value: ctx.sunDir.clone().normalize() }, uWind: G.wind, uTerr: G.terr, uTB: G.terrB, uShadow: { value: white }, uShadowM: { value: new THREE.Matrix4() }, uHasShadow: { value: 0 } };
   let light = null; const size = new THREE.Vector2();
   return { u, update() {
     ctx.renderer.getDrawingBufferSize(size); u.uPx.value = size.y;
@@ -43,7 +43,7 @@ const END = `gl_Position = projectionMatrix * mvPosition;
 export function buildMotes(ctx, U, count) {
   const rng = mulberry(71), a = new Float32Array(count * 4), k = new Float32Array(count * 2); for (let i = 0; i < count; i++) { a.set([rng(), rng(), rng(), rng()], i * 4); k.set([rng(), i / count], i * 2); }
   return sprites(ctx, U, 'motes', [['aS', a, 4], ['aK', k, 2]], `
-    varying vec2 vU; varying vec3 vC; varying float vA, vSoft;
+    varying vec2 vU; varying vec3 vC; varying float vA;
     void main() {
       float t = uTime; vec3 p; float mm, gnat = step(0.8, aK.x), gain = 1.0;
       if (gnat < 0.5) {
@@ -59,14 +59,14 @@ export function buildMotes(ctx, U, count) {
       }
       vec3 dir = normalize(p - cameraPosition); float mu = dot(dir, uSun), ph = 0.03 + 1.25 * pow(max(mu, 0.0), 10.0) + 0.5 * pow(max(mu, 0.0), 60.0);
       vec4 mvPosition = viewMatrix * vec4(p, 1.0); float z = max(0.05, -mvPosition.z), px = projectionMatrix[1][1] * uPx * 0.5 / z;
-      float blur = 0.0045 * smoothstep(1.6, 0.35, z) * z, want = mm + blur, d = max(want, 1.5 / px);                       // specks near the lens go out of focus
-      gain *= ph * min(1.0, (mm * mm * 2.4) / (d * d) + 0.02) * smoothstep(0.25, 0.6, z); vSoft = smoothstep(0.0, 0.004, blur);
+      float d = max(mm, 1.3 / px);
+      gain *= ph * min(1.0, (mm * mm * 2.4) / (d * d) + 0.02) * smoothstep(0.9, 2.2, z) * uNear;
       if (gain > 0.004) gain *= sunAt(p); vA = gain; vC = gnat > 0.5 ? vec3(1.0, 0.78, 0.45) : mix(vec3(1.0, 0.8, 0.52), vec3(1.0, 0.92, 0.78), aS.z); vU = uv * 2.0 - 1.0;
       mvPosition.xy += position.xy * d * 1.6 * step(0.004, gain); ${END}`, `
-    varying vec2 vU; varying vec3 vC; varying float vA, vSoft;
+    varying vec2 vU; varying vec3 vC; varying float vA;
     void main() {
       #include <logdepthbuf_fragment>
-      float r = length(vU), d = mix(exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)), smoothstep(1.0, 0.82, r) * (0.55 + 0.45 * smoothstep(0.4, 0.95, r)), vSoft); gl_FragColor = vec4(vC * 6.0 * vA * d, 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9 });
+      float r = length(vU), d = exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)); gl_FragColor = vec4(vC * 4.0 * vA * d, 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9 });
 }
 
 // Gossamer: threads of spider silk sailing past, seen only where a stretch of thread catches the sun
@@ -80,7 +80,7 @@ export function buildSilk(ctx, U, count) {
       vec3 p = thread(u, o, L, t), p2 = thread(u + 0.02, o, L, t), T = normalize(p2 - p), V = normalize(p - cameraPosition); vec3 e = abs(o - cameraPosition) / (B * 0.5);
       float mu = max(dot(V, uSun), 0.0), glint = pow(max(0.0, 1.0 - abs(dot(normalize(uSun - V), T)) * 2.2), 5.0);
       vec4 mvPosition = viewMatrix * vec4(p, 1.0); vec2 s = normalize((viewMatrix * vec4(T, 0.0)).xy + 1e-5); float z = max(0.1, -mvPosition.z), px = projectionMatrix[1][1] * uPx * 0.5 / z;
-      vA = glint * (0.12 + 1.4 * pow(mu, 5.0)) * (1.0 - smoothstep(0.7, 1.0, max(e.x, e.z))) * smoothstep(0.6, 1.4, z) * min(1.0, 3.0 / z) * sunAt(p) * smoothstep(0.0, 0.15, u) * smoothstep(1.0, 0.85, u); vE = position.x * 2.0; vL = u * 9.0 + aS.x * 50.0 - t * 1.4;
+      vA = glint * (0.12 + 1.4 * pow(mu, 5.0)) * (1.0 - smoothstep(0.7, 1.0, max(e.x, e.z))) * smoothstep(0.6, 1.4, z) * min(1.0, 3.0 / z) * uNear * sunAt(p) * smoothstep(0.0, 0.15, u) * smoothstep(1.0, 0.85, u); vE = position.x * 2.0; vL = u * 9.0 + aS.x * 50.0 - t * 1.4;
       mvPosition.xy += vec2(-s.y, s.x) * position.x * 2.6 / px; ${END}`, `
     varying float vA, vE, vL;
     void main() {
@@ -88,7 +88,7 @@ export function buildSilk(ctx, U, count) {
       float k = smoothstep(0.3, 0.85, vn(vec2(vL, 1.0))); gl_FragColor = vec4(vec3(1.0, 0.9, 0.74) * 1.5 * vA * k * exp(-vE * vE * 3.0), 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9, geo: new THREE.PlaneGeometry(1, 1, 1, 22) });
 }
 
-// Soft puffs for smoke and steam. aS: x, y, z, phase. aT: size, rise, drift, kind (0 grill plume, 1 lot haze, 2 steam)
+// Soft puffs for smoke and steam. aS: x, y, z, phase. aT: size, rise, drift, kind (1 haze over a lot, 2 steam). The plumes of the grills are in src/gear.js
 export function buildPuffs(ctx, U, list) {
   if (!list.length) return null; const a = new Float32Array(list.length * 4), b = new Float32Array(list.length * 4); list.forEach((p, i) => { a.set(p.slice(0, 4), i * 4); b.set(p.slice(4, 8), i * 4); });
   return sprites(ctx, U, 'puffs', [['aS', a, 4], ['aT', b, 4]], `
@@ -97,9 +97,9 @@ export function buildPuffs(ctx, U, list) {
       float n = fract(aS.w * 7.13 + aS.x * 0.37), haze = step(0.5, aT.w) * step(aT.w, 1.5), rate = haze > 0.5 ? 0.022 : aT.w > 1.5 ? 0.17 : 0.075, t = fract(uTime * rate + aS.w), gust = 0.8 + 0.35 * sin(uTime * 0.37 + aS.x * 0.05);
       vec3 p = aS.xyz; p.y += aT.y * t * (1.0 - 0.3 * t); float travel = haze > 0.5 ? t - 0.5 : t * t; p.xz += uWind * aT.z * travel * gust + vec2(sin(t * 5.0 + n * 6.0), cos(t * 4.0 + n * 9.0)) * 0.12 * aT.x * t; float s = aT.x * (haze > 0.5 ? 0.8 + 0.4 * t : 0.22 + 1.1 * sqrt(t));
       vec4 mvPosition = viewMatrix * vec4(p, 1.0); float z = -mvPosition.z; vec3 V = normalize(p - cameraPosition); float mu = max(dot(V, uSun), 0.0);
-      float A = haze > 0.5 ? 0.085 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.7, t) : aT.w > 1.5 ? 0.4 * smoothstep(0.0, 0.06, t) * pow(1.0 - t, 1.5) : 0.13 * smoothstep(0.0, 0.2, t) * pow(1.0 - t, 1.3);
-      A *= smoothstep(s * 0.35, s * 1.1, z) * (1.0 - smoothstep(420.0, 650.0, z)); vec3 body = aT.w > 1.5 ? vec3(1.05, 1.06, 1.1) : vec3(0.5, 0.56, 0.68);
-      vC = vec4(body + vec3(1.0, 0.68, 0.38) * (0.25 + 2.6 * pow(mu, 5.0)) * (0.35 + 0.65 * sunAt(p)), A); vU = uv; vR = n;
+      float A = haze > 0.5 ? 0.05 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.7, t) : aT.w > 1.5 ? 0.4 * smoothstep(0.0, 0.06, t) * pow(1.0 - t, 1.5) : 0.13 * smoothstep(0.0, 0.2, t) * pow(1.0 - t, 1.3);
+      A *= smoothstep(s * 0.35, s * 1.1, z) * (1.0 - smoothstep(420.0, 650.0, z)); vec3 body = aT.w > 1.5 ? vec3(1.05, 1.06, 1.1) : vec3(0.40, 0.45, 0.54);
+      vC = vec4(body + vec3(1.0, 0.86, 0.68) * (0.35 + 1.5 * pow(mu, 5.0)) * (0.35 + 0.65 * sunAt(p)), A); vU = uv; vR = n;
       float r = n * 6.28 + t * (n - 0.5) * 2.0; vec2 q = mat2(cos(r), sin(r), -sin(r), cos(r)) * position.xy; if (haze > 0.5) q = position.xy * vec2(1.0, 0.42); mvPosition.xy += q * s * step(0.001, A); ${END}`, `
     varying vec2 vU; varying vec4 vC; varying float vR;
     void main() {
@@ -110,10 +110,9 @@ export function buildPuffs(ctx, U, list) {
 export function puffSources(data, stadium, lite, mul = 1) {
   const rng = mulberry(33), out = [], lots = data.areas.filter((a) => a.t === 'parking').map((a) => ({ a, b: obb(a.o) })).filter((l) => l.b && l.b.A > 1500 && Math.hypot(l.b.c[0] - stadium[0], l.b.c[1] - stadium[1]) < 480);
   for (const { a, b } of lots) {
-    const area = b.hu * b.hv * 4, nh = Math.min(16, Math.round(area / 1500 * mul)), np = lite ? 0 : Math.min(6, Math.round(area / 3500 * mul)); let tries = 0;
+    const area = b.hu * b.hv * 4, nh = Math.min(16, Math.round(area / 1500 * mul));  let tries = 0;
     const pick = () => { for (; tries < 4000;) { tries++; const u = (rng() * 2 - 1) * b.hu, v = (rng() * 2 - 1) * b.hv, p = [b.c[0] + b.u[0] * u + b.v[0] * v, b.c[1] + b.u[1] * u + b.v[1] * v]; if (inPoly(p, a.o, a.hl)) return p; } return null; };
     for (let i = 0; i < nh; i++) { const p = pick(); if (p) out.push([p[0], TER.h(p[0], p[1]) + 3.2 + rng() * 2.2, -p[1], rng(), 13 + rng() * 9, 1.4, 26, 1]); }
-    for (let i = 0; i < np; i++) { const p = pick(), k0 = rng(); if (p) for (let k = 0; k < 7; k++) out.push([p[0], TER.h(p[0], p[1]) + 2.3, -p[1], k0 + k / 7, 3.4, 7.5, 9, 0]); } // the part of a plume above head height
   }
   for (const id of [76245835, 152170412, 16135449]) { const b = data.buildings.find((q) => q.id === id); if (!b?.m) continue; let k = 0;
     for (const m of b.m.filter((q) => q[2] * q[3] < 70 && q[5] > 5).sort((p, q) => q[5] - p[5])) { if (k++ >= 2) break; for (let j = 0; j < (lite ? 6 : 12); j++) out.push([m[0], (b.g - 223) + m[5] + m[7] + 0.1, -m[1], j / 12 * (lite ? 2 : 1) + k * 0.31, 2.2, 5.2, 5.5, 2]); } }
@@ -128,7 +127,7 @@ export function buildMist(ctx, U, lakes, per) {
     void main() {
       float n = aS.w; vec3 p = aS.xyz; p.xz += uWind * 5.0 * sin(uTime * 0.03 + n * 40.0); vec3 V = p - cameraPosition; float D = length(V.xz); vec2 r = vec2(V.z, -V.x) / max(D, 0.1); float mu = max(dot(normalize(V), uSun), 0.0), up = (cameraPosition.y - p.y) / max(D, 1.0);
       p.xz -= r * position.x * aT.x; p.y += (position.y + 0.5) * aT.y + 0.03; vec4 mvPosition = viewMatrix * vec4(p, 1.0);
-      float A = (0.1 + 0.06 * sin(uTime * 0.05 + n * 60.0)) * smoothstep(16.0, 45.0, D) * (1.0 - smoothstep(500.0, 900.0, D)) * (1.0 - smoothstep(0.1, 0.32, up)); vC = vec4(vec3(0.72, 0.78, 0.88) + vec3(1.0, 0.7, 0.42) * (0.18 + 1.9 * pow(mu, 6.0)), A); vU = uv; vR = n; ${END}`, `
+      float A = 0.28 * (0.1 + 0.06 * sin(uTime * 0.05 + n * 60.0)) * smoothstep(60.0, 190.0, D) * (1.0 - smoothstep(500.0, 900.0, D)) * (1.0 - smoothstep(0.1, 0.32, up)); vC = vec4(vec3(0.50, 0.56, 0.66) + vec3(1.0, 0.86, 0.68) * (0.12 + 0.9 * pow(mu, 6.0)), A); vU = uv; vR = n; ${END}`, `
     varying vec2 vU; varying vec4 vC; varying float vR; uniform float uTime;
     void main() {
       #include <logdepthbuf_fragment>
