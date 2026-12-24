@@ -46,6 +46,7 @@ export const GEN_VERT = `
     #ifndef CW_FAR
     const vec3 z = vec3(128.0 / 255.0); const float s = ${(SPAN * 255 / 127).toFixed(6)};
     fgE[0] = (fgT(o).xyz - z) * s; fgE[1] = (fgT(o + 1).xyz - z) * s; fgM[0] = (fgT(o + 2).xyz - z) * s; fgM[1] = (fgT(o + 3).xyz - z) * s;
+    if (gl_VertexID >= int(uFP.y) * 512) return; // vertices somebody added after the avatar's own
     vec4 c = fgT(gl_VertexID); int i = int(c.x * 255.0 + 0.5) + int(c.y * 255.0 + 0.5) * 256 - 1; if (i < 0) return;
     p += (fgT(o + ${HEADS} + i * 2).xyz - z) * s; n = normalize(n + (fgT(o + ${HEADS + 1} + i * 2).xyz - z) * 2.008);
     #endif
