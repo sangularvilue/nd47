@@ -14,7 +14,7 @@ import { mulberry, hash1 } from '../geo.js';
 import { MAKERS } from './planting/plants.js';
 import { planBeds, plantRun, facades } from './planting/plan.js';
 import { moundBeds, bedsOf, settled } from './planting/quadbeds.js';
-import { bedShift } from './walks/front.js';
+import { bedShift, FRONT_BEDS } from './walks/front.js';
 import { bakeFar, farMaterial } from './planting/far.js';
 
 const DIR = new URL('../../assets/planting/', import.meta.url).href, CUT = 0.42;
@@ -166,9 +166,11 @@ const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setR
 
 export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
-  const inQuad = !stage || new URLSearchParams(location.search).has('quad'), [atlas, mul, quad, halls] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), ...['quad.json', 'halls.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : []))]); U.sun.value.copy(ctx.sunDir);
+  const inQuad = !stage || new URLSearchParams(location.search).has('quad'), [atlas, mul, quad, halls, sheets] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), ...['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : []))]); U.sun.value.copy(ctx.sunDir);
   const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
   const plan = planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
+  if (!stage) for (const [j, r] of (sheets.rows || []).entries()) for (let k = 0, n = r.length; k < n; k += 2) { const d = bedShift(sheets.x + (r[k] + r[k + 1]) / 2 * sheets.c, sheets.y + (j + 0.5) * sheets.c) / sheets.c; if (d) r.push(Math.floor(r[k] + d), Math.ceil(r[k + 1] + d)); } // where the walk has pushed them aside
+  if (!stage) ctx.beds = { sheets, rings: [...plan.beds.map((b) => b.o), ...FRONT_BEDS], spots: quad.map(([, x, y, , k]) => [x, y, 0.5 * k]) }; // for the crowd, which keeps out of them (crowd/planted.js)
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
   if (!stage) { const old = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m)) return; const key = m.userData.key || ''; if ((o.isInstancedMesh && (/\|leafS/.test(key) || /shrub/.test(key))) || (o.isMesh && !o.isInstancedMesh && m.color && m.color.getHex() === 0x6b5140)) old.push(o); }); for (const o of old) { o.removeFromParent(); } data.beds = plan.beds.map((b) => b.o); }
 
