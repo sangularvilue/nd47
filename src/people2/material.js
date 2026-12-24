@@ -14,9 +14,9 @@ const VERT = `
     varying vec3 vLift;
   #endif
   mat4 pBone(float b) { ivec2 p = ivec2(int(b + 0.5) * 3, int(iA.x + 0.5)), q = ivec2(p.x, int(iA.y + 0.5)); vec4 x = mix(texelFetch(tAnim, p, 0), texelFetch(tAnim, q, 0), iA.z), y = mix(texelFetch(tAnim, p + ivec2(1, 0), 0), texelFetch(tAnim, q + ivec2(1, 0), 0), iA.z), z = mix(texelFetch(tAnim, p + ivec2(2, 0), 0), texelFetch(tAnim, q + ivec2(2, 0), 0), iA.z); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
-  mat4 pM; vec3 pP, pN;
+  mat4 pM; vec3 pP, pN; float pBack; // pBack: metres this point is drawn deeper, along the line of sight
   void pSkin() { pM = pBone(aJ.x) * aW.x + pBone(aJ.y) * aW.y + pBone(aJ.z) * aW.z + pBone(aJ.w) * aW.w; pP = pN = vec3(0.0); vAO = 0.0;
-    for (int k = 0; k < 4; k++) { float w = iW[k]; if (w < 0.004) continue; int i = gl_VertexID * 4 + k; ivec2 t = ivec2(i & 2047, i >> 11); vec4 d = vec4(texelFetch(tDrape, t, 0)); pP += w * d.xyz / 12000.0; vAO += w * d.w / 32767.0; pN += w * vec3(texelFetch(tDrapeN, t, 0).xyz) / 127.0; } }`;
+    for (int k = 0; k < 4; k++) { float w = iW[k]; if (w < 0.004) continue; int i = gl_VertexID * 4 + k; ivec2 t = ivec2(i & 2047, i >> 11); vec4 d = vec4(texelFetch(tDrape, t, 0)); pP += w * d.xyz / 12000.0; vAO += w * d.w / 32767.0; vec4 e = vec4(texelFetch(tDrapeN, t, 0)); pN += w * e.xyz / 127.0; pBack = e.w * 0.001; } }`;
 
 const FRAG = `
   uniform sampler2D tSkin, tSkinN, tHair, tPal; uniform highp sampler2DArray tFab; uniform sampler2D tDet; uniform float uDetS; uniform vec4 uCap; flat varying vec4 vPose; uniform vec4 uEye; uniform vec3 uIris, uTone; uniform float uDet;
@@ -125,6 +125,7 @@ export function personMaterial(u, W = null, crowd = false) {
     v = rep(v, '#include <begin_vertex>', `vec3 transformed = (pM * vec4(pP, 1.0)).xyz; vK = vec4(aK.xy, aK.zw / 255.0); vU = aK.x > 3.5 && aK.x < 4.5 ? uv * 4.0 : uv; vRest = position; ${crowd ? 'vRow = iW.y; vSeed = iB.w * 97.0; vTone = iB.w; vPose = pW;' : 'vRow = iB.x; vSeed = iB.y; vTone = iB.z; vPose = iW;'} ${W ? W.main : ''}
       { mat3 B = mat3(pM), I = mat3(instanceMatrix); vec3 w = (instanceMatrix * vec4(transformed, 1.0)).xyz; vEyeV = transpose(B) * (transpose(I) * (cameraPosition - w)); }`);
     v = rep(v, '#include <project_vertex>', `#include <project_vertex>
+    if (pBack > 0.0) { mvPosition.xyz *= 1.0 + pBack / length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition; }
       #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
         vLift = (directionalShadowMatrix[0] * vec4((instanceMatrix * vec4(transformed, 1.0)).xyz + uSunW * 0.03 + normalize(mat3(instanceMatrix) * objectNormal) * 0.008, 1.0)).xyz;
       #endif`);

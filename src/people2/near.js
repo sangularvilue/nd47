@@ -47,7 +47,7 @@ const mover = (F) => { const E = F.map((m) => m.elements), m = new Float64Array(
 // our bone numbers -> those of the campus skeleton
 function renumber(g, names) { const to = names.map((b) => Math.max(0, SRC.indexOf(b === 'Root' ? 'pelvis' : b.replace('_03_', '_02_')))); g.setAttribute('aJ', new THREE.BufferAttribute(g.attributes.aJ.array.map((j) => to[j]), 4)); }
 // where in its stride a clip is: the row at which the left thigh is farthest forward, as a share of the stride
-const swing = (a, w, row, rows, b, up) => { let c = 0, s = 0; for (let i = 0; i < rows; i++) { const o = (row + i) * w + b * 12, v = up ? a[o + 9] : a[o + 10]; const t = (i / rows) * Math.PI * 2; c += v * Math.cos(t); s += v * Math.sin(t); } return Math.atan2(s, c) / (Math.PI * 2); };
+const swing = (a, at, row, rows, b, up) => { let c = 0, s = 0; for (let i = 0; i < rows; i++) { const o = at(row + i, b), v = up ? a[o + 9] : a[o + 10]; const t = (i / rows) * Math.PI * 2; c += v * Math.cos(t); s += v * Math.sin(t); } return Math.atan2(s, c) / (Math.PI * 2); };
 
 const RIG = {}; // joints of the plain builds
 async function rigOf(sex) { return (RIG[sex] ||= (async () => { let b = await (await fetch(new URL(`../../assets/people2/${sex}_rig.json`, import.meta.url))).json(); return b; })()); }
@@ -78,6 +78,6 @@ export async function makeNear(kit, sunDir, { tile = 512 } = {}) {
     const D = palette.image.data, at = r * 64, o = P.wearing, t = (i) => [0, 1, 2].map((c) => (W0.data[(P.look * 8 + i) * 4 + c] / 255) ** 2), look = P.face ? kit.gen?.look(P.face) : null, skin = look?.skin ? look.skin.toArray?.() ?? look.skin : P.av.face.uSkin.value.toArray(), hair = look?.hair || F[P.av.name].hair; paint(o, D, at);
     const k = (o.outer ? 3 : 2) * 4; const wash = (c, f) => { const g = c[0] * 0.21 + c[1] * 0.72 + c[2] * 0.07; return c.map((v) => (v + (g - v) * 0.26) * f); }; D.set(wash(t(0), 0.84), at + k); D.set(wash(t(1), 0.9), at + k + 32); D.set(wash(t(2), 0.9), at + 4); D.set([hair[0], hair[1], hair[2], 0], at); const hd = W[o.sex].hand; D.set([skin[0] / hd[0], skin[1] / hd[1], skin[2] / hd[2], skin[1]], at + 32); palette.needsUpdate = true; return r;
   }
-  function drape(P) { const C = P.clip, A = P.av; if (!C.speed) return -1; let v = ph.get(C); if (v === undefined) { const w = W[A.sex === 'f' ? 'woman' : 'man'], an = w.anim[w.sex], s = C.strides || 1, own = swing(an.tex.image.data, an.tex.image.width * 4, 1, an.rows - 1, w.H.names.indexOf('thigh_l'), true), n = Math.round(C.frames / s); v = ((own - swing(A.anim.tex.image.data, A.anim.tex.image.width * 4, C.row, n, SRC.indexOf('thigh_l'), false)) % 1 + 1) % 1 + s * 2; ph.set(C, v); } return v; } // share of the stride + 2 x strides in the clip
+  function drape(P) { const C = P.clip, A = P.av; if (!C.speed) return -1; let v = ph.get(C); if (v === undefined) { const w = W[A.sex === 'f' ? 'woman' : 'man'], an = w.anim[w.sex], s = C.strides || 1, own = swing(an.tex.image.data, (r, b) => r * an.tex.image.width * 4 + b * 12, 1, an.rows - 1, w.H.names.indexOf('thigh_l'), true), n = Math.round(C.frames / s); v = ((own - swing(A.anim.tex.image.data, A.anim.at, C.row, n, SRC.indexOf('thigh_l'), false)) % 1 + 1) % 1 + s * 2; ph.set(C, v); } return v; } // share of the stride + 2 x strides in the clip
   return { keyOf, make, rowOf, drape, cache, W };
 }
