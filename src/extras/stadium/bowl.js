@@ -58,7 +58,7 @@ export function runs(gaps) {
 }
 export const steps = (a, b, n) => { const out = [a], d = TAU / n; for (let k = Math.ceil(a / d + 1e-6); k * d < b - 1e-6; k++) out.push(k * d); out.push(b); return out; };
 
-export function buildStands(B, { seg = 240, rails = true } = {}) {
+export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { // open: arcs [centre, half width] where wall.js builds the outside
   const { P, r, rows, vom, tunnel } = B, SEC = 8, conc = Array.from({ length: SEC }, () => new Mesh3()), bench = Array.from({ length: SEC }, () => new Mesh3()), metal = new Mesh3(), brick = new Mesh3(), stone = new Mesh3(), dark = new Mesh3(), seats = [];
   const sec = (t) => Math.floor(wrap(t) / TAU * SEC) % SEC, inw = (t) => [-Math.cos(t), 0, Math.sin(t)], up = [0, 1, 0], out = (t) => [Math.cos(t), 0, -Math.sin(t)];
   // aisles of the lower tier: one from the front walk up to each vomitory, and one beside it that runs the whole way to the cross aisle
@@ -99,8 +99,8 @@ export function buildStands(B, { seg = 240, rails = true } = {}) {
   ring(conc, w0, K(WALK), w1, K(WALK), up, 1, 0.75); ring(conc, w1, K(WALK), w1, K(rows.find((q) => q.tier).h + 0.75), 0, 0.7, 0.95, upGap); ring(conc, w1, K(rows.find((q) => q.tier).h + 0.75), (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h + 0.75), up, 1, 1, upGap); ring(conc, (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h), (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h + 0.75), 1, 0.6, 0.8, upGap);
   if (rails) for (let i = 0; i < seg; i++) { const t0 = i * TAU / seg, t1 = (i + 1) * TAU / seg, p = P(t0, w0(t0) + 0.08, WALK), q = P(t1, w0(t1) + 0.08, WALK), mid = (t0 + t1) / 2; if (lowA.some((a) => !cap.has(a) && Math.abs(wrap(a - mid + Math.PI) - Math.PI) * 90 < 2.2)) continue; metal.beam(p, [p[0], p[1] + 1.05, p[2]], 0.045); metal.beam(q, [q[0], q[1] + 1.05, q[2]], 0.045); for (const y of [1.05, 0.72, 0.4]) metal.beam([p[0], p[1] + y, p[2]], [q[0], q[1] + y, q[2]], 0.035); }
   const e0 = (t) => r(t, 21.6), e1 = (t) => B.rim(t)[0], eh = (t) => B.rim(t)[1];
-  ring(conc, e0, K(TOP), e1, K(TOP), up, 1, 0.7); ring(brick, e1, K(TOP), e1, eh, 0, 0.7, 1); ring(brick, (t) => e1(t) + 0.5, K(WALK - 2.2), (t) => e1(t) + 0.5, eh, 1, 0.8, 1);
-  ring(stone, (t) => e1(t) - 0.08, eh, (t) => e1(t) + 0.58, eh, up, 1, 1); ring(stone, (t) => e1(t) - 0.08, (t) => eh(t) - 0.28, (t) => e1(t) - 0.08, eh, 0, 0.85, 1); ring(stone, (t) => e1(t) + 0.58, (t) => eh(t) - 0.28, (t) => e1(t) + 0.58, eh, 1, 0.85, 1);
+  ring(conc, e0, K(TOP), e1, K(TOP), up, 1, 0.7); ring(brick, e1, K(TOP), e1, eh, 0, 0.7, 1); ring(brick, (t) => e1(t) + 0.5, K(8.2), (t) => e1(t) + 0.5, eh, 1, 0.8, 1, open);
+  ring(stone, (t) => e1(t) - 0.08, eh, (t) => e1(t) + 0.58, eh, up, 1, 1, open); ring(stone, (t) => e1(t) - 0.08, (t) => eh(t) - 0.28, (t) => e1(t) - 0.08, eh, 0, 0.85, 1); ring(stone, (t) => e1(t) + 0.58, (t) => eh(t) - 0.28, (t) => e1(t) + 0.58, eh, 1, 0.85, 1, open);
   // ---- vomitories: floor, cheek walls that follow the rake, the lit throat and the guard rail over it
   for (const v of vom) {
     const y = v.F, rs = rows.filter((R) => R.h > y - 0.12 && R.h < y + v.H), rIn = v.l === 2 ? r(v.t, 14.5) - 0.1 : r(v.t, rs[0].h), last = rs[rs.length - 1], rOut = r(v.t, last.h1), aw = (q) => v.w / q, C = conc[sec(v.t)], end = rOut + (v.l ? 2.2 : 0); v.in = rIn; v.out = rOut; // the lowest ring runs through to the concourse (hall.js); the others end at closed doors

@@ -147,7 +147,7 @@ export function buildLibrary(data, lib, scene, T) {
     ceilR: ceilingTex(true), ceilM: ceilingTex(false), winR: windowWallTex(true), winM: windowWallTex(false),
   };
   // self-lit fill stands in for bounce light (no interior GI in the browser)
-  const M = (o, fill) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, envMapIntensity: 0.25, ...o }); m.emissive = new THREE.Color(o.color ?? 0xffffff).multiplyScalar(fill); if (o.map) m.emissiveMap = o.map; return m; };
+  const M = (o, fill) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, envMapIntensity: 0.25, ...o }); m.userData.indoor = true; m.emissive = new THREE.Color(o.color ?? 0xffffff).multiplyScalar(fill); if (o.map) m.emissiveMap = o.map; return m; };
   const STYLE = {
     modern: {
       wall: M({ color: 0xeeece6, roughness: 0.9 }, 0.16), floor: M({ map: TEX.terrazzo, roughness: 0.42, color: 0xf2eee6 }, 0.12), ceil: M({ map: TEX.ceilM }, 0.3),

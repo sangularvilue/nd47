@@ -10,7 +10,7 @@ import { fieldstone } from './streetscape/rock.js';
 
 const both = (f, ...a) => ({ lods: [f(0, ...a), f(1, ...a)] });
 const TYPES = () => ({
-  lamp: { lods: [M.lamp(0), M.lamp(2), M.lamp(1)], near: 27, mid: 95, cull: 540 }, benchTimber: { ...both(M.benchTimber), alt: [M.benchTimber(0, 1), M.benchTimber(0, 2)], near: 23, cull: 240 }, benchIron: { ...both(M.benchIron), alt: [M.benchIron(0, 1), M.benchIron(0, 2)], near: 23, cull: 240 },
+  lamp: { lods: [M.lamp(0), M.lamp(2), M.lamp(1)], near: 27, mid: 95, cull: 540 }, benchTimber: { ...both(M.benchTimber), alt: [M.benchTimber(0, 1), M.benchTimber(0, 2)], near: 23, cull: 240 }, benchIron: { lods: [M.benchIron(0), M.benchIron(1), M.benchIron(2)], alt: [M.benchIron(0, 1), M.benchIron(0, 2)], near: 14, mid: 48, cull: 240 }, benchPad: { ...both(M.benchPad), alt: [M.benchPad(0, 1), M.benchPad(0, 2)], near: 20, cull: 240 },
   bin: { ...both(M.bin, false), alt: [M.bin(0, false, 1), M.bin(0, false, 2)], near: 17, cull: 220 }, recycle: { ...both(M.bin, true), near: 24, cull: 220 }, hydrant: { ...both(M.hydrant), near: 26, cull: 200 }, callPost: { ...both(M.callPost), near: 35, cull: 420 },
   hallSign: { ...both(M.hallSign), near: 35, cull: 320 }, panelSign: { ...both(M.panelSign), near: 35, cull: 320 }, wayPanel: { ...both(M.wayPanel), near: 35, cull: 320 }, streetPole: { ...both(M.pole(2.85)), near: 35, cull: 300 }, signPole: { ...both(M.pole(2.55, true)), near: 30, cull: 260 },
   blade: { ...both(M.blade), near: 35, cull: 300 }, clamp: { ...both(M.bladeClamp), near: 25, cull: 60 }, oct: { ...both(M.octPlate), near: 40, cull: 300 }, plateP: { ...both(M.plate(0.46, 0.62)), near: 30, cull: 260 }, plateW: { ...both(M.plate(1.16, 0.36, 0.006, '#d8d7d2')), near: 30, cull: 260 },
@@ -53,16 +53,18 @@ export async function build(ctx) {
   const { data, scene, TER, quality, lite } = ctx, K = lite ? 0.45 : quality === 'ultra' ? 1 : quality === 'high' ? 0.7 : 0.45, newGround = ctx.stage || !!ctx.world?.maps; // the earlier ground lays paths and roads a few centimetres above grade
   const site = new Site(data), pl = plan(data, site, { density: lite ? 0.5 : 1, lift: newGround ? { road: 0, path: 0 } : { road: 0.07, path: 0.055 } }), T = TYPES(), P = new Print(lite), items = [], q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   // years of frost and shoulders: whatever stands on a post has settled a little out of true, the same way for everything at that spot
-  const LEAN = { lamp: 0.007, banner: 0.007, bin: 0.018, recycle: 0.018, hallSign: 0.016, panelSign: 0.007, hydrant: 0.02, bollard: 0.018, benchTimber: 0.006, benchIron: 0.006, stop: 0.022, parkSign: 0.028, streetPole: 0.012, hoop: 0.008, wayPanel: 0.005 }, h2 = (x, y, k) => { const v = Math.sin(Math.round(x * 20) * 12.9898 + Math.round(y * 20) * 78.233 + k * 37.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, tilt = new THREE.Quaternion(), eul = new THREE.Euler();
+  const LEAN = { lamp: 0.007, banner: 0.007, bin: 0.018, recycle: 0.018, hallSign: 0.016, panelSign: 0.007, hydrant: 0.02, bollard: 0.018, benchTimber: 0.006, stop: 0.022, parkSign: 0.028, streetPole: 0.012, hoop: 0.008, wayPanel: 0.005 }, h2 = (x, y, k) => { const v = Math.sin(Math.round(x * 20) * 12.9898 + Math.round(y * 20) * 78.233 + k * 37.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, tilt = new THREE.Quaternion(), eul = new THREE.Euler();
   const frame = (x, y, h, a, s = 1, k = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, TER.h(x, y) + h, -y), new THREE.Quaternion().setFromAxisAngle(up, a).premultiply(tilt.setFromEuler(eul.set(k * h2(x, y, 1), 0, k * h2(x, y, 2)))), new THREE.Vector3(s, s, s)), sub = (F, t, x, y, z, a, o) => { const m = F.clone().multiply(new THREE.Matrix4().makeRotationY(a)); m.setPosition(v.set(x, y, z).applyMatrix4(F)); const e = m.elements; const it = { t, x: e[12], y: -e[14], m, ...o }; items.push(it); lettering(P, it, m); return it; };
   if (ctx.stage) lineup(pl.items);
+  for (const it of pl.items) if (it.t === 'benchIron') settle(it, ctx.stage ? null : ctx.world?.maps, TER);
+  if (!ctx.stage && ctx.world?.maps) { for (const it of pl.items) if (it.pad) ctx.world.maps.poly(2, it.pad, []); ctx.world.maps.texA.needsUpdate = true; } // no turf through the slabs
   for (const it of pl.items) {
-    const k = LEAN[it.t] || 0, F = frame(it.x, it.y, it.z || 0, it.a, it.s, k); if (k) it.m = F;
+    const k = LEAN[it.t] || 0, F = it.m || frame(it.x, it.y, it.z || 0, it.a, it.s, k); if (k) it.m = F;
     if (it.t === 'streetPole') { items.push(it); it.blades.forEach(([name, d], n) => sub(frame(it.x, it.y, 0, 0, 1, k), 'blade', 0, 3.14 - n * 0.215, 0, Math.atan2(d[1], d[0]), { name })); sub(F, 'clamp', 0, 2.77, 0, 0); continue; }
     if (it.t === 'stop') { sub(F, 'signPole', 0, 0, 0, 0); sub(F, 'oct', 0, 2.2, 0.027, 0); continue; }
     if (it.t === 'parkSign') { sub(F, 'signPole', 0, -0.25, 0, 0); sub(F, 'plateP', 0, 1.95, 0.026, 0, { kind: it.kind }); continue; }
     if (it.lean) { it.m = F.clone().multiply(new THREE.Matrix4().makeRotationX(it.lean)); }
-    items.push(it); lettering(P, it, F); if (it.note) sub(F, 'plateW', 0, 0.68, -0.024, Math.PI, { name: it.note }), sub(F, 'plateW', 0, 0.68, 0.024, 0, { name: it.note });
+    items.push(it); lettering(P, it, F); if (it.t === 'benchIron') items.push({ t: 'benchPad', x: it.x, y: it.y, m: it.m }); if (it.note) sub(F, 'plateW', 0, 0.68, -0.024, Math.PI, { name: it.note }), sub(F, 'plateW', 0, 0.68, 0.024, 0, { name: it.note });
   }
   for (const run of pl.rails) { const pts = [[run[0][0], run[0][1]], ...along(run, 1.35, 1.35), run[run.length - 1]].map((p) => new THREE.Vector3(p[0], TER.h(p[0], p[1]) + 0.92, -p[1])); pts.forEach((p, i) => { items.push({ t: 'railPost', x: p.x, y: -p.z, a: 0 }); if (!i) return; const o = pts[i - 1], d = p.clone().sub(o), L = d.length(); if (L < 0.05) return; items.push({ t: 'railBar', x: p.x, y: -p.z, m: new THREE.Matrix4().compose(o.clone().add(p).multiplyScalar(0.5), q.setFromUnitVectors(v.set(1, 0, 0), d.divideScalar(L)).clone(), new THREE.Vector3(L, 1, 1)) }); }); }
 
@@ -71,7 +73,22 @@ export async function build(ctx) {
   // things a walker bumps into
   const R = { lamp: 0.26, bin: 0.35, recycle: 0.35, hydrant: 0.2, callPost: 0.2, bollard: 0.12, streetPole: 0.08, signPole: 0.08 }, B = { benchTimber: [0.92, 0.32], benchIron: [0.92, 0.34], hallSign: [0.76, 0.1], panelSign: [0.84, 0.08], wayPanel: [0.58, 0.08], transformer: [0.9, 0.82], barrier: [1.14, 0.08], table: [0.92, 0.38] };
   for (const it of items) { const r = R[it.t], b = B[it.t]; if (r) ctx.colliders.push({ o: [[r, 0], [0, r], [-r, 0], [0, -r]].map(([x, y]) => [it.x + x, it.y + y]) }); else if (b) { const c = Math.cos(it.a), s = Math.sin(it.a); ctx.colliders.push({ o: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [it.x + c * b[0] * i + s * b[1] * j, it.y + s * b[0] * i - c * b[1] * j]) }); } }
+  if (!ctx.stage && ctx.engine) for (const it of items) if (it.t === 'benchIron') { const h = it.a, f = [Math.sin(h), -Math.cos(h)]; ctx.engine.addUse({ x: it.x + f[0] * 0.6, y: it.y + f[1] * 0.6, r: 1.1, label: 'Sit', when: (p) => (p.x - it.x) * f[0] + (p.y - it.y) * f[1] > 0.1, act: (p) => ctx.engine.sit(it.x - f[0] * 0.02, it.y - f[1] * 0.02, h, p) }); }
   return { street, print: P, stats: { ...pl.count, items: items.length, trisPerSet: street.tris, replaced: gone }, items, update(dt, cam) { street.update(cam.x, -cam.z); P.update(cam.x, -cam.z, 220 * K); } };
+}
+
+// A bench of the quad's kind goes where its pad meets the walk: turned to run along the paving's edge there, lying with the ground, and somewhere to sit
+function settle(it, maps, TER) {
+  if (maps) {
+    const f = [Math.sin(it.a), -Math.cos(it.a)], r = [Math.cos(it.a), Math.sin(it.a)], on = (u, v) => { const d = maps.at(it.x + r[0] * u + f[0] * v, it.y + r[1] * u + f[1] * v); return Math.min(d[0], d[2]); };
+    const e = [-0.9, 0, 0.9].map((u) => { for (let v = 0, b = on(u, 0); v < 2.6; v += 0.05) { const c = on(u, v + 0.05); if (b > 0 && c <= 0) return v + 0.05 * b / (b - c); b = c; } return null; });
+    if (!e.includes(null)) { const t = Math.atan2(e[2] - e[0], 1.8), a = Math.abs(t) < 0.35 ? t : 0, gap = (a ? (e[0] + e[2]) / 2 : e[1]) - M.PAD.front - 0.012, m = Math.max(0, Math.min(0.06, gap + M.PAD.front - e[1])) * 0.5; it.x += f[0] * (gap - m); it.y += f[1] * (gap - m); it.a -= a; } // turned: the slab's edge now lies along the walk's
+  }
+  const c = Math.cos(it.a), s = Math.sin(it.a), at = (u, v) => [it.x + c * u + s * v, it.y + s * u - c * v], h = (u, v) => TER.h(...at(u, v)), { w, back, front, top } = M.PAD, H = w / 2, lim = (v) => Math.max(-0.07, Math.min(0.07, v));
+  const du = lim((h(H, front) + h(H, back) - h(-H, front) - h(-H, back)) / (2 * w)), dv = lim((h(-H, front) + h(H, front) - h(-H, back) - h(H, back)) / (2 * (front - back))), y0 = (h(-H, front) + h(H, front)) / 2 + top - dv * front; // the front edge keeps the walk's level
+  const X = new THREE.Vector3(c, du, -s).normalize(), Z = new THREE.Vector3(s, dv, c), Y = new THREE.Vector3().crossVectors(Z, X).normalize(); Z.crossVectors(X, Y);
+  it.m = new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(it.x, y0, -it.y); it.pad = [at(-H, back), at(H, back)];
+  for (let k = 6; k >= 0; k--) { const u = (k / 3 - 1) * H; let v = front + 0.01; if (maps) for (let q = front - 0.3; q < front + 0.3; q += 0.02) { const d = maps.at(...at(u, q)); if (Math.min(d[0], d[2]) <= 0) { v = q; break; } } it.pad.push(at(u, v)); } // turf stays off as far as the walk itself
 }
 
 // Test stage only: one of each, shoulder to shoulder, at plan (25, -300)

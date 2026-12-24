@@ -2,7 +2,7 @@
 // organ gallery, high altar with its tabernacle tower, pews, lamps and candles. Everything is generated; nothing here is loaded.
 import * as THREE from 'three';
 import { K, M, Mesher, V, T, box, sweep, lathe, prism, arch, prof, cell, rib, ribLine, halfRib, Wall, outline, halfAt, raw, rolls, stack } from './kit.js';
-import { P, FLOOR as F, NAVE, WIN, CHOIR, PEWS, chapelRing, ladyEnd, DOOR, RUNNER } from './plan.js';
+import { P, FLOOR as F, NAVE, WIN, AISLE_WINDOWS, CHOIR, PEWS, chapelRing, ladyEnd, DOOR, RUNNER } from './plan.js';
 import { robedFigure } from '../../figures.js';
 
 const CAP = (r, h) => [[r, 0], [r * 1.25, h * 0.04], [r * 1.25, h * 0.1], [r, h * 0.14], [r * 1.05, h * 0.35], [r * 1.3, h * 0.65], [r * 1.75, h * 0.84], [r * 1.8, h * 0.86], [r * 2, h * 0.9], [r * 2, h], [0, h]];
@@ -195,7 +195,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
       b.add(frameUV(wi.panel(P.arcS, TOP, { notch, holes: cl }), wi, L / 2, 0, 1, 1), { ...M.frieze, c: [L / 20, 0, 0] }); b.add(wi.sweepArch(L / 2, 1.32, 14.0, 2.1, [[-0.02, -0.07], [0.05, -0.06], [0.08, 0], [0.05, 0.06], [-0.02, 0.07]], 0, 12.66, 8), M.gold); for (const y of [11.98, 12.62]) b.add(box(0.12, 0.07, L), M.shaft, T(U - s * 0.03, y, vc)); b.add(wo.panel(P.arcS, P.arcS + P.ailH + 0.1, { notch }), M.wall); arcade(wi, L / 2, hw, P.arcS, P.arcH);
       // aisle wall and window
       const wa = s > 0 ? W([P.aisle, v0], [P.aisle, v1]) : W([-P.aisle, v1], [-P.aisle, v0]), sw = s > 0 ? WIN[i] - v0 : v1 - WIN[i];
-      const h = twoLight(wa, sw, 2.95, 9.85, 2.15, 0.98, s < 0); wall(wa, P.arcS + P.ailH + 0.1, { holes: [h] }, M.wall);
+      const lit = i < AISLE_WINDOWS; wall(wa, P.arcS + P.ailH + 0.1, { holes: lit ? [twoLight(wa, sw, 2.95, 9.85, 2.15, 0.98, s < 0)] : [] }, M.wall); if (!lit) sid[s > 0 ? 1 : 0]++; // the figures of the windows beyond stay as they are
       bay(s * (P.wo + P.aisle) / 2, vc, (P.aisle - P.wo) / 2, L / 2, P.arcS, P.ailH, M.sky, 0.75);
       await tick();
     }
@@ -240,7 +240,8 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
       wall(w, 12.7, { notch, holes: [h1, h2] }, M.wall); for (const v of P.chapV) { arcade(w, at(v), P.chap.w, P.chap.S, 3.1, F, 0.7); for (const x of [-1, 1]) shaft(b, s * (P.aisle + 0.16), v + x * (P.chap.w - 0.1), 0.1, F, P.chap.S + 0.02, { ch: 0.4, lite }); }
       const e = s > 0 ? W([P.wo - 0.1, P.amb], [P.aisle, P.amb]) : W([-P.aisle, P.amb], [-P.wo + 0.1, P.amb]);
       if (s > 0) { const h3 = oneLight(e, e.L / 2, 3.9, 8.2, 1.5, 0.62, [['a5', 2.2], ['a0', 2.1]], false); wall(e, 12.7, { holes: [h3] }, M.chapel); sideAltar(cu, P.amb + 0.1, 0, 2.2, 'mad', s); }
-      else { wall(e, 12.7, {}, M.chapel); const c = e.L / 2, sh = new THREE.ShapeGeometry(new THREE.Shape(outline(1.45, 3.7, 7.0, 2.3, 10).map(([x, y]) => new THREE.Vector2(x + c, y)))), r = atlas.vision; sh.applyMatrix4(e.m); frameUV(sh, e, c, 6.55, 3.0, 5.7); const u = sh.attributes.uv; for (let q = 0; q < u.count; q++) u.setXY(q, r[0] + (r[2] - r[0]) * u.getX(q), r[1] + (r[3] - r[1]) * u.getY(q)); sh.translate(0, 0, 0.03); b.add(sh, { ...M.paint, r: 0.85 }); b.add(e.sweepArch(c, 1.45, 7.0, 2.3, [[-0.05, -0.09], [0.06, -0.09], [0.09, -0.03], [0.04, 0.02], [-0.04, 0.02]], 0.02, 3.7, 10), M.darkv); b.add(box(3.1, 0.12, 0.16), M.shaft, T(cu, 3.62, P.amb + 0.06)); for (let q = 0; q < 6; q++) b.add(e.sweepArch(c + (q - 2.5) * 0.5, 0.2, 3.05, 0.28, [[-0.02, -0.025], [0, 0.025], [0.025, -0.025]], 0.01, 2.2, 5), M.shaft); }}
+      else { wall(e, 12.7, {}, M.chapel); const c = e.L / 2, sh = new THREE.ShapeGeometry(new THREE.Shape(outline(1.45, 3.7, 7.0, 2.3, 10).map(([x, y]) => new THREE.Vector2(x + c, y)))), r = atlas.vision; sh.applyMatrix4(e.m); frameUV(sh, e, c, 6.55, 3.0, 5.7); const u = sh.attributes.uv; for (let q = 0; q < u.count; q++) u.setXY(q, r[0] + (r[2] - r[0]) * u.getX(q), r[1] + (r[3] - r[1]) * u.getY(q)); sh.translate(0, 0, 0.03); b.add(sh, { ...M.paint, r: 0.85 }, null, 1 / 255); // on the second sheet
+        b.add(e.sweepArch(c, 1.45, 7.0, 2.3, [[-0.05, -0.09], [0.06, -0.09], [0.09, -0.03], [0.04, 0.02], [-0.04, 0.02]], 0.02, 3.7, 10), M.darkv); b.add(box(3.1, 0.12, 0.16), M.shaft, T(cu, 3.62, P.amb + 0.06)); for (let q = 0; q < 6; q++) b.add(e.sweepArch(c + (q - 2.5) * 0.5, 0.2, 3.05, 0.28, [[-0.02, -0.025], [0, 0.025], [0.025, -0.025]], 0.01, 2.2, 5), M.shaft); }}
     for (const [ci, vc] of P.chapV.entries()) {
       await tick();
       const r = chapelRing(s, vc), C = [s * 11.9, vc], cw = s > 0 ? [5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5], q = cw.map((i) => r[i]); // north to south on the east side: walls face the chapel
@@ -325,8 +326,9 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
     wall(W([-q.w, q.v0], [q.w, q.v0]), 9.5, { notch: [{ s: q.w, w: 3.2, S: 4.4, H: 1.3 }] }); // and the wall of the doors: a wide pointed frame of dark wood
     const dw = W([q.w, q.v1], [-q.w, q.v1]); wall(dw, 9.5, { notch: [{ s: q.w, w: DOOR.hw * 2 + 0.06, S: DOOR.spring, H: DOOR.rise + 0.05 }] });
     b.add(dw.sweepArch(q.w, DOOR.hw, DOOR.spring, DOOR.rise, [[-0.12, 0], [0.1, 0], [0.1, -0.05], [0.14, -0.07], [0.17, -0.12], [0.13, -0.15], [0.19, -0.17], [0.22, -0.22], [0.17, -0.26], [0.2, -0.29], [0.18, -0.34], [0.1, -0.37], [0.0, -0.38]], 0, F, 14), { ...M.darkv, c: [0.055, 0.026, 0.016] }); b.add(box(3.0, 0.05, 0.2), M.brass, T(0, F + 0.02, 47.72));
-    for (const u of sides) for (let i = 0; i < 2; i++) b.add(box(0.34, 0.05, 0.1), M.brass, T(u * 2.1, F + 0.003, 45 + i * 1.6)); // floor registers
-    for (const [u, z] of [[-1.55, 42.55], [1.55, 42.55]]) b.add(box(0.12, 5.2, 0.8), M.wall, T(u * 1.06, F + 2.6, z)); lamps.push([0, 7.0, 44.2, 1.3, 0.5]);
+    for (const u of sides) for (let i = 0; i < 2; i++) { const z = 45 + i * 1.6; b.add(box(0.36, 0.008, 0.14), M.iron, T(u * 2.1, F, z)); for (let k = 0; k < 9; k++) b.add(box(0.014, 0.004, 0.10), M.brass, T(u * 2.1 - 0.144 + k * 0.036, F + 0.004, z)); } // floor registers: grilles let into the slate
+    for (const [u, z] of [[-1.55, 42.55], [1.55, 42.55]]) b.add(box(0.12, 5.2, 0.6), M.wall, T(u * 1.06, F + 2.6, z)); // the depth of the arch, clear of the wall's face
+    lamps.push([0, 7.0, 44.2, 1.3, 0.5]);
     // the font, just inside
     b.add(octa(0.75, 0.14), M.white, T(-3.45, F, 40.4)); b.add(octa(0.5, 0.1), M.white, T(-3.45, F + 0.14, 40.4)); b.add(lathe([[0.26, 0.24], [0.2, 0.3], [0.12, 0.38], [0.12, 0.62], [0.24, 0.72], [0.38, 0.82], [0.4, 0.96], [0.35, 0.98], [0.32, 0.9], [0, 0.88]], 24), M.white, T(-3.45, F, 40.4)); b.add(lathe([[0.34, 0.97], [0.31, 1.03], [0.1, 1.12], [0.035, 1.19], [0.05, 1.23], [0, 1.28]], 20), M.brass, T(-3.45, F, 40.4));
   }
