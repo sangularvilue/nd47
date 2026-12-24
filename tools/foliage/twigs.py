@@ -97,6 +97,16 @@ def broad(k, leaves, seed, size, shoots, tips, along, sag):
         for j in range(along): m = 4 + int(9 * j / along); sd = 1 if j % 2 else -1; one(P[m], head(P, m) + sd * rng.uniform(.6, 1.25))
     t.draw(k, .8)
 
+def maple(k, leaves, seed, size, nodes, L, tip, side):
+    """few large leaves on long stalks in opposite pairs, each pair turned a quarter against the last, and three at the tip; between them stays air"""
+    global rng; rng = np.random.default_rng(seed); t = Twig(); main = path((0, 0, 0), rng.uniform(-.08, .08), L, rng.uniform(-.3, .3)); t.wood(main, .0055, .0025, .3)
+    def one(q, a, s, z=0.): t.leaf(leaves[rng.integers(len(leaves))], np.array(q) + (0, 0, z), rot(a, rng.normal(-.35, .38), rng.normal(0, .42)), s, rng.uniform(.1, .4), rng.uniform(.1, .6), rng.uniform(0, .6), rng.uniform(.86, 1.12), rng.uniform(-.12, .12))
+    for i in range(nodes):
+        m = 3 + int(9.5 * i / nodes); flat = i % 2 == side
+        for e in (-1, 1): one(main[m], head(main, m) + e * (rng.uniform(1.0, 1.45) if flat else rng.uniform(.35, .7)), size * rng.uniform(.85, 1.12) * (1.08 - .1 * i), .04 * e * (not flat))
+    for j in range(tip): one(main[-1], head(main, 14) + (j - (tip - 1) / 2) * .85 + rng.normal(0, .1), size * rng.uniform(.8, 1.05), .01 * j)
+    t.draw(k, .7)
+
 def locust(k, leaves, seed):
     """feathery compound leaves: pairs of small leaflets on a thin arching stalk"""
     global rng; rng = np.random.default_rng(seed); t = Twig(); main = path((0, 0, 0), rng.uniform(-.1, .1), .62, rng.uniform(-.3, .3)); t.wood(main, .0045, .002, .3)
@@ -148,12 +158,17 @@ def pine(k, seed, tufts, needle, per):
     t.draw(k, .45)
 
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True); want = {int(q) for q in sys.argv[3:]} or set(range(2, 14))
+    os.makedirs(OUT, exist_ok=True); want = {int(q) for q in sys.argv[3:]} or set(range(14))
     if want & {2, 3}:
         oak = cut('acg/030', '*Color.jpg', '*Opacity.jpg', '*NormalGL.jpg', 3, 4000, margin=.8, sat=.6); print('oak leaves', len(oak))
         if 2 in want: broad(2, oak, 3, .235, 8, 6, 8, .3)
         if 3 in want: broad(3, oak, 8, .225, 9, 6, 8, .4)
     A = ('*Color.jpg', '*Opacity.jpg', '*NormalGL.jpg'); get = lambda *sets, m=.6: [o for i, turn in sets for o in cut('acg/' + i, *A, turn, 4000, margin=m, sat=.55)]
+    if want & {0, 1, 16}:
+        acer = [o for i, turn in (('027', 0), ('010', 0)) for o in cut('acg/' + i, *A, turn, 4000, margin=.6, sat=.0)]; acer = [(d ** .6, m, n) for d, m, n in acer]; print('maple leaves', len(acer))
+        if 0 in want: maple(0, acer, 41, .42, 4, .56, 3, 0)
+        if 16 in want: rng = np.random.default_rng(4); t = Twig(); t.leaf(acer[1], np.zeros(3), rot(0, -.1, 0), .97, .1, .1, .2); t.draw(16, 0.)            # one alone, for leaves in the air and on the ground
+        if 1 in want: maple(1, acer, 47, .44, 3, .52, 2, 1)
     if 4 in want: broad(4, get(('014', 0), ('006', 1), ('008', 1)), 21, .155, 11, 3, 11, .3)                 # elm
     if 5 in want: broad(5, get(('024', 0), ('011', 0)), 22, .145, 12, 3, 11, .25)                            # beech, and other small oval leaves
     if 6 in want: broad(6, get(('023', 1), ('009', 0)), 23, .185, 9, 3, 9, .5)                               # linden
