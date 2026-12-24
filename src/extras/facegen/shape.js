@@ -48,6 +48,8 @@ export function bake(H, r, judge = false) {
   const S = half[0]; for (let j = 0; j < B.n; j++) { const f = 0.5 + 0.5 * Math.tanh(B.mean[j * 3] / 0.012); for (let a = 0; a < 3; a++) S[j * 3 + a] += (half[1][j * 3 + a] - S[j * 3 + a]) * f; }
   const d = new Float32Array(n * 3), mean = (l) => [0, 1, 2].map((a) => l.reduce((s, j) => s + S[j * 3 + a], 0) / Math.max(1, l.length)), eyes = H.je.map(mean), mouth = H.jm.map((j) => [0, 1, 2].map((a) => S[j * 3 + a]));
   for (let i = 0; i < n; i++) { const j = H.own[i]; if (j >= 0) for (let a = 0; a < 3; a++) d[i * 3 + a] = H.base[i * 3 + a] + S[j * 3 + a]; }
+  // under the brim of a cap the forehead must not come forward
+  for (let i = 0; i < n; i++) { const z = H.pos[i * 3 + 2] - B.eye[2]; if (H.own[i] < 0 || z < 0.016) continue; const x = H.pos[i * 3], y = H.pos[i * 3 + 1] - B.eye[1] - 0.075, l = Math.hypot(x, y) || 1, o = (d[i * 3] * x + d[i * 3 + 1] * y) / l, k = sm(0.014, 0.034, z), cap = 0.012 * (1 - k) - 0.0006 * k; d[i * 3 + 2] *= 1 - k; if (o > cap) { d[i * 3] -= x / l * (o - cap); d[i * 3 + 1] -= y / l * (o - cap); } }
   // eyelids stay on the eyeball: neither inside it nor standing off
   const F = [new Float32Array(H.groups * 3), new Float32Array(H.groups)], er = B.eye[3]; 
   for (const [i, s, was] of H.lid) if (H.own[i] >= 0) { const q = [0, 1, 2].map((a) => H.pos[i * 3 + a] + d[i * 3 + a] - ((a ? B.eye[a] : (s ? 1 : -1) * B.eye[0]) + eyes[s][a])), l = Math.hypot(...q), k = 1 - sm(er * 1.12, er * 1.4, was), lo = was * 0.995, hi = was * 1.05, t = l < lo ? lo : l > hi ? hi : l; for (let a = 0; a < 3; a++) d[i * 3 + a] += q[a] * (t / l - 1) * k; }
