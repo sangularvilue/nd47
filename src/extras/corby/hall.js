@@ -1,5 +1,5 @@
 // Corby Hall and its wing to the Basilica, one builder for three levels of detail (q 0 near, 1 middle, 2 far).
-import { F, B, E, PORCH, RING, WING, TERRACE, terraceTop, lead as early, BACK } from './plan.js';
+import { F, B, E, PORCH, RING, WING, TERRACE, terraceTop, PIECES, BACK, PAVED, MULCH } from './plan.js';
 import { Part, UNITS, SILL, STONE, TAUPE, PAVE, BROWN, DARK, IRON, GREY, YELLOW, LEAD, GOLD, BLUE } from './kit.js';
 import { lantern } from '../doors/kits.js';
 
@@ -164,8 +164,10 @@ export function* buildHall(q) {
   }
   function* site() { // retaining wall and rail of the terrace beside the tower
     for (let i = 0; i + 1 < TERRACE.length; i++) { const A = TERRACE[i], C = TERRACE[i + 1], l = at(A, C), z = terraceTop(A), y = terraceTop(C), o = { c: [0.44, 0.37, 0.27], arris: 1.05 };
-      stone.face([[-0.4, z, -0.3], [l + 0.4, y, -0.3], [l + 0.4, y - 0.02, -2.4], [-0.4, z - 0.02, -2.4]], { c: [0.36, 0.34, 0.30] }); const e = -early(i);
-      stone.face([[e, z - 0.04, -0.4], [l + 0.4, y - 0.04, -0.4], [l + 0.4, y - 0.06, -BACK], [e, z - 0.06, -BACK]], { c: [0.075, 0.055, 0.040] }); // bark mulch behind the paving
+      const { s0, s1, lead } = PIECES[i], P = (e, d, dy = 0) => [e ? l + s1 * d : s0 * d, (e ? y : z) + dy, -d], E0 = PAVED, soil = { c: [0.075, 0.055, 0.040] };
+      stone.face([P(0, 0.3), P(1, 0.3), P(1, E0), P(0, E0)], { c: [0.36, 0.34, 0.30] }); stone.face([P(0, E0, -MULCH), P(1, E0, -MULCH), P(1, BACK, -MULCH), P(0, BACK, -MULCH)], soil); // paving, and bark mulch behind it
+      if (lead) stone.face([[-lead, z - MULCH, -0.3], [0, z - MULCH, -0.3], [0, z - MULCH, -BACK], [-lead, z - MULCH, -BACK]], soil);
+      stone.face([P(1, E0), P(0, E0), [P(0, E0)[0], z - MULCH - 0.02, -E0], [P(1, E0)[0], y - MULCH - 0.02, -E0]].reverse(), STONE, [0, 0, -1]);
       const n = q === 2 ? 1 : Math.ceil(l / 1.6); for (let k = 0; k < n; k++) { const a = l * k / n, c = l * (k + 1) / n, ya = z + (y - z) * k / n, yc = z + (y - z) * (k + 1) / n; stone.quad([a, B - 1.6, 0], [c, B - 1.6, 0], [c, yc, 0], [a, ya, 0], { ...o, e: [0, 0, 0, 0] }); beam(stone, [a, ya], [c, yc], 0.14, -0.42, 0.05, STONE); stone.quad([c, B, -0.36], [a, B, -0.36], [a, ya, -0.36], [c, yc, -0.36], o); if (q < 2) { for (const h of [1.05, 0.22]) metal.tube([[a, ya + h, -0.18], [c, yc + h, -0.18]], h > 1 ? 0.022 : 0.012, IRON, q ? 4 : 6); metal.box(a - 0.02, a + 0.02, ya + 0.1, ya + 1.05, -0.2, -0.16, IRON, 0); if (fine) for (const x of line(Math.round((c - a) / 0.13), a, c)) { const yy = ya + (yc - ya) * (x - a) / (c - a); metal.tube([[x, yy + 0.22, -0.18], [x, yy + 1.05, -0.18]], 0.007, IRON, 4); } } } }
     yield;
   }

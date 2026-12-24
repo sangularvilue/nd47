@@ -31,7 +31,10 @@ export const TERRACE = [[-33, 0.15], [-37.1, 0.0], [-40.6, -1.2], [-43.2, -3.2],
 const wallAt = (a) => { for (let i = 0; i + 1 < TERRACE.length; i++) { const [x, y] = TERRACE[i], [u, v] = TERRACE[i + 1]; if (a <= x && a > u) return y + (v - y) * (x - a) / (x - u); } return a > TERRACE[0][0] ? 1.2 : TERRACE[TERRACE.length - 1][1]; };
 // Plan distance to the terrace wall. The survey's grid has 2 m cells: the ground is let down this far behind the wall, or it would come out through its face;
 // the terrace itself is then part of the model (hall.js): paving 2.4 m wide, and a bed as far as BACK
-export const BACK = 4.8, lead = (i) => (i === 0 ? BACK : i === TERRACE.length - 2 ? BACK : 0.4); // each piece starts this much early: into the lawn at the tower, round the corner at the west end
+export const BACK = 4.8, PAVED = 2.4, MULCH = 0.10;
+// Pieces of the terrace, mitred at the bends: a point t along and d behind belongs to piece i where s0 d <= t <= l + s1 d. The first one runs on into the lawn at the tower.
+export const PIECES = TERRACE.slice(0, -1).map((A, i) => { const C = TERRACE[i + 1], l = Math.hypot(C[0] - A[0], C[1] - A[1]); return { A, C, i, l, u: [(C[0] - A[0]) / l, (C[1] - A[1]) / l], s0: 0, s1: 0, lead: i ? 0 : BACK }; });
+for (let i = 1; i < PIECES.length; i++) { const p = PIECES[i - 1], q = PIECES[i], turn = Math.atan2(p.u[0] * q.u[1] - p.u[1] * q.u[0], p.u[0] * q.u[0] + p.u[1] * q.u[1]), k = Math.tan(turn / 2); p.s1 = -k; q.s0 = k; }
 const toWall = (x, y) => { let m = 1e9; for (let i = 0; i + 1 < TERRACE.length; i++) { const [ax, ay] = TERRACE[i], ex = TERRACE[i + 1][0] - ax, ey = TERRACE[i + 1][1] - ay, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey))); m = Math.min(m, Math.hypot(x - ax - ex * t, y - ay - ey * t)); } return m; };
 const cut = (a, b) => a < -27.5 && (b > (a > -33 ? 0.7 : wallAt(a)) || (a < -30.4 && toWall(a, b) < 2.7));
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -73,7 +76,7 @@ export function prepareCorby(data) {
   data.barriers = data.barriers.filter((q) => !mine(q) && !wide(q));
 }
 export const ground = (x, y) => TER.h(...toSite(x, y)) - ZERO; // height of the lawn over the first floor
-// height of the terrace beside its wall, and of the paved strip behind the wall (2.4 m wide): null elsewhere
+// height of the terrace beside its wall, and of the paving and the bed behind the wall: null elsewhere
 const TOPS = [-0.11, -0.24, -1.08, -2.02, -2.28, -3.09]; // the graded lawn behind each corner of the wall
 export const terraceTop = (p) => TOPS[TERRACE.indexOf(p)];
-export function terraceAt(x, y) { for (let i = 0; i + 1 < TERRACE.length; i++) { const A = TERRACE[i], C = TERRACE[i + 1], l = Math.hypot(C[0] - A[0], C[1] - A[1]), u = [(C[0] - A[0]) / l, (C[1] - A[1]) / l], t = (x - A[0]) * u[0] + (y - A[1]) * u[1], d = -(x - A[0]) * u[1] + (y - A[1]) * u[0]; if (t >= -lead(i) && t <= l + 0.4 && d >= 0 && d < BACK) return terraceTop(A) + (terraceTop(C) - terraceTop(A)) * Math.max(0, Math.min(1, t / l)) - (d > 2.4 ? 0.04 : 0); } return null; }
+export function terraceAt(x, y) { for (const { A, C, l, u, s0, s1, lead } of PIECES) { const t = (x - A[0]) * u[0] + (y - A[1]) * u[1], d = -(x - A[0]) * u[1] + (y - A[1]) * u[0]; if (d < 0 || d >= BACK || t < s0 * d - lead - 0.01 || t > l + s1 * d + 0.01) continue; return terraceTop(A) + (terraceTop(C) - terraceTop(A)) * Math.max(0, (t - s0 * d) / (l + (s1 - s0) * d)) - (d > PAVED ? MULCH : 0); } return null; }
