@@ -7,7 +7,7 @@ from assemble import simplify,tri
 from scipy.ndimage import gaussian_filter as gf, distance_transform_edt as edt
 from PIL import Image
 OUT=os.environ['OUT'].rstrip('/')+'/'
-STYLES=['short01','short02','short04','afro01','elvs_braided_rows','elvs_short_side_do','toigo_blunt_bob','bob01','punkduck_alpha7_long','o4saken_curly01','punkduck_alpha7_curly','elvs_french_braid_variation','ponytail01','rehmanpolanski_hair_bun_brown','elvs_double_mh_braid']
+STYLES=['short01','short02','short04','afro01','elvs_braided_rows','elvs_short_side_do','toigo_blunt_bob','bob01','o4saken_long01','o4saken_curly01','elvs_inverted_curly_bob','elvs_french_braid_variation','ponytail01','rehmanpolanski_hair_bun_brown','elvs_double_mh_braid']
 MEN={0,1,2,3,4}; T=512
 def beard_tile(): # short tapering hairs, root at the top
     r=np.random.default_rng(4); a=np.zeros((T,T),np.float32); t=np.full((T,T),.5,np.float32); Y,X=np.mgrid[0:T,0:T]
