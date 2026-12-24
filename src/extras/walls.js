@@ -161,7 +161,7 @@ export const BRICK_GLSL = NOISE + `
         float near = 1.0 - smoothstep(0.40, 1.1, px); vec3 tint = uWlMean;
         if (px > 0.12) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
           float L = max(0.0, log2(px) + 1.2), s = exp2(floor(L)); vec2 q = m / vec2(0.30, 0.0903); float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
-          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35)) * (uWlV.x * 2.0 + 0.16); }
+          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35)) * (uWlV.x * 2.0 + 0.26); }
         if (near > 0.0) {
           float h = mH(id + 3.1), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
           vec3 c = h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb;
@@ -222,6 +222,11 @@ export const BRICK_GLSL = NOISE + `
           c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.65); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
         }
         c *= 1.0 + (b - 0.5) * (0.24 - 0.10 * uWlV.w); c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.77), smoothstep(0.54, 0.86, s) * area);
+        if (uWlV.w < 0.5) { // seen from across a quad: the masons' lifts, each from its own delivery of brick; slow drift over the front; rain that ran a long way down; stretches pointed anew
+          float ly = w.y / 1.42 + 0.30 * (mN(vec2(w.x * 0.31, 3.0)) - 0.5), lf = floor(ly), lx = w.x / 17.0 + 7.0 * mH(vec2(lf, 5.0)), lz = floor(lx), se = smoothstep(0.0, 0.06 + q * 0.7, min(fract(ly), 1.0 - fract(ly)) * 1.42);
+          c *= 1.0 + (mH(vec2(lf, lz)) - 0.5) * se * vec3(0.085, 0.100, 0.135); c *= 1.0 + (mN(w * vec2(0.115, 0.085) + 71.0) - 0.5) * vec3(0.15, 0.16, 0.19);
+          float ru = smoothstep(0.60, 0.80, mN(vec2(wx * 1.15, w.y * 0.055 + 13.0)) * 0.6 + mF(vec2(wx * 6.1, w.y * 0.12), q * 6.1) * 0.4); c *= mix(vec3(1.0), vec3(0.83, 0.82, 0.80), ru);
+          float rp = smoothstep(0.735, 0.755, mN(floor(w / vec2(0.43, 0.20)) * vec2(0.115, 0.085) + 23.0)); c = mix(c, c * 1.07 + 0.012, rp * 0.8); }
         float edge = 0.18 + 0.75 * b + 0.22 * mN(vec2(w.x * 2.3, 4.0)), damp = 1.0 - smoothstep(edge * 0.35, edge, gy); c *= mix(vec3(1.0), vec3(0.62, 0.59, 0.55), damp * 0.75); wlR *= 1.0 - 0.10 * damp;
 #ifndef MAS_LITE
         c *= 1.0 - 0.20 * j * smoothstep(0.35, 0.75, mN(w * 0.9 + 3.0));                                                                       // dirt sits in the joints
