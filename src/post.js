@@ -7,15 +7,15 @@ import { SunVolumePass } from './volume.js';
 import { LensEffect } from './lens.js';
 import { GI } from './gi.js';
 import { SUN } from './sky.js';
-import { FILM, FILM_DEPTH, FILM_GLSL } from './film.js';
+import { FILM, FILM_GLSL } from './film.js';
 
 class FilmEffect extends Effect {
-  constructor(look = FILM) {
+  constructor() {
     super('FilmEffect', `
-      uniform float exposure; uniform float saturation; uniform float contrast; uniform float warm; uniform float gold; uniform float depth;
+      uniform float exposure, day, contrast, saturation, cool; uniform vec3 white;
       ${FILM_GLSL}
-      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = vec4(filmLook(inputColor.rgb * exposure, contrast, saturation, warm, gold, depth), inputColor.a); }`, {
-      uniforms: new Map([['exposure', new THREE.Uniform(1)], ['saturation', new THREE.Uniform(look.saturation)], ['contrast', new THREE.Uniform(look.contrast)], ['warm', new THREE.Uniform(look.warm)], ['gold', new THREE.Uniform(look.gold)], ['depth', new THREE.Uniform(look.depth)]]),
+      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = vec4(filmLook(inputColor.rgb * exposure, day, contrast, saturation, cool, white), inputColor.a); }`, {
+      uniforms: new Map(Object.entries({ exposure: 1, day: 1, ...FILM }).map(([k, v]) => [k, new THREE.Uniform(v)])),
     });
   }
 }
@@ -73,7 +73,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
     // indoors: no haze, no shafts, no sun in the lens
     setLook({ exposure, density, outdoors, room = outdoors ? 0 : 1 }) { // room: 0 in the open … 1 indoors, eased at the doors
       const mix = (a, b) => a + (b - a) * room;
-      film.uniforms.get('exposure').value = exposure; film.uniforms.get('saturation').value = mix(FILM.saturation, 1.07); film.uniforms.get('warm').value = mix(FILM.warm, 0.025); film.uniforms.get('gold').value = mix(FILM.gold, 0.025); film.uniforms.get('depth').value = env.film ? FILM_DEPTH : FILM.depth; film.uniforms.get('contrast').value = mix(FILM.contrast, 1.55); // rooms keep the look they were lit with
+      film.uniforms.get('exposure').value = exposure; film.uniforms.get('day').value = 1 - room;
       bloom.luminanceMaterial.uniforms.ceiling.value = mix(8, 40) / exposure; bloom.luminanceMaterial.threshold = mix(2.7, 1.05) / exposure /* outdoors only glints and the dome glow, not every sunlit wall */; atmo.uniforms.get('uDensity').value = density;
       if (volume) { volume.active = outdoors; atmo.uniforms.get('uShafts').value = outdoors ? 1 : 0; atmo.uniforms.get('uBeams').value = outdoors ? this.beams : 0; }
     },
