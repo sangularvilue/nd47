@@ -2,7 +2,7 @@
 // draped in, and a mover that starts, stops and turns with planted feet.
 //   const R = await loadRig('man'); await addMotion(R, ['skin', 'jeans', 'hoodie', ...]);   // before makeCast; every garment the people of this build wear
 //   R.H.clips then also has walk_neutral walk_stroll walk_brisk walk_pockets walk_phone walk_cup walk_carry, talk_a-d, listen_a-b, laugh, idle_a-d,
-//   sit_a-b, cheer_a-b, clap, start, stop, turn_l, turn_r.  Everybody who stands does so on the same two feet: standing clips fade into each other without a foot moving.
+//   pal (a stroll of 11 strides, 13 s, no two steps alike; his left hand in the pouch, her right one round a cup), sit_a-b, cheer_a-b, clap, start, stop, turn_l, turn_r.  Everybody who stands does so on the same two feet: standing clips fade into each other without a foot moving.
 //   const mv = makeMover(R, p);  mv.act('talk_a');  mv.go(x, y, 'walk_brisk');  mv.face(heading);  each frame, before cast.update(dt): mv.update(dt)
 import * as THREE from 'three';
 import { loadGarment } from './kit.js';
