@@ -20,23 +20,30 @@ function glassMaterial() {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPane; varying vec4 vPane; varying vec3 vXn;' + VARY).replace('#include <fog_vertex>', VMAIN + ' vPane = aPane; vXn = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPane; varying vec3 vXn; uniform vec3 uCell;' + VARY + GLASS_GLSL + ROOM_GLSL)
       .replace('#include <map_fragment>', `vec3 gV = normalize(vXp - cameraPosition), gW = normalize(vXn), roomCol; vec4 cover; float px = max(fwidth(vPane.x), fwidth(vPane.y)), fine = 1.0 - smoothstep(0.03, 0.12, px), far = smoothstep(0.6, 3.0, px), sd = floor(abs(gW.x) > 0.5 ? 31.0 + gW.x * 7.0 : 57.0 + gW.z * 7.0);
-        roomLook(vXu, gV, gW, sd, vec4(0.0, 0.05, 1.0, 0.95), fine, roomCol, cover); roomCol = mix(roomCol, vec3(0.045), far); cover = mix(cover, vec4(0.3, 0.29, 0.26, 0.3), far);
+        roomLook(vXu, gV, gW, sd, vec4(0.0, 0.05, 1.0, 0.95), fine, roomCol, cover); vec2 pid = vXu * uCell.xy - vPane.xy; float p1 = mN(pid * vec2(3.1, 1.7) + sd), p2 = mN(pid * vec2(2.3, 2.9) + sd + 40.0), p3 = mN(pid * vec2(0.23, 0.31) + sd + 80.0);   // dice of this pane, and of its part of the house
+        roomCol *= 0.45 + 1.3 * p2; if (p1 > 0.60) { float drop = 0.25 + 1.6 * (p1 - 0.60) * 2.0, b = smoothstep(-0.02, 0.02, vPane.y / min(vPane.w, 9.0) - 1.0 + drop) * 0.92; vec3 cl = mix(vec3(0.42, 0.40, 0.35), vec3(0.30, 0.29, 0.27), step(0.5, p2)); cover = mix(cover, vec4(cl, 1.0), b); }   // its own blind
+        roomCol = mix(roomCol, vec3(0.045) * (0.4 + 1.4 * p2), far); cover = mix(cover, vec4(0.3, 0.29, 0.26, 0.3), far);
         float arch = step(50.0, vPane.w); vec2 e2 = min(vPane.xy, vPane.zw - vPane.xy); float e = arch > 0.5 ? min(e2.x, vPane.y) : min(e2.x, e2.y), rail = vPane.w > 2.2 ? abs(mod(vPane.y - 0.95, 1.55)) : 9.0; if (vPane.w > 50.0) rail = 9.0;
         float t = min(e - 0.045, rail - 0.03), fr = clamp(0.5 - t / max(px, 1e-4), 0.0, 1.0) * min(1.0, 0.07 / max(px, 1e-4)); if (px < 0.05) fr = clamp(0.5 - t / max(px, 1e-4), 0.0, 1.0);
         diffuseColor.rgb = mix(cover.rgb * cover.a, vec3(0.045, 0.04, 0.036), fr);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.06, 0.5, fr);')
-      .replace('#include <normal_fragment_maps>', 'vec2 pn = floor(vPane.zw * 7.0 + vXu * 0.5); vec3 paneN = paneNormal(vXp, gW, vec2(mH(pn), mH(pn + 5.3)) * 1.4 - 0.7, 0.4); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n vec4 gl = glassLook(gV, paneN); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - fr);');
+      .replace('#include <normal_fragment_maps>', 'vec2 pn = floor(vPane.zw * 7.0 + vXu * 0.5); vec3 paneN = paneNormal(vXp, gW, vec2(mH(pn), mH(pn + 5.3)) * 1.4 - 0.7 + (vec2(p1, p2) - 0.5) * 9.0, 0.7); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);')
+      // the coating greys the sky, no two panes alike
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n vec4 gl = glassLook(gV, paneN); gl.rgb = mix(gl.rgb, vec3(dot(gl.rgb, vec3(0.30, 0.55, 0.15))) * vec3(1.02, 1.0, 0.93), 0.45) * mix(0.55, 1.15, smoothstep(0.25, 0.75, p1 * 0.5 + p3 * 0.5)); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - fr);');
   });
 }
-// Years of rain on the brick, to be read from 10 to 60 m: soot and wash below the coping, long streaks, storey-high patches of tone. vWlM.y holds the depth below the coping here (wallSkin takes its courses from world height)
+// Years of rain on the brick, to be read from 10 to 80 m: lots of brick laid course by course, soot below the coping, long streaks, storey-high patches of tone.
+// vWlM.y holds the depth below the coping here (wallSkin takes its courses from world height)
 const age = (mat) => patch(mat, 'xrAge', (sh) => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-    if (abs(vNbW.y) < 0.5) { float u = vWlM.x, d = max(vWlM.y, 0.0), q = fwidth(u);
-      float st = mF(vec2(u * 1.9, d * 0.10), q * 1.9) * 0.5 + mF(vec2(u * 6.3, d * 0.22), q * 6.3) * 0.32 + mF(vec2(u * 19.0, d * 0.5), q * 19.0) * 0.18, big = mN(vec2(u * 0.16, vNbP.y * 0.23)) * 0.6 + mN(vec2(u * 0.55, vNbP.y * 0.8) + 9.0) * 0.4;
-      float len = 0.8 + 5.5 * mN(vec2(u * 1.1, 4.0)), run = smoothstep(0.50, 0.78, st) * exp(-d / len);
-      diffuseColor.rgb *= (1.0 - 0.36 * run) * (1.0 - 0.24 * exp(-d * 1.6) * (0.4 + 0.6 * st)) * (0.86 + 0.28 * big);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.465, 0.40), 0.16 * smoothstep(0.66, 0.86, 1.0 - st) * smoothstep(0.55, 0.75, big)); }   // lime washed out of the joints
+    if (abs(vNbW.y) < 0.5) { float u = vWlM.x, d = max(vWlM.y, 0.0), y = vNbP.y, q = max(fwidth(u), 1e-4), qy = max(fwidth(y), 1e-4);
+      float far = smoothstep(0.012, 0.05, q), lot = mF(vec2(u * 1.5, y * 4.9), max(q * 1.5, qy * 4.9)) * 0.5 + mF(vec2(u * 3.7 + 7.0, y * 9.8), max(q * 3.7, qy * 9.8)) * 0.3 + mF(vec2(u * 0.6, y * 2.1 + 3.0), qy * 2.1) * 0.2;   // pallets of darker and paler brick: what is left of the blend once single bricks run together
+      vec3 k = mix(vec3(0.80, 0.75, 0.69), vec3(1.17, 1.16, 1.14), smoothstep(0.26, 0.74, lot)); diffuseColor.rgb *= mix(vec3(1.0), k, 0.35 + 0.65 * far);
+      float st = mF(vec2(u * 1.9, d * 0.10), q * 1.9) * 0.5 + mF(vec2(u * 6.3, d * 0.22), q * 6.3) * 0.32 + mF(vec2(u * 19.0, d * 0.5), q * 19.0) * 0.18, b1 = mN(vec2(u * 0.16, y * 0.23)), b2 = mN(vec2(u * 0.55, y * 0.8) + 9.0), big = b1 * 0.6 + b2 * 0.4;
+      float len = 1.2 + 8.0 * mN(vec2(u * 1.1, 4.0)), run = smoothstep(0.46, 0.72, st) * exp(-d / len);
+      diffuseColor.rgb *= (1.0 - 0.52 * run) * (1.0 - 0.38 * exp(-d * 1.3) * (0.4 + 0.6 * st)) * (0.74 + 0.52 * smoothstep(0.15, 0.85, big));
+      diffuseColor.rgb *= mix(vec3(1.05, 0.985, 0.90), vec3(0.97, 1.0, 1.05), smoothstep(0.3, 0.7, b2 * 0.6 + b1 * 0.4));                              // warmer here, greyer there
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.465, 0.40), 0.22 * smoothstep(0.60, 0.84, 1.0 - st) * smoothstep(0.50, 0.72, big)); }   // lime washed out of the joints
   `);
 });
 // cast metal screens over the plant storeys: a lattice of rings and bars in front of the dark
@@ -98,7 +105,7 @@ export async function build(ctx) {
     for (const k of ['brick', 'stone', 'glass', 'grille', 'slots']) stats.tris += p[k].count / 3;
     if (!lite) for (const t of tiles.values()) for (const [g, mat] of [[t.stone, m.stone], [t.brick, m.brick]]) { const o = put(g, mat, { cast: false }); if (o) { o.visible = false; o.geometry.computeBoundingBox(); near.push(o); stats.near += g.count / 3; } }
   }
-  if (!lite && quality !== 'low') { const me = rainStains(new Float32Array(rain), { near: 40, far: 95 }); group.add(me); stats.sills = rain.length / 6; }
+  if (!lite && quality !== 'low') { const me = rainStains(new Float32Array(rain), { near: 70, far: 150 }); group.add(me); stats.sills = rain.length / 6; }
   const D = quality === 'ultra' ? NEAR : quality === 'high' ? 60 : 40, last = new THREE.Vector3(1e9, 0, 0);
   void stage;
   return { stats, group, update(dt, cam) { if (last.distanceToSquared(cam) < 4) return; last.copy(cam); for (const o of near) o.visible = o.geometry.boundingBox.distanceToPoint(cam) < D; } };

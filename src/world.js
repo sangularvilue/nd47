@@ -8,7 +8,7 @@ import { waterSurface, waveTexture, shoreline } from './water.js';
 import { buildTrees } from './foliage.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
 import { OPEN, openRect, uSnap } from './windows.js';
-import { brickSkin as wallBrick } from './extras/walls.js';
+import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
 import { roofSkin, plainGlass } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
@@ -392,9 +392,9 @@ export function buildWorld(data, T, scene, env) {
 
   // ---------------- fences ----------------
   {
-    const f = new GeoBuilder();
+    const f = new GeoBuilder(), rw = new GeoBuilder(), cap = new GeoBuilder(true);
     for (const bar of data.barriers) {
-      const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0;
+      const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; }
       for (let i = 0; i + 1 < p.length; i++) {
         const L = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
         const g0 = TER.h(p[i][0], p[i][1]), g1 = TER.h(p[i + 1][0], p[i + 1][1]);
@@ -403,11 +403,26 @@ export function buildWorld(data, T, scene, env) {
     }
     const m = new THREE.Mesh(f.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, transparent: false }));
     m.castShadow = true; scene.add(m);
+    if (rw.count) for (const [g, mat] of [[rw, wallSkin(new THREE.MeshStandardMaterial({ color: 0xffffff }), { kind: 'tooled', key: 'rw' })], [cap, limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), true)]]) { const o = new THREE.Mesh(g.build(), mat); if (g === rw) o.geometry.deleteAttribute('color'); o.castShadow = o.receiveShadow = true; scene.add(o); }
   }
 
   // ---------------- trees ----------------
   out.trees = T.skipTrees ? null : buildTrees(data.trees, scene, T);
   return out;
+}
+
+// Low wall of coursed limestone with a coping that throws the rain clear, mitred round the bends. rw: faces, uv in metres; cap: coping
+// Assumed: height, thickness and stone. The survey gives only the line of these walls.
+function retaining(rw, cap, p, hgt, t = 0.19, over = 0.05, ct = 0.11, col = [0.47, 0.432, 0.36]) {
+  const n = p.length, dir = []; for (let i = 0; i + 1 < n; i++) { const x = p[i + 1][0] - p[i][0], y = p[i + 1][1] - p[i][1], l = Math.hypot(x, y) || 1; dir.push([x / l, y / l, l]); }
+  const off = p.map((q, i) => { const a = dir[Math.max(0, i - 1)], b = dir[Math.min(n - 2, i)], x = -a[1] - b[1], y = a[0] + b[0], k = Math.min(1.6, 2 / Math.max(0.5, x * x + y * y)); return [x * k, y * k]; });
+  const at = (i, o, e = 0) => { const d = i ? dir[n - 2] : dir[0]; return [p[i][0] + off[i][0] * o + d[0] * e, p[i][1] + off[i][1] * o + d[1] * e]; }, H = p.map((q) => TER.h(q[0], q[1]) + hgt); let u = 0;
+  for (let i = 0; i + 1 < n; i++) { const L = dir[i][2], e0 = i ? 0 : -over, e1 = i + 2 < n ? 0 : over, y0 = H[i], y1 = H[i + 1], g0 = y0 - hgt - 0.4, g1 = y1 - hgt - 0.4, ends = [i ? 0 : 1, i + 2 < n ? 0 : 1];
+    for (const s of [-1, 1]) { const [a, b, ya, yb, ga, gb] = s < 0 ? [at(i, -t), at(i + 1, -t), y0, y1, g0, g1] : [at(i + 1, t), at(i, t), y1, y0, g1, g0], [ca, cb] = s < 0 ? [at(i, -t - over, e0), at(i + 1, -t - over, e1)] : [at(i + 1, t + over, e1), at(i, t + over, e0)], [ia, ib] = s < 0 ? [at(i, 0, e0), at(i + 1, 0, e1)] : [at(i + 1, 0, e1), at(i, 0, e0)], [ua, ub] = s < 0 ? [u, u + L] : [u + L, u], fl = s < 0 ? ends : [ends[1], ends[0]];
+      rw.quad(W(a, ga), W(b, gb), W(b, yb - ct), W(a, ya - ct), [ua, ga], [ub, gb], [ub, yb - ct], [ua, ya - ct]);
+      cap.face(W(ca, ya - ct), W(cb, yb - ct), W(cb, yb - 0.02), W(ca, ya - 0.02), col, [...fl, 1, 1]); cap.face(W(ca, ya - 0.02), W(cb, yb - 0.02), W(ib, yb), W(ia, ya), col, [...fl, 1, 0]); cap.face(W(a, ya - ct), W(b, yb - ct), W(cb, yb - ct), W(ca, ya - ct), col, [...fl, 0, 1]); }
+    u += L; }
+  for (const i of [0, n - 1]) { const s = i ? 1 : -1, a = at(i, -t * s), b = at(i, t * s), y = H[i], g = y - hgt - 0.4, e = over * s, c = at(i, -(t + over) * s, e), d = at(i, (t + over) * s, e); rw.quad(W(a, g), W(b, g), W(b, y - ct), W(a, y - ct), [0, g], [2 * t, g], [2 * t, y - ct], [0, y - ct]); cap.face(W(c, y - ct), W(d, y - ct), W(d, y - 0.02), W(c, y - 0.02), col); }
 }
 
 function triOut(gb, a, b, c, ua, ub, uc, ref, color) {
