@@ -58,9 +58,9 @@ export function eyeMaterial(iris, rim) {
       // the lids shade the ball
       vec3 h = vHead; float s = clamp((h.x - uRim[2]) / (uRim[3] - uRim[2]), 0.0, 1.0), arc = pow(max(4.0 * s * (1.0 - s), 0.0), 0.6), corner = mix(uRim[4], uRim[5], s), up = mix(corner, uRim[0], arc), lo = mix(corner, uRim[1], arc), hh = max(uRim[0] - uRim[1], 0.001); float dU = up - h.y, dL = h.y - lo, dC = min(s, 1.0 - s) * (uRim[3] - uRim[2]);
       float occ = smoothstep(-0.0008, 0.0042, dU) * mix(0.62, 1.0, smoothstep(-0.0005, 0.0016, dL)) * mix(0.55, 1.0, smoothstep(0.0, 0.0045, abs(dC))); occ = mix(0.20, 1.0, occ); diffuseColor.rgb *= mix(vec3(1.0), pow(vec3(occ), vec3(0.8, 1.0, 1.05)), 0.9);`);
-    f = swap(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.16 + 0.10 * vN(vv * 40.0), 0.035, smoothstep(0.0072, 0.0060, length(vB.xy)) * step(0.0, vB.z));');
+    f = swap(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.24 + 0.12 * vN(vv * 40.0), 0.085, smoothstep(0.0072, 0.0060, length(vB.xy)) * step(0.0, vB.z));');
     f = swap(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
-      reflectedLight.indirectSpecular *= occ * smoothstep(0.0006, 0.0030, dU) * 0.8; reflectedLight.directSpecular *= smoothstep(0.0003, 0.0014, dU) * 0.8; reflectedLight.directDiffuse *= mix(1.0, 0.75, 1.0 - occ);`);
+      reflectedLight.indirectSpecular *= occ * smoothstep(0.0006, 0.0030, dU) * 0.5; reflectedLight.directSpecular *= smoothstep(0.0003, 0.0014, dU) * 0.65; reflectedLight.directDiffuse *= mix(1.0, 0.75, 1.0 - occ);`);
     sh.fragmentShader = f;
   }; m.customProgramCacheKey = () => 'faceeye'; return m;
 }

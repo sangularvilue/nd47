@@ -1,5 +1,5 @@
 // makeFace: one rigged head as a three.js object. The shape comes from core.js (no drawing), the look from look.js.
-import { hairline, cover, volume, loose } from './hairline.js'; import { HAIRSHINE } from './look.js';
+import { STYLES, hairObject } from './hair.js'; import { hairline, cover, volume, loose } from './hairline.js'; import { HAIRSHINE } from './look.js';
 import * as THREE from 'three';
 import { readPack, openPack, Rig, shapeOf, turn, PIVOT, CONTROLS, EXPRESSIONS, CORNEA } from './core.js';
 import { SkinBank } from './skin.js';
@@ -62,9 +62,9 @@ function looseHairs(L, colour) { const S = 7, p = [], n = [], t = [], w = [], c 
 export async function openFaces(renderer, dir = 'assets/facerig/') {
   const P = await openPack(dir + 'face.bin.gz'), bank = await new SkinBank(renderer, dir).open(), wr = await bank.tex('wrinkles.webp'), lin = (c) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace).toArray();
   return { P, bank, info: bank.info, random: (seed, want) => random(P, bank.info, seed, want), async build(recipe, { size = 2048 } = {}) {
-    const r = normal(recipe), { V, eyes } = shapeFrom(P, r), s = skinFrom(bank.info, r), line = hairline(P, V, { woman: s.woman === 1, ...r.hairline }), h = r.slots.hair, I = bank.info[h]; let J = null; const tex = {};
-    if (h && I) volume(P, V, line, I.parts?.length ? 0.0035 : I.curl ? 0.0045 : 0.004); if (h && I?.parts?.length) { J = await (await fetch(`${dir}hair/${h}.json`)).json(); for (const p of I.parts) { tex[p] = await bank.tex(`hair/${h}_${p}.webp`, 1); tex[p].flipY = false; tex[p].needsUpdate = true; } for (const p in J) J[p].at = carry(P, h, J[p].v, V); }
+    const r = normal(recipe), { V, eyes } = shapeFrom(P, r), s = skinFrom(bank.info, r), line = hairline(P, V, { woman: s.woman === 1, ...r.hairline }), h = r.slots.hair, G = STYLES[h], I = bank.info[h]; s.grown = !!G; let J = null; const tex = {};
+    if (G) volume(P, V, line, G.volume); if (h && I) volume(P, V, line, I.parts?.length ? 0.0035 : I.curl ? 0.0045 : 0.004); if (h && I?.parts?.length) { J = await (await fetch(`${dir}hair/${h}.json`)).json(); for (const p of I.parts) { tex[p] = await bank.tex(`hair/${h}_${p}.webp`, 1); tex[p].flipY = false; tex[p].needsUpdate = true; } for (const p in J) J[p].at = carry(P, h, J[p].v, V); }
     const near = { ...line, d: line.d.slice() }; if (J?.cards) cover(P, V, line, [[J.cards.at, J.cards.i]]); const maps = await bank.compose(s, size, P, line); maps.wrinkles = wr; const [c, inner] = IRIS[r.eyes.iris] || IRIS.brown, F = makeFace(P, { V, eyes, maps, dark: s.dark, age: r.skin.age, seed: r.seed, iris: { color: c, inner, pupil: r.eyes.pupil, warm: s.dark }, lash: s.browColor.map((x) => x * 0.7), lashLength: (s.woman ? 1 : 0.82) * (1 - 0.25 * r.skin.age) }); F.recipe = r; F.skin = s; F.hairline = line; F.hair = [];
-    if (J) F.hair.push(...hairMesh(P, h, J, V, near, tex, s.hairColor, lin(I.hair), Object.fromEntries(Object.entries(I.tone || {}).map(([k, c]) => [k, lin(c)])))); if (h && I && !I.curl) F.hair.push(looseHairs(loose(P, V, near, s.woman ? 170 : 90, r.seed), s.hairColor)); if (F.hair.length) F.head.add(...F.hair);
+    if (J) F.hair.push(...hairMesh(P, h, J, V, near, tex, s.hairColor, lin(I.hair), Object.fromEntries(Object.entries(I.tone || {}).map(([k, c]) => [k, lin(c)])))); if (G) F.hair.push(hairObject(P, V, near, h, s.hairColor, r.seed, r.skin.age > 0.4 && /grey|white/.test(r.hairColour) ? 1 : 0)); if (G ? G.loose : h && I && !I.curl) F.hair.push(looseHairs(loose(P, V, near, G ? G.loose : s.woman ? 170 : 90, r.seed), s.hairColor)); if (F.hair.length) F.head.add(...F.hair);
     F.dispose = () => { maps.dispose(); F.group.traverse((o) => { if (o.isMesh && !F.balls.includes(o)) o.geometry.dispose(); }); }; return F; } };
 }

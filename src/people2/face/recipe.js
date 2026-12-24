@@ -5,7 +5,7 @@ export const SKIN = { tone: [0, 1], undertone: [-1, 1], age: [0, 1], freckles: [
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lin = (c) => c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), mixA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const TONES = [[208, 164, 140], [199, 149, 120], [180, 131, 102], [146, 98, 71], [104, 68, 50], [74, 47, 36]];
-export const HAIR = { black: [22, 18, 17], darkBrown: [48, 34, 26], brown: [84, 58, 40], auburn: [108, 58, 34], darkBlond: [138, 106, 70], blond: [186, 152, 104], grey: [150, 146, 142], white: [205, 202, 198] };
+export const HAIR = { black: [22, 18, 17], darkBrown: [48, 34, 26], brown: [84, 58, 40], auburn: [108, 58, 34], darkBlond: [138, 106, 70], blond: [186, 152, 104], grey: [128, 124, 119], white: [172, 167, 159] };
 export const IRIS = { brown: [[0.13, 0.06, 0.025], [0.2, 0.1, 0.035]], darkBrown: [[0.06, 0.027, 0.013], [0.09, 0.042, 0.02]], hazel: [[0.13, 0.105, 0.04], [0.24, 0.13, 0.04]], green: [[0.1, 0.13, 0.065], [0.22, 0.16, 0.06]], blue: [[0.09, 0.15, 0.22], [0.2, 0.2, 0.16]], grey: [[0.14, 0.17, 0.19], [0.2, 0.18, 0.14]] };
 const DEF = { tone: 0.25, undertone: 0, age: 0.1, freckles: 0, moles: 0.3, redness: 0.35, lipColour: 0, stubble: 0, beard: 0, makeup: 0, relief: 1 };
 export const LIMIT = { axes: 2.3, side: 1 }; // each slider -1..1; all of them together no longer than this
