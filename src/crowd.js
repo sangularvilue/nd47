@@ -1,5 +1,6 @@
 // Crowd renderer. Everyone is GPU-skinned from baked bone matrices in instanced draws, one per avatar and detail level, so the number of
 // people never changes the number of draw calls. Levels cross-fade with a dither; the closest (most detailed) ones are capped.
+import { SURF } from './surface.js';
 import { attend } from './extras/facegen/attend.js';
 import * as THREE from 'three';
 import { TER } from './terrain.js';
@@ -70,9 +71,9 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
       const d = Math.sqrt(P.d2), h = (l) => lod[l] * (P.lod >= 0 && P.lod <= l ? 1.08 : 1); let l = d < h(0) ? 0 : d < h(1) ? 1 : d < h(2) ? 2 : 3;
       if (l === 0 && (!lod0 || P.rank >= cap[0])) l = 1; if (l === 1 && P.rank >= cap[0] + cap[1]) l = 2;
       if (l !== P.lod) { P.old = P.lod; P.lod = l; P.fade = P.old < 0 || cut ? 1 : 0; }
-      P.gy = P.z ?? TER.h(P.x, P.y); if (cut) P.fade = 1; P.slot = put(P, l, P.fade >= 1 ? 1 : Math.max(0.001, P.fade)); P.slot2 = P.fade < 1 && P.old >= 0 ? put(P, P.old, -Math.max(0.001, P.fade)) : null;
+      P.gy = P.z ?? SURF.at(P.x, P.y); if (cut) P.fade = 1; P.slot = put(P, l, P.fade >= 1 ? 1 : Math.max(0.001, P.fade)); P.slot2 = P.fade < 1 && P.old >= 0 ? put(P, P.old, -Math.max(0.001, P.fade)) : null;
       if (P.w && P.slot) moving.push(P); if (P.fade < 1) fading.push(P);
-      if (d < 45 && bn < blobN && !P.up) { s3.set(0.95 * P.s, 1, 0.8 * P.s); blob.setMatrixAt(bn++, m4.compose(p3.set(P.x, P.gy + 0.035, -P.y), q.setFromAxisAngle(up, P.h), s3)); }
+      if (d < 45 && bn < blobN && !P.up) { s3.set(0.95 * P.s, 1, 0.8 * P.s); blob.setMatrixAt(bn++, m4.compose(p3.set(P.x, P.gy + 0.012, -P.y), q.setFromAxisAngle(up, P.h), s3)); }
     }
     for (const b of all) { b.m.count = b.n; b.m.visible = b.n > 0; if (!b.n) continue; for (const a of [b.m.instanceMatrix, b.iA, b.iB, b.iC, b.iLook]) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; } }
     blob.count = bn; blob.instanceMatrix.needsUpdate = true;
@@ -80,7 +81,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   function update(dt, cam, me) {
     kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; masses?.step(dt, cam.x, -cam.z, me);
     if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z, masses ? Math.max(0, cam.y - TER.h(cam.x, -cam.z) - 2) : 0); return; }
-    for (const P of moving) { if (P.retimed) { P.retimed = false; for (const s of [P.slot, P.slot2]) if (s) { const a = s[0].iA; a.array[s[1] * 4 + 2] = P.rate; a.array[s[1] * 4 + 3] = P.phase; a.needsUpdate = true; } } if (P.lod < 3) P.gy = P.z ?? TER.h(P.x, P.y); place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
+    for (const P of moving) { if (P.retimed) { P.retimed = false; for (const s of [P.slot, P.slot2]) if (s) { const a = s[0].iA; a.array[s[1] * 4 + 2] = P.rate; a.array[s[1] * 4 + 3] = P.phase; a.needsUpdate = true; } } if (P.lod < 3) P.gy = P.z ?? SURF.at(P.x, P.y); place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
     for (let i = fading.length; i--;) { const P = fading[i]; P.fade = Math.min(1, P.fade + dt / 0.3); if (P.slot) { P.slot[0].iB.array[P.slot[1] * 4 + 2] = Math.max(0.001, P.fade); P.slot[0].dirtyB = true; } if (P.slot2) { P.slot2[0].iB.array[P.slot2[1] * 4 + 2] = -Math.max(0.001, P.fade); P.slot2[0].dirtyB = true; } if (P.fade >= 1) fading.splice(i, 1); }
     for (const b of all) { if (b.dirty) { b.dirty = false; b.m.instanceMatrix.needsUpdate = true; } if (b.dirtyB) { b.dirtyB = false; b.iB.needsUpdate = true; } }
   }
