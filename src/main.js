@@ -164,7 +164,7 @@ async function init() {
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
-  T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick'])]); T.ground2 = await loadGround(renderer, LITE);
+  T.wordOfLife = T.scan.wordOfLife; await Promise.all([loadMasonry(renderer, LITE ? 'assets/tex/512/' : 'assets/tex/', LITE), loadWalls(renderer, 'assets/', LITE, quality, ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, LITE);
   const before = new Set(scene.children);
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
