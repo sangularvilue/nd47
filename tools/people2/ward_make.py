@@ -71,7 +71,7 @@ def upper(B,name,band='crew',front=None,ease=.008,arm=(.064,.046),long=.03,sleev
     aS=[al.copy(),ar.copy()]
     for _ in range(60): aS=[.5*q+.5*(L@q) for q in aS]
     lab=np.where(aS[0]>.5,1,np.where(aS[1]>.5,2,np.where(bn[:,1]>0,3,0))); lab=np.where(cr>0,4,lab); up_=np.where(cr>0,cr,np.where(arms,np.clip((s-cuffrib)/np.maximum(s.max()-cuffrib,1e-3),0,1),np.clip((hem_z+max(hemrib,.02)-v[:,2])/max(hemrib,.02),0,1)))
-    g=dict(name=name,F=np.array(F),start=start,rest=rest,W=W,pins=pins,rib=np.maximum(cuff,hemb),coll=coll,cr=cr,band=up_,al=al,ar=ar,tors=tors,s=s,kind='jacket' if kind=='jacket' else 'top',fab={'bendmul':mul,**fab},bodyv=body,bn=bn,lab=lab,wear=np.zeros(n),zipd=zipd,selfc=selfc,style=name,zip=zip_,pit=pn[2]-(front if front is not None and front<1 else 0),hemz=hem_z,sleeveless=sleeveless)
+    g=dict(name=name,F=np.array(F),start=start,rest=rest,W=W,pins=pins,rib=np.maximum(cuff,hemb),coll=coll,cr=cr,band=up_,al=al,ar=ar,tors=tors,s=s,kind='jacket' if kind=='jacket' else 'top',fab={'bendmul':mul,**fab},bodyv=body,bn=bn,lab=lab,wear=np.zeros(n),zipd=zipd,mid=np.where((np.abs(body[:,0])<1.2e-3)&(bn[:,1]<.2))[0],selfc=selfc,style=name,zip=zip_,pit=pn[2]-(front if front is not None and front<1 else 0),hemz=hem_z,sleeveless=sleeveless)
     if not sleeveless: g['cap']=capm(B,start,bn)
     return g
 def skirt(B,name):
@@ -88,16 +88,16 @@ def leggings(B,name):
 def pants(B,name,**k): g=jeans(B,name,**k); g.update(style=name,bodyv=g['start'].copy(),bn=xpbd.vnorm(g['start'],g['F']),zipd=None,hemz=.03); return g
 KNIT=dict(kstretch=2600,kshear=260,kbend=4.,mass=.40); SHELL=dict(kstretch=5000,kshear=800,kbend=11.,kcomp=.5,mass=.42)
 M=dict( # name: (layer, maker)      layers: 0 bottoms, 1 tops, 2 outer
- jeans=(0,lambda B,n:pants(B,n)), slim=(0,lambda B,n:pants(B,n,leg=(.060,.048),length=.012,long=.035)),
+ jeans=(0,lambda B,n:pants(B,n,leg=(.068,.056),length=.016,long=.035)), slim=(0,lambda B,n:pants(B,n,leg=(.060,.048),length=.012,long=.035)),
  tee=(1,lambda B,n:upper(B,n,'crew',ease=.013,arm=(.062,.066),short=.62,long=.035,sleeve_long=.02,relax=6,hem=-.050,hemrib=0,fit=.75)),
  flannel=(1,lambda B,n:upper(B,n,'shirt',front=.075,opening=.012,ease=.011,arm=(.060,.044),long=.04,sleeve_long=.09,hem=-.070,hemrib=0,fit=.7,cpin=.72,stiffc=5,cuffrib=.90,fab=dict(kbend=5.))),
  sweater=(1,lambda B,n:upper(B,n,'crew',ease=.010,arm=(.060,.046),long=.05,sleeve_long=.10,hem=-.035,hemfit=.95,hempin=.05,fit=.6,fab=KNIT)),
  qzip=(1,lambda B,n:upper(B,n,'stand',front=.13,opening=.016,zip_=True,ease=.009,arm=(.057,.043),long=.035,sleeve_long=.08,hem=-.030,hemfit=.97,fit=.65,cpin=.4,stiffc=3)),
  hoodie=(1,lambda B,n:upper(B,n,'hood',ease=.016,arm=(.070,.052),long=.06,sleeve_long=.12,hem=-.045,hemfit=.92,hempin=.08,fit=.8,cpin=.50,stiffc=2.5,fab=dict(KNIT,kbend=7.),selfc=1)),
  bomber=(2,lambda B,n:upper(B,n,'rib',front=9,opening=.012,ease=.014,arm=(.072,.056),long=0.,sleeve_long=.085,hem=-.012,hemfit=.97,wrist=.004,kind='jacket',cuffpin=.8,cpin=.3)),
- fleece=(2,lambda B,n:upper(B,n,'stand',front=9,opening=.004,zip_=True,ease=.013,arm=(.070,.052),long=.03,sleeve_long=.08,hem=-.040,hemrib=.02,wrist=.004,kind='jacket',cpin=.45,stiffc=2,cuffrib=.94,fab=dict(kbend=9.,kstretch=4000))),
- puffer=(2,lambda B,n:upper(B,n,'tall',front=9,opening=.006,zip_=True,ease=.020,arm=(.078,.058),long=.0,sleeve_long=.06,hem=-.045,hemrib=.0,wrist=.004,kind='jacket',cpin=.55,stiffc=3,cuffrib=.955,fab=dict(kbend=22.,kstretch=5000,mass=.36))),
- coat=(2,lambda B,n:upper(B,n,'lapel',front=9,opening=.006,ease=.016,arm=(.074,.060),long=.0,sleeve_long=.05,hem=-.035,down=.42 if B.sex=='woman' else .30,flare=.30,hemrib=0.,wrist=.010,kind='jacket',cuffpin=0.,cpin=.6,stiffc=4,neck=.012,fab=dict(kbend=20.,kstretch=8000,mass=.60))),
+ fleece=(2,lambda B,n:upper(B,n,'stand',front=.10,opening=.018,zip_=True,ease=.013,arm=(.070,.052),long=.03,sleeve_long=.08,hem=-.040,hemrib=.02,wrist=.004,kind='jacket',cpin=.45,stiffc=2,cuffrib=.94,fab=dict(kbend=9.,kstretch=4000))),
+ puffer=(2,lambda B,n:upper(B,n,'tall',front=.085,opening=.020,zip_=True,ease=.020,arm=(.078,.058),long=.0,sleeve_long=.06,hem=-.045,hemrib=.0,wrist=.004,kind='jacket',cpin=.55,stiffc=3,cuffrib=.955,fab=dict(kbend=22.,kstretch=5000,mass=.36))),
+ coat=(2,lambda B,n:upper(B,n,'lapel',front=.20,opening=.022,ease=.016,arm=(.074,.060),long=.0,sleeve_long=.05,hem=-.035,down=.42 if B.sex=='woman' else .30,flare=.30,hemrib=0.,wrist=.010,kind='jacket',cuffpin=0.,cpin=.6,stiffc=4,neck=.012,fab=dict(kbend=20.,kstretch=8000,mass=.60))),
  overshirt=(2,lambda B,n:upper(B,n,'shirt',front=9,opening=.030,ease=.014,arm=(.070,.052),long=.02,sleeve_long=.08,hem=-.085,hemrib=0,fit=.75,cpin=.62,stiffc=5,cuffrib=.90,kind='jacket',fab=dict(kbend=6.,kstretch=4000,mass=.36))),
  jersey=(2,lambda B,n:upper(B,n,'vee',ease=.020,arm=(.082,.090),short=.92,long=.03,sleeve_long=.02,relax=8,hem=-.085,hemrib=0,fit=.95,neck=.012,cpin=.35,fab=dict(kstretch=2500,kshear=250,kbend=2.6,mass=.32))),
  vest=(2,lambda B,n:upper(B,n,'tall',front=9,opening=.030,zip_=True,ease=.012,long=.0,hem=-.020,hemrib=0,sleeveless=True,kind='jacket',cpin=.65,stiffc=5,fab=dict(kbend=24.,kstretch=5000,mass=.36))),
@@ -105,7 +105,13 @@ M=dict( # name: (layer, maker)      layers: 0 bottoms, 1 tops, 2 outer
 SETS=dict(man=['jeans','slim','tee','sweater','flannel','qzip','hoodie','bomber','fleece','puffer','coat','overshirt','jersey','vest'],woman=['jeans','slim','leggings','skirt','tee','sweater','flannel','qzip','hoodie','bomber','fleece','puffer','coat','overshirt','jersey','vest'])
 WOM=dict(jeans=dict(leg=(.066,.066),length=.020,long=.030),slim=dict(leg=(.052,.044),length=.030,long=.02))
 SEX=lambda name:'man' if name.startswith(('man','boy')) else 'woman'
-def body_w(name): B,H=body_of(name); B.sex=SEX(name); B.smooth=B.v.copy(); return B,H
+def body_w(name):
+    B,H=body_of(name); B.sex=SEX(name); L=lap(B.F,B.n) # small dense features print through a thin shirt: take them off the collision body
+    for p,r in B.dots:
+        if abs(p[0])<.02: continue
+        w=np.clip((.050-np.linalg.norm(B.v-np.array(p),axis=1))/.022,0,1)
+        for _ in range(500): B.v=B.v+(.8*w)[:,None]*(L@B.v-B.v)
+    return B,H
 def make(sex,which,want):
     B,H=body_w(sex); walk=which=='walk'; Ms=walk_track(B,sex) if walk else smooth_pose(B,get_pose(B,sex,which),30); last=len(Ms)-1; ph=[last-FR+int(round(k*FR/NC)) for k in range(NC)] if walk else [last]; D=Dense(B); S=clothes(SHOE[sex],B); S['W']=transfer(B,S['v'],k=6); trk={}; path=lambda g:f'{ict.R}/cache/w_{sex}_{g}_{which}.pkl'; pc=lambda g:f'{ict.R}/cache/wp_{sex}_{g}.pkl'
     def run(g):
@@ -119,8 +125,9 @@ def make(sex,which,want):
             inn=[(track(*trk[k]),gp,trk[k][0]['W']) for k,gp in ((() if layer in(0,1.5) else (('jeans',.0085),))+((('sweater',.0085),) if layer==2 else ()))]; r,tr=drape(B,Ms[-1],G,D,[((q,None),gp,w) for q,gp,w in inn],Ms=Ms); G['cyc']=[r] if not walk else [tr[t].astype(float) for t in ph]
         if g in('jeans','sweater'): trk[g]=(G,tr)
         G.pop('cl',None); pickle.dump(([Ms[t] for t in ph],G),open(path(g),'wb')); return G
-    done=set()
-    for g in sorted(want,key=lambda g:M[g][0]):
+    t0=time.time(); todo=[g for g in sorted(want,key=lambda g:M[g][0]) if not (os.environ.get('RESUME') and os.path.exists(path(g)))]
+    for g in todo:
+        if os.environ.get('RESUME') and time.time()-t0>270: print('MORE',flush=True); return
         if g not in trk:
             try: run(g); print('DONE',sex,which,g,flush=True)
             except Exception as e: import traceback; traceback.print_exc(); print('FAILED',sex,which,g,e,flush=True)

@@ -75,7 +75,7 @@ async function campus(ctx) {
   const ats = lists.flat(); return { people: bodies, meshes, update(dt, cam) { const d = Math.min(...ats.map((p) => Math.hypot(p.x - cam.x, p.y + cam.z))); for (const m of meshes) { m.visible = d < 140; m.castShadow = d < 60; } row?.(cam); } };
 }
 // the avatars the campus already loads: their heads go on the new bodies
-async function campusHeads(ctx) {
+export async function campusHeads(ctx) {
   const [{ loadKit }, { enhancePeople }] = await Promise.all([import('../avatars.js'), import('./faces.js')]), real = window.fetch, abs = (p) => (typeof p === 'string' && p.startsWith('assets/') ? '../' + p : p);
   window.fetch = (p, o) => real(abs(p), o); THREE.DefaultLoadingManager.setURLModifier(abs); const kit = await loadKit(null, { lite: false }); await (await enhancePeople(kit, { sunDir: ctx.sunDir, lite: false, crowd: false })).detail; window.fetch = real; return kit;
 }
