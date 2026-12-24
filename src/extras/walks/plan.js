@@ -100,7 +100,7 @@ export function plan(data, tags, opt = {}) {
   for (const h of opt.holes || []) grid.add(h); // convex ground that belongs to somebody else: every walk stops at its edge
   const beats = (o, q) => (o.c === q.c ? o.i < q.i && q.i - o.i > 1 && !(o.i === 0 && q.i === q.c.cells.length - 1 && len(q.c.p[0], q.c.p.at(-1)) < 0.1) : o.c.rank < q.c.rank);
   const pieces = [];
-  for (const q of cells) { let f = [q.q]; for (const o of grid.near(q.box)) { if (o === q || !beats(o, q)) continue; f = f.flatMap((P) => minus(P, o.q)); if (!f.length) break; } for (const P of f) if (areaOf(P) > 0.002) pieces.push({ P, cell: q }); }
+  for (const q of cells) { let f = [q.q]; for (const o of grid.near(q.box)) { if (o === q || !beats(o, q)) continue; f = f.flatMap((P) => minus(P, o.q)); if (!f.length) break; } for (const P of f) if (areaOf(P) > 0.0003) pieces.push({ P, cell: q }); }
   const edges = [], corners = [], seams = [];
   if (opt.fillet !== false) for (const n of nodes.values()) {
     const arms = n.arms.filter((a) => !a.c.steps && !a.c.gq && a.c.kind !== KIND.gravel); if (arms.length < 2 || arms.length !== n.arms.length) continue;
