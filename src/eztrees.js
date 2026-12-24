@@ -11,7 +11,7 @@ import { VARIANTS, KEEP, GROW, CAST, growTree } from './treegen.js';
 // ---------------- species and October colour ----------------
 // each ramp runs from summer green to fully turned; a tree sits somewhere along it and its outer leaves are further on than the inner ones
 const RAMP = {
-  maple: ['#5a7a2e', '#7f8f30', '#b99a2c', '#d99a2a', '#d07a2e', '#bd552e', '#a03c2c'],
+  maple: ['#4a6330', '#66743a', '#8a7438', '#ad7636', '#b06436', '#9c5033', '#7f3e32'],
   red: ['#64772e', '#8f7a2e', '#b3652f', '#b8502f', '#a43c2f', '#8e322d'],
   oak: ['#4f6b2a', '#64732c', '#83762e', '#96702f', '#9a5f30', '#8a4a2c'],
   tan: ['#6d7434', '#87783a', '#94713a', '#8f653a', '#7d5636'],
@@ -100,17 +100,38 @@ export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
 const LEAF_END = `#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
     { float into = pow( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) ), 4.0 );
-      reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.95 * into ); }
+      reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.95 * into );
+      #ifdef BAKED
+        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * ( 0.03 + 0.12 * sqrt( vCr.x ) ) * ( 0.4 + 0.6 * vCr.z );      // sunlight handed on from leaf to leaf
+      #endif
+    }
   #endif`;
 const LEAF_AO = `{ float own = vCr.z;
   #ifdef GI_NL
+    #ifdef BAKED
+    own = mix(0.3, 1.0, own);
+    #else
     own = mix(1.0, own, 0.3); // the baked light already knows the crown
+    #endif
   #endif
   reflectedLight.indirectDiffuse = ( reflectedLight.indirectDiffuse + RECIPROCAL_PI * gTrans * reflectedLight.indirectDiffuse / max( BRDF_Lambert( material.diffuseColor ), vec3( 0.004 ) ) * 0.65 ) * own; reflectedLight.indirectSpecular *= own * 0.6; }`;
 export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.94, 0.94, 0.6);';
 
+// Twig sprays with a baked normal and a number for every leaf: colour, tilt and light change from leaf to leaf, exactly at the leaf's edge.
+const BAKED_MAP = `
+        vec4 lt = texture2D(map, vMapUv, -0.9), ln = texture2D(uNor, vMapUv, -0.5); diffuseColor.a *= lt.a;
+        vec3 faceN, eyeV = normalize(vViewPosition), bakedN; {
+          vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv); faceN = cross(q0, q1); float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
+          vec3 a = cross(q1, faceN), b = cross(faceN, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float m = 1.0 / sqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); vec2 t = ln.xy * 2.0 - 1.0;
+          bakedN = normalize((T * t.x + B * t.y) * m * sign(dot(cross(T, B), faceN) + 1e-9) + faceN * sqrt(max(1.0 - dot(t, t), 0.05))); }
+        diffuseColor.a *= smoothstep(0.1, 0.36, dot(faceN, eyeV));
+        float id = clamp((ln.z - 0.5) * 1.25 + 0.5, 0.0, 1.0), i2 = fract(id * 17.3 + vTint.g * 31.0);
+        vec3 tint = mix(vTint, vTint + vTurn, clamp(vMix + (id - 0.5) * 0.9, 0.0, 1.0)); float grey = dot(tint, vec3(0.3, 0.59, 0.11));
+        tint = mix(tint, mix(vec3(grey), vec3(0.3, 0.17, 0.09) * (0.5 + grey * 2.0), 0.75), 0.75 * smoothstep(0.86, 0.93, i2));               // some have dried
+        diffuseColor.rgb *= tint * lt.rgb * 2.5 * (0.5 + 0.42 * i2);`;
+
 const SAFE = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(24.0));\n#include <opaque_fragment>'); };
-const INST = 'attribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye; uniform vec4 uLod; uniform float uTop;';
+const INST = '\n#ifdef BAKED\nattribute vec4 aS, aD, aN;\n#endif\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye; uniform vec4 uLod; uniform float uTop;';
 const leafBegin = (mid, shrub) => `
   vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz), dE = distance(uEye, iP + vec3(0.0, uCrown.y * iS, 0.0));
   float lk = ${mid ? '1.0' : 'smoothstep(uLod.x, uLod.y, dE)'};
@@ -120,10 +141,26 @@ const leafBegin = (mid, shrub) => `
   float cardS = ${shrub ? '1.0' : `aInst.z * (aC.w < ${KEEP} ? mix(1.0, ${GROW}, lk) : 1.0 - smoothstep(0.0, 0.25, lk * 1.25 - (1.0 - aC.w) / ${(1 - KEEP).toFixed(2)}))`};
   #endif
   vec3 cW = (modelMatrix * instanceMatrix * vec4(aC.xyz, 1.0)).xyz;
+  #ifdef BAKED
+    cardS *= 1.0 - smoothstep(-0.12, 0.12, aInst.w * smoothstep(0.35, 1.0, aC.y / uTop) - aV.z);          // tops and outer twigs go bare first
+  #endif
   #ifndef TREE_SHADOW
     cardS *= smoothstep(0.35, 1.7, distance(uEye, cW));       // never a leaf across the lens
   #endif
-  vec3 arm = (position - aC.xyz) * cardS, transformed = aC.xyz + arm;
+  vec3 arm = (position - aC.xyz) * cardS;
+  #ifdef BAKED
+    { // a spray about to be seen edge-on turns round its own twig a little, so that leaves never become strokes
+      #ifdef TREE_SHADOW
+        vec3 toE = uSun;
+      #else
+        vec3 toE = uEye - cW;
+      #endif
+      vec3 D = normalize(aD.xyz), p = (toE * mat3(instanceMatrix)); p -= D * dot(p, D); float pl = length(p); p /= max(pl, 1e-4);
+      float c = dot(aN.xyz, p), s = dot(cross(p, aN.xyz), D), t = -1.3 * s * c / max(c * c + s * s, 1e-3) * smoothstep(0.0, 0.3, pl / max(length(toE) * iS, 1e-3));
+      arm = arm * cos(t) + cross(D, arm) * sin(t) + D * dot(D, arm) * (1.0 - cos(t));
+    }
+  #endif
+  vec3 transformed = aC.xyz + arm;
   float fl = uTime * (2.6 + aV.z * 2.2) + aV.z * 40.0;
   transformed += (normal * sin(fl) + vec3(0.4, 0.0, -0.4) * sin(fl * 1.7)) * dot(arm, arm) * 0.09 / iS;
   transformed += sway(aC.xyz, iP, uTop);`;
@@ -131,15 +168,20 @@ const leafBegin = (mid, shrub) => `
 export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uTop = { value: V.top };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
-  patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N'), (sh) => {
-    share(sh, { uCrown, uTop, uThin: { value: V.con ? 0.22 : 1 } });            // needles let hardly any light through
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar;`)
+  if (V.fine) m.defines = { ...(m.defines || {}), BAKED: '' };
+  patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.fine ? 'B' : ''), (sh) => {
+    share(sh, { uCrown, uTop, uNor: { value: spray.nor }, uThin: { value: V.con ? 0.22 : 1 } });            // needles let hardly any light through
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar;`)
       .replace('#include <begin_vertex>', leafBegin(mid, shrub))
       .replace('#include <shadowmap_vertex>', `
         { vec3 cc = (instanceMatrix * vec4(uCrown.w, uCrown.y, 0.0, 1.0)).xyz, rr = vec3(uCrown.x * length(instanceMatrix[0].xyz), uCrown.z * iS, 0.0); rr.z = rr.x;
           vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; float path = crownPath(wp, cc, rr), kd = ${shrub ? '0.0' : 'smoothstep(uLod.z * 0.45, uLod.z * 0.92, dE)'};
           vTint = mix(aCol2, instanceColor, aV.x) * (0.97 + 0.06 * aV.z); vTurn = instanceColor - aCol2; float own = exp(-1.6 * path / rr.x);
           vCr = vec4(own, smoothstep(aInst.x - 2.0, aInst.x + 2.5, wp.y - iP.y), aV.y, mix(1.0, own, kd));
+          #ifdef BAKED
+            vec3 sl = uSun * mat3(instanceMatrix); vec2 sq = sl.xz * sl.xz / max(dot(sl.xz, sl.xz), 1e-6); float thru = (sl.x > 0.0 ? aS.x : aS.z) * sq.x + (sl.z > 0.0 ? aS.y : aS.w) * sq.y;
+            vCr.x = thru; vCr.w = thru; kd = 1.0; vTint = aCol2; vMix = aV.x;             // the crown's own shade is all in the baked value; the shadow map only adds buildings and neighbours
+          #endif
           vFar = ${shrub ? '0.0' : 'smoothstep(uLod.z, uLod.w, dE)'};
           #if defined(USE_SHADOWMAP)
             worldPosition.xyz += uSun * mix(${shrub ? '0.05' : '0.35'}, path + 1.0, kd);
@@ -147,9 +189,12 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
         }
         #include <shadowmap_vertex>`)
       .replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uThin; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar; ${DITHER}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uThin; varying float vMix; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar; ${DITHER}\n#ifdef BAKED\nuniform sampler2D uNor;\n#endif`)
       .replace('#include <map_fragment>', `
         if (vFar > 0.002 && ign(gl_FragCoord.xy) < vFar) discard;
+        #ifdef BAKED
+${BAKED_MAP}
+        #else
         vec4 lt = texture2D(map, vMapUv, -0.6); diffuseColor.a *= lt.a;
         { // a spray only a few dozen pixels wide has mips filled in to one big lobed shape: cut it back into leaf-sized bits
           float px = max(length(dFdx(vMapUv)), length(dFdy(vMapUv))), k = smoothstep(0.004, 0.011, px) * (1.0 - smoothstep(0.012, 0.026, px));
@@ -168,14 +213,20 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
         vec3 faceN = cross(dFdx(vViewPosition), dFdy(vViewPosition)), eyeV = normalize(vViewPosition); { float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; } if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
         diffuseColor.a *= smoothstep(0.14, 0.5, dot(faceN, eyeV));          // a spray seen edge-on would only draw streaks
         float lf = fract(sin(dot(floor(vMapUv * 52.0 + vTint.r * 9.0), vec2(12.9898, 78.233)) + vTint.g * 91.7) * 43758.5453);           // no two leaves alike, also when a spray is only a few pixels
-        diffuseColor.rgb *= max(vTint + vTurn * (fract(lf * 31.7) - 0.5) * 0.7, vec3(0.004)) * lt.rgb * 2.5 * (0.74 + 0.5 * lf) * mix(vec3(1.0, 0.87 + 0.26 * fract(lf * 13.7), 1.0), vec3(0.72, 0.7, 0.8), step(0.88, fract(lf * 7.1)));`)
+        diffuseColor.rgb *= max(vTint + vTurn * (fract(lf * 31.7) - 0.5) * 0.7, vec3(0.004)) * lt.rgb * 2.5 * (0.74 + 0.5 * lf) * mix(vec3(1.0, 0.87 + 0.26 * fract(lf * 13.7), 1.0), vec3(0.72, 0.7, 0.8), step(0.88, fract(lf * 7.1)));
+        #endif`)
       .replace('#include <color_fragment>', '')
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
       .replace('#include <normal_fragment_begin>', `
+        #ifdef BAKED
+        float faceDirection = 1.0; gLeafN = normalize(mix(bakedN, normalize(vNormal) + eyeV * 0.2, 0.75 * smoothstep(22.0, 95.0, vViewPosition.z)));
+        vec3 normal = normalize(normalize(vNormal) * 0.7 + gLeafN), nonPerturbedNormal = normal; ${TRANS} gAtt = vCr.w;
+        #else
         float faceDirection = 1.0; gLeafN = normalize(mix(faceN, normalize(vNormal) + eyeV * 0.25, 0.5 + 0.42 * smoothstep(5.0, 35.0, vViewPosition.z)));
         gLeafN = normalize(gLeafN + (leafTilt - 0.5) * 2.6 * mix(0.3, 1.0, uThin) * (1.0 - smoothstep(9.0, 26.0, vViewPosition.z)));   // close by every leaf hangs at its own angle
                 // single sprays stop reading as shapes
-        vec3 normal = normalize(normalize(vNormal) + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = vCr.w;`)
+        vec3 normal = normalize(normalize(vNormal) + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = vCr.w;
+        #endif`)
       .replace('#include <lights_fragment_end>', LEAF_END)
       .replace('#include <aomap_fragment>', LEAF_AO);
   });
@@ -269,7 +320,8 @@ function imposterMaterial(atlas, V) {
   const { N, res } = atlas, uC = { value: new THREE.Vector4(atlas.C.x, atlas.C.y, atlas.C.z, atlas.R) }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uBark = { value: V.barkTex.avg.clone().multiply(new THREE.Color(V.tint || 0xffffff)) };
   const lb = uBark.value.r * 0.3 + uBark.value.g * 0.59 + uBark.value.b * 0.11; uBark.value.multiplyScalar(1 / Math.max(0.02, lb));
   const m = new THREE.MeshStandardMaterial({ map: atlas.tex, alphaTest: 0.4, roughness: V.con ? 0.85 : 0.7, envMapIntensity: V.con ? 0.3 : 0.8, shadowSide: THREE.DoubleSide });
-  patch(m, 'impostor' + N + '_' + res, (sh) => {
+  if (V.fine) m.defines = { ...(m.defines || {}), BAKED: '' };
+  patch(m, 'impostor' + N + '_' + res + (V.fine ? 'B' : ''), (sh) => {
     share(sh, { uC, uCrown, uBark, uThin: { value: V.con ? 0.22 : 1 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye, uSun; uniform vec4 uLod, uCrown; ${FRAME(N)} varying vec3 vQ, vV, vC1, vC2; varying vec4 vI;`)
       .replace('#include <begin_vertex>', `${billboard(N, false)} vec3 transformed = vec3(0.0);
@@ -292,7 +344,11 @@ function imposterMaterial(atlas, V) {
         diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6), uBark * ac.r * 0.5, gWood);
         // stand the flat card up into the crown's shape
         { vec3 v = normalize(vV); float b = dot(vQ, v), k = dot(vQ, vQ) - 0.74; float t = -b + sqrt(max(b * b - k, 0.0)); vec3 q = vQ + v * t; gWN = normalize(q + v * 0.12);
-          vec3 d = uSun; float e = dot(q, d), path = max(-e + sqrt(max(e * e - dot(q, q) + 1.0, 0.0)), 0.0), own = exp(-1.6 * path); own = mix(own, max(own, 0.5), gWood);
+          vec3 d = uSun; float e = dot(q, d), path = max(-e + sqrt(max(e * e - dot(q, q) + 1.0, 0.0)), 0.0), own = exp(-1.6 * path);
+          #ifdef BAKED
+            own = mix(0.16, 1.0, exp(-1.15 * path)) * (0.55 + 0.9 * smoothstep(0.25, 0.8, ac.b));
+          #endif
+          own = mix(own, max(own, 0.5), gWood);
           vCr = vec4(own, smoothstep(vI.z - 2.0, vI.z + 2.5, vI.w), ac.b, own); }`)
       .replace('#include <color_fragment>', '')
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
@@ -327,9 +383,9 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   const barks = {}; const [tex, litter] = await Promise.all([loadSprays(dir + 'sprays.webp'), loadLitter(dir + 'litter.webp'), ...['oak', 'maple', 'smooth', 'pine'].map(async (n) => {
     const [map, nor] = await Promise.all([get(`bark_${n}_diff.webp`, true), get(`bark_${n}_nor.webp`)]), c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(map.image, 0, 0, 8, 8); const p = g.getImageData(0, 0, 8, 8).data, a = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) a[k] += p[i + k] / p.length * 4 / 255;
     barks[n] = { map, nor, avg: new THREE.Color().setRGB(...a, THREE.SRGBColorSpace) }; })]);
-  spray.map = tex; spray.litter = litter;
+  spray.map = tex; spray.litter = litter; spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4;
   const V = [];
-  for (let i = 0; i < VARIANTS.length; i++) { V.push({ ...growTree(VARIANTS[i], i, sprayShare), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
+  for (let i = 0; i < VARIANTS.length; i++) { V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
 
   // sun-blocking buildings, for light that reaches a tree without going through the shadow map
   const S = U.sun.value, sx = S.x / Math.hypot(S.x, S.z), sy = -S.z / Math.hypot(S.x, S.z), slope = S.y / Math.hypot(S.x, S.z);
@@ -351,7 +407,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     ramp(rk, turn + 0.13, c1).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - 0.36, c2);
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
-    return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), r, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), 0], cell: v.cells[0], con: !!v.con };
+    return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), r, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.55) * 0.75 : 0], cell: v.cells[0], con: !!v.con };
   });
 
   const quad = new THREE.PlaneGeometry(2, 2), first = csm?.lights[0].shadow.camera;
