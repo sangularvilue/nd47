@@ -128,7 +128,7 @@ export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = nul
   const far = mid > radius ? new MidWindows(kinds, kits, scene, { rect: openRect, cell: CELL, budget, stoneM }) : null, rest = [];
   const last = new THREE.Vector3(1e9, 0, 0), M = new Float32Array(16); let was = -1;
   function update(cam, on = true) {
-    const R = on ? radius : 0; if (last.distanceToSquared(cam) < 9 && was === R) return; last.copy(cam); was = R; const far2 = far && R ? mid * mid : 0; rest.length = 0;
+    const R = on ? radius : 0; if (last.distanceToSquared(cam) < 9 && was === R) return; last.copy(cam); was = R; const far2 = far && far.on && R ? mid * mid : 0; rest.length = 0;
     const n = { 0: 0, 7: 0, 8: 0, 9: 0 }, cand = [], R2 = (R + 0.6) ** 2;
     let r2 = R2;
     if (R) for (let i = 0; i < N; i++) { const c = cells[i], dx = c.cx - cam.x, dy = c.cy - cam.y, dz = c.cz - cam.z, d = dx * dx + dy * dy + dz * dz; if (d < R2) cand.push([d, c, dx, dz]); else if (d < far2 && dx * -c.dz + dz * c.dx <= 5) rest.push([d, c]); }
