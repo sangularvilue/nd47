@@ -46,6 +46,10 @@ if (q.has('tree')) { // tree=x,y,h,species[;x,y,h,species...]: these trees with 
   console.warn('trees', z.variants.filter((v) => !/ x0 /.test(v)).join(' | ')); let first = true;
   extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); } });
 }
+if (q.has('shrubs')) { // shrubs=1, with tree=: the clipped shrubs along the halls; __shrubs lists where each kind stands
+  const { buildUndergrowth } = await import('../src/ambient.js'), u = buildUndergrowth(data, scene, T, (b) => b.build()); scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
+  extras.live.push({ name: 'shrubs', update: (dt, cam) => u.update(cam) }); console.warn('shrubs', u.shrubs);
+}
 if (q.has('crowd')) window.__crowd = await (await import('./crowd_stage.js')).build({ scene, data, TER, renderer, sunDir, extras, camera, q }); // crowd=10000: that many people on the real walks and lawns
 if (q.has('cars')) window.__cars = await (await import('./cars/stage_cars.js')).build({ scene, TER, q });
 function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around the subject
