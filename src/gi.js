@@ -77,14 +77,16 @@ const PARS = () => `
     E *= 1.0 + 0.6 * (1.0 - smoothstep(0.15, 0.5, a.g / uGiO[0].g)); // deep shade: light that sifts through real foliage and off leaves and stones, which solid crowns on a 1 m grid lose
     vec3 e0 = max(uGiO[0] * 0.25, uGiO[0] + uGiO[1] * r.x - uGiO[2] * r.z + uGiO[3] * r.y); open = clamp(max(a * 0.06, a + bx * r.x - by * r.z + bz * r.y) / e0, 0.0, 1.5);
   }`;
+// The bake holds all the light of a sky with bright clouds; a camera set for the sun sees shade three to four stops down
+const FILL = 0.68, SHEEN = 0.78;
 const USE = `#include <lights_fragment_maps>
   #if defined( RE_IndirectDiffuse )
   if (uGiK.x > 0.0) { vec3 giE, giO, giN = inverseTransformDirection(geometryNormal, viewMatrix), giR = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
-    vec3 giP = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz; giAt(giP, giN, giR, giE, giO); gCloud = cloudSun(giP); giE *= 0.72 + 0.28 * gCloud; /* what the sunlit surroundings throw back goes with the sun */ irradiance *= 1.0 - uGiK.x;
+    vec3 giP = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz; giAt(giP, giN, giR, giE, giO); gCloud = cloudSun(giP); giE *= ${FILL} * (0.72 + 0.28 * gCloud); /* what the sunlit surroundings throw back goes with the sun */ irradiance *= 1.0 - uGiK.x;
     #if defined( RE_IndirectSpecular )
-      iblIrradiance = mix(iblIrradiance, giE, uGiK.x); radiance *= mix(vec3(1.0), giO, uGiK.x);
+      iblIrradiance = mix(iblIrradiance, giE, uGiK.x); radiance *= mix(vec3(1.0), giO * ${SHEEN}, uGiK.x);
       #ifdef USE_CLEARCOAT
-        clearcoatRadiance *= mix(vec3(1.0), giO, uGiK.x);
+        clearcoatRadiance *= mix(vec3(1.0), giO * ${SHEEN}, uGiK.x);
       #endif
     #else
       irradiance += giE * uGiK.x;
