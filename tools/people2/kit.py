@@ -265,7 +265,7 @@ def pack_garment(sex,g):
     R0=G['start']
     if g=='hoodie': # hands in the pouch: its front lies over them, open at the slanted sides
         y=R0[:,2]-(float(G['hemz'])+.052); hw=.150-.052*ss(.075,.185,y); inside=(G['lab'][:]!=1)&(G['lab'][:]!=2)&(G['lab'][:]!=4)&(R0[:,1]<0)&(np.abs(R0[:,0])<hw)&(y>0)&(y<.185); hv=np.where(H.W[:,[k for k,a in enumerate(H.names) if a.split('_')[0] in('hand','thumb','index','middle','ring','pinky')]].sum(1)>.5)[0]
-        for k_ in np.where(clip[ids]=='pocket')[0]:
+        for k_ in np.where(clip=='pocket')[0]:
             q=C[k_].astype(float); nn=xpbd.vnorm(q,F); h=H.pose[ids[k_]][hv].astype(float); h=h-[0,0,0]; up=np.zeros(nv)
             for _ in range(8): nn=.4*nn+.6*(L@nn)
             for x_ in np.where(inside)[0]:
