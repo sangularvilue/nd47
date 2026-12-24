@@ -58,7 +58,7 @@ export async function start(opt) {
   const splits = csm.customSplitsCallback; let cars = null;
   const walks = extras.live.find((e) => e.name === 'walks'), m4 = new THREE.Matrix4(), rot = new THREE.Euler(0, 0, 0, 'YXZ'), qt = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   const vp = (p) => m4.compose(V.set(p.x, p.z, -p.y), qt.setFromEuler(rot.set(p.pitch, p.yaw, p.roll)), one).invert().multiply(camera.matrixWorld).premultiply(camera.projectionMatrix);
-  let now = performance.now() + 10, draw = false, cur, half = dt * 0.25, T = {}; const real = C.render.bind(C); performance.now = () => now;
+  let now = performance.now() + 10, draw = false, fresh = true, cur, half = dt * 0.25, T = {}; const real = C.render.bind(C); performance.now = () => now;
   const settle = async () => { for (let k = 0; k < 400; k++) { walks?.flush?.(camera.position); const g = N.gq; if (!g) return; g.update(1, camera.position); if (g.ready()) return; await new Promise((r) => setTimeout(r, 50)); } console.warn('scene never settled'); };
   C.render = () => {
     const p = cur.pose; camera.position.set(p.x, p.z, -p.y); camera.rotation.set(p.pitch, p.yaw, p.roll, 'YXZ'); camera.updateMatrixWorld(); if (!draw) return;
@@ -66,7 +66,7 @@ export async function start(opt) {
   };
   function step(t, d, render) { // d: how far the world moves on
     cur = { t, pose: F.at(t) }; N.drone.set(cur.pose.x, cur.pose.z, -cur.pose.y); N.droneRot.yaw = cur.pose.yaw; N.droneRot.pitch = cur.pose.pitch; draw = render; now += d * 1000; if (cars && S.traffic) cars.update(t, V.set(cur.pose.x, cur.pose.z, -cur.pose.y));
-    if (render) for (const p of shadows.pose) p.p.set(1e9, 0, 0); const R = Math.random; Math.random = seeded(((S.seed || 1) * 7919 + Math.round(t * 1000)) | 0); try { window.__step(); } finally { Math.random = R; }
+    if (render && fresh) for (const p of shadows.pose) p.p.set(1e9, 0, 0); const R = Math.random; Math.random = seeded(((S.seed || 1) * 7919 + Math.round(t * 1000)) | 0); try { window.__step(); } finally { Math.random = R; }
   }
   async function open(name) { // set up for a shot and fly it once without drawing, waiting at each stop for whatever streams in
     S = SHOTS[name]; F = fly(S); f = -1; camera.fov = S.fov || LENS.fov; camera.updateProjectionMatrix(); if (!opt.fast) trees?.rings(...(S.trees || [40, 150]));
@@ -77,21 +77,25 @@ export async function start(opt) {
   }
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); }, meter = canvas(64, 36), [w, h] = opt.out, full = canvas(w, h); full.imageSmoothingQuality = 'high';
   const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2); let clocked = false;
-  function clockPasses() { T = {}; if (clocked) return; clocked = true; const px = new Uint8Array(4), end = () => { gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, wrap = (o, k, name) => { const r = o[k].bind(o); o[k] = (...a) => { const t = Date.now(); r(...a); end(); T[name] = (T[name] || 0) + Date.now() - t; }; };
+  function clockPasses() { T = {}; if (clocked) return; clocked = true; const px = new Uint8Array(4), fb = gl.createFramebuffer(), tx = gl.createTexture(), old = gl.getParameter(gl.TEXTURE_BINDING_2D); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindTexture(gl.TEXTURE_2D, old);
+    const at = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, at);
+    // reading a pixel back is the only call that really waits for the work before it
+    const end = () => { const b = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, b); }, wrap = (o, k, name) => { const r = o[k].bind(o); o[k] = (...a) => { end(); const t = Date.now(); r(...a); end(); T[name] = (T[name] || 0) + Date.now() - t; }; };
     for (const p of C.passes) wrap(p, 'render', p.name + (p.effects ? ':' + p.effects.map((e) => e.name.replace('Effect', '')).join('+') : '')); wrap(renderer.shadowMap, 'render', 'shadows (inside RenderPass)'); }
   return {
     open, seek(k) { while (f < k - 1) { f++; step(f * dt, dt, false); } }, // everybody has walked as far as they would have
     async frame(k, { sub = 1, time = false, ev: e = 1 } = {}) {
-      const t0 = Date.now(); ev = e; this.seek(k); f = k; if (time) clockPasses(); const sum = sub > 1 ? new Float32Array(w * h * 3) : null, cv = renderer.domElement; half = dt * 0.25 / sub;
+      const t0 = Date.now(), subs = []; ev = e; this.seek(k); f = k; if (time) clockPasses(); const sum = sub > 1 ? new Float32Array(w * h * 3) : null, cv = renderer.domElement; half = dt * 0.25 / sub;
       step((k - (sub > 1 ? 0.25 : 0)) * dt, dt * (sub > 1 ? 0.5 : 1), false); await settle();
       for (let i = 0; i < sub; i++) { // half the frame interval is exposed: 180 degrees. Each exposure sees the world a little later and a fraction of a pixel aside, which also cleans every edge
         if (sub > 1) camera.setViewOffset(cv.width, cv.height, halton(i + 1, 2), halton(i + 1, 3), cv.width, cv.height);
-        step(sub > 1 ? (k + ((i + 0.5) / sub - 0.5) * 0.5) * dt : k * dt, sub > 1 ? dt * 0.5 / sub : 0, true); full.drawImage(cv, 0, 0, w, h);
+        const t1 = Date.now(); fresh = i === 0; // the sun's shadows are drawn once a frame
+        step(sub > 1 ? (k + ((i + 0.5) / sub - 0.5) * 0.5) * dt : k * dt, sub > 1 ? dt * 0.5 / sub : 0, true); full.drawImage(cv, 0, 0, w, h); subs.push(Date.now() - t1);
         if (sum) { const px = full.getImageData(0, 0, w, h).data; for (let a = 0, b = 0; a < px.length; a += 4, b += 3) { sum[b] += lin[px[a]]; sum[b + 1] += lin[px[a + 1]]; sum[b + 2] += lin[px[a + 2]]; } }
       }
       if (sum) { camera.clearViewOffset(); const im = full.createImageData(w, h), px = im.data; for (let a = 0, b = 0; a < px.length; a += 4, b += 3) { for (let c = 0; c < 3; c++) px[a + c] = 255 * (sum[b + c] / sub) ** (1 / 2.2) + 0.5; px[a + 3] = 255; } full.putImageData(im, 0, 0); }
       meter.drawImage(full.canvas, 0, 0, 64, 36); const px = meter.getImageData(0, 0, 64, 36).data; let m = 0, wt = 0; for (let i = 0; i < px.length; i += 4) { const y = i / 256 | 0, a = 0.4 + 0.6 * Math.sin(Math.PI * (y + 0.5) / 36), l = 0.2126 * lin[px[i]] + 0.7152 * lin[px[i + 1]] + 0.0722 * lin[px[i + 2]]; m += a * Math.log(l + 0.004); wt += a; }
-      return { jpg: full.canvas.toDataURL('image/jpeg', 0.97), mean: Math.exp(m / wt), ms: Date.now() - t0, times: time ? T : undefined, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, crowd: people.crowd?.counts?.() };
+      return { jpg: full.canvas.toDataURL('image/jpeg', 0.97), mean: Math.exp(m / wt), ms: Date.now() - t0, times: time ? T : undefined, subs, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, crowd: people.crowd?.counts?.() };
     },
   };
 }

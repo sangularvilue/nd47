@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => { const p = path.join(root, decodeURICom
     const p = ex[k - 1]; let ev = +(E.EV || 0); if (p) { const goal = Math.max(-0.4, Math.min(0.4, 0.5 * (p.ev + Math.log2(0.16 / p.mean)))); ev = p.ev + (goal - p.ev) * (1 - Math.exp(-1 / fps / 1.1)); }
     const t = Date.now(), r = await pg.evaluate(([k, o]) => window.__film.frame(k, o), [k, { ev: 2 ** ev, sub: +(E.SUB || 1), time: !!E.TIME }]); took = Date.now() - t;
     fs.writeFileSync(name(todo, k) + '.part', Buffer.from(r.jpg.split(',')[1], 'base64')); fs.renameSync(name(todo, k) + '.part', name(todo, k)); ex[k] = { ev: +ev.toFixed(4), mean: +r.mean.toFixed(4) }; fs.writeFileSync(side + '.part', JSON.stringify(ex)); fs.renameSync(side + '.part', side);
-    log(todo, k, (took / 1000).toFixed(1) + 's', 'mean', r.mean.toFixed(3), 'ev', ev.toFixed(2), JSON.stringify({ times: r.times, calls: r.calls, tris: r.tris, crowd: r.crowd }));
+    log(todo, k, (took / 1000).toFixed(1) + 's', 'mean', r.mean.toFixed(3), 'ev', ev.toFixed(2), JSON.stringify({ subs: r.subs, times: r.times, calls: r.calls, tris: r.tris, crowd: r.crowd }));
   }
   }
   if (bad.length) console.log(bad.slice(0, 8).join('\n')); await b.close(); const n = left(); console.log(n ? `LEFT ${n} frames` : 'DONE'); process.exit(n ? 3 : 0);
