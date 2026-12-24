@@ -18,17 +18,19 @@ export class AtmosphereEffect extends Effect {
         // haze takes the colour of the low sky in the same direction: gold toward the sun, blue-grey away from it
         float az = atan(dir.x, dir.z) / 6.2831853; vec3 low = texture2D(uLut, vec2(az, 0.21)).rgb; low /= 1.0 + 0.9 * dot(low, vec3(0.3333));
         float mu = dot(dir, uSun); vec3 c = inputColor.rgb, haze = mix(low, vec3(dot(low, vec3(0.3333))), 0.25) * 0.75;
-        if (rawD > 0.99999) c = mix(c, haze, 0.9 * exp(-max(dir.y, 0.0) * 16.0) * on); // land and sky meet without a line
+        // the air in front of the land is bluer than the sky behind it, most of all in the middle distance and away from the sun
+        float sw = smoothstep(0.3, 0.95, mu); vec3 farAir = haze * mix(vec3(0.93, 1.01, 1.11), vec3(1.0, 1.01, 1.03), sw);
+        if (rawD > 0.99999) c = dir.y < -0.0004 && on > 0.0 ? farAir : mix(c, haze, 0.35 * exp(-max(dir.y, 0.0) * 16.0) * on); // the horizon stays a soft but clear line
         else {
           // integral of d0·exp(−(y−g)/H) along the ray
           float h0 = uCamPos.y - uGround, dy = dir.y * dist, e0 = exp(-h0 / uFalloff);
           float od = abs(dy) > 0.01 ? uDensity * uFalloff * e0 * (1.0 - exp(-dy / uFalloff)) / dir.y : uDensity * e0 * dist;
-          od += (dist * 0.00011 + pow(dist / 4600.0, 2.0)) * on; // aerosol, and the far country dissolves completely
+          od += (dist * 0.00012 + pow(dist / 9000.0, 2.0)) * on; // aerosol: the far country goes blue step by step, and is gone at the horizon
           // moisture and dust from lawns, trees and lakes stay low: a layer some thirty metres deep that shows between one row of crowns and the next
           float e1 = exp(-max(h0, 0.0) / LAYER), low1 = abs(dy) > 0.01 ? LAYER * e1 * (1.0 - exp(-dy / LAYER)) / dir.y : e1 * dist;
           od += 0.00020 * max(low1, 0.0) * smoothstep(30.0, 260.0, dist) * on;
           vec3 veil = 1.0 - exp(-max(od, 0.0) * vec3(0.82, 1.0, 1.26)); // small particles: blue comes in first, red gets through longest
-          c = mix(c, haze, veil);
+          c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(0.95, 0.96, 0.98), sw), farAir, smoothstep(2000.0, 12000.0, dist)), veil);
         }
         if (uShafts > 0.0) {
           // four nearest marched texels, weighted by position and by how well their depth agrees with this pixel

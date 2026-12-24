@@ -46,9 +46,10 @@ export function waterSurface(g, planeY, env, { lite, chop = 1, deep = 0x101a10, 
       // where the mirror ray lands: tilting towards or away from the eye stretches the image upright, sideways hardly at all
       vec2 f = -normalize(V.xz + 1e-5), r = vec2(-f.y, f.x); vec2 off = vec2(dot(s, r) * (0.10 + 1.6 * V.y), dot(s, f) * 1.5) * min(1.0, dist / 5.0);
       vec2 uv = mirrorCoord.xy / mirrorCoord.w; vec3 refl = texture2D(mirrorSampler, clamp(uv + off, 0.002, 0.998)).rgb * 0.6 + texture2D(mirrorSampler, clamp(uv + off * 1.6 + vec2(0.0006, 0.001), 0.002, 0.998)).rgb * 0.4;
-      float F = min(uMaxF, 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 5.0)); F = mix(F, F * 0.82, smoothstep(30.0, 200.0, dist));
+      float F = min(uMaxF, 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 5.0)); F += 0.045 * smoothstep(0.25, 0.8, V.y) * mix(0.35, 1.5, smoothstep(0.32, 0.68, gust)) * min(1.0, uChop); // from above, every ripple leans some of the sky into view, more where the wind touches down
+      F = mix(F, F * 0.82, smoothstep(30.0, 200.0, dist));
       float clearw = exp(-depth * (5.0 + 1.5 * V.y) / max(V.y + 0.25, 0.3)); // path through brown-green lake water
-      vec3 body = waterColor * (1.0 + 1.6 * exp(-depth * 1.4)) + vec3(0.030, 0.024, 0.010) * exp(-depth * 2.0);
+      vec3 body = waterColor * (1.0 + 1.6 * exp(-depth * 1.4)) + ${bed ? 'vec3(0.010, 0.026, 0.034) * (1.0 - exp(-depth * 0.8)) * (0.8 + 0.4 * gust)' : 'vec3(0.0)'} /* daylight that comes back up out of deep water */ + vec3(0.030, 0.024, 0.010) * exp(-depth * 2.0);
       vec3 h = normalize(V + sunDirection); float gl = pow(max(dot(n, h), 0.0), 1400.0) * 22.0 * smoothstep(0.25, 0.7, dot(refl, vec3(0.333)));
       // farther out a pixel holds many wavelets: single facets still flash, so they are looked up unfiltered
       if (dist > 25.0) { vec2 z = (textureLod(normalSampler, q / 5.9 - W * 0.125, 0.0).xy + textureLod(normalSampler, q.yx / 1.7 - W.yx * 0.27, 0.0).xy * 0.8 - 0.9) * 2.0 * 0.060 * calm; vec3 m2 = normalize(vec3(-s.x - z.x, 1.0, -s.y - z.y)); gl += pow(max(dot(m2, h), 0.0), 900.0) * 9.0 * smoothstep(25.0, 90.0, dist); }

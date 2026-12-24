@@ -66,7 +66,7 @@ export function buildMotes(ctx, U, count) {
     varying vec2 vU; varying vec3 vC; varying float vA;
     void main() {
       #include <logdepthbuf_fragment>
-      float r = length(vU), d = exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)); gl_FragColor = vec4(vC * 2.6 * vA * d, 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9 });
+      float r = length(vU), d = exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)); gl_FragColor = vec4(vC * 1.1 * vA * d, 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9 });
 }
 
 // Gossamer: threads of spider silk sailing past, seen only where a stretch of thread catches the sun
@@ -85,7 +85,7 @@ export function buildSilk(ctx, U, count) {
     varying float vA, vE, vL;
     void main() {
       #include <logdepthbuf_fragment>
-      float k = smoothstep(0.3, 0.85, vn(vec2(vL, 1.0))); gl_FragColor = vec4(vec3(1.0, 0.9, 0.74) * 1.5 * vA * k * exp(-vE * vE * 3.0), 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9, geo: new THREE.PlaneGeometry(1, 1, 1, 22) });
+      float k = smoothstep(0.3, 0.85, vn(vec2(vL, 1.0))); gl_FragColor = vec4(vec3(1.0, 0.9, 0.74) * 0.6 * vA * k * exp(-vE * vE * 3.0), 1.0);${TAIL}}`, { blending: THREE.AdditiveBlending, order: 9, geo: new THREE.PlaneGeometry(1, 1, 1, 22) });
 }
 
 // Soft puffs for smoke and steam. aS: x, y, z, phase. aT: size, rise, drift, kind (1 haze over a lot, 2 steam). The plumes of the grills are in src/gear.js
