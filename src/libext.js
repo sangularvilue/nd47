@@ -9,6 +9,7 @@ import { mulberry } from './geo.js';
 import { baseOf } from './terrain.js';
 import { limestone, patch } from './materials.js';
 import { GLASS_GLSL, glassUniforms } from './masonry.js';
+import { roofPatch } from './extras/roofs/materials.js';
 
 export const RECESS = 2.4;                                                            // the glass line stands this far behind the mural
 const UP = [[-48.6, 26.9], [-12, 26.9], [-12, 0], [11, 0], [11, 26.9], [47.3, 26.9], [47.3, -68.7], [-48.6, -68.7]];
@@ -108,7 +109,7 @@ export function buildLibraryExterior(data, scene, T) {
     slab: W_(limestone(std({ ...S, roughness: 0.84, color: 0xd9d4ca, normalScale: new THREE.Vector2(1.5, 1.5) })), 'slab', { top: SHO - 0.55, run: 14, cells: [8, 12], grey: 0.68, amount: 1.6, damp: 0 }), rib: W_(limestone(std({ color: 0xb8a98c, roughness: 0.82 })), 'rib', { top: CR - 0.4, run: 5, grey: 0.25, damp: 0 }),
     brick: W_(std({ ...A, roughness: 0.95, color: 0xd6cdbd, normalScale: new THREE.Vector2(1.7, 1.7) }), 'ash', { top: TOPP - 0.3, run: 4.2, grey: 0.48, amount: 1.15, damp: 0 }), cap: W_(limestone(std({ color: 0xb8ad98, roughness: 0.84 })), 'cap', { grey: 0.3, damp: 0, amount: 0.8 }),
     dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0x9c958a, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ map: darkG, roughness: 0.30 }), 'wallg', { damp: 0.5, amount: 0.6 }),
-    glass: hallGlass(std({ color: 0x04050a, roughness: 0.05 }), Y0), roof: W_(std({ color: 0x8b8880, roughness: 1 }), 'roof', { amount: 0.7 }), pave: W_(std({ ...pavers(lite ? 512 : 1024), roughness: 0.93 }), 'pave', { amount: 0.8 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
+    glass: hallGlass(std({ color: 0x04050a, roughness: 0.05 }), Y0), roof: roofPatch(std({ color: 0xffffff, roughness: 1 }), 'flat', { tone: [2, 0.55, F.a, 0.31] }), pave: W_(std({ ...pavers(lite ? 512 : 1024), roughness: 0.93 }), 'pave', { amount: 0.8 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
   }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran; for (const k of ['brick', 'roof', 'cap', 'glass', 'wallG']) M[k].shadowSide = THREE.DoubleSide; // single sheets: without it the podium throws no shadow on the walls under it
   // box with uvs in metres / tile
   const TILE = { slab: 9.6, brick: 4, gran: 0.9, eased: 0.9, wallG: 1.1, pave: 4.8 };

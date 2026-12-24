@@ -17,8 +17,8 @@ const GUTTER = (() => { const o = [[0, 0.03]], r = 0.078; for (let i = 0; i <= 5
 // The wings of a building with the planes buildFitted gives them (local heights)
 export function wings(b) {
   const cs = Math.cos(b.ax), sn = Math.sin(b.ax);
-  return b.m.map(([x, y, hu, hv, turn, e, k, r, cap, c]) => {
-    const u = turn ? [-sn, cs] : [cs, sn], v = [-u[1], u[0]], P = (a, d) => [x + u[0] * a + v[0] * d, y + u[1] * a + v[1] * d], m = { x, y, hu, hv, u, v, e, k, r, cap, c, P, faces: [] };
+  return b.m.map(([x, y, hu, hv, turn, e, k, r, cap, c, green]) => {
+    const u = turn ? [-sn, cs] : [cs, sn], v = [-u[1], u[0]], P = (a, d) => [x + u[0] * a + v[0] * d, y + u[1] * a + v[1] * d], m = { x, y, hu, hv, u, v, e, k, r, cap, c, green, P, faces: [] };
     m.L = (p) => { const dx = p[0] - x, dy = p[1] - y; return [dx * u[0] + dy * u[1], dx * v[0] + dy * v[1]]; };
     if (!k) { m.z = (p) => { const dx = p[0] - x, dy = p[1] - y; return Math.abs(dx * u[0] + dy * u[1]) < hu && Math.abs(dx * v[0] + dy * v[1]) < hv ? e : -99; }; return m; }
     const half = k === 1 ? hv : Math.min(hu, hv), s = m.s = r / half, ov = 0.4, eu = k === 2 ? ov : -0.3;
@@ -115,4 +115,31 @@ export function rooftopUnit(gb, r, ax, base) {
     for (let i = 0, k = Math.max(3, Math.min(16, Math.round((y1 - y0) / 0.11))); i < k; i++) { const a = y0 + (y1 - y0) * i / k, b2 = (y1 - y0) / k; gb.quad(P(l0, 0.055, a, sg), P(l1, 0.055, a, sg), P(l1, 0.01, a + b2 * 0.9, sg), P(l0, 0.01, a + b2 * 0.9, sg), ...U, col); }
   }
   if (!big && T > 0.5) for (let i = 0, k = Math.max(1, Math.min(6, Math.floor(S / 0.9))), R = Math.min(T * 0.62, 0.5); i < k; i++) { const s = (i + 0.5) / k * 2 * S - S; for (let j = 0; j < 12; j++) { const t0 = j / 12 * 6.2832, t1 = (j + 1) / 12 * 6.2832, c = (t, r2, z) => (long ? Q(s + Math.cos(t) * r2, Math.sin(t) * r2, z) : Q(Math.sin(t) * r2, s + Math.cos(t) * r2, z)); gb.quad(c(t0, R, h), c(t1, R, h), c(t1, R, h + 0.13), c(t0, R, h + 0.13), ...U, col); gb.tri(c(0, 0, h + 0.07), c(t0, R, h + 0.07), c(t1, R, h + 0.07), ...U.slice(0, 3), j % 2 ? dk : [0.2, 0.2, 0.2]); } }
+}
+
+/** What every flat roof carries and the survey is too coarse to show: vent pipes, mushroom fans, drains, a hatch, and ducts between the machines it did find.
+ *  Assumed, places drawn at random per building; nothing here is taller than 0.75 m and all of it stays inside the surveyed roof. Returns the number of pieces. */
+export function roofFittings(gb, b, base, units) {
+  const M = wings(b); let s = (b.id * 2654435761) >>> 0, count = 0; const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const cs = Math.cos(b.ax), sn = Math.sin(b.ax), taken = units.map((r) => { const u = r[4] ? [-sn, cs] : [cs, sn]; return { x: r[0], y: r[1], u, a: r[2] / 2, d: r[3] / 2, e: r[5], h: r[6] }; });
+  const free = (m, p, k) => { for (const [i, j] of [[0, 0], [k, 0], [-k, 0], [0, k], [0, -k]]) { const q = [p[0] + i, p[1] + j]; if (m.z(q) < 0) return false; for (const o of M) if (o !== m && o.z(q) > m.e + 0.02) return false; } return taken.every((t) => { const x = p[0] - t.x, y = p[1] - t.y; return Math.abs(x * t.u[0] + y * t.u[1]) > t.a + k || Math.abs(-x * t.u[1] + y * t.u[0]) > t.d + k; }); };
+  const tube = (p, e, prof, n, col) => { const at = (r, h, i) => W([p[0] + Math.cos(i / n * 6.2832) * r, p[1] + Math.sin(i / n * 6.2832) * r], base + e + h); for (let k = 0; k + 1 < prof.length; k++) { const [r0, h0] = prof[k], [r1, h1] = prof[k + 1]; for (let i = 0; i < n; i++) if (r1 < 0.001) gb.tri(at(r0, h0, i), at(r0, h0, i + 1), at(0, h1, 0), ...U.slice(0, 3), col); else gb.quad(at(r0, h0, i), at(r0, h0, i + 1), at(r1, h1, i + 1), at(r1, h1, i), ...U, col); } count++; };
+  const box = (p, u, a, d, z0, z1, e, col) => { const v = [-u[1], u[0]], Q = (i, j, z) => W([p[0] + u[0] * i + v[0] * j, p[1] + u[1] * i + v[1] * j], base + e + z), c = [[-a, -d], [a, -d], [a, d], [-a, d]]; c.forEach((q, i) => { const n = c[(i + 1) % 4]; gb.quad(Q(...q, z0), Q(...n, z0), Q(...n, z1), Q(...q, z1), ...U, col); }); gb.quad(...c.map((q) => Q(...q, z1)), ...U, col); };
+  const flats = M.filter((m) => !m.k && !m.green && m.hu * m.hv > 14 && m.e > 2.6), main = flats.reduce((a, m) => (!a || m.hu * m.hv > a.hu * a.hv ? m : a), null);
+  for (const m of flats) {
+    const area = 4 * m.hu * m.hv, put = (n, k, fn) => { for (let i = 0, t = 0; i < n && t < n * 5; t++) { const p = m.P((rnd() * 2 - 1) * (m.hu - 1.1), (rnd() * 2 - 1) * (m.hv - 1.1)); if (!free(m, p, k)) continue; fn(p); taken.push({ x: p[0], y: p[1], u: m.u, a: k, d: k, e: m.e }); i++; } }, g = 0.62 + 0.3 * rnd();
+    if (m === main && area > 120) put(1, 0.9, (p) => { box(p, m.u, 0.62, 0.46, 0, 0.30, m.e, [0.30, 0.30, 0.31]); box(p, m.u, 0.68, 0.52, 0.30, 0.38, m.e, [g, g, g]); count++; });
+    put(Math.min(6, Math.round(area / 190)), 0.6, (p) => { const r = 0.20 + 0.12 * rnd(), h = 0.34 + 0.2 * rnd(); tube(p, m.e, [[r * 1.35, 0], [r * 1.35, 0.16], [r, 0.17], [r, h], [r * 1.55, h + 0.03], [r * 1.5, h + 0.12], [r * 0.7, h + 0.20], [0, h + 0.22]], 10, [g, g, g * 0.99]); });
+    put(Math.min(14, Math.round(area / 75)), 0.35, (p) => { const r = 0.04 + 0.04 * rnd(), h = 0.28 + 0.3 * rnd(), c = 0.16 + 0.35 * rnd(); tube(p, m.e, [[r * 3.2, 0.005], [r * 1.5, 0.09], [r, 0.10], [r, h], [r * 0.7, h], [r * 0.7, h - 0.06]], 7, [c, c, c]); });
+    put(Math.min(8, Math.ceil(area / 230)), 0.4, (p) => tube(p, m.e, [[0.30, 0.004], [0.17, 0.006], [0.15, 0.09], [0.08, 0.14], [0, 0.15]], 8, [0.09, 0.09, 0.09]));
+    // ducts from machine to machine, square to the building, on low feet
+    const mine = taken.filter((t) => t.h && Math.abs(t.e - m.e) < 0.3 && m.z([t.x, t.y]) > 0); let runs = 0;
+    for (let i = 0; i < mine.length && runs < 3; i++) for (let j = i + 1; j < mine.length && runs < 3; j++) {
+      const A = mine[i], B = mine[j], a = m.L([A.x, A.y]), c = m.L([B.x, B.y]), du = Math.abs(a[0] - c[0]), dv = Math.abs(a[1] - c[1]); if (Math.min(du, dv) > 0.8 || Math.max(du, dv) < 3 || Math.max(du, dv) > 16) continue;
+      const al = du > dv, o = al ? (a[1] + c[1]) / 2 : (a[0] + c[0]) / 2, half = (t) => (Math.abs(t.u[0] * m.u[0] + t.u[1] * m.u[1]) > 0.7) === al ? t.a : t.d, pa = al ? a[0] : a[1], pc = al ? c[0] : c[1], s0 = Math.min(pa, pc) + half(pa < pc ? A : B), s1 = Math.max(pa, pc) - half(pa < pc ? B : A); if (s1 - s0 < 1) continue;
+      let ok = true; const at = (t) => (al ? m.P(t, o) : m.P(o, t)); for (let t = s0 + 0.7; t < s1 - 0.6; t += 0.6) ok = ok && free(m, at(t), 0.42); if (!ok) continue;
+      const u = al ? m.u : m.v, L = s1 - s0; box(at((s0 + s1) / 2), u, L / 2, 0.30, 0.26, 0.70, m.e, [g * 0.95, g * 0.95, g * 0.96]); for (let t = s0 + 0.5; t < s1; t += 1.5) box(at(t), u, 0.025, 0.325, 0.235, 0.725, m.e, [g * 0.75, g * 0.75, g * 0.76]); for (let t = s0 + 0.8; t < s1 - 0.4; t += 2.4) box(at(t), u, 0.05, 0.34, 0, 0.26, m.e, [0.2, 0.2, 0.2]); taken.push({ x: at((s0 + s1) / 2)[0], y: at((s0 + s1) / 2)[1], u, a: L / 2, d: 0.4, e: m.e }); runs++; count++;
+    }
+  }
+  return count;
 }

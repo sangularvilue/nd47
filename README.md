@@ -89,6 +89,9 @@ OpenStreetMap heights and assumed roofs.
   so reflections are plausible, not exact. Rooms, blinds and lamps are generated.
 - **Interpretive masonry**: quoins on the gothic halls and the great-hall windows of South Dining Hall
   are drawn in the style of the buildings, not surveyed.
+- **Roofs from the air** (`src/extras/roofs.js`, `src/extras/roofs/`): machines stand only where the lidar shows something flat-topped on a roof that is drawn (`tools/roofs_units.py`). Hatches, fans, vent
+  pipes, drains, ducts between those machines, membrane seams, puddle marks and patches are assumed, as are the corbelled courses and lead round the Main Building's chimneys. The slate bands of the Main Building
+  (four courses each) and Washington Hall (five each) are counted and coloured after photographs.
 - **Dormers and chimneys** (`tools/roof_features.py`, `rf` in `campus.json`): whatever the USGS lidar shows standing on the fitted roofs.
   Positions, widths and heights are measured; the faces are drawn in the style of the hall.
 - **Grotto** (`src/grotto.js`, `src/grotto/`): position, height and direction are lidar; the outline, arch, niche, racks, fence, altar and court are measured by eye
