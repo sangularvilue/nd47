@@ -1,5 +1,5 @@
 """Twig cells for the leaf atlas, rendered from small 3D twigs: python -I twigs.py SRC OUT [cell ...]
-SRC/acg/NNN = ambientCG LeafSetNNN, 1K (006-011, 014, 021-024, 030); SRC/ph/fir_tree_01, pine_tree_01 = Poly Haven twig scans (colour, alpha, normal; 4K). All CC0.
+SRC/acg/NNN = ambientCG LeafSetNNN, 1K (006-011, 014, 021-024, 030); all CC0. Conifers (10-13) are drawn needle by needle, no scan.
 Every scanned leaf is folded along its midrib, curled and turned in space, then drawn with a depth buffer from in front of the card.
 OUT/cNN_col.png  neutral detail around 1 (scan divided by its own mean, x 0.4, sRGB), colour bled past the edges
 OUT/cNN_a.png    coverage        OUT/cNN_n.png  R, G = normal in card space (G up), B = a random number per leaf or shoot
@@ -117,6 +117,36 @@ def conifer(k, shoots, seed, size, sides, spread, under, L=.62, small=(), droop=
     for _ in range(len(small) * 3): j = rng.integers(1, 12); one(main[j], head(main, j) + rng.choice([-1, 1]) * rng.uniform(.4, 1.1), size * .45, .02, 1.08, small)
     t.draw(k, .55)
 
+def needles(t, P0, D, L, w, v, bow=0.):
+    """single needles: feet P0, directions D, lengths L, width w; a pale line along the middle, the tip lighter"""
+    n = len(P0); nt, nf = max(6, int(L.max() * W * 1.5)), max(4, int(w * W * 1.6)); D = D / np.linalg.norm(D, axis=1, keepdims=True); S = np.cross(D, rng.normal(0, .25, (n, 3)) + (0, 0, 1)); S /= np.linalg.norm(S, axis=1, keepdims=True); N = np.cross(S, D); N *= np.sign(N[:, 2:]) + (N[:, 2:] == 0)
+    a, b = (q.ravel() for q in np.meshgrid(np.linspace(0, 1, nt), np.linspace(-1, 1, nf))); sag = rng.normal(0, 1, (n, 3)) * bow; ids = rng.random(n); sh = rng.uniform(.72, 1.25, n)
+    for i in range(n):
+        p = P0[i] + D[i] * (a * L[i])[:, None] + sag[i] * (a * a * L[i])[:, None] + S[i] * (b * w * .5 * np.clip((1.03 - a) * 9, .15, 1))[:, None]
+        t.put(p, N[i] + S[i] * (b * .6)[:, None], np.tile(np.array([.9, 1.02, .98]) * v * sh[i], (len(a), 1)) * (.8 + .35 * a + .25 * (np.abs(b) < .3))[:, None], ids[i])
+
+def spruce(k, seed, side, needle, stiff, second):
+    """thin shoots set all round with short needles, sky between the shoots; second = short twigs on the side shoots"""
+    global rng; rng = np.random.default_rng(seed); t = Twig(); main = path((0, 0, 0), rng.uniform(-.06, .06), .86, rng.uniform(-.2, .2)); S = [main]      # long and narrow, the shoots nearly side by side: a fan would read as a lobed leaf
+    for i in range(side):
+        sd = 1 if i % 2 else -1; j = 2 + int(10 * i / (side - 1)); P = path(main[j], head(main, j) + sd * rng.uniform(.34, .62), (.42 - .024 * i) * rng.uniform(.8, 1.15), -sd * rng.uniform(.0, .5), zz=rng.uniform(-.3, .3)); S.append(P)
+        for q in range(second if i < side - 2 else 0): e = 1 if q % 2 else -1; m = 5 + 3 * q; S.append(path(P[m], head(P, m) + e * rng.uniform(.35, .6), rng.uniform(.1, .18), -e * rng.uniform(0, .4), zz=rng.uniform(-.3, .3)))
+    for i, P in enumerate(S):
+        t.wood(P, .0055 if i == 0 else .0035, .002, .42); P = np.asarray(P); Q = np.diff(P, axis=0); ln = np.linalg.norm(Q, axis=1); m = int(ln.sum() / .0019); u = np.sort(rng.random(m)) * (len(Q) - 1e-6); j = u.astype(int); d = Q[j] / ln[j][:, None]
+        x = np.cross(d, (0, 0, 1.)); x /= np.linalg.norm(x, axis=1, keepdims=True); y = np.cross(d, x); f = rng.uniform(0, 6.283, m); o = x * np.cos(f)[:, None] + y * np.sin(f)[:, None]; near = (u / len(Q))[:, None]
+        needles(t, P[j] + Q[j] * (u - j)[:, None], d * (stiff + .5 * near ** 4 * 2 + rng.normal(0, .12, (m, 1))) + o, needle * rng.uniform(.75, 1.15, m) * (1 - .35 * near[:, 0] ** 6), .0036, 1., .12)
+    t.draw(k, .5)
+
+def pine(k, seed, tufts, needle, per):
+    """white pine: bare shoots that end in brushes of long thin needles, five to a bundle"""
+    global rng; rng = np.random.default_rng(seed); t = Twig(); main = path((0, 0, 0), rng.uniform(-.08, .08), .56, rng.uniform(-.3, .3)); S = [main]
+    for i in range(tufts - 1): sd = 1 if i % 2 else -1; j = 3 + int(8 * i / max(1, tufts - 2)); S.append(path(main[j], head(main, j) + sd * rng.uniform(.75, 1.2), rng.uniform(.24, .38), -sd * rng.uniform(.3, .8), zz=rng.uniform(-.4, .4)))
+    for i, P in enumerate(S):
+        t.wood(P, .007 if i == 0 else .005, .0035, .5); P = np.asarray(P); m = per; u = 13.98 - np.abs(rng.normal(0, 2.6, m)).clip(0, 7); j = u.astype(int); Q = np.diff(P, axis=0); d = Q[j] / np.linalg.norm(Q[j], axis=1, keepdims=True); x = np.cross(d, (0, 0, 1.)); x /= np.linalg.norm(x, axis=1, keepdims=True); y = np.cross(d, x)
+        f = rng.uniform(0, 6.283, m); o = x * np.cos(f)[:, None] + y * np.sin(f)[:, None]; open_ = np.clip((14 - u) / 5, 0, 1) * .8 + rng.uniform(.1, .75, m); D = d + o * open_[:, None]; ft = P[j] + Q[j] * (u - j)[:, None]
+        D = np.repeat(D, 5, 0) + rng.normal(0, .085, (m * 5, 3)); needles(t, np.repeat(ft, 5, 0), D, needle * np.repeat(rng.uniform(.75, 1.1, m), 5), .0032, 1., .09)
+    t.draw(k, .45)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); want = {int(q) for q in sys.argv[3:]} or set(range(2, 14))
     if want & {2, 3}:
@@ -130,11 +160,7 @@ if __name__ == '__main__':
     if 7 in want: broad(7, get(('010', 0), ('021', 0)), 24, .3, 7, 3, 6, .45)                                # sycamore: large, few
     if 8 in want: locust(8, get(('022', 0), m=0.), 25)
     if 9 in want: broad(9, get(('007', 1), ('014', 0)), 26, .105, 13, 3, 14, .55)                            # birch
-    if want & {12, 13}:
-        fir = cut('ph/fir_tree_01', 'twig_diff.jpg', 'twig_alpha.png', 'twig_nor_gl.jpg', 0, 20000, (.16, 0, 1, .84), .6, link=9); fir.sort(key=lambda q: -q[1].sum()); print('fir shoots', [q[1].shape for q in fir])
-        if 12 in want: conifer(12, fir[:4], 5, .44, 8, .85, 2, .6, fir[4:], .15)
-        if 13 in want: conifer(13, fir[:3], 6, .5, 7, .8, 3, .56, fir[4:])
-    if want & {10, 11}:
-        pine = cut('ph/pine_tree_01', 'twig_diff.jpg', 'twig_alpha.png', 'twig_nor_gl.jpg', 0, 60000, (.02, .02, .235, .45), .4, link=9) + cut('ph/pine_tree_01', 'twig_diff.jpg', 'twig_alpha.png', 'twig_nor_gl.jpg', 1, 60000, (.64, .33, .96, .53), .4, link=9); print('pine shoots', [q[1].shape for q in pine])
-        if 10 in want: conifer(10, pine, 7, .46, 7, .8, 2, .52)
-        if 11 in want: conifer(11, pine, 12, .44, 8, .9, 2, .56)
+    if 12 in want: spruce(12, 5, 7, .036, 1.25, 2)         # Norway spruce, hemlock
+    if 13 in want: spruce(13, 6, 7, .05, .95, 1)        # blue spruce: longer, stiffer needles that stand out
+    if 10 in want: pine(10, 7, 5, .2, 24)
+    if 11 in want: pine(11, 12, 4, .22, 24)

@@ -48,7 +48,7 @@ const VERT = `attribute vec4 aC, aV; uniform vec3 uEye, uSun; uniform vec4 uRang
     float fl = uTime * (2.6 + rnd * 2.2) + rnd * 40.0; vec3 arm = p - c;
     return vec3(d.x, 0.0, d.y * 1.4) + vec3(0.5, 0.35, -0.5) * sin(fl) * dot(arm, arm) * 0.55 * flex; }`;
 const BEGIN = `vec3 iP = instanceMatrix[3].xyz, transformed = position; transformed += swayP(position, aC.xyz, iP, aC.w, aV.y);`;
-const DITHER = 'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
+const DITHER = 'float ign(vec2 p) { p = floor(p); return fract(sin(dot(p, vec2(12.9898, 78.233)) + p.x * p.y * 0.0137) * 43758.5453); }';      // plain noise: an ordered pattern shows as a weave
 const LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
   vec3 gLeafN, gTrans; float gGloss;
   void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
@@ -88,6 +88,7 @@ export function plantMaterial(tex, range) {
         vec3 normal = normalize(vn + gLeafN * 0.85), nonPerturbedNormal = normal; gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.98, 0.92, 0.5) * vPl.y;`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
+          reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.2 * vPl.x;      // sunlight handed on from leaf to leaf
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) ), 4.0 ) );
         #endif`)
       .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.0 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
@@ -187,7 +188,8 @@ export async function build(ctx) {
     // the God Quad: its beds are part of the baked ground
     // the walks moved the beds beside the middle walk a little, and laid concrete where some shrubs stood
     { const at = maps, keep = quad.filter((p) => { const d = p.moved; if (p[1] > 13 && p[1] < 29 && p[2] > -57.5 && p[2] < -53.9) return false; return !at || at.at(p[1], p[2])[0] > (LOW.has(p[0]) ? 0.12 : d ? -0.12 : p[0] === 'ball' ? -9 : -0.3); }); quad.length = 0; quad.push(...keep); }
-    for (const [t, x, y, turn, k, tall, tint] of quad) { const r = hash1((x * 100 | 0) * 31 + (y * 100 | 0)), pal = TINTS[t]; if (tint) cc.copy(MUMC[tint]); else cc.set(pal ? pal[(r * pal.length) | 0] : '#ffffff'); cc.multiplyScalar(0.9 + 0.2 * ((r * 53) % 1)); add(t, x, TER.h(x, y) + 0.02, y, yaw(turn), [k, tall, k], [cc.r, cc.g, cc.b]); }
+    for (let [t, x, y, turn, k, tall, tint] of quad) { if (t === 'coral' && tint === 12) { t = 'mum'; tint = 1; }      // the yellow leaves looked like raked maple: gold chrysanthemums there
+      const r = hash1((x * 100 | 0) * 31 + (y * 100 | 0)), pal = TINTS[t]; if (tint) cc.copy(MUMC[tint]); else cc.set(pal ? pal[(r * pal.length) | 0] : '#ffffff'); cc.multiplyScalar(0.9 + 0.2 * ((r * 53) % 1)); add(t, x, TER.h(x, y) + 0.02, y, yaw(turn), [k, tall, k], [cc.r, cc.g, cc.b]); }
     // the library's six raised beds (src/libext.js): a low hedge round each, standing in the soil
     if (!stage) { let lib = null; scene.traverse((o) => { if (o.userData.lowHedges) lib = o; }); if (lib) { lib.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Vector3();
       for (const [x0, x1, z0, z1] of lib.userData.lowHedges) { const wide = x1 - x0 > z1 - z0, L = wide ? x1 - x0 : z1 - z0, m = Math.max(1, Math.round(L / 1.42)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; p.set(wide ? x0 + L * t : (x0 + x1) / 2, 0.45, wide ? (z0 + z1) / 2 : z0 + L * t).applyMatrix4(lib.matrixWorld); q.set(wide ? 1 : 0, 0, wide ? 0 : 1).transformDirection(lib.matrixWorld);
@@ -229,6 +231,11 @@ export async function build(ctx) {
     });
     const t = { name, ...sort(list), lods, far: Math.max(...far) }; types.push(t); return (l) => Object.assign(t, sort(l));
   };
+  // the ground darkens under a shrub, more than the shadow map can tell
+  { const FOOT = { yew: [0.8, 0.7], hedge: [0.86, 0.56], tip: [0.5, 0.5], low: [0.86, 0.4], lowTip: [0.36, 0.36], round: [0.7, 0.7], dome: [0.68, 0.68], ball: [0.44, 0.44], viburnum: [0.7, 0.7], cone: [0.58, 0.58] }, L = Object.keys(FOOT).flatMap((k) => (items[k] || []).map((q) => [q, FOOT[k]]));
+    if (L.length && quality !== 'low') { const N = 32, d = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { const r = Math.hypot((i % N + 0.5) / N * 2 - 1, (Math.floor(i / N) + 0.5) / N * 2 - 1), a = Math.max(0, Math.min(1, (1 - r) / 0.5)); d[i * 4 + 3] = 150 * a * a * (3 - 2 * a); }
+      const t = new THREE.DataTexture(d, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const g = new THREE.PlaneGeometry(2.5, 2.5).rotateX(-Math.PI / 2), im = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: t, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), L.length), m = new THREE.Matrix4();
+      L.forEach(([q, [a, c]], i) => { const e = q.m9; a *= q.sc[0]; c *= q.sc[2]; im.setMatrixAt(i, m.set(e[0] * a, 0, e[6] * c, q.x, 0, 1, 0, q.h + 0.06, e[2] * a, 0, e[8] * c, -q.y, 0, 0, 0, 1)); }); im.name = 'planting-foot'; im.computeBoundingSphere(); group.add(im); } }
   for (const [name, list] of Object.entries(items)) addType(name, list);
   const late = lite || quality === 'low' ? null : { tuft: addType('tuft', [], 4000), litter: addType('litter', [], 1500) };
   const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy())), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
