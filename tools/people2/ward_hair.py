@@ -7,14 +7,16 @@ from assemble import simplify,tri
 from scipy.ndimage import gaussian_filter as gf, distance_transform_edt as edt
 from PIL import Image
 OUT=os.environ['OUT'].rstrip('/')+'/'
-STYLES=['short01','short02','short04','afro01','elvs_braided_rows','elvs_short_side_do','toigo_blunt_bob','bob01','o4saken_long01','o4saken_curly01','elvs_inverted_curly_bob','elvs_french_braid_variation','ponytail01','rehmanpolanski_hair_bun_brown','elvs_double_mh_braid']
+STYLES=['short01','short02','short04','afro01','elvs_braided_rows','toigo_curled_under_bob','toigo_blunt_bob','bob01','o4saken_long01','o4saken_curly01','elvs_inverted_curly_bob','elvs_french_braid_variation','ponytail01','rehmanpolanski_hair_bun_brown','elvs_double_mh_braid']
 MEN={0,1,2,3,4}; T=512
 def beard_tile(): # short tapering hairs, root at the top
     r=np.random.default_rng(4); a=np.zeros((T,T),np.float32); t=np.full((T,T),.5,np.float32); Y,X=np.mgrid[0:T,0:T]
     for i in range(420):
         x0=r.uniform(10,T-10); y0=r.uniform(-20,T*.45); L=r.uniform(.35,.6)*T; b=r.normal()*46; w=r.uniform(2.0,3.6); c=r.normal()*22
         for y in range(max(0,int(y0)),min(T,int(y0+L))):
-            f=(y-y0)/L; x=x0+b*f*f+c*np.sin(f*4); h=w*(1-f**2.2); lo,hi=int(max(0,x-h)),int(min(T-1,x+h)); a[y,lo:hi+1]=1; t[y,lo:hi+1]=np.clip(.5+.22*np.sin(i*1.7)+.15*(1-abs(np.arange(lo,hi+1)-x)/(h+1)),0,1)
+            f=max(0.,(y-y0)/L); x=x0+b*f*f+c*np.sin(f*4); h=w*(1-f**2.2); lo,hi=int(max(0,x-h)),int(min(T-1,x+h))
+            if hi<lo: continue
+            a[y,lo:hi+1]=1; t[y,lo:hi+1]=np.clip(.5+.22*np.sin(i*1.7)+.15*(1-abs(np.arange(lo,hi+1)-x)/(h+1)),0,1)
     return np.dstack([t,np.full_like(t,.75),np.linspace(0,1,T)[:,None]*np.ones((1,T)),a])
 def main():
     out=[]; blob=b''; at=Image.new('RGBA',(4*T,4*T)); tn={'int16':'Int16Array','int8':'Int8Array','uint16':'Uint16Array','uint8':'Uint8Array'}
