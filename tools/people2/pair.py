@@ -44,7 +44,7 @@ def bone(n):
 class Hero:
     """the rig's own skin as the body: garments are cut on our mesh wrapped onto it, and hang on its posed, corrected surface"""
     def __init__(s,sex):
-        from scipy.spatial import cKDTree; B,H=body_w(HERO[sex]); Z=np.load(f'{ict.R}/cache/mhr_{sex}.npz'); s.sex=sex; s.Z=Z; s.F=Z['F']; s.rest=Z['rest'].astype(float); s.M=Z['M'].astype(float); s.pose=Z['pose'].astype(float); s.KS=int(Z['KS']); names=[bone(str(x)) for x in Z['joints']]; assert len(set(names))==len(names),[n for n in names if names.count(n)>1]
+        from scipy.spatial import cKDTree; B,H=body_w(HERO[sex]); Z=np.load(f'{ict.R}/cache/mhr_{sex}.npz'); s.sex=sex; s.Z=Z; s.F=Z['F']; s.rest=Z['rest'].astype(float); s.M=Z['M'].astype(float); s.pose=Z['pose'].astype(np.float32); s.KS=KS; names=[bone(str(x)) for x in Z['joints']]; assert len(set(names))==len(names),[n for n in names if names.count(n)>1]
         n=len(s.rest); s.W=np.zeros((n,len(names))); [np.add.at(s.W,(np.arange(n),np.maximum(Z['wi'][:,k],0)),Z['ww'][:,k]) for k in range(Z['wi'].shape[1])]; s.W/=s.W.sum(1,keepdims=True); s.names=names
         f3=[tuple(int(a) for a in f) for f in s.F]; t=BVHTree.FromPolygons(s.rest.tolist(),f3); no=vn3(s.rest,s.F); bn_=vn(B.v,B.F); d=np.zeros_like(B.v); ok=np.zeros(B.n,bool)
         for i,p in enumerate(B.v):
@@ -66,11 +66,11 @@ def flathood(z,f): # a hood that has fallen flat on the back
 BANDS['flathood']=(flathood,22)
 CUT=dict(man=dict(jeans=lambda B,n:pants(B,n,leg=(.061,.060),length=.030,long=.024),hoodie=lambda B,n:upper(B,n,'flathood',ease=.006,arm=(.054,.039),long=.018,sleeve_long=.035,hem=-.045,hemfit=.98,hempin=0.,fit=.35,cpin=.36,stiffc=1.3,wrist=.004,fab=dict(KNIT,kbend=6.))),
  woman=dict(jeans=lambda B,n:pants(B,n,leg=(.054,.052),length=.034,long=.022),sweater=lambda B,n:upper(B,n,'crew',ease=.004,arm=(.051,.038),long=.014,sleeve_long=.030,hem=-.035,hemfit=.98,hempin=0.,fit=.12,wrist=.004,fab=KNIT)))
-def shoes(H):
+def shoes(H,kind='punkduck_tennis_shoes'):
     """the sneaker (community asset, CC0) set on the rig's foot"""
     def ax(a): # where a foot points, as an angle on the ground
         g=np.linalg.eigh(np.cov((a[:,:2]-a[:,:2].mean(0)).T))[1][:,1]; g=g*(-1 if g[1]>0 else 1); return np.arctan2(g[0],g[1])
-    B=H.B; S=clothes(SHOE['man'],B); v=S['v']; names=H.names
+    B=H.B; S=clothes(kind,B); v=S['v']; names=H.names
     for x,sg in (('l',1),('r',-1)): m=v[:,0]*sg>0; f=(H.W[:,[k for k,a in enumerate(names) if a.split('_')[0] in('foot','ball') and a.endswith('_'+x)]].sum(1)>.6); p=H.rest[f]; q=v[m]; c=(q[:,:2].min(0)+q[:,:2].max(0))/2; e=(p[:,:2].min(0)+p[:,:2].max(0))/2; k=((p[:,1].max()-p[:,1].min())+.020)/(q[:,1].max()-q[:,1].min()); t=ax(q)-ax(p); cs,sn_=np.cos(t),np.sin(t); Rz=np.array([[cs,-sn_],[sn_,cs]]); c=q[:,:2].mean(0); q2=q.copy(); q2[:,:2]=(q[:,:2]-c)@Rz.T; u=np.array([np.sin(ax(p)),np.cos(ax(p))]); n_=np.array([-u[1],u[0]]); a0,a1=(p[:,:2]@u).min()-.005,(p[:,:2]@u).max()+.005; b0,b1=(q2[:,:2]@u).min(),(q2[:,:2]@u).max(); k=(a1-a0)/(b1-b0); wd=lambda a:(a@n_).max()-(a@n_).min(); kw=(wd(p[:,:2])+.001)/wd(q2[:,:2]); al=(q2[:,:2]@u-b0)*k+a0; la=(q2[:,:2]@n_-((q2[:,:2]@n_).max()+(q2[:,:2]@n_).min())/2)*kw+((p[:,:2]@n_).max()+(p[:,:2]@n_).min())/2; v[m]=np.c_[al[:,None]*u+la[:,None]*n_,(q[:,2]-q[:,2].min())*k*.96+p[:,2].min()-.012]; print('shoe',x,'length',round(k,3),'width',round(kw,3),'turn',round(np.degrees(t),1))
     W=np.zeros((len(v),len(names))); jb=B.names
     for x,sg in (('l',1),('r',-1)): m=v[:,0]*sg>0; b=H.Z['J'][names.index('ball_'+x)]; t=np.clip((b[1]+.012-v[:,1])/.03,0,1); t=t*t*(3-2*t); W[m,names.index('foot_'+x)]=(1-t)[m]; W[m,names.index('ball_'+x)]=t[m]
@@ -131,7 +131,7 @@ def lip(p,t=.0028,w=.014):
         d/=np.maximum(np.linalg.norm(d,axis=-1,keepdims=True),1e-6); q=np.zeros_like(d); [np.add.at(x,ea,y[eb]) for x,y in zip(q,d)]; [np.add.at(x,eb,y[ea]) for x,y in zip(q,d)]; d=.4*d+.6*q/cnt
     d/=np.maximum(np.linalg.norm(d,axis=-1,keepdims=True),1e-6); bb=[b,b-nn*t*.35-d*.0012,b-nn*t*1.1-d*.0004,b-nn*t*1.4+d*w]; bn=[nn,(nn-d)*.7,-d,-nn]; V=[p['P']];M=[p['N']];F=[T]; idx=[r,*[n+k*len(r)+np.arange(len(r)) for k in range(3)]]
     for k in range(3): V.append(bb[k+1]);M.append(bn[k+1]); a,c_=mp[be[:,0]],mp[be[:,1]]; F+=[np.c_[idx[k][c_],idx[k][a],idx[k+1][a]],np.c_[idx[k][c_],idx[k+1][a],idx[k+1][c_]]]
-    rep=lambda x:np.concatenate([x]+[x[r]]*3); return part(np.concatenate(V,1),np.concatenate(M,1),np.concatenate(F),rep(p['aR']),rep(p['aN']),rep(p['aK']))
+    rep=lambda x:np.concatenate([x]+[x[r]]*3); return {**part(np.concatenate(V,1),np.concatenate(M,1),np.concatenate(F),rep(p['aR']),rep(p['aN']),rep(p['aK'])),**({'src':rep(p['src'])} if 'src' in p else {})}
 def strings(G,C,N,zt,x0=.034,L=.17):
     """the two cords of a hood: they lie on the chest and follow the cloth"""
     from scipy.spatial import cKDTree; out=[]; R=G['start']; fr=np.where((G['cr']<=0)&(G['bn'][:,1]<0)&(G['tors']>.6))[0]; t=cKDTree(R[fr][:,[0,2]]); m=22; S=6
