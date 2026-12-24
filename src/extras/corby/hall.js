@@ -1,5 +1,5 @@
 // Corby Hall and its wing to the Basilica, one builder for three levels of detail (q 0 near, 1 middle, 2 far).
-import { F, B, E, PORCH, RING, WING, TERRACE, terraceTop } from './plan.js';
+import { F, B, E, PORCH, RING, WING, TERRACE, terraceTop, lead as early, BACK } from './plan.js';
 import { Part, UNITS, SILL, STONE, TAUPE, PAVE, BROWN, DARK, IRON, GREY, YELLOW, LEAD, GOLD, BLUE } from './kit.js';
 import { lantern } from '../doors/kits.js';
 
@@ -95,7 +95,7 @@ export function* buildHall(q) {
     for (const s of [-1, 1]) { f([-1.74, -0.7, rm], [-1.74, ym, rm], [-1.74 + s * 5.96, -0.5, EZ], [-1.74 + s * 5.96, -0.7, EZ]); val([-1.74, ym, rm], [-1.74 + s * 5.96, -0.5, EZ]); } cap([-1.74, -0.7, rm], [-1.74, ym, rm]);
     { const c = 15.5, r = 17.0; for (const s of [-1, 1]) { f([-29.2, c, r], [xl, c, r], [xl, c + s * 5.2, EZ], [-29.2, c + s * 5.2, EZ]); val([-29.2 + (r - EZ) / RISE, c, r], [-29.2, c + s * 5.2, EZ]); } cap([-29.2, c, r], [xl - 0.6, c, r]); }
     // tower: cut-off mansard with a flat deck
-    { const X = [-33.45, -27.15], Y = [-1.6, 3.8], z0 = E + 0.05, z1 = 16.4, i = 1.3, c = [[X[0], Y[0]], [X[1], Y[0]], [X[1], Y[1]], [X[0], Y[1]]], t = [[X[0] + i, Y[0] + i], [X[1] - i, Y[0] + i], [X[1] - i, Y[1] - i], [X[0] + i, Y[1] - i]]; for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; f([...c[k], z0], [...c[n], z0], [...t[n], z1], [...t[k], z1]); cap([...c[k], z0], [...t[k], z1], 0.05); cap([...t[k], z1], [...t[n], z1], 0.06); } metal.face(t.map((p) => H(...p, z1)), LEAD); }
+    { const X = [-33.45, -27.15], Y = [-1.6, 3.8], z0 = E + 0.05, z1 = 15.3, i = 1.3, c = [[X[0], Y[0]], [X[1], Y[0]], [X[1], Y[1]], [X[0], Y[1]]], t = [[X[0] + i, Y[0] + i], [X[1] - i, Y[0] + i], [X[1] - i, Y[1] - i], [X[0] + i, Y[1] - i]]; for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; f([...c[k], z0], [...c[n], z0], [...t[n], z1], [...t[k], z1]); cap([...c[k], z0], [...t[k], z1], 0.05); cap([...t[k], z1], [...t[n], z1], 0.06); } metal.face(t.map((p) => H(...p, z1)), LEAD); }
     // chapel
     { const c = -2.2, z = 6.35, r = z + 7.6 * 0.6; for (const s of [-1, 1]) f([c, 14, r], [c, 22.66, r], [c + s * 8.1, 22.66, z - 0.3], [c + s * 8.1, 14, z - 0.3]); cap([c, 14, r], [c, 22.66, r]); if (q < 2) for (const s of [-1, 1]) metal.face([H(c, 14.03, r + 0.25), H(c, 14.03, r), H(c + s * 7.7, 14.03, z), H(c + s * 7.7, 14.03, z + 0.25)], LEAD, [0, 0, -1]); } }
   yield;
@@ -164,7 +164,8 @@ export function* buildHall(q) {
   }
   function* site() { // retaining wall and rail of the terrace beside the tower
     for (let i = 0; i + 1 < TERRACE.length; i++) { const A = TERRACE[i], C = TERRACE[i + 1], l = at(A, C), z = terraceTop(A), y = terraceTop(C), o = { c: [0.44, 0.37, 0.27], arris: 1.05 };
-      stone.face([[-0.4, z, -0.3], [l + 0.4, y, -0.3], [l + 0.4, y - 0.02, -2.4], [-0.4, z - 0.02, -2.4]], { c: [0.36, 0.34, 0.30] }); stone.face([[-0.4, z - 0.02, -2.4], [l + 0.4, y - 0.02, -2.4], [l + 0.4, y - 0.8, -2.4], [-0.4, z - 0.8, -2.4]], STONE, [0, 0, -1]);
+      stone.face([[-0.4, z, -0.3], [l + 0.4, y, -0.3], [l + 0.4, y - 0.02, -2.4], [-0.4, z - 0.02, -2.4]], { c: [0.36, 0.34, 0.30] }); const e = -early(i);
+      stone.face([[e, z - 0.04, -0.4], [l + 0.4, y - 0.04, -0.4], [l + 0.4, y - 0.06, -BACK], [e, z - 0.06, -BACK]], { c: [0.075, 0.055, 0.040] }); // bark mulch behind the paving
       const n = q === 2 ? 1 : Math.ceil(l / 1.6); for (let k = 0; k < n; k++) { const a = l * k / n, c = l * (k + 1) / n, ya = z + (y - z) * k / n, yc = z + (y - z) * (k + 1) / n; stone.quad([a, B - 1.6, 0], [c, B - 1.6, 0], [c, yc, 0], [a, ya, 0], { ...o, e: [0, 0, 0, 0] }); beam(stone, [a, ya], [c, yc], 0.14, -0.42, 0.05, STONE); stone.quad([c, B, -0.36], [a, B, -0.36], [a, ya, -0.36], [c, yc, -0.36], o); if (q < 2) { for (const h of [1.05, 0.22]) metal.tube([[a, ya + h, -0.18], [c, yc + h, -0.18]], h > 1 ? 0.022 : 0.012, IRON, q ? 4 : 6); metal.box(a - 0.02, a + 0.02, ya + 0.1, ya + 1.05, -0.2, -0.16, IRON, 0); if (fine) for (const x of line(Math.round((c - a) / 0.13), a, c)) { const yy = ya + (yc - ya) * (x - a) / (c - a); metal.tube([[x, yy + 0.22, -0.18], [x, yy + 1.05, -0.18]], 0.007, IRON, 4); } } } }
     yield;
   }
