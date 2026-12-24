@@ -27,7 +27,7 @@ No face is fitted to, named for or meant to resemble anybody, and no photograph 
 `dev`-style test page: open the faces stage with `&audit` (`src/extras/facegen/audit.js`). `__audit.shot(id, yaw, distance, shade, fov)` shows one person with the crowd's own material, light and exposure;
 `id` may also be the name of an avatar (its own face). The rule for keeping a face: nobody a stranger would stare at.
 
-The set in `faces.bin` (164): `--count 170 --seed 31` and `--count 60 --seed 77 --sex f --mix 28,24,20,16,12`, 66 of them removed by eye. Do not add faces without looking at them in sun and in shade.
+`faces.bin` holds the 189 faces that passed, out of 276 made and looked at; the file itself is the master (the checks have changed since the first batches, so seeds do not repeat it). Do not add faces without looking at them in sun and in shade.
 
 What the generator refuses by itself: any slider beyond `LIMIT()` (1.1 to 1.5 standard deviations), eyes or mouth more than about 1 mm uneven, folded or creased skin, an eye through its lid,
-skin that stays dark round eyes and nose (`shade` in skins.json, measured by skins.py), skin too dark to show eyes and mouth in open shade. Women never get skins of men; painted beards exist only on avatars that have one.
+skin that stays dark round eyes and nose (`shade` in skins.json, measured by skins.py), skin too dark to show eyes and mouth in open shade. The skin of Male_Adult_12 is left out as a donor (blotches). Women never get skins of men; painted beards exist only on avatars that have one.
