@@ -19,6 +19,11 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Wall materials (`assets/walls/`): bricks of the halls from the 1930s on cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0); the buff brick of the older halls and the limestone are procedural. All made by `tools/walls/make_tiles.py`
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`.
+- How people move (`assets/people/anim_*.bin`, made by `tools/people/clips.mjs`): motion capture of the Microsoft Rocketbox library (MIT, as above) and, for the
+  manner of walking (hands in pockets, on the phone, old, proud, elated, waving, skipping, hands behind the back), of the 100STYLE dataset by Ian Mason, Sebastian
+  Starke and Taku Komura, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/, https://doi.org/10.5281/zenodo.8127870, paper https://doi.org/10.1145/3522618).
+  Changed: retargeted, cut into loops, feet locked to the ground, arms of one capture on the legs of another. Throwing, bean bags, grilling, eating, carrying,
+  hands held, directing cars and sitting on the ground are posed by us on captured motion.
 - Faces, eyes, hair and hands: close-up maps in `assets/faces`, derived by `tools/faces/build.py` from the same Rocketbox originals (MIT, notice in `assets/faces/LICENSE.txt`).
 - New people, a first pair (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; not in the crowd yet):
   - heads: those of the Microsoft Rocketbox people above (MIT), drawn from `assets/people` and `assets/faces` on the new bodies; `tools/people2/crown.py` places them and makes the hats
@@ -145,6 +150,9 @@ About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3
 - `src/crowd/sheet.js` photographs a dozen of the Rocketbox people from all sides when the page loads (nothing extra is downloaded). Beyond
   about 70 m everybody is a card with such a picture, wearing the same outfit as the full body that takes its place when you come closer.
 - `src/crowd/masses.js` holds the people, 40 bytes each, and hands those nearby to `src/crowd.js`, where they step round you and each other.
+- `src/crowd/acts.js` says which clips stand for what people do, `party.js` who walks with whom, `flow.js` leads most of them from the car parks and
+  halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
+- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. `src/cars_open.js`: pickups with the tailgate down, SUVs with the hatch up.
 - `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
 
 ## Doors, people and physics
