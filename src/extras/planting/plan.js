@@ -151,9 +151,10 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
   }
   // the halls round the God Quad: measured beforehand from the models themselves (tools/planting/halls.mjs)
   for (const r of halls) {
-    const b = data.buildings.find((q) => q.id === r.b); if (!b) continue; const rng = mulberry((r.a[0] * 100 | 0) * 7 + (r.a[1] * 100 | 0)), clear = (s, d) => !paved || paved(r.a[0] + r.u[0] * s + r.n[0] * d, r.a[1] + r.u[1] * s + r.n[1] * d) > 0.3;
-    const dep = r.dep.map((v, k) => { let d = 0.2; while (d < v && clear(k * 0.5 + 0.25, d)) d += 0.1; return d - (d < v ? 0.1 : 0); }); if (dep.some((v) => v < 0.9)) continue;
-    lay(b, r.a, r, r.L, dep, r.end, schemeOf(b), rng);
+    const b = data.buildings.find((q) => q.id === r.b); if (!b) continue; const rng = mulberry((r.a[0] * 100 | 0) * 7 + (r.a[1] * 100 | 0)), at = (s, d) => [r.a[0] + r.u[0] * s + r.n[0] * d, r.a[1] + r.u[1] * s + r.n[1] * d];
+    const clear = (x, y) => (!paved || paved(x, y) > 0.3) && !walks.at(x, y).some(([p, q, w]) => segD(x, y, p, q) < w + 0.25) && !doors.at(x, y).some((e) => Math.hypot(e[0] - x, e[1] - y) < 2.3), m = r.dep.length;
+    const dep = r.dep.map((v, k) => { let d = 0.2; while (d < v + 0.1 && clear(...at(k * 0.5, d)) && clear(...at(k * 0.5 + 0.5, d))) d += 0.1; return Math.min(v, d - 0.1); });
+    for (let i = 0; i < m;) { if (dep[i] < 0.95) { i++; continue; } let j = i; while (j + 1 < m && dep[j + 1] >= 0.95) j++; if (j - i > 3) lay(b, at(i * 0.5, 0), r, (j - i + 1) * 0.5, dep.slice(i, j + 1), [i ? true : r.end[0], j < m - 1 ? true : r.end[1]], schemeOf(b), rng); i = j + 1; }
   }
   for (const b of data.buildings) {
     if (b.part || (b.gq && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;

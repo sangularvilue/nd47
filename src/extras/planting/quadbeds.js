@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { TER } from '../../terrain.js';
 import { hash1 } from '../../geo.js';
 
-const C = 0.1, TILE = 20, PAD = 1.6, STEP = 0.36, MAX = 1.3, key = (m) => m.material?.userData?.key || '', EDGE = [18, 15, 12];
+const C = 0.1, TILE = 20, PAD = 1.6, STEP = 0.36, MAX = 1.3, key = (m) => m.material?.userData?.key || '', EDGE = [18, 15, 12], MULCH = /\|gqmulch(\||$)/; // other modules add their own patches to a material's key: never match its end
 const noise = (x, y) => { const f = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, h = (p, q) => hash1((i + p) * 7919 + (j + q) * 104729), s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h(0, 0) * (1 - s) + h(1, 0) * s) * (1 - t) + (h(0, 1) * (1 - s) + h(1, 1) * s) * t; }; return f(x, y) * 0.62 + f(x * 2.7 + 9, y * 2.7) * 0.38; };
 const world = (m) => { m.updateMatrix(); const e = m.matrix.elements, p = m.geometry.attributes.position; return (i) => [e[12] + p.getX(i) * e[0], -e[14] - p.getZ(i) * e[0]]; };
 
@@ -32,7 +32,7 @@ const RISE = [[0, -0.02], [0.2, 0.034], [0.5, 0.07], [1.2, 0.108]], rise = (s) =
 // group: the streamed part of the model that holds the sheets. stands: [x, y, r] of the shrubs in them
 // maps: the drawn paving; towards the lawn the bark laps over the old margin, along a walk it only tucks under the slab
 export function* moundBeds(group, material, stands, maps) {
-  let ms = 0, T0 = performance.now(); const sheets = group.children.filter((m) => m.isMesh && /\|gqmulch$/.test(key(m)) && m.geometry.index?.count), tiles = new Map();
+  let ms = 0, T0 = performance.now(); const sheets = group.children.filter((m) => m.isMesh && MULCH.test(key(m)) && m.geometry.index?.count), tiles = new Map();
   const into = (x, y) => Math.floor(x / TILE) + ',' + Math.floor(y / TILE);
   for (const m of sheets) { const w = world(m), I = m.geometry.index; for (let t = 0; t < I.count; t += 3) { const q = [w(I.getX(t)), w(I.getX(t + 1)), w(I.getX(t + 2))], ks = new Set(); for (const [dx, dy] of [[-PAD, -PAD], [PAD, -PAD], [-PAD, PAD], [PAD, PAD]]) for (const p of q) ks.add(into(p[0] + dx, p[1] + dy)); for (const k of ks) { let l = tiles.get(k); if (!l) tiles.set(k, l = []); l.push(q); } } }
   const lip = [], litter = [], pos = [], uv = [], col = [], ix = [], ids = new Map(), f = new Map();
@@ -54,11 +54,11 @@ export function* moundBeds(group, material, stands, maps) {
   function fan(P) { const v = P.map(vert); for (let i = 2; i < v.length; i++) if (v[0] !== v[i - 1] && v[i - 1] !== v[i] && v[0] !== v[i]) ix.push(v[0], v[i - 1], v[i]); }
   for (const m of sheets) m.visible = false;
   // the steel strips that held the sheets go with them: a spaded edge needs none
-  for (const m of group.children) { if (!m.isMesh || !/\|gqplain$/.test(key(m)) || !m.geometry.index) continue; const w = world(m), I = m.geometry.index, c = m.geometry.attributes.color, keep = []; for (let t = 0; t < I.count; t += 3) { const a = I.getX(t); if ([c.getX(a), c.getY(a), c.getZ(a)].every((v, i) => Math.abs(v * 255 - EDGE[i]) < 1.5)) { const [x, y] = w(a), s = f.get(into(x, y)); if (s && Math.abs(s(x, y)) < 1) continue; } keep.push(a, I.getX(t + 1), I.getX(t + 2)); } if (keep.length < I.count) { m.geometry.setIndex(keep); if (!keep.length) m.visible = false; } }
+  for (const m of group.children) { if (!m.isMesh || !/\|gqplain(\||$)/.test(key(m)) || !m.geometry.index) continue; const w = world(m), I = m.geometry.index, c = m.geometry.attributes.color, keep = [], floor = !m.castShadow; for (let t = 0; t < I.count; t += 3) { const a = I.getX(t); if ((floor && m.matrix.elements[13] + m.geometry.attributes.position.getY(a) * m.matrix.elements[0] < TER.h(...w(a)) + 0.14) || [c.getX(a), c.getY(a), c.getZ(a)].every((v, i) => Math.abs(v * 255 - EDGE[i]) < 1.5)) { const [x, y] = w(a), s = f.get(into(x, y)); if (s && Math.abs(s(x, y)) < 1) continue; } keep.push(a, I.getX(t + 1), I.getX(t + 2)); } if (keep.length < I.count) { m.geometry.setIndex(keep); if (!keep.length) m.visible = false; } }
   if (!ix.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals();
   const me = new THREE.Mesh(g, material); me.name = 'planting-quadbeds'; me.receiveShadow = true; group.add(me); return { tris: ix.length / 3, ms: Math.round(ms), lip, litter };
 }
 // true once the walks have finished with this part of the model (a sheet still waiting for its cut is hidden meanwhile)
-export const bedsOf = (root) => root?.children.find((g) => g.isGroup && !g.userData.mounded && g.children.some((m) => m.userData?.l == null && /\|gqmulch$/.test(key(m))));
-export const settled = (group) => group.children.every((m) => !m.isMesh || m.visible || !/\|gq(mulch|lime|plain)$/.test(key(m)) || !m.geometry.index?.count);
+export const bedsOf = (root) => root?.children.find((g) => g.isGroup && !g.userData.mounded && g.children.some((m) => m.userData?.l == null && MULCH.test(key(m))));
+export const settled = (group) => group.children.every((m) => !m.isMesh || m.visible || !/\|gq(mulch|lime|plain)(\||$)/.test(key(m)) || !m.geometry.index?.count);
