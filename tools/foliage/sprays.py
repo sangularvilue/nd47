@@ -162,6 +162,45 @@ keep, rng = rng, np.random.default_rng(5); cells.pop(); add(bluespruce); rng = n
 rng = np.random.default_rng(23)                             # maple and oak again with leaves of their real size (10 to 16 cm on the tree) and more of them
 for k, L, size, n in ((0, maple, 130, 118), (1, mred, 150, 135), (2, oak, 130, 145), (3, oak, 124, 158), (7, maple[:9], 165, 74)):
     c = Cell(); lace(c, L, size, n); cells[k] = c.out(); print(k, 'coverage %.2f' % (cells[k][1] > .5).mean())
+
+# Twigs modelled leaf by leaf: every leaf has its own tilt (normal), its own random number (id) and some have dried brown edges.
+normals = [None] * 16
+def cluster(L, size, nodes, opposite=True, side=(.2, .36), tilt=.55, brown=.4):
+    c, d = Cell(), Cell(); main = curve(C / 2, C - 4, rng.uniform(-.1, .1), C * .72, rng.uniform(-.35, .35)); tw = [(main, 7, 4)]; at = []
+    for i in range(nodes):
+        k = int(4 + 18 * i / nodes); q = main[k]; u = math.atan2(main[k + 1][0] - q[0], q[1] - main[k + 1][1])
+        for sd in ((-1, 1) if opposite else ((-1) ** i,)):
+            if rng.random() < .1: at.append((q, u + sd * 1.0)); continue
+            p = curve(q[0], q[1], u + sd * rng.uniform(.6, 1.05), C * rng.uniform(*side) * (1 - .45 * i / nodes), -sd * rng.uniform(0, .5)); tw.append((p, 4, 2))
+            for j in (11, 18, 24):
+                e = p[j]; b = p[j - 1]; v = math.atan2(e[0] - b[0], b[1] - e[1])
+                for s2 in (-1, 1): at.append((e, v + s2 * rng.uniform(.55, 1.15) * (1 if j < 24 else .8)))
+                if j == 24: at.append((e, v + rng.normal(0, .15)))
+    e = main[-1]; at += [(e, a) for a in (-.95, -.4, .1, .6, 1.1)]
+    for p, w0, w1 in tw: c.twig(p, w0, w1, .5); d.twig(p, w0, w1, 1.)
+    d.rgb[:] = (.5, .5, .5); order = rng.permutation(len(at))
+    for o in order:
+        (x, y), a = at[o]; a += rng.normal(0, .22); s = size * rng.uniform(.62, 1.08); l = L[rng.integers(len(L))].copy(); h, w = l.shape[:2]
+        rx, ry = x + math.sin(a) * s, y - math.cos(a) * s
+        if not (12 < rx < C - 12 and 8 < ry < C - 8): continue
+        roll, pitch, idn = np.clip(rng.normal(0, tilt), -1.15, 1.15), np.clip(rng.normal(.12, tilt * .8), -1., 1.), rng.random()
+        if rng.random() < brown:                             # edges dry first, unevenly
+            dt = cv2.distanceTransform((l[..., 3] > .5).astype(np.uint8), cv2.DIST_L2, 5) / w; nz = cv2.resize(rng.random((9, 9)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+            m = np.clip((rng.uniform(.01, .09) * (.3 + 1.6 * nz) - dt) / .02, 0, 1)[..., None]; l[..., :3] = l[..., :3] * (1 - m) + l[..., :3] * np.array([.42, .5, .66], np.float32) * m
+        lat = np.repeat(np.linspace(-1, 1, w, dtype=np.float32)[None], h, 0); cr, cp = math.cos(roll), math.cos(pitch)
+        c.leaf(l, x, y, a, s * cp, cr / cp, rng.uniform(.88, 1.1)) if cp > .3 else None
+        sn = np.clip(math.sin(roll) + .3 * np.clip(lat * 3, -1, 1), -1, 1); U = np.array([math.sin(a), -math.cos(a)]); T = np.array([math.cos(a), math.sin(a)]); sp = math.sin(pitch)
+        nx, ny = T[0] * sn + U[0] * sp, T[1] * sn + U[1] * sp; f = np.maximum(1, np.hypot(nx, ny) / .96); nx, ny = nx / f, ny / f
+        N = np.dstack([np.full_like(nx, idn), .5 - ny * .5, nx * .5 + .5, l[..., 3]]).astype(np.float32)   # b, g, r = id, up, right
+        keepa = d.a.copy(); d.leaf_flat(N, x, y, a, s * cp, cr / cp) if cp > .3 else None
+    q = d.out(); return c.out(), q[0]
+def leaf_flat(s, L, x, y, ang, size, sx=1.):
+    g = cv2.GaussianBlur; cv2.GaussianBlur = lambda a, k, r: np.zeros_like(a)                # the same placing, without the shade of the leaf above
+    try: s.leaf(L, x, y, ang, size, sx)
+    finally: cv2.GaussianBlur = g
+Cell.leaf_flat = leaf_flat
+rng = np.random.default_rng(41)
+for k, a in ((0, (maple, 205, 5)), (1, (maple + mred[:4], 190, 6))): cells[k], normals[k] = cluster(*a); print(k, 'twig coverage %.2f' % (cells[k][1] > .5).mean())
 rng = keep
 def boxwood(c):
     for i in range(15):
@@ -175,6 +214,10 @@ n = C // 2; atlas = np.zeros((n * 4, n * 8, 3), np.float32)
 for k, (c, a) in enumerate(cells):
     y, x = k // 4 * n, k % 4 * n; atlas[y:y + n, x:x + n] = enc(np.clip(c * .4, 0, 1)); atlas[y:y + n, 4 * n + x:4 * n + x + n] = a[..., None]
 im = (np.clip(atlas, 0, 1) * 255 + .5).astype(np.uint8)
+nm = np.full((n * 4, n * 4, 3), .5, np.float32)
+for k, a in enumerate(normals):
+    if a is not None: nm[k // 4 * n:(k // 4 + 1) * n, k % 4 * n:(k % 4 + 1) * n] = np.clip(a, 0, 1)
+nm = (nm * 255 + .5).astype(np.uint8); cv2.imwrite(f'{OUT}/sprays_n.webp', nm, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(f'{OUT}/512/sprays_n.webp', cv2.resize(nm, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 88])
 cv2.imwrite(f'{OUT}/sprays.webp', im, [cv2.IMWRITE_WEBP_QUALITY, 88])
 cv2.imwrite(f'{OUT}/512/sprays.webp', cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 86])
 

@@ -7,6 +7,7 @@
 // same rule, so nobody is ever missing or double. Only those near bodies cost processor time: they make room for each other and the player.
 import * as THREE from 'three';
 import { gaze } from './gaze.js';
+import { SURF } from '../surface.js';
 import { patch } from '../materials.js';
 import { bakeSheet, skinOf, CELL, SPAN, MID, HIGH, STILL } from './sheet.js';
 import { where, WHERE, random } from './routes.js';
@@ -140,7 +141,10 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
     if (walking) { P.w = P.w || {}; P.speed = P.w.speed = iP[a + 3]; const k = C.frames / (C.strides || 1); P.rate = iQ[a + 1] * k; P.phase = iQ[a + 2] * k + (i % (C.strides || 1)) * k; P.lane = iQ[a]; P.rate0 = P.rate; P.home = P.lane; P.slow = 1; P.wait = 0; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; if (SYNC.has(P.act)) { P.rate = C.fps; P.phase = iQ[a + 1] * C.frames; } else { P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; } }
     P.gaze = look1(i, P); live.set(i, P); return P;
   }
-  const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.x = o4[0]; P.y = o4[1]; P.h = o4[3]; P.gone = o4[4]; };
+  const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.x = o4[0]; P.y = o4[1]; P.h = o4[3]; P.gone = o4[4];
+    // feet on what lies under this very lane, not under the middle of the walk; asked again every 12 cm, and a kerb or a step is taken within a stride
+    if (P.lod > 2 || !(P.lod >= 0)) { P.z = P.tz = o4[2]; P.zx = 1e9; return; } if ((P.x - P.zx) ** 2 + (P.y - P.zy) ** 2 > 0.0144) { const far = P.zx > 1e8 || (P.x - P.zx) ** 2 + (P.y - P.zy) ** 2 > 4; P.zx = P.x; P.zy = P.y; P.tz = SURF.feet(P.x + Math.sin(P.h) * 0.06, P.y - Math.cos(P.h) * 0.06, P.h); if (far) P.z = P.tz; }
+    const dz = P.tz - P.z, m = Math.max(0.008, Math.abs(dz) * 0.2); P.z += dz > m ? m : dz < -m ? -m : dz; };
   // walkers who may be near: a slice of everybody each frame, so that no frame looks at all of them (except after a jump)
   const around = new Set(), xy = [0, 0]; let turn = 0;
   const spot = (i, t) => { const a = i * 4; let s = (iP[a + 2] + iP[a + 3] * t) % iP[a + 1]; if (s < 0) s += iP[a + 1]; const q = (iP[a] + (s | 0)) * 4; xy[0] = routes.data[q]; xy[1] = routes.data[q + 1]; };
@@ -181,6 +185,8 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   function find(name) { const l = [], k = NAMES.indexOf(name); for (let i = 0; i < n; i++) if (act[i] === k) { const a = i * 4; if (iK[a + 2] & 1) { where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, iQ[a], o4); if (!o4[4]) l.push([...o4.slice(0, 2), o4[3], i]); } else l.push([iP[a], -iP[a + 2], iP[a + 3], i]); } return l; }
   // is anybody on line `base` between a and b metres (for src/traffic.js)
   const online = new Map(); function anyone(base, len, a, b) { if (!online.size) for (const i of walkers) { const k = iP[i * 4]; if (!online.has(k)) online.set(k, []); online.get(k).push(i); } const t = kit.uT.value, w = b - a; for (const i of online.get(base) || []) { const s = (iP[i * 4 + 2] + iP[i * 4 + 3] * t - a) % len; if ((s < 0 ? s + len : s) < w) return true; } return false; }
-  const api = { out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes }) };
+  // for tests: where everybody's soles are; near: as the bodies around the camera stand, otherwise as the cards do
+  function* soles(near = true) { for (let i = 0; i < n; i++) { const a = i * 4; if (iK[a + 2] & 1) { where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, iQ[a], o4); if (!o4[4]) yield { x: o4[0], y: o4[1], z: near ? SURF.feet(o4[0] + Math.sin(o4[3]) * 0.06, o4[1] - Math.cos(o4[3]) * 0.06, o4[3]) : o4[2], h: o4[3], w: 1, up: 0 }; } else yield { x: iP[a], y: -iP[a + 2], z: iP[a + 1] - lift[i], h: iP[a + 3], w: 0, sit: isSit(NAMES[act[i]]), up: lift[i] }; } }
+  const api = { soles, out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes }) };
   return api;
 }

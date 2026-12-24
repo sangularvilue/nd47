@@ -5,7 +5,7 @@ import { patch, G } from '../../materials.js';
 
 const A = new URL('../../../assets/stadium/', import.meta.url).href;
 // October in South Bend: navy, green, gold and white over plain jackets. Linear reflectances.
-const COL = [[0.013, 0.025, 0.066, 36], [0.02, 0.045, 0.12, 12], [0.022, 0.10, 0.045, 13], [0.035, 0.15, 0.065, 3], [0.42, 0.28, 0.075, 8], [0.62, 0.61, 0.57, 10], [0.20, 0.20, 0.21, 7], [0.025, 0.025, 0.027, 8], [0.30, 0.25, 0.17, 3], [0.20, 0.02, 0.025, 2], [0.16, 0.10, 0.06, 2]];
+const COL = [[0.013, 0.025, 0.066, 38], [0.02, 0.045, 0.12, 12], [0.018, 0.105, 0.045, 27], [0.022, 0.15, 0.06, 8], [0.42, 0.28, 0.075, 4], [0.62, 0.61, 0.57, 5], [0.20, 0.20, 0.21, 3], [0.025, 0.025, 0.027, 6], [0.30, 0.25, 0.17, 1.5], [0.20, 0.02, 0.025, 0.4], [0.16, 0.10, 0.06, 1]];
 const WHO = [0, 1, 2, 3, 4, 5, 7]; // the sixth look has a headscarf: present, not one in eight
 const TOT = COL.reduce((s, c) => s + c[3], 0);
 
@@ -33,10 +33,12 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1 }) {
   const meshy = !lite && quality !== 'low', [sheet, bin] = meshy ? await Promise.all([tex('fans.webp', true), fetch(A + 'fans.bin').then((r) => r.arrayBuffer())]) : [];
   let s = 4711; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   // ---- people
-  const P = []; for (const q of seats) { if (rnd() > (q[7] || 0.945) * keep) continue;
-    let k = rnd() * TOT, c = 0; while ((k -= COL[c][3]) > 0) c++; const [t, tier] = [q[4], q[5]], student = q[6] >= 0 && tier === 0 && t > 1.72 && t < 2.5, r = rnd();
+  const H = (a, b, n) => { const v = Math.sin(a * 127.1 + b * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); }, pick = (r) => { let k = r * TOT, c = 0; while ((k -= COL[c][3]) > 0) c++; return Math.min(c, COL.length - 1); };
+  const P = []; for (const q of seats) { // friends and families sit together and dress alike; some groups are late, and each block has its own share of gold, green or plain coats
+    const a = Math.floor(q[4] * 34), b = Math.floor(q[1] / 1.25), A2 = Math.floor(q[4] * 7 + 0.3), late = !q[7] && !q[8] ? (H(a, b, 1) < 0.02 ? 0.35 : H(A2, Math.floor(q[1] / 5), 2) < 0.12 ? 0.93 : 0.985) : q[7] || 0.945; if (rnd() > late * keep) continue;
+    const g = rnd(), c = g < 0.34 ? pick(H(a, b, 3)) : g < 0.74 ? pick(H(A2, Math.floor(q[1] / 5), 4)) : pick(rnd()); const [t, tier] = [q[4], q[5]], student = q[6] >= 0 && tier === 0 && t > 1.72 && t < 2.5, r = rnd();
     const pose = q[6] < 0 ? 2 : student ? (r < 0.62 ? 2 : r < 0.9 ? 3 : 1) : r < 0.66 ? 0 : r < 0.76 ? 1 : r < 0.93 ? 2 : 3;
-    const own = rnd() < 0.13 && !q[8] ? 0 : 1, v = 0.75 + rnd() * 0.5, C = q[8] || COL[c]; // some keep the clothes of the scan
+    const own = rnd() < 0.07 && !q[8] ? 0 : 1, v = 0.75 + rnd() * 0.5, C = q[8] || COL[c]; // some keep the clothes of the scan
     P.push({ x: q[0] + (rnd() - 0.5) * 0.1, y: q[1], z: q[2] + (rnd() - 0.5) * 0.1, yaw: q[3] + (rnd() - 0.5) * 0.5, a: rnd() < 0.985 ? WHO[(rnd() * 7) | 0] : 6, pose, ph: rnd(), sc: 0.93 + rnd() * 0.13, tint: [C[0] * v, C[1] * v, C[2] * v, own], t }); }
   // ---- impostors, eight sectors
   const U = { uNearP: { value: new THREE.Vector3(1e9, 0, 0) }, uNearR: { value: 0 }, uNrm: { value: nrm }, uGain: { value: J.gain }, uTime: G.time };
@@ -66,9 +68,9 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1 }) {
         float lod = max(0., .5 * log2(max(dot(gx, gx), dot(gy, gy)) * 2048. * 2048.)), lk = exp2(min(0., 3.2 - lod)); // stop the mip chain before cells run into each other
         vec4 tc = textureGrad(map, at, gx * lk, gy * lk); if (tc.a * (1. + .22 * min(lod, 3.5)) < .5) discard;
         float far = smoothstep(.9, 3.6, lod); vec3 nt = textureGrad(uNrm, at, gx * lk, gy * lk).rgb; diffuseColor.rgb = dress(tc.rgb, smoothstep(.3, .6, nt.b), vTint, vGain) * mix(mix(.42, .7, far), 1., smoothstep(.12, .52, vH));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.180, .162, .146), .62 * far); // a few pixels hold clothes, skin, hair and the gaps between: what is left is mostly their mean`)
+        float fl = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (fl + .024) / (fl + .014) / (1. + 1.1 * fl) + .012, far); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.088, .092, .078), .27 * far); // a few pixels hold clothes, skin, hair and the gaps between: what is left is mostly their mean`)
       .replace('#include <normal_fragment_maps>', 'vec2 nn = (nt.xy * 2. - 1.) * (1. - .7 * far); normal = normalize((viewMatrix * vec4(vR * nn.x + vU * nn.y + vD * sqrt(max(.05, 1. - dot(nn, nn))), 0.)).xyz);')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= 1. + 1.2 * far;') // seen from afar the upturned heads, shoulders and laps take the whole sky, which one upright card does not;
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= 1. + 1. * far; reflectedLight.directDiffuse *= 1. - .3 * far;') // seen from afar the upturned heads, shoulders and laps take the whole sky, which one upright card does not; low sun reaches less of them, neighbours stand in it;
   });
   const group = new THREE.Group(); group.name = 'stadium-crowd';
   const quad = new THREE.PlaneGeometry(1, 1);

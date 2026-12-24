@@ -5,7 +5,9 @@ import * as THREE from 'three';
 const nap = () => new Promise((r) => setTimeout(r, 0)), test = navigator.webdriver, box = new THREE.Box3(), ball = new THREE.Sphere();
 const bytes = (g) => { let n = g.index ? g.index.count * 4 : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += a.count * a.itemSize * 4; } return n; }; // roughly
 
+const KEEP = new URLSearchParams(location.search).has('keep'); // ?keep: for tests that read the drawn triangles
 export function release(a) {
+  if (KEEP) return;
   const T = a.array.constructor; if (!test) { a.array = new T(0); return; }
   const empty = new T(0); let told = false; // test browsers say who still reads a released array
   Object.defineProperty(a, 'array', { configurable: true, get() { if (!told) { told = true; console.error('read after release: ' + new Error().stack.split('\n').slice(2, 5).join(' < ')); } return empty; }, set(v) { Object.defineProperty(a, 'array', { value: v, writable: true, configurable: true }); } });

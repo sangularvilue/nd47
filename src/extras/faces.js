@@ -8,6 +8,7 @@ import { attend } from './facegen/attend.js';
 import * as THREE from 'three';
 import { patch } from '../materials.js';
 import { sunVector } from '../sun.js';
+import { dropLocks, roundHead } from './facegen/smooth.js';
 import { GEN_VERT, GEN_FRAG, loadFaces } from './facegen/gen.js';
 
 const DIR = new URL('../../assets/faces/', import.meta.url).href;
@@ -25,8 +26,20 @@ const VERT = `
   mat3 fRz(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
   float fSeed() { return fract(iB.w * 977.31 + 0.37); }
   // where the attention goes, one spell after another: companion, the way ahead, something at the side, the phone. The head takes part of the way, the eyes lead and take the rest
-  vec2 fLook(float k, float s, float at) { float r = fH(k + s * 13.0), q = fH(k * 1.7 + s * 5.0) - 0.5; if (at > 13.5) return r < 0.8 ? vec2(q * 0.1, -0.24) : vec2(q * 0.9, 0.0); if (at > 0.5 && r < 0.6) return vec2((at - 7.0) * 0.2, -0.03); return r < 0.82 ? vec2(q * 0.3, -0.09) : vec2(q * 1.7, 0.02); }
-  void fSpell(float s, out vec2 head, out vec2 eyes) { float at = floor(iLook.w / 16.0 + 0.01), per = 3.2 + 3.6 * s, ts = uT / per + s * 41.0, k = floor(ts), f = fract(ts) * per; vec2 a = fLook(k - 1.0, s, at), b = fLook(k, s, at); head = vec2(0.0); eyes = mix(a, b, smoothstep(0.0, 0.10, f)) * 0.4 + cwRest; } // the head itself turns in one place only, crowd/gaze.js
+  vec2 fLook(float k, float s, float at) { float r = fH(k + s * 13.0), q = fH(k * 1.7 + s * 5.0) - 0.5; if (at > 13.5) return r < 0.8 ? vec2(q * 0.1, -0.24) : vec2(q * 0.9, 0.0); if (at > 0.5 && r < 0.6) return vec2((at - 7.0) * 0.2, -0.03); return r < 0.82 ? vec2(q * 0.3, -0.03) : vec2(q * 1.7, 0.02); }
+  void fSpell(float s, out vec2 head, out vec2 eyes) { 
+    if (iC.x != 0.0 || iC.y != 0.0) { // the crowd layer (crowd/gaze.js, cwLook) turns neck and head of these people: only the eyes are left to do, first there and then held while the head follows
+      float q = fract(iB.w * 977.13), p = 2.6 + 3.8 * q, t = uT / p + q * 37.0, i = floor(t), f = t - i; vec2 a = cwEyes(i - 1.0, q), b = cwEyes(i, q);
+      head = vec2(0.0); eyes = (mix(a, b, smoothstep(0.0, 0.10 / p, f)) - mix(a, b, smoothstep(0.0, 0.55 / p, f))) * vec2(1.0, -1.0); return; }
+    float at = floor(iLook.w / 16.0 + 0.01), per = 3.2 + 3.6 * s, ts = uT / per + s * 41.0, k = floor(ts), f = fract(ts) * per; vec2 a = fLook(k - 1.0, s, at), b = fLook(k, s, at), m = at > 13.5 ? vec2(0.62, -1.7) : vec2(0.62, 0.55); /* the phone clips bow the head until only hair shows: lift it, the eyes go down */ head = clamp(mix(a, b, smoothstep(0.08, 0.75, f)) * m, vec2(-0.72, -0.3), vec2(0.72, 0.42)); eyes = mix(a, b, smoothstep(0.0, 0.10, f)) - head; }
+  mat4 fTurn() { // turns with the weights of the head bone, the neck follows a little
+    #ifdef CW_FAR
+      return mat4(1.0);
+    #else
+    float w = dot(aW, 1.0 - step(0.5, abs(aJ - 5.0))) + 0.4 * dot(aW, 1.0 - step(0.5, abs(aJ - 4.0))); if (w < 0.004) return mat4(1.0);
+    float s = fSeed(), c = cos((s - 0.5) * 0.10 * w), o = sin((s - 0.5) * 0.10 * w); vec2 h, e; fSpell(s, h, e); mat3 R = fRz(h.x * w) * fRx(-h.y * w) * mat3(c, 0.0, -o, 0.0, 1.0, 0.0, o, 0.0, c); vec3 v = vec3(0.0, uEye.y + 0.09, uEye.z - 0.11); return mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(v - R * v, 1.0));
+    #endif
+  }
   void cwFace(inout vec3 p, inout vec3 n) {
     vFace = vec3(0.0, 0.0, 1.0); fgShape(p, n);
     #ifndef CW_FAR
@@ -52,19 +65,19 @@ const VERT = `
       float lt = aK.w < 99.5 ? aK.w / 99.0 : 0.0, lb = aK.w > 99.5 && aK.w < 199.5 ? (aK.w - 100.0) / 99.0 : 0.0, sq = (0.02 + 0.17 * fH(s * 3.0)) * (vFid > 0 ? 0.45 : 1.0);
       float la = lt * (b * 0.62 + sq - max(g.y, -0.14) * 0.55) - lb * (b * 0.1 + sq * 0.6 + g.y * 0.3); if (lt + lb > 0.0) { mat3 R = fRx(la); p = c + R * (p - c); n = R * n; }
       if (aK.x < 1.5) {
-        vFace.y = aK.w > 199.5 && aK.w < 240.0 ? 1.0 : -lt * b; // below zero: a lid coming down
+        vFace.y = aK.w > 199.5 && aK.w < 240.0 ? 1.0 : -lt * b; vFace.z = b; /* below zero: a lid coming down */ if (lt > 0.0) n = normalize(mix(n, normalize(p - c), 0.8 * b * smoothstep(0.1, 0.5, lt)));
         float talk = iA.x == uTalk.x || iA.x == uTalk.y ? 1.0 : 0.0, laugh = iA.x == uTalk.z ? 1.0 : 0.0, tt = uT * 1.0 + s * 90.0;
         float open = talk * max(0.0, 0.035 + 0.05 * sin(tt * 13.1) * sin(tt * 4.7 + 1.0) + 0.03 * sin(tt * 21.0)) * smoothstep(-0.35, 0.1, sin(tt * 1.3) + 0.5 * sin(tt * 2.9)) + laugh * (0.06 + 0.03 * sin(tt * 17.0));
         float jw = aK.z < 127.5 ? aK.z / 127.0 : 0.0; if (jw > 0.0 && open > 0.0) p = uJaw + fRx(open * jw) * (p - uJaw);
-        vec3 mc = p - vec3(uMouth.x * sd, uMouth.yz) - mo; float cor = exp(-dot(mc, mc) / 0.00022), sm = (fH(s * 11.0) * 1.5 - 0.45) * (0.7 + 0.3 * sin(tt * 0.31)) + laugh * 1.3; p += vec3(sd * 0.0032, 0.0022, 0.0038) * cor * sm;
-        vec3 br = p - vec3(uEye.x * sd * 1.1, uEye.y - 0.02, uEye.z + 0.019) - eo; float bw = exp(-dot(br * vec3(0.7, 0.5, 1.2), br * vec3(0.7, 0.5, 1.2)) / 0.00016); if (aK.w < 0.5) p.z += bw * 0.0026 * ((fH(s * 5.0) - 0.45) * 1.5 + smoothstep(0.35, 1.0, sin(tt * 0.53) * sin(tt * 0.91 + 2.0)) + talk * 0.5 * smoothstep(0.2, 0.9, sin(tt * 1.7)));
+        vec3 mc = p - vec3(uMouth.x * sd, uMouth.yz) - mo; float cor = exp(-dot(mc, mc) / 0.00022), sm = (fH(s * 11.0) * 0.7 + talk * (0.35 + 0.4 * sin(tt * 0.7))) * (0.7 + 0.3 * sin(tt * 0.31)) + laugh * 1.3; p += vec3(sd * 0.0032, 0.0022, 0.0038) * cor * sm;
+        vec3 br = p - vec3(uEye.x * sd * 1.1, uEye.y - 0.02, uEye.z + 0.019) - eo; float bw = exp(-dot(br * vec3(0.7, 0.5, 1.2), br * vec3(0.7, 0.5, 1.2)) / 0.00016); if (aK.w < 0.5) p.z += bw * 0.0026 * (fH(s * 5.0) * 0.6 + smoothstep(0.35, 1.0, sin(tt * 0.53) * sin(tt * 0.91 + 2.0)) + talk * 0.5 * smoothstep(0.2, 0.9, sin(tt * 1.7)));
       }
     }
     #endif
   }`;
 
 const FRAG = `
-  uniform sampler2D tFM; uniform mediump sampler2DArray tFD; uniform float uDet, uDetL, uSex, uOld; uniform vec3 uSkin, uHair; uniform vec2 uIris; uniform vec3 uSunW; varying vec3 vFace;
+  uniform sampler2D tFM; uniform mediump sampler2DArray tFD; uniform vec4 uEye; uniform float uDet, uDetL, uSex, uOld; uniform vec3 uSkin, uHair; uniform vec2 uIris; uniform vec3 uSunW; uniform float uSkCy; varying vec3 vFace;
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined(CW_FAR) && !defined(FACE_LITE)
     varying vec3 vLift;
   #endif
@@ -82,9 +95,10 @@ const HEAD = `
       } else if (vK.x < 2.5) {
         bool card = vK.x > 1.5; vec2 hu = vec2((clamp(vCuv.x, 0.003, 0.997) + (card ? 1.0 : 0.0)) * 0.5, vCuv.y); vec4 h = texture2D(tHead, hu), fm = texture2D(tFM, hu); vec2 du = dFdx(vCuv), dv = dFdy(vCuv); float dist = length(vViewPosition), seed = vCW.w, mel = fMelA(seed);
         if (card) { float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)) * 262144.0)), a = h.a * (1.0 + 0.22 * lod); // far mips thin out: scale the coverage back up
-          if (a < 0.40 + (fI(gl_FragCoord.xy) - 0.5) * 0.32 * (1.0 - smoothstep(6.0, 16.0, dist))) discard; }
+          if (a < 0.40 + (fI(gl_FragCoord.xy) - 0.5) * 0.32 * (1.0 - smoothstep(6.0, 16.0, dist))) discard;
+          float tip = vK.z / 255.0; float ff = smoothstep(0.01, 0.05, uSkCy - vCp.y) * smoothstep(0.02, 0.04, vCp.z - uEye.z); if (ff > 0.0 && dist < 12.0) { float an = atan(vCp.x, uSkCy - vCp.y), s = 0.6 * fN(vec2(an * 150.0, vCp.z * 28.0)) + 0.4 * fN(vec2(an * 47.0, vCp.z * 30.0 + 3.0)); if (texture2D(tHead, hu, 3.5).a < ff * (0.30 + 0.75 * s)) discard; } /* the hairline thins out hair by hair */ if (tip < 0.98) { float an = atan(vCp.x, uSkCy - vCp.y); if (tip < 0.75 * pow(0.55 * fN(vec2(an * 95.0, vCp.z * 35.0)) + 0.45 * fN(vec2(an * 31.0, vCp.z * 20.0 + 7.0)), 1.3)) discard; } } // locks end one by one, not along the edge of the mesh
         cc = card ? mix(uHair * 0.8, h.rgb, smoothstep(0.12, 0.6, dot(h.rgb, vec3(0.333)) / dot(uHair, vec3(0.333)))) : h.rgb; // cards also show black atlas gutter in places
-        bool ball = !card && vK.w > 240.0; float hm = card ? 1.0 : fm.b; if (fgOn && !ball) cc = fgPaint(cc, hm, card ? 1.0 : texture2D(tFM, hu, 2.6).b, dot(texture2D(tHead, hu, 4.0).rgb, vec3(0.2126, 0.7152, 0.0722)), card, vCuv, du, dv); cwHair = hm; cwFlow = fm.rg * 2.0 - 1.0; cwEye = ball ? 1.0 : 0.0; cwThin = vFace.x; float spec = max(fm.a * 2.0 - 1.0, 0.0);
+        bool ball = !card && vK.w > 240.0; float hm = card ? 1.0 : fm.b; if (fgOn && !ball) cc = fgPaint(cc, hm, card ? 1.0 : texture2D(tFM, hu, 3.7).b, dot(texture2D(tHead, hu, 4.0).rgb, vec3(0.2126, 0.7152, 0.0722)), card, vCuv, du, dv); cwHair = hm; cwFlow = fm.rg * 2.0 - 1.0; cwEye = ball ? 1.0 : 0.0; cwThin = vFace.x; float spec = max(fm.a * 2.0 - 1.0, 0.0);
         if (cwEye > 0.5) {
           vec2 e = (vCuv - uIris) / 0.0215; float r = length(e), L = dot(cc, vec3(0.333)); cwHair = 0.0; spec = 0.0;
           vec3 iris = mix(vec3(0.16, 0.075, 0.03), fract(seed * 7.7) < 0.5 ? vec3(0.13, 0.19, 0.23) : vec3(0.19, 0.15, 0.08), step(0.5, fract(seed * 3.1)) * step(0.24, uSkin.g * exp(-mel))); if (fgOn) { iris = vec3(fgR[2].w, fgR[3].xy); iris *= iris; } iris *= (0.22 + 1.5 * L) * (0.8 + 0.4 * fN(vec2(atan(e.y, e.x) * 9.0, r * 2.0)));
@@ -93,10 +107,16 @@ const HEAD = `
         } else {
           float warm = clamp((cc.r - cc.b) * 3.0, 0.0, 1.0); cwSkinK = (1.0 - cwHair) * warm * smoothstep(0.012, 0.09, cc.r); vec2 f = (vCuv - vec2(0.2, 0.14)) / vec2(0.6, 0.35); float nearK = 0.0, crease = 0.0;
           #if !defined(CW_FAR) && !defined(FACE_LITE)
-          if (!card && uDet > 0.5 && dist < 8.5 && f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0) { nearK = (1.0 - smoothstep(6.0, 8.5, dist)) * smoothstep(0.0, 0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y))); vec2 k = vec2(0.6, 0.35); vec3 dt = textureGrad(tFD, vec3(f, uDetL), du / k, dv / k).rgb; if (fgOn && fgW > 0.01) dt = mix(dt, textureGrad(tFD, vec3(f, floor(fgR[0].x * 255.0 + 0.5)), du / k, dv / k).rgb, fgW); cc *= exp2((dt.b * 255.0 - 128.0) / 128.0 * 2.2 * nearK); float age = fgOn ? fgR[4].x : smoothstep(0.55, 1.0, fract(seed * 29.3)) * min(1.0, uOld * 2.0); vec2 n2 = dt.xy * 2.0 - 1.0; cwN = vec3(n2 * vec2(1.0, -1.0) * nearK * (1.15 + 0.9 * age), 1.0); crease = nearK * age * smoothstep(0.08, 0.35, length(n2)); }
+          if (!card && uDet > 0.5 && dist < 8.5 && f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0) { nearK = (1.0 - smoothstep(6.0, 8.5, dist)) * smoothstep(0.0, 0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y))); vec2 k = vec2(0.6, 0.35); vec3 dt = textureGrad(tFD, vec3(f, uDetL), du / k, dv / k).rgb; if (fgOn && fgW > 0.01) dt = mix(dt, textureGrad(tFD, vec3(f, floor(fgR[0].x * 255.0 + 0.5)), du / k, dv / k).rgb, fgW); cc *= exp2((dt.b * 255.0 - 128.0) / 128.0 * 3.0 * nearK); float age = fgOn ? fgR[4].x : smoothstep(0.55, 1.0, fract(seed * 29.3)) * min(1.0, uOld * 2.0); vec2 n2 = dt.xy * 2.0 - 1.0; { vec2 fr = (vCuv - vec2(0.5, 0.262)) / vec2(0.034, 0.04); n2 *= 1.0 - 0.8 * exp(-dot(fr, fr)); } /* no painted frown */ cwN = vec3(n2 * vec2(1.0, -1.0) * nearK * (1.7 + 0.9 * age), 1.0); crease = nearK * age * smoothstep(0.08, 0.35, length(n2)); }
           #endif
           vec3 sk = fSkin(cc, mel) * tone; sk *= 1.0 - 0.18 * crease; { float thin = clamp(vFace.x * 1.4, 0.0, 1.0), no = exp(-dot(vCuv - vec2(0.5, 0.352), vCuv - vec2(0.5, 0.352)) * 1800.0), fo = smoothstep(0.24, 0.19, vCuv.y); sk *= mix(vec3(1.0), vec3(1.12, 0.80, 0.76), max(thin * 0.8, no * 0.45) * (1.0 - 0.6 * fgDk)); sk *= mix(vec3(1.0), vec3(1.0, 0.985, 0.90), fo * (1.0 - fgDk)); } // blood in ears and nose, a yellower forehead
-          { vec2 q = vCuv * vec2(1.0, 1.0); float bl = fN(q * 34.0 + seed * 40.0) - 0.5, fr = smoothstep(0.80, 1.0, fN(q * 390.0 + seed * 90.0)) * (fgOn ? fgR[3].w : smoothstep(0.70, 0.95, fract(seed * 17.9))) * smoothstep(0.17, 0.05, length((q - vec2(0.5, 0.345)) * vec2(0.8, 1.7))); sk *= 1.0 + vec3(0.05, -0.05, -0.06) * bl * 2.0; sk *= mix(vec3(1.0), vec3(0.80, 0.68, 0.60), fr * 0.7 * (1.0 - smoothstep(2.0, 5.0, dist))); }
+          { vec2 q = vCuv * vec2(1.0, 1.0); float bl = fN(q * 34.0 + seed * 40.0) - 0.5, fr = smoothstep(0.80, 1.0, fN(q * 390.0 + seed * 90.0)) * (fgOn ? fgR[3].w : smoothstep(0.70, 0.95, fract(seed * 17.9))) * smoothstep(0.17, 0.05, length((q - vec2(0.5, 0.345)) * vec2(0.8, 1.7))); float b2 = fN(q * 95.0 + seed * 13.0) - 0.5, yel = fN(q * 17.0 + seed * 71.0) - 0.5; sk *= 1.0 + (vec3(0.05, -0.09, -0.08) * (bl + 0.7 * b2) * 2.0 + vec3(0.0, 0.03, -0.12) * yel) * (1.0 - 0.5 * fgDk);
+            vec2 a = vec2(abs(q.x - 0.5), q.y); float ue = smoothstep(1.0, 0.2, length((a - vec2(0.072, 0.322)) / vec2(0.036, 0.014))), fold = smoothstep(1.0, 0.1, length((a - vec2(0.047 + (a.y - 0.38) * 0.45, 0.380)) / vec2(0.016, 0.035))), chin = smoothstep(1.0, 0.0, length((a - vec2(0.0, 0.452)) / vec2(0.05, 0.03))), jaw = smoothstep(0.40, 0.46, a.y) * smoothstep(0.52, 0.48, a.y);
+            sk *= mix(vec3(1.0), vec3(0.88, 0.80, 0.86), ue * 0.8) * mix(vec3(1.0), vec3(1.0, 0.86, 0.84), max(fold, chin * 0.8) * (1.0 - fgDk)) * mix(vec3(1.0), uSex < 0.5 ? vec3(0.88, 0.93, 0.98) : vec3(0.96, 0.96, 0.95), jaw);
+            #if !defined(CW_FAR) && !defined(FACE_LITE)
+            if (dist < 3.5) { float pk = (1.0 - smoothstep(2.0, 3.5, dist)) * clamp(1.4 - length(du) * 1100.0, 0.0, 1.0), p0 = fN(q * 880.0); cwN.xy += vec2(fN(q * 880.0 + vec2(0.6, 0.0)) - p0, fN(q * 880.0 + vec2(0.0, 0.6)) - p0) * 0.42 * pk; sk *= 1.0 - 0.16 * pk * smoothstep(0.62, 0.95, p0); } // pores
+            #endif
+             sk *= mix(vec3(1.0), vec3(0.80, 0.68, 0.60), fr * 0.7 * (1.0 - smoothstep(2.0, 5.0, dist))); }
           if (uSex < 0.5) { // stubble: moustache, jaw and upper neck, clear of the lips
             vec2 m = vec2(abs(vCuv.x - 0.5), vCuv.y); float top = mix(0.372, 0.425, smoothstep(0.02, 0.09, m.x)) - 0.075 * smoothstep(0.10, 0.20, m.x), z = smoothstep(top - 0.008, top + 0.016, m.y) * (1.0 - smoothstep(0.485, 0.525, m.y)) * (1.0 - smoothstep(0.19, 0.225, m.x)) * smoothstep(0.85, 1.25, length((m - vec2(0.0, 0.408)) / vec2(0.056, 0.015)));
             float amt = fgOn ? fgR[3].z : pow(fract(seed * 41.3), 1.3), fw = clamp(length(du) * 1100.0, 0.0, 1.0), hairs = mix(smoothstep(0.50, 0.74, fN(vCuv * vec2(1100.0, 620.0))), 0.38, fw); sk = mix(sk, sk * vec3(0.30, 0.29, 0.31) + 0.006, z * amt * clamp(hairs * 1.7, 0.0, 0.92)); sk = mix(sk, sk * vec3(0.84, 0.88, 0.94), z * amt); cwOil -= z * amt * 0.5;
@@ -105,7 +125,7 @@ const HEAD = `
           cc = mix(cc, sk, cwSkinK); if (!fgOn) cc = mix(cc, fHairCol(cc, seed, mel), smoothstep(0.35, 0.95, cwHair) * (vK.w > 0.5 && card ? 0.0 : 1.0));
           { vec2 t = vec2(abs(vCuv.x - 0.5), vCuv.y); cwOil += smoothstep(0.10, 0.02, t.x) * smoothstep(0.40, 0.34, t.y) * smoothstep(0.17, 0.22, t.y) + 0.8 * smoothstep(1.0, 0.2, length((t - vec2(0.105, 0.318)) / vec2(0.045, 0.026))); float lips = 1.0 - smoothstep(0.7, 1.1, length((t - vec2(0.0, 0.408)) / vec2(0.05, 0.015)));
             float grain = dist < 5.0 ? fN(vCuv * 620.0) - 0.5 : 0.0; cwRough = mix(0.62, clamp(0.64 - (0.15 + 0.05 * fgDk) * cwOil - 0.35 * spec - 0.08 * lips + 0.16 * grain, 0.38, 0.8), cwSkinK); }
-          float inM = max(vFace.y, 0.0); cc = mix(cc, uSkin * vec3(0.80, 0.72, 0.70) * tone, clamp(-vFace.y * 1.6, 0.0, 0.9)); cc *= mix(vec3(1.0), vec3(0.42, 0.34, 0.32), inM); cwRough = mix(cwRough, 0.6, inM); cwThin *= 1.0 - inM; // a closed lid shows skin, not the dark fold it was painted with
+          float inM = max(vFace.y, 0.0); if (vFace.y < 0.0) { float shut = clamp(vFace.z / 0.85, 0.0, 1.0), l = clamp(-vFace.y / max(vFace.z, 0.02), 0.0, 1.0); vec3 lid = (fgOn ? fgSkin : uSkin) * tone * mix(vec3(0.50, 0.37, 0.34), vec3(0.80, 0.65, 0.60), smoothstep(0.12, 0.62, l)) * (1.0 - 0.28 * smoothstep(0.55, 0.8, l)) * (0.94 + 0.12 * fN(vCuv * 420.0)); lid *= 1.0 - 0.45 * smoothstep(0.10, 0.02, abs(l - 0.14)); lid = mix(lid, fgOn ? min(fgHair * 0.35, vec3(0.012)) : vec3(0.012), 0.92 * smoothstep(0.64, 0.74, l + 0.07 * (fN(vCuv * 700.0) - 0.5))); cc = mix(cc, lid, shut * smoothstep(0.03, 0.12, l)); cwOil += 0.5 * shut * l; } cc *= mix(vec3(1.0), vec3(0.50, 0.42, 0.39), inM); cc = max(cc, inM * (fgOn ? fgSkin : uSkin) * vec3(0.20, 0.075, 0.065)); /* never black: the lips glow into the mouth */ cwRough = mix(cwRough, 0.6, inM); cwThin *= 1.0 - inM; // a closed lid shows skin, not the dark fold it was painted with
         }`;
 
 const LIGHTS = `
@@ -117,10 +137,12 @@ const LIGHTS = `
         #endif
         vec3 alb = diffuseColor.rgb * RECIPROCAL_PI;
         // each colour scatters a different distance: red wraps furthest past the terminator
-        vec3 wr = vec3(0.17, 0.10, 0.07), prof = max(vec3(0.0), (nl + wr) / (1.0 + wr)); prof *= prof / (prof + wr * 0.35); vec3 more = max(vec3(0.0), prof - max(nl, 0.0));
+        vec3 wr = vec3(0.27, 0.14, 0.09), prof = max(vec3(0.0), (nl + wr) / (1.0 + wr)); prof *= prof / (prof + wr * 0.35); vec3 more = max(vec3(0.0), prof - max(nl, 0.0));
         reflectedLight.directDiffuse += alb * sun * more * vis * cwSkinK;
         reflectedLight.directDiffuse = max(reflectedLight.directDiffuse, alb * sun * max(nl, 0.0) * vis * cwSkinK * vec3(0.42, 0.30, 0.25)); // the shade a brow or nose throws on its own face is filled by light inside the skin
         reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.06, 0.99, 0.96), cwSkinK * (1.0 - smoothstep(0.1, 0.6, nl)));
+        // the sockets, the root of the nose, under the lip and under the chin see less of the sky
+        if (cwSkinK > 0.02 && vK.x > 0.5) { vec2 a = vec2(abs(vCuv.x - 0.5), vCuv.y); float occ = 0.42 * smoothstep(1.0, 0.1, length((a - vec2(0.062, 0.292)) / vec2(0.052, 0.026))) + 0.30 * smoothstep(1.0, 0.1, length((a - vec2(0.0, 0.378)) / vec2(0.035, 0.012))) + 0.25 * smoothstep(1.0, 0.1, length((a - vec2(0.0, 0.430)) / vec2(0.045, 0.010))), dn = smoothstep(0.1, -0.8, dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))); occ = min(occ + 0.35 * dn, 0.6) * cwSkinK; reflectedLight.indirectDiffuse *= pow(vec3(1.0 - occ), vec3(0.85, 1.0, 1.05)); reflectedLight.directDiffuse *= 1.0 - 0.3 * occ; }
         // light through ears, nostrils and fingers
         float back = saturate(-nl * 0.8 + 0.25) * (0.45 + 0.55 * pow(saturate(dot(-V, l)), 2.0));
         reflectedLight.directDiffuse += sqrt(alb) * vec3(0.62, 0.095, 0.03) * sun * back * visF * cwThin * cwSkinK * 0.17;
@@ -144,15 +166,22 @@ const LIGHTS = `
       }
       #endif`;
 
+// where hair ends: vertices of the cards with nothing below them get 0 in aK.z, all others 255
+function tips(A, eye) {
+  const k = A.attrs.aK.array, P = A.attrs.position.array, u = P instanceof Int16Array ? A.posScale || 12000 : 1, L = A.lods[0], at = new Map(), low = [], id = new Map(), key = (i) => { let g = id.get(i); if (g === undefined) { const q = [0, 1, 2].map((a) => Math.round(P[i * 3 + a] / u * 2000)).join(); g = at.get(q); if (g === undefined) { g = at.size; at.set(q, g); low.push(0); } id.set(i, g); } return g; };
+  for (const L of A.lods) for (let t = 0; t < L.length; t += 3) if (k[L[t] * 4] === 2) for (let a = 0; a < 3; a++) { const i = L[t + a], z = P[i * 3 + 2] / u, g = key(i); for (let b = 1; b < 3; b++) if (P[L[t + (a + b) % 3] * 3 + 2] / u < z - 0.004) low[g] = 1; }
+  for (const [i, g] of id) { const x = Math.abs(P[i * 3] / u) - eye[0], y = P[i * 3 + 1] / u - eye[1], z = P[i * 3 + 2] / u - eye[2]; k[i * 4 + 2] = low[g] || Math.hypot(x, y, z) < 0.026 ? 255 : 0; }
+}
+
 // the shadow of a head has to have the same shape and turn as the head, or the face shades itself in the wrong places
 export function faceDepth(m, u) {
-  const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { was(sh, r); Object.assign(sh.uniforms, u); let v = sh.vertexShader; v = rep(v, 'vec3 cwPos(vec3 p) {', GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {'); sh.vertexShader = rep(v, 'cwSkin(); vec3 transformed = cwPos(position);', 'cwSkin(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 transformed = cwPos(fP);'); };
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { was(sh, r); Object.assign(sh.uniforms, u); let v = sh.vertexShader; v = rep(v, 'vec3 cwPos(vec3 p) {', GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {'); sh.vertexShader = rep(v, 'cwSkin(); vec3 transformed = cwPos(position);', 'cwSkin(); cwM = cwM * fTurn(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 transformed = cwPos(fP);'); };
   m.customProgramCacheKey = () => key + 'face'; return m;
 }
 export function crowdPatch(sh, u, lite) {
   Object.assign(sh.uniforms, u); let v = sh.vertexShader, f = sh.fragmentShader;
   v = rep(v, 'vec3 cwPos(vec3 p) {', (lite ? '#define FACE_LITE\n' : '') + GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {');
-  v = rep(v, 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;', 'cwSkin(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 objectNormal = mat3(cwM) * fNn;');
+  v = rep(v, 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;', 'cwSkin(); cwM = cwM * fTurn(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 objectNormal = mat3(cwM) * fNn;');
   v = rep(v, 'vec3 transformed = cwPos(position);', 'vec3 transformed = cwPos(fP);'); v = rep(v, 'float(cwOff), 0.0);', 'float(cwOff), fSeed());');
   v = rep(v, '#include <project_vertex>', `#include <project_vertex>
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined(CW_FAR) && !defined(FACE_LITE)
@@ -189,9 +218,9 @@ export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVect
   const live = { sun: { value: sunDir.clone().normalize() } };
   await Promise.all(Object.values(kit.avatars).map(async (A) => {
     const I = info[A.name], K = A.attrs.aK; if (!I || K.count < I.n) { console.warn('faces: no data for', A.name); return; }
-    const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } K.needsUpdate = true;
+    const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } dropLocks(A, I.eye); tips(A, I.eye); if (!lite) roundHead(A, I.eye); else K.needsUpdate = true;
     const map = await load(A.name + '_m.webp', 2).catch(() => flat), row = (n) => A.anim.clips[n]?.row ?? -9;
-    const u = { tFM: { value: map }, tFD: det, uDet: on, uDetL: { value: names.indexOf(A.name) }, ...gen.attach(A, I.eye), uOld: { value: OLD[A.name] ?? (A.child ? 0 : 0.06) }, uSkin: { value: new THREE.Vector3(...I.skin) }, uHair: { value: new THREE.Vector3(...I.hair) }, uSex: { value: A.child ? 2 : A.sex === 'm' ? 0 : 1 }, uIris: { value: new THREE.Vector2(...I.iris) }, uEye: { value: new THREE.Vector4(...I.eye) }, uRest: { value: new THREE.Vector3(I.rest[0], I.rest[1], 0) }, uJaw: { value: new THREE.Vector3(...I.jaw) }, uMouth: { value: new THREE.Vector3(...I.mouth) }, uSunW: live.sun, uTalk: { value: new THREE.Vector4(row('gestic_talk_relaxed_01'), row('gestic_talk_neutral_01'), row('gestic_laugh_low'), 0) } };
+    const u = { tFM: { value: map }, tFD: det, uDet: on, uDetL: { value: names.indexOf(A.name) }, ...gen.attach(A, I.eye), uOld: { value: OLD[A.name] ?? (A.child ? 0 : 0.06) }, uSkin: { value: new THREE.Vector3(...I.skin) }, uHair: { value: new THREE.Vector3(...I.hair) }, uSex: { value: A.child ? 2 : A.sex === 'm' ? 0 : 1 }, uIris: { value: new THREE.Vector2(...I.iris) }, uSkCy: { value: A.u.uSkC.value.y }, uEye: { value: new THREE.Vector4(...I.eye) }, uRest: { value: new THREE.Vector3(I.rest[0], I.rest[1], 0) }, uJaw: { value: new THREE.Vector3(...I.jaw) }, uMouth: { value: new THREE.Vector3(...I.mouth) }, uSunW: live.sun, uTalk: { value: new THREE.Vector4(row('gestic_talk_relaxed_01'), row('gestic_talk_neutral_01'), row('gestic_laugh_low'), 0) } };
     A.face = u; if (crowd) A.u.uSunIn.value.copy(live.sun.value); if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; } if (crowd) faceDepth(A.depth, u);
   }));
   if (crowd && kit.hero && !lite) heroPatch(kit, await load('Business_Male_01_m.webp', 2).catch(() => flat), live.sun);
@@ -216,6 +245,8 @@ export async function build(ctx) {
   const crowds = people.map((P) => { const n = P.only || all[0], kid = saved[n].child; if (kid) P.role = 'child'; return makeCrowd({ ...kit, avatars: { [n]: saved[n], ...(kid ? { [all[0]]: saved[all[0]] } : {}) } }, [P], ctx.scene, { far: 200, farMax: 50 }); });
   people.forEach((P, k) => { P.hat = Q.has('hats') ? +Q.get('hats') || P.hat : 0; P.tone = P.face ? 0.93 + 0.1 * (k * 0.37 % 1) : 0.84 + 0.24 * ((k % 8) * 0.137 + 0.05 + +(Q.get('seed') || 0)) % 1.08; if (P.tone < 0.84) P.tone += 0.24; });
   if (Q.has('shade')) for (let r = 0; r < 3; r++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(26, 16), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })), c = new THREE.Vector3(X, ctx.TER.h(X, Y), -(Y + 30 * r)); b.position.copy(c).addScaledVector(ctx.sunDir, 12); b.lookAt(c); b.castShadow = true; ctx.scene.add(b); } // open shade: an unseen wall towards the sun
+  if (Q.has('shade')) ctx.renderer.toneMappingExposure *= 1.6; // the eye opens up in the shade, as on the campus (main.js, shadeEye)
+  if (Q.has('group')) { const g = []; for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) { const a = j * 2.094 + k, x = X + (k - 1.5) * 2.4, y = Y + 60; g.push({ x: x + Math.sin(a) * 0.62, y: y - Math.cos(a) * 0.62, h: a + Math.PI, act: ['talk', 'listen', 'idle'][j] }); } crowds.push(makeCrowd({ ...kit, avatars: saved }, g, ctx.scene, { far: 200, farMax: 50 })); }
   if (ids.length) attend(people); finalize(ctx.scene, null); kit.uT.value = +(Q.get('t') || 3);
   return { update(dt, cam) { const t = kit.uT.value; for (const c of crowds) { c.update(0.3, cam); } kit.uT.value = t + dt; } };
 }

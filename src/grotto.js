@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mulberry } from './geo.js';
 import { TER } from './terrain.js';
+import { SURF } from './surface.js';
 import { claim } from './extras/walks.js';
 import { patch } from './materials.js';
 import { spray } from './eztrees.js';
@@ -90,7 +91,7 @@ export function buildGrotto(p, scene, world, facing, T) {
       im.count = k; im.castShadow = im.receiveShadow = true; im.customDepthMaterial = depth; im.computeBoundingSphere(); g.add(im); } }
 
   // ---------- court and bed ----------
-  const flag = new THREE.MeshStandardMaterial({ ...tex('sandstone'), vertexColors: true, color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }); packed(flag); damp(flag); flag.color.setRGB(1.32, 1.32, 1.32); g.add(buildCourt(flag, floorY));
+  const flag = new THREE.MeshStandardMaterial({ ...tex('sandstone'), vertexColors: true, color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }); packed(flag); damp(flag); flag.color.setRGB(1.32, 1.32, 1.32); g.add(SURF.mesh(buildCourt(flag, floorY)));
   { const n = 48, pos = [BED.x, ground(BED.x, BED.z) + 0.13, BED.z], uv = [BED.x / 2, BED.z / 2], idx = []; for (let r = 1; r <= 4; r++) for (let i = 0; i < n; i++) { const a = i / n * 6.283, k = r / 4, x = BED.x + Math.cos(a) * BED.a * k, z = BED.z + Math.sin(a) * BED.b * k; pos.push(x, ground(x, z) + lerp(0.13, 0.02, k ** 3), z); uv.push(x / 2, z / 2); } for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(0, 1 + j, 1 + i); for (let r = 0; r < 3; r++) { const a = 1 + r * n, b = a + n; idx.push(a + i, a + j, b + i, a + j, b + j, b + i); } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals(); const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial(T.scan?.gray_rocks ? T.scan.set('gray_rocks', 1, { color: 0xb3a08a }) : { color: 0x5a5044, roughness: 1 })); m.receiveShadow = true; g.add(m); }
 
   // ---------- fittings ----------
@@ -111,7 +112,7 @@ export function buildGrotto(p, scene, world, facing, T) {
   const at = cands.map(([x, , z]) => Q(x, z)), candles = { // votives that can still be lit: nearest one within r of a visitor
     unlit(x, y, r) { let b = -1, bd = r * r; for (let i = 0; i < at.length; i++) { if (lit[i]) continue; const d = (at[i][0] - x) ** 2 + (at[i][1] - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }, light: k.light };
   void top; void clamp; void inBed; void inRing;
-  return { x: p[0], y: p[1], candles, grounds, clear: [...CLEAR.map(([x, z, r]) => [...Q(x, z), r]), ...FLIGHTS.flatMap((f) => [-0.5, 2, 4.5, 7, 9.5, 12].filter((s) => s < f.L + 0.5).map((s) => [...flightPoint(f, s, 0), 2.6]))], group: g, ready: Promise.all(waits) };
+  return { x: p[0], y: p[1], candles, grounds, bank: (x, y) => { const q = toLocal(x, y); return onHill(...q) || ((q[0] - BED.x) / BED.a) ** 2 + ((q[1] - BED.z) / BED.b) ** 2 < 1; }, clear: [...CLEAR.map(([x, z, r]) => [...Q(x, z), r]), ...FLIGHTS.flatMap((f) => [-0.5, 2, 4.5, 7, 9.5, 12].filter((s) => s < f.L + 0.5).map((s) => [...flightPoint(f, s, 0), 2.6]))], group: g, ready: Promise.all(waits) };
 }
 
 // our normal maps keep roughness in the blue channel, so rebuild z and read the roughness from the same texel
