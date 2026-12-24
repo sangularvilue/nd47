@@ -12,6 +12,7 @@ import { Stream } from './walks/stream.js';
 import { loadSurface, walkMaterial } from './walks/surface.js';
 import { front, Cutter, Furnish } from './walks/front.js';
 import { repave, thread, publish } from './walks/squares.js';
+import { amend } from './walks/survey.js';
 
 const FAR = { ultra: 120, high: 120, low: 100 }, EDGE = { ultra: 120, high: 75, low: 0 }; // slabs, and their sides and fringes, as far as this [m]
 let FLIGHTS = [];
@@ -54,8 +55,8 @@ export async function build(ctx) {
 // Everything that needs the whole plan as objects happens in here, so that none of it outlives the call: only the packed store does.
 function compile(ctx, maps, tags, stage, relief, group) {
   const { data } = ctx, lite = ctx.lite;
-  const D = (x, y) => maps.at(x, y), sample = !!stage?.chains, sq = sample ? null : repave(data, maps, tags); let list = stage?.chains || chains(data, tags.ways);
-  const F = sample ? null : front(data, maps, sq.all.filter((q) => q.quad), tags.pavers); if (F) list.unshift(F.chain); // the Basilica's plaza and the walk that leads to it
+  const D = (x, y) => maps.at(x, y), sample = !!stage?.chains; if (!sample) amend(data, maps, tags); const sq = sample ? null : repave(data, maps, tags); let list = stage?.chains || chains(data, tags.ways);
+  const F = sample ? null : front(data, maps, sq.all.filter((q) => q.quad), tags.pavers, tags.oval); if (F) list.unshift(F.chain); // the Basilica's plaza and the walk that leads to it
   // hard-surfaced trails join the walks; nothing is drawn in rooms, on roads or in squares
   for (const c of list) if (c.trail) for (let i = 0; i + 1 < c.p.length; i++) maps.seg(0, c.p[i], c.p[i + 1], c.w / 2);
   if (sq) { list = list.flatMap((c) => thread(c, sq, D, recentre)); list.forEach((c, i) => { if (c.own) return; c.rank = c.id = i; c.L = c.p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - c.p[k - 1][0], q[1] - c.p[k - 1][1]) : 0), 0); }); } // the quad's own plan knows its walks better than the survey's lines do

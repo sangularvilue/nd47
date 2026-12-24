@@ -103,7 +103,7 @@ OpenStreetMap heights and assumed roofs.
   The ground is regraded to match (`grade()` in `corby/plan.js`). Assumed: north, east and court sides, the chapel's glass pattern, porch furniture layout. The low wing
   to the Basilica has its measured outline, eaves and ridge; its windows, the light wells at the Basilica end and its materials are assumed.
 - **Hesburgh Library** (`src/libext.js`): heights, setbacks and forecourt planters are lidar; the recessed ground floor follows the Libraries'
-  floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed.
+  floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed; so are the stains, the soffit panels and what is seen behind the big panes.
 - **Word of Life mural**: the picture and most joints come from the photographs; detail finer than about 2 cm is the upscaler's reconstruction.
   About 4,100 stones are traced (the real mural has roughly 6,700). Grain strength is measured from the photo per stone; the granite itself is generated.
 - **Tailgates** (`src/tailgate/`): the parties in the car parks by the stadium and on the Irish Green. Thirteen arrangements are written by hand in `layout.js` (canopies, tables of food, grills, coolers, chairs, bean-bag boards, flags in plain colours, rows of portable toilets); which bays they take is drawn by a fixed seed and is an assumption, as is every one of them. The gear is modelled in code (`shapes.js`), apart from the table, kettle, gas grill and bin credited above, and drawn in one batched call. `set.anchors` lists the places people take: standing, sitting and queueing, with heading and what they do there. No brands, no emblems
