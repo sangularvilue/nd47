@@ -57,6 +57,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     const slack = light.shadow.autoUpdate ? 0.01 : 0.05, pad = 1.5 + texel * 3 + (light.shadow.autoUpdate ? 0 : w * 0.015); // a cascade refreshed every few frames must allow for the view moving meanwhile
     sliceOf(i);
     next: for (const o of casters) {
+      if (o.userData.thing < min) continue; // a batch that says how large one of its things is (the crowd's cards)
       if (inst?.on && inst.of.has(o)) { const m = inst.cascade(i, o, planes, L, slack, eye, pad, min, floor); if (m.count) list.push(m); continue; }
       if (!o.frustumCulled || o.userData.allCascades || o.isSkinnedMesh || o.children.length) { list.push(o); continue; }
       const s = worldSphere(o); if (s.radius * 2 < min || (o.isInstancedMesh && thingSize(o) < min)) continue;

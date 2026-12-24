@@ -458,7 +458,7 @@ export function paintMaterial() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.62, transparent: true, depthWrite: false });
   patch(m, 'paint', (sh) => {
     groundUniforms(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aYel; varying float vYel; varying vec3 vGP;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vYel = aYel; vGP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYel; varying vec3 vGP; uniform sampler2D uGN;').replace('#include <map_fragment>', `{ vec4 a = texture2D(uGN, vGP.xz / 0.55), b = texture2D(uGN, vGP.xz / 5.3); diffuseColor.rgb = mix(vec3(0.60, 0.59, 0.55), vec3(0.58, 0.36, 0.045), vYel) * (0.8 + 0.25 * b.g); diffuseColor.a = 0.93 * smoothstep(0.10, 0.42, a.b * 0.45 + a.a * 0.25 + b.r * 0.55 - 0.08); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYel; varying vec3 vGP; uniform sampler2D uGN;').replace('#include <map_fragment>', `{ vec4 a = texture2D(uGN, vGP.xz / 0.55), b = texture2D(uGN, vGP.xz / 5.3); diffuseColor.rgb = mix(vec3(0.60, 0.59, 0.55), vec3(0.58, 0.36, 0.045), vYel) * (0.8 + 0.25 * b.g); diffuseColor.a = 0.93 * smoothstep(-0.06, 0.26, a.b * 0.45 + a.a * 0.25 + b.r * 0.55 - 0.08); }`);
   });
   return decal(m);
 }

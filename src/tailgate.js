@@ -1,18 +1,43 @@
-// Tailgate gear: canopies, chairs, tables with a spread, coolers, grills, flags, bins, bean-bag boards. One instanced draw per kind and detail level.
+// Draws the tailgates laid out in tailgate/layout.js: one batched draw for everything solid (each thing in two to four stages of detail, culled one
+// by one), one for the flags, one for the smoke.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { Field, tentShape, chairShape, coolerShape, ballShape, flagCloth, boardShape, spreadShape, clothTop, buildSmoke, piece, join, rod } from './gear.js';
+import { TER } from './terrain.js';
+import { Field, flagCloth, buildSmoke, loadGear } from './gear.js';
+import { Q, PAT, merge, loadSurfaces, solidMaterial } from './extras/dressing/kit.js';
+import { loadCloth, football, cloth } from './extras/dressing/models.js';
+import { printSheet } from './extras/dressing/sheets.js';
+import * as S from './tailgate/shapes.js';
 
-export function buildTailgates(set, scene, gear, { lite = false } = {}) {
-  const box = (x, y, z, s, r) => new RoundedBoxGeometry(x, y, z, s, r), F = [], add = (lods, items, o) => { if (lods && items.length) F.push(new Field(lods, items, scene, o)); }, k = lite ? 0.45 : 1, copy = (l) => l.map((i) => ({ ...i }));
-  const t0 = tentShape(), t1 = tentShape(true), c0 = chairShape(), c1 = chairShape(true);
-  add([t0.cloth, t1.cloth], set.tents, { cloth: true, dist: [55 * k], cull: 1500 }); add([t0.frame, t1.frame], copy(set.tents), { dist: [35 * k], cull: 260 * k });
-  add([c0.cloth, c1.cloth], set.chairs, { cloth: true, dist: [32 * k], cull: 170 * k }); add([c0.frame, c1.frame], copy(set.chairs), { dist: [28 * k], cull: 90 * k });
-  add([coolerShape(box)], set.coolers, { cull: 110 * k }); add([ballShape()], set.balls, { cull: 45 * k }); add([boardShape()], set.boards, { cull: 140 * k });
-  add([clothTop()], set.tables.filter((t) => t.cover), { cloth: true, cull: 170 * k }); add([spreadShape(box)], set.tables.filter((t) => t.food).map((t) => ({ ...t, z: 0.752 })), { cull: 55 * k });
-  add([join([piece(new THREE.CylinderGeometry(0.018, 0.028, 5.4, 10), '#c9ccce', { r: 0.35, m: 0.7, y: 2.7 }), piece(new THREE.SphereGeometry(0.04, 10, 8), '#c9a24a', { r: 0.3, m: 0.8, y: 5.43 }), piece(new THREE.BoxGeometry(0.5, 0.05, 0.07), '#3a3c3f', { r: 0.7, y: 0.025 }), piece(new THREE.BoxGeometry(0.07, 0.05, 0.5), '#3a3c3f', { r: 0.7, y: 0.025 })])], set.flags, { cull: 260 * k });
-  { const g = flagCloth(1.5, 0.9, 20); g.translate(0.02, 4.42, 0); add([g], copy(set.flags).map((f) => ({ ...f, a: -0.35 })), { cloth: true, cull: 420 * k }); }
-  if (gear) { add(gear.table, copy(set.tables), { dist: [18 * k, 45 * k], cull: 170 * k }); add(gear.kettle, set.kettles, { dist: [18 * k, 50 * k], cull: 130 * k }); add(gear.gas, set.gas, { dist: [18 * k, 50 * k], cull: 130 * k }); add(gear.bin, set.bins, { dist: [32 * k], cull: 150 * k }); }
-  const smoke = buildSmoke(set.smoke, scene, lite ? 5 : 14);
-  return { fields: F, smoke, update(x, y) { for (const f of F) f.update(x, y); } };
+let SURF = null;
+export async function loadTailgates(lite) { const [g, s] = await Promise.all([loadGear(), loadSurfaces(lite), loadCloth()]); SURF = s; return g; }
+
+export function buildTailgates(L, scene, gear, { lite = false, quality = 'ultra' } = {}) {
+  if (!SURF) return { fields: [], update() {} };
+  const few = lite || quality === 'low', K = lite ? 0.45 : few ? 0.6 : 1, geo = [], near = few ? -1 : 1;
+  const cut = (f, d) => { Q.hi = d >= 0.99; Q.d = d; const g = merge(f().flat(Infinity).filter(Boolean)); Q.hi = true; Q.d = 1; geo.push(g); return geo.length - 1; };
+  // type: near shape, distances at which it gives way (near -> middle -> plain), and where it goes out of sight
+  const kind = (f, [a, b], cull, far = null, mid = 0.42) => { const lod = [], dist = []; if (near > 0) { lod.push(cut(f, 1)); dist.push(a); } lod.push(cut(f, mid)); if (far) { dist.push(b * K); lod.push(far()); } else { const m = lod.length - 1, l = cut(f, 0.12); if (geo[l].index.count < 0.7 * geo[lod[m]].index.count) { dist.push(Math.max(16, cull * 0.3) * K); lod.push(l); } else geo.pop(); } return { lod, dist, cull: cull * K }; }, pack = (l, a, cull) => { const ids = l.map((g) => cut(S.model(g), 0.5)); const from = few ? 1 : 0; return { lod: ids.slice(from), dist: a.slice(from).map((d) => d * K), cull: cull * K }; };
+  const T = {
+    tent: kind(() => S.tent(), [13, 40], lite ? 900 : 1500, () => cut(() => S.tent(true), 0.42)), sandbag: kind(S.sandbag, [9, 0], 45), bunting: kind(S.bunting, [16, 0], 90), balloons: kind(S.balloons, [14, 0], 140), pole: kind(S.pole, [14, 0], 260),
+    chair: kind(S.chair, [9, 24], 100, () => cut(() => S.chairFar(), 0.4)), lawnchair: kind(S.lawnChair, [8, 22], 85, () => cut(() => S.chairFar('#c6c9cb', 0.89), 0.4), 0.3), cooler: kind(S.cooler, [8, 0], 110), coolerOpen: kind(S.coolerOpen, [8, 0], 90, null, 0.25), jug: kind(S.jug, [10, 0], 60), griddle: kind(S.griddle, [9, 0], 110, null, 0.25), smoker: kind(S.smoker, [12, 0], 120), propane: kind(S.propane, [8, 0], 55), sack: kind(() => S.sack(), [8, 0], 45),
+    cover: kind(S.cover, [11, 28], 150, () => cut(S.coverFar, 0.4)), wagon: kind(S.wagon, [8, 0], 80, null, 0.25), radio: kind(S.radio, [8, 0], 40), pack: kind(S.packs.backpack, [9, 0], 60), rubbish: kind(() => S.rubbish(), [9, 0], 70), recycling: kind(S.recycling, [7, 0], 50, null, 0.25), strays: kind(S.strays, [8, 0], 26), football: kind(() => [football()], [8, 0], 30), board: kind(S.board, [12, 0], 130), beanbag: kind(S.beanbag, [9, 0], 40), blanket: kind(() => [cloth('blanket', 'wool', '#ffffff', { r: 0.95, pat: PAT.dye })], [10, 0], 60), toilet: kind(S.toilet, [16, 0], 420),
+    ...Object.fromEntries(Object.entries(S.SPREADS).map(([k, f]) => ['food_' + k, kind(f, [6, 0], 36, null, 0.16)])),
+  };
+  if (gear) { T.table = pack(gear.table, [12, 30], 170); T.kettle = pack(gear.kettle.map(S.shut), [10, 26], 120); T.gas = pack(gear.gas, [10, 26], 130); T.bin = pack(gear.bin, [16], 130); }
+  const items = L.items.filter((i) => T[i.t]), flags = L.items.filter((i) => i.t === 'flag').map((f) => ({ ...f, z: 0, a: -0.35, tilt: 0 })); let nv = 0, ni = 0; for (const g of geo) { nv += g.attributes.position.count; ni += g.index.count; }
+  const mat = solidMaterial(SURF, printSheet(lite), lite), B = new THREE.BatchedMesh(items.length, nv, ni, mat); mat.userData.key += '|tailgate'; B.name = 'tailgates'; B.castShadow = B.receiveShadow = true; B.sortObjects = false; B.frustumCulled = false;
+  const ids = geo.map((g) => { const i = B.addGeometry(g); const n = g.index.count / 3; g.dispose(); return [i, n]; }), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), one = new THREE.Vector3(), c = new THREE.Color(), hsl = {};
+  const flat = new Set(['tent', 'pole', 'balloons', 'bunting', 'toilet']);
+  for (const it of items) {
+    const h = TER.h(it.x, it.y); it.id = B.addInstance(ids[T[it.t].lod[0]][0]); it.at = -1; qa.setFromAxisAngle(up, it.a || 0); if (!flat.has(it.t)) { const e = 0.5; n.set(TER.h(it.x - e, it.y) - TER.h(it.x + e, it.y), 2 * e, -(TER.h(it.x, it.y - e) - TER.h(it.x, it.y + e))).normalize(); q.setFromUnitVectors(up, n); } else q.identity(); // things stand square on the slope, poles stay upright
+    M.compose(p.set(it.x, h + (it.z || 0), -it.y), q.multiply(qa), one.setScalar(1)); B.setMatrixAt(it.id, M); c.set(it.tint || '#ffffff'); if (it.tint) { c.getHSL(hsl); c.setHSL(hsl.h, hsl.s * (0.78 + 0.24 * it.k), Math.min(0.95, hsl.l * (0.86 + 0.34 * ((it.k * 7.3) % 1)))); } B.setColorAt(it.id, c); B.setVisibleAt(it.id, false); // some have seen more summers than others
+  }
+  scene.add(B); const fields = [];
+  if (flags.length) { const g = flagCloth(1.5, 0.9, 20); g.translate(0.02, 4.42, 0); fields.push(new Field([g], flags, scene, { cloth: true, cull: 420 * K })); }
+  const smoke = buildSmoke(L.smoke, scene, lite ? 5 : 14);
+  return { mesh: B, fields, smoke, items, types: T, tri: (l) => ids[l][1], update(x, y) {
+    for (const f of fields) f.update(x, y); let tris = 0;
+    for (const it of items) { const k = T[it.t], d = Math.hypot(it.x - x, it.y - y); let l = -1; if (d < k.cull) { l = 0; while (l < k.lod.length - 1 && d > k.dist[l]) l++; } if (l >= 0) tris += ids[k.lod[l]][1]; if (l === it.at) continue; if (l < 0) B.setVisibleAt(it.id, false); else { if (it.at < 0) B.setVisibleAt(it.id, true); B.setGeometryIdAt(it.id, ids[k.lod[l]][0]); } it.at = l; }
+    this.triangles = tris;
+  } };
 }

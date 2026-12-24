@@ -32,7 +32,7 @@ import { prepareCorby, grade as gradeCorby } from './extras/corby/plan.js';
 import { prepareGodQuad, buildGodQuad, inGQ, gqPaved } from './godquad.js';
 import { buildPeople } from './people.js';
 import { loadCars } from './cars.js';
-import { loadGear } from './gear.js';
+import { loadTailgates } from './tailgate.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
 import { inPoly } from './geo.js';
 import { buildHud } from './hud.js';
@@ -41,6 +41,7 @@ import { buildExtras } from './extras.js';
 import { FILM, filmFiltering } from './level.js';
 import { createEngine } from './engine.js';
 import { wireCampus } from './engine/campus.js';
+import { makeMeter } from './meter.js';
 import { poseSeat } from './engine/pose.js';
 import { FollowCamera, FlyCamera, Look, Posts } from './camera.js';
 import { Director, Dissolve, SHOTS } from './cinema.js';
@@ -197,16 +198,17 @@ async function init() {
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
   if (kit) await enhancePeople(kit, { sunDir, lite: LITE }).catch((e) => console.warn('faces', e));
   status('Filling the lots for kickoff…'); await tick();
-  const [carKit, gear] = await Promise.all([loadCars(LITE), loadGear().catch((e) => { console.warn(e); return null; })]);
+  const [carKit, gear] = await Promise.all([loadCars(LITE), loadTailgates(LITE).catch((e) => { console.warn(e); return null; })]);
   footPts = [];
   for (const r of data.roads) if (r.f && r.w >= 2) for (let i = 0; i + 1 < r.p.length; i++) {
     const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
     for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
   }
   const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
+  const askCrowd = Math.min(60000, +new URLSearchParams(location.search).get('crowd') || 0); // ?crowd=50000
   people = buildPeople(data, world, L, scene, kit, LITE
-    ? { keep, clear: L.grotto?.clear, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
-    : { keep, clear: L.grotto?.clear, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
+    ? { keep, clear: L.grotto?.clear, lite: true, density: 0.5, masses: 'lite', total: askCrowd, near: [0, 9, 20], cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+    : { keep, clear: L.grotto?.clear, cars: carKit, gear, quality, masses: quality, total: askCrowd, near: quality === 'ultra' ? [11, 30, 55] : quality === 'high' ? [7, 20, 40] : [4, 12, 24], density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
       crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
   status('Placing benches, lamps & crosswalks…'); await tick();
@@ -225,9 +227,11 @@ async function init() {
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
   extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, film: FILM, stage: false, kit }, null, (n) => status('Dressing the campus: ' + n + '…'));
+  extras.ctx.colliders.push(...people.set.colliders);
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
+  status('Letting everybody in…'); await tick(); people.finish({ renderer, sunDir, TER, colliders: [...outdoor, ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates }); engine.setCrowd(people.around);
   const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
   // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
   const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
@@ -251,7 +255,9 @@ async function init() {
   scene.add(agent);
   status('Compiling shaders…'); await tick();
   finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps }); perfT = T;
+  const cards = people.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
   if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
+  if (cards) cards.visible = true;
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, film: FILM, groundY: TER.h(25, -300) });
   await renderer.compileAsync(scene, camera);
   // spawn on the main quad south of the Dome, facing it
@@ -263,8 +269,8 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { GI, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
-  requestAnimationFrame(loop);
+  window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  requestAnimationFrame(frame);
 }
 
 // --- input
@@ -391,8 +397,9 @@ function doorRay(x0, y0, x1, y1) {
   return t;
 }
 const flyFloor = (x, y) => TER.h(x, y) + (mode === 'photo' ? 0.35 : 1.5);
+const meter = new URLSearchParams(location.search).has('fps') ? makeMeter(renderer, () => `${quality}, ${people?.masses?.count ?? people?.count ?? 0} people, ${people?.crowd?.counts?.().join('/') ?? ''} bodies near`) : null; // ?fps: measure a real computer
+function frame(now) { requestAnimationFrame(frame); meter?.begin(); loop(now); meter?.end(); }
 function loop(now) {
-  requestAnimationFrame(loop);
   governor.frame(now);
   const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
   dissolve.frame(raw * 1000);

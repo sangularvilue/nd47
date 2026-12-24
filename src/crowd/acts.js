@@ -1,0 +1,29 @@
+// What people do: which clips stand for an act, what is in the right hand, which picture of the card sheet comes closest, what must keep time.
+// The clips are made by tools/people/clips.mjs. A clip named twice is seen twice as often. No three.js here.
+export const ACTS = {
+  // ---- on foot; everybody walks at the speed of their party, in the clip of the list that comes nearest to it
+  walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_03', 'walk_neutral_04', 'walk_slow_01', 'walk_slow_02', 'walk_stroll_01', 'walk_cool_01', 'walk_fast_01', 'walk_fast_03'],
+  walkFast: ['walk_fast_01', 'walk_fast_03', 'walk_neutral_03', 'walk_neutral_02'], walkOld: ['walk_old_01', 'walk_old_02', 'walk_behind'], walkPockets: ['walk_pockets'], walkGlad: ['walk_elated', 'walk_proud'],
+  walkText: ['walk_text'], walkCall: ['walk_call'], walkWave: ['walk_wave'], walkTalkL: ['walk_talkL'], walkTalkR: ['walk_talkR'], walkHearL: ['walk_hearL'], walkHearR: ['walk_hearR'],
+  walkHandL: ['walk_handL'], walkHandR: ['walk_handR'], walkKidL: ['walk_kidL'], walkKidR: ['walk_kidR'], walkCarry: ['walk_carry'], walkBox: ['walk_box'], walkSkip: ['walk_skip'],
+  // ---- staying
+  idle: ['idle_neutral_01', 'idle_neutral_02', 'idle_neutral_03', 'idle_neutral_05', 'idle_neutral_06', 'idle_look_around_01', 'idle_waiting_01', 'idle_waiting_02', 'idle_touch_face_01'], wait: ['idle_waiting_01', 'idle_waiting_02', 'idle_neutral_02', 'idle_neutral_05', 'idle_neutral_06', 'idle_look_around_01', 'idle_scratch_head_01', 'idle_neutral_01'],
+  talk: ['gestic_talk_relaxed_01', 'gestic_talk_neutral_01', 'gestic_talk_neutral_02', 'gestic_talk_excited_01', 'gestic_talk_cool'], listen: ['gestic_listen_relaxed_01', 'gestic_listen_neutral_01', 'gestic_listen_neutral_01', 'gestic_laugh_low', 'idle_neutral_03', 'idle_neutral_06'], laugh: ['gestic_laugh_loud', 'gestic_laugh_low'],
+  drink: ['drink_idle', 'drink_idle', 'drink_drinking'], phone: ['cell_phone_textmessage'], call: ['cell_phone_talk_01'], photo: ['take_picture'], wave: ['wave_01'],
+  cheer: ['cheer_01', 'cheer_02', 'cheer_03', 'cheer_04', 'cheer_05', 'claphands_01', 'claphands_02'], clap: ['claphands_01', 'claphands_02'], eat: ['eat'], grill: ['grill'], serve: ['grill'], toss: ['toss'], bag: ['bag'], direct: ['direct'],
+  // ---- seated: the seat is 0.43 m above the soles
+  sit: ['sit_chair_idle_neutral_01', 'sit_chair_idle_relaxed_01', 'sit_chair_idle_neutral_02', 'sit_chair_idle_look_around', 'sit_chair_idle_waiting_01', 'sit_lean', 'sit_lean'], sitTalk: ['sit_talk'], sitDrink: ['sit_drink', 'sit_lean_drink'], sitEat: ['sit_eat'], sitText: ['sit_text'], sitClap: ['sit_clap'],
+  ground: ['sit_ground', 'sit_ground_back'], // on a blanket
+};
+export const NAMES = Object.keys(ACTS), SEAT = 0.43, isWalk = (a) => /^walk/.test(a), isSit = (a) => /^sit/.test(a);
+// right hand: 3 phone, 4 cup (tools/people/build.mjs), 10 cooler by its handle, 11 box before the chest, 12 tongs (held.js); left hand: 13 a plate
+export const PROP = { phone: 3, call: 3, photo: 3, walkText: 3, walkCall: 3, sitText: 3, drink: 4, sitDrink: 4, walkCarry: 10, walkBox: 11, grill: 12, serve: 12, eat: 13, sitEat: 13 };
+// pictures of the card sheet: 0 standing, 1 talking, 2 a hand up, 3 seated, 4 arms up, 5 clapping, 8 walking
+export const POSE = { ...Object.fromEntries(NAMES.map((n) => [n, isWalk(n) ? 8 : isSit(n) ? 3 : 0]).filter((e) => e[1])), talk: 1, laugh: 1, grill: 1, serve: 1, bag: 1, ground: 3, eat: 2, drink: 2, phone: 2, call: 2, photo: 2, wave: 4, toss: 2, direct: 4, cheer: 4, clap: 5 };
+export const SYNC = new Set(['toss', 'bag']); // played at the captured pace from a given moment, because a ball flies in between
+// the clip of an act for this body: any, or for a walk one whose own speed is close to the speed asked for. u: 0..1
+export function clipFor(clips, act, speed, scale, u) {
+  let l = (ACTS[act] || ACTS.idle).filter((c) => clips[c]); if (!l.length) l = (isWalk(act) ? ACTS.walk : isSit(act) ? ACTS.sit : ACTS.idle).filter((c) => clips[c]);
+  if (speed) { const off = (c) => Math.abs(Math.log(speed / (clips[c].speed * scale))), best = Math.min(...l.map(off)); l = l.filter((c) => off(c) < Math.max(0.16, best + 0.03)); }
+  return l[Math.min(l.length - 1, (u * l.length) | 0)];
+}
