@@ -6,6 +6,8 @@ import { Governor } from './governor.js';
 import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
 import { finalize, G } from './materials.js';
+import { sunVector } from './sun.js';
+import { GI, loadGI, setOutdoorLight, localLight } from './gi.js';
 import { buildGrass } from './grass.js';
 import { loadGround } from './ground.js';
 import { buildProps } from './props.js';
@@ -17,13 +19,14 @@ import { loadMasonry, captureSurroundings } from './masonry.js';
 import { loadWalls } from './extras/walls.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
-import { buildEzTrees } from './eztrees.js';
+import { buildEzTrees, settleTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
 import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
+import { prepareCorby, grade as gradeCorby } from './extras/corby/plan.js';
 import { prepareGodQuad, buildGodQuad, inGQ, gqPaved } from './godquad.js';
 import { buildPeople } from './people.js';
 import { loadCars } from './cars.js';
@@ -74,9 +77,8 @@ let post;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 30000);
 
-// --- sky & sun: mid-October, ~2:30 pm, sun in the south-west
-// Saturday Oct 17, ~4:45 pm EDT at Notre Dame: sun ~17° up, compass azimuth ~235° (SW) → three azimuth 305°
-const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 17), THREE.MathUtils.degToRad(305));
+// --- sky & sun: a late October afternoon, see src/sun.js
+const sunDir = new THREE.Vector3(...sunVector());
 const skyObj = makeSky(scene, renderer, sunDir, { clouds: LITE ? 'assets/tex/512/clouds.webp' : 'assets/tex/clouds.webp' }); // also sets scene.environment
 scene.fog = null; // atmosphere is a depth-based post effect (src/atmosphere.js)
 // One strong warm sun, cool skylight from the environment map, and a little bounce off the lawns
@@ -156,7 +158,7 @@ async function init() {
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
   const data = await (await fetch('data/campus.json')).json();
-  await prepareGodQuad(data);
+  await prepareGodQuad(data); prepareCorby(data); await settleTrees(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
@@ -165,11 +167,12 @@ async function init() {
   status('Laying LiDAR terrain…'); await tick();
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
   const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-  TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto();
+  TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto(); gradeCorby(TER.t);
   TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'));
   data.libDoor = libraryDoor(data); if (data.libDoor) data.trees.push(...libraryTrees(data.libDoor));
   { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.04); if (lb && data.libDoor) for (const r of forecourt(data.libDoor)) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
   { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
+  GI.wanted = !new URLSearchParams(location.search).has('nogi'); await loadGI({ lite: LITE || quality === 'low' }).catch((e) => console.warn('no baked light, using the plain sky', e));
   status(`Raising ${data.buildings.length.toLocaleString()} buildings…`); await tick();
   T.skipTrees = true;
   world = buildWorld(data, T, scene, { sunDir });
@@ -255,7 +258,7 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { GI, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
   requestAnimationFrame(loop);
 }
 
@@ -367,8 +370,9 @@ function flash(t, sub = '') { if (hud) hud.card(t, sub); }
 
 // --- loop
 const clock = new THREE.Clock();
-let fpsT = 0, frames = 0, squint = 0, eye = null; // eye: how far the picture has settled to the light of the place the player is in
-const tmpV = new THREE.Vector3(), tmpE = new THREE.Euler(), tmpC = new THREE.Color();
+const AO_ROOM = { aoRadius: 1.7, distanceFalloff: 0.8, intensity: 3 }, AO_FINE = { aoRadius: 0.8, distanceFalloff: 0.6, intensity: 1.6 }; // in the open the baked light leaves only fine contact to draw
+let fpsT = 0, frames = 0, squint = 0, shadeEye = 1, eye = null; // eye: how far the picture has settled to the light of the place the player is in
+const eyeAt = new THREE.Vector3(1e9, 0, 0), tmpV = new THREE.Vector3(), tmpE = new THREE.Euler(), tmpC = new THREE.Color();
 const camEnv = {
   ray: (a, b, c, d) => { let t = walls().raycast(a, b, c, d); if (player.level === 1) t = Math.min(t, camCollider.raycast(a, b, c, d)); return Math.min(t, doorRay(a, b, c, d)); }, // on the library's ground floor the boom may reach out through the doors
   push: (x, y, r) => walls().resolve(x, y, r), ground: (x, y) => baseY(x, y, player.level), ceil: null, posts: null };
@@ -412,15 +416,17 @@ function loop(now) {
   { const here = !flying() ? room() : null, rm = here?.outdoor ? null : here, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
+    // and opens up under dense trees, judging by the light a few metres ahead
+    { camera.getWorldDirection(tmpV); const l = localLight(camera.position.x + tmpV.x * 8, -camera.position.z - tmpV.z * 8), want = camera.position.y - TER.h(camera.position.x, -camera.position.z) > 25 ? 1 : THREE.MathUtils.clamp(Math.pow(Math.max(l, 0.05) / 0.7, -0.85), 1, 2.6); shadeEye += (want - shadeEye) * (eyeAt.distanceToSquared(camera.position) > 150 ? 1 : 1 - Math.exp(-dt * 1.6)); eyeAt.copy(camera.position); }
     // walking through a door the picture follows over about a second; after a jump (map, tour, drone, loading) it is there at once
     const aim = rm ? rm.exposure ?? 1.4 : inside ? (player.level <= 2 ? 1.8 : 1.45) : o.exposure, away = flying() || mode === 'title';
     if (!eye || away || eye.away || Math.hypot(player.x - eye.x, player.y - eye.y) > 4) eye = { exposure: aim, t: inside ? 1 : 0, baked: rm?.baked ? 1 : 0 };
     eye.x = player.x; eye.y = player.y; eye.away = away;
     eye.exposure *= (aim / eye.exposure) ** (1 - Math.exp(-dt * 4)); eye.t = THREE.MathUtils.clamp(eye.t + (inside ? dt : -dt), 0, 1); const k = THREE.MathUtils.smoothstep(eye.t, 0, 1);
-    hemi.color.set(o.sky).lerp(tmpC.set(0xfff4e6), k); hemi.groundColor.set(o.ground).lerp(tmpC.set(0xd8cdbb), k); hemi.intensity = o.hemi + (1.1 - o.hemi) * k; scene.environmentIntensity = o.env + (0.25 - o.env) * k;
+    hemi.color.set(o.sky).lerp(tmpC.set(0xfff4e6), k); hemi.groundColor.set(o.ground).lerp(tmpC.set(0xd8cdbb), k); hemi.intensity = o.hemi + (1.1 - o.hemi) * k; scene.environmentIntensity = o.env + (0.25 - o.env) * k; if (!GI.hold) setOutdoorLight(1 - k);
     // a room with baked shading needs no contact shadows from the screen: they fade out on the way in, then the pass rests until the way out
-    if (post.ao) { eye.baked = THREE.MathUtils.clamp(eye.baked + (rm?.baked ? dt : -dt), 0, 1); const on = quality !== 'low' && eye.baked < 1, a = 3 * (1 - THREE.MathUtils.smoothstep(eye.baked, 0, 1)); if (post.ao.enabled !== on) post.setAO(on); if (post.ao.configuration.intensity !== a) post.ao.configuration.intensity = a; }
-    post.setLook({ exposure: eye.exposure * (1 - 0.3 * squint * (1 - k)), density: o.density * (1 - k), outdoors: eye.t < 1 });
+    if (post.ao) { const AO_OUT = GI.ready ? AO_FINE : AO_ROOM; eye.baked = THREE.MathUtils.clamp(eye.baked + (rm?.baked ? dt : -dt), 0, 1); const on = quality !== 'low' && eye.baked < 1, a = (AO_OUT.intensity + (AO_ROOM.intensity - AO_OUT.intensity) * k) * (1 - THREE.MathUtils.smoothstep(eye.baked, 0, 1)); if (post.ao.enabled !== on) post.setAO(on); if (post.ao.configuration.intensity !== a) { const c = post.ao.configuration; c.intensity = a; c.aoRadius = AO_OUT.aoRadius + (AO_ROOM.aoRadius - AO_OUT.aoRadius) * k; c.distanceFalloff = AO_OUT.distanceFalloff + (AO_ROOM.distanceFalloff - AO_OUT.distanceFalloff) * k; } }
+    post.setLook({ exposure: eye.exposure * (1 - 0.3 * squint * (1 - k)) * (shadeEye + (1 - shadeEye) * k), density: o.density * (1 - k), outdoors: eye.t < 1, room: k });
     if (post.volume && k > 0) for (const n of ['uShafts', 'uBeams']) post.atmo.uniforms.get(n).value *= 1 - k; }
   if (agent.userData.mixer) animateRocketAgent(agent, player.speed, wdt, player.h); else animateAgent(agent, player.speed, wdt);
   poseSeat(agent, player.seat || 0);

@@ -1,6 +1,7 @@
 // Plan of the Basilica interior in its own frame: u east, v south, y up (campus datum), metres. The frame is the one the exterior model
 // was baked in (see toPlan in godquad.js); outer walls follow the surveyed footprint and that model's inner wall faces.
 import { toHero, toPlan } from '../../godquad.js';
+import { sunVector } from '../../sun.js';
 export const CX = -64.9, FLOOR = 0.9, ID = 16131678;
 export const toUV = (x, y) => { const [a, b] = toHero(x, y); return [a - CX, b]; };
 export const fromUV = (u, v) => toPlan(u + CX, v);
@@ -68,7 +69,7 @@ export function lowSegments() {
 // ---- light, shared by the bake and the live shaders
 export const GRID = { lo: [-17, 0.4, -29.5], step: 0.5, n: [68, 36, 154] }; // to u 17, y 18.4, v 47.5
 export const SUN = [19, 16.4, 12.8], LAMP = [2.9, 2.3, 1.65], GI_SCALE = 6;
-export function sunLocal(d = null) { // campus sun (17 deg up, south-west) turned into the building's frame
-  const ph = 73 * Math.PI / 180, th = 305 * Math.PI / 180, [x, y, z] = d || [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)], t = 0.0412241;
+export function sunLocal(d = null) { // campus sun turned into the building's frame
+  const [x, y, z] = d || sunVector(), t = 0.0412241;
   return [x * Math.cos(t) - z * Math.sin(t), y, x * Math.sin(t) + z * Math.cos(t)];
 }

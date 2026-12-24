@@ -6,6 +6,7 @@
 // keep only the per-person skin and hair colour. Data: assets/faces, made by tools/faces/build.py. lite (phones): colour, gaze and blinking only.
 import * as THREE from 'three';
 import { patch } from '../materials.js';
+import { sunVector } from '../sun.js';
 
 const DIR = new URL('../../assets/faces/', import.meta.url).href;
 const OLD = { Male_Adult_03: 1, Security_Male_01: 1, Male_Adult_13: 0.6, Male_Adult_14: 0.7, Male_Adult_12: 0.35, Male_Adult_17: 0.3, Male_Adult_20: 0.2, Wood_Male_01: 0.3, Female_Adult_07: 0.3, Female_Adult_09: 0.35, Female_Adult_14: 0.3, Female_Adult_04: 0.2 }; // how likely grey is: only faces that carry it
@@ -164,7 +165,7 @@ function heroPatch(kit, tex, sun) {
   });
 }
 
-export async function enhancePeople(kit, { sunDir = new THREE.Vector3(-0.78, 0.29, 0.55), lite = false } = {}) {
+export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVector()), lite = false } = {}) {
   if (!kit || kit.faces) return kit?.faces; const [info, raw] = await Promise.all([fetch(DIR + 'faces.json').then((r) => r.json()), fetch(DIR + 'faces.bin').then((r) => r.arrayBuffer())]);
   const tl = new THREE.TextureLoader(), load = (f, an) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; t.anisotropy = an; t.colorSpace = THREE.NoColorSpace; return t; }), flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
   const later = [], live = { sun: { value: sunDir.clone().normalize() } };

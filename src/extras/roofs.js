@@ -8,6 +8,7 @@ import { TER, baseOf } from '../terrain.js';
 import { makeRoofMaterials, roofPatch, install } from './roofs/materials.js';
 import { dressRoof, rooftopUnit, wings } from './roofs/dress.js';
 import { buildFitted, facadeOf } from '../buildings.js';
+import { IDS as CROSSROADS } from './crossroads/table.js';
 
 let shared = null;
 export const roofMetals = (ctx) => (shared || (shared = makeRoofMaterials(ctx)));
@@ -94,7 +95,7 @@ export async function build(ctx) {
   const metal = new Tiles(260), plant = new Tiles(260), guards = [];
   for (const { b, base } of list) {
     const kind = facadeOf(b), modern = kind === 7 || b.k !== 0, g = !lite && quality !== 'low' ? [] : null;
-    dressRoof(b, metal.at(b.c[0], b.c[1]), base, { guards: g, modern, fine: !lite }); if (g?.length) guards.push(g);
+    if (!CROSSROADS.has(b.id)) dressRoof(b, metal.at(b.c[0], b.c[1]), base, { guards: g, modern, fine: !lite }); if (g?.length) guards.push(g);
     for (const r of units[b.id] || []) { rooftopUnit(plant.at(b.c[0], b.c[1]), r, b.ax, base); stats.units++; }
   }
   let tris = 0; for (const g of metal.m.values()) if (g.count) { mesh(scene, pack(g), mats.flash); tris += g.count / 3; } for (const g of plant.m.values()) if (g.count) { mesh(scene, pack(g), mats.unit, true); tris += g.count / 3; }

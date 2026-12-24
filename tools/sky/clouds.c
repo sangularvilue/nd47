@@ -1,5 +1,5 @@
 // Offline bake of the late-afternoon cloud deck for src/sky.js.
-//   gcc -O3 -ffast-math -fopenmp clouds.c -lm -o clouds && ./clouds 4096 1024 clouds.pgm
+//   gcc -O3 -ffast-math -fopenmp clouds.c -lm -o clouds && ./clouds 4096 1024 clouds.pgm [altitude bearing]   (default: src/sun.js)
 //   python: Image.open('clouds.pgm').save('../../assets/tex/clouds.webp', quality=88, method=6)
 // Ray-marches fair-weather cumulus (1.3-2.6 km) lit by the fixed sun of src/main.js plus a thin cirrus sheet, and writes three
 // stacked greyscale layers: sunlight scattered to the eye, share of ambient skylight, opacity (all premultiplied, square-root coded).
@@ -42,7 +42,7 @@ static F dens(V p, int hi) {
 static F hg(F m, F g) { return (1 - g * g) / (12.566f * powf(1 + g * g - 2 * g * m, 1.5f)); }
 int main(int ac, char **av) {
   int W = atoi(av[1]), H = atoi(av[2]); float *buf = calloc((size_t)W * H * 3, 4);
-  F el = 17 * M_PI / 180, th = 305 * M_PI / 180; S = v3(cosf(el) * sinf(th), sinf(el), cosf(el) * cosf(th)); SAZ = atan2f(S.x, S.z);
+  F el = (ac > 4 ? atof(av[4]) : 31.4) * M_PI / 180, az = (ac > 5 ? atof(av[5]) : 210.8) * M_PI / 180; S = v3(cosf(el) * sinf(az), sinf(el), -cosf(el) * cosf(az)); SAZ = atan2f(S.x, S.z);
 #pragma omp parallel for schedule(dynamic, 4)
   for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
     F v = (j + 0.5f) / H, e = v * v * M_PI / 2, a = (i + 0.5f) / W * 2 * M_PI; V d = v3(cosf(e) * sinf(a), sinf(e), cosf(e) * cosf(a));

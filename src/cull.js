@@ -6,7 +6,7 @@
 // It hooks renderer.render and renderer.shadowMap.render, so builders need no changes. Opt-outs, on object.userData:
 //  dynamic: moves now and then (never put to sleep) · allCascades: always a shadow caster
 import * as THREE from 'three';
-import { Instances } from './instances.js';
+import { Instances, travel } from './instances.js';
 
 const _s = new THREE.Sphere(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4(), _pv = new THREE.Matrix4();
 
@@ -45,15 +45,22 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     const far = Math.min(camera.far, csm.maxFar), b = csm.breaks, a0 = i ? b[i - 1] * far * 0.7 : 0, a1 = b[i] * far * 1.3 + 1; // cascades cross-fade, so each reaches past its own slice
     sides(camera); camera.getWorldDirection(_w); const d = _w.dot(_v.setFromMatrixPosition(camera.matrixWorld)); planes[4].normal.copy(_w); planes[4].constant = -(d + a0); planes[5].normal.copy(_w).negate(); planes[5].constant = d + a1;
   }
+  // the lowest place a shadow can fall on, with a margin: no light has to be followed any further
+  let floor = Infinity;
+  { const box = new THREE.Box3(), low = (y, o) => { if (y < floor) { floor = y; stats.lowest = o.name || o.parent?.name || o.geometry.type; } }; scene.updateMatrixWorld(); scene.traverse((o) => { if (!o.isMesh || !o.receiveShadow || o.isSkinnedMesh || o.userData.copy || inst?.of.has(o)) return; if (o.isBatchedMesh) { if (o.boundingBox) low(box.copy(o.boundingBox).applyMatrix4(o.matrixWorld).min.y, o); return; } const g = o.geometry; if (!g.boundingBox) { if (g.isInstancedBufferGeometry) return; g.computeBoundingBox(); }
+      if (!o.isInstancedMesh) { low(box.copy(g.boundingBox).applyMatrix4(o.matrixWorld).min.y, o); return; }
+      const a = o.instanceMatrix.array, A = g.boundingBox.min, B = g.boundingBox.max; let y = Infinity; box.makeEmpty(); // the lowest corner of every instance, in the batch's own space
+      for (let i = 0, n = o.count * 16; i < n; i += 16) { const m = a[i + 1], q = a[i + 5], r = a[i + 9]; y = Math.min(y, a[i + 13] + Math.min(m * A.x, m * B.x) + Math.min(q * A.y, q * B.y) + Math.min(r * A.z, r * B.z)); }
+      if (y < Infinity && Math.abs(o.matrixWorld.elements[1]) + Math.abs(o.matrixWorld.elements[9]) < 1e-6) low(y * o.matrixWorld.elements[5] + o.matrixWorld.elements[13], o); }); floor = Number.isFinite(floor) ? floor - 2 : -Infinity; }
   function pick(i, light) {
     const list = root.children; list.length = 0; const cam = light.shadow.camera, w = cam.right - cam.left, texel = w / light.shadow.mapSize.x, min = texel * texels, L = csm.lightDirection, eye = _e.setFromMatrixPosition(camera.matrixWorld);
     const slack = light.shadow.autoUpdate ? 0.01 : 0.05, pad = 1.5 + texel * 3 + (light.shadow.autoUpdate ? 0 : w * 0.015); // a cascade refreshed every few frames must allow for the view moving meanwhile
     sliceOf(i);
     next: for (const o of casters) {
-      if (inst?.on && inst.of.has(o)) { const m = inst.cascade(i, o, planes, L, slack, eye, pad, min); if (m.count) list.push(m); continue; }
+      if (inst?.on && inst.of.has(o)) { const m = inst.cascade(i, o, planes, L, slack, eye, pad, min, floor); if (m.count) list.push(m); continue; }
       if (!o.frustumCulled || o.userData.allCascades || o.isSkinnedMesh || o.children.length) { list.push(o); continue; }
       const s = worldSphere(o); if (s.radius * 2 < min || (o.isInstancedMesh && thingSize(o) < min)) continue;
-      const r = s.radius + pad + slack * s.center.distanceTo(eye); for (const p of planes) if (p.normal.dot(L) <= 1e-4 && p.distanceToPoint(s.center) < -r) continue next;
+      const r = s.radius + pad + slack * s.center.distanceTo(eye); const far = travel(s.center.y + s.radius, L, floor); for (const p of planes) { const t = p.normal.dot(L); if (p.distanceToPoint(s.center) + (t > 1e-4 ? t * far : 0) < -r) continue next; }
       list.push(o);
     }
     stats.casters[i] = list.length;
@@ -95,7 +102,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     if (cam.parent === null) cam.updateMatrixWorld();
     const n0 = hideSmall(cam, cam === camera ? pixels : mirrorPixels); depth++;
     const go = () => render.call(renderer, sc, cam), mine = inst?.on && cam === camera && !inst.shown.length;
-    try { if (mine) { sides(cam); inst.view(planes); } return inst && cam !== camera && inst.shown.length ? inst.aside(go) : go(); } finally { if (mine) inst.restore(); depth--; show(n0); scene.matrixWorldAutoUpdate = auto; }
+    try { if (mine) { sides(cam); inst.view(planes); } return inst && cam !== camera && inst.shown.length ? (sides(cam), inst.aside(go, planes)) : go(); } finally { if (mine) inst.restore(); depth--; show(n0); scene.matrixWorldAutoUpdate = auto; }
   };
 
   // ---- mirrors: the water is drawn after everything else that is solid, inside an occlusion query. No pixels last time: keep the old picture.
@@ -146,5 +153,5 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
   if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
-  return { stats, mirrors, list, inst, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
+  return { stats, mirrors, list, inst, floor, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
 }

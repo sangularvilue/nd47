@@ -1,5 +1,6 @@
 // Shader patching that composes with CSM, plus the bespoke facade / detail / wind patches.
 import * as THREE from 'three';
+import { giPatch, giKey } from './gi.js';
 import { GLASS_GLSL, ROOM_GLSL, glassUniforms } from './masonry.js';
 import { BRICK_GLSL, wallUniforms, wallLight } from './extras/walls.js';
 
@@ -30,8 +31,8 @@ export function installMaterial(m, csm) {
   const own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null;
   let csmHook = null;
   if (csm) { csm.setupMaterial(m); csmHook = m.onBeforeCompile; }
-  m.onBeforeCompile = (sh, r) => { if (own) own.call(m, sh, r); if (csmHook) csmHook.call(m, sh, r); for (const p of patches) p(sh); };
-  m.customProgramCacheKey = () => (m.userData.key || '') + (csm ? '|csm' : '');
+  m.onBeforeCompile = (sh, r) => { if (own) own.call(m, sh, r); if (csmHook) csmHook.call(m, sh, r); for (const p of patches) p(sh); giPatch(m, sh); };
+  m.customProgramCacheKey = () => (m.userData.key || '') + (csm ? '|csm' : '') + giKey(m);
   m.needsUpdate = true;
 }
 
