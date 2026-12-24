@@ -1,0 +1,126 @@
+// The close-up car: geometry from tools/cars (our own, no make), two instanced draws: everything solid, then glass and lenses.
+// No picture textures: each vertex carries what it is made of and how much light reaches it; the shader does lacquer, rubber, cast alloy, dust and plates.
+import * as THREE from 'three';
+import { patch } from './materials.js';
+import { sunVector } from './sun.js';
+
+const DIR = new URL('../assets/cars2/', import.meta.url).href;
+async function parts(f) { const r = await fetch(DIR + f); if (!r.ok) throw new Error(f + ' ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { Int16Array, Uint8Array, Uint16Array, Uint32Array }, [P, N, K, ...ix] = H.parts.map(([t, o, l]) => new T[t](b, 4 + n + o, l));
+  const pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 10000; return { H, ix, attrs: { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(N, 4, true), aMat: new THREE.BufferAttribute(K, 4) } }; }
+// phones do without the close-up mesh
+export async function loadNear(name, lite) {
+  const [near, low, ground] = await Promise.all([lite ? null : parts(name + '.bin'), parts(name + '_l.bin'), new THREE.TextureLoader().loadAsync(`${DIR}${name}_ground.png`)]); return { name, fresh: true, H: low.H, size: low.H.size, near, low, ground };
+}
+// the simple versions have no inside: give the raised tailgate one
+function lined(G, P, N, K) {
+  const p = Array.from(P), n = Array.from(N), k = Array.from(K), ix = G.ix.map((I) => { const o = Array.from(I), id = new Map(), copy = (i) => { let j = id.get(i); if (j == null) { id.set(i, j = p.length / 3); p.push(P[i * 3] - N[i * 4] / 32767 * .03, P[i * 3 + 1] - N[i * 4 + 1] / 32767 * .03, P[i * 3 + 2] - N[i * 4 + 2] / 32767 * .03); n.push(-N[i * 4], -N[i * 4 + 1], -N[i * 4 + 2], 0); k.push(K[i * 4] === 20 ? 20 : 11, 150, 1, 0); } return j; };
+    for (let t = 0; t < I.length; t += 3) if (K[I[t] * 4 + 2] && K[I[t] * 4] !== 11) o.push(copy(I[t]), copy(I[t + 2]), copy(I[t + 1])); return new I.constructor(o); });
+  return { ...G, ix, attrs: { position: new THREE.BufferAttribute(new Float32Array(p), 3), normal: new THREE.BufferAttribute(new Int16Array(n), 4, true), aMat: new THREE.BufferAttribute(new Uint8Array(k), 4) } };
+}
+// the same car with its tailgate up: the vertices that belong to it turned about the hinge once, on load, and daylight let into the load space
+export function openGate(car, angle = 1.5) {
+  const [y0, z0] = car.H.hinge, c = Math.cos(angle), s = Math.sin(angle), turn = (G) => { if (!G) return null; const A = G.attrs, P = A.position.array.slice(), N = A.normal.array.slice(), K = A.aMat.array.slice(); for (let i = 0; i < K.length / 4; i++) { const k = K[i * 4], z = P[i * 3 + 2]; if ((k === 11 || k === 12 || k === 21) && z < -0.9 && P[i * 3 + 1] > 0.6) K[i * 4 + 1] = Math.max(K[i * 4 + 1], K[i * 4 + 2] ? 150 : 110 * Math.min(1, (-0.9 - z) / 1.2)); if (K[i * 4 + 2]) { const y = P[i * 3 + 1] - y0, z = P[i * 3 + 2] - z0, ny = N[i * 4 + 1], nz = N[i * 4 + 2]; P[i * 3 + 1] = y0 + y * c - z * s; P[i * 3 + 2] = z0 + y * s + z * c; N[i * 4 + 1] = ny * c - nz * s; N[i * 4 + 2] = ny * s + nz * c; } } if (G === car.low) return lined(G, P, N, K); return { ...G, attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true), aMat: new THREE.BufferAttribute(K, 4) } }; };
+  return { ...car, name: car.name + 'Open', near: turn(car.near), low: turn(car.low) };
+}
+let glyphs = null;
+function plateFont() { // ten figures and twelve letters in one row
+  if (glyphs) return glyphs; const c = document.createElement('canvas'); c.width = 22 * 32; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, 64); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = 'bold 74px "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif';
+  [...'0123456789ABDHJKLRTVWX'].forEach((q, i) => { g.save(); g.translate(i * 32 + 16, 59); g.scale(Math.min(1, 27 / g.measureText(q).width), 1); g.fillText(q, 0, 0); g.restore(); }); glyphs = new THREE.CanvasTexture(c); glyphs.anisotropy = 8; return glyphs;
+}
+// per material: base colour, roughness | metalness, lacquer, how much dust it keeps
+const M = [ // paint, glass, plate, front plate, gap, cladding, gloss black, chrome, alloy, tyre, brake, cabin, headlining
+  [[1, 1, 1], .42, 0, 1, .8], [[.02, .024, .022], .02, 0, 0, .35], [[.6, .6, .6], .4, 0, .5, .3], [[.6, .6, .6], .4, 0, .5, .3], [[.006, .006, .006], .8, 0, 0, .3], [[.026, .026, .027], .62, 0, 0, .55], [[.006, .006, .007], .3, 0, 1, .6], [[.62, .63, .65], .16, 1, 0, .4], [[.42, .43, .45], .3, .85, .6, .8], [[.017, .017, .018], .84, 0, 0, .16], [[.30, .29, .28], .38, 1, 0, .5], [[.022, .022, .024], .7, 0, 0, .1], [[.34, .33, .30], .95, 0, 0, 0],
+  // lens, red lens, reflector, light guide, red inside, skid plate, mirror, privacy glass, seats, black edge of the screens, red light guide, underneath, leaves
+  [[.5, .5, .5], .02, 0, 0, .3], [[.26, .004, .004], .03, 0, 0, .4], [[.55, .56, .58], .22, .9, 0, 0], [[.75, .75, .72], .3, 0, 0, 0], [[.36, .012, .010], .3, .2, 0, 0], [[.36, .365, .37], .34, .8, 0, 1], [[.75, .77, .8], .03, 1, 0, .2], [[.006, .007, .007], .02, 0, 0, .4], [[.045, .042, .040], .75, 0, 0, 0], [[.004, .004, .004], .05, 0, 0, .35], [[.75, .035, .025], .2, 0, 0, 0], [[.012, .012, .012], .9, 0, 0, 1], [[.3, .14, .03], .7, 0, 0, 0]];
+const f = (v) => v.toFixed(4), TAB = `const vec4 cnA[${M.length}] = vec4[](${M.map((m) => `vec4(${m[0].map(f)}, ${f(m[1])})`)}); const vec3 cnB[${M.length}] = vec3[](${M.map((m) => `vec3(${f(m[2])}, ${f(m[3])}, ${f(m[4])})`)});`;
+
+function coat(mat, car, mode) { // near: solid parts; clear: panes and lenses; mid and far: everything in one, small parts drawn by the shader
+  const clear = mode === 'clear', low = mode === 'mid' || mode === 'far', far = mode === 'far';
+  const sun = new THREE.Vector3(...sunVector());
+  return patch(mat, 'carNear' + mode, (sh) => {
+    Object.assign(sh.uniforms, { uCarSun: { value: sun }, uAxle: { value: new THREE.Vector3(...car.H.axle, car.H.R) }, uFont: { value: plateFont() }, uPl: { value: new THREE.Vector4(...car.H.plate[0].slice(0, 1), car.H.plate[1][0], .1525, .076) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; attribute vec4 aLook; uniform vec3 uCarSun; flat varying int vMat; varying float vLit; varying vec3 vCP, vCN, vCV; flat varying vec3 vCSun; flat varying vec4 vLook; flat varying float vSeed;')
+      .replace('#include <fog_vertex>', `#include <fog_vertex>
+        { mat4 im = modelMatrix * instanceMatrix; mat3 r3 = mat3(im); vMat = int(aMat.x + 0.5); vLit = aMat.y / 255.0; vCP = position; vCN = normal; vLook = aLook; vCV = ((im * vec4(position, 1.0)).xyz - cameraPosition) * r3; vCSun = uCarSun * r3; vSeed = floor(fract(im[3].x * 0.3717 + im[3].z * 0.1731) * 4096.0);
+          if (vMat == 3 && mod(vSeed, 5.0) > 1.5) gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
+          if (vMat == 25 && fract(vSeed * 0.137 + vLit * 7.3) > 1.1 * fract(vSeed * 0.317)) gl_Position = vec4(0.0, 0.0, -2.0, 1.0); }`);
+    let F = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform vec3 uAxle; uniform sampler2D uFont; uniform vec4 uPl; flat varying int vMat; varying float vLit; varying vec3 vCP, vCN, vCV; flat varying vec3 vCSun; flat varying vec4 vLook; flat varying float vSeed; ${TAB}
+      float cnDirt, cnCoat, cnDist, cnFlake; vec3 cnB3;
+      float cnH(vec3 p) { p = fract(p * vec3(0.1031, 0.1130, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+      float cnN(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(mix(cnH(i), cnH(i + vec3(1,0,0)), f.x), mix(cnH(i + vec3(0,1,0)), cnH(i + vec3(1,1,0)), f.x), f.y), mix(mix(cnH(i + vec3(0,0,1)), cnH(i + vec3(1,0,1)), f.x), mix(cnH(i + vec3(0,1,1)), cnH(i + 1.0), f.x), f.y), f.z); }
+      vec3 cnPlate(vec2 u) { float e = min(min(u.x, 1.0 - u.x) * 2.0, min(u.y, 1.0 - u.y)), two = step(0.6, cnH(vec3(vSeed, 2.0, 1.0))); vec3 bg = mix(vec3(0.50, 0.53, 0.56), vec3(0.55, 0.52, 0.42), two), ink = mix(vec3(0.02, 0.035, 0.12), vec3(0.03, 0.05, 0.03), two); bg = mix(bg, ink, 0.85 * step(0.87, u.y)); vec2 q = vec2((u.x - 0.08) / 0.84 * 6.4, (u.y - 0.18) / 0.58); if (q.x > 3.2) q.x -= 0.4; else if (q.x > 3.0) q.x = -1.0;
+        float a = 0.0; vec2 dx = dFdx(u) * vec2(7.6 / 22.0, 1.7), dy = dFdy(u) * vec2(7.6 / 22.0, 1.7); if (q.x > 0.0 && q.x < 6.0 && q.y > 0.0 && q.y < 1.0) { float i = floor(q.x), c = i < 3.0 ? (i < 1.0 ? 5.0 : 1.0) + floor(cnH(vec3(vSeed, i, 3.0)) * (i < 1.0 ? 4.99 : 8.99)) : i > 4.0 ? 10.0 + floor(cnH(vec3(vSeed, i, 3.0)) * 11.99) : 1.0 + floor(cnH(vec3(vSeed, i, 3.0)) * 8.99); a = textureGrad(uFont, vec2((c + 0.03 + 0.94 * (q.x - i)) / 22.0, q.y), dx, dy).r; }
+        return mix(vec3(0.05), mix(bg, ink, a), smoothstep(0.015, 0.03, e)); }
+      ${low ? `float cnBar(float d, float half1, float w) { return smoothstep(half1 + w, max(half1 - w, 0.0), d) * min(1.0, 2.0 * half1 / max(w, 1e-5)); } // a line that thins out instead of breaking up
+      float cnSeam() { // shut lines of doors, bonnet and tailgate
+        vec3 p = vec3(abs(vCP.x), vCP.yz); float d = 9.0, w = length(fwidth(vCP));
+        if (abs(vCN.x) > 0.5 && p.y < 1.06 && p.y > 0.27) { d = min(abs(p.z + 0.113), abs(p.z - mix(0.868, 0.898, smoothstep(0.35, 0.75, p.y)))); float r = p.y < 0.62 ? mix(-0.83, -0.925, (p.y - 0.27) / 0.35) : p.y < 0.90 ? mix(-0.925, -1.25, (p.y - 0.62) / 0.28) : mix(-1.25, -1.285, (p.y - 0.90) / 0.14); d = min(d, abs(p.z - r) * 0.8); }
+        else if (vCN.y > 0.4 && p.z > 0.98) d = p.z < 2.0 ? abs(p.x - 0.71) : 9.0;
+        else if (vCN.z < -0.4 && p.y > 0.66) d = min(abs(p.x - mix(0.665, 0.71, smoothstep(0.74, 1.1, p.y))), p.x < 0.65 ? abs(p.y - 0.685) : 9.0);
+        return cnBar(d, 0.0025, w); }
+      // through the front panes: dark cabin, headrests, daylight in the front windows across
+      vec3 cnCabin(vec3 p, vec3 d) { vec3 a = vec3(-0.70, 0.95, -2.1), b = vec3(0.70, 1.58, 1.05), t3 = (mix(a, b, step(0.0, d)) - p) / (sign(d) * max(abs(d), vec3(1e-4))); float t = max(0.0, min(t3.x, min(t3.y, t3.z))); vec3 q = p + d * t, c = vec3(0.006); if (t3.x <= min(t3.y, t3.z) && q.y > 1.08 && q.y < 1.5 && q.z < 0.75 - (q.y - 1.08) * 1.4) c = vec3(0.16, 0.19, 0.23) * (q.z > -0.08 ? 1.0 : 0.12);
+        float s = (-0.27 - p.z) / d.z; if (s > 0.0 && s < t) { vec3 r = p + d * s; vec2 e = max(abs(vec2(abs(r.x) - 0.37, r.y - 1.02)) - vec2(0.15, 0.14), 0.0), k = max(abs(vec2(abs(r.x) - 0.37, r.y - 1.285)) - vec2(0.07, 0.03), 0.0); if (min(length(e) - 0.07, length(k) - 0.05) < 0.0) c = vec3(0.014, 0.013, 0.012); } return c; }` : ''}
+      // does the sun, or the open sky, reach the ground at g beside this car
+      float cnShade(vec2 g, float soft) { vec2 s = vCSun.xz / max(vCSun.y, 0.08); float d = 1.0; for (int i = 0; i < 4; i++) { float h = 0.35 + float(i) * 0.42; vec2 half2 = i < 2 ? vec2(0.92, 2.28) : i == 2 ? vec2(0.80, 1.6) : vec2(0.62, 1.1); vec2 o = i < 2 ? vec2(0.0) : vec2(0.0, -0.65); vec2 q = abs(g + s * h - o) - half2; d = min(d, smoothstep(-soft, soft, max(q.x, q.y))); } vec2 q = abs(g) - vec2(0.90, 2.25); float amb = smoothstep(-0.5, 0.9, max(q.x, q.y)); return mix(0.16 + 0.2 * amb, 1.0, d) * mix(0.25, 1.0, amb); }`)
+      .replace('#include <map_fragment>', `
+        cnDist = length(vCV); vec4 A = cnA[vMat]; cnB3 = cnB[vMat]; vec3 cc = A.rgb; float ro = A.a, mt = cnB3.x; cnCoat = cnB3.y; cnFlake = 0.0; vec2 wh = vec2(vCP.y - uAxle.z, vCP.z - (vCP.z > 0.0 ? uAxle.x : uAxle.y)); float wr = length(wh) * 0.365 / uAxle.z, wa = atan(wh.y, wh.x); float soil = vLook.a >= 0.96 ? 0.25 : vLook.a;
+        if (vMat == 0) { cc = vLook.rgb * vLook.rgb * 0.71; float hi = max(cc.r, max(cc.g, cc.b)); cnFlake = hi > 0.50 || fract(vSeed * 0.61) < 0.25 ? 0.0 : 1.0; mt = ${far ? 0.25 : 0.55} * cnFlake; if (cnFlake > 0.5) cc = cc * 1.1 + 0.003; ro = mix(0.5, 0.36, cnFlake); }
+        else if (vMat == 2 || vMat == 3) { float s = vCP.z < 0.0 ? -1.0 : 1.0; cc = cnPlate(vec2(vCP.x * s, vCP.y - (s < 0.0 ? uPl.x : uPl.y)) / uPl.zw * 0.5 + 0.5); }
+        else if (vMat == 9) { float tread = smoothstep(0.350, 0.356, wr), k = fract(wa * 26.0 / 6.2832 * 3.0 + abs(vCP.x) * 9.0 * sign(abs(vCP.x) - 0.785)); float blk = smoothstep(0.0, 0.07, k) * smoothstep(0.27, 0.2, k); cc *= mix(1.0, 0.25, tread * (1.0 - smoothstep(0.02, 0.1, abs(k - 0.12))) * step(0.045, abs(abs(vCP.x) - 0.785))); cc *= 1.0 + 0.35 * smoothstep(0.004, 0.0, abs(wr - 0.292)) + 0.25 * smoothstep(0.0025, 0.0, abs(wr - 0.332)); ro = mix(0.72, 0.9, tread); }
+        else if (vMat == 25) { float h = fract(vLit * 13.7 + vSeed * 0.11); cc = mix(vec3(0.42, 0.20, 0.02), h > 0.5 ? vec3(0.32, 0.055, 0.015) : vec3(0.18, 0.095, 0.035), smoothstep(0.2, 0.7, h)); }
+        else if (vMat == 17) { float x = abs(vCP.x); if (x > 0.44 && x < 0.61 && vCP.y > 0.6) cc = mix(cc, vec3(0.62), smoothstep(0.02, 0.016, abs(vCP.y - 1.0))); cc *= mix(1.0, 0.3, smoothstep(0.006, 0.003, abs(x - 0.62))); }
+        ${low ? `else if (vMat == 6 && vCP.z < -2.0 && abs(vCP.x) < uPl.z && abs(vCP.y - uPl.x) < uPl.w) { cc = cnPlate(vec2(-vCP.x, vCP.y - uPl.x) / uPl.zw * 0.5 + 0.5); ro = 0.4; cnCoat = 0.0; }
+        else if (vMat == 6 && vCP.z > 1.9 && vCP.y > 0.5) { float w = fwidth(vCP.y), v = fract((vCP.y - 0.5815) / 0.037), b = cnBar(abs(v - 0.5) * 0.037, 0.0035, w); cc = mix(vec3(0.004), vec3(0.5), b * step(vCP.y, 0.80) * step(0.585, vCP.y)); mt = b; ro = 0.3; cnCoat = 0.0; }
+        else if (vMat == 13) { float w = fwidth(vCP.y) + 1e-5, x = abs(vCP.x), q = x + max(0.0, 2.16 - vCP.z) * 0.9, l = q < 0.62 ? mix(0.810, 0.7925, (q - 0.5) / 0.12) : q < 0.98 ? mix(0.7925, 0.811, (q - 0.62) / 0.36) : mix(0.811, 0.866, (q - 0.98) / 0.24); cc = mix(vec3(0.02, 0.021, 0.024), vec3(0.75), cnBar(abs(vCP.y - l), 0.004, w)); float p = min(min(abs(x - 0.60), abs(x - 0.675)), abs(x - 0.75)); p = length(vec2(p, vCP.y - 0.838)); cc = mix(cc, vec3(0.45), cnBar(abs(p - 0.02), 0.003, w) * step(1.9, vCP.z)); ro = 0.08; }
+        else if (vMat == 14) { float w = fwidth(vCP.y); cc = mix(vec3(0.10, 0.004, 0.004), vec3(0.40, 0.02, 0.015), max(cnBar(abs(vCP.y - 0.935), 0.005, w), cnBar(abs(vCP.y - 1.038), 0.005, w))); }
+        if (vMat == 0 || vMat == 5) cc *= 1.0 - 0.9 * cnSeam();` : ''}
+        if (vMat == 21) cc *= 0.85 + 0.3 * cnN(vCP * 60.0);
+        // dust: thrown up along the sills and behind the wheels, settled on what lies flat; brake dust in the rims
+        float n1 = cnN(vCP * vec3(2.0, 3.0, 2.5) + vSeed), n2 = cnN(vCP * 23.0 + vSeed), low = 1.0 - smoothstep(0.18, 0.78, vCP.y + (n1 - 0.5) * 0.30), spray = smoothstep(0.80, 0.42, wr) * step(wh.y, 0.1); float flat1 = smoothstep(0.55, 1.0, vCN.y);
+        cnDirt = clamp(soil * ((low * low * 0.9 + spray * low * 0.6) * (0.55 + 0.7 * n2) + flat1 * 0.20 * (0.6 + 0.6 * n1) + 0.05) + low * 0.05, 0.0, 0.85) * cnB3.z;
+        if (vMat == 8 || vMat == 10) cnDirt = clamp(cnDirt * 0.5 + soil * 0.5 * smoothstep(0.24, 0.05, wr), 0.0, 0.7);
+        vec3 dust = vMat == 8 || vMat == 10 ? vec3(0.035, 0.028, 0.022) : vec3(0.19, 0.165, 0.13); diffuseColor.rgb = mix(cc, dust, cnDirt * 0.62);`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(ro, 0.85, cnDirt * 0.8); ${low ? `${far ? 'if (vMat == 0 || vMat == 6) roughnessFactor = mix(0.16, 0.85, cnDirt * 0.8);' : ''} if (vMat < 2 || vMat == 6 || vMat == 7 || vMat == 8 || vMat == 19) roughnessFactor = max(roughnessFactor, 0.32 * smoothstep(18.0, 70.0, cnDist)); /* far off a curve is smaller than a pixel: a spread glint, not a lamp */` : ''} if (vMat == 1 || vMat == 20 || vMat == 22 || vMat == 13 || vMat == 14) roughnessFactor = max(ro + cnDirt * 0.10, 0.22 * smoothstep(18.0, 70.0, cnDist));`)
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mt * (1.0 - cnDirt * 0.8);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 g = vec3(0.0); if (vMat == 5 || vMat == 11) { float k = 1.0 - smoothstep(2.0, 7.0, cnDist); if (k > 0.0) { vec3 p = vCP * 420.0; float c0 = cnN(p); g = (vec3(cnN(p + vec3(0.6, 0, 0)), cnN(p + vec3(0, 0.6, 0)), cnN(p + vec3(0, 0, 0.6))) - c0) * 0.35 * k; } }
+          else if (vMat == 17 || vMat == 15) { float s = vMat == 15 ? 260.0 : 330.0; g = vec3(sin(vCP.x * s), vMat == 15 ? 0.0 : sin(vCP.y * s), sin(vCP.z * s)) * (vMat == 17 ? 0.22 : 0.10) * (1.0 - smoothstep(4.0, 14.0, cnDist)); }
+          normal = normalize(normal - (viewMatrix * vec4(g, 0.0)).xyz); }`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        ${low ? 'if (vMat == 20 || vMat == 22 || vMat == 13 || vMat == 14) material.specularColor = vec3(0.07); float cnPane = float((vMat == 22 && vCP.z > 0.0) || (vMat == 20 && vCP.z > -0.075 && vCP.y > 1.075 && vCP.z < 0.70 - (vCP.y - 1.078) * 1.37)); if (cnPane > 0.5) totalEmissiveRadiance += cnCabin(vCP, normalize(vCV)) * (1.0 - cnDirt * 0.6);' + (far ? '' : ' material.clearcoat = cnCoat * (1.0 - cnDirt * 0.85); material.clearcoatRoughness = max(0.025 + cnDirt * 0.35, 0.28 * smoothstep(18.0, 70.0, cnDist));') : clear ? 'material.specularColor = vec3(vMat == 14 ? 0.05 : 0.075);' : 'material.clearcoat = cnCoat * (1.0 - cnDirt * 0.85); material.clearcoatRoughness = 0.025 + cnDirt * 0.35; if (vMat == 22) material.specularColor = vec3(0.07);'}
+        ${clear || low ? '' : `if (cnFlake > 0.5) { float k = 1.0 - smoothstep(0.6, 3.5, cnDist); if (k > 0.0) { vec3 c = floor(vCP * 2600.0); vec3 fl = vec3(cnH(c), cnH(c + 7.0), cnH(c + 13.0)) - 0.5; float gl = pow(max(dot(normalize(vCN + fl * 0.9), normalize(vCSun - normalize(vCV))), 0.0), 60.0); material.diffuseColor *= 1.0 + 0.5 * k * gl; material.specularColor *= 1.0 + 1.0 * k * gl; } }`}`)
+      // what the lacquer mirrors: the ground beside the car lies in the car's own shadow
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+        { vec3 v = normalize(vCV), r = reflect(v, normalize(vCN)); float gs = 1.0; if (r.y < -0.01) { float t = vCP.y / -r.y; vec2 g = vCP.xz + r.xz * t; gs = mix(1.0, cnShade(g, 0.05 + t * 0.03), smoothstep(-0.01, -0.06, r.y) * (1.0 - smoothstep(6.0, 14.0, t))); }
+          radiance *= mix(gs, 1.0, roughnessFactor);
+          #ifdef USE_CLEARCOAT
+          clearcoatRadiance *= gs;
+          #endif
+        }
+        #endif`)
+      .replace('#include <aomap_fragment>', `{ float a = vLit, sp = clamp(pow(a + 0.35, 1.0 + 3.0 * (1.0 - a)) , 0.0, 1.0) * smoothstep(0.0, 0.22, a); if (vMat == 25) a = 1.0; reflectedLight.indirectDiffuse *= a; reflectedLight.indirectSpecular *= sp;
+          #ifdef USE_CLEARCOAT
+          clearcoatSpecularIndirect *= sp;
+          #endif
+        }`);
+    if (low) F = F.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vMat == 14) totalEmissiveRadiance += step(0.96, vLook.a) * vec3(3.2, 0.07, 0.03);');
+    if (clear) F = F.replace('vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;', `float cth = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); float al = vMat == 1 ? 0.34 : vMat == 20 ? (fract(vSeed * 0.273) < 0.82 ? 0.94 : 0.62) : vMat == 14 ? 0.36 : 0.05; al = mix(al, 1.0, 0.75 * pow(1.0 - cth, 5.0)); al = max(al, cnDirt * 0.5 * cnB3.z); if (vMat == 13) totalDiffuse *= 0.3;
+        float brake = step(0.96, vLook.a); if (vMat == 14) totalEmissiveRadiance += brake * vec3(3.2, 0.07, 0.03); vec3 outgoingLight = totalDiffuse * al + totalSpecular + totalEmissiveRadiance; diffuseColor.a = al;`);
+    sh.fragmentShader = F;
+  });
+}
+// the levels of one kind for buildCars: [near, middle, far], each { m, look, size, n, twin? }, and the light left on the ground under it
+export function carLevels(car, count, { cap = 10, coat: lacquer = true, shadowFar = true } = {}) {
+  const geo = (G, ix, look) => { const g = new THREE.InstancedBufferGeometry(); for (const k in G.attrs) g.setAttribute(k, G.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setAttribute('aLook', look); return g; }, L = [], n = Math.max(1, count);
+  const mk = (G, ix, mat, size, look, order = 0) => { const m = new THREE.InstancedMesh(geo(G, ix, look), mat, size); m.frustumCulled = false; m.count = 0; m.visible = false; m.receiveShadow = true; m.renderOrder = order; m.userData.instances = {}; return m; }, looks = (size) => new THREE.InstancedBufferAttribute(new Uint8Array(size * 4), 4, true);
+  if (car.near && lacquer) { const size = Math.min(cap, n), look = looks(size), [op, cl, shade] = car.near.ix, m = mk(car.near, op, coat(new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .03 }), car, 'near'), size, look), t = mk(car.near, cl, coat(new THREE.MeshPhysicalMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), car, 'clear'), size, look, 3);
+    m.castShadow = true; const S = new THREE.BufferAttribute(shade, 1); Object.assign(m.userData.instances, { shadowIndex: S, farIndex: S }); t.instanceMatrix = m.instanceMatrix; L.push({ m, look, size, n: 0, twin: t }); }
+  const far = coat(new THREE.MeshStandardMaterial(), car, 'far'), mid = lacquer ? coat(new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .03 }), car, 'mid') : far, F = new THREE.BufferAttribute(car.low.ix[1], 1); for (let l = 0; l < 2; l++) { const look = looks(n), m = mk(car.low, car.low.ix[l], l ? far : mid, n, look); m.castShadow = l < 1 || shadowFar; Object.assign(m.userData.instances, { shadowIndex: F, farIndex: F }); const b = { m, look, size: n, n: 0 }; if (!L.length) L.push(b); L.push(b); }
+  const g = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.2, 6.2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { t: { value: car.ground } },
+    vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 v; void main() { v = vec2(position.x / 3.2 + 0.5, 0.5 - position.z / 6.2); vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>\n}',
+    fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\nuniform sampler2D t; varying vec2 v; void main() {\n#include <logdepthbuf_fragment>\n vec2 e = min(v, 1.0 - v); float k = 1.0 - texture2D(t, v).r; gl_FragColor = vec4(0.0, 0.0, 0.0, clamp(0.30 * k + 0.62 * smoothstep(0.55, 0.97, k), 0.0, 0.92) * smoothstep(0.0, 0.06, min(e.x, e.y))); }' }), Math.min(300, n)); g.frustumCulled = false; g.renderOrder = 2; g.count = 0;
+  return { L, ground: g, lift: new THREE.Matrix4().makeTranslation(0, .012, 0), gn: 0 };
+}
