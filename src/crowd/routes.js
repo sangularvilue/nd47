@@ -52,13 +52,15 @@ export function buildCircuits(data, { blocked = () => false, height = () => 0, l
 // Place on a circuit after s metres, `off` metres right of the middle line -> o = [x, y, height, heading]. The shader does the same sum.
 export function where(R, base, len, s, off, o) {
   s = ((s % len) + len) % len; const D = R.data, i = Math.floor(s), f = s - i, at = (k) => (base + ((i + k + len) % len)) * 4, a = at(-1), b = at(0), c = at(1), d = at(2);
-  const ux = (D[c] - D[a]) * (1 - f) + (D[d] - D[b]) * f, uy = (D[c + 1] - D[a + 1]) * (1 - f) + (D[d + 1] - D[b + 1]) * f, l = Math.hypot(ux, uy) || 1, w = Math.min(off, D[b + 3] * (1 - f) + D[c + 3] * f);
+  const ux = (D[c] - D[a]) * (1 - f) + (D[d] - D[b]) * f, uy = (D[c + 1] - D[a + 1]) * (1 - f) + (D[d + 1] - D[b + 1]) * f, l = Math.hypot(ux, uy) || 1, w = Math.min(off, Math.max(0, D[b + 3] * (1 - f) + D[c + 3] * f)); o[4] = D[b + 3] < 0 || D[c + 3] < 0; // nobody to be seen
+ 
   o[0] = D[b] + (D[c] - D[b]) * f + uy / l * w; o[1] = D[b + 1] + (D[c + 1] - D[b + 1]) * f - ux / l * w; o[2] = D[b + 2] + (D[c + 2] - D[b + 2]) * f; o[3] = Math.atan2(ux, -uy); return o;
 }
 export const WHERE = `
   uniform highp sampler2D tRoute;
   vec4 cwAt(float i) { int k = int(i + 0.5); return texelFetch(tRoute, ivec2(k & 2047, k >> 11), 0); }
+  bool cwGone; // room < 0 at either sample: out of sight (behind a gate, between cars)
   // world position in xyz, heading in w
   vec4 cwWhere(float base, float len, float s, float off) {
     s = mod(s, len); float i = floor(s), f = s - i; vec4 a = cwAt(base + mod(i + len - 1.0, len)), b = cwAt(base + i), c = cwAt(base + mod(i + 1.0, len)), d = cwAt(base + mod(i + 2.0, len));
-    vec2 u = normalize(mix(c.xy - a.xy, d.xy - b.xy, f) + vec2(1e-6)); vec4 p = mix(b, c, f); float w = min(off, p.w); return vec4(p.x + u.y * w, p.z, -(p.y - u.x * w), atan(u.x, -u.y)); }`;
+    vec2 u = normalize(mix(c.xy - a.xy, d.xy - b.xy, f) + vec2(1e-6)); vec4 p = mix(b, c, f); cwGone = min(b.w, c.w) < 0.0; float w = min(off, max(0.0, p.w)); return vec4(p.x + u.y * w, p.z, -(p.y - u.x * w), atan(u.x, -u.y)); }`;
