@@ -13,8 +13,9 @@ export function outfit(r, { sex = r() < 0.5 ? 'man' : 'woman', build = pick(r, [
   const w = sex === 'woman', old = build === 'older', o = { sex, build, seed: (r() * 65536) | 0, hair: (r() * 16) | 0 };
   o.skirt = w && !old && r() < 0.10 ? 'skirt' : ''; o.bottom = o.skirt ? 'leggings' : w ? pick(r, [['jeans', 4], ['slim', 4], ['leggings', old ? 0 : 3]]) : pick(r, [['jeans', 7], ['slim', old ? 1 : 4]]);
   o.top = pick(r, [['tee', 2], ['flannel', old ? 4 : 3], ['sweater', w ? 5 : 3], ['qzip', old ? 5 : 3], ['hoodie', old ? 1 : 6]]); if (o.bottom === 'leggings' && !o.skirt && o.top === 'tee') o.top = 'hoodie';
-  const T = o.top; o.outer = pick(r, [['', T === 'tee' ? 0.5 : 9], ['bomber', T === 'hoodie' ? 1 : 2], ['fleece', T === 'hoodie' ? 0 : 2], ['puffer', 3], ['coat', T === 'hoodie' ? 0.7 : w ? 4 : 2], ['overshirt', T === 'tee' ? 4 : T === 'hoodie' ? 1.5 : 0], ['jersey', T === 'hoodie' || T === 'tee' ? 5 : 1], ['vest', T === 'tee' ? 0 : 3]]);
-  o.shoes = w ? pick(r, [[0, 5], [1, 3], [2, 3], [3, 4], [6, 0]]) : pick(r, [[0, 6], [1, 4], [2, 2], [4, 3], [5, old ? 3 : 1]]); o.hat = hat ?? pick(r, [['', 6], ['cap', w ? 1.5 : 4], ['beanie', 1.5], ['pom', w ? 1.5 : 0.7]]); o.scarf = r() < 0.12 ? 'scarf' : ''; o.bag = pick(r, [['', 9], ['pack', 1], ['clear', 1]]); return o;
+  const T = o.top; o.outer = pick(r, [['', T === 'tee' ? 0.5 : 9], ['bomber', T === 'hoodie' ? 1 : 2], ['fleece', T === 'hoodie' ? 0 : 2], ['puffer', 2], ['coat', T === 'hoodie' ? 0.7 : w ? 4 : 2], ['overshirt', T === 'tee' ? 4 : T === 'hoodie' ? 1.5 : 0], ['jersey', T === 'hoodie' || T === 'tee' ? 5 : 1], ['vest', T === 'tee' ? 0 : 3]]);
+  o.shoes = w ? pick(r, [[0, o.bottom === 'leggings' ? 0 : 5], [1, 3], [2, 3]]) : pick(r, [[0, 6], [1, 4], [2, 2], [4, 0], [5, old ? 3 : 1]]); o.hat = hat ?? pick(r, [['', 6], ['cap', w ? 1.5 : 4], ['beanie', 1.5], ['pom', w ? 1.5 : 0.7]]); o.scarf = r() < 0.12 ? 'scarf' : ''; o.bag = ''; // withheld until they hold up at 2 m: bags, ankle and knee boots (shoes 3, 4, 6), socks under leggings (shoes 0)
+  return o;
 }
 const NAVY = ['#16223a', '#1a2740', '#1d2c4a', '#131d31'], GOLD = ['#a8853a', '#b9954a', '#96732c'], GREEN = ['#1f5e38', '#2b6d44', '#1b4f30', '#35594a'], WHITE = ['#d2cfc5', '#c5c2b8', '#dad7ce'], GREY = ['#7c7e80', '#94958f', '#5e6164', '#3c3e42', '#a9a9a5'], BLACK = ['#1c1d20', '#242528', '#2b2b2d'];
 const EARTH = ['#6a5238', '#8d7350', '#54503c', '#7a4a30', '#5b3a2c', '#4d5a44', '#a58c68', '#b7a27f'], BLUE = ['#46586e', '#5f7488', '#34455c', '#7f93a5'], RUST = ['#7d4226', '#6a2c26', '#8c6a2c', '#5a2733', '#8a4a44'], SOFT = ['#a88f8a', '#8a9a8c', '#9a94a8', '#b5a59a', '#6e5a66'];
@@ -45,4 +46,6 @@ export function paint(o, out, at) {
   p = r() < 0.6 ? fan() : daily(); q = against(p); set(5, any(p), o.hat === 'cap' ? FAB.twill : FAB.knit); set(13, any(q), pick(r, [[PAT.plain, 5], [PAT.sleeves, 2], [PAT.stripes, 2]])); p = r() < 0.5 ? fan() : daily(); set(6, any(p), FAB.knit); set(14, any(against(p)), r() < 0.5 ? PAT.plain : n(PAT.plaid, 60));
   p = pick(r, [[BLACK, 4], [GREY, 3], [EARTH, 3], [RUST, 2], [NAVY, 2]]); set(7, any(p), o.skirt ? pick(r, [[FAB.wool, 4], [FAB.denim, 2], [FAB.cord, 2]]) : FAB.nylon); set(15, any(pick(r, [[BLACK, 2], [WHITE, 2]])), o.skirt ? pick(r, [[PAT.plain, 4], [n(PAT.plaid, 15), 3], [PAT.houndstooth, 1]]) : 0);
 }
+// pieces withheld until they hold up at 2 m give way to others: bags, ankle and knee boots, socks under leggings
+export function vet(o) { const w = o.sex === 'woman', leg = o.bottom === 'leggings' || o.skirt; return { ...o, bag: '', shoes: o.shoes === 3 ? 2 : o.shoes === 6 ? 1 : o.shoes === 4 ? 5 : w && leg && o.shoes === 0 ? 1 : o.shoes }; }
 export { SPAN };
