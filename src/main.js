@@ -19,6 +19,8 @@ import { loadMasonry, captureSurroundings } from './masonry.js';
 import { loadWalls } from './extras/walls.js';
 import { buildFallingLeaves, buildUndergrowth } from './ambient.js';
 import { loadKit, cloneAvatar } from './avatars.js';
+import { enhancePeople } from './extras/faces.js';
+import { PAIR } from './extras/people2.js';
 import { buildEzTrees, settleTrees } from './eztrees.js';
 import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
@@ -191,6 +193,7 @@ async function init() {
   status('Filling the lots for kickoff…'); await tick();
   status('Dressing the crowd (Rocketbox avatars)…'); await tick();
   const kit = await loadKit((d, n) => status(`Dressing the crowd… ${d}/${n}`), { lite: LITE }).catch((e) => { console.warn(e); return null; });
+  if (kit) await enhancePeople(kit, { sunDir, lite: LITE }).catch((e) => console.warn('faces', e));
   status('Filling the lots for kickoff…'); await tick();
   const [carKit, gear] = await Promise.all([loadCars(LITE), loadGear().catch((e) => { console.warn(e); return null; })]);
   footPts = [];
@@ -198,7 +201,7 @@ async function init() {
     const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
     for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
   }
-  const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]); // arrival points stay clear
+  const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
   people = buildPeople(data, world, L, scene, kit, LITE
     ? { keep, clear: L.grotto?.clear, lite: true, density: 0.5, cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
     : { keep, clear: L.grotto?.clear, cars: carKit, gear, density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
@@ -219,7 +222,7 @@ async function init() {
   campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
-  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false }, null, (n) => status('Dressing the campus: ' + n + '…'));
+  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, stage: false, kit }, null, (n) => status('Dressing the campus: ' + n + '…'));
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);

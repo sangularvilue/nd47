@@ -31,7 +31,8 @@ export function installSoftShadows(sunDir, quality, lite) {
     const mat2 turn = mat2( -0.737369, 0.675490, -0.675490, -0.737369 );
     vec2 d = vec2( cos( phi ), sin( phi ) ); float search = max( 0.42, 1.6 * texel ), sum = 0.0, hits = 0.0;
     for ( int i = 0; i < ${nb}; i ++ ) {
-      vec2 o = d * ( search * sqrt( ( float( i ) + 0.5 ) / ${nb}.0 ) ); d = turn * d;
+      vec2 o = d * ( search * sqrt( float( i ) / ${nb}.0 ) ); // the first look is dead centre, or thin casters (arms, legs) are missed and their shadows break into dots
+      d = turn * d;
       float b = unpackRGBAToDepth( texture2D( shadowMap, sc.xy + o * shadowRadius ) );
       if ( b < zr + dot( o, slope ) ) { sum += b; hits += 1.0; }
     }
