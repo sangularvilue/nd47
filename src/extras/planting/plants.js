@@ -138,6 +138,42 @@ export const MAKERS = {
       for (let i = 0; i < L3(l, 8, 5, 2); i++) { const d = rndDir(r, 0.35), g = 0.85 + r() * 0.3; k.head(c.clone().add(V(d.x * 0.085, 0.075 + d.y * 0.06, d.z * 0.085)), V(d.x * 0.9 + 0.1, 0.55, d.z * 0.9 + 0.3).normalize(), L3(l, 0.027, 0.034, 0.055), CELL.pansy[kind], { col: [g, g, g], ao: 0.95, r: r(), flat: l > 0, own: 0 }); }
     } return k.build(0.2);
   },
+  aster(l) { // looser and taller than a mum, small flowers all over, some already gone to seed
+    const k = new Kit(), r = mulberry(41), R = 0.3, H = 0.5;
+    for (let i = 0, n = L3(l, 90, 28, 6), s = L3(l, 0.13, 0.19, 0.32); i < n; i++) { const d = rndDir(r, -0.3), v = V(d.x * R * 0.8, 0.2 + d.y * (H - 0.22) * 0.8, d.z * R * 0.8), up = d.clone().add(V(r() - 0.5, 0.7, r() - 0.5)).normalize(), g = 0.7 + r() * 0.5; k.card(v.addScaledVector(up, -s * 0.5), up, d, s, CELL.mumLeaf[0], { col: [g * 0.85, g * 0.95, g * 0.9], ao: 0.4 + 0.45 * Math.max(0, d.y), r: r(), flex: 0.6, nor: d }); }
+    for (let i = 0, n = L3(l, 170, 60, 20); i < n; i++) { const y = 1 - 1.02 * (i + 0.5) / n, a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), f = 0.9 + r() * 0.24, d = V(Math.cos(a) * q, y, Math.sin(a) * q), v = V(d.x * R * f, 0.2 + d.y * (H - 0.2) * f, d.z * R * f), o = d.clone().add(V((r() - 0.5) * 0.7, 0.35, (r() - 0.5) * 0.7)).normalize(), g = 0.75 + r() * 0.4, seed = r() < 0.12; k.head(v, o, L3(l, 0.017, 0.028, 0.055) * (0.8 + r() * 0.4), CELL.mum[(r() * 4) | 0], { col: seed ? [g * 0.5, g * 0.42, g * 0.3] : [g, g, g], ao: 0.62 + 0.38 * Math.max(0, y), r: r(), flat: l > 0, own: seed ? 0 : 1 }); }
+    return k.build(0.6);
+  },
+  sedum(l) { // stonecrop: flat heads turned rust over pale fleshy leaves
+    const k = new Kit(), r = mulberry(42), n = L3(l, 19, 13, 7);
+    for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.4) / n), a = i * 2.39996, o = V(Math.cos(a), 0, Math.sin(a)), lean = q * 0.55, up = V(o.x * lean, 1, o.z * lean).normalize(), h = 0.4 * (0.86 + r() * 0.22) * (1 - 0.16 * q), foot = o.clone().multiplyScalar(q * 0.09), top = foot.clone().addScaledVector(up, h), g = 0.8 + r() * 0.35;
+      if (l < 2) k.tube([foot, top], 0.005, 0.004, [0.3, 0.32, 0.16], 3, 0.4, 0.6);
+      for (let j = 0; j < L3(l, 6, 2, 1); j++) { const b = j * 2.4 + r(), e = V(Math.cos(b), 0.35, Math.sin(b)).normalize(), s = L3(l, 0.075, 0.14, 0.24); k.card(foot.clone().addScaledVector(up, h * (0.2 + 0.6 * (j + 0.5) / L3(l, 6, 2, 1))), e, UP, s, CELL.hydLeaf[0], { w: s * 0.8, col: [g * 1.5, g * 1.35, g * 2.1], ao: 0.4 + 0.07 * j, r: r(), flex: 0.4 }); }
+      const m = L3(l, 9, 3, 1), R = 0.058 * (0.8 + r() * 0.4); for (let j = 0; j < m; j++) { const b = j * 2.39996, p = R * Math.sqrt(j / m), c = 0.72 + r() * 0.5; k.head(top.clone().add(V(Math.cos(b) * p, 0.012 - p * 0.25, Math.sin(b) * p)), UP.clone().add(V(Math.cos(b) * p * 8, 0, Math.sin(b) * p * 8)).normalize(), L3(l, 0.024, 0.042, 0.075), CELL.mum[(r() * 4) | 0], { col: [c, c * (0.9 + r() * 0.2), c], ao: 0.95 - 0.3 * p / R, r: r(), flat: l > 0 }); }
+    }
+    return k.build(0.5);
+  },
+  kale(l) { // ornamental cabbage: a rosette, blue-green outside, coloured heart
+    const k = new Kit(), r = mulberry(43), n = L3(l, 30, 15, 7); for (let i = 0; i < n; i++) { const t = i / n, a = i * 2.39996, o = V(Math.cos(a), 0, Math.sin(a)), el = 0.12 + 1.15 * t ** 1.3, up = o.clone().multiplyScalar(Math.cos(el)).add(V(0, Math.sin(el), 0)).normalize(), h = L3(l, 0.17, 0.2, 0.25) * (1.05 - 0.55 * t) * (0.85 + r() * 0.25), g = 0.8 + r() * 0.35, heart = t > 0.42;
+      k.card(o.clone().multiplyScalar(0.035 * (1 - t)).add(V(0, 0.06 + 0.05 * t, 0)), up, UP.clone().addScaledVector(o, -0.4).normalize(), h, CELL.hydLeaf[0], { w: h * 1.05, col: heart ? [g * 3.4, g * 1.9, g * 5.2] : [g * 1.0, g * 1.12, g * 2.6], own: heart ? 1 : 0, ao: 0.6 + 0.4 * t, r: r(), flex: 0.15, nx: 2, ny: L3(l, 3, 2, 1), bend: -0.7, cup: 0.16 }); }
+    return k.build(0.25);
+  },
+  coral(l) { // coral bells: a low mound of round leaves, burgundy, caramel or lime; a mat where they stand close
+    const k = new Kit(), r = mulberry(44), n = L3(l, 46, 20, 7); for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.5) / n), a = i * 2.39996 + r() * 0.4, o = V(Math.cos(a), 0, Math.sin(a)), t = UP.clone().addScaledVector(o, 0.25 + q * 0.75).add(V(r() - 0.5, 0, r() - 0.5).multiplyScalar(0.5)).normalize(), up = o.clone().addScaledVector(t, -o.dot(t)).normalize(), s = L3(l, 0.085, 0.13, 0.22) * (0.8 + r() * 0.45), g = 0.7 + r() * 0.6;
+      k.card(V(o.x * q * 0.19, 0.17 * (1 - 0.62 * q * q) + r() * 0.03, o.z * q * 0.19).addScaledVector(up, -s * 0.5), up, t, s, CELL.hydLeaf[0], { w: s * 1.12, col: [g, g, g], own: 1, ao: 0.5 + 0.5 * (1 - q * 0.5) * (0.6 + 0.4 * r()), r: r(), flex: 0.3, nx: l ? 1 : 2, ny: 1, cup: l ? 0 : 0.12 }); }
+    if (l === 0) for (let i = 0; i < 5; i++) { const a = r() * 6.283, d = V(Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3).normalize(); k.tube(arc(V(d.x * 0.1, 0.1, d.z * 0.1), d, 0.24 + r() * 0.12, 0.2, 3), 0.0018, 0.001, [0.3, 0.16, 0.1], 3, 1, 0.9); }
+    return k.build(0.3);
+  },
+  tuft(l) { // the lawn's own blades leaning over the edge of a bed, 0.3 m along
+    const k = new Kit(), r = mulberry(45); if (l > 1) return null; for (let i = 0, n = L3(l, 26, 7); i < n; i++) { const a = r() * 6.283, x = (r() - 0.5) * 0.34, z = (r() - 0.5) * 0.12, up = V(Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5 + 0.35).normalize(), h = 0.05 + r() * 0.065, st = r() < 0.16, g = 0.7 + r() * 0.5; k.card(V(x, -0.012, z), up, V(-up.z, 0.2, up.x + 0.01).normalize(), h, l ? CELL.blades[0] : CELL.blade[i % 8], { w: l ? 0.09 : 0.0055 + r() * 0.003, col: st ? [2.2 * g, 1.2 * g, 1.3 * g] : [0.95 * g, 0.95 * g, 0.55 * g], own: 0, ao: 0.85, foot0: 0.4, r: r(), flex: 0.3, nor: up.clone(), ny: l ? 1 : 2, bend: -0.7 }); }
+    return k.build(0.1);
+  },
+  litter(l) { // what the trees and the winter leave on bark: a few leaves, curled, and loose splinters; about a square metre
+    const k = new Kit(), r = mulberry(46); if (l > 1) return null;
+    for (let i = 0; i < 9; i++) { const a = r() * 6.283, g = 0.6 + r() * 0.7, t = V((r() - 0.5) * 0.7, 1, (r() - 0.5) * 0.7).normalize(), up = V(Math.cos(a), 0, Math.sin(a)); up.addScaledVector(t, -up.dot(t)).normalize(); const c = r(); k.card(V((r() - 0.5) * 1.1, 0.02 + r() * 0.012, (r() - 0.5) * 1.1), up, t, 0.075 + r() * 0.055, CELL.maple[0], { col: c < 0.35 ? [g * 1.3, g * 2.2, g] : c < 0.7 ? [g, g, g] : [g * 0.55, g * 0.8, g * 0.9], own: 0, ao: 0.95, r: r(), tr: 0.4, flex: 0, nx: l ? 1 : 2, ny: l ? 1 : 2, bend: l ? 0 : 0.6, cup: l ? 0 : 0.12, nor: null }); }
+    if (!l) for (let i = 0; i < 60; i++) { const a = r() * 6.283, d = V(Math.cos(a), (r() - 0.4) * 0.5, Math.sin(a)).normalize(), g = 0.6 + r() * 0.75, c = r(), w = c < 0.3 ? [0.27, 0.21, 0.15] : c < 0.45 ? [0.2, 0.185, 0.165] : [0.12, 0.076, 0.046]; k.chip(V((r() - 0.5) * 1.15, 0.004 + r() * 0.012, (r() - 0.5) * 1.15), d, 0.025 + r() ** 3 * 0.07, 0.009 + r() * 0.016, 0.004 + r() * 0.006, w.map((q) => q * g)); }
+    return k.build(0.1);
+  },
   hosta(l) { // October: yellow, spotted, the outer leaves already down
     const k = new Kit(), r = mulberry(14), n = L3(l, 26, 14, 6); for (let i = 0; i < n; i++) { const t = i / n, a = i * 2.39996, o = V(Math.cos(a), 0, Math.sin(a)), el = 0.25 + 0.95 * t, up = o.clone().multiplyScalar(Math.cos(el)).add(V(0, Math.sin(el), 0)).normalize(), h = L3(l, 0.27, 0.31, 0.4) * (0.8 + r() * 0.35), g = 0.8 + r() * 0.35, foot = o.clone().multiplyScalar(0.06 + 0.09 * (1 - t)).add(V(0, 0.05 + 0.16 * t, 0)), br = r() < 0.16; if (l === 0) k.tube([V(o.x * 0.02, 0, o.z * 0.02), foot.clone().addScaledVector(up, h * 0.1)], 0.005, 0.004, [0.5, 0.45, 0.18], 3, 0.2, 0.6);
       k.card(foot, up, UP.clone().addScaledVector(o, -0.35).normalize(), h, CELL.hosta[r() < 0.68 ? 0 : 1], { w: h * 0.92, col: br ? [g * 0.8, g * 0.55, g * 0.5] : [g, g, g], ao: 0.55 + 0.45 * t, r: r(), flex: 0.5, nx: 2, ny: L3(l, 4, 2, 1), bend: 0.9 + r() * 0.8, cup: 0.13 }); }

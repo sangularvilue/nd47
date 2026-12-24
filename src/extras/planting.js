@@ -102,12 +102,16 @@ function mulchMaterial(im, aniso) {
   const tex = (k, srgb) => { const t = new THREE.CanvasTexture(half(im, k)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const m = new THREE.MeshStandardMaterial({ map: tex(0, true), normalMap: tex(1, false), normalScale: new THREE.Vector2(1.7, 1.7), roughness: 1, vertexColors: true });
   return patch(m, 'mulch', (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec4 mA = texture2D(map, vMapUv), mB = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vMapUv * 0.63 + 0.37); float mK = smoothstep(0.35, 0.65, texture2D(map, vMapUv * 0.09).g * 3.0 + texture2D(map, vMapUv * 0.31).r * 1.5); diffuseColor.rgb *= mix(mA.rgb, mB.rgb, mK * 0.6);`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec4 mA = texture2D(map, vMapUv), mB = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vMapUv * 0.63 + 0.37); float mK = smoothstep(0.35, 0.65, texture2D(map, vMapUv * 0.09).g * 3.0 + texture2D(map, vMapUv * 0.31).r * 1.5); vec3 mC = mix(mA.rgb, mB.rgb, mK * 0.6); float mL = dot(mC, vec3(0.35, 0.5, 0.15));
+      float w1 = texture2D(map, vMapUv * 0.043 + 0.21).g * 9.0, w2 = texture2D(map, vMapUv * 0.17 + 0.63).g * 9.0, piece = texture2D(map, vMapUv * 1.0 + 0.0).b * 12.0; // slow fields out of the same tile
+      vec3 bark = mC * vec3(0.98, 1.28, 1.42), grey = mL * vec3(2.05, 1.8, 1.5), damp = mC * vec3(0.52, 0.62, 0.66), tan = mL * vec3(2.9, 2.15, 1.35);
+      mC = mix(bark, grey, smoothstep(0.30, 0.62, w1 * 0.6 + w2 * 0.4) * 0.62); mC = mix(mC, damp, smoothstep(0.42, 0.2, w2 * 0.65 + w1 * 0.35) * 0.7); mC = mix(mC, tan, smoothstep(0.42, 0.7, piece) * 0.45);
+      diffuseColor.rgb *= mC;`)
       .replace('#include <normal_fragment_maps>', 'vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0; mapN.xy *= normalScale; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.62 + 0.38 * texture2D(normalMap, vNormalMapUv).b;');
   });
 }
-// a low mound of mulch per run, its front cut clean against the lawn; darker where plants stand and in the cut
+// a low mound of mulch per run, its front sloping into the lawn; darker where plants stand and in the cut
 function bedMeshes(beds, mat, scene, lite) {
   const tiles = new Map(), ROWS = lite ? [[0, 0.08], [0.55, 0.115], [1, 0.05]] : [[0, 0.08], [0.22, 0.1], [0.5, 0.115], [0.74, 0.105], [0.9, 0.078], [1, 0.048]], out = [];
   for (const r of beds) {
@@ -117,7 +121,7 @@ function bedMeshes(beds, mat, scene, lite) {
       for (let b = 0; b < R; b++) {
         const skirt = b - ROWS.length, d = skirt < 0 ? 0.02 + (D - 0.02) * ROWS[b][0] : D + 0.012 + skirt * 0.03, x = r.a[0] + r.u[0] * s + r.n[0] * d, y = r.a[1] + r.u[1] * s + r.n[1] * d, wob = hash1((x * 40) | 0) * 0.012;
         t.o.push(skirt < 0 ? 0 : 0.05 + skirt * 0.13); t.p.push(x, TER.h(x, y) + (skirt < 0 ? 0.048 + (ROWS[b][1] - 0.048) * end + wob * (ROWS[b][0] < 1 ? 1 : 0) : skirt === 0 ? 0.03 : -0.12), -y);
-        let ao = skirt >= 0 ? 0.13 : ROWS[b][0] >= 1 ? 0.5 : 0.62 + 0.38 * Math.min(1, d / 0.6); if (skirt < 0) for (const q of r.near || []) { const e = Math.hypot(q[0] - x, q[1] - y) / q[2]; if (e < 1.35) ao *= 0.42 + 0.58 * Math.max(0, (e - 0.35)); } t.c.push(ao * 1.2, ao * 1.2, ao * 1.2);
+        let ao = skirt >= 0 ? 0.4 : ROWS[b][0] >= 1 ? 0.74 : 0.62 + 0.38 * Math.min(1, d / 0.6); if (skirt < 0) for (const q of r.near || []) { const e = Math.hypot(q[0] - x, q[1] - y) / q[2]; if (e < 1.35) ao *= 0.42 + 0.58 * Math.max(0, (e - 0.35)); } t.c.push(ao * 1.2, ao * 1.2, ao * 1.2);
       } }
     for (let a = 0; a < n; a++) for (let b = 0; b + 1 < R; b++) { const i = v0 + a * R + b, j = i + R; t.i.push(i, i + 1, j, i + 1, j + 1, j); }
   }
@@ -153,37 +157,42 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 }
 
 // ---------------- runtime ----------------
-const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [12, 32, 90], mum: [9, 26, 120], pansy: [9, 24, 60], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
+const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [12, 32, 90], mum: [9, 26, 120], pansy: [9, 24, 60], aster: [9, 26, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [8, 30], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
-const UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
+const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
 const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#ffffff', '#f4c8d0', '#ffdcc0', '#e0b0b8'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
-const MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22'].map((h) => h && new THREE.Color(h)), HOLLY = new THREE.Color('#d6f0b8');
+// 1-3 and 8: mums, gold, white, bronze and maroon; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
+const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55)].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
 
 export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
-  const [atlas, mul, quad] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), stage && !new URLSearchParams(location.search).has('quad') ? [] : fetch(DIR + 'quad.json').then((r) => r.json())]); U.sun.value.copy(ctx.sunDir);
-  const plan = planBeds(data), site = stage ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
+  const inQuad = !stage || new URLSearchParams(location.search).has('quad'), [atlas, mul, quad, halls] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), ...['quad.json', 'halls.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : []))]); U.sun.value.copy(ctx.sunDir);
+  const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
+  const plan = planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), site = stage ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
   if (!stage) { const old = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m)) return; const key = m.userData.key || ''; if ((o.isInstancedMesh && (/\|leafS/.test(key) || /shrub/.test(key))) || (o.isMesh && !o.isInstancedMesh && m.color && m.color.getHex() === 0x6b5140)) old.push(o); }); for (const o of old) { o.removeFromParent(); } data.beds = plan.beds.map((b) => b.o); }
 
+  // grass at the lip of a bed: leans over it, n = way out to the lawn
+  const tuft = (x, y, n, list = items.tuft || (items.tuft = [])) => { const k = 0.8 + rng() * 0.75, g = 0.85 + 0.3 * rng(), a = Math.atan2(-n[0], n[1]) + (rng() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a); list.push({ x, h: TER.h(x, y) + 0.004, y, m9: [c, 0, -s, 0, 1, 0, s, 0, c], sc: [1.1, k, 1], col: [g, g, g] }); };
   const add = (type, x, h, y, m9, sc, col) => { (items[type] || (items[type] = [])).push({ x, h, y, m9, sc, col }); };
   const yaw = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };         // columns of a turn about y
-  const NEAR = { yew: 0.7, round: 0.6, dome: 0.6, viburnum: 0.6, lavender: 0.25, hedge: 0.75, low: 0.5, tip: 0.42, lowTip: 0.3, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, cover: 0.42, pansy: 0.25 }, byBed = new Map();
+  const NEAR = { yew: 0.7, round: 0.6, dome: 0.6, viburnum: 0.6, lavender: 0.25, hedge: 0.75, low: 0.5, tip: 0.42, lowTip: 0.3, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, cover: 0.42, pansy: 0.25, aster: 0.28, sedum: 0.25, kale: 0.2, coral: 0.22 }, byBed = new Map();
   { const grid = new Map(); for (const b of plan.beds) { b.near = []; for (let s = 0; s <= b.len; s += 2) { const x = b.a[0] + b.u[0] * s + b.n[0], y = b.a[1] + b.u[1] * s + b.n[1], k = Math.floor(x / 3) + ',' + Math.floor(y / 3); (grid.get(k) || grid.set(k, new Set()).get(k)).add(b); } }
     for (const [t, x, y, turn, k, long, tint, r] of plan.plants) {
-      const pal = TINTS[t]; if (tint > 0 && tint < 4) cc.copy(MUMC[tint]); else if (tint === 5) cc.copy(HOLLY); else if (pal) cc.set(pal[(r * pal.length) | 0]); else cc.set('#ffffff'); const v = 0.9 + 0.2 * ((r * 53) % 1); cc.multiplyScalar(v);
+      const pal = TINTS[t]; if (tint > 0) cc.copy(MUMC[tint]); else if (pal) cc.set(pal[(r * pal.length) | 0]); else cc.set('#ffffff'); const v = 0.9 + 0.2 * ((r * 53) % 1); cc.multiplyScalar(v);
       add(t, x, TER.h(x, y) + 0.07, y, yaw(turn), [k * long, k * (UNEVEN.has(t) ? 0.8 + 0.34 * ((r * 97) % 1) : 0.94 + 0.1 * ((r * 97) % 1)), k], [cc.r, cc.g, cc.b]);
       const seen = new Set(); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of grid.get(Math.floor(x / 3 + i) + ',' + Math.floor(y / 3 + j)) || []) if (!seen.has(b)) { seen.add(b); b.near.push([x, y, NEAR[t] * k]); }
     }
     // the God Quad: its beds are part of the baked ground
     // the walks moved the beds beside the middle walk a little, and laid concrete where some shrubs stood
-    { const at = ctx.world?.maps, keep = quad.filter((p) => { const d = bedShift(p[1], p[2]); p[1] += d; if (p[1] > 13 && p[1] < 29 && p[2] > -57.5 && p[2] < -53.9) return false; return !at || at.at(p[1], p[2])[0] > (d ? -0.12 : p[0] === 'ball' ? -9 : -0.3); }); quad.length = 0; quad.push(...keep); }
+    { const at = maps, keep = quad.filter((p) => { const d = p.moved; if (p[1] > 13 && p[1] < 29 && p[2] > -57.5 && p[2] < -53.9) return false; return !at || at.at(p[1], p[2])[0] > (LOW.has(p[0]) ? 0.18 : d ? -0.12 : p[0] === 'ball' ? -9 : -0.3); }); quad.length = 0; quad.push(...keep); }
     for (const [t, x, y, turn, k, tall, tint] of quad) { const r = hash1((x * 100 | 0) * 31 + (y * 100 | 0)), pal = TINTS[t]; if (tint) cc.copy(MUMC[tint]); else cc.set(pal ? pal[(r * pal.length) | 0] : '#ffffff'); cc.multiplyScalar(0.9 + 0.2 * ((r * 53) % 1)); add(t, x, TER.h(x, y) + 0.02, y, yaw(turn), [k, tall, k], [cc.r, cc.g, cc.b]); }
     // the library's six raised beds (src/libext.js): a low hedge round each, standing in the soil
     if (!stage) { let lib = null; scene.traverse((o) => { if (o.userData.lowHedges) lib = o; }); if (lib) { lib.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Vector3();
       for (const [x0, x1, z0, z1] of lib.userData.lowHedges) { const wide = x1 - x0 > z1 - z0, L = wide ? x1 - x0 : z1 - z0, m = Math.max(1, Math.round(L / 1.42)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; p.set(wide ? x0 + L * t : (x0 + x1) / 2, 0.45, wide ? (z0 + z1) / 2 : z0 + L * t).applyMatrix4(lib.matrixWorld); q.set(wide ? 1 : 0, 0, wide ? 0 : 1).transformDirection(lib.matrixWorld);
         const v = 0.93 + 0.14 * rng(); add('low', p.x, p.y, -p.z, yaw(Math.atan2(-q.z, q.x) + (i % 2) * Math.PI), [L / m / 1.42, 0.98 + 0.04 * rng(), 1], [v, v, v]); } } } }
-    if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.75; s < b.len - 0.6; s += 1) for (let d = 0.56; d < Math.min(b.D(s - 0.5), b.D(s + 0.5)) - 0.45; d += 0.9) { const x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; add('chips', x, TER.h(x, y) + 0.098, y, yaw(Math.atan2(b.u[1], b.u[0]) + ((rng() * 4) | 0) * Math.PI / 2), [1, 1, 1], [1, 1, 1]); } }
+    if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.75; s < b.len - 0.6; s += 1) for (let d = 0.56; d < Math.min(b.D(s - 0.5), b.D(s + 0.5)) - 0.45; d += 0.9) { const x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; add('chips', x, TER.h(x, y) + 0.098, y, yaw(Math.atan2(b.u[1], b.u[0]) + ((rng() * 4) | 0) * Math.PI / 2), [1, 1, 1], [1, 1, 1]); if (rng() < 0.55) add('litter', x, TER.h(x, y) + 0.09, y, yaw(rng() * 6.28), [1, 1, 1], [1, 1, 1]); }
+    if (!lite && quality !== 'low') for (const b of plan.beds) for (let s = 0.2; s < b.len - 0.1; s += 0.24 + 0.14 * rng()) { const d = b.D(s) + 0.02 + 0.07 * rng(), x = b.a[0] + b.u[0] * s + b.n[0] * d, y = b.a[1] + b.u[1] * s + b.n[1] * d; tuft(x, y, b.n); } }
 
   // climbers
   let ivy = 0; { const cells = ctx.world?.windows || [], put = (f, base, seed) => (type, S, Y, k, r, off, a) => { const x = f.a[0] + f.u[0] * S + f.n[0] * off, y = f.a[1] + f.u[1] * S + f.n[1] * off, c = Math.cos(a), s = Math.sin(a), u = [f.u[0], 0, -f.u[1]], n = [f.n[0], 0, -f.n[1]]; const ripe = fbm(S * 0.45 + seed, Y * 0.45 + 3) + Y * 0.02; cc.set(TINTS.creeper[(r * 311 | 0) % 4]).multiplyScalar((0.72 + 0.45 * fbm(S * 0.8 + seed, Y * 0.8)) * (0.85 + 0.3 * ((r * 17) % 1))); cc.r *= 0.66 + 0.6 * ripe; cc.g *= 1.25 - 0.5 * ripe; // turning in patches, the top first
@@ -201,7 +210,7 @@ export async function build(ctx) {
 
   // ---------------- draw lists ----------------
   const CELLS = 24, near2 = lite ? 0.55 : quality === 'ultra' ? 1 : quality === 'high' ? 0.85 : 0.6, types = [], group = new THREE.Group(); group.name = 'planting'; scene.add(group);
-  for (const [name, list] of Object.entries(items)) {
+  const addType = (name, list) => {
     const far = FAR[name].map((v) => v * near2), grid = new Map(), n = list.length, M = new Float32Array(n * 16), C = new Float32Array(n * 3);
     list.forEach((q, i) => { const [a, b, c] = q.sc, m = q.m9; M.set([m[0] * a, m[1] * a, m[2] * a, 0, m[3] * b, m[4] * b, m[5] * b, 0, m[6] * c, m[7] * c, m[8] * c, 0, q.x, q.h, -q.y, 1], i * 16); C.set(q.col, i * 3); const k = Math.floor(q.x / CELLS) * 4096 + Math.floor(-q.y / CELLS); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); });
     const cells = [...grid.entries()].map(([k, l]) => { let x = 0, z = 0; for (const i of l) { x += M[i * 16 + 12]; z += M[i * 16 + 14]; } x /= l.length; z /= l.length; let r = 0; for (const i of l) r = Math.max(r, Math.hypot(M[i * 16 + 12] - x, M[i * 16 + 14] - z)); return { x, z, r: r + 1.5, l: Int32Array.from(l) }; });
@@ -209,13 +218,15 @@ export async function build(ctx) {
     const lods = far.map((b, l) => {
       const a = l ? far[l - 1] : 0; if (b <= a) return null; const g = l > 2 ? picture.card : MAKERS[name](lite && l === 0 ? 1 : l); if (!g) return null;
       const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(n, [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
-      im.name = `planting-${name}-${l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l === 0 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
+      im.name = `planting-${name}-${l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l === 0 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
       return { im, a: Math.max(0, a - (a ? fade(a) : 0) - 1.6), b: b + 1.6, cap, n: 0, tris: g.userData.tris };
     });
     types.push({ name, M, C, cells, lods, far: Math.max(...far), n });
-  }
+  };
+  for (const [name, list] of Object.entries(items)) addType(name, list);
   const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy())), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
+  if (maps?.bed) for (const b of plan.beds) maps.bed(b.o);                    // no lawn growing through the bark
   // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along
   const WIDE = { round: 0.55, dome: 0.52, viburnum: 0.5, cone: 0.42 }; if (!stage) for (const [t, x, y, , k] of quad) if (WIDE[t]) { const r = WIDE[t] * k; if (data.roads.some((w) => w.p.some((q, i) => i && Math.hypot(q[0] - x, q[1] - y) < 150 && onSeg(x, y, w.p[i - 1], q) < w.w / 2 + r + 0.1))) continue; ctx.colliders.push({ o: Array.from({ length: 6 }, (_, i) => [x + r * Math.cos(i * 1.0472), y + r * Math.sin(i * 1.0472)]) }); }
 
@@ -235,8 +246,14 @@ export async function build(ctx) {
   }
   const stats = { beds: plan.beds.length, metres: Math.round(plan.beds.reduce((s, b) => s + b.len, 0)), plants: plan.plants.length, ivy, types: Object.fromEntries(types.map((t) => [t.name, t.n])), drawn: () => types.flatMap((t) => t.lods.map((L, l) => L && L.n ? [t.name + l, L.n, Math.round(L.n * L.tris)] : null).filter(Boolean)) };
   ctx.planting = stats;
-  const RAD = { dome: 0.62, round: 0.65, viburnum: 0.7, ball: 0.42, mum: 0.3, lavender: 0.3, hosta: 0.4 }, stands = quad.filter((p) => RAD[p[0]]).map((p) => [p[1], p[2], RAD[p[0]] * p[4]]); let wait = 0, job = null;
-  const beds = () => { if (job) { const r = job.next(); if (r.done) { job = null; stats.quadbeds = r.value; } return; } const g = lite ? null : bedsOf(scene.getObjectByName('godquad')); if (!g) return; if (!settled(g) || ++wait < 4) return; g.userData.mounded = true; wait = 0; job = moundBeds(g, mulch, stands, ctx.world?.maps); };
+  const RAD = { dome: 0.62, round: 0.65, viburnum: 0.7, ball: 0.42, mum: 0.3, lavender: 0.3, hosta: 0.4 }, stands = quad.filter((p) => RAD[p[0]]).map((p) => [p[1], p[2], RAD[p[0]] * p[4]]); let wait = 0, job = null, then = 0;
+  // the mound takes a few ms a frame; where frames are long anyway (behind a loading screen, a still on a slow machine) it takes a share of the frame instead
+  const beds = () => {
+    const now = performance.now(), gap = then ? now - then : 0, until = now + Math.max(4, Math.min(gap * 0.5, 4000)); then = now;
+    if (!job) { const g = lite ? null : bedsOf(scene.getObjectByName('godquad')); if (!g || !settled(g) || (++wait < 4 && gap < 250)) return; g.userData.mounded = true; wait = 0; job = moundBeds(g, mulch, stands, maps); }
+    while (job && performance.now() < until) { const r = job.next(); if (!r.done) continue; job = null; const v = r.value; if (!v) break; stats.quadbeds = { tris: v.tris, ms: v.ms };
+      if (quality !== 'low' && !stats.lip) { const T = [], L = []; for (const [x, y, nx, ny] of v.lip) tuft(x, y, [nx, ny], T); for (const [x, y, h] of v.litter) { const q = rng() * 6.28, c = Math.cos(q), s = Math.sin(q); L.push({ x, h, y, m9: [c, 0, -s, 0, 1, 0, s, 0, c], sc: [1, 1, 1], col: [1, 1, 1] }); } stats.lip = T.length; if (T.length) addType('tuft', T); if (L.length) addType('litter', L); last.set(1e9, 0, 0); } }
+  };
   return { stats, update(dt, cam) { beds();
     U.eye.value.copy(cam); camera.getWorldDirection(look); const high = cam.y - TER.h(cam.x, -cam.z) > 260; group.visible = !high; if (high) return;
     if (last.distanceToSquared(cam) > 1.2 || lastLook.distanceToSquared(look) > 0.012) { last.copy(cam); lastLook.copy(look); fill(cam); }
