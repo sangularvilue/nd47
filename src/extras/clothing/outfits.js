@@ -54,7 +54,7 @@ export function makeWardrobe(seed = 47) {
     do { const m = Object.entries(MIX[kind]); r = R[wpick(m)](); r.c = [any(r[0]), any(r[1])]; key = avatar + r.c + r[2] + r[3]; } while (seen.has(key) && k++ < 6); seen.add(key);
     const [, , fab, pat, bulk, acc0, cut] = r, cold = rnd(), jeans = rnd() < 0.66, seated = act === 'sit'; let acc = acc0;
     if (cold < 0.15) acc |= ACC.scarf; if (cold < 0.15 && pat !== PAT.quilt) acc &= ~ACC.hood;
-    if (!seated && act !== 'cheer') { const b = rnd(); if (b < (child ? 0.12 : 0.075)) acc |= ACC.backpack; else if (!child && b < (female ? 0.24 : 0.12)) acc |= ACC.clear; } if (acc & ACC.backpack) acc &= ~ACC.hood; if (rnd() < 0.55) acc |= ACC.pom;
+    if (!seated && act !== 'cheer') { const b = rnd(); if (b < (child ? 0.12 : 0.075)) acc |= ACC.backpack; /* the clear stadium bag stays off: its box went through the arms and its strap showed in pieces */ } if (acc & ACC.backpack) acc &= ~ACC.hood; if (rnd() < 0.55) acc |= ACC.pom;
     put(row, 0, r.c[0], 255); put(row, 1, r.c[1], fab * 16, 0.03); put(row, 2, wpick(jeans ? DENIM : CHINO), rnd() < 0.2 ? 0 : (jeans ? FAB.denim : rnd() < 0.12 ? FAB.cord : FAB.twill) * 16);
     const h = fan(); put(row, 3, any(h), rnd() * 255); put(row, 4, any(wpick([[WHITE, 5], [GREY, 4], [NAVY, 3], [BLACK, 2], [GOLD, 1]])), cut | (rnd() < 0.86 ? CUT.undersleeve : 0) | bulk << 3); put(row, 5, any(SHOES), (rnd() * 99 | 0) + 1);
     const q = fan(); put(row, 6, any(q), pat * 16 + 8, 0.03); put(row, 7, any(BAGS), acc); return row;

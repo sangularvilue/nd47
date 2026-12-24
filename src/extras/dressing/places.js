@@ -73,8 +73,8 @@ export const PLACES = [
   { id: 'helmet at the bike rail', on: 'bike', x: 81.96, y: 29.1, a: 1.67, build(b) { b.add(M.helmet('#7c2430'), -0.25, 0, 1.6, { y: 0.935, rz: 0.03 }); } },
   { id: 'flowers for the Grotto', on: 'benchTimber', x: -113.47, y: 1.66, a: -0.72, few: 1, build(b) { b.add(M.bouquet(), -0.18, 0.06, 0, { y: 0.52, rz: 1.42, rx: 0.1 }); b.add(M.cloth('scarf', 'wool', '#ffffff', { pat: PAT.tartan, r: 0.95 }), 0.55, 0.0, 0.4, { y: 0.474, s: 0.62 }); } },
   // ---- where the wind has left the leaves
-  { id: 'leaves along the west hedge', x: 20.1, y: -70, a: 1.612, few: 1, build(b) { drifts(b, [[-11, 0, -4.5, 0, 0.5, 420, 21, 0.06], [-3.2, 0, 3.0, 0, 0.55, 480, 22, 0.065], [4.4, 0, 10.5, 0, 0.45, 340, 23, 0.05]]); } },
-  { id: 'leaves along the lower hedge', x: 21.33, y: -100, a: 1.612, build(b) { drifts(b, [[-7, 0, -0.5, 0, 0.5, 380, 24, 0.055], [1, 0, 7, 0, 0.45, 300, 25, 0.05]]); } },
+  { id: 'leaves along the west hedge', x: 19.62, y: -70, a: 1.612, few: 1, build(b) { drifts(b, [[-11, 0, -4.5, 0, 0.5, 420, 21, 0.06], [-3.2, 0, 3.0, 0, 0.55, 480, 22, 0.065], [4.4, 0, 10.5, 0, 0.45, 340, 23, 0.05]]); } },
+  { id: 'leaves along the lower hedge', x: 20.77, y: -100, a: 1.612, build(b) { drifts(b, [[-7, 0, -0.5, 0, 0.5, 380, 24, 0.055], [1, 0, 7, 0, 0.45, 300, 25, 0.05]]); } },
   { id: 'leaves against the steps', x: 23.86, y: -42.1, a: 1.5708, few: 1, build(b) { drifts(b, [[-1.2, 0, 1.0, 0, 0.6, 260, 26, 0.07]]); } },
 ];
 

@@ -15,10 +15,13 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   let seed = 99; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, W = kit.wardrobe, staff = plainRow(W, ROWS - 1); W.tex.needsUpdate = true;
 
   // ---- casting
-  const taken = new Map();
+  // nobody meets a double: the same face, or one of a look-alike pair, at least 20 m apart where people start and never within a party
+  const ALIKE = { Male_Adult_14: 'Male_Adult_13', Wood_Male_01: 'Male_Adult_17', Security_Male_01: 'Male_Adult_03' }, BALD = /Male_Adult_1[34]$/, faceOf = (n) => ALIKE[n] || n, cells = new Map(), cell = (x, y) => Math.floor(x / 20) + ',' + Math.floor(y / 20), party = new Map();
+  const double = (P, n) => { const f = faceOf(n), L = P.w?.lead || P; if (party.get(L)?.has(f)) return true; for (let i = -20; i <= 20; i += 20) for (let j = -20; j <= 20; j += 20) for (const [x, y, g] of cells.get(cell(P.x + i, P.y + j)) || []) if (g === f && Math.hypot(x - P.x, y - P.y) < 20) return true; return false; };
+  const remember = (P, n) => { const f = faceOf(n), L = P.w?.lead || P, c = cell(P.x, P.y); if (!party.has(L)) party.set(L, new Set()); party.get(L).add(f); if (!cells.has(c)) cells.set(c, []); cells.get(c).push([P.x, P.y, f]); };
   for (const P of people) {
     const pool = P.role === 'child' && kids.length ? kids : P.role === 'guard' && guards.length ? guards : P.sex ? adults.filter((n) => kit.avatars[n].sex === P.sex) : adults;
-    let n = pool[(rnd() * pool.length) | 0]; for (let k = 0; k < 6; k++) { const key = n + Math.round(P.x / 14) + ',' + Math.round(P.y / 14); if (!taken.has(key)) { taken.set(key, 1); break; } n = pool[(rnd() * pool.length) | 0]; } // no twins standing together
+    let n = pool[(rnd() * pool.length) | 0]; for (let k = 0; k < 12 && (double(P, n) || (BALD.test(n) && rnd() < 0.5)); k++) n = pool[(rnd() * pool.length) | 0]; remember(P, n);
     const A = kit.avatars[n]; P.av = A; P.role ||= '';
     let list = (ACTS[P.act] || ACTS.idle).filter((c) => A.anim.clips[c]); if (!list.length) list = ACTS.idle.filter((c) => A.anim.clips[c]);
     const C = A.anim.clips[list[(rnd() * list.length) | 0]]; P.s ||= (A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1); P.wide = 0.95 + rnd() ** 2 * 0.17;
@@ -27,7 +30,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
       const L = P.w.lead, beat = L.rate / L.frames, own = (c) => c.fps * P.speed / (c.speed * P.s) / c.frames; let b = null; for (const n of list) { const c = A.anim.clips[n], e = c.speed ? Math.abs(Math.log(own(c) / beat)) : 9; if (!b || e < b[1]) b = [c, e]; }
       if (b[1] < 0.1) { P.clip = b[0]; P.row = b[0].row; P.frames = b[0].frames; P.rate = beat * P.frames; P.phase = (L.phase / L.frames + (rnd() - 0.5) * 0.05 + 1) % 1 * P.frames; }
     }
-    const guard = P.role === 'guard', r = rnd(), nohat = /_18|Delivery|Wood/.test(n) || guard;
+    const guard = P.role === 'guard', r = rnd() * (BALD.test(n) ? 0.6 : 1), nohat = /_1[78]$|_04$|Delivery|Wood/.test(n) || guard;
     P.hat = nohat ? 0 : r < (A.sex === 'f' ? 0.14 : 0.36) ? 1 : r < (A.sex === 'f' ? 0.26 : 0.46) ? 2 : 0; P.prop = P.act === 'phone' ? 3 : P.act === 'drink' ? 4 : 0;
     P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.lod = -1; P.old = -1; P.fade = 1;
   }

@@ -24,9 +24,10 @@ import * as corby from './extras/corby.js';
 import * as streetscape from './extras/streetscape.js';
 import * as planting from './extras/planting.js';
 import * as atmosphere from './extras/atmosphere.js';
+import * as people2 from './extras/people2.js';
 import * as dressing from './extras/dressing.js';
 
-export const MODULES = { walls, turf, walks, roofs, doors, faces, clothing, stadium, basilica, basilicaFront, statues, corby, streetscape, planting, atmosphere, dressing, crossroads };
+export const MODULES = { walls, turf, walks, roofs, doors, faces, clothing, stadium, basilica, basilicaFront, statues, corby, streetscape, planting, atmosphere, dressing, crossroads, people2 };
 
 export async function buildExtras(ctx, only = null, onName = () => {}) {
   Object.assign(ctx, { THREE, colliders: [], walls: new Map(), rooms: [], areas: [] });
