@@ -53,7 +53,7 @@ export function makeWardrobe(seed = 47) {
     const row = n++ % (ROWS - 1), kind = KIND[avatar] || 'sweat', female = /^Female/.test(avatar); let r, key, k = 0;
     do { const m = Object.entries(MIX[kind]); r = R[wpick(m)](); r.c = [any(r[0]), any(r[1])]; key = avatar + r.c + r[2] + r[3]; } while (seen.has(key) && k++ < 6); seen.add(key);
     const [, , fab, pat, bulk, acc0, cut] = r, cold = rnd(), jeans = rnd() < 0.66, seated = act === 'sit'; let acc = acc0;
-    if (cold < 0.15) acc |= ACC.scarf; if (cold < 0.15 && pat !== PAT.quilt) acc &= ~ACC.hood;
+    if (cold < 0.15 && !female) acc |= ACC.scarf; /* on the women's bodies its ends stand off as flat slabs */ if (cold < 0.15 && pat !== PAT.quilt) acc &= ~ACC.hood;
     if (!seated && act !== 'cheer') { const b = rnd(); if (b < (child ? 0.12 : 0.075)) acc |= ACC.backpack; /* the clear stadium bag stays off: its box went through the arms and its strap showed in pieces */ } if (acc & ACC.backpack) acc &= ~ACC.hood; if (rnd() < 0.55) acc |= ACC.pom;
     put(row, 0, r.c[0], 255); put(row, 1, r.c[1], fab * 16, 0.03); put(row, 2, wpick(jeans ? DENIM : CHINO), rnd() < 0.2 ? 0 : (jeans ? FAB.denim : rnd() < 0.12 ? FAB.cord : FAB.twill) * 16);
     { const D = (t) => { const i = (row * COLS + t) * 4; return 0.21 * (data[i] / 255) ** 2 + 0.72 * (data[i + 1] / 255) ** 2 + 0.07 * (data[i + 2] / 255) ** 2; }; if (D(0) < 0.05 && D(2) < 0.05) put(row, 2, jeans ? '#5f7488' : '#8d7853', data[(row * COLS + 2) * 4 + 3] || (jeans ? FAB.denim : FAB.twill) * 16); } // black on black reads as a hole
