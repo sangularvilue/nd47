@@ -11,21 +11,19 @@ import { fieldMaterial, YD } from './stadium/field.js';
 import { buildHall, paintedBlock, HALL, EYE } from './stadium/hall.js';
 import { outline, buildWall, NORTH, Skin, tube as wallTube } from './stadium/wall.js';
 import { buildPlaza } from './stadium/plaza.js';
+import { buildPremium, inLoge, wideGlass } from './stadium/premium.js';
 import { makeCrowd } from './stadium/crowd.js';
 
 const up = [0, 1, 0], TAU = Math.PI * 2;
 
-function screenTex() { // plain picture for the videoboard: the field from the south stands, a score line, no marks of any kind
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 580; const g = c.getContext('2d'); let s = 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  let q = g.createLinearGradient(0, 0, 0, 170); q.addColorStop(0, '#5d86b5'); q.addColorStop(1, '#e9c79a'); g.fillStyle = q; g.fillRect(0, 0, 1024, 170);
-  g.fillStyle = '#6d604f'; g.fillRect(0, 118, 1024, 150); for (let i = 0; i < 9000; i++) { const y = 122 + rnd() * 140; g.fillStyle = ['#16264a', '#1d3f2b', '#c8a24a', '#d8d5cc', '#33353a', '#b98c6b'][(rnd() * 6) | 0]; g.fillRect(rnd() * 1024, y, 2 + (y - 120) / 60, 3 + (y - 120) / 50); }
-  q = g.createLinearGradient(0, 262, 0, 500); q.addColorStop(0, '#55803a'); q.addColorStop(1, '#3c6a2a'); g.fillStyle = q; g.fillRect(0, 262, 1024, 240);
-  g.strokeStyle = 'rgba(240,240,232,.85)'; for (let i = -9; i <= 9; i++) { g.lineWidth = 3.5; g.beginPath(); g.moveTo(512 + i * 62, 264); g.lineTo(512 + i * 150, 502); g.stroke(); } g.lineWidth = 5; g.beginPath(); g.moveTo(0, 268); g.lineTo(1024, 268); g.stroke();
-  const man = (x, y, h, a, b) => { g.fillStyle = 'rgba(20,30,10,.4)'; g.beginPath(); g.ellipse(x + h * 0.3, y, h * 0.4, h * 0.09, 0, 0, 7); g.fill(); g.fillStyle = b; g.fillRect(x - h * 0.13, y - h * 0.48, h * 0.11, h * 0.48); g.fillRect(x + h * 0.03, y - h * 0.48, h * 0.11, h * 0.48); g.fillStyle = a; g.fillRect(x - h * 0.2, y - h * 0.86, h * 0.4, h * 0.42); g.fillStyle = b; g.beginPath(); g.arc(x, y - h * 0.94, h * 0.12, 0, 7); g.fill(); };
-  for (let i = 0; i < 11; i++) { man(150 + i * 72 + rnd() * 26, 330 + rnd() * 40, 54, '#e8e6df', '#8c8f94'); man(140 + i * 74 + rnd() * 26, 385 + rnd() * 70, 74, '#13213f', '#b99a4b'); }
+function screenTex() { // picture for the videoboard: the east sideline, a score line, no marks of any kind
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 580; const g = c.getContext('2d');
+  g.fillStyle = '#27401f'; g.fillRect(0, 0, 1024, 500);
   g.fillStyle = '#0c1526'; g.fillRect(0, 500, 1024, 80); g.fillStyle = '#b99a4b'; g.fillRect(0, 498, 1024, 4); g.fillStyle = '#f3f1ea'; g.font = 'bold 46px "Liberation Sans", Arial, sans-serif'; g.textBaseline = 'middle';
   for (const [t, x] of [['HOME', 40], ['24', 200], ['GUEST', 320], ['17', 500], ['3RD', 640], ['8:42', 750], ['2 & 7', 890]]) g.fillText(t, x, 542);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const ready = new THREE.TextureLoader().loadAsync(new URL('../../assets/stadium/screen.webp', import.meta.url).href).then((o) => { g.drawImage(o.image, 0, 0, 1024, 498); t.needsUpdate = true; }).catch(() => {}); // a view of the sideline rendered with this very model
+  return { t, ready };
 }
 function clockTex(text, w = 512, h = 104) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#05070b'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffb43c'; g.font = `bold ${h * 0.7}px "Liberation Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h * 0.54); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
@@ -43,7 +41,7 @@ export async function build(ctx) {
   const inTun = (x, y, pad = 0) => y > -446 && y < y1 && Math.abs(x - axis(y)) < TUN.half + pad;
   if (TT?.d) {
     // field level inside the wall, an easy slope under the lowest rows (steeper ground would hold back whoever climbs the aisle above it), then the concourse
-    const sunk = (x, y) => { const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), t = Math.atan2(dy, dx); if (inTun(x, y, 2.2)) return ramp(y) - 0.03; if (r > O.outer(t) - 0.15) return null; const w = B.wall(t) + 0.6, a = w + 1.2, c = Math.max(a + 7, B.r(t, 3.4)), k = (q) => Math.min(1, Math.max(0, q)); return FIELD - 0.03 + 1.33 * k((r - w) / 1.2) + (HALL - FIELD - 1.32) * k((r - a) / (c - a)); };
+    const sunk = (x, y) => { const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), t = Math.atan2(dy, dx); if (inTun(x, y, 2.2)) return ramp(y) - 0.03; if (r > O.outer(t) - 0.15) return null; const w = B.wall(t) + 1.7, a = w + 1.2, c = Math.max(a + 7, B.r(t, 3.4)), k = (q) => Math.min(1, Math.max(0, q)); return FIELD - 0.03 + 1.12 * k((r - w) / 1.2) + (HALL - FIELD - 1.11) * k((r - a) / (c - a)); };
     for (let j = 0; j < TT.H; j++) { const y = TT.y0 + (j + 0.5) * TT.cs; if (y < -646 || y > -376) continue; for (let i = 0; i < TT.W; i++) { const x = TT.x0 + (i + 0.5) * TT.cs; if (x < 330 || x > 545) continue; const h = sunk(x, y); if (h != null) TT.d[j * TT.W + i] = h; else if (Math.hypot(x - cx, y - cy) < O.outer(Math.atan2(y - cy, x - cx)) + 1.5) TT.d[j * TT.W + i] = Math.min(TT.d[j * TT.W + i], HALL - 0.05); } }
     // the drawn terrain comes in tiles whose levels of detail share one vertex buffer: keep it below every floor in here
     const done = new Set(), grid = (v, o) => Math.abs((v - o) / TT.cs - 0.5 - Math.round((v - o) / TT.cs - 0.5)) < 0.01; scene.traverse((o) => { const p = o.isMesh && !o.matrixAutoUpdate && o.parent?.userData.update && o.geometry.attributes.position; if (!p || done.has(p) || !grid(p.getX(0), TT.x0) || !grid(-p.getZ(0), TT.y0)) return; done.add(p); let hit = false; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = -p.getZ(i); if (x < 330 || x > 545 || y < -646 || y > -376) continue; const h = sunk(x, y); if (h != null) { const R = Math.hypot(x - cx, y - cy), deep = O.outer(Math.atan2(y - cy, x - cx)) - R; p.setY(i, h > HALL - 0.1 ? (deep < 3 ? Math.min(p.getY(i), HALL - 0.06) : HALL - 0.4) : -4); hit = true; } } if (hit) p.needsUpdate = true; });
@@ -51,7 +49,7 @@ export async function build(ctx) {
 
   // ---- materials
   const mk = (id, rep, t, extra = {}) => { const s = T.scan?.[id], m = new THREE.MeshStandardMaterial({ roughness: 0.92, vertexColors: true, side: THREE.DoubleSide, ...extra }); if (s) { Object.assign(m, T.scan.set(id, rep)); m.color.setRGB(t[0] / s.avg.r, t[1] / s.avg.g, t[2] / s.avg.b); } else m.color.setRGB(...t); return M(m); };
-  const concM = mk('concrete_pavement', 1, [0.36, 0.34, 0.30]), brickM = mk('yellow_brick', 1.35, [0.40, 0.31, 0.19]);
+  const concM = mk('concrete_pavement', 1, [0.29, 0.272, 0.24]), brickM = mk('yellow_brick', 1.35, [0.40, 0.31, 0.19]);
   const benchM = M(new THREE.MeshStandardMaterial({ color: 0x9a9b98, roughness: 0.48, metalness: 0.25, vertexColors: true })), steel = M(new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.45, metalness: 0.6, vertexColors: true }));
   const stoneM = M(limestone(new THREE.MeshStandardMaterial({ color: 0xcbbd9f, roughness: 0.85, vertexColors: true, side: THREE.DoubleSide })));
   const glow = (c, k) => M(new THREE.MeshStandardMaterial({ color: 0, emissive: c, emissiveIntensity: k, roughness: 0.4 }));
@@ -60,6 +58,7 @@ export async function build(ctx) {
   // ---- stands
   const st = buildStands(B, { seg: lite ? 120 : 240, rails: !lite && quality !== 'low', open: O.gaps }), addM = (m3, m, cast) => { const o = m3.mesh(m, cast); if (o) grp.add(o); return o; };
   st.conc.forEach((q) => addM(q, concM)); st.bench.forEach((q) => addM(q, benchM, false)); addM(st.metal, steel, false); addM(st.dark, darkM, false);
+  addM(st.pads, M(new THREE.MeshStandardMaterial({ color: 0x0b1730, roughness: 0.55, vertexColors: true, side: THREE.DoubleSide }))); addM(st.covers, M(new THREE.MeshStandardMaterial({ color: 0xd9a406, roughness: 0.62, vertexColors: true, side: THREE.DoubleSide })), false);
 
   // ---- field
   const turfA = data.areas.find((a) => a.sp === 'american_football' && a.n && /Notre Dame/.test(a.n)) || { o: [[462.7, -454.1], [413.9, -454.6], [414.9, -563.9], [463.7, -563.4]] };
@@ -119,24 +118,19 @@ export async function build(ctx) {
   // a few empty places beside the aisles near the north gate: E sits down
   const taken = new Set(); if (ctx.engine) for (const a of B.lowA) { if (Math.sin(a) < 0.6 || !B.reaches(a, 12)) continue; for (const k of [8, 12, 16]) { const near = st.seats.filter((q) => q[5] === 0 && q[6] === k && Math.abs(wrapA(q[4] - a + Math.PI) - Math.PI) * 80 < 1.7).sort((p, q) => Math.abs(p[4] - a) - Math.abs(q[4] - a)).slice(0, 2); if (near.length < 2) continue; for (const q of near) taken.add(q); const [q] = near, R = B.r(a, B.rows[k].h) + 0.2; ctx.engine.addUse({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, r: 0.9, label: 'Take a seat', act: (player) => ctx.engine.sit(q[0], -q[2], Math.atan2(-Math.cos(q[4]), Math.sin(q[4])), player) }); } }
 
-  // ---- the three wings as they face the bowl: stone frame, curtain wall, terraces, press level (east), ribbon boards. Planes and heights from the lidar
-  const glass = new Mesh3(), warm = new Mesh3(), led = [], glassM = M(new THREE.MeshPhysicalMaterial({ color: 0x2a3b48, roughness: 0.06, metalness: 0.35, envMapIntensity: 1.5, emissive: 0x3a2c1a, emissiveIntensity: 0.35, vertexColors: true }));
-  const wing = (a, c, h0, h1, n, { press = false } = {}) => { // a, c: ends in plan; n: normal towards the field
-    const len = Math.hypot(c[0] - a[0], c[1] - a[1]), t = [(c[0] - a[0]) / len, (c[1] - a[1]) / len], W = (s, d, h) => [a[0] + t[0] * s + n[0] * d, h, -(a[1] + t[1] * s + n[1] * d)], nn = [n[0], 0, -n[1]], fl = Math.max(1, Math.round((h1 - h0) / 4.4)), fh = (h1 - h0) / fl, bays = Math.max(2, Math.round(len / 7.5)), bw = len / bays;
-    const slab = (s0, s1, d, y0, y1, m, k = 1) => { m.quad(W(s0, d, y0), W(s1, d, y0), W(s1, d, y1), W(s0, d, y1), nn, k); m.quad(W(s0, d, y1), W(s1, d, y1), W(s1, 0, y1), W(s0, 0, y1), up, k); m.quad(W(s0, d, y0), W(s1, d, y0), W(s1, 0, y0), W(s0, 0, y0), [0, -1, 0], k * 0.6); for (const [s, q] of [[s0, -1], [s1, 1]]) m.quad(W(s, 0, y0), W(s, d, y0), W(s, d, y1), W(s, 0, y1), [t[0] * q, 0, -t[1] * q], k * 0.85); };
-    for (let f = 0; f < fl; f++) { const y = h0 + f * fh; slab(0, len, 0.42, y + fh - 0.75, y + fh, st.stone); for (let k = 0; k < bays; k++) { const s0 = k * bw + 0.5, s1 = (k + 1) * bw - 0.5, lights = Math.round((s1 - s0) / 1.4), open = press && f >= fl - 2; glass.quad(W(s0, 0.06, y), W(s1, 0.06, y), W(s1, 0.06, y + fh - 0.75), W(s0, 0.06, y + fh - 0.75), nn, 0.75 + 0.4 * (((k * 7 + f * 5) % 5) / 4)); if (open || (k * 5 + f * 3) % 7 === 0) warm.quad(W(s0, 0.075, y), W(s1, 0.075, y), W(s1, 0.075, y + fh - 1.0), W(s0, 0.075, y + fh - 1.0), nn, [0.35, 0.35, 0.85, 0.85].map((v) => { const q = v * (open ? 1 : 0.6); return [q, q, q]; })); for (let i = 0; i <= lights; i++) st.steelW.beam(W(s0 + (s1 - s0) * i / lights, 0.1, y), W(s0 + (s1 - s0) * i / lights, 0.1, y + fh - 0.75), 0.07); st.steelW.beam(W(s0, 0.1, y + 1.05), W(s1, 0.1, y + 1.05), 0.06); } }
-    for (let k = 0; k <= bays; k++) slab(Math.max(0, k * bw - 0.5), Math.min(len, k * bw + 0.5), 0.55, h0, h1, st.stone); slab(-0.3, len + 0.3, 0.9, h1, h1 + 0.7, st.stone);
-  };
-  st.steelW = new Mesh3(); const E = (y) => 529.2 - (y + 457) * 0.0096, Wx = (y) => 347.7 - (y + 459) * 0.006;
-  wing([E(-561), -561], [E(-457.5), -457.5], 22.4, 41.4, [-1, 0], { press: true }); wing([E(-578), -578], [E(-561), -561], 22.4, 25.9, [-1, 0]); wing([E(-457.5), -457.5], [E(-436), -436], 22.4, 25.9, [-1, 0]);
-  wing([Wx(-563), -563], [Wx(-459), -459], 24.1, 41.2, [1, 0]); wing([Wx(-582), -582], [Wx(-563), -563], 22.4, 25.8, [1, 0]); wing([Wx(-459), -459], [Wx(-436), -436], 22.4, 25.8, [1, 0]);
-  wing([411.5, -635.7], [471, -635.7], 21.2, 32.8, [0, 1]);
-  addM(glass, glassM, false); addM(warm, M(patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, vertexColors: true }), 'warmRoom', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.5, .34, .17); diffuseColor.rgb *= .05;'); })), false); addM(st.steelW, steel, false);
-  // videoboard on the south wing (54 x 95.5 ft picture) and the ribbon boards east and west
+  // ---- premium levels over both sides, the videoboard on O'Neill Hall
+  const led = [], PR = buildPremium({ lite, rim: (y, sg) => { const t = Math.atan2(y - cy, sg > 0 ? -88 : 88); return cx + Math.cos(t) * B.rim(t)[0]; } }), flatM = (c, x = {}) => M(new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, vertexColors: true, side: THREE.DoubleSide, ...x }));
+  addM(PR.pale, M(precast(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), { color: [0.54, 0.51, 0.45], grade: -20, panel: [9.3, 40], tops: [41.15, 35.5, 30.2, 25.4], amount: 0.3, key: 'pp1' }))); addM(PR.soffit, flatM(0xb0a998), false); addM(PR.roof, flatM(0xc6c4bc, { roughness: 0.55 })); addM(PR.bench, benchM, false); addM(PR.metal, steel, false);
+  addM(PR.glass, M(wideGlass()), false); addM(PR.teal, flatM(0x5f9c94, { transparent: true, opacity: 0.38, roughness: 0.12, depthWrite: false }), false);
   const plate = (w, h, x, y, hh, ry, m) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, hh, -y); o.rotation.y = ry; grp.add(o); led.push(o); return o; };
   const frame = new Mesh3(); frame.box([440.4, 26.2, 636.6], 39.4, 17.4, 1.7); frame.box([440.4, 26, 635.6], 30.3, 0.35, 0.5, 0, 0.5); addM(frame, M(new THREE.MeshStandardMaterial({ color: 0x23262c, roughness: 0.55, metalness: 0.3, vertexColors: true })));
-  const scr = screenTex(); plate(29.1, 16.5, 440.4, -635.7, 35, Math.PI, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: scr, emissiveIntensity: 1.7, roughness: 0.5 }))); // facing north
-  const rib = clockTex('·  WELCOME  ·  3RD QUARTER  ·  8:42  ·', 2048, 64); for (const [x, ry] of [[E(-509) - 0.62, -Math.PI / 2], [Wx(-509) + 0.62, Math.PI / 2]]) plate(96, 1.1, x, -510, ry < 0 ? 25.9 : 27.6, ry, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: rib, emissiveIntensity: 1.4, roughness: 0.5 })));
+  const { t: scr, ready: scrReady } = screenTex(); if (stage) await scrReady; plate(29.1, 16.5, 440.4, -635.7, 35, Math.PI, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: scr, emissiveIntensity: 1.7, roughness: 0.5 }))); // facing north
+  { const c = document.createElement('canvas'); c.width = 4096; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#06080c'; g.fillRect(0, 0, 4096, 40); g.textBaseline = 'middle'; g.font = 'bold 35px "Liberation Sans", Arial, sans-serif'; // plain score line, twice along the slab
+    for (const o of [0, 2048]) for (const [t, x, col] of [['HOME', 60, '#f2f0e8'], ['24', 210, '#ffb43c'], ['T.O.  \u2022 \u2022 \u2022', 330, '#d8d5cc'], ['3RD', 560, '#ffb43c'], ['8:42', 680, '#ffb43c'], ['2 & 7', 860, '#f2f0e8'], ['BALL ON 34', 1010, '#d8d5cc'], ['GUEST', 1290, '#f2f0e8'], ['17', 1460, '#ffb43c'], ['T.O.  \u2022 \u2022', 1580, '#d8d5cc'], ['WELCOME', 1790, '#ffb43c']]) { g.fillStyle = col; g.fillText(t, o + x, 21); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m3 = new Mesh3(); for (const { a, b, h, n } of PR.led) { const u = n > 0 ? [0, 1] : [1, 0], L = [a[0], a[1], a[2]], R = [b[0], b[1], b[2]]; m3.quad(L, R, [R[0], R[1] + h, R[2]], [L[0], L[1] + h, L[2]], [n, 0, 0], 1, [u[0], 0, u[1], 0, u[1], 1, u[0], 1]); }
+    addM(m3, M(new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.8, roughness: 0.5, side: THREE.DoubleSide })), false); }
+  { const box = new Mesh3(), on = new Mesh3(), off = new Mesh3(), S = lite ? 6 : 10; for (const { p, n, on: lit } of PR.lamps) { const D = [n * 0.86, -0.5, 0], e = [0, 0, 1], f = [0.5 * n, 0.86, 0], at = (r, a, d) => [0, 1, 2].map((i) => p[i] + D[i] * d + (e[i] * Math.cos(a) + f[i] * Math.sin(a)) * r); for (let i = 0; i < S; i++) { const a = i / S * TAU, b = (i + 1) / S * TAU, m = (a + b) / 2, h = [0, 1, 2].map((k) => e[k] * Math.cos(m) + f[k] * Math.sin(m)); box.quad(at(0.12, a, -0.3), at(0.12, b, -0.3), at(0.33, b, 0.16), at(0.33, a, 0.16), h, 1); (lit ? on : off).quad(at(0.001, a, 0.12), at(0.29, a, 0.12), at(0.29, b, 0.12), at(0.001, b, 0.12), D, 1); } }
+    addM(box, flatM(0x2b2e33, { roughness: 0.5, metalness: 0.4 }), false); addM(on, glow(0xf4f6ff, 9), false); addM(off, flatM(0xaab0b4, { roughness: 0.25 }), false); }
   // slim board on the north rim: the lidar shows a 14.5 m wide panel, top at 30.5 m
   { const f = new Mesh3(), w = new Mesh3(), y = -392.4, z = -y; f.box([439.1, 27.4, z + 0.12], 14.6, 3.1, 0.26); w.box([439.1, 27.36, z - 0.13], 14.7, 3.2, 0.24); for (let i = 0; i <= 48; i++) w.box([431.9 + i * 0.3, 27.42, z - 0.268], 0.05, 3.08, 0.04, 0, 0.94); for (const h of [27.36, 30.5]) w.box([439.1, h, z - 0.27], 14.76, 0.07, 0.1); // white sheet with ribs towards the square
     for (const x of [434.6, 443.6]) { w.box([x, TOP - 0.4, z - 0.46], 0.34, 30.1 - TOP, 0.3); for (const h of [27.7, 28.9, 29.9]) w.box([x, h, z - 0.3], 0.42, 0.12, 0.2); w.box([x, 23.8, z - 0.46], 0.6, 0.06, 0.6); } for (const x of [436.5, 441.7]) { w.beam([x, 27.4, z - 0.2], [x, 27.0, z - 0.75], 0.05); w.box([x, 26.9, z - 0.85], 0.4, 0.14, 0.22); }
@@ -180,7 +174,7 @@ export async function build(ctx) {
   scene.add(grp);
 
   // ---- crowd
-  const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q)), ...people, ...[...hall.people, ...OW.people].map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
+  const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q) && !(q[5] === 1 && inLoge(q[0], -q[2]))), ...PR.people.map((q) => { q[4] = wrapA(Math.atan2(-q[2] - cy, q[0] - cx)); q[5] = 2; return q; }), ...people, ...[...hall.people, ...OW.people].map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
 
   ctx.gates = hall.route.gates; // open gates [name, x, y, outward x, y]: people queue there, see src/crowd/campus.js
   // ---- walking: keep the player between the tunnel walls and inside the field wall
