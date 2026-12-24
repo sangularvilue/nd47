@@ -5,12 +5,17 @@ float vN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float pore(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 9.0; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), o = vec2(hN(i + g), hN(i + g + 17.3)); d = min(d, length(g + o - f)); } return d; }`;
 const DIFF = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
 const swap = (s, a, b) => { if (!s.includes(a)) console.warn('face material: not found', a.slice(0, 50)); return s.replace(a, b); };
+// light runs along hair, not across it: a soft band where the strands (lying away from the crown) face half way between sun and eye. GATE 0..1, DENS strand noise
+export const HAIRSHINE = `
+#if NUM_DIR_LIGHTS > 0
+{ vec3 hv = normalize(vViewPosition), hn = normalize(normal), ht = normalize(vHd - hn * dot(hn, vHd) + 1e-5), hl = directionalLights[0].direction, hh_ = normalize(hl + hv); float a_ = dot(ht, hh_), sn = sqrt(max(0.0, 1.0 - a_ * a_)), lit = clamp(dot(reflectedLight.directDiffuse, vec3(1.0)) / max(dot(diffuseColor.rgb * directionalLights[0].color, vec3(1.0)) * RECIPROCAL_PI, 1e-5), 0.0, 1.0), sp = (0.036 * pow(sn, 110.0) + 0.010 * pow(sn, 18.0)) * DENS * lit * GATE; vec3 tint = diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), 1e-3); reflectedLight.directSpecular += directionalLights[0].color * sp * mix(vec3(1.0), tint, 0.75); }
+#endif`;
 export function skinMaterial(maps, shared) {
   const m = new THREE.MeshPhysicalMaterial({ map: maps.color, normalMap: maps.normal || null, normalScale: new THREE.Vector2(maps.bump ?? 0.8, maps.bump ?? 0.8), roughness: 0.5, specularIntensity: 0.9, ior: 1.4 }); m.userData.shared = shared;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, { tMask: { value: maps.mask }, uFaceTile: { value: maps.tile ?? 0 } });
-    sh.vertexShader = swap(swap(sh.vertexShader, '#include <common>', '#include <common>\nattribute vec4 aFace; varying vec4 vF;'), '#include <begin_vertex>', '#include <begin_vertex>\nvF = aFace;');
-    let f = swap(sh.fragmentShader, '#include <common>', `#include <common>\nvarying vec4 vF; uniform sampler2D tMask, tWr; uniform vec4 uWL, uWR; uniform float uDark, uMouth, uFaceTile; float wrH; uniform vec3 uFlesh; vec4 fM; float fLip, fHair; \n${NOISE}`);
+    sh.vertexShader = swap(swap(sh.vertexShader, '#include <common>', '#include <common>\nattribute vec4 aFace; varying vec4 vF; varying vec3 vHd;'), '#include <begin_vertex>', '#include <begin_vertex>\nvF = aFace; vHd = normalMatrix * (position - vec3(0.0, 0.085, -0.105));');
+    let f = swap(sh.fragmentShader, '#include <common>', `#include <common>\nvarying vec4 vF; varying vec3 vHd; uniform sampler2D tMask, tWr; uniform vec4 uWL, uWR; uniform float uDark, uMouth, uFaceTile, uFill; float wrH; uniform vec3 uFlesh; vec4 fM; float fLip, fHair; \n${NOISE}`);
     f = swap(f, '#include <map_fragment>', `#include <map_fragment>
       wrH = 0.0; if (uFaceTile > 0.5) wrH = dot(texture2D(tWr, vMapUv) - 0.549, mix(uWR, uWL, smoothstep(0.48, 0.52, vMapUv.x))); diffuseColor.rgb *= 1.0 + clamp(wrH, -0.5, 0.0) * vec3(0.55, 0.8, 0.9);
       diffuseColor.rgb *= mix(vec3(0.16, 0.08, 0.07), vec3(1.0), smoothstep(0.02, 0.07, vF.x)); fM = texture2D(tMask, vMapUv); float inn = vF.y; fHair = fM.b * (1.0 - inn); fLip = fM.g * (1.0 - inn);
@@ -29,8 +34,8 @@ export function skinMaterial(maps, shared) {
         reflectedLight.directDiffuse += PI * 0.0 + p * sun * bleed * BRDF_Lambert(material.diffuseColor);
         float back = clamp(-ng * 0.7 + 0.2, 0.0, 1.0) * vF.z; reflectedLight.directDiffuse += sun * sqrt(material.diffuseColor) * vec3(0.55, 0.09, 0.03) * back * 0.35; }`));
     f = swap(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
-      { float ao = vF.x; vec3 c = pow(vec3(ao), vec3(0.72, 1.0, 1.08)); reflectedLight.indirectDiffuse *= c; float nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); reflectedLight.indirectSpecular *= clamp(pow(nv + ao, 2.0) - 1.0 + ao, 0.0, 1.0) * mix(1.0, 0.45, fHair); reflectedLight.directSpecular *= smoothstep(0.1, 0.55, ao) * mix(1.0, 0.5, fHair);
-        float fuzz = pow(1.0 - nv, 4.0) * (1.0 - fHair) * (1.0 - fLip) * (1.0 - vF.y); reflectedLight.indirectDiffuse += fuzz * 0.10 * reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.05)) * ao; }`);
+      { reflectedLight.indirectDiffuse *= 1.0 + uFill * (0.55 + 1.15 * uDark) * (1.0 - fHair); reflectedLight.indirectSpecular *= 1.0 + 0.5 * uFill * uDark; /* people light a face too; for a hard outdoor grade */ float ao = vF.x; vec3 c = pow(vec3(ao), vec3(0.72, 1.0, 1.08)); reflectedLight.indirectDiffuse *= c; float nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); reflectedLight.indirectSpecular *= clamp(pow(nv + ao, 2.0) - 1.0 + ao, 0.0, 1.0) * mix(1.0, 0.45, fHair); reflectedLight.directSpecular *= smoothstep(0.1, 0.55, ao) * mix(1.0, 0.5, fHair);
+        float fuzz = pow(1.0 - nv, 4.0) * (1.0 - fHair) * (1.0 - fLip) * (1.0 - vF.y); reflectedLight.indirectDiffuse += fuzz * 0.10 * reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.05)) * ao; }` + HAIRSHINE.replace('GATE', 'fHair * fM.a').replace('DENS', '(0.2 + 1.7 * vN(vMapUv * vec2(520.0, 60.0)))'));
     sh.fragmentShader = f;
   }; m.customProgramCacheKey = () => 'faceskin'; return m;
 }
@@ -65,9 +70,9 @@ export function mouthMaterial(kind, shared) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared); sh.vertexShader = swap(swap(sh.vertexShader, '#include <common>', '#include <common>\nattribute vec4 aFace; attribute vec4 aRest; varying vec4 vF, vR;'), '#include <begin_vertex>', '#include <begin_vertex>\nvF = aFace; vR = aRest;');
     sh.fragmentShader = swap(swap(sh.fragmentShader, '#include <common>', `#include <common>\nvarying vec4 vF, vR; uniform float uMouth, uTeeth; uniform vec3 uFlesh; ${NOISE}`), '#include <map_fragment>', kind === 'teeth'
-      ? 'float n = vN(vR.xy * 900.0); vec3 c = mix(vec3(0.68, 0.59, 0.46), vec3(0.82, 0.78, 0.70), smoothstep(0.15, 0.85, vR.w)); c *= 0.94 + 0.08 * n; diffuseColor.rgb = c * uTeeth * mix(0.05, 1.0, smoothstep(0.0, 0.030, vR.z)) * mix(0.35, 1.0, uMouth);'
+      ? 'float n = vN(vR.xy * 900.0), side = smoothstep(0.006, 0.026, abs(vR.x)); vec3 c = mix(vec3(0.58, 0.47, 0.34), vec3(0.68, 0.62, 0.52), smoothstep(0.10, 0.75, vR.w)); c = mix(vec3(0.50, 0.27, 0.22), c, smoothstep(0.02, 0.22, vR.w)); c *= (0.92 + 0.10 * n + 0.06 * vN(vec2(floor(vR.x * 130.0), 3.0))) * mix(vec3(1.0), vec3(0.42, 0.36, 0.30), side); diffuseColor.rgb = c * uTeeth * mix(0.03, 1.0, smoothstep(0.010, 0.031, vR.z)) * mix(0.35, 1.0, uMouth);'
       : 'float n = vN(vR.xy * 1400.0), n2 = vN(vR.xz * 500.0); vec3 c = vR.w > 0.5 ? mix(vec3(0.40, 0.13, 0.115), vec3(0.50, 0.24, 0.21), n * n2) : vec3(0.40, 0.125, 0.11) * (0.85 + 0.3 * n2); diffuseColor.rgb = c * mix(0.05, 1.0, smoothstep(-0.020, 0.028, vR.z)) * mix(0.25, 1.0, uMouth);');
-    sh.fragmentShader = swap(sh.fragmentShader, '#include <lights_fragment_end>', `#include <lights_fragment_end>\n{ float o = mix(0.10, ${kind === 'teeth' ? '1.35' : '0.95'}, uMouth) * smoothstep(-0.022, 0.030, vR.z); reflectedLight.indirectSpecular *= o * ${kind === 'teeth' ? '0.6' : '0.35'}; reflectedLight.indirectDiffuse *= vec3(1.0, 0.86, 0.80) * o; }`); // little sky gets into a mouth
+    sh.fragmentShader = swap(sh.fragmentShader, '#include <lights_fragment_end>', `#include <lights_fragment_end>\n{ float o = mix(0.10, ${kind === 'teeth' ? '1.35' : '0.95'}, uMouth) * smoothstep(-0.022, 0.030, vR.z); float deep = smoothstep(0.012, 0.034, vR.z); reflectedLight.indirectSpecular *= deep * o * ${kind === 'teeth' ? '0.6' : '0.35'}; { float gl = dot(reflectedLight.indirectDiffuse, vec3(0.33)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, gl * vec3(1.15, 0.98, 0.86), 0.75) * o * (0.25 + 0.75 * deep); } reflectedLight.directDiffuse *= 0.80; reflectedLight.directSpecular *= deep; }`); // little sky gets into a mouth
   }; m.customProgramCacheKey = () => 'facemouth' + kind; return m;
 }
 export const tearMaterial = () => new THREE.MeshPhysicalMaterial({ color: 0x140a08, roughness: 0.04, transparent: true, opacity: 0.10, depthWrite: false, ior: 1.34, specularIntensity: 1 });

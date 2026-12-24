@@ -90,6 +90,19 @@ for V in (*bases, gen):
     for s_ in (-1, 1): w_ = wn * (np.sign(gen[:, 0]) == s_); c = (V * w_[:, None]).sum(0) / w_.sum(); V += (c - V) * (.72 * w_)[:, None] * [1, 1, .8]
     lin_ = np.nonzero(wn > .02)[0]; nz = V[Lgn[30]]; ot = np.nonzero((gid < 9409) & (ao > .55) & (wn < .02) & (np.linalg.norm(gen - gen[Lgn[30]], axis=1) < .035))[0]
     for _ in range(4): no_ = normals(V, Fg); dd, ni = cKDTree(V[ot]).query(V[lin_], 4); dep = ((V[lin_][:, None] - V[ot][ni]) * no_[ot][ni]).sum(2).max(1); psh = np.clip(dep + .0014, 0, .004) * (dd[:, 0] < .006) * np.clip((wn[lin_] - .02) / .1, 0, 1); V[lin_] -= no_[ot][ni[:, 0]] * psh[:, None] * .8
+# hair of the scans had left ripples in forehead and scalp: above the brows a head differs from the mean only broadly
+_sd = np.clip((np.abs(gen[:, 0]) - .044) / .012, 0, 1); _up = np.clip((gen[:, 1] - .034 + .032 * _sd) / .014, 0, 1) * (gid < 11248) * np.clip(1 - _sd * np.clip((-.066 - gen[:, 2]) / .01, 0, 1) * np.clip((.03 - gen[:, 1]) / .01, 0, 1), 0, 1); _up = _up * _up * (3 - 2 * _up)
+for V in bases:
+    D_ = V - gen; Q_ = D_.copy()
+    for _ in range(60): Q_ = .3 * Q_ + .7 * (g3 @ Q_)
+    print('forehead ripples mm', round(float(np.abs(((Q_ - D_) * _up[:, None])).max() * 1000), 2), round(float(np.linalg.norm((Q_ - D_) * _up[:, None], axis=1)[_up > .5].mean() * 1000), 2)); V += (Q_ - D_) * _up[:, None]
+# teeth stand closer: each crown a little wider along the arch, most of all near the gum, so that no dark triangles stay between them
+_tp = part_v = np.zeros(N0, int); _tp[17039:21451] = 1; _tg = _tp[gid] == 1; _te = Fg[_tg[Fg].all(1)]; _tc = cs.connected_components(sp.coo_matrix((np.ones(len(_te) * 3), (_te.ravel(), np.roll(_te, 1, 1).ravel())), (NG, NG)), False)[1]; _isl = [np.nonzero((_tc == k) & _tg)[0] for k in np.unique(_tc[_tg])]; print('crowns', len(_isl), sorted(map(len, _isl))[:4]); _mid = np.median(gen[_tg][:, 1])
+for V in (*bases, gen):
+    zc = V[_tg][:, 2].min()
+    for q in _isl:
+        if len(q) < 20: continue
+        c = V[q].mean(0); rad = np.array([c[0], 0, (c[2] - zc) * .6 + 1e-6]); rad /= np.linalg.norm(rad); tan = np.array([rad[2], 0, -rad[0]]); s_ = (V[q] - c) @ tan; h_ = V[q][:, 1]; up_ = c[1] > np.median(V[_tg][:, 1]); g_ = (h_ - h_.min()) / max(np.ptp(h_), 1e-6); g_ = g_ if up_ else 1 - g_; V[q] += (s_ * (.035 + .20 * np.clip(g_ * 1.2 - .1, 0, 1)))[:, None] * tan
 blob, H = [], {}; off = 0
 def put(k, a, t): 
     global off; b = np.ascontiguousarray(a).astype(t).tobytes(); H[k] = [t, off, int(np.size(a))]; b += b'\0' * (-len(b) % 4); blob.append(b); off += len(b)
@@ -97,7 +110,7 @@ def q16(k, a): s = float(np.abs(a).max() / 32767) or 1e-9; put(k, np.round(a / s
 H['names'] = names; H['odd'] = [n for n in names if n in ('Male_Adult_04', 'Male_Adult_05', 'Male_Adult_17', 'Male_Adult_18')]; H['axes'] = H_axes; H['ng'] = NG; H['nr'] = len(pair); H['groups'] = [[int((part == p).argmax()) * 3, int((part == p).sum()) * 3] if (part == p).any() else [0, 0] for p in range(7)]; H['eyes'] = np.round(eyesB, 6).tolist(); H['scale'] = scale
 H['baseScale'] = q16('bases', np.stack(bases)); H['genScale'] = q16('generic', gen); K = 40; ib = np.concatenate([idg[:K], proc]) * scale; eid = np.concatenate([eid[:K], peid]); K = len(ib); H['idK'] = K; iq = np.abs(ib).max((1, 2)) / 127; put('ids', np.round(ib / iq[:, None, None]), 'i1'); H['idScale'] = iq.tolist(); H['idEyes'] = np.round(eid * scale, 7).tolist()
 put('index', Fr, '<u2' if len(pair) < 65536 else '<u4'); put('gindex', Fg, '<u2'); put('r2g', pair[:, 0], '<u2'); uv = vt[pair[:, 1]]; put('uv', np.round((uv - np.floor(uv.clip(0, 5.999))) * 65535), '<u2'); put('partG', np.r_[np.zeros(9409), np.ones(1839), np.full(2046, 2), np.full(768, 3), np.where(tong[14062:17039], 7, 4), np.full(4412, 5), np.zeros(N0 - 21451) + 6][gid], 'u1')
-put('jawW', wj[gid], '<f4'); put('ao', np.round(ao * 255), 'u1'); put('inner', np.r_[inner, np.zeros(N0 - SK, bool)][gid], 'u1'); H['hinge'] = hinge.round(6).tolist(); H['jawAngle'] = float(ang)
+put('nose', np.where(wn > .02, np.clip(wn * 200, 1, 200), np.where((gid < 9409) & (ao > .55) & (np.linalg.norm(gen - gen[Lgn[30]], axis=1) < .035), 255, 0)), 'u1'); put('jawW', wj[gid], '<f4'); put('ao', np.round(ao * 255), 'u1'); put('inner', np.r_[inner, np.zeros(N0 - SK, bool)][gid], 'u1'); H['hinge'] = hinge.round(6).tolist(); H['jawAngle'] = float(ang)
 for k, v in rows.items(): put(k, G[v], '<u2'); put('d_' + k, np.round(np.clip(full(dist[k], .06), 0, .0655) * 1e6), '<u2')
 H['shapes'] = []
 ia, va = [], []
