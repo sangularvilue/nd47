@@ -1,0 +1,19 @@
+// Things in the right hand that need more than a cup: a cooler carried by its handle, a box held before the chest, tongs. Each is built where it
+// belongs in the clip that carries it and taken back into the bind pose of the hand, so it joins the body's own vertex buffer like phone and cup.
+import * as THREE from 'three';
+const HAND = 27; // order of BONES in tools/people/motion.mjs
+export function addHeld(d, anim) { // d: { pos, nor, uv (uint16), J, W, K, lods }
+  const T = anim.tex.image, A = T.data, P = [], N = [], K = [], I = [], base = d.pos.length / 3, v = new THREE.Vector3(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const at = (name, f) => { const c = anim.clips[name]; if (!c) return; const o = ((c.row + (c.frames >> 2)) * T.width + HAND * 3) * 4; f(new THREE.Matrix4().set(A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5], A[o + 6], A[o + 7], A[o + 8], A[o + 9], A[o + 10], A[o + 11], 0, 0, 0, 1).invert()); };
+  const put = (g, kind, tag, M) => { const b = base + P.length / 3, p = g.attributes.position, n = g.attributes.normal, R = new THREE.Matrix3().setFromMatrix4(M); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(R).normalize(); N.push(Math.round(v.x * 127), Math.round(v.y * 127), Math.round(v.z * 127), 0); K.push(3, kind, tag, 255); } for (const i of g.index.array) I.push(i + b); };
+  const box = (w, h, l, x, y, z) => new THREE.BoxGeometry(w, h, l).translate(x, y, z), tube = (a, b, r) => { const q = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r, r, q.length(), 6, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.normalize())); return g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); };
+  // the wrist is at (-0.33, 0.735, 0.03) in the clip, the fingers close 0.09 m below it
+  at('walk_carry', (M) => { const x = -0.345, y = 0.64, z = 0.05; put(box(0.25, 0.235, 0.36, x, y - 0.255, z), 10, 0, M); put(box(0.265, 0.055, 0.375, x, y - 0.115, z), 10, 200, M); for (const s of [-1, 1]) put(tube(V(x, y - 0.13, z + s * 0.165), V(x, y, z + s * 0.10), 0.008), 10, 200, M); put(tube(V(x, y, z - 0.10), V(x, y, z + 0.10), 0.012), 10, 200, M); });
+  at('walk_box', (M) => { put(box(0.42, 0.2, 0.3, 0, 1.03, 0.40), 11, 0, M); put(box(0.425, 0.012, 0.06, 0, 1.13, 0.40), 11, 200, M); });
+  at('grill', (M) => { const h = V(0, 0, 0); let m = 0; for (let k = 0; k < d.K.length / 4; k++) if (d.K[k * 4 + 1] === 4) { h.x += d.pos[k * 3]; h.y += d.pos[k * 3 + 1]; h.z += d.pos[k * 3 + 2]; m++; } if (!m) return; h.multiplyScalar(1 / m).applyMatrix4(M.clone().invert()); for (const s of [-1, 1]) put(tube(h.clone(), V(h.x + s * 0.012 + 0.03, h.y - 0.13, h.z + 0.26), 0.004), 12, 0, M); }); // where the cup is held
+  const n = P.length / 3; if (!n) return d; const join = (a, b) => { const o = new a.constructor(a.length + b.length); o.set(a); o.set(b, a.length); return o; }, J = new Uint8Array(n * 4), X = new Uint8Array(n * 4), Big = base + n > 65535 ? Uint32Array : d.lods[0].constructor; for (let i = 0; i < n; i++) { J[i * 4] = HAND; X[i * 4] = 255; }
+  return { ...d, pos: join(d.pos, P), nor: join(d.nor, N), uv: join(d.uv, new Uint16Array(n * 2)), J: join(d.J, J), W: join(d.W, X), K: join(d.K, K), lods: d.lods.map((l, k) => { if (k > 2) return l; const o = new Big(l.length + I.length); o.set(l); o.set(I, l.length); return o; }) };
+}
+export const HELD = `
+  vec3 cwHeld(float kind, float tag) { if (kind < 10.5) { float k = fract(vRow * 0.137); cwRough = 0.42; return tag > 100.0 ? vec3(0.62, 0.62, 0.60) : k < 0.35 ? vec3(0.30, 0.025, 0.022) : k < 0.7 ? vec3(0.02, 0.05, 0.16) : vec3(0.05, 0.09, 0.07); }
+    if (kind < 11.5) { cwRough = 0.8; return tag > 100.0 ? vec3(0.42, 0.33, 0.20) : vec3(0.30, 0.20, 0.115); } cwRough = 0.25; return vec3(0.45); }`;
