@@ -12,15 +12,17 @@ export const rbox = (w, h, d, r = 0.01, n = 2) => (Q.hi ? new RoundedBoxGeometry
 export const lathe = (rows, n = 28) => new THREE.LatheGeometry(V2(rows), seg(n, 7));
 export const tube = (pts, r, n = 20, k = 8, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(V3(pts), closed, 'centripetal'), seg(n, 3), r, seg(k, 4), closed);
 export const rod = (a, b, r, k = 8, r2 = r) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), g = new THREE.CylinderGeometry(r2, r, A.distanceTo(B), seg(k, 4), 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())); g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); return g; };
-const disc = (r, n = 24) => new THREE.CircleGeometry(r, seg(n, 7)).rotateX(-Math.PI / 2), torus = (R, r, n = 40, k = 8) => new THREE.TorusGeometry(R, r, seg(k, 4), seg(n, 10));
-const sheet = (nu, nv, f) => { const g = new THREE.PlaneGeometry(1, 1, seg(nu, 1), seg(nv, 1)), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) p.setXYZ(i, ...f(u.getX(i), u.getY(i))); g.computeVertexNormals(); return g; };
-const ALU = { r: 0.36, m: 0.85 }, CHROME = { r: 0.16, m: 1 }, BRASS = { r: 0.22, m: 1 }, INK = '#17181a';
+export const disc = (r, n = 24) => new THREE.CircleGeometry(r, seg(n, 7)).rotateX(-Math.PI / 2), torus = (R, r, n = 40, k = 8) => new THREE.TorusGeometry(R, r, seg(k, 4), seg(n, 10));
+export const sheet = (nu, nv, f) => { const g = new THREE.PlaneGeometry(1, 1, seg(nu, 1), seg(nv, 1)), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) p.setXYZ(i, ...f(u.getX(i), u.getY(i))); g.computeVertexNormals(); return g; };
+export const ALU = { r: 0.36, m: 0.85 }, CHROME = { r: 0.16, m: 1 }, BRASS = { r: 0.22, m: 1 }, INK = '#17181a';
 // a printed face: w x h upright quad looking along +z, or bent by f
 export const printed = (name, w, h, o = {}) => { const [u0, v0, u1, v1] = cell(name), g = new THREE.PlaneGeometry(w, h, o.nx || 1, o.ny || 1), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u0 + (u1 - u0) * u.getX(i), v0 + (v1 - v0) * u.getY(i)); if (o.bend) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, o.bend(p.getX(i), p.getY(i))); g.computeVertexNormals(); } return P(g, 'paper', o.c || '#ffffff', { uv: 'own', pat: PAT.print, r: o.r ?? 0.5, sway: o.sway || 0, x: o.x, y: o.y, z: o.z, rx: o.rx, ry: o.ry, rz: o.rz }); };
 
 // ---- cloth from the drape tool
 let CLOTH = null;
-export async function loadCloth() { const b = await (await fetch(new URL('../../../assets/dressing/cloth.bin', import.meta.url))).arrayBuffer(), n = new DataView(b).getUint32(0, true); CLOTH = { b, o: 4 + n, h: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; }
+let READY = null;
+export const loadCloth = () => (READY ||= readCloth());
+async function readCloth() { const b = await (await fetch(new URL('../../../assets/dressing/cloth.bin', import.meta.url))).arrayBuffer(), n = new DataView(b).getUint32(0, true); CLOTH = { b, o: 4 + n, h: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; }
 export function cloth(name, surf, colour, { print = null, thick = 0.004, ...o } = {}) {
   const e = CLOTH.h[name], A = (T, [at, n]) => new T(CLOTH.b.slice(CLOTH.o + at, CLOTH.o + at + n * T.BYTES_PER_ELEMENT)), p = Float32Array.from(A(Int16Array, e.p), (v) => v / 10000), uv = Float32Array.from(A(Int16Array, e.uv), (v) => v / 2000), I = A(Uint16Array, e.i[Q.hi ? 0 : 1]);
   if (print) { const [u0, v0, u1, v1] = cell(print), n = uv.length / 2; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < n; i++) { a = Math.min(a, uv[2 * i]); c = Math.max(c, uv[2 * i]); b = Math.min(b, uv[2 * i + 1]); d = Math.max(d, uv[2 * i + 1]); } for (let i = 0; i < n; i++) { uv[2 * i] = u0 + (u1 - u0) * (uv[2 * i] - a) / (c - a); uv[2 * i + 1] = v0 + (v1 - v0) * (1 - (uv[2 * i + 1] - b) / (d - b)); } }
@@ -28,7 +30,7 @@ export function cloth(name, surf, colour, { print = null, thick = 0.004, ...o } 
   if (thick && Q.hi) g = hem(g, thick);
   return P(g, surf, colour, { uv: 'own', ...(print ? { pat: PAT.print } : {}), ...o });
 }
-function hem(g, t) { // turns the open edge over, so that cloth has a thickness where one sees it
+export function hem(g, t) { // turns the open edge over, so that cloth has a thickness where one sees it
   const I = g.index.array, n = g.attributes.position.count, seen = new Map(); for (let k = 0; k < I.length; k += 3) for (let e = 0; e < 3; e++) { const a = I[k + e], b = I[k + (e + 1) % 3], q = b * n + a; if (seen.has(q)) seen.delete(q); else seen.set(a * n + b, [a, b]); }
   const p = g.attributes.position, N = g.attributes.normal, u = g.attributes.uv, PP = Array.from(p.array), NN = Array.from(N.array), UU = Array.from(u.array), J = Array.from(I), low = new Map(), add = (v, dn, k) => { PP.push(p.getX(v) - N.getX(v) * dn, p.getY(v) - N.getY(v) * dn, p.getZ(v) - N.getZ(v) * dn); NN.push(...k); UU.push(u.getX(v), u.getY(v) + dn); return PP.length / 3 - 1; };
   const out = new Map(); for (const [a, b] of seen.values()) { const ex = p.getX(b) - p.getX(a), ey = p.getY(b) - p.getY(a), ez = p.getZ(b) - p.getZ(a), l = Math.hypot(ex, ey, ez) || 1, nx = N.getX(a), ny = N.getY(a), nz = N.getZ(a), o = [(ey * nz - ez * ny) / l, (ez * nx - ex * nz) / l, (ex * ny - ey * nx) / l]; for (const v of [a, b]) { const q = out.get(v) || [0, 0, 0]; for (let k = 0; k < 3; k++) q[k] += o[k]; out.set(v, q); } }
@@ -41,7 +43,7 @@ export function puff(f, x0, z0, x1, z1, step, H, surf, colour, o = {}) {
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * st, z = z0 + (j + 0.5) * st; if (f(x, z) > st * 0.45) continue; const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); I.push(a, d, b, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.computeVertexNormals(); return P(g, surf, colour, { uv: 'own', ...o });
 }
-const cap = (ax, az, bx, bz, r, r2 = r) => (x, z) => { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez))); return Math.hypot(x - ax - ex * t, z - az - ez * t) - (r + (r2 - r) * t); }, smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
+export const cap = (ax, az, bx, bz, r, r2 = r) => (x, z) => { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez))); return Math.hypot(x - ax - ex * t, z - az - ez * t) - (r + (r2 - r) * t); }, smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
 
 // ---- picnic
 export const thermos = (c = '#1d3f33') => [P(lathe([[0, 0], [0.041, 0], [0.043, 0.004], [0.043, 0.016]]), 'metal', '#b8babc', ALU), P(lathe([[0.0435, 0.016], [0.0445, 0.02], [0.0445, 0.20], [0.042, 0.212], [0.034, 0.222], [0.033, 0.226]]), 'plastic', c, { r: 0.34 }), P(lathe([[0.034, 0.222], [0.039, 0.226], [0.039, 0.232], [0.037, 0.27], [0.034, 0.282], [0.028, 0.286], [0, 0.287]]), 'metal', '#c2c4c5', { r: 0.26, m: 0.95 }), Q.hi && P(tube([[0.043, 0.18, 0], [0.066, 0.183, 0], [0.074, 0.15, 0], [0.074, 0.09, 0], [0.066, 0.06, 0], [0.043, 0.063, 0]], 0.0062, 18, 7), 'plastic', '#1b1c1d', { r: 0.6 })];
