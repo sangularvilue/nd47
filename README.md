@@ -48,7 +48,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
 - Foliage: leaf sprays and litter (`assets/tex/sprays.webp`, `litter.webp`) are composed by `tools/foliage/sprays.py` from ambientCG leaf scans (LeafSet 002, 007,
   010, 014, 022, 023, 024, 027, 028, 030; CC0); needles are generated. Bark (`bark_*`) is Poly Haven tree_bark_03, bark_willow_02, japanese_sycamore and pine_bark (CC0)
-- Maple twigs, falling and lying maple leaves: LeafSet 010 and 027 from ambientCG (CC0), set in opposite pairs by `tools/foliage/twigs.py`. The maples' form and colour were measured on openly licensed iNaturalist photographs, none of which is shipped.
+- Broadleaf twigs, falling and lying leaves: a few large leaves to a twig, from the ambientCG LeafSets named below and LeafSet 027 (all CC0), set by `tools/foliage/twigs.py`. The maples' form and colour were measured on openly licensed iNaturalist photographs, none of which is shipped.
 - Twig cells made by `tools/foliage/twigs.py`: leaves from ambientCG LeafSet 006, 007, 008, 009, 010, 011, 014, 021, 022, 023, 024, 030 (all CC0), folded, curled and set on generated twigs. Some species use the nearest scan at hand (maple leaves for sycamore, small oval leaves for locust, toothed oval leaves for birch); pine, spruce and hemlock shoots are drawn needle by needle by the same script, without a scan; October colours are ours
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0). Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Campus brick (`assets/tex/nd_brick_*`): single bricks cut from ambientCG Bricks105 (CC0) and relaid by `tools/brick/lay_bricks.py`
@@ -186,8 +186,8 @@ Room doors stand where the floor plans leave a clean gap in a wall; which way th
 - **Lens and film** (`src/lens.js`, `src/post.js`): glare, starburst and ghosts fade with the visible share of the sun; AgX-style film curve.
 - **Adaptive resolution** (`src/governor.js`): steps the render scale down below about 50 fps and back up when there is room. `?nogov` turns it off; `?norays`, `?noflare`, `?noao`, `?noatmo` switch off single effects.
 - **Trees** (`src/treegen.js`, `src/eztrees.js`): positions and heights are lidar, God Quad species come from the quad's own list. Elsewhere the lidar only
-  separates conifers from broadleaves, so species, crown shape and October colour are plausible assignments, not a survey. Sixteen shapes are grown at load by
-  space colonisation; near, middle and far levels share one lighting model with light passing through the leaves.
+  separates conifers from broadleaves, so species, crown shape and October colour are plausible assignments, not a survey. Twenty-three shapes are grown at load,
+  broadleaves from evenly spread twig ends back to the trunk; near, middle and far levels share one lighting model with light passing through the leaves.
 
 ## God Quad assets
 

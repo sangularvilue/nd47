@@ -161,20 +161,22 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); want = {int(q) for q in sys.argv[3:]} or set(range(14))
     if want & {2, 3}:
         oak = cut('acg/030', '*Color.jpg', '*Opacity.jpg', '*NormalGL.jpg', 3, 4000, margin=.8, sat=.6); print('oak leaves', len(oak))
-        if 2 in want: broad(2, oak, 3, .235, 8, 6, 8, .3)
-        if 3 in want: broad(3, oak, 8, .225, 9, 6, 8, .4)
-    A = ('*Color.jpg', '*Opacity.jpg', '*NormalGL.jpg'); get = lambda *sets, m=.6: [o for i, turn in sets for o in cut('acg/' + i, *A, turn, 4000, margin=m, sat=.55)]
+        oak = [(np.clip((d @ LUM)[..., None] * .75 + d * .25, .1, 2.4) ** .7, m, n) for d, m, n in oak]
+        if 2 in want: broad(2, oak, 3, .37, 3, 3, 3, .3)
+        if 3 in want: broad(3, oak, 8, .36, 3, 3, 3, .4)
+    A = ('*Color.jpg', '*Opacity.jpg', '*NormalGL.jpg'); get = lambda *sets, m=.6: [o for i, turn in sets for o in cut('acg/' + i, *A, turn, 4000, margin=m, sat=.3)]
     if want & {0, 1, 16}:
         acer = [o for i, turn in (('027', 0), ('010', 0)) for o in cut('acg/' + i, *A, turn, 4000, margin=.6, sat=.0)]; acer = [(d ** .6, m, n) for d, m, n in acer]; print('maple leaves', len(acer))
         if 0 in want: maple(0, acer, 41, .42, 4, .56, 3, 0)
         if 16 in want: rng = np.random.default_rng(4); t = Twig(); t.leaf(acer[1], np.zeros(3), rot(0, -.1, 0), .97, .1, .1, .2); t.draw(16, 0.)            # one alone, for leaves in the air and on the ground
         if 1 in want: maple(1, acer, 47, .44, 3, .52, 2, 1)
-    if 4 in want: broad(4, get(('014', 0), ('006', 1), ('008', 1)), 21, .155, 11, 3, 11, .3)                 # elm
-    if 5 in want: broad(5, get(('024', 0), ('011', 0)), 22, .145, 12, 3, 11, .25)                            # beech, and other small oval leaves
-    if 6 in want: broad(6, get(('023', 1), ('009', 0)), 23, .185, 9, 3, 9, .5)                               # linden
-    if 7 in want: broad(7, get(('010', 0), ('021', 0)), 24, .3, 7, 3, 6, .45)                                # sycamore: large, few
+    # few leaves of their real size (card about half a metre), a third of the cell covered: the air between them is what makes a crown read as leaves
+    if 4 in want: broad(4, get(('014', 0), ('006', 1), ('008', 1)), 21, .215, 5, 2, 7, .35)                  # elm
+    if 5 in want: broad(5, get(('024', 0), ('011', 0)), 22, .165, 3, 1, 7, .3)                               # beech, and other small oval leaves
+    if 6 in want: broad(6, get(('023', 1), ('009', 0)), 23, .26, 4, 2, 5, .5)                               # linden
+    if 7 in want: broad(7, get(('010', 0), ('021', 0)), 24, .44, 3, 2, 3, .4)                                # sycamore: large, few
     if 8 in want: locust(8, get(('022', 0), m=0.), 25)
-    if 9 in want: broad(9, get(('007', 1), ('014', 0)), 26, .105, 13, 3, 14, .55)                            # birch
+    if 9 in want: broad(9, get(('007', 1), ('014', 0)), 26, .165, 6, 2, 8, .55)                              # birch
     if 12 in want: spruce(12, 5, 7, .036, 1.25, 2)         # Norway spruce, hemlock
     if 13 in want: spruce(13, 6, 7, .05, .95, 1)        # blue spruce: longer, stiffer needles that stand out
     if 10 in want: pine(10, 7, 5, .2, 24)
