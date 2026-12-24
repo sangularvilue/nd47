@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { plainRow, ROWS } from './extras/clothing/outfits.js';
 import { ACTS, PROP, SEAT, SYNC, clipFor } from './crowd/acts.js';
+import { gaze } from './crowd/gaze.js';
 
 export { ACTS };
 export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 80], far = 800, farMax = 4000, farShadow = true, lod0 = true, masses = null } = {}) {
@@ -29,6 +30,9 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.face = P.face ?? (guard ? 0 : kit.gen?.pick(n, P.x * 3.1 + P.y * 7.7) ?? 0); if (P.face) P.tone = 0.93 + (P.tone - 0.84) * 0.45; P.lod = -1; P.old = -1; P.fade = 1;
   }
 
+  { const at = new Map(), k = (x, y) => Math.floor(x / 4) + ',' + Math.floor(y / 4); for (const P of people) { P.eye = P.s * (P.av.child ? 1.1 : 1.62); const c = k(P.x, P.y); if (!at.has(c)) at.set(c, []); at.get(c).push(P); }
+    for (const P of people) { const l = []; for (let i = -4; i < 5; i += 4) for (let j = -4; j < 5; j += 4) l.push(...(at.get(k(P.x + i, P.y + j)) || [])); P.gaze = gaze(P, l.filter((o) => o !== P && !o.w === !P.w), rnd()); } }
+
   // ---- buffers: capacity follows how many people wear each avatar
   const wearing = new Map(); if (masses) for (const A of Object.values(kit.avatars)) wearing.set(A, Math.ceil(masses.level.most / names.length * 4)); for (const P of people) wearing.set(P.av, (wearing.get(P.av) || 0) + 1);
   const all = []; const sets = new Map();
@@ -36,7 +40,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     const L = A.lods.map((ix, l) => {
       const size = Math.min(n, l === 0 ? cap[0] + 6 : l === 1 ? cap[1] : l === 2 ? 420 : farMax), g = new THREE.InstancedBufferGeometry(); for (const k in A.attrs) g.setAttribute(k, A.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const mk = (T, k, norm) => { const a = new THREE.InstancedBufferAttribute(new T(size * 4), 4, norm); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-      const b = { size, n: 0, iA: mk(Float32Array, 'iA'), iB: mk(Float32Array, 'iB'), iLook: mk(Uint8Array, 'iLook', false) }, low = l > 1;
+      const b = { size, n: 0, iA: mk(Float32Array, 'iA'), iB: mk(Float32Array, 'iB'), iC: mk(Float32Array, 'iC'), iLook: mk(Uint8Array, 'iLook', false) }, low = l > 1;
       const m = b.m = new THREE.InstancedMesh(g, low ? A.far : A.near, size); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = low ? A.depthFar : A.depth; m.castShadow = l < 3 || farShadow; m.receiveShadow = l < 3; m.frustumCulled = false; m.count = 0; m.visible = false; m.matrixAutoUpdate = false; m.userData.instances = {}; scene.add(m); all.push(b); return b;
     }); sets.set(A, L); for (const b of L) b.m.userData.instances.shadowIndex = L[L.length - 1].m.geometry.index; // src/instances.js: distant cascades
   }
@@ -50,7 +54,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   let T = 1e9, R2 = far * far; const near = [], vis = [], moving = [], fading = [];
   function put(P, l, fade) {
     const b = sets.get(P.av)[l]; if (b.n >= b.size) return null; const i = b.n++; place(P).toArray(b.m.instanceMatrix.array, i * 16);
-    let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone;
+    let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone; a = b.iC.array; for (let j = 0; j < 4; j++) a[o + j] = P.gaze ? P.gaze[j] : 0;
     a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) | (P.att || 0) << 4; return [b, i];
   }
   let ox = 1e9, oy = 0;
@@ -70,7 +74,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
       if (P.w && P.slot) moving.push(P); if (P.fade < 1) fading.push(P);
       if (d < 45 && bn < blobN && !P.up) { s3.set(0.95 * P.s, 1, 0.8 * P.s); blob.setMatrixAt(bn++, m4.compose(p3.set(P.x, P.gy + 0.035, -P.y), q.setFromAxisAngle(up, P.h), s3)); }
     }
-    for (const b of all) { b.m.count = b.n; b.m.visible = b.n > 0; if (!b.n) continue; for (const a of [b.m.instanceMatrix, b.iA, b.iB, b.iLook]) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; } }
+    for (const b of all) { b.m.count = b.n; b.m.visible = b.n > 0; if (!b.n) continue; for (const a of [b.m.instanceMatrix, b.iA, b.iB, b.iC, b.iLook]) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; } }
     blob.count = bn; blob.instanceMatrix.needsUpdate = true;
   }
   function update(dt, cam, me) {

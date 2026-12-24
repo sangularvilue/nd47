@@ -6,13 +6,14 @@
 // frame, however many there are. Inside, the card steps aside for a skinned body of src/crowd.js; both dither over the same band by the
 // same rule, so nobody is ever missing or double. Only those near bodies cost processor time: they make room for each other and the player.
 import * as THREE from 'three';
+import { gaze } from './gaze.js';
 import { patch } from '../materials.js';
 import { bakeSheet, skinOf, CELL, SPAN, MID, HIGH, STILL } from './sheet.js';
 import { where, WHERE, random } from './routes.js';
 import { NAMES, POSE, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
 import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
 
-const CELLN = 16;
+const CELLN = 16, NARROW = [0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2.1, 2.8, 4];
 export const LEVELS = { ultra: { reach: 70, most: 900, bodies: 12, cell: 40, shadow: true }, high: { reach: 50, most: 500, bodies: 10, cell: 36, shadow: true }, low: { reach: 30, most: 220, bodies: 7, cell: 32, shadow: false }, lite: { reach: 24, most: 90, bodies: 6, cell: 32, shadow: false } };
 
 // mean colour of the clothes an avatar was photographed in: [top, trousers]; behind them in uPhoto: its skin against that of its body on the sheet
@@ -43,8 +44,11 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   // a party (party.js) that walks line c from s metres on: one pace for all, each with their own stride and never in step
   function walk(c, s, p) {
     const first = n, w = Math.max(...p.who.map((q) => q.side)), lane = c.open ? 0.15 + rnd() * Math.max(0, c.wide - w - 0.15) : 0.35 + rnd() * 0.9;
-    for (const q of p.who) { if (n >= max) break; const i = n++; dress(i, q.act, q.child ? 'child' : '', q.sex, p.speed); const C = clip(i), sc = iQ[i * 4 + 3]; lead[i] = first; behind[i] = q.back; widest = Math.max(widest, Math.min(9, lane + q.side));
-      iP.set([c.base, c.len, s - q.back, p.speed], i * 4); iQ[i * 4] = lane + q.side; iQ[i * 4 + 1] = C.fps * p.speed / ((C.speed || 1.2) * sc) / C.frames * (C.strides || 1); iQ[i * 4 + 2] = rnd(); } return first;
+    // where the walk narrows people draw together and drop back (where() in routes.js): each gets a place behind the others that keeps them apart at every width
+    const spot = (q, w) => { const off = lane + q.side, x = off / (1 + (off / w) ** 4) ** 0.25; return [x, q.back + Math.min(5, (off - x) * 1.1)]; }, hold = (q) => /Hand|Kid/.test(q.act);
+    for (let k = 1; k < p.who.length; k++) { const q = p.who[k]; if (hold(q) && hold(p.who[k - 1])) continue; for (let t = 0; t < 24; t++) { let hit = false; for (let j = 0; j < k && !hit; j++) for (const w of NARROW) { const a = spot(q, w), b = spot(p.who[j], w); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.56) { hit = true; break; } } if (!hit) break; q.back += 0.15; } }
+    for (const q of p.who) { if (n >= max) break; const i = n++; dress(i, q.act, q.child ? 'child' : '', q.sex, p.speed); for (let k = 0; k < 6 && i > first && clip(i) === clip(i - 1); k++) clipOf[i] = clipsOf(all[av[i]]).indexOf(clipFor(all[av[i]].anim.clips, q.act, p.speed, iQ[i * 4 + 3], rnd())); const C = clip(i), sc = iQ[i * 4 + 3]; lead[i] = first; behind[i] = q.back; widest = Math.max(widest, Math.min(9, lane + q.side));
+      iP.set([c.base, c.len, s - q.back, p.speed], i * 4); iQ[i * 4] = lane + q.side; iQ[i * 4 + 1] = C.fps * p.speed / ((C.speed || 1.2) * sc) / C.frames * (C.strides || 1); iQ[i * 4 + 2] = i === first ? rnd() : (iQ[i * 4 - 2] + 0.2 + rnd() * 0.6) % 1; } return first;
   }
 
   // ---- the cards
@@ -123,11 +127,18 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
 
   // ---- who is near: records for src/crowd.js, made when somebody comes close and dropped when they leave
   const live = new Map(), out = [], o4 = [0, 0, 0, 0, false], hist = new Uint32Array(256); let clock = 0, reach = level.reach, lx = 1e9, ly = 0;
+  // whom this one looks at: the others of the party on the way, those within reach when standing
+  const eyeOf = (i) => iQ[i * 4 + 3] * (all[av[i]].child ? 1.1 : 1.62);
+  function look1(i, P) {
+    const a = i * 4, l = [], u = (iR[a + 3] * 0.618 + i * 0.137) % 1;
+    if (P.w) { const at = (j) => { const b = j * 4; where(routes, iP[b], iP[b + 1], iP[b + 2] + iP[b + 3] * kit.uT.value, iQ[b], o4); return { x: o4[0], y: o4[1], h: o4[3], eye: eyeOf(j) }; }; for (let j = Math.max(0, i - 8); j < Math.min(n, i + 9); j++) if (j !== i && lead[j] === lead[i]) l.push(at(j)); return gaze(Object.assign(at(i), { act: P.act }), l, u); }
+    for (let x = P.x - CELLN; x < P.x + CELLN * 1.5; x += CELLN) for (let y = P.y - CELLN; y < P.y + CELLN * 1.5; y += CELLN) for (const j of grid.get(gk(x, y)) || []) if (j !== i && Math.abs(iP[j * 4] - P.x) < 2.6 && Math.abs(iP[j * 4 + 2] + P.y) < 2.6) l.push({ x: iP[j * 4], y: -iP[j * 4 + 2], eye: eyeOf(j) }); return gaze({ x: P.x, y: P.y, h: P.h, act: P.act, eye: eyeOf(i) }, l, u);
+  }
   function record(i) {
     let P = live.get(i); if (P) return P; const A = all[av[i]], C = clip(i), a = i * 4, walking = !!(iK[a + 2] & 1), held = own.get(i);
     P = held || {}; Object.assign(P, { i, av: A, act: NAMES[act[i]], s: iQ[a + 3], wide: 0.95 + ((iK[a + 3] - 90) / 140) * 0.17, clip: C, row: C.row, frames: C.frames, hat: iR[a + 2], prop: PROP[NAMES[act[i]]] || 0, look: iR[a] | iR[a + 1] << 8, tone: 0.84 + iR[a + 3] / 255 * 0.24, lod: -1, old: -1, fade: 1 });
     if (walking) { P.w = P.w || {}; P.speed = P.w.speed = iP[a + 3]; const k = C.frames / (C.strides || 1); P.rate = iQ[a + 1] * k; P.phase = iQ[a + 2] * k + (i % (C.strides || 1)) * k; P.lane = iQ[a]; P.rate0 = P.rate; P.home = P.lane; P.slow = 1; P.wait = 0; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; if (SYNC.has(P.act)) { P.rate = C.fps; P.phase = iQ[a + 1] * C.frames; } else { P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; } }
-    live.set(i, P); return P;
+    P.gaze = look1(i, P); live.set(i, P); return P;
   }
   const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.x = o4[0]; P.y = o4[1]; P.h = o4[3]; P.gone = o4[4]; };
   // walkers who may be near: a slice of everybody each frame, so that no frame looks at all of them (except after a jump)

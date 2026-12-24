@@ -26,7 +26,11 @@ const VERT = `
   float fSeed() { return fract(iB.w * 977.31 + 0.37); }
   // where the attention goes, one spell after another: companion, the way ahead, something at the side, the phone. The head takes part of the way, the eyes lead and take the rest
   vec2 fLook(float k, float s, float at) { float r = fH(k + s * 13.0), q = fH(k * 1.7 + s * 5.0) - 0.5; if (at > 13.5) return r < 0.8 ? vec2(q * 0.1, -0.24) : vec2(q * 0.9, 0.0); if (at > 0.5 && r < 0.6) return vec2((at - 7.0) * 0.2, -0.03); return r < 0.82 ? vec2(q * 0.3, -0.09) : vec2(q * 1.7, 0.02); }
-  void fSpell(float s, out vec2 head, out vec2 eyes) { float at = floor(iLook.w / 16.0 + 0.01), per = 3.2 + 3.6 * s, ts = uT / per + s * 41.0, k = floor(ts), f = fract(ts) * per; vec2 a = fLook(k - 1.0, s, at), b = fLook(k, s, at), m = at > 13.5 ? vec2(0.62, 0.0) : vec2(0.62, 0.55); head = clamp(mix(a, b, smoothstep(0.08, 0.75, f)) * m, vec2(-0.72, -0.3), vec2(0.72, 0.3)); eyes = mix(a, b, smoothstep(0.0, 0.10, f)) - head; }
+  void fSpell(float s, out vec2 head, out vec2 eyes) { 
+    if (iC.x != 0.0 || iC.y != 0.0) { // the crowd layer (crowd/gaze.js, cwLook) turns neck and head of these people: only the eyes are left to do, first there and then held while the head follows
+      float q = fract(iB.w * 977.13), p = 2.6 + 3.8 * q, t = uT / p + q * 37.0, i = floor(t), f = t - i; vec2 a = cwEyes(i - 1.0, q), b = cwEyes(i, q);
+      head = vec2(0.0); eyes = (mix(a, b, smoothstep(0.0, 0.10 / p, f)) - mix(a, b, smoothstep(0.0, 0.55 / p, f))) * vec2(1.0, -1.0); return; }
+    float at = floor(iLook.w / 16.0 + 0.01), per = 3.2 + 3.6 * s, ts = uT / per + s * 41.0, k = floor(ts), f = fract(ts) * per; vec2 a = fLook(k - 1.0, s, at), b = fLook(k, s, at), m = at > 13.5 ? vec2(0.62, 0.0) : vec2(0.62, 0.55); head = clamp(mix(a, b, smoothstep(0.08, 0.75, f)) * m, vec2(-0.72, -0.3), vec2(0.72, 0.3)); eyes = mix(a, b, smoothstep(0.0, 0.10, f)) - head; }
   mat4 fTurn() { // turns with the weights of the head bone, the neck follows a little
     #ifdef CW_FAR
       return mat4(1.0);

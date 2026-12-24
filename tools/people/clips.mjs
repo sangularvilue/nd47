@@ -29,6 +29,10 @@ function maker(sex, child) {
     return { ...C, P: C.P.map((p, f) => { const q = rig.copy(p), F = F0[f]; q.t.y = 0.525 * (child ? 0.96 : 1) + (p.t.y - C.P[0].t.y); ['L', 'R'].forEach((s, i) => { const g = i ? -1 : 1, knee = F.P[of[s + ' Calf']], x = Math.max(0.09 * k, Math.min(0.26, g * mean[i].x * 0.6 + g * knee.x * 0.4)) * g, z = Math.max(0.3, Math.min(0.52, mean[i].z + 0.04)) * (child ? 0.85 : 1); rig.reach(q, of[s + ' Thigh'], of[s + ' Calf'], of[s + ' Foot'], V(x, rig.bindP[of[s + ' Foot']].y + 0.004, z), { hold: Q().setFromAxisAngle(UP, g * 0.12).multiply(rig.bindQ[of[s + ' Foot']]), pole: V(g * 0.12, 0.5, 1) }); });
       const G = rig.fk(q); ['L', 'R'].forEach((s) => { const H = F.P[of[s + ' Hand']]; let best = null; for (const t of ['L', 'R']) { const a = F.P[of[t + ' Thigh']], b = F.P[of[t + ' Calf']], d = b.clone().sub(a), u = Math.max(0, Math.min(1, H.clone().sub(a).dot(d) / d.lengthSq())), e = H.distanceTo(a.clone().addScaledVector(d, u)); if (!best || e < best[0]) best = [e, t]; } const near = 1 - smooth((best[0] - 0.16) / 0.14), t = best[1], M = G.R[of[t + ' Thigh']].clone().multiply(F.R[of[t + ' Thigh']].clone().invert()), on = H.clone().sub(F.P[of[t + ' Thigh']]).applyQuaternion(M).add(G.P[of[t + ' Thigh']]), free = H.clone().add(G.P[of.Neck]).sub(F.P[of.Neck]); rig.reach(q, of[s + ' UpperArm'], of[s + ' Forearm'], of[s + ' Hand'], free.lerp(on, near), { hold: 'free' }); }); return q; }) }; };
   const calm = (C, s, w) => over(C, { P: [rest] }, ARM[s], w); // an arm that hardly swings
+  // weight on one leg (g 1: the left): hips over it and tilted, chest leaning back the other way, the free knee loose and its foot turned out. Eases and returns a little
+  const rested = (C, g, much = 1) => { const F0 = C.P.map((p) => rig.fk(p)), foot = (s) => { const m = V(); for (const F of F0) m.add(F.P[of[s + ' Foot']]); return m.multiplyScalar(1 / F0.length); }, X = { L: foot('L'), R: foot('R') };
+    return keyed(C, (p, u, f) => { const w = much * (0.88 + 0.12 * Math.sin(u * 6.283)); p.t.x += g * 0.05 * k * w; p.t.y -= 0.012 * k * w; turn(p, 'Pelvis', 'z', g * 0.085 * w); turn(p, 'Spine1', 'z', -g * 0.075 * w); turn(p, 'Spine2', 'z', -g * 0.055 * w); turn(p, 'Neck', 'z', g * 0.03 * w);
+      for (const s of ['L', 'R']) { const h = s === 'L' ? 1 : -1, free = h !== g, y = rig.bindP[of[s + ' Foot']].y; rig.reach(p, of[s + ' Thigh'], of[s + ' Calf'], of[s + ' Foot'], V(X[s].x + (free ? h * 0.035 * k : 0), y, X[s].z + (free ? 0.075 * k : 0)), { hold: Q().setFromAxisAngle(UP, h * (free ? 0.42 : 0.14)).multiply(rig.bindQ[of[s + ' Foot']]), pole: V(h * (free ? 0.35 : 0.12), 0, 1) }); } }); };
   const list = {}, add = (n, f, o = {}) => { if (!ONLY || n.includes(ONLY)) list[n] = [f, o]; };
 
   // ---- walks. One stride is 30 to 50 frames
@@ -42,10 +46,16 @@ function maker(sex, child) {
     add('walk_behind', () => over(times(rb(SL), 2), style('ArmsBehindBack'), [...ARM.L, ...ARM.R]));
     add('walk_old_01', () => keyed(over(rb(SL), style('Old', { n: 1 }), [...ARM.L, ...ARM.R], 0.55), (p) => { turn(p, 'Spine1', 'x', 0.10); turn(p, 'Spine2', 'x', 0.14); turn(p, 'Neck', 'x', -0.1); turn(p, 'Head', 'x', -0.08); }));
     add('walk_old_02', () => keyed(over(rb('walk_slow_01'), style('Old', { n: 1 }), [...ARM.L, ...ARM.R], 0.3), (p) => { turn(p, 'Spine1', 'x', 0.07); turn(p, 'Spine2', 'x', 0.10); turn(p, 'Neck', 'x', -0.08); }));
+    // whole captured walks of other people: length of step, hips, arms and all
+    for (const [n, s] of [['plain', 'Neutral'], ...(sex === 'f' ? [['brisk', 'Rushed']] : [])]) add('walk_' + n, () => style(s)); add('walk_heavy', () => over(style('Heavyset'), rb(ST), [...ARM.L, ...ARM.R], 0.75));
+    if (fs.existsSync(`${SRC}/an/${sex}_walk_stroll_02.glb`)) add('walk_stroll_02', () => rb('walk_stroll_02'));
+    add('walk_fold', () => over(times(rb('walk_neutral_03'), 2), style('ArmsFolded'), [...ARM.L, ...ARM.R]));
+    add('walk_pocketL', () => over(times(rb(N2), 2), style('HandsInPockets'), ARM.L)); add('walk_pocketR', () => over(times(rb(ST), 2), style('HandsInPockets'), ARM.R));
+    add('walk_strap', () => keyed(rb(sex === 'm' ? N2 : N1), (p, u) => { fist(p, 'R', 0.8); hand(p, 'R', -0.13, 1.27 + 0.006 * Math.cos(u * 12.57), 0.16, { elbow: [-0.55, -1, -0.1] }); }));
     add('walk_call', () => over(times(rb(sex === 'm' ? N1 : 'walk_neutral_03'), 3), style('OnPhoneRight', { n: 3 }), [...ARM.R, ...HEAD]));
     add('walk_text', () => { const T = still('cell_phone_textmessage', { len: 7, fps: 20 }); return over(over(times(rb(sex === 'm' ? N1 : 'walk_neutral_03'), 5, 20), T, [...ARM.R, ...HEAD]), T, ARM.L, 0.15); }, { fps: 20 });
-    const talk = (C, clip, s, w = 0.8) => { const T = still(clip, { len: 6, fps: 20 }), n = 6; let A = over(times(C, n, 20), T, ARM[s], w); A = over(A, T, ARM[s === 'L' ? 'R' : 'L'], 0.35); const g = s === 'L' ? 1 : -1; // looks at the companion on side s, and ahead again
-      return keyed(A, (p, u) => { const [a] = keys([[0, 0.55], [0.1, 0.62], [0.3, 0.6], [0.38, 0.05], [0.55, 0.0], [0.63, 0.5], [0.8, 0.58], [0.9, 0.15]], u); turn(p, 'Spine2', 'y', g * a * 0.18); turn(p, 'Neck', 'y', g * a * 0.45); turn(p, 'Head', 'y', g * a * 0.5); }); };
+    const talk = (C, clip, s, w = 0.8) => { const T = still(clip, { len: 6, fps: 20 }), n = 6; let A = over(times(C, n, 20), T, ARM[s], w); A = over(A, T, ARM[s === 'L' ? 'R' : 'L'], 0.35); const g = s === 'L' ? 1 : -1; // the chest turns to the companion on side s, and ahead again; the head is turned by src/crowd/gaze.js
+      return keyed(A, (p, u) => { const [a] = keys([[0, 0.55], [0.1, 0.62], [0.3, 0.6], [0.38, 0.05], [0.55, 0.0], [0.63, 0.5], [0.8, 0.58], [0.9, 0.15]], u); turn(p, 'Spine2', 'y', g * a * 0.18); }); };
     add('walk_talkL', () => talk(rb(sex === 'm' ? N1 : 'walk_neutral_03'), 'gestic_talk_neutral_01', 'L'), { fps: 20 }); add('walk_talkR', () => talk(rb(sex === 'm' ? N1 : 'walk_neutral_03'), 'gestic_talk_relaxed_01', 'R'), { fps: 20 });
     add('walk_hearL', () => talk(rb(SL), 'gestic_listen_relaxed_01', 'L', 0.35), { fps: 20 }); add('walk_hearR', () => talk(rb(SL), 'gestic_laugh_low', 'R', 0.35), { fps: 20 });
     // hand in hand: the joined hands travel at an even pace, so two people of different step still hold on
@@ -66,6 +76,18 @@ function maker(sex, child) {
       ['sit_chair_idle_neutral_01', 8], ['sit_chair_idle_relaxed_01', 9], ['sit_chair_idle_neutral_02', 8], ['sit_chair_idle_look_around', 8], ['sit_chair_idle_waiting_01', 8],
       ['cheer_01', 5, 20], ['cheer_02', 5, 20], ['cheer_03', 5, 20], ['cheer_04', 5, 20], ['cheer_05', 5, 20], ['claphands_01', 4, 20], ['claphands_02', 4, 20]];
   for (const [n, len, fps = 12] of S) if (fs.existsSync(`${SRC}/an/${sex}_${n}.glb`)) add(n, () => (/^sit/.test(n) ? seat(still(n, { len, fps }), { sit_chair_idle_neutral_01: -0.12, sit_chair_idle_relaxed_01: 0.32, sit_chair_idle_neutral_02: -0.08, sit_chair_idle_look_around: 0.04 }[n] ?? 0.12) : still(n, { len, fps })), { sit: /^sit/.test(n) }); else console.log('  no', sex + '_' + n);
+  // nobody just stands there with hanging arms: weight on one leg, hands in pockets, folded, on the hip, behind the back, at the strap of a bag
+  if (!child) {
+    const id = (n) => hold(rig, bvh(rig, `${SRC}/style100/bvh/${n}_ID.bvh`, rest), { len: 10, fps: 12, from: 1 }), arms = (A, n, sides = ['L', 'R']) => over(A, id(n), sides.flatMap((s) => ARM[s])), body = (n, len = 9) => still(n, { len, fps: 12 });
+    const hip = (C, s) => { const g = s === 'L' ? 1 : -1; return keyed(C, (p) => { fist(p, s, 0.35); const H = rig.fk(p).P[of.Pelvis]; hand(p, s, g * 0.185 + H.x / k, H.y / k + 0.085, H.z / k + 0.0, { elbow: [g, -0.1, -0.55] }); }); };
+    const add2 = (n, f) => add(n, f, { fps: 12 });
+    add2('stand_fold', () => arms(rested(body('idle_waiting_01'), 1), 'ArmsFolded')); add2('listen_fold', () => arms(rested(body('gestic_listen_neutral_01'), -1), 'ArmsFolded'));
+    add2('stand_pockets', () => arms(rested(body('idle_neutral_02'), -1), 'HandsInPockets')); add2('stand_pockets2', () => arms(rested(body('idle_look_around_01', 7), 1, 0.7), 'HandsInPockets'));
+    add2('stand_hip', () => hip(rested(body(sex === 'm' ? 'idle_neutral_03' : 'idle_neutral_06'), 1), 'L')); add2('stand_behind', () => arms(rested(body('idle_neutral_05'), -1, 0.5), 'ArmsBehindBack'));
+    add2('stand_strap', () => keyed(arms(rested(body('idle_neutral_01'), 1), 'HandsInPockets', ['L']), (p) => { fist(p, 'R', 0.8); hand(p, 'R', -0.13, 1.27, 0.15, { elbow: [-0.55, -1, -0.1] }); }));
+    add2('talk_pocket', () => arms(rested(body('gestic_talk_neutral_02', 10), 1), 'HandsInPockets', ['L'])); add2('talk_hip', () => hip(rested(body('gestic_talk_relaxed_01', 10), -1), 'L'));
+    add2('drink_pocket', () => arms(rested(body('drink_drinking'), 1), 'HandsInPockets', ['L'])); add2('drink_rest', () => arms(rested(body('drink_idle', 8), -1), 'HandsInPockets', ['L'])); add2('phone_pocket', () => arms(rested(body('cell_phone_textmessage'), -1), 'HandsInPockets', ['L']));
+  }
   // on a blanket: seat on the ground, knees up, soles down. `prop`: leaning back on the left hand; otherwise arms round the knees
   const ground = (C, prop) => keyed(C, (p, u) => {
     const h = 0.115 * k; p.t.y = h; p.t.x = 0; p.t.z = 0; const lean = prop ? -0.30 : 0.16, F = rig.fk(p), now = Math.atan2(F.P[of.Neck].z - F.P[of.Pelvis].z, F.P[of.Neck].y - F.P[of.Pelvis].y), d = lean + 0.02 * Math.sin(u * 6.283) - now; turn(p, 'Pelvis', 'x', d * 0.5); turn(p, 'Spine1', 'x', d * 0.3); turn(p, 'Spine2', 'x', d * 0.2); turn(p, 'Neck', 'x', -(lean - 0.05) * 0.5); turn(p, 'Head', 'x', -(lean - 0.05) * 0.5);

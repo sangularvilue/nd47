@@ -8,6 +8,7 @@ import { CLOTH_VERT, CLOTH_FRAG, loadFabrics, readMask } from './extras/clothing
 import { makeWardrobe } from './extras/clothing/outfits.js';
 import { fitGear } from './extras/clothing/gear.js';
 import { addHeld, HELD } from './crowd/held.js';
+import { GAZE } from './crowd/gaze.js';
 
 const DIR = new URL('../assets/people/', import.meta.url).href;
 export const HERO = 'Business_Male_01';
@@ -19,21 +20,22 @@ async function bin(url) {
 }
 // quaternion + position per bone and frame -> rows of 3x4 matrices in a float texture
 function animTexture(A) {
-  const [D] = A.data, B = A.bones, rows = D.length / (B * 7), out = new Float32Array(rows * B * 12);
-  for (let i = 0, o = 0; i < D.length; i += 7, o += 12) {
+  const [D] = A.data, B = A.bones, rows = D.length / (B * 7), high = Math.ceil(rows / 2), at = (r, b) => ((r % high) * 2 * B + (r >= high ? B : 0) + b) * 12, out = new Float32Array(high * 2 * B * 12); // two columns of poses: many GPUs take no texture higher than 8192
+  for (let i = 0; i < D.length; i += 7) {
+    const n = i / 7, o = at((n / B) | 0, n % B);
     let x = D[i], y = D[i + 1], z = D[i + 2], w = D[i + 3]; const k = 1 / Math.hypot(x, y, z, w); x *= k; y *= k; z *= k; w *= k; const s = 1 / 8191;
     out[o] = 1 - 2 * (y * y + z * z); out[o + 1] = 2 * (x * y - z * w); out[o + 2] = 2 * (x * z + y * w); out[o + 3] = D[i + 4] * s;
     out[o + 4] = 2 * (x * y + z * w); out[o + 5] = 1 - 2 * (x * x + z * z); out[o + 6] = 2 * (y * z - x * w); out[o + 7] = D[i + 5] * s;
     out[o + 8] = 2 * (x * z - y * w); out[o + 9] = 2 * (y * z + x * w); out[o + 10] = 1 - 2 * (x * x + y * y); out[o + 11] = D[i + 6] * s;
   }
-  const t = new THREE.DataTexture(out, B * 3, rows, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
-  return { tex: t, clips: Object.fromEntries(A.clips.map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
+  const t = new THREE.DataTexture(out, B * 6, high, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
+  return { tex: t, at, clips: Object.fromEntries(A.clips.map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
 }
 
 export const VERT_HEAD = `
   attribute vec4 aJ, aW, aK, iA, iB; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres; everybody has their own place in that band and fades within one metre
   uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR;
-  mat4 cwBone(float b, float r) { ivec2 p = ivec2(int(b) * 3, int(r)); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
+  mat4 cwBone(float b, float r) { int n = int(r), h = textureSize(tAnim, 0).y; ivec2 p = ivec2(int(b) * 3 + (n < h ? 0 : 126), n < h ? n : n - h); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
   mat4 cwPose(float r) {
     #ifdef CW_FAR
       return cwBone(aJ.x, r) * (aW.x / max(aW.x + aW.y, 0.01)) + cwBone(aJ.y, r) * (aW.y / max(aW.x + aW.y, 0.01));
@@ -41,6 +43,7 @@ export const VERT_HEAD = `
       return cwBone(aJ.x, r) * aW.x + cwBone(aJ.y, r) * aW.y + cwBone(aJ.z, r) * aW.z + cwBone(aJ.w, r) * aW.w;
     #endif
   }
+  ${GAZE}
   ${CLOTH_VERT}
   mat4 cwM; bool cwOff;
   void cwSkin() {
@@ -50,6 +53,7 @@ export const VERT_HEAD = `
     #else
       cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
     #endif
+    if (iC.x != 0.0 || iC.y != 0.0 || iC.z != 0.0) cwM = cwLook(cwM, iA.x + f0);
     cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
   }
   vec3 cwPos(vec3 p) {
