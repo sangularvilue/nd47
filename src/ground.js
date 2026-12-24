@@ -128,7 +128,7 @@ export class GroundMaps {
   wear(trees) { // thin, shaded turf under crowns; bare soil at the trunk
     for (const [x, y, s] of trees) {
       const r = 1.2 + Math.min(2.2, s * 1.4), i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
-      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y), v = 255 * Math.exp(-((d / r) ** 2)) * 0.95, k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
+      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y), lump = 1 + 0.45 * Math.sin((this.X0 + i) * 1.9 + y) * Math.sin((this.Y0 + j) * 1.6 + x), v = 255 * Math.exp(-((d / (r * lump)) ** 2)) * (0.72 + 0.2 * lump), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
     }
   }
   a1(i, j, ch) { const S = this.S; return this.A[((j * S + (S >> 1)) * this.W + i * S + (S >> 1)) * 4 + ch]; }
