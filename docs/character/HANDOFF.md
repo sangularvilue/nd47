@@ -402,3 +402,17 @@ python tools/character/resolve.py "$w/fit" "$w/fit" .045
 ```
 
 All 19 tests passed. On three presets with eight samples each, all 1,344 rays hit skin at the inner edge. Separation ranged from 2.6 to 11.2 mm. The intermediate fit had up to 4.6 mm penetration. Measurements exclude subdivision, areas below the fold and inter-frame extrema. The 36-pose garment audit retains 1,021 tee/varsity crossed triangles summed across all checks. That total matches the prior audit. These contacts include hidden surfaces. The remaining pale point at the bottom of the ribbing merits a closer look.
+
+## 22 · Voice and gaze
+
+[Eight cues](evidence/voice-cues.png) from the licensed speech at source frames 85, 111, 115, 124, 131, 135, 155 and 194 in reading order. [Eye and mouth audit](evidence/voice-metrics.json) still finds no projected interior at the ten sampled bilabial centres. All 21 unit tests passed. The delivery now shapes the upper lip, cheeks and jaw independently, moves through diphthongs and anticipates W. There is a second glance at the pause after May. Focus offsets are authored against this reading, not recorded data. The smile on May is quite pronounced. The eyes still look glassy and the teeth have uniform edges. The new hair holds a part but lacks strand separation in highlights. Keep live-action approval open.
+
+Run align.py from section 1, then use the setup and voice export from section 19. For the cue frames use the following commands.
+
+```sh
+node tools/character/export.cjs "$w/voice" 24
+python tools/character/measure.py "$w/voice" --visibility --workshop
+CHARACTER_FRAMES=85,111,115,124,131,135,155,194 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/voice" "$w/voice-frame" 448 6 50 236 1 window passes
+python tools/character/resolve.py "$w/voice-frame" "$w/voice-frame" .065
+ffmpeg -loglevel error -pattern_type glob -i "$w/voice-frame/*.png" -vf "scale=322:322,tile=4x2" -frames:v 1 "$w/cues.png"
+```

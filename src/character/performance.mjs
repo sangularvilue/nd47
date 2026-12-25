@@ -45,6 +45,20 @@ export function checkPerformance(c, keys) {
     const d = c.delivery;
     if (
       !d ||
+      (d.focus !== undefined &&
+        (!Array.isArray(d.focus) ||
+          d.focus.length < 2 ||
+          !d.focus.every(
+            (row, i) =>
+              Array.isArray(row) &&
+              row.length === 3 &&
+              row.every(Number.isFinite) &&
+              row[0] >= 0 &&
+              row[0] <= c.duration &&
+              (!i || row[0] > d.focus[i - 1][0]) &&
+              Math.abs(row[1]) <= 1 &&
+              Math.abs(row[2]) <= 1,
+          ))) ||
       !Array.isArray(d.energy) ||
       !Array.isArray(d.beats) ||
       !Array.isArray(d.blinks) ||
@@ -146,12 +160,37 @@ export function sample(clip, seconds, talk = true) {
     weight = 0,
     seal = 0,
     lip = 0,
+    purse = 0,
+    show = 0,
     tongue = 0;
   if (talk)
     for (const [a, b, k] of clip.phones) {
       if (t < a - 0.115 || t > b + 0.06) continue;
       const w = smooth(a - 0.115, a + 0.006, t) * smooth(b + 0.06, b - 0.028, t);
-      const [j, r, s] = shape.get(k) || [0.18, 0.04, 0.04];
+      // A diphthong travels between two vowel targets on a single phone.
+      // Longer syllables expose the change in lip spread and jaw aperture.
+      let [j, r, s] = shape.get(k) || [0.18, 0.04, 0.04];
+      if (clip.delivery) {
+        const glide = smooth(a - 0.028, b - 0.02, t);
+        if (k === 'EY') {
+          j = 0.43 - 0.245 * glide;
+          s = 0.27 + 0.24 * glide;
+        } else if (k === 'AY' || k === 'OY') {
+          j -= 0.22 * glide;
+          r *= 1 - glide;
+          s += 0.26 * glide;
+        } else if (k === 'AW' || k === 'OW') {
+          j -= 0.19 * glide;
+          r += (0.77 - r) * glide;
+          s *= 1 - glide;
+        }
+        if (k === 'W' || k === 'UW' || k === 'SH' || k === 'CH') {
+          // The lip gesture can lead the adjacent vowel. Blending all
+          // phones equally erased brief rounding in "Queen Guinevere".
+          purse = Math.max(purse, r * smooth(a - 0.094, a - 0.012, t) * smooth(b + 0.018, b - 0.035, t));
+        }
+        if (/^(S|Z|F|V|IY|IH|EY|EH|TH|DH)$/.test(k)) show += w * (k === 'IH' ? 0.6 : 1);
+      }
       jaw += j * w;
       round += r * w;
       wide += s * w;
@@ -179,6 +218,15 @@ export function sample(clip, seconds, talk = true) {
       b = beats[i],
       f = smooth(a[0], b[0], t);
     [yaw, pitch, roll, aimX, aimY, lift, smile] = a.slice(1).map((x, k) => x + f * (b[k + 1] - x));
+    const fixation = delivery.focus;
+    if (fixation) {
+      const j = keyIndex(fixation, t);
+      const first = fixation[j < 1 ? (j === 0 ? 0 : fixation.length - 1) : j - 1];
+      const last = j < 1 ? first : fixation[j];
+      const move = first === last ? 0 : smooth(first[0], last[0], t);
+      aimX += first[1] + move * (last[1] - first[1]);
+      aimY += first[2] + move * (last[2] - first[2]);
+    }
     const k = t * 25,
       start = Math.floor(k);
     energy = levels[start] + (k - start) * ((levels[start + 1] ?? levels[start]) - levels[start]);
@@ -194,13 +242,24 @@ export function sample(clip, seconds, talk = true) {
     }
     return blink;
   }
+  const rounded = Math.max(round / div, purse * 0.93) * (1 - seal);
+  const reveal = (show / div) * (1 - seal) * (1 - rounded);
+  const emphasis = delivery ? (0.25 + 0.75 * energy) * (1 - seal) : 0;
   const values = {
-    jawOpen: (0.5 + 0.39 * energy) * (jaw / div) * (1 - 0.87 * seal),
+    jawOpen:
+      (0.5 + 0.39 * energy) *
+      (jaw / div) *
+      (1 - 0.87 * seal) *
+      (delivery ? 1 - 0.38 * lip - 0.23 * purse : 1),
     mouthClose: 0.064 * seal,
     autoSeal: clip.tracks.mouthClose || clip.tracks.jawOpen ? 0 : seal,
-    mouthPucker: (0.6 * round) / div,
-    mouthFunnel: (0.46 * round) / div,
-    mouthRollLower: lip * 0.42,
+    mouthPucker: 0.79 * rounded,
+    mouthFunnel: 0.42 * rounded,
+    mouthRollLower: lip * (delivery ? 0.65 : 0.42),
+    mouthShrugLower: delivery ? 0.31 * lip * (1 - seal) : 0,
+    jawForward: emphasis * (0.12 * rounded + 0.052 * reveal),
+    jawLeft: emphasis * clamp(0.03 + roll),
+    jawRight: emphasis * Math.max(0, -roll),
     tongueLift: tongue,
     gazeX: aimX - yaw,
     gazeY: aimY + pitch,
@@ -219,19 +278,27 @@ export function sample(clip, seconds, talk = true) {
     // Keep the resting lid relaxed. Let the upper cheek carry the corners
     // of spread vowels and release that tension on rounded sounds.
     const rest = delivery ? Math.max(0.055, (s === 'L' ? 0.16 : 0.143) - 0.19 * lift) : 0.055;
-    const spread = (wide / div) * (1 - seal);
-    const cheek = delivery ? spread * (0.24 + energy * 0.2) : 0;
+    const spread = (wide / div) * (1 - seal) * (1 - rounded);
+    const cheek = delivery ? spread * (0.35 + energy * 0.32) : 0;
+    const side = s === 'L' ? 1 : -1;
+    const lead = 1 + side * Math.max(-0.25, Math.min(0.25, 0.055 + 2.6 * roll));
+    const upper = (0.15 * jaw) / div;
     Object.assign(values, {
       ['eyeBlink_' + s]: rest * (1 - blink) + (s === 'L' ? 1 : 0.985) * blink + follow,
       ['eyeSquint_' + s]: (0.115 + smile * 0.6) * f * (1 - blink),
-      ['mouthStretch_' + s]: (wide / div) * f,
+      ['mouthStretch_' + s]: spread * f,
+      ['cheekRaiser_' + s]: delivery ? clamp((0.58 * smile + 0.21 * reveal * emphasis) * lead) : 0,
+      ['noseSneer_' + s]: delivery ? reveal * emphasis * 0.058 * lead : 0,
+      ['eyeWide_' + s]: delivery ? Math.max(0, lift - 0.12) * 0.52 * (1 - blink) * lead : 0,
       ['mouthPress_' + s]: 0.27 * seal,
       ['cheekSquint_' + s]: clamp(smile * 0.88 + cheek * 0.42) * f,
       ['mouthDimple_' + s]: cheek * 0.9 * f,
       ['browInnerUp_' + s]: lift * 0.65 * f,
-      ['browOuterUp_' + s]: lift * f,
-      ['mouthSmile_' + s]: clamp(smile + cheek * 0.46) * f * (1 - seal),
-      ['mouthUpperUp_' + s]: (0.15 * jaw) / div,
+      ['browOuterUp_' + s]: clamp(lift * lead * f),
+      ['mouthSmile_' + s]: clamp(smile * lead + cheek * 0.53) * f * (1 - seal) * (1 - rounded),
+      ['mouthUpperUp_' + s]: delivery
+        ? clamp((upper + 0.31 * reveal + 0.11 * cheek + 0.055 * energy) * lead) * (1 - seal)
+        : upper,
       ['mouthLowerDown_' + s]: (0.24 * jaw) / div,
     });
   }

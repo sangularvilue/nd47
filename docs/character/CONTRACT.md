@@ -37,6 +37,7 @@ A performance can include a `delivery` object. Use this for authored narration l
 
 - `energy` contains one normalized speech level from 0 to 1 per 40 ms, starting at time zero. Use ceil(duration × 25) samples. Interpolate linearly and hold the last level.
 - `beats` contains increasing rows of [second, neckYaw, neckPitch, neckRoll, aimYaw, aimPitch, browLift, smile]. Start at zero and end at duration. Angles are signed radians in [−1, 1]. The two expression values are in [0, 1]. Smoothstep connects beats. The actor converts the aiming direction in the neutral actor frame to approximate head-local gaze by subtracting yaw and adding pitch. Downward glances lower the upper lids.
+- Optional `focus` holds at least two increasing [second, yawOffset, pitchOffset] rows. Radians are relative to the automatic eye target, limited to ±1 on each axis. Smoothstep connects fixations, and endpoints hold. Explicit gaze tracks take priority.
 - `blinks` contains increasing times of peak closure. The opposite lid follows nine milliseconds later. The film mesh uses both original ICT lid rims for a final contact correction. Lower levels sample the same curves without the full topology correction.
 
 The supplied clip derives speech intensity and phone timing from audio. An authored cue sheet in align.py supplies the head turns, blinks and expressions. A new recording requires its own cues. Explicit keys override procedural values. Neither sparse controls nor audio provide a recording of the speaker’s facial movements.

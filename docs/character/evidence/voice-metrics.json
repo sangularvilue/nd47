@@ -1,0 +1,305 @@
+{
+  "fps": 24,
+  "frames": 402,
+  "name": "Reed",
+  "medianEyeGap": [
+    6.59,
+    6.86
+  ],
+  "maximumLipGap": 16.55,
+  "closures": [
+    {
+      "second": 3.208,
+      "phone": "B",
+      "gap": -0.06,
+      "left": -0.12,
+      "right": -0.12
+    },
+    {
+      "second": 4.208,
+      "phone": "M",
+      "gap": -0.06,
+      "left": -0.12,
+      "right": -0.12
+    },
+    {
+      "second": 4.625,
+      "phone": "M",
+      "gap": -0.06,
+      "left": -0.12,
+      "right": -0.12
+    },
+    {
+      "second": 7.708,
+      "phone": "B",
+      "gap": -0.1,
+      "left": -0.11,
+      "right": -0.11
+    },
+    {
+      "second": 8.833,
+      "phone": "M",
+      "gap": -0.06,
+      "left": -0.12,
+      "right": -0.12
+    },
+    {
+      "second": 10.625,
+      "phone": "P",
+      "gap": -0.06,
+      "left": -0.12,
+      "right": -0.12
+    },
+    {
+      "second": 11.125,
+      "phone": "M",
+      "gap": -0.06,
+      "left": -0.12,
+      "right": -0.12
+    },
+    {
+      "second": 12.917,
+      "phone": "M",
+      "gap": -0.06,
+      "left": -0.12,
+      "right": -0.12
+    },
+    {
+      "second": 15.125,
+      "phone": "B",
+      "gap": -0.06,
+      "left": -0.12,
+      "right": -0.12
+    },
+    {
+      "second": 15.917,
+      "phone": "M",
+      "gap": -0.04,
+      "left": 0.1,
+      "right": 0.09
+    }
+  ],
+  "blinks": [
+    {
+      "second": 1.958,
+      "left": -0.54,
+      "right": -0.4
+    },
+    {
+      "second": 2.75,
+      "left": -0.44,
+      "right": -0.41
+    },
+    {
+      "second": 5.125,
+      "left": -0.83,
+      "right": -0.69
+    },
+    {
+      "second": 9.5,
+      "left": -0.45,
+      "right": -0.38
+    },
+    {
+      "second": 11.792,
+      "left": -0.42,
+      "right": -0.41
+    },
+    {
+      "second": 15.042,
+      "left": -0.48,
+      "right": -0.42
+    }
+  ],
+  "exposureMm2": [
+    {
+      "frame": 0,
+      "second": 0.0,
+      "left": {
+        "eyeArea": 146.32,
+        "irisCapArea": 87.52
+      },
+      "right": {
+        "eyeArea": 151.4,
+        "irisCapArea": 79.68
+      }
+    },
+    {
+      "frame": 47,
+      "second": 1.958,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 66,
+      "second": 2.75,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 123,
+      "second": 5.125,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 228,
+      "second": 9.5,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 283,
+      "second": 11.792,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 361,
+      "second": 15.042,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    }
+  ],
+  "workshopMouth": {
+    "pixels": 384,
+    "samplesPerPixel": 16,
+    "closed": [
+      {
+        "frame": 77,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 101,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 111,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 185,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 212,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 255,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 267,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 310,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 363,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      },
+      {
+        "frame": 382,
+        "visiblePixels": {
+          "cavity": 0.0,
+          "gumAndTongue": 0.0,
+          "teeth": 0.0
+        },
+        "total": 0.0
+      }
+    ],
+    "maxGapControl": {
+      "frame": 114,
+      "visiblePixels": {
+        "cavity": 40.125,
+        "gumAndTongue": 282.5,
+        "teeth": 308.3125
+      },
+      "total": 630.9375
+    }
+  }
+}

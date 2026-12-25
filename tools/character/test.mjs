@@ -510,3 +510,36 @@ test('the fitted rib strips and drape scale survive each wardrobe bake', () => {
     }
   }
 });
+
+test('articulation follows vowel travel and anticipates rounding without leaking a seal', () => {
+  const utter = (phone, t) => sample({ ...clip, phones: [[3.3, 3.62, phone]], tracks: {} }, t);
+  const onset = utter('EY', 3.33);
+  const tail = utter('EY', 3.59);
+  assert.ok(onset.jawOpen > tail.jawOpen);
+  assert.ok(tail.mouthStretch_L > onset.mouthStretch_L);
+  assert.ok(utter('AW', 3.59).mouthPucker > utter('AW', 3.33).mouthPucker);
+  assert.ok(utter('W', 3.28).mouthPucker > 0.5);
+  assert.ok(utter('F', 3.5).mouthShrugLower > 0.25);
+  assert.ok(utter('F', 3.5).mouthUpperUp_L > 0.22);
+  assert.ok(utter('F', 3.5).mouthUpperUp_L !== utter('F', 3.5).mouthUpperUp_R);
+  assert.equal(utter('M', 3.51).mouthUpperUp_L, 0);
+  assert.equal(sample({ ...clip, tracks: { mouthUpperUp_L: [[0, 0.75]] } }, 3.5).mouthUpperUp_L, 0.75);
+});
+
+test('listener fixations are authored, validated, seekable and subordinate to capture', () => {
+  const { focus, ...rest } = clip.delivery;
+  const baseline = { ...clip, delivery: rest };
+  const dx = (t) => sample(clip, t).gazeX - sample(baseline, t).gazeX;
+  assert.ok(Math.abs(dx(5.28) + 0.165) < 1e-6);
+  assert.ok(Math.abs(dx(5.37) - 0.032) < 1e-6);
+  assert.ok(Math.abs(dx(5.3) - dx(5.3 + clip.duration)) < 1e-6);
+  assert.equal(sample({ ...clip, tracks: { gazeX: [[0, -0.19]] } }, 5.28).gazeX, -0.19);
+  for (const bad of [
+    [],
+    focus.slice(0, 1),
+    [focus[0], focus[0]],
+    [focus[0], [1, 1.5, 0]],
+    [focus[0], [1, 0, NaN]],
+  ])
+    assert.throws(() => checkPerformance({ ...clip, delivery: { ...rest, focus: bad } }, []), /delivery/);
+});
