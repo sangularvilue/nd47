@@ -163,6 +163,10 @@ export function heroSolids(id) {
   if (id === LAF) return [[[82.4, 78.8], [83.7, 75.7], [86.4, 75.7], [87.7, 78.8]], [[82.4, 111.8], [83.7, 114.95], [86.4, 114.95], [87.7, 111.8]]].map((P) => P.map(site));
   return [];
 }
+// Surveyed entrances (OpenStreetMap) where a walk ends at a baked wall without a door: Main Building's north and east side, LaFortune's north side. The kind of door is assumed. [a, b, way it looks, building]
+export const northDoors = () => [[-31.3, -45.81, [0, -1], 16131680], [48.23, -33.35, [1, 0], 16131680], [105.95, 73.93, [0, -1], LAF]].map(([a, b, d, id]) => {
+  const p = site([a, b]), q = site([a + d[0], b + d[1]]), n = [q[0] - p[0], q[1] - p[1]], e = (s) => [p[0] - n[1] * s, p[1] + n[0] * s]; return [...p, ...n, 0, id, 'sash', e(-3), e(3)];
+});
 const floor = (a0, a1, b0, b1, h) => { const P = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(site), x = P.map((p) => p[0]), y = P.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [a, b] = hero(px, py); return a < a0 || a > a1 || b < b0 || b > b1 ? null : h(a, b); } }; };
 export const northGround = () => [
   ...PORCH.map(({ a, back, front }) => floor(a - 2.5, a + 2.5, back - 0.4, front + 0.35, (x, y) => (y <= front ? 1.44 : Math.abs(x - a) < 1.7 ? 1.28 : null))),
