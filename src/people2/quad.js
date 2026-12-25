@@ -12,8 +12,8 @@ const S = (vest, sweater, legs, hat = GOLD) => ({ 2: c(sweater, 2), 3: c(DENIM[l
 
 export const GROUPS = [
   { id: 'talking by the walk', people: [
-    { head: 'Male_Adult_08', hat: 'cap', at: [18.55, -77.0], look: [19.5, -77.15], clip: 'drink', holds: 'cup', wear: J(NAVY, CREAM, GOLD, GREY, 'blue') },
-    { head: 'Female_Adult_01', hat: 'beanie', at: [19.5, -77.15], look: [18.6, -77.0], clip: 'talk', wear: S(GREEN, CREAM, 'dark') }] },
+    { head: 'Male_Adult_08', at: [18.55, -77.0], look: [19.5, -77.15], clip: 'drink', holds: 'cup', wear: J(NAVY, CREAM, GOLD, GREY, 'blue') },
+    { head: 'Female_Adult_01', at: [19.5, -77.15], look: [18.6, -77.0], clip: 'talk', wear: S(GREEN, CREAM, 'dark') }] },
   { id: 'a photo of the chalk', people: [
     { head: 'Female_Adult_12', at: [16.45, -53.3], look: [18.3, -51.6], clip: 'phone', holds: 'phone', wear: S(WINE, GREY, 'blue'), height: 0.98 },
     { head: 'Male_Adult_10', at: [15.55, -52.75], look: [17.6, -51.9], clip: 'listen', wear: J(INK, INK, null, WHITE, 'dark'), height: 0.97 }] },
@@ -23,22 +23,22 @@ export const GROUPS = [
   { id: 'round the tartan blanket', people: [
     { head: 'Male_Adult_13', at: [9.75, -83.35], look: [10.75, -84.2], clip: 'talk', wear: J(OLIVE, OLIVE, null, CREAM, 'khaki'), height: 0.98 },
     { head: 'Female_Adult_14', at: [10.95, -83.6], look: [10.2, -84.0], clip: 'idle3', wear: S(RUST, CREAM, 'blue'), height: 1.01 },
-    { head: 'Male_Adult_02', hat: 'cap', at: [10.35, -84.75], look: [10.3, -83.6], clip: 'drink', holds: 'cup', wear: J(GREY, NAVY, null, WHITE, 'dark', GREEN), height: 1.01 }] },
+    { head: 'Male_Adult_02', at: [10.35, -84.75], look: [10.3, -83.6], clip: 'drink', holds: 'cup', wear: J(GREY, NAVY, null, WHITE, 'dark', GREEN), height: 1.01 }] },
   { id: 'waiting for the light on the Dome', people: [
-    { head: 'Male_Adult_03', hat: 'cap', at: [8.75, -92.75], look: [12, -60], clip: 'idle', wear: J(SAND, SAND, null, OLIVE, 'brown', OLIVE), height: 0.98 },
+    { head: 'Male_Adult_03', at: [8.75, -92.75], look: [12, -60], clip: 'idle', wear: J(SAND, SAND, null, OLIVE, 'brown', OLIVE), height: 0.98 },
     { head: 'Female_Adult_05', at: [7.55, -92.9], look: [12, -60], clip: 'look', wear: S(INK, SKY, 'dark'), height: 0.99 }] },
   { id: 'the family blanket', people: [
     { head: 'Male_Adult_20', at: [-25.2, -149.0], look: [-24.7, -147.9], clip: 'sip', holds: 'cup', wear: J(NAVY, NAVY, null, SAND, 'grey'), height: 1.0 },
     { head: 'Female_Adult_04', at: [-24.95, -147.55], look: [-25.0, -148.8], clip: 'talk2', wear: S(SKY, WHITE, 'dark'), height: 0.98 },
-    { head: 'Male_Adult_14', hat: 'cap', at: [-26.15, -147.95], look: [-25.0, -148.3], clip: 'laugh', wear: J(WINE, GREY, CREAM, INK, 'blue', WINE), height: 1.02 }] },
+    { head: 'Male_Adult_14', at: [-26.15, -147.95], look: [-25.0, -148.3], clip: 'laugh', wear: J(WINE, GREY, CREAM, INK, 'blue', WINE), height: 1.02 }] },
   { id: 'judging the painted sheet', people: [
     { head: 'Male_Adult_01', at: [-31.75, -143.35], look: [-30.9, -141.4], clip: 'idle3', wear: J(GOLD, NAVY, NAVY, WHITE, 'dark'), height: 1.01 },
     { head: 'Female_Adult_17', at: [-30.6, -143.6], look: [-31.0, -141.4], clip: 'talk', wear: S(GREEN, NAVY, 'light'), height: 0.99 }] },
   { id: 'programmes', people: [
     { head: 'Delivery_Male_01', at: [11.45, -160.42], look: [11.9, -163], clip: 'talk', wear: J(GREEN, GREEN, null, GOLD, 'black'), height: 0.99 },
-    { head: 'Female_Adult_09', hat: 'beanie', at: [11.85, -162.55], look: [11.45, -160.4], clip: 'listen', wear: S(CREAM, GREEN, 'dark', NAVY), height: 1.0 }] },
+    { head: 'Female_Adult_09', at: [11.85, -162.55], look: [11.45, -160.4], clip: 'listen', wear: S(CREAM, GREEN, 'dark', NAVY), height: 1.0 }] },
   { id: 'after Mass', people: [
-    { head: 'Male_Adult_12', hat: 'beanie', at: [-40.75, -91.55], look: [-39.9, -92.4], clip: 'talk2', wear: J(INK, GREY, GREY, WINE, 'grey', WINE), height: 1.02 },
+    { head: 'Male_Adult_12', at: [-40.75, -91.55], look: [-39.9, -92.4], clip: 'talk2', wear: J(INK, GREY, GREY, WINE, 'grey', WINE), height: 1.02 },
     { head: 'Female_Adult_07', at: [-39.65, -91.7], look: [-40.3, -92.3], clip: 'laugh', wear: S(GOLD, INK, 'blue'), height: 1.0 },
     { head: 'Wood_Male_01', at: [-40.3, -92.95], look: [-40.2, -91.8], clip: 'listen', wear: J(RUST, RUST, null, CREAM, 'brown'), height: 1.0 }] },
   { id: 'reading the Mass board', people: [{ head: 'Female_Adult_13', at: [-38.75, -88.45], look: [-39.4, -87.2], clip: 'idle', wear: S(WINE, CREAM, 'black'), height: 0.97 }] },

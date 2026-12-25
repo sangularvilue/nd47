@@ -17,8 +17,9 @@ const MOVE = `
     if (iD.z > 0.) { float u = fract(uTime / iD.z + iD.w), o = u < .5 ? u * 2. : 2. - u * 2.; at.xz += iD.xy * o; yaw = atan(-iD.x, -iD.y) + (u < .5 ? 0. : 3.14159265); if (iB.x < 1.5) at.y += .05 * abs(sin(uTime * 8.4 + iB.y * 6.2832)); }
     cs = vec2(cos(yaw), sin(yaw)); return at + vec3(v.x * cs.x + v.z * cs.y, v.y, -v.x * cs.y + v.z * cs.x); }`;
 const POSE = `vec2 cs; float regV = floor(aReg.x + .5); vec3 kA = position, kB = aB; bool plainC = iB.z > 1.5; if (plainC && (regV > 7.5 || (regV > 5.5 && regV < 6.5))) { kA = kB = vec3(0., .9, 0.); }
+  if (plainC && regV > 4.5 && regV < 5.5) { kA -= normal * 0.025; kB -= aNB * 0.025; }
   vec3 transformed = placeIt(kA, kB, cs); vReg = aReg; vWho = vec4(iB.z, iB.w, iC.x, iC.y); vLoc = position;`;
-const DROP = 'float rg = floor(vReg.x + .5); if (vWho.x > 1.5 && rg > 4.5 && rg < 5.5 && vReg.w < .44) discard;'; // the shell of the helmet serves as a cap
+const DROP = 'float rg = floor(vReg.x + .5); if (vWho.x > 1.5 && rg > 4.5 && rg < 5.5 && vReg.w < .44) discard;'; // without a helmet what is left of its shell, drawn in, is short hair
 
 function digits() { const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 640, 96); g.fillStyle = '#fff'; g.font = 'bold 104px "Liberation Sans Narrow", "Barlow Condensed", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 10; i++) { g.save(); g.translate(i * 64 + 32, 52); g.scale(Math.min(1.1, 54 / g.measureText(String(i)).width), 1.05); g.fillText(String(i), 0, 0); g.restore(); } const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 4; return t; }
 
@@ -59,7 +60,7 @@ export async function makeTeams(ctx, { FP, FIELD, un, uw, lite, quality }) {
         vec3 pan = tm < .5 ? gold : tm < 1.5 ? white * .96 : tm < 2.5 ? vec3(.022) : tm < 3.5 ? vec3(.30, .235, .15) : tm < 4.5 ? vec3(.045) : vec3(.05, .055, .07);
         if (rg > .5 && rg < 1.5 || rg > 7.5) c = jer; else if (rg > 1.5 && rg < 2.5) c = pan; else if (rg > 2.5 && rg < 3.5) c = tm < .5 ? (vReg.w > .17 ? navy : white) : tm < 1.5 ? white : pan; else if (rg > 3.5 && rg < 4.5) c = tm < .5 ? vec3(.03, .035, .05) : tm < 1.5 ? vec3(.5) : vec3(.03);
         else if (rg > 6.5 && rg < 7.5) c = tm < 1.5 && vWho.w > .35 ? (tm < .5 ? white * .9 : vec3(.03)) : skin; else if (rg > 5.5 && rg < 6.5) { c = tm < .5 ? vec3(.10, .09, .07) : vec3(.12); rough = .4; } 
-        else if (rg > 4.5 && rg < 5.5) { c = tm < .5 ? vec3(.62, .43, .15) : tm < 1.5 ? white : tm < 3.5 && tm > 2.5 ? navy : vec3(.025); rough = tm < 1.5 ? .24 : .85; met = tm < .5 ? .55 : 0.; }
+        else if (rg > 4.5 && rg < 5.5) { c = tm < .5 ? vec3(.62, .43, .15) : tm < 1.5 ? white : mix(vWho.w > .72 ? vec3(.17, .16, .15) : vWho.w > .4 ? vec3(.045, .028, .016) : vec3(.014, .011, .009), vec3(.02), .35 * tN(vLoc * vec3(140., 40., 140.))); rough = tm < 1.5 ? .24 : .7; met = tm < .5 ? .55 : 0.; }
         if (rg > 8.5) { float no = floor(vWho.y + .5), two = step(9.5, no), u = two > .5 ? vReg.z * 2. : (vReg.z - .25) * 2., d = two > .5 ? (u < 1. ? floor(no / 10.) : mod(no, 10.)) : no, f = two > .5 ? fract(u) : u; vec2 uv = vec2((d + clamp(f, .02, .98)) / 10., 1. - vReg.w); float k = f > 0. && f < 1. ? smoothstep(.35, .6, textureGrad(uDig, uv, dFdx(vReg.zw) * vec2(.2, 1.), dFdy(vReg.zw) * vec2(.2, 1.)).r) : 0.; c = mix(c, tm < .5 ? white : navy, k); }
         float fold = tN(vLoc * vec3(9., 5., 9.) + vWho.y) * .6 + tN(vLoc * vec3(23., 11., 23.) + vWho.w * 9.) * .4; if (rg > .5 && rg < 3.5 || rg > 7.5) c *= .72 + .56 * fold; if (rg < .5) c *= .9 + .2 * fold; if (rg > 1.5 && rg < 4.5) c = mix(c, vec3(.05, .075, .025), .28 * smoothstep(.62, .78, fold) * step(vLoc.y, .7)); // grass stains
         diffuseColor.rgb = c;`)
