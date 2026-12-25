@@ -12,6 +12,7 @@ import { W } from './geo.js';
 import { TER, baseOf } from './terrain.js';
 import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
+import { east, prepareEast } from './signature/east.js';
 
 const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, LAW = 76245805, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
 const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], PAINT = [0.6, 0.57, 0.5];
@@ -29,7 +30,7 @@ const PASSAGES = {
 
 // Before anything is built from the survey: cut the archways out of the walls and lead a walk through Lyons (the others are surveyed)
 export function prepareSignature(data) {
-  if (data.signature) return; data.signature = true; prepareLyons(data);
+  if (data.signature) return; data.signature = true; prepareLyons(data); prepareEast(data);
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b?.w) { b.logs = b.w; b.w = []; } } // no brick: buildFitted draws its roof, logCabin its walls
   prepareNorthQuad(data);
   for (const b of data.buildings) {
@@ -69,7 +70,7 @@ const STAND = { u0: 785.2, u1: 795.6, v0: -957, v1: -900.5, rows: 13, front: 0.9
 const porch = () => ({ u0: -171.1, u1: -167.2, v0: -257.4, v1: -247.6, top: 6.4, posts: [-257.1, -254.4, -250.6, -247.9].map((v) => [-167.45, v]) });
 
 export function signature(b, gbs, tint) {
-  drawLyons(b, gbs, tint); if (b.passage && !b.passage.own) archway(b, gbs, tint);
+  drawLyons(b, gbs, tint); east(b, gbs, tint); if (b.passage && !b.passage.own) archway(b, gbs, tint);
   if (b.id === MORRISSEY) turrets(b, gbs, tint);
   if (b.id === BADIN) drawPorch(b, gbs);
   if (b.logs) logCabin(b, gbs);
