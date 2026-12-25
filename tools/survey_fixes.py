@@ -17,6 +17,8 @@ LYONS_ARCH = LYONS + 2 ** 32                    # the oblique block of Lyons is 
 
 NAMES = {'Morissey Hall': 'Morrissey Hall'}     # misspelt in OpenStreetMap; morrissey.nd.edu
 
+HALLS = (198929106, 177182281)                  # sports halls: bumps on their roofs are ventilators, not dormers
+
 # storeys above ground; src/buildings.js divides the main wing's eave by it where that gives a believable storey
 LEVELS = {
     152170414: 11, 152170418: 11,                                               # Grace, Flanner: OpenStreetMap building:levels
@@ -39,6 +41,19 @@ SHAPE = {
     16159493: ('lidar', None, [(-21.2, -6.8, 65.4, 117.0, 8.5, 2, 9.0, 12.2, 1, '74767c'), (-39.3, -6.8, 102.4, 117.0, 8.5, 2, 9.0, 12.0, 0, '75787e'), (-21.1, -8.5, 51.3, 65.4, 12.2, 0, 0, 0, 0, 'b9b6aa'), (-19.3, -10.5, 45.5, 51.3, 12.2, 0, 0, 0, 0, '888a89'), (-24.8, -21.2, 71.0, 80.5, 8.5, 0, 0, 0, 0, '717575')]),
     # Coyle Hall, finished after every open aerial survey: the 2017 lidar here shows the hall it replaced and the trees around it. Outline OSM, three storeys facilities.nd.edu; roof shape unknown, drawn flat
     76245853: ('unknown', None, 12.5),
+    # From here on 3DEP lidar 2017 throughout, wings read off the height grid where the automatic fit went wrong
+    # Loftus Sports Center: one low-pitched hall, sloping bays along both sides, low blocks at the ends
+    198929106: ('lidar', None, [(858.4, 995.2, -278.6, -229.4, 12.6, 1, 6.0, 0, 0, 'b4afaa'), (858.6, 995.0, -290.0, -267.2, 4.9, 1, 7.2, 0, 0, 'b4b0aa'), (858.6, 995.0, -240.8, -217.9, 4.9, 1, 7.2, 0, 0, '908f8e'), (847.1, 858.4, -278.6, -229.5, 7.1, 0, 0, 0, 0, 'aba8a3'), (995.2, 1006.1, -278.7, -229.3, 7.6, 0, 0, 0, 0, 'aeaaa3')]),
+    # Eck Tennis Pavilion: a single hip
+    177182281: ('lidar', None, [(1016.2, 1098.2, -365.7, -312.4, 8.4, 2, 8.2, 0, 0, 'b9b5af')]),
+    # Ricci Band Rehearsal Hall: the roof climbs from a 3 m eave in the north to a level top, flat block to the south
+    16461610: ('lidar', None, [(667.6, 727.3, -236.4, -207.3, 3.0, 1, 5.2, 0, 0, '838383'), (667.5, 727.4, -236.4, -221.9, 8.6, 0, 0, 0, 0, '8e8e8d'), (672.3, 697.9, -260.3, -236.4, 4.0, 0, 0, 0, 0, 'c1b7ab')]),
+    # Coleman Morse Center: pitched ranges round a flat middle
+    152173981: ('lidar', None, [(-143.1, -134.0, -276.0, -228.0, 10.1, 1, 5.9, 0, 1, '656b71'), (-119.6, -110.7, -276.0, -228.0, 10.1, 1, 6.5, 0, 1, '4f5763'), (-150.9, -107.0, -236.7, -225.7, 10.1, 2, 5.9, 0, 0, '5e646f'), (-150.9, -106.4, -278.3, -266.8, 10.1, 2, 6.0, 0, 0, '6d7176'), (-134.0, -119.6, -267.0, -236.6, 12.8, 0, 0, 0, 0, '5d636d')]),
+    # South Dining Hall: two long halls, gabled block between them in the north, kitchens, low range and taller centre in the south
+    76245835: ('lidar', None, [(-226.9, -210.0, -410.4, -352.5, 11.6, 0, 0, 0, 0, '5b626d'), (-175.1, -157.1, -410.4, -352.0, 11.6, 0, 0, 0, 0, '5c636e'), (-206.0, -182.0, -370.0, -357.0, 10.0, 1, 6.2, 0, 0, '6e7276'), (-204.0, -182.0, -357.0, -352.9, 3.0, 0, 0, 0, 0, '424d5b'),
+                          (-210.0, -175.1, -383.0, -366.0, 8.5, 0, 0, 0, 0, '73777d'), (-210.0, -206.0, -366.0, -354.9, 9.6, 0, 0, 0, 0, '5d646a'), (-182.0, -175.1, -366.0, -354.7, 9.6, 0, 0, 0, 0, '5d626e'), (-210.0, -175.1, -403.0, -383.0, 8.2, 0, 0, 0, 0, 'bcbbb5'), (-206.0, -175.1, -415.8, -403.0, 5.3, 0, 0, 0, 0, 'b2b1ad'), (-210.0, -206.0, -412.0, -403.0, 9.0, 0, 0, 0, 0, 'b8b5af'),
+                          (-226.8, -206.0, -420.9, -410.4, 9.2, 0, 0, 0, 0, '646971'), (-181.0, -156.6, -421.6, -410.4, 9.2, 0, 0, 0, 0, '626871'), (-206.0, -181.0, -425.3, -415.8, 14.2, 0, 0, 0, 0, '6d727a')]),
     # Lyons Hall. Outline OSM, roofs 3DEP lidar 2017
     LYONS: ('lidar', None, [(-355.4, -342.1, -269.0, -229.9, 12.5, 2, 10.0, 17.2, 1, 'b4afa6'), (-362.5, -334.8, -272.1, -260.1, 12.5, 2, 9.1, 17.2, 0, '838485'), (-366.6, -351.1, -232.6, -224.6, 12.5, 1, 4.7, 0, 0, '70777c'), (-370.6, -366.6, -232.6, -224.6, 3.6, 1, 4.0, 0, 0, '58636c'),
                             (-341.5, -334.9, -219.4, -213.8, 10.0, 1, 4.1, 0, 1, '6e7278'), (-334.9, -332.1, -219.4, -213.8, 10.0, 0, 0, 0, 0, '6e7278'), (-337.9, -332.1, -225.8, -219.0, 10.0, 1, 4.2, 0, 0, '636773')]),
@@ -48,12 +63,25 @@ SHAPE = {
     BADIN: ('lidar', None, [(-191.2, -161.4, -238.0, -225.9, 10.5, 2, 13.3, 14.1, 0, '636870'), (-191.1, -161.5, -276.3, -264.3, 10.5, 2, 13.3, 14.1, 0, '5d636d'), (-184.0, -171.1, -266.0, -236.5, 10.5, 1, 3.1, 0, 1, '707278'), (-197.6, -190.7, -257.7, -244.3, 5.0, 0, 0, 0, 0, '60646d'), (-190.7, -184.0, -256.5, -245.2, 5.0, 0, 0, 0, 0, '60646d')]),
 }
 
+# buildings of OpenStreetMap missing from the survey: id, name, kind, ground, height (median 3DEP lidar 2017), outline. Flat boxes without windows, as nothing more is on record.
+# Left out: 473425016 and 473425020, whose heights are those of the trees above them
+MISSING = [
+    (76245825, 'Burke Maintenance Garage', 'university', 218.55, 3.0, [(-480.1, -331.3), (-455.2, -330.5), (-454.6, -348.2), (-467.0, -348.6), (-479.4, -349.1)]),
+    (473425017, '', 'yes', 223.94, 3.5, [(832.1, 13.7), (832.1, 8.9), (824.7, 8.9), (824.6, 13.7)]),
+    (473425018, '', 'yes', 224.06, 4.9, [(835.4, 22.6), (835.4, 31.1), (823.0, 31.1), (823.1, 22.5)]),
+    (473425019, '', 'yes', 224.12, 4.0, [(866.4, 31.1), (879.6, 31.1), (879.6, 33.1), (882.7, 33.1), (882.7, 31.7), (893.2, 31.7), (893.2, 39.3), (882.7, 39.3), (882.7, 37.9), (880.0, 37.9), (880.0, 39.8), (868.9, 39.7), (868.9, 36.4), (866.4, 36.4)]),
+    (473425021, '', 'yes', 224.14, 5.7, [(875.5, 13.6), (875.7, -5.0), (867.1, -5.2), (867.1, 1.3), (865.8, 1.3), (865.6, 13.5)]),
+    (473425022, '', 'yes', 224.09, 3.7, [(880.4, -11.9), (868.6, -12.3), (869.1, -27.9), (877.9, -27.6), (877.7, -20.2), (880.7, -20.1)]),
+    (473425023, '', 'yes', 224.1, 3.2, [(897.5, -22.7), (891.0, -22.9), (891.2, -29.1), (897.7, -28.9)]),
+    (473425025, '', 'yes', 224.13, 6.6, [(835.4, -86.8), (835.3, -95.9), (824.2, -95.8), (824.3, -86.7), (827.3, -86.7), (827.4, -84.0), (831.8, -84.0), (831.7, -86.8)]),
+]
+
 # doorways: building, x, y, 2 main | 1 | 0 assumed from a walk that ends there. Coordinates in the building's frame where the last value is True
 DOORS = [
     # entrance nodes surveyed in OpenStreetMap that the automatic pass missed (left out: Galvin main and McCourtney East north, no fitted wall stands there)
     (16058808, 810.73, -470.04, 1), (16058808, 802.25, -493.85, 1), (16058808, 802.25, -451.47, 1),
     (43656200, 223.26, -503.74, 1), (43656200, 224.41, -529.35, 1), (43656200, 224.10, -455.69, 1),
-    (1210825305, 703.23, 61.43, 1), (1210825305, 681.93, -20.73, 1),
+    (1210825305, 703.23, 61.43, 1), (1210825305, 681.93, -20.73, 1), (198929106, 849.57, -272.17, 1),
     # South Quad halls
     (MORRISSEY, -290.5, -222.7, 2, True),                                       # lidar bay in front of the tower; "off-center front door" magazine.nd.edu
     (LYONS, -342.1, -239.5, 0, True), (LYONS, -348.5, -272.1, 0, True),         # paved walks that end at the wall in NAIP 2022
@@ -165,8 +193,13 @@ def apply(d, pts=None):
     for b in d['buildings']: b['n'] = NAMES.get(b['n'], b['n'])
     for i, spec in SHAPE.items():
         shape(by[i], spec)
-        if spec[0] == 'lidar': rf = features(by[i], pts[order.index(i)]) if pts else was[i]; rf and by[i].update(rf=rf)
+        if spec[0] == 'lidar' and i not in HALLS: rf = features(by[i], pts[order.index(i)]) if pts else was[i]; rf and by[i].update(rf=rf)
     for i, n in LEVELS.items(): by[i]['lv'] = n
+    new = {r[0] for r in MISSING}; d['buildings'] = [b for b in d['buildings'] if b['id'] not in new]
+    for i, n, bt, g, h, o in MISSING:
+        ring = o if sum(o[k - 1][0] * o[k][1] - o[k][0] * o[k - 1][1] for k in range(len(o))) > 0 else o[::-1]; c = [round(sum(p[k] for p in ring) / len(ring), 1) for k in (0, 1)]
+        b = dict(n=n, h=h, mh=0, k=0, bt=bt, part=0, id=i, rs='', rh=0, rc='', lv=0, lr=0, ph=0, phF=0, src='box', g=g, o=[list(p) for p in ring], hl=[], c=c, a=round(abs(sum(ring[k - 1][0] * ring[k][1] - ring[k][0] * ring[k - 1][1] for k in range(len(ring)))) / 2), built=1)
+        fit = fit_roofs.fit(ring, [], [], (0, float(h), 0)); record(b, fit, ['8d8d8b'] * len(fit['m']), 'box'); d['buildings'].append(b)
     lyons_arch(d, by[LYONS])
     for i, x, y, main, *local in DOORS: door(d['doors'], by[i], x, y, main, *local)
     return d
