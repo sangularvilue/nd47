@@ -8,7 +8,7 @@
 //   sure   0: no daylight picture seen, colour taken from halls of the same years
 const T = {
   // yellow buff, up to the 1920s
-  152173982: ['Lyons', [0.409, 0.307, 0.176], { roof: [0.05, 0.24, 1.2], gutter: 'copper', win: 'pair' }],
+  152173982: ['Lyons', [0.409, 0.307, 0.176], { roof: [0.16, 0.10, 1.25], gutter: 'copper', win: 'pair' }],
   152173956: ['Howard', [0.423, 0.304, 0.155], { roof: [0.12, 0.30, 1.05], gutter: 'copper', win: 'pair' }],
   152173977: ['Morrissey', [0.398, 0.307, 0.176], { roof: [0.08, 0.16, 1.1], gutter: 'copper', win: 'pair' }],
   152174002: ['Badin', [0.398, 0.300, 0.149], { win: 'sash', stone: [0.42, 0.37, 0.29] }],

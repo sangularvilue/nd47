@@ -4,7 +4,7 @@
 import { brickTint } from '../halls.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
-import { COPPER, DARK, Face, LIME, LIME_D, VERD, rect } from './sash.js';
+import { COPPER, DARK, Face, LIME, LIME_D, rect } from './sash.js';
 
 const LYONS = 152173982, BLOCK = LYONS + 2 ** 32, U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6, OAK = [0.40, 0.19, 0.065], TIMBER = [0.05, 0.036, 0.026], CONC = [0.50, 0.47, 0.42], CLAY = [0.36, 0.15, 0.075], GLOW = [1, 0.72, 0.36], shade = (c, k) => c.map((v) => v * k);
 
@@ -47,8 +47,8 @@ export function prepareLyons(data) {
     if (near(w, -322.3, -235.1) && L > 6) { const c = [[1.8, 1.05], [4.6, 0.75], [6.1, 0.42]]; return { win: [...rows(c, [SILL[1]]), [1.8, 3.5, 1.05, 2.5], ...rows(c.slice(1), [4.2])], gable: [[L / 2, 10.45, 0.95, 1.9]], belt: BELT }; } // its end gable
     if (near(w, -329.7, -226.75) && L > 6) { const c = [[L / 2 - 0.62, 0.95], [L / 2 + 0.62, 0.95]]; return { win: [...rows(c, SILL.slice(0, 2)), ...rows(c, [1.05], 1.2)], gable: [[L / 2, 10.5, 0.95, 1.6]], belt: BELT, chimney: true }; } // the gable towards the lawn
     if (near(w, -324.5, -226.55) && L > 2 && L < 5) return { win: [...rows([[L / 2, 0.95]], SILL.slice(0, 2)), [L / 2, 1.05, 0.95, 1.2]], belt: BELT };
-    if (near(w, -357.45, -243.2) && L > 6) return w[6] > 0 && w[5] - w[4] < 0.1 ? { win: [], edge: VERD, gable: [[L / 2, 14.1, 0.8, 1.4]] } : { win: [...rows([[1.7, 0.9], [L / 2, 0.9], [L - 1.7, 0.9]], [SILL[2]]), [1.7, SILL[1], 0.9, 1.75], [L / 2 - 0.3, 8, 0.28, 0.7], [L / 2 + 0.3, 8, 0.28, 0.7]].filter((q) => q[1] > w[4] + 0.4), edge: VERD, gable: w[6] > 0 ? [[L / 2, 14.1, 0.8, 1.4]] : null }; // the tall gable over the chapel
-    if (w[5] < 4 && w[0] < -356) return { win: L > 2.8 && low ? [[L * 0.62, 1.0, 0.6, Math.min(1.5, w[5] - 1.3)]].filter((q) => q[3] > 0.55) : [], edge: VERD, belt: null }; // the chapel: small windows, one a wall
+    if (near(w, -357.45, -243.2) && L > 6) return w[6] > 0 && w[5] - w[4] < 0.1 ? { win: [], edge: COPPER, gable: [[L / 2, 14.1, 0.8, 1.4]] } : { win: [...rows([[1.7, 0.9], [L / 2, 0.9], [L - 1.7, 0.9]], [SILL[2]]), [1.7, SILL[1], 0.9, 1.75], [L / 2 - 0.3, 8, 0.28, 0.7], [L / 2 + 0.3, 8, 0.28, 0.7]].filter((q) => q[1] > w[4] + 0.4), edge: COPPER, gable: w[6] > 0 ? [[L / 2, 14.1, 0.8, 1.4]] : null }; // the tall gable over the chapel
+    if (w[5] < 4 && w[0] < -356) return { win: L > 2.8 && low ? [[L * 0.62, 1.0, 0.6, Math.min(1.5, w[5] - 1.3)]].filter((q) => q[3] > 0.55) : [], edge: COPPER, belt: null }; // the chapel: small windows, one a wall
     return null;
   };
   const plan = (w) => {
@@ -77,7 +77,7 @@ export function prepareLyons(data) {
   c.plan = (w) => (front(w) ? 'own' : plan(w));
   { const F = new Face([long[0], long[1]], [long[2], long[3]]); data.roads.push({ t: 'footway', f: 1, w: 2.6, br: 0, n: '', p: [F.xy(EAST.bay, 2.2), F.xy(EAST.bay, 8.6), F.xy(EAST.bay + 1.1, 10.2), F.xy(EAST.bay + 3.4, 10.9), F.xy(EAST.bay + 5.6, 10.0), FQ.xy(0.2, 7.6)] }); } // level walk to the door, joining the one to the arch in a U round the bed
   data.roads.push({ t: 'footway', f: 1, w: 2.6, br: 0, n: '', p: [new Face([long[0], long[1]], [long[2], long[3]]).xy(EAST.bay + 2.4, 10.7), [-318, -251.4], [-312.0, -252.4]] });
-  { const t = data.trees.find((q) => Math.hypot(q[0] + 311.5, q[1] + 246.5) < 0.3); if (t) t[3] = 1; const F = new Face([long[0], long[1]], [long[2], long[3]]); data.trees.push([...F.xy(21.9, 7.2), 0.24, 0, 'crabapple']); } // the big conifer by the arch walk stands in the lidar; the small tree in the bed is from the street picture
+  { const t = data.trees.find((q) => Math.hypot(q[0] + 311.5, q[1] + 246.5) < 0.3); if (t) t[3] = 1; const G = { F: new Face([long[0], long[1]], [long[2], long[3]]), Q: gateFace() }; for (const [f, s, o, k] of LYONS_TREES) data.trees.push([...G[f].xy(s, o), k, 0, 'crabapple']); } // the big conifer by the arch walk stands in the lidar; the young trees are from the newer pictures
   data.roads.push({ t: 'footway', f: 1, w: 2.6, br: 0, n: '', p: [[-318.0, -247.5], FQ.xy(1.2, 7), FQ.xy(0, 3), FQ.xy(0, -0.2)] }); // from the surveyed walk by the hall
 }
 
@@ -98,28 +98,42 @@ export function lyonsGround(data) {
     const dx = x - F.p[0], dy = y - F.p[1], s = Math.abs(dx * F.d[0] + dy * F.d[1]), o = dx * F.n[0] + dy * F.n[1]; if (o < -deep - 0.3) return null; if (o <= 0) return s <= GATE.h + 0.05 ? z : null;
     if (s <= q.s && o <= q.o) return z; if (s > q.land || s < q.s || o > q.from + run) return null; return o <= q.from ? z : z - Math.ceil((o - q.from) / q.tread) * h; } }];
 }
-// what grows before the court front: hedges along both walks, clipped mounds, a few shrubs, the grey-blue border left of the door. Kinds of src/extras/planting; places from the street pictures
+// what grows before the court front: low beds in mulch, 0.3 to 0.6 m, field stones along them, a few young trees (LYONS_TREES), as on the pages of tour.nd.edu and residentiallife.nd.edu. Kinds of src/extras/planting; the single places are assumed
+const archEdge = (s) => 1.2 + (30.8 - s) * 1.03, courtEdge = (s) => { const t = Math.max(0, 2.6 - (s - EAST.bay - 1.35)) / 2.6; return Math.min(9.2 - 2.4 * (1 - Math.sqrt(Math.max(0, 1 - t * t))), archEdge(s)); }; // between the door walk, the U and the arch walk
+const leftEdge = (s) => 0.6 + 4.6 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, (s - 11.2) / 6.6))), 0.6), gateFace = () => new Face([-328.9, -238.72], [-322.2, -238.46]), gateEdge = (s) => Math.min(1.7 + s * 0.9, 5.2 + (s - 4) * 0.35);
+const LYONS_TREES = [['F', 13.4, 2.6, 0.27], ['F', 21.4, 2.1, 0.25], ['Q', 2.6, 1.9, 0.22]]; // young ones of 3.5 to 4.5 m
 export function lyonsBeds(plan, data) {
   const b = data.buildings.find((q) => q.id === LYONS), c = data.buildings.find((q) => q.id === BLOCK), w = b?.east, p = c?.passage; if (!w || !p?.own) return plan;
-  const F = new Face([w[0], w[1]], [w[2], w[3]]), X = EAST.bay, Q = new Face([-328.9, -238.72], [-322.2, -238.46]), ground = [F.xy(9.5, -1), F.xy(33, -1), [-318, -236], [-318, -256], F.xy(9.5, 11)], inside = (x, y) => { let k = false; for (let i = 0, j = ground.length - 1; i < ground.length; j = i++) { const [a, d] = ground[i], [e, f] = ground[j]; if ((d > y) !== (f > y) && x < (e - a) * (y - d) / (f - d) + a) k = !k; } return k; };
+  const F = new Face([w[0], w[1]], [w[2], w[3]]), X = EAST.bay, Q = gateFace(), ground = [F.xy(9.5, -1), F.xy(33, -1), [-318, -236], [-318, -256], F.xy(9.5, 11)], inside = (x, y) => { let k = false; for (let i = 0, j = ground.length - 1; i < ground.length; j = i++) { const [a, d] = ground[i], [e, f] = ground[j]; if ((d > y) !== (f > y) && x < (e - a) * (y - d) / (f - d) + a) k = !k; } return k; };
   plan.beds = plan.beds.filter((q) => !inside(...[q.a[0] + q.u[0] * q.len / 2 + q.n[0], q.a[1] + q.u[1] * q.len / 2 + q.n[1]])); plan.plants = plan.plants.filter((q) => !inside(q[1], q[2]));
   const run = (G, s0, s1, D) => { const len = s1 - s0, ring = []; for (let i = 0; i <= 16; i++) ring.push(G.xy(s0 + len * i / 16, D(len * i / 16))); ring.push(G.xy(s1, 0.05), G.xy(s0, 0.05)); plan.beds.push({ o: ring, a: G.xy(s0, 0), u: G.d, n: G.n, len, D, b, wide: true }); };
   const put = (G, t, s, o, k, long = 1, turn = 0, tint = -1) => { const [x, y] = G.xy(s, o); plan.plants.push([t, x, y, Math.atan2(G.d[1], G.d[0]) + turn, k, long, tint, (s * 7.31 + o * 3.17) % 1]); };
-  const arch = (s) => 1.2 + (30.8 - s) * 1.03, mid = (s) => { const t = Math.max(0, 2.6 - (s - X - 1.35)) / 2.6; return Math.min(9.2 - 2.4 * (1 - Math.sqrt(Math.max(0, 1 - t * t))), arch(s)); }; // between the door walk, the U and the arch walk
-  run(F, X + 1.35, 30.6, (s) => Math.max(0.4, mid(X + 1.35 + s) - 0.05));
-  for (let i = 0; i < 5; i++) put(F, 'low', X + 1.85, 1.9 + i * 1.3, 1.25, 0.76, Math.PI / 2 + (i % 2) * Math.PI);
-  for (let i = 0; i < 7; i++) { const s = 23.6 + i * 0.86; put(F, 'low', s, arch(s) - 0.85, 1.2, 0.8, Math.PI / 4 + (i % 2) * Math.PI); }
-  for (const [t, s, o, k, long] of [['dome', 23.3, 4.7, 2.1, 1.25], ['dome', 25.3, 3.5, 1.9, 1.2], ['round', 21.4, 1.2, 1.5, 1], ['round', 23.0, 1.3, 1.6, 1.1], ['viburnum', 27.0, 1.4, 1.7, 1], ['viburnum', 28.9, 0.95, 1.4, 1]]) put(F, t, s, o, k, long);
-  run(F, 11.6, X - 1.4, (s) => 0.6 + 4.6 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, (s + 0.4) / 6.6))), 0.6));
-  for (let i = 0; i < 42; i++) { const s = 12.1 + (i % 7) * 0.72 + (i * 37 % 10) * 0.02, o = 0.9 + Math.floor(i / 7) * 0.62; if (o < 0.3 + 4.5 * Math.pow(Math.sin(Math.PI * Math.min(1, (s - 11.2) / 6.6)), 0.6)) put(F, 'lavender', s, o, 1.7, 1, i * 1.7); }
-  const right = (s) => Math.min(1.7 + s * 0.9, 5.2 + (s - 4) * 0.35); run(Q, 0.7, 7.4, (s) => Math.max(0.4, right(s + 0.7) - 0.2));
-  for (const [t, s, o, k, long] of [['round', 1.5, 1.4, 1.5, 1], ['round', 3.2, 1.1, 1.5, 1.2], ['dome', 3.0, 3.2, 1.6, 1.3], ['dome', 5.1, 3.1, 1.7, 1.4], ['viburnum', 5.4, 1.0, 1.3, 1.2], ['hydrangea', 4.6, 4.7, 0.95, 1], ['viburnum', 3.5, 4.4, 0.9, 1]]) put(Q, t, s, o, k, long);
+  // light leaves in drifts along the edges, a flat cover behind, a few grasses at the wall
+  const fill = (G, s0, s1, D, step) => { let i = 0; for (let s = s0; s < s1; s += step) { const d = D(s), v = (i * 37 % 10) / 10; if (d < 1) { i++; continue; } put(G, ['cover', 'hosta', 'cover', 'coral'][i % 4], s + v * 0.3, d - 0.6, 0.85 + v * 0.3, 1, i % 2 ? i * 2.1 : v); if (d > 2.2) put(G, 'cover', s + 0.4 - v * 0.3, d * 0.62, 1.15, 1, v * 3); if (d > 3.5) put(G, i % 2 ? 'coral' : 'cover', s + v * 0.5, d * 0.36, 1.2, 1, v * 5); if (i % 3 === 1) put(G, 'grass', s, 0.75, 0.55, 1, i); i++; } };
+  run(F, X + 1.35, 30.6, (s) => Math.max(0.4, courtEdge(X + 1.35 + s) - 0.05)); fill(F, X + 1.9, 29.6, courtEdge, 0.95);
+  run(F, 11.6, X - 1.4, (s) => leftEdge(11.6 + s)); fill(F, 12.0, X - 1.8, leftEdge, 0.95);
+  run(Q, 0.7, 7.4, (s) => Math.max(0.4, gateEdge(s + 0.7) - 0.2)); fill(Q, 1.1, 7.1, gateEdge, 1.1);
   return plan;
 }
 export const lyonsStand = (b) => { const p = b.passage; return { at: p.on(p.s0 - 0.36), y: baseOf(b) + 9.75, dir: [-p.e[0], -p.e[1]] }; };
 
 export function drawLyons(b, gbs, tint) {
-  if (b.id === LYONS && b.east) { eastFront(b, gbs, tint); if (b.stack) stack(b, gbs, tint); } if (b.id === BLOCK && b.passage?.own) { gate(b, gbs, tint); stairs(b, gbs); }
+  if (b.id === LYONS && b.east) { eastFront(b, gbs, tint); stones(b, gbs.fine || gbs.trim); net(b, gbs); if (b.stack) stack(b, gbs, tint); } if (b.id === BLOCK && b.passage?.own) { gate(b, gbs, tint); stairs(b, gbs); }
+}
+
+// field stones half sunk along the beds, as the pictures show them
+function stones(b, gb) {
+  const w = b.east, F = new Face([w[0], w[1]], [w[2], w[3]]), base = baseOf(b), at = []; for (let i = 0; i < 9; i++) at.push([F, 12 + i * 0.62, leftEdge(12 + i * 0.62) - 0.35 - (i % 3) * 0.3]); for (let i = 0; i < 9; i++) { const s = EAST.bay + 2.6 + i * 1.15; at.push([F, s, courtEdge(s) * (0.5 + (i * 7 % 5) * 0.09)]); }
+  at.forEach(([G, s, o], i) => { const [x, y] = G.xy(s, o), r = 0.2 + (i * 7 % 6) * 0.035, z = TER.h(x, y) - base + 0.06, n = 7, ring = (k, h, t) => Array.from({ length: n }, (_, j) => { const a = (j + i * 0.37 + t) / n * Math.PI * 2, q = r * k * (0.82 + 0.3 * ((i * 13 + j * 29 + t * 7) % 7) / 7); return W([x + Math.cos(a) * q * 1.3, y + Math.sin(a) * q], z + h * r); });
+    const A = ring(1.05, -0.3, 0), B = ring(1, 0.55, 1), top = W([x + 0.04, y], z + r * 0.98), col = shade([0.33, 0.31, 0.275], 0.8 + (i * 5 % 7) * 0.06); for (let j = 0; j < n; j++) { const k = (j + 1) % n; gb.quad(A[j], A[k], B[k], B[j], ...U, col); gb.tri(B[j], B[k], top, U[0], U[1], U[2], col); } });
+}
+// the net on the sand court of the lawn (size of the sand: survey; posts and net at the usual 2.4 m, assumed)
+const SAND = [[-321.4, -198.9], [-325.7, -184.5], [-349.1, -191.4], [-344.7, -205.8]];
+function net(b, gbs) {
+  const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], F0 = new Face(m(SAND[1], SAND[2]), m(SAND[3], SAND[0])), h = 4.9, F = Face.at(F0.xy(F0.L / 2, 0), F0.d), fine = gbs.fine || gbs.trim, y = TER.h(...F.xy(0, 0)) - baseOf(b);
+  for (const e of [-1, 1]) { const s = e * h, g = TER.h(...F.xy(s, 0)) - baseOf(b); F.box(gbs.trim, s - 0.05, s + 0.05, -0.05, 0.05, g - 0.2, y + 2.5, [0.2, 0.2, 0.2]); }
+  const bar = (s0, s1, y0, y1, col) => { F.flat(fine, s0, s1, y0, y1, 0.006, col); const q = [F.P(s1, -0.006, y0), F.P(s0, -0.006, y0), F.P(s0, -0.006, y1), F.P(s1, -0.006, y1)]; fine.quad(...q, ...U, col); };
+  bar(-h, h, y + 2.36, y + 2.43, [0.6, 0.6, 0.57]); bar(-h, h, y + 1.42, y + 1.46, [0.5, 0.5, 0.47]); for (let i = 1; i < 5; i++) bar(-h, h, y + 1.44 + i * 0.185, y + 1.452 + i * 0.185, DARK); for (let i = 1; i < 32; i++) bar(-h + i * h / 16, -h + i * h / 16 + 0.012, y + 1.45, y + 2.38, DARK);
 }
 
 // the steps down beyond the arch walk, with their brown rails: street picture; exact place by the fall of the ground (assumed)
@@ -160,7 +174,7 @@ function eastFront(b, gbs, tint) {
   // the side door with its landing and rail; downpipes
   { const s = EAST.side, y = TER.h(...F.xy(s, 1.2)) - base + 0.1; F.flat(trim, s - 0.52, s + 0.52, y, 4.1, -0.1, shade(OAK, 0.55)); for (const e of [-1, 1]) F.box(trim, ...[s + e * 0.47, s + e * 0.52].sort((p, q) => p - q), -0.1, 0.01, y, 4.1, shade(OAK, 0.4)); F.box(trim, s - 0.52, s + 0.52, -0.1, 0.01, 4.05, 4.1, shade(OAK, 0.4)); F.box(trim, s - 0.12, s + 0.12, -0.1, -0.09, y + 1.35, y + 1.65, DARK);
     F.box(trim, s - 1.1, s + 1.1, -0.1, 1.5, y - 0.8, y, LIME_D); F.box(trim, s + 1.1, s + 1.45, 0, 1.5, y - 0.8, y - 0.14, LIME_D); const bar = (a, c, o0, o1, p, q) => F.box(fine, a, c, o0, o1, p, q, DARK); for (const q of [0.1, 0.95]) { bar(s - 1.08, s + 1.05, 1.42, 1.46, y + q, y + q + 0.04); bar(s - 1.08, s - 1.04, 0.05, 1.46, y + q, y + q + 0.04); } for (let i = 0; i <= 16; i++) bar(s - 1.08 + i * 0.13, s - 1.06 + i * 0.13, 1.43, 1.45, y, y + 0.96); for (let i = 1; i < 10; i++) bar(s - 1.07, s - 1.05, i * 0.14, i * 0.14 + 0.02, y, y + 0.96); }
-  for (const s of EAST.pipes) { const y = TER.h(...F.xy(s, 0.3)) - base; F.box(trim, s - 0.05, s + 0.05, 0.03, 0.13, y, 12.4, COPPER); F.box(trim, s - 0.13, s + 0.13, 0.02, 0.22, 12.12, 12.5, VERD); }
+  for (const s of EAST.pipes) { const y = TER.h(...F.xy(s, 0.3)) - base; F.box(trim, s - 0.05, s + 0.05, 0.03, 0.13, y, 12.4, COPPER); F.box(trim, s - 0.13, s + 0.13, 0.02, 0.22, 12.12, 12.5, COPPER); }
 }
 
 // the gable towards the lake: dark timbers with brick between them
@@ -174,16 +188,17 @@ function timber(F, trim, v, E, top, wins) {
 }
 
 function gate(b, gbs, tint) {
-  const { trim, plain } = gbs, fine = gbs.fine || trim, p = b.passage, FQ = Face.at(p.on(p.s0), [-p.t[0], -p.t[1]]), FL = lakeFace(b), v = p.hv, E = p.eave, top = p.top, g = GATE, y0 = p.floor, st = g.stone, copper = [0.07, 0.095, 0.085];
+  const { trim, plain } = gbs, fine = gbs.fine || trim, p = b.passage, FQ = Face.at(p.on(p.s0), [-p.t[0], -p.t[1]]), FL = lakeFace(b), v = p.hv, E = p.eave, top = p.top, g = GATE, y0 = p.floor, st = g.stone, copper = COPPER;
   for (const F of [FQ, FL]) {
-    const court = F === FQ, l = (k) => line(g.h, p.spring, g.rise, court ? y0 - 0.3 : y0 - 0.02, k), four = [-1.32, -0.44, 0.44, 1.32].map((s) => [s, 7.45, 0.70, 1.4]), two = [-1.4, 1.4].map((s) => [s, 10.05, 0.78, 1.65]), high = court ? [-0.72, 0.72].map((s) => [s, 13.32, 0.84, 1.55]) : [-0.44, 0.44].map((s) => [s, 13.85, 0.72, 1.6]), wins = court ? [...four, ...two] : [...[-0.75, 0.75].flatMap((s) => [[s, 7.5, 1, 1.75], [s, 10.4, 1, 1.75]])];
+    const court = F === FQ, l = (k) => line(g.h, p.spring, g.rise, court ? y0 - 0.3 : y0 - 0.02, k), four = [-1.32, -0.44, 0.44, 1.32].map((s) => [s, 7.45, 0.70, 1.4]), two = [-1.4, 1.4].map((s) => [s, 10.05, 0.78, 1.65]), high = court ? [] : [-0.44, 0.44].map((s) => [s, 13.85, 0.72, 1.6]), wins = court ? [...four, ...two] : [...[-0.75, 0.75].flatMap((s) => [[s, 7.5, 1, 1.75], [s, 10.4, 1, 1.75]])];
     // brick, its gable, the copper on its edges
     F.pierce(plain, -v, v, -1.5, 13, [...wins.map(rect), [-2.67, -1.5, 2.67, st]], 0, tint, true); F.gable(plain, -v, v, 13, E, top, high.map(rect), court ? tint : tint.map((c, i) => c * [1.25, 0.74, 0.46][i])); for (const q of [...wins, ...high]) F.sash(gbs, q);
     if (!court) F.pierce(plain, -2.67, 2.67, -1.5, y0, [], 0, tint, true);
     for (const e of [-1, 1]) { const A = (o, dy) => F.P(e * (v + 0.05), o, E - 0.05 + dy), C = (o, dy) => F.P(0, o, top + dy); for (const q of [[A(0.09, 0), C(0.09, 0), C(0.09, 0.16), A(0.09, 0.16)], [A(0.09, 0.16), C(0.09, 0.16), C(-0.34, 0.16), A(-0.34, 0.16)], [A(0.09, 0), C(0.09, 0), C(0, 0), A(0, 0)]]) trim.quad(...(e > 0 ? q.reverse() : q), ...U, copper); }
     F.box(trim, -0.05, 0.05, -0.05, 0.05, top + 0.14, top + 0.34, copper);
-    if (!court) timber(F, trim, v, E, top, high); else { F.box(trim, -v, v, 0, 0.045, 13.02, 13.27, LIME); F.flat(trim, -1.62, 1.62, 15.0, 15.08, 0.02, LIME); }
-    // the pattern of dark headers. (Pictures of the last years show louvres in place of the two windows; the older street picture is followed.)
+    if (!court) timber(F, trim, v, E, top, high); else { F.box(trim, -v, v, 0, 0.045, 13.02, 13.27, LIME); }
+    // two louvres, the pattern of dark headers (today's state; until about 2012 there were windows)
+    if (court) for (const s of [-0.63, 0.63]) { F.flat(trim, s - 0.3, s + 0.3, 13.42, 14.8, 0.012, DARK); for (const q of [[s - 0.35, s - 0.3, 13.42, 14.85], [s + 0.3, s + 0.35, 13.42, 14.85], [s - 0.35, s + 0.35, 14.8, 14.85], [s - 0.38, s + 0.38, 13.34, 13.42]]) F.box(fine, q[0], q[1], 0, 0.04, q[2], q[3], LIME); for (let i = 0; i < 8; i++) { const y = 13.5 + i * 0.165; fine.quad(F.P(s - 0.3, 0.05, y), F.P(s + 0.3, 0.05, y), F.P(s + 0.3, 0.014, y + 0.11), F.P(s - 0.3, 0.014, y + 0.11), ...U, [0.11, 0.095, 0.08]); } }
     if (court) for (let i = 0; i < 12; i++) { const y = 15.1 + i * 0.17, half = (top - y) / (top - E) * v - 0.22; for (let k = -6; k <= 6; k++) { const s = k * 0.32 + (i % 2) * 0.16; if (Math.abs(s) < half) F.flat(plain, s - 0.075, s + 0.075, y, y + 0.075, 0.012, shade(tint, 0.42), true); } }
     // the arch: rows of mouldings, a label over it, the stone field with its sunk panels, a shield in each
     sweep(trim, F, 0, [[0, -0.7], [0, -0.3], [0.10, -0.28], [0.13, -0.15], [0.24, -0.14], [0.28, -0.02], [0.42, 0.03]], l); sweep(trim, F, 0, [[0.30, 0.0], [0.31, 0.13], [0.40, 0.13], [0.45, 0.03]], (k) => line(g.h, p.spring, g.rise, null, k)); spandrel(trim, F, 0, line(g.h, p.spring, g.rise, null, 0.42), st, 0.03, LIME);

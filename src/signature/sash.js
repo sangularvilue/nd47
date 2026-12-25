@@ -3,7 +3,7 @@
 import { W } from '../geo.js';
 import { CELL, openRect } from '../windows.js';
 
-export const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], COPPER = [0.13, 0.07, 0.052], VERD = [0.115, 0.185, 0.155], DARK = [0.05, 0.045, 0.04];
+export const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], COPPER = [0.30, 0.15, 0.085], DARK = [0.05, 0.045, 0.04];
 const U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6; // a brick texture is 1.6 m wide
 
 // The plane of a wall from p0 to p1, outside on the right: s along it from s0 of the origin, o outwards, y up
