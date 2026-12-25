@@ -31,7 +31,7 @@ class GrainEffect extends Effect {
   update(r, i, dt) { this.uniforms.get('t').value = (this.uniforms.get('t').value + dt * 13.0) % 100; }
 }
 // One pixel that is not a number, or infinite, would spread over the whole picture in the bloom: such pixels go dark, very bright ones are held below the half float limit
-class SoundEffect extends Effect { constructor() { super('SoundEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { vec3 c = inputColor.rgb; bool ok = c.r < 1e5 && c.g < 1e5 && c.b < 1e5 && c.r > -1e5 && c.g > -1e5 && c.b > -1e5; outputColor = vec4(ok ? clamp(c, 0.0, 2e4) : vec3(0.0), 1.0); }'); } }
+class SoundEffect extends Effect { constructor() { super('SoundEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { vec3 c = inputColor.rgb; uvec3 e = floatBitsToUint(c) & 0x7f800000u; bool ok = e.x != 0x7f800000u && e.y != 0x7f800000u && e.z != 0x7f800000u; /* by the bits: fast maths throws comparisons away */ outputColor = vec4(ok ? clamp(c, 0.0, 2e4) : vec3(0.0), 1.0); }'); } }
 class CopyEffect extends Effect { constructor() { super('CopyEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = inputColor; }'); } }
 
 export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {

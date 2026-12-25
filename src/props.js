@@ -44,7 +44,7 @@ export function buildProps(data, scene, gear = null, { lite = false, quality = '
   ]), lampGlass = turn([[0.14, 3.74], [0.19, 4.25]], 6, '#ffffff', {});
   // off by day: frosted glass with a trace of the lamp inside
   const lampGlow = new THREE.MeshPhysicalMaterial({ color: 0x8f8b80, roughness: 0.22, clearcoat: 0.6, side: THREE.DoubleSide, emissive: 0xffc987, emissiveIntensity: 1 });
-  lampGlow.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLy;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLy = position.y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLy;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= 0.05 * (0.22 + 1.5 * exp(-pow((vLy - 3.98) * 7.5, 2.0)));'); }; lampGlow.customProgramCacheKey = () => 'lampGlow';
+  lampGlow.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLy;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLy = position.y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLy;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= 0.05 * (0.22 + 1.5 * exp(-pow(abs((vLy - 3.98) * 7.5), 2.0)));'); }; lampGlow.customProgramCacheKey = () => 'lampGlow';
   const lamps = [];
   const occupied = new Set();
   for (const r of data.roads) {
