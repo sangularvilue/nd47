@@ -3,6 +3,8 @@
 //
 //   node tools/compare.cjs OUT_DIR [--rules speck,sight,mirror] [--views "name=x,h,y,tx,th,ty[,fov];..."] [--walk "x,h,y,tx,th,ty > x,h,y,tx,th,ty"] [--stills 8] [--tall 1800]
 //
+//   node tools/compare.cjs OUT_DIR --budget     before a release: counts only, no pictures, against tools/budget.json. Ends with 2 if a view is over, or if merged meshes fell apart
+//
 // Rules: those of RULES, and fuse (the merged meshes of src/ranges.js).
 // NAME@speck=... switches only that rule off for this view (NAME@sight+mirror for two).
 // Pictures: NAME_off.png, NAME_on.png, NAME_diff.png (eight times the difference), NAME_again.png (the rules off once more: squirrels, birds and people
@@ -14,7 +16,8 @@ const ROOT = process.env.ROOT || path.join(__dirname, '..'), CDN = process.env.C
 const rules = opt('rules', 'speck,sight,mirror').split(','), tall = +opt('tall', 1800), stills = +opt('stills', 8), walk = opt('walk'), only = opt('views'), nums = (s) => s.split(',').map(Number);
 const views = only ? only.split(';').map((s) => { const [n, v] = s.split('='); return [n, nums(v)]; }) : VIEWS;
 if (walk) { const [a, b] = walk.split('>').map(nums); for (let i = 0; i < stills; i++) views.push([`walk${i + 1}`, a.map((v, k) => v + (b[k] - v) * i / (stills - 1))]); }
-const out = args[0]; fs.mkdirSync(out, { recursive: true }); const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
+const check = args.includes('--budget'), limits = check ? JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/budget.json'), 'utf8')) : null; let over = 0;
+const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive: true }); const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu'] });
@@ -37,7 +40,10 @@ const out = args[0]; fs.mkdirSync(out, { recursive: true }); const TYPES = { '.h
   const k = (n) => (n / 1e6).toFixed(2) + 'M', line = (q) => `${Math.round(q.draws)} draws ${k(q.tris)} (shadows ${k(q.shadow[1])}, mirror ${Math.round(q.mirror[0])}/${k(q.mirror[1])})`, res = {};
   for (const [full, v] of views) {
     const [name, some] = full.split('@'), these = some ? some.split('+') : null;
-    const R = res[name] = {}; for (const s of ['off', 'on', 'again']) { const u = await pg.evaluate(([v, on, only]) => { __rules(on, only); __stand(v); return __shot(); }, [v, s === 'on', these]); fs.writeFileSync(`${out}/${name}_${s}.png`, Buffer.from(u.split(',')[1], 'base64')); } // pictures first: counting lets the clock run on
+    const R = res[name] = {};
+    if (check) { const q = R.on = await pg.evaluate(([v]) => { __rules(true, null); __stand(v); return __count(); }, [v]), L = limits.views[name]; fs.writeFileSync(out + '/result.json', JSON.stringify(res));
+      for (const w of ['usual', 'worst']) { const l = L?.[w], bad = l && (q[w].draws > l[0] || q[w].tris > l[1] * 1e6); if (bad) over++; console.log(`${name}\t${w}\t${line(q[w])}\t${l ? `limit ${l[0]} draws ${l[1]}M\t${bad ? 'OVER' : 'ok'}` : 'no limit set'}`); } continue; }
+    for (const s of ['off', 'on', 'again']) { const u = await pg.evaluate(([v, on, only]) => { __rules(on, only); __stand(v); return __shot(); }, [v, s === 'on', these]); fs.writeFileSync(`${out}/${name}_${s}.png`, Buffer.from(u.split(',')[1], 'base64')); } // pictures first: counting lets the clock run on
     for (const s of ['off', 'on']) R[s] = await pg.evaluate(([v, on, only]) => { __rules(on, only); __stand(v); return __count(); }, [v, s === 'on', these]);
     R.diff = await pg.evaluate(async ([a, c, z]) => { const px = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const q = document.createElement('canvas'); q.width = i.width; q.height = i.height; const g = q.getContext('2d'); g.drawImage(i, 0, 0); return [g.getImageData(0, 0, i.width, i.height), q, g]; }; const [A] = await px(a), [B, q, g] = await px(c), [Z] = await px(z), n = A.data.length / 4; let sum = 0, n8 = 0, n24 = 0, max = 0, self = 0, only = 0;
       for (let i = 0; i < n * 4; i += 4) { let d = 0; for (let j = 0; j < 3; j++) { const e = Math.abs(A.data[i + j] - B.data[i + j]); d = Math.max(d, e); B.data[i + j] = Math.min(255, e * 8); } sum += d; if (d > 8) n8++; if (d > 24) n24++; max = Math.max(max, d); const own = Math.max(...[0, 1, 2].map((j) => Math.abs(A.data[i + j] - Z.data[i + j]))) > 8; if (own) self++; else if (d > 8) only++; } g.putImageData(B, 0, 0); return { mean: +(sum / n).toFixed(4), over8: +(n8 / n * 100).toFixed(4), over24: +(n24 / n * 100).toFixed(4), max, self: +(self / n * 100).toFixed(4), only: +(only / n * 100).toFixed(4), url: q.toDataURL('image/png') }; }, ['off', 'on', 'again'].map((s) => fs.readFileSync(`${out}/${name}_${s}.png`).toString('base64')));
@@ -45,5 +51,6 @@ const out = args[0]; fs.mkdirSync(out, { recursive: true }); const TYPES = { '.h
     console.log(`${name}${some ? ' (' + some + ')' : ''}\n  usual  ${line(R.off.usual)} -> ${line(R.on.usual)}\n  worst  ${line(R.off.worst)} -> ${line(R.on.worst)}\n  picture: mean ${R.diff.mean} of 255, ${R.diff.over8} % of the pixels differ by more than 8, ${R.diff.over24} % by more than 24, most ${R.diff.max}; two pictures without the rules differ in ${R.diff.self} %; only the rules explain ${R.diff.only} %`);
   }
   const ch = await pg.evaluate(() => { const F = __nd.scene.userData.fused; F?.check(); return F?.out || []; }); if (ch.length) console.log('NO LONGER MERGED', ch.length, ch.slice(0, 8).join('; '));
-  await b.close(); srv.close(); process.exit(0);
+  if (check) console.log(over || ch.length ? `NOT WITHIN THE BUDGET: ${over} over, ${ch.length} no longer merged` : 'within the budget');
+  await b.close(); srv.close(); process.exit(check && (over || ch.length) ? 2 : 0);
 })().catch((e) => { console.log('FAILED', e.message.slice(0, 600)); process.exit(1); });
