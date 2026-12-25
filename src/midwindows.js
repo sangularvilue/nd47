@@ -2,21 +2,25 @@
 // of 20 to 38 triangles: recess, sill, hood, one mullion cross and glass. It shares the near unit's cut-out rule in the wall shader.
 import * as THREE from 'three';
 
-const DEPTH = { 0: 0.2, 7: 0.22, 8: 0.15, 9: 0.34 }; // as in windows.js
+const DEPTH = { 0: 0.2, 7: 0.22, 8: 0.15, 9: 0.34, 10: 0.2, 11: 0.12 }; // as in windows.js
 const LIME = [0.52, 0.475, 0.39], LIME2 = [0.44, 0.4, 0.33], BRONZE = [0.05, 0.042, 0.034], WHITE = [0.6, 0.57, 0.5], BUFF = [0.36, 0.28, 0.18];
 
 // rect: the opening inside one bay [x0, y0, x1, y1, rise] as shares of it; bw, fh: size of the bay [m]
-export function midKit(kind, rect, bw, fh) {
+export function midKit(kind, rect, bw, fh, pier) {
+  if (pier) { // two windows in one bay: the unit twice
+    const [a, b] = [[rect[0], 0.5 - pier], [0.5 + pier, rect[2]]].map(([l, r]) => midKit(kind, [l, rect[1], r, rect[3], 0], bw, fh)), join = (p, q) => { const g = new THREE.BufferGeometry(); for (const [n, x] of Object.entries(p.attributes)) { const y = q.attributes[n], d = new Float32Array(x.array.length + y.array.length); d.set(x.array); d.set(y.array, x.array.length); g.setAttribute(n, new THREE.BufferAttribute(d, x.itemSize)); } return g; };
+    return { stone: join(a.stone, b.stone), glass: join(a.glass, b.glass), tris: a.tris + b.tris };
+  }
   const x0 = rect[0] * bw, y0 = rect[1] * fh, x1 = rect[2] * bw, y1 = rect[3] * fh, rise = rect[4] * fh, Z = -DEPTH[kind], w = x1 - x0, xm = (x0 + x1) / 2;
   const p = [], c = [], gp = [], q = (a, b, d, e, k) => { for (const v of [a, b, d, a, d, e]) { p.push(...v); c.push(...k); } }, pane = (a, b, d, e) => gp.push(...a, ...b, ...d, ...a, ...d, ...e);
-  const rv = kind === 0 || kind === 9 ? LIME2 : BUFF, bar = kind === 7 ? BRONZE : kind === 8 ? WHITE : LIME, out = kind === 7 || kind === 8 ? Z + 0.06 : -0.06;
+  const rv = kind === 0 || kind === 9 ? LIME2 : BUFF, bar = kind === 7 || kind === 11 ? BRONZE : kind === 8 ? WHITE : kind === 10 ? [0.115, 0.09, 0.065] : LIME, out = kind === 7 || kind === 8 || kind === 10 || kind === 11 ? Z + 0.06 : -0.06;
   const N = rise ? 4 : 1, arc = (i) => [x0 + w * i / N, y1 + rise * 4 * (i / N) * (1 - i / N)];
   q([x0, y0, 0], [x0, y0, Z], [x0, y1, Z], [x0, y1, 0], rv); q([x1, y0, Z], [x1, y0, 0], [x1, y1, 0], [x1, y1, Z], rv); // jambs
   for (let i = 0; i < N; i++) { const a = arc(i), b = arc(i + 1); q([...a, Z], [...b, Z], [...b, 0], [...a, 0], rv); pane([a[0], y0, Z], [b[0], y0, Z], [...b, Z], [...a, Z]); } // head and glass
   q([x0 - 0.13, y0 - 0.14, 0.08], [x1 + 0.13, y0 - 0.14, 0.08], [x1 + 0.13, y0 - 0.02, 0.09], [x0 - 0.13, y0 - 0.02, 0.09], LIME); q([x0 - 0.13, y0 - 0.02, 0.09], [x1 + 0.13, y0 - 0.02, 0.09], [x1, y0 + 0.02, Z], [x0, y0 + 0.02, Z], LIME); // sill
   if (kind === 0) q([x0 - 0.2, y1 + 0.2, 0.09], [x1 + 0.2, y1 + 0.2, 0.09], [x1 + 0.2, y1 + 0.3, 0.05], [x0 - 0.2, y1 + 0.3, 0.05], LIME); // hood
   // mullions as tall as the head allows; triangles go where the eye finds them, on the faces
-  const xs = kind === 0 ? [1 / 3, 2 / 3] : kind === 7 ? [(168 - 82) / 348, (344 - 82) / 348] : kind === 9 ? [0.25, 0.5, 0.75] : [], h = kind === 7 || kind === 8 ? 0.035 : 0.055, ty = kind === 9 || kind === 8 ? (y0 + y1) / 2 + (kind === 8 ? 0.08 : 0) : (1 - (kind === 0 ? 190 : 184) / 512) * fh;
+  const xs = kind === 0 ? [1 / 3, 2 / 3] : kind === 7 ? [(168 - 82) / 348, (344 - 82) / 348] : kind === 9 ? [0.25, 0.5, 0.75] : kind === 10 ? [0.035, 0.965] : [], h = kind === 7 || kind === 8 || kind === 10 || kind === 11 ? 0.035 : 0.055, ty = kind >= 8 ? (y0 + y1) / 2 + (kind === 8 ? 0.08 : 0) : (1 - (kind === 0 ? 190 : 184) / 512) * fh;
   for (const t of xs) { const x = x0 + w * t, top = y1 + rise * 4 * t * (1 - t); q([x - h, y0, out], [x + h, y0, out], [x + h, top, out], [x - h, top, out], bar); }
   q([x0, ty - h, out - 0.005], [x1, ty - h, out - 0.005], [x1, ty + h, out - 0.005], [x0, ty + h, out - 0.005], bar);
   void xm;
@@ -28,10 +32,10 @@ export function midKit(kind, rect, bw, fh) {
 
 export class MidWindows {
   // kits: { kind: [stone, frame, glass] } of windows.js, whose glass material is shared; budget: most triangles ever drawn
-  constructor(kinds, near, scene, { rect, cell, budget, stoneM }) {
+  constructor(kinds, near, scene, { rect, pier = {}, cell, budget, stoneM }) {
     this.kinds = kinds; this.on = true; this.budget = budget; this.kit = {}; this.M = new Float32Array(16); this.hist = new Float64Array(64);
     for (const k of kinds) {
-      const g = midKit(k, rect(k), ...cell[k]), cap = Math.floor(budget / g.tris), im = [new THREE.InstancedMesh(g.stone, stoneM, cap), new THREE.InstancedMesh(g.glass, near[k][2].material, cap)];
+      const g = midKit(k, rect(k), ...cell[k], pier[k]), cap = Math.floor(budget / g.tris), im = [new THREE.InstancedMesh(g.stone, stoneM, cap), new THREE.InstancedMesh(g.glass, near[k][2].material, cap)];
       im[1].instanceMatrix = im[0].instanceMatrix; for (const q of im) { q.count = 0; q.visible = false; q.frustumCulled = false; q.userData.instances = {}; q.receiveShadow = true; q.castShadow = false; scene.add(q); }
       this.kit[k] = { im, tris: g.tris, cap };
     }
