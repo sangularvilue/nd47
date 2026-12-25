@@ -173,4 +173,21 @@ function gables(P, gbs, tint, { gables: g, ends }) {
 
 const arcPairs = (h) => { const c = arc(h, 16); return c.slice(0, -1).map((p, i) => [p, c[i + 1]]); };
 
+// What of these fronts a walker must not pass through, beyond the boxes of the wings. box: u0, u1, v0, v1 in the building's own frame; porch: a block on a face with an opening of half width h, d deep
+const box = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], porch = (u0, u1, v0, v1, side, m, h, d) => { // side: where the opening looks
+  const x = side === 'E' || side === 'W', hi = side === 'E' || side === 'N', a = x ? [u0, u1] : [v0, v1], c = x ? [v0, v1] : [u0, u1], k = hi ? a[1] - d : a[0] + d, q = (p, r) => (x ? box(p[0], p[1], r[0], r[1]) : box(r[0], r[1], p[0], p[1]));
+  return [q(hi ? [a[0], k] : [k, a[1]], c), ...[[c[0], m - h], [m + h, c[1]]].map((r) => q(hi ? [k, a[1]] : [a[0], k], r))];
+};
+const SOLID = {
+  [BAUMER]: porch(-220.95, -215.55, -656.5, -653.7, 'S', -218.25, 1.05, 0.5), [DUNCAN]: porch(-370.1, -364.7, -538.6, -535.6, 'N', -367.4, 1.5, 2.8), [STINSON]: porch(111.2, 125.4, -613.6, -601.6, 'E', -607.6, 1.9, 1.4),
+  [MENDOZA]: porch(182.4, 187.7, -679, -667.6, 'E', -675.7, 2.5, 1.8), [COMPTON]: porch(628.2, 653.8, -993.3, -977.1, 'N', 641.4, 2.8, 0.8), [DUNNE]: [...porch(539, 540.3, 138.4, 142.6, 'E', 140.5, 1.1, 0.35), box(539, 539.9, 112.4, 122.2)],
+  [DPAC]: [octagon(181.6, -884.6, 3.3), box(164.8, 168.4, -886.2, -880.5)], [MCCOURTNEY]: [[[592.4, -47], [590.6, -48.3], [590.6, -52.1], [592.4, -53.4]]], [FLAHERTY]: [[[542.4, 60.6], [544, 61.7], [544, 64.3], [542.4, 65.4]]], [JOHNSON]: [[[600.5, 171.6], [599.1, 170.7], [599.1, 168.7], [600.5, 167.8]]],
+  [JORDAN]: [[[563.5, -308], [563.5, -315.8], [566.2, -318.8], [570.6, -318.8], [573.4, -315.8], [573.4, -308]], box(621, 634.6, -325.4, -317)],
+  [JENKINS]: [...porch(80.55, 83.55, -766, -764.8, 'N', 82.05, 1.05, 0.45), ...porch(59.95, 61, -788.3, -785.3, 'W', -786.8, 1.05, 0.45)],
+};
+export function hallSolids(b) {
+  const P = turn(b.ax), l = SOLID[b.id] || (LINKS[b.id] && [octagon(...LINKS[b.id].bay, 2.7), box(LINKS[b.id].link[0], LINKS[b.id].link[1], LINKS[b.id].link[2] - 0.6, LINKS[b.id].link[2] + 0.25)]); if (!l) return null; if (b.id === JENKINS && l.length < 7) for (const [d, at, m, w] of JG) { const e = d === 'N' || d === 'E' ? 0.35 : -0.35, r = [at, at + e].sort((x, y) => x - y); l.push(d === 'N' || d === 'S' ? box(m - w / 2, m + w / 2, ...r) : box(...r, m - w / 2, m + w / 2)); }
+  return l.map((o) => o.map((q) => P(...q)));
+}
+
 export function drawHall(b, gbs, tint) { const P = turn(b.ax); HALLS[b.id]?.(P, gbs, tint); if (GABLES[b.id]) gables(P, gbs, tint, GABLES[b.id]); if (LINKS[b.id]) links(P, gbs, tint, LINKS[b.id]); if (PASQUERILLAS.includes(b.id)) slots(P, gbs, b); }
