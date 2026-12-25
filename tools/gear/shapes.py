@@ -215,7 +215,10 @@ def crisps(c, c2='#e9e2cf'): # a pillow of printed film, crimped top and bottom;
         for a, b, col, n in ((0, .05, '#c9cccd', 1), (.05, .22, c, 2), (.22, .33, c2, 2), (.33, .38, c, 1), (.38, .54, c2, 2), (.54, .66, c, 2), (.66, .80, '#c99a2e', 2), (.80, .95, c, 2), (.95, 1, '#c9cccd', 1)):
             V, F, _ = sheet(12, n, lambda u, v: f(u, a + (b - a) * v)); F = outward(V, F, np.tile([0, 0, float(s)], (len(V), 1))); o.add((V, F), PLASTIC, col, r=.22, m=.2)
     return o
-def plates(n): return Piece().add(lathe([(0, 0), (.072, 0), (.095, .008), (.114, .013), (.1155, .0135 + n * .0011), (.110, .013 + n * .0011), (.092, .006 + n * .0011), (.074, n * .0011 + .001), (0, n * .0011)], 36), PAPER, '#e9e6dd', r=.8)
+def plates(n): # a stack: rims one above the other, a gap between them (surfaces that cross do not survive the simplifier)
+    o = Piece(); r = np.random.default_rng(n); k = max(3, n // 4); h = .0068; o.add(lathe([(0, 0), (.098, 0), (.098, (k - 1) * h - .001)], 18), PAPER, '#a9a498', r=.85)
+    for i in range(k): y = i * h + .002; o.add(lathe([(.096, y), (.1155, y + .0030), (.1155, y + .0046)] + ([(.084, y - .0005)] if i == k - 1 else [(.096, y + .0030)]), 18), PAPER, '#ece9e0' if i % 2 else '#e2ded2', r=.8, at=(r.normal(0, .0011), 0, r.normal(0, .0011)))
+    return o.add(lathe([(.092, y - .0010), (0, y - .0012)], 18), PAPER, '#cdc9bd', r=.85)
 def napkins(): o = Piece(); r = np.random.default_rng(2); [o.add(box(.165, .0052, .165, .002, 2), PAPER, '#e9e5d9', r=.95, at=(r.uniform(-.002, .002), .003 + i * .0058, r.uniform(-.002, .002)), ry=r.uniform(-.03, .03)) for i in range(7)]; V, F, N = ball(.032, .018, .026, 14, 8); V *= 1 + .07 * noise(V, 4, f=60)[:, None]; o.add((V, F), LEATHER, '#7e7b74', r=.7, at=(.01, .055, 0)); return o
 def tongs(): o = Piece(); [o.add(tube(curve([(0, .012, 0), (.10, .011, s * .016), (.22, .007, s * .021), (.27, .006, s * .014), (.295, .008, s * .010)], 16), np.r_[np.full(11, .0055), .009, .012, .013, .010, .006], 6, up=np.tile([0, .2, s], (16, 1)), flat=.30), METAL, '#c3c6c8', r=.22, m=.92) for s in (-1, 1)]; return o
 def spoon(): return Piece().add(tube(curve([(-.05, .010, 0), (0, .004, 0), (.03, .010, 0), (.12, .050, 0), (.25, .100, 0)], 18), np.r_[.008, .016, .021, .019, .011, np.full(13, .0055)], 7, up=np.tile([0, 1., 0], (18, 1)), flat=.35), PLASTIC, '#17181a', r=.35)
@@ -276,12 +279,14 @@ def board():
     q.add(box(.55, .04, .019, .002, 2), WOOD, '#a37d4a', r=.7, at=(0, -.022, 0)); o.join(q, (0, .203, 0), rx=-.196)
     for s in (-1, 1): o.add(bar((s * .262, .004, .548), (s * .262, .300, .500), .034, .062, up=(1, 0, 0)), WOOD, '#a9834f', r=.7).add(rod((s * .240, .262, .506), (s * .310, .262, .506), .006, 8), METAL, '#8d9092', r=.4, m=.8).add(lathe([(.012, 0), (.012, .005), (.006, .007), (0, .007)], 6), METAL, '#8d9092', r=.4, m=.8, at=(s * .300, .262, .506), rz=-s * pi / 2)
     o.add(bar((-.25, .12, .530), (.25, .12, .530), .019, .045, up=(0, 1, 0)), WOOD, '#a37d4a', r=.7); return o
-def beanbag(): # 6 in square, corn inside, a stitched edge. Modelled a metre up, laid a metre down (dirt climbs from y = 0)
-    n = 22; o = Piece()
+def beanbag(): # 6 in square, a pound of corn inside: plump, slumped to one side, a stitched border that turns up. Modelled a metre up, laid a metre down (dirt climbs from y = 0)
+    n = 26; o = Piece()
     for s in (1, -1):
-        def f(u, v): a, b = 2 * u - 1, 2 * v - 1; e = np.clip((1 - abs(a) ** 3) * (1 - abs(b) ** 3), 0, 1) ** .55; P = np.stack([a.ravel(), 0 * a.ravel(), b.ravel()], 1); q = noise(P, 3 + s, 6, 3.2).reshape(a.shape); return a * .075 * (1 - .05 * (1 - b * b)), .016 + s * .0155 * e * (1 + .16 * q) , b * .075 * (1 - .05 * (1 - a * a))
-        V, F, uv = sheet(n, n, f); V[:, 1] = np.maximum(V[:, 1], .0015) + 1; o.add((V, outward(V, F, np.tile([0, float(s), 0], (len(V), 1)))), CANVAS, W, r=.95, **D)
-        if s > 0: l = loops(outward(V, F, np.tile([0, 1., 0], (len(V), 1))))[0]; o.add(tube(V[l], .0022, 5, closed=True), CANVAS, '#cfcfcf', r=.95, **D)
+        def f(u, v):
+            a, b = 2 * u - 1, 2 * v - 1; e = np.clip((1 - abs(a * 1.09) ** 3.2), 0, 1) * np.clip((1 - abs(b * 1.09) ** 3.2), 0, 1); e = e ** .58; P = np.stack([a.ravel(), 0 * a.ravel(), b.ravel()], 1); q = noise(P, 5, 6, 2.6).reshape(a.shape); c = noise(P, 8, 9, 17.).reshape(a.shape)
+            y = .0125 + .006 * (abs(a) ** 4 + abs(b) ** 4) * (1 + .5 * np.sin(a * 3 + b * 2)) + s * e * (.0225 * (1 + .20 * q) if s > 0 else .0125) + s * .0009 * c * e - .0007 * (s < 0); return a * .077 * (1 - .07 * (1 - b * b)), y, b * .077 * (1 - .07 * (1 - a * a))
+        V, F, uv = sheet(n, n, f); V[:, 1] = np.maximum(V[:, 1], .0012) + 1; o.add((V, outward(V, F, np.tile([0, float(s), 0], (len(V), 1)))), CANVAS, W, r=.95, **D)
+        if s > 0: G = outward(V, F, np.tile([0, 1., 0], (len(V), 1))); l = loops(G)[0]; o.add(tube(V[l], .0022, 5, closed=True), CANVAS, '#cfcfcf', r=.95, **D); E = (n - 4.) / n; R = np.array([(t * E, -E) for t in np.linspace(-1, 1, 16)] + [(E, t * E) for t in np.linspace(-1, 1, 16)[1:]] + [(-t * E, E) for t in np.linspace(-1, 1, 16)[1:]] + [(-E, -t * E) for t in np.linspace(-1, 1, 16)[1:-1]]); Q = np.array([V[np.argmin((uv[:, 0] * 2 - 1 - a) ** 2 + (uv[:, 1] * 2 - 1 - b) ** 2)] for a, b in R]); o.add(tube(Q + [0, .0006, 0], .0011, 4, closed=True), CANVAS, '#b9b9b9', r=.95, **D)
     return o
 # from thirty metres: plain bodies in the right colours (canopy, chairs and table cloth have theirs in src/tailgate/shapes.js)
 def far(name):

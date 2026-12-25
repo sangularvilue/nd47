@@ -21,7 +21,7 @@ export const BAY = { hw: 1.5, v: -30.1, y: 10.5 };                    // behind 
 export const GABLE = -12.2, MAIN = (u) => 25.1 - 1.19 * Math.abs(u);  // north face of the gable; the great roof of the model
 const RISE = 0.85;                                                    // the gable stands this much above the slates behind it
 const LOW = 10.55, HIGH = 13.05, AISLE = 12.3;                        // eaves
-const HW = { chap: 0.62, diag: 0.52, lady: 0.62, end: 0.50 };
+const HW = { chap: 0.62, diag: 0.52, lady: 0.62, end: 0.44 };
 // windows: [wall, place along it, half width, sill, springing, rise]
 const one = (hw, y0, ys, k = 1.95) => ({ hw, y0, ys, rise: hw * k });
 export const WINDOWS = {
@@ -29,7 +29,7 @@ export const WINDOWS = {
   2: [[null, one(HW.diag, 3.3, 7.1)]], 3: [[null, one(HW.chap, 4.3, 7.25)]], 4: [[null, one(HW.diag, 3.3, 7.1)]],
   5: [[null, one(HW.diag, 3.3, 7.1)]], 6: [[null, one(HW.chap, 4.3, 7.25)]], 7: [[null, one(HW.diag, 3.3, 7.1)]],
   8: [[null, one(HW.chap, 3.4, 7.1)]], 10: [[2.25, { ...one(HW.chap, 3.9, 7.3), east: true }]],                // the ambulatory's north light is on the east side only, a painting hangs in its place in the west
-  L0: [[1.72, one(HW.lady, 3.3, 8.6)], [5.85, one(HW.lady, 3.3, 8.6)]], L1: [[null, one(HW.end, 3.3, 8.6, 2.1)]],
+  L0: [[3.15, one(HW.lady, 3.3, 8.6)], [7.05, one(HW.end, 3.3, 8.6, 2.1)]], L1: [[3.2, one(HW.end, 3.3, 8.6, 2.1)]], // three a side, as inside: one in the straight wall, two round the end (seen from the middle of the round end; the second keeps clear of the corner buttress)
 };
 // ---- helpers
 const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -132,7 +132,7 @@ const unit = ([a, b]) => { const l = Math.hypot(a, b); return [a / l, b / l]; };
 export const BUTT = [ // on the plan: [u, v, direction, width, stages]
   ...[[12.68, 0.9, RING, 2], [14.9, -0.86, RING, 3], [14.9, -4.24, RING, 4], [14.9, -7.46, RING, 6], [14.9, -10.84, RING, 7]].map(([u, v, P, i]) => [u, v, unit(miter(P, i)), 0.56, [[0.50, 3.0], [0.30, 6.0]]]),
   ...[[12.85, -15.1, 9], [10.5, -17.2, 10]].map(([u, v, i]) => [u, v, unit(miter(RING, i)), 0.72, [[0.78, 3.0], [0.48, 6.4]]]),
-  [5.6, -20.95, [1, 0], 0.92, [[1.12, 3.0], [0.78, 7.0], [0.44, 10.2]]], ...[1, 2].map((i) => [...LADY[i], unit(miter(LADY, i)), 0.92, [[1.12, 3.0], [0.78, 7.0], [0.44, 10.2]]]),
+  [5.6, -22.4, [1, 0], 0.92, [[1.12, 3.0], [0.78, 7.0], [0.44, 10.2]]], ...[1, 2].map((i) => [...LADY[i], unit(miter(LADY, i)), 0.76, [[1.12, 3.0], [0.78, 7.0], [0.44, 10.2]]]),
 ];
 function pipe(K, u, v, d, y1, lod) { const P = [u + d[0] * 0.13, v + d[1] * 0.13]; K.metal.tube([[P[0], -0.4, P[1]], [P[0], y1 - 0.45, P[1]], [P[0] + d[0] * 0.02, y1 - 0.25, P[1] + d[1] * 0.02]], 0.05, LEAD, lod ? 4 : 8); const m = T(P[0], 0, P[1], Math.atan2(d[0], d[1])), g = new Geo(); g.box(-0.15, 0.15, y1 - 0.32, y1 - 0.06, -0.12, 0.13, LEAD, 0.02); if (!lod) for (let y = 1.6; y < y1 - 1; y += 1.9) g.box(-0.09, 0.09, y, y + 0.05, -0.12, 0.062, LEAD, 0.005); K.metal.merge(g, m); }
 
@@ -142,7 +142,7 @@ function walls(K, lod) {
     const east = W.some(([, w]) => w.east), put = (to, list) => { brickFace(g.brick, [[-ext[0], y0], [l + ext[1], y0], [l + ext[1], y1], [-ext[0], y1]], list.map(([x, w]) => hole(w, x, lod > 1 ? 3 : lod ? 5 : 14)), 0, s); for (const [x, w] of list) window(g, w, x, lod); for (const k in g) { to[k].merge(g[k], m); g[k] = new Geo(); } };
     for (const [x0, x1] of [[ext[0] ? -ext[0] : 0.17, 0.62], [l - 0.62, l + (ext[1] || -0.17)]]) if (l > 1.2) brickFace(g.brick, rect(x0, x1, y0, y1 - 0.12), [], -0.16, 0); // never seen: stops low sun that comes through the hollow building from striking the inner corners
     if (l > 1.2) brickFace(g.brick, rect(0.17, l - 0.17, y0, 2.9), [], -0.10, 0);
-    if (key === 'L0') brickFace(g.brick, rect(3.05, 4.45, y0, y1 - 0.12), [], -0.16, 0);
+    if (key === 'L0') brickFace(g.brick, rect(4.2, 6.2, y0, y1 - 0.12), [], -0.16, 0);
     if (east) { put(K.east, W); put(K.west, []); } else put(K, W); s += l; };
   for (let i = 0; i + 1 < RING.length; i++) { const c = (j) => [1, 5, 8].includes(j) || j === 11; face(i, RING[i], RING[i + 1], -0.8, i ? LOW + 0.42 : AISLE + 0.45, [i && c(i) ? SKIN : 0, c(i + 1) ? SKIN : 0]); }
   s = 0; for (let i = 0; i < 3; i++) face('L' + i, LADY[i], LADY[i + 1], -0.8, HIGH + 0.49, [i ? 0 : SKIN, 0]);
