@@ -204,7 +204,7 @@ export function limestone(mat, edges = false) {
 #endif
       { // drove marks and open grain catch raking light
         vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
-        vec3 gd = sign(det) * (dFdx(lsBump) * r1 + dFdy(lsBump) * r2); normal = normalize(abs(det) * normal + gd * 1.4); }`);
+        vec3 gd = sign(det) * (dFdx(lsBump) * r1 + dFdy(lsBump) * r2); normal = normalize((abs(det) + 1e-12) * normal + gd * 1.4); }`);
   });
 }
 
