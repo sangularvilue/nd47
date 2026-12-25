@@ -177,10 +177,11 @@ export function bakeGlow(g, gain = 1) {
 
 // The skin of every stone. The scans are laid on along the three axes, so nothing stretches round a corner; the normal map carries roughness in blue.
 // Over it: lichen in pale and ochre crusts, water stains running down from the joints, and the baked candlelight.
+export const CANDLE = { glow: { value: 1.35 }, wax: { value: 0.26 } }; // strength of the candlelight on the stones and in the wax: the eye opens in this shade, so little is enough
 export const rockSkin = (mat, { rep = 0.62, age = 1 } = {}) => { mat.userData.rep = rep; return patch(mat, 'grottoRock' + rep + '_' + age, (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vRP, vRN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRP = position; vRN = normal; vGlow = glow;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-    varying float vGlow; varying vec3 vRP, vRN; uniform mat3 normalMatrix; vec3 rkW, rkP; float rkWet, rkLich;
+    varying float vGlow; varying vec3 vRP, vRN; uniform mat3 normalMatrix; uniform float uCandle; vec3 rkW, rkP; float rkWet, rkLich;
     float rh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
     float rn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(rh(i), rh(i + vec3(1, 0, 0)), f.x), mix(rh(i + vec3(0, 1, 0)), rh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(rh(i + vec3(0, 0, 1)), rh(i + vec3(1, 0, 1)), f.x), mix(rh(i + vec3(0, 1, 1)), rh(i + 1.0), f.x), f.y), f.z); }`)
     .replace('#include <map_fragment>', `
@@ -192,5 +193,5 @@ export const rockSkin = (mat, { rep = 0.62, age = 1 } = {}) => { mat.userData.re
         float st = rn(vec3(vRP.x * 4.0 + vRP.z * 2.0 + 1.3 * rn(vRP * 1.6), vRP.y * 0.7, 3.0)) * 0.7 + rn(vRP * vec3(9.0, 3.0, 9.0)) * 0.3; rkWet = a * smoothstep(0.55, 0.74, st) * smoothstep(0.35, 0.6, big + 0.2); diffuseColor.rgb *= 1.0 - 0.42 * rkWet; }`)
     .replace('#include <roughnessmap_fragment>', 'vec3 rkX = texture2D(normalMap, rkP.zy).xyz, rkY = texture2D(normalMap, rkP.xz).xyz, rkZ = texture2D(normalMap, rkP.xy).xyz; float roughnessFactor = roughness * mix(rkX.z * rkW.x + rkY.z * rkW.y + rkZ.z * rkW.z, 0.5, rkWet * 0.6);')
     .replace('#include <normal_fragment_maps>', '{ vec2 a = rkX.xy * 2.0 - 1.0, b = rkY.xy * 2.0 - 1.0, c = rkZ.xy * 2.0 - 1.0; vec3 o = normalize(vRN); o += normalScale.x * (vec3(0.0, a.y, a.x) * rkW.x + vec3(b.x, 0.0, b.y) * rkW.y + vec3(c.xy, 0.0) * rkW.z); normal = normalize(normalMatrix * o); }')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.12) * vGlow;');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.12) * vGlow * uCandle;'); sh.uniforms.uCandle = CANDLE.glow;
 }); };
