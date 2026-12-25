@@ -10,6 +10,7 @@ import { TER, baseOf } from './terrain.js';
 import { badinSolids, drawBadin, prepareBadin } from './signature/badin.js';
 import { drawHoward, howardPassage, howardSolids, prepareHoward } from './signature/howard.js';
 import { drawWalsh, prepareWalsh, walshSolids } from './signature/walsh.js';
+import { LAWSCHOOL, drawLaw, lawSolids, prepareLaw } from './signature/law.js';
 import { COLEMAN, colemanSolids, drawColeman, prepareColeman } from './signature/coleman.js';
 import { drawMorrissey, morrisseySolids, prepareMorrissey } from './signature/morrissey.js';
 import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
@@ -32,7 +33,7 @@ const PASSAGES = {
 
 // Before anything is built from the survey: cut the archways out of the walls and lead a walk through Lyons (the others are surveyed)
 export function prepareSignature(data) {
-  if (data.signature) return; data.signature = true; prepareLyons(data); prepareMorrissey(data); prepareBadin(data); prepareWalsh(data); prepareColeman(data); prepareEast(data);
+  if (data.signature) return; data.signature = true; prepareLyons(data); prepareMorrissey(data); prepareBadin(data); prepareWalsh(data); prepareColeman(data); prepareLaw(data); prepareEast(data);
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b?.w) { b.logs = b.w; b.w = []; } } // no brick: buildFitted draws its roof, logCabin its walls
   prepareNorthQuad(data);
   for (const b of data.buildings) {
@@ -67,7 +68,7 @@ const HERO = new Set([16214784, 16135449]); // St Edward's, LaFortune: parts add
 // a recess cut out of the edge of a box it opens on: its first and last corner lie on that edge
 function bite(o, n) { for (let i = 0; i < 4; i++) { const a = o[i], c = o[(i + 1) % 4], L = Math.hypot(c[0] - a[0], c[1] - a[1]), s = (p) => ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / L, d = (p) => Math.abs((p[0] - a[0]) * (c[1] - a[1]) - (p[1] - a[1]) * (c[0] - a[0])) / L, f = n[0], l = n[n.length - 1]; if (d(f) > 0.15 || d(l) > 0.15 || Math.min(s(f), s(l)) < 0 || Math.max(s(f), s(l)) > L) continue; return [...o.slice(0, i + 1), ...(s(f) < s(l) ? n : [...n].reverse()), ...o.slice(i + 1)]; } return o; }
 // the posts of the porch, the seats of the track
-export const posts = (b) => eastSolids(b) || (b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.id === COLEMAN ? colemanSolids(b) : b.passage?.twin ? howardSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? badinSolids(b) : b.walsh ? walshSolids(b) : []);
+export const posts = (b) => eastSolids(b) || (b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.id === LAWSCHOOL ? lawSolids(b) : b.id === COLEMAN ? colemanSolids(b) : b.passage?.twin ? howardSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? badinSolids(b) : b.walsh ? walshSolids(b) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }
 
@@ -77,7 +78,7 @@ const STAND = { u0: 785.2, u1: 795.6, v0: -957, v1: -900.5, rows: 13, front: 0.9
 export function signature(b, gbs, tint) {
   drawLyons(b, gbs, tint); east(b, gbs, tint); drawHoward(b, gbs, tint); if (b.passage && !b.passage.own && !b.passage.twin) archway(b, gbs, tint);
   if (b.id === MORRISSEY) drawMorrissey(b, gbs, tint);
-  drawBadin(b, gbs, tint); drawWalsh(b, gbs, tint); drawColeman(b, gbs, tint);
+  drawBadin(b, gbs, tint); drawWalsh(b, gbs, tint); drawColeman(b, gbs, tint); drawLaw(b, gbs, tint);
   if (b.logs) logCabin(b, gbs);
   drawNorthQuad(b, gbs, tint);
   if (b.id === TRACK) seats(b, gbs);
