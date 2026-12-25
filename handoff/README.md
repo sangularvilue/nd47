@@ -46,7 +46,7 @@ Test stage: `tools/stage.html?m=<module>` (real ground, sky and sun; no post-pro
 | Work | Commit to check out | State |
 |---|---|---|
 | Live site | `a25b815` | live, tested [lead] |
-| Faces, hair, skin | `c100188` | finished for now; stage only |
+| Faces, hair, skin | `9f8fb06` | finished for now; stage only |
 | Motion, hair movement, three-person talk | `b6adff1` | finished for now; stage only |
 | Garments | `e942ffd` | **in flight**, see below |
 | Hats | `f6bfeec` | **in flight**, see below |
