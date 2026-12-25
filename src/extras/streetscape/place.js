@@ -40,7 +40,7 @@ export class Site {
 export function* along(p, gap, first = gap / 2) { let s = first; for (let i = 0; i + 1 < p.length; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1], L = Math.hypot(bx - ax, by - ay); if (L < 1e-6) continue; while (s <= L) { yield [ax + (bx - ax) * s / L, ay + (by - ay) * s / L, (bx - ax) / L, (by - ay) / L]; s += gap; } s -= L; } }
 
 export const face = (dx, dy) => Math.atan2(dx, -dy); // turn an object so that its front (+z) looks along plan direction (dx, dy)
-const NAMES = { 'Morissey Hall': 'Morrissey Hall' }, SKIP = /Stadium|Fire Station|construction|Boat House|Gate|Batting|WNDU|Innovation Park|Holy Cross House|Fatima|Bookstore|Province|Moreau|Columba|Maintenance|Utilities|Facilities|Sacred Heart|Corbett|O'Neill Hall|Duncan Student|Log Chapel|Old College|Presbytery|Corby|Visitation|Carole|Golden/;
+const NAMES = {}, SKIP = /Stadium|Fire Station|construction|Boat House|Gate|Batting|WNDU|Innovation Park|Holy Cross House|Fatima|Bookstore|Province|Moreau|Columba|Maintenance|Utilities|Facilities|Sacred Heart|Corbett|O'Neill Hall|Duncan Student|Log Chapel|Old College|Presbytery|Corby|Visitation|Carole|Golden/;
 
 // The rules above know the outlines of the survey. What is built on them knows better (solid.js): a rack that would stand in a porch, on a stoop or in a bed goes along the
 // wall, out in front of the bed or to the other side of the door; anything else steps aside, along its walk first. Only what finds no room at all is left out.

@@ -104,7 +104,8 @@ function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose n
 const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.265, 0.22, 0.168] };   // linear albedo
 // one colour for the brick of each hall, over the measured blend
 const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
-const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
+const hueOf = (p, c) => { const h = c === 'brick' && HUE[p.name.split('.')[0]]; return h && h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); };
+const hue = (p, m, v) => { const b = hueOf(p, m.c); if (b) { for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
 // Arrises of the two closest levels (edges/<hall>.bin and <hall>.near.bin, made by tools/godquad/edges.mjs): four bits a triangle
 async function loadEdges(p, name) {
   const r = await fetch(DIR + 'edges/' + name + '.bin').catch(() => null); if (!r?.ok) return p; const b = await r.arrayBuffer(), [k] = new Uint32Array(b, 0, 1), h = new Uint32Array(b, 4, k * 4); p.edges = new Map();
@@ -256,7 +257,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
       await rest();
     }
     if (list.length && ADD[hall]) for (const q of ADD[hall](level(list[0]))) {
-      if (q) { const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
+      if (q) { const b = hueOf(p, q[0]), c = q[1].attributes.color; if (b) for (let i = 0; i < c.count; i++) c.setXYZ(i, b[0] / 255, b[1] / 255, b[2] / 255); /* the hall's own brick */ const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast && (level(list[0]) < 2 || !/^(plain|lime|glass|gold)/.test(q[0])); /* far away the walls and roofs make the whole shadow */ me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
       await rest();
     }
     root.add(g); return g;

@@ -145,8 +145,9 @@ export function* buildHall(q) {
   }
   function* link() { // wing to the Basilica: outline and heights measured, faces assumed
     const w = WING, y0 = -3.4, e = w.eave, bx = w.bump, up1 = (...x) => [[w.floor, 'S', ...x]], flatTop = e + 0.45, L = w.x1 - w.x0;
-    wall([w.x0, w.y0], [w.x1, w.y0], y0, e, up1(2.4, 3.8, 7.4, 8.8, 12.4, 13.8, 17.4, 18.8, 22.0)); wall([w.x1, w.y0], [w.x1, w.neck[0]], y0, e); wall([w.x1, w.neck[0]], [w.end, w.neck[0]], y0, e - 0.25); wall([w.end, w.neck[1]], [w.x1, w.neck[1]], y0, e - 0.25); wall([w.x1, w.neck[1]], [w.x1, 25.6], y0, e); wall([w.x1, 25.6], [w.x1, w.y1], y0, flatTop);
+    wall([w.x0, w.y0], [w.x1, w.y0], y0, e, up1(2.4, 3.8, 7.4, 8.8, 12.4, 13.8, 17.4, 18.8, 22.0)); wall([w.x1, w.y0], [w.x1, w.neck[0]], y0, e); wall([w.x1, w.neck[0]], [w.end, w.neck[0]], y0, e - 0.25, [[w.floor, 'F', 1.4]]); /* surveyed entrance */ wall([w.end, w.neck[1]], [w.x1, w.neck[1]], y0, e - 0.25); wall([w.x1, w.neck[1]], [w.x1, 25.6], y0, e); wall([w.x1, 25.6], [w.x1, w.y1], y0, flatTop);
     wall([w.x1, w.y1], [bx[1], w.y1], y0, flatTop, up1(2.0, 4.6)); wall([bx[1], w.y1], [bx[1], bx[2]], y0, flatTop, up1(2.2)); wall([bx[1], bx[2]], [bx[0], bx[2]], y0, flatTop, up1(2.0, 3.4, 8.3, 9.7)); wall([bx[0], bx[2]], [bx[0], w.y1], y0, flatTop, up1(2.2)); wall([bx[0], w.y1], [w.x0, w.y1], y0, flatTop, up1(1.7, 4.6)); yield;
+    at([w.x1, w.neck[0]], [w.end, w.neck[0]]); for (let i = 0; i < 4; i++) stone.box(0.35, 2.45, -1.6, -0.02 - i * 0.15, i ? 0.6 + i * 0.3 : 0, 0.9 + i * 0.3, STONE, 0); // assumed: the ground lies 0.6 m below the door
     // parapet of the flat part, its inner face and deck
     const ring = [[w.x1, 25.6], [w.x1, w.y1], [bx[1], w.y1], [bx[1], bx[2]], [bx[0], bx[2]], [bx[0], w.y1], [w.x0, w.y1]]; stone.band(ring, flatTop, [[0, -0.06], [0.05, -0.05], [0.05, 0.1], [0, 0.13], [-0.32, 0.13], [-0.32, -0.45]], STONE); stone.band([[w.x0, w.y0], [w.x1, w.y0]], -0.36, [[0, 0], [0.05, 0], [0.05, 0.18], [0, 0.22]], STONE);
     flat(); const dk = e + 0.05, roof = (...P) => slate.face(P.map((p) => H(...p)), SLATE), lead = (...P) => metal.face(P.map((p) => H(...p)), LEAD);
