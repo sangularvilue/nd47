@@ -51,6 +51,7 @@ if (q.has('shrubs')) { // shrubs=1, with tree=: the clipped shrubs along the hal
   extras.live.push({ name: 'shrubs', update: (dt, cam) => u.update(cam) }); console.warn('shrubs', u.shrubs);
 }
 if (q.has('crowd')) window.__crowd = await (await import('./crowd_stage.js')).build({ scene, data, TER, renderer, sunDir, extras, camera, q }); // crowd=10000: that many people on the real walks and lawns
+if (q.has('team')) window.__team = await (await import('./team/stage_team.js')).build({ scene, TER, q, sunDir });
 if (q.has('cars')) window.__cars = await (await import('./cars/stage_cars.js')).build({ scene, TER, q });
 function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;
@@ -60,5 +61,5 @@ function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around t
 window.__stage = { gq: GQ, GI, setOutdoorLight, engine, walk(x, y, vx, vy, sec) { who.x = x; who.y = y; for (let t = 0; t < sec; t += 1 / 60) { engine.move(vx, vy); engine.update(1 / 60, who); } return [who.x, who.y, engine.doors.list.map((d) => d.openness)]; }, scene, camera, renderer, extras, TER, THREE, sun, shot(e, t, fov = 50, steps = 3) {
   lay(t[0], t[2]); camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(e[0], TER.h(e[0], e[2]) + e[1], -e[2]); camera.lookAt(t[0], TER.h(t[0], t[2]) + t[1], -t[2]); camera.updateMatrixWorld();
   if (q.has('holes')) { const pink = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide }); ground.material = pink; scene.background = new THREE.Color(0xff00ff); scene.traverse((o) => { if (o.isMesh && o.material?.isShaderMaterial) o.visible = false; }); } // whatever shows through a wall or floor shows pink
-  GQ?.update(1, camera.position); window.__cars?.update(camera.position, true);
+  GQ?.update(1, camera.position); window.__cars?.update(camera.position, true); window.__team?.update(camera.position);
   for (let i = 0; i < steps; i++) extras.update(0.033, camera.position, { x: e[0], y: e[2] }); sky.update(0); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };
