@@ -1,10 +1,12 @@
 // A small Cloudflare Worker that shows the live game under another address and keeps that address's older app working.
 // Nothing is copied: each file is fetched from the published site when somebody asks for it, so every release shows up by itself within minutes.
 // It runs as a route in front of the address; paths in OLD go on to whatever was there before (fetch(request) from a route reaches the Worker behind it).
+import { reports } from './reports.js';
 export const OLD = /^\/(api|hero|renders|cloud|v)(\/|$)/;
 export async function handle(request, env, get = fetch) {
   const url = new URL(request.url);
   if (OLD.test(url.pathname)) return get(request);
+  if (url.pathname.startsWith('/reports/')) return reports(request, env, url).catch((e) => { console.error(e); return new Response('{"error":"the list cannot be reached right now"}', { status: 500, headers: { 'content-type': 'application/json' } }); });
   if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   const head = new Headers(); for (const k of ['accept', 'if-none-match', 'if-modified-since', 'range']) { const v = request.headers.get(k); if (v) head.set(k, v); } // cookies and keys of this address stay here
