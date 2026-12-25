@@ -71,7 +71,7 @@ export class Field {
 }
 
 export async function loadGear() { // the packed CC BY models
-  const b = await (await fetch('assets/props/gear.bin')).arrayBuffer(), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { Int16Array, Int8Array, Uint8Array, Uint16Array }, D = H.parts.map(([t, o, l]) => new T[t](b, 4 + n + o, l)), out = {};
+  const b = await (await fetch(new URL('../assets/props/gear.bin', import.meta.url))).arrayBuffer(), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { Int16Array, Int8Array, Uint8Array, Uint16Array }, D = H.parts.map(([t, o, l]) => new T[t](b, 4 + n + o, l)), out = {};
   for (const [k, { at, lods }] of Object.entries(H.gear)) {
     const [P, N, C, X] = D.slice(at, at + 4), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 10000;
     out[k] = Array.from({ length: lods }, (_, l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(X, 4, true)); g.setIndex(new THREE.BufferAttribute(D[at + 4 + l], 1)); return g; });

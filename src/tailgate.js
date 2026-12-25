@@ -2,28 +2,40 @@
 // by one), one for the flags, one for the smoke.
 import * as THREE from 'three';
 import { TER } from './terrain.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Field, flagCloth, buildSmoke, loadGear } from './gear.js';
 import { Q, PAT, merge, loadSurfaces, solidMaterial } from './extras/dressing/kit.js';
 import { loadCloth, football, cloth } from './extras/dressing/models.js';
 import { printSheet } from './extras/dressing/sheets.js';
 import * as S from './tailgate/shapes.js';
 
+// the pieces made by tools/gear (canopy, table, cloth, seats, cold boxes, grills, food, boards): two or three stages each, already in the attributes of the kit's material
+async function loadPieces() {
+  const b = await (await fetch(new URL('../assets/props/tailgate.bin', import.meta.url))).arrayBuffer(); await MeshoptDecoder.ready; const n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), out = {};
+  const dec = (n1, size, [o, l], how) => { const a = new Uint8Array(n1 * size); MeshoptDecoder.decodeGltfBuffer(a, n1, size, new Uint8Array(b, 4 + n + o, l), how); return a; };
+  for (const [k, lods] of Object.entries(H)) out[k] = lods.map((h) => { const p = new Int16Array(dec(h.n, 8, h.p, 'ATTRIBUTES').buffer), q = new Int8Array(dec(h.n, 4, h.q, 'ATTRIBUTES').buffer), u = new Int16Array(dec(h.n, 4, h.u, 'ATTRIBUTES').buffer), P = new Float32Array(h.n * 3), U = new Float32Array(h.n * 2); for (let i = 0; i < h.n; i++) { for (let j = 0; j < 3; j++) { P[i * 3 + j] = p[i * 4 + j] / 8000; } U[i * 2] = u[i * 2] / 2000; U[i * 2 + 1] = u[i * 2 + 1] / 2000; }
+    const g = new THREE.BufferGeometry(), A = (name, a, s, nrm) => g.setAttribute(name, new THREE.BufferAttribute(a, s, nrm)); A('position', P, 3); A('normal', q, 4, true); A('uv', U, 2); A('aC', dec(h.n, 4, h.c, 'ATTRIBUTES'), 4, true); A('aP', dec(h.n, 4, h.x, 'ATTRIBUTES'), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint32Array(dec(h.i, 4, h.ix, 'TRIANGLES').buffer), 1)); return g; });
+  return out;
+}
 let SURF = null;
-export async function loadTailgates(lite) { const [g, s] = await Promise.all([loadGear(), loadSurfaces(lite), loadCloth()]); SURF = s; return g; }
+export async function loadTailgates(lite) { const [g, old, s] = await Promise.all([loadPieces(), loadGear(), loadSurfaces(lite), loadCloth()]); SURF = s; return { ...old, ...g }; }
 
 export function buildTailgates(L, scene, gear, { lite = false, quality = 'ultra' } = {}) {
   if (!SURF) return { fields: [], update() {} };
   const few = lite || quality === 'low', K = lite ? 0.45 : few ? 0.6 : 1, geo = [], near = few ? -1 : 1;
   const cut = (f, d) => { Q.hi = d >= 0.99; Q.d = d; const g = merge(f().flat(Infinity).filter(Boolean)); Q.hi = true; Q.d = 1; geo.push(g); return geo.length - 1; };
   // type: near shape, distances at which it gives way (near -> middle -> plain), and where it goes out of sight
-  const kind = (f, [a, b], cull, far = null, mid = 0.42) => { const lod = [], dist = []; if (near > 0) { lod.push(cut(f, 1)); dist.push(a); } lod.push(cut(f, mid)); if (far) { dist.push(b * K); lod.push(far()); } else { const m = lod.length - 1, l = cut(f, 0.12); if (geo[l].index.count < 0.7 * geo[lod[m]].index.count) { dist.push(Math.max(16, cull * 0.3) * K); lod.push(l); } else geo.pop(); } return { lod, dist, cull: cull * K }; }, pack = (l, a, cull) => { const ids = l.map((g) => cut(S.model(g), 0.5)); const from = few ? 1 : 0; return { lod: ids.slice(from), dist: a.slice(from).map((d) => d * K), cull: cull * K }; };
+  const kind = (f, [a, b], cull, far = null, mid = 0.42) => { const lod = [], dist = []; if (near > 0) { lod.push(cut(f, 1)); dist.push(a); } lod.push(cut(f, mid)); if (far) { dist.push(b * K); lod.push(far()); } else { const m = lod.length - 1, l = cut(f, 0.12); if (geo[l].index.count < 0.7 * geo[lod[m]].index.count) { dist.push(Math.max(16, cull * 0.3) * K); lod.push(l); } else geo.pop(); } return { lod, dist, cull: cull * K }; };
+  // the same for a packed piece; far: a plain shape made here, for things seen across the whole car park
+  const pack = (k, a, cull, far = null) => { const ids = gear[k].slice(few ? 1 : 0).map((g) => geo.push(g) - 1); if (far) ids.push(far()); return { lod: ids, dist: a.slice(few ? 1 : 0).map((d) => d * K), cull: cull * K }; };
   const T = {
-    tent: kind(() => S.tent(), [13, 40], lite ? 900 : 1500, () => cut(() => S.tent(true), 0.42)), sandbag: kind(S.sandbag, [9, 0], 45), bunting: kind(S.bunting, [16, 0], 90), balloons: kind(S.balloons, [14, 0], 140), pole: kind(S.pole, [14, 0], 260),
-    chair: kind(S.chair, [9, 24], 100, () => cut(() => S.chairFar(), 0.4)), lawnchair: kind(S.lawnChair, [8, 22], 85, () => cut(() => S.chairFar('#c6c9cb', 0.89), 0.4), 0.3), cooler: kind(S.cooler, [8, 0], 110), coolerOpen: kind(S.coolerOpen, [8, 0], 90, null, 0.25), jug: kind(S.jug, [10, 0], 60), griddle: kind(S.griddle, [9, 0], 110, null, 0.25), smoker: kind(S.smoker, [12, 0], 120), propane: kind(S.propane, [8, 0], 55), sack: kind(() => S.sack(), [8, 0], 45),
-    cover: kind(S.cover, [11, 28], 150, () => cut(S.coverFar, 0.4)), wagon: kind(S.wagon, [8, 0], 80, null, 0.25), radio: kind(S.radio, [8, 0], 40), pack: kind(S.packs.backpack, [9, 0], 60), rubbish: kind(() => S.rubbish(), [9, 0], 70), recycling: kind(S.recycling, [7, 0], 50, null, 0.25), strays: kind(S.strays, [8, 0], 26), football: kind(() => [football()], [8, 0], 30), board: kind(S.board, [12, 0], 130), beanbag: kind(S.beanbag, [9, 0], 40), blanket: kind(() => [cloth('blanket', 'wool', '#ffffff', { r: 0.95, pat: PAT.dye })], [10, 0], 60), toilet: kind(S.toilet, [16, 0], 420),
-    ...Object.fromEntries(Object.entries(S.SPREADS).map(([k, f]) => ['food_' + k, kind(f, [6, 0], 36, null, 0.16)])),
+    sandbag: kind(S.sandbag, [9, 0], 45), bunting: kind(S.bunting, [16, 0], 90), balloons: kind(S.balloons, [14, 0], 140), pole: kind(S.pole, [14, 0], 260),
+    griddle: kind(S.griddle, [9, 0], 110, null, 0.25), smoker: kind(S.smoker, [12, 0], 120), propane: kind(S.propane, [8, 0], 55), sack: kind(() => S.sack(), [8, 0], 45),
+    wagon: kind(S.wagon, [8, 0], 80, null, 0.25), radio: kind(S.radio, [8, 0], 40), pack: kind(S.packs.backpack, [9, 0], 60), rubbish: kind(() => S.rubbish(), [9, 0], 70), recycling: kind(S.recycling, [7, 0], 50, null, 0.25), strays: kind(S.strays, [8, 0], 26), football: kind(() => [football()], [8, 0], 30), blanket: kind(() => [cloth('blanket', 'wool', '#ffffff', { r: 0.95, pat: PAT.dye })], [10, 0], 60), toilet: kind(S.toilet, [16, 0], 420),
   };
-  if (gear) { T.table = pack(gear.table, [12, 30], 170); T.kettle = pack(gear.kettle.map(S.shut), [10, 26], 120); T.gas = pack(gear.gas, [10, 26], 130); T.bin = pack(gear.bin, [16], 130); }
+  Object.assign(T, { tent: pack('tent', [13, 40], lite ? 900 : 1500, () => cut(() => S.tentFar(), 0.42)), chair: pack('chair', [9, 24], 100, () => cut(() => S.chairFar(), 0.4)), lawnchair: pack('lawnchair', [8, 22], 85, () => cut(() => S.chairFar('#c6c9cb', 0.89), 0.4)), cover: pack('cover', [11, 28], 150, () => cut(S.coverFar, 0.4)), table: pack('table', [12, 30], 170), cooler: pack('cooler', [8, 26], 110), coolerOpen: pack('coolerOpen', [8, 26], 90), softcooler: pack('softcooler', [8, 24], 80), jug: pack('jug', [9, 24], 60), kettle: pack('kettle', [10, 26], 120), gas: pack('gas', [10, 26], 130), board: pack('board', [12, 32], 130), beanbag: pack('beanbag', [9], 40), bin: { lod: gear.bin.map((g) => cut(S.model(g), 0.5)).slice(few ? 1 : 0), dist: few ? [] : [16 * K], cull: 130 * K } }); for (const k of ['burgers', 'chips', 'chili', 'drinks', 'sweets']) T['food_' + k] = pack('food_' + k, [6], 36);
+  // one closed box in three is a soft one, unless something stands on it
+  for (const it of L.items) if (it.t === 'cooler' && it.k < 0.34 && !L.items.some((o) => o !== it && o.x === it.x && o.y === it.y)) it.t = 'softcooler';
   const items = L.items.filter((i) => T[i.t]), flags = L.items.filter((i) => i.t === 'flag').map((f) => ({ ...f, z: 0, a: -0.35, tilt: 0 })); let nv = 0, ni = 0; for (const g of geo) { nv += g.attributes.position.count; ni += g.index.count; }
   const mat = solidMaterial(SURF, printSheet(lite), lite), B = new THREE.BatchedMesh(items.length, nv, ni, mat); mat.userData.key += '|tailgate'; B.name = 'tailgates'; B.castShadow = B.receiveShadow = true; B.sortObjects = false; B.frustumCulled = false;
   const ids = geo.map((g) => { const i = B.addGeometry(g); const n = g.index.count / 3; g.dispose(); return [i, n]; }), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), one = new THREE.Vector3(), c = new THREE.Color(), hsl = {};
