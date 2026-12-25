@@ -12,14 +12,14 @@ const S = (vest, sweater, legs, hat = GOLD) => ({ 2: c(sweater, 2), 3: c(DENIM[l
 
 export const GROUPS = [
   { id: 'talking by the walk', people: [
-    { head: 'Male_Adult_08', at: [18.55, -77.0], look: [19.5, -77.15], clip: 'drink', holds: 'cup', wear: J(NAVY, CREAM, GOLD, GREY, 'blue') },
-    { head: 'Female_Adult_01', at: [19.5, -77.15], look: [18.6, -77.0], clip: 'talk', wear: S(GREEN, CREAM, 'dark') }] },
+    { head: 'Male_Adult_08', at: [15.95, -76.4], look: [16.9, -76.55], clip: 'drink', holds: 'cup', wear: J(NAVY, CREAM, GOLD, GREY, 'blue') },
+    { head: 'Female_Adult_01', at: [16.9, -76.55], look: [16.0, -76.4], clip: 'talk', wear: S(GREEN, CREAM, 'dark') }] },
   { id: 'a photo of the chalk', people: [
     { head: 'Female_Adult_12', at: [16.45, -53.3], look: [18.3, -51.6], clip: 'phone', holds: 'phone', wear: S(WINE, GREY, 'blue'), height: 0.98 },
     { head: 'Male_Adult_10', at: [15.55, -52.75], look: [17.6, -51.9], clip: 'listen', wear: J(INK, INK, null, WHITE, 'dark'), height: 0.97 }] },
   { id: 'before the concert', people: [
-    { head: 'Male_Adult_04', at: [23.55, -54.75], look: [24.6, -55.5], clip: 'talk2', wear: J(GREEN, CREAM, GOLD, INK, 'black'), height: 1.02 },
-    { head: 'Female_Adult_08', at: [24.65, -55.45], look: [23.6, -54.8], clip: 'laugh', wear: S(NAVY, WHITE, 'light') }] },
+    { head: 'Male_Adult_04', at: [23.55, -53.6], look: [24.6, -54.3], clip: 'talk2', wear: J(GREEN, CREAM, GOLD, INK, 'black'), height: 1.02 },
+    { head: 'Female_Adult_08', at: [24.65, -54.3], look: [23.6, -53.6], clip: 'laugh', wear: S(NAVY, WHITE, 'light') }] },
   { id: 'round the tartan blanket', people: [
     { head: 'Male_Adult_13', at: [9.75, -83.35], look: [10.75, -84.2], clip: 'talk', wear: J(OLIVE, OLIVE, null, CREAM, 'khaki'), height: 0.98 },
     { head: 'Female_Adult_14', at: [10.95, -83.6], look: [10.2, -84.0], clip: 'idle3', wear: S(RUST, CREAM, 'blue'), height: 1.01 },

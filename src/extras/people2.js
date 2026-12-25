@@ -61,7 +61,7 @@ export async function build(ctx) { // stage: man and woman standing, then mid-st
   const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: out, update(dt, cam) { step?.(dt, cam); } };
 }
 // On the campus: a man and a woman, bare-headed, talking beside the walk below the Main Building. They stand still for now.
-export const PAIR = [19, -77];
+export const PAIR = [16.4, -76.4]; // on the lawn: the bed along the walk begins at x 18
 async function campus(ctx) {
   const { kit, scene, TER } = ctx; if (!kit?.faces || ctx.lite || ctx.quality === 'low') return null;
   const S = shared(ctx.sunDir), spot = new URLSearchParams(location.search).get('people2')?.split(',').map(Number), meshes = [], man = await loadPerson('man', S), woman = await loadPerson('woman', S), bodies = [man, woman].map((P) => ({ ...wear(P, 1), head: makeHead(kit.avatars[P.H.head.name], P, false) }));
