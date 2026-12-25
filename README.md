@@ -67,6 +67,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   Saints (2007.28), Rubens's Coronation of the Virgin (1984.433.336) Mengs's Vision of Saint Anthony (51.160) and four of the Six Angels, Florentine, c. 1365 (1975.1.65, object 459006), all CC0. Architecture, vault
   painting, altars, organ and pews are generated in code from the surveyed footprint and published descriptions. Rebuild the picture atlas
   with `tools/basilica/art.py` and the light bake with `tools/basilica/bake.sh`.
+  The high altar and its tower (`assets/basilica/altar.bin`) are modelled by `tools/basilica/altar.mjs`; their saints and angels are reduced from this project's own
+  statues (`assets/statues/`, posed Microsoft Rocketbox bodies, MIT).
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0); the lawn and thatch layers are then replaced by the turf bake below. Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Asphalt from above (`assets/tex/ground/lot.webp`, and its 4K original for the `#film` level, fetched by `tools/film_assets.py` and not kept here): Poly Haven aerial_asphalt_01 (CC0)
 - Turf (`assets/turf`, the lawn and straw ground layers): blades, clover, dandelions, leaves and twigs painted and baked by `tools/turf`; the soil under them is Poly Haven mud_forest (CC0)

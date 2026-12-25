@@ -17,7 +17,8 @@ export async function loadAltar(url) {
       const t = MATS[vb[i * 16 + 12]]; for (let k = 0; k < 3; k++) C[i * 4 + k] = Math.sqrt(t.c[k]) * 255; C[i * 4 + 3] = vb[i * 16 + 6]; A[i * 4] = t.k; A[i * 4 + 1] = t.r * 255; A[i * 4 + 2] = (t.m || 0) * 255; A[i * 4 + 3] = vb[i * 16 + 7]; }
     const at = { position: new THREE.BufferAttribute(P3, 3), normal: new THREE.BufferAttribute(N, 4, true), uv: new THREE.BufferAttribute(new Uint8Array(p.v * 2), 2, true), aC: new THREE.BufferAttribute(C, 4, true), aP: new THREE.BufferAttribute(A, 4) };
     const lods = p.lods.map(([c, l]) => { const ix = new Uint8Array(c * 4); MeshoptDecoder.decodeIndexBuffer(ix, c, 4, new Uint8Array(b, o, l)); o += l; const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(at)) g.setAttribute(k, a); const I = new Uint32Array(ix.buffer); g.setIndex(new THREE.BufferAttribute(p.v < 65536 ? new Uint16Array(I) : I, 1)); return g; }); // the levels share their vertices
-    const q = new THREE.Matrix4().makeTranslation(ALTAR.x, ALTAR.y, ALTAR.z); return { name: p.name, lods, at: p.at.map((e) => new THREE.Matrix4().fromArray(e).premultiply(q)) };
+    const q = new THREE.Matrix4().makeTranslation(ALTAR.x, ALTAR.y, ALTAR.z); const back = { wedge: 2, table: 1 }[p.name] ?? -1; // the copy that faces the wall of the apse: never better than the middle level
+    return { name: p.name, lods, back, at: p.at.map((e) => new THREE.Matrix4().fromArray(e).premultiply(q)) };
   });
 }
 // level by distance from the eye to the middle of the shrine, with a little play so that it does not flicker between two
