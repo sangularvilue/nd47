@@ -1,3 +1,4 @@
+UPDATE: read reqs/handoff_face.md first. Skin and hair now go through src/people2/face/film.js; any older note here about lowering skin saturation (0.82) is void; hands: filmSkin(colour). Code: 171472b on wip/facerig.
 wip/facerig 6857cf6 - ready to merge (new files only: src/people2/face, src/people2/wear.js, tools/facerig, assets/facerig; README credits). Nothing on the site uses it yet.
 
 WHAT  one mesh, one UV layout, 62 controls; a face = one recipe (JSON). Everything lazy: import src/people2/face/index.js only when somebody comes near.

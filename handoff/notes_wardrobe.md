@@ -3,8 +3,8 @@ Marks: [M] measured by me, [L] looked at by me in a rendered picture, [G] guess 
 
 ## State
 - d7eeda6: men's set. Works on the bare stage [L]: rig, skin, neck, sneaker, boot, jeans, chino, hoodie, longsleeve, jersey, qzip, vest; three builds.
-- 2e087f8: adds women (rig skin neck sneaker boot jeans leggings qzip sweater djacket parka tee shirt coat scarf), item headers and swing weights on ALL garments, and `aN.w` = shade. Collars and jacket cuffs in that commit are crumpled. Fixed in the last commit of wip/pair (see the end).
-- The men's meshes are the same in both; only header and `sway` were added. rig, garments and assets/motion2/move_*.bin.gz were solved as one set per sex: never mix commits.
+- 2e087f8: adds women (rig skin neck sneaker boot jeans leggings qzip sweater djacket parka tee shirt coat scarf), item headers and swing weights on ALL garments, and `aN.w` = shade. Collars and jacket cuffs in that commit are crumpled. Fixed in the last commit of wip/pair ("women's collars and cuffs"); 96ea68f, use that one, not 2e087f8.
+- The men's meshes are d7eeda6's; only header and `sway` were added. rig, garments and assets/motion2/move_*.bin.gz were solved as one set per sex: never mix commits.
 - Men's tee, shirt, coat, djacket, scarf: cut rules exist in kit.py, draping began, nothing packed. Stopped on order.
 - Not in the campus, not tried on a phone, frame cost not measured. Mid/far switching in motion never watched [G].
 
@@ -59,11 +59,14 @@ One man's outfit 1.4-2.0 MB with the shared files (goal was 1.2); a further piec
 - MHR instead of the MakeHuman body: shoulders, elbows and hands hold in poses. Its waist (82 cm) is thinner than the ANSUR mean (94): corrected per person by `build` at run time, bones scaled, feet kept on the ground.
 - Hand-made stances looked like a gunslinger, hands went through thighs. Captured idles replaced them; pocket, cup and phone keep our arms.
 - "stand" in the rig is a row of unrelated keys; play idle_a-d.
-- The step that opens folded cloth destroyed turned collars (folded by design) -> spikes. Collars now keep their cut shape and follow the neckline.
+- The step that opens folded cloth destroyed turned collars (folded by design) -> spikes. Collars now keep their cut shape and follow the neckline; the last 20 cm of a sleeve return to the cut shape, because loose sleeves slid over the hands. Only for shirt, djacket, coat (COLLAR in kit.py). The turned part shows the back of the cloth: `flip` turns its shade and edge.
 - A plane-shaped collar band gave yellow teeth; distance from the neck hole works.
 - Heads are Rocketbox (MIT) through head.js; the face agent's new heads were never seen on this branch.
 
 ## Open faults (stage: tools/stage.html?m=kit)
 - Men: pocket folds soft, trouser hems a little bunched, talk hands open. `only=0,2,4&row=1&gap=0.95`
-- Women: `set=women&row=1&gap=0.8&t=1.2`, camera n=399.5,1.5,-301.7 -> 399.4,1.2,-300 fov 46. Coat hem balloons with clip=idle (first person). Ponytail strands black. See the end for collars.
-- Skin mask under collars: none in kit.js (header item.hides.neck only).
+- Women: `set=women&row=1&gap=0.8&t=1.2`, camera n=399.5,1.5,-301.7 -> 399.4,1.2,-300 fov 46 (sheets/women1.jpg, last commit) [L]: coat hem balloons with clip=idle (first person); torso-sleeve seam of the plaid shirt is ragged, fine swirl in its cloth close up; hard step where the denim cuff begins; coat cuff shows the sweater under it; open jacket front edge has a kink over the hip; dark specks at the tee's neck under the denim collar.
+- Ponytail strands go black, bun has dark specks: heads, not garments.
+- Collar, cuff and coat seen only standing, talking, with cup and phone. Walk, cheer, sit and pocket of the women never looked at [G].
+- Skin mask under collars: none in kit.js (only header item.hides.neck).
+- Shapes and cloth are plausible, not photoreal: folds are weak on sweater, coat and jeans.
