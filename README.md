@@ -15,6 +15,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Buildings, roads, paths, land use, street furniture: © OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright)
 - Roof shapes, building heights, tree positions and terrain: USGS 3D Elevation Program lidar, IN_Statewide_Opt1_B1_2017 (public domain)
 - Roof colours: USDA NAIP aerial imagery (public domain)
+- Places of the headstones, track, ballpark, fields, greens and round plazas: USDA NAIP aerial imagery 2022 (public domain) and OpenStreetMap; their looks from pages named in `src/signature/outdoors.js`, nothing copied
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Wall materials (`assets/walls/`): bricks of the halls from the 1930s on cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0); the buff brick of the older halls and the limestone are procedural. All made by `tools/walls/make_tiles.py`

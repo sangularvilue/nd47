@@ -114,7 +114,7 @@ export async function build(ctx) {
     }
     if (m.vertexColors && !s) seams.push(o);
   }
-  for (const [o, k] of found) { if (k !== 'patina') tag(o.geometry, list, k === 'flat'); o.material = mats[k]; mats[k].shadowSide = THREE.DoubleSide; /* as in world.js: no sunbeams through one-sided roofs */ stats[k] = (stats[k] || 0) + 1; }
+  for (const [o, k] of found) { if (k !== 'patina') tag(o.geometry, list, k === 'flat'); o.material = mats[k]; stats[k] = (stats[k] || 0) + 1; }
   // --- metalwork
   const GONE = [[0.3, 0.32, 0.34], [0.2, 0.21, 0.22]], PLANT = [[0.6, 0.61, 0.62]];
   if (found.length) for (const o of seams) stats.dropped += drop(o, Object.keys(units).length ? [...GONE, ...PLANT] : GONE);

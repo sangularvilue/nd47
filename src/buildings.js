@@ -60,7 +60,7 @@ function gutter(gb, p, q, n, y, r, col, core = gb, strap = 1.9) {
   const half = (s0, s1, r2, seg) => { for (let i = 0; i < seg; i++) { const g = [i, i + 1].map((k) => k / seg * Math.PI), [A, B] = g, Q = (s, a) => W(at(s, r + Math.cos(a) * r2), y - Math.sin(a) * r2), N = (a) => [n[0] * Math.cos(a), -Math.sin(a), -n[1] * Math.cos(a)]; gb.smooth([Q(s0, B), Q(s1, B), Q(s1, A), Q(s0, A)], [N(B), N(B), N(A), N(A)], col); } };
   if (core !== gb) { const g = gb; gb = core; half(0, L, r * 0.94, 3); gb = g; }
   half(0, L, r, 6); for (const [s, e] of [[0, 1], [L, 0]]) for (let i = 1; i < 5; i++) { const Q = (k) => W(at(s, r + Math.cos(k / 5 * Math.PI) * r), y - Math.sin(k / 5 * Math.PI) * r), T = [Q(0), Q(i), Q(i + 1)]; if (!e) T.reverse(); gb.tri(...T, [0, 0], [1, 0], [0, 1], col); }
-  const k = Math.max(1, Math.round(L / strap)); for (let i = 0; i <= k; i++) { const s = 0.12 + (L - 0.24) * i / k, w = i && i < k && i % 2 === 0 ? 0.045 : 0.016; half(s - w, s + w, r + (w > 0.02 ? 0.007 : 0.004), 4); }
+  const k = Math.max(1, Math.round(L / strap)); for (let i = 0; i <= k; i++) { if (strap > 4 && (!i || i === k)) continue; const s = 0.12 + (L - 0.24) * i / k, w = strap > 4 ? 0.045 : i && i < k && i % 2 === 0 ? 0.045 : 0.016; half(s - w, s + w, r + (w > 0.02 ? 0.007 : 0.004), 4); }
 }
 
 // Two wings that share a wall line leave coincident walls; keep the taller one and trim the other to what sticks out.
@@ -209,8 +209,8 @@ export function buildFitted(b, gbs, tint) {
     const ww = Math.min(hw - 0.22, 0.75), y0 = yb + 0.24, y1 = Math.min(te + 0.05, y0 + 1.5), wc = stone ? LIME : [0.62, 0.59, 0.52];
     if (ww > 0.25 && y1 - y0 > 0.45) {
       q(-ww, y0, ww, y1, 0.012, [0.02, 0.022, 0.025], units); // glass
-      for (const x of [-ww, 0, ww]) bar(trim, P(l - L(x - 0.045) * sd, c), P(l - L(x + 0.045) * sd, c), n, 0, 0.07, y0, y1, wc, false);
-      const H = (y, h, z, e = 0) => bar(trim, P(l + (-ww - e) * -sd * -1, c), P(l + (ww + e) * -sd * -1, c), n, 0, z, y, y + h, wc); H(y0 - 0.1, 0.1, 0.11, 0.12); H(y1, 0.14, 0.05, 0.1); H((y0 + y1) / 2 - 0.02, 0.04, 0.05);
+      if (b.lean) q(-0.045, y0, 0.045, y1, 0.07, wc); for (const x of b.lean ? [-ww, ww] : [-ww, 0, ww]) bar(trim, P(l - L(x - 0.045) * sd, c), P(l - L(x + 0.045) * sd, c), n, 0, 0.07, y0, y1, wc, false);
+      const H = (y, h, z, e = 0) => bar(trim, P(l + (-ww - e) * -sd * -1, c), P(l + (ww + e) * -sd * -1, c), n, 0, z, y, y + h, wc); H(y0 - 0.1, 0.1, 0.11, 0.12); H(y1, 0.14, 0.05, 0.1); if (b.lean) q(-ww, (y0 + y1) / 2 - 0.02, ww, (y0 + y1) / 2 + 0.02, 0.05, wc); else H((y0 + y1) / 2 - 0.02, 0.04, 0.05);
       for (const x of [-ww / 2, ww / 2]) q(x - 0.012, y0, x + 0.012, y1, 0.03, wc);
     }
   }
