@@ -192,5 +192,5 @@ export const rockSkin = (mat, { rep = 0.62, age = 1 } = {}) => { mat.userData.re
         float st = rn(vec3(vRP.x * 4.0 + vRP.z * 2.0 + 1.3 * rn(vRP * 1.6), vRP.y * 0.7, 3.0)) * 0.7 + rn(vRP * vec3(9.0, 3.0, 9.0)) * 0.3; rkWet = a * smoothstep(0.55, 0.74, st) * smoothstep(0.35, 0.6, big + 0.2); diffuseColor.rgb *= 1.0 - 0.42 * rkWet; }`)
     .replace('#include <roughnessmap_fragment>', 'vec3 rkX = texture2D(normalMap, rkP.zy).xyz, rkY = texture2D(normalMap, rkP.xz).xyz, rkZ = texture2D(normalMap, rkP.xy).xyz; float roughnessFactor = roughness * mix(rkX.z * rkW.x + rkY.z * rkW.y + rkZ.z * rkW.z, 0.5, rkWet * 0.6);')
     .replace('#include <normal_fragment_maps>', '{ vec2 a = rkX.xy * 2.0 - 1.0, b = rkY.xy * 2.0 - 1.0, c = rkZ.xy * 2.0 - 1.0; vec3 o = normalize(vRN); o += normalScale.x * (vec3(0.0, a.y, a.x) * rkW.x + vec3(b.x, 0.0, b.y) * rkW.y + vec3(c.xy, 0.0) * rkW.z); normal = normalize(normalMatrix * o); }')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.12) * vGlow;');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.42, 0.12) * vGlow * 4.6; // strong enough for the hard daylight curve, which closes everything dim');
 }); };
