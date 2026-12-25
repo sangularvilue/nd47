@@ -68,16 +68,21 @@ if "--visibility" in sys.argv:
     from aperture import visibility
 
     extra["exposureMm2"] = visibility(scene, v, sorted(set([0, *frames])))
-if "--workshop" in sys.argv:
+if "--workshop" in sys.argv or "--portrait" in sys.argv:
     from aperture import visible_mouth
 
     maximum = int(np.argmax(lip))
-    extra["workshopMouth"] = dict(
-        pixels=384,
-        samplesPerPixel=16,
-        closed=visible_mouth(scene, v, contacts),
-        maxGapControl=visible_mouth(scene, v, [maximum])[0],
-    )
+    from optics import PORTRAIT, WORKSHOP
+
+    for name, camera in (("workshop", WORKSHOP), ("portrait", PORTRAIT)):
+        if "--" + name not in sys.argv:
+            continue
+        extra[name + "Mouth"] = dict(
+            pixels=384,
+            samplesPerPixel=16,
+            closed=visible_mouth(scene, v, contacts, offset=camera),
+            maxGapControl=visible_mouth(scene, v, [maximum], offset=camera)[0],
+        )
 print(
     json.dumps(
         dict(

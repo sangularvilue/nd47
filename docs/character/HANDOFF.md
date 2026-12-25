@@ -472,3 +472,17 @@ cmp "$w/varsity.json" docs/character/evidence/fit.json
 | Skin against all hoodie parts in range | 4688 | 4620 |
 
 The CPU audit samples the shot at 4 Hz from 0 through 11 seconds in the 0.64–1.20 m height band in root space. Each record gives time, active motion, counts and the bounds of the crossed hoodie faces for the jeans test. Pockets, hidden wrists and internal surfaces count too. Some sleeve and skin intersections remain extensive. This test cannot certify visibility, continuity between samples, or contact on other builds. The four adapter tests cover left and right expressions, captured closure on the light head, every sample of the reading, absolute shot seeks and plant interpolation. The light adapter now respects recorded mouthClose when there is no automatic seal.
+
+## 26 · Portrait surfaces and shared camera tests
+
+[Eye and enamel lighting study](evidence/optics.png) uses the 7c6a18a voice cache from section 22. [Second frame with optical axis compensation and new facial colour](evidence/eye-trial.png) uses a fresh export after changes to the face and groom. Both use frame 85, 608 px, 16 samples, the same lens, camera position, DOF and lighting. The second has a more direct eyeline, but the eyelid tint is too strong. The teeth still have regular edges and the hair reads soft on the crown. This experiment is separate from the video in section 24.
+
+The portrait switch leaves the eyelid collision surface intact. Custom cap normals use an 8.1 mm corneal radius. The pupil direction includes an estimate for the angle between the visual and optical axes. Connected tooth components receive a stable root-to-tip gradient and individual tints. The enamel and tear surfaces are approximations. The portrait and workshop projection tests now take their camera constants directly from the film configuration. [Measurements](evidence/portrait-metrics.json) on all 402 frames include ten selected closures with no visible interior in either view, open-mouth controls of 704.5 and 630.94 pixels at frame 114, and no exposed iris at the six sampled blink minima. [Three-body fit](evidence/portrait-neck.json) returned 1,344 hits, 2.6 to 10.3 mm clearance.
+
+```sh
+node tools/character/export.cjs "$w/study" 24
+node tools/character/neckline.cjs
+python tools/character/measure.py "$w/study" --visibility --portrait --workshop
+CHARACTER_FRAMES=85,115,124 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/study" "$w/observed" 608 16 50 236 1 portrait passes
+python tools/character/resolve.py "$w/observed" "$w/observed" .08
+```

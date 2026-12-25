@@ -32,7 +32,8 @@ function texture(ctx) {
 // All marks live on the original ICT chart so the morphs cannot slide beneath them.
 export function skinMap(r, image, size, pigment) {
   const ctx = canvas(size, (size * 2) / 3),
-    rand = rng(558);
+    rand = rng(558),
+    neckNoise = rng(506);
   ctx.scale(size / 1536, size / 1536);
   ctx.drawImage(image, 0, 0);
   const data = ctx.getImageData(0, 0, size, ctx.canvas.height),
@@ -54,7 +55,27 @@ export function skinMap(r, image, size, pigment) {
   for (let i = 0; i < px.length; i += 4) {
     const x = (((i / 4) % size) * 1536) / size,
       y = (Math.floor(i / 4 / size) * 1536) / size;
-    const vermilion = smooth(1.1, 0.78, Math.hypot((x - 512) / 94, (y - 583) / 72));
+    // Distances in the original ICT chart. Keep the lip border and the thin
+    // vascular regions around each eyelid anchored through speech and blinks.
+    const u = Math.abs(x - 512);
+    const lipX = u / 122;
+    const lipHeight = Math.sqrt(Math.max(0, 1 - lipX * lipX));
+    const bow = 9 * Math.exp(-(((u - 27) / 14) ** 2));
+    const vermilion =
+      smooth(1, 0.83, lipX) *
+      smooth(584 - 71 * lipHeight - bow, 593 - 64 * lipHeight - bow, y) *
+      smooth(586 + 76 * lipHeight, 583 + 59 * lipHeight, y);
+    const q = (u - 150) / 84;
+    const corner = smooth(1.04, 0.62, Math.abs(q));
+    const orbital =
+      corner *
+      (Math.exp(-(((y - 312 + 7 * q * q) / 24) ** 2)) +
+        0.55 * Math.exp(-(((y - 265 - 8 * q * q) / 24) ** 2)));
+    const rim =
+      corner *
+      (Math.exp(-(((y - 280 - 5 * q * q) / 6) ** 2)) + 0.44 * Math.exp(-(((y - 300 + 4 * q * q) / 5) ** 2)));
+    const throat = x < 1024 ? smooth(818, 895, y) * smooth(1016, 981, y) * smooth(350, 235, u) : 0;
+    const pore = throat ? (neckNoise() - 0.5) * 0.11 * throat : 0;
     const brow = x < 1024 && y > 146 && y < 242 && Math.abs(x - 512) < 318;
     const lower = y > 420 && x < 1024 && Math.abs(x - 512) > 100 * Math.max(0, 1 - Math.abs(580 - y) / 92);
     const scalp = (x >= 1024 && y < 512) || (x < 1024 && (y < 134 || (Math.abs(x - 512) > 406 && y < 342)));
@@ -73,7 +94,12 @@ export function skinMap(r, image, size, pigment) {
         contrast *
         tint[c] *
         (linked * (1 - shadow) + neutral * shadow) *
-        (1 + [0.021, -0.135, -0.056][c] * vermilion);
+        (1 +
+          [0.012, -0.205, -0.108][c] * vermilion +
+          [-0.016, -0.078, -0.05][c] * orbital +
+          [-0.095, -0.21, -0.175][c] * rim +
+          pore -
+          [0.032, 0.046, 0.058][c] * throat);
     }
   }
   ctx.putImageData(data, 0, 0);
@@ -378,8 +404,8 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       const radius =
         0.049 * collar.bulk +
         0.022 * spread +
-        0.005 * tendon +
-        Math.max(0, front) * (0.005 * larynx - 0.0032 * hollow - 0.005 * foot) +
+        0.0074 * tendon +
+        Math.max(0, front) * (0.0062 * larynx - 0.0048 * hollow - 0.005 * foot) +
         0.007 * Math.max(0, -front) * smooth(0.12, 0.18, depth);
       const y = 0.19 - depth + collar.extension * (1 - foot);
       point
@@ -422,7 +448,13 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     seatLips?.(dynamic, values.autoSeal);
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
-    for (const e of eyes) e.rotation.set(-values.gazeY, values.gazeX - 0.034 * Math.sign(e.position.x), 0);
+    // A shared fixation approximately one metre away. The visual axis
+    // is slightly nasal of the optical axis, so compensate on each side.
+    for (const e of eyes) {
+      const convergence = Math.atan2(Math.abs(e.position.x), 1);
+      const optical = values.gazeX + Math.sign(e.position.x) * (0.049 - convergence);
+      e.rotation.set(-values.gazeY, optical, 0);
+    }
     geo.attributes.position.needsUpdate = true;
     geo.computeVertexNormals();
     const normal = geo.attributes.normal;

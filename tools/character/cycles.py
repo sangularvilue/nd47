@@ -13,13 +13,15 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fibers import bind_face_hair
 from locks import bind_groom
+from optics import cornea, enamel, PORTRAIT, WORKSHOP, LENS, SENSOR
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 src, out = map(Path, args[:2])
 size, samples, begin, stop, stride = map(int, args[2:7])
 options = set(args[7:])
-if options - {"body", "cloth", "location", "passes", "window"}:
-    raise ValueError("Optional flags are body, cloth, location, passes and window")
+portrait = "portrait" in options
+if options - {"body", "cloth", "location", "passes", "window", "portrait"}:
+    raise ValueError("Optional flags are body, cloth, location, passes, window and portrait")
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -49,7 +51,7 @@ world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (0.18, 0.21, 0.25, 1)
 
 
-window = "window" in options
+window = "window" in options or portrait
 location = "location" in options or window
 if location:
     # World HDR is Y-up in this cache. A single world rotation sets the
@@ -92,6 +94,16 @@ def material(name, m, index, use_pigment=False):
         # Low diffuse fill approximates the short light paths missed inside the mouth.
         bs.inputs["Emission Color"].default_value = [*m["color"], 1]
         bs.inputs["Emission Strength"].default_value = (0.05, 0.055, 0.048)[index - 1]
+    if portrait and name == "head" and index == 3:
+        tooth = nodes.new("ShaderNodeVertexColor")
+        tooth.layer_name = "Enamel"
+        link(tooth.outputs[0], bs.inputs["Base Color"])
+        link(tooth.outputs[0], bs.inputs["Emission Color"])
+        bs.inputs["Emission Strength"].default_value = 0.025
+        bs.inputs["Subsurface Weight"].default_value = 0.28
+        bs.inputs["Subsurface Scale"].default_value = 0.00084
+        bs.inputs["Coat Weight"].default_value = 0.6
+        bs.inputs["Coat Roughness"].default_value = 0.13
     if name == "head" and index == 5:
         bs.inputs["Base Color"].default_value = (0.47, 0.14, 0.10, 1)
         bs.inputs["IOR"].default_value = 1.336
@@ -107,6 +119,10 @@ def material(name, m, index, use_pigment=False):
         bs.inputs["Coat Weight"].default_value = 0.93
         bs.inputs["Coat IOR"].default_value = 1.336
         bs.inputs["Coat Roughness"].default_value = 0.065
+    if portrait and name == "sclera":
+        bs.inputs["Base Color"].default_value = (0.31, 0.28, 0.255, 1)
+        bs.inputs["Subsurface Weight"].default_value = 0.32
+        bs.inputs["Subsurface Scale"].default_value = 0.00083
     if name == "hair":
         bs.inputs["Anisotropic"].default_value = 0.53
         bs.inputs["Specular IOR Level"].default_value = 0.19
@@ -280,6 +296,10 @@ for k, part in enumerate(take["meshes"]):
             ),
         )
     mesh.update()
+    if portrait and name == "iris":
+        cornea(mesh, v)
+    if portrait and name == "head":
+        enamel(mesh, v, f, part["groups"])
     if name == "outfit" and take.get("outfitCache"):
         cache = src / ("cloth.bin" if "cloth" in options else "outfit.bin")
         outfit = np.memmap(cache, np.float32, mode="r", shape=(len(take["frames"]), len(v) * 3))
@@ -325,12 +345,13 @@ cam = scene.camera = obj("Portrait", bpy.data.cameras.new("Portrait"))
 cam.data.lens = 82
 point(cam, (1.12, 0.16, 5.23) if "body" in options else (0.145, 0.012, 0.922))
 if location:
-    point(cam, (0.335, 0.045, 0.841))
+    point(cam, WORKSHOP)
     cam.data.dof.use_dof = True
     cam.data.dof.focus_distance = (cam.location - target).length - 0.014
     cam.data.dof.aperture_fstop = 6.3
     cam.data.dof.aperture_blades = 9
-    cam.data.lens = 95
+    cam.data.lens = LENS
+    cam.data.sensor_width = SENSOR
 lights = [
     ((-0.62, 0.52, 0.74), 15, 0.77, (1, 0.91, 0.83)),
     ((0.62, 0.23, 0.31), 4, 0.65, (0.76, 0.86, 1)),
@@ -344,6 +365,16 @@ if window:
         ((0.17, 0.44, -0.57), 3.3, 0.32, (1.0, 0.83, 0.67)),
     ]
     cam.data.dof.aperture_fstop = 9
+if portrait:
+    point(cam, PORTRAIT)
+    cam.data.dof.focus_distance = (cam.location - target).length - 0.018
+    cam.data.dof.aperture_fstop = 8.0
+    lights = [
+        ((-0.62, 0.34, 0.68), 12.1, 0.79, (1.0, 0.94, 0.87)),
+        ((0.49, 0.20, 0.62), 1.9, 0.72, (0.81, 0.88, 1.0)),
+        ((0.30, 0.42, -0.67), 2.1, 0.48, (1.0, 0.86, 0.73)),
+        ((-0.13, 0.135, 0.94), 0.28, 0.082, (0.97, 0.98, 1.0)),
+    ]
 for offset, energy, width, rgb in lights:
     l = obj("Softbox", bpy.data.lights.new("Softbox", "AREA"))
     multiplier = 3 if "body" in options else 1

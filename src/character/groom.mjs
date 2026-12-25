@@ -150,7 +150,7 @@ export function groom(r, tier, shape, neutral, indices) {
     const off =
       0.00045 +
       volume *
-        (0.03 + (0.76 - 0.37 * settle) * t + (0.34 + 0.09 * settle) * sin(t * Math.PI)) *
+        (0.03 + (0.76 - 0.465 * settle) * t + (0.34 + 0.025 * settle) * sin(t * Math.PI)) *
         (1 + lock * (1 - 0.46 * settle));
     const wave = Math.min(r.length * 0.0008, 0.011) * curl * t * sin(12 * t + seed + 7 * a);
     const n = vec(side * wide, top, front * wide);
@@ -158,7 +158,8 @@ export function groom(r, tier, shape, neutral, indices) {
     n.y += sweep * (0.6 * Math.cos(a * 16) + 0.7 * (seed - 1));
     n.z -= sweep * (flow * 8 + 2);
     n.y -= sweep * 4 * back;
-    n.x += comb * bias * sweep * 7.6;
+    // Follow the part across the crown. Reduce the upright crest at the midline.
+    n.x += comb * sweep * (bias * 8.7 - part * 3.1);
     n.y -= settle * sweep * (4.9 * wide * (1 - front * 0.43) + 1.2 * t);
     n.z -= comb * sweep * (2.8 * t - 0.9);
     n.normalize();

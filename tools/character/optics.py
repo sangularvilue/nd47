@@ -1,0 +1,54 @@
+"""Film eye and tooth surfaces on the existing animated topology."""
+
+import numpy as np
+
+# Metres from the target, in the Y-up performance cache. Shared with the
+# projected contact test. Both shots use a 95 mm lens on a 36 mm sensor.
+WORKSHOP = (0.335, 0.045, 0.841)
+PORTRAIT = (0.131, 0.031, 0.887)
+LENS = 95
+SENSOR = 36
+
+
+def cornea(mesh, points):
+    # The source caps sit under animated lids. Change the surface normal of
+    # the tear layer without growing the collision shell through a blink.
+    xy = points[:, :2] / 0.0081
+    z = np.sqrt(np.maximum(0.0, 1 - np.einsum("ij,ij->i", xy, xy)))
+    mesh.normals_split_custom_set_from_vertices(np.c_[xy, z].tolist())
+
+
+def enamel(mesh, points, faces, groups):
+    # Label each crown from its connected component at bind time. Follow
+    # the same vertices when the jaw moves. No dependence on camera angle.
+    section = groups[3]
+    begin = section["start"] // 3
+    triangles = faces[begin : begin + section["count"] // 3]
+    adjacent = {}
+    for tri in triangles:
+        for v in tri:
+            adjacent.setdefault(v, set()).update(tri)
+    rng = np.random.default_rng(183)
+    tint = np.ones((len(points), 4), dtype="f")
+    while adjacent:
+        queue = [next(iter(adjacent))]
+        ids = []
+        while queue:
+            vertex = queue.pop()
+            if vertex in adjacent:
+                queue.extend(adjacent.pop(vertex))
+                ids.append(vertex)
+        p = points[ids]
+        upper = p[:, 1].mean() > -0.072
+        y = p[:, 1] * (1 if upper else -1)
+        edge = (y - y.min()) * 1000
+        offset = np.abs(p[:, 0] - p[:, 0].mean())
+        # More dentin toward the root. Less saturated at the thin biting edge.
+        tip = np.exp(-edge / 1.8)[:, None]
+        root = np.clip((edge - 3) / 8, 0, 1)[:, None]
+        enamel = [0.58, 0.47, 0.34] + tip * [-0.12, -0.06, 0.02] - root * [0.12, 0.13, 0.11]
+        shade = 1.0 - 0.16 * (offset / max(offset.max(), 0.0001)) ** 2
+        tint[ids, :3] = enamel * shade[:, None] * rng.uniform(0.90, 1.05)
+    mesh.color_attributes.new(name="Enamel", type="FLOAT_COLOR", domain="POINT").data.foreach_set(
+        "color", tint.ravel()
+    )

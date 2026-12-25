@@ -6,6 +6,7 @@ transparent waterlines, hair and light transport.
 """
 
 import numpy as np
+from optics import WORKSHOP, LENS, SENSOR
 
 
 def depth(triangles, centre, half_width=17, half_height=10, pitch=0.2):
@@ -67,15 +68,15 @@ def visibility(scene, faces, frames):
     return report
 
 
-def visible_mouth(scene, faces, frames, size=384):
-    """Projected oral surfaces in the workshop camera. Units are output pixels."""
+def visible_mouth(scene, faces, frames, size=384, offset=WORKSHOP):
+    """Projected oral surfaces in the selected camera. Units are output pixels."""
     index = next(i for i, p in enumerate(scene["meshes"]) if p["name"] == "head")
     part = scene["meshes"][index]
     keys = part["sourceIds"]
     lip = [keys.index(5533), keys.index(5517)]
     # Reconstruct the fixed Y-up camera in cycles.py from the first head pose.
     matrices = np.array(scene["frames"])[:, index].reshape(-1, 4, 4).transpose(0, 2, 1)
-    offset = np.array([0.335, 0.045, 0.841])
+    offset = np.array(offset)
     camera = matrices[0, :3, 3] + [0, -0.022, 0] + offset
     back = offset / np.linalg.norm(offset)
     right = np.cross([0, 1, 0], back)
@@ -95,7 +96,7 @@ def visible_mouth(scene, faces, frames, size=384):
         inv = -1 / local[:, 2:3]
         if np.any(inv <= 0):
             raise ValueError("Head crosses the portrait camera")
-        uv = local[:, :2] * inv * (size * 95 / 36)
+        uv = local[:, :2] * inv * (size * LENS / SENSOR)
         uv -= uv[lip].mean(0)
         projected = np.c_[uv, inv]
         planes = [
