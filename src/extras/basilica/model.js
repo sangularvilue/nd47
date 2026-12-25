@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { K, M, Mesher, V, T, box, sweep, lathe, prism, arch, prof, cell, rib, ribLine, halfRib, Wall, outline, halfAt, raw, rolls, stack } from './kit.js';
 import { P, FLOOR as F, NAVE, WIN, AISLE_WINDOWS, CHOIR, CHOIR_BENCHES, PEWS, chapelRing, ladyEnd, DOOR, RUNNER } from './plan.js';
+import { STICKS } from './altar.js';
 import { robedFigure } from '../../figures.js';
 
 const CAP = (r, h) => [[r, 0], [r * 1.25, h * 0.04], [r * 1.25, h * 0.1], [r, h * 0.14], [r * 1.05, h * 0.35], [r * 1.3, h * 0.65], [r * 1.75, h * 0.84], [r * 1.8, h * 0.86], [r * 2, h * 0.9], [r * 2, h], [0, h]];
@@ -152,7 +153,7 @@ function candle(b, fl, x, y, z, h, r = 0.022, stick = 0) {
   b.add(lathe([[r, 0], [r, h - 0.004], [r * 0.7, h], [0, h - 0.006]], 10), M.wax, T(x, y + stick, z)); fl.push([x, y + stick + h + 0.028, z, 1]);
 }
 
-export async function buildModel(atlas, { lite = false, tick = async () => {} } = {}) { // tick: a chance to give the frame back
+export async function buildModel(atlas, { lite = false, hero = false, tick = async () => {} } = {}) { // tick: a chance to give the frame back
   const b = new Mesher(), st = [], glass = { p: [], n: [], u: [], a: [], i: [] }, flames = [], lamps = [], chairs = [], black = [], pools = [], sides = [-1, 1], n0 = lite ? 0.6 : 1;
   const Vlt = (a, k) => b.add(a, k), nr = Math.round(12 * n0), nq = Math.round(16 * n0) & ~1;
   let webs = 0; const web = (C, A, B, S, H, m) => Vlt(cell(C, A, B, S, H, nr, nq), { ...m, c: [Math.hypot((A[0] + B[0]) / 2 - C[0], (A[1] + B[1]) / 2 - C[1]) / 10, Math.hypot(B[0] - A[0], B[1] - A[1]) / 20, S > 9 ? 0.55 + 0.1 * (webs++ * 2 % 5) : 0] }); // size of the web, and whether angels are painted on it
@@ -439,6 +440,7 @@ export async function buildModel(atlas, { lite = false, tick = async () => {} } 
   function highAltar(b, st, fl) {
     const z = P.apV - 0.3, y = F + 0.455; for (let i = 0; i < 5; i++) { const r = 3.38 - i * 0.27; b.add(lathe([[r, 0], [r, 0.105], [r + 0.035, 0.108]], 56), M.step, T(0, y + i * 0.14, z + 0.5)); b.add(lathe([[r + 0.035, 0.108], [r + 0.035, 0.134], [r + 0.025, 0.14], [r - 0.02, 0.14]], 56), M.tin, T(0, y + i * 0.14, z + 0.5)); b.add(lathe([[r - 0.02, 0.14], [i < 4 ? r - 0.32 : 0, 0.14]], 56), i < 4 ? M.step : M.red2, T(0, y + i * 0.14, z + 0.5)); } const Y = y + 0.7, // five round steps with bright edges
       zc = z + 0.3, wd = 3.3, dp = 1.3;
+    if (hero) { for (const q of STICKS) fl.push([...q, 1]); return; } // the table and its tower come from altar.js
     // a gilded table on an open arcade of small columns, with figures at its corners
     b.add(box(wd - 0.7, 0.72, dp - 0.62), M.casket, T(0, Y + 0.5, zc)); b.add(box(wd + 0.1, 0.09, dp + 0.1), M.polish, T(0, Y + 0.045, zc)); b.add(box(wd + 0.04, 0.12, dp + 0.04), M.chase, T(0, Y + 0.92, zc)); b.add(box(wd + 0.22, 0.09, dp + 0.22), M.polish, T(0, Y + 1.02, zc)); b.add(box(wd + 0.12, 0.03, dp + 0.12), M.polish, T(0, Y + 0.865, zc));
     const col = lathe([[0.045, 0], [0.045, 0.03], [0.026, 0.06], [0.024, 0.42], [0.04, 0.45], [0.055, 0.52], [0.055, 0.54]], lite ? 5 : 8);

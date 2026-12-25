@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // surface kinds of the uber-material (see shade.js)
-export const K = { plain: 0, wall: 1, sky: 3, tile: 5, wood: 6, metal: 7, marble: 8, paint: 9, stripe: 10, wax: 11, leaf: 12, mural: 13, diaper: 14, woodv: 15, band: 16, red: 17, mat: 18, ember: 19, golden: 20, frieze: 21, foliage: 22, stencil: 23, heaven: 24, chased: 25, woodz: 26 };
+export const K = { plain: 0, wall: 1, sky: 3, tile: 5, wood: 6, metal: 7, marble: 8, paint: 9, stripe: 10, wax: 11, leaf: 12, mural: 13, diaper: 14, woodv: 15, band: 16, red: 17, mat: 18, ember: 19, golden: 20, frieze: 21, foliage: 22, stencil: 23, heaven: 24, chased: 25, woodz: 26, relic: 27, relicg: 28, enamel: 29, poly: 30, angel: 31, petal: 32 };
 const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 export const M = {
   stone: { k: K.plain, c: col('#d9d1c2'), r: 0.6 }, rib: { k: K.leaf, c: col('#cfc3b0'), r: 0.55 }, band: { k: K.band, c: col('#ddd2b8'), r: 0.5 },
