@@ -5,16 +5,16 @@
 // Frame of the hero models: a east, b south, y up over 223 m.
 const TH = 0.0412241, CS = Math.cos(TH), SN = Math.sin(TH), A0 = [19.4, -28.5];
 const BR = [146 / 255, 139 / 255, 132 / 255], BC = [140 / 255, 146 / 255, 139 / 255], TRIM = [74 / 255, 66 / 255, 56 / 255], FOOT = [76 / 255, 70 / 255, 65 / 255], SLATE = [0.502, 0.502, 0.502], LIME = [125 / 255, 121 / 255, 115 / 255], WHITE = [0.4, 0.4, 0.392], LEAD = [0.17, 0.17, 0.175];
-const cl = (x, a, b) => Math.min(b, Math.max(a, x));
+const K = 1 / 2.1; let uv0 = [0, 0]; // brick of the baked halls: 1 / 2.1 to the metre both ways, and where each hall's pattern starts, so that courses and joints run on
 
 // --- moving packed corners. move(p, n) changes p = [a, b, y] in place or returns false to leave it; out(P, m) drops a triangle by its corners as they were
 function edit(m, v, ix, move, out) {
   const s = new Uint16Array(v.buffer, v.byteOffset), n8 = new Int8Array(v.buffer, v.byteOffset), k = m.s / 65535, n = m.n, O = new Float32Array(n * 3), Q = new Float32Array(n * 3), dU = new Float32Array(n * 2), p = [0, 0, 0], nn = [0, 0, 0]; let any = false;
-  const ku = m.c === 'brick' ? 0.46875 : /^slate/.test(m.c) ? 0.41667 : 0;
+  const ku = m.c === 'brick' ? K : /^slate/.test(m.c) ? 0.41667 : 0;
   for (let i = 0; i < n; i++) {
     const dx = m.lo[0] + s[i * 10] * k - A0[0], dy = -(m.lo[2] + s[i * 10 + 2] * k) - A0[1], a = p[0] = dx * CS + dy * SN, b = p[1] = dx * SN - dy * CS, y = p[2] = m.lo[1] + s[i * 10 + 1] * k; O.set(p, i * 3);
     nn[0] = (n8[i * 20 + 8] * CS - n8[i * 20 + 10] * SN) / 127; nn[1] = (n8[i * 20 + 8] * SN + n8[i * 20 + 10] * CS) / 127; nn[2] = n8[i * 20 + 9] / 127;
-    if (move(p, nn, m.c) !== false && (p[0] !== a || p[1] !== b || p[2] !== y)) { any = true; if (ku && Math.abs(nn[0]) > 0.6) dU[i * 2] = Math.sign(nn[0]) * (p[1] - b) * ku; if (m.c === 'brick') dU[i * 2 + 1] = (p[2] - y) * 0.49213; }
+    if (move(p, nn, m.c) !== false && (p[0] !== a || p[1] !== b || p[2] !== y)) { any = true; if (ku && Math.abs(nn[0]) > 0.6) dU[i * 2] = Math.sign(nn[0]) * (p[1] - b) * ku; if (m.c === 'brick') dU[i * 2 + 1] = (p[2] - y) * K; }
     Q.set(p, i * 3);
   }
   const keep = new Uint32Array(ix.length); let o = 0; const P = [0, 1, 2].map(() => [0, 0, 0]), get = (A, i, q) => { q[0] = A[i * 3]; q[1] = A[i * 3 + 1]; q[2] = A[i * 3 + 2]; };
@@ -35,9 +35,9 @@ function edit(m, v, ix, move, out) {
 
 // --- building with the attributes of the baked meshes (M: Mesh of halls.js)
 const W = ([a, b, y]) => [A0[0] + a * CS + b * SN, y, -(A0[1] + a * SN - b * CS)];
-function face(M, P, col, r, k = [0.46875, 0.49213]) { // four corners, seen from outside anticlockwise; the bricks run on from wall to wall as in the bake
+function face(M, P, col, r, k = null) { // four corners, seen from outside anticlockwise; the bricks run on from wall to wall as in the bake
   const e = [0, 1, 2].map((i) => P[1][i] - P[0][i]), f = [0, 1, 2].map((i) => P[3][i] - P[0][i]), n = [e[2] * f[1] - e[1] * f[2], e[0] * f[2] - e[2] * f[0], e[1] * f[0] - e[0] * f[1]], l = Math.hypot(...n) || 1, [na, nb, ny] = n.map((x) => x / l), N = [na * CS + nb * SN, ny, -(na * SN - nb * CS)], h = Math.hypot(na, nb);
-  const uv = h > 0.05 ? ([a, b, y]) => [(-nb * -a + -na * b) / h * -k[0] + 33, y * k[1] / (h > 0.99 ? 1 : h)] : ([a, b]) => [a * k[0], b * k[1]];
+  const uv = k ? (h > 0.05 ? ([a, b, y]) => [(na * b - nb * a) / h * k[0] + 33, y * k[1] / h] : ([a, b]) => [a * k[0], b * k[1]]) : h > 0.05 ? ([a, b, y]) => [(na * b - nb * a) / h * K + uv0[0], y * K + uv0[1]] : ([a, b]) => [a * K, b * K];
   M.quad(P.map(W), [N, N, N, N], P.map(uv), col, r);
 }
 const wall = (M, p, q, y0, y1, col = BR, r = 0.88) => face(M, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], col, r);
@@ -77,6 +77,7 @@ function eaves(T, x0, x1, z0, z1, y, l, sides) { // band, brackets and boxed eav
   }
 }
 function washington(l, Mesh) {
+  uv0 = [38, 1.6667];
   const B = new Mesh(), T = new Mesh(), S = new Mesh(), a0 = 54.2, a1 = 73.1, b0 = 17.1, y = 13.85, top = 18.75;
   const course = (p, q) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]), o = [(p[1] - q[1]) / n * 0.05, (q[0] - p[0]) / n * 0.05]; if (l < 3) for (const [h, d, c] of [[0.3, 1.4, FOOT], [1.8, 0.2, TRIM], [5.0, 0.2, TRIM], [9.2, 0.2, TRIM]]) { const P = [p[0] + o[0], p[1] + o[1]], Q = [q[0] + o[0], q[1] + o[1]]; wall(T, P, Q, h, h + d, c, 0.7); face(T, [[...P, h + d], [...Q, h + d], [...q, h + d], [...p, h + d]], c, 0.7); } };
   const run = (p, q, y1) => { wall(B, p, q, 0.3, y1); course(p, q); };
@@ -103,10 +104,12 @@ function moveC(p, n, c) { if (p[2] > 12.02 && c !== 'brick') p[2] = 12.02 + (p[2
 const outC = (P, c) => P.every(BLIND) && (c !== 'brick' || P.every((p) => p[0] > 94.41 || p[0] < 94.39)) && !P.every((p) => p[2] > 4.35 && p[2] < 5.45);
 const RING = [[94.4, 170.45], [98.4, 170.45], [98.4, 176.85], [107.5, 176.85], [107.5, 154.85], [99.5, 154.85], [99.5, 160.7], [94.4, 160.7]];
 function crowley(l, Mesh) {
-  const B = new Mesh(), L = new Mesh(), R = new Mesh(), y0 = 0.1, y1 = 7.85; const at = (p, d, i) => { const q = RING[(i + 7) % 8], r = RING[(i + 1) % 8], u = [Math.sign(p[0] - q[0]), Math.sign(p[1] - q[1])], w = [Math.sign(r[0] - p[0]), Math.sign(r[1] - p[1])]; return [p[0] + (-u[1] - w[1]) * d, p[1] + (u[0] + w[0]) * d]; };
+  uv0 = [87, 0.8757];
+  const B = new Mesh(), L = new Mesh(), R = new Mesh(), y0 = 0.1, y1 = 7.95; const at = (p, d, i) => { const q = RING[(i + 7) % 8], r = RING[(i + 1) % 8], u = [Math.sign(p[0] - q[0]), Math.sign(p[1] - q[1])], w = [Math.sign(r[0] - p[0]), Math.sign(r[1] - p[1])]; return [p[0] + (-u[1] - w[1]) * d, p[1] + (u[0] + w[0]) * d]; };
   wall(B, [94.415, 171.7], [94.415, 159.3], 1.3, 10.2, BC); // over the closed windows
   for (let i = 0; i < 7; i++) { const p = RING[i], q = RING[i + 1]; wall(B, p, q, y0, y1, BC);
-    for (const [d, a, b] of [[0.06, y0, 1.1], [0.07, y1 - 0.25, y1 + 0.17]]) { const P = at(p, d, i), Q = at(q, d, i + 1); wall(L, P, Q, a, b, LIME, 0.8); face(L, [[...P, b], [...Q, b], [...(b < 2 ? q : at(q, -0.3, i + 1)), b], [...(b < 2 ? p : at(p, -0.3, i)), b]], LIME, 0.8); if (b > 2) { face(L, [[...p, a], [...q, a], [...Q, a], [...P, a]], LIME, 0.8); wall(L, at(q, -0.3, i + 1), at(p, -0.3, i), y1, b, LIME, 0.8); } } }
+    const band = (d, a, b, inn) => { const P = at(p, d, i), Q = at(q, d, i + 1), p1 = at(p, -inn, i), q1 = at(q, -inn, i + 1); wall(L, P, Q, a, b, LIME, 0.8); face(L, [[...P, b], [...Q, b], [...q1, b], [...p1, b]], LIME, 0.8); if (a > 2) face(L, [[...p, a], [...q, a], [...Q, a], [...P, a]], LIME, 0.8); if (inn) wall(L, q1, p1, a, b, LIME, 0.8); };
+    band(0.06, y0, 1.1, 0); band(0.06, y1, y1 + 0.12, 0.34); if (l < 3) band(0.09, y1 - 0.35, y1 - 0.12, 0); } // plinth; coping and the course under it as on the flat roofs of src/buildings.js
   flat(R, 94.4, 99.4, 160.8, 170.35, 8.0, WHITE); flat(R, 98.5, 107.4, 170.35, 176.75, 8.0, WHITE); flat(R, 99.4, 107.4, 160.8, 170.35, 8.0, WHITE); flat(R, 99.6, 107.4, 154.95, 160.8, 8.0, WHITE);
   return [['brick', B.build()], ['lime', L.build()], ['plain', R.build()]];
 }

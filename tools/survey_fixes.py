@@ -93,6 +93,9 @@ MISSING = [
 # dormers seen in NAIP 2022 where there is no lidar: building, centre of the wing they stand on (own frame), places along it, how far in front of the ridge, width (assumed), top (assumed)
 DORMERS = [(986070416, (608.3, 199.2), [205.7, 201.6, 190.2, 186.1, 182.4], 4.4, 2.0, 18.0)]
 
+# Crowley Hall of Music, rear wing and link (drawn in src/extras/doors/masses.js): outline OSM; one flat roof 8.0 m over both, no steps, rim 5 cm higher (lidar 2017).
+# assumed: the hall's own brick, plinth and a plain coping; no windows drawn, as no source shows the back
+
 # doorways: building, x, y, 2 main | 1 | 0 assumed from a walk that ends there. Coordinates in the building's frame where the last value is True
 DOORS = [
     # entrance nodes surveyed in OpenStreetMap that the automatic pass missed (left out: Galvin main and McCourtney East north, no fitted wall stands there)
