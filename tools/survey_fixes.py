@@ -7,6 +7,7 @@ build_campus.py applies the same tables at the end of a full rebuild. Each entry
     (u0, u1, v0, v1, eave, kind 0 flat | 1 gable | 2 hip, rise, height where a hip is cut flat or 0, ridge across, roof colour)
 rise is measured over half the narrower side (hip) or half the span (gable). Roof colours: median of USDA NAIP 2022 inside the wing.
 """
+import numpy as np
 import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fit_roofs
@@ -50,7 +51,8 @@ SHAPE = {
     # Ricci Band Rehearsal Hall: the roof climbs from a 3 m eave in the north to a level top, flat block to the south
     16461610: ('lidar', None, [(667.6, 727.3, -236.4, -207.3, 3.0, 1, 5.2, 0, 0, '838383'), (667.5, 727.4, -236.4, -221.9, 8.6, 0, 0, 0, 0, '8e8e8d'), (672.3, 697.9, -260.3, -236.4, 4.0, 0, 0, 0, 0, 'c1b7ab')]),
     # Coleman Morse Center: pitched ranges round a flat middle
-    152173981: ('lidar', None, [(-143.1, -134.0, -276.0, -228.0, 10.1, 1, 5.9, 0, 1, '656b71'), (-119.6, -110.7, -276.0, -228.0, 10.1, 1, 6.5, 0, 1, '4f5763'), (-150.9, -107.0, -236.7, -225.7, 10.1, 2, 5.9, 0, 0, '5e646f'), (-150.9, -106.4, -278.3, -266.8, 10.1, 2, 6.0, 0, 0, '6d7176'), (-134.0, -119.6, -267.0, -236.6, 12.8, 0, 0, 0, 0, '5d636d')]),
+    # Coleman-Morse: lidar ridges 17.3 (not 16-16.6) on eaves 10.4; the two long wings run through with a gable on either front, lower pavilions at the four corners, a cross gable in the middle of each front
+    152173981: ('lidar', None, [(-143.1, -132.3, -278.3, -225.7, 10.4, 1, 6.9, 0, 1, '656b71'), (-121.1, -110.7, -278.3, -225.7, 10.4, 1, 6.9, 0, 1, '4f5763'), (-143.1, -110.7, -236.7, -225.7, 10.4, 2, 6.9, 0, 0, '5e646f'), (-143.1, -110.7, -278.3, -266.7, 10.4, 2, 6.9, 0, 0, '6d7176'), (-150.9, -143.1, -236.7, -225.7, 6.9, 2, 6.6, 13.5, 0, '5e646f'), (-150.9, -143.1, -278.3, -266.7, 6.9, 2, 6.6, 13.5, 0, '6d7176'), (-110.7, -106.4, -278.3, -266.7, 6.9, 2, 6.6, 13.5, 0, '6d7176'), (-132.3, -121.1, -267.0, -236.6, 12.8, 0, 0, 0, 0, '5d636d')]),
     # South Dining Hall: two long halls, gabled block between them in the north, kitchens, low range and taller centre in the south
     76245835: ('lidar', None, [(-226.9, -210.0, -410.4, -352.5, 11.6, 0, 0, 0, 0, '5b626d'), (-175.1, -157.1, -410.4, -352.0, 11.6, 0, 0, 0, 0, '5c636e'), (-206.0, -182.0, -370.0, -357.0, 10.0, 1, 6.2, 0, 0, '6e7276'), (-204.0, -182.0, -357.0, -352.9, 3.0, 0, 0, 0, 0, '424d5b'),
                           (-210.0, -175.1, -383.0, -366.0, 8.5, 0, 0, 0, 0, '73777d'), (-210.0, -206.0, -366.0, -354.9, 9.6, 0, 0, 0, 0, '5d646a'), (-182.0, -175.1, -366.0, -354.7, 9.6, 0, 0, 0, 0, '5d626e'), (-210.0, -175.1, -403.0, -383.0, 8.2, 0, 0, 0, 0, 'bcbbb5'), (-206.0, -175.1, -415.8, -403.0, 5.3, 0, 0, 0, 0, 'b2b1ad'), (-210.0, -206.0, -412.0, -403.0, 9.0, 0, 0, 0, 0, 'b8b5af'),
@@ -214,6 +216,52 @@ def door(doors, b, x, y, main, local=False):
     doors.append([round(q[0], 2), round(q[1], 2), round(d[1], 3), round(-d[0], 3), main, b['id']])
 
 
+MOVED = {152173981: (-1.5, .75)}  # outline and lidar do not lie on each other here: the returns moved onto the outline [m]
+
+
+def moved(p, i):
+    q = np.array(p, float); q[:, :2] += MOVED.get(i, (0, 0)); return q
+
+
+def frame(b, m):
+    c, s = math.cos(b['ax']), math.sin(b['ax']); u = (-s, c) if m[4] else (c, s); return u, (-u[1], u[0])
+
+
+def height(b, m, x, y):
+    """Top of wing m over (x, y), None outside it."""
+    u, v = frame(b, m); a, c = abs((x - m[0]) * u[0] + (y - m[1]) * u[1]), abs((x - m[0]) * v[0] + (y - m[1]) * v[1])
+    if a > m[2] + .02 or c > m[3] + .02: return None
+    if not m[6]: return m[5]
+    q = m[3] - c if m[6] == 1 else min(m[3] - c, m[2] - a); t = m[5] + m[7] * max(0, min(1, q / (m[3] if m[6] == 1 else min(m[2], m[3])))); return min(t, m[8]) if m[8] else t
+
+
+def tidy(b):
+    """Every building: a gable roof that ends in the open gets its wall, and dormers stand on the roof one sees.
+    Returns (walls added, dormers lowered to the ridge, moved in from a hip, dropped because another roof covers them)."""
+    n = [0, 0, 0, 0]; over = lambda m, x, y: max([h for q in b['m'] if q is not m for h in [height(b, q, x, y)] if h is not None] or [-99])
+    for m in b['m']:
+        if m[6] != 1: continue
+        u, v = frame(b, m)
+        for e in (-1, 1):
+            at = lambda c, o=0: (m[0] + u[0] * (m[2] + o) * e + v[0] * c, m[1] + u[1] * (m[2] + o) * e + v[1] * c); clear = max(m[5] + m[7] * (1 - abs(k) / 8) - max(over(m, *at(m[3] * k / 8, .1)), m[5]) for k in range(-7, 8))
+            if clear < .3 or any(w[6] > 0 and math.hypot((w[0] + w[2]) / 2 - at(0)[0], (w[1] + w[3]) / 2 - at(0)[1]) < 1 for w in b['w']): continue
+            p, q = at(m[3] * -e), at(m[3] * e); b['w'].append([round(float(z), 2) for z in (*p, *q, m[5], m[5], m[7])]); n[0] += 1
+    keep = []
+    for f in b.get('rf') or []:
+        m = b['m'][f[1]] if f[1] < len(b['m']) else None
+        if f[0] == 1 and m and m[7] and m[6]:
+            f = list(f); u, v = frame(b, m); half = m[3] if m[6] == 1 else min(m[2], m[3]); own = m[5] + m[7] * max(0, min(1, (m[3] - abs(f[3])) / half)); own = min(own, m[8]) if m[8] else own
+            if f[5] - own >= .9:
+                if f[5] > m[5] + m[7] + .05: f[5] = round(m[5] + m[7], 2); n[1] += 1
+                if m[6] == 2 and (own - m[5]) / m[7] * half > m[2] - abs(f[2]) + .3 / m[7] * half:  # its foot lies on the hip
+                    l = max(0, m[2] - (own - m[5]) / m[7] * half - f[4] / 2); f[2] = round(math.copysign(l, f[2]), 2); n[2] += 1
+                if over(m, m[0] + u[0] * f[2] + v[0] * f[3], m[1] + u[1] * f[2] + v[1] * f[3]) > own + .5: n[3] += 1; continue
+        keep.append(f)
+    if keep: b['rf'] = keep
+    else: b.pop('rf', None)
+    return n
+
+
 def apply(d, pts=None):
     """pts: {index in d['buildings']: lidar returns (x, y, height above g)}, for the dormers of reshaped lidar buildings; without it theirs stay as they are."""
     from roof_features import features
@@ -221,7 +269,7 @@ def apply(d, pts=None):
     for b in d['buildings']: b['n'] = NAMED.get(b['id'], NAMES.get(b['n'], b['n']))
     for i, spec in SHAPE.items():
         shape(by[i], spec)
-        if spec[0] == 'lidar' and i not in HALLS and i != 594304557: rf = features(by[i], pts[order.index(i)]) if pts else was[i]; rf and by[i].update(rf=rf)
+        if spec[0] == 'lidar' and i not in HALLS and i != 594304557: rf = features(by[i], moved(pts[order.index(i)], i)) if pts else was[i]; rf and by[i].update(rf=rf)
     for i, c, along, across, wide, top in DORMERS:
         b = by[i]; at = [fit_roofs.rot([m[:2]], b['ax'])[0] for m in b['m']]; k = min(range(len(at)), key=lambda j: math.hypot(at[j][0] - c[0], at[j][1] - c[1]))
         b['rf'] = [[1, k, round(float(v - at[k][1]), 2), across, wide, top] for v in along]
@@ -232,6 +280,7 @@ def apply(d, pts=None):
         b = dict(n=n, h=h, mh=0, k=0, bt=bt, part=0, id=i, rs='', rh=0, rc='', lv=0, lr=0, ph=0, phF=0, src='box', g=g, o=[list(p) for p in ring], hl=[], c=c, a=round(abs(sum(ring[k - 1][0] * ring[k][1] - ring[k][0] * ring[k - 1][1] for k in range(len(ring)))) / 2), built=1)
         fit = fit_roofs.fit(ring, [], [], (0, float(h), 0)); record(b, fit, ['8d8d8b'] * len(fit['m']), 'box'); d['buildings'].append(b)
     lyons_arch(d, by[LYONS])
+    total = [tidy(b) for b in d['buildings'] if b.get('m') and b['k'] == 0 and b['id'] != LYONS_ARCH]; print('gable walls, dormers lowered, moved, dropped:', [sum(t[k] for t in total) for k in range(4)])
     for i, x, y, main, *local in DOORS: door(d['doors'], by[i], x, y, main, *local)
     return d
 
