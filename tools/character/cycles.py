@@ -89,7 +89,7 @@ def material(name, m, index, use_pigment=False):
     if name == "head" and index in (1, 2, 3):
         # Low diffuse fill approximates the short light paths missed inside the mouth.
         bs.inputs["Emission Color"].default_value = [*m["color"], 1]
-        bs.inputs["Emission Strength"].default_value = (0.095, 0.12, 0.085)[index - 1]
+        bs.inputs["Emission Strength"].default_value = (0.05, 0.055, 0.048)[index - 1]
     if name == "head" and index == 5:
         bs.inputs["Base Color"].default_value = (0.47, 0.14, 0.10, 1)
         bs.inputs["IOR"].default_value = 1.336
@@ -97,11 +97,14 @@ def material(name, m, index, use_pigment=False):
         bs.inputs["Alpha"].default_value = 0.28
         bs.inputs["Coat Weight"].default_value = 1.0
     if name == "iris":
-        bs.inputs["Roughness"].default_value = 0.16
+        bs.inputs["Roughness"].default_value = 0.36
     if name in ("iris", "sclera"):
-        bs.inputs["Coat Weight"].default_value = 0.4
-        bs.inputs["Specular IOR Level"].default_value = 0.26
-        bs.inputs["Coat Roughness"].default_value = 0.045
+        # Use a single thin, wet reflection over the diffuse eye. The iris
+        # texture already approximates the stroma underneath the tear film.
+        bs.inputs["Specular IOR Level"].default_value = 0
+        bs.inputs["Coat Weight"].default_value = 0.93
+        bs.inputs["Coat IOR"].default_value = 1.336
+        bs.inputs["Coat Roughness"].default_value = 0.065
     if name == "hair":
         bs.inputs["Anisotropic"].default_value = 0.53
         bs.inputs["Specular IOR Level"].default_value = 0.19

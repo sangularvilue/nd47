@@ -241,7 +241,12 @@ test('delivery cues follow the voice clock and yield to imported channels', () =
   for (const at of delivery.blinks) {
     assert.ok(sample(clip, at).eyeBlink_L > 0.99);
     assert.ok(sample(clip, at + 0.012).eyeBlink_R > 0.98);
-    assert.ok(sample(clip, at + 0.19).eyeBlink_R < 0.1);
+    const unblinking = { ...clip, delivery: { ...delivery, blinks: [] } };
+    for (const side of ['eyeBlink_R', 'eyeBlink_L']) {
+      const recovered = sample(clip, at + 0.19)[side];
+      assert.equal(recovered, sample(unblinking, at + 0.19)[side]);
+      assert.ok(recovered < 0.17);
+    }
   }
   const keyed = { ...clip, tracks: { eyeBlink_L: [[0, 0.17]], neckYaw: [[0, 0.21]] } };
   assert.equal(sample(keyed, delivery.blinks[0]).eyeBlink_L, 0.17);
@@ -300,4 +305,45 @@ test('full-resolution lid correction follows the selected side and leaves open e
     }
     assert.ok(largest > 0.0002);
   }
+});
+
+test('tongue lift spares gums, palate and teeth and keeps UV seams together', async () => {
+  const { tongueRig } = await import('../../src/character/face.mjs');
+  for (const level of [0, 1, 2, 3]) {
+    const face = pack('face' + level);
+    const move = tongueRig(face.src, face.pos);
+    const raised = face.pos.slice();
+    move(raised, 0);
+    assert.deepEqual(raised, face.pos);
+    move(raised, 1);
+    const unique = new Map();
+    let peak = 0;
+    face.src.forEach((id, i) => {
+      const k = 3 * i;
+      const dy = raised[k + 1] - face.pos[k + 1];
+      assert.equal(raised[k], face.pos[k]);
+      assert.equal(raised[k + 2], face.pos[k + 2]);
+      if (id < 16611 || id > 17038) assert.equal(dy, 0, 'unexpected movement at ' + id);
+      if (unique.has(id)) assert.equal(dy, unique.get(id));
+      unique.set(id, dy);
+      assert.ok(dy >= 0 && dy < 0.006001);
+      peak = Math.max(peak, dy);
+    });
+    if (level < 2) assert.ok(peak > 0.005, 'missing tongue tip at level ' + level);
+    else assert.equal(peak, 0);
+  }
+});
+
+test('delivery moves the cheeks during a spread vowel and follows keyed overrides', () => {
+  const utter = (phone, tracks = {}) => sample({ ...clip, phones: [[0.9, 1.1, phone]], tracks }, 1);
+  const rounded = utter('UW');
+  const spread = utter('IY');
+  for (const side of ['L', 'R']) {
+    for (const name of ['cheekSquint_', 'mouthDimple_', 'mouthSmile_']) {
+      const key = name + side;
+      assert.ok(spread[key] > rounded[key]);
+      assert.equal(utter('IY', { [key]: [[0, 0]] })[key], 0);
+    }
+  }
+  assert.equal(utter('M').mouthDimple_L, 0);
 });

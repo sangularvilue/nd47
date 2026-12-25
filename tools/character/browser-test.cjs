@@ -32,7 +32,17 @@ run(
             actor.seek(Math.round((a + b) * 12) / 24, 'Talk', true);
             lip.push(y(5533) - y(5517));
           }
+          // Compare the same moving jaw with and without the tongue control.
+          const { sample } = await import('./src/character/performance.mjs');
+          const values = sample(actor.clip, 91 / 24);
+          const deltas = [];
+          for (const lift of [0, 1]) {
+            actor.actor.animate({ ...values, tongueLift: lift }, 91 / 24);
+            deltas.push([y(14227), y(14846), y(15306), y(18067), y(20349), y(16758)]);
+          }
+          const liftMm = deltas[1].map((v, i) => v - deltas[0][i]);
           rows.push({
+            liftMm,
             name: recipe.name,
             open,
             closures,
@@ -48,6 +58,8 @@ run(
     });
     fs.writeFileSync(out + '/contact.json', JSON.stringify(results, null, 2) + '\n');
     for (const row of results) {
+      assert.deepEqual(row.liftMm.slice(0, 5), [0, 0, 0, 0, 0], row.name);
+      assert.ok(row.liftMm[5] > 4 && row.liftMm[5] < 6.001, row.name + ' tip ' + row.liftMm[5]);
       assert.ok(row.maps && row.tearLine > 0, row.name);
       assert.ok(
         row.open.every((g) => g > 4),

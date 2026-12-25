@@ -195,15 +195,21 @@ export function sample(clip, seconds, talk = true) {
     // On a downward glance the upper lid descends with the cornea.
     // Keep actual blinks independent. Imported channels still win below.
     const follow = 0.43 * smooth(-0.038, -0.19, values.gazeY) * (1 - blink);
+    // Keep the resting lid relaxed. Let the upper cheek carry the corners
+    // of spread vowels and release that tension on rounded sounds.
+    const rest = delivery ? Math.max(0.055, (s === 'L' ? 0.16 : 0.143) - 0.19 * lift) : 0.055;
+    const spread = (wide / div) * (1 - seal);
+    const cheek = delivery ? spread * (0.24 + energy * 0.2) : 0;
     Object.assign(values, {
-      ['eyeBlink_' + s]: 0.055 + (s === 'L' ? 0.945 : 0.93) * blink + follow,
+      ['eyeBlink_' + s]: rest * (1 - blink) + (s === 'L' ? 1 : 0.985) * blink + follow,
       ['eyeSquint_' + s]: (0.115 + smile * 0.6) * f * (1 - blink),
       ['mouthStretch_' + s]: (wide / div) * f,
       ['mouthPress_' + s]: 0.27 * seal,
-      ['cheekSquint_' + s]: smile * 0.88 * f,
+      ['cheekSquint_' + s]: clamp(smile * 0.88 + cheek * 0.42) * f,
+      ['mouthDimple_' + s]: cheek * 0.9 * f,
       ['browInnerUp_' + s]: lift * 0.65 * f,
       ['browOuterUp_' + s]: lift * f,
-      ['mouthSmile_' + s]: smile * f * (1 - seal),
+      ['mouthSmile_' + s]: clamp(smile + cheek * 0.46) * f * (1 - seal),
       ['mouthUpperUp_' + s]: (0.15 * jaw) / div,
       ['mouthLowerDown_' + s]: (0.24 * jaw) / div,
     });

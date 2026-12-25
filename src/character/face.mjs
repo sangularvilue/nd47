@@ -126,7 +126,7 @@ function iris(color) {
   c.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 1500; i++) {
     const a = rand() * 2 * Math.PI;
-    c.strokeStyle = '#' + new T.Color(color).multiplyScalar(0.25 + rand() * 1.75).getHexString();
+    c.strokeStyle = '#' + new T.Color(color).multiplyScalar(0.19 + rand() * 1.04).getHexString();
     c.lineWidth = 2;
     c.beginPath();
     c.moveTo(256, 256);
@@ -137,13 +137,14 @@ function iris(color) {
   const lens = c.createRadialGradient(256, 256, 0, 256, 256, 256);
   for (const [at, rgba] of [
     [0, '#0c0a09'],
-    [0.375, '#0c0a09'],
-    [0.4, '#100b09c9'],
+    [0.406, '#0c0a09'],
+    [0.439, '#100b09c9'],
     [0.48, '#593a2077'],
     [0.61, '#1c120811'],
     [0.82, '#15120b30'],
-    [0.93, '#140c09bb'],
-    [1, '#251f18cd'],
+    [0.92, '#21191094'],
+    [0.948, '#2b2321ed'],
+    [1, '#746964f4'],
   ])
     lens.addColorStop(at, rgba);
   c.fillStyle = lens;
@@ -173,6 +174,25 @@ function apply(base, a, k, weight) {
   for (let j = 0; j < ids.length; j++)
     for (let i = 0; i < 3; i++) base[3 * ids[j] + i] += weight * 0.00001 * d[3 * j + i];
 }
+// ICT uses one connected surface for both gums, palate and tongue. Bind only
+// the forward part of its tongue island, using source indices across LODs.
+// Weights fall to zero before the base and sides meet the floor of the mouth.
+export function tongueRig(source, neutral) {
+  const weights = [];
+  for (let i = 0; i < source.length; i++) {
+    if (source[i] < 16611 || source[i] > 17038) continue;
+    const k = i * 3;
+    const weight =
+      smooth(-0.018, 0.011, neutral[k + 2]) *
+      smooth(0.018, 0.006, Math.abs(neutral[k])) *
+      smooth(-0.086, -0.078, neutral[k + 1]);
+    if (weight) weights.push([k + 1, weight * 0.006]);
+  }
+  return (positions, lift) => {
+    if (lift) for (const [k, dy] of weights) positions[k] += lift * dy;
+  };
+}
+
 export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   const head = new T.Group(),
     neutral = a.pos.slice(),
@@ -259,7 +279,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       eyeball.position.z -= 0.00045;
       const ball = new T.Mesh(
         new T.SphereGeometry(0.01523, 40, 24),
-        new T.MeshStandardMaterial({ color: '#938883', roughness: 0.28 }),
+        new T.MeshStandardMaterial({ color: '#837b77', roughness: 0.28 }),
       );
       ball.name = 'sclera';
       // A curved corneal cap instead of a flat decal floating over the lids.
@@ -337,17 +357,14 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     }
   }
   const seatLids = tier.face === 0 ? lidContact(a) : null;
+  const liftTongue = tongueRig(a.src, neutral);
   function animate(values, t, state) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
     seatLids?.(dynamic, values);
     if (state?.collar) seatNeck(state);
-    if (values.tongueLift)
-      for (let i = 0; i < a.src.length; i++) {
-        if (a.src[i] >= 14062 && a.src[i] < 17039 && Math.abs(neutral[i * 3]) < 0.014)
-          dynamic[i * 3 + 1] += values.tongueLift * 0.006 * smooth(-0.018, 0.01, neutral[i * 3 + 2]);
-      }
+    liftTongue(dynamic, values.tongueLift);
     for (const e of eyes) e.rotation.set(-values.gazeY, values.gazeX - 0.034 * Math.sign(e.position.x), 0);
     geo.attributes.position.needsUpdate = true;
     geo.computeVertexNormals();

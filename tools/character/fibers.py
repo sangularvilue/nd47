@@ -51,7 +51,7 @@ def bind_face_hair(head, part, recipe, materials):
                 dx = sign * length * (0.69 - t + rng.normal(0, 0.16))
                 dy = (1 if upper else -1) * length * rng.uniform(0.4, 0.74)
                 arc = np.stack([dx * u, dy * (u * u - 0.32 * u), length * u * (1 - 0.24 * u)], axis=1)
-                add(x, y + rng.normal(0, 0.65), 0, 0, arc, 0.71 if upper else 0.52, sign if upper else 0)
+                add(x, y + rng.normal(0, 0.65), 0, 0, arc, 1.00 if upper else 0.61, sign if upper else 0)
         for i in range(round(4.7 * recipe["brows"])):
             t = rng.random() ** 0.83
             x = 269 + 190 * t
