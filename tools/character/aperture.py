@@ -65,3 +65,47 @@ def visibility(scene, faces, frames):
             )
         report.append(row)
     return report
+
+
+def visible_mouth(scene, faces, frames, size=384):
+    """Projected oral surfaces in the workshop camera. Units are output pixels."""
+    index = next(i for i, p in enumerate(scene["meshes"]) if p["name"] == "head")
+    part = scene["meshes"][index]
+    keys = part["sourceIds"]
+    lip = [keys.index(5533), keys.index(5517)]
+    # Reconstruct the fixed Y-up camera in cycles.py from the first head pose.
+    matrices = np.array(scene["frames"])[:, index].reshape(-1, 4, 4).transpose(0, 2, 1)
+    offset = np.array([0.335, 0.045, 0.841])
+    camera = matrices[0, :3, 3] + [0, -0.022, 0] + offset
+    back = offset / np.linalg.norm(offset)
+    right = np.cross([0, 1, 0], back)
+    right /= np.linalg.norm(right)
+    axes = np.stack([right, np.cross(back, right), back], axis=1)
+    ix = np.asarray(part["ix"])
+    ranges = []
+    for g in part["groups"][:4]:
+        ranges.append(ix[g["start"] : g["start"] + g["count"]].reshape(-1, 3))
+    if len(ranges) != 4:
+        raise ValueError("The projected mouth check requires a full film cache")
+    report = []
+    for frame in frames:
+        m = matrices[frame]
+        local = (faces[frame] @ m[:3, :3].T + m[:3, 3] - camera) @ axes
+        # Reciprocal forward distance is linear in projected coordinates.
+        inv = -1 / local[:, 2:3]
+        if np.any(inv <= 0):
+            raise ValueError("Head crosses the portrait camera")
+        uv = local[:, :2] * inv * (size * 95 / 36)
+        uv -= uv[lip].mean(0)
+        projected = np.c_[uv, inv]
+        planes = [
+            depth(projected[tri], 0, half_width=24, half_height=9, pitch=0.25) for tri in ranges
+        ]
+        front = np.argmax(planes, axis=0)
+        visible = {
+            name: float(np.count_nonzero(front == slot)) / 16
+            for slot, name in enumerate(["skin", "cavity", "gumAndTongue", "teeth"])
+            if slot
+        }
+        report.append(dict(frame=int(frame), visiblePixels=visible, total=sum(visible.values())))
+    return report

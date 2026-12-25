@@ -1,3 +1,4 @@
+import { lipContact } from './lips.mjs';
 import { lidContact } from './lids.mjs';
 import * as T from 'three';
 import { smooth, contactWeight } from './performance.mjs';
@@ -370,11 +371,13 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   }
   const seatLids = tier.face === 0 ? lidContact(a) : null;
   const liftTongue = tongueRig(a.src, neutral);
+  const seatLips = tier.face === 0 ? lipContact(a) : null;
   function animate(values, t, state) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
     seatLids?.(dynamic, values);
+    seatLips?.(dynamic, values.autoSeal);
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
     for (const e of eyes) e.rotation.set(-values.gazeY, values.gazeX - 0.034 * Math.sign(e.position.x), 0);

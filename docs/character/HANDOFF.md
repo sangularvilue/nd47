@@ -322,3 +322,17 @@ node --test tools/character/test.mjs
 node tools/character/package.cjs "$w/studio" --review
 STUDIO_URL=http://127.0.0.1:4141/ node tools/character/reference-test.cjs "$w/clock2"
 ```
+
+## 18 · Projected lip contact
+
+The early centre measurement missed a lateral opening on the M in “May”. The workshop projection exposed up to 1.125 pixels of teeth in the 384 px image, even with the centre closed. The film rig now lifts the lower lip separately on both sides during automatic seals. The contact is bounded and disabled for authored jaw or mouth closure. Compare [before](evidence/contact-before.json) and [after](evidence/contact-after.json). Six of the ten B, P or M midpoints had a nonzero projected tooth area before the change. No interior samples remain at those ten times for Reed. The widest opening, frame 302, retains 522 projected pixels of mouth interior. At the tested closures the lips slightly overlap. The algorithm allows compression and has no dental or soft tissue contact model.
+
+```sh
+python tools/character/measure.py "$w/acting" --visibility --workshop
+node tools/character/package.cjs "$w/studio" --review
+STUDIO_URL=http://127.0.0.1:4141/ node tools/character/export.cjs "$w/sealed" 24
+python tools/character/measure.py "$w/sealed" --visibility --workshop
+node --test tools/character/test.mjs
+```
+
+The first export is from d37eb2a. The second uses this lip correction. The new test reconstructs the 95 mm workshop camera, samples the mouth at 4 × 4 subpixels per pixel and compares opaque skin, cavity, gums, tongue and teeth using projected reciprocal depth. It excludes lens blur, hairs, lighting and transparency. It only measures the selected sample times from this camera. Check the neighbouring frames and alternate angles by eye. The Node suite has 18 passing tests. Use the site package including lips.mjs. Older front ends that copy modules by hand also need capture.mjs.

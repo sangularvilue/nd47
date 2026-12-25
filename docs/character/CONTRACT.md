@@ -83,3 +83,7 @@ Timecode,JawOpen,EyeBlinkLeft,EyeBlinkRight,Unused
 node tools/character/capture.mjs "$w/capture.csv" 24 > "$w/capture.json"
 node tools/character/export.cjs "$w/synthetic" 24 - "$w/capture.json"
 ```
+
+### Film lip contact
+
+The mouthClose weight is calculated from the signed centre gap. During automatic B, P and M seals above 0.65, the full topology additionally uses ICT landmark pairs 6216/6470 and 5711/5966. It moves the lower lip only, by at most 0.765 mm. The original jaw-open response identifies mobile lower-lip skin. Authored jawOpen or mouthClose suppresses both automatic corrections. Other meshes require their own landmark correspondences.

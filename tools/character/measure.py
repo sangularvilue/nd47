@@ -41,9 +41,11 @@ def val(x):
 
 
 phones = []
+contacts = []
 for a, b, phone in clip["phones"] if scene.get("mode", "Talk") == "Talk" else []:
     if phone in ("B", "P", "M"):
         i = min(len(v) - 1, round((a + b) * 0.5 * scene["fps"]))
+        contacts.append(i)
         phones.append(
             dict(
                 second=round(i / scene["fps"], 3),
@@ -58,12 +60,24 @@ frames = []
 for i in range(1, len(left) - 1):
     if left[i] < 3 and left[i - 1] > left[i] <= left[i + 1]:
         frames.append(i)
-        blink.append(dict(second=round(i / scene["fps"], 3), left=val(left[i]), right=val(right[i])))
+        blink.append(
+            dict(second=round(i / scene["fps"], 3), left=val(left[i]), right=val(right[i]))
+        )
 extra = {}
 if "--visibility" in sys.argv:
     from aperture import visibility
 
     extra["exposureMm2"] = visibility(scene, v, sorted(set([0, *frames])))
+if "--workshop" in sys.argv:
+    from aperture import visible_mouth
+
+    maximum = int(np.argmax(lip))
+    extra["workshopMouth"] = dict(
+        pixels=384,
+        samplesPerPixel=16,
+        closed=visible_mouth(scene, v, contacts),
+        maxGapControl=visible_mouth(scene, v, [maximum])[0],
+    )
 print(
     json.dumps(
         dict(

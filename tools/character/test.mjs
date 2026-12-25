@@ -468,3 +468,26 @@ test('CSV capture maps sides, shared weights, eye directions and timing into the
   ])
     assert.throws(() => importCapture(invalid.join('\n'), keys, 30));
 });
+
+test('film lip correction only lifts skin at a seal and respects the two independent flanks', async () => {
+  const { lipContact } = await import('../../src/character/lips.mjs');
+  const a = pack('face0');
+  const fit = lipContact(a);
+  const y = (id) => 3 * a.src.indexOf(id) + 1;
+  const xyz = a.pos.slice();
+  // Full contact requested with only one side still open.
+  xyz[y(6216)] = xyz[y(6470)] + 0.00042;
+  xyz[y(5711)] = xyz[y(5966)] - 0.00012;
+  const before = xyz.slice();
+  fit(xyz, 0.35);
+  assert.deepEqual(xyz, before);
+  fit(xyz, 1);
+  assert.ok(xyz[y(6470)] > xyz[y(6216)]);
+  assert.ok(xyz[y(5966)] - before[y(5966)] < 0.00007);
+  for (let i = 0; i < xyz.length; i++) {
+    if (i % 3 !== 1 || a.src[Math.floor(i / 3)] >= 11248) assert.equal(xyz[i], before[i]);
+    assert.ok(xyz[i] - before[i] >= 0 && xyz[i] - before[i] < 0.000766);
+  }
+  const authored = { ...clip, tracks: { mouthClose: [[0, 0]] } };
+  assert.equal(sample(authored, 111 / 24).autoSeal, 0);
+});
