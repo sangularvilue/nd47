@@ -384,3 +384,21 @@ python tools/character/resolve.py "$w/matched" "$w/matched" .045
 ```
 
 The film renderer now binds native Cycles hair to the 7,520 original browser guides with a deterministic seed. Five tapered children per guide gather into locks according to root and tip proximity and inherit the cached spring motion. Blender 4.3.2 on this CPU took 41.2 seconds for the new frame and 41.7 seconds for the old one including first-frame setup. The outline is much cleaner and the side part is easier to read. Fine strands still blend into broad strokes. The optional window light is a separate test, excluded here. The two images use the same original wardrobe and performance.
+
+## 21 · Crew neck contact and garment shading
+
+[Frame 106 with knit](evidence/neckline.png) uses the optional window setup and the previous performance. [Neckline results](evidence/neckline.json) record the signed radial clearance of the inner fold. [Full outfit audit](evidence/fit.json) still flags layer intersections. Keep production approval open.
+
+Rebake all three outfits with section 1. The asset now carries man.bin.gz's original detail scale and the last two K channels for the rib and trim. Use the matching nd47, rig, face and exporter modules together. In both renderers, the first detail tile is now sampled from the bottom left of the source and the trim from the top right. The rest normal and crevice maps are static. Cycles also uses knit weights and chart-aligned ribs. The extra tee neck chart has no original drape normal. The stand rolls in above the shoulder and the lower neck blends into the moving band. The mobile garment has too few points on this rim for interpolation, so the sparse tier keeps the analytic neck.
+
+```sh
+node --test tools/character/test.mjs
+node tools/character/audit.mjs > "$w/refit.json"
+# Set STUDIO_URL to the served character studio as in section 19
+node tools/character/neckline.cjs > "$w/neckline.json"
+node tools/character/export.cjs "$w/ease" 24
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/ease" "$w/fit" 680 12 106 107 1 window passes
+python tools/character/resolve.py "$w/fit" "$w/fit" .045
+```
+
+All 19 tests passed. On three presets with eight samples each, all 1,344 rays hit skin at the inner edge. Separation ranged from 2.6 to 11.2 mm. The intermediate fit had up to 4.6 mm penetration. Measurements exclude subdivision, areas below the fold and inter-frame extrema. The 36-pose garment audit retains 1,021 tee/varsity crossed triangles summed across all checks. That total matches the prior audit. These contacts include hidden surfaces. The remaining pale point at the bottom of the ribbing merits a closer look.

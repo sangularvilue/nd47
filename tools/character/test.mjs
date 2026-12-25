@@ -491,3 +491,22 @@ test('film lip correction only lifts skin at a seal and respects the two indepen
   const authored = { ...clip, tracks: { mouthClose: [[0, 0]] } };
   assert.equal(sample(authored, 111 / 24).autoSeal, 0);
 });
+
+test('the fitted rib strips and drape scale survive each wardrobe bake', () => {
+  for (const level of [0, 1, 2]) {
+    const body = pack('outfit' + level);
+    assert.equal(body.knit.length, 2 * body.count);
+    assert.ok(body.detailScale > 1);
+    for (const r of cast) {
+      const rig = makeRig(body, r);
+      const state = rig.pose('Talk', 4, sample(clip, 4));
+      if (level === 0) assert.equal(state.collar.rim.length, 57);
+      let previous = -Infinity;
+      for (const { angle, radius } of state.collar.rim || []) {
+        assert.ok(angle >= previous);
+        assert.ok(radius > 0.02 && radius < 0.12);
+        previous = angle;
+      }
+    }
+  }
+});

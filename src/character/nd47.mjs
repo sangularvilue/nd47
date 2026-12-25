@@ -36,6 +36,52 @@ export const narration = () =>
 export const voiceURL = new URL('cart.ogg', root).href;
 const image = (name) =>
   once(name, () => new T.ImageLoader().loadAsync(new URL('../people2/' + name + '.webp', root).href));
+// The four tiles of man_d are stored with V increasing upwards. The first
+// contains the rest folds and their crevice shading, the last the rib profile.
+// All channels here are linear data, independent of the recipe's fabric dye.
+function fabricMaps(detail, scale, variant) {
+  const key = 'textile.' + scale + '.' + variant;
+  if (cache.has(key)) return cache.get(key);
+  const size = detail.width / 2;
+  function tile(x, y) {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    ctx.canvas.width = ctx.canvas.height = size;
+    ctx.drawImage(detail, x, y, size, size, 0, 0, size, size);
+    return [ctx, ctx.getImageData(0, 0, size, size)];
+  }
+  const [map, base] = tile(0, size);
+  const [normals, aux] = tile(size, 0);
+  const px = base.data,
+    nm = aux.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const x = (i / 4) % size,
+      y = Math.floor(i / 4 / size);
+    const print = variant === 'Bands' ? y % 95 < 16 : variant === 'Pinstripe' && x % 17 < 2;
+    const u = x / (scale * size),
+      v = (size - y) / (scale * size);
+    // The separately added crew neck occupies its own small strip of UVs.
+    const crew = variant === 'tee' && u > 0.249 && u < 0.36 && v > 0.246 && v < 0.257;
+    const z = nm[i + 2] / 255;
+    const band = (0.75 - z) / 0.6;
+    const knit = crew || (variant !== 'tee' && variant !== 'denim' && z > 0.09 && z < 0.774);
+    const edge = knit && !crew ? Math.exp(-(((band - 0.22) / 0.065) ** 2)) : 0;
+    const shade = crew ? 0.92 : Math.max(0.32, Math.min(1, px[i + 3] / 214));
+    const value = (print && !knit ? 0.4 : 1) * shade * (1 - 0.47 * edge);
+    const dx = crew ? 0 : (px[i] - 127.5) / 108;
+    const dy = crew ? 0 : (px[i + 1] - 127.5) / 108;
+    nm[i] = 127.5 * (1 + dx);
+    nm[i + 1] = 127.5 * (1 + dy);
+    nm[i + 2] = 127.5 * (1 + Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)));
+    nm[i + 3] = 255;
+    px[i] = px[i + 1] = px[i + 2] = value * 255;
+    px[i + 3] = 255;
+  }
+  map.putImageData(base, 0, 0);
+  normals.putImageData(aux, 0, 0);
+  const data = [map.canvas, normals.canvas];
+  cache.set(key, data);
+  return data;
+}
 function cloth(r, asset, detail) {
   const colors = {
     hands: r.tone,
@@ -49,7 +95,7 @@ function cloth(r, asset, detail) {
   const g = geometry(
     asset,
     new Float32Array(asset.count * 3),
-    Float32Array.from(asset.uv, (x) => x / 65535),
+    Float32Array.from(asset.uv, (x) => (x / 65535) * (asset.detailScale || 1)),
   );
   const mats = names.map(
     (name) =>
@@ -69,31 +115,11 @@ function cloth(r, asset, detail) {
       color.fill(v, j * 3, j * 3 + 3);
     }
     if (['hands', 'trainers'].includes(key) || !detail) continue;
-    const textureKey = 'cloth.' + (key === 'varsity' ? r.print : 'Plain');
-    if (cache.has(textureKey)) {
-      mats[i].map = new T.CanvasTexture(cache.get(textureKey));
-      continue;
-    }
-    const ctx = document.createElement('canvas').getContext('2d');
-    const width = (ctx.canvas.width = detail.width / 2);
-    ctx.canvas.height = width;
-    ctx.drawImage(detail, 0, 0, width, width, 0, 0, width, width);
-    const img = ctx.getImageData(0, 0, width, width);
-    for (let k = 0; k < img.data.length; k += 4) {
-      const px = img.data,
-        x = (k / 4) % width,
-        y = Math.floor(k / 4 / width);
-      const print =
-        key === 'varsity' && (r.print === 'Bands' ? y % 95 < 16 : r.print === 'Pinstripe' && x % 17 < 2);
-      const l = print ? 0.4 : 1;
-      const value = l * (0.78 + (0.22 * px[k + 3]) / 255) * (px[k + 2] < 12 ? 0.78 : 1);
-      px[k] = px[k + 1] = px[k + 2] = 255 * value;
-      px[k + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-    cache.set(textureKey, ctx.canvas);
-    mats[i].map = new T.CanvasTexture(ctx.canvas);
+    const [map, folds] = fabricMaps(detail, asset.detailScale || 1, key === 'varsity' ? r.print : key);
+    mats[i].map = new T.CanvasTexture(map);
+    mats[i].normalMap = new T.CanvasTexture(folds);
   }
+  if (asset.knit) g.setAttribute('knit', new T.BufferAttribute(asset.knit, 2, true));
   g.setAttribute('color', new T.BufferAttribute(color, 3));
   const mesh = new T.Mesh(g, mats);
   mesh.name = 'outfit';

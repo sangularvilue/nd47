@@ -335,13 +335,37 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     // Preserve the underside of the chin at the front, blend earlier at the sides.
     const mix = smooth(0.102 + 0.027 * Math.max(0, front), 0.173, depth);
     const spread = smooth(0.126, 0.214, depth);
-    const tendon = Math.exp(-(((Math.abs(side) - (0.89 - 0.54 * spread)) / 0.14) ** 2)) * Math.max(0, front);
+    const tendon = Math.exp(-(((Math.abs(side) - (0.82 - 0.58 * spread)) / 0.14) ** 2)) * Math.max(0, front);
     neck.push({ k, depth, mix, side, front, spread, tendon });
   }
   const point = new T.Vector3(),
     inverse = new T.Quaternion();
+  // Soften the skin where the crew band touches it. At the garment edge
+  // preserve a few mm of ease and let the trapezius flare below the knit.
+  function followRim(p, rim) {
+    const a = Math.atan2(p.x, p.z);
+    let j = 0;
+    while (j < rim.length && rim[j].angle < a) j++;
+    const lo = rim[(j + rim.length - 1) % rim.length],
+      hi = rim[j % rim.length];
+    const before = j ? lo.angle : lo.angle - 2 * Math.PI;
+    const after = j < rim.length ? hi.angle : hi.angle + 2 * Math.PI;
+    const t = (a - before) / Math.max(1e-7, after - before);
+    const h = p.y - (lo.y + t * (hi.y - lo.y));
+    const contact = smooth(0.035, 0.004, Math.abs(h));
+    if (contact === 0) return;
+    const d = Math.hypot(p.x, p.z);
+    const limit = lo.radius + t * (hi.radius - lo.radius) - 0.0035 - 0.28 * h;
+    const shift = Math.min(0.008, Math.max(-0.012, limit - d)) * contact;
+    const factor = 1 + shift / Math.max(0.001, d);
+    p.x *= factor;
+    p.z *= factor;
+  }
+  const local = new T.Vector3(),
+    untwist = new T.Quaternion();
   function seatNeck({ collar, eye, rotation }, jaw) {
     inverse.copy(rotation).invert();
+    untwist.copy(collar.orientation).invert();
     for (const { k, depth, mix, side, front, spread, tendon } of neck) {
       // Taper into the trapezius at the sides, leaving a shallow hollow
       // beside the two oblique muscles. The larynx follows the mandible
@@ -349,13 +373,14 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       const foot = smooth(0.118, 0.205, depth);
       const sideSlope = foot * (1 - foot) * side * side;
       const width = (0.048 * collar.bulk + 0.036 * spread + 0.021 * sideSlope) * collar.span;
-      const larynx = Math.exp(-((side / 0.32) ** 2 + ((depth - 0.151 - jaw * 0.009) / 0.011) ** 2));
+      const larynx = Math.exp(-((side / 0.32) ** 2 + ((depth - 0.17 + jaw * 0.008) / 0.014) ** 2));
       const hollow = Math.exp(-(((Math.abs(side) - 0.43) / 0.16) ** 2)) * front * front;
       const radius =
         0.049 * collar.bulk +
         0.022 * spread +
-        0.0055 * tendon +
-        Math.max(0, front) * (1 - foot) * (0.0055 * larynx - 0.0025 * hollow);
+        0.005 * tendon +
+        Math.max(0, front) * (0.005 * larynx - 0.0032 * hollow - 0.005 * foot) +
+        0.007 * Math.max(0, -front) * smooth(0.12, 0.18, depth);
       const y = 0.19 - depth + collar.extension * (1 - foot);
       point
         .set(side * width, y, 0.014 * (1 - spread) + front * radius)
@@ -367,6 +392,23 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       dynamic[k] += (point.x - dynamic[k]) * mix;
       dynamic[k + 1] += (point.y - dynamic[k + 1]) * mix;
       dynamic[k + 2] += (point.z - dynamic[k + 2]) * mix;
+      if (collar.rim) {
+        local
+          .fromArray(dynamic, k)
+          .multiplyScalar(head.scale.x)
+          .applyQuaternion(rotation)
+          .add(eye)
+          .sub(collar.origin)
+          .applyQuaternion(untwist);
+        followRim(local, collar.rim);
+        local
+          .applyQuaternion(collar.orientation)
+          .add(collar.origin)
+          .sub(eye)
+          .applyQuaternion(inverse)
+          .divideScalar(head.scale.x)
+          .toArray(dynamic, k);
+      }
     }
   }
   const seatLids = tier.face === 0 ? lidContact(a) : null;

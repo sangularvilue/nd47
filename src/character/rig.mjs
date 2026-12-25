@@ -64,11 +64,37 @@ export function makeRig(asset, r) {
     // Use the same rest-space field for all seam duplicates, including sleeves.
     const opening = smooth(1.33, 1.455, y) * smooth(0.155, 0.082, Math.hypot(x, z - 0.019));
     const allowance = material ? opening * girth * 0.7 : 0;
-    return new V(
+    // Shape the ribbed bands in bind space. The stand rolls in and down
+    // over the shoulders and opens towards the placket. The inner crew
+    // neck lies lower in front and follows the nape at the back.
+    const result = new V(
       x + x * allowance + dx + (armX - x - dx) * arm + (ax - 0.195) * side * foot * r.feet * 0.0016,
       stature(y) * (1 - arm) + armY * arm,
       z + dz + (armZ - z - dz) * arm + (z - 0.014) * foot * r.feet * 0.0018,
     );
+    if (y > 1.32 && ax < 0.21) {
+      const front = smooth(0.024, 0.085, z);
+      const back = smooth(0.023, -0.031, z);
+      if (material === 'tee') {
+        result.y -= 0.005 * front * opening;
+        result.z += (0.001 * front + 0.01 * back) * opening;
+      } else if (material === 'varsity' || material === 'sleeves') {
+        const rise = smooth(1.452, 1.492, y + 0.39 * z);
+        const stand = rise * smooth(0.131, 0.101, Math.hypot(x, z - 0.02));
+        const fold = Math.sin(112 * x + 76 * z);
+        result.y -= stand * (0.014 + 0.003 * side + 0.0025 * fold);
+        result.x -= stand * (0.076 * x * (1 - front) + 0.002 * fold);
+        result.z += stand * (0.01 * back + 0.006 * front + 0.002 * fold);
+        // Compression between the high point of the arm and the collar seam.
+        const panel = smooth(1.32, 1.404, y) * smooth(0.21, 0.146, ax) * smooth(0.065, 0.1, ax);
+        const crease = y - 1.418 + (ax - 0.12) * 0.47 - 0.2 * z + x * 0.055;
+        const gather =
+          Math.exp(-((crease / 0.009) ** 2)) - 0.68 * Math.exp(-(((crease + 0.015) / 0.012) ** 2));
+        result.y += panel * 0.004 * gather;
+        result.z += panel * front * 0.005 * gather;
+      }
+    }
+    return result;
   }
   function weightsFor(name) {
     return [
@@ -166,6 +192,24 @@ export function makeRig(asset, r) {
     rotations[b].premultiply(new Quaternion().setFromUnitVectors(v.normalize(), end.clone().normalize()));
     points[b] = root.clone().add(next);
     points[c] = points[b].clone().add(end);
+  }
+  // The inner folded edge of varsity.v1 has a stable chart coordinate.
+  // Work in the neck joint's frame. This avoids a round collar assumption,
+  // and handles the lower neckline in front and any asymmetry in the drape.
+  const rim = [];
+  for (let i = 0; i < count; i++)
+    if (asset.knit?.[2 * i] === 255 && Math.abs(asset.uv[2 * i + 1] / 65535 - 0.254375) < 1e-5)
+      rim.push({ index: 3 * i, angle: 0, radius: 0, y: 0 });
+  function opening() {
+    if (rim.length < 8) return null;
+    const unturn = q.copy(rotations[ids.spine_03]).invert();
+    for (const row of rim) {
+      temp.fromArray(positions, row.index).sub(points[ids.neck_01]).applyQuaternion(unturn);
+      row.angle = Math.atan2(temp.x, temp.z);
+      row.radius = Math.hypot(temp.x, temp.z);
+      row.y = temp.y;
+    }
+    return rim.sort((a, b) => a.angle - b.angle);
   }
   function pose(mode, seconds, face) {
     const walk = mode === 'Walk',
@@ -295,6 +339,7 @@ export function makeRig(asset, r) {
       rotation: rotations[ids.head],
       collar: {
         origin: points[ids.neck_01],
+        rim: opening(),
         orientation: rotations[ids.spine_03],
         span: 1 + shoulder + 0.45 * { Regular: 0, Tailored: -0.016, Loose: 0.075 }[r.fit],
         extension,

@@ -1,0 +1,80 @@
+// Signed radial separation between the inside top loop of the crew neck
+// and the animated head surface. Sampled clearances are in world mm.
+const { run } = require('./browser.cjs');
+run(async (page) => {
+  const report = await page.evaluate(async () => {
+    const { Ray, Vector3 } = await import('three');
+    const { character, pack } = await import('./src/character/nd47.mjs');
+    const { cast } = await import('./src/character/recipe.mjs');
+    const body = await pack('outfit0'),
+      head = await pack('face0');
+    const edge = Array.from({ length: body.count }, (_, i) => i).filter(
+      (i) => Math.abs(body.uv[i * 2 + 1] / 65535 - 0.254375) < 1e-5 && body.knit[2 * i] === 255,
+    );
+    if (edge.length !== 57) throw Error('Check varsity.v1 crew neck chart');
+    const tri = [];
+    for (let i = 0; i < head.groups.skin; i += 3) {
+      const f = head.ix.slice(i, i + 3);
+      if (f.some((k) => head.pos[3 * k + 1] < -0.103 && head.pos[3 * k + 2] < -0.02)) tri.push(f);
+    }
+    const report = [];
+    for (const recipe of cast) {
+      const a = await character(recipe, 'film');
+      for (const [mode, time] of [
+        ['Talk', 2.63],
+        ['Talk', 106 / 24],
+        ['Talk', 7.21],
+        ['Turn', 0.78],
+        ['Sit', 0],
+        ['Reach', 0],
+        ['Walk', 0.2],
+        ['Walk', 0.8],
+      ]) {
+        const state = a.seek(time, mode, true);
+        const p = a.actor.mesh.geometry.attributes.position;
+        const neck = a.actor.mesh.matrixWorld;
+        const vertices = new Map();
+        for (const f of tri)
+          for (const k of f)
+            if (!vertices.has(k)) vertices.set(k, new Vector3().fromBufferAttribute(p, k).applyMatrix4(neck));
+        const rim = edge.map((i) =>
+          new Vector3().fromArray(state.positions, 3 * i).applyMatrix4(a.outfit.matrixWorld),
+        );
+        const center = rim
+          .slice(0, -1)
+          .reduce((sum, v) => sum.add(v), new Vector3())
+          .divideScalar(rim.length - 1);
+        const top = new Vector3(0, 1, 0).applyQuaternion(state.collar.orientation);
+        const hit = new Vector3();
+        const gaps = rim.slice(0, -1).map((v) => {
+          const dir = v.clone().sub(center).projectOnPlane(top).normalize();
+          const ray = new Ray(v.clone().addScaledVector(dir, -0.04), dir);
+          let distance = Infinity;
+          for (const [i, j, k] of tri) {
+            if (ray.intersectTriangle(vertices.get(i), vertices.get(j), vertices.get(k), false, hit))
+              distance = Math.min(distance, hit.distanceTo(ray.origin));
+          }
+          if (!Number.isFinite(distance)) return null;
+          return Math.round(1000 * (0.04 - distance) * 10) / 10;
+        });
+        const measured = gaps.filter((v) => v !== null);
+        report.push({
+          name: recipe.name,
+          mode,
+          time,
+          hits: measured.length,
+          min: Math.min(...measured),
+          max: Math.max(...measured),
+          front: gaps.slice(24, 33),
+          rear: gaps[0],
+        });
+      }
+      a.dispose();
+    }
+    return report;
+  });
+  console.log(JSON.stringify(report, null, 2));
+  for (const row of report)
+    if (row.hits !== 56 || row.min < 0 || row.max > 12)
+      throw Error('Check inner tee clearance ' + JSON.stringify(row));
+});

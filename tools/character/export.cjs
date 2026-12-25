@@ -66,6 +66,8 @@ run(async (p) => {
         data.meshes.push({
           name: o.name,
           sourceIds: o.name === 'head' ? Array.from((await pack('face0')).src) : undefined,
+          knit: g.attributes.knit && Array.from(g.attributes.knit.array),
+          detailScale: g.attributes.knit && (await pack('outfit0')).detailScale,
           albedo: o.name === 'head' ? Array.from(g.attributes.color.array) : [],
           positions: Array.from(g.attributes.position.array),
           uv: Array.from(g.attributes.uv?.array || []),

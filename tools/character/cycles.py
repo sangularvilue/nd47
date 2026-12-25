@@ -123,6 +123,8 @@ def material(name, m, index, use_pigment=False):
             link(image.outputs[0], normal.inputs["Color"])
             link(normal.outputs[0], bs.inputs["Normal"])
         else:
+            if name == "outfit":
+                image.image.colorspace_settings.name = "Non-Color"
             mix = nodes.new("ShaderNodeMixRGB")
             mix.blend_type = "MULTIPLY"
             mix.inputs[0].default_value = 1
@@ -163,17 +165,37 @@ def material(name, m, index, use_pigment=False):
             link(normal.outputs[0], bump.inputs["Normal"])
         link(bump.outputs[0], bs.inputs["Normal"])
     if name == "outfit" and index in (1, 2, 3, 5):
-        bs.inputs["Sheen Weight"].default_value = 0.26
-        weave = nodes.new("ShaderNodeTexNoise")
-        weave.inputs["Scale"].default_value = 1350
-        weave.inputs["Detail"].default_value = 2
+        bs.inputs["Sheen Weight"].default_value = 0.13 if index == 2 else 0.2
+        bs.inputs["Sheen Roughness"].default_value = 0.56
+        # Work in the garment UV chart so the weave follows a bend or turn.
         coords = nodes.new("ShaderNodeTexCoord")
-        link(coords.outputs["Object"], weave.inputs["Vector"])
+        weave = nodes.new("ShaderNodeTexNoise")
+        scale = take["meshes"][outfit_id].get("detailScale", 1.0)
+        weave.inputs["Scale"].default_value = 4000 / scale
+        weave.inputs["Detail"].default_value = 2
+        link(coords.outputs["UV"], weave.inputs["Vector"])
         fabric = nodes.new("ShaderNodeBump")
-        fabric.inputs["Distance"].default_value = 0.00036
-        fabric.inputs["Strength"].default_value = 0.38
+        fabric.inputs["Distance"].default_value = 0.0007
+        fabric.inputs["Strength"].default_value = 0.6
+        if m.get("normal"):
+            link(normal.outputs[0], fabric.inputs["Normal"])
         link(weave.outputs["Fac"], fabric.inputs["Height"])
         link(fabric.outputs["Normal"], bs.inputs["Normal"])
+        if index in (1, 2, 5) and take["meshes"][outfit_id].get("knit"):
+            knit = nodes.new("ShaderNodeAttribute")
+            knit.attribute_name = "Knit"
+            rib = nodes.new("ShaderNodeTexWave")
+            rib.bands_direction = "X"
+            rib.inputs["Scale"].default_value = (
+                4 * np.pi / (10 * scale * (0.0029 if index == 1 else 0.0044))
+            )
+            link(coords.outputs["UV"], rib.inputs["Vector"])
+            relief = nodes.new("ShaderNodeBump")
+            relief.inputs["Distance"].default_value = 0.00083
+            link(knit.outputs["Fac"], relief.inputs["Strength"])
+            link(rib.outputs["Fac"], relief.inputs["Height"])
+            link(fabric.outputs["Normal"], relief.inputs["Normal"])
+            link(relief.outputs["Normal"], bs.inputs["Normal"])
     return mat
 
 
@@ -225,6 +247,11 @@ for k, part in enumerate(take["meshes"]):
             take["meshes"][head_id].get("albedo")
         )
     mesh.from_pydata(v.tolist(), [], f.tolist())
+    if name == "outfit":
+        outfit_id = k
+        if part.get("knit"):
+            knit = np.array(part["knit"], dtype="f").reshape(-1, 2)[:, 1] / 255
+            mesh.attributes.new("Knit", "FLOAT", "POINT").data.foreach_set("value", knit)
     if part.get("albedo"):
         pigment = mesh.color_attributes.new(name="Pigment", type="FLOAT_COLOR", domain="POINT")
         pigment.data.foreach_set(
@@ -254,7 +281,6 @@ for k, part in enumerate(take["meshes"]):
         )
     mesh.update()
     if name == "outfit" and take.get("outfitCache"):
-        outfit_id = k
         cache = src / ("cloth.bin" if "cloth" in options else "outfit.bin")
         outfit = np.memmap(cache, np.float32, mode="r", shape=(len(take["frames"]), len(v) * 3))
     if name == "head":

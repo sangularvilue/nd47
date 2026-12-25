@@ -78,7 +78,8 @@ def compact(v, groups, budget):
 
 # Restore the original joint pivots from Claude's fitted measurements.
 body = bodyfit.build(
-    *bodyfit.setup("man"), json.loads((root / "tools/people2/bodies/body_man.json").read_text())["x"]
+    *bodyfit.setup("man"),
+    json.loads((root / "tools/people2/bodies/body_man.json").read_text())["x"]
 )
 rig, names, weights = mh.rig(body)
 eye = axes(body[bodyfit.EYE].mean(0))
@@ -127,6 +128,7 @@ for level, budgets in enumerate(
         drape=d,
         anim=part("anim"),
         uv=part("uv").reshape(N, 2)[ids],
+        knit=K[ids, 2:].copy(),
         ao=(part("ao")[:N][ids] / 129).clip(0, 255).astype("uint8"),
     )
     for k in ["J", "W"]:
@@ -134,7 +136,14 @@ for level, budgets in enumerate(
     pack(
         "outfit" + str(level),
         arrays,
-        dict(groups=groups, joints=joints, eye=eye.tolist(), walk=meta["walkw"], count=len(ids)),
+        dict(
+            groups=groups,
+            joints=joints,
+            eye=eye.tolist(),
+            walk=meta["walkw"],
+            count=len(ids),
+            detailScale=meta["det"],
+        ),
     )
 
 
@@ -209,7 +218,10 @@ for level, budgets in enumerate(
     ids, index, groups = compact(v[vi], features, dict(zip(features, budgets)))
     src = vi[ids]
     arrays = dict(
-        ix=index, pos=v[src].astype("float32"), uv=uv[ids].astype("float32"), src=src.astype("uint16")
+        ix=index,
+        pos=v[src].astype("float32"),
+        uv=uv[ids].astype("float32"),
+        src=src.astype("uint16"),
     )
     keys = []
     for k, q in expr.items():
@@ -221,4 +233,6 @@ for level, budgets in enumerate(
             arrays[k + "$"] = nz.astype("uint16")
             arrays[k] = a[nz]
             keys.append(k)
-    pack("face" + str(level), arrays, dict(groups=groups, keys=keys, eyes=eyes(v).tolist(), lip=gap))
+    pack(
+        "face" + str(level), arrays, dict(groups=groups, keys=keys, eyes=eyes(v).tolist(), lip=gap)
+    )
