@@ -3,6 +3,7 @@
 // slate and gold of the hand-built God Quad halls. Other modules can reuse the metals:
 //   import { roofMetals } from './roofs.js';  const { iron, bronze, galvanised, copper, patina, lead, gold } = await roofMetals(ctx);
 import * as THREE from 'three';
+import { onDeck } from '../signature/mainroof.js';
 import { GeoBuilder, W, mulberry } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { makeRoofMaterials, roofPatch, install } from './roofs/materials.js';
@@ -86,9 +87,9 @@ async function dressHalls(scene, data, mats, stats, { lite, quality }) {
   root.traverse((o) => { const m = o.material, k = m?.userData?.key?.match(/^\|gq(\w+)/)?.[1]; if (!k || !GQ[k] || done.has(m)) return; done.add(m); const [kind, more] = GQ[k]; roofPatch(m, kind, { hall: true, ...more }); m.needsUpdate = true; });
   stats.gq = done.size; if (lite || quality === 'low') return;
   const gb = new GeoBuilder(), box = (gb, x, y, hu, hv, z0, z1, col, turn = TURN) => { const c = Math.cos(turn), s = Math.sin(turn), Q = ([a, d], z) => W([x + a * c - d * s, y + a * s + d * c], z), P = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]]; P.forEach((q, i) => { const n = P[(i + 1) % 4], w = i % 2 ? hv * 2 : hu * 2; gb.quad(Q(q, z0), Q(n, z0), Q(n, z1), Q(q, z1), [0, z0], [w, z0], [w, z1], [0, z1], col); }); gb.quad(...P.map((q) => Q(q, z1)), ...P, col); gb.quad(...P.map((q) => Q(q, z0)).reverse(), ...P, col); };
-  FIT.forEach(([k, x, y, h], i) => { const g = 0.55 + 0.3 * Math.abs(Math.sin(i * 7.3)); if (k === 0) { box(gb, x, y, 0.60, 0.46, h, h + 0.32, [0.28, 0.28, 0.29]); box(gb, x, y, 0.66, 0.52, h + 0.32, h + 0.40, [g, g, g]); } else pipe(gb, x, y, h, k === 1 ? [[0.36, 0], [0.36, 0.16], [0.26, 0.17], [0.26, 0.46], [0.41, 0.49], [0.40, 0.58], [0.18, 0.66], [0, 0.68]] : k === 2 ? [[0.17, 0.005], [0.09, 0.09], [0.06, 0.10], [0.06, 0.52], [0.042, 0.52], [0.042, 0.46]] : [[0.30, 0.004], [0.17, 0.006], [0.15, 0.09], [0.08, 0.14], [0, 0.15]], k === 3 ? [0.09, 0.09, 0.09] : [g, g, g]); });
+  FIT.forEach(([k, x, y, h0], i) => { const h = onDeck(x, y, h0); if (h === null) return; const g = 0.55 + 0.3 * Math.abs(Math.sin(i * 7.3)); if (k === 0) { box(gb, x, y, 0.60, 0.46, h, h + 0.32, [0.28, 0.28, 0.29]); box(gb, x, y, 0.66, 0.52, h + 0.32, h + 0.40, [g, g, g]); } else pipe(gb, x, y, h, k === 1 ? [[0.36, 0], [0.36, 0.16], [0.26, 0.17], [0.26, 0.46], [0.41, 0.49], [0.40, 0.58], [0.18, 0.66], [0, 0.68]] : k === 2 ? [[0.17, 0.005], [0.09, 0.09], [0.06, 0.10], [0.06, 0.52], [0.042, 0.52], [0.042, 0.46]] : [[0.30, 0.004], [0.17, 0.006], [0.15, 0.09], [0.08, 0.14], [0, 0.15]], k === 3 ? [0.09, 0.09, 0.09] : [g, g, g]); });
   const co = new GeoBuilder(), hue = [0.97, 0.93, 0.85].map((v) => Math.sqrt(v / 4)); // corbelled courses under the caps, dressed lead round the feet
-  for (const [x, y] of STACK) { box(co, x, y, 1.245, 0.745, 29.34, 29.50, hue); box(co, x, y, 1.245, 0.745, 29.56, 29.71, hue); box(co, x, y, 1.29, 0.79, 29.71, 29.865, hue); box(gb, x, y, 1.225, 0.725, 25.55, 25.92, [0.36, 0.37, 0.39]); }
+  for (const [x, y] of STACK) { box(co, x, y, 1.245, 0.745, 29.34, 29.50, hue); box(co, x, y, 1.245, 0.745, 29.56, 29.71, hue); box(co, x, y, 1.29, 0.79, 29.71, 29.865, hue); box(gb, x, y, 1.225, 0.725, 24.8, 25.3, [0.36, 0.37, 0.39]); }
   const f = mesh(scene, pack(gb), mats.unit, true), c = co.build(), n = co.count, uv = c.attributes.uv; for (let i = 0; i < n; i++) uv.setXY(i, uv.getX(i) / 2.1333, uv.getY(i) / 2.032);
   c.setAttribute('aRough', new THREE.Float32BufferAttribute(new Float32Array(n).fill(0.88), 1)); c.setAttribute('aMetal', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
   f.name = 'hall-roof-fittings'; mesh(scene, c, await root.userData.matOf('brick'), true); stats.hallBits = FIT.length;
