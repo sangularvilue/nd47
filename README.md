@@ -37,8 +37,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   - shoes: tennis shoes, running shoes and sneakers by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/); oxfords by Mindfront, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); CC0: ankle boots by MargaretToigo, laced boots by culturalibre
   - hair, CC0: short01, short02, short04, afro01, bob01, ponytail01 by the MakeHuman team; blunt bob by MargaretToigo; long01 by 04saken; bun by RehmanPolanski; french braid and double braid by Elvaerwyn
   - hair, CC BY (https://creativecommons.org/licenses/by/4.0/): curly01 by 04saken (adapted by punkduck); braided rows, short side and inverted curly bob by Elvaerwyn
-- Cars and game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
-  "Generic passenger car pack" by comrade1280 (https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5; minivan, hatchback, compact and coupe; SUV, pickup and sedan are our own shapes), "BBQ Grills" by Caboose3d
+- Game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
+  "BBQ Grills" by Caboose3d
   (https://sketchfab.com/3d-models/99f8e23e8d38459eb75a82d5092251af), "Folding Table" by AK STUDIO / inven2000
   (https://sketchfab.com/3d-models/dba1b4270fee431290c464742f5fd4f5), "Trash Can" by Lyskilde / longtail
   (https://sketchfab.com/3d-models/f61aeec14ff441abb0f6add5485a2e90), "Yellow bicycle" by Tatyana Volk.
@@ -163,7 +163,7 @@ About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3
 - `src/crowd/masses.js` holds the people, 40 bytes each, and hands those nearby to `src/crowd.js`, where they step round you and each other.
 - `src/crowd/acts.js` says which clips stand for what people do, `party.js` who walks with whom, `flow.js` leads most of them from the car parks and
   halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
-- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. SUV, pickup and sedan are our own: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
+- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. All seven car types (SUV, sedan, pickup, minivan, hatchback, small town car, an older square four-by-four) are our own, of no make: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
 - `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
 
 ## Doors, people and physics
