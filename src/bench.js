@@ -30,7 +30,8 @@ export async function runBench({ nd, perf, loop, clock, quality }) {
   governor.enabled = false; governor.level = 0; clock.getDelta = () => 1 / 60; renderer.info.autoReset = false;
   const ratio = Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? 1.25 : 1), size = (r) => { renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight); }, small = ratio > 1.01 ? 1 : ratio * 2 / 3;
   nd.setMode('drone'); document.getElementById('hud').style.display = 'none'; size(ratio); let turn = 0, yaw = 0, dry = false;
-  const go = (v) => { camera.fov = 50; camera.updateProjectionMatrix(); nd.setView(v.slice(0, 3), v.slice(3, 6)); yaw = droneRot.yaw; };
+  const go = (v) => { camera.fov = 50; camera.updateProjectionMatrix(); nd.setView(v.slice(0, 3), v.slice(3, 6)); yaw = droneRot.yaw;
+    const d = Math.hypot(v[3] - v[0], v[5] - v[2]) || 1; nd.player.x = v[0] - (v[3] - v[0]) / d; nd.player.y = v[2] - (v[5] - v[2]) / d; }; // the player stands just behind the lens: out of the picture, and people walk round it
   const hide = (test) => { const l = []; scene.traverse((o) => { if (o.layers.mask && (o.isMesh || o.isPoints || o.isLine) && test(o)) { l.push([o, o.layers.mask]); o.layers.mask = 0; } }); return () => { for (const [o, m] of l) o.layers.mask = m; }; };
   // passes off, and the last one left writes to the screen
   const without = (off) => { const P = post.composer.passes, was = P.map((p) => [p, p.enabled, p.renderToScreen]); P.forEach((p, i) => { if (off(p, i, P)) p.enabled = false; }); const on = P.filter((p) => p.enabled); for (const p of P) p.renderToScreen = p === on.at(-1); return () => { for (const [p, e, s] of was) { p.enabled = e; p.renderToScreen = s; } }; };
@@ -62,7 +63,7 @@ export async function runBench({ nd, perf, loop, clock, quality }) {
     for (;;) {
       const h = hides, F = [], J = [], G = [], W = []; let t0 = performance.now(), n = 0, was = t0, built = renderer.info.programs.length, quiet = t0;
       // until the time is up and nothing has been compiled or held a frame up for a while; never for long
-      for (;;) { const now = performance.now(), d = now - was; was = now; if (n > 1) { W.push(d); const p = renderer.info.programs.length; if (p !== built || (W.length > 4 && d > 3 * at(W, 0.5))) { built = p; quiet = now; } } if (lost || stopped || late() || (now - t0 >= warm && (n >= 3 || now - t0 > 4000) && (now - quiet >= Math.min(warm, 300) || now - t0 > warm + 5000))) break; await frame(); shoot(k); timer(null, k); n++; }
+      for (;;) { const now = performance.now(), d = now - was; was = now; if (n > 1) { W.push(d); const p = renderer.info.programs.length; if (p !== built || (W.length > 4 && d > 3 * at(W, 0.5))) { built = p; quiet = now; } } if (lost || stopped || late() || (now - t0 >= warm && (n >= 3 || now - t0 > 4000) && (now - quiet >= Math.min(warm, 300) || now - t0 > warm + (warm > WARM ? 5000 : 2000)))) break; await frame(); shoot(k); timer(null, k); n++; }
       renderer.info.reset(); let last = 0; t0 = 0; n = 0;
       while (!lost && !stopped && h === hides) { await frame(); const now = performance.now(); if (last) F.push((now - last) / k); else t0 = now; last = now; if (F.length && ((now - t0 >= time && F.length >= 4) || now - t0 > 6000 || late())) break; J.push(shoot(k)); n++; timer(G, k); }
       if (lost || stopped) return null; if (h !== hides) { while (document.hidden) await new Promise((r) => setTimeout(r, 300)); until += performance.now() - begun; begun = performance.now(); continue; } // the window was put away: once more
@@ -84,7 +85,7 @@ export async function runBench({ nd, perf, loop, clock, quality }) {
   // ---- the run
   try {
     step('waiting for the last textures'); await Promise.race([perf.refined, new Promise((r) => setTimeout(r, 45000))]);
-    step('the refresh rate of the display'); const begin = performance.now(); until = begin + BUDGET; const F = []; let a = 0; for (let i = 0; i < 50; i++) { await frame(); const b = performance.now(); if (i > 5) F.push(b - a); a = b; } const refresh = at(F, 0.5);
+    step('the refresh rate of the display'); let begin = performance.now(); until = begin + BUDGET; const F = []; let a = 0; for (let i = 0; i < 50; i++) { await frame(); const b = performance.now(); if (i > 5) F.push(b - a); a = b; } const refresh = at(F, 0.5);
     Object.assign(R.info, { 'graphics card': dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'not told', browser: navigator.userAgent, quality, window: `${innerWidth} x ${innerHeight}`, 'screen pixels per point': devicePixelRatio, 'pixels drawn': `${gl.drawingBufferWidth} x ${gl.drawingBufferHeight}`, 'display refresh': `${ms(refresh)} ms (${Math.round(1000 / refresh)} Hz)`, 'graphics timer': T ? 'yes' : 'not in this browser, frame times only', 'processor threads': navigator.hardwareConcurrency }); keep();
     const jobs = Object.entries(PLAN).flatMap(([v, l]) => l.split(' ').map((c) => [v, c])); jobs.push(['hero', 'full']); const cut = []; let k = 1, view = null, cost = 0;
     // does this step still fit, with the more important ones that are to come, the last look at the first picture and the price of a draw?
@@ -92,14 +93,15 @@ export async function runBench({ nd, perf, loop, clock, quality }) {
       return need.length * cost + moves * (cost * 1.5 + 1200) + (jobs[j][1] === 'full' ? 2 * cost : 0) <= room; }; // a place with nothing but its full picture tells nothing
     for (let j = 0; j < jobs.length && !stopped && !lost; j++) {
       const [v, c] = jobs[j], end = j === jobs.length - 1, [label, take] = CASES[c]; if (!fits(j) || late()) { cut.push(`${v}: ${label}`); continue; } const say = (s) => step(`${v}: ${s}`, `Speed test ${j + 1} of ${jobs.length}\n${v}: ${s}\nPlease leave this window in front and the mouse alone. Esc stops.`);
-      if (v !== view) { view = v; say('getting ready'); go(VIEWS[v]); if (await sample(1, 300, 1200) == null) break; // drawing the place builds and sends what it needs, and nothing else
+      if (v !== view) { view = v; say('getting ready'); go(VIEWS[v]); if (await sample(1, 300, R.rows.length ? 1200 : 4000) == null) break; // drawing the place builds and sends what it needs, and nothing else
         const first = R.rows.find((r) => r.view === v); if (first) k = first.k; else for (k = 1; k < 16;) { const s = await sample(k, 300, 100); if (!s || s.avg * k > refresh * 2.2) break; k = Math.min(16, Math.max(k + 1, Math.ceil(k * 2.5 * refresh / (s.avg * k)))); } } // quicker than the display can show: several frames at once
-      say(label); const undo = take(); if (!undo) continue; const left = until - performance.now() - 3500, s = await sample(k, THREE.MathUtils.clamp(left / (jobs.length - j) - WARM - 100, 500, 2000)); if (s) cost = Math.max(WARM, 3 * s.avg * k) + Math.max(600, 5 * s.avg * k); if (s && window.__benchSee) { const t = performance.now(); await window.__benchSee(v, c, () => shoot(1)); until += performance.now() - t; } undo(); if (!s) break; // the hook is for tools/bench.cjs
+      say(label); const undo = take(); if (!undo) continue; const moves = new Set(jobs.slice(j + 1, -1).map((o) => o[0]).filter((o) => o !== v)).size + 1, left = until - performance.now() - 3500 - moves * 2700, s = await sample(k, THREE.MathUtils.clamp(left / (jobs.length - j) - WARM - 100, 500, 2000)); if (s) cost = Math.max(WARM, 3 * s.avg * k) + Math.max(600, 5 * s.avg * k); if (s && window.__benchSee) { const t = performance.now(); await window.__benchSee(v, c, () => shoot(1)); until += performance.now() - t; begin += performance.now() - t; } undo(); if (!s) break; // the hook is for tools/bench.cjs
       R.rows.push({ view: v, name: end ? 'Everything, once more at the end' : label, c, end, capped: s.avg * k < refresh * 1.25, ...s }); keep();
     }
     if (!stopped && !lost && !late()) { step('the price of a draw call'); await drawTest(); }
     R.seconds = Math.round((performance.now() - begin) / 1000); if (cut.length) R.notes.push(`This computer needs long for a frame, so that some steps were left out to stay under a minute and a half: ${cut.join('; ')}.`);
     const a1 = R.rows.find((r) => r.view === 'hero' && r.c === 'full' && !r.end), b1 = R.rows.find((r) => r.end); if (a1 && b1) R.notes.push(`From start to end the same picture went from ${ms(a1.avg)} to ${ms(b1.avg)} ms (${b1.avg >= a1.avg ? '+' : ''}${ms((b1.avg / a1.avg - 1) * 100, 0)} %): heat or other programs.`);
+    R.notes.push('The crowd walks on during the test, so that draws and times differ by a few per cent from step to step in any case.');
     if (R.rows.some((r) => r.capped)) R.notes.push('Rows with "<" ran as fast as the display allows; the true time is shorter.'); if (R.rows.some((r) => r.k > 1)) R.notes.push('Where "per refresh" is above 1, several whole frames were drawn for each refresh of the display so that differences show; all times are for one frame.');
     if (!lost) finish(stopped ? 'stopped by hand' : 'complete');
   } catch (e) { if (!lost && !over) { R.notes.push('Error: ' + e.message); finish('error'); } console.error(e); }
