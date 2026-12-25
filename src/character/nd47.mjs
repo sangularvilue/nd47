@@ -169,7 +169,7 @@ export async function character(recipe, level = 'studio', performance = null) {
   root.traverse((o) => {
     if (o.isMesh) {
       o.frustumCulled = false;
-      o.castShadow = true;
+      o.castShadow = o.name !== 'reflection';
       o.receiveShadow = true;
     }
   });

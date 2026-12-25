@@ -4,7 +4,7 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- Serve the repo and open /docs/character/review.html for the [synchronized comparison](evidence/comparison.mp4). The first pass is on the left. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
+- Serve the repo and open /docs/character/review.html for the [latest close-up](evidence/delivery.mp4), cue buttons and the [earlier synchronized comparison](evidence/comparison.mp4). See sections 10 and 11 for the current export and review checks. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
 - Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/fit.json).
@@ -217,3 +217,43 @@ python tools/character/measure.py "$w/final" --visibility
 ```
 
 For Reed, [the uncorrected rim](evidence/aperture-before.json) exposed up to 21.44 mm² of the right globe. [The fitted rim](evidence/aperture-after.json) showed no visible globe pixels at six bilateral closure samples. The check uses a frontal orthographic depth buffer in the head frame, with a 0.2 mm grid and opaque skin. Eyelashes, waterlines, refraction, camera angle and transition timing are outside that test. An open reference at frame zero exposes more than 160 mm² per eye. The centre lip gap at the ten B, P and M midpoints is −0.01 to 0.00 mm. The flanking landmark pairs still report up to 0.45 mm of vertical separation. These are diagnostic samples. They cannot establish a convincing seal or performance.
+
+## 11 · Workshop and studio review
+
+The actor, recipe, cues, caches and lighting code for this pass are from [4621a6b](https://github.com/sangularvilue/nd47/commit/4621a6b4d95babb77c2ba26db7e5870db82eb9e8). The filmed actor is Reed wearing the regular varsity layers and the side part. Review [the new motion test](evidence/delivery.mp4), [window-lit portrait](evidence/location.png) and [neutral control](evidence/control.png). The reading is licensed. There is no synchronized reference of the performer’s face.
+
+### Reproduction
+
+Start after exporting the 24 fps take in section 10. Render index 50 through 235 inclusive, using fresh output directories. The delivered test used sparse retakes for the changed facial samples. The two cache exports matched byte for byte on the scene metadata, matrices, garment positions and textures. Only the facial samples changed. For a retake, set CHARACTER_FRAMES to a comma-separated list of original frame numbers and keep the same range. A new full render does not require this variable. The following is the equivalent full sequence with the final cache. Omit location for studio lighting.
+
+```sh
+export CHARACTER_HDR="$w/room.hdr"
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/final" "$w/location" 384 5 50 236 1 location passes
+python tools/character/resolve.py "$w/location" "$w/movie" .045
+ffmpeg -loglevel error -framerate 24 -start_number 50 -i "$w/movie/%04d.png" \
+  -ss 2.083333333 -i assets/character/cart.ogg -t 7.75 -c:v libx264 -crf 15 \
+  -pix_fmt yuv420p -c:a aac -movflags +faststart "$w/delivery.mp4"
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/final" "$w/hero" 800 48 91 92 1 location passes
+python tools/character/resolve.py "$w/hero" "$w/hero-graded" .09
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/final" "$w/neutral-final" 640 32 91 92 1 passes
+python tools/character/resolve.py "$w/neutral-final" "$w/studio-graded" .09
+```
+
+The location camera is 95 mm at f/6.3, offset (0.335, 0.045, 0.841) m in Y-up coordinates. The eye target is independent of the lens. The studio uses the earlier 82 mm lens and four lights. Frame 91 samples the same point in the recording as the older stills. The head pose and sampling settings changed, so these frames cannot isolate a single shader change. Multilayer EXR retains depth, normals and albedo. resolve.py applies Blender’s AgX Medium High Contrast view, then runs the external OIDN filter with albedo and normal guidance. It keeps 4.5% of the original samples in motion and 9% in the stills. Filtering is per frame. This is a CPU motion review at low samples, with no temporal denoising or motion blur.
+
+## 12 · Collar seam and browser review
+
+Frame 91 in studio light showed two small dark gaps where the collar meets the shoulders. The asset has 8,574 cached positions but only 7,396 distinct positions at export. UV splits made the smoothing operation shrink each side independently. The Cycles adapter now welds positions within one micrometre before subdivision without modifying the browser cache or texture corners. Compare [before](evidence/control.png) with [after](evidence/collar.png) at 640 px and 32 samples. Use the neutral-final command above at 4621a6b for the first, and the same command with the current script and a new output directory for the second. **The movie and workshop still predate this seam change.** Inspect the collar on animated layers and alternate builds before using it in a production shot. A rigid high collar still stands away from the neck.
+
+WebGL now reserves a 1024 px directional shadow map for close studio and film previews. This reduces light leaking inside the nostrils and mouth. The crowd and body views stay on the prior lighting path. The [browser lighting grid](evidence/portrait-light.jpg) uses the same three presets, two lights and camera placement at 3.79 s, 480 px captures, exposure 1 and vertical field of view 28°. Shadows in direct sun remain strong. The portraits show that the eyes, card edges and skin highlights still need work.
+
+The [three-actor check](evidence/contact.json) samples the film meshes through the browser adapter. The first test rounded the beginning of the lead lid’s hold to the nearest frame. It sampled frame 360 with the right eye still descending. Use the middle of the common 9–26 ms hold and the nearest 24 Hz frame for both eyes. Keep the independent per-frame minimum search in measure.py to detect missing closures. At the six shared holds per actor the signed two-pair averages ranged from −0.64 to +0.16 mm across the three actors. The ten bilabial centre samples per actor stayed within 0.031 mm. These landmark checks are distinct from the opaque projection test, which only covers Reed.
+
+```sh
+node tools/character/package.cjs "$w/studio" --review
+export STUDIO_URL=http://127.0.0.1:4141/
+node tools/character/browser-test.cjs "$w/check"
+node tools/character/review.cjs "$w/portrait" skin
+montage "$w/portrait"/{soft0,soft1,soft2,sun0,sun1,sun2}.png -tile 3x2 -geometry 360x360+1+1 -background '#17191e' -quality 95 "$w/portrait-light.jpg"
+node tools/character/review-test.cjs
+```

@@ -287,6 +287,11 @@ update_fibers = bind_face_hair(
     objects[head_id], take["meshes"][head_id], take["recipe"], curves.materials
 )
 if outfit is not None:
+    # Each side of a UV boundary has its own vertex. Subdividing the two
+    # sides independently pulled the jacket away from the collar. Keep
+    # the cache intact and weld only coincident vertices before smoothing.
+    weld = objects[outfit_id].modifiers.new("Join garment UV seams", "WELD")
+    weld.merge_threshold = 0.000001
     refine = objects[outfit_id].modifiers.new("Soften folded edges", "SUBSURF")
     refine.render_levels = 1
 

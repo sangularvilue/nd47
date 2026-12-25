@@ -271,7 +271,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       const disc = new T.Mesh(cap, new T.MeshStandardMaterial({ map, roughness: 0.18 }));
       disc.name = 'iris';
       const glint = new T.Mesh(
-        new T.SphereGeometry(0.00044, 10, 8),
+        new T.SphereGeometry(0.00065, 10, 8),
         new T.MeshBasicMaterial({ color: 0xfff7e6 }),
       );
       glint.position.set(-0.002, 0.0022, 0.01507);

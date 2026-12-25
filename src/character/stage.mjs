@@ -12,7 +12,16 @@ export function createStage(container) {
   container.append(canvas);
   scene.background = new T.Color('#696f77');
   const key = new T.DirectionalLight(0xfffaf3, 2.08);
+  // Reserve close-contact shadows for the portrait camera. The small
+  // orthographic frustum resolves occlusion inside the eye and mouth.
   key.position.set(-3, 5, 4);
+  scene.add(key.target);
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.00018;
+  key.shadow.normalBias = 0.00045;
+  const shadowCamera = key.shadow.camera;
+  Object.assign(shadowCamera, { left: -0.226, right: 0.226, top: 0.226, bottom: -0.226 });
   const sky = new T.HemisphereLight(0xfffaff, 0xbac2d2, 1.58);
   const rim = new T.DirectionalLight(0xdce8ff, 1.13);
   rim.position.set(1, 2, -3);
@@ -125,6 +134,10 @@ export function createStage(container) {
     state.time = seconds;
     key.intensity = sun ? 3.65 : 2.08;
     sky.intensity = sun ? 1.21 : 1.58;
+    const portrait = close && (state.level === 'film' || state.level === 'studio');
+    key.castShadow = renderer.shadowMap.enabled = portrait;
+    key.shadow.intensity = sun ? 0.81 : 0.46;
+    key.target.position.set(0, 0, 0);
     key.position.set(sun ? -5 : -3, sun ? 7 : 5, 4);
     ground.visible = !close;
     card.visible = sun && !isCrowd;
@@ -134,6 +147,14 @@ export function createStage(container) {
     } else {
       const aim = close ? target.clone() : new T.Vector3(0, 0.94, 0);
       if (close && mode === 'Sit') aim.y -= (0.39 * actor.recipe.height) / 177;
+      if (portrait) {
+        const range = key.position.length();
+        key.target.position.copy(aim);
+        key.position.add(aim);
+        shadowCamera.near = range - 0.45;
+        shadowCamera.far = range + 0.45;
+        shadowCamera.updateProjectionMatrix();
+      }
       const d = (close ? 0.865 : 5.45) * zoom * Math.max(1, 0.78 / camera.aspect);
       camera.position.copy(aim).add(offset.set(Math.sin(yaw) * d, 0, Math.cos(yaw) * d));
       camera.lookAt(aim);

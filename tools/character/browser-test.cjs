@@ -6,6 +6,64 @@ fs.mkdirSync(out, { recursive: true });
 run(
   async (p) => {
     await p.screenshot({ path: out + '/editor.png' });
+    const results = await p.evaluate(async () => {
+      const { character, pack } = await import('./src/character/nd47.mjs');
+      const { cast } = await import('./src/character/recipe.mjs');
+      const { src } = await pack('face0');
+      const rows = [];
+      for (const recipe of cast) {
+        const actor = await character(recipe, 'film');
+        try {
+          const { geometry, material } = actor.actor.mesh;
+          const y = (k) => 1000 * geometry.attributes.position.getY(src.indexOf(k));
+          const gap = () => [
+            (y(3751) - y(3732) + y(3756) - y(3725)) / 2,
+            (y(1542) - y(1511) + y(1537) - y(1518)) / 2,
+          ];
+          const open = gap();
+          const closures = actor.clip.delivery.blinks.map((time) => {
+            // Sample the centre of the shared 9–26 ms bilateral hold.
+            actor.seek(Math.round((time + 0.0175) * 24) / 24, 'Talk', true);
+            return gap();
+          });
+          const lip = [];
+          for (const [a, b, phone] of actor.clip.phones) {
+            if (!/^[BMP]$/.test(phone)) continue;
+            actor.seek(Math.round((a + b) * 12) / 24, 'Talk', true);
+            lip.push(y(5533) - y(5517));
+          }
+          rows.push({
+            name: recipe.name,
+            open,
+            closures,
+            lip,
+            tearLine: geometry.groups[5].count,
+            maps: ['map', 'roughnessMap', 'normalMap'].every((k) => material[0][k]?.image.width > 0),
+          });
+        } finally {
+          actor.dispose();
+        }
+      }
+      return rows;
+    });
+    fs.writeFileSync(out + '/contact.json', JSON.stringify(results, null, 2) + '\n');
+    for (const row of results) {
+      assert.ok(row.maps && row.tearLine > 0, row.name);
+      assert.ok(
+        row.open.every((g) => g > 4),
+        row.name,
+      );
+      assert.equal(row.closures.length, 6);
+      assert.ok(
+        row.closures.flat().every((g) => Math.abs(g) < 1.2),
+        row.name + ' lid ' + row.closures,
+      );
+      assert.equal(row.lip.length, 10);
+      assert.ok(
+        row.lip.every((g) => Math.abs(g) < 0.5),
+        row.name + ' lip ' + row.lip,
+      );
+    }
     await p.click('#copy');
     assert.equal(await p.inputValue('#name'), 'Reed copy');
     await p.click('#undo');
