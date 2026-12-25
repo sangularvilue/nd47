@@ -16,6 +16,7 @@ LYONS, MORRISSEY, BADIN = 152173982, 152173977, 152174002
 LYONS_ARCH = LYONS + 2 ** 32                    # the oblique block of Lyons is a record of its own, since a record has one direction; same low bits, so the same brick
 
 NAMES = {'Morissey Hall': 'Morrissey Hall'}     # misspelt in OpenStreetMap; morrissey.nd.edu
+NAMED = {1458122198: 'Shields Family Hall', 16066088: 'Harris Family Track and Field'}  # nameless in OpenStreetMap; facilities.nd.edu, tour.nd.edu. Height and storeys of Shields: nothing published, left as they were
 
 HALLS = (198929106, 177182281)                  # sports halls: bumps on their roofs are ventilators, not dormers
 
@@ -54,6 +55,19 @@ SHAPE = {
     76245835: ('lidar', None, [(-226.9, -210.0, -410.4, -352.5, 11.6, 0, 0, 0, 0, '5b626d'), (-175.1, -157.1, -410.4, -352.0, 11.6, 0, 0, 0, 0, '5c636e'), (-206.0, -182.0, -370.0, -357.0, 10.0, 1, 6.2, 0, 0, '6e7276'), (-204.0, -182.0, -357.0, -352.9, 3.0, 0, 0, 0, 0, '424d5b'),
                           (-210.0, -175.1, -383.0, -366.0, 8.5, 0, 0, 0, 0, '73777d'), (-210.0, -206.0, -366.0, -354.9, 9.6, 0, 0, 0, 0, '5d646a'), (-182.0, -175.1, -366.0, -354.7, 9.6, 0, 0, 0, 0, '5d626e'), (-210.0, -175.1, -403.0, -383.0, 8.2, 0, 0, 0, 0, 'bcbbb5'), (-206.0, -175.1, -415.8, -403.0, 5.3, 0, 0, 0, 0, 'b2b1ad'), (-210.0, -206.0, -412.0, -403.0, 9.0, 0, 0, 0, 0, 'b8b5af'),
                           (-226.8, -206.0, -420.9, -410.4, 9.2, 0, 0, 0, 0, '646971'), (-181.0, -156.6, -421.6, -410.4, 9.2, 0, 0, 0, 0, '626871'), (-206.0, -181.0, -425.3, -415.8, 14.2, 0, 0, 0, 0, '6d727a')]),
+    # Hammes Mowbray Hall: one long gable, a cross gable, an oriel gable in the south, one-storey range along the north
+    16356042: ('lidar', None, [(337.4, 388.4, 284.5, 303.4, 14.0, 1, 9.2, 0, 0, '70757b'), (355.4, 367.8, 281.6, 304.8, 15.3, 1, 6.9, 0, 1, '6c717a'), (343.9, 349.4, 283.3, 290.0, 15.3, 1, 2.8, 0, 1, '6c717a'), (334.7, 337.4, 292.2, 303.4, 16.0, 0, 0, 0, 0, '666c75'), (388.4, 390.0, 298.0, 303.4, 15.5, 0, 0, 0, 0, '676d76'),
+                              (358.7, 364.9, 279.4, 281.6, 5.0, 0, 0, 0, 0, '818488'), (337.4, 387.8, 303.4, 311.1, 4.45, 0, 0, 0, 0, '636a73'), (355.8, 366.9, 311.1, 313.9, 5.0, 0, 0, 0, 0, '686e78'), (383.6, 387.9, 311.1, 315.0, 2.8, 0, 0, 0, 0, '727378')]),
+    # Log Chapel, 1906: a gable; the south side is under trees and taken like the north. Its log walls are in src/signature.js
+    594304557: ('lidar', None, [(-326.1, -315.0, 5.7, 12.5, 4.5, 1, 2.3, 0, 0, '4d565b')]),
+    # Track stand: rear block 11.3 m to its top, team building 5.9 m (lidar 2017, while it was being built). The raked seats are in src/signature.js
+    16066088: ('box', None, [(781.4, 785.2, -957.0, -894.4, 10.35, 0, 0, 0, 0, 'e1ded3'), (781.4, 795.6, -1001.9, -957.0, 5.9, 0, 0, 0, 0, 'e3ded2'), (795.6, 819.2, -1001.9, -989.5, 5.9, 0, 0, 0, 0, 'e3ded2')]),
+    # Baumer Hall, built 2019. Plan of the roofs NAIP 2022; flat-topped bays 15.5 and low east end 9 from their shadows (+-15 %); 13.5 m eaves and 45 degree roofs assumed
+    726163744: ('manual', None, [(-225.2, -211.3, -653.7, -601.8, 13.5, 1, 6.95, 0, 1, '72777b'), (-240.5, -214.0, -650.9, -638.4, 13.5, 1, 6.25, 0, 0, '73777a'), (-225.2, -218.3, -617.5, -605.5, 13.5, 1, 6.0, 0, 0, '72777b'), (-218.3, -179.7, -632.5, -619.0, 13.5, 1, 6.75, 0, 0, '73787d'),
+                               (-210.6, -196.6, -622.6, -618.9, 15.5, 0, 0, 0, 0, 'c9c4b8'), (-210.6, -196.6, -632.6, -628.4, 15.5, 0, 0, 0, 0, 'c9c4b8'), (-195.3, -182.0, -665.9, -615.1, 13.5, 1, 6.65, 0, 1, '72787d'), (-195.3, -171.9, -660.5, -648.7, 13.5, 1, 5.9, 0, 0, '767981'), (-171.9, -164.7, -660.5, -648.7, 9.0, 0, 0, 0, 0, 'b9b3a6')]),
+    # Johnson Family Hall, built 2020. As Baumer; heights of the low flat parts from how far the aerial shows them leaning (+-20 %), of the arcade in the court assumed
+    986070416: ('manual', None, [(560.5, 571.9, 204.2, 225.7, 13.5, 1, 5.7, 0, 1, '797d82'), (566.2, 615.8, 212.0, 223.6, 13.5, 1, 5.8, 0, 0, '787c7f'), (602.2, 614.4, 172.4, 226.0, 13.5, 1, 6.1, 0, 1, '777a80'), (600.5, 623.4, 166.3, 178.5, 13.5, 1, 6.1, 0, 0, '7a7f84'),
+                               (557.6, 571.9, 198.2, 204.2, 9.0, 0, 0, 0, 0, 'c9c4b8'), (561.0, 568.5, 196.6, 198.2, 9.0, 0, 0, 0, 0, 'c9c4b8'), (557.6, 560.5, 204.2, 212.0, 9.0, 0, 0, 0, 0, 'c9c4b8'), (558.6, 560.5, 214.5, 223.6, 10.0, 0, 0, 0, 0, 'c9c4b8'), (571.9, 602.2, 209.9, 212.0, 4.0, 0, 0, 0, 0, 'c9c4b8')]),
     # Lyons Hall. Outline OSM, roofs 3DEP lidar 2017
     LYONS: ('lidar', None, [(-355.4, -342.1, -269.0, -229.9, 12.5, 2, 10.0, 17.2, 1, 'b4afa6'), (-362.5, -334.8, -272.1, -260.1, 12.5, 2, 9.1, 17.2, 0, '838485'), (-366.6, -351.1, -232.6, -224.6, 12.5, 1, 4.7, 0, 0, '70777c'), (-370.6, -366.6, -232.6, -224.6, 3.6, 1, 4.0, 0, 0, '58636c'),
                             (-341.5, -334.9, -219.4, -213.8, 10.0, 1, 4.1, 0, 1, '6e7278'), (-334.9, -332.1, -219.4, -213.8, 10.0, 0, 0, 0, 0, '6e7278'), (-337.9, -332.1, -225.8, -219.0, 10.0, 1, 4.2, 0, 0, '636773')]),
@@ -76,12 +90,24 @@ MISSING = [
     (473425025, '', 'yes', 224.13, 6.6, [(835.4, -86.8), (835.3, -95.9), (824.2, -95.8), (824.3, -86.7), (827.3, -86.7), (827.4, -84.0), (831.8, -84.0), (831.7, -86.8)]),
 ]
 
+# dormers seen in NAIP 2022 where there is no lidar: building, centre of the wing they stand on (own frame), places along it, how far in front of the ridge, width (assumed), top (assumed)
+DORMERS = [(986070416, (608.3, 199.2), [205.7, 201.6, 190.2, 186.1, 182.4], 4.4, 2.0, 18.0)]
+
+# Crowley Hall of Music, rear wing and link (drawn in src/extras/doors/masses.js): outline OSM; one flat roof 8.0 m over both, no steps, rim 5 cm higher (lidar 2017).
+# assumed: the hall's own brick, plinth and a plain coping; no windows drawn, as no source shows the back
+
 # doorways: building, x, y, 2 main | 1 | 0 assumed from a walk that ends there. Coordinates in the building's frame where the last value is True
 DOORS = [
     # entrance nodes surveyed in OpenStreetMap that the automatic pass missed (left out: Galvin main and McCourtney East north, no fitted wall stands there)
     (16058808, 810.73, -470.04, 1), (16058808, 802.25, -493.85, 1), (16058808, 802.25, -451.47, 1),
     (43656200, 223.26, -503.74, 1), (43656200, 224.41, -529.35, 1), (43656200, 224.10, -455.69, 1),
     (1210825305, 703.23, 61.43, 1), (1210825305, 681.93, -20.73, 1), (198929106, 849.57, -272.17, 1),
+    # not surveyed; a paved walk (OpenStreetMap, NAIP 2022) ends where the lidar of 2017 has a roof low over the ground. The kind of door is assumed: the plain one, not a main portal
+    (594247410, 523.3, 33.4, 0),     # Flaherty: walk from the east ends at a porch 6 x 2.5 m, 4.3 m high, its ends 5.0
+    (3184210, -22.9, 148.2, 0),      # Lewis: walks and a paved patch end at a flat roof 10 x 4.5 m, 3.6 m high, not in the outline and not drawn
+    (76245786, -264.6, -560.0, 0),   # McGlinn: paving from the end of the walk into the corner, flat canopy 2.8 m
+    (76245842, -217.1, -551.5, 0),   # O'Neill: the same
+    (76245802, -145.0, -553.9, 0),   # Keough: the same design, paving faint in the picture
     # South Quad halls
     (MORRISSEY, -290.5, -222.7, 2, True),                                       # lidar bay in front of the tower; "off-center front door" magazine.nd.edu
     (LYONS, -342.1, -239.5, 0, True), (LYONS, -348.5, -272.1, 0, True),         # paved walks that end at the wall in NAIP 2022
@@ -190,10 +216,13 @@ def apply(d, pts=None):
     """pts: {index in d['buildings']: lidar returns (x, y, height above g)}, for the dormers of reshaped lidar buildings; without it theirs stay as they are."""
     from roof_features import features
     by = {b['id']: b for b in d['buildings']}; order = [b['id'] for b in d['buildings'] if b['id'] != LYONS_ARCH]; was = {i: by[i].get('rf') for i in SHAPE}
-    for b in d['buildings']: b['n'] = NAMES.get(b['n'], b['n'])
+    for b in d['buildings']: b['n'] = NAMED.get(b['id'], NAMES.get(b['n'], b['n']))
     for i, spec in SHAPE.items():
         shape(by[i], spec)
-        if spec[0] == 'lidar' and i not in HALLS: rf = features(by[i], pts[order.index(i)]) if pts else was[i]; rf and by[i].update(rf=rf)
+        if spec[0] == 'lidar' and i not in HALLS and i != 594304557: rf = features(by[i], pts[order.index(i)]) if pts else was[i]; rf and by[i].update(rf=rf)
+    for i, c, along, across, wide, top in DORMERS:
+        b = by[i]; at = [fit_roofs.rot([m[:2]], b['ax'])[0] for m in b['m']]; k = min(range(len(at)), key=lambda j: math.hypot(at[j][0] - c[0], at[j][1] - c[1]))
+        b['rf'] = [[1, k, round(float(v - at[k][1]), 2), across, wide, top] for v in along]
     for i, n in LEVELS.items(): by[i]['lv'] = n
     new = {r[0] for r in MISSING}; d['buildings'] = [b for b in d['buildings'] if b['id'] not in new]
     for i, n, bt, g, h, o in MISSING:
