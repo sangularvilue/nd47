@@ -73,7 +73,7 @@ export function groom(r, tier, shape, neutral, indices) {
     const fade = 1 - r.fade * 0.01 * smooth(0.76, 1.69, angle);
     const len = r.length * 0.01,
       sweep = t * Math.min(len, 0.11) * (0.41 + abs(flow) * 0.46) * fade;
-    const drape = long * (1 - smooth(0.52, 1, front) * 0.83);
+    const drape = long * smooth(0.58, 0.97, h) * (1 - smooth(0.46, 0.91, front));
     const volume =
       (1 - 0.39 * Math.exp(-(((side * wide - part * 0.56) / 0.058) ** 2)) * Math.max(0, front)) *
       fade *
@@ -91,7 +91,7 @@ export function groom(r, tier, shape, neutral, indices) {
     return [
       n.x * radius + wave,
       n.y * radius + 0.004 - drape * t * t * Math.max(0, len - 0.045) + wave * 0.5,
-      n.z * radius - 0.074 - 0.024 * long * t + wave * 0.65,
+      n.z * radius - 0.074 - 0.024 * drape * t + wave * 0.65,
     ];
   }
   const pos = [],
@@ -111,7 +111,7 @@ export function groom(r, tier, shape, neutral, indices) {
       const a = (tau * i) / nx,
         h = (j / ny) * 0.962;
       const k = pos.length / 3;
-      const t = tier.hairs ? (0.36 + 0.22 * long) * smooth(1.04, 0.86, h) + long * 0.51 * h : 0.81;
+      const t = tier.hairs ? (0.36 + 0.22 * long) * smooth(1.04, 0.86, h) + long * 0.74 * h : 0.81;
       put(
         guide(a, h, t, 0.04 * cos(a * 14)),
         base.clone().multiplyScalar(0.52 + 0.16 * cos(16 * a + 4 * h)),
@@ -135,7 +135,7 @@ export function groom(r, tier, shape, neutral, indices) {
         p = vec(...guide(a, h, t, j, seed)),
         k = pos.length / 3;
       strand.push(...p.toArray());
-      const width = w * (1 - 0.985 * t),
+      const width = w * (1 - 0.985 * t) * (1 - 0.82 * smooth(0.84, 1.03, h)),
         c = shade.clone().multiplyScalar(0.46 + 0.85 * t);
       for (const sign of [-1, 1])
         put(

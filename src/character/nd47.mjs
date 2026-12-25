@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { validate, tiers, readPack } from './recipe.mjs';
+import { validate, tiers, readPack, fields } from './recipe.mjs';
 import { sample, checkPerformance } from './performance.mjs';
 import { makeRig } from './rig.mjs';
 import { faceRig, geometry, skinMap } from './face.mjs';
@@ -68,6 +68,11 @@ function cloth(r, asset, detail) {
       color.fill(v, j * 3, j * 3 + 3);
     }
     if (['hands', 'trainers'].includes(key) || !detail) continue;
+    const textureKey = 'cloth.' + (key === 'varsity' ? r.print : 'Plain');
+    if (cache.has(textureKey)) {
+      mats[i].map = new T.CanvasTexture(cache.get(textureKey));
+      continue;
+    }
     const ctx = document.createElement('canvas').getContext('2d');
     const width = (ctx.canvas.width = detail.width / 2);
     ctx.canvas.height = width;
@@ -85,6 +90,7 @@ function cloth(r, asset, detail) {
       px[k + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
+    cache.set(textureKey, ctx.canvas);
     mats[i].map = new T.CanvasTexture(ctx.canvas);
   }
   g.setAttribute('color', new T.BufferAttribute(color, 3));
@@ -106,8 +112,8 @@ export function dispose(root) {
   root.removeFromParent();
 }
 export async function character(recipe, level = 'studio', performance = null) {
-  const r = validate(recipe),
-    tier = tiers[level];
+  let r = validate(recipe);
+  const tier = tiers[level];
   if (!tier) throw Error('Unknown tier ' + level);
   const [body, face, skin, normal, detail, clip] = await Promise.all([
     pack('outfit' + tier.outfit),
@@ -119,8 +125,8 @@ export async function character(recipe, level = 'studio', performance = null) {
   ]);
   if (performance) checkPerformance(clip, (await pack('face0')).keys);
   const root = new T.Group();
-  const rig = makeRig(body, r),
-    outfit = cloth(r, body, detail);
+  let rig = makeRig(body, r);
+  const outfit = cloth(r, body, detail);
   const normalMap = normal
     ? await once('normalData', async () => {
         const ctx = document.createElement('canvas').getContext('2d');
@@ -167,5 +173,32 @@ export async function character(recipe, level = 'studio', performance = null) {
     return state;
   }
   seek(0);
-  return { root, actor, outfit, rig, recipe: r, level, clip, seek, dispose: () => dispose(root) };
+  function refit(next) {
+    const candidate = validate(next);
+    const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);
+    if (changes.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit' || k === 'name')))
+      return false;
+    if (changes.length) {
+      rig = makeRig(body, candidate);
+      r = candidate;
+      last = null;
+    }
+    return true;
+  }
+  return {
+    root,
+    actor,
+    outfit,
+    get rig() {
+      return rig;
+    },
+    get recipe() {
+      return r;
+    },
+    level,
+    clip,
+    seek,
+    refit,
+    dispose: () => dispose(root),
+  };
 }

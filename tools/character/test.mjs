@@ -90,3 +90,23 @@ test('four tiers share phase, regenerated fits and contact targets', () => {
     assert.equal(new Set(phases).size, 1);
   }
 });
+
+test('ball contact follows root travel during stance and source edits change all mesh levels', () => {
+  for (const r of cast)
+    for (const tier of Object.values(tiers)) {
+      const b = pack('outfit' + tier.outfit),
+        rig = makeRig(b, r);
+      for (const [leg, phase] of [
+        ['l', 0],
+        ['r', 0.5],
+      ]) {
+        const z = [];
+        for (const frame of [4, 5, 6, 7]) {
+          const t = (phase * 4) / 3 + frame / 12;
+          const s = rig.pose('Walk', t, {});
+          z.push(s.points[s.ids['ball_' + leg]].z * s.height + s.speed * t);
+        }
+        assert.ok(Math.max(...z) - Math.min(...z) < 0.012, r.name + ' toe travel ' + z);
+      }
+    }
+});

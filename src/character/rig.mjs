@@ -1,8 +1,7 @@
 import { Vector3 as V, Matrix4, Quaternion, Euler } from 'three';
 import { smooth } from './performance.mjs';
 
-const yAxis = new V(0, 1, 0),
-  xAxis = new V(1, 0, 0);
+const yAxis = new V(0, 1, 0);
 const rotation = (axis, angle) => new Quaternion().setFromAxisAngle(axis, angle);
 export function makeRig(asset, r) {
   const { joints, J, W, anim, count, ix, groups } = asset;
@@ -25,7 +24,7 @@ export function makeRig(asset, r) {
   const stature = (y) => (y <= 0.915 ? y * leg : y + 0.915 * (leg - 1) * (1 - smooth(0.915, 1.6, y)));
   // Apply a single deformation field to garment, joint centres and audit samples.
   // Translations at limb roots blend by original skin weights.
-  function fit(point, weights, index, material = '') {
+  function fit(point, weights, material = '') {
     let { x, y, z } = point;
     const side = Math.sign(x),
       ax = Math.abs(x);
@@ -73,7 +72,7 @@ export function makeRig(asset, r) {
     ].map(Number);
   }
   const tags = joints.map(([key]) => weightsFor(key));
-  const rest = bind.map((v, i) => fit(v, tags[i], i));
+  const rest = bind.map((v, i) => fit(v, tags[i]));
   function fitSurface(raw, j, w, slots) {
     const target = new Float32Array(raw.length);
     const v = new V();
@@ -81,7 +80,7 @@ export function makeRig(asset, r) {
       const blend = [0, 0, 0];
       for (let k = 4 * i; k < 4 * i + 4; k++)
         for (let c = 0; c < 3; c++) blend[c] += (tags[j[k]][c] * w[k]) / 255;
-      fit(v.fromArray(raw, i * 3), blend, i, slots ? keys[slots[i]] : '').toArray(target, i * 3);
+      fit(v.fromArray(raw, i * 3), blend, slots ? keys[slots[i]] : '').toArray(target, i * 3);
     }
     return target;
   }
@@ -199,6 +198,20 @@ export function makeRig(asset, r) {
         knee = ids['calf_' + s],
         ankle = ids['foot_' + s];
       locate(ankle);
+      if (walk) {
+        // Lock the ball of each planted foot against the forward travel of the root.
+        // Blend in after heel strike and release before toe-off.
+        const f = (phase + (s === 'l' ? 0 : 0.5)) % 1;
+        const weight = smooth(0.09, 0.19, f) * smooth(0.6, 0.49, f);
+        if (weight > 0) {
+          const toe = ids['ball_' + s],
+            target = points[ankle].clone();
+          const ball = target.clone().add(delta(toe, ankle));
+          target.z += weight * ((0.446 - 1.104 * f) * leg - ball.z);
+          target.y += weight * (0.01 * leg - ball.y);
+          solve(hip, knee, ankle, target, new V(0, 0, 1));
+        }
+      }
       if (mode === 'Sit') {
         solve(hip, knee, ankle, new V(s === 'l' ? 0.145 : -0.145, 0.087, 0.135), new V(0, 1, 1));
         rotations[ankle].identity();
@@ -229,6 +242,24 @@ export function makeRig(asset, r) {
         mixed[i] = blend[0] * drapes[1][i] + blend[1] * drapes[2][i] + blend[2] * drapes[3][i];
     }
     skin(walk ? mixed : drapes[0], J, W, positions);
+    // Corrective at hip flexion. The lower edge gathers above the thighs.
+    if (mode === 'Sit') {
+      const pivot = points[ids.pelvis];
+      for (let i = 0; i < count; i++) {
+        const name = keys[slot[i]];
+        if (name !== 'tee' && name !== 'varsity') continue;
+        const j = 3 * i,
+          y = positions[j + 1] - pivot.y,
+          z = positions[j + 2] - pivot.z;
+        const front = smooth(-0.12, 0.055, z),
+          outer = name === 'varsity';
+        const clearance = outer ? 0.167 : 0.149;
+        const lift = Math.max(0, clearance - y) * front;
+        positions[j + 1] += lift * (0.78 + 0.12 * smooth(0.15, -0.12, y));
+        if (outer) positions[j] += (positions[j] - pivot.x) * 0.084 * smooth(0.26, 0.01, y);
+        positions[j + 2] += front * smooth(0.25, -0.05, y) * (outer ? 0.034 : 0.009);
+      }
+    }
     let floor = Infinity;
     for (let i = 1; i < positions.length; i += 3) floor = Math.min(floor, positions[i]);
     return {
@@ -238,6 +269,7 @@ export function makeRig(asset, r) {
       height,
       positions,
       phase,
+      speed: 1.104 * leg * height * 0.75,
       points,
       ids,
     };

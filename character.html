@@ -2,22 +2,88 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Character studio · ND47</title>
+    <link rel="stylesheet" href="./src/character/studio.css" />
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
     </script>
-    <style>
-      * {
-        margin: 0;
-      }
-      canvas {
-        display: block;
-      }
-    </style>
   </head>
   <body>
-    <main></main>
+    <header>
+      <span class="mark">47</span><strong>Character studio</strong>
+      <div class="actions">
+        <button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="reset">Reset</button
+        ><button id="load">Load</button><button class="primary" id="save">Save JSON</button>
+      </div>
+      <input type="file" accept=".json" id="file" hidden />
+    </header>
+    <main>
+      <section id="stage" aria-label="Preview">
+        <div class="toolbar">
+          <div class="switch" id="views">
+            <button>Face</button><button>Body</button><button>Crowd</button>
+          </div>
+          <select id="tier" aria-label="Fidelity">
+            <option value="film">Film preview</option>
+            <option value="studio" selected>Interactive</option>
+            <option value="game">Gameplay</option>
+            <option value="mobile">Mobile</option>
+          </select>
+        </div>
+        <div id="meta"></div>
+        <div class="light">
+          <button id="light">Soft light</button><button id="front">Front</button
+          ><button id="bench" hidden>Benchmark</button>
+        </div>
+        <div class="transport">
+          <button id="play">Play</button
+          ><select id="motion" aria-label="Performance">
+            <option>Talk</option>
+            <option>Walk</option>
+            <option>Turn</option>
+            <option>Reach</option>
+            <option>Sit</option>
+            <option>Stand</option>
+          </select>
+          <input
+            type="range"
+            id="time"
+            min="0"
+            max="16.745"
+            step=".001"
+            value="0"
+            aria-label="Playhead"
+          /><time>0.00</time>
+          <button id="audio">Muted</button>
+        </div>
+      </section>
+      <aside>
+        <div class="identity">
+          <label class="kicker" for="name">Character</label>
+          <div class="line">
+            <input id="name" maxlength="64" aria-label="Name" /><button id="copy">Duplicate</button>
+          </div>
+          <div class="cards" id="cast"></div>
+        </div>
+        <nav id="tabs" aria-label="Edit group"></nav>
+        <section class="edit">
+          <div id="controls"></div>
+          <details>
+            <summary>Performance &amp; export</summary>
+            <p>
+              Load a human.v1 performance JSON with the current timing or export a mobile walk for the crowd
+              player.
+            </p>
+            <button id="import">Load tracks</button> <button id="vat">Save mobile</button
+            ><input id="trackFile" type="file" accept=".json" hidden />
+            <p id="clip">The Adventure of the Cart · Anders Lankford · estimated facial motion</p>
+          </details>
+          <a href="./assets/character/NOTICE.md">Asset credits</a>
+        </section>
+      </aside>
+    </main>
+    <output id="status" role="status"></output>
     <script type="module" src="./src/character/studio.mjs"></script>
   </body>
 </html>

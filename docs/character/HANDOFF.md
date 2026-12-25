@@ -24,3 +24,20 @@ Verified the recovered base against bodyfit.py (eye level 1.65513 m, shoulder sp
 Use Node 24 and three 0.170.0. `node --test tools/character/test.mjs` passes recipe, performance, mesh, phase and wrist checks. `python -m http.server 4173 --bind 127.0.0.1` serves /character.html. With Chromium, Playwright and three available to Node, `node tools/character/export.cjs /workspace/scratch/take 24` exported all 402 frames. Optional third argument is a saved recipe path. Blender 4.3.2 CPU reads the cache. This Cloud build lacks OpenImageDenoise, so denoising is a separate operation.
 
 Web review found a packed roughness channel misread as normal Z, a missing garment color attribute, a floating scalp edge and a neck gap. Corrected normal decoding, bound the attribute, sampled scalp radii and extended the scanned neck. The first Cycles review still showed stiff hair and gaze. Keep the film pass experimental.
+
+## 3 · Editor, refit and mobile bake
+
+Open /character.html on the local server. The last edit is stored in browser storage. Save JSON for portable recipes. Choose a cut to initialize the sliders and then tune individual values. Drag the preview to orbit and scroll to zoom. Direct sun adds a linear 18% gray card. The film option is a WebGL preview. Use the Cycles exporter for the film render.
+
+```sh
+node tools/character/browser-test.cjs /workspace/scratch/review
+node tools/character/crowd.mjs /workspace/scratch/crowd
+node tools/character/audit.mjs > /workspace/scratch/audit.json
+node --test tools/character/test.mjs
+```
+
+The browser test checks new copies, edits, undo, a preset, file round-trip, rejection of a malformed import, playback and 390 px layout. Node tests include the world-space ball trajectory at frames 4–7 of each stance with the documented root speed. The scene uses in-place motion. Add the parent translation for travel. The reach test checks the wrist joint in scaled rig space before sole-height correction. Neither test guarantees finger contact or all-phase foot locking.
+
+A corrective gathers the hem above flexed thighs. Against the same top-resolution meshes, total seated outer triangles crossed across the five tested pairs dropped from 348 to 86 on Reed and 398 to 94 on Ellis. Remaining intersections include the tee with the jacket and the hand with the cuff. Body warnings are a separate proximity heuristic against MakeHuman samples. They can include folds, hidden material and divergent body surfaces. Sit and reach are diagnostic poses. Seated motion still needs a simulated drape. The long hair guide field was revised after the phone test exposed holes over the crown.
+
+For mobile, fetch each prebuilt .vat as an ArrayBuffer and call `crowd(buffer, placements)` from src/character/crowd.mjs. Each placement supplies x, y, z, yaw in radians and phase in cycles. Add .mesh to the scene, invoke .seek(absoluteSeconds), then .dispose(). This playback path needs only Three. The editor bakes on demand. The standalone CLI accepts saved recipe paths after the output directory. Never ship the full editor to a mobile crowd client.
