@@ -62,6 +62,9 @@ const VERT = `
     kN = mat3(m) * kN; float kL = length(kN); kN = kL < 0.25 ? normalize(kB) : kN / kL; }`;
 const FRAG = `
   uniform sampler2D tShoe, tShoeN; uniform highp sampler2DArray tFab; varying vec3 vR, vRN; varying vec4 vKd, vA, vB, vC; varying float vShade; float hTurn, hSkin, hFuzz, hRough, hSheen; vec3 hN;
+  #if KIND == 8 || KIND == 14
+  vec2 hPlaid(float sl) { if (sl > 0.5) { vec2 s = ARMA.xy, d = ARMA.zw - s, p = vec2(abs(vR.x), vR.z) - s; float l = length(d), t = dot(p, d) / l; d /= l; return vec2(atan(dot(p, vec2(-d.y, d.x)), vR.y - mix(ARMB.x, ARMB.y, t / l)) * 0.052, t); } return vec2(mix(atan(vR.x, -vR.y * 1.4) * 0.165, vR.x, smoothstep(PIT - 0.16, PIT, vR.z)), vR.z); }
+  #endif
   float hH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float hNo(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hH(i), hH(i + vec2(1.0, 0.0)), f.x), mix(hH(i + vec2(0.0, 1.0)), hH(i + 1.0), f.x), f.y); }
   mat3 hFrame(vec3 N, vec3 P, vec2 uv) { vec3 q0 = dFdx(P), q1 = dFdy(P); vec2 s0 = dFdx(uv), s1 = dFdy(uv); vec3 a = cross(q1, N), b = cross(N, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(B, B)), k = d == 0.0 ? 0.0 : inversesqrt(d); return mat3(T * k, B * k, N); }
@@ -149,7 +152,7 @@ const MAP = `
         else { float a1 = abs(vR.x) - 0.085 - (vR.z - CHEST) * 0.12; if (yk < 0.0) { seam += 0.5 * hLine(a1, 0.0009); st += hStitch(a1 + 0.004, vR.z); } } }
       #endif
       #if KIND == 8 || KIND == 14 // plaid, woven of two colours and a pale thread; a scarf the same or in broad bars
-      { vec2 q = KIND == 14 ? vec2(vKd.z, vKd.y) : vec2(sl > 0.5 ? atan(vR.x, vR.y) * 0.055 : atan(vR.x, -vR.y * 1.4) * 0.165, vR.z); vec2 f = abs(fract(q / (KIND == 14 ? 0.16 : 0.098)) - 0.5), wd = fwidth(q) / 0.098 + 0.004, b = smoothstep(0.23 + wd, 0.23 - wd, f), t = smoothstep(0.030 + wd, vec2(0.012), abs(f - 0.36));
+      { vec2 q = KIND == 14 ? vec2(vKd.z, vKd.y) : hPlaid(sl); vec2 f = abs(fract(q / (KIND == 14 ? 0.16 : 0.098)) - 0.5), wd = fwidth(q) / 0.098 + 0.004, b = smoothstep(0.23 + wd, 0.23 - wd, f), t = smoothstep(0.030 + wd, vec2(0.012), abs(f - 0.36));
         #if KIND == 14
         if (vC.w < 0.5) c = mix(c, vB.rgb * (c / max(dye, vec3(0.01))), b.y); else
         #endif
@@ -172,9 +175,9 @@ const MAP = `
 export const KIND = { skin: 0, hoodie: 1, qzip: 2, sweater: 3, longsleeve: 3, jersey: 4, vest: 5, djacket: 6, parka: 7, shirt: 8, coat: 9, tee: 10, scarf: 14, jeans: 11, chino: 12, leggings: 13, sneaker: 21, boot: 22 };
 function garmentMaterial(G, u, tx, used, lod) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), k = G.H.marks, f = (v) => (v ?? 0).toFixed(4), us = { ...u, tFold: { value: G.fold }, uSp: { value: G.H.sp }, uSn: { value: G.H.sn }, uSa: { value: G.H.sa }, tFab: { value: tx.fab }, tShoe: { value: tx.shoe }, tShoeN: { value: tx.shoeN } }, sways = lod === 0 && !!G.geo.attributes.aSway, D = { KIND: KIND[G.H.name], SHAPES: G.S, USED: used, ...(sways ? { SWAY: 1 } : {}) }; m.defines = { ...m.defines, ...D };
-  const map = MAP.replace(/\b(WAIST|CROTCH|KNEE|POCKET|PIT|HEM|CHEST)\b/g, (a) => f(k[a.toLowerCase()]));
+  const am = k.arm || [0, 0, 1, 1, 0, 0], marks = (t) => t.replace(/\b(WAIST|CROTCH|KNEE|POCKET|PIT|HEM|CHEST)\b/g, (a) => f(k[a.toLowerCase()])).replace(/\bARMA\b/g, `vec4(${am.slice(0, 4).map(f)})`).replace(/\bARMB\b/g, `vec2(${am.slice(4).map(f)})`), map = marks(MAP);
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, us); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERT + ' varying vec3 vR, vRN; varying vec4 vKd, vA, vB, vC; varying float vShade;').replace('#include <beginnormal_vertex>', 'kBody(); vec3 objectNormal = kN; vR = aR; vRN = aN.xyz; vKd = aK; vShade = clamp(kA, 0.0, 1.0); vA = iA; vB = iB; vC = iC;').replace('#include <begin_vertex>', 'vec3 transformed = kP;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n float vShadeF; uniform vec3 uSun;' + FRAG).replace('#include <map_fragment>', map).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = hRough;').replace('#include <normal_fragment_maps>', 'normal = normalize(normalize(vNormal) * hTurn + hN);').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n float vShadeF; uniform vec3 uSun;' + marks(FRAG)).replace('#include <map_fragment>', map).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = hRough;').replace('#include <normal_fragment_maps>', 'normal = normalize(normalize(vNormal) * hTurn + hN);').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { float nv = saturate(dot(normal, normalize(vViewPosition))), rim = pow(1.0 - nv, 3.0) * hFuzz; vec3 base = max(diffuseColor.rgb, vec3(0.004)), fib = mix(base, vec3(dot(base, vec3(0.33)) * 0.7 + 0.03), 0.5); reflectedLight.directDiffuse += reflectedLight.directDiffuse / base * fib * rim * 0.6; reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse / base * fib * rim * 0.4; reflectedLight.directSpecular *= 1.0 - 0.8 * hFuzz; reflectedLight.indirectSpecular *= (1.0 - 0.6 * hFuzz);
           if (hSkin > 0.5) { float nl = dot(normal, normalize((viewMatrix * vec4(uSun, 0.0)).xyz)); vec3 wrap = vec3(0.24, 0.07, 0.03) * smoothstep(-0.30, 0.02, nl) * (1.0 - smoothstep(0.02, 0.45, nl)); reflectedLight.directDiffuse += (reflectedLight.indirectDiffuse * 0.8 + reflectedLight.directDiffuse * 0.35) * wrap; }
           vec3 occ = hSkin > 0.5 ? pow(vec3(vShadeF), vec3(0.75, 1.05, 1.12)) : vec3(vShadeF); reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= vShadeF * vShadeF; reflectedLight.directDiffuse *= mix(1.0, smoothstep(0.0, 0.45, vShadeF), 0.65); }`); };

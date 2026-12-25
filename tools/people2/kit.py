@@ -61,7 +61,7 @@ KIT=dict(man=dict(
   qzip=(('chino',),lambda B,n:upper(B,n,'stand',front=.065,opening=.006,zip_=True,ease=.005,arm=(.053,.039),long=.012,sleeve_long=.062,hem=-.035,hemfit=1.0,fit=.22,cpin=.4,stiffc=3,wrist=.0,fab=dict(KNIT,kbend=3.2))),
   vest=(('chino','qzip'),lambda B,n:upper(B,n,'tall',front=9,opening=.022,zip_=True,ease=.012,long=.0,hem=-.030,hemrib=0,sleeveless=True,kind='jacket',cpin=.65,stiffc=5,fit=.35,fab=dict(kbend=20.,kstretch=5000,mass=.36))),
   tee=(('jeans',),lambda B,n:upper(B,n,'crew',ease=.006,arm=(.056,.060),short=.42,long=.0,hem=-.050,hemrib=0,fit=.25,fab=dict(KNIT,kbend=2.6))),
-  shirt=(('jeans',),lambda B,n:upper(B,n,'shirt',front=.075,opening=.012,ease=.010,arm=(.058,.044),long=.012,sleeve_long=.055,hem=-.060,hemrib=0,fit=.62,cpin=.72,stiffc=5,cuffrib=.92,wrist=.004,fab=dict(kbend=5.))),
+  shirt=(('jeans',),lambda B,n:upper(B,n,'shirt',front=.022,opening=.006,ease=.010,arm=(.058,.044),long=.012,sleeve_long=.055,hem=-.060,hemrib=0,fit=.62,cpin=.72,stiffc=5,cuffrib=.92,wrist=.004,fab=dict(kbend=5.))),
   coat=(('jeans','longsleeve'),lambda B,n:upper(B,n,'shirt',front=.17,opening=.030,ease=.020,arm=(.072,.058),long=.0,sleeve_long=.036,hem=-.035,down=.36,flare=.34,hemrib=0,fit=.72,cpin=.66,stiffc=6,cuffrib=.94,wrist=.004,kind='jacket',fab=dict(kbend=34.,kstretch=8000,kcomp=.6,mass=.55))),
   djacket=(('jeans','longsleeve'),lambda B,n:upper(B,n,'shirt',front=9,opening=.012,ease=.014,arm=(.064,.050),long=.0,sleeve_long=.040,hem=-.020,hemrib=.045,hemfit=.98,fit=.55,cpin=.70,stiffc=7,cuffrib=.93,wrist=.002,kind='jacket',fab=dict(kbend=26.,kstretch=9000,mass=.5)))),
  woman=dict(
@@ -71,9 +71,9 @@ KIT=dict(man=dict(
   djacket=(('jeans','sweater'),lambda B,n:upper(B,n,'shirt',front=9,opening=.012,ease=.014,arm=(.064,.050),long=.0,sleeve_long=.040,hem=-.020,hemrib=.045,hemfit=.98,fit=.55,cpin=.70,stiffc=7,cuffrib=.93,wrist=.002,kind='jacket',fab=dict(kbend=26.,kstretch=9000,mass=.5))),
   parka=(('jeans','sweater'),lambda B,n:upper(B,n,'flathood',front=.045,opening=.006,zip_=True,ease=.018,arm=(.070,.056),long=.0,sleeve_long=.035,hem=-.035,down=.20,flare=.42,hemrib=.0,fit=.70,cpin=.5,stiffc=2,cuffrib=.94,wrist=.004,kind='jacket',fab=dict(kbend=42.,kstretch=8000,kcomp=.6,mass=.50))),
   tee=(('jeans',),lambda B,n:upper(B,n,'crew',ease=.006,arm=(.056,.060),short=.42,long=.0,hem=-.050,hemrib=0,fit=.25,fab=dict(KNIT,kbend=2.6))),
-  shirt=(('jeans',),lambda B,n:upper(B,n,'shirt',front=.075,opening=.012,ease=.010,arm=(.058,.044),long=.012,sleeve_long=.055,hem=-.060,hemrib=0,fit=.62,cpin=.72,stiffc=5,cuffrib=.92,wrist=.004,fab=dict(kbend=5.))),
+  shirt=(('jeans',),lambda B,n:upper(B,n,'shirt',front=.022,opening=.006,ease=.010,arm=(.058,.044),long=.012,sleeve_long=.055,hem=-.060,hemrib=0,fit=.62,cpin=.72,stiffc=5,cuffrib=.92,wrist=.004,fab=dict(kbend=5.))),
   coat=(('jeans','sweater'),lambda B,n:upper(B,n,'shirt',front=.17,opening=.030,ease=.020,arm=(.072,.058),long=.0,sleeve_long=.036,hem=-.035,down=.36,flare=.34,hemrib=0,fit=.72,cpin=.66,stiffc=6,cuffrib=.94,wrist=.004,kind='jacket',fab=dict(kbend=34.,kstretch=8000,kcomp=.6,mass=.55)))))
-CUFF=dict(djacket=.93,parka=.94,shirt=.92,coat=.94,tee=9.); RIB=dict(shirt=.012,coat=.03,tee=.018,djacket=.045,parka=.02,vest=.02,jersey=.02)
+COLLAR=('shirt','djacket','coat'); CUFF=dict(djacket=.93,parka=.94,shirt=.92,coat=.94,tee=9.); RIB=dict(shirt=.012,coat=.03,tee=.018,djacket=.045,parka=.02,vest=.02,jersey=.02)
 STEP=dict(stand=(6,20),walk=(1,0),talk=(8,14),pocket=(8,14),cup=(8,14),phone=(8,14),cheer=(5,10),sit=(8,24)) # solver frames per key, frames to settle
 def start_of(clip):
     o=0
@@ -295,19 +295,27 @@ def pack_garment(sex,g):
     if G.get('zipd'): skip[np.concatenate([np.asarray(z) for z in G['zipd']])]=1
     HA,on=hems(C,F,skip); onb=on.astype(float); SV=None
     if leg: S=H.shoe['sneaker']; sf=[tuple(dict.fromkeys(int(a) for a in f)) for f in S['F']]; zz=G['start'][:,2]-G['start'][:,2].min(); lo=np.where(zz<.21)[0]
+    col=(np.asarray(G['cr'])>0)&(g in COLLAR) if not leg else np.zeros(nv,bool) # a turned collar keeps the shape it was cut in and only follows the neckline: opened up like a slit it would fall to pieces
     for k_ in range(len(C)):
         q=C[k_].astype(float)
+        if col.any():
+            b=pose.lbs(G['start'],G['W'],H.M[ids[k_]]); d=q-b; d[col]=0
+            for _ in range(12): d=np.where(col[:,None],d,.5*d+.5*(L@d)) if _<0 else d
+            own=(~col).astype(float); d=d*own[:,None]
+            for _ in range(400): m_=L@d; w_=L@own; d=np.where(col[:,None],m_/np.maximum(w_,1e-6)[:,None]*(w_>1e-6)[:,None],d); own=np.where(col,(w_>1e-6)*1.,own)
+            q=np.where(col[:,None],b+d,q)
         for _ in range(60):
             bad=np.zeros(nv,bool); e=np.linalg.norm(q[E[:,0]]-q[E[:,1]],axis=1)>2.2*l0; bad[E[e].ravel()]=1
+            bad&=~col
             if not bad.any(): break
             far+=1; q[bad]=.3*q[bad]+.7*(L@q)[bad]
         for _ in range(60): q+=(.8*wd)[:,None]*(L@q-q)
         for _ in range(14): # cloth folded onto itself inside an elbow or under an arm would show as a black slit: opened until it faces out again
             nn=xpbd.vnorm(q,F); a=nn
             for _ in range(6): a=.3*a+.7*(L@a)
-            bad=((nn*a).sum(1)<.62*np.linalg.norm(a,axis=1)).astype(float)
+            bad=((nn*a).sum(1)<.62*np.linalg.norm(a,axis=1)).astype(float)*~col
             if not bad.any(): break
-            for _ in range(3): bad=np.maximum(bad,.75*(L@bad>.05))
+            for _ in range(3): bad=np.maximum(bad,.75*(L@bad>.05))*~col
             q+=(.7*bad)[:,None]*(L@q-q)
         z=q.copy()
         if leg: # the last centimetres hang as a smooth tube: no crumpled edge on the shoe
@@ -330,15 +338,15 @@ def pack_garment(sex,g):
             q+=mv; q[:,2]=np.maximum(q[:,2],dz[k_]+.004)
         C[k_]=q
     R0=G['start']; sl=G['lab'][:] if not leg else np.zeros(nv); s_=np.asarray(G['s'],float) if not leg and not G['sleeveless'] else None
-    if g in('hoodie','qzip','longsleeve','sweater'): # a cuff sits on the wrist
+    if g in('hoodie','qzip','longsleeve','sweater','shirt','djacket','coat','parka'): # a cuff sits on the wrist
         cf=CUFF.get(g,.915); LA=np.linalg.norm(J['hand_l']-J['upperarm_l']); w=np.where((sl==1)|(sl==2),ss(-.045,.0,(s_-cf)*LA),0.); idx=np.where(w>0)[0]; armv=H.W[:,[k for k,a in enumerate(H.names) if a.split('_')[0] in('lowerarm','hand','thumb','index','middle','ring','pinky')]].sum(1)>.5; FA=H.F[armv[H.F].all(1)].tolist()
         for k_ in range(len(C)):
             q=C[k_].astype(float); t=BVHTree.FromPolygons(H.pose[ids[k_]].astype(float).tolist(),FA)
             for x_ in idx:
                 h=t.find_nearest(q[x_].tolist(),.09)
                 if h[0] is None: continue
-                a,n_=np.array(h[0]),np.array(h[1]); d=(q[x_]-a)@n_; q[x_]-=n_*w[x_]*max(0.,d-(.0045+.004*(g=='sweater')))
-            for _ in range(4): q+=(.5*w)[:,None]*(L@q-q)
+                a,n_=np.array(h[0]),np.array(h[1]); d=(q[x_]-a)@n_; q[x_]-=n_*w[x_]*max(0.,d-dict(sweater=.0085,shirt=.0085,djacket=.013,coat=.015,parka=.015).get(g,.0045))
+            for _ in range(4 if g not in COLLAR else 30): q+=(.5*w)[:,None]*(L@q-q)
             C[k_]=q
     if g in FOLDS: # what gravity and wear leave in cloth: rings pushed up over cuff and shoe, folds across elbow and knee, a roll above the hem band
         up=fold_field(g,G,R0,s_,sl,J,leg)*FOLDS[g]
@@ -372,6 +380,7 @@ def pack_garment(sex,g):
         for _ in range(25): aS=.5*aS+.5*(L@aS)
         k[:,3]=aS[u][i]*(not G['sleeveless']); mk=dict(pocket=float(G['hemz'])+.052,hem=float(G['hemz']),waist=float(J['pelvis'][2]),pit=float(G['pit']),chest=float(J['upperarm_l'][2]-.10),rib=rib)
         cr=(G['cr']>0)&(G['cr']<(.2 if 'hood' in str(KIT[sex][g][1].__code__.co_consts) else .6)); q=R0[cr]
+        mk['arm']=[float(J['upperarm_l'][0]),float(J['upperarm_l'][2]),float(J['hand_l'][0]),float(J['hand_l'][2]),float(J['upperarm_l'][1]),float(J['hand_l'][1])]
         if len(q)>20: mk['collar']=[np.round(q[q[:,1]<np.quantile(q[:,1],.12)].mean(0),4).tolist(),np.round(q[q[:,1]>np.quantile(q[:,1],.88)].mean(0),4).tolist()]
         for x,q in (('l',1),('r',2)):
             d=J['hand_'+x]-J['upperarm_'+x]; d/=np.linalg.norm(d); a=np.cross(d,[0,1.,0]); a/=np.linalg.norm(a); b=np.cross(d,a); m=l==q; o=R[i][m]-J['upperarm_'+x]; aR[m]=np.stack([o@a,o@b,-(o@d)],1); aN[m]=np.stack([bn[i][m]@a,bn[i][m]@b,-(bn[i][m]@d)],1)
