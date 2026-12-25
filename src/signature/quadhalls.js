@@ -8,15 +8,18 @@ export const HAYES = 152169664, NDH = 152170412;
 const COPPER = [0.13, 0.12, 0.10], RANGE = [[106.2, 134.8], [142.6, 171]], PORCH = [[134.8, 142.6, 1], [98.6, 106.2, 0], [171, 178.8, 0]], U0 = 240, U1 = 247.5;
 const at = (b, p) => { const [u, v] = turn(-b.ax)(p[0], p[1]); return [u, v]; };
 
-export function prepareQuadHalls(data) {
+export function prepareQuadHalls(data, lean) {
   const h = data.buildings.find((q) => q.id === HAYES), n = data.buildings.find((q) => q.id === NDH);
-  if (h?.w) { h.sq = true; h.cuts = []; h.plan = () => ({ win: [] }); }
+  const cu = data.buildings.find((q) => q.id === CUSHING); if (cu && data.doors && !data.doors.some((d) => d[5] === CUSHING)) data.doors.push([...turn(cu.ax)(138, -343.3), ...turn(cu.ax)(0, 1), 1, CUSHING]); // the raised middle of the front, where two walks end
+  if (h?.w) { h.sq = true; h.lean = lean; h.cuts = []; h.plan = () => ({ win: [] }); }
+  const hg = data.buildings.find((q) => q.id === HAGGAR); if (hg && data.doors && !data.doors.some((d) => d[5] === HAGGAR)) data.doors.push([...turn(hg.ax)(205.4, 219.2), ...turn(hg.ax)(0, 1), 1, HAGGAR]); // the low vestibule on the north side, seen in the lidar; its door is assumed
   if (!n?.w) return; const P = turn(n.ax), F = (a, c) => [...P(...a), ...P(...c)], ns = 'aba49a';
-  n.sq = true; n.cuts = []; const west = (w) => [[w[0], w[1]], [w[2], w[3]]].every((p) => at(n, p)[0] < 248);
+  n.sq = true; n.lean = lean; n.cuts = []; const west = (w) => [[w[0], w[1]], [w[2], w[3]]].every((p) => at(n, p)[0] < 248);
   n.w = n.w.filter((w) => !west(w)); n.m = n.m.filter((m) => { const [u] = at(n, m); return u > 246; }).map((m) => { const [u, v] = at(n, m); return Math.abs(u - 252.1) < 1 ? [...P((U1 + 263.6) / 2, v), (263.6 - U1) / 2, ...m.slice(3)] : m; });
   for (const [v0, v1] of RANGE) n.m.push([...P((U0 + U1) / 2, (v0 + v1) / 2), (U1 - U0) / 2, (v1 - v0) / 2, 0, 5.9, 0, 0, 0, ns]);
   n.w.push([...F([U1, 180.4], [U1, 98]), -1, 6.1, 0], [...F([U1, 98], [U1, 88.3]), -1, 5.19, 0], [...F([U1, 99.1], [U1, 88.3]), 5.19, 5.19, 2.7], [...F([U1, 190.5], [U1, 180.4]), -1, 5.6, 0], [...F([U1, 188.8], [U1, 180.4]), 5.6, 5.6, 2.9], [...F([263.6, 180.4], [263.6, 188.8]), 5.6, 5.6, 2.9]);
   n.m.push([...P((U1 + 263.6) / 2, 184.6), (263.6 - U1) / 2, 4.2, 0, 5.6, 1, 2.9, 0, '6b7078']);
+  n.w = n.w.filter((w) => !(w[4] < 0 && [[w[0], w[1]], [w[2], w[3]]].every((p) => Math.abs(at(n, p)[0] - EU) < 0.3))); n.m.push([...P(EU - 4.5, 93.7), 4.5, 5.4, 0, 6.1, 1, 3.4, 0, '6b7078']);
   if (data.doors) for (const [a, c, main] of PORCH) data.doors.push([...P(U1, (a + c) / 2), ...P(-1, 0), main, NDH]);
 }
 
@@ -55,6 +58,14 @@ function dining(P, gbs, tint) {
       E.box(T, 0, l, 0, 0.05, 2.5, 2.72, LIME); { const x = f > 0 ? l : 0; E.box(T, x - 0.25, x + 0.25, -0.33, 0.07, 5.72, 6.18, LIME); } for (const [z0, z1, e0, e1] of [[0.06, -0.32, 0.22, 0.22], [0.06, 0.06, -0.12, 0.22]]) T.quad(E.P(0, z0, h(0) + e0), E.P(l, z0, h(l) + e0), E.P(l, z1, h(l) + e1), E.P(0, z1, h(0) + e1), ...U, LIME);
     }
   }
+  { // the corner towards Mod Quad: a gable with a round window and tall lights, a flat stone porch on two piers before the door beside it (facilities.nd.edu/news: north-dining-hall-ndh-renovation, a drawing)
+    const F = new Face(P(EU, 88.3), P(EU, 99.1)), L = F.L, m = L / 2, w = win(3.3, 3, 1.2, 5, { n: 3, frame: [0.4, 0.37, 0.31], ny: [] }), n = 16, at = (k, r) => [m + Math.cos(k / n * 6.2832) * r, 6.9 + Math.sin(k / n * 6.2832) * r];
+    F.wall(g, 0, L, -1.2, 6.1, [w], 0, tint, true); glaze(F, gbs, w, 0); g.tri(F.P(0, 0, 6.1), F.P(L, 0, 6.1), F.P(m, 0, 9.5), [0, 6.1 / B], [L / B, 6.1 / B], [m / B, 9.5 / B], tint); F.box(T, 0, L, 0, 0.06, 5.55, 5.75, LIME);
+    for (const [s0, s1] of [[-0.1, m], [m, L + 0.1]]) { const h = (s) => 9.55 - Math.abs(s - m) * 3.4 / m, q = (z, d) => [F.P(s0, z, h(s0) + d), F.P(s1, z, h(s1) + d)], [a, b] = q(0.1, -0.05), [c, d] = q(0.1, 0.22), [e, f] = q(-0.35, 0.22); T.quad(a, b, d, c, ...U, LIME); T.quad(c, d, f, e, ...U, LIME); }
+    for (let k = 0; k < n; k++) { const f = (j, r, o) => { const [s, y] = at(j, r); return F.P(s, o, y); }; T.quad(f(k, 0.72, 0.05), f(k, 0.95, 0.05), f(k + 1, 0.95, 0.05), f(k + 1, 0.72, 0.05), ...U, LIME); G.tri(f(k, 0.72, 0.03), f(k + 1, 0.72, 0.03), F.P(m, 0.03, 6.9), ...U.slice(0, 3), [1, 1, 1]); }
+    F.flat(T, m - 0.03, m + 0.03, 6.2, 7.6, 0.05, LIME_D); F.flat(T, m - 0.7, m + 0.7, 6.87, 6.93, 0.05, LIME_D);
+    const R = new Face(P(EU + 0.05, 99.1), P(291.2, 99.1)); R.box(T, 0, R.L, 0, 3.9, 4.0, 4.55, LIME); for (const [u, v] of EAST) { const c = new Face(P(u - 0.3, v), P(u + 0.3, v)); c.box(T, 0, 0.6, -0.3, 0.3, -1, 4, LIME); }
+  }
   for (const [v0, v1] of PORCH) { // a low gable of copper on round piers, glazed in the gable, before a door in the brick
     const F = new Face(P(U0 + 0.9, v1), P(U0 + 0.9, v0)), m = F.L / 2, D = U1 - U0 - 0.9, h = m - 0.05;
     F.box(T, 0.05, F.L - 0.05, -0.25, 0, 3.55, 3.95, COPPER); T.tri(F.P(m - h, 0, 3.95), F.P(m + h, 0, 3.95), F.P(m, 0, 5.0), ...U.slice(0, 3), COPPER); F.flat(G, m - 1.6, m + 1.6, 4.05, 4.5, 0.02, [1, 1, 1]); F.flat(T, m - 0.05, m + 0.05, 3.95, 4.9, 0.04, COPPER);
@@ -63,9 +74,9 @@ function dining(P, gbs, tint) {
     for (const s of PIERS) { const c = F.xy(m + s, -0.35), ring = (y) => Array.from({ length: 10 }, (_, i) => W([c[0] + Math.cos(i * 0.6283) * 0.27, c[1] + Math.sin(i * 0.6283) * 0.27], y)), a = ring(-0.6), d = ring(3.55); for (let i = 0; i < 10; i++) { const j = (i + 1) % 10; T.quad(a[i], a[j], d[j], d[i], ...U, LIME); } }
   }
 }
-const PIERS = [-1.9, 1.9];
+const PIERS = [-1.9, 1.9], EU = 282.4, EAST = [[283.4, 95.6], [290.4, 95.6]], HAGGAR = 235217115, CUSHING = 76245813;
 export const QUAD_HALLS = { [HAYES]: (P, gbs, tint, b) => hayes(P, gbs, b), [NDH]: (P, gbs, tint) => dining(P, gbs, tint) };
 export function quadHallSolids(b) {
   if (b.id !== NDH) return []; const P = turn(b.ax), r = (u0, u1, v0, v1) => [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
-  return [...PORCH.flatMap(([a, c]) => PIERS.map((s) => r(U0 + 0.98, U0 + 1.52, (a + c) / 2 - s - 0.27, (a + c) / 2 - s + 0.27))), ...RANGE.flatMap(([a, c]) => Array.from({ length: 10 }, (_, i) => { const v = c - 0.45 - (c - a - 0.9) / 9 * i; return r(U0 - 0.8, U0, v - 0.36, v + 0.36); }))];
+  return [...EAST.map(([u, v]) => r(u - 0.3, u + 0.3, v - 0.3, v + 0.3)), ...PORCH.flatMap(([a, c]) => PIERS.map((s) => r(U0 + 0.98, U0 + 1.52, (a + c) / 2 - s - 0.27, (a + c) / 2 - s + 0.27))), ...RANGE.flatMap(([a, c]) => Array.from({ length: 10 }, (_, i) => { const v = c - 0.45 - (c - a - 0.9) / 9 * i; return r(U0 - 0.8, U0, v - 0.36, v + 0.36); }))];
 }

@@ -12,7 +12,7 @@ import { drawHoward, howardPassage, howardSolids, prepareHoward } from './signat
 import { drawMorrissey, morrisseySolids, prepareMorrissey } from './signature/morrissey.js';
 import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
-import { east, eastBite, eastSolids, lean, prepareEast } from './signature/east.js';
+import { east, eastBite, eastSolids, prepareEast } from './signature/east.js';
 import { drawSouthQuad, prepareSouthQuad, quadBites, quadSolids } from './signature/southquad.js';
 
 const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, LAW = 76245805, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
@@ -78,7 +78,7 @@ export function signature(b, gbs, tint) {
   if (b.id === MORRISSEY) drawMorrissey(b, gbs, tint);
   drawBadin(b, gbs, tint);
   if (b.logs) logCabin(b, gbs);
-  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, lean(gbs), tint);
+  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, gbs, tint);
   if (b.id === TRACK) seats(b, gbs);
 }
 

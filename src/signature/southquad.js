@@ -5,6 +5,7 @@ import { W } from '../geo.js';
 import { baseOf } from '../terrain.js';
 import { Face, turn, shade, arc, prism, octagon, merlons, stoneBay, pane, portal, win, glaze, band, LIME, LIME_D, U, B } from './eastparts.js';
 
+import { COLEMAN, NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STACK, newBites } from './newhalls.js';
 import { QUAD_HALLS, prepareQuadHalls, quadHallSolids } from './quadhalls.js';
 
 export const ALUMNI = 76245857, DILLON = 16476186, ROCKNE = 76245829, SDH = 76245835, OSH = 198932577;
@@ -36,13 +37,14 @@ const STACK = { [ALUMNI]: [[3, -13, -1.4, 1.5, 1.1, 20.2], [1, -12, 0, 1.4, 1, 1
 // entrances: [u, v, looks, main]
 const DOORS = { [ALUMNI]: [[-22.9, -347.2, 'N', 0], [-29.6, -380, 'W', 0], [-57.5, -423.2, 'S', 0]], [DILLON]: [[-113, -348.3, 'N', 0], [-117.2, -381, 'W', 0], [-86.8, -418, 'E', 0], [-148, -404, 'W', 0]], [OSH]: [[285.6, -316.7, 'E', 0]] };
 // windows cut where the photographs have them, instead of the bays of the kit: [looks, line, middle, [[from the middle, width, sill, head, lights, transoms]]]
-const row = (y0, y1, ss, w, n, ny) => ss.map((s) => [s, w, y0, y1, n, ny || []]);
+const row = (y0, y1, ss, w, n, ny) => ss.map((s) => [s, w, y0, y1, n, ny || [(y0 + y1) / 2]]);
 const OPEN = {
   [ALUMNI]: [['N', -347.2, -22.9, [...row(6.9, 8.6, [-2.9, 2.9], 0.75, 1), ...row(4, 5.6, [-2.9, 2.9], 0.75, 1)]], ['E', -14.4, -361, []], ['S', -423.2, -57.5, row(4.2, 6.1, [-2.2, 2.2], 1.7, 2).concat(row(7.4, 9.1, [-2.2, 2.2], 1.7, 2))]],
   [DILLON]: [['N', -348.3, -113, [...row(4.3, 6.1, [-2.75, 2.75], 0.75, 1), ...row(7.5, 9.3, [-2.75, 2.75], 0.75, 1), ...row(1.1, 2.9, [-3.1, 3.1], 0.75, 1)]], ['N', -350.9, -139.7, [...row(1.1, 3.4, [0], 3.6, 4, [2.6]), ...row(4.4, 6.2, [-2.2, 2.2], 1.7, 2), ...row(7.5, 9.3, [-2.2, 2.2], 1.7, 2)]]],
 };
 const BLANK = { [ROCKNE]: (z0) => z0 > 5 };
 
+Object.assign(MASS, NEW_MASS); Object.assign(DORM, NEW_DORM); Object.assign(STACK, NEW_STACK); Object.assign(DOORS, NEW_DOORS); Object.assign(OPEN, NEW_OPEN);
 const cutWalls = (wings) => { // the four sides of every wing less what stands inside its neighbours
   const out = []; wings.forEach((a, i) => { for (const d of 'NESW') {
     if ((a[9] || '').includes(d)) continue; const ns = d === 'N' || d === 'S', at = d === 'N' ? a[3] : d === 'S' ? a[2] : d === 'E' ? a[1] : a[0], s0 = ns ? a[0] : a[2], s1 = ns ? a[1] : a[3], gab = a[5] === 1 && (a[7] === 'v') === ns ? a[6] : 0, hide = [];
@@ -53,16 +55,25 @@ const cutWalls = (wings) => { // the four sides of every wing less what stands i
   } }); return out;
 };
 
+// the shared builders, with every strip and small piece of stone turned over to what is drawn within 120 m only
+export function light(gbs) {
+  const T = gbs.trim, D = gbs.detail; if (!D || T.light) return gbs; const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), cr = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]]; return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
+  const four = (a, b, c, e) => { const A = cr(a, b, c, e), L = Math.max(d(a, b), d(b, c), d(c, e), d(e, a)); return A < 0.6 || A / L < 0.3 ? D : T; }, three = (a, b, c) => (Math.max(d(a, b), d(b, c), d(c, a)) < 1.2 ? D : T);
+  return { ...gbs, trim: { light: true, quad: (...q) => four(...q).quad(...q), face: (...q) => four(...q).face(...q), tri: (...q) => three(...q).tri(...q), smooth: (...q) => T.smooth(...q) } };
+}
+// rain pipes no nearer to each other than so many metres
+const sparse = (gap, never) => { const kept = []; return (p) => { if (never?.(p)) return true; if (kept.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.05)) return false; if (kept.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < gap)) return true; kept.push(p); return false; }; };
+
 export function prepareSouthQuad(data) {
   for (const b of data.buildings) {
-    const wings = MASS[b.id]; if (!wings || !b.w) continue; const P = turn(b.ax), F = (d, at, s0, s1) => { const f = look(P, d, at, (s0 + s1) / 2, s1 - s0); return [...f.xy(0), ...f.xy(f.L)]; };
-    b.m = wings.map(([u0, u1, v0, v1, e, k, r = 0, al = 'u', cap = 0]) => { const t = al === 'v'; return [...P((u0 + u1) / 2, (v0 + v1) / 2), (t ? v1 - v0 : u1 - u0) / 2, (t ? u1 - u0 : v1 - v0) / 2, t ? 1 : 0, e, k, r, cap, k ? SLATE : '6a6e72']; });
-    b.w = cutWalls(wings).map(([d, at, p, q, z0, z1, gab = 0]) => [...F(d, at, p, q), z0, z1, gab]); b.rs = ''; b.lv = 3; b.sq = true;
-    b.rf = [...(DORM[b.id] || []).map(([i, l, c, w, top]) => [1, i, l, c, w, top]), ...(STACK[b.id] || []).map(([i, l, c, w, d, top]) => [2, i, l, c, w, d, top])];
+    const wings = MASS[b.id]; if (!(wings || b.id === COLEMAN) || !b.w) continue; const P = turn(b.ax), F = (d, at, s0, s1) => { const f = look(P, d, at, (s0 + s1) / 2, s1 - s0); return [...f.xy(0), ...f.xy(f.L)]; };
+    if (wings) b.m = wings.map(([u0, u1, v0, v1, e, k, r = 0, al = 'u', cap = 0]) => { const t = al === 'v'; return [...P((u0 + u1) / 2, (v0 + v1) / 2), (t ? v1 - v0 : u1 - u0) / 2, (t ? u1 - u0 : v1 - v0) / 2, t ? 1 : 0, e, k, r, cap, k ? SLATE : '6a6e72']; });
+    if (wings) b.w = cutWalls(wings).map(([d, at, p, q, z0, z1, gab = 0]) => [...F(d, at, p, q), z0, z1, gab]); if (wings) { b.rs = ''; b.src = 'photo'; } if (NEW_LEVEL[b.id]) { b.g = NEW_LEVEL[b.id]; for (const w of b.w) if (w[4] < 0) w[4] = -3; } b.lv = 3; b.sq = true;
+    if (wings) b.rf = [...(DORM[b.id] || []).map(([i, l, c, w, top]) => [1, i, l, c, w, top]), ...(STACK[b.id] || []).map(([i, l, c, w, d, top]) => [2, i, l, c, w, d, top])];
     if (data.doors && DOORS[b.id]) { data.doors = data.doors.filter((d) => d[5] !== b.id); for (const [u, v, d, main] of DOORS[b.id]) { const f = look(P, d, d === 'N' || d === 'S' ? v : u, d === 'N' || d === 'S' ? u : v, 2); data.doors.push([...f.xy(1), ...f.n, main, b.id]); } }
     b.cuts = (OPEN[b.id] || []).map(([d, at, m, ws]) => ({ F: look(P, d, at, m, 20), hs: ws.map(([s, w, y0, y1, n, ny]) => win(10 + s, w, y0, y1, { n, ny })) }));
     if (b.id === ROCKNE) rockneCuts(P, b);
-    if (b.id === OSH) b.pipes = (p) => { const [u, v] = turn(-b.ax)(p[0], p[1]); return u < 269 && Math.abs(v + 281.3) < 4.2; };
+    b.lean = light; b.pipes = sparse(b.id === DILLON ? 26 : 20, b.id === OSH ? (p) => { const [u, v] = turn(-b.ax)(p[0], p[1]); return u < 269 && Math.abs(v + 281.3) < 4.2; } : null);
     const blank = BLANK[b.id]; b.plan = (r) => {
       const at = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], L = Math.hypot(r[2] - r[0], r[3] - r[1]), d = [(r[2] - r[0]) / L, (r[3] - r[1]) / L];
       const c = b.cuts.find(({ F }) => F.d[0] * d[0] + F.d[1] * d[1] > 0.99 && Math.abs((at[0] - F.p[0]) * F.n[0] + (at[1] - F.p[1]) * F.n[1]) < 0.15 && Math.abs((at[0] - F.p[0]) * F.d[0] + (at[1] - F.p[1]) * F.d[1] - F.L / 2) < F.L / 2 && L < F.L + 1);
@@ -70,7 +81,7 @@ export function prepareSouthQuad(data) {
       return blank?.(r[4]) ? { win: [] } : null;
     };
   }
-  dining(data); prepareQuadHalls(data);
+  dining(data); prepareQuadHalls(data, light);
 }
 
 // ---- parts
@@ -156,6 +167,8 @@ function rockne(P, gbs, tint) {
   F.wall(T, h.a, h.b, RF, 11.6, [...ds, { a: w.a, b: w.b, y0: 8.5, y1: 11.6 }], i, LIME, false); { const c = arc(h), e = arc(w); for (let k = 0; k + 1 < c.length; k++) T.quad(F.P(e[k][0], i, Math.max(11.6, e[k][1])), F.P(e[k + 1][0], i, Math.max(11.6, e[k + 1][1])), F.P(c[k + 1][0], i, c[k + 1][1]), F.P(c[k][0], i, c[k][1]), ...U, LIME); } glaze(F, gbs, w, i);
   for (const d of ds) { hollow(F, T, d, i, i - 0.4, LIME_D); band(F, T, d, i + 0.05, 0.03, 0.2, LIME_D); const c = arc(d), x = i - 0.4; F.flat(T, d.a, d.b, RF, d.y1, x, RED); for (let k = 0; k + 1 < c.length; k++) T.tri(F.P(c[k][0], x, c[k][1]), F.P((d.a + d.b) / 2, x, d.y1), F.P(c[k + 1][0], x, c[k + 1][1]), ...U.slice(0, 3), RED, RED, RED); const z = (d.a + d.b) / 2; F.flat(T, z - 0.02, z + 0.02, RF, d.y1 + 0.7, x + 0.02, shade(RED, 0.3)); for (const s of [-0.45, 0.45]) { F.flat(G, z + s - 0.17, z + s + 0.17, RF + 1.5, RF + 2.2, x + 0.02, [1, 1, 1]); for (const y of [0.35, 1.9]) F.box(T, z + s - 0.4, z + s + 0.4, x, x + 0.03, RF + y, RF + y + 0.07, [0.05, 0.05, 0.05]); F.flat(T, z + s * 0.25 - 0.03, z + s * 0.25 + 0.03, RF + 0.95, RF + 1.2, x + 0.04, [0.25, 0.2, 0.1]); } }
   for (const s of [-1, 1]) { const c = m + s * 3.95; F.box(g, c - 0.6, c + 0.6, 0, 0.7, 1, 8, tint, true); T.quad(F.P(c - 0.64, 0.75, 8), F.P(c + 0.64, 0.75, 8), F.P(c + 0.64, 0.4, 8.7), F.P(c - 0.64, 0.4, 8.7), ...U, LIME); F.box(g, c - 0.6, c + 0.6, 0, 0.4, 8, 14.2, tint, true); F.box(T, c - 0.64, c + 0.64, 0, 0.45, 14.2, 15.3, LIME); T.quad(F.P(c - 0.64, 0.45, 15.3), F.P(c + 0.64, 0.45, 15.3), F.P(c + 0.64, 0, 16), F.P(c - 0.64, 0, 16), ...U, LIME); }
+  // unseen walls inside, which look away from the evening sun: without them it shines through the seams of the recess and of the corners
+  F.flat(g, 0.02, 9.58, 1, 15.6, -1.6, tint, true); F.flat(g, 0.02, m - 2.75, 1, 15.6, -0.3, tint, true); F.flat(g, m + 2.75, 9.58, 1, 15.6, -0.3, tint, true); F.flat(g, m - 2.8, m + 2.8, 14.1, 15.6, -0.3, tint, true);
   F.box(T, 0, 9.6, -0.35, 0.12, 15.85, 16, LIME); for (let k = 0; k < 8; k++) F.box(T, m - 3.1, m + 3.1, -1.6, 0.4 + k * 0.33, 1.5, RF - k * 0.157, k % 2 ? LIME : shade(LIME, 0.94));
   for (const s of [-1, 1]) F.box(T, m + s * 3.35 - 0.25, m + s * 3.35 + 0.25, 0, 2.9, 1.5, RF + 0.1, LIME);
 }
@@ -171,7 +184,7 @@ function dining(data) {
   const M0 = MID - 11.6, M1 = MID + 11.5; b.w.push([...F('W', M0, -370.4, DZ), 8.9, 10, 6.3], [...F('E', M1, -370.4, DZ), 8.9, 10, 6.3]);
   for (const s of [-1, 1]) for (const d of 'EW') b.w.push([...F(d, MID + s * DU + (d === 'E' ? 2.6 : -2.6), -359.2, DZ + 0.6), -1, 10.9, 0]);
   for (const [a, c, z] of [[-370.4, -359.2, 8.5], [-359.2, 0, -1]]) b.w.push([...F('E', LW, a, c || -352.5), z, 11.2, 0], [...F('W', LE, a, c || -352), z, 11.2, 0]);
-  b.rf = [[2, b.m.length - 5, -11.1, 0, 1.1, 0.9, 18.2], [2, b.m.length - 5, 11, 0, 1.1, 0.9, 18.2]]; b.sq = true; b.pipes = (p) => { const [u, v] = uv(p[0], p[1]); return v > -360 && Math.abs(u - MID) < 11; }; b.plan = (r) => (Math.hypot(r[2] - r[0], r[3] - r[1]) < 7.2 && r[5] > 9.5 ? { win: [] } : null);
+  b.rf = [[2, b.m.length - 5, -11.1, 0, 1.1, 0.9, 18.2], [2, b.m.length - 5, 11, 0, 1.1, 0.9, 18.2]]; b.sq = true; b.lean = light; b.pipes = (p) => { const [u, v] = uv(p[0], p[1]); return v > -360 && Math.abs(u - MID) < 11; }; b.plan = (r) => (Math.hypot(r[2] - r[0], r[3] - r[1]) < 7.2 && r[5] > 9.5 ? { win: [] } : null);
   for (const m of b.m) if (m[5] === 11.6) m[5] = 11.2;
   for (const w of b.w) if (w[5] === 11.6) w[5] = 11.2;
 }
@@ -198,6 +211,7 @@ function diningFront(P, gbs, tint) {
   // a copper lantern with a spire on the ridge
   const cop = [0.10, 0.12, 0.105], O = P(MID, -364.15), ring = (r, y) => octagon(...O, r).map((p) => W(p, y)), R = [[1.05, 15.6], [1.05, 17.3], [1.3, 17.4], [1.3, 17.6], [0.8, 17.9], [0.8, 20], [1.05, 20.1], [0.9, 20.4], [0.45, 23], [0.04, 27.5]]; for (let i = 0; i + 1 < R.length; i++) { const p = ring(...R[i]), q = ring(...R[i + 1]); for (let j = 0; j < 8; j++) { const k = (j + 1) % 8; T.quad(p[j], p[k], q[k], q[j], ...U, i === 4 && j % 2 === 0 ? [0.02, 0.02, 0.02] : cop); } }
 }
+Object.assign(HALLS, NEW_HALLS(oriel, look, breast));
 HALLS[SDH] = (P, gbs, tint, b) => {
   diningFront(P, gbs, tint); const D = gbs.trim;
   for (const w of b.w) { if (w[5] !== 11.2 || w[4] > 0) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]); if (F.L < 6) continue; merlons(F, gbs, 0.1, F.L - 0.1, 0.02, 12.28, tint, { w: 1.7, h: 0.45 }); const n = Math.max(1, Math.round(F.L / 4.8)); for (let i = 0; i <= n; i++) { const s = Math.min(F.L - 0.42, Math.max(0.42, F.L * i / n)); if ((b.doors || []).some((d) => Math.abs((d[0] - w[0]) * F.d[0] + (d[1] - w[1]) * F.d[1] - s) < 2.6 && Math.abs((d[0] - w[0]) * F.n[0] + (d[1] - w[1]) * F.n[1]) < 2)) continue;
@@ -215,7 +229,7 @@ export function quadSolids(b) {
 }
 // recesses before the doors, taken out of the solid boxes: rings whose ends lie on the front
 export function quadBites(b) {
-  const P = turn(b.ax); if (b.id === ROCKNE) return [[[-379.8, RV - 2.3], [-380.85, RV - 2.3], [-380.85, RV + 2.3], [-379.8, RV + 2.3]].map((p) => P(...p))];
+  const P = turn(b.ax), q = newBites(b.id); if (q) return q.map((r) => r.map((p) => P(...p))); if (b.id === ROCKNE) return [[[-379.8, RV - 2.3], [-380.85, RV - 2.3], [-380.85, RV + 2.3], [-379.8, RV + 2.3]].map((p) => P(...p))];
   return b.id === SDH ? [-4.05, 0, 4.05].map((k) => [[MID + k - 1.2, DZ], [MID + k - 1.2, DZ - 0.9], [MID + k + 1.2, DZ - 0.9], [MID + k + 1.2, DZ]].map((p) => P(...p))) : [];
 }
 const plate = (ax, u0, u1, v0, v1, h) => { const P = turn(ax), Q = turn(-ax), c = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((p) => P(...p)), x = c.map((p) => p[0]), y = c.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [u, v] = Q(px, py); return u < u0 || u > u1 || v < v0 || v > v1 ? null : h(u, v); } }; };
