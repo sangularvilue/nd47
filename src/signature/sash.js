@@ -50,7 +50,7 @@ export function sashWall(gbs, tint, p0, p1, y0, y1, plan, gaps = []) {
 }
 
 // Flat-topped dormer: slate front and cheeks, a thin copper-edged roof, n sashes side by side. m: wing frame of buildFitted, l along the ridge, c across it (the front), top: of its roof at the front
-export function flatDormer(gbs, m, slope, back, [, , l, c, wide, top, n = 1], rc) {
+export function flatDormer(gbs, m, slope, back, [, , l, c, wide, top, n = 1], rc, edge = COPPER) {
   const sd = Math.sign(c), rg = gbs.roofs.slate, h = wide / 2, y0 = slope(c), ctr = [m.x + m.u[0] * l + m.v[0] * c, m.y + m.u[1] * l + m.v[1] * c], F = Face.at(ctr, [-m.u[0] * sd, -m.u[1] * sd]), T = 4.6, rise = top + 0.22;
   const deep = (y) => -Math.max(0, Math.abs(c) - Math.abs(back(y))), w = Math.min(0.78, (wide - 0.3) / n - 0.08), sill = y0 + 0.2, high = top - 0.2 - sill, win = Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * (w + 0.16), sill, w, high]);
   const quad = (a, b, c2, d, w1, h1) => rg.quad(a, b, c2, d, [0, 0], [w1 / T, 0], [w1 / T, h1 / T], [0, h1 / T], rc), holes = win.map(rect), ys = [y0 - 0.25, sill, sill + high, top];
@@ -58,5 +58,31 @@ export function flatDormer(gbs, m, slope, back, [, , l, c, wide, top, n = 1], rc
   for (const q of win) F.sash(gbs, q);
   for (const e of [-1, 1]) { const A = F.P(e * h, 0, y0 - 0.25), C = F.P(e * h, 0, top), D = F.P(e * h, deep(rise), rise), E = F.P(e * h, deep(y0 - 0.25) , y0 - 0.25), L = -deep(rise) / T, q = [A, E, D, C], uv = [[0, 0], [0, 0], [L, (rise - y0) / T], [0, (top - y0) / T]]; if (e < 0) { q.reverse(); uv.reverse(); } rg.quad(...q, ...uv, rc); }
   const g = gbs.trim, o = 0.14, a = [F.P(-h - o, o, top), F.P(h + o, o, top), F.P(h + o, deep(rise), rise), F.P(-h - o, deep(rise), rise)], up = a.map(([x, y, z]) => [x, y + 0.09, z]);
-  g.quad(...up, ...U, [0.15, 0.145, 0.155]); g.quad(a[0], a[1], up[1], up[0], ...U, COPPER); g.quad(a[1], a[2], up[2], up[1], ...U, COPPER); g.quad(a[3], a[0], up[0], up[3], ...U, COPPER); g.quad(a[3], a[2], a[1], a[0], ...U, DARK);
+  g.quad(...up, ...U, [0.15, 0.145, 0.155]); g.quad(a[0], a[1], up[1], up[0], ...U, edge); g.quad(a[1], a[2], up[2], up[1], ...U, edge); g.quad(a[3], a[0], up[0], up[3], ...U, edge); g.quad(a[3], a[2], a[1], a[0], ...U, DARK);
+}
+
+// A bay of the wall that runs up through the eave into a coped gable: brick from y0, its windows, slate cheeks and roof back to the slope of the roof behind (k: rise of that roof per metre, E: height at which it leaves the wall)
+export function gableBay(gbs, F, s, half, o, y0, E, te, top, k, win, tint, rc, edge = LIME) {
+  const G = Face.at(F.xy(s, o), F.d), rg = gbs.roofs.slate, T = 4.6, d = (y) => -o - Math.max(0, (y - E) / k); G.gable(gbs.plain, -half, half, y0, te, top, win.map(rect), tint); for (const q of win) G.sash(gbs, q);
+  for (const e of [-1, 1]) {
+    const q = [G.P(e * half, 0, y0), G.P(e * half, -o, y0), G.P(e * half, -o, E), G.P(e * half, 0, E)], uv = [[0, y0 / B], [o / B, y0 / B], [o / B, E / B], [0, E / B]]; if (e < 0) { q.reverse(); uv.reverse(); } gbs.plain.quad(...q, ...uv, tint);
+    const c = [G.P(e * half, 0, E), G.P(e * half, d(E), E), G.P(e * half, d(te), te), G.P(e * half, 0, te)], w = [[0, 0], [o / T, 0], [-d(te) / T, (te - E) / T], [0, (te - E) / T]]; if (e < 0) { c.reverse(); w.reverse(); } rg.quad(...c, ...w, rc);
+    const l = Math.hypot(half, top - te) / T, r = [G.P(e * half, -0.02, te), G.P(e * half, d(te), te), G.P(0, d(top), top), G.P(0, -0.02, top)], x = [[0, 0], [-d(te) / T, 0], [-d(top) / T, l], [0, l]]; if (e < 0) { r.reverse(); x.reverse(); } rg.quad(...r, ...x, rc);
+    // coping with a kneeler
+    const g = gbs.trim, A = (u, y) => G.P(e * (half + 0.04), u, te - 0.04 + y), C = (u, y) => G.P(0, u, top + y); for (const p of [[A(0.07, 0), C(0.07, 0), C(0.07, 0.15), A(0.07, 0.15)], [A(0.07, 0.15), C(0.07, 0.15), C(-0.28, 0.15), A(-0.28, 0.15)]]) g.quad(...(e > 0 ? p.reverse() : p), ...U, edge);
+    G.box(g, ...[e * (half - 0.2), e * (half + 0.12)].sort((m, n) => m - n), -0.28, 0.09, te - 0.22, te + 0.1, edge);
+  }
+}
+
+// a robed figure on its feet at y, h high, of the same stone; n sides. A shape of our own: robe, sleeves, head, near by only
+export function robed(gb, F, s, o, y, h, col, n = 8) {
+  const R = [[0, 0.17], [0.03, 0.175], [0.3, 0.14], [0.55, 0.15], [0.74, 0.165], [0.8, 0.14], [0.84, 0.055], [0.87, 0.075], [0.93, 0.085], [0.98, 0.06], [1, 0.01]], at = (i, j) => { const a = j / n * Math.PI * 2; return F.P(s + Math.cos(a) * R[i][1] * h * 0.95, o + Math.sin(a) * R[i][1] * h * 0.72, y + R[i][0] * h); };
+  for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < n; j++) gb.quad(at(i, j + 1), at(i, j), at(i + 1, j), at(i + 1, j + 1), ...U, col.map((v) => v * (0.86 + 0.14 * ((i * 3 + j) % 2))));
+  for (const e of [-1, 1]) F.box(gb, ...[s + e * h * 0.03, s + e * h * 0.13].sort((p, q) => p - q), o + h * 0.05, o + h * 0.15, y + h * 0.56, y + h * 0.63, col);
+}
+
+// one wall where two wings of the same height stand in one line, so that a window can lie across the joint
+export function joinWalls(b, eave) {
+  const flat = (w) => w[4] <= 0 && w[5] === eave && !w[6], len = (w) => Math.hypot(w[2] - w[0], w[3] - w[1]);
+  for (let go = true; go;) { go = false; for (const p of b.w) { const q = flat(p) && b.w.find((r) => r !== p && flat(r) && Math.hypot(p[2] - r[0], p[3] - r[1]) < 0.12 && Math.abs((p[2] - p[0]) * (r[3] - r[1]) - (p[3] - p[1]) * (r[2] - r[0])) < 0.02 * len(p) * len(r)); if (q) { p[2] = q[2]; p[3] = q[3]; b.w.splice(b.w.indexOf(q), 1); go = true; break; } } }
 }

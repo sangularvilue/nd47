@@ -1,15 +1,15 @@
-// What makes a hall recognisable and no roof fit can show: the open archways of Howard, the Law School and Graham Family Hall, the corner turrets and the one spire of
-// Morrissey's tower, the east porch of Badin. Drawn into the shared builders of buildFitted, so nothing here costs a draw call.
-// Lyons is in signature/south.js; that its arch frames the lake and carries St Joseph the Worker (Eugene Kormendi) is in en.wikipedia.org and magazine.nd.edu/news/11440.
+// What makes a hall recognisable and no roof fit can show: the open archways of the Law School and Graham Family Hall. Drawn into the shared builders of buildFitted, so nothing here costs a draw call.
+// Lyons, Morrissey, Howard and Badin have files of their own in signature/; that its arch frames the lake and carries St Joseph the Worker (Eugene Kormendi) is in en.wikipedia.org and magazine.nd.edu/news/11440.
 // Sources. The other three archways: OpenStreetMap ways 723922118, 721202201, 1210825307 (building passages);
 // "double archway", magazine.nd.edu/stories/hall-portrait-howard; "covered archway", tour.nd.edu/locations/law-school; "arched opening through the first floor", residentiallife.nd.edu.
-// Morrissey: lidar (tower roof 20.5 m, turrets 23.4, a spire on the south-east corner 28.8); "one-sided spire", magazine.nd.edu/news/11318.
-// Badin: lidar (flat porch, 10 x 4 m, 6.4 m up); "a large porch and a balcony on the eastern side", en.wikipedia.org.
 // Log Chapel: "hand-hewn with a broadaxe", archives.nd.edu/ringel/art25.htm; "one-room cabin with an attic", mcgrathblog.nd.edu. No source tells of its door and windows, so it has none yet.
 // Harris track: rear block and building lidar 2017, extent of the seats NAIP 2022, about 1,500 places facilities.nd.edu.
-// Assumed, for want of a photograph we may use: width, height and pointed shape of these arches, their plain stone surround, the square posts and plain railing of the porch.
+// Assumed, for want of a photograph we may use: width, height and pointed shape of these arches, their plain stone surround.
 import { W } from './geo.js';
 import { TER, baseOf } from './terrain.js';
+import { badinSolids, drawBadin, prepareBadin } from './signature/badin.js';
+import { drawHoward, howardPassage, howardSolids, prepareHoward } from './signature/howard.js';
+import { drawMorrissey, morrisseySolids, prepareMorrissey } from './signature/morrissey.js';
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
 
 const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, LAW = 76245805, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
@@ -21,14 +21,14 @@ const mid = (w) => [(w[0] + w[2]) / 2, (w[1] + w[3]) / 2];
 const way = (a, b, o) => () => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), x = (b[0] - a[0]) / L * 7, y = (b[1] - a[1]) / L * 7; return { a: [a[0] - x, a[1] - y], b: [b[0] + x, b[1] + y], ...o }; };
 // a, b: two points on the line people walk, outside either front; w: clear width; spring and rise: above the higher threshold
 const PASSAGES = {
-  [HOWARD]: way([-213.3, -248.7], [-225.3, -249.2], { w: 3.0, spring: 2.4, rise: 1.7 }),
+  [HOWARD]: () => { const { a, b, ...o } = howardPassage(); return way(a, b, o)(); }, // two arches side by side, drawn in signature/howard.js
   [LAW]: way([103.4, -448.5], [113.5, -448.0], { w: 3.6, spring: 2.5, rise: 1.9 }),
   [GRAHAM]: way([587.1, 111.6], [599.8, 112.0], { w: 3.6, spring: 2.5, rise: 1.9 }),
 };
 
 // Before anything is built from the survey: cut the archways out of the walls and lead a walk through Lyons (the others are surveyed)
 export function prepareSignature(data) {
-  if (data.signature) return; data.signature = true; prepareLyons(data);
+  if (data.signature) return; data.signature = true; prepareLyons(data); prepareMorrissey(data); prepareBadin(data);
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b?.w) { b.logs = b.w; b.w = []; } } // no brick: buildFitted draws its roof, logCabin its walls
   for (const b of data.buildings) {
     const make = PASSAGES[b.id]; if (!make || !b.w) continue; const p = make(b), L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), e = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L], t = [-e[1], e[0]], cuts = [];
@@ -49,6 +49,7 @@ export function prepareSignature(data) {
     b.passage = p;
     data.doors = (data.doors || []).filter((d) => d[5] !== b.id || Math.abs(at(d[0], d[1])[1]) > p.w / 2 + 0.6); // where a walk met the closed wall a door was assumed
   }
+  prepareHoward(data);
 }
 
 // Solid boxes of a building with an archway: the wing the passage crosses falls into two. o: a wing's four corners
@@ -58,18 +59,17 @@ export function solids(b, o) {
   const box = (a, d) => [p.on(S[0], a), p.on(S[1], a), p.on(S[1], d), p.on(S[0], d)]; return [...(C[0] < -h - 0.05 ? [box(C[0], -h)] : []), ...(C[1] > h + 0.05 ? [box(h, C[1])] : [])];
 }
 // the posts of the porch, the seats of the track
-export const posts = (b) => (b.passage?.own ? lyonsSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? porch(b).posts.map(([u, v]) => { const P = turn(b.ax), r = 0.18; return [P(u - r, v - r), P(u + r, v - r), P(u + r, v + r), P(u - r, v + r)]; }) : []);
+export const posts = (b) => (b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.passage?.twin ? howardSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? badinSolids(b) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }
 
 const STAND = { u0: 785.2, u1: 795.6, v0: -957, v1: -900.5, rows: 13, front: 0.9, rise: 0.42 }; // rake and front assumed; 13 rows of 56 m hold 1,590
 
-const porch = () => ({ u0: -171.1, u1: -167.2, v0: -257.4, v1: -247.6, top: 6.4, posts: [-257.1, -254.4, -250.6, -247.9].map((v) => [-167.45, v]) });
 
 export function signature(b, gbs, tint) {
-  drawLyons(b, gbs, tint); if (b.passage && !b.passage.own) archway(b, gbs, tint);
-  if (b.id === MORRISSEY) turrets(b, gbs, tint);
-  if (b.id === BADIN) drawPorch(b, gbs);
+  drawLyons(b, gbs, tint); drawHoward(b, gbs, tint); if (b.passage && !b.passage.own && !b.passage.twin) archway(b, gbs, tint);
+  if (b.id === MORRISSEY) drawMorrissey(b, gbs, tint);
+  drawBadin(b, gbs, tint);
   if (b.logs) logCabin(b, gbs);
   if (b.id === TRACK) seats(b, gbs);
 }
@@ -107,24 +107,6 @@ function archway(b, { plain, trim }, tint) {
 function block(gb, c, e, a, b, y0, y1, col) {
   const t = [-e[1], e[0]], P = (i, j) => [c[0] + e[0] * a * i + t[0] * b * j, c[1] + e[1] * a * i + t[1] * b * j], q = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)];
   for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; gb.face(W(q[i], y0), W(q[k], y0), W(q[k], y1), W(q[i], y1), col); } gb.face(W(q[0], y1), W(q[1], y1), W(q[2], y1), W(q[3], y1), col); gb.face(W(q[3], y0), W(q[2], y0), W(q[1], y0), W(q[0], y0), col);
-}
-
-function turrets(b, { plain, trim }, tint) {
-  const P = turn(b.ax), oct = (c, r) => Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + i * Math.PI / 4; return P(c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r); }), U = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  const tube = (gb, c, r0, y0, r1, y1, col, brick) => { const p = oct(c, r0), q = oct(c, r1), l = r0 * 0.765; for (let i = 0; i < 8; i++) { const k = (i + 1) % 8; gb.quad(W(p[i], y0), W(p[k], y0), W(q[k], y1), W(q[i], y1), ...(brick ? [[i * l / 1.6, y0 / 1.6], [(i + 1) * l / 1.6, y0 / 1.6], [(i + 1) * l / 1.6, y1 / 1.6], [i * l / 1.6, y1 / 1.6]] : U), col); } };
-  for (const c of [[-293.4, -211.1], [-284.8, -211.1], [-293.4, -219.1], [-284.9, -219.2]]) {
-    const spire = c[0] > -290 && c[1] < -215; tube(plain, c, 0.95, 13.6, 0.95, 22.9, tint, true); tube(trim, c, 0.95, 22.9, 1.06, 23.05, LIME); tube(trim, c, 1.06, 23.05, 1.06, 23.25, LIME);
-    if (spire) { tube(trim, c, 1.06, 23.25, 0.86, 23.4, LIME); tube(trim, c, 0.86, 23.4, 0.05, 28.8, LIME); } else tube(trim, c, 1.06, 23.25, 0.05, 23.6, LIME);
-  }
-}
-
-function drawPorch(b, { trim, fine = trim }) {
-  const o = porch(), P = turn(b.ax), e = P(1, 0), y = (u, v) => TER.h(...P(u, v)) - baseOf(b), box = (gb, u0, u1, v0, v1, y0, y1, col = PAINT) => block(gb, P((u0 + u1) / 2, (v0 + v1) / 2), e, (u1 - u0) / 2, (v1 - v0) / 2, y0, y1, col);
-  box(trim, o.u0, o.u1, o.v0, o.v1, o.top - 0.42, o.top); box(trim, o.u0, o.u1 + 0.12, o.v0 - 0.12, o.v1 + 0.12, o.top - 0.12, o.top + 0.02);
-  box(trim, o.u0, o.u1 + 0.3, o.v0 - 0.3, o.v1 + 0.3, y(o.u1, -252.5) - 0.5, y(o.u1, -252.5) + 0.05, LIME_D);
-  for (const [u, v] of o.posts) { box(trim, u - 0.18, u + 0.18, v - 0.18, v + 0.18, y(u, v), o.top - 0.42); box(trim, u - 0.09, u + 0.09, v - 0.09, v + 0.09, o.top, o.top + 1.1); }
-  const rail = (u0, u1, v0, v1) => { box(trim, u0 - 0.04, u1 + 0.04, v0 - 0.04, v1 + 0.04, o.top + 0.94, o.top + 1.02); box(trim, u0 - 0.03, u1 + 0.03, v0 - 0.03, v1 + 0.03, o.top + 0.12, o.top + 0.18); const L = Math.max(u1 - u0, v1 - v0), n = Math.round(L / 0.3); for (let i = 1; i < n; i++) { const u = u0 + (u1 - u0) * i / n, v = v0 + (v1 - v0) * i / n; box(fine, u - 0.018, u + 0.018, v - 0.018, v + 0.018, o.top + 0.18, o.top + 0.94); } };
-  const f = o.posts[0][0]; rail(f, f, o.v0 + 0.3, o.v1 - 0.3); rail(o.u0, f, o.v0 + 0.3, o.v0 + 0.3); rail(o.u0, f, o.v1 - 0.3, o.v1 - 0.3);
 }
 
 // hewn logs, flat-faced and a little uneven, laid up with pale chinking; at the corners every other one runs through

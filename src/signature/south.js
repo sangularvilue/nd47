@@ -1,4 +1,4 @@
-// The halls of South Quad as photographs show them. Pages looked at (nothing of them is copied): residentiallife.nd.edu lyons-hall; tour.nd.edu lyons-hall; magazine.nd.edu "Hall Portrait: Lyons";
+// Lyons Hall as photographs show it (Morrissey, Howard and Badin: files of their own beside this one). Pages looked at (nothing of them is copied): residentiallife.nd.edu lyons-hall; tour.nd.edu lyons-hall; magazine.nd.edu "Hall Portrait: Lyons";
 // the National Register form of the campus ("yellow brick, steep gable slate roof, four storeys ... arched gateway leading out onto a viewing porch and pathways to the lake").
 // Sizes and places are lidar (USGS 2017) and OpenStreetMap; heights of courses and windows were worked out from the pictures against those.
 import { brickTint } from '../halls.js';
@@ -6,22 +6,23 @@ import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { COPPER, DARK, Face, LIME, LIME_D, rect } from './sash.js';
 
-const LYONS = 152173982, BLOCK = LYONS + 2 ** 32, U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6, OAK = [0.40, 0.19, 0.065], TIMBER = [0.05, 0.036, 0.026], CONC = [0.50, 0.47, 0.42], CLAY = [0.36, 0.15, 0.075], GLOW = [1, 0.72, 0.36], shade = (c, k) => c.map((v) => v * k);
+const LYONS = 152173982, BLOCK = LYONS + 2 ** 32, U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6;
+export const OAK = [0.40, 0.19, 0.065], TIMBER = [0.05, 0.036, 0.026], CONC = [0.50, 0.47, 0.42], CLAY = [0.36, 0.15, 0.075], GLOW = [1, 0.72, 0.36], shade = (c, k) => c.map((v) => v * k);
 
 // ---------------------------------------------------------------- the low four-centred arch: half width h, rise r over the springing. t from -1 to 1
 const tudor = (h, r, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n - 0.5) * Math.PI, u = Math.abs(Math.sin(a)), y = 0.90 * Math.pow(Math.max(0, 1 - Math.pow(u, 2.5)), 0.56) + 0.10 * (1 - u); return [Math.sin(a) * h, y * r]; });
 // the same line grown outwards by g, with its jambs down to y = low
-function line(h, spring, rise, low, g) {
+export function line(h, spring, rise, low, g) {
   const c = tudor(h, rise), out = c.map(([x, y], i) => { if (!i || i === c.length - 1) return [x + Math.sign(x) * g, spring + y]; const p = c[i - 1], q = c[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [x - (q[1] - p[1]) / l * g, spring + y + (q[0] - p[0]) / l * g]; });
   return low == null ? out : [[out[0][0], low], ...out, [out.at(-1)[0], low]];
 }
 // mouldings: a profile [[g, o], ...] drawn along that line on face F round the middle x
-function sweep(gb, F, x, prof, l) {
+export function sweep(gb, F, x, prof, l) {
   const L = prof.map(([g]) => l(g)); for (let k = 0; k + 1 < prof.length; k++) for (let i = 0; i + 1 < L[k].length; i++) {
     const [a, b, c, d] = [L[k][i], L[k][i + 1], L[k + 1][i + 1], L[k + 1][i]], P = (p, o) => F.P(x + p[0], o, p[1]); gb.quad(P(a, prof[k][1]), P(b, prof[k][1]), P(c, prof[k + 1][1]), P(d, prof[k + 1][1]), ...U, prof[k][1] < -0.05 ? LIME_D : LIME); }
 }
 // stone between a line and a level above it
-const spandrel = (gb, F, x, l, top, o, col) => { for (let i = 0; i + 1 < l.length; i++) if (Math.abs(l[i + 1][0] - l[i][0]) > 1e-4) gb.quad(F.P(x + l[i][0], o, l[i][1]), F.P(x + l[i + 1][0], o, l[i + 1][1]), F.P(x + l[i + 1][0], o, top), F.P(x + l[i][0], o, top), ...U, col); };
+export const spandrel = (gb, F, x, l, top, o, col) => { for (let i = 0; i + 1 < l.length; i++) if (Math.abs(l[i + 1][0] - l[i][0]) > 1e-4) gb.quad(F.P(x + l[i][0], o, l[i][1]), F.P(x + l[i + 1][0], o, l[i + 1][1]), F.P(x + l[i + 1][0], o, top), F.P(x + l[i][0], o, top), ...U, col); };
 
 // ---------------------------------------------------------------- Lyons, 1927
 // heights over the record's base, the same all round: three rows of windows, the course under them, the cellar lights

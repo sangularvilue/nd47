@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fit_roofs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LYONS, MORRISSEY, BADIN = 152173982, 152173977, 152174002
+LYONS, MORRISSEY, BADIN, HOWARD = 152173982, 152173977, 152174002, 152173956
 LYONS_ARCH = LYONS + 2 ** 32                    # the oblique block of Lyons is a record of its own, since a record has one direction; same low bits, so the same brick
 
 NAMES = {'Morissey Hall': 'Morrissey Hall'}     # misspelt in OpenStreetMap; morrissey.nd.edu
@@ -74,10 +74,18 @@ SHAPE = {
     LYONS: ('lidar', None, [(-353.6, -342.1, -269.0, -229.9, 13.2, 2, 6.9, 17.2, 1, 'b4afa6'), (-362.5, -334.8, -272.1, -260.1, 13.2, 2, 7.2, 17.2, 0, '838485'), (-366.6, -347.9, -232.9, -225.7, 13.2, 1, 4.4, 0, 0, '70777c'), (-370.0, -366.6, -233.2, -226.0, 3.4, 1, 5.4, 0, 0, '58636c'), (-374.0, -370.0, -234.6, -229.4, 2.0, 1, 2.9, 0, 0, '58636c'), (-370.0, -364.8, -235.8, -233.2, 1.9, 0, 0, 0, 0, '58636c'),  # the low chapel: ridges 8.8 and 4.9, lidar
                            
                             (-341.5, -334.9, -219.4, -213.8, 10.0, 1, 4.1, 0, 1, '6e7278'), (-334.9, -331.2, -219.4, -213.8, 10.0, 0, 0, 0, 0, '6e7278'), (-337.9, -331.2, -225.8, -219.0, 10.0, 1, 4.2, 0, 0, '636773')]),
-    # Morrissey Hall. The tower is flat-topped at 20.5 m with a parapet to 22.4 (lidar), not a pyramid; its corner turrets and spire are in src/signature.js. Lower eave on the north wing (lidar); the entrance bay in front of the tower, left of its middle, is a few lidar returns up to 10 m
-    MORRISSEY: ('lidar', [(-281.74, -226.28), (-280.43, -215.53)], [(-294.3, -283.9, -219.9, -210.2, 21.4, 0, 0, 0, 0, '7d8287'), (-295.7, -284.7, -214.0, -188.1, 11.8, 2, 7.1, 16.3, 1, '636971'), (-292.7, -288.3, -222.7, -219.0, 9.0, 0, 0, 0, 0, '7d8287')]),
-    # Badin Hall. Two mansard wings and a lower gabled middle (lidar 2017; the same is said of it in print). Chapel block of 2018 on the west: outline OSM, one storey assumed. Its east porch is in src/signature.js
-    BADIN: ('lidar', None, [(-191.2, -161.4, -238.0, -225.9, 10.5, 2, 13.3, 14.1, 0, '636870'), (-191.1, -161.5, -276.3, -264.3, 10.5, 2, 13.3, 14.1, 0, '5d636d'), (-184.0, -171.1, -266.0, -236.5, 10.5, 1, 3.1, 0, 1, '707278'), (-197.6, -190.7, -257.7, -244.3, 5.0, 0, 0, 0, 0, '60646d'), (-190.7, -184.0, -256.5, -245.2, 5.0, 0, 0, 0, 0, '60646d')]),
+    # Howard Hall, all from the lidar: eaves 9.2, slopes of 54 degrees to a flat at 13.65, cross gables (ridge 13.8) at both ends, tower roof 14.1 (parapets 16.0 and the raised corner 17.4 are in src/signature/howard.js); chapel in the
+    # north-west (ridges 7.6 and 5.4), low gabled wing in the south-west (8.2) between two lean-to strips
+    HOWARD: ('lidar', None, [(-233.9, -222.7, -267.5, -245.3, 9.2, 1, 7.84, 13.65, 1, '636971'), (-233.9, -222.7, -235.0, -212.1, 9.2, 1, 7.84, 13.65, 1, '636971'), (-234.05, -212.8, -215.6, -208.6, 9.2, 1, 4.6, 0, 0, '636971'), (-238.9, -228.0, -221.6, -214.9, 9.2, 1, 4.5, 0, 0, '636971'), (-237.6, -218.6, -271.0, -264.1, 9.2, 1, 4.6, 0, 0, '636971'),
+                           (-234.0, -222.5, -245.7, -234.6, 14.1, 0, 0, 0, 0, '7d8287'), (-245.9, -237.6, -271.0, -264.1, 3.7, 1, 4.5, 0, 0, '636971'), (-245.9, -226.2, -274.7, -271.0, 3.6, 0, 0, 0, 0, '7d8287'), (-245.9, -233.9, -264.1, -261.8, 3.4, 0, 0, 0, 0, '7d8287'), (-218.6, -215.6, -271.0, -267.3, 6.6, 0, 0, 0, 0, '7d8287'), (-245.1, -241.7, -265.5, -261.75, 3.6, 1, 1.8, 0, 1, '636971'), (-240.6, -237.2, -265.5, -261.75, 3.6, 1, 1.8, 0, 1, '636971'),
+                           (-243.4, -238.9, -221.6, -214.9, 3.0, 1, 4.6, 0, 0, '636971'), (-241.8, -238.4, -224.6, -218.2, 3.1, 1, 2.3, 0, 1, '636971'), (-238.4, -233.9, -223.8, -221.6, 3.3, 0, 0, 0, 0, '7d8287')]),
+    # Morrissey Hall, all from the lidar: eaves 11.8, slopes of 53 degrees to a flat at 16.3 on every wing, a gable crossing each end of the side wings, tower roof 20.5 (parapet and turrets are in src/signature/morrissey.js).
+    # What the automatic fit took for low blocks along the wings and before the tower are trees; the photographs show plain walls there. The walls stand up to 1.4 m east of OpenStreetMap's outline
+    MORRISSEY: ('lidar', None, [(-316.0, -262.0, -221.2, -209.5, 11.8, 1, 7.9, 16.28, 0, '636971'), (-322.2, -310.0, -225.1, -206.1, 11.8, 1, 8.2, 16.3, 1, '636971'), (-268.4, -256.1, -225.1, -206.1, 11.8, 1, 8.2, 16.3, 1, '636971'),
+                              (-322.2, -310.0, -209.8, -202.4, 11.8, 1, 4.9, 0, 0, '636971'), (-322.2, -310.0, -228.6, -221.4, 11.8, 1, 4.8, 0, 0, '636971'), (-268.4, -256.1, -209.8, -202.4, 11.8, 1, 4.9, 0, 0, '636971'), (-268.4, -256.1, -228.6, -221.4, 11.8, 1, 4.8, 0, 0, '636971'),
+                              (-294.2, -283.9, -215.0, -189.9, 11.8, 1, 6.7, 16.3, 1, '636971'), (-294.6, -284.0, -221.4, -210.2, 20.5, 0, 0, 0, 0, '7d8287')]),
+    # Badin Hall. Two mansard wings and a lower gabled middle (lidar 2017; the same is said of it in print). Chapel block of 2018 on the west: outline OSM, one storey assumed. Its east porch is in src/signature/badin.js
+    BADIN: ('lidar', None, [(-191.2, -161.4, -239.6, -227.6, 10.5, 2, 13.3, 14.1, 0, '636870'), (-191.2, -161.4, -277.5, -265.6, 10.5, 2, 13.3, 14.1, 0, '5d636d'), (-183.7, -170.9, -266.0, -239.0, 10.5, 1, 3.1, 0, 1, '707278'), (-183.85, -170.75, -255.5, -249.5, 10.5, 1, 3.5, 0, 0, '707278'), (-197.6, -190.7, -257.7, -244.3, 5.0, 0, 0, 0, 0, '60646d'), (-190.7, -183.7, -256.5, -245.2, 5.0, 0, 0, 0, 0, '60646d')]),
 }
 
 # buildings of OpenStreetMap missing from the survey: id, name, kind, ground, height (median 3DEP lidar 2017), outline. Flat boxes without windows, as nothing more is on record.

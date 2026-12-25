@@ -116,7 +116,7 @@ export function buildFitted(b, gbs, tint) {
     const plan = b.plan?.([x0, y0, x1, y1, z0, z1, gab]); if (plan === 'own') continue; // src/signature: a wall drawn there, or with its windows where they are
     kind = great && z0 <= 0 && z1 > 8.5 && L > 3.8 ? 9 : kind0; gbw = walls[kind]; [bw, fh] = bay[kind];
     const n = [(y1 - y0) / L, -(x1 - x0) / L], mx = (x0 + x1) / 2 - n[0] * 0.3, my = (y0 + y1) / 2 - n[1] * 0.3;
-    const own = owner(mx, my, z1), flat = !own || own.k === 0, par = flat && !house && !small ? (campus ? 0.95 : 0.6) : 0;
+    const own = owner(mx, my, z1), flat = !own || own.k === 0, par = flat && !house && !small ? (campus ? b.par ?? 0.95 : 0.6) : 0;
     const top = z1 + par, base = z0 <= 0 ? -1.5 : z0;
     // stretches of this wall behind a portal of src/extras/doors.js: no windows, no water table through the doorway
     const gaps = z0 > 0 ? [] : (b.portals || []).flatMap((d) => { const s = ((d.x - x0) * (x1 - x0) + (d.y - y0) * (y1 - y0)) / L, off = Math.abs((d.x - x0) * n[0] + (d.y - y0) * n[1]); return off < 0.3 && d.nx * n[0] + d.ny * n[1] > 0.9 && s > -d.right && s < L + d.hw ? [[s - d.hw, s + d.right, s, d.half, d.up - 1.5, d.up + d.top]] : []; }).sort((p, q) => p[0] - q[0]);
@@ -191,7 +191,7 @@ export function buildFitted(b, gbs, tint) {
       continue;
     }
     if (kind === 7) continue;
-    if (f[0] === 3) { const q = dehaze(m.c), k = (q[0] + q[1] + q[2]) / 3; flatDormer(gbs, m, slope, (y) => Math.max(0, m.hv - (y - m.e) / sl), f, [0.8 + k * 0.6, 0.81 + k * 0.6, 0.84 + k * 0.58].map((v) => v * (b.slate || 1))); continue; }
+    if (f[0] === 3) { const q = dehaze(m.c), k = (q[0] + q[1] + q[2]) / 3; flatDormer(gbs, m, slope, (y) => Math.max(0, m.hv - (y - m.e) / sl), f, [0.8 + k * 0.6, 0.81 + k * 0.6, 0.84 + k * 0.58].map((v) => v * (b.slate || 1)), b.edge); continue; }
     // gabled dormer: brick (gothic) or painted (older halls) face, coped gable, slate cheeks, one paired window
     const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = slope(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
     const n = [m.v[0] * sd, m.v[1] * sd], F = (x, y, o = 0) => { const p = P(l + x * sd, c); return W([p[0] - n[0] * o, p[1] - n[1] * o], y); }, G = (x, y, cc) => W(P(l + x * sd, cc), y); // x runs left→right seen from outside
@@ -234,7 +234,7 @@ export function buildFitted(b, gbs, tint) {
     const tex = green > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : house || b.k === 2 || b.logs ? 'shingle' : 'slate', rg = roofs[tex];
     const j = 0.94 + rng() * 0.1;
     const col = tex === 'slate' ? [0.78 + lum * 0.7, 0.79 + lum * 0.7, 0.82 + lum * 0.68].map((c) => Math.min(1.35, c * j)) : tex === 'shingle' ? [0.5 + r * 1.5, 0.5 + g * 1.45, 0.5 + bl * 1.4].map((c) => c * j) : [j, j, j];
-    const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : [-1, 1].some((e) => buried(m, P(0, e * (m.hv - 0.2)))) ? -0.05 : 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
+    const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : [-1, 1].some((e) => buried(m, P(0, e * (m.hv - 0.2)))) ? -0.05 : b.over ?? 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
     const eu = m.k === 2 ? ov : house || b.logs ? 0.35 : -0.3;                                // campus gables stop inside their coping
     const HU = m.hu + eu, HV = m.hv + ov, ye = m.e - ov * s, D = m.cap ? (m.cap - m.e) / s : half, yt = m.e + D * s;
     const iu = m.k === 1 ? HU : m.hu - D, iv = m.hv - D;
@@ -243,7 +243,7 @@ export function buildFitted(b, gbs, tint) {
     const side = (a, c, d, e, l0, l1, k0, k1) => rg.quad(W(o[a], ye), W(o[c], ye), W(i4[d], yt), W(i4[e], yt), [l0 / T, 0], [l1 / T, 0], [k1 / T, run], [k0 / T, run], col);
     side(0, 1, 1, 0, -HU, HU, -iu, iu); side(2, 3, 3, 2, -HU, HU, -iu, iu);
     if (m.k === 2) { side(1, 2, 2, 1, -HV, HV, -iv, iv); side(3, 0, 0, 3, -HV, HV, -iv, iv); }
-    if (iv > 0.05 && iu > 0.05 && m.k === 2) roofs.flat.quad(...i4.map((p) => W(p, yt)), ...i4.map((p) => [p[0] / 4, p[1] / 4]), [0.55, 0.55, 0.56]);
+    if (iv > 0.05 && iu > 0.05 && (m.k === 2 || m.cap)) roofs.flat.quad(...i4.map((p) => W(p, yt)), ...i4.map((p) => [p[0] / 4, p[1] / 4]), [0.55, 0.55, 0.56]);
     else if (Math.max(iu, iv) > 0.2) { const al = iu >= iv; bar(trim, i4[0], al ? i4[1] : i4[3], al ? [m.u[1], -m.u[0]] : [-m.u[0], -m.u[1]], -0.14, 0.14, yt - 0.04, yt + 0.1, house ? [0.25, 0.24, 0.23] : [0.3, 0.32, 0.34], false); } // ridge
     // fascia, gutter and soffit
     const fc = b.fascia || (campus ? LIME_D : FASCIA), edges = m.k === 2 ? [[0, 1], [1, 2], [2, 3], [3, 0]] : [[0, 1], [2, 3]];
