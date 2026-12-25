@@ -102,7 +102,7 @@ function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose n
   const c = STONE_OF[p.name.split('.')[0]].map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let j = 0; j < m.n; j++) if (f[j]) v.set(c, j * 20 + 16);
   return f;
 }
-const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.265, 0.22, 0.168] };   // linear albedo
+const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.46, 0.41, 0.32], LaFortune6: [0.44, 0.365, 0.25] };   // linear albedo
 // one colour for the brick of each hall, over the measured blend
 const HUE = Object.fromEntries(Object.entries({ Basilica2: 16131678, MainBuilding1: 16131680, Washington4: 16137625, LaFortune6: 16135449, StEdwards10: 16214784, Sorin3: 16518932, Walsh7: 16460773, Crowley8: 16135456 }).map(([k, id]) => [k, brickTint(id, 'buff')])); // halls.js
 const hueOf = (p, c) => { const h = c === 'brick' && HUE[p.name.split('.')[0]]; return h && h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); };

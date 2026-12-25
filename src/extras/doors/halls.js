@@ -4,6 +4,7 @@
 //   no dark bands between them, window casings in the tan of the sashes instead of black, worn treads on the iron side stairs. LaFortune: the notch in two corner pilasters filled.
 import * as THREE from 'three';
 import { MASS_EDIT, MASS_ADD } from './masses.js';
+import { NORTH_EDIT, NORTH_ADD } from '../../signature/north.js';
 
 const MAROON = [0.100, 0.050, 0.040], CASING = [0.275, 0.215, 0.175], IRON = [0.034, 0.033, 0.032], TREAD = [0.190, 0.184, 0.175], CAST = [0.075, 0.073, 0.070], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
 const near3 = (v, o, r, g, b) => Math.abs(v[o] - r) < 3 && Math.abs(v[o + 1] - g) < 3 && Math.abs(v[o + 2] - b) < 3;
@@ -95,7 +96,7 @@ function shade(M) {
 
 let rows = null;
 export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); }
-export const EDIT = { MainBuilding1: (m, v, ix, l) => (rows ? mainBuilding(m, v, ix, l) : ix), ...MASS_EDIT };
+export const EDIT = { MainBuilding1: (m, v, ix, l) => (rows ? mainBuilding(m, v, ix, l) : ix), ...MASS_EDIT, ...NORTH_EDIT };
 export const ADD = {
   *MainBuilding1(l) {
     if (!rows || l > 1) return; const C = {}; for (const [i, r] of rows.entries()) { const k = Math.round(r[0] / 2600) + (r[1] > -2000 ? 'n' : 's'); hood(C[k] = C[k] || new Mesh(), r, l, i + 1); yield; }
@@ -103,5 +104,6 @@ export const ADD = {
   },
   *Washington4(l) { yield* MASS_ADD.Washington4(l, Mesh); },
   *Crowley8(l) { yield* MASS_ADD.Crowley8(l, Mesh); },
-  *LaFortune6(l) { if (l > 2) return; const M = new Mesh(); for (const p of POSTS) post(M, p); yield ['brick', M.build()]; },
+  ...NORTH_ADD(Mesh),
+  *LaFortune6(l) { yield* NORTH_ADD(Mesh).LaFortune6(l); if (l > 2) return; const M = new Mesh(); for (const p of POSTS) post(M, p); yield ['brick', M.build()]; },
 };
