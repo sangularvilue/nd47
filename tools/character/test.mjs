@@ -164,3 +164,66 @@ test('timed reach holds a wrist target across heights, sides and LODs', () => {
       }
     }
 });
+
+test('baked crowd is repeatable, responds to edits and preserves placement phase', async (t) => {
+  const { character } = await import('../../src/character/nd47.mjs');
+  const { bakeCrowd, crowd } = await import('../../src/character/crowd.mjs');
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(readFileSync(url)));
+  const actor = await character(cast[0], 'mobile');
+  const a = bakeCrowd(actor);
+  actor.seek(0.91, 'Turn', true);
+  assert.deepEqual(bakeCrowd(actor), a);
+  assert.ok(actor.refit({ ...cast[0], height: 190, hips: 56 }));
+  const edited = bakeCrowd(actor);
+  assert.notDeepEqual(edited, a);
+  const fresh = await character({ ...cast[0], height: 190, hips: 56 }, 'mobile');
+  assert.deepEqual(edited, bakeCrowd(fresh));
+  const crowdActor = crowd(edited, [
+    { x: 1, z: -3, phase: 0.25 },
+    { x: -1, z: 2, phase: 0.75 },
+  ]);
+  crowdActor.seek(6.5);
+  assert.equal(crowdActor.mesh.material.uniforms.seconds.value, 6.5);
+  assert.deepEqual([...crowdActor.mesh.geometry.attributes.phase.array], [0.25, 0.75]);
+  assert.throws(() => crowd(edited.slice(0, -1), []));
+  crowdActor.dispose();
+  fresh.dispose();
+  actor.dispose();
+});
+
+test('the lower neck stays anchored to the torso as the skull turns', async (t) => {
+  const { character } = await import('../../src/character/nd47.mjs');
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(readFileSync(url)));
+  for (const r of cast) {
+    const c = {
+      ...clip,
+      tracks: {
+        neckYaw: [
+          [0, -0.32],
+          [1, 0.32],
+        ],
+        neckPitch: [[0, 0.02]],
+        neckRoll: [[0, 0]],
+      },
+    };
+    const actor = await character(r, 'mobile', c);
+    const head = actor.actor.mesh;
+    const snapshot = (t) => {
+      actor.seek(t, 'Talk', true);
+      const position = head.geometry.attributes.position;
+      return Array.from({ length: position.count }, (_, i) =>
+        new Vector3().fromBufferAttribute(position, i).applyMatrix4(head.matrixWorld),
+      );
+    };
+    const left = snapshot(0),
+      right = snapshot(1);
+    const error = left.map((v, i) => v.distanceTo(right[i]));
+    // Vertices at the bottom edge should stay put even through a 37 degree sweep.
+    const min = Math.min(...left.map((p) => p.y));
+    const base = error.filter((d, i) => left[i].y < min + 0.024);
+    assert.ok(base.length >= 2);
+    assert.ok(Math.max(...base) < 0.0001, r.name + ' lower neck ' + Math.max(...base));
+    assert.ok(Math.max(...error) > 0.04);
+    actor.dispose();
+  }
+});

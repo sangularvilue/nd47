@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "33d9f7116eeea7a651732582d92c0eb0503edadd",
+  "measurements": {
+    "film": {
+      "silhouetteIoU": 1.0,
+      "meanAbsRGB8OnOverlap": 0.0,
+      "width": 118,
+      "height": 325
+    },
+    "studio": {
+      "silhouetteIoU": 0.9973,
+      "meanAbsRGB8OnOverlap": 0.41,
+      "width": 118,
+      "height": 325
+    },
+    "game": {
+      "silhouetteIoU": 0.979,
+      "meanAbsRGB8OnOverlap": 6.48,
+      "width": 116,
+      "height": 323
+    },
+    "mobile": {
+      "silhouetteIoU": 0.9462,
+      "meanAbsRGB8OnOverlap": 21.13,
+      "width": 114,
+      "height": 321
+    }
+  }
+}

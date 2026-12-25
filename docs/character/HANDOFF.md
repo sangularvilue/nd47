@@ -2,6 +2,13 @@
 
 Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef421263a87d3457924f6f788ff21e8e`. Separate worktree on `codex/character-framework`. Keep campus and film entry points under Claude's control.
 
+## Start here
+
+- Serve the repo and open /docs/character/review.html for the [synchronized comparison](evidence/comparison.mp4). The first pass is on the left. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
+- To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
+- For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
+- Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/fit.json).
+
 ## 1 · Source recovery
 
 The pinned tree ships two dressed bodies, a 53-joint palette, four drapes and the original ICT skin atlas. The in-game head in people2/head.js uses Rocketbox. The new path restores ICT topology for acting. people2/wardrobe.js expects ward_* and hair_styles files absent here. For this slice, preserve one complete tee, varsity jacket, jeans and trainers set from people2/man.bin.gz, including the distinct sleeve slot 7. No interchangeability with the unavailable wardrobe packs is assumed. Reuse the existing 100STYLE animation, the XPBD drapes and the MakeHuman bind skeleton. tools/people/motion.mjs and clips.mjs target a different rig. Do not feed Rocketbox palette indices to this one.
@@ -92,3 +99,78 @@ Film uses full facial topology, lashes, oral geometry and detailed drapes. Inter
 | 384 | 512.9 / 1231.4 | 45.3 / 69.9 | 436,266 / 13,002,660 |
 
 At 192 walkers [cards](evidence/atlas.png) reduce 210,818 triangles in the [mesh version](evidence/mesh.png) to 386. The projected feet and legs are coarser. View-angle quantization and phase stepping remain visible. Neither this nor Chrome's narrow viewport test certifies mobile performance.
+
+## 8 · Reproduce and review
+
+Use the [interchange contract](CONTRACT.md) and [review page](review.html). Serve HTML over HTTP. A clean environment needs Node 24, Three 0.170.0 and Playwright 1.62.1 for the tests. Point CHROMIUM at a system browser with WebGL 2 and H.264 support. Python 3.12 with NumPy and Pillow and Blender 4.3.2 are sufficient for the existing cache path. The optional separate denoiser uses oidn 0.2.1. Install packages in a scratch directory or an ancestor of the checkout. These commands start in the repository root. Use fresh output directories so a shorter take does not inherit old frames.
+
+```sh
+w=/workspace/scratch
+node tools/character/package.cjs /workspace/studio --review
+python -m http.server 3000 --bind 127.0.0.1 --directory /workspace/studio
+# Separate shell
+w=/workspace/scratch
+export STUDIO_URL=http://127.0.0.1:3000/
+node --test tools/character/test.mjs
+node tools/character/browser-test.cjs "$w/review2"
+node tools/character/review-test.cjs
+node tools/character/review.cjs "$w/neck-final" neck
+node tools/character/review.cjs "$w/light" skin
+node tools/character/review.cjs "$w/render" frames
+node tools/character/review.cjs "$w/atlas" atlas
+node tools/character/review.cjs "$w/meshes" bench
+node tools/character/review.cjs "$w/profile" tiers
+node tools/character/audit.mjs > "$w/audit-final.json"
+node tools/character/crowd.mjs "$w/crowd"
+node tools/character/export.cjs "$w/gesture" 24 - assets/character/reach.json
+node tools/character/export.cjs "$w/stride" 24 - - Walk
+python tools/character/cloth.py "$w/gesture"
+python tools/character/cloth.py "$w/stride"
+blender -b -t 1 --python-exit-code 1 -P tools/character/cycles.py -- "$w/gesture" "$w/garment2" 512 12 24 25 1 body cloth
+python tools/character/denoise.py "$w/garment2" "$w/gc"
+ffmpeg -loglevel error -framerate 12 -i "$w/render/walk%03d.png" -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart "$w/walk.mp4"
+```
+
+The [latest neck and eye clip](evidence/neck.mp4) uses the 33d9f71 actor and Blender path, frames 72 through 263. Reproduce the video at 33d9f71. The same commands on the latest revision render the newer hair and seam changes. The new [contact sheet](evidence/neck-grid.jpg) and package tests use 2aaa05f. The film cache was measured again on all 402 samples. [Measurements](evidence/measure-v3.json) show 15.12 mm maximum opening and up to 0.04 mm centre overlap on the closed consonants. Camera offset is (0.145, 0.012, 0.922) m with an 82 mm lens and AgX. The revised clip took 363 seconds for 192 CPU renders while other tasks were running. Blender reported a 274 MiB peak. The long first take took 534 seconds for 402 frames at 320 × 320, 5 samples, with a 272 MiB peak. Timings exclude OIDN and encoding.
+
+```sh
+node tools/character/export.cjs "$w/take4" 24
+python tools/character/measure.py "$w/take4"
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/take4" "$w/neck-film" 352 6 72 264 1
+python tools/character/denoise.py "$w/neck-film" "$w/neck-clean"
+ffmpeg -loglevel error -framerate 24 -start_number 72 -i "$w/neck-film/%04d.png" \
+  -framerate 24 -start_number 72 -i "$w/neck-clean/%04d.png" -ss 3 -i assets/character/cart.ogg \
+  -filter_complex '[0:v][1:v]blend=all_expr=0.15*A+0.85*B' -t 8 -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a aac -movflags +faststart "$w/neck.mp4"
+```
+
+Use 512 18 91 92 1 for [the revised still](evidence/neck.png), then denoise. To reproduce the earlier portrait at b7881c7 use 768 72 91 92 1 and blend 40% raw with 60% denoised. For the intermediate mouth-only movie use 352 6 72 180 1, 16% raw and 4.5 seconds. For the full first narration use 16a492b, 320 5 0 402 1 and the denoised sequence alone starting at frame zero with the whole Ogg. The original camera offset was (0.095, 0.018, 0.895) m. The older export tool takes a recipe only. Serve that revision on port 4173 using its own character.html, leaving STUDIO_URL unset.
+
+### Comparison and engineering judgment
+
+```sh
+d=docs/character/evidence
+sh tools/character/compare.sh "$d/cart.mp4" "$d/neck.mp4" "$w/comparison.mp4"
+montage "$w/neck-final"/{front,side,turn}0.png "$w/neck-final"/{front,side,turn}1.png "$w/neck-final"/{front,side,turn}2.png -tile 3x3 -geometry 320x320+1+1 -background '#17191e' -quality 93 "$w/neck-grid.jpg"
+```
+
+The comparison encodes both pictures in one stream because independent HTML video elements drifted on the test server. It pairs frames 72–263 of the original with 0–191 of the revision and retains the latter's audio. The camera moved slightly and the render settings differ. Use this to assess the combined change. Isolate individual variables in separate tests.
+
+At comparison time 0.21 s the lips meet on “befell,” then visibly open again. Both M closures in “month of May” read in motion. The lid closures at about 2.04 and 5.96 s are prompt, but the dark lash band and the repetitive reopening still look mechanical. Jaw travel is smaller and the eyes wander less. Asymmetry in the cheeks and brows is faint. The jaw, lips and throat lack convincing muscle response. The face, groom and acting are still visibly synthetic. The lower neck no longer swivels with the head. All three mobile presets held their lowest 24 mm of neck within 0.1 mm through a 0.64 radian controlled yaw sweep. This checks attachment, not anatomical realism.
+
+Future validation needs consented time-synchronized facial and voice capture, a calibrated skin and dental reference, proper lid and corneal occlusion, authored groom guides and a higher-sample temporal test. The procedural cut list consists of 30 starting parameter sets on one generator. Brow and stubble controls change the atlas. They do not generate separate hair systems. Qualify additional clothing packs and body extremes with a layer solver, add prop and heel constraints, and run the same scene on a named physical phone before adopting mobile budgets.
+
+## 9 · Film surface follow-up
+
+[Before](evidence/detail.png) and [after](evidence/groom.png) use the same actor, frame 91, camera, lighting, resolution and sampling. The first still used the clip setup. Removing the short hair proxy alone left a bright arc on the scalp. The latest still uses the root mask to attenuate specular reflections under hair and branches a finer neighbouring strand from each guide. Source vertex IDs in the face cache allow the film renderer to share positions and normals while preserving distinct UV corners at the neck. The raw face position streams compared byte-for-byte equal. The motion clips were rendered before this surface pass. The still does not establish temporal stability.
+
+```sh
+node tools/character/export.cjs "$w/take5" 24
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/take5" "$w/groom-final" 896 80 91 92 1
+python tools/character/denoise.py "$w/groom-final" "$w/groom-final-clean"
+ffmpeg -loglevel error -i "$w/groom-final/0091.png" -i "$w/groom-final-clean/0091.png" \
+  -filter_complex '[0][1]blend=all_expr=0.3*A+0.7*B' "$w/groom.png"
+```
+
+The new silhouette check runs with `python tools/character/silhouette.py "$w/profile"` after the tiers capture. On Reed at 0.375 s the mask intersection over union with the film preview was 0.9973 interactive, 0.9790 gameplay and 0.9462 mobile. The [report](evidence/silhouette.json) also shows a 21.13 / 255 mean absolute channel difference on the overlapping mobile pixels. It excludes the two rows at the ground horizon. This one-pose test cannot establish identity recognition, hair fidelity in motion or equality of the card view.
+
+The latest 896 px frame took 97.3 seconds on two CPU threads and Blender reported a 445 MiB peak. The hard stripe across the crown breaks up into highlights on the strands. The previous sharp V-shaped discontinuity under the chin is gone. Individual root spacing, iris and eyelid contact, rigid jacket collar and the stubble texture still identify it as a render. The eight Node tests, packaged editor interaction test, full image decode and synchronized comparison playback test are the smoke suite for handoff.

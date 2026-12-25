@@ -23,7 +23,7 @@ run(async (p) => {
   fs.writeFileSync(file('outfit.bin'), '');
   await p.evaluate(
     async ({ fps, recipe, clip, mode }) => {
-      const { character } = await import('./src/character/nd47.mjs'),
+      const { character, pack } = await import('./src/character/nd47.mjs'),
         { cast } = await import('./src/character/recipe.mjs');
       const a = await character(recipe || cast[0], 'film', clip),
         meshes = [];
@@ -61,6 +61,7 @@ run(async (p) => {
         }
         data.meshes.push({
           name: o.name,
+          sourceIds: o.name === 'head' ? Array.from((await pack('face0')).src) : undefined,
           albedo: o.name === 'head' ? Array.from(g.attributes.color.array) : [],
           positions: Array.from(g.attributes.position.array),
           uv: Array.from(g.attributes.uv?.array || []),

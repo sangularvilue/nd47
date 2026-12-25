@@ -29,4 +29,27 @@ const index = readFileSync(join(source, 'character.html'), 'utf8').replace(
 );
 if (index.includes('cdn.jsdelivr.net')) throw Error('Expected the pinned Three r170 module');
 for (const f of ['index.html', 'character.html']) writeFileSync(join(out, f), index);
+writeFileSync(
+  join(out, 'START.txt'),
+  [
+    'ND47 character studio',
+    '',
+    'Run a static HTTP server from this directory, for example',
+    'python -m http.server 4173 --bind 127.0.0.1',
+    '',
+    'Open http://127.0.0.1:4173/ in a browser with WebGL 2.',
+    'Save JSON preserves the character recipe. Load tracks accepts human.v1 performance files.',
+    'Use the audio control in Talk mode to hear the supplied narration.',
+    'Credits and license information are in assets/character/NOTICE.md and vendor/LICENSE.',
+    ...(process.argv.includes('--review')
+      ? ['Review the clips at http://127.0.0.1:4173/docs/character/review.html']
+      : []),
+    '',
+  ].join('\n'),
+);
+if (process.argv.includes('--review')) {
+  copy('docs/character/review.html');
+  for (const name of readdirSync(join(source, 'docs/character/evidence')))
+    copy('docs/character/evidence/' + name);
+}
 console.log(out);
