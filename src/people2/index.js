@@ -4,7 +4,7 @@
 //   C.play(id, 'st_a');  C.walk(id, { x, z }, 'walk_stroll');  C.look(id, Vector3 | otherId | [yaw, pitch] | null);  C.say(id, makeSpeech(...));  C.mood(id, { smile, laugh, nod });
 //   each frame: C.update(dt, camera);   C.at(id) -> { position, eyes, heading, clip, sway }
 // A recipe is plain JSON, and the same recipe is the same person:
-//   { seed, sex: 'woman', height: 1, face: { age, tone, hairColour, slots: { hair: 'Female_Adult_08' }, ... }, garments: { bottom: { item: 'jeans', a: [r, g, b], b, fab, mix }, top: {...}, outer: {...}, shoes: {...} } }
+//   { seed, sex: 'woman', height: 1, face: { age, tone, hairColour, slots: { hair: 'long' }, ... }, garments: { bottom: { item: 'jeans', a: [r, g, b], b, fab, mix }, top: {...}, outer: {...}, shoes: {...} } }
 // Metres, y up, heading 0 looks along +z. Clips: motion.js; faces: face/recipe.js; colours are linear.
 import * as THREE from 'three';
 import { loadRig, makeCast } from './kit.js';
@@ -24,7 +24,7 @@ export function createCharacters({ scene, renderer, sun = new THREE.Vector3(0.4,
   const ready = (group) => group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) patchMaterial(m); });
   async function dress(q) { // the face, its hair and what moves
     const r = q.recipe, w = r.sex === 'woman', { slots, hairColour, ...want } = r.face || {}, base = faces.random(r.seed ?? 1, { sex: r.sex, ...want }); if (slots) Object.assign(base.slots, slots); if (hairColour) base.hairColour = hairColour;
-    const F = await faces.build(base, { size: faceSize }); fitFace(F, w ? { cut: -0.210, slope: 0.28, wide: 3.2 } : { cut: -0.215 }); F.group.traverse((o) => { o.frustumCulled = false; }); q.p.skin = F.skin.tone.map((v) => Math.min(1, v * 1.4)); q.F = F; q.W = wearFace(F, rigs[r.sex], q.p, { seed: (r.seed ?? 1) % 97, fit: [0, 0, -0.012] });
+    const F = await faces.build(base, { size: faceSize }); fitFace(F, w ? { cut: -0.210, slope: 0.28, wide: 3.2 } : { cut: -0.215 }); F.group.traverse((o) => { o.frustumCulled = false; }); q.p.skin = F.skin.tone.map((v) => Math.min(1, v * 1.15)); q.F = F; q.W = wearFace(F, rigs[r.sex], q.p, { seed: (r.seed ?? 1) % 97, fit: [0, 0, -0.012] });
     if (!('sway' in F)) { const cards = F.hair.filter((m) => m.name !== 'loose'), D = cards.length ? hairChains(cards.map((m) => m.geometry), { THREE, body: BUST[r.sex] }) : null; F.sway = D; if (D) { F.swayOffsets = new Float32Array(D.chains * D.joints * 3); const on = (sh) => swayShader(sh, F.swayOffsets, D.chains, D.joints); for (const m of cards) { patch(m.material, 'sway' + D.chains + 'x' + D.joints, on); const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.material.map, alphaTest: 0.35, side: THREE.DoubleSide }); d.onBeforeCompile = on; d.customProgramCacheKey = () => 'swaydepth' + D.chains + 'x' + D.joints; m.customDepthMaterial = d; } } }
     if (F.sway) { q.sway = makeSway(F.sway, { phase: (r.seed ?? 1) % 13 }).share(F.swayOffsets); }
     scene.add(F.group); ready(F.group);

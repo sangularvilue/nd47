@@ -5,8 +5,8 @@ export const MOST = 40; // chains * joints, the length of the uniform array
 // from: height (m over mid-eyes) where hair starts to be free; root: counted from the scalp instead (short cuts: they only quiver); limit: metres a tip may leave its place
 const LOOSE = { chains: 6, joints: 5, from: 0.0, gravity: 0.8, wind: 0.8 };
 export const SWAY = {
-  long: { ...LOOSE, chains: 8, stiff: 0.05, damp: 0.06, limit: 0.14 }, longTuck: { ...LOOSE, chains: 8, stiff: 0.05, damp: 0.06, limit: 0.14 }, shoulder: { ...LOOSE, stiff: 0.09, damp: 0.08, limit: 0.07 }, shoulderTuck: { ...LOOSE, stiff: 0.09, damp: 0.08, limit: 0.07 },
-  bob: { ...LOOSE, joints: 4, stiff: 0.16, damp: 0.10, limit: 0.035 }, curls: { ...LOOSE, joints: 4, from: 0.03, stiff: 0.26, damp: 0.14, limit: 0.025, gravity: 0.4, wind: 0.5 }, ponytail: { ...LOOSE, chains: 5, stiff: 0.035, damp: 0.05, limit: 0.13, gravity: 1 },
+  long: { ...LOOSE, chains: 8, stiff: 0.02, damp: 0.05, limit: 0.17 }, longTuck: { ...LOOSE, chains: 8, stiff: 0.02, damp: 0.05, limit: 0.17 }, shoulder: { ...LOOSE, stiff: 0.034, damp: 0.07, limit: 0.09 }, shoulderTuck: { ...LOOSE, stiff: 0.034, damp: 0.07, limit: 0.09 },
+  bob: { ...LOOSE, joints: 4, stiff: 0.075, damp: 0.1, limit: 0.045 }, curls: { ...LOOSE, joints: 4, from: 0.03, stiff: 0.13, damp: 0.14, limit: 0.03, gravity: 0.4, wind: 0.5 }, ponytail: { ...LOOSE, chains: 5, stiff: 0.013, damp: 0.035, limit: 0.16, gravity: 1 },
   tousled: { chains: 4, joints: 3, root: 1, stiff: 0.45, damp: 0.25, limit: 0.005, gravity: 0, wind: 0.4 }, sidepart: { chains: 4, joints: 3, root: 1, stiff: 0.6, damp: 0.3, limit: 0.0025, gravity: 0, wind: 0.25 },
 };
 /** H: an opened pack (hair.js openStrands). -> null or { spec, chains, joints, rest (pack space), a, b, mix (per card), along (per point, 0..1) } */
