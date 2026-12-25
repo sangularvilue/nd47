@@ -4,7 +4,7 @@ import { TER, baseOf } from '../terrain.js';
 import { W } from '../geo.js';
 import { GLOW } from './south.js';
 import { DARK, robed } from './sash.js';
-import { Face, LIME, LIME_D, U, arc, at, band, glaze, octagon, prism, shade, turn, win } from './eastparts.js';
+import { Face, LIME, LIME_D, U, arc, at, band, lite, octagon, prism, shade, turn, win } from './eastparts.js';
 
 export const V = -452.35, NEAR = 90.2, FAR = 102; // the middle of the way; both fronts of the tower
 const N0 = -446.9, S0 = -457.8, HALF = 3.2, SPRING = 4.1, CROWN = 4.7, SILL = 6.2, HEAD = 8.1, APEX = 12.1, TOP = 20.9;
@@ -37,7 +37,7 @@ function tower(F, gbs, m, tint, west) {
   F.wall(gbs.plain, 0, F.L, -1.5, TOP, [outer, ...niche], 0, tint, true);
   for (const [i, h] of niche.entries()) { const e = -0.32, c = arc(h, 8); F.flat(T, h.a, h.b, h.y0, h.y1, e, LIME_D); T.quad(F.P(h.a, 0, h.y0), F.P(h.a, e, h.y0), F.P(h.a, e, h.y1), F.P(h.a, 0, h.y1), ...U, LIME_D); T.quad(F.P(h.b, e, h.y0), F.P(h.b, 0, h.y0), F.P(h.b, 0, h.y1), F.P(h.b, e, h.y1), ...U, LIME_D);
     for (let k = 0; k < 8; k++) { const [a, b] = [c[k], c[k + 1]]; T.quad(F.P(a[0], e, h.y1), F.P(b[0], e, h.y1), F.P(b[0], e, b[1]), F.P(a[0], e, a[1]), ...U, LIME_D); T.quad(F.P(a[0], e, a[1]), F.P(b[0], e, b[1]), F.P(b[0], 0, b[1]), F.P(a[0], 0, a[1]), ...U, LIME_D); }
-    band(F, T, h, 0.04, 0, 0.17, LIME, 8); F.flat(T, h.a - 0.17, h.a, h.y0, h.y1, 0.04, LIME); F.flat(T, h.b, h.b + 0.17, h.y0, h.y1, 0.04, LIME); F.box(T, h.a - 0.2, h.b + 0.2, -0.3, 0.08, h.y0 - 0.16, h.y0, LIME); if (i === 1) { F.box(T, m - 0.2, m + 0.2, -0.3, 0.12, h.y0, h.y0 + 0.5, LIME); robed(fine, F, m, -0.08, h.y0 + 0.5, 1.95, [0.62, 0.61, 0.58]); } }
+    band(F, T, h, 0.04, 0, 0.17, LIME, 8); F.flat(T, h.a - 0.17, h.a, h.y0, h.y1, 0.04, LIME); F.flat(T, h.b, h.b + 0.17, h.y0, h.y1, 0.04, LIME); F.box(T, h.a - 0.2, h.b + 0.2, -0.3, 0.08, h.y0 - 0.16, h.y0, LIME); if (i === 1) { F.box(T, m - 0.2, m + 0.2, -0.3, 0.12, h.y0, h.y0 + 0.5, LIME); robed(fine, F, m, -0.08, h.y0 + 0.5, 1.95, [0.62, 0.61, 0.58], 6); } }
   // the frame: mouldings from the wall down to the glass line, up both sides and round the point in one sweep
   const PROF = [[0, 0.05], [0.26, 0.05], [0.33, -0.12], [0.5, -0.12], [0.6, -0.34], [0.82, -0.5]], ring = PROF.map(([d, o]) => { const h = { a: outer.a + d, b: outer.b - d, y1: HEAD, r: outer.r - d * 0.96, pt: true }, c = arc(h, N); return [[h.a, -1.2], ...c, [h.b, -1.2]].map(([s, y]) => F.P(s, o, y)); });
   for (let k = 0; k + 1 < ring.length; k++) for (let i = 0; i < N + 2; i++) (gbs.whole || T).quad(ring[k + 1][i], ring[k + 1][i + 1], ring[k][i + 1], ring[k][i], ...U, k % 2 ? shade(LIME, 0.86) : LIME);
@@ -94,8 +94,9 @@ export function drawArch(b, gbs, tint) {
   // the links: windows, arcade, buttresses
   for (const west of [true, false]) { const F = west ? new Face(P(90.3, -420), P(90.3, -463)) : new Face(P(102.1, -463), P(102.1, -420)), at0 = west ? (v) => -420 - v : (v) => v + 463, on = (h) => { const p = at0(h.a), q = at0(h.b); return { ...h, a: Math.min(p, q), b: Math.max(p, q) }; }, wins = [...NORTH(), light(AS, 0.75, 1)].map(on), ways = [...ARCADE(west), small(AS)].map(on), all = [...wins, ...ways];
     for (const [p, q] of [[-446.9, -420.6], [west ? -461.4 : -461.8, -457.8]].map((e) => e.map(at0).sort((x, y) => x - y))) F.wall(gbs.plain, p, q, -1.5, 11.2, all.filter((h) => h.a > p && h.b < q), 0, tint, true);
-    for (const g of wins) { glaze(F, gbs, g, 0); const k = g.k.n, l = (g.b - g.a) / k; for (let i = 0; i < k; i++) for (const [p, q] of [[0, 0.3], [0.7, 1]]) F.flat(gbs.detail || T, g.a + l * (i + p), g.a + l * (i + q), 9.45, 9.75, -0.16, LIME); }
+    for (const g of wins) { lite(F, gbs, g, 0); const k = g.k.n, l = (g.b - g.a) / k; for (let i = 0; i < k; i++) for (const e of [-1, 1]) { const C = [[0, 9.32], [0.2, 9.58], [0.5, 9.7]].map(([x, y]) => [g.a + l * (i + 0.5 + e * (0.5 - x)), y]); for (let n = 0; n < 2; n++) { const V = [[...C[n]], [...C[n + 1]], [C[n + 1][0], 9.75], [C[n][0], 9.75]].map(([x, y]) => F.P(x, -0.185, y)); (gbs.detail || T).quad(...(e < 0 ? V : [V[1], V[0], V[3], V[2]]), ...U, LIME); } } }
     for (const h of ways) { const T = gbs.whole || gbs.trim; band(F, T, h, 0.05, 0, 0.3, LIME, 10); for (const s of [h.a - 0.3, h.b]) F.box(T, s, s + 0.3, 0, 0.05, -1, h.y1, LIME); const c = arc(h, 10); for (let i = 0; i < 10; i++) T.quad(F.P(c[i][0], -0.4, c[i][1]), F.P(c[i + 1][0], -0.4, c[i + 1][1]), F.P(c[i + 1][0], 0.05, c[i + 1][1]), F.P(c[i][0], 0.05, c[i][1]), ...U, LIME_D); }
+    { const s = at0(west ? -442.0 : -441.6); F.box(gbs.detail || T, s - 0.05, s + 0.05, 0, 0.13, 0.1, 10.9, DARK); }
     if (west) for (const v of [A1 + 2.43, A2 + 2.45, A3 + 2.45, -427.7]) { const s = at0(v); pier(F, gbs, s - 0.32, s + 0.32, [[0.5, -1.5, 6.6, 0.35], [0.28, 6.6, 9.0, 0.4]], tint); gablet(F, gbs.detail || T, s, 0.7, 0.51, 4.7, 0.9); } }
   for (const v of [A1, AS]) lane(P, gbs, v, 90.35, 102.05, tint, floor); for (const v of [A2, A3]) lane(P, gbs, v, 90.35, NEAR + DEEP, tint, floor, true);
 }

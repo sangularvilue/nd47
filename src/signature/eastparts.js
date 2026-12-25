@@ -61,7 +61,7 @@ export function merlons(F, gbs, s0, s1, o, y, tint, { w = 1.3, h = 0.55, d = 0.3
 // a tower or bay on any outline (building frame, counter-clockwise): wins(i, L) gives the windows of each side
 export function prism(P, gbs, pts, y0, y1, { tint, stone, wins = () => [], merlon, cap = 0.22, courses = [], roof = true, skip = [] }) {
   const n = pts.length, c = pts.reduce((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n], [0, 0]);
-  pts.forEach((p, i) => { if (skip.includes(i)) return; const F = new Face(P(...p), P(...pts[(i + 1) % n])), hs = wins(i, F.L), g = stone ? gbs.trim : gbs.plain; F.wall(g, 0, F.L, y0, y1, hs, 0, stone || tint, !stone); for (const h of hs) if (h.k) glaze(F, gbs, h, 0);
+  pts.forEach((p, i) => { if (skip.includes(i)) return; const F = new Face(P(...p), P(...pts[(i + 1) % n])), hs = wins(i, F.L), g = stone ? gbs.trim : gbs.plain; F.wall(g, 0, F.L, y0, y1, hs, 0, stone || tint, !stone); for (const h of hs) if (h.k) (h.k.lite ? lite : glaze)(F, gbs, h, 0);
     for (const y of courses) F.box(gbs.trim, -0.03, F.L + 0.03, 0, 0.08, y, y + 0.2, LIME); if (cap) F.box(gbs.trim, -0.06, F.L + 0.06, -0.35, 0.12, y1, y1 + cap, LIME); if (merlon) merlons(F, gbs, 0, F.L, 0, y1 + cap, tint); });
   if (roof) { const y = y1 - 0.4, m = W(P(...c), y), g = gbs.roofs.flat; pts.forEach((p, i) => g.tri(W(P(...p), y), W(P(...pts[(i + 1) % n]), y), m, [p[0] / 4, p[1] / 4], [pts[(i + 1) % n][0] / 4, pts[(i + 1) % n][1] / 4], [c[0] / 4, c[1] / 4], [0.8, 0.8, 0.8])); }
 }

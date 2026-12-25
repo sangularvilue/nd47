@@ -4,7 +4,7 @@ import { brickTint } from '../halls.js';
 import { TER, baseOf } from '../terrain.js';
 import { CONC, GLOW } from './south.js';
 import { DARK, lean } from './sash.js';
-import { Face, LIME, LIME_D, U, arc, band, glaze, merlons, octagon, pane, prism, shade, stoneBay, turn, win } from './eastparts.js';
+import { Face, LIME, LIME_D, U, arc, band, glaze, lite, merlons, octagon, pane, prism, shade, stoneBay, turn, win } from './eastparts.js';
 import { W } from '../geo.js';
 import { archSolids, drawArch, pier } from './lawarch.js';
 import { drawEck, eckPlan, prepareEck } from './eck.js';
@@ -34,7 +34,8 @@ export function prepareLaw(data) {
     return u !== null && (near(u, 64.8) || near(u, 73.4)) && c > -347 && a < -347 ? { win: [] } : null;
   };
   b.rf = (b.rf || []).filter((f) => { const m = b.m[f[1]], c = L(m[0], m[1]); return !(f[0] === 1 && c[1] > -355 && c[0] < 80); }); // the bay itself and its two sides, read as dormers
-  b.pipes = ([x, y]) => { const [u, v] = L(x, y); return u < 95 && v > -390 && v < -344 && u < 80; };
+  b.pipes = ([x, y]) => { const [u, v] = L(x, y); return v < -405 || (v > -390 && v < -344 && u < 80); }; // south of the entrance court the few that show are drawn in eck.js and lawarch.js
+  b.lean = (g) => ({ ...g, plain: g.blend || g.plain });
   prepareEck(data, b); const { E: [F, s] } = fronts(b); data.roads.push({ t: 'footway', f: 1, w: 3.4, br: 0, n: '', p: [F.xy(s(X), 2.6), F.xy(s(X), 7.6)] }); // the surveyed walk goes on to the steps
 }
 const flight = (b) => { const { E: [F, at] } = fronts(b), base = baseOf(b), s = at(X), g = TER.h(...F.xy(s, 3.2)) - base, n = Math.max(1, Math.round((DOOR - g) / 0.16)); return { F, s, g, n, h: (DOOR - g) / n, z: base + DOOR, land: 1.3, far: 1.3 + (n - 1) * TREAD }; };
@@ -46,7 +47,7 @@ export function lawGround(data) {
 export const lawSolids = (b) => { if (!b.law) return []; const { F, s } = flight(b); return [-1, 1].map((e) => [F.xy(s + e * HALF, 0), F.xy(s + e * (HALF + 0.35), 0), F.xy(s + e * (HALF + 0.35), 1.3), F.xy(s + e * HALF, 1.3)]).concat(archSolids(b)); };
 
 export function drawLaw(b, gbs, tint) {
-  if (!b.law) return; const whole = gbs.trim; gbs = { ...lean(gbs, 0.24), whole }; const T = gbs.trim, fine = gbs.fine || T, { N, E, G, S } = fronts(b), P = turn(b.ax), on = ([F, at], hs) => { for (const h of hs) { const m = at((h.a + h.b) / 2), w = (h.b - h.a) / 2; glaze(F, gbs, { ...h, a: m - w, b: m + w }, 0); } };
+  if (!b.law) return; const whole = gbs.trim; gbs = { ...lean(gbs, 0.24), whole }; const T = gbs.trim, fine = gbs.fine || T, { N, E, G, S } = fronts(b), P = turn(b.ax), on = ([F, at], hs) => { for (const h of hs) { const m = at((h.a + h.b) / 2), w = (h.b - h.a) / 2; lite(F, gbs, { ...h, a: m - w, b: m + w }, 0); } };
   drawArch(b, gbs, tint); drawEck(b, gbs, tint); on(N, front()); on(S, hall()); on(G, end());
   // ---- the entrance bay: steps, a door with a straight head under a pointed stone field, the tall window, buttresses
   { const [F, at] = E, s = at(X), f = flight(b), y = DOOR, h = { a: s - 1.45, b: s + 1.45, y0: y, y1: 3.0, r: 1.6, pt: true };
@@ -58,7 +59,7 @@ export function drawLaw(b, gbs, tint) {
   // ---- the west gable: an oriel of two storeys on a corbel, a string course, a slit
   { const [F, at] = G, s = at(-354.2), Q = (a, o) => F.xy(s + a, o), pts = [[-1.9, 0], [-1.15, 0.85], [1.15, 0.85], [1.9, 0]];
     for (let i = 0; i < 4; i++) { const k = i / 4; F.box(T, s - 1.0 - 0.8 * k, s + 1.0 + 0.8 * k, 0, 0.3 + 0.5 * k, 4.3 + i * 0.2, 4.5 + i * 0.2, i % 2 ? LIME_D : LIME); }
-    prism(Q, gbs, pts, 5.1, 11.5, { stone: LIME, tint, skip: [3], cap: 0.22, wins: (i, l) => [[6.0, 7.8], [9.4, 11.1]].map(([p, q]) => win(l / 2, i === 1 ? 1.85 : 0.75, p, q, { n: i === 1 ? 3 : 1, ring: 0, z: 0.12 })) });
+    prism(Q, gbs, pts, 5.1, 11.5, { stone: LIME, tint, skip: [3], cap: 0.22, wins: (i, l) => [[6.0, 7.8], [9.4, 11.1]].map(([p, q]) => win(l / 2, i === 1 ? 1.85 : 0.75, p, q, { n: i === 1 ? 3 : 1, ring: 0, z: 0.12, lite: true })) });
     for (let i = 0; i < 3; i++) { const e = new Face(Q(...pts[i]), Q(...pts[i + 1])); for (const y of [5.5, 8.1, 9.05]) e.box(fine, 0, e.L, 0, 0.06, y, y + 0.1, LIME_D); }
     F.box(T, s - 3.4, s + 3.4, 0, 0.07, 13.0, 13.2, LIME); pane(F, gbs, s, 0.35, 13.9, 15.6, 0); }
   // ---- the west side: buttresses between five tall windows

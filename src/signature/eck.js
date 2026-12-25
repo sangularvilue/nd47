@@ -1,7 +1,7 @@
 // Law School, south part (Eck Hall of Law). Looked at (nothing copied): a university panorama of the west side at law.nd.edu and photographs of the archway from both sides. Roofs and the flat bays: lidar (USGS 2017).
 // Seen: two gables to the west, each with a stone bay of two storeys on a corbel; between them a battlemented field of stone windows over a pointed door; the battlemented stair corner beside the archway; the gable to the east with its canted bay. Assumed: south front, court and the exact spacing of plain windows.
 import { DARK } from './sash.js';
-import { Face, LIME, LIME_D, glaze, merlons, pane, portal, prism, turn, win } from './eastparts.js';
+import { Face, LIME, LIME_D, lite, merlons, pane, portal, prism, turn, win } from './eastparts.js';
 import { pier } from './lawarch.js';
 
 const NORTH = -465.5, GABLE = 62.2, RANGE = 66.1, BAY = 63.8, B0 = -487.2, B1 = -481, G = [-471.7, -501.65], DOOR = -482.35, EAST = 119.6, EG = -467.15, LOW = 107;
@@ -41,19 +41,19 @@ export function prepareEck(data, b) {
 function oriel(F, gbs, s, w, y0, y1, rows, n, tint, foot) {
   const T = gbs.trim, fine = gbs.fine || T, h = w / 2, Q = (a, o) => F.xy(s + a, o), pts = [[-h, 0], [-h + 0.6, 0.75], [h - 0.6, 0.75], [h, 0]];
   if (!foot) for (let i = 0; i < 3; i++) { const k = i / 3; F.box(T, s - h * (0.55 + 0.4 * k), s + h * (0.55 + 0.4 * k), 0, 0.25 + 0.45 * k, y0 - 0.75 + i * 0.25, y0 - 0.5 + i * 0.25, i % 2 ? LIME_D : LIME); }
-  prism(Q, gbs, pts, y0, y1, { stone: LIME, tint, skip: [3], cap: 0.2, wins: (i, l) => rows.map(([p, q]) => win(l / 2, i === 1 ? l - 0.36 : l * 0.62, p, q, { n: i === 1 ? n : 1, ring: 0, z: 0.12 })) });
+  prism(Q, gbs, pts, y0, y1, { stone: LIME, tint, skip: [3], cap: 0.2, wins: (i, l) => rows.map(([p, q]) => win(l / 2, i === 1 ? l - 0.36 : l * 0.62, p, q, { n: i === 1 ? n : 1, ring: 0, z: 0.12, lite: true })) });
   for (let i = 0; i < 3; i++) { const e = new Face(Q(...pts[i]), Q(...pts[i + 1])); for (const [p, q] of rows) { e.box(T, 0, e.L, 0, 0.07, p - 0.16, p - 0.04, LIME_D); if (i === 1) for (let k = 1; k < n; k++) e.box(fine, 0.18 + (e.L - 0.36) * k / n - 0.05, 0.18 + (e.L - 0.36) * k / n + 0.05, 0, 0.04, p - 1.05, p - 0.22, LIME_D); } }
 }
 
 export function drawEck(b, gbs, tint) {
   { const F = new Face(turn(b.ax)(64, -471.7), turn(b.ax)(94, -471.7)), D = [0.2, 0.18, 0.15]; F.box(gbs.whole || gbs.trim, 0, 30, -0.05, 0.05, 0, 14, D); F.box(gbs.whole || gbs.trim, 3.5, 3.6, -5.8, 0, 0, 12.8, D); } // walls inside, so that no sunbeam runs from window to window through the whole hall
-  const P = turn(b.ax), T = gbs.trim, on = (F, hs, at) => { for (const h of hs) { const m = at((h.a + h.b) / 2), w = (h.b - h.a) / 2; glaze(F, gbs, { ...h, a: m - w, b: m + w }, 0); } }, west = (u) => new Face(P(u, -400), P(u, -520)), vW = (v) => -400 - v, eastF = (u) => new Face(P(u, -520), P(u, -400)), vE = (v) => v + 520;
+  const P = turn(b.ax), T = gbs.trim, on = (F, hs, at) => { for (const h of hs) { const m = at((h.a + h.b) / 2), w = (h.b - h.a) / 2; lite(F, gbs, { ...h, a: m - w, b: m + w }, 0); } }, west = (u) => new Face(P(u, -400), P(u, -520)), vW = (v) => -400 - v, eastF = (u) => new Face(P(u, -520), P(u, -400)), vE = (v) => v + 520;
   { const F = new Face(P(100, NORTH), P(50, NORTH)), at = (u) => 100 - u; on(F, north(), at); oriel(F, gbs, at(68), 3.4, 4.9, 12.2, [[6.0, 7.6], [9.4, 11.5]], 3, tint); F.box(T, at(90), at(62.2), 0, 0.07, 0.5, 0.65, LIME); F.box(gbs.detail || T, at(89.6), at(89.6) + 0.12, 0, 0.12, 0.1, 12.8, DARK); }
   { const F = west(GABLE); for (const m of G) { on(F, gable(m), vW); oriel(F, gbs, vW(m), 3.6, 4.9, 12.3, [[6.0, 7.8], [9.6, 11.6]], 3, tint); pane(F, gbs, vW(m), 0.4, 14.2, 15.5, 0); } }
   on(west(85.6), link(), vW); pane(west(85.6), gbs, vW(-414.7), 0.4, 14.2, 15.4, 0); on(west(RANGE), range(), vW); on(west(90), stair(), vW);
   { // the stone field: five lights in two storeys, a plain panelled band between, the door to the left below it
     const F = west(BAY), a = vW(B1), c = vW(B0), m = (a + c) / 2, d = vW(DOOR), hs = stories().map((h) => ({ ...h, a: m - 2.5, b: m + 2.5 })), s = [a + 0.05, c - 0.05];
-    F.wall(T, s[0], s[1], 4.9, 12.6, hs, 0.1, LIME); for (const h of hs) { glaze(F, gbs, h, 0.1); F.box(T, s[0], s[1], 0.1, 0.2, h.y0 - 0.16, h.y0, LIME); } F.box(T, s[0], s[1], 0, 0.2, 4.75, 4.95, LIME); F.box(T, s[0], s[1], 0, 0.22, 12.5, 12.7, LIME); for (const e of s) F.box(T, Math.min(e, e < m ? e + 0.45 : e - 0.45), Math.max(e, e < m ? e + 0.45 : e - 0.45), 0.1, 0.24, 4.9, 12.6, LIME_D);
+    F.wall(T, s[0], s[1], 4.9, 12.6, hs, 0.1, LIME); for (const h of hs) { lite(F, gbs, h, 0.1); F.box(T, s[0], s[1], 0.1, 0.2, h.y0 - 0.16, h.y0, LIME); } F.box(T, s[0], s[1], 0, 0.2, 4.75, 4.95, LIME); F.box(T, s[0], s[1], 0, 0.22, 12.5, 12.7, LIME); for (const e of s) F.box(T, Math.min(e, e < m ? e + 0.45 : e - 0.45), Math.max(e, e < m ? e + 0.45 : e - 0.45), 0.1, 0.24, 4.9, 12.6, LIME_D);
     for (let i = 1; i < 5; i++) F.box(gbs.detail || T, m - 2.5 + i - 0.05, m - 2.5 + i + 0.05, 0.1, 0.15, 7.45, 8.8, LIME_D); merlons(F, gbs, a, c, 0, 14.0, tint, { w: 1.1, h: 0.45, d: 0.32 });
     F.wall(gbs.plain, d - 1.0, d + 1.0, 2.2, 3.7, [{ a: d - 0.95, b: d + 0.95, y0: 1, y1: 2.2, r: 1.4, pt: true }], 0, tint, true); portal(F, gbs, d, 1.9, 0, { y0: 0.16, spring: 2.2, rise: 1.4, deep: 0.6, ring: 0.4, head: 2.2 }); }
   // the stair corner: weathered piers at both ends, battlements
