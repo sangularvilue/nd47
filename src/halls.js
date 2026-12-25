@@ -24,13 +24,13 @@ const T = {
   16138828: ['Corby', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 16160222: ['Presbytery', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 206874642: ['Columba', [0.409, 0.307, 0.161], { win: 'sash', sure: 0 }],
   16135456: ['Crowley', [0.560, 0.450, 0.290], { win: 'arch', sure: 0 }], 594678480: ['Visitation', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 594678479: ['Sandner', [0.398, 0.282, 0.157], { win: 'case' }],
   // mixed brown buff with flashed bricks, 1930s and the gothic halls in their manner
-  16476186: ['Dillon', [0.318, 0.232, 0.147], { win: 'mull' }], 76245857: ['Alumni', [0.314, 0.232, 0.151], { roof: [0.34, 0.06, 1.0], win: 'mull' }], 76245805: ['Law School', [0.336, 0.236, 0.144], { roof: [0.30, 0.05, 1.0], win: 'mull' }],
-  76245813: ['Cushing', [0.336, 0.250, 0.154], { win: 'mull', sure: 0 }], 76245835: ['South Dining', [0.343, 0.254, 0.151], { win: 'arch', sure: 0 }], 76245829: ['Rockne', [0.380, 0.300, 0.174], { win: 'mull' }],
-  152169657: ['Hurley', [0.336, 0.250, 0.154], { win: 'mull', sure: 0 }], 152169664: ['Hayes-Healy', [0.336, 0.250, 0.154], { win: 'mull', sure: 0 }], 76245833: ['Fitzpatrick', [0.321, 0.250, 0.161], { win: 'case', sure: 0 }],
+  16476186: ['Dillon', [0.365, 0.260, 0.163], { win: 'mull' }], 76245857: ['Alumni', [0.360, 0.262, 0.165], { roof: [0.34, 0.06, 1.0], win: 'mull' }], 76245805: ['Law School', [0.336, 0.236, 0.144], { roof: [0.30, 0.05, 1.0], win: 'mull' }],
+  76245813: ['Cushing', [0.336, 0.250, 0.154], { win: 'mull' }], 76245835: ['South Dining', [0.430, 0.215, 0.110], { win: 'arch' }], 76245829: ['Rockne', [0.380, 0.300, 0.174], { win: 'mull' }],
+  152169657: ['Hurley', [0.336, 0.250, 0.154], { win: 'mull' }], 152169664: ['Hayes-Healy', [0.336, 0.250, 0.154], { win: 'mull', sure: 0 }], 76245833: ['Fitzpatrick', [0.321, 0.250, 0.161], { win: 'case', sure: 0 }],
   152170415: ['Cavanaugh', [0.343, 0.254, 0.168], { win: 'pair' }], 16214779: ['Zahm', [0.329, 0.268, 0.184], { win: 'pair' }], 152170417: ['Breen-Phillips', [0.387, 0.282, 0.181], { win: 'pair' }], 152173979: ['Farley', [0.358, 0.297, 0.198], { win: 'pair' }],
   198932577: ["O'Shaughnessy", [0.343, 0.261, 0.168], { win: 'mull' }], 198930069: ['Bond', [0.500, 0.465, 0.390], { win: 'arch', stone: [0.60, 0.57, 0.50] }], 595099291: ['Knights of Columbus', [0.343, 0.257, 0.161], { win: 'sash', sure: 0 }],
   // 1950s to 1990s: light buff, thin grey joints
-  152170433: ['Keenan', [0.358, 0.282, 0.191], { win: 'band' }], 152170427: ['Stanford', [0.365, 0.272, 0.174], { win: 'band' }], 152170412: ['North Dining', [0.343, 0.268, 0.178], { win: 'case', sure: 0 }],
+  152170433: ['Keenan', [0.358, 0.282, 0.191], { win: 'band' }], 152170427: ['Stanford', [0.365, 0.272, 0.174], { win: 'band' }], 152170412: ['North Dining', [0.350, 0.262, 0.180], { win: 'case', sure: 0 }],
   3184210: ['Lewis', [0.560, 0.385, 0.200], { win: 'sash', stone: [0.36, 0.36, 0.33] }], 3184211: ['Moreau', [0.365, 0.272, 0.154], { win: 'band' }],
   152170414: ['Grace', [0.336, 0.268, 0.181], { win: 'case', sure: 0 }], 152170418: ['Flanner', [0.336, 0.268, 0.181], { win: 'case', sure: 0 }], 16109829: ['Radiation', [0.329, 0.265, 0.181], { win: 'case', sure: 0 }],
   152170426: ['Pasquerilla East', [0.336, 0.275, 0.188], { win: 'case' }], 16568209: ['Pasquerilla West', [0.336, 0.272, 0.181], { win: 'case' }], 16075454: ['Knott', [0.372, 0.300, 0.188], { win: 'case' }], 16435558: ['Siegfried', [0.365, 0.279, 0.181], { win: 'case' }],

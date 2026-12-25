@@ -107,7 +107,7 @@ export function buildFitted(b, gbs, tint) {
   const owner = (x, y, e) => M.find((m) => { const dx = x - m.x, dy = y - m.y; return Math.abs(m.e - e) < 0.02 && Math.abs(dx * m.u[0] + dy * m.u[1]) < m.hu + 0.05 && Math.abs(dx * m.v[0] + dy * m.v[1]) < m.hv + 0.05; });
 
   // surveyed storeys (tools/survey_fixes.py) set the height of one, where the usual height gives the main wing another count and its eave leaves room for them
-  const main = b.m.reduce((p, q) => (q[2] * q[3] > p[2] * p[3] ? q : p)), storey = campus && b.lv ? main[5] / b.lv : 0, tall = storey > 2.4 && storey < 5.4 && Math.round(main[5] / fh) !== b.lv ? storey : 0, windowless = campus && (PLAIN.test(b.n) || b.src === 'box');
+  const main = b.m.reduce((p, q) => (q[2] * q[3] > p[2] * p[3] ? q : p)), storey = campus && b.lv ? main[5] / b.lv : 0, tall = storey > 2.4 && storey < 5.4 && (b.sq || Math.round(main[5] / fh) !== b.lv) ? storey : 0, windowless = campus && (PLAIN.test(b.n) || b.src === 'box');
   const cell0 = gbs.cells ? gbs.cells.length : 0;
   // ---- walls
   for (const [x0, y0, x1, y1, z0, z1, gab] of campus ? dedupe(b.w) : b.w) {
