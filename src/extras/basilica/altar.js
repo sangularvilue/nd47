@@ -28,5 +28,3 @@ export async function loadParts(url, O) { // O: where the asset's origin stands 
     return { name: p.name, lods, at: p.at.map((e) => new THREE.Matrix4().fromArray(e).premultiply(q)) };
   });
 }
-// level by distance from the eye to the middle of the shrine, with a little play so that it does not flicker between two
-export const altarLevel = (d, now) => { const a = [11.5, 24]; let l = d < a[0] ? 0 : d < a[1] ? 1 : 2; if (now >= 0 && l !== now) { const e = a[Math.min(l, now)]; if (Math.abs(d - e) < 0.6) l = now; } return l; };

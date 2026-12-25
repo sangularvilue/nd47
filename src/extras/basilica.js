@@ -2,7 +2,7 @@
 // from inside or from in front of the open portal. Parts: basilica/plan.js (dimensions, collision), model.js (geometry), shade.js
 // (surfaces), light.js (sun through the glass). Light bake and picture atlas: tools/basilica/.
 import * as THREE from 'three';
-import { loadParts, altarLevel, ALTAR, LADY } from './basilica/altar.js';
+import { loadParts, ALTAR, LADY } from './basilica/altar.js';
 import { FLOOR, ID, CX, P, toUV, fromUV, inRoom, inStep, segments, GRID, SHADE, roomOf, SUN, GI_SCALE, sunLocal, lowSegments, DOOR } from './basilica/plan.js';
 import { buildModel } from './basilica/model.js';
 import { solid, glassMat, glowMat } from './basilica/shade.js';
@@ -48,20 +48,19 @@ export async function build(ctx) {
       leaves.push({ inner(mat) { const p = leafParts(s), b = new Mesher(), hang = new THREE.Group(); hang.position.copy(hinge.position); for (const [n, g] of Object.entries(p)) { const q = half(g, false), c = q.attributes.color, start = b.count; q.setIndex([...Array(q.attributes.position.count).keys()]); b.add(q, n === 'wood' ? M.honey : { ...M.iron, r: 0.34, m: 0.1 }); for (let i = 0; i < c.count; i++) { const carved = c.getX(i) < 0.016 && q.attributes.position.getY(i) > 0.3; for (let k = 0; k < 3; k++) b.c[(start + i) * 4 + k] = Math.sqrt(Math.min(1, carved ? [0.062, 0.033, 0.021][k] : c.getComponent(i, k) * (n === 'wood' ? [0.62, 0.66, 0.72][k] : 1))) * 255; } /* the carving is dark brown wood on this side */ } hang.add(new THREE.Mesh(b.geometry(), mat)); root.add(hang); doors.leaves.push({ o: hang, s }); } });
     } }
   const lit = personLight({ renderer, scene, toWorld: root.matrixWorld, amb: U.uAmb.value, hero: !lite && quality !== 'low' }); let body = null, feet = FLOOR;
-  const mid = new THREE.Vector3(ALTAR.x, ALTAR.y + 1.5, ALTAR.z);
   // Repeated pieces, sorted anew whenever the camera moves: what is out of view is not drawn, what is far away is drawn from a coarser level.
-  const NEAR = { capA: [6, 14], capX: [8, 18], footA: [5, 12], footX: [6, 13], scap: [3.5, 9], corb: [3, 8], boss: [5, 13], vine: [7, 12], pewend: [2.6, 9], lamp: [3.5, 10], saint0: [4, 12], saint1: [4, 12] }, crowd = [], eye = new THREE.Vector3(), frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), last = new Float32Array(17); let culling = false;
+  const NEAR = { capA: [6, 14, 24], capX: [8, 18, 30], footA: [5, 12, 20], footX: [6, 13, 22], scap: [3.5, 9, 17], corb: [3, 8, 16], boss: [5, 13, 22], vine: [7, 12, 18], pewend: [2.6, 9], lamp: [3.5, 10, 20], saint0: [4, 12, 22], saint1: [4, 12, 22] }, crowd = [], eye = new THREE.Vector3(), frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), last = new Float32Array(17); let culling = false;
   const gather = (lods, at, near, mat, add) => { const n = at.length, M = new Float32Array(n * 16), ball = new Float32Array(n * 4), v = new THREE.Vector3(); lods[0].computeBoundingSphere(); const bs = lods[0].boundingSphere; at.forEach((m, i) => { m.toArray(M, i * 16); v.copy(bs.center).applyMatrix4(m); ball.set([v.x, v.y, v.z, bs.radius * m.getMaxScaleOnAxis()], i * 4); });
     return { M, ball, near, n, levels: lods.map((g) => { const o = new THREE.InstancedMesh(g, mat, n); o.instanceMatrix.array.set(M); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; return add(o); }) }; };
   function cull(cam) {
     pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(root.matrixWorld); let same = true; for (let i = 0; i < 16; i++) if (Math.abs(pm.elements[i] - last[i]) > 1e-6) { same = false; last[i] = pm.elements[i]; } if (same) return;
     frustum.setFromProjectionMatrix(pm); eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv); const zoom = 0.62 * cam.projectionMatrix.elements[5], P6 = frustum.planes;
-    for (const q of crowd) { const cnt = q.levels.map(() => 0); for (let i = 0; i < q.n; i++) { const x = q.ball[i * 4], y = q.ball[i * 4 + 1], z = q.ball[i * 4 + 2], r = q.ball[i * 4 + 3], k = roomOf(z); if ((k === 0 && eye.z < -17) || (k === 2 && eye.z > 18)) continue;
+    for (const q of crowd) { const cnt = q.levels.map(() => 0); for (let i = 0; i < q.n; i++) { const x = q.ball[i * 4], y = q.ball[i * 4 + 1], z = q.ball[i * 4 + 2], r = q.ball[i * 4 + 3]; if (q.south && eye.z < z - 5) continue; // hymnals stand on the south side of the pews
       let out = false; for (let j = 0; j < 6 && !out; j++) { const p = P6[j]; out = p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r; } if (out) continue;
-      const d = (Math.hypot(x - eye.x, y - eye.y, z - eye.z) - r) / Math.max(zoom, 0.7); let l = 0; while (l < q.near.length && d > q.near[l]) l++; const o = q.levels[l].instanceMatrix.array, a = cnt[l]++ * 16, b = i * 16; for (let e = 0; e < 16; e++) o[a + e] = q.M[b + e]; }
+      const d = (Math.hypot(x - eye.x, y - eye.y, z - eye.z) - r) / Math.max(zoom, 0.7); let l = q.rear && eye.z < -21 ? 2 : 0; /* the back of the high altar, from the Lady Chapel */ while (l < q.near.length && d > q.near[l]) l++; const o = q.levels[l].instanceMatrix.array, a = cnt[l]++ * 16, b = i * 16; for (let e = 0; e < 16; e++) o[a + e] = q.M[b + e]; }
       q.levels.forEach((o, l) => { o.count = cnt[l]; o.visible = cnt[l] > 0; o.instanceMatrix.needsUpdate = true; }); }
   }
-  let rooms = null, altar = null, lady = null, state = 0, beams = null, dust = null;
+  let rooms = null, state = 0, beams = null, dust = null;
 
   async function raise() {
     state = 1; const t0 = performance.now(), hero = !lite && quality !== 'low', tl = new THREE.TextureLoader(), dir = DIR + (lite ? '512/' : '');
@@ -76,9 +75,9 @@ export async function build(ctx) {
       Object.entries(part).forEach(([c, l]) => { const k = +c[0], g = new THREE.BufferGeometry(), b = new THREE.Box3(), v = new THREE.Vector3(); for (const [n, a] of Object.entries(m.solid.attributes)) g.setAttribute(n, a); g.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1)); for (const i of l) b.expandByPoint(v.fromBufferAttribute(q, i)); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); rooms[k].push(add(new THREE.Mesh(g, S), true)); }); } add(new THREE.Mesh(m.chains, S));
     const split = (geo, mat, list, cast) => { for (let k = 0; k < 3; k++) { const l = list.filter((x) => roomOf(x.elements[14]) === k); if (l.length) rooms[k].push(add(many(geo, mat, l), cast)); } };
     if (hero) { const by = Object.fromEntries(carved.map((q) => [q.name, q.lods])); by.pewend = [by.pewend, by.pewend1, by.pewend2].map((l) => l[0]);
-      for (const [n, at] of Object.entries(m.spots)) crowd.push(gather(by[n], at, NEAR[n], S, add)); for (const q of m.inst) crowd.push(gather([q.geo], q.m, [], S, add)); for (const c of crowd) casters.push(c.levels[Math.min(1, c.levels.length - 1)]); }
+      for (const [n, at] of Object.entries(m.spots)) crowd.push(gather(by[n], at, NEAR[n].slice(0, by[n].length - 1), S, add)); for (const q of m.inst) crowd.push(Object.assign(gather(q.far ? [q.geo, q.far] : [q.geo], q.m, q.far ? [9] : [], S, add), { south: q.name.startsWith('hymnal') })); for (const c of crowd) casters.push(c.levels[Math.min(1, c.levels.length - 1)]); }
     else for (const q of m.inst) split(q.geo, S, q.m, q.name !== 'lamp'); for (const q of m.statues) split(q.geo, D, q.m, true);
-    const levels = (parts) => { const all = parts.map((q) => q.lods.map((g, l) => { const o = add(many(g, S, q.at), l === 1); o.visible = l === 1; return o; })); return { all, level: 1 }; }; if (hero) { altar = levels(shrine); lady = levels(chapel); }
+    if (hero) { for (const [parts, near, rear] of [[shrine, (n) => (n === 'plant' || n === 'bouquet' ? [5, 9] : n === 'table' ? [12, 16, 26] : [9, 15, 19]), true], [chapel, (n) => (n === 'reredos' ? [5, 11, 17] : [3, 6.5, 13]), false]]) for (const q of parts) { const c = gather(q.lods, q.at, near(q.name).slice(0, q.lods.length - 1), S, add); c.rear = rear && q.name !== 'table'; crowd.push(c); casters.push(c.levels[1]); } }
     const panes = add(new THREE.Mesh(m.glass, glassMat(U, glass))); panes.frustumCulled = false;
     add(many(m.lampGlow.geo, glowMat(U, 0), m.lampGlow.m, m.lampGlow.m.map((_, i) => i * 0.137 % 1)));
     { const g = lathe([[0, 0.002], [0.02, 0], [0.03, 0.012], [0.034, 0.045], [0.031, 0.072]], 10); add(many(g, glowMat(U, 1), m.cups.map(([x, y, z]) => at(x, y, z)), m.cups.map((c) => c[3]))); const f = new THREE.PlaneGeometry(1, 1); f.translate(0, 0.32, 0); const fl = add(many(f, glowMat(U, 2), m.flames.map(([x, y, z]) => at(x, y - 0.02, z)), m.flames.map((_, i) => i * 0.618 % 1))); fl.renderOrder = 19; }
@@ -149,7 +148,7 @@ export async function build(ctx) {
   const c = new THREE.Vector3(), p = [0, 0]; let near = 1e9, tries = 0;
   function update(dt, cam, player) {
     const [px, py] = uvOf(player.x, player.y); p[0] = px; p[1] = py; c.copy(cam).applyMatrix4(inv); near = Math.min(Math.hypot(c.x, Math.max(0, c.z - 44, -28 - c.z), Math.max(0, c.y - 20)), Math.hypot(px, Math.max(0, py - 44, -28 - py)));
-    if (state === 0 && (ctx.stage || !lite || near < 90)) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = altar = lady = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
+    if (state === 0 && (ctx.stage || !lite || near < 90)) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
     hung.visible = near < 260; if (!ctx.stage && state !== 2 && player.level == null && py > 43 && py < 48.6 && inRoom(px, py)) { const q = fromUV(px, 48.7); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a church behind them
     const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6) || (Math.abs(c.x) < 6 && c.y < 9 && c.z > 38 && c.z < 66)) ? 1 : 0; /* for a flying camera too, from further off: it is fast */ doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;
@@ -159,8 +158,6 @@ export async function build(ctx) {
     root.visible = ctx.stage || cin || (front && doors.open > 0); deep = !ctx.stage && cin && pin && c.z < 41 && doors.open === 0; me = player; for (const g of shells) if (cin) g.visible = false;
     if (!root.visible) { lit.rest(); return; }
     // one sees from the doors right through the gilded arch into the Lady Chapel, and back: the rooms are never switched off, only left out where they fall out of the picture
-    if (altar) { const l = altarLevel(c.distanceTo(mid), altar.level); if (l !== altar.level) altar.level = l; const far = c.z < -17 ? 2 : l; /* from the chapel: its dark back */ for (const q of altar.all) q.forEach((o, i) => { o.visible = i === Math.max(l, far); }); }
-    if (lady) { const l = c.z < -14 ? 0 : c.z < 4 ? 1 : 2; for (const q of lady.all) q.forEach((o, i) => { o.visible = i === l; }); }
     U.uTime.value += dt; const who = pin && !ctx.stage; if (who) { const f = groundAt(px, py); feet += (f - feet) * (Math.abs(f - feet) > 0.6 ? 1 : 1 - Math.exp(-dt * 10)); if (!body?.parent || Math.abs(body.position.x - player.x) + Math.abs(body.position.z + player.y) > 0.4) body = scene.children.find((o) => o !== root && !o.isInstancedMesh && !o.isLight && (o.isGroup || o.isMesh) && o.visible && Math.abs(o.position.x - player.x) + Math.abs(o.position.z + player.y) < 0.4) || null; }
     lit.update(dt, who, px, feet, py, body); U.uWho.value.set(who ? px : 1e4, py, feet); U.uRes.value = renderer.getDrawingBufferSize(size).y; beams.visible = cin || !!ctx.stage; if (dust) dust.visible = beams.visible;
   }
