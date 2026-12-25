@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { patch } from '../materials.js';
 import { sunVector } from '../sun.js';
 import { dropLocks, roundHead } from './facegen/smooth.js';
+import { loadFolds } from '../people2/hats/build.js';
+import { fitHats } from '../people2/hats/crowd.js';
 import { GEN_VERT, GEN_FRAG, loadFaces } from './facegen/gen.js';
 
 const DIR = new URL('../../assets/faces/', import.meta.url).href;
@@ -100,7 +102,7 @@ const FRAG = `
 
 const HEAD = `
       } else if (vK.x < 2.5) {
-        bool card = vK.x > 1.5; vec2 hu = vec2((clamp(vCuv.x, 0.003, 0.997) + (card ? 1.0 : 0.0)) * 0.5, vCuv.y); vec4 h = texture2D(tHead, hu), fm = texture2D(tFM, hu); vec2 du = dFdx(vCuv), dv = dFdy(vCuv); float dist = length(vViewPosition), seed = vCW.w, mel = fMelA(seed);
+        bool card = vK.x > 1.5; vec2 hu = vec2((clamp(vCuv.x, 0.003, 0.997) + (card ? 1.0 : 0.0)) * 0.5, vCuv.y); vec4 h = texture2D(tHead, hu), fm = texture2D(tFM, hu); vec2 du = dFdx(vCuv), dv = dFdy(vCuv); float dist = length(vViewPosition), seed = fract(vCW.w), mel = fMelA(seed);
         if (card) { float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)) * 262144.0)), a = h.a * (1.0 + 0.22 * lod); // far mips thin out: scale the coverage back up
           if (a < 0.40 + (fI(gl_FragCoord.xy) - 0.5) * 0.32 * (1.0 - smoothstep(6.0, 16.0, dist))) discard;
           float tip = vK.z / 255.0; float ff = smoothstep(0.01, 0.05, uSkCy - vCp.y) * smoothstep(0.02, 0.04, vCp.z - uEye.z); if (ff > 0.0 && dist < 12.0) { float an = atan(vCp.x, uSkCy - vCp.y), s = 0.6 * fN(vec2(an * 150.0, vCp.z * 28.0)) + 0.4 * fN(vec2(an * 47.0, vCp.z * 30.0 + 3.0)); if (texture2D(tHead, hu, 3.5).a < ff * (0.30 + 0.75 * s)) discard; } /* the hairline thins out hair by hair */ if (tip < 0.98) { float an = atan(vCp.x, uSkCy - vCp.y); if (tip < 0.75 * pow(0.55 * fN(vec2(an * 95.0, vCp.z * 35.0)) + 0.45 * fN(vec2(an * 31.0, vCp.z * 20.0 + 7.0)), 1.3)) discard; } } // locks end one by one, not along the edge of the mesh
@@ -195,7 +197,7 @@ export function crowdPatch(sh, u, lite) {
   Object.assign(sh.uniforms, u); let v = sh.vertexShader, f = sh.fragmentShader;
   v = rep(v, 'vec3 cwPos(vec3 p) {', (lite ? '#define FACE_LITE\n' : '') + GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {');
   v = rep(v, 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;', 'cwSkin(); cwM = cwM * fTurn(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 objectNormal = mat3(cwM) * fNn;');
-  v = rep(v, 'vec3 transformed = cwPos(position);', 'vec3 transformed = cwPos(fP);'); v = rep(v, 'float(cwOff), 0.0);', 'float(cwOff), fSeed());');
+  v = rep(v, 'vec3 transformed = cwPos(position);', 'vec3 transformed = cwPos(fP);'); v = rep(v, 'float(cwOff), iB.x);', 'float(cwOff), iB.x + fSeed());');
   v = rep(v, '#include <project_vertex>', `#include <project_vertex>
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined(CW_FAR) && !defined(FACE_LITE)
       { vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.0); vLift = (directionalShadowMatrix[0] * vec4(wp.xyz + uSunW * 0.055 + normalize(mat3(instanceMatrix) * objectNormal) * 0.008, 1.0)).xyz; }
@@ -203,10 +205,10 @@ export function crowdPatch(sh, u, lite) {
   f = rep(f, 'float cwCloth, cwSkinK, cwRough; vec3 cwN;', (lite ? '#define FACE_LITE\n' : '') + 'float cwCloth, cwSkinK, cwRough; vec3 cwN, cwDu, cwDv;'); f = rep(f, '\n  vec3 cwPerturb(', FRAG + '\n  vec3 cwPerturb(');
   f = rep(f, 'cwRough = 0.6; cwFuzz = 0.0;', 'cwRough = 0.6; cwFuzz = 0.0; fgLoad(); cwHair = cwEye = cwThin = cwOil = 0.0; cwFlow = vec2(1.0, 0.0);');
   // bare arms and hands follow the same skin colour
-  f = rep(f, 'vec3 worn = cc * mix(1.0, tone, cwSkinK);', 'vec3 worn = cc * mix(vec3(1.0), fSkin(fgOn ? fgSkin / uSkin : vec3(1.0), fMelA(vCW.w)) * tone, cwSkinK);');
+  f = rep(f, 'vec3 worn = cc * mix(1.0, tone, cwSkinK);', 'vec3 worn = cc * mix(vec3(1.0), fSkin(fgOn ? fgSkin / uSkin : vec3(1.0), fMelA(fract(vCW.w))) * tone, cwSkinK);');
   f = rep(f, 'cwN = vec3((m.xy * 2.0 - 1.0) * uNrm * mix(1.0, 1.35, cwCloth) + cwBend, 1.0);', 'cwN = vec3((m.xy * 2.0 - 1.0) * uNrm * mix(1.0, 1.35, cwCloth) + cwBend, 1.0); cwThin = vFace.x * cwSkinK; if (cwSkinK > 0.3 && length(vViewPosition) < 5.0) { float g1 = fN(vCuv * 760.0) - 0.5, g2 = fN(vCuv.yx * 300.0) - 0.5; cwRough += 0.14 * g1 - 0.05; cc *= 1.0 + (vec3(0.05, -0.05, -0.05) * g2 + 0.05 * g1) * 2.0; }');
-  const a = f.indexOf('} else if (vK.x < 2.5) {'), b = f.indexOf('} else if (vK.y < 2.5)'); if (a < 0 || b < a) console.warn('faces: head block not found'); else f = f.slice(0, a) + HEAD.trimStart() + '\n      ' + f.slice(b);
-  f = rep(f, 'normal = cwPerturb(normal, P, vCuv, normalize(cwN)); }', `normal = cwPerturb(normal, P, vCuv, normalize(cwN));
+  const a = f.indexOf('} else if (vK.x < 2.5) {'), b = f.indexOf('} else if (vK.y < 2.5 ||'); if (a < 0 || b < a) console.warn('faces: head block not found'); else f = f.slice(0, a) + HEAD.trimStart() + '\n      ' + f.slice(b);
+  f = rep(f, 'cwPerturb(normal, P, vCuv, normalize(cwN)); }', `cwPerturb(normal, P, vCuv, normalize(cwN));
         if (cwHair > 0.01) { vec3 q0 = dFdx(P), q1 = dFdy(P), A = cross(q1, nonPerturbedNormal), B = cross(nonPerturbedNormal, q0); vec2 s0 = dFdx(vCuv), s1 = dFdy(vCuv); cwDu = normalize(A * s0.x + B * s1.x + 1e-9); cwDv = normalize(A * s0.y + B * s1.y + 1e-9); } }`);
   f = rep(f, '#include <map_fragment>'.length ? 'reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.55, 0.95, 0.78), cwSkinK * (1.0 - smoothstep(0.0, 0.42, nl)));' : '', '');
   f = rep(f, '#include <lights_fragment_end>', '#include <lights_fragment_end>\n#ifndef CW_FAR' + LIGHTS + '\n#endif');
@@ -228,10 +230,10 @@ export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVect
   if (!kit || kit.faces) return kit?.faces; const [info, raw] = await Promise.all([fetch(DIR + 'faces.json').then((r) => r.json()), fetch(DIR + 'faces.bin').then((r) => r.arrayBuffer())]);
   const tl = new THREE.TextureLoader(), load = (f, an) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; t.anisotropy = an; t.colorSpace = THREE.NoColorSpace; return t; }), flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
   const gen = (kit.gen = await loadFaces(kit, { lite, file })), soft = gen.S.names.length, names = [...gen.S.names, ...gen.S.soft, ...Object.keys(info).filter((n) => !gen.S.names.includes(n) && kit.avatars[n])], none = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1), det = { value: none }, on = { value: 0 }; none.needsUpdate = true;
-  const live = { sun: { value: sunDir.clone().normalize() } };
+  const hatFolds = crowd && (await loadFolds()), live = { sun: { value: sunDir.clone().normalize() } };
   await Promise.all(Object.values(kit.avatars).map(async (A) => {
     const I = info[A.name], K = A.attrs.aK; if (!I || K.count < I.n) { console.warn('faces: no data for', A.name); return; }
-    const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } dropLocks(A, I.eye); tips(A, I.eye); if (!lite) roundHead(A, I.eye, { len: 0.0065, all: true }); else K.needsUpdate = true;
+    const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } dropLocks(A, I.eye); tips(A, I.eye); if (!lite) roundHead(A, I.eye, { len: 0.0065, all: true }); else K.needsUpdate = true; if (crowd) fitHats(A, I.eye, hatFolds, { patch, light: lite });
     const map = await load(A.name + '_m.webp', 2).catch(() => flat), row = (n) => A.anim.clips[n]?.row ?? -9;
     const u = { tFM: { value: map }, tFD: det, uDet: on, uDetL: { value: names.indexOf(A.name) }, ...gen.attach(A, I.eye), uOld: { value: OLD[A.name] ?? (A.child ? 0 : 0.06) }, uSkin: { value: new THREE.Vector3(...I.skin) }, uHair: { value: new THREE.Vector3(...I.hair) }, uSex: { value: A.child ? 2 : A.sex === 'm' ? 0 : 1 }, uIris: { value: new THREE.Vector2(...I.iris) }, uSkCy: { value: A.u.uSkC.value.y }, uEye: { value: new THREE.Vector4(...I.eye) }, uRest: { value: new THREE.Vector3(I.rest[0], I.rest[1], 0) }, uJaw: { value: new THREE.Vector3(...I.jaw) }, uMouth: { value: new THREE.Vector3(...I.mouth) }, uSunW: live.sun, uTalk: { value: new THREE.Vector4(row('gestic_talk_relaxed_01'), row('gestic_talk_neutral_01'), row('gestic_laugh_low'), 0) } };
     A.face = u; if (crowd) A.u.uSunIn.value.copy(live.sun.value); if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; } if (crowd) faceDepth(A.depth, u);

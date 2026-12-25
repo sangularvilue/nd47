@@ -2,7 +2,7 @@
 // nothing is downloaded and a new avatar gets its cards by itself. Three textures, all premultiplied by coverage so that every mip is exact:
 //   A  skin, hair and shoes in rgb (linear light, stored as sRGB), coverage in alpha
 //   B  normal x, y | light and shade of the top | of the trousers: the outfit colour is multiplied in per person
-//   C  how much is sleeve | a long sleeve worn under a short one, or a shoe (told apart by height) | scarf | cap. The last two are drawn
+//   C  how much is sleeve | a long sleeve worn under a short one, or a shoe (told apart by height) | scarf (and the peak of the cap) | hat. The last two are drawn
 //      over the body and only count for people who wear them
 // Cells: directions seen x poses x two heights. A walk is symmetric, so four pictures of half a stride, mirrored, make eight;
 // someone standing is mirrored for the directions 5 to 7.
@@ -45,16 +45,16 @@ export function bakeSheet(renderer, kit, { bodies = 12, cell = 48 } = {}) {
     for (const gear of [false, true]) {
     let G = g; if (gear) { const K = A.attrs.aK.array, src = A.lods[1], ix = []; for (let i = 0; i < src.length; i += 3) { const y = K[src[i] * 4 + 1], x = K[src[i] * 4]; if (x > 2.5 && (y === 1 || y === 5)) ix.push(src[i], src[i + 1], src[i + 2]); } if (!ix.length) continue;
       G = g.clone(); for (const k in A.attrs) G.setAttribute(k, A.attrs[k]); G.setIndex(ix); const B = new Float32Array(iB), L = new Uint8Array(iLook); for (let i = 0; i < n; i++) { B[i * 4] = 1; L[i * 4] = (ROWS - 2) & 255; L[i * 4 + 1] = (ROWS - 2) >> 8; } G.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); G.setAttribute('iLook', new THREE.InstancedBufferAttribute(L, 4)); G.instanceCount = n; }
-    const m = new THREE.ShaderMaterial({ ...(gear ? { defines: { GEAR: 1 }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor } : {}), glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...A.u, uGrid: { value: new THREE.Vector4(cols, rows, cols * W / w, 1) } },
+    const m = new THREE.ShaderMaterial({ ...(gear ? { defines: { GEAR: 1 }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor } : {}), glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...A.u, uGrid: { value: new THREE.Vector4(cols, rows, cols * W / w, 1) } },
       vertexShader: VERT_HEAD + `
         in vec4 iCell; uniform vec4 uGrid; out vec3 vN; out vec2 vL, vCuv; flat out float vWhat; flat out float vAsh; flat out float vKind; out vec2 vArm; out float vRest;
         void main() { cwSkin(); vec3 p = cwPos(position), n = mat3(cwM) * normal; float a = iCell.z, e = iCell.w; vec3 d = vec3(sin(a) * cos(e), sin(e), cos(a) * cos(e)), x = vec3(cos(a), 0.0, -sin(a)), y = cross(d, x);
           vec3 q = p - vec3(0.0, ${MID.toFixed(4)}, 0.0); vL = vec2(dot(q, x) / ${(SPAN / 4).toFixed(4)}, dot(q, y) / ${(SPAN / 2).toFixed(4)}); vN = vec3(dot(n, x), dot(n, y), dot(n, d)); vCuv = uv; vWhat = aK.x; vAsh = aK.z; vKind = aK.y; vArm = aG.yz; vRest = position.z;
-          vec2 c = (iCell.xy + vL * 0.5 + 0.5) / uGrid.xy; c.x *= uGrid.z; gl_Position = vec4(c * 2.0 - 1.0, -dot(q, d) * 0.2, 1.0); if (cwOff) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+          vec2 c = (iCell.xy + vL * 0.5 + 0.5) / uGrid.xy; c.x *= uGrid.z; gl_Position = vec4(c * 2.0 - 1.0, -dot(q, d) * 0.2 - (aK.x > 2.5 && aK.y < 1.5 ? 0.007 : 0.0), 1.0); /* a hat lies over the hair, which is not pressed down here */ if (cwOff) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `precision highp float; layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB; layout(location = 2) out vec4 oC; in vec3 vN; in vec2 vArm; in float vRest; flat in float vKind; in vec2 vL, vCuv; flat in float vWhat; flat in float vAsh; uniform sampler2D tBody, tHead, tBodyN; uniform vec4 uGain;
         void main() { if (abs(vL.x) > 0.97 || abs(vL.y) > 0.985 ) discard; vec3 c; float t = 0.0, b = 0.0, L = 0.0, under = 0.0;
           #ifdef GEAR
-            oA = vec4(0.0); oB = vec4(0.0); oC = vKind < 1.5 ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 0.0); return;
+            vec3 hn = normalize(vN); if (hn.z < 0.0) hn = -hn; oA = vec4(0.0); oB = vKind < 1.5 ? vec4(hn.xy * 0.5 + 0.5, 0.0, 1.0) : vec4(0.0); /* a hat brings its own normals; the 1 only makes it replace what is there, masses.js takes it out again */ oC = vKind < 1.5 ? vec4(0.0, 0.0, abs(vAsh - 1.0) < 0.5 || abs(vAsh - 6.0) < 0.5 ? 1.0 : 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 0.0); return;
           #endif
           if (vWhat > 2.5) discard;
           if (vWhat < 0.5) { c = texture(tBody, vCuv).rgb; float m = texture(tBodyN, vCuv).b; L = dot(c, vec3(0.2126, 0.7152, 0.0722)); t = smoothstep(0.62, 0.88, m); b = 1.0 - smoothstep(0.12, 0.38, m); if (vAsh < 60.0) { t = 0.0; b = 0.0; under = 1.0 - smoothstep(0.13, 0.17, vRest); } else if (t < 0.5 && vArm.x > 0.45 && vRest > 0.6) under = 1.0; }

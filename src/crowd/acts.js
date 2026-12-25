@@ -1,6 +1,9 @@
 // What people do: which clips stand for an act, what is in the right hand, which picture of the card sheet comes closest, what must keep time.
 // The clips are made by tools/people/clips.mjs. A clip named twice is seen twice as often. No three.js here.
-export const HATS = false; // nobody wears a hat until the new ones are ready
+export const HATS = true;
+// Hats (src/people2/hats): about a quarter of the grown-ups in caps, a tenth in knitted ones, some children in caps. r: 0..1; -> 0 bare, 1 cap, 2 knit, or the third kind a figure has (KIND in build.js; about 6 % of everybody). Who has none of a kind has a head it does not fit (tools/hats/fit.js)
+const NOCAP = /Female_Adult_0[1478]$|Male_Adult_(01|04|10|18)$|Delivery|Security/, NOKNIT = /Female_Adult_(0[1478]|12)$|Male_Adult_(01|04|06|10|18)$|Delivery|Security|Child/;
+export function hatFor(A, r) { if (!HATS || !A.hats) return 0; if (/Male_Adult_17$/.test(A.name)) return 1; /* photographed in a cap: the new one covers it */ const f = A.sex === 'f', c = NOCAP.test(A.name) ? 0 : A.child ? 0.18 : f ? 0.22 : 0.38, k = NOKNIT.test(A.name) ? 0 : f ? 0.20 : 0.13; return r < c ? 1 : r < c + k ? 2 : r < c + k + 0.12 ? A.hats.third || 0 : 0; }
 export const ACTS = {
   // ---- on foot; everybody walks at the speed of their party, in the clip of the list that comes nearest to it
   walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_04', 'walk_plain', 'walk_plain', 'walk_heavy', 'walk_pocketL', 'walk_pocketL', 'walk_pocketR', 'walk_pocketR', 'walk_strap', 'walk_strap', 'walk_fold', 'walk_stroll_01', 'walk_stroll_02', 'walk_cool_01', 'walk_brisk', 'walk_fast_01', 'walk_fast_03', 'walk_slow_02'],

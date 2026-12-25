@@ -44,10 +44,10 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   - garments: MakeHuman base meshes (CC0) recut to our own patterns, draped by our own cloth simulation; sneakers: "TennisShoes" by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), reshaped, marks painted out; heads: Microsoft Rocketbox (MIT), as above
 - Wardrobe for the new people (`assets/people2/ward_*`, `hair_styles.*`, `src/people2/wardrobe.js`, `outfit.js`, `extras.js`, built by `tools/people2/ward_*.py`); garments are our own patterns, draped by our own cloth simulation. All other pieces come from the MakeHuman community assets (http://www.makehumancommunity.org), thinned out and recoloured:
   - shoes: tennis shoes, running shoes and sneakers by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/); oxfords by Mindfront, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); CC0: ankle boots by MargaretToigo, laced boots by culturalibre
-  - hair, CC0: short01, short02, short04, afro01, bob01, long01, ponytail01 by the MakeHuman team; blunt bob and curled under bob by MargaretToigo; bun by RehmanPolanski; french braid and double braid by Elvaerwyn
-  - hair, CC BY (https://creativecommons.org/licenses/by/4.0/): curly01 by 04saken (adapted by punkduck); braided rows and "Ashley May" by Elvaerwyn
-- Cars and game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
-  "Generic passenger car pack" by comrade1280 (https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5; minivan, hatchback, compact and coupe; SUV, pickup and sedan are our own shapes), "BBQ Grills" by Caboose3d
+  - hair, CC0: short01, short02, short04, afro01, bob01, ponytail01 by the MakeHuman team; blunt bob by MargaretToigo; long01 by 04saken; bun by RehmanPolanski; french braid and double braid by Elvaerwyn
+  - hair, CC BY (https://creativecommons.org/licenses/by/4.0/): curly01 by 04saken (adapted by punkduck); braided rows, short side and inverted curly bob by Elvaerwyn
+- Game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
+  "BBQ Grills" by Caboose3d
   (https://sketchfab.com/3d-models/99f8e23e8d38459eb75a82d5092251af), "Folding Table" by AK STUDIO / inven2000
   (https://sketchfab.com/3d-models/dba1b4270fee431290c464742f5fd4f5), "Trash Can" by Lyskilde / longtail
   (https://sketchfab.com/3d-models/f61aeec14ff441abb0f6add5485a2e90), "Yellow bicycle" by Tatyana Volk.
@@ -76,6 +76,8 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   Saints (2007.28), Rubens's Coronation of the Virgin (1984.433.336) Mengs's Vision of Saint Anthony (51.160) and four of the Six Angels, Florentine, c. 1365 (1975.1.65, object 459006), all CC0. Architecture, vault
   painting, altars, organ and pews are generated in code from the surveyed footprint and published descriptions. Rebuild the picture atlas
   with `tools/basilica/art.py` and the light bake with `tools/basilica/bake.sh`.
+  The high altar and its tower (`assets/basilica/altar.bin`) and the furnishings of the Lady Chapel (`lady.bin`) are modelled by `tools/basilica/altar.mjs` and `lady.mjs`; their saints and angels are reduced from this project's own
+  statues (`assets/statues/`, posed Microsoft Rocketbox bodies, MIT).
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0); the lawn and thatch layers are then replaced by the turf bake below. Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Asphalt from above (`assets/tex/ground/lot.webp`, and its 4K original for the `#film` level, fetched by `tools/film_assets.py` and not kept here): Poly Haven aerial_asphalt_01 (CC0)
 - Turf (`assets/turf`, the lawn and straw ground layers): blades, clover, dandelions, leaves and twigs painted and baked by `tools/turf`; the soil under them is Poly Haven mud_forest (CC0)
@@ -175,7 +177,7 @@ About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3
 - `src/crowd/masses.js` holds the people, 40 bytes each, and hands those nearby to `src/crowd.js`, where they step round you and each other.
 - `src/crowd/acts.js` says which clips stand for what people do, `party.js` who walks with whom, `flow.js` leads most of them from the car parks and
   halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
-- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. SUV, pickup and sedan are our own: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
+- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. All seven car types (SUV, sedan, pickup, minivan, hatchback, small town car, an older square four-by-four) are our own, of no make: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
 - `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
 
 ## Doors, people and physics
