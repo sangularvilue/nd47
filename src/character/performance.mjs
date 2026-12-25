@@ -18,7 +18,16 @@ const visemes = [
   ['SIL', 0.015, 0, 0],
 ];
 const shape = new Map(visemes.flatMap(([letters, ...s]) => letters.split(' ').map((k) => [k, s])));
-export const extraControls = ['gazeX', 'gazeY', 'neckYaw', 'neckPitch', 'neckRoll', 'torsoYaw', 'tongueLift'];
+export const extraControls = [
+  'gazeX',
+  'gazeY',
+  'neckYaw',
+  'neckPitch',
+  'neckRoll',
+  'torsoYaw',
+  'tongueLift',
+  'chestLift',
+];
 export function checkPerformance(c, keys) {
   if (
     !c ||
@@ -86,7 +95,7 @@ export function checkPerformance(c, keys) {
         t > c.duration ||
         t <= last ||
         !Number.isFinite(v) ||
-        v < (extraControls.includes(k) && k !== 'tongueLift' ? -1 : 0) ||
+        v < (extraControls.includes(k) && !['tongueLift', 'chestLift'].includes(k) ? -1 : 0) ||
         v > 1
       )
         throw Error('Invalid key on ' + k);
@@ -224,6 +233,9 @@ export function sample(clip, seconds, talk = true) {
         values[key] = v + ((w - v) * (t - a)) / (b - a);
       }
     }
+  // Compensate the authored turn for the automatic fixation only. Imported
+  // gaze channels are expressed relative to the head and remain unchanged.
+  if (delivery && !clip.tracks.gazeX) values.gazeX -= values.torsoYaw || 0;
   if (talk && clip.targets) {
     values.targets = {};
     for (const [name, track] of Object.entries(clip.targets)) {

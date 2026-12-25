@@ -14,6 +14,8 @@ export function makeRig(asset, r) {
     for (const v of ix.subarray(start, (start += groups[key]))) slot[v] = i;
   });
   const height = r.height / 177;
+  const extension = (r.neckLength ?? 0) * 0.001;
+  const girth = (r.neckWidth ?? 0) * 0.001;
   const mass = (r.weight - 75) / 50,
     fat = (r.fat - 18) / 27,
     muscle = (r.muscle - 36) / 19;
@@ -58,8 +60,12 @@ export function makeRig(asset, r) {
       (z - 0.02) * a +
       (z - 0.2) * handSize +
       (z - 0.02 - Math.max(0, ax - 0.38) * 1.36) * gain * (1 - hand);
+    // Let the neckline follow a wider neck without scaling the entire jacket.
+    // Use the same rest-space field for all seam duplicates, including sleeves.
+    const opening = smooth(1.33, 1.455, y) * smooth(0.155, 0.082, Math.hypot(x, z - 0.019));
+    const allowance = material ? opening * girth * 0.7 : 0;
     return new V(
-      x + dx + (armX - x - dx) * arm + (ax - 0.195) * side * foot * r.feet * 0.0016,
+      x + x * allowance + dx + (armX - x - dx) * arm + (ax - 0.195) * side * foot * r.feet * 0.0016,
       stature(y) * (1 - arm) + armY * arm,
       z + dz + (armZ - z - dz) * arm + (z - 0.014) * foot * r.feet * 0.0018,
     );
@@ -86,7 +92,7 @@ export function makeRig(asset, r) {
   }
   // Keep the skull rooted at the cervical joint. The original scan has a
   // shorter jaw-to-eye distance than the body used to fit this wardrobe.
-  rest[ids.head].y -= 0.015;
+  rest[ids.head].y += extension - 0.015;
   const drapes = Array.from({ length: 4 }, (_, d) =>
     fitSurface(
       Float32Array.from(
@@ -101,7 +107,7 @@ export function makeRig(asset, r) {
   const matrix = new Matrix4(),
     unit = new V(1, 1, 1),
     eye = new V(...asset.eye);
-  eye.y -= 0.015;
+  eye.y += extension - 0.015;
   const boneCount = joints.length,
     rows = anim.length / 12 / boneCount - 1;
   const rotations = [],
@@ -194,7 +200,15 @@ export function makeRig(asset, r) {
         }
         return (points[i] = origin);
       }
-      return (points[i] = locate(p).clone().add(delta(i, p)));
+      const position = locate(p).clone().add(delta(i, p));
+      // Author inhalation separately from jaw motion. Move the sternum and
+      // clavicles before solving wrist targets, so held objects stay put.
+      if (face.chestLift) {
+        if (i === ids.spine_03)
+          position.addScaledVector(temp.set(0, 0.004, 0.003).applyQuaternion(rotations[i]), face.chestLift);
+        if (i === ids.clavicle_l || i === ids.clavicle_r) position.y += 0.002 * face.chestLift;
+      }
+      return (points[i] = position);
     }
     locate(ids.pelvis);
     for (const s of ['l', 'r']) {
@@ -283,7 +297,8 @@ export function makeRig(asset, r) {
         origin: points[ids.neck_01],
         orientation: rotations[ids.spine_03],
         span: 1 + shoulder + 0.45 * { Regular: 0, Tailored: -0.016, Loose: 0.075 }[r.fit],
-        bulk: 1 + 0.28 * bulk + 0.05 * muscle,
+        extension,
+        bulk: 1 + 0.28 * bulk + 0.05 * muscle + girth,
       },
       floor,
       height,

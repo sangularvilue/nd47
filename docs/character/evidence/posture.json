@@ -1,0 +1,65 @@
+[
+  {
+    "name": "Reed",
+    "fps": 24,
+    "samples": 402,
+    "tee": {
+      "points": 105,
+      "centroidRangeMm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "maxVertexRangeMm": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "varsity": {
+      "points": 43,
+      "centroidRangeMm": [
+        0.357,
+        0.28,
+        0.314
+      ],
+      "maxVertexRangeMm": [
+        0.453,
+        0.359,
+        0.52
+      ]
+    }
+  },
+  {
+    "name": "Reed",
+    "fps": 24,
+    "samples": 402,
+    "tee": {
+      "points": 105,
+      "centroidRangeMm": [
+        1.307,
+        3.317,
+        3.161
+      ],
+      "maxVertexRangeMm": [
+        3.51,
+        3.317,
+        5.62
+      ]
+    },
+    "varsity": {
+      "points": 43,
+      "centroidRangeMm": [
+        0.663,
+        3.342,
+        2.961
+      ],
+      "maxVertexRangeMm": [
+        2.128,
+        3.523,
+        6.382
+      ]
+    },
+    "tipPeakMm": 0.3495
+  }
+]

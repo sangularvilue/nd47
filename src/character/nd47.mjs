@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { validate, tiers, readPack, fields } from './recipe.mjs';
 import { sample, checkPerformance } from './performance.mjs';
+import { tipOffset } from './groom.mjs';
 import { makeRig } from './rig.mjs';
 import { faceRig, geometry, skinMap } from './face.mjs';
 const root = new URL('../../assets/character/', import.meta.url);
@@ -183,6 +184,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     root.scale.setScalar(state.height);
     actor.head.position.copy(state.eye);
     actor.head.quaternion.copy(state.rotation);
+    if (mode === 'Talk') state.hairOffset = tipOffset(clip, seconds, r.length);
     actor.animate(values, seconds, state);
     const g = outfit.geometry;
     g.attributes.position.array.set(state.positions);

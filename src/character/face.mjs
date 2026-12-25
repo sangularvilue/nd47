@@ -339,13 +339,25 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   }
   const point = new T.Vector3(),
     inverse = new T.Quaternion();
-  function seatNeck({ collar, eye, rotation }) {
+  function seatNeck({ collar, eye, rotation }, jaw) {
     inverse.copy(rotation).invert();
     for (const { k, depth, mix, side, front, spread, tendon } of neck) {
-      const width = (0.048 * collar.bulk + 0.036 * spread) * collar.span;
-      const radius = 0.049 * collar.bulk + 0.022 * spread + 0.0042 * tendon;
+      // Taper into the trapezius at the sides, leaving a shallow hollow
+      // beside the two oblique muscles. The larynx follows the mandible
+      // slightly, fading to zero before the chest attachment.
+      const foot = smooth(0.118, 0.205, depth);
+      const sideSlope = foot * (1 - foot) * side * side;
+      const width = (0.048 * collar.bulk + 0.036 * spread + 0.021 * sideSlope) * collar.span;
+      const larynx = Math.exp(-((side / 0.32) ** 2 + ((depth - 0.151 - jaw * 0.009) / 0.011) ** 2));
+      const hollow = Math.exp(-(((Math.abs(side) - 0.43) / 0.16) ** 2)) * front * front;
+      const radius =
+        0.049 * collar.bulk +
+        0.022 * spread +
+        0.0055 * tendon +
+        Math.max(0, front) * (1 - foot) * (0.0055 * larynx - 0.0025 * hollow);
+      const y = 0.19 - depth + collar.extension * (1 - foot);
       point
-        .set(side * width, 0.19 - depth, 0.014 * (1 - spread) + front * radius)
+        .set(side * width, y, 0.014 * (1 - spread) + front * radius)
         .applyQuaternion(collar.orientation)
         .add(collar.origin)
         .sub(eye)
@@ -363,7 +375,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
     seatLids?.(dynamic, values);
-    if (state?.collar) seatNeck(state);
+    if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
     for (const e of eyes) e.rotation.set(-values.gazeY, values.gazeX - 0.034 * Math.sign(e.position.x), 0);
     geo.attributes.position.needsUpdate = true;
@@ -375,7 +387,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       sum.normalize();
       for (const i of ids) normal.setXYZ(i, sum.x, sum.y, sum.z);
     }
-    hair.move(t);
+    hair.move(state?.hairOffset);
   }
   return { head, hair, animate, mesh };
 }

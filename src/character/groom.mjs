@@ -1,9 +1,41 @@
 import * as T from 'three';
 import { rng } from '../people2/outfit.js';
-import { smooth } from './performance.mjs';
+import { sample, smooth } from './performance.mjs';
 const tau = 2 * Math.PI;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const vec = (...a) => new T.Vector3(...a);
+
+// A damped tip follows the moving crown. Replay a short, fixed time window
+// to make an arbitrary seek agree with sequential playback at every LOD.
+// The crown lever is relative to the skull pivot in the bind pose.
+export function tipOffset(clip, seconds, length) {
+  const step = 1 / 90;
+  const omega = 2 * Math.PI * clamp(7.6 / Math.sqrt(length * 0.34), 2.3, 8.5);
+  const maximum = Math.min(0.02, length * 0.0009);
+  const tip = vec(0, 0, 0),
+    velocity = vec(0, 0, 0);
+  function crown(at) {
+    const v = sample(clip, at);
+    const fill = v.chestLift || 0;
+    return vec(
+      0.055 * (v.neckYaw + (v.torsoYaw || 0)) - 0.128 * v.neckRoll,
+      0.004 * fill - 0.055 * v.neckPitch,
+      0.003 * fill + 0.128 * v.neckPitch,
+    );
+  }
+  let previous = crown(seconds - 42 * step);
+  let current = crown(seconds - 41 * step);
+  for (let i = 40; i >= 0; i--) {
+    const next = crown(seconds - i * step);
+    const impulse = previous.add(next).addScaledVector(current, -2);
+    velocity.multiplyScalar(1 - 1.32 * omega * step);
+    velocity.addScaledVector(tip, -omega * omega * step).addScaledVector(impulse, -1 / step);
+    tip.addScaledVector(velocity, step);
+    previous = current;
+    current = next;
+  }
+  return tip.clampLength(0, maximum);
+}
 
 // Measured from the ICT eye midpoint. Interpolate the skull radius, excluding ears.
 // All tiers sample the same guide field, including the low-poly hair envelope.
@@ -111,13 +143,24 @@ export function groom(r, tier, shape, neutral, indices) {
       (0.38 + 0.62 * Math.max(top, 0)) *
       (1 + jitter);
     const lock = 0.3 * sin(17 * a + 6 * h) + 0.17 * cos(35 * a - 2 * h);
-    const off = 0.00045 + volume * (0.03 + 0.76 * t + 0.34 * sin(t * Math.PI)) * (1 + lock);
+    // Straight short locks arch, then settle near the scalp. Group the
+    // tips into neighbouring sweeps, leaving the curlier cuts more upright.
+    const settle = (1 - long) * (1 - curl) * smooth(2, 4, r.length);
+    const comb = settle * smooth(0.02, 0.76, front) * Math.min(1, Math.abs(part) * 2);
+    const off =
+      0.00045 +
+      volume *
+        (0.03 + (0.76 - 0.37 * settle) * t + (0.34 + 0.09 * settle) * sin(t * Math.PI)) *
+        (1 + lock * (1 - 0.46 * settle));
     const wave = Math.min(r.length * 0.0008, 0.011) * curl * t * sin(12 * t + seed + 7 * a);
     const n = vec(side * wide, top, front * wide);
     n.x += bias * sweep * 6 + sweep * (0.92 * Math.sin(a * 15) + seed - 1);
     n.y += sweep * (0.6 * Math.cos(a * 16) + 0.7 * (seed - 1));
     n.z -= sweep * (flow * 8 + 2);
     n.y -= sweep * 4 * back;
+    n.x += comb * bias * sweep * 7.6;
+    n.y -= settle * sweep * (4.9 * wide * (1 - front * 0.43) + 1.2 * t);
+    n.z -= comb * sweep * (2.8 * t - 0.9);
     n.normalize();
     const radius = sampleRadius(Math.atan2(n.x, n.z), Math.acos(n.y)) + off;
     return [
@@ -147,7 +190,7 @@ export function groom(r, tier, shape, neutral, indices) {
       put(
         guide(a, h, t, 0.04 * cos(a * 14)),
         base.clone().multiplyScalar(0.52 + 0.16 * cos(16 * a + 4 * h)),
-        t * t * long,
+        t * t * (tier.hairs ? long : 1),
       );
       if (i * j) ix.push(k - ny - 2, k - ny - 1, k, k - ny - 2, k, k - 1);
     }
@@ -176,7 +219,7 @@ export function groom(r, tier, shape, neutral, indices) {
             .addScaledVector(axis, sign * width)
             .toArray(),
           c,
-          t * t * (0.06 + 0.94 * long),
+          t * t,
         );
       if (n) ix.push(k - 2, k - 1, k, k, k - 1, k + 1);
     }
@@ -194,10 +237,16 @@ export function groom(r, tier, shape, neutral, indices) {
   mesh.name = 'hair';
   const p = g.attributes.position,
     rest = p.array.slice();
-  function move(time) {
-    const bend = 0.009 * sin(time * 2.75) + 0.004 * sin(time * 5.42);
-    for (let i = 0; i < weights.length; i++) p.array[3 * i] = rest[3 * i] + weights[i] * bend;
+  const offset = new T.Vector3();
+  function move(delta) {
+    if (delta) offset.copy(delta);
+    else offset.set(0, 0, 0);
+    for (let i = 0; i < weights.length; i++) {
+      p.array[3 * i] = rest[3 * i] + weights[i] * offset.x;
+      p.array[3 * i + 1] = rest[3 * i + 1] + weights[i] * offset.y;
+      p.array[3 * i + 2] = rest[3 * i + 2] + weights[i] * offset.z;
+    }
     p.needsUpdate = true;
   }
-  return { mesh, move, guides, roots };
+  return { mesh, move, guides, roots, offset };
 }

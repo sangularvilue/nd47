@@ -235,7 +235,7 @@ test('delivery cues follow the voice clock and yield to imported channels', () =
   const frame = sample(clip, 2.63);
   assert.ok(frame.eyeBlink_L > 0.25 && frame.eyeBlink_L < 0.6);
   assert.ok(Math.abs(frame.neckYaw + 0.065) < 1e-6);
-  assert.ok(Math.abs(frame.gazeX + frame.neckYaw + 0.088) < 1e-6);
+  assert.ok(Math.abs(frame.gazeX + frame.neckYaw + frame.torsoYaw + 0.088) < 1e-6);
   assert.ok(Math.abs(sample(clip, clip.duration + 2.63).gazeY - frame.gazeY) < 1e-6);
   assert.equal(sample(clip, 2.63, false).neckYaw, 0);
   for (const at of delivery.blinks) {
@@ -346,4 +346,93 @@ test('delivery moves the cheeks during a spread vowel and follows keyed override
     }
   }
   assert.equal(utter('M').mouthDimple_L, 0);
+});
+
+test('neck offsets migrate v1 recipes and refit at every tier', () => {
+  const { neckLength, neckWidth, ...old } = cast[0];
+  const migrated = validate(old);
+  assert.equal(migrated.neckLength, 0);
+  assert.equal(migrated.neckWidth, 0);
+  assert.throws(() => validate({ ...old, neckLength: 16 }));
+  assert.throws(() => validate({ ...old, neckWidth: 101 }));
+  for (const recipe of cast) {
+    for (const tier of Object.values(tiers)) {
+      const body = pack('outfit' + tier.outfit);
+      const a = makeRig(body, { ...recipe, neckLength: 0, neckWidth: 0 });
+      const b = makeRig(body, { ...recipe, neckLength: -14, neckWidth: 50 });
+      const look = sample(clip, 1, false);
+      const oldPose = a.pose('Stand', 1, look);
+      const pose = b.pose('Stand', 1, look);
+      assert.ok(Math.abs(pose.eye.distanceTo(oldPose.eye) - 0.014) < 1e-6);
+      assert.ok(pose.collar.origin.distanceTo(oldPose.collar.origin) < 1e-6);
+      assert.ok(pose.collar.bulk > oldPose.collar.bulk);
+      assert.notDeepEqual(b.drapes[0], a.drapes[0]);
+      assert.equal(pose.floor, oldPose.floor);
+    }
+  }
+});
+
+test('the chest track moves the collar while preserving fixed feet and keyed gaze', () => {
+  const keys = pack('face0').keys;
+  for (const value of [-0.01, 1.01]) {
+    assert.throws(() => checkPerformance({ ...clip, tracks: { chestLift: [[0, value]] } }, keys));
+  }
+  const tracks = { ...clip.tracks, gazeX: [[0, 0.2]] };
+  const pose = sample({ ...clip, tracks }, 2.63);
+  assert.equal(pose.gazeX, 0.2);
+  assert.ok(pose.chestLift > 0.45 && pose.chestLift < 0.96);
+  for (const recipe of cast) {
+    const rig = makeRig(pack('outfit0'), recipe);
+    const a = rig.pose('Talk', 3, { ...pose, chestLift: 0 });
+    const feet = ['foot_l', 'foot_r'].map((k) => a.points[a.ids[k]].clone());
+    const b = rig.pose('Talk', 3, { ...pose, chestLift: 1 });
+    assert.ok(Math.abs(b.collar.origin.distanceTo(a.collar.origin) - 0.005) < 1e-6);
+    assert.ok(b.eye.clone().sub(a.eye).distanceTo(b.collar.origin.clone().sub(a.collar.origin)) < 1e-6);
+    for (const [i, k] of ['foot_l', 'foot_r'].entries()) assert.deepEqual(feet[i], b.points[b.ids[k]]);
+  }
+});
+
+test('groom tips react to motion, preserve roots, settle and replay after a seek', async (t) => {
+  const { tipOffset } = await import('../../src/character/groom.mjs');
+  const { character } = await import('../../src/character/nd47.mjs');
+  t.mock.method(globalThis, 'fetch', async (url) => new Response(readFileSync(url)));
+  const still = { version: 1, rig: 'human.v1', duration: 3, phones: [], tracks: {} };
+  assert.equal(tipOffset(still, 1, 30).length(), 0);
+  const turn = {
+    ...still,
+    tracks: {
+      neckRoll: [
+        [0, 0],
+        [0.1, 0.4],
+        [0.2, 0],
+      ],
+    },
+  };
+  const response = tipOffset(turn, 0.12, 30);
+  assert.ok(response.length() > 0.001 && response.length() <= 0.020001);
+  assert.equal(tipOffset(turn, 1, 30).length(), 0);
+  assert.ok(tipOffset(turn, 3.12, 30).distanceTo(response) < 1e-8);
+  const actor = await character(cast[0], 'mobile', turn);
+  const sampleAt = (time) => {
+    actor.seek(time, 'Talk', true);
+    return actor.actor.hair.mesh.geometry.attributes.position.array.slice();
+  };
+  const positions = sampleAt(0.12);
+  assert.notDeepEqual(positions, sampleAt(1));
+  assert.deepEqual(positions, sampleAt(0.12));
+  actor.dispose();
+  const { groom } = await import('../../src/character/groom.mjs');
+  const a = pack('face2');
+  const cut = groom(cast[0], tiers.game, null, a.pos, a.src);
+  const xyz = cut.mesh.geometry.attributes.position.array;
+  const rest = xyz.slice();
+  cut.move(response);
+  const start = 3 * 65 * 15;
+  for (let i = start; i < xyz.length; i += 6 * (tiers.game.segments + 1)) {
+    assert.deepEqual(xyz.slice(i, i + 6), rest.slice(i, i + 6));
+    const tip = i + 6 * tiers.game.segments;
+    assert.ok(
+      new Vector3().fromArray(xyz, tip).sub(new Vector3().fromArray(rest, tip)).distanceTo(response) < 1e-6,
+    );
+  }
 });

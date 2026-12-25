@@ -199,7 +199,9 @@ for k, part in enumerate(take["meshes"]):
         # The web lash cards would overlap the individual hairs in a blink.
         if len(part["groups"]) > 4:
             cards = part["groups"][4]
-            f = np.delete(f, slice(cards["start"] // 3, (cards["start"] + cards["count"]) // 3), axis=0)
+            f = np.delete(
+                f, slice(cards["start"] // 3, (cards["start"] + cards["count"]) // 3), axis=0
+            )
             cards["count"] = 0
         head_count = len(v)
         uv_faces = f.copy()
@@ -217,7 +219,9 @@ for k, part in enumerate(take["meshes"]):
         hair_id = k
         # The dyed root field already covers the scalp. Do not let the WebGL
         # bulk proxy reflect the whole softbox through a short cut.
-        o.hide_render = take["recipe"]["length"] < 12 and bool(take["meshes"][head_id].get("albedo"))
+        o.hide_render = take["recipe"]["length"] < 12 and bool(
+            take["meshes"][head_id].get("albedo")
+        )
     mesh.from_pydata(v.tolist(), [], f.tolist())
     if part.get("albedo"):
         pigment = mesh.color_attributes.new(name="Pigment", type="FLOAT_COLOR", domain="POINT")
@@ -229,7 +233,9 @@ for k, part in enumerate(take["meshes"]):
     if part["uv"]:
         uv = mesh.uv_layers.new()
         values = (
-            np.asarray(part["uv"], np.float32).reshape(-1, 2)[uv_faces if name == "head" else f].ravel()
+            np.asarray(part["uv"], np.float32)
+            .reshape(-1, 2)[uv_faces if name == "head" else f]
+            .ravel()
         )
         uv.data.foreach_set("uv", values)
     for i, m in enumerate(part["mats"]):
@@ -240,7 +246,8 @@ for k, part in enumerate(take["meshes"]):
         mesh.polygons.foreach_set(
             "material_index",
             np.repeat(
-                np.arange(len(part["groups"]), dtype=np.int32), [g["count"] // 3 for g in part["groups"]]
+                np.arange(len(part["groups"]), dtype=np.int32),
+                [g["count"] // 3 for g in part["groups"]],
             ),
         )
     mesh.update()
@@ -282,9 +289,30 @@ for i, guide in enumerate(take["guides"]):
         s.points.add(len(p) - 1)
         s.points.foreach_set("co", np.c_[p, np.ones(len(p))].astype("f").ravel())
         s.points.foreach_set(
-            "radius", np.linspace(0.47 if n[2] > 0.45 and n[1] < 0.64 else 0.86, 0.06, len(p), dtype="f")
+            "radius",
+            np.linspace(0.47 if n[2] > 0.45 and n[1] < 0.64 else 0.86, 0.06, len(p), dtype="f"),
         )
         s.material_index = 4 if ((i * 29) % 100) < take["recipe"]["gray"] else (i % 11) % 4
+
+# Exported, head-local guide motion in metres. Three shape keys keep
+# the taper weights on the same samples as the ribbons in the browser.
+hair_keys = []
+if take.get("hairOffsets"):
+    offsets = np.asarray(take["hairOffsets"])
+    if offsets.shape != (len(take["frames"]), 3) or not np.isfinite(offsets).all():
+        raise ValueError("Invalid hair offsets")
+    count = len(take["guides"][0]) // 3
+    basis = groom.shape_key_add(name="Rest")
+    rest = np.zeros((len(basis.data), 3), dtype="f")
+    basis.data.foreach_get("co", rest.ravel())
+    weights = np.tile(np.linspace(0, 1, count) ** 2, 2 * len(take["guides"]))
+    for axis in range(3):
+        key = groom.shape_key_add(name="Tip " + "XYZ"[axis], from_mix=False)
+        key.slider_min = -1
+        displaced = rest.copy()
+        displaced[:, axis] += 0.020 * weights
+        key.data.foreach_set("co", displaced.ravel())
+        hair_keys.append(key)
 
 update_fibers = bind_face_hair(
     objects[head_id], take["meshes"][head_id], take["recipe"], curves.materials
@@ -353,6 +381,8 @@ for i in indices:
     mesh = objects[head_id].data
     mesh.vertices.foreach_set("co", face[i, unique].ravel())
     mesh.update()
+    for axis, key in enumerate(hair_keys):
+        key.value = float(offsets[i, axis]) / 0.020
     update_fibers(face[i])
     scene.render.filepath = str(out / f"{i:04d}.{suffix}")
     bpy.ops.render.render(write_still=True)

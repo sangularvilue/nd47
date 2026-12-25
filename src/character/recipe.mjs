@@ -61,6 +61,8 @@ export const fields = {
     bustShape: scale,
     hipShape: scale,
     torso: scale,
+    neckLength: [-18, 15, 0],
+    neckWidth: scale,
     arms: scale,
     legs: scale,
     hands: scale,
@@ -121,6 +123,8 @@ export const labels = {
   bust: 'Bust size',
   hips: 'Hip width',
   shoulders: 'Shoulder width',
+  neckLength: 'Neck length offset · mm',
+  neckWidth: 'Neck width',
   strength: 'Identity blend',
   age: 'Age detail',
   tone: 'Skin tone',
@@ -151,6 +155,8 @@ export function validate(r) {
   for (const k of Object.keys(r))
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
+  // Saved v1 actors predating these optional offsets retain their original settings.
+  r = { neckLength: 0, neckWidth: 0, ...r };
   for (const [k, s] of Object.entries(schema)) {
     const v = r[k];
     if (
@@ -176,9 +182,18 @@ export function preset(name, cut, edits = {}) {
   });
 }
 export const cast = [
-  preset('Reed', 'Side part', { age: 32, beard: 24, freckles: 12, asymmetry: 16 }),
+  preset('Reed', 'Side part', {
+    age: 32,
+    beard: 24,
+    freckles: 12,
+    asymmetry: 16,
+    neckLength: -13,
+    neckWidth: 14,
+  }),
   preset('Ellis', 'Short coils', {
     identity: 'Ellis',
+    neckLength: -8,
+    neckWidth: 18,
     height: 157,
     weight: 87,
     shoulders: -49,
@@ -198,6 +213,7 @@ export const cast = [
   }),
   preset('Lane', 'Wavy fringe', {
     identity: 'Lane',
+    neckLength: -6,
     height: 193,
     weight: 78,
     shoulders: 28,

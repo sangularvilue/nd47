@@ -41,6 +41,7 @@ run(async (p) => {
         meshes: [],
         frames: [],
         guides: a.actor.hair.guides,
+        hairOffsets: [],
       };
       let id = 0;
       async function map(t) {
@@ -76,6 +77,7 @@ run(async (p) => {
       const duration = mode === 'Talk' ? a.clip.duration : mode === 'Walk' ? 4 / 3 : Math.PI;
       for (let i = 0; i < Math.ceil(duration * fps); i++) {
         a.seek(i / fps, mode, true);
+        data.hairOffsets.push(a.actor.hair.offset.toArray());
         data.frames.push(meshes.map((o) => o.matrixWorld.toArray()));
         for (const [key, mesh] of [
           ['face.bin', a.actor.mesh],

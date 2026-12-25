@@ -29,7 +29,7 @@ See the [reach example](../../assets/character/reach.json) and [narration](../..
 
 ## Render cache
 
-Export writes scene.json with per-mesh topology, color factors, UV charts, material bindings, local guide centre lines, recipe, clip and column-major world matrices. Surface PNGs are stored alongside it. face.bin and outfit.bin are float32 XYZ positions ordered by frame then by vertex. The optional cloth.bin replaces the latter on request. Regenerate a cache in a fresh output directory when changing the input. The Blender adapter reads the cache, adds skin scattering, area lights, AgX and tapered strand curves. WebGL adds motion to hair tips. The Cycles groom currently follows the skull rigidly. The rendered clips use experimental settings for review.
+Export writes scene.json with per-mesh topology, color factors, UV charts, material bindings, local guide centre lines, recipe, clip and column-major world matrices. Surface PNGs are stored alongside it. face.bin and outfit.bin are float32 XYZ positions ordered by frame then by vertex. The optional cloth.bin replaces the latter on request. Regenerate a cache in a fresh output directory when changing the input. The Blender adapter reads the cache, adds skin scattering, area lights, AgX and tapered strand curves. WebGL adds motion to hair tips. Current Cycles caches also carry hair offsets as described below. The rendered clips use experimental settings for review.
 
 ### Optional delivery cues
 
@@ -52,3 +52,11 @@ The Cycles adapter replaces the web lash strips with tapered curves. It binds fa
 The historical material name `tongue` covers the connected ICT gums, palate and tongue mesh. Bind `tongueLift` to the anterior tongue only. The ICT adapter uses source indices 16611 through 17038, then fades toward the base and sides using the neutral head position. At full weight the tip rises up to 6 mm relative to its pose. The film and studio meshes preserve this surface. A different head topology requires its own painted tongue weights. The control is an additive deformation and does not solve contact with the palate or teeth.
 
 When `delivery` is present, spread vowels add a small amount of cheek squint, dimpling and corner lift based on the current speech energy. Closing consonants suppress that extra action. Brow emphasis slightly raises the resting upper lid. A blink returns to that moving rest pose. Explicit facial tracks continue to override the generated values per channel.
+
+### Neck proportions, chest and hair
+
+Two v1 recipe additions are optional when reading earlier files. `neckLength` is the offset of the skull pivot in millimetres in the 177 cm bind pose, before whole-body scale. `neckWidth` ranges from −100 to 100 and adds up to ten percent of the reference neck radius, with a smaller lateral allowance at the neckline. The loader supplies zero for omitted offsets. The full editor writes both. The head, jaw and neck solve in the same actor frame at every level.
+
+`chestLift` is a scalar performance channel in [0, 1]. It raises the upper spine by up to 4 mm, moves it forward 3 mm and raises the clavicles another 2 mm in the bind frame. Hands are solved afterward. In the narration layer only, automatic fixation also compensates torsoYaw. A keyed gaze is always head-local.
+
+The optional `hairOffsets` cache array holds one local XYZ tip displacement in metres per frame. For each strand with N samples, add offset × (i / (N − 1))² at zero-based sample i. Keep the root fixed. The exported groom contains the rest curves. A cache lacking the array retains a rigid film groom. The spring estimates inertial lag from head angles and chest translation during Talk. Its input history is bounded to 42 steps at 90 Hz for deterministic seeking. It does not handle collisions or full-body locomotion.

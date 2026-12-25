@@ -291,3 +291,22 @@ python tools/character/resolve.py "$w/phrase" "$w/phrase-clean" .045
 ffmpeg -loglevel error -framerate 24 -start_number 68 -i "$w/phrase-clean/%04d.png" -ss 2.833333333 -i assets/character/cart.ogg -t 2.5 -c:v libx264 -crf 15 -pix_fmt yuv420p -c:a aac -movflags +faststart "$w/phrase.mp4"
 node tools/character/review-test.cjs
 ```
+
+## 16 · Neck, shoulders and short hair
+
+The Proportions tab lets the artist change neck length and width. Loading a previous v1 character fills both with zero. The new Reed preset offsets the skull pivot by −13 mm and sets neck width to +14. The side contour blends more gradually into the shoulders. The front of the throat has a small jaw-driven contour. Breathing and torso turns are hand-keyed on the supplied recording. Use the contract for dimensions. Re-bake crowd files after recipe or groom edits.
+
+[Posture measurements](evidence/posture.json) compare b956989 and the updated 402-frame cache. The highest 20 mm of the shirt were entirely static. Now the centroid travels 3.32 mm vertically. On the jacket the vertical range increased from 0.28 to 3.34 mm. These are motion ranges, with no inference about realism. [First collar trial](evidence/lift.png) and [revised part](evidence/acting.png) show frame 91 at 512 px, 14 samples and the same lighting. Straight short locks now arch and settle toward the scalp. Brows and facial hair retain their skin attachments. A damped estimate from 42 prior samples moves the guide tips rather than constant oscillation. Peak offset during this reading was 0.35 mm, less than a pixel at delivery resolution. Do not use the speech clip as proof of a physically simulated groom.
+
+```sh
+python tools/character/align.py
+node --test tools/character/test.mjs
+node tools/character/package.cjs "$w/studio" --review
+export STUDIO_URL=http://127.0.0.1:4141/ CHARACTER_HDR="$w/room.hdr"
+node tools/character/export.cjs "$w/acting" 24
+python tools/character/posture.py "$w/recheck" "$w/acting"
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/acting" "$w/acting-still" 512 14 91 92 1 location passes
+python tools/character/resolve.py "$w/acting-still" "$w/acting-clean" .07
+```
+
+To reproduce lift.png, use this revision with groom.mjs, nd47.mjs and export.cjs from 3822424 in a disposable copy. That earlier adapter uses the old hair.move(time) call in face.mjs. The static guide positions remain unchanged by the web preview animation. Use a fresh export directory before rendering. The film groom uses shape keys when the new optional offsets are present. Test the new clip before adopting this change. Sixteen unit tests passed, including recipe migration, planted feet, keyed gaze, deterministic seeking and tip attachment.
