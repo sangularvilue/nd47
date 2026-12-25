@@ -44,7 +44,7 @@ export class Solid {
 
 export function gather({ data, world, colliders, scene, TER }, beds) {
   const S = new Solid(TER), t0 = performance.now(); S.colliders(world?.colliders || []); S.colliders(colliders);
-  for (const b of data.buildings) for (const r of b.bare || []) S.area(r); // porches and drives of the halls built by hand
+  for (const b of data.buildings) for (const r of [...(b.bare || []), ...(b.way || [])]) S.area(r); // porches and drives of the halls built by hand
   for (const d of Array.isArray(data.doorKits) ? data.doorKits : []) { const f = d.n ? d.land + d.n * 0.34 : d.pass ? 0.6 : d.land, P = (u, v) => [d.x + d.t[0] * u + d.nx * v, d.y + d.t[1] * u + d.ny * v]; S.ring([P(-d.sw, 0), P(d.sw, 0), P(d.sw, f), P(-d.sw, f)]); }
   const gq = scene.getObjectByName('godquad'); gq?.updateMatrixWorld(true); gq?.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.userData.l !== 3 && o.geometry.attributes.position?.count) S.mesh(o); });
   for (const [x, y, k] of data.trees) { const r = 0.22 + 0.3 * k; S.put(2, x - r, y - r, x + r, y + r, [x, y, r]); }
