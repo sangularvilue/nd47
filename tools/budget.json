@@ -1,0 +1,9 @@
+{ "about": "Most a view may cost at ultra, screen 1800 lines high: [draws, million triangles]. Checked by node tools/compare.cjs OUT --budget. Lower these when something gets cheaper; raise them only on purpose.",
+  "views": {
+    "hero": {"usual": [1010, 7.0], "worst": [1880, 10.4]},
+    "godquad": {"usual": [900, 6.7], "worst": [1670, 9.9]},
+    "lots": {"usual": [1470, 6.5], "worst": [2840, 10.9]},
+    "lakeside": {"usual": [1300, 7.3], "worst": [2600, 11.7]},
+    "lakepath": {"usual": [1350, 6.7], "worst": [2650, 11.8]}
+  }
+}

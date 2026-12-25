@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mulberry } from '../geo.js';
 import { robedFigure, surface } from '../figures.js';
 import { CANDLE } from './stones.js';
+import { forms } from '../instances.js';
 import { DAIS, daisEdge, RACKS, lerp, ss, frame } from './plan.js';
 
 const flat = (l) => mergeGeometries(l.map((q) => { const g = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; }));
@@ -35,6 +36,13 @@ export function buildCandles(g, lite) {
   const lit = new Uint8Array(N), wax = new Float32Array(N), m = new THREE.Matrix4(), c = new THREE.Color(), LIT = [0.97, 0.86, 0.7];
   cands.forEach(([x, y, z], i) => { const w = wax[i] = 0.35 + rng() * 0.65; lit[i] = rng() < 0.74 ? 1 : 0; glassI.setMatrixAt(i, m.makeTranslation(x, y, z)); waxI.setMatrixAt(i, m.makeScale(1, w, 1).setPosition(x, y, z)); waxI.setColorAt(i, lit[i] ? c.setRGB(...LIT) : c.setRGB(0.62, 0.6, 0.56)); flameI.setMatrixAt(i, lit[i] ? m.makeScale(1, 0.75 + rng() * 0.5, 1).setPosition(x, y + 0.047 * w, z) : m.makeScale(0, 0, 0)); });
   const metal = new THREE.Mesh(flat(steel), iron); metal.castShadow = metal.receiveShadow = true; g.add(metal, waxI, glassI, flameI); glassI.name = "votive glass"; flameI.name = "votive flames";
+  if (!lite) { // a cup is 9 cm high: ten pixels of it need no fourteen sides. Fewer sides are narrower on average, so the coarse forms are that much wider: the racks keep their brightness
+    const far = (im, geo, name) => { const o = new THREE.InstancedMesh(geo, im.material, N); o.instanceMatrix = im.instanceMatrix; if (im.instanceColor) o.instanceColor = im.instanceColor; o.name = name; im.computeBoundingSphere(); o.boundingSphere = im.boundingSphere; o.renderOrder = im.renderOrder; g.add(o); return o; };
+    const fl = lathe([[0, 0], [0.0106, 0.017], [0, 0.056]], 4); fl.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: fl.attributes.position.count }, (_, i) => { const y = fl.attributes.position.getY(i); return y < 0.001 ? [0.05, 0.06, 0.35] : y < 0.03 ? [1, 1, 0.8] : [0.4, 0.28, 0.35]; }).flat(), 3));
+    const mid = cands.reduce((a, [x, y, z]) => a.add(V.set(x / N, y / N, z / N)), new THREE.Vector3()), at = new THREE.Vector3(1e9, 0, 0);
+    forms([glassI, waxI], [far(glassI, lathe([[0.0343, 0.003], [0.0411, 0.084], [0.04, 0.0885]], 6), 'votive glass far'), far(waxI, lathe([[0.036, 0.02], [0.036, 0.05], [0, 0.047]], 5), 'votive wax far')], at, 0.09, [10, 1.2]); forms([flameI], [far(flameI, fl, 'votive flames far')], at, 0.056, [8, 0.8]);
+    g.userData.placed = () => { g.updateMatrixWorld(); at.copy(mid).applyMatrix4(g.matrixWorld); };
+  }
   // a soft glow round every flame, so the racks still read as points of warm light from across the court
   const S = 32, px = new Uint8Array(S * S * 4); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const r = Math.hypot(i - 15.5, j - 15.5) / 15.5, v = Math.max(0, 1 - r) ** 2.4 * 255; px.set([v, v, v, 255], (j * S + i) * 4); } const dot = new THREE.DataTexture(px, S, S); dot.magFilter = THREE.LinearFilter; dot.needsUpdate = true;
   const spot = new Float32Array(N * 3); cands.forEach(([x, y, z], i) => spot.set(lit[i] ? [x, y + 0.047 * wax[i] + 0.02, z + 0.03] : [x, -50, z], i * 3)); const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(spot, 3)); hg.boundingSphere = new THREE.Sphere(new THREE.Vector3(-1.5, 1, 0), 7);
