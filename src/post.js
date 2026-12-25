@@ -1,6 +1,6 @@
 // Post-processing: sunlit air (marched) → N8AO ambient occlusion → haze + shafts → bloom, lens, film curve → vignette/grain/SMAA → fringe.
 import * as THREE from 'three';
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, VignetteEffect, Effect, ChromaticAberrationEffect } from 'postprocessing';
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, VignetteEffect, Effect, ChromaticAberrationEffect, BlendFunction } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { AtmosphereEffect } from './atmosphere.js';
 import { SunVolumePass } from './volume.js';
