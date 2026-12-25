@@ -3,7 +3,7 @@
 //   Eye(out) gives the place between the eyes in the world, for the other person to look at.
 import * as THREE from 'three';
 import { PIVOT } from './face/core.js';
-import { patch } from '../materials.js';
+import { patch } from './patch.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = (a) => a - Math.round(a / 6.283185307) * 6.283185307;
 // fits a face to a dressed body before its first picture: what lies under the collar is left out (cut: depth below the eyes at the nape, slope: how much higher in front), and the colour is held back a little for a low warm sun
 export function fitFace(F, { cut = -0.215, slope = 0.55, wide = 1.2, pale = 0.70 } = {}) {
