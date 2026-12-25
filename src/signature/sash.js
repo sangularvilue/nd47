@@ -3,7 +3,7 @@
 import { W } from '../geo.js';
 import { CELL, openRect } from '../windows.js';
 
-export const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], COPPER = [0.30, 0.15, 0.085], DARK = [0.05, 0.045, 0.04];
+export const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], COPPER = [0.13, 0.07, 0.052], VERD = [0.115, 0.185, 0.155], DARK = [0.05, 0.045, 0.04];
 const U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6; // a brick texture is 1.6 m wide
 
 // The plane of a wall from p0 to p1, outside on the right: s along it from s0 of the origin, o outwards, y up
@@ -23,6 +23,12 @@ export class Face {
   pierce(gb, s0, s1, y0, y1, holes, o, col, brick = false) {
     const ys = [...new Set([y0, y1, ...holes.flatMap((h) => [h[1], h[3]])].filter((y) => y >= y0 && y <= y1))].sort((a, b) => a - b);
     for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1]; if (b - a < 1e-4) continue; let s = s0; for (const h of holes.filter((q) => q[1] < b - 1e-4 && q[3] > a + 1e-4).sort((p, q) => p[0] - q[0])) { if (h[0] > s + 1e-4) this.flat(gb, s, Math.min(h[0], s1), a, b, o, col, brick); s = Math.max(s, h[2]); } if (s < s1 - 1e-4) this.flat(gb, s, s1, a, b, o, col, brick); }
+  }
+  // the head of a wall: upright edges from y0 to the eave E, then the two slopes to top in the middle; holes as in pierce
+  gable(gb, s0, s1, y0, E, top, holes, col, o = 0) {
+    const ys = [...new Set([y0, E, top, ...holes.flatMap((h) => [h[1], h[3]])].filter((y) => y >= y0 && y <= top))].sort((a, b) => a - b), half = (s1 - s0) / 2, inn = (y) => (y <= E ? 0 : (y - E) / (top - E) * half);
+    for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1]; if (b - a < 1e-4) continue; let l = [s0 + inn(a), s0 + inn(b)]; const piece = (r) => { if (r[0] - l[0] > 1e-4 || r[1] - l[1] > 1e-4) gb.quad(this.P(l[0], o, a), this.P(r[0], o, a), this.P(r[1], o, b), this.P(l[1], o, b), [l[0] / B, a / B], [r[0] / B, a / B], [r[1] / B, b / B], [l[1] / B, b / B], col); };
+      for (const h of holes.filter((q) => q[1] < b - 1e-4 && q[3] > a + 1e-4).sort((p, q) => p[0] - q[0])) { piece([h[0], h[0]]); l = [h[2], h[2]]; } piece([s1 - inn(a), s1 - inn(b)]); }
   }
   // one window: [s of its middle, sill, width, height]
   sash(gbs, [s, y, w, h], o = 0) {
@@ -52,5 +58,5 @@ export function flatDormer(gbs, m, slope, back, [, , l, c, wide, top, n = 1], rc
   for (const q of win) F.sash(gbs, q);
   for (const e of [-1, 1]) { const A = F.P(e * h, 0, y0 - 0.25), C = F.P(e * h, 0, top), D = F.P(e * h, deep(rise), rise), E = F.P(e * h, deep(y0 - 0.25) , y0 - 0.25), L = -deep(rise) / T, q = [A, E, D, C], uv = [[0, 0], [0, 0], [L, (rise - y0) / T], [0, (top - y0) / T]]; if (e < 0) { q.reverse(); uv.reverse(); } rg.quad(...q, ...uv, rc); }
   const g = gbs.trim, o = 0.14, a = [F.P(-h - o, o, top), F.P(h + o, o, top), F.P(h + o, deep(rise), rise), F.P(-h - o, deep(rise), rise)], up = a.map(([x, y, z]) => [x, y + 0.09, z]);
-  g.quad(...up, ...U, [0.055, 0.045, 0.04]); g.quad(a[0], a[1], up[1], up[0], ...U, COPPER); g.quad(a[1], a[2], up[2], up[1], ...U, COPPER); g.quad(a[3], a[0], up[0], up[3], ...U, COPPER); g.quad(a[3], a[2], a[1], a[0], ...U, DARK);
+  g.quad(...up, ...U, [0.15, 0.145, 0.155]); g.quad(a[0], a[1], up[1], up[0], ...U, COPPER); g.quad(a[1], a[2], up[2], up[1], ...U, COPPER); g.quad(a[3], a[0], up[0], up[3], ...U, COPPER); g.quad(a[3], a[2], a[1], a[0], ...U, DARK);
 }
