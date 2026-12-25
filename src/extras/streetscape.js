@@ -1,12 +1,15 @@
 // streetscape: lamp posts, benches, bins, bikes, hydrants, call posts, signs and game-day dressing. See src/extras.js for the interface.
 // Everything solid is drawn by two batched meshes, everything printed by one lettering mesh cut into tiles.
 import * as THREE from 'three';
-import { Street } from './streetscape/kit.js';
+import { Street, loadStreet } from './streetscape/kit.js';
+import { Panes } from './streetscape/panes.js';
 import { Print, FONT } from './streetscape/print.js';
 import { Site, plan, along } from './streetscape/place.js';
 import { installMaterial } from '../materials.js';
 import * as M from './streetscape/models.js';
 import { fieldstone } from './streetscape/rock.js';
+import { EDGE } from './stadium/plaza.js';
+import { inPoly } from '../geo.js';
 
 const both = (f, ...a) => ({ lods: [f(0, ...a), f(1, ...a)] });
 const TYPES = () => ({
@@ -19,6 +22,8 @@ const TYPES = () => ({
   banner: { ...both(M.bannerArm), near: 45, cull: 420 }, hoop: { ...both(M.hoop), alt: [M.hoop(0, 2), M.hoop(0, 1), M.hoop(0, 2)], near: 22, cull: 160 }, bike: { ...both(M.bike), alt: [M.bike(0, 1), M.bike(0, 2)], near: 16, cull: 160 }, railPost: { ...both(M.railPost), near: 28, cull: 200 }, railBar: { ...both(M.railBar), near: 28, cull: 200 },
 });
 
+// arm's length: [variants, up to this many metres in full], from tools/street
+const CLOSE = { lamp: [['lamp'], 12], bin: [['bin0', 'bin1', 'bin2'], 6.5], recycle: [['recycle'], 7], hydrant: [['hydrant'], 6.5], barrier: [['barrier'], 5], hoop: [['hoop0', 'hoop1', 'hoop0'], 5], bike: [['bike0', 'bike1', 'bike2'], 3.6] };
 const up = new THREE.Vector3(0, 1, 0), WHITE = '#e6e4dc', RED = '#9c1218', INK = '#1d1209', CREAM = '#e4d9bd', GOLD = '#b48a3c';
 function lettering(P, it, F) { // F: the object's matrix; the printed face looks along +z
   const flip = (z = 0) => F.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)), S = P.solid();
@@ -51,10 +56,12 @@ function retire(scene) {
 
 export async function build(ctx) {
   const { data, scene, TER, quality, lite } = ctx, K = lite ? 0.45 : quality === 'ultra' ? 1 : quality === 'high' ? 0.7 : 0.45, newGround = ctx.stage || !!ctx.world?.maps; // the earlier ground lays paths and roads a few centimetres above grade
-  const site = new Site(data), pl = plan(data, site, { density: lite ? 0.5 : 1, lift: newGround ? { road: 0, path: 0 } : { road: 0.07, path: 0.055 } }), T = TYPES(), P = new Print(lite), items = [], q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const site = new Site(data), pl = plan(data, site, { density: lite ? 0.5 : 1, lift: newGround ? { road: 0, path: 0 } : { road: 0.07, path: 0.055 } }), T = TYPES(), P = new Print(lite), items = [], pieces = await loadStreet().catch((e) => { console.warn('street pieces', e); return null; }), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   // years of frost and shoulders: whatever stands on a post has settled a little out of true, the same way for everything at that spot
   const LEAN = { lamp: 0.007, banner: 0.007, bin: 0.018, recycle: 0.018, hallSign: 0.016, panelSign: 0.007, hydrant: 0.02, bollard: 0.018, benchTimber: 0.006, stop: 0.022, parkSign: 0.028, streetPole: 0.012, hoop: 0.008, wayPanel: 0.005 }, h2 = (x, y, k) => { const v = Math.sin(Math.round(x * 20) * 12.9898 + Math.round(y * 20) * 78.233 + k * 37.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, tilt = new THREE.Quaternion(), eul = new THREE.Euler();
   const frame = (x, y, h, a, s = 1, k = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, TER.h(x, y) + h, -y), new THREE.Quaternion().setFromAxisAngle(up, a).premultiply(tilt.setFromEuler(eul.set(k * h2(x, y, 1), 0, k * h2(x, y, 2)))), new THREE.Vector3(s, s, s)), sub = (F, t, x, y, z, a, o) => { const m = F.clone().multiply(new THREE.Matrix4().makeRotationY(a)); m.setPosition(v.set(x, y, z).applyMatrix4(F)); const e = m.elements; const it = { t, x: e[12], y: -e[14], m, ...o }; items.push(it); lettering(P, it, m); return it; };
+  if (pieces) for (const [k, [v, d]] of Object.entries(CLOSE)) Object.assign(T[k], { pieces: v.map((n) => pieces[n]), close: d });
+  pl.items = pl.items.filter((i) => !(i.t === 'lamp' || i.t === 'banner') || !inPoly([i.x, i.y], EDGE)); // the square before the stadium has lamps of its own
   if (ctx.stage) lineup(pl.items);
   for (const it of pl.items) if (it.t === 'benchIron' && !it.set) settle(it, ctx.stage ? null : ctx.world?.maps, TER);
   if (!ctx.stage && ctx.world?.maps) { for (const it of pl.items) if (it.pad) ctx.world.maps.poly(2, it.pad, []); ctx.world.maps.texA.needsUpdate = true; } // no turf through the slabs
@@ -68,7 +75,7 @@ export async function build(ctx) {
   }
   for (const run of pl.rails) { const pts = [[run[0][0], run[0][1]], ...along(run, 1.35, 1.35), run[run.length - 1]].map((p) => new THREE.Vector3(p[0], TER.h(p[0], p[1]) + 0.92, -p[1])); pts.forEach((p, i) => { items.push({ t: 'railPost', x: p.x, y: -p.z, a: 0 }); if (!i) return; const o = pts[i - 1], d = p.clone().sub(o), L = d.length(); if (L < 0.05) return; items.push({ t: 'railBar', x: p.x, y: -p.z, m: new THREE.Matrix4().compose(o.clone().add(p).multiplyScalar(0.5), q.setFromUnitVectors(v.set(1, 0, 0), d.divideScalar(L)).clone(), new THREE.Vector3(L, 1, 1)) }); }); }
 
-  const street = new Street(T, items, scene, TER, { lite, K }); P.build(scene); if (ctx.stage) for (const m of [street.mat, P.mat]) installMaterial(m, null); const gone = ctx.stage ? [] : retire(scene);
+  const street = new Street(T, items, scene, TER, { lite, K }); if (pieces) { street.panes = new Panes(scene); const q0 = new THREE.Vector3(1, 1, 1); items.forEach((it) => { if (it.t === 'lamp') it.glass = it.m || new THREE.Matrix4().compose(new THREE.Vector3(it.x, TER.h(it.x, it.y) + (it.z || 0), -it.y), new THREE.Quaternion().setFromAxisAngle(up, it.a || 0), q0.setScalar(it.s || 1)); }); } P.build(scene); if (ctx.stage) for (const m of [street.mat, P.mat, street.panes?.mat]) if (m) installMaterial(m, null); const gone = ctx.stage ? [] : retire(scene);
   { const [x, y] = ctx.stage ? [40, -300] : [28.85, -48.4], r = fieldstone(ctx.T, { lite }); r.position.set(x, TER.h(x, y) - r.userData.sunk, -y); r.rotation.y = 0.35; scene.add(r); if (ctx.stage) installMaterial(r.levels[0].object.material, null); ctx.colliders.push({ o: [[0.6, 0.2], [0.2, 0.48], [-0.5, 0.4], [-0.62, -0.1], [-0.2, -0.48], [0.45, -0.38]].map(([a, b]) => [x + a, y + b]) }); }
   // things a walker bumps into
   const R = { lamp: 0.26, bin: 0.35, recycle: 0.35, hydrant: 0.2, callPost: 0.2, bollard: 0.12, streetPole: 0.08, signPole: 0.08 }, B = { benchTimber: [0.92, 0.32], benchIron: [0.92, 0.34], hallSign: [0.76, 0.1], panelSign: [0.84, 0.08], wayPanel: [0.58, 0.08], transformer: [0.9, 0.82], barrier: [1.14, 0.08], table: [0.92, 0.38] };
