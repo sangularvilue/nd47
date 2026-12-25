@@ -431,3 +431,23 @@ node tools/character/quad.cjs "$w/quad"
 ```
 
 [Contact report](evidence/pal-feet.json) for eleven seconds of st_a → say_a → start → pal. The audit decodes the near shoe folds and bone palette on CPU for 2,370 indexed corners at 240 Hz. Slide measures horizontal excursion from the first contact of each continuously grounded vertex (clearance ≤4 mm). Worst slide fell from 147.3 to 10.8 mm, penetration from 20.3 to 1.3 mm. One foot stays in contact. These results cover bare terrain at the specified coordinates. Other surface overlays, shade locations, lower triangle lists, and unseen frames remain unverified. The largest single-axis correction is 57.9 mm, so check the ankles during push-off. A patch of denim was visible through the hoodie at the pocket during the original isolated walk. Keep cloth approval open.
+
+## 24 · Reed speaking in window light
+
+[Current video](evidence/window.mp4) · [Side by side with reading](evidence/window-comparison.mp4) · [Decoded checks](evidence/encoded.json) · [Review with captions](review.html)
+
+Render inputs at 7c6a18a. The cache is the 24 fps voice export in section 22, with the HDR and Python environment in section 19. These are source frames 50 through 235 inclusive. The comparison changes lighting and performance together. The controlled hair-only comparison is in section 20. Execute the following in a fresh output directory.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/voice" "$w/window-movie" 384 5 50 236 1 window passes
+python tools/character/resolve.py "$w/window-movie" "$w/window-movie" .06
+ffmpeg -loglevel error -framerate 24 -start_number 50 -i "$w/window-movie/%04d.png" \
+  -ss 2.083333333 -i assets/character/cart.ogg -t 7.75 -c:v libx264 -crf 15 \
+  -pix_fmt yuv420p -c:a aac -movflags +faststart "$w/window.mp4"
+sh tools/character/compare.sh --workshop "$w/window.mp4" docs/character/evidence/reading.mp4 "$w/window-comparison.mp4"
+# After copying both new videos into docs/character/evidence
+python tools/character/verify_movie.py
+STUDIO_URL=http://127.0.0.1:4173/ node tools/character/review-test.cjs
+```
+
+Both comparisons passed the full decode, audio trim and panel alignment tests. The new take measured zero lag against the trimmed source at 16 kHz. The packaged page passed playback, eight frame cue seeks in both streams, caption loading and 390 px layout in Chromium. I see more cheek movement and a clearer part than in reading.mp4. The crown still looks soft, the collar has a rigid line, and the stare, teeth and exaggerated smile on “May” break the illusion. Licensed audio with estimated articulation and authored acting cannot establish reference-performance fidelity. This is a 384 px, five-sample development render. Live-action approval stays open.

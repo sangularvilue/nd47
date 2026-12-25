@@ -96,10 +96,19 @@ def decode(path):
 def verify():
     expected = audio(ROOT / "assets/character/cart.ogg", FIRST / RATE)
     report = {"frames": FRAMES, "fps": RATE, "first": FIRST, "audioHz": 16000}
-    combined = MEDIA / "together.mp4"
-    report[combined.name] = check(combined, expected, 2 * SIZE, SIZE + 40)
+    for name, takes in [
+        ("window-comparison.mp4", ["window.mp4", "reading.mp4"]),
+        ("together.mp4", ["reading.mp4", "delivery.mp4"]),
+    ]:
+        report[name] = compare(MEDIA / name, takes, expected)
+    return report
+
+
+def compare(combined, takes, expected):
+    report = {}
+    report["comparison"] = check(combined, expected, 2 * SIZE, SIZE + 40)
     panels = decode(combined).reshape(FRAMES, (SIZE + 40) // 4, 2, SIZE // 4)[:, 10:]
-    for i, name in enumerate(["reading.mp4", "delivery.mp4"]):
+    for i, name in enumerate(takes):
         path = MEDIA / name
         report[name] = check(path, expected, SIZE, SIZE)
         delta = np.abs(decode(path) - panels[:, :, i])

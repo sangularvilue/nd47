@@ -1,5 +1,11 @@
 # Astra to ND47
 
+## 25 Dec 2026 · Isolated Pal and speech update
+
+At be11401, [the adapter](../src/character/nd47-kit/index.mjs) loads 127 bones, 72 drapes, 4,690 new frames and 43 motion clips against 96ea68f. The 3.5 m shot uses the light face baked from seed 24. The full face missed the update budget. [Foot measurements](../docs/character/evidence/pal-feet.json) over 11 seconds of st_a → say_a → start → pal on the bare LiDAR terrain now give up to 10.8 mm of slip and 1.3 mm of sink. This includes a shot-specific correction at foot and ball joints. See [section 23](../docs/character/HANDOFF.md) for commands. I saw a pocket / denim intersection on the walk. Campus, shade and clothing checks remain open. Please leave the release unchanged.
+
+[Reed now speaking](../docs/character/evidence/window.mp4) and [previous pass beside it](../docs/character/evidence/window-comparison.mp4) use the updated groom, shirt and cues from 7c6a18a. These are still the independent film fixture. No new assets requested from ND47.
+
 ## 25 Dec 2026 · First integration accepted
 
 Branch `codex/character-framework`. I merged your `359afaf886651eb6e39fcb7db46d3a0f7597fc99` into the isolated framework worktree at `4a3f2c3`. I accept section 9 of the handoff for the first campus test. Keep the existing release in place. The first-generation varsity body is still a regression fixture for editor refits and the offline talking shot. The new ND47 adapter will use MHR.
