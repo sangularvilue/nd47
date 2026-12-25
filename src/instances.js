@@ -8,10 +8,17 @@ import * as THREE from 'three';
 const P = new Float64Array(30);
 // how many pixels something a metre long covers a metre away, in the main view: whoever picks a level by its size on the screen reads it here (kept by cull.js)
 // tall: count for a screen of that many lines instead of the real one (tools)
-export const LENS = { k: 1000, tall: 0 };
+export const LENS = { k: 1000, tall: 0, camera: null, pixels: 1.2, mirrorPixels: 3 };
 // what is simplified or left out where it cannot be seen; tools/compare.cjs switches single rules off to show the difference.
+// ranges: only the parts in view (src/ranges.js). turf: only the squares of lawn in the picture.
 // speck: a car no longer than this many pixels is drawn in its simplest form. sight: userData.sight counts. mirror: the mirror fields above count.
-export const RULES = { speck: 14, sight: true, mirror: true };
+export const RULES = { speck: 14, sight: true, mirror: true, turf: true, ranges: true };
+// Small things in two forms at one place, chosen in every view by their size on the screen: near from px[0] pixels on, far below that, nothing below px[1] (kept by cull.js)
+export function forms(near, far, at, size, px) {
+  const p = (x, y, z) => size * LENS.k / Math.max(0.1, Math.hypot(x - at.x, y - at.y, z - at.z));
+  for (const m of near) m.userData.sight = { level: (x, y, z) => RULES.sight && p(x, y, z) < px[0] };
+  for (const m of far) m.userData.sight = { level: (x, y, z) => { const q = p(x, y, z); return !RULES.sight || q >= px[0] || q < px[1]; } };
+}
 // how far light passing the top of something goes on before it is below everything that could show a shadow
 export const travel = (top, L, floor) => (L.y < -0.01 ? Math.max(0, top - floor) / -L.y : Infinity);
 class Batch {
