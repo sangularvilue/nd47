@@ -4,7 +4,7 @@ import { brickTint } from '../halls.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { OAK, line, spandrel } from './south.js';
-import { DARK, Face, gableBay, joinWalls } from './sash.js';
+import { DARK, Face, gableBay, lean, joinWalls } from './sash.js';
 
 const ID = 152174002, U = [[0, 0], [1, 0], [1, 1], [0, 1]], STONE = [0.36, 0.29, 0.21], PAINT = [0.40, 0.31, 0.235], PALE = [0.50, 0.42, 0.325], IRON = [0.06, 0.05, 0.045], BLUE = [0.10, 0.125, 0.16], shade = (c, k) => c.map((v) => v * k);
 const EAVE = 10.5, V = -252.5, ROWS = [[1.0, 1.75], [4.2, 1.95], [7.65, 1.75]], WIDE = 0.92, BELT = [3.2, 3.42];
@@ -20,7 +20,7 @@ const frame = (b) => { const c = Math.cos(b.ax), s = Math.sin(b.ax); return { P:
 
 export function prepareBadin(data) {
   const b = data.buildings.find((q) => q.id === ID); if (!b?.w || b.m.length < 5) return; const { L } = frame(b); joinWalls(b, EAVE);
-  b.tint = brickTint(ID); b.fascia = PAINT; b.edge = PAINT; b.over = 0.1; b.slate = 1.15; b.badin = [];
+  b.tint = brickTint(ID); b.fascia = PAINT; b.edge = PAINT; b.board = [0.40, 0.315, 0.225]; b.over = 0.1; b.slate = 1.15; b.badin = []; b.pipes = ([x, y]) => { const [u, v] = L(x, y); return u < -171.5 || (u < -163 && Math.abs(v - V) > 14); }; // rain pipes on the court side only
   b.plan = (w) => {
     const len = Math.hypot(w[2] - w[0], w[3] - w[1]), p = L(w[0], w[1]), q = L(w[2], w[3]), flat = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]), k0 = flat ? p[0] : p[1], sg = Math.sign(flat ? q[0] - p[0] : q[1] - p[1]), win = [];
     if (w[5] < 6) return { win: len > 3 ? Array.from({ length: Math.floor(len / 2.6) }, (_, i, n = Math.floor(len / 2.6)) => [len * (i + 0.5) / n, 0.9, 1.3, 2.2]) : [], belt: null }; // the block of 2018: assumed
@@ -38,11 +38,11 @@ export function prepareBadin(data) {
 export const badinSolids = (b) => PORCH.posts.map(([u, v]) => { const { P } = frame(b), r = 0.17; return [P(u - r, v - r), P(u + r, v - r), P(u + r, v + r), P(u - r, v + r)]; });
 
 export function drawBadin(b, gbs, tint) {
-  if (!b.badin) return; const { trim } = gbs, fine = gbs.fine || trim, done = new Set();
+  if (!b.badin) return; gbs = lean(gbs); const { trim } = gbs, fine = gbs.fine || trim, done = new Set();
   for (const [w, s, n, kind, low] of b.badin) {
     const F = new Face([w[0], w[1]], [w[2], w[3]]), key = [...w, s, n].map((v) => (typeof v === 'number' ? v.toFixed(1) : v)).join(); if (done.has(key)) continue; done.add(key);
     if (n === undefined) { cornice(trim, fine, F, 0, s, EAVE); continue; }
-    const h = n > 1 ? 1.06 : 0.62; for (const [i, [y, l]] of ROWS.entries()) if (y > low + 0.3) { const t = y + (F.L > 10 && !i && n > 1 ? 1.6 : l); F.flat(trim, s - h, s + h, t, t + 0.24, 0.03, STONE); F.flat(trim, s - h, s + h, y - 0.13, y, 0.05, STONE); fine.quad(F.P(s - h, 0.09, y - 0.02), F.P(s + h, 0.09, y - 0.02), F.P(s + h, 0, y), F.P(s - h, 0, y), ...U, shade(STONE, 1.15)); F.flat(fine, s - h, s + h, y - 0.13, y - 0.02, 0.09, STONE);
+    const h = n > 1 ? 1.06 : 0.62; for (const [i, [y, l]] of ROWS.entries()) if (y > low + 0.3) { const t = y + (F.L > 10 && !i && n > 1 ? 1.6 : l); F.flat(trim, s - h, s + h, t, t + 0.24, 0.03, STONE); F.flat(trim, s - h, s + h, y - 0.13, y, 0.05, STONE); fine.quad(F.P(s - h, 0.09, y - 0.02), F.P(s + h, 0.09, y - 0.02), F.P(s + h, 0, y), F.P(s - h, 0, y), ...U, shade(STONE, 1.15));
       if (kind && i === 1) { F.box(trim, s - 1.25, s + 1.25, 0, 0.16, t + 0.24, t + 0.36, STONE); trim.tri(F.P(s - 1.25, 0.12, t + 0.36), F.P(s + 1.25, 0.12, t + 0.36), F.P(s, 0.12, t + 0.86), U[0], U[1], U[2], STONE); for (const e of [-1, 1]) { const q = [F.P(s + e * 1.32, 0, t + 0.36), F.P(s + e * 1.32, 0.2, t + 0.36), F.P(s, 0.2, t + 0.95), F.P(s, 0, t + 0.95)]; trim.quad(...(e > 0 ? q : q.reverse()), ...U, shade(STONE, 1.1)); } } }
   }
   const { P } = frame(b); for (const [u, a, c] of [[-170.75, -1, 1], [-183.85, 1, -1]]) gable(trim, fine, new Face(P(u, V + a * 3.0), P(u, V + c * 3.0)));
@@ -52,7 +52,7 @@ export function drawBadin(b, gbs, tint) {
 }
 
 // painted boards under the eave, a boxed cornice out to the gutter with small brackets under it
-function cornice(trim, fine, F, s0, s1, y) { if (s1 - s0 < 0.6) return; const o = 0.42; F.box(trim, s0, s1, 0, 0.07, y - 0.85, y - 0.5, PAINT); F.box(trim, s0 - o, s1 + o, 0, o, y - 0.24, y + 0.04, PAINT); const n = Math.max(1, Math.round((s1 - s0) / 0.8)); for (let i = 0; i < n; i++) bracket(fine, F, s0 + (i + 0.5) * (s1 - s0) / n, 0.34, y - 0.46, y - 0.24); }
+function cornice(trim, fine, F, s0, s1, y) { if (s1 - s0 < 0.6) return; const o = 0.42; F.box(trim, s0, s1, 0, 0.07, y - 0.85, y - 0.5, PAINT); F.box(trim, s0 - o, s1 + o, 0, o, y - 0.24, y + 0.04, PAINT); const n = Math.max(1, Math.round((s1 - s0) / 1.05)); for (let i = 0; i < n; i++) bracket(fine, F, s0 + (i + 0.5) * (s1 - s0) / n, 0.34, y - 0.46, y - 0.24); }
 function bracket(gb, F, s, o, y0, y1) { const a = s - 0.09, c = s + 0.09, p = (x, u, y) => F.P(x, u, y), d = shade(PAINT, 0.8); gb.quad(p(a, o, y0), p(c, o, y0), p(c, o, y1), p(a, o, y1), ...U, PAINT); gb.quad(p(a, 0, y0), p(c, 0, y0), p(c, o, y0), p(a, o, y0), ...U, d); gb.quad(p(c, o, y0), p(c, 0, y0), p(c, 0, y1), p(c, o, y1), ...U, d); gb.quad(p(a, 0, y0), p(a, o, y0), p(a, o, y1), p(a, 0, y1), ...U, d); }
 
 // the gable in the middle: an arched light between two low ones under one stone arch; a blue-grey metal edge comes from the plan

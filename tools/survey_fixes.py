@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fit_roofs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LYONS, MORRISSEY, BADIN, HOWARD = 152173982, 152173977, 152174002, 152173956
+LYONS, MORRISSEY, BADIN, HOWARD, WALSH = 152173982, 152173977, 152174002, 152173956, 16460773
 LYONS_ARCH = LYONS + 2 ** 32                    # the oblique block of Lyons is a record of its own, since a record has one direction; same low bits, so the same brick
 
 NAMES = {'Morissey Hall': 'Morrissey Hall'}     # misspelt in OpenStreetMap; morrissey.nd.edu
@@ -51,8 +51,8 @@ SHAPE = {
     # Ricci Band Rehearsal Hall: the roof climbs from a 3 m eave in the north to a level top, flat block to the south
     16461610: ('lidar', None, [(667.6, 727.3, -236.4, -207.3, 3.0, 1, 5.2, 0, 0, '838383'), (667.5, 727.4, -236.4, -221.9, 8.6, 0, 0, 0, 0, '8e8e8d'), (672.3, 697.9, -260.3, -236.4, 4.0, 0, 0, 0, 0, 'c1b7ab')]),
     # Coleman Morse Center: pitched ranges round a flat middle
-    # Coleman-Morse: lidar ridges 17.3 (not 16-16.6) on eaves 10.4; the two long wings run through with a gable on either front, lower pavilions at the four corners, a cross gable in the middle of each front
-    152173981: ('lidar', None, [(-143.1, -132.3, -278.3, -225.7, 10.4, 1, 6.9, 0, 1, '656b71'), (-121.1, -110.7, -278.3, -225.7, 10.4, 1, 6.9, 0, 1, '4f5763'), (-143.1, -110.7, -236.7, -225.7, 10.4, 2, 6.9, 0, 0, '5e646f'), (-143.1, -110.7, -278.3, -266.7, 10.4, 2, 6.9, 0, 0, '6d7176'), (-150.9, -143.1, -236.7, -225.7, 6.9, 2, 6.6, 13.5, 0, '5e646f'), (-150.9, -143.1, -278.3, -266.7, 6.9, 2, 6.6, 13.5, 0, '6d7176'), (-110.7, -106.4, -278.3, -266.7, 6.9, 2, 6.6, 13.5, 0, '6d7176'), (-132.3, -121.1, -267.0, -236.6, 12.8, 0, 0, 0, 0, '5d636d')]),
+    # Coleman-Morse: lidar ridges 17.3 (not 16-16.6) on eaves 10.4; the two cross ranges end in gables to the west, the east range in gables to north and south, four lower gabled pavilions; the gabled entrance bays in the middle of the two fronts are drawn in src/signature/coleman.js
+    152173981: ('lidar', None, [(-143.1, -132.3, -272.0, -231.5, 10.4, 1, 6.9, 0, 1, '656b71'), (-121.1, -110.7, -278.3, -225.7, 10.4, 1, 6.9, 0, 1, '4f5763'), (-143.1, -121.1, -237.7, -225.7, 10.4, 1, 6.9, 0, 0, '5e646f'), (-121.1, -116.0, -236.8, -226.6, 11.4, 1, 5.9, 0, 0, '5e646f'), (-143.1, -121.1, -278.3, -266.3, 10.4, 1, 6.9, 0, 0, '6d7176'), (-121.1, -116.0, -277.4, -267.2, 11.4, 1, 5.9, 0, 0, '6d7176'), (-150.9, -143.1, -236.7, -225.7, 6.9, 1, 6.6, 0, 0, '5e646f'), (-150.9, -143.1, -278.3, -266.7, 6.9, 1, 6.6, 0, 0, '6d7176'), (-110.7, -106.4, -278.3, -266.7, 6.9, 1, 6.6, 0, 0, '6d7176'), (-110.7, -106.4, -236.7, -225.7, 6.9, 1, 6.6, 0, 0, '6d7176'), (-132.3, -121.1, -267.0, -236.6, 12.8, 0, 0, 0, 0, '5d636d')]),
     # South Dining Hall: two long halls, gabled block between them in the north, kitchens, low range and taller centre in the south
     76245835: ('lidar', None, [(-226.9, -210.0, -410.4, -352.5, 11.6, 0, 0, 0, 0, '5b626d'), (-175.1, -157.1, -410.4, -352.0, 11.6, 0, 0, 0, 0, '5c636e'), (-206.0, -182.0, -370.0, -357.0, 10.0, 1, 6.2, 0, 0, '6e7276'), (-204.0, -182.0, -357.0, -352.9, 3.0, 0, 0, 0, 0, '424d5b'),
                           (-210.0, -175.1, -383.0, -366.0, 8.5, 0, 0, 0, 0, '73777d'), (-210.0, -206.0, -366.0, -354.9, 9.6, 0, 0, 0, 0, '5d646a'), (-182.0, -175.1, -366.0, -354.7, 9.6, 0, 0, 0, 0, '5d626e'), (-210.0, -175.1, -403.0, -383.0, 8.2, 0, 0, 0, 0, 'bcbbb5'), (-206.0, -175.1, -415.8, -403.0, 5.3, 0, 0, 0, 0, 'b2b1ad'), (-210.0, -206.0, -412.0, -403.0, 9.0, 0, 0, 0, 0, 'b8b5af'),
@@ -84,6 +84,8 @@ SHAPE = {
     MORRISSEY: ('lidar', None, [(-316.0, -262.0, -221.2, -209.5, 11.8, 1, 7.9, 16.28, 0, '636971'), (-322.2, -310.0, -225.1, -206.1, 11.8, 1, 8.2, 16.3, 1, '636971'), (-268.4, -256.1, -225.1, -206.1, 11.8, 1, 8.2, 16.3, 1, '636971'),
                               (-322.2, -310.0, -209.8, -202.4, 11.8, 1, 4.9, 0, 0, '636971'), (-322.2, -310.0, -228.6, -221.4, 11.8, 1, 4.8, 0, 0, '636971'), (-268.4, -256.1, -209.8, -202.4, 11.8, 1, 4.9, 0, 0, '636971'), (-268.4, -256.1, -228.6, -221.4, 11.8, 1, 4.8, 0, 0, '636971'),
                               (-294.2, -283.9, -215.0, -189.9, 11.8, 1, 6.7, 16.3, 1, '636971'), (-294.6, -284.0, -221.4, -210.2, 20.5, 0, 0, 0, 0, '7d8287')]),
+    # Walsh Hall, lidar: 12.4 x 70.4 m, 1.2 m west and south of the outline in OpenStreetMap; its bays and gables are in src/signature/walsh.js
+    WALSH: ('lidar', None, [(-85.1, -72.7, -253.9, -183.5, 14.2, 2, 7.0, 20.35, 1, '6f6a72')]),
     # Badin Hall. Two mansard wings and a lower gabled middle (lidar 2017; the same is said of it in print). Chapel block of 2018 on the west: outline OSM, one storey assumed. Its east porch is in src/signature/badin.js
     BADIN: ('lidar', None, [(-191.2, -161.4, -239.6, -227.6, 10.5, 2, 13.3, 14.1, 0, '636870'), (-191.2, -161.4, -277.5, -265.6, 10.5, 2, 13.3, 14.1, 0, '5d636d'), (-183.7, -170.9, -266.0, -239.0, 10.5, 1, 3.1, 0, 1, '707278'), (-183.85, -170.75, -255.5, -249.5, 10.5, 1, 3.5, 0, 0, '707278'), (-197.6, -190.7, -257.7, -244.3, 5.0, 0, 0, 0, 0, '60646d'), (-190.7, -183.7, -256.5, -245.2, 5.0, 0, 0, 0, 0, '60646d')]),
 }
