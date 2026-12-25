@@ -55,7 +55,7 @@ export const VERT_HEAD = `
       cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
     #endif
     if (iC.x != 0.0 || iC.y != 0.0 || iC.z != 0.0) cwM = cwLook(cwM, iA.x + f0);
-    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
+    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && !(aK.y == 2.0 && iB.x == 20.0) && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
   }
   vec3 cwPos(vec3 p) {
     if (cwOff) return vec3(0.0, -4.0, 0.0);
@@ -90,7 +90,7 @@ export function peopleShader(sh, u) {
       } else if (vK.x < 2.5) {
         bool card = vK.x > 1.5; vec4 h = texture2D(tHead, vec2((clamp(vCuv.x, 0.003, 0.997) + (card ? 1.0 : 0.0)) * 0.5, vCuv.y)); if (card && h.a < 0.42) discard; cc = h.rgb;
         float warm = clamp((cc.r - cc.b) * 3.0, 0.0, 1.0); cwSkinK = card ? 0.0 : warm * smoothstep(0.03, 0.16, cc.r); cc *= mix(1.0, tone, cwSkinK); cwRough = mix(0.62, 0.46 + 0.12 * cwH(floor(vCuv * 700.0)), cwSkinK);
-      } else if (vK.y < 2.5) { cc = cwHat(vK.y); cwCloth = 1.0; }
+      } else if (vK.y < 2.5 || vK.y > 19.5) { cc = cwHat(vK.y); cwCloth = 1.0; }
       else if (vK.y > 9.5) cc = cwHeld(vK.y, vK.z);
       else if (vK.y > 4.5) { cc = cwGear(vK.y); cwCloth = 1.0; cwN = vec3(cwBend, 1.0); }
       else if (vK.y < 3.5) { cc = vec3(0.012); cwRough = 0.12; }
@@ -103,7 +103,7 @@ export function peopleShader(sh, u) {
       #ifndef CW_FAR
       { vec3 P = -vViewPosition; float d = length(P);
         cwN.xy += (cwW.rg * 2.0 - 1.0) * (cwDepth * cwCloth);
-        normal = vK.x > 2.5 && vK.y < 2.5 ? hatBump(normal, P, vCuv) : cwPerturb(normal, P, vCuv, normalize(cwN)); }
+        normal = vK.x > 2.5 && (vK.y < 2.5 || vK.y > 19.5) ? hatBump(normal, P, vCuv) : cwPerturb(normal, P, vCuv, normalize(cwN)); }
       #endif`)
     .replace('#include <opaque_fragment>', `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight)) || !(dot(outgoingLight, vec3(1.0)) < 1e4)) outgoingLight = vec3(0.02); outgoingLight = clamp(outgoingLight, 0.0, 60.0); // one bad pixel would spread over the whole picture in the glow\n#include <opaque_fragment>`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

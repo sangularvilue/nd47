@@ -207,7 +207,7 @@ export function crowdPatch(sh, u, lite) {
   // bare arms and hands follow the same skin colour
   f = rep(f, 'vec3 worn = cc * mix(1.0, tone, cwSkinK);', 'vec3 worn = cc * mix(vec3(1.0), fSkin(fgOn ? fgSkin / uSkin : vec3(1.0), fMelA(fract(vCW.w))) * tone, cwSkinK);');
   f = rep(f, 'cwN = vec3((m.xy * 2.0 - 1.0) * uNrm * mix(1.0, 1.35, cwCloth) + cwBend, 1.0);', 'cwN = vec3((m.xy * 2.0 - 1.0) * uNrm * mix(1.0, 1.35, cwCloth) + cwBend, 1.0); cwThin = vFace.x * cwSkinK; if (cwSkinK > 0.3 && length(vViewPosition) < 5.0) { float g1 = fN(vCuv * 760.0) - 0.5, g2 = fN(vCuv.yx * 300.0) - 0.5; cwRough += 0.14 * g1 - 0.05; cc *= 1.0 + (vec3(0.05, -0.05, -0.05) * g2 + 0.05 * g1) * 2.0; }');
-  const a = f.indexOf('} else if (vK.x < 2.5) {'), b = f.indexOf('} else if (vK.y < 2.5)'); if (a < 0 || b < a) console.warn('faces: head block not found'); else f = f.slice(0, a) + HEAD.trimStart() + '\n      ' + f.slice(b);
+  const a = f.indexOf('} else if (vK.x < 2.5) {'), b = f.indexOf('} else if (vK.y < 2.5 ||'); if (a < 0 || b < a) console.warn('faces: head block not found'); else f = f.slice(0, a) + HEAD.trimStart() + '\n      ' + f.slice(b);
   f = rep(f, 'cwPerturb(normal, P, vCuv, normalize(cwN)); }', `cwPerturb(normal, P, vCuv, normalize(cwN));
         if (cwHair > 0.01) { vec3 q0 = dFdx(P), q1 = dFdy(P), A = cross(q1, nonPerturbedNormal), B = cross(nonPerturbedNormal, q0); vec2 s0 = dFdx(vCuv), s1 = dFdy(vCuv); cwDu = normalize(A * s0.x + B * s1.x + 1e-9); cwDv = normalize(A * s0.y + B * s1.y + 1e-9); } }`);
   f = rep(f, '#include <map_fragment>'.length ? 'reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.55, 0.95, 0.78), cwSkinK * (1.0 - smoothstep(0.0, 0.42, nl)));' : '', '');
