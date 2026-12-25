@@ -550,4 +550,4 @@ function movePlayer(dt) {
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null;
 prefetch(LITE ? 'phone' : quality);
-init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
+init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
