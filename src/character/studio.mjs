@@ -1,5 +1,6 @@
 import { fields, labels, cast, styles, validate } from './recipe.mjs';
 import { voiceURL, character, narration, pack } from './nd47.mjs';
+import { importCapture } from './capture.mjs';
 import { checkPerformance } from './performance.mjs';
 import { bakeCrowd } from './crowd.mjs';
 import { createStage } from './stage.mjs';
@@ -10,6 +11,8 @@ const audio = new Audio(voiceURL);
 audio.loop = true;
 audio.muted = true;
 const testing = new URLSearchParams(location.search).has('test');
+let reference = null,
+  referenceRequest = 0;
 let r = { ...cast[0] },
   base = r,
   tab = 'Build',
@@ -93,7 +96,9 @@ function sync() {
   $('light').hidden = $('front').hidden = s.view === 'Crowd';
   $('light').textContent = s.sun ? 'Direct sun' : 'Soft light';
   $('bench').hidden = s.view !== 'Crowd';
-  $('audio').disabled = s.mode !== 'Talk' || s.view === 'Crowd' || !!clip;
+  const talking = s.mode === 'Talk' && s.view !== 'Crowd';
+  $('referenceMount').hidden = !talking || !reference?.videoWidth;
+  $('audio').disabled = !talking || (!!clip && !reference);
   $('audio').textContent = audio.muted ? 'Muted' : 'Sound on';
   $('motion').options[0].textContent = clip ? 'Tracks' : 'Talk';
   $('motion').options[0].value = 'Talk';
@@ -173,7 +178,22 @@ function upload(id, action) {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      await action(JSON.parse(await file.text()), file.name);
+      const text = await file.text();
+      if (id === 'trackFile' && /\.csv$/i.test(file.name)) {
+        const { clip, samples, ignored } = importCapture(
+          text,
+          (await pack('face0')).keys,
+          +$('captureRate').value,
+        );
+        await action(clip, file.name);
+        $('captureInfo').hidden = false;
+        $('captureInfo').textContent =
+          samples +
+          ' samples · ' +
+          Object.keys(clip.tracks).length +
+          ' channels' +
+          (ignored.length ? ' · Skipped ' + ignored.join(', ') : '');
+      } else await action(JSON.parse(text), file.name);
     } catch (error) {
       notify(error.message);
     }
@@ -188,6 +208,8 @@ upload('file', (raw) => {
 $('import').onclick = () => $('trackFile').click();
 async function performanceClip(data, title) {
   const selected = data ? checkPerformance(data, (await pack('face0')).keys) : null;
+  clearReference();
+  $('captureInfo').hidden = true;
   clip = selected;
   pause();
   seek(0);
@@ -196,6 +218,76 @@ async function performanceClip(data, title) {
   await refresh({ mode: 'Talk', view: data?.targets ? 'Body' : 'Face', zoom: 1, yaw: 0 });
 }
 upload('trackFile', performanceClip);
+$('saveTracks').onclick = async () => {
+  save(JSON.stringify(clip || (await narration())) + '\n', r.name + '-performance.json');
+};
+function clearReference() {
+  referenceRequest++;
+  pause();
+  if (reference) {
+    URL.revokeObjectURL(reference.src);
+    reference.remove();
+    reference = null;
+  }
+  $('offset').value = '0';
+  $('referenceMount').hidden = $('referenceControls').hidden = $('detach').hidden = true;
+  $('referenceName').textContent = '';
+}
+$('attach').onclick = () => $('referenceFile').click();
+$('detach').onclick = () => {
+  clearReference();
+  sync();
+};
+$('referenceFile').onchange = async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+  const job = ++referenceRequest;
+  const media = document.createElement('video');
+  media.playsInline = true;
+  media.preload = 'auto';
+  media.setAttribute('aria-label', 'Local reference');
+  try {
+    await new Promise((resolve, reject) => {
+      media.onloadedmetadata = resolve;
+      media.onerror = () => reject(Error('Could not decode reference media'));
+      media.src = URL.createObjectURL(file);
+    });
+    if (!Number.isFinite(media.duration) || media.duration <= 0) throw Error('Missing media duration');
+    if (job !== referenceRequest) return;
+    clearReference();
+    reference = media;
+    reference.muted = audio.muted;
+    reference.onended = pause;
+    $('referenceMount').replaceChildren(reference);
+    $('detach').hidden = $('referenceControls').hidden = false;
+    $('referenceName').textContent = file.name + ' · ' + media.duration.toFixed(3) + ' s';
+    $('offset').max = Math.max(0, media.duration - 0.001);
+    s.mode = 'Talk';
+    if (s.view === 'Crowd') await refresh({ view: 'Face' });
+    sync();
+    seek(0);
+  } catch (e) {
+    if (job === referenceRequest) notify(e.message);
+  } finally {
+    if (media !== reference) URL.revokeObjectURL(media.src);
+  }
+};
+$('offset').onchange = () => {
+  pause();
+  $('offset').value = Math.max(0, Math.min(+$('offset').max, +$('offset').value));
+  seek(cursor);
+};
+for (const [id, direction] of [
+  ['next', 1],
+  ['previous', -1],
+]) {
+  $(id).onclick = () => {
+    pause();
+    const rate = +$('captureRate').value;
+    seek(Math.max(0, Math.min(+$('time').max - 0.0001, (Math.round(cursor * rate) + direction) / rate)));
+  };
+}
 const narrationTitle = $('clip').textContent;
 $('speech').onclick = () => performanceClip(null, narrationTitle);
 $('gesture').onclick = async () => {
@@ -220,15 +312,28 @@ for (const key of Object.keys(fields))
     }),
   );
 function pause() {
+  const source = playing && clockMedia();
   playing = false;
   audio.pause();
+  reference?.pause();
+  // The media clock can advance between the last rendered frame and pause.
+  // Present the exact paused position even when drawing is slower than playback.
+  if (source) {
+    const at = source.currentTime - (reference ? Number($('offset').value) : 0);
+    seek(Math.max(0, Math.min(+$('time').max - 0.0001, at)));
+  }
   $('play').textContent = 'Play';
 }
-function sound() {
-  return !audio.muted && s.mode === 'Talk' && s.view !== 'Crowd' && !clip;
+function clockMedia() {
+  if (s.mode !== 'Talk' || s.view === 'Crowd') return null;
+  return reference || (!clip && !audio.muted ? audio : null);
 }
 function seek(t) {
   cursor = t;
+  if (reference && clockMedia() === reference) {
+    const target = Math.min(reference.duration, t + Number($('offset').value));
+    if (Math.abs(reference.currentTime - target) > 0.00001) reference.currentTime = target;
+  }
   stage.render(t, true);
   $('time').value = t;
   document.querySelector('time').textContent = t.toFixed(2);
@@ -238,12 +343,16 @@ function playback() {
     pause();
     return;
   }
-  if (sound()) {
-    audio.currentTime = cursor;
-    audio.play().catch(() => {
-      audio.muted = true;
-      sync();
-      notify('Audio playback unavailable');
+  const media = clockMedia();
+  if (media) {
+    const start = reference ? Number($('offset').value) : 0;
+    if (cursor + start >= media.duration - 0.001 || cursor >= +$('time').max - 0.001) seek(0);
+    media.currentTime = cursor + start;
+    media.muted = audio.muted;
+    media.play().catch((error) => {
+      if (error.name === 'AbortError') return;
+      pause();
+      notify('Media playback unavailable');
     });
   }
   last = performance.now();
@@ -251,8 +360,9 @@ function playback() {
   $('play').textContent = 'Pause';
 }
 $('time').oninput = (e) => {
+  const time = +e.target.value;
   pause();
-  seek(+e.target.value);
+  seek(time);
 };
 $('play').onclick = playback;
 $('audio').onclick = () => {
@@ -299,7 +409,15 @@ $('bench').onclick = async () => {
 };
 function tick(now) {
   if (playing) {
-    cursor = sound() ? audio.currentTime : (cursor + (now - last) * 0.001) % Number($('time').max);
+    const media = clockMedia();
+    const end = Number($('time').max);
+    cursor = media
+      ? Math.max(0, media.currentTime - (reference ? +$('offset').value : 0))
+      : (cursor + (now - last) * 0.001) % end;
+    if (reference && media && cursor >= end) {
+      pause();
+      seek(Math.max(0, end - 0.0001));
+    }
     $('time').value = cursor;
     document.querySelector('time').textContent = cursor.toFixed(2);
     last = now;

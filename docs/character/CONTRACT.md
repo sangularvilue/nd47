@@ -60,3 +60,26 @@ Two v1 recipe additions are optional when reading earlier files. `neckLength` is
 `chestLift` is a scalar performance channel in [0, 1]. It raises the upper spine by up to 4 mm, moves it forward 3 mm and raises the clavicles another 2 mm in the bind frame. Hands are solved afterward. In the narration layer only, automatic fixation also compensates torsoYaw. A keyed gaze is always head-local.
 
 The optional `hairOffsets` cache array holds one local XYZ tip displacement in metres per frame. For each strand with N samples, add offset × (i / (N − 1))² at zero-based sample i. Keep the root fixed. The exported groom contains the rest curves. A cache lacking the array retains a rigid film groom. The spring estimates inertial lag from head angles and chest translation during Talk. Its input history is bounded to 42 steps at 90 Hz for deterministic seeking. It does not handle collisions or full-body locomotion.
+
+### Facial capture CSV and reference media
+
+Under Performance & export, choose the frame rate, then Load tracks. Use an authorized, numeric CSV with a header and at least two sample rows. The same converter is available via the CLI. Save tracks writes a portable JSON file. Reference video, sound and the media offset stay local to the editor session.
+
+- Use a `Seconds` column or non-drop `Timecode` in HH:MM:SS:FF[.fraction] at the selected integer frame rate. Seconds takes priority. The first sample maps to time zero. Times must be finite, nonnegative, strictly increasing and within a single day when using timecode. The median interval supplies the final hold. Correct dropped-frame, midnight and fractional-rate timecode to elapsed seconds before import.
+- Name channels using the keys from face0 or their Left and Right spellings, such as EyeBlinkLeft or mouthSmile_R. Case, spaces, underscores and hyphens are ignored. BrowInnerUp and CheekPuff supply both sides in the absence of a more specific key. Sides are relative to the performer. Use scalar values in [0,1] and signed radians in [−1,1] for angular channels. Unmapped columns appear in the import report. A row containing a malformed mapped value fails import. Only simple numeric fields are supported, without embedded commas or quoted line breaks.
+- Supply gazeX and gazeY directly for calibrated eye rotation. Otherwise a complete set of EyeLookIn, Out, Up and Down weights on both eyes can drive an approximate gaze. Each axis averages the two eyes and assumes a ±0.45 radian range. Use the named neckYaw, neckPitch and neckRoll channels in actor coordinates. Recorder-specific head axes, jaw calibration, camera mirroring and timecode conversion remain the responsibility of the source adapter. This importer does not estimate a performance from a video file.
+- Choose media attaches a browser-decodable local video or audio file to the current performance. Set Start in media to the timestamp in seconds corresponding to the first sample. The previous and next buttons move by the selected frame interval. Playback uses the media clock, with or without sound. If playback reaches either stream’s end it stops. Switching tracks releases the media. Select another actor or tier to check the same performance. A browser preview may skip frames under load. Use offline frame export for detailed review.
+
+Small format example for the CLI, using synthetic control values.
+
+```csv
+Timecode,JawOpen,EyeBlinkLeft,EyeBlinkRight,Unused
+13:07:01:00.0,0.1,0.2,0.3,0
+13:07:01:01.0,0.2,0.4,0.3,0
+13:07:01:02.0,0.3,0.5,0.31,0
+```
+
+```sh
+node tools/character/capture.mjs "$w/capture.csv" 24 > "$w/capture.json"
+node tools/character/export.cjs "$w/synthetic" 24 - "$w/capture.json"
+```

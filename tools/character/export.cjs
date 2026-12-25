@@ -75,7 +75,7 @@ run(async (p) => {
         });
       }
       const duration = mode === 'Talk' ? a.clip.duration : mode === 'Walk' ? 4 / 3 : Math.PI;
-      for (let i = 0; i < Math.ceil(duration * fps); i++) {
+      for (let i = 0; i < Math.ceil(duration * fps - 1e-8); i++) {
         a.seek(i / fps, mode, true);
         data.hairOffsets.push(a.actor.hair.offset.toArray());
         data.frames.push(meshes.map((o) => o.matrixWorld.toArray()));

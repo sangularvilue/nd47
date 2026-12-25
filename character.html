@@ -36,6 +36,7 @@
           </select>
         </div>
         <div id="meta"></div>
+        <div id="referenceMount" hidden></div>
         <div class="light">
           <button id="light">Soft light</button><button id="front">Front</button
           ><button id="bench" hidden>Benchmark</button>
@@ -76,13 +77,46 @@
           <details>
             <summary>Performance &amp; export</summary>
             <p>
-              Load a human.v1 performance JSON with the current timing or export a mobile walk for the crowd
-              player.
+              Load a human.v1 JSON or a facial capture CSV. For timecode, set the source frame rate first.
             </p>
-            <button id="gesture">Reach demo</button> <button id="speech">Narration</button>
-            <button id="import">Load tracks</button> <button id="vat">Save mobile</button
-            ><input id="trackFile" type="file" accept=".json" hidden />
+            <div class="line capture">
+              <label
+                >Frames/s
+                <select id="captureRate" aria-label="Capture frames per second">
+                  <option>24</option>
+                  <option>25</option>
+                  <option>30</option>
+                  <option>50</option>
+                  <option selected>60</option>
+                </select>
+              </label>
+              <button id="import">Load tracks</button>
+              <button id="saveTracks">Save tracks</button>
+              <input id="trackFile" type="file" accept=".json,.csv" hidden />
+            </div>
+            <div class="line capture">
+              <button id="gesture">Reach demo</button> <button id="speech">Narration</button>
+              <button id="vat">Save mobile</button>
+            </div>
             <p id="clip">The Adventure of the Cart · Anders Lankford · estimated facial motion</p>
+            <p id="captureInfo" hidden></p>
+            <div class="referencePanel">
+              <label class="kicker" for="attach">Reference playback</label>
+              <p>Use video or audio you have permission to use. Media stays in this tab.</p>
+              <input id="referenceFile" type="file" accept="video/*,audio/*" hidden />
+              <button id="attach">Choose media</button>
+              <button id="detach" hidden>Remove</button>
+              <div id="referenceControls" hidden>
+                <p id="referenceName"></p>
+                <label class="line"
+                  >Start in media · s
+                  <input id="offset" type="number" min="0" step="0.001" value="0" />
+                </label>
+                <div class="line capture">
+                  <button id="previous">← Frame</button><button id="next">Frame →</button>
+                </div>
+              </div>
+            </div>
           </details>
           <a href="./assets/character/NOTICE.md">Asset credits</a>
         </section>

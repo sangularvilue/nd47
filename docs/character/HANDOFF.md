@@ -310,3 +310,15 @@ python tools/character/resolve.py "$w/acting-still" "$w/acting-clean" .07
 ```
 
 To reproduce lift.png, use this revision with groom.mjs, nd47.mjs and export.cjs from 3822424 in a disposable copy. That earlier adapter uses the old hair.move(time) call in face.mjs. The static guide positions remain unchanged by the web preview animation. Use a fresh export directory before rendering. The film groom uses shape keys when the new optional offsets are present. Test the new clip before adopting this change. Sixteen unit tests passed, including recipe migration, planted feet, keyed gaze, deterministic seeking and tip attachment.
+
+## 17 · Import and compare an authorized performance
+
+Performance & export loads numeric capture CSV and human.v1 JSON. Save tracks serializes the portable clip. Choose media attaches a local file, with an offset in seconds. The editor follows the media clock and redraws at the precise paused time. On the Cloud CPU, video could advance between the last drawn frame and pause. A first test also raced the end of the clip while waiting for a second browser click. The test now issues the pause click at the next eligible media time update and compares the paused actor clock with the reference timestamp. A bad CSV must leave the active clip intact. Source timecode, supported channel aliases, skipped channels and limitations are in [the contract](CONTRACT.md).
+
+Run the two CLI commands at the end of the contract on its three-row fixture. At 24 Hz the export produced three samples, including when the first timecode was over 13 hours. The exporter tolerates the small floating-point error from subtracting a long absolute timecode. The packaged reference test converted and reloaded a 60-row synthetic CSV, rejected repeated timestamps, sought both ways at 24 Hz and checked playback with 0.25 s of lead-in. [Editor screenshot](evidence/reference.png) shows a synthetic jaw ramp and our own earlier Cycles movie. This is a clock and UI test. No reference face was captured. Ingest only recordings cleared for the intended use.
+
+```sh
+node --test tools/character/test.mjs
+node tools/character/package.cjs "$w/studio" --review
+STUDIO_URL=http://127.0.0.1:4141/ node tools/character/reference-test.cjs "$w/clock2"
+```

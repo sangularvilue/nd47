@@ -21,6 +21,7 @@ for (const file of [
   'assets/people2/man_n.webp',
 ])
   copy(file);
+copy('CONTRACT.md', join(source, 'docs/character/CONTRACT.md'));
 copy('vendor/three.module.js', join(three, 'three.module.js'));
 copy('vendor/LICENSE', join(three, '../LICENSE'));
 const index = readFileSync(join(source, 'character.html'), 'utf8').replace(
@@ -38,7 +39,9 @@ writeFileSync(
     'python -m http.server 4173 --bind 127.0.0.1',
     '',
     'Open http://127.0.0.1:4173/ in a browser with WebGL 2.',
-    'Save JSON preserves the character recipe. Load tracks accepts human.v1 performance files.',
+    'Save JSON preserves the recipe. Performance & export accepts human.v1 JSON and numeric capture CSV.',
+    'Choose the CSV frame rate first for non-drop timecode. The required columns are described in CONTRACT.md.',
+    'Choose media pairs local video or audio with the loaded performance. Save tracks exports only the performance JSON.',
     'Use the audio control in Talk mode to hear the supplied narration.',
     'Credits and license information are in assets/character/NOTICE.md and vendor/LICENSE.',
     ...(process.argv.includes('--review')

@@ -436,3 +436,35 @@ test('groom tips react to motion, preserve roots, settle and replay after a seek
     );
   }
 });
+
+test('CSV capture maps sides, shared weights, eye directions and timing into the portable tracks', async () => {
+  const { importCapture } = await import('../../src/character/capture.mjs');
+  const keys = pack('face0').keys;
+  const fields =
+    'Timecode,EyeBlinkLeft,eyeBlink_R,BrowInnerUp,EyeLookOutLeft,EyeLookInLeft,EyeLookInRight,EyeLookOutRight,JawOpen,Unknown';
+  const a = '"01:02:59:29.5",1,0.3,0.6,1,0,1,0,0.2,4';
+  const b = '01:03:00:00.5,0,0.1,0.4,0,0,0,0,0.6,7';
+  const result = importCapture([fields, a, b].join('\r\n'), keys, 30);
+  assert.deepEqual(result.ignored, ['Unknown']);
+  assert.ok(Math.abs(result.clip.duration - 2 / 30) < 1e-9);
+  const first = sample(result.clip, 0);
+  assert.equal(first.eyeBlink_L, 1);
+  assert.equal(first.eyeBlink_R, 0.3);
+  assert.equal(first.browInnerUp_R, 0.6);
+  assert.equal(first.browInnerUp_L, 0.6);
+  assert.equal(first.gazeX, 0.45);
+  assert.ok(Math.abs(sample(result.clip, 1 / 60).jawOpen - 0.4) < 1e-9);
+  assert.equal(sample(result.clip, 1.5 / 30).jawOpen, 0.6);
+  const seconds = importCapture('Seconds,JawOpen\n1,0\n1.1,1\n1.4,0\n1.5,0', keys);
+  assert.ok(Math.abs(seconds.clip.duration - 0.6) < 1e-10);
+  for (const invalid of [
+    [fields, a, a],
+    [fields, b, a],
+    [fields, a, b.replace('00.5', '30.5')],
+    ['Seconds,JawOpen', '0,0', '1,1.2'],
+    ['Seconds,id45', '0,1', '1,1'],
+    ['Seconds,JawOpen', '0,0', '1,'],
+    ['Seconds,JawOpen', '0,0', '1,0,0'],
+  ])
+    assert.throws(() => importCapture(invalid.join('\n'), keys, 30));
+});

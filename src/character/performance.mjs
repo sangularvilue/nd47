@@ -126,6 +126,18 @@ export function checkPerformance(c, keys) {
   }
   return c;
 }
+// Dense recorded tracks can span many thousands of samples. Search by
+// time so a seek near the end costs the same as one near the beginning.
+function keyIndex(keys, t) {
+  let lo = 0,
+    hi = keys.length;
+  while (lo < hi) {
+    const m = Math.floor((lo + hi) / 2);
+    if (keys[m][0] < t) lo = m + 1;
+    else hi = m;
+  }
+  return lo === keys.length ? -1 : lo;
+}
 export function sample(clip, seconds, talk = true) {
   const t = ((seconds % clip.duration) + clip.duration) % clip.duration;
   let jaw = 0,
@@ -225,7 +237,7 @@ export function sample(clip, seconds, talk = true) {
   }
   if (talk)
     for (const [key, keys] of Object.entries(clip.tracks)) {
-      const i = keys.findIndex(([at]) => at >= t);
+      const i = keyIndex(keys, t);
       if (i < 1) values[key] = keys[i === 0 ? 0 : keys.length - 1][1];
       else {
         const [a, v] = keys[i - 1],
@@ -239,7 +251,7 @@ export function sample(clip, seconds, talk = true) {
   if (talk && clip.targets) {
     values.targets = {};
     for (const [name, track] of Object.entries(clip.targets)) {
-      const i = track.findIndex(([at]) => at >= t);
+      const i = keyIndex(track, t);
       if (i < 1) values.targets[name] = track[i === 0 ? 0 : track.length - 1].slice(1);
       else {
         const a = track[i - 1],

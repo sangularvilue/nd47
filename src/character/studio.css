@@ -354,3 +354,50 @@ details {
 .edit details button {
   margin: 3px 0;
 }
+.capture {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.capture button,
+.capture select {
+  font-size: 13px;
+  padding: 7px 9px;
+}
+.capture label {
+  font-size: 12px;
+}
+.referencePanel {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.referencePanel p {
+  margin: 7px 0;
+}
+#offset {
+  width: 95px;
+  background: var(--bg);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.edit details p {
+  overflow-wrap: anywhere;
+}
+#referenceMount {
+  position: absolute;
+  z-index: 1;
+  top: 14%;
+  left: 2%;
+  width: 27%;
+  height: 48%;
+  pointer-events: none;
+}
+#referenceMount video {
+  width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: top left;
+  border-radius: 6px;
+  background: #101418;
+}
