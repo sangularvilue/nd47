@@ -399,7 +399,8 @@ function doorRay(x0, y0, x1, y1) {
 }
 const flyFloor = (x, y) => TER.h(x, y) + (mode === 'photo' ? 0.35 : 1.5);
 const meter = new URLSearchParams(location.search).has('fps') ? makeMeter(renderer, () => `${quality}, ${people?.masses?.count ?? people?.count ?? 0} people, ${people?.crowd?.counts?.().join('/') ?? ''} bodies near`) : null; // ?fps: measure a real computer
-function frame(now) { requestAnimationFrame(frame); meter?.begin(); loop(now); meter?.end(); }
+let held = false; // ?bench steps the game itself
+function frame(now) { if (held) return; requestAnimationFrame(frame); meter?.begin(); loop(now); meter?.end(); }
 function loop(now) {
   governor.frame(now);
   const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
@@ -525,4 +526,4 @@ function movePlayer(dt) {
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null;
 prefetch(LITE ? 'phone' : quality);
-init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
+init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
