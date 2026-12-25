@@ -1,0 +1,86 @@
+[
+ {
+  "name": "front_25",
+  "sun": "front"
+ },
+ {
+  "eval": "\"front 2.5 m \"+JSON.stringify(lab.numbers)"
+ },
+ {
+  "name": "front_1_0",
+  "sun": "front",
+  "pair": 0,
+  "dist": 1,
+  "fov": 34
+ },
+ {
+  "name": "front_1_1",
+  "sun": "front",
+  "pair": 1,
+  "dist": 1,
+  "fov": 34
+ },
+ {
+  "name": "front_1_2",
+  "sun": "front",
+  "pair": 2,
+  "dist": 1,
+  "fov": 34
+ },
+ {
+  "name": "side_25",
+  "sun": "side"
+ },
+ {
+  "eval": "\"side 2.5 m \"+JSON.stringify(lab.numbers)"
+ },
+ {
+  "name": "side_1_0",
+  "sun": "side",
+  "pair": 0,
+  "dist": 1,
+  "fov": 34
+ },
+ {
+  "name": "side_1_1",
+  "sun": "side",
+  "pair": 1,
+  "dist": 1,
+  "fov": 34
+ },
+ {
+  "name": "side_1_2",
+  "sun": "side",
+  "pair": 2,
+  "dist": 1,
+  "fov": 34
+ },
+ {
+  "name": "shade_25",
+  "sun": "shade"
+ },
+ {
+  "eval": "\"shade 2.5 m \"+JSON.stringify(lab.numbers)"
+ },
+ {
+  "name": "shade_1_0",
+  "sun": "shade",
+  "pair": 0,
+  "dist": 1,
+  "fov": 34
+ },
+ {
+  "name": "shade_1_1",
+  "sun": "shade",
+  "pair": 1,
+  "dist": 1,
+  "fov": 34
+ },
+ {
+  "name": "shade_1_2",
+  "sun": "shade",
+  "pair": 2,
+  "dist": 1,
+  "fov": 34
+ }
+]
