@@ -3,6 +3,7 @@
 // Glass: reflects a cube of the real surroundings taken once at start-up, with panes that sit slightly out of true.
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
+import { settle } from './baked.js';
 
 const blank = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
 export const MAS = { d: { value: blank(170, 170, 168) }, n: { value: blank(128, 128, 255) }, cube: { value: null }, on: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, metals: [], lite: false };
@@ -20,7 +21,7 @@ export function captureSurroundings(renderer, scene, at, { size = 384, prepare =
   const auto = renderer.shadowMap.autoUpdate; prepare?.(cam.position);
   renderer.shadowMap.needsUpdate = true;
   try { cam.update(renderer, scene); } finally { renderer.shadowMap.autoUpdate = auto; scene.remove(cam); }
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose();
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); settle(renderer, rt);
   for (const m of MAS.metals) { m.envMap = env; m.needsUpdate = true; }
   if (sunDir) MAS.sun.value.copy(sunDir);
   MAS.cube.value = rt.texture; MAS.on.value = 1;

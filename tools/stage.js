@@ -32,7 +32,16 @@ if (!q.has('nogi')) await loadGI({ lite: q.has('lite'), dir: at('assets/gi/') })
 const ground = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x4c5a30, roughness: 1 })); ground.receiveShadow = true; scene.add(ground); installMaterial(ground.material, null);
 const engine = createEngine({ base: (x, y) => TER.h(x, y), walls: () => null }), who = { x: 0, y: 0, h: 0, speed: 0, level: null }; // __stage.walk(x, y, vx, vy, sec) sends somebody through a door
 let GQ = null; if (q.has('gq')) { const { prepareGodQuad, buildGodQuad } = await import('../src/godquad.js'); await prepareGodQuad(data); GQ = await buildGodQuad(data, scene, renderer, { quality: q.get('q') || 'ultra', lite: q.has('lite'), csm: null, lawn: null, leafTex: null }); } // gq=1: the real halls of God Quad, streamed as on campus
-const extras = await buildExtras({ engine, scene, T, data, L: null, world: null, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), film: q.has('film'), stage: true }, (q.get('m') || '').split(',').filter(Boolean));
+// bld=<OSM ids, or x,y,radius with r=1>: these buildings as buildWorld makes them, on the real ground, with their windows; the modules in m= then work as on campus. HALLS.md
+let WORLD = null, WIN = null; if (q.has('bld')) {
+  document.querySelector('base') || document.head.append(Object.assign(document.createElement('base'), { href: at('') }));
+  const [{ buildWorld }, { loadMasonry }, { loadWalls }, { loadGround }, { buildWindows }, { G }] = await Promise.all(['world', 'masonry', 'extras/walls', 'ground', 'windows', 'materials'].map((f) => import(`../src/${f}.js`)));
+  const v = q.get('bld').split(',').map(Number), near = (b) => Math.hypot(b.c[0] - v[0], b.c[1] - v[1]) < v[2]; data.buildings = data.buildings.filter((b) => (q.has('r') ? near(b) : v.includes(b.id))); data.trees = []; T.ultra = true; T.skipTrees = true;
+  await Promise.all([loadMasonry(renderer, at('assets/tex/'), false), loadWalls(renderer, at('assets/'), false, 'ultra', ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, false); { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
+  WORLD = buildWorld(data, T, scene, { sunDir }); WIN = buildWindows(WORLD.windows, scene, { radius: 77, max: 2600, cast: true, mid: 200 });
+}
+const extras = await buildExtras({ engine, scene, T, data, L: null, world: WORLD, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), film: q.has('film'), stage: !WORLD }, (q.get('m') || '').split(',').filter(Boolean));
+if (WORLD) scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.userData?.patches || m?.isMeshStandardMaterial) installMaterial(m, null); });
 if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own here
   const w = { colliders: [] }, L = (await import('../src/grotto.js')).buildGrotto([-98.4, 2.8], scene, w, -Math.PI / 2, T); await L.ready; L.group.traverse((o) => { if (o.material) installMaterial(o.material, null); }); window.__grotto = { ...L, colliders: w.colliders };
   if (q.has('trees')) { const { buildEzTrees } = await import('../src/eztrees.js'), { HEMLOCKS } = await import('../src/grotto/plan.js'), z = await buildEzTrees(HEMLOCKS.map(([x, y, h, sp]) => [x, y, h / 16, 1, sp]), scene, renderer, { dir: at('assets/tex/'), sunDir, data }); extras.live.push({ name: 'trees', update: (dt, cam) => z.update(dt, cam, camera) }); }
@@ -51,14 +60,16 @@ if (q.has('shrubs')) { // shrubs=1, with tree=: the clipped shrubs along the hal
   extras.live.push({ name: 'shrubs', update: (dt, cam) => u.update(cam) }); console.warn('shrubs', u.shrubs);
 }
 if (q.has('crowd')) window.__crowd = await (await import('./crowd_stage.js')).build({ scene, data, TER, renderer, sunDir, extras, camera, q }); // crowd=10000: that many people on the real walks and lawns
+if (q.has('team')) window.__team = await (await import('./team/stage_team.js')).build({ scene, TER, q, sunDir });
+if (q.has('gear')) window.__gear = await (await import('./gear/stage_gear.js')).build({ scene, q });
 if (q.has('cars')) window.__cars = await (await import('./cars/stage_cars.js')).build({ scene, TER, q });
 function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i)) - 0.02); g.computeVertexNormals(); ground.geometry.dispose(); ground.geometry = g; ground.visible = !q.has('noground');
+  for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i)) - 0.02); g.computeVertexNormals(); ground.geometry.dispose(); ground.geometry = g; ground.visible = !q.has('noground') && !WORLD;
   const c = new THREE.Vector3(x, TER.h(x, y), -y), S = +(q.get('sr') || 30), s = sun.shadow.camera; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 200); Object.assign(s, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 3400 }); s.updateProjectionMatrix(); sun.shadow.radius = 1 / (2 * S); sun.shadow.bias = -0.05 / 3400;
 }
 window.__stage = { gq: GQ, GI, setOutdoorLight, engine, walk(x, y, vx, vy, sec) { who.x = x; who.y = y; for (let t = 0; t < sec; t += 1 / 60) { engine.move(vx, vy); engine.update(1 / 60, who); } return [who.x, who.y, engine.doors.list.map((d) => d.openness)]; }, scene, camera, renderer, extras, TER, THREE, sun, shot(e, t, fov = 50, steps = 3) {
   lay(t[0], t[2]); camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(e[0], TER.h(e[0], e[2]) + e[1], -e[2]); camera.lookAt(t[0], TER.h(t[0], t[2]) + t[1], -t[2]); camera.updateMatrixWorld();
   if (q.has('holes')) { const pink = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide }); ground.material = pink; scene.background = new THREE.Color(0xff00ff); scene.traverse((o) => { if (o.isMesh && o.material?.isShaderMaterial) o.visible = false; }); } // whatever shows through a wall or floor shows pink
-  GQ?.update(1, camera.position); window.__cars?.update(camera.position, true);
+  WIN?.update(camera.position); GQ?.update(1, camera.position); window.__cars?.update(camera.position, true); window.__team?.update(camera.position); window.__gear?.update(camera.position.x, -camera.position.z);
   for (let i = 0; i < steps; i++) extras.update(0.033, camera.position, { x: e[0], y: e[2] }); sky.update(0); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };

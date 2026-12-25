@@ -14,8 +14,10 @@ import { buildHall, paintedBlock, HALL, EYE } from './stadium/hall.js';
 import { outline, buildWall, NORTH, Skin, tube as wallTube } from './stadium/wall.js';
 import { buildPlaza } from './stadium/plaza.js';
 import { makeTeams } from './stadium/team.js';
+import { makeFittings } from './stadium/fittings.js';
 import { buildPremium, inLoge, wideGlass } from './stadium/premium.js';
 import { makeCrowd } from './stadium/crowd.js';
+import { RULES } from '../instances.js';
 
 const up = [0, 1, 0], TAU = Math.PI * 2;
 
@@ -66,8 +68,12 @@ export async function build(ctx) {
 
   // ---- stands
   const st = buildStands(B, { seg: lite ? 120 : 240, rails: !lite && quality !== 'low', open: O.gaps }), addM = (m3, m, cast) => { const o = m3.mesh(m, cast); if (o) grp.add(o); return o; };
-  st.conc.forEach((q) => addM(q, concM)); st.bench.forEach((q) => addM(q, benchM, false)); addM(st.metal, steel, false); addM(st.dark, darkM, false);
-  addM(st.pads, M(new THREE.MeshStandardMaterial({ color: 0x0b1730, roughness: 0.55, vertexColors: true, side: THREE.DoubleSide }))); addM(st.covers, M(new THREE.MeshStandardMaterial({ color: 0xd9a406, roughness: 0.62, vertexColors: true, side: THREE.DoubleSide })), false);
+  st.conc.forEach((q) => addM(q, concM)); 
+  // From outside, no higher than 20 m and 25 m or more from the wall, the wall and the stands' own concrete stand before every bench and rail: 720 views round the stadium, 25 to 800 m off,
+  // showed three pixels of them at most. What the gates and the tunnel let one see (the concrete, the hall, the turf) stays.
+  const outside = (x, y, z) => { const u = x - cx, v = -z - cy; return y < 20 && Math.hypot(u, v) > O.outer(Math.atan2(v, u)) + 25; }, within = (m) => { if (m) m.userData.sight = { hidden: outside }; };
+  st.bench.forEach((q) => within(addM(q, benchM, false))); within(addM(st.metal, steel, false)); addM(st.dark, darkM, false);
+  addM(st.pads, M(new THREE.MeshStandardMaterial({ color: 0x0b1730, roughness: 0.55, vertexColors: true, side: THREE.DoubleSide })));
 
   // ---- field
   const turfA = data.areas.find((a) => a.sp === 'american_football' && a.n && /Notre Dame/.test(a.n)) || { o: [[462.7, -454.1], [413.9, -454.6], [414.9, -563.9], [463.7, -563.4]] };
@@ -78,26 +84,17 @@ export async function build(ctx) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, M(fieldMaterial({ c: fc, u: un }, lite ? 512 : 1024))); m.receiveShadow = true; grp.add(m);
   }
-  // goalposts: 18 ft 6 in wide, bar at 10 ft; the lidar has the uprights 12.2 m above the turf
-  const yellow = M(new THREE.MeshStandardMaterial({ color: 0xe8b400, roughness: 0.35, metalness: 0.1 })), padM = M(new THREE.MeshStandardMaterial({ color: 0x0c1c3c, roughness: 0.6 }));
-  const tube = (a, b2, r, m) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b2).sub(A), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, D.length(), 14), m); o.position.copy(A).addScaledVector(D, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize()); o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
+  // what stands beside the field (stadium/fittings.js): posts (18 ft 6 in wide, bar at 10 ft; the lidar has the uprights 12.2 m above the turf), pylons, benches, tables with drinks, racks of balls; the people come with the crowd
+  const things = [...st.tarps], people = [], side = (s) => Math.atan2(-(-uw[0] * s), -(uw[1] * s)), put = (t, n, w, yaw = 0, h = 0) => things.push({ t, p: FP(n, w, h), yaw }); // side: yaw that looks at the field from side s
   for (const s of [1, -1]) {
-    const e = 60 * s, bk = 62.2 * s, w = 3.083, bar = 3.048; tube(FP(e, -w, bar), FP(e, w, bar), 0.075, yellow); for (const k of [-w, w]) tube(FP(e, k, bar), FP(e, k, 12.2), 0.05, yellow);
-    tube(FP(bk, 0, 0), FP(bk, 0, 2.3), 0.09, yellow); tube(FP(bk, 0, 0), FP(bk, 0, 1.9), 0.24, padM);
-    const cv = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...FP(bk, 0, 2.25)), new THREE.Vector3(...FP(bk, 0, bar)), new THREE.Vector3(...FP(e, 0, bar))), o = new THREE.Mesh(new THREE.TubeGeometry(cv, 14, 0.09, 12), yellow); o.castShadow = true; grp.add(o);
-  }
-  // sideline: aluminium benches with backs, tables with drinks coolers, pylons; the people come with the crowd
-  const kit = new Mesh3(), orange = new Mesh3(), people = [], yawN = Math.atan2(un[0], un[1]), side = (s) => Math.atan2(-(-uw[0] * s), -(uw[1] * s)); // yaw that looks at the field from side s
-  for (const s of [1, -1]) {
-    for (const n of [-17, -6, 5, 16]) { for (const [d, h, dp, th] of [[0, 0.42, 0.34, 0.05], [0.24 * s, 0.72, 0.05, 0.22]]) kit.box(FP(n, 32.6 * s + d, h), dp, th, 9.2, yawN); for (const k of [-4.4, -1.5, 1.5, 4.4]) kit.box(FP(n + k, 32.6 * s, 0), 0.3, 0.42, 0.06, yawN); }
-    for (const n of [-24, 24]) { kit.box(FP(n, 33 * s, 0.72), 0.75, 0.04, 2.4, yawN); for (const k of [-1.1, 1.1]) kit.box(FP(n + k, 33 * s, 0), 0.6, 0.72, 0.04, yawN); for (const k of [-0.8, -0.2, 0.5]) orange.box(FP(n + k, 33 * s, 0.76), 0.36, 0.5, 0.36, yawN); }
+    put('goal', 62.2 * s, 0, Math.atan2(-un[0] * s, un[1] * s)); const F = Math.atan2(-uw[0] * s, uw[1] * s), V = (k) => ((k * 0.618 + (s > 0 ? 0.2 : 0.65)) % 1) - 0.5;
+    [-17, -6, 5, 16].forEach((n, i) => { for (const k of [-2.52, 2.52]) put('bench', n + k, 32.6 * s, F + 0.006 * V(i + k)); if (i % 3 !== 1) put('towels', n + 3.4 * Math.sign(V(i)), 32.58 * s, F + V(i + 5), 0.49); put('bottles', n - 4.6 + i * 0.7, 32.0 * s, F + 2 * V(i)); if (i & 1) put('bottles', n + 1.9, 32.6 * s, F + 0.5 * V(i), 0.49); });
+    for (const n of [-24, 24]) put('drinks', n, 33 * s, F); for (const [n, w] of [[-28.6, 32.7], [28.8, 32.6]]) put('rack', n, w * s, F + 0.25 * V(n + 40));
     let q = 31 * (s + 2); const rnd = () => ((q = (q * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 75; i++) { const n = (rnd() - 0.5) * 52, w = (29.3 + rnd() * rnd() * 5.6) * s; if (Math.abs(w) > 31.6 && Math.abs(w) < 33.6) continue; const p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.7, 0, 0, -1, 1.1, s > 0 ? (rnd() < 0.7 ? [0.012, 0.026, 0.07] : [0.4, 0.4, 0.39]) : (rnd() < 0.45 ? [0.55, 0.55, 0.53] : [0.05, 0.05, 0.055])]); }
-    for (let i = 0; i < 26; i++) { const n = (rnd() < 0.5 ? -1 : 1) * (28 + rnd() * 28), w = (30.5 + rnd() * 2.5) * s, p = FP(n, w, 0); people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.5, 0, 0, -1, 1.1, [0.03, 0.03, 0.032]]); }
-    for (const e of [-60, 60]) for (const w of [26.67 * s]) for (const x of [e, e - Math.sign(e) * 10]) orange.box(FP(x, w, 0), 0.1, 0.46, 0.1, yawN);
+    for (let i = 0; i < 26; i++) { const n = (rnd() < 0.5 ? -1 : 1) * (28 + rnd() * 28), w = (30.5 + rnd() * 2.5) * s, p = FP(n, w, 0); if (Math.abs(n) < 30.2 && Math.abs(w) > 31.4) { rnd(); continue; } people.push([p[0], FIELD, p[2], side(s) + (rnd() - 0.5) * 0.5, 0, 0, -1, 1.1, [0.03, 0.03, 0.032]]); }
+    for (const e of [-60, 60]) { for (const x of [e, e - Math.sign(e) * 10]) put('pylon', x + (x === e ? Math.sign(e) * 0.06 : 0), 26.73 * s, F); put('pylon', e + Math.sign(e) * 1, 6.67 * s, F); } // corners, goal lines and the hash marks behind the end lines
   }
-  addM(kit, benchM); { const cloth = new Mesh3(); for (const s of [1, -1]) for (const n of [-17, -6, 5, 16]) { cloth.box(FP(n, 32.6 * s, 0.47), 0.4, 0.03, 9.3, yawN); cloth.box(FP(n, 32.6 * s + 0.24 * s, 0.64), 0.09, 0.32, 9.3, yawN); } addM(cloth, M(new THREE.MeshStandardMaterial({ color: 0xd9a406, roughness: 0.62, vertexColors: true, side: THREE.DoubleSide }))); }
-  addM(orange, M(new THREE.MeshStandardMaterial({ color: 0xd9571a, roughness: 0.5, vertexColors: true })));
 
   // ---- tunnel: from the field to the north gate, ramping up to grade
   const wallM = new Mesh3(), lamp = new Mesh3(), yMouth = cy + B.r(Math.PI / 2, HOOD + 0.05), HT = 3.85, CP = (x, y, h) => [x, h, -y];
@@ -187,8 +184,10 @@ export async function build(ctx) {
   // ---- crowd
   SURF.add((x, y) => (Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) ? FIELD : null)); // the turf, as drawn
   const teams = await makeTeams(ctx, { FP, FIELD, un, uw, lite, quality }).catch((e) => { console.warn('stadium teams', e); return null; });
-  if (teams) { const cam = new Mesh3(); for (const { p, yaw } of teams.rigs) { const f = [-Math.sin(yaw), 0, -Math.cos(yaw)], at = (d, h, s = 0) => [p[0] + f[0] * d - f[2] * s, p[1] + h, p[2] + f[2] * d + f[0] * s]; for (const a of [0, 2.1, 4.2]) cam.beam(at(Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45), at(0, 1.35), 0.035); cam.beam(at(0, 1.3), at(0, 1.5), 0.09); cam.beam(at(-0.28, 1.62), at(0.25, 1.62), 0.2); cam.beam(at(0.25, 1.62), at(0.62, 1.62), 0.13); cam.beam(at(0.6, 1.62), at(0.78, 1.62), 0.18); cam.beam(at(-0.1, 1.76), at(0.2, 1.8), 0.05); cam.beam(at(-0.28, 1.5), at(-0.6, 1.3, 0.1), 0.03); } addM(cam, steel); }
-  const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q) && !(q[5] === 1 && inLoge(q[0], -q[2]))), ...PR.people.map((q) => { q[4] = wrapA(Math.atan2(-q[2] - cy, q[0] - cx)); q[5] = 2; return q; }), ...people, ...[...hall.people, ...OW.people].map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
+  if (teams) for (const { p, yaw } of teams.rigs) things.push({ t: 'camera', p, yaw: yaw + Math.PI });
+  { const L = yEnd - 1.2 - yMouth - 0.6, n = Math.floor(L / 3); for (let i = 0; i < n; i++) { const y = yMouth + 0.6 + (i + 0.5) * L / n, l = L / n / 3; for (const s of [-1, 1]) things.push({ t: 'handrail', p: [axis(y) + s * TUN.half, ramp(y) + 0.015, -y], yaw: s < 0 ? 0 : Math.PI, pitch: Math.atan2(ramp(y + 1) - ramp(y), 1) * (s < 0 ? 1 : -1), sz: l }); } }
+  const fit = await makeFittings([...things, ...PR.boxes], { lite, quality }).catch((e) => { console.warn('stadium fittings', e); return null; }); if (fit) { grp.add(fit.mesh); mats.push(fit.mesh.material); }
+  const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q) && !(q[5] === 1 && inLoge(q[0], -q[2]))), ...PR.people.map((q) => { q[4] = wrapA(Math.atan2(-q[2] - cy, q[0] - cx)); q[5] = 2; return q; }), ...people, ...[...hall.people, ...OW.people].map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, vom: B.vom, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
 
   ctx.gates = hall.route.gates; // open gates [name, x, y, outward x, y]: people queue there, see src/crowd/campus.js
   // ---- walking: keep the player between the tunnel walls and inside the field wall
@@ -199,12 +198,12 @@ export async function build(ctx) {
   segs.push(...hall.segs);
   ctx.colliders.push({ o: [[527.2, -581.2], [528.4, -580.4], [529.2, -581.6], [528.0, -582.4]] }); // foot of the pier south-east, outside the surveyed outline: somebody stood in it
   const boxC = (n, w, hn, hw) => { const c = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => { const p = FP(n + i * hn, w + j * hw, 0); return [p[0], -p[2]]; }); ctx.colliders.push({ o: c }); };
-  for (const s of [1, -1]) { for (const n of [-17, -6, 5, 16]) boxC(n, 32.7 * s, 5.1, 0.3); for (const n of [-24, 24]) boxC(n, 33 * s, 1.4, 0.45); boxC(62.2 * s, 0, 0.27, 0.27); }
+  for (const s of [1, -1]) { for (const n of [-17, -6, 5, 16]) boxC(n, 32.7 * s, 5.1, 0.3); for (const n of [-24, 24]) boxC(n, 33 * s, 1.4, 0.45); for (const n of [-28.6, 28.8]) boxC(n, 32.65 * s, 0.78, 0.4); boxC(62.2 * s, 0, 0.27, 0.27); }
   const shell = ctx.world?.colliders?.find((c) => c.n === 'Notre Dame Stadium'); if (shell) shell.segs = segs; else ctx.colliders.push({ segs });
   ctx.rooms.push({ inside: (x, y) => y < y1 - 1 && y > yMouth + 2 && Math.abs(x - axis(y)) < TUN.half + 0.3, floorY: (x, y) => TER.h(x, y), exposure: 0.62 });
   const me = ctx.engine?.me; ctx.rooms.push({ inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y), floorY: () => HALL, exposure: 0.72 });
   ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Concourse', inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y) }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
 
   if (stage) for (const root of [grp, crowd?.group, teams?.group]) root?.traverse((q) => { if (q.isMesh && q.material.isMeshStandardMaterial) installMaterial(q.material, null); });
-  return { update(dt, cam) { crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 15 : 12) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.09 : 0.09 + 0.91 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
+  return { update(dt, cam) { crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); if (teams && RULES.sight && outside(cam.x, cam.y, cam.z) && Math.abs(cam.x - TUN.x) > 40) teams.group.visible = false; /* down the tunnel one sees the field */ fit?.update(cam); eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 15 : 12) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.09 : 0.09 + 0.91 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
 }

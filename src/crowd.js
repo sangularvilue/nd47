@@ -5,7 +5,7 @@ import { attend } from './extras/facegen/attend.js';
 import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { plainRow, ROWS } from './extras/clothing/outfits.js';
-import { ACTS, PROP, SEAT, SYNC, clipFor } from './crowd/acts.js';
+import { ACTS, hatFor, PROP, SEAT, SYNC, clipFor } from './crowd/acts.js';
 import { gaze } from './crowd/gaze.js';
 
 export { ACTS };
@@ -23,11 +23,11 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     const pool = P.role === 'child' && kids.length ? kids : P.role === 'guard' && guards.length ? guards : P.sex ? adults.filter((n) => kit.avatars[n].sex === P.sex) : adults;
     let n = pool[(rnd() * pool.length) | 0]; for (let k = 0; k < 12 && (double(P, n) || (BALD.test(n) && rnd() < 0.5)); k++) n = pool[(rnd() * pool.length) | 0]; remember(P, n);
     const A = kit.avatars[n]; P.av = A; P.role ||= '';
-    P.s ||= P.sync != null ? 1 : A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1; P.wide = 0.95 + rnd() ** 2 * 0.17; if (P.seat) P.up = Math.max(0, P.seat - SEAT * P.s);
+    P.s ||= P.sync != null ? 1 : A.child ? (rnd() < 0.5 ? 0.78 + rnd() * 0.08 : 1.0 + rnd() * 0.12) : 0.955 + rnd() * 0.1; P.wide = 0.95 + rnd() ** 2 * 0.17; if (P.seat) P.up = Math.max(0, P.seat - SEAT * P.s);
     if (P.w) P.speed = P.w.speed; const C = A.anim.clips[clipFor(A.anim.clips, P.act, P.speed, P.s, rnd())];
     P.rate = C.fps * (P.speed && C.speed ? P.speed / (C.speed * P.s) : SYNC.has(P.act) ? 1 : 0.92 + rnd() * 0.16); P.row = C.row; P.frames = C.frames; P.phase = (P.sync ?? rnd()) * C.frames; P.clip = C;
-    const guard = P.role === 'guard', r = rnd() * (BALD.test(n) ? 0.6 : 1), nohat = /_1[78]$|_04$|Delivery|Wood/.test(n) || guard;
-    P.hat = nohat ? 0 : r < (A.sex === 'f' ? 0.14 : 0.36) ? 1 : r < (A.sex === 'f' ? 0.26 : 0.46) ? 2 : 0; P.prop = PROP[P.act] || 0;
+    const guard = P.role === 'guard', r = rnd() * (BALD.test(n) ? 0.6 : 1);
+    P.hat = guard ? 0 : hatFor(A, r); P.prop = PROP[P.act] || 0;
     P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.face = P.face ?? (guard ? 0 : kit.gen?.pick(n, P.x * 3.1 + P.y * 7.7) ?? 0); if (P.face) P.tone = 0.93 + (P.tone - 0.84) * 0.45; P.lod = -1; P.old = -1; P.fade = 1;
   }
 
@@ -42,7 +42,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
       const size = Math.min(n, l === 0 ? cap[0] + 6 : l === 1 ? cap[1] : l === 2 ? 420 : farMax), g = new THREE.InstancedBufferGeometry(); for (const k in A.attrs) g.setAttribute(k, A.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const mk = (T, k, norm) => { const a = new THREE.InstancedBufferAttribute(new T(size * 4), 4, norm); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
       const b = { size, n: 0, iA: mk(Float32Array, 'iA'), iB: mk(Float32Array, 'iB'), iC: mk(Float32Array, 'iC'), iLook: mk(Uint8Array, 'iLook', false) }, low = l > 1;
-      const m = b.m = new THREE.InstancedMesh(g, low ? A.far : A.near, size); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = low ? A.depthFar : A.depth; m.castShadow = l < 3 || farShadow; m.receiveShadow = l < 3; m.frustumCulled = false; m.count = 0; m.visible = false; m.matrixAutoUpdate = false; m.userData.instances = {}; scene.add(m); all.push(b); return b;
+      const m = b.m = new THREE.InstancedMesh(g, low ? A.far : A.near, size); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = low ? A.depthFar : A.depth; m.castShadow = l < 3 || farShadow; m.receiveShadow = l < 3; m.frustumCulled = false; m.count = 0; m.visible = false; m.matrixAutoUpdate = false; m.userData.instances = { mirrorFar: 60 }; scene.add(m); all.push(b); return b;
     }); sets.set(A, L); for (const b of L) b.m.userData.instances.shadowIndex = L[L.length - 1].m.geometry.index; // src/instances.js: distant cascades
   }
   // soft contact shade under feet (the sun shadow alone leaves people floating in open shade)

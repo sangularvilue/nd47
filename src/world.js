@@ -8,10 +8,12 @@ import { waterSurface, waveTexture, shoreline } from './water.js';
 import { buildTrees } from './foliage.js';
 import { SURF } from './surface.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
-import { OPEN, openRect, uSnap } from './windows.js';
+import { OPEN, openRect, PIER, uSnap } from './windows.js';
 import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
 import { roofSkin, plainGlass } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
+import { posts, prepareSignature, solids } from './signature.js';
+import { brickTint } from './halls.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
 import { IDS as CROSSROADS, settle as settleCrossroads } from './extras/crossroads/table.js';
 import { doorCut } from './library.js';
@@ -44,8 +46,8 @@ export function splitTiles(g, size) {
   g.dispose();
   return out;
 }
-// facade kinds: 0 ND brick, 1 house, 2 commercial brick, 3 concrete, 4 metal, 5 library granite, 6 stadium, 7 modern academic, 8 tall-sash hall, 9 great-hall window
-const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3.2], [8, 9], [4.4, 4.1], [2.9, 3.9], [4.8, 9.6]];
+// facade kinds: 0 ND brick, 1 house, 2 commercial brick, 3 concrete, 4 metal, 5 library granite, 6 stadium, 7 modern academic, 8 tall-sash hall, 9 great-hall window, 10 kept for the single plain sash, 11 pairs of narrow windows
+const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3.2], [8, 9], [4.4, 4.1], [2.9, 3.9], [4.8, 9.6], [2.9, 3.9], [3.3, 3.6]];
 const HOUSE_COLS = [[0.95, 0.94, 0.9], [0.8, 0.82, 0.84], [0.62, 0.7, 0.8], [0.93, 0.87, 0.68], [0.7, 0.76, 0.66], [0.85, 0.8, 0.72], [0.55, 0.5, 0.48], [0.9, 0.9, 0.92]];
 export const SPECIAL = new Set(['Notre Dame Stadium', 'Stepan Center']);
 
@@ -79,7 +81,7 @@ export function outskirts([x0, y0, x1, y1], n) {
 }
 
 export function buildWorld(data, T, scene, env) {
-  const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
+  prepareSignature(data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
   smoothRoads(data); // before anything is laid along a street
@@ -121,10 +123,11 @@ export function buildWorld(data, T, scene, env) {
   const tileMeshes = (g, mat) => { const grp = new THREE.Group(); for (const t of splitTiles(g, 560)) { const m = new THREE.Mesh(t, mat); m.receiveShadow = true; grp.add(m); } return grp; };
 
   // ---------------- laid surfaces ----------------
-  const AREA = { playground: [0x5a3a30, 0.95], sand: [0xb39c72, 1], track: [0x6e332a, 0.9], court: [0x34564a, 0.8] }, waterPolys = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain');
+  const AREA = { playground: [0x5a3a30, 0.95], sand: [0x947b53, 1], track: [0x6e332a, 0.9], court: [0x34564a, 0.8] }, waterPolys = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain');
   for (const [t, [color, roughness]] of Object.entries(AREA)) {
-    const gb = new GeoBuilder(); for (const a of data.areas) if (a.t === t) capPoly(gb, a.o, a.hl, 0.02, 4, [1, 1, 1], true);
-    if (gb.count) scene.add(tileMeshes(draped(gb, 1.6), decal(addDetail(new THREE.MeshStandardMaterial(S && S.concrete_pavement ? S.set('concrete_pavement', 1, { color: new THREE.Color(color).multiplyScalar(t === 'sand' ? 2.2 : 1.8) }) : { color, roughness }), 4.3, 0.3))));
+    const gb = new GeoBuilder(); for (const a of data.areas) if (a.t === t) capPoly(gb, a.o, a.hl, t === 'sand' ? 0.11 : 0.02, 4, [1, 1, 1], true);
+    if (t === 'sand' && gb.count) { const id = 'rock_boulder_dry', tn = tintOf(id, color); scene.add(tileMeshes(draped(gb, 0.75), decal(tn ? addDetail(new THREE.MeshStandardMaterial(S.set(id, 0.5, { color: 0xffffff, normalScale: new THREE.Vector2(0.35, 0.35) })), 5.3, 0.6, tn) : new THREE.MeshStandardMaterial({ color, roughness })))); continue; } // raked sand: the grain of the weathered rock scan already loaded, no joints, close to the ground's own bumps
+    if (gb.count) scene.add(tileMeshes(draped(gb, 1.6), decal(addDetail(new THREE.MeshStandardMaterial(S && S.concrete_pavement ? S.set('concrete_pavement', 1, { color: new THREE.Color(color).multiplyScalar(1.8) }) : { color, roughness }), 4.3, 0.3))));
   }
 
   // ---------------- water ----------------
@@ -190,7 +193,7 @@ export function buildWorld(data, T, scene, env) {
     for (const c of crossings) { const w = Math.max(4, c.w || 7), dx = Math.cos(c.a), dy = Math.sin(c.a); if (w < 6.5) continue; for (const s of [-1, 1]) { const o = [c.x + dx * s * 3.1, c.y + dy * s * 3.1], half = s > 0 ? [0.3, w / 2 - 0.5] : [-w / 2 + 0.5, -0.3]; const P = (t) => [o[0] - dy * t, o[1] + dx * t]; if (maps.at(...P((half[0] + half[1]) / 2))[1] < -0.3) paint.line(P(half[0]), P(half[1]), 0.4, 0); } } // stop bars
     const done = new Set(), once = (a, b) => { const k = Math.round((a[0] + b[0]) * 1.5) + ',' + Math.round((a[1] + b[1]) * 1.5); for (const i of [0, -1, 1]) for (const j of [0, -1, 1]) { const [u, v] = k.split(',').map(Number); if (done.has((u + i) + ',' + (v + j))) return; } done.add(k); paint.line(a, b, 0.1, 0); };
     for (const list of lotBays(data).values()) for (const [x, y, hx, hy] of list) { const P = (d, w) => [x + hx * d - hy * w, y + hy * d + hx * w]; for (const s of [-1, 1]) once(P(-STALL.d / 2, s * STALL.w / 2), P(STALL.d / 2, s * STALL.w / 2)); once(P(STALL.d / 2, -STALL.w / 2), P(STALL.d / 2, STALL.w / 2)); }
-    const pm = paint.mesh(); pm.receiveShadow = true; pm.renderOrder = 1; scene.add(pm);
+    const pm = paint.mesh(); pm.receiveShadow = true; pm.renderOrder = 1; pm.userData.sight = { mirror: false }; scene.add(pm);
     const rail = new Paint(); for (const p of data.rails) for (let i = 0; i + 1 < p.length; i++) rail.line(p[i], p[i + 1], 4, 0);
     if (rail.x.length) { const m = rail.mesh(); m.material = decal(new THREE.MeshStandardMaterial({ color: 0x5a5048, roughness: 1 })); m.receiveShadow = true; scene.add(m); }
   }
@@ -199,8 +202,8 @@ export function buildWorld(data, T, scene, env) {
   {
     const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
-    const trim = new GeoBuilder(true), fine = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder();
-    const gbs = { walls, roofs, trim, fine, units, plain, plainRed, siding, bay: BAY, cells: out.windows = [], base: 0 };
+    const trim = new GeoBuilder(true), fine = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder(), detail = new GeoBuilder(true);
+    const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0 };
     settleCrossroads(data); // the student centre's three blocks are drawn in src/extras/crossroads.js
     data.doorKits = placeDoors(data, TER); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
     for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
@@ -208,12 +211,13 @@ export function buildWorld(data, T, scene, env) {
       if (b.n === 'Hesburgh Library' || [1185999646, 1185987280, 1188681935].includes(b.id)) return 5;
       return b.k;
     };
-    const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding];
+    const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding, detail, gbs.glass];
     let pend = null;
     const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos[k] += base; }); pend = null; };
     const wingBoxes = (b) => {
       const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
-      for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; out.colliders.push({ o: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]), n: b.n, id: b.id }); }
+      for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; for (const o of solids(b, [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]))) out.colliders.push({ o, n: b.n, id: b.id }); }
+      for (const o of posts(b)) out.colliders.push({ o, n: o.low ? '' : b.n, id: b.id }); // '': low, the camera looks over it
     };
     for (const b of data.buildings) {
       flush();
@@ -225,7 +229,7 @@ export function buildWorld(data, T, scene, env) {
       const kind = kindOf(b);
       const [bw, fh] = BAY[kind];
       let tint;
-      if (kind === 0) { const j = rng() * 0.1; tint = [1 - j * 0.6, 0.98 - j * 0.8, 0.95 - j]; }
+      if (kind === 0) { const j = 0.98 + rng() * 0.04; tint = brickTint(b.id).map((v) => v * j); } // halls.js
       else if (kind === 1) tint = HOUSE_COLS[(rng() * HOUSE_COLS.length) | 0];
       else if (kind === 2) { const j = rng() * 0.15; tint = [1 - j, 0.95 - j, 0.95 - j]; }
       else tint = [0.95 + rng() * 0.05, 0.95 + rng() * 0.05, 0.95 + rng() * 0.05];
@@ -377,8 +381,8 @@ export function buildWorld(data, T, scene, env) {
       }
       if (roof === 'dome') {
         const c = centroid(b.o), r = Math.sqrt(b.a / Math.PI);
-        const g = new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2);
-        g.scale(r, b.rh, r); g.translate(c[0], h + baseOf(b), -c[1]);
+        const R = (r * r + b.rh * b.rh) / (2 * b.rh), flat = b.rh < r * 0.6, g = new THREE.SphereGeometry(1, flat ? 72 : 40, 14, 0, Math.PI * 2, 0, flat ? Math.asin(r / R) : Math.PI / 2);
+        if (flat) { g.scale(R, R, R); g.translate(0, b.rh - R, 0); } else g.scale(r, b.rh, r); g.translate(c[0], h + baseOf(b), -c[1]); // a low dome is a cap of a sphere
         const col = new THREE.Color(b.rc || '#d8d7c5');
         out.extraMeshes = out.extraMeshes || [];
         const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.1 }));
@@ -387,14 +391,14 @@ export function buildWorld(data, T, scene, env) {
       }
     }
     flush();
-    const doorB = { trim: new GeoBuilder(true), wood: new GeoBuilder(), glass: new GeoBuilder() };
+    const doorB = { trim: new GeoBuilder(true), wood: new GeoBuilder(), glass: gbs.glass };
     buildDoors((data.doors || []).filter((d) => { const b = data.buildings.find((q) => q.id === d[5]); return !b?.gq && !ownsDoor(d, b); }), new Map(data.buildings.map((b) => [b.id, b])), doorB, baseOf, TER.h);
     const mk = (gb, mat, cast = true) => { if (!gb.count) return; mat.shadowSide = THREE.DoubleSide; /* one-sided shells must stop the low sun on whichever face it meets, or it shines through to the window jambs */ for (const g of splitTiles(gb.build(), 520)) { const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); } };
     const sc = (id, hex, tile) => (S && S[id] ? { id, scan: S[id], tint: hex ? new THREE.Color(hex) : S[id].avg.clone(), tile } : null);
     // ND's blended buff brick; limestone trim
     const ashlar = sc('sandstone_blocks_08', '#c0b7a3', 3.2), BUFF = { mix: 'south' }, RED = { mix: 'red' };
     T.ashlar = ashlar;
-    walls.forEach((gb, k) => mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], depth: k === 9 ? 12 : 5.5, stone: k === 0 || k === 9 ? 1 : 0, key: k + (OPEN[k] ? 'o' : ''), open: OPEN[k] ? openRect(k) : null, snap: uSnap, brick: k === 2 ? RED : BUFF, lime: ashlar })));
+    walls.forEach((gb, k) => T.facade[k] && mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], depth: k === 9 ? 12 : 5.5, stone: k === 0 || k === 9 ? 1 : 0, key: k + (OPEN[k] ? 'o' : ''), open: OPEN[k] ? openRect(k) : null, pier: PIER[k], snap: uSnap, brick: k === 2 ? RED : BUFF, lime: ashlar })));
     // windowless brick (gables, parapets, slivers): UVs are metres / 1.6
     mk(plain, wallBrick(new THREE.MeshStandardMaterial({ vertexColors: true }), BUFF)); mk(plainRed, wallBrick(new THREE.MeshStandardMaterial({ vertexColors: true }), { ...RED, key: 'r' }));
     mk(siding, new THREE.MeshStandardMaterial({ map: T.siding.map, normalMap: T.siding.normal, vertexColors: true, roughness: 0.85 }));
@@ -402,7 +406,7 @@ export function buildWorld(data, T, scene, env) {
     for (const [k, gb] of Object.entries(roofs)) mk(gb, roofSkin(new THREE.MeshStandardMaterial(ROOF_SCAN[k] && S?.[ROOF_SCAN[k]] ? S.set(ROOF_SCAN[k], k === 'flat' ? 1.2 : 1, { vertexColors: true, color: 0xffffff }) : { map: T.roof[k].map, roughnessMap: T.roof[k].mask, normalMap: T.roof[k].normal, vertexColors: true, roughness: 1, metalness: k === 'lead' || k === 'copper' ? 0.35 : 0 }), k));
     const trimM = limestone(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), true);
     mk(trim, trimM, !!T.ultra); mk(doorB.trim, trimM);
-    scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70));
+    scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70), ...nearOnly(detail, trimM, 64, T.lite ? 80 : 120)); // detail: thin parts of the signature halls
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
     mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })));
     mk(units, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.3 }));

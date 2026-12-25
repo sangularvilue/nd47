@@ -2,7 +2,7 @@
 // aside and down again, each person in their own time, and nobody stands or walks as upright as the next. Four numbers per person (attribute iC):
 // bearing of the first companion and of the second one (or ahead), radians to the left of the chest; how far the trunk leans forward; how far the
 // first companion's eyes are below (+) or above one's own. No three.js here.
-const QUIET = /^(phone|call|photo|eat|grill|serve|toss|bag|sitText|sitEat|walkText|walkCall)/, STIFF = /^(sit|ground|toss|bag|walkBox|direct)/, HELD = /^walk(Hand|Kid|Carry)/;
+const QUIET = /^(phone|call|photo|eat|grill|serve|toss|bag|sitText|sitEat|walkText|walkCall)/, STIFF = /^(sit|ground|toss|bag|walkBox|walkBlanket|direct)/, HELD = /^walk(Hand|Kid|Carry|Tote)/;
 const wrap = (a) => a - Math.round(a / 6.28318) * 6.28318, lim = (a, m) => Math.max(-m, Math.min(m, a));
 // P: { x, y, h, act, eye }; others: the same; u: 0..1, a number of this person's own
 export function gaze(P, others, u, out = [0, 0, 0, 0]) {

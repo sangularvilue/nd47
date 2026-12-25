@@ -1,0 +1,8 @@
+// A picture as the site draws it: half float buffer without multisampling, the look for daylight, then SMAA. film: address of the site's src/film.js
+import * as THREE from 'three'; import { EffectComposer, RenderPass, EffectPass, SMAAEffect, SMAAPreset, Effect } from 'postprocessing';
+let comp = null, pass = null;
+export async function siteFrame(renderer, scene, cam, film, { w = 1920, h = 1080, q = 0.93 } = {}) {
+  if (!comp) { const { FILM, FILM_GLSL } = await import(film), v = (x) => x.toFixed(4), i = FILM_GLSL.indexOf('vec3 dayLook'), g = FILM_GLSL.slice(i, FILM_GLSL.indexOf('vec3 filmLook', i)); class Look extends Effect { constructor() { super('Look', g + `void mainImage(const in vec4 a, const in vec2 uv, out vec4 o){ o = vec4(dayLook(a.rgb * ${v(renderer.toneMappingExposure)}, ${v(FILM.contrast)}, ${v(FILM.saturation)}, ${v(FILM.cool)}, vec3(${FILM.white.toArray().map(v)})), 1.0); }`); } }
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); comp = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 }); comp.addPass((pass = new RenderPass(scene, cam))); comp.addPass(new EffectPass(cam, new Look())); comp.addPass(new EffectPass(cam, new SMAAEffect({ preset: SMAAPreset.HIGH }))); await new Promise((r) => setTimeout(r, 800)); }
+  const tm = renderer.toneMapping; renderer.setSize(w, h, false); comp.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); renderer.toneMapping = THREE.NoToneMapping; comp.render(0.016); renderer.toneMapping = tm; renderer.autoClear = true; return renderer.domElement.toDataURL('image/jpeg', q);
+}

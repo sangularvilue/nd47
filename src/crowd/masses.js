@@ -11,7 +11,7 @@ import { SURF } from '../surface.js';
 import { patch } from '../materials.js';
 import { bakeSheet, skinOf, CELL, SPAN, MID, HIGH, STILL } from './sheet.js';
 import { where, WHERE, random } from './routes.js';
-import { NAMES, POSE, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
+import { TWEED } from '../people2/hats/cloth.js'; import { hatFor, NAMES, POSE, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
 import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
 
 const CELLN = 16, NARROW = [0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2.1, 2.8, 4];
@@ -30,13 +30,13 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const cut = kit.uCut.value; cut.set(0, 0, level.reach, Math.max(4, level.reach * 0.12));
   // ---- wardrobe: rows are shared, always by people of the same build
   const rows = new Map(all.map((a) => [a, [[], []]])), LK = W.data; // [any, without a bag]
-  { const list = [...adults, ...adults, ...kids], k = Math.max(0, Math.min(1500, ROWS - 500)); for (let i = 0; i < k; i++) { const a = list[i % list.length], r = W.outfit(a.name, { act: '', child: a.child }), q = rows.get(a); q[0].push(r); if (!(LK[(r * 8 + 7) * 4 + 3] & ACC.backpack)) q[1].push(r); } W.tex.needsUpdate = true; }
-  const any = (l) => l[(rnd() * l.length) | 0], BALD = /Male_Adult_1[34]$/, NOHAT = /_1[78]$|_04$|Delivery|Wood|Security/;
+  { const list = [...adults, ...adults, ...kids], k = Math.max(0, Math.min(1500, ROWS - 500)); for (let i = 0; i < k; i++) { const a = list[i % list.length], r = W.outfit(a.name, { act: '', child: a.child }), q = rows.get(a); q[0].push(r); if (!(LK[(r * 8 + 7) * 4 + 3] & (ACC.backpack | ACC.clear))) q[1].push(r); } W.tex.needsUpdate = true; }
+  const any = (l) => l[(rnd() * l.length) | 0], BALD = /Male_Adult_1[34]$/;
   const names = new Map(), clipsOf = (A) => { let l = names.get(A.anim); if (!l) names.set(A.anim, l = Object.keys(A.anim.clips)); return l; };
   function dress(i, name, role, sex, speed = 0) {
-    const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A = any(pool), f = A.sex === 'f', bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = isSit(name) && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1;
-    av[i] = all.indexOf(A); act[i] = Math.max(0, NAMES.indexOf(name)); const sc = A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1; clipOf[i] = clipsOf(A).indexOf(clipFor(A.anim.clips, name, speed, sc, rnd()));
-    iR.set([look & 255, look >> 8, NOHAT.test(A.name) ? 0 : r < (f ? 0.14 : 0.36) ? 1 : r < (f ? 0.26 : 0.46) ? 2 : 0, rnd() * 255], i * 4);
+    const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A = any(pool), bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = (isSit(name) || /Box|Blanket/.test(name)) && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1;
+    av[i] = all.indexOf(A); act[i] = Math.max(0, NAMES.indexOf(name)); const sc = A.child ? (rnd() < 0.5 ? 0.78 + rnd() * 0.08 : 1.0 + rnd() * 0.12) : /* small ones and big ones */ 0.955 + rnd() * 0.1; clipOf[i] = clipsOf(A).indexOf(clipFor(A.anim.clips, name, speed, sc, rnd()));
+    iR.set([look & 255, look >> 8, hatFor(A, r), rnd() * 255], i * 4);
     iQ[i * 4 + 3] = sc; iK.set([sheet.bodyOf.get(A), POSE[name] ?? 0, av[i] * 2 + (isWalk(name) ? 1 : 0), 90 + rnd() ** 2 * 140], i * 4); iQ[i * 4 + 1] = rnd(); return A;
   }
   const clip = (i) => { const A = all[av[i]]; return A.anim.clips[clipsOf(A)[clipOf[i]]]; };
@@ -72,7 +72,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   patch(mat, 'crowdCard', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + PLACE + `
-      uniform sampler2D tLook; uniform vec3 uSunTo; uniform float uHead[16]; uniform vec3 uPhoto[96]; flat varying vec4 vF; flat varying vec3 vTwo, vScarf, vShoe, vUnder, vTone; varying vec3 vX, vY, vZ; flat varying vec3 vTop, vBot, vHat; varying vec4 vK; vec3 cwLk(int i) { vec4 c = texelFetch(tLook, ivec2(i, int(iR.x + iR.y * 256.0 + 0.5)), 0); return c.rgb * c.rgb; } float cwLa(int i) { return floor(texelFetch(tLook, ivec2(i, int(iR.x + iR.y * 256.0 + 0.5)), 0).a * 255.0 + 0.5); }`)
+      uniform sampler2D tLook; uniform vec3 uSunTo; uniform float uHead[16]; ${TWEED} uniform vec3 uPhoto[96]; flat varying vec4 vF; flat varying vec3 vTwo, vScarf, vShoe, vUnder, vTone; varying vec3 vX, vY, vZ; flat varying vec3 vTop, vBot, vHat; varying vec4 vK; vec3 cwLk(int i) { vec4 c = texelFetch(tLook, ivec2(i, int(iR.x + iR.y * 256.0 + 0.5)), 0); return c.rgb * c.rgb; } float cwLa(int i) { return floor(texelFetch(tLook, ivec2(i, int(iR.x + iR.y * 256.0 + 0.5)), 0).a * 255.0 + 0.5); }`)
       .replace('#include <beginnormal_vertex>', 'cwPlace(); vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <begin_vertex>', `
         vec3 cwMid = cwBase + vec3(0.0, ${MID.toFixed(3)} * iQ.w, 0.0), cwD = cameraPosition - cwMid; float cwFar = length(cwD); cwD /= cwFar; ${CARD}
@@ -81,15 +81,15 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
         float d = distance(cwBase.xz, uCut.xy); vK = vec4(cwNear(d), iR.w / 255.0 * 0.24 + 0.84, iR.z, position.y + 0.5); if (vK.x >= 1.0 || cwGone) transformed = cwMid; // a skinned body stands here
         // the outfit, as src/extras/clothing/fabric.js reads it
         float pat = floor(cwLa(6) / 16.0), dye = cwLa(0), cut = cwLa(4), acc = cwLa(7), who = floor(iK.z / 2.0 + 0.01); bool own = dye < 128.0; int ph = int(who) * 3; vTone = uPhoto[ph + 2];
-        vTop = own ? uPhoto[ph] : cwLk(0); vTwo = own ? vTop : cwLk(1); vBot = cwLa(2) < 16.0 ? uPhoto[ph + 1] : cwLk(2); vHat = cwLk(3); vScarf = mix(cwLk(6), cwLk(1), 0.5); vShoe = own ? vec3(-1.0) : cwLk(5); vUnder = mod(floor(cut / 2.0), 2.0) > 0.5 && !own ? cwLk(4) : vec3(-1.0);
-        if (pat == 6.0) vUnder = vUnder.x < 0.0 ? vUnder : vTwo; vF = vec4(own ? 0.0 : pat, (mod(cut, 2.0) > 0.5 && !own ? 1.0 : 0.0) + (mod(acc, 2.0) > 0.5 ? 2.0 : 0.0) + (iR.z > 0.5 ? 4.0 : 0.0), cwHead, uHead[int(iK.x + 0.5)]);`)
+        vTop = own ? uPhoto[ph] : cwLk(0); vTwo = own ? vTop : cwLk(1); vBot = cwLa(2) < 16.0 ? uPhoto[ph + 1] : cwLk(2); vHat = cwLk(3); if (iR.z == 21.0) vHat = tweedOf(vHat); vScarf = mix(cwLk(6), cwLk(1), 0.5); vShoe = own ? vec3(-1.0) : cwLk(5); vUnder = mod(floor(cut / 2.0), 2.0) > 0.5 && !own ? cwLk(4) : vec3(-1.0);
+        if (pat == 6.0) vUnder = vUnder.x < 0.0 ? vUnder : vTwo; vF = vec4(own ? 0.0 : pat, (mod(cut, 2.0) > 0.5 && !own ? 1.0 : 0.0) + (mod(acc, 2.0) > 0.5 ? 2.0 : 0.0) + (iR.z > 0.5 ? 4.0 : 0.0) + (iR.z == 2.0 || iR.z == 20.0 || iR.z == 23.0 ? 8.0 : 0.0), cwHead, uHead[int(iK.x + 0.5)]);`)
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined(USE_SHADOWMAP) || defined(USE_ENVMAP) || defined(USE_CSM)\n worldPosition.xyz += uSunTo * 0.35;\n#endif'); // clear of its own shadow card
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n uniform sampler2D tA, tB, tC, tLook; uniform vec4 uGrid; varying vec2 vL, vC; varying vec3 vX, vY, vZ; flat varying vec3 vTop, vBot, vHat, vTwo, vScarf, vShoe, vUnder, vTone; flat varying vec4 vF; varying vec4 vK; vec4 cwB; vec3 cwNw;')
       .replace('#include <map_fragment>', `
         { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (n < vK.x) discard; }
         vec2 k = vec2(uGrid.z, 1.0) / uGrid.xy, gx = dFdx(vL) * k, gy = dFdy(vL) * k, S = vec2(textureSize(tA, 0)), at = (vC + clamp(vL, 0.03, 0.97)) * k; float lod = max(0.0, 0.5 * log2(max(dot(gx * S, gx * S), dot(gy * S, gy * S)))), lk = exp2(min(0.0, 3.0 - lod)); // stop the mip chain before cells run into each other
-        vec4 A = textureGrad(tA, at, gx * lk, gy * lk), C = textureGrad(tC, at, gx * lk, gy * lk); cwB = textureGrad(tB, at, gx * lk, gy * lk); C.b *= step(2.0, mod(vF.y, 4.0)); C.a *= step(4.0, vF.y); float cover = max(A.a, max(C.a, C.b)); if (cover * (1.0 + 0.25 * min(lod, 3.0)) < 0.5) discard;
-        float ia = 1.0 / max(A.a, 0.05), up = vK.w * 2.24; cwB *= ia; C.rg *= ia; vec3 skin = A.rgb * ia, dn = vec3(cwB.xy * 2.0 - 1.0, 0.0); if (A.a < 0.3) dn.xy = vec2(0.0); dn.z = sqrt(max(0.05, 1.0 - dot(dn.xy, dn.xy))); cwNw = normalize(vX * dn.x + vY * dn.y + vZ * dn.z);
+        vec4 A = textureGrad(tA, at, gx * lk, gy * lk), C = textureGrad(tC, at, gx * lk, gy * lk); cwB = textureGrad(tB, at, gx * lk, gy * lk); float hat = C.a; cwB.a = max(0.0, cwB.a - hat); { float peak = C.b; C.b = max(0.0, C.b - C.a) * step(2.0, mod(vF.y, 4.0)); C.a = max(0.0, C.a - peak * step(8.0, vF.y)) * step(4.0, vF.y); } /* the peak of a cap is in both; knitted hats and caps worn backwards show none */ float cover = max(A.a, max(C.a, C.b)); if (cover * (1.0 + 0.25 * min(lod, 3.0)) < 0.5) discard;
+        float ia = 1.0 / max(A.a, 0.05), up = vK.w * 2.24; cwB *= ia; C.rg *= ia; vec3 skin = A.rgb * ia, dn = vec3(cwB.xy * (max(A.a, 0.05) / max(max(A.a, hat), 0.05)) * 2.0 - 1.0, 0.0); if (max(A.a, hat) < 0.3) dn.xy = vec2(0.0); dn.z = sqrt(max(0.05, 1.0 - dot(dn.xy, dn.xy))); cwNw = normalize(vX * dn.x + vY * dn.y + vZ * dn.z);
         float z = up / vF.w, front = cwNw.x * sin(vF.z) + cwNw.z * cos(vF.z), px = fwidth(up), fine = 1.0 - smoothstep(0.014, 0.05, px), torso = 1.0 - C.r, w; vec3 top = vTop;
         #define BAND(q, lo, hi) (smoothstep(lo - px, lo + px, q) * (1.0 - smoothstep(hi - px, hi + px, q)))
         if (vF.x == 1.0) { vec2 s = fract(vec2(vL.x * 1.12, z) / 0.105); vec2 q = mix(vec2(0.42), step(s, vec2(0.43)), fine); top = mix(vTop, vTwo, (q.x + q.y) * 0.46) * mix(0.95, 1.0 - 0.3 * step(0.17, s.y) * step(s.y, 0.26), fine) + 0.02 * fine * step(0.67, s.x) * step(s.x, 0.73); }
@@ -113,7 +113,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA; uniform vec4 uGrid; varying vec2 vL, vC;').replace('#include <map_fragment>', 'if (texture2D(tA, (vC + clamp(vL, 0.03, 0.97)) * vec2(uGrid.z, 1.0) / uGrid.xy).a < 0.4) discard;'); }; depth.customProgramCacheKey = () => 'crowdCardDepth';
 
   // ---- one draw for all who walk, one per 256 m square for those who stay
-  const group = new THREE.Group(), quad = new THREE.PlaneGeometry(1, 1), meshes = [], walkers = [], grid = new Map(), gk = (x, y) => Math.floor(x / CELLN) * 65536 + Math.floor(y / CELLN), slot = new Int32Array(max); let wmesh = null; group.name = 'crowd-cards'; scene.add(group);
+  const group = new THREE.Group(), quad = new THREE.PlaneGeometry(1, 1), meshes = [], walkers = [], grid = new Map(), gk = (x, y) => Math.floor(x / CELLN) * 65536 + Math.floor(y / CELLN), slot = new Int32Array(max); let wmesh = null; group.name = 'crowd-cards'; group.userData.sight = { mirror: false }; scene.add(group);
   function batch(list, walking) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad.attributes.position); g.setAttribute('normal', quad.attributes.normal); g.setAttribute('uv', quad.attributes.uv); g.setIndex(quad.index); g.instanceCount = list.length; const L = list.length;
     for (const [k, A] of [['iP', iP], ['iQ', iQ], ['iK', iK], ['iR', iR]]) { const a = new A.constructor(L * 4); list.forEach((i, j) => { for (let c = 0; c < 4; c++) a[j * 4 + c] = A[i * 4 + c]; slot[i] = j; }); const b = new THREE.InstancedBufferAttribute(a, 4); if (walking && A === iP || walking && A === iQ) b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); }

@@ -110,7 +110,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(); vMapUv = lyUv;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = lyR * normal;').replace('#include <begin_vertex>', 'vec3 transformed = lyP;');
       leafLit(sh, 'diffuseColor.rgb *= vLC * lt.rgb * 1.7; diffuseColor.a *= lt.a;', 'varying vec3 vLC;');
     });
-    lying = new THREE.Mesh(g, m); lying.frustumCulled = false; lying.receiveShadow = true; group.add(lying);
+    lying = new THREE.Mesh(g, m); lying.frustumCulled = false; lying.receiveShadow = true; lying.userData.sight = { mirror: false }; group.add(lying);
   }
   let key = '';
   return { mesh: group, update(cam, trees) {

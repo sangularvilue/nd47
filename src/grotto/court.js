@@ -51,7 +51,7 @@ export const cast = (mat, key = 'grottoCast') => patch(mat, key, (sh) => {
     float cGrit = cn(vCast * 160.0), cFade = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition)), cCloud = cn(vCast * 1.7) * 0.6 + cn(vCast * 6.0) * 0.4, cStain = smoothstep(0.62, 0.8, cn(vCast * vec3(2.6, 0.7, 2.6) + 7.0));
     diffuseColor.rgb *= (0.84 + 0.32 * cCloud) * mix(1.0, 0.86 + 0.28 * cGrit, cFade) * (1.0 - 0.28 * cStain);`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-    { vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition); float h = (cGrit * 0.0012 + cn(vCast * 45.0) * 0.0016) * cFade; vec3 r1 = cross(b, normal), r2 = cross(normal, a); float d = dot(a, r1); normal = normalize(abs(d) * normal - sign(d) * (dFdx(h) * r1 + dFdy(h) * r2)); }`);
+    { vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition); float h = (cGrit * 0.0012 + cn(vCast * 45.0) * 0.0016) * cFade; vec3 r1 = cross(b, normal), r2 = cross(normal, a); float d = dot(a, r1); normal = normalize((abs(d) + 1e-12) * normal - sign(d) * (dFdx(h) * r1 + dFdy(h) * r2)); }`);
 });
 
 // Damp patches: stains that run across the flags, darker and with a dull shine where water has stood

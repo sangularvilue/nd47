@@ -8,7 +8,7 @@ const part = (g, c, o) => piece(g, c, o), box = (w, h, d) => new THREE.BoxGeomet
 const GALV = { r: 0.42, m: 0.85, f: FIN.galv }, IRON = { r: 0.42, m: 0.45, f: FIN.paint }, black = '#17181a', zinc = '#a9adb0', AGG = { r: 0.8, f: FIN.aggregate };
 
 export function lamp(l) {
-  const conc = '#5c554c', al = '#8e908d', M = { r: 0.38, m: 0.75, f: FIN.galv }, rows = [[0, 0], [0.30, 0], [0.30, 0.13], [0.285, 0.15], [0.255, 0.21], [0.215, 0.31], [0.185, 0.44], [0.168, 0.62], [0.158, 0.85], [0.085, 3.92], [0.085, 3.94]];
+  const conc = '#9a9182', al = '#8e908d', M = { r: 0.38, m: 0.75, f: FIN.galv }, rows = [[0, 0], [0.30, 0], [0.30, 0.13], [0.285, 0.15], [0.255, 0.21], [0.215, 0.31], [0.185, 0.44], [0.168, 0.62], [0.158, 0.85], [0.085, 3.92], [0.085, 3.94]];
   const Y = 4.06, r0 = 0.125, r1 = 0.225, h = 0.56, q = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r], A = [0, 1, 2, 3, 4, 5].map((k) => k * Math.PI / 3);
   const shaft = part(lathe(l ? [[0.3, 0], [0.3, 0.13], [0.17, 0.62], [0.085, 3.92]] : rows, 8).rotateY(Math.PI / 8), conc, { ...AGG, flat: true });
   const glass = part(lathe([[r0 - 0.004, Y], [r1 - 0.004, Y + h]], 6), '#d9d4c6', { r: 0.28, f: FIN.glass, flat: true });
@@ -38,7 +38,7 @@ export function benchTimber(l, v = 0) { // weathered planks on two posts, set in
 export { benchIron, benchPad, PAD } from './bench.js';
 
 export function bin(l, recycling, v = 0) { // pebble-concrete drum; liner folded over the rim, or a blue lid with a round hole
-  const n = l ? 12 : 40, drum = part(lathe(l ? [[0.26, 0], [0.335, 0.7], [0.335, 0.76], [0.28, 0.76]] : [[0.235, 0], [0.262, 0.0], [0.268, 0.02], [0.328, 0.66], [0.345, 0.675], [0.352, 0.70], [0.352, 0.745], [0.343, 0.762], ...(recycling ? [[0.300, 0.762]] : [[0.33, 0.765]])], n), '#8f8473', AGG);
+  const n = l ? 12 : 40, drum = part(lathe(l ? [[0.26, 0], [0.335, 0.7], [0.335, 0.76], [0.28, 0.76]] : [[0.235, 0], [0.262, 0.0], [0.268, 0.02], [0.328, 0.66], [0.345, 0.675], [0.352, 0.70], [0.352, 0.745], [0.343, 0.762], ...(recycling ? [[0.300, 0.762]] : [[0.33, 0.765]])], n), '#a99f8d', AGG);
   if (recycling) { void v; const c = '#1c4f8c', o = { r: 0.42, f: FIN.plastic }; return join([drum, part(lathe(l ? [[0.35, 0.76], [0.31, 0.92], [0.12, 1.0]] : [[0.340, 0.755], [0.352, 0.76], [0.354, 0.79], [0.345, 0.80], [0.335, 0.86], [0.30, 0.925], [0.24, 0.968], [0.13, 0.99], [0.105, 0.985], [0.095, 0.965], [0.095, 0.90]], n), c, o), part(new THREE.CircleGeometry(l ? 0.12 : 0.1, 16).rotateX(-Math.PI / 2), '#050505', { y: l ? 0.99 : 0.91, r: 0.9 })]); }
   // the bag: folded down over the rim in ragged pleats, hanging lower on one side; inside empty, half full or heaped with what a game day leaves
   const full = [0.50, 0.66, 0.30][v], bag = lathe(l ? [[0.352, 0.58], [0.363, 0.745], [0.345, 0.773], [0.300, 0.760], [0.265, 0.52], [0, 0.5]] : [[0.352, 0.57], [0.358, 0.60], [0.362, 0.655], [0.363, 0.70], [0.362, 0.745], [0.357, 0.764], [0.340, 0.774], [0.318, 0.773], [0.300, 0.760], [0.286, 0.70], [0.268, full + 0.05], [0.18, full], [0.09, full + 0.01], [0, full]], l ? 10 : 60), p = bag.attributes.position;
@@ -49,7 +49,7 @@ export function bin(l, recycling, v = 0) { // pebble-concrete drum; liner folded
 }
 
 export function hydrant(l) {
-  const red = '#7e1512', o = { r: 0.46, m: 0, f: FIN.paint }, n = l ? 10 : 28, side = (g, s) => { g.rotateZ(-s * Math.PI / 2); return g; };
+  const red = '#9c1f19', o = { r: 0.46, m: 0, f: FIN.paint }, n = l ? 10 : 28, side = (g, s) => { g.rotateZ(-s * Math.PI / 2); return g; };
   const body = lathe(l ? [[0.15, 0], [0.15, 0.05], [0.1, 0.06], [0.1, 0.5], [0.13, 0.52], [0.12, 0.6], [0.05, 0.72], [0, 0.74]] : [[0.150, 0], [0.155, 0.01], [0.155, 0.045], [0.148, 0.055], [0.105, 0.06], [0.100, 0.10], [0.100, 0.30], [0.118, 0.33], [0.122, 0.36], [0.122, 0.46], [0.112, 0.50], [0.138, 0.505], [0.142, 0.515], [0.142, 0.535], [0.136, 0.545], [0.126, 0.55], [0.124, 0.57], [0.110, 0.61], [0.082, 0.65], [0.050, 0.672], [0.047, 0.70], [0.040, 0.712], [0, 0.714]], n);
   const cap = (r, len) => lathe([[0, len + 0.028], [r * 0.42, len + 0.028], [r * 0.5, len + 0.018], [r * 0.95, len + 0.012], [r * 1.02, len], [r * 1.02, len - 0.03], [r * 0.9, len - 0.036], [r * 0.86, 0]].reverse(), l ? 8 : 20);
   const out = [part(body, red, o), ...[-1, 1].map((s) => { const g = side(cap(0.052, 0.18), s); return part(g, red, { y: 0.42, ...o }); }), (() => { const g = cap(0.074, 0.19); g.rotateX(Math.PI / 2); return part(g, red, { y: 0.39, ...o }); })(), part(cyl(0.018, 0.022, 0.05, 5), '#3a2320', { y: 0.735, r: 0.6, m: 0.5 })];

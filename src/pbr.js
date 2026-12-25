@@ -104,6 +104,15 @@ export function facadeSash() {
   L.b = 0; L.speckle(8000, 0.06, 2); L.heightNoise(5000, 0.12, 2);
   return L.build(3);
 }
+// Two narrow double-hung windows and the brick pier between them (3.3 x 3.6 m)
+export function facadePair() {
+  const S = 512, L = new Layers(S), y0 = 112, y1 = 357; L.b = 255; L.rect(0, 0, S, S, '#b09a74', 170, 0, 0.9);
+  for (const x of [82, 289]) {
+    L.b = 128; L.rect(x - 14, y0 - 18, 169, 18, '#ddd4be', 215, 0, 0.75); L.rect(x - 14, y1, 169, 15, '#e4dbc6', 235, 0, 0.72);
+    L.b = 0; L.rect(x, y0, 141, y1 - y0, '#3f3a33', 120, 0, 0.5); for (const u of [8, 73]) for (const [v, h] of [[7, 54], [64, 54], [126, 54], [183, 54]]) L.rect(x + u, y0 + v, 60, h, '#101418', 60, 1, 0.05);
+  }
+  L.b = 0; return L.build(3);
+}
 // Great-hall window: four tall lights under a four-centred head, one storey the height of the room (4.8 x 9.6 m)
 export function facadeHall() {
   const S = 512, L = new Layers(S), T = '#d5cbb4', x0 = 112, x1 = 400, y0 = 139, y1 = 389, head = (g, p) => { g.moveTo(x0 - p, y1); g.lineTo(x0 - p, y0); for (let i = 0; i <= 16; i++) { const t = i / 16; g.lineTo(x0 - p + (x1 - x0 + 2 * p) * t, y0 - p * 0.8 - 61 * 4 * t * (1 - t)); } g.lineTo(x1 + p, y1); g.closePath(); };

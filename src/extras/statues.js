@@ -6,13 +6,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch, finalize, G } from '../materials.js';
 import { TER } from '../terrain.js';
+import { lyonsStatue } from '../signature.js';
 
 const NOISE = `
   float stH(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   float stN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(stH(i), stH(i + vec3(1, 0, 0)), f.x), mix(stH(i + vec3(0, 1, 0)), stH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(stH(i + vec3(0, 0, 1)), stH(i + vec3(1, 0, 1)), f.x), mix(stH(i + vec3(0, 1, 1)), stH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
   float stF(vec3 p) { return stN(p) * 0.55 + stN(p * 2.13 + 7.1) * 0.3 + stN(p * 4.7 + 3.3) * 0.15; }
-  vec3 stBump(vec3 n, vec3 vp, float h, float k) { vec3 dx = dFdx(vp), dy = dFdy(vp), r1 = cross(dy, n), r2 = cross(n, dx); float d = dot(dx, r1); return normalize(abs(d) * n - k * sign(d) * (dFdx(h) * r1 + dFdy(h) * r2)); }`;
+  vec3 stBump(vec3 n, vec3 vp, float h, float k) { vec3 dx = dFdx(vp), dy = dFdy(vp), r1 = cross(dy, n), r2 = cross(n, dx); float d = dot(dx, r1); return normalize((abs(d) + 1e-12) * n - k * sign(d) * (dFdx(h) * r1 + dFdy(h) * r2)); }`;
 const vary = (sh, occ) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
   varying vec3 vStP; varying vec3 vStN; varying vec2 vStO; ${occ ? 'attribute vec2 aOcc;' : ''}`).replace('#include <fog_vertex>', `#include <fog_vertex>
   vStP = (modelMatrix * vec4(transformed, 1.0)).xyz; vStN = normalize(mat3(modelMatrix) * objectNormal); vStO = ${occ ? 'aOcc' : 'vec2(1.0, 0.5)'};`); };
@@ -146,6 +147,9 @@ export async function build(ctx) {
   { const g = place(412.7, -119.8, [0, -1]); add(g, box(2.4, 0.3, 1.5), M.pink); figure(g, 'hesburgh', M.bronze, 0.3, 1.95 / 1.82, { x: -0.5, turn: 0.2 }); figure(g, 'joyce', M.bronze, 0.3, 1.97 / 1.82, { x: 0.52, turn: -0.2 }); ring(g, 2.4, 1.5); }
   // --- the Holy Family by Walsh
   { const g = place(-121.3, -200.2, [0, -1]); add(g, join([box(2.5, 0.2, 1.7), box(2.1, 0.5, 1.35, 0, 0.2)]), M.lime); figure(g, 'st_joseph', M.marble, 0.7, 1.0, { x: 0.5, z: -0.12, turn: -0.35 }); figure(g, 'st_mary', M.marble, 0.7, 0.96, { x: -0.48, z: -0.12, turn: 0.35 }); figure(g, 'child', M.marble, 0.7, 0.62, { z: 0.3 }); ring(g, 2.5, 1.7); }
+
+  // --- St Joseph the Worker over the arch of Lyons: a plain standing figure for Kormendi's, whose pose and tools we have no picture of
+  { const q = !stage && lyonsStatue(data); if (q) { const g = place(...q.at, q.dir, []); figure(g, 'st_joseph', M.lime, q.y - g.position.y, 1.0); } }
 
   // --- Clarke Memorial Fountain: four post-and-lintel arches of solid limestone round a granite ball, in a raised granite pool
   let water = null;

@@ -43,7 +43,7 @@ export function buildWaterfowl(ctx, U, lakes, { near = 14, share = 1, layer }) {
     #include <logdepthbuf_pars_fragment>
     uniform float uTime; uniform vec3 uSun; varying vec2 vP, vK; varying vec3 vW; varying float vYaw;
     float wave(vec2 p) { float L = vK.y, b = -p.y + 0.12 * L, a = abs(p.x); float arm = b * 0.36, w = 0.035 * L + b * 0.05;                      // two arms at 19.5 degrees with short diverging crests, and rings where the bird sits still
-      float v = b > 0.0 ? exp(-pow((a - arm) / w, 2.0)) * sin((a * 1.1 + b * 0.55) * 46.0 / L) + 0.35 * exp(-pow(a / (arm + 0.05), 2.0)) * sin(b * 34.0 / L) * smoothstep(0.0, 0.2 * L, b) : 0.0; v *= exp(-b * 2.6 / L) * vK.x;
+      float v = b > 0.0 ? exp(-pow(abs((a - arm) / w), 2.0)) * sin((a * 1.1 + b * 0.55) * 46.0 / L) + 0.35 * exp(-pow(abs(a / (arm + 0.05)), 2.0)) * sin(b * 34.0 / L) * smoothstep(0.0, 0.2 * L, b) : 0.0; v *= exp(-b * 2.6 / L) * vK.x;
       float r = length(p); v += (1.0 - vK.x) * 0.45 * sin(r * 60.0 / L - uTime * 5.0) * exp(-r * 7.0 / L); return v; }
     void main() {
       #include <logdepthbuf_fragment>
@@ -96,7 +96,7 @@ class Spots { // plan points in buckets, for picking one within a distance band 
 
 // ---- sparrows: small parties picking over the walks; the whole party goes up when someone comes close
 export function buildSparrows(ctx, U, spots, contacts, { groups = 5, size = 8 }) {
-  const rng = mulberry(301), herd = new Herd(ctx.scene, [sparrow(ctx.lite ? 0.55 : 1), sparrow(0.38)], animalMaterial(ctx, 'sparrow', { pose: SPARROW_POSE, size: 0.0085, second: true, rough: 0.82 }), groups * size, Math.min(16, groups * size));
+  const rng = mulberry(301), herd = new Herd(ctx.scene, [sparrow(ctx.lite ? 0.55 : 1), sparrow(0.38)], animalMaterial(ctx, 'sparrow', { pose: SPARROW_POSE, size: 0.0085, second: true, rough: 0.82 }), groups * size, Math.min(16, groups * size)); for (const im of [herd.near, herd.far]) im.userData.sight = { mirror: false };
   const G = Array.from({ length: groups }, () => ({ on: false, x: 0, y: 0, alarm: 0, birds: Array.from({ length: size }, (_, i) => ({ st: 0, t: rng(), dur: 1, wait: 0, x: 0, y: 0, h: 0, ax: 0, ay: 0, bx: 0, by: 0, yaw: rng() * TAU, ph: rng() * 9, arch: 2, hen: i % 2, peck: 0, size: 0.94 + rng() * 0.12 })) }));
   const drop = (g, p) => { g.on = true; g.x = p[0]; g.y = p[1]; for (const b of g.birds) { const a = rng() * TAU, r = 0.3 + rng() * 1.7; b.x = b.ax = b.bx = p[0] + Math.cos(a) * r; b.y = b.ay = b.by = p[1] + Math.sin(a) * r; b.st = 0; b.t = rng() * 2; b.h = 0; } };
   const lift = (g, p) => { g.x = p[0]; g.y = p[1]; for (const b of g.birds) { b.st = 2; b.wait = rng() * 0.35; const a = rng() * TAU, r = 0.3 + rng() * 2; b.ax = b.x; b.ay = b.y; b.bx = p[0] + Math.cos(a) * r; b.by = p[1] + Math.sin(a) * r; b.dur = Math.hypot(b.bx - b.ax, b.by - b.ay) / (6.5 + rng()); b.t = 0; b.arch = 1.6 + rng() * 2.6; } };
@@ -132,7 +132,7 @@ function trunkAt(scene, x, y) {
 
 // ---- fox squirrels: each keeps to one big tree, forages round it, sits up to eat, and goes up the trunk when pressed
 export function buildSquirrels(ctx, U, homes, contacts, open, { count = 10, shells = 9, near = 5 }) {
-  const rng = mulberry(77), herd = new Herd(ctx.scene, [squirrel(ctx.lite ? 0.6 : 1, shells), squirrel(0.42, 0)], animalMaterial(ctx, 'squirrel', { pose: SQUIRREL_POSE, skin: 'fur', fur: 0.0085, rough: 0.9 }), count, near);
+  const rng = mulberry(77), herd = new Herd(ctx.scene, [squirrel(ctx.lite ? 0.6 : 1, shells), squirrel(0.42, 0)], animalMaterial(ctx, 'squirrel', { pose: SQUIRREL_POSE, skin: 'fur', fur: 0.0085, rough: 0.9 }), count, near); for (const im of [herd.near, herd.far]) im.userData.sight = { mirror: false };
   const S = Array.from({ length: count }, () => ({ on: false, home: null, st: 0, t: 0, dur: 1, x: 0, y: 0, yaw: 0, tx: 0, ty: 0, ph: rng() * TAU, gait: 0, sit: 0, v: 0, up: 0, ang: 0, h: 0, goal: 0, trunk: null, look: 0, size: 0.94 + rng() * 0.14, taken: false }));
   const R = (s, h) => { const t = s.trunk; if (!t) { const H = s.home[2] * 16; axis[0] = s.home[0]; axis[1] = s.home[1]; return Math.max(0.09, H * 0.018 * (1 - h / H) + 0.05 * Math.exp(-h * 2.5)); } const { pr, m, sx, sy } = t, f = clamp(h / sy / pr.top * pr.n - 0.5, 0, pr.n - 1.001), i = f | 0, k = f - i, g = (q) => pr.c[i * 3 + q] * (1 - k) + pr.c[i * 3 + 3 + q] * k, X = g(0), Z = g(1); axis[0] = m[12] + m[0] * X + m[8] * Z + m[4] * h / sy; axis[1] = -(m[14] + m[2] * X + m[10] * Z + m[6] * h / sy); return g(2) * sx; }, axis = [0, 0];
   const goal = (s, far) => { for (let i = 0; i < 6; i++) { const a = rng() * TAU, r = 1.3 + rng() * (far ? 7 : 4), x = s.home[0] + Math.cos(a) * r, y = s.home[1] + Math.sin(a) * r; if (open(x, y)) { s.tx = x; s.ty = y; return; } } s.tx = s.x; s.ty = s.y; };

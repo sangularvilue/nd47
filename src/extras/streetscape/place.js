@@ -2,6 +2,7 @@
 // walks, roads, doors and lots, and only where the ground is clear of paving, walls, water, trees and other furniture.
 import { inPoly, mulberry, area } from '../../geo.js';
 import { gqPaved, inGQ } from '../../godquad.js';
+import { SIZE } from './solid.js';
 import { BENCH, DAIS, COURT, FLIGHTS, onFlight, toPlan } from '../../grotto/plan.js';
 
 const C = 12;
@@ -32,15 +33,43 @@ export class Site {
     if (!paved && inGQ(x, y)) for (let k = 0; k < 8; k++) if (gqPaved(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r)) return false;
     return true;
   }
+  free(x, y, r) { for (const o of this.near('item', x, y, r)) if (Math.hypot(o[0] - x, o[1] - y) <= r) o[2] = -9; } // forget what was taken here
   take(x, y, r) { this.put('item', x - r, y - r, x + r, y + r, [x, y, r]); }
 }
 // points every `gap` metres along a polyline: [x, y, tx, ty]
 export function* along(p, gap, first = gap / 2) { let s = first; for (let i = 0; i + 1 < p.length; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1], L = Math.hypot(bx - ax, by - ay); if (L < 1e-6) continue; while (s <= L) { yield [ax + (bx - ax) * s / L, ay + (by - ay) * s / L, (bx - ax) / L, (by - ay) / L]; s += gap; } s -= L; } }
 
 export const face = (dx, dy) => Math.atan2(dx, -dy); // turn an object so that its front (+z) looks along plan direction (dx, dy)
-const NAMES = { 'Morissey Hall': 'Morrissey Hall' }, SKIP = /Stadium|Fire Station|construction|Boat House|Gate|Batting|WNDU|Innovation Park|Holy Cross House|Fatima|Bookstore|Province|Moreau|Columba|Maintenance|Utilities|Facilities|Sacred Heart|Corbett|O'Neill Hall|Duncan Student|Log Chapel|Old College|Presbytery|Corby|Visitation|Carole|Golden/;
+const NAMES = {}, SKIP = /Stadium|Fire Station|construction|Boat House|Gate|Batting|WNDU|Innovation Park|Holy Cross House|Fatima|Bookstore|Province|Moreau|Columba|Maintenance|Utilities|Facilities|Sacred Heart|Corbett|O'Neill Hall|Duncan Student|Log Chapel|Old College|Presbytery|Corby|Visitation|Carole|Golden/;
 
-export function plan(data, site, { density = 1, lift }) {
+// The rules above know the outlines of the survey. What is built on them knows better (solid.js): a rack that would stand in a porch, on a stoop or in a bed goes along the
+// wall, out in front of the bed or to the other side of the door; anything else steps aside, along its walk first. Only what finds no room at all is left out.
+// This comes after all rules, so that one rack moved does not deal every other place anew.
+const ROOM = { lamp: [0.32, { way: 0.38, wall: 0.8, tree: 0.7 }], bin: [0.38, { way: 0.12, wall: 0.6 }], recycle: [0.36, { way: 0.12, wall: 0.6 }], benchIron: [0.65, { way: 0.6, wall: 1.2, tree: 1.0 }], hydrant: [0.35, { way: 0.5, wall: 1.2 }], transformer: [1.3, { way: 1.2, wall: 1.3 }],
+  hallSign: [1.0, { way: 1.0 }], panelSign: [1.0, { way: 1.0 }], wayPanel: [0.75, { way: 0.6 }], callPost: [0.35, { way: 0.4 }] };
+function makeRoom(out, site, solid, racks) {
+  const log = { moved: {}, gone: {}, shy: [] }, note = (k, t) => { log[k][t] = (log[k][t] || 0) + 1; }, bad = (t, x, y, a) => { const [l, w, f] = SIZE[t]; return solid.hits(x, y, a, l, w, f); };
+  for (const r of racks) {
+    const all = [...r.hoops, ...r.bikes]; if (!all.some((i) => bad(i.t, i.x, i.y, i.a))) continue; for (const h of r.hoops) site.free(h.x, h.y, 0.1);
+    const n = r.hoops.length, tries = []; r.ds.slice(0, 3).forEach((d, q) => { for (const s of [r.s, -r.s]) for (const v of [2.15, 2.6, 3.1, 3.6, 4.2]) for (let u = 3.2; u <= 16; u += 0.4) tries.push([d, s, u, v, Math.abs(u - 3.6) + 1.6 * (v - 2.15) + (s === r.s ? 0 : 1.2) + (d === r.d ? 0 : 4 + q)]); }); tries.sort((p, q) => p[4] - q[4]);
+    let to = null; for (const [d, s, u0, v] of tries) { // six hoops with a bike's length on either side, all free
+      const a = Math.atan2(d[3], d[2]); let ok = true; for (let k = 0; k < n && ok; k++) { const u = (u0 + k * 0.92) * s, x = d[0] + d[2] * v - d[3] * u, y = d[1] + d[3] * v + d[2] * u; ok = site.clear(x, y, 0.5, { way: 0.5, wall: 1.0, tree: 1.1 }) && !solid.hits(x, y, a, 1.1, 0.46, 0.35) && site.way(x + d[2], y + d[3], 2) > 0; } if (ok) { to = [d, s, u0, v, a]; break; } }
+    if (!to) { for (const i of all) { i.gone = true; note('gone', i.t); } continue; }
+    const [d, s, u0, v, a] = to; r.hoops.forEach((h, k) => { const u = (u0 + k * 0.92) * s, x = d[0] + d[2] * v - d[3] * u, y = d[1] + d[3] * v + d[2] * u, t = a - h.a, c = Math.cos(t), e = Math.sin(t); for (const b of r.bikes) if (!b.done && Math.hypot(b.x - h.x, b.y - h.y) < 0.36) { const p = b.x - h.x, q = b.y - h.y; b.x = x + p * c - q * e; b.y = y + p * e + q * c; b.a += t; b.done = true; } h.x = x; h.y = y; h.a = a; site.take(x, y, 0.9); });
+    for (const i of all) { delete i.done; note('moved', i.t); }
+  }
+  const flags = new Map(); for (const i of out) if (i.t === 'banner') flags.set(i.x + ',' + i.y, i);
+  for (const i of out) {
+    if (!ROOM[i.t] || i.set || i.gone) continue; const why = bad(i.t, i.x, i.y, i.a); if (!why) continue; const [r, o] = ROOM[i.t], c = Math.cos(i.a), s = Math.sin(i.a), bench = i.t === 'benchIron', x0 = i.x, y0 = i.y, own = bench ? 0.72 : 0.1; site.free(x0, y0, own); let to = null;
+    for (let d = 0.3; d < (bench ? 9 : /Sign/.test(i.t) ? 8 : 5) && !to; d += 0.3) for (let k = 0; k < (bench ? 2 : 16) && !to; k++) { const g = k * (bench ? Math.PI : Math.PI / 8), x = x0 + (Math.cos(g) * c - Math.sin(g) * s) * d, y = y0 + (Math.cos(g) * s + Math.sin(g) * c) * d; if (bad(i.t, x, y, i.a) || (why === 'shrub' && solid.crosses(x0, y0, x, y)) || !site.clear(x, y, r, o) || (i.t === 'lamp' && site.way(x, y, 4, true) > 1.6) || (bench && Math.abs(site.way(x, y, 4, true) - site.way(x0, y0, 4, true)) > 0.12)) continue; to = [x, y]; }
+    const f = flags.get(x0 + ',' + y0); if (!to) { i.gone = true; if (f && i.t === 'lamp') f.gone = true; note('gone', i.t); continue; }
+    [i.x, i.y] = to; if (f && i.t === 'lamp') [f.x, f.y] = to; note('moved', i.t); if (bench) for (const e of [1, -1]) site.take(i.x + c * 0.6 * e, i.y + s * 0.6 * e, 0.8); else site.take(i.x, i.y, r);
+  }
+  for (const i of out) if (SIZE[i.t] && !ROOM[i.t] && !i.set && !i.gone && !/hoop|bike/.test(i.t) && bad(i.t, i.x, i.y, i.a) && bad(i.t, i.x, i.y, i.a) !== 'slope') { if (/chair|table|aBoard/.test(i.t)) { i.gone = true; note('gone', i.t); } else if (i.t !== 'benchTimber') log.shy.push(i.t + ' ' + i.x.toFixed(1) + ',' + i.y.toFixed(1)); } // surveyed points stay where they are
+  return log;
+}
+
+export function plan(data, site, { density = 1, lift, solid = null }) {
   const out = [], rng = site.rng, add = (t, x, y, a, o = {}) => { const it = { t, x, y, a, ...o }; out.push(it); return it; }, names = [], junctions = [];
   const spaced = (list, x, y, d) => !list.some((p) => Math.hypot(p[0] - x, p[1] - y) < d);
   const S = data.buildings.find((b) => b.n === 'Notre Dame Stadium'), sc = S ? S.o.reduce((q, p) => [q[0] + p[0] / S.o.length, q[1] + p[1] / S.o.length], [0, 0]) : [437, -506];
@@ -86,11 +115,11 @@ export function plan(data, site, { density = 1, lift }) {
   // Emergency telephones: lake paths, lots and the edges of the quads, far apart
   const calls = []; for (const r of data.roads) if (r.f) for (const [x0, y0, tx, ty] of along(r.p, 14, 7)) { const o = r.w / 2 + 0.7, x = x0 - ty * o, y = y0 + tx * o; if (!site.onCampus(x, y) || !spaced(calls, x, y, 320) || site.wall(x, y, 14) < 10 || !site.clear(x, y, 0.35, { way: 0.4 })) continue; calls.push([x, y]); add('callPost', x, y, face(ty, -tx)); site.take(x, y, 0.5); }
   // Bike racks along the walls beside residence hall doors, hoops square to the wall
-  const tints = ['#24262a', '#7c1f1f', '#1f3d66', '#2f5a45', '#a9acad', '#8d7430', '#4f7f97', '#5b2d4d']; let racks = 0;
+  const tints = ['#24262a', '#7c1f1f', '#1f3d66', '#2f5a45', '#a9acad', '#8d7430', '#4f7f97', '#5b2d4d']; const racks = [];
   for (const [, ds] of dorms) for (const d of ds.slice(0, 2)) for (const s of [1, -1]) {
     const L = 6, items = []; let good = true; for (let k = 0; k < L && good; k++) { const u = (3.6 + k * 0.92) * s, v = 2.15, x = d[0] + d[2] * v - d[3] * u, y = d[1] + d[3] * v + d[2] * u; if (!site.clear(x, y, 0.5, { way: 0.5, wall: 1.0, tree: 1.1 })) good = false; items.push([x, y]); }
-    if (!good) continue; racks++; const a = Math.atan2(d[3], d[2]);
-    for (const [x, y] of items) { add('hoop', x, y, a); site.take(x, y, 0.9); for (const e of [-1, 1]) if (rng() < 0.6 * density) { const f = rng() * 0.3 - 0.15; add('bike', x - Math.sin(a) * e * 0.17 + Math.cos(a) * f, y + Math.cos(a) * e * 0.17 + Math.sin(a) * f, a + (rng() < 0.5 ? Math.PI : 0) + (rng() - 0.5) * 0.1, { tint: tints[rng() * 8 | 0], s: 0.96 + rng() * 0.09, lean: 0.1 * e }); } } break;
+    if (!good) continue; const a = Math.atan2(d[3], d[2]), rack = { ds, d, s, hoops: [], bikes: [] }; racks.push(rack);
+    for (const [x, y] of items) { rack.hoops.push(add('hoop', x, y, a)); site.take(x, y, 0.9); for (const e of [-1, 1]) if (rng() < 0.6 * density) { const f = rng() * 0.3 - 0.15; rack.bikes.push(add('bike', x - Math.sin(a) * e * 0.17 + Math.cos(a) * f, y + Math.cos(a) * e * 0.17 + Math.sin(a) * f, a + (rng() < 0.5 ? Math.PI : 0) + (rng() - 0.5) * 0.1, { tint: tints[rng() * 8 | 0], s: 0.96 + rng() * 0.09, lean: 0.1 * e })); } } break;
   }
   // Street names where named roads meet
   const roads = data.roads.filter((r) => !r.f && r.n && r.w >= 5 && !/Bikeway|Trail|Path|Graduate/.test(r.n)), ends = new Map();
@@ -119,7 +148,8 @@ export function plan(data, site, { density = 1, lift }) {
   for (const r of data.roads) if (!r.f && r.w >= 5) { for (const [x0, y0, tx, ty] of along(r.p, 62, 20 + rng() * 25)) { const o = (rng() < 0.5 ? 1 : -1) * r.w * 0.22, x = x0 - ty * o, y = y0 + tx * o; if (site.onCampus(x, y)) add('manhole', x, y, rng() * 6, { z: lift.road }); } if (r.w >= 6) for (const [x0, y0, tx, ty] of along(r.p, 48, 14)) for (const s of [1, -1]) { const o = r.w / 2 - 0.42, x = x0 - ty * o * s, y = y0 + tx * o * s; let k = 0; for (const [a, b, w] of site.near('way', x, y, 1)) if (Site.d(x, y, a, b) < w) k++; if (k === 1 && site.onCampus(x, y)) add('grate', x, y, Math.atan2(ty, tx), { z: lift.road }); } }
   // Electrical cabinets behind the larger buildings, away from the doors
   data.buildings.forEach((b, i) => { if (!b.n || b.part || Math.abs(area(b.o)) < 1300 || i % 2 || !site.onCampus(b.o[0][0], b.o[0][1])) return; const n = b.o.length, sg = area(b.o) > 0 ? 1 : -1, ds = doorsOf.get(b.id) || []; let best = null, bd = 14; for (let k = 0; k < n; k++) { const p = b.o[k], v = b.o[(k + 1) % n], L = Math.hypot(v[0] - p[0], v[1] - p[1]); if (L < 7) continue; const nx = sg * (v[1] - p[1]) / L, ny = -sg * (v[0] - p[0]) / L, x = (p[0] + v[0]) / 2 + nx * 3.4, y = (p[1] + v[1]) / 2 + ny * 3.4, dd = Math.min(60, ...ds.map((e) => Math.hypot(e[0] - x, e[1] - y))) - Math.min(20, site.way(x, y, 20, true)) * -0.5; if (dd > bd && site.clear(x, y, 1.3, { way: 1.4 })) { bd = dd; best = [x, y, nx, ny]; } } if (best) { add('transformer', best[0], best[1], face(best[2], best[3])); site.take(best[0], best[1], 1.4); } });
-  // Handrails beside mapped outdoor steps
-  const rails = []; for (const r of data.roads) if (r.t === 'steps' && !r.gq && !inGQ(...r.p[0])) for (const s of [1, -1]) { const run = [], o = r.w / 2 + 0.08; for (let i = 0; i < r.p.length; i++) { const p = r.p[i], v = r.p[i + 1] || p, u = r.p[i + 1] ? p : r.p[i - 1], L = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; run.push([p[0] - (v[1] - u[1]) / L * o * s, p[1] + (v[0] - u[0]) / L * o * s]); } rails.push(run); }
-  return { items: out, rails, stadium: sc, count: out.reduce((m, i) => (m[i.t] = (m[i.t] || 0) + 1, m), {}) };
+  const moved = solid ? makeRoom(out, site, solid, racks) : null;
+  // Handrails beside mapped outdoor steps (own: drawn with a hall, signature/east.js)
+  const rails = []; for (const r of data.roads) if (r.t === 'steps' && !r.own && !r.gq && !inGQ(...r.p[0])) for (const s of [1, -1]) { const run = [], o = r.w / 2 + 0.08; for (let i = 0; i < r.p.length; i++) { const p = r.p[i], v = r.p[i + 1] || p, u = r.p[i + 1] ? p : r.p[i - 1], L = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; run.push([p[0] - (v[1] - u[1]) / L * o * s, p[1] + (v[0] - u[0]) / L * o * s]); } rails.push(run); }
+  return { items: moved ? out.filter((i) => !i.gone) : out, moved, rails, stadium: sc, count: out.reduce((m, i) => (m[i.t] = (m[i.t] || 0) + 1, m), {}) };
 }

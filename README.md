@@ -3,7 +3,7 @@
 A non-commercial fan project: a walkable 3D model of the University of Notre Dame campus on a football Saturday,
 built as the prototype for a Hitman-style game. Not affiliated with or endorsed by the University of Notre Dame.
 
-**Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, Tab objectives, 1–8 landmarks, N sound,
+**Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, B report a problem, Tab objectives, 1–8 landmarks, N sound,
 O quality, G Google reference. Phone: left thumb joystick, drag right side to look, buttons along the top.
 Map: drag to pan, scroll or pinch to zoom, click or tap anywhere to travel there.
 
@@ -24,8 +24,13 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   Starke and Taku Komura, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/, https://doi.org/10.5281/zenodo.8127870, paper https://doi.org/10.1145/3522618).
   Changed: retargeted, cut into loops, feet locked to the ground, arms of one capture on the legs of another. Throwing, bean bags, grilling, eating, carrying,
   hands held, directing cars and sitting on the ground are posed by us on captured motion.
+- Movement of the kit people (`assets/motion2`, built by `tools/people2/motion_src.mjs`, `motion_fit.py`, `motion_pack.py`): the same Rocketbox captures (MIT) solved onto the skeleton of MHR (© Meta Platforms, Apache License 2.0). Changed: feet planted, pelvis and lean set, one 13 s stroll composed of several captures; the standing, speaking and laughing clips `st_*`, `say_*`, `ha_*` are posed by us on captured sway.
 - Faces, eyes, hair and hands: close-up maps in `assets/faces`, derived by `tools/faces/build.py` from the same Rocketbox originals (MIT, notice in `assets/faces/LICENSE.txt`).
+- New people, 24 of them on God Quad (`src/people2/quad.js`) with two bodies (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; the rest of the crowd uses the people above, and near the camera hoodies, sweaters, fleeces, jerseys, varsity jackets and hats from the wardrobe below, `src/people2/near.js`):
+  - idle, talking, drinking and phone clips: the Microsoft Rocketbox clips above (MIT), carried over to the new skeleton at load time by `src/people2/clips.js`
 - Generated faces (`assets/faces/gen`, made by `tools/faces`): shapes from the ICT-FaceKit light model, © 2020 USC Institute for Creative Technologies, MIT, carried over to the Rocketbox heads; face skins cut from the same Rocketbox originals (MIT). Notices in `assets/faces/LICENSE.txt`. No face is modelled on a real person.
+- Rigged faces (`src/people2/face`, `assets/facerig`, made by `tools/facerig`): shared mesh, expression shapes and directions of the face space from ICT-FaceKit, © 2020 USC Institute for Creative Technologies, MIT (https://github.com/ICT-VGL/ICT-FaceKit); head shapes, photographed skins and hair from the Microsoft Rocketbox Avatar Library, MIT (https://github.com/microsoft/Microsoft-Rocketbox). Notices in `assets/facerig/LICENSE.txt`. Simplified with meshoptimizer (MIT, build tool only).
+  - the speech proof (not part of the site) was spoken by Piper with its English LibriTTS voice, trained on LibriTTS, CC BY 4.0 (https://www.openslr.org/60/, Zen et al. 2019), recordings of LibriVox in the public domain; each voice is the mean of six speakers, nobody's own
 - New people, a first pair (`assets/people2`, `src/people2`, `src/extras/people2.js`, built by `tools/people2/`; not in the crowd yet):
   - heads: those of the Microsoft Rocketbox people above (MIT), drawn from `assets/people` and `assets/faces` on the new bodies; `tools/people2/crown.py` places them and makes the hats
   - ICT-FaceKit, © 2020 USC Institute for Creative Technologies, MIT (https://github.com/ICT-VGL/ICT-FaceKit, notice in `assets/people2/LICENSE.txt`): used in the build for the proportions of head and neck and the skin atlas of the hands
@@ -33,18 +38,20 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   - tennis shoes: "TennisShoes" by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), from the MakeHuman community assets, recoloured; ankle boots by MRT (toigo), CC0
   - poses: 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, CC BY 4.0 (https://zenodo.org/records/8127870, https://creativecommons.org/licenses/by/4.0/), one stride fitted to our skeleton
   - clothes, cap, knit hat and cup are made in code; fabric weaves are the site's Poly Haven scans (CC0)
+- Hero pair (`assets/pair`, `src/people2/pair.js`, built by `tools/people2/pair.py` and `mhr_fit.py`): one man and one woman played back from simulated frames
+  - people kit (`assets/kit`, made by `tools/people2/kit_build.sh`, how in `tools/people2/KIT_NOTES.md`): the same bodies, garments and sneakers as listed next, ankle boots by MRT (toigo), CC0
+  - bodies and hands: MHR (Momentum Human Rig), © Meta Platforms, Apache License 2.0 (https://github.com/facebookresearch/MHR), fitted to our own proportions and posed by us; only the hands and forearms are shipped, as baked frames
+  - garments: MakeHuman base meshes (CC0) recut to our own patterns, draped by our own cloth simulation; sneakers: "TennisShoes" by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), reshaped, marks painted out; heads: Microsoft Rocketbox (MIT), as above
 - Wardrobe for the new people (`assets/people2/ward_*`, `hair_styles.*`, `src/people2/wardrobe.js`, `outfit.js`, `extras.js`, built by `tools/people2/ward_*.py`); garments are our own patterns, draped by our own cloth simulation. All other pieces come from the MakeHuman community assets (http://www.makehumancommunity.org), thinned out and recoloured:
   - shoes: tennis shoes, running shoes and sneakers by punkduck, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/); oxfords by Mindfront, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); CC0: ankle boots by MargaretToigo, laced boots by culturalibre
   - hair, CC0: short01, short02, short04, afro01, bob01, ponytail01 by the MakeHuman team; blunt bob by MargaretToigo; long01 by 04saken; bun by RehmanPolanski; french braid and double braid by Elvaerwyn
   - hair, CC BY (https://creativecommons.org/licenses/by/4.0/): curly01 by 04saken (adapted by punkduck); braided rows, short side and inverted curly bob by Elvaerwyn
-- Cars and game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
-  "Generic passenger car pack" by comrade1280 (https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5; every car but the SUV, which is our own shape), "BBQ Grills" by Caboose3d
-  (https://sketchfab.com/3d-models/99f8e23e8d38459eb75a82d5092251af), "Folding Table" by AK STUDIO / inven2000
-  (https://sketchfab.com/3d-models/dba1b4270fee431290c464742f5fd4f5), "Trash Can" by Lyskilde / longtail
+- Game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
+  "Trash Can" by Lyskilde / longtail
   (https://sketchfab.com/3d-models/f61aeec14ff441abb0f6add5485a2e90), "Yellow bicycle" by Tatyana Volk.
   (https://sketchfab.com/3d-models/4cc719f387cb4cb4aea6e12a27e06e2e), "Baseball Cap 01 Package" by didpubs
   (https://sketchfab.com/3d-models/823e79f5e5ee41668abce9d8755c4926), "Low-poly beanie" by Iggy3D
-  (https://sketchfab.com/3d-models/f1d328dc5d49429e8b381ca3c38a25c4). Tents, chairs, coolers, flags and lamps are made in code.
+  (https://sketchfab.com/3d-models/f1d328dc5d49429e8b381ca3c38a25c4). Tents, chairs, coolers, flags and lamps are made in code. Canopies, tables, seats, coolers, grills, food and bean-bag boards are our own shapes too (`tools/gear/`)
 - Scanned materials: Poly Haven (CC0, https://polyhaven.com) and ambientCG leaves (CC0, https://ambientcg.com)
 - Foliage: leaf sprays and litter (`assets/tex/sprays.webp`, `litter.webp`) are composed by `tools/foliage/sprays.py` from ambientCG leaf scans (LeafSet 002, 007,
   010, 014, 022, 023, 024, 027, 028, 030; CC0); needles are generated. Bark (`bark_*`) is Poly Haven tree_bark_03, bark_willow_02, japanese_sycamore and pine_bark (CC0)
@@ -65,8 +72,13 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   paintings (object pages 436745, 436054, 438691, 436982, 437065, 459087, 439977, 437202, 435817, 437035, 435733). The painted
   vaults and the aisle altarpiece use Carracci's Coronation of the Virgin (1971.155), Maulbertsch's Glorification of the Royal Hungarian
   Saints (2007.28), Rubens's Coronation of the Virgin (1984.433.336) Mengs's Vision of Saint Anthony (51.160) and four of the Six Angels, Florentine, c. 1365 (1975.1.65, object 459006), all CC0. Architecture, vault
-  painting, altars, organ and pews are generated in code from the surveyed footprint and published descriptions. Rebuild the picture atlas
-  with `tools/basilica/art.py` and the light bake with `tools/basilica/bake.sh`.
+  painting, altars, organ and pews are generated in code from the surveyed footprint and published descriptions.
+  The gold and blue vaults of the near versions carry whole figures on clouds after Champaigne's Annunciation (2004.31), Giordano's Annunciation (1973.311.2) and Reni's Immaculate
+  Conception (59.32) from the same museum, Goya's Saint Ambrose (1969.23), Ribera's Saint Jerome (1961.219) and La Tour's Repentant Saint Peter (1951.454) from [The Cleveland
+  Museum of Art, Open Access](https://www.clevelandart.org/open-access), and Velázquez's Saint John the Baptist in the Wilderness (1957.563) from [The Art Institute of Chicago](https://www.artic.edu/open-access), all CC0;
+  recoloured and arranged by `tools/basilica/crossing.py`. Rebuild the picture atlas with `tools/basilica/art.py`, then the larger vault and apse paintings of the near versions (same works) with `tools/basilica/vault.py`, and the light bake with `tools/basilica/bake.sh`.
+  The high altar and its tower (`assets/basilica/altar.bin`) and the furnishings of the Lady Chapel (`lady.bin`) are modelled by `tools/basilica/altar.mjs` and `lady.mjs`, the carved capitals, corbels, vault bosses, pier feet, pew ends and lanterns of the nave (`nave.bin`) by `nave.mjs`, the coarsest level of all three by `far.mjs`; their saints and angels are reduced from this project's own
+  statues (`assets/statues/`, posed Microsoft Rocketbox bodies, MIT).
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0); the lawn and thatch layers are then replaced by the turf bake below. Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Asphalt from above (`assets/tex/ground/lot.webp`, and its 4K original for the `#film` level, fetched by `tools/film_assets.py` and not kept here): Poly Haven aerial_asphalt_01 (CC0)
 - Turf (`assets/turf`, the lawn and straw ground layers): blades, clover, dandelions, leaves and twigs painted and baked by `tools/turf`; the soil under them is Poly Haven mud_forest (CC0)
@@ -114,6 +126,8 @@ OpenStreetMap heights and assumed roofs.
   built by `grotto/stairs.js`): their lines, ends and rise are survey and lidar; number of runs, widths, landings, rails and the lantern are by eye from photographs.
   `Terrain.cutGrotto()` lowers the 2 m grid under them and the court, and `grotto.js` lays a finer hillside up to their edges. No tree may stand on either (`onSteps`, `paved`).
   Look at it alone with `tools/stage.html?m=grotto`.
+- **Halls of the east and south-west campus** (`src/halls.js`, `src/signature/east*.js`): brick, roof and trim colours, window types and each hall's known feature were judged by eye from
+  the pages of tour.nd.edu/locations and residentiallife.nd.edu; no picture is copied or shipped. Places and heights: lidar 2017, OpenStreetMap, shadows in NAIP 2022. Sides no page shows are assumed.
 - **Corby Hall** (`src/extras/corby.js`, `src/extras/corby/`): the hall was rebuilt in 2018 to 2020, after the lidar flight, so the lidar's heights there are the old
   hall's and are not used. The outline is OpenStreetMap's; heights and openings of the south and west sides are read by eye from photographs, scaled by the outline.
   The ground is regraded to match (`grade()` in `corby/plan.js`). Assumed: north, east and court sides, the chapel's glass pattern, porch furniture layout. The low wing
@@ -122,7 +136,10 @@ OpenStreetMap heights and assumed roofs.
   floor map; stone, joints and lettering are from photographs. Slit-window spacing away from the forecourt is assumed; so are the stains, the soffit panels and what is seen behind the big panes.
 - **Word of Life mural**: the picture and most joints come from the photographs; detail finer than about 2 cm is the upscaler's reconstruction.
   About 4,100 stones are traced (the real mural has roughly 6,700). Grain strength is measured from the photo per stone; the granite itself is generated.
-- **Tailgates** (`src/tailgate/`): the parties in the car parks by the stadium and on the Irish Green. Thirteen arrangements are written by hand in `layout.js` (canopies, tables of food, grills, coolers, chairs, bean-bag boards, flags in plain colours, rows of portable toilets); which bays they take is drawn by a fixed seed and is an assumption, as is every one of them. The gear is modelled in code (`shapes.js`), apart from the table, kettle, gas grill and bin credited above, and drawn in one batched call. `set.anchors` lists the places people take: standing, sitting and queueing, with heading and what they do there. No brands, no emblems
+- **Faces** (`src/people2/face/`): a system for building faces. One mesh, one UV layout and one set of 62 controls (`core.js`, with the muscle behind each); a face is a recipe: base heads, 36 shape parameters, skin, eyes, hair (`recipe.js`). `speech.js` turns timed phonemes into mouth shapes, `light.js` bakes light heads for people further off. Hair is our own: strips of strands grown by `tools/facerig/hairgrow.mjs`, packed by `node tools/facerig/hairpack.mjs` into `assets/facerig/strands` and laid on any head by `hair.js`. Crew cut and coils are thin layers over the scalp made in `hair.js`. `chains.js` works out which strips swing with which chain of joints (`F.sway`, moved by writing `F.swayOffsets`); `cover.js` hides neck skin under a collar; `hat.js` makes a plain cap and beanie.
+  Developer page: `tools/facerig/editor.html`; automatic test: `node tools/facerig/test.mjs 200`. Base heads, in the order pack.py and bank.py take them: Female_Adult_01 Male_Adult_08 Male_Adult_12 Business_Male_01 Female_Adult_04 Female_Adult_05 Female_Adult_07 Female_Adult_08 Female_Adult_09 Female_Adult_12 Female_Adult_13 Female_Adult_14 Female_Adult_17 Male_Adult_01 Male_Adult_02 Male_Adult_03 Male_Adult_04 Male_Adult_05 Male_Adult_06 Male_Adult_10 Male_Adult_13 Male_Adult_14 Male_Adult_17 Male_Adult_18 Male_Adult_20. After pack.py run light.mjs (light.bin counts vertices of face.bin). Dressed people under the real sky: `tools/facerig/people.html`.
+- Test pages for faces: `tools/facerig/HANDOFF.md`. `tools/facerig/bust/` (two busts with clothes and hair) comes from Microsoft Rocketbox (MIT), for `lab.html` only. Skin and hair pass through `src/people2/face/film.js`, which counters the steep daylight film.
+- **Tailgates** (`src/tailgate/`): the parties in the car parks by the stadium and on the Irish Green. Thirteen arrangements are written by hand in `layout.js` (canopies, tables of food, grills, coolers, chairs, bean-bag boards, flags in plain colours, rows of portable toilets); which bays they take is drawn by a fixed seed and is an assumption, as is every one of them. Canopies, tables and their cloths, seats, coolers, grills, food, boards and bags are modelled by `tools/gear/` (moulded, turned and bent shapes; cloth hung by a small solver; the shade in corners is baked into the colours) and packed in `assets/props/tailgate.bin`, 1.5 MB, near stage up to 6,000 triangles, middle up to 1,250; `tools/gear/build.sh` makes it again. Griddle, smoker, wagon, toilets and the rest are modelled in code (`shapes.js`), the bin is credited above, and everything is drawn in one batched call. `set.anchors` lists the places people take: standing, sitting and queueing, with heading and what they do there. No brands, no emblems
 - **Game-day dressing** (`src/extras/dressing.js`, places in `src/extras/dressing/places.js`): some three dozen small scenes in and around God Quad, each set by hand with its own coordinates: instrument cases by the steps, a blanket under the maple, half-raked lawn, pennants going up, a half-painted sheet. What lies on a bench follows the bench; nothing permanent is added. The scenes are assumptions about a football Saturday, not a record of one
 - **Air and animals** (`src/extras/atmosphere.js`): dust, gnats and gossamer that light up toward the sun, grill haze, kitchen steam, lake
   mist; starlings, geese, mallards, swans, sparrows and fox squirrels. All modelled in code; no downloaded assets. Lakes, walks and trees
@@ -136,10 +153,15 @@ OpenStreetMap heights and assumed roofs.
   close up, its width fills the measured length five times), what stands on the upper concourse, lanterns, beams and banners
   behind the gates, the pattern of the ironwork, the number of benches and where the ring in the square lies.
 - **Stadium interior** (`src/extras/stadium.js`, `data/stadium.json`): rake, rim, cross aisle, vomitory positions, wing planes, board and light
-  heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own: posed
-  figures nearby, lit impostors beyond, baked from the Microsoft Rocketbox avatars (MIT) by `tools/stadium_bake.*` and `stadium_pack.py`.
+  heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own
+  (`src/extras/stadium/crowd.js`): nearby the moving figures of the campus crowd (Microsoft Rocketbox avatars, MIT), beyond them lit cards
+  photographed from the same figures at load (`fansheet.js`), so the stands download nothing of their own.
+  Players, officials and coaches (`src/extras/stadium/team.js`, `assets/stadium/team.*`, made by `tools/team/build.sh`): bodies, hands and weights from MHR (Momentum Human Rig),
+  © Meta Platforms, Apache License 2.0 (https://github.com/facebookresearch/MHR, notice in `assets/pair/LICENSE-MHR.txt`), reshaped and posed by us; helmets, pads, cloth and shoes are our own. Nobody real, no marks.
   Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
   On foot: through the Rockne Gate or the middle opening of gates A, B, D and E, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
+  Beside the field, in the tunnel and in the loge boxes (`src/extras/stadium/fittings.js`, `assets/stadium/fittings.bin`, 0.7 MB, made by `tools/stadium/build.sh` with the tools of `tools/gear`): goal posts, pylons, benches, drinks tables, ball racks, cameras, handrails, vinyl covers and loge boxes, all our own shapes. The sizes of posts and pylons are those of the rules; how many of the others there are, where they stand and how they are made is assumed.
+  Street furniture at arm's length (`assets/street/street.bin`, 1.1 MB, made by `tools/street/build.sh`): lamp posts with see-through lantern panes (`src/extras/streetscape/panes.js`), litter and recycling bins, hydrants, crowd barriers, bike hoops and three bikes, all our own shapes without makers' marks. Racks, lamps, bins and benches keep clear of porches, stoops, fences and flower beds as they are built, not only of the surveyed outlines (`src/extras/streetscape/solid.js`); `tools/street/check.cjs` loads the campus and lists every piece that still cuts something or stands off its ground. Their details, wear and which bike stands where are assumptions; beyond some 20 m the simpler models of `src/extras/streetscape/models.js` take over.
 - **Clarke Memorial Fountain**: proportions read from two photographs; footprint from OpenStreetMap; ball, jets and which arch carries which name are assumed.
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, facings and bases. Sculpture-park pieces are plain stand-ins.
 
@@ -151,10 +173,25 @@ OpenStreetMap heights and assumed roofs.
 - **Photo mode** (`src/photo.js`): pauses the world; saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
 - **Sound** (`src/audio.js`, `src/synth.js`): all synthesised in the browser, no recordings. The bells, the drum cadence and the bird calls are
   original imitations, not the Basilica's real bells or any band's music. Nothing plays before the first click, tap or key.
+## Reporting problems
+
+For everybody who sees something wrong. Press **B** while walking, flying or in photo mode (on a phone: photo mode, then *Report a problem*). The picture
+stands still. Click the wrong spot, or drag a circle round it; choose the kind of problem, type a note, save. **My list** in the same bar shows all
+reports: go back to the exact view, edit, copy a link, delete.
+
+- On the public site reports stay in the visitor's own browser (IndexedDB) and nothing is uploaded. Clearing the browser's data deletes them, and Safari may do so after some weeks without a visit, so export now and then.
+- **Export all** saves one ZIP: `issues.html` (pictures and notes to look through; unpack the ZIP first), `issues.json` (camera, clicked point, normal, object, quality, frames per second, version) and the JPEGs.
+- To merge lists, friends send their ZIP and you press **Import**. Reports you already have are not doubled; the newer version of a report wins.
+- `?view=x,h,y,tx,th,ty,fov` in the address opens the campus at a camera view (plan metres, heights above ground; `&level=` inside the library, `&roll=` for a tilted camera).
+- Public list: where the game's address keeps one (`tools/front/reports.js`), saved reports go there at once and everybody sees everybody's: picture, note and, if given, name. The dialog says so next to
+  *Save report*. Only the browser that made a report can change or delete it. Reports that could not be sent wait in the browser; reports from before are sent only after a click on *Share*.
+- Code: `src/report.js` (loaded at the first use), `src/report/`, `src/viewlink.js`. `src/report/shared.js` is the public list. Tests: `CDN=<cache folder> node tools/report/test.cjs [outdir]`, and `REPORTS=<reports.js> node --experimental-sqlite tools/report/test_shared.cjs [outdir]` with the server's own code on a small local database.
+
 ## The crowd
 
 About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3,000 at high, low and on phones), besides those in the stands. Add
 `?crowd=50000` to the address for another number, and `?fps` for a readout of frame time, graphics time and what is drawn on your computer.
+`?bench` runs a speed test of about a minute and a half by itself and shows a table you can copy; nothing is sent anywhere.
 
 - `src/crowd/routes.js` joins the mapped footpaths into closed one-way circuits; whoever keeps right on them meets nobody head on. The shader
   works out where each walker is from a start and a speed, so distant people cost no processor time.
@@ -163,7 +200,7 @@ About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3
 - `src/crowd/masses.js` holds the people, 40 bytes each, and hands those nearby to `src/crowd.js`, where they step round you and each other.
 - `src/crowd/acts.js` says which clips stand for what people do, `party.js` who walks with whom, `flow.js` leads most of them from the car parks and
   halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
-- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. `src/cars_open.js`: pickups with the tailgate down. The SUV is our own: `tools/cars/` describes the body as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (57,000 triangles, nearest twelve cars at most), a 25 m and a far version; `src/cars_near.js` loads them, raises the tailgate and holds the lacquer, lamp, plate and cabin shaders. No image textures.
+- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. All seven car types (SUV, sedan, pickup, minivan, hatchback, small town car, an older square four-by-four) are our own, of no make: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
 - `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
 
 ## Doors, people and physics

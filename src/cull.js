@@ -6,7 +6,7 @@
 // It hooks renderer.render and renderer.shadowMap.render, so builders need no changes. Opt-outs, on object.userData:
 //  dynamic: moves now and then (never put to sleep) · allCascades: always a shadow caster
 import * as THREE from 'three';
-import { Instances, travel } from './instances.js';
+import { Instances, travel, LENS, RULES } from './instances.js';
 
 const _s = new THREE.Sphere(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4(), _pv = new THREE.Matrix4();
 
@@ -70,13 +70,14 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     if (!on || sc !== scene || cam !== camera || !csm || (sm.autoUpdate === false && !sm.needsUpdate)) return renderShadows.call(sm, lights, sc, cam);
     if (!fresh) return; fresh = false; // occlusion passes render the scene again: the maps are already done
     let due = false; for (const l of lights) due = due || l.shadow.autoUpdate || l.shadow.needsUpdate; if (!due) return;
+    for (const [o, m] of away) o.layers.mask = m; // out of sight, but their shadows are not
     casters.length = 0; walk(scene);
     for (const l of lights) {
       if (!l.shadow.autoUpdate && !l.shadow.needsUpdate) continue;
       const i = csm.lights.indexOf(l); one[0] = l; if (i < 0) { renderShadows.call(sm, one, sc, cam); continue; }
       pick(i, l); renderShadows.call(sm, one, root, cam);
     }
-    root.children.length = 0;
+    root.children.length = 0; for (const [o] of away) o.layers.mask = 0;
   };
 
   // ---- sub-pixel things
@@ -86,10 +87,15 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const sparse = (o, size) => !o.isInstancedMesh || o.count * size * size < 0.002 * 3.1 * _s.radius * _s.radius;
   // thin: something flat on the ground, that many metres high from the side. A mirror looks up at it from below the water and sees only that edge.
   const tiny = (o, s, k, lim, mirror) => { if (!o.isInstancedMesh) return k * (mirror && o.userData.thin ? Math.min(o.userData.thin, s.radius * 2) : s.radius * 2) < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
+  // userData.sight, on an object or a whole group: { mirror: false (never worth drawing in the water), hidden: (x, y, z) => something solid stands before it, seen from there }. Shadows are not affected.
+  const pixelsAt = (cam) => cam.projectionMatrix.elements[5] * ((cam === camera && LENS.tall) || (renderer.getRenderTarget()?.height ?? renderer.domElement.height)) / 2; // of a metre, a metre away
+  const away = []; let inWater = false;
+  const vanish = (o, main) => { if (!o.visible) return; if (o.layers.mask) { const e = [o, o.layers.mask]; hidden.push(e); if (main) away.push(e); o.layers.mask = 0; } for (const c of o.children) vanish(c, main); };
   function hideSmall(cam, limit) {
-    const n0 = hidden.length, k = cam.projectionMatrix.elements[5] * (renderer.getRenderTarget()?.height ?? renderer.domElement.height) / 2, ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
+    if (cam === camera) away.length = 0;
+    const n0 = hidden.length, k = pixelsAt(cam), ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
     const go = (o) => {
-      if (!o.visible) return;
+      if (!o.visible) return; const S = o.userData.sight; if (S && RULES.sight && ((inWater && S.mirror === false) || S.hidden?.(ex, ey, ez))) { vanish(o, cam === camera); return; }
       if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d, cam !== camera) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
       const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
     };
@@ -102,9 +108,10 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     const again = depth > 0 || (cam === camera && !fresh), auto = scene.matrixWorldAutoUpdate; if (again) scene.matrixWorldAutoUpdate = false; // nothing has moved since the first render of this frame
     else if (auto) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
     if (cam.parent === null) cam.updateMatrixWorld();
+    if (cam === camera) LENS.k = pixelsAt(cam);
     const n0 = hideSmall(cam, cam === camera ? pixels : mirrorPixels); depth++;
     const go = () => render.call(renderer, sc, cam), mine = inst?.on && cam === camera && !inst.shown.length;
-    try { if (mine) { sides(cam); inst.view(planes); } return inst && cam !== camera && inst.shown.length ? (sides(cam), inst.aside(go, planes)) : go(); } finally { if (mine) inst.restore(); depth--; show(n0); scene.matrixWorldAutoUpdate = auto; }
+    try { if (mine) { sides(cam); inst.view(planes); } return inst && cam !== camera && inst.shown.length ? (sides(cam), inst.aside(go, planes, _e.setFromMatrixPosition(cam.matrixWorld), pixelsAt(cam))) : go(); } finally { if (mine) inst.restore(); depth--; show(n0); scene.matrixWorldAutoUpdate = auto; }
   };
 
   // ---- mirrors: the water is drawn after everything else that is solid, inside an occlusion query. No pixels last time: keep the old picture.
@@ -114,9 +121,9 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     const M = { o, seen: true, q: null, wait: false, idle: 0 }, reflect = o.onBeforeRender, after = o.onAfterRender; mirrors.push(M); if (!o.material.transparent) o.renderOrder = Math.max(o.renderOrder, 1);
     o.onBeforeRender = function (r, s, c, ...rest) {
       if (!on) { reflect.call(o, r, s, c, ...rest); return; }
-      if (c !== camera) { if (depth < 2) reflect.call(o, r, s, c, ...rest); return; } // an environment capture may look into it, another mirror may not
+      if (c !== camera) { if (depth < 2) { const w = inWater; inWater = true; try { reflect.call(o, r, s, c, ...rest); } finally { inWater = w; } } return; } // an environment capture may look into it, another mirror may not
       if (M.wait && gl.getQueryParameter(M.q, gl.QUERY_RESULT_AVAILABLE)) { M.seen = gl.getQueryParameter(M.q, gl.QUERY_RESULT) > 0; M.wait = false; }
-      if (M.seen) { stats.mirrors++; reflect.call(o, r, s, c, ...rest); } else stats.mirrorsSkipped++;
+      if (M.seen) { stats.mirrors++; inWater = true; try { reflect.call(o, r, s, c, ...rest); } finally { inWater = false; } } else stats.mirrorsSkipped++;
       M.open = !M.wait && !M.busy; if (M.open) { M.q = M.q || gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, M.q); }
     };
     o.onAfterRender = function (...a) { if (M.open) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); M.open = false; M.wait = true; } after.apply(o, a); };
@@ -155,5 +162,5 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
   if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
-  return { stats, mirrors, list, inst, floor, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
+  return { stats, mirrors, list, inst, floor, rules: RULES, lens: LENS, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
 }

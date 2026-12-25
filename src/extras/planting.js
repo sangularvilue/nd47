@@ -14,6 +14,7 @@ import { mulberry, hash1 } from '../geo.js';
 import { MAKERS } from './planting/plants.js';
 import { planBeds, plantRun, facades } from './planting/plan.js';
 import { moundBeds, bedsOf, settled } from './planting/quadbeds.js';
+import { lyonsBeds } from '../signature/south.js';
 import { bedShift, FRONT_BEDS } from './walks/front.js';
 import { bakeFar, farMaterial } from './planting/far.js';
 
@@ -89,7 +90,7 @@ export function plantMaterial(tex, range) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.2 * vPl.x;      // sunlight handed on from leaf to leaf
-          reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) ), 4.0 ) );
+          reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ) );
         #endif`)
       .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.0 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
   });
@@ -114,8 +115,8 @@ function mulchMaterial(im, aniso) {
 }
 // a low mound of mulch per run, its front sloping into the lawn; darker where plants stand and in the cut
 function bedMeshes(beds, mat, scene, lite) {
-  const tiles = new Map(), ROWS = lite ? [[0, 0.08], [0.55, 0.115], [1, 0.05]] : [[0, 0.08], [0.22, 0.1], [0.5, 0.115], [0.74, 0.105], [0.9, 0.078], [1, 0.048]], out = [];
-  for (const r of beds) {
+  const tiles = new Map(), ROWS = lite ? [[0, 0.08], [0.55, 0.115], [1, 0.05]] : [[0, 0.08], [0.22, 0.1], [0.5, 0.115], [0.74, 0.105], [0.9, 0.078], [1, 0.048]], WIDE = [0, 0.05, 0.12, 0.2, 0.28, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92, 0.97, 1].map((k) => [k, k < 0.04 ? 0.08 : k > 0.99 ? 0.05 : k > 0.95 ? 0.13 : 0.2]), narrow = ROWS, out = [];
+  for (const r of beds) { const ROWS = r.wide ? WIDE : narrow;
     const k = Math.floor(r.a[0] / 90) + ',' + Math.floor(r.a[1] / 90); let t = tiles.get(k); if (!t) tiles.set(k, t = { o: [], p: [], c: [], i: [] });
     const n = Math.max(4, Math.ceil(r.len / (lite ? 1 : 0.4))), R = ROWS.length + 2, v0 = t.p.length / 3;
     for (let a = 0; a <= n; a++) { const s = r.len * (0.7 * (0.5 - 0.5 * Math.cos(Math.PI * a / n)) + 0.3 * a / n), D = r.D(s), end = Math.min(1, Math.min(s, r.len - s) / 0.3);
@@ -137,7 +138,7 @@ function bedMeshes(beds, mat, scene, lite) {
 // ---------------- Boston ivy ----------------
 // Notre Dame Magazine (18 Oct 2019, "De-vine intervention") puts ivy on Fitzpatrick Hall facing Eck Hall of Law and on the Snite, and on "numerous"
 // older buildings before the grounds crew began taking it down. So: patches, not blankets, on Fitzpatrick and three of the oldest South Quad halls.
-const IVY = { 'Fitzpatrick Hall of Engineering': 0.5, 'Alumni Hall': 0.34, 'Dillon Hall': 0.34, 'Lyons Hall': 0.3 };
+const IVY = { 'Fitzpatrick Hall of Engineering': 0.5, 'Alumni Hall': 0.34, 'Dillon Hall': 0.34 };
 const fbm = (x, y) => { const f = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, h = (p, q) => hash1((i + p) * 7919 + (j + q) * 104729), s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h(0, 0) * (1 - s) + h(1, 0) * s) * (1 - t) + (h(0, 1) * (1 - s) + h(1, 1) * s) * t; }; return f(x, y) * 0.6 + f(x * 2.1 + 9, y * 2.1) * 0.4; };
 // Grown, not painted: runners climb from a few roots, wander, fork and turn away from openings, and carry a mat of leaves that thins towards their tips.
 // put(type, s, y, scale, random, off, turn)
@@ -161,15 +162,22 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
 const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
-const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#dcb8a8', '#d8a8a8', '#e4c4a0', '#c49a98'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
+const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#a08c8c', '#94807e', '#ac968c'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
 // 1-3 and 8: mums, gold, white, bronze and maroon; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
 const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55)].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
 
+// where everything grows, worked out once: the street furniture (built before the planting) keeps out of it
+export function bedPlan(ctx) {
+  return (ctx.bedPlan ||= (async () => {
+    const { data, stage } = ctx, inQuad = !stage || new URLSearchParams(location.search).has('quad'), [quad, halls, sheets] = await Promise.all(['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : [])));
+    const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
+    return { quad, halls, sheets, plan: lyonsBeds(planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), data) };
+  })());
+}
 export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
-  const inQuad = !stage || new URLSearchParams(location.search).has('quad'), [atlas, mul, quad, halls, sheets] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), ...['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : []))]); U.sun.value.copy(ctx.sunDir);
-  const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
-  const plan = planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
+  const [atlas, mul, { quad, sheets, plan }] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), bedPlan(ctx)]), maps = ctx.world?.maps; U.sun.value.copy(ctx.sunDir);
+  const site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
   if (!stage) ctx.beds = { sheets, shift: bedShift, rings: [...plan.beds.map((b) => b.o), ...FRONT_BEDS], spots: quad.map(([, x, y, , k]) => [x, y, 0.5 * k]) }; // for the crowd, which keeps out of them (crowd/planted.js)
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
   if (!stage) { const old = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m)) return; const key = m.userData.key || ''; if ((o.isInstancedMesh && (/\|leafS/.test(key) || /shrub/.test(key))) || (o.isMesh && !o.isInstancedMesh && m.color && m.color.getHex() === 0x6b5140)) old.push(o); }); for (const o of old) { o.removeFromParent(); } data.beds = plan.beds.map((b) => b.o); }

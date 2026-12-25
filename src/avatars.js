@@ -9,6 +9,7 @@ import { makeWardrobe } from './extras/clothing/outfits.js';
 import { fitGear } from './extras/clothing/gear.js';
 import { addHeld, HELD } from './crowd/held.js';
 import { GAZE } from './crowd/gaze.js';
+import { HAT_GLSL, UNDER_GLSL } from './people2/hats/cloth.js';
 
 const DIR = new URL('../assets/people/', import.meta.url).href;
 export const HERO = 'Business_Male_01';
@@ -28,13 +29,13 @@ function animTexture(A) {
     out[o + 4] = 2 * (x * y + z * w); out[o + 5] = 1 - 2 * (x * x + z * z); out[o + 6] = 2 * (y * z - x * w); out[o + 7] = D[i + 5] * s;
     out[o + 8] = 2 * (x * z - y * w); out[o + 9] = 2 * (y * z + x * w); out[o + 10] = 1 - 2 * (x * x + y * y); out[o + 11] = D[i + 6] * s;
   }
-  const t = new THREE.DataTexture(out, B * 6, high, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
+  const t = new THREE.DataTexture(out, B * 6, high, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.userData.live = true; // read while playing (stadium/rise.js), so src/memory.js must not let go of it
   return { tex: t, at, clips: Object.fromEntries(A.clips.map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
 }
 
 export const VERT_HEAD = `
   attribute vec4 aJ, aW, aK, iA, iB; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres; everybody has their own place in that band and fades within one metre
-  uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR;
+  uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR; uniform float uHatFit;
   mat4 cwBone(float b, float r) { int n = int(r), h = textureSize(tAnim, 0).y; ivec2 p = ivec2(int(b) * 3 + (n < h ? 0 : 126), n < h ? n : n - h); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
   mat4 cwPose(float r) {
     #ifdef CW_FAR
@@ -54,11 +55,11 @@ export const VERT_HEAD = `
       cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
     #endif
     if (iC.x != 0.0 || iC.y != 0.0 || iC.z != 0.0) cwM = cwLook(cwM, iA.x + f0);
-    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
+    cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && !(aK.y == 2.0 && iB.x == 20.0) && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
   }
   vec3 cwPos(vec3 p) {
     if (cwOff) return vec3(0.0, -4.0, 0.0);
-    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && p.z > uSkC.z - 0.050) { vec3 d = (p - uSkC) / uSkR; float l = length(d), k = smoothstep(uSkC.z - 0.050, uSkC.z - 0.034, p.z) * smoothstep(-0.055, -0.035, p.y - uSkC.y + max(0.0, p.z - uSkC.z) * 9.0); if (l > 0.94) p = mix(p, uSkC + d / l * 0.94 * uSkR, k); } // hair goes under the hat, from the rim up (the rim is lower than the middle of the skull behind; the forehead keeps its shape)
+    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && uHatFit > 0.5) p += (aG.yzw - 0.5) * 0.3; // hair lies flat under a hat and swells out again below it (people2/hats/crowd.js)
     return (cwM * vec4(cwBulk(p, normal), 1.0)).xyz;
   }`;
 const FRAG_HEAD = `
@@ -66,7 +67,7 @@ const FRAG_HEAD = `
   varying vec4 vK; varying vec4 vCW; varying float vCut; varying vec2 vCuv; varying vec3 vCp;
   float cwCloth, cwSkinK, cwRough; vec3 cwN;
   float cwH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-  ${CLOTH_FRAG}${HELD}
+  uniform vec3 uHatEye; ${HAT_GLSL}${UNDER_GLSL}${CLOTH_FRAG}${HELD}
   vec3 cwPerturb(vec3 N, vec3 P, vec2 uv, vec3 m) { vec3 q0 = dFdx(P), q1 = dFdy(P); vec2 s0 = dFdx(uv), s1 = dFdy(uv); vec3 a = cross(q1, N), b = cross(N, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(B, B)); float k = d == 0.0 ? 0.0 : inversesqrt(d); return normalize(T * (m.x * k) + B * (m.y * k) + N * m.z); }`;
 
 // the look: dyed cloth with weave, skin with a warm terminator, hair cards, hats and hand props, all from one draw
@@ -74,7 +75,7 @@ export function peopleShader(sh, u) {
   Object.assign(sh.uniforms, u);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying float vCut; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
     .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;')
-    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), 0.0); vCut = clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0); vCuv = uv; vCp = position;');
+    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0); vCuv = uv; vCp = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
     .replace('#include <map_fragment>', `
       { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; if (n >= vCut) discard; }
@@ -89,7 +90,7 @@ export function peopleShader(sh, u) {
       } else if (vK.x < 2.5) {
         bool card = vK.x > 1.5; vec4 h = texture2D(tHead, vec2((clamp(vCuv.x, 0.003, 0.997) + (card ? 1.0 : 0.0)) * 0.5, vCuv.y)); if (card && h.a < 0.42) discard; cc = h.rgb;
         float warm = clamp((cc.r - cc.b) * 3.0, 0.0, 1.0); cwSkinK = card ? 0.0 : warm * smoothstep(0.03, 0.16, cc.r); cc *= mix(1.0, tone, cwSkinK); cwRough = mix(0.62, 0.46 + 0.12 * cwH(floor(vCuv * 700.0)), cwSkinK);
-      } else if (vK.y < 2.5) { cc = cwHat(vK.y); cwCloth = 1.0; }
+      } else if (vK.y < 2.5 || vK.y > 19.5) { cc = cwHat(vK.y); cwCloth = 1.0; }
       else if (vK.y > 9.5) cc = cwHeld(vK.y, vK.z);
       else if (vK.y > 4.5) { cc = cwGear(vK.y); cwCloth = 1.0; cwN = vec3(cwBend, 1.0); }
       else if (vK.y < 3.5) { cc = vec3(0.012); cwRough = 0.12; }
@@ -102,7 +103,7 @@ export function peopleShader(sh, u) {
       #ifndef CW_FAR
       { vec3 P = -vViewPosition; float d = length(P);
         cwN.xy += (cwW.rg * 2.0 - 1.0) * (cwDepth * cwCloth);
-        normal = cwPerturb(normal, P, vCuv, normalize(cwN)); }
+        normal = vK.x > 2.5 && (vK.y < 2.5 || vK.y > 19.5) ? hatBump(normal, P, vCuv) : cwPerturb(normal, P, vCuv, normalize(cwN)); }
       #endif`)
     .replace('#include <opaque_fragment>', `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight)) || !(dot(outgoingLight, vec3(1.0)) < 1e4)) outgoingLight = vec3(0.02); outgoingLight = clamp(outgoingLight, 0.0, 60.0); // one bad pixel would spread over the whole picture in the glow\n#include <opaque_fragment>`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -132,20 +133,25 @@ function singleCards(ix, P, N, K, c) {
     seen.set(key + turn, { at: out.length, up }); out.push(...v); }
   return new ix.constructor(out);
 }
+// better coarse heads (tools/people/heads.mjs): lips closed, eyes kept, nothing of the gums; they take the place of the head's triangles in the levels 1 to 3
+function newHeads(lods, K, H, name) {
+  const h = H?.heads[name]; if (!h) return lods; return lods.map((ix, l) => { if (!l || !h[l - 1]) return ix; let n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) n += 3; const [at, len] = h[l - 1], o = new ix.constructor(n + len); n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) { o[n++] = ix[i]; o[n++] = ix[i + 1]; o[n++] = ix[i + 2]; } o.set(H.data[0].subarray(at, at + len), n); return o; });
+}
 export async function loadKit(onProgress, { lite = false } = {}) {
-  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease */
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male|Wood_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease, a head with a cap of its own */
   if (lite) names = names.filter((n, i) => i % 2 === 0 || /Child/.test(n)).slice(0, 13); // phones: half the wardrobe
-  const jobs = names.length + 4 + 2, wardrobe = makeWardrobe(), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
+  const jobs = names.length + 4 + 2, wardrobe = makeWardrobe(47, { calm: true }), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
   const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
   const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = animTexture(await bin(`${DIR}anim_${k}.bin`)); tick(); }));
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
   const avatars = {}, uT = { value: 0 }, uCut = { value: new THREE.Vector4(0, 0, 1e9, 1) }, tFab = { value: await fabrics.catch((e) => { console.warn('fabrics', e); const t = new THREE.DataArrayTexture(new Uint8Array(11 * 4).fill(128), 1, 1, 11); t.needsUpdate = true; return t; }) }, tLook = { value: wardrobe.tex };
+  const heads = await bin(DIR + 'heads.bin').catch((e) => console.warn('coarse heads', e.message));
   await Promise.all(names.map(async (name) => {
     try {
       const child = /Child/.test(name), sex = /Female/.test(name) ? 'f' : 'm', s = lite ? '_s' : '';
       const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n.jpg`, false)]);
-      const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = lods1.map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
-      const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0 }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm) }), lods = D.lods;
+      const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = newHeads(lods1, K, heads, name).map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
+      const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0 }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm), ends: sex === 'm' && !child }), lods = D.lods;
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
       const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uCut, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
       const mk = (far) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; if (far) m.defines.CW_FAR = 1; patch(m, 'crowd' + (far ? 1 : 0), (sh) => peopleShader(sh, u)); return m; };

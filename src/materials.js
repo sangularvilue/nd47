@@ -65,7 +65,7 @@ function worldVaryings(sh) {
 
 // Facade: brick laid by the shader, scanned limestone, interior-mapped rooms behind reflecting glass, weather.
 // Mask texture (roughnessMap): R = glass, G = roughness, B = 1 brick, 0.5 limestone.
-export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, brick, lime = null, open = null, snap = null }) {
+export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, brick, lime = null, open = null, pier = 0, snap = null }) {
   return patch(mat, 'facade' + key, (sh) => {
     worldVaryings(sh);
     sh.uniforms.uCell = { value: new THREE.Vector3(bay, floor, depth) };
@@ -74,14 +74,15 @@ export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, bric
     wallUniforms(sh, { mix: brick.mix, block: [1.3, 0.3, 99] }); glassUniforms(sh);
     sh.uniforms.uRect = { value: open ? new THREE.Vector4(open[0], open[1], open[2], open[3]) : new THREE.Vector4(0.15, 0.2, 0.85, 0.85) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aOrg, aDir; attribute vec2 aSpan; varying vec4 vOrg, vDir; varying vec2 vSpan;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vOrg = aOrg; vDir = aDir; vSpan = aSpan;');
-    if (open) { sh.uniforms.uOpen = { value: new THREE.Vector4(...open) }; sh.uniforms.uArch = { value: open[4] }; sh.uniforms.uSnap = snap; }
+    if (open) { sh.uniforms.uOpen = { value: new THREE.Vector4(...open) }; sh.uniforms.uArch = { value: open[4] }; sh.uniforms.uPier = { value: pier ? pier + 0.003 : -1 }; sh.uniforms.uSnap = snap; }
     sh.uniforms.uHasLs = { value: lime ? 1 : 0 };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform float uHasLs; uniform vec4 uRect;
       varying vec4 vOrg, vDir; varying vec2 vSpan;
-      ${open ? 'uniform vec4 uOpen, uSnap; uniform float uArch;' : ''}
+      ${open ? 'uniform vec4 uOpen, uSnap; uniform float uArch, uPier;' : ''}
       uniform vec3 uCell; uniform float uStone; uniform sampler2D uTerr; uniform vec4 uTB;
 ` + BRICK_GLSL + GLASS_GLSL + ROOM_GLSL);
+    if (open) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', ''); // the building's colour goes on its brick below, once, and not on stone or glass
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       vec4 fMask = texture2D(roughnessMap, vRoughnessMapUv);
       vec2 fc = floor(vRoughnessMapUv), fr = vRoughnessMapUv - fc; vec3 wn = normalize(vWNrm); bool framed = ${open ? 'vDir.w > 0.0' : 'false'};
@@ -95,7 +96,7 @@ export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, bric
         if (!whole) fMask = vec4(0.0, 0.9, 1.0, 1.0);                       // no half windows: brick instead
         else {
           float mid = (fc.x + 0.5) * vOrg.w; vec3 cc = vec3(vOrg.x + vDir.x * mid, y0 + 0.5 * vDir.w, vOrg.z + vDir.y * mid);
-          if (distance(cc, uSnap.xyz) < uSnap.w && fr.x > uOpen.x + 0.003 && fr.x < uOpen.z - 0.003 && fr.y > uOpen.y + 0.003) { float t = (fr.x - uOpen.x) / (uOpen.z - uOpen.x); if (fr.y < uOpen.w - 0.003 + uArch * 4.0 * t * (1.0 - t)) discard; }
+          if (distance(cc, uSnap.xyz) < uSnap.w && fr.x > uOpen.x + 0.003 && fr.x < uOpen.z - 0.003 && abs(fr.x - 0.5) > uPier && fr.y > uOpen.y + 0.003) { float t = (fr.x - uOpen.x) / (uOpen.z - uOpen.x); if (fr.y < uOpen.w - 0.003 + uArch * 4.0 * t * (1.0 - t)) discard; }
         }
       }` : ''}
       float win = fMask.r, isBk = step(0.75, fMask.b), isLs = step(0.3, fMask.b) * (1.0 - isBk) * uHasLs, gy = vWPos.y - texture2D(uTerr, (vec2(vWPos.x, -vWPos.z) - uTB.xy) / uTB.zw).r;
@@ -204,7 +205,7 @@ export function limestone(mat, edges = false) {
 #endif
       { // drove marks and open grain catch raking light
         vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
-        vec3 gd = sign(det) * (dFdx(lsBump) * r1 + dFdy(lsBump) * r2); normal = normalize(abs(det) * normal + gd * 1.4); }`);
+        vec3 gd = sign(det) * (dFdx(lsBump) * r1 + dFdy(lsBump) * r2); normal = normalize((abs(det) + 1e-12) * normal + gd * 1.4); }`);
   });
 }
 

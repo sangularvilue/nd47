@@ -1,6 +1,6 @@
 // Post-processing: sunlit air (marched) → N8AO ambient occlusion → haze + shafts → bloom, lens, film curve → vignette/grain/SMAA → fringe.
 import * as THREE from 'three';
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, VignetteEffect, Effect, ChromaticAberrationEffect } from 'postprocessing';
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, SMAAPreset, VignetteEffect, Effect, ChromaticAberrationEffect, BlendFunction } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { AtmosphereEffect } from './atmosphere.js';
 import { SunVolumePass } from './volume.js';
@@ -31,7 +31,7 @@ class GrainEffect extends Effect {
   update(r, i, dt) { this.uniforms.get('t').value = (this.uniforms.get('t').value + dt * 13.0) % 100; }
 }
 // One pixel that is not a number, or infinite, would spread over the whole picture in the bloom: such pixels go dark, very bright ones are held below the half float limit
-class SoundEffect extends Effect { constructor() { super('SoundEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { vec3 c = inputColor.rgb; bool ok = c.r < 1e5 && c.g < 1e5 && c.b < 1e5 && c.r > -1e5 && c.g > -1e5 && c.b > -1e5; outputColor = vec4(ok ? clamp(c, 0.0, 2e4) : vec3(0.0), 1.0); }'); } }
+class SoundEffect extends Effect { constructor() { super('SoundEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { vec3 c = inputColor.rgb; uvec3 e = floatBitsToUint(c) & 0x7f800000u; bool ok = e.x != 0x7f800000u && e.y != 0x7f800000u && e.z != 0x7f800000u; /* by the bits: fast maths throws comparisons away */ outputColor = vec4(ok ? clamp(c, 0.0, 2e4) : vec3(0.0), 1.0); }', { blendFunction: BlendFunction.SRC }); } } // SRC: the usual blend is mix(input, output, 1), and NaN * 0 is still NaN, so one bad pixel would go on into the bloom and black out the picture
 class CopyEffect extends Effect { constructor() { super('CopyEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = inputColor; }'); } }
 
 export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
@@ -68,7 +68,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: 0.22, offset: 0.24 }), new GrainEffect(), new SMAAEffect({ preset: SMAAPreset.HIGH })));
   if (!lite) composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0005, 0.0003), radialModulation: true, modulationOffset: 0.4 })));
   return {
-    beams: 0.4, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
+    beams: 1.0, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
     setAO(on) { if (ao) ao.enabled = copy.enabled = on; }, // always together, see the buffer order above
     // indoors: no haze, no shafts, no sun in the lens
     setLook({ exposure, density, outdoors, room = outdoors ? 0 : 1 }) { // room: 0 in the open … 1 indoors, eased at the doors

@@ -1,5 +1,6 @@
 // God Quad: the hand-modelled quad (Main Building, Basilica, ten halls, walks, beds), baked to compressed
 // meshes in assets/godquad and streamed by distance. The bake frame is already campus plan coordinates.
+import { brickTint } from './halls.js';
 import * as THREE from 'three';
 import { HEMLOCKS, PLAZA, CAVE_END, onSteps, paved } from './grotto/plan.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -101,10 +102,11 @@ function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose n
   const c = STONE_OF[p.name.split('.')[0]].map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let j = 0; j < m.n; j++) if (f[j]) v.set(c, j * 20 + 16);
   return f;
 }
-const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.32, 0.295, 0.245], LaFortune6: [0.265, 0.22, 0.168] };   // linear albedo
+const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.46, 0.41, 0.32], LaFortune6: [0.44, 0.365, 0.25] };   // linear albedo
 // one colour for the brick of each hall, over the measured blend
-const HUE = { Basilica2: [1.04, 1.03, 1.00], MainBuilding1: [0.97, 0.93, 0.85], Washington4: [1.05, 1.00, 0.87], LaFortune6: [0.90, 0.88, 0.88], StEdwards10: [0.98, 0.90, 0.85], Sorin3: [1.09, 1.03, 0.84], Walsh7: [1.08, 1.03, 0.92], Crowley8: [1.05, 1.07, 1.03] };
-const hue = (p, m, v) => { const h = m.c === 'brick' && HUE[p.name.split('.')[0]]; if (h) { const b = h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
+const HUE = Object.fromEntries(Object.entries({ Basilica2: 16131678, MainBuilding1: 16131680, Washington4: 16137625, LaFortune6: 16135449, StEdwards10: 16214784, Sorin3: 16518932, Walsh7: 16460773, Crowley8: 16135456 }).map(([k, id]) => [k, brickTint(id, 'buff')])); // halls.js
+const hueOf = (p, c) => { const h = c === 'brick' && HUE[p.name.split('.')[0]]; return h && h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); };
+const hue = (p, m, v) => { const b = hueOf(p, m.c); if (b) { for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
 // Arrises of the two closest levels (edges/<hall>.bin and <hall>.near.bin, made by tools/godquad/edges.mjs): four bits a triangle
 async function loadEdges(p, name) {
   const r = await fetch(DIR + 'edges/' + name + '.bin').catch(() => null); if (!r?.ok) return p; const b = await r.arrayBuffer(), [k] = new Uint32Array(b, 0, 1), h = new Uint32Array(b, 4, k * 4); p.edges = new Map();
@@ -207,6 +209,7 @@ function dissolve(g, f) {
   });
 }
 
+export const LEAF = { value: 0.42 }; // how matt the gold of the Dome is: laid leaf spreads the sun, only burnished gold mirrors it
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
@@ -216,7 +219,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     if (e && !brick) { const [a, b] = await Promise.all([tex(c, true, e.flip), e.n ? tex(c + '_n', false, e.flip) : null]); o.map = a; if (b) { o.normalMap = b; o.normalScale = new THREE.Vector2(e.ns, e.ns); } if (e.at) o.alphaTest = e.at; if (e.side) o.side = THREE.DoubleSide; }
     if (c === 'plain' || c === 'sand') o.side = THREE.DoubleSide;
     const m = new THREE.MeshStandardMaterial(o);
-    if (/^gold/.test(c)) { m.envMapIntensity = 1.25; MAS.metals.push(m); m.normalScale.setScalar(0.45); }
+    if (/^gold/.test(c)) { m.envMapIntensity = 1.15; MAS.metals.push(m); m.normalScale.setScalar(0.45); }
     basePatch(m, c, brick ? [0, 0, 0] : c === 'lime' || c === 'ashlar' ? [0.09, 0.2, 0] : e?.w || (c === 'plain' ? [0.05, 0.08, 0] : [0, 0, 0]));
     // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls: the even tan one of the other quads.
     if (c === 'sand') sandSkin(m, lite ? 'l' : '');
@@ -224,7 +227,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     else if (brick) wallBrick(m, { mix: 'south', scale: [2.1333, 2.032], world: false, key: c });
     if (/^gold/.test(c)) patch(m, 'leafgold', (sh) => { // sheets of leaf: faint laps, a little more or less burnished from sheet to sheet
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec3 lf = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(0.94), lf, 0.38);\n#endif')
-        .replace('float roughnessFactor = max(0.03, vRM.x);', 'float lfA = qn(vGP * 1.3) * 0.6 + qn(vGP * 4.7) * 0.4; diffuseColor.rgb *= mix(vec3(0.93, 0.88, 0.76), vec3(1.0), smoothstep(0.25, 0.6, lfA)); float roughnessFactor = 0.20 + 0.16 * lfA;'); });
+        .replace('float roughnessFactor = max(0.03, vRM.x);', 'float lfA = qn(vGP * 1.3) * 0.6 + qn(vGP * 4.7) * 0.4; diffuseColor.rgb *= mix(vec3(0.93, 0.88, 0.76), vec3(1.0), smoothstep(0.25, 0.6, lfA)); float roughnessFactor = uLeaf + 0.16 * lfA;').replace('#include <common>', '#include <common>\n uniform float uLeaf;'); sh.uniforms.uLeaf = LEAF; });
     if (c === 'lime' || c === 'ashlar') stoneAge(m, c === 'ashlar' ? 1 : 0.8, c);
     if (/^slate/.test(c)) roofSkin(m, 'slate', c);
     if (c === 'plain') oldPaint(m); if (/^glass/.test(c)) hallGlass(m, c, 0); if (c === 'd39') hallGlass(m, c, 1); // d39 = the Basilica's leaded lights
@@ -255,7 +258,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
       await rest();
     }
     if (list.length && ADD[hall]) for (const q of ADD[hall](level(list[0]))) {
-      if (q) { const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
+      if (q) { const b = hueOf(p, q[0]), c = q[1].attributes.color; if (b) for (let i = 0; i < c.count; i++) c.setXYZ(i, b[0] / 255, b[1] / 255, b[2] / 255); /* the hall's own brick */ const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast && (level(list[0]) < 2 || !/^(plain|lime|glass|gold)/.test(q[0])); /* far away the walls and roofs make the whole shadow */ me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
       await rest();
     }
     root.add(g); return g;
