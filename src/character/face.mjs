@@ -1,3 +1,4 @@
+import { lidContact } from './lids.mjs';
 import * as T from 'three';
 import { smooth, contactWeight } from './performance.mjs';
 import { groom } from './groom.mjs';
@@ -28,13 +29,19 @@ function texture(ctx) {
   return t;
 }
 // All marks live on the original ICT chart so the morphs cannot slide beneath them.
-export function skinMap(r, image, size) {
+export function skinMap(r, image, size, pigment) {
   const ctx = canvas(size, (size * 2) / 3),
     rand = rng(558);
   ctx.scale(size / 1536, size / 1536);
   ctx.drawImage(image, 0, 0);
   const data = ctx.getImageData(0, 0, size, ctx.canvas.height),
     px = data.data;
+  let detail;
+  if (pigment) {
+    const tex = canvas(size, ctx.canvas.height);
+    tex.drawImage(pigment, 0, 0, ctx.canvas.height, ctx.canvas.height);
+    detail = tex.getImageData(0, 0, size, ctx.canvas.height).data;
+  }
   const tint = [1, 3, 5].map(
     (i, c) =>
       (parseInt(r.tone.slice(i, i + 2), 16) / [168, 134, 115][c]) *
@@ -51,14 +58,21 @@ export function skinMap(r, image, size) {
     const lower = y > 420 && x < 1024 && Math.abs(x - 512) > 100 * Math.max(0, 1 - Math.abs(580 - y) / 92);
     const scalp = (x >= 1024 && y < 512) || (x < 1024 && (y < 134 || (Math.abs(x - 512) > 406 && y < 342)));
     const shadow = scalp ? smooth(137, 72, px[i]) : 0;
-    const factor = brow ? 0.5 + r.brows * 0.0075 : lower ? 0.77 + r.beard * 0.004 : 1;
+    const factor = brow ? 0.38 + r.brows * 0.0067 : lower ? 0.77 + r.beard * 0.004 : 1;
     const luma = px[i] * 0.3 + px[i + 1] * 0.6 + px[i + 2] * 0.1;
     for (let c = 0; c < 3; c++) {
       const neutral = [168, 134, 115][c],
         base = px[i + c] * 0.89 + luma * 0.11;
       const linked = neutral + (base - neutral) * factor * (1 + r.age * 0.001);
+      const contrast =
+        detail && x < 1024
+          ? 1 + (detail[i + c] / 128 - 1) * (brow ? r.brows / 75 : lower ? 0.55 + r.beard / 45 : 1.12)
+          : 1;
       px[i + c] =
-        tint[c] * (linked * (1 - shadow) + neutral * shadow) * (1 + [0.021, -0.135, -0.056][c] * vermilion);
+        contrast *
+        tint[c] *
+        (linked * (1 - shadow) + neutral * shadow) *
+        (1 + [0.021, -0.135, -0.056][c] * vermilion);
     }
   }
   ctx.putImageData(data, 0, 0);
@@ -119,15 +133,37 @@ function iris(color) {
     c.lineTo(256 + 241 * Math.cos(a), 256 + 241 * Math.sin(a));
     c.stroke();
   }
-  c.beginPath();
-  c.arc(256, 256, 88, 0, 7);
-  c.fillStyle = '#100d0b';
-  c.fill();
-  c.beginPath();
-  c.arc(256, 256, 236, 0, 7);
-  c.lineWidth = 24;
-  c.strokeStyle = '#252221';
-  c.stroke();
+  // Dark limbus, irregular collarette and softer pupillary border.
+  const lens = c.createRadialGradient(256, 256, 0, 256, 256, 256);
+  for (const [at, rgba] of [
+    [0, '#0c0a09'],
+    [0.375, '#0c0a09'],
+    [0.4, '#100b09c9'],
+    [0.48, '#593a2077'],
+    [0.61, '#1c120811'],
+    [0.82, '#15120b30'],
+    [0.93, '#140c09bb'],
+    [1, '#251f18cd'],
+  ])
+    lens.addColorStop(at, rgba);
+  c.fillStyle = lens;
+  c.fillRect(0, 0, 512, 512);
+  for (let k = 0; k < 450; k++) {
+    const theta = rand() * Math.PI * 2,
+      rad = 118 + rand() * 96;
+    c.fillStyle = rand() < 0.7 ? 'rgba(8,9,4,.31)' : 'rgba(180,133,84,.29)';
+    c.beginPath();
+    c.ellipse(
+      256 + Math.cos(theta) * rad,
+      256 + Math.sin(theta) * rad,
+      1 + rand() * 6,
+      0.4 + rand() * 2,
+      theta,
+      0,
+      7,
+    );
+    c.fill();
+  }
   return texture(c);
 }
 function apply(base, a, k, weight) {
@@ -137,7 +173,7 @@ function apply(base, a, k, weight) {
   for (let j = 0; j < ids.length; j++)
     for (let i = 0; i < 3; i++) base[3 * ids[j] + i] += weight * 0.00001 * d[3 * j + i];
 }
-export function faceRig(r, tier, a, atlas, normals) {
+export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   const head = new T.Group(),
     neutral = a.pos.slice(),
     dynamic = neutral.slice();
@@ -168,7 +204,8 @@ export function faceRig(r, tier, a, atlas, normals) {
   const skin = new T.MeshStandardMaterial({
     color: atlas ? 'white' : r.tone,
     map: atlas,
-    roughness: 0.52,
+    roughness: roughnessMap ? 1 : 0.52,
+    roughnessMap,
     normalMap: normals,
     normalScale: new T.Vector2(0.36 + r.age * 0.004, 0.36 + r.age * 0.004),
   });
@@ -177,6 +214,14 @@ export function faceRig(r, tier, a, atlas, normals) {
     cavity: new T.MeshStandardMaterial({ color: '#3b1013', side: T.DoubleSide }),
     tongue: new T.MeshStandardMaterial({ color: '#8c3f48', side: T.DoubleSide }),
     teeth: new T.MeshStandardMaterial({ color: '#d5c6ae', roughness: 0.33 }),
+    meniscus: new T.MeshStandardMaterial({
+      color: '#ebaba3',
+      side: T.DoubleSide,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.065,
+      depthWrite: false,
+    }),
     lashes: new T.MeshStandardMaterial({
       color: '#291f1c',
       side: T.DoubleSide,
@@ -210,26 +255,26 @@ export function faceRig(r, tier, a, atlas, normals) {
       eyeball.position.set(x, y, z).addScaledVector(center, 1 / Math.max(count, 1));
       // The socket centroid sits above the visible palpebral opening.
       // Centre the pupil in the resting fissure, leaving space below the upper lid.
-      eyeball.position.y -= 0.00123;
-      eyeball.position.z += 0.00065;
+      eyeball.position.y -= 0.00194;
+      eyeball.position.z -= 0.00045;
       const ball = new T.Mesh(
-        new T.SphereGeometry(0.0131, 32, 20),
-        new T.MeshStandardMaterial({ color: '#a59c95', roughness: 0.22 }),
+        new T.SphereGeometry(0.01523, 40, 24),
+        new T.MeshStandardMaterial({ color: '#938883', roughness: 0.28 }),
       );
       ball.name = 'sclera';
       // A curved corneal cap instead of a flat decal floating over the lids.
-      const cap = new T.SphereGeometry(0.01324, 40, 10, 0, 2 * Math.PI, 0, 0.466);
+      const cap = new T.SphereGeometry(0.01534, 56, 12, 0, 2 * Math.PI, 0, 0.409);
       cap.rotateX(Math.PI / 2);
       const { position, uv } = cap.attributes;
       for (let j = 0; j < position.count; j++)
-        uv.setXY(j, 0.5 + position.getX(j) / 0.0119, 0.5 + position.getY(j) / 0.0119);
+        uv.setXY(j, 0.5 + position.getX(j) / 0.01225, 0.5 + position.getY(j) / 0.01225);
       const disc = new T.Mesh(cap, new T.MeshStandardMaterial({ map, roughness: 0.18 }));
       disc.name = 'iris';
       const glint = new T.Mesh(
-        new T.SphereGeometry(0.00072, 10, 8),
+        new T.SphereGeometry(0.00044, 10, 8),
         new T.MeshBasicMaterial({ color: 0xfff7e6 }),
       );
-      glint.position.set(-0.002, 0.0026, 0.01297);
+      glint.position.set(-0.002, 0.0022, 0.01507);
       glint.name = 'reflection';
       eyeball.add(ball, disc, glint);
       eyes.push(eyeball);
@@ -268,8 +313,8 @@ export function faceRig(r, tier, a, atlas, normals) {
       front = Math.cos(angle);
     // Preserve the underside of the chin at the front, blend earlier at the sides.
     const mix = smooth(0.102 + 0.027 * Math.max(0, front), 0.173, depth);
-    const spread = smooth(0.136, 0.217, depth);
-    const tendon = Math.exp(-(((Math.abs(side) - (0.95 - 0.65 * spread)) / 0.14) ** 2)) * Math.max(0, front);
+    const spread = smooth(0.126, 0.214, depth);
+    const tendon = Math.exp(-(((Math.abs(side) - (0.89 - 0.54 * spread)) / 0.14) ** 2)) * Math.max(0, front);
     neck.push({ k, depth, mix, side, front, spread, tendon });
   }
   const point = new T.Vector3(),
@@ -277,8 +322,8 @@ export function faceRig(r, tier, a, atlas, normals) {
   function seatNeck({ collar, eye, rotation }) {
     inverse.copy(rotation).invert();
     for (const { k, depth, mix, side, front, spread, tendon } of neck) {
-      const width = (0.048 * collar.bulk + 0.035 * spread) * collar.span;
-      const radius = 0.05 * collar.bulk + 0.022 * spread + 0.003 * tendon;
+      const width = (0.048 * collar.bulk + 0.036 * spread) * collar.span;
+      const radius = 0.049 * collar.bulk + 0.022 * spread + 0.0042 * tendon;
       point
         .set(side * width, 0.19 - depth, 0.014 * (1 - spread) + front * radius)
         .applyQuaternion(collar.orientation)
@@ -291,17 +336,19 @@ export function faceRig(r, tier, a, atlas, normals) {
       dynamic[k + 2] += (point.z - dynamic[k + 2]) * mix;
     }
   }
+  const seatLids = tier.face === 0 ? lidContact(a) : null;
   function animate(values, t, state) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
+    seatLids?.(dynamic, values);
     if (state?.collar) seatNeck(state);
     if (values.tongueLift)
       for (let i = 0; i < a.src.length; i++) {
         if (a.src[i] >= 14062 && a.src[i] < 17039 && Math.abs(neutral[i * 3]) < 0.014)
           dynamic[i * 3 + 1] += values.tongueLift * 0.006 * smooth(-0.018, 0.01, neutral[i * 3 + 2]);
       }
-    for (const e of eyes) e.rotation.set(-values.gazeY, values.gazeX - 0.017 * Math.sign(e.position.x), 0);
+    for (const e of eyes) e.rotation.set(-values.gazeY, values.gazeX - 0.034 * Math.sign(e.position.x), 0);
     geo.attributes.position.needsUpdate = true;
     geo.computeVertexNormals();
     const normal = geo.attributes.normal;

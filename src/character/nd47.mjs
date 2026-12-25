@@ -105,7 +105,7 @@ export function dispose(root) {
     release.add(o.geometry);
     for (const m of [o.material].flat()) {
       release.add(m);
-      for (const t of [m.map, m.normalMap]) if (t) release.add(t);
+      for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) release.add(t);
     }
   });
   for (const v of release) v.dispose();
@@ -115,13 +115,17 @@ export async function character(recipe, level = 'studio', performance = null) {
   let r = validate(recipe);
   const tier = tiers[level];
   if (!tier) throw Error('Unknown tier ' + level);
-  const [body, face, skin, normal, detail, clip] = await Promise.all([
+  const [body, face, skin, normal, detail, clip, pigment] = await Promise.all([
     pack('outfit' + tier.outfit),
     pack('face' + tier.face),
     tier.atlas && image('man_c'),
     tier.face < 2 && image('man_n'),
     tier.face < 2 && image('man_d'),
     performance || narration(),
+    tier.face < 2 &&
+      once('pigment', () =>
+        new T.ImageLoader().loadAsync(new URL('../../assets/character/pigment.png', import.meta.url).href),
+      ),
   ]);
   if (performance) checkPerformance(clip, (await pack('face0')).keys);
   const root = new T.Group();
@@ -134,18 +138,33 @@ export async function character(recipe, level = 'studio', performance = null) {
         ctx.canvas.height = normal.height;
         ctx.drawImage(normal, 0, 0);
         const data = ctx.getImageData(0, 0, normal.width, normal.height);
+        const rough = document.createElement('canvas').getContext('2d');
+        rough.canvas.width = normal.width;
+        rough.canvas.height = normal.height;
+        const scalar = rough.createImageData(normal.width, normal.height);
         // The third channel of people2's atlas is roughness. Reconstruct tangent Z.
         for (let i = 0; i < data.data.length; i += 4) {
           const p = data.data;
+          const v = Math.max(72, Math.min(176, p[i + 2]));
+          scalar.data[i] = scalar.data[i + 1] = scalar.data[i + 2] = v;
+          scalar.data[i + 3] = 255;
           p[i + 2] =
             128 + 127 * Math.sqrt(Math.max(0, 1 - (p[i] / 127.5 - 1) ** 2 - (p[i + 1] / 127.5 - 1) ** 2));
         }
         ctx.putImageData(data, 0, 0);
-        return ctx.canvas;
+        rough.putImageData(scalar, 0, 0);
+        return { normal: ctx.canvas, rough: rough.canvas };
       })
     : null;
-  const tangent = normalMap ? new T.CanvasTexture(normalMap) : null;
-  const actor = faceRig(r, tier, face, skin ? skinMap(r, skin, tier.atlas) : null, tangent);
+  const tangent = normalMap ? new T.CanvasTexture(normalMap.normal) : null;
+  const actor = faceRig(
+    r,
+    tier,
+    face,
+    skin ? skinMap(r, skin, tier.atlas, pigment) : null,
+    tangent,
+    normalMap ? new T.CanvasTexture(normalMap.rough) : null,
+  );
   root.add(outfit, actor.head);
   root.traverse((o) => {
     if (o.isMesh) {

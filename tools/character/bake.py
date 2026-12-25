@@ -182,6 +182,7 @@ for k, a, b in [
     ("tongue", 14062, 17039),
     ("teeth", 17039, 21451),
     ("lashes", 25351, 26719),
+    ("meniscus", 24591, 24999),
 ]:
     select = (F[:, 0] >= a) & (F[:, 0] < b)
     if k == "skin":
@@ -203,7 +204,7 @@ gap = {
 }
 gap["rest"] = float(v[5533, 1] - v[5517, 1])
 for level, budgets in enumerate(
-    [[99999] * 5, [7600, 300, 380, 800, 0], [1550, 90, 0, 0, 0], [150, 0, 0, 0, 0]]
+    [[99999] * 6, [7600, 300, 380, 800, 0, 1000], [1550, 90, 0, 0, 0, 0], [150, 0, 0, 0, 0, 0]]
 ):
     ids, index, groups = compact(v[vi], features, dict(zip(features, budgets)))
     src = vi[ids]

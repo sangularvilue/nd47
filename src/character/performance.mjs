@@ -32,6 +32,32 @@ export function checkPerformance(c, keys) {
     typeof c.tracks !== 'object'
   )
     throw Error('Invalid performance');
+  if (c.delivery !== undefined) {
+    const d = c.delivery;
+    if (
+      !d ||
+      !Array.isArray(d.energy) ||
+      !Array.isArray(d.beats) ||
+      !Array.isArray(d.blinks) ||
+      d.energy.length !== Math.ceil(c.duration * 25 - 1e-8) ||
+      !d.energy.every((v) => Number.isFinite(v) && v >= 0 && v <= 1) ||
+      !d.blinks.every(
+        (v, i) => Number.isFinite(v) && v >= 0 && v <= c.duration && (!i || v > d.blinks[i - 1]),
+      ) ||
+      d.beats.length < 2 ||
+      !d.beats.every(
+        (row, i) =>
+          Array.isArray(row) &&
+          row.length === 8 &&
+          row.every(Number.isFinite) &&
+          (i === 0 ? row[0] === 0 : row[0] > d.beats[i - 1][0]) &&
+          row.slice(1, 6).every((v) => Math.abs(v) <= 1) &&
+          row.slice(6).every((v) => v >= 0 && v <= 1),
+      ) ||
+      d.beats.at(-1)[0] !== c.duration
+    )
+      throw Error('Invalid delivery cues');
+  }
   let end = 0;
   for (const [a, b, k] of c.phones) {
     if (
@@ -115,45 +141,69 @@ export function sample(clip, seconds, talk = true) {
       if (/^(L|T|D|N|TH|DH)$/.test(k)) tongue = Math.max(tongue, w);
     }
   const div = Math.max(weight, 1),
-    beat = Math.sin(2.17 * t + 0.75),
-    stress = Math.sin(t * 4.7 - 0.36);
-  let blink = 0;
-  for (const at of [1.32, 2.63, 5.04, 8.96, 11.52, 14.27, 16.38]) {
-    blink = Math.max(blink, smooth(at - 0.091, at, t) * smooth(at + 0.15, at + 0.021, t));
+    delivery = talk && clip.delivery;
+  // Read the authored beats and the voice energy on the same absolute timeline.
+  let yaw = 0,
+    pitch = 0,
+    roll = 0,
+    aimX = 0.12,
+    aimY = 0.01,
+    lift = 0.05,
+    smile = 0.05,
+    energy = 0.58;
+  if (delivery) {
+    const { beats, energy: levels } = delivery;
+    const i = beats.findIndex((row) => row[0] > t);
+    const a = beats[i - 1],
+      b = beats[i],
+      f = smooth(a[0], b[0], t);
+    [yaw, pitch, roll, aimX, aimY, lift, smile] = a.slice(1).map((x, k) => x + f * (b[k + 1] - x));
+    const k = t * 25,
+      start = Math.floor(k);
+    energy = levels[start] + (k - start) * ((levels[start + 1] ?? levels[start]) - levels[start]);
   }
-  // Hold an eyeline just off camera, with a glance down between clauses.
-  // Counter-rotate against the head to keep the target stable.
-  const yaw = 0.042 * beat + 0.014 * Math.sin(4 * t);
-  const pitch = 0.019 * stress + 0.013 * beat;
-  const glance =
-    smooth(1.93, 2.04, t) * smooth(2.86, 2.75, t) + 0.45 * smooth(8.89, 8.98, t) * smooth(9.53, 9.46, t);
+  function blinkAt(s) {
+    let blink = 0;
+    for (const at of delivery ? delivery.blinks : []) {
+      const offset = s === 'L' ? 0 : 0.009;
+      blink = Math.max(
+        blink,
+        smooth(at - 0.086, at, t - offset) * smooth(at + 0.173, at + 0.026, t - offset),
+      );
+    }
+    return blink;
+  }
   const values = {
-    jawOpen: 0.72 * (jaw / div) * (1 - 0.87 * seal),
+    jawOpen: (0.5 + 0.39 * energy) * (jaw / div) * (1 - 0.87 * seal),
     mouthClose: 0.064 * seal,
     autoSeal: clip.tracks.mouthClose || clip.tracks.jawOpen ? 0 : seal,
     mouthPucker: (0.6 * round) / div,
     mouthFunnel: (0.46 * round) / div,
     mouthRollLower: lip * 0.42,
     tongueLift: tongue,
-    gazeX: 0.075 - yaw - 0.12 * glance + 0.012 * Math.tanh(15 * Math.sin(2.6 * t)),
-    gazeY: 0.009 + pitch - 0.135 * glance,
+    gazeX: aimX - yaw,
+    gazeY: aimY + pitch,
     neckYaw: yaw,
     neckPitch: pitch,
-    neckRoll: 0.019 * Math.sin(t * 1.5),
+    neckRoll: roll,
   };
   for (const [s, f] of [
     ['L', 1],
     ['R', 0.84],
   ]) {
+    const blink = blinkAt(s);
+    // On a downward glance the upper lid descends with the cornea.
+    // Keep actual blinks independent. Imported channels still win below.
+    const follow = 0.43 * smooth(-0.038, -0.19, values.gazeY) * (1 - blink);
     Object.assign(values, {
-      ['eyeBlink_' + s]: 0.055 + (s === 'L' ? 0.945 : 0.93) * blink,
-      ['eyeSquint_' + s]: (0.19 + 0.035 * stress) * f * (1 - blink),
+      ['eyeBlink_' + s]: 0.055 + (s === 'L' ? 0.945 : 0.93) * blink + follow,
+      ['eyeSquint_' + s]: (0.115 + smile * 0.6) * f * (1 - blink),
       ['mouthStretch_' + s]: (wide / div) * f,
       ['mouthPress_' + s]: 0.27 * seal,
-      ['cheekSquint_' + s]: 0.07 * (1 + beat) * f,
-      ['browInnerUp_' + s]: 0.056 * (1 + stress) * f,
-      ['browOuterUp_' + s]: 0.065 * (1 + beat) * f,
-      ['mouthSmile_' + s]: (0.13 + 0.05 * beat) * f * (1 - seal),
+      ['cheekSquint_' + s]: smile * 0.88 * f,
+      ['browInnerUp_' + s]: lift * 0.65 * f,
+      ['browOuterUp_' + s]: lift * f,
+      ['mouthSmile_' + s]: smile * f * (1 - seal),
       ['mouthUpperUp_' + s]: (0.15 * jaw) / div,
       ['mouthLowerDown_' + s]: (0.24 * jaw) / div,
     });

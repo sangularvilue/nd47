@@ -67,7 +67,8 @@ run(
             if (!o.isMesh) return;
             for (const attr of [o.geometry.index, ...Object.values(o.geometry.attributes)])
               if (attr) buffers.add(attr.array);
-            for (const m of [o.material].flat()) for (const t of [m.map, m.normalMap]) if (t) textures.add(t);
+            for (const m of [o.material].flat())
+              for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) textures.add(t);
           });
           result.vertexIndexBytes = [...buffers].reduce((s, b) => s + b.byteLength, 0);
           result.textureBytesApprox = Math.round(

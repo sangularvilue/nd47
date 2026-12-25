@@ -30,3 +30,19 @@ See the [reach example](../../assets/character/reach.json) and [narration](../..
 ## Render cache
 
 Export writes scene.json with per-mesh topology, color factors, UV charts, material bindings, local guide centre lines, recipe, clip and column-major world matrices. Surface PNGs are stored alongside it. face.bin and outfit.bin are float32 XYZ positions ordered by frame then by vertex. The optional cloth.bin replaces the latter on request. Regenerate a cache in a fresh output directory when changing the input. The Blender adapter reads the cache, adds skin scattering, area lights, AgX and tapered strand curves. WebGL adds motion to hair tips. The Cycles groom currently follows the skull rigidly. The rendered clips use experimental settings for review.
+
+### Optional delivery cues
+
+A performance can include a `delivery` object. Use this for authored narration layered under explicit tracks. Existing performances with only phones or tracks remain valid. Supply all three arrays together.
+
+- `energy` contains one normalized speech level from 0 to 1 per 40 ms, starting at time zero. Use ceil(duration × 25) samples. Interpolate linearly and hold the last level.
+- `beats` contains increasing rows of [second, neckYaw, neckPitch, neckRoll, aimYaw, aimPitch, browLift, smile]. Start at zero and end at duration. Angles are signed radians in [−1, 1]. The two expression values are in [0, 1]. Smoothstep connects beats. The actor converts the aiming direction in the neutral actor frame to approximate head-local gaze by subtracting yaw and adding pitch. Downward glances lower the upper lids.
+- `blinks` contains increasing times of peak closure. The opposite lid follows nine milliseconds later. The film mesh uses both original ICT lid rims for a final contact correction. Lower levels sample the same curves without the full topology correction.
+
+The supplied clip derives speech intensity and phone timing from audio. An authored cue sheet in align.py supplies the head turns, blinks and expressions. A new recording requires its own cues. Explicit keys override procedural values. Neither sparse controls nor audio provide a recording of the speaker’s facial movements.
+
+### Film materials and facial hair
+
+The first two face streams add a meniscus group after the lash slot. Material indices are local to each mesh. Use the actual group ranges, including empty groups. Regenerate old caches to include sourceIds, the original ICT position index for each face corner. The film renderer uses this correspondence for lighting seams and lid motion. The film and studio actors read a roughness channel from man_n and composite the neutral-centered pigment detail into their skin atlas. Film material entries can also name a roughnessMap and relief. Read those two textures as scalar data. The relief occupies the square tile at U × 1.5, V in the skin chart. Preserve color factors, UVs and the identity recipe independently of the material implementation.
+
+The Cycles adapter replaces the web lash strips with tapered curves. It binds facial hairs to the face chart with recorded triangle weights and evaluates them on each posed frame. Brows and stubble scale with the recipe. Hair is still approximate. This chart binding depends on the original ICT UVs. A converter to another topology needs new correspondences. Location lighting, camera offsets, lens and postprocessing belong to the scene. Do not include them in a character recipe.

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import sys
+import os
 import json
 import time
 
@@ -9,12 +10,15 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fibers import bind_face_hair
+
 args = sys.argv[sys.argv.index("--") + 1 :]
 src, out = map(Path, args[:2])
 size, samples, begin, stop, stride = map(int, args[2:7])
 options = set(args[7:])
-if options - {"body", "cloth"}:
-    raise ValueError("Optional flags are body and cloth")
+if options - {"body", "cloth", "location", "passes"}:
+    raise ValueError("Optional flags are body, cloth, location and passes")
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -30,11 +34,38 @@ scene.render.resolution_x = size
 scene.render.resolution_y = size
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"
+suffix = "png"
+if "passes" in options:
+    suffix = "exr"
+    scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
+    scene.render.image_settings.color_depth = "16"
+    scene.render.image_settings.exr_codec = "ZIP"
+    scene.view_layers[0].cycles.denoising_store_passes = True
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 world = scene.world = bpy.data.worlds.new("Studio")
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (0.18, 0.21, 0.25, 1)
+
+
+location = "location" in options
+if location:
+    # World HDR is Y-up in this cache. A single world rotation sets the
+    # direction of the studio windows for all frames and identities.
+    lighting = Path(os.environ.get("CHARACTER_HDR", src / "room.hdr"))
+    if not lighting.exists():
+        raise FileNotFoundError("Set CHARACTER_HDR to an equirectangular HDR file")
+    nodes = world.node_tree.nodes
+    link = world.node_tree.links.new
+    environment = nodes.new("ShaderNodeTexEnvironment")
+    environment.image = bpy.data.images.load(str(lighting))
+    coords = nodes.new("ShaderNodeTexCoord")
+    rotate = nodes.new("ShaderNodeMapping")
+    rotate.inputs["Rotation"].default_value = (1.5707963, 0, 1.64)
+    link(coords.outputs["Generated"], rotate.inputs["Vector"])
+    link(rotate.outputs["Vector"], environment.inputs["Vector"])
+    link(environment.outputs["Color"], nodes["Background"].inputs[0])
+    nodes["Background"].inputs[1].default_value = 1.12
 
 
 def obj(name, data):
@@ -51,21 +82,26 @@ def material(name, m, index, use_pigment=False):
     bs.inputs["Base Color"].default_value = [*m["color"], 1]
     bs.inputs["Roughness"].default_value = m["roughness"]
     if name == "head" and index == 0:
-        bs.inputs["Subsurface Weight"].default_value = 0.34
-        bs.inputs["Subsurface Scale"].default_value = 0.0025
+        bs.inputs["Subsurface Weight"].default_value = 0.45
+        bs.inputs["Subsurface Scale"].default_value = 0.00185
         bs.inputs["Subsurface Radius"].default_value = (1, 0.38, 0.21)
         bs.inputs["IOR"].default_value = 1.4
     if name == "head" and index in (1, 2, 3):
         # Low diffuse fill approximates the short light paths missed inside the mouth.
         bs.inputs["Emission Color"].default_value = [*m["color"], 1]
         bs.inputs["Emission Strength"].default_value = (0.095, 0.12, 0.085)[index - 1]
+    if name == "head" and index == 5:
+        bs.inputs["Base Color"].default_value = (0.47, 0.14, 0.10, 1)
+        bs.inputs["IOR"].default_value = 1.336
+        bs.inputs["Roughness"].default_value = 0.075
+        bs.inputs["Alpha"].default_value = 0.28
+        bs.inputs["Coat Weight"].default_value = 1.0
     if name == "iris":
         bs.inputs["Roughness"].default_value = 0.16
     if name in ("iris", "sclera"):
-        bs.inputs["Coat Weight"].default_value = 0.8
-        bs.inputs["Coat Roughness"].default_value = 0.08
-    if name == "head" and index == 4:
-        bs.inputs["Alpha"].default_value = 0.035
+        bs.inputs["Coat Weight"].default_value = 0.4
+        bs.inputs["Specular IOR Level"].default_value = 0.26
+        bs.inputs["Coat Roughness"].default_value = 0.045
     if name == "hair":
         bs.inputs["Anisotropic"].default_value = 0.53
         bs.inputs["Specular IOR Level"].default_value = 0.19
@@ -98,6 +134,41 @@ def material(name, m, index, use_pigment=False):
                 link(roots.outputs[0], occlusion.inputs[0])
                 link(occlusion.outputs[0], bs.inputs["Specular IOR Level"])
             link(mix.outputs[0], bs.inputs["Base Color"])
+    if m.get("roughnessMap"):
+        gloss = nodes.new("ShaderNodeTexImage")
+        gloss.image = bpy.data.images.load(str(src / m["roughnessMap"]))
+        gloss.image.colorspace_settings.name = "Non-Color"
+        link(gloss.outputs["Color"], bs.inputs["Roughness"])
+    if m.get("relief"):
+        vector = nodes.new("ShaderNodeTexCoord")
+        scale = nodes.new("ShaderNodeVectorMath")
+        scale.operation = "MULTIPLY"
+        scale.inputs[1].default_value = (1.5, 1.0, 1.0)
+        link(vector.outputs["UV"], scale.inputs[0])
+        relief = nodes.new("ShaderNodeTexImage")
+        relief.extension = "EXTEND"
+        relief.image = bpy.data.images.load(str(src / m["relief"]))
+        relief.image.colorspace_settings.name = "Non-Color"
+        link(scale.outputs[0], relief.inputs[0])
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = 0.00036
+        bump.inputs["Strength"].default_value = 0.73
+        link(relief.outputs[0], bump.inputs["Height"])
+        if m.get("normal"):
+            link(normal.outputs[0], bump.inputs["Normal"])
+        link(bump.outputs[0], bs.inputs["Normal"])
+    if name == "outfit" and index in (1, 2, 3, 5):
+        bs.inputs["Sheen Weight"].default_value = 0.26
+        weave = nodes.new("ShaderNodeTexNoise")
+        weave.inputs["Scale"].default_value = 1350
+        weave.inputs["Detail"].default_value = 2
+        coords = nodes.new("ShaderNodeTexCoord")
+        link(coords.outputs["Object"], weave.inputs["Vector"])
+        fabric = nodes.new("ShaderNodeBump")
+        fabric.inputs["Distance"].default_value = 0.00036
+        fabric.inputs["Strength"].default_value = 0.38
+        link(weave.outputs["Fac"], fabric.inputs["Height"])
+        link(fabric.outputs["Normal"], bs.inputs["Normal"])
     return mat
 
 
@@ -122,6 +193,11 @@ for k, part in enumerate(take["meshes"]):
         else:
             source_ids = np.arange(len(v))
         _, unique, mapping = np.unique(source_ids, return_index=True, return_inverse=True)
+        # The web lash cards would overlap the individual hairs in a blink.
+        if len(part["groups"]) > 4:
+            cards = part["groups"][4]
+            f = np.delete(f, slice(cards["start"] // 3, (cards["start"] + cards["count"]) // 3), axis=0)
+            cards["count"] = 0
         head_count = len(v)
         uv_faces = f.copy()
         f = mapping[f]
@@ -202,8 +278,17 @@ for i, guide in enumerate(take["guides"]):
         s = curves.splines.new("POLY")
         s.points.add(len(p) - 1)
         s.points.foreach_set("co", np.c_[p, np.ones(len(p))].astype("f").ravel())
-        s.points.foreach_set("radius", np.linspace(1, 0.08, len(p), dtype="f"))
+        s.points.foreach_set(
+            "radius", np.linspace(0.47 if n[2] > 0.45 and n[1] < 0.64 else 0.86, 0.06, len(p), dtype="f")
+        )
         s.material_index = 4 if ((i * 29) % 100) < take["recipe"]["gray"] else (i % 11) % 4
+
+update_fibers = bind_face_hair(
+    objects[head_id], take["meshes"][head_id], take["recipe"], curves.materials
+)
+if outfit is not None:
+    refine = objects[outfit_id].modifiers.new("Soften folded edges", "SUBSURF")
+    refine.render_levels = 1
 
 target = mat4(take["frames"][0][head_id]).translation
 target.y -= 0.022
@@ -221,6 +306,13 @@ def point(o, offset):
 cam = scene.camera = obj("Portrait", bpy.data.cameras.new("Portrait"))
 cam.data.lens = 82
 point(cam, (1.12, 0.16, 5.23) if "body" in options else (0.145, 0.012, 0.922))
+if location:
+    point(cam, (0.335, 0.045, 0.841))
+    cam.data.dof.use_dof = True
+    cam.data.dof.focus_distance = (cam.location - target).length - 0.014
+    cam.data.dof.aperture_fstop = 6.3
+    cam.data.dof.aperture_blades = 9
+    cam.data.lens = 95
 for offset, energy, width, rgb in [
     ((-0.62, 0.52, 0.74), 15, 0.77, (1, 0.91, 0.83)),
     ((0.62, 0.23, 0.31), 4, 0.65, (0.76, 0.86, 1)),
@@ -229,13 +321,20 @@ for offset, energy, width, rgb in [
 ]:
     l = obj("Softbox", bpy.data.lights.new("Softbox", "AREA"))
     multiplier = 3 if "body" in options else 1
-    l.data.energy = energy * multiplier**2
+    l.data.energy = energy * multiplier**2 * (0.075 if location else 1)
     l.data.shape = "DISK"
     l.data.size = width * multiplier
     l.data.color = rgb
     point(l, Vector(offset) * multiplier)
 
-for i in range(begin, min(stop, len(take["frames"])), stride):
+# Keep the original time index on sparse retakes.
+indices = range(begin, min(stop, len(take["frames"])), stride)
+if os.environ.get("CHARACTER_FRAMES"):
+    requested = {int(t) for t in os.environ["CHARACTER_FRAMES"].split(",")}
+    if not requested.issubset(indices):
+        raise ValueError("Retake frames must be in the supplied sample range")
+    indices = sorted(requested)
+for i in indices:
     start = time.monotonic()
     for o, matrix in zip(objects, take["frames"][i]):
         o.matrix_world = mat4(matrix)
@@ -246,6 +345,7 @@ for i in range(begin, min(stop, len(take["frames"])), stride):
     mesh = objects[head_id].data
     mesh.vertices.foreach_set("co", face[i, unique].ravel())
     mesh.update()
-    scene.render.filepath = str(out / f"{i:04d}.png")
+    update_fibers(face[i])
+    scene.render.filepath = str(out / f"{i:04d}.{suffix}")
     bpy.ops.render.render(write_still=True)
     print("FRAME", i, time.monotonic() - start, flush=True)

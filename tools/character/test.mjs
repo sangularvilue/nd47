@@ -227,3 +227,77 @@ test('the lower neck stays anchored to the torso as the skull turns', async (t) 
     actor.dispose();
   }
 });
+
+test('delivery cues follow the voice clock and yield to imported channels', () => {
+  const keys = pack('face0').keys;
+  const { delivery } = clip;
+  checkPerformance(clip, keys);
+  const frame = sample(clip, 2.63);
+  assert.ok(frame.eyeBlink_L > 0.25 && frame.eyeBlink_L < 0.6);
+  assert.ok(Math.abs(frame.neckYaw + 0.065) < 1e-6);
+  assert.ok(Math.abs(frame.gazeX + frame.neckYaw + 0.088) < 1e-6);
+  assert.ok(Math.abs(sample(clip, clip.duration + 2.63).gazeY - frame.gazeY) < 1e-6);
+  assert.equal(sample(clip, 2.63, false).neckYaw, 0);
+  for (const at of delivery.blinks) {
+    assert.ok(sample(clip, at).eyeBlink_L > 0.99);
+    assert.ok(sample(clip, at + 0.012).eyeBlink_R > 0.98);
+    assert.ok(sample(clip, at + 0.19).eyeBlink_R < 0.1);
+  }
+  const keyed = { ...clip, tracks: { eyeBlink_L: [[0, 0.17]], neckYaw: [[0, 0.21]] } };
+  assert.equal(sample(keyed, delivery.blinks[0]).eyeBlink_L, 0.17);
+  assert.equal(sample(keyed, 2.63).neckYaw, 0.21);
+  for (const edit of [
+    { energy: delivery.energy.slice(1) },
+    { energy: delivery.energy.with(0, 1.2) },
+    { beats: delivery.beats.slice(1) },
+    { beats: delivery.beats.slice(0, -1) },
+    { blinks: [1, 0.2] },
+    { blinks: [clip.duration + 1] },
+  ])
+    assert.throws(() => checkPerformance({ ...clip, delivery: { ...delivery, ...edit } }, keys), /delivery/);
+});
+
+test('the film and studio tear lines move with a blink', () => {
+  for (const level of [0, 1]) {
+    const asset = pack('face' + level);
+    const count = asset.groups.meniscus;
+    assert.ok(count > 0);
+    const ids = new Set(asset.ix.slice(-count));
+    const moved = new Set();
+    for (const side of ['L', 'R']) {
+      const key = 'eyeBlink_' + side;
+      const vertices = asset[key + '$'];
+      const displacement = asset[key];
+      vertices.forEach((v, i) => {
+        if (ids.has(v) && Math.abs(displacement[3 * i + 1]) > 20) moved.add(v);
+      });
+    }
+    assert.ok(moved.size > 10, 'moving meniscus points ' + moved.size);
+  }
+});
+
+test('full-resolution lid correction follows the selected side and leaves open eyes untouched', async () => {
+  const { lidContact } = await import('../../src/character/lids.mjs');
+  const face = pack('face0');
+  const fit = lidContact(face);
+  for (const key of ['eyeBlink_L', 'eyeBlink_R']) {
+    const xyz = face.pos.slice();
+    fit(xyz, { [key]: 0.2 });
+    assert.deepEqual(xyz, face.pos);
+    face[key + '$'].forEach((idx, i) => {
+      for (let k = 0; k < 3; k++) xyz[idx * 3 + k] += face[key][3 * i + k] * 0.00001;
+    });
+    const original = xyz.slice();
+    fit(xyz, { [key]: 1 });
+    const sign = key === 'eyeBlink_L' ? 1 : -1;
+    let largest = 0;
+    for (let j = 0; j < xyz.length; j += 3) {
+      assert.equal(xyz[j], original[j]);
+      const dy = original[j + 1] - xyz[j + 1];
+      if (xyz[j] * sign < 0) assert.equal(dy, 0);
+      assert.ok(dy >= 0 && dy < 0.00211);
+      largest = Math.max(largest, dy);
+    }
+    assert.ok(largest > 0.0002);
+  }
+});

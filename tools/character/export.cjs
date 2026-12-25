@@ -13,6 +13,7 @@ if (!Number.isFinite(fps) || fps < 1 || fps > 240) throw Error('Expected 1 to 24
 const mode = process.argv[6] || 'Talk';
 if (!['Talk', 'Walk', 'Reach', 'Turn', 'Sit', 'Stand'].includes(mode)) throw Error('Unknown performance');
 fs.mkdirSync(out, { recursive: true });
+fs.copyFileSync(path.join(__dirname, '../../assets/character/relief.png'), file('relief.png'));
 run(async (p) => {
   await p.exposeFunction('save', (key, data) => {
     if (!/^(surface\d+\.png|face\.bin|outfit\.bin|scene\.json)$/.test(key)) throw Error('Unknown output');
@@ -57,6 +58,8 @@ run(async (p) => {
             map: await map(m.map),
             normal: await map(m.normalMap),
             roughness: m.roughness,
+            roughnessMap: await map(m.roughnessMap),
+            relief: m.roughnessMap ? 'relief.png' : null,
           });
         }
         data.meshes.push({

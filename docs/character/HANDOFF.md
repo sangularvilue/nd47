@@ -174,3 +174,46 @@ ffmpeg -loglevel error -i "$w/groom-final/0091.png" -i "$w/groom-final-clean/009
 The new silhouette check runs with `python tools/character/silhouette.py "$w/profile"` after the tiers capture. On Reed at 0.375 s the mask intersection over union with the film preview was 0.9973 interactive, 0.9790 gameplay and 0.9462 mobile. The [report](evidence/silhouette.json) also shows a 21.13 / 255 mean absolute channel difference on the overlapping mobile pixels. It excludes the two rows at the ground horizon. This one-pose test cannot establish identity recognition, hair fidelity in motion or equality of the card view.
 
 The latest 896 px frame took 97.3 seconds on two CPU threads and Blender reported a 445 MiB peak. The hard stripe across the crown breaks up into highlights on the strands. The previous sharp V-shaped discontinuity under the chin is gone. Individual root spacing, iris and eyelid contact, rigid jacket collar and the stubble texture still identify it as a render. The eight Node tests, packaged editor interaction test, full image decode and synchronized comparison playback test are the smoke suite for handoff.
+
+## 10 · Speech and eye contact
+
+**The live-action quality gate remains open.** Start with the updated film review below. The 896 px shot and comparison above are historical tests. Claude can adopt the schema-compatible delivery cues, new face binaries and face materials together without touching the campus. Replace both face0 and face1 and ship pigment.png for the browser. The offline path additionally uses relief.png. Existing character JSON requires no migration. Existing performances without delivery cues have a steady default eyeline, with explicit channels still taking priority. Re-export old film caches before using the new Cycles script.
+
+The earlier layer oscillated the head and brows independently of the speech. The new reading has 33 authored beats, six blinks with separate lids and a 25 Hz energy envelope derived from the licensed voice. The delivery data are portable. The close-up still lacks a synchronized physical performance. The imported ICT tear line moves with the eyelids. Globe placement and pupil convergence were adjusted on the reference actor. The film mesh seats the upper lid against an interpolated lower rim at the same horizontal coordinate. A downcast look also lowers the upper lids.
+
+The high-resolution brow region of the detail transfer produced a second eyebrow below the first. Excluding that region removed it. Brows, stubble and upper and lower lashes now use face-bound tapered curves in Cycles. Overlapping transparent lash strips caused a solid black bar at peak blink. The film adapter discards those triangles. Cycles now uses the packed roughness field, separate skin relief, a small fabric bump, garment subdivision and optional HDR lighting. Root motion is still rigid for scalp strands. Secondary facial hair follows the posed face. The signed gap between different landmarks on a curved lid can be negative even if the surfaces meet cleanly in projection.
+
+### Rebuild from licensed sources
+
+The default proof uses the checked-in derivatives. To regenerate them, see the [license notes](../../assets/character/NOTICE.md). The original scan geometry is excluded. The source maps are checksum-checked by detail.py. Keep the full-size maps and lighting outside the repository.
+
+```sh
+w=/workspace/hero
+base=https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/models/gltf/LeePerrySmith
+mkdir -p "$w"
+for file in Map-COL.jpg Infinite-Level_02_Disp_NoSmoothUV-4096.jpg; do
+  curl -fsSL "$base/$file" -o "$w/$file"
+done
+OPENBLAS_NUM_THREADS=1 python tools/character/detail.py "$w"
+python tools/character/align.py
+OPENBLAS_NUM_THREADS=1 python tools/character/bake.py /workspace/ict /workspace/mpfb
+curl -fsSL https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/artist_workshop_2k.hdr -o "$w/room.hdr"
+echo "09e871a2f2bb34395a6c21c9bea78b0e5d9cd3abff4d6da47c547da373342159  $w/room.hdr" | sha256sum -c -
+```
+
+### Geometry checks and export
+
+Use the packages in sections 1 and 8 plus OpenEXR 3.4.4 and opencolorio 2.4.2 for the multilayer film resolve. Set OCIO to Blender’s colormanagement/config.ocio outside the default Debian installation. The development server below serves the packaged distribution, with the Three module present locally.
+
+```sh
+node --test tools/character/test.mjs
+node tools/character/package.cjs "$w/studio" --review
+python -m http.server 4141 --directory "$w/studio" --bind 127.0.0.1
+# In another shell in the worktree
+w=/workspace/hero
+export STUDIO_URL=http://127.0.0.1:4141/
+node tools/character/export.cjs "$w/final" 24
+python tools/character/measure.py "$w/final" --visibility
+```
+
+For Reed, [the uncorrected rim](evidence/aperture-before.json) exposed up to 21.44 mm² of the right globe. [The fitted rim](evidence/aperture-after.json) showed no visible globe pixels at six bilateral closure samples. The check uses a frontal orthographic depth buffer in the head frame, with a 0.2 mm grid and opaque skin. Eyelashes, waterlines, refraction, camera angle and transition timing are outside that test. An open reference at frame zero exposes more than 160 mm² per eye. The centre lip gap at the ten B, P and M midpoints is −0.01 to 0.00 mm. The flanking landmark pairs still report up to 0.45 mm of vertical separation. These are diagnostic samples. They cannot establish a convincing seal or performance.
