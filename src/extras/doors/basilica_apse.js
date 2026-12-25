@@ -140,7 +140,8 @@ function walls(K, lod) {
   const SKIN = 0.34; let s = 0; // panels run on behind a re-entrant corner, or the low sun finds its way through there in the shadow map
   const face = (key, a, b, y0, y1, ext) => { const W = (WINDOWS[key] || []).map(([x, w]) => [x ?? len(a, b) / 2, w]), l = len(a, b), g = { brick: new Geo(), stone: new Geo(), metal: new Geo(), pane: new Geo() }, m = frame(a, b);
     const east = W.some(([, w]) => w.east), put = (to, list) => { brickFace(g.brick, [[-ext[0], y0], [l + ext[1], y0], [l + ext[1], y1], [-ext[0], y1]], list.map(([x, w]) => hole(w, x, lod > 1 ? 3 : lod ? 5 : 14)), 0, s); for (const [x, w] of list) window(g, w, x, lod); for (const k in g) { to[k].merge(g[k], m); g[k] = new Geo(); } };
-    for (const [x0, x1] of [[ext[0] ? -ext[0] : 0.17, 0.55], [l - 0.55, l + (ext[1] || -0.17)]]) if (l > 1.2) brickFace(g.brick, rect(x0, x1, y0, y1 - 0.12), [], -0.16, 0); // never seen: stops low sun that comes through the hollow building from striking the inner corners
+    for (const [x0, x1] of [[ext[0] ? -ext[0] : 0.17, 0.62], [l - 0.62, l + (ext[1] || -0.17)]]) if (l > 1.2) brickFace(g.brick, rect(x0, x1, y0, y1 - 0.12), [], -0.16, 0); // never seen: stops low sun that comes through the hollow building from striking the inner corners
+    if (l > 1.2) brickFace(g.brick, rect(0.17, l - 0.17, y0, 2.9), [], -0.10, 0);
     if (key === 'L0') brickFace(g.brick, rect(3.05, 4.45, y0, y1 - 0.12), [], -0.16, 0);
     if (east) { put(K.east, W); put(K.west, []); } else put(K, W); s += l; };
   for (let i = 0; i + 1 < RING.length; i++) { const c = (j) => [1, 5, 8].includes(j) || j === 11; face(i, RING[i], RING[i + 1], -0.8, i ? LOW + 0.42 : AISLE + 0.45, [i && c(i) ? SKIN : 0, c(i + 1) ? SKIN : 0]); }
