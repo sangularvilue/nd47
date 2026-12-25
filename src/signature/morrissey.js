@@ -4,7 +4,7 @@ import { brickTint } from '../halls.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { CONC, GLOW, OAK, line, spandrel, sweep } from './south.js';
-import { DARK, Face, LIME, LIME_D, gableBay, joinWalls, robed } from './sash.js';
+import { DARK, Face, WARM as LIME, WARM_D as LIME_D, gableBay, lean, joinWalls, robed } from './sash.js';
 
 const ID = 152173977, U = [[0, 0], [1, 0], [1, 1], [0, 1]], VERD = [0.07, 0.20, 0.155], METAL = [0.085, 0.062, 0.05], SLATE = [1.0, 0.98, 1.06], shade = (c, k) => c.map((v) => v * k);
 const EAVE = 11.8, ROWS = [[3.85, 1.6], [6.95, 1.65], [9.95, 1.6]], PAIR = 0.6, WIDE = 0.86, BELT = [3.0, 3.17];
@@ -28,7 +28,7 @@ export function prepareMorrissey(data) {
   const b = data.buildings.find((q) => q.id === ID); if (!b?.w || b.m.length < 9) return; const { P, L } = frame(b), base = baseOf(b);
   joinWalls(b, EAVE);
   b.w = b.w.filter((w) => !(w[6] > 5 && w[5] - w[4] < 0.1)); for (const w of b.w) if (w[6] > 5) w[6] = 5.7; // ends of the flat-topped wings, inside the cross gables; the north gable stops at 17.5 (lidar)
-  b.tint = brickTint(ID); b.fascia = METAL; b.edge = METAL; b.over = 0.1; b.slate = 1.4;
+  b.tint = brickTint(ID); b.fascia = METAL; b.edge = METAL; b.over = 0.1; b.stone = LIME; b.slate = 1.4;
   const side = (w) => { const p = L(w[0], w[1]), q = L(w[2], w[3]), along = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]), d = SIDES.find((r) => (along ? r.v !== undefined && Math.abs(r.v - p[1]) < 0.4 : r.u !== undefined && Math.abs(r.u - p[0]) < 0.4)); return d && { d, along, at: (k) => (along ? (k - p[0]) * Math.sign(q[0] - p[0]) : (k - p[1]) * Math.sign(q[1] - p[1])) }; };
   const tower = (w) => { const [u, v] = L((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); return w[5] > 20 && u > T.u0 - 0.3 && u < T.u1 + 0.3 && v > T.v0 - 0.3 && v < T.v1 + 0.3; };
   b.bays = [];
@@ -62,9 +62,9 @@ const X = { corner: 2.15, mid: [4.65, 5.95], end: 10.6, out: 0.6 }; // buttresse
 export function morrisseySolids(b) { if (!b.bays) return []; const F = front(b), box = (s0, s1) => [F.xy(s0, 0), F.xy(s1, 0), F.xy(s1, X.out), F.xy(s0, X.out)]; return [box(0, X.corner), box(...X.mid), box(X.end - X.corner, X.end)]; }
 
 export function drawMorrissey(b, gbs, tint) {
-  if (!b.bays) return; const { trim, plain } = gbs, fine = gbs.fine || trim, { P } = frame(b);
+  if (!b.bays) return; gbs = lean(gbs, 0.2); const { trim, plain } = gbs, fine = gbs.fine || trim, { P } = frame(b);
   { const done = new Set(); for (const [w, s, n] of b.bays) { const F = new Face([w[0], w[1]], [w[2], w[3]]), k = F.xy(s).map((v) => v.toFixed(1)).join(); if (done.has(k)) continue; done.add(k); const xs = n > 1 ? [-PAIR, PAIR] : [0], half = n > 1 ? 1.45 : 1.0, g = TER.h(...F.xy(s, 1)) - baseOf(b), top = n > 1 ? 16.25 : 15.6, low = Math.max(0.75, g + 0.25);
-    gableBay(gbs, F, s, half, 0.2, -1.5, EAVE, 14.8, top, 1.35, [...ROWS, [12.85, 1.55]].flatMap(([y, h]) => xs.map((e) => [e, y, WIDE, h])).concat(g < 1.7 ? xs.map((e) => [e, low, WIDE, 2.2 - low]) : []), tint, SLATE.map((v) => v * 1.25)); F.box(trim, s - half - 0.03, s + half + 0.03, 0.2, 0.26, ...BELT, LIME);
+    gableBay(gbs, F, s, half, 0.2, -1.5, EAVE, 14.8, top, 1.35, [...ROWS, [12.85, 1.55]].flatMap(([y, h]) => xs.map((e) => [e, y, WIDE, h])).concat(g < 1.7 ? xs.map((e) => [e, low, WIDE, 2.2 - low]) : []), tint, SLATE.map((v) => v * 1.25), LIME); F.box(trim, s - half - 0.03, s + half + 0.03, 0.2, 0.26, ...BELT, LIME);
     for (const e of [-1, 1]) { const q = s + e * (half + 0.12); F.box(trim, q - 0.045, q + 0.045, 0.03, 0.12, g, EAVE - 0.3, METAL); F.box(trim, q - 0.12, q + 0.12, 0.02, 0.2, EAVE - 0.6, EAVE - 0.25, METAL); } } }
   // two metal housings on the flat of the roof (lidar, 17.3 m)
   for (const u of [-313.4, -264.4]) { const p = P(u, -214.3), F = new Face(p, P(u, -210.6)); F.box(trim, 0, 3.7, -1.1, 1.1, 15.4, 17.3, [0.12, 0.095, 0.11]); }

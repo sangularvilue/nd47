@@ -149,7 +149,7 @@ function stairs(b, gbs) {
     for (const [o, y] of [[2.4, top], [q.flat, top], [end, low]]) F.box(fine, s - 0.03, s + 0.03, o - 0.03, o + 0.03, y, y + 0.96, rail); }
 }
 // pots on the gable towards the lawn, on a stack that grows out of its peak
-function stack(b, gbs, tint) { const w = b.stack, F = new Face([w[0], w[1]], [w[2], w[3]]), s = F.L / 2, y = w[4]; F.box(gbs.plain, s - 0.55, s + 0.55, -0.75, 0.02, y - 0.9, y + 0.75, tint, true); F.box(gbs.trim, s - 0.6, s + 0.6, -0.8, 0.07, y + 0.75, y + 0.88, LIME); for (const k of [-0.25, 0.25]) F.box(gbs.trim, s + k - 0.13, s + k + 0.13, -0.5, -0.24, y + 0.88, y + 1.55, CLAY); }
+function stack(b, gbs, tint) { const w = b.stack, F = new Face([w[0], w[1]], [w[2], w[3]]), s = F.L / 2, y = w[4]; F.box(gbs.plain, s - 0.55, s + 0.55, -0.75, 0.02, y - 0.9, y + 0.75, tint, true, true); F.box(gbs.trim, s - 0.6, s + 0.6, -0.8, 0.07, y + 0.75, y + 0.88, LIME, false, true); for (const k of [-0.25, 0.25]) F.box(gbs.trim, s + k - 0.13, s + k + 0.13, -0.5, -0.24, y + 0.88, y + 1.55, CLAY, false, true); }
 
 function eastFront(b, gbs, tint) {
   const { trim, plain } = gbs, fine = gbs.fine || trim, w = b.east, F = new Face([w[0], w[1]], [w[2], w[3]]), x = EAST.bay, base = baseOf(b), g = TER.h(...F.xy(x, 1.2)) - base + 0.05;
@@ -214,7 +214,7 @@ function gate(b, gbs, tint) {
     for (const q of two) { F.pierce(trim, q[0] - 0.56, q[0] + 0.56, 9.85, 11.88, [rect(q)], 0.025, LIME); } for (let i = 0; i < 5; i++) { const k = [0.84, 0.6, 0.84, 0.66, 0.84][i], y = 9.72 + i * 0.44; F.flat(trim, -k, k, y, y + 0.44, 0.022, LIME); for (const e of [-1, 1]) if (i % 2) F.flat(trim, ...[e * 1.96, e * 2.14].sort((m, n) => m - n), y, y + 0.44, 0.022, LIME); } for (const [r, a, c] of [[0.12, 9.14, 9.3], [0.2, 9.3, 9.45], [0.3, 9.45, 9.6], [0.36, 9.6, 9.75]]) F.box(trim, -r, r, 0, r * 1.75, a, c, LIME); for (const [r, a, c] of [[0.34, 11.7, 11.85], [0.27, 11.85, 12.0], [0.15, 12.0, 12.25], [0.06, 12.25, 12.55]]) F.box(trim, -r, r, 0, r * 1.7, a, c, LIME); for (const e of [-1, 1]) F.box(trim, e * 0.36 - 0.04, e * 0.36 + 0.04, 0, 0.12, 9.75, 11.7, LIME);
   }
   // the chimney on the right shoulder of the court front
-  { const F = FQ, k = v + 0.02, tall = (s0, s1, o0, o1, a, c) => F.box(plain, s0, s1, o0, o1, a, c, tint, true); tall(k - 0.68, k + 0.67, -1.0, 0.03, 9.0, 16.3); F.box(trim, k - 0.7, k + 0.69, -1.02, 0.05, 16.3, 16.42, LIME); tall(k - 0.52, k + 0.51, -0.9, -0.08, 16.42, 17.5); F.box(trim, k - 0.6, k + 0.59, -0.98, 0, 17.5, 17.66, LIME);
+  { const F = FQ, k = v + 0.02, tall = (s0, s1, o0, o1, a, c) => F.box(plain, s0, s1, o0, o1, a, c, tint, true, true); tall(k - 0.68, k + 0.67, -1.0, 0.03, 9.0, 16.3); F.box(trim, k - 0.7, k + 0.69, -1.02, 0.05, 16.3, 16.42, LIME, false, true); tall(k - 0.52, k + 0.51, -0.9, -0.08, 16.42, 17.5); F.box(trim, k - 0.6, k + 0.59, -0.98, 0, 17.5, 17.66, LIME, false, true);
     for (const s of [k - 0.27, k + 0.26]) for (let i = 0; i < 8; i++) { const q = (j, r, y) => F.P(s + Math.cos(j * Math.PI / 4) * r, -0.49 + Math.sin(j * Math.PI / 4) * r, y); trim.quad(q(i, 0.17, 17.66), q(i + 1, 0.17, 17.66), q(i + 1, 0.13, 18.5), q(i, 0.13, 18.5), ...U, CLAY); trim.tri(F.P(s, -0.49, 18.44), q(i, 0.13, 18.5), q(i + 1, 0.13, 18.5), ...U.slice(0, 3), DARK); } }
   // through it: brick walls, a plastered vault, brick paving, a lantern
   const len = p.s1 - p.s0, plaster = [0.70, 0.65, 0.56], c = line(g.h, p.spring, g.rise, null, 0.02), D = (s, o, y) => FQ.P(s, -o, y);

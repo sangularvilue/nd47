@@ -128,7 +128,7 @@ export function buildFitted(b, gbs, tint) {
         const s = blankUV ? 1.6 : 1, uv = (l, y) => (blankUV ? [l / s, y / s] : [l / L * bays, y * k]);
         g.quad(W(p0, ya), W(p1, ya), W(p1, yb), W(p0, yb), uv(0, ya), uv(L, ya), uv(L, yb), uv(0, yb), tint);
       };
-      if (plan) { sashWall(gbs, tint, p0, p1, base, z1, plan, gaps); if (par) put(blank, z1, top, true); }
+      if (plan) { sashWall(gbs, tint, p0, p1, base, z1, plan, gaps, b.stone); if (par) put(blank, z1, top, true); }
       else if (plain) put(blank, base, top, true);
       else if (campus && OPEN[kind]) {
         // window bays: record each whole window for the near-camera units; bays with a door get plain brick on the ground floor
@@ -163,7 +163,7 @@ export function buildFitted(b, gbs, tint) {
       }
     }
     if (gab > 0) {                                                                  // gable wall
-      const c = [(x0 + x1) / 2, (y0 + y1) / 2], pk = z1 + gab, up = !campus ? 0 : plan?.edge ? 0.08 : 0.32, s = 1.6, cope = plan?.edge || LIME;
+      const c = [(x0 + x1) / 2, (y0 + y1) / 2], pk = z1 + gab, up = !campus ? 0 : plan?.edge ? 0.08 : 0.32, s = 1.6, cope = plan?.edge || b.stone || LIME;
       const g = blank || gbs.siding, wall = blank ? tint : tint;
       if (plan?.gable) { const F = new Face(p0, p1); F.gable(gbs.plain, 0, L, z1, z1, pk, plan.gable.map(rect), tint); for (const q of plan.gable) F.sash(gbs, q); } else g.tri(W(p0, z1), W(p1, z1), W(c, pk), [0, z1 / s], [L / s, z1 / s], [L / 2 / s, pk / s], wall);
       if (campus) {
@@ -184,14 +184,14 @@ export function buildFitted(b, gbs, tint) {
     const slope = (c) => m.e + Math.max(0, Math.min(m.cap ? m.cap - m.e : m.r, sl * (m.hv - Math.abs(c))));
     if (f[0] === 2) {
       if (kind === 7) continue;
-      const [, , l, c, , , top] = f, w = Math.min(1.5, Math.max(f[4], 0.9)) / 2, d = Math.min(1.1, Math.max(f[5], 0.7)) / 2, y0 = Math.min(slope(c), slope(c + d), slope(c - d)) - 0.3;
+      const [, , l, c, , , top] = f, w = Math.min(1.5, Math.max(f[4], 0.9)) / 2, d = Math.min(1.1, Math.max(f[5], 0.7)) / 2, y0 = Math.min(slope(c), slope(c + d), slope(c - d), m.k === 2 ? m.e + Math.max(0, sl * (m.hu - Math.abs(l) - w)) : 1e3, top - 1) - 0.3; // hip ends slope too
       const ring = (w2, d2, ya, yb, g, col) => { const q = [P(l - w2, c - d2), P(l + w2, c - d2), P(l + w2, c + d2), P(l - w2, c + d2)]; for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], L2 = Math.hypot(B[0] - A[0], B[1] - A[1]) / 1.6; g.quad(W(A, ya), W(B, ya), W(B, yb), W(A, yb), [0, ya / 1.6], [L2, ya / 1.6], [L2, yb / 1.6], [0, yb / 1.6], col); } g.quad(W(q[0], yb), W(q[1], yb), W(q[2], yb), W(q[3], yb), ...U, col); };
       ring(w, d, y0, top - 0.42, blank, tint); ring(w + 0.05, d + 0.05, top - 0.42, top - 0.3, blank, tint); ring(w + 0.1, d + 0.1, top - 0.3, top - 0.2, blank, tint); ring(w + 0.14, d + 0.14, top - 0.2, top - 0.06, trim, LIME);
       for (let i = 0, k = Math.max(1, Math.round(w / 0.32)); i < k; i++) { const x = l + (k > 1 ? (i / (k - 1) - 0.5) * 2 * (w - 0.24) : 0), q = (r, t) => P(x + Math.cos(t) * r, c + Math.sin(t) * r); for (let j = 0; j < 8; j++) { const t0 = j / 8 * 6.2832, t1 = (j + 1) / 8 * 6.2832; trim.quad(W(q(0.13, t0), top - 0.06), W(q(0.13, t1), top - 0.06), W(q(0.1, t1), top + 0.26), W(q(0.1, t0), top + 0.26), ...U, [0.42, 0.27, 0.18]); trim.tri(W(P(x, c), top + 0.2), W(q(0.1, t0), top + 0.26), W(q(0.1, t1), top + 0.26), ...U.slice(0, 3), [0.03, 0.03, 0.03]); } }
       continue;
     }
     if (kind === 7) continue;
-    if (f[0] === 3) { const q = dehaze(m.c), k = (q[0] + q[1] + q[2]) / 3; flatDormer(gbs, m, slope, (y) => Math.max(0, m.hv - (y - m.e) / sl), f, [0.8 + k * 0.6, 0.81 + k * 0.6, 0.84 + k * 0.58].map((v) => v * (b.slate || 1)), b.edge); continue; }
+    if (f[0] === 3) { const q = dehaze(m.c), k = (q[0] + q[1] + q[2]) / 3; flatDormer(gbs, m, slope, (y) => Math.max(0, m.hv - (y - m.e) / sl), f, [0.8 + k * 0.6, 0.81 + k * 0.6, 0.84 + k * 0.58].map((v) => v * (b.slate || 1)), b.edge, b.board); continue; }
     // gabled dormer: brick (gothic) or painted (older halls) face, coped gable, slate cheeks, one paired window
     const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = slope(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
     const n = [m.v[0] * sd, m.v[1] * sd], F = (x, y, o = 0) => { const p = P(l + x * sd, c); return W([p[0] - n[0] * o, p[1] - n[1] * o], y); }, G = (x, y, cc) => W(P(l + x * sd, cc), y); // x runs left→right seen from outside
