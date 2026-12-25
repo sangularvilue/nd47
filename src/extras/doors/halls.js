@@ -3,6 +3,7 @@
 // Main Building: painted pointed hoods with one clean mitre in place of the baked ones (assets/godquad/hoods.json: place, facing and arch of every window, buried ones left out),
 //   no dark bands between them, window casings in the tan of the sashes instead of black, worn treads on the iron side stairs. LaFortune: the notch in two corner pilasters filled.
 import * as THREE from 'three';
+import { MASS_EDIT, MASS_ADD } from './masses.js';
 
 const MAROON = [0.100, 0.050, 0.040], CASING = [0.275, 0.215, 0.175], IRON = [0.034, 0.033, 0.032], TREAD = [0.190, 0.184, 0.175], CAST = [0.075, 0.073, 0.070], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
 const near3 = (v, o, r, g, b) => Math.abs(v[o] - r) < 3 && Math.abs(v[o + 1] - g) < 3 && Math.abs(v[o + 2] - b) < 3;
@@ -79,7 +80,7 @@ const TH = 0.0412241, CS = Math.cos(TH), SN = Math.sin(TH), hero = (a, b) => [19
 const POSTS = [[72.125, 72.44, 84.325, 84.64, 0.315, 14.328], [80.025, 80.34, 78.325, 78.64, 0.335, 14.338]];
 function post(M, [a0, a1, b0, b1, y0, y1]) {
   const col = root([0.90, 0.88, 0.88]), e = 0.014, W = (a, b, y) => { const [x, py] = hero(a, b); return [x, y, -py]; }, D = (a, b) => { const x = a * CS + b * SN, y = a * SN - b * CS; return [x, 0, -y]; };
-  const wall = (p, q, n) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u0 = (p[0] + p[1]) * 0.46875, N = D(...n), V = [[p, y0, 0], [q, y0, l], [q, y1, l], [p, y1, 0]]; for (const t of [[0, 1, 2], [0, 2, 3]]) M.tri(t.map((k) => W(...V[k][0], V[k][1])), [N, N, N], t.map((k) => [u0 + V[k][2] * 0.46875, V[k][1] * 0.49213]), col, 0.88); };
+  const wall = (p, q, n) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u0 = (p[0] + p[1]) / 2.1, N = D(...n), V = [[p, y0, 0], [q, y0, l], [q, y1, l], [p, y1, 0]]; for (const t of [[0, 1, 2], [0, 2, 3]]) M.tri(t.map((k) => W(...V[k][0], V[k][1])), [N, N, N], t.map((k) => [u0 + V[k][2] / 2.1, V[k][1] / 2.1]), col, 0.88); };
   const c = [[a0, b1], [a0, b0 + e], [a0 + e, b0], [a1, b0]]; wall(c[1], c[0], [-1, 0]); wall(c[2], c[1], [-Math.SQRT1_2, -Math.SQRT1_2]); wall(c[3], c[2], [0, -1]);
   for (const t of [[[a0, b0], [a0, b1], [a1, b1]], [[a0, b0], [a1, b1], [a1, b0]]]) M.tri(t.map((p) => W(...p, y1)), [[0, 1, 0], [0, 1, 0], [0, 1, 0]], t, col, 0.88);
 }
@@ -94,11 +95,13 @@ function shade(M) {
 
 let rows = null;
 export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); }
-export const EDIT = { MainBuilding1: (m, v, ix, l) => (rows ? mainBuilding(m, v, ix, l) : ix) };
+export const EDIT = { MainBuilding1: (m, v, ix, l) => (rows ? mainBuilding(m, v, ix, l) : ix), ...MASS_EDIT };
 export const ADD = {
   *MainBuilding1(l) {
     if (!rows || l > 1) return; const C = {}; for (const [i, r] of rows.entries()) { const k = Math.round(r[0] / 2600) + (r[1] > -2000 ? 'n' : 's'); hood(C[k] = C[k] || new Mesh(), r, l, i + 1); yield; }
     for (const M of Object.values(C)) yield ['plain', M.build()]; const S = new Mesh(); shade(S); yield ['brick', S.build()];
   },
+  *Washington4(l) { yield* MASS_ADD.Washington4(l, Mesh); },
+  *Crowley8(l) { yield* MASS_ADD.Crowley8(l, Mesh); },
   *LaFortune6(l) { if (l > 2) return; const M = new Mesh(); for (const p of POSTS) post(M, p); yield ['brick', M.build()]; },
 };
