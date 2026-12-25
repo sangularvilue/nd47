@@ -42,7 +42,7 @@ export class AtmosphereEffect extends Effect {
           if (uSunAt.w > 0.0 && uBeams > 0.0) { vec2 a = vec2(uSunAt.z, 1.0), e = (uv - uSunAt.xy) * a; float m = 0.0, mx = 0.02 * s.x, n = 0.02;
             for (int i = 1; i <= 4; i++) { float q = 0.035 * float(i * i) * 0.7 + 0.03, co = cos(q), si = sin(q); for (int k = -1; k <= 1; k += 2) { float z = si * float(k); vec3 t = texture2D(uVol, uSunAt.xy + vec2(co * e.x - z * e.y, z * e.x + co * e.y) / a).rgb; m += t.b; float g = smoothstep(0.35, 0.8, t.g / max(min(w, 60000.0), 0.1)); mx += t.r * g; n += g; } }
             s.x = 0.7 * s.x + 2.2 * max(s.x - mx / n, 0.0) * uSunAt.w;
-            s.y = (0.15 * min(1.0, 0.4 / uBeams) * s.y + /* stronger beams, but no more of the even glow */ 2.6 * max(s.y - m * 0.125, 0.0)) * (1.0 - exp(-min(w, 400.0) / 26.0)); }
+            s.y = (0.15 * min(1.0, 0.4 / max(uBeams, 0.01)) * s.y + /* stronger beams, but no more of the even glow */ 2.6 * max(s.y - m * 0.125, 0.0)) * (1.0 - exp(-min(w, 400.0) / 26.0)); }
           float gg = 0.64, hg = 0.0795775 * (1.0 - gg * gg) / pow(1.0 + gg * gg - 2.0 * gg * mu, 1.5);
           c = c * (1.0 - min(s.x, 0.8) * 0.5) + uSunRad * vec3(1.0, 0.9, 0.74) * (s.x * uShafts * uCloud * (hg + 0.010) + s.y * uBeams);
         }
