@@ -30,6 +30,7 @@ run(
         return stage.stats();
       };
       test.stage.resize();
+      document.querySelector('#bench').disabled = true;
     });
     async function load(name, i, options, edits) {
       const stats = await p.evaluate((args) => window.select(...args), [i, options, edits]);
@@ -55,14 +56,19 @@ run(
       for (let i = 0; i < 3; i++) {
         for (const sun of [false, true]) {
           const name = (sun ? 'sun' : 'soft') + i;
-          await load(name, i, { view: 'Face', level: 'studio', mode: 'Talk', sun, time: 3.79 });
+          await load(name, i, { view: 'Face', level: 'studio', mode: 'Talk', yaw: 0, sun, time: 3.79 });
           await capture(name, 3.79);
         }
+        if (kind === 'skin') continue;
         for (const mode of ['Reach', 'Sit', 'Turn']) {
           const name = mode + i;
           await load(name, i, { view: 'Body', level: 'studio', mode, sun: false, yaw: 0.37 });
           await capture(name, 0.78);
         }
+      }
+      if (kind === 'skin') {
+        save(kind + '.json', JSON.stringify(info, null, 2) + '\n');
+        return;
       }
       await load(
         'bob',

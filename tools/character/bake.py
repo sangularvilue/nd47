@@ -142,6 +142,11 @@ expr = {k[2:]:m[k]*.0103 for k in sorted(m) if k.startswith('x_') and 'Pupil' no
 for seed in (45,113,76):
     delta = np.tensordot(np.random.default_rng(seed).normal(size=100)*.75,m['ids'],1)
     expr['id'+str(seed)] = crop(relative(m['v']+delta))-v
+# Retain a scalar measurement of the full-resolution lip gap on all levels,
+# including those where simplification removes one of the two landmarks.
+gap = {k: float(np.rint(q[5533,1]*100000)-np.rint(q[5517,1]*100000))*.00001
+       for k,q in expr.items()}
+gap['rest'] = float(v[5533,1]-v[5517,1])
 for level, budgets in enumerate([[99999]*5,[7600,300,380,800,0],[1550,90,0,0,0],[150,0,0,0,0]]):
     ids, index, groups = compact(v[vi],features,dict(zip(features,budgets)))
     src = vi[ids]
@@ -157,4 +162,4 @@ for level, budgets in enumerate([[99999]*5,[7600,300,380,800,0],[1550,90,0,0,0],
             arrays[k+'$'] = nz.astype('uint16')
             arrays[k] = a[nz]
             keys.append(k)
-    pack('face'+str(level),arrays,dict(groups=groups,keys=keys,eyes=eyes(v).tolist()))
+    pack('face'+str(level),arrays,dict(groups=groups,keys=keys,eyes=eyes(v).tolist(),lip=gap))

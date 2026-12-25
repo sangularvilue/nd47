@@ -102,6 +102,7 @@ export function sample(clip, seconds, talk = true) {
   const values = {
     jawOpen: (jaw / div) * (1 - 0.87 * seal),
     mouthClose: 0.064 * seal,
+    autoSeal: clip.tracks.mouthClose || clip.tracks.jawOpen ? 0 : seal,
     mouthPucker: (0.6 * round) / div,
     mouthFunnel: (0.46 * round) / div,
     mouthRollLower: lip * 0.42,
@@ -140,4 +141,15 @@ export function sample(clip, seconds, talk = true) {
       }
     }
   return values;
+}
+
+// The relative vertical displacement is linear in this ICT shape basis. Solve
+// for the remaining centre-lip gap after coarticulation and identity blending.
+// Preserve authored jaw and mouth channels verbatim.
+export function contactWeight(lip, id, strength, values) {
+  if (!values.autoSeal || !lip?.mouthClose) return values.mouthClose;
+  let gap = lip.rest + lip[id] * strength;
+  for (const [key, delta] of Object.entries(lip)) if (key !== 'mouthClose') gap += delta * (values[key] || 0);
+  const correction = clamp(-gap / lip.mouthClose);
+  return values.mouthClose + (correction - values.mouthClose) * values.autoSeal;
 }

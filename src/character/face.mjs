@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { smooth } from './performance.mjs';
+import { smooth, contactWeight } from './performance.mjs';
 import { groom } from './groom.mjs';
 import { rng } from '../people2/outfit.js';
 
@@ -40,6 +40,9 @@ export function skinMap(r, image, size) {
       (parseInt(r.tone.slice(i, i + 2), 16) / [168, 134, 115][c]) *
       (1 + r.undertone * [0.0006, 0, -0.001][c]),
   );
+  // Moderate chroma while preserving the selected luminance and undertone.
+  const mean = tint[0] * 168 * 0.2126 + tint[1] * 134 * 0.7152 + tint[2] * 115 * 0.0722;
+  for (let i = 0; i < 3; i++) tint[i] = 0.88 * tint[i] + (0.12 * mean) / [168, 134, 115][i];
   for (let i = 0; i < px.length; i += 4) {
     const x = (((i / 4) % size) * 1536) / size,
       y = (Math.floor(i / 4 / size) * 1536) / size;
@@ -154,7 +157,7 @@ export function faceRig(r, tier, a, atlas, normals) {
           smooth(0.046, 0.019, Math.abs(y)) *
           smooth(-0.035, 0.001, z),
       y + 0.000047 * r.asymmetry * cheek - 0.055 * smooth(-0.12, -0.196, y),
-      z + r.nose * 0.00011 * nose,
+      z + r.nose * 0.00011 * nose - 0.045 * smooth(-0.116, -0.187, y),
     ];
   }
   for (let i = 0; i < neutral.length; i += 3)
@@ -208,17 +211,19 @@ export function faceRig(r, tier, a, atlas, normals) {
         new T.MeshStandardMaterial({ color: '#b2a298', roughness: 0.22 }),
       );
       ball.name = 'sclera';
-      const disc = new T.Mesh(
-        new T.CircleGeometry(0.00595, 40),
-        new T.MeshStandardMaterial({ map, roughness: 0.23 }),
-      );
-      disc.position.z = 0.01322;
+      // A curved corneal cap instead of a flat decal floating over the lids.
+      const cap = new T.SphereGeometry(0.01324, 40, 10, 0, 2 * Math.PI, 0, 0.466);
+      cap.rotateX(Math.PI / 2);
+      const { position, uv } = cap.attributes;
+      for (let j = 0; j < position.count; j++)
+        uv.setXY(j, 0.5 + position.getX(j) / 0.0119, 0.5 + position.getY(j) / 0.0119);
+      const disc = new T.Mesh(cap, new T.MeshStandardMaterial({ map, roughness: 0.18 }));
       disc.name = 'iris';
       const glint = new T.Mesh(
         new T.SphereGeometry(0.00072, 10, 8),
         new T.MeshBasicMaterial({ color: 0xfff7e6 }),
       );
-      glint.position.set(-0.002, 0.0026, 0.01348);
+      glint.position.set(-0.002, 0.0026, 0.01297);
       glint.name = 'reflection';
       eyeball.add(ball, disc, glint);
       eyes.push(eyeball);
@@ -231,7 +236,8 @@ export function faceRig(r, tier, a, atlas, normals) {
   const keys = a.keys.filter((k) => !k.startsWith('id'));
   function animate(values, t) {
     dynamic.set(neutral);
-    for (const k of keys) apply(dynamic, a, k, values[k]);
+    const close = contactWeight(a.lip, id, r.strength * 0.01, values);
+    for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
     if (values.tongueLift)
       for (let i = 0; i < a.src.length; i++) {
         if (a.src[i] >= 14062 && a.src[i] < 17039 && Math.abs(neutral[i * 3]) < 0.014)

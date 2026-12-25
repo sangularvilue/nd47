@@ -110,3 +110,22 @@ test('ball contact follows root travel during stance and source edits change all
       }
     }
 });
+
+test('the lip solver respects authored keys and compensates identity differences', async () => {
+  const { contactWeight } = await import('../../src/character/performance.mjs');
+  const { lip } = pack('face0');
+  for (const [i, r] of cast.entries()) {
+    const id = ['id45', 'id113', 'id76'][i],
+      strength = 0.01 * r.strength;
+    for (const [a, b, k] of clip.phones) {
+      if (!/^[BMP]$/.test(k)) continue;
+      const v = sample(clip, Math.round((a + b) * 12) / 24);
+      v.mouthClose = contactWeight(lip, id, strength, v);
+      const gap =
+        lip.rest + lip[id] * strength + Object.entries(v).reduce((n, [k, x]) => n + (lip[k] || 0) * x, 0);
+      assert.ok(Math.abs(gap) < 0.0005, r.name + ' ' + k + ' ' + a + ' gap ' + gap);
+    }
+    const manual = sample({ ...clip, tracks: { mouthClose: [[0, 0.12]] } }, 3.22);
+    assert.equal(contactWeight(lip, id, strength, manual), 0.12);
+  }
+});

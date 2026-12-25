@@ -57,7 +57,7 @@ def material(name, m, index):
         bs.inputs['Coat Weight'].default_value = .8
         bs.inputs['Coat Roughness'].default_value = .08
     if name=='head' and index==4:
-        bs.inputs['Alpha'].default_value = .10
+        bs.inputs['Alpha'].default_value = .035
     if name=='hair':
         bs.inputs['Anisotropic'].default_value = .53
         bs.inputs['Specular IOR Level'].default_value = .19
@@ -122,20 +122,21 @@ curves=bpy.data.curves.new('Groom','CURVE')
 curves.dimensions='3D'
 curves.resolution_u=1
 curves.bevel_resolution=0
-curves.bevel_depth=.00015
+curves.bevel_depth=.000125
 groom=obj('Groom',curves)
 groom.parent=objects[hair_id]
 for scale in (.65,1,1.55,3.):
     m=take['meshes'][hair_id]['mats'][0].copy()
     m['color']=[x*scale*1.6 for x in m['color']]
     curves.materials.append(material('hair',m,0))
+curves.materials.append(material('hair',dict(m,color=[.43,.40,.36]),0))
 for i,guide in enumerate(take['guides']):
     p=np.asarray(guide).reshape(-1,3)
     s=curves.splines.new('POLY')
     s.points.add(len(p)-1)
     s.points.foreach_set('co',np.c_[p,np.ones(len(p))].astype('f').ravel())
     s.points.foreach_set('radius',np.linspace(1,.08,len(p),dtype='f'))
-    s.material_index=(i%11)%4
+    s.material_index=4 if ((i*29)%100)<take['recipe']['gray'] else (i%11)%4
 
 target=mat4(take['frames'][0][head_id]).translation
 target.y-=.022
