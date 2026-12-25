@@ -100,7 +100,7 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
   const K = (v) => () => v, W = B.wall, r0 = (t) => r(t, H0);
   ring(conc, W, K(H0), r0, K(H0), up, 0.5, 0.55, gapT);
   // the wall stands straight at the turf: buff brick under a thin stone cap along the sidelines, navy pads with seams round the ends and corners, a strip of brick above them
-  const CAPH = H0 + 0.5, isPad = (t) => !B.beside(t), ST = Array.from({ length: 360 }, (_, i) => i * TAU / 360), pads = new Mesh3(), covers = new Mesh3();
+  const CAPH = H0 + 0.5, isPad = (t) => !B.beside(t), ST = Array.from({ length: 360 }, (_, i) => i * TAU / 360), pads = new Mesh3(), covers = [];
   ring(brick, W, K(FIELD - 0.1), W, K(CAPH - 0.1), 0, 0.7, 1, gapT); ring(brick, (t) => W(t) + 0.3, K(H0), (t) => W(t) + 0.3, K(CAPH - 0.1), 1, 0.6, 0.9, gapT);
   ring(stone, (t) => W(t) - 0.04, K(CAPH), (t) => W(t) + 0.34, K(CAPH), up, 0.9, 0.9, gapT); ring(stone, (t) => W(t) - 0.04, K(CAPH - 0.1), (t) => W(t) - 0.04, K(CAPH), 0, 0.8, 0.9, gapT);
   for (let i = 0; i < 360; i++) { const A = ST[i], Z = (i === 359 ? TAU : ST[i + 1]), m = (A + Z) / 2; if (!isPad(m) || Math.abs(m - Math.PI / 2) < (TUN.half + 0.9) / 63) continue; // one pad to a degree: 0.8 to 1.2 m
@@ -110,8 +110,9 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
   let q7 = 11; const rn = () => ((q7 = (q7 * 16807) % 2147483647) / 2147483647), spot = (t, q, sit) => { const p = P(t, q, H0), c = inw(t); seats.push([p[0], H0, p[2], Math.atan2(-c[0], -c[2]), t, 0, sit ? (rn() < 0.6 ? 0 : -1) : -1, 1.1]); };
   for (let i = 0; i < 360; i++) { const A = ST[i], Z = (i === 359 ? TAU : ST[i + 1]), m = (A + Z) / 2; if (Math.abs(m - Math.PI / 2) < (TUN.half + 1) / 63) continue; const lane = lowA.some((a) => Math.abs(wrap(a - m + Math.PI) - Math.PI) * W(m) < 1.0), depth = r0(m) - W(m);
     if (isPad(m)) { if (lane) continue; const n = Math.max(1, Math.floor((depth - 0.75) / 0.95)); for (let k = 0; k < n; k++) { const o = 0.55 + (depth - 1.25) * (n > 1 ? k / (n - 1) : 0.3); bench[sec(m)].quad(P(A, W(A) + o + 0.1, H0 + 0.43), P(Z, W(Z) + o + 0.1, H0 + 0.43), P(Z, W(Z) + o + 0.38, H0 + 0.43), P(A, W(A) + o + 0.38, H0 + 0.43), up); bench[sec(m)].quad(P(A, W(A) + o + 0.1, H0 + 0.34), P(Z, W(Z) + o + 0.1, H0 + 0.34), P(Z, W(Z) + o + 0.1, H0 + 0.43), P(A, W(A) + o + 0.1, H0 + 0.43), inw(m), 0.8); const c = Math.round((Z - A) * W(m) / 0.52); for (let j = 0; j < c; j++) { const t = A + (Z - A) * (j + 0.5) / c; spot(t, W(t) + o + 0.22, true); } } }
-    else { const o = 0.42, w = 2.5, gold = Math.floor(i / 5) % 7 !== 3; if (gold) { const sag = (t) => 0.09 + 0.012 * Math.sin(t * 190) + 0.015 * Math.sin(t * 57); for (const [d0, d1, h0, h1] of [[o, o + 0.12, 0.02, 0], [o + 0.12, o + w, 0, 0], [o + w, o + w + 0.12, 0, 0.02]]) covers.quad(P(A, W(A) + d0, H0 + (h0 || sag(A))), P(Z, W(Z) + d0, H0 + (h0 || sag(Z))), P(Z, W(Z) + d1, H0 + (h1 || sag(Z))), P(A, W(A) + d1, H0 + (h1 || sag(A))), up, 0.97 + 0.03 * Math.sin(i * 0.7)); } // yellow covers in lengths, as on photographs of the 2020s
+    else { const o = 0.42, w = 2.5, gold = Math.floor(i / 5) % 7 !== 3; if (gold) { const k = Math.floor(i / 5), l = covers[covers.length - 1]; if (l?.k === k) l.b = Z; else covers.push({ k, a: A, b: Z }); } // yellow covers in lengths, as on photographs of the 2020s
       for (const d of gold ? [w + 1.0, w + 1.7] : [0.8, 1.7, 2.6, w + 1.4]) { const c = Math.max(1, Math.round((Z - A) * W(m) / 0.8)); if (d < depth - 0.2 && (gold || d > 3 || (i % 5 > 0 && i % 5 < 4))) for (let j = 0; j < c; j++) if (rn() < 0.62) spot(A + (Z - A) * (j + rn()) / c, W(m) + d, false); } } }
+  const tarps = covers.map(({ a, b }) => { const O = 0.42 + 1.31, p = P(a, W(a) + O, H0), q = P(b, W(b) + O, H0), dx = q[0] - p[0], dz = q[2] - p[2], m = inw((a + b) / 2), yaw = Math.atan2(-dz, dx); return { t: 'cover', p: [(p[0] + q[0]) / 2, H0 + 0.004, (p[2] + q[2]) / 2], yaw: m[0] * Math.sin(yaw) + m[2] * Math.cos(yaw) < 0 ? yaw + Math.PI : yaw, sx: Math.hypot(dx, dz) / 5.06 }; }); // stadium/fittings.js draws them
   const w0 = (t) => r(t, 12.6), w1 = (t) => r(t, 14.5) - 0.05, upGap = vom.filter((v) => v.l === 2).map((v) => [v.t, v.w / r(v.t, 14.5)]);
   ring(conc, w0, K(WALK), w1, K(WALK), up, 0.62, 0.5); for (let t = 0; t < TAU; t += 0.0125) for (const d of [0.7, 1.7, 2.6]) if (rn() < 0.55) { const u = t + rn() * 0.01, q = w0(u) + d, p = P(u, q, WALK), c = inw(u); if (q < w1(u) - 0.4) seats.push([p[0], WALK, p[2], Math.atan2(-c[0], -c[2]) + (rn() < 0.35 ? (rn() < 0.5 ? 1.6 : -1.6) : 0), u, 0, -1, 0.9]); }
   ring(conc, w1, K(WALK), w1, K(rows.find((q) => q.tier).h + 0.75), 0, 0.5, 0.66, upGap); ring(conc, w1, K(rows.find((q) => q.tier).h + 0.75), (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h + 0.75), up, 0.72, 0.72, upGap); ring(conc, (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h), (t) => w1(t) + 0.16, K(rows.find((q) => q.tier).h + 0.75), 1, 0.6, 0.8, upGap);
@@ -133,5 +134,5 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
     // section number plate over the opening
     v.sign = { p: P(v.t, rOut - 0.02, (y + v.H + top) / 2), yaw: Math.atan2(-Math.cos(v.t), Math.sin(v.t)) };
   }
-  return { pads, covers, conc, bench, metal, brick, stone, dark, seats, H0 };
+  return { pads, tarps, conc, bench, metal, brick, stone, dark, seats, H0 };
 }

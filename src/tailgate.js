@@ -2,23 +2,15 @@
 // by one), one for the flags, one for the smoke.
 import * as THREE from 'three';
 import { TER } from './terrain.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { loadPieces } from './extras/dressing/pieces.js';
 import { Field, flagCloth, buildSmoke, loadGear } from './gear.js';
 import { Q, PAT, merge, loadSurfaces, solidMaterial } from './extras/dressing/kit.js';
 import { loadCloth, football, cloth } from './extras/dressing/models.js';
 import { printSheet } from './extras/dressing/sheets.js';
 import * as S from './tailgate/shapes.js';
 
-// the pieces made by tools/gear (canopy, table, cloth, seats, cold boxes, grills, food, boards): two or three stages each, already in the attributes of the kit's material
-async function loadPieces() {
-  const b = await (await fetch(new URL('../assets/props/tailgate.bin', import.meta.url))).arrayBuffer(); await MeshoptDecoder.ready; const n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), out = {};
-  const dec = (n1, size, [o, l], how) => { const a = new Uint8Array(n1 * size); MeshoptDecoder.decodeGltfBuffer(a, n1, size, new Uint8Array(b, 4 + n + o, l), how); return a; };
-  for (const [k, lods] of Object.entries(H)) out[k] = lods.map((h) => { const p = new Int16Array(dec(h.n, 8, h.p, 'ATTRIBUTES').buffer), q = new Int8Array(dec(h.n, 4, h.q, 'ATTRIBUTES').buffer), u = new Int16Array(dec(h.n, 4, h.u, 'ATTRIBUTES').buffer), P = new Float32Array(h.n * 3), U = new Float32Array(h.n * 2); for (let i = 0; i < h.n; i++) { for (let j = 0; j < 3; j++) { P[i * 3 + j] = p[i * 4 + j] / 8000; } U[i * 2] = u[i * 2] / 2000; U[i * 2 + 1] = u[i * 2 + 1] / 2000; }
-    const g = new THREE.BufferGeometry(), A = (name, a, s, nrm) => g.setAttribute(name, new THREE.BufferAttribute(a, s, nrm)); A('position', P, 3); A('normal', q, 4, true); A('uv', U, 2); A('aC', dec(h.n, 4, h.c, 'ATTRIBUTES'), 4, true); A('aP', dec(h.n, 4, h.x, 'ATTRIBUTES'), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint32Array(dec(h.i, 4, h.ix, 'TRIANGLES').buffer), 1)); return g; });
-  return out;
-}
 let SURF = null;
-export async function loadTailgates(lite) { const [g, old, s] = await Promise.all([loadPieces(), loadGear(), loadSurfaces(lite), loadCloth()]); SURF = s; return { ...old, ...g }; }
+export async function loadTailgates(lite) { const [g, old, s] = await Promise.all([loadPieces(new URL('../assets/props/tailgate.bin', import.meta.url)), loadGear(), loadSurfaces(lite), loadCloth()]); SURF = s; return { ...old, ...g }; }
 
 export function buildTailgates(L, scene, gear, { lite = false, quality = 'ultra' } = {}) {
   if (!SURF) return { fields: [], update() {} };
