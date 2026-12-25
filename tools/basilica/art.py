@@ -93,6 +93,7 @@ SC, SH = 2048, 1984; scene = np.zeros((SH, SC, 3), np.uint8); sa = np.full((SH, 
 def sharpen(im, k=0.55): return np.clip(im + (im.astype(np.float32) - cv2.GaussianBlur(im, (0, 0), 1.4).astype(np.float32)) * k, 0, 255).astype(np.uint8)
 put(scene, 'crown', sharpen(fresco(crop('carracci', .075, .72, .06, .965), 1536, 955, 0.66, 0.9, 0.05, (0.92, 1.0, 1.06))), 0, 0, 1536, 955, SC, SH)
 put(scene, 'heaven', sharpen(heaven.ceiling(rd, lib, 1024), 0.4), 0, 959, 1024, 1024, SC, SH)
+km, heaven.KM = heaven.KM, 230; big = heaven.ceiling(rd, heaven.library(rd, 820), 2048); heaven.KM = km; cv2.imwrite(sys.argv[2] + '/heaven.webp', cv2.addWeighted(big, 1.5, cv2.GaussianBlur(big, (0, 0), 1.6), -0.5, 0), [cv2.IMWRITE_WEBP_QUALITY, 88]) # the same painting, larger, for the near versions
 for nm, x, y, w in (('trinity', 1541, 0, 336), ('vision', 1541, 412, 336), ('glory', 1755, 959, 293)): put(scene, nm, vaults[nm], x, y, w, 408, SC, SH)
 for i, n in enumerate(['flute', 'viol', 'mary', 'father']):
     im, a = heaven.on_cloud(lib[n], 505, 40 + i); x, y = 1032 + (i % 2) * 359, 959 + (i // 2) * 359; put(scene, f'seat{i}', im, x, y, 355, 355, SC, SH); sa[y:y + 355, x:x + 355] = fit(a, 355, 355)
