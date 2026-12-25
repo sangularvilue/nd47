@@ -1,6 +1,0 @@
-"""python peek.py FILE_l.bin INDEX out.jpg: one packed level, seen in the ray-cast preview"""
-import sys, json, numpy as np; from preview import look
-b = open(sys.argv[1], 'rb').read(); n = int.from_bytes(b[:4], 'little'); H = json.loads(b[4:4 + n]); T = dict(Int16Array='<i2', Uint8Array='u1', Uint16Array='<u2', Uint32Array='<u4'); A = [np.frombuffer(b, T[t], l, 4 + n + o) for t, o, l in H['parts']]
-P = A[0].reshape(-1, 3) / 1e4; N = A[1].reshape(-1, 4)[:, :3] / 32767; M = A[2].reshape(-1, 4); F = A[3 + int(sys.argv[2])].reshape(-1, 3).astype(int); c = np.array({0: (.03, .07, .14), 5: (.02,) * 3, 6: (.005,) * 3, 7: (.4,) * 3, 8: (.35,) * 3, 13: (.1,) * 3, 14: (.3, .01, .01), 18: (.3,) * 3}.get(0)); C = np.full((256, 3), .012); C[0] = (.03, .07, .14); C[[7, 8, 18]] = .35; C[13] = .1; C[14] = (.35, .01, .01)
-f = P[F]; ok = (np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]) * N[F].mean(1)).sum(1) > 0; print('triangles', len(F), 'turned away', (~ok).sum())
-V = [((3.0, 1.6, 4.6), (0, .72, .15), 46), ((-2.9, 1.7, -4.7), (0, .75, -.15), 46)]; look(P, F, N, C[M[F[:, 0], 0]] * (.2 + M[F, 1].mean(1) / 255)[:, None], V, sys.argv[3], 960, 540, gloss=np.isin(M[F[:, 0], 0], [0, 20, 22, 6, 13, 14]) * 2.)
