@@ -58,7 +58,7 @@ export function fieldMaterial({ c, u }, size) {
         float dst = length(vViewPosition), far = smoothstep(6., 45., dst);
         vec3 turf = mix(t1 * vec3(.80, .82, .84) * mix(.75, 1.25, t2.g * 3.), vec3(.046, .084, .030) * (.8 + 2.2 * t2.g), far);
         float band = step(.5, fract(yd.x / 10.)) * step(abs(yd.x), 60.) * step(abs(yd.y), 26.67); turf *= mix(.93, 1.07, band) * mix(.86, 1.12, vn(vPl * .11)) * mix(.93, 1.07, vn(vPl * .9));
-        float scuff = vn(vPl * .5) * exp(-pow(yd.y / 11., 2.)); turf = mix(turf, vec3(.075, .09, .045), .22 * scuff);
+        float scuff = vn(vPl * .5) * exp(-pow(abs(yd.y / 11.), 2.)); turf = mix(turf, vec3(.075, .09, .045), .22 * scuff);
         float pw = paint(yd) * (.93 - .16 * vn(vPl * 3.)); vec3 white = vec3(.70, .71, .68) * mix(clamp(.35 + lum * 5.2, .3, 1.15), .95, far);
         if (abs(yd.x) > 62. || abs(yd.y) > 28.667) turf *= .9;
         diffuseColor.rgb = mix(turf, white, pw);`)
