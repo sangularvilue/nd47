@@ -46,8 +46,8 @@ export function splitTiles(g, size) {
   g.dispose();
   return out;
 }
-// facade kinds: 0 ND brick, 1 house, 2 commercial brick, 3 concrete, 4 metal, 5 library granite, 6 stadium, 7 modern academic, 8 tall-sash hall, 9 great-hall window, 10 pairs of narrow windows
-const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3.2], [8, 9], [4.4, 4.1], [2.9, 3.9], [4.8, 9.6], [3.3, 3.6]];
+// facade kinds: 0 ND brick, 1 house, 2 commercial brick, 3 concrete, 4 metal, 5 library granite, 6 stadium, 7 modern academic, 8 tall-sash hall, 9 great-hall window, 10 kept for the single plain sash, 11 pairs of narrow windows
+const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3.2], [8, 9], [4.4, 4.1], [2.9, 3.9], [4.8, 9.6], [2.9, 3.9], [3.3, 3.6]];
 const HOUSE_COLS = [[0.95, 0.94, 0.9], [0.8, 0.82, 0.84], [0.62, 0.7, 0.8], [0.93, 0.87, 0.68], [0.7, 0.76, 0.66], [0.85, 0.8, 0.72], [0.55, 0.5, 0.48], [0.9, 0.9, 0.92]];
 export const SPECIAL = new Set(['Notre Dame Stadium', 'Stepan Center']);
 
@@ -397,7 +397,7 @@ export function buildWorld(data, T, scene, env) {
     // ND's blended buff brick; limestone trim
     const ashlar = sc('sandstone_blocks_08', '#c0b7a3', 3.2), BUFF = { mix: 'south' }, RED = { mix: 'red' };
     T.ashlar = ashlar;
-    walls.forEach((gb, k) => mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], depth: k === 9 ? 12 : 5.5, stone: k === 0 || k === 9 ? 1 : 0, key: k + (OPEN[k] ? 'o' : ''), open: OPEN[k] ? openRect(k) : null, pier: PIER[k], snap: uSnap, brick: k === 2 ? RED : BUFF, lime: ashlar })));
+    walls.forEach((gb, k) => T.facade[k] && mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], depth: k === 9 ? 12 : 5.5, stone: k === 0 || k === 9 ? 1 : 0, key: k + (OPEN[k] ? 'o' : ''), open: OPEN[k] ? openRect(k) : null, pier: PIER[k], snap: uSnap, brick: k === 2 ? RED : BUFF, lime: ashlar })));
     // windowless brick (gables, parapets, slivers): UVs are metres / 1.6
     mk(plain, wallBrick(new THREE.MeshStandardMaterial({ vertexColors: true }), BUFF)); mk(plainRed, wallBrick(new THREE.MeshStandardMaterial({ vertexColors: true }), { ...RED, key: 'r' }));
     mk(siding, new THREE.MeshStandardMaterial({ map: T.siding.map, normalMap: T.siding.normal, vertexColors: true, roughness: 0.85 }));

@@ -17,7 +17,7 @@ const PITCHED7 = /^Walsh Family|Raclin Murphy|McKenna|Irish Athletic|Loftus|Eck 
 const PLAIN = /Irish Athletic|Loftus|Eck Tennis|Ricci/; // sports and rehearsal halls: no record of any windows, so none are drawn
 export function facadeOf(b) {
   if (b.k !== 0) return b.k;
-  const h = HALLS[b.id]; if (h?.win && !HALL.test(b.n) && !PLAIN.test(b.n) && (h.sure || h.win === 'pair')) return h.win === 'pair' ? 10 : h.win === 'mull' ? 0 : h.win === 'sash' || h.win === 'arch' ? 8 : 7;
+  const h = HALLS[b.id]; if (h?.win && !HALL.test(b.n) && !PLAIN.test(b.n) && (h.sure || h.win === 'pair')) return h.win === 'pair' ? 11 : h.win === 'mull' ? 0 : h.win === 'sash' || h.win === 'arch' ? 8 : 7;
   if (SASH.test(b.n)) return 8; if (GOTHIC.test(b.n)) return 0; if (PITCHED7.test(b.n)) return 7;
   let pitched = 0, all = 0;
   for (const m of b.m) { const a = m[2] * m[3]; all += a; if (m[6]) pitched += a; }
@@ -191,7 +191,7 @@ export function buildFitted(b, gbs, tint) {
     const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = slope(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
     const n = [m.v[0] * sd, m.v[1] * sd], F = (x, y, o = 0) => { const p = P(l + x * sd, c); return W([p[0] - n[0] * o, p[1] - n[1] * o], y); }, G = (x, y, cc) => W(P(l + x * sd, cc), y); // x runs left→right seen from outside
     const [r, g0, bl] = dehaze(m.c), lum = (r + g0 + bl) / 3, red = r - bl, tex = g0 - Math.max(r, bl) > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : 'slate', rg = roofs[tex], rc = tex === 'slate' ? [0.8 + lum * 0.6, 0.81 + lum * 0.6, 0.84 + lum * 0.58] : [1, 1, 1];
-    const stone = kind === 0 || kind === 10, fg = stone ? blank : trim, fc = stone ? tint : [0.6, 0.57, 0.5], X = (x, y) => [x / 1.6, y / 1.6];
+    const stone = kind === 0 || kind === 11, fg = stone ? blank : trim, fc = stone ? tint : [0.6, 0.57, 0.5], X = (x, y) => [x / 1.6, y / 1.6];
     const L = (x) => -x; // P's along axis runs right→left from outside on the + side; F/G already mirror it
     const q = (x0, y0, x1, y1, z, col, gg = trim) => gg.quad(F(L(x0), y0, -z), F(L(x1), y0, -z), F(L(x1), y1, -z), F(L(x0), y1, -z), X(x0, y0), X(x1, y0), X(x1, y1), X(x0, y1), col);
     fg.quad(F(L(-hw), yb - 0.3), F(L(hw), yb - 0.3), F(L(hw), te), F(L(-hw), te), X(-hw, yb), X(hw, yb), X(hw, te), X(-hw, te), fc); fg.tri(F(L(-hw), te), F(L(hw), te), F(0, top), X(-hw, te), X(hw, te), X(0, top), fc);

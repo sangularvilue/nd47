@@ -51,7 +51,7 @@ function signTex(text, sub = '', bg = '#1d1d1d', fg = '#f5c518') {
 export function makeTextures() {
   reseed(4747);
   return {
-    facade: [facadeND(), facadeHouse(), facadeCommercial(), facadeConcrete(), facadeMetal(), facadeLibrary(), facadeStadium(), facadeModern(), facadeSash(), facadeHall(), facadePair()], siding: sidingPBR(), wood: woodPBR(),
+    facade: [facadeND(), facadeHouse(), facadeCommercial(), facadeConcrete(), facadeMetal(), facadeLibrary(), facadeStadium(), facadeModern(), facadeSash(), facadeHall(), null, facadePair()], siding: sidingPBR(), wood: woodPBR(),
     roof: Object.fromEntries(['slate', 'tile', 'copper', 'shingle', 'flat', 'lead'].map((k) => [k, roofPBR(k)])),
     leaf: leafCard(), bark: barkTex(),
     sign: signTex,
