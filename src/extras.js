@@ -42,6 +42,6 @@ export async function buildExtras(ctx, only = null, onName = () => {}) {
   return {
     ctx, live,
     room: (x, y) => ctx.rooms.find((r) => r.inside(x, y)) || null,
-    update(dt, cam, player) { for (const e of live) if (e.update) e.update(dt, cam, player); },
+    update(dt, cam, player) { for (const e of live) if (e.update && !(e.fails > 60)) try { e.update(dt, cam, player); e.fails = 0; } catch (err) { if (!e.fails) console.error('extra ' + e.name, err); e.fails = (e.fails || 0) + 1; } }, // a fault in one part must not stop the picture; one that never recovers is left out
   };
 }

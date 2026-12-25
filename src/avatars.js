@@ -29,7 +29,7 @@ function animTexture(A) {
     out[o + 4] = 2 * (x * y + z * w); out[o + 5] = 1 - 2 * (x * x + z * z); out[o + 6] = 2 * (y * z - x * w); out[o + 7] = D[i + 5] * s;
     out[o + 8] = 2 * (x * z - y * w); out[o + 9] = 2 * (y * z + x * w); out[o + 10] = 1 - 2 * (x * x + y * y); out[o + 11] = D[i + 6] * s;
   }
-  const t = new THREE.DataTexture(out, B * 6, high, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
+  const t = new THREE.DataTexture(out, B * 6, high, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.userData.live = true; // read while playing (stadium/rise.js), so src/memory.js must not let go of it
   return { tex: t, at, clips: Object.fromEntries(A.clips.map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
 }
 
