@@ -20,16 +20,69 @@ def keys(sex):
     Gw={};Ms=None
     for g in ('jeans','sweater','fleece'): Ms,Gw[g]=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_walk.pkl','rb'))
     r=AS.keyfit(Gw,Gw,Ms); pickle.dump(r,open(p,'wb')); return r
+def flat_hem(G,x,L):
+    """cloth that has rolled over itself above a hem or a cuff is drawn flat; the edges stay"""
+    st=G['start']; b=boundary(G['F'],len(x))>0; arm=np.zeros(len(x)) if G['sleeveless'] else np.maximum(G['al'],G['ar']); z=st[:,2]; tors=arm<.5; hem=z[b&tors&(G['cr']<=0)&(z<1.15)]; hz=np.median(hem) if len(hem) else z.min()
+    w=np.where(tors,1-ss(.09,.16,z-hz),0.)*(G['cr']<=0); 
+    if not G['sleeveless'] and G['s'].max()>.8: w=np.maximum(w,ss(.80,.88,G['s'])*(arm>.5))
+    w=np.where(b,0,w); y=x.copy()
+    for _ in range(70): y=y+.6*w[:,None]*(L@y-y)
+    return y
+SLACK=dict(tee=.008,flannel=.011,sweater=.010,qzip=.010,hoodie=.017,bomber=.019,fleece=.018,puffer=.026,coat=.022,overshirt=.017,jersey=.018,vest=.019) # how far a garment stands off the body on average, metres
+def anchors(G,B):
+    """garment vertex -> body point it belongs to"""
+    N=len(G['bodyv']); arms=B.arm['l']-B.arm['r']; av=G['al']-G['ar'] if 'al' in G else np.zeros(N); an=np.zeros(N,int)
+    for lo,hi in ((-9,-.5),(-.5,.5),(.5,9)):
+        a=np.where((av>=lo)&(av<=hi))[0]; b=np.where((arms>=lo)&(arms<=hi))[0]
+        if len(a): an[a]=b[cKDTree(B.v[b]).query(G['bodyv'][a])[1]]
+    return an
+def takein(G,g,x,M,B,L):
+    """the drapes stand too far off the body: draw the cloth in by what its average distance is too large, the folds stay"""
+    bv=pose.lbs(B.v,B.W,M); bn=xpbd.vnorm(bv,B.F); arm=np.zeros(len(x)) if G['sleeveless'] else np.maximum(G['al'],G['ar']); an=np.zeros(len(x),int); ba=B.arm['l']+B.arm['r']
+    for w in (0,1): # nearest body point now, arm to arm and trunk to trunk
+        a=np.where((arm>.5)==w)[0]; b=np.where((ba>.5)==w)[0]
+        if len(a): an[a]=b[cKDTree(bv[b]).query(x[a])[1]]
+    n=bn[an]; d=((x-bv[an])*n).sum(1)
+    for _ in range(12): n=unit(.5*n+.5*(L@n))
+    for _ in range(30): d=.5*d+.5*(L@d)
+    z=G['start'][:,2]; J=B.J; hip=J['pelvis'][2]; mid=hip+.55*(J['upperarm_l'][2]-.10-hip); T=SLACK[g]+np.where(arm<.5,.014*np.exp(-((z-mid)/.10)**2)+.010*(1-ss(hip-.12,hip-.02,z)),.002); q=np.clip(d-T,0,.06)*.9*(G['cr']<=0)
+    for _ in range(12): q=.5*q+.5*(L@q)
+    return x-n*(q*(G['cr']<=0))[:,None]
+def trim(G,x):
+    """hems, cuffs and openings run in smooth lines"""
+    F=np.asarray(G['F']); E=np.concatenate([F[:,[k,(k+1)%4]] for k in range(4)]); E=E[E[:,0]!=E[:,1]]; u,c=np.unique(np.sort(E,1),axis=0,return_counts=True); e=u[c==1]; N=len(x); nb=-np.ones((N,2),int); cnt=np.zeros(N,int)
+    for a,b in e:
+        for p,q in ((a,b),(b,a)):
+            if cnt[p]<2: nb[p,cnt[p]]=q
+            cnt[p]+=1
+    st=G['start']; ok=np.where(cnt==2)[0]; t=(unit(st[nb[ok,0]]-st[ok])*unit(st[nb[ok,1]]-st[ok])).sum(1); ok=ok[(t<-.6)&(G['cr'][ok]<=0)]; y=x.copy(); d=np.zeros_like(x)
+    for _ in range(40): y[ok]+=.5*(.5*(y[nb[ok,0]]+y[nb[ok,1]])-y[ok])
+    d[ok]=(y-x)[ok]; L=lap([list(f) for f in F],N); w=np.zeros(N); w[ok]=1; o=d.copy()
+    for _ in range(4): d=np.where(w[:,None]>0,o,L@d) # the cloth beside the edge goes along
+    return x+d
+def laydown(G,x,M):
+    """a turned collar lies on its stand as it was cut, carried by the neck seam, and rests on the cloth beneath"""
+    cr=G['cr']; F=np.asarray(G['F']); p=pose.lbs(G['start'],G['W'],M); c=np.where(cr>0)[0]; inn=(cr[F]>0).any(1); seam=np.unique(F[inn][cr[F[inn]]<=0]); d=x[seam]-p[seam]; dd,ii=cKDTree(G['start'][seam]).query(G['start'][c],k=6); w=1/(dd+.004)**2; w/=w.sum(1)[:,None]; y=x.copy(); y[c]=p[c]+(d[ii]*w[...,None]).sum(1); L=lap([list(f) for f in F],len(x)); f=F[(cr[F]<=0).all(1)]; t=BVHTree.FromPolygons(x.tolist(),[list(dict.fromkeys(q)) for q in f.tolist()]); fall=c[cr[c]>.5]
+    for _ in range(3):
+        push=np.zeros_like(x)
+        for a in fall:
+            h=t.find_nearest(y[a].tolist(),.05)
+            if h[0] is not None: n=np.array(h[1]); s=(y[a]-np.array(h[0]))@n; push[a]=n*max(0,.0045-s)
+        for _ in range(3): push=np.where((cr>.42)[:,None],np.where((np.linalg.norm(push,axis=1)>0)[:,None],push,L@push),0)
+        y=y+push
+    b=boundary(F,len(x))<=0
+    for _ in range(4): y=y+(.4*(cr>.05)*b)[:,None]*(L@y-y)
+    return y
 def baffles(G,x):
     """down: tubes across the trunk, rings round the sleeves"""
     n=xpbd.vnorm(x,G['F']); N=len(x); L=lap([list(f) for f in G['F']],N); b=boundary(G['F'],N); e=np.maximum(b,(G['cr']>.0)*(G['cr']<.05))
     for _ in range(5): e=np.maximum(e,.84*(L@e))
-    e=np.clip(e*1.5,0,1); st=G['start']; z=st[:,2]+.004*np.sin(st[:,2]*37); th=np.arctan2(st[:,1]-np.median(st[:,1]),st[:,0]); per=.066; arm=np.zeros(N) if G['sleeveless'] else ss(.35,.65,np.maximum(G['al'],G['ar'])); sa=G['s']*.56/per; sb=z/per; r=np.random.default_rng(1); out=np.zeros(N)
+    e=np.clip(e*1.5,0,1); st=G['start']; z=st[:,2]+.004*np.sin(st[:,2]*37); th=np.arctan2(st[:,1]-np.median(st[:,1]),st[:,0]); per=.078; arm=np.zeros(N) if G['sleeveless'] else ss(.35,.65,np.maximum(G['al'],G['ar'])); sa=G['s']*.56/per; sb=z/per; r=np.random.default_rng(1); out=np.zeros(N); rows=[]
     for s,w,t in ((sb,1-arm,th),(sa,arm,np.arctan2(st[:,1],st[:,2]-1.4)*1.)):
-        k=np.floor(s); f=s-k; pk=np.zeros(N)
+        s=s+.10*np.sin(s*2.1+w*3)+.05*np.sin(t*2+s*.9)+.03*np.sin(t*5+s*3); rows.append(np.abs(s-np.round(s))); k=np.floor(s); f=s-k; pk=np.zeros(N)
         for i in range(24): q=r.integers(6,60); pk+=np.sin(t*q+r.uniform(0,6.3)+k*r.uniform(1,9))*r.normal()
-        pk/=4.; pr=1-np.abs(2*f-1)**2.6; out+=w*(.0092*pr*(1+.08*pk)*(1+.16*np.sin(k*2.3+t*2))+.0013*pk*np.sqrt(np.maximum(1-pr,0))*np.exp(-((.5-np.abs(f-.5))/.16)**2)*1.3)
-    col=(G['cr']>.02)*.0045*(1-np.abs(2*np.clip(G['cr'],0,1)-1)**4); G['quilt']=np.abs(np.where(arm>.5,sa,sb)-np.round(np.where(arm>.5,sa,sb)))*per; return x+n*(np.where(G['cr']>0,col,out*(1-e))+.002)[:,None]
+        pk/=4.; pr=(1-np.abs(2*f-1)**3.4)**1.5; big=.72+.20*np.sin(k*2.3+t*2)+.18*np.sin(k*5.1+t*3+1); out+=w*(.0058*pr*big*(1+.10*pk)+.0024*pk*np.sqrt(np.maximum(1-pr,0))*np.exp(-((.5-np.abs(f-.5))/.16)**2)*1.3)
+    col=(G['cr']>.02)*.0045*(1-np.abs(2*np.clip(G['cr'],0,1)-1)**4); G['quilt']=np.where(arm>.5,rows[1],rows[0])*per; return x+n*(np.where(G['cr']>0,col,out*(1-e))+.002)[:,None]
 def lines(G,g,U):
     """drawn construction lines (distance in metres) and trim (1 body, 0 other colour)"""
     src=U['src']; v=G['start']; N=len(v); fr=G['bn'][:,1]<.1; cz=v[:,2]; ln=np.full(N,1.); trim=np.ones(N); body=(G['lab']==0)|(G['lab']==3)
@@ -75,7 +128,18 @@ def levels(F,x,n,uv,T): # nested detail levels over one vertex set
     return o
 def garment(sex,g):
     B,_=body_w(sex); ks,wk=keys(sex); Ms,G=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_stand.pkl','rb')); Mw,Gw=pickle.load(open(f'{ict.R}/cache/w_{sex}_{g}_walk.pkl','rb')); M=[Ms[0]]+[Mw[k] for k in ks]; xs=[np.asarray(G['cyc'][0],float)]+[np.asarray(Gw['cyc'][k],float) for k in ks]; F=G['F']; L=lap([list(f) for f in F],len(xs[0])); N=len(xs[0]); nK=4; G.setdefault('cr',np.zeros(N)); G.setdefault('band',np.zeros(N))
-    if g in('puffer','vest'): xs=[baffles(G,x) for x in xs]
+    if g in SLACK:
+        xs=[takein(G,g,x,m,B,L) for x,m in zip(xs,M)]
+        if g in('flannel','overshirt','coat'): xs=[laydown(G,x,m) for x,m in zip(xs,M)]
+    if g in SLACK or g in('jeans','slim','skirt'): xs=[trim({'cr':np.zeros(N),**G},x) for x in xs]
+    if g in('puffer','vest'): 
+        keep=np.maximum(boundary(F,N)>0,G['cr']>0).astype(float)
+        for _ in range(7): keep=np.maximum(keep,(L@keep>.02)*1.)
+        soft=1-keep
+        for _ in range(4): soft=np.minimum(soft,L@soft)
+        for i in range(45): xs=[x+.5*(L@x-x)*(soft if i>9 else 1-.8*(boundary(F,N)>0))[:,None] for x in xs]
+        xs=[baffles(G,x) for x in xs]
+    if g in('hoodie','sweater','qzip','fleece','bomber'): xs=[flat_hem(G,x,L) for x in xs]
     if g in('jeans','slim'): xs=shoeclear(xs,M,B,WEAR[sex][:-1] if sex=='woman' else WEAR[sex])
     if g not in('puffer','vest'):
         for _ in range(2): xs=[x+.35*(L@x-x) for x in xs]
@@ -111,10 +175,7 @@ def garment(sex,g):
         for a in np.where(box&cov)[0]: h[a]=t.ray_cast((bv[a]-bn[a]*.004).tolist(),bn[a].tolist(),.16)[0] is not None
         cov&=h
     # vertex -> body point it belongs to
-    arms=B.arm['l']-B.arm['r']; av=G['al']-G['ar'] if 'al' in G else np.zeros(N); an=np.zeros(N,int)
-    for lo,hi in ((-9,-.5),(-.5,.5),(.5,9)):
-        a=np.where((av>=lo)&(av<=hi))[0]; b=np.where((arms>=lo)&(arms<=hi))[0]
-        if len(a): an[a]=b[cKDTree(B.v[b]).query(G['bodyv'][a])[1]]
+    an=anchors(G,B)
     free=(G['cr']>0)&(g=='hoodie') # a hood hangs outside whatever is worn over it
     p=dict(x=[x[vs] for x in xs],nn=[n[vs] for n in ns],uv=uv,F=f,W=G['W'][vs],an=np.where(free[vs],-1,an[vs]),wear=np.asarray(G['wear'])[vs],rib=np.maximum(G['rib'],(G['cr']>0)*(g not in('flannel','overshirt','coat','fleece','puffer','vest','hoodie','jersey')))[vs],band=np.clip(G['band'][vs],0,1),lip=np.zeros(len(vs)))
     parts=[p]; opn=boundary(F,N)>0; th=dict(vest=.010,puffer=.010,coat=.006,bomber=.0055,fleece=.0055,hoodie=.0045,sweater=.004).get(g,.0025); wid=vs; ed=np.concatenate([wid[f[:,[a,(a+1)%3]]] for a in range(3)]); loc=np.concatenate([f[:,[a,(a+1)%3]] for a in range(3)]); opp=np.concatenate([f[:,(a+2)%3] for a in range(3)]); uq,iv,ct=np.unique(np.sort(ed,1),axis=0,return_inverse=True,return_counts=True); b=(ct[iv.ravel()]==1)&opn[ed].all(1); eb,op=loc[b],opp[b]

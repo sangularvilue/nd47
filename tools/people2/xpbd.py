@@ -62,7 +62,8 @@ class Cloth:
         A=np.zeros(n); a=.5*np.linalg.norm(np.cross(rest[Q[:,2]]-rest[Q[:,0]],rest[Q[:,3]]-rest[Q[:,1]]),axis=1)/4; [np.add.at(A,Q[:,j],a) for j in range(4)]; s.w=1/(A*mass+1e-9); s.h=np.median(L[:len(E)]); s.rest=rest
     def run(s,frames,colliders,target=None,pins=None,sub=12,it=2,damp=.6,self_r=None,fric=.6,fps=30,log='',grav=9.81,maxv=2.5,rec=False):
         """colliders: list of (fn(t)->(points,normals), gap); target(t)-> pinned positions; pins 0..1 softness"""
-        t0=time.time(); s.track=[x_ for x_ in [s.x.astype(np.float32).copy()]]; x,v,w=s.x,s.v,s.w; dt=1/fps/sub; dt2=dt*dt; pin=None if pins is None else np.where(pins>1e-3)[0]; K=len(colliders); prev=[f(0) for f,*_ in colliders]; tg0=target(0) if target else None
+        t0=time.time(); s.track=[s.x.astype(np.float32).copy()] if rec is True or not rec else {}; # rec: True for every frame, or the frames wanted
+        x,v,w=s.x,s.v,s.w; dt=1/fps/sub; dt2=dt*dt; pin=None if pins is None else np.where(pins>1e-3)[0]; K=len(colliders); prev=[f(0) for f,*_ in colliders]; tg0=target(0) if target else None
         for f in range(1,frames+1):
             cur=[c(f) for c,*_ in colliders]; tg1=target(f) if target else None; cp0=np.zeros((len(x),K*2,3));cp1=cp0.copy();cn=cp0.copy();gp=-np.ones((len(x),K*2))
             for k,((P0,N0),(P1,N1),(_,g,la,lc)) in enumerate(zip(prev,cur,colliders)):
@@ -85,5 +86,5 @@ class Cloth:
                 if pr is not None and len(pr): selfpass(x,w,pr,self_r)
                 contact(x,p,w,cp,cn,cd,gp,fric); v=(x-p)/dt
             prev=cur; tg0=tg1
-            if rec: s.track.append(x.astype(np.float32).copy())
+            if rec is True or rec and f in rec: s.track.append(x.astype(np.float32).copy()) if rec is True else s.track.__setitem__(f,x.astype(np.float32).copy())
         s.x,s.v=x,v; print(log,len(x),'verts',len(s.C),'constraints',round(time.time()-t0,1),'s','settled',float(np.percentile(np.linalg.norm(v,axis=1),95).round(4))); return x
