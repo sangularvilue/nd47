@@ -60,11 +60,11 @@ export async function build(ctx) { // stage: man and woman standing, then mid-st
   if (Q.has('shade')) { const b = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })), c = new THREE.Vector3(X + 5, ctx.TER.h(X, Y), -Y); b.position.copy(c).addScaledVector(ctx.sunDir, 14); b.lookAt(c); b.castShadow = true; ctx.scene.add(b); } // open shade: an unseen wall between them and the sun
   const { finalize } = await import('../materials.js'); finalize(ctx.scene, null); return { people: out, update(dt, cam) { step?.(dt, cam); } };
 }
-// On the campus: the man in the cap and the woman in the knit hat, talking beside the walk below the Main Building. They stand still for now.
+// On the campus: a man and a woman, bare-headed, talking beside the walk below the Main Building. They stand still for now.
 export const PAIR = [19, -77];
 async function campus(ctx) {
   const { kit, scene, TER } = ctx; if (!kit?.faces || ctx.lite || ctx.quality === 'low') return null;
-  const S = shared(ctx.sunDir), spot = new URLSearchParams(location.search).get('people2')?.split(',').map(Number), meshes = [], man = await loadPerson('man', S), woman = await loadPerson('woman', S), bodies = [man, woman].map((P) => ({ ...wear(P, 2), head: makeHead(kit.avatars[P.H.head.name], P, true) }));
+  const S = shared(ctx.sunDir), spot = new URLSearchParams(location.search).get('people2')?.split(',').map(Number), meshes = [], man = await loadPerson('man', S), woman = await loadPerson('woman', S), bodies = [man, woman].map((P) => ({ ...wear(P, 1), head: makeHead(kit.avatars[P.H.head.name], P, false) }));
   const stand = (x, y, h) => ({ x, y, z: TER.h(x, y) - 0.02, h, pose: 'stand' }), from = scene.children.length, [px, py] = PAIR, lists = [[stand(px - 0.45, py, 1.15)], [stand(px + 0.5, py - 0.15, -1.35)]]; let row = null;
   if (spot) { // a look at everybody side by side: ?people2=x,y puts three of the campus people on either side of the pair
     const [x, y] = spot, names = ['Male_Adult_08', 'Female_Adult_13', 'Male_Adult_04', 'Female_Adult_08', 'Male_Adult_01', 'Female_Adult_01'], { makeCrowd } = await import('../crowd.js');

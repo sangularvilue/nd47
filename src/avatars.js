@@ -9,6 +9,7 @@ import { makeWardrobe } from './extras/clothing/outfits.js';
 import { fitGear } from './extras/clothing/gear.js';
 import { addHeld, HELD } from './crowd/held.js';
 import { GAZE } from './crowd/gaze.js';
+import { HAT_GLSL, UNDER_GLSL } from './people2/hats/cloth.js';
 
 const DIR = new URL('../assets/people/', import.meta.url).href;
 export const HERO = 'Business_Male_01';
@@ -34,7 +35,7 @@ function animTexture(A) {
 
 export const VERT_HEAD = `
   attribute vec4 aJ, aW, aK, iA, iB; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres; everybody has their own place in that band and fades within one metre
-  uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR;
+  uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR; uniform float uHatFit;
   mat4 cwBone(float b, float r) { int n = int(r), h = textureSize(tAnim, 0).y; ivec2 p = ivec2(int(b) * 3 + (n < h ? 0 : 126), n < h ? n : n - h); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
   mat4 cwPose(float r) {
     #ifdef CW_FAR
@@ -58,7 +59,7 @@ export const VERT_HEAD = `
   }
   vec3 cwPos(vec3 p) {
     if (cwOff) return vec3(0.0, -4.0, 0.0);
-    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && p.z > uSkC.z - 0.050) { vec3 d = (p - uSkC) / uSkR; float l = length(d), k = smoothstep(uSkC.z - 0.050, uSkC.z - 0.034, p.z) * smoothstep(-0.055, -0.035, p.y - uSkC.y + max(0.0, p.z - uSkC.z) * 9.0); if (l > 0.94) p = mix(p, uSkC + d / l * 0.94 * uSkR, k); } // hair goes under the hat, from the rim up (the rim is lower than the middle of the skull behind; the forehead keeps its shape)
+    if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && uHatFit > 0.5) p += (aG.yzw - 0.5) * 0.3; // hair lies flat under a hat and swells out again below it (people2/hats/crowd.js)
     return (cwM * vec4(cwBulk(p, normal), 1.0)).xyz;
   }`;
 const FRAG_HEAD = `
@@ -66,7 +67,7 @@ const FRAG_HEAD = `
   varying vec4 vK; varying vec4 vCW; varying float vCut; varying vec2 vCuv; varying vec3 vCp;
   float cwCloth, cwSkinK, cwRough; vec3 cwN;
   float cwH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-  ${CLOTH_FRAG}${HELD}
+  uniform vec3 uHatEye; ${HAT_GLSL}${UNDER_GLSL}${CLOTH_FRAG}${HELD}
   vec3 cwPerturb(vec3 N, vec3 P, vec2 uv, vec3 m) { vec3 q0 = dFdx(P), q1 = dFdy(P); vec2 s0 = dFdx(uv), s1 = dFdy(uv); vec3 a = cross(q1, N), b = cross(N, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max(dot(T, T), dot(B, B)); float k = d == 0.0 ? 0.0 : inversesqrt(d); return normalize(T * (m.x * k) + B * (m.y * k) + N * m.z); }`;
 
 // the look: dyed cloth with weave, skin with a warm terminator, hair cards, hats and hand props, all from one draw
@@ -74,7 +75,7 @@ export function peopleShader(sh, u) {
   Object.assign(sh.uniforms, u);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying float vCut; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
     .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;')
-    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), 0.0); vCut = clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0); vCuv = uv; vCp = position;');
+    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0); vCuv = uv; vCp = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
     .replace('#include <map_fragment>', `
       { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; if (n >= vCut) discard; }
@@ -102,7 +103,7 @@ export function peopleShader(sh, u) {
       #ifndef CW_FAR
       { vec3 P = -vViewPosition; float d = length(P);
         cwN.xy += (cwW.rg * 2.0 - 1.0) * (cwDepth * cwCloth);
-        normal = cwPerturb(normal, P, vCuv, normalize(cwN)); }
+        normal = vK.x > 2.5 && vK.y < 2.5 ? hatBump(normal, P, vCuv) : cwPerturb(normal, P, vCuv, normalize(cwN)); }
       #endif`)
     .replace('#include <opaque_fragment>', `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight)) || !(dot(outgoingLight, vec3(1.0)) < 1e4)) outgoingLight = vec3(0.02); outgoingLight = clamp(outgoingLight, 0.0, 60.0); // one bad pixel would spread over the whole picture in the glow\n#include <opaque_fragment>`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -133,7 +134,7 @@ function singleCards(ix, P, N, K, c) {
   return new ix.constructor(out);
 }
 export async function loadKit(onProgress, { lite = false } = {}) {
-  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease */
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male|Wood_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease, a head with a cap of its own */
   if (lite) names = names.filter((n, i) => i % 2 === 0 || /Child/.test(n)).slice(0, 13); // phones: half the wardrobe
   const jobs = names.length + 4 + 2, wardrobe = makeWardrobe(), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
   const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
