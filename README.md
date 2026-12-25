@@ -155,6 +155,7 @@ OpenStreetMap heights and assumed roofs.
   © Meta Platforms, Apache License 2.0 (https://github.com/facebookresearch/MHR, notice in `assets/pair/LICENSE-MHR.txt`), reshaped and posed by us; helmets, pads, cloth and shoes are our own. Nobody real, no marks.
   Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
   On foot: through the Rockne Gate or the middle opening of gates A, B, D and E, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
+  Beside the field, in the tunnel and in the loge boxes (`src/extras/stadium/fittings.js`, `assets/stadium/fittings.bin`, 0.7 MB, made by `tools/stadium/build.sh` with the tools of `tools/gear`): goal posts, pylons, benches, drinks tables, ball racks, cameras, handrails, vinyl covers and loge boxes, all our own shapes. The sizes of posts and pylons are those of the rules; how many of the others there are, where they stand and how they are made is assumed.
 - **Clarke Memorial Fountain**: proportions read from two photographs; footprint from OpenStreetMap; ball, jets and which arch carries which name are assumed.
 - **Interpretive, not surveyed**: gutters, leaders, shrub beds, lamp positions, statue figures, facings and bases. Sculpture-park pieces are plain stand-ins.
 
