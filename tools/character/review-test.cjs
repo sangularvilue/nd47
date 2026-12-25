@@ -26,11 +26,11 @@ const { chromium } = require('playwright');
     console.log('Video durations', media);
     // The AAC track can extend the container by a fractional millisecond.
     assert.equal(media.length, 4);
-    assert.ok(Math.abs(media[0] - 60 / 24) < 0.001);
+    assert.ok(Math.abs(media[0] - 186 / 24) < 0.001);
     assert.ok(Math.abs(media[1] - 186 / 24) < 0.001);
     assert.equal(media[2], 8);
     assert.ok(Math.abs(media[3] - 64 / 12) < 0.01);
-    for (const id of ['phrase', 'delivery']) {
+    for (const id of ['reading', 'delivery']) {
       const player = page.locator('#' + id);
       assert.deepEqual(await player.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
       // Verify the timestamp of the decoded frame sent to the compositor.
@@ -51,17 +51,17 @@ const { chromium } = require('playwright');
         (id) => document.getElementById(id).querySelector('track').readyState >= 2,
         id,
       );
-      assert.equal(await player.evaluate((v) => v.textTracks[0].cues?.length), id === 'phrase' ? 1 : 4);
+      assert.equal(await player.evaluate((v) => v.textTracks[0].cues?.length), 4);
     }
     const cues = page.locator('[data-frame]');
-    assert.equal(await cues.count(), 6);
+    assert.equal(await cues.count(), 8);
     for (const button of await cues.all()) {
       const frame = Number(await button.getAttribute('data-frame'));
       await button.click();
       await page.waitForFunction(
         (frame) =>
           [
-            ['phrase', 68],
+            ['reading', 50],
             ['delivery', 50],
           ].every(([id, start]) => {
             const v = document.getElementById(id);

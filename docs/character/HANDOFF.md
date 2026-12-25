@@ -4,7 +4,7 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- Serve the repo and open /docs/character/review.html for the [revised phrase](evidence/phrase.mp4), the [longer take](evidence/delivery.mp4), cue buttons and the [earlier synchronized comparison](evidence/comparison.mp4). See sections 10, 11 and 15 for the current export and review checks. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
+- Start with the [latest speech test](evidence/reading.mp4), [synchronized comparison](evidence/together.mp4) and [current still](evidence/acting.png). Serve /docs/character/review.html for the pause controls. Sections 16–19 cover the current rig, capture, film and review commands. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
 - Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/fit.json).
@@ -131,7 +131,7 @@ python tools/character/denoise.py "$w/garment2" "$w/gc"
 ffmpeg -loglevel error -framerate 12 -i "$w/render/walk%03d.png" -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart "$w/walk.mp4"
 ```
 
-The [latest neck and eye clip](evidence/neck.mp4) uses the 33d9f71 actor and Blender path, frames 72 through 263. Reproduce the video at 33d9f71. The same commands on the latest revision render the newer hair and seam changes. The new [contact sheet](evidence/neck-grid.jpg) and package tests use 2aaa05f. The film cache was measured again on all 402 samples. [Measurements](evidence/measure-v3.json) show 15.12 mm maximum opening and up to 0.04 mm centre overlap on the closed consonants. Camera offset is (0.145, 0.012, 0.922) m with an 82 mm lens and AgX. The revised clip took 363 seconds for 192 CPU renders while other tasks were running. Blender reported a 274 MiB peak. The long first take took 534 seconds for 402 frames at 320 × 320, 5 samples, with a 272 MiB peak. Timings exclude OIDN and encoding.
+The [early neck and eye clip](evidence/neck.mp4) uses the 33d9f71 actor and Blender path, frames 72 through 263. Reproduce the video at 33d9f71. The same commands on the latest revision render the newer hair and seam changes. The new [contact sheet](evidence/neck-grid.jpg) and package tests use 2aaa05f. The film cache was measured again on all 402 samples. [Measurements](evidence/measure-v3.json) show 15.12 mm maximum opening and up to 0.04 mm centre overlap on the closed consonants. Camera offset is (0.145, 0.012, 0.922) m with an 82 mm lens and AgX. The revised clip took 363 seconds for 192 CPU renders while other tasks were running. Blender reported a 274 MiB peak. The long first take took 534 seconds for 402 frames at 320 × 320, 5 samples, with a 272 MiB peak. Timings exclude OIDN and encoding.
 
 ```sh
 node tools/character/export.cjs "$w/take4" 24
@@ -243,7 +243,7 @@ The location camera is 95 mm at f/6.3, offset (0.335, 0.045, 0.841) m in Y-up co
 
 ## 12 · Collar seam and browser review
 
-Frame 91 in studio light showed two small dark gaps where the collar meets the shoulders. The asset has 8,574 cached positions but only 7,396 distinct positions at export. UV splits made the smoothing operation shrink each side independently. The Cycles adapter now welds positions within one micrometre before subdivision without modifying the browser cache or texture corners. Compare [before](evidence/control.png) with [after](evidence/collar.png) at 640 px and 32 samples. Use the neutral-final command above at 4621a6b for the first, and the same command with the current script and a new output directory for the second. **The movie and workshop still predate this seam change.** Inspect the collar on animated layers and alternate builds before using it in a production shot. A rigid high collar still stands away from the neck.
+Frame 91 in studio light showed two small dark gaps where the collar meets the shoulders. The asset has 8,574 cached positions but only 7,396 distinct positions at export. UV splits made the smoothing operation shrink each side independently. The Cycles adapter now welds positions within one micrometre before subdivision without modifying the browser cache or texture corners. Compare [before](evidence/control.png) with [after](evidence/collar.png) at 640 px and 32 samples. Use the neutral-final command above at 4621a6b for the first, and the same command with the current script and a new output directory for the second. **The original delivery.mp4 and location.png predate this seam change.** Inspect the collar on animated layers and alternate builds before using it in a production shot. A rigid high collar still stands away from the neck.
 
 WebGL now reserves a 1024 px directional shadow map for close studio and film previews. This reduces light leaking inside the nostrils and mouth. The crowd and body views stay on the prior lighting path. The [browser lighting grid](evidence/portrait-light.jpg) uses the same three presets, two lights and camera placement at 3.79 s, 480 px captures, exposure 1 and vertical field of view 28°. Shadows in direct sun remain strong. The portraits show that the eyes, card edges and skin highlights still need work.
 
@@ -309,7 +309,7 @@ blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/acting"
 python tools/character/resolve.py "$w/acting-still" "$w/acting-clean" .07
 ```
 
-To reproduce lift.png, use this revision with groom.mjs, nd47.mjs and export.cjs from 3822424 in a disposable copy. That earlier adapter uses the old hair.move(time) call in face.mjs. The static guide positions remain unchanged by the web preview animation. Use a fresh export directory before rendering. The film groom uses shape keys when the new optional offsets are present. Test the new clip before adopting this change. Sixteen unit tests passed, including recipe migration, planted feet, keyed gaze, deterministic seeking and tip attachment.
+To reproduce lift.png, use this revision with groom.mjs, nd47.mjs and export.cjs from 3822424 in a disposable copy. In that copy also replace hair.move(state?.hairOffset) with hair.move(t) in face.mjs. The static guide positions remain unchanged by the web preview animation. Use a fresh export directory before rendering. The film groom uses shape keys when the new optional offsets are present. Test the new clip before adopting this change. Sixteen unit tests passed, including recipe migration, planted feet, keyed gaze, deterministic seeking and tip attachment.
 
 ## 17 · Import and compare an authorized performance
 
@@ -336,3 +336,40 @@ node --test tools/character/test.mjs
 ```
 
 The first export is from d37eb2a. The second uses this lip correction. The new test reconstructs the 95 mm workshop camera, samples the mouth at 4 × 4 subpixels per pixel and compares opaque skin, cavity, gums, tongue and teeth using projected reciprocal depth. It excludes lens blur, hairs, lighting and transparency. It only measures the selected sample times from this camera. Check the neighbouring frames and alternate angles by eye. The Node suite has 18 passing tests. Use the site package including lips.mjs. Older front ends that copy modules by hand also need capture.mjs.
+
+## 19 · Current film review and integration boundary
+
+Use 31bd7a2 for the new actor and 4621a6b for the earlier camera test. The latest shot is the licensed LibriSpeech excerpt with estimated phonemes and authored acting on Reed. The comparison puts the new render on the left and delivery.mp4 on the right. Both start at source frame 50, use the 95 mm workshop camera and end at 235 inclusive. The lens, exposure, output size, samples and recording are the same. Framing follows the initial eye position of each take, so pixels do not register exactly after a body edit. The shoulder motion, grooming, mouth and eye changes are combined. Use the intermediate tests above to isolate individual issues.
+
+### Adoption notes for Claude
+
+- Adopt the complete character module directory, the matching asset directory and the four existing ND47 inputs described at the top. The browser editor, new tests and review are independent entry points. The campus and film entry points remain untouched.
+- Regenerate character caches and baked walks after any recipe change. Old JSON is supported. Do not mix old face streams with the new lid and lip corrections. The film assembly needs the original ICT source vertex indices. A different topology needs new landmarks and binding weights.
+- The browser tests exercise the editor, tier switches, two crowd modes, local reference playback and the comparison page. The unit tests cover the rig, contact, timing, offsets and import validation. Performance results in section 7 are CPU-rendered Cloud baselines from an earlier revision. They are not a new benchmark of this build or measurements from a phone.
+- The current production limits include garment intersections in deep flexion, one outfit family, limited long-hair collision handling, a stepped distant walk, and missing fine details at distance. No blind live-action comparison or synchronized capture of the reader exists. Keep close-up film approval open. The next useful reference is a rights-cleared recording with matching facial weights, synchronized sound, a neutral start, and the eyes, mouth, throat and shoulders clearly visible. Import is ready to test with that data. The current eyes, dental surfaces, skin response and hairstyle also need reference-based refinement.
+
+### Full render
+
+Use fresh output directories with the release checkout, the environment file in section 10 and the packaged server on port 4141. Render the following from the repository root. The earlier take is already included for comparison.
+
+```sh
+export STUDIO_URL=http://127.0.0.1:4141/ CHARACTER_HDR="$w/room.hdr"
+node tools/character/export.cjs "$w/sealed" 24
+python tools/character/measure.py "$w/sealed" --visibility --workshop
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/sealed" "$w/reading" 384 5 50 236 1 location passes
+python tools/character/resolve.py "$w/reading" "$w/reading-clean" .045
+ffmpeg -loglevel error -framerate 24 -start_number 50 -i "$w/reading-clean/%04d.png" \
+  -ss 2.083333333 -i assets/character/cart.ogg -t 7.75 -c:v libx264 -crf 15 \
+  -pix_fmt yuv420p -c:a aac -movflags +faststart "$w/reading.mp4"
+sh tools/character/compare.sh --workshop "$w/reading.mp4" docs/character/evidence/delivery.mp4 "$w/together.mp4"
+python tools/character/verify_movie.py
+node tools/character/review-test.cjs
+```
+
+The verification script reads the checked-in movies. For a candidate export copy the two movies into docs/character/evidence in a disposable worktree first. The shipped edit was produced by reusing matching frames from d37eb2a after a byte comparison of scene.json, the textures, the clothing cache and all frame positions. Only the face vertices in 17 frames within the excerpt differed. Retake frames 76–78, 100–102, 108–112, 184–185 and 210–213 retained their original sample numbers. The commands above render the equivalent full sequence from the corrected cache.
+
+On the Cloud CPU (AMD EPYC 9V74, two vCPUs, Blender 4.3.2), the 186 Cycles frames at 384 × 384 and five samples per pixel took a median 3.73 s per frame and a 95th percentile of 7.60 s. The 17 replacement frames took a median 6.87 s per frame while sharing the same CPU. Other tests were active. These timings come from the Blender FRAME log entries and exclude cache export, external denoising and encoding. They are not estimates of real-time performance.
+
+Frame 111 shows the lips meeting on the M in “May”. The shirt opening stays connected in the inspected views, and the shoulders now rise and settle. The collar still resembles a stiff ring around the throat. The crown loses individual strand definition at this resolution, and fine skin detail softens under the low-sample denoiser. Retain the 512 px image for checking directional hair flow. The mouth and the gaze remain visibly synthetic.
+
+[Encoded movie checks](evidence/encoded.json) passed for both 186-frame takes and the comparison. The verifier compared both panels with every corresponding source frame after downsampling. Correlation against the licensed recording at 16 kHz peaked at zero sample lag for all three audio tracks. This checks the edit only. Chromium confirmed both decoded frame timestamps at all eight cues, English captions and a 390 px page layout. The packaged editor and the reference import test also passed. Keep the film shot in review. The gaze stays too steady after the first glance and the cheeks move too little in relation to the jaw for this to read as live action.

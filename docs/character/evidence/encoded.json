@@ -1,0 +1,29 @@
+{
+  "frames": 186,
+  "fps": 24,
+  "first": 50,
+  "audioHz": 16000,
+  "together.mp4": {
+    "width": 768,
+    "height": 424,
+    "bytes": 928398,
+    "audioLagSamples": 0,
+    "audioCorrelation": 0.999765
+  },
+  "reading.mp4": {
+    "width": 384,
+    "height": 384,
+    "bytes": 615844,
+    "audioLagSamples": 0,
+    "audioCorrelation": 0.999765,
+    "maxFrameMeanLumaError": 0.3202
+  },
+  "delivery.mp4": {
+    "width": 384,
+    "height": 384,
+    "bytes": 499192,
+    "audioLagSamples": 0,
+    "audioCorrelation": 0.999765,
+    "maxFrameMeanLumaError": 0.2846
+  }
+}
