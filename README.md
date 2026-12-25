@@ -126,6 +126,8 @@ OpenStreetMap heights and assumed roofs.
   built by `grotto/stairs.js`): their lines, ends and rise are survey and lidar; number of runs, widths, landings, rails and the lantern are by eye from photographs.
   `Terrain.cutGrotto()` lowers the 2 m grid under them and the court, and `grotto.js` lays a finer hillside up to their edges. No tree may stand on either (`onSteps`, `paved`).
   Look at it alone with `tools/stage.html?m=grotto`.
+- **Halls of the east and south-west campus** (`src/halls.js`, `src/signature/east*.js`): brick, roof and trim colours, window types and each hall's known feature were judged by eye from
+  the pages of tour.nd.edu/locations and residentiallife.nd.edu; no picture is copied or shipped. Places and heights: lidar 2017, OpenStreetMap, shadows in NAIP 2022. Sides no page shows are assumed.
 - **Corby Hall** (`src/extras/corby.js`, `src/extras/corby/`): the hall was rebuilt in 2018 to 2020, after the lidar flight, so the lidar's heights there are the old
   hall's and are not used. The outline is OpenStreetMap's; heights and openings of the south and west sides are read by eye from photographs, scaled by the outline.
   The ground is regraded to match (`grade()` in `corby/plan.js`). Assumed: north, east and court sides, the chapel's glass pattern, porch furniture layout. The low wing

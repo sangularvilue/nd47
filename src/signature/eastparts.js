@@ -33,7 +33,7 @@ export class Face {
     if (sill) this.box(gbs.trim, h.a - 0.1, h.b + 0.1, o - 0.02, o + 0.07, h.y0 - 0.16, h.y0, sill);
   }
 }
-export const arc = (h, n = 10) => { if (h.pt) return pointed(h, n); const m = (h.a + h.b) / 2, R = (h.b - h.a) / 2; return Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * (1 - i / n); return [m + Math.cos(t) * R, h.y1 + Math.sin(t) * h.r]; }); };
+export const arc = (h, n = h.n || 8) => { if (h.pt) return pointed(h, n); const m = (h.a + h.b) / 2, R = (h.b - h.a) / 2; return Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * (1 - i / n); return [m + Math.cos(t) * R, h.y1 + Math.sin(t) * h.r]; }); };
 const at = (h, s) => { const x = (s - (h.a + h.b) / 2) / ((h.b - h.a) / 2); if (h.pt) { const R = (h.b - h.a) / 2, q = (R * R + h.r * h.r) / (2 * R), d = Math.abs(x) * R + q - R; return h.y1 + Math.sqrt(Math.max(0, q * q - d * d)); } return h.y1 + h.r * Math.sqrt(Math.max(0, 1 - x * x)); };
 
 // a two-centred pointed arch of the rise h.r
@@ -72,12 +72,12 @@ export function turret(P, gbs, u, v, r, y0, y1, tint) {
   for (let k = 0; k + 1 < rs.length; k++) { const a = octagon(u, v, rs[k][0]), b = octagon(u, v, rs[k + 1][0]); for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; T.quad(W(P(...a[i]), rs[k][1]), W(P(...a[j]), rs[k][1]), W(P(...b[j]), rs[k + 1][1]), W(P(...b[i]), rs[k + 1][1]), ...U, LIME_D); } }
 }
 // a gable standing forward by o1: front with its windows up to the eave, the triangle over it, stone coping; a cross or a slit in the triangle; back: how far its small roof runs into the slope
-export function gable(F, gbs, s0, s1, o0, o1, y0, eave, peak, holes, tint, { cross, slit, back = 0, stone, kneel = true } = {}) {
+export function gable(F, gbs, s0, s1, o0, o1, y0, eave, peak, holes, tint, { cross: sign, slit, back = 0, stone, kneel = true } = {}) {
   block(F, gbs, s0, s1, o0, o1, y0, eave, holes, { tint, cap: 0, stone }); const m = (s0 + s1) / 2, g = stone ? gbs.trim : gbs.plain, col = stone || tint, T = gbs.trim;
   g.tri(F.P(s0, o1, eave), F.P(s1, o1, eave), F.P(m, o1, peak), uvb(s0, eave), uvb(s1, eave), uvb(m, peak), col); g.tri(F.P(s1, o1 - 0.4, eave), F.P(s0, o1 - 0.4, eave), F.P(m, o1 - 0.4, peak), uvb(s0, eave), uvb(s1, eave), uvb(m, peak), col);
   for (const [a, k] of [[s0, 1], [s1, -1]]) { const t = 0.3, q = (s, o, y) => F.P(s, o, y), v = [[a - k * 0.12, eave - 0.05], [m, peak]], L = [q(v[0][0], o1 + 0.12, v[0][1]), q(m, o1 + 0.12, peak), q(m, o1 + 0.12, peak + t), q(v[0][0], o1 + 0.12, v[0][1] + t)], top = [q(v[0][0], o1 + 0.12, v[0][1] + t), q(m, o1 + 0.12, peak + t), q(m, o1 - 0.45, peak + t), q(v[0][0], o1 - 0.45, v[0][1] + t)], bot = [q(v[0][0], o1 - 0.45, v[0][1] + t), q(m, o1 - 0.45, peak + t), q(m, o1 - 0.45, peak - 0.05), q(v[0][0], o1 - 0.45, v[0][1] - 0.05)]; for (const f of [L, top, bot]) T.quad(...(k > 0 ? f : [f[1], f[0], f[3], f[2]]), ...U, LIME); if (kneel) F.box(T, Math.min(a - k * 0.18, a + k * 0.55), Math.max(a - k * 0.18, a + k * 0.55), o1 - 0.45, o1 + 0.14, eave - 0.45, eave + 0.2, LIME); }
   if (back) { const rg = gbs.roofs.slate, w = Math.hypot((s1 - s0) / 2, peak - eave) / 4.6, l = back / 4.6, C = [0.95, 0.96, 0.98]; rg.quad(F.P(s1, o1 - 0.4, eave), F.P(s1, o1 - back, eave), F.P(m, o1 - back, peak), F.P(m, o1 - 0.4, peak), [0, 0], [l, 0], [l, w], [0, w], C); rg.quad(F.P(s0, o1 - back, eave), F.P(s0, o1 - 0.4, eave), F.P(m, o1 - 0.4, peak), F.P(m, o1 - back, peak), [0, 0], [l, 0], [l, w], [0, w], C); }
-  const y = eave + (peak - eave) * 0.42; if (cross) { const h = cross; F.box(T, m - 0.09 * h, m + 0.09 * h, o1, o1 + 0.08, y - 0.85 * h, y + 0.65 * h, LIME); F.box(T, m - 0.42 * h, m + 0.42 * h, o1, o1 + 0.075, y + 0.08 * h, y + 0.26 * h, LIME); }
+  const y = eave + (peak - eave) * 0.42; if (sign) cross(F, gbs, m, y, sign, o1);
   if (slit) pane(F, gbs, m, slit[0], y - slit[1] / 2, y + slit[1] / 2, o1, slit[2] || 1);
 }
 // a small window laid on the wall: stone, glass, mullions (for gables, where no hole is cut)
@@ -92,3 +92,10 @@ export function portal(F, gbs, m, w, o, { spring = 2.7, rise = w * 0.75, deep = 
   T.quad(F.P(h.a, i, y0), F.P(h.a, o, y0), F.P(h.b, o, y0), F.P(h.b, i, y0), ...U, LIME_D); // threshold
   F.flat(T, h.a - ring, h.a, y0 - 1, spring, o + 0.05, LIME); F.flat(T, h.b, h.b + ring, y0 - 1, spring, o + 0.05, LIME); band(F, T, h, o + 0.05, 0, ring, LIME); band(F, T, h, o + 0.12, ring - 0.14, ring, LIME); return h;
 }
+// a stone panel with rows of mullioned windows laid on a wall
+export function stoneBay(F, gbs, m, w, y0, y1, rows, n, o = 0) {
+  const T = gbs.trim, G = gbs.glass || gbs.units; F.box(T, m - w / 2, m + w / 2, o - 0.05, o + 0.16, y0, y1, LIME);
+  for (const [a, b] of rows) { F.flat(G, m - w / 2 + 0.3, m + w / 2 - 0.3, a, b, o + 0.17, [1, 1, 1]); for (let i = 1; i < n; i++) { const s = m - w / 2 + 0.3 + (w - 0.6) * i / n; F.flat(T, s - 0.07, s + 0.07, a, b, o + 0.2, LIME); } F.box(T, m - w / 2 + 0.1, m + w / 2 - 0.1, o, o + 0.26, a - 0.16, a, LIME); }
+}
+// a stone cross laid on a gable
+export function cross(F, gbs, m, y, h, o) { const T = gbs.trim; F.box(T, m - 0.09 * h, m + 0.09 * h, o, o + 0.08, y - 0.85 * h, y + 0.65 * h, LIME); F.box(T, m - 0.42 * h, m + 0.42 * h, o, o + 0.075, y + 0.08 * h, y + 0.26 * h, LIME); }
