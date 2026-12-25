@@ -1,0 +1,58 @@
+{
+  "commit": "b7881c727a93929ea4ab8fbae64af9cf28a71bfb",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 2,
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+  "exposure": 1,
+  "verticalFov": 28,
+  "measurements": {
+    "soft0": {
+      "triangles": 67138,
+      "draws": 17,
+      "buildMs": 10.699999999953434,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "sun0": {
+      "triangles": 67140,
+      "draws": 18,
+      "buildMs": 7.699999999953434,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "soft1": {
+      "triangles": 69178,
+      "draws": 17,
+      "buildMs": 1077.6999999999534,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "sun1": {
+      "triangles": 69180,
+      "draws": 18,
+      "buildMs": 8.199999999953434,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "soft2": {
+      "triangles": 65506,
+      "draws": 17,
+      "buildMs": 794.8000000000466,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "sun2": {
+      "triangles": 65508,
+      "draws": 18,
+      "buildMs": 3.8999999999068677,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    }
+  }
+}

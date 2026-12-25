@@ -45,3 +45,11 @@ For mobile, fetch each prebuilt .vat as an ArrayBuffer and call `crowd(buffer, p
 ## 4 · Motion review and correction
 
 The original Cycles cache from 16a492b contained seven bilateral blinks. Closed consonants showed up to 2.36 mm of signed vertical overlap between ICT landmarks 62 and 66. `tools/character/measure.py TAKE` reads the exported vertex samples, including after coarticulation. The new baker retains the same linear landmark measurement for decimated faces. The auto solver uses it to correct mouthClose without overriding authored keys. The test suite now checks all ten /b/, /m/ and /p/ centres on all three source identities. A scan of the first low-sample take showed a soft, waxy finish and an overly dark lash band. Subsequent adjustments include a curved iris, reduced lash opacity, moderated skin chroma, a collar tuck and fixed yaw for all three sun tests.
+
+## 5 · Baseline evidence
+
+The first [Cycles test](evidence/cart.mp4) is all 402 frames at 24 fps from 16a492b. The [walk comparison](evidence/walk.mp4), [fixed stride](evidence/tiers.jpg) and [pose sweep](evidence/poses.jpg) are from d11d12d. Each walk plays eight frames per tier in order, first Reed and then Ellis, without restarting the stride on mesh changes. On the first talking test, the head sways while the eyes drift. Blinks register but appear heavy. The mouth interior loses detail, the hair has a hard band and the neck has an open gap at the shirt. These are failures of the film target.
+
+At b7881c7 the [second cache](evidence/measure-v2.json) gave 0–0.05 mm signed vertical gap at all ten bilabial centres, compared with [the first](evidence/measure-v1.json). This samples two vertices and does not measure the side seal. [High sample frame](evidence/portrait.png) and [three skin tones](evidence/light.jpg). The gray square is a lit 18% diffuse card. The direct key still brings out the nose and chin. Hair reads as a continuous shell across the crown.
+
+[Initial Cloud crowd timing](evidence/bench.json) at 640 × 360 on Chromium SwiftShader, two virtual CPUs on AMD EPYC 9V74, 60 synchronized frames after eight warm-ups. Median frame times of 132, 362 and 574 ms at 48, 192 and 384 walkers miss interactive rates. [192 walkers](evidence/crowd.png). Test and reproduction commands follow below.

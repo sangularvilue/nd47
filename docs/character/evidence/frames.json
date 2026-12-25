@@ -1,0 +1,202 @@
+{
+  "commit": "d11d12d291fc519455cb14943794621a0063e82b",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 2,
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+  "exposure": 1,
+  "verticalFov": 28,
+  "measurements": {
+    "soft0": {
+      "triangles": 65698,
+      "draws": 17,
+      "buildMs": 10.300000000046566,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "sun0": {
+      "triangles": 65700,
+      "draws": 18,
+      "buildMs": 5.5,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Reach0": {
+      "triangles": 65700,
+      "draws": 18,
+      "buildMs": 42.5,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Sit0": {
+      "triangles": 65700,
+      "draws": 18,
+      "buildMs": 6,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Turn0": {
+      "triangles": 65700,
+      "draws": 18,
+      "buildMs": 7.899999999906868,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "soft1": {
+      "triangles": 67738,
+      "draws": 17,
+      "buildMs": 809.8000000000466,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "sun1": {
+      "triangles": 67740,
+      "draws": 18,
+      "buildMs": 7.399999999906868,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Reach1": {
+      "triangles": 67740,
+      "draws": 18,
+      "buildMs": 3.199999999953434,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Sit1": {
+      "triangles": 67740,
+      "draws": 18,
+      "buildMs": 17,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Turn1": {
+      "triangles": 67740,
+      "draws": 18,
+      "buildMs": 13.800000000046566,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "soft2": {
+      "triangles": 64066,
+      "draws": 17,
+      "buildMs": 645.8999999999069,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "sun2": {
+      "triangles": 64068,
+      "draws": 18,
+      "buildMs": 7.199999999953434,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Reach2": {
+      "triangles": 64068,
+      "draws": 18,
+      "buildMs": 4.5,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Sit2": {
+      "triangles": 64068,
+      "draws": 18,
+      "buildMs": 3.699999999953434,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "Turn2": {
+      "triangles": 64068,
+      "draws": 18,
+      "buildMs": 34.10000000009313,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "bob": {
+      "triangles": 65698,
+      "draws": 17,
+      "buildMs": 771.1999999999534,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "film0": {
+      "triangles": 200017,
+      "draws": 20,
+      "buildMs": 1200.9000000001397,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "studio0": {
+      "triangles": 65700,
+      "draws": 18,
+      "buildMs": 619.1999999999534,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "game0": {
+      "triangles": 14331,
+      "draws": 16,
+      "buildMs": 192,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "mobile0": {
+      "triangles": 1100,
+      "draws": 9,
+      "buildMs": 69.10000000009313,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "film1": {
+      "triangles": 207217,
+      "draws": 20,
+      "buildMs": 790.7000000001863,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "studio1": {
+      "triangles": 67740,
+      "draws": 18,
+      "buildMs": 728.6000000000931,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "game1": {
+      "triangles": 14539,
+      "draws": 16,
+      "buildMs": 135.80000000004657,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    },
+    "mobile1": {
+      "triangles": 1100,
+      "draws": 9,
+      "buildMs": 6,
+      "bytes": 0,
+      "width": 480,
+      "height": 480
+    }
+  }
+}
