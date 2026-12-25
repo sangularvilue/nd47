@@ -1,10 +1,12 @@
 // Turf around the camera: the tufts of extras/turf.js in nested fields, coarser outwards, each growing out of the ground where the next one
 // thins, and the last fading into the ground shader, which takes colour, light and the lie of the land from the same functions. Clover,
 // dandelions, plantain, seed heads and fallen leaves stand among them. All of it is placed in the vertex shader; nothing is allocated per frame.
+// Each field is a square that wraps round as the camera moves. It is kept in 12 x 12 cells, and only cells that can be in the picture are handed to the GPU.
 import * as THREE from 'three';
 import { patch } from './materials.js';
 import { mulberry } from './geo.js';
 import { groundUniforms, LAWN_GLSL, TERR_GLSL, CURB } from './ground.js';
+import { RULES } from './instances.js';
 import { TURF, turfTuft, turfAccent, turfLit, TURF_BLADE_GLSL, TURF_FACE_GLSL } from './extras/turf.js';
 
 const LEAF = '(0.12 + 0.88 * textureLod(uFall, guv, 0.0).r) * (0.35 + 0.65 * smoothstep(0.30, 0.65, n2.a * 0.5 + n3.b * 0.5))';
@@ -35,6 +37,34 @@ function face(sh, leaf) {
   turfLit(sh);
 }
 
+const CELLS = 12, PAD = 0.7; // a plant reaches less than PAD metres from its place
+// The plants of a field in the order of their cells, and the choice of cells for a view.
+class Cells {
+  constructor(geo, size, o, inner) {
+    const n = o.length / 3, at = new Uint16Array(n), start = this.start = new Uint32Array(CELLS * CELLS + 1); this.size = size; this.inner = inner; this.geo = geo; this.n = n;
+    for (let i = 0; i < n; i++) { at[i] = Math.min(CELLS - 1, Math.floor(o[i * 3] / size * CELLS)) + CELLS * Math.min(CELLS - 1, Math.floor(o[i * 3 + 1] / size * CELLS)); start[at[i] + 1]++; }
+    for (let c = 0; c < CELLS * CELLS; c++) start[c + 1] += start[c]; const next = start.slice(), all = this.all = new Float32Array(n * 3); for (let i = 0; i < n; i++) all.set(o.subarray(i * 3, i * 3 + 3), next[at[i]]++ * 3);
+    this.a = new THREE.InstancedBufferAttribute(all.slice(), 3).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aOff', this.a); geo.instanceCount = n; this.sent = new Uint8Array(CELLS * CELLS).fill(1); this.want = new Uint8Array(CELLS * CELLS); this.has = n; this.x = []; this.z = [];
+  }
+  // where the columns (or rows) of cells lie in the world when the square begins at cb: a cell can be cut in two by the edge
+  static spans(out, cb, size) { const h = size / CELLS; out.length = 0; for (let c = 0; c < CELLS; c++) { const a = c * h; for (let k = Math.floor((cb - a - h) / size); k <= Math.ceil((cb + size - a) / size); k++) { const lo = Math.max(cb, a + k * size), hi = Math.min(cb + size, a + h + k * size); if (hi > lo) out.push(c, lo - PAD, hi + PAD); } } }
+  see(planes, uC, uC1, height) {
+    const { size, x: X, z: Z, want, sent, start } = this, on = RULES.turf, out = size / 2 * 0.97, inn = this.inner ? this.inner / 2 * 0.64 : 0; want.fill(on ? 0 : 1); let missing = !on && this.has < this.n, count = on ? 0 : this.n;
+    if (on) { Cells.spans(X, uC.x - size / 2, size); Cells.spans(Z, uC.y - size / 2, size);
+      for (let j = 0; j < Z.length; j += 3) for (let i = 0; i < X.length; i += 3) {
+        const c = Z[j] * CELLS + X[i]; if (want[c] || start[c + 1] === start[c]) continue; const x0 = X[i + 1], x1 = X[i + 2], z0 = Z[j + 1], z1 = Z[j + 2];
+        if (x0 > uC.x + out || x1 < uC.x - out || z0 > uC.y + out || z1 < uC.y - out) continue; // where the field has faded out
+        if (inn && x0 > uC1.x - inn && x1 < uC1.x + inn && z0 > uC1.y - inn && z1 < uC1.y + inn) continue; // where the finer field stands alone
+        const y = height((x0 + x1) / 2, -(z0 + z1) / 2), e = 1.6 + (x1 - x0) * 0.4, y0 = y - e, y1 = y + e; let seen = true;
+        for (let p = 0; p < 4 && seen; p++) { const q = planes[p], N = q.normal; seen = N.x * (N.x > 0 ? x1 : x0) + N.y * (N.y > 0 ? y1 : y0) + N.z * (N.z > 0 ? z1 : z0) + q.constant > 0; }
+        if (seen) { want[c] = 1; count += start[c + 1] - start[c]; if (!sent[c]) missing = true; }
+      } }
+    if (!missing && this.has <= count * 1.3 + 50) return; // what is there covers it: no new upload for every step
+    sent.set(want); const t = this.a.array; let k = 0; for (let c = 0; c < CELLS * CELLS; c++) if (sent[c]) { const s = this.all.subarray(start[c] * 3, start[c + 1] * 3); t.set(s, k * 3); k += s.length / 3; }
+    this.has = this.geo.instanceCount = k; this.a.clearUpdateRanges(); if (k) { this.a.addUpdateRange(0, k * 3); this.a.needsUpdate = true; }
+  }
+}
+
 // How thickly leaves lie, 2 m a texel: a drift under and downwind (east-south-east, as in ambient.js) of every broadleaf tree in the survey
 function fallMap(maps) {
   const W = maps.W1 >> 1, H = maps.H1 >> 1, d = new Float32Array(W * H), px = new Uint8Array(W * H), wx = 0.936, wy = -0.351;
@@ -48,14 +78,14 @@ function fallMap(maps) {
 
 export function buildGrass(scene, maps, q) {
   const group = new THREE.Group(), rng = mulberry(5), fields = [], uCam = { value: new THREE.Vector3() }, uPx = { value: 0.001 }, uFall = { value: fallMap(maps) }; let inner = null;
-  const scatter = (geo, size, dens) => { // jittered grid: no clots, no holes
+  const scatter = (geo, size, dens, inner = 0) => { // jittered grid: no clots, no holes
     const n = Math.max(1, Math.floor(size * size * dens)), o = new Float32Array(n * 3), m = Math.ceil(Math.sqrt(n));
-    for (let i = 0; i < n; i++) { o[i * 3] = ((i % m) + rng()) / m * size; o[i * 3 + 1] = (Math.floor(i / m) + rng()) / m * size; o[i * 3 + 2] = rng(); } geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(o, 3)); geo.instanceCount = n;
+    for (let i = 0; i < n; i++) { o[i * 3] = ((i % m) + rng()) / m * size; o[i * 3 + 1] = (Math.floor(i / m) + rng()) / m * size; o[i * 3 + 2] = rng(); } return new Cells(geo, size, o, inner);
   };
   const add = (geo, key, fn) => { const m = new THREE.Mesh(geo, patch(new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), key, fn)); m.frustumCulled = false; m.receiveShadow = true; group.add(m); };
   for (const [lv, size, dens] of TURF.fields[q] || TURF.fields.high) {
     const { position, aB } = turfTuft(lv, rng), geo = new THREE.InstancedBufferGeometry(), uC = { value: new THREE.Vector2() }, inn = inner;
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geo.setAttribute('aB', new THREE.Float32BufferAttribute(aB, 4)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(position.length).fill(0.577), 3)); scatter(geo, size, dens);
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geo.setAttribute('aB', new THREE.Float32BufferAttribute(aB, 4)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(position.length).fill(0.577), 3)); const cells = scatter(geo, size, dens, inn?.size);
     add(geo, 'turf' + lv + (inn ? 'i' + inn.size : '') + size, (sh) => {
       groundUniforms(sh); Object.assign(sh.uniforms, { uC, uCam, uPx, uC1: inn ? inn.uC : uC });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', HEAD + '\nattribute vec4 aB;' + TURF_BLADE_GLSL).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
@@ -70,11 +100,11 @@ export function buildGrass(scene, maps, q) {
           vTfN = bn; vTfS = bs; vTfUv = buv; vTfT = o.y / max(hh, 0.02); vTfC = s.tint * mix(turfVary(r3, r1) * vec3(1.36, 1.17, 1.26), vec3(1.0), 0.75 * far) /* green blades alone are darker than the canopy mean, which has thatch in it */;`);
       face(sh, false);
     });
-    fields.push(inner = { uC, size, fwd: size * 0.36 });
+    fields.push(inner = { uC, size, fwd: size * 0.36, cells, uC1: inn?.uC });
   }
   for (const [kind, [size, dens, share]] of Object.entries(ACCENTS[q] || ACCENTS.high)) {
     const g = turfAccent(kind, rng), geo = new THREE.InstancedBufferGeometry(), uC = { value: new THREE.Vector2() }, own = kind === 'bloom' || kind === 'clock' || kind === 'leaves', lf = kind === 'leaves';
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(g.position, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.normal, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2)); scatter(geo, size, dens);
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(g.position, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.normal, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2)); const cells = scatter(geo, size, dens);
     add(geo, 'turf' + kind + q, (sh) => {
       groundUniforms(sh); Object.assign(sh.uniforms, { uC, uC1: uC, uCam, uPx, uFall });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', HEAD + '\nuniform vec3 uTfMean; uniform sampler2D uFall;')
@@ -84,12 +114,13 @@ export function buildGrass(scene, maps, q) {
           if (on < 0.5) transformed = vec3(wp.x, -900.0, wp.y); vTfN = nn; vTfS = vec3(c, 0.0, sn); vTfUv = uv; vTfC = ${own ? 'uTfMean' : kind === 'seed' ? 'uTfMean * 0.6' : 'mix(uTfMean, s.tint, 0.6)'} * (0.75 + 0.5 * fract(aOff.z * 31.0));`);
       face(sh, true);
     });
-    fields.push({ uC, size, fwd: size * 0.32 });
+    fields.push({ uC, size, fwd: size * 0.32, cells });
   }
-  group.name = 'turf'; scene.add(group); const d = new THREE.Vector3();
+  group.name = 'turf'; scene.add(group); const d = new THREE.Vector3(), frustum = new THREE.Frustum(), M = new THREE.Matrix4(), high = (x, y) => maps.h(x, y);
   return { mesh: group, update(camera) {
     const c = camera.position; uCam.value.copy(c); uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; camera.getWorldDirection(d); const l = Math.hypot(d.x, d.z) || 1;
     for (const f of fields) f.uC.value.set(c.x + d.x / l * f.fwd, c.z + d.z / l * f.fwd); // the fields lie ahead of the eye, where the blades are seen
-    group.visible = c.y - maps.h(c.x, -c.z) < 40;
+    group.visible = c.y - maps.h(c.x, -c.z) < 40; if (!group.visible) return;
+    camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const f of fields) f.cells.see(frustum.planes, f.uC.value, f.uC1?.value, high);
   } };
 }
