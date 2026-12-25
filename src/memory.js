@@ -28,7 +28,7 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, onPr
     let p = o; while (p && p.name !== 'godquad') p = p.parent; const key = [].concat(o.material)[0]?.userData.key || '', q = geos.get(o.geometry) || { keep: false, some: false, batched: !!o.isBatchedMesh };
     q.keep = q.keep || !!p || !!reads(o, o.material); q.some = q.some || /bark|leaf/.test(key); geos.set(o.geometry, q);
   });
-  for (const m of mats) { for (const k in m) add(m[k]); const u = renderer.properties.get(m).uniforms; if (u) for (const k in u) { const v = u[k]?.value; if (Array.isArray(v)) v.forEach(add); else add(v); } }
+  for (const m of mats) { for (const k in m) add(m[k]); const u = renderer.properties.get(m).uniforms; if (u) for (const k in u) { const v = u[k]?.value; if (k === 'tAnim' && v?.isTexture) v.userData.live = true; /* the stands take poses out of the clips while playing (stadium/rise.js) */ if (Array.isArray(v)) v.forEach(add); else add(v); } }
   let left = batch, n = 0; const all = tex.size + geos.size, turn = async (b) => { n++; left -= b; if (left < 0) { left = batch; renderer.getContext().flush(); onProgress(n, all); await nap(); } };
   for (const t of tex) {
     const im = t.image, size = (im.width || im.naturalWidth || 0) * (im.height || im.naturalHeight || 0) * (im.depth || 1) * 4;
