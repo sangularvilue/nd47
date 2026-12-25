@@ -156,7 +156,13 @@ void surface(vec3 n) {
     else if (k == 16.0) { c = kAlb; g = aa(abs(fract(vQ.y * 5.0) - 0.5) - 0.09); c = mix(c, vec3(0.78, 0.52, 0.18), g); }
     else { float fine = clamp(1.6 - fwidth(vQ.x) / 0.036 * 1.4, 0.0, 1.0); g = mix(0.42, b == 1.0 ? aa(abs(f - 0.5) - 0.34) : b == 3.0 ? aa(abs(f - 0.45) - 0.4) : 0.0, fine); c = mix(vec3(0.60, 0.55, 0.47), c, fine); c = mix(c, vec3(0.70, 0.47, 0.17), g); }
     kAlb = c * (0.88 + 0.2 * m); kMetal = g * 0.8; kRough = mix(kRough, 0.38, g); }
+  else if (k == 19.0) { kAlb = vec3(0.045, 0.002, 0.003); kRough = 0.12; }
   else { kAlb *= 0.95 + 0.1 * fb(p * 3.0 + vO); if (vT.r > 0.7) kAlb = mix(kAlb, kAlb * vec3(0.90, 0.86, 0.79), smoothstep(0.4, 0.72, fb(p * vec3(1.6, 0.4, 1.6) + 31.0)) * 0.8); } // pale paint, a little uneven
+}
+vec3 chapelSpec(vec3 r, vec3 p, float rough) { // what gilding on the back of the high altar reflects: the pale walls, six windows, lanterns and golden ceiling of the Lady Chapel
+  vec3 h = p + r * ((-26.5 - p.z) / min(r.z, -0.05)); float s = 0.35 + rough * 5.0, x = abs(h.x), side = smoothstep(4.6 + s, 4.6 - s, x), up = smoothstep(11.0 - s * 2.0, 11.0 + s * 2.0, h.y);
+  float win = (smoothstep(0.6 + s, 0.0, abs(x - 2.8)) + smoothstep(0.6 + s, 0.0, abs(x - 4.3))) * smoothstep(3.0 - s, 3.0 + s, h.y) * smoothstep(9.0 + s, 9.0 - s, h.y) / (1.0 + s);
+  return mix(mix(vec3(0.30, 0.22, 0.14), vec3(0.52, 0.42, 0.28), side) * smoothstep(-2.0, 4.0, h.y) + vec3(0.10, 0.06, 0.03) + win * vec3(1.9, 1.75, 1.5), vec3(0.55, 0.38, 0.16), up);
 }
 vec3 roomSpec(vec3 r, vec3 p, float rough, vec3 n) { // one picture of the nave, box-projected, dimmed to the light where we stand
   if (uRoomOn < 0.5) return giAt(p, normalize(mix(n, r, 0.6))) * 0.3183; vec3 lo = vec3(-9.3, 0.9, -11.0), hi = vec3(9.3, 17.0, 42.0), c = vec3(0.0, 4.2, 25.0); vec3 q = clamp(p, lo + 0.05, hi - 0.05);
@@ -192,8 +198,9 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
           for (int i = 0; i < 3; i++) { vec3 a = i == 0 ? vec3(-3.6, 11.5, 11.0) : i == 1 ? vec3(3.6, 11.5, 11.0) : vec3(0.0, 13.0, 12.0), b = i == 2 ? vec3(0.0, 1.8, 6.0) : vec3(0.0, 4.6, -6.0), d = a - vL; float l = length(d); d /= l; float c = dot(d, normalize(a - b)), k = i == 2 ? smoothstep(0.93, 0.985, c) * 0.7 : smoothstep(0.955, 0.990, c) * (vL.z > -1.6 && vL.y > 5.0 ? 2.6 : vS.x > 26.5 && vS.x < 28.5 ? 2.5 : (vS.x > 28.5 && vS.x < 31.5) || abs(vS.x - 11.0) < 0.3 ? 2.3 : 0.95); k *= smoothstep(-10.5, -7.5, vL.z); if (k <= 0.0 || dot(d, gN) <= 0.0) continue;
             directLight.color = vec3(1.0, 0.80, 0.54) * k; directLight.direction = normalize((viewMatrix * vec4(d * uToL, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
         vec3 iblIrradiance = vec3(0.0), clearcoatRadiance = vec3(0.0), irradiance = giAt(vL, gN) * pow(vec3(max(kAO, 0.0)), vec3(0.94, 1.0, 1.1)), radiance = vec3(0.0);`)
-      .replace('#include <lights_fragment_maps>', `{ vec3 r = reflect(-geometryViewDir, normal); r = normalize(mix(r, normal, material.roughness * material.roughness)); radiance = roomSpec(uToL * inverseTransformDirection(r, viewMatrix), vL, material.roughness, gN) * kAO; if (vS.x > 26.5 && vS.x < 28.5) { float l = dot(radiance, vec3(0.3, 0.59, 0.11)); radiance = vL.z < -17.0 ? radiance * 1.8 + vec3(0.17, 0.12, 0.06) * kAO : radiance * (1.45 + 1.7 * smoothstep(0.10, 0.60, l)) + vec3(0.05, 0.034, 0.014) * kAO; } }`)
-      .replace('#include <emissivemap_fragment>', 'if (abs(vS.x - 11.0) < 0.3) totalEmissiveRadiance += vec3(0.40, 0.24, 0.105); else if (abs(vS.x - 19.0) < 0.3) totalEmissiveRadiance += vec3(2.1, 0.03, 0.03);');
+      .replace('#include <lights_fragment_maps>', `{ vec3 r = reflect(-geometryViewDir, normal); r = normalize(mix(r, normal, material.roughness * material.roughness)); radiance = roomSpec(uToL * inverseTransformDirection(r, viewMatrix), vL, material.roughness, gN) * kAO; if (vS.x > 26.5 && vS.x < 28.5) { float l = dot(radiance, vec3(0.3, 0.59, 0.11)); radiance = vL.z < -17.0 ? radiance * 1.8 + vec3(0.17, 0.12, 0.06) * kAO : radiance * (1.45 + 1.7 * smoothstep(0.10, 0.60, l)) + vec3(0.05, 0.034, 0.014) * kAO; } if (uHero > 0.5 && metalnessFactor > 0.3 && abs(vL.x) < 3.0 && vL.z < -3.0 && vL.z > -9.0) { vec3 rl = uToL * inverseTransformDirection(r, viewMatrix); radiance = mix(radiance, chapelSpec(rl, vL, material.roughness) * 2.2 * mix(0.45, 1.0, kAO), smoothstep(0.05, 0.5, -rl.z) * smoothstep(-0.2, 0.4, -gN.z)); } }`)
+      .replace('#include <emissivemap_fragment>', `if (abs(vS.x - 11.0) < 0.3) totalEmissiveRadiance += vec3(0.40, 0.24, 0.105); else if (abs(vS.x - 19.0) < 0.3) { // ruby glass: deep at the edge, where one looks through more of it, clearer in the middle, with the flame low down inside
+        float c = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), h = (vL.y - 7.60) / 0.12; totalEmissiveRadiance += mix(vec3(0.010, 0.0002, 0.0004), vec3(0.20, 0.002, 0.003), c * c * c) + vec3(1.3, 0.30, 0.03) * exp(-h * h) * smoothstep(0.62, 1.0, c); }`);
   };
   m.customProgramCacheKey = () => 'bas-solid'; return m;
 }
