@@ -99,6 +99,12 @@ DOORS = [
     (16058808, 810.73, -470.04, 1), (16058808, 802.25, -493.85, 1), (16058808, 802.25, -451.47, 1),
     (43656200, 223.26, -503.74, 1), (43656200, 224.41, -529.35, 1), (43656200, 224.10, -455.69, 1),
     (1210825305, 703.23, 61.43, 1), (1210825305, 681.93, -20.73, 1), (198929106, 849.57, -272.17, 1),
+    # not surveyed; a paved walk (OpenStreetMap, NAIP 2022) ends where the lidar of 2017 has a roof low over the ground. The kind of door is assumed: the plain one, not a main portal
+    (594247410, 523.3, 33.4, 0),     # Flaherty: walk from the east ends at a porch 6 x 2.5 m, 4.3 m high, its ends 5.0
+    (3184210, -22.9, 148.2, 0),      # Lewis: walks and a paved patch end at a flat roof 10 x 4.5 m, 3.6 m high, not in the outline and not drawn
+    (76245786, -264.6, -560.0, 0),   # McGlinn: paving from the end of the walk into the corner, flat canopy 2.8 m
+    (76245842, -217.1, -551.5, 0),   # O'Neill: the same
+    (76245802, -145.0, -553.9, 0),   # Keough: the same design, paving faint in the picture
     # South Quad halls
     (MORRISSEY, -290.5, -222.7, 2, True),                                       # lidar bay in front of the tower; "off-center front door" magazine.nd.edu
     (LYONS, -342.1, -239.5, 0, True), (LYONS, -348.5, -272.1, 0, True),         # paved walks that end at the wall in NAIP 2022
