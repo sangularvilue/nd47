@@ -4,6 +4,7 @@ import { HALLS } from './halls.js';
 import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
 import { signature } from './signature.js';
+import { flatDormer, sashWall } from './signature/sash.js';
 
 // roof tint from the aerial photo: [r,g,b] 0..1 with the summer haze taken out
 const dehaze = (hex) => [0, 2, 4].map((i) => Math.min(1, Math.max(0, (parseInt(hex.slice(i, i + 2), 16) - 74) / 165)));
@@ -91,6 +92,7 @@ function corner(ws, x, y, dx, dy, z0, end) {
  * gbs: { fine (optional), walls[], roofs{}, plain (brick without windows), plainRed, trim, units, bay[][] }
  */
 export function buildFitted(b, gbs, tint) {
+  if (b.tint) tint = b.tint;
   const { walls, roofs, trim, units, bay } = gbs, fine = gbs.fine || trim;   // fine: round pipes, straps and sockets, drawn only close by over a plain core in trim
   const kind0 = facadeOf(b), rng = mulberry(b.id | 0), house = b.k === 1, campus = b.k === 0, great = HALL.test(b.n); let kind = kind0, gbw = walls[kind], [bw, fh] = bay[kind];
   const cs = Math.cos(b.ax), sn = Math.sin(b.ax);
@@ -111,6 +113,7 @@ export function buildFitted(b, gbs, tint) {
   for (const [x0, y0, x1, y1, z0, z1, gab] of campus ? dedupe(b.w) : b.w) {
     const p0 = [x0, y0], p1 = [x1, y1], L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.05) continue;
     if (gbs.bowl && pip([(x0 + x1) / 2 + (y1 - y0) / L * 0.4, (y0 + y1) / 2 - (x1 - x0) / L * 0.4], gbs.bowl)) continue; // party walls with the stadium show nothing
+    const plan = b.plan?.([x0, y0, x1, y1, z0, z1, gab]); if (plan === 'own') continue; // src/signature: a wall drawn there, or with its windows where they are
     kind = great && z0 <= 0 && z1 > 8.5 && L > 3.8 ? 9 : kind0; gbw = walls[kind]; [bw, fh] = bay[kind];
     const n = [(y1 - y0) / L, -(x1 - x0) / L], mx = (x0 + x1) / 2 - n[0] * 0.3, my = (y0 + y1) / 2 - n[1] * 0.3;
     const own = owner(mx, my, z1), flat = !own || own.k === 0, par = flat && !house && !small ? (campus ? 0.95 : 0.6) : 0;
@@ -125,7 +128,8 @@ export function buildFitted(b, gbs, tint) {
         const s = blankUV ? 1.6 : 1, uv = (l, y) => (blankUV ? [l / s, y / s] : [l / L * bays, y * k]);
         g.quad(W(p0, ya), W(p1, ya), W(p1, yb), W(p0, yb), uv(0, ya), uv(L, ya), uv(L, yb), uv(0, yb), tint);
       };
-      if (plain) put(blank, base, top, true);
+      if (plan) { sashWall(gbs, tint, p0, p1, base, z1, plan, gaps); if (par) put(blank, z1, top, true); }
+      else if (plain) put(blank, base, top, true);
       else if (campus && OPEN[kind]) {
         // window bays: record each whole window for the near-camera units; bays with a door get plain brick on the ground floor
         const by = gbs.base, F = H / nf, B = L / bays, dx = (x1 - x0) / L, dy = (y1 - y0) / L, [ox0, oy0, ox1, oy1, oa] = openRect(kind), taken = new Set();
@@ -152,7 +156,7 @@ export function buildFitted(b, gbs, tint) {
         bar(trim, turn(0.06), p1, n, -0.34, 0.06, top, top + 0.12, campus ? LIME_D : METAL, true, campus ? { drop: 0.015, bev: 0.028 } : {});
         if (campus && L > 2) bar(trim, turn(0.09), p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME, true, { drop: 0.045 }); // cornice course
       }
-      if (campus && z0 <= 0 && L > 0.6) {
+      if (campus && !plan && z0 <= 0 && L > 0.6) {
         const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, s ? [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L] : turn(o), [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom, { drop: o * 0.55 }); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal
         const wt = OPEN[kind] ? Math.min(0.92, openRect(kind)[1] * H / nf - 0.28) : 0.92; course(0.1, wt, wt + 0.14, false);                                               // water table
         if ((kind === 0 || kind === 9) && nf > 2 && L > 2) course(0.07, H / nf - 0.1, H / nf + 0.08, true);
@@ -187,6 +191,7 @@ export function buildFitted(b, gbs, tint) {
       continue;
     }
     if (kind === 7) continue;
+    if (f[0] === 3) { const q = dehaze(m.c), k = (q[0] + q[1] + q[2]) / 3; flatDormer(gbs, m, slope, (y) => Math.max(0, m.hv - (y - m.e) / sl), f, [0.8 + k * 0.6, 0.81 + k * 0.6, 0.84 + k * 0.58]); continue; }
     // gabled dormer: brick (gothic) or painted (older halls) face, coped gable, slate cheeks, one paired window
     const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = slope(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
     const n = [m.v[0] * sd, m.v[1] * sd], F = (x, y, o = 0) => { const p = P(l + x * sd, c); return W([p[0] - n[0] * o, p[1] - n[1] * o], y); }, G = (x, y, cc) => W(P(l + x * sd, cc), y); // x runs left→right seen from outside
@@ -241,14 +246,14 @@ export function buildFitted(b, gbs, tint) {
     if (iv > 0.05 && iu > 0.05 && m.k === 2) roofs.flat.quad(...i4.map((p) => W(p, yt)), ...i4.map((p) => [p[0] / 4, p[1] / 4]), [0.55, 0.55, 0.56]);
     else if (Math.max(iu, iv) > 0.2) { const al = iu >= iv; bar(trim, i4[0], al ? i4[1] : i4[3], al ? [m.u[1], -m.u[0]] : [-m.u[0], -m.u[1]], -0.14, 0.14, yt - 0.04, yt + 0.1, house ? [0.25, 0.24, 0.23] : [0.3, 0.32, 0.34], false); } // ridge
     // fascia, gutter and soffit
-    const fc = campus ? LIME_D : FASCIA, edges = m.k === 2 ? [[0, 1], [1, 2], [2, 3], [3, 0]] : [[0, 1], [2, 3]];
+    const fc = b.fascia || (campus ? LIME_D : FASCIA), edges = m.k === 2 ? [[0, 1], [1, 2], [2, 3], [3, 0]] : [[0, 1], [2, 3]];
     for (const [a, c] of edges) {
       const p = o[a], q = o[c], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L];
       if (campus && buried(m, [(p[0] + q[0]) / 2 - n[0] * (ov + 0.2), (p[1] + q[1]) / 2 - n[1] * (ov + 0.2)])) continue; // this eave runs inside a taller wing
       // half-round gutter, and leaders down the wall every couple of bays where this eave stands over an outside wall
       if (campus && kind !== 7 && L > 5 && !b.logs) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
         for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays
-        if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0], iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
+        if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0]; if (b.pipes?.(X0)) continue; const iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
         const dk = [0.16, 0.13, 0.1], at = (o, y) => W([iw[0] + n[0] * o, iw[1] + n[1] * o], y), side = (w) => [[iw[0] - tx * w, iw[1] - ty * w], [iw[0] + tx * w, iw[1] + ty * w]], c0 = 0.115;
         if (fine !== trim) bar(trim, ...side(0.028), n, c0 - 0.028, c0 + 0.028, 0.2, ye - 0.5, dk, false);
         pipe(fine, [at(ov + 0.05, ye - 0.07), at(ov + 0.05, ye - 0.16), at(c0, ye - 0.36), at(c0, ye - 0.46)], 0.04, 6, dk);                          // swan neck out of the gutter into the hopper head

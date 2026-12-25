@@ -8,10 +8,10 @@ import { MidWindows } from './midwindows.js';
 
 const PX = 512;
 // opening in facade-texture pixels (y down): [x0, y0, x1, y1, arch rise]; must match src/pbr.js
-export const OPEN = { 0: [124, 84, 388, 384, 0], 7: [82, 102, 430, 376, 0], 8: [164, 100, 348, 416, 34], 9: [112, 139, 400, 389, 61], 11: [82, 112, 430, 357, 0] };
+export const OPEN = { 0: [124, 84, 388, 384, 0], 7: [82, 102, 430, 376, 0], 8: [164, 100, 348, 416, 34], 9: [112, 139, 400, 389, 61], 10: [164, 100, 348, 416, 0], 11: [82, 112, 430, 357, 0] }; // 10: the plain sash of src/signature/sash.js, far away the sash part of facade 8
 export const PIER = { 11: 33 / PX }; // half the brick pier between two windows that share a bay
 export const uSnap = { value: new THREE.Vector4(0, -1e5, 0, 0) }; // camera snapshot, radius
-export const CELL = { 0: [3.4, 3.9], 7: [4.4, 4.1], 8: [2.9, 3.9], 9: [4.8, 9.6], 11: [3.3, 3.6] };
+export const CELL = { 0: [3.4, 3.9], 7: [4.4, 4.1], 8: [2.9, 3.9], 9: [4.8, 9.6], 10: [2.9, 3.9], 11: [3.3, 3.6] };
 export const openRect = (k) => { const [x0, y0, x1, y1, a] = OPEN[k]; return [x0 / PX, 1 - y1 / PX, x1 / PX, 1 - y0 / PX, a / PX]; };
 
 const LIME = [0.52, 0.475, 0.39], LIME2 = [0.44, 0.4, 0.33], LEAD = [0.045, 0.045, 0.045], BRONZE = [0.05, 0.042, 0.034], WHITE = [0.6, 0.57, 0.5], BUFF = [0.36, 0.28, 0.18], SASH = [0.085, 0.074, 0.058];
@@ -83,6 +83,12 @@ function makeKit(kind) {
     const bar = (a, b, c, d, z = 0.05) => F.box(a, b, c, d, Z - 0.02, Z + z, BRONZE), ty = h(184), e = 0.055;
     bar(x0, x0 + e, y0, y1); bar(x1 - e, x1, y0, y1); bar(x0, x1, y0, y0 + e); bar(x0, x1, y1 - e, y1); for (const p of [84 + 84, 84 + 260]) bar(m(p) - 0.035, m(p) + 0.035, y0, y1, 0.075); bar(x0, x1, ty - 0.035, ty + 0.035, 0.07);
     const xs = [x0, m(168), m(344), x1]; for (let i = 0; i < 3; i++) { pane(xs[i], y0, xs[i + 1], ty, Z, 0.35); pane(xs[i], ty, xs[i + 1], y1, Z, 0.35); if (i !== 1) { const a = xs[i] + 0.04, b = xs[i + 1] - 0.04; F.box(a + 0.03, a + 0.06, y0 + 0.08, ty - 0.06, Z, Z + 0.035, BRONZE); F.box(b - 0.06, b - 0.03, y0 + 0.08, ty - 0.06, Z, Z + 0.035, BRONZE); } }
+  } else if (kind === 10) {
+    // a plain opening in brick: flat head, thin stone sill, two sashes of small panes in a brown frame. All in one mesh with the stone, so it costs one draw call less
+    const Z = -0.2, FR = [0.115, 0.09, 0.065], BAR = [0.20, 0.175, 0.145], my = (y0 + y1) / 2; S.reveal(x0, x1, y0, y1, Z, BUFF); S.horz(y0, x0 - 0.07, x1 + 0.07, [[-0.16, 0], [-0.16, 0.05], [-0.02, 0.06], [0.015, Z]], LIME, true);
+    const f = 0.07; S.box(x0, x0 + f, y0, y1, Z - 0.02, Z + 0.08, FR); S.box(x1 - f, x1, y0, y1, Z - 0.02, Z + 0.08, FR); S.box(x0 + f, x1 - f, y0, y0 + 0.1, Z - 0.02, Z + 0.05, FR); S.box(x0 + f, x1 - f, y1 - 0.09, y1, Z - 0.02, Z + 0.08, FR); S.box(x0 + f, x1 - f, my - 0.035, my + 0.035, Z - 0.02, Z + 0.05, FR);
+    const a = x0 + f, w = x1 - x0 - 2 * f, pr = (k) => [[-0.011, Z], [-0.011, Z + k], [0.011, Z + k], [0.011, Z]]; for (const t of [1 / 3, 2 / 3]) S.vert(a + w * t, y0 + 0.1, y1 - 0.09, pr(0.025), BAR); for (const [lo, hi] of [[y0 + 0.1, my - 0.035], [my + 0.035, y1 - 0.09]]) for (const t of [1 / 3, 2 / 3]) S.horz(lo + (hi - lo) * t, a, x1 - f, pr(0.024), BAR);
+    pane(x0, y0, x1, my, Z, 0.5); pane(x0, my, x1, y1, Z, 0.5);
   } else {
     // segmental brick arch over a double-hung sash
     const Z = -0.17, rise = 34 / PX * fh, w = x1 - x0, arc = (t, o = 0) => [x0 - o + (w + 2 * o) * t, y1 + (rise + o * 0.6) * 4 * t * (1 - t) + o * 0.35], N = 12; S.reveal(x0, x1, y0, y1, Z, BUFF, false);
@@ -129,7 +135,7 @@ export function glassMaterial(kind) {
 
 // cells: { k: facade kind, x, y, z: lower left corner, dx, dz: direction along the wall, sx, sy: stretch to the real bay, cx, cy, cz: centre }
 export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = null, cast = false, mid = 0, budget = 150000 }) {
-  const kinds = [0, 7, 8, 9, 11], kits = {}, N = cells.length;
+  const kinds = [0, 7, 8, 9, 10, 11], kits = {}, N = cells.length;
   const stoneM = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) }), true), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
   for (const k of kinds) {
     const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.userData.instances = {}; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
@@ -139,7 +145,7 @@ export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = nul
   const last = new THREE.Vector3(1e9, 0, 0), M = new Float32Array(16); let was = -1;
   function update(cam, on = true) {
     const R = on ? radius : 0; if (last.distanceToSquared(cam) < 9 && was === R) return; last.copy(cam); was = R; const far2 = far && far.on && R ? mid * mid : 0; rest.length = 0;
-    const n = { 0: 0, 7: 0, 8: 0, 9: 0, 11: 0 }, cand = [], R2 = (R + 0.6) ** 2;
+    const n = { 0: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0 }, cand = [], R2 = (R + 0.6) ** 2;
     let r2 = R2;
     if (R) for (let i = 0; i < N; i++) { const c = cells[i], dx = c.cx - cam.x, dy = c.cy - cam.y, dz = c.cz - cam.z, d = dx * dx + dy * dy + dz * dz; if (d < R2) cand.push([d, c, dx, dz]); else if (d < far2 && dx * -c.dz + dz * c.dx <= 5) rest.push([d, c]); }
     if (cand.length > max) { cand.sort((a, b) => a[0] - b[0]); r2 = cand[max - 1][0]; }
