@@ -53,6 +53,15 @@ export function bay(a, y, v, c = 'brick') {
 }
 export const dropped = (a, y, v) => y < (a > 10.55 ? 11.8 : 11.565) && a > 9.55 && a < 12.35 && ((v > 36.9 && v < 38.5 && a > 10.27) || (v > 38.6 && v < 42 && a > 10.27));
 
+// North of the transept everything but the great roof is drawn anew (basilica_apse.js). That roof stops at the back of its gable: its last points are pulled there.
+// Points outside its plane belong to the old hips, walls and windows of that end.
+const END = -11.9, onRoof = (u, y) => Math.abs(y - 25.1 + 1.19 * Math.abs(u)) < 0.14 || (Math.abs(u) < 0.35 && y > 24.7);
+export function north(c, P) {
+  let v = 0, a = 0, off = 0, far = 0; for (const [u, y, w] of P) { v += w / 3; a += Math.abs(u) / 3; if (w < END) { far++; if (!onRoof(u, y)) off++; } }
+  if (far === 3 || off) return true;
+  return c !== 'slate2' && v < 5.55 && a < 10.22 && !P.every(([u, y]) => Math.abs(u) < 0.35 && y > 24.7);
+}
+
 // rest(): takes a break if the frame is used up (100,000 triangles in one piece would be felt as a jolt)
 export async function carve(m, v, ix, level, rest) {
   const s = new Uint16Array(v.buffer), n = m.n, U = new Float32Array(n), Y = new Float32Array(n), W = new Float32Array(n);
@@ -62,7 +71,8 @@ export async function carve(m, v, ix, level, rest) {
   const o0 = toUV(m.lo[0], -m.lo[2]), ex = toUV(m.lo[0] + 1, -m.lo[2]), ez = toUV(m.lo[0], -m.lo[2] - 1), xu = (ex[0] - o0[0]) * k, xv = (ex[1] - o0[1]) * k, zu = (ez[0] - o0[0]) * k, zv = (ez[1] - o0[1]) * k; // the frame is a plain rotation
   for (let i = 0; i < n; i++) { const x = s[i * 10], z = s[i * 10 + 2]; U[i] = o0[0] + x * xu + z * zu; W[i] = o0[1] + x * xv + z * zv; Y[i] = m.lo[1] + s[i * 10 + 1] * k; }
   await rest();
-  for (let t = 0; t < ix.length; t += 3) { if (t % 24576 === 0) await rest(); const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if ((Math.hypot(Math.abs(U[a]) - 10.15, W[a] - 44.3) <= 3.2 && turret(m.c, [[U[a], Y[a], W[a]], [U[b], Y[b], W[b]], [U[c], Y[c], W[c]]])) || gone(m.c, (U[a] + U[b] + U[c]) / 3, (Y[a] + Y[b] + Y[c]) / 3, (W[a] + W[b] + W[c]) / 3, m.c === 'brick' && (tooth(Math.abs(W[a] - VC), Math.abs(W[b] - VC), Math.abs(W[c] - VC), Math.abs(U[a])) || tooth(Math.abs(U[a]), Math.abs(U[b]), Math.abs(U[c]), Math.abs(W[a] - VC))))) continue; out[o++] = a; out[o++] = b; out[o++] = c; }
+  for (let t = 0; t < ix.length; t += 3) { if (t % 24576 === 0) await rest(); const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if ((W[a] < 8 || W[b] < 8 || W[c] < 8) && north(m.c, [[U[a], Y[a], W[a]], [U[b], Y[b], W[b]], [U[c], Y[c], W[c]]])) continue; if ((Math.hypot(Math.abs(U[a]) - 10.15, W[a] - 44.3) <= 3.2 && turret(m.c, [[U[a], Y[a], W[a]], [U[b], Y[b], W[b]], [U[c], Y[c], W[c]]])) || gone(m.c, (U[a] + U[b] + U[c]) / 3, (Y[a] + Y[b] + Y[c]) / 3, (W[a] + W[b] + W[c]) / 3, m.c === 'brick' && (tooth(Math.abs(W[a] - VC), Math.abs(W[b] - VC), Math.abs(W[c] - VC), Math.abs(U[a])) || tooth(Math.abs(U[a]), Math.abs(U[b]), Math.abs(U[c]), Math.abs(W[a] - VC))))) continue; out[o++] = a; out[o++] = b; out[o++] = c; }
+  for (let i = 0; i < n; i++) if (W[i] < END) { const d = END - W[i], l = xv * xv + zv * zv; s[i * 10] = Math.max(0, Math.min(65535, Math.round(s[i * 10] + d * xv / l))); s[i * 10 + 2] = Math.max(0, Math.min(65535, Math.round(s[i * 10 + 2] + d * zv / l))); W[i] = END; }
   await rest();
   if (move) { // the bays
     if (m.c === 'brick') { const w = m.us + 4; for (let i = 0; i < n; i++) { s[i * 10 + 6] = Math.round((s[i * 10 + 6] / 65535 * m.us + 2) / w * 65535); s[i * 10 + 7] = Math.round(s[i * 10 + 7] / 65535 * m.us / w * 65535); } m.u = [m.u[0] - 2, m.u[1]]; m.us = w; } // room for the texture to slide with the bays
@@ -85,7 +95,7 @@ export async function carve(m, v, ix, level, rest) {
 
 // the rain stains under the sills (x, y, z, angle, width, length each) go with their windows; those of the lost window go
 export function bayRain(r) {
-  const out = []; for (let i = 0; i < r.length; i += 6) { const [u, v] = toUV(r[i], -r[i + 2]), a = Math.abs(u); if (a > 9.6 && a < 11 && v > 38.6 && v < 42 && r[i + 1] < 11.5) continue; const w = bay(a, Math.max(2.7, r[i + 1]), v), q = fromUV(u, w); out.push(w === v ? r[i] : q[0], r[i + 1], w === v ? r[i + 2] : -q[1], r[i + 3], r[i + 4], r[i + 5]); }
+  const out = []; for (let i = 0; i < r.length; i += 6) { const [u, v] = toUV(r[i], -r[i + 2]), a = Math.abs(u); if (v < 5.5 && a < 10.22) continue; if (a > 9.6 && a < 11 && v > 38.6 && v < 42 && r[i + 1] < 11.5) continue; const w = bay(a, Math.max(2.7, r[i + 1]), v), q = fromUV(u, w); out.push(w === v ? r[i] : q[0], r[i + 1], w === v ? r[i + 2] : -q[1], r[i + 3], r[i + 4], r[i + 5]); }
   return new Float32Array(out);
 }
 
