@@ -11,6 +11,7 @@ import { badinSolids, drawBadin, prepareBadin } from './signature/badin.js';
 import { drawHoward, howardPassage, howardSolids, prepareHoward } from './signature/howard.js';
 import { drawWalsh, prepareWalsh, walshSolids } from './signature/walsh.js';
 import { LAWSCHOOL, drawLaw, lawSolids, prepareLaw } from './signature/law.js';
+import { lawBoxes } from './signature/lawarch.js';
 import { COLEMAN, colemanSolids, drawColeman, prepareColeman } from './signature/coleman.js';
 import { drawMorrissey, morrisseySolids, prepareMorrissey } from './signature/morrissey.js';
 import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
@@ -18,7 +19,7 @@ import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/so
 import { east, eastBite, eastSolids, prepareEast } from './signature/east.js';
 import { drawSouthQuad, prepareSouthQuad, quadBites, quadSolids } from './signature/southquad.js';
 
-const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, LAW = 76245805, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
+const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
 const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], PAINT = [0.6, 0.57, 0.5];
 const turn = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); return (u, v) => [u * c - v * s, u * s + v * c]; };
 const mid = (w) => [(w[0] + w[2]) / 2, (w[1] + w[3]) / 2];
@@ -28,7 +29,6 @@ const way = (a, b, o) => () => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
 // a, b: two points on the line people walk, outside either front; w: clear width; spring and rise: above the higher threshold
 const PASSAGES = {
   [HOWARD]: () => { const { a, b, ...o } = howardPassage(); return way(a, b, o)(); }, // two arches side by side, drawn in signature/howard.js
-  [LAW]: way([103.4, -448.5], [113.5, -448.0], { w: 3.6, spring: 2.5, rise: 1.9 }),
   [GRAHAM]: way([587.1, 111.6], [599.8, 112.0], { w: 3.6, spring: 2.5, rise: 1.9 }),
 };
 
@@ -61,7 +61,7 @@ export function prepareSignature(data) {
 
 // Solid boxes of a building with an archway: the wing the passage crosses falls into two. o: a wing's four corners
 export function solids(b, o) {
-  const n = eastBite(b); if (n) return [bite(o, n)]; if (b.sq) return [quadBites(b).reduce(bite, o)]; const p = b.passage; if (!p) return [o]; const at = (q) => [(q[0] - p.a[0]) * p.e[0] + (q[1] - p.a[1]) * p.e[1], (q[0] - p.a[0]) * p.t[0] + (q[1] - p.a[1]) * p.t[1]], l = o.map(at);
+  if (b.law) return lawBoxes(b, o); const n = eastBite(b); if (n) return [bite(o, n)]; if (b.sq) return [quadBites(b).reduce(bite, o)]; const p = b.passage; if (!p) return [o]; const at = (q) => [(q[0] - p.a[0]) * p.e[0] + (q[1] - p.a[1]) * p.e[1], (q[0] - p.a[0]) * p.t[0] + (q[1] - p.a[1]) * p.t[1]], l = o.map(at);
   const s = l.map((q) => q[0]), c = l.map((q) => q[1]), S = [Math.min(...s), Math.max(...s)], C = [Math.min(...c), Math.max(...c)], h = p.w / 2; if (C[0] >= h || C[1] <= -h) return [o];
   const box = (a, d) => [p.on(S[0], a), p.on(S[1], a), p.on(S[1], d), p.on(S[0], d)]; return [...(C[0] < -h - 0.05 ? [box(C[0], -h)] : []), ...(C[1] > h + 0.05 ? [box(h, C[1])] : [])];
 }
