@@ -9,6 +9,7 @@ import { makeRoofMaterials, roofPatch, install } from './roofs/materials.js';
 import { dressRoof, rooftopUnit, roofFittings, wings } from './roofs/dress.js';
 import { buildFitted, facadeOf } from '../buildings.js';
 import { IDS as CROSSROADS } from './crossroads/table.js';
+import { HALLS } from '../halls.js';
 
 let shared = null;
 export const roofMetals = (ctx) => (shared || (shared = makeRoofMaterials(ctx)));
@@ -17,6 +18,7 @@ export { roofPatch, install as installRoofMaterial };
 const dehaze = (hex) => [0, 2, 4].map((i) => Math.min(1, Math.max(0, (parseInt(hex.slice(i, i + 2), 16) - 74) / 165)));
 // What a building was roofed with. The aerial photo gives lightness and cast; the split between beds is drawn per building.
 export function slateMix(b) {
+  const known = HALLS[b.id]?.roof; if (known) return { green: known[0], purple: known[1], light: known[2], seed: mulberry((b.id | 0) ^ 0x51a7e)() };
   const rng = mulberry((b.id | 0) ^ 0x51a7e), t = rng(), c = [0, 0, 0]; let a = 0;
   for (const m of b.m) if (m[6]) { const q = dehaze(m[9]), k = m[2] * m[3]; a += k; q.forEach((v, i) => { c[i] += v * k; }); }
   const [r, g, bl] = c.map((v) => v / (a || 1)), cast = Math.max(-1, Math.min(1, (g - (r + bl) / 2) * 14)), mix = t < 0.45 ? [0.07, 0.05] : t < 0.8 ? [0.22, 0.17] : [0.30, 0.05];
@@ -37,7 +39,7 @@ function tag(g, list, flat) {
   }
   g.setAttribute('aRoof', new THREE.BufferAttribute(A, 4));
 }
-const entry = (b, base) => { const s = slateMix(b), w = wings(b); w.forEach((m, i) => { const c = dehaze(b.m[i][9]), l = (c[0] + c[1] + c[2]) / 3; m.st = [s.green, s.purple, 0.74 + Math.min(0.7, l * 1.25), s.seed]; m.ft = flatType(b, b.m[i]); }); return { b, base, w, c: [(Math.min(...w.map((m) => m.x)) + Math.max(...w.map((m) => m.x))) / 2, (Math.min(...w.map((m) => m.y)) + Math.max(...w.map((m) => m.y))) / 2], R: 8 + Math.max(...w.map((m) => Math.max(m.hu, m.hv))) + Math.max(Math.max(...w.map((m) => m.x)) - Math.min(...w.map((m) => m.x)), Math.max(...w.map((m) => m.y)) - Math.min(...w.map((m) => m.y))) / 2 }; };
+const entry = (b, base) => { const s = slateMix(b), w = wings(b); w.forEach((m, i) => { const c = dehaze(b.m[i][9]), l = (c[0] + c[1] + c[2]) / 3; m.st = [s.green, s.purple, s.light ?? 0.74 + Math.min(0.7, l * 1.25), s.seed]; m.ft = flatType(b, b.m[i]); }); return { b, base, w, c: [(Math.min(...w.map((m) => m.x)) + Math.max(...w.map((m) => m.x))) / 2, (Math.min(...w.map((m) => m.y)) + Math.max(...w.map((m) => m.y))) / 2], R: 8 + Math.max(...w.map((m) => Math.max(m.hu, m.hv))) + Math.max(Math.max(...w.map((m) => m.x)) - Math.min(...w.map((m) => m.x)), Math.max(...w.map((m) => m.y)) - Math.min(...w.map((m) => m.y))) / 2 }; };
 
 // Take the triangles with one of these exact vertex colours out of a merged mesh (the plain boxes this module replaces)
 function drop(mesh, cols) {
