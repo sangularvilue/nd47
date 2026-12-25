@@ -1,0 +1,61 @@
+{
+  "commit": "33d9f7116eeea7a651732582d92c0eb0503edadd",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "cores": 2,
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+  "exposure": 1,
+  "verticalFov": 28,
+  "measurements": {
+    "crowd48": {
+      "triangles": 98,
+      "draws": 4,
+      "buildMs": 292.09999999962747,
+      "bytes": 12979812,
+      "width": 640,
+      "height": 360,
+      "samples": 60,
+      "p50": 23.90000000037253,
+      "p95": 55.90000000037253,
+      "mean": 31.04666666674117,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "heap": 33711816,
+      "view": "Crowd",
+      "crowdMode": "atlas",
+      "instances": 48
+    },
+    "crowd192": {
+      "triangles": 386,
+      "draws": 4,
+      "buildMs": 76.29999999888241,
+      "bytes": 12989604,
+      "width": 640,
+      "height": 360,
+      "samples": 60,
+      "p50": 28,
+      "p95": 66.59999999962747,
+      "mean": 38.75500000004346,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "heap": 14808576,
+      "view": "Crowd",
+      "crowdMode": "atlas",
+      "instances": 192
+    },
+    "crowd384": {
+      "triangles": 770,
+      "draws": 4,
+      "buildMs": 70,
+      "bytes": 13002660,
+      "width": 640,
+      "height": 360,
+      "samples": 60,
+      "p50": 45.29999999888241,
+      "p95": 69.90000000037253,
+      "mean": 48.48166666664183,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "heap": 17732895,
+      "view": "Crowd",
+      "crowdMode": "atlas",
+      "instances": 384
+    }
+  }
+}

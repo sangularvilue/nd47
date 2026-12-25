@@ -59,3 +59,36 @@ At b7881c7 the [second cache](evidence/measure-v2.json) gave 0–0.05 mm signed 
 The [bilabial excerpt](evidence/corrected.mp4) uses the b7881c7 rig, frames 72–179 inclusive. At 3.21 and 4.21 s in the original recording the lips meet. The blink around 5.04 s looks too dark. That version's cylinder-shaped neck followed the cranium down inside the collar. The next rig uses the moving thoracic frame for the lower scan, adjusts neck length, blends toward the skull under the jaw and sizes the base with the shoulders. The pupils sit closer to the resting eyelid opening. Gaze now counter-rotates as the skull moves. The first revision exposed bright patches on the crown. A shared vertex mask now tints the scalp behind the strands. The film cache carries that mask and accepts a fourth path argument for custom tracks.
 
 For a fixed distant camera, import distant(renderer, vatBuffer, placements) from src/character/distant.mjs. This returns the same API as crowd(). It renders 16 phases × 8 headings once per identity into a 768 × 704 atlas. Sampling is discrete, lighting is baked and a high overhead camera will expose the flat cards. The cost is higher texture memory and loading work in exchange for two triangles per instance. Both paths are selectable in Crowd.
+
+## 7 · Transfer and timing
+
+The sample [reach](../../assets/character/reach.json) can be loaded from Performance & export. Switch back with Narration. Both wrists accept keyed three-dimensional targets, with smooth interpolation between keys. The default authored reach holds a world-size point for 0.6 seconds. Tested on both sides, all three presets and all four LODs, with less than 20 mm wrist-centre error in rig space at the three hold samples. Extreme targets clamp to the reach of the arm. The shirt and fingers can still cross.
+
+The exporter writes animated clothing and the face at the same sample times. Optional cloth.py performs a bounded position-based secondary solve on the lower varsity panels. It uses the pre-simulated drape as the moving guide, welds coincident UV splits and pins shared vertices. It leaves the sleeve, shirt and trousers on the guide. At 24 fps it took four substeps. Reed's maximum offset measured 3.565 mm for the reach and 8.166 mm for one stride. [Cycles gesture sample](evidence/gesture.png). There is no general self-collision, layer separation or new sewing pattern generation. Inspect intersections with audit.mjs before adopting any shape.
+
+[Desktop](evidence/editor.png) and [390 px layout](evidence/phone.png) passed the packaged browser test including gesture import, switching back to the narration and switching both crowd paths. The latter screenshot also shows the gameplay neck polygon edges, hair cards and missing tooth detail at portrait distance. Reserve gameplay for wider shots.
+
+### Renderer budgets at 33d9f71
+
+Recorded in one session on an AMD EPYC 9V74 Cloud VM with a two-CPU quota, 8 GiB RAM, Chromium 156, ANGLE SwiftShader and software WebGL 2. Times include rendering and synchronous 1-pixel readback. Eight warm-up frames precede each run. Initialization, offline bake, file transfer and model building are excluded. JS heap snapshots are for the whole test page. Geometry and texture bytes below estimate buffer payload, excluding the framebuffer, allocator overhead, driver caches, program code, decoded source images and CPU-side rig storage. Timing on a phone and full VRAM use remain unknown.
+
+[Single Reed](evidence/tiers.json), 480 × 480, body camera 5.45 m away, yaw −0.18 radians, vertical FOV 28°, neutral tone mapper, exposure 1, forced walk evaluation on 16 advancing samples. Frame costs include the ground. Update rates below apply during normal playback. Asset sizes sum the compressed face, garment and required atlas files, excluding the optional speech audio, utility lookup of face2 for narration and the shared runtime.
+
+| Level | Triangles | Normal Hz | Atlas width | Groom | Source KiB | Approx. buffer MiB | p50 / p95 ms |
+|---|---:|---:|---:|---|---:|---:|---:|
+| Film WebGL preview | 201,457 | 24 | 1536 | up to 8,000 guides | 3,969 | 47.25 | 286 / 582 |
+| Interactive | 67,140 | 60 | 1536 | up to 3,400 ribbons | 1,861 | 41.28 | 113 / 178 |
+| Gameplay | 15,771 | 30 | 512 | up to 530 ribbons | 361 | 2.76 | 51 / 67 |
+| Mobile authoring | 1,100 | 12 | none | silhouette mesh | 95 | 0.043 | 14 / 45 |
+
+Film uses full facial topology, lashes, oral geometry and detailed drapes. Interactive reduces the face and omits lashes. Both use tangent normals. Gameplay drops the normal and cloth textures, teeth and tongue. Mobile drops expression deltas and the iris assemblies. The mobile editor still evaluates the skeleton. Shipping crowd playback uses 16 baked poses per 4/3 s stride, 125,810 bytes per preset, with phase in cycles. UV surface details follow the same chart through textured tiers. They are omitted at distance. No tier crossfade has been implemented.
+
+[Animated mesh measurements](evidence/mesh.json) and [card measurements](evidence/atlas.json) use the same camera at (0, 6, 16.875) m looking at (0, 0.82, −5.9), 640 × 360, 28° vertical FOV, 60 timed draws. Rows are 1.24 m apart, 16 walkers per row. Three batches plus the ground yield four draw calls. Mesh times vary noticeably between runs. Re-run both on target devices before setting a population cap.
+
+| Walkers | Mesh p50 / p95 ms | Cards p50 / p95 ms | Mesh / cards buffer bytes |
+|---:|---:|---:|---:|
+| 48 | 94 / 173 | 23.9 / 55.9 | 413,418 / 12,979,812 |
+| 192 | 279.6 / 381 | 28 / 66.6 | 423,210 / 12,989,604 |
+| 384 | 512.9 / 1231.4 | 45.3 / 69.9 | 436,266 / 13,002,660 |
+
+At 192 walkers [cards](evidence/atlas.png) reduce 210,818 triangles in the [mesh version](evidence/mesh.png) to 386. The projected feet and legs are coarser. View-angle quantization and phase stepping remain visible. Neither this nor Chrome's narrow viewport test certifies mobile performance.

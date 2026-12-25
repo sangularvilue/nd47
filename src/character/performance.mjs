@@ -18,7 +18,7 @@ const visemes = [
   ['SIL', 0.015, 0, 0],
 ];
 const shape = new Map(visemes.flatMap(([letters, ...s]) => letters.split(' ').map((k) => [k, s])));
-export const extraControls = ['gazeX', 'gazeY', 'neckYaw', 'neckPitch', 'neckRoll', 'tongueLift'];
+export const extraControls = ['gazeX', 'gazeY', 'neckYaw', 'neckPitch', 'neckRoll', 'torsoYaw', 'tongueLift'];
 export function checkPerformance(c, keys) {
   if (
     !c ||
@@ -60,11 +60,33 @@ export function checkPerformance(c, keys) {
         t > c.duration ||
         t <= last ||
         !Number.isFinite(v) ||
-        v < (extraControls.slice(0, 5).includes(k) ? -1 : 0) ||
+        v < (extraControls.includes(k) && k !== 'tongueLift' ? -1 : 0) ||
         v > 1
       )
         throw Error('Invalid key on ' + k);
       last = t;
+    }
+  }
+  if (c.targets !== undefined) {
+    if (!c.targets || Array.isArray(c.targets) || typeof c.targets !== 'object')
+      throw Error('Invalid targets');
+    for (const [name, track] of Object.entries(c.targets)) {
+      if (!['hand_l', 'hand_r'].includes(name) || !Array.isArray(track) || !track.length)
+        throw Error('Unknown or empty target ' + name);
+      let previous = -1;
+      for (const frame of track) {
+        if (
+          !Array.isArray(frame) ||
+          frame.length !== 4 ||
+          !frame.every(Number.isFinite) ||
+          frame[0] < 0 ||
+          frame[0] > c.duration ||
+          frame[0] <= previous ||
+          frame.slice(1).some((v) => Math.abs(v) > 3)
+        )
+          throw Error('Invalid target key on ' + name);
+        previous = frame[0];
+      }
     }
   }
   return c;
@@ -146,6 +168,19 @@ export function sample(clip, seconds, talk = true) {
         values[key] = v + ((w - v) * (t - a)) / (b - a);
       }
     }
+  if (talk && clip.targets) {
+    values.targets = {};
+    for (const [name, track] of Object.entries(clip.targets)) {
+      const i = track.findIndex(([at]) => at >= t);
+      if (i < 1) values.targets[name] = track[i === 0 ? 0 : track.length - 1].slice(1);
+      else {
+        const a = track[i - 1],
+          b = track[i],
+          f = smooth(a[0], b[0], t);
+        values.targets[name] = a.slice(1).map((v, j) => v + (b[j + 1] - v) * f);
+      }
+    }
+  }
   return values;
 }
 

@@ -6,30 +6,36 @@ const fs = require('node:fs'),
 const out = path.resolve(process.argv[2] || 'take'),
   fps = Number(process.argv[3] || 24);
 const file = (k) => path.join(out, k);
-const recipe = process.argv[4] ? JSON.parse(fs.readFileSync(process.argv[4])) : null;
-const clip = process.argv[5] ? JSON.parse(fs.readFileSync(process.argv[5])) : null;
+const recipe =
+  process.argv[4] && process.argv[4] !== '-' ? JSON.parse(fs.readFileSync(process.argv[4])) : null;
+const clip = process.argv[5] && process.argv[5] !== '-' ? JSON.parse(fs.readFileSync(process.argv[5])) : null;
 if (!Number.isFinite(fps) || fps < 1 || fps > 240) throw Error('Expected 1 to 240 fps');
+const mode = process.argv[6] || 'Talk';
+if (!['Talk', 'Walk', 'Reach', 'Turn', 'Sit', 'Stand'].includes(mode)) throw Error('Unknown performance');
 fs.mkdirSync(out, { recursive: true });
 run(async (p) => {
   await p.exposeFunction('save', (key, data) => {
-    if (!/^(surface\d+\.png|face\.bin|scene\.json)$/.test(key)) throw Error('Unknown output');
-    if (key === 'face.bin') fs.appendFileSync(file(key), Buffer.from(data, 'base64'));
+    if (!/^(surface\d+\.png|face\.bin|outfit\.bin|scene\.json)$/.test(key)) throw Error('Unknown output');
+    if (key.endsWith('.bin')) fs.appendFileSync(file(key), Buffer.from(data, 'base64'));
     else fs.writeFileSync(file(key), key === 'scene.json' ? data : Buffer.from(data, 'base64'));
   });
   fs.writeFileSync(file('face.bin'), '');
+  fs.writeFileSync(file('outfit.bin'), '');
   await p.evaluate(
-    async ({ fps, recipe, clip }) => {
+    async ({ fps, recipe, clip, mode }) => {
       const { character } = await import('./src/character/nd47.mjs'),
         { cast } = await import('./src/character/recipe.mjs');
       const a = await character(recipe || cast[0], 'film', clip),
         meshes = [];
-      a.seek(0, 'Talk', true);
+      a.seek(0, mode, true);
       a.root.traverse((o) => {
         if (o.isMesh && o.name !== 'reflection') meshes.push(o);
       });
       const data = {
         fps,
         clip: a.clip,
+        mode,
+        outfitCache: true,
         recipe: a.recipe,
         meshes: [],
         frames: [],
@@ -63,18 +69,24 @@ run(async (p) => {
           mats,
         });
       }
-      for (let i = 0; i < Math.ceil(a.clip.duration * fps); i++) {
-        a.seek(i / fps, 'Talk', true);
+      const duration = mode === 'Talk' ? a.clip.duration : mode === 'Walk' ? 4 / 3 : Math.PI;
+      for (let i = 0; i < Math.ceil(duration * fps); i++) {
+        a.seek(i / fps, mode, true);
         data.frames.push(meshes.map((o) => o.matrixWorld.toArray()));
-        const bytes = new Uint8Array(a.actor.mesh.geometry.attributes.position.array.buffer);
-        let s = '';
-        for (let j = 0; j < bytes.length; j += 16384)
-          s += String.fromCharCode(...bytes.subarray(j, j + 16384));
-        await window.save('face.bin', btoa(s));
+        for (const [key, mesh] of [
+          ['face.bin', a.actor.mesh],
+          ['outfit.bin', a.outfit],
+        ]) {
+          const bytes = new Uint8Array(mesh.geometry.attributes.position.array.buffer);
+          let s = '';
+          for (let j = 0; j < bytes.length; j += 16384)
+            s += String.fromCharCode(...bytes.subarray(j, j + 16384));
+          await window.save(key, btoa(s));
+        }
       }
       await window.save('scene.json', JSON.stringify(data));
     },
-    { fps, recipe, clip },
+    { fps, recipe, clip, mode },
   );
   console.log(out, fs.statSync(file('face.bin')).size, 'bytes,', fps, 'fps');
 });

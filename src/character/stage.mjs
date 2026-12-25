@@ -42,6 +42,7 @@ export function createStage(container) {
     time: 0,
   };
   let actor,
+    activeClip = null,
     groups = [],
     request = 0,
     dirty = true,
@@ -66,7 +67,7 @@ export function createStage(container) {
       !groups.length &&
       !isCrowd &&
       actor.level === desired.level &&
-      (!clip || clip === actor.clip) &&
+      clip === activeClip &&
       actor.refit(r);
     const next = reuse ? actor : await character(r, isCrowd ? 'mobile' : desired.level, clip);
     const batches = [];
@@ -100,6 +101,7 @@ export function createStage(container) {
     groups.forEach((g) => g.dispose());
     groups = batches;
     actor = next;
+    activeClip = clip;
     Object.assign(state, options);
     if (isCrowd) groups.forEach((g) => scene.add(g.mesh));
     else if (!reuse) scene.add(actor.root);

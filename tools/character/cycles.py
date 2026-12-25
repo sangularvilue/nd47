@@ -11,7 +11,10 @@ from mathutils import Matrix, Vector
 
 args = sys.argv[sys.argv.index('--')+1:]
 src, out = map(Path, args[:2])
-size, samples, begin, stop, stride = map(int, args[2:])
+size, samples, begin, stop, stride = map(int, args[2:7])
+options = set(args[7:])
+if options - {'body','cloth'}:
+    raise ValueError('Optional flags are body and cloth')
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src/'scene.json').read_text())
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -92,6 +95,7 @@ def material(name, m, index, use_pigment=False):
 def mat4(elements):
     return Matrix(np.asarray(elements).reshape(4,4).T.tolist())
 
+outfit = None
 objects = []
 for k, part in enumerate(take['meshes']):
     name=part['name']
@@ -123,6 +127,10 @@ for k, part in enumerate(take['meshes']):
         mesh.polygons.foreach_set('material_index',np.repeat(np.arange(len(part['groups']),dtype=np.int32),
                                    [g['count']//3 for g in part['groups']]))
     mesh.update()
+    if name=='outfit' and take.get('outfitCache'):
+        outfit_id=k
+        cache=src/('cloth.bin' if 'cloth' in options else 'outfit.bin')
+        outfit=np.memmap(cache,np.float32,mode='r',shape=(len(take['frames']),len(v)*3))
     if name=='head':
         head_id=k
         face=np.memmap(src/'face.bin',np.float32,mode='r',shape=(len(take['frames']),len(v)*3))
@@ -150,6 +158,8 @@ for i,guide in enumerate(take['guides']):
 
 target=mat4(take['frames'][0][head_id]).translation
 target.y-=.022
+if 'body' in options:
+    target=Vector((0,.94,0))
 def point(o,offset):
     o.location=target+Vector(offset)
     z=Vector(offset).normalized()
@@ -158,20 +168,25 @@ def point(o,offset):
 
 cam=scene.camera=obj('Portrait',bpy.data.cameras.new('Portrait'))
 cam.data.lens=82
-point(cam,(.145,.012,.922))
+point(cam,(1.12,.16,5.23) if 'body' in options else (.145,.012,.922))
 for offset,energy,width,rgb in [((-.62,.52,.74),15,.77,(1,.91,.83)),
         ((.62,.23,.31),4,.65,(.76,.86,1)),((-.18,.19,.83),.75,.14,(1,.94,.82)),((.21,.48,-.61),9,.44,(1,.94,.82))]:
     l=obj('Softbox',bpy.data.lights.new('Softbox','AREA'))
-    l.data.energy=energy
+    multiplier=3 if 'body' in options else 1
+    l.data.energy=energy*multiplier**2
     l.data.shape='DISK'
-    l.data.size=width
+    l.data.size=width*multiplier
     l.data.color=rgb
-    point(l,offset)
+    point(l,Vector(offset)*multiplier)
 
 for i in range(begin,min(stop,len(take['frames'])),stride):
     start=time.monotonic()
     for o,matrix in zip(objects,take['frames'][i]):
         o.matrix_world=mat4(matrix)
+    if outfit is not None:
+        garment=objects[outfit_id].data
+        garment.vertices.foreach_set('co',outfit[i])
+        garment.update()
     mesh=objects[head_id].data
     mesh.vertices.foreach_set('co',face[i])
     mesh.update()

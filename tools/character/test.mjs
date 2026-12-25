@@ -129,3 +129,38 @@ test('the lip solver respects authored keys and compensates identity differences
     assert.equal(contactWeight(lip, id, strength, manual), 0.12);
   }
 });
+test('timed reach holds a wrist target across heights, sides and LODs', () => {
+  const motion = JSON.parse(load('reach.json')),
+    keys = pack('face0').keys;
+  checkPerformance(motion, keys);
+  for (const targets of [
+    { palm_l: [[0, 0, 1, 0]] },
+    { hand_r: [] },
+    { hand_l: [[0, 1]] },
+    {
+      hand_l: [
+        [2, 0, 0, 0],
+        [1, 0, 0, 0],
+      ],
+    },
+  ]) {
+    assert.throws(() => checkPerformance({ ...motion, targets }, keys));
+  }
+  for (const r of cast)
+    for (const { outfit } of Object.values(tiers)) {
+      const rig = makeRig(pack('outfit' + outfit), r);
+      for (const time of [0.8, 1.1, 1.4]) {
+        const face = sample(motion, time);
+        for (const side of ['l', 'r']) {
+          const target = side === 'l' ? face.targets.hand_l : [-0.16, 1.26, 0.36];
+          const joint = 'hand_' + side;
+          const state = rig.pose('Talk', time, { ...face, targets: { [joint]: target } });
+          const error = state.points[state.ids[joint]]
+            .clone()
+            .multiplyScalar(state.height)
+            .distanceTo(new Vector3(...target));
+          assert.ok(error < 0.02, r.name + ' ' + joint + ' ' + error);
+        }
+      }
+    }
+});

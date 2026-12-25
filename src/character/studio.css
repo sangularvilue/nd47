@@ -348,3 +348,9 @@ details {
     overflow: visible;
   }
 }
+#copy {
+  flex-shrink: 0;
+}
+.edit details button {
+  margin: 3px 0;
+}

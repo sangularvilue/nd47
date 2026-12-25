@@ -95,6 +95,8 @@ function sync() {
   $('bench').hidden = s.view !== 'Crowd';
   $('audio').disabled = s.mode !== 'Talk' || s.view === 'Crowd' || !!clip;
   $('audio').textContent = audio.muted ? 'Muted' : 'Sound on';
+  $('motion').options[0].textContent = clip ? 'Tracks' : 'Talk';
+  $('motion').options[0].value = 'Talk';
   $('motion').value = s.view === 'Crowd' ? 'Walk' : s.mode;
   $('motion').disabled = s.view === 'Crowd';
   for (const b of $('views').children) b.classList.toggle('active', s.view === b.textContent);
@@ -184,14 +186,26 @@ upload('file', (raw) => {
   replace(loaded, loaded);
 });
 $('import').onclick = () => $('trackFile').click();
-upload('trackFile', async (data, title) => {
-  clip = checkPerformance(data, (await pack('face0')).keys);
+async function performanceClip(data, title) {
+  const selected = data ? checkPerformance(data, (await pack('face0')).keys) : null;
+  clip = selected;
   pause();
   seek(0);
-  $('time').max = clip.duration;
-  $('clip').textContent = title + ' · custom tracks';
-  await refresh({ mode: 'Talk' });
-});
+  $('time').max = (clip || (await narration())).duration;
+  $('clip').textContent = title;
+  await refresh({ mode: 'Talk', view: data?.targets ? 'Body' : 'Face', zoom: 1, yaw: 0 });
+}
+upload('trackFile', performanceClip);
+const narrationTitle = $('clip').textContent;
+$('speech').onclick = () => performanceClip(null, narrationTitle);
+$('gesture').onclick = async () => {
+  try {
+    const track = await (await fetch(new URL('../../assets/character/reach.json', import.meta.url))).json();
+    await performanceClip(track, 'Reach · timed left wrist target');
+  } catch (e) {
+    notify(e.message);
+  }
+};
 for (const item of cast) {
   const b = button(item.name, () => replace({ ...item }, item));
   b.style.setProperty('--tone', item.tone);

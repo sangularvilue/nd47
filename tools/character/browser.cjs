@@ -9,6 +9,7 @@ exports.run = async function run(work, viewport = { width: 960, height: 720 }) {
   });
   try {
     const p = await browser.newPage({ viewport });
+    p.setDefaultTimeout(90000);
     const errors = [];
     p.on('pageerror', (e) => {
       errors.push(e);

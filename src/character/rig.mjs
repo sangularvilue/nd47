@@ -176,10 +176,10 @@ export function makeRig(asset, r) {
       if (walk) ro.slerp(q.setFromRotationMatrix(read(b, i)), t);
       if (!walk && i === ids.head) ro.setFromEuler(new Euler(face.neckPitch, face.neckYaw, face.neckRoll));
       if (
-        mode === 'Turn' &&
+        (mode === 'Turn' || face.torsoYaw) &&
         /spine_03|arm|clavicle|hand|neck|head|index|middle|thumb|ring|pinky/.test(joints[i][0])
       )
-        ro.premultiply(rotation(yAxis, 0.67 * Math.sin(seconds * 2)));
+        ro.premultiply(rotation(yAxis, face.torsoYaw ?? 0.67 * Math.sin(seconds * 2)));
     }
     function locate(i) {
       if (points[i]) return points[i];
@@ -222,14 +222,24 @@ export function makeRig(asset, r) {
         rotations[ids['ball_' + s]].identity();
       }
     }
-    if (mode === 'Reach') {
-      const i = ids.lowerarm_l,
+    // Wrist targets use stage metres relative to the actor origin before sole correction.
+    for (const side of ['l', 'r']) {
+      const key = 'hand_' + side;
+      const target = face.targets?.[key] ?? (mode === 'Reach' && side === 'l' ? [0.245, 1.26, 0.455] : null);
+      if (!target) continue;
+      const i = ids['lowerarm_' + side],
         old = rotations[i].clone().invert();
-      locate(ids.hand_l);
-      solve(ids.upperarm_l, i, ids.hand_l, new V(0.245, 1.26, 0.455).divideScalar(height), new V(0.4, -1, 0));
+      locate(ids[key]);
+      solve(
+        ids['upperarm_' + side],
+        i,
+        ids[key],
+        new V(...target).divideScalar(height),
+        new V(side === 'l' ? 0.4 : -0.4, -1, 0),
+      );
       const d = rotations[i].clone().multiply(old);
-      joints.forEach(([key], n) => {
-        if (tags[n][1] && key.endsWith('_l')) rotations[n].premultiply(d);
+      joints.forEach(([joint], n) => {
+        if (tags[n][1] && joint.endsWith('_' + side)) rotations[n].premultiply(d);
       });
     }
     for (let i = 0; i < boneCount; i++) {
