@@ -2,22 +2,25 @@
 // Layout as src/crowd/sheet.js (premultiplied by coverage, so every mip is exact):
 //   A  skin, hair, shoes, phone and cup | coverage      B  normal x, y | light and shade of the top | of the trousers
 //   C  sleeve | long sleeve worn under a short one, or a shoe | peak of a cap | hat (drawn over the body; only counts for people who wear one)
-// Cells: five directions (mirrored: eight) x poses x three heights: from below as from the field, level, and from above as across the bowl.
+// Cells: five directions (mirrored: eight), or all eight where bodies change into cards near the eye (a body cannot be mirrored) x poses x three heights: from below as from the field, level, and from above as across the bowl.
 import * as THREE from 'three';
 import { VERT_HEAD } from '../../avatars.js';
 import { ROWS, plainRow } from '../clothing/outfits.js';
 import { SPAN, MID } from '../../crowd/sheet.js';
 
 export { SPAN, MID };
-export const RISE = [-0.32, 0.14, 0.75], DIRS = 5;
+export const RISE = [-0.32, 0.14, 0.75];
 // what the pictures show; the bodies take turns with the clips. hand: 3 phone, 4 cup
 export const POSES = [
   { clips: ['sit_chair_idle_neutral_01', 'sit_chair_idle_relaxed_01', 'sit_chair_idle_neutral_02', 'sit_chair_idle_look_around', 'sit_chair_idle_waiting_01'] }, { clips: ['sit_lean', 'sit_talk', 'sit_lean'] }, { clips: ['sit_text'], hand: 3 }, { clips: ['sit_drink', 'sit_lean_drink'], hand: 4 }, { clips: ['sit_clap'] },
   { clips: ['stand_pockets', 'stand_fold', 'stand_hip', 'idle_waiting_02', 'listen_fold', 'stand_pockets2'] }, { clips: ['claphands_01', 'claphands_02'] }, { clips: ['cheer_01', 'cheer_03', 'cheer_02', 'cheer_05', 'cheer_04'] }];
 export const clipOf = (A, pose, u) => { const C = A.anim.clips, l = POSES[pose].clips.filter((n) => C[n]); return C[l[Math.min(l.length - 1, (u * l.length) | 0)]] || C[pose < 5 ? 'sit_chair_idle_neutral_01' : 'idle_neutral_01'] || Object.values(C)[0]; };
-const N = POSES.length, EL = N * DIRS, PER = EL * RISE.length;
+// the clip and the moment a card shows for body b; bodies about to become a card go to it
+export const stillOf = (A, b, pose) => { const C = clipOf(A, pose, (b * 0.37 + 0.1) % 1); return [C, (pose === 7 ? 0.45 : pose === 3 ? 0.35 : pose === 4 || pose === 6 ? 0.5 : 0.2) * C.frames]; };
+const N = POSES.length;
 
-export function bakeFans(renderer, list, W, { cell = 48 } = {}) {
+export function bakeFans(renderer, list, W, { cell = 48, dirs = 5 } = {}) {
+  const DIRS = dirs, EL = N * DIRS, PER = EL * RISE.length;
   const w = 2048, cols = Math.floor(w / cell), rows = Math.ceil(list.length * PER / cols), h = rows * cell * 2, plain = plainRow(W, ROWS - 1); W.tex.needsUpdate = true;
   const rt = new THREE.WebGLRenderTarget(w, h, { count: 3, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
   rt.textures[0].colorSpace = THREE.SRGBColorSpace; rt.textures.forEach((t, i) => { t.anisotropy = 2; t.name = 'fan-cards-' + i; });
@@ -25,8 +28,8 @@ export function bakeFans(renderer, list, W, { cell = 48 } = {}) {
   list.forEach((A, b) => {
     const iA = new Float32Array(PER * 4), iB = new Float32Array(PER * 4), iLook = new Uint8Array(PER * 4), iCell = new Float32Array(PER * 4), iC = new Float32Array(PER * 4);
     for (let e = 0; e < RISE.length; e++) for (let p = 0; p < N; p++) for (let d = 0; d < DIRS; d++) {
-      const k = e * EL + p * DIRS + d, i = b * PER + k, o = k * 4, C = clipOf(A, p, ((b * 0.37 + 0.1) % 1)), at = p === 7 ? 0.45 : p === 3 ? 0.35 : p === 4 || p === 6 ? 0.5 : 0.2;
-      iA.set([C.row, C.frames, 0, at * C.frames], o); iB.set([0, POSES[p].hand || 0, 1, 1], o); iLook.set([plain & 255, plain >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), d * Math.PI / 4, RISE[e]], o); }
+      const k = e * EL + p * DIRS + d, i = b * PER + k, o = k * 4, [C, at] = stillOf(A, b, p);
+      iA.set([C.row, C.frames, 0, at], o); iB.set([0, POSES[p].hand || 0, 1, 1], o); iLook.set([plain & 255, plain >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), d * Math.PI / 4, RISE[e]], o); }
     for (const gear of [false, true]) {
       let ix = A.lods[cell > 40 ? 1 : 2]; if (gear) { const K = A.attrs.aK.array, src = A.lods[1]; ix = []; for (let i = 0; i < src.length; i += 3) if (K[src[i] * 4] > 2.5 && K[src[i] * 4 + 1] === 1) ix.push(src[i], src[i + 1], src[i + 2]); if (!ix.length) continue; }
       const g = new THREE.InstancedBufferGeometry(), B = new Float32Array(iB); if (gear) for (let i = 0; i < PER; i++) B[i * 4] = 1; for (const k in A.attrs) g.setAttribute(k, A.attrs[k]); if (gear) g.setIndex(ix); else g.setIndex(new THREE.BufferAttribute(ix, 1)); g.instanceCount = PER;
@@ -53,8 +56,8 @@ export function bakeFans(renderer, list, W, { cell = 48 } = {}) {
   return { a: rt.textures[0], b: rt.textures[1], c: rt.textures[2], rt, grid, w, h, bytes: Math.round(w * h * 12 * 4 / 3) };
 }
 // which cell: view direction d (towards the eye), heading, body, pose -> cell x, y, mirrored, height
-export const FANCELL = `
+export const fanCells = (dirs) => `
   uniform vec4 uGrid;
   vec4 fanCell(vec3 d, float head, float body, float pose) {
-    float s = sin(head), c = cos(head), k = mod(floor(atan(d.x * c - d.z * s, d.x * s + d.z * c) / 0.7853982 + 0.5), 8.0), e = d.y < -0.09 ? 0.0 : d.y < 0.43 ? 1.0 : 2.0, flip = 0.0; if (k > 4.5) { k = 8.0 - k; flip = 1.0; }
-    float i = body * ${PER}.0 + e * ${EL}.0 + pose * ${DIRS}.0 + k, row = floor((i + 0.5) / uGrid.x); return vec4(i - row * uGrid.x, row, flip, e < 0.5 ? ${RISE[0].toFixed(3)} : e < 1.5 ? ${RISE[1].toFixed(3)} : ${RISE[2].toFixed(3)}); }`;
+    float s = sin(head), c = cos(head), k = mod(floor(atan(d.x * c - d.z * s, d.x * s + d.z * c) / 0.7853982 + 0.5), 8.0), e = d.y < -0.09 ? 0.0 : d.y < 0.43 ? 1.0 : 2.0, flip = 0.0; if (k > ${dirs}.0 - 0.5) { k = 8.0 - k; flip = 1.0; }
+    float i = body * ${N * dirs * RISE.length}.0 + e * ${N * dirs}.0 + pose * ${dirs}.0 + k, row = floor((i + 0.5) / uGrid.x); return vec4(i - row * uGrid.x, row, flip, e < 0.5 ? ${RISE[0].toFixed(3)} : e < 1.5 ? ${RISE[1].toFixed(3)} : ${RISE[2].toFixed(3)}); }`;
