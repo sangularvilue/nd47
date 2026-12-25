@@ -20,10 +20,10 @@ export function leadedGlass() {
           ln = min(dot(0.5 * (a + b), normalize(b - a + 1e-5)) * 0.165, ed - 0.085);
           float zone = mN(vec2(lp.x * 2.3, lp.y * 1.25) + seed * 3.7), h = mH(id + seed + 5.0); vec3 blue = vec3(0.010, 0.017, 0.052), red = vec3(0.048, 0.008, 0.009), flesh = vec3(0.075, 0.062, 0.044), green = vec3(0.012, 0.030, 0.016), amber = vec3(0.062, 0.036, 0.010);
           tint = zone < 0.36 ? (h < 0.8 ? blue : red) : zone < 0.52 ? (h < 0.6 ? red : amber) : zone < 0.68 ? (h < 0.7 ? flesh : amber) : (h < 0.55 ? green : blue); }
-        float lead = clamp((0.0045 - ln) / px + 0.5, 0.0, 1.0) * min(1.0, 0.009 / px); lead = mix(lead, 0.06, smoothstep(0.05, 0.16, px));
-        float near = 1.0 - smoothstep(0.03, 0.12, px); vec2 jt = (vec2(mH(id + seed), mH(id + seed + 5.3)) * 2.0 - 1.0) * near; diffuseColor.rgb = mix(mix(vec3(0.030, 0.027, 0.028), tint * (0.7 + 0.6 * mH(id + 2.0)), near), vec3(0.085, 0.088, 0.092), lead); diffuseColor.rgb *= 0.55 + 0.45 * smoothstep(0.0, 0.10, ed);`)
+        float lead = clamp((0.0055 - ln) / px + 0.5, 0.0, 1.0) * min(1.0, 0.009 / px); lead = mix(lead, 0.06, smoothstep(0.05, 0.16, px));
+        float near = 1.0 - smoothstep(0.03, 0.12, px); vec2 jt = (vec2(mH(id + seed), mH(id + seed + 5.3)) * 2.0 - 1.0) * near; diffuseColor.rgb = mix(mix(vec3(0.030, 0.027, 0.028), tint * (0.7 + 0.6 * mH(id + 2.0)), near), vec3(0.052, 0.054, 0.057), lead); diffuseColor.rgb *= 0.55 + 0.45 * smoothstep(0.0, 0.10, ed);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.62, lead);')
       .replace('#include <normal_fragment_maps>', 'vec3 lw = normalize(vLN); vec3 pn = paneNormal(vLP, lw, jt * 4.0, 1.5); normal = normalize((viewMatrix * vec4(pn, 0.0)).xyz);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec4 gl = glassLook(normalize(vLP - cameraPosition), pn); totalEmissiveRadiance += gl.rgb * gl.a * 0.62 * (1.0 - lead) * (0.75 + 0.5 * mH(id + 8.0)); }');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec4 gl = glassLook(normalize(vLP - cameraPosition), pn); totalEmissiveRadiance += gl.rgb * gl.a * 0.42 * (1.0 - lead) * (0.75 + 0.5 * mH(id + 8.0)); }');
   });
 }
