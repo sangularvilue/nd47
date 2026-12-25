@@ -36,7 +36,7 @@ float fb(vec3 p) { return n3(p) * 0.54 + n3(p * 2.1 + 7.0) * 0.29 + n3(p * 4.4 +
 const PATTERN = `
 varying float vAo; uniform sampler2D uShade; uniform vec4 uShR; float kAO;
 float planShade(vec3 p, vec3 n) { vec2 t = texture(uShade, (p.xz + n.xz * 0.12 - uShR.xy) * uShR.zw).rg; return mix(t.x, t.y, smoothstep(6.5, 9.5, p.y)); } // how closed-in a spot is, 0..1
-varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint, uScene, uHeaven; uniform float uHeavenOn; uniform vec4 uAng[15]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
+varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint, uScene, uHeaven; uniform float uHeavenOn; uniform vec4 uAng[19]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
 ${NOISE}${LIGHT}
 float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }
 float foil(vec2 p) { p = abs(p); if (p.y > p.x) p = p.yx; return length(p - vec2(0.17, 0.0)) - 0.135; }          // quatrefoil
@@ -83,14 +83,15 @@ void surface(vec3 n) {
     vec2 q = u / 0.33; q.x += mod(floor(q.y), 2.0) * 0.5; vec2 c = floor(q); float b = h12(c + 77.0), d = mod(c.x + c.y, 2.0) < 1.0 ? star(fract(q) - 0.5, 0.16) : foil((fract(q) - 0.5) * 2.6), s = aa(d) * 0.85;
     kAlb = mix(kAlb, gold * (0.7 + 0.4 * b), s); kMetal = s * 0.8; kRough = mix(0.72, 0.38, s);
     if (vT.b > 0.5) { // one angel to each half web, six different ones in turn
-      bool wide = lq > lr; float sd = u.x > 0.0 ? 1.0 : -1.0; int v = int(mod(floor((vT.b - 0.5) * 10.0) * 2.0 + (sd > 0.0 ? 1.0 : 0.0), 6.0)), i = v < 2 ? v : v + 8; bool fly = v < 2; vec2 sz = fly ? (wide ? vec2(1.75, 1.27) : vec2(1.55, 1.13)) : vec2(1.62, 1.62), ce = wide ? vec2(1.75, lr * 0.70) : vec2(0.92, lr * 0.70), a = (u - vec2(ce.x * sd, ce.y)) / sz, da = dFdx(u) / sz, db = dFdy(u) / sz;
+      bool wide = lq > lr; float sd = u.x > 0.0 ? 1.0 : -1.0; int v = int(mod(floor((vT.b - 0.5) * 10.0) * 2.0 + (sd > 0.0 ? 1.0 : 0.0), 6.0)), i = v < 2 ? v : v + 8; bool fly = v < 2; vec2 sz = fly ? (wide ? vec2(1.75, 1.27) : vec2(1.55, 1.13)) : vec2(uHero > 0.5 ? 1.95 : 1.62), ce = wide ? vec2(1.75, lr * 0.70) : vec2(0.92, lr * 0.70), a = (u - vec2(ce.x * sd, ce.y)) / sz, da = dFdx(u) / sz, db = dFdy(u) / sz;
       if (!fly && wide) figure(i, vec2(a.y, -a.x * sd) + 0.5, vec2(da.y, -da.x * sd), vec2(db.y, -db.x * sd), 1.0); // heads towards the ridge
       else figure(i, vec2(a.x, -a.y) + 0.5, vec2(da.x, -da.y), vec2(db.x, -db.y), fly && (v == 1) != (sd > 0.0) ? -1.0 : 1.0); }
     if (uHero < 0.5 && e < 0.14 && u.y > 0.3) { float g = max(aa(abs(e - 0.125) - 0.012), aa(e - 0.045)); kAlb = mix(vec3(0.05, 0.055, 0.075), gold, g); kMetal = g * 0.8; kRough = mix(0.7, 0.4, g); }
     else if (uHero > 0.5 && e < 0.17 && u.y > 0.3) { vec2 bd = vec2(fract(u.y * 11.0) - 0.5, (e - 0.085) * 11.0); float g = max(max(aa(abs(e - 0.128) - 0.008), aa(abs(e - 0.045) - 0.008)), max(aa(length(bd) - 0.20), aa(abs(e - 0.158) - 0.004))); kAlb = mix(e < 0.036 ? vec3(0.42, 0.38, 0.33) : e < 0.128 ? vec3(0.075, 0.020, 0.018) : kAlb, gold, g); kMetal = g * 0.8; kRough = mix(0.7, 0.4, g); }
   } else if (k == 20.0) { // the crossing: gold, with seated figures on clouds
-    vec2 u = vQ; float lr = vT.r * 10.0, lq = vT.g * 10.0, e = (1.0 - vS.w / 255.0) * u.y * lq / lr, sd = u.x > 0.0 ? 1.0 : -1.0; leafed(u); bool wide = lq > lr; vec2 sz = vec2(2.5), ce = vec2(lq * 0.36, lr * 0.75), a = (vec2(u.x * sd, u.y) - ce) / sz; a = vec2(a.x, -a.y) + 0.5; vec2 da = dFdx(u) / sz, db = dFdy(u) / sz;
-    figure(6 + (sd > 0.0 ? 0 : 1) + (wide ? 2 : 0), a, vec2(da.x * sd, -da.y), vec2(db.x * sd, -db.y), 1.0);
+    vec2 u = vQ; float lr = vT.r * 10.0, lq = vT.g * 10.0, e = (1.0 - vS.w / 255.0) * u.y * lq / lr, sd = u.x > 0.0 ? 1.0 : -1.0; leafed(u); bool wide = lq > lr; vec2 sz = vec2(uHero > 0.5 ? 3.1 : 2.5), ce = vec2(lq * (uHero > 0.5 ? 0.345 : 0.36), lr * (uHero > 0.5 ? 0.73 : 0.75)), a = (vec2(u.x * sd, u.y) - ce) / sz; a = vec2(a.x, -a.y) + 0.5; vec2 da = dFdx(u) / sz, db = dFdy(u) / sz;
+    int w = (wide ? 2 : 0) + ((wide ? p.x : p.z - 12.0) > 0.0 ? 1 : 0); // which of the four webs: a saint, and his angel across the ridge
+    figure(uHero > 0.5 ? (sd > 0.0 ? 6 + w : 15 + w) : 6 + (sd > 0.0 ? 0 : 1) + (wide ? 2 : 0), a, vec2(da.x * sd, -da.y), vec2(db.x * sd, -db.y), 1.0);
     if (e < 0.30) { float t = abs(fract(u.y * 7.0) - 0.5) * 2.0, g = aa(e - 0.12 - 0.05 * t); kAlb = mix(kAlb, vec3(0.40, 0.21, 0.05), g * 0.8); if (e < 0.075) { kAlb = vec3(0.80, 0.73, 0.58); kMetal = 0.0; } }
   } else if (k == 23.0) { // the rear chapel: grey stencilled medallions on pale plaster, small gold crosses between them
     float t = p.z < -23.4 ? atan(p.x, -p.z - 23.4) * 4.6 : abs(n.z) > 0.8 ? p.x : sign(p.x) * (7.2257 + p.z + 23.4), y = p.y, m = fb(p * 1.3);

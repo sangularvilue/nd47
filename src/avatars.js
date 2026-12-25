@@ -136,7 +136,7 @@ function singleCards(ix, P, N, K, c) {
 export async function loadKit(onProgress, { lite = false } = {}) {
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male|Wood_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease, a head with a cap of its own */
   if (lite) names = names.filter((n, i) => i % 2 === 0 || /Child/.test(n)).slice(0, 13); // phones: half the wardrobe
-  const jobs = names.length + 4 + 2, wardrobe = makeWardrobe(), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
+  const jobs = names.length + 4 + 2, wardrobe = makeWardrobe(47, { calm: true }), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
   const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
   const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = animTexture(await bin(`${DIR}anim_${k}.bin`)); tick(); }));
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
@@ -146,7 +146,7 @@ export async function loadKit(onProgress, { lite = false } = {}) {
       const child = /Child/.test(name), sex = /Female/.test(name) ? 'f' : 'm', s = lite ? '_s' : '';
       const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n.jpg`, false)]);
       const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = lods1.map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
-      const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0 }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm) }), lods = D.lods;
+      const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0 }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm), ends: sex === 'm' && !child }), lods = D.lods;
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
       const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uCut, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
       const mk = (far) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; if (far) m.defines.CW_FAR = 1; patch(m, 'crowd' + (far ? 1 : 0), (sh) => peopleShader(sh, u)); return m; };

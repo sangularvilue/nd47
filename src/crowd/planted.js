@@ -37,3 +37,13 @@ export function keepOff(circuits, planted, m = 0.3) {
     for (let i = 0; i < less.length; i += 2) for (let e = -2; e < 3; e++) { const k = c.open ? Math.max(0, Math.min(n - 1, less[i] + e)) : (less[i] + e + n) % n; d[k * 4 + 3] = Math.min(d[k * 4 + 3], less[i + 1]); } } // in between two samples too
   return { cut, off };
 }
+
+/** Lines whose people would brush something draw aside: the line moves away from it over some metres and back again. bad(x, y): nobody walks here */
+export function dodge(circuits, bad, height) {
+  let moved = 0; const side = (d, n, k) => { const a = Math.max(0, k - 1) * 4, b = Math.min(n - 1, k + 1) * 4, ux = d[b] - d[a], uy = d[b + 1] - d[a + 1], l = Math.hypot(ux, uy) || 1; return [uy / l, -ux / l]; };
+  for (const c of circuits) for (let pass = 0; pass < 5; pass++) { const d = c.samples, n = c.len, push = new Float32Array(n); let any = false;
+    const hit = (k, o) => { const [nx, ny] = side(d, n, k), w = Math.min(2.4, Math.max(0, d[k * 4 + 3])); for (let t = 0; ; t = Math.min(w, t + 0.2)) { for (const m of [-0.5, 0, 0.5]) if (bad(d[k * 4] + nx * (o + t + m), d[k * 4 + 1] + ny * (o + t + m))) return true; if (t >= w) return false; } };
+    for (let k = 7; k < n - 9; k++) { if (d[k * 4 + 3] < 0 || !hit(k, 0)) continue; let o = 0; for (let r = 0.2; r <= 2.4 && !o; r += 0.2) for (const s of [-1, 1]) if (!hit(k, r * s)) { o = r * s; break; } if (!o) { d[k * 4 + 3] = Math.max(0.25, d[k * 4 + 3] - 0.4); continue; } any = true; moved++; for (let e = -9; e <= 9; e++) { const q = k + e, v = o * (0.5 + 0.5 * Math.cos(e / 10 * Math.PI)); if (q > 3 && q < n - 5 && Math.abs(v) > Math.abs(push[q])) push[q] = v; } }
+    if (!any) continue; const N = Array.from({ length: n }, (_, k) => side(d, n, k)); for (let k = 0; k < n; k++) if (push[k]) { d[k * 4] += N[k][0] * push[k]; d[k * 4 + 1] += N[k][1] * push[k]; d[k * 4 + 2] = height(d[k * 4], d[k * 4 + 1]); } }
+  return moved;
+}

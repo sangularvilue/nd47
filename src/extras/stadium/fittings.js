@@ -6,7 +6,7 @@ import { printSheet } from '../dressing/sheets.js';
 import { loadPieces } from '../dressing/pieces.js';
 
 // near and middle stage give way at these distances; then where the thing goes out of sight
-const TYPES = { goal: [16, 60, 900], pylon: [7, 24, 160], bench: [9, 34, 340], bottles: [5, 0, 45], towels: [5, 0, 50], drinks: [8, 28, 320], rack: [8, 28, 240], camera: [9, 34, 320], handrail: [7, 24, 90], cover: [10, 34, 420], loge: [3.6, 13, 330] };
+const TYPES = { goal: [16, 60, 900], pylon: [7, 24, 160], bench: [9, 34, 340], bottles: [5, 0, 45], towels: [5, 0, 50], drinks: [8, 28, 320], rack: [8, 28, 240], camera: [9, 34, 320], handrail: [7, 24, 90], cover: [10, 34, 420], loge: [3.6, 13, 330], logechair: [3.6, 13, 200] };
 
 // items: { t, p: [x, y, z], yaw, pitch, sx, sz }
 export async function makeFittings(items, { lite = false, quality = 'ultra' } = {}) {
