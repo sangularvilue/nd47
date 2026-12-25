@@ -1,6 +1,7 @@
 // Skin check: a man and a woman of three skin tones with a grey ball (albedo 0.5) and a ball of measured skin colour beside each pair. Page: people.html?skin
-// lab.shot({ sun: 'front' | 'side' | 'shade', pair: 0..2 | null, dist, fov }); lab.numbers: sRGB of the balls' and faces' sunny and shady spots in the last picture
-import * as THREE from 'three'; import { throughFilm } from '../../src/people2/face/film.js';
+// Balls from the top: grey, measured skin plain, measured skin with the bend of film.js.  lab.shot({ sun: 'front' | 'side' | 'shade', pair: 0..2 | null, dist, fov }); lab.numbers: sRGB of the balls' and faces' sunny and shady spots in the last picture
+import * as THREE from 'three'; import { throughFilm, setFilm } from '../../src/people2/face/film.js';
+{ const f = new URLSearchParams(location.search).get('film'); if (f) setFilm(+f); } // film=1: without the bend against the film, the orange skin again
 const base = (seed, sex, tone, hair, hairColour, age, more = {}) => (L) => { const r = L.random(seed, { sex, tone, age }); r.slots.hair = hair; r.hairColour = hairColour; r.slots.hat = null; Object.assign(r.skin, { beard: 0, stubble: sex === 'man' ? 0.3 : 0, freckles: 0 }, more); return r; };
 const MEN = [[31, 0.12, 'crew', 'brown'], [44, 0.5, 'crew', 'black'], [57, 0.88, 'coils', 'black']], WOMEN = [[63, 0.12, 'shoulder', 'darkBlond'], [71, 0.5, 'ponytail', 'darkBrown'], [85, 0.88, 'curls', 'black']], ALB = [[0.78, 0.60, 0.50], [0.62, 0.44, 0.34], [0.33, 0.21, 0.16]], GAP = 1.06;
 lab.set = [0, 1, 2].flatMap((k) => { const x = (k - 1) * GAP; return [{ make: base(MEN[k][0], 'man', ...MEN[k].slice(1), 0.25 + 0.1 * k), top: 'longsleeve', colour: [0.10, 0.12, 0.16], x: x - 0.26, y: 0, height: 0.965 }, { make: base(WOMEN[k][0], 'woman', ...WOMEN[k].slice(1), 0.2 + 0.1 * k), top: 'sweater', colour: [0.16, 0.16, 0.165], x: x + 0.26, y: 0, height: 1.02 }]; });
