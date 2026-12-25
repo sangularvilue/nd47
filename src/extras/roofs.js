@@ -123,7 +123,7 @@ export async function build(ctx) {
     for (const r of units[b.id] || []) { rooftopUnit(plant.at(b.c[0], b.c[1]), r, b.ax, base); stats.units++; }
     if (!lite && quality !== 'low') stats.fittings = (stats.fittings || 0) + roofFittings(bits.at(b.c[0], b.c[1]), b, base, units[b.id] || []);
   }
-  let tris = 0; for (const g of metal.m.values()) if (g.count) { mesh(scene, pack(g), mats.flash); tris += g.count / 3; } for (const g of plant.m.values()) if (g.count) { mesh(scene, pack(g), mats.unit, true); tris += g.count / 3; }
+  let tris = 0; for (const g of metal.m.values()) if (g.count) { mesh(scene, pack(g), mats.flash).userData.sight = { mirror: false }; tris += g.count / 3; } for (const g of plant.m.values()) if (g.count) { mesh(scene, pack(g), mats.unit, true); tris += g.count / 3; }
   const BI = []; for (const g of bits.m.values()) if (g.count) { const o = mesh(scene, pack(g), mats.unit, true); o.visible = false; BI.push(o); stats.bits = (stats.bits || 0) + g.count / 3; }
   const gg = guardGeometry(), GI = guards.map((l) => placeGuards(scene, l, gg, mats.bronze)); stats.guards = guards.reduce((s, l) => s + l.length, 0);
   // --- God Quad: the same slate and membrane on the hand-built halls

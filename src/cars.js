@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { loadNear, openGate, carLevels } from './cars_near.js';
+import { LENS, RULES } from './instances.js';
 
 // [colour, weight, flake]: what stands in a Midwestern car park
 const PAINT = [['#e9eae8', 26, 0.05], ['#b4b8bb', 17, 0.65], ['#6a6f75', 17, 0.5], ['#0b0c0e', 13, 0.25], ['#2a4a70', 7, 0.45], ['#1b2f59', 5, 0.35], ['#7f1619', 6, 0.3], ['#6a1417', 3, 0.3], ['#8f8672', 2, 0.5], ['#2a3f33', 2, 0.35], ['#c9c3b3', 1, 0.3], ['#a04a1a', 0.5, 0.4]];
@@ -27,15 +28,15 @@ export function buildCars(cars, scene, models, { lod = [24, 80], cap = 60, shado
   });
   const sets = {};
   for (const [name, car] of M) {
-    const list = all.filter((a) => a.k === name), S = sets[name] = { list, ...carLevels(car, list.length, { cap: Math.min(cap, 12), coat, shadowFar }) }; scene.add(...new Set(S.L.flatMap((b) => (b.twin ? [b.m, b.twin] : [b.m]))), S.ground);
+    const list = all.filter((a) => a.k === name), S = sets[name] = { list, long: car.H.size[2], ...carLevels(car, list.length, { cap: Math.min(cap, 12), coat, shadowFar }) }; scene.add(...new Set(S.L.flatMap((b) => (b.twin ? [b.m, b.twin] : [b.m]))), S.ground);
   }
-  const last = new THREE.Vector3(1e9, 0, 0), m4 = new THREE.Matrix4(), first = new Float32Array(16);
+  const last = new THREE.Vector3(1e9, 0, 0), m4 = new THREE.Matrix4(), first = new Float32Array(16); let lens = 0;
   return { count: all.length, sizes: Object.fromEntries([...M].map(([k, v]) => [k, v.size])), all, update(cam, moved) {
-    if (!moved && last.distanceToSquared(cam) < 6) return; last.copy(cam);
+    if (!moved && last.distanceToSquared(cam) < 6 && Math.abs(LENS.k / lens - 1) < 0.05) return; last.copy(cam); lens = LENS.k;
     let r0 = lod[0], c = 0; for (const k in sets) if (sets[k].L[0].twin) for (const a of sets[k].list) { // how far the twelfth nearest car is, of whatever kind
       const d = Math.hypot(a.x - cam.x, a.y + cam.z), N = Math.min(cap, 12); if (d >= lod[0] || (c >= N && d >= first[N - 1])) continue; let i = Math.min(c, N - 1); while (i > 0 && first[i - 1] > d) { first[i] = first[i - 1]; i--; } first[i] = d; if (++c >= N) r0 = first[N - 1]; }
-    for (const k in sets) { const S = sets[k], { list, L } = S, N = L[0].twin ? L[0].size : 0; for (const b of L) b.n = 0; S.gn = 0; // the close-up mesh goes to the few nearest cars only
-        for (const a of list) { const d = Math.hypot(a.x - cam.x, a.y + cam.z), b = L[N && d <= r0 && L[0].n < N && d < lod[0] ? 0 : d < lod[1] ? 1 : 2]; a.m.toArray(b.m.instanceMatrix.array, b.n * 16); b.look.array.set(a.look, b.n * 4); if (a.brake) b.look.array[b.n * 4 + 3] = 255; b.n++; if (d < 110 && S.gn < S.ground.instanceMatrix.count) S.ground.setMatrixAt(S.gn++, m4.multiplyMatrices(a.m, S.lift)); }
+    for (const k in sets) { const S = sets[k], { list, L } = S, N = L[0].twin ? L[0].size : 0, dot = L[3] ? S.long * lens / RULES.speck : 1e9; for (const b of L) b.n = 0; S.gn = 0; // the close-up mesh goes to the few nearest cars only
+        for (const a of list) { const d = Math.hypot(a.x - cam.x, a.y + cam.z), b = L[N && d <= r0 && L[0].n < N && d < lod[0] ? 0 : d < lod[1] ? 1 : d < dot ? 2 : 3]; a.m.toArray(b.m.instanceMatrix.array, b.n * 16); b.look.array.set(a.look, b.n * 4); if (a.brake) b.look.array[b.n * 4 + 3] = 255; b.n++; if (d < 110 && S.gn < S.ground.instanceMatrix.count) S.ground.setMatrixAt(S.gn++, m4.multiplyMatrices(a.m, S.lift)); }
         for (const b of L) { b.m.count = b.n; b.m.visible = b.n > 0; b.m.instanceMatrix.needsUpdate = b.look.needsUpdate = true; if (b.twin) { b.twin.count = b.n; b.twin.visible = b.n > 0; } } S.ground.count = S.gn; S.ground.instanceMatrix.needsUpdate = true; }
   } };
 }

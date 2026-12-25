@@ -1,10 +1,17 @@
 // Per-instance culling for big moving batches (people, cars, their gear): three draws an InstancedMesh whole or not at all, in every pass.
 // Each batch that asks for it gets one compact copy of its visible instances per pass: the view, each shadow cascade, and whatever else looks at the scene meanwhile (a mirror). The copies share
 // geometry and material with the batch; only instance data is copied. Nothing that could reach the picture is left out.
-// Opt in with mesh.userData.instances = { shadowIndex?: index buffer of a coarser level, for every cascade after the first, farIndex?: for the last, closed?: for the others and the first too; pad?: metres }
+// Opt in with mesh.userData.instances = { shadowIndex?: index buffer of a coarser level, for every cascade after the first, farIndex?: for the last, closed?: for the others and the first too; pad?: metres;
+// for mirrors: mirrorIndex?: a coarser level, mirrorPixels?: smaller ones are left out, mirrorFar?: metres from the eye beyond which there are none (0: none at all) }
 import * as THREE from 'three';
 
 const P = new Float64Array(30);
+// how many pixels something a metre long covers a metre away, in the main view: whoever picks a level by its size on the screen reads it here (kept by cull.js)
+// tall: count for a screen of that many lines instead of the real one (tools)
+export const LENS = { k: 1000, tall: 0 };
+// what is simplified or left out where it cannot be seen; tools/compare.cjs switches single rules off to show the difference.
+// speck: a car no longer than this many pixels is drawn in its simplest form. sight: userData.sight counts. mirror: the mirror fields above count.
+export const RULES = { speck: 14, sight: true, mirror: true };
 // how far light passing the top of something goes on before it is below everything that could show a shadow
 export const travel = (top, L, floor) => (L.y < -0.01 ? Math.max(0, top - floor) / -L.y : Infinity);
 class Batch {
@@ -12,7 +19,7 @@ class Batch {
     const O = o.userData.instances, g = o.geometry; this.o = o; this.pad = O.pad ?? 0.6; if (!g.boundingSphere) g.computeBoundingSphere(); this.c = g.boundingSphere.center; this.r = g.boundingSphere.radius; this.copies = [];
     const names = Object.keys(g.attributes).filter((k) => g.attributes[k].isInstancedBufferAttribute); this.names = names; const cap = o.instanceMatrix.count;
     for (let s = 0; s < slots; s++) {
-      const q = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) q.setAttribute(k, names.includes(k) ? fresh(g.attributes[k], cap) : g.attributes[k]); const mid = s > 1 && s < slots - 1, last = s > 2 && s === slots - 2; q.setIndex((last && O.farIndex) || (mid && O.shadowIndex) || (s > 0 && s < slots - 1 && O.closed) || g.index); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox;
+      const q = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) q.setAttribute(k, names.includes(k) ? fresh(g.attributes[k], cap) : g.attributes[k]); const mid = s > 1 && s < slots - 1, last = s > 2 && s === slots - 2; q.setIndex((last && O.farIndex) || (mid && O.shadowIndex) || (s > 0 && s < slots - 1 && O.closed) || (s === slots - 1 && O.mirrorIndex) || g.index); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox;
       const m = new THREE.InstancedMesh(q, o.material, 0); m.instanceMatrix = fresh(o.instanceMatrix, cap); if (o.instanceColor) m.instanceColor = fresh(o.instanceColor, cap);
       Object.assign(m, { castShadow: o.castShadow, receiveShadow: o.receiveShadow, renderOrder: o.renderOrder, customDepthMaterial: o.customDepthMaterial, frustumCulled: false, matrixAutoUpdate: false, visible: false, count: 0, name: o.name }); m.layers.mask = o.layers.mask; m.userData = { copy: true, dynamic: true, treatAsOpaque: o.userData.treatAsOpaque }; this.copies.push(m);
     }
@@ -30,11 +37,11 @@ class Batch {
   }
   // planes point inwards. toward: the way sunlight travels; then a caster outside counts if its shadow can get back in before it meets the
   // lowest ground there is, floor
-  fill(s, planes, n, toward, slack, eye, extra = 0, min = 0, floor = -Infinity) {
+  fill(s, planes, n, toward, slack, eye, extra = 0, min = 0, floor = -Infinity, aside = null) {
     this.place(); const o = this.o, m = this.copies[s], src = o.instanceMatrix.array, dst = m.instanceMatrix.array, col = o.instanceColor, at = this.at; let k = 0; m.matrixWorld.copy(o.matrixWorld);
     for (let p = 0; p < n; p++) { const N = planes[p].normal, q = p * 5; P[q] = N.x; P[q + 1] = N.y; P[q + 2] = N.z; P[q + 3] = planes[p].constant; P[q + 4] = toward ? Math.max(0, N.dot(toward)) : 0; }
     next: for (let i = 0, N = this.n; i < N; i++) {
-      const a = i * 16, x = at[i * 4], y = at[i * 4 + 1], z = at[i * 4 + 2], own = at[i * 4 + 3]; if (own * 2 < min) continue;
+      const a = i * 16, x = at[i * 4], y = at[i * 4 + 1], z = at[i * 4 + 2], own = at[i * 4 + 3]; if (own * 2 < min) continue; if (aside) { const e = Math.hypot(x - aside.x, y - aside.y, z - aside.z); if (e > aside.far || own * 2 < aside.per * e) continue; }
       const r = own + this.pad + extra + (slack ? slack * Math.hypot(x - eye.x, y - eye.y, z - eye.z) : 0), far = toward ? travel(y + own, toward, floor) : 0;
       for (let q = 0; q < n * 5; q += 5) if (P[q] * x + P[q + 1] * y + P[q + 2] * z + P[q + 3] + (P[q + 4] > 1e-4 ? P[q + 4] * far : 0) < -r) continue next;
       for (let e = 0, b = k * 16; e < 16; e++) dst[b + e] = src[a + e];
@@ -55,9 +62,13 @@ export class Instances {
   view(planes) { for (const [o, b] of this.of) { if (!o.visible || !o.count || !o.layers.mask) continue; const m = b.fill(0, planes, 4); m.layers.mask = o.layers.mask; m.visible = m.count > 0; this.shown.push([o, m, o.layers.mask]); o.layers.mask = 0; } }
   restore() { for (const [o, m, mask] of this.shown) { o.layers.mask = mask; m.visible = false; } this.shown.length = 0; }
   // another camera asks in the middle of the view (a mirror): each batch shows what that one sees
-  aside(f, planes) {
-    const held = this.shown.map(([o, m, mask]) => [this.of.get(o).fill(this.last, planes, 4), m, mask, m.visible]); for (const [c, m, mask] of held) { m.visible = false; c.layers.mask = mask; c.visible = c.count > 0; }
-    try { return f(); } finally { for (const [c, m, , v] of held) { c.visible = false; m.visible = v; } }
+  aside(f, planes, eye, k) {
+    const held = this.shown.map(([o, m, mask]) => {
+      const O = o.userData.instances, on = RULES.mirror, limit = on && (O.mirrorPixels || O.mirrorFar) ? { x: eye.x, y: eye.y, z: eye.z, far: O.mirrorFar || Infinity, per: (O.mirrorPixels || 0) / k } : null;
+      return [on && O.mirrorFar === 0 ? null : this.of.get(o).fill(this.last, planes, 4, null, 0, null, 0, 0, -Infinity, limit), m, mask, m.visible];
+    });
+    for (const [c, m, mask] of held) { m.visible = false; if (c) { c.layers.mask = mask; c.visible = c.count > 0; } }
+    try { return f(); } finally { for (const [c, m, , v] of held) { if (c) c.visible = false; m.visible = v; } }
   }
   cascade(i, o, planes, L, slack, eye, pad, min, floor) { const m = this.of.get(o).fill(1 + i, planes, 6, L, slack, eye, pad, min, floor); m.visible = true; return m; }
 }

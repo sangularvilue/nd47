@@ -29,7 +29,7 @@ export function buildTailgates(L, scene, gear, { lite = false, quality = 'ultra'
   // one closed box in three is a soft one, unless something stands on it
   for (const it of L.items) if (it.t === 'cooler' && it.k < 0.34 && !L.items.some((o) => o !== it && o.x === it.x && o.y === it.y)) it.t = 'softcooler';
   const items = L.items.filter((i) => T[i.t]), flags = L.items.filter((i) => i.t === 'flag').map((f) => ({ ...f, z: 0, a: -0.35, tilt: 0 })); let nv = 0, ni = 0; for (const g of geo) { nv += g.attributes.position.count; ni += g.index.count; }
-  const mat = solidMaterial(SURF, printSheet(lite), lite), B = new THREE.BatchedMesh(items.length, nv, ni, mat); mat.userData.key += '|tailgate'; B.name = 'tailgates'; B.castShadow = B.receiveShadow = true; B.sortObjects = false; B.frustumCulled = false;
+  const mat = solidMaterial(SURF, printSheet(lite), lite), B = new THREE.BatchedMesh(items.length, nv, ni, mat); mat.userData.key += '|tailgate'; B.name = 'tailgates'; B.castShadow = B.receiveShadow = true; B.sortObjects = false; B.frustumCulled = false; B.userData.sight = { mirror: false };
   const ids = geo.map((g) => { const i = B.addGeometry(g); const n = g.index.count / 3; g.dispose(); return [i, n]; }), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), ql = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), one = new THREE.Vector3(), c = new THREE.Color(), hsl = {};
   const flat = new Set(['tent', 'pole', 'balloons', 'bunting', 'toilet']);
   for (const it of items) {
