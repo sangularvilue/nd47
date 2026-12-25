@@ -48,10 +48,6 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   - hair, CC BY (https://creativecommons.org/licenses/by/4.0/): curly01 by 04saken (adapted by punkduck); braided rows, short side and inverted curly bob by Elvaerwyn
 - Game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
   "BBQ Grills" by Caboose3d
-  - hair, CC0: short01, short02, short04, afro01, bob01, long01, ponytail01 by the MakeHuman team; blunt bob and curled under bob by MargaretToigo; bun by RehmanPolanski; french braid and double braid by Elvaerwyn
-  - hair, CC BY (https://creativecommons.org/licenses/by/4.0/): curly01 by 04saken (adapted by punkduck); braided rows and "Ashley May" by Elvaerwyn
-- Cars and game-day gear, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) from Sketchfab, simplified and re-textured by `tools/people/`:
-  "Generic passenger car pack" by comrade1280 (https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5; every car but the SUV, which is our own shape), "BBQ Grills" by Caboose3d
   (https://sketchfab.com/3d-models/99f8e23e8d38459eb75a82d5092251af), "Folding Table" by AK STUDIO / inven2000
   (https://sketchfab.com/3d-models/dba1b4270fee431290c464742f5fd4f5), "Trash Can" by Lyskilde / longtail
   (https://sketchfab.com/3d-models/f61aeec14ff441abb0f6add5485a2e90), "Yellow bicycle" by Tatyana Volk.
