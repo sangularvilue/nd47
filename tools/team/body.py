@@ -3,7 +3,7 @@ import numpy as np, os
 from sd import unit
 Z = np.load(os.path.dirname(os.path.abspath(__file__)) + '/in/body.npz'); BASE = Z['rest'].astype(float); SHAPE = Z['shape'].astype(float); F = Z['F'].astype(int); WI = Z['wi'].astype(int); WW = Z['ww'].astype(float); WW /= WW.sum(1, keepdims=True); J = Z['J'].astype(float); NAMES = [str(x) for x in Z['joints']]; ix = {n: i for i, n in enumerate(NAMES)}
 # weight (- lean), chest and shoulders (-), belly; thickness of arms, thighs, calves; neck
-BUILDS = dict(line=dict(b=(1.45, -1.7, .5, 0, .8), arm=1.10, leg=1.06, calf=1.05, neck=1.12), back=dict(b=(-.35, -2.3, -.6, -.6, 1.), arm=1.17, leg=1.10, calf=1.06, neck=1.12), catch=dict(b=(-1.0, -2.0, -.5, -.6, .8), arm=1.10, leg=1.03, calf=1.0, neck=1.05), staff=dict(b=(.35, -1.1, .9, 0, .3), arm=1., leg=1., calf=1., neck=1.))
+BUILDS = dict(line=dict(b=(1.45, -1.7, .5, 0, .8), arm=1.10, leg=1.06, calf=1.05, neck=1.12), back=dict(b=(-.35, -2.3, -.6, -.6, 1.), arm=1.17, leg=1.10, calf=1.06, neck=1.12), catch=dict(b=(-1.0, -2.0, -.5, -.6, .8), arm=1.10, leg=1.03, calf=1.0, neck=1.05), staff=dict(b=(-.25, -1.4, .5, 0, .4), arm=1.03, leg=1., calf=1., neck=1.02), coach=dict(b=(1.05, -1.0, .9, 0, .2), arm=1.02, leg=1., calf=1., neck=1.06))
 def weight(f): return (WW * np.isin(WI, [i for i, n in enumerate(NAMES) if f(n)])).sum(1)
 def axis_scale(V, a, b, k, w): # thicker round the line a-b
     d = unit(b - a); t = (V - a) @ d; r = V - a - t[:, None] * d; return V + r * ((k - 1) * w)[:, None]
