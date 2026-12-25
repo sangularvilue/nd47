@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { VERT_HEAD } from '../avatars.js';
 import { ROWS, ACC, plainRow } from '../extras/clothing/outfits.js';
+import { settle } from '../baked.js';
 
 export const STILL = ['idle', 'talk', 'drink', 'sit', 'cheer', 'clap'], SPAN = 2.24, MID = SPAN / 2 - 0.05, HIGH = 0.7, LOW = 0.06;
 const CLIP = { walk: ['walk_neutral_02', 0], idle: ['idle_neutral_01', 0.3], talk: ['gestic_talk_relaxed_01', 0.4], drink: ['drink_drinking', 0.35], sit: ['sit_chair_idle_neutral_01', 0.2], cheer: ['cheer_01', 0.45], clap: ['claphands_01', 0.5] };
@@ -64,7 +65,7 @@ export function bakeSheet(renderer, kit, { bodies = 12, cell = 48 } = {}) {
     const o = new THREE.Mesh(G, m); o.renderOrder = gear ? 1 : 0; o.frustumCulled = false; scene.add(o); trash.push(G, m); }
   });
   const old = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate, log = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.autoClear = true;
-  renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = log; for (const t of trash) t.dispose();
+  renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = log; for (const t of trash) t.dispose(); settle(renderer, rt);
   const index = new Map(list.map((a, i) => [a, i])), same = (a) => { if (index.has(a)) return index.get(a); const l = list.map((q, i) => [q, i]).filter(([q]) => q.sex === a.sex && q.child === a.child), p = l.length ? l : list.map((q, i) => [q, i]); const y = (q) => { const v = skinOf(q); return Math.log(0.3 * v.x + 0.6 * v.y + 0.1 * v.z + 1e-4); }, near = p.map(([q, i]) => [Math.abs(y(q) - y(a)) + (bareLegs(q) > 0.5 === bareLegs(a) > 0.5 ? 0 : 2), i]).sort((u, v) => u[0] - v[0]), few = near.filter((u) => u[0] < near[0][0] + 0.12); let k = 0; for (const c of a.name) k = (k * 31 + c.charCodeAt(0)) >>> 0; return few[k % few.length][1]; /* closest complexion */ };
   return { a: rt.textures[0], b: rt.textures[1], c: rt.textures[2], rt, cols, rows, w, h, used: cols * W / w, cell: W, bodies: list, legs: Object.values(kit.avatars).map((a) => [a.name, +bareLegs(a).toFixed(2)]), bodyOf: new Map(Object.values(kit.avatars).map((a) => [a, same(a)])), bytes: Math.round(w * h * 12 * 4 / 3), tris };
 }
