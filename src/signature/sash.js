@@ -4,6 +4,7 @@ import { W } from '../geo.js';
 import { CELL, openRect } from '../windows.js';
 
 export const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], COPPER = [0.30, 0.15, 0.085], DARK = [0.05, 0.045, 0.04];
+export const WARM = [0.41, 0.35, 0.265], WARM_D = [0.335, 0.285, 0.215]; // the same stone where the sun stands full on it all day: Morrissey, Howard, Walsh
 const U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6; // a brick texture is 1.6 m wide
 
 // The plane of a wall from p0 to p1, outside on the right: s along it from s0 of the origin, o outwards, y up
@@ -14,10 +15,11 @@ export class Face {
   P(s, o, y) { return W(this.xy(s, o), y); }
   // a flat piece at o; brick: laid out in metres
   flat(gb, s0, s1, y0, y1, o, col, brick = false) { gb.quad(this.P(s0, o, y0), this.P(s1, o, y0), this.P(s1, o, y1), this.P(s0, o, y1), ...(brick ? [[s0 / B, y0 / B], [s1 / B, y0 / B], [s1 / B, y1 / B], [s0 / B, y1 / B]] : U), col); }
-  box(gb, s0, s1, o0, o1, y0, y1, col, brick = false) {
+  box(gb, s0, s1, o0, o1, y0, y1, col, brick = false, back = !brick && o0 < -0.02) { // back: also the side towards the wall, for what stands free above a roof
     const f = (a, b, c, d, k, w) => (brick ? gb.quad(a, b, c, d, [0, y0 / B], [w / B, y0 / B], [w / B, y1 / B], [0, y1 / B], k) : gb.face ? gb.face(a, b, c, d, k) : gb.quad(a, b, c, d, ...U, k)), q = (s, o, y) => this.P(s, o, y);
     f(q(s0, o1, y0), q(s1, o1, y0), q(s1, o1, y1), q(s0, o1, y1), col, s1 - s0); f(q(s1, o1, y0), q(s1, o0, y0), q(s1, o0, y1), q(s1, o1, y1), col, o1 - o0); f(q(s0, o0, y0), q(s0, o1, y0), q(s0, o1, y1), q(s0, o0, y1), col, o1 - o0);
     f(q(s0, o1, y1), q(s1, o1, y1), q(s1, o0, y1), q(s0, o0, y1), col, s1 - s0); if (!brick) f(q(s0, o0, y0), q(s1, o0, y0), q(s1, o1, y0), q(s0, o1, y0), col.map((v) => v * 0.8), s1 - s0);
+    if (back) f(q(s1, o0, y0), q(s0, o0, y0), q(s0, o0, y1), q(s1, o0, y1), col, s1 - s0);
   }
   // a wall [s0, s1] x [y0, y1] with rectangles [s from, y from, s to, y to] left out
   pierce(gb, s0, s1, y0, y1, holes, o, col, brick = false) {
@@ -41,19 +43,26 @@ export class Face {
 export const rect = ([s, y, w, h]) => [s - w / 2, y, s + w / 2, y + h];
 
 // plan: { win: [[s, sill, width, height], ...], holes: [[s0, y0, s1, y1], ...], belt: [y0, y1] }. gaps: portals of extras/doors.js, as buildFitted lists them
-export function sashWall(gbs, tint, p0, p1, y0, y1, plan, gaps = []) {
+export function sashWall(gbs, tint, p0, p1, y0, y1, plan, gaps = [], stone = LIME) {
   const F = new Face(p0, p1), win = plan.win.filter((w) => !gaps.some((g) => w[0] + w[2] / 2 > g[0] - 0.1 && w[0] - w[2] / 2 < g[1] + 0.1 && w[1] < g[5] + 0.2)), holes = plan.holes || [];
   F.pierce(gbs.plain, 0, F.L, y0, y1, [...win.map(rect), ...holes], 0, tint, true); for (const w of win) F.sash(gbs, w);
   if (plan.belt && y0 < plan.belt[0]) { let s = 0; const cut = [...holes.filter((h) => h[1] < plan.belt[1] && h[3] > plan.belt[0]).map((h) => [h[0], h[2]]), ...gaps.map((g) => [g[2] - g[3], g[2] + g[3]])].sort((a, b) => a[0] - b[0]);
-    for (const [a, b] of [...cut, [F.L, F.L]]) { if (a - s > 0.05) F.box(gbs.trim, s, a, 0, 0.055, ...plan.belt, LIME); s = Math.max(s, b); } }
+    for (const [a, b] of [...cut, [F.L, F.L]]) { if (a - s > 0.05) F.box(gbs.trim, s, a, 0, 0.055, ...plan.belt, stone); s = Math.max(s, b); } }
   return F;
 }
 
+// Parts too thin to see from afar (under 14 cm) go into the builder drawn within 120 m only, as signature/east.js does
+export function lean(gbs, least = 0.14) {
+  const T = gbs.trim, D = gbs.detail; if (!D) return gbs; const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const thin = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]], A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; return A / Math.max(d(a, b), d(b, c), d(c, e), d(e, a)) < least; };
+  return { ...gbs, fine: gbs.fine || T, trim: { quad: (...q) => (thin(...q) ? D : T).quad(...q), face: (...q) => (thin(...q) ? D : T).face(...q), tri: (...q) => T.tri(...q) } };
+}
+
 // Flat-topped dormer: slate front and cheeks, a thin copper-edged roof, n sashes side by side. m: wing frame of buildFitted, l along the ridge, c across it (the front), top: of its roof at the front
-export function flatDormer(gbs, m, slope, back, [, , l, c, wide, top, n = 1], rc, edge = COPPER) {
+export function flatDormer(gbs, m, slope, back, [, , l, c, wide, top, n = 1], rc, edge = COPPER, board = null) {
   const sd = Math.sign(c), rg = gbs.roofs.slate, h = wide / 2, y0 = slope(c), ctr = [m.x + m.u[0] * l + m.v[0] * c, m.y + m.u[1] * l + m.v[1] * c], F = Face.at(ctr, [-m.u[0] * sd, -m.u[1] * sd]), T = 4.6, rise = top + 0.22;
   const deep = (y) => -Math.max(0, Math.abs(c) - Math.abs(back(y))), w = Math.min(0.78, (wide - 0.3) / n - 0.08), sill = y0 + 0.2, high = top - 0.2 - sill, win = Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * (w + 0.16), sill, w, high]);
-  const quad = (a, b, c2, d, w1, h1) => rg.quad(a, b, c2, d, [0, 0], [w1 / T, 0], [w1 / T, h1 / T], [0, h1 / T], rc), holes = win.map(rect), ys = [y0 - 0.25, sill, sill + high, top];
+  const quad = (a, b, c2, d, w1, h1) => (board ? gbs.trim.quad(a, b, c2, d, ...U, board) : rg.quad(a, b, c2, d, [0, 0], [w1 / T, 0], [w1 / T, h1 / T], [0, h1 / T], rc)), holes = win.map(rect), ys = [y0 - 0.25, sill, sill + high, top];
   for (let i = 0; i < 3; i++) { let s = -h; for (const q of [...(i === 1 ? holes : []), [h, 0, h, 0]]) { if (q[0] - s > 0.01) quad(F.P(s, 0, ys[i]), F.P(q[0], 0, ys[i]), F.P(q[0], 0, ys[i + 1]), F.P(s, 0, ys[i + 1]), q[0] - s, ys[i + 1] - ys[i]); s = q[2]; } }
   for (const q of win) F.sash(gbs, q);
   for (const e of [-1, 1]) { const A = F.P(e * h, 0, y0 - 0.25), C = F.P(e * h, 0, top), D = F.P(e * h, deep(rise), rise), E = F.P(e * h, deep(y0 - 0.25) , y0 - 0.25), L = -deep(rise) / T, q = [A, E, D, C], uv = [[0, 0], [0, 0], [L, (rise - y0) / T], [0, (top - y0) / T]]; if (e < 0) { q.reverse(); uv.reverse(); } rg.quad(...q, ...uv, rc); }

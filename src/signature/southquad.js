@@ -1,0 +1,237 @@
+// Alumni and Dillon Halls, the Rockne Memorial, South Dining Hall and O'Shaughnessy Hall. Pages looked at (nothing of them is copied or shipped): tour.nd.edu/locations: alumni-hall, dillon-hall,
+// knute-rockne-memorial-gymnasium, oshaughnessy-hall, south-quad; residentiallife.nd.edu: alumni-hall, dillon-hall; dining.nd.edu and experience.nd.edu: south-dining-hall; National Register nomination 78000053.
+// Outlines, eaves and ridges: lidar 2017 read on a one metre grid. Assumed: every side no picture shows, depths, all that is smaller than about half a metre.
+import { W } from '../geo.js';
+import { baseOf } from '../terrain.js';
+import { Face, turn, shade, arc, prism, octagon, merlons, stoneBay, pane, portal, win, glaze, band, LIME, LIME_D, U, B } from './eastparts.js';
+
+import { NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STACK, newBites } from './newhalls.js';
+import { QUAD_HALLS, prepareQuadHalls, quadHallSolids } from './quadhalls.js';
+
+export const ALUMNI = 76245857, DILLON = 16476186, ROCKNE = 76245829, SDH = 76245835, OSH = 198932577;
+const SLATE = '6b7078', OAK = [0.17, 0.075, 0.035], RED = [0.23, 0.075, 0.03], MID = -193.9;                         // MID: middle of the dining hall's front
+const look = (P, d, at, m, w) => { const a = m - w / 2, c = m + w / 2, f = (u0, v0, u1, v1) => new Face(P(u0, v0), P(u1, v1)); return d === 'E' ? f(at, a, at, c) : d === 'W' ? f(at, c, at, a) : d === 'S' ? f(a, at, c, at) : f(c, at, a, at); };
+
+// ---- masses. A wing: [u0, u1, v0, v1, eave, roof 0 flat 1 gabled 2 hipped, rise, ridge along 'u' or 'v', height of a flat deck, sides that are not walls here]
+const STEEP = 9.8; // rise the great roofs would have if they were not cut off flat at 16.3 m
+const MASS = {
+  [ALUMNI]: [
+    [-29.6, -16.1, -400, -356, 10, 2, STEEP, 'v', 16.3], [-64, -16.5, -407.3, -394, 10, 2, STEEP, 'u', 16.3], [-61.7, -53.3, -423.2, -400.6, 9.6, 1, 5.5, 'v'],
+    [-41.5, -16.1, -362, -350.2, 10, 2, 8.8, 'u', 16.3], [-24, -14.4, -365.2, -356.8, 10.2, 1, 6, 'u'], [-62.5, -40, -358.8, -350.2, 9.6, 1, 5.5, 'u'],
+    [-27.3, -18.1, -356, -349.9, 10, 1, 6.2, 'v'], [-26.6, -19.2, -352, -347.2, 9.2, 1, 4.6, 'v'], [-68.5, -62.5, -363.7, -349.5, 3.7, 0], [-62.5, -41.5, -361.6, -358.8, 3.7, 0], [-21.3, -12.4, -408, -396.6, 18.2, 0, 0, 'u', 0, 'NESW'],
+    [-65.2, -58, -405.1, -396.2, 10, 1, 6.2, 'u']],
+  [DILLON]: [
+    [-117.2, -103.9, -400, -357, 10, 2, STEEP, 'v', 16.4], [-148, -83.6, -407.5, -394.2, 10, 2, STEEP, 'u', 16.4], [-148, -139.4, -423, -400.8, 9.6, 1, 5.5, 'v'], [-95.2, -86.8, -424.2, -400.8, 9.6, 1, 5.6, 'v'],
+    [-146, -104, -363.8, -351.4, 10, 2, 9, 'u', 16.4], [-153.8, -145, -363.4, -355.2, 8.7, 1, 5.6, 'u'], [-144.2, -135.2, -357.6, -350.9, 10, 1, 6.4, 'v'], [-144.2, -135.2, -364.6, -357.6, 10, 1, 6.4, 'v'],
+    [-117.3, -108.7, -357, -348.3, 10, 1, 6.3, 'v'], [-104.5, -90, -358.9, -350.2, 9.6, 1, 5.6, 'u'], [-90, -85.7, -358, -351.2, 8.7, 1, 4.4, 'u'], [-89.6, -82.5, -365.2, -357, 3.8, 0], [-104, -89.6, -362.9, -358.9, 3.6, 0],
+    [-88, -82.6, -405.3, -396.4, 10, 1, 6.2, 'u']],
+  [ROCKNE]: [[-394.6, -383.4, -342.3, -285.7, 12.9, 0], [-384, -379.8, -318.8, -309.2, 14.9, 0], [-438.6, -397.5, -326.3, -301.8, 16.4, 0], [-438.6, -394, -321.7, -306.3, 17.5, 0], [-436, -394.6, -338.5, -289.7, 7.4, 0], [-446, -436, -338.5, -290.5, 3.4, 0]],
+  [OSH]: [[267.6, 285.6, -347.6, -243.4, 10.4, 2, 11.2, 'v', 16.6], [273.2, 283.1, -245, -237, 10.4, 1, 5.6, 'v'], [285.6, 317.6, -342.2, -328.2, 9.6, 2, 7, 'u', 12.4], [245.3, 266, -342, -333.8, 9.6, 1, 4.2, 'u'], [264.3, 275.4, -342.5, -329.2, 22.6, 0, 0, 'u', 0, 'NW'], [246.2, 268, -374, -342, 7.3, 0]],
+};
+// gabled dormers standing in the eaves or on the slope, chimneys on the ridges: [wing, along from its middle, across (+ north or west), width, top] and [wing, along, across, w, d, top]
+const DORM = {
+  [ALUMNI]: [...[-6.2, -9, -11.8].map((l) => [5, l + 3, 4.05, 1.9, 12.7]), [3, -8, 3.9, 1.5, 14.7], ...[-14, -7, 0].flatMap((l) => [[0, l, -4.3, 1.5, 14.9], [0, l, 4.3, 1.5, 14.9]]), ...[-14, -5, 4].flatMap((l) => [[1, l, 4.3, 1.5, 14.9], [1, l, -4.3, 1.5, 14.9]])],
+  [DILLON]: [[4, -4, 4.1, 1.5, 14.6], [4, 5, 4.1, 1.5, 14.6], ...[-12, -4, 4].flatMap((l) => [[0, l, -4.3, 1.5, 14.9], [0, l, 4.3, 1.5, 14.9]]), ...[-16, -6, 4, 14].flatMap((l) => [[1, l, 4.3, 1.5, 14.9], [1, l, -4.3, 1.5, 14.9]])],
+};
+const STACK = { [ALUMNI]: [[3, -13, -1.4, 1.5, 1.1, 20.2], [1, -12, 0, 1.4, 1, 19.4]], [DILLON]: [[4, 19.3, -1.4, 1.4, 1, 19.6], [1, -23.4, 2.9, 1.4, 1, 19.4], [1, 30.5, 0, 1.4, 1, 19.6]] };
+// entrances: [u, v, looks, main]
+const DOORS = { [ALUMNI]: [[-22.9, -347.2, 'N', 0], [-29.6, -380, 'W', 0], [-57.5, -423.2, 'S', 0]], [DILLON]: [[-113, -348.3, 'N', 0], [-117.2, -381, 'W', 0], [-86.8, -418, 'E', 0], [-148, -404, 'W', 0]], [OSH]: [[285.6, -316.7, 'E', 0]] };
+// windows cut where the photographs have them, instead of the bays of the kit: [looks, line, middle, [[from the middle, width, sill, head, lights, transoms]]]
+const row = (y0, y1, ss, w, n, ny) => ss.map((s) => [s, w, y0, y1, n, ny || [(y0 + y1) / 2]]);
+const OPEN = {
+  [ALUMNI]: [['N', -347.2, -22.9, [...row(6.9, 8.6, [-2.9, 2.9], 0.75, 1), ...row(4, 5.6, [-2.9, 2.9], 0.75, 1)]], ['E', -14.4, -361, []], ['S', -423.2, -57.5, row(4.2, 6.1, [-2.2, 2.2], 1.7, 2).concat(row(7.4, 9.1, [-2.2, 2.2], 1.7, 2))]],
+  [DILLON]: [['N', -348.3, -113, [...row(4.3, 6.1, [-2.75, 2.75], 0.75, 1), ...row(7.5, 9.3, [-2.75, 2.75], 0.75, 1), ...row(1.1, 2.9, [-3.1, 3.1], 0.75, 1)]], ['N', -350.9, -139.7, [...row(1.1, 3.4, [0], 3.6, 4, [2.6]), ...row(4.4, 6.2, [-2.2, 2.2], 1.7, 2), ...row(7.5, 9.3, [-2.2, 2.2], 1.7, 2)]]],
+};
+const BLANK = { [ROCKNE]: (z0) => z0 > 5 };
+
+Object.assign(MASS, NEW_MASS); Object.assign(DORM, NEW_DORM); Object.assign(STACK, NEW_STACK); Object.assign(DOORS, NEW_DOORS); Object.assign(OPEN, NEW_OPEN);
+const cutWalls = (wings) => { // the four sides of every wing less what stands inside its neighbours
+  const out = []; wings.forEach((a, i) => { for (const d of 'NESW') {
+    if ((a[9] || '').includes(d)) continue; const ns = d === 'N' || d === 'S', at = d === 'N' ? a[3] : d === 'S' ? a[2] : d === 'E' ? a[1] : a[0], s0 = ns ? a[0] : a[2], s1 = ns ? a[1] : a[3], gab = a[5] === 1 && (a[7] === 'v') === ns ? a[6] : 0, hide = [];
+    wings.forEach((c, j) => { if (j === i) return; const lo = ns ? c[2] : c[0], hi = ns ? c[3] : c[1], p = Math.max(s0, ns ? c[0] : c[2]), q = Math.min(s1, ns ? c[1] : c[3]); if (at > lo + 0.02 && at < hi - 0.02 && q - p > 0.02) hide.push([p, q, c[4] + (c[5] ? 0 : 0.5)]); });
+    const xs = [...new Set([s0, s1, ...hide.flatMap((h) => h.slice(0, 2))])].sort((x, y) => x - y), seg = [];
+    for (let k = 0; k + 1 < xs.length; k++) { const m = (xs[k] + xs[k + 1]) / 2, z = Math.max(-1, ...hide.filter((h) => h[0] < m && h[1] > m).map((h) => h[2])); if (xs[k + 1] - xs[k] < 0.05) continue; const l = seg[seg.length - 1]; if (l && l[2] === z) l[1] = xs[k + 1]; else seg.push([xs[k], xs[k + 1], z]); }
+    for (const [p, q, z] of seg) if (z < a[4] - 0.4) out.push([d, at, p, q, z, a[4]]); if (gab && seg.some((s) => s[2] < a[4] + gab * 0.6)) out.push([d, at, s0, s1, a[4], a[4], gab]);
+  } }); return out;
+};
+
+// the shared builders, with every strip and small piece of stone turned over to what is drawn within 120 m only
+export function light(gbs) {
+  const T = gbs.trim, D = gbs.detail; if (!D || T.light) return gbs; const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), cr = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]]; return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
+  const four = (a, b, c, e) => { const A = cr(a, b, c, e), L = Math.max(d(a, b), d(b, c), d(c, e), d(e, a)); return A < 0.6 || A / L < 0.3 ? D : T; }, three = (a, b, c) => (Math.max(d(a, b), d(b, c), d(c, a)) < 1.2 ? D : T);
+  return { ...gbs, trim: { light: true, quad: (...q) => four(...q).quad(...q), face: (...q) => four(...q).face(...q), tri: (...q) => three(...q).tri(...q), smooth: (...q) => T.smooth(...q) } };
+}
+// rain pipes no nearer to each other than so many metres
+const sparse = (gap, never) => { const kept = []; return (p) => { if (never?.(p)) return true; if (kept.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.05)) return false; if (kept.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < gap)) return true; kept.push(p); return false; }; };
+
+export function prepareSouthQuad(data) {
+  for (const b of data.buildings) {
+    const wings = MASS[b.id]; if (!wings || !b.w) continue; const P = turn(b.ax), F = (d, at, s0, s1) => { const f = look(P, d, at, (s0 + s1) / 2, s1 - s0); return [...f.xy(0), ...f.xy(f.L)]; };
+    b.m = wings.map(([u0, u1, v0, v1, e, k, r = 0, al = 'u', cap = 0]) => { const t = al === 'v'; return [...P((u0 + u1) / 2, (v0 + v1) / 2), (t ? v1 - v0 : u1 - u0) / 2, (t ? u1 - u0 : v1 - v0) / 2, t ? 1 : 0, e, k, r, cap, k ? SLATE : '6a6e72']; });
+    b.w = cutWalls(wings).map(([d, at, p, q, z0, z1, gab = 0]) => [...F(d, at, p, q), z0, z1, gab]); b.rs = ''; b.src = 'photo'; if (NEW_LEVEL[b.id]) { b.g = NEW_LEVEL[b.id]; for (const w of b.w) if (w[4] < 0) w[4] = -3; } b.lv = 3; b.sq = true;
+    b.rf = [...(DORM[b.id] || []).map(([i, l, c, w, top]) => [1, i, l, c, w, top]), ...(STACK[b.id] || []).map(([i, l, c, w, d, top]) => [2, i, l, c, w, d, top])];
+    if (data.doors && DOORS[b.id]) { data.doors = data.doors.filter((d) => d[5] !== b.id); for (const [u, v, d, main] of DOORS[b.id]) { const f = look(P, d, d === 'N' || d === 'S' ? v : u, d === 'N' || d === 'S' ? u : v, 2); data.doors.push([...f.xy(1), ...f.n, main, b.id]); } }
+    b.cuts = (OPEN[b.id] || []).map(([d, at, m, ws]) => ({ F: look(P, d, at, m, 20), hs: ws.map(([s, w, y0, y1, n, ny]) => win(10 + s, w, y0, y1, { n, ny })) }));
+    if (b.id === ROCKNE) rockneCuts(P, b);
+    b.lean = light; b.pipes = sparse(b.id === DILLON ? 26 : 20, b.id === OSH ? (p) => { const [u, v] = turn(-b.ax)(p[0], p[1]); return u < 269 && Math.abs(v + 281.3) < 4.2; } : null);
+    const blank = BLANK[b.id]; b.plan = (r) => {
+      const at = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], L = Math.hypot(r[2] - r[0], r[3] - r[1]), d = [(r[2] - r[0]) / L, (r[3] - r[1]) / L];
+      const c = b.cuts.find(({ F }) => F.d[0] * d[0] + F.d[1] * d[1] > 0.99 && Math.abs((at[0] - F.p[0]) * F.n[0] + (at[1] - F.p[1]) * F.n[1]) < 0.15 && Math.abs((at[0] - F.p[0]) * F.d[0] + (at[1] - F.p[1]) * F.d[1] - F.L / 2) < F.L / 2 && L < F.L + 1);
+      if (c) { if (c.own) return 'own'; const s0 = (r[0] - c.F.p[0]) * d[0] + (r[1] - c.F.p[1]) * d[1]; return { win: [], holes: c.hs.map((h) => [h.a - s0, h.y0, h.b - s0, h.y1]) }; }
+      return blank?.(r[4]) ? { win: [] } : null;
+    };
+  }
+  dining(data); prepareQuadHalls(data, light);
+}
+
+// ---- parts
+// a stone oriel on a corbel, three sides of a flat octagon: rows of lights, a carved panel between two of them, a pierced parapet
+function oriel(P, gbs, d, at, m, { w = 3, deep = 0.95, y0, y1, rows, front = 2, corbel = 1.1 }) {
+  const T = gbs.trim, F = look(P, d, at, m, w + 2), c = F.L / 2, h = w / 2, k = deep, pts = [[c - h, 0], [c - h + k, k], [c + h - k, k], [c + h, 0]], q = (p, y, g = 1) => F.P(c + (p[0] - c) * g, p[1] * g, y);
+  for (let i = 0; i < 3; i++) {
+    const a = pts[i], b = pts[i + 1], f = new Face(F.xy(...a), F.xy(...b)), n = i === 1 ? front : 1, hs = rows.map(([s, e]) => win(f.L / 2, f.L - 0.34, s, e, { n, ring: 0, z: 0.16, ny: e - s > 1.9 ? [e - 0.55] : [] }));
+    f.wall(T, 0, f.L, y0, y1, hs, 0, LIME, false); for (const x of hs) glaze(f, gbs, x, 0);
+    for (const y of [y0 - 0.02, y1 - 0.12, ...rows.map((r) => r[1] + 0.1)]) f.box(T, -0.04, f.L + 0.04, 0, 0.07, y, y + 0.12, LIME);
+    f.box(T, 0, f.L, -0.14, 0.02, y1, y1 + 0.55, LIME); for (let j = 0, N = Math.max(1, Math.round(f.L / 0.6)); j < N; j++) { const s = f.L * (j + 0.5) / N; f.flat(T, s - 0.15, s + 0.15, y1 + 0.12, y1 + 0.42, 0.03, LIME_D); } // panels of the parapet
+    for (let r = 0; r + 1 < rows.length; r++) for (let j = 0; j < n; j++) { const s = f.L * (j + 0.5) / n, y = (rows[r][1] + rows[r + 1][0]) / 2 + 0.08; f.flat(T, s - 0.24, s + 0.24, y - 0.26, y + 0.26, 0.03, LIME_D); }
+    T.quad(q(a, y0 - corbel, 0.12), q(b, y0 - corbel, 0.12), q(b, y0 - corbel * 0.35, 0.72), q(a, y0 - corbel * 0.35, 0.72), ...U, LIME_D); T.quad(q(a, y0 - corbel * 0.35, 0.72), q(b, y0 - corbel * 0.35, 0.72), q(b, y0), q(a, y0), ...U, LIME);
+  }
+  T.quad(q(pts[0], y1 + 0.4), q(pts[1], y1 + 0.4), q(pts[2], y1 + 0.4), q(pts[3], y1 + 0.4), ...U, LIME_D);
+}
+// a brick stack that climbs a wall and leaves it over a stone weathering. s0..s1 on the face, out o
+function breast(F, gbs, m, w, o, y1, w2, top, tint) {
+  const T = gbs.trim, g = gbs.plain; F.box(g, m - w / 2, m + w / 2, 0, o, -1.4, y1, tint, true); F.box(T, m - w / 2 - 0.05, m + w / 2 + 0.05, 0, o + 0.06, 3.7, 3.9, LIME);
+  const a = [m - w / 2, m + w / 2], b = [m - w2 / 2, m + w2 / 2], q = (s, z, y) => F.P(s, z, y), y2 = y1 + 0.9, o2 = o - 0.25, i = -0.75; T.quad(q(a[0], o, y1), q(a[1], o, y1), q(b[1], o2, y2), q(b[0], o2, y2), ...U, LIME); T.quad(q(a[1], o, y1), q(a[1], 0, y1), q(b[1], 0, y2), q(b[1], o2, y2), ...U, LIME); T.quad(q(a[0], 0, y1), q(a[0], o, y1), q(b[0], o2, y2), q(b[0], 0, y2), ...U, LIME);
+  F.box(g, b[0], b[1], i, o2, y1 - 0.5, top - 1.5, tint, true); F.flat(g, b[0], b[1], y1, top - 1.5, i, tint, true); F.box(T, b[0] - 0.05, b[1] + 0.05, i - 0.05, o2 + 0.05, y2 + 1.6, y2 + 1.8, LIME);
+  const c = F.xy(m, (i + o2) / 2), r = Math.min(w2, o2 - i) / 2; for (const [k, p, y, col, gb] of [[1.0, top - 1.5, top - 0.55, tint, g], [1.16, top - 0.55, top - 0.25, tint, g], [1.26, top - 0.25, top, LIME, T]]) { const O = octagon(...c, r * k * 1.08); O.forEach((e, j) => { const f = new Face(e, O[(j + 1) % 8]); f.flat(gb, 0, f.L, p, y, 0, col, gb === g); }); if (gb === T) for (let j = 1; j < 7; j++) T.tri(W(O[0], y), W(O[j], y), W(O[j + 1], y), ...U.slice(0, 3), LIME_D); }
+}
+const bands = (F, gbs, m, h, e, r, ys) => { for (const y of ys) { const k = y > e ? h * (1 - (y - e) / r) : h; F.flat(gbs.trim, m - k + 0.02, m + k - 0.02, y, y + 0.32, 0.012, LIME); } }; // pale stone courses across a gable
+const lamp = (F, gbs, s, y) => { F.box(gbs.trim, s - 0.09, s + 0.09, 0.08, 0.28, y, y + 0.42, [0.05, 0.045, 0.04]); };
+
+const HALLS = {
+  [ALUMNI](P, gbs, tint, b) {
+    const T = gbs.trim, N = look(P, 'N', -347.2, -22.9, 7.4), E = look(P, 'E', -14.4, -361, 8.4), up = look(P, 'N', -349.9, -22.7, 9.2), SG = look(P, 'S', -423.2, -57.5, 8.4);
+    oriel(P, gbs, 'N', -347.2, -22.9, { w: 2.9, y0: 4.7, y1: 7.6, rows: [[5.5, 7.3]] }); glaze(N, gbs, win(3.7, 1.5, 8.7, 10.5, { n: 2 }), 0.02); bands(N, gbs, 3.7, 3.7, 9.2, 4.6, [11.3]); bands(up, gbs, 4.6, 4.6, 10, 6.2, [13.9]); pane(up, gbs, 4.6, 0.4, 14.4, 15.2, 0);
+    // the east gable: a tall stone bay of three storeys, a window over it, the great chimney on its north side
+    stoneBay(E, gbs, 4.2, 4, 0.7, 9.6, [[1.2, 3.4], [4.6, 6.4], [7.5, 9.1]], 4); pane(E, gbs, 4.2, 1.6, 11.3, 12.9, 0, 2); bands(E, gbs, 4.2, 4.2, 10.2, 6, [10.4, 14]);
+    breast(look(P, 'N', -356.8, -16.4, 3.4), gbs, 1.7, 2, 0.9, 9.6, 1.5, 21, tint);
+    pane(SG, gbs, 4.2, 1.5, 10.6, 12.2, 0, 2); bands(SG, gbs, 4.2, 4.2, 9.6, 5.5, [9.7]); pane(look(P, 'W', -62.5, -354.5, 8.6), gbs, 4.3, 1.2, 10.6, 12, 0, 2);
+    // the battlemented tower, a stair turret on one corner
+    const t = [[-21.3, -408], [-12.4, -408], [-12.4, -396.6], [-21.3, -396.6]], ws = (i, L) => [1.3, 4.6, 7.9, 11.2].flatMap((y) => (i === 3 && y < 11 ? [] : [L / 2 - 1.9, L / 2 + 1.9].map((s) => win(s, 1.5, y, y + 1.9, { n: 2 })))).concat([L * 0.25, L * 0.75].map((s) => win(s, 0.55, 14.8, 16.4, { n: 1, ring: 0.14 })));
+    prism(P, gbs, t, -1.4, 18.7, { tint, wins: ws, merlon: true, courses: [14, 17.9], roof: false }); prism(P, gbs, octagon(-12.9, -404.4, 1.35), -1.4, 20.2, { tint, merlon: false, courses: [14, 17.9], wins: (i) => (i < 3 || i > 6 ? [win(0.52, 0.3, 11, 12, { n: 1, ring: 0.08 })] : []) });
+  },
+  [DILLON](P, gbs, tint) {
+    const N = look(P, 'N', -348.3, -113, 8.6), G = look(P, 'N', -350.9, -139.7, 9);
+    oriel(P, gbs, 'N', -348.3, -113, { w: 3.6, deep: 1.05, y0: 3.95, y1: 9.75, rows: [[4.45, 6.3], [7.5, 9.35]], front: 2 }); pane(N, gbs, 4.3, 1.5, 11.5, 13.1, 0, 2); bands(N, gbs, 4.3, 4.3, 10, 6.3, [10.2, 14]);
+    pane(G, gbs, 4.5, 1.5, 11.2, 12.9, 0, 2); bands(G, gbs, 4.5, 4.5, 10, 6.4, [14]); breast(look(P, 'N', -351.4, -133.6, 3), gbs, 1.5, 1.9, 0.8, 9.6, 1.4, 20.4, tint);
+    for (const [d, at, m, w, e, r] of [['S', -423, -143.7, 8.6, 9.6, 5.5], ['S', -424.2, -91, 8.4, 9.6, 5.6], ['W', -153.8, -359.3, 8.2, 8.7, 5.6], ['S', -364.6, -139.7, 9, 10, 6.4], ['E', -82.6, -400.85, 8.9, 10, 6.2]]) { const F = look(P, d, at, m, w); pane(F, gbs, w / 2, 1.5, e + 1.1, e + 2.7, 0, 2); bands(F, gbs, w / 2, w / 2, e, r, [e + r * 0.62]); }
+  },
+  [ROCKNE]: rockne,
+  [OSH](P, gbs, tint) {
+    // the west door: a stone front with two flat-arched doorways, a lettered panel (left blank), leaded lights over it
+    const T = gbs.trim, F = look(P, 'W', 267.6, -281.3, 8), m = 4, G = gbs.glass || gbs.units, IRON = [0.06, 0.063, 0.068];
+    const hs = [-1.55, 1.55].map((s) => ({ a: m + s - 1.15, b: m + s + 1.15, y0: 0, y1: 2.55, r: 0.45 })); F.wall(T, m - 3.7, m + 3.7, -1, 4.95, hs, 0.35, LIME, false); F.box(T, m - 3.7, m - 3.68, 0, 0.35, -1, 4.95, LIME); F.box(T, m + 3.68, m + 3.7, 0, 0.35, -1, 4.95, LIME);
+    for (const h of hs) { hollow(F, T, h, 0.35, 0.02, LIME_D); F.flat(T, h.a, h.b, 0, 3, 0.03, IRON); band(F, T, h, 0.42, 0.06, 0.26, LIME_D); const c = (h.a + h.b) / 2; F.flat(T, c - 0.02, c + 0.02, 0, 3, 0.045, shade(IRON, 0.4)); for (const s of [-0.58, 0.58]) { F.flat(G, c + s - 0.22, c + s + 0.22, 1.35, 2.05, 0.05, [1, 1, 1]); F.box(T, c + s * 0.18 - 0.03, c + s * 0.18 + 0.03, 0.03, 0.1, 0.85, 1.35, [0.4, 0.4, 0.4]); } }
+    F.box(T, m - 2.9, m + 2.9, 0.35, 0.45, 3.45, 4.75, LIME); F.flat(T, m - 2.6, m + 2.6, 3.65, 4.5, 0.46, LIME_D); F.box(T, m - 3.1, m + 3.1, 0.3, 0.6, 4.75, 4.95, LIME); for (const s of [-3.3, 3.3]) lamp(F, gbs, m + s, 2.6);
+    F.wall(T, m - 3.1, m + 3.1, 4.95, 9.9, [win(m, 4.8, 5.3, 9.3, {})], 0.2, LIME, false); glaze(F, gbs, win(m, 4.8, 5.3, 9.3, { n: 3, ny: [7.6], ring: 0, z: 0.16 }), 0.2);
+    const t = [[264.3, -342.5], [275.4, -342.5], [275.4, -329.2], [264.3, -329.2]]; prism(P, gbs, t, -1.4, 23.2, { tint, merlon: true, courses: [16.9, 22.2], roof: false, skip: [0, 1], wins: (i, L) => [5, 8.6, 12.2, 18].flatMap((y) => [-3.6, 0, 3.6].map((s) => win(L / 2 + s, 1.7, y, y + 2.1, { n: 2 }))) });
+    prism(P, gbs, t, 10, 23.2, { tint, merlon: true, courses: [16.9, 22.2], skip: [2, 3], wins: (i, L) => [18].flatMap((y) => [-3.6, 0, 3.6].map((s) => win(L / 2 + s, 1.7, y, y + 2.1, { n: 2 }))) });
+  },
+};
+// jambs and soffit of an opening, no glass
+function hollow(F, g, h, o, i, col, brick = false) {
+  const c = arc(h), q = (a, b, u0, u1) => g.quad(F.P(a[0], i, a[1]), F.P(b[0], i, b[1]), F.P(b[0], o, b[1]), F.P(a[0], o, a[1]), ...(brick ? [[0, u0 / B], [0, u1 / B], [(o - i) / B, u1 / B], [(o - i) / B, u0 / B]] : U), col);
+  q([h.a, h.y0], c[0], h.y0, h.y1); let l = h.y1; for (let k = 0; k + 1 < c.length; k++) { const n = l + Math.hypot(c[k + 1][0] - c[k][0], c[k + 1][1] - c[k][1]); q(c[k], c[k + 1], l, n); l = n; } q(c[c.length - 1], [h.b, h.y0], h.y1, h.y0);
+}
+
+// ---- Rockne Memorial: a loggia before the ground floor, a middle bay with one tall arch over the doors. Ground before it 2.5 m above the lowest corner
+const RV = -314, RG = 2.5, RF = 3.75, AR = [10.2, 14, 17.8, 21.6], RU = -380.3;
+function rockneCuts(P, b) {
+  b.cuts = [-1, 1].map((s) => { const F = look(P, 'E', -383.4, RV + s * 16.55, 23.6), at = (k) => 11.8 + s * (k - 16.55); return { F, hs: [...AR.map((k) => win(at(k), 1.7, 8.7, 11.6, { n: 2, ny: [10.7] })), win(at(6.6), 0.8, 9, 11, { n: 1 })] }; }); b.cuts.push({ F: look(P, 'E', -379.8, RV, 9.6), hs: [], own: true });
+}
+function rockne(P, gbs, tint) {
+  const T = gbs.trim, g = gbs.plain, G = gbs.glass || gbs.units, D = 3.1;
+  for (const s of [-1, 1]) {
+    const F = look(P, 'E', RU, RV + s * 16.5, 23.4), at = (k) => 11.7 + s * (k - 16.5), hs = [...AR.map((k) => ({ a: at(k) - 1.35, b: at(k) + 1.35, y0: 1, y1: 5.85, r: 1.4 })), { a: at(6.6) - 0.4, b: at(6.6) + 0.4, y0: 4.2, y1: 5.7, r: 0 }], R = new Face(F.xy(0, -0.5), F.xy(F.L, -0.5)), end = s > 0 ? F.L : 0, E = s > 0 ? new Face(F.xy(F.L, 0), F.xy(F.L, -D)) : new Face(F.xy(0, -D), F.xy(0, 0)), e = { a: 0.55, b: D - 0.35, y0: 1, y1: 5.85, r: 1.1 };
+    F.wall(g, 0, F.L, 1, 7.9, hs, 0, tint, true); g.quad(F.P(F.L, -0.5, 1), F.P(0, -0.5, 1), F.P(0, -0.5, 2.4), F.P(F.L, -0.5, 2.4), ...U, tint);
+    for (const h of hs) { hollow(F, h.r ? g : T, h, 0, -0.5, h.r ? tint : LIME_D, !!h.r); if (h.r) band(F, T, h, 0.03, 0, 0.2, LIME); }
+    E.wall(g, 0, D, 1, 7.9, [e], 0, tint, true); hollow(E, g, e, 0, -0.5, tint, true);
+    for (const k of [8.3, 12.1, 15.9, 19.7, 23.5]) { const c = at(k); F.box(g, c - 0.42, c + 0.42, 0, 0.45, 1, 5.3, tint, true); T.quad(F.P(c - 0.46, 0.5, 5.3), F.P(c + 0.46, 0.5, 5.3), F.P(c + 0.46, 0, 5.95), F.P(c - 0.46, 0, 5.95), ...U, LIME); F.box(T, c - 0.46, c + 0.46, 0, 0.5, 5.18, 5.3, LIME); }
+    F.box(T, -0.06, F.L + 0.06, -0.5, 0.1, 7.9, 8.1, LIME); F.box(T, 0, F.L, 0, 0.06, 7.35, 7.5, LIME); E.box(T, 0, D, -0.4, 0.1, 7.9, 8.1, LIME);
+    const q = (y, col, gb) => gb.quad(F.P(0, 0, y), F.P(F.L, 0, y), F.P(F.L, -D, y), F.P(0, -D, y), [0, 0], [6, 0], [6, 1], [0, 1], col); q(7.95, [0.8, 0.8, 0.8], gbs.roofs.flat); T.quad(F.P(0, -D, 7.4), F.P(F.L, -D, 7.4), F.P(F.L, 0, 7.4), F.P(0, 0, 7.4), ...U, LIME_D); q(RG + 0.05, LIME_D, T);
+    const K = look(P, 'E', -383.4, RV + s * 16.5, 23.4); for (const k of AR) pane(K, gbs, at(k), 1.7, 4, 6.3, 0, 2);
+  }
+  // the middle bay
+  const F = look(P, 'E', -379.8, RV, 9.6), m = 4.8, h = { a: m - 2.3, b: m + 2.3, y0: RF, y1: 11.6, r: 2.3 }, i = -1.1, ds = [-1, 1].map((s) => ({ a: m + s * 1.12 - 0.9, b: m + s * 1.12 + 0.9, y0: RF, y1: RF + 2.45, r: 0.75, pt: true })), w = win(m, 3, 8.5, 11.6, { r: 1.5, n: 3, ny: [10.3], ring: 0.16, z: 0.2 });
+  F.wall(g, 0, 9.6, 1, 15.85, [h], 0, tint, true); hollow(F, T, h, 0, i, LIME); band(F, T, h, 0.05, 0, 0.42, LIME); band(F, T, h, 0.1, 0.34, 0.46, LIME_D); for (const s of [-0.42, 0]) F.flat(T, s < 0 ? h.a - 0.42 : h.b, s < 0 ? h.a : h.b + 0.42, RF, 11.6, 0.05, LIME);
+  F.wall(T, h.a, h.b, RF, 11.6, [...ds, { a: w.a, b: w.b, y0: 8.5, y1: 11.6 }], i, LIME, false); { const c = arc(h), e = arc(w); for (let k = 0; k + 1 < c.length; k++) T.quad(F.P(e[k][0], i, Math.max(11.6, e[k][1])), F.P(e[k + 1][0], i, Math.max(11.6, e[k + 1][1])), F.P(c[k + 1][0], i, c[k + 1][1]), F.P(c[k][0], i, c[k][1]), ...U, LIME); } glaze(F, gbs, w, i);
+  for (const d of ds) { hollow(F, T, d, i, i - 0.4, LIME_D); band(F, T, d, i + 0.05, 0.03, 0.2, LIME_D); const c = arc(d), x = i - 0.4; F.flat(T, d.a, d.b, RF, d.y1, x, RED); for (let k = 0; k + 1 < c.length; k++) T.tri(F.P(c[k][0], x, c[k][1]), F.P((d.a + d.b) / 2, x, d.y1), F.P(c[k + 1][0], x, c[k + 1][1]), ...U.slice(0, 3), RED, RED, RED); const z = (d.a + d.b) / 2; F.flat(T, z - 0.02, z + 0.02, RF, d.y1 + 0.7, x + 0.02, shade(RED, 0.3)); for (const s of [-0.45, 0.45]) { F.flat(G, z + s - 0.17, z + s + 0.17, RF + 1.5, RF + 2.2, x + 0.02, [1, 1, 1]); for (const y of [0.35, 1.9]) F.box(T, z + s - 0.4, z + s + 0.4, x, x + 0.03, RF + y, RF + y + 0.07, [0.05, 0.05, 0.05]); F.flat(T, z + s * 0.25 - 0.03, z + s * 0.25 + 0.03, RF + 0.95, RF + 1.2, x + 0.04, [0.25, 0.2, 0.1]); } }
+  for (const s of [-1, 1]) { const c = m + s * 3.95; F.box(g, c - 0.6, c + 0.6, 0, 0.7, 1, 8, tint, true); T.quad(F.P(c - 0.64, 0.75, 8), F.P(c + 0.64, 0.75, 8), F.P(c + 0.64, 0.4, 8.7), F.P(c - 0.64, 0.4, 8.7), ...U, LIME); F.box(g, c - 0.6, c + 0.6, 0, 0.4, 8, 14.2, tint, true); F.box(T, c - 0.64, c + 0.64, 0, 0.45, 14.2, 15.3, LIME); T.quad(F.P(c - 0.64, 0.45, 15.3), F.P(c + 0.64, 0.45, 15.3), F.P(c + 0.64, 0, 16), F.P(c - 0.64, 0, 16), ...U, LIME); }
+  // unseen walls inside, which look away from the evening sun: without them it shines through the seams of the recess and of the corners
+  F.flat(g, 0.02, 9.58, 1, 15.6, -1.6, tint, true); F.flat(g, 0.02, m - 2.75, 1, 15.6, -0.3, tint, true); F.flat(g, m + 2.75, 9.58, 1, 15.6, -0.3, tint, true); F.flat(g, m - 2.8, m + 2.8, 14.1, 15.6, -0.3, tint, true);
+  F.box(T, 0, 9.6, -0.35, 0.12, 15.85, 16, LIME); for (let k = 0; k < 8; k++) F.box(T, m - 3.1, m + 3.1, -1.6, 0.4 + k * 0.33, 1.5, RF - k * 0.157, k % 2 ? LIME : shade(LIME, 0.94));
+  for (const s of [-1, 1]) F.box(T, m + s * 3.35 - 0.25, m + s * 3.35 + 0.25, 0, 2.9, 1.5, RF + 0.1, LIME);
+}
+
+// ---- South Dining Hall: only the middle of the quad front is drawn anew; the two great halls get buttresses and battlements
+const LW = -210, LE = -175.1, DU = 8.7, DZ = -357.9;
+function dining(data) {
+  const b = data.buildings.find((q) => q.id === SDH); if (!b?.w) return; const P = turn(b.ax), uv = turn(-b.ax), F = (d, at, p, q) => { const f = look(P, d, at, (p + q) / 2, q - p); return [...f.xy(0), ...f.xy(f.L)]; };
+  const keep = b.m.map((m) => { const [u, v] = uv(m[0], m[1]); return !(v > -372.5 && Math.abs(u - MID) < 16.5 && m[2] < 13); }); b.m = b.m.filter((m, i) => keep[i]);
+  b.w = b.w.filter((w) => { const p = uv(w[0], w[1]), q = uv(w[2], w[3]), u = (p[0] + q[0]) / 2, v = (p[1] + q[1]) / 2; return !(v > -372.6 && Math.abs(u - MID) < 19) || w[4] < 0 && Math.abs(u - MID) > 19; });
+  const wings = [[MID - 11.6, MID + 11.5, -370.4, DZ, 10, 1, 6.3, 'u'], [MID - DU - 2.6, MID - DU + 2.6, -363, DZ + 0.6, 10.9, 1, 2.6, 'v'], [MID + DU - 2.6, MID + DU + 2.6, -363, DZ + 0.6, 10.9, 1, 2.6, 'v'], [LW, MID - 11.6, -370.4, -359.2, 8.9, 0], [MID + 11.5, LE, -370.4, -359.2, 8.9, 0]];
+  b.m.push(...wings.map(([u0, u1, v0, v1, e, k, r = 0, al = 'u']) => { const t = al === 'v'; return [...P((u0 + u1) / 2, (v0 + v1) / 2), (t ? v1 - v0 : u1 - u0) / 2, (t ? u1 - u0 : v1 - v0) / 2, t ? 1 : 0, e, k, r, 0, k ? SLATE : '6a6e72']; }));
+  const M0 = MID - 11.6, M1 = MID + 11.5; b.w.push([...F('W', M0, -370.4, DZ), 8.9, 10, 6.3], [...F('E', M1, -370.4, DZ), 8.9, 10, 6.3]);
+  for (const s of [-1, 1]) for (const d of 'EW') b.w.push([...F(d, MID + s * DU + (d === 'E' ? 2.6 : -2.6), -359.2, DZ + 0.6), -1, 10.9, 0]);
+  for (const [a, c, z] of [[-370.4, -359.2, 8.5], [-359.2, 0, -1]]) b.w.push([...F('E', LW, a, c || -352.5), z, 11.2, 0], [...F('W', LE, a, c || -352), z, 11.2, 0]);
+  b.rf = [[2, b.m.length - 5, -11.1, 0, 1.1, 0.9, 18.2], [2, b.m.length - 5, 11, 0, 1.1, 0.9, 18.2]]; b.sq = true; b.lean = light; b.pipes = (p) => { const [u, v] = uv(p[0], p[1]); return v > -360 && Math.abs(u - MID) < 11; }; b.plan = (r) => (Math.hypot(r[2] - r[0], r[3] - r[1]) < 7.2 && r[5] > 9.5 ? { win: [] } : null);
+  for (const m of b.m) if (m[5] === 11.6) m[5] = 11.2;
+  for (const w of b.w) if (w[5] === 11.6) w[5] = 11.2;
+}
+// two pointed lights in a stone field
+function twin(F, gbs, m, w, y0, y1, o, { t = 0.14 } = {}) {
+  const T = gbs.trim, a = m - w / 2 - 0.25, c = m + w / 2 + 0.25, k = w / 2, hs = [-1, 1].map((s) => win(m + s * k / 2, k - t, y0, y1 - k * 0.8, { r: k * 0.8, pt: true, n: 1, ny: [y0 + (y1 - y0) * 0.45], ring: 0, z: 0.2 }));
+  F.wall(T, a, c, y0 - 0.25, y1 + 0.18, hs, o, LIME, false); for (const h of hs) glaze(F, gbs, h, o); for (let y = y0 - 0.25, i = 0; y < y1 - 0.4; y += 0.5, i++) if (i % 2) for (const [p, q] of [[a - 0.22, a], [c, c + 0.22]]) F.flat(T, p, q, y, y + 0.5, o, LIME);
+}
+function diningFront(P, gbs, tint) {
+  const T = gbs.trim, g = gbs.plain, F = look(P, 'N', DZ, MID, 2 * (DU - 2.6)), m = F.L / 2, xs = [-4.05, 0, 4.05].map((s) => m + s), ps = xs.map((s) => ({ a: s - 1.2, b: s + 1.2, y0: 0, y1: 2.35, r: 1.6, pt: true }));
+  F.wall(g, 0, F.L, -1.4, 10, [...ps, ...xs.map((s) => ({ a: s - 1.05, b: s + 1.05, y0: 5.35, y1: 8.6 }))], 0, tint, true);
+  for (const s of xs) { portal(F, gbs, s, 2.4, 0, { spring: 2.35, rise: 1.6, deep: 0.95, ring: 0.3, y0: 0.05, head: 2.25, oak: OAK }); twin(F, gbs, s, 1.6, 5.6, 8.42, 0.02); F.box(T, s - 1.3, s + 1.3, 0, 0.07, 4.45, 4.6, LIME); F.box(T, s - 0.09, s + 0.09, -0.6, -0.42, 2.75, 3.15, [0.5, 0.42, 0.26]); }
+  for (const s of [-2.02, 2.02]) { const c = m + s; F.box(g, c - 0.4, c + 0.4, 0, 0.6, -1.4, 4.7, tint, true); F.box(T, c - 0.44, c + 0.44, 0, 0.64, 4.62, 4.74, LIME); for (const e of [-1, 1]) T.quad(...((q) => (e < 0 ? q : [q[1], q[0], q[3], q[2]]))([F.P(c + e * 0.44, 0.64, 4.74), F.P(c, 0.64, 5.6), F.P(c, 0, 5.6), F.P(c + e * 0.44, 0, 4.74)]), ...U, LIME); T.tri(F.P(c - 0.44, 0.64, 4.74), F.P(c + 0.44, 0.64, 4.74), F.P(c, 0.64, 5.6), ...U.slice(0, 3), LIME); F.box(T, c - 0.35, c + 0.35, 0, 0.05, 7.9, 8.4, LIME); F.box(g, c - 0.28, c + 0.28, 0, 0.12, 5.6, 7.9, tint, true); }
+  for (const s of [-1, 1]) {
+    const E = look(P, 'N', DZ + 0.6, MID + s * DU, 5.2), c = 2.6, big = { a: c - 0.95, b: c + 0.95, y0: 5.6, y1: 8.9, r: 1.25, pt: true };
+    E.wall(g, 0, 5.2, -1.4, 10.9, [{ a: c - 1.3, b: c + 1.3, y0: 5.35, y1: 10.35 }], 0, tint, true); E.wall(T, c - 1.3, c + 1.3, 5.35, 10.35, [big], 0.02, LIME, false); glaze(E, gbs, win(c, 1.9, 5.6, 8.9, { r: 1.25, pt: true, n: 2, ny: [7.2], ring: 0, z: 0.25 }), 0.02);
+    for (let y = 5.35, i = 0; y < 9.4; y += 0.5, i++) if (i % 2) for (const q of [c - 1.55, c + 1.3]) E.flat(T, q, q + 0.25, y, y + 0.5, 0.02, LIME);
+    g.tri(E.P(0, 0, 10.9), E.P(5.2, 0, 10.9), E.P(2.6, 0, 13.5), [0, 10.9 / B], [5.2 / B, 10.9 / B], [2.6 / B, 13.5 / B], tint); for (const e of [-1, 1]) { const a = 2.6 + e * 2.75, q = [E.P(a, 0.14, 10.85), E.P(2.6, 0.14, 13.6), E.P(2.6, -0.4, 13.6), E.P(a, -0.4, 10.85)], f = [E.P(a, 0.14, 10.6), E.P(2.6, 0.14, 13.35), E.P(2.6, 0.14, 13.6), E.P(a, 0.14, 10.85)]; for (const z of [q, f]) T.quad(...(e < 0 ? z : [z[1], z[0], z[3], z[2]]), ...U, LIME); E.box(T, Math.min(a, a - e * 0.6), Math.max(a, a - e * 0.6), -0.3, 0.16, 10.45, 10.75, LIME); }
+    pane(E, gbs, c, 0.3, 11.3, 12.4, 0); E.box(T, 0, 5.2, 0, 0.07, 4.45, 4.6, LIME); E.box(T, c - 0.22, c + 0.22, 0, 0.12, 3.1, 3.8, LIME); for (const q of [-1.05, 1.05]) { const h = win(c + q, 0.42, 0.75, 1.75, { r: 0.35, pt: true, n: 1, ring: 0, z: 0.1 }); E.wall(T, h.a - 0.18, h.b + 0.18, 0.55, 2.3, [h], 0.13, LIME, false); glaze(E, gbs, h, 0.13); }
+    // the low links: battlements, a traceried window below a square-headed one
+    const L = s < 0 ? [LW, MID - 11.6] : [MID + 11.5, LE], K = look(P, 'N', -359.2, (L[0] + L[1]) / 2, L[1] - L[0]); { const c = K.L / 2 + s * 0.3, hs = [win(c, 2.5, 0.8, 2.9, { r: 1.3, pt: true, n: 4, ny: [1.9], z: 0.25 }), win(c, 2.4, 5.6, 7.6, { n: 3, ny: [6.6], z: 0.2 })]; K.wall(g, 0, K.L, -1.4, 10, hs, 0, tint, true); for (const h of hs) glaze(K, gbs, h, 0); K.box(T, 0, K.L, 0, 0.07, 4.45, 4.6, LIME); }
+    merlons(K, gbs, 0.2, K.L - 0.2, 0.02, 10, tint, { w: 1, h: 0.5 });
+  }
+  // a copper lantern with a spire on the ridge
+  const cop = [0.10, 0.12, 0.105], O = P(MID, -364.15), ring = (r, y) => octagon(...O, r).map((p) => W(p, y)), R = [[1.05, 15.6], [1.05, 17.3], [1.3, 17.4], [1.3, 17.6], [0.8, 17.9], [0.8, 20], [1.05, 20.1], [0.9, 20.4], [0.45, 23], [0.04, 27.5]]; for (let i = 0; i + 1 < R.length; i++) { const p = ring(...R[i]), q = ring(...R[i + 1]); for (let j = 0; j < 8; j++) { const k = (j + 1) % 8; T.quad(p[j], p[k], q[k], q[j], ...U, i === 4 && j % 2 === 0 ? [0.02, 0.02, 0.02] : cop); } }
+}
+Object.assign(HALLS, NEW_HALLS(oriel, look, breast));
+HALLS[SDH] = (P, gbs, tint, b) => {
+  diningFront(P, gbs, tint); const D = gbs.trim;
+  for (const w of b.w) { if (w[5] !== 11.2 || w[4] > 0) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]); if (F.L < 6) continue; merlons(F, gbs, 0.1, F.L - 0.1, 0.02, 12.28, tint, { w: 1.7, h: 0.45 }); const n = Math.max(1, Math.round(F.L / 4.8)); for (let i = 0; i <= n; i++) { const s = Math.min(F.L - 0.42, Math.max(0.42, F.L * i / n)); if ((b.doors || []).some((d) => Math.abs((d[0] - w[0]) * F.d[0] + (d[1] - w[1]) * F.d[1] - s) < 2.6 && Math.abs((d[0] - w[0]) * F.n[0] + (d[1] - w[1]) * F.n[1]) < 2)) continue;
+    for (const [o, y0, y1] of [[0.85, -1.4, 4.6], [0.5, 4.6, 9.4]]) { F.box(gbs.plain, s - 0.4, s + 0.4, 0, o, y0, y1, tint, true); D.quad(F.P(s - 0.42, o + 0.03, y1), F.P(s + 0.42, o + 0.03, y1), F.P(s + 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), F.P(s - 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), ...U, LIME); } } }
+};
+
+export function drawSouthQuad(b, gbs, tint) { if (!b.sq) return; for (const c of b.cuts || []) for (const h of c.hs) glaze(c.F, gbs, h, 0); (HALLS[b.id] || QUAD_HALLS[b.id])?.(turn(b.ax), gbs, tint, b); }
+
+// ---- for walkers: what stands before the walls, as rings in plan
+export function quadSolids(b) {
+  const P = turn(b.ax), r = (u0, u1, v0, v1) => [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
+  if (b.id === ALUMNI) return [r(-17.4, -15.4, -356.8, -355.9), r(-14.2, -11.6, -405.7, -403.1)]; if (b.id === DILLON) return [r(-134.6, -132.6, -351.4, -350.6)];
+  if (b.id === ROCKNE) return [-1, 1].flatMap((s) => { const q = (k0, k1, u0 = RU - 0.5, u1 = RU + 0.45) => r(u0, u1, ...[RV + s * k0, RV + s * k1].sort((a, c) => a - c)); return [q(4.8, 8.85), ...AR.slice(0, 3).map((k) => q(k + 1.35, k + 2.45)), q(22.95, 28.2), q(27.7, 28.2, -383.4, -382.85), q(3.1, 3.6, -379.8, -376.9), q(3.6, 4.55, -379.8, -379.1)]; });
+  return quadHallSolids(b);
+}
+// recesses before the doors, taken out of the solid boxes: rings whose ends lie on the front
+export function quadBites(b) {
+  const P = turn(b.ax), q = newBites(b.id); if (q) return q.map((r) => r.map((p) => P(...p))); if (b.id === ROCKNE) return [[[-379.8, RV - 2.3], [-380.85, RV - 2.3], [-380.85, RV + 2.3], [-379.8, RV + 2.3]].map((p) => P(...p))];
+  return b.id === SDH ? [-4.05, 0, 4.05].map((k) => [[MID + k - 1.2, DZ], [MID + k - 1.2, DZ - 0.9], [MID + k + 1.2, DZ - 0.9], [MID + k + 1.2, DZ]].map((p) => P(...p))) : [];
+}
+const plate = (ax, u0, u1, v0, v1, h) => { const P = turn(ax), Q = turn(-ax), c = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((p) => P(...p)), x = c.map((p) => p[0]), y = c.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [u, v] = Q(px, py); return u < u0 || u > u1 || v < v0 || v > v1 ? null : h(u, v); } }; };
+// the steps of the Rockne Memorial
+export const quadGround = (data) => { const b = data.buildings.find((q) => q.id === ROCKNE); return b?.sq ? [plate(b.ax, -381.5, -377.05, RV - 3.1, RV + 3.1, (u) => baseOf(b) + RF - Math.max(0, Math.ceil((u + 379.4) / 0.33)) * 0.157)] : []; };

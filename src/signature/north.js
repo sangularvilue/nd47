@@ -12,7 +12,7 @@ const CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.41, 0.32], WHITE = [1, 1, 1],
 const PAINT = {
   Sorin3: [[[114, 118, 128], [0.70, 0.80, 0.98]], [[71, 70, 67], BUFF], [[70, 62, 51], [0.42, 0.365, 0.28]], [[24, 14, 9], OAK]],
   LaFortune6: [[[75, 66, 54], [0.56, 0.46, 0.30], BROWN], [[91, 75, 71], CREAM], [[24, 14, 9], OAK], [[35, 20, 13], OAK_D]],
-  ZahmCavanaugh11: [[[105, 106, 121], [0.98, 0.86, 0.69]], [[64, 36, 19], [0.115, 0.05, 0.022]]],
+  ZahmCavanaugh11: [[[105, 106, 121], [0.98, 0.86, 0.69]], [[64, 36, 19], [0.115, 0.05, 0.022]], [[77, 48, 29], [0.13, 0.056, 0.02]]],
   StEdwards10: [[[10, 9, 8], [0.07, 0.048, 0.036]], [[24, 14, 9], OAK], [[128, 133, 146], [0.66, 0.56, 0.58]]],
 };
 function repaint(hall, m, v) {
@@ -109,8 +109,30 @@ function* stEdwards(l, Mesh) {
     if (l < 2) { const D = frame([a, back - 0.31], [0, 1]); doors(T, D, 2.0, g, 3.3, 0.004, l); }
     yield;
   }
+  if (l > 0) { const R = new Mesh(); stripes(R); yield ['slate2', R.build()]; }
   yield ['brick', B.build()]; yield ['plain', T.build()];
 }
+
+// --- Zahm: plank doors with iron straps, a small light in the leaf, in the two arched doorways of the south front [middle, b, foot, head]
+function* zahm(l, Mesh) {
+  if (l > 1) return; const T = new Mesh(), IRON = [0.03, 0.028, 0.026];
+  for (const [a, b, y0, y1] of [[103.35, -56.81, 0.7, 3.6], [136.7, -56.66, 0.85, 3.45]]) {
+    const F = frame([a, b], [0, 1]), n = 7, w = 1.46 / n; for (let i = 0; i < n; i++) slab(T, F, -0.73 + w * i + 0.008, -0.73 + w * (i + 1) - 0.008, 0, 0.022, y0 + 0.03, y1, i % 3 === 1 ? [0.23, 0.10, 0.038] : i % 3 ? [0.27, 0.12, 0.045] : [0.25, 0.112, 0.042], 0.5);
+    for (const h of [0.35, 1.25, 2.05]) { slab(T, F, -0.7, 0.42, 0.02, 0.034, y0 + h, y0 + h + 0.07, IRON, 0.45); slab(T, F, 0.38, 0.47, 0.02, 0.034, y0 + h - 0.03, y0 + h + 0.1, IRON, 0.45); }
+    slab(T, F, -0.2, 0.2, 0.02, 0.05, y0 + 1.44, y0 + 1.96, OAK_D, 0.45); slab(T, F, -0.15, 0.15, 0.02, 0.055, y0 + 1.49, y0 + 1.91, PANE, 0.12); slab(T, F, -0.01, 0.01, 0.05, 0.062, y0 + 1.49, y0 + 1.91, IRON); slab(T, F, -0.15, 0.15, 0.05, 0.062, y0 + 1.69, y0 + 1.71, IRON);
+    slab(T, F, 0.55, 0.61, 0.02, 0.09, y0 + 0.95, y0 + 1.22, [0.42, 0.33, 0.17], 0.35); slab(T, F, -0.72, 0.72, 0, 0.03, y0 + 0.02, y0 + 0.22, [0.3, 0.24, 0.13], 0.4); yield;
+  }
+  yield ['plain', T.build()];
+}
+// --- St Edward's: two bands of darker slate round the mansard. Eaves at 15.19, top at 19.59 with the slope 1.75 m back: [a0, a1, b0, b1] of the eaves
+const MANSARD = [[61.65, 93.35, -69.35, -57.15], [49.15, 62.35, -97.35, -56.65]], BANDS = [[16.35, 16.8], [17.75, 18.2]], DARKER = [0.40, 0.36, 0.40];
+function stripes(M) {
+  for (const [a0, a1, b0, b1] of MANSARD) for (const [y0, y1] of BANDS) {
+    const c = (y, i) => { const d = (y - 15.19) * 1.75 / 4.4 - 0.025; return [[a0 + d, b1 - d], [a1 - d, b1 - d], [a1 - d, b0 + d], [a0 + d, b0 + d]][i % 4]; };
+    for (let i = 0; i < 4; i++) face(M, [[...c(y0, i), y0], [...c(y0, i + 1), y0], [...c(y1, i + 1), y1], [...c(y1, i), y1]], DARKER, 0.7);
+  }
+}
+const banded = (m, v) => { if (m.c !== 'slate2') return; const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535, c = enc(DARKER); for (let i = 0; i < m.n; i++) { const y = m.lo[1] + s[i * 10 + 1] * k; if (BANDS.some(([p, q]) => y > p && y < q)) v.set(c, i * 20 + 16); } };
 
 // --- for walkers: the piers of St Edward's porches and the bays of LaFortune are solid, the porches and steps before the doors carry (corners and points in plan)
 const CS = Math.cos(0.0412241), SN = Math.sin(0.0412241), site = ([a, b]) => [19.4 + a * CS + b * SN, -28.5 + a * SN - b * CS], hero = (x, y) => [(x - 19.4) * CS + (y + 28.5) * SN, (x - 19.4) * SN - (y + 28.5) * CS];
@@ -131,6 +153,6 @@ export const northGround = () => [
 export const NORTH_EDIT = {
   Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return ix; },
   ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return ix; },
-  StEdwards10: (m, v, ix) => { repaint('StEdwards10', m, v); return edit(m, v, ix, () => false, (P) => inPorch(P)); },
+  StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, () => false, (P) => inPorch(P)); },
 };
-export const NORTH_ADD = (Mesh) => ({ Sorin3: (l) => sorin(l, Mesh), LaFortune6: (l) => laFortune(l, Mesh), StEdwards10: (l) => stEdwards(l, Mesh) });
+export const NORTH_ADD = (Mesh) => ({ Sorin3: (l) => sorin(l, Mesh), LaFortune6: (l) => laFortune(l, Mesh), StEdwards10: (l) => stEdwards(l, Mesh), ZahmCavanaugh11: (l) => zahm(l, Mesh) });
