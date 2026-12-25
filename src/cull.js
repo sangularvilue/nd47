@@ -87,7 +87,8 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const sparse = (o, size) => !o.isInstancedMesh || o.count * size * size < 0.002 * 3.1 * _s.radius * _s.radius;
   // thin: something flat on the ground, that many metres high from the side. A mirror looks up at it from below the water and sees only that edge.
   const tiny = (o, s, k, lim, mirror) => { if (!o.isInstancedMesh) return k * (mirror && o.userData.thin ? Math.min(o.userData.thin, s.radius * 2) : s.radius * 2) < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
-  // userData.sight, on an object or a whole group: { mirror: false (never worth drawing in the water), hidden: (x, y, z) => something solid stands before it, seen from there }. Shadows are not affected.
+  // userData.sight, on an object or a whole group: { mirror: false (never worth drawing in the water), hidden: (x, y, z) => something solid stands before it, seen from there,
+  // level: (x, y, z) => this form is not the one for that distance }. Shadows are not affected.
   const pixelsAt = (cam) => cam.projectionMatrix.elements[5] * ((cam === camera && LENS.tall) || (renderer.getRenderTarget()?.height ?? renderer.domElement.height)) / 2; // of a metre, a metre away
   const away = []; let inWater = false;
   const vanish = (o, main) => { if (!o.visible) return; if (o.layers.mask) { const e = [o, o.layers.mask]; hidden.push(e); if (main) away.push(e); o.layers.mask = 0; } for (const c of o.children) vanish(c, main); };
@@ -95,7 +96,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     if (cam === camera) away.length = 0;
     const n0 = hidden.length, k = pixelsAt(cam), ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
     const go = (o) => {
-      if (!o.visible) return; const S = o.userData.sight; if (S && RULES.sight && ((inWater && S.mirror === false) || S.hidden?.(ex, ey, ez))) { vanish(o, cam === camera); return; }
+      if (!o.visible) return; const S = o.userData.sight; if (S?.level?.(ex, ey, ez)) { vanish(o, false); return; } if (S && RULES.sight && ((inWater && S.mirror === false) || S.hidden?.(ex, ey, ez))) { vanish(o, cam === camera); return; }
       if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d, cam !== camera) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
       const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
     };

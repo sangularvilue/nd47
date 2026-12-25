@@ -96,7 +96,7 @@ export function buildGrotto(p, scene, world, facing, T) {
 
   // ---------- fittings ----------
   const k = buildCandles(g, lite), { cands, lit } = k; buildFence(g, k.iron); const top = buildAltar(g, tex, k.iron); buildStatues(g); buildStairs(g, floorY, k.iron, hillAt, lite);
-  g.rotation.y = facing; g.position.set(p[0], floorY, -p[1]); g.name = 'grotto'; scene.add(g);
+  g.rotation.y = facing; g.position.set(p[0], floorY, -p[1]); g.name = 'grotto'; scene.add(g); g.userData.placed?.();
 
   // ---------- what you can bump into, stand on and use ----------
   const Q = (x, z) => toPlan(x, z), solid = (...r) => world.colliders.push({ o: r.map(([x, z]) => Q(x, z)).reverse(), hl: [], n: 'Grotto' }), rect = (x, z, w, d) => solid([x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]);
