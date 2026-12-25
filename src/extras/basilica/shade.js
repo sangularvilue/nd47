@@ -26,6 +26,7 @@ vec3 sunAt(vec3 p) {
   return s == 0.0 ? vec3(0.0) : c * uSunC * s * 0.25 * whoShadow(p);
 }`;
 export const NOISE = `
+bool finite(vec3 c) { uvec3 e = floatBitsToUint(c) & 0x7f800000u; return e.x != 0x7f800000u && e.y != 0x7f800000u && e.z != 0x7f800000u; } // by the bits: a compiler with fast maths throws comparisons with NaN away
 float h13(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float h12(vec2 p) { return h13(vec3(p, 3.7)); }
 float n3(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f);
@@ -158,7 +159,7 @@ void surface(vec3 n) {
 }
 vec3 roomSpec(vec3 r, vec3 p, float rough, vec3 n) { // one picture of the nave, box-projected, dimmed to the light where we stand
   if (uRoomOn < 0.5) return giAt(p, normalize(mix(n, r, 0.6))) * 0.3183; vec3 lo = vec3(-9.3, 0.9, -11.0), hi = vec3(9.3, 17.0, 42.0), c = vec3(0.0, 4.2, 25.0); vec3 q = clamp(p, lo + 0.05, hi - 0.05);
-  vec3 a = (hi - q) / r, b = (lo - q) / r, m = max(a, b); float t = min(m.x, min(m.y, m.z)); vec3 d = q + r * t - c, e = textureLod(uRoom, vec3(d.x, d.y, d.z), rough * 6.5).rgb;
+  vec3 a = (hi - q) / r, b = (lo - q) / r, m = max(a, b); float t = min(m.x, min(m.y, m.z)); vec3 d = q + r * t - c, e = textureLod(uRoom, vec3(d.x, d.y, d.z), rough * 6.5).rgb; if (!finite(e)) e = vec3(0.0);
   vec3 here = giAt(p, r) , there = giAt(c, r); float s = clamp(dot(here, vec3(0.33)) / dot(there, vec3(0.33)), 0.08, 2.5); return min(e, vec3(9.0)) * mix(1.0, s, 0.75);
 }`;
 
@@ -179,7 +180,7 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
       .replace('#include <color_fragment>', 'vec3 gN = normalize(vN + vec3(1e-6)) * (gl_FrontFacing ? 1.0 : -1.0); surface(gN); diffuseColor.rgb = kAlb;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(kRough, 0.06, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMetal;')
       .replace('#include <normal_fragment_maps>', `if (kH != 0.0) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), dx = dFdx(kH), dy = dFdy(kH); vec3 bn = abs(dt) * normal - sign(dt) * clamp(1.0 - length(vViewPosition) * 0.06, 0.0, 1.0) * (dx * r1 + dy * r2); float bl = length(bn); if (bl > 1e-9) normal = bn / bl; }`) // edge-on pixels have no slope to speak of
-      .replace('#include <opaque_fragment>', 'if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b >= 0.0)) outgoingLight = vec3(0.0); if (vS.x > 26.5 && vS.x < 28.5 && vL.z > -17.0) { outgoingLight *= 1.0 + 0.55 * smoothstep(8.0, 22.0, length(vViewPosition)) + 0.55 * smoothstep(5.0, 7.5, vL.y); float l = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), e = max(l - 0.70, 0.0); outgoingLight *= (min(l, 0.70) + e / (1.0 + e * 0.9)) / max(l, 1e-4) * mix(vec3(1.0, 0.86, 0.60), vec3(1.0), smoothstep(0.10, 0.85, l)); } /* gold keeps its colour in the highlights */ outgoingLight = min(outgoingLight, vec3(24.0));\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', 'outgoingLight = finite(outgoingLight) ? max(outgoingLight, 0.0) : vec3(0.0); if (vS.x > 26.5 && vS.x < 28.5 && vL.z > -17.0) { outgoingLight *= 1.0 + 0.55 * smoothstep(8.0, 22.0, length(vViewPosition)) + 0.55 * smoothstep(5.0, 7.5, vL.y); float l = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), e = max(l - 0.70, 0.0); outgoingLight *= (min(l, 0.70) + e / (1.0 + e * 0.9)) / max(l, 1e-4) * mix(vec3(1.0, 0.86, 0.60), vec3(1.0), smoothstep(0.10, 0.85, l)); } /* gold keeps its colour in the highlights */ outgoingLight = min(outgoingLight, vec3(24.0));\n#include <opaque_fragment>')
       .replace('#include <lights_fragment_begin>', `
         vec3 geometryPosition = -vViewPosition, geometryNormal = normal, geometryViewDir = normalize(vViewPosition), geometryClearcoatNormal = vec3(0.0); IncidentLight directLight;
         { vec3 s = sunAt(vL + gN * 0.02); if (s.r + s.g + s.b > 0.0) { directLight.color = s; directLight.direction = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
@@ -189,7 +190,7 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
         if (abs(vL.x) < 4.95 && vL.z < 9.3 && vL.z > -11.2) { // warm spotlights in the crossing, trained on the high altar and the lamp before it, and one on the altar table
           for (int i = 0; i < 3; i++) { vec3 a = i == 0 ? vec3(-3.6, 11.5, 11.0) : i == 1 ? vec3(3.6, 11.5, 11.0) : vec3(0.0, 13.0, 12.0), b = i == 2 ? vec3(0.0, 1.8, 6.0) : vec3(0.0, 4.6, -6.0), d = a - vL; float l = length(d); d /= l; float c = dot(d, normalize(a - b)), k = i == 2 ? smoothstep(0.93, 0.985, c) * 0.7 : smoothstep(0.955, 0.990, c) * (vL.z > -1.6 && vL.y > 5.0 ? 2.6 : vS.x > 26.5 && vS.x < 28.5 ? 2.5 : (vS.x > 28.5 && vS.x < 31.5) || abs(vS.x - 11.0) < 0.3 ? 2.3 : 0.95); if (k <= 0.0 || dot(d, gN) <= 0.0) continue;
             directLight.color = vec3(1.0, 0.80, 0.54) * k; directLight.direction = normalize((viewMatrix * vec4(d * uToL, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
-        vec3 iblIrradiance = vec3(0.0), clearcoatRadiance = vec3(0.0), irradiance = giAt(vL, gN) * pow(vec3(kAO), vec3(0.94, 1.0, 1.1)), radiance = vec3(0.0);`)
+        vec3 iblIrradiance = vec3(0.0), clearcoatRadiance = vec3(0.0), irradiance = giAt(vL, gN) * pow(vec3(max(kAO, 0.0)), vec3(0.94, 1.0, 1.1)), radiance = vec3(0.0);`)
       .replace('#include <lights_fragment_maps>', `{ vec3 r = reflect(-geometryViewDir, normal); r = normalize(mix(r, normal, material.roughness * material.roughness)); radiance = roomSpec(uToL * inverseTransformDirection(r, viewMatrix), vL, material.roughness, gN) * kAO; if (vS.x > 26.5 && vS.x < 28.5) { float l = dot(radiance, vec3(0.3, 0.59, 0.11)); radiance = vL.z < -17.0 ? radiance * 1.8 + vec3(0.17, 0.12, 0.06) * kAO : radiance * (1.45 + 1.7 * smoothstep(0.10, 0.60, l)) + vec3(0.05, 0.034, 0.014) * kAO; } }`)
       .replace('#include <emissivemap_fragment>', 'if (abs(vS.x - 11.0) < 0.3) totalEmissiveRadiance += vec3(0.40, 0.24, 0.105); else if (abs(vS.x - 19.0) < 0.3) totalEmissiveRadiance += vec3(2.1, 0.03, 0.03);');
   };
@@ -233,9 +234,9 @@ void main() {
 #include <logdepthbuf_fragment>
   float fl = 0.88 + 0.08 * sin(uTime * 7.0 + vT * 40.0) + 0.06 * sin(uTime * 11.3 + vT * 91.0); vec3 c; float a = 1.0;
 #if KIND == 0
-  float g = exp(-pow((vO.y - 0.48) * 4.5, 2.0)); c = vec3(1.0, 0.60, 0.24) * (0.8 + 4.2 * g * pow(max(vNv.z, 0.0), 1.5));
+  float g = exp(-pow(abs((vO.y - 0.48) * 4.5), 2.0)); c = vec3(1.0, 0.60, 0.24) * (0.8 + 4.2 * g * pow(max(vNv.z, 0.0), 1.5));
 #elif KIND == 1
-  vec3 t = vT > 0.5 ? vec3(1.0, 0.045, 0.03) : vec3(0.05, 0.16, 1.0); float g = exp(-pow((vO.y - 0.024) * 38.0, 2.0)); c = t * (0.22 + 2.6 * g * fl) + vec3(1.0, 0.5, 0.15) * pow(g, 6.0) * 1.3 * fl;
+  vec3 t = vT > 0.5 ? vec3(1.0, 0.045, 0.03) : vec3(0.05, 0.16, 1.0); float g = exp(-pow(abs((vO.y - 0.024) * 38.0), 2.0)); c = t * (0.22 + 2.6 * g * fl) + vec3(1.0, 0.5, 0.15) * pow(g, 6.0) * 1.3 * fl;
 #else
   vec2 q = vU * 2.0 - 1.0; float w = 0.62 * sqrt(max(0.0, 1.0 - vU.y)) * smoothstep(0.0, 0.22, vU.y), d = abs(q.x) / max(w, 1e-3); a = smoothstep(1.0, 0.25, d) * smoothstep(0.02, 0.12, vU.y); c = mix(vec3(1.0, 0.36, 0.07), vec3(1.0, 0.82, 0.45), smoothstep(0.9, 0.1, d)) * 9.0 * fl * a * mix(vec3(0.3, 0.4, 1.0), vec3(1.0), smoothstep(0.02, 0.3, vU.y));
 #endif
