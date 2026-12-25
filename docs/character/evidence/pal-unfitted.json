@@ -1,0 +1,922 @@
+[
+  {
+    "s": 0,
+    "pose": "st_a",
+    "jeansHoodie": 206,
+    "skinHoodie": 146,
+    "jeansTrunk": 0,
+    "skinTrunk": 90,
+    "boundsMm": [
+      [
+        -151,
+        280
+      ],
+      [
+        868,
+        1022
+      ],
+      [
+        0,
+        135
+      ]
+    ]
+  },
+  {
+    "s": 0.25,
+    "pose": "st_a",
+    "jeansHoodie": 195,
+    "skinHoodie": 145,
+    "jeansTrunk": 0,
+    "skinTrunk": 89,
+    "boundsMm": [
+      [
+        -156,
+        275
+      ],
+      [
+        866,
+        1019
+      ],
+      [
+        4,
+        135
+      ]
+    ]
+  },
+  {
+    "s": 0.5,
+    "pose": "st_a",
+    "jeansHoodie": 196,
+    "skinHoodie": 140,
+    "jeansTrunk": 0,
+    "skinTrunk": 84,
+    "boundsMm": [
+      [
+        -162,
+        266
+      ],
+      [
+        865,
+        1017
+      ],
+      [
+        -2,
+        138
+      ]
+    ]
+  },
+  {
+    "s": 0.75,
+    "pose": "st_a",
+    "jeansHoodie": 102,
+    "skinHoodie": 109,
+    "jeansTrunk": 0,
+    "skinTrunk": 51,
+    "boundsMm": [
+      [
+        -174,
+        248
+      ],
+      [
+        877,
+        1012
+      ],
+      [
+        16,
+        141
+      ]
+    ]
+  },
+  {
+    "s": 1,
+    "pose": "st_a",
+    "jeansHoodie": 65,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 23,
+    "boundsMm": [
+      [
+        -188,
+        -110
+      ],
+      [
+        951,
+        1021
+      ],
+      [
+        22,
+        144
+      ]
+    ]
+  },
+  {
+    "s": 1.25,
+    "pose": "st_a",
+    "jeansHoodie": 65,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 24,
+    "boundsMm": [
+      [
+        -191,
+        -112
+      ],
+      [
+        954,
+        1024
+      ],
+      [
+        23,
+        144
+      ]
+    ]
+  },
+  {
+    "s": 1.5,
+    "pose": "st_a",
+    "jeansHoodie": 62,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 27,
+    "boundsMm": [
+      [
+        -193,
+        -114
+      ],
+      [
+        955,
+        1026
+      ],
+      [
+        23,
+        143
+      ]
+    ]
+  },
+  {
+    "s": 1.75,
+    "pose": "st_a",
+    "jeansHoodie": 64,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 24,
+    "boundsMm": [
+      [
+        -194,
+        -114
+      ],
+      [
+        955,
+        1025
+      ],
+      [
+        22,
+        142
+      ]
+    ]
+  },
+  {
+    "s": 2,
+    "pose": "say_a",
+    "jeansHoodie": 62,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 22,
+    "boundsMm": [
+      [
+        -202,
+        -129
+      ],
+      [
+        948,
+        1016
+      ],
+      [
+        7,
+        129
+      ]
+    ]
+  },
+  {
+    "s": 2.25,
+    "pose": "say_a",
+    "jeansHoodie": 158,
+    "skinHoodie": 142,
+    "jeansTrunk": 0,
+    "skinTrunk": 72,
+    "boundsMm": [
+      [
+        -213,
+        214
+      ],
+      [
+        863,
+        1032
+      ],
+      [
+        -15,
+        138
+      ]
+    ]
+  },
+  {
+    "s": 2.5,
+    "pose": "say_a",
+    "jeansHoodie": 66,
+    "skinHoodie": 107,
+    "jeansTrunk": 0,
+    "skinTrunk": 32,
+    "boundsMm": [
+      [
+        -221,
+        -148
+      ],
+      [
+        943,
+        1009
+      ],
+      [
+        -17,
+        111
+      ]
+    ]
+  },
+  {
+    "s": 2.75,
+    "pose": "say_a",
+    "jeansHoodie": 60,
+    "skinHoodie": 112,
+    "jeansTrunk": 0,
+    "skinTrunk": 32,
+    "boundsMm": [
+      [
+        -238,
+        -156
+      ],
+      [
+        952,
+        1016
+      ],
+      [
+        -8,
+        113
+      ]
+    ]
+  },
+  {
+    "s": 3,
+    "pose": "say_a",
+    "jeansHoodie": 61,
+    "skinHoodie": 117,
+    "jeansTrunk": 0,
+    "skinTrunk": 36,
+    "boundsMm": [
+      [
+        -241,
+        -155
+      ],
+      [
+        953,
+        1017
+      ],
+      [
+        -6,
+        113
+      ]
+    ]
+  },
+  {
+    "s": 3.25,
+    "pose": "say_a",
+    "jeansHoodie": 63,
+    "skinHoodie": 110,
+    "jeansTrunk": 0,
+    "skinTrunk": 23,
+    "boundsMm": [
+      [
+        -245,
+        -157
+      ],
+      [
+        959,
+        1021
+      ],
+      [
+        -7,
+        114
+      ]
+    ]
+  },
+  {
+    "s": 3.5,
+    "pose": "say_a",
+    "jeansHoodie": 62,
+    "skinHoodie": 110,
+    "jeansTrunk": 0,
+    "skinTrunk": 23,
+    "boundsMm": [
+      [
+        -245,
+        -156
+      ],
+      [
+        958,
+        1020
+      ],
+      [
+        -4,
+        115
+      ]
+    ]
+  },
+  {
+    "s": 3.75,
+    "pose": "say_a",
+    "jeansHoodie": 62,
+    "skinHoodie": 108,
+    "jeansTrunk": 0,
+    "skinTrunk": 23,
+    "boundsMm": [
+      [
+        -244,
+        -155
+      ],
+      [
+        955,
+        1017
+      ],
+      [
+        -3,
+        117
+      ]
+    ]
+  },
+  {
+    "s": 4,
+    "pose": "say_a",
+    "jeansHoodie": 62,
+    "skinHoodie": 109,
+    "jeansTrunk": 0,
+    "skinTrunk": 24,
+    "boundsMm": [
+      [
+        -241,
+        -151
+      ],
+      [
+        952,
+        1015
+      ],
+      [
+        -2,
+        117
+      ]
+    ]
+  },
+  {
+    "s": 4.25,
+    "pose": "say_a",
+    "jeansHoodie": 62,
+    "skinHoodie": 106,
+    "jeansTrunk": 0,
+    "skinTrunk": 23,
+    "boundsMm": [
+      [
+        -244,
+        -156
+      ],
+      [
+        955,
+        1017
+      ],
+      [
+        -1,
+        118
+      ]
+    ]
+  },
+  {
+    "s": 4.5,
+    "pose": "say_a",
+    "jeansHoodie": 61,
+    "skinHoodie": 102,
+    "jeansTrunk": 0,
+    "skinTrunk": 23,
+    "boundsMm": [
+      [
+        -247,
+        -160
+      ],
+      [
+        956,
+        1019
+      ],
+      [
+        -3,
+        115
+      ]
+    ]
+  },
+  {
+    "s": 4.75,
+    "pose": "say_a",
+    "jeansHoodie": 59,
+    "skinHoodie": 98,
+    "jeansTrunk": 0,
+    "skinTrunk": 26,
+    "boundsMm": [
+      [
+        -244,
+        -162
+      ],
+      [
+        957,
+        1019
+      ],
+      [
+        -2,
+        116
+      ]
+    ]
+  },
+  {
+    "s": 5,
+    "pose": "say_a",
+    "jeansHoodie": 60,
+    "skinHoodie": 95,
+    "jeansTrunk": 0,
+    "skinTrunk": 25,
+    "boundsMm": [
+      [
+        -237,
+        -155
+      ],
+      [
+        955,
+        1017
+      ],
+      [
+        -5,
+        115
+      ]
+    ]
+  },
+  {
+    "s": 5.25,
+    "pose": "say_a",
+    "jeansHoodie": 58,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 24,
+    "boundsMm": [
+      [
+        -241,
+        -159
+      ],
+      [
+        957,
+        1019
+      ],
+      [
+        -13,
+        110
+      ]
+    ]
+  },
+  {
+    "s": 5.5,
+    "pose": "say_a",
+    "jeansHoodie": 58,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 25,
+    "boundsMm": [
+      [
+        -242,
+        -163
+      ],
+      [
+        955,
+        1017
+      ],
+      [
+        -17,
+        106
+      ]
+    ]
+  },
+  {
+    "s": 5.75,
+    "pose": "say_a",
+    "jeansHoodie": 55,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 25,
+    "boundsMm": [
+      [
+        -244,
+        -167
+      ],
+      [
+        956,
+        1018
+      ],
+      [
+        -14,
+        101
+      ]
+    ]
+  },
+  {
+    "s": 6,
+    "pose": "start",
+    "jeansHoodie": 55,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 23,
+    "boundsMm": [
+      [
+        -245,
+        -169
+      ],
+      [
+        958,
+        1019
+      ],
+      [
+        -20,
+        99
+      ]
+    ]
+  },
+  {
+    "s": 6.25,
+    "pose": "start",
+    "jeansHoodie": 0,
+    "skinHoodie": 96,
+    "jeansTrunk": 0,
+    "skinTrunk": 54
+  },
+  {
+    "s": 6.5,
+    "pose": "start",
+    "jeansHoodie": 84,
+    "skinHoodie": 57,
+    "jeansTrunk": 58,
+    "skinTrunk": 0,
+    "boundsMm": [
+      [
+        -123,
+        239
+      ],
+      [
+        823,
+        1009
+      ],
+      [
+        33,
+        155
+      ]
+    ]
+  },
+  {
+    "s": 6.75,
+    "pose": "start",
+    "jeansHoodie": 0,
+    "skinHoodie": 58,
+    "jeansTrunk": 0,
+    "skinTrunk": 0
+  },
+  {
+    "s": 7,
+    "pose": "start",
+    "jeansHoodie": 9,
+    "skinHoodie": 81,
+    "jeansTrunk": 9,
+    "skinTrunk": 0,
+    "boundsMm": [
+      [
+        85,
+        150
+      ],
+      [
+        828,
+        885
+      ],
+      [
+        129,
+        162
+      ]
+    ]
+  },
+  {
+    "s": 7.25,
+    "pose": "start",
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0
+  },
+  {
+    "s": 7.5,
+    "pose": "start",
+    "jeansHoodie": 45,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 25,
+    "boundsMm": [
+      [
+        171,
+        196
+      ],
+      [
+        937,
+        1016
+      ],
+      [
+        -3,
+        60
+      ]
+    ]
+  },
+  {
+    "s": 7.75,
+    "pose": "start",
+    "jeansHoodie": 0,
+    "skinHoodie": 67,
+    "jeansTrunk": 0,
+    "skinTrunk": 0
+  },
+  {
+    "s": 8,
+    "pose": "start",
+    "jeansHoodie": 10,
+    "skinHoodie": 80,
+    "jeansTrunk": 10,
+    "skinTrunk": 0,
+    "boundsMm": [
+      [
+        90,
+        161
+      ],
+      [
+        813,
+        832
+      ],
+      [
+        149,
+        162
+      ]
+    ]
+  },
+  {
+    "s": 8.25,
+    "pose": "pal",
+    "jeansHoodie": 0,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 0
+  },
+  {
+    "s": 8.5,
+    "pose": "pal",
+    "jeansHoodie": 71,
+    "skinHoodie": 101,
+    "jeansTrunk": 28,
+    "skinTrunk": 30,
+    "boundsMm": [
+      [
+        33,
+        207
+      ],
+      [
+        819,
+        1005
+      ],
+      [
+        -58,
+        106
+      ]
+    ]
+  },
+  {
+    "s": 8.75,
+    "pose": "pal",
+    "jeansHoodie": 113,
+    "skinHoodie": 105,
+    "jeansTrunk": 69,
+    "skinTrunk": 27,
+    "boundsMm": [
+      [
+        -195,
+        204
+      ],
+      [
+        835,
+        1023
+      ],
+      [
+        -95,
+        99
+      ]
+    ]
+  },
+  {
+    "s": 9,
+    "pose": "pal",
+    "jeansHoodie": 121,
+    "skinHoodie": 137,
+    "jeansTrunk": 64,
+    "skinTrunk": 29,
+    "boundsMm": [
+      [
+        -198,
+        204
+      ],
+      [
+        784,
+        970
+      ],
+      [
+        -81,
+        107
+      ]
+    ]
+  },
+  {
+    "s": 9.25,
+    "pose": "pal",
+    "jeansHoodie": 195,
+    "skinHoodie": 157,
+    "jeansTrunk": 61,
+    "skinTrunk": 32,
+    "boundsMm": [
+      [
+        -216,
+        198
+      ],
+      [
+        845,
+        1033
+      ],
+      [
+        -86,
+        100
+      ]
+    ]
+  },
+  {
+    "s": 9.5,
+    "pose": "pal",
+    "jeansHoodie": 113,
+    "skinHoodie": 109,
+    "jeansTrunk": 56,
+    "skinTrunk": 28,
+    "boundsMm": [
+      [
+        22,
+        207
+      ],
+      [
+        803,
+        987
+      ],
+      [
+        -52,
+        115
+      ]
+    ]
+  },
+  {
+    "s": 9.75,
+    "pose": "pal",
+    "jeansHoodie": 65,
+    "skinHoodie": 119,
+    "jeansTrunk": 16,
+    "skinTrunk": 51,
+    "boundsMm": [
+      [
+        -200,
+        208
+      ],
+      [
+        825,
+        1013
+      ],
+      [
+        -108,
+        56
+      ]
+    ]
+  },
+  {
+    "s": 10,
+    "pose": "pal",
+    "jeansHoodie": 118,
+    "skinHoodie": 105,
+    "jeansTrunk": 74,
+    "skinTrunk": 30,
+    "boundsMm": [
+      [
+        -198,
+        203
+      ],
+      [
+        820,
+        1010
+      ],
+      [
+        -110,
+        81
+      ]
+    ]
+  },
+  {
+    "s": 10.25,
+    "pose": "pal",
+    "jeansHoodie": 132,
+    "skinHoodie": 180,
+    "jeansTrunk": 6,
+    "skinTrunk": 68,
+    "boundsMm": [
+      [
+        -200,
+        198
+      ],
+      [
+        815,
+        1001
+      ],
+      [
+        -122,
+        121
+      ]
+    ]
+  },
+  {
+    "s": 10.5,
+    "pose": "pal",
+    "jeansHoodie": 50,
+    "skinHoodie": 112,
+    "jeansTrunk": 5,
+    "skinTrunk": 32,
+    "boundsMm": [
+      [
+        88,
+        207
+      ],
+      [
+        864,
+        1036
+      ],
+      [
+        -16,
+        158
+      ]
+    ]
+  },
+  {
+    "s": 10.75,
+    "pose": "pal",
+    "jeansHoodie": 84,
+    "skinHoodie": 107,
+    "jeansTrunk": 39,
+    "skinTrunk": 28,
+    "boundsMm": [
+      [
+        16,
+        208
+      ],
+      [
+        810,
+        985
+      ],
+      [
+        -17,
+        161
+      ]
+    ]
+  },
+  {
+    "s": 11,
+    "pose": "pal",
+    "jeansHoodie": 71,
+    "skinHoodie": 125,
+    "jeansTrunk": 26,
+    "skinTrunk": 44,
+    "boundsMm": [
+      [
+        -164,
+        205
+      ],
+      [
+        837,
+        1024
+      ],
+      [
+        -75,
+        127
+      ]
+    ]
+  }
+]

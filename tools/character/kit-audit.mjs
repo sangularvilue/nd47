@@ -18,7 +18,7 @@ const p = {
   sex: 'man',
   height: recipe.heightScale,
   build: recipe.build,
-  wear: { top: 'hoodie', bottom: 'jeans', shoes: 'sneaker' },
+  wear: Object.fromEntries(Object.entries(recipe.garments).map(([slot, g]) => [slot, g.item])),
   dye: {},
   x: 0,
   y: 0,
@@ -40,7 +40,7 @@ globalThis.fetch = original;
 const shoe = await loadGarment(R, 'sneaker');
 const { state } = cast.swayOf(p);
 const cam = new T.Vector3(0, 1.7, 3.5);
-function deform(g, slot, i) {
+function deform(g, slot, i, local = false) {
   const { position, aBi, aBw } = g.geo.attributes,
     xyz = position.array;
   const data = g.fold.image.data;
@@ -65,6 +65,7 @@ function deform(g, slot, i) {
     Y += w * (state[b + 4] * x + state[b + 5] * y + state[b + 6] * z + state[b + 7]);
     Z += w * (state[b + 8] * x + state[b + 9] * y + state[b + 10] * z + state[b + 11]);
   }
+  if (local) return new T.Vector3(X, Y, Z);
   const c = Math.cos(p.h),
     s = Math.sin(p.h);
   const u = (c * X + s * Z) * p.height + p.x,
@@ -87,141 +88,148 @@ const update = (i, hz, fix) => {
   cast.update(0, cam);
   if (fix) applyPlants(palette, track, i / hz);
 };
-const n = rate * 11;
-const rows = [[], []];
-for (let i = 0; i <= n; i++) {
-  update(i, rate, false);
-  for (const [side, list] of feet.entries()) {
-    const vs = list.map((j) => deform(shoe, 16, j));
-    const low = Math.min(...vs.map((v) => v[1]));
-    const prev = rows[side].at(-1);
-    let dx = 0,
-      dz = 0,
-      sum = 0;
-    if (prev)
-      for (let j = 0; j < vs.length; j++) {
-        const v = vs[j],
-          u = prev.vs[j],
-          w = Math.max(0, 0.005 - Math.max(v[1] - low, u[1] - prev.low));
-        dx += w * (v[0] - u[0]);
-        dz += w * (v[2] - u[2]);
-        sum += w;
-      }
-    if (prev) delete prev.vs;
-    rows[side].push({ vs, dx: sum ? dx / sum : 0, dz: sum ? dz / sum : 0, low, h: p.h, clip: p.clip });
-  }
-}
-const lerp = (a, b, f) => a + (b - a) * f;
-// A swinging toe can skim the floor. Require both low height and low velocity to
-// anchor a foot. Lift moving toes clear rather than pinning them halfway through a step.
-for (let i = 0; i <= n; i++) {
-  const cost = rows.map((list) => {
-    const a = list[i],
-      b = list[i + 1] || a;
-    a.speed = Math.max(Math.hypot(a.dx, a.dz), Math.hypot(b.dx, b.dz));
-    return a.low + 4 * a.speed;
-  });
-  rows.forEach((list, side) => {
-    const a = list[i];
-    a.support = a.low < 0.012 && a.speed < 0.004;
-    a.clearance = Math.min(0.009, Math.max(0, (a.speed - 0.002) * 3.4));
-    if (cost[side] <= cost[1 - side]) {
-      a.support = true;
-      a.clearance = 0;
-    }
-  });
-}
-for (const list of rows) {
-  // Begin support one key early so there is no airborne interval on a switch of feet.
-  const endKeys = list.map((v) => v.support);
-  for (let i = 0; i < n; i++) if (endKeys[i + 1]) list[i].support = true;
-  let start = 0;
-  while (start <= n) {
-    if (!list[start].support) {
-      start++;
-      continue;
-    }
-    let end = start;
-    while (end < n && list[end + 1].support) end++;
-    let x = 0,
-      z = 0;
-    const phase = list.slice(start, end + 1);
-    phase.forEach((v, i) => {
-      v.x = x -= i ? v.dx : 0;
-      v.z = z -= i ? v.dz : 0;
-    });
-    for (const key of ['x', 'z']) {
-      const mid = phase.reduce((a, v) => a + v[key], 0) / phase.length;
-      for (const v of phase) v[key] -= mid;
-    }
-    start = end + 1;
-  }
+if (process.argv.includes('--cloth')) {
+  const { measure } = await import('./kit-layers.mjs');
+  const clothes = await Promise.all([p.wear.top, p.wear.bottom, 'skin'].map((g) => loadGarment(R, g)));
+  const data = measure(clothes, update, deform, p);
+  console.log(JSON.stringify(data, null, 2));
+} else {
+  const n = rate * 11;
+  const rows = [[], []];
   for (let i = 0; i <= n; i++) {
-    const a = list[i];
-    a.y = a.support ? -a.low - 0.001 : Math.max(0, a.clearance - a.low);
-    if (a.x !== undefined) continue;
-    let l = i,
-      r = i;
-    while (l > 0 && list[l].x === undefined) l--;
-    while (r < n && list[r].x === undefined) r++;
-    const k = (i - l) / Math.max(1, r - l);
-    for (const key of ['x', 'z']) a[key] = lerp(list[l][key] || 0, list[r][key] || 0, k);
+    update(i, rate, false);
+    for (const [side, list] of feet.entries()) {
+      const vs = list.map((j) => deform(shoe, 16, j));
+      const low = Math.min(...vs.map((v) => v[1]));
+      const prev = rows[side].at(-1);
+      let dx = 0,
+        dz = 0,
+        sum = 0;
+      if (prev)
+        for (let j = 0; j < vs.length; j++) {
+          const v = vs[j],
+            u = prev.vs[j],
+            w = Math.max(0, 0.005 - Math.max(v[1] - low, u[1] - prev.low));
+          dx += w * (v[0] - u[0]);
+          dz += w * (v[2] - u[2]);
+          sum += w;
+        }
+      if (prev) delete prev.vs;
+      rows[side].push({ vs, dx: sum ? dx / sum : 0, dz: sum ? dz / sum : 0, low, h: p.h, clip: p.clip });
+    }
   }
-}
-for (let i = 0; i <= n; i++)
-  track.keys.push(
-    rows.flatMap((list) => {
-      const { x, y, z, h } = list[i],
-        c = Math.cos(h),
-        s = Math.sin(h);
-      return [c * x - s * z, y, s * x + c * z].map((v) => Math.round((v / p.height) * 10000));
-    }),
-  );
-function audit(fix) {
-  const result = {};
-  let maxLift = -Infinity;
-  let prev = new Map(),
-    worst = 0,
-    when = 0;
-  for (let i = 0; i <= n * 2; i++) {
-    update(i, rate * 2, fix);
-    const group = (result[p.clip] ??= { frames: 0, sink: 0, slide: 0 });
-    group.frames++;
-    let nearest = Infinity;
-    for (const j of vertices) {
-      const [x, y, z] = deform(shoe, 16, j);
-      nearest = Math.min(nearest, y);
-      group.sink = Math.max(group.sink, Math.round(-y * 10000) / 10);
-      if (y > 0.004) {
-        prev.delete(j);
+  const lerp = (a, b, f) => a + (b - a) * f;
+  // A swinging toe can skim the floor. Require both low height and low velocity to
+  // anchor a foot. Lift moving toes clear rather than pinning them halfway through a step.
+  for (let i = 0; i <= n; i++) {
+    const cost = rows.map((list) => {
+      const a = list[i],
+        b = list[i + 1] || a;
+      a.speed = Math.max(Math.hypot(a.dx, a.dz), Math.hypot(b.dx, b.dz));
+      return a.low + 4 * a.speed;
+    });
+    rows.forEach((list, side) => {
+      const a = list[i];
+      a.support = a.low < 0.012 && a.speed < 0.004;
+      a.clearance = Math.min(0.009, Math.max(0, (a.speed - 0.002) * 3.4));
+      if (cost[side] <= cost[1 - side]) {
+        a.support = true;
+        a.clearance = 0;
+      }
+    });
+  }
+  for (const list of rows) {
+    // Begin support one key early so there is no airborne interval on a switch of feet.
+    const endKeys = list.map((v) => v.support);
+    for (let i = 0; i < n; i++) if (endKeys[i + 1]) list[i].support = true;
+    let start = 0;
+    while (start <= n) {
+      if (!list[start].support) {
+        start++;
         continue;
       }
-      if (!prev.has(j)) prev.set(j, { x, z, i });
-      const u = prev.get(j);
-      const drift = Math.round(10000 * Math.hypot(x - u.x, z - u.z)) / 10;
-      group.slide = Math.max(group.slide, drift);
-      if (drift > worst) {
-        worst = drift;
-        when = [u.i, i].map((k) => k / (rate * 2));
+      let end = start;
+      while (end < n && list[end + 1].support) end++;
+      let x = 0,
+        z = 0;
+      const phase = list.slice(start, end + 1);
+      phase.forEach((v, i) => {
+        v.x = x -= i ? v.dx : 0;
+        v.z = z -= i ? v.dz : 0;
+      });
+      for (const key of ['x', 'z']) {
+        const mid = phase.reduce((a, v) => a + v[key], 0) / phase.length;
+        for (const v of phase) v[key] -= mid;
       }
+      start = end + 1;
     }
-    maxLift = Math.max(maxLift, Math.round(nearest * 10000) / 10);
+    for (let i = 0; i <= n; i++) {
+      const a = list[i];
+      a.y = a.support ? -a.low - 0.001 : Math.max(0, a.clearance - a.low);
+      if (a.x !== undefined) continue;
+      let l = i,
+        r = i;
+      while (l > 0 && list[l].x === undefined) l--;
+      while (r < n && list[r].x === undefined) r++;
+      const k = (i - l) / Math.max(1, r - l);
+      for (const key of ['x', 'z']) a[key] = lerp(list[l][key] || 0, list[r][key] || 0, k);
+    }
   }
-  return { maxLift, byClip: result, worst, when };
+  for (let i = 0; i <= n; i++)
+    track.keys.push(
+      rows.flatMap((list) => {
+        const { x, y, z, h } = list[i],
+          c = Math.cos(h),
+          s = Math.sin(h);
+        return [c * x - s * z, y, s * x + c * z].map((v) => Math.round((v / p.height) * 10000));
+      }),
+    );
+  function audit(fix) {
+    const result = {};
+    let maxLift = -Infinity;
+    let prev = new Map(),
+      worst = 0,
+      when = 0;
+    for (let i = 0; i <= n * 2; i++) {
+      update(i, rate * 2, fix);
+      const group = (result[p.clip] ??= { frames: 0, sink: 0, slide: 0 });
+      group.frames++;
+      let nearest = Infinity;
+      for (const j of vertices) {
+        const [x, y, z] = deform(shoe, 16, j);
+        nearest = Math.min(nearest, y);
+        group.sink = Math.max(group.sink, Math.round(-y * 10000) / 10);
+        if (y > 0.004) {
+          prev.delete(j);
+          continue;
+        }
+        if (!prev.has(j)) prev.set(j, { x, z, i });
+        const u = prev.get(j);
+        const drift = Math.round(10000 * Math.hypot(x - u.x, z - u.z)) / 10;
+        group.slide = Math.max(group.slide, drift);
+        if (drift > worst) {
+          worst = drift;
+          when = [u.i, i].map((k) => k / (rate * 2));
+        }
+      }
+      maxLift = Math.max(maxLift, Math.round(nearest * 10000) / 10);
+    }
+    return { maxLift, byClip: result, worst, when };
+  }
+  const report = {
+    hz: rate * 2,
+    seconds: n / rate,
+    vertices: vertices.length,
+    maxCorrectionMm: Math.max(...track.keys.flat().map(Math.abs)) / 10,
+    raw: audit(false),
+    planted: audit(true),
+  };
+  console.log(JSON.stringify(report, null, 2));
+  if (process.argv[2]) await writeFile(process.argv[2], JSON.stringify(track) + '\n');
+  if (
+    report.planted.worst >= 15 ||
+    Object.values(report.planted.byClip).some((v) => v.sink >= 5) ||
+    report.planted.maxLift > 3
+  )
+    throw Error('Pal shoe contacts failed');
 }
-const report = {
-  hz: rate * 2,
-  seconds: n / rate,
-  vertices: vertices.length,
-  maxCorrectionMm: Math.max(...track.keys.flat().map(Math.abs)) / 10,
-  raw: audit(false),
-  planted: audit(true),
-};
-console.log(JSON.stringify(report, null, 2));
-if (process.argv[2]) await writeFile(process.argv[2], JSON.stringify(track) + '\n');
-if (
-  report.planted.worst >= 15 ||
-  Object.values(report.planted.byClip).some((v) => v.sink >= 5) ||
-  report.planted.maxLift > 3
-)
-  throw Error('Pal shoe contacts failed');

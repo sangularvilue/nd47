@@ -451,3 +451,24 @@ STUDIO_URL=http://127.0.0.1:4173/ node tools/character/review-test.cjs
 ```
 
 Both comparisons passed the full decode, audio trim and panel alignment tests. The new take measured zero lag against the trimmed source at 16 kHz. The packaged page passed playback, eight frame cue seeks in both streams, caption loading and 390 px layout in Chromium. I see more cheek movement and a clearer part than in reading.mp4. The crown still looks soft, the collar has a rigid line, and the stare, teeth and exaggerated smile on “May” break the illusion. Licensed audio with estimated articulation and authored acting cannot establish reference-performance fidelity. This is a 384 px, five-sample development render. Live-action approval stays open.
+
+## 25 · Hoodie overlap
+
+The kit's moving hoodie and jeans share up to 24 fold weights per piece and four joints per vertex. A layer allowance moves the compressed waistband inward by up to 14 mm and eases the outer panel by up to 9 mm. The same garment chart and fold maps drive all three index lists. Existing varsity contact and Pal plant reports reproduce byte for byte after extracting the shared triangle test.
+
+```sh
+node --test tools/character/test.mjs tools/character/kit-test.mjs
+node tools/character/kit-audit.mjs --cloth --unfitted > "$w/before.json"
+node tools/character/kit-audit.mjs --cloth > "$w/after.json"
+node tools/character/audit.mjs > "$w/varsity.json"
+cmp "$w/varsity.json" docs/character/evidence/fit.json
+```
+
+| Near hoodie triangles crossed, summed over 45 poses | [Before](evidence/pal-unfitted.json) | [After](evidence/pal-layers.json) |
+| --- | ---: | ---: |
+| Jeans against torso panel | 521 | 0 |
+| Jeans against all hoodie parts in range | 3360 | 2539 |
+| Skin against torso panel | 1371 | 1303 |
+| Skin against all hoodie parts in range | 4688 | 4620 |
+
+The CPU audit samples the shot at 4 Hz from 0 through 11 seconds in the 0.64–1.20 m height band in root space. Each record gives time, active motion, counts and the bounds of the crossed hoodie faces for the jeans test. Pockets, hidden wrists and internal surfaces count too. Some sleeve and skin intersections remain extensive. This test cannot certify visibility, continuity between samples, or contact on other builds. The four adapter tests cover left and right expressions, captured closure on the light head, every sample of the reading, absolute shot seeks and plant interpolation. The light adapter now respects recorded mouthClose when there is no automatic seal.

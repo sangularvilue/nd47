@@ -1,4 +1,5 @@
 // Adapter for the 96ea68f MHR kit and b6adff1 motion bank. No live campus imports on the editor path.
+import { layerWaist } from './layering.mjs';
 import { applyPlants } from './shot.mjs';
 import * as T from 'three';
 import { loadRig, loadGarment, makeCast } from '../../people2/kit.js';
@@ -20,13 +21,14 @@ export function faceSample(v) {
     const key = name.replace(/_L$/, 'Left').replace(/_R$/, 'Right');
     if (Object.hasOwn(CONTROLS, key)) c[key] = clamp(value);
   }
-  c.tongueUp = v.tongueLift || 0;
-  const x = v.gazeX / 0.62;
+  c.tongueUp = clamp(v.tongueLift ?? c.tongueUp ?? 0);
+  const x = (v.gazeX ?? 0) / 0.62,
+    y = v.gazeY ?? 0;
   c.eyeLookOutLeft = c.eyeLookInRight = clamp(x);
   c.eyeLookOutRight = c.eyeLookInLeft = clamp(-x);
-  c.eyeLookUpLeft = c.eyeLookUpRight = clamp(v.gazeY / 0.44);
-  c.eyeLookDownLeft = c.eyeLookDownRight = clamp(-v.gazeY / 0.5);
-  return { c, shut: v.autoSeal || 0, teeth: clamp((v.mouthRollLower || 0) / 0.65) };
+  c.eyeLookUpLeft = c.eyeLookUpRight = clamp(y / 0.44);
+  c.eyeLookDownLeft = c.eyeLookDownRight = clamp(-y / 0.5);
+  return { c, shut: clamp(v.autoSeal || v.mouthClose || 0), teeth: clamp((v.mouthRollLower || 0) / 0.65) };
 }
 
 export async function kitActor({
@@ -66,6 +68,9 @@ export async function kitActor({
   const parts = await Promise.all(items.map((name) => loadGarment(R, name)));
   for (const g of parts)
     if (g.H.frames !== R.F || g.co.length !== R.F * g.S) throw Error('Mismatched drape set ' + g.H.name);
+  if (wear.top === 'hoodie' && wear.bottom === 'jeans') {
+    layerWaist(parts[items.indexOf(wear.top)], parts[items.indexOf(wear.bottom)]);
+  }
   await addMotion(R, items);
   for (const g of parts)
     if (g.co.length !== R.F * g.S || !g.co.every(Number.isFinite)) throw Error('Invalid fold weights');
