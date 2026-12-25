@@ -114,7 +114,7 @@ export async function build(ctx) {
     }
     if (m.vertexColors && !s) seams.push(o);
   }
-  for (const [o, k] of found) { if (k !== 'patina') tag(o.geometry, list, k === 'flat'); o.material = mats[k]; stats[k] = (stats[k] || 0) + 1; }
+  for (const [o, k] of found) { if (k !== 'patina') tag(o.geometry, list, k === 'flat'); o.material = mats[k]; mats[k].shadowSide = THREE.DoubleSide; /* as in world.js: no sunbeams through one-sided roofs */ stats[k] = (stats[k] || 0) + 1; }
   // --- metalwork
   const GONE = [[0.3, 0.32, 0.34], [0.2, 0.21, 0.22]], PLANT = [[0.6, 0.61, 0.62]];
   if (found.length) for (const o of seams) stats.dropped += drop(o, Object.keys(units).length ? [...GONE, ...PLANT] : GONE);
@@ -122,7 +122,7 @@ export async function build(ctx) {
   for (const { b, base } of list) {
     const kind = facadeOf(b), modern = kind === 7 || b.k !== 0, g = !lite && quality !== 'low' ? [] : null;
     if (!CROSSROADS.has(b.id)) dressRoof(b, metal.at(b.c[0], b.c[1]), base, { guards: g, modern, fine: !lite }); if (g?.length) guards.push(g);
-    for (const r of units[b.id] || []) { rooftopUnit(plant.at(b.c[0], b.c[1]), r, b.ax, base); stats.units++; }
+    for (const r of units[b.id] || []) { if (b.noUnit?.(r)) continue; rooftopUnit(plant.at(b.c[0], b.c[1]), r, b.ax, base); stats.units++; }
     if (!lite && quality !== 'low') stats.fittings = (stats.fittings || 0) + roofFittings(bits.at(b.c[0], b.c[1]), b, base, units[b.id] || []);
   }
   let tris = 0; for (const g of metal.m.values()) if (g.count) { mesh(scene, pack(g), mats.flash).userData.sight = { mirror: false }; tris += g.count / 3; } for (const g of plant.m.values()) if (g.count) { mesh(scene, pack(g), mats.unit, true); tris += g.count / 3; }

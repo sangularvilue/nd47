@@ -1,6 +1,7 @@
 // Getting to the first picture sooner, and keeping the tab alive on the way.
 import * as THREE from 'three';
 import { earlyZScene } from './earlyz.js';
+import { fuse } from './ranges.js';
 import { settle } from './memory.js';
 
 const nap = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -9,7 +10,7 @@ const nap = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 // three compiles for whatever target is bound. The world is drawn into the post chain's linear half-float buffer, so compiling with the
 // canvas bound builds a second, never used set of programs and leaves the real ones to freeze the first frame.
 export async function warmUp(renderer, scene, camera, { status = () => {}, maps } = {}) {
-  scene.updateMatrixWorld(true); if (!/[?&]noearlyz/.test(location.search)) earlyZScene(scene);
+  scene.updateMatrixWorld(true); if (!/[?&]noearlyz/.test(location.search)) earlyZScene(scene); if (!/[?&]nofuse/.test(location.search)) fuse(scene);
   const like = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), back = renderer.getRenderTarget();
   renderer.setRenderTarget(like); let done; try { done = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(back); }
   await nap();
