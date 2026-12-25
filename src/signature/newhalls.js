@@ -1,9 +1,9 @@
-// Coleman-Morse Center, Coyle Hall and Grojean Hall. Looked at: tour.nd.edu/locations/coleman-morse-center, residentiallife.nd.edu: coyle-hall, grojean-hall (both show the architects' views of the halls opened in 2026).
+// Coyle Hall and Grojean Hall. Looked at: residentiallife.nd.edu: coyle-hall, grojean-hall (both show the architects' views of the halls opened in 2026).
 // Coyle and Grojean stand on their outlines in OpenStreetMap; no lidar has seen them. Assumed there: ridges, eaves, which gable carries which bay, every door but the one under Grojean's tower.
 // The low chapel wing of Coyle is in the picture but not in the outline, and is left out.
-import { prism, stoneBay, portal, pane, win, LIME, LIME_D } from './eastparts.js';
+import { prism, stoneBay, portal, pane, win, LIME } from './eastparts.js';
 
-export const COLEMAN = 152173981, COYLE = 76245853, GROJEAN = 76245789;
+export const COYLE = 76245853, GROJEAN = 76245789;
 const TW = [-368.6, -356.3, -362.6, -351.1];
 export const NEW_MASS = {
   [COYLE]: [[-302.1, -289.4, -414, -354, 10.6, 1, 7.6, 'v'], [-302.9, -293.5, -362, -345.5, 10.6, 1, 5.8, 'v'], [-298, -281.2, -362.3, -350.5, 10.6, 1, 6.6, 'u'], [-298, -282, -415.4, -406.6, 10.6, 1, 5.2, 'u'], [-303, -290.7, -421, -408, 10.6, 1, 7.1, 'v'],
@@ -14,22 +14,14 @@ const out = (i, ls, c) => ls.flatMap((l) => [[i, l, c, 1.9, 13.1], [i, l, -c, 1.
 export const NEW_LEVEL = { [COYLE]: 222.35, [GROJEAN]: 221.5 }; // ground floors at the uphill side; the slope of 2 m shows as plinth on the other
 export const NEW_DORM = { [COYLE]: [...out(0, [-13, -8, -3, 2, 7], 6.1), ...out(7, [-13, -7, -1], 4.95)], [GROJEAN]: [...out(1, [-14, -8, -2, 4], 6.15), ...out(0, [-21, -15, -9, 7, 13], 7.75)] };
 export const NEW_STACK = { [COYLE]: [[0, -22, 0, 1.6, 1.1, 20.6]], [GROJEAN]: [[0, -16, 0, 1.6, 1.1, 21.4], [2, -14, 0, 1.4, 1, 18.6]] };
-export const NEW_DOORS = { [COYLE]: [[-298.2, -345.5, 'N', 0], [-289.4, -384, 'E', 0]], [GROJEAN]: [[-420.45, -418.2, 'S', 0]], [COLEMAN]: [[-126.7, -278.3, 'S', 1], [-126.7, -225.7, 'N', 1]] };
+export const NEW_DOORS = { [COYLE]: [[-298.2, -345.5, 'N', 0], [-289.4, -384, 'E', 0]], [GROJEAN]: [[-420.45, -418.2, 'S', 0]] };
 const side = (w, y0, y1, s, n = 2) => [-s, s].map((q) => [q, w, y0, y1, n, [(y0 + y1) / 2]]);
 export const NEW_OPEN = {
   [COYLE]: [['N', -345.5, -298.2, [...side(0.9, 4.6, 6.4, 3.2, 1), ...side(0.9, 8, 9.7, 3.2, 1)]], ['E', -281.2, -356.4, []]], [GROJEAN]: [],
-  [COLEMAN]: ['N', 'S'].map((d) => [d, d === 'S' ? -278.3 : -225.7, -126.7, [...side(1.7, 1.1, 3, 4.2), ...side(1.7, 4.6, 6.4, 3.9), ...side(1.7, 7.9, 9.6, 3.9)]]),
 };
 const gable = (gbs, look, d, at, m, w, e, r) => { const F = look(d, at, m, w); pane(F, gbs, w / 2, 1.7, e + 1, e + 2.7, 0, 2); F.flat(gbs.trim, 0.02, w - 0.02, e - 0.2, e + 0.1, 0.02, LIME); const y = e + r * 0.62, h = w / 2 * 0.38; F.flat(gbs.trim, w / 2 - h + 0.05, w / 2 + h - 0.05, y, y + 0.28, 0.02, LIME); return F; };
 
 export const NEW_HALLS = (oriel, lookAt, breast) => ({
-  [COLEMAN](P, gbs) {
-    const look = (...q) => lookAt(P, ...q);
-    for (const [d, at] of [['S', -278.3], ['N', -225.7]]) {
-      oriel(P, gbs, d, at, -126.7, { w: 2.9, y0: 5.95, y1: 9.6, rows: [[6.5, 9.0]], corbel: 0.9 });
-      for (const [m, w] of [[-137.7, 10.8], [-115.9, 10.4]]) { const F = gable(gbs, look, d, at, m, w, 10.4, 6.9), T = gbs.trim; for (const s of [-1.05, 0, 1.05]) F.flat(T, w / 2 + s - 0.35, w / 2 + s + 0.35, 13.45, 14.05, 0.03, LIME_D); }
-    }
-  },
   [COYLE](P, gbs, tint) {
     const look = (...q) => lookAt(P, ...q); oriel(P, gbs, 'N', -345.5, -298.2, { w: 3, y0: 4.4, y1: 9.7, rows: [[4.9, 6.6], [7.8, 9.3]], corbel: 0.9 });
     const E = gable(gbs, look, 'E', -281.2, -356.4, 11.8, 10.6, 6.6); stoneBay(E, gbs, 5.9, 5, 0.6, 10.1, [[1.1, 3.2], [4.6, 6.4], [7.9, 9.5]], 5);

@@ -5,7 +5,7 @@ import { W } from '../geo.js';
 import { baseOf } from '../terrain.js';
 import { Face, turn, shade, arc, prism, octagon, merlons, stoneBay, pane, portal, win, glaze, band, LIME, LIME_D, U, B } from './eastparts.js';
 
-import { COLEMAN, NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STACK, newBites } from './newhalls.js';
+import { NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STACK, newBites } from './newhalls.js';
 import { QUAD_HALLS, prepareQuadHalls, quadHallSolids } from './quadhalls.js';
 
 export const ALUMNI = 76245857, DILLON = 16476186, ROCKNE = 76245829, SDH = 76245835, OSH = 198932577;
@@ -66,10 +66,10 @@ const sparse = (gap, never) => { const kept = []; return (p) => { if (never?.(p)
 
 export function prepareSouthQuad(data) {
   for (const b of data.buildings) {
-    const wings = MASS[b.id]; if (!(wings || b.id === COLEMAN) || !b.w) continue; const P = turn(b.ax), F = (d, at, s0, s1) => { const f = look(P, d, at, (s0 + s1) / 2, s1 - s0); return [...f.xy(0), ...f.xy(f.L)]; };
-    if (wings) b.m = wings.map(([u0, u1, v0, v1, e, k, r = 0, al = 'u', cap = 0]) => { const t = al === 'v'; return [...P((u0 + u1) / 2, (v0 + v1) / 2), (t ? v1 - v0 : u1 - u0) / 2, (t ? u1 - u0 : v1 - v0) / 2, t ? 1 : 0, e, k, r, cap, k ? SLATE : '6a6e72']; });
-    if (wings) b.w = cutWalls(wings).map(([d, at, p, q, z0, z1, gab = 0]) => [...F(d, at, p, q), z0, z1, gab]); if (wings) { b.rs = ''; b.src = 'photo'; } if (NEW_LEVEL[b.id]) { b.g = NEW_LEVEL[b.id]; for (const w of b.w) if (w[4] < 0) w[4] = -3; } b.lv = 3; b.sq = true;
-    if (wings) b.rf = [...(DORM[b.id] || []).map(([i, l, c, w, top]) => [1, i, l, c, w, top]), ...(STACK[b.id] || []).map(([i, l, c, w, d, top]) => [2, i, l, c, w, d, top])];
+    const wings = MASS[b.id]; if (!wings || !b.w) continue; const P = turn(b.ax), F = (d, at, s0, s1) => { const f = look(P, d, at, (s0 + s1) / 2, s1 - s0); return [...f.xy(0), ...f.xy(f.L)]; };
+    b.m = wings.map(([u0, u1, v0, v1, e, k, r = 0, al = 'u', cap = 0]) => { const t = al === 'v'; return [...P((u0 + u1) / 2, (v0 + v1) / 2), (t ? v1 - v0 : u1 - u0) / 2, (t ? u1 - u0 : v1 - v0) / 2, t ? 1 : 0, e, k, r, cap, k ? SLATE : '6a6e72']; });
+    b.w = cutWalls(wings).map(([d, at, p, q, z0, z1, gab = 0]) => [...F(d, at, p, q), z0, z1, gab]); b.rs = ''; b.src = 'photo'; if (NEW_LEVEL[b.id]) { b.g = NEW_LEVEL[b.id]; for (const w of b.w) if (w[4] < 0) w[4] = -3; } b.lv = 3; b.sq = true;
+    b.rf = [...(DORM[b.id] || []).map(([i, l, c, w, top]) => [1, i, l, c, w, top]), ...(STACK[b.id] || []).map(([i, l, c, w, d, top]) => [2, i, l, c, w, d, top])];
     if (data.doors && DOORS[b.id]) { data.doors = data.doors.filter((d) => d[5] !== b.id); for (const [u, v, d, main] of DOORS[b.id]) { const f = look(P, d, d === 'N' || d === 'S' ? v : u, d === 'N' || d === 'S' ? u : v, 2); data.doors.push([...f.xy(1), ...f.n, main, b.id]); } }
     b.cuts = (OPEN[b.id] || []).map(([d, at, m, ws]) => ({ F: look(P, d, at, m, 20), hs: ws.map(([s, w, y0, y1, n, ny]) => win(10 + s, w, y0, y1, { n, ny })) }));
     if (b.id === ROCKNE) rockneCuts(P, b);
