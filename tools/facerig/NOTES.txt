@@ -1,0 +1,41 @@
+wip/facerig 6857cf6 - ready to merge (new files only: src/people2/face, src/people2/wear.js, tools/facerig, assets/facerig; README credits). Nothing on the site uses it yet.
+
+WHAT  one mesh, one UV layout, 62 controls; a face = one recipe (JSON). Everything lazy: import src/people2/face/index.js only when somebody comes near.
+FULL  import { openFaces } from 'src/people2/face/index.js'; const L = await openFaces(renderer, 'assets/facerig/');
+  const F = await L.build(recipe, { size: 1024 });   // L.random(seed, {sex, age, tone}) and mix(a, b, t) give recipes; L.info = library of skins and hair
+  F.group            put it on the chest/neck bone. Metres, y up, faces +z, person's left = +x, origin = middle between the eyeballs.
+  F.set(name, 0..1)  a name without Left/Right sets both; F.express('happy'|'calm'|'laughing'|'surprised'|'worried'|'angry', k); F.reset()
+  F.rig.head = [pitch, yaw, roll] radians, head against the chest: the foot of the neck stays, F.head (face, hair, eyes) turns about PIVOT (0,-0.105,-0.075).
+                     If your skeleton turns the head itself: put F.group on the HEAD bone, set F.rig.head to the same turn, then undo F.head's own turn (F.head.quaternion.identity(), position 0) after update().
+  F.update()         once per frame for faces near the camera (only when something changed). F.dispose()
+  F.fit              points for glasses, hats, earrings: bridge, noseTip, chin, crown, earLeft/Right, templeLeft/Right, pupilDistance, width. No glasses or hats are supplied.
+  gaze: eyeLookUp/Down/In/Out + Left/Right (1 = 35 deg sideways, 29 down, 25 up); lids follow.
+SPEECH import { makeSpeech } from 'src/people2/face/speech.js'; const s = makeSpeech([[ipa, start, end, stress], ...], { mood, energy, seed }); each frame F.say(s.at(t)); F.update();
+  it also gives s.at(t).head {pitch,yaw,roll} and .breath: add them to the body's own motion. Example list: tools/facerig/speech_demo.json
+LIGHT import { openLight, bakeLight } from 'src/people2/face/light.js'; const LT = await openLight('assets/facerig/'); const m = bakeLight(renderer, LT, F, { far: false });
+  one Mesh, one material, 12 morph targets (m.userData.set(name, v), m.userData.say(s.at(t))); { far: true } = no morphs. After baking F.dispose() may be called; hair of that level is already inside: do not add F.hair.
+MATERIALS  skin patches the direct light of MeshPhysicalMaterial through onBeforeCompile; the motion agent reports installMaterial working on the stage; NOT tried on the campus with CSM.
+COST  full head 43,200 triangles, about 2.3-4 ms script per face and frame (software browser here), skin pictures ~63 MB at size 2048, ~16 MB at 1024, ~4 MB at 512. Light near: 6,573 triangles, 1 mesh, 12 controls, 3.1 MB, bake 50-150 ms. Far: 1,154 triangles, 0.17 MB, 10-30 ms. Download 6.8 MB mesh + the skins and hair used; 21 MB in all.
+RECIPE  { seed, base: {Female_Adult_01: 0.6, ...shares of base heads}, shape: {-1..1}, skin: {...}, eyes: {iris: brown darkBrown hazel green blue grey, pupil}, brows: {from, density}, hairColour, slots: {hair: a style of HAIRSTYLES (recipe.js) or null, hat: 'cap' (any true value: flat hair)}, hairMirror }
+  shape: faceLength faceWidth jawWidth jawAngle chinWidth chinLength chinForward cheekbones cheekFullness browRidge browHeight forehead eyeSize eyeOpen eyeSpacing eyeTilt eyeDepth lidFold noseLength noseWidth noseBridge noseTip noseHump noseUp nostrils mouthWidth mouthHeight upperLip lowerLip lipBow earSize earOut neckWidth weight age asymmetry
+  skin: tone 0..1, undertone -1..1, age freckles moles redness stubble beard makeup 0..1, lipColour -1..1, relief 0.5..1.4
+CONTROLS  the 52 standard names + cheekRaiserLeft/Right, cheekSuck, nostrilFlare, jawClench, tongueUp, tongueBack, neckTighten ...: src/people2/face/core.js lists each with its muscle.
+TOOLS  tools/facerig/editor.html (sliders, random, mix, save/load, expressions, speech, light/far; not linked), node tools/facerig/test.mjs 200
+
+ON A WALKING BODY (src/people2/wear.js, written by the motion agent, copied unchanged from wt/motion2; working example with 24 people: tools/facerig/people.js)
+  const L = await openFaces(renderer, 'assets/facerig/'), F = await L.build(L.random(601), { size: 512 });
+  fitFace(F, woman ? { cut: -0.210, slope: 0.28, wide: 3.2 } : { cut: -0.215 });          // once: neck cut at the collar
+  p.head = null; p.sex = 'woman' | 'man'; p.skin = F.skin.tone.map((v) => Math.min(1, v * 1.15));   // hands; before makeCast
+  scene.add(F.group); const W = wearFace(F, rig[p.sex], p, { seed: 3, fit: [0, 0, -0.012] });
+  each frame: cast.update(dt, eye); W.update(dt, cast, { at: eyeOfTheOther | null, off: [yaw, pitch], say: speech.at(t) | null, smile: 0.25, nod: 0 });   // blinks and gaze come by themselves
+HAIRLINE  recipe.hairline { height -1..1, temples 0..1 }; one curve for scalp and hair pieces (src/people2/face/hairline.js), checked in test.mjs.
+
+HAIR  12 styles packed offline in assets/facerig/strands (20 files, 1.8 MB, one fetched per style; crew and coils need no file: layers over the scalp, F.hairShell). Women: shoulder, shoulderTuck, long, longTuck, bob, curls, ponytail (17 % of random women); men: sidepart, crew, coils, tousled, balding (older men). Near 5-18.1k triangles, light at most 2.5k, far painted into the skull plus at most 260 for long hair. slots.hat gives hair that lies flat under a cap or beanie; its lower edge is brim(z) in hairline.js. hat.js hatMesh(L.P, F.rig.N, "cap"|"beanie", {colour}) -> F.head; superseded by the hats agent.
+
+
+SWAY  F.sway = null (crew, coils, balding, short cuts under a hat) or { chains, joints, rest, stiff, damp, limit, gravity, wind, segment, capsules (n*8), capsuleOn }: metres, frame of F.head, already fitted and mirrored. Write offsets from rest into F.swayOffsets (vec3 per chain*joints + joint, at most 40); zero = modelled shape. Strips, normals and shadow follow, near and light. Nothing in the files: src/people2/face/chains.js works it out when a style is first used (5-45 ms once per style, 100 ms seen once on the busy machine).
+      Up to 14 mm of the rest joints lie inside a capsule: push a joint out only as far as min(radius, its own rest distance), or it moves while standing still.
+NECK  after fitFace(F, { cut: -0.215, pale: 1 }): coverNeck(F, rig.H.eye, garment.marks.collar, { fit, slit, deep }) from src/people2/face/cover.js; qzip slit 0.03, deep 0.18. Not for hoodies (fitFace alone).
+SKIN  saturation is 0.82 inside the face material: give p.skin (hands) the same, see tools/facerig/people.js.
+AGE   shape.age exactly 1 can push teeth through rolled lips on some heads (seed 33); random people stop at 0.9.
+PAGE  tools/facerig/people.html?site=<site root>&root=<kit root>&m=turf
