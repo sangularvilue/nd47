@@ -106,7 +106,7 @@ export function animalMaterial(ctx, key, { pose, skin = 'feather', size = 0.02, 
 export class Herd {
   constructor(scene, [near, far], { m, d }, max, maxNear, shadow = true) {
     const mk = (g, n) => { const geo = new THREE.BufferGeometry(); for (const k in g.attributes) geo.setAttribute(k, g.attributes[k]); geo.setIndex(g.index); const pose = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); pose.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPose', pose);
-      const im = new THREE.InstancedMesh(geo, m, n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.customDepthMaterial = d; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true; im.count = 0; im.visible = false; im.userData.pose = pose; scene.add(im); return im; };
+      const im = new THREE.InstancedMesh(geo, m, n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.customDepthMaterial = d; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true; im.count = 0; im.visible = false; im.userData.pose = pose; im.userData.instances = { mirrorPixels: 3 }; scene.add(im); return im; };
     this.near = mk(near, maxNear); this.far = mk(far, max); this.tris = [near.index.count / 3, far.index.count / 3];
   }
   begin() { this.near.count = this.far.count = 0; }

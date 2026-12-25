@@ -28,7 +28,7 @@ function worldSphere(o) {
 export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.2, mirrorPixels = 3, texels = 1.5, still = true }) {
   const Q = new URLSearchParams(location.search); if (Q.has('nocull')) return null;
   const stats = { casters: [], small: 0, asleep: 0, mirrors: 0, mirrorsSkipped: 0 }, sm = renderer.shadowMap, renderShadows = sm.render, render = renderer.render, gl = renderer.getContext();
-  let fresh = true, depth = 0, on = true; const hidden = [], inst = Q.has('noinst') ? null : new Instances(scene, csm ? csm.lights.length : 0);
+  Object.assign(LENS, { camera, pixels, mirrorPixels }); let fresh = true, depth = 0, on = true; const hidden = [], inst = Q.has('noinst') ? null : new Instances(scene, csm ? csm.lights.length : 0);
 
   // ---- one walk over the visible scene: shadow casters
   const casters = [];
