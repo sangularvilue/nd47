@@ -160,7 +160,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   post.composer.render = (dt) => {
     fresh = true; stats.mirrors = stats.mirrorsSkipped = 0;
     camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) M.seen = true; eye.copy(camera.position); dir.copy(_w);
-    if (still) audit(64);
+    scene.userData.fused?.check(40); if (still) audit(64);
     compose(dt); fresh = true;
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded

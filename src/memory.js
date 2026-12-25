@@ -24,7 +24,7 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, onPr
   // ---- textures: the ones in material slots and the ones only shaders know
   const tex = new Set(), add = (t) => { if (t?.isTexture && t.image && !t.isRenderTargetTexture && !t.isVideoTexture) tex.add(t); }, geos = new Map(), mats = new Set();
   scene.traverse((o) => {
-    for (const m of [].concat(o.material || [])) mats.add(m); if (!o.geometry || !o.isMesh) return;
+    for (const m of [].concat(o.material || [])) mats.add(m); if (!o.geometry || !o.isMesh || o.geometry.part) return; // a part of a larger mesh (src/ranges.js) comes with it
     let p = o; while (p && p.name !== 'godquad') p = p.parent; const key = [].concat(o.material)[0]?.userData.key || '', q = geos.get(o.geometry) || { keep: false, some: false, batched: !!o.isBatchedMesh };
     q.keep = q.keep || !!p || !!reads(o, o.material); q.some = q.some || /bark|leaf/.test(key); geos.set(o.geometry, q);
   });
@@ -42,10 +42,8 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, onPr
   // every bound three would work out at first sight, before the first release: some geometries share arrays, and an empty array gives NaN
   for (const g of geos.keys()) { if (!g.attributes.position) continue; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox && !g.isInstancedBufferGeometry) g.computeBoundingBox(); }
   scene.traverse((o) => { if (!o.isBatchedMesh) return; for (let i = 0; i < o._geometryCount; i++) { o.getBoundingBoxAt(i, box); o.getBoundingSphereAt(i, ball); } if (!o.boundingSphere) o.computeBoundingSphere(); if (!o.boundingBox) o.computeBoundingBox(); });
-  const kept = new Set(), used = new Set(); for (const [g, q] of geos) if (q.keep) { if (g.index) kept.add(g.index); for (const k in g.attributes) kept.add(g.attributes[k].data || g.attributes[k]); }
-  for (const g of geos.keys()) if (!g.userData.fused) for (const a of [g.index, ...Object.values(g.attributes)]) if (a) used.add(a);
+  const kept = new Set(); for (const [g, q] of geos) if (q.keep) { if (g.index) kept.add(g.index); for (const k in g.attributes) kept.add(g.attributes[k].data || g.attributes[k]); }
   for (const [g, q] of geos) {
-    if (g.userData.fused) { if (!q.keep) for (const a of [g.index, ...Object.values(g.attributes)]) if (a && !used.has(a) && !kept.has(a) && !done.has(a) && a.array.byteLength >= 4096) { done.add(a); release(a); } continue; } // drawn as part of a larger mesh (src/ranges.js), never uploaded itself
     const size = bytes(g);
     if (!q.keep) for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (done.has(a) || kept.has(a) || a.isInstancedBufferAttribute || a.isInstancedInterleavedBuffer || a.isGLBufferAttribute || a.usage !== THREE.StaticDrawUsage || (q.some && k === 'position') || a.array.byteLength < 4096) continue; done.add(a); a.onUpload(function () { release(this); }); }
     if (!q.keep && !q.batched && g.index && !done.has(g.index) && !kept.has(g.index) && g.index.usage === THREE.StaticDrawUsage && g.index.array.byteLength >= 4096) { done.add(g.index); g.index.onUpload(function () { release(this); }); }

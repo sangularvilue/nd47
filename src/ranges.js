@@ -9,12 +9,17 @@ const there = (o) => { for (; o; o = o.parent) if (!o.visible) return false; ret
 
 export class Ranges {
   constructor(mesh, parts) {
-    this.mesh = mesh; this.parts = parts; this.start = new Int32Array(parts.length); this.count = new Int32Array(parts.length); this.n = 0; this.wide = mesh.geometry.index.array.BYTES_PER_ELEMENT; this.caster = null; mesh.userData.ranges = this; mesh.userData.extra = 0; mesh.frustumCulled = false;
+    this.mesh = mesh; this.parts = parts; this.start = new Int32Array(parts.length); this.count = new Int32Array(parts.length); this.n = 0; this.wide = mesh.geometry.index.array.BYTES_PER_ELEMENT; this.caster = null; this.sorted = false; this.wait = 0; this.at = new THREE.Vector3(1e9, 0, 0); mesh.userData.ranges = this; mesh.userData.extra = 0; mesh.frustumCulled = false;
     mesh.onBeforeRender = (r, s, c) => this.view(r, c); mesh.onAfterRender = (r) => this.rest(r); mesh.onBeforeShadow = (r, o, c, light) => { if (this.caster) this.pick(this.caster); else this.view(r, light); }; mesh.onAfterShadow = (r) => this.rest(r);
+  }
+  // Three sorts opaque things by material and then front to back; inside one mesh that is up to us, now and then as the eye moves
+  sort(cam) {
+    if (!this.sorted || this.wait-- > 0) return; const e = cam.matrixWorld.elements, l = this.at; if ((e[12] - l.x) ** 2 + (e[13] - l.y) ** 2 + (e[14] - l.z) ** 2 < 9) return; l.set(e[12], e[13], e[14]); this.wait = 8;
+    for (const p of this.parts) p.d = Math.hypot(p.sphere.center.x - l.x, p.sphere.center.y - l.y, p.sphere.center.z - l.z) - p.sphere.radius; this.parts.sort((a, b) => a.d - b.d);
   }
   // main: the player's camera leaves out what is smaller than 1.2 pixels, a mirror below 3, as cull.js does with whole meshes
   view(r, cam) {
-    frustum.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements, persp = cam.isPerspectiveCamera, main = persp && cam === LENS.camera, k = !persp ? 0 : main ? LENS.k / LENS.pixels : cam.projectionMatrix.elements[5] * (r.getRenderTarget()?.height ?? r.domElement.height) / 2 / LENS.mirrorPixels;
+    frustum.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.matrixWorld.elements, persp = cam.isPerspectiveCamera, main = persp && cam === LENS.camera, k = !persp || !LENS.camera ? 0 : main ? LENS.k / LENS.pixels : cam.projectionMatrix.elements[5] * (r.getRenderTarget()?.height ?? r.domElement.height) / 2 / LENS.mirrorPixels; if (main) this.sort(cam);
     this.pick((s, p) => { if (!frustum.intersectsSphere(s)) return false; if (!k || this.glows) return true; const d = Math.hypot(s.center.x - e[12], s.center.y - e[13], s.center.z - e[14]) - s.radius; return d < 40 || k * (main ? s.radius * 2 : Math.min(p.thin || Infinity, s.radius * 2)) > d; });
   }
   pick(sees) {
@@ -42,7 +47,7 @@ export function tiled(mesh, size) {
 }
 
 // ---- many still meshes of one material -> one mesh
-// The old meshes stay in the scene as they are (names, visibility, levels of detail keep working) but are no longer drawn themselves: each is a part now, there as long as it is visible.
+// The old meshes stay in the scene as they are (names, visibility, levels of detail keep working) but no longer draw themselves: each is a part now, there as long as it is visible.
 // Only what is listed here is taken: the ground and the plant beds, which never move.
 const TAKE = /^\|?(groundc?(\||$)|mulch)/, OWN = ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow'];
 const plain = (o) => o.isMesh && o.constructor === THREE.Mesh && !Array.isArray(o.material) && !o.customDepthMaterial && !o.customDistanceMaterial && !o.userData.ranges && !o.userData.dynamic && !o.userData.thing && !o.userData.allCascades && o.layers.mask === 1 && o.frustumCulled && !OWN.some((k) => Object.hasOwn(o, k));
@@ -62,15 +67,18 @@ export function fuse(scene, { take = TAKE, least = 3 } = {}) {
     for (const k in f.geometry.attributes) { const a = f.geometry.attributes[k], out = new a.array.constructor(nv * a.itemSize); let q = 0; for (const o of list) { const s = o.geometry.attributes[k]; out.set(s.array.subarray(0, s.count * s.itemSize), q); q += s.count * s.itemSize; } const b = new THREE.BufferAttribute(out, a.itemSize, a.normalized); b.gpuType = a.gpuType; g.setAttribute(k, b); }
     const I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), parts = []; let v0 = 0, i0 = 0; hold.makeEmpty();
     for (const o of list) { const h = o.geometry, n = (h.index || h.attributes.position).count; if (h.index) for (let i = 0, s = h.index.array; i < n; i++) I[i0 + i] = s[i] + v0; else for (let i = 0; i < n; i++) I[i0 + i] = i + v0;
-      if (!h.boundingBox) h.computeBoundingBox(); if (!h.boundingSphere) h.computeBoundingSphere(); hold.union(h.boundingBox); parts.push({ start: i0, count: n, sphere: h.boundingSphere.clone().applyMatrix4(o.matrixWorld), of: o, thin: o.userData.thin, geometry: h, at: o.matrixWorld.clone() }); i0 += n; v0 += h.attributes.position.count; }
+      if (!h.boundingBox) h.computeBoundingBox(); if (!h.boundingSphere) h.computeBoundingSphere(); hold.union(h.boundingBox); parts.push({ start: i0, count: n, sphere: h.boundingSphere.clone().applyMatrix4(o.matrixWorld), of: o, thin: o.userData.thin, world: o.matrixWorld.clone(), view: null }); i0 += n; v0 += h.attributes.position.count; }
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingBox = hold.clone(); g.boundingSphere = hold.getBoundingSphere(new THREE.Sphere());
     const m = new THREE.Mesh(g, f.material), e = f.material; Object.assign(m, { castShadow: f.castShadow, receiveShadow: f.receiveShadow, renderOrder: f.renderOrder, matrixAutoUpdate: false }); m.matrix.copy(f.matrixWorld); m.matrixWorld.copy(f.matrixWorld); if (f.userData.treatAsOpaque) m.userData.treatAsOpaque = true; if (f.userData.sight) m.userData.sight = f.userData.sight;
     m.name = 'fused ' + (e.userData.key || '').replace(/^\|/, '').slice(0, 24); scene.add(m);
-    const R = new Ranges(m, parts); R.glows = e.isMeshBasicMaterial || (e.emissive && e.emissiveIntensity * Math.max(e.emissive.r, e.emissive.g, e.emissive.b) > 0.05); all.push(R);
-    for (const o of list) { o.layers.mask = 0; if (users.get(o.geometry) === 1) o.geometry.userData.fused = true; }
+    const R = new Ranges(m, parts); R.sorted = true; R.glows = e.isMeshBasicMaterial || (e.emissive && e.emissiveIntensity * Math.max(e.emissive.r, e.emissive.g, e.emissive.b) > 0.05); all.push(R);
+    for (const p of parts) { // from now on the old mesh shows its stretch of the common buffers: nothing is held twice, and it can draw itself again at any time
+      const o = p.of, h = o.geometry, w = new THREE.BufferGeometry(); for (const k in g.attributes) w.setAttribute(k, g.attributes[k]); w.setIndex(g.index); w.setDrawRange(p.start, p.count); w.boundingBox = h.boundingBox; w.boundingSphere = h.boundingSphere; w.userData = h.userData; w.part = true; o.geometry = p.view = w; o.layers.mask = 0; if (users.get(h) === 1) h.dispose(); }
   }
-  const F = { meshes: all, taken: all.reduce((n, R) => n + R.parts.length, 0),
-    set(on) { for (const R of all) { R.mesh.visible = on; for (const p of R.parts) p.of.layers.mask = on ? 0 : 1; } }, // for comparisons, with ?keep
-    changed() { const l = []; for (const R of all) for (const p of R.parts) { const o = p.of, w = o.geometry !== p.geometry ? 'geometry' : o.material !== R.mesh.material ? 'material' : !o.parent ? 'gone' : !o.matrixWorld.equals(p.at) ? 'moved' : ''; if (w) l.push(R.mesh.name + ' ' + o.name + ' ' + w); } return l; } }; // for tests: what is listed above must never change
+  // Whatever is moved, or given another material or geometry after all, draws itself again from then on. A few are looked at in every frame.
+  let on = true, a = 0, b = 0; const out = [], gone = (R, p) => { const o = p.of; return o.geometry !== p.view ? 'geometry' : o.material !== R.mesh.material ? 'material' : !o.matrixWorld.equals(p.world) ? 'moved' : ''; };
+  const F = { meshes: all, taken: all.reduce((n, R) => n + R.parts.length, 0), out,
+    check(n = 1e9) { while (n-- > 0 && a < all.length) { const R = all[a]; if (b >= R.parts.length) { a++; b = 0; continue; } const p = R.parts[b], why = gone(R, p); if (!why) { b++; continue; } R.parts.splice(b, 1); p.of.layers.mask = 1; out.push(`${R.mesh.name} ${p.of.name} ${why}`); if (out.length < 9) console.warn('no longer merged:', out.at(-1)); } if (a >= all.length) a = 0; },
+    set(v) { on = v; for (const R of all) { R.mesh.visible = v; for (const p of R.parts) p.of.layers.mask = v ? 0 : 1; } }, get on() { return on; } }; // for comparisons
   scene.userData.fused = F; return F;
 }

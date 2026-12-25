@@ -3,7 +3,7 @@
 //
 //   node tools/compare.cjs OUT_DIR [--rules speck,sight,mirror] [--views "name=x,h,y,tx,th,ty[,fov];..."] [--walk "x,h,y,tx,th,ty > x,h,y,tx,th,ty"] [--stills 8] [--tall 1800]
 //
-// Rules: those of RULES, and fuse (the merged meshes of src/ranges.js; loads with ?keep).
+// Rules: those of RULES, and fuse (the merged meshes of src/ranges.js).
 // NAME@speck=... switches only that rule off for this view (NAME@sight+mirror for two).
 // Pictures: NAME_off.png, NAME_on.png, NAME_diff.png (eight times the difference), NAME_again.png (the rules off once more: squirrels, birds and people
 // find new places at every visit, and what differs there too is not the rules' doing). Counts are taken for a screen TALL lines high: rules that go by pixels must
@@ -23,7 +23,7 @@ const out = args[0]; fs.mkdirSync(out, { recursive: true }); const TYPES = { '.h
   await pg.route(/^https:/, async (rt) => { const u = rt.request().url(), f = path.join(CDN, encodeURIComponent(u).slice(0, 200)); if (/fonts/.test(u) || !fs.existsSync(f)) return rt.abort(); rt.fulfill({ body: fs.readFileSync(f), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }); });
   await pg.addInitScript(instrument);
   await pg.addInitScript(() => { let s = 12345; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; Element.prototype.requestPointerLock = () => Promise.resolve(); const real = performance.now.bind(performance); window.__T = null; performance.now = () => (window.__T == null ? real() : window.__T); window.__adv = (d) => { window.__T += d; __step(); }; });
-  await pg.goto(`http://localhost:${srv.address().port}/?stage${rules.includes('fuse') ? '&keep' : ''}#ultra`); await pg.waitForFunction(() => window.__perf, null, { polling: 500, timeout: 1500000 }); await pg.evaluate(async () => { await __perf.refined; }); console.log('loaded');
+  await pg.goto(`http://localhost:${srv.address().port}/?stage#ultra`); await pg.waitForFunction(() => window.__perf, null, { polling: 500, timeout: 1500000 }); await pg.evaluate(async () => { await __perf.refined; }); console.log('loaded');
   await pg.evaluate(attach); await pg.evaluate(([rules, tall]) => {
     document.getElementById('hud').style.display = 'none'; __nd.setMode('drone'); window.__T = 1e6; __gl.nodraw = true; const C = __perf.cull, was = { ...C.rules };
     window.__rules = (on, only) => { __rules0(true, rules); if (!on) __rules0(false, only || rules); };
@@ -44,6 +44,6 @@ const out = args[0]; fs.mkdirSync(out, { recursive: true }); const TYPES = { '.h
     fs.writeFileSync(`${out}/${name}_diff.png`, Buffer.from(R.diff.url.split(',')[1], 'base64')); delete R.diff.url; fs.writeFileSync(out + '/result.json', JSON.stringify(res));
     console.log(`${name}${some ? ' (' + some + ')' : ''}\n  usual  ${line(R.off.usual)} -> ${line(R.on.usual)}\n  worst  ${line(R.off.worst)} -> ${line(R.on.worst)}\n  picture: mean ${R.diff.mean} of 255, ${R.diff.over8} % of the pixels differ by more than 8, ${R.diff.over24} % by more than 24, most ${R.diff.max}; two pictures without the rules differ in ${R.diff.self} %; only the rules explain ${R.diff.only} %`);
   }
-  const ch = await pg.evaluate(() => __nd.scene.userData.fused?.changed() || []); if (ch.length) console.log('MERGED MESHES CHANGED', ch.length, ch.slice(0, 8).join('; '));
+  const ch = await pg.evaluate(() => { const F = __nd.scene.userData.fused; F?.check(); return F?.out || []; }); if (ch.length) console.log('NO LONGER MERGED', ch.length, ch.slice(0, 8).join('; '));
   await b.close(); srv.close(); process.exit(0);
 })().catch((e) => { console.log('FAILED', e.message.slice(0, 600)); process.exit(1); });
