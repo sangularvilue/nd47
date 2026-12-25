@@ -83,6 +83,9 @@ def stance(rig,names,spec,curl):
         a=spec['arm_'+s]; ch=W['Chest4']; W[S+'Collar']=ch@Y(-x*a['shrug'])@Z(x*a.get('fwd',0)); U=ch@Z(-x*a.get('swing',0)*0)@X(-a['raise'])@Y(x*(90-a['out']))@X(a.get('twist',0)); W[S+'Shoulder']=U
         # forearm: bend in the plane given by the elbow's facing
         f=U@np.array([x,0,0]); side=np.cross(f,Z(-x*a['in'])@W['Chest4']@np.array([0,-1.,0])); R=rodr(side,a['bend']); W[S+'Elbow']=R@U; h=R@f; W[S+'Wrist']=rodr(h,x*a.get('roll',0))@rodr(side,a.get('wrist',0))@R@U
+        if 'to' in a: # the hand is somewhere: to=(outwards, forwards, up) from the shoulder, seen from the chest; dir and palm: where the hand points and where its palm faces
+            c=W['Chest4']; q=lambda t:c@np.array([x*t[0],-t[1],t[2]]); l1=np.linalg.norm(rig['lowerarm_'+s]['head']-rig['upperarm_'+s]['head']); l2=np.linalg.norm(rig['hand_'+s]['head']-rig['lowerarm_'+s]['head']); t=q(a['to']); d=np.linalg.norm(t); d_=min(d,(l1+l2)*.985); t=t/d; po=q(a.get('pole',(.5,-.3,-1.))); po=po-(po@t)*t; po/=np.linalg.norm(po); ca=(l1*l1+d_*d_-l2*l2)/(2*l1*d_); u=t*ca+po*np.sqrt(max(0,1-ca*ca)); fd=t*d_-u*l1; fd/=np.linalg.norm(fd)
+            tri=lambda f,g:(lambda f,g:np.stack([f,g,np.cross(f,g)],1))(f,(g-(g@f)*f)/np.linalg.norm(g-(g@f)*f)); h0=np.cross(u,fd); h0/=np.linalg.norm(h0); W[S+'Shoulder']=tri(u,h0)@tri(np.array([x,0,0.]),np.array([0,0,-x*1.])).T; W[S+'Elbow']=tri(fd,h0)@tri(np.array([x,0,0.]),np.array([0,0,-x*1.])).T; hd=q(a['dir']); hd/=np.linalg.norm(hd); W[S+'Wrist']=tri(hd,q(a['palm']))@tri(np.array([x,0,0.]),np.array([0,0,-1.])).T
         for k in('Hip','Knee'): W[S+k]=W['Hips']
         W[S+'Ankle']=Z(x*spec['foot_'+s][2]); W[S+'Toe']=W[S+'Ankle']
     M,Q,H=solve(rig,names,W,curl,None,yaw0=False); px,py=spec['shift']; root=[b for b in names if rig[b]['parent'] not in names]; low=0
@@ -95,7 +98,7 @@ def stance(rig,names,spec,curl):
     w=spec['weight']; lo,hi=0,.25 # lower the hips until the weight leg is as straight as asked
     for _ in range(30):
         m_=(lo+hi)/2; r=legs(m_)[1][w][0]; lo,hi=(m_,hi) if r>spec.get('knee',.996) else (lo,m_)
-    off,LQ=legs(hi)
+    off,LQ=legs(spec.get('drop',hi))
     for s in 'lr':
         Q['thigh_'+s],Q['calf_'+s]=LQ[s][1]
     kids=lambda b:[c for c in names if rig[c]['parent']==b]; H2={}; M=np.zeros((len(names),4,4))
