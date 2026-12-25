@@ -33,6 +33,8 @@ float n3(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f);
 float fb(vec3 p) { return n3(p) * 0.54 + n3(p * 2.1 + 7.0) * 0.29 + n3(p * 4.4 + 3.0) * 0.17; }`;
 
 const PATTERN = `
+varying float vAo; uniform sampler2D uShade; uniform vec4 uShR; float kAO;
+float planShade(vec3 p, vec3 n) { vec2 t = texture(uShade, (p.xz + n.xz * 0.12 - uShR.xy) * uShR.zw).rg; return mix(t.x, t.y, smoothstep(6.5, 9.5, p.y)); } // how closed-in a spot is, 0..1
 varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint, uScene; uniform vec4 uAng[15]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
 ${NOISE}${LIGHT}
 float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }
@@ -61,13 +63,15 @@ void figure(int i, vec2 a, vec2 da, vec2 db, float flip) { // a painted group, u
   vec4 r = uAng[i]; vec2 S = r.zw - r.xy; vec4 g = i > 5 ? textureGrad(uScene, r.xy + a * S, da * S, db * S) : textureGrad(uPaint, r.xy + a * S, da * S, db * S); float o = smoothstep(0.3, 0.8, g.a); kAlb = mix(kAlb, g.rgb, o); kMetal *= 1.0 - o; kRough = mix(kRough, 0.7, o);
 }
 void surface(vec3 n) {
-  float k = floor(vS.x + 0.5); kAlb = vT; kRough = vS.y / 255.0; kMetal = vS.z / 255.0; kH = 0.0; vec3 p = vL;
+  float k = floor(vS.x + 0.5); kAlb = vT; kRough = vS.y / 255.0; kMetal = vS.z / 255.0; kH = 0.0; kAO = vAo; vec3 p = vL;
+  if (k == 1.0 || k == 14.0 || k == 23.0) { float o = planShade(p, n), y = p.y; kAO *= 1.0 - 0.5 * smoothstep(0.47, 0.88, o); kAO *= y > 2.13 ? 1.0 - 0.22 * exp(-(y - 2.13) * 4.0) : 1.0 - 0.35 * exp(-(y - 0.9) * 5.0); }
+  else if (k == 5.0 && n.y > 0.5) kAO *= 1.0 - 0.5 * smoothstep(0.1, 0.75, planShade(p, n));
   if (k == 1.0 || k == 14.0) { // painted plaster over a boarded wainscot; high transept walls carry a mural
     bool ap = k == 14.0; float t = ap ? atan(p.x, -p.z - 5.9) * 4.9 : dot(p.xz, vec2(-n.z, n.x)), y = p.y, m = fb(p * 1.3);
     if (y < 2.1) boards(p, t, m);
     else if (!ap && vS.w > 0.5 && y > 10.1) { if (y > 10.42) mural(p); else { float e = abs((y - 10.26) / 0.16); vec2 q = vec2(fract(t * 3.2) - 0.5, (y - 10.26) * 3.2); float l = max(aa(lily(q * 1.3)), aa(abs(e - 0.86) - 0.07)); kAlb = mix(vec3(0.42, 0.27, 0.10), vec3(0.80, 0.72, 0.55), l); } }
     else {
-      kAlb *= 0.93 + 0.12 * m; kAlb = mix(kAlb, kAlb * vec3(0.94, 0.89, 0.81), smoothstep(0.55, 0.8, fb(p * 0.45 + 9.0)) * 0.6); kH = n3(p * 21.0) * 0.0005;
+      kAlb *= 0.90 + 0.18 * m; kAlb = mix(kAlb, kAlb * vec3(0.91, 0.86, 0.78), smoothstep(0.42, 0.72, fb(p * 0.45 + 9.0)) * 0.75); kAlb *= 0.965 + 0.07 * fb(p * vec3(5.0, 1.6, 5.0)); kH = n3(p * 21.0) * 0.0005;
       if (ap) { vec2 q = vec2(t, y) / 0.46; q.x += mod(floor(q.y), 2.0) * 0.5; vec2 c = fract(q) - 0.5; bool x = mod(floor(q.x), 2.0) < 1.0; float d = x ? min(max(abs(c.x) - 0.035, abs(c.y) - 0.24), max(abs(c.y) - 0.035, abs(c.x) - 0.24)) : foil(c * 1.05); kAlb *= 1.0 - 0.20 * aa(d); }
     }
   } else if (k == 3.0) { // vault webs: deep blue with small gold motifs
@@ -103,12 +107,12 @@ void surface(vec3 n) {
     vec3 s = vec3(p.xz * 2.6, h * 40.0); float f = fb(s + 1.4 * fb(s * 1.7)), f2 = fb(vec3(p.xz * 9.0, h2 * 30.0));
     vec3 A = h < 0.28 ? vec3(0.265, 0.195, 0.115) : h < 0.52 ? vec3(0.22, 0.140, 0.090) : h < 0.86 ? vec3(0.165, 0.170, 0.135) : vec3(0.150, 0.160, 0.160), B = h2 < 0.5 ? vec3(0.33, 0.235, 0.14) : vec3(0.17, 0.165, 0.145);
     kAlb = mix(A, B, smoothstep(0.38, 0.66, f)) * (0.95 + 0.6 * f2); kAlb = mix(kAlb, vec3(0.13, 0.115, 0.10), j); kRough = mix(0.36 + 0.26 * f2, 0.85, j); kH = f2 * 0.0022 + f * 0.002 - j * 0.0018;
-  } else if (k == 6.0 || k == 15.0) { // wood, grain along x or upright
-    vec3 s = k == 15.0 ? vec3(vO.x * 42.0, vO.y * 1.7, vO.z * 42.0) : vec3(vO.y * 42.0, vO.x * 1.7, vO.z * 42.0); float a = fb(s), r = n3(vec3(s.x * 0.18, s.y * 0.7, s.z * 0.18));
+  } else if (k == 6.0 || k == 15.0 || k == 26.0) { // wood, grain along x, upright or along z
+    vec3 s = k == 26.0 ? vec3(vO.y * 42.0, vO.z * 1.7, vO.x * 42.0) : k == 15.0 ? vec3(vO.x * 42.0, vO.y * 1.7, vO.z * 42.0) : vec3(vO.y * 42.0, vO.x * 1.7, vO.z * 42.0); float a = fb(s), r = n3(vec3(s.x * 0.18, s.y * 0.7, s.z * 0.18));
     kAlb *= 0.6 + 0.65 * a + 0.25 * (r - 0.5); kRough += 0.16 * (a - 0.5) + 0.1 * n3(p * 6.0); kH = a * 0.0006;
   } else if (k == 7.0) { kRough *= 0.8 + 0.55 * fb(vO * 7.0 + p * 0.3); kAlb *= 0.82 + 0.26 * n3(vO * 17.0); }
   else if (k == 8.0) { float w = fb(p * 1.6), v = abs(fb(p * 2.4 + w * 2.0) - 0.5); kAlb *= 0.9 + 0.14 * w; kAlb = mix(kAlb, kAlb * 0.55 + 0.06, smoothstep(0.05, 0.0, v) * 0.45); }
-  else if (k == 17.0) { vec2 q = p.xz / 0.42, c = floor(q), g = min(fract(q), 1.0 - fract(q)); float h = h12(c), w = fb(p * 2.6 + h * 30.0), v = abs(fb(p * 3.4 + w * 2.4 + h * 9.0) - 0.5); kAlb *= 0.6 + 0.8 * w; kAlb = mix(kAlb, vec3(0.52, 0.37, 0.27), smoothstep(0.03, 0.0, v) * 0.35); kAlb *= 1.0 - 0.5 * aa(min(g.x, g.y) - 0.008); }
+  else if (k == 17.0) { vec2 q = p.xz / 0.42, c = floor(q), g = min(fract(q), 1.0 - fract(q)); float h = h12(c), h2 = h12(c + 31.0), a = h * 6.283; vec2 t = mat2(cos(a), -sin(a), sin(a), cos(a)) * (fract(q) - 0.5) * 0.42 * (0.8 + 0.6 * h2); vec3 s = vec3(t, h * 60.0 + h2 * 17.0); float w = fb(s * vec3(5.0, 9.0, 1.0)), w2 = fb(s * vec3(23.0, 31.0, 1.0) + w * 3.0), v = abs(fb(s * vec3(8.0, 15.0, 1.0) + w2 * 1.5) - 0.5), fine = clamp(1.4 - max(fwidth(p.x), fwidth(p.z)) * 60.0, 0.0, 1.0); /* every slab cut its own way */ kAlb *= (0.62 + 0.42 * w + 0.34 * mix(0.5, w2, fine)) * (0.82 + 0.34 * h2); kAlb = mix(kAlb, kAlb * vec3(0.86, 0.98, 1.08), h * 0.5); kAlb = mix(kAlb, vec3(0.44, 0.31, 0.23), smoothstep(0.035, 0.0, v) * 0.32 * smoothstep(0.3, 0.7, h2 + w - 0.3) * fine); kAlb *= 1.0 - 0.5 * aa(min(g.x, g.y) - 0.008); }
   else if (k == 9.0) { vec2 da = dFdx(vQ), db = dFdy(vQ); kAlb = vS.w > 0.5 ? textureGrad(uScene, vQ, da, db).rgb : textureGrad(uPaint, vQ, da, db).rgb; }
   else if (k == 10.0) { float s = step(0.5, fract(vQ.x * 0.5)); kAlb = mix(vec3(0.42, 0.02, 0.03), vec3(0.62, 0.38, 0.06), s); }
   else if (k == 18.0) { vec2 q = p.xz / 0.062, c = abs(fract(q) - 0.5), w = fwidth(q); float f = clamp(1.2 - max(w.x, w.y) * 1.5, 0.0, 1.0), d = min(abs(length(c) - 0.30), abs(max(c.x, c.y) - 0.46)); kAlb = mix(vec3(0.085, 0.07, 0.058), vec3(0.245, 0.215, 0.18), mix(0.42, aa(d - 0.07), f)); kH = -d * 0.004 * f; }
@@ -125,7 +129,7 @@ void surface(vec3 n) {
     else if (k == 16.0) { c = kAlb; g = aa(abs(fract(vQ.y * 5.0) - 0.5) - 0.09); c = mix(c, vec3(0.78, 0.52, 0.18), g); }
     else { float fine = clamp(1.6 - fwidth(vQ.x) / 0.036 * 1.4, 0.0, 1.0); g = mix(0.42, b == 1.0 ? aa(abs(f - 0.5) - 0.34) : b == 3.0 ? aa(abs(f - 0.45) - 0.4) : 0.0, fine); c = mix(vec3(0.60, 0.55, 0.47), c, fine); c = mix(c, vec3(0.70, 0.47, 0.17), g); }
     kAlb = c * (0.88 + 0.2 * m); kMetal = g * 0.8; kRough = mix(kRough, 0.38, g); }
-  else kAlb *= 0.95 + 0.1 * fb(p * 3.0 + vO);
+  else { kAlb *= 0.95 + 0.1 * fb(p * 3.0 + vO); if (vT.r > 0.7) kAlb = mix(kAlb, kAlb * vec3(0.90, 0.86, 0.79), smoothstep(0.4, 0.72, fb(p * vec3(1.6, 0.4, 1.6) + 31.0)) * 0.8); } // pale paint, a little uneven
 }
 vec3 roomSpec(vec3 r, vec3 p, float rough, vec3 n) { // one picture of the nave, box-projected, dimmed to the light where we stand
   if (uRoomOn < 0.5) return giAt(p, normalize(mix(n, r, 0.6))) * 0.3183; vec3 lo = vec3(-9.3, 0.9, -11.0), hi = vec3(9.3, 17.0, 42.0), c = vec3(0.0, 4.2, 25.0); vec3 q = clamp(p, lo + 0.05, hi - 0.05);
@@ -138,9 +142,9 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
   m.userData.installed = true; // the campus lighting pass must leave these alone
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC, aP; varying vec3 vL, vN, vO, vT; varying vec2 vQ; varying vec4 vS;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC, aP; varying float vAo; varying vec3 vL, vN, vO, vT; varying vec2 vQ; varying vec4 vS;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vO = position; vQ = uv; vT = aC.rgb * aC.rgb; vS = aP; 
+        vO = position; vQ = uv; vT = aC.rgb * aC.rgb; vS = aP; vAo = aC.a;
         #ifdef USE_INSTANCING
           vL = (instanceMatrix * vec4(position, 1.0)).xyz; vN = mat3(instanceMatrix) * normal;
         #else
@@ -154,9 +158,12 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
       .replace('#include <lights_fragment_begin>', `
         vec3 geometryPosition = -vViewPosition, geometryNormal = normal, geometryViewDir = normalize(vViewPosition), geometryClearcoatNormal = vec3(0.0); IncidentLight directLight;
         { vec3 s = sunAt(vL + gN * 0.02); if (s.r + s.g + s.b > 0.0) { directLight.color = s; directLight.direction = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
-        vec3 iblIrradiance = vec3(0.0), clearcoatRadiance = vec3(0.0), irradiance = giAt(vL, gN), radiance = vec3(0.0);`)
-      .replace('#include <lights_fragment_maps>', `{ vec3 r = reflect(-geometryViewDir, normal); r = normalize(mix(r, normal, material.roughness * material.roughness)); radiance = roomSpec(uToL * inverseTransformDirection(r, viewMatrix), vL, material.roughness, gN); }`)
-      .replace('#include <emissivemap_fragment>', 'if (vS.x == 11.0) totalEmissiveRadiance += vec3(0.5, 0.26, 0.09) * 0.5; else if (vS.x == 19.0) totalEmissiveRadiance += vec3(1.5, 0.05, 0.05);');
+        if (abs(vL.x) < 4.95 && vL.z < 9.3 && vL.z > -11.2) { // warm spotlights in the crossing, trained on the high altar and the lamp before it, and one on the altar table
+          for (int i = 0; i < 3; i++) { vec3 a = i == 0 ? vec3(-3.6, 11.5, 11.0) : i == 1 ? vec3(3.6, 11.5, 11.0) : vec3(0.0, 13.0, 12.0), b = i == 2 ? vec3(0.0, 1.8, 6.0) : vec3(0.0, 4.6, -6.0), d = a - vL; float l = length(d); d /= l; float c = dot(d, normalize(a - b)), k = i == 2 ? smoothstep(0.93, 0.985, c) * 0.7 : smoothstep(0.955, 0.990, c) * (vL.z > -1.6 && vL.y > 5.0 ? 2.6 : 0.95); if (k <= 0.0 || dot(d, gN) <= 0.0) continue;
+            directLight.color = vec3(1.0, 0.80, 0.54) * k; directLight.direction = normalize((viewMatrix * vec4(d * uToL, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
+        vec3 iblIrradiance = vec3(0.0), clearcoatRadiance = vec3(0.0), irradiance = giAt(vL, gN) * pow(vec3(kAO), vec3(0.94, 1.0, 1.1)), radiance = vec3(0.0);`)
+      .replace('#include <lights_fragment_maps>', `{ vec3 r = reflect(-geometryViewDir, normal); r = normalize(mix(r, normal, material.roughness * material.roughness)); radiance = roomSpec(uToL * inverseTransformDirection(r, viewMatrix), vL, material.roughness, gN) * kAO; }`)
+      .replace('#include <emissivemap_fragment>', 'if (vS.x == 11.0) totalEmissiveRadiance += vec3(0.5, 0.26, 0.09) * 0.5; else if (vS.x == 19.0) totalEmissiveRadiance += vec3(2.1, 0.03, 0.03);');
   };
   m.customProgramCacheKey = () => 'bas-solid'; return m;
 }

@@ -15,5 +15,6 @@ push(m.solid, [null]); for (const q of m.inst) if (q.name !== 'lamp') push(q.geo
 const lamps = m.lamps.map(([x, y, z, , k]) => [x, y + 0.35 + 0.2 * k, z, ...LAMP.map((q) => q * k)]);
 for (let i = 0; i < 4; i++) { const c = m.cups.slice(i * 48, i * 48 + 48), a = [0, 1, 2].map((k) => c.reduce((s, q) => s + q[k], 0) / 48); lamps.push([a[0], a[1] + 0.25, a[2], 1.5, 0.5, 0.22]); }
 for (const g of [[0, 3.4, -5.6], [0, 3, 8.2], [0, 3.2, -26.2]]) lamps.push([...g, 0.9, 0.55, 0.22]);
+for (const g of [[-3.6, 11, 7], [3.6, 11, 7], [0, 9.5, -1.6]]) lamps.push([...g, 13, 10, 6.2]); // the spotlights over the sanctuary, as a soft fill
 const H = Buffer.alloc(60), n = out.length / 22; [n, lamps.length, ...GRID.n].forEach((q, i) => H.writeInt32LE(q, i * 4)); [...GRID.lo, GRID.step, ...sunLocal(), ...SUN].forEach((q, i) => H.writeFloatLE(q, 20 + i * 4));
 fs.writeFileSync(process.argv[2], Buffer.concat([H, Buffer.from(new Float32Array(out).buffer), Buffer.from(new Float32Array(lamps.flat()).buffer)])); console.log('triangles', n, 'lamps', lamps.length);
