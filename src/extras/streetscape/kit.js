@@ -108,7 +108,7 @@ export function furnitureMaterial(lite) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = sMetal;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${lite ? '' : `{ vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); float bx = dFdx(sBump), by = dFdy(sBump); vec3 R1 = cross(py, normal), R2 = cross(normal, px); float det = dot(px, R1);
-          float k = clamp(1.0 - length(vViewPosition) / 16.0, 0.0, 1.0); if (k > 0.0) normal = normalize(abs(det) * normal - k * sign(det) * -(bx * R1 + by * R2)); }`}`)
+          float k = clamp(1.0 - length(vViewPosition) / 16.0, 0.0, 1.0); if (k > 0.0) normal = normalize((abs(det) + 1e-12) * normal - k * sign(det) * -(bx * R1 + by * R2)); }`}`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vSm.z > 6.5 ? vec3(0.03, 0.16, 2.2) * sGlow : vec3(1.0, 0.72, 0.40) * sGlow * 1.15;');
   });
 }

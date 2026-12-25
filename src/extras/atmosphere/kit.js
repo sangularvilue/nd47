@@ -94,7 +94,7 @@ export function animalMaterial(ctx, key, { pose, skin = 'feather', size = 0.02, 
         float band = h2(c * 1.7 + 3.0); diffuseColor.rgb *= vDet.z > 0.0 ? (vDet.w > 0.0 ? mix(0.5, 1.18, vDet.w) * (band > 0.75 ? 1.28 : band < 0.24 ? 0.62 : 1.0) : vDet.w < -0.5 ? 0.66 + 0.3 * h2(floor(vDet.xy * vec2(240.0, 520.0))) : 0.4) : 1.0; }`;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying vec4 vDet; varying float vAlt; ' + HASH)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (skin === 'fur' ? furF : feather))
-      .replace('#include <normal_fragment_maps>', skin === 'fur' ? '#include <normal_fragment_maps>' : `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), a = cross(py, normal), b = cross(normal, px); float dt = dot(px, a); vec3 gr = sign(dt) * (clamp(dFdx(fH), -2e-3, 2e-3) * a + clamp(dFdy(fH), -2e-3, 2e-3) * b); normal = normalize(abs(dt) * normal - gr); }`);
+      .replace('#include <normal_fragment_maps>', skin === 'fur' ? '#include <normal_fragment_maps>' : `{ vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), a = cross(py, normal), b = cross(normal, px); float dt = dot(px, a); vec3 gr = sign(dt) * (clamp(dFdx(fH), -2e-3, 2e-3) * a + clamp(dFdy(fH), -2e-3, 2e-3) * b); normal = normalize((abs(dt) + 1e-12) * normal - gr); }`);
   });
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side });
   d.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', head).replace('#include <begin_vertex>', 'vec3 aN = vec3(0.0, 1.0, 0.0), transformed = position; pose(transformed, aN); if (aDet.w > 0.0) transformed = vec3(0.0);'); }; d.customProgramCacheKey = () => 'animalD' + key;
