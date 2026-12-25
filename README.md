@@ -3,7 +3,7 @@
 A non-commercial fan project: a walkable 3D model of the University of Notre Dame campus on a football Saturday,
 built as the prototype for a Hitman-style game. Not affiliated with or endorsed by the University of Notre Dame.
 
-**Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, Tab objectives, 1–8 landmarks, N sound,
+**Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, B report a problem, Tab objectives, 1–8 landmarks, N sound,
 O quality, G Google reference. Phone: left thumb joystick, drag right side to look, buttons along the top.
 Map: drag to pan, scroll or pinch to zoom, click or tap anywhere to travel there.
 
@@ -77,7 +77,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   Conception (59.32) from the same museum, Goya's Saint Ambrose (1969.23), Ribera's Saint Jerome (1961.219) and La Tour's Repentant Saint Peter (1951.454) from [The Cleveland
   Museum of Art, Open Access](https://www.clevelandart.org/open-access), and Velázquez's Saint John the Baptist in the Wilderness (1957.563) from [The Art Institute of Chicago](https://www.artic.edu/open-access), all CC0;
   recoloured and arranged by `tools/basilica/crossing.py`. Rebuild the picture atlas with `tools/basilica/art.py`, then the larger vault and apse paintings of the near versions (same works) with `tools/basilica/vault.py`, and the light bake with `tools/basilica/bake.sh`.
-  The high altar and its tower (`assets/basilica/altar.bin`) and the furnishings of the Lady Chapel (`lady.bin`) are modelled by `tools/basilica/altar.mjs` and `lady.mjs`, the carved capitals, corbels, vault bosses, pier feet, pew ends and lanterns of the nave (`nave.bin`) by `nave.mjs`; their saints and angels are reduced from this project's own
+  The high altar and its tower (`assets/basilica/altar.bin`) and the furnishings of the Lady Chapel (`lady.bin`) are modelled by `tools/basilica/altar.mjs` and `lady.mjs`, the carved capitals, corbels, vault bosses, pier feet, pew ends and lanterns of the nave (`nave.bin`) by `nave.mjs`, the coarsest level of all three by `far.mjs`; their saints and angels are reduced from this project's own
   statues (`assets/statues/`, posed Microsoft Rocketbox bodies, MIT).
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0); the lawn and thatch layers are then replaced by the turf bake below. Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Asphalt from above (`assets/tex/ground/lot.webp`, and its 4K original for the `#film` level, fetched by `tools/film_assets.py` and not kept here): Poly Haven aerial_asphalt_01 (CC0)
@@ -126,6 +126,8 @@ OpenStreetMap heights and assumed roofs.
   built by `grotto/stairs.js`): their lines, ends and rise are survey and lidar; number of runs, widths, landings, rails and the lantern are by eye from photographs.
   `Terrain.cutGrotto()` lowers the 2 m grid under them and the court, and `grotto.js` lays a finer hillside up to their edges. No tree may stand on either (`onSteps`, `paved`).
   Look at it alone with `tools/stage.html?m=grotto`.
+- **Halls of the east and south-west campus** (`src/halls.js`, `src/signature/east*.js`): brick, roof and trim colours, window types and each hall's known feature were judged by eye from
+  the pages of tour.nd.edu/locations and residentiallife.nd.edu; no picture is copied or shipped. Places and heights: lidar 2017, OpenStreetMap, shadows in NAIP 2022. Sides no page shows are assumed.
 - **Corby Hall** (`src/extras/corby.js`, `src/extras/corby/`): the hall was rebuilt in 2018 to 2020, after the lidar flight, so the lidar's heights there are the old
   hall's and are not used. The outline is OpenStreetMap's; heights and openings of the south and west sides are read by eye from photographs, scaled by the outline.
   The ground is regraded to match (`grade()` in `corby/plan.js`). Assumed: north, east and court sides, the chapel's glass pattern, porch furniture layout. The low wing
@@ -171,10 +173,25 @@ OpenStreetMap heights and assumed roofs.
 - **Photo mode** (`src/photo.js`): pauses the world; saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
 - **Sound** (`src/audio.js`, `src/synth.js`): all synthesised in the browser, no recordings. The bells, the drum cadence and the bird calls are
   original imitations, not the Basilica's real bells or any band's music. Nothing plays before the first click, tap or key.
+## Reporting problems
+
+For everybody who sees something wrong. Press **B** while walking, flying or in photo mode (on a phone: photo mode, then *Report a problem*). The picture
+stands still. Click the wrong spot, or drag a circle round it; choose the kind of problem, type a note, save. **My list** in the same bar shows all
+reports: go back to the exact view, edit, copy a link, delete.
+
+- On the public site reports stay in the visitor's own browser (IndexedDB) and nothing is uploaded. Clearing the browser's data deletes them, and Safari may do so after some weeks without a visit, so export now and then.
+- **Export all** saves one ZIP: `issues.html` (pictures and notes to look through; unpack the ZIP first), `issues.json` (camera, clicked point, normal, object, quality, frames per second, version) and the JPEGs.
+- To merge lists, friends send their ZIP and you press **Import**. Reports you already have are not doubled; the newer version of a report wins.
+- `?view=x,h,y,tx,th,ty,fov` in the address opens the campus at a camera view (plan metres, heights above ground; `&level=` inside the library, `&roll=` for a tilted camera).
+- Public list: where the game's address keeps one (`tools/front/reports.js`), saved reports go there at once and everybody sees everybody's: picture, note and, if given, name. The dialog says so next to
+  *Save report*. Only the browser that made a report can change or delete it. Reports that could not be sent wait in the browser; reports from before are sent only after a click on *Share*.
+- Code: `src/report.js` (loaded at the first use), `src/report/`, `src/viewlink.js`. `src/report/shared.js` is the public list. Tests: `CDN=<cache folder> node tools/report/test.cjs [outdir]`, and `REPORTS=<reports.js> node --experimental-sqlite tools/report/test_shared.cjs [outdir]` with the server's own code on a small local database.
+
 ## The crowd
 
 About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3,000 at high, low and on phones), besides those in the stands. Add
 `?crowd=50000` to the address for another number, and `?fps` for a readout of frame time, graphics time and what is drawn on your computer.
+`?bench` runs a speed test of about a minute and a half by itself and shows a table you can copy; nothing is sent anywhere.
 
 - `src/crowd/routes.js` joins the mapped footpaths into closed one-way circuits; whoever keeps right on them meets nobody head on. The shader
   works out where each walker is from a start and a speed, so distant people cost no processor time.

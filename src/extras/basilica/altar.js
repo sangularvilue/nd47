@@ -5,7 +5,7 @@ import { K, M } from './kit.js';
 import { P, FLOOR as F } from './plan.js';
 
 export const ALTAR = { x: 0, y: F + 0.455 + 0.7, z: P.apV };                 // middle of the foot of the table, on the top step
-export const LADY = { x: 0, y: F, z: -26.7 }, LANTERNS = [2, 37.5, 142.5, 178]; // furnishings of the Lady Chapel (tools/basilica/lady.mjs); degrees round its end where the brackets hang
+export const LADY = { x: 0, y: F, z: -26.7 }, LANTERNS = [2, 36, 144, 178], NICHE = 1.15, BRACKET = 8.0; // furnishings of the Lady Chapel (tools/basilica/lady.mjs); degrees round its end where the brackets hang, how far the Madonna stands above the sill of her niche, height of the brackets
 export const LADY_FLAMES = [-1, 1].flatMap((s) => [[s * 1.185, F + 2.74, -26.47], ...[0.52, 0.86].map((x) => [s * x * 1.15, F + 2.01, -26.39]), ...[[-0.17, 0], [0, 0.1], [0.17, 0]].map(([x, h]) => { const c = Math.cos(-s * 0.25), q = Math.sin(-s * 0.25); return [s * 1.85 + 0.94 * (x * c + 0.14 * q), F + 0.34 + 0.94 * (2.68 + h), -26.55 + 0.94 * (0.14 * c - x * q)]; })]);
 export const FRONT = [-1, 1].flatMap((s) => [[s * 1.845, F + 1.58 + 0.035 + 0.355, 7.802], [s * 1.995, F + 1.58 + 0.095 + 0.355, 7.698]]); // flames on the posts beside the front altar
 export const STICKS = [-1, 1].flatMap((s) => [0.86, 1.2, 1.54].map((x) => [s * x, ALTAR.y + 1.0695 + 1.45 * 1.18, ALTAR.z + 0.36]));
@@ -22,9 +22,9 @@ export async function loadParts(url, O) { // O: where the asset's origin stands 
       const t = MATS[vb[i * 16 + 12]]; for (let k = 0; k < 3; k++) C[i * 4 + k] = Math.sqrt(t.c[k]) * 255; C[i * 4 + 3] = vb[i * 16 + 6]; A[i * 4] = t.k; A[i * 4 + 1] = t.r * 255; A[i * 4 + 2] = (t.m || 0) * 255; A[i * 4 + 3] = vb[i * 16 + 7]; }
     const at = { position: new THREE.BufferAttribute(P3, 3), normal: new THREE.BufferAttribute(N, 4, true), uv: new THREE.BufferAttribute(new Uint8Array(p.v * 2), 2, true), aC: new THREE.BufferAttribute(C, 4, true), aP: new THREE.BufferAttribute(A, 4) };
     const lods = p.lods.map(([c, l]) => { const ix = new Uint8Array(c * 4); MeshoptDecoder.decodeIndexBuffer(ix, c, 4, new Uint8Array(b, o, l)); o += l; const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(at)) g.setAttribute(k, a); const I = new Uint32Array(ix.buffer); g.setIndex(new THREE.BufferAttribute(p.v < 65536 ? new Uint16Array(I) : I, 1)); return g; }); // the levels share their vertices
-    const q = new THREE.Matrix4().makeTranslation(O.x, O.y, O.z); const bk = { wedge: 2, table: 1 }[p.name] ?? -1, back = bk < p.at.length ? bk : -1; // the copy that faces the wall of the apse: never better than the middle level
-    return { name: p.name, lods, back, at: p.at.map((e) => new THREE.Matrix4().fromArray(e).premultiply(q)) };
+    const q = new THREE.Matrix4().makeTranslation(O.x, O.y, O.z); 
+    if (O === LADY && p.name === 'bracket') p.at = LANTERNS.map((d) => { const a = d * Math.PI / 180, x = Math.cos(a) * P.lady.w, z = -Math.sin(a) * P.lady.w; return new THREE.Matrix4().makeRotationY(Math.atan2(-x, -z)).setPosition(x, BRACKET - O.y, P.lady.vc + z - O.z).toArray(); });
+    if (O === LADY && (p.name === 'madonna' || p.name === 'plinth')) p.at = p.at.map((e) => e.map((x, i) => (i === 13 ? x + NICHE : x)));
+    return { name: p.name, lods, at: p.at.map((e) => new THREE.Matrix4().fromArray(e).premultiply(q)) };
   });
 }
-// level by distance from the eye to the middle of the shrine, with a little play so that it does not flicker between two
-export const altarLevel = (d, now) => { const a = [11.5, 24]; let l = d < a[0] ? 0 : d < a[1] ? 1 : 2; if (now >= 0 && l !== now) { const e = a[Math.min(l, now)]; if (Math.abs(d - e) < 0.6) l = now; } return l; };

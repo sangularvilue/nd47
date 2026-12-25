@@ -1,5 +1,6 @@
 // Entrances of the halls: carved limestone portals, oak and glazed doors, stoops with rails, lanterns. One kit of parts per family, instanced
 // at the survey's door points (data.doors: x, y, outward normal, rank, building). See doors/kits.js for the parts and doors/windows.js for the window units.
+import { northGround } from '../signature/north.js';
 import * as THREE from 'three';
 import { installMaterial } from '../materials.js';
 import { facadeOf } from '../buildings.js';
@@ -7,6 +8,12 @@ import { baseOf } from '../terrain.js';
 import { Geo } from './doors/geo.js';
 import { KITS, stoop } from './doors/kits.js';
 import { ownDoor } from './crossroads/table.js';
+import { groundRing } from '../libext.js';
+import { linkDoor } from './doors/masses.js';
+import { lyonsGround } from '../signature/south.js';
+import { morrisseyGround } from '../signature/morrissey.js';
+import { eastGround } from '../signature/east.js';
+import { quadGround } from '../signature/southquad.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
 
 const HERO = /Hesburgh Library|Basilica|Notre Dame Stadium|Main Building|Washington Hall/, SASH = 8, MODERN = 7;
@@ -33,16 +40,21 @@ function fit(data, b, w, lift, kits) {
   }
   return null;
 }
+// Surveyed entrances (OpenStreetMap) of buildings whose walls are not in the survey's list: [x, y, nx, ny, main, building, kit, wall from, wall to]. The kind of door is assumed.
+function handDoors(data) {
+  const l = []; if (data.libDoor) { const g = groundRing(data.libDoor), n = data.libDoor.dir; for (const [x, y] of [[469.8, -79.1], [470.1, -85.5], [467.8, -34]]) l.push([x, y, ...n, 0, 16109833, 'modern', g[5], g[6]]); } // the ground floor stands back under the upper one
+  l.push(linkDoor()); return l;
+}
 export function placeDoors(data, TER) {
   const byId = new Map(data.buildings.map((b) => [b.id, b])), walks = [], out = [], cell = new Map(), key = (x, y) => (x >> 4) + ',' + (y >> 4);
   for (const r of data.roads) if (r.f && !r.br && r.t !== 'steps') for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, q = key(x, y); if (!cell.has(q)) cell.set(q, []); cell.get(q).push([x, y, (b[0] - a[0]) / (L || 1), (b[1] - a[1]) / (L || 1), (r.w || 2) / 2]); } }
   const near = (x, y) => { const l = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) l.push(...(cell.get(((x >> 4) + i) + ',' + ((y >> 4) + j)) || [])); return l; };
-  for (const d of data.doors || []) {
-    const b = byId.get(d[5]); if (!ownsDoor(d, b) || ownDoor(d, b)) continue; let [x, y, nx, ny] = d; const name = kitFor(d, b), t = [-ny, nx];
+  for (const d of [...(data.doors || []), ...handDoors(data)]) {
+    const b = byId.get(d[5]), hand = d[7]; if (!b || (!hand && (!ownsDoor(d, b) || ownDoor(d, b)))) continue; let [x, y, nx, ny] = d; const name = hand ? d[6] : kitFor(d, b), t = [-ny, nx];
     // onto the nearest ground-floor wall that faces the same way, clear of its corners when it is long enough
-    let best = null; for (const [x0, y0, x1, y1, z0, z1] of b.w || []) { if (z0 > 0 || z1 < 3) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > 1.2 || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0, z1 }; }
+    let best = null; for (const [x0, y0, x1, y1, z0, z1] of hand ? [[...d[7], ...d[8], -1, 7]] : b.w || []) { if (z0 > 0 || z1 < 3) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > (hand ? 3.5 : 1.2) || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0, z1 }; }
     if (!best) { plain.add(d); continue; }
-    const { ux, uy, L } = best, lift = Math.max(0.05, TER.h(x + nx * 1.2, y + ny * 1.2) + 0.05 - baseOf(b)), spot = fit(data, b, best, lift, [name, ...(NARROW[name] || [])]);
+    const { ux, uy, L } = best, lift = Math.max(0.05, TER.h(x + nx * 1.2, y + ny * 1.2) + 0.05 - baseOf(b)), spot = hand ? { kit: name, s: best.s } : fit(data, b, best, lift, [name, ...(NARROW[name] || [])]);
     if (!spot) { plain.add(d); continue; } const { kit, s } = spot, hw = KITS[kit].hw; x = best.x0 + ux * s; y = best.y0 + uy * s; nx = uy; ny = -ux; t[0] = ux; t[1] = uy;
     if (out.some((o) => Math.hypot(o.x - x, o.y - y) < o.hw + hw + 0.2)) continue; // two survey points for one doorway
     const g = (o, s = 0) => TER.h(x + nx * o + t[0] * s, y + ny * o + t[1] * s), depth = KITS[kit].depth, sw = Math.min(hw - 0.1, kit === 'gothicGrand' ? 1.62 : hw - 0.1);
@@ -78,6 +90,7 @@ export async function build(ctx) {
     if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); ctx.colliders.push({ segs });
   }
   const last = new THREE.Vector3(1e9, 0, 0), order = [];
+  if (ctx.engine && !stage) for (const g of [...lyonsGround(data), ...morrisseyGround(data), ...northGround(), ...eastGround(data), ...quadGround(data)]) ctx.engine.addGround(g);
   if (ctx.engine) for (const s of spots) if (s.n) { const D = s.land + (s.n - 1) * TREAD; ctx.engine.addSteps({ x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }); }
   function update(dt, cam) {
     if (last.distanceToSquared(cam) < 4) return; last.copy(cam);

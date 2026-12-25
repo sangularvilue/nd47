@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch, finalize, G } from '../materials.js';
 import { TER } from '../terrain.js';
+import { lyonsStatue } from '../signature.js';
 
 const NOISE = `
   float stH(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -146,6 +147,9 @@ export async function build(ctx) {
   { const g = place(412.7, -119.8, [0, -1]); add(g, box(2.4, 0.3, 1.5), M.pink); figure(g, 'hesburgh', M.bronze, 0.3, 1.95 / 1.82, { x: -0.5, turn: 0.2 }); figure(g, 'joyce', M.bronze, 0.3, 1.97 / 1.82, { x: 0.52, turn: -0.2 }); ring(g, 2.4, 1.5); }
   // --- the Holy Family by Walsh
   { const g = place(-121.3, -200.2, [0, -1]); add(g, join([box(2.5, 0.2, 1.7), box(2.1, 0.5, 1.35, 0, 0.2)]), M.lime); figure(g, 'st_joseph', M.marble, 0.7, 1.0, { x: 0.5, z: -0.12, turn: -0.35 }); figure(g, 'st_mary', M.marble, 0.7, 0.96, { x: -0.48, z: -0.12, turn: 0.35 }); figure(g, 'child', M.marble, 0.7, 0.62, { z: 0.3 }); ring(g, 2.5, 1.7); }
+
+  // --- St Joseph the Worker over the arch of Lyons: a plain standing figure for Kormendi's, whose pose and tools we have no picture of
+  { const q = !stage && lyonsStatue(data); if (q) { const g = place(...q.at, q.dir, []); figure(g, 'st_joseph', M.lime, q.y - g.position.y, 1.0); } }
 
   // --- Clarke Memorial Fountain: four post-and-lintel arches of solid limestone round a granite ball, in a raised granite pool
   let water = null;

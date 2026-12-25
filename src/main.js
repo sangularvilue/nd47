@@ -48,6 +48,7 @@ import { FollowCamera, FlyCamera, Look, Posts } from './camera.js';
 import { Director, Dissolve, SHOTS } from './cinema.js';
 import { PhotoMode } from './photo.js';
 import { makeAudio, Feet } from './audio.js';
+import { parseLink } from './viewlink.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('loadmsg').textContent = t; };
@@ -101,7 +102,7 @@ let mode = 'title'; // title | play | drone | map | photo
 let yaw = 0, pitch = 0.05, camDist = 4.2;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const follow = new FollowCamera({ reduced: calm }), fly = new FlyCamera(), look = new Look(), feet = new Feet(), dissolve = new Dissolve(renderer.domElement, calm);
-let director, photo, audio, camCollider, posts;
+let director, photo, audio, camCollider, posts, survey0 = null;
 const redraw = () => post.composer.render(0);
 let agent = makeAgent();
 const player = { x: 25, y: -250, h: Math.PI, speed: 0, level: null };
@@ -164,7 +165,7 @@ async function init() {
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
   const data = await (await fetch('data/campus.json')).json();
-  await prepareGodQuad(data); prepareCorby(data); await settleTrees(data);
+  survey0 = data; await prepareGodQuad(data); prepareCorby(data); await settleTrees(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');
@@ -188,7 +189,7 @@ async function init() {
   const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : quality === 'high' ? (LITE ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: LITE ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
   catch (e) { console.warn('trees failed, using fallback trees', e); T.skipTrees = false; }
-  windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 80 : quality === 'high' ? 55 : 24, max: LITE ? 300 : 2600, cast: quality === 'ultra', mid: LITE ? 0 : quality === 'ultra' ? 200 : quality === 'high' ? 140 : 0 });
+  windows = buildWindows(world.windows, scene, { radius: LITE ? 20 : quality === 'ultra' ? 77 : quality === 'high' ? 52.5 : 23, max: LITE ? 300 : 2600, cast: quality === 'ultra', mid: LITE ? 0 : quality === 'ultra' ? 200 : quality === 'high' ? 140 : 0 });
   status('Building God Quad…'); await tick();
   gq = await buildGodQuad(data, scene, renderer, { quality, lite: LITE, csm });
   status('Gilding the Dome…'); await tick();
@@ -270,14 +271,16 @@ async function init() {
   $('loading').classList.add('hidden');
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, csm, get post() { return post; }, setQuality };
+  window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };
+  { const v = parseLink(location.search); if (v) goView(v); }
   requestAnimationFrame(frame);
 }
 
 // --- input
 addEventListener('keydown', (e) => {
+  if (held) return;
   keys.add(e.code);
-  if (mode === 'photo') { photo.key(e.code); if (e.code === 'KeyP' || e.code === 'Escape') setMode(photoFrom); if (e.code === 'KeyN') $('mute').click(); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') e.preventDefault(); return; }
+  if (mode === 'photo') { if (e.code === 'KeyB' && !e.repeat) { openReport(); return; } photo.key(e.code); if (e.code === 'KeyP' || e.code === 'Escape') setMode(photoFrom); if (e.code === 'KeyN') $('mute').click(); if (e.code === 'Space' && e.target.tagName !== 'BUTTON') e.preventDefault(); return; }
   if (mode === 'title') { if (e.code === 'Enter' && document.activeElement === document.body) $('start').click(); if (e.code === 'Escape') panel(null); if (e.code !== 'KeyK' && e.code !== 'KeyO' && e.code !== 'KeyN') return; }
   if (e.code === 'KeyF' && (mode === 'play' || mode === 'drone')) setMode(mode === 'play' ? 'drone' : 'play');
   if (e.code === 'KeyM' && (mode === 'play' || mode === 'drone' || mode === 'map')) setMode(mode === 'map' ? (prevMode || 'play') : 'map');
@@ -285,6 +288,7 @@ addEventListener('keydown', (e) => {
   if (/Digit[1-9]/.test(e.code) && mode !== 'title') tour(+e.code.slice(5));
   if (e.target && e.target.tagName === 'INPUT') return;
   if (e.code === 'KeyP' && (mode === 'play' || mode === 'drone')) setMode('photo');
+  if (e.code === 'KeyB' && !e.repeat && !e.metaKey) openReport();
   if (e.code === 'KeyN') $('mute').click();
   if (e.code === 'KeyG' && mode !== 'title') setRefMode(REF_MODES[(REF_MODES.indexOf(gref.mode) + 1) % REF_MODES.length]);
   if (e.code === 'KeyK') openRefPanel();
@@ -346,8 +350,9 @@ function setQuality(q) {
 function sizeMaps() { const b = $('bigmap'), k = Math.min(2, devicePixelRatio || 1); b.width = innerWidth * k; b.height = innerHeight * k; if (mode === 'map') hud?.drawBig(); }
 sizeMaps();
 
-let prevMode = null, photoFrom = 'play';
+let prevMode = null, photoFrom = 'play', lowest = 9; // lowest: a saved view may lie below the drone's usual floor
 function setMode(m) {
+  if (m !== mode && m !== 'photo') lowest = 9;
   if (m === 'map') prevMode = mode;
   if (mode === 'photo' && m !== 'photo') { photo.clean(false); if (m !== 'title') { camera.fov = photo.back; camera.updateProjectionMatrix(); } }
   if (m === 'photo') { photoFrom = mode; document.exitPointerLock?.(); keys.clear(); photo.enter(); }
@@ -377,6 +382,12 @@ const VIEWS = () => [
   ['South Quad', [-360, 42, -300], [-60, 4, -330]],
 ];
 function setView(p, t) { fly.stop(); look.clear(); p = [p[0], p[1] + TER.h(p[0], p[2]), p[2]]; t = [t[0], t[1] + TER.h(t[0], t[2]), t[2]]; drone.set(p[0], p[1], -p[2]); const d = new THREE.Vector3(t[0] - p[0], t[1] - p[1], -(t[2] - p[2])); droneRot.yaw = Math.atan2(-d.x, -d.z); droneRot.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); }
+// a saved view, from a report or from ?view= in the address (src/viewlink.js)
+function goView({ p, t, fov, level = null, roll = 0 }) {
+  cut(0.8); if (level != null && lib?.floors.includes(level)) setLevel(level, p[0], p[2]);
+  setMode('drone'); setView(p, t); lowest = p[1] - 0.01; camera.fov = fov; camera.updateProjectionMatrix();
+  if (roll) { setMode('photo'); photo.roll = roll; photo.show(); }
+}
 function tour(n) { const v = VIEWS()[n - 1]; if (!v) return; cut(0.9); if (mode !== 'drone') setMode('drone'); setView(v[1], v[2]); flash(v[0]); camera.fov = 45; camera.updateProjectionMatrix(); }
 function flash(t, sub = '') { if (hud) hud.card(t, sub); }
 
@@ -397,9 +408,9 @@ function doorRay(x0, y0, x1, y1) {
     else for (const l of d.leaves) cross(l.seg[0], l.seg[1], l.seg[2], l.seg[3]); }
   return t;
 }
-const flyFloor = (x, y) => TER.h(x, y) + (mode === 'photo' ? 0.35 : 1.5);
+const flyFloor = (x, y) => TER.h(x, y) + Math.min(lowest, mode === 'photo' ? 0.35 : 1.5);
 const meter = new URLSearchParams(location.search).has('fps') ? makeMeter(renderer, () => `${quality}, ${people?.masses?.count ?? people?.count ?? 0} people, ${people?.crowd?.counts?.().join('/') ?? ''} bodies near`) : null; // ?fps: measure a real computer
-function frame(now) { requestAnimationFrame(frame); meter?.begin(); loop(now); meter?.end(); }
+function frame(now) { requestAnimationFrame(frame); if (held) { clock.getDelta(); return; } meter?.begin(); loop(now); meter?.end(); }
 function loop(now) {
   governor.frame(now);
   const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
@@ -493,6 +504,20 @@ function openElevator() {
   for (const b of $('elevList').querySelectorAll('button')) b.addEventListener('click', () => { const lv = +b.dataset.lv; $('elev').classList.add('hidden'); if (lv !== player.level) setLevel(lv, player.x, player.y); });
   $('elev').classList.remove('hidden');
 }
+// report a problem (key B): the world stands still while src/report.js, loaded the first time, has the screen
+let report = null, held = false;
+$('phReport').addEventListener('click', openReport);
+async function openReport() {
+  if (held || !post || (mode !== 'play' && mode !== 'drone' && mode !== 'photo')) return;
+  held = true; const locked = !!document.pointerLockElement; document.exitPointerLock?.(); keys.clear(); look.clear();
+  try {
+    report ||= (await import('./report.js')).makeReport({ renderer, camera, scene, render: redraw, data: survey0, ground: (x, y) => TER.h(x, y), go: goView, people: () => people.around || people.people, say: flash,
+      depthTexture: () => post.composer.inputBuffer.depthTexture || post.composer.outputBuffer.depthTexture,
+      info: () => ({ mode, level: mode === 'play' || (mode === 'photo' && photoFrom === 'play') ? player.level : null, roll: mode === 'photo' ? photo.roll : 0, place: hud.nameAt(camera.position.x, -camera.position.z), quality, dpr: devicePixelRatio, scale: renderer.getPixelRatio(), fps: 1000 / dissolve.slow, credit: gref.mode === 'off' ? '' : 'Google · ' + gref.attributions() }),
+      closed: ({ back, saved }) => { held = false; keys.clear(); look.clear(); governor.reset(); if (saved) flash('Report saved', saved === 1 ? '1 in your list' : saved + ' in your list'); if (saved && mode === 'photo') $('phMsg').textContent = `Report saved, ${saved} in your list`; if (back && report.wasLocked && mode !== 'photo') lock(); } });
+    report.wasLocked = locked; report.open();
+  } catch (e) { console.warn('report', e); held = false; flash('Could not open the report', e.message); }
+}
 $('elevClose').addEventListener('click', () => $('elev').classList.add('hidden'));
 $('prompt').addEventListener('click', () => engine?.use(player));
 function movePlayer(dt) {
@@ -525,4 +550,4 @@ function movePlayer(dt) {
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null;
 prefetch(LITE ? 'phone' : quality);
-init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
+init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });

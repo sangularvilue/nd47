@@ -212,6 +212,7 @@
       <dt>Mouse</dt><dd>Look (click to lock the pointer), wheel for camera distance</dd>
       <dt><kbd>F</kbd></dt><dd>Drone camera: <kbd>Space</kbd> up, <kbd>Ctrl</kbd> down</dd>
       <dt><kbd>P</kbd></dt><dd>Photo mode</dd>
+      <dt><kbd>B</kbd></dt><dd>Report a problem, and your list of reports</dd>
       <dt><kbd>M</kbd></dt><dd>Map, click anywhere to travel</dd>
       <dt><kbd>Tab</kbd></dt><dd>Objectives</dd>
       <dt><kbd>1</kbd> to <kbd>8</kbd></dt><dd>Landmark views</dd>
@@ -229,14 +230,14 @@
   <canvas id="minimap" width="380" height="380"></canvas>
   <div id="card"><div id="loc" role="status"></div><div id="locSub"></div><div id="near"></div></div>
   <div id="modeTag"></div><div id="refTag"></div><div id="fps"></div><div id="gattr"></div>
-  <div id="help"><kbd>F</kbd> drone &nbsp; <kbd>P</kbd> photo &nbsp; <kbd>M</kbd> map &nbsp; <kbd>1</kbd> to <kbd>8</kbd> landmarks</div>
+  <div id="help"><kbd>F</kbd> drone &nbsp; <kbd>P</kbd> photo &nbsp; <kbd>B</kbd> report &nbsp; <kbd>M</kbd> map &nbsp; <kbd>1</kbd> to <kbd>8</kbd> landmarks</div>
 </div>
 <div id="photo" role="group" aria-label="Photo mode">
   <div class="pp"><div class="mt">Photo mode</div>
     <label for="phFov">Field of view <output id="phFovV">50°</output><input id="phFov" type="range" min="12" max="100" step="1" value="50"></label>
     <label for="phRoll">Tilt <output id="phRollV">0°</output><input id="phRoll" type="range" min="-45" max="45" step="1" value="0"></label>
-    <div class="btns"><button id="phSave" class="primary">Save PNG</button><button id="phHide">Hide UI</button><button id="phExit">Exit</button></div>
-    <div class="note deskonly">Drag to look. <kbd>WASD</kbd>, <kbd>Space</kbd>, <kbd>Ctrl</kbd> to move, <kbd>Shift</kbd> faster. <kbd>H</kbd> interface, <kbd>Enter</kbd> save, <kbd>P</kbd> exit.</div>
+    <div class="btns"><button id="phSave" class="primary">Save PNG</button><button id="phHide">Hide UI</button><button id="phReport">Report a problem</button><button id="phExit">Exit</button></div>
+    <div class="note deskonly">Drag to look. <kbd>WASD</kbd>, <kbd>Space</kbd>, <kbd>Ctrl</kbd> to move, <kbd>Shift</kbd> faster. <kbd>H</kbd> interface, <kbd>Enter</kbd> save, <kbd>B</kbd> report, <kbd>P</kbd> exit.</div>
     <div class="note" id="phMsg" role="status"></div></div>
 </div>
 <div id="shutter"></div>
