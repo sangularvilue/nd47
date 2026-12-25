@@ -8,7 +8,7 @@
 const { chromium, devices } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), zlib = require('zlib');
 const ROOT = process.env.ROOT || path.join(__dirname, '..'), CDN = process.env.CDN || path.join(os.tmpdir(), 'nd47-cdn'); fs.mkdirSync(CDN, { recursive: true });
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = (n) => { const i = args.indexOf('--' + n); if (i < 0) return false; args.splice(i, 1); return true; };
-const noOver = flag('no-overdraw'), jsonOut = opt('json'), TOP = +opt('top', 14), loadOnly = flag('load-only'), writePreload = flag('write-preload'), query = opt('query', '?stage'); // ?stage: load the way a visitor does
+const noOver = flag('no-overdraw'), noWalk = flag('no-walk'), jsonOut = opt('json'), TOP = +opt('top', 14), loadOnly = flag('load-only'), writePreload = flag('write-preload'), query = opt('query', '?stage'); // ?stage: load the way a visitor does
 const VIEWS = opt('views', 'hero=25,1.8,-300,25,14,-60;godquad=0,1.8,-200,60,12,-60;lots=520,6,-700,440,2,-600;lakeside=-420,1.8,60,-100,15,-20;lakepath=-150,8,60,-60,5,-100;northgate=424,2.2,-352,420,1,-368;stands=497,7.6,-498,490,3.4,-506').split(';').map((s) => { const [n, v] = s.split('='); return [n, v.split(',').map(Number)]; });
 const modes = args.length ? args : ['ultra', 'phone'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.txt': 'text/plain' };
@@ -100,6 +100,30 @@ function watchMemory() {
   const t = setInterval(look, 1000); return { peak, look, stop: () => { look(); clearInterval(t); return peak; } };
 }
 
+// self time per function over some frames, from the engine's sampling profiler
+async function profile(cdp, pg, frames) {
+  await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start');
+  for (let i = 0; i < frames; i++) await pg.evaluate(() => __step());
+  const { profile: P } = await cdp.send('Profiler.stop'), at = new Map(P.nodes.map((n) => [n.id, n])), up = new Map(), self = {}, incl = {}; for (const n of P.nodes) for (const c of n.children || []) up.set(c, n.id);
+  const name = (n) => `${n.callFrame.functionName || '(anonymous)'} ${n.callFrame.url.split('/').slice(-2).join('/').split('?')[0]}:${n.callFrame.lineNumber + 1}`;
+  P.samples.forEach((id, i) => { const ms = (P.timeDeltas[i] || 0) / 1000 / frames; let n = at.get(id); const k = name(n); self[k] = (self[k] || 0) + ms; const seen = new Set(); for (let q = id; q; q = up.get(q)) { const m = name(at.get(q)); if (!seen.has(m)) { seen.add(m); incl[m] = (incl[m] || 0) + ms; } } });
+  const top = (o, n) => Object.entries(o).filter(([k]) => !/^\((root|program|idle)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, n); return { self: top(self, 45), incl: top(incl, 70) };
+}
+
+// a run across campus: what single frames cost when people, trees, textures and tiles come into range
+const WALK = [[25, -300], [10, -180], [-20, -90], [-95, -15], [-180, -60], [-200, -200], [25, -300], [200, -300], [424, -352], [440, -372]];
+async function walk(pg, speed = 7, dt = 0.05) {
+  const at = []; for (let i = 1; i < WALK.length; i++) { const [a, b] = [WALK[i - 1], WALK[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / (speed * dt)); for (let k = 0; k < n; k++) at.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, b[0], b[1]]); }
+  const out = await pg.evaluate(async ([at, dt]) => {
+    const rec = [], real = performance.now.bind(performance); let T = real(); performance.now = () => T; __gl.nodraw = true; __c.on = true;
+    for (let i = 0; i < at.length; i++) {
+      const [x, y, u, v] = at[i]; for (const n in __c.ms) __c.ms[n].length = 0; __gl.bufferUp = __gl.texUp = __gl.draws = __gl.tris = 0; const p0 = __nd.renderer.info.programs.length, tx = __gl.tex.size; __nd.setView([x, 1.7, y], [u, 1.9, v]); T += dt * 1000; const t = real(); __step(); const ms = real() - t;
+      rec.push({ x: Math.round(x), y: Math.round(y), ms, draws: __gl.draws, tris: __gl.tris, buf: __gl.bufferUp, tex: __gl.texUp, progs: __nd.renderer.info.programs.length - p0, texs: __gl.tex.size - tx }); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    __c.on = false; performance.now = real; return rec;
+  }, [at, dt]); return out;
+}
+
 async function run(browser, mode) {
   const stopWatch = watchMemory().stop;
   const served = []; let t0 = 0; const cdn = (rest, r) => { const u = 'https://cdn.jsdelivr.net/' + rest, f = path.join(CDN, encodeURIComponent(u).slice(0, 200)); if (!fs.existsSync(f)) { try { cp.execFileSync('curl', ['-sfL', '-m', '60', '-o', f, u]); } catch (e) { r.writeHead(502); return r.end(); } } const b = fs.readFileSync(f); served.push({ u, raw: b.length, wire: zlib.gzipSync(b).length, t: Date.now() - t0 }); r.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=600' }); r.end(b); };
@@ -118,7 +142,7 @@ await pg.addInitScript(() => { Element.prototype.requestPointerLock = () => Prom
   const out = { mode, errors, load: await pg.evaluate(() => { __step(); return { phases: __load.phases, long: __load.long, marks: __load.marks, heap: performance.memory.usedJSHeapSize }; }), firstFrame, allReady, views: {} };
   const group = (list) => { const g = {}; for (const s of list) { const n = /^https/.test(s.u) ? 'cdn modules' : /^(src|index)/.test(s.u) ? 'page + src' : s.u.split('/').slice(0, 2).join('/'); g[n] = g[n] || [0, 0, 0]; g[n][0]++; g[n][1] += s.wire; g[n][2] += s.raw; } return g; };
   out.download = { atTitle: served.slice(0, atTitle).reduce((s, q) => s + q.wire, 0), total: served.reduce((s, q) => s + q.wire, 0), groups: group(served) };
-  await pg.evaluate(attach); await pg.evaluate(() => { __nd.setMode('drone'); });
+  const cdp = await cx.newCDPSession(pg); await pg.evaluate(attach); await pg.evaluate(() => { __nd.setMode('drone'); });
   if (!loadOnly) for (const [name, v] of VIEWS) {
     await pg.evaluate((a) => { __gl.nodraw = true; __nd.camera.fov = 50; __nd.camera.updateProjectionMatrix(); __nd.setView(a.slice(0, 3), a.slice(3, 6)); __step(); __step(); }, v);
     for (let i = 0; i < 80; i++) { if (await pg.evaluate(() => { const g = __nd.gq; if (!g) return true; g.update(1, __nd.camera.position); return !!g.ready(); }) && i > 2) break; await new Promise((r) => setTimeout(r, 200)); }
@@ -130,8 +154,9 @@ await pg.addInitScript(() => { Element.prototype.requestPointerLock = () => Prom
     out.worst[name] = { pass: steady.pass, own: Object.entries(steady.own).map(([n, w]) => ({ n, t: Object.entries(w).reduce((s, [p, q]) => s + (p === 'post' ? 0 : q[1]), 0), c: Object.values(w).reduce((s, q) => s + q[0], 0), e: w })).sort((a, b) => b.t - a.t).slice(0, 60) };
     const od = noOver ? { mean: NaN } : await pg.evaluate(overdraw).catch((e) => ({ mean: NaN, err: e.message }));
     out.views[name] = await pg.evaluate((F) => { __c.on = false; const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1]; const ms = {}; for (const n in __c.ms) ms[n] = med(__c.ms[n]); const pass = {}; for (const p in __c.pass) { const q = __c.pass[p]; pass[p] = { calls: q.calls / F, empty: q.empty / F, tris: q.tris / F }; } const own = Object.entries(__c.own).map(([n, w]) => { const e = {}; let t = 0, c = 0; for (const p in w) { e[p] = [w[p][0] / F, w[p][1] / F]; if (p !== 'post') { c += w[p][0] / F; t += w[p][1] / F; } } return { n, c, t, e }; }).sort((a, b) => b.t - a.t);
-      return { draws: __gl.draws / F, tris: __gl.tris / F, upload: __gl.bufferUp / F, frame: med(__c.frame), ms, pass, own, programs: __nd.renderer.info.programs.length, progList: __nd.renderer.info.programs.map((p) => (p.name || '') + ' ' + p.cacheKey.slice(0, 60)), objects: (() => { let n = 0; __nd.scene.traverse(() => n++); return n; })() }; }, F); out.views[name].overdraw = od;
+      return { draws: __gl.draws / F, tris: __gl.tris / F, upload: __gl.bufferUp / F, frame: med(__c.frame), ms, pass, own, programs: __nd.renderer.info.programs.length, progList: __nd.renderer.info.programs.map((p) => (p.name || '') + ' ' + p.cacheKey.slice(0, 60)), objects: (() => { let n = 0; __nd.scene.traverse(() => n++); return n; })() }; }, F); out.views[name].overdraw = od; out.views[name].profile = await profile(cdp, pg, 24);
   }
+  if (!loadOnly && !noWalk) out.walk = await walk(pg).catch((e) => { console.log('walk failed', e.message.slice(0, 200)); return null; });
   out.programKeys = await pg.evaluate(() => __nd.renderer.info.programs.map((p) => [p.name, p.cacheKey, p.usedTimes]));
   out.memory = await pg.evaluate(() => { const tex = {}, asp = innerWidth / innerHeight; let img = 0, gen = 0, rtScreen = 0, rtFixed = 0, px = __nd.renderer.domElement.width * __nd.renderer.domElement.height; const rt = (T) => { if (Math.abs(T.w / T.h / asp - 1) < 0.05) rtScreen += T.bytes; else rtFixed += T.bytes; };
     for (const T of __gl.tex.values()) { if (!T.bytes) continue; if (!T.src) { rt(T); const n = `[target ${T.w}x${T.h}${T.d > 1 ? 'x' + T.d : ''}]`; (tex[n] = tex[n] || [0, 0, ''])[0] += T.bytes; tex[n][1]++; continue; } if (/^\(/.test(T.src)) gen += T.bytes; else img += T.bytes; const n = /^\(/.test(T.src) ? `${T.src} ${T.w}x${T.h}` : T.src; (tex[n] = tex[n] || [0, 0, `${T.w}x${T.h}`])[0] += T.bytes; tex[n][1]++; }
@@ -152,6 +177,9 @@ function print(o) {
   console.log(table([['texture', 'MB', 'copies', 'size'], ...M.tex.slice(0, TOP * 2).map(([n, [b, c, s]]) => [n.slice(0, 64), mb(b), c, s])]));
   if (!Object.keys(o.views).length) return;
   console.log('\nworst frame: every shadow cascade and the reflection refreshed\n' + table([['view', 'draws', 'tris', 'shadows', 'reflection'], ...Object.entries(o.worst).map(([n, w]) => { const P = Object.entries(w.pass).filter(([p]) => p !== 'post'), sum = (f, i) => P.filter(([p]) => f.test(p)).reduce((s, [, q]) => s + q[i], 0); return [n, sum(/./, 'calls'), k(sum(/./, 'tris')), k(sum(/shadow/, 'tris')), k(sum(/mirror/, 'tris'))]; })]));
+  const sumBy = Object.entries(o.views).slice(0, 2); for (const [n, v] of sumBy) if (v.profile) console.log(`\n-- ${n}: JavaScript per frame, self time, ms\n` + table([['function', 'ms'], ...v.profile.self.slice(0, 25).map(([f, ms]) => [f.slice(0, 70), ms.toFixed(2)])]));
+  if (o.walk) { const W = o.walk, s = W.map((f) => f.ms).sort((a, b) => a - b), q = (p) => s[Math.floor((s.length - 1) * p)].toFixed(1); console.log(`\nrunning ${W.length} frames across campus, JS ms: median ${q(0.5)}, 95% ${q(0.95)}, 99% ${q(0.99)}, worst ${q(1)}; more than twice the median: ${s.filter((v) => v > 2 * s[s.length >> 1]).length}`);
+    console.log(table([['worst frames at', 'ms', 'buffer kB', 'texture kB', 'new programs', 'new textures'], ...W.slice().sort((a, b) => b.ms - a.ms).slice(0, 18).map((f) => [f.x + ',' + f.y, f.ms.toFixed(0), k(f.buf / 1024), k(f.tex / 1024), f.progs, f.texs])])); }
   for (const [n, w] of Object.entries(o.worst)) console.log(`\n-- ${n}, worst frame: biggest owners\n` + table([['owner', 'calls', 'tris', 'main', 'shadows', 'reflection'], ...w.own.slice(0, TOP).map((q) => { const g = (f) => k(Object.entries(q.e).filter(([p]) => f.test(p)).reduce((s, [, v]) => s + v[1], 0)); return [q.n.slice(0, 52), q.c, k(q.t), g(/main/), g(/shadow/), g(/mirror/)]; })]));
   const passes = [...new Set(Object.values(o.views).flatMap((v) => Object.keys(v.pass)))].sort();
   console.log('\n' + table([['view (per frame, 16-frame mean)', 'GL draws', 'tris', ...passes.flatMap((p) => [p + ' calls', 'tris']), 'shaded frag/px', 'programs', 'upload kB', 'JS ms'], ...Object.entries(o.views).map(([n, v]) => [n, Math.round(v.draws), k(v.tris), ...passes.flatMap((p) => { const q = v.pass[p]; return q ? [Math.round(q.calls) + (q.empty > 0.5 ? `(+${Math.round(q.empty)} empty)` : ''), k(q.tris)] : ['-', '-']; }), v.overdraw.err ? '?' : v.overdraw.mean.toFixed(2), v.programs, Math.round(v.upload / 1024), v.frame.toFixed(1)])]));
