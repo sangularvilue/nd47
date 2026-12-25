@@ -1,0 +1,116 @@
+const { chromium } = require('playwright');
+const path = require('node:path');
+const fs = require('node:fs');
+const campus = process.argv.includes('--campus');
+const portrait = process.argv.includes('--portrait');
+const out = process.argv[2] || 'quad';
+const base = process.env.QUAD_URL || 'http://127.0.0.1:4173/';
+fs.mkdirSync(out, { recursive: true });
+async function main() {
+  const b = await chromium.launch({
+    executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
+  try {
+    const errors = [],
+      sizes = {};
+    const p = await b.newPage({
+      viewport: campus ? { width: 1920, height: 1080 } : { width: 960, height: 540 },
+    });
+    const problem = (s) => {
+      console.error(s.slice(0, 900));
+      errors.push(s);
+    };
+    p.on('pageerror', (e) => problem(String(e.stack || e)));
+    p.on('console', (m) => {
+      if (campus && m.type() === 'log') console.log(m.text().slice(0, 150));
+      if (m.type() === 'error') problem(m.text());
+    });
+    p.on('requestfailed', (r) => problem('Failed ' + r.url()));
+    p.on('response', (r) => {
+      if (r.status() >= 400) problem(r.status() + ' ' + r.url());
+    });
+    const prefix = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
+    const root = path.dirname(path.dirname(require.resolve('three')));
+    await p.route(prefix + '**', (r) =>
+      r.fulfill({
+        path: path.join(root, r.request().url().slice(prefix.length)),
+        contentType: 'text/javascript',
+        headers: { 'access-control-allow-origin': '*' },
+      }),
+    );
+    if (campus) {
+      // Use ND47's benchmark hook in this tab only. The page owns its normal loop and all post passes.
+      await p.route('**/src/bench.js', (r) =>
+        r.fulfill({
+          contentType: 'text/javascript',
+          body: 'export function runBench(args){window.shotBench=args}',
+        }),
+      );
+      const deps = process.env.QUAD_MODULES;
+      if (deps)
+        for (const [id, file] of [
+          ['postprocessing@6.36.4', 'build/index.js'],
+          ['n8ao@1.9.4', 'dist/N8AO.js'],
+          ['meshoptimizer@1.2.0', 'meshopt_simplifier.js'],
+        ]) {
+          await p.route('https://cdn.jsdelivr.net/npm/' + id + '/' + file, (r) =>
+            r.fulfill({
+              path: path.join(deps, id.split('@')[0], file),
+              contentType: 'text/javascript',
+              headers: { 'access-control-allow-origin': '*' },
+            }),
+          );
+        }
+      await p.goto(base + '?q=ultra&bench=1', { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await p.waitForFunction(() => window.shotBench, null, { timeout: 720000 });
+    } else {
+      await p.goto(base + 'tools/stage.html?q=ultra&sr=7&noscans=1');
+      await p.waitForFunction(() => window.__stage, null, { timeout: 90000 });
+    }
+    console.log('Scene ready');
+    const summary = await p.evaluate(async (portrait) => {
+      const { onStage } = await import('/tools/character/quad.mjs');
+      window.quad = await onStage(window.__nd ?? window.__stage, portrait ? { fullDistance: 5 } : {});
+      return window.quad.info;
+    }, portrait);
+    console.log(summary);
+    const timing = await p.evaluate(() => [3.5, 8, 25, 80].map(window.quad.timing));
+    console.log('CPU', timing);
+    const shots = [
+      ['baseline', 2.7, 3.5, false],
+      ['speak', 2.7, 3.5],
+      ['stand', 0, 3.5],
+      ['walk', 8.4, 3.5],
+      ['eight', 2.7, 8],
+      ['medium', 2.7, 25],
+      ['far', 2.7, 80],
+    ];
+    if (campus) shots.unshift(['warm', 2.7, 3.5, false]);
+    for (const [name, ...args] of shots) {
+      const { image, metrics } = await p.evaluate((args) => window.quad.frame(...args), args);
+      fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(image.split(',')[1], 'base64'));
+      console.log(name, metrics);
+      sizes[name] = metrics;
+    }
+    const files = await p.evaluate(() =>
+      Object.fromEntries(
+        performance
+          .getEntriesByType('resource')
+          .filter((e) => /assets\/(kit|motion2|facerig|pair|clothing|character)\//.test(e.name))
+          .map((e) => [new URL(e.name).pathname, e.encodedBodySize]),
+      ),
+    );
+    fs.writeFileSync(
+      path.join(out, 'stats.json'),
+      JSON.stringify({ summary, timing, sizes, files, errors }, null, 2) + '\n',
+    );
+    if (errors.length) throw Error(errors.length + ' errors');
+  } finally {
+    await b.close();
+  }
+}
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

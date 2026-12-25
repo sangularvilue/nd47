@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "rig": "human.v1",
+  "body": "mhr.man",
+  "name": "Pal",
+  "seed": 24,
+  "heightScale": 1.025,
+  "build": { "sh": 0, "chest": [0.98, 1], "belly": [1.08, 1.08], "trunk": 0.97, "leg": 1.02, "thigh": 1.08, "arm": 1.05 },
+  "face": { "age": 0.1, "tone": 0.3 },
+  "garments": {
+    "top": { "item": "hoodie", "a": [0.018, 0.028, 0.062], "fab": 1, "mix": 0.35 },
+    "bottom": { "item": "jeans", "a": [0.03, 0.048, 0.092], "fab": 1 },
+    "shoes": { "item": "sneaker", "a": [0.95, 0.95, 0.93] }
+  }
+}

@@ -10,10 +10,12 @@ const copy = (name, original = join(source, name)) => {
   copyFileSync(original, destination);
 };
 for (const dir of ['src/character', 'assets/character']) {
-  for (const f of readdirSync(join(source, dir))) copy(dir + '/' + f);
+  for (const f of readdirSync(join(source, dir), { withFileTypes: true }))
+    if (f.isFile() && !['pal.json', 'pal-plants.json'].includes(f.name)) copy(dir + '/' + f.name);
 }
 for (const file of [
   'src/people2/outfit.js',
+  'src/crowd/acts.js',
   'README.md',
   'assets/people2/LICENSE.txt',
   'assets/people2/man_c.webp',

@@ -1,0 +1,66 @@
+{
+  "hz": 240,
+  "seconds": 11,
+  "vertices": 2370,
+  "maxCorrectionMm": 57.9,
+  "raw": {
+    "maxLift": 11.2,
+    "byClip": {
+      "st_a": {
+        "frames": 432,
+        "sink": 7.8,
+        "slide": 2
+      },
+      "say_a": {
+        "frames": 1008,
+        "sink": 7.8,
+        "slide": 2.8
+      },
+      "start": {
+        "frames": 537,
+        "sink": 20.3,
+        "slide": 147.3
+      },
+      "pal": {
+        "frames": 664,
+        "sink": 13.8,
+        "slide": 32.6
+      }
+    },
+    "worst": 147.3,
+    "when": [
+      6.975,
+      7.004166666666666
+    ]
+  },
+  "planted": {
+    "maxLift": -0.5,
+    "byClip": {
+      "st_a": {
+        "frames": 432,
+        "sink": 1.1,
+        "slide": 0.2
+      },
+      "say_a": {
+        "frames": 1008,
+        "sink": 1.1,
+        "slide": 0.2
+      },
+      "start": {
+        "frames": 537,
+        "sink": 1.1,
+        "slide": 10.8
+      },
+      "pal": {
+        "frames": 664,
+        "sink": 1.3,
+        "slide": 9.6
+      }
+    },
+    "worst": 10.8,
+    "when": [
+      0.42083333333333334,
+      6.3375
+    ]
+  }
+}

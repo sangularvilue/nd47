@@ -416,3 +416,18 @@ CHARACTER_FRAMES=85,111,115,124,131,135,155,194 blender -b -t 2 --python-exit-co
 python tools/character/resolve.py "$w/voice-frame" "$w/voice-frame" .065
 ffmpeg -loglevel error -pattern_type glob -i "$w/voice-frame/*.png" -vf "scale=322:322,tile=4x2" -frames:v 1 "$w/cues.png"
 ```
+
+## 23 · ND47 second generation and Pal
+
+Merged Opus's 359afaf into the isolated branch at 4a3f2c3. See [handoff/astra.md](../../handoff/astra.md) for the pinned asset revisions. The optional nd47-kit adapter evaluates the same human.v1 speech controls as the editor against the newer face rig. Pal's seed, MHR build and garment choices are a renderer integration profile. The varsity editor does not load this profile. The live campus remains untouched. The full face missed the CPU target in the first staging test, so the 3.5 m view uses the 12-control head baked from the same face. Use --portrait to compare the full one.
+
+Run from the repository root on Node 24 with Three 0.170.0, Playwright and Chromium. Serve this worktree on port 4173. The kit audit reads the local compressed assets and writes a 120 Hz shot-specific correction cache. Rebuild it after edits to the body, shoes, terrain or path.
+
+```sh
+node --test tools/character/test.mjs
+node tools/character/kit-audit.mjs "$w/plants.json" > "$w/pal-feet.json"
+cmp "$w/plants.json" assets/character/pal-plants.json
+node tools/character/quad.cjs "$w/quad"
+```
+
+[Contact report](evidence/pal-feet.json) for eleven seconds of st_a → say_a → start → pal. The audit decodes the near shoe folds and bone palette on CPU for 2,370 indexed corners at 240 Hz. Slide measures horizontal excursion from the first contact of each continuously grounded vertex (clearance ≤4 mm). Worst slide fell from 147.3 to 10.8 mm, penetration from 20.3 to 1.3 mm. One foot stays in contact. These results cover bare terrain at the specified coordinates. Other surface overlays, shade locations, lower triangle lists, and unseen frames remain unverified. The largest single-axis correction is 57.9 mm, so check the ankles during push-off. A patch of denim was visible through the hoodie at the pocket during the original isolated walk. Keep cloth approval open.
