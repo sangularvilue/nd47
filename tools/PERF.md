@@ -18,7 +18,7 @@ reflection in one frame. The limits are the measured counts plus 5 % (two runs d
 
 Before a release:
 
-    CDN=<cache dir> node tools/compare.cjs OUT_DIR --budget          about 2 minutes after loading; ends with 2 if a view is over or merged meshes fell apart
+    CDN=<cache dir> node tools/compare.cjs OUT_DIR --budget          no pictures; ends with 2 if a view is over or merged meshes fell apart
 
 Lower a limit when something gets cheaper; raise one only on purpose, and say why in the commit. Still wanted, not reached: a usual frame of half this size and a worst
 frame of at most 1.5 times the usual one. These limits are for the game while playing; the film level has none.
