@@ -2,7 +2,7 @@
 // from inside or from in front of the open portal. Parts: basilica/plan.js (dimensions, collision), model.js (geometry), shade.js
 // (surfaces), light.js (sun through the glass). Light bake and picture atlas: tools/basilica/.
 import * as THREE from 'three';
-import { loadAltar, altarLevel, ALTAR } from './basilica/altar.js';
+import { loadParts, altarLevel, ALTAR, LADY } from './basilica/altar.js';
 import { FLOOR, ID, CX, P, toUV, fromUV, inRoom, inStep, segments, GRID, SHADE, roomOf, SUN, GI_SCALE, sunLocal, lowSegments, DOOR } from './basilica/plan.js';
 import { buildModel } from './basilica/model.js';
 import { solid, glassMat, glowMat } from './basilica/shade.js';
@@ -32,7 +32,7 @@ export async function build(ctx) {
   const inv = root.matrixWorld.clone().invert(), sunL = new THREE.Vector3(...sunLocal([sunDir.x, sunDir.y, sunDir.z]));
   const blank = (d) => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; void d; return t; };
   const U = { uGI: { value: null }, uG0: { value: new THREE.Vector3(...GRID.lo) }, uG1: { value: new THREE.Vector3(...GRID.n).multiplyScalar(GRID.step) }, uGS: { value: GI_SCALE }, uShade: { value: null }, uShR: { value: new THREE.Vector4(SHADE.u, SHADE.v, 1 / (SHADE.nx * SHADE.step), 1 / (SHADE.nz * SHADE.step)) }, uAmb: { value: 3.2 }, uPane: { value: blank() }, uDepth: { value: blank() }, uSunM: { value: new THREE.Matrix4() }, uSunL: { value: sunL }, uSunW: { value: sunDir.clone().normalize() }, uSunC: { value: new THREE.Vector3(...SUN) }, uWho: { value: new THREE.Vector3(1e4, 1e4, 0) }, uPx: { value: new THREE.Vector2() },
-    uPaint: { value: null }, uScene: { value: null }, uAng: { value: Array.from({ length: 15 }, () => new THREE.Vector4()) }, uRoom: { value: null }, uRoomOn: { value: 0 }, uToL: { value: new THREE.Matrix3().setFromMatrix4(inv) }, uTime: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uInv: { value: inv }, uOut: { value: root.matrixWorld.clone() }, uHaze: { value: 0.0006 }, uRes: { value: 1080 } };
+    uPaint: { value: null }, uScene: { value: null }, uHeaven: { value: null }, uHeavenOn: { value: 0 }, uAng: { value: Array.from({ length: 15 }, () => new THREE.Vector4()) }, uRoom: { value: null }, uRoomOn: { value: 0 }, uToL: { value: new THREE.Matrix3().setFromMatrix4(inv) }, uTime: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uInv: { value: inv }, uOut: { value: root.matrixWorld.clone() }, uHaze: { value: 0.0006 }, uRes: { value: 1080 } };
   const doors = { open: 0, want: 0, leaves: [] }, stats = {};
   // --- the two leaves of the main doors, hung at the hinges from the start: the street side in the light of the campus, the church side in the interior's own
   const hung = new THREE.Group(), leaves = []; hung.name = 'basilica-doors'; hung.matrix.copy(root.matrixWorld); hung.matrixAutoUpdate = false; scene.add(hung); hung.updateMatrixWorld(true);
@@ -46,12 +46,12 @@ export async function build(ctx) {
       leaves.push({ inner(mat) { const p = leafParts(s), b = new Mesher(), hang = new THREE.Group(); hang.position.copy(hinge.position); for (const [n, g] of Object.entries(p)) { const q = half(g, false), c = q.attributes.color, start = b.count; q.setIndex([...Array(q.attributes.position.count).keys()]); b.add(q, n === 'wood' ? M.honey : { ...M.iron, r: 0.34, m: 0.1 }); for (let i = 0; i < c.count; i++) { const carved = c.getX(i) < 0.016 && q.attributes.position.getY(i) > 0.3; for (let k = 0; k < 3; k++) b.c[(start + i) * 4 + k] = Math.sqrt(Math.min(1, carved ? [0.062, 0.033, 0.021][k] : c.getComponent(i, k) * (n === 'wood' ? [0.62, 0.66, 0.72][k] : 1))) * 255; } /* the carving is dark brown wood on this side */ } hang.add(new THREE.Mesh(b.geometry(), mat)); root.add(hang); doors.leaves.push({ o: hang, s }); } });
     } }
   const mid = new THREE.Vector3(ALTAR.x, ALTAR.y + 1.5, ALTAR.z);
-  let rooms = null, altar = null, state = 0, beams = null, dust = null;
+  let rooms = null, altar = null, lady = null, state = 0, beams = null, dust = null;
 
   async function raise() {
     state = 1; const t0 = performance.now(), hero = !lite && quality !== 'low', tl = new THREE.TextureLoader(), dir = DIR + (lite ? '512/' : '');
     const tex = (n) => new Promise((ok, no) => tl.load(dir + n, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); ok(t); }, undefined, no));
-    const [atlas, glass, paint, sceneTex, gi, shade, shrine] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()), tex('glass.webp'), tex('paint.webp'), tex('scene.webp'), giVolume(DIR + 'gi.webp'), shadeMap(DIR + 'shade.webp'), hero ? loadAltar(DIR + 'altar.bin') : null]); U.uShade.value = shade;
+    const [atlas, glass, paint, sceneTex, gi, shade, shrine, chapel, vault] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()), tex('glass.webp'), tex('paint.webp'), tex('scene.webp'), giVolume(DIR + 'gi.webp'), shadeMap(DIR + 'shade.webp'), hero ? loadParts(DIR + 'altar.bin', ALTAR) : null, hero ? loadParts(DIR + 'lady.bin', LADY) : null, hero ? tex('heaven.webp') : null]); U.uShade.value = shade; if (vault) { U.uHeaven.value = vault; U.uHeavenOn.value = 1; }
     U.uGI.value = gi; U.uPaint.value = paint; U.uScene.value = sceneTex; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision', 'seat0', 'seat1', 'seat2', 'seat3', 'wing0', 'wing1', 'wing2', 'wing3', 'heaven'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n]));
     const m = await buildModel(atlas, { lite: lite || quality === 'low', hero, tick: pause }); await pause();
     const S = solid(U), D = solid(U, { side: THREE.DoubleSide }), casters = [];
@@ -61,7 +61,7 @@ export async function build(ctx) {
       part.forEach((l, k) => { const g = new THREE.BufferGeometry(), b = new THREE.Box3(), v = new THREE.Vector3(); for (const [n, a] of Object.entries(m.solid.attributes)) g.setAttribute(n, a); g.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1)); for (const i of l) b.expandByPoint(v.fromBufferAttribute(q, i)); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); rooms[k].push(add(new THREE.Mesh(g, S), true)); }); } add(new THREE.Mesh(m.chains, S));
     const split = (geo, mat, list, cast) => { for (let k = 0; k < 3; k++) { const l = list.filter((x) => roomOf(x.elements[14]) === k); if (l.length) rooms[k].push(add(many(geo, mat, l), cast)); } };
     for (const q of m.inst) split(q.geo, S, q.m, q.name !== 'lamp'); for (const q of m.statues) split(q.geo, D, q.m, true);
-    if (shrine) { const all = shrine.map((q) => q.lods.map((g, l) => { const own = l || q.back < 0 ? q.at : q.at.filter((_, i) => i !== q.back), o = add(many(g, S, own), l === 1); if (own !== q.at) o.add(Object.assign(many(q.lods[1], S, [q.at[q.back]]), { matrixAutoUpdate: false })); o.visible = l === 1; return o; })); altar = { all, level: 1 }; }
+    const levels = (parts) => { const all = parts.map((q) => q.lods.map((g, l) => { const own = l || q.back < 0 ? q.at : q.at.filter((_, i) => i !== q.back), o = add(many(g, S, own), l === 1); if (own !== q.at) o.add(Object.assign(many(q.lods[1], S, [q.at[q.back]]), { matrixAutoUpdate: false })); o.visible = l === 1; return o; })); return { all, level: 1 }; }; if (hero) { altar = levels(shrine); lady = levels(chapel); }
     const panes = add(new THREE.Mesh(m.glass, glassMat(U, glass))); panes.frustumCulled = false;
     add(many(m.lampGlow.geo, glowMat(U, 0), m.lampGlow.m, m.lampGlow.m.map((_, i) => i * 0.137 % 1)));
     { const g = lathe([[0, 0.002], [0.02, 0], [0.03, 0.012], [0.034, 0.045], [0.031, 0.072]], 10); add(many(g, glowMat(U, 1), m.cups.map(([x, y, z]) => at(x, y, z)), m.cups.map((c) => c[3]))); const f = new THREE.PlaneGeometry(1, 1); f.translate(0, 0.32, 0); const fl = add(many(f, glowMat(U, 2), m.flames.map(([x, y, z]) => at(x, y - 0.02, z)), m.flames.map((_, i) => i * 0.618 % 1))); fl.renderOrder = 19; }
@@ -140,6 +140,7 @@ export async function build(ctx) {
     if (!root.visible) return;
     rooms[2].forEach((o) => { o.visible = c.z < 18; }); rooms[0].forEach((o) => { o.visible = c.z > -17; }); // no line of sight between the nave and the Lady Chapel: the closed apse stands between
     if (altar) { const l = altarLevel(c.distanceTo(mid), altar.level); if (l !== altar.level) altar.level = l; for (const q of altar.all) q.forEach((o, i) => { o.visible = i === l && c.z > -11.65; }); }
+    if (lady) { const l = c.z < -14 ? 0 : c.z < 4 ? 1 : 2; for (const q of lady.all) q.forEach((o, i) => { o.visible = i === l && c.z < 18; }); }
     U.uTime.value += dt; U.uWho.value.set(pin && !ctx.stage ? px : 1e4, py, FLOOR); U.uRes.value = renderer.getDrawingBufferSize(size).y; beams.visible = cin || !!ctx.stage; if (dust) dust.visible = beams.visible;
   }
   const size = new THREE.Vector2();

@@ -35,7 +35,7 @@ float fb(vec3 p) { return n3(p) * 0.54 + n3(p * 2.1 + 7.0) * 0.29 + n3(p * 4.4 +
 const PATTERN = `
 varying float vAo; uniform sampler2D uShade; uniform vec4 uShR; float kAO;
 float planShade(vec3 p, vec3 n) { vec2 t = texture(uShade, (p.xz + n.xz * 0.12 - uShR.xy) * uShR.zw).rg; return mix(t.x, t.y, smoothstep(6.5, 9.5, p.y)); } // how closed-in a spot is, 0..1
-varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint, uScene; uniform vec4 uAng[15]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
+varying vec3 vL, vN, vO; varying vec2 vQ; varying vec3 vT; varying vec4 vS; uniform sampler2D uPaint, uScene, uHeaven; uniform float uHeavenOn; uniform vec4 uAng[15]; uniform samplerCube uRoom; uniform float uRoomOn; uniform mat3 uToL;
 ${NOISE}${LIGHT}
 float aa(float d) { return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); }
 float foil(vec2 p) { p = abs(p); if (p.y > p.x) p = p.yx; return length(p - vec2(0.17, 0.0)) - 0.135; }          // quatrefoil
@@ -64,6 +64,7 @@ void figure(int i, vec2 a, vec2 da, vec2 db, float flip) { // a painted group, u
 }
 void surface(vec3 n) {
   float k = floor(vS.x + 0.5); kAlb = vT; kRough = vS.y / 255.0; kMetal = vS.z / 255.0; kH = 0.0; kAO = vAo; vec3 p = vL;
+  if (k == 15.0 && p.z < -17.0) kAO = kAO / (1.0 - 0.86 * (1.0 - kAO)); // carved stalls of the Lady Chapel: keep the hollows readable
   if (k == 1.0 || k == 14.0 || k == 23.0) { float o = planShade(p, n), y = p.y; kAO *= 1.0 - 0.5 * smoothstep(0.47, 0.88, o); kAO *= y > 2.13 ? 1.0 - 0.22 * exp(-(y - 2.13) * 4.0) : 1.0 - 0.35 * exp(-(y - 0.9) * 5.0); }
   else if (k == 5.0 && n.y > 0.5) kAO *= 1.0 - 0.5 * smoothstep(0.1, 0.75, planShade(p, n));
   if (k == 1.0 || k == 14.0) { // painted plaster over a boarded wainscot; high transept walls carry a mural
@@ -91,11 +92,16 @@ void surface(vec3 n) {
   } else if (k == 23.0) { // the rear chapel: grey stencilled medallions on pale plaster, small gold crosses between them
     float t = p.z < -23.4 ? atan(p.x, -p.z - 23.4) * 4.6 : abs(n.z) > 0.8 ? p.x : sign(p.x) * (7.2257 + p.z + 23.4), y = p.y, m = fb(p * 1.3);
     if (y < 2.1) { boards(p, t, m); kAlb *= 0.45; } else {
-      vec2 q = vec2(t / 0.80, y / 0.86); vec2 c = fract(q) - 0.5, c2 = fract(q + 0.5) - 0.5; float d = min(foil(c * 0.86), max(length(c * vec2(1.0, 0.72)) - 0.26, -(abs(abs(c.x) - 0.15) - 0.02))), g = min(max(abs(c2.x) - 0.022, abs(c2.y) - 0.15), max(abs(c2.y) - 0.022, abs(c2.x) - 0.15)); g = min(g, length(vec2(abs(abs(c2.x) - abs(c2.y)), 0.0) + max(abs(c2.x), abs(c2.y)) - 0.045) - 0.03);
-      kAlb = mix(kAlb * (0.92 + 0.12 * m), vec3(0.43, 0.41, 0.375), aa(d) * 0.85); float s = aa(g); kAlb = mix(kAlb, vec3(0.72, 0.49, 0.17), s); kMetal = s * 0.5; kH = n3(p * 21.0) * 0.0005; }
+      // a stencilled damask: taupe lozenges with stepped, leafy edges on cream, bitten by the big cream discs that run between them in chains, and small gold crosses fleury where four of them meet
+      vec2 S = vec2(0.5051, 0.62), q = vec2(t, y - 0.25) / S; float col = floor(q.x); q.y += mod(col, 2.0) * 0.5; vec2 c = (fract(q) - 0.5) * S, a = abs(c);
+      float body = max(a.x - 0.165, a.y - 0.150); body = min(body, max(a.x - 0.115, a.y - 0.205)); body = min(body, max(a.x - 0.205, a.y - 0.060)); body = min(body, length(a - vec2(0.0, 0.205)) - 0.050); body = min(body, length(a - vec2(0.128, 0.168)) - 0.030); body = min(body, length(a - vec2(0.186, 0.075)) - 0.026);
+      body = max(body, 0.040 - length(a - vec2(0.172, 0.128))); body = max(body, 0.034 - length(a - vec2(0.072, 0.232))); body = max(body, 0.030 - length(a - vec2(0.232, 0.0))); body -= 0.004;
+      vec2 g = abs((fract(q + vec2(0.0, 0.5)) - 0.5) * S); vec2 e = g.x > g.y ? g : g.yx; float cross_ = min(max(e.y - 0.0065 - 0.4 * e.x * e.x, e.x - 0.050), min(length(e - vec2(0.056, 0.0)) - 0.0115, length(e - vec2(0.047, 0.0150)) - 0.0085)); cross_ = min(cross_, length(g) - 0.014);
+      float wd = max(fwidth(t), fwidth(y)), far = clamp(1.25 - wd * 14.0, 0.0, 1.0);
+      kAlb = mix(vec3(0.80, 0.755, 0.655), kAlb, 0.35) * (0.93 + 0.12 * m); kAlb = mix(kAlb, vec3(0.50, 0.455, 0.37) * (0.94 + 0.14 * fb(p * 9.0)), aa(body)); float s = aa(cross_) * mix(0.55, 1.0, far); kAlb = mix(kAlb, vec3(0.80, 0.53, 0.17), s); kMetal = s * 0.55; kRough = mix(kRough, 0.34, s); kH = n3(p * 21.0) * 0.0004 + s * 0.0006; }
   } else if (k == 24.0) { // the rear chapel's ceiling: a cross borne by angels in golden light, ringed by groups on clouds
     vec2 o = vec2(p.x, min(p.z + 23.4, 0.0)); float l = max(length(o), 1e-4), r = l / 4.6; vec2 q = o / l * (4.6 * r + 1.13 * pow(r, 3.1)); // unrolled along the curve of the plaster, as it was painted
-    vec2 u = vec2((q.x + 5.73) / 11.46, 1.0 - (6.1 - (p.z < -23.4 ? q.y : p.z + 23.4)) / 11.83); vec4 b = uAng[14]; vec2 S = b.zw - b.xy; kAlb = textureGrad(uScene, b.xy + clamp(u, 0.0, 1.0) * S, dFdx(u) * S, dFdy(u) * S).rgb; kAlb = min(pow(kAlb, vec3(0.74)) * 1.12, vec3(0.97)) * (0.94 + 0.12 * fb(p * 5.0)); kMetal = 0.0; kRough = 0.7;
+    vec2 u = vec2((q.x + 5.73) / 11.46, 1.0 - (6.1 - (p.z < -23.4 ? q.y : p.z + 23.4)) / 11.83); vec4 b = uAng[14]; vec2 S = b.zw - b.xy; kAlb = uHeavenOn > 0.5 ? textureGrad(uHeaven, clamp(u, 0.0, 1.0), dFdx(u), dFdy(u)).rgb : textureGrad(uScene, b.xy + clamp(u, 0.0, 1.0) * S, dFdx(u) * S, dFdy(u) * S).rgb; float lm = dot(kAlb, vec3(0.3, 0.59, 0.11)); if (uHeavenOn > 0.5) kAlb = max(mix(vec3(lm), kAlb, 1.22), 0.0) * smoothstep(-0.05, 0.42, lm) ; kAlb = min(pow(kAlb, vec3(0.74)) * 1.12, vec3(0.97)) * (0.94 + 0.12 * fb(p * 5.0)); kMetal = 0.0; kRough = 0.7;
   } else if (k == 21.0) { // nave wall over the arches: figures in gilded spandrels, a patterned band, and gold round the small lancets
     float t = vQ.x - 0.5, a = vT.r * 10.0 - abs(t), y = p.y, sd = t > 0.0 ? 1.0 : -1.0; leafed(vec2(t, y));
     if (y < 11.98) { vec2 sz = vec2(1.5), c = (vec2(a, y) - vec2(0.98, 11.02)) / sz + 0.5, da = vec2(-sd * dFdx(t), dFdx(y)) / sz, db = vec2(-sd * dFdy(t), dFdy(y)) / sz; int i = int(mod(floor(p.z * 0.193) + (sd > 0.0 ? 0.0 : 1.0) + (p.x > 0.0 ? 2.0 : 0.0), 4.0)); figure(6 + i, c, da, db, 1.0); }
@@ -122,8 +128,8 @@ void surface(vec3 n) {
     kAlb *= mix(0.42, 1.12, h) * (0.85 + 0.2 * n3(vO * 17.0)); kH = h * 0.003 * f; kRough += (1.0 - h) * 0.15; }
   else if (k == 27.0 || k == 28.0) { // old polished gilding: bright on the edges, brown in the cuts, breath and wear in between; 28 has a stamped ground
     float c = vS.w / 255.0, w = fb(vO * 11.0 + p * 1.7), f = fb(vO * 47.0), g = smoothstep(0.36, 0.95, c * 1.05 + (1.0 - vAo) * 0.34 + (w - 0.5) * 0.22);
-    if (k == 28.0) { vec2 q = abs(n.y) > 0.8 ? vL.xz : vec2(abs(n.x) > abs(n.z) ? vL.z : vL.x, vL.y), s = q / 0.034; s.x += mod(floor(s.y), 2.0) * 0.5; vec2 d = fract(s) - 0.5; float e = max(fwidth(s.x), fwidth(s.y)), a = clamp(1.3 - e * 2.0, 0.0, 1.0), h = smoothstep(0.05, -0.05, min(abs(foil(d)) - 0.03, length(d) - 0.07)); kH = h * 0.0009 * a; g = max(g, (1.0 - h) * 0.42 * a + 0.2 * (1.0 - a)); }
-    kAlb = mix(mix(kAlb * vec3(0.93, 0.86, 0.74), kAlb, w), vec3(0.20, 0.085, 0.022), g * 0.9); kRough += 0.20 * (f - 0.35) * (0.4 + w) + 0.34 * g; kMetal = mix(1.0, 0.6, g); kH += f * 0.00016; }
+    if (k == 28.0) { vec2 q = abs(n.y) > 0.8 ? vL.xz : vec2(abs(n.x) > abs(n.z) ? vL.z : vL.x, vL.y), s = q / 0.034; s.x += mod(floor(s.y), 2.0) * 0.5; vec2 d = fract(s) - 0.5; float e = max(fwidth(s.x), fwidth(s.y)), a = clamp(1.3 - e * 2.0, 0.0, 1.0), h = smoothstep(0.05, -0.05, min(abs(foil(d)) - 0.03, length(d) - 0.07)); kH = h * 0.0009 * a; g = max(g, (1.0 - h) * 0.30 * a + 0.14 * (1.0 - a)); }
+    kAlb = mix(mix(kAlb * vec3(0.93, 0.86, 0.74), kAlb, w), vec3(0.56, 0.28, 0.07), g * 0.75); kRough += 0.18 * (f - 0.35) * (0.4 + w) + 0.25 * g; kMetal *= mix(1.0, 0.8, g); kAO = kAO / (1.0 - 0.62 * (1.0 - kAO)); /* light goes back and forth between gilded walls */ kH += f * 0.00016; }
   else if (k == 29.0) { float f = fb(p * 60.0); kAlb = mix(kAlb * 0.55, kAlb * 1.5, fb(p * 23.0)); kRough = 0.08 + 0.1 * f; } // glass enamel, a little cloudy
   else if (k == 30.0) { // painted saint, one unit tall: mantle over a cream robe, gilt hems, flesh and hair
     float e = (fb(vO * 21.0) - 0.5) * 0.02, x = abs(vO.x) + e, c = vS.w / 255.0, open = smoothstep(0.004, 0.0, x - (0.045 + 0.055 * smoothstep(0.75, 0.05, vO.y))) * step(0.0, vO.z) * smoothstep(0.83, 0.82, vO.y); vec3 gold = vec3(0.86, 0.58, 0.22), cloak = kAlb, robe = vec3(0.60, 0.50, 0.34);
@@ -131,6 +137,7 @@ void surface(vec3 n) {
     kAlb = mix(kAlb, gold, hem * (1.0 - head)); kMetal = hem * (1.0 - head); kRough = mix(0.5, 0.3, hem); kAlb *= 1.0 - 0.55 * smoothstep(0.3, 0.8, c); kAlb *= 0.85 + 0.3 * fb(vO * 9.0); }
   else if (k == 31.0) { float c = vS.w / 255.0, g = smoothstep(0.35, 0.85, c + (1.0 - vAo) * 0.35); kAlb = mix(kAlb, vec3(0.10, 0.085, 0.07), g * 0.85); float e = smoothstep(0.03, 0.02, vO.y); kAlb = mix(kAlb, vec3(0.85, 0.57, 0.2), e); kRough += 0.3 * g + 0.12 * fb(vO * 23.0); } // silvered angels, dark in the folds
   else if (k == 32.0) { kAlb *= 0.72 + 0.55 * fb(vO * 19.0); kAlb = mix(kAlb, kAlb * 1.35 + 0.015, smoothstep(0.55, 1.0, vAo)); }
+  else if (k == 33.0) { float e = fb(vO * vec3(9.0, 3.0, 9.0)); kAlb = mix(kAlb * 0.45, kAlb * 1.35, smoothstep(0.25, 0.95, vAo) * (0.75 + 0.5 * e)); kRough = 0.55 + 0.2 * e; } // blue silk velvet, pale on the ridges of the folds
   else if (k == 22.0) { // carved leaves: gilt on the high parts, bare dark ground in the cuts
     float x = abs(vQ.x), t = vQ.y, v = abs(fract(t * 3.0 + x * 0.9) - 0.5) * 2.0, hi = (1.0 - 0.75 * smoothstep(0.55, 1.0, x)) * (0.45 + 0.55 * smoothstep(0.05, 0.5, t)) * (0.55 + 0.45 * smoothstep(0.1, 0.5, v)); hi *= 1.0 - 0.5 * smoothstep(0.09, 0.02, abs(x - 0.13));
     kAlb = mix(vec3(0.055, 0.026, 0.008), kAlb, smoothstep(0.18, 0.72, hi)); kMetal *= hi; kH = hi * 0.006; kRough += 0.2 * (1.0 - hi); }
@@ -170,11 +177,11 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
         vec3 geometryPosition = -vViewPosition, geometryNormal = normal, geometryViewDir = normalize(vViewPosition), geometryClearcoatNormal = vec3(0.0); IncidentLight directLight;
         { vec3 s = sunAt(vL + gN * 0.02); if (s.r + s.g + s.b > 0.0) { directLight.color = s; directLight.direction = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
         if (abs(vL.x) < 4.95 && vL.z < 9.3 && vL.z > -11.2) { // warm spotlights in the crossing, trained on the high altar and the lamp before it, and one on the altar table
-          for (int i = 0; i < 3; i++) { vec3 a = i == 0 ? vec3(-3.6, 11.5, 11.0) : i == 1 ? vec3(3.6, 11.5, 11.0) : vec3(0.0, 13.0, 12.0), b = i == 2 ? vec3(0.0, 1.8, 6.0) : vec3(0.0, 4.6, -6.0), d = a - vL; float l = length(d); d /= l; float c = dot(d, normalize(a - b)), k = i == 2 ? smoothstep(0.93, 0.985, c) * 0.7 : smoothstep(0.955, 0.990, c) * (vL.z > -1.6 && vL.y > 5.0 ? 2.6 : vS.x > 26.5 && vS.x < 32.5 ? 1.25 : 0.95); if (k <= 0.0 || dot(d, gN) <= 0.0) continue;
+          for (int i = 0; i < 3; i++) { vec3 a = i == 0 ? vec3(-3.6, 11.5, 11.0) : i == 1 ? vec3(3.6, 11.5, 11.0) : vec3(0.0, 13.0, 12.0), b = i == 2 ? vec3(0.0, 1.8, 6.0) : vec3(0.0, 4.6, -6.0), d = a - vL; float l = length(d); d /= l; float c = dot(d, normalize(a - b)), k = i == 2 ? smoothstep(0.93, 0.985, c) * 0.7 : smoothstep(0.955, 0.990, c) * (vL.z > -1.6 && vL.y > 5.0 ? 2.6 : (vS.x > 26.5 && vS.x < 32.5) || abs(vS.x - 11.0) < 0.3 ? 2.6 : 0.95); if (k <= 0.0 || dot(d, gN) <= 0.0) continue;
             directLight.color = vec3(1.0, 0.80, 0.54) * k; directLight.direction = normalize((viewMatrix * vec4(d * uToL, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
         vec3 iblIrradiance = vec3(0.0), clearcoatRadiance = vec3(0.0), irradiance = giAt(vL, gN) * pow(vec3(kAO), vec3(0.94, 1.0, 1.1)), radiance = vec3(0.0);`)
-      .replace('#include <lights_fragment_maps>', `{ vec3 r = reflect(-geometryViewDir, normal); r = normalize(mix(r, normal, material.roughness * material.roughness)); radiance = roomSpec(uToL * inverseTransformDirection(r, viewMatrix), vL, material.roughness, gN) * kAO; if (vS.x > 26.5 && vS.x < 28.5) radiance *= 1.5; }`)
-      .replace('#include <emissivemap_fragment>', 'if (abs(vS.x - 11.0) < 0.3) totalEmissiveRadiance += vec3(0.5, 0.26, 0.09) * 0.5; else if (abs(vS.x - 19.0) < 0.3) totalEmissiveRadiance += vec3(2.1, 0.03, 0.03);');
+      .replace('#include <lights_fragment_maps>', `{ vec3 r = reflect(-geometryViewDir, normal); r = normalize(mix(r, normal, material.roughness * material.roughness)); radiance = roomSpec(uToL * inverseTransformDirection(r, viewMatrix), vL, material.roughness, gN) * kAO; if (vS.x > 26.5 && vS.x < 28.5) radiance = radiance * 1.8 + (vL.z < -17.0 ? vec3(0.34, 0.24, 0.12) : vec3(0.09, 0.063, 0.032)) * kAO; }`)
+      .replace('#include <emissivemap_fragment>', 'if (abs(vS.x - 11.0) < 0.3) totalEmissiveRadiance += vec3(0.40, 0.24, 0.105); else if (abs(vS.x - 19.0) < 0.3) totalEmissiveRadiance += vec3(2.1, 0.03, 0.03);');
   };
   m.customProgramCacheKey = () => 'bas-solid'; return m;
 }
