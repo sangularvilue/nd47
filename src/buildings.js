@@ -92,7 +92,7 @@ export function buildFitted(b, gbs, tint) {
   const kind0 = facadeOf(b), rng = mulberry(b.id | 0), house = b.k === 1, campus = b.k === 0, great = HALL.test(b.n); let kind = kind0, gbw = walls[kind], [bw, fh] = bay[kind];
   const cs = Math.cos(b.ax), sn = Math.sin(b.ax);
   const blank = campus ? gbs.plain : b.k === 2 ? gbs.plainRed : null;           // gables and slivers carry no windows
-  const small = b.bt === 'garage' || b.bt === 'shed' || b.bt === 'garages';
+  const small = b.bt === 'garage' || b.bt === 'shed' || b.bt === 'garages' || !!b.logs;
 
   // plan-space frame of each wing: u along the ridge
   const M = b.m.map(([x, y, hu, hv, turn, e, k, r, cap, c]) => {
@@ -223,11 +223,11 @@ export function buildFitted(b, gbs, tint) {
       roofs.flat.quad(...c.map((p) => W(p, m.e)), ...c.map(uv), col); continue;
     }
     const red = r - bl, green = g - Math.max(r, bl);
-    const tex = green > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : house || b.k === 2 ? 'shingle' : 'slate', rg = roofs[tex];
+    const tex = green > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : house || b.k === 2 || b.logs ? 'shingle' : 'slate', rg = roofs[tex];
     const j = 0.94 + rng() * 0.1;
     const col = tex === 'slate' ? [0.78 + lum * 0.7, 0.79 + lum * 0.7, 0.82 + lum * 0.68].map((c) => Math.min(1.35, c * j)) : tex === 'shingle' ? [0.5 + r * 1.5, 0.5 + g * 1.45, 0.5 + bl * 1.4].map((c) => c * j) : [j, j, j];
     const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : [-1, 1].some((e) => buried(m, P(0, e * (m.hv - 0.2)))) ? -0.05 : 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
-    const eu = m.k === 2 ? ov : house ? 0.35 : -0.3;                                // campus gables stop inside their coping
+    const eu = m.k === 2 ? ov : house || b.logs ? 0.35 : -0.3;                                // campus gables stop inside their coping
     const HU = m.hu + eu, HV = m.hv + ov, ye = m.e - ov * s, D = m.cap ? (m.cap - m.e) / s : half, yt = m.e + D * s;
     const iu = m.k === 1 ? HU : m.hu - D, iv = m.hv - D;
     const o = [P(-HU, -HV), P(HU, -HV), P(HU, HV), P(-HU, HV)], i4 = [P(-iu, -iv), P(iu, -iv), P(iu, iv), P(-iu, iv)];
@@ -243,7 +243,7 @@ export function buildFitted(b, gbs, tint) {
       const p = o[a], q = o[c], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L];
       if (campus && buried(m, [(p[0] + q[0]) / 2 - n[0] * (ov + 0.2), (p[1] + q[1]) / 2 - n[1] * (ov + 0.2)])) continue; // this eave runs inside a taller wing
       // half-round gutter, and leaders down the wall every couple of bays where this eave stands over an outside wall
-      if (campus && kind !== 7 && L > 5) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
+      if (campus && kind !== 7 && L > 5 && !b.logs) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
         for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays
         if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0], iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
         const dk = [0.16, 0.13, 0.1], at = (o, y) => W([iw[0] + n[0] * o, iw[1] + n[1] * o], y), side = (w) => [[iw[0] - tx * w, iw[1] - ty * w], [iw[0] + tx * w, iw[1] + ty * w]], c0 = 0.115;
