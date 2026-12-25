@@ -195,7 +195,7 @@ def store(H,sex,name,p,lods,marks,full,rows,aosel,floor=0.):
         Y=(U[:,:m]*s_[:m])@V[:m]; e=np.linalg.norm((X-Y)[:,:3*n].reshape(K,n,3),axis=-1)*1000; rm,p99=float(np.sqrt((e**2).mean())),float(np.percentile(e,99)); en=float(np.sqrt((((X-Y)[:,3*n:]/lam)**2).reshape(K,n,3).sum(-1).mean())); best=(m,rm,p99,en)
         if rm<1.25 and p99<4.6 or m==16 and name in('skin','sneaker','boot','neck'): break
     m=best[0]; C=U[:,:m]*s_[:m]; V=V[:m]; sc=np.abs(C).max(0); C=C/sc; V=V*sc[:,None]; vp=V[:,:3*n].reshape(m,n,3); vn_=V[:,3*n:].reshape(m,n,3)/lam; st=np.maximum(np.abs(vp).reshape(m,-1).max(1)/127,.0006); sn=np.maximum(np.abs(vn_).reshape(m,-1).max(1)/127,.045); qp=np.round(vp/st[:,None,None]).astype(np.int8); qn=np.round(vn_/sn[:,None,None]).astype(np.int8)
-    A=shade(Pq[aosel],Nq[aosel],full); A=np.maximum(A,max(floor,.42)); Am=A.mean(0); D=C[aosel]; G=np.linalg.solve(D.T@D+.35*np.eye(m),D.T@(A-Am)); sa=max(np.abs(G).max()/127,.02); qa=np.round(G/sa).astype(np.int8); co=frames(C,clip); y=lambda v:np.stack([v[...,0],v[...,2],-v[...,1]],-1)
+    A=shade(Pq[aosel],Nq[aosel]*(p['flip'][o][:,None] if 'flip' in p else 1.),full); A=np.maximum(A,max(floor,.42)); Am=A.mean(0); D=C[aosel]; G=np.linalg.solve(D.T@D+.35*np.eye(m),D.T@(A-Am)); sa=max(np.abs(G).max()/127,.02); qa=np.round(G/sa).astype(np.int8); co=frames(C,clip); y=lambda v:np.stack([v[...,0],v[...,2],-v[...,1]],-1)
     d8=lambda a:np.diff(a.astype(np.int16),axis=-1,prepend=0).astype(np.int8); d16=lambda a:np.diff(a.astype(np.int32),axis=-1,prepend=0).astype(np.int16); bufs=[('base',d16(np.round(y(b0)*1e4).T)),('nrm',d8(np.clip(np.round(y(nb)*127),-127,127).T)),('ao',d8(np.round(np.clip(Am,0,1)*127)[None])),('bi',wi.astype(np.uint8).T.copy()),('bw',d8(wq.T.astype(np.int16))),('aR',d16(np.round(aR*8192).T)),('aN',d8(np.round(aN*127).T)),('aK',d16(np.round(np.clip(aK,-3.9,9)*3500).T)),('fp',d8(y(qp).transpose(0,2,1)) if 0 else d8(np.stack([qp[...,0],qp[...,2],-qp[...,1]],1))),('fn',d8(np.stack([qn[...,0],qn[...,2],-qn[...,1]],1))),('fa',d8(qa)),('co',co.astype(np.float32).T.copy())]
     for i,T in enumerate(lods): bufs.append((f'ix{i}',np.diff(T.ravel().astype(np.int32),prepend=np.int32(0)).astype(np.int32)))
     mb,size=write(f'{ict.R}/out/kit_{sex}_{name}.bin.gz',dict(sex=sex,name=name,verts=n,shapes=m,sp=st.tolist(),sn=sn.tolist(),sa=float(sa),tris=[len(T) for T in lods],frames=len(co),marks=marks),bufs); print('PACKED',sex,name,'verts',n,'tris',[len(T) for T in lods],'shapes',m,'rms mm',round(best[1],2),'p99 mm',round(best[2],2),'normal rms',round(best[3],3),'MB',mb,'KB',{k:v for k,v in size.items() if v>8},flush=True)
@@ -296,14 +296,30 @@ def pack_garment(sex,g):
     HA,on=hems(C,F,skip); onb=on.astype(float); SV=None
     if leg: S=H.shoe['sneaker']; sf=[tuple(dict.fromkeys(int(a) for a in f)) for f in S['F']]; zz=G['start'][:,2]-G['start'][:,2].min(); lo=np.where(zz<.21)[0]
     col=(np.asarray(G['cr'])>0)&(g in COLLAR) if not leg else np.zeros(nv,bool) # a turned collar keeps the shape it was cut in and only follows the neckline: opened up like a slit it would fall to pieces
+    turned=col&(np.asarray(G['cr'])>.45) if col.any() else col
+    if g in COLLAR: la_=np.asarray(G['lab']); s0_=np.asarray(G['s'],float); a_=J['hand_l']-J['lowerarm_l']; a_=a_/np.linalg.norm(a_); e_=(G['start']*np.where(G['start'][:,:1]>0,1,-1)**np.array([1,0,0])-J['hand_l'])@a_; cuf=((la_==1)|(la_==2))&(s0_>.5)&(e_>-.20); col=col|cuf; cu=np.where(cuf)[0]; way=np.where(cuf,1-ss(0,.16,e_+.20),1.)[:,None] # and so does a cuff: a clean tube round the wrist instead of a heap
     for k_ in range(len(C)):
         q=C[k_].astype(float)
         if col.any():
+            if k_==0:
+                hv=H.W[:,[k for k,a in enumerate(H.names) if a.split('_')[0] in('lowerarm','hand','thumb')]].sum(1)>.5; HF=H.F[hv[H.F].all(1)].tolist()
             b=pose.lbs(G['start'],G['W'],H.M[ids[k_]]); d=q-b; d[col]=0
-            for _ in range(12): d=np.where(col[:,None],d,.5*d+.5*(L@d)) if _<0 else d
             own=(~col).astype(float); d=d*own[:,None]
             for _ in range(400): m_=L@d; w_=L@own; d=np.where(col[:,None],m_/np.maximum(w_,1e-6)[:,None]*(w_>1e-6)[:,None],d); own=np.where(col,(w_>1e-6)*1.,own)
-            q=np.where(col[:,None],b+d,q)
+            d=d*np.where(col[:,None],way,1.) # cloth that slid down over the hand goes back up the arm
+            q=np.where(col[:,None],b+d,q); fo=[f for f in(tuple(dict.fromkeys(int(a) for a in f)) for f in F) if not any(np.asarray(G['cr'])[list(f)]>.43)]; mv=np.zeros_like(q); t=BVHTree.FromPolygons(q.tolist(),fo)
+            for x_ in np.where(turned)[0]: # the turned part lies on the shoulders, not in them
+                h=t.find_nearest(q[x_].tolist(),.06)
+                if h[0] is not None: n_=np.array(h[1]); mv[x_]=n_*np.clip(.005-(q[x_]-np.array(h[0]))@n_,0,.035)
+            for _ in range(4): a=L@mv; mv=np.where((np.linalg.norm(mv,axis=1)>=np.linalg.norm(a,axis=1))[:,None],mv,a)*turned[:,None]
+            for _ in range(5): mv=(.5*mv+.5*(L@mv))*turned[:,None]
+            q=q+mv; mv=np.zeros_like(q); t=BVHTree.FromPolygons(H.pose[ids[k_]].astype(float).tolist(),HF); on_=np.zeros(nv,bool); on_[cu]=1
+            for x_ in cu:
+                h=t.find_nearest(q[x_].tolist(),.06)
+                if h[0] is not None: n_=np.array(h[1]); mv[x_]=n_*np.clip(.008-(q[x_]-np.array(h[0]))@n_,0,.03)
+            for _ in range(4): a=L@mv; mv=np.where((np.linalg.norm(mv,axis=1)>=np.linalg.norm(a,axis=1))[:,None],mv,a)
+            for _ in range(5): mv=.5*mv+.5*(L@mv)
+            q=q+mv*on_[:,None]
         for _ in range(60):
             bad=np.zeros(nv,bool); e=np.linalg.norm(q[E[:,0]]-q[E[:,1]],axis=1)>2.2*l0; bad[E[e].ravel()]=1
             bad&=~col
@@ -338,7 +354,7 @@ def pack_garment(sex,g):
             q+=mv; q[:,2]=np.maximum(q[:,2],dz[k_]+.004)
         C[k_]=q
     R0=G['start']; sl=G['lab'][:] if not leg else np.zeros(nv); s_=np.asarray(G['s'],float) if not leg and not G['sleeveless'] else None
-    if g in('hoodie','qzip','longsleeve','sweater','shirt','djacket','coat','parka'): # a cuff sits on the wrist
+    if g in('hoodie','qzip','longsleeve','sweater','parka'): # a cuff sits on the wrist
         cf=CUFF.get(g,.915); LA=np.linalg.norm(J['hand_l']-J['upperarm_l']); w=np.where((sl==1)|(sl==2),ss(-.045,.0,(s_-cf)*LA),0.); idx=np.where(w>0)[0]; armv=H.W[:,[k for k,a in enumerate(H.names) if a.split('_')[0] in('lowerarm','hand','thumb','index','middle','ring','pinky')]].sum(1)>.5; FA=H.F[armv[H.F].all(1)].tolist()
         for k_ in range(len(C)):
             q=C[k_].astype(float); t=BVHTree.FromPolygons(H.pose[ids[k_]].astype(float).tolist(),FA)
@@ -384,7 +400,8 @@ def pack_garment(sex,g):
         if len(q)>20: mk['collar']=[np.round(q[q[:,1]<np.quantile(q[:,1],.12)].mean(0),4).tolist(),np.round(q[q[:,1]>np.quantile(q[:,1],.88)].mean(0),4).tolist()]
         for x,q in (('l',1),('r',2)):
             d=J['hand_'+x]-J['upperarm_'+x]; d/=np.linalg.norm(d); a=np.cross(d,[0,1.,0]); a/=np.linalg.norm(a); b=np.cross(d,a); m=l==q; o=R[i][m]-J['upperarm_'+x]; aR[m]=np.stack([o@a,o@b,-(o@d)],1); aN[m]=np.stack([bn[i][m]@a,bn[i][m]@b,-(bn[i][m]@d)],1)
-    p=lip(part(C[:,u][:,i],N[:,u][:,i],Ts,aR,aN,k)|dict(src=u[i])); W=G['W'][p['src']]; lods=[p['T']]; pairs={(int(a),int(b)):j for j,(a,b) in enumerate(zip(i,l))}; anyof={int(a):j for j,a in enumerate(i)}
+    tu=np.where((g in COLLAR)&(k[:,0]==3)&(k[:,2]>.42),-1.,1.) # the turned part of a collar shows the back of the cloth
+    p=lip(part(C[:,u][:,i],N[:,u][:,i],Ts,aR,aN,k)|dict(src=u[i],flip=tu)); p['flip']=np.r_[tu,np.ones(p['P'].shape[1]-len(tu))]; W=G['W'][p['src']]; lods=[p['T']]; pairs={(int(a),int(b)):j for j,(a,b) in enumerate(zip(i,l))}; anyof={int(a):j for j,a in enumerate(i)}
     for r in LODS:
         a,b=thin(C[0][u].astype(float),T,2*int(NEAR[g]*r*1.15),G['start'][u]); t=a[b]; lb=[int(np.bincount(lab[x],minlength=8).argmax()) for x in t]; lods.append(np.array([[pairs.get((int(c),x),anyof[int(c)]) for c in y] for x,y in zip(lb,t)]))
     if g=='hoodie':
