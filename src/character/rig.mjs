@@ -1,0 +1,246 @@
+import { Vector3 as V, Matrix4, Quaternion, Euler } from 'three';
+import { smooth } from './performance.mjs';
+
+const yAxis = new V(0, 1, 0),
+  xAxis = new V(1, 0, 0);
+const rotation = (axis, angle) => new Quaternion().setFromAxisAngle(axis, angle);
+export function makeRig(asset, r) {
+  const { joints, J, W, anim, count, ix, groups } = asset;
+  const bind = joints.map((j) => new V(...j.slice(2)));
+  const ids = Object.fromEntries(joints.map(([name], i) => [name, i]));
+  const keys = Object.keys(groups),
+    slot = new Uint8Array(count);
+  let start = 0;
+  keys.forEach((key, i) => {
+    for (const v of ix.subarray(start, (start += groups[key]))) slot[v] = i;
+  });
+  const height = r.height / 177;
+  const mass = (r.weight - 75) / 50,
+    fat = (r.fat - 18) / 27,
+    muscle = (r.muscle - 36) / 19;
+  const bulk = 0.13 * mass + 0.1 * fat,
+    leg = 1 + 0.0008 * r.legs - 0.0005 * r.torso;
+  const hip = 0.0016 * r.hips + 0.38 * bulk,
+    shoulder = 0.0015 * r.shoulders + 0.05 * muscle;
+  const stature = (y) => (y <= 0.915 ? y * leg : y + 0.915 * (leg - 1) * (1 - smooth(0.915, 1.6, y)));
+  // Apply a single deformation field to garment, joint centres and audit samples.
+  // Translations at limb roots blend by original skin weights.
+  function fit(point, weights, index, material = '') {
+    let { x, y, z } = point;
+    const side = Math.sign(x),
+      ax = Math.abs(x);
+    const arm = weights[0],
+      hand = weights[1],
+      foot = weights[2];
+    const waist = Math.exp(-(((y - 1.04) / 0.2) ** 2));
+    const chest = Math.exp(-(((y - 1.28 + 0.00024 * r.bustShape) / (0.102 + 0.00022 * r.bustShape)) ** 2));
+    const seat = Math.exp(-(((y - 0.87) / 0.14) ** 2));
+    const frame = (1 - smooth(0.91, 1.31, y)) * hip + smooth(0.91, 1.31, y) * shoulder;
+    const ease = { Regular: 0, Tailored: -0.016, Loose: 0.075 }[r.fit];
+    const cloth = ['varsity', 'sleeves', 'tee', 'denim'].includes(material)
+      ? ease * (material === 'tee' ? 0.45 : 1)
+      : 0;
+    const upper = smooth(0.44, 0.85, y);
+    const dx =
+      x * ((frame + waist * bulk + chest * 0.04 * muscle + cloth) * upper + (1 - upper) * hip * 0.62);
+    const dz =
+      (z - 0.02) * (bulk * (waist + 0.46 * seat + 0.51 * chest) + muscle * 0.1 * chest + cloth) +
+      chest * smooth(0.03, 0.14, z) * r.bust * 0.00049 * (1 - 0.4 * Math.min(1, ax / 0.17)) -
+      seat * smooth(0.02, -0.09, z) * r.hipShape * 0.00032;
+    const a = 0.001 * r.arms,
+      handSize = 0.0019 * r.hands * hand;
+    const gain = 0.07 * muscle + 0.35 * bulk + cloth;
+    const midY = 1.34 - Math.min(0.34, Math.max(0, (ax - 0.19) * 1.12));
+    const armX = x + side * (0.193 * shoulder + (ax - 0.193) * a + (ax - 0.51) * handSize);
+    const armY =
+      stature(1.34) + (y - 1.34) * (1 + a) + (y - midY) * gain * (1 - hand) + (y - 1.006) * handSize;
+    const armZ =
+      z +
+      (z - 0.02) * a +
+      (z - 0.2) * handSize +
+      (z - 0.02 - Math.max(0, ax - 0.38) * 1.36) * gain * (1 - hand);
+    return new V(
+      x + dx + (armX - x - dx) * arm + (ax - 0.195) * side * foot * r.feet * 0.0016,
+      stature(y) * (1 - arm) + armY * arm,
+      z + dz + (armZ - z - dz) * arm + (z - 0.014) * foot * r.feet * 0.0018,
+    );
+  }
+  function weightsFor(name) {
+    return [
+      /arm|hand|index|middle|ring|pinky|thumb/.test(name),
+      /hand|index|middle|ring|pinky|thumb/.test(name),
+      /foot|ball/.test(name),
+    ].map(Number);
+  }
+  const tags = joints.map(([key]) => weightsFor(key));
+  const rest = bind.map((v, i) => fit(v, tags[i], i));
+  function fitSurface(raw, j, w, slots) {
+    const target = new Float32Array(raw.length);
+    const v = new V();
+    for (let i = 0; i < raw.length / 3; i++) {
+      const blend = [0, 0, 0];
+      for (let k = 4 * i; k < 4 * i + 4; k++)
+        for (let c = 0; c < 3; c++) blend[c] += (tags[j[k]][c] * w[k]) / 255;
+      fit(v.fromArray(raw, i * 3), blend, i, slots ? keys[slots[i]] : '').toArray(target, i * 3);
+    }
+    return target;
+  }
+  const drapes = Array.from({ length: 4 }, (_, d) =>
+    fitSurface(
+      Float32Array.from(
+        asset.drape.subarray(d * count * 3, (d + 1) * count * 3),
+        (x, i) => (x + (d ? asset.drape[i] : 0)) / 12000,
+      ),
+      J,
+      W,
+      slot,
+    ),
+  );
+  const matrix = new Matrix4(),
+    unit = new V(1, 1, 1),
+    eye = new V(...asset.eye);
+  const boneCount = joints.length,
+    rows = anim.length / 12 / boneCount - 1;
+  const rotations = [],
+    points = [],
+    palette = joints.map(() => new Matrix4());
+  const temp = new V(),
+    q = new Quaternion();
+  function read(row, i) {
+    const o = (row * boneCount + i) * 12;
+    return matrix.set(...anim.subarray(o, o + 12), 0, 0, 0, 1);
+  }
+  function skin(raw, j, w, result) {
+    for (let i = 0; i < raw.length / 3; i++) {
+      const k = 3 * i,
+        x = raw[k],
+        y = raw[k + 1],
+        z = raw[k + 2];
+      let a = 0,
+        b = 0,
+        c = 0;
+      for (let n = 4 * i; n < 4 * i + 4; n++) {
+        if (!w[n]) continue;
+        const e = palette[j[n]].elements,
+          s = w[n] / 255;
+        a += (e[0] * x + e[4] * y + e[8] * z + e[12]) * s;
+        b += (e[1] * x + e[5] * y + e[9] * z + e[13]) * s;
+        c += (e[2] * x + e[6] * y + e[10] * z + e[14]) * s;
+      }
+      result[k] = a;
+      result[k + 1] = b;
+      result[k + 2] = c;
+    }
+    return result;
+  }
+  const mixed = new Float32Array(count * 3),
+    positions = new Float32Array(count * 3);
+  const delta = (i, p) => rest[i].clone().sub(rest[p]).applyQuaternion(rotations[p]);
+  // Analytic two-link solve. Rotate the entire downstream chain by the wrist correction.
+  function solve(a, b, c, target, pole) {
+    const root = points[a],
+      u = delta(b, a),
+      v = delta(c, b),
+      len = u.length(),
+      low = v.length();
+    const axis = target.clone().sub(root),
+      d = Math.max(Math.abs(len - low) + 1e-5, Math.min(axis.length(), len + low - 1e-5));
+    axis.normalize();
+    const along = (len * len - low * low + d * d) / (2 * d);
+    const bend = pole
+      .addScaledVector(axis, -pole.dot(axis))
+      .normalize()
+      .multiplyScalar(Math.sqrt(Math.max(0, len * len - along * along)));
+    const next = bend.addScaledVector(axis, along),
+      end = axis.multiplyScalar(d).sub(next);
+    rotations[a].premultiply(new Quaternion().setFromUnitVectors(u.normalize(), next.clone().normalize()));
+    rotations[b].premultiply(new Quaternion().setFromUnitVectors(v.normalize(), end.clone().normalize()));
+    points[b] = root.clone().add(next);
+    points[c] = points[b].clone().add(end);
+  }
+  function pose(mode, seconds, face) {
+    const walk = mode === 'Walk',
+      phase = (((seconds / 1.3333333333) % 1) + 1) % 1;
+    const frame = phase * rows,
+      l = Math.floor(frame),
+      t = frame - l;
+    const a = walk ? 1 + l : 0,
+      b = walk ? 1 + ((l + 1) % rows) : 0;
+    points.length = 0;
+    for (let i = 0; i < boneCount; i++) {
+      const ro = (rotations[i] ??= new Quaternion());
+      ro.setFromRotationMatrix(read(a, i));
+      if (walk) ro.slerp(q.setFromRotationMatrix(read(b, i)), t);
+      if (!walk && i === ids.head) ro.setFromEuler(new Euler(face.neckPitch, face.neckYaw, face.neckRoll));
+      if (
+        mode === 'Turn' &&
+        /spine_03|arm|clavicle|hand|neck|head|index|middle|thumb|ring|pinky/.test(joints[i][0])
+      )
+        ro.premultiply(rotation(yAxis, 0.67 * Math.sin(seconds * 2)));
+    }
+    function locate(i) {
+      if (points[i]) return points[i];
+      const p = joints[i][1];
+      if (p < 0 || i === ids.pelvis) {
+        const origin = bind[i].clone().applyMatrix4(read(a, i));
+        if (walk) origin.lerp(temp.copy(bind[i]).applyMatrix4(read(b, i)), t);
+        origin.y += 0.915 * (leg - 1);
+        if (mode === 'Sit') {
+          origin.y -= 0.396 * leg;
+          origin.z -= 0.31;
+        }
+        return (points[i] = origin);
+      }
+      return (points[i] = locate(p).clone().add(delta(i, p)));
+    }
+    locate(ids.pelvis);
+    for (const s of ['l', 'r']) {
+      const hip = ids['thigh_' + s],
+        knee = ids['calf_' + s],
+        ankle = ids['foot_' + s];
+      locate(ankle);
+      if (mode === 'Sit') {
+        solve(hip, knee, ankle, new V(s === 'l' ? 0.145 : -0.145, 0.087, 0.135), new V(0, 1, 1));
+        rotations[ankle].identity();
+        rotations[ids['ball_' + s]].identity();
+      }
+    }
+    if (mode === 'Reach') {
+      const i = ids.lowerarm_l,
+        old = rotations[i].clone().invert();
+      locate(ids.hand_l);
+      solve(ids.upperarm_l, i, ids.hand_l, new V(0.245, 1.26, 0.455).divideScalar(height), new V(0.4, -1, 0));
+      const d = rotations[i].clone().multiply(old);
+      joints.forEach(([key], n) => {
+        if (tags[n][1] && key.endsWith('_l')) rotations[n].premultiply(d);
+      });
+    }
+    for (let i = 0; i < boneCount; i++) {
+      const q = rotations[i],
+        p = locate(i);
+      palette[i].compose(temp.copy(rest[i]).applyQuaternion(q).negate().add(p), q, unit);
+    }
+    if (walk) {
+      const at = phase * asset.walk.length,
+        k = Math.floor(at),
+        f = at - k;
+      const blend = asset.walk[k].map((v, c) => v * (1 - f) + asset.walk[(k + 1) % asset.walk.length][c] * f);
+      for (let i = 0; i < mixed.length; i++)
+        mixed[i] = blend[0] * drapes[1][i] + blend[1] * drapes[2][i] + blend[2] * drapes[3][i];
+    }
+    skin(walk ? mixed : drapes[0], J, W, positions);
+    let floor = Infinity;
+    for (let i = 1; i < positions.length; i += 3) floor = Math.min(floor, positions[i]);
+    return {
+      eye: eye.clone().applyMatrix4(palette[ids.head]),
+      rotation: rotations[ids.head],
+      floor,
+      height,
+      positions,
+      phase,
+      points,
+      ids,
+    };
+  }
+  return { pose, fitSurface, skin, slot, keys, drapes };
+}

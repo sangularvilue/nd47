@@ -16,3 +16,11 @@ python tools/character/align.py
 ```
 
 Verified the recovered base against bodyfit.py (eye level 1.65513 m, shoulder span 0.38600 m). The narration is 16.745 s, 156 aligned intervals including silence. [Credits and changes](../../assets/character/NOTICE.md). The reader supplied audio only. Facial motion must be evaluated as an estimate.
+
+## 2 · Animated slice
+
+`src/character/recipe.mjs` defines JSON v1 and 30 editable parameter presets. `performance.mjs` validates sparse time tracks, with authored values winning over the estimated performance. `nd47.mjs` is the opt-in Three adapter. From an existing scene, await `character(recipe, 'studio')`, add its root to a placement group, call `seek(seconds, 'Walk')` with your absolute clock and call `dispose()` on removal. Root scale and ground offset are owned by the rig. Keep world placement on the parent. Use the same clock for switches. Walk is in place.
+
+Use Node 24 and three 0.170.0. `node --test tools/character/test.mjs` passes recipe, performance, mesh, phase and wrist checks. `python -m http.server 4173 --bind 127.0.0.1` serves /character.html. With Chromium, Playwright and three available to Node, `node tools/character/export.cjs /workspace/scratch/take 24` exported all 402 frames. Optional third argument is a saved recipe path. Blender 4.3.2 CPU reads the cache. This Cloud build lacks OpenImageDenoise, so denoising is a separate operation.
+
+Web review found a packed roughness channel misread as normal Z, a missing garment color attribute, a floating scalp edge and a neck gap. Corrected normal decoding, bound the attribute, sampled scalp radii and extended the scanned neck. The first Cycles review still showed stiff hair and gaze. Keep the film pass experimental.

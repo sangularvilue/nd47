@@ -1,0 +1,171 @@
+import * as T from 'three';
+import { rng } from '../people2/outfit.js';
+import { smooth } from './performance.mjs';
+const tau = 2 * Math.PI;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const vec = (...a) => new T.Vector3(...a);
+
+// Measured from the ICT eye midpoint. Interpolate the skull radius, excluding ears.
+// All tiers sample the same guide field, including the low-poly hair envelope.
+export function groom(r, tier, shape, neutral, indices) {
+  const random = rng(215),
+    { sin, cos, abs } = Math;
+  const color = new T.Color(r.color),
+    white = new T.Color('#c3beba');
+  const part = 0.014 * r.part,
+    long = smooth(6, 20, r.length),
+    curl = r.curl / 100,
+    flow = r.flow / 100;
+  // Fit a smooth radial field to the current scalp. Fill sparse bins with a
+  // soft ellipsoid prior so the envelope is available on reduced meshes too.
+  const cols = 36,
+    rows = 20,
+    field = new Float32Array(cols * rows);
+  for (let i = 0; i < cols; i++)
+    for (let j = 0; j < rows; j++) {
+      const az = (tau * i) / cols,
+        lat = j * 0.14,
+        dx = sin(az) * sin(lat),
+        dy = cos(lat),
+        dz = cos(az) * sin(lat);
+      let total = 0.12,
+        radius = 0.12 / Math.hypot(dx / 0.078, dy / 0.102, dz / 0.095);
+      for (let k = 0; k < indices.length; k++) {
+        if (indices[k] >= 11248) continue;
+        const x = neutral[k * 3],
+          y = neutral[k * 3 + 1] - 0.004,
+          z = neutral[k * 3 + 2] + 0.074;
+        if (y < -0.068 || (abs(x) > 0.083 && y < 0.016) || (z > 0.073 && y < 0.024)) continue;
+        const dot = x * dx + y * dy + z * dz;
+        if (dot < 0.055) continue;
+        const d = x * x + y * y + z * z - dot * dot;
+        if (d > 0.0016) continue;
+        const weight = 1 / (1 + d * 6500) ** 3;
+        radius += weight * (dot + d / 0.18);
+        total += weight;
+      }
+      field[i * rows + j] = radius / total;
+    }
+  function sampleRadius(a, b) {
+    const u = ((a / tau + 2) % 1) * cols,
+      i = Math.floor(u),
+      v = clamp(b / 0.14, 0, rows - 1.001),
+      j = Math.floor(v);
+    const at = (k) => field[k * rows + j] * (1 - v + j) + field[k * rows + j + 1] * (v - j);
+    return at(i) * (1 - u + i) + at((i + 1) % cols) * (u - i);
+  }
+  function guide(a, h, t, jitter = 0, seed = 0) {
+    const front = cos(a),
+      side = sin(a),
+      back = smooth(0.1, -0.9, front);
+    const edge =
+      1.02 +
+      0.47 * smooth(1, 0.4, front) +
+      0.28 * smooth(0.55, 0.3, front) +
+      0.48 * back +
+      r.hairline * 0.009 * front -
+      0.042 * cos(a * 4) * Math.max(0, front) +
+      0.02 * sin(21 * a);
+    const angle = h * edge,
+      top = cos(angle),
+      wide = sin(angle);
+    const bias = Math.tanh(6 * (side * wide - part * 0.54));
+    const fade = 1 - r.fade * 0.01 * smooth(0.76, 1.69, angle);
+    const len = r.length * 0.01,
+      sweep = t * Math.min(len, 0.11) * (0.41 + abs(flow) * 0.46) * fade;
+    const drape = long * (1 - smooth(0.52, 1, front) * 0.83);
+    const volume =
+      (1 - 0.39 * Math.exp(-(((side * wide - part * 0.56) / 0.058) ** 2)) * Math.max(0, front)) *
+      fade *
+      Math.min(0.008 + r.volume * 0.00031, len * 0.46) *
+      (0.38 + 0.62 * Math.max(top, 0)) *
+      (1 + jitter);
+    const off = 0.001 + volume * (0.16 + 0.71 * t + 0.29 * sin(t * Math.PI));
+    const wave = Math.min(r.length * 0.0008, 0.011) * curl * t * sin(12 * t + seed + 7 * a);
+    const n = vec(side * wide, top, front * wide);
+    n.x += bias * sweep * 6;
+    n.z -= sweep * (flow * 8 + 2);
+    n.y -= sweep * 4 * back;
+    n.normalize();
+    const radius = sampleRadius(Math.atan2(n.x, n.z), Math.acos(n.y)) + off;
+    return [
+      n.x * radius + wave,
+      n.y * radius + 0.004 - drape * t * t * Math.max(0, len - 0.045) + wave * 0.5,
+      n.z * radius - 0.074 - 0.024 * long * t + wave * 0.65,
+    ];
+  }
+  const pos = [],
+    colors = [],
+    ix = [],
+    weights = [];
+  const put = (p, c, w) => {
+    pos.push(...p);
+    colors.push(...c.toArray());
+    weights.push(w);
+  };
+  const base = color.clone().lerp(white, r.gray * 0.008);
+  const nx = tier.hairs ? 64 : 18,
+    ny = tier.hairs ? 14 : 6;
+  for (let i = 0; i <= nx; i++)
+    for (let j = 0; j <= ny; j++) {
+      const a = (tau * i) / nx,
+        h = (j / ny) * 0.962;
+      const k = pos.length / 3;
+      const t = tier.hairs ? (0.36 + 0.22 * long) * smooth(1.04, 0.86, h) + long * 0.51 * h : 0.81;
+      put(
+        guide(a, h, t, 0.04 * cos(a * 14)),
+        base.clone().multiplyScalar(0.52 + 0.16 * cos(16 * a + 4 * h)),
+        t * t * long,
+      );
+      if (i * j) ix.push(k - ny - 2, k - ny - 1, k, k - ny - 2, k, k - 1);
+    }
+  // Each lock is a tapered ribbon. The film exporter can reuse the centre lines.
+  const guides = [];
+  for (let i = 0; i < (tier.hairs * r.density) / 100; i++) {
+    const a = random() * tau,
+      h = Math.sqrt(random()) * 1.035,
+      j = (random() - 0.45) * 0.6,
+      seed = random() * 2;
+    const shade = (random() < r.gray * 0.01 ? white : color).clone().multiplyScalar(0.48 + random() * 1.24);
+    const w = (tier.hairs < 1000 ? 0.005 : tier.hairs < 5000 ? 0.00135 : 0.00062) * (0.5 + random());
+    const strand = [],
+      axis = vec(cos(a), 0.19, -sin(a)).normalize();
+    for (let n = 0; n <= tier.segments; n++) {
+      const t = n / tier.segments,
+        p = vec(...guide(a, h, t, j, seed)),
+        k = pos.length / 3;
+      strand.push(...p.toArray());
+      const width = w * (1 - 0.985 * t),
+        c = shade.clone().multiplyScalar(0.46 + 0.85 * t);
+      for (const sign of [-1, 1])
+        put(
+          p
+            .clone()
+            .addScaledVector(axis, sign * width)
+            .toArray(),
+          c,
+          t * t * (0.06 + 0.94 * long),
+        );
+      if (n) ix.push(k - 2, k - 1, k, k, k - 1, k + 1);
+    }
+    if (tier.face === 0) guides.push(strand);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  const mesh = new T.Mesh(
+    g,
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.54, side: T.DoubleSide }),
+  );
+  mesh.name = 'hair';
+  const p = g.attributes.position,
+    rest = p.array.slice();
+  function move(time) {
+    const bend = 0.009 * sin(time * 2.75) + 0.004 * sin(time * 5.42);
+    for (let i = 0; i < weights.length; i++) p.array[3 * i] = rest[3 * i] + weights[i] * bend;
+    p.needsUpdate = true;
+  }
+  return { mesh, move, guides };
+}

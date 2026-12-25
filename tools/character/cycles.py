@@ -1,0 +1,169 @@
+"""blender -b -t 2 -P tools/character/cycles.py -- take output width samples first stop stride"""
+from pathlib import Path
+import sys
+import json
+import math
+import time
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+args = sys.argv[sys.argv.index('--')+1:]
+src, out = map(Path, args[:2])
+size, samples, begin, stop, stride = map(int, args[2:])
+out.mkdir(exist_ok=True, parents=True)
+take = json.loads((src/'scene.json').read_text())
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.engine = 'CYCLES'
+scene.cycles.samples = samples
+scene.cycles.use_denoising = False
+scene.cycles.max_bounces = 4
+scene.cycles.diffuse_bounces = 2
+scene.cycles.use_adaptive_sampling = samples > 12
+scene.render.use_persistent_data = True
+scene.render.resolution_x = size
+scene.render.resolution_y = size
+scene.render.resolution_percentage = 100
+scene.render.image_settings.file_format = 'PNG'
+scene.view_settings.view_transform = 'AgX'
+scene.view_settings.look = 'AgX - Medium High Contrast'
+world = scene.world = bpy.data.worlds.new('Studio')
+world.use_nodes = True
+world.node_tree.nodes['Background'].inputs[0].default_value = (.18,.21,.25,1)
+
+def obj(name, data):
+    o = bpy.data.objects.new(name, data)
+    scene.collection.objects.link(o)
+    return o
+
+def material(name, m, index):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
+    bs = nodes['Principled BSDF']
+    bs.inputs['Base Color'].default_value = [*m['color'],1]
+    bs.inputs['Roughness'].default_value = m['roughness']
+    if name=='head' and index==0:
+        bs.inputs['Subsurface Weight'].default_value = .34
+        bs.inputs['Subsurface Scale'].default_value = .0025
+        bs.inputs['Subsurface Radius'].default_value = (1,.38,.21)
+        bs.inputs['IOR'].default_value = 1.4
+    if name=='iris':
+        # Curve the disk slightly for corneal reflections.
+        bs.inputs['Roughness'].default_value = .16
+    if name in ('iris','sclera'):
+        bs.inputs['Coat Weight'].default_value = .8
+        bs.inputs['Coat Roughness'].default_value = .08
+    if name=='head' and index==4:
+        bs.inputs['Alpha'].default_value = .10
+    if name=='hair':
+        bs.inputs['Anisotropic'].default_value = .53
+        bs.inputs['Specular IOR Level'].default_value = .19
+        bs.inputs['Roughness'].default_value = .65
+    for key in ('map','normal'):
+        if not m[key]:
+            continue
+        image = nodes.new('ShaderNodeTexImage')
+        image.image = bpy.data.images.load(str(src/m[key]))
+        if key=='normal':
+            image.image.colorspace_settings.name = 'Non-Color'
+            normal = nodes.new('ShaderNodeNormalMap')
+            normal.inputs['Strength'].default_value = .66
+            link(image.outputs[0],normal.inputs['Color'])
+            link(normal.outputs[0],bs.inputs['Normal'])
+        else:
+            mix = nodes.new('ShaderNodeMixRGB')
+            mix.blend_type = 'MULTIPLY'
+            mix.inputs[0].default_value = 1
+            mix.inputs[1].default_value = [*m['color'],1]
+            link(image.outputs[0],mix.inputs[2])
+            link(mix.outputs[0],bs.inputs['Base Color'])
+    return mat
+
+def mat4(elements):
+    return Matrix(np.asarray(elements).reshape(4,4).T.tolist())
+
+objects = []
+for k, part in enumerate(take['meshes']):
+    name=part['name']
+    mesh=bpy.data.meshes.new(name)
+    o=obj(name,mesh)
+    objects.append(o)
+    v=np.asarray(part['positions']).reshape(-1,3)
+    f=np.asarray(part['ix']).reshape(-1,3)
+    if name=='iris':
+        v[:,2] -= np.linalg.norm(v[:,:2],axis=1)**2*3
+    if name=='hair':
+        # Retain the envelope and use the actual tapering guide curves above it.
+        f=f[:64*14*2].reshape(64,14,2,3)[:,:12].reshape(-1,3)
+        v=v[:65*15]
+        part['mats'][0]['color']=[(int(take['recipe']['color'][i:i+2],16)/255)**2.2*.55 for i in (1,3,5)]
+        hair_id=k
+    mesh.from_pydata(v.tolist(),[],f.tolist())
+    mesh.polygons.foreach_set('use_smooth',np.ones(len(f),bool))
+    if part['uv']:
+        uv=mesh.uv_layers.new()
+        values=np.asarray(part['uv'],np.float32).reshape(-1,2)[f].ravel()
+        uv.data.foreach_set('uv',values)
+    for i,m in enumerate(part['mats']):
+        mesh.materials.append(material(name,m,i))
+    if part['groups']:
+        mesh.polygons.foreach_set('material_index',np.repeat(np.arange(len(part['groups']),dtype=np.int32),
+                                   [g['count']//3 for g in part['groups']]))
+    mesh.update()
+    if name=='head':
+        head_id=k
+        face=np.memmap(src/'face.bin',np.float32,mode='r',shape=(len(take['frames']),len(v)*3))
+
+# Strands with variable radius, attached to the head transform.
+curves=bpy.data.curves.new('Groom','CURVE')
+curves.dimensions='3D'
+curves.resolution_u=1
+curves.bevel_resolution=0
+curves.bevel_depth=.00015
+groom=obj('Groom',curves)
+groom.parent=objects[hair_id]
+for scale in (.65,1,1.55,3.):
+    m=take['meshes'][hair_id]['mats'][0].copy()
+    m['color']=[x*scale*1.6 for x in m['color']]
+    curves.materials.append(material('hair',m,0))
+for i,guide in enumerate(take['guides']):
+    p=np.asarray(guide).reshape(-1,3)
+    s=curves.splines.new('POLY')
+    s.points.add(len(p)-1)
+    s.points.foreach_set('co',np.c_[p,np.ones(len(p))].astype('f').ravel())
+    s.points.foreach_set('radius',np.linspace(1,.08,len(p),dtype='f'))
+    s.material_index=(i%11)%4
+
+target=mat4(take['frames'][0][head_id]).translation
+target.y-=.022
+def point(o,offset):
+    o.location=target+Vector(offset)
+    z=Vector(offset).normalized()
+    x=Vector((0,1,0)).cross(z).normalized()
+    o.rotation_euler=Matrix((x,z.cross(x),z)).transposed().to_euler()
+
+cam=scene.camera=obj('Portrait',bpy.data.cameras.new('Portrait'))
+cam.data.lens=82
+point(cam,(.095,.018,.895))
+for offset,energy,width,rgb in [((-.62,.52,.74),15,.77,(1,.91,.83)),
+        ((.62,.23,.31),4,.65,(.76,.86,1)),((-.18,.19,.83),.75,.14,(1,.94,.82)),((.21,.48,-.61),9,.44,(1,.94,.82))]:
+    l=obj('Softbox',bpy.data.lights.new('Softbox','AREA'))
+    l.data.energy=energy
+    l.data.shape='DISK'
+    l.data.size=width
+    l.data.color=rgb
+    point(l,offset)
+
+for i in range(begin,min(stop,len(take['frames'])),stride):
+    start=time.monotonic()
+    for o,matrix in zip(objects,take['frames'][i]):
+        o.matrix_world=mat4(matrix)
+    mesh=objects[head_id].data
+    mesh.vertices.foreach_set('co',face[i])
+    mesh.update()
+    scene.render.filepath=str(out/f'{i:04d}.png')
+    bpy.ops.render.render(write_still=True)
+    print('FRAME',i,time.monotonic()-start,flush=True)

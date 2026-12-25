@@ -1,0 +1,246 @@
+import * as T from 'three';
+import { smooth } from './performance.mjs';
+import { groom } from './groom.mjs';
+import { rng } from '../people2/outfit.js';
+
+export function geometry(asset, position, uv) {
+  const g = new T.BufferGeometry();
+  g.setIndex(new T.BufferAttribute(asset.ix, 1));
+  g.setAttribute('position', new T.BufferAttribute(position, 3));
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  let start = 0;
+  Object.values(asset.groups).forEach((size, i) => {
+    g.addGroup(start, size, i);
+    start += size;
+  });
+  return g;
+}
+function canvas(w, h) {
+  const el = document.createElement('canvas');
+  el.width = w;
+  el.height = h;
+  return el.getContext('2d');
+}
+function texture(ctx) {
+  const t = new T.CanvasTexture(ctx.canvas);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+// All marks live on the original ICT chart so the morphs cannot slide beneath them.
+export function skinMap(r, image, size) {
+  const ctx = canvas(size, (size * 2) / 3),
+    rand = rng(558);
+  ctx.scale(size / 1536, size / 1536);
+  ctx.drawImage(image, 0, 0);
+  const data = ctx.getImageData(0, 0, size, ctx.canvas.height),
+    px = data.data;
+  const tint = [1, 3, 5].map(
+    (i, c) =>
+      (parseInt(r.tone.slice(i, i + 2), 16) / [168, 134, 115][c]) *
+      (1 + r.undertone * [0.0006, 0, -0.001][c]),
+  );
+  for (let i = 0; i < px.length; i += 4) {
+    const x = (((i / 4) % size) * 1536) / size,
+      y = (Math.floor(i / 4 / size) * 1536) / size;
+    const brow = x < 1024 && y > 146 && y < 242 && Math.abs(x - 512) < 318;
+    const lower = y > 420 && x < 1024 && Math.abs(x - 512) > 100 * Math.max(0, 1 - Math.abs(580 - y) / 92);
+    const scalp = (x >= 1024 && y < 512) || (x < 1024 && (y < 134 || (Math.abs(x - 512) > 406 && y < 342)));
+    const shadow = scalp ? smooth(137, 72, px[i]) : 0;
+    const factor = brow ? 0.5 + r.brows * 0.0075 : lower ? 0.77 + r.beard * 0.004 : 1;
+    const luma = px[i] * 0.3 + px[i + 1] * 0.6 + px[i + 2] * 0.1;
+    for (let c = 0; c < 3; c++) {
+      const neutral = [168, 134, 115][c],
+        base = px[i + c] * 0.89 + luma * 0.11;
+      const linked = neutral + (base - neutral) * factor * (1 + r.age * 0.001);
+      px[i + c] = tint[c] * (linked * (1 - shadow) + neutral * shadow);
+    }
+  }
+  ctx.putImageData(data, 0, 0);
+  const dot = (x, y, rx, ry, c, angle = 0) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < r.freckles * 4; i++) {
+      const x = 512 + s * (20 + rand() * 247),
+        y = 385 + rand() * 77 + rand() * 36;
+      const radius = 0.5 + rand() * 2.4;
+      dot(x, y, radius, radius * 0.72, 'rgba(75,36,16,' + (0.1 + rand() * 0.35) + ')');
+    }
+    ctx.globalAlpha = r.makeup * 0.0023;
+    const blush = ctx.createRadialGradient(512 + s * 210, 441, 8, 512 + s * 210, 441, 98);
+    blush.addColorStop(0, '#c34f64');
+    blush.addColorStop(1, 'transparent');
+    dot(512 + s * 210, 441, 100, 100, blush);
+  }
+  ctx.globalAlpha = r.scar * 0.007;
+  dot(725, 381, 3.3, 48, '#ecbcad', -0.41);
+  dot(729, 381, 1.7, 46, '#874844', -0.41);
+  ctx.globalAlpha = r.tattoo * 0.008;
+  ctx.strokeStyle = '#132633';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(236, 350);
+  ctx.lineTo(259, 386);
+  ctx.lineTo(279, 351);
+  ctx.closePath();
+  ctx.stroke();
+  dot(257, 360, 5, 5, '#142731');
+  ctx.globalAlpha = r.age * 0.0025;
+  ctx.strokeStyle = '#673536';
+  ctx.lineWidth = 1.6;
+  for (let j = 0; j < 4; j++) {
+    ctx.beginPath();
+    ctx.moveTo(358, 94 + j * 13);
+    ctx.quadraticCurveTo(503, 119 + j * 11, 667, 96 + j * 13);
+    ctx.stroke();
+  }
+  return texture(ctx);
+}
+function iris(color) {
+  const c = canvas(512, 512),
+    rand = rng(792);
+  c.fillStyle = '#d9c5bb';
+  c.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 1500; i++) {
+    const a = rand() * 2 * Math.PI;
+    c.strokeStyle = '#' + new T.Color(color).multiplyScalar(0.25 + rand() * 1.75).getHexString();
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(256, 256);
+    c.lineTo(256 + 241 * Math.cos(a), 256 + 241 * Math.sin(a));
+    c.stroke();
+  }
+  c.beginPath();
+  c.arc(256, 256, 88, 0, 7);
+  c.fillStyle = '#100d0b';
+  c.fill();
+  c.beginPath();
+  c.arc(256, 256, 236, 0, 7);
+  c.lineWidth = 24;
+  c.strokeStyle = '#252221';
+  c.stroke();
+  return texture(c);
+}
+function apply(base, a, k, weight) {
+  const ids = a[k + '$'],
+    d = a[k];
+  if (!weight || !ids) return;
+  for (let j = 0; j < ids.length; j++)
+    for (let i = 0; i < 3; i++) base[3 * ids[j] + i] += weight * 0.00001 * d[3 * j + i];
+}
+export function faceRig(r, tier, a, atlas, normals) {
+  const head = new T.Group(),
+    neutral = a.pos.slice(),
+    dynamic = neutral.slice();
+  const id = 'id' + { Reed: 45, Ellis: 113, Lane: 76 }[r.identity];
+  apply(neutral, a, id, r.strength * 0.01);
+  function shape(x, y, z) {
+    const cheek = Math.exp(
+      -(((x - 0.041) / 0.032) ** 2 + ((y + 0.038) / 0.026) ** 2 + ((z - 0.008) / 0.04) ** 2),
+    );
+    const nose = Math.exp(-((x / 0.018) ** 2 + ((y + 0.032) / 0.024) ** 2)) * smooth(0, 0.035, z);
+    const lips =
+      Math.exp(-(((y + 0.068) / 0.016) ** 2)) * smooth(-0.01, 0.016, z) * smooth(0.052, 0.026, Math.abs(x));
+    return [
+      x * (1 + r.width * 0.001 + r.jaw * 0.0016 * smooth(-0.032, -0.1, y) + r.lipWidth * 0.0015 * lips) +
+        Math.sign(x) *
+          0.00004 *
+          r.eyeSpacing *
+          smooth(0, 0.025, Math.abs(x)) *
+          smooth(0.046, 0.019, Math.abs(y)) *
+          smooth(-0.035, 0.001, z),
+      y + 0.000047 * r.asymmetry * cheek - 0.055 * smooth(-0.12, -0.196, y),
+      z + r.nose * 0.00011 * nose,
+    ];
+  }
+  for (let i = 0; i < neutral.length; i += 3)
+    neutral.set(shape(neutral[i], neutral[i + 1], neutral[i + 2]), i);
+  const geo = geometry(a, dynamic, a.uv);
+  const skin = new T.MeshStandardMaterial({
+    color: atlas ? 'white' : r.tone,
+    map: atlas,
+    roughness: 0.52,
+    normalMap: normals,
+    normalScale: new T.Vector2(0.36 + r.age * 0.004, 0.36 + r.age * 0.004),
+  });
+  const mats = {
+    skin,
+    cavity: new T.MeshStandardMaterial({ color: '#3b1013', side: T.DoubleSide }),
+    tongue: new T.MeshStandardMaterial({ color: '#612a31', side: T.DoubleSide }),
+    teeth: new T.MeshStandardMaterial({ color: '#a9967e', roughness: 0.33 }),
+    lashes: new T.MeshStandardMaterial({
+      color: '#291f1c',
+      side: T.DoubleSide,
+      transparent: true,
+      opacity: 0.1,
+      depthWrite: false,
+    }),
+  };
+  const mesh = new T.Mesh(
+    geo,
+    Object.keys(a.groups).map((k) => mats[k]),
+  );
+  mesh.name = 'head';
+  head.add(mesh);
+  const eyes = [];
+  if (tier.face < 3) {
+    const map = iris(r.iris);
+    for (const [x, y, z] of a.eyes) {
+      const eyeball = new T.Group(),
+        sign = Math.sign(x);
+      let center = new T.Vector3(),
+        count = 0;
+      // The source stores the eye socket. Track its average identity displacement.
+      for (let i = 0; i < a.src.length; i++) {
+        const k = a.src[i];
+        if (k < 13294 || k >= 14062 || Math.sign(a.pos[i * 3]) !== sign) continue;
+        for (let c = 0; c < 3; c++)
+          center.setComponent(c, center.getComponent(c) + neutral[i * 3 + c] - a.pos[i * 3 + c]);
+        count++;
+      }
+      eyeball.position.set(x, y, z).addScaledVector(center, 1 / Math.max(count, 1));
+      const ball = new T.Mesh(
+        new T.SphereGeometry(0.0131, 32, 20),
+        new T.MeshStandardMaterial({ color: '#b2a298', roughness: 0.22 }),
+      );
+      ball.name = 'sclera';
+      const disc = new T.Mesh(
+        new T.CircleGeometry(0.00595, 40),
+        new T.MeshStandardMaterial({ map, roughness: 0.23 }),
+      );
+      disc.position.z = 0.01322;
+      disc.name = 'iris';
+      const glint = new T.Mesh(
+        new T.SphereGeometry(0.00072, 10, 8),
+        new T.MeshBasicMaterial({ color: 0xfff7e6 }),
+      );
+      glint.position.set(-0.002, 0.0026, 0.01348);
+      glint.name = 'reflection';
+      eyeball.add(ball, disc, glint);
+      eyes.push(eyeball);
+      head.add(eyeball);
+    }
+  }
+  const hair = groom(r, tier, shape, neutral, a.src);
+  head.add(hair.mesh);
+  head.scale.setScalar(1 + r.head * 0.0011);
+  const keys = a.keys.filter((k) => !k.startsWith('id'));
+  function animate(values, t) {
+    dynamic.set(neutral);
+    for (const k of keys) apply(dynamic, a, k, values[k]);
+    if (values.tongueLift)
+      for (let i = 0; i < a.src.length; i++) {
+        if (a.src[i] >= 14062 && a.src[i] < 17039 && Math.abs(neutral[i * 3]) < 0.014)
+          dynamic[i * 3 + 1] += values.tongueLift * 0.006 * smooth(-0.018, 0.01, neutral[i * 3 + 2]);
+      }
+    for (const e of eyes) e.rotation.set(-values.gazeY, values.gazeX - 0.017 * Math.sign(e.position.x), 0);
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+    hair.move(t);
+  }
+  return { head, hair, animate, mesh };
+}

@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { Vector3 } from 'three';
+import { readPack, cast, validate, tiers, styles } from '../../src/character/recipe.mjs';
+import { makeRig } from '../../src/character/rig.mjs';
+import { sample, checkPerformance } from '../../src/character/performance.mjs';
+
+const load = (name) => readFileSync(new URL('../../assets/character/' + name, import.meta.url));
+const pack = (name) => readPack(Uint8Array.from(gunzipSync(load(name + '.bin.gz'))).buffer);
+const clip = JSON.parse(load('cart.json'));
+test('canonical recipes, cut library and rejection of malformed edits', () => {
+  assert.equal(Object.keys(styles).length, 30);
+  for (const cut of Object.values(styles)) validate({ ...cast[1], ...cut });
+  for (const r of cast) assert.deepEqual(validate(JSON.parse(JSON.stringify(r))), r);
+  for (const edit of [
+    { weight: Infinity },
+    { rig: 'wrong' },
+    { color: 'red' },
+    { cut: 'unknown' },
+    { version: 2 },
+    { age: undefined },
+    { extra: 0 },
+  ]) {
+    assert.throws(() => validate({ ...cast[0], ...edit }));
+  }
+});
+test('voice, closure and authored channel import', () => {
+  const keys = pack('face0').keys;
+  checkPerformance(clip, keys);
+  for (const [a, b, phone] of clip.phones) {
+    if (/^[BMP]$/.test(phone)) {
+      const values = sample(clip, (a + b) * 0.5);
+      assert.ok(values.jawOpen < 0.08 && values.mouthClose > 0.04, phone + ' at ' + a);
+    }
+  }
+  const tracks = {
+    jawOpen: [
+      [0, 0],
+      [1, 0.8],
+    ],
+  };
+  assert.equal(sample(checkPerformance({ ...clip, tracks }, keys), 0.5).jawOpen, 0.4);
+  for (const tracks of [
+    { unknown: [[0, 1]] },
+    {
+      jawOpen: [
+        [1, 0],
+        [0, 1],
+      ],
+    },
+    { id45: [[1, 0.2]] },
+    { gazeX: [[1, 2]] },
+  ]) {
+    assert.throws(() => checkPerformance({ ...clip, tracks }, keys));
+  }
+});
+test('four tiers share phase, regenerated fits and contact targets', () => {
+  for (const r of cast) {
+    const phases = [];
+    for (const { face, outfit } of Object.values(tiers)) {
+      const f = pack('face' + face),
+        body = pack('outfit' + outfit);
+      for (const [asset, n] of [
+        [f, f.src.length],
+        [body, body.count],
+      ]) {
+        assert.ok(asset.ix.every((i) => i < n));
+        assert.equal(
+          Object.values(asset.groups).reduce((a, b) => a + b),
+          asset.ix.length,
+        );
+      }
+      const rig = makeRig(body, r),
+        edited = makeRig(body, { ...r, hips: r.hips + 15 });
+      assert.notDeepEqual(rig.drapes[0], edited.drapes[0]);
+      for (const mode of ['Walk', 'Reach', 'Sit', 'Turn']) {
+        const state = rig.pose(mode, 0.59, sample(clip, 0.59, false));
+        assert.ok(state.positions.every(Number.isFinite));
+        assert.ok(Math.abs(Math.min(...state.positions.filter((_, i) => i % 3 === 1)) - state.floor) < 1e-6);
+        if (mode === 'Walk') phases.push(state.phase);
+        if (mode === 'Reach') {
+          const wrist = state.points[state.ids.hand_l].clone().multiplyScalar(state.height);
+          const miss = wrist.distanceTo(new Vector3(0.245, 1.26, 0.455));
+          assert.ok(miss < 0.02, r.name + ' wrist error ' + miss);
+        }
+      }
+    }
+    assert.equal(new Set(phases).size, 1);
+  }
+});
