@@ -1,5 +1,6 @@
 // Skin, eyes, teeth, tears: the materials of the rigged face (three.js). Light inside the skin is part of the direct light, so any light or shadow of the scene works with it.
 import * as THREE from 'three';
+import { throughFilm } from './film.js';
 const NOISE = `float hN(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hN(i), hN(i + vec2(1, 0)), f.x), mix(hN(i + vec2(0, 1)), hN(i + vec2(1, 1)), f.x), f.y); }
 float pore(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 9.0; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), o = vec2(hN(i + g), hN(i + g + 17.3)); d = min(d, length(g + o - f)); } return d; }`;
@@ -19,25 +20,25 @@ export function skinMaterial(maps, shared) {
     f = swap(f, '#include <map_fragment>', `#include <map_fragment>
       wrH = 0.0; if (uFaceTile > 0.5) wrH = dot(texture2D(tWr, vMapUv) - 0.549, mix(uWR, uWL, smoothstep(0.48, 0.52, vMapUv.x))); diffuseColor.rgb *= 1.0 + clamp(wrH, -0.5, 0.0) * vec3(0.55, 0.8, 0.9);
       diffuseColor.rgb *= mix(vec3(0.16, 0.08, 0.07), vec3(1.0), smoothstep(0.02, 0.07, vF.x)); fM = texture2D(tMask, vMapUv); float inn = vF.y; fHair = fM.b * (1.0 - inn); fLip = fM.g * (1.0 - inn);
-      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, mix(0.82, 1.0, fHair)); /* the daylight grade adds colour */ vec3 wet = uFlesh * mix(1.0, 0.75, vN(vMapUv * 300.0)); diffuseColor.rgb = mix(diffuseColor.rgb, wet, smoothstep(0.35, 0.9, inn)); diffuseColor.rgb *= mix(1.0, mix(0.10, 0.42, uMouth), smoothstep(0.55, 1.0, inn));`);
+      vec3 wet = uFlesh * mix(1.0, 0.75, vN(vMapUv * 300.0)); diffuseColor.rgb = mix(diffuseColor.rgb, wet, smoothstep(0.35, 0.9, inn)); diffuseColor.rgb *= mix(1.0, mix(0.10, 0.42, uMouth), smoothstep(0.55, 1.0, inn));`);
     f = swap(f, '#include <roughnessmap_fragment>', `float mott = vN(vMapUv * 90.0), po = pore(vMapUv * 420.0), oil = vF.w; // forehead, nose and lids carry more oil
-      float roughnessFactor = mix(0.56, 0.40, oil) + 0.10 * (mott - 0.5); roughnessFactor = mix(roughnessFactor, 0.36, fLip); roughnessFactor = mix(roughnessFactor, 0.62, fHair); roughnessFactor = mix(roughnessFactor, 0.22, smoothstep(0.4, 0.9, vF.y));`);
+      float roughnessFactor = mix(0.54, 0.33, oil) + 0.12 * (mott - 0.5) + 0.06 * (1.0 - smoothstep(0.0, 0.34, po)); roughnessFactor = mix(roughnessFactor, 0.36, fLip); roughnessFactor = mix(roughnessFactor, 0.62, fHair); roughnessFactor = mix(roughnessFactor, 0.22, smoothstep(0.4, 0.9, vF.y));`);
     f = swap(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { float dist = length(vViewPosition), k = (1.0 - smoothstep(0.7, 1.6, dist)) * (1.0 - vF.y) * (1.0 - fHair); { vec2 u = vMapUv * 420.0; float h = smoothstep(0.0, 0.42, po) + 0.35 * vN(vMapUv * 900.0); vec2 dH = vec2(dFdx(h), dFdy(h)) * 0.000045 * k * (1.0 - 0.75 * fLip) + vec2(dFdx(wrH), dFdy(wrH)) * 0.0011; vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), R1 = cross(sY, normal), R2 = cross(normal, sX); float det = dot(sX, R1); vec3 g = sign(det) * (dH.x * R1 + dH.y * R2); normal = normalize(max(abs(det), 1e-12) * normal - g); } }`);
+      { float dist = length(vViewPosition), k = (1.0 - smoothstep(1.1, 2.3, dist)) * (1.0 - vF.y) * (1.0 - fHair); { vec2 u = vMapUv * 420.0; float h = smoothstep(0.0, 0.42, po) + 0.35 * vN(vMapUv * 900.0); vec2 dH = vec2(dFdx(h), dFdy(h)) * 0.000085 * k * (1.0 - 0.75 * fLip) + vec2(dFdx(wrH), dFdy(wrH)) * 0.0011; vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), R1 = cross(sY, normal), R2 = cross(normal, sX); float det = dot(sX, R1); vec3 g = sign(det) * (dH.x * R1 + dH.y * R2); normal = normalize(max(abs(det), 1e-12) * normal - g); } }`);
     f = swap(f, '#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(DIFF, `{ // each colour travels a different way inside the skin: red furthest past the edge of the light, and into the edge of a shadow
-        float nl = dot(geometryNormal, directLight.direction), ng = dot(normalize(mix(geometryNormal, vNormal * (gl_FrontFacing ? 1.0 : -1.0), 0.6)), directLight.direction); vec3 wr = mix(vec3(0.34, 0.15, 0.09), vec3(0.22, 0.13, 0.09), uDark) * (1.0 - fHair), p = max(vec3(0.0), (vec3(ng, mix(ng, nl, 0.5), mix(ng, nl, 0.75)) + wr) / (1.0 + wr)); p = p * p * (3.0 - 2.0 * p) * 0.35 + p * 0.65;
+        float nl = dot(geometryNormal, directLight.direction), ng = dot(normalize(mix(geometryNormal, vNormal * (gl_FrontFacing ? 1.0 : -1.0), 0.6)), directLight.direction); vec3 wr = mix(vec3(0.20, 0.085, 0.045), vec3(0.13, 0.075, 0.045), uDark) * (1.0 - fHair) + 0.004, nn = vec3(ng, mix(ng, nl, 0.5), mix(ng, nl, 0.75)), p = 0.5 * (nn + sqrt(nn * nn + wr * wr)) * smoothstep(-2.2 * wr, -0.2 * wr, nn); // only at the edge of the light, 1 to 2 cm on a face; the lit side stays plain
         vec3 sun = directLight.color; float top = 1e-4;
         #if NUM_DIR_LIGHTS > 0
         top = max(max(directionalLights[0].color.r, directionalLights[0].color.g), top);
         #endif
-        float s = clamp(max(sun.r, sun.g) / top, 0.0, 1.0); vec3 bleed = mix(vec3(1.0), vec3(pow(s + 1e-3, -0.24), 1.0, pow(s + 1e-3, 0.10)), step(0.002, s) * (1.0 - fHair));
+        float s = clamp(max(sun.r, sun.g) / top, 0.0, 1.0); vec3 bleed = mix(vec3(1.0), vec3(1.0 + 0.55 * s * (1.0 - s), 1.0, 1.0 - 0.20 * s * (1.0 - s)), step(0.002, s) * (1.0 - fHair));
         reflectedLight.directDiffuse += PI * 0.0 + p * sun * bleed * BRDF_Lambert(material.diffuseColor);
-        float back = clamp(-ng * 0.7 + 0.2, 0.0, 1.0) * vF.z; reflectedLight.directDiffuse += sun * sqrt(material.diffuseColor) * vec3(0.55, 0.09, 0.03) * back * 0.20; }`));
+        float back = clamp(-ng * 0.7 + 0.2, 0.0, 1.0) * vF.z; reflectedLight.directDiffuse += sun * sqrt(material.diffuseColor) * vec3(0.55, 0.09, 0.03) * back * 0.10; }`));
     f = swap(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
       { reflectedLight.indirectDiffuse *= 1.0 + uFill * (0.55 + 1.15 * uDark) * (1.0 - fHair) + 0.7 * fHair; reflectedLight.indirectSpecular *= 1.0 + 0.5 * uFill * uDark; /* people light a face too; for a hard outdoor grade */ float ao = vF.x; vec3 c = pow(vec3(ao), vec3(0.72, 1.0, 1.08)); reflectedLight.indirectDiffuse *= c; float nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); reflectedLight.indirectSpecular *= clamp(pow(nv + ao, 2.0) - 1.0 + ao, 0.0, 1.0) * mix(1.0, 0.45, fHair); reflectedLight.directSpecular *= smoothstep(0.1, 0.55, ao) * mix(1.0, 0.5, fHair);
         float fuzz = pow(1.0 - nv, 4.0) * (1.0 - fHair) * (1.0 - fLip) * (1.0 - vF.y); reflectedLight.indirectDiffuse += fuzz * 0.10 * reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.05)) * ao; }` + HAIRSHINE.replace('GATE', 'fHair * fM.a').replace('DENS', '(0.2 + 1.7 * vN(vMapUv * vec2(520.0, 60.0)))'));
-    sh.fragmentShader = f;
-  }; m.userData.key = 'faceskin2'; m.customProgramCacheKey = () => m.userData.key; return m;
+    sh.fragmentShader = f; throughFilm(sh);
+  }; m.userData.key = 'faceskin3'; m.customProgramCacheKey = () => m.userData.key; return m;
 }
 // eyeball: one sphere with a cornea; iris, white and veins are drawn, the iris lies behind the cornea
 export function eyeMaterial(iris, rim) {
@@ -61,8 +62,8 @@ export function eyeMaterial(iris, rim) {
     f = swap(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.24 + 0.12 * vN(vv * 40.0), 0.085, smoothstep(0.0072, 0.0060, length(vB.xy)) * step(0.0, vB.z));');
     f = swap(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
       reflectedLight.indirectSpecular *= occ * smoothstep(0.0006, 0.0030, dU) * 0.5; reflectedLight.directSpecular *= smoothstep(0.0003, 0.0014, dU) * 0.65; reflectedLight.directDiffuse *= mix(1.0, 0.75, 1.0 - occ); { vec3 vv_ = normalize(vViewPosition), rr = reflect(-vv_, normalize(normal)); float win = smoothstep(0.955, 0.985, dot(rr, normalize(vec3(-0.30, 0.50, 0.80)))); reflectedLight.indirectSpecular += win * (0.6 + 0.8 * uWarm) * smoothstep(0.0003, 0.0014, dU) * reflectedLight.indirectDiffuse.g / max(diffuseColor.g, 0.05); } /* a window of sky in every eye */`);
-    sh.fragmentShader = f;
-  }; m.userData.key = 'faceeye'; m.customProgramCacheKey = () => m.userData.key; return m;
+    sh.fragmentShader = f; throughFilm(sh);
+  }; m.userData.key = 'faceeye2'; m.customProgramCacheKey = () => m.userData.key; return m;
 }
 // gums, tongue, teeth: colour by place, darkness by the width of the mouth
 export function mouthMaterial(kind, shared) {
