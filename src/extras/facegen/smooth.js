@@ -8,14 +8,14 @@ export function dropLocks(A, eye) { // islands of hair that start below the ears
     const up = new Map(), f = (x) => { while (up.get(x) !== x) x = up.get(x); return x; }, box = new Map(), out = [];
     for (let t = 0; t < L.length; t += 3) if (K[L[t] * 4] === 2) { const q = [key(L[t]), key(L[t + 1]), key(L[t + 2])]; for (const v of q) if (!up.has(v)) up.set(v, v); up.set(f(q[0]), f(q[1])); up.set(f(q[1]), f(q[2])); }
     for (const v of up.keys()) { const r = f(v), z = +v.split(',')[2] / 1000 - eye[2], b = box.get(r); if (!b) box.set(r, [z, z]); else { b[0] = Math.min(b[0], z); b[1] = Math.max(b[1], z); } }
-    for (let t = 0; t < L.length; t += 3) { if (K[L[t] * 4] === 2) { const [lo, hi] = box.get(f(key(L[t]))); if (hi < 0.045 && lo < -0.045 && lo > -0.2) continue; } out.push(L[t], L[t + 1], L[t + 2]); }
+    for (let t = 0; t < L.length; t += 3) { if (K[L[t] * 4] === 2) { const [lo, hi] = box.get(f(key(L[t]))); if (hi < 0.045 && lo < -0.045 && lo > -0.2) continue; if (/05$/.test(A.name || '') && [0, 1, 2].some((c) => { const v = L[t + c] * 3; return Math.abs(P[v]) < 0.047 && P[v + 1] - eye[1] < -0.024 && P[v + 2] - eye[2] < 0.045; })) continue; /* a forelock that ends as a thorn in the brow */ } out.push(L[t], L[t + 1], L[t + 2]); }
     return out.length === L.length ? L : new L.constructor(out);
   });
 }
 
-export function roundHead(A, eye) {
+export function roundHead(A, eye, { len = 0.008, passes = 2, all = false } = {}) { // all: every pass goes over the whole head
   const n0 = A.attrs.position.count, first = A.lods[0], names = Object.keys(A.attrs), V = {}, mid = []; for (const n of names) V[n] = Array.from(A.attrs[n].array); const P = V.position, K = V.aK; let L = Array.from(first), count = n0;
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     // one normal per place and kind, from the triangles
     const at = new Map(), g = new Int32Array(count).fill(-1), pk = (i) => `${Math.round(P[i * 3] * 8000)},${Math.round(P[i * 3 + 1] * 8000)},${Math.round(P[i * 3 + 2] * 8000)}`, used = new Map(), N = [];
     const id = (i) => { if (g[i] < 0) { const k = pk(i) + '|' + K[i * 4]; let v = at.get(k); if (v === undefined) { v = at.size; at.set(k, v); N.push(0, 0, 0); } g[i] = v; } return g[i]; };
@@ -26,8 +26,8 @@ export function roundHead(A, eye) {
     const split = (a, b) => { // the point between a and b, or -1
       const ga = g[a], gb = g[b], k = ga < gb ? ga * 1e6 + gb : gb * 1e6 + ga; let e = bend.get(k);
       if (e === undefined) { e = null; const i = a * 3, j = b * 3, d = [P[j] - P[i], P[j + 1] - P[i + 1], P[j + 2] - P[i + 2]], l = Math.hypot(...d), x = ga * 3, y = gb * 3, dot = N[x] * N[y] + N[x + 1] * N[y + 1] + N[x + 2] * N[y + 2], z = Math.min(P[i + 2], P[j + 2]) - eye[2];
-        const plain = K[a * 4] === 2 || (K[a * 4 + 3] === 0 && K[b * 4 + 3] === 0), high = z > 0.07;
-        if (plain && l > 0.008 && dot < 0.988 && dot > 0.2 && (pass === 0 || high) && !(used.has(pk(a)) && used.has(pk(b)))) { const wa = d[0] * N[x] + d[1] * N[x + 1] + d[2] * N[x + 2], wb = -(d[0] * N[y] + d[1] * N[y + 1] + d[2] * N[y + 2]); e = [0, 1, 2].map((c) => -(wa * N[x + c] + wb * N[y + c]) / 8); const m = Math.hypot(...e); if (m > 0.004) e = e.map((v) => v * 0.004 / m); }
+        const plain = K[a * 4] === 2 || (K[a * 4 + 3] === 0 && K[b * 4 + 3] === 0), high = all ? z > -0.13 : z > 0.07;
+        if (plain && l > len && dot < (all ? 0.994 : 0.988) && dot > 0.2 && (pass === 0 || high) && !(used.has(pk(a)) && used.has(pk(b)))) { const wa = d[0] * N[x] + d[1] * N[x + 1] + d[2] * N[x + 2], wb = -(d[0] * N[y] + d[1] * N[y + 1] + d[2] * N[y + 2]); e = [0, 1, 2].map((c) => -(wa * N[x + c] + wb * N[y + c]) / 8); const m = Math.hypot(...e); if (m > 0.004) e = e.map((v) => v * 0.004 / m); }
         bend.set(k, e); }
       if (!e) return -1; const k2 = a < b ? a * 1e6 + b : b * 1e6 + a; let v = make.get(k2); if (v !== undefined) return v; v = count++; make.set(k2, v);
       for (const n of names) { if (n === 'aJ' || n === 'aW') continue; const s = A.attrs[n].itemSize, T = V[n], whole = !(A.attrs[n].array instanceof Float32Array); for (let c = 0; c < s; c++) { const m = (T[a * s + c] + T[b * s + c]) / 2; T.push(whole ? Math.round(m) : m); } }

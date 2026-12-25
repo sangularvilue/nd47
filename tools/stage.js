@@ -37,6 +37,15 @@ if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own he
   const w = { colliders: [] }, L = (await import('../src/grotto.js')).buildGrotto([-98.4, 2.8], scene, w, -Math.PI / 2, T); await L.ready; L.group.traverse((o) => { if (o.material) installMaterial(o.material, null); }); window.__grotto = { ...L, colliders: w.colliders };
   if (q.has('trees')) { const { buildEzTrees } = await import('../src/eztrees.js'), { HEMLOCKS } = await import('../src/grotto/plan.js'), z = await buildEzTrees(HEMLOCKS.map(([x, y, h, sp]) => [x, y, h / 16, 1, sp]), scene, renderer, { dir: at('assets/tex/'), sunDir, data }); extras.live.push({ name: 'trees', update: (dt, cam) => z.update(dt, cam, camera) }); }
 }
+if (q.has('tree')) { // tree=x,y,h,species[;x,y,h,species...]: these trees with their litter and falling leaves
+  document.querySelector('base') || document.head.append(Object.assign(document.createElement('base'), { href: at('') }));
+  const { buildEzTrees } = await import('../src/eztrees.js'), { buildFallingLeaves } = await import('../src/ambient.js'), { G } = await import('../src/materials.js');
+  if (!G.terr.value) { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
+  const z = await buildEzTrees(q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/'), sunDir, data: { buildings: [] } }), f = buildFallingLeaves(scene, T, 'ultra'); window.__trees = z;
+  scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
+  console.warn('trees', z.variants.filter((v) => !/ x0 /.test(v)).join(' | ')); let first = true;
+  extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); } });
+}
 if (q.has('crowd')) window.__crowd = await (await import('./crowd_stage.js')).build({ scene, data, TER, renderer, sunDir, extras, camera, q }); // crowd=10000: that many people on the real walks and lawns
 function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;

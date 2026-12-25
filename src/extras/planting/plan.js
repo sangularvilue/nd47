@@ -66,7 +66,7 @@ function drift(len, rng, kinds, d, lo, hi, put) {
   }
 }
 // the front of a bed in October: drifts of one kind after another, each three to nine plants, two deep where there is room, and bare bark between some of them
-export const DRIFTS = [['aster', 0.5, [4, 6]], ['coral', 0.4, [9, 10]], ['sedum', 0.5, [7]], ['kale', 0.42, [6, 11]], ['mum', 0.55, [1, 3, 8]], ['pansy', 0.62, [0]], ['cover', 0.8, [0]], ['coral', 0.42, [12]]];
+export const DRIFTS = [['aster', 0.5, [4, 6]], ['coral', 0.4, [9, 10]], ['sedum', 0.5, [7]], ['kale', 0.42, [6, 11]], ['mum', 0.55, [1, 3, 8]], ['pansy', 0.62, [0]], ['cover', 0.8, [0]], ['mum', 0.55, [1]]];
 function edging(run, rng, put, s0 = 0.4, s1 = run.len - 0.4) {
   let s = s0, last = -1; while (s < s1) {
     let q; do q = (rng() * DRIFTS.length) | 0; while (q === last); last = q; const [t, step, tints] = DRIFTS[q], n = 3 + (rng() * 5 | 0), tint = tints[(rng() * tints.length) | 0], two = run.D(s) > 1.7 && rng() < 0.6;
