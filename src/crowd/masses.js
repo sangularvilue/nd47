@@ -30,12 +30,12 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const cut = kit.uCut.value; cut.set(0, 0, level.reach, Math.max(4, level.reach * 0.12));
   // ---- wardrobe: rows are shared, always by people of the same build
   const rows = new Map(all.map((a) => [a, [[], []]])), LK = W.data; // [any, without a bag]
-  { const list = [...adults, ...adults, ...kids], k = Math.max(0, Math.min(1500, ROWS - 500)); for (let i = 0; i < k; i++) { const a = list[i % list.length], r = W.outfit(a.name, { act: '', child: a.child }), q = rows.get(a); q[0].push(r); if (!(LK[(r * 8 + 7) * 4 + 3] & ACC.backpack)) q[1].push(r); } W.tex.needsUpdate = true; }
+  { const list = [...adults, ...adults, ...kids], k = Math.max(0, Math.min(1500, ROWS - 500)); for (let i = 0; i < k; i++) { const a = list[i % list.length], r = W.outfit(a.name, { act: '', child: a.child }), q = rows.get(a); q[0].push(r); if (!(LK[(r * 8 + 7) * 4 + 3] & (ACC.backpack | ACC.clear))) q[1].push(r); } W.tex.needsUpdate = true; }
   const any = (l) => l[(rnd() * l.length) | 0], BALD = /Male_Adult_1[34]$/;
   const names = new Map(), clipsOf = (A) => { let l = names.get(A.anim); if (!l) names.set(A.anim, l = Object.keys(A.anim.clips)); return l; };
   function dress(i, name, role, sex, speed = 0) {
-    const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A = any(pool), bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = isSit(name) && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1;
-    av[i] = all.indexOf(A); act[i] = Math.max(0, NAMES.indexOf(name)); const sc = A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1; clipOf[i] = clipsOf(A).indexOf(clipFor(A.anim.clips, name, speed, sc, rnd()));
+    const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A = any(pool), bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = (isSit(name) || /Box|Blanket/.test(name)) && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1;
+    av[i] = all.indexOf(A); act[i] = Math.max(0, NAMES.indexOf(name)); const sc = A.child ? (rnd() < 0.5 ? 0.78 + rnd() * 0.08 : 1.0 + rnd() * 0.12) : /* small ones and big ones */ 0.955 + rnd() * 0.1; clipOf[i] = clipsOf(A).indexOf(clipFor(A.anim.clips, name, speed, sc, rnd()));
     iR.set([look & 255, look >> 8, hatFor(A, r), rnd() * 255], i * 4);
     iQ[i * 4 + 3] = sc; iK.set([sheet.bodyOf.get(A), POSE[name] ?? 0, av[i] * 2 + (isWalk(name) ? 1 : 0), 90 + rnd() ** 2 * 140], i * 4); iQ[i * 4 + 1] = rnd(); return A;
   }

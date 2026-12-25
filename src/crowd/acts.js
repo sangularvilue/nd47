@@ -9,7 +9,7 @@ export const ACTS = {
   walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_04', 'walk_plain', 'walk_plain', 'walk_heavy', 'walk_pocketL', 'walk_pocketL', 'walk_pocketR', 'walk_pocketR', 'walk_strap', 'walk_strap', 'walk_fold', 'walk_stroll_01', 'walk_stroll_02', 'walk_cool_01', 'walk_brisk', 'walk_fast_01', 'walk_fast_03', 'walk_slow_02'],
   walkFast: ['walk_brisk', 'walk_fast_01', 'walk_fast_03', 'walk_neutral_03', 'walk_neutral_02'], walkOld: ['walk_old_01', 'walk_old_02', 'walk_behind'], walkPockets: ['walk_pockets'], walkGlad: ['walk_elated', 'walk_proud'],
   walkText: ['walk_text'], walkCall: ['walk_call'], walkWave: ['walk_wave'], walkTalkL: ['walk_talkL'], walkTalkR: ['walk_talkR'], walkHearL: ['walk_hearL'], walkHearR: ['walk_hearR'],
-  walkHandL: ['walk_handL'], walkHandR: ['walk_handR'], walkKidL: ['walk_kidL'], walkKidR: ['walk_kidR'], walkCarry: ['walk_carry'], walkBox: ['walk_box'], walkSkip: ['walk_skip'],
+  walkHandL: ['walk_handL'], walkHandR: ['walk_handR'], walkKidL: ['walk_kidL'], walkKidR: ['walk_kidR'], walkCarry: ['walk_carry'], walkBox: ['walk_box'], walkBlanket: ['walk_box'], walkTote: ['walk_carry'], walkSkip: ['walk_skip'],
   // ---- staying
   idle: ['stand_pockets', 'stand_pockets2', 'stand_fold', 'stand_hip', 'stand_behind', 'stand_strap', 'idle_waiting_02', 'idle_touch_face_01'], wait: ['stand_pockets', 'stand_pockets2', 'stand_fold', 'stand_fold', 'stand_strap', 'stand_hip', 'idle_waiting_01', 'idle_waiting_02', 'idle_scratch_head_01'],
   talk: ['gestic_talk_relaxed_01', 'gestic_talk_neutral_01', 'gestic_talk_neutral_02', 'gestic_talk_excited_01', 'gestic_talk_cool', 'talk_pocket', 'talk_pocket', 'talk_hip', 'talk_hip'], listen: ['listen_fold', 'listen_fold', 'stand_pockets', 'stand_pockets2', 'stand_hip', 'stand_strap', 'stand_behind', 'gestic_listen_relaxed_01', 'gestic_laugh_low'], laugh: ['gestic_laugh_loud', 'gestic_laugh_low'],
@@ -21,7 +21,7 @@ export const ACTS = {
 };
 export const NAMES = Object.keys(ACTS), SEAT = 0.43, isWalk = (a) => /^walk/.test(a), isSit = (a) => /^sit/.test(a);
 // right hand: 3 phone, 4 cup (tools/people/build.mjs), 10 cooler by its handle, 11 box before the chest, 12 tongs (held.js); left hand: 13 a plate
-export const PROP = { phone: 3, call: 3, photo: 3, walkText: 3, walkCall: 3, sitText: 3, drink: 4, sitDrink: 4, walkCarry: 10, walkBox: 11, grill: 12, serve: 12, eat: 13, sitEat: 13 };
+export const PROP = { phone: 3, call: 3, photo: 3, walkText: 3, walkCall: 3, sitText: 3, drink: 4, sitDrink: 4, walkCarry: 10, walkBox: 11, walkBlanket: 14, walkTote: 15, grill: 12, serve: 12, eat: 13, sitEat: 13 };
 // pictures of the card sheet: 0 standing, 1 talking, 2 a hand up, 3 seated, 4 arms up, 5 clapping, 8 walking
 export const POSE = { ...Object.fromEntries(NAMES.map((n) => [n, isWalk(n) ? 8 : isSit(n) ? 3 : 0]).filter((e) => e[1])), talk: 1, laugh: 1, grill: 1, serve: 1, bag: 1, ground: 3, eat: 2, drink: 2, phone: 2, call: 2, photo: 2, wave: 4, toss: 2, direct: 4, cheer: 4, clap: 5 };
 export const SYNC = new Set(['toss', 'bag']); // played at the captured pace from a given moment, because a ball flies in between

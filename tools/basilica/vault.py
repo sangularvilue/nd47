@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """The paintings of the vaults and the apse for the near versions: larger, with brushwork that follows the forms, one key of colour.
 usage: vault.py <folder with the source photographs> <assets/basilica>   -> vault.webp, heaven.webp, and the key "hi" in atlas.json
-Same CC0 sources as art.py (README.md); clouds and layout are our own."""
+CC0 sources as listed in README.md; clouds and layout are our own."""
 import sys, json
 import numpy as np, cv2
-import heaven
+import heaven, crossing
 from heaven import smooth, noise, puff, paste, cut, CARR, W
 
 S, OUT = sys.argv[1], sys.argv[2]
 rd = lambda n: cv2.imread(f'{S}/{n}.jpg')
-N = (2560, 2250); sheet = np.zeros((N[1], N[0], 3), np.uint8); alpha = np.full((N[1], N[0]), 255, np.uint8); uv = {}
+N = (2560, 2748); sheet = np.zeros((N[1], N[0], 3), np.uint8); alpha = np.full((N[1], N[0]), 255, np.uint8); uv = {}
 
 def flow(f, s):
     """direction along the forms (unit vectors), from a smoothed structure tensor"""
@@ -54,19 +54,9 @@ def clean(fig, lift=0.72):
     c, a = fig; a = smooth(0.42, 0.62, cv2.GaussianBlur(a, (0, 0), a.shape[0] / 130)).astype(np.float32); l = (c @ W)[..., None]; return np.clip(l + (c - l) * 1.2, 0, 1).astype(np.float32) ** lift, a
 heaven.KM = 230; sky = heaven.ceiling(rd, {k: clean(f) for k, f in lib.items()}, 2048).astype(np.float32) / 255
 cv2.imwrite(OUT + '/heaven.webp', (brush(sky, 3, 0.05, 0.9) * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88])
-def group(fig, size, seed, height, wide=1.0):
-    """figures seated in a bank of cloud that carries them, lit from above, with a breath of light behind"""
-    r = np.random.default_rng(seed); q = size * 2; C = np.full((q, q, 3), 0.5, np.float32); C[:] = (0.46, 0.74, 0.90); A = np.zeros((q, q), np.float32); n = noise(q, q, q / 9, 6, seed); c, a = fig
-    m = cv2.GaussianBlur(a, (0, 0), a.shape[0] / 130); a = smooth(0.42, 0.62, m); c = np.clip(c, 0, 1); l = (c @ W)[..., None]; c = np.clip(l + (c - l) * 1.2, 0, 1) ** 0.70  # an even outline; lifted, to be read from the floor
-    p = np.argwhere(a > 0.5); w, h = np.ptp(p[:, 1]), np.ptp(p[:, 0]); k = min(height * q / h, 0.86 * q / w); foot = p[:, 0].max(); x0 = np.where(a.max(0) > 0.5)[0]; band = np.where(a[int(foot * 0.7):foot].max(0) > 0.5)[0].mean(); y = q * 0.86; top = y - h * k
-    lit, mid = (0.80, 0.93, 1.0), (0.42, 0.56, 0.68)
-    for _ in range(26): t = r.uniform(0, 1); puff(C, n, q * (0.5 + r.uniform(-0.36, 0.36) * wide * (1 - 0.55 * t)), y - (y - top) * 0.72 * t, q * r.uniform(0.07, 0.13), (-0.3, -0.95), lit, mid, 0.92, 0.95, A)  # behind them
-    paste(C, (c, a), q / 2 + (band - x0.mean()) * k, y, 0, k, A=A)
-    for i in range(34): puff(C, n, q * (0.5 + r.uniform(-0.42, 0.42) * wide), y + q * r.uniform(-0.035, 0.055), q * r.uniform(0.035, 0.085), (-0.3, -0.95), lit, (0.36, 0.48, 0.60), 1, 0.95, A)  # before their feet
-    yy, xx = np.mgrid[0:q, 0:q].astype(np.float32) / q; A *= smooth(0.0, 0.05, np.minimum(np.minimum(xx, 1 - xx), np.minimum(yy, 1 - yy)))
-    C = brush(np.clip(C, 0, 1), 4, 0.06, 0.9, seed); return cv2.resize(C, (size, size), interpolation=cv2.INTER_AREA), np.clip(cv2.resize(A, (size, size), interpolation=cv2.INTER_AREA), 0, 1)
-for i, n in enumerate(['flute', 'viol', 'mary', 'father']): g = group(lib[n], 498, 40 + i, 0.72); put(f'seat{i}', g[0], i * 501, 1246, g[1])
-for i, f in enumerate(heaven.winged(rd, 900)): g = group(f, 498, 60 + i, 0.78, 0.62); put(f'wing{i}', g[0], i * 501, 1748, g[1])
+paint = lambda f: brush(f, 3, 0.05, 0.8)
+for i, n in enumerate(crossing.ORDER): g = crossing.seat(rd, n, 498, 70 + i, paint); put(f'seat{i}', g[0], i % 4 * 501, 1246 + i // 4 * 501, g[1])
+for i, (n, robe) in enumerate([('gabriel', (0.74, 0.80, 1.22)), ('angelW', (0.62, 0.96, 1.14)), ('michael', (0.80, 1.0, 1.08)), ('angelE', (0.78, 0.78, 1.25))]): g = crossing.choir(rd, n, 498, 90 + i, paint, robe); put(f'wing{i}', g[0], i * 501, 2248, g[1])
 cv2.imwrite(OUT + '/vault.webp', np.dstack([sheet, alpha]), [cv2.IMWRITE_WEBP_QUALITY, 88])
 j = json.load(open(OUT + '/atlas.json')); j['hi'] = uv; json.dump(j, open(OUT + '/atlas.json', 'w')); print(uv)
 if len(sys.argv) > 3: a = alpha[..., None] / 255; cv2.imwrite(sys.argv[3], (sheet * a + np.array((46, 140, 200)) * (1 - a)).astype(np.uint8))
