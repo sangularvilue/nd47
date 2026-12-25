@@ -68,9 +68,9 @@ SHAPE = {
     # Johnson Family Hall, built 2020. As Baumer; heights of the low flat parts from how far the aerial shows them leaning (+-20 %), of the arcade in the court assumed
     986070416: ('manual', None, [(560.5, 571.9, 204.2, 225.7, 13.5, 1, 5.7, 0, 1, '797d82'), (566.2, 615.8, 212.0, 223.6, 13.5, 1, 5.8, 0, 0, '787c7f'), (602.2, 614.4, 172.4, 226.0, 13.5, 1, 6.1, 0, 1, '777a80'), (600.5, 623.4, 166.3, 178.5, 13.5, 1, 6.1, 0, 0, '7a7f84'),
                                (557.6, 571.9, 198.2, 204.2, 9.0, 0, 0, 0, 0, 'c9c4b8'), (561.0, 568.5, 196.6, 198.2, 9.0, 0, 0, 0, 0, 'c9c4b8'), (557.6, 560.5, 204.2, 212.0, 9.0, 0, 0, 0, 0, 'c9c4b8'), (558.6, 560.5, 214.5, 223.6, 10.0, 0, 0, 0, 0, 'c9c4b8'), (571.9, 602.2, 209.9, 212.0, 4.0, 0, 0, 0, 0, 'c9c4b8')]),
-    # Lyons Hall. Outline OSM, roofs 3DEP lidar 2017
-    LYONS: ('lidar', None, [(-355.4, -342.1, -269.0, -229.9, 12.5, 2, 10.0, 17.2, 1, 'b4afa6'), (-362.5, -334.8, -272.1, -260.1, 12.5, 2, 9.1, 17.2, 0, '838485'), (-366.6, -351.1, -232.6, -224.6, 12.5, 1, 4.7, 0, 0, '70777c'), (-370.6, -366.6, -232.6, -224.6, 3.6, 1, 4.0, 0, 0, '58636c'),
-                            (-341.5, -334.9, -219.4, -213.8, 10.0, 1, 4.1, 0, 1, '6e7278'), (-334.9, -332.1, -219.4, -213.8, 10.0, 0, 0, 0, 0, '6e7278'), (-337.9, -332.1, -225.8, -219.0, 10.0, 1, 4.2, 0, 0, '636773')]),
+    # Lyons Hall. Outline OSM, roofs 3DEP lidar 2017: eaves 13.2, slopes 50 degrees to a flat at 17.2; the west wall stands 1.8 m inside the outline, the north one 1.1
+    LYONS: ('lidar', None, [(-353.6, -342.1, -269.0, -229.9, 13.2, 2, 6.9, 17.2, 1, 'b4afa6'), (-362.5, -334.8, -272.1, -260.1, 13.2, 2, 7.2, 17.2, 0, '838485'), (-366.6, -347.9, -232.9, -225.7, 13.2, 1, 4.4, 0, 0, '70777c'), (-370.6, -366.6, -232.6, -224.6, 3.6, 1, 4.0, 0, 0, '58636c'),
+                            (-341.5, -334.9, -219.4, -213.8, 10.0, 1, 4.1, 0, 1, '6e7278'), (-334.9, -331.2, -219.4, -213.8, 10.0, 0, 0, 0, 0, '6e7278'), (-337.9, -331.2, -225.8, -219.0, 10.0, 1, 4.2, 0, 0, '636773')]),
     # Morrissey Hall. The tower is flat-topped at 20.5 m with a parapet to 22.4 (lidar), not a pyramid; its corner turrets and spire are in src/signature.js. Lower eave on the north wing (lidar); the entrance bay in front of the tower, left of its middle, is a few lidar returns up to 10 m
     MORRISSEY: ('lidar', [(-281.74, -226.28), (-280.43, -215.53)], [(-294.3, -283.9, -219.9, -210.2, 21.4, 0, 0, 0, 0, '7d8287'), (-295.7, -284.7, -214.0, -188.1, 11.8, 2, 7.1, 16.3, 1, '636971'), (-292.7, -288.3, -222.7, -219.0, 9.0, 0, 0, 0, 0, '7d8287')]),
     # Badin Hall. Two mansard wings and a lower gabled middle (lidar 2017; the same is said of it in print). Chapel block of 2018 on the west: outline OSM, one storey assumed. Its east porch is in src/signature.js
@@ -149,12 +149,12 @@ def shape(b, spec):
 
 
 def lyons_arch(d, b):
-    """The oblique block between the two halves of Lyons, with the archway (cut out in src/signature.js). Sides OSM; its own gable across the block, ridge 18.2, lidar."""
+    """The oblique block between the two halves of Lyons, with the archway (cut out in src/signature.js). Direction OSM; extent, eaves 13.9 and ridge 17.8 lidar (moved with the hall, whose outline lies 0.6 m west of the returns). Towards the lake OSM has the open porch in the outline."""
     d['buildings'] = [q for q in d['buildings'] if q['id'] != LYONS_ARCH]
     P = lambda u, v: tuple(fit_roofs.rot([[u, v]], -.0387)[0]); quad, lake = (P(-342.1, -229.8), P(-337.9, -225.7)), (P(-351.1, -224.6), P(-341.5, -214.1))
     ax = (math.atan2(quad[1][1] - quad[0][1], quad[1][0] - quad[0][0]) + math.atan2(lake[1][1] - lake[0][1], lake[1][0] - lake[0][0])) / 2
     (t0, a), (t1, a1), (s0, c), (s1, c1) = fit_roofs.rot([quad[0], quad[1], lake[0], lake[1]], ax); a, c = (a + a1) / 2, (c + c1) / 2
-    rows = [(t0, t1, a, c, 14.2, 1, 4.0, 0, 1, '707278'), (t0 - 7.5, t0, a, c, 12.5, 1, 4.7, 0, 0, '70777c'), (t1, s1, a, c, 10.0, 1, 4.1, 0, 0, '636773')]
+    c = a + 7.6; s1 = t0 + 11.5; rows = [(t0 - .6, t0 + 6.6, a - .45, c, 13.9, 1, 3.9, 0, 1, '707278'), (t0 - 7.5, t0 - .6, a - .4, c, 13.2, 1, 4.0, 0, 0, '70777c'), (t0 + 6.6, s1, a + .2, c, 10.0, 1, 4.3, 0, 0, '636773')]
     q = {k: b[k] for k in b if k != 'rf'}; ring = [(t0 - 3, a), (s1, a), (s1, c), (t0 - 3, c)]
     q.update(n='', id=LYONS_ARCH, o=[[round(float(x), 1) for x in p] for p in fit_roofs.rot(ring, -ax)], hl=[], a=round((s1 - t0 + 3) * (c - a))); q['c'] = [round(sum(p[i] for p in q['o']) / 4, 1) for i in (0, 1)]
     record(q, *finish(rows, ax), 'lidar')
@@ -175,7 +175,9 @@ def lyons_arch(d, b):
             if run and abs(run[-1][1] - s0) < .1 and abs(run[-1][2] - z) < .05: run[-1][1] = s1
             else: run.append([s0, s1, z])
         whole = any(r[0] < .1 and r[1] > L - .1 for r in run)
-        for s0, s1, z in run: keep.append([*at(s0, 0), *at(s1, 0), z, w[5], w[6] if whole else 0])
+        one = whole and len(run) == 1
+        for s0, s1, z in run: keep.append([*at(s0, 0), *at(s1, 0), z, w[5], w[6] if one else 0])
+        if whole and not one and w[6]: keep.append([*at(0, 0), *at(L, 0), w[5], w[5], w[6]])
     q['w'] = [[round(float(v), 2) for v in w] for w in keep]; d['buildings'].insert(d['buildings'].index(b) + 1, q)
     return q
 
