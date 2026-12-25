@@ -148,8 +148,9 @@ OpenStreetMap heights and assumed roofs.
   close up, its width fills the measured length five times), what stands on the upper concourse, lanterns, beams and banners
   behind the gates, the pattern of the ironwork, the number of benches and where the ring in the square lies.
 - **Stadium interior** (`src/extras/stadium.js`, `data/stadium.json`): rake, rim, cross aisle, vomitory positions, wing planes, board and light
-  heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own: posed
-  figures nearby, lit impostors beyond, baked from the Microsoft Rocketbox avatars (MIT) by `tools/stadium_bake.*` and `stadium_pack.py`.
+  heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own
+  (`src/extras/stadium/crowd.js`): nearby the moving figures of the campus crowd (Microsoft Rocketbox avatars, MIT), beyond them lit cards
+  photographed from the same figures at load (`fansheet.js`), so the stands download nothing of their own.
   Players, officials and coaches (`src/extras/stadium/team.js`, `assets/stadium/team.*`, made by `tools/team/build.sh`): bodies, hands and weights from MHR (Momentum Human Rig),
   © Meta Platforms, Apache License 2.0 (https://github.com/facebookresearch/MHR, notice in `assets/pair/LICENSE-MHR.txt`), reshaped and posed by us; helmets, pads, cloth and shoes are our own. Nobody real, no marks.
   Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
