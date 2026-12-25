@@ -1,5 +1,5 @@
-// node tools/people2/sway_test.mjs long ponytail ...   the hair solver on real hair data: rest, head turn, walk and stop, nod, wind; stretch, jumps, time per person. V=1 more numbers, J=1 where it jumps
-import fs from 'fs'; import zlib from 'zlib'; const B=new URL('../../', import.meta.url).pathname;
+// node tools/people2/motion/sway_test.mjs long ponytail ...   the hair solver on real hair data: rest, head turn, walk and stop, nod, wind; stretch, jumps, time per person. V=1 more numbers, J=1 where it jumps
+import fs from 'fs'; import zlib from 'zlib'; const B=new URL('../../../', import.meta.url).pathname;
 const {makeSway,makeWind}=await import(B+'src/people2/sway.js'),{chainsOf,swayFor,SWAY}=await import(B+'src/people2/face/chains.js');
 const src=fs.readFileSync(B+'src/people2/face/hair.js','utf8'),hl=fs.readFileSync(B+'src/people2/face/hairline.js','utf8');const num=n=>+(src.match(new RegExp('\\b'+n+' = (\\d+)'))||hl.match(new RegExp('\\b'+n+' = (\\d+)')))[1],RT=num('RT'),RP=num('RP');
 const ss=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};

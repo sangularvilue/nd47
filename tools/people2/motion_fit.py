@@ -1,7 +1,7 @@
 """Step 2: puts the captured motion (motion_src.mjs) on the skeleton of the kit people, for one sex. All frames of all clips are solved together: limbs take the
 directions of the capture, soles stay where they stand on the ground, knees never lock, hands keep clear of the clothes, fingers are never flat.
 Needs torch, rig.npz of the mhr assets, mhr_<sex>.npz (mhr_fit.py) and kit_<sex>_shoes.pkl (kit.py).   motion_fit.py <assets folder> <cache folder> <work folder> man|woman [steps]"""
-import sys,json,pickle,time,numpy as np,torch
+import os,sys,json,pickle,time,numpy as np,torch
 A,C,WK,sex=sys.argv[1:5]; steps=int(sys.argv[5]) if len(sys.argv)>5 else 700; torch.set_num_threads(1); torch.manual_seed(0); FT=torch.float32
 rig=np.load(A+'/rig.npz'); pn=[str(x) for x in rig['parameter_names']]; jn=[str(x) for x in rig['joint_names']]; j=jn.index; nP=len([p for p in pn if not p.startswith('blend_')]); ix={p:i for i,p in enumerate(pn[:nP])}
 lim=[(int(i),float(a),float(b)) for i,a,b in zip(rig['limit_parameter_index'],rig['limit_min'],rig['limit_max']) if i<nP]; LI=torch.tensor([l[0] for l in lim]); LO=torch.tensor([l[1] for l in lim],dtype=FT); HI=torch.tensor([l[2] for l in lim],dtype=FT)
@@ -20,7 +20,7 @@ Z=np.load(f'{C}/mhr_{sex}.npz'); r0=Z['rest_params'].astype(np.float32); ky=Z['p
 with torch.no_grad(): pr,Rr=[a[0] for a in skel(T_(r0[None]))]; sk=skel(T_(ky)); kP=sk[0].numpy(); kR=(sk[1]@Rr.transpose(-1,-2)).numpy()
 prn=pr.numpy().astype(float)
 # --- the shoe: floor, and three places of each sole
-sv=up(np.asarray(pickle.load(open(f'{C}/kit_{sex}_shoes.pkl','rb'))['sneaker']['v'])); FLOOR=float(sv[:,1].min()); sole={}
+sv=up(np.asarray(np.load(f'{C}/shoes_{sex}.npy') if os.path.exists(f'{C}/shoes_{sex}.npy') else pickle.load(open(f'{C}/kit_{sex}_shoes.pkl','rb'))['sneaker']['v'])); FLOOR=float(sv[:,1].min()); sole={}
 for s,g in (('l',1),('r',-1)): v=sv[sv[:,0]*g>0]; f,b=prn[j(s+'_foot')],prn[j(s+'_ball')]; sole[s]=np.array([[f[0],FLOOR,v[:,2].min()+2.5],[b[0],FLOOR,b[2]],[b[0],FLOOR,v[:,2].max()-3.]])
 # --- the capture
 sid='m' if sex=='man' else 'f'; H=json.load(open(f'{WK}/src_{sid}.json')); D=np.fromfile(f'{WK}/src_{sid}.f32',np.float32).reshape(-1,len(H['bones']),7).astype(float); bi=H['bones'].index; BP=np.array(H['bind'])*100; un=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
