@@ -3,10 +3,6 @@
 <head>
 <link rel="icon" href="data:,">
 <meta charset="utf-8">
-<script>/* A share link carries a key (#k=…). It leaves the address before anything else runs, is changed once into a cookie by this page's own server, and is not kept. */
-(function () { var a = location.hash.slice(1).split('&'), k = null, b = a.filter(function (t) { if (t.slice(0, 2) !== 'k=') return true; k = t.slice(2); }); if (k === null) return;
-  history.replaceState(null, '', location.pathname + location.search + (b.join('&') ? '#' + b.join('&') : ''));
-  window.__shareLink = /^[\w-]{16,128}$/.test(k) ? fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k }), credentials: 'same-origin', mode: 'same-origin', redirect: 'error' }).then(function (r) { return r.ok; }, function () { return null; }) : Promise.resolve(false); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game Day Contract</title>
 <link rel="preload" href="assets/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>

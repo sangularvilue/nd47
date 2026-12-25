@@ -8,7 +8,7 @@ export const categoryName = (k) => label(CATEGORIES, k), statusName = (k) => lab
 export const NOTE = 2000;
 
 export function newId(d = new Date()) {
-  const r = crypto.getRandomValues(new Uint8Array(5)); return 'nd_' + d.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_') + '_' + Array.from(r, (v) => (v % 36).toString(36)).join('');
+  const r = crypto.getRandomValues(new Uint8Array(12)); return 'nd_' + d.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_') + '_' + Array.from(r, (v) => (v & 31).toString(36)).join('');
 }
 // Friends' files are untrusted: only known fields, of the right kind and length, get through. null = not a report
 export function clean(r) {
@@ -29,7 +29,7 @@ export const isJpeg = (b) => b && b.length > 4 && b[0] === 0xff && b[1] === 0xd8
 export const whereText = (r) => [r.object?.name || r.object?.kind, r.place && r.place !== r.object?.name ? (r.object ? 'near ' : '') + r.place : ''].filter(Boolean).join(', ') || 'No place marked';
 export const pointText = (r) => (r.point ? `x ${r.point.x.toFixed(1)}, y ${r.point.y.toFixed(1)}, ${r.point.h.toFixed(1)} m above ground` : 'no spot marked');
 
-const forFile = (r, has) => { const { thumb, shared, remote, ...q } = r; return { ...q, photo: has ? `photos/${r.id}.jpg` : null, link: viewLink(r) }; };
+const forFile = (r, has) => { const { thumb, shared, remote, imported, mine, ...q } = r; return { ...q, photo: has ? `photos/${r.id}.jpg` : null, link: viewLink(r) }; };
 export const issuesJson = (list, has) => JSON.stringify({ format: 'nd47-issues', formatVersion: 1, exported: new Date().toISOString(), coordinates: 'plan metres: x east, y north, h above ground; view = x,h,y,tx,th,ty,fov; world = three.js x, y up, z south; normal = east, north, up; marks = fractions of the picture width and height, circle radius of its width', issues: list.map((r) => forFile(r, has(r.id))) }, null, 1);
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"'`]/g, (c) => `&#${c.charCodeAt(0)};`);

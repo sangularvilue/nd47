@@ -1,5 +1,5 @@
 // Report a problem (key B): holds the picture still, lets the player point at what is wrong, and keeps a list in this browser. Loaded at the first use.
-// Nothing is uploaded, unless the page's own address has a shared list and this browser may write to it (src/report/shared.js).
+// Nothing is uploaded, unless the page's own address keeps a public list of reports (src/report/shared.js); the dialog says so before anything is saved.
 // The whole list can be saved as a ZIP: issues.json, issues.html and the pictures.
 import * as store from './report/store.js';
 import { writeZip, readZip } from './report/zip.js';
@@ -16,7 +16,8 @@ const CSS = `
 #report button { font-size: 15px; padding: 9px 13px; text-transform: none; } #report button[aria-pressed=true] { background: #f3f2ee; color: #14161a; border-color: #f3f2ee; }
 #report .rform { position: absolute; top: calc(84px + var(--st)); width: 330px; max-height: calc(100% - 100px - var(--st) - var(--sb)); overflow: auto; box-sizing: border-box; background: rgba(10,11,13,0.93); padding: 16px 18px; touch-action: pan-y; } #report .rform.l { left: calc(16px + var(--sl)); } #report .rform.r { right: calc(16px + var(--sr)); }
 #report h2 { font-family: var(--cond); font-weight: 600; font-size: 21px; margin: 0; } #report .where { font-size: 14px; line-height: 1.4; margin: 4px 0 12px; color: #dcdbd6; overflow-wrap: anywhere; } #report .where small { display: block; font-size: 13px; color: var(--dim); }
-#report .rform > .btns { position: sticky; bottom: calc(-16px); margin: 0 -18px -16px; padding: 10px 18px calc(14px + var(--sb)); gap: 8px; background: #0d0e11; } #report .rform .msg { flex-basis: 100%; margin: 0; } #report .rform .msg:empty { display: none; }
+#report .rform > .btns { position: sticky; bottom: calc(-16px); margin: 0 -18px -16px; padding: 10px 18px calc(14px + var(--sb)); gap: 8px; background: #0d0e11; } #report .public { flex-basis: 100%; margin: 0; font-size: 14px; line-height: 1.35; color: var(--gold); } #report .offer { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14.5px; }
+#report .rform .msg { flex-basis: 100%; margin: 0; } #report .rform .msg:empty { display: none; }
 #report fieldset { border: 0; margin: 0 0 12px; padding: 0; } #report legend, #report .lab { font-family: var(--cond); font-size: 16px; padding: 0; margin: 0 0 6px; display: block; } #report .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #report .cats button { padding: 9px 8px; line-height: 1.15; min-height: 42px; text-align: left; }
 #report textarea { width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; background: #0b0c0e; color: #fff; border: 1px solid var(--line); padding: 9px 11px; font: 16px/1.4 'Barlow', system-ui, sans-serif; margin: 0 0 12px; -webkit-user-select: text; user-select: text; }
 #report .msg { font-size: 14px; line-height: 1.4; margin-top: 10px; min-height: 1.4em; } #report .msg.err { color: #ff9a90; }
@@ -46,15 +47,17 @@ async function gameVersion() {
 // host: { renderer, camera, scene, render, depthTexture(), ground(x, y), data, people(), info() → { mode, level, roll, place, quality, dpr, scale, fps, credit }, go(view), closed({ back, saved }) }
 export function makeReport(host) {
   document.head.append(el('style', {}, CSS)); gameVersion();
-  let root = null, shot = null, urls = [], esc = null, busy = false, sending = null; const shared = makeShared(host.ground);
-  const NAME = 'nd47-report-name', myName = (v) => { try { if (v != null) localStorage.setItem(NAME, v); return localStorage.getItem(NAME) || ''; } catch (e) { return ''; } };
-  // where a report goes, in one sentence
-  const whither = () => (!shared.there ? 'Kept in this browser only. Nothing is uploaded.' : shared.canWrite ? 'Saved reports, with their picture, go to the shared list that everybody with this address can see.' : shared.badKey ? 'The key in your share link was not accepted, so your reports stay in this browser only.' : 'Your reports stay in this browser only; open the share link once to add them to the shared list.');
-  const plain = ({ remote, ...r }) => r; // as it is stored here
-  const onWay = new Map(); // a report on its way is not sent a second time
-  function share(r, jpeg) { let p = onWay.get(r.id); if (!p) { p = shared.add(r, jpeg).then(() => { r.shared = 'sent'; return store.put(plain(r)).catch(() => {}); }).finally(() => onWay.delete(r.id)); onWay.set(r.id, p); } return p; }
+  let root = null, shot = null, urls = [], esc = null, busy = false, sending = null; const shared = makeShared();
+  const PUBLIC = 'Everyone can see your report: picture, note and name.';
+  // a record's `shared`: 'queued' = saved under that sentence and still to be sent, 'public' = sent by this browser; without it the report is only here
+  const plain = ({ remote, mine, ...r }) => r; // as it is stored here
+  const onWay = new Map(), sent = new Set(); // a report on its way is not sent a second time
+  function share(r, jpeg) { let p = onWay.get(r.id); if (!p) { p = shared.add(r, jpeg).then(() => { r.shared = 'public'; sent.add(r.id); return store.put(plain(r)).catch(() => {}); }).finally(() => onWay.delete(r.id)); onWay.set(r.id, p); } return p; }
   // reports that could not be sent when they were saved go out the next time the tool is open
-  const sendWaiting = () => (sending ||= (async () => { if ((await shared.probe()).canWrite) for (const r of await store.all()) if (r.shared === 'waiting') await share(r, await store.photo(r.id)); })().catch((e) => { console.warn('report: not sent', e.message); }).finally(() => { sending = null; }));
+  const sendQueued = () => (sending ||= (async () => {
+    let trouble = ''; if ((await shared.probe()).open) for (const r of await store.all()) if (r.shared === 'queued') try { await share(r, await store.photo(r.id)); } catch (e) { trouble = e.message; if (![400, 409, 413].includes(e.status)) break; } // one bad report does not hold up the others, a list out of reach does
+    return trouble;
+  })().catch((e) => e.message).then((t) => { if (t) console.warn('report: not sent', t); return t; }).finally(() => { sending = null; }));
 
   // While the tool is open the game must not hear anything: not the note being typed, not the mouse
   function keys(e) {
@@ -95,7 +98,7 @@ export function makeReport(host) {
     const s = shot; s.over = el('canvas'); s.box = el('div', { class: 'rshot' }, s.pic, s.over); s.count = button('My list', () => list());
     s.tip = el('p', { role: 'status' }); s.whole = button('Whole picture', () => { s.pin = s.circle = s.point = s.object = null; paint(); form(); });
     root.replaceChildren(s.box, el('div', { class: 'rbar' }, s.tip, el('div', { class: 'btns' }, s.whole, s.count, button('Cancel', () => leave()))));
-    tip(CLICK + ' the spot that is wrong', 'Drag to draw a circle round it.'); layout(); const n = () => store.count().then((c) => { s.count.textContent = shared.canWrite ? 'List' : `My list (${c})`; }).catch(() => {}); n(); shared.probe().then(() => { n(); if (shot === s && s.form) form(); sendWaiting(); });
+    tip(CLICK + ' the spot that is wrong', 'Drag to draw a circle round it.'); layout(); const n = () => store.count().then((c) => { s.count.textContent = shared.open ? 'All reports' : `My list (${c})`; }).catch(() => {}); n(); shared.probe().then(() => { n(); if (shot === s && s.form) form(); sendQueued(); });
     let id = null, from = null; const uv = (e) => { const r = s.box.getBoundingClientRect(); return [Math.min(0.9999, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(0.9999, Math.max(0, (e.clientY - r.top) / r.height))]; };
     const size = (a, b) => Math.hypot((a[0] - b[0]) * s.w, (a[1] - b[1]) * s.h) / s.w, small = () => 9 / s.box.clientWidth;
     s.box.addEventListener('pointerdown', (e) => { if (id != null || e.button) return; id = e.pointerId; try { s.box.setPointerCapture(id); } catch (x) { /* the pointer is gone already */ } from = uv(e); s.was = s.circle; document.activeElement?.blur?.(); });
@@ -123,11 +126,11 @@ export function makeReport(host) {
     const s = shot; if (!s.form) {
       s.where = el('div', { class: 'where' }); s.msg = el('div', { class: 'msg', role: 'status' }); s.note = el('textarea', { id: 'rNote', maxLength: NOTE, placeholder: 'What should it look like?' }); s.go = button('Save report', () => s.save(), 'primary');
       s.uncircle = button('Remove circle', () => { s.circle = null; paint(); form(); });
-      s.name = el('input', { type: 'text', maxLength: 40, autocomplete: 'off', value: myName(), 'aria-label': 'Your name' }); s.names = el('label', { class: 'lab hidden' }, 'Your name (if you like)', s.name); s.whither = el('div', { class: 'where' });
-      s.form = el('div', { class: 'rform' }, el('h2', {}, 'What is wrong here?'), s.where, el('fieldset', {}, el('legend', {}, 'Kind of problem'), choice(CATEGORIES, () => s.category, (k) => { s.category = k; s.msg.textContent = ''; })), el('label', { class: 'lab', for: 'rNote' }, 'Note'), s.note, s.names, s.whither, el('div', { class: 'btns' }, s.msg, s.go, s.uncircle, button('Move panel', () => { s.flip = !s.flip; form(); }), button('Cancel', () => leave())));
+      s.name = el('input', { type: 'text', maxLength: 40, autocomplete: 'off', 'aria-label': 'Your name' }); s.names = el('label', { class: 'lab hidden' }, 'Your name (if you like)', s.name); s.public = el('p', { class: 'public' }, PUBLIC);
+      s.form = el('div', { class: 'rform' }, el('h2', {}, 'What is wrong here?'), s.where, el('fieldset', {}, el('legend', {}, 'Kind of problem'), choice(CATEGORIES, () => s.category, (k) => { s.category = k; s.msg.textContent = ''; })), el('label', { class: 'lab', for: 'rNote' }, 'Note'), s.note, s.names, el('div', { class: 'btns' }, s.msg, s.public, s.go, s.uncircle, button('Move panel', () => { s.flip = !s.flip; form(); }), button('Cancel', () => leave())));
       s.save = () => save(); root.append(s.form);
     }
-    s.names.classList.toggle('hidden', !shared.canWrite); s.whither.textContent = whither(); s.uncircle.classList.toggle('hidden', !s.circle); s.whole.classList.toggle('hidden', !s.pin && !s.circle);
+    s.told = shared.open; for (const e of [s.names, s.public]) e.classList.toggle('hidden', !s.told); s.uncircle.classList.toggle('hidden', !s.circle); s.whole.classList.toggle('hidden', !s.pin && !s.circle);
     s.where.replaceChildren(whereText({ ...s, place: s.info.place }), el('small', {}, s.pin ? (s.point ? pointText(s) : 'no position in the sky') : 'the whole picture'));
     const [u, v] = s.pin || [0, 0], c = s.form.classList, flip = !!s.flip; c.toggle('r', (u < 0.5) !== flip); c.toggle('l', (u < 0.5) === flip); c.toggle('up', (v > 0.5) !== flip);
     tip(CLICK + (s.pin ? ' again to move the mark' : ' a spot, or keep the whole picture'), 'Drag to draw a circle round it.');
@@ -135,36 +138,35 @@ export function makeReport(host) {
 
   async function save() {
     const s = shot; if (busy) return; if (!s.category) { say(s.msg, 'Choose the kind of problem first.', true); return; }
-    busy = true; s.go.disabled = true; say(s.msg, 'Saving…');
+    const told = s.told; busy = true; s.go.disabled = true; say(s.msg, 'Saving…'); // only a report saved under the sentence about everyone is sent
     let rec, jpeg; try {
       const c = el('canvas', { width: s.w, height: s.h }), g = c.getContext('2d', { alpha: false }); g.drawImage(s.pic, 0, 0); drawMarks(g, s.w, s.h, s, Math.max(1, s.w / 850)); jpeg = await toJpeg(c, 0.8);
       const t = el('canvas', { width: 336, height: 210 }), k = Math.max(336 / s.w, 210 / s.h), cut = (a, b, f) => Math.min(0, Math.max(b - a, b / 2 - f * a)), p = s.circle || s.pin || [0.5, 0.5]; t.getContext('2d').drawImage(c, cut(s.w * k, 336, p[0]), cut(s.h * k, 210, p[1]), s.w * k, s.h * k);
       const now = new Date(), i = s.info, q = (v, n) => (Number.isFinite(v) ? +v.toFixed(n) : null), r4 = (l) => l && l.map((v) => q(v, 4));
       rec = clean({ id: newId(now), created: now.toISOString(), updated: now.toISOString(), category: s.category, note: s.note.value.trim(), status: 'open', place: i.place, view: s.view, level: i.level, roll: q(i.roll, 1), mode: i.mode, point: s.point, object: s.object, marks: { pin: r4(s.pin), circle: r4(s.circle) }, quality: i.quality, dpr: q(i.dpr, 2), scale: q(i.scale, 2), fps: q(i.fps, 1), screen: s.screen, version: await gameVersion() });
       if (!rec) throw new Error('this camera position cannot be described');
-      rec.thumb = await toJpeg(t, 0.75); await shared.probe(); if (shared.canWrite) { rec.author = clean({ ...rec, author: s.name.value.trim() }).author; myName(rec.author); rec.shared = 'waiting'; }
+      rec.thumb = await toJpeg(t, 0.75); if (told) { rec.author = clean({ ...rec, author: s.name.value.trim() }).author; rec.shared = 'queued'; }
     } catch (e) { console.warn('report', e); if (shot === s) { busy = false; s.go.disabled = false; say(s.msg, 'Could not make the report: ' + e.message, true); } return; }
     if (shot !== s) { busy = false; return; } // cancelled meanwhile
-    let kept = true; try { await store.put(rec, jpeg); } catch (e) { kept = false; if (shared.canWrite) try { await share(rec, jpeg); kept = true; } catch (x) { console.warn('report: not sent', x.message); }
+    let kept = true; try { await store.put(rec, jpeg); } catch (e) { kept = false; if (told) try { await share(rec, jpeg); kept = true; } catch (x) { console.warn('report: not sent', x.message); }
       if (!kept) { // nothing typed is lost: it can still leave as a file
       busy = false; if (shot !== s) return; s.go.disabled = false; say(s.msg, e.message, true); s.msg.append(' ', button('Download this report', () => saveFile(pack([rec], new Map([[rec.id, new Uint8Array(jpeg)]])), `${rec.id}.zip`))); return;
       } }
-    const n = await store.count().catch(() => 0); close({ back: true, saved: n || 1 }); if (rec.shared === 'waiting') share(rec, jpeg).then(() => host.say('Report shared', 'Everybody can see it in the list'), (e) => { console.warn('report: not sent', e.message); host.say('Report saved, not shared yet', `Reason: ${e.message}. It goes out the next time you press B.`); });
+    const n = await store.count().catch(() => 0); close({ back: true, saved: n || 1 }); if (rec.shared === 'queued') share(rec, jpeg).then(() => host.say('Report shared', 'Everyone can see it in the list'), (e) => { console.warn('report: not sent', e.message); host.say('Report saved, not shared yet', `It stays in this browser (${e.message}) and is sent the next time you press B.`); });
   }
   const say = (m, text, err = false) => { m.textContent = text; m.classList.toggle('err', err); };
 
   // ---- the list
   const pack = (l, photos) => { const has = (id) => photos.has(id); return writeZip([{ name: 'issues.json', data: issuesJson(l, has) }, { name: 'issues.html', data: issuesHtml(l, has) }, ...l.filter((r) => has(r.id)).map((r) => ({ name: `photos/${r.id}.jpg`, data: photos.get(r.id), time: new Date(r.created) }))]); };
-  const asJpeg = async (blob) => { const b = await blob.arrayBuffer(); if (isJpeg(new Uint8Array(b))) return b; const im = await createImageBitmap(blob), c = el('canvas', { width: im.width, height: im.height }); c.getContext('2d').drawImage(im, 0, 0); im.close(); return toJpeg(c, 0.8); };
-  // this browser's reports and, where there is a shared list to write to, everybody's; of a report in both the shared state counts
+  // this browser's reports and, where there is a public list, everybody's; what the list says of a report counts
   let trouble = ''; async function everything() {
-    let mine = [], theirs = []; trouble = ''; try { mine = await store.all(); } catch (e) { trouble = e.message; if (!shared.canWrite) throw e; }
-    if (shared.canWrite) try { theirs = await shared.list(); } catch (e) { trouble = `The shared list cannot be read right now (${e.message}). These are the reports in this browser.`; return mine; }
-    const all = new Map(mine.map((r) => [r.id, { ...r, shared: r.shared === 'waiting' ? 'waiting' : undefined }])); for (const r of theirs) all.set(r.id, { ...r, thumb: all.get(r.id)?.thumb || null, shared: 'sent' });
+    let mine = [], theirs = []; trouble = ''; try { mine = await store.all(); } catch (e) { trouble = e.message; if (!shared.open) throw e; }
+    if (!shared.open) return mine; try { theirs = await shared.list(); } catch (e) { trouble = `The shared list cannot be read right now: ${e.message}. These are the reports in this browser.`; return mine.map((r) => ({ ...r, mine: r.shared === 'public' })); }
+    const all = new Map(mine.map((r) => [r.id, r.shared === 'public' ? { ...r, shared: 'gone' } : r])); for (const r of theirs) { const o = all.get(r.id), mine = o?.shared === 'gone' || o?.shared === 'queued' || sent.has(r.id); all.set(r.id, { ...r, created: mine && o ? o.created : r.created, thumb: o?.thumb || null, shared: 'public', mine }); }
     return [...all.values()].sort((p, q) => (p.created < q.created ? 1 : -1));
   }
   async function exportAll(m) {
-    const l = await everything(), photos = new Map(); let i = 0; for (const r of l) { say(m, `Collecting pictures… ${++i} of ${l.length}`); let p = await store.photo(r.id).catch(() => null); if (!p && r.remote?.photo) p = await shared.photo(r.remote.photo).then(asJpeg).catch(() => null); if (p) photos.set(r.id, new Uint8Array(p)); }
+    const l = await everything(), photos = new Map(); let i = 0; for (const r of l) { say(m, `Collecting pictures… ${++i} of ${l.length}`); let p = await store.photo(r.id).catch(() => null); if (!p && r.remote?.photo) p = await shared.photo(r.remote.photo).then((b) => (isJpeg(new Uint8Array(b)) ? b : null)).catch(() => null); if (p) photos.set(r.id, new Uint8Array(p)); }
     const blob = pack(l, photos); saveFile(blob, `nd47-issues-${new Date().toISOString().slice(0, 10)}.zip`); return `Exported ${l.length} ${l.length === 1 ? 'report' : 'reports'}, ${(blob.size / 1e6).toFixed(1)} MB. Open issues.html in the ZIP to look through them.`;
   }
   async function importFiles(files, m) {
@@ -177,7 +179,7 @@ export function makeReport(host) {
         const r = clean(raw); if (!r) { bad++; continue; } const old = have.get(r.id); if (old && old.updated >= r.updated) { same++; continue; }
         let jpeg = null; const get = zip?.get(`${root2}photos/${r.id}.jpg`); if (get) { const d = await get().catch(() => null); if (isJpeg(d)) jpeg = d.slice().buffer; }
         r.thumb = (jpeg && (await thumbOf(jpeg).catch(() => null))) || old?.thumb || null; if (!jpeg && !old?.thumb) bare++;
-        await store.put(r, jpeg); have.set(r.id, r); old ? newer++ : added++; say(m, `Reading ${f.name}… ${added + newer}`);
+        if (old) { r.shared = old.shared; r.imported = old.imported; } else r.imported = true; await store.put(r, jpeg); have.set(r.id, r); old ? newer++ : added++; say(m, `Reading ${f.name}… ${added + newer}`);
       }
     }
     return [`${added} added`, newer && `${newer} updated`, same && `${same} already in the list`, bare && `${bare} without a picture`, bad && `${bad} unreadable`].filter(Boolean).join(', ') + '.';
@@ -187,30 +189,34 @@ export function makeReport(host) {
   async function list(text = '', err = false) {
     mount(); if (busy || kept('Press My list')) return;
     shot = null; esc = () => leave(); root.replaceChildren(el('div', { class: 'rlist' }, el('p', { class: 'items' }, 'Opening the list…'))); let l;
-    const here = root.firstChild; await shared.probe(); await sendWaiting(); try { l = await everything(); if (trouble && !text) { text = trouble; err = true; } } catch (e) { l = []; text = e.message; err = true; } if (!here.isConnected) return; // closed meanwhile
+    const here = root.firstChild; await shared.probe(); const unsent = await sendQueued(); if (unsent && !text) { text = `Some reports could not be sent and stay in this browser: ${unsent}.`; err = true; } try { l = await everything(); if (trouble && !text) { text = trouble; err = true; } } catch (e) { l = []; text = e.message; err = true; } if (!here.isConnected) return; // closed meanwhile
     freeUrls(); const m = el('div', { class: 'msg', role: 'status' }), file = el('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', multiple: true, class: 'hidden' }), items = el('div', { class: 'items' });
     const work = async (f) => { if (busy) return; busy = true; for (const b of [exp, imp]) b.disabled = true; let t, bad = false; try { t = await f(m); } catch (e) { console.warn('report', e); t = e.message; bad = true; } busy = false; if (!m.isConnected) return; for (const b of [exp, imp]) b.disabled = false; return [t, bad]; };
     const exp = button('Export all', async () => { const r = await work(exportAll); if (r) say(m, ...r); }, 'primary'), imp = button('Import', () => file.click()); if (!l.length) exp.classList.add('hidden');
     file.addEventListener('change', async () => { const fs = [...file.files]; file.value = ''; if (!fs.length) return; const r = await work((q) => importFiles(fs, q)); if (r) list(...r); });
-    root.replaceChildren(el('div', { class: 'rlist' }, el('div', { class: 'rhead' }, el('div', {}, el('h2', {}, `Problem reports (${l.length})`), el('p', {}, whither())), el('div', { class: 'btns' }, exp, imp, file, button('Close', () => leave())), m), items)); say(m, text, err);
+    // reports from before, or saved where there was no list, go out only when the player says so
+    const only = shared.open ? l.filter((r) => !r.shared && !r.imported) : [], offer = only.length ? el('div', { class: 'offer' }, el('span', {}, `${only.length === 1 ? 'One of your reports is' : only.length + ' of your reports are'} only in this browser. ${PUBLIC}`), button(only.length === 1 ? 'Share it with everyone' : `Share these ${only.length} with everyone`, async () => {
+      const r = await work(async () => { for (const o of only) { o.shared = 'queued'; await store.put(plain(o)); } say(m, 'Sending…'); await sending; const e = await sendQueued(); if (e) throw new Error(`Not everything could be sent: ${e}. The rest follows the next time you press B.`); return only.length === 1 ? 'Your report is shared.' : `Your ${only.length} reports are shared.`; }); if (r) list(...r);
+    })) : null;
+    root.replaceChildren(el('div', { class: 'rlist' }, el('div', { class: 'rhead' }, el('div', {}, el('h2', {}, `Problem reports (${l.length})`), el('p', {}, shared.open ? 'Everyone’s reports, newest first. Everyone can see them: picture, note and name.' : 'Kept in this browser only. Nothing is uploaded.')), el('div', { class: 'btns' }, exp, imp, file, button('Close', () => leave())), ...(offer ? [offer] : []), m), items)); say(m, text, err);
     if (!l.length) items.append(el('p', { class: 'empty' }, 'No reports yet. Close this list, press B where something looks wrong, and click the spot. Import adds reports from a ZIP or an issues.json.'));
     for (const r of l) items.append(item(r));
     exp.focus();
   }
   function item(r) {
     const box = el('div', { class: 'item' }), msg = el('div', { class: 'meta', role: 'status' }), go = () => { const v = parseView(r.view); if (v) { close({ back: false }); host.go({ ...v, level: r.level, roll: r.roll }); } }, fail = (e) => { msg.textContent = e.message; };
-    let src = ''; if (r.thumb) { src = URL.createObjectURL(new Blob([r.thumb], { type: 'image/jpeg' })); urls.push(src); }
+    const own = r.shared !== 'public' || r.mine; let src = ''; if (r.thumb) { src = URL.createObjectURL(new Blob([r.thumb], { type: 'image/jpeg' })); urls.push(src); }
     const show = () => {
       box.classList.remove('edit'); msg.textContent = '';
-      const del = button('Delete', () => { const yes = button(r.shared === 'sent' ? 'Delete for everybody' : 'Delete for good', async () => { try { if (r.shared === 'sent') await shared.remove(r.id); await store.remove(r.id).catch((e) => { if (r.shared !== 'sent') throw e; }); const n = box.nextElementSibling || box.previousElementSibling; box.remove(); const h = root.querySelector('.rhead h2'); h.textContent = `Problem reports (${root.querySelectorAll('.item').length})`; n?.querySelector('button')?.focus(); } catch (e) { fail(e); } }, 'danger'), no = button('Keep', () => { row.replaceChildren(...usual); del.focus(); }); row.replaceChildren(yes, no); no.focus(); });
-      const usual = [button('Go there', go), button('Edit', edit), button('Copy link', copy), ...(shared.canWrite && r.shared !== 'sent' ? [button('Share', async (e) => { e.target.disabled = true; msg.textContent = 'Sending…'; try { await share(r, await store.photo(r.id)); show(); msg.textContent = 'Shared with everybody.'; } catch (x) { fail(x); e.target.disabled = false; } })] : []), del], row = el('div', { class: 'btns' }, ...usual);
+      const del = button('Delete', () => { const yes = button(r.shared === 'public' ? 'Delete for everyone' : 'Delete for good', async () => { try { if (r.shared === 'public') await shared.remove(r.id); await store.remove(r.id).catch((e) => { if (r.shared !== 'public') throw e; }); const n = box.nextElementSibling || box.previousElementSibling; box.remove(); const h = root.querySelector('.rhead h2'); h.textContent = `Problem reports (${root.querySelectorAll('.item').length})`; n?.querySelector('button')?.focus(); } catch (e) { fail(e); } }, 'danger'), no = button('Keep', () => { row.replaceChildren(...usual); del.focus(); }); row.replaceChildren(yes, no); no.focus(); });
+      const usual = [button('Go there', go), ...(own ? [button('Edit', edit)] : []), button('Copy link', copy), ...(own ? [del] : [])], row = el('div', { class: 'btns' }, ...usual);
       box.replaceChildren(el('button', { type: 'button', class: 'thumb', onclick: go, 'aria-label': 'Go to this view: ' + categoryName(r.category) }, src || r.remote?.photo ? el('img', { src: src || r.remote.photo, alt: '', loading: 'lazy' }) : 'No picture'),
-        el('div', { class: 'body' }, el('h3', {}, categoryName(r.category), el('small', {}, statusName(r.status) + (!shared.canWrite ? '' : r.shared === 'sent' ? ', shared' : r.shared === 'waiting' ? ', waiting to be shared' : ', in this browser only'))), el('p', {}, r.note || 'No note'), el('div', { class: 'meta' }, whereText(r)), el('div', { class: 'meta' }, (r.author ? r.author + ', ' : '') + new Date(r.created).toLocaleString()), row, msg));
+        el('div', { class: 'body' }, el('h3', {}, categoryName(r.category), el('small', {}, statusName(r.status) + (!shared.open ? '' : r.shared === 'public' ? (r.mine ? ', yours' : '') : r.shared === 'queued' ? ', yours, not sent yet' : r.shared === 'gone' ? ', yours, no longer in the shared list' : r.imported ? ', imported, in this browser only' : ', yours, in this browser only'))), el('p', {}, r.note || 'No note'), el('div', { class: 'meta' }, whereText(r)), el('div', { class: 'meta' }, (r.author ? r.author + ', ' : '') + new Date(r.created).toLocaleString()), row, msg));
     };
     const edit = () => {
       const d = { ...r }, note = el('textarea', { maxLength: NOTE, value: r.note, 'aria-label': 'Note' }); box.classList.add('edit');
       box.replaceChildren(el('div', { class: 'body' }, el('fieldset', {}, el('legend', {}, 'Kind of problem'), choice(CATEGORIES, () => d.category, (k) => { d.category = k; })), el('span', { class: 'lab' }, 'Note'), note, el('span', { class: 'lab' }, 'Status'), choice(STATUS, () => d.status, (k) => { d.status = k; }, 'stat'),
-        el('div', { class: 'btns' }, button('Save', async () => { d.note = note.value.trim(); d.updated = new Date().toISOString(); try { if (d.shared === 'sent') { await shared.change(d); if ((await store.count().catch(() => 0)) && (await store.photo(d.id).catch(() => null))) await store.put({ ...plain(d), thumb: d.thumb }).catch(() => {}); } else await store.put(plain(d)); Object.assign(r, d); show(); } catch (e) { fail(e); } }, 'primary'), button('Cancel', show)), msg)); note.focus();
+        el('div', { class: 'btns' }, button('Save', async () => { d.note = note.value.trim(); d.updated = new Date().toISOString(); try { if (d.shared === 'public') { await shared.change(d); if (await store.photo(d.id).catch(() => null)) await store.put(plain(d)).catch(() => {}); } else await store.put(plain(d)); Object.assign(r, d); show(); } catch (e) { fail(e); } }, 'primary'), button('Cancel', show)), msg)); note.focus();
     };
     const copy = async () => { const t = viewLink(r); try { await navigator.clipboard.writeText(t); msg.textContent = 'Link copied.'; } catch (e) { const i = el('input', { class: 'link', readOnly: true, value: t, 'aria-label': 'Link to this view' }); msg.replaceChildren('Copy this link:', i); i.focus(); i.select(); } };
     show(); return box;

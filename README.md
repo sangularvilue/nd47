@@ -181,9 +181,9 @@ reports: go back to the exact view, edit, copy a link, delete.
 - **Export all** saves one ZIP: `issues.html` (pictures and notes to look through; unpack the ZIP first), `issues.json` (camera, clicked point, normal, object, quality, frames per second, version) and the JPEGs.
 - To merge lists, friends send their ZIP and you press **Import**. Reports you already have are not doubled; the newer version of a report wins.
 - `?view=x,h,y,tx,th,ty,fov` in the address opens the campus at a camera view (plan metres, heights above ground; `&level=` inside the library, `&roll=` for a tilted camera).
-- Shared list: at an address where the older app's API answers next to the game (`tools/front`), a browser that has opened the share link (`#k=…`) once also sends its reports, with their
-  pictures, to that app's notes, and its list shows everybody's reports. The key leaves the address at once and is only exchanged for a cookie. All others keep their reports to themselves; the tool says which it is.
-- Code: `src/report.js` (loaded at the first use), `src/report/`, `src/viewlink.js`. `src/report/shared.js` is the shared list. Tests: `CDN=<cache folder> node tools/report/test.cjs [outdir]`, and `test_shared.cjs` against a mock of the API.
+- Public list: where the game's address keeps one (`tools/front/reports.js`), saved reports go there at once and everybody sees everybody's: picture, note and, if given, name. The dialog says so next to
+  *Save report*. Only the browser that made a report can change or delete it. Reports that could not be sent wait in the browser; reports from before are sent only after a click on *Share*.
+- Code: `src/report.js` (loaded at the first use), `src/report/`, `src/viewlink.js`. `src/report/shared.js` is the public list. Tests: `CDN=<cache folder> node tools/report/test.cjs [outdir]`, and `REPORTS=<reports.js> node --experimental-sqlite tools/report/test_shared.cjs [outdir]` with the server's own code on a small local database.
 
 ## The crowd
 
