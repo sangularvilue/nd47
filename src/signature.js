@@ -12,7 +12,8 @@ import { W } from './geo.js';
 import { TER, baseOf } from './terrain.js';
 import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
-import { east, eastBite, eastSolids, prepareEast } from './signature/east.js';
+import { east, eastBite, eastSolids, lean, prepareEast } from './signature/east.js';
+import { drawSouthQuad, prepareSouthQuad, quadBites, quadSolids } from './signature/southquad.js';
 
 const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, LAW = 76245805, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
 const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], PAINT = [0.6, 0.57, 0.5];
@@ -32,7 +33,7 @@ const PASSAGES = {
 export function prepareSignature(data) {
   if (data.signature) return; data.signature = true; prepareLyons(data); prepareEast(data);
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b?.w) { b.logs = b.w; b.w = []; } } // no brick: buildFitted draws its roof, logCabin its walls
-  prepareNorthQuad(data);
+  prepareNorthQuad(data); prepareSouthQuad(data);
   for (const b of data.buildings) {
     const make = PASSAGES[b.id]; if (!make || !b.w) continue; const p = make(b), L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), e = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L], t = [-e[1], e[0]], cuts = [];
     const at = (x, y) => [(x - p.a[0]) * e[0] + (y - p.a[1]) * e[1], (x - p.a[0]) * t[0] + (y - p.a[1]) * t[1]];       // along the walk, across it
@@ -56,15 +57,15 @@ export function prepareSignature(data) {
 
 // Solid boxes of a building with an archway: the wing the passage crosses falls into two. o: a wing's four corners
 export function solids(b, o) {
-  const n = eastBite(b); if (n) return [bite(o, n)]; const p = b.passage; if (!p) return [o]; const at = (q) => [(q[0] - p.a[0]) * p.e[0] + (q[1] - p.a[1]) * p.e[1], (q[0] - p.a[0]) * p.t[0] + (q[1] - p.a[1]) * p.t[1]], l = o.map(at);
+  const n = eastBite(b); if (n) return [bite(o, n)]; if (b.sq) return [quadBites(b).reduce(bite, o)]; const p = b.passage; if (!p) return [o]; const at = (q) => [(q[0] - p.a[0]) * p.e[0] + (q[1] - p.a[1]) * p.e[1], (q[0] - p.a[0]) * p.t[0] + (q[1] - p.a[1]) * p.t[1]], l = o.map(at);
   const s = l.map((q) => q[0]), c = l.map((q) => q[1]), S = [Math.min(...s), Math.max(...s)], C = [Math.min(...c), Math.max(...c)], h = p.w / 2; if (C[0] >= h || C[1] <= -h) return [o];
   const box = (a, d) => [p.on(S[0], a), p.on(S[1], a), p.on(S[1], d), p.on(S[0], d)]; return [...(C[0] < -h - 0.05 ? [box(C[0], -h)] : []), ...(C[1] > h + 0.05 ? [box(h, C[1])] : [])];
 }
 const HERO = new Set([16214784, 16135449]); // St Edward's, LaFortune: parts added to the baked models
 // a recess cut out of the edge of a box it opens on: its first and last corner lie on that edge
-function bite(o, n) { for (let i = 0; i < 4; i++) { const a = o[i], c = o[(i + 1) % 4], L = Math.hypot(c[0] - a[0], c[1] - a[1]), s = (p) => ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / L, d = (p) => Math.abs((p[0] - a[0]) * (c[1] - a[1]) - (p[1] - a[1]) * (c[0] - a[0])) / L, f = n[0], l = n[n.length - 1]; if (d(f) > 0.15 || d(l) > 0.15 || Math.min(s(f), s(l)) < 0 || Math.max(s(f), s(l)) > L) continue; return [...o.slice(0, i + 1), ...(s(f) < s(l) ? n : [...n].reverse()), ...o.slice(i + 1)]; } return o; }
+function bite(o, n) { for (let i = 0; i < o.length; i++) { const a = o[i], c = o[(i + 1) % o.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), s = (p) => ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / L, d = (p) => Math.abs((p[0] - a[0]) * (c[1] - a[1]) - (p[1] - a[1]) * (c[0] - a[0])) / L, f = n[0], l = n[n.length - 1]; if (d(f) > 0.15 || d(l) > 0.15 || Math.min(s(f), s(l)) < 0 || Math.max(s(f), s(l)) > L) continue; return [...o.slice(0, i + 1), ...(s(f) < s(l) ? n : [...n].reverse()), ...o.slice(i + 1)]; } return o; }
 // the posts of the porch, the seats of the track
-export const posts = (b) => eastSolids(b) || (b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? porch(b).posts.map(([u, v]) => { const P = turn(b.ax), r = 0.18; return [P(u - r, v - r), P(u + r, v - r), P(u + r, v + r), P(u - r, v + r)]; }) : []);
+export const posts = (b) => eastSolids(b) || (b.sq ? quadSolids(b) : b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? porch(b).posts.map(([u, v]) => { const P = turn(b.ax), r = 0.18; return [P(u - r, v - r), P(u + r, v - r), P(u + r, v + r), P(u - r, v + r)]; }) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }
 
@@ -77,7 +78,7 @@ export function signature(b, gbs, tint) {
   if (b.id === MORRISSEY) turrets(b, gbs, tint);
   if (b.id === BADIN) drawPorch(b, gbs);
   if (b.logs) logCabin(b, gbs);
-  drawNorthQuad(b, gbs, tint);
+  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, lean(gbs), tint);
   if (b.id === TRACK) seats(b, gbs);
 }
 

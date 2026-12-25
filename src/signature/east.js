@@ -19,7 +19,7 @@ export function prepareEast(data) {
 const ROWS = [[-474.6, 10.1], [-498.8, 9.4], [-524.2, 9.5], [-549.6, 10.0], [-574.7, 9.8]]; // middle and half length, along the block
 
 // Parts too thin to see from afar (bars, sills, mouldings, under 14 cm) go into a builder of their own, drawn only within 120 m
-function lean(gbs) {
+export function lean(gbs) {
   const T = gbs.trim, D = gbs.detail; if (!D) return gbs;
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), thin = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]], A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; return A / Math.max(d(a, b), d(b, c), d(c, e), d(e, a)) < 0.14; };
   return { ...gbs, trim: { quad: (...q) => (thin(...q) ? D : T).quad(...q), face: (...q) => (thin(...q) ? D : T).face(...q), tri: (...q) => T.tri(...q), smooth: (...q) => T.smooth(...q) } };
