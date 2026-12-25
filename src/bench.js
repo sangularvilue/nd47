@@ -101,7 +101,7 @@ export async function runBench({ nd, perf, loop, clock, quality }) {
     }
     if (!stopped && !lost && !late()) { step('the price of a draw call'); await drawTest(); }
     R.seconds = Math.round((performance.now() - begin) / 1000); if (cut.length) R.notes.push(`This computer needs long for a frame, so that some steps were left out to stay under a minute and a half: ${cut.join('; ')}.`);
-    const a1 = R.rows.find((r) => r.view === 'hero' && r.c === 'full' && !r.end), b1 = R.rows.find((r) => r.end); if (a1 && b1) R.notes.push(`From start to end the same picture went from ${ms(a1.avg)} to ${ms(b1.avg)} ms (${b1.avg >= a1.avg ? '+' : ''}${ms((b1.avg / a1.avg - 1) * 100, 0)} %): heat or other programs.`);
+    const a1 = R.rows.find((r) => r.view === 'hero' && r.c === 'full' && !r.end), b1 = R.rows.find((r) => r.end); if (a1 && b1) R.notes.push(`From start to end the same picture went from ${ms(a1.avg)} to ${ms(b1.avg)} ms (${b1.avg >= a1.avg ? '+' : ''}${ms((b1.avg / a1.avg - 1) * 100, 0)} %): ${b1.avg < a1.avg ? 'still warming up at the start, or other programs' : 'heat or other programs'}. "Saves" counts from the faster of the two.`);
     R.notes.push('The crowd walks on during the test, so that draws and times differ by a few per cent from step to step in any case.');
     if (R.rows.some((r) => r.capped)) R.notes.push('Rows with "<" ran as fast as the display allows; the true time is shorter.'); if (R.rows.some((r) => r.k > 1)) R.notes.push('Where "per refresh" is above 1, several whole frames were drawn for each refresh of the display so that differences show; all times are for one frame.');
     if (!lost) finish(stopped ? 'stopped by hand' : 'complete');
@@ -119,7 +119,7 @@ export async function runBench({ nd, perf, loop, clock, quality }) {
 }
 
 function table(R) {
-  const base = {}; for (const r of R.rows) if (r.c === 'full' && !r.end) base[r.view] = r;
+  const base = {}; for (const r of R.rows) if (r.c === 'full' && !(base[r.view]?.avg <= r.avg)) base[r.view] = r; // the first place is seen twice: the faster one counts, as the other was still warming up or already hot
   return [['Place', 'Shown', 'ms average', 'median', '95 %', 'saves ms', 'our code ms', 'graphics ms', 'draws', 'M triangles', 'per refresh'], ...R.rows.map((r) => [r.view, r.name, (r.capped ? '<' : '') + ms(r.avg), ms(r.med), ms(r.p95), r.c === 'full' || r.c === 'js' || !base[r.view] ? '' : ms(base[r.view].avg - r.avg), ms(r.js), ms(r.gpu), String(r.draws), ms(r.tris / 1e6, 2), String(r.k)])];
 }
 const drawTable = (R) => [['Price of 1000 draws', 'ms in all', 'ms our code'], ...R.draws.map((d) => [d.name, ms(d.total, 3), ms(d.js, 3)])];
