@@ -15,7 +15,7 @@ export class Stream {
   make(k) {
     const n = SIZES[k], g = new THREE.BufferGeometry(), at = (name, T, size, norm) => { const a = new THREE.BufferAttribute(new T(n * size), size, norm); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
     const u = { k, tops: 0, all: 0, p: at('position', Float32Array, 3), n: at('normal', Int8Array, 4, true), f: at('aF', Float32Array, 4), d: at('aD', Int8Array, 4, true), i: new THREE.BufferAttribute(new Uint16Array(Math.ceil(n * PER)), 1), mesh: null };
-    g.setIndex(u.i); g.boundingSphere = new THREE.Sphere(); g.boundingBox = new THREE.Box3(); const m = u.mesh = new THREE.Mesh(g, this.mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; this.group.add(m); return u;
+    g.setIndex(u.i); g.boundingSphere = new THREE.Sphere(); g.boundingBox = new THREE.Box3(); const m = u.mesh = new THREE.Mesh(g, this.mat); m.receiveShadow = true; m.userData.sight = { mirror: false }; m.matrixAutoUpdate = false; m.visible = false; this.group.add(m); return u;
   }
   toss(u) { this.group.remove(u.mesh); u.mesh.geometry.dispose(); }
   drop(s) { // a slot is given up: its buffers wait in the pool, or go if enough are waiting
