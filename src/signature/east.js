@@ -4,28 +4,30 @@
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { Face, turn, back, shade, arc, LIME, LIME_D, U } from './eastparts.js';
+import { prepareEdge, drawEdge, edgeSolids, edgeBite, edgeGround } from './eastedge.js';
 import { prepareMore, drawMore, moreSolids } from './eastmore.js';
 import { prepareHalls, drawHall, hallSolids } from './easthalls.js';
 
 const DEBARTOLO = 43656200, IRISH = 16058808, BOND = 198930069;
 // Before the walls are raised: take out what is drawn here, and lay the wings of the roofs as they are
 export function prepareEast(data) {
-  prepareHalls(data); prepareMore(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
+  prepareHalls(data); prepareMore(data); prepareEdge(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
   { const b = get(DEBARTOLO); if (b) { // five slate roofs in a row on the west block, each with a copper gable riding on it; flat between them
     const uv = back(b.ax), S = '7a7f83'; b.w = b.w.filter((w) => !(w[4] > 10 && w[5] > 12.5 || w[4] > 12.2) && !(w[4] < 0 && w[5] > 12.5)).map((w) => { const q = [...w]; if (Math.abs(q[5] - 11.6) < 0.1) q[5] = 12.4; return q; }).filter((w) => !(w[4] > 11 && uv(w[0], w[1])[1] < -578));
     b.m = [...ROWS.map(([v, h]) => wing(b, 206.2, v, 9.9, h, 12.4, 2, 9.9 * 0.356, 15.0, S)), ...b.m.filter((m) => m[5] < 6 || uv(m[0], m[1])[0] > 220), wing(b, 206.2, -522.3, 9.9, 62.2, 12.4, 0, 0, 0, '7a8284')]; } }
   { const b = get(IRISH); if (b) { b.w = b.w.filter((w) => w[5] < 12); b.m[0][5] = 21; } }
-  { const b = get(BOND); if (b) { b.pipes = () => true; TER.t?.flatten(STAIR.pit(b), 0.72 + baseOf(b)); b.fronts = b.w.filter((w) => w[4] <= 0 && w[5] < 15); b.w = []; b.m = b.m.filter((m) => m[5] < 14.5); b.m.push(wing(b, -231.5, -166.6, 9.5, 8.6, 16.3, 0, 0, 0, 'c9c8c2')); if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === BOND && d[2] > 0.9)); } }
+  { const b = get(BOND); if (b) { b.pipes = () => true; { const R = STAIR.pit(b), c = R.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); for (const r of data.roads || []) if (r.t === 'steps' && r.p.every(([x, y]) => Math.hypot(x - c[0], y - c[1]) < 14)) r.own = true; } // no common handrails on this stair: the picture shows none
+    TER.t?.flatten(STAIR.pit(b), 0.72 + baseOf(b)); b.fronts = b.w.filter((w) => w[4] <= 0 && w[5] < 15); b.w = []; b.m = b.m.filter((m) => m[5] < 14.5); b.m.push(wing(b, -231.5, -166.6, 9.5, 8.6, 16.3, 0, 0, 0, 'c9c8c2')); if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === BOND && d[2] > 0.9)); } }
 }
 const ROWS = [[-474.6, 10.1], [-498.8, 9.4], [-524.2, 9.5], [-549.6, 10.0], [-574.7, 9.8]]; // middle and half length, along the block
 
 // Parts too thin to see from afar (bars, sills, mouldings, under 14 cm) go into a builder of their own, drawn only within 120 m
-function lean(gbs) {
+export function lean(gbs) {
   const T = gbs.trim, D = gbs.detail; if (!D) return gbs;
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), thin = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]], A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; return A / Math.max(d(a, b), d(b, c), d(c, e), d(e, a)) < 0.14; };
   return { ...gbs, trim: { quad: (...q) => (thin(...q) ? D : T).quad(...q), face: (...q) => (thin(...q) ? D : T).face(...q), tri: (...q) => T.tri(...q), smooth: (...q) => T.smooth(...q) } };
 }
-export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawHall(b, gbs, tint); drawMore(b, gbs, tint); }
+export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawHall(b, gbs, tint); drawMore(b, gbs, tint); drawEdge(b, gbs, tint); }
 
 // ---------------------------------------------------------------- DeBartolo Hall: the copper gables and the glazed end of each
 function debartolo(b, gbs) {
@@ -101,18 +103,18 @@ const STAIR = { floor: 3.42, u: -217.4, v: -166.6, first: 3.5, tread: 0.52, n: 1
   cheeks: () => STAIR.runs.flatMap(([a, c, w]) => [-1, 1].map((s) => [s * w, s * (w + 1.2), a ? STAIR.out(a - 1) : 0, STAIR.out(c) + 0.15])) };
 // what a walker climbs: the stair of Bond Hall
 export function eastGround(data) {
-  const b = data.buildings.find((q) => q.id === BOND); if (!b) return []; const uv = back(b.ax), Z = baseOf(b), S = STAIR, R = S.pit(b);
-  return [{ level: null, x0: Math.min(...R.map((r) => r[0])), x1: Math.max(...R.map((r) => r[0])), y0: Math.min(...R.map((r) => r[1])), y1: Math.max(...R.map((r) => r[1])), h: (x, y) => {
+  const b = data.buildings.find((q) => q.id === BOND); const more = edgeGround(data); if (!b) return more; const uv = back(b.ax), Z = baseOf(b), S = STAIR, R = S.pit(b);
+  return [...more, { level: null, x0: Math.min(...R.map((r) => r[0])), x1: Math.max(...R.map((r) => r[0])), y0: Math.min(...R.map((r) => r[1])), y1: Math.max(...R.map((r) => r[1])), h: (x, y) => {
     const [u, v] = uv(x, y), o = u - S.u, s = Math.abs(v - S.v), i = Math.max(0, Math.ceil((o - S.first) / S.tread)); if (i > S.n || o < -1.2 || s > S.runs.find((r) => i <= r[1])[2]) return null; return Z + S.y(i); } }];
 }
 // what stops him: the cheeks and the jambs of the portico
 export function eastSolids(b) {
   if (b.id === IRISH) { const P = turn(b.ax), uv = back(b.ax)(b.m[0][0], b.m[0][1]), [, , p, q, t] = b.m[0], hu = (t ? q : p) + 0.75, hv = (t ? p : q) + 0.75; return [[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => P(uv[0] + i * hu, uv[1] + j * hv))]; } // its piers
-  if (b.id !== BOND) return moreSolids(b) || hallSolids(b);
+  if (b.id !== BOND) return moreSolids(b) || edgeSolids(b) || hallSolids(b);
   const Q = STAIR.at(b), box = (a, c, o0, o1) => [Q(a, o0), Q(a, o1), Q(c, o1), Q(c, o0)];
   return [...STAIR.cheeks().map((c) => Object.assign(box(...c), { low: true })), box(-5.1, -1.95, 0, 1.5), box(1.95, 5.1, 0, 1.5), ...[-3.25, 3.25].map((s) => box(s - 0.96, s + 0.96, 1.5, 2.58))];
 }
-export const eastBite = (b) => { if (b.id !== BOND) return null; const Q = STAIR.at(b); return [Q(-1.95, 0), Q(-1.95, -0.9), Q(1.95, -0.9), Q(1.95, 0)]; }; // the recess before the door
+export const eastBite = (b) => { if (b.id !== BOND) return edgeBite(b); const Q = STAIR.at(b); return [Q(-1.95, 0), Q(-1.95, -0.9), Q(1.95, -0.9), Q(1.95, 0)]; }; // the recess before the door
 
 function portico(F, m, gbs, LS) {
   const { trim } = gbs, FLOOR = STAIR.floor, o1 = 1.5, half = 5.1, OAK = [0.33, 0.10, 0.04], FR = [0.13, 0.045, 0.03], GRANITE = [0.36, 0.235, 0.20], arch = { a: m - 1.95, b: m + 1.95, y0: FLOOR, y1: 10.95, r: 1.95 };
@@ -140,6 +142,7 @@ function portico(F, m, gbs, LS) {
     for (let i = i1; i >= i0; i--) F.box(trim, m - w, m + w, i ? S.out(i - 1) - 0.1 : 0, S.out(i), S.y(i) - rise - 0.3, S.y(i), shade(GRANITE, 0.94 + (i * 7 % 5) * 0.03), false, false);
     for (const s of [-1, 1]) { const y = S.y(i0) + h, x = m + s * (w + 0.6); F.box(trim, x - 0.6, x + 0.6, i0 ? S.out(i0 - 1) : 0, S.out(i1) + 0.15, -1, y, LS, false, false);
       if (i0) { const a = S.out(i0 - 1); trim.face(F.P(x + 0.6, a, -1), F.P(x - 0.6, a, -1), F.P(x - 0.6, a, y), F.P(x + 0.6, a, y), LS); const g = s * (S.runs[i0 > 5 ? 1 : 0][2] + 1.2), e = s * w; if (Math.abs(g) < w) F.box(trim, m + Math.min(g, e), m + Math.max(g, e), a - 0.12, a, -1, S.y(i0), LS, false, false); }
+      if (!i0) { const c = [x, S.out(i1) - 0.55], V = [0.20, 0.30, 0.26], ring = (r0, a, r1, d, k) => { for (let j = 0; j < 7; j++) { const [t0, t1] = [j, j + 1].map((e) => e / 7 * 6.2832), q = (r, t, yy) => F.P(c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r, yy); trim.quad(q(r0, t1, a), q(r0, t0, a), q(r1, t0, d), q(r1, t1, d), ...U, k); } }; ring(0.26, y, 0.12, y + 0.5, V); ring(0.12, y + 0.5, 0.08, y + 1.75, V); ring(0.08, y + 1.75, 0.2, y + 1.95, V); ring(0.13, y + 1.95, 0.23, y + 2.15, [0.75, 0.74, 0.7]); ring(0.23, y + 2.15, 0.17, y + 2.33, [0.75, 0.74, 0.7]); ring(0.17, y + 2.33, 0.01, y + 2.41, [0.75, 0.74, 0.7]); } // a bronze lamp on either upper cheek
       if (i0 === 12) { const n = 10, z = S.out(16), cyl = (r0, a, r1, d) => { for (let k = 0; k < n; k++) { const t0 = k / n * 6.2832, t1 = (k + 1) / n * 6.2832; trim.quad(F.P(x + Math.cos(t1) * r0, z + Math.sin(t1) * r0, a), F.P(x + Math.cos(t0) * r0, z + Math.sin(t0) * r0, a), F.P(x + Math.cos(t0) * r1, z + Math.sin(t0) * r1, d), F.P(x + Math.cos(t1) * r1, z + Math.sin(t1) * r1, d), ...U, LS); } }; cyl(0.22, y, 0.15, y + 0.11); cyl(0.15, y + 0.11, 0.34, y + 0.45); cyl(0.34, y + 0.45, 0.38, y + 0.52); cyl(0.38, y + 0.52, 0.04, y + 0.5); } }
   }
 }

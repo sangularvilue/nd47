@@ -4,7 +4,7 @@ import { brickTint } from '../halls.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { CONC, GLOW, OAK, line, spandrel, sweep } from './south.js';
-import { DARK, Face, LIME, LIME_D, gableBay, joinWalls, rect, robed } from './sash.js';
+import { DARK, Face, WARM as LIME, WARM_D as LIME_D, gableBay, lean, joinWalls, rect, robed } from './sash.js';
 
 const ID = 152173956, AX = 0.0428, U = [[0, 0], [1, 0], [1, 1], [0, 1]], METAL = [0.085, 0.062, 0.05], VERD = [0.10, 0.165, 0.135], RED = [0.23, 0.13, 0.095], SLATE = [1.22, 1.2, 1.28], shade = (c, k) => c.map((v) => v * k);
 const ca = Math.cos(AX), sa = Math.sin(AX), P = (u, v) => [u * ca - v * sa, u * sa + v * ca], L = (x, y) => [x * ca + y * sa, -x * sa + y * ca];
@@ -28,7 +28,7 @@ const along = (F, u, v) => { const [x, y] = P(u, v); return (x - F.p[0]) * F.d[0
 export function prepareHoward(data) {
   const b = data.buildings.find((q) => q.id === ID); if (!b?.w || !b.passage || b.m.length < 12) return; const base = baseOf(b);
   joinWalls(b, EAVE); b.w = b.w.filter((w) => !(w[6] > 5 && w[5] - w[4] < 0.1)); // the ends of the main roof lie inside the cross gables
-  b.tint = brickTint(ID); b.fascia = METAL; b.edge = METAL; b.over = 0.1; b.slate = 1.4; b.par = 0.12; b.halls = 'howard'; b.gabled = [];
+  b.tint = brickTint(ID); b.fascia = METAL; b.edge = METAL; b.over = 0.1; b.stone = LIME; b.slate = 1.4; b.par = 0.12; b.halls = 'howard'; b.gabled = [];
   b.plan = (w) => {
     const len = Math.hypot(w[2] - w[0], w[3] - w[1]), p = L(w[0], w[1]), q = L(w[2], w[3]), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], flat = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]), at = (k) => (flat ? (k - p[0]) * Math.sign(q[0] - p[0]) : (k - p[1]) * Math.sign(q[1] - p[1])), F = new Face([w[0], w[1]], [w[2], w[3]]);
     if (w[5] > 14 || (w[5] === 14.1)) return 'own'; if (m[0] > T.u0 - 0.2 && m[0] < T.u1 + 0.2 && m[1] > T.v0 && m[1] < T.v1) return 'own';
@@ -58,7 +58,7 @@ function cut(gb, F, s, y, o, text, h, col) {
 }
 
 export function drawHoward(b, gbs, tint) {
-  if (b.halls !== 'howard') return; const { trim, plain } = gbs, fine = gbs.fine || trim, base = baseOf(b), p = b.passage;
+  if (b.halls !== 'howard') return; gbs = lean(gbs); const { trim, plain } = gbs, fine = gbs.fine || trim, base = baseOf(b), p = b.passage;
   const done = new Set(); for (const [w, s] of b.gabled) { const F = new Face([w[0], w[1]], [w[2], w[3]]), k = F.xy(s).map((v) => v.toFixed(1)).join(); if (done.has(k)) continue; done.add(k); gableBay(gbs, F, s, 1.25, 0.12, EAVE - 0.4, EAVE, 12.1, 13.45, 1.4, [-0.52, 0.52].map((e) => [e, 10.05, 0.8, HIGH]), tint, SLATE, VERD); }
   // ---- the tower
   const E = eFace(), Q = wFace(), top = 16, roof = 14.1, floor = (F, c) => TER.h(...F.xy(c, 0.2)) - base + 0.03, h = TWIN.w / 2, half = TWIN.pier / 2, r = (h - half) / 2;
@@ -91,12 +91,12 @@ export function drawHoward(b, gbs, tint) {
     }
     // two weak pilasters of light between the pairs are only sills in the pictures: nothing drawn
     // ---- the head: a string course, brick battlements
-    F.box(trim, -0.06, F.L + 0.06, 0, 0.08, roof + 0.3, roof + 0.44, LIME); const parapet = (s0, s1, y1) => { F.box(plain, s0, s1, -0.35, 0, roof - 0.1, y1, tint, true); F.box(trim, s0 - 0.03, s1 + 0.03, -0.4, 0.05, y1, y1 + 0.1, METAL); };
-    if (!east) { parapet(0, F.L / 2 - 0.2, top); parapet(F.L / 2 + 0.2, F.L, top); F.box(plain, F.L / 2 - 0.2, F.L / 2 + 0.2, -0.35, 0, roof - 0.1, top - 1, tint, true); }
-    else { const x = F.L - 3.85, n = 3, step = x / n; for (let i = 0; i < n; i++) { parapet(i * step, (i + 1) * step - 0.3, top); F.box(plain, (i + 1) * step - 0.3, (i + 1) * step, -0.35, 0, roof - 0.1, top - 0.75, tint, true); }
-      F.box(plain, x, F.L, -3.9, 0, roof - 0.1, 17.35, tint, true); F.box(trim, x - 0.04, F.L + 0.04, -3.94, 0.05, 17.35, 17.45, METAL); disc(trim, fine, F, x + 1.92, 16.0, 0.82, 0.02); }
+    F.box(trim, -0.06, F.L + 0.06, 0, 0.08, roof + 0.3, roof + 0.44, LIME); const parapet = (s0, s1, y1) => { F.box(plain, s0, s1, -0.35, 0, roof - 0.1, y1, tint, true, true); F.box(trim, s0 - 0.03, s1 + 0.03, -0.4, 0.05, y1, y1 + 0.1, METAL); };
+    if (!east) { parapet(0, F.L / 2 - 0.2, top); parapet(F.L / 2 + 0.2, F.L, top); F.box(plain, F.L / 2 - 0.2, F.L / 2 + 0.2, -0.35, 0, roof - 0.1, top - 1, tint, true, true); }
+    else { const x = F.L - 3.85, n = 3, step = x / n; for (let i = 0; i < n; i++) { parapet(i * step, (i + 1) * step - 0.3, top); F.box(plain, (i + 1) * step - 0.3, (i + 1) * step, -0.35, 0, roof - 0.1, top - 0.75, tint, true, true); }
+      F.box(plain, x, F.L, -3.9, 0, roof - 0.1, 17.35, tint, true, true); F.box(trim, x - 0.04, F.L + 0.04, -3.94, 0.05, 17.35, 17.45, METAL); disc(trim, fine, F, x + 1.92, 16.0, 0.82, 0.02); }
   }
-  for (const F of [new Face(P(T.u0, T.v0), P(T.u1, T.v0)), new Face(P(T.u1, T.v1), P(T.u0, T.v1))]) { F.pierce(plain, 0, F.L, -1.5, roof, [], 0, tint, true); F.box(plain, 0, F.L, -0.35, 0, roof, top, tint, true); F.box(trim, -0.03, F.L + 0.03, -0.4, 0.05, top, top + 0.1, METAL); F.box(trim, 0, F.L, 0, 0.08, roof + 0.3, roof + 0.44, LIME); }
+  for (const F of [new Face(P(T.u0, T.v0), P(T.u1, T.v0)), new Face(P(T.u1, T.v1), P(T.u0, T.v1))]) { F.pierce(plain, 0, F.L, -1.5, roof, [], 0, tint, true); F.box(plain, 0, F.L, -0.35, 0, roof, top, tint, true, true); F.box(trim, -0.03, F.L + 0.03, -0.4, 0.05, top, top + 0.1, METAL); F.box(trim, 0, F.L, 0, 0.08, roof + 0.3, roof + 0.44, LIME); }
   passage(b, gbs, tint); ends(b, gbs, tint);
 }
 

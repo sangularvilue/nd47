@@ -34,13 +34,13 @@ export class Face {
   }
 }
 export const arc = (h, n = h.n || 8) => { if (h.pt) return pointed(h, n); const m = (h.a + h.b) / 2, R = (h.b - h.a) / 2; return Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * (1 - i / n); return [m + Math.cos(t) * R, h.y1 + Math.sin(t) * h.r]; }); };
-const at = (h, s) => { const x = (s - (h.a + h.b) / 2) / ((h.b - h.a) / 2); if (h.pt) { const R = (h.b - h.a) / 2, q = (R * R + h.r * h.r) / (2 * R), d = Math.abs(x) * R + q - R; return h.y1 + Math.sqrt(Math.max(0, q * q - d * d)); } return h.y1 + h.r * Math.sqrt(Math.max(0, 1 - x * x)); };
+export const at = (h, s) => { const x = (s - (h.a + h.b) / 2) / ((h.b - h.a) / 2); if (h.pt) { const R = (h.b - h.a) / 2, q = (R * R + h.r * h.r) / (2 * R), d = Math.abs(x) * R + q - R; return h.y1 + Math.sqrt(Math.max(0, q * q - d * d)); } return h.y1 + h.r * Math.sqrt(Math.max(0, 1 - x * x)); };
 
 // a two-centred pointed arch of the rise h.r
 const pointed = (h, n) => { const R = (h.b - h.a) / 2, m = (h.a + h.b) / 2, q = (R * R + h.r * h.r) / (2 * R), k = n / 2, half = Array.from({ length: k + 1 }, (_, i) => { const t = Math.atan2(h.r, q - R) * i / k; return [R - q + Math.cos(t) * q, h.y1 + Math.sin(t) * q]; }); return [...half.map(([x, y]) => [m - x, y]), ...half.slice(0, -1).reverse().map(([x, y]) => [m + x, y])]; };
 
 // ---- parts of the newer halls: s along a face, m a middle, w a width, o how far out
-const STONE_FRAME = [0.44, 0.405, 0.335], DARK = [0.035, 0.035, 0.038];
+export const STONE_FRAME = [0.44, 0.405, 0.335], DARK = [0.035, 0.035, 0.038];
 const B1 = B, uvb = (s, y) => [s / B1, y / B1];
 // a window with its limestone surround and mullions; n lights, transoms at the heights ny; r, pt: head
 export const win = (m, w, y0, y1, k = {}) => ({ a: m - w / 2, b: m + w / 2, y0, y1, r: k.r || 0, pt: k.pt, k });
@@ -99,3 +99,51 @@ export function stoneBay(F, gbs, m, w, y0, y1, rows, n, o = 0) {
 }
 // a stone cross laid on a gable
 export function cross(F, gbs, m, y, h, o) { const T = gbs.trim; F.box(T, m - 0.09 * h, m + 0.09 * h, o, o + 0.08, y - 0.85 * h, y + 0.65 * h, LIME); F.box(T, m - 0.42 * h, m + 0.42 * h, o, o + 0.075, y + 0.08 * h, y + 0.26 * h, LIME); }
+
+// ---- lighter parts for long fronts and great windows
+// a window in a hole of the wall with only what the eye needs: reveal, glass, n lights, bars at the heights ny, a flat stone surround, a sill. k as for win()
+export function lite(F, gbs, h, o = 0) {
+  const { n = 2, ny = [], ring = 0.2, frame = STONE_FRAME, z = 0.2, col = LIME, glass = [1, 1, 1] } = h.k || {}, T = gbs.trim, D = gbs.detail || T, G = gbs.glass || gbs.units, i = o - z, P = (s, k, y) => F.P(s, k, y), top = (s) => (h.r ? at(h, s) : h.y1);
+  D.quad(P(h.a, o, h.y0), P(h.a, i, h.y0), P(h.a, i, h.y1), P(h.a, o, h.y1), ...U, LIME_D); D.quad(P(h.b, i, h.y0), P(h.b, o, h.y0), P(h.b, o, h.y1), P(h.b, i, h.y1), ...U, LIME_D); D.quad(P(h.a, i, h.y0), P(h.a, o, h.y0), P(h.b, o, h.y0), P(h.b, i, h.y0), ...U, LIME_D);
+  F.flat(G, h.a, h.b, h.y0, h.y1, i, glass); if (h.r) { const N = 6, c = arc(h, N); for (let k = 0; k < N; k++) { const [a, b] = [c[k], c[k + 1]]; D.quad(P(a[0], i, a[1]), P(b[0], i, b[1]), P(b[0], o, b[1]), P(a[0], o, a[1]), ...U, LIME_D); G.quad(P(a[0], i, h.y1), P(b[0], i, h.y1), P(b[0], i, b[1]), P(a[0], i, a[1]), ...U, glass); } } else D.quad(P(h.a, o, h.y1), P(h.a, i, h.y1), P(h.b, i, h.y1), P(h.b, o, h.y1), ...U, LIME_D);
+  for (let k = 0; k <= n; k++) { const e = k === 0 || k === n, s = h.a + (h.b - h.a) * k / n + (k === 0 ? 0.04 : k === n ? -0.04 : 0); F.flat(D, s - 0.05, s + 0.05, h.y0, e ? h.y1 : top(s), i + 0.04, frame); } for (const y of [h.y0 + 0.05, ...(h.r ? [] : [h.y1 - 0.05]), ...ny]) F.flat(D, h.a, h.b, y - 0.045, y + 0.045, i + 0.045, frame);
+  if (!ring) return; const e = o + 0.035; F.flat(T, h.a - ring, h.a, h.y0, h.y1, e, col); F.flat(T, h.b, h.b + ring, h.y0, h.y1, e, col); if (h.r) band(F, T, h, e, 0, ring, col, 6); else F.flat(T, h.a - ring, h.b + ring, h.y1, h.y1 + ring, e, col);
+  if (h.y0 > 0.3) { F.flat(T, h.a - ring, h.b + ring, h.y0 - 0.17, h.y0, o + 0.08, col); D.quad(P(h.a - ring, o + 0.08, h.y0), P(h.b + ring, o + 0.08, h.y0), P(h.b + ring, i, h.y0 + 0.01), P(h.a - ring, i, h.y0 + 0.01), ...U, col); }
+}
+// a stretch of wall with such windows and the stone course at its foot
+export function front(F, gbs, tint, s0, s1, y0, y1, wins, { o = 0, foot = y0 < 0, g = gbs.plain } = {}) { F.wall(g, s0, s1, y0, y1, wins, o, tint, true); for (const h of wins) if (h.k) lite(F, gbs, h, o); if (foot) F.box(gbs.trim, s0, s1, o, o + 0.08, 0.66, 0.8, LIME); }
+// a great traceried window laid on the plane o (which may lie in a recess, or run up into a gable): glass, n lights, the mullions running on as arcs that cross in the head
+export function laid(F, gbs, h, o, { n = 5, ny = [], frame = STONE_FRAME, w = 0.12, ring = 0.3, col = LIME, trace = true, glass = [1, 1, 1] } = {}) {
+  const T = gbs.trim, G = gbs.glass || gbs.units, N = 10, c = arc(h, N), R = (h.b - h.a) / 2, q = h.pt ? (R * R + h.r * h.r) / (2 * R) : 0; F.flat(G, h.a, h.b, h.y0, h.y1, o, glass);
+  for (let i = 0; i < N; i++) G.quad(F.P(c[i][0], o, h.y1), F.P(c[i + 1][0], o, h.y1), F.P(c[i + 1][0], o, c[i + 1][1]), F.P(c[i][0], o, c[i][1]), ...U, glass);
+  for (let i = 1; i < n; i++) { const s = h.a + (h.b - h.a) * i / n; F.flat(T, s - w / 2, s + w / 2, h.y0, trace && h.pt ? h.y1 : at(h, s), o + 0.04, frame);
+    if (trace && h.pt) for (const d of [-1, 1]) { let p = null; for (let j = 0; j <= 7; j++) { const t = j / 7 * Math.atan2(h.r, q - R), x = s + d * (q - Math.cos(t) * q), y = h.y1 + Math.sin(t) * q, inside = x > h.a && x < h.b && y < at(h, x); if (p && inside) { const v = [F.P(p[0] - w / 2, o + 0.05, p[1]), F.P(p[0] + w / 2, o + 0.05, p[1]), F.P(x + w / 2, o + 0.05, y), F.P(x - w / 2, o + 0.05, y)]; T.quad(...v, ...U, frame); } p = inside ? [x, y] : null; } } }
+  for (const y of ny) F.flat(T, h.a, h.b, y - w / 2, y + w / 2, o + 0.045, frame); if (ring) { band(F, T, h, o + 0.07, -0.04, ring, col, N); F.flat(T, h.a - ring, h.a + 0.04, h.y0, h.y1, o + 0.07, col); F.flat(T, h.b - 0.04, h.b + ring, h.y0, h.y1, o + 0.07, col); }
+}
+// a deep pointed arch with doors at its foot and a great window over them; the wall needs the hole { a, b, y0, y1: spring, r, pt }. doors: [middle, width] each
+export function greatArch(F, gbs, h, o, { deep = 1, ring = 0.7, sill = 3.3, n = 5, ny = [], doors = [], oak = [0.34, 0.13, 0.045], back = LIME_D, inset = 0.35 } = {}) {
+  const T = gbs.trim, G = gbs.glass || gbs.units, i = o - deep, c = arc(h, 12); T.quad(F.P(h.a, o, h.y0), F.P(h.a, i, h.y0), F.P(h.a, i, h.y1), F.P(h.a, o, h.y1), ...U, LIME); T.quad(F.P(h.b, i, h.y0), F.P(h.b, o, h.y0), F.P(h.b, o, h.y1), F.P(h.b, i, h.y1), ...U, LIME);
+  for (let k = 0; k < 12; k++) { const [a, b] = [c[k], c[k + 1]]; T.quad(F.P(a[0], i, a[1]), F.P(b[0], i, b[1]), F.P(b[0], o, b[1]), F.P(a[0], o, a[1]), ...U, LIME); T.quad(F.P(a[0], i, h.y1), F.P(b[0], i, h.y1), F.P(b[0], i, b[1]), F.P(a[0], i, a[1]), ...U, back); } F.flat(T, h.a, h.b, h.y0, h.y1, i, back);
+  const R = (h.b - h.a) / 2, w = { a: h.a + inset, b: h.b - inset, y0: sill, y1: h.y1, r: h.r * (R - inset) / R, pt: h.pt }; laid(F, gbs, w, i + 0.03, { n, ny, ring: 0 }); F.box(T, h.a, h.b, i, i + 0.2, sill - 0.35, sill, LIME); F.flat(G, w.a, w.b, 0, sill - 0.35, i + 0.02, [1, 1, 1]);
+  for (const [m, k] of doors) oakDoor(F, gbs, m - k / 2, m + k / 2, 2.35, i + 0.06, oak); T.quad(F.P(h.a, i, 0.03), F.P(h.a, o + 0.05, 0.03), F.P(h.b, o + 0.05, 0.03), F.P(h.b, i, 0.03), ...U, LIME_D);
+  if (ring) { band(F, T, h, o + 0.06, 0, ring, LIME); band(F, T, h, o + 0.13, ring - 0.16, ring, LIME); for (const [a, b] of [[h.a - ring, h.a], [h.b, h.b + ring]]) F.flat(T, a, b, h.y0, h.y1, o + 0.06, LIME); }
+}
+// a pair of glazed oak leaves
+export function oakDoor(F, gbs, a, b, y1, o, oak) { const m = (a + b) / 2, w = (b - a) / 4; F.flat(gbs.trim, a, b, 0, y1, o, oak); F.flat(gbs.trim, m - 0.015, m + 0.015, 0, y1, o + 0.02, shade(oak, 0.3)); for (const e of [-1, 1]) F.flat(gbs.glass || gbs.units, m + e * w - w * 0.62, m + e * w + w * 0.62, 0.45, y1 - 0.25, o + 0.015, [1, 1, 1]); }
+// an eight-sided lantern with a cap: rings of [radius, height] over the shaft
+export function lantern(P, gbs, u, v, r, y0, y1, cap, { stone = LIME, roof = LIME_D, open = [0.5, y0 + 0.4, y1 - 0.5] } = {}) {
+  const T = gbs.trim, pts = octagon(u, v, r); pts.forEach((p, i) => { const F = new Face(P(...p), P(...pts[(i + 1) % 8])); F.flat(T, 0, F.L, y0, y1, 0, stone); if (open) F.flat(gbs.glass || gbs.units, F.L / 2 - open[0] * F.L / 2, F.L / 2 + open[0] * F.L / 2, open[1], open[2], 0.02, [0.5, 0.5, 0.5]); });
+  let [q, h] = [r * 1.12, y1]; for (const [r1, h1] of cap) { const a = octagon(u, v, q), b = octagon(u, v, r1); for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; T.quad(W(P(...a[i]), h), W(P(...a[j]), h), W(P(...b[j]), h1), W(P(...b[i]), h1), ...U, roof); } [q, h] = [r1, h1]; }
+}
+// a pier against the wall in two steps with sloping stone caps
+export function pier(F, gbs, s, w, steps, tint, o0 = 0) { const T = gbs.trim; let y = -1.5; steps.forEach(([o, h], i) => { const e = steps[i + 1]?.[0] || 0.02; F.box(gbs.plain, s - w / 2, s + w / 2, o0, o0 + o, y, h, tint, true); const q = (x, k, z) => F.P(x, o0 + k, z), a = s - w / 2 - 0.03, b = s + w / 2 + 0.03, d = Math.min(0.9, (o - e) * 1.5 + 0.2); T.quad(q(a, o + 0.04, h), q(b, o + 0.04, h), q(b, e, h + d), q(a, e, h + d), ...U, LIME); F.flat(T, a, b, h - 0.35, h, o0 + o + 0.04, LIME); T.tri(q(b, o + 0.04, h), q(b, e, h), q(b, e, h + d), ...U.slice(0, 3), LIME); T.tri(q(a, e, h), q(a, o + 0.04, h), q(a, e, h + d), ...U.slice(0, 3), LIME); y = h; }); }
+// the triangle of a gable laid with a net of darker bricks
+export function diaper(F, gbs, s0, s1, eave, peak, o, tint, { step = 1.15, from = eave } = {}) {
+  const m = (s0 + s1) / 2, H = (s1 - s0) / 2, k = (peak - eave) / H, D = gbs.detail || gbs.plain, c = shade(tint, 0.62).map((v) => v * 0.45), w = 0.055, lim = (s) => peak - Math.abs(s - m) * k - 0.35;
+  for (const d of [-1, 1]) for (let x = s0 - (peak - eave); x < s1 + (peak - eave); x += step) { let a = null, b = null; for (let y = from + 0.1; y < peak; y += 0.12) { const s = x + d * (y - from); if (s > s0 + 0.2 && s < s1 - 0.2 && y < lim(s)) { a ??= [s, y]; b = [s, y]; } } if (a && b[1] - a[1] > 0.3) D.quad(F.P(a[0] - w, o, a[1]), F.P(a[0] + w, o, a[1]), F.P(b[0] + w, o, b[1]), F.P(b[0] - w, o, b[1]), ...U, c); }
+}
+// rows of seats rising from (u0, h0) to (u1, h1), along v0..v1
+export function tiers(P, gbs, u0, h0, u1, h1, v0, v1, n, col = [0.5, 0.51, 0.52]) {
+  const T = gbs.trim, d = Math.sign(u1 - u0), q = (u, v, y) => W(P(u, v), y), put = (a, b, c, e, k) => T.quad(...(d < 0 ? [a, b, c, e] : [b, a, e, c]), ...U, k);
+  for (let i = 0; i < n; i++) { const a = u0 + (u1 - u0) * i / n, b = u0 + (u1 - u0) * (i + 1) / n, y = h0 + (h1 - h0) * (i + 1) / n, z = i ? h0 + (h1 - h0) * i / n : -1; put(q(a, v0, z), q(a, v1, z), q(a, v1, y), q(a, v0, y), shade(col, 0.7)); put(q(a, v0, y), q(a, v1, y), q(b, v1, y), q(b, v0, y), col); }
+}
