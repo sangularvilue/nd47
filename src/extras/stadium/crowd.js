@@ -9,7 +9,7 @@ import { makeWardrobe, ROWS, PAT, FAB, ACC } from '../clothing/outfits.js';
 import { hatFor, SEAT } from '../../crowd/acts.js';
 import { skinOf } from '../../crowd/sheet.js';
 import { makeRise, BONES, SLOTS } from './rise.js';
-import { bakeFans, FANCELL, POSES, SPAN, MID, clipOf } from './fansheet.js';
+import { bakeFans, fanCells, POSES, SPAN, MID, clipOf, stillOf } from './fansheet.js';
 
 const LEVEL = { // bodies photographed, cell width in pixels, reach of the skinned bodies, how many of them by detail
   ultra: { bodies: 10, cell: 48, reach: 18, most: [4, 56, 400], lod: [2.6, 8] }, high: { bodies: 10, cell: 40, reach: 12, most: [0, 40, 210], lod: [0, 6] }, low: { bodies: 8, cell: 40, reach: 0 }, lite: { bodies: 6, cell: 32, reach: 0 } };
@@ -46,6 +46,7 @@ function wardrobe(cast) {
     const row = W.outfit(A.name, { act: 'sit' }), a = (t) => (row * 8 + t) * 4 + 3; put(row, 0, shades[(rnd() * shades.length) | 0], 0.3);
     const pat = D[a(6)] >> 4; if (pat === PAT.hoops || pat === PAT.half && rnd() < 0.5) D[a(6)] = 8; if (pat === PAT.vest || pat === PAT.sleeves) { if (rnd() < 0.6) put(row, 1, ['#3c3e42', '#46586e', '#26272b', '#6a5a44'][(rnd() * 4) | 0], 0.2); }
     if (pat === PAT.quilt && rnd() < 0.6) D[a(6)] = 8; for (const t of [1, 4]) { const o = (row * 8 + t) * 4, l = 0.3 * D[o] + 0.6 * D[o + 1] + 0.1 * D[o + 2]; for (let i = 0; i < 3; i++) D[o + i] = (D[o + i] * 0.62 + l * 0.38) * 0.94; } // trims, checks and shirts below: washed, not new
+    { const o = (row * 8 + 6) * 4, l = Math.min(105, 0.3 * D[o] + 0.6 * D[o + 1] + 0.1 * D[o + 2]), top = Math.max(D[o], D[o + 1], D[o + 2], 1), k = Math.min(1, 150 / top); for (let i = 0; i < 3; i++) D[o + i] = D[o + i] * k * 0.55 + l * k * 0.45; } // scarves, stripes and the peaks of two-coloured caps
     { const h = rnd() * HATS.length | 0; put(row, 3, HATS[h], 0.25); }
     if (D[a(2)] < 16) D[a(2)] = FAB.denim * 16; D[a(7)] &= ~ACC.backpack; if (c === 7 && rnd() < 0.5) D[a(4)] &= ~1; return row; })));
   W.tex.needsUpdate = true; return { W, rows };
@@ -60,7 +61,7 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
   const { scene, renderer, sunDir } = ctx, L = lite ? LEVEL.lite : LEVEL[quality] || LEVEL.high; let kit = ctx.kit, mine = false;
   if (!kit && ctx.stage) { kit = await stageKit(ctx); mine = true; } if (!kit) return null;
   const every = Object.values(kit.avatars).filter((a) => !a.child && !/Security/.test(a.name)), cast = CAST.map((n) => kit.avatars[n]).filter(Boolean); for (const a of every) if (cast.length < L.bodies && !cast.includes(a)) cast.push(a); cast.length = Math.min(cast.length, L.bodies);
-  const { W, rows } = wardrobe(cast), sheet = bakeFans(renderer, cast, W, L);
+  const { W, rows } = wardrobe(cast), dirs = L.reach ? 8 : 5, sheet = bakeFans(renderer, cast, W, { cell: L.cell, dirs }), LIT = L.reach ? [1.5, 0.7] : [1, 1]; // near cards in the light the bodies stand in
   let s = 4711; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   // ---- people: friends sit together and dress alike, some seats of a party stay empty; blocks differ in how full they are, the last rows and the corners fill last
   const H = (a, b, n) => { const v = Math.sin(a * 127.1 + b * 311.7 + n * 74.7) * 43758.5453; return v - Math.floor(v); }, pick = (r) => { let k = r * TOT, c = 0; while ((k -= TOPS[c][1]) > 0) c++; return Math.min(c, TOPS.length - 1); };
@@ -80,7 +81,7 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 iA, iB, iC; uniform vec4 uNear; uniform float uTime, uHead[10]; uniform vec3 uSunTo; uniform sampler2D tLook; varying vec2 vL, vC; varying vec3 vX, vY, vZ; varying vec4 vK; flat varying vec4 vF; flat varying vec3 vTop, vTwo, vBot, vHat, vShoe, vUnder;
-      vec4 fl4(int i) { return texelFetch(tLook, ivec2(i, int(iC.x + iC.y * 256.0 + 0.5)), 0); } vec3 flk(int i) { vec3 c = fl4(i).rgb; return c * c; } ${LIVE}${FANCELL}`)
+      vec4 fl4(int i) { return texelFetch(tLook, ivec2(i, int(iC.x + iC.y * 256.0 + 0.5)), 0); } vec3 flk(int i) { vec3 c = fl4(i).rgb; return c * c; } ${LIVE}${fanCells(dirs)}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
       .replace('#include <begin_vertex>', `
         float pose = fanPose(iA.xyz, iB.y, iB.z, uTime), S = abs(iB.w); vec3 base = iA.xyz; if (iB.w > 0.) { if (pose > 4.5) base += vec3(sin(iA.w), 0., cos(iA.w)) * ${AHEAD}; else base.y += max(0., ${SEAT} * (1. - S)); }
@@ -106,7 +107,7 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
         col = mix(col, mean, .72 * fanFar); col = mix(col, vec3(.043, .046, .050), .34 * fanFar) * mix(1., vF.w, fanFar); diffuseColor.rgb = col;
         fanShade = mix(smoothstep(.02, .85, up), .8, .6 * fanFar);`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(fanN, 0.)).xyz);')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= (.3 + .7 * fanShade) * (1. + .85 * fanFar); reflectedLight.directDiffuse *= .35 + .65 * smoothstep(.1, .75, fanShade) - .22 * fanFar;') // legs and seats stand in the shade of the row in front and of the neighbours; from afar heads, shoulders and laps take the whole sky, and low sun reaches less of them
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= (.3 + .7 * fanShade) * mix(${LIT[0].toFixed(2)}, 1.85, fanFar); reflectedLight.directDiffuse *= (.35 + .65 * smoothstep(.1, .75, fanShade)) * mix(${LIT[1].toFixed(2)}, 1., fanFar) - .22 * fanFar;`) // legs and seats stand in the shade of the row in front and of the neighbours; from afar heads, shoulders and laps take the whole sky, and low sun reaches less of them
       .replace('#include <opaque_fragment>', `if (!(dot(outgoingLight, vec3(1.)) < 1e4)) outgoingLight = vec3(.02); outgoingLight = clamp(outgoingLight, 0., 60.);\n#include <opaque_fragment>`);
   });
   const group = new THREE.Group(); group.name = 'stadium-crowd';
@@ -139,18 +140,21 @@ function bodies({ ctx, kit, cast, W, P, L, cut, group }) {
     const b = { size: n, n: 0, iA: V4(Float32Array, n), iB: V4(Float32Array, n), iC: V4(Float32Array, n), iLook: V4(Uint8Array, n) }; for (const k of ['iA', 'iB', 'iC', 'iLook']) g.setAttribute(k, b[k]);
     const m = b.m = new THREE.InstancedMesh(g, l > 1 ? far : near, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = depth; m.castShadow = l < 2; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; m.matrixAutoUpdate = false; m.userData.instances = { shadowIndex: trim(A, 3, hat) }; group.add(m); return b; })); }
   const all = sets.flat().filter(Boolean), cell = 6, grid = new Map(), key = (x, z) => Math.floor(x / cell) * 4096 + Math.floor(z / cell); for (const p of P) { const k = key(p.x, p.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
-  const last = new THREE.Vector3(1e9, 0, 0), dir = new THREE.Vector3(), was = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), T = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), fr6 = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 1.5), list = []; let then = -9, reach = L.reach, clock = 0;
-  const PUT = 0.3, own_ = (p, C) => [C.fps * (0.9 + 0.2 * p.ph), fr(p.ph * 3.3) * C.frames], high = (p, pose) => (p.bench && pose < 5 ? Math.max(0, SEAT * (1 - p.sc)) : 0), ahead = (p, pose) => (p.bench && pose > 4 ? AHEAD : 0), clipFor = (p, pose) => clipOf(p.A, pose, fr(p.ph * 5.7));
+  const last = new THREE.Vector3(1e9, 0, 0), dir = new THREE.Vector3(), was = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), T = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), fr6 = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 1.5), list = []; let then = -9, reach = L.reach, clock = 0, turning = false;
+  const PUT = 0.3, own_ = (p, C, pose) => (pose > 7 ? [0, stillOf(p.A, p.body, pose & 7)[1]] : [C.fps * (0.9 + 0.2 * p.ph), fr(p.ph * 3.3) * C.frames]), high = (p, pose) => (p.bench && (pose & 7) < 5 ? Math.max(0, SEAT * (1 - p.sc)) : 0), ahead = (p, pose) => (p.bench && (pose & 7) > 4 ? AHEAD : 0), clipFor = (p, pose) => pose > 7 ? stillOf(p.A, p.body, pose & 7)[0] : clipOf(p.A, pose, fr(p.ph * 5.7));
+  // Near the border a body takes on what its card shows, so that the change is not seen: the card's clip and moment (poses 8 to 15 are 0 to 7 as on the card), and it
+  // turns, by 22 degrees at most, to the nearest of the eight directions the cards were photographed from.
+  const EDGE = 1.8, STEP = Math.PI / 4, TURN = 0.8, aim = (p, cam) => { const a = Math.atan2(cam.x - p.x, cam.z - p.z) - p.h; return a - Math.round(a / STEP) * STEP; };
   const stop = (p) => { if (p.slot >= 0) { free.push(p.slot); live.delete(p); } p.slot = -1; }, live = new Set();
   function put(p, l) {
-    const b = sets[p.body][l + (p.hat ? 3 : 0)]; if (!b || b.n >= b.size) return false; const i = b.n++, o = i * 4, going = p.slot >= 0, pose = p.was, a = going ? 0 : ahead(p, pose), hand = POSES[going && p.s < PUT ? p.old : pose].hand || 0; M.compose(T.set(p.x + Math.sin(p.h) * a, p.y + (going ? 0 : high(p, pose)), p.z + Math.cos(p.h) * a), Q.setFromAxisAngle(Y, p.h), S.setScalar(p.sc)).toArray(b.m.instanceMatrix.array, i * 16);
-    if (going) b.iA.array.set([-1 - p.slot, 1, 0, 0], o); else { const C = clipFor(p, pose); b.iA.array.set([C.row, C.frames, ...own_(p, C)], o); }
+    const b = sets[p.body][l + (p.hat ? 3 : 0)]; if (!b || b.n >= b.size) return false; const i = b.n++, o = i * 4, going = p.slot >= 0, pose = p.was, a = going ? 0 : ahead(p, pose), hand = POSES[(going && p.s < PUT ? p.old : pose) & 7].hand || 0; M.compose(T.set(p.x + Math.sin(p.h) * a, p.y + (going ? 0 : high(p, pose)), p.z + Math.cos(p.h) * a), Q.setFromAxisAngle(Y, p.h + (p.yaw || 0)), S.setScalar(p.sc)).toArray(b.m.instanceMatrix.array, i * 16);
+    if (going) b.iA.array.set([-1 - p.slot, 1, 0, 0], o); else { const C = clipFor(p, pose); b.iA.array.set([C.row, C.frames, ...own_(p, C, pose)], o); }
     b.iB.array.set([p.hat, going && p.s >= PUT && p.s < 1 - PUT ? 0 : hand, 1, p.tone / 255 * 0.24 + 0.84], o); b.iLook.array.set([p.look & 255, p.look >> 8, p.face & 255, p.face >> 8], o); return true;
   }
-  function move(p) { const A = clipFor(p, p.old), B = clipFor(p, p.was), [fa, pa] = own_(p, A), [fb, pb] = own_(p, B), t = kit.uT.value, up = (p.was > 4) - (p.old > 4); // one step of somebody between two clips; an audience stands on level ground, so only the bench makes up and down
+  function move(p) { const A = clipFor(p, p.old), B = clipFor(p, p.was), [fa, pa] = own_(p, A, p.old), [fb, pb] = own_(p, B, p.was), t = kit.uT.value, up = ((p.was & 7) > 4) - ((p.old & 7) > 4); // one step of somebody between two clips; an audience stands on level ground, so only the bench makes up and down
     rise.write(p.slot, p.A.anim, p.A.sex, A, t * fa + pa, [0, high(p, p.old) / p.sc, ahead(p, p.old) / p.sc], B, t * fb + pb, [0, high(p, p.was) / p.sc, ahead(p, p.was) / p.sc], p.s, up, fr(p.ph * 23.1)); }
   function update(dt, cam) {
-    clock += dt; const now = G.time.value, eye = ctx.camera && ctx.camera.position.distanceToSquared(cam) < 1 ? ctx.camera : null; if (eye) eye.getWorldDirection(dir); if (!live.size && last.distanceToSquared(cam) < 0.6 && clock - then < 0.2 && dir.dot(was) > 0.9994) return; const gap = Math.min(0.2, Math.max(0, clock - then)), jump = last.distanceToSquared(cam) > 25; last.copy(cam); was.copy(dir); then = clock; list.length = 0;
+    clock += dt; const now = G.time.value, eye = ctx.camera && ctx.camera.position.distanceToSquared(cam) < 1 ? ctx.camera : null; if (eye) eye.getWorldDirection(dir); if (!live.size && !turning && last.distanceToSquared(cam) < 0.6 && clock - then < 0.2 && dir.dot(was) > 0.9994) return; const gap = Math.min(0.2, Math.max(0, clock - then)), jump = last.distanceToSquared(cam) > 25; last.copy(cam); was.copy(dir); then = clock; list.length = 0;
     if (eye) { eye.updateMatrixWorld(); fr6.setFromProjectionMatrix(M.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)); }
     const R = L.reach; let low = 1e9; for (let x = cam.x - R; x < cam.x + R + cell; x += cell) for (let z = cam.z - R; z < cam.z + R + cell; z += cell) for (const p of grid.get(key(x, z)) || []) { p.d = Math.hypot(p.x - cam.x, p.z - cam.z); if (p.d < R) { low = Math.min(low, Math.max(0, cam.y - p.y - 2)); if (!eye || p.d < 3.5 || fr6.intersectsSphere(ball.set(T.set(p.x, p.y + 0.9, p.z), 1.7))) list.push(p); } }
     for (const p of live) if (p.d >= R || !list.includes(p)) stop(p); // out of sight: done
@@ -158,12 +162,13 @@ function bodies({ ctx, kit, cast, W, P, L, cut, group }) {
     for (const p of list) { // who does not fit any more stays a card, and so do all beyond
       if (p.d > end) break; const d = Math.hypot(p.d, cam.y - p.y - 1), held = p.lod === undefined || jump ? 0 : 0.25; let l = d < L.lod[0] + (p.lod === 0 ? held : -held) && many[0] < L.most[0] ? 0 : d < L.lod[1] + (p.lod < 2 ? held : -held) && many[1] < L.most[1] ? 1 : 2;
       for (; l < 3; l++) { const b = sets[p.body][l + (p.hat ? 3 : 0)]; if (many[l] < L.most[l] && b && b.n < b.size) { b.n++; many[l]++; break; } } if (l > 2) { end = p.d; break; } p.lod = l; k++; }
-    reach = jump || end < reach ? end : Math.min(end, reach + 6 * gap + 0.05); cut.set(cam.x, cam.z, reach < 2 ? -9 : reach, Math.max(2, reach * 0.14)); for (const b of all) b.n = 0; let busy = false;
-    for (let i = 0; i < list.length; i++) { const p = list[i]; if (i >= k || cut.z - fr(p.tone * 0.618034) * (cut.w - 1) - p.d < 0.5) { stop(p); p.seen = -9; continue; } // the same sum as on the cards
-      p.face ??= kit.gen?.pick(p.A.name, p.x * 3.1 + p.z * 7.7) ?? 0; const pose = poseAt(p, now);
-      if (p.was === undefined || jump || clock - (p.seen ?? -9) > 0.5) { stop(p); p.was = pose; } else if (p.slot >= 0) { p.s += gap / p.long; if (p.s >= 1) stop(p); }
-      if (p.was === pose) p.due = 0; else if (!p.due) p.due = clock + 0.6 * fr(p.ph * 41.7); // neighbours do not move as one
-      if (p.was !== pose && clock >= p.due && !(p.slot >= 0) && free.length) { p.due = 0; p.old = p.was; p.was = pose; p.slot = free.pop(); p.s = 0; p.long = p.old > 4 !== pose > 4 && p.bench ? 0.85 + 0.35 * fr(p.ph * 11.3) : 0.55 + 0.25 * fr(p.ph * 11.3); live.add(p); } // nobody free to be moved: it waits
+    reach = jump || end < reach ? end : Math.min(end, reach + 6 * gap + 0.05); cut.set(cam.x, cam.z, reach < 2 ? -9 : reach, Math.max(2, reach * 0.14)); for (const b of all) b.n = 0; let busy = false; turning = false;
+    for (let i = 0; i < list.length; i++) { const p = list[i]; const left = cut.z - fr(p.tone * 0.618034) * (cut.w - 1) - p.d - 0.5; if (i >= k || left < 0) { stop(p); p.seen = -9; continue; } // the same sum as on the cards
+      p.face ??= kit.gen?.pick(p.A.name, p.x * 3.1 + p.z * 7.7) ?? 0; const fresh = p.was === undefined || jump || clock - (p.seen ?? -9) > 0.5, edge = left < (!fresh && p.was > 7 ? EDGE + 0.6 : EDGE), pose = poseAt(p, now) + (edge ? 8 : 0), to = edge ? aim(p, cam) : 0;
+      { const d = to - (p.yaw || 0), m = fresh ? 9 : TURN * gap; p.yaw = (p.yaw || 0) + Math.max(-m, Math.min(m, d)); if (Math.abs(d) > m) turning = true; }
+      if (fresh) { stop(p); p.was = pose; } else if (p.slot >= 0) { p.s += gap / p.long; if (p.s >= 1) stop(p); }
+      if (p.was === pose) p.due = 0; else if (!p.due) p.due = clock + ((pose ^ p.was) & 7 ? 0.6 * fr(p.ph * 41.7) : 0); // neighbours do not move as one
+      if (p.was !== pose && clock >= p.due && !(p.slot >= 0) && free.length) { p.due = 0; p.old = p.was; p.was = pose; p.slot = free.pop(); p.s = 0; p.long = (p.old & 7) > 4 !== (pose & 7) > 4 && p.bench ? 0.85 + 0.35 * fr(p.ph * 11.3) : 0.55 + 0.25 * fr(p.ph * 11.3); live.add(p); } // nobody free to be moved: it waits
       p.seen = clock; if (p.slot >= 0) { move(p); busy = true; } put(p, p.lod); }
     if (busy) moves.needsUpdate = true;
     for (const b of all) { b.m.count = b.n; b.m.visible = b.n > 0; if (b.n) for (const a of [b.m.instanceMatrix, b.iA, b.iB, b.iLook]) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; } }
