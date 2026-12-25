@@ -17,6 +17,7 @@ import { makeTeams } from './stadium/team.js';
 import { makeFittings } from './stadium/fittings.js';
 import { buildPremium, inLoge, wideGlass } from './stadium/premium.js';
 import { makeCrowd } from './stadium/crowd.js';
+import { RULES } from '../instances.js';
 
 const up = [0, 1, 0], TAU = Math.PI * 2;
 
@@ -67,7 +68,11 @@ export async function build(ctx) {
 
   // ---- stands
   const st = buildStands(B, { seg: lite ? 120 : 240, rails: !lite && quality !== 'low', open: O.gaps }), addM = (m3, m, cast) => { const o = m3.mesh(m, cast); if (o) grp.add(o); return o; };
-  st.conc.forEach((q) => addM(q, concM)); st.bench.forEach((q) => addM(q, benchM, false)); addM(st.metal, steel, false); addM(st.dark, darkM, false);
+  st.conc.forEach((q) => addM(q, concM)); 
+  // From outside, no higher than 20 m and 25 m or more from the wall, the wall and the stands' own concrete stand before every bench and rail: 720 views round the stadium, 25 to 800 m off,
+  // showed three pixels of them at most. What the gates and the tunnel let one see (the concrete, the hall, the turf) stays.
+  const outside = (x, y, z) => { const u = x - cx, v = -z - cy; return y < 20 && Math.hypot(u, v) > O.outer(Math.atan2(v, u)) + 25; }, within = (m) => { if (m) m.userData.sight = { hidden: outside }; };
+  st.bench.forEach((q) => within(addM(q, benchM, false))); within(addM(st.metal, steel, false)); addM(st.dark, darkM, false);
   addM(st.pads, M(new THREE.MeshStandardMaterial({ color: 0x0b1730, roughness: 0.55, vertexColors: true, side: THREE.DoubleSide })));
 
   // ---- field
@@ -200,5 +205,5 @@ export async function build(ctx) {
   ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Concourse', inside: (x, y) => me != null && Math.abs(me.zs - HALL) < 0.9 && hall.inHall(x, y) }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
 
   if (stage) for (const root of [grp, crowd?.group, teams?.group]) root?.traverse((q) => { if (q.isMesh && q.material.isMeshStandardMaterial) installMaterial(q.material, null); });
-  return { update(dt, cam) { crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); fit?.update(cam); eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 15 : 12) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.09 : 0.09 + 0.91 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
+  return { update(dt, cam) { crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); if (teams && RULES.sight && outside(cam.x, cam.y, cam.z) && Math.abs(cam.x - TUN.x) > 40) teams.group.visible = false; /* down the tunnel one sees the field */ fit?.update(cam); eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 15 : 12) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y); EYE.value = cam.y > 13 ? 0.09 : 0.09 + 0.91 * Math.min(1, Math.max(0, d / 7)); }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
 }
