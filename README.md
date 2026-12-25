@@ -189,6 +189,7 @@ reports: go back to the exact view, edit, copy a link, delete.
 
 About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3,000 at high, low and on phones), besides those in the stands. Add
 `?crowd=50000` to the address for another number, and `?fps` for a readout of frame time, graphics time and what is drawn on your computer.
+`?bench` runs a speed test of about a minute and a half by itself and shows a table you can copy; nothing is sent anywhere.
 
 - `src/crowd/routes.js` joins the mapped footpaths into closed one-way circuits; whoever keeps right on them meets nobody head on. The shader
   works out where each walker is from a start and a speed, so distant people cost no processor time.
