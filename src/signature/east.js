@@ -2,46 +2,13 @@
 // Sizes and places: lidar 2017 and OpenStreetMap; the Irish Athletic Center is younger than the lidar, its ridge is measured from its shadow in NAIP 2022 (eave about 21 m, ridge about 30 m, +-2 m).
 // Assumed: the sides of Bond Hall no picture shows repeat the windows of its front; the south end of the Irish Athletic Center repeats the north one.
 import { W } from '../geo.js';
+import { Face, turn, back, shade, arc, LIME, LIME_D, U } from './eastparts.js';
+import { prepareHalls, drawHall } from './easthalls.js';
 
 const DEBARTOLO = 43656200, IRISH = 16058808, BOND = 198930069;
-const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6, shade = (c, k) => c.map((v) => v * k);
-const turn = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); return (u, v) => [u * c - v * s, u * s + v * c]; }, back = (ax) => turn(-ax);
-
-// The plane of a wall from p to q, outside on the right hand: s along it, o outwards, y up. Everything drawn on it goes into the shared builders
-class Face {
-  constructor(p, q) { const L = this.L = Math.hypot(q[0] - p[0], q[1] - p[1]); this.p = p; this.d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; this.n = [this.d[1], -this.d[0]]; }
-  xy(s, o = 0) { return [this.p[0] + this.d[0] * s + this.n[0] * o, this.p[1] + this.d[1] * s + this.n[1] * o]; }
-  P(s, o, y) { return W(this.xy(s, o), y); }
-  flat(gb, s0, s1, y0, y1, o, col, brick) { gb.quad(this.P(s0, o, y0), this.P(s1, o, y0), this.P(s1, o, y1), this.P(s0, o, y1), ...(brick ? [[s0 / B, y0 / B], [s1 / B, y0 / B], [s1 / B, y1 / B], [s0 / B, y1 / B]] : U), col); }
-  // a box standing out from the wall: front, ends, top, and the underside unless it stands on the ground
-  box(gb, s0, s1, o0, o1, y0, y1, col, brick, under = !brick) {
-    const q = (s, o, y) => this.P(s, o, y), f = (a, b, c, d, w, k = col) => (brick ? gb.quad(a, b, c, d, [0, y0 / B], [w / B, y0 / B], [w / B, y1 / B], [0, y1 / B], k) : gb.face(a, b, c, d, k));
-    f(q(s0, o1, y0), q(s1, o1, y0), q(s1, o1, y1), q(s0, o1, y1), s1 - s0); f(q(s1, o1, y0), q(s1, o0, y0), q(s1, o0, y1), q(s1, o1, y1), o1 - o0); f(q(s0, o0, y0), q(s0, o1, y0), q(s0, o1, y1), q(s0, o0, y1), o1 - o0);
-    f(q(s0, o1, y1), q(s1, o1, y1), q(s1, o0, y1), q(s0, o0, y1), s1 - s0); if (under) f(q(s0, o0, y0), q(s1, o0, y0), q(s1, o1, y0), q(s0, o1, y0), s1 - s0, shade(col, 0.8));
-  }
-  // a wall with holes in it: { a, b, y0, y1, r: rise of an arched head above y1 }
-  wall(gb, s0, s1, y0, y1, holes, o, col, brick) {
-    const top = (h) => h.y1 + (h.r || 0), ys = [...new Set([y0, y1, ...holes.flatMap((h) => [h.y0, top(h)])].filter((y) => y >= y0 && y <= y1))].sort((a, b) => a - b);
-    for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1]; let s = s0; for (const h of holes.filter((h) => h.y0 < b - 1e-4 && top(h) > a + 1e-4).sort((p, q) => p.a - q.a)) { if (h.a > s + 1e-4) this.flat(gb, s, h.a, a, b, o, col, brick); s = Math.max(s, h.b); } if (s < s1 - 1e-4) this.flat(gb, s, s1, a, b, o, col, brick); }
-    for (const h of holes) if (h.r) { const c = arc(h), t = top(h); for (let i = 0; i + 1 < c.length; i++) { const [p, q] = [c[i], c[i + 1]], v = [[p[0], p[1]], [q[0], q[1]], [q[0], t], [p[0], t]]; gb.quad(...v.map(([s, y]) => this.P(s, o, y)), ...v.map(([s, y]) => (brick ? [s / B, y / B] : [0, 0])), col); } }
-  }
-  // what fills a hole: reveal of depth z, glass, a frame of width t, bars at the shares nx of its width and heights ny
-  fill(gbs, h, o, { z = 0.25, rev = LIME_D, gb = gbs.trim, frame = [0.05, 0.045, 0.04], t = 0.07, nx = [], ny = [], w = 0.05, sill = LIME, glass = [1, 1, 1] } = {}) {
-    const c = h.r ? arc(h) : [[h.a, h.y1], [h.b, h.y1]], q = (a, b, d, e, k, g) => g.quad(a, b, d, e, ...(g === gbs.plain ? [[0, 0], [z / B, 0], [z / B, 1], [0, 1]] : U), k), i = o - z, P = (s, k, y) => this.P(s, k, y), G = gbs.glass || gbs.units;
-    q(P(h.a, o, h.y0), P(h.a, i, h.y0), P(h.a, i, h.y1), P(h.a, o, h.y1), rev, gb); q(P(h.b, i, h.y0), P(h.b, o, h.y0), P(h.b, o, h.y1), P(h.b, i, h.y1), rev, gb); q(P(h.a, o, h.y0), P(h.b, o, h.y0), P(h.b, i, h.y0), P(h.a, i, h.y0), rev, gb);
-    for (let k = 0; k + 1 < c.length; k++) { const [a, b] = [c[k], c[k + 1]]; q(P(a[0], i, a[1]), P(b[0], i, b[1]), P(b[0], o, b[1]), P(a[0], o, a[1]), rev, gb); if (h.r) { G.quad(P(a[0], i, h.y1), P(b[0], i, h.y1), P(b[0], i, b[1]), P(a[0], i, a[1]), ...U, glass); const k2 = (p) => { const m = (h.a + h.b) / 2, f = 1 - t * 2 / (h.b - h.a); return [m + (p[0] - m) * f, h.y1 + (p[1] - h.y1) * f]; }, e = k2(a), g = k2(b); gbs.trim.quad(P(e[0], i + 0.05, e[1]), P(g[0], i + 0.05, g[1]), P(b[0], i + 0.05, b[1]), P(a[0], i + 0.05, a[1]), ...U, frame); } }
-    this.flat(G, h.a, h.b, h.y0, h.y1, i, glass); const T = gbs.trim, e = i + 0.05, head = (s) => (h.r ? at(h, s) : h.y1);
-    this.flat(T, h.a, h.a + t, h.y0, h.y1, e, frame); this.flat(T, h.b - t, h.b, h.y0, h.y1, e, frame); this.flat(T, h.a, h.b, h.y0, h.y0 + t * 1.3, e, frame); if (!h.r) this.flat(T, h.a, h.b, h.y1 - t, h.y1, e, frame);
-    for (const f of nx) { const s = h.a + (h.b - h.a) * f; this.flat(T, s - w / 2, s + w / 2, h.y0, head(s), e + 0.005, frame); } for (const y of ny) this.flat(T, h.a, h.b, y - w / 2, y + w / 2, e + 0.002, frame);
-    if (sill) this.box(gbs.trim, h.a - 0.1, h.b + 0.1, o - 0.02, o + 0.07, h.y0 - 0.16, h.y0, sill);
-  }
-}
-const arc = (h, n = 10) => { const m = (h.a + h.b) / 2, R = (h.b - h.a) / 2; return Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * (1 - i / n); return [m + Math.cos(t) * R, h.y1 + Math.sin(t) * h.r]; }); };
-const at = (h, s) => { const x = (s - (h.a + h.b) / 2) / ((h.b - h.a) / 2); return h.y1 + h.r * Math.sqrt(Math.max(0, 1 - x * x)); };
-
 // Before the walls are raised: take out what is drawn here, and lay the wings of the roofs as they are
 export function prepareEast(data) {
-  const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
+  prepareHalls(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
   { const b = get(DEBARTOLO); if (b) { // five slate roofs in a row on the west block, each with a copper gable riding on it; flat between them
     const uv = back(b.ax), S = '7a7f83'; b.w = b.w.filter((w) => !(w[4] > 10 && w[5] > 12.5 || w[4] > 12.2) && !(w[4] < 0 && w[5] > 12.5)).map((w) => { const q = [...w]; if (Math.abs(q[5] - 11.6) < 0.1) q[5] = 12.4; return q; }).filter((w) => !(w[4] > 11 && uv(w[0], w[1])[1] < -578));
     b.m = [...ROWS.map(([v, h]) => wing(b, 206.2, v, 9.9, h, 12.4, 2, 9.9 * 0.356, 15.0, S)), ...b.m.filter((m) => m[5] < 6 || uv(m[0], m[1])[0] > 220), wing(b, 206.2, -522.3, 9.9, 62.2, 12.4, 0, 0, 0, '7a8284')]; } }
@@ -50,7 +17,7 @@ export function prepareEast(data) {
 }
 const ROWS = [[-474.6, 10.1], [-498.8, 9.4], [-524.2, 9.5], [-549.6, 10.0], [-574.7, 9.8]]; // middle and half length, along the block
 
-export function east(b, gbs, tint) { ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); }
+export function east(b, gbs, tint) { ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawHall(b, gbs, tint); }
 
 // ---------------------------------------------------------------- DeBartolo Hall: the copper gables and the glazed end of each
 function debartolo(b, gbs) {
