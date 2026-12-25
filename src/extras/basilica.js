@@ -2,7 +2,7 @@
 // from inside or from in front of the open portal. Parts: basilica/plan.js (dimensions, collision), model.js (geometry), shade.js
 // (surfaces), light.js (sun through the glass). Light bake and picture atlas: tools/basilica/.
 import * as THREE from 'three';
-import { FLOOR, ID, CX, P, toUV, fromUV, inRoom, inStep, segments, GRID, SUN, GI_SCALE, sunLocal, lowSegments, DOOR } from './basilica/plan.js';
+import { FLOOR, ID, CX, P, toUV, fromUV, inRoom, inStep, segments, GRID, SHADE, SUN, GI_SCALE, sunLocal, lowSegments, DOOR } from './basilica/plan.js';
 import { buildModel } from './basilica/model.js';
 import { solid, glassMat, glowMat } from './basilica/shade.js';
 import { shootSun, makeBeams, makeDust } from './basilica/light.js';
@@ -22,7 +22,7 @@ export async function build(ctx) {
   const uvOf = (x, y) => toUV(x, y), ramp = (v) => (v < 49.75 ? FLOOR : FLOOR + (ctx.TER.h(...fromUV(0, 51.6)) - FLOOR) * (v - 49.75) / 1.85);
   const ceil = (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return v > 42.3 ? 9 : v < -17 ? 11 : v > 38 && a < 5 ? 5.8 : a > 5.2 && (v > 18 || v < 6) ? 10.6 : 15; };
   ctx.rooms.push({ inside: (x, y) => { const q = uvOf(x, y); return q[1] > 40.2 && inRoom(...q); }, floorY: () => FLOOR, exposure: 3.4, ceilY: ceil, baked: true }, // under the tower it is dim, and the eye opens up
-    { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : (a < 3.7 && v < 9.2) || (a < 4.75 && v < 4.7) ? 0.45 : a < 4 && v < 9.7 ? 0.3 : a < 4.3 && v < 10.2 ? 0.15 : 0); }, exposure: EXPOSURE, ceilY: ceil, baked: true }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
+    { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : (a < 3.7 && v < 9.2) || (a < 4.75 && v < 4.7) ? 0.45 : (a < 4 && v < 9.7) || (a < 5.05 && v < 5) ? 0.3 : (a < 4.3 && v < 10.2) || (a < 5.35 && v < 5.3) ? 0.15 : 0); }, exposure: EXPOSURE, ceilY: ceil, baked: true }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
   ctx.areas.push({ name: 'Basilica of the Sacred Heart', inside: (x, y) => inRoom(...uvOf(x, y)) });
 
   const root = new THREE.Group(); root.name = 'basilica-interior'; root.visible = false;
@@ -30,7 +30,7 @@ export async function build(ctx) {
   scene.add(root);
   const inv = root.matrixWorld.clone().invert(), sunL = new THREE.Vector3(...sunLocal([sunDir.x, sunDir.y, sunDir.z]));
   const blank = (d) => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; void d; return t; };
-  const U = { uGI: { value: null }, uG0: { value: new THREE.Vector3(...GRID.lo) }, uG1: { value: new THREE.Vector3(...GRID.n).multiplyScalar(GRID.step) }, uGS: { value: GI_SCALE }, uAmb: { value: 3.2 }, uPane: { value: blank() }, uDepth: { value: blank() }, uSunM: { value: new THREE.Matrix4() }, uSunL: { value: sunL }, uSunW: { value: sunDir.clone().normalize() }, uSunC: { value: new THREE.Vector3(...SUN) }, uWho: { value: new THREE.Vector3(1e4, 1e4, 0) }, uPx: { value: new THREE.Vector2() },
+  const U = { uGI: { value: null }, uG0: { value: new THREE.Vector3(...GRID.lo) }, uG1: { value: new THREE.Vector3(...GRID.n).multiplyScalar(GRID.step) }, uGS: { value: GI_SCALE }, uShade: { value: null }, uShR: { value: new THREE.Vector4(SHADE.u, SHADE.v, 1 / (SHADE.nx * SHADE.step), 1 / (SHADE.nz * SHADE.step)) }, uAmb: { value: 3.2 }, uPane: { value: blank() }, uDepth: { value: blank() }, uSunM: { value: new THREE.Matrix4() }, uSunL: { value: sunL }, uSunW: { value: sunDir.clone().normalize() }, uSunC: { value: new THREE.Vector3(...SUN) }, uWho: { value: new THREE.Vector3(1e4, 1e4, 0) }, uPx: { value: new THREE.Vector2() },
     uPaint: { value: null }, uScene: { value: null }, uAng: { value: Array.from({ length: 15 }, () => new THREE.Vector4()) }, uRoom: { value: null }, uRoomOn: { value: 0 }, uToL: { value: new THREE.Matrix3().setFromMatrix4(inv) }, uTime: { value: 0 }, uCam: { value: new THREE.Matrix4() }, uInv: { value: inv }, uOut: { value: root.matrixWorld.clone() }, uHaze: { value: 0.0006 }, uRes: { value: 1080 } };
   const doors = { open: 0, want: 0, leaves: [] }, stats = {};
   // --- the two leaves of the main doors, hung at the hinges from the start: the street side in the light of the campus, the church side in the interior's own
@@ -49,7 +49,7 @@ export async function build(ctx) {
   async function raise() {
     state = 1; const t0 = performance.now(), tl = new THREE.TextureLoader(), dir = DIR + (lite ? '512/' : '');
     const tex = (n) => new Promise((ok, no) => tl.load(dir + n, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); ok(t); }, undefined, no));
-    const [atlas, glass, paint, sceneTex, gi] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()), tex('glass.webp'), tex('paint.webp'), tex('scene.webp'), giVolume(DIR + 'gi.webp')]);
+    const [atlas, glass, paint, sceneTex, gi, shade] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()), tex('glass.webp'), tex('paint.webp'), tex('scene.webp'), giVolume(DIR + 'gi.webp'), shadeMap(DIR + 'shade.webp')]); U.uShade.value = shade;
     U.uGI.value = gi; U.uPaint.value = paint; U.uScene.value = sceneTex; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision', 'seat0', 'seat1', 'seat2', 'seat3', 'wing0', 'wing1', 'wing2', 'wing3', 'heaven'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n]));
     const m = await buildModel(atlas, { lite: lite || quality === 'low', tick: pause }); await pause();
     const S = solid(U), D = solid(U, { side: THREE.DoubleSide }), casters = [];
@@ -70,6 +70,11 @@ export async function build(ctx) {
     const rt = new THREE.WebGLCubeRenderTarget(quality === 'ultra' ? 256 : 128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cam = new THREE.CubeCamera(0.2, 90, rt); root.add(cam); cam.position.set(0, 4.2, 25); cam.updateMatrixWorld(true);
     const hid = scene.children.filter((o) => o !== root && !o.isLight && o.visible), vis = root.visible, sh = renderer.shadowMap.autoUpdate, bg = scene.background, fog = scene.fog; for (const o of hid) o.visible = false; root.visible = true; beams.visible = false; if (dust) dust.visible = false; scene.background = null; scene.fog = null; renderer.shadowMap.autoUpdate = false;
     try { cam.update(renderer, scene); U.uRoom.value = rt.texture; U.uRoomOn.value = 1; } finally { for (const o of hid) o.visible = true; root.visible = vis; beams.visible = true; if (dust) dust.visible = true; scene.background = bg; scene.fog = fog; renderer.shadowMap.autoUpdate = sh; root.remove(cam); }
+  }
+  async function shadeMap(url) { // soft shade in the corners, seen in plan at two heights
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }), c = document.createElement('canvas'), w = SHADE.nx, h = SHADE.nz; c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const s = g.getImageData(0, 0, w, h).data, d = new Uint8Array(w * h * 2); for (let i = 0; i < w * h; i++) { d[i * 2] = s[i * 4]; d[i * 2 + 1] = s[i * 4 + 1]; }
+    const t = new THREE.DataTexture(d, w, h, THREE.RGFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
   }
   async function giVolume(url) { // slices of the light bake, laid out on one sheet
     const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }), [nx, ny, nz] = GRID.n, W = nx * 6, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);

@@ -7,5 +7,5 @@ export const resolve = (s, c, n) => s === 'three' ? { url: u(N + 'three.mjs').hr
 export const load = (url, c, n) => n(url, /\/src\/.*\.js$/.test(url) ? { ...c, format: 'module' } : c);
 EOF
 echo "globalThis.location ??= { search: '', hash: '' }; import { register } from 'module'; register('file://$W/load.mjs');" > $W/reg.mjs
-node --import $W/reg.mjs $D/dump.mjs $W/scene.bin; $PY $D/pack.py glass $A/glass.webp $W/glass.rgb
+node --import $W/reg.mjs $D/dump.mjs $W/scene.bin; $PY $D/pack.py glass $A/glass.webp $W/glass.rgb; $PY $D/pack.py shade $W/scene.bin $A
 gcc -O3 -march=native -fno-math-errno -fopenmp $D/bake.c -lm -o $W/bake; L=; time for i in $(seq 0 $((${4:-4} - 1))); do OMP_NUM_THREADS=${THREADS:-3} $W/bake $W/scene.bin $W/glass.rgb $W/out$i.raw ${3:-128} $i; L=$L,$W/out$i.raw; done; $PY $D/pack.py gi ${L#,} 68 36 154 $A

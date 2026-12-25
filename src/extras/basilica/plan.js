@@ -11,6 +11,7 @@ export const AISLE_WINDOWS = 4;                                             // t
 // Known difference: outside, the four aisle windows are at 21.0, 26.5, 32.0 and 37.5 (ZONES in ../doors/basilica_carve.js), the last one close to the turret. In here they
 // keep the even 5.18 m bays of the arcade, up to 2.4 m further north; the inside and outside of a window are never seen together.
 export const CHOIR = [6.1, 0.6, -5.9, -12.3, -16.8];                        // pier lines of the chancel aisles
+export const SHADE = { u: -17, v: -29, step: 0.1, nx: 340, nz: 790, y: [4.3, 10.5] };  // plan of the corner shade (tools/basilica/pack.py shade)
 export const CHOIR_BENCHES = [[-4.65, -0.12], [1.32, 4.55]];                // along the chancel, in front of the piers
 export const P = {
   w: 4.9, wo: 5.7, aisle: 9.25, glass: 9.55,                                // half-widths: vessel wall, its back, aisle wall, glazing plane
