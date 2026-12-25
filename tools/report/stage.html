@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Report tool on a small stage</title>
+<!-- src/report.js without the campus: a wall, a ball and a lawn. tools/report/test.cjs drives it. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<body><script type="module">
+import * as THREE from 'three';
+const page = await (await fetch('../../index.html')).text(); document.head.append(Object.assign(document.createElement('style'), { textContent: page.match(/<style>([\s\S]*?)<\/style>/)[1].replaceAll('url(assets', 'url(../../assets') }));
+const { makeReport } = await import('../../src/report.js'), { parseView, viewOf } = await import('../../src/viewlink.js');
+const renderer = new THREE.WebGLRenderer({ logarithmicDepthBuffer: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 30000); renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
+scene.background = new THREE.Color(0x9fb8d4); scene.add(new THREE.HemisphereLight(0xffffff, 0x556644, 3)); const add = (n, g, c, x, y, z) => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c })); m.name = n; g.computeBoundingBox(); m.position.set(x, y, z); scene.add(m); return m; };
+add('lawn', new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), 0x4c7a3a, 0, 0, 0); add('wall', new THREE.BoxGeometry(20, 10, 10), 0xb9a06a, 0, 5, -25); add('ball', new THREE.SphereGeometry(1, 32, 16), 0xa03028, 8, 1, -12);  add('person', new THREE.CylinderGeometry(0.3, 0.3, 1.7), 0x334466, -3, 0.85, -9); // the wall's face: y (north) = 20
+const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { depthTexture: new THREE.DepthTexture(innerWidth, innerHeight, THREE.UnsignedIntType) });
+camera.position.set(0, 1.7, 0); camera.lookAt(0, 3, -20); camera.updateMatrixWorld();
+const heard = []; for (const t of ['keydown', 'keyup', 'mousemove', 'wheel', 'click']) addEventListener(t, (e) => { if (!e.target.closest?.('#probe')) heard.push(t + ' ' + (e.code || '')); });
+const log = { heard, go: [], closed: [] };
+const data = { trees: [[8, 12, 0.1, 0]], roads: [{ n: '', f: 1, w: 3, p: [[-30, 6], [30, 6]] }], areas: [{ n: 'Test Quad', t: 'grass', o: [[-200, -200], [200, -200], [200, 200], [-200, 200]] }], buildings: [{ n: 'Test Hall', id: 1, c: [0, 25], a: 200, o: [[-10, 20], [10, 20], [10, 30], [-10, 30]], hl: [] }] };
+const report = makeReport({ renderer, camera, scene, data, ground: () => 0, people: () => [{ x: -3, y: 9 }], render() { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(scene, camera); }, depthTexture: () => rt.depthTexture,
+  info: () => ({ mode: 'play', level: null, roll: 0, place: 'Test Hall', quality: 'low', dpr: devicePixelRatio, scale: 1, fps: 61.3, credit: '' }), go: (v) => log.go.push(v), closed: (o) => log.closed.push(o) });
+window.__t = { report, log, parseView, viewOf, camera, THREE }; renderer.render(scene, camera);
+</script></body></html>

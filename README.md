@@ -3,7 +3,7 @@
 A non-commercial fan project: a walkable 3D model of the University of Notre Dame campus on a football Saturday,
 built as the prototype for a Hitman-style game. Not affiliated with or endorsed by the University of Notre Dame.
 
-**Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, Tab objectives, 1–8 landmarks, N sound,
+**Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, B report a problem, Tab objectives, 1–8 landmarks, N sound,
 O quality, G Google reference. Phone: left thumb joystick, drag right side to look, buttons along the top.
 Map: drag to pan, scroll or pinch to zoom, click or tap anywhere to travel there.
 
@@ -171,6 +171,18 @@ OpenStreetMap heights and assumed roofs.
 - **Photo mode** (`src/photo.js`): pauses the world; saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
 - **Sound** (`src/audio.js`, `src/synth.js`): all synthesised in the browser, no recordings. The bells, the drum cadence and the bird calls are
   original imitations, not the Basilica's real bells or any band's music. Nothing plays before the first click, tap or key.
+## Reporting problems
+
+For everybody who sees something wrong. Press **B** while walking, flying or in photo mode (on a phone: photo mode, then *Report a problem*). The picture
+stands still. Click the wrong spot, or drag a circle round it; choose the kind of problem, type a note, save. **My list** in the same bar shows all
+reports: go back to the exact view, edit, copy a link, delete.
+
+- Reports stay in the visitor's own browser (IndexedDB). Nothing is uploaded. Clearing the browser's data deletes them, and Safari may do so after some weeks without a visit, so export now and then.
+- **Export all** saves one ZIP: `issues.html` (pictures and notes to look through; unpack the ZIP first), `issues.json` (camera, clicked point, normal, object, quality, frames per second, version) and the JPEGs.
+- To merge lists, friends send their ZIP and you press **Import**. Reports you already have are not doubled; the newer version of a report wins.
+- `?view=x,h,y,tx,th,ty,fov` in the address opens the campus at a camera view (plan metres, heights above ground; `&level=` inside the library, `&roll=` for a tilted camera).
+- Code: `src/report.js` (loaded at the first use), `src/report/`, `src/viewlink.js`. Test: `CDN=<cache folder> node tools/report/test.cjs [outdir]`.
+
 ## The crowd
 
 About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3,000 at high, low and on phones), besides those in the stands. Add
