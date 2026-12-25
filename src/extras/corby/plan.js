@@ -23,7 +23,7 @@ export const RING = [[-33, -1.15], [-27.6, -1.15], [-27.6, -1], [-14.5, -1], [-1
 export const WING = { x0: 25.4, x1: 50.0, y0: 14.85, y1: 28.1, bump: [31.8, 43.5, 32.45], neck: [16.7, 22.9], end: 52.93, floor: 0, eave: 3.72 - ZERO, top: 5.6 - ZERO };
 export const WING_RING = (() => { const w = WING; return [[w.x0, w.y0], [w.x1, w.y0], [w.x1, w.neck[0]], [w.end, w.neck[0]], [w.end, w.neck[1]], [w.x1, w.neck[1]], [w.x1, w.y1], [w.bump[1], w.y1], [w.bump[1], w.bump[2]], [w.bump[0], w.bump[2]], [w.bump[0], w.y1], [w.x0, w.y1]]; })();
 
-export const DOORS = [[PORCH.mid, -1, 0, -1], [18.08, -1, 0, -1], [25.4, 11.5, 1, 0]];
+export const DOORS = [[PORCH.mid, -1, 0, -1], [18.08, -1, 0, -1], [25.4, 11.5, 1, 0], [51.4, 16.7, 0, -1]];
 export const DRIVE = [[-45, 5.4], [-29.3, 5.0], [-29.3, 9.2], [-45, 9.6]];
 // raised terrace west of the tower: the retaining wall the survey has there
 export const TERRACE = [[-33, 0.15], [-37.1, 0.0], [-40.6, -1.2], [-43.2, -3.2], [-44.0, -6.3], [-49.1, -6.3]];

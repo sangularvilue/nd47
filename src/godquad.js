@@ -256,7 +256,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
       await rest();
     }
     if (list.length && ADD[hall]) for (const q of ADD[hall](level(list[0]))) {
-      if (q) { const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast; me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
+      if (q) { const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast && (level(list[0]) < 2 || !/^(plain|lime|glass|gold)/.test(q[0])); /* far away the walls and roofs make the whole shadow */ me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
       await rest();
     }
     root.add(g); return g;

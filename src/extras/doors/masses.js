@@ -1,0 +1,117 @@
+// Washington Hall and Crowley Hall: masses the baked models have wrong, put right as each level of detail arrives (called from halls.js).
+// Washington: the main hall ran 8.9 m too far north. That slice is taken out of walls, cornice and roof; the narrower block behind it and the two low side wings under hipped roofs stand in its place.
+// Crowley: the slate roof is as steep as measured, the low flat-roofed rear wing is there; three windows of the back wall that its link covers are closed.
+// Plans: OpenStreetMap; heights: USGS lidar 2017, both seen again in the NAIP picture of 2022. Nothing tells what windows the rear wing has: none are drawn.
+// Frame of the hero models: a east, b south, y up over 223 m.
+const TH = 0.0412241, CS = Math.cos(TH), SN = Math.sin(TH), A0 = [19.4, -28.5];
+const BR = [146 / 255, 139 / 255, 132 / 255], BC = [140 / 255, 146 / 255, 139 / 255], TRIM = [74 / 255, 66 / 255, 56 / 255], FOOT = [76 / 255, 70 / 255, 65 / 255], SLATE = [0.502, 0.502, 0.502], LIME = [125 / 255, 121 / 255, 115 / 255], WHITE = [0.4, 0.4, 0.392], LEAD = [0.17, 0.17, 0.175];
+const cl = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// --- moving packed corners. move(p, n) changes p = [a, b, y] in place or returns false to leave it; out(P, m) drops a triangle by its corners as they were
+function edit(m, v, ix, move, out) {
+  const s = new Uint16Array(v.buffer, v.byteOffset), n8 = new Int8Array(v.buffer, v.byteOffset), k = m.s / 65535, n = m.n, O = new Float32Array(n * 3), Q = new Float32Array(n * 3), dU = new Float32Array(n * 2), p = [0, 0, 0], nn = [0, 0, 0]; let any = false;
+  const ku = m.c === 'brick' ? 0.46875 : /^slate/.test(m.c) ? 0.41667 : 0;
+  for (let i = 0; i < n; i++) {
+    const dx = m.lo[0] + s[i * 10] * k - A0[0], dy = -(m.lo[2] + s[i * 10 + 2] * k) - A0[1], a = p[0] = dx * CS + dy * SN, b = p[1] = dx * SN - dy * CS, y = p[2] = m.lo[1] + s[i * 10 + 1] * k; O.set(p, i * 3);
+    nn[0] = (n8[i * 20 + 8] * CS - n8[i * 20 + 10] * SN) / 127; nn[1] = (n8[i * 20 + 8] * SN + n8[i * 20 + 10] * CS) / 127; nn[2] = n8[i * 20 + 9] / 127;
+    if (move(p, nn, m.c) !== false && (p[0] !== a || p[1] !== b || p[2] !== y)) { any = true; if (ku && Math.abs(nn[0]) > 0.6) dU[i * 2] = Math.sign(nn[0]) * (p[1] - b) * ku; if (m.c === 'brick') dU[i * 2 + 1] = (p[2] - y) * 0.49213; }
+    Q.set(p, i * 3);
+  }
+  const keep = new Uint32Array(ix.length); let o = 0; const P = [0, 1, 2].map(() => [0, 0, 0]), get = (A, i, q) => { q[0] = A[i * 3]; q[1] = A[i * 3 + 1]; q[2] = A[i * 3 + 2]; };
+  for (let t = 0; t < ix.length; t += 3) {
+    for (let j = 0; j < 3; j++) get(O, ix[t + j], P[j]); if (out(P, m.c)) continue;
+    if (any) { const [i, j, l] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3], x1 = Q[j] - Q[i], y1 = Q[j + 1] - Q[i + 1], z1 = Q[j + 2] - Q[i + 2], x2 = Q[l] - Q[i], y2 = Q[l + 1] - Q[i + 1], z2 = Q[l + 2] - Q[i + 2]; if (Math.hypot(y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2) < 2e-6) continue; } // cut away: nothing is left of it
+    keep[o++] = ix[t]; keep[o++] = ix[t + 1]; keep[o++] = ix[t + 2];
+  }
+  if (any) { // new range for the packed numbers
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], X = new Float32Array(n * 3), uv = new Float32Array(n * 2), ul = [1e9, 1e9], uh = [-1e9, -1e9], q = m.us / 65535;
+    for (let i = 0; i < n; i++) { const a = Q[i * 3], b = Q[i * 3 + 1]; X[i * 3] = A0[0] + a * CS + b * SN; X[i * 3 + 1] = Q[i * 3 + 2]; X[i * 3 + 2] = -(A0[1] + a * SN - b * CS); for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], X[i * 3 + c]); hi[c] = Math.max(hi[c], X[i * 3 + c]); } for (let c = 0; c < 2; c++) { const w = uv[i * 2 + c] = m.u[c] + s[i * 10 + 6 + c] * q + dU[i * 2 + c]; ul[c] = Math.min(ul[c], w); uh[c] = Math.max(uh[c], w); } }
+    const S = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1, U = Math.max(uh[0] - ul[0], uh[1] - ul[1]) || 1;
+    for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) s[i * 10 + c] = Math.round((X[i * 3 + c] - lo[c]) / S * 65535); for (let c = 0; c < 2; c++) s[i * 10 + 6 + c] = Math.round((uv[i * 2 + c] - ul[c]) / U * 65535); }
+    m.lo = lo; m.h = hi; m.s = S; m.u = ul; m.us = U;
+  }
+  return keep.subarray(0, o);
+}
+
+// --- building with the attributes of the baked meshes (M: Mesh of halls.js)
+const W = ([a, b, y]) => [A0[0] + a * CS + b * SN, y, -(A0[1] + a * SN - b * CS)];
+function face(M, P, col, r, k = [0.46875, 0.49213]) { // four corners, seen from outside anticlockwise; the bricks run on from wall to wall as in the bake
+  const e = [0, 1, 2].map((i) => P[1][i] - P[0][i]), f = [0, 1, 2].map((i) => P[3][i] - P[0][i]), n = [e[2] * f[1] - e[1] * f[2], e[0] * f[2] - e[2] * f[0], e[1] * f[0] - e[0] * f[1]], l = Math.hypot(...n) || 1, [na, nb, ny] = n.map((x) => x / l), N = [na * CS + nb * SN, ny, -(na * SN - nb * CS)], h = Math.hypot(na, nb);
+  const uv = h > 0.05 ? ([a, b, y]) => [(-nb * -a + -na * b) / h * -k[0] + 33, y * k[1] / (h > 0.99 ? 1 : h)] : ([a, b]) => [a * k[0], b * k[1]];
+  M.quad(P.map(W), [N, N, N, N], P.map(uv), col, r);
+}
+const wall = (M, p, q, y0, y1, col = BR, r = 0.88) => face(M, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], col, r);
+function box(M, a0, a1, b0, b1, y0, y1, col, r = 0.6) {
+  wall(M, [a0, b1], [a1, b1], y0, y1, col, r); wall(M, [a1, b1], [a1, b0], y0, y1, col, r); wall(M, [a1, b0], [a0, b0], y0, y1, col, r); wall(M, [a0, b0], [a0, b1], y0, y1, col, r);
+  face(M, [[a0, b1, y1], [a1, b1, y1], [a1, b0, y1], [a0, b0, y1]], col, r); face(M, [[a0, b0, y0], [a1, b0, y0], [a1, b1, y0], [a0, b1, y0]], col, r);
+}
+const flat = (M, a0, a1, b0, b1, y, col, r = 0.9) => face(M, [[a0, b1, y], [a1, b1, y], [a1, b0, y], [a0, b0, y]], col, r, [0.41667, 0.41667]);
+const slope = (M, ...P) => face(M, P.length === 3 ? [...P, P[2]] : P, SLATE, 0.6, [0.41667, 0.41667]);
+
+// --- Washington Hall
+const CUT = 8.9, BACK = 26.1; // back wall of the main hall: 17.2 in the bake
+const inWing = (p) => (p[0] < 51.6 || p[0] > 75.3) && p[1] > 16.4 && p[1] < 27.2 && p[2] < 16.2;
+function moveW(p, n, c) {
+  const [a, b, y] = p; if (b < 4 || b > 34 || b < 0) { if (b < 16 && y > 13.36 && b > -6 && a > 54 && a < 73) p[2] = lowRoof(y); return; }
+  if (inWing(p)) { p[2] = Math.min(y, 10.2); if (a < 60) p[1] = Math.max(b, 21); return; }
+  if (b < 16.3 || (y <= 16.2 && b < 16.95)) { if (y > 13.36 && a > 54 && a < 73) p[2] = lowRoof(y); return; }
+  if (a < 50.8 || a > 76) return;
+  if (y > 24.3) { p[1] = b < 27 ? b + CUT : 35.6; return; }
+  if (y <= 17.65 || b < 17.9) { p[1] = b <= 17.9 ? b + CUT : Math.max(b, 17.9 + CUT); if (y > 13.36 && y < 17.95 && a > 55 && a < 71.6 && b > 18.2 && c !== 'brick') p[2] = 13.36; return; } // the far end of the rear roof goes under the new block
+  const main = Math.abs(y - 17.6 - Math.min(a - 51.1, 75.8 - a)), gable = Math.abs(y - 24 + 1.36 * Math.abs(b - 35)); if (b > 29.2 && (!/^slate/.test(c) || gable <= main + 0.02)) return;
+  p[1] = b <= 23.35 ? b + CUT : Math.max(b, 23.35 + CUT);
+}
+const lowRoof = (y) => 13.36 + (y - 13.36) * 0.61; // rear roof: ridge at 16.1, not 17.9
+function outW(P, c) {
+  if (/^slate/.test(c) && P.every((p) => (p[0] < 54.6 || p[0] > 72.6) && p[1] > 16.4 && p[1] < 27.2 && p[2] < 16.2)) return true; // porch roofs, with what ran on inside the hall
+  if (P.every((p) => p[0] < 51.6 && p[1] > 16.4 && p[1] <= 21.05 && p[2] < 16.2)) return true; // the west porch's north end
+  if (!P.some(inWing)) return false; if (P.every((p) => p[0] > 51.6 && p[0] < 75.3)) return false;
+  if (/^slate/.test(c) || Math.min(P[0][2], P[1][2], P[2][2]) > 10.15) return true;
+  return !(P.every((p) => p[0] < 48.8) || P.every((p) => p[0] > 78.2)); // fronts stay with their windows, side walls are built anew
+}
+function eaves(T, x0, x1, z0, z1, y, l, sides) { // band, brackets and boxed eaves round a block, like the ones of the bake
+  const pitch = 0.9, d = 0.5; for (const [s, p, q] of sides) {
+    const A = s === 'n' ? [p, q, z0 - d, z0] : s === 'w' ? [x0 - d, x0, p, q] : s === 'e' ? [x1, x1 + d, p, q] : [p, q, z1, z1 + d]; box(T, ...A, y - 0.3, y, TRIM);
+    const B = s === 'n' ? [p, q, z0 - 0.05, z0] : s === 'w' ? [x0 - 0.05, x0, p, q] : s === 'e' ? [x1, x1 + 0.05, p, q] : [p, q, z1, z1 + 0.05]; if (l < 3) box(T, ...B, y - 0.85, y - 0.3, TRIM);
+    if (l < 2) for (let t = p + 0.45; t < q - 0.1; t += pitch) { const C = s === 'n' ? [t - 0.1, t + 0.1, z0 - 0.42, z0] : s === 'w' ? [x0 - 0.42, x0, t - 0.1, t + 0.1] : s === 'e' ? [x1, x1 + 0.42, t - 0.1, t + 0.1] : [t - 0.1, t + 0.1, z1, z1 + 0.42]; box(T, ...C, y - 0.78, y - 0.3, TRIM); }
+  }
+}
+function washington(l, Mesh) {
+  const B = new Mesh(), T = new Mesh(), S = new Mesh(), a0 = 54.2, a1 = 73.1, b0 = 17.1, y = 13.85, top = 18.75;
+  const course = (p, q) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]), o = [(p[1] - q[1]) / n * 0.05, (q[0] - p[0]) / n * 0.05]; if (l < 3) for (const [h, d, c] of [[0.3, 1.4, FOOT], [1.8, 0.2, TRIM], [5.0, 0.2, TRIM], [9.2, 0.2, TRIM]]) { const P = [p[0] + o[0], p[1] + o[1]], Q = [q[0] + o[0], q[1] + o[1]]; wall(T, P, Q, h, h + d, c, 0.7); face(T, [[...P, h + d], [...Q, h + d], [...q, h + d], [...p, h + d]], c, 0.7); } };
+  const run = (p, q, y1) => { wall(B, p, q, 0.3, y1); course(p, q); };
+  // the block behind the hall
+  run([a0, b0], [a0, BACK], y - 0.3); run([a1, BACK], [a1, b0], y - 0.3); run([a1, b0], [a0, b0], y - 0.3);
+  eaves(T, a0, a1, b0, BACK, y, l, [['n', a0 - 0.5, 56], ['n', 70.6, a1 + 0.5], ['w', b0, BACK - 0.7], ['e', b0, BACK - 0.7]]);
+  const e = 0.5, h = top - y, x0 = a0 - e, x1 = a1 + e, z = b0 - e, z1 = 27.3; // hipped at 45 degrees to a flat top that runs into the slates of the hall
+  slope(S, [x0, z, y], [x0, z1, y], [x0 + h, z1, top], [x0 + h, z + h, top]); slope(S, [x1, z1, y], [x1, z, y], [x1 - h, z + h, top], [x1 - h, z1, top]); slope(S, [x1, z, y], [x0, z, y], [x0 + h, z + h, top], [x1 - h, z + h, top]); flat(S, x0 + h, x1 - h, z + h, z1, top, SLATE, 0.6);
+  // low wings: west 21 to 26.4, hipped; east the same with a flat-roofed part north of it. Their fronts with the windows are the bake's
+  run([a0 + 0.3, 21], [48.2, 21], 10.2); run([48.2, 26.4], [52, 26.4], 10.2);
+  run([78.8, b0], [a1 - 0.3, b0], 10.2); run([75, 26.4], [78.8, 26.4], 10.2);
+  for (const [f, g, s, r, hi, end] of [[21, 26.4, -1, 23.85, 14.2, 50.9], [21.9, 26.4, 1, 24.15, 14.1, 76.1]]) {
+    const o = s < 0 ? 47.8 : 79.2, i = s < 0 ? 54.6 : 72.7, n = f - (s < 0 ? 0.4 : 0), m = g + 0.4, u = 10.3; const q = (...P) => slope(S, ...(s < 0 ? P : P.reverse()));
+    q([i, n, u], [o, n, u], [end, r, hi], [i, r, hi]); q([o, m, u], [i, m, u], [i, r, hi], [end, r, hi]); if (s < 0) slope(S, [o, n, u], [o, m, u], [end, r, hi]); else slope(S, [o, m, u], [o, n, u], [end, r, hi]);
+    if (s < 0) box(T, o, i, n, m, 9.95, u, TRIM); else box(T, i, o, b0 - 0.4, m, 9.95, u + 0.02, TRIM);
+  }
+  flat(T, a1, 78.7, b0, 22.1, 10.45, LEAD);
+  return [['brick', B.build()], ['plain', T.build()], ['slateBand', S.build()]];
+}
+
+// --- Crowley Hall
+const BLIND = (p) => p[0] > 93.3 && p[1] > 159 && p[1] < 172 && p[2] > 1.2 && p[2] < 10.25;
+function moveC(p, n, c) { if (p[2] > 12.02 && c !== 'brick') p[2] = 12.02 + (p[2] - 12.02) * 0.63; } // ridge at 14.5, not 15.9
+const outC = (P, c) => P.every(BLIND) && (c !== 'brick' || P.every((p) => p[0] > 94.41 || p[0] < 94.39)) && !P.every((p) => p[2] > 4.35 && p[2] < 5.45);
+const RING = [[94.4, 170.45], [98.4, 170.45], [98.4, 176.85], [107.5, 176.85], [107.5, 154.85], [99.5, 154.85], [99.5, 160.7], [94.4, 160.7]];
+function crowley(l, Mesh) {
+  const B = new Mesh(), L = new Mesh(), R = new Mesh(), y0 = 0.1, y1 = 7.85; const at = (p, d, i) => { const q = RING[(i + 7) % 8], r = RING[(i + 1) % 8], u = [Math.sign(p[0] - q[0]), Math.sign(p[1] - q[1])], w = [Math.sign(r[0] - p[0]), Math.sign(r[1] - p[1])]; return [p[0] + (-u[1] - w[1]) * d, p[1] + (u[0] + w[0]) * d]; };
+  wall(B, [94.415, 171.7], [94.415, 159.3], 1.3, 10.2, BC); // over the closed windows
+  for (let i = 0; i < 7; i++) { const p = RING[i], q = RING[i + 1]; wall(B, p, q, y0, y1, BC);
+    for (const [d, a, b] of [[0.06, y0, 1.1], [0.07, y1 - 0.25, y1 + 0.17]]) { const P = at(p, d, i), Q = at(q, d, i + 1); wall(L, P, Q, a, b, LIME, 0.8); face(L, [[...P, b], [...Q, b], [...(b < 2 ? q : at(q, -0.3, i + 1)), b], [...(b < 2 ? p : at(p, -0.3, i)), b]], LIME, 0.8); if (b > 2) { face(L, [[...p, a], [...q, a], [...Q, a], [...P, a]], LIME, 0.8); wall(L, at(q, -0.3, i + 1), at(p, -0.3, i), y1, b, LIME, 0.8); } } }
+  flat(R, 94.4, 99.4, 160.8, 170.35, 8.0, WHITE); flat(R, 98.5, 107.4, 170.35, 176.75, 8.0, WHITE); flat(R, 99.4, 107.4, 160.8, 170.35, 8.0, WHITE); flat(R, 99.6, 107.4, 154.95, 160.8, 8.0, WHITE);
+  return [['brick', B.build()], ['lime', L.build()], ['plain', R.build()]];
+}
+
+export const MASS_EDIT = { Washington4: (m, v, ix) => edit(m, v, ix, moveW, outW), Crowley8: (m, v, ix) => edit(m, v, ix, moveC, outC) };
+export const MASS_ADD = { Washington4: washington, Crowley8: crowley };
+// the surveyed service door of Crowley, on the north side of the link: see handDoors() in ../doors.js
+export const linkDoor = () => { const P = ([a, b]) => { const [x, , z] = W([a, b, 0]); return [x, -z]; }; return [...P([96.3, 160.7]), SN, CS, 0, 16135456, 'sash', P([99.5, 160.7]), P([94.45, 160.7])]; };
