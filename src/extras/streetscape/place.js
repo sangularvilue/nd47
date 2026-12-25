@@ -116,6 +116,9 @@ export function plan(data, site, { density = 1, lift, solid = null }) {
   const calls = []; for (const r of data.roads) if (r.f) for (const [x0, y0, tx, ty] of along(r.p, 14, 7)) { const o = r.w / 2 + 0.7, x = x0 - ty * o, y = y0 + tx * o; if (!site.onCampus(x, y) || !spaced(calls, x, y, 320) || site.wall(x, y, 14) < 10 || !site.clear(x, y, 0.35, { way: 0.4 })) continue; calls.push([x, y]); add('callPost', x, y, face(ty, -tx)); site.take(x, y, 0.5); }
   // Bike racks along the walls beside residence hall doors, hoops square to the wall
   const tints = ['#24262a', '#7c1f1f', '#1f3d66', '#2f5a45', '#a9acad', '#8d7430', '#4f7f97', '#5b2d4d']; const racks = [];
+  { const r2 = mulberry(1842); // where photographs show them (planting/yards.js)
+    for (const { a, p } of data.racks || []) for (const [x, y] of p) { if (site.way(x, y, 2) < 0.2 || site.item(x, y, 2) < 0.4 || site.tree(x, y, 2) < 0.8) continue; add('hoop', x, y, a); site.take(x, y, 0.9);
+      for (const e of [-1, 1]) if (r2() < 0.55 * density) { const f = r2() * 0.3 - 0.15; add('bike', x - Math.sin(a) * e * 0.17 + Math.cos(a) * f, y + Math.cos(a) * e * 0.17 + Math.sin(a) * f, a + (r2() < 0.5 ? Math.PI : 0) + (r2() - 0.5) * 0.1, { tint: tints[r2() * 8 | 0], s: 0.96 + r2() * 0.09, lean: 0.1 * e }); } } }
   for (const [, ds] of dorms) for (const d of ds.slice(0, 2)) for (const s of [1, -1]) {
     const L = 6, items = []; let good = true; for (let k = 0; k < L && good; k++) { const u = (3.6 + k * 0.92) * s, v = 2.15, x = d[0] + d[2] * v - d[3] * u, y = d[1] + d[3] * v + d[2] * u; if (!site.clear(x, y, 0.5, { way: 0.5, wall: 1.0, tree: 1.1 })) good = false; items.push([x, y]); }
     if (!good) continue; const a = Math.atan2(d[3], d[2]), rack = { ds, d, s, hoops: [], bikes: [] }; racks.push(rack);

@@ -45,9 +45,9 @@ const B1 = B, uvb = (s, y) => [s / B1, y / B1];
 // a window with its limestone surround and mullions; n lights, transoms at the heights ny; r, pt: head
 export const win = (m, w, y0, y1, k = {}) => ({ a: m - w / 2, b: m + w / 2, y0, y1, r: k.r || 0, pt: k.pt, k });
 export function glaze(F, gbs, h, o) {
-  const { n = 2, ny = [], frame = STONE_FRAME, t = 0.11, w = 0.12, z = 0.28, ring = 0.22, glass, col = LIME } = h.k || {};
-  F.fill(gbs, h, o, { z, rev: LIME_D, frame, t, w, nx: Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), ny: h.r ? [h.y1, ...ny] : ny, sill: h.y0 > 0.5 ? LIME : null, glass });
-  if (!ring) return; const T = gbs.trim, e = o + 0.03; F.flat(T, h.a - ring, h.a, h.y0, h.y1, e, col); F.flat(T, h.b, h.b + ring, h.y0, h.y1, e, col); if (h.r) band(F, T, h, e, 0, ring, col); else F.box(T, h.a - ring, h.b + ring, o, o + 0.05, h.y1, h.y1 + ring, col);
+  const { n = 2, ny = [], frame = STONE_FRAME, t = 0.11, w = 0.12, z = 0.28, ring = 0.22, glass, col = LIME, flat = 0 } = h.k || {}; // flat: head stone without depth, for windows high up
+  F.fill(gbs, h, o, { z, rev: LIME_D, frame, t, w, nx: Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), ny: h.r ? [h.y1, ...ny] : ny, sill: h.y0 > 0.5 && !flat ? LIME : null, glass }); if (flat) F.flat(gbs.trim, h.a - 0.1, h.b + 0.1, h.y0 - 0.16, h.y0, o + 0.03, LIME);
+  if (!ring) return; const T = gbs.trim, e = o + 0.03; F.flat(T, h.a - ring, h.a, h.y0, h.y1, e, col); F.flat(T, h.b, h.b + ring, h.y0, h.y1, e, col); if (h.r) band(F, T, h, e, 0, ring, col); else if (flat) F.flat(T, h.a - ring, h.b + ring, h.y1, h.y1 + ring, e, col); else F.box(T, h.a - ring, h.b + ring, o, o + 0.05, h.y1, h.y1 + ring, col);
 }
 // a band of stone round an arched head, from d0 to d1 outside it
 export function band(F, g, h, o, d0, d1, col, n = 12) { const c = [d0, d1].map((d) => { const R = (h.b - h.a) / 2; return arc({ ...h, a: h.a - d, b: h.b + d, r: h.pt ? h.r * (R + d) / R : h.r + d }, n); }); for (let i = 0; i < n; i++) g.quad(F.P(c[0][i][0], o, c[0][i][1]), F.P(c[0][i + 1][0], o, c[0][i + 1][1]), F.P(c[1][i + 1][0], o, c[1][i + 1][1]), F.P(c[1][i][0], o, c[1][i][1]), ...U, col); }

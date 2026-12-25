@@ -113,9 +113,29 @@ function* stEdwards(l, Mesh) {
   yield ['brick', B.build()]; yield ['plain', T.build()];
 }
 
+// --- Zahm and Cavanaugh: where a wing runs into another roof the bake ends it with a gable and coping that stand through that roof, dormers caught between them.
+// Here the wing's two slopes run on to a valley. ax: axis of the wing; jn: where it ended; ridge: its middle and height; to: where the ridge meets the other roof; foot: half width and height of the valley at jn; plane: height of the other roof at jn and its rise a metre
+const JUNCTIONS = [
+  { ax: 0, jn: 139, mid: -63, y: 16.12, to: 145, yt: 16.12, foot: 6, yf: 12.07 }, { ax: 0, jn: 140, mid: -5, y: 16.22, to: 143.97, yt: 16.22, foot: 4.61, yf: 13.34, eave: 137.5, half: 7.6 },
+  { ax: 1, jn: 2, mid: 105, y: 16.25, to: -5, yt: 16.24, foot: 6.06, yf: 11.85 }, { ax: 1, jn: -15, mid: 144.5, y: 16.61, to: -21, yt: 16.27, foot: 6.5, yf: 11.89 }, { ax: 1, jn: 19, mid: 144.5, y: 16.61, to: 24.49, yt: 16.23, foot: 6.47, yf: 11.91 },
+];
+function inJunction(P) {
+  for (const { ax, jn, mid, y, to, yt, foot, yf, half = foot + 1.1 } of JUNCTIONS) {
+    let end = true, over = true, high = false; const d = Math.sign(to - jn), rise = (yt - yf) / Math.abs(to - jn);
+    for (const p of P) { const s = (p[ax] - jn) * d, t = Math.abs(p[1 - ax] - mid); if (p[2] < 11.05 || t > half) { end = over = false; break; } if (Math.abs(s) > 0.6) end = false; if (s < -1.2 || s > 4.8 || p[2] > y + 0.6) over = false; if (p[2] > yf + rise * s + 0.14) high = true; }
+    if (end && P.some((p) => Math.abs(p[ax] - jn) < 0.4 && p[2] > y - (y - yf) / foot * Math.abs(p[1 - ax] - mid) + 0.1)) return true; // coping, finial and gable over the wing's own roof
+    if (over && high && P.every((p) => (p[ax] - jn) * d > 0.02)) return true; // dormers of the other roof under the wing's
+  }
+  return false;
+}
+function valleys(M) {
+  const q = (A, B, C) => { const e = [B[0] - A[0], B[1] - A[1]], f = [C[0] - A[0], C[1] - A[1]]; face(M, e[1] * f[0] - e[0] * f[1] > 0 ? [A, B, C, C] : [A, C, B, B], [0.319, 0.337, 0.384], 0.85, [0.41667, 0.41667]); };
+  for (const { ax, jn, mid, y, to, yt, foot, yf } of JUNCTIONS) { const at = (s, t, h) => (ax ? [t, s, h] : [s, t, h]), d = Math.sign(to - jn); for (const e of [-1, 1]) { q(at(jn - 0.3 * d, mid, y + 0.02), at(to, mid, yt + 0.02), at(jn, mid + e * foot, yf + 0.02)); q(at(jn - 0.3 * d, mid, y + 0.02), at(jn, mid + e * foot, yf + 0.02), at(jn - 0.3 * d, mid + e * foot, yf + 0.02)); } }
+}
+
 // --- Zahm: plank doors with iron straps, a small light in the leaf, in the two arched doorways of the south front [middle, b, foot, head]
 function* zahm(l, Mesh) {
-  if (l > 1) return; const T = new Mesh(), IRON = [0.03, 0.028, 0.026];
+  { const R = new Mesh(); valleys(R); yield ['slate2', R.build()]; } if (l > 1) return; const T = new Mesh(), IRON = [0.03, 0.028, 0.026];
   for (const [a, b, y0, y1] of [[103.35, -56.81, 0.7, 3.6], [136.7, -56.66, 0.85, 3.45]]) {
     const F = frame([a, b], [0, 1]), n = 7, w = 1.46 / n; for (let i = 0; i < n; i++) slab(T, F, -0.73 + w * i + 0.008, -0.73 + w * (i + 1) - 0.008, 0, 0.022, y0 + 0.03, y1, i % 3 === 1 ? [0.23, 0.10, 0.038] : i % 3 ? [0.27, 0.12, 0.045] : [0.25, 0.112, 0.042], 0.5);
     for (const h of [0.35, 1.25, 2.05]) { slab(T, F, -0.7, 0.42, 0.02, 0.034, y0 + h, y0 + h + 0.07, IRON, 0.45); slab(T, F, 0.38, 0.47, 0.02, 0.034, y0 + h - 0.03, y0 + h + 0.1, IRON, 0.45); }
@@ -152,7 +172,7 @@ export const northGround = () => [
 
 export const NORTH_EDIT = {
   Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return ix; },
-  ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return ix; },
+  ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, () => false, (P) => inJunction(P)); },
   StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, () => false, (P) => inPorch(P)); },
 };
 export const NORTH_ADD = (Mesh) => ({ Sorin3: (l) => sorin(l, Mesh), LaFortune6: (l) => laFortune(l, Mesh), StEdwards10: (l) => stEdwards(l, Mesh), ZahmCavanaugh11: (l) => zahm(l, Mesh) });

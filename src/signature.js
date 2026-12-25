@@ -16,6 +16,7 @@ import { drawMorrissey, morrisseySolids, prepareMorrissey } from './signature/mo
 import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
 import { east, eastBite, eastSolids, prepareEast } from './signature/east.js';
+import { prepareYards } from './extras/planting/yards.js';
 import { drawSouthQuad, prepareSouthQuad, quadBites, quadSolids } from './signature/southquad.js';
 
 const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, LAW = 76245805, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
@@ -56,7 +57,7 @@ export function prepareSignature(data) {
     b.passage = p;
     data.doors = (data.doors || []).filter((d) => d[5] !== b.id || Math.abs(at(d[0], d[1])[1]) > p.w / 2 + 0.6); // where a walk met the closed wall a door was assumed
   }
-  prepareHoward(data);
+  prepareHoward(data); prepareYards(data);
 }
 
 // Solid boxes of a building with an archway: the wing the passage crosses falls into two. o: a wing's four corners
