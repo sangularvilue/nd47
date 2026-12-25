@@ -4,7 +4,7 @@ import { HALLS } from './halls.js';
 import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
 import { signature } from './signature.js';
-import { flatDormer, sashWall } from './signature/sash.js';
+import { flatDormer, sashWall, Face, rect } from './signature/sash.js';
 
 // roof tint from the aerial photo: [r,g,b] 0..1 with the summer haze taken out
 const dehaze = (hex) => [0, 2, 4].map((i) => Math.min(1, Math.max(0, (parseInt(hex.slice(i, i + 2), 16) - 74) / 165)));
@@ -163,14 +163,14 @@ export function buildFitted(b, gbs, tint) {
       }
     }
     if (gab > 0) {                                                                  // gable wall
-      const c = [(x0 + x1) / 2, (y0 + y1) / 2], pk = z1 + gab, up = campus ? 0.32 : 0, s = 1.6;
+      const c = [(x0 + x1) / 2, (y0 + y1) / 2], pk = z1 + gab, up = !campus ? 0 : plan?.edge ? 0.08 : 0.32, s = 1.6, cope = plan?.edge || LIME;
       const g = blank || gbs.siding, wall = blank ? tint : tint;
-      g.tri(W(p0, z1), W(p1, z1), W(c, pk), [0, z1 / s], [L / s, z1 / s], [L / 2 / s, pk / s], wall);
+      if (plan?.gable) { const F = new Face(p0, p1); F.gable(gbs.plain, 0, L, z1, z1, pk, plan.gable.map(rect), tint); for (const q of plan.gable) F.sash(gbs, q); } else g.tri(W(p0, z1), W(p1, z1), W(c, pk), [0, z1 / s], [L / s, z1 / s], [L / 2 / s, pk / s], wall);
       if (campus) {
         const q0 = [x0 - n[0] * 0.32, y0 - n[1] * 0.32], q1 = [x1 - n[0] * 0.32, y1 - n[1] * 0.32], cc = [c[0] - n[0] * 0.32, c[1] - n[1] * 0.32];
         g.quad(W(p0, z1), W(c, pk), W(c, pk + up), W(p0, z1 + up), [0, 0], [1, 0], [1, 0.2], [0, 0.2], wall); g.quad(W(c, pk), W(p1, z1), W(p1, z1 + up), W(c, pk + up), [0, 0], [1, 0], [1, 0.2], [0, 0.2], wall);
         g.tri(W(q1, z1), W(q0, z1), W(cc, pk + up), [0, 0], [1, 0], [0.5, 1], wall);
-        rake(trim, p0, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, LIME); rake(trim, p1, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, LIME);
+        rake(trim, p0, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, cope); rake(trim, p1, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, cope);
       }
     }
   }
@@ -191,7 +191,7 @@ export function buildFitted(b, gbs, tint) {
       continue;
     }
     if (kind === 7) continue;
-    if (f[0] === 3) { const q = dehaze(m.c), k = (q[0] + q[1] + q[2]) / 3; flatDormer(gbs, m, slope, (y) => Math.max(0, m.hv - (y - m.e) / sl), f, [0.8 + k * 0.6, 0.81 + k * 0.6, 0.84 + k * 0.58]); continue; }
+    if (f[0] === 3) { const q = dehaze(m.c), k = (q[0] + q[1] + q[2]) / 3; flatDormer(gbs, m, slope, (y) => Math.max(0, m.hv - (y - m.e) / sl), f, [0.8 + k * 0.6, 0.81 + k * 0.6, 0.84 + k * 0.58].map((v) => v * (b.slate || 1))); continue; }
     // gabled dormer: brick (gothic) or painted (older halls) face, coped gable, slate cheeks, one paired window
     const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = slope(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
     const n = [m.v[0] * sd, m.v[1] * sd], F = (x, y, o = 0) => { const p = P(l + x * sd, c); return W([p[0] - n[0] * o, p[1] - n[1] * o], y); }, G = (x, y, cc) => W(P(l + x * sd, cc), y); // x runs left→right seen from outside
