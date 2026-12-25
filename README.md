@@ -76,7 +76,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
   Saints (2007.28), Rubens's Coronation of the Virgin (1984.433.336) Mengs's Vision of Saint Anthony (51.160) and four of the Six Angels, Florentine, c. 1365 (1975.1.65, object 459006), all CC0. Architecture, vault
   painting, altars, organ and pews are generated in code from the surveyed footprint and published descriptions. Rebuild the picture atlas
   with `tools/basilica/art.py` and the light bake with `tools/basilica/bake.sh`.
-  The high altar and its tower (`assets/basilica/altar.bin`) and the furnishings of the Lady Chapel (`lady.bin`) are modelled by `tools/basilica/altar.mjs` and `lady.mjs`; their saints and angels are reduced from this project's own
+  The high altar and its tower (`assets/basilica/altar.bin`) and the furnishings of the Lady Chapel (`lady.bin`) are modelled by `tools/basilica/altar.mjs` and `lady.mjs`, the carved capitals, corbels, vault bosses, pier feet, pew ends and lanterns of the nave (`nave.bin`) by `nave.mjs`; their saints and angels are reduced from this project's own
   statues (`assets/statues/`, posed Microsoft Rocketbox bodies, MIT).
 - Ground layers (`assets/tex/ground`, baked by `tools/ground/bake_layers.py`): Poly Haven brushed_concrete_2, worn_asphalt, rectangular_paving, mud_forest, ganges_river_pebbles, withered_grass, forest_leaves_02 and ambientCG Grass004 (all CC0); the lawn and thatch layers are then replaced by the turf bake below. Where walks, roads and lots run is mapped data; their joints, cracks, patches, puddles, curbs, line markings and parking bays are generated to standard sizes, not surveyed
 - Asphalt from above (`assets/tex/ground/lot.webp`, and its 4K original for the `#film` level, fetched by `tools/film_assets.py` and not kept here): Poly Haven aerial_asphalt_01 (CC0)
@@ -152,6 +152,8 @@ OpenStreetMap heights and assumed roofs.
 - **Stadium interior** (`src/extras/stadium.js`, `data/stadium.json`): rake, rim, cross aisle, vomitory positions, wing planes, board and light
   heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own: posed
   figures nearby, lit impostors beyond, baked from the Microsoft Rocketbox avatars (MIT) by `tools/stadium_bake.*` and `stadium_pack.py`.
+  Players, officials and coaches (`src/extras/stadium/team.js`, `assets/stadium/team.*`, made by `tools/team/build.sh`): bodies, hands and weights from MHR (Momentum Human Rig),
+  © Meta Platforms, Apache License 2.0 (https://github.com/facebookresearch/MHR, notice in `assets/pair/LICENSE-MHR.txt`), reshaped and posed by us; helmets, pads, cloth and shoes are our own. Nobody real, no marks.
   Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
   On foot: through the Rockne Gate or the middle opening of gates A, B, D and E, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
 - **Clarke Memorial Fountain**: proportions read from two photographs; footprint from OpenStreetMap; ball, jets and which arch carries which name are assumed.
