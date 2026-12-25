@@ -4,11 +4,11 @@
 import * as THREE from 'three';
 
 // What matters most, for a computer too slow for the whole list in the time: the lower the number, the longer it stays. A place always keeps its full picture.
-const PLACE = { hero: 0, 'God Quad': 3, lakeside: 5, lots: 7 }, RANK = { full: 0, js: 1, pixels: 1, shadows: 2, effects: 3, trees: 4, mirror: 4, people: 5, turf: 6, ao: 7, turn: 8 };
+const PLACE = { hero: 0, 'God Quad': 3, lakeside: 5, lots: 7 }, RANK = { full: 0, old: 1, js: 1, pixels: 1, shadows: 2, effects: 3, trees: 4, mirror: 4, people: 5, turf: 6, ao: 7, turn: 8 };
 const STORE = 'nd47-bench', BUDGET = 84000, WARM = 400, key = (o) => (([].concat(o.material || [])[0]?.userData.key) || '').replace(/^\|/, '');
 const within = (o, name) => { for (; o; o = o.parent) if (o.name === name) return true; return false; };
 const VIEWS = { hero: [25, 1.8, -300, 25, 14, -60], 'God Quad': [0, 1.8, -200, 60, 12, -60], lakeside: [-420, 1.8, 60, -100, 15, -20], lots: [520, 6, -700, 440, 2, -600] };
-const PLAN = { hero: 'full turn pixels shadows ao effects turf trees people js', 'God Quad': 'full pixels shadows effects turf trees people js', lakeside: 'full pixels shadows trees mirror js', lots: 'full pixels shadows people js' };
+const PLAN = { hero: 'full turn pixels shadows ao effects turf trees people js', 'God Quad': 'full pixels shadows effects turf trees people js', lakeside: 'full old pixels shadows trees mirror js', lots: 'full old pixels shadows people js' };
 const mean = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), at = (a, q) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * q))];
 const frame = () => new Promise((r) => requestAnimationFrame(r)), ms = (v, d = 1) => (v == null || !Number.isFinite(v) ? '-' : v.toFixed(d));
 
@@ -37,6 +37,8 @@ export async function runBench({ nd, perf, loop, clock, quality }) {
   const without = (off) => { const P = post.composer.passes, was = P.map((p) => [p, p.enabled, p.renderToScreen]); P.forEach((p, i) => { if (off(p, i, P)) p.enabled = false; }); const on = P.filter((p) => p.enabled); for (const p of P) p.renderToScreen = p === on.at(-1); return () => { for (const [p, e, s] of was) { p.enabled = e; p.renderToScreen = s; } }; };
   const silence = () => { const none = () => {}, l = []; for (const [o, names] of [[gl, ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'clearBufferfv', 'blitFramebuffer']], [multi, ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL', 'multiDrawElementsInstancedWEBGL', 'multiDrawArraysInstancedWEBGL']]]) if (o) for (const n of names) if (o[n]) { l.push([o, n]); o[n] = none; } return () => { for (const [o, n] of l) delete o[n]; }; };
   let still = false; const CASES = {
+    // the rules of src/instances.js off, as before they came in: here "saves" is below zero by what they win
+    old: ['As before the first speed update', () => { const C = cull.rules, was = { ...C }, set = (on) => { Object.assign(C, on ? was : { speck: 0, sight: false, mirror: false }); for (const [o, B] of cull.inst.of) { const O = o.userData.instances; if (O.mirrorIndex) B.copies[B.copies.length - 1].geometry.setIndex(on ? O.mirrorIndex : o.geometry.index); } }; set(false); return () => set(true); }],
     full: ['Everything', () => () => {}],
     turn: ['Everything, camera turning', () => { turn = 1; return () => { turn = 0; droneRot.yaw = yaw; }; }],
     pixels: [`Pixel ratio ${small.toFixed(2)} instead of ${ratio.toFixed(2)}`, () => { size(small); return () => size(ratio); }],

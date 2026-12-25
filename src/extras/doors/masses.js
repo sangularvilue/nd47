@@ -118,3 +118,4 @@ export const MASS_EDIT = { Washington4: (m, v, ix) => edit(m, v, ix, moveW, outW
 export const MASS_ADD = { Washington4: washington, Crowley8: crowley };
 // the surveyed service door of Crowley, on the north side of the link: see handDoors() in ../doors.js
 export const linkDoor = () => { const P = ([a, b]) => { const [x, , z] = W([a, b, 0]); return [x, -z]; }; return [...P([96.3, 160.7]), SN, CS, 0, 16135456, 'sash', P([99.5, 160.7]), P([94.45, 160.7])]; };
+export { edit, face, wall, box, flat, slope, W }; // for src/signature

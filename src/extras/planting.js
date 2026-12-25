@@ -14,6 +14,7 @@ import { mulberry, hash1 } from '../geo.js';
 import { MAKERS } from './planting/plants.js';
 import { planBeds, plantRun, facades } from './planting/plan.js';
 import { moundBeds, bedsOf, settled } from './planting/quadbeds.js';
+import { lyonsBeds } from '../signature/south.js';
 import { bedShift, FRONT_BEDS } from './walks/front.js';
 import { bakeFar, farMaterial } from './planting/far.js';
 
@@ -114,8 +115,8 @@ function mulchMaterial(im, aniso) {
 }
 // a low mound of mulch per run, its front sloping into the lawn; darker where plants stand and in the cut
 function bedMeshes(beds, mat, scene, lite) {
-  const tiles = new Map(), ROWS = lite ? [[0, 0.08], [0.55, 0.115], [1, 0.05]] : [[0, 0.08], [0.22, 0.1], [0.5, 0.115], [0.74, 0.105], [0.9, 0.078], [1, 0.048]], out = [];
-  for (const r of beds) {
+  const tiles = new Map(), ROWS = lite ? [[0, 0.08], [0.55, 0.115], [1, 0.05]] : [[0, 0.08], [0.22, 0.1], [0.5, 0.115], [0.74, 0.105], [0.9, 0.078], [1, 0.048]], WIDE = [0, 0.05, 0.12, 0.2, 0.28, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92, 0.97, 1].map((k) => [k, k < 0.04 ? 0.08 : k > 0.99 ? 0.05 : k > 0.95 ? 0.13 : 0.2]), narrow = ROWS, out = [];
+  for (const r of beds) { const ROWS = r.wide ? WIDE : narrow;
     const k = Math.floor(r.a[0] / 90) + ',' + Math.floor(r.a[1] / 90); let t = tiles.get(k); if (!t) tiles.set(k, t = { o: [], p: [], c: [], i: [] });
     const n = Math.max(4, Math.ceil(r.len / (lite ? 1 : 0.4))), R = ROWS.length + 2, v0 = t.p.length / 3;
     for (let a = 0; a <= n; a++) { const s = r.len * (0.7 * (0.5 - 0.5 * Math.cos(Math.PI * a / n)) + 0.3 * a / n), D = r.D(s), end = Math.min(1, Math.min(s, r.len - s) / 0.3);
@@ -137,7 +138,7 @@ function bedMeshes(beds, mat, scene, lite) {
 // ---------------- Boston ivy ----------------
 // Notre Dame Magazine (18 Oct 2019, "De-vine intervention") puts ivy on Fitzpatrick Hall facing Eck Hall of Law and on the Snite, and on "numerous"
 // older buildings before the grounds crew began taking it down. So: patches, not blankets, on Fitzpatrick and three of the oldest South Quad halls.
-const IVY = { 'Fitzpatrick Hall of Engineering': 0.5, 'Alumni Hall': 0.34, 'Dillon Hall': 0.34, 'Lyons Hall': 0.3 };
+const IVY = { 'Fitzpatrick Hall of Engineering': 0.5, 'Alumni Hall': 0.34, 'Dillon Hall': 0.34 };
 const fbm = (x, y) => { const f = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, h = (p, q) => hash1((i + p) * 7919 + (j + q) * 104729), s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h(0, 0) * (1 - s) + h(1, 0) * s) * (1 - t) + (h(0, 1) * (1 - s) + h(1, 1) * s) * t; }; return f(x, y) * 0.6 + f(x * 2.1 + 9, y * 2.1) * 0.4; };
 // Grown, not painted: runners climb from a few roots, wander, fork and turn away from openings, and carry a mat of leaves that thins towards their tips.
 // put(type, s, y, scale, random, off, turn)
@@ -170,7 +171,7 @@ export function bedPlan(ctx) {
   return (ctx.bedPlan ||= (async () => {
     const { data, stage } = ctx, inQuad = !stage || new URLSearchParams(location.search).has('quad'), [quad, halls, sheets] = await Promise.all(['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : [])));
     const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
-    return { quad, halls, sheets, plan: planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }) };
+    return { quad, halls, sheets, plan: lyonsBeds(planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), data) };
   })());
 }
 export async function build(ctx) {

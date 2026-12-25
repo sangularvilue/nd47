@@ -81,7 +81,7 @@ export function dressRoof(b, gb, base, { guards = null, modern = false, fine = t
       for (const [x0, y0, x1, y1, nx, ny] of [[-w, -d, w, -d, 0, -1], [w, -d, w, d, 1, 0], [w, d, -w, d, 0, 1], [-w, d, -w, -d, -1, 0]]) for (let i = 0; i < (ny ? 1 : n); i++) { const N = ny ? 1 : n, a = [l + x0 + (x1 - x0) * i / N, c + y0 + (y1 - y0) * i / N], e = [l + x0 + (x1 - x0) * (i + 1) / N, c + y0 + (y1 - y0) * (i + 1) / N], top = Math.max(z(a[1]), z(e[1])) + 0.13; // stepped up the sides
         gb.quad(Q(a[0], a[1]), Q(e[0], e[1]), Y(m.P(...e), top), Y(m.P(...a), top), ...U, C1); gb.quad(Q(a[0], a[1]), Q(a[0] + nx * k, a[1] + ny * k), Q(e[0] + nx * k, e[1] + ny * k), Q(e[0], e[1]), ...U, C1); }
       continue; }
-    if (modern) continue;
+    if (modern || f[0] === 3) continue;
     const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = z(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
     const o = 0.14, sg = (top - te) / hw, yo = te - o * sg, R = Y(m.P(l, back(top)), top + 0.012);
     gb.quad(Q(l - hw - 0.1, c + sd * 0.02), Q(l + hw + 0.1, c + sd * 0.02), Q(l + hw + 0.1, c + sd * 0.12), Q(l - hw - 0.1, c + sd * 0.12), ...U, C1);
