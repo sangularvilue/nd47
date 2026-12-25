@@ -511,7 +511,7 @@ async function openReport() {
   if (held || !post || (mode !== 'play' && mode !== 'drone' && mode !== 'photo')) return;
   held = true; const locked = !!document.pointerLockElement; document.exitPointerLock?.(); keys.clear(); look.clear();
   try {
-    report ||= (await import('./report.js')).makeReport({ renderer, camera, scene, render: redraw, data: survey0, ground: (x, y) => TER.h(x, y), go: goView, people: () => people.around || people.people,
+    report ||= (await import('./report.js')).makeReport({ renderer, camera, scene, render: redraw, data: survey0, ground: (x, y) => TER.h(x, y), go: goView, people: () => people.around || people.people, say: flash,
       depthTexture: () => post.composer.inputBuffer.depthTexture || post.composer.outputBuffer.depthTexture,
       info: () => ({ mode, level: mode === 'play' || (mode === 'photo' && photoFrom === 'play') ? player.level : null, roll: mode === 'photo' ? photo.roll : 0, place: hud.nameAt(camera.position.x, -camera.position.z), quality, dpr: devicePixelRatio, scale: renderer.getPixelRatio(), fps: 1000 / dissolve.slow, credit: gref.mode === 'off' ? '' : 'Google · ' + gref.attributions() }),
       closed: ({ back, saved }) => { held = false; keys.clear(); look.clear(); governor.reset(); if (saved) flash('Report saved', saved === 1 ? '1 in your list' : saved + ' in your list'); if (saved && mode === 'photo') $('phMsg').textContent = `Report saved, ${saved} in your list`; if (back && report.wasLocked && mode !== 'photo') lock(); } });

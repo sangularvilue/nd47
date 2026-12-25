@@ -11,9 +11,9 @@ add('lawn', new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), 0x4c7a3a, 0
 const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { depthTexture: new THREE.DepthTexture(innerWidth, innerHeight, THREE.UnsignedIntType) });
 camera.position.set(0, 1.7, 0); camera.lookAt(0, 3, -20); camera.updateMatrixWorld();
 const heard = []; for (const t of ['keydown', 'keyup', 'mousemove', 'wheel', 'click']) addEventListener(t, (e) => { if (!e.target.closest?.('#probe')) heard.push(t + ' ' + (e.code || '')); });
-const log = { heard, go: [], closed: [] };
+const log = { heard, go: [], closed: [], said: [] };
 const data = { trees: [[8, 12, 0.1, 0]], roads: [{ n: '', f: 1, w: 3, p: [[-30, 6], [30, 6]] }], areas: [{ n: 'Test Quad', t: 'grass', o: [[-200, -200], [200, -200], [200, 200], [-200, 200]] }], buildings: [{ n: 'Test Hall', id: 1, c: [0, 25], a: 200, o: [[-10, 20], [10, 20], [10, 30], [-10, 30]], hl: [] }] };
 const report = makeReport({ renderer, camera, scene, data, ground: () => 0, people: () => [{ x: -3, y: 9 }], render() { renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(scene, camera); }, depthTexture: () => rt.depthTexture,
-  info: () => ({ mode: 'play', level: null, roll: 0, place: 'Test Hall', quality: 'low', dpr: devicePixelRatio, scale: 1, fps: 61.3, credit: '' }), go: (v) => log.go.push(v), closed: (o) => log.closed.push(o) });
+  info: () => ({ mode: 'play', level: null, roll: 0, place: 'Test Hall', quality: 'low', dpr: devicePixelRatio, scale: 1, fps: 61.3, credit: '' }), go: (v) => log.go.push(v), say: (...t) => log.said.push(t.join('. ')), closed: (o) => log.closed.push(o) });
 window.__t = { report, log, parseView, viewOf, camera, THREE }; renderer.render(scene, camera);
 </script></body></html>

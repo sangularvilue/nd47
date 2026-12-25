@@ -1,9 +1,11 @@
-// Report a problem (key B): holds the picture still, lets the player point at what is wrong, and keeps a list in this browser. Nothing is uploaded.
-// Loaded the first time it is asked for. The list leaves the browser only as a ZIP the player saves: issues.json, issues.html and the pictures.
+// Report a problem (key B): holds the picture still, lets the player point at what is wrong, and keeps a list in this browser. Loaded at the first use.
+// Nothing is uploaded, unless the page's own address has a shared list and this browser may write to it (src/report/shared.js).
+// The whole list can be saved as a ZIP: issues.json, issues.html and the pictures.
 import * as store from './report/store.js';
 import { writeZip, readZip } from './report/zip.js';
 import { CATEGORIES, STATUS, NOTE, categoryName, statusName, newId, clean, isJpeg, whereText, pointText, issuesJson, issuesHtml } from './report/sheet.js';
 import { readDepth, pickPoint, nameThing, meshAt } from './report/pick.js';
+import { makeShared } from './report/shared.js';
 import { parseView, viewOf, viewLink } from './viewlink.js';
 
 const CSS = `
@@ -22,6 +24,7 @@ const CSS = `
 #report .items { flex: 1; overflow: auto; padding: 16px calc(20px + var(--sr)) calc(24px + var(--sb)) calc(20px + var(--sl)); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 14px; align-content: start; overscroll-behavior: contain; }
 #report .item { display: grid; grid-template-columns: 168px 1fr; gap: 0 14px; background: #181b1f; align-items: start; } #report .item.edit { grid-template-columns: 1fr; } #report .thumb { padding: 0; border: 0; background: #22252a; width: 168px; aspect-ratio: 16 / 10; overflow: hidden; } #report .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; } #report .thumb:hover { opacity: .85; }
 #report .body { padding: 10px 12px 12px 0; min-width: 0; } #report .item.edit .body { padding: 14px; } #report .body h3 { font-family: var(--cond); font-weight: 600; font-size: 18px; margin: 0; } #report .body h3 small { font-weight: 500; font-size: 14px; color: var(--gold); margin-left: 8px; } #report .body p { margin: 4px 0; font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 8.4em; overflow: auto; } #report .body .meta { color: var(--dim); font-size: 13px; } #report .body .btns { gap: 6px; margin-top: 8px; } #report .body .btns button { font-size: 14px; padding: 7px 10px; } #report .stat { display: flex; gap: 6px; margin-bottom: 12px; }
+#report label.lab input { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 10px; background: #0b0c0e; color: #fff; border: 1px solid var(--line); padding: 8px 11px; font: 16px 'Barlow', system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
 #report input.link { width: 100%; box-sizing: border-box; margin-top: 8px; background: #0b0c0e; color: #fff; border: 1px solid var(--line); padding: 8px; font: 13px ui-monospace, Consolas, monospace; -webkit-user-select: text; user-select: text; } #report .danger { background: var(--red); border-color: var(--red); } #report .empty { grid-column: 1 / -1; color: var(--dim); font-size: 16px; line-height: 1.5; max-width: 560px; }
 @media (max-width: 760px), (max-height: 460px) { #report .rbar { align-items: stretch; flex-direction: column; width: calc(100vw - 20px); padding: 10px 12px; } #report .items { padding-left: 10px; padding-right: 10px; } #report .thumb { width: 118px; } #report .item { grid-template-columns: 118px 1fr; } }
 @media (max-width: 760px) and (min-height: 461px) { #report .rform, #report .rform.l, #report .rform.r { left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 47%; } #report .rform.up { bottom: auto; top: 0; padding-top: calc(16px + var(--st)); } }`;
@@ -43,7 +46,15 @@ async function gameVersion() {
 // host: { renderer, camera, scene, render, depthTexture(), ground(x, y), data, people(), info() → { mode, level, roll, place, quality, dpr, scale, fps, credit }, go(view), closed({ back, saved }) }
 export function makeReport(host) {
   document.head.append(el('style', {}, CSS)); gameVersion();
-  let root = null, shot = null, urls = [], esc = null, busy = false;
+  let root = null, shot = null, urls = [], esc = null, busy = false, sending = null; const shared = makeShared(host.ground);
+  const NAME = 'nd47-report-name', myName = (v) => { try { if (v != null) localStorage.setItem(NAME, v); return localStorage.getItem(NAME) || ''; } catch (e) { return ''; } };
+  // where a report goes, in one sentence
+  const whither = () => (!shared.there ? 'Kept in this browser only. Nothing is uploaded.' : shared.canWrite ? 'Saved reports, with their picture, go to the shared list that everybody with this address can see.' : shared.badKey ? 'The key in your share link was not accepted, so your reports stay in this browser only.' : 'Your reports stay in this browser only; open the share link once to add them to the shared list.');
+  const plain = ({ remote, ...r }) => r; // as it is stored here
+  const onWay = new Map(); // a report on its way is not sent a second time
+  function share(r, jpeg) { let p = onWay.get(r.id); if (!p) { p = shared.add(r, jpeg).then(() => { r.shared = 'sent'; return store.put(plain(r)).catch(() => {}); }).finally(() => onWay.delete(r.id)); onWay.set(r.id, p); } return p; }
+  // reports that could not be sent when they were saved go out the next time the tool is open
+  const sendWaiting = () => (sending ||= (async () => { if ((await shared.probe()).canWrite) for (const r of await store.all()) if (r.shared === 'waiting') await share(r, await store.photo(r.id)); })().catch((e) => { console.warn('report: not sent', e.message); }).finally(() => { sending = null; }));
 
   // While the tool is open the game must not hear anything: not the note being typed, not the mouse
   function keys(e) {
@@ -84,7 +95,7 @@ export function makeReport(host) {
     const s = shot; s.over = el('canvas'); s.box = el('div', { class: 'rshot' }, s.pic, s.over); s.count = button('My list', () => list());
     s.tip = el('p', { role: 'status' }); s.whole = button('Whole picture', () => { s.pin = s.circle = s.point = s.object = null; paint(); form(); });
     root.replaceChildren(s.box, el('div', { class: 'rbar' }, s.tip, el('div', { class: 'btns' }, s.whole, s.count, button('Cancel', () => leave()))));
-    tip(CLICK + ' the spot that is wrong', 'Drag to draw a circle round it.'); layout(); store.count().then((n) => { s.count.textContent = `My list (${n})`; }).catch(() => {});
+    tip(CLICK + ' the spot that is wrong', 'Drag to draw a circle round it.'); layout(); const n = () => store.count().then((c) => { s.count.textContent = shared.canWrite ? 'List' : `My list (${c})`; }).catch(() => {}); n(); shared.probe().then(() => { n(); if (shot === s && s.form) form(); sendWaiting(); });
     let id = null, from = null; const uv = (e) => { const r = s.box.getBoundingClientRect(); return [Math.min(0.9999, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(0.9999, Math.max(0, (e.clientY - r.top) / r.height))]; };
     const size = (a, b) => Math.hypot((a[0] - b[0]) * s.w, (a[1] - b[1]) * s.h) / s.w, small = () => 9 / s.box.clientWidth;
     s.box.addEventListener('pointerdown', (e) => { if (id != null || e.button) return; id = e.pointerId; try { s.box.setPointerCapture(id); } catch (x) { /* the pointer is gone already */ } from = uv(e); s.was = s.circle; document.activeElement?.blur?.(); });
@@ -112,10 +123,11 @@ export function makeReport(host) {
     const s = shot; if (!s.form) {
       s.where = el('div', { class: 'where' }); s.msg = el('div', { class: 'msg', role: 'status' }); s.note = el('textarea', { id: 'rNote', maxLength: NOTE, placeholder: 'What should it look like?' }); s.go = button('Save report', () => s.save(), 'primary');
       s.uncircle = button('Remove circle', () => { s.circle = null; paint(); form(); });
-      s.form = el('div', { class: 'rform' }, el('h2', {}, 'What is wrong here?'), s.where, el('fieldset', {}, el('legend', {}, 'Kind of problem'), choice(CATEGORIES, () => s.category, (k) => { s.category = k; s.msg.textContent = ''; })), el('label', { class: 'lab', for: 'rNote' }, 'Note'), s.note, el('div', { class: 'btns' }, s.msg, s.go, s.uncircle, button('Move panel', () => { s.flip = !s.flip; form(); }), button('Cancel', () => leave())));
+      s.name = el('input', { type: 'text', maxLength: 40, autocomplete: 'off', value: myName(), 'aria-label': 'Your name' }); s.names = el('label', { class: 'lab hidden' }, 'Your name (if you like)', s.name); s.whither = el('div', { class: 'where' });
+      s.form = el('div', { class: 'rform' }, el('h2', {}, 'What is wrong here?'), s.where, el('fieldset', {}, el('legend', {}, 'Kind of problem'), choice(CATEGORIES, () => s.category, (k) => { s.category = k; s.msg.textContent = ''; })), el('label', { class: 'lab', for: 'rNote' }, 'Note'), s.note, s.names, s.whither, el('div', { class: 'btns' }, s.msg, s.go, s.uncircle, button('Move panel', () => { s.flip = !s.flip; form(); }), button('Cancel', () => leave())));
       s.save = () => save(); root.append(s.form);
     }
-    s.uncircle.classList.toggle('hidden', !s.circle); s.whole.classList.toggle('hidden', !s.pin && !s.circle);
+    s.names.classList.toggle('hidden', !shared.canWrite); s.whither.textContent = whither(); s.uncircle.classList.toggle('hidden', !s.circle); s.whole.classList.toggle('hidden', !s.pin && !s.circle);
     s.where.replaceChildren(whereText({ ...s, place: s.info.place }), el('small', {}, s.pin ? (s.point ? pointText(s) : 'no position in the sky') : 'the whole picture'));
     const [u, v] = s.pin || [0, 0], c = s.form.classList, flip = !!s.flip; c.toggle('r', (u < 0.5) !== flip); c.toggle('l', (u < 0.5) === flip); c.toggle('up', (v > 0.5) !== flip);
     tip(CLICK + (s.pin ? ' again to move the mark' : ' a spot, or keep the whole picture'), 'Drag to draw a circle round it.');
@@ -130,20 +142,29 @@ export function makeReport(host) {
       const now = new Date(), i = s.info, q = (v, n) => (Number.isFinite(v) ? +v.toFixed(n) : null), r4 = (l) => l && l.map((v) => q(v, 4));
       rec = clean({ id: newId(now), created: now.toISOString(), updated: now.toISOString(), category: s.category, note: s.note.value.trim(), status: 'open', place: i.place, view: s.view, level: i.level, roll: q(i.roll, 1), mode: i.mode, point: s.point, object: s.object, marks: { pin: r4(s.pin), circle: r4(s.circle) }, quality: i.quality, dpr: q(i.dpr, 2), scale: q(i.scale, 2), fps: q(i.fps, 1), screen: s.screen, version: await gameVersion() });
       if (!rec) throw new Error('this camera position cannot be described');
-      rec.thumb = await toJpeg(t, 0.75);
+      rec.thumb = await toJpeg(t, 0.75); await shared.probe(); if (shared.canWrite) { rec.author = clean({ ...rec, author: s.name.value.trim() }).author; myName(rec.author); rec.shared = 'waiting'; }
     } catch (e) { console.warn('report', e); if (shot === s) { busy = false; s.go.disabled = false; say(s.msg, 'Could not make the report: ' + e.message, true); } return; }
     if (shot !== s) { busy = false; return; } // cancelled meanwhile
-    try { await store.put(rec, jpeg); } catch (e) { // nothing typed is lost: it can still leave as a file
+    let kept = true; try { await store.put(rec, jpeg); } catch (e) { kept = false; if (shared.canWrite) try { await share(rec, jpeg); kept = true; } catch (x) { console.warn('report: not sent', x.message); }
+      if (!kept) { // nothing typed is lost: it can still leave as a file
       busy = false; if (shot !== s) return; s.go.disabled = false; say(s.msg, e.message, true); s.msg.append(' ', button('Download this report', () => saveFile(pack([rec], new Map([[rec.id, new Uint8Array(jpeg)]])), `${rec.id}.zip`))); return;
-    }
-    const n = await store.count().catch(() => 0); close({ back: true, saved: n });
+      } }
+    const n = await store.count().catch(() => 0); close({ back: true, saved: n || 1 }); if (rec.shared === 'waiting') share(rec, jpeg).then(() => host.say('Report shared', 'Everybody can see it in the list'), (e) => { console.warn('report: not sent', e.message); host.say('Report saved, not shared yet', `Reason: ${e.message}. It goes out the next time you press B.`); });
   }
   const say = (m, text, err = false) => { m.textContent = text; m.classList.toggle('err', err); };
 
   // ---- the list
   const pack = (l, photos) => { const has = (id) => photos.has(id); return writeZip([{ name: 'issues.json', data: issuesJson(l, has) }, { name: 'issues.html', data: issuesHtml(l, has) }, ...l.filter((r) => has(r.id)).map((r) => ({ name: `photos/${r.id}.jpg`, data: photos.get(r.id), time: new Date(r.created) }))]); };
+  const asJpeg = async (blob) => { const b = await blob.arrayBuffer(); if (isJpeg(new Uint8Array(b))) return b; const im = await createImageBitmap(blob), c = el('canvas', { width: im.width, height: im.height }); c.getContext('2d').drawImage(im, 0, 0); im.close(); return toJpeg(c, 0.8); };
+  // this browser's reports and, where there is a shared list to write to, everybody's; of a report in both the shared state counts
+  let trouble = ''; async function everything() {
+    let mine = [], theirs = []; trouble = ''; try { mine = await store.all(); } catch (e) { trouble = e.message; if (!shared.canWrite) throw e; }
+    if (shared.canWrite) try { theirs = await shared.list(); } catch (e) { trouble = `The shared list cannot be read right now (${e.message}). These are the reports in this browser.`; return mine; }
+    const all = new Map(mine.map((r) => [r.id, { ...r, shared: r.shared === 'waiting' ? 'waiting' : undefined }])); for (const r of theirs) all.set(r.id, { ...r, thumb: all.get(r.id)?.thumb || null, shared: 'sent' });
+    return [...all.values()].sort((p, q) => (p.created < q.created ? 1 : -1));
+  }
   async function exportAll(m) {
-    const l = await store.all(), photos = new Map(); let i = 0; for (const r of l) { say(m, `Collecting pictures… ${++i} of ${l.length}`); const p = await store.photo(r.id); if (p) photos.set(r.id, new Uint8Array(p)); }
+    const l = await everything(), photos = new Map(); let i = 0; for (const r of l) { say(m, `Collecting pictures… ${++i} of ${l.length}`); let p = await store.photo(r.id).catch(() => null); if (!p && r.remote?.photo) p = await shared.photo(r.remote.photo).then(asJpeg).catch(() => null); if (p) photos.set(r.id, new Uint8Array(p)); }
     const blob = pack(l, photos); saveFile(blob, `nd47-issues-${new Date().toISOString().slice(0, 10)}.zip`); return `Exported ${l.length} ${l.length === 1 ? 'report' : 'reports'}, ${(blob.size / 1e6).toFixed(1)} MB. Open issues.html in the ZIP to look through them.`;
   }
   async function importFiles(files, m) {
@@ -166,12 +187,12 @@ export function makeReport(host) {
   async function list(text = '', err = false) {
     mount(); if (busy || kept('Press My list')) return;
     shot = null; esc = () => leave(); root.replaceChildren(el('div', { class: 'rlist' }, el('p', { class: 'items' }, 'Opening the list…'))); let l;
-    try { l = await store.all(); } catch (e) { l = []; text = e.message; err = true; } if (!root) return;
+    const here = root.firstChild; await shared.probe(); await sendWaiting(); try { l = await everything(); if (trouble && !text) { text = trouble; err = true; } } catch (e) { l = []; text = e.message; err = true; } if (!here.isConnected) return; // closed meanwhile
     freeUrls(); const m = el('div', { class: 'msg', role: 'status' }), file = el('input', { type: 'file', accept: '.zip,.json,application/zip,application/json', multiple: true, class: 'hidden' }), items = el('div', { class: 'items' });
     const work = async (f) => { if (busy) return; busy = true; for (const b of [exp, imp]) b.disabled = true; let t, bad = false; try { t = await f(m); } catch (e) { console.warn('report', e); t = e.message; bad = true; } busy = false; if (!m.isConnected) return; for (const b of [exp, imp]) b.disabled = false; return [t, bad]; };
     const exp = button('Export all', async () => { const r = await work(exportAll); if (r) say(m, ...r); }, 'primary'), imp = button('Import', () => file.click()); if (!l.length) exp.classList.add('hidden');
     file.addEventListener('change', async () => { const fs = [...file.files]; file.value = ''; if (!fs.length) return; const r = await work((q) => importFiles(fs, q)); if (r) list(...r); });
-    root.replaceChildren(el('div', { class: 'rlist' }, el('div', { class: 'rhead' }, el('div', {}, el('h2', {}, `Problem reports (${l.length})`), el('p', {}, 'Kept in this browser only. Nothing is uploaded.')), el('div', { class: 'btns' }, exp, imp, file, button('Close', () => leave())), m), items)); say(m, text, err);
+    root.replaceChildren(el('div', { class: 'rlist' }, el('div', { class: 'rhead' }, el('div', {}, el('h2', {}, `Problem reports (${l.length})`), el('p', {}, whither())), el('div', { class: 'btns' }, exp, imp, file, button('Close', () => leave())), m), items)); say(m, text, err);
     if (!l.length) items.append(el('p', { class: 'empty' }, 'No reports yet. Close this list, press B where something looks wrong, and click the spot. Import adds reports from a ZIP or an issues.json.'));
     for (const r of l) items.append(item(r));
     exp.focus();
@@ -181,15 +202,15 @@ export function makeReport(host) {
     let src = ''; if (r.thumb) { src = URL.createObjectURL(new Blob([r.thumb], { type: 'image/jpeg' })); urls.push(src); }
     const show = () => {
       box.classList.remove('edit'); msg.textContent = '';
-      const del = button('Delete', () => { const yes = button('Delete for good', async () => { try { await store.remove(r.id); const n = box.nextElementSibling || box.previousElementSibling; box.remove(); const h = root.querySelector('.rhead h2'); store.count().then((c) => { h.textContent = `Problem reports (${c})`; }); n?.querySelector('button')?.focus(); } catch (e) { fail(e); } }, 'danger'), no = button('Keep', () => { row.replaceChildren(...usual); del.focus(); }); row.replaceChildren(yes, no); no.focus(); });
-      const usual = [button('Go there', go), button('Edit', edit), button('Copy link', copy), del], row = el('div', { class: 'btns' }, ...usual);
-      box.replaceChildren(el('button', { type: 'button', class: 'thumb', onclick: go, 'aria-label': 'Go to this view: ' + categoryName(r.category) }, src ? el('img', { src, alt: '' }) : 'No picture'),
-        el('div', { class: 'body' }, el('h3', {}, categoryName(r.category), el('small', {}, statusName(r.status))), el('p', {}, r.note || 'No note'), el('div', { class: 'meta' }, whereText(r)), el('div', { class: 'meta' }, new Date(r.created).toLocaleString()), row, msg));
+      const del = button('Delete', () => { const yes = button(r.shared === 'sent' ? 'Delete for everybody' : 'Delete for good', async () => { try { if (r.shared === 'sent') await shared.remove(r.id); await store.remove(r.id).catch((e) => { if (r.shared !== 'sent') throw e; }); const n = box.nextElementSibling || box.previousElementSibling; box.remove(); const h = root.querySelector('.rhead h2'); h.textContent = `Problem reports (${root.querySelectorAll('.item').length})`; n?.querySelector('button')?.focus(); } catch (e) { fail(e); } }, 'danger'), no = button('Keep', () => { row.replaceChildren(...usual); del.focus(); }); row.replaceChildren(yes, no); no.focus(); });
+      const usual = [button('Go there', go), button('Edit', edit), button('Copy link', copy), ...(shared.canWrite && r.shared !== 'sent' ? [button('Share', async (e) => { e.target.disabled = true; msg.textContent = 'Sending…'; try { await share(r, await store.photo(r.id)); show(); msg.textContent = 'Shared with everybody.'; } catch (x) { fail(x); e.target.disabled = false; } })] : []), del], row = el('div', { class: 'btns' }, ...usual);
+      box.replaceChildren(el('button', { type: 'button', class: 'thumb', onclick: go, 'aria-label': 'Go to this view: ' + categoryName(r.category) }, src || r.remote?.photo ? el('img', { src: src || r.remote.photo, alt: '', loading: 'lazy' }) : 'No picture'),
+        el('div', { class: 'body' }, el('h3', {}, categoryName(r.category), el('small', {}, statusName(r.status) + (!shared.canWrite ? '' : r.shared === 'sent' ? ', shared' : r.shared === 'waiting' ? ', waiting to be shared' : ', in this browser only'))), el('p', {}, r.note || 'No note'), el('div', { class: 'meta' }, whereText(r)), el('div', { class: 'meta' }, (r.author ? r.author + ', ' : '') + new Date(r.created).toLocaleString()), row, msg));
     };
     const edit = () => {
       const d = { ...r }, note = el('textarea', { maxLength: NOTE, value: r.note, 'aria-label': 'Note' }); box.classList.add('edit');
       box.replaceChildren(el('div', { class: 'body' }, el('fieldset', {}, el('legend', {}, 'Kind of problem'), choice(CATEGORIES, () => d.category, (k) => { d.category = k; })), el('span', { class: 'lab' }, 'Note'), note, el('span', { class: 'lab' }, 'Status'), choice(STATUS, () => d.status, (k) => { d.status = k; }, 'stat'),
-        el('div', { class: 'btns' }, button('Save', async () => { d.note = note.value.trim(); d.updated = new Date().toISOString(); try { await store.put(d); Object.assign(r, d); show(); } catch (e) { fail(e); } }, 'primary'), button('Cancel', show)), msg)); note.focus();
+        el('div', { class: 'btns' }, button('Save', async () => { d.note = note.value.trim(); d.updated = new Date().toISOString(); try { if (d.shared === 'sent') { await shared.change(d); if ((await store.count().catch(() => 0)) && (await store.photo(d.id).catch(() => null))) await store.put({ ...plain(d), thumb: d.thumb }).catch(() => {}); } else await store.put(plain(d)); Object.assign(r, d); show(); } catch (e) { fail(e); } }, 'primary'), button('Cancel', show)), msg)); note.focus();
     };
     const copy = async () => { const t = viewLink(r); try { await navigator.clipboard.writeText(t); msg.textContent = 'Link copied.'; } catch (e) { const i = el('input', { class: 'link', readOnly: true, value: t, 'aria-label': 'Link to this view' }); msg.replaceChildren('Copy this link:', i); i.focus(); i.select(); } };
     show(); return box;

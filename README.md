@@ -177,11 +177,13 @@ For everybody who sees something wrong. Press **B** while walking, flying or in 
 stands still. Click the wrong spot, or drag a circle round it; choose the kind of problem, type a note, save. **My list** in the same bar shows all
 reports: go back to the exact view, edit, copy a link, delete.
 
-- Reports stay in the visitor's own browser (IndexedDB). Nothing is uploaded. Clearing the browser's data deletes them, and Safari may do so after some weeks without a visit, so export now and then.
+- On the public site reports stay in the visitor's own browser (IndexedDB) and nothing is uploaded. Clearing the browser's data deletes them, and Safari may do so after some weeks without a visit, so export now and then.
 - **Export all** saves one ZIP: `issues.html` (pictures and notes to look through; unpack the ZIP first), `issues.json` (camera, clicked point, normal, object, quality, frames per second, version) and the JPEGs.
 - To merge lists, friends send their ZIP and you press **Import**. Reports you already have are not doubled; the newer version of a report wins.
 - `?view=x,h,y,tx,th,ty,fov` in the address opens the campus at a camera view (plan metres, heights above ground; `&level=` inside the library, `&roll=` for a tilted camera).
-- Code: `src/report.js` (loaded at the first use), `src/report/`, `src/viewlink.js`. Test: `CDN=<cache folder> node tools/report/test.cjs [outdir]`.
+- Shared list: at an address where the older app's API answers next to the game (`tools/front`), a browser that has opened the share link (`#k=…`) once also sends its reports, with their
+  pictures, to that app's notes, and its list shows everybody's reports. The key leaves the address at once and is only exchanged for a cookie. All others keep their reports to themselves; the tool says which it is.
+- Code: `src/report.js` (loaded at the first use), `src/report/`, `src/viewlink.js`. `src/report/shared.js` is the shared list. Tests: `CDN=<cache folder> node tools/report/test.cjs [outdir]`, and `test_shared.cjs` against a mock of the API.
 
 ## The crowd
 

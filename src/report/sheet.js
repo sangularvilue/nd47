@@ -17,7 +17,7 @@ export function clean(r) {
   const one = (list, k, d) => (list.some((c) => c[0] === k) ? k : d), date = (s, d) => { const t = typeof s === 'string' ? new Date(s) : NaN; return isNaN(t) ? d : t.toISOString(); }, created = date(r.created, new Date(0).toISOString());
   const p = r.point, world = nums(p?.world, 3, 1e5), lv = num(r.level, -1, 20);
   return {
-    id: r.id, created, updated: date(r.updated, created), category: one(CATEGORIES, r.category, 'other'), status: one(STATUS, r.status, 'open'), note: text(r.note, NOTE), place: text(r.place, 120),
+    id: r.id, created, updated: date(r.updated, created), category: one(CATEGORIES, r.category, 'other'), status: one(STATUS, r.status, 'open'), note: text(r.note, NOTE), place: text(r.place, 120), author: text(r.author, 40),
     view: r.view, level: Number.isInteger(lv) ? lv : null, roll: num(r.roll, -90, 90) || 0, mode: text(r.mode, 12),
     point: world && num(p.x, -1e5, 1e5) != null && num(p.y, -1e5, 1e5) != null && num(p.h, -1e4, 1e4) != null ? { x: p.x, y: p.y, h: p.h, world, normal: nums(p.normal, 3, 1.001), distance: num(p.distance, 0, 1e5) } : null,
     object: r.object && typeof r.object === 'object' ? { kind: text(r.object.kind, 24), name: text(r.object.name, 120), mesh: text(r.object.mesh, 160) } : null,
@@ -29,7 +29,7 @@ export const isJpeg = (b) => b && b.length > 4 && b[0] === 0xff && b[1] === 0xd8
 export const whereText = (r) => [r.object?.name || r.object?.kind, r.place && r.place !== r.object?.name ? (r.object ? 'near ' : '') + r.place : ''].filter(Boolean).join(', ') || 'No place marked';
 export const pointText = (r) => (r.point ? `x ${r.point.x.toFixed(1)}, y ${r.point.y.toFixed(1)}, ${r.point.h.toFixed(1)} m above ground` : 'no spot marked');
 
-const forFile = (r, has) => { const { thumb, ...q } = r; return { ...q, photo: has ? `photos/${r.id}.jpg` : null, link: viewLink(r) }; };
+const forFile = (r, has) => { const { thumb, shared, remote, ...q } = r; return { ...q, photo: has ? `photos/${r.id}.jpg` : null, link: viewLink(r) }; };
 export const issuesJson = (list, has) => JSON.stringify({ format: 'nd47-issues', formatVersion: 1, exported: new Date().toISOString(), coordinates: 'plan metres: x east, y north, h above ground; view = x,h,y,tx,th,ty,fov; world = three.js x, y up, z south; normal = east, north, up; marks = fractions of the picture width and height, circle radius of its width', issues: list.map((r) => forFile(r, has(r.id))) }, null, 1);
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"'`]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -38,7 +38,7 @@ export function issuesHtml(list, has) {
 <h2>${i + 1}. ${esc(categoryName(r.category))} <small class="${esc(r.status)}">${esc(statusName(r.status))}</small></h2>
 <p class="note">${esc(r.note) || '<i>No note</i>'}</p>
 <p>${esc(whereText(r))}<br>${esc(pointText(r))}</p>
-<p class="tech">View <code>${esc(r.view)}</code>${r.level != null ? ` level ${esc(r.level)}` : ''}<br>${esc(new Date(r.created).toLocaleString('en-US'))}, quality ${esc(r.quality)}, pixel ratio ${esc(r.dpr)}, ${esc(r.fps ?? '?')} frames per second<br>Version ${esc(r.version || 'unknown')}<br>${esc(r.id)}</p>
+<p class="tech">View <code>${esc(r.view)}</code>${r.level != null ? ` level ${esc(r.level)}` : ''}<br>${r.author ? `By ${esc(r.author)}, ` : ''}${esc(new Date(r.created).toLocaleString('en-US'))}, quality ${esc(r.quality)}, pixel ratio ${esc(r.dpr)}, ${esc(r.fps ?? '?')} frames per second<br>Version ${esc(r.version || 'unknown')}<br>${esc(r.id)}</p>
 <p><a href="${esc(viewLink(r))}" target="_blank" rel="noopener noreferrer">Open this view in the game</a></p></article>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; base-uri 'none'">
 <title>Game Day: ${list.length} reported problems</title><style>
