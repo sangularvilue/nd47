@@ -9,6 +9,7 @@ const { chromium } = require('playwright');
     page.on('response', (r) => {
       if (r.status() >= 400) errors.push(r.url());
     });
+    page.setDefaultTimeout(60000);
     await page.goto(
       new URL('docs/character/review.html', process.env.STUDIO_URL || 'http://127.0.0.1:4173/').href,
     );
@@ -23,8 +24,27 @@ const { chromium } = require('playwright');
       .locator('video')
       .evaluateAll((vs) => vs.map((v) => v.error?.message || v.duration));
     console.log('Video durations', media);
-    assert.equal(media[0], 8);
-    assert.ok(Math.abs(media[1] - 64 / 12) < 0.01);
+    // The AAC track can extend the container by a fractional millisecond.
+    assert.ok(Math.abs(media[0] - 186 / 24) < 0.001);
+    assert.equal(media[1], 8);
+    assert.ok(Math.abs(media[2] - 64 / 12) < 0.01);
+    const delivery = page.locator('#delivery');
+    assert.deepEqual(await delivery.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
+    await delivery.click();
+    await page.waitForFunction(() => document.querySelector('#delivery').currentTime > 0.3);
+    for (const button of await page.locator('[data-frame]').all()) {
+      const frame = Number(await button.getAttribute('data-frame'));
+      await button.click();
+      await page.waitForFunction((frame) => {
+        const v = document.querySelector('#delivery');
+        return v.paused && !v.seeking && Math.floor(v.currentTime * 24) + 50 === frame;
+      }, frame);
+    }
+    await delivery.evaluate((v) => {
+      v.textTracks[0].mode = 'hidden';
+    });
+    await page.waitForFunction(() => document.querySelector('#delivery track').readyState >= 2);
+    assert.equal(await delivery.evaluate((v) => v.textTracks[0].cues?.length), 4);
     const compare = page.locator('#compare');
     assert.deepEqual(await compare.evaluate((v) => [v.videoWidth, v.videoHeight]), [704, 388]);
     await compare.click();
@@ -34,7 +54,7 @@ const { chromium } = require('playwright');
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     assert.deepEqual(errors, []);
-    console.log('Synchronized comparison and phone width passed');
+    console.log('Motion, frame cues, English captions, synchronized comparison and phone layout passed');
   } finally {
     await browser.close();
   }

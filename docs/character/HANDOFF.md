@@ -257,3 +257,11 @@ node tools/character/review.cjs "$w/portrait" skin
 montage "$w/portrait"/{soft0,soft1,soft2,sun0,sun1,sun2}.png -tile 3x2 -geometry 360x360+1+1 -background '#17191e' -quality 95 "$w/portrait-light.jpg"
 node tools/character/review-test.cjs
 ```
+
+## 13 · Playback review
+
+**Reject this take for live action.** The downward look and blink read clearly. On the return to the listener, the pupils look fixed and the eye highlights look glassy. The cheeks barely respond while the lower jaw opens. The corners of the mouth and tongue do too little to sell the changing consonants. The hairline is very regular and the high collar stays rigid. These problems are visible even with the workshop lighting. The source recording only tells us what the reader said and when. The facial performance is an estimate. An authorized synchronized recording with a clear view of the eyes, lips and throat would let us check the acting against a performer.
+
+[Delivery](evidence/delivery.mp4) and [captions](evidence/delivery.vtt) cover 186 frames at 24 fps from 4621a6b. The [collar check](evidence/collar.png) and browser lighting update are from bc1b5c4. The browser test played both takes, loaded four English cues, paused at source frames 55, 77, 111, 123 and 127, and checked a 390 px viewport. Python’s basic static server reported no seekable range for the MP4 in Chromium, so the page now loads the 499 KB clip into a local blob for seeking. Run the package and review commands in section 12. The final file decoded without errors. Cross-correlation of 124,000 mono samples at 16 kHz peaked at zero lag against the source starting at 50/24 s. This checks the audio edit only.
+
+Keep this review isolated from the campus. Prioritize matching eye geometry, the teeth and mouth interior to reference, then jaw, cheek and neck deformation throughout a phrase. Repeat the side-by-side review using the same light, lens and performance. Keep the collar fix in the next motion render.

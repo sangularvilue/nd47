@@ -80,6 +80,36 @@
         font-size: 13px;
         color: #a4afb7;
       }
+      .cues {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 10px 0;
+      }
+      button {
+        background: #21292f;
+        border: 1px solid #47565f;
+        border-radius: 6px;
+        color: #e3edf2;
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+        padding: 9px 12px;
+      }
+      button:hover,
+      button:focus-visible {
+        border-color: #bcebd2;
+        color: #bcebd2;
+      }
+      video:focus-visible,
+      button:focus-visible {
+        outline: 2px solid #bcebd2;
+        outline-offset: 2px;
+      }
+      .flag {
+        color: #f3c693;
+        font-size: 14px;
+      }
       @media (max-width: 620px) {
         body {
           padding: 16px 12px 44px;
@@ -102,8 +132,122 @@
       ><a href="../../character.html">Open the editor ↗</a>
     </nav>
     <header>
-      <h1>The Adventure of the Cart</h1>
+      <h1>Reed · Talking close-up</h1>
+      <strong class="flag">In development · Below the live-action target</strong>
     </header>
+    <div class="pair other">
+      <figure>
+        <video
+          id="delivery"
+          preload="auto"
+          controls
+          playsinline
+          data-src="evidence/delivery.mp4"
+          aria-label="Reed speaking in workshop light"
+        >
+          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
+        </video>
+        <figcaption>
+          <a href="evidence/delivery.mp4">Latest motion test</a> · 24 fps · 384 px · 7.75 s
+        </figcaption>
+        <div class="cues" aria-label="Pause on a speech cue">
+          <button data-frame="55">Glance</button>
+          <button data-frame="77">B in “befell”</button>
+          <button data-frame="111">M in “May”</button>
+          <button data-frame="123">Blink</button>
+          <button data-frame="127">Reopen</button>
+        </div>
+      </figure>
+      <figure>
+        <a href="evidence/location.png">
+          <img src="evidence/location.png" alt="Reed at frame 91 in a window-lit workshop" />
+        </a>
+        <figcaption>
+          Frame 91 · <a href="evidence/location.png">Workshop at 800 px</a> ·
+          <a href="evidence/control.png">Studio lighting at 640 px</a>
+        </figcaption>
+      </figure>
+    </div>
+    <p>
+      The eyes, speech and collar still give the render away. Use the cue buttons to pause at specific
+      moments. The still uses more samples than the video. The studio view keeps the earlier camera and lights
+      for reference.
+    </p>
+    <small
+      >Anders Lankford reads “The Adventure of the Cart” from LibriSpeech, CC BY 4.0. Reed is fictional. Audio
+      provides speech timing. The glances, blinks and head motion are authored.
+      <a href="../../assets/character/NOTICE.md">Credits</a></small
+    >
+    <script>
+      const take = document.querySelector('#delivery');
+      // A basic static server can return a full file without supporting byte ranges.
+      // A local blob makes the small review take seekable on those servers too.
+      const cues = document.querySelectorAll('button[data-frame]');
+      for (const button of cues) button.disabled = true;
+      take.addEventListener('loadedmetadata', () => {
+        for (const button of cues) button.disabled = false;
+      });
+      fetch(take.dataset.src)
+        .then((response) => {
+          if (!response.ok) throw new Error(response.statusText);
+          return response.blob();
+        })
+        .then((clip) => {
+          take.src = URL.createObjectURL(clip);
+        })
+        .catch(() => {
+          take.src = take.dataset.src;
+        });
+      for (const button of cues) {
+        button.addEventListener('click', () => {
+          take.pause();
+          take.currentTime = (Number(button.dataset.frame) - 50 + 0.5) / 24;
+        });
+      }
+      document.addEventListener(
+        'play',
+        (event) => {
+          for (const video of document.querySelectorAll('video')) if (video !== event.target) video.pause();
+        },
+        true,
+      );
+    </script>
+    <h2>Collar seam · Studio check</h2>
+    <div class="pair">
+      <figure>
+        <a href="evidence/control.png"
+          ><img
+            src="evidence/control.png"
+            loading="lazy"
+            alt="Black gaps at both shoulder seams in the first studio render"
+        /></a>
+        <figcaption>Before · The workshop clip uses this jacket mesh</figcaption>
+      </figure>
+      <figure>
+        <a href="evidence/collar.png"
+          ><img
+            src="evidence/collar.png"
+            loading="lazy"
+            alt="Shoulder fabric joined to the collar in the revised studio render"
+        /></a>
+        <figcaption>After · Same camera, exposure and frame</figcaption>
+      </figure>
+    </div>
+    <p>
+      Joining the seam vertices before smoothing closes the two small gaps. The collar still stands too
+      stiffly against the neck. This change has only been checked in a still.
+    </p>
+    <h2>Browser preview · Skin and lighting</h2>
+    <img
+      src="evidence/portrait-light.jpg"
+      loading="lazy"
+      alt="Reed, Ellis and Lane under soft light and direct sun with a gray card"
+    />
+    <p>
+      The same three characters face a fixed camera in soft light and direct sun. The second row includes an
+      18% gray card. These are real-time WebGL previews.
+    </p>
+    <h2>Earlier comparison · Head and collar</h2>
     <video
       id="compare"
       style="aspect-ratio: 704/388"
@@ -121,11 +265,6 @@
       The comparison starts three seconds into the first take. Listen for the lip closures in “befell” and
       “month.” Watch the collar during the blink at the end of “May.”
     </p>
-    <small
-      >Anders Lankford reads “The Adventure of the Cart” from LibriSpeech, CC BY 4.0. Reed is fictional. The
-      facial motion is estimated from speech and authored controls.
-      <a href="../../assets/character/NOTICE.md">Credits</a></small
-    >
     <h2>Hair and neck shading in Cycles</h2>
     <div class="pair other">
       <figure>
@@ -144,11 +283,11 @@
             src="evidence/groom.png"
             alt="New strand and root shading with shared geometry under the jaw"
         /></a>
-        <figcaption>Latest still · 896 px</figcaption>
+        <figcaption>Root shading pass · 896 px</figcaption>
       </figure>
     </div>
     <p>
-      Same camera, pose and lighting at frame 91, up to 80 samples. The latest still adds finer strands,
+      Same camera, pose and lighting at frame 91, up to 80 samples. The second still adds finer strands,
       reduces reflections from the scalp and joins the surface under the jaw. The video above predates those
       shading changes.
     </p>
