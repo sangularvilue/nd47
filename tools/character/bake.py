@@ -1,0 +1,160 @@
+"""Convert ND47 drapes and ICT-FaceKit to compact, renderer-independent mesh streams."""
+import gzip
+import json
+from pathlib import Path
+import struct
+import sys
+
+import meshoptimizer as mo
+import numpy as np
+
+root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root/'tools/people2'))
+import mh, ict, rast
+mh.D = str(Path(sys.argv[2])/'src/mpfb/data')+'/'
+import bodyfit
+
+out = root/'assets/character'
+model = Path(sys.argv[1])/'FaceXModel'
+ict.D = str(model)+'/'
+ict.C = str(Path(sys.argv[1])/'character-cache.npz')
+m = ict.load()
+source = root/'assets/people2/man.bin.gz'
+with gzip.open(source) as f:
+    meta = json.loads(f.read(int.from_bytes(f.read(4), 'little')))
+    blob = f.read()
+
+def part(k):
+    t, offset, count = meta['parts'][k]
+    return np.frombuffer(blob, np.dtype(t[:-5].lower()), count, offset)
+
+def axes(v):
+    return v[..., [0, 2, 1]] * [1, 1, -1]
+
+def pack(name, arrays, info):
+    data = bytearray()
+    table = {}
+    for k, a in arrays.items():
+        assert np.isfinite(a).all(), k
+        table[k] = [a.dtype.name, len(data), a.size]
+        data.extend(a.tobytes())
+        data.extend(bytes(-len(data) % 4))
+    header = json.dumps(dict(**info, arrays=table, version=1), separators=(',', ':')).encode()
+    header += b' ' * (-len(header) % 4)
+    raw = struct.pack('<I', len(header)) + header + data
+    path = out/(name+'.bin.gz')
+    path.write_bytes(gzip.compress(raw, 9, mtime=0))
+    print(name, len(raw), path.stat().st_size, info.get('groups'))
+
+def reduce(v, f, target):
+    if target >= len(f):
+        return f
+    ix = f.astype('uint32').ravel()
+    dst = np.empty_like(ix)
+    pos = np.ascontiguousarray(v, np.float32)
+    n = mo.simplify(dst, ix, pos, target_index_count=3*target, target_error=1.)
+    if n > 4*target:
+        n = mo.simplify_sloppy(dst, ix, pos, target_index_count=3*target, target_error=1.)
+    return dst[:n].reshape(-1, 3).copy()
+
+def compact(v, groups, budget):
+    ix, ranges = [], {}
+    for key, f in groups.items():
+        if not budget.get(key, 0):
+            continue
+        r = reduce(v, f, budget[key])
+        ranges[key] = len(r)*3
+        ix.append(r)
+    used, remap = np.unique(np.concatenate(ix).ravel(), return_inverse=True)
+    return used, remap.astype('uint16'), ranges
+
+# Restore the original joint pivots from Claude's fitted measurements.
+body = bodyfit.build(*bodyfit.setup('man'), json.loads(
+    (root/'tools/people2/bodies/body_man.json').read_text())['x'])
+rig, names, weights = mh.rig(body)
+eye = axes(body[bodyfit.EYE].mean(0))
+assert names.index('head') == 11 and len(names) == meta['bones']
+joints = [[key, names.index(b['parent']) if b['parent'] else -1,
+           *axes(b['head']).round(7)] for key,b in rig.items()]
+N = meta['verts']
+pos = part('pos').reshape(4,3,N).transpose(0,2,1).astype(float)/12000
+pos[1:] += pos[0]
+K = part('K').reshape(N,4)
+ix = part('ix')[:meta['sets'][0]].reshape(-1,3)
+slot = np.where(K[:,0] == 4, K[:,1], K[:,0])
+clothes = {name: ix[slot[ix[:,0]] == i] for i,name in
+           [(0,'hands'), (1,'tee'), (2,'varsity'), (3,'denim'), (5,'trainers'), (7,'sleeves')]}
+# Optional audit surface. Only samples under the clothing are needed.
+skin = np.unique(mh.base()[2][mh.base()[4]=='body'])
+skin = skin[(body[skin,2] < 1.39) & (body[skin,2] > .12) & (abs(body[skin,0]) < .48)]
+w = weights[skin]
+bones = np.argsort(-w,1)[:,:4]
+w = np.take_along_axis(w, bones, axis=1)
+w = np.round(255*w/np.maximum(w.sum(1, keepdims=True),1e-6))
+pack('collider', dict(pos=axes(body[skin]).astype('float32'), J=bones.astype('uint8'),
+                      W=w.astype('uint8')), {})
+
+for level, budgets in enumerate([[99999]*6, [240,300,1300,950,340,970], [42,50,250,184,78,184]]):
+    ids, index, groups = compact(pos[0], clothes, dict(zip(clothes,budgets)))
+    d = part('pos').reshape(4,3,N)[:,:3,ids].transpose(0,2,1)
+    arrays = dict(ix=index, drape=d, anim=part('anim'), uv=part('uv').reshape(N,2)[ids],
+                  ao=(part('ao')[:N][ids]/129).clip(0,255).astype('uint8'))
+    for k in ['J','W']:
+        arrays[k] = part(k).reshape(N,4)[ids]
+    pack('outfit'+str(level), arrays, dict(groups=groups, joints=joints, eye=eye.tolist(),
+                                         walk=meta['walkw'], count=len(ids)))
+
+# ICT coordinates in cm, Y up, +Z forward. Store relative to the midpoint of the eyeballs.
+def center(p):
+    return np.linalg.lstsq(np.c_[2*p,np.ones(len(p))], (p*p).sum(1),rcond=None)[0][:3]
+def eyes(v):
+    return np.array([center(v[21451:22221]), center(v[23021:23791])])
+def relative(v):
+    return (v-eyes(v).mean(0))*.0103
+v = relative(m['v'])
+print('eyes',eyes(v), 'face',v.min(0),v.max(0))
+F,T = rast.tris(m['F'],m['T'])
+pairs, ix = np.unique(np.stack([F.ravel(),T.ravel()],1),axis=0,return_inverse=True)
+vi,ti = pairs.T
+uv = m['vt'][ti].copy()
+uv[uv[:,0]>=1] = (uv[uv[:,0]>=1]-[1,0])*.5 + [1,.5]
+uv[:,0] /= 1.5
+ix = ix.reshape(-1,3)
+# Crop the base of the scan under the collar. Pull the remaining neck into the opening.
+def crop(p):
+    y = p[:,1]
+    neck = np.clip((-y-.109)/.045,0,1)
+    q = p.copy()
+    q[:,2] += .086
+    s = 1 - neck*np.maximum(0, 1-.060/np.maximum(np.hypot(q[:,0],q[:,2]),1e-6))
+    q[:,[0,2]] *= s[:,None]
+    q[:,2] -= .086 + neck*.018
+    return q
+v = crop(v)
+features = {}
+for k, a,b in [('skin',0,11248),('cavity',11248,14062),('tongue',14062,17039),
+               ('teeth',17039,21451),('lashes',25351,26719)]:
+    select = (F[:,0]>=a)&(F[:,0]<b)
+    if k=='skin':
+        select &= np.min(v[F,1],axis=1)>-.20
+    features[k]=ix[select]
+expr = {k[2:]:m[k]*.0103 for k in sorted(m) if k.startswith('x_') and 'Pupil' not in k and 'eyeLook' not in k}
+for seed in (45,113,76):
+    delta = np.tensordot(np.random.default_rng(seed).normal(size=100)*.75,m['ids'],1)
+    expr['id'+str(seed)] = crop(relative(m['v']+delta))-v
+for level, budgets in enumerate([[99999]*5,[7600,300,380,800,0],[1550,90,0,0,0],[150,0,0,0,0]]):
+    ids, index, groups = compact(v[vi],features,dict(zip(features,budgets)))
+    src = vi[ids]
+    arrays = dict(ix=index, pos=v[src].astype('float32'), uv=uv[ids].astype('float32'),
+                  src=src.astype('uint16'))
+    keys=[]
+    for k,q in expr.items():
+        if level==3 and not k.startswith('id'):
+            continue
+        a = np.rint(q[src]*100000).astype('int16')
+        nz = np.nonzero(np.any(a!=0,axis=1))[0]
+        if len(nz):
+            arrays[k+'$'] = nz.astype('uint16')
+            arrays[k] = a[nz]
+            keys.append(k)
+    pack('face'+str(level),arrays,dict(groups=groups,keys=keys,eyes=eyes(v).tolist()))
