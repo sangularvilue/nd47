@@ -123,10 +123,11 @@ export function buildWorld(data, T, scene, env) {
   const tileMeshes = (g, mat) => { const grp = new THREE.Group(); for (const t of splitTiles(g, 560)) { const m = new THREE.Mesh(t, mat); m.receiveShadow = true; grp.add(m); } return grp; };
 
   // ---------------- laid surfaces ----------------
-  const AREA = { playground: [0x5a3a30, 0.95], sand: [0xb39c72, 1], track: [0x6e332a, 0.9], court: [0x34564a, 0.8] }, waterPolys = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain');
+  const AREA = { playground: [0x5a3a30, 0.95], sand: [0xa8946c, 1], track: [0x6e332a, 0.9], court: [0x34564a, 0.8] }, waterPolys = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain');
   for (const [t, [color, roughness]] of Object.entries(AREA)) {
-    const gb = new GeoBuilder(); for (const a of data.areas) if (a.t === t) capPoly(gb, a.o, a.hl, 0.02, 4, [1, 1, 1], true);
-    if (gb.count) scene.add(tileMeshes(draped(gb, 1.6), decal(addDetail(new THREE.MeshStandardMaterial(S && S.concrete_pavement ? S.set('concrete_pavement', 1, { color: new THREE.Color(color).multiplyScalar(t === 'sand' ? 2.2 : 1.8) }) : { color, roughness }), 4.3, 0.3))));
+    const gb = new GeoBuilder(); for (const a of data.areas) if (a.t === t) capPoly(gb, a.o, a.hl, t === 'sand' ? 0.11 : 0.02, 4, [1, 1, 1], true);
+    if (t === 'sand' && gb.count) { scene.add(tileMeshes(draped(gb, 0.75), decal(new THREE.MeshStandardMaterial({ color, roughness })))); continue; } // raked sand: no slabs, and close to the ground's own bumps
+    if (gb.count) scene.add(tileMeshes(draped(gb, 1.6), decal(addDetail(new THREE.MeshStandardMaterial(S && S.concrete_pavement ? S.set('concrete_pavement', 1, { color: new THREE.Color(color).multiplyScalar(1.8) }) : { color, roughness }), 4.3, 0.3))));
   }
 
   // ---------------- water ----------------
