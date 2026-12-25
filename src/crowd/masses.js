@@ -11,7 +11,7 @@ import { SURF } from '../surface.js';
 import { patch } from '../materials.js';
 import { bakeSheet, skinOf, CELL, SPAN, MID, HIGH, STILL } from './sheet.js';
 import { where, WHERE, random } from './routes.js';
-import { NAMES, POSE, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
+import { HATS, NAMES, POSE, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
 import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
 
 const CELLN = 16, NARROW = [0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2.1, 2.8, 4];
@@ -36,7 +36,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   function dress(i, name, role, sex, speed = 0) {
     const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A = any(pool), f = A.sex === 'f', bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = isSit(name) && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1;
     av[i] = all.indexOf(A); act[i] = Math.max(0, NAMES.indexOf(name)); const sc = A.child ? 0.86 + rnd() * 0.2 : 0.955 + rnd() * 0.1; clipOf[i] = clipsOf(A).indexOf(clipFor(A.anim.clips, name, speed, sc, rnd()));
-    iR.set([look & 255, look >> 8, NOHAT.test(A.name) ? 0 : r < (f ? 0.14 : 0.36) ? 1 : r < (f ? 0.26 : 0.46) ? 2 : 0, rnd() * 255], i * 4);
+    iR.set([look & 255, look >> 8, !HATS || NOHAT.test(A.name) ? 0 : r < (f ? 0.14 : 0.36) ? 1 : r < (f ? 0.26 : 0.46) ? 2 : 0, rnd() * 255], i * 4);
     iQ[i * 4 + 3] = sc; iK.set([sheet.bodyOf.get(A), POSE[name] ?? 0, av[i] * 2 + (isWalk(name) ? 1 : 0), 90 + rnd() ** 2 * 140], i * 4); iQ[i * 4 + 1] = rnd(); return A;
   }
   const clip = (i) => { const A = all[av[i]]; return A.anim.clips[clipsOf(A)[clipOf[i]]]; };
