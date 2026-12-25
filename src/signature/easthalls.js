@@ -3,7 +3,7 @@
 // dunne-hall, flaherty-hall, baumer-hall, johnson-family-hall, duncan-hall, jenkins-hall, nanovic-hall, keough-hall, oneill-family-hall, mcglinn-hall, welsh-family-hall, pasquerilla-east-hall, compton-family-ice-arena.
 // Places and heights: lidar 2017 and OpenStreetMap. Assumed: sides no picture shows; depth of recesses; all that is smaller than about half a metre.
 import { W } from '../geo.js';
-import { Face, turn, back, shade, arc, block, prism, octagon, turret, gable, portal, pane, win, band, stoneBay, cross, LIME, LIME_D, U } from './eastparts.js';
+import { lantern, diaper, Face, turn, back, shade, arc, block, prism, octagon, turret, gable, portal, pane, win, band, stoneBay, cross, LIME, LIME_D, U } from './eastparts.js';
 
 const JORDAN = 16379762, STINSON = 76235096, DPAC = 76235097, MCCOURTNEY = 448525478, MENDOZA = 43666502, SLATE = '70777d';
 const DUNNE = 594247407, FLAHERTY = 594247410, BAUMER = 726163744, JOHNSON = 986070416, DUNCAN = 16217291, JENKINS = 397174211, COMPTON = 198929102, PASQUERILLAS = [152170426, 16568209];
@@ -33,7 +33,7 @@ export function prepareHalls(data) {
   on(JOHNSON, (k) => { k.dropWing(([u, v], m) => near(u, 564.7) && m[5] > 8); k.drop((p, q, w) => near(w[5], 9) && Math.max(p[1], q[1]) < 204.6); open(JOHNSON, k); k.wing(564.7, 201.2, 7.2, 3, 5.2); k.wall(557.6, 198.2, 571.9, 198.2, 5.2); k.wall(571.9, 198.2, 571.9, 204.2, 5.2); k.wall(557.6, 204.2, 557.6, 198.2, 5.2); k.ridge(564.7, 200.3, 3.9, 3.9, 5.2, 4.8); k.b.rf = []; k.wall(560.5, 204.2, 571.9, 204.2, 7, 0, 5); k.wall(557.6, 204.2, 560.5, 204.2, 9, 0, 5); for (const u of [577, 581, 585, 589, 593, 597]) k.dormer(u, -5.4, 2.4, 17, 1); for (const v of [185, 190, 195]) k.dormer(v, 4.2, 2.2, 17.6, 0); });
   on(DUNCAN, (k) => { k.cut('v', -540.2, -371, -363.8); k.cut('v', -537.8, -371, -363.8); k.door(-368, -537, 5); });
   on(JENKINS, (k) => {
-    k.dropWing(([u, v]) => near(u, 90.7, 1) && near(v, -771.3, 1)); k.drop((p, q, w) => near(w[5], 16.2) && Math.min(p[1], q[1]) > -777.5); k.wing(90.7, -771.3, 19.9, 5.5, 13.6, 1, 4.9); k.wall(110.5, -776.8, 110.5, -765.9, 13.6, 4.9); k.wall(110.5, -765.9, 106.5, -765.9, 13.6); k.wall(95.3, -765.9, 75.2, -765.9, 13.6);
+    k.dropWing(([u, v]) => near(u, 90.7, 1) && near(v, -771.3, 1)); k.cut('u', 70.8, -827.9, -808.2); k.drop((p, q, w) => near(w[5], 16.2) && Math.min(p[1], q[1]) > -777.5); k.wing(90.7, -771.3, 19.9, 5.5, 13.6, 1, 4.9); k.wall(110.5, -776.8, 110.5, -765.9, 13.6, 4.9); k.wall(110.5, -765.9, 106.5, -765.9, 13.6); k.wall(95.3, -765.9, 75.2, -765.9, 13.6);
     for (const [d, at, m, w] of JG) { const i = d === 'E' || d === 'W' ? 0 : 1; k.drop((p, q, x) => x[6] > 0 && near(p[i], at, 0.6) && near(q[i], at, 0.6) && Math.abs((p[1 - i] + q[1 - i]) / 2 - m) < 1.5); k.cut(i ? 'v' : 'u', at, m - w / 2, m + w / 2); }
     for (const m of [78.9, 85.2, 91.5]) k.cut('v', -765.9, m - 2.8, m + 2.8); for (const m of [-782, -791.5]) k.cut('u', 61, m - 2.8, m + 2.8);
   });
@@ -93,6 +93,8 @@ const HALLS = {
     const F = face(P, 223.8, -884.5, 124.6, -884.5), S = (u) => 223.8 - u, m = S(173.5), T = gbs.trim, G = gbs.glass || gbs.units, h = { a: m - 3.4, b: m + 3.4, y0: -1.5, y1: 6.4, r: 5.6, pt: true };
     gable(F, gbs, m - 4.9, m + 4.9, -1, 0.7, -1.5, 15.6, 22.8, [h], tint, { slit: [1.5, 4.2, 2], back: 5.8 }); band(F, T, h, 0.78, 0, 1.25, LIME, 16); band(F, T, h, 0.9, 1.05, 1.3, LIME, 16); for (const s of [-1, 1]) F.box(T, m + s * 4.02 - 0.62, m + s * 4.02 + 0.62, 0.6, 0.78, -1.5, 6.4, LIME, false, false);
     { const i = -1.6, q = (s, o0, o1) => T.quad(F.P(s, o0, -1.5), F.P(s, o1, -1.5), F.P(s, o1, 6.4), F.P(s, o0, 6.4), ...U, LIME_D); q(h.a, 0.7, i); q(h.b, i, 0.7); const w = win(m, 4.8, 6.2, 8.2, { r: 2.4, n: 5, ny: [7.2], ring: 0, frame: [0.09, 0.05, 0.03] }); F.wall(T, h.a, h.b, 3.4, 12.7, [w], i, shade(LIME, 0.86)); F.fill(gbs, w, i, { nx: [0.2, 0.4, 0.6, 0.8], ny: [7.3, 8.2], frame: [0.1, 0.05, 0.028], t: 0.12, sill: null });
+      { const K = [0.1, 0.05, 0.028], o = i + 0.13, y = 8.2, at = (r, f) => F.P(m - Math.cos(f) * r, o, y + Math.sin(f) * r); for (const r of [1.15, 1.75]) for (let k = 0; k < 12; k++) { const [f, g] = [k, k + 1].map((e) => e * Math.PI / 12); T.quad(at(r - 0.055, f), at(r - 0.055, g), at(r + 0.055, g), at(r + 0.055, f), ...U, K); T.quad(at(r - 0.055, g), at(r - 0.055, f), at(r + 0.055, f), at(r + 0.055, g), ...U, K); }
+        for (let k = 1; k < 8; k++) { const f = k * Math.PI / 8, c = Math.cos(f) * 0.05, s = Math.sin(f) * 0.05, q = (r, e) => F.P(m - Math.cos(f) * r + s * e, o, y + Math.sin(f) * r + c * e); T.quad(q(1.15, -1), q(2.4, -1), q(2.4, 1), q(1.15, 1), ...U, K); T.quad(q(2.4, -1), q(1.15, -1), q(1.15, 1), q(2.4, 1), ...U, K); } } // the head of the window: two half rings and spokes
       for (const c of arcPairs(h)) T.quad(F.P(c[0][0], i, c[0][1]), F.P(c[1][0], i, c[1][1]), F.P(c[1][0], 0.7, c[1][1]), F.P(c[0][0], 0.7, c[0][1]), ...U, LIME_D);
       F.flat(G, h.a, h.b, 0, 3.4, i, [1, 1, 1]); for (const s of [-1.65, 1.65]) { F.box(T, m + s - 1.25, m + s + 1.25, i, i + 0.12, 0, 2.5, [0.21, 0.085, 0.035]); for (const e of [-0.6, 0.6]) { F.flat(G, m + s + e - 0.42, m + s + e + 0.42, 0.4, 2.2, i + 0.14, [1, 1, 1]); } F.flat(T, m + s - 0.02, m + s + 0.02, 0, 2.5, i + 0.15, [0.03, 0.02, 0.015]); } F.box(T, h.a, h.b, i, i + 0.15, 3.3, 3.75, LIME); for (let k = 0; k <= 6; k++) { const s = h.a + (h.b - h.a) * k / 6; F.flat(T, s - 0.05, s + 0.05, 2.5, 3.3, i + 0.13, [0.1, 0.05, 0.028]); }
       T.quad(F.P(h.a, i, 0.03), F.P(h.a, 0.8, 0.03), F.P(h.b, 0.8, 0.03), F.P(h.b, i, 0.03), ...U, LIME_D); }
@@ -146,9 +148,15 @@ Object.assign(HALLS, {
   },
   // gables with stone window panels on every front, small gables between them
   [JENKINS](P, gbs, tint) {
-    const three = [[1, 3.2], [5.2, 7.9], [9.6, 12.2]]; for (const [d, at, m, w, e, r] of JG) { const F = look(P, d, at, m, w), c = w / 2; gable(F, gbs, 0, w, -0.5, 0.35, -1.5, e, e + r, [-1, 1].flatMap((s) => three.map(([y, z]) => win(c + s * (w / 2 - 1.35), 0.9, y + 0.2, z - 0.4, { n: 1, ring: 0.16 }))), tint, { slit: [2.2, 1.5, 3], back: r > 4 && at < -100 ? 0 : 3 }); stoneBay(F, gbs, c, 5, 4.4, 12.9, three.slice(1), 4, 0.35); pane(F, gbs, c, 3.6, 1.1, 3.1, 0.35, 4); }
+    const three = [[1, 3.2], [5.2, 7.9], [9.6, 12.2]]; for (const [d, at, m, w, e, r] of JG) { const F = look(P, d, at, m, w), c = w / 2; gable(F, gbs, 0, w, -0.5, 0.35, -1.5, e, e + r, [-1, 1].flatMap((s) => three.map(([y, z]) => win(c + s * (w / 2 - 1.35), 0.9, y + 0.2, z - 0.4, { n: 1, ring: 0.16 }))), tint, { slit: [2.2, 1.5, 3], back: r > 4 && at < -100 ? 0 : 3 }); diaper(F, gbs, 0, w, e, e + r, 0.375, tint); stoneBay(F, gbs, c, 5, 4.4, 12.9, three.slice(1), 4, 0.35); pane(F, gbs, c, 3.6, 1.1, 3.1, 0.35, 4); }
     for (const [d, at, m] of [['N', -765.9, 78.9], ['N', -765.9, 85.2], ['N', -765.9, 91.5], ['W', 61, -782], ['W', 61, -791.5]]) { const F = look(P, d, at, m, 5.6); gable(F, gbs, 0, 5.6, -0.4, 0.25, -1.5, 12.2, 16.4, [1.1, 5.2, 9.3].map((y) => win(2.8, 2.9, y, y + 2.2, { n: 3, ring: 0.16 })), tint, { back: 4, kneel: false }); }
     for (const [d, at, m] of [['N', -765.6, 82.05], ['W', 60.75, -786.8]]) { const F = look(P, d, at, m, 3), h = 3; block(F, gbs, 0, h, -0.4, 0.8, -1.5, 3.9, [{ a: 0.45, b: 2.55, y0: -1.5, y1: 2.1, r: 0.8, pt: true }], { stone: LIME, cap: 0.15 }); portal(F, gbs, 1.5, 2.1, 0.8, { spring: 2.1, rise: 0.8, deep: 0.45, ring: 0.2, oak: [0.42, 0.17, 0.04], head: 2.05 }); }
+    lantern(P, gbs, 76.3, -807.9, 0.85, 21.5, 26, [[0.95, 26.1], [0.75, 26.7], [0.4, 27.2], [0.12, 27.5], [0.02, 27.9]], { open: [0.6, 24, 25.6] }); // over the crossing of the roofs
+    { // the arcade at the back of the court: five pointed openings before a dark walk
+      const F = look(P, 'W', 70.8, -818.05, 19.7), T = gbs.trim, n = 5, p = F.L / n, hs = Array.from({ length: n }, (_, i) => ({ a: p * (i + 0.5) - 1.25, b: p * (i + 0.5) + 1.25, y0: -1.5, y1: 2.1, r: 1.35, pt: true }));
+      F.wall(gbs.plain, 0, F.L, -1.5, 4.83, hs, 0, tint, true); F.box(T, 0, F.L, -0.3, 0.12, 4.83, 5.1, LIME); for (const h of hs) { const i = -0.9, q = (s, a, c) => T.quad(F.P(s, a, h.y0), F.P(s, c, h.y0), F.P(s, c, h.y1), F.P(s, a, h.y1), ...U, LIME_D); q(h.a, 0, i); q(h.b, i, 0); for (const c of arcPairs(h)) T.quad(F.P(c[0][0], i, c[0][1]), F.P(c[1][0], i, c[1][1]), F.P(c[1][0], 0, c[1][1]), F.P(c[0][0], 0, c[0][1]), ...U, LIME_D); band(F, T, h, 0.05, 0, 0.3, LIME, 8); for (const [a, c] of [[h.a - 0.3, h.a], [h.b, h.b + 0.3]]) F.flat(T, a, c, h.y0, h.y1, 0.05, LIME);
+        F.flat(T, h.a, h.b, h.y0, 3.5, i, [0.05, 0.045, 0.04]); F.flat(gbs.glass || gbs.units, h.a + 0.4, h.b - 0.4, 0.1, 2.5, i + 0.02, [1, 1, 1]); T.quad(F.P(h.a, i, 0.03), F.P(h.a, 0, 0.03), F.P(h.b, 0, 0.03), F.P(h.b, i, 0.03), ...U, LIME_D); }
+    }
   },
   // (the ground stands 2.5 m over the building's datum here) the brick block at the north-west corner: a tall window of three lights, narrow slits, limestone finials
   [COMPTON](P, gbs, tint) {
@@ -184,8 +192,8 @@ export const porch = (u0, u1, v0, v1, side, m, h, d) => { // side: where the ope
 };
 const SOLID = {
   [BAUMER]: porch(-220.95, -215.55, -656.5, -653.7, 'S', -218.25, 1.05, 0.5), [DUNCAN]: porch(-370.1, -364.7, -538.6, -535.6, 'N', -367.4, 1.5, 2.8), [STINSON]: porch(111.2, 125.4, -613.6, -601.6, 'E', -607.6, 1.9, 1.4),
-  [MENDOZA]: porch(182.4, 187.7, -679, -667.6, 'E', -675.7, 2.5, 1.8), [COMPTON]: porch(628.2, 653.8, -993.3, -977.1, 'N', 641.4, 2.8, 0.8), [DUNNE]: [...porch(539, 540.3, 138.4, 142.6, 'E', 140.5, 1.1, 0.35), box(539, 539.9, 112.4, 122.2)],
-  [DPAC]: [octagon(181.6, -884.6, 3.3), box(164.8, 168.4, -886.2, -880.5)], [MCCOURTNEY]: [[[592.4, -47], [590.6, -48.3], [590.6, -52.1], [592.4, -53.4]]], [FLAHERTY]: [[[542.4, 60.6], [544, 61.7], [544, 64.3], [542.4, 65.4]]], [JOHNSON]: [[[600.5, 171.6], [599.1, 170.7], [599.1, 168.7], [600.5, 167.8]]],
+  [MENDOZA]: [...porch(182.4, 187.7, -679, -667.6, 'E', -675.7, 2.5, 1.8), box(187.2, 189, -678.5, -673)], [COMPTON]: porch(628.2, 653.8, -993.3, -977.1, 'N', 641.4, 2.8, 0.8), [DUNNE]: [...porch(539, 540.3, 138.4, 142.6, 'E', 140.5, 1.1, 0.35), box(539, 539.9, 112.4, 122.2)],
+  [DPAC]: [octagon(181.6, -884.6, 3.3), box(164.8, 168.4, -886.2, -880.5), box(168.6, 170.1, -884.6, -883.75), box(176.9, 178.4, -884.6, -883.75)], [MCCOURTNEY]: [[[592.4, -47], [590.6, -48.3], [590.6, -52.1], [592.4, -53.4]]], [FLAHERTY]: [[[542.4, 60.6], [544, 61.7], [544, 64.3], [542.4, 65.4]]], [JOHNSON]: [[[600.5, 171.6], [599.1, 170.7], [599.1, 168.7], [600.5, 167.8]]],
   [JORDAN]: [[[563.5, -308], [563.5, -315.8], [566.2, -318.8], [570.6, -318.8], [573.4, -315.8], [573.4, -308]], box(621, 634.6, -325.4, -317)],
   [JENKINS]: [...porch(80.55, 83.55, -766, -764.8, 'N', 82.05, 1.05, 0.45), ...porch(59.95, 61, -788.3, -785.3, 'W', -786.8, 1.05, 0.45)],
 };
