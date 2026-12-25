@@ -19,7 +19,7 @@ export function skinMaterial(maps, shared) {
     f = swap(f, '#include <map_fragment>', `#include <map_fragment>
       wrH = 0.0; if (uFaceTile > 0.5) wrH = dot(texture2D(tWr, vMapUv) - 0.549, mix(uWR, uWL, smoothstep(0.48, 0.52, vMapUv.x))); diffuseColor.rgb *= 1.0 + clamp(wrH, -0.5, 0.0) * vec3(0.55, 0.8, 0.9);
       diffuseColor.rgb *= mix(vec3(0.16, 0.08, 0.07), vec3(1.0), smoothstep(0.02, 0.07, vF.x)); fM = texture2D(tMask, vMapUv); float inn = vF.y; fHair = fM.b * (1.0 - inn); fLip = fM.g * (1.0 - inn);
-      vec3 wet = uFlesh * mix(1.0, 0.75, vN(vMapUv * 300.0)); diffuseColor.rgb = mix(diffuseColor.rgb, wet, smoothstep(0.35, 0.9, inn)); diffuseColor.rgb *= mix(1.0, mix(0.10, 0.42, uMouth), smoothstep(0.55, 1.0, inn));`);
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, mix(0.88, 1.0, fHair)); /* the daylight grade adds colour */ vec3 wet = uFlesh * mix(1.0, 0.75, vN(vMapUv * 300.0)); diffuseColor.rgb = mix(diffuseColor.rgb, wet, smoothstep(0.35, 0.9, inn)); diffuseColor.rgb *= mix(1.0, mix(0.10, 0.42, uMouth), smoothstep(0.55, 1.0, inn));`);
     f = swap(f, '#include <roughnessmap_fragment>', `float mott = vN(vMapUv * 90.0), po = pore(vMapUv * 420.0), oil = vF.w; // forehead, nose and lids carry more oil
       float roughnessFactor = mix(0.56, 0.40, oil) + 0.10 * (mott - 0.5); roughnessFactor = mix(roughnessFactor, 0.36, fLip); roughnessFactor = mix(roughnessFactor, 0.62, fHair); roughnessFactor = mix(roughnessFactor, 0.22, smoothstep(0.4, 0.9, vF.y));`);
     f = swap(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -37,7 +37,7 @@ export function skinMaterial(maps, shared) {
       { reflectedLight.indirectDiffuse *= 1.0 + uFill * (0.55 + 1.15 * uDark) * (1.0 - fHair) + 0.7 * fHair; reflectedLight.indirectSpecular *= 1.0 + 0.5 * uFill * uDark; /* people light a face too; for a hard outdoor grade */ float ao = vF.x; vec3 c = pow(vec3(ao), vec3(0.72, 1.0, 1.08)); reflectedLight.indirectDiffuse *= c; float nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); reflectedLight.indirectSpecular *= clamp(pow(nv + ao, 2.0) - 1.0 + ao, 0.0, 1.0) * mix(1.0, 0.45, fHair); reflectedLight.directSpecular *= smoothstep(0.1, 0.55, ao) * mix(1.0, 0.5, fHair);
         float fuzz = pow(1.0 - nv, 4.0) * (1.0 - fHair) * (1.0 - fLip) * (1.0 - vF.y); reflectedLight.indirectDiffuse += fuzz * 0.10 * reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(0.05)) * ao; }` + HAIRSHINE.replace('GATE', 'fHair * fM.a').replace('DENS', '(0.2 + 1.7 * vN(vMapUv * vec2(520.0, 60.0)))'));
     sh.fragmentShader = f;
-  }; m.customProgramCacheKey = () => 'faceskin'; return m;
+  }; m.customProgramCacheKey = () => 'faceskin2'; return m;
 }
 // eyeball: one sphere with a cornea; iris, white and veins are drawn, the iris lies behind the cornea
 export function eyeMaterial(iris, rim) {
@@ -53,14 +53,14 @@ export function eyeMaterial(iris, rim) {
       float fib = vN(vec2(a * 26.0, k * 3.5)) * 0.55 + vN(vec2(a * 61.0 + 4.0, k * 5.0)) * 0.45, ruf = vN(vec2(a * 9.0 + 2.0, 1.0)); fib *= 1.0; float col = smoothstep(pu + 0.06, pu + 0.17 + 0.12 * ruf, k);
       vec3 ir = mix(uIris2, uIris, col) * (0.45 + 1.0 * fib * fib + 0.35 * fib); ir *= 1.0 - 0.72 * smoothstep(0.80, 1.0, k); ir *= 0.75 + 0.5 * smoothstep(0.1, -0.9, dot(normalize(q + 1e-6), vec2(0.0, 1.0))) * (1.0 - smoothstep(0.7, 1.0, k)); ir = mix(vec3(0.004), ir, smoothstep(pu - 0.035, pu + 0.035, k));
       float si = atan(length(vB.xy), vB.z); vec2 vv = vB.xy / 0.0148; float ve = pow(1.0 - abs(vN(vv * 11.0 + 3.0 * vN(vv * 5.0)) * 2.0 - 1.0), 14.0) + 0.6 * pow(1.0 - abs(vN(vv * 23.0 + 9.0) * 2.0 - 1.0), 12.0); float side = smoothstep(0.45, 1.05, si);
-      vec3 wh = mix(vec3(0.71, 0.665, 0.625), vec3(0.62, 0.43, 0.37), side * (0.45 + 0.35 * uWarm)); wh = mix(wh, vec3(0.62, 0.20, 0.15), clamp(ve, 0.0, 1.0) * 0.30 * smoothstep(0.42, 0.9, si)); wh *= mix(vec3(0.62, 0.66, 0.74), vec3(1.0), smoothstep(0.0058, 0.0070, length(vB.xy)));
+      vec3 wh = mix(vec3(0.71, 0.665, 0.625), vec3(0.62, 0.43, 0.37), side * (0.45 + 0.35 * uWarm)); wh = mix(wh, vec3(0.62, 0.20, 0.15), clamp(ve, 0.0, 1.0) * 0.30 * smoothstep(0.42, 0.9, si)); wh *= mix(vec3(0.62, 0.66, 0.74), vec3(1.0), smoothstep(0.0058, 0.0070, length(vB.xy))); wh *= 1.0 + 0.24 * uWarm;
       eA = smoothstep(1.03, 0.93, k) * step(0.0, vB.z); diffuseColor.rgb = mix(wh, ir, eA);
       // the lids shade the ball
       vec3 h = vHead; float s = clamp((h.x - uRim[2]) / (uRim[3] - uRim[2]), 0.0, 1.0), arc = pow(max(4.0 * s * (1.0 - s), 0.0), 0.6), corner = mix(uRim[4], uRim[5], s), up = mix(corner, uRim[0], arc), lo = mix(corner, uRim[1], arc), hh = max(uRim[0] - uRim[1], 0.001); float dU = up - h.y, dL = h.y - lo, dC = min(s, 1.0 - s) * (uRim[3] - uRim[2]);
-      float occ = smoothstep(-0.0008, 0.0042, dU) * mix(0.62, 1.0, smoothstep(-0.0005, 0.0016, dL)) * mix(0.55, 1.0, smoothstep(0.0, 0.0045, abs(dC))); occ = mix(0.20, 1.0, occ); diffuseColor.rgb *= mix(vec3(1.0), pow(vec3(occ), vec3(0.8, 1.0, 1.05)), 0.9);`);
+      float occ = smoothstep(-0.0008, 0.0042, dU) * mix(0.62, 1.0, smoothstep(-0.0005, 0.0016, dL)) * mix(0.55, 1.0, smoothstep(0.0, 0.0045, abs(dC))); occ = mix(0.20 + 0.16 * uWarm, 1.0, occ); diffuseColor.rgb *= mix(vec3(1.0), pow(vec3(occ), vec3(0.8, 1.0, 1.05)), 0.9);`);
     f = swap(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.24 + 0.12 * vN(vv * 40.0), 0.085, smoothstep(0.0072, 0.0060, length(vB.xy)) * step(0.0, vB.z));');
     f = swap(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
-      reflectedLight.indirectSpecular *= occ * smoothstep(0.0006, 0.0030, dU) * 0.5; reflectedLight.directSpecular *= smoothstep(0.0003, 0.0014, dU) * 0.65; reflectedLight.directDiffuse *= mix(1.0, 0.75, 1.0 - occ);`);
+      reflectedLight.indirectSpecular *= occ * smoothstep(0.0006, 0.0030, dU) * 0.5; reflectedLight.directSpecular *= smoothstep(0.0003, 0.0014, dU) * 0.65; reflectedLight.directDiffuse *= mix(1.0, 0.75, 1.0 - occ); { vec3 vv_ = normalize(vViewPosition), rr = reflect(-vv_, normalize(normal)); float win = smoothstep(0.955, 0.985, dot(rr, normalize(vec3(-0.30, 0.50, 0.80)))); reflectedLight.indirectSpecular += win * (0.6 + 0.8 * uWarm) * smoothstep(0.0003, 0.0014, dU) * reflectedLight.indirectDiffuse.g / max(diffuseColor.g, 0.05); } /* a window of sky in every eye */`);
     sh.fragmentShader = f;
   }; m.customProgramCacheKey = () => 'faceeye'; return m;
 }
