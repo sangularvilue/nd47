@@ -2,6 +2,7 @@
 // real ones rather than guesses from the footprint (see tools/fit_roofs.py for the data layout).
 import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
+import { signature } from './signature.js';
 
 // roof tint from the aerial photo: [r,g,b] 0..1 with the summer haze taken out
 const dehaze = (hex) => [0, 2, 4].map((i) => Math.min(1, Math.max(0, (parseInt(hex.slice(i, i + 2), 16) - 74) / 165)));
@@ -254,6 +255,7 @@ export function buildFitted(b, gbs, tint) {
       rake(trim, a, ye - 0.2, c, yt - 0.2, n, 0.06, 0.19, FASCIA); rake(trim, d, ye - 0.2, c, yt - 0.2, n, 0.06, 0.19, FASCIA);
     }
   }
+  signature(b, gbs, tint);
 }
 
 // Entrances where the survey or a footpath puts one. Steps, surround and leaves; modern blocks get glazed doors.

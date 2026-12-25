@@ -12,6 +12,7 @@ import { OPEN, openRect, uSnap } from './windows.js';
 import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
 import { roofSkin, plainGlass } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
+import { posts, prepareSignature, solids } from './signature.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
 import { IDS as CROSSROADS, settle as settleCrossroads } from './extras/crossroads/table.js';
 import { doorCut } from './library.js';
@@ -79,7 +80,7 @@ export function outskirts([x0, y0, x1, y1], n) {
 }
 
 export function buildWorld(data, T, scene, env) {
-  const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
+  prepareSignature(data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
   smoothRoads(data); // before anything is laid along a street
@@ -213,7 +214,8 @@ export function buildWorld(data, T, scene, env) {
     const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos[k] += base; }); pend = null; };
     const wingBoxes = (b) => {
       const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
-      for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; out.colliders.push({ o: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]), n: b.n, id: b.id }); }
+      for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; for (const o of solids(b, [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]))) out.colliders.push({ o, n: b.n, id: b.id }); }
+      for (const o of posts(b)) out.colliders.push({ o, n: b.n, id: b.id });
     };
     for (const b of data.buildings) {
       flush();
