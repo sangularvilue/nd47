@@ -3,6 +3,8 @@
 //   const R = await loadRig('man'); await addMotion(R, ['skin', 'jeans', 'hoodie', ...]);   // before makeCast; every garment the people of this build wear
 //   R.H.clips then also has walk_neutral walk_stroll walk_brisk walk_pockets walk_phone walk_cup walk_carry, talk_a-d, listen_a-b, laugh, idle_a-d,
 //   pal (a stroll of 11 strides, 13 s, no two steps alike; his left hand in the pouch, her right one round a cup), sit_a-b, cheer_a-b, clap, start, stop, turn_l, turn_r.  Everybody who stands does so on the same two feet: standing clips fade into each other without a foot moving.
+//   st_a-f: 20 s of standing about, weight on one leg, now and then on the other: a thumb-side pocket, b arms folded, c cup, d phone, e hand on hip, f both hands in pockets (his: the pouch of a hoodie).
+//   say_a-c, ha_a-c: speaking with the free hand and laughing (4.2 s, from t = 0) on the same feet as st_a-c, so each fades into its own letter. mixStances(people) hands them out so that neighbours differ.
 //   const mv = makeMover(R, p);  mv.act('talk_a');  mv.go(x, y, 'walk_brisk');  mv.face(heading);  each frame, before cast.update(dt): mv.update(dt)
 import * as THREE from 'three';
 import { loadGarment } from './kit.js';
@@ -56,4 +58,11 @@ export function makeMover(R, p, { idle = 'idle_a', rate = 1 } = {}) {
         else { const w = last ? 'walk_neutral' : S.style; if (p.clip !== w && next) { to(w, 0, 0.5); p.tFrom = 0; } } }
       if (S.goal && left > stopLen * 0.6) p.h += clamp(wrap(want() - p.h), -0.9 * dt, 0.9 * dt); }
   };
+}
+
+// who stands how: people { x, y, sex, wear } standing together get different stances and moments, never the one a neighbour within reach has
+export function mixStances(P, { seed = 1, reach = 2.2, with: only = 'abcdef' } = {}) {
+  let s = seed * 7919 + 11; const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646, used = {}, got = new Map();
+  for (const p of P) { const near = P.filter((q) => got.has(q) && Math.hypot(q.x - p.x, q.y - p.y) < reach).map((q) => got.get(q)), can = [...only].filter((k) => k !== 'f' || p.sex !== 'man' || Object.values(p.wear || {}).includes('hoodie')); const k = can.map((c) => [near.filter((n) => n === c).length * 100 + (used[c] || 0) * (c === 'e' ? 2.5 : c === 'b' ? 1.4 : 1) + rnd() * 1.2, c]).sort((a, b) => a[0] - b[0])[0][1]; got.set(p, k); used[k] = (used[k] || 0) + 1; p.stance = k; p.clip = 'st_' + k; p.t = rnd() * 20; }
+  return P;
 }
