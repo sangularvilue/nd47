@@ -1,5 +1,6 @@
 // What people do: which clips stand for an act, what is in the right hand, which picture of the card sheet comes closest, what must keep time.
 // The clips are made by tools/people/clips.mjs. A clip named twice is seen twice as often. No three.js here.
+export const HATS = false; // nobody wears a hat until the new ones are ready
 export const ACTS = {
   // ---- on foot; everybody walks at the speed of their party, in the clip of the list that comes nearest to it
   walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_04', 'walk_plain', 'walk_plain', 'walk_heavy', 'walk_pocketL', 'walk_pocketL', 'walk_pocketR', 'walk_pocketR', 'walk_strap', 'walk_strap', 'walk_fold', 'walk_stroll_01', 'walk_stroll_02', 'walk_cool_01', 'walk_brisk', 'walk_fast_01', 'walk_fast_03', 'walk_slow_02'],
