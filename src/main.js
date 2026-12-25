@@ -426,7 +426,7 @@ function loop(now) {
   agent.position.set(player.x, groundY(), -player.y); agent.rotation.y = player.h;
   agent.visible = !(mode === 'play' || mode === 'map') || follow.dist > 0.75; // backed against a wall, the lens is inside his head
   if (lib) lib.update(dt, player, camera.position);
-  { const here = !flying() ? room() : null, rm = here?.outdoor ? null : here, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS;
+  { const here = !flying() ? room() : airRoom(), rm = here?.outdoor ? null : here, inside = rm != null || (player.level != null && !flying()), o = OUTDOORS; // a camera that flies into the Basilica sees it in its own light
     // the eye stops down when it faces the sun, and takes half a second to do it
     squint += (THREE.MathUtils.smoothstep(camera.getWorldDirection(tmpV).dot(sunDir), 0.72, 0.98) - squint) * (1 - Math.exp(-dt * 6));
     // and opens up under dense trees, judging by the light a few metres ahead
@@ -477,6 +477,7 @@ function loop(now) {
 const flying = () => mode === 'drone' || mode === 'photo';
 const baseY = (x, y, lv) => (lv != null && lib ? lib.floorY(lv) : extras?.room(x, y)?.floorY(x, y) ?? SURF.h(x, y));
 const groundY = () => player.z ?? baseY(player.x, player.y, player.level); // the engine smooths steps and kerbs
+const airRoom = () => { const x = camera.position.x, y = -camera.position.z, h = camera.position.y, r = extras?.room(x, y), c = r?.baked && (typeof r.ceilY === 'function' ? r.ceilY(x, y) : r.ceilY); return c && h < c + 1 && h > r.floorY(x, y) - 0.5 ? r : null; };
 const room = () => (extras && player.level == null ? extras.room(player.x, player.y) : null);
 const activeCollider = () => (player.level != null && lib ? lib.ensure(player.level).collider : collider);
 function setLevel(lv, x, y) {

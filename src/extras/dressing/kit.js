@@ -62,7 +62,12 @@ export function solidMaterial(surf, print, lite) {
         if (m > 1e-20) { float k = inversesqrt(m), nr = clamp(1.4 - length(vViewPosition) / 18.0, 0.0, 1.0); normal = normalize(normal + (T * dN.x + B * dN.y) * k * 1.35 * nr); } }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0 // low sun through thin cloth and rubber
-        if (vP.w > 0.004) reflectedLight.directDiffuse += directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb) * saturate(-dot(normal, directionalLights[0].direction)) * 0.25;
+        #ifdef USE_BATCHING
+        #define SHINE 0.5
+        #else
+        #define SHINE 0.25
+        #endif
+        if (vP.w > 0.004) reflectedLight.directDiffuse += directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb) * saturate(-dot(normal, directionalLights[0].direction)) * SHINE;
         #endif`);
   });
 }
