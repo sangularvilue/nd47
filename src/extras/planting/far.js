@@ -2,6 +2,7 @@
 // faces) are taken once at start-up from the middle density. The card is laid out in the plant's own frame, so a stretched hedge stays exact.
 import * as THREE from 'three';
 import { patch } from '../../materials.js';
+import { settle } from '../../baked.js';
 
 const SIDES = 8, RES = 96, LOW = 0.12, HIGH = 0.85; // eight sides, seen nearly level and from about 49 degrees up
 const VS = 'attribute vec3 color; attribute vec4 aV; varying vec2 u; varying vec3 c, n; varying float a; void main() { u = uv; c = color; n = normal; a = aV.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -12,7 +13,7 @@ export function bakeFar(renderer, tex, geo, cut) {
   const st = [renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha(), renderer.autoClear, renderer.shadowMap.autoUpdate, renderer.getRenderTarget()]; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
   tex2.forEach((rt, k) => { mesh.material = mats[k]; renderer.setRenderTarget(rt); renderer.setClearColor(k ? 0x808099 : 0x33401f, 0); renderer.clear(); rt.scissorTest = true; // the clear colour is what filtered edges lean towards
     for (let j = 0; j < 2; j++) for (let i = 0; i < SIDES; i++) { const e = j ? HIGH : LOW, a = i / SIDES * Math.PI * 2; d.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); cam.position.copy(C).addScaledVector(d, R * 2); cam.lookAt(C); cam.updateMatrixWorld(); rt.viewport.set(i * RES, j * RES, RES, RES); rt.scissor.copy(rt.viewport); renderer.setRenderTarget(rt); renderer.render(scene, cam); } });
-  renderer.setRenderTarget(st[4]); renderer.setClearColor(st[0], st[1]); renderer.autoClear = st[2]; renderer.shadowMap.autoUpdate = st[3]; mats.forEach((m) => m.dispose()); geo.dispose();
+  renderer.setRenderTarget(st[4]); renderer.setClearColor(st[0], st[1]); renderer.autoClear = st[2]; renderer.shadowMap.autoUpdate = st[3]; settle(renderer, ...tex2); mats.forEach((m) => m.dispose()); geo.dispose();
   const card = new THREE.PlaneGeometry(2, 2); card.userData = { tris: 2 }; return { col: tex2[0].texture, nor: tex2[1].texture, frame: new THREE.Vector4(C.x, C.y, C.z, R), card };
 }
 
