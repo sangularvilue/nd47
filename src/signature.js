@@ -5,11 +5,12 @@
 // "double archway", magazine.nd.edu/stories/hall-portrait-howard; "covered archway", tour.nd.edu/locations/law-school; "arched opening through the first floor", residentiallife.nd.edu.
 // Morrissey: lidar (tower roof 20.5 m, turrets 23.4, a spire on the south-east corner 28.8); "one-sided spire", magazine.nd.edu/news/11318.
 // Badin: lidar (flat porch, 10 x 4 m, 6.4 m up); "a large porch and a balcony on the eastern side", en.wikipedia.org.
-// Log Chapel: "hand-hewn with a broadaxe", archives.nd.edu/ringel/art25.htm; "one-room cabin with an attic", mcgrathblog.nd.edu. No source tells of its door and windows, so it has none yet.
+// Log Chapel: "hand-hewn with a broadaxe", archives.nd.edu/ringel/art25.htm; "one-room cabin with an attic", mcgrathblog.nd.edu. Door, windows and the grey of the logs: tour.nd.edu/locations/log-chapel, drawn in signature/northquad.js.
 // Harris track: rear block and building lidar 2017, extent of the seats NAIP 2022, about 1,500 places facilities.nd.edu.
 // Assumed, for want of a photograph we may use: width, height and pointed shape of these arches, their plain stone surround, the square posts and plain railing of the porch.
 import { W } from './geo.js';
 import { TER, baseOf } from './terrain.js';
+import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
 
 const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, LAW = 76245805, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
@@ -30,6 +31,7 @@ const PASSAGES = {
 export function prepareSignature(data) {
   if (data.signature) return; data.signature = true; prepareLyons(data);
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b?.w) { b.logs = b.w; b.w = []; } } // no brick: buildFitted draws its roof, logCabin its walls
+  prepareNorthQuad(data);
   for (const b of data.buildings) {
     const make = PASSAGES[b.id]; if (!make || !b.w) continue; const p = make(b), L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), e = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L], t = [-e[1], e[0]], cuts = [];
     const at = (x, y) => [(x - p.a[0]) * e[0] + (y - p.a[1]) * e[1], (x - p.a[0]) * t[0] + (y - p.a[1]) * t[1]];       // along the walk, across it
@@ -58,7 +60,7 @@ export function solids(b, o) {
   const box = (a, d) => [p.on(S[0], a), p.on(S[1], a), p.on(S[1], d), p.on(S[0], d)]; return [...(C[0] < -h - 0.05 ? [box(C[0], -h)] : []), ...(C[1] > h + 0.05 ? [box(h, C[1])] : [])];
 }
 // the posts of the porch, the seats of the track
-export const posts = (b) => (b.passage?.own ? lyonsSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? porch(b).posts.map(([u, v]) => { const P = turn(b.ax), r = 0.18; return [P(u - r, v - r), P(u + r, v - r), P(u + r, v + r), P(u - r, v + r)]; }) : []);
+export const posts = (b) => (b.parts ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? porch(b).posts.map(([u, v]) => { const P = turn(b.ax), r = 0.18; return [P(u - r, v - r), P(u + r, v - r), P(u + r, v + r), P(u - r, v + r)]; }) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }
 
@@ -71,6 +73,7 @@ export function signature(b, gbs, tint) {
   if (b.id === MORRISSEY) turrets(b, gbs, tint);
   if (b.id === BADIN) drawPorch(b, gbs);
   if (b.logs) logCabin(b, gbs);
+  drawNorthQuad(b, gbs, tint);
   if (b.id === TRACK) seats(b, gbs);
 }
 
@@ -135,7 +138,7 @@ function logCabin(b, { trim }) {
     toward(trim, [P(0, 0, -1), P(L, 0, -1), P(L, 0, e), P(0, 0, e)], U, n3, CHINK); if (rise) toward(trim, [P(0, 0, e), P(L, 0, e), P(L / 2, 0, e + rise), P(L / 2, 0, e + rise)], U, n3, CHINK);
     for (let y = -0.75 + (gable ? 0.18 : 0), i = 0; ; i++) {
       const h = 0.27 + 0.06 * noise(i * 7 + w), y1 = y + h; if (y1 > e + (rise ? rise - 0.1 : 0)) break;
-      const at = (t) => (t > e ? (t - e) / rise * L / 2 + 0.03 : 0), cut = y1 > e ? at(y1) : -0.16, a = cut, c = L - cut, a0 = y > e ? at(y) : Math.min(cut, 0), c0 = L - a0, o = 0.05 + 0.025 * noise(i * 3 + w * 5), v = 0.75 + 0.4 * noise(i * 11 + w * 3), col = [0.31 * v, 0.245 * v, 0.18 * v], uv = [[a / 3, y], [c / 3, y], [c / 3, y1], [a / 3, y1]];
+      const at = (t) => (t > e ? (t - e) / rise * L / 2 + 0.03 : 0), cut = y1 > e ? at(y1) : -0.16, a = cut, c = L - cut, a0 = y > e ? at(y) : Math.min(cut, 0), c0 = L - a0, o = 0.05 + 0.025 * noise(i * 3 + w * 5), v = 0.75 + 0.4 * noise(i * 11 + w * 3), red = !gable && noise(i * 17 + w * 2) > 0.62, col = (red ? [0.27, 0.185, 0.13] : [0.36, 0.335, 0.295]).map((q) => q * v), uv = [[a / 3, y], [c / 3, y], [c / 3, y1], [a / 3, y1]];
       toward(trim, [P(a0, o, y), P(c0, o, y), P(c, o, y1), P(a, o, y1)], uv, n3, col); toward(trim, [P(a, 0, y1), P(c, 0, y1), P(c, o, y1), P(a, o, y1)], U, [0, 1, 0], col); toward(trim, [P(a0, 0, y), P(c0, 0, y), P(c0, o, y), P(a0, o, y)], U, [0, -1, 0], col);
       if (cut < 0) for (const [s, k] of [[a, -1], [c, 1]]) { toward(trim, [P(s, o, y), P(s, -0.2, y), P(s, -0.2, y1), P(s, o, y1)], U, [d[0] * k, 0, -d[1] * k], col); }
       y = y1 + 0.085;

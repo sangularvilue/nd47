@@ -12,10 +12,11 @@ const CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.41, 0.32], WHITE = [1, 1, 1],
 const PAINT = {
   Sorin3: [[[114, 118, 128], [0.70, 0.80, 0.98]], [[71, 70, 67], BUFF], [[70, 62, 51], [0.42, 0.365, 0.28]], [[24, 14, 9], OAK]],
   LaFortune6: [[[75, 66, 54], [0.56, 0.46, 0.30], BROWN], [[91, 75, 71], CREAM], [[24, 14, 9], OAK], [[35, 20, 13], OAK_D]],
+  ZahmCavanaugh11: [[[105, 106, 121], [0.74, 0.66, 0.54]]],
   StEdwards10: [[[10, 9, 8], [0.07, 0.048, 0.036]], [[24, 14, 9], OAK], [[128, 133, 146], [0.66, 0.56, 0.58]]],
 };
 function repaint(hall, m, v) {
-  if (!/^(plain|slate)/.test(m.c)) return; const L = PAINT[hall].map(([k, c, d]) => [k, enc(c), enc(d || c)]), n = new Int8Array(v.buffer, v.byteOffset); // a second colour goes on what looks up or down: the soffits and edges of a cornice
+  if (!/^(plain|slate|brickH)/.test(m.c)) return; const L = PAINT[hall].map(([k, c, d]) => [k, enc(c), enc(d || c)]), n = new Int8Array(v.buffer, v.byteOffset); // a second colour goes on what looks up or down: the soffits and edges of a cornice
   for (let o = 16; o < v.length; o += 20) for (const [k, c, d] of L) if (v[o] === k[0] && v[o + 1] === k[1] && v[o + 2] === k[2]) { v.set(Math.abs(n[o - 7]) > 80 ? d : c, o); break; }
 }
 
@@ -113,6 +114,7 @@ function* stEdwards(l, Mesh) {
 
 export const NORTH_EDIT = {
   Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return ix; },
+  ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return ix; },
   StEdwards10: (m, v, ix) => { repaint('StEdwards10', m, v); return edit(m, v, ix, () => false, (P) => inPorch(P)); },
 };
 export const NORTH_ADD = (Mesh) => ({ Sorin3: (l) => sorin(l, Mesh), LaFortune6: (l) => laFortune(l, Mesh), StEdwards10: (l) => stEdwards(l, Mesh) });
