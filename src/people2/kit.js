@@ -63,7 +63,7 @@ const VERT = `
 const FRAG = `
   uniform sampler2D tShoe, tShoeN; uniform highp sampler2DArray tFab; varying vec3 vR, vRN; varying vec4 vKd, vA, vB, vC; varying float vShade; float hTurn, hSkin, hFuzz, hRough, hSheen; vec3 hN;
   #if KIND == 8 || KIND == 14
-  vec2 hPlaid(float sl) { if (sl > 0.5) { vec2 s = ARMA.xy, d = ARMA.zw - s, p = vec2(abs(vR.x), vR.z) - s; float l = length(d), t = dot(p, d) / l; d /= l; return vec2(atan(dot(p, vec2(-d.y, d.x)), vR.y - mix(ARMB.x, ARMB.y, t / l)) * 0.052, t); } return vec2(mix(atan(vR.x, -vR.y * 1.4) * 0.165, vR.x, smoothstep(PIT - 0.16, PIT, vR.z)), vR.z); }
+  vec2 hPlaid(float sl) { if (sl > 0.5) { vec2 s = ARMA.xy, d = ARMA.zw - s, p = vec2(abs(vR.x), vR.z) - s; float dy = ARMB.y - ARMB.x, l = length(vec3(d, dy)), t = (dot(p, d) + (vR.y - ARMB.x) * dy) / l; d = normalize(d); return vec2(atan(dot(p, vec2(-d.y, d.x)), vR.y - mix(ARMB.x, ARMB.y, t / l)) * 0.052, vKd.z * l); } return vec2(mix(atan(vR.x, abs(vR.y) * 1.4) * 0.165, vR.x, smoothstep(PIT - 0.16, PIT, vR.z)), vR.z); }
   #endif
   float hH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float hNo(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hH(i), hH(i + vec2(1.0, 0.0)), f.x), mix(hH(i + vec2(0.0, 1.0)), hH(i + 1.0), f.x), f.y); }
@@ -123,7 +123,7 @@ const MAP = `
       if (rib > 0.5 || (KIND == 3 && id > 2.5)) fab = 2.0;
       #endif
       #if KIND == 5
-      if (id > 2.5) dye = mix(dye, dye * 0.8, 1.0);
+      if (id > 2.5 && KIND != 6 && KIND != 8 && KIND != 9) dye *= 0.8;
       #endif
       c = hCloth(fab, dye, N, P, nearK, dn); dn += hCrease(N, P, vR.xz * vec2(1.7, 2.9) + vC.y, 0.03 + 0.10 * el);
       if (id < 2.5 && KIND != 14) { seam += 0.7 * hLine(vKd.y, 0.0011); ao *= 1.0 - 0.25 * exp(-vKd.y * vKd.y * 40000.0); }
@@ -152,7 +152,7 @@ const MAP = `
         else { float a1 = abs(vR.x) - 0.085 - (vR.z - CHEST) * 0.12; if (yk < 0.0) { seam += 0.5 * hLine(a1, 0.0009); st += hStitch(a1 + 0.004, vR.z); } } }
       #endif
       #if KIND == 8 || KIND == 14 // plaid, woven of two colours and a pale thread; a scarf the same or in broad bars
-      { vec2 q = KIND == 14 ? vec2(vKd.z, vKd.y) : hPlaid(sl); vec2 f = abs(fract(q / (KIND == 14 ? 0.16 : 0.098)) - 0.5), wd = fwidth(q) / 0.098 + 0.004, b = smoothstep(0.23 + wd, 0.23 - wd, f), t = smoothstep(0.030 + wd, vec2(0.012), abs(f - 0.36));
+      { vec2 q = KIND == 14 ? vec2(vKd.z, vKd.y) : hPlaid(vKd.w); vec2 f = abs(fract(q / (KIND == 14 ? 0.16 : 0.098)) - 0.5), wd = fwidth(q) / 0.098 + 0.004, b = smoothstep(0.23 + wd, 0.23 - wd, f), t = smoothstep(0.030 + wd, vec2(0.012), abs(f - 0.36));
         #if KIND == 14
         if (vC.w < 0.5) c = mix(c, vB.rgb * (c / max(dye, vec3(0.01))), b.y); else
         #endif
@@ -171,7 +171,7 @@ const MAP = `
       #endif
       if (zip < 0.02) { float t = step(0.5, fract(vR.z * 330.0)), z1 = 1.0 - smoothstep(0.0045, 0.0055, zip); c = mix(c, vec3(0.05) + t * vec3(0.10), z1); seam += 0.5 * hLine(zip - 0.0065, 0.0009); hRough = mix(hRough, 0.4, z1); ao *= 1.0 - 0.25 * (1.0 - smoothstep(0.005, 0.012, zip)); }
     }
-    c = mix(c, thread, min(st, 1.0) * 0.75 * nearK); c *= 1.0 - 0.55 * min(seam, 1.0); if (hBack < 0.0 && hSkin < 0.5) ao *= 0.55; hTurn = hBack; c *= mix(0.55 + 0.45 * ao, 1.0, hSkin); hN = dn; vShadeF = ao; diffuseColor.rgb = c; }`;
+    c = mix(c, thread, min(st, 1.0) * 0.75 * nearK); c *= 1.0 - 0.55 * min(seam, 1.0); if (hBack < 0.0 && hSkin < 0.5 && !((KIND == 6 || KIND == 8 || KIND == 9) && id > 2.5 && vKd.z > 0.40)) ao *= 0.55; /* the turned part of a collar shows its back */ hTurn = hBack; c *= mix(0.55 + 0.45 * ao, 1.0, hSkin); hN = dn; vShadeF = ao; diffuseColor.rgb = c; }`;
 export const KIND = { skin: 0, hoodie: 1, qzip: 2, sweater: 3, longsleeve: 3, jersey: 4, vest: 5, djacket: 6, parka: 7, shirt: 8, coat: 9, tee: 10, scarf: 14, jeans: 11, chino: 12, leggings: 13, sneaker: 21, boot: 22 };
 function garmentMaterial(G, u, tx, used, lod) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), k = G.H.marks, f = (v) => (v ?? 0).toFixed(4), us = { ...u, tFold: { value: G.fold }, uSp: { value: G.H.sp }, uSn: { value: G.H.sn }, uSa: { value: G.H.sa }, tFab: { value: tx.fab }, tShoe: { value: tx.shoe }, tShoeN: { value: tx.shoeN } }, sways = lod === 0 && !!G.geo.attributes.aSway, D = { KIND: KIND[G.H.name], SHAPES: G.S, USED: used, ...(sways ? { SWAY: 1 } : {}) }; m.defines = { ...m.defines, ...D };

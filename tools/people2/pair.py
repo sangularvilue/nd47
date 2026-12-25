@@ -126,11 +126,11 @@ def lip(p,t=.0028,w=.014):
     T=p['T']; E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); P0=np.round(p['P'][0]/1e-6).astype(np.int64); _,wid=np.unique(P0,axis=0,return_inverse=True); wid=wid.ravel(); se=np.sort(wid[E],1); u,iv,c=np.unique(se,axis=0,return_inverse=True,return_counts=True); be=E[c[iv.ravel()]==1]; r=np.unique(be); 
     if not len(r): return p
     n=p['P'].shape[1]; mp=-np.ones(n,int); mp[r]=np.arange(len(r)); A=sp.coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(n,n)).tocsr(); A.data[:]=1; inn=np.ones(n); inn[r]=0; A2=A@sp.diags(inn); A3=A2@A2+A2; g=np.maximum(np.asarray(A3.sum(1)).ravel(),1e-9)[:,None]
-    b=p['P'][:,r]; nn=p['N'][:,r]; d=np.stack([(A3@q/g)[r] for q in p['P']])-b; d-=(d*nn).sum(-1,keepdims=True)*nn; ea,eb=mp[be[:,0]],mp[be[:,1]]; cnt=np.maximum(np.bincount(np.r_[ea,eb],minlength=len(r)),1)[:,None]
+    sg=p['flip'][r][:,None] if 'flip' in p else np.ones((len(r),1)); b=p['P'][:,r]; nn=p['N'][:,r]*sg; d=np.stack([(A3@q/g)[r] for q in p['P']])-b; d-=(d*nn).sum(-1,keepdims=True)*nn; ea,eb=mp[be[:,0]],mp[be[:,1]]; cnt=np.maximum(np.bincount(np.r_[ea,eb],minlength=len(r)),1)[:,None]
     for _ in range(8): # the way in, evened out along the edge
         d/=np.maximum(np.linalg.norm(d,axis=-1,keepdims=True),1e-6); q=np.zeros_like(d); [np.add.at(x,ea,y[eb]) for x,y in zip(q,d)]; [np.add.at(x,eb,y[ea]) for x,y in zip(q,d)]; d=.4*d+.6*q/cnt
     d/=np.maximum(np.linalg.norm(d,axis=-1,keepdims=True),1e-6); bb=[b,b-nn*t*.35-d*.0012,b-nn*t*1.1-d*.0004,b-nn*t*1.4+d*w]; bn=[nn,(nn-d)*.7,-d,-nn]; V=[p['P']];M=[p['N']];F=[T]; idx=[r,*[n+k*len(r)+np.arange(len(r)) for k in range(3)]]
-    for k in range(3): V.append(bb[k+1]);M.append(bn[k+1]); a,c_=mp[be[:,0]],mp[be[:,1]]; F+=[np.c_[idx[k][c_],idx[k][a],idx[k+1][a]],np.c_[idx[k][c_],idx[k+1][a],idx[k+1][c_]]]
+    for k in range(3): V.append(bb[k+1]);M.append(bn[k+1]); a,c_=mp[be[:,0]],mp[be[:,1]]; fl=(sg[a,0]+sg[c_,0])<0; F+=[np.where(fl[:,None],x[:,::-1],x) for x in(np.c_[idx[k][c_],idx[k][a],idx[k+1][a]],np.c_[idx[k][c_],idx[k+1][a],idx[k+1][c_]])]
     rep=lambda x:np.concatenate([x]+[x[r]]*3); return {**part(np.concatenate(V,1),np.concatenate(M,1),np.concatenate(F),rep(p['aR']),rep(p['aN']),rep(p['aK'])),**({'src':rep(p['src'])} if 'src' in p else {})}
 def strings(G,C,N,zt,x0=.034,L=.17):
     """the two cords of a hood: they lie on the chest and follow the cloth"""
