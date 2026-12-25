@@ -154,6 +154,8 @@ OpenStreetMap heights and assumed roofs.
 - **Stadium interior** (`src/extras/stadium.js`, `data/stadium.json`): rake, rim, cross aisle, vomitory positions, wing planes, board and light
   heights are measured from the 2017 USGS lidar; the field follows the rule book. About 50,000 seated people, each drawn on their own: posed
   figures nearby, lit impostors beyond, baked from the Microsoft Rocketbox avatars (MIT) by `tools/stadium_bake.*` and `stadium_pack.py`.
+  Players, officials and coaches (`src/extras/stadium/team.js`, `assets/stadium/team.*`, made by `tools/team/build.sh`): bodies, hands and weights from MHR (Momentum Human Rig),
+  © Meta Platforms, Apache License 2.0 (https://github.com/facebookresearch/MHR, notice in `assets/pair/LICENSE-MHR.txt`), reshaped and posed by us; helmets, pads, cloth and shoes are our own. Nobody real, no marks.
   Interpretive: the concourse fit-out under the stands, wing facades, north board, lamp type and everything on the screens; no real marks appear.
   On foot: through the Rockne Gate or the middle opening of gates A, B, D and E, then the tunnel to the field, or the concourse, a vomitory, the lower aisles and the cross aisle (the upper tier is closed).
 - **Clarke Memorial Fountain**: proportions read from two photographs; footprint from OpenStreetMap; ball, jets and which arch carries which name are assumed.

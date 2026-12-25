@@ -58,9 +58,9 @@ def walk(f, k):
     A = {f: dict(th=[.04, -1, .40], ca=[.02, -1, .02], ft=[.05, .22, 1], ua=[.24, -1, -.34], fa=[.08, -1, .06], pron=-35), o: dict(th=[.04, -1, -.24], ca=[.02, -1, -.52], ft=[0, -.62, .9], ua=[.24, -1, .22], fa=[.0, -.85, .62], pron=-35), 'lean': 3, 'anchor': 'root', 'turn': -6 if f == 'L' else 6}
     B = {f: dict(th=[.05, -1, .08], ca=[.02, -1, -.12], ua=[.24, -1, -.06], fa=[.05, -1, .25], pron=-35), o: dict(th=[.04, -1, .24], ca=[.02, -.75, -.66], ft=[0, -.35, 1], ua=[.24, -1, 0.], fa=[.05, -1, .3], pron=-35), 'lean': 3, 'anchor': 'root', 'turn': 0}
     return A if k == 0 else B
-wide = dict(th=[.42, -1, .05], ca=[.32, -1, -.05]); akimbo = dict(ua=[.85, -1, -.30], fa=[-.72, -.62, .42], pron=-20, wr=35, curl=.3)
+wide = dict(th=[.42, -1, .05], ca=[.32, -1, -.05]); akimbo = dict(ua=[.98, -1, -.34], fa=[-.60, -.72, .40], pron=-15, wr=20, curl=.75)
 POSES = dict(
-    hips=[dict(**S_(**stand, **akimbo)), dict(lean=3, **S_(**stand, **{**akimbo, 'ua': [.8, -1, -.25], 'fa': [-.72, -.66, .46]}))],
+    hips=[dict(**S_(**stand, **akimbo)), dict(lean=3, **S_(**stand, **{**akimbo, 'ua': [.94, -1, -.29], 'fa': [-.60, -.76, .44]}))],
     stance=[dict(lean=38, **S_(th=[.35, -.75, .75], ca=[.05, -1, -.45], ua=[.25, -1, .35], fa=[-.1, -.6, .9], pron=-60)), dict(lean=48, **S_(th=[.4, -.45, .9], ca=[.05, -1, -.6], ua=[.25, -.9, .6], fa=[-.1, -.2, 1], pron=-60))],
     jog=[run('L', 0), run('L', 1), run('R', 0), run('R', 1)], walk=[walk('L', 0), walk('L', 1), walk('R', 0), walk('R', 1)],
     throw=[dict(lean=-4, turn=-42, face=0, L=dict(th=[.12, -1, .45], ca=[0, -1, -.05], ua=[.45, -.05, 1], fa=[-.2, .1, 1], curl=.3), R=dict(th=[.15, -1, -.35], ca=[0, -1, -.3], ua=[.95, .12, -.45], fa=[-.12, 1, -.10], pron=20, curl=.5)), dict(lean=14, turn=30, face=0, L=dict(th=[.12, -1, .5], ca=[0, -1, -.1], ua=[.45, -.75, -.4], fa=[0, -.4, 1], curl=.5), R=dict(th=[.12, -1, -.45], ca=[0, -1, -.6], ft=[0, -.9, .7], ua=[.05, -.05, 1], fa=[-.30, -.55, 1], pron=-60, curl=.2))],

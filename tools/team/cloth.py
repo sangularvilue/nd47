@@ -33,7 +33,10 @@ def loops(F):
         out.append(l)
     return sorted(out, key=len, reverse=True)
 def tidy(V, F, f, n=6): # evens out the triangles of marching cubes, on the surface
-    E = edges(F); b = np.zeros(len(V), bool); [b.__setitem__(l, True) for l in loops(F)]
+    E = edges(F); b = np.zeros(len(V), bool); LL = loops(F); [b.__setitem__(l, True) for l in LL]
+    for l in LL: # borders run smoothly
+        for _ in range(25): Q = V[l]; V[l] = Q * .5 + (np.roll(Q, 1, 0) + np.roll(Q, -1, 0)) * .25
+        V[l] -= f.grad(V[l]) * f(V[l])[:, None]
     for _ in range(n):
         s = np.zeros_like(V); c = np.zeros(len(V)); [np.add.at(s, E[:, i], V[E[:, 1 - i]]) for i in (0, 1)]; [np.add.at(c, E[:, i], 1) for i in (0, 1)]; M = s / c[:, None]; V = np.where(b[:, None], V, V * .4 + M * .6); V = np.where(b[:, None], V, V - f.grad(V) * f(V)[:, None])
     return V
