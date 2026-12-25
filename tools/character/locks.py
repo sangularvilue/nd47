@@ -1,0 +1,104 @@
+"""Cycles curve children grown from the portable, posed character guides."""
+
+import bpy
+import numpy as np
+
+
+def fibers(guides, copies=5):
+    """Group neighbouring guides into locks without moving their roots."""
+    from mathutils.kdtree import KDTree
+
+    rng = np.random.default_rng(294)
+    guides = np.asarray(guides, float).reshape(len(guides), -1, 3)
+    count, steps = guides.shape[:2]
+    t = np.linspace(0, 1, steps)[None, :, None]
+    roots = guides[:, 0]
+    normals = roots - [0, 0.004, -0.074]
+    normals /= np.linalg.norm(normals, axis=1)[:, None]
+    # Coherent directions of growth. Split the two sides of a part even
+    # when roots touch, by including the projected tip in the distance.
+    seeds = roots * 0.65 + guides[:, -1] * 0.35
+    tree = KDTree(max(1, count // 10))
+    for i in rng.choice(count, max(1, count // 10), replace=False):
+        tree.insert(seeds[i], int(i))
+    tree.balance()
+    locks = np.array([tree.find(p)[1] for p in seeds])
+    weight = (t * (2 - t)) ** 1.4 * rng.uniform(0.49, 0.9, (count, 1, 1))
+    guides = guides + weight * (guides[locks] - guides)
+    # Transport a local tangent frame across each guide. Children separate
+    # near the bulb and gather loosely at the tip. Keep flyaways sparse.
+    tangent = np.cross(normals, guides[:, -1] - roots)
+    tangent /= np.maximum(1e-7, np.linalg.norm(tangent, axis=1)[:, None])
+    across = np.cross(normals, tangent)
+    strands, radii = [], []
+    for _ in range(copies):
+        offsets = rng.normal(size=(2, count, 1, 1))
+        delta = offsets[0] * tangent[:, None] + offsets[1] * across[:, None]
+        tip = rng.normal(size=(count, 1, 3))
+        length = rng.uniform(0.89, 1.045, (count, 1, 1))
+        variation = np.where(rng.random((count, 1, 1)) < 0.02, 0.0022, 0.00036)
+        path = roots[:, None] + length * (guides - roots[:, None])
+        path += (0.00078 - 0.0004 * t) * delta + tip * variation * t**2
+        path -= normals[:, None] * (1 - t) ** 6 * 0.0009
+        strands.append(path)
+        thickness = rng.uniform(0.000035, 0.000056, (count, 1, 1))
+        radii.append(thickness * (1 - 0.96 * t**3))
+    return np.concatenate(strands).astype("f"), np.concatenate(radii).astype("f")
+
+
+def hair_material(recipe):
+    mat = bpy.data.materials.new("Cuticle")
+    mat.use_nodes = True
+    nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
+    bs = nodes.new("ShaderNodeBsdfHairPrincipled")
+    bs.inputs["Roughness"].default_value = 0.305
+    bs.inputs["Radial Roughness"].default_value = 0.34
+    bs.inputs["Random Roughness"].default_value = 0.14
+    bs.inputs["IOR"].default_value = 1.55
+    h = recipe["color"]
+    pigment = [max(0.001, (int(h[i : i + 2], 16) / 255) ** 2.2) for i in (1, 3, 5)]
+    random = nodes.new("ShaderNodeHairInfo").outputs["Random"]
+    ramp = nodes.new("ShaderNodeValToRGB")
+    start, end = ramp.color_ramp.elements
+    cutoff = 1 - recipe["gray"] / 100
+    start.color = [*(v * 0.36 for v in pigment), 1]
+    end.color = (0.57, 0.53, 0.47, 1)
+    if cutoff > 0:
+        point = ramp.color_ramp.elements.new(cutoff * 0.9999)
+        point.color = [*(min(v * 1.46, 1) for v in pigment), 1]
+    else:
+        start.color = end.color
+    if 0 < cutoff < 1:
+        ramp.color_ramp.elements.new(cutoff).color = end.color
+    if cutoff == 1:
+        end.color = point.color
+    link(random, ramp.inputs["Fac"])
+    link(ramp.outputs["Color"], bs.inputs["Color"])
+    link(bs.outputs[0], nodes["Material Output"].inputs["Surface"])
+    return mat
+
+
+def bind_groom(head, take):
+    curves = bpy.data.hair_curves.new("Groom")
+    obj = bpy.data.objects.new(curves.name, curves)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = head
+    if not take["guides"]:
+        return lambda frame: None
+    strands, radii = fibers(take["guides"])
+    count, steps = strands.shape[:2]
+    curves.add_curves([steps] * count)
+    curves.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", radii.ravel())
+    curves.materials.append(hair_material(take["recipe"]))
+    tips = np.linspace(0, 1, steps, dtype="f")[None, :, None] ** 2
+    offsets = np.zeros((len(take["frames"]), 3), dtype="f")
+    if take.get("hairOffsets"):
+        offsets = np.asarray(take["hairOffsets"], dtype="f")
+        if offsets.shape != (len(take["frames"]), 3) or not np.isfinite(offsets).all():
+            raise ValueError("Invalid hair offsets")
+
+    def update(i):
+        curves.position_data.foreach_set("vector", (strands + tips * offsets[i]).ravel())
+        curves.update_tag()
+
+    return update

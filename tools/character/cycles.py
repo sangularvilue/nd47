@@ -12,13 +12,14 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fibers import bind_face_hair
+from locks import bind_groom
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 src, out = map(Path, args[:2])
 size, samples, begin, stop, stride = map(int, args[2:7])
 options = set(args[7:])
-if options - {"body", "cloth", "location", "passes"}:
-    raise ValueError("Optional flags are body, cloth, location and passes")
+if options - {"body", "cloth", "location", "passes", "window"}:
+    raise ValueError("Optional flags are body, cloth, location, passes and window")
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -48,7 +49,8 @@ world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (0.18, 0.21, 0.25, 1)
 
 
-location = "location" in options
+window = "window" in options
+location = "location" in options or window
 if location:
     # World HDR is Y-up in this cache. A single world rotation sets the
     # direction of the studio windows for all frames and identities.
@@ -65,7 +67,7 @@ if location:
     link(coords.outputs["Generated"], rotate.inputs["Vector"])
     link(rotate.outputs["Vector"], environment.inputs["Vector"])
     link(environment.outputs["Color"], nodes["Background"].inputs[0])
-    nodes["Background"].inputs[1].default_value = 1.12
+    nodes["Background"].inputs[1].default_value = 0.41 if window else 1.12
 
 
 def obj(name, data):
@@ -261,61 +263,15 @@ for k, part in enumerate(take["meshes"]):
             src / "face.bin", np.float32, mode="r", shape=(len(take["frames"]), head_count, 3)
         )
 
-# Strands with variable radius, attached to the head transform.
-curves = bpy.data.curves.new("Groom", "CURVE")
-curves.dimensions = "3D"
-curves.resolution_u = 1
-curves.bevel_resolution = 0
-curves.bevel_depth = 0.000099
-groom = obj("Groom", curves)
-groom.parent = objects[hair_id]
-for scale in (0.65, 1, 1.55, 3.0):
+update_hair = bind_groom(objects[hair_id], take)
+facial_colors = []
+for scale in (0.65, 1, 1.55):
     m = take["meshes"][hair_id]["mats"][0].copy()
     m["color"] = [x * scale * 1.6 for x in m["color"]]
-    curves.materials.append(material("hair", m, 0))
-curves.materials.append(material("hair", dict(m, color=[0.43, 0.40, 0.36]), 0))
-rng = np.random.default_rng(294)
-for i, guide in enumerate(take["guides"]):
-    root = np.asarray(guide).reshape(-1, 3)
-    t = np.linspace(0, 1, len(root))[:, None]
-    # Branch one neighbouring strand from each guide. Keep the same root
-    # direction, then separate the tips along the scalp tangent.
-    n = root[0] - [0, 0.004, -0.074]
-    n /= max(1e-6, np.linalg.norm(n))
-    tangent = np.cross(n, rng.normal(size=3))
-    variation = root + tangent * (0.00045 + 0.00092 * t) - 0.18 * t * (root - root[0])
-    for p in (root, variation):
-        s = curves.splines.new("POLY")
-        s.points.add(len(p) - 1)
-        s.points.foreach_set("co", np.c_[p, np.ones(len(p))].astype("f").ravel())
-        s.points.foreach_set(
-            "radius",
-            np.linspace(0.47 if n[2] > 0.45 and n[1] < 0.64 else 0.86, 0.06, len(p), dtype="f"),
-        )
-        s.material_index = 4 if ((i * 29) % 100) < take["recipe"]["gray"] else (i % 11) % 4
-
-# Exported, head-local guide motion in metres. Three shape keys keep
-# the taper weights on the same samples as the ribbons in the browser.
-hair_keys = []
-if take.get("hairOffsets"):
-    offsets = np.asarray(take["hairOffsets"])
-    if offsets.shape != (len(take["frames"]), 3) or not np.isfinite(offsets).all():
-        raise ValueError("Invalid hair offsets")
-    count = len(take["guides"][0]) // 3
-    basis = groom.shape_key_add(name="Rest")
-    rest = np.zeros((len(basis.data), 3), dtype="f")
-    basis.data.foreach_get("co", rest.ravel())
-    weights = np.tile(np.linspace(0, 1, count) ** 2, 2 * len(take["guides"]))
-    for axis in range(3):
-        key = groom.shape_key_add(name="Tip " + "XYZ"[axis], from_mix=False)
-        key.slider_min = -1
-        displaced = rest.copy()
-        displaced[:, axis] += 0.020 * weights
-        key.data.foreach_set("co", displaced.ravel())
-        hair_keys.append(key)
-
+    facial_colors.append(material("hair", m, 0))
+facial_colors.append(material("hair", dict(m, color=[0.43, 0.40, 0.36]), 0))
 update_fibers = bind_face_hair(
-    objects[head_id], take["meshes"][head_id], take["recipe"], curves.materials
+    objects[head_id], take["meshes"][head_id], take["recipe"], facial_colors
 )
 if outfit is not None:
     # Each side of a UV boundary has its own vertex. Subdividing the two
@@ -349,15 +305,23 @@ if location:
     cam.data.dof.aperture_fstop = 6.3
     cam.data.dof.aperture_blades = 9
     cam.data.lens = 95
-for offset, energy, width, rgb in [
+lights = [
     ((-0.62, 0.52, 0.74), 15, 0.77, (1, 0.91, 0.83)),
     ((0.62, 0.23, 0.31), 4, 0.65, (0.76, 0.86, 1)),
     ((-0.18, 0.19, 0.83), 0.75, 0.14, (1, 0.94, 0.82)),
     ((0.21, 0.48, -0.61), 9, 0.44, (1, 0.94, 0.82)),
-]:
+]
+if window:
+    lights = [
+        ((-0.8, 0.43, 0.43), 16, 0.91, (1.0, 0.92, 0.84)),
+        ((0.23, 0.175, 0.74), 1.9, 0.54, (0.78, 0.86, 1.0)),
+        ((0.17, 0.44, -0.57), 3.3, 0.32, (1.0, 0.83, 0.67)),
+    ]
+    cam.data.dof.aperture_fstop = 9
+for offset, energy, width, rgb in lights:
     l = obj("Softbox", bpy.data.lights.new("Softbox", "AREA"))
     multiplier = 3 if "body" in options else 1
-    l.data.energy = energy * multiplier**2 * (0.075 if location else 1)
+    l.data.energy = energy * multiplier**2 * (0.075 if location and not window else 1)
     l.data.shape = "DISK"
     l.data.size = width * multiplier
     l.data.color = rgb
@@ -381,8 +345,7 @@ for i in indices:
     mesh = objects[head_id].data
     mesh.vertices.foreach_set("co", face[i, unique].ravel())
     mesh.update()
-    for axis, key in enumerate(hair_keys):
-        key.value = float(offsets[i, axis]) / 0.020
+    update_hair(i)
     update_fibers(face[i])
     scene.render.filepath = str(out / f"{i:04d}.{suffix}")
     bpy.ops.render.render(write_still=True)

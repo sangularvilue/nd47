@@ -373,3 +373,14 @@ On the Cloud CPU (AMD EPYC 9V74, two vCPUs, Blender 4.3.2), the 186 Cycles frame
 Frame 111 shows the lips meeting on the M in “May”. The shirt opening stays connected in the inspected views, and the shoulders now rise and settle. The collar still resembles a stiff ring around the throat. The crown loses individual strand definition at this resolution, and fine skin detail softens under the low-sample denoiser. Retain the 512 px image for checking directional hair flow. The mouth and the gaze remain visibly synthetic.
 
 [Encoded movie checks](evidence/encoded.json) passed for both 186-frame takes and the comparison. The verifier compared both panels with every corresponding source frame after downsampling. Correlation against the licensed recording at 16 kHz peaked at zero sample lag for all three audio tracks. This checks the edit only. Chromium confirmed both decoded frame timestamps at all eight cues, English captions and a 390 px page layout. The packaged editor and the reference import test also passed. Keep the film shot in review. The gaze stays too steady after the first glance and the cheeks move too little in relation to the jaw for this to read as live action.
+
+## 20 · Native groom comparison
+
+[Reference at 6c0b5af](evidence/hair-before.png) and [new groom](evidence/hair-locks.png) use the same posed cache from section 19, frame 106. Set CHARACTER_HDR as in section 19 and render with each revision.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/sealed" "$w/matched" 768 18 106 107 1 location passes
+python tools/character/resolve.py "$w/matched" "$w/matched" .045
+```
+
+The film renderer now binds native Cycles hair to the 7,520 original browser guides with a deterministic seed. Five tapered children per guide gather into locks according to root and tip proximity and inherit the cached spring motion. Blender 4.3.2 on this CPU took 41.2 seconds for the new frame and 41.7 seconds for the old one including first-frame setup. The outline is much cleaner and the side part is easier to read. Fine strands still blend into broad strokes. The optional window light is a separate test, excluded here. The two images use the same original wardrobe and performance.
