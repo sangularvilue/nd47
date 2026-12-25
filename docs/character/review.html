@@ -138,40 +138,45 @@
     <div class="pair other">
       <figure>
         <video
+          id="phrase"
+          preload="auto"
+          controls
+          playsinline
+          data-src="evidence/phrase.mp4"
+          data-start="68"
+          aria-label="New take with revised tongue and cheek motion"
+        >
+          <track kind="captions" label="English" srclang="en" src="evidence/phrase.vtt" />
+        </video>
+        <figcaption><a href="evidence/phrase.mp4">Revised phrase</a> · 2.5 s · 24 fps · 384 px</figcaption>
+      </figure>
+      <figure>
+        <video
           id="delivery"
           preload="auto"
           controls
           playsinline
           data-src="evidence/delivery.mp4"
-          aria-label="Reed speaking in workshop light"
+          data-start="50"
+          aria-label="Longer, earlier take with the same camera and voice"
         >
           <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
         </video>
-        <figcaption>
-          <a href="evidence/delivery.mp4">Latest motion test</a> · 24 fps · 384 px · 7.75 s
-        </figcaption>
-        <div class="cues" aria-label="Pause on a speech cue">
-          <button data-frame="55">Glance</button>
-          <button data-frame="77">B in “befell”</button>
-          <button data-frame="111">M in “May”</button>
-          <button data-frame="123">Blink</button>
-          <button data-frame="127">Reopen</button>
-        </div>
-      </figure>
-      <figure>
-        <a href="evidence/location.png">
-          <img src="evidence/location.png" alt="Reed at frame 91 in a window-lit workshop" />
-        </a>
-        <figcaption>
-          Frame 91 · <a href="evidence/location.png">Workshop at 800 px</a> ·
-          <a href="evidence/control.png">Studio lighting at 640 px</a>
-        </figcaption>
+        <figcaption><a href="evidence/delivery.mp4">Earlier take</a> · 7.75 s · 24 fps · 384 px</figcaption>
       </figure>
     </div>
+    <div class="cues" role="group" aria-label="Pause both takes on a speech cue">
+      <button data-frame="77" disabled>B in “befell”</button>
+      <button data-frame="91" disabled>Tongue lift</button>
+      <button data-frame="101" disabled>M in “month”</button>
+      <button data-frame="111" disabled>M in “May”</button>
+      <button data-frame="123" disabled>Blink</button>
+      <button data-frame="127" disabled>Reopen</button>
+    </div>
     <p>
-      The eyes, speech and collar still give the render away. Use the cue buttons to pause at specific
-      moments. The still uses more samples than the video. The studio view keeps the earlier camera and lights
-      for reference.
+      Select a cue to pause both takes on the same frame. The revision keeps the gums in place when the tongue
+      lifts, moves the cheeks on spread vowels and joins the collar seams. The gaze still looks fixed and the
+      neck and collar move too little during speech.
     </p>
     <small
       >Anders Lankford reads “The Adventure of the Cart” from LibriSpeech, CC BY 4.0. Reed is fictional. Audio
@@ -179,29 +184,32 @@
       <a href="../../assets/character/NOTICE.md">Credits</a></small
     >
     <script>
-      const take = document.querySelector('#delivery');
-      // A basic static server can return a full file without supporting byte ranges.
-      // A local blob makes the small review take seekable on those servers too.
+      const takes = [...document.querySelectorAll('video[data-start]')];
       const cues = document.querySelectorAll('button[data-frame]');
-      for (const button of cues) button.disabled = true;
-      take.addEventListener('loadedmetadata', () => {
-        for (const button of cues) button.disabled = false;
-      });
-      fetch(take.dataset.src)
-        .then((response) => {
-          if (!response.ok) throw new Error(response.statusText);
-          return response.blob();
-        })
-        .then((clip) => {
-          take.src = URL.createObjectURL(clip);
-        })
-        .catch(() => {
-          take.src = take.dataset.src;
+      // Load both small files locally so a basic server without HTTP ranges
+      // still allows each player to seek to the midpoint of a given frame.
+      for (const take of takes) {
+        take.addEventListener('loadedmetadata', () => {
+          if (takes.every((v) => v.readyState >= 1)) for (const button of cues) button.disabled = false;
         });
+        fetch(take.dataset.src)
+          .then((response) => {
+            if (!response.ok) throw new Error(response.statusText);
+            return response.blob();
+          })
+          .then((clip) => {
+            take.src = URL.createObjectURL(clip);
+          })
+          .catch(() => {
+            take.src = take.dataset.src;
+          });
+      }
       for (const button of cues) {
         button.addEventListener('click', () => {
-          take.pause();
-          take.currentTime = (Number(button.dataset.frame) - 50 + 0.5) / 24;
+          for (const take of takes) {
+            take.pause();
+            take.currentTime = (Number(button.dataset.frame) - Number(take.dataset.start) + 0.5) / 24;
+          }
         });
       }
       document.addEventListener(
@@ -212,6 +220,22 @@
         true,
       );
     </script>
+    <h2>Workshop light · Frame 91</h2>
+    <div class="pair">
+      <figure>
+        <a href="evidence/response.png">
+          <img src="evidence/response.png" alt="Revised eyes, lips and collar in the workshop" />
+        </a>
+        <figcaption>Revised · 640 px · 20 samples</figcaption>
+      </figure>
+      <figure>
+        <a href="evidence/location.png">
+          <img src="evidence/location.png" alt="Earlier portrait with wider eyes and split collar seams" />
+        </a>
+        <figcaption>Earlier · 800 px · 48 samples</figcaption>
+      </figure>
+    </div>
+    <p>The camera, exposure and line of dialogue match. Both stills use more samples than the videos.</p>
     <h2>Collar seam · Studio check</h2>
     <div class="pair">
       <figure>
@@ -221,7 +245,7 @@
             loading="lazy"
             alt="Black gaps at both shoulder seams in the first studio render"
         /></a>
-        <figcaption>Before · The workshop clip uses this jacket mesh</figcaption>
+        <figcaption>Before · Earlier take</figcaption>
       </figure>
       <figure>
         <a href="evidence/collar.png"
@@ -230,12 +254,12 @@
             loading="lazy"
             alt="Shoulder fabric joined to the collar in the revised studio render"
         /></a>
-        <figcaption>After · Same camera, exposure and frame</figcaption>
+        <figcaption>After · Revised seam in studio light</figcaption>
       </figure>
     </div>
     <p>
       Joining the seam vertices before smoothing closes the two small gaps. The collar still stands too
-      stiffly against the neck. This change has only been checked in a still.
+      stiffly against the neck.
     </p>
     <h2>Browser preview · Skin and lighting</h2>
     <img

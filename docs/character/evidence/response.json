@@ -1,0 +1,200 @@
+{
+  "fps": 24,
+  "frames": 402,
+  "name": "Reed",
+  "medianEyeGap": [
+    6.81,
+    7.04
+  ],
+  "maximumLipGap": 15.45,
+  "closures": [
+    {
+      "second": 3.208,
+      "phone": "B",
+      "gap": 0.0,
+      "left": 0.38,
+      "right": 0.38
+    },
+    {
+      "second": 4.208,
+      "phone": "M",
+      "gap": 0.0,
+      "left": 0.34,
+      "right": 0.33
+    },
+    {
+      "second": 4.625,
+      "phone": "M",
+      "gap": 0.0,
+      "left": 0.39,
+      "right": 0.39
+    },
+    {
+      "second": 7.708,
+      "phone": "B",
+      "gap": -0.01,
+      "left": 0.19,
+      "right": 0.19
+    },
+    {
+      "second": 8.833,
+      "phone": "M",
+      "gap": 0.0,
+      "left": 0.07,
+      "right": 0.06
+    },
+    {
+      "second": 10.625,
+      "phone": "P",
+      "gap": 0.0,
+      "left": 0.37,
+      "right": 0.36
+    },
+    {
+      "second": 11.125,
+      "phone": "M",
+      "gap": 0.0,
+      "left": 0.45,
+      "right": 0.44
+    },
+    {
+      "second": 12.917,
+      "phone": "M",
+      "gap": 0.0,
+      "left": 0.4,
+      "right": 0.4
+    },
+    {
+      "second": 15.125,
+      "phone": "B",
+      "gap": 0.0,
+      "left": 0.41,
+      "right": 0.4
+    },
+    {
+      "second": 15.917,
+      "phone": "M",
+      "gap": -0.01,
+      "left": 0.18,
+      "right": 0.19
+    }
+  ],
+  "blinks": [
+    {
+      "second": 1.958,
+      "left": -0.46,
+      "right": -0.4
+    },
+    {
+      "second": 2.75,
+      "left": -0.42,
+      "right": -0.4
+    },
+    {
+      "second": 5.125,
+      "left": -0.54,
+      "right": -0.42
+    },
+    {
+      "second": 9.5,
+      "left": -0.42,
+      "right": -0.38
+    },
+    {
+      "second": 11.792,
+      "left": -0.42,
+      "right": -0.41
+    },
+    {
+      "second": 15.042,
+      "left": -0.42,
+      "right": -0.42
+    }
+  ],
+  "exposureMm2": [
+    {
+      "frame": 0,
+      "second": 0.0,
+      "left": {
+        "eyeArea": 149.16,
+        "irisCapArea": 88.56
+      },
+      "right": {
+        "eyeArea": 153.36,
+        "irisCapArea": 81.04
+      }
+    },
+    {
+      "frame": 47,
+      "second": 1.958,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 66,
+      "second": 2.75,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 123,
+      "second": 5.125,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 228,
+      "second": 9.5,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 283,
+      "second": 11.792,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    },
+    {
+      "frame": 361,
+      "second": 15.042,
+      "left": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      },
+      "right": {
+        "eyeArea": 0.0,
+        "irisCapArea": 0.0
+      }
+    }
+  ]
+}

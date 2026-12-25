@@ -25,26 +25,56 @@ const { chromium } = require('playwright');
       .evaluateAll((vs) => vs.map((v) => v.error?.message || v.duration));
     console.log('Video durations', media);
     // The AAC track can extend the container by a fractional millisecond.
-    assert.ok(Math.abs(media[0] - 186 / 24) < 0.001);
-    assert.equal(media[1], 8);
-    assert.ok(Math.abs(media[2] - 64 / 12) < 0.01);
-    const delivery = page.locator('#delivery');
-    assert.deepEqual(await delivery.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
-    await delivery.click();
-    await page.waitForFunction(() => document.querySelector('#delivery').currentTime > 0.3);
-    for (const button of await page.locator('[data-frame]').all()) {
+    assert.equal(media.length, 4);
+    assert.ok(Math.abs(media[0] - 60 / 24) < 0.001);
+    assert.ok(Math.abs(media[1] - 186 / 24) < 0.001);
+    assert.equal(media[2], 8);
+    assert.ok(Math.abs(media[3] - 64 / 12) < 0.01);
+    for (const id of ['phrase', 'delivery']) {
+      const player = page.locator('#' + id);
+      assert.deepEqual(await player.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
+      // Verify the timestamp of the decoded frame sent to the compositor.
+      // currentTime alone can report success before the image has changed.
+      await player.evaluate((v) => {
+        function watch(now, metadata) {
+          v.dataset.decoded = Math.round(metadata.mediaTime * 24);
+          v.requestVideoFrameCallback(watch);
+        }
+        v.requestVideoFrameCallback(watch);
+      });
+      await player.click();
+      await page.waitForFunction((id) => document.getElementById(id).currentTime > 0.3, id);
+      await player.evaluate((v) => {
+        v.textTracks[0].mode = 'hidden';
+      });
+      await page.waitForFunction(
+        (id) => document.getElementById(id).querySelector('track').readyState >= 2,
+        id,
+      );
+      assert.equal(await player.evaluate((v) => v.textTracks[0].cues?.length), id === 'phrase' ? 1 : 4);
+    }
+    const cues = page.locator('[data-frame]');
+    assert.equal(await cues.count(), 6);
+    for (const button of await cues.all()) {
       const frame = Number(await button.getAttribute('data-frame'));
       await button.click();
-      await page.waitForFunction((frame) => {
-        const v = document.querySelector('#delivery');
-        return v.paused && !v.seeking && Math.floor(v.currentTime * 24) + 50 === frame;
-      }, frame);
+      await page.waitForFunction(
+        (frame) =>
+          [
+            ['phrase', 68],
+            ['delivery', 50],
+          ].every(([id, start]) => {
+            const v = document.getElementById(id);
+            return (
+              v.paused &&
+              !v.seeking &&
+              Math.floor(v.currentTime * 24) + start === frame &&
+              Number(v.dataset.decoded) + start === frame
+            );
+          }),
+        frame,
+      );
     }
-    await delivery.evaluate((v) => {
-      v.textTracks[0].mode = 'hidden';
-    });
-    await page.waitForFunction(() => document.querySelector('#delivery track').readyState >= 2);
-    assert.equal(await delivery.evaluate((v) => v.textTracks[0].cues?.length), 4);
     const compare = page.locator('#compare');
     assert.deepEqual(await compare.evaluate((v) => [v.videoWidth, v.videoHeight]), [704, 388]);
     await compare.click();

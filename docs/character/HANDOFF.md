@@ -4,7 +4,7 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- Serve the repo and open /docs/character/review.html for the [latest close-up](evidence/delivery.mp4), cue buttons and the [earlier synchronized comparison](evidence/comparison.mp4). See sections 10 and 11 for the current export and review checks. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
+- Serve the repo and open /docs/character/review.html for the [revised phrase](evidence/phrase.mp4), the [longer take](evidence/delivery.mp4), cue buttons and the [earlier synchronized comparison](evidence/comparison.mp4). See sections 10, 11 and 15 for the current export and review checks. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
 - Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/fit.json).
@@ -273,3 +273,21 @@ A mesh inspection found that the ICT material called M_GumsTongue covers the gum
 The [three-identity browser check](evidence/articulation.json) stores liftMm in the order upper gum, lower gum, palate, upper tooth, lower tooth and tongue tip. The landmarks are 14227, 14846, 15306, 18067, 20349 and 16758. At frame 91 the test toggles the lift between zero and one with the same jaw position. The first five are stationary, and the tip rises 5.86 to 6.00 mm. The Node tests also check every vertex outside the binding on all four LODs. For a separate full-cache check, compare Reed's face.bin with the export from 4621a6b using the original indices in scene.json. In the 402 frames the upper and lower tooth landmarks and the tongue tip match the old positions. At frame 91 the gums and palate are now 6 mm lower. This corrects an internal rigging error, with only a subtle effect on the rendered mouth. Tongue contact is still approximate.
 
 Run the package, browser test and 24 Hz export from sections 10 and 12 with a fresh directory. The 13 Node tests and packaged Chromium editor check passed. Re-evaluate the poses on new identities or after changing topology.
+
+## 15 · Matched phrase review
+
+[Retake](evidence/phrase.mp4) at b956989 covers frames 68 through 127 at 24 fps, starting at 2.8333 s. [Frame 91](evidence/response.png) uses the same lens and lighting at 640 px with 20 samples. The review page pairs it with the 4621a6b take. Six buttons pause the players at the same source frame. Chromium checks both the requested time and the decoded media timestamp reported by the compositor, caption loading, play and pause, and a 390 px layout. The [Reed cache](evidence/response.json) still has zero visible globe samples at six peak blinks using the frontal test. The upper lids cover more of the eye at rest. The cheeks respond subtly and the shoulder holes are closed. The stare and neck remain conspicuous, and the jacket and throat have too little independent motion. This 2.5 s excerpt tests a specific change. Keep the longer take for judging sustained acting.
+
+Use the server from section 10 and the workshop HDR from section 11.
+
+```sh
+export STUDIO_URL=http://127.0.0.1:4141/ CHARACTER_HDR="$w/room.hdr"
+node tools/character/export.cjs "$w/recheck" 24
+python tools/character/measure.py "$w/recheck" --visibility
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/recheck" "$w/response" 640 20 91 92 1 location passes
+python tools/character/resolve.py "$w/response" "$w/response-clean" .07
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/recheck" "$w/phrase" 384 5 68 128 1 location passes
+python tools/character/resolve.py "$w/phrase" "$w/phrase-clean" .045
+ffmpeg -loglevel error -framerate 24 -start_number 68 -i "$w/phrase-clean/%04d.png" -ss 2.833333333 -i assets/character/cart.ogg -t 2.5 -c:v libx264 -crf 15 -pix_fmt yuv420p -c:a aac -movflags +faststart "$w/phrase.mp4"
+node tools/character/review-test.cjs
+```
