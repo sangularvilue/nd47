@@ -191,7 +191,7 @@ def store(H,sex,name,p,lods,marks,full,rows,aosel,floor=0.):
     # near corners together: smaller differences, and quicker to read for the graphics card
     b0=RP.mean(0); q=((b0-b0.min(0))/.02).astype(int); o=np.lexsort((q[:,0],q[:,1],q[:,2]//2)); inv=np.empty(n,int); inv[o]=np.arange(n); RP,RN,wi,wq=RP[:,o],RN[:,o],wi[o],wq[o]; aR,aN,aK=p['aR'][o],p['aN'][o],p['aK'][o]; lods=[inv[T] for T in lods]; Pq,Nq=p['P'][:,o],p['N'][:,o]
     nb=RN.mean(0); nb/=np.maximum(np.linalg.norm(nb,axis=1,keepdims=True),1e-9); b0=RP.mean(0); lam=.012; X=np.concatenate([(RP-b0).reshape(K,-1),((RN-nb)*lam).reshape(K,-1)],1).astype(np.float64); wt=np.where(clip=='walk',1.,.8)[:,None]; U,s_,V=np.linalg.svd(X*wt,full_matrices=False); U=U/wt; best=None
-    for m in range(4,25,4):
+    for m in range(4,33 if name in('djacket','parka','coat','vest') else 25,4):
         Y=(U[:,:m]*s_[:m])@V[:m]; e=np.linalg.norm((X-Y)[:,:3*n].reshape(K,n,3),axis=-1)*1000; rm,p99=float(np.sqrt((e**2).mean())),float(np.percentile(e,99)); en=float(np.sqrt((((X-Y)[:,3*n:]/lam)**2).reshape(K,n,3).sum(-1).mean())); best=(m,rm,p99,en)
         if rm<1.25 and p99<4.6 or m==16 and name in('skin','sneaker','boot','neck'): break
     m=best[0]; C=U[:,:m]*s_[:m]; V=V[:m]; sc=np.abs(C).max(0); C=C/sc; V=V*sc[:,None]; vp=V[:,:3*n].reshape(m,n,3); vn_=V[:,3*n:].reshape(m,n,3)/lam; st=np.maximum(np.abs(vp).reshape(m,-1).max(1)/127,.0006); sn=np.maximum(np.abs(vn_).reshape(m,-1).max(1)/127,.045); qp=np.round(vp/st[:,None,None]).astype(np.int8); qn=np.round(vn_/sn[:,None,None]).astype(np.int8)
@@ -261,7 +261,7 @@ def pack_garment(sex,g):
         return done(g,p,lods,{},gs=[WITH[sex]['jeans'],'jeans'])
     if g=='scarf': # two turns round the neck and an end down the chest, lying on the pullover
         from scipy.spatial import cKDTree
-        base='sweater' if sex=='woman' else 'longsleeve'; G=pickle.load(open(f'{ict.R}/cache/kitp_{sex}_{base}.pkl','rb')); C=clip_keys(sex,base)[1]; R0=G['start']; tr=cKDTree(R0); nk=J['neck_01']; rg=np.random.default_rng(5); PP=[];TT=[];KK=[];o=0
+        base='sweater' if sex=='woman' else 'longsleeve'; G=pickle.load(open(f'{ict.R}/cache/kitp_{sex}_{base}.pkl','rb')); C=clip_keys(sex,base)[1]; R0=G['start']; tr=cKDTree(R0); nk=J['neck']; rg=np.random.default_rng(5); PP=[];TT=[];KK=[];o=0
         def tube(path,wide,thick,m,closed,up): # section: a soft flat roll with long folds
             nonlocal o
             n_=len(path); tn=np.gradient(path,axis=0) if not closed else np.roll(path,-1,0)-np.roll(path,1,0); tn/=np.linalg.norm(tn,axis=1)[:,None]; out_=np.cross(tn,up); out_/=np.linalg.norm(out_,axis=1)[:,None]; hi=np.cross(out_,tn); th=np.arange(m)/m*2*np.pi; ph=np.arange(n_)/n_*2*np.pi
