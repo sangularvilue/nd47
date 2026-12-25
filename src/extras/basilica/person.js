@@ -26,7 +26,7 @@ export function personLight({ renderer, scene, toWorld, amb, hero }) {
   function swap(material, camera) {
     const u = P.get(material).uniforms; if (!u?.hemisphereLights) return; const h = u.hemisphereLights.value, d = u.directionalLights.value, s = u.directionalLightShadows.value;
     for (const q of h) { kept.push(q.skyColor, q.skyColor.clone(), q.groundColor, q.groundColor.clone()); q.skyColor.lerp(sky, mix); q.groundColor.lerp(ground, mix); }
-    dirV.copy(dir).transformDirection(camera.matrixWorldInverse); for (const q of d) { kept.push(q.direction, q.direction.clone(), q.color, q.color.clone()); q.direction.lerp(dirV, mix).normalize(); q.color.lerp(key, mix); }
+    dirV.copy(dir).transformDirection(camera.matrixWorldInverse); dirV.x += dirV.x < 0 ? -0.35 : 0.35; dirV.y += 0.4; dirV.z += 1.7; dirV.normalize(); /* the key comes round to the side we look from, or dark cloth shows no folds */ for (const q of d) { kept.push(q.direction, q.direction.clone(), q.color, q.color.clone()); q.direction.lerp(dirV, mix).normalize(); q.color.lerp(key, mix); }
     for (const q of s) { kept.push(q, q.shadowIntensity); q.shadowIntensity *= 1 - mix; }
   }
   const restore = () => { for (let i = 0; i < kept.length; i += 2) { if (typeof kept[i + 1] === 'number') kept[i].shadowIntensity = kept[i + 1]; else kept[i].copy(kept[i + 1]); } kept.length = 0; };
@@ -43,10 +43,10 @@ export function personLight({ renderer, scene, toWorld, amb, hero }) {
       const k = fresh ? 1 : 1 - Math.exp(-dt * 5); fresh = false; for (let i = 0; i < 18; i++) now[i] += (want[i] - now[i]) * k;
       // the brightest side becomes a broad key light, what is left comes from above and below
       const x = lum(now, 0) - lum(now, 3), z = lum(now, 12) - lum(now, 15), up = lum(now, 6), n = Math.hypot(x, z), wx = Math.abs(x) / (Math.abs(x) + Math.abs(z) + 1e-6), sx = x > 0 ? 0 : 3, sz = z > 0 ? 12 : 15, mid = (lum(now, 0) + lum(now, 3) + lum(now, 12) + lum(now, 15)) / 4;
-      dir.set(x, 0.55 * n + 0.12 * up, z).applyMatrix3(N).normalize(); const pale = (c, m) => { const l = (c.r + c.g + c.b) / 3; c.r += (l - c.r) * m; c.g += (l - c.g) * m; c.b += (l - c.b) * m; return c; };
+      dir.set(x, 0.55 * n + 0.12 * up + 1e-3, z).applyMatrix3(N).normalize(); const pale = (c, m) => { const l = (c.r + c.g + c.b) / 3; c.r += (l - c.r) * m; c.g += (l - c.g) * m; c.b += (l - c.b) * m; return c; };
       key.setRGB(...[0, 1, 2].map((c) => now[sx + c] * wx + now[sz + c] * (1 - wx))); { const l = (key.r + key.g + key.b) / 3; key.multiplyScalar(Math.min(1.5 * n + 0.25 * up, 1.4 * l + 0.2 * up) / Math.max(l, 1e-4)); } pale(key, 0.35);
       const low = Math.max(mid - 0.5 * n, 0.45 * mid); sky.setRGB(now[6], now[7], now[8]); ground.setRGB(now[9], now[10], now[11]); pale(sky, 0.35); pale(ground, 0.35); const m = (sky.r + sky.g + sky.b + ground.r + ground.g + ground.b) / 6, f = Math.max(1, low / Math.max(m, 1e-4)); sky.multiplyScalar(f); ground.multiplyScalar(f);
-      env = Math.min(0.3, 0.09 * (up * 0.5 + mid)); L.mean = mid; L.up = up; body.traverse((o) => { if (o.isMesh) take(o); });
+      for (const c of [sky, ground]) c.multiplyScalar(1.05); key.multiplyScalar(2.5); env = Math.min(0.5, 0.24 * (up * 0.5 + mid)); /* cloth and skin also mirror the lit room */ L.mean = mid; L.up = up; body.traverse((o) => { if (o.isMesh) take(o); });
     },
   });
 }
