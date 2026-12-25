@@ -1,6 +1,7 @@
 """python build.py WORK [piece...]: WORK/piece.raw (corners, normals, colour with the light that reaches it, surface, uv) and a preview WORK/piece.jpg"""
 import sys, os, json, time
-from kit import *; from shapes import PIECES, FAR, far
+from kit import *; from importlib import import_module
+sys.path.append(os.environ.get('SHAPES_DIR', '.')); PIECES, FAR, far = (lambda m: (m.PIECES, m.FAR, m.far))(import_module(os.environ.get('SHAPES', 'shapes'))) # another set of pieces: tools/stadium
 from preview import scene, look
 os.makedirs(sys.argv[1], exist_ok=True)
 jobs = [(n, PIECES[n]) for n in sys.argv[2:] or PIECES]; jobs += [(n + '_far', lambda n=n: far(n)) for n, _ in jobs if n in FAR]

@@ -30,7 +30,7 @@ export function wideGlass() {
 }
 
 export function buildPremium({ lite = false, rim }) {
-  const pale = new Mesh3(), soffit = new Mesh3(), glass = new Mesh3(), teal = new Mesh3(), bench = new Mesh3(), metal = new Mesh3(), roof = new Mesh3(), led = [], lamps = [], people = [];
+  const pale = new Mesh3(), soffit = new Mesh3(), glass = new Mesh3(), teal = new Mesh3(), bench = new Mesh3(), metal = new Mesh3(), roof = new Mesh3(), led = [], lamps = [], people = [], boxes = [];
   let s0 = 97; const rnd = () => ((s0 = (s0 * 16807) % 2147483647) / 2147483647);
   for (const side of ['W', 'E']) {
     const sg = side === 'W' ? 1 : -1, X = EDGE[side], n = [sg, 0, 0], back = [-sg, 0, 0], P = (y, d, h) => [X(y) - sg * d, h, -y], DEEP = 7.1, yaw = side === 'W' ? -Math.PI / 2 : Math.PI / 2, faceUp = Math.atan2(-sg, 0);
@@ -67,10 +67,10 @@ export function buildPremium({ lite = false, rim }) {
         glass.quad(C(u, 353.5, 20.45), C(v, 353.5, 20.45), C(v, 353.5, 23.35), C(u, 353.5, 23.35), n, 1, [u - y0, 0, v - y0, 0, v - y0, 2.9, u - y0, 2.9]); pale.quad(C(u, 353.55, 19.2), C(v, 353.55, 19.2), C(v, 353.55, 20.45), C(u, 353.55, 20.45), n, 0.85); }
       for (const [y, k] of [[y0, -1], [y1, 1]]) pale.quad(C(y, xa(y), 19.5), C(y, 353.5, 19.5), C(y, 353.5, 23.4), C(y, xa(y), 24.1), [0, 0, -k], 0.8);
       for (const [y, k] of [[y0 - 0.3, -1], [y1 + 0.3, 1]]) { for (const kk of [-1, 1]) pale.quad(C(y + kk * 0.12, 353, 20.9), C(y + kk * 0.12, LOGE.x, 18.4), C(y + kk * 0.12, LOGE.x, 19.5), C(y + kk * 0.12, 353, 22.1), [0, 0, -kk], 0.95); void k; pale.quad(C(y - 0.12, 353, 22.1), C(y + 0.12, 353, 22.1), C(y + 0.12, LOGE.x, 19.5), C(y - 0.12, LOGE.x, 19.5), up, 1); }
-      [[354.7, 20.4], [356.4, 19.6], [358.1, 18.8]].forEach(([x, h], j) => { flat3(x - 0.75, x + 0.85, h, y0, y1); for (let y = y0 + 1.6; y < y1 - 1; y += 3.4) { if (rnd() < 0.06) continue; bench.box([x + 0.5, h, -y], 0.55, 0.76, 2.2, 0, 1.1); for (const q of [-0.85, 0, 0.85]) if (rnd() < 0.6) people.push([x - 0.15, h, -(y + q), faceUp, 0, 0, rnd() < 0.8 ? 5 : -1, 1.1]); for (const k of [-1, 1]) pale.box([x, h, -(y + k * 1.7)], 1.4, 0.72, 0.07, 0, 0.62); } void j; });
+      [[354.7, 20.4], [356.4, 19.6], [358.1, 18.8]].forEach(([x, h], j) => { flat3(x - 0.75, x + 0.85, h, y0, y1); for (let y = y0 + 1.6; y < y1 - 1; y += 3.4) { if (rnd() < 0.06) continue; boxes.push({ t: 'loge', p: [x, h, -y], yaw: Math.PI / 2 }); for (const q of [-0.85, 0, 0.85]) if (rnd() < 0.6) people.push([x - 0.15, h, -(y + q), faceUp, 0, 0, rnd() < 0.8 ? 5 : -1, 1.1]); } void j; });
     }
   }
   function flat3(x0, x1, h, y0, y1) { pale.quad([x0, h, -y0], [x1, h, -y0], [x1, h, -y1], [x0, h, -y1], up, 0.8); pale.quad([x1, h - 0.8, -y0], [x1, h - 0.8, -y1], [x1, h, -y1], [x1, h, -y0], [1, 0, 0], 0.85); }
   void lite;
-  return { pale, soffit, glass, teal, bench, metal, roof, led, lamps, people };
+  return { pale, soffit, glass, teal, bench, metal, roof, led, lamps, people, boxes };
 }
