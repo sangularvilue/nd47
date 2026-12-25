@@ -9,8 +9,9 @@ const JORDAN = 16379762, STINSON = 76235096, DPAC = 76235097, MCCOURTNEY = 44852
 const DUNNE = 594247407, FLAHERTY = 594247410, BAUMER = 726163744, JOHNSON = 986070416, DUNCAN = 16217291, JENKINS = 397174211, COMPTON = 198929102, PASQUERILLAS = [152170426, 16568209];
 const face = (P, u0, v0, u1, v1) => new Face(P(u0, v0), P(u1, v1));
 
-export function prepareHalls(data) {
-  const on = (id, f) => {
+// tools to rework the survey of one hall: its walls, wings, dormers and assumed doors
+export const reworker = (data) => (id, f) => {
+   
     const b = data.buildings.find((q) => q.id === id); if (!b?.w) return; const P = turn(b.ax), uv = back(b.ax), S = SLATE;
     const k = { b, wing: (u, v, hu, hv, h, type = 0, rise = 0, top = 0, c = S) => b.m.push([...P(u, v), hu, hv, 0, h, type, rise, top, c]), ridge: (u, v, along, across, h, rise, c = S) => b.m.push([...P(u, v), along, across, 1, h, 1, rise, 0, c]),
       wall: (u0, v0, u1, v1, h, rise = 0, from = -1) => b.w.push([...P(u0, v0), ...P(u1, v1), from, h, rise]),
@@ -19,7 +20,9 @@ export function prepareHalls(data) {
       drop: (f) => { b.w = b.w.filter((w) => !f(uv(w[0], w[1]), uv(w[2], w[3]), w)); }, dropWing: (f) => { b.rf = (b.rf || []).map((r) => [r, b.m[r[1]]]); b.m = b.m.filter((m) => !f(uv(m[0], m[1]), m)); b.rf = b.rf.filter(([, m]) => b.m.includes(m)).map(([r, m]) => { const q = [...r]; q[1] = b.m.indexOf(m); return q; }); },
       dormer: (u, c, wid, top, i = b.m.length - 1) => { const m = b.m[i], [a, d] = uv(m[0], m[1]); (b.rf ||= []).push([1, i, m[4] ? u - d : u - a, c, wid, top]); },
       door: (u, v, r = 5) => { if (data.doors) data.doors = data.doors.filter((d) => { if (d[5] !== id) return true; const q = uv(d[0], d[1]); return Math.hypot(q[0] - u, q[1] - v) > r; }); } }; f(k);
-  };
+};
+export function prepareHalls(data) {
+  const on = reworker(data);
   const near = (a, b, e = 0.4) => Math.abs(a - b) < e;
   // openings for the gables; the wide dormers that stood for them go
   const open = (id, k) => { for (const [d, at, m, w, , , , , o] of GABLES[id].gables) { if (o.end) { const i = d === 'E' || d === 'W' ? 0 : 1; k.drop((p, q, x) => x[6] > 0 && near(p[i], at, 0.6) && near(q[i], at, 0.6) && Math.abs((p[1 - i] + q[1 - i]) / 2 - m) < 2); } else k.cut(d === 'E' || d === 'W' ? 'u' : 'v', at, m - w / 2, m + w / 2); } };
@@ -55,7 +58,7 @@ export function prepareHalls(data) {
 }
 
 // a face looking the way d names, w wide about the middle m, on the line at
-const look = (P, d, at, m, w) => { const a = m - w / 2, c = m + w / 2; return d === 'E' ? face(P, at, a, at, c) : d === 'W' ? face(P, at, c, at, a) : d === 'S' ? face(P, a, at, c, at) : face(P, c, at, a, at); };
+export const look = (P, d, at, m, w) => { const a = m - w / 2, c = m + w / 2; return d === 'E' ? face(P, at, a, at, c) : d === 'W' ? face(P, at, c, at, a) : d === 'S' ? face(P, a, at, c, at) : face(P, c, at, a, at); };
 // cross gables the lidar shows and the fitted roofs leave out: [looks, line, middle, width, eave, peak, window columns, sills of the storeys, more]; ends: crosses on the gables that stand already: [looks, line, middle, eave, rise]
 const F4 = [1, 4.4, 7.8, 11], F3 = [1.1, 5.2, 9.3], GABLES = {
   [DUNNE]: { gables: [['E', 539.6, 117.3, 9.8, 12.8, 18.7, [-3.1, 0, 3.1], F3, { cross: 1.5 }], ['W', 505.5, 188.6, 10, 11.6, 19.6, [-3.1, 0, 3.1], F3.map((y) => y - 0.3), { cross: 1.5 }], ['E', 522.8, 188.6, 10, 11.6, 19.6, [-3.1, 0, 3.1], F3.map((y) => y - 0.3), { cross: 1.5 }], ['W', 505.5, 155.3, 10, 11.6, 19.6, [-3.1, 0, 3.1], F3.map((y) => y - 0.3), { cross: 1.5 }]], ends: [['E', 539.6, 155.3, 12.8, 4.5], ['S', 94.2, 534.5, 6, 4.8], ['S', 149.4, 514.2, 11.6, 8.5], ['N', 194.5, 514.2, 11.6, 8.5], ['N', 163.9, 534.5, 12.8, 5.8]] },
@@ -174,7 +177,8 @@ function gables(P, gbs, tint, { gables: g, ends }) {
 const arcPairs = (h) => { const c = arc(h, 16); return c.slice(0, -1).map((p, i) => [p, c[i + 1]]); };
 
 // What of these fronts a walker must not pass through, beyond the boxes of the wings. box: u0, u1, v0, v1 in the building's own frame; porch: a block on a face with an opening of half width h, d deep
-const box = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], porch = (u0, u1, v0, v1, side, m, h, d) => { // side: where the opening looks
+export const box = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+export const porch = (u0, u1, v0, v1, side, m, h, d) => { // side: where the opening looks
   const x = side === 'E' || side === 'W', hi = side === 'E' || side === 'N', a = x ? [u0, u1] : [v0, v1], c = x ? [v0, v1] : [u0, u1], k = hi ? a[1] - d : a[0] + d, q = (p, r) => (x ? box(p[0], p[1], r[0], r[1]) : box(r[0], r[1], p[0], p[1]));
   return [q(hi ? [a[0], k] : [k, a[1]], c), ...[[c[0], m - h], [m + h, c[1]]].map((r) => q(hi ? [k, a[1]] : [a[0], k], r))];
 };
