@@ -17,8 +17,28 @@ LYONS_ARCH = LYONS + 2 ** 32                    # the oblique block of Lyons is 
 
 NAMES = {'Morissey Hall': 'Morrissey Hall'}     # misspelt in OpenStreetMap; morrissey.nd.edu
 
-# building id: (source of the shape as written to `src`, wings to leave out by centre or None for all, wings to put in)
+# storeys above ground; src/buildings.js divides the main wing's eave by it where that gives a believable storey
+LEVELS = {
+    152170414: 11, 152170418: 11,                                               # Grace, Flanner: OpenStreetMap building:levels
+    16075454: 4, 16435558: 4, 152170426: 4, 16568209: 4, 152170433: 4, 152170427: 4,  # Knott, Siegfried, Pasquerilla E and W, Keenan, Stanford: residentiallife.nd.edu "Number of Floors"
+    76235091: 4, 1144488451: 3, 76245853: 3,                                    # McKenna, Raclin Murphy, Coyle: facilities.nd.edu
+}
+
+# building id: (source of the shape as written to `src`, wings to leave out by centre or None for all, wings to put in, or one height for a flat roof over the outline)
 SHAPE = {
+    # Irish Athletic Center, built 2019. Outline OSM; hall and side blocks NAIP 2022; heights from their shadows there (+-12 %)
+    16058808: ('manual', None, [(809.6, 874.5, -532.1, -406.6, 22.7, 0, 0, 0, 0, 'e4dfd3'), (795.5, 809.6, -453.5, -406.6, 10.0, 0, 0, 0, 0, 'e8e2d7'), (795.5, 809.6, -532.1, -495.8, 10.0, 0, 0, 0, 0, 'e5e0d3')]),
+    # Walsh Family Hall of Architecture, built 2018. Hips NAIP 2022, eave 14.3 from the shadow; pitch, and the flat part level with the eave, assumed
+    665964202: ('manual', None, [(324.9, 385.5, -891.0, -871.1, 14.3, 2, 5.0, 0, 0, '898d90'), (373.7, 385.5, -930.8, -881.0, 14.3, 2, 3.0, 0, 1, '939998'), (328.5, 385.4, -895.1, -891.0, 14.3, 0, 0, 0, 0, '828486'),
+                           (350.0, 373.7, -933.5, -895.1, 14.3, 0, 0, 0, 0, 'c2bfb5'), (344.7, 350.0, -926.1, -920.0, 14.3, 0, 0, 0, 0, '7b7e81'), (346.3, 350.0, -936.0, -926.1, 14.3, 0, 0, 0, 0, '78787d'), (309.0, 322.7, -901.8, -878.2, 10.0, 0, 0, 0, 0, '94989a'), (322.7, 324.9, -891.0, -884.2, 10.0, 0, 0, 0, 0, '7f828a')]),
+    # McKenna Hall, rebuilt 2020. Hipped blocks round two flat courts with a flat bar between, NAIP 2022; eave 12 and bar 15 from the shadows; pitch assumed so that the hips end level with the bar
+    76235091: ('manual', None, [(50.2, 84.0, -559.5, -529.5, 12.0, 2, 5.3, 15.0, 0, '9e9a97'), (80.0, 109.7, -559.5, -530.5, 12.0, 2, 5.2, 15.0, 0, 'b3afa5'), (50.2, 63.8, -562.5, -527.1, 12.0, 2, 2.4, 0, 1, '777a7e'), (97.5, 109.7, -562.4, -527.1, 12.0, 2, 2.2, 0, 1, '797d7f'), (76.0, 88.2, -563.0, -527.9, 15.0, 0, 0, 0, 0, 'bfb9ae')]),
+    # Raclin Murphy Museum of Art, built 2023. Hipped ring round a flat middle NAIP 2022; eave 12 from the shadow; pitch assumed
+    1144488451: ('manual', None, [(313.5, 352.6, -1043.2, -992.2, 12.0, 2, 9.8, 16.4, 0, 'c4cacb')]),
+    # Remick Family Hall. Outline OSM, hipped L NAIP 2022, eave, crown and flat south end 3DEP lidar 2017
+    16159493: ('lidar', None, [(-21.2, -6.8, 65.4, 117.0, 8.5, 2, 9.0, 12.2, 1, '74767c'), (-39.3, -6.8, 102.4, 117.0, 8.5, 2, 9.0, 12.0, 0, '75787e'), (-21.1, -8.5, 51.3, 65.4, 12.2, 0, 0, 0, 0, 'b9b6aa'), (-19.3, -10.5, 45.5, 51.3, 12.2, 0, 0, 0, 0, '888a89'), (-24.8, -21.2, 71.0, 80.5, 8.5, 0, 0, 0, 0, '717575')]),
+    # Coyle Hall, finished after every open aerial survey: the 2017 lidar here shows the hall it replaced and the trees around it. Outline OSM, three storeys facilities.nd.edu; roof shape unknown, drawn flat
+    76245853: ('unknown', None, 12.5),
     # Lyons Hall. Outline OSM, roofs 3DEP lidar 2017
     LYONS: ('lidar', None, [(-355.4, -342.1, -269.0, -229.9, 12.5, 2, 10.0, 17.2, 1, 'b4afa6'), (-362.5, -334.8, -272.1, -260.1, 12.5, 2, 9.1, 17.2, 0, '838485'), (-366.6, -351.1, -232.6, -224.6, 12.5, 1, 4.7, 0, 0, '70777c'), (-370.6, -366.6, -232.6, -224.6, 3.6, 1, 4.0, 0, 0, '58636c'),
                             (-341.5, -334.9, -219.4, -213.8, 10.0, 1, 4.1, 0, 1, '6e7278'), (-334.9, -332.1, -219.4, -213.8, 10.0, 0, 0, 0, 0, '6e7278'), (-337.9, -332.1, -225.8, -219.0, 10.0, 1, 4.2, 0, 0, '636773')]),
@@ -30,6 +50,11 @@ SHAPE = {
 
 # doorways: building, x, y, 2 main | 1 | 0 assumed from a walk that ends there. Coordinates in the building's frame where the last value is True
 DOORS = [
+    # entrance nodes surveyed in OpenStreetMap that the automatic pass missed (left out: Galvin main and McCourtney East north, no fitted wall stands there)
+    (16058808, 810.73, -470.04, 1), (16058808, 802.25, -493.85, 1), (16058808, 802.25, -451.47, 1),
+    (43656200, 223.26, -503.74, 1), (43656200, 224.41, -529.35, 1), (43656200, 224.10, -455.69, 1),
+    (1210825305, 703.23, 61.43, 1), (1210825305, 681.93, -20.73, 1),
+    # South Quad halls
     (MORRISSEY, -290.5, -222.7, 2, True),                                       # lidar bay in front of the tower; "off-center front door" magazine.nd.edu
     (LYONS, -342.1, -239.5, 0, True), (LYONS, -348.5, -272.1, 0, True),         # paved walks that end at the wall in NAIP 2022
     (BADIN, -171.1, -252.5, 2, True),                                           # front door behind the east porch: magazine.nd.edu, lidar
@@ -37,14 +62,20 @@ DOORS = [
 
 
 def record(b, fit, cols, src):
-    """The same fields fit_building writes, less the gables that stand inside another wing."""
+    """The same fields fit_building writes."""
     f2 = lambda v: round(float(v), 2); ms = []
     for o, col in zip(fit['m'], cols):
         c = fit_roofs.rot([[(o['u0'] + o['u1']) / 2, (o['v0'] + o['v1']) / 2]], -fit['ax'])[0]; hu, hv, turn = (o['u1'] - o['u0']) / 2, (o['v1'] - o['v0']) / 2, 0
         if o['t'] == 1: hu, hv, turn = hv, hu, 1
         ms.append([f2(c[0]), f2(c[1]), f2(hu), f2(hv), turn, f2(o['e']), o['k'], f2(o['r']), f2(o['cap']), col])
-    b.update(ax=round(fit['ax'], 4), m=ms, w=[[f2(v) for v in w] for w in fit['w'] if w[4] < w[5]], h=f2(fit['top']), src=src, err=0)
+    b.update(ax=round(fit['ax'], 4), m=ms, w=[[f2(v) for v in w] for w in fit['w'] if w[4] < w[5] or not buried(w, ms, fit['ax'])], h=f2(fit['top']), src=src, err=0)
     b.pop('rf', None)
+
+
+def buried(w, ms, ax):
+    """A gable above the eaves of a pitched neighbour: there the two roofs run into each other and nothing stands."""
+    L = math.hypot(w[2] - w[0], w[3] - w[1]); p = ((w[0] + w[2]) / 2 + (w[3] - w[1]) / L * .3, (w[1] + w[3]) / 2 - (w[2] - w[0]) / L * .3)
+    return any(m[6] and inside(p, wing({'ax': ax}, m)[0]) for m in ms)
 
 
 def finish(rows, ax):
@@ -55,6 +86,7 @@ def finish(rows, ax):
 
 def shape(b, spec):
     src, drop, add = spec; ax = fit_roofs.dominant_angle(b['o']); rows = []
+    if isinstance(add, float): fit = fit_roofs.fit(b['o'], b['hl'], [], (0, add, 0)); return record(b, fit, ['b9b2a6'] * len(fit['m']), src)
     for m in b['m'] if drop is not None else []:
         if any(abs(m[0] - x) + abs(m[1] - y) < .1 for x, y in drop): continue
         u, v = fit_roofs.rot([[m[0], m[1]]], ax)[0]; hu, hv = (m[3], m[2]) if m[4] else (m[2], m[3]); r = (u - hu, u + hu, v - hv, v + hv, m[5], m[6], m[7], m[8], m[4], m[9])
@@ -134,6 +166,7 @@ def apply(d, pts=None):
     for i, spec in SHAPE.items():
         shape(by[i], spec)
         if spec[0] == 'lidar': rf = features(by[i], pts[order.index(i)]) if pts else was[i]; rf and by[i].update(rf=rf)
+    for i, n in LEVELS.items(): by[i]['lv'] = n
     lyons_arch(d, by[LYONS])
     for i, x, y, main, *local in DOORS: door(d['doors'], by[i], x, y, main, *local)
     return d

@@ -10,10 +10,12 @@ const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], FASCIA = [0.86, 
 
 // Facade family for campus brick: 0 collegiate gothic, 7 modern academic, 8 tall-sash (Old College era)
 const SASH = /Sorin|Corby|Brownson|St\. Edward|Badin|Walsh Hall|Crowley|LaFortune|Riley|Carroll|Columba|Fatima/;
-const GOTHIC = /South Dining|Rockne Memorial|Corbett Family|Duncan Student|O'Neill Hall|Jordan Hall/, HALL = /South Dining/; // collegiate gothic under flat roofs the massing rule would call modern
+const GOTHIC = /Coyle|South Dining|Rockne Memorial|Corbett Family|Duncan Student|O'Neill Hall|Jordan Hall/, HALL = /South Dining/; // collegiate gothic under flat roofs the massing rule would call modern
+const PITCHED7 = /^Walsh Family|Raclin Murphy|McKenna|Irish Athletic|Loftus|Eck Tennis|Ricci/; // pitched roofs, but nothing on record of gothic windows
+const PLAIN = /Irish Athletic|Loftus|Eck Tennis/;                                                // sports halls: no record of any windows, so none are drawn
 export function facadeOf(b) {
   if (b.k !== 0) return b.k;
-  if (SASH.test(b.n)) return 8; if (GOTHIC.test(b.n)) return 0;
+  if (SASH.test(b.n)) return 8; if (GOTHIC.test(b.n)) return 0; if (PITCHED7.test(b.n)) return 7;
   let pitched = 0, all = 0;
   for (const m of b.m) { const a = m[2] * m[3]; all += a; if (m[6]) pitched += a; }
   return pitched > all * 0.3 ? 0 : 7;
@@ -99,6 +101,8 @@ export function buildFitted(b, gbs, tint) {
   });
   const owner = (x, y, e) => M.find((m) => { const dx = x - m.x, dy = y - m.y; return Math.abs(m.e - e) < 0.02 && Math.abs(dx * m.u[0] + dy * m.u[1]) < m.hu + 0.05 && Math.abs(dx * m.v[0] + dy * m.v[1]) < m.hv + 0.05; });
 
+  // surveyed storeys (tools/survey_fixes.py) set the height of one, where the usual height gives the main wing another count and its eave leaves room for them
+  const main = b.m.reduce((p, q) => (q[2] * q[3] > p[2] * p[3] ? q : p)), storey = campus && b.lv ? main[5] / b.lv : 0, tall = storey > 2.4 && storey < 5.4 && Math.round(main[5] / fh) !== b.lv ? storey : 0, windowless = campus && PLAIN.test(b.n);
   const cell0 = gbs.cells ? gbs.cells.length : 0;
   // ---- walls
   for (const [x0, y0, x1, y1, z0, z1, gab] of campus ? dedupe(b.w) : b.w) {
@@ -111,8 +115,8 @@ export function buildFitted(b, gbs, tint) {
     // stretches of this wall behind a portal of src/extras/doors.js: no windows, no water table through the doorway
     const gaps = z0 > 0 ? [] : (b.portals || []).flatMap((d) => { const s = ((d.x - x0) * (x1 - x0) + (d.y - y0) * (y1 - y0)) / L, off = Math.abs((d.x - x0) * n[0] + (d.y - y0) * n[1]); return off < 0.3 && d.nx * n[0] + d.ny * n[1] > 0.9 && s > -d.right && s < L + d.hw ? [[s - d.hw, s + d.right, s, d.half, d.up - 1.5, d.up + d.top]] : []; }).sort((p, q) => p[0] - q[0]);
     if (z1 > z0 + 0.01) {
-      const H = z1, nf = Math.max(1, Math.round(H / fh)), k = nf / H, bays = Math.max(1, Math.round(L / bw));
-      const plain = blank && (L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
+      const H = z1, nf = Math.max(1, Math.round(H / (tall && kind !== 9 ? tall : fh))), k = nf / H, bays = Math.max(1, Math.round(L / bw));
+      const plain = blank && (windowless || L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
       const put = (g, ya, yb, blankUV) => {
         if (yb - ya < 0.02) return;
         const s = blankUV ? 1.6 : 1, uv = (l, y) => (blankUV ? [l / s, y / s] : [l / L * bays, y * k]);
