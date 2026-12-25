@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // surface kinds of the uber-material (see shade.js)
-export const K = { plain: 0, wall: 1, sky: 3, tile: 5, wood: 6, metal: 7, marble: 8, paint: 9, stripe: 10, wax: 11, leaf: 12, mural: 13, diaper: 14, woodv: 15, band: 16, red: 17, mat: 18, ember: 19, golden: 20, frieze: 21, foliage: 22, stencil: 23, heaven: 24, chased: 25, woodz: 26 };
+export const K = { plain: 0, wall: 1, sky: 3, tile: 5, wood: 6, metal: 7, marble: 8, paint: 9, stripe: 10, wax: 11, leaf: 12, mural: 13, diaper: 14, woodv: 15, band: 16, red: 17, mat: 18, ember: 19, golden: 20, frieze: 21, foliage: 22, stencil: 23, heaven: 24, chased: 25, woodz: 26, relic: 27, relicg: 28, enamel: 29, poly: 30, angel: 31, petal: 32, velvet: 33 };
 const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 export const M = {
   stone: { k: K.plain, c: col('#d9d1c2'), r: 0.6 }, rib: { k: K.leaf, c: col('#cfc3b0'), r: 0.55 }, band: { k: K.band, c: col('#ddd2b8'), r: 0.5 },
@@ -123,9 +123,9 @@ export class Wall {
   constructor(A, B) { this.A = A; this.B = B; this.L = Math.hypot(B[0] - A[0], B[1] - A[1]); const x = V((B[0] - A[0]) / this.L, 0, (B[1] - A[1]) / this.L); this.side = V(-x.z, 0, x.x); this.m = new THREE.Matrix4().makeBasis(x, V(0, 1, 0), this.side).setPosition(A[0], 0, A[1]); }
   at(s, y, d = 0) { return V(s, y, d).applyMatrix4(this.m); }
   // notches reach the floor of the panel, holes float: { s, w, y0, S, H } (S springing height, H rise; H = 0 for a square head)
-  panel(y0, y1, { notch = [], holes = [] } = {}) {
+  panel(y0, y1, { notch = [], holes = [], top = [] } = {}) { // top: points of the upper edge between its ends, from L back to 0
     const sh = new THREE.Shape(), out = (h, yb) => [[h.s - h.w / 2, yb], ...(h.H ? arch(h.w / 2, h.H).map(([x, y]) => [h.s + x, h.S + y]) : [[h.s - h.w / 2, h.S], [h.s + h.w / 2, h.S]]), [h.s + h.w / 2, yb]];
-    sh.moveTo(0, y0); for (const h of notch.slice().sort((a, b) => a.s - b.s)) for (const p of out(h, y0)) sh.lineTo(...p); sh.lineTo(this.L, y0); sh.lineTo(this.L, y1); sh.lineTo(0, y1); sh.closePath();
+    sh.moveTo(0, y0); for (const h of notch.slice().sort((a, b) => a.s - b.s)) for (const p of out(h, y0)) sh.lineTo(...p); sh.lineTo(this.L, y0); for (const p of top.length ? top : [[this.L, y1], [0, y1]]) sh.lineTo(...p); sh.closePath();
     for (const h of holes) { const p = new THREE.Path(); out(h, h.y0).forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q))); p.closePath(); sh.holes.push(p); }
     const g = new THREE.ShapeGeometry(sh); g.applyMatrix4(this.m); return g;
   }
