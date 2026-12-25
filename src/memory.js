@@ -42,8 +42,10 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, onPr
   // every bound three would work out at first sight, before the first release: some geometries share arrays, and an empty array gives NaN
   for (const g of geos.keys()) { if (!g.attributes.position) continue; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox && !g.isInstancedBufferGeometry) g.computeBoundingBox(); }
   scene.traverse((o) => { if (!o.isBatchedMesh) return; for (let i = 0; i < o._geometryCount; i++) { o.getBoundingBoxAt(i, box); o.getBoundingSphereAt(i, ball); } if (!o.boundingSphere) o.computeBoundingSphere(); if (!o.boundingBox) o.computeBoundingBox(); });
-  const kept = new Set(); for (const [g, q] of geos) if (q.keep) { if (g.index) kept.add(g.index); for (const k in g.attributes) kept.add(g.attributes[k].data || g.attributes[k]); }
+  const kept = new Set(), used = new Set(); for (const [g, q] of geos) if (q.keep) { if (g.index) kept.add(g.index); for (const k in g.attributes) kept.add(g.attributes[k].data || g.attributes[k]); }
+  for (const g of geos.keys()) if (!g.userData.fused) for (const a of [g.index, ...Object.values(g.attributes)]) if (a) used.add(a);
   for (const [g, q] of geos) {
+    if (g.userData.fused) { if (!q.keep) for (const a of [g.index, ...Object.values(g.attributes)]) if (a && !used.has(a) && !kept.has(a) && !done.has(a) && a.array.byteLength >= 4096) { done.add(a); release(a); } continue; } // drawn as part of a larger mesh (src/ranges.js), never uploaded itself
     const size = bytes(g);
     if (!q.keep) for (const k in g.attributes) { const a = g.attributes[k].data || g.attributes[k]; if (done.has(a) || kept.has(a) || a.isInstancedBufferAttribute || a.isInstancedInterleavedBuffer || a.isGLBufferAttribute || a.usage !== THREE.StaticDrawUsage || (q.some && k === 'position') || a.array.byteLength < 4096) continue; done.add(a); a.onUpload(function () { release(this); }); }
     if (!q.keep && !q.batched && g.index && !done.has(g.index) && !kept.has(g.index) && g.index.usage === THREE.StaticDrawUsage && g.index.array.byteLength >= 4096) { done.add(g.index); g.index.onUpload(function () { release(this); }); }
