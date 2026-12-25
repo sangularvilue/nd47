@@ -10,7 +10,7 @@ vec3 giSide(vec3 q, float f) { vec3 a = texture(uGI, vec3((clamp(q.x, 0.008, 0.9
 vec3 giAt(vec3 p, vec3 n) {
   vec3 q = (p + n * 0.32 - uG0) / uG1, w = n * n;
   vec3 e = (giSide(q, n.x > 0.0 ? 0.0 : 1.0) * w.x + giSide(q, n.y > 0.0 ? 2.0 : 3.0) * w.y + giSide(q, n.z > 0.0 ? 4.0 : 5.0) * w.z) * uGS;
-  vec2 d = p.xz - uWho.xy; float h = max(0.0, p.y - uWho.z); e = mix(e, dot(e, vec3(0.3, 0.55, 0.15)) * vec3(1.62, 1.42, 1.34), 0.8 * smoothstep(39.0, 41.0, p.z)); /* few bounced rays reach the vestibule: keep their brightness, not their stray tint */ e *= uAmb * pow(max(dot(e, vec3(0.33)), 0.004) / 0.45, -0.28); return e * (1.0 - 0.62 * exp(-dot(d, d) * 7.0) * exp(-h * 3.0));
+  vec2 d = p.xz - uWho.xy; float h = max(0.0, p.y - uWho.z); e = mix(e, dot(e, vec3(0.3, 0.55, 0.15)) * vec3(1.62, 1.42, 1.34), 0.8 * smoothstep(39.0, 41.0, p.z)); /* few bounced rays reach the vestibule: keep their brightness, not their stray tint */ float nv = smoothstep(9.0, 15.0, p.z); e *= uAmb * pow(max(dot(e, vec3(0.33)), 0.004) / 0.45, mix(-0.28, -0.10, nv)); /* the nave keeps more of its true contrast: deep vaults, dark aisles */ return e * (1.0 - 0.62 * exp(-dot(d, d) * 7.0) * exp(-h * 3.0));
 }
 float whoShadow(vec3 p) { // the visitor, as a soft capsule between p and the sun
   vec2 a = uWho.xy - p.xz, s = uSunL.xz; float t = dot(a, s) / dot(s, s); if (t < 0.0 || t > 14.0) return 1.0;
@@ -67,6 +67,7 @@ void surface(vec3 n) {
   if (k == 15.0 && p.z < -17.0) kAO = kAO / (1.0 - 0.86 * (1.0 - kAO)); // carved stalls of the Lady Chapel: keep the hollows readable
   if (k == 1.0 || k == 14.0 || k == 23.0) { float o = planShade(p, n), y = p.y; kAO *= 1.0 - 0.5 * smoothstep(0.47, 0.88, o); kAO *= y > 2.13 ? 1.0 - 0.22 * exp(-(y - 2.13) * 4.0) : 1.0 - 0.35 * exp(-(y - 0.9) * 5.0); }
   else if (k == 5.0 && n.y > 0.5) kAO *= 1.0 - 0.5 * smoothstep(0.1, 0.75, planShade(p, n));
+  else if (k == 0.0 && p.z > 9.0 && abs(n.y) < 0.4) kAO *= 1.0 - 0.38 * smoothstep(0.42, 0.88, planShade(p, n));
   if (k == 1.0 || k == 14.0) { // painted plaster over a boarded wainscot; high transept walls carry a mural
     bool ap = k == 14.0; float t = ap ? atan(p.x, -p.z - 5.9) * 4.9 : dot(p.xz, vec2(-n.z, n.x)), y = p.y, m = fb(p * 1.3);
     if (y < 2.1) boards(p, t, m);
@@ -84,7 +85,7 @@ void surface(vec3 n) {
       bool wide = lq > lr; float sd = u.x > 0.0 ? 1.0 : -1.0; int v = int(mod(floor((vT.b - 0.5) * 10.0) * 2.0 + (sd > 0.0 ? 1.0 : 0.0), 6.0)), i = v < 2 ? v : v + 8; bool fly = v < 2; vec2 sz = fly ? (wide ? vec2(1.75, 1.27) : vec2(1.55, 1.13)) : vec2(1.62, 1.62), ce = wide ? vec2(1.75, lr * 0.70) : vec2(0.92, lr * 0.70), a = (u - vec2(ce.x * sd, ce.y)) / sz, da = dFdx(u) / sz, db = dFdy(u) / sz;
       if (!fly && wide) figure(i, vec2(a.y, -a.x * sd) + 0.5, vec2(da.y, -da.x * sd), vec2(db.y, -db.x * sd), 1.0); // heads towards the ridge
       else figure(i, vec2(a.x, -a.y) + 0.5, vec2(da.x, -da.y), vec2(db.x, -db.y), fly && (v == 1) != (sd > 0.0) ? -1.0 : 1.0); }
-    if (e < 0.14 && u.y > 0.3) { float g = max(aa(abs(e - 0.125) - 0.012), aa(e - 0.045)); kAlb = mix(vec3(0.05, 0.055, 0.075), gold, g); kMetal = g * 0.8; kRough = mix(0.7, 0.4, g); }
+    if (e < 0.17 && u.y > 0.3) { vec2 bd = vec2(fract(u.y * 11.0) - 0.5, (e - 0.085) * 11.0); float g = max(max(aa(abs(e - 0.128) - 0.008), aa(abs(e - 0.045) - 0.008)), max(aa(length(bd) - 0.20), aa(abs(e - 0.158) - 0.004))); kAlb = mix(e < 0.036 ? vec3(0.42, 0.38, 0.33) : e < 0.128 ? vec3(0.075, 0.020, 0.018) : kAlb, gold, g); kMetal = g * 0.8; kRough = mix(0.7, 0.4, g); }
   } else if (k == 20.0) { // the crossing: gold, with seated figures on clouds
     vec2 u = vQ; float lr = vT.r * 10.0, lq = vT.g * 10.0, e = (1.0 - vS.w / 255.0) * u.y * lq / lr, sd = u.x > 0.0 ? 1.0 : -1.0; leafed(u); bool wide = lq > lr; vec2 sz = vec2(2.5), ce = vec2(lq * 0.36, lr * 0.75), a = (vec2(u.x * sd, u.y) - ce) / sz; a = vec2(a.x, -a.y) + 0.5; vec2 da = dFdx(u) / sz, db = dFdy(u) / sz;
     figure(6 + (sd > 0.0 ? 0 : 1) + (wide ? 2 : 0), a, vec2(da.x * sd, -da.y), vec2(db.x * sd, -db.y), 1.0);
@@ -180,6 +181,9 @@ export function solid(U, { side = THREE.FrontSide } = {}) {
       .replace('#include <lights_fragment_begin>', `
         vec3 geometryPosition = -vViewPosition, geometryNormal = normal, geometryViewDir = normalize(vViewPosition), geometryClearcoatNormal = vec3(0.0); IncidentLight directLight;
         { vec3 s = sunAt(vL + gN * 0.02); if (s.r + s.g + s.b > 0.0) { directLight.color = s; directLight.direction = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
+        if (vL.z > 17.0 && vL.z < 42.5 && abs(vL.y - 7.4) < 3.6) { // the two nearest lanterns: a pool of light on shafts, capitals and arches that fades within a few metres
+          float q = clamp((vL.z - 19.59) / 5.18, 0.0, 3.0), c0 = floor(q); for (int i = 0; i < 2; i++) { vec3 a = vec3(vL.x < 0.0 ? -5.3 : 5.3, 7.4, 19.59 + 5.18 * (c0 + float(i))), d = a - vL; float l2 = dot(d, d), w = max(0.0, 1.0 - l2 / 14.0); if (w <= 0.0) continue; d /= sqrt(l2); if (dot(d, gN) <= 0.0) continue;
+            directLight.color = vec3(1.0, 0.70, 0.40) * (3.4 * w * w / (l2 + 0.12)) * mix(0.55, 1.0, kAO); directLight.direction = normalize((viewMatrix * vec4(d * uToL, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
         if (abs(vL.x) < 4.95 && vL.z < 9.3 && vL.z > -11.2) { // warm spotlights in the crossing, trained on the high altar and the lamp before it, and one on the altar table
           for (int i = 0; i < 3; i++) { vec3 a = i == 0 ? vec3(-3.6, 11.5, 11.0) : i == 1 ? vec3(3.6, 11.5, 11.0) : vec3(0.0, 13.0, 12.0), b = i == 2 ? vec3(0.0, 1.8, 6.0) : vec3(0.0, 4.6, -6.0), d = a - vL; float l = length(d); d /= l; float c = dot(d, normalize(a - b)), k = i == 2 ? smoothstep(0.93, 0.985, c) * 0.7 : smoothstep(0.955, 0.990, c) * (vL.z > -1.6 && vL.y > 5.0 ? 2.6 : vS.x > 26.5 && vS.x < 28.5 ? 2.5 : (vS.x > 28.5 && vS.x < 31.5) || abs(vS.x - 11.0) < 0.3 ? 2.3 : 0.95); if (k <= 0.0 || dot(d, gN) <= 0.0) continue;
             directLight.color = vec3(1.0, 0.80, 0.54) * k; directLight.direction = normalize((viewMatrix * vec4(d * uToL, 0.0)).xyz); directLight.visible = true; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }
