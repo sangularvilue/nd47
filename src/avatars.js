@@ -133,6 +133,10 @@ function singleCards(ix, P, N, K, c) {
     seen.set(key + turn, { at: out.length, up }); out.push(...v); }
   return new ix.constructor(out);
 }
+// better coarse heads (tools/people/heads.mjs): lips closed, eyes kept, nothing of the gums; they take the place of the head's triangles in the levels 1 to 3
+function newHeads(lods, K, H, name) {
+  const h = H?.heads[name]; if (!h) return lods; return lods.map((ix, l) => { if (!l || !h[l - 1]) return ix; let n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) n += 3; const [at, len] = h[l - 1], o = new ix.constructor(n + len); n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) { o[n++] = ix[i]; o[n++] = ix[i + 1]; o[n++] = ix[i + 2]; } o.set(H.data[0].subarray(at, at + len), n); return o; });
+}
 export async function loadKit(onProgress, { lite = false } = {}) {
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male|Wood_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease, a head with a cap of its own */
   if (lite) names = names.filter((n, i) => i % 2 === 0 || /Child/.test(n)).slice(0, 13); // phones: half the wardrobe
@@ -141,11 +145,12 @@ export async function loadKit(onProgress, { lite = false } = {}) {
   const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = animTexture(await bin(`${DIR}anim_${k}.bin`)); tick(); }));
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
   const avatars = {}, uT = { value: 0 }, uCut = { value: new THREE.Vector4(0, 0, 1e9, 1) }, tFab = { value: await fabrics.catch((e) => { console.warn('fabrics', e); const t = new THREE.DataArrayTexture(new Uint8Array(11 * 4).fill(128), 1, 1, 11); t.needsUpdate = true; return t; }) }, tLook = { value: wardrobe.tex };
+  const heads = await bin(DIR + 'heads.bin').catch((e) => console.warn('coarse heads', e.message));
   await Promise.all(names.map(async (name) => {
     try {
       const child = /Child/.test(name), sex = /Female/.test(name) ? 'f' : 'm', s = lite ? '_s' : '';
       const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n.jpg`, false)]);
-      const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = lods1.map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
+      const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = newHeads(lods1, K, heads, name).map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
       const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0 }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm), ends: sex === 'm' && !child }), lods = D.lods;
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
       const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uCut, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
