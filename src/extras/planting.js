@@ -165,11 +165,18 @@ const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0
 // 1-3 and 8: mums, gold, white, bronze and maroon; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
 const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55)].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
 
+// where everything grows, worked out once: the street furniture (built before the planting) keeps out of it
+export function bedPlan(ctx) {
+  return (ctx.bedPlan ||= (async () => {
+    const { data, stage } = ctx, inQuad = !stage || new URLSearchParams(location.search).has('quad'), [quad, halls, sheets] = await Promise.all(['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : [])));
+    const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
+    return { quad, halls, sheets, plan: planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }) };
+  })());
+}
 export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
-  const inQuad = !stage || new URLSearchParams(location.search).has('quad'), [atlas, mul, quad, halls, sheets] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), ...['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : []))]); U.sun.value.copy(ctx.sunDir);
-  const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
-  const plan = planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
+  const [atlas, mul, { quad, sheets, plan }] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), bedPlan(ctx)]), maps = ctx.world?.maps; U.sun.value.copy(ctx.sunDir);
+  const site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
   if (!stage) ctx.beds = { sheets, shift: bedShift, rings: [...plan.beds.map((b) => b.o), ...FRONT_BEDS], spots: quad.map(([, x, y, , k]) => [x, y, 0.5 * k]) }; // for the crowd, which keeps out of them (crowd/planted.js)
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
   if (!stage) { const old = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m)) return; const key = m.userData.key || ''; if ((o.isInstancedMesh && (/\|leafS/.test(key) || /shrub/.test(key))) || (o.isMesh && !o.isInstancedMesh && m.color && m.color.getHex() === 0x6b5140)) old.push(o); }); for (const o of old) { o.removeFromParent(); } data.beds = plan.beds.map((b) => b.o); }
