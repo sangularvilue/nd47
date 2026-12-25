@@ -7,6 +7,7 @@ import { TER, baseOf, drapeTriangles } from '../terrain.js';
 import { SURF } from '../surface.js';
 import { LIME, LIME_D, Face, shade } from './eastparts.js';
 import { GRAVES } from './graves.js';
+import { prepareMore, moreParts, moreGround } from './outdoors2.js';
 
 const BLUE = 0x49668a, TAN = 0xa8977b, CLAY = 0x6d4a3d, CONC = 0xaaa394, PALE = 0xb9b5aa, GREY = 0x8f8d88, BRICK = 0x865c4a, GREEN = 0x526e35, SAND = 0xc4b48f, SLATE = 0x55534f;
 const PEACE = [-206.4, 26.4], CIRCLE = [37, -422.5], POOL_RING = [424, -172.9], IRISH_RING = [278.3, -1085.5], SMALL = [-203.7, 6.3], STAND = 662297395, STANDS = [STAND, 662297396, 662297397, 594297312], CHAPEL = 1188700525;
@@ -55,6 +56,7 @@ export function prepareOutdoors(data) {
   // the ballpark's roofs and seats, and the chapel in the cemetery, are drawn below
   for (const b of data.buildings) if (STANDS.includes(b.id)) { b.park = b.m.map((m) => [...m]); b.m = b.m.map((m) => { const q = [...m]; q[6] = 0; q[7] = 0; return q; }); b.rf = []; b.w = b.w.map((w) => { const q = [...w]; q[6] = 0; return q; }); }
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b) { data.chapel = b; data.buildings = data.buildings.filter((q) => q !== b); } }
+  prepareMore(data, lay);
 }
 
 // ---------------- laid flat: one mesh for the colours, one for the white lines, tiled ----------------
@@ -188,11 +190,11 @@ function graves(lite, mat, out) { // near: base, tablet with a bowed top, crosse
   return L;
 }
 
-export function outdoorParts(gbs, data, out) { ballpark(gbs, data, out); goals(gbs, data, out); peace(gbs, out); circle(gbs, out); rings(gbs, data, out); cemetery(gbs, data, out); }
+export function outdoorParts(gbs, data, out) { ballpark(gbs, data, out); goals(gbs, data, out); peace(gbs, out); circle(gbs, out); rings(gbs, data, out); cemetery(gbs, data, out); moreParts(gbs, data, out); }
 // ground, lines and stones. mat: what lies flat; stone: the trim's own material; tiles: splits a geometry; paint: its own look of lines
 export function outdoorGround(scene, data, out, { mat, stone, tiles, lite }) {
   const F = flat(); for (const a of data.outdoors || []) { const gb = new GeoBuilder(); capPoly(gb, a.o, a.hl, a.lift || 0.03, 4, [1, 1, 1]); F.add(gb, a.col, a.len || 9); }
   for (const g of tiles(F.build(), 560)) { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 0; scene.add(m); }
   const w = flat(); w.add(lines(data), 0xd8d8d2, 12); out.outdoorTris = [F.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
-  scene.add(...graves(lite, stone, out)); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
+  scene.add(...graves(lite, stone, out)); moreGround(scene, out, { tiles, lite }); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
 }
