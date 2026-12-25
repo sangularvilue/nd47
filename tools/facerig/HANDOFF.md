@@ -1,4 +1,4 @@
-# Handover: faces and hair (branch wip/facerig, built on 171472b; not pushed by this agent)
+# Handover: faces and hair (branch wip/facerig, code as of 171472b, notes and pictures after it; not pushed by this agent)
 
 STATUS WORDS: [measured] by me; [seen] judged on pictures; [guess] not checked.
 
@@ -10,7 +10,7 @@ STATUS WORDS: [measured] by me; [seen] judged on pictures; [guess] not checked.
 
 ## Experimental
 - `film.js` (the bend against the steep film), new crew cut and coils edge, sideburns, stronger fill (0.35 -> 0.75): seen on the stage only, never on the campus with CSM, never on a real graphics card or phone.
-- The light and far heads got the same bend and a painted cap for crew and coils: compiled into the code, NOT rendered since.
+- The light and far heads got the same bend and a painted cap for crew and coils: in the code, NOT rendered since.
 - `cover.js` (neck skin under a collar).
 
 ## Broken or weak
@@ -44,15 +44,16 @@ STATUS WORDS: [measured] by me; [seen] judged on pictures; [guess] not checked.
 
 ## Defect A: crew cut like a felt cap with a cut edge
 - Commit 6857cf6. people24, person 3 = face seed 604 (crew, darkBrown, tone 0.45). Job "l" of people24.json: camera [-2.0,1.65,2.4] looking at [-1.7,1.45,-1] (metres from the group's middle, y above ground, z towards the camera), fov 34, t = 2 s. Sun as above.
-- Repeat: WORK as above, ROOT = a worktree of 6857cf6, same page `$P` (without skin). Picture: tools/facerig/ref/people24_6857cf6.jpg, bottom left. That picture used the men of d7eeda6 and an older women's kit that is in no commit, so other people's clothes differ; the face does not depend on it.
+- Repeat: WORK as above, ROOT = a worktree of 6857cf6, same page `$P` (without skin). Picture: tools/facerig/ref/people24_6857cf6.jpg, bottom left. That picture used the kit of d7eeda6 and women's files that are in no commit, so clothes and his head turn differ. Repeated with setup.sh (KIT=e942ffd): same cap, same edge [seen]. tools/facerig/ref/crew_before_after.jpg: old sheet | 6857cf6 repeated | now, same person; the last two under equal conditions.
 - Cause: thin layers all over with full density 11 mm behind the line, solid paint below, no longer hair on top.
 - Now: density rises over 18 mm (top) to 30 mm (sides, nape) in paint and layers, dots of single hairs, sides 1 to 4.5 mm, 1500 small strips (6 to 22 mm) in clumps on top, temples at least 0.30.
+- Result [seen]: cap gone at 1 m (skin_crew.jpg). NOT finished: at 2.5 to 3 m the front edge of seed 604 is still rather straight, a strip of bare skin before the ear, small V-shaped clumps on the forehead, speckled coils, a few white strips on dark hair in sun. No grey crew looked at, no hat over the small strips.
 
 ## Defect B: orange, hard skin in the sun
 - Commit 6857cf6, any lit face of people24. Same effect today with `$P&skin&film=1`, job front_1_0 or front_1_1 of skin_crew.json (camera 1 m, fov 34, height 1.62, sun 32 deg to the side of the view).
 - Cause [measured]: mostly not the skin. A plain matte ball of measured skin colour burns the same way in this sun and film. Sums: the film slope 1.75 stretches the distance between red and blue; sunlit surfaces get about 2.8 times the light the film shows as is. My shader added to it: red scatter wrapped over the whole lit side.
 - Lowering saturation (tried at 0.88 and 0.82) only hid it. Removed.
-- Now: slope 0.70 round pivot 0.118/0.120/0.131 on the light leaving skin and eyes; hair gets it mainly on colour; scatter only at the edge of the light; roughness 0.54, oily parts 0.33.
+- Now: slope 0.70 round pivot 0.118/0.120/0.131 on the light leaving skin and eyes; hair gets it mainly on colour (blonde and light brown still too yellow); scatter only at the edge of the light; roughness 0.54, oily parts 0.33.
 
 ## Measurements (sRGB in the final picture, middle of ball, front sun, 2.5 m, commit 171472b) - finished for these six people only
 | | grey 0.5 | measured skin, plain | measured skin with bend | man, cheeks | woman, cheeks |
@@ -60,6 +61,8 @@ STATUS WORDS: [measured] by me; [seen] judged on pictures; [guess] not checked.
 | light .78 .60 .50 | 238,230,218 | 248,210,172 | 219,181,148 | 232,185,155 / 237,192,163 | 229,178,148 / 197,153,118 |
 | mid .62 .44 .34 | 237,230,216 | 232,162,101 | 196,147,109 | 196,138,99 / 213,158,116 | 208,151,109 / hair |
 | dark .33 .21 .16 | 238,230,218 | 134,75,48 | 124,84,66 | 123,75,51 / 163,111,85 | 164,114,91 / 155,116,90 |
+- Same six with film=1 (bend off, today's shader), 1 m: grey 239,231,220; mid ball 234,164,102; mid man 235,151,84 / 248,187,131; mid woman 247,179,122 / 248,208,166.
+- Result [seen]: orange and burnt spots gone on people24 and the six. Remaining: faces now a little flat beside the contrasty clothes; grainy highlight on mid-tone foreheads.
 - Lead's target for light skin in sun: 225,180,155. Before (6857cf6 materials, same six people): light man 250,220,194 / 252,225,203; mid man 237,164,107 / 246,188,139; dark man 134,69,39 / 184,117,80.
 - Tree shade, light man: 101,74,67 / 114,85,78 (before 82,54,44 / 100,69,60). Grey 59,62,70. Still dim.
 - Shade is made by a cloud of discs, not a real tree. Points are found by projection; some land on hair or on patches of sun.
