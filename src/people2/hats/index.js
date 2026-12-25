@@ -1,0 +1,16 @@
+// Hats as items of the character kit. Imports nothing but three and this folder.
+//   HATS                                     what there is; hides: the hair above y = front + fall * (z - 0.012) lies flat (metres over the middle of the eyes, z forward)
+//   const hat = await hatItem(head, 'cap', { colour, accent, seed, yaw })   -> { mesh(level), seat, press }      head: headOf(triangles)
+//   wearHat(F, P, 'cap', { ... })            on a rigged face (src/people2/face): puts it on, presses the hair, shades the skin
+import * as THREE from 'three';
+import { headOf, seatOf, buildHat, loadFolds, press } from './build.js';
+import { hatMaterial, shadeUnder } from './cloth.js';
+export const HATS = { cap: { slot: 'hat', layer: 9, cloth: 'twill', hides: { hair: { front: 0.052, fall: 0.27 } }, sway: ['strap end'] }, knit: { slot: 'hat', layer: 9, cloth: 'knit', hides: { hair: { front: 0.050, fall: 0.27 } }, sway: [] } };
+export function hatGeometry(B) { const g = new THREE.BufferGeometry(), n = B.part.length, k = new Float32Array(n * 2); for (let i = 0; i < n; i++) k.set([B.part[i], B.ao[i] / 255], i * 2); g.setAttribute('position', new THREE.BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(B.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(B.uv, 2)); g.setAttribute('aHat', new THREE.BufferAttribute(k, 2)); g.setAttribute('aSway', new THREE.Float32BufferAttribute(B.sway, 2)); g.setIndex(B.index); return g; } // aSway: chain, weight
+export async function hatItem(H, kind, { colour, accent, seed = 1, style = 0, ...where } = {}) { const F = await loadFolds(), L = F.layers(kind), layer = L[seed % L.length], seat = seatOf(H, kind, where), mat = hatMaterial(F, { layer, colour, accent, seed, style }); const over = (x, y, z) => { const [a, e, r] = H.polar(x, y, z); return [r - H.r(a, e), (e - seat.edge(a)) * 0.095]; };
+  return { kind, seat, layer, over, press: (o) => press(H, seat, o), mesh(level = 0) { const m = new THREE.Mesh(hatGeometry(buildHat(H, F, seat, { level, layer })), mat); m.castShadow = m.receiveShadow = true; m.name = 'hat'; return m; } }; }
+export function faceHead(F, P, hair = 0.003) { const V = F.rig.N, I = P.gindex, T = []; for (let t = 0; t < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]]; if (v.some((g) => P.partG[g] > 1 || P.inner[g] || V[g * 3 + 1] < -0.09)) continue; for (const g of v) T.push(V[g * 3], V[g * 3 + 1], V[g * 3 + 2]); } return headOf(T, { hair, bald: true }); }
+export async function wearHat(F, P, kind, o = {}) {
+  const H = faceHead(F, P, F.hair?.length ? 0.0035 : 0.001), hat = await hatItem(H, kind, o), push = hat.press({ port: kind === 'cap' && F.recipe?.slots.hair === 'ponytail' }); for (const h of F.hair || []) { const p = h.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = push(x, y, z, true); if (d) p.setXYZ(i, x + d[0], y + d[1], z + d[2]); } p.needsUpdate = true; }
+  const seen = new Set(); F.group.traverse((m) => { if (m.isMesh && !F.balls.includes(m)) for (const q of [].concat(m.material)) if (!seen.has(q)) { seen.add(q); shadeUnder(q, hat.seat); } }); F.hat = hat; F.head.add(hat.mesh(0)); return hat;
+}

@@ -1,0 +1,3 @@
+import sys,glob; from PIL import Image
+d,o,step,cols=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]); crop=[int(x) for x in sys.argv[5].split(',')] if len(sys.argv)>5 else None; a,b=(int(x) for x in sys.argv[6].split(',')) if len(sys.argv)>6 else (0,9999); fs=[f for f in sorted(glob.glob(d+'/*.jpg')) if a<=int(f[-8:-4])<b][::step]
+I=[Image.open(f) for f in fs]; I=[i.crop(crop) if crop else i for i in I]; w,h=I[0].size; s=min(1,1900/cols/w); w,h=int(w*s),int(h*s); r=Image.new('RGB',(cols*w,-(-len(I)//cols)*h)); [r.paste(i.resize((w,h),3),((k%cols)*w,k//cols*h)) for k,i in enumerate(I)]; r.save(o,quality=90)
