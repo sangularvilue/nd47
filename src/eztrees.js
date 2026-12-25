@@ -28,7 +28,7 @@ const RAMP = {
 // Living colours of maples, measured on photographs in sun (hue 38 to 60 degrees for the yellow ones): a leaf in October is as bright as paint, the brown comes only when it is dry
 const PURE = { mgold: ['#5d7a26', '#8f942b', '#c9ae2a', '#e3b128', '#de9627', '#c97029'], maple: ['#5d7a28', '#97962c', '#d4a62b', '#dd832a', '#d15f2a', '#ba4128', '#93302a'], red: ['#6f8030', '#b98a2e', '#cf5a2c', '#cb4030', '#b32c2e', '#8f262c'],
   pinoak: ['#6b7430', '#8d7234', '#a5613a', '#a34a34', '#87392f', '#6b3228'], oak: ['#646e30', '#857036', '#97683a', '#985738', '#884730', '#6f3a28'], tan: ['#7a7c34', '#a08a3a', '#b08440', '#a87440', '#8f5f38'], elm: ['#647a30', '#94902f', '#c2a32f', '#cf9a2c', '#b87d30', '#9a6532'], linden: ['#5f7a2c', '#93952f', '#cbb035', '#d9aa30', '#b98230'],
-  sycamore: ['#6b7a38', '#93903a', '#b49a3c', '#b58440', '#96683a'], locust: ['#7f8f38', '#b3a634', '#dcb834', '#deaa2e', '#c08a32'], birch: ['#74883a', '#a9a238', '#d6b93a', '#d9ab33', '#b78436'] };
+  sycamore: ['#6b7a38', '#93903a', '#ab8c3a', '#a97838', '#8c5f36'], locust: ['#7f8f38', '#b3a634', '#dcb834', '#deaa2e', '#c08a32'], birch: ['#74883a', '#a9a238', '#d6b93a', '#d9ab33', '#b78436'] };
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
 // named species from the God Quad list -> [shape, ramp, how far turned, spread, leaf size]
 const SP = {
