@@ -1,4 +1,4 @@
-"""bank.py OUT AVATAR... : from the baked skins (bake.py) to the library: clean skin without brows and scalp hair, brow and lip masks, and the hair as a layer of its own.
+"""The hair/ output is no longer shipped (see hairgrow.mjs); bank.py OUT AVATAR... : from the baked skins (bake.py) to the library: clean skin without brows and scalp hair, brow and lip masks, and the hair as a layer of its own.
 skins/<n>.jpg 1536 face, skins/<n>_n.jpg 768 neck, skins/<n>_m.webp 1024 (R brow hair, G lips, B beard); hair/<n>_f.webp + _n.webp colour and alpha, hair/<n>.json cards, hair/<n>_c.webp."""
 import sys, cv2
 from PIL import Image
