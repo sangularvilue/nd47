@@ -163,7 +163,7 @@ About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3
 - `src/crowd/masses.js` holds the people, 40 bytes each, and hands those nearby to `src/crowd.js`, where they step round you and each other.
 - `src/crowd/acts.js` says which clips stand for what people do, `party.js` who walks with whom, `flow.js` leads most of them from the car parks and
   halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
-- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. SUV, pickup and sedan are our own: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version; `src/cars_near.js` loads them, opens the tailgate and holds the lacquer, lamp, plate and cabin shaders. No image textures.
+- `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. SUV, pickup and sedan are our own: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
 - `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
 
 ## Doors, people and physics

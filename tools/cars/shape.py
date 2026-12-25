@@ -19,7 +19,31 @@ def bump(t, w): return np.exp(-(t / w) ** 2)
 class Car:
     """what all bodies share; a type (kinds.py) gives the curves, the numbers and the lines drawn on it"""
     lo = .235; floor = .215; flare = .021; foldk = 1.; midtop = 1.2; bev = (.8, .88); nk = (.070, .105); tk = (.050, .085); domex = (.43, .075, 2.2, .085); crown = (.010, .026)
-    hb = 1.05; tum = (.17, .24); wk, bk = .54, .86; wx, bx_ = (.15, .05), (.06, .05); rc = .050; over = .30; cb = .9; rdeck = None; rcrown = (.014, .024); spoiler = True; piece = None; k2 = 0.
+    hb = 1.05; tum = (.17, .24); wk, bk = .54, .86; wx, bx_ = (.15, .05), (.06, .05); rc = .050; over = .30; cb = .9; rdeck = None; rcrown = (.014, .024); spoiler = True; k2 = 0.; sz = (-2.245, -1.8); boxz = (-2.36, -1.22, -2.1, -2.0); boxy = (.69, 1.60, 1.56); rwy = 1.165
+    def warp(s, zz, yy, k):
+        """new proportions: lengths and heights follow the given pairs (old, new), widths are scaled by k"""
+        from shapely.ops import transform
+        def both(p): f = curve(p, .10); t = np.arange(-4, 4, .002); v = np.maximum.accumulate(f(t)) + t * 1e-9; return (lambda q: np.interp(q, t, v)), (lambda q: np.interp(q, v, t))
+        Z, Zi = both(zz); Y, Yi = both(yy); fl = lambda f, v: tuple(float(f(a)) for a in v); old = {n: getattr(s, n) for n in 'belt fold plan deck nose tail gx roof rearg wind sec'.split()}
+        for n in ('belt', 'fold', 'deck', 'roof'): setattr(s, n, lambda q, g=old[n]: Y(g(Zi(q))))
+        for n in ('nose', 'wind'): setattr(s, n, lambda q, g=old[n]: Z(g(Yi(q))))
+        for n in ('tail', 'rearg'): setattr(s, n, lambda q, g=old[n]: -Z(-g(Yi(q))))
+        for n in ('plan', 'gx'): setattr(s, n, lambda q, g=old[n]: k * g(Zi(q)))
+        s.sec = lambda t, g=old['sec']: k * g(t); zy, xy, xz = (lambda a, b: (Z(np.array(a)), Y(np.array(b)))), (lambda a, b: (np.array(a) * k, Y(np.array(b)))), (lambda a, b: (np.array(a) * k, Z(np.array(b)))); T = lambda f, p: transform(f, p.segmentize(.02))
+        for f, ns in ((zy, 'fdoor rdoor surround flap bumperF bumperR'), (xy, 'frit screen lampF grille intake vent gate rglass rpane lampR bay skF skR reflR'), (xz, 'hood cowl')):
+            for n in ns.split(): p = getattr(s, n); setattr(s, n, p and T(f, p))
+        s.panes = [T(zy, p) for p in s.panes]; far = dict(s.far); g = s.grid; h = float(Y(s.size[1])); s.sz = fl(Z, s.sz); s.boxz = fl(Z, s.boxz); s.boxy = fl(Y, s.boxy)
+        s.size = [s.size[0] * k, h, float(Z(s.size[3] + s.size[2]) - Z(s.size[3])), float(Z(s.size[3]))]; s.grid = (g[0] * k + .02, float(Y(g[1])) - .03, h + .05, float(Z(g[3])) - .03, float(Z(g[4])) + .03); s.track = s.track * k
+        for n in ('zF', 'dF', 'dFS', 'dRS', 'dR', 'gatez', 'fin'): setattr(s, n, float(Z(getattr(s, n))))
+        for n in ('yW', 'gatey', 'yf', 'load', 'lo', 'floor', 'midtop', 'hb', 'cb'): setattr(s, n, float(Y(getattr(s, n))))
+        s.zR = -float(Z(-s.zR)); s.dRG = (-9, float(Z(s.dRG[1]))); s.dT = (*fl(Z, s.dT[:2]), float(Y(s.dT[2]))); s.zi = fl(Z, s.zi); s.wiper = float(Y(1.128) - 1.128); s.cshift = float(Z(1.1) - 1.1); s.dash = (float(Y(1.0)) - 1.0, float(Z(.83)) - .83); s.seats = (float(Y(.585)) - .585, float(Z(.10)) - .10); s.rear = (float(Y(.60)) - .60, float(Z(-.80)) + .80); s.rwy = float(Y(s.rwy))
+        m = s.mirror; s.mirror = (m[0] * k, float(Y(m[1])), float(Z(m[2]))); s.handles = tuple((float(Z(a)), float(Y(b))) for a, b in s.handles); s.hinge = (float(Y(s.hinge[0])), float(Z(s.hinge[1]))); s.rails = s.rails and (*fl(Z, s.rails[:2]), s.rails[2] * k)
+        for n in ('rows', 'yb', 'ye', 'clad', 'split'): v = far[n]; far[n] = [float(Y(q)) for q in v] if isinstance(v, list) else float(Y(v))
+        for n in ('zs', 'zC', 'zB', 'roof'): far[n] = [float(Z(q)) for q in far[n]]
+        far['xe'] *= k; far['apex'] = (float(Y(far['apex'][0])), float(Z(far['apex'][1])))
+        for n in ('wy', 'gy', 'hy'): far[n] = (far[n][0] * k, *fl(Y, far[n][1:]))
+        for n in ('front', 'back'): c, r, t = far[n]; far[n] = ([q * k for q in c], [float(Y(q)) for q in r], t)
+        s.far = far
     def arches(s, y, z): return [np.hypot(y - s.R, z - a) for a in s.axle]
     def side(s, y, z):
         lo, hi = s.lo, s.belt(z); t = (y - lo) / (hi - lo); w = s.sec(t) + s.plan(z)
@@ -39,7 +63,7 @@ class Car:
     def body(s, x, y, z):
         x = np.abs(x); f = smin(s.tub(x, y, z), s.cabin(x, y, z), .035)
         if not s.spoiler: return f
-        rz = s.roof(z); sp = smax(smax(np.abs(y - rz + .052 + .05 * (x / .62) ** 2) - .020, x - .60, .03), smax(-z - 2.245 + .07 * (x / .6) ** 2, z + 1.8, .02), .03); return smin(f, sp, .06) # over the rear glass
+        rz = s.roof(z); sp = smax(smax(np.abs(y - rz + .052 + .05 * (x / .62) ** 2) - .020, x - .60, .03), smax(-z + s.sz[0] + .07 * (x / .6) ** 2, z - s.sz[1], .02), .03); return smin(f, sp, .06) # over the rear glass
     def wells(s, f, x, y, z):
         for r in s.arches(y, z): f = smax(f, -np.maximum(r - s.arch, .52 - np.abs(x)), .012)
         return f

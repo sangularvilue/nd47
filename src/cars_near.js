@@ -1,25 +1,28 @@
 // The close-up car: geometry from tools/cars (our own, no make), two instanced draws: everything solid, then glass and lenses.
 // No picture textures: each vertex carries what it is made of and how much light reaches it; the shader does lacquer, rubber, cast alloy, dust and plates.
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch } from './materials.js';
 import { sunVector } from './sun.js';
 
 const DIR = new URL('../assets/cars2/', import.meta.url).href;
-async function parts(f) { const r = await fetch(DIR + f); if (!r.ok) throw new Error(f + ' ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { Int16Array, Uint8Array, Uint16Array, Uint32Array }, [P, N, K, ...ix] = H.parts.map(([t, o, l]) => new T[t](b, 4 + n + o, l));
-  const pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 10000; return { H, ix, attrs: { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(N, 4, true), aMat: new THREE.BufferAttribute(K, 4) } }; }
+async function parts(f) { const r = await fetch(DIR + f); if (!r.ok) throw new Error(f + ' ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), m = H.verts; await MeshoptDecoder.ready;
+  const [P, N, ...ix] = H.parts.map(([o, l, c], i) => { const out = new Uint8Array(c * (i < 2 ? 8 : 4)); MeshoptDecoder.decodeGltfBuffer(out, c, i < 2 ? 8 : 4, new Uint8Array(b, 4 + n + o, l), i < 2 ? 'ATTRIBUTES' : 'TRIANGLES'); return i < 2 ? new Int16Array(out.buffer) : m > 65535 ? new Uint32Array(out.buffer) : Uint16Array.from(new Uint32Array(out.buffer)); });
+  const pos = new Float32Array(m * 3), K = new Uint8Array(m * 4), B = new Uint8Array(P.buffer); for (let i = 0; i < m; i++) { for (let k = 0; k < 3; k++) pos[i * 3 + k] = P[i * 4 + k] / 10000; K[i * 4] = B[i * 8 + 6]; K[i * 4 + 1] = B[i * 8 + 7]; K[i * 4 + 2] = N[i * 4 + 3]; N[i * 4 + 3] = 0; } return { H, ix, attrs: { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(N, 4, true), aMat: new THREE.BufferAttribute(K, 4) } }; }
 // phones do without the close-up mesh
 export async function loadNear(name, lite) {
-  const [near, low, ground] = await Promise.all([lite ? null : parts(name + '.bin'), parts(name + '_l.bin'), new THREE.TextureLoader().loadAsync(`${DIR}${name}_ground.png`)]); return { name, fresh: true, H: low.H, size: low.H.size, near, low, ground };
+  const [near, low, ground] = await Promise.all([lite ? null : parts(name + '.bin'), parts(name + '_l.bin'), new THREE.TextureLoader().loadAsync(`${DIR}${name}_ground.png`)]); for (const G of [near, low]) if (G) { const T = G.attrs.aMat.array; G.all = G.ix; G.ix = G.ix.map((I) => (I.some((v) => T[v * 4 + 2] === 2) ? I.filter((v, i) => T[I[i - i % 3] * 4 + 2] !== 2) : I)); } // cables and struts belong to the open car
+  return { name, fresh: true, H: low.H, size: low.H.size, near, low, ground };
 }
 // the simple versions have no inside: give the raised tailgate one
 function lined(G, P, N, K) {
-  const p = Array.from(P), n = Array.from(N), k = Array.from(K), ix = G.ix.map((I) => { const o = Array.from(I), id = new Map(), copy = (i) => { let j = id.get(i); if (j == null) { id.set(i, j = p.length / 3); p.push(P[i * 3] - N[i * 4] / 32767 * .03, P[i * 3 + 1] - N[i * 4 + 1] / 32767 * .03, P[i * 3 + 2] - N[i * 4 + 2] / 32767 * .03); n.push(-N[i * 4], -N[i * 4 + 1], -N[i * 4 + 2], 0); k.push(K[i * 4] === 20 ? 20 : 11, 150, 1, 0); } return j; };
-    for (let t = 0; t < I.length; t += 3) if (K[I[t] * 4 + 2] && K[I[t] * 4] !== 11) o.push(copy(I[t]), copy(I[t + 2]), copy(I[t + 1])); return new I.constructor(o); });
+  const p = Array.from(P), n = Array.from(N), k = Array.from(K), ix = G.ix.map((I) => { const o = Array.from(I), id = new Map(), copy = (i) => { let j = id.get(i); if (j == null) { id.set(i, j = p.length / 3); p.push(P[i * 3] - N[i * 4] / 32767 * .03, P[i * 3 + 1] - N[i * 4 + 1] / 32767 * .03, P[i * 3 + 2] - N[i * 4 + 2] / 32767 * .03); n.push(-N[i * 4], -N[i * 4 + 1], -N[i * 4 + 2], 0); k.push(K[i * 4] === 20 ? 20 : 12, 190, 1, 0); } return j; };
+    for (let t = 0; t < I.length; t += 3) if (K[I[t] * 4 + 2] === 1 && K[I[t] * 4] !== 11) o.push(copy(I[t]), copy(I[t + 2]), copy(I[t + 1])); return new I.constructor(o); });
   return { ...G, ix, attrs: { position: new THREE.BufferAttribute(new Float32Array(p), 3), normal: new THREE.BufferAttribute(new Int16Array(n), 4, true), aMat: new THREE.BufferAttribute(new Uint8Array(k), 4) } };
 }
 // the same car with its tailgate up: the vertices that belong to it turned about the hinge once, on load, and daylight let into the load space
 export function openGate(car, angle = car.H.open) {
-  const [y0, z0] = car.H.hinge, c = Math.cos(angle), s = Math.sin(angle), turn = (G) => { if (!G) return null; const A = G.attrs, P = A.position.array.slice(), N = A.normal.array.slice(), K = A.aMat.array.slice(); for (let i = 0; i < K.length / 4; i++) { const k = K[i * 4], z = P[i * 3 + 2]; if (angle > 0 && (k === 11 || k === 12 || k === 21 || k === 26) && z < -0.9 && P[i * 3 + 1] > 0.6) K[i * 4 + 1] = Math.max(K[i * 4 + 1], K[i * 4 + 2] ? 200 : (k === 26 ? 190 : 150) * Math.min(1, (-0.75 - z) / 0.9)); if (K[i * 4 + 2]) { const y = P[i * 3 + 1] - y0, z = P[i * 3 + 2] - z0, ny = N[i * 4 + 1], nz = N[i * 4 + 2]; P[i * 3 + 1] = y0 + y * c - z * s; P[i * 3 + 2] = z0 + y * s + z * c; N[i * 4 + 1] = ny * c - nz * s; N[i * 4 + 2] = ny * s + nz * c; } } if (G === car.low && angle > 0) return lined(G, P, N, K); return { ...G, attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true), aMat: new THREE.BufferAttribute(K, 4) } }; };
+  const [y0, z0] = car.H.hinge, c = Math.cos(angle), s = Math.sin(angle), turn = (G) => { if (!G) return null; G = { ...G, ix: G.all || G.ix }; const A = G.attrs, P = A.position.array.slice(), N = A.normal.array.slice(), K = A.aMat.array.slice(); for (let i = 0; i < K.length / 4; i++) { const k = K[i * 4], z = P[i * 3 + 2]; if (angle > 0 && (k === 11 || k === 12 || k === 21 || k === 26) && z < -0.9 && P[i * 3 + 1] > 0.6) K[i * 4 + 1] = Math.max(K[i * 4 + 1], K[i * 4 + 2] ? 215 : k === 12 ? 200 * Math.min(1, (0.2 - z) / 1.8) : (k === 26 ? 190 : 165) * Math.min(1, (-0.75 - z) / 0.9)); if (K[i * 4 + 2] === 1) { const y = P[i * 3 + 1] - y0, z = P[i * 3 + 2] - z0, ny = N[i * 4 + 1], nz = N[i * 4 + 2]; P[i * 3 + 1] = y0 + y * c - z * s; P[i * 3 + 2] = z0 + y * s + z * c; N[i * 4 + 1] = ny * c - nz * s; N[i * 4 + 2] = ny * s + nz * c; } } if (G.ix === (car.low.all || car.low.ix) && angle > 0) return lined(G, P, N, K); return { ...G, attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true), aMat: new THREE.BufferAttribute(K, 4) } }; };
   return { ...car, name: car.name + 'Open', near: turn(car.near), low: turn(car.low) };
 }
 let glyphs = null;
@@ -97,9 +100,10 @@ uniform vec4 uSeg[28], uBar, uPane, uCab; uniform vec2 uSegN, uDrl[4], uTail[8],
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
         { vec3 v = normalize(vCV), r = reflect(v, normalize(vCN)); float gs = 1.0; if (r.y < -0.01) { float t = vCP.y / -r.y; vec2 g = vCP.xz + r.xz * t; gs = mix(1.0, cnShade(g, 0.05 + t * 0.03), smoothstep(-0.01, -0.06, r.y) * (1.0 - smoothstep(6.0, 14.0, t))); }
+          float grd = 0.92 * smoothstep(0.02, -0.12, r.y); radiance = mix(radiance, vec3(1.03, 1.0, 0.95) * dot(radiance, vec3(0.2126, 0.7152, 0.0722)), grd); /* they stand on asphalt, whatever colour the sky's lower half is */
           radiance *= mix(gs, 1.0, roughnessFactor);
           #ifdef USE_CLEARCOAT
-          clearcoatRadiance *= gs;
+          clearcoatRadiance = mix(clearcoatRadiance, vec3(1.03, 1.0, 0.95) * dot(clearcoatRadiance, vec3(0.2126, 0.7152, 0.0722)), grd) * gs;
           #endif
         }
         #endif`)
