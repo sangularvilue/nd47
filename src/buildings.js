@@ -1,5 +1,6 @@
 // Buildings with measured massing: every wing carries the eave height and roof that USGS LiDAR shows, so rooflines are the
 // real ones rather than guesses from the footprint (see tools/fit_roofs.py for the data layout).
+import { HALLS } from './halls.js';
 import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
 import { signature } from './signature.js';
@@ -9,12 +10,14 @@ const dehaze = (hex) => [0, 2, 4].map((i) => Math.min(1, Math.max(0, (parseInt(h
 const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], FASCIA = [0.86, 0.85, 0.82], METAL = [0.42, 0.42, 0.42];
 
 // Facade family for campus brick: 0 collegiate gothic, 7 modern academic, 8 tall-sash (Old College era)
+const COPPER = [0.20, 0.36, 0.29]; // verdigris
 const SASH = /Sorin|Corby|Brownson|St\. Edward|Badin|Walsh Hall|Crowley|LaFortune|Riley|Carroll|Columba|Fatima/;
 const GOTHIC = /Coyle|South Dining|Rockne Memorial|Corbett Family|Duncan Student|O'Neill Hall|Jordan Hall/, HALL = /South Dining/; // collegiate gothic under flat roofs the massing rule would call modern
 const PITCHED7 = /^Walsh Family|Raclin Murphy|McKenna|Irish Athletic|Loftus|Eck Tennis|Ricci/; // pitched roofs, but nothing on record of gothic windows
 const PLAIN = /Irish Athletic|Loftus|Eck Tennis|Ricci/; // sports and rehearsal halls: no record of any windows, so none are drawn
 export function facadeOf(b) {
   if (b.k !== 0) return b.k;
+  const h = HALLS[b.id]; if (h?.win && !HALL.test(b.n) && !PLAIN.test(b.n) && (h.sure || h.win === 'pair')) return h.win === 'pair' ? 11 : h.win === 'mull' ? 0 : h.win === 'sash' || h.win === 'arch' ? 8 : 7;
   if (SASH.test(b.n)) return 8; if (GOTHIC.test(b.n)) return 0; if (PITCHED7.test(b.n)) return 7;
   let pitched = 0, all = 0;
   for (const m of b.m) { const a = m[2] * m[3]; all += a; if (m[6]) pitched += a; }
@@ -151,7 +154,7 @@ export function buildFitted(b, gbs, tint) {
       }
       if (campus && z0 <= 0 && L > 0.6) {
         const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, s ? [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L] : turn(o), [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom, { drop: o * 0.55 }); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal
-        course(0.1, 0.92, 1.06, false);                                               // water table
+        const wt = OPEN[kind] ? Math.min(0.92, openRect(kind)[1] * H / nf - 0.28) : 0.92; course(0.1, wt, wt + 0.14, false);                                               // water table
         if ((kind === 0 || kind === 9) && nf > 2 && L > 2) course(0.07, H / nf - 0.1, H / nf + 0.08, true);
       }
     }
@@ -188,7 +191,7 @@ export function buildFitted(b, gbs, tint) {
     const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = slope(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
     const n = [m.v[0] * sd, m.v[1] * sd], F = (x, y, o = 0) => { const p = P(l + x * sd, c); return W([p[0] - n[0] * o, p[1] - n[1] * o], y); }, G = (x, y, cc) => W(P(l + x * sd, cc), y); // x runs left→right seen from outside
     const [r, g0, bl] = dehaze(m.c), lum = (r + g0 + bl) / 3, red = r - bl, tex = g0 - Math.max(r, bl) > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : 'slate', rg = roofs[tex], rc = tex === 'slate' ? [0.8 + lum * 0.6, 0.81 + lum * 0.6, 0.84 + lum * 0.58] : [1, 1, 1];
-    const stone = kind === 0, fg = stone ? blank : trim, fc = stone ? tint : [0.6, 0.57, 0.5], X = (x, y) => [x / 1.6, y / 1.6];
+    const stone = kind === 0 || kind === 11, fg = stone ? blank : trim, fc = stone ? tint : [0.6, 0.57, 0.5], X = (x, y) => [x / 1.6, y / 1.6];
     const L = (x) => -x; // P's along axis runs right→left from outside on the + side; F/G already mirror it
     const q = (x0, y0, x1, y1, z, col, gg = trim) => gg.quad(F(L(x0), y0, -z), F(L(x1), y0, -z), F(L(x1), y1, -z), F(L(x0), y1, -z), X(x0, y0), X(x1, y0), X(x1, y1), X(x0, y1), col);
     fg.quad(F(L(-hw), yb - 0.3), F(L(hw), yb - 0.3), F(L(hw), te), F(L(-hw), te), X(-hw, yb), X(hw, yb), X(hw, te), X(-hw, te), fc); fg.tri(F(L(-hw), te), F(L(hw), te), F(0, top), X(-hw, te), X(hw, te), X(0, top), fc);
@@ -252,7 +255,7 @@ export function buildFitted(b, gbs, tint) {
         bar(trim, ...side(0.13), n, 0.0, 0.23, ye - 0.52, ye - 0.40, dk); bar(fine, ...side(0.09), n, 0.03, 0.19, ye - 0.62, ye - 0.52, dk);
         pipe(fine, [at(c0, ye - 0.6), at(c0, 0.30), at(c0 + 0.03, 0.20), at(c0 + 0.12, 0.13)], 0.05, 6, dk);                                       // down the wall, and a shoe to throw the water clear
         for (let y = 2.2; y < ye - 1; y += 2.6) { pipe(fine, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 6, dk); bar(fine, ...side(0.10), n, 0, c0 - 0.03, y - 0.02, y + 0.02, dk); } } }   // sockets, with the ears that hold them
-      bar(trim, p, q, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) { if (house) bar(trim, p, q, n, 0, 0.1, ye - 0.14, ye + 0.01, FASCIA); else gutter(fine, p, q, n, ye + 0.0, 0.075, [0.2, 0.21, 0.22], trim); }
+      bar(trim, p, q, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) { if (house) bar(trim, p, q, n, 0, 0.1, ye - 0.14, ye + 0.01, FASCIA); else gutter(fine, p, q, n, ye + 0.0, 0.075, HALLS[b.id]?.gutter === 'copper' ? COPPER : [0.2, 0.21, 0.22], trim); }
     }
     if (m.k === 1 && house) for (const e of [-1, 1]) {                               // barge boards + the underside of the verge
       const a = P(e * HU, -HV), c = P(e * HU, 0), d = P(e * HU, HV), n = [m.u[0] * e, m.u[1] * e];

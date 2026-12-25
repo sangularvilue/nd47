@@ -93,7 +93,7 @@ export { assemble };
 let mats = null;
 async function materials(ctx) {
   if (mats) return mats; await roofMetals(ctx); const M = (o = {}) => new THREE.MeshStandardMaterial({ color: 0xffffff, ...o });
-  mats = { brick: age(wallSkin(M({ color: new THREE.Color(0.86, 0.825, 0.79) }), { kind: 'brick', mix: 'south', scale: [1, 1], key: 'xroads' })), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial() };
+  mats = { brick: age(wallSkin(M({ color: new THREE.Color(0.90, 0.78, 0.68) }), { kind: 'brick', mix: 'south', scale: [1, 1], key: 'xroads' })), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial() };
   for (const m of Object.values(mats)) { m.shadowSide = THREE.DoubleSide; if (ctx.stage) installMaterial(m, null); } return mats; // on campus finalize() installs them with the shadow cascades; without it every cascade's sun would add up
 }
 
