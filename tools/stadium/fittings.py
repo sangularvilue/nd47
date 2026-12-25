@@ -133,18 +133,20 @@ def cover():
         for u in np.linspace(.03, .97, 9): p = at(u, v); o.add(lathe([(.0165, .002), (.0165, .0045), (.0085, .0045)], 10), METAL, '#a8abad', **AL, at=p); (u * 8 % 2 < 1) and o.add(tube([p + [0, .006, 0], p + [.01, .010, s * .06], p + [.02, .006, s * .15]], .0035, 5), CANVAS, '#d9d5c8', r=.9)
     return o
 
-# ---- loge box: a counter on its front, three swivel armchairs, a small screen, a panel to the neighbours
+# ---- swivel armchair of the loge boxes
+def logechair():
+    S_ = '#23365c'
+    q = Piece(); q.add(lathe([(0, 0), (.15, .0), (.155, .008), (.06, .022), (.035, .05), (.030, .34), (.055, .355), (.055, .37), (0, .371)], 18), METAL, '#33373d', r=.45, m=.5)
+    q.add(mold([(.05, .365), (.012, .372), (0, .395), (.002, .425), (.018, .442), (.07, .447)], .47, .45, .07, 5), LEATHER, S_, r=.5, at=(0, 0, .015)); q.add(tube(np.stack([ring(.472, .452, .07, 5)[:, 0], np.full(20, .418), ring(.472, .452, .07, 5)[:, 1] + .015], 1), .0045, 5, closed=True), LEATHER, '#141f38', r=.6)
+    def b(u, v): a, t = 2 * u - 1, v * 2 * pi; e = np.clip(1 - abs(a) ** 5, 0, 1) ** .5; c = np.sign(np.sin(t)) * abs(np.sin(t)) ** .5; s = np.sign(np.cos(t)) * abs(np.cos(t)) ** .7; y = .655 + .195 * c * (.80 + .20 * e); return a * .225, y, -.235 - .13 * (y - .45) + .075 * a * a + (.012 + .030 * e) * s
+    V, F, _ = sheet(10, 16, b); q.add((V, outward(V, F, np.stack([V[:, 0] * .05, (V[:, 1] - .655) * .10, V[:, 2] - (-.235 - .13 * (V[:, 1] - .45) + .075 * (V[:, 0] / .225) ** 2)], 1))), LEATHER, S_, r=.5)
+    for s in (-1, 1): q.add(bend([(s * .20, .385, .10), (s * .262, .44, .10), (s * .265, .60, .09), (s * .262, .625, .0), (s * .258, .61, -.16), (s * .222, .56, -.225)], .0115, 20, 8), METAL, '#33373d', r=.45, m=.5).add(box(.048, .024, .22, .010, 3), LEATHER, '#17181b', r=.55, at=(s * .264, .636, .015))
+    return q
+# ---- loge box: a counter on its front, a small screen, a panel to the neighbours
 def loge():
     o = Piece(); S_ = '#23365c'; T_ = '#4a3527'; o.add(mold([(.012, .700), (0, .706), (0, .728), (.004, .735), (.012, .737)], 2.24, .50, .05, 6), WOOD, T_, r=.35, at=(0, 0, .52)).add(box(2.16, .055, .42, .006, 2), METAL, '#33373d', r=.5, m=.3, at=(0, .672, .53)).add(box(2.20, .70, .035, .006, 2), PLASTIC, '#8d8b84', r=.55, at=(0, .355, .742)); [o.add(slab(.008, .62, .004), PLASTIC, '#55544f', r=.7, at=(x, .35, .722)) for x in (-.55, 0, .55)]
     for x in (-.98, .98): o.add(bar((x, .0, .60), (x, .66, .60), .055), METAL, '#33373d', r=.5, m=.3)
     o.add(rod((-.95, .20, .60), (.95, .20, .60), .016, 9), METAL, '#8d9092', **AL)
-    for x in (-.85, 0, .85):
-        q = Piece(); q.add(lathe([(0, 0), (.15, .0), (.155, .008), (.06, .022), (.035, .05), (.030, .34), (.055, .355), (.055, .37), (0, .371)], 18), METAL, '#33373d', r=.45, m=.5)
-        q.add(mold([(.05, .365), (.012, .372), (0, .395), (.002, .425), (.018, .442), (.07, .447)], .47, .45, .07, 5), LEATHER, S_, r=.5, at=(0, 0, .015)); q.add(tube(np.stack([ring(.472, .452, .07, 5)[:, 0], np.full(20, .418), ring(.472, .452, .07, 5)[:, 1] + .015], 1), .0045, 5, closed=True), LEATHER, '#141f38', r=.6)
-        def b(u, v): a, t = 2 * u - 1, v * 2 * pi; e = np.clip(1 - abs(a) ** 5, 0, 1) ** .5; c = np.sign(np.sin(t)) * abs(np.sin(t)) ** .5; s = np.sign(np.cos(t)) * abs(np.cos(t)) ** .7; y = .655 + .195 * c * (.80 + .20 * e); return a * .225, y, -.235 - .13 * (y - .45) + .075 * a * a + (.012 + .030 * e) * s
-        V, F, _ = sheet(10, 16, b); q.add((V, outward(V, F, np.stack([V[:, 0] * .05, (V[:, 1] - .655) * .10, V[:, 2] - (-.235 - .13 * (V[:, 1] - .45) + .075 * (V[:, 0] / .225) ** 2)], 1))), LEATHER, S_, r=.5)
-        for s in (-1, 1): q.add(bend([(s * .20, .385, .10), (s * .262, .44, .10), (s * .265, .60, .09), (s * .262, .625, .0), (s * .258, .61, -.16), (s * .222, .56, -.225)], .0115, 20, 8), METAL, '#33373d', r=.45, m=.5).add(box(.048, .024, .22, .010, 3), LEATHER, '#17181b', r=.55, at=(s * .264, .636, .015))
-        o.join(q, (x, 0, -.17), ry=.12 * np.sin(x * 9 + 1))
     o.add(box(.34, .205, .018, .006, 3), PLASTIC, '#141517', r=.45, at=(.42, .905, .60), rx=-.12).add(slab(.315, .180, .002), PLASTIC, '#10161c', r=.06, at=(.42, .905, .5895), rx=-.12).add(rod((.42, .735, .63), (.42, .86, .62), .011, 8), METAL, '#33373d', r=.4, m=.5).add(lathe([(.065, .737), (.065, .742), (.02, .750)], 18), METAL, '#33373d', r=.4, m=.5, at=(.42, 0, .63))
     for x in (-1, 1): # half of the panel each side belongs to the next box
         o.add(box(.030, .68, 1.36, .010, 3), PLASTIC, '#b5b1a5', r=.6, at=(x * 1.683, .35, 0)).add(box(.046, .036, 1.40, .012, 4), WOOD, T_, r=.4, at=(x * 1.683, .707, 0))
@@ -161,6 +163,7 @@ def far(name):
     if name == 'camera': [o.add(tube([(.08 * np.cos(a), 1.3, .08 * np.sin(a)), (.55 * np.cos(a), 0, .55 * np.sin(a))], .018, 4), METAL, '#1b1d20') for a in (pi / 2, pi / 2 + 2.094, pi / 2 - 2.094)]; VB(.13, .22, .15, at=(0, 1.40, 0), c='#1b1d20', s=PLASTIC); VB(.14, .19, .44, at=(0, 1.592, -.16), c='#2b2e33', s=PLASTIC); VB(.20, .19, .42, at=(0, 1.612, .30), c='#2b2e33', s=PLASTIC); VB(.17, .11, .09, at=(0, 1.82, -.06), c='#1b1d20', s=PLASTIC)
     if name == 'handrail': o.add(tube([(.08, .92, -1.5), (.08, .92, 1.5)], .021, 5), METAL, '#9ea2a5', r=.36, m=.75)
     if name == 'cover': V, F, uv = sheet(3, 7, lambda u, v: ((u - .5) * 5, np.interp(v, np.linspace(0, 1, 8), [.005, .09, .06, .10, .10, .06, .09, .005]), (.5 - v) * 2.62)); o.add((V, outward(V, F, np.tile([0, 1., 0], (len(V), 1)))), TARP, YEL, r=.48, uv=uv * [5, 2.62])
-    if name == 'loge': VB(2.24, .035, .50, at=(0, .72, .52), c='#4a3527', s=WOOD); VB(2.2, .70, .035, at=(0, .35, .742), c='#8d8b84', s=PLASTIC); [VB(.46, .08, .45, at=(x, .41, -.155), c='#23365c', s=LEATHER) for x in (-.85, 0, .85)]; [VB(.44, .37, .07, at=(x, .66, -.44), c='#23365c', s=LEATHER) for x in (-.85, 0, .85)]; [VB(.035, .72, 1.38, at=(x, .36, 0), c='#b5b1a5', s=PLASTIC) for x in (-1.683, 1.683)]; VB(.34, .2, .02, at=(.42, .905, .60), c='#141517', s=PLASTIC)
+    if name == 'loge': VB(2.24, .035, .50, at=(0, .72, .52), c='#4a3527', s=WOOD); VB(2.2, .70, .035, at=(0, .35, .742), c='#8d8b84', s=PLASTIC); [VB(.035, .72, 1.38, at=(x, .36, 0), c='#b5b1a5', s=PLASTIC) for x in (-1.683, 1.683)]; VB(.34, .2, .02, at=(.42, .905, .60), c='#141517', s=PLASTIC)
+    if name == 'logechair': VB(.46, .08, .45, at=(0, .41, .015), c='#23365c', s=LEATHER); VB(.44, .37, .07, at=(0, .66, -.27), c='#23365c', s=LEATHER)
     return o
-PIECES = dict(goal=goal, pylon=pylon, bench=bench, bottles=bottles, towels=towels, drinks=drinks, rack=rack, camera=camera, handrail=handrail, cover=cover, loge=loge); FAR = ('goal', 'pylon', 'bench', 'drinks', 'rack', 'camera', 'handrail', 'cover', 'loge')
+PIECES = dict(goal=goal, pylon=pylon, bench=bench, bottles=bottles, towels=towels, drinks=drinks, rack=rack, camera=camera, handrail=handrail, cover=cover, loge=loge, logechair=logechair); FAR = ('goal', 'pylon', 'bench', 'drinks', 'rack', 'camera', 'handrail', 'cover', 'loge', 'logechair')
