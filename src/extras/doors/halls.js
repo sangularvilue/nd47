@@ -80,7 +80,7 @@ const TH = 0.0412241, CS = Math.cos(TH), SN = Math.sin(TH), hero = (a, b) => [19
 const POSTS = [[72.125, 72.44, 84.325, 84.64, 0.315, 14.328], [80.025, 80.34, 78.325, 78.64, 0.335, 14.338]];
 function post(M, [a0, a1, b0, b1, y0, y1]) {
   const col = root([0.90, 0.88, 0.88]), e = 0.014, W = (a, b, y) => { const [x, py] = hero(a, b); return [x, y, -py]; }, D = (a, b) => { const x = a * CS + b * SN, y = a * SN - b * CS; return [x, 0, -y]; };
-  const wall = (p, q, n) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u0 = (p[0] + p[1]) * 0.46875, N = D(...n), V = [[p, y0, 0], [q, y0, l], [q, y1, l], [p, y1, 0]]; for (const t of [[0, 1, 2], [0, 2, 3]]) M.tri(t.map((k) => W(...V[k][0], V[k][1])), [N, N, N], t.map((k) => [u0 + V[k][2] * 0.46875, V[k][1] * 0.49213]), col, 0.88); };
+  const wall = (p, q, n) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u0 = (p[0] + p[1]) / 2.1, N = D(...n), V = [[p, y0, 0], [q, y0, l], [q, y1, l], [p, y1, 0]]; for (const t of [[0, 1, 2], [0, 2, 3]]) M.tri(t.map((k) => W(...V[k][0], V[k][1])), [N, N, N], t.map((k) => [u0 + V[k][2] / 2.1, V[k][1] / 2.1]), col, 0.88); };
   const c = [[a0, b1], [a0, b0 + e], [a0 + e, b0], [a1, b0]]; wall(c[1], c[0], [-1, 0]); wall(c[2], c[1], [-Math.SQRT1_2, -Math.SQRT1_2]); wall(c[3], c[2], [0, -1]);
   for (const t of [[[a0, b0], [a0, b1], [a1, b1]], [[a0, b0], [a1, b1], [a1, b0]]]) M.tri(t.map((p) => W(...p, y1)), [[0, 1, 0], [0, 1, 0], [0, 1, 0]], t, col, 0.88);
 }
