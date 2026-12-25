@@ -1,4 +1,4 @@
-// Basilica of the Sacred Heart, walk-in interior. Entered through the real south doors; built when somebody comes near, drawn only
+// Basilica of the Sacred Heart, walk-in interior. Entered through the real south doors; built as soon as the campus runs (on phones when somebody comes near), so that it stands before the fastest flight gets there; drawn only
 // from inside or from in front of the open portal. Parts: basilica/plan.js (dimensions, collision), model.js (geometry), shade.js
 // (surfaces), light.js (sun through the glass). Light bake and picture atlas: tools/basilica/.
 import * as THREE from 'three';
@@ -81,7 +81,8 @@ export async function build(ctx) {
     { const g = lathe([[0, 0.002], [0.02, 0], [0.03, 0.012], [0.034, 0.045], [0.031, 0.072]], 10); add(many(g, glowMat(U, 1), m.cups.map(([x, y, z]) => at(x, y, z)), m.cups.map((c) => c[3]))); const f = new THREE.PlaneGeometry(1, 1); f.translate(0, 0.32, 0); const fl = add(many(f, glowMat(U, 2), m.flames.map(([x, y, z]) => at(x, y - 0.02, z)), m.flames.map((_, i) => i * 0.618 % 1))); fl.renderOrder = 19; }
     for (const l of leaves) l.inner(S); // the church side of the doors takes the light of the church
     beams = makeBeams(U, lite ? 9 : quality === 'ultra' ? 36 : quality === 'high' ? 24 : 12); add(beams); if (!lite) { dust = makeDust(U, quality === 'ultra' ? 2600 : 1200); add(dust); }
-    await pause(); shootSun(renderer, casters, m.glass, glass, sunL, U, lite ? 1024 : quality === 'ultra' ? 2560 : 2048); culling = hero;
+    await pause(); { const like = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), back = renderer.getRenderTarget(); let done; renderer.setRenderTarget(like); try { done = renderer.compileAsync(root, ctx.camera, scene); } finally { renderer.setRenderTarget(back); } await done; like.dispose(); } // in the driver's own threads, not in the first frame inside
+    shootSun(renderer, casters, m.glass, glass, sunL, U, lite ? 1024 : quality === 'ultra' ? 2560 : 2048); culling = hero;
     if (!lite) await pause(), snapshot();
     stats.ms = Math.round(performance.now() - t0); stats.tris = Math.round(root.children.reduce((s, o) => s + (o.geometry?.index ? o.geometry.index.count / 3 * (o.count || 1) : 0), 0)); stats.draws = root.children.length; state = 2;
   }
@@ -138,14 +139,16 @@ export async function build(ctx) {
 
   // --- nothing of the campus can be seen from deep inside: leave it out of the frame, whoever switches it on or off
   const gone = [], dim = []; let deep = false, me = null; const before = scene.onBeforeRender, after = scene.onAfterRender;
-  scene.onBeforeRender = function (...a) { before.apply(this, a); if (culling && root.visible && a[2]?.isPerspectiveCamera) cull(a[2]); if (!deep || !root.visible || a[2]?.isOrthographicCamera) return; for (const o of scene.children) { if (o === root) continue; if (o.isDirectionalLight) { dim.push(o, o.intensity); o.intensity = 0; } else if (!o.isLight && o.visible && !(me && !o.isInstancedMesh && Math.abs(o.position.x - me.x) + Math.abs(o.position.z + me.y) < 0.4)) { o.visible = false; gone.push(o); } } };
-  scene.onAfterRender = function (...a) { after.apply(this, a); for (const o of gone) o.visible = true; gone.length = 0; for (let i = 0; i < dim.length; i += 2) dim[i].intensity = dim[i + 1]; dim.length = 0; };
+  const back = () => { for (const o of gone) o.visible = true; gone.length = 0; for (let i = 0; i < dim.length; i += 2) dim[i].intensity = dim[i + 1]; dim.length = 0; };
+  scene.onBeforeRender = function (...a) { back(); /* should the last frame have broken off */ before.apply(this, a); if (culling && root.visible && a[2]?.isPerspectiveCamera) cull(a[2]); if (!deep || !root.visible || a[2]?.isOrthographicCamera) return; for (const o of scene.children) { if (o === root) continue; if (o.isDirectionalLight) { dim.push(o, o.intensity); o.intensity = 0; } else if (!o.isLight && o.visible && !(me && !o.isInstancedMesh && Math.abs(o.position.x - me.x) + Math.abs(o.position.z + me.y) < 0.4)) { o.visible = false; gone.push(o); } } };
+  scene.onAfterRender = function (...a) { after.apply(this, a); back(); };
 
-  const c = new THREE.Vector3(), p = [0, 0]; let near = 1e9;
+  const c = new THREE.Vector3(), p = [0, 0]; let near = 1e9, tries = 0;
   function update(dt, cam, player) {
     const [px, py] = uvOf(player.x, player.y); p[0] = px; p[1] = py; c.copy(cam).applyMatrix4(inv); near = Math.min(Math.hypot(c.x, Math.max(0, c.z - 44, -28 - c.z), Math.max(0, c.y - 20)), Math.hypot(px, Math.max(0, py - 44, -28 - py)));
-    if (state === 0 && (ctx.stage || near < (lite ? 32 : 62))) { state = 1; raise().catch((e) => { state = 3; console.warn('basilica interior', e); }); }
-    hung.visible = near < 260; const pin = player.level == null && inRoom(px, py);
+    if (state === 0 && (ctx.stage || !lite || near < 90)) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = altar = lady = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
+    hung.visible = near < 260; if (!ctx.stage && state !== 2 && player.level == null && py > 43 && py < 48.6 && inRoom(px, py)) { const q = fromUV(px, 48.7); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a church behind them
+    const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;
     for (let i = shells.length; i--;) if (!shells[i].parent) shells.splice(i, 1); // unloaded by godquad.js: let its arrays go now, not on the next visit
     if (near < 45) portal(); if (state !== 2) { root.visible = false; deep = false; return; }

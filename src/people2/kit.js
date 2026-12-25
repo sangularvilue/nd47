@@ -97,10 +97,10 @@ const MAP = `
       #if KIND == 13 // leggings
       c = hCloth(0.0, vA.rgb, N, P, nearK, dn); dn *= 0.5; hFuzz = 0.5; hRough = 0.78; seam += 0.35 * hLine(z + 0.055, 0.0010); dn += hCrease(N, P, vR.xz * vec2(2.2, 3.0), 0.10 * (exp(-kz * kz * 260.0) + exp(-hem * hem * 120.0)));
       #else
-      float wear = clamp(vKd.z, 0.0, 1.0), pull = exp(-cz * cz * 150.0) * exp(-pow(ax - 0.05, 2.0) * 90.0); dn += hCrease(N, P, vec2(ax * 2.4 + z * 1.4, z * 3.4 - ax * 1.8), front ? 0.34 * pull : 0.24 * pull); dn += hCrease(N, P, vec2(vR.x * 1.6, vR.z * 3.2), (front ? 0.10 : 0.30) * exp(-kz * kz * 130.0) + 0.22 * exp(-hem * hem * 90.0));
+      float wear = clamp(vKd.z, 0.0, 1.0), pull = exp(-cz * cz * 150.0) * exp(-pow(abs(ax - 0.05), 2.0) * 90.0); dn += hCrease(N, P, vec2(ax * 2.4 + z * 1.4, z * 3.4 - ax * 1.8), front ? 0.34 * pull : 0.24 * pull); dn += hCrease(N, P, vec2(vR.x * 1.6, vR.z * 3.2), (front ? 0.10 : 0.30) * exp(-kz * kz * 130.0) + 0.22 * exp(-hem * hem * 90.0));
       #if KIND == 11 // jeans
       vec4 w = hWeave(3.0, 0.30, N, P, dn); dn *= 0.8 * mix(0.3, 1.0, nearK); dn += hCrease(N, P, vec2(ax * 2.4 + z * 1.4, z * 3.4 - ax * 1.8), front ? 0.34 * pull : 0.24 * pull) + hCrease(N, P, vec2(vR.x * 1.6, vR.z * 3.2), (front ? 0.10 : 0.30) * exp(-kz * kz * 130.0) + 0.22 * exp(-hem * hem * 90.0));
-      if (!front) wear = max(wear, 0.55 * exp(-pow((z + 0.25) / 0.09, 2.0)) * smoothstep(0.2, 0.9, vRN.y)); float whisk = front ? pull * smoothstep(0.35, 0.75, hNo(vec2(ax * 14.0 + z * 9.0, z * 60.0 - ax * 34.0))) : exp(-kz * kz * 190.0) * smoothstep(0.4, 0.8, hNo(vec2(vR.x * 12.0, vR.z * 85.0))) * 0.7; wear += 0.45 * whisk + 0.35 * exp(-kz * kz * 90.0) * (front ? 1.0 : 0.0);
+      if (!front) wear = max(wear, 0.55 * exp(-pow(abs((z + 0.25) / 0.09), 2.0)) * smoothstep(0.2, 0.9, vRN.y)); float whisk = front ? pull * smoothstep(0.35, 0.75, hNo(vec2(ax * 14.0 + z * 9.0, z * 60.0 - ax * 34.0))) : exp(-kz * kz * 190.0) * smoothstep(0.4, 0.8, hNo(vec2(vR.x * 12.0, vR.z * 85.0))) * 0.7; wear += 0.45 * whisk + 0.35 * exp(-kz * kz * 90.0) * (front ? 1.0 : 0.0);
       vec3 dye = vA.rgb; float patchy = hNo(vR.xz * vec2(34.0, 9.0)) * 0.5 + hNo(vR.xz * vec2(90.0, 24.0)) * 0.5; c = mix(dye, dye * 1.9 + vec3(0.035, 0.045, 0.055) * vA.a, clamp(wear * 0.95 + 0.22 * (patchy - 0.4), 0.0, 1.0)); c *= 0.45 + 1.1 * w.b; c *= 0.93 + 0.14 * hNo(vR.xz * vec2(520.0, 26.0)); c *= 0.88 + 0.24 * hNo(vR.xz * 13.0 + vR.y * 9.0); hRough = 0.88; hFuzz = 0.35; float pale = hLine(side - 0.0045, 0.0022) * 0.22 + 0.35 * (1.0 - smoothstep(0.0, 0.004, hem));
       st += hStitch(hem - 0.014, vR.x + vR.y); seam += 0.5 * hLine(hem - 0.0155, 0.0010);
       #else // chinos
@@ -118,7 +118,7 @@ const MAP = `
       c = mix(c, vA.rgb * 2.2 + 0.04, min(pale, 0.6));
       #endif
     } else { // tops and jackets: 1 trunk, 2 sleeves, 3 collar or hood
-      float fab = vA.a, rib = id < 2.5 ? step(0.0, vKd.y) : 0.0, sl = step(1.5, id) * step(id, 2.5); bool front = vRN.y < 0.0; vec3 dye = vA.rgb; float zip = 9.0, el = sl * exp(-pow((vKd.z - 0.52) / 0.16, 2.0));
+      float fab = vA.a, rib = id < 2.5 ? step(0.0, vKd.y) : 0.0, sl = step(1.5, id) * step(id, 2.5); bool front = vRN.y < 0.0; vec3 dye = vA.rgb; float zip = 9.0, el = sl * exp(-pow(abs((vKd.z - 0.52) / 0.16), 2.0));
       #if KIND == 1 || KIND == 3 || KIND == 2 // hoodie, sweater, quarter zip
       if (rib > 0.5 || (KIND == 3 && id > 2.5)) fab = 2.0;
       #endif
@@ -146,7 +146,7 @@ const MAP = `
       if (id < 1.5) { float ch = abs(fract((vR.z - HEM) / 0.072 + 0.5) - 0.5) * 0.072; seam += 0.55 * hLine(ch, 0.0012); ao *= 1.0 - 0.40 * exp(-ch * ch * 30000.0); dn += hCrease(N, P, vR.xz * vec2(5.0, 2.2), 0.30 * exp(-ch * ch * 9000.0) + 0.08); }
       #endif
       #if KIND == 6 // denim jacket: yoke, chest pockets, seams that run down to the band, buttons
-      float wr = smoothstep(0.4, 0.9, hNo(vR.xz * 21.0)) * 0.35 + 0.8 * exp(-vKd.y * vKd.y * 9000.0) + 0.5 * el + 0.4 * exp(-pow((vR.z - CHEST - 0.115) / 0.03, 2.0)) * (1.0 - sl); c = mix(c, c * 1.7 + vec3(0.030, 0.038, 0.046), clamp(wr, 0.0, 1.0) * 0.75);
+      float wr = smoothstep(0.4, 0.9, hNo(vR.xz * 21.0)) * 0.35 + 0.8 * exp(-vKd.y * vKd.y * 9000.0) + 0.5 * el + 0.4 * exp(-pow(abs((vR.z - CHEST - 0.115) / 0.03), 2.0)) * (1.0 - sl); c = mix(c, c * 1.7 + vec3(0.030, 0.038, 0.046), clamp(wr, 0.0, 1.0) * 0.75);
       if (id < 1.5) { float yk = vR.z - CHEST - 0.030; seam += 0.7 * hLine(yk, 0.0010); st += hStitch(yk + 0.004, vR.x) + hStitch(yk + 0.010, vR.x); st += hStitch(vKd.y + 0.005, vR.x);
         if (front) { vec2 q = vec2(abs(vR.x) - 0.092, vR.z - CHEST - 0.004); float fl = max(hBox(q, vec2(0.056, 0.026)), -(q.y + 0.040 - abs(q.x) * 0.30)); seam += 0.7 * hLine(fl, 0.0010); st += hStitch(fl + 0.004, q.x); ao *= 1.0 - 0.4 * smoothstep(-0.0005, 0.0, fl) * (1.0 - smoothstep(0.0, 0.008, fl)); float a1 = abs(vR.x) - 0.066 - 0.16 * max(0.0, 0.0) + (vR.z - CHEST) * -0.10; if (q.y < -0.02) { seam += 0.5 * hLine(a1, 0.0009); st += hStitch(a1 + 0.004, vR.z) + hStitch(a1 - 0.004, vR.z); } float pl = abs(vR.x) - 0.040; st += hStitch(pl, vR.z); float by = (fract((vR.z - HEM - 0.02) / 0.095) - 0.5) * 0.095, bd = length(vec2(abs(vR.x) - 0.022, by)); c = mix(c, vec3(0.42, 0.28, 0.16) * (0.6 + 60.0 * max(0.0, 0.0085 - bd)), 1.0 - smoothstep(0.0075, 0.0085, bd)); }
         else { float a1 = abs(vR.x) - 0.085 - (vR.z - CHEST) * 0.12; if (yk < 0.0) { seam += 0.5 * hLine(a1, 0.0009); st += hStitch(a1 + 0.004, vR.z); } } }

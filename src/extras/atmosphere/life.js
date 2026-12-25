@@ -43,7 +43,7 @@ export function buildWaterfowl(ctx, U, lakes, { near = 14, share = 1, layer }) {
     #include <logdepthbuf_pars_fragment>
     uniform float uTime; uniform vec3 uSun; varying vec2 vP, vK; varying vec3 vW; varying float vYaw;
     float wave(vec2 p) { float L = vK.y, b = -p.y + 0.12 * L, a = abs(p.x); float arm = b * 0.36, w = 0.035 * L + b * 0.05;                      // two arms at 19.5 degrees with short diverging crests, and rings where the bird sits still
-      float v = b > 0.0 ? exp(-pow((a - arm) / w, 2.0)) * sin((a * 1.1 + b * 0.55) * 46.0 / L) + 0.35 * exp(-pow(a / (arm + 0.05), 2.0)) * sin(b * 34.0 / L) * smoothstep(0.0, 0.2 * L, b) : 0.0; v *= exp(-b * 2.6 / L) * vK.x;
+      float v = b > 0.0 ? exp(-pow(abs((a - arm) / w), 2.0)) * sin((a * 1.1 + b * 0.55) * 46.0 / L) + 0.35 * exp(-pow(abs(a / (arm + 0.05)), 2.0)) * sin(b * 34.0 / L) * smoothstep(0.0, 0.2 * L, b) : 0.0; v *= exp(-b * 2.6 / L) * vK.x;
       float r = length(p); v += (1.0 - vK.x) * 0.45 * sin(r * 60.0 / L - uTime * 5.0) * exp(-r * 7.0 / L); return v; }
     void main() {
       #include <logdepthbuf_fragment>
