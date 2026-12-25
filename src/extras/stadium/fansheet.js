@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { VERT_HEAD } from '../../avatars.js';
 import { ROWS, plainRow } from '../clothing/outfits.js';
 import { SPAN, MID } from '../../crowd/sheet.js';
+import { settle } from '../../baked.js';
 
 export { SPAN, MID };
 export const RISE = [-0.32, 0.14, 0.75];
@@ -52,7 +53,7 @@ export function bakeFans(renderer, list, W, { cell = 48, dirs = 5 } = {}) {
       const o = new THREE.Mesh(g, m); o.renderOrder = gear ? 1 : 0; o.frustumCulled = false; scene.add(o); trash.push(g, m); }
   });
   const old = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate, clear = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.autoClear = true;
-  renderer.render(scene, new THREE.OrthographicCamera()); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = clear; for (const t of trash) t.dispose();
+  renderer.render(scene, new THREE.OrthographicCamera()); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = clear; for (const t of trash) t.dispose(); settle(renderer, rt);
   return { a: rt.textures[0], b: rt.textures[1], c: rt.textures[2], rt, grid, w, h, bytes: Math.round(w * h * 12 * 4 / 3) };
 }
 // which cell: view direction d (towards the eye), heading, body, pose -> cell x, y, mirrored, height
