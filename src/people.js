@@ -34,7 +34,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   // into two conversations, and now and then somebody hangs back.
   const vacant = [...(opts.clear || []), ...PLACES.filter((v) => v.keep).map((v) => [v.x, v.y, v.keep])], stand = (x, y, h, act, role = '') => { if (!vacant.some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !elbow(x, y)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
   const elbow = (x, y) => { for (let i = people.length; i-- && people[i].knot === knot;) if (Math.hypot(people[i].x - x, people[i].y - y) < 0.62) return true; return false; };
-  const manner = () => { const u = rng(); return u < 0.48 ? 'listen' : u < 0.68 ? 'drink' : u < 0.93 ? 'idle' : 'phone'; };
+  const manner = () => { const u = rng(); return u < 0.42 ? 'listen' : u < 0.68 ? 'drink' : u < 0.88 ? 'idle' : 'phone'; };
   function group(x, y, n, { child = 0.12 } = {}) {
     knot++; if (n < 2) { const u = rng(); stand(x, y, rng() * 6.28, u < 0.4 ? 'phone' : u < 0.6 ? 'drink' : 'idle'); return; }
     if (n > 4) { const k = 2 + (rng() * (n - 3) | 0), a = rng() * 6.28, d = 1.25 + rng() * 0.7, id = knot; talk(x + Math.cos(a) * d, y + Math.sin(a) * d, k, child); knot = id; talk(x - Math.cos(a) * d, y - Math.sin(a) * d, n - k, child); return; }

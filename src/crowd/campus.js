@@ -4,7 +4,7 @@
 import { makeMasses, LEVELS } from './masses.js';
 import { makeBlocked, buildCircuits, random } from './routes.js';
 import { buildFlow } from './flow.js';
-import { makePlanted, stepAside, keepOff } from './planted.js';
+import { makePlanted, stepAside, keepOff, dodge } from './planted.js';
 import { party } from './party.js';
 import { makeGather } from './gather.js';
 import { isSit } from './acts.js';
@@ -24,8 +24,9 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   const flow = buildFlow(data, { blocked, height: SURF.at, gates: gates || [], centre, base0: routes.count, lines: quality === 'lite' ? 70 : 170, pulls: [{ x: quad[0] + 1, y: quad[1] - 38, w: 26 }, { x: quad[0] - 14, y: quad[1] - 20, w: 9 }, ...(from || [])] });
   // the main walk: from the Dome and the Basilica down God Quad and across to the stadium, the way everybody takes on such a morning. Lines of their own, so that the others stay as they are
   const small = quality === 'lite', march = flow.count ? buildFlow(data, { blocked, height: SURF.at, gates, centre, base0: routes.count + flow.count, lines: small ? 10 : 26, back: 0.1, seed: 47, pulls: MARCH.map(([x, y]) => ({ x, y, w: 1e4 })) }) : { count: 0, circuits: [] };
+  for (const c of march.circuits) { const b = (c.base - routes.count - flow.count) * 4; c.samples = march.data.subarray(b, b + c.len * 4); } dodge(march.circuits, blocked, SURF.at); // round trunks, lamps and beds, before the texture is written
   for (const f of [flow, march]) if (f.count) { const d = new Float32Array(routes.data.length + f.data.length); d.set(routes.data); d.set(f.data, routes.data.length); routes.data = d; routes.count += f.count; }
-  const lines = [...routes.circuits, ...flow.circuits, ...march.circuits]; for (const c of lines) c.samples = routes.data.subarray(c.base * 4, (c.base + c.len) * 4); const kept = keepOff(lines, (x, y, m) => planted(x, y, m) || wet(x, y)); keepOff(march.circuits, (x, y) => solid(x, y), 0); // the new lines draw in at trunks and lamps as well
+  const lines = [...routes.circuits, ...flow.circuits, ...march.circuits]; for (const c of lines) c.samples = routes.data.subarray(c.base * 4, (c.base + c.len) * 4); const kept = keepOff(lines, (x, y, m) => planted(x, y, m) || wet(x, y)); keepOff(march.circuits, solid, 0.1); // where the line cannot move far enough its people draw together
   // places kept by tailgates and dressing (P.set) may touch what they belong to, but nobody's place is in a bed
   const aside = stepAside(standing, (x, y, P) => (P.set ? planted(x, y) : blocked(x, y) || (onWalk(x, y) && !onWalk(P.x, P.y)))); standing = aside.people;
   // nobody lingers with a foot on the kerb stone or inside a table, a grill or a bin: half a step to the side is enough
