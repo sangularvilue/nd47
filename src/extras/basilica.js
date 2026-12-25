@@ -22,7 +22,7 @@ export async function build(ctx) {
   // --- always there: walls with a doorway, the floor, the name
   ctx.replaceWalls(ID, segments()); ctx.colliders.push({ segs: lowSegments(), low: true }); // pews and altars stop the walker, not the camera
   const uvOf = (x, y) => toUV(x, y), ramp = (v) => (v < 49.75 ? FLOOR : FLOOR + (ctx.TER.h(...fromUV(0, 51.6)) - FLOOR) * (v - 49.75) / 1.85);
-  const ceil = (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return v > 42.3 ? 9 : v < -17 ? 11 : v > 38 && a < 5 ? 5.8 : a > 5.2 && (v > 18 || v < 6) ? 10.6 : 15; };
+  const ceil = (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return v > 42.3 ? 9 : v < -12 ? 11 : v > 38 && a < 5 ? 5.8 : a > 5.2 && (v > 18 || v < 6) ? 10.6 : 15; };
   const groundAt = (u, v) => { const a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : (a < 3.7 && v < 9.2) || (a < 4.75 && v < 4.7) ? 0.45 : (a < 4 && v < 9.7) || (a < 5.05 && v < 5) ? 0.3 : (a < 4.3 && v < 10.2) || (a < 5.35 && v < 5.3) ? 0.15 : 0); };
   ctx.rooms.push({ inside: (x, y) => { const q = uvOf(x, y); return q[1] > 40.2 && inRoom(...q); }, floorY: () => FLOOR, exposure: 3.4, ceilY: ceil, baked: true }, // under the tower it is dim, and the eye opens up
     { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => groundAt(...uvOf(x, y)), exposure: EXPOSURE, ceilY: ceil, baked: true }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
@@ -78,7 +78,7 @@ export async function build(ctx) {
     if (hero) { const by = Object.fromEntries(carved.map((q) => [q.name, q.lods])); by.pewend = [by.pewend, by.pewend1, by.pewend2].map((l) => l[0]);
       for (const [n, at] of Object.entries(m.spots)) crowd.push(gather(by[n], at, NEAR[n], S, add)); for (const q of m.inst) crowd.push(gather([q.geo], q.m, [], S, add)); for (const c of crowd) casters.push(c.levels[Math.min(1, c.levels.length - 1)]); }
     else for (const q of m.inst) split(q.geo, S, q.m, q.name !== 'lamp'); for (const q of m.statues) split(q.geo, D, q.m, true);
-    const levels = (parts) => { const all = parts.map((q) => q.lods.map((g, l) => { const own = l || q.back < 0 ? q.at : q.at.filter((_, i) => i !== q.back), o = add(many(g, S, own), l === 1); if (own !== q.at) o.add(Object.assign(many(q.lods[1], S, [q.at[q.back]]), { matrixAutoUpdate: false })); o.visible = l === 1; return o; })); return { all, level: 1 }; }; if (hero) { altar = levels(shrine); lady = levels(chapel); }
+    const levels = (parts) => { const all = parts.map((q) => q.lods.map((g, l) => { const o = add(many(g, S, q.at), l === 1); o.visible = l === 1; return o; })); return { all, level: 1 }; }; if (hero) { altar = levels(shrine); lady = levels(chapel); }
     const panes = add(new THREE.Mesh(m.glass, glassMat(U, glass))); panes.frustumCulled = false;
     add(many(m.lampGlow.geo, glowMat(U, 0), m.lampGlow.m, m.lampGlow.m.map((_, i) => i * 0.137 % 1)));
     { const g = lathe([[0, 0.002], [0.02, 0], [0.03, 0.012], [0.034, 0.045], [0.031, 0.072]], 10); add(many(g, glowMat(U, 1), m.cups.map(([x, y, z]) => at(x, y, z)), m.cups.map((c) => c[3]))); const f = new THREE.PlaneGeometry(1, 1); f.translate(0, 0.32, 0); const fl = add(many(f, glowMat(U, 2), m.flames.map(([x, y, z]) => at(x, y - 0.02, z)), m.flames.map((_, i) => i * 0.618 % 1))); fl.renderOrder = 19; }
@@ -158,9 +158,9 @@ export async function build(ctx) {
     const cin = c.y < 18 && c.y > 0 && (inRoom(c.x, c.z) || (pin && Math.hypot(c.x - px, c.z - py) < 9)), front = c.z > 46 && c.z < 85 && Math.abs(c.x) < 3 + (c.z - 46) * 0.62 && c.y < 14;
     root.visible = ctx.stage || cin || (front && doors.open > 0); deep = !ctx.stage && cin && pin && c.z < 41 && doors.open === 0; me = player; for (const g of shells) if (cin) g.visible = false;
     if (!root.visible) { lit.rest(); return; }
-    rooms[2].forEach((o) => { o.visible = c.z < 18; }); rooms[0].forEach((o) => { o.visible = c.z > -17; }); // no line of sight between the nave and the Lady Chapel: the closed apse stands between
-    if (altar) { const l = altarLevel(c.distanceTo(mid), altar.level); if (l !== altar.level) altar.level = l; for (const q of altar.all) q.forEach((o, i) => { o.visible = i === l && c.z > -11.65; }); }
-    if (lady) { const l = c.z < -14 ? 0 : c.z < 4 ? 1 : 2; for (const q of lady.all) q.forEach((o, i) => { o.visible = i === l && c.z < 18; }); }
+    // one sees from the doors right through the gilded arch into the Lady Chapel, and back: the rooms are never switched off, only left out where they fall out of the picture
+    if (altar) { const l = altarLevel(c.distanceTo(mid), altar.level); if (l !== altar.level) altar.level = l; const far = c.z < -17 ? 2 : l; /* from the chapel: its dark back */ for (const q of altar.all) q.forEach((o, i) => { o.visible = i === Math.max(l, far); }); }
+    if (lady) { const l = c.z < -14 ? 0 : c.z < 4 ? 1 : 2; for (const q of lady.all) q.forEach((o, i) => { o.visible = i === l; }); }
     U.uTime.value += dt; const who = pin && !ctx.stage; if (who) { const f = groundAt(px, py); feet += (f - feet) * (Math.abs(f - feet) > 0.6 ? 1 : 1 - Math.exp(-dt * 10)); if (!body?.parent || Math.abs(body.position.x - player.x) + Math.abs(body.position.z + player.y) > 0.4) body = scene.children.find((o) => o !== root && !o.isInstancedMesh && !o.isLight && (o.isGroup || o.isMesh) && o.visible && Math.abs(o.position.x - player.x) + Math.abs(o.position.z + player.y) < 0.4) || null; }
     lit.update(dt, who, px, feet, py, body); U.uWho.value.set(who ? px : 1e4, py, feet); U.uRes.value = renderer.getDrawingBufferSize(size).y; beams.visible = cin || !!ctx.stage; if (dust) dust.visible = beams.visible;
   }
