@@ -8,8 +8,10 @@ export async function handle(request, env, get = fetch) {
   if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   const head = new Headers(); for (const k of ['accept', 'if-none-match', 'if-modified-since', 'range']) { const v = request.headers.get(k); if (v) head.set(k, v); } // cookies and keys of this address stay here
-  const res = await get(env.SITE.replace(/\/$/, '') + url.pathname + url.search, { method: request.method, headers: head, redirect: 'follow' });
+  const res = await get(env.SITE.replace(/\/$/, '') + url.pathname + url.search, { method: request.method, headers: head, redirect: 'follow', cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 60, '300-599': 0 } } }); // kept near the player for a minute only
   const out = new Headers(res.headers); out.delete('set-cookie'); out.set('x-robots-tag', 'noindex');
+  // An account may tell browsers to keep files for hours: after a release old and new files would run together. Asked again every time, an unchanged file costs a few bytes (304).
+  if (/\.(png|jpe?g|webp|glb|bin|ktx2|mp3|ogg)$/.test(url.pathname)) out.set('cache-control', 'public, max-age=600'); else out.set('cache-control', 'no-cache');
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
 }
 export default { fetch: (request, env) => handle(request, env) };
