@@ -123,9 +123,9 @@ export class Wall {
   constructor(A, B) { this.A = A; this.B = B; this.L = Math.hypot(B[0] - A[0], B[1] - A[1]); const x = V((B[0] - A[0]) / this.L, 0, (B[1] - A[1]) / this.L); this.side = V(-x.z, 0, x.x); this.m = new THREE.Matrix4().makeBasis(x, V(0, 1, 0), this.side).setPosition(A[0], 0, A[1]); }
   at(s, y, d = 0) { return V(s, y, d).applyMatrix4(this.m); }
   // notches reach the floor of the panel, holes float: { s, w, y0, S, H } (S springing height, H rise; H = 0 for a square head)
-  panel(y0, y1, { notch = [], holes = [] } = {}) {
+  panel(y0, y1, { notch = [], holes = [], top = [] } = {}) { // top: points of the upper edge between its ends, from L back to 0
     const sh = new THREE.Shape(), out = (h, yb) => [[h.s - h.w / 2, yb], ...(h.H ? arch(h.w / 2, h.H).map(([x, y]) => [h.s + x, h.S + y]) : [[h.s - h.w / 2, h.S], [h.s + h.w / 2, h.S]]), [h.s + h.w / 2, yb]];
-    sh.moveTo(0, y0); for (const h of notch.slice().sort((a, b) => a.s - b.s)) for (const p of out(h, y0)) sh.lineTo(...p); sh.lineTo(this.L, y0); sh.lineTo(this.L, y1); sh.lineTo(0, y1); sh.closePath();
+    sh.moveTo(0, y0); for (const h of notch.slice().sort((a, b) => a.s - b.s)) for (const p of out(h, y0)) sh.lineTo(...p); sh.lineTo(this.L, y0); for (const p of top.length ? top : [[this.L, y1], [0, y1]]) sh.lineTo(...p); sh.closePath();
     for (const h of holes) { const p = new THREE.Path(); out(h, h.y0).forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q))); p.closePath(); sh.holes.push(p); }
     const g = new THREE.ShapeGeometry(sh); g.applyMatrix4(this.m); return g;
   }
