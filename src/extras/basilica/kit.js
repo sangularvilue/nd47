@@ -8,8 +8,9 @@ const col = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 export const M = {
   stone: { k: K.plain, c: col('#d9d1c2'), r: 0.6 }, rib: { k: K.leaf, c: col('#cfc3b0'), r: 0.55 }, band: { k: K.band, c: col('#ddd2b8'), r: 0.5 },
   wall: { k: K.wall, c: col('#d8caa8'), r: 0.82 }, chapel: { k: K.wall, c: col('#cfc8b0'), r: 0.82 }, apse: { k: K.diaper, c: col('#959d92'), r: 0.75 }, mural: { k: K.mural, c: [1, 1, 1], r: 0.7 },
+  rcream: { k: K.plain, c: col('#d6cab2'), r: 0.5 }, rmauve: { k: K.plain, c: col('#8d8389'), r: 0.55 },
   shaft: { k: K.plain, c: col('#ebe5d9'), r: 0.4 }, core: { k: K.plain, c: col('#b3a9a6'), r: 0.5 }, block: { k: K.plain, c: col('#a59da3'), r: 0.5 }, sky: { k: K.sky, c: [1, 1, 1], r: 0.75 }, ivory: { k: K.plain, c: col('#efe9dc'), r: 0.32 }, cloth: { k: K.plain, c: col('#d8cbb0'), r: 0.85 }, night: { k: K.plain, c: col('#14224d'), r: 0.6 }, foliage: { k: K.foliage, c: col('#eebb50'), r: 0.42, m: 0.7 }, cut: { k: K.metal, c: col('#3a220c'), r: 0.7, m: 0.2 }, stencil: { k: K.stencil, c: col('#e3ddd0'), r: 0.6 }, heaven: { k: K.heaven, c: [1, 1, 1], r: 0.65 }, mantle: { k: K.plain, c: col('#8fb0d8'), r: 0.4 }, skin: { k: K.plain, c: col('#ecd9c4'), r: 0.45 }, vinyl: { k: K.plain, c: col('#5c5c64'), r: 0.32 }, carved: { k: K.woodv, c: col('#7d4a2a'), r: 0.34 }, azure: { k: K.plain, c: col('#2a56a8'), r: 0.6 }, drape: { k: K.plain, c: col('#3d5c92'), r: 0.75 }, golden: { k: K.golden, c: [1, 1, 1], r: 0.5 }, frieze: { k: K.frieze, c: [1, 1, 1], r: 0.5 },
-  tile: { k: K.tile, c: col('#6c675a'), r: 0.45 }, oak: { k: K.wood, c: col('#987443'), r: 0.36 }, honey: { k: K.woodv, c: col('#95683a'), r: 0.3 }, dark: { k: K.wood, c: col('#58391f'), r: 0.4 }, darkv: { k: K.woodv, c: col('#4d3220'), r: 0.36 }, step: { k: K.wood, c: col('#38241a'), r: 0.2 }, blond: { k: K.wood, c: col('#a9743c'), r: 0.45 },
+  tile: { k: K.tile, c: col('#6c675a'), r: 0.45 }, oak: { k: K.wood, c: col('#987443'), r: 0.36 }, honey: { k: K.woodv, c: col('#95683a'), r: 0.3 }, honeyh: { k: K.wood, c: col('#a8763f'), r: 0.26 }, dark: { k: K.wood, c: col('#58391f'), r: 0.4 }, darkv: { k: K.woodv, c: col('#4d3220'), r: 0.36 }, step: { k: K.wood, c: col('#38241a'), r: 0.2 }, blond: { k: K.wood, c: col('#a9743c'), r: 0.45 },
   gold: { k: K.metal, c: col('#f3c35c'), r: 0.36, m: 0.72 }, gild: { k: K.chased, c: col('#d39a3c'), r: 0.42, m: 0.55 }, brass: { k: K.metal, c: col('#b98d45'), r: 0.26, m: 1 }, tin: { k: K.metal, c: col('#cfd2d4'), r: 0.2, m: 1 }, iron: { k: K.plain, c: col('#191715'), r: 0.5, m: 0.6 }, bronze: { k: K.metal, c: col('#6e5131'), r: 0.38, m: 1 },
   bench: { k: K.woodv, c: col('#6e3d25'), r: 0.34 }, benchz: { k: K.woodz, c: col('#6e3d25'), r: 0.34 }, stepz: { k: K.woodz, c: col('#38241a'), r: 0.24 }, clay: { k: K.plain, c: col('#96543a'), r: 0.85 }, soil: { k: K.plain, c: col('#2a1d14'), r: 0.95 }, lily: { k: K.plain, c: col('#f3f1e6'), r: 0.5 }, throat: { k: K.plain, c: col('#c98a1e'), r: 0.7 }, stem: { k: K.plain, c: col('#5d7a37'), r: 0.5 }, blade: { k: K.plain, c: col('#3a6130'), r: 0.42 }, page: { k: K.plain, c: col('#d8cba8'), r: 0.9 }, hymnal: { k: K.plain, c: col('#1f3263'), r: 0.6 },
   polish: { k: K.metal, c: col('#f7c453'), r: 0.2, m: 0.88 }, chase: { k: K.chased, c: col('#eeb345'), r: 0.27, m: 0.8 }, silver: { k: K.metal, c: col('#e9e4d8'), r: 0.2, m: 0.85 }, enamel: { k: K.plain, c: col('#1f5fa8'), r: 0.16 }, casket: { k: K.plain, c: col('#38090d'), r: 0.5 }, navy: { k: K.plain, c: col('#28427f'), r: 0.6 }, leaf: { k: K.plain, c: col('#2f5226'), r: 0.45 }, bloom: { k: K.plain, c: col('#b3182c'), r: 0.6 }, petal: { k: K.plain, c: col('#f0dcd6'), r: 0.6 },
@@ -98,14 +99,17 @@ export function cell(C, A, B, S, H, nr = 12, nq = 16) {
 }
 const RIB = [[-0.15, -0.05], [-0.15, 0.015], [-0.13, 0.045], [-0.105, 0.035], [-0.1, 0.075], [-0.08, 0.105], [-0.055, 0.095], [-0.045, 0.15], [0, 0.185], [0.045, 0.15], [0.055, 0.095], [0.08, 0.105], [0.1, 0.075], [0.105, 0.035], [0.13, 0.045], [0.15, 0.015], [0.15, -0.05]]; // several thin rolls side by side
 export const rib = (k = 1) => RIB.map(([a, b]) => [a * k, b * k]);
+// the same rib roll by roll, so that every roll has its own colour and an edge that stays sharp: [material, profile] pairs
+const HALF = [['rcream', [[-0.15, -0.05], [-0.15, 0.018], [-0.142, 0.036], [-0.134, 0.038]]], ['gold', [[-0.134, 0.038], [-0.127, 0.054], [-0.116, 0.050]]], ['rmauve', [[-0.116, 0.050], [-0.108, 0.034], [-0.100, 0.066], [-0.095, 0.094], [-0.082, 0.107], [-0.068, 0.103]]], ['gold', [[-0.068, 0.103], [-0.061, 0.117], [-0.050, 0.112]]]], turnOver = (h) => h.map(([m, l]) => [m, l.map(([a, b]) => [-a, b]).reverse()]);
+export const RIBS = [...HALF, ['rcream', [[-0.050, 0.112], [-0.047, 0.142], [-0.032, 0.174], [0, 0.189], [0.032, 0.174], [0.047, 0.142], [0.050, 0.112]]], ...turnOver(HALF)];
 // rib over the ground line A -> B (whole span, crown in the middle)
-export function ribLine(A, B, S, H, k = 1, n = 22, flat = false) {
+export function ribLine(A, B, S, H, k = 1, n = 22, flat = false, pr = null) {
   const path = []; for (let i = 0; i <= n; i++) { const t = flat ? i / n * 2 - 1 : even(i / n * 2 - 1), f = (t + 1) / 2; path.push(V(A[0] + (B[0] - A[0]) * f, flat ? S + H : S + H * prof(t), A[1] + (B[1] - A[1]) * f)); }
-  const d = V(B[0] - A[0], 0, B[1] - A[1]).normalize(); return sweep(path, V(-d.z, 0, d.x), rib(k));
+  const d = V(B[0] - A[0], 0, B[1] - A[1]).normalize(); return sweep(path, V(-d.z, 0, d.x), pr ? pr.map(([a, b]) => [a * k, b * k]) : rib(k));
 }
-export function halfRib(A, C, S, H, k = 1, n = 12) { // springing A to crown C
+export function halfRib(A, C, S, H, k = 1, n = 12, pr = null) { // springing A to crown C
   const path = []; for (let i = 0; i <= n; i++) { const t = even(-1 + i / n), f = 1 + t; path.push(V(A[0] + (C[0] - A[0]) * f, S + H * prof(t), A[1] + (C[1] - A[1]) * f)); }
-  const d = V(C[0] - A[0], 0, C[1] - A[1]).normalize(); return sweep(path, V(-d.z, 0, d.x), rib(k));
+  const d = V(C[0] - A[0], 0, C[1] - A[1]).normalize(); return sweep(path, V(-d.z, 0, d.x), pr ? pr.map(([a, b]) => [a * k, b * k]) : rib(k));
 }
 
 // clustered pier: arcs of a plan, `n` big rolls with a small one in every valley; stack() carries them up through levels [[y, scale], ...]
