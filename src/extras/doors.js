@@ -1,5 +1,6 @@
 // Entrances of the halls: carved limestone portals, oak and glazed doors, stoops with rails, lanterns. One kit of parts per family, instanced
 // at the survey's door points (data.doors: x, y, outward normal, rank, building). See doors/kits.js for the parts and doors/windows.js for the window units.
+import { northGround } from '../signature/north.js';
 import * as THREE from 'three';
 import { installMaterial } from '../materials.js';
 import { facadeOf } from '../buildings.js';
@@ -86,7 +87,7 @@ export async function build(ctx) {
     if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); ctx.colliders.push({ segs });
   }
   const last = new THREE.Vector3(1e9, 0, 0), order = [];
-  if (ctx.engine && !stage) for (const g of lyonsGround(data)) ctx.engine.addGround(g);
+  if (ctx.engine && !stage) for (const g of [...lyonsGround(data), ...northGround()]) ctx.engine.addGround(g);
   if (ctx.engine) for (const s of spots) if (s.n) { const D = s.land + (s.n - 1) * TREAD; ctx.engine.addSteps({ x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }); }
   function update(dt, cam) {
     if (last.distanceToSquared(cam) < 4) return; last.copy(cam);

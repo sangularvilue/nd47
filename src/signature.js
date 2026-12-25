@@ -59,8 +59,9 @@ export function solids(b, o) {
   const s = l.map((q) => q[0]), c = l.map((q) => q[1]), S = [Math.min(...s), Math.max(...s)], C = [Math.min(...c), Math.max(...c)], h = p.w / 2; if (C[0] >= h || C[1] <= -h) return [o];
   const box = (a, d) => [p.on(S[0], a), p.on(S[1], a), p.on(S[1], d), p.on(S[0], d)]; return [...(C[0] < -h - 0.05 ? [box(C[0], -h)] : []), ...(C[1] > h + 0.05 ? [box(h, C[1])] : [])];
 }
+const HERO = new Set([16214784, 16135449]); // St Edward's, LaFortune: parts added to the baked models
 // the posts of the porch, the seats of the track
-export const posts = (b) => (b.parts ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? porch(b).posts.map(([u, v]) => { const P = turn(b.ax), r = 0.18; return [P(u - r, v - r), P(u + r, v - r), P(u + r, v + r), P(u - r, v + r)]; }) : []);
+export const posts = (b) => (b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? porch(b).posts.map(([u, v]) => { const P = turn(b.ax), r = 0.18; return [P(u - r, v - r), P(u + r, v - r), P(u + r, v + r), P(u - r, v + r)]; }) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }
 

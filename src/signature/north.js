@@ -12,7 +12,7 @@ const CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.41, 0.32], WHITE = [1, 1, 1],
 const PAINT = {
   Sorin3: [[[114, 118, 128], [0.70, 0.80, 0.98]], [[71, 70, 67], BUFF], [[70, 62, 51], [0.42, 0.365, 0.28]], [[24, 14, 9], OAK]],
   LaFortune6: [[[75, 66, 54], [0.56, 0.46, 0.30], BROWN], [[91, 75, 71], CREAM], [[24, 14, 9], OAK], [[35, 20, 13], OAK_D]],
-  ZahmCavanaugh11: [[[105, 106, 121], [0.74, 0.66, 0.54]]],
+  ZahmCavanaugh11: [[[105, 106, 121], [0.98, 0.86, 0.69]], [[64, 36, 19], [0.115, 0.05, 0.022]]],
   StEdwards10: [[[10, 9, 8], [0.07, 0.048, 0.036]], [[24, 14, 9], OAK], [[128, 133, 146], [0.66, 0.56, 0.58]]],
 };
 function repaint(hall, m, v) {
@@ -82,7 +82,7 @@ function* laFortune(l, Mesh) {
 const PORCH = [0, 14.79].map((d, i) => ({ a: 64.33 + d, back: -56.2 - i * 0.29, front: -53.2 - i * 0.29 }));
 const inPorch = (P) => PORCH.some(({ a, back }) => { const h = (p) => Math.abs(p[0] - a);
   if (!P.every((p) => h(p) < 2.85 && p[1] > back - 0.2 && p[2] < 6)) return false;
-  return P.some((p) => p[1] > back + 0.25) || P.every((p) => h(p) > 2.0 && p[2] < 5.7 && p[2] > 5.2) || P.every((p) => h(p) > 2.35) || P.every((p) => p[2] > 5.2); });
+  return P.some((p) => p[1] > back + 0.25) || P.every((p) => h(p) > 2.0 && p[2] < 5.7 && p[2] > 5.2) || P.every((p) => h(p) > 2.35) || P.every((p) => p[2] > 5.2) || (P.every((p) => p[2] > 1.8 && p[2] < 2.06) && Math.max(...P.map((p) => p[0])) - Math.min(...P.map((p) => p[0])) > 3); }); // the last: a course of stone that ran on across the door
 function arcade(B, F, h, o0, o1, w, y0, spring, top, l, bays = 1) { // a wall from -h to h at o1, o1 - o0 thick, with round openings w wide
   const n = l > 1 ? 4 : l ? 8 : 12, r = w / 2, q = (M, P, c, e = 0.88) => face(M, P.map((p) => F(...p)), c, e), L = 2 * h / bays;
   for (let k = 0; k < bays; k++) {
@@ -111,6 +111,22 @@ function* stEdwards(l, Mesh) {
   }
   yield ['brick', B.build()]; yield ['plain', T.build()];
 }
+
+// --- for walkers: the piers of St Edward's porches and the bays of LaFortune are solid, the porches and steps before the doors carry (corners and points in plan)
+const CS = Math.cos(0.0412241), SN = Math.sin(0.0412241), site = ([a, b]) => [19.4 + a * CS + b * SN, -28.5 + a * SN - b * CS], hero = (x, y) => [(x - 19.4) * CS + (y + 28.5) * SN, (x - 19.4) * SN - (y + 28.5) * CS];
+const STED = 16214784, LAF = 16135449;
+export function heroSolids(id) {
+  const r = (a0, a1, b0, b1) => [[a0, b1], [a1, b1], [a1, b0], [a0, b0]].map(site);
+  if (id === STED) return PORCH.flatMap(({ a, back, front }) => [-1, 1].flatMap((s) => { const q = (x, y, b0, b1) => r(Math.min(a + s * x, a + s * y), Math.max(a + s * x, a + s * y), b0, b1); return [q(1, 2.5, front - 0.42, front), q(2.08, 2.5, back, front)]; }));
+  if (id === LAF) return [[[82.4, 78.8], [83.7, 75.7], [86.4, 75.7], [87.7, 78.8]], [[82.4, 111.8], [83.7, 114.95], [86.4, 114.95], [87.7, 111.8]]].map((P) => P.map(site));
+  return [];
+}
+const floor = (a0, a1, b0, b1, h) => { const P = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(site), x = P.map((p) => p[0]), y = P.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [a, b] = hero(px, py); return a < a0 || a > a1 || b < b0 || b > b1 ? null : h(a, b); } }; };
+export const northGround = () => [
+  ...PORCH.map(({ a, back, front }) => floor(a - 2.5, a + 2.5, back - 0.4, front + 0.35, (x, y) => (y <= front ? 1.44 : Math.abs(x - a) < 1.7 ? 1.28 : null))),
+  floor(-75.5, -70.62, 97.1, 108.9, (a, b) => (a < -72.43 ? 1.07 : b > 101.42 && b < 104.58 ? 1.07 - Math.ceil((a + 72.43) / 0.299) * 0.157 : null)), // Sorin: porch and front steps, as the baked model has them
+  floor(68, 72.1, 88.4, 101.99, (a, b) => { const d = Math.min(b - 88.4, 101.99 - b); return d > 2.2 ? (a > 71.8 ? 1.93 : 1.61) : a < 69.7 ? 0.49 + Math.floor(d / 0.318) * 0.16 : null; }), // LaFortune: two flights along the wall up to the portico
+];
 
 export const NORTH_EDIT = {
   Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return ix; },
