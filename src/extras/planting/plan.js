@@ -43,7 +43,7 @@ export function obstacles(data) {
     for (const [e, q] of [[r.p[0], r.p[1]], [r.p[n - 1], r.p[n - 2]]]) if (r.f && q && ends.get(K(e)) === 1) { const l = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1; put(e, [e[0] + (e[0] - q[0]) / l * 4.5, e[1] + (e[1] - q[1]) / l * 4.5], r.w / 2 + 0.3); }
   }
   for (const a of data.areas) if (HARD.has(a.t)) { const q = box(a.o); polys.add(...q, [a, q]); }
-  for (const b of data.buildings) if (b.bt !== 'roof' && b.a > 6) { const q = box(b.o); polys.add(...q, [b, q]); }
+  for (const b of data.buildings) if (b.bt !== 'roof' && b.a > 6) { const q = box(b.o); polys.add(...q, [b, q]); for (const o of b.way || []) { const r = box(o); polys.add(...r, [{ o, hl: [], t: 'way' }, r]); } } // way: porches, buttresses and the ways to their doors (signature/eastclear.js)
   for (const d of data.doors || []) doors.add(d[0] - 9, d[1] - 9, d[0] + 9, d[1] + 9, d);
   return { walks, polys, doors };
 }
