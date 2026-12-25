@@ -38,7 +38,7 @@ def obj(name, data):
     scene.collection.objects.link(o)
     return o
 
-def material(name, m, index):
+def material(name, m, index, use_pigment=False):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
@@ -50,8 +50,11 @@ def material(name, m, index):
         bs.inputs['Subsurface Scale'].default_value = .0025
         bs.inputs['Subsurface Radius'].default_value = (1,.38,.21)
         bs.inputs['IOR'].default_value = 1.4
+    if name=='head' and index in (1,2,3):
+        # Low diffuse fill approximates the short light paths missed inside the mouth.
+        bs.inputs['Emission Color'].default_value = [*m['color'],1]
+        bs.inputs['Emission Strength'].default_value = (.095,.12,.085)[index-1]
     if name=='iris':
-        # Curve the disk slightly for corneal reflections.
         bs.inputs['Roughness'].default_value = .16
     if name in ('iris','sclera'):
         bs.inputs['Coat Weight'].default_value = .8
@@ -79,6 +82,10 @@ def material(name, m, index):
             mix.inputs[0].default_value = 1
             mix.inputs[1].default_value = [*m['color'],1]
             link(image.outputs[0],mix.inputs[2])
+            if use_pigment:
+                roots = nodes.new('ShaderNodeVertexColor')
+                roots.layer_name='Pigment'
+                link(roots.outputs[0],mix.inputs[1])
             link(mix.outputs[0],bs.inputs['Base Color'])
     return mat
 
@@ -93,22 +100,25 @@ for k, part in enumerate(take['meshes']):
     objects.append(o)
     v=np.asarray(part['positions']).reshape(-1,3)
     f=np.asarray(part['ix']).reshape(-1,3)
-    if name=='iris':
-        v[:,2] -= np.linalg.norm(v[:,:2],axis=1)**2*3
     if name=='hair':
         # Retain the envelope and use the actual tapering guide curves above it.
         f=f[:64*14*2].reshape(64,14,2,3)[:,:12].reshape(-1,3)
-        v=v[:65*15]
+        v=v[:65*15].copy()
+        # Recess the opaque root layer under the strand field.
+        v=(v-[0,.004,-.074])*.998+[0,.004,-.074]
         part['mats'][0]['color']=[(int(take['recipe']['color'][i:i+2],16)/255)**2.2*.55 for i in (1,3,5)]
         hair_id=k
     mesh.from_pydata(v.tolist(),[],f.tolist())
+    if part.get('albedo'):
+        pigment=mesh.color_attributes.new(name='Pigment',type='FLOAT_COLOR',domain='POINT')
+        pigment.data.foreach_set('color',np.c_[np.reshape(part['albedo'],(-1,3)),np.ones(len(v))].astype('f').ravel())
     mesh.polygons.foreach_set('use_smooth',np.ones(len(f),bool))
     if part['uv']:
         uv=mesh.uv_layers.new()
         values=np.asarray(part['uv'],np.float32).reshape(-1,2)[f].ravel()
         uv.data.foreach_set('uv',values)
     for i,m in enumerate(part['mats']):
-        mesh.materials.append(material(name,m,i))
+        mesh.materials.append(material(name,m,i, name=='head' and i==0 and bool(part.get('albedo'))))
     if part['groups']:
         mesh.polygons.foreach_set('material_index',np.repeat(np.arange(len(part['groups']),dtype=np.int32),
                                    [g['count']//3 for g in part['groups']]))
@@ -148,7 +158,7 @@ def point(o,offset):
 
 cam=scene.camera=obj('Portrait',bpy.data.cameras.new('Portrait'))
 cam.data.lens=82
-point(cam,(.095,.018,.895))
+point(cam,(.145,.012,.922))
 for offset,energy,width,rgb in [((-.62,.52,.74),15,.77,(1,.91,.83)),
         ((.62,.23,.31),4,.65,(.76,.86,1)),((-.18,.19,.83),.75,.14,(1,.94,.82)),((.21,.48,-.61),9,.44,(1,.94,.82))]:
     l=obj('Softbox',bpy.data.lights.new('Softbox','AREA'))

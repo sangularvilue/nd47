@@ -88,7 +88,9 @@ function controls() {
 const fmt = (t) => Math.round(t).toLocaleString('en-US');
 function sync() {
   $('tier').value = s.level;
-  $('tier').disabled = s.view === 'Crowd';
+  $('tier').hidden = s.view === 'Crowd';
+  $('batch').hidden = s.view !== 'Crowd';
+  $('light').hidden = $('front').hidden = s.view === 'Crowd';
   $('light').textContent = s.sun ? 'Direct sun' : 'Soft light';
   $('bench').hidden = s.view !== 'Crowd';
   $('audio').disabled = s.mode !== 'Talk' || s.view === 'Crowd' || !!clip;
@@ -252,6 +254,7 @@ $('motion').onchange = (e) => {
   seek(0);
   sync();
 };
+$('batch').onchange = (e) => refresh({ impostors: e.target.value === 'atlas' });
 $('tier').onchange = (e) => refresh({ level: e.target.value });
 for (const b of $('views').children)
   b.onclick = () => {

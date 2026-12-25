@@ -54,19 +54,49 @@ export function groom(r, tier, shape, neutral, indices) {
     const at = (k) => field[k * rows + j] * (1 - v + j) + field[k * rows + j + 1] * (v - j);
     return at(i) * (1 - u + i) + at((i + 1) % cols) * (u - i);
   }
-  function guide(a, h, t, jitter = 0, seed = 0) {
+  function hairline(a) {
     const front = cos(a),
       side = sin(a),
       back = smooth(0.1, -0.9, front);
-    const edge =
+    return (
       1.02 +
       0.47 * smooth(1, 0.4, front) +
       0.28 * smooth(0.55, 0.3, front) +
       0.48 * back +
       r.hairline * 0.009 * front -
       0.042 * cos(a * 4) * Math.max(0, front) +
-      0.02 * sin(21 * a);
-    const angle = h * edge,
+      0.019 * sin(21 * a) +
+      0.016 * sin(13 * a) +
+      0.014 * sin(37 * a)
+    );
+  }
+  // Tint the scalp behind the strands, feathering to bare skin at the
+  // same hairline used to grow the guides. Avoid painted-on patches at the temples.
+  const roots = new Float32Array(neutral.length).fill(1);
+  for (let i = 0; i < indices.length; i++) {
+    if (indices[i] >= 11248) continue;
+    const k = 3 * i,
+      x = neutral[k],
+      y = neutral[k + 1] - 0.004,
+      z = neutral[k + 2] + 0.074;
+    const a = Math.atan2(x, z);
+    const angle = Math.atan2(Math.hypot(x, z), y);
+    const mask =
+      smooth(0.02, 0.195, hairline(a) - angle) *
+      smooth(0.025, 0.066, Math.hypot(x, y, z)) *
+      smooth(-0.068, -0.032, y) *
+      smooth(0.086, 0.076, Math.abs(x)) *
+      (0.45 + 0.0052 * r.density);
+    for (let c = 0; c < 3; c++) roots[k + c] = 1 - mask * (1 - Math.min(1, baseTone(c)));
+  }
+  function baseTone(c) {
+    return [color.r, color.g, color.b][c] * 1.4;
+  }
+  function guide(a, h, t, jitter = 0, seed = 0) {
+    const front = cos(a),
+      side = sin(a),
+      back = smooth(0.1, -0.9, front);
+    const angle = h * hairline(a),
       top = cos(angle),
       wide = sin(angle);
     const bias = Math.tanh(6 * (side * wide - part * 0.54));
@@ -80,10 +110,12 @@ export function groom(r, tier, shape, neutral, indices) {
       Math.min(0.008 + r.volume * 0.00031, len * 0.46) *
       (0.38 + 0.62 * Math.max(top, 0)) *
       (1 + jitter);
-    const off = 0.001 + volume * (0.16 + 0.71 * t + 0.29 * sin(t * Math.PI));
+    const lock = 0.3 * sin(17 * a + 6 * h) + 0.17 * cos(35 * a - 2 * h);
+    const off = 0.00045 + volume * (0.03 + 0.76 * t + 0.34 * sin(t * Math.PI)) * (1 + lock);
     const wave = Math.min(r.length * 0.0008, 0.011) * curl * t * sin(12 * t + seed + 7 * a);
     const n = vec(side * wide, top, front * wide);
-    n.x += bias * sweep * 6;
+    n.x += bias * sweep * 6 + sweep * (0.92 * Math.sin(a * 15) + seed - 1);
+    n.y += sweep * (0.6 * Math.cos(a * 16) + 0.7 * (seed - 1));
     n.z -= sweep * (flow * 8 + 2);
     n.y -= sweep * 4 * back;
     n.normalize();
@@ -111,7 +143,7 @@ export function groom(r, tier, shape, neutral, indices) {
       const a = (tau * i) / nx,
         h = (j / ny) * 0.962;
       const k = pos.length / 3;
-      const t = tier.hairs ? (0.36 + 0.22 * long) * smooth(1.04, 0.86, h) + long * 0.74 * h : 0.81;
+      const t = tier.hairs ? (0.19 + 0.33 * long) * smooth(1.04, 0.86, h) + long * 0.74 * h : 0.81;
       put(
         guide(a, h, t, 0.04 * cos(a * 14)),
         base.clone().multiplyScalar(0.52 + 0.16 * cos(16 * a + 4 * h)),
@@ -167,5 +199,5 @@ export function groom(r, tier, shape, neutral, indices) {
     for (let i = 0; i < weights.length; i++) p.array[3 * i] = rest[3 * i] + weights[i] * bend;
     p.needsUpdate = true;
   }
-  return { mesh, move, guides };
+  return { mesh, move, guides, roots };
 }

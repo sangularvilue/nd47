@@ -44,9 +44,46 @@ run(
       }, t);
       save(name + '.png', Buffer.from(data, 'base64'));
     }
-    if (kind === 'bench') {
+    if (kind === 'neck') {
+      for (let i = 0; i < 3; i++) {
+        for (const [name, yaw, mode] of [
+          ['front', 0, 'Talk'],
+          ['side', 1.33, 'Talk'],
+          ['turn', -0.48, 'Turn'],
+        ]) {
+          await load(name + i, i, { view: 'Face', level: 'studio', mode, yaw, zoom: 1.28, time: 3.79 });
+          await capture(name + i, 3.79);
+        }
+      }
+    } else if (kind === 'tiers') {
+      for (const level of ['film', 'studio', 'game', 'mobile']) {
+        await load(level, 0, { view: 'Body', level, mode: 'Walk', yaw: -0.18 });
+        info.measurements[level] = await p.evaluate(async () => {
+          const { stage } = test;
+          const result = await stage.benchmark(16);
+          const buffers = new Set(),
+            textures = new Set();
+          stage.actor.root.traverse((o) => {
+            if (!o.isMesh) return;
+            for (const attr of [o.geometry.index, ...Object.values(o.geometry.attributes)])
+              if (attr) buffers.add(attr.array);
+            for (const m of [o.material].flat()) for (const t of [m.map, m.normalMap]) if (t) textures.add(t);
+          });
+          result.vertexIndexBytes = [...buffers].reduce((s, b) => s + b.byteLength, 0);
+          result.textureBytesApprox = Math.round(
+            [...textures].reduce(
+              (s, t) => s + t.image.width * t.image.height * 4 * (t.generateMipmaps ? 4 / 3 : 1),
+              0,
+            ),
+          );
+          result.bytes = result.vertexIndexBytes + result.textureBytesApprox;
+          return result;
+        });
+        await capture(level, 0.375);
+      }
+    } else if (kind === 'bench' || kind === 'atlas') {
       for (const n of [48, 192, 384]) {
-        await load('crowd' + n, 0, { view: 'Crowd', count: n });
+        await load('crowd' + n, 0, { view: 'Crowd', count: n, impostors: kind === 'atlas' });
         const stats = await p.evaluate(() => test.stage.benchmark(60));
         info.measurements['crowd' + n] = stats;
         console.log(n, stats.p50, stats.p95);
@@ -91,5 +128,5 @@ run(
     }
     save(kind + '.json', JSON.stringify(info, null, 2) + '\n');
   },
-  kind === 'bench' ? { width: 640, height: 360 } : { width: 480, height: 480 },
+  ['bench', 'atlas'].includes(kind) ? { width: 640, height: 360 } : { width: 480, height: 480 },
 );

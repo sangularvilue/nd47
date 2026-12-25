@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { distant } from './distant.mjs';
 import { cast } from './recipe.mjs';
 import { character } from './nd47.mjs';
 import { crowd, bakeCrowd } from './crowd.mjs';
@@ -37,6 +38,7 @@ export function createStage(container) {
     yaw: 0,
     zoom: 1,
     count: 192,
+    impostors: true,
     time: 0,
   };
   let actor,
@@ -84,7 +86,8 @@ export function createStage(container) {
             phase: (n * 0.618) % 1,
           });
         }
-        batches.push(crowd(bakeCrowd(source), list));
+        const vat = bakeCrowd(source);
+        batches.push(desired.impostors ? distant(renderer, vat, list) : crowd(vat, list));
         if (source !== next) source.dispose();
       }
     }
@@ -178,6 +181,7 @@ export function createStage(container) {
       renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
       heap: performance.memory?.usedJSHeapSize,
       view: state.view,
+      crowdMode: state.view === 'Crowd' ? (state.impostors ? 'atlas' : 'mesh') : null,
       instances: state.view === 'Crowd' ? state.count : 1,
     };
   }

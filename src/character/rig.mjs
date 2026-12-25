@@ -84,6 +84,9 @@ export function makeRig(asset, r) {
     }
     return target;
   }
+  // Keep the skull rooted at the cervical joint. The original scan has a
+  // shorter jaw-to-eye distance than the body used to fit this wardrobe.
+  rest[ids.head].y -= 0.015;
   const drapes = Array.from({ length: 4 }, (_, d) =>
     fitSurface(
       Float32Array.from(
@@ -98,6 +101,7 @@ export function makeRig(asset, r) {
   const matrix = new Matrix4(),
     unit = new V(1, 1, 1),
     eye = new V(...asset.eye);
+  eye.y -= 0.015;
   const boneCount = joints.length,
     rows = anim.length / 12 / boneCount - 1;
   const rotations = [],
@@ -265,6 +269,12 @@ export function makeRig(asset, r) {
     return {
       eye: eye.clone().applyMatrix4(palette[ids.head]),
       rotation: rotations[ids.head],
+      collar: {
+        origin: points[ids.neck_01],
+        orientation: rotations[ids.spine_03],
+        span: 1 + shoulder + 0.45 * { Regular: 0, Tailored: -0.016, Loose: 0.075 }[r.fit],
+        bulk: 1 + 0.28 * bulk + 0.05 * muscle,
+      },
       floor,
       height,
       positions,

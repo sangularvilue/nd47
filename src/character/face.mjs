@@ -46,6 +46,7 @@ export function skinMap(r, image, size) {
   for (let i = 0; i < px.length; i += 4) {
     const x = (((i / 4) % size) * 1536) / size,
       y = (Math.floor(i / 4 / size) * 1536) / size;
+    const vermilion = smooth(1.1, 0.78, Math.hypot((x - 512) / 94, (y - 583) / 72));
     const brow = x < 1024 && y > 146 && y < 242 && Math.abs(x - 512) < 318;
     const lower = y > 420 && x < 1024 && Math.abs(x - 512) > 100 * Math.max(0, 1 - Math.abs(580 - y) / 92);
     const scalp = (x >= 1024 && y < 512) || (x < 1024 && (y < 134 || (Math.abs(x - 512) > 406 && y < 342)));
@@ -56,7 +57,8 @@ export function skinMap(r, image, size) {
       const neutral = [168, 134, 115][c],
         base = px[i + c] * 0.89 + luma * 0.11;
       const linked = neutral + (base - neutral) * factor * (1 + r.age * 0.001);
-      px[i + c] = tint[c] * (linked * (1 - shadow) + neutral * shadow);
+      px[i + c] =
+        tint[c] * (linked * (1 - shadow) + neutral * shadow) * (1 + [0.021, -0.135, -0.056][c] * vermilion);
     }
   }
   ctx.putImageData(data, 0, 0);
@@ -173,8 +175,8 @@ export function faceRig(r, tier, a, atlas, normals) {
   const mats = {
     skin,
     cavity: new T.MeshStandardMaterial({ color: '#3b1013', side: T.DoubleSide }),
-    tongue: new T.MeshStandardMaterial({ color: '#612a31', side: T.DoubleSide }),
-    teeth: new T.MeshStandardMaterial({ color: '#a9967e', roughness: 0.33 }),
+    tongue: new T.MeshStandardMaterial({ color: '#8c3f48', side: T.DoubleSide }),
+    teeth: new T.MeshStandardMaterial({ color: '#d5c6ae', roughness: 0.33 }),
     lashes: new T.MeshStandardMaterial({
       color: '#291f1c',
       side: T.DoubleSide,
@@ -206,9 +208,13 @@ export function faceRig(r, tier, a, atlas, normals) {
         count++;
       }
       eyeball.position.set(x, y, z).addScaledVector(center, 1 / Math.max(count, 1));
+      // The socket centroid sits above the visible palpebral opening.
+      // Centre the pupil in the resting fissure, leaving space below the upper lid.
+      eyeball.position.y -= 0.00123;
+      eyeball.position.z += 0.00065;
       const ball = new T.Mesh(
         new T.SphereGeometry(0.0131, 32, 20),
-        new T.MeshStandardMaterial({ color: '#b2a298', roughness: 0.22 }),
+        new T.MeshStandardMaterial({ color: '#a59c95', roughness: 0.22 }),
       );
       ball.name = 'sclera';
       // A curved corneal cap instead of a flat decal floating over the lids.
@@ -232,12 +238,64 @@ export function faceRig(r, tier, a, atlas, normals) {
   }
   const hair = groom(r, tier, shape, neutral, a.src);
   head.add(hair.mesh);
+  geo.setAttribute('color', new T.BufferAttribute(hair.roots, 3));
+  skin.vertexColors = true;
+  // Blend the two normals along each split UV seam of the source skin.
+  const seams = new Map();
+  for (let i = 0; i < a.src.length; i++) {
+    const id = a.src[i];
+    if (id >= 11248) continue;
+    if (!seams.has(id)) seams.set(id, []);
+    seams.get(id).push(i);
+  }
+  const duplicates = [...seams.values()].filter((g) => g.length > 1);
+  const temp = new T.Vector3(),
+    sum = new T.Vector3();
   head.scale.setScalar(1 + r.head * 0.0011);
   const keys = a.keys.filter((k) => !k.startsWith('id'));
-  function animate(values, t) {
+  // Refit the lower scan in the moving chest's local frame. Use the original
+  // polar angle so that UVs and the silhouette stay continuous into the jaw.
+  const neck = [];
+  for (let i = 0; i < a.src.length; i++) {
+    const k = i * 3,
+      depth = -neutral[k + 1];
+    if (a.src[i] >= 11248 || depth < 0.108) continue;
+    const x = neutral[k],
+      z = neutral[k + 2];
+    const back = 0.086 + 0.018 * smooth(0.109, 0.155, depth) + 0.045 * smooth(0.116, 0.242, depth);
+    const angle = Math.atan2(x, z + back);
+    const side = Math.sin(angle),
+      front = Math.cos(angle);
+    // Preserve the underside of the chin at the front, blend earlier at the sides.
+    const mix = smooth(0.102 + 0.027 * Math.max(0, front), 0.173, depth);
+    const spread = smooth(0.136, 0.217, depth);
+    const tendon = Math.exp(-(((Math.abs(side) - (0.95 - 0.65 * spread)) / 0.14) ** 2)) * Math.max(0, front);
+    neck.push({ k, depth, mix, side, front, spread, tendon });
+  }
+  const point = new T.Vector3(),
+    inverse = new T.Quaternion();
+  function seatNeck({ collar, eye, rotation }) {
+    inverse.copy(rotation).invert();
+    for (const { k, depth, mix, side, front, spread, tendon } of neck) {
+      const width = (0.048 * collar.bulk + 0.035 * spread) * collar.span;
+      const radius = 0.05 * collar.bulk + 0.022 * spread + 0.003 * tendon;
+      point
+        .set(side * width, 0.19 - depth, 0.014 * (1 - spread) + front * radius)
+        .applyQuaternion(collar.orientation)
+        .add(collar.origin)
+        .sub(eye)
+        .applyQuaternion(inverse)
+        .divideScalar(head.scale.x);
+      dynamic[k] += (point.x - dynamic[k]) * mix;
+      dynamic[k + 1] += (point.y - dynamic[k + 1]) * mix;
+      dynamic[k + 2] += (point.z - dynamic[k + 2]) * mix;
+    }
+  }
+  function animate(values, t, state) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
+    if (state?.collar) seatNeck(state);
     if (values.tongueLift)
       for (let i = 0; i < a.src.length; i++) {
         if (a.src[i] >= 14062 && a.src[i] < 17039 && Math.abs(neutral[i * 3]) < 0.014)
@@ -246,6 +304,13 @@ export function faceRig(r, tier, a, atlas, normals) {
     for (const e of eyes) e.rotation.set(-values.gazeY, values.gazeX - 0.017 * Math.sign(e.position.x), 0);
     geo.attributes.position.needsUpdate = true;
     geo.computeVertexNormals();
+    const normal = geo.attributes.normal;
+    for (const ids of duplicates) {
+      sum.set(0, 0, 0);
+      for (const i of ids) sum.add(temp.fromBufferAttribute(normal, i));
+      sum.normalize();
+      for (const i of ids) normal.setXYZ(i, sum.x, sum.y, sum.z);
+    }
     hair.move(t);
   }
   return { head, hair, animate, mesh };

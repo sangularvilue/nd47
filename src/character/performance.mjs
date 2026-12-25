@@ -99,33 +99,39 @@ export function sample(clip, seconds, talk = true) {
   for (const at of [1.32, 2.63, 5.04, 8.96, 11.52, 14.27, 16.38]) {
     blink = Math.max(blink, smooth(at - 0.091, at, t) * smooth(at + 0.15, at + 0.021, t));
   }
+  // Hold an eyeline just off camera, with a glance down between clauses.
+  // Counter-rotate against the head to keep the target stable.
+  const yaw = 0.042 * beat + 0.014 * Math.sin(4 * t);
+  const pitch = 0.019 * stress + 0.013 * beat;
+  const glance =
+    smooth(1.93, 2.04, t) * smooth(2.86, 2.75, t) + 0.45 * smooth(8.89, 8.98, t) * smooth(9.53, 9.46, t);
   const values = {
-    jawOpen: (jaw / div) * (1 - 0.87 * seal),
+    jawOpen: 0.72 * (jaw / div) * (1 - 0.87 * seal),
     mouthClose: 0.064 * seal,
     autoSeal: clip.tracks.mouthClose || clip.tracks.jawOpen ? 0 : seal,
     mouthPucker: (0.6 * round) / div,
     mouthFunnel: (0.46 * round) / div,
     mouthRollLower: lip * 0.42,
     tongueLift: tongue,
-    gazeX: 0.08 * Math.tanh(10 * Math.sin(1.85 * t)) + 0.032 * Math.sin(4 * t),
-    gazeY: -0.025 - 0.095 * smooth(1, 1.4, t) * smooth(2.96, 2.66, t),
-    neckYaw: 0.075 * beat,
-    neckPitch: 0.035 * stress + 0.021 * beat,
-    neckRoll: 0.035 * Math.sin(t * 1.5),
+    gazeX: 0.075 - yaw - 0.12 * glance + 0.012 * Math.tanh(15 * Math.sin(2.6 * t)),
+    gazeY: 0.009 + pitch - 0.135 * glance,
+    neckYaw: yaw,
+    neckPitch: pitch,
+    neckRoll: 0.019 * Math.sin(t * 1.5),
   };
   for (const [s, f] of [
     ['L', 1],
     ['R', 0.84],
   ]) {
     Object.assign(values, {
-      ['eyeBlink_' + s]: 0.085 + (s === 'L' ? 0.915 : 0.9) * blink,
-      ['eyeSquint_' + s]: 0.1 * f,
+      ['eyeBlink_' + s]: 0.055 + (s === 'L' ? 0.945 : 0.93) * blink,
+      ['eyeSquint_' + s]: (0.19 + 0.035 * stress) * f * (1 - blink),
       ['mouthStretch_' + s]: (wide / div) * f,
       ['mouthPress_' + s]: 0.27 * seal,
       ['cheekSquint_' + s]: 0.07 * (1 + beat) * f,
-      ['browInnerUp_' + s]: 0.105 * (1 + stress) * f,
-      ['browOuterUp_' + s]: 0.105 * (1 + beat) * f,
-      ['mouthSmile_' + s]: 0.1 * (1 + beat) * f * (1 - seal),
+      ['browInnerUp_' + s]: 0.056 * (1 + stress) * f,
+      ['browOuterUp_' + s]: 0.065 * (1 + beat) * f,
+      ['mouthSmile_' + s]: (0.13 + 0.05 * beat) * f * (1 - seal),
       ['mouthUpperUp_' + s]: (0.15 * jaw) / div,
       ['mouthLowerDown_' + s]: (0.24 * jaw) / div,
     });

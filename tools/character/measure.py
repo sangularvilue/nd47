@@ -12,7 +12,7 @@ with gzip.open(root/'face0.bin.gz') as f:
     dtype,offset,n=header['arrays']['src']
     ids=np.frombuffer(f.read(),dtype,n,offset)
 scene=json.loads((src/'scene.json').read_text())
-clip=json.loads((root/'cart.json').read_text())
+clip=scene.get('clip') or json.loads((root/'cart.json').read_text())
 v=np.memmap(src/'face.bin',np.float32,mode='r',shape=(len(scene['frames']),n,3))
 def point(i):
     return v[:,np.nonzero(ids==i)[0][0],:]*1000

@@ -164,7 +164,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     root.scale.setScalar(state.height);
     actor.head.position.copy(state.eye);
     actor.head.quaternion.copy(state.rotation);
-    actor.animate(values, seconds);
+    actor.animate(values, seconds, state);
     const g = outfit.geometry;
     g.attributes.position.array.set(state.positions);
     g.attributes.position.needsUpdate = true;

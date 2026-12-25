@@ -7,6 +7,8 @@ const out = path.resolve(process.argv[2] || 'take'),
   fps = Number(process.argv[3] || 24);
 const file = (k) => path.join(out, k);
 const recipe = process.argv[4] ? JSON.parse(fs.readFileSync(process.argv[4])) : null;
+const clip = process.argv[5] ? JSON.parse(fs.readFileSync(process.argv[5])) : null;
+if (!Number.isFinite(fps) || fps < 1 || fps > 240) throw Error('Expected 1 to 240 fps');
 fs.mkdirSync(out, { recursive: true });
 run(async (p) => {
   await p.exposeFunction('save', (key, data) => {
@@ -16,16 +18,23 @@ run(async (p) => {
   });
   fs.writeFileSync(file('face.bin'), '');
   await p.evaluate(
-    async ({ fps, recipe }) => {
+    async ({ fps, recipe, clip }) => {
       const { character } = await import('./src/character/nd47.mjs'),
         { cast } = await import('./src/character/recipe.mjs');
-      const a = await character(recipe || cast[0], 'film'),
+      const a = await character(recipe || cast[0], 'film', clip),
         meshes = [];
       a.seek(0, 'Talk', true);
       a.root.traverse((o) => {
         if (o.isMesh && o.name !== 'reflection') meshes.push(o);
       });
-      const data = { fps, recipe: a.recipe, meshes: [], frames: [], guides: a.actor.hair.guides };
+      const data = {
+        fps,
+        clip: a.clip,
+        recipe: a.recipe,
+        meshes: [],
+        frames: [],
+        guides: a.actor.hair.guides,
+      };
       let id = 0;
       async function map(t) {
         if (!t) return null;
@@ -46,6 +55,7 @@ run(async (p) => {
         }
         data.meshes.push({
           name: o.name,
+          albedo: o.name === 'head' ? Array.from(g.attributes.color.array) : [],
           positions: Array.from(g.attributes.position.array),
           uv: Array.from(g.attributes.uv?.array || []),
           ix: Array.from(g.index.array),
@@ -64,7 +74,7 @@ run(async (p) => {
       }
       await window.save('scene.json', JSON.stringify(data));
     },
-    { fps, recipe },
+    { fps, recipe, clip },
   );
   console.log(out, fs.statSync(file('face.bin')).size, 'bytes,', fps, 'fps');
 });
