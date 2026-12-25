@@ -49,7 +49,7 @@ Test stage: `tools/stage.html?m=<module>` (real ground, sky and sun; no post-pro
 | Faces, hair, skin | `9f8fb06` | finished for now; stage only |
 | Motion, hair movement, three-person talk | `b6adff1` | finished for now; stage only |
 | Garments | `e942ffd` | **in flight**, see below |
-| Hats | `f6bfeec` | **in flight**, see below |
+| Hats | `4377e25` | **in flight**, see below |
 
 Still in flight in the ND47 session (each finishes only this, commits, stops; the result is announced in `nd47.md`):
 - **Garments:** women's collars and jacket cuffs; files `tools/people2/kit.py`, `src/people2/kit.js`, `assets/kit/kit_woman_*`. Do not edit these three until the entry says "free".
