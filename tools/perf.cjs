@@ -81,9 +81,10 @@ function attach() {
   R.renderBufferDirect = function (cam, scene, g, m, o, grp) {
     if (C.on) {
       const ci = cams.indexOf(cam), pass = ci >= 0 ? 'shadow ' + ci : cam === N.camera ? 'main' : cam.isOrthographicCamera || !cam.isPerspectiveCamera ? 'post' : 'mirror/other';
-      let n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 3; n = Math.min(n, g.drawRange.count, grp ? grp.count : Infinity); const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1, t = o.isMesh ? n / 3 * inst : 0;
+      let n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 3; n = Math.min(n, g.drawRange.count, grp ? grp.count : Infinity); const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1; let t = o.isMesh ? n / 3 * inst : 0;
       const full = pass !== 'post' && /^(Copy|Effect|Lumin|Down|Up|SMAA|Edges|Gauss)/.test(m.name || '') ? 'post' : pass, q = C.pass[full] || (C.pass[full] = { calls: 0, empty: 0, tris: 0 });
       if (o.isBatchedMesh) { const T0 = R.info.render.triangles, out = orig.call(this, cam, scene, g, m, o, grp), t = R.info.render.triangles - T0; if (!o._multiDrawCount) q.empty++; else { q.calls++; q.tris += t; const k = label(o), w = C.own[k] || (C.own[k] = {}), e = w[full] || (w[full] = [0, 0]); e[0]++; e[1] += t; } return out; } // only the ranges that were really drawn
+      if (o.userData.ranges) { const out = orig.call(this, cam, scene, g, m, o, grp); t = (Number.isFinite(g.drawRange.count) ? g.drawRange.count : g.index.count) / 3 + (o.userData.extra || 0); if (!t) { q.empty++; return out; } q.calls += o.userData.extra ? 2 : 1; q.tris += t; const k = label(o), w = C.own[k] || (C.own[k] = {}), e = w[full] || (w[full] = [0, 0]); e[0] += o.userData.extra ? 2 : 1; e[1] += t; return out; } // the parts in view, in two calls
       if (inst === 0) q.empty++; else { q.calls++; q.tris += t; const k = label(o), w = C.own[k] || (C.own[k] = {}), e = w[full] || (w[full] = [0, 0]); e[0]++; e[1] += t; }
     }
     return orig.call(this, cam, scene, g, m, o, grp);
@@ -190,7 +191,7 @@ function print(o) {
   for (const [n, v] of Object.entries(o.views)) console.log(`\n-- ${n}: biggest owners\n` + table([['owner', 'calls', 'tris', ...passes], ...v.own.filter((q) => q.t > 0).slice(0, TOP).map((q) => [q.n.slice(0, 52), Math.round(q.c), k(q.t), ...passes.map((p) => (q.e[p] ? `${Math.round(q.e[p][0])}/${k(q.e[p][1])}` : ''))])]));
 }
 
-module.exports = { instrument, watchMemory };
+module.exports = { instrument, attach, watchMemory, VIEWS };
 if (require.main === module) (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu', '--enable-precise-memory-info'] }), all = [];
   for (const m of modes) { const o = await run(browser, m); all.push(o); print(o); if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(all)); }
