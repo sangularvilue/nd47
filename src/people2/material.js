@@ -100,7 +100,7 @@ const LIGHT = `
     if (pClothK > 0.0) { float rim = pow(1.0 - nv, 3.0) * pFuzz; vec3 base = max(diffuseColor.rgb, vec3(0.004)), fib = mix(base, vec3(dot(base, vec3(0.33)) * 0.7 + 0.04), 0.5); reflectedLight.directDiffuse += reflectedLight.directDiffuse / base * fib * rim * 0.7; reflectedLight.indirectDiffuse += reflectedLight.indirectDiffuse / base * fib * rim * 0.45; reflectedLight.directSpecular *= 1.0 - 0.8 * saturate(pFuzz); reflectedLight.indirectSpecular *= 1.0 - 0.6 * saturate(pFuzz); }
     if (pEyeK > 0.0) { reflectedLight.directSpecular *= smoothstep(0.25, 0.6, pAO); reflectedLight.indirectSpecular *= smoothstep(0.1, 0.9, pAO) * 0.9; reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, alb * sun * vis * 0.4, 0.35); }
     // baked occlusion, tinted by bounce on skin
-    vec3 ao = vec3(pAO); if (pSkinK > 0.0) ao = pow(vec3(pAO), vec3(0.72, 1.0, 1.08)); if (pHairK > 0.0) ao *= 1.7; reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= saturate(pow(nv + pAO, 2.0) - 1.0 + pAO) * pSpec; reflectedLight.directSpecular *= smoothstep(0.0, 0.5, pAO); reflectedLight.directDiffuse *= mix(1.0, smoothstep(0.0, 0.4, pAO), 0.6);
+    vec3 ao = vec3(pAO); if (pSkinK > 0.0) ao = pow(vec3(pAO), vec3(0.72, 1.0, 1.08)); if (pHairK > 0.0) ao *= 1.7; reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= saturate(pow(abs(nv + pAO), 2.0) - 1.0 + pAO) * pSpec; reflectedLight.directSpecular *= smoothstep(0.0, 0.5, pAO); reflectedLight.directDiffuse *= mix(1.0, smoothstep(0.0, 0.4, pAO), 0.6);
   }
   #endif`;
 

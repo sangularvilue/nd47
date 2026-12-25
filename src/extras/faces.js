@@ -171,7 +171,7 @@ const LIGHTS = `
           vec3 tint = sqrt(max(diffuseColor.rgb, vec3(0.0))); float vs = max(vis, 0.0);
           reflectedLight.directSpecular *= mix(1.0, 0.12, cwHair); reflectedLight.directDiffuse *= mix(1.0, 0.55 + 0.45 * sqrt(max(1.0 - tl * tl, 0.0)), cwHair);
           reflectedLight.directSpecular += cwHair * sun * vs * lit * RECIPROCAL_PI * (0.055 * s1 * smoothstep(0.04, 0.32, tint.r) + 0.17 * s2 * tint);
-          reflectedLight.directDiffuse += cwHair * sun * tint * tint * RECIPROCAL_PI * visF * pow(saturate(dot(-V, l)), 5.0) * pow(1.0 - saturate(dot(normal, V)), 2.0) * 1.6;
+          reflectedLight.directDiffuse += cwHair * sun * tint * tint * RECIPROCAL_PI * visF * pow(saturate(dot(-V, l)), 5.0) * pow(abs(1.0 - saturate(dot(normal, V))), 2.0) * 1.6;
           reflectedLight.directDiffuse += cwHair * alb * sun * vs * 0.35 * max(0.0, smoothstep(-0.4, 0.5, nl) - max(nl, 0.0));
           reflectedLight.indirectSpecular *= mix(1.0, 0.2, cwHair);
         }

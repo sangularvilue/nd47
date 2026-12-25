@@ -89,7 +89,7 @@ export function plantMaterial(tex, range) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.2 * vPl.x;      // sunlight handed on from leaf to leaf
-          reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) ), 4.0 ) );
+          reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ) );
         #endif`)
       .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.0 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
   });
