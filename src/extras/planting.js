@@ -171,7 +171,7 @@ export function bedPlan(ctx) {
   return (ctx.bedPlan ||= (async () => {
     const { data, stage } = ctx, inQuad = !stage || new URLSearchParams(location.search).has('quad'), [quad, halls, sheets] = await Promise.all(['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : [])));
     const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
-    return { quad, halls, sheets, plan: lyonsBeds(planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), data) };
+    return { quad, halls, sheets, plan: ((p) => { p.plants.push(...(data.plants || [])); return p; })(lyonsBeds(planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), data)) }; // data.plants: single plants set by hand (src/signature/outdoors.js)
   })());
 }
 export async function build(ctx) {
