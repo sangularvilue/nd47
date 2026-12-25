@@ -4,12 +4,13 @@
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { Face, turn, back, shade, arc, LIME, LIME_D, U } from './eastparts.js';
+import { prepareMore, drawMore, moreSolids } from './eastmore.js';
 import { prepareHalls, drawHall, hallSolids } from './easthalls.js';
 
 const DEBARTOLO = 43656200, IRISH = 16058808, BOND = 198930069;
 // Before the walls are raised: take out what is drawn here, and lay the wings of the roofs as they are
 export function prepareEast(data) {
-  prepareHalls(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
+  prepareHalls(data); prepareMore(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
   { const b = get(DEBARTOLO); if (b) { // five slate roofs in a row on the west block, each with a copper gable riding on it; flat between them
     const uv = back(b.ax), S = '7a7f83'; b.w = b.w.filter((w) => !(w[4] > 10 && w[5] > 12.5 || w[4] > 12.2) && !(w[4] < 0 && w[5] > 12.5)).map((w) => { const q = [...w]; if (Math.abs(q[5] - 11.6) < 0.1) q[5] = 12.4; return q; }).filter((w) => !(w[4] > 11 && uv(w[0], w[1])[1] < -578));
     b.m = [...ROWS.map(([v, h]) => wing(b, 206.2, v, 9.9, h, 12.4, 2, 9.9 * 0.356, 15.0, S)), ...b.m.filter((m) => m[5] < 6 || uv(m[0], m[1])[0] > 220), wing(b, 206.2, -522.3, 9.9, 62.2, 12.4, 0, 0, 0, '7a8284')]; } }
@@ -24,7 +25,7 @@ export function lean(gbs) {
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), thin = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]], A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; return A / Math.max(d(a, b), d(b, c), d(c, e), d(e, a)) < 0.14; };
   return { ...gbs, trim: { quad: (...q) => (thin(...q) ? D : T).quad(...q), face: (...q) => (thin(...q) ? D : T).face(...q), tri: (...q) => T.tri(...q), smooth: (...q) => T.smooth(...q) } };
 }
-export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawHall(b, gbs, tint); }
+export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawHall(b, gbs, tint); drawMore(b, gbs, tint); }
 
 // ---------------------------------------------------------------- DeBartolo Hall: the copper gables and the glazed end of each
 function debartolo(b, gbs) {
@@ -107,7 +108,7 @@ export function eastGround(data) {
 // what stops him: the cheeks and the jambs of the portico
 export function eastSolids(b) {
   if (b.id === IRISH) { const P = turn(b.ax), uv = back(b.ax)(b.m[0][0], b.m[0][1]), [, , p, q, t] = b.m[0], hu = (t ? q : p) + 0.75, hv = (t ? p : q) + 0.75; return [[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => P(uv[0] + i * hu, uv[1] + j * hv))]; } // its piers
-  if (b.id !== BOND) return hallSolids(b);
+  if (b.id !== BOND) return moreSolids(b) || hallSolids(b);
   const Q = STAIR.at(b), box = (a, c, o0, o1) => [Q(a, o0), Q(a, o1), Q(c, o1), Q(c, o0)];
   return [...STAIR.cheeks().map((c) => Object.assign(box(...c), { low: true })), box(-5.1, -1.95, 0, 1.5), box(1.95, 5.1, 0, 1.5), ...[-3.25, 3.25].map((s) => box(s - 0.96, s + 0.96, 1.5, 2.58))];
 }

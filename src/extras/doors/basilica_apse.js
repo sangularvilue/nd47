@@ -29,7 +29,7 @@ export const WINDOWS = {
   2: [[null, one(HW.diag, 3.3, 7.1)]], 3: [[null, one(HW.chap, 4.3, 7.25)]], 4: [[null, one(HW.diag, 3.3, 7.1)]],
   5: [[null, one(HW.diag, 3.3, 7.1)]], 6: [[null, one(HW.chap, 4.3, 7.25)]], 7: [[null, one(HW.diag, 3.3, 7.1)]],
   8: [[null, one(HW.chap, 3.4, 7.1)]], 10: [[2.25, { ...one(HW.chap, 3.9, 7.3), east: true }]],                // the ambulatory's north light is on the east side only, a painting hangs in its place in the west
-  L0: [[3.15, one(HW.lady, 3.2, 6.7, 2.1)], [7.05, one(HW.end, 3.2, 6.7, 2.27)]], L1: [[3.2, one(HW.end, 3.2, 6.7, 2.27)]], // three a side, as inside: one in the straight wall, two round the end (seen from the middle of the round end; the second keeps clear of the corner buttress)
+  L0: [[3.15, one(HW.lady, 3.2, 8.2, 1.61)], [7.05, one(HW.end, 3.2, 8.2, 2.27)]], L1: [[3.1, one(HW.end, 3.2, 8.2, 2.27)]], // three a side, as inside: one in the straight wall, two round the end (seen from the middle of the round end; the second keeps clear of the corner buttress)
 };
 // ---- helpers
 const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);

@@ -381,8 +381,8 @@ export function buildWorld(data, T, scene, env) {
       }
       if (roof === 'dome') {
         const c = centroid(b.o), r = Math.sqrt(b.a / Math.PI);
-        const g = new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2);
-        g.scale(r, b.rh, r); g.translate(c[0], h + baseOf(b), -c[1]);
+        const R = (r * r + b.rh * b.rh) / (2 * b.rh), flat = b.rh < r * 0.6, g = new THREE.SphereGeometry(1, flat ? 72 : 40, 14, 0, Math.PI * 2, 0, flat ? Math.asin(r / R) : Math.PI / 2);
+        if (flat) { g.scale(R, R, R); g.translate(0, b.rh - R, 0); } else g.scale(r, b.rh, r); g.translate(c[0], h + baseOf(b), -c[1]); // a low dome is a cap of a sphere
         const col = new THREE.Color(b.rc || '#d8d7c5');
         out.extraMeshes = out.extraMeshes || [];
         const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.1 }));
