@@ -35,6 +35,10 @@ export function benchTimber(l, v = 0) { // weathered planks on two posts, set in
     [-0.58, 0.58].map((x) => [part(box(0.075, 0.42, 0.075), black, { x, y: 0.205, z: 0.02, ...P }), part(box(0.05, 0.035, 0.44), black, { x, y: 0.405, z: 0.07, ...P }), (() => { const g = box(0.05, 0.62, 0.03); g.rotateX(-0.255); return part(g, black, { x, y: 0.72, z: -0.268, ...P }); })(),
       l ? null : [part(rod([x, 0.30, 0.02], [x, 0.44, -0.20], 0.016, 6), black, P), part(cbox(0.17, 0.014, 0.17, 0.003), black, { x, y: 0.032, z: 0.02, ...P }), [0, 1, 2].map((k) => part(new THREE.SphereGeometry(0.011, 8, 5), zinc, { x, y: 0.47 - k * 0.012, z: 0.235 - k * 0.158, ...GALV })), [0, 1, 2, 3].map((k) => part(new THREE.SphereGeometry(0.011, 8, 5), zinc, { x, y: 0.536 + k * 0.131, z: -0.178 - k * 0.034, ...GALV }))]])]);
 }
+// varnished garden furniture on a hall's patio: a square slatted table and an armchair
+const teak = '#8f5a30', slat = (w, h, d, x, y, z, l, rx = 0) => { const g = l ? box(w, h, d) : cbox(w, h, d, 0.004); if (rx) g.rotateX(rx); return part(g, teak, { x, y, z, r: 0.6, f: w >= h && w >= d ? FIN.woodX : FIN.woodY }); };
+export const teakTable = (l) => join([(l ? [0] : [-3, -2, -1, 0, 1, 2, 3]).map((k) => slat(0.92, 0.025, l ? 0.92 : 0.12, 0, 0.725, k * 0.132, l)), [-1, 1].flatMap((i) => [slat(0.86, 0.07, 0.025, 0, 0.675, i * 0.4, l), slat(0.025, 0.07, 0.8, i * 0.42, 0.675, 0, l), ...[-1, 1].map((k) => slat(0.06, 0.7, 0.06, i * 0.4, 0.355, k * 0.4, l))])]);
+export const teakChair = (l) => join([(l ? [0] : [-2, -1, 0, 1, 2]).map((k) => slat(0.5, 0.02, l ? 0.44 : 0.078, 0, 0.43, k * 0.09, l)), (l ? [0] : [-3, -2, -1, 0, 1, 2, 3]).map((k) => slat(l ? 0.46 : 0.04, 0.4, 0.016, k * 0.068, 0.68, -0.25, l, -0.12)), slat(0.54, 0.06, 0.03, 0, 0.9, -0.275, l, -0.12), [-1, 1].flatMap((i) => [slat(0.045, 0.64, 0.045, i * 0.27, 0.32, 0.22, l), slat(0.045, 0.92, 0.045, i * 0.27, 0.46, -0.235, l, -0.06), slat(0.06, 0.022, 0.52, i * 0.27, 0.645, 0, l)])]);
 export { benchIron, benchPad, PAD } from './bench.js';
 
 export function bin(l, recycling, v = 0) { // pebble-concrete drum; liner folded over the rim, or a blue lid with a round hole

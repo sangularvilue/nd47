@@ -108,6 +108,7 @@ export function plan(data, site, { density = 1, lift, solid = null }) {
   // One stands on the altar steps at the Grotto; none by the rule on that court or round the steps beside it.
   { const [x, y] = toPlan(BENCH.x, BENCH.z); add('benchIron', x, y, face(-1, 0), { z: DAIS.n * DAIS.rise + 0.04, set: true }); }
   const grotto = (x, y) => inPoly([x, y], COURT) || FLIGHTS.some((f) => { const [s, t] = onFlight(f, x, y); return s > -5 && s < f.L + 2 && Math.abs(t) < 7; });
+  for (const [t, x, y, dx, dy] of data.seats || []) { add(t, x, y, face(dx, dy), { set: true }); site.take(x, y, t === 'teakChair' ? 0.4 : 0.9); } // where photographs show them (planting/yards.js)
   const seats = out.filter((o) => o.t === 'benchTimber').map((o) => [o.x, o.y]);
   for (const r of data.roads) if (r.f && r.w >= 2.4 && !['steps', 'cycleway', 'path'].includes(r.t)) for (const [x0, y0, tx, ty] of along(r.p, 9, 5)) { const s = rng() < 0.5 ? 1 : -1, o = r.w / 2 + 0.96, x = x0 - ty * o * s, y = y0 + tx * o * s; if (rng() > 0.35 || grotto(x, y) || !site.onCampus(x, y) || !spaced(seats, x, y, 38) || site.item(x, y, 3) < 1.4 || !site.clear(x, y, 0.65, { way: 0.7, wall: 1.6, tree: 1.2 }) || !site.clear(x + tx, y + ty, 0.4, { way: 0.6 }) || !site.clear(x - tx, y - ty, 0.4, { way: 0.6 })) continue; seats.push([x, y]); add('benchIron', x, y, face(ty * s, -tx * s)); site.take(x + tx * 0.6, y + ty * 0.6, 0.8); site.take(x - tx * 0.6, y - ty * 0.6, 0.8); }
   // Hydrants behind the curb
