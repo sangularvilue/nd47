@@ -7,6 +7,7 @@ import { FLOOR, ID, CX, P, toUV, fromUV, inRoom, inStep, segments, GRID, SHADE, 
 import { buildModel } from './basilica/model.js';
 import { solid, glassMat, glowMat } from './basilica/shade.js';
 import { shootSun, makeBeams, makeDust } from './basilica/light.js';
+import { personLight } from './basilica/person.js';
 import { T as at, M, Mesher, lathe } from './basilica/kit.js';
 import { LEAF, leafParts, basilicaLeaf } from './doors/basilica_leaf.js';
 import { loadDoorTextures } from './doors/materials.js';
@@ -22,8 +23,9 @@ export async function build(ctx) {
   ctx.replaceWalls(ID, segments()); ctx.colliders.push({ segs: lowSegments(), low: true }); // pews and altars stop the walker, not the camera
   const uvOf = (x, y) => toUV(x, y), ramp = (v) => (v < 49.75 ? FLOOR : FLOOR + (ctx.TER.h(...fromUV(0, 51.6)) - FLOOR) * (v - 49.75) / 1.85);
   const ceil = (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return v > 42.3 ? 9 : v < -17 ? 11 : v > 38 && a < 5 ? 5.8 : a > 5.2 && (v > 18 || v < 6) ? 10.6 : 15; };
+  const groundAt = (u, v) => { const a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : (a < 3.7 && v < 9.2) || (a < 4.75 && v < 4.7) ? 0.45 : (a < 4 && v < 9.7) || (a < 5.05 && v < 5) ? 0.3 : (a < 4.3 && v < 10.2) || (a < 5.35 && v < 5.3) ? 0.15 : 0); };
   ctx.rooms.push({ inside: (x, y) => { const q = uvOf(x, y); return q[1] > 40.2 && inRoom(...q); }, floorY: () => FLOOR, exposure: 3.4, ceilY: ceil, baked: true }, // under the tower it is dim, and the eye opens up
-    { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => { const [u, v] = uvOf(x, y), a = Math.abs(u); return FLOOR + (v < -5.2 ? 0 : (a < 3.7 && v < 9.2) || (a < 4.75 && v < 4.7) ? 0.45 : (a < 4 && v < 9.7) || (a < 5.05 && v < 5) ? 0.3 : (a < 4.3 && v < 10.2) || (a < 5.35 && v < 5.3) ? 0.15 : 0); }, exposure: EXPOSURE, ceilY: ceil, baked: true }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
+    { inside: (x, y) => inRoom(...uvOf(x, y)), floorY: (x, y) => groundAt(...uvOf(x, y)), exposure: EXPOSURE, ceilY: ceil, baked: true }, { inside: (x, y) => inStep(...uvOf(x, y)), floorY: (x, y) => ramp(uvOf(x, y)[1]), outdoor: true });
   ctx.areas.push({ name: 'Basilica of the Sacred Heart', inside: (x, y) => inRoom(...uvOf(x, y)) });
 
   const root = new THREE.Group(); root.name = 'basilica-interior'; root.visible = false;
@@ -45,6 +47,7 @@ export async function build(ctx) {
       const hinge = new THREE.Group(), leaf = basilicaLeaf(s, tex); hinge.position.set(s * DOOR.u, DOOR.y, DOOR.v); hinge.add(leaf); hung.add(hinge); doors.leaves.push({ o: hinge, s }); leaf.traverse((o) => { if (o.isMesh) { o.geometry.userData.keep = true; o.castShadow = o.receiveShadow = true; o.geometry = half(o.geometry, true); if (ctx.stage) installMaterial(o.material, null); } });
       leaves.push({ inner(mat) { const p = leafParts(s), b = new Mesher(), hang = new THREE.Group(); hang.position.copy(hinge.position); for (const [n, g] of Object.entries(p)) { const q = half(g, false), c = q.attributes.color, start = b.count; q.setIndex([...Array(q.attributes.position.count).keys()]); b.add(q, n === 'wood' ? M.honey : { ...M.iron, r: 0.34, m: 0.1 }); for (let i = 0; i < c.count; i++) { const carved = c.getX(i) < 0.016 && q.attributes.position.getY(i) > 0.3; for (let k = 0; k < 3; k++) b.c[(start + i) * 4 + k] = Math.sqrt(Math.min(1, carved ? [0.062, 0.033, 0.021][k] : c.getComponent(i, k) * (n === 'wood' ? [0.62, 0.66, 0.72][k] : 1))) * 255; } /* the carving is dark brown wood on this side */ } hang.add(new THREE.Mesh(b.geometry(), mat)); root.add(hang); doors.leaves.push({ o: hang, s }); } });
     } }
+  const lit = personLight({ renderer, scene, toWorld: root.matrixWorld, amb: U.uAmb.value, hero: !lite && quality !== 'low' }); let body = null, feet = FLOOR;
   const mid = new THREE.Vector3(ALTAR.x, ALTAR.y + 1.5, ALTAR.z);
   // Repeated pieces, sorted anew whenever the camera moves: what is out of view is not drawn, what is far away is drawn from a coarser level.
   const NEAR = { capA: [6, 14], capX: [8, 18], footA: [5, 12], footX: [6, 13], scap: [3.5, 9], corb: [3, 8], boss: [5, 13], vine: [7, 12], pewend: [2.6, 9], lamp: [3.5, 10], saint0: [4, 12], saint1: [4, 12] }, crowd = [], eye = new THREE.Vector3(), frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), last = new Float32Array(17); let culling = false;
@@ -98,7 +101,7 @@ export async function build(ctx) {
   async function giVolume(url) { // slices of the light bake, laid out on one sheet
     const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }), [nx, ny, nz] = GRID.n, W = nx * 6, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const d = new Uint8Array(W * ny * nz * 4), cols = im.width / W; for (let z = 0; z < nz; z++) d.set(g.getImageData((z % cols) * W, Math.floor(z / cols) * ny, W, ny).data, z * W * ny * 4);
-    const t = new THREE.Data3DTexture(d, W, ny, nz); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+    const t = new THREE.Data3DTexture(d, W, ny, nz); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; lit.set(d); return t;
   }
 
   // --- older exterior models carry closed doors as part of the shell: take out whatever still fills the opening below the beam
@@ -148,17 +151,18 @@ export async function build(ctx) {
     hung.visible = near < 260; const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;
     for (let i = shells.length; i--;) if (!shells[i].parent) shells.splice(i, 1); // unloaded by godquad.js: let its arrays go now, not on the next visit
-    if (near < 45) portal(); if (state !== 2) { root.visible = false; deep = false; return; }
+    if (near < 45) portal(); if (state !== 2) { root.visible = false; deep = false; lit.rest(); return; }
     const cin = c.y < 18 && c.y > 0 && (inRoom(c.x, c.z) || (pin && Math.hypot(c.x - px, c.z - py) < 9)), front = c.z > 46 && c.z < 85 && Math.abs(c.x) < 3 + (c.z - 46) * 0.62 && c.y < 14;
     root.visible = ctx.stage || cin || (front && doors.open > 0); deep = !ctx.stage && cin && pin && c.z < 41 && doors.open === 0; me = player; for (const g of shells) if (cin) g.visible = false;
-    if (!root.visible) return;
+    if (!root.visible) { lit.rest(); return; }
     rooms[2].forEach((o) => { o.visible = c.z < 18; }); rooms[0].forEach((o) => { o.visible = c.z > -17; }); // no line of sight between the nave and the Lady Chapel: the closed apse stands between
     if (altar) { const l = altarLevel(c.distanceTo(mid), altar.level); if (l !== altar.level) altar.level = l; for (const q of altar.all) q.forEach((o, i) => { o.visible = i === l && c.z > -11.65; }); }
     if (lady) { const l = c.z < -14 ? 0 : c.z < 4 ? 1 : 2; for (const q of lady.all) q.forEach((o, i) => { o.visible = i === l && c.z < 18; }); }
-    U.uTime.value += dt; U.uWho.value.set(pin && !ctx.stage ? px : 1e4, py, FLOOR); U.uRes.value = renderer.getDrawingBufferSize(size).y; beams.visible = cin || !!ctx.stage; if (dust) dust.visible = beams.visible;
+    U.uTime.value += dt; const who = pin && !ctx.stage; if (who) { const f = groundAt(px, py); feet += (f - feet) * (Math.abs(f - feet) > 0.6 ? 1 : 1 - Math.exp(-dt * 10)); if (!body?.parent || Math.abs(body.position.x - player.x) + Math.abs(body.position.z + player.y) > 0.4) body = scene.children.find((o) => o !== root && !o.isInstancedMesh && !o.isLight && (o.isGroup || o.isMesh) && o.visible && Math.abs(o.position.x - player.x) + Math.abs(o.position.z + player.y) < 0.4) || null; }
+    lit.update(dt, who, px, feet, py, body); U.uWho.value.set(who ? px : 1e4, py, feet); U.uRes.value = renderer.getDrawingBufferSize(size).y; beams.visible = cin || !!ctx.stage; if (dust) dust.visible = beams.visible;
   }
   const size = new THREE.Vector2();
   if (ctx.stage) await raise();
   void CX; void door; void LEAF;
-  return { update, stats, root, U, ready: () => state === 2, doors, shells };
+  return { update, stats, root, U, lit, ready: () => state === 2, doors, shells };
 }
