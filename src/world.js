@@ -13,6 +13,7 @@ import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
 import { roofSkin, plainGlass } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { posts, prepareSignature, solids } from './signature.js';
+import { stepanPosts, stepanRoof, stepanWalls } from './signature/stepan.js';
 import { brickTint } from './halls.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
 import { IDS as CROSSROADS, settle as settleCrossroads } from './extras/crossroads/table.js';
@@ -221,7 +222,7 @@ export function buildWorld(data, T, scene, env) {
     };
     for (const b of data.buildings) {
       flush();
-      if (SPECIAL.has(b.n)) { out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); continue; }
+      if (SPECIAL.has(b.n)) { out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); if (b.n === 'Stepan Center') { pend = [allB().map((g) => g.pos.length), baseOf(b)]; stepanWalls(gbs, brickTint(b.id)); scene.add(stepanRoof(baseOf(b))); for (const o of stepanPosts()) out.colliders.push({ o, n: '', id: b.id }); } continue; }
       if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
       if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
       pend = [allB().map((g) => g.pos.length), baseOf(b)];
