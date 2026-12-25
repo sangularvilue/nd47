@@ -2,7 +2,8 @@
 // tour.nd.edu/locations: ryan-hall, knott-hall, siegfried-hall, innovation-park. The page of the Joyce Center shows only the inside: masses by lidar 2017, all of its front assumed.
 // Places and heights: lidar 2017, OpenStreetMap, NAIP 2022 (where paving meets the doors). Assumed: which bays of Knott and Siegfried carry oriels; the row of gables of Ryan besides the two the lidar has.
 import { Face, turn, shade, gable, portal, pane, win, block, prism, LIME, LIME_D, U } from './eastparts.js';
-import { W } from '../geo.js';
+import * as THREE from 'three';
+import { W, area, inPoly } from '../geo.js';
 import { look, box, porch, reworker } from './easthalls.js';
 
 const RYAN = 152173957, KNOTT = 16075454, SIEGFRIED = 16435558, INNOVATION = 147380432, JOYCE = 16075176, PAVILION = JOYCE + 2 ** 32, DOMES = [1186049720, 1186049721];
@@ -15,16 +16,21 @@ export function prepareMore(data) {
   const on = reworker(data), get = (id) => data.buildings.find((b) => b.id === id);
   on(RYAN, (k) => { k.dropWing(([u, v], m) => near(u, -83.4) && near(v, -626.1)); k.drop((p, q, w) => near(w[5], 14.7) && p[0] > -82); k.b.rf = k.b.rf.filter((f) => !(f[1] === 0 && f[2] > 20)); k.cut('u', -80.9, -639.4, -623.6); k.cut('u', -80.9, -666.2, -658.8); });
   for (const id of [KNOTT, SIEGFRIED]) on(id, (k) => { const t = TWIN[id]; k.cut('u', t.at, t.v0, t.v1); k.door(t.at, t.door, 4); });
-  { const b = get(INNOVATION); if (b) b.tint = [0.66, 0.52, 0.50]; } // a darker, browner red than the red halls of the village
+  { const b = get(INNOVATION); if (b) b.tint = [0.60, 0.62, 0.62]; } // a darker, browner red than the red halls of the village
   for (const id of DOMES) { const b = get(id); if (b) { b.h = 23.2; b.rh = 13.3; } } // lidar: rim 9.9 m, crown 23.2 m, the curve of a sphere
-  const j = get(JOYCE); if (j && !get(PAVILION)) {
+  const j = get(JOYCE); if (j && !get(PAVILION)) { 
     const w = [[621, -636, 645, -636, -1, 11.5], [672, -636, 699, -636, -1, 11.5], [621, -615, 621, -627, -1, 15], [621, -627, 621, -636, -1, 11.5], [699, -627, 699, -615, -1, 15], [699, -636, 699, -627, -1, 11.5], [621, -627, 639, -627, 11.5, 15], [681, -627, 699, -627, 11.5, 15], [639, -633, 681, -633, 11.5, 16], [639, -627, 639, -633, 11.5, 16], [681, -633, 681, -627, 11.5, 16], [639, -615, 621, -615, 9, 15], [699, -615, 681, -615, 9, 15]].map((q) => [...q, 0]);
     const m = [[660, -621, 39, 6, 15], [660, -631.5, 39, 4.5, 11.5], [660, -624, 21, 9, 16]].map(([x, y, a, c, h]) => [x, y, a, c, 0, h, 0, 0, 0, 'c9c8c2']);
     j.o = j.o.filter(([, y]) => y > -616.5); // the pavilion stands in front of the round of the concourse
-    data.buildings.push({ ...j, id: PAVILION, n: '', part: 1, h: 16, src: 'lidar', ax: 0, o: [[621, -636], [699, -636], [699, -615], [621, -615]], hl: [], c: [660, -625.5], a: 1638, built: 1, err: 0, w, m });
+    ROOF.ring = j.o; ROOF.beds = BEDS.map(get).filter(Boolean); data.buildings.push({ ...j, id: PAVILION, n: '', part: 1, h: 16, src: 'lidar', ax: 0, o: [[621, -636], [699, -636], [699, -615], [621, -615]], hl: [], c: [660, -625.5], a: 1638, built: 1, err: 0, w, m });
   }
 }
 
+const GRASS = [0.125, 0.165, 0.04], PALE = [0.62, 0.61, 0.57], BEDS = [1303761414, 1304354888, 1307311185, 1307311186];
+const ROOF = { ring: [], beds: [] };
+// a flat cover over an outline, and a strip along its edge
+const cover = (T, o, h, c) => { const v = o.map((q) => new THREE.Vector2(q[0], q[1])); for (const f of THREE.ShapeUtils.triangulateShape(v, [])) { const [p, q, r] = f.map((i) => o[i]), up = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0; T.tri(...(up ? [p, q, r] : [p, r, q]).map((e) => W(e, h)), ...U.slice(0, 3), c); } };
+const edge = (T, o, w, h, c, k) => { for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.3) continue; const n = [-(q[1] - p[1]) / l * w * k, (q[0] - p[0]) / l * w * k], v = [p, q, [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]].map((e) => W(e, h)); T.quad(...(k > 0 ? v : [v[1], v[0], v[3], v[2]]), ...U, c); } };
 const MORE = {
   // the brick tower at the end of the middle wing: pointed stone door, a column of stone windows beside it, stepped buttresses; gables either side
   [RYAN](P, gbs, tint) {
@@ -36,8 +42,17 @@ const MORE = {
     for (const [m, w, pk] of [[-635.1, 8.4, 15.6], [-662.5, 7.4, 15.6]]) { const G = look(P, 'E', -80.9, m, w); gable(G, gbs, 0, w, -0.4, 0.25, -1.5, 9.2, pk, [-2, 2].flatMap((s) => [1.1, 5.2].map((y) => win(w / 2 + s, 1.7, y, y + 2.2, { ny: [y + 1.4] }))), tint, { slit: [1.4, 1.9, 2], back: 7 }); }
   },
   [KNOTT]: twin, [SIEGFRIED]: twin,
+  // the planted roof of the concourse: lawn, a pale edge, rings round the domes, the walks of the aerial picture (NAIP 2022); lidar: 9.9 m, the four corner beds 11.3 m
+  [JOYCE](P, gbs) { // called with the pavilion: the round concourse and its beds are not fitted buildings
+    const T = gbs.trim, y = 10.05, D = [[657.2, -451.7], [657.5, -562.3]], at = (q, h) => W(q, h), ring = ROOF.ring, s = area(ring) > 0 ? 1 : -1;
+    for (const o of ROOF.beds) { cover(T, o.o, o.h + 0.05, GRASS); edge(T, o.o, 0.9, o.h + 0.08, PALE, area(o.o) > 0 ? 1 : -1); } cover(T, ring, y, GRASS); edge(T, ring, 1.4, y + 0.03, PALE, s);
+    for (const [x, z] of D) { const N = 48, e = (r, i) => at([x + r * Math.cos(i / N * 2 * Math.PI), z + r * Math.sin(i / N * 2 * Math.PI)], y + 0.04); for (let i = 0; i < N; i++) T.quad(e(46.5, i), e(49, i), e(49, i + 1), e(46.5, i + 1), ...U, PALE); }
+    const px = ([x, z]) => [x * 0.2 + 575, -390 - z * 0.2], clear = ([x, z]) => D.every(([a, c]) => Math.hypot(x - a, z - c) > 47) && inPoly([x, z], ring, []);
+    for (const w of [[[150, 490], [285, 665]], [[50, 535], [250, 700]], [[265, 487], [130, 672]], [[357, 537], [325, 640]], [[410, 543], [415, 615]], [[520, 530], [498, 620]], [[580, 495], [710, 668]], [[612, 468], [770, 610]], [[770, 490], [600, 672]]]) { const [p, q] = w.map(px), l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(l / 2), o = [-(q[1] - p[1]) / l * 1.1, (q[0] - p[0]) / l * 1.1], g = (i) => [p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n]; for (let i = 0; i < n; i++) { const a = g(i), c = g(i + 1); if (clear(a) && clear(c)) T.quad(...[[a[0] - o[0], a[1] - o[1]], [c[0] - o[0], c[1] - o[1]], [c[0] + o[0], c[1] + o[1]], [a[0] + o[0], a[1] + o[1]]].map((e) => at(e, y + 0.035)), ...U, PALE); } }
+  },
   // two brick stair towers, glass between them, a white roof with ribs running up to the dome
   [PAVILION](P, gbs, tint) {
+    MORE[JOYCE](P, gbs);
     const T = gbs.trim, G = gbs.glass || gbs.units, M = [0.09, 0.095, 0.10], WHITE = [0.72, 0.72, 0.70];
     for (const u of [645, 665]) prism(P, gbs, [[u, -638], [u + 7, -638], [u + 7, -630], [u, -630]], -1.5, 18.2, { tint, cap: 0.5, courses: [4.6], wins: (i, L) => (i ? [] : [win(L / 2, 1.5, 5.8, 15.6, { n: 2, ny: [7.8, 9.8, 11.8, 13.8], ring: 0.25, frame: M })]) });
     const F = look(P, 'S', -637.4, 658.5, 13); F.flat(G, 0, 13, 0, 15.2, 0, [1, 1, 1]); for (let i = 0; i <= 8; i++) F.box(T, i * 13 / 8 - 0.05, i * 13 / 8 + 0.05, 0, 0.14, 0, 15.2, M); for (const y of [2.6, 4.4, 6.4, 8.4, 10.4, 12.4, 14.4]) F.box(T, 0, 13, 0, 0.1, y - 0.05, y + 0.05, M); F.box(T, 0, 13, -0.4, 0.3, 15.2, 16.5, LIME); { const q = [[652, -637.4], [665, -637.4], [665, -633], [652, -633]].map((p) => W(P(...p), 16.4)); gbs.roofs.flat.quad(...q, [0, 0], [3, 0], [3, 1], [0, 1], [0.8, 0.8, 0.8]); }
