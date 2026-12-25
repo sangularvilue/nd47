@@ -18,7 +18,7 @@ from scipy import ndimage
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import fit_roofs
+import fit_roofs, survey_fixes
 
 LAT0, LON0 = 41.70300, -86.23920
 KX, KY = math.cos(math.radians(LAT0)) * 111320, 110574
@@ -379,7 +379,7 @@ def main():
     L = Lidar(a.src + '/pts.npz'); dtm = build_dtm(L)
     trees = read_trees(L, dtm, blds, roads, areas); doors = read_doors(osm, blds, roads)
     d = dict(origin=[LAT0, LON0], bounds=list(BOUNDS), buildings=blds, areas=areas, roads=roads, rails=rails, barriers=bars, pois=pois, trees=trees, props=props, doors=doors)
-    save(*clip_campus(d, dtm, campus_polygon(osm)), path, dtxt)
+    survey_fixes.apply(d); save(*clip_campus(d, dtm, campus_polygon(osm)), path, dtxt)
 
 
 def save(d, dtm, path, dtxt):

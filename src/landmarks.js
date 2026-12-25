@@ -42,12 +42,24 @@ export function buildLandmarks(data, T, scene, world) {
   {
     const b = find(data, 'Stepan Center');
     if (b) {
-      const c = centroid(b.o), r = Math.sqrt(b.a / Math.PI) * 0.98;
-      const g = new THREE.IcosahedronGeometry(r, 3);
+      // a cap of a sphere, fitted to the lidar of 2017 (within 0.2 m): centre in plan, radius, depth of its centre below the floor. It is cut where it reaches the outline and stands on a low wall there.
+      const c = [398.48, 404.98], R = 34.5, D = 19.6, FOOT = 2.8, src = new THREE.IcosahedronGeometry(R, 4).attributes.position, tri = [], rim = [], up = (i) => [src.getX(i), src.getY(i) - D, src.getZ(i)];
+      for (let i = 0; i < src.count; i += 3) {
+        const T = [up(i), up(i + 1), up(i + 2)], out = [], cut = [];
+        for (let k = 0; k < 3; k++) { const p = T[k], q = T[(k + 1) % 3]; if (p[1] >= FOOT) out.push(p); if ((p[1] >= FOOT) !== (q[1] >= FOOT)) { const t = (FOOT - p[1]) / (q[1] - p[1]), m = [0, 1, 2].map((j) => p[j] + (q[j] - p[j]) * t); out.push(m); cut.push([m, p[1] >= FOOT]); } }
+        for (let k = 1; k + 1 < out.length; k++) tri.push(out[0], out[k], out[k + 1]);
+        if (cut.length === 2) { const [p, q] = cut[0][1] ? [cut[0][0], cut[1][0]] : [cut[1][0], cut[0][0]]; rim.push(p, q); }
+      }
+      const lines = new THREE.EdgesGeometry(new THREE.BufferGeometry().setFromPoints(tri.map((p) => new THREE.Vector3(...p))), 0.5), low = (p) => [p[0], -0.5, p[2]], wall = (p, q) => tri.push(p, low(p), low(q), p, low(q), q);
+      for (let i = 0; i < rim.length; i += 2) wall(rim[i], rim[i + 1]);
+      // the flat-roofed entrance building on the north side, 3.2 m
+      const A = [[386.8, 428.7], [406.2, 429.8], [409, 435.5], [401.4, 438.9], [399, 439.9], [396.3, 439.7], [393.5, 439.2], [383.8, 434.1]].map(([x, y]) => [x - c[0], 3.2, c[1] - y]);
+      for (let i = 0; i < A.length; i++) { wall(A[i], A[(i + 1) % A.length]); if (i > 1) tri.push(A[0], A[i - 1], A[i]); }
+      const g = new THREE.BufferGeometry().setFromPoints(tri.map((p) => new THREE.Vector3(...p))); g.computeVertexNormals();
       const mat = new THREE.MeshStandardMaterial({ color: 0xe9e6de, roughness: 0.5, metalness: 0.2, flatShading: true });
-      const dome = new THREE.Mesh(g, mat); dome.scale.y = 0.62; at(dome, c[0], c[1], 0); dome.position.y = baseOf(b);
-      const wire = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x8a8a86 }));
-      wire.scale.y = 0.62; at(wire, c[0], c[1], 0.02); wire.position.y = baseOf(b) + 0.02;
+      const dome = new THREE.Mesh(g, mat); at(dome, c[0], c[1], 0); dome.position.y = baseOf(b);
+      const wire = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: 0x8a8a86 }));
+      at(wire, c[0], c[1], 0.02); wire.position.y = baseOf(b) + 0.02;
       scene.add(shadow(dome), wire);
     }
   }
