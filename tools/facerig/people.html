@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>People</title><style>body{margin:0;background:#000}</style>
+<!-- people.js on the small stage with the real sky, ground and sun. ?site=<repo root whose stage, sky and film are used> &root=<repo root of kit and motion> -->
+<script type="module">
+const site = new URLSearchParams(location.search).get('site') || '../../', html = await (await fetch(site + 'tools/stage.html')).text(), m = document.createElement('script'); m.type = 'importmap'; m.textContent = html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]; document.head.append(m); const here = new URL('./people.js', location.href), root = new URL(site, location.href), base = document.createElement('base'); base.href = new URL('tools/', root); document.head.prepend(base); // the site's modules load assets/... relative to the page
+const s = document.createElement('script'); s.type = 'module'; s.textContent = `await import('${new URL('tools/stage.js', root)}'); const S = window.__stage; window.lab = { scene: S.scene, renderer: S.renderer, sun: S.sun, faces: {}, stage: S, film: '${new URL('src/film.js', root)}', mats: '${new URL('src/materials.js', root)}' }; await import('${new URLSearchParams(location.search).has('skin') ? here.href.replace('people.js', 'skin.js') : here}'); window.ready = true;`; document.head.append(s);
+</script>
