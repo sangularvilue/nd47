@@ -1,6 +1,7 @@
 // The halls of South Quad as photographs show them. Pages looked at (nothing of them is copied): residentiallife.nd.edu lyons-hall; tour.nd.edu lyons-hall; magazine.nd.edu "Hall Portrait: Lyons";
 // the National Register form of the campus ("yellow brick, steep gable slate roof, four storeys ... arched gateway leading out onto a viewing porch and pathways to the lake").
 // Sizes and places are lidar (USGS 2017) and OpenStreetMap; heights of courses and windows were worked out from the pictures against those.
+import { brickTint } from '../halls.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { COPPER, DARK, Face, LIME, LIME_D, rect } from './sash.js';
@@ -50,7 +51,7 @@ export function prepareLyons(data) {
     return { win, holes, belt: w[4] < 0 ? BELT : null };
   };
   b.plan = plan; b.east = long; { const F = new Face([long[0], long[1]], [long[2], long[3]]); b.pipes = ([x, y]) => { const o = (x - F.p[0]) * F.n[0] + (y - F.p[1]) * F.n[1]; return Math.abs(o) < 1; }; } // the leaders of the east front are drawn below
-  for (const q of [b, c]) { q.tint = [1.12, 0.99, 0.80]; q.fascia = COPPER; } // yellow buff brick, copper eaves: by eye from the pictures, sunlit wall against sunlit stone
+  for (const q of [b, c]) { q.tint = brickTint(LYONS); q.fascia = COPPER; } // yellow buff brick, copper eaves: by eye from the pictures, sunlit wall against sunlit stone
   // lidar has thirteen boxes along the slopes: the flat-topped dormers of the pictures. Along the east front their lights are counted from the pictures, elsewhere from their width
   const lights = [[18, 1.3, 1], [14.6, 2.9, 2], [11.8, 1.3, 1], [8.6, 3.0, 3], [3.3, 2.9, 2], [-0.9, 1.4, 1], [-5.2, 2.7, 2], [-10.1, 1.4, 1]];
   b.rf = [...lights.map(([l, w, n]) => [3, 0, l, -b.m[0][3] + 0.35, w, 15.5, n]), ...(b.rf || []).filter((f) => f[1] && !(f[0] === 1 && f[5] < 14.5 && f[4] > 2)).map((f) => (f[0] === 1 && f[4] < 2.4 && f[1] !== 5 ? [3, f[1], f[2], f[3], Math.max(1.3, f[4]), f[5] - 0.25, 1] : f)).filter((f) => f[0] !== 2 || f[1] === 5)];
