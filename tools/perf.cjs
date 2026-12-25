@@ -43,6 +43,8 @@ function instrument() {
   w('deleteRenderbuffer', function (o, a) { S.rb.delete(a[0]); return o.apply(this, a); });
   w('beginQuery', function (o, a) { S.queries++; return o.apply(this, a); });
   for (const [n, c, i] of [['drawArrays', 2, -1], ['drawElements', 1, -1], ['drawArraysInstanced', 2, 3], ['drawElementsInstanced', 1, 4], ['drawRangeElements', 3, -1]]) w(n, function (o, a) { S.draws++; if (a[0] === 4) S.tris += a[c] / 3 * (i < 0 ? 1 : a[i]); if (!S.nodraw) return o.apply(this, a); });
+  // batched meshes draw many ranges with one call
+  w('getExtension', function (o, a) { const x = o.apply(this, a); if (a[0] === 'WEBGL_multi_draw' && x && !x.__own) { x.__own = true; const f = x.multiDrawElementsWEBGL; x.multiDrawElementsWEBGL = function (...b) { S.draws++; if (b[0] === 4) for (let i = 0; i < b[6]; i++) S.tris += b[1][b[2] + i] / 3; if (!S.nodraw) return f.apply(x, b); }; } return x; });
   // load phases, long tasks, first screens
   const L = window.__load = { phases: [], long: [], marks: {} };
   new PerformanceObserver((l) => { for (const e of l.getEntries()) L.long.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });
@@ -81,6 +83,7 @@ function attach() {
       const ci = cams.indexOf(cam), pass = ci >= 0 ? 'shadow ' + ci : cam === N.camera ? 'main' : cam.isOrthographicCamera || !cam.isPerspectiveCamera ? 'post' : 'mirror/other';
       let n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 3; n = Math.min(n, g.drawRange.count, grp ? grp.count : Infinity); const inst = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1, t = o.isMesh ? n / 3 * inst : 0;
       const full = pass !== 'post' && /^(Copy|Effect|Lumin|Down|Up|SMAA|Edges|Gauss)/.test(m.name || '') ? 'post' : pass, q = C.pass[full] || (C.pass[full] = { calls: 0, empty: 0, tris: 0 });
+      if (o.isBatchedMesh) { const T0 = R.info.render.triangles, out = orig.call(this, cam, scene, g, m, o, grp), t = R.info.render.triangles - T0; if (!o._multiDrawCount) q.empty++; else { q.calls++; q.tris += t; const k = label(o), w = C.own[k] || (C.own[k] = {}), e = w[full] || (w[full] = [0, 0]); e[0]++; e[1] += t; } return out; } // only the ranges that were really drawn
       if (inst === 0) q.empty++; else { q.calls++; q.tris += t; const k = label(o), w = C.own[k] || (C.own[k] = {}), e = w[full] || (w[full] = [0, 0]); e[0]++; e[1] += t; }
     }
     return orig.call(this, cam, scene, g, m, o, grp);
