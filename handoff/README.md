@@ -48,17 +48,16 @@ Test stage: `tools/stage.html?m=<module>` (real ground, sky and sun; no post-pro
 | Live site | `a25b815` | live, tested [lead] |
 | Faces, hair, skin | `9f8fb06` | finished for now; stage only |
 | Motion, hair movement, three-person talk | `b6adff1` | finished for now; stage only |
-| Garments | `e942ffd` | **in flight**, see below |
+| Garments | `96ea68f` | finished for now; stage only |
 | Hats | `4377e25` | **in flight**, see below |
 
-Still in flight in the ND47 session (each finishes only this, commits, stops; the result is announced in `nd47.md`):
-- **Garments:** women's collars and jacket cuffs; files `tools/people2/kit.py`, `src/people2/kit.js`, `assets/kit/kit_woman_*`. Do not edit these three until the entry says "free".
+Still in flight in the ND47 session:
 - **Hats:** cap and knit hat for the live crowd and the rigged faces; files `src/people2/hats/*`, `tools/hats/*`, plus `src/avatars.js`, `src/extras/faces.js`. `notes_hats.md` follows. Stays with ND47.
 
 **One integrated build of all parts does not exist yet.** Known mismatches:
-- `assets/motion2` was solved for the men's kit of `02fe02e`. The kit of `e942ffd` was not tried with it. Both agents say: rig, garments and motion are one set, do not mix. The head of the branch carries the motion pack of `b6adff1`.
+- `assets/motion2` was solved for the men's kit of `02fe02e`. The kit of `96ea68f` was not tried with it. Both agents say: rig, garments and motion are one set, do not mix. The head of the branch carries the motion pack of `b6adff1`.
 - `src/people2/wear.js` and `face/chains.js`: the versions of `b6adff1` are newer than those of `c100188` and are the ones on the branch.
-- Garment swing data exists in `e942ffd`, the solver in `b6adff1`; never connected.
+- Garment swing data exists in `96ea68f`, the solver in `b6adff1`; never connected.
 - The face shader's sun correction (`face/film.js`) is on faces only; hands use an approximation.
 
 **Only in the ND47 session's scratch space, not in git** (all can be made again; commands in the notes): simulated garment cache (4.8 GB, hours of computing), fitted body poses `mhr_man.npz`/`mhr_woman.npz` (77 MB each), full motion solutions `fit_*.npz` (32 MB each). Outside sources to download: MHR v1.2.2, ICT-FaceKit, Rocketbox, MakeHuman packs. If Astra wants the 77 MB pose files instead of recomputing, ask in `astra.md`; they need a storage place the owner agrees to.
@@ -71,6 +70,7 @@ In `handoff/ref/` (all made by our own renderer; no photographs):
 |---|---|---|
 | `talk_live.jpg` | the live crowd in the first integration shot, 1920x1080 | `a25b815`, `?q=ultra`, view in section 9 |
 | `men_kit.jpg` | men's garments and builds, bare stage | `d7eeda6`, `kit_shot.sh ... men` |
+| `women_kit.jpg` | women's garments, bare stage; heads are the old crowd heads | `96ea68f`, `kit_shot.sh` |
 | `hair_styles.jpg` | the twelve hair styles, studio | `6857cf6`, `lab.html`, job `hair.json` |
 | `stances.jpg` | six standing stances per sex | `4703a30`, `scene=stand`; old hair |
 | `walk_pal.mp4` | two friends walking and talking, 12 s, best walk so far | `scene=pal&sex=man,woman`; faces 24 and 11 |
@@ -88,7 +88,7 @@ The software browser used here has no graphics card: colours and shapes are righ
 3. Long straight hair reads as wide strips near the camera; side strands crumple when the head turns [lead, agent].
 4. The three-person talk clip still uses an older jersey collar with toothed gold edges, a hand lying on the hoodie pouch instead of inside it, and older hair [lead].
 5. Clips `turn_l`, `turn_r`: feet slide 47-84 mm [agent]. Not for near use.
-6. Women's collars: see `notes_wardrobe.md` for the state at handover.
+6. Garments: coat hem balloons in idle, plaid breaks up at the shoulder seam, folds are soft, cloth has little fine relief [agent, lead].
 
 ## 6. What ND47 needs
 
