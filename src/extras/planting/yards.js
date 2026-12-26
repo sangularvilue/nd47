@@ -4,7 +4,7 @@
 import { inPoly, mulberry } from '../../geo.js';
 import { HALF, obstacles, segD } from './plan.js';
 
-export const COLEMAN = 152173981, LAW = 76245805, BADIN = 152174002, HOWARD = 152173956, SDH = 76245835, NDH = 152170412, FARLEY = 152173979, STAYER = 351695732;
+export const COLEMAN = 152173981, LAW = 76245805, BADIN = 152174002, HOWARD = 152173956, SDH = 76245835, RYAN = 152173957, NDH = 152170412, FARLEY = 152173979, STAYER = 351695732;
 // bed: [u0, v0, u1, v1, depth, what grows, first metre]; ring: [u, v, radius] of bark round a small tree; tree: [u, v, height, kind]; rack: [u0, v0, u1, v1] line of hoops square to it
 const YARDS = {
   [COLEMAN]: { beds: [[-125.6, -278.3, -107, -278.3, 2.0, 'dense'], [-142.8, -278.3, -133.8, -278.3, 1.9, 'shrubs']], rings: [[-134.0, -282.3, 1.25], [-125.2, -282.3, 1.25]], trees: [[-134.0, -282.3, 4.4, 'crabapple'], [-125.2, -282.3, 4.6, 'crabapple']], racks: [[-122.6, -282.5, -115.6, -282.5], [-142.6, -282.5, -137.4, -282.5]] },
@@ -19,6 +19,8 @@ const YARDS = {
   // Stayer's court (facilities.nd.edu, completed projects; extent and rows of furniture: NAIP 2022, its kind assumed)
   [STAYER]: { beds: [[214.7, -786, 218.3, -786, 1.3, 'low'], [224.7, -786, 228.3, -786, 1.3, 'low'], [234.7, -786, 238.9, -786, 1.3, 'low'], [205.2, -786, 208.3, -786, 1.1, 'low']], paved: [[203.7, -801.6, 239.2, -786.05]],
     seats: [211.5, 218, 224.9, 231.4].flatMap((u) => [-792.4, -797.2].flatMap((v) => [['teakTable', u, v, 0, 1], ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ['teakChair', u + x * 0.78, v + y * 0.78, -x, -y])])) },
+  // the bed along the iron fence east of the entrance walk (residentiallife.nd.edu; its depth assumed)
+  [RYAN]: { beds: [[-68.3, -611.0, -70.0, -604.0, 1.7, 'garden'], [-64.2, -622.9, -67.2, -617.2, 1.7, 'garden']] },
   [FARLEY]: { racks: [[260.2, 4.4, 268, 4.4]] },
 };
 const FILL = {

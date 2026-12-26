@@ -43,7 +43,7 @@ export function dressRoof(b, gb, base, { guards = null, modern = false, fine = t
   const M = wings(b), Z = (p, skip) => { let z = -99; for (const m of M) if (m !== skip) z = Math.max(z, m.z(p)); return z; }, Y = (p, h) => W(p, h + base);
   // where a line p0..p1 on wing m (heights h0..h1) is not buried in another wing, in pieces
   const open = (m, p0, p1, h0, h1, fn, no) => { const n = Math.max(2, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.8)); let s = -1; for (let i = 0; i <= n; i++) { const ok = i < n && Z(lerp(p0, p1, (i + 0.5) / n), m) < h0 + (h1 - h0) * (i + 0.5) / n + 0.02 && !no?.(lerp(p0, p1, (i + 0.5) / n)); if (ok && s < 0) s = i; if (!ok && s >= 0) { fn(s / n, i / n); s = -1; } } };
-  const under = (m, p) => M.some((o) => { if (o === m || !(o.e > m.e + 0.5)) return false; const [a, d] = o.L(p); return Math.abs(a) < o.hu && Math.abs(d) < o.hv; }); // below the wall of a taller wing: no eave there
+  const under = (m, p) => M.some((o) => { if (o === m || !(o.e > m.e + 0.5 || (b.flush && o.k === 1 && Math.abs(o.e - m.e) < 0.1))) return false; const [a, d] = o.L(p); return Math.abs(a) < o.hu && Math.abs(d) < o.hv; }); // below the wall of a taller wing: no eave there. flush: nor across the gable end of a wing of the same height
   for (const m of M) {
     if (!m.k) continue;
     const s = m.s, up = [0, 1, 0];
