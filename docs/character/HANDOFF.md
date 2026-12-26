@@ -715,3 +715,20 @@ python tools/character/cadence.py "$w/phrased/cache"
 ```
 
 35 tests passed. Chromium played the voice and changed intensity at the paused frame, saved and reopened the performance on Ellis, and returned to 0% on a fresh pitch take. Across the full 402-frame Reed cache all ten sampled M/B/P centres hid the oral cavity and all six blink centres hid the eye. Median eye gaps moved to 6.58 and 7.01 mm. The peak change in lip opening during the shot rose from 7.38 mm to 7.87 mm at frame 210. More expressive motion can also make a quick release more obvious. Test in motion. There is still no captured face to compare against.
+
+## 40 · Separate projected strand colour from specular noise
+
+[Refitted recital lighting](evidence/draped-hero.png) · [Interview light and strand pass](evidence/interview-look.png)
+
+Both are frame 134 at 768 × 768 using the original inflected take without the new gain. Use the cache from section 38. The first uses 16 samples and the second uses 20, so this is a look study. The interview variant raises the key, reduces fill, adjusts the eye light and aperture, adds a lip coating driven by the face chart and varies growth within locks. A Cycles Strand pass carries per-lock tint, per-fibre pigment variation and lens-filtered coverage. resolve.py restores local contrast from this pass after OIDN. It skips the adjustment on earlier EXRs. No painted screen-space overlay. The upper sweep resolves more hairs but has a broad highlight on the right and the facial pose still looks synthetic.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/cache" "$w/draped-hero" 768 16 134 135 1 recital passes
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/cache" "$w/hairpass" 768 20 134 135 1 interview passes
+python tools/character/resolve.py "$w/draped-hero" "$w/draped-hero" .065
+python tools/character/resolve.py "$w/hairpass" "$w/hairpass" .065
+python tools/character/test_strands.py
+python tools/character/test_reuse.py
+```
+
+Three strand tests check a flat tint, the coverage boundary and opposite image edges. Three speech tests check licensed timing and cache reuse. The new motion render uses section 39 at 85% with interview lighting. Check its encoded results separately from these stills.

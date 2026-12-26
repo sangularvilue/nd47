@@ -4,7 +4,7 @@ import bpy
 import numpy as np
 
 
-def fibers(guides, copies=5, bend=1.0):
+def fibers(guides, copies=5, bend=1.0, interview=False):
     """Group neighbouring guides into locks without moving their roots."""
     from mathutils.kdtree import KDTree
 
@@ -39,6 +39,19 @@ def fibers(guides, copies=5, bend=1.0):
     arch = np.sin(np.pi * t * (0.72 + 0.16 * phase))
     guides += normals[:, None] * lift * front * arch
     guides += tangent[:, None] * np.sin(5 * t + phase) * t * front * 0.002
+    if interview:
+        # A second scale of variation within each lock. Phase stays fixed
+        # through the shot, including seeks. Respect short lengths and curl.
+        wisps = np.random.default_rng(814)
+        amount = wisps.uniform(0.0004, 0.0027, (count, 1, 1)) * front
+        phase = wisps.uniform(-np.pi, np.pi, (count, 1, 1))
+        amount = amount * t * (2 - t)
+        guides += amount * (
+            normals[:, None] * np.sin(6.2 * t + phase) + tangent[:, None] * np.sin(7.7 * t + phase)
+        )
+        # Rare fine hairs sit just above the combed surface.
+        loose = wisps.random((count, 1, 1)) < 0.046
+        guides += normals[:, None] * loose * amount * (1.65 + t)
     strands, radii = [], []
     for _ in range(copies):
         offsets = rng.normal(size=(2, count, 1, 1))
@@ -63,13 +76,13 @@ def fibers(guides, copies=5, bend=1.0):
     )
 
 
-def hair_material(recipe):
+def hair_material(recipe, interview=False):
     mat = bpy.data.materials.new("Cuticle")
     mat.use_nodes = True
     nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
     bs = nodes.new("ShaderNodeBsdfHairPrincipled")
-    bs.inputs["Roughness"].default_value = 0.267
-    bs.inputs["Radial Roughness"].default_value = 0.29
+    bs.inputs["Roughness"].default_value = 0.19 if interview else 0.267
+    bs.inputs["Radial Roughness"].default_value = 0.235 if interview else 0.29
     bs.inputs["Random Roughness"].default_value = 0.14
     bs.inputs["IOR"].default_value = 1.55
     h = recipe["color"]
@@ -97,11 +110,21 @@ def hair_material(recipe):
     link(ramp.outputs["Color"], pigment_mix.inputs[0])
     link(tint.outputs["Fac"], pigment_mix.inputs["Scale"])
     link(pigment_mix.outputs[0], bs.inputs["Color"])
+    if interview:
+        # Resolve projected pigment independently of the noisy specular lobe.
+        # The third channel measures true strand coverage after lens sampling.
+        channels = nodes.new("ShaderNodeCombineXYZ")
+        link(tint.outputs["Fac"], channels.inputs["X"])
+        link(random, channels.inputs["Y"])
+        channels.inputs["Z"].default_value = 1
+        aov = nodes.new("ShaderNodeOutputAOV")
+        aov.aov_name = "Strand"
+        link(channels.outputs[0], aov.inputs["Color"])
     link(bs.outputs[0], nodes["Material Output"].inputs["Surface"])
     return mat
 
 
-def bind_groom(head, take):
+def bind_groom(head, take, interview=False):
     curves = bpy.data.hair_curves.new("Groom")
     obj = bpy.data.objects.new(curves.name, curves)
     bpy.context.scene.collection.objects.link(obj)
@@ -111,12 +134,12 @@ def bind_groom(head, take):
     recipe = take["recipe"]
     # Limit extra crown volume for a buzz cut and for already curled hair.
     bend = min(1.0, recipe["length"] / 4) * min(1.0, (110 - recipe["curl"]) / 100)
-    strands, radii, tint = fibers(take["guides"], bend=bend)
+    strands, radii, tint = fibers(take["guides"], bend=bend, interview=interview)
     count, steps = strands.shape[:2]
     curves.add_curves([steps] * count)
     curves.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", radii.ravel())
     curves.attributes.new("tuftTint", "FLOAT", "CURVE").data.foreach_set("value", tint)
-    curves.materials.append(hair_material(take["recipe"]))
+    curves.materials.append(hair_material(take["recipe"], interview=interview))
     tips = np.linspace(0, 1, steps, dtype="f")[None, :, None] ** 2
     offsets = np.zeros((len(take["frames"]), 3), dtype="f")
     if take.get("hairOffsets"):

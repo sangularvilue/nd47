@@ -49,6 +49,10 @@ def licensed(take):
     if not isinstance(performance, dict) or not isinstance(performance.get("delivery"), dict):
         return False
     delivery = dict(performance["delivery"])
+    if "phrasing" in delivery:
+        amount = delivery.pop("phrasing")
+        if "inflection" not in delivery or type(amount) not in (float, int) or not 0 <= amount <= 1:
+            return False
     if "inflection" in delivery:
         values = delivery.pop("inflection")
         if (
@@ -113,7 +117,9 @@ def render():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--look", choices=("window", "portrait", "recital"), default="portrait")
+    parser.add_argument(
+        "--look", choices=("window", "portrait", "recital", "interview"), default="portrait"
+    )
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--grain", type=float, default=0.06)

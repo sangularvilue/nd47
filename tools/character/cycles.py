@@ -13,17 +13,28 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fibers import bind_face_hair
 from locks import bind_groom
-from optics import cornea, enamel, PORTRAIT, WORKSHOP, LENS, SENSOR
+from optics import cornea, enamel, vermilion, PORTRAIT, WORKSHOP, LENS, SENSOR
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 src, out = map(Path, args[:2])
 size, samples, begin, stop, stride = map(int, args[2:7])
 options = set(args[7:])
-recital = "recital" in options
+interview = "interview" in options
+recital = "recital" in options or interview
 portrait = "portrait" in options or recital
-if options - {"body", "cloth", "location", "passes", "window", "portrait", "recital", "coverage"}:
+if options - {
+    "body",
+    "cloth",
+    "location",
+    "passes",
+    "window",
+    "portrait",
+    "recital",
+    "interview",
+    "coverage",
+}:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview and coverage"
     )
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
@@ -47,6 +58,8 @@ if "passes" in options:
     scene.render.image_settings.color_depth = "16"
     scene.render.image_settings.exr_codec = "ZIP"
     scene.view_layers[0].cycles.denoising_store_passes = True
+if interview:
+    scene.view_layers[0].aovs.add().name = "Strand"
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 world = scene.world = bpy.data.worlds.new("Studio")
@@ -183,6 +196,21 @@ def material(name, m, index, use_pigment=False):
         if m.get("normal"):
             link(normal.outputs[0], bump.inputs["Normal"])
         link(bump.outputs[0], bs.inputs["Normal"])
+    if interview and name == "head" and index == 0:
+        # The lower lip catches light along the damp inner edge. Keep the
+        # surrounding cutaneous skin on the original roughness map.
+        wet = nodes.new("ShaderNodeAttribute")
+        wet.attribute_name = "Vermilion"
+        link(wet.outputs["Fac"], bs.inputs["Coat Weight"])
+        bs.inputs["Coat Roughness"].default_value = 0.205
+        bs.inputs["Coat IOR"].default_value = 1.336
+        bs.inputs["Subsurface Weight"].default_value = 0.39
+        if m.get("relief"):
+            bump.inputs["Distance"].default_value = 0.00048
+    if interview and name == "head" and index == 2:
+        bs.inputs["Roughness"].default_value = 0.38
+        bs.inputs["Coat Weight"].default_value = 0.53
+        bs.inputs["Coat Roughness"].default_value = 0.19
     if name == "outfit" and index in (1, 2, 3, 5):
         bs.inputs["Sheen Weight"].default_value = 0.13 if index == 2 else 0.2
         bs.inputs["Sheen Roughness"].default_value = 0.56
@@ -286,6 +314,8 @@ for k, part in enumerate(take["meshes"]):
             .ravel()
         )
         uv.data.foreach_set("uv", values)
+        if interview and name == "head":
+            vermilion(mesh, values.reshape(-1, 2))
     for i, m in enumerate(part["mats"]):
         mesh.materials.append(
             material(name, m, i, name == "head" and i == 0 and bool(part.get("albedo")))
@@ -312,7 +342,7 @@ for k, part in enumerate(take["meshes"]):
             src / "face.bin", np.float32, mode="r", shape=(len(take["frames"]), head_count, 3)
         )
 
-update_hair = bind_groom(objects[hair_id], take)
+update_hair = bind_groom(objects[hair_id], take, interview=interview)
 facial_colors = []
 for scale in (0.65, 1, 1.55):
     m = take["meshes"][hair_id]["mats"][0].copy()
@@ -385,6 +415,16 @@ if recital:
         ((0.49, 0.20, 0.62), 1.9, 0.72, (0.81, 0.88, 1.0)),
         ((0.39, 0.47, -0.64), 2.32, 0.30, (1.0, 0.86, 0.73)),
         ((-0.13, 0.135, 0.94), 0.38, 0.113, (0.97, 0.98, 1.0)),
+    ]
+if interview:
+    # A small near-axis eye light and a broad window placed higher than
+    # the subject. Let the room fill the far cheek. Keep the existing lens.
+    cam.data.dof.aperture_fstop = 16.0
+    lights = [
+        ((-0.61, 0.53, 0.53), 13.9, 0.77, (1.0, 0.95, 0.90)),
+        ((0.48, 0.06, 0.55), 1.0, 0.86, (0.79, 0.87, 1.0)),
+        ((0.51, 0.39, -0.54), 2.6, 0.26, (1.0, 0.89, 0.76)),
+        ((-0.21, 0.19, 0.8), 0.74, 0.15, (0.97, 0.98, 1.0)),
     ]
 for offset, energy, width, rgb in lights:
     l = obj("Softbox", bpy.data.lights.new("Softbox", "AREA"))

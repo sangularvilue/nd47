@@ -25,23 +25,61 @@ def agx():
     return pipeline.getProcessor(config, config.getCurrentContext()).getDefaultCPUProcessor()
 
 
+def strand_gain(strands):
+    """Restore local pigment contrast lost to the radiance denoiser."""
+    # R is the per-lock absorption tint, G the fibre's random colour ramp
+    # coordinate, B the coverage of hair curves in this pixel. All three
+    # have been integrated through the same lens as the noisy beauty pass.
+    tint, variation, coverage = np.moveaxis(strands, -1, 0)
+    coverage = np.clip(coverage, 0, 1)
+
+    def lowpass(a, weight, stride=1):
+        for axis in (0, 1):
+            width = [(0, 0)] * 2
+            width[axis] = (stride, stride)
+            padded = np.pad(a, width, mode="edge")
+            a = a * (1 - 2 * weight) + weight * (
+                padded.take(range(a.shape[axis]), axis)
+                + padded.take(range(2 * stride, a.shape[axis] + 2 * stride), axis)
+            )
+        return a
+
+    field = 0.74 * tint + 0.52 * variation
+    local = lowpass(field, 0.104)
+    mask = lowpass(coverage, 0.104)
+    # Divide out the low frequencies already present in the shaded locks.
+    # Filter premultiplied quantities separately to avoid a dark silhouette.
+    broad = lowpass(lowpass(local, 0.25), 0.25, 2)
+    weight = lowpass(lowpass(mask, 0.25), 0.25, 2)
+    ratio = (local * weight + 0.014) / (broad * mask + 0.014)
+    return 1 + coverage * np.clip(0.35 * np.log(np.maximum(ratio, 0.01)), -0.29, 0.32)
+
+
 def resolve(path, device, processor, grain):
     with OpenEXR.File(str(path), separate_channels=True) as exr:
         channels = exr.channels()
 
         def get(name, axes="RGB"):
-            return np.stack([channels[f"ViewLayer.{name}.{c}"].pixels for c in axes], -1).astype("f")
+            return np.stack([channels[f"ViewLayer.{name}.{c}"].pixels for c in axes], -1).astype(
+                "f"
+            )
 
         color = get("Combined")
         normal = get("Denoising Normal", "XYZ")
         albedo = get("Denoising Albedo")
+        strands = get("Strand") if "ViewLayer.Strand.B" in channels else None
     processor.applyRGB(color)
     np.clip(color, 0, 1, out=color)
     result = np.empty_like(color)
     h, w = color.shape[:2]
     handle = oidn.NewFilter(device, "RT")
     try:
-        for key, a in [("color", color), ("albedo", albedo), ("normal", normal), ("output", result)]:
+        for key, a in [
+            ("color", color),
+            ("albedo", albedo),
+            ("normal", normal),
+            ("output", result),
+        ]:
             oidn.SetSharedFilterImage(handle, key, a, oidn.FORMAT_FLOAT3, w, h)
         oidn.CommitFilter(handle)
         oidn.ExecuteFilter(handle)
@@ -51,6 +89,8 @@ def resolve(path, device, processor, grain):
     finally:
         oidn.ReleaseFilter(handle)
     rgb = (1 - grain) * result + grain * color
+    if strands is not None:
+        rgb *= strand_gain(strands)[:, :, None]
     return Image.fromarray(np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8))
 
 

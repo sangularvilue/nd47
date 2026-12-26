@@ -79,13 +79,18 @@ class TestReuse(TestCase):
         with self.assertRaises(ValueError):
             self.copy()
 
-    def test_pitch_is_only_allowed_difference(self):
+    def test_pitch_and_phrasing_are_allowed_differences(self):
         clip = json.loads((ROOT / "assets/character/cart.json").read_text())
         take = dict(clip=clip, mode="Talk", fps=24)
         self.assertTrue(licensed(take))
         clip["delivery"]["inflection"] = json.loads(
             (ROOT / "assets/character/cart-pitch.json").read_text()
         )
+        self.assertTrue(licensed(take))
+        for value in (-0.1, 1.1, False, "0.1", float("nan")):
+            clip["delivery"]["phrasing"] = value
+            self.assertFalse(licensed(take))
+        clip["delivery"]["phrasing"] = 0.85
         self.assertTrue(licensed(take))
         clip["phones"].pop()
         self.assertFalse(licensed(take))
