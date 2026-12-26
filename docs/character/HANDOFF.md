@@ -843,3 +843,20 @@ OPENBLAS_NUM_THREADS=1 python -m unittest discover tools/character -p 'test_*.py
 ```
 
 All 17 Python checks passed, including projected depth order, taper, deterministic growth, boundary continuity, invalid data at the native interface and no added detail outside Cycles coverage. The native checks use g++ with C++17.
+
+## 48 · Browser hair and mobile scalp coverage
+
+[Before](evidence/groom-browser-before.png) · [After](evidence/groom-browser.png) · [Original rays](evidence/crown-before.json) · [New rays](evidence/crown.json)
+
+These are enlarged WebGL previews with the same camera and time. The first column previews film guides in the browser. Cycles uses the strand renderer in sections 46 and 47. The last column deliberately brings a distant model close enough to spot missing coverage. The mobile face only has 51 points.
+
+Project the cut onto an angular shell. Place the outer surface beyond the local scalp and check the actual intervening triangles at bind time. Share vertex indices on the final seam and apex so the colour and normals meet. Let long hair fall behind the sides and keep the hairline rooted. For the three higher previews, transport each ribbon's width across the strand as the direction changes. These edits leave the original guide centre lines intact. Re-export motion caches after changing browser geometry. Rebuild the baked crowd data for the new 109-vertex, 198-triangle mobile hair mesh. The three walk buffers are now 122,558 bytes each.
+
+```sh
+node tools/character/groom-study.cjs "$w/groom-browser.png"
+node tools/character/scalp.mjs
+node tools/character/crowd.mjs "$w/comb-baked"
+node --test tools/character/{test,kit-test}.mjs
+```
+
+38 JS tests passed. To reproduce the baseline run the same two new study scripts against 1d4707b. The scalp script samples three identities, 30 default hair presets and all 16 walk poses from the distant bake. At 14,880 crown rays the number of actor/cut pairs with a missed ray or penetration fell from 86 to zero. Minimum sampled clearance 1.50 mm. The rays use crown vertices above the specified plane and the farthest hair hit. The test does not measure ear or forehead coverage, self-intersection, inter-frame motion, or edits outside the presets. A small notch on Reed's right in the image, loss of curl detail at distance and aliasing on the game ribbons remain. The earlier crowd frame times need remeasurement after rebaking. No changes to the live campus.

@@ -182,19 +182,112 @@ export function groom(r, tier, shape, neutral, indices) {
   const base = color.clone().lerp(white, r.gray * 0.008);
   const nx = tier.hairs ? 64 : 18,
     ny = tier.hairs ? 14 : 6;
+  const centre = vec(0, 0.004, -0.074);
+  // The crowd head only has 51 samples. Moving each ring down its own
+  // strand used to split the pole and uncover the forehead at a side part.
+  // Use guide height on a closed radial shell and protect the sparse scalp.
+  const hull = [];
+  if (!tier.hairs) {
+    for (let i = 0; i < indices.length; i++) {
+      const p = vec()
+        .fromArray(neutral, i * 3)
+        .sub(centre);
+      if (indices[i] < 11248 && p.y > -0.045 && !(p.z > 0.078 && p.y < 0.024)) hull.push(p);
+    }
+  }
+  function envelope(a, h) {
+    if (!h) a = 0;
+    const root = vec(...guide(a, h, 0)).sub(centre);
+    const arc = vec(...guide(a, h, tier.hairs ? 0.33 : 0.61, 0.04 * cos(a * 14))).sub(centre);
+    const axis = root.clone().normalize();
+    const theta = h * hairline(a);
+    const sample = (v) => sampleRadius(Math.atan2(v.x, v.z), Math.acos(clamp(v.y / v.length(), -1, 1)));
+    const lift = Math.max(0.0008, arc.length() - sample(arc));
+    const density = 0.3 + 0.007 * r.density;
+    let radius = sampleRadius(a, theta) + lift * density * (1 - 0.52 * smooth(0.73, 1, h));
+    for (const p of hull) {
+      const dot = p.dot(axis);
+      if (dot > 0) radius = Math.max(radius, dot - 6 * (p.lengthSq() - dot * dot));
+    }
+    // Allow for the chord between successive rings cutting into the curved skull.
+    const bias = tier.hairs ? -0.0012 - 0.004 * smooth(0.82, 0.96, h) : 0.0028;
+    const rim = axis.multiplyScalar(radius + bias).add(centre);
+    const drape = long * smooth(0.57, 0.96, h) * smooth(0.91, 0.46, cos(a));
+    if (drape) rim.lerp(vec(...guide(a, h, 0.82, 0.04 * cos(a * 14))), drape);
+    return rim.toArray();
+  }
   for (let i = 0; i <= nx; i++)
     for (let j = 0; j <= ny; j++) {
-      const a = (tau * i) / nx,
+      const a = i === nx ? 0 : (tau * i) / nx,
         h = (j / ny) * 0.962;
       const k = pos.length / 3;
-      const t = tier.hairs ? (0.19 + 0.33 * long) * smooth(1.04, 0.86, h) + long * 0.74 * h : 0.81;
+      const motion = 0.025 + long * smooth(0.57, 0.96, h) * smooth(0.91, 0.46, cos(a));
       put(
-        guide(a, h, t, 0.04 * cos(a * 14)),
-        base.clone().multiplyScalar(0.52 + 0.16 * cos(16 * a + 4 * h)),
-        t * t * (tier.hairs ? long : 1),
+        envelope(a, h),
+        base
+          .clone()
+          .multiplyScalar(tier.hairs ? 0.52 + 0.16 * cos(16 * a + 4 * h) : 0.83 + 0.18 * cos(6 * a + 3 * h)),
+        motion * 0.68,
       );
       if (i * j) ix.push(k - ny - 2, k - ny - 1, k, k - ny - 2, k, k - 1);
     }
+  if (!tier.hairs) {
+    // Check the actual triangles at the scalp vertices. Chords across
+    // the crown can sit inside the skin even when all the corners clear.
+    // Scale all three corners of the closest patch radially so the hit
+    // moves out to the scalp. Share any correction at the pole and seam.
+    const points = weights.map((_, i) =>
+      vec()
+        .fromArray(pos, i * 3)
+        .sub(centre),
+    );
+    const factors = new Float32Array(points.length).fill(1);
+    const canonical = (i) => (i % (ny + 1) ? i % (nx * (ny + 1)) : 0);
+    const ray = new T.Ray(),
+      hit = vec();
+    for (const v of hull) {
+      ray.direction.copy(v).normalize();
+      let at = -1,
+        far = 0;
+      for (let i = 0; i < ix.length; i += 3) {
+        if (
+          ray.intersectTriangle(points[ix[i]], points[ix[i + 1]], points[ix[i + 2]], false, hit) &&
+          hit.lengthSq() > far
+        ) {
+          at = i;
+          far = hit.lengthSq();
+        }
+      }
+      if (at < 0) continue;
+      const scale = Math.min(1.16, (v.length() + 0.0015) / Math.sqrt(far));
+      for (let j = 0; j < 3; j++) {
+        const k = canonical(ix[at + j]);
+        factors[k] = Math.max(factors[k], scale);
+      }
+    }
+    // Emit one shared pole and a closed seam so normals and tint
+    // interpolate continuously. Drop the collapsed half of each top quad.
+    const vertices = new Map(),
+      triangles = ix.splice(0);
+    const tint = colors.splice(0),
+      motion = weights.splice(0);
+    pos.length = 0;
+    for (let i = 0; i < triangles.length; i += 3) {
+      const ids = triangles.slice(i, i + 3).map(canonical);
+      if (ids[0] === ids[2]) continue;
+      for (const k of ids) {
+        if (!vertices.has(k)) {
+          vertices.set(k, weights.length);
+          put(
+            points[k].multiplyScalar(factors[k]).add(centre).toArray(),
+            new T.Color().fromArray(tint, 3 * k),
+            motion[k],
+          );
+        }
+        ix.push(vertices.get(k));
+      }
+    }
+  }
   // Each lock is a tapered ribbon. The film exporter can reuse the centre lines.
   const guides = [];
   for (let i = 0; i < (tier.hairs * r.density) / 100; i++) {
@@ -203,16 +296,28 @@ export function groom(r, tier, shape, neutral, indices) {
       j = (random() - 0.45) * 0.6,
       seed = random() * 2;
     const shade = (random() < r.gray * 0.01 ? white : color).clone().multiplyScalar(0.48 + random() * 1.24);
-    const w = (tier.hairs < 1000 ? 0.005 : tier.hairs < 5000 ? 0.00135 : 0.00062) * (0.5 + random());
-    const strand = [],
-      axis = vec(cos(a), 0.19, -sin(a)).normalize();
+    const w = (tier.hairs < 1000 ? 0.00255 : tier.hairs < 5000 ? 0.00083 : 0.00048) * (0.5 + random());
+    const strand = [];
+    const path = Array.from({ length: tier.segments + 1 }, (_, n) =>
+      vec(...guide(a, h, n / tier.segments, j, seed)),
+    );
+    const rootNormal = path[0].clone().sub(centre).normalize();
+    const axis = vec().crossVectors(rootNormal, path.at(-1).clone().sub(path[0])).normalize();
+    const edge = smooth(0.84, 1.035, h);
     for (let n = 0; n <= tier.segments; n++) {
       const t = n / tier.segments,
-        p = vec(...guide(a, h, t, j, seed)),
+        p = path[n],
         k = pos.length / 3;
       strand.push(...p.toArray());
-      const width = w * (1 - 0.985 * t) * (1 - 0.82 * smooth(0.84, 1.03, h)),
-        c = shade.clone().multiplyScalar(0.46 + 0.85 * t);
+      // Parallel transport the width axis instead of forcing every lock to
+      // face around the head. A sideways sweep needs height across the hair.
+      const tangent = path[Math.min(n + 1, tier.segments)]
+        .clone()
+        .sub(path[Math.max(0, n - 1)])
+        .normalize();
+      axis.addScaledVector(tangent, -axis.dot(tangent)).normalize();
+      const width = w * (1 - 0.98 * t ** 1.8) * (1 - 0.85 * edge),
+        c = shade.clone().multiplyScalar((0.57 + 0.92 * t) * (1 + 0.36 * edge));
       for (const sign of [-1, 1])
         put(
           p
@@ -233,7 +338,11 @@ export function groom(r, tier, shape, neutral, indices) {
   g.computeVertexNormals();
   const mesh = new T.Mesh(
     g,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.54, side: T.DoubleSide }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: tier.face === 2 ? 0.77 : 0.68,
+      side: T.DoubleSide,
+    }),
   );
   mesh.name = 'hair';
   const p = g.attributes.position,

@@ -809,3 +809,31 @@ test('free cuff and elbow clearance keeps the wrist path aligned at tier switche
     }
   }
 });
+
+test('mobile hair has one crown pole, one open rim and no collapsed triangles', async () => {
+  const { groom } = await import('../../src/character/groom.mjs');
+  const a = pack('face3');
+  for (const name of ['Side part', 'Short coils', 'Long sweep']) {
+    const { mesh } = groom({ ...cast[0], ...styles[name] }, tiers.mobile, null, a.pos, a.src);
+    const g = mesh.geometry,
+      p = g.attributes.position;
+    const edges = new Map();
+    assert.equal(p.count, 109);
+    assert.equal(g.index.count, 198 * 3);
+    for (let k = 0; k < g.index.count; k += 3) {
+      const face = [...g.index.array.slice(k, k + 3)];
+      const [u, v, w] = face.map((i) => new Vector3().fromBufferAttribute(p, i));
+      assert.ok(u.sub(w).cross(v.sub(w)).lengthSq() > 1e-15);
+      for (let j = 0; j < 3; j++) {
+        const a = face[j],
+          b = face[(j + 1) % 3];
+        const key = Math.min(a, b) * p.count + Math.max(a, b);
+        edges.set(key, (edges.get(key) || 0) + 1);
+      }
+    }
+    assert.equal([...edges.values()].filter((v) => v === 1).length, 18);
+    assert.ok([...edges.values()].every((v) => v <= 2));
+    g.dispose();
+    mesh.material.dispose();
+  }
+});

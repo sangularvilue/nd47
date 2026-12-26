@@ -1,0 +1,700 @@
+{
+  "mode": "Walk",
+  "fps": 12,
+  "frames": 16,
+  "region": "above 70 mm from the scalp centre",
+  "samples": 14880,
+  "combinations": 90,
+  "minimumMm": -20.07,
+  "failed": 86,
+  "issues": [
+    {
+      "who": "Reed",
+      "cut": "Close fade",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 176,
+      "minMm": -13.13
+    },
+    {
+      "who": "Reed",
+      "cut": "Crew",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 112,
+      "minMm": -9.92
+    },
+    {
+      "who": "Reed",
+      "cut": "Caesar",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 112,
+      "minMm": -7.67
+    },
+    {
+      "who": "Reed",
+      "cut": "French crop",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 128,
+      "minMm": -12.29
+    },
+    {
+      "who": "Reed",
+      "cut": "Side part",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 144,
+      "minMm": -11.61
+    },
+    {
+      "who": "Reed",
+      "cut": "Ivy league",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 160,
+      "minMm": -15.86
+    },
+    {
+      "who": "Reed",
+      "cut": "Brush up",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 112,
+      "minMm": -7.48
+    },
+    {
+      "who": "Reed",
+      "cut": "Pompadour",
+      "samples": 176,
+      "uncovered": 32,
+      "inside": 96,
+      "minMm": -16.51
+    },
+    {
+      "who": "Reed",
+      "cut": "Slick back",
+      "samples": 176,
+      "uncovered": 32,
+      "inside": 128,
+      "minMm": -18.03
+    },
+    {
+      "who": "Reed",
+      "cut": "Textured quiff",
+      "samples": 176,
+      "uncovered": 16,
+      "inside": 64,
+      "minMm": -17.85
+    },
+    {
+      "who": "Reed",
+      "cut": "High taper",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 112,
+      "minMm": -8.31
+    },
+    {
+      "who": "Reed",
+      "cut": "Soft crop",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -13.09
+    },
+    {
+      "who": "Reed",
+      "cut": "Short coils",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 96,
+      "minMm": -10.03
+    },
+    {
+      "who": "Reed",
+      "cut": "Coil fade",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -7.73
+    },
+    {
+      "who": "Reed",
+      "cut": "Round coils",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -3.12
+    },
+    {
+      "who": "Reed",
+      "cut": "Tight curls",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -3.93
+    },
+    {
+      "who": "Reed",
+      "cut": "Loose curls",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 96,
+      "minMm": -4.8
+    },
+    {
+      "who": "Reed",
+      "cut": "Wavy fringe",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 80,
+      "minMm": -12.44
+    },
+    {
+      "who": "Reed",
+      "cut": "Curtains",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 96,
+      "minMm": -11.69
+    },
+    {
+      "who": "Reed",
+      "cut": "Feathered",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -19.74
+    },
+    {
+      "who": "Reed",
+      "cut": "Ear length",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 128,
+      "minMm": -13.53
+    },
+    {
+      "who": "Reed",
+      "cut": "Curly bob",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -8.55
+    },
+    {
+      "who": "Reed",
+      "cut": "Chin bob",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 128,
+      "minMm": -9.65
+    },
+    {
+      "who": "Reed",
+      "cut": "Side bob",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 96,
+      "minMm": -12.34
+    },
+    {
+      "who": "Reed",
+      "cut": "Long bob",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 80,
+      "minMm": -14.39
+    },
+    {
+      "who": "Reed",
+      "cut": "Beach waves",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 80,
+      "minMm": -8.65
+    },
+    {
+      "who": "Reed",
+      "cut": "Long curls",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -8.25
+    },
+    {
+      "who": "Reed",
+      "cut": "Straight long",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 128,
+      "minMm": -9.51
+    },
+    {
+      "who": "Reed",
+      "cut": "Long sweep",
+      "samples": 176,
+      "uncovered": 32,
+      "inside": 48,
+      "minMm": -4.66
+    },
+    {
+      "who": "Reed",
+      "cut": "Loose waves",
+      "samples": 176,
+      "uncovered": 0,
+      "inside": 80,
+      "minMm": -10.24
+    },
+    {
+      "who": "Ellis",
+      "cut": "Close fade",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 128,
+      "minMm": -6.48
+    },
+    {
+      "who": "Ellis",
+      "cut": "Crew",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -4.23
+    },
+    {
+      "who": "Ellis",
+      "cut": "Caesar",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -3.59
+    },
+    {
+      "who": "Ellis",
+      "cut": "French crop",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -4.36
+    },
+    {
+      "who": "Ellis",
+      "cut": "Side part",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 80,
+      "minMm": -7.87
+    },
+    {
+      "who": "Ellis",
+      "cut": "Ivy league",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 96,
+      "minMm": -9.86
+    },
+    {
+      "who": "Ellis",
+      "cut": "Brush up",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -3.41
+    },
+    {
+      "who": "Ellis",
+      "cut": "Pompadour",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 48,
+      "minMm": -13.46
+    },
+    {
+      "who": "Ellis",
+      "cut": "Slick back",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 64,
+      "minMm": -15.44
+    },
+    {
+      "who": "Ellis",
+      "cut": "Textured quiff",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 32,
+      "minMm": -7.13
+    },
+    {
+      "who": "Ellis",
+      "cut": "High taper",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -5.06
+    },
+    {
+      "who": "Ellis",
+      "cut": "Soft crop",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -0.55
+    },
+    {
+      "who": "Ellis",
+      "cut": "Short coils",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -5.2
+    },
+    {
+      "who": "Ellis",
+      "cut": "Round coils",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 16,
+      "minMm": -0.72
+    },
+    {
+      "who": "Ellis",
+      "cut": "Tight curls",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 16,
+      "minMm": -2.86
+    },
+    {
+      "who": "Ellis",
+      "cut": "Loose curls",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 16,
+      "minMm": -2.25
+    },
+    {
+      "who": "Ellis",
+      "cut": "Wavy fringe",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -3.69
+    },
+    {
+      "who": "Ellis",
+      "cut": "Curtains",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -3.31
+    },
+    {
+      "who": "Ellis",
+      "cut": "Feathered",
+      "samples": 160,
+      "uncovered": 16,
+      "inside": 32,
+      "minMm": -20.07
+    },
+    {
+      "who": "Ellis",
+      "cut": "Ear length",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -7.11
+    },
+    {
+      "who": "Ellis",
+      "cut": "Curly bob",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -8.71
+    },
+    {
+      "who": "Ellis",
+      "cut": "Chin bob",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -5.2
+    },
+    {
+      "who": "Ellis",
+      "cut": "Side bob",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -6.18
+    },
+    {
+      "who": "Ellis",
+      "cut": "Long bob",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -2.92
+    },
+    {
+      "who": "Ellis",
+      "cut": "Beach waves",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 16,
+      "minMm": -0.78
+    },
+    {
+      "who": "Ellis",
+      "cut": "Long curls",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -8.47
+    },
+    {
+      "who": "Ellis",
+      "cut": "Straight long",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -5.47
+    },
+    {
+      "who": "Ellis",
+      "cut": "Long sweep",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 0,
+      "minMm": 2.71
+    },
+    {
+      "who": "Ellis",
+      "cut": "Loose waves",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -10.28
+    },
+    {
+      "who": "Lane",
+      "cut": "Close fade",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 112,
+      "minMm": -6.11
+    },
+    {
+      "who": "Lane",
+      "cut": "Crew",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -3.81
+    },
+    {
+      "who": "Lane",
+      "cut": "Caesar",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -2.42
+    },
+    {
+      "who": "Lane",
+      "cut": "French crop",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 80,
+      "minMm": -3.51
+    },
+    {
+      "who": "Lane",
+      "cut": "Side part",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 96,
+      "minMm": -7.47
+    },
+    {
+      "who": "Lane",
+      "cut": "Ivy league",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 96,
+      "minMm": -9.65
+    },
+    {
+      "who": "Lane",
+      "cut": "Brush up",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -3.12
+    },
+    {
+      "who": "Lane",
+      "cut": "Pompadour",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 48,
+      "minMm": -12.39
+    },
+    {
+      "who": "Lane",
+      "cut": "Slick back",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 64,
+      "minMm": -14.44
+    },
+    {
+      "who": "Lane",
+      "cut": "Textured quiff",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 32,
+      "minMm": -6.82
+    },
+    {
+      "who": "Lane",
+      "cut": "High taper",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -4.18
+    },
+    {
+      "who": "Lane",
+      "cut": "Soft crop",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -2.99
+    },
+    {
+      "who": "Lane",
+      "cut": "Short coils",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -4.28
+    },
+    {
+      "who": "Lane",
+      "cut": "Tight curls",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 16,
+      "minMm": -1.84
+    },
+    {
+      "who": "Lane",
+      "cut": "Loose curls",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 16,
+      "minMm": -1
+    },
+    {
+      "who": "Lane",
+      "cut": "Wavy fringe",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 48,
+      "minMm": -3.6
+    },
+    {
+      "who": "Lane",
+      "cut": "Curtains",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -3.02
+    },
+    {
+      "who": "Lane",
+      "cut": "Feathered",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 16,
+      "minMm": -6.57
+    },
+    {
+      "who": "Lane",
+      "cut": "Ear length",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -6.15
+    },
+    {
+      "who": "Lane",
+      "cut": "Curly bob",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -7.05
+    },
+    {
+      "who": "Lane",
+      "cut": "Chin bob",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -4.01
+    },
+    {
+      "who": "Lane",
+      "cut": "Side bob",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -4.94
+    },
+    {
+      "who": "Lane",
+      "cut": "Long bob",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -4.76
+    },
+    {
+      "who": "Lane",
+      "cut": "Long curls",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 32,
+      "minMm": -6.77
+    },
+    {
+      "who": "Lane",
+      "cut": "Straight long",
+      "samples": 160,
+      "uncovered": 0,
+      "inside": 64,
+      "minMm": -4.29
+    },
+    {
+      "who": "Lane",
+      "cut": "Long sweep",
+      "samples": 160,
+      "uncovered": 32,
+      "inside": 16,
+      "minMm": -0.82
+    },
+    {
+      "who": "Lane",
+      "cut": "Loose waves",
+      "samples": 160,
+      "uncovered": 16,
+      "inside": 32,
+      "minMm": -8.75
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "mode": "Walk",
+  "fps": 12,
+  "frames": 16,
+  "region": "above 70 mm from the scalp centre",
+  "samples": 14880,
+  "combinations": 90,
+  "minimumMm": 1.5,
+  "failed": 0,
+  "issues": []
+}
