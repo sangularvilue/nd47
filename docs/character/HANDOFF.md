@@ -541,3 +541,19 @@ node tools/character/kit-audit.mjs --cloth --waist-only
 # Serve this worktree on 127.0.0.1 port 4173 for the isolated camera test
 node tools/character/quad.cjs "$w/seat" --grove --hd
 ```
+
+## 30 · Blind first impressions
+
+[Viewing room](screening.html) is an operator tool. No human responses have been collected. The automation uses two renders to exercise the file inputs and then discards its responses. Results from the author, developer or someone who has seen these comparisons are unsuitable for a blind first impression.
+
+1. Obtain a licensed live-action control with consent for the study. Match the speech, audio conditions, framing, duration (7.75 seconds), delivery, exposure, encode, 24 fps and 384 × 384 resolution. A matched performance is preferable. Validate sound and source provenance before loading either file. The page checks dimensions, duration and distinct bytes. It cannot authenticate a camera recording.
+2. Before recruiting, specify the independent viewer population, number of trials, allowed difference from the live control, how to treat playback faults and the confidence analysis. Keep the screen, sound level, player size and viewing distance consistent. Neither a single fooled respondent nor an underpowered difference test establishes equivalence.
+3. With the viewer absent, prepare the render and control at /docs/character/screening.html over localhost or HTTPS. Only show the neutral play screen. Run once per consenting viewer, with no hints or coaching. Random assignment gives each viewer one clip. Skipping or leaving the tab cancels the trial. Record technical failures separately. The viewer chooses an origin and confidence, then can describe what they noticed without providing personal details.
+4. After the response, save its JSON locally. Reload and prepare a fresh trial for a different viewer. Keep private comments out of source control. The scorer groups by assigned stimulus, checks both file digests and rejects duplicate trials. It reports the fraction judged filmed and Wilson intervals within each group. It cannot verify unique participants. These intervals alone do not establish equivalence.
+
+```sh
+node tools/character/screening-test.cjs
+python tools/character/screening-score.py "$render" "$live" "$responses"/*.json
+```
+
+Cloud Chromium passed the local download, interruption, duplicate-file and 390 px width checks. The scoring logic passed synthetic empty-arm, all-success, all-failure, duplicate and mismatched-source cases. A matching live control and independent viewers remain outstanding.

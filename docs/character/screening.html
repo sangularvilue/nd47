@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; form-action 'none'; base-uri 'none'"
+    />
+    <title>Viewing room</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #1a1b1d;
+        color: #f1f2f4;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        width: min(510px, 100%);
+        padding: 22px;
+      }
+      h1 {
+        font-size: 25px;
+        line-height: 1.2;
+        margin: 0 0 18px;
+      }
+      small,
+      p {
+        color: #c5c9ce;
+      }
+      label {
+        display: block;
+        padding: 8px 0;
+      }
+      input[type='file'],
+      textarea {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+        font: inherit;
+      }
+      button,
+      a {
+        font: inherit;
+        font-weight: 600;
+        background: #e9eaed;
+        color: #182020;
+        border: 0;
+        border-radius: 6px;
+        padding: 12px 18px;
+        display: inline-block;
+        cursor: pointer;
+        text-decoration: none;
+        margin-top: 18px;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      fieldset {
+        margin: 12px 0;
+        border: 1px solid #54575d;
+        border-radius: 6px;
+      }
+      legend {
+        font-weight: 600;
+      }
+      input[type='radio'] {
+        width: 18px;
+        height: 18px;
+        vertical-align: text-bottom;
+        margin-right: 7px;
+      }
+      textarea {
+        padding: 10px;
+        background: #25272b;
+        border: 1px solid #666;
+        color: inherit;
+        border-radius: 6px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      video {
+        display: block;
+        width: 384px;
+        max-width: 100%;
+        height: auto;
+        margin: auto;
+      }
+      #intro,
+      #done {
+        text-align: center;
+      }
+      #problem {
+        color: #ffccac;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="setup">
+        <h1>Prepare a viewing</h1>
+        <p>
+          Operator only. Load two authorized clips with the same square frame, duration, speech conditions and
+          display size. One clip will play at random. Keep the preparation screen out of the viewer’s sight.
+        </p>
+        <form id="prepare">
+          <label>Character render<input id="render" type="file" accept="video/*" required /></label>
+          <label>Live-action control<input id="control" type="file" accept="video/*" required /></label>
+          <small>Files stay on this device. Use a new viewer each time. No name or account is needed.</small>
+          <br /><button>Prepare one viewing</button>
+        </form>
+        <p id="problem" role="alert"></p>
+      </section>
+      <section id="intro" hidden>
+        <h1>One short clip</h1>
+        <p>
+          Watch and listen once. You’ll then answer three short questions. Your answers can be saved locally
+          without your name.
+        </p>
+        <button id="watch">Play with sound</button>
+      </section>
+      <section id="screen" hidden></section>
+      <form id="answer" hidden>
+        <h1>First impression</h1>
+        <fieldset>
+          <legend>How was the person shown?</legend>
+          <label><input type="radio" name="choice" value="filmed" required />Filmed with a camera</label>
+          <label><input type="radio" name="choice" value="generated" />Computer generated</label>
+        </fieldset>
+        <fieldset>
+          <legend>How confident are you?</legend>
+          <label><input type="radio" name="confidence" value="guess" required />Guessing</label>
+          <label><input type="radio" name="confidence" value="somewhat" />Somewhat confident</label>
+          <label><input type="radio" name="confidence" value="very" />Very confident</label>
+        </fieldset>
+        <label
+          >What influenced your answer?<textarea
+            name="reason"
+            rows="3"
+            maxlength="600"
+            placeholder="Optional. Please leave out personal details."
+          ></textarea>
+        </label>
+        <button>Finish</button>
+      </form>
+      <section id="done" hidden>
+        <h1>Thank you</h1>
+        <p>Pass the device back to the operator.</p>
+        <a id="save">Save local response</a>
+      </section>
+      <section id="invalid" hidden>
+        <h1>Playback interrupted</h1>
+        <p>No result was recorded. Please return the device to the operator.</p>
+      </section>
+    </main>
+    <script>
+      const get = (id) => document.getElementById(id);
+      function show(id) {
+        for (const node of document.querySelectorAll('main > *')) node.hidden = node.id !== id;
+      }
+      const random = () => crypto.getRandomValues(new Uint32Array(1))[0];
+      let video, trial;
+      const urls = [];
+      async function probe(id) {
+        const file = get(id).files[0];
+        const v = document.createElement('video');
+        const ready = new Promise((resolve, reject) => {
+          v.onloadedmetadata = resolve;
+          v.onerror = () => reject(Error('Cannot decode the selected video.'));
+        });
+        v.playsInline = true;
+        v.disablePictureInPicture = true;
+        v.preload = 'auto';
+        v.src = URL.createObjectURL(file);
+        urls.push(v.src);
+        const [hash] = await Promise.all([
+          file.arrayBuffer().then((data) => crypto.subtle.digest('SHA-256', data)),
+          ready,
+        ]);
+        const key = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+        if (v.videoWidth !== 384 || v.videoHeight !== 384 || Math.abs(v.duration - 7.75) > 0.042)
+          throw Error('Use 384 × 384 clips lasting 7.75 seconds, within one frame at 24 fps.');
+        return { key, v };
+      }
+      get('prepare').onsubmit = async (event) => {
+        event.preventDefault();
+        get('problem').textContent = '';
+        const submit = event.target.querySelector('button');
+        submit.disabled = true;
+        try {
+          if (!crypto.subtle) throw Error('Open this page locally or use HTTPS.');
+          const [render, control] = await Promise.all([probe('render'), probe('control')]);
+          if (render.key === control.key) throw Error('The two files are identical.');
+          const stimulus = random() % 2 ? 'render' : 'control';
+          video = stimulus === 'render' ? render.v : control.v;
+          trial = {
+            version: 1,
+            trialId: crypto.randomUUID(),
+            render: render.key,
+            control: control.key,
+            stimulus,
+          };
+          get('screen').append(video);
+          get('setup').remove();
+          show('intro');
+        } catch (error) {
+          for (const u of urls.splice(0)) URL.revokeObjectURL(u);
+          get('problem').textContent = error.message;
+          submit.disabled = false;
+        }
+      };
+      let playing = false,
+        complete = false;
+      function interrupt() {
+        if (!playing) return;
+        playing = false;
+        video.pause();
+        show('invalid');
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) interrupt();
+      });
+      get('watch').onclick = async () => {
+        if (playing || complete) return;
+        show('screen');
+        playing = true;
+        trial.displayWidth = Math.round(video.getBoundingClientRect().width);
+        video.onseeking = video.onerror = video.onratechange = interrupt;
+        video.onpause = () => {
+          if (!video.ended) interrupt();
+        };
+        video.onended = () => {
+          if (!playing) return;
+          playing = false;
+          complete = true;
+          const frames = video.getVideoPlaybackQuality?.();
+          if (frames) {
+            trial.presentedFrames = frames.totalVideoFrames - frames.droppedVideoFrames;
+            trial.droppedFrames = frames.droppedVideoFrames;
+          }
+          for (const u of urls.splice(0)) URL.revokeObjectURL(u);
+          show('answer');
+        };
+        try {
+          await video.play();
+        } catch {
+          interrupt();
+        }
+      };
+      get('answer').onsubmit = (e) => {
+        e.preventDefault();
+        if (!complete) return;
+        complete = false;
+        Object.assign(trial, Object.fromEntries(new FormData(e.target)));
+        const save = get('save');
+        save.href = URL.createObjectURL(new Blob([JSON.stringify(trial)], { type: 'application/json' }));
+        save.download = 'viewing-' + trial.trialId + '.json';
+        show('done');
+      };
+    </script>
+  </body>
+</html>
