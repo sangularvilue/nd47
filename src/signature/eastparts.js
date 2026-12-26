@@ -1,5 +1,6 @@
 // Parts from which the halls of the east campus are drawn: a wall as a plane with holes, windows, gables, towers, doorways. All goes into the shared builders
 import { W } from '../geo.js';
+import { leaf, lobby, sill } from './hardware.js';
 
 export const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6, shade = (c, k) => c.map((v) => v * k);
 export const turn = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); return (u, v) => [u * c - v * s, u * s + v * c]; }, back = (ax) => turn(-ax);
@@ -87,9 +88,10 @@ export function portal(F, gbs, m, w, o, { spring = 2.7, rise = w * 0.75, deep = 
   const T = gbs.trim, h = { a: m - w / 2, b: m + w / 2, y0, y1: spring, r: rise, pt: true }, i = o - deep, G = gbs.glass || gbs.units, c = arc(h, 12);
   T.quad(F.P(h.a, o, y0), F.P(h.a, i, y0), F.P(h.a, i, spring), F.P(h.a, o, spring), ...U, LIME_D); T.quad(F.P(h.b, i, y0), F.P(h.b, o, y0), F.P(h.b, o, spring), F.P(h.b, i, spring), ...U, LIME_D);
   for (let k = 0; k < 12; k++) { const [a, b] = [c[k], c[k + 1]]; T.quad(F.P(a[0], i, a[1]), F.P(b[0], i, b[1]), F.P(b[0], o, b[1]), F.P(a[0], o, a[1]), ...U, LIME_D); G.quad(F.P(a[0], i, spring), F.P(b[0], i, spring), F.P(b[0], i, b[1]), F.P(a[0], i, a[1]), ...U, [1, 1, 1]); }
-  F.flat(G, h.a, h.b, y0 + head, spring, i, [1, 1, 1]); F.flat(T, h.a, h.b, y0, y0 + head, i, oak); F.box(T, h.a, h.b, i, i + 0.1, y0 + head, y0 + head + 0.14, LIME_D); F.box(T, h.a, h.b, i, i + 0.08, spring - 0.05, spring + 0.07, LIME_D);
-  const N = Math.max(2, Math.round(w / 1.05)); for (let k = 0; k <= N; k++) { const s = h.a + w * k / N; F.flat(T, s - 0.05, s + 0.05, y0, y0 + head, i + 0.03, shade(oak, 0.45)); if (k && k < N) F.flat(T, s - 0.045, s + 0.045, y0 + head, at(h, s), i + 0.06, STONE_FRAME); if (k < N) { const e = s + w / N; F.flat(G, s + 0.24, e - 0.24, y0 + 1.05, y0 + 2.05, i + 0.02, [1, 1, 1]); F.flat(T, s + 0.2, e - 0.2, y0 + 0.2, y0 + 0.85, i + 0.02, shade(oak, 1.3)); } }
+  lobby(F, gbs, h.a, h.b, y0 + head, spring, i, y0); F.flat(T, h.a, h.b, y0, y0 + head, i, oak); F.box(T, h.a, h.b, i, i + 0.1, y0 + head, y0 + head + 0.14, LIME_D); F.box(T, h.a, h.b, i, i + 0.08, spring - 0.05, spring + 0.07, LIME_D);
+  const N = Math.max(2, Math.round(w / 1.05)); for (let k = 0; k <= N; k++) { const s = h.a + w * k / N; F.flat(T, s - 0.05, s + 0.05, y0, y0 + head, i + 0.03, shade(oak, 0.45)); if (k && k < N) F.flat(T, s - 0.045, s + 0.045, y0 + head, at(h, s), i + 0.06, STONE_FRAME); if (k < N) { const e = s + w / N; lobby(F, gbs, s + 0.24, e - 0.24, y0 + 1.05, y0 + 2.05, i + 0.02, y0); F.flat(T, s + 0.2, e - 0.2, y0 + 0.2, y0 + 0.85, i + 0.02, shade(oak, 1.3)); } }
   T.quad(F.P(h.a, i, y0), F.P(h.a, o, y0), F.P(h.b, o, y0), F.P(h.b, i, y0), ...U, LIME_D); // threshold
+  for (let k = 0; k < N; k++) { const s = h.a + w * k / N, e = s + w / N, c = shade(oak, 0.7); leaf(F, gbs, s + 0.03, e - 0.03, y0, y0 + head, i + 0.01, k % 2 ? -1 : 1, { pane: [s + 0.24, e - 0.24, y0 + 1.05, y0 + 2.05], panel: [s + 0.2, e - 0.2, y0 + 0.2, y0 + 0.85], bead: c, plate: null }); } sill(F, gbs, h.a, h.b, y0, i, deep);
   F.flat(T, h.a - ring, h.a, y0 - 1, spring, o + 0.05, LIME); F.flat(T, h.b, h.b + ring, y0 - 1, spring, o + 0.05, LIME); band(F, T, h, o + 0.05, 0, ring, LIME); band(F, T, h, o + 0.12, ring - 0.14, ring, LIME); return h;
 }
 // a stone panel with rows of mullioned windows laid on a wall
@@ -133,7 +135,7 @@ export function greatArch(F, gbs, h, o, { deep = 1, ring = 0.7, sill = 3.3, n = 
   if (ring) { band(F, T, h, o + 0.06, 0, ring, LIME); band(F, T, h, o + 0.13, ring - 0.16, ring, LIME); for (const [a, b] of [[h.a - ring, h.a], [h.b, h.b + ring]]) F.flat(T, a, b, h.y0, h.y1, o + 0.06, LIME); }
 }
 // a pair of glazed oak leaves
-export function oakDoor(F, gbs, a, b, y1, o, oak) { const m = (a + b) / 2, w = (b - a) / 4; F.flat(gbs.trim, a, b, 0, y1, o, oak); F.flat(gbs.trim, m - 0.015, m + 0.015, 0, y1, o + 0.02, shade(oak, 0.3)); for (const e of [-1, 1]) F.flat(gbs.glass || gbs.units, m + e * w - w * 0.62, m + e * w + w * 0.62, 0.45, y1 - 0.25, o + 0.015, [1, 1, 1]); }
+export function oakDoor(F, gbs, a, b, y1, o, oak) { const m = (a + b) / 2, w = (b - a) / 4; F.flat(gbs.trim, a, b, 0, y1, o, oak); F.flat(gbs.trim, m - 0.015, m + 0.015, 0, y1, o + 0.02, shade(oak, 0.3)); for (const e of [-1, 1]) { lobby(F, gbs, m + e * w - w * 0.62, m + e * w + w * 0.62, 0.45, y1 - 0.25, o + 0.015, 0); const [p, q] = e < 0 ? [a, m] : [m, b]; leaf(F, gbs, p + 0.02, q - 0.02, 0, y1, o, -e, { pane: [m + e * w - w * 0.62, m + e * w + w * 0.62, 0.45, y1 - 0.25], bead: shade(oak, 0.7) }); } sill(F, gbs, a, b, 0.03, o, 0.7); }
 // an eight-sided lantern with a cap: rings of [radius, height] over the shaft
 export function lantern(P, gbs, u, v, r, y0, y1, cap, { stone = LIME, roof = LIME_D, open = [0.5, y0 + 0.4, y1 - 0.5] } = {}) {
   const T = gbs.trim, pts = octagon(u, v, r); pts.forEach((p, i) => { const F = new Face(P(...p), P(...pts[(i + 1) % 8])); F.flat(T, 0, F.L, y0, y1, 0, stone); if (open) F.flat(gbs.glass || gbs.units, F.L / 2 - open[0] * F.L / 2, F.L / 2 + open[0] * F.L / 2, open[1], open[2], 0.02, [0.5, 0.5, 0.5]); });

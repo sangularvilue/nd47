@@ -14,7 +14,7 @@ import { align, axisShift } from './axis.js';
 import { release } from './memory.js';
 import { robedFigure } from './figures.js';
 import { carve, bayRain } from './extras/doors/basilica_carve.js';
-import { noBikes } from './signature/north.js';
+import { noBikes, BAKED_RACKS } from './signature/north.js';
 import { shiftY } from './signature/mainroof.js'; // Main Building: heights changed after the bake
 import { EDIT, ADD, ironOut, loadHallFixes } from './extras/doors/halls.js';
 
@@ -58,7 +58,8 @@ export async function prepareGodQuad(data) {
   }
   data.roads = roads;
   data.areas = data.areas.filter((a) => !(['plaza', 'paved'].includes(a.t) && Math.hypot(a.o[0][0] + 108.9, a.o[0][1] + 7.3) > 2 && a.o.filter((p) => inGQ(p[0], p[1])).length > a.o.length / 2));
-  data.props = data.props.filter((p) => !(['bench', 'lamp', 'street_lamp', 'bicycle_parking', 'waste_basket'].includes(p.k) && inGQ(p.x, p.y)));
+  data.props = data.props.filter((p) => !(['bench', 'lamp', 'street_lamp', 'waste_basket'].includes(p.k) && inGQ(p.x, p.y)));
+  for (const q of BAKED_RACKS) { const [x, y] = toPlan(...q); data.props.push({ k: 'bicycle_parking', x, y, a: TH - Math.PI / 2 }); }
   data.barriers = data.barriers.filter((b) => !b.p.every((p) => inGQ(p[0], p[1])));
   // the quad's own tree list: LiDAR stems with species; heights from the survey where the same tree is there
   const old = data.trees.filter((t) => inGQ(t[0], t[1])), tall = { small: 6, crabapple: 5, redbud: 6, sapling: 4, magnolia: 7, purpleleaf: 6, pear: 9 };
