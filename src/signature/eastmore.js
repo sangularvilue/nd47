@@ -22,7 +22,7 @@ export function prepareMore(data) {
     const w = [[621, -627, 639, -627, 11.5, 15], [681, -627, 699, -627, 11.5, 15], [639, -633, 681, -633, 11.5, 16], [639, -627, 639, -633, 11.5, 16], [681, -633, 681, -627, 11.5, 16], [639, -615, 621, -615, 9, 15], [699, -615, 681, -615, 9, 15]].map((q) => [...q, 0]);
     const m = [[660, -621, 39, 6, 15], [660, -631.5, 39, 4.5, 11.5], [660, -624, 21, 9, 16]].map(([x, y, a, c, h]) => [x, y, a, c, 0, h, 0, 0, 0, 'c9c8c2']);
     j.o = j.o.filter(([, y]) => y > -616.5); // the pavilion stands in front of the round of the concourse
-    j.bare = 1; j.par = 0.25; for (const id of BEDS) { const b = get(id); if (b) b.bare = 1; } // plain brick all round, a thin pale coping
+    j.blankBrick = 1; j.par = 0.25; for (const id of BEDS) { const b = get(id); if (b) b.blankBrick = 1; } // plain brick all round, a thin pale coping
     if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === JOYCE && d[1] < -636)); // drawn with the front
     ROOF.ring = j.o; ROOF.beds = BEDS.map(get).filter(Boolean); data.buildings.push({ ...j, id: PAVILION, n: '', part: 1, h: 16, src: 'box', par: 0.25, ax: 0, o: [[621, -636], [699, -636], [699, -615], [621, -615]], hl: [], c: [660, -625.5], a: 1638, built: 1, err: 0, w, m });
   }

@@ -284,15 +284,15 @@ export function buildWorld(data, T, scene, env) {
       if (b.bt === 'roof') { mh = Math.max(mh, h - 0.6); }
 
       // --- walls
-      const gbw = b.bare ? plain : walls[kind]; // bare: brick without windows, its own scale
+      const gbw = b.blankBrick ? plain : walls[kind]; // bare: brick without windows, its own scale
       const rings = [b.o, ...b.hl];
       for (const ring of rings) {
         let u = 0;
         for (let i = 0; i < ring.length; i++) {
           const a = ring[i], c = ring[(i + 1) % ring.length];
           const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
-          const bays = b.bare ? L / 1.6 : Math.max(1, Math.round(L / bw));
-          const v0 = mh / (b.bare ? 1.6 : fh), v1 = h / (b.bare ? 1.6 : fh);
+          const bays = b.blankBrick ? L / 1.6 : Math.max(1, Math.round(L / bw));
+          const v0 = mh / (b.blankBrick ? 1.6 : fh), v1 = h / (b.blankBrick ? 1.6 : fh);
           const cut = data.libDoor && (b.id === 16109833 || b.id === 1185999646) ? doorCut(data.libDoor, a, c) : null;
           if (!cut) gbw.quad(W(a, mh), W(c, mh), W(c, h), W(a, h), [u, v0], [u + bays, v0], [u + bays, v1], [u, v1], tint);
           else {
@@ -366,14 +366,14 @@ export function buildWorld(data, T, scene, env) {
       }
       if (roof === 'flat') {
         { const v = 0.62 + rng() * 0.32, warm = rng() * 0.06; capPoly(roofs.flat, b.o, b.hl, h, 4, [v + warm, v + warm * 0.5, v]); }
-        if (b.bare) addBand(trim, b.o, h, h + 0.32, 0.12, [0.60, 0.555, 0.46]);
+        if (b.blankBrick) addBand(trim, b.o, h, h + 0.32, 0.12, [0.60, 0.555, 0.46]);
         else if (b.bt !== 'roof' && kind !== 1) {
           const ph = kind === 0 ? 0.9 : 0.6;
           addBand(trim, b.o, h - (kind === 0 ? 0.6 : 0.3), h + ph, 0.25, stone);
           for (const hl of b.hl) addBand(trim, hl, h - 0.3, h + ph, 0.2, stone);
         }
         // rooftop mechanical units
-        if (b.a > 700 && kind !== 1 && b.bt !== 'roof' && !b.bare) {
+        if (b.a > 700 && kind !== 1 && b.bt !== 'roof' && !b.blankBrick) {
           const n = Math.min(5, 1 + (b.a / 2500) | 0);
           for (let k = 0; k < n; k++) {
             const o = oriented; if (!o) break;

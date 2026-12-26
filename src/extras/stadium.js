@@ -153,7 +153,7 @@ export async function build(ctx) {
   addM(rig, steel); addM(pod, M(new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.42, metalness: 0.6, vertexColors: true, side: THREE.DoubleSide }))); addM(lampF, glow(0xf4f6ff, 7), false);
   const sites = [], eyeP = new THREE.Vector3();
   // ---- the outer wall in its materials. Brick: tan, orange and buff with dark ones between, pale thin joints
-  const MIX = { tint: [[0.455, 0.295, 0.178, 0.27], [0.435, 0.325, 0.232, 0.31], [0.285, 0.215, 0.160, 0.24], [0.155, 0.108, 0.085, 0.09], [0.620, 0.510, 0.385, 0.09]], mortar: [0.300, 0.284, 0.250], jitter: 0.065, hue: 0.04, header: 0 }; // orange, tan, taupe, a few nearly black and a few cream ones side by side, by eye from the ground
+  const MIX = { tint: [[0.500, 0.335, 0.190, 0.36], [0.470, 0.355, 0.218, 0.33], [0.330, 0.240, 0.150, 0.17], [0.180, 0.124, 0.082, 0.06], [0.620, 0.500, 0.340, 0.08]], mortar: [0.300, 0.284, 0.250], jitter: 0.065, hue: 0.04, header: 0 }; // orange, tan, taupe, a few nearly black and a few cream ones side by side, by eye from the ground
   if (stage) await loadWalls(ctx.renderer, new URL('../../assets/', import.meta.url).href, lite, quality, ['buff', 'lime', 'brick', 'conc']); // the tiles the campus loads, so that the stage shows what the campus will
   {
     const wall = (o, x = {}) => M(wallSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...x }), { grade: 1.6, ...o })), bk = 1.6, uv = (m) => { m.u = m.u.map((v) => v / bk); return m; };
