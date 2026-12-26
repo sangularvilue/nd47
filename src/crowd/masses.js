@@ -240,5 +240,6 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const picture = (i) => { const a = i * 4, t = kit.uT.value, w = iK[a + 2] & 1, k = iK[a + 1], q = iQ[a + 1]; let pose = k; if (!w && Math.hypot(iP[a] - cut.x, iP[a + 2] - cut.y) >= cut.z + 9) { if (k < 1.5 && Math.sin(t * 0.23 + q * 40) > 0.8) pose = 1 - k; else if (k > 3.5 && k < 5.5 && Math.sin(t * 0.5 + q * 40) > 0.2) pose = 9 - k; } return { pose, half: sheet.lay.half, stride: w ? t * q + iQ[a + 2] : 0, body: sheet.bodies[iK[a]], wide: iK[a + 3] / 1500 + 0.9 }; };
   const dye = (name, c) => { const i = all.findIndex((a) => a.name === name), v = U.uPhoto.value[i * 5 + 3]; if (c) v.set(c[0] / HAIR, c[1] / HAIR, c[2] / HAIR); else v.copy(hairOf(all[i])).multiplyScalar(1 / HAIR); U.uAge.value[i].x = c ? -1 : was[i]; }; // another hair colour for one of the kit (tools/shadowfit.js)
   const api = { dye, join, picture, soles, out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes, shade: shade?.bytes || 0 }) };
+  if (level.small) kit.letGo?.(renderer, 'campus');
   return api;
 }
