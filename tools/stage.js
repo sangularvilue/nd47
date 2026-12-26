@@ -54,7 +54,7 @@ if (q.has('tree')) { // tree=data with bld=x,y,radius&r=1: the surveyed ones rou
   const z = await buildEzTrees(q.get('tree') === 'data' ? window.__trees : q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/'), sunDir, data: WORLD || window.__trees?.length ? data : { buildings: [] } }), f = buildFallingLeaves(scene, T, 'ultra'); window.__trees = z;
   scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
   console.warn('trees', z.variants.filter((v) => !/ x0 /.test(v)).join(' | ')); let first = true;
-  extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); } });
+  extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); if (f.lying?.count && f.lying.count.join() !== window.__lying) { window.__lying = f.lying.count.join(); console.warn('lying leaves near, far', window.__lying); } } });
 }
 if (q.has('shrubs')) { // shrubs=1, with tree=: the clipped shrubs along the halls; __shrubs lists where each kind stands
   const { buildUndergrowth } = await import('../src/ambient.js'), u = buildUndergrowth(data, scene, T, (b) => b.build()); scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
