@@ -1,6 +1,7 @@
 // Main Building, walk-in: up the steps, through the great door, along the hall and into the rotunda under the Dome. Built when somebody comes near, drawn only from inside or through the open door.
 // Parts: mainhall/plan.js (sizes, sources, collision), model.js (geometry), shade.js (surfaces and light). Light bake: tools/mainhall.
 import * as THREE from 'three';
+import { compileWorld } from '../compile.js';
 import { ID, BASE, C, R, HALL, DOOR, GRIDS, SUN, sunLocal, uv, site, inRoom, segments, hanging } from './mainhall/plan.js';
 import { buildModel, leafInside, leafOutside, backing } from './mainhall/model.js';
 import { solid, orb } from './mainhall/shade.js';
@@ -35,7 +36,7 @@ export async function build(ctx) {
     await pause(); const m = buildModel({ lite: low }); await pause(); const S = solid(U), add = (o) => { o.matrixAutoUpdate = false; root.add(o); return o; }, many = (g, mat, l) => { const q = new THREE.InstancedMesh(g, mat, l.length); l.forEach((x, i) => q.setMatrixAt(i, x)); q.computeBoundingSphere(); return add(q); };
     add(new THREE.Mesh(m.solid, S)); add(new THREE.Mesh(m.glass, S)); for (const q of m.inst) many(q.geo, S, q.m); many(m.orbs.geo, orb(), m.orbs.m);
     for (const s of [-1, 1]) { const h = new THREE.Group(); h.position.set(s * DOOR.leaf, 0, DOOR.v); h.add(new THREE.Mesh(leafInside(s), S)); root.add(h); doors.leaves.push({ o: h, s }); }
-    { const like = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), back = renderer.getRenderTarget(); let done; renderer.setRenderTarget(like); try { done = renderer.compileAsync(root, ctx.camera, scene); } finally { renderer.setRenderTarget(back); } await done; like.dispose(); }
+    await compileWorld(renderer, scene, ctx.camera, { root });
     if (!lite) { await pause(); U.uRoomA.value = look([0, 1.6, C]); U.uRoomB.value = look([0, 1.6, -12]); U.uRoomOn.value = 1; }
     stats.ms = Math.round(performance.now() - t0); stats.tris = 0; root.traverse((o) => { if (o.isMesh) stats.tris += o.geometry.index.count / 3 * (o.count || 1); }); state = 2;
   }

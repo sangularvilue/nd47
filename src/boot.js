@@ -1,21 +1,19 @@
 // Getting to the first picture sooner, and keeping the tab alive on the way.
-import * as THREE from 'three';
 import { earlyZScene } from './earlyz.js';
 import { fuse } from './ranges.js';
 import { settle } from './memory.js';
+import { compileWorld } from './compile.js';
 
 const nap = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
-// Compile the shaders the game will really use, in the driver's own threads, and hand textures to the GPU a few at a time.
-// three compiles for whatever target is bound. The world is drawn into the post chain's linear half-float buffer, so compiling with the
-// canvas bound builds a second, never used set of programs and leaves the real ones to freeze the first frame.
-export async function warmUp(renderer, scene, camera, { status = () => {}, maps } = {}) {
+// Compile the shaders the game will really use (src/compile.js), and hand textures to the GPU a few at a time. On a desktop the driver compiles in its own threads
+// meanwhile; a phone gets a few at a time, and nothing else on top.
+export async function warmUp(renderer, scene, camera, { status = () => {}, maps, lite = false } = {}) {
   scene.updateMatrixWorld(true); if (!/[?&]noearlyz/.test(location.search)) earlyZScene(scene); if (!/[?&]nofuse/.test(location.search)) fuse(scene);
-  const like = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), back = renderer.getRenderTarget();
-  renderer.setRenderTarget(like); let done; try { done = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(back); }
+  const done = compileWorld(renderer, scene, camera, { batch: lite ? 60 : 0 }); if (lite) await done;
   await nap();
   await settle(renderer, scene, camera, { maps, onProgress: (n, m) => status(`Handing the campus to the graphics card… ${n}/${m}`) });
-  status('Compiling shaders…'); await done; like.dispose();
+  status('Compiling shaders…'); await done;
 }
 
 // Files the loader will ask for minutes of parsing later are fetched from the first moment, so that a slow line and a slow processor work at
