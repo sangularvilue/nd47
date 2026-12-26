@@ -35,6 +35,12 @@ function bareLegs(A) {
   for (let i = 0; i < P.count; i++) { const z = P.getZ(i) / H; if (z < 0.24 || z > 0.42 || K.getX(i) > 0.5 || K.getZ(i) < 60) continue; const m = M[(Math.min(n - 1, U.getY(i) * n | 0) * n + Math.min(n - 1, U.getX(i) * n | 0)) * 4 + 2]; all++; if (m > 80 && m < 175) bare++; }
   return (A.bareLegs = all ? bare / all : 0);
 }
+// how much of the arms the garment leaves bare: where a vest stands in for a jacket, or the other way round, masses.js dyes the sleeves
+export function bareArms(A) {
+  if (A.bareArms !== undefined) return A.bareArms; const c = document.createElement('canvas'), n = c.width = c.height = 128, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(A.u.tBodyN.value.image, 0, 0, n, n); const M = g.getImageData(0, 0, n, n).data, P = A.attrs.position, U = A.attrs.uv, K = A.attrs.aK, G = A.attrs.aG; let bare = 0, all = 0;
+  for (let i = 0; i < P.count; i++) { if (G.getY(i) < 0.45 || P.getZ(i) < 0.6 || K.getX(i) > 0.5 || K.getZ(i) < 60) continue; const m = M[(Math.min(n - 1, U.getY(i) * n | 0) * n + Math.min(n - 1, U.getX(i) * n | 0)) * 4 + 2]; all++; if (m < 175) bare++; }
+  return (A.bareArms = all ? bare / all : 0);
+}
 export function pickBodies(kit, n) { // a mix of both sexes, every child and guard, plain looks first
   const all = Object.values(kit.avatars).sort((a, b) => (a.name < b.name ? -1 : 1)), kids = all.filter((a) => a.child), rest = all.filter((a) => !a.child && !/Security/.test(a.name)), dark = (a) => { const v = skinOf(a); return 0.3 * v.x + 0.6 * v.y + 0.1 * v.z; }, spread = (l, k) => { l = l.filter((a) => !/_1[78]$|_04$|Male_Adult_1[34]$|Delivery|Wood/.test(a.name)).sort((p, q) => dark(p) - dark(q)); return Array.from({ length: Math.min(k, l.length) }, (_, i) => l[Math.floor((i + 0.5) * l.length / k)]); }, out = kids.slice(0, n > 8 ? 2 : 1), half = (n - out.length) / 2, f = spread(rest.filter((a) => a.sex === 'f'), Math.floor(half)), m = spread(rest.filter((a) => a.sex !== 'f'), Math.ceil(half)); // every complexion
   for (let i = 0; out.length < n && i < all.length; i++) { if (f[i]) out.push(f[i]); if (m[i] && out.length < n) out.push(m[i]); } return out;
@@ -64,7 +70,7 @@ export function bakeSheet(renderer, kit, { bodies = 12, cell = 48, fine = false 
         void main() { if (abs(vL.x) > 0.97 || abs(vL.y) > 0.985 ) discard; vec3 c; float hair = 0.0, t = 0.0, b = 0.0, L = 0.0, under = 0.0;
           #ifdef GEAR
             if (vKind > 5.5 && vBack <= 0.0) discard; if (vKind > 1.5 && vKind < 5.5 && vBack > 0.0 && vRest < 1.40 * vBack) discard; if (vKind > 5.5 && vRest > 1.40 * vBack) discard; // see masses.js: one channel for two things
-            vec3 hn = normalize(vN); if (hn.z < 0.0) hn = -hn; oA = vec4(0.0); oB = vKind < 1.5 ? vec4(hn.xy * 0.5 + 0.5, 0.0, 1.0) : vec4(0.0); /* a hat brings its own normals; the 1 only makes it replace what is there, masses.js takes it out again */ oC = vKind < 1.5 ? vec4(0.0, 0.0, abs(vAsh - 1.0) < 0.5 || abs(vAsh - 6.0) < 0.5 ? 1.0 : 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 0.0); return;
+            vec3 hn = normalize(vN); if (hn.z < 0.0) hn = -hn; oA = vec4(0.0); oB = vKind < 1.5 ? vec4(hn.xy * 0.5 + 0.5, 0.0, 1.0) : vec4(0.0); /* a hat brings its own normals; the 1 only makes it replace what is there, masses.js takes it out again */ bool peak = abs(vAsh - 1.0) < 0.5 || abs(vAsh - 6.0) < 0.5; oC = vKind < 1.5 ? vec4(peak ? 0.0 : 1.0 /* hair is what the crown covers */, 0.0, peak ? 1.0 : 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 0.0); return;
           #endif
           if (vWhat > 2.5) discard;
           if (vWhat < 0.5) { c = texture(tBody, vCuv).rgb; float m = texture(tBodyN, vCuv).b; L = dot(c, vec3(0.2126, 0.7152, 0.0722)); t = smoothstep(0.62, 0.88, m); b = 1.0 - smoothstep(0.12, 0.38, m); if (vAsh < 60.0) { t = 0.0; b = 0.0; under = 1.0 - smoothstep(0.13, 0.17, vRest); } else if (t < 0.5 && vArm.x > 0.45 && vRest > 0.6) under = 1.0; }
