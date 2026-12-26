@@ -17,11 +17,12 @@ export function bakeFar(renderer, tex, geo, cut, lite) { const RES = lite ? 64 :
   const card = new THREE.PlaneGeometry(2, 2); card.userData = { tris: 2 }; return { col: tex2[0].texture, nor: tex2[1].texture, frame: new THREE.Vector4(C.x, C.y, C.z, R), card, RES, drop: lite ? 1 : 0 };
 }
 
-const IGN = 'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
-export function farMaterial(pic, range, sun) { const { RES } = pic;
+// the same noise as the near plants' (planting.js): what one leaves out while they cross-fade, the other fills
+export const DITHER = 'float ign(vec2 p) { p = floor(p); return fract(sin(dot(p, vec2(12.9898, 78.233)) + p.x * p.y * 0.0137) * 43758.5453); }'; // plain noise: an ordered pattern shows as a weave
+export function farMaterial(pic, range, sun, gain = 1) { const { RES } = pic;
   const m = new THREE.MeshStandardMaterial({ map: pic.col, alphaTest: 0.5, roughness: 0.7, envMapIntensity: 0.5 });
   return patch(m, 'planting-impostor', (sh) => {
-    sh.uniforms.uNor = { value: pic.nor }; sh.uniforms.uFrame = { value: pic.frame }; sh.uniforms.uRange = { value: range }; sh.uniforms.uSun = sun;
+    sh.uniforms.uNor = { value: pic.nor }; sh.uniforms.uFrame = { value: pic.frame }; sh.uniforms.uRange = { value: range }; sh.uniforms.uSun = sun; sh.uniforms.uGain = { value: gain };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uFrame, uRange; uniform vec3 uSun; varying vec2 vUq; varying vec3 vSide, vTint; varying vec2 vFade; varying mat3 vToW;')
       .replace('#include <begin_vertex>', `
         mat3 I = mat3(instanceMatrix); vec3 ss = vec3(dot(I[0], I[0]), dot(I[1], I[1]), dot(I[2], I[2])), wC = instanceMatrix[3].xyz + I * uFrame.xyz, vw = cameraPosition - wC;
@@ -35,7 +36,7 @@ export function farMaterial(pic, range, sun) { const { RES } = pic;
           worldPosition.xyz += uSun * uFrame.w * length(instanceMatrix[1].xyz) * 1.6; // clear of the shadow its own nearer self throws while the two cross-fade
         #endif
         #include <shadowmap_vertex>`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uNor; varying vec2 vUq; varying vec3 vSide, vTint; varying vec2 vFade; varying mat3 vToW; vec3 gN; float gAo; ${IGN}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uNor; varying vec2 vUq; varying vec3 vSide, vTint; varying vec2 vFade; varying mat3 vToW; uniform float uGain; vec3 gN; float gAo; ${DITHER}`)
       .replace('#include <map_fragment>', `
         float dz = ign(gl_FragCoord.xy), dq = ign(gl_FragCoord.yx + 17.0); if ((vFade.x < 0.999 && 1.0 - dz > vFade.x) || (vFade.y < 0.999 && dz >= vFade.y)) discard;
         // between two sides (and two heights) each pixel picks one picture, by how near it is
@@ -45,7 +46,11 @@ export function farMaterial(pic, range, sun) { const { RES } = pic;
       .replace('#include <color_fragment>', '')
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz + normalize(vViewPosition) * 0.2), nonPerturbedNormal = normal;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.directDiffuse *= mix(0.45, 1.0, gAo); reflectedLight.directSpecular *= 0.12;`)
-      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = gAo; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * 1.15; } reflectedLight.indirectSpecular *= gAo * 0.3;');
+        reflectedLight.directDiffuse *= mix(0.45, 1.0, gAo) * vec3(1.32, 1.24, 1.42); reflectedLight.directSpecular *= 0.12; // as bright as the leaves it stands for (measured at 80 m)
+        #if NUM_DIR_LIGHTS > 0
+          reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.2 * gAo;
+        #endif
+        reflectedLight.directDiffuse *= uGain;`)
+      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = 0.32 + 0.68 * gAo; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * 2.25 * uGain; } reflectedLight.indirectSpecular *= gAo * 0.6;');
   });
 }
