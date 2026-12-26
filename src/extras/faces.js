@@ -8,6 +8,7 @@ import { attend } from './facegen/attend.js';
 import * as THREE from 'three';
 import { patch } from '../materials.js';
 import { sunVector } from '../sun.js';
+import { fitGlasses, glassesPatch } from '../crowd/glasses.js';
 import { dropLocks, roundHead } from './facegen/smooth.js';
 import { loadFolds } from '../people2/hats/build.js';
 import { fitHats } from '../people2/hats/crowd.js';
@@ -233,10 +234,10 @@ export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVect
   const hatFolds = crowd && (await loadFolds()), live = { sun: { value: sunDir.clone().normalize() } };
   await Promise.all(Object.values(kit.avatars).map(async (A) => {
     const I = info[A.name], K = A.attrs.aK; if (!I || K.count < I.n) { console.warn('faces: no data for', A.name); return; }
-    const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } dropLocks(A, I.eye); tips(A, I.eye); if (!lite) roundHead(A, I.eye, { len: 0.0065, all: true }); else K.needsUpdate = true; if (crowd) fitHats(A, I.eye, hatFolds, { patch, light: lite });
+    const src = new Uint8Array(raw, I.off, I.n * 2), k = K.array; for (let i = 0; i < I.n; i++) if (k[i * 4] === 1 || k[i * 4] === 2) { k[i * 4 + 2] = src[i * 2]; k[i * 4 + 3] = src[i * 2 + 1]; } dropLocks(A, I.eye); tips(A, I.eye); if (!lite) roundHead(A, I.eye, { len: 0.0065, all: true }); else K.needsUpdate = true; if (crowd) { fitHats(A, I.eye, hatFolds, { patch, light: lite }); fitGlasses(A, I.eye, { light: lite }); }
     const map = await load(A.name + '_m.webp', 2).catch(() => flat), row = (n) => A.anim.clips[n]?.row ?? -9;
     const u = { tFM: { value: map }, tFD: det, uDet: on, uDetL: { value: names.indexOf(A.name) }, ...gen.attach(A, I.eye), uOld: { value: OLD[A.name] ?? (A.child ? 0 : 0.06) }, uSkin: { value: new THREE.Vector3(...I.skin) }, uHair: { value: new THREE.Vector3(...I.hair) }, uSex: { value: A.child ? 2 : A.sex === 'm' ? 0 : 1 }, uIris: { value: new THREE.Vector2(...I.iris) }, uSkCy: { value: A.u.uSkC.value.y }, uEye: { value: new THREE.Vector4(...I.eye) }, uRest: { value: new THREE.Vector3(I.rest[0], I.rest[1], 0) }, uJaw: { value: new THREE.Vector3(...I.jaw) }, uMouth: { value: new THREE.Vector3(...I.mouth) }, uSunW: live.sun, uTalk: { value: new THREE.Vector4(row('gestic_talk_relaxed_01'), row('gestic_talk_neutral_01'), row('gestic_laugh_low'), 0) } };
-    A.face = u; if (crowd) A.u.uSunIn.value.copy(live.sun.value); if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; } if (crowd) faceDepth(A.depth, u);
+    A.face = u; if (crowd) A.u.uSunIn.value.copy(live.sun.value); if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; } if (crowd) { faceDepth(A.depth, u); glassesPatch(A); }
   }));
   if (crowd && kit.hero && !lite) heroPatch(kit, await load('Business_Male_01_m.webp', 2).catch(() => flat), live.sun);
   // close-up maps stream in behind the loading screen: one array, so that a face can wear the pores and lines of another head

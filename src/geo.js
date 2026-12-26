@@ -1,39 +1,48 @@
 // Low-level geometry helpers. Plan coordinates are [x east, y north]; world is (x, height, -y).
 import * as THREE from 'three';
 
+// A growing list of 32-bit floats. Plain arrays of numbers take twice the room, and a phone's browser kills a tab that takes too much.
+export class Floats {
+  constructor() { this.a = new Float32Array(192); this.length = 0; }
+  room(n) { const need = this.length + n; if (need > this.a.length) { const b = new Float32Array(Math.max(need, Math.ceil(this.a.length * 1.6))); b.set(this.a.subarray(0, this.length)); this.a = b; } }
+  push(...v) { this.room(v.length); for (let i = 0; i < v.length; i++) this.a[this.length++] = v[i]; }
+  pad(n) { if (n <= this.length) return; this.room(n - this.length); this.a.fill(0, this.length, n); this.length = n; }
+  view() { return this.a.subarray(0, this.length); }
+  take() { const r = this.a.slice(0, this.length); this.a = null; return r; } // hands the numbers over; the list is empty and closed after it
+}
+
 export class GeoBuilder {
-  constructor(edges = false) { this.pos = []; this.nor = []; this.uv = []; this.col = []; this.edges = edges; this.ed = []; }
+  constructor(edges = false) { this.pos = new Floats(); this.nor = new Floats(); this.uv = new Floats(); this.col = new Floats(); this.edges = edges; this.ed = new Floats(); }
   // Triangle with flat normal; points are THREE.Vector3-like arrays [x,y,z]
   tri(a, b, c, ua, ub, uc, color = [1, 1, 1]) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    this.pos.push(...a, ...b, ...c);
-    for (let i = 0; i < 3; i++) this.nor.push(nx, ny, nz);
-    this.uv.push(...ua, ...ub, ...uc);
-    this.col.push(...color, ...color, ...color);
+    const P = this.pos, N = this.nor, U = this.uv, C = this.col; P.room(9); N.room(9); U.room(6); C.room(9); let i = P.length, j = U.length;
+    for (const p of [a, b, c]) { P.a[i] = p[0]; N.a[i] = nx; C.a[i++] = color[0]; P.a[i] = p[1]; N.a[i] = ny; C.a[i++] = color[1]; P.a[i] = p[2]; N.a[i] = nz; C.a[i++] = color[2]; }
+    for (const p of [ua, ub, uc]) { U.a[j++] = p[0]; U.a[j++] = p[1]; } P.length = N.length = C.length = i; U.length = j;
   }
   quad(a, b, c, d, ua, ub, uc, ud, color) { this.tri(a, b, c, ua, ub, uc, color); this.tri(a, c, d, ua, uc, ud, color); }
   // the same with its edges measured, for the edge rounding in limestone(): fl = left (a-d), right (b-c), bottom (a-b), top (d-c), 0 where the face runs on or meets a wall
   face(a, b, c, d, color, fl = [1, 1, 1, 1]) {
     this.quad(a, b, c, d, [0, 0], [1, 0], [1, 1], [0, 1], color); if (!this.edges) return;
     const e = this.ed, l = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), w = l(a, b), h = l(a, d), u = fl[0] ? 0 : 100, v = fl[2] ? 0 : 100, W = w + u + (fl[1] ? 0 : 100), H = h + v + (fl[3] ? 0 : 100);
-    while (e.length < (this.count - 6) * 4) e.push(0); for (const [x, y] of [[0, 0], [w, 0], [w, h], [0, 0], [w, h], [0, h]]) e.push(u + x, v + y, W, H);
+    e.pad((this.count - 6) * 4); for (const [x, y] of [[0, 0], [w, 0], [w, h], [0, 0], [w, h], [0, h]]) e.push(u + x, v + y, W, H);
   }
   // a quad with a normal at each corner
-  smooth(P, N, color) { const [a, b, c, d] = P; this.quad(a, b, c, d, [0, 0], [1, 0], [1, 1], [0, 1], color); let k = this.nor.length - 18; for (const i of [0, 1, 2, 0, 2, 3]) for (const x of N[i]) this.nor[k++] = x; }
+  smooth(P, N, color) { const [a, b, c, d] = P; this.quad(a, b, c, d, [0, 0], [1, 0], [1, 1], [0, 1], color); let k = this.nor.length - 18; for (const i of [0, 1, 2, 0, 2, 3]) for (const x of N[i]) this.nor.a[k++] = x; }
   // facade cell frame for every vertex added since the last call: [x, y, z, bay, dx, dz, 0, floor, y0, y1]
-  frame(f) { const c = this.cell || (this.cell = []); while (c.length < this.pos.length / 3 * 10) c.push(...f); }
-  get count() { return this.pos.length / 3; }
+  frame(f) { const c = this.cell || (this.cell = new Floats()); while (c.length < this.pos.length / 3 * 10) c.push(...f); }
+  get count() { return this.pos.length / 3; } // still true after build()
   build() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    if (this.cell) { this.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); const pick = (o, n) => { const a = new Float32Array(this.count * n); for (let i = 0; i < this.count; i++) for (let k = 0; k < n; k++) a[i * n + k] = this.cell[i * 10 + o + k]; return new THREE.BufferAttribute(a, n); }; g.setAttribute('aOrg', pick(0, 4)); g.setAttribute('aDir', pick(4, 4)); g.setAttribute('aSpan', pick(8, 2)); }
-    if (this.edges) { while (this.ed.length < this.count * 4) this.ed.push(0); g.setAttribute('aEd', new THREE.Float32BufferAttribute(this.ed, 4)); g.deleteAttribute('uv'); } // stone from world position: no uv
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos.take(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nor.take(), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(this.uv.take(), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col.take(), 3));
+    if (this.cell) { this.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); const pick = (o, n) => { const a = new Float32Array(this.count * n); for (let i = 0; i < this.count; i++) for (let k = 0; k < n; k++) a[i * n + k] = this.cell.a[i * 10 + o + k]; return new THREE.BufferAttribute(a, n); }; g.setAttribute('aOrg', pick(0, 4)); g.setAttribute('aDir', pick(4, 4)); g.setAttribute('aSpan', pick(8, 2)); this.cell = null; }
+    if (this.edges) { this.ed.pad(this.count * 4); g.setAttribute('aEd', new THREE.BufferAttribute(this.ed.take(), 4)); g.deleteAttribute('uv'); } // stone from world position: no uv
     g.computeBoundingSphere();
     return g;
   }

@@ -138,7 +138,13 @@ export class Front {
   ornament(t, h0, h1) {
     const g = this.p.stone, s = (w, a, b, o, drop = 0) => this.box(g, t - w / 2, t + w / 2, a, b, 0, o, PALE, { drop }); s(0.34, h0, h0 + 0.3, 0.2); s(0.22, h0 + 0.3, h1 - 0.9, 0.12); s(0.36, (h0 + h1) / 2 - 0.35, (h0 + h1) / 2 + 0.35, 0.19); s(0.42, h1 - 0.9, h1 - 0.45, 0.24); s(0.26, h1 - 0.45, h1, 0.17); s(0.12, h1, h1 + 0.45, 0.1, 0.1);
   }
-  lamp(t, h) { const g = this.p.near; this.box(g, t - 0.05, t + 0.05, h - 0.35, h - 0.25, 0, 0.3, BRONZE); this.box(g, t - 0.13, t + 0.13, h - 0.25, h + 0.3, 0.12, 0.38, BRONZE); this.box(g, t - 0.09, t + 0.09, h - 0.2, h + 0.22, 0.15, 0.385, [0.9, 0.82, 0.62]); }
+  // large wall lantern beside an entrance: plate, arm, six-sided body of lit panes between bronze bars, stepped hood and foot (its size read off an aerial at dusk, its form assumed)
+  lamp(t, h, o = 0.95) {
+    const g = this.p.near, C = [0.60, 0.50, 0.33]; this.box(g, t - 0.11, t + 0.11, h - 0.2, h + 0.75, o - 0.46, o - 0.36, BRONZE); this.box(g, t - 0.03, t + 0.03, h + 0.62, h + 0.68, o - 0.4, o, BRONZE);
+    const ring = (r0, y0, r1, y1, col, e = 1) => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, b = (i + 1) / 6 * Math.PI * 2, P = (q, r, y) => this.P(t + Math.sin(q) * r, o + Math.cos(q) * r, y); g.face(P(a, r0, y0), P(b, r0, y0), P(b, r1, y1), P(a, r1, y1), col, [e, e, e, e]); } };
+    ring(0.13, h, 0.19, h + 0.5, C); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = Math.sin(a), z = Math.cos(a); for (const [r, y0, y1] of [[0.15, h, h + 0.25], [0.18, h + 0.25, h + 0.5]]) this.box(g, t + x * r - 0.012, t + x * r + 0.012, y0, y1, o + z * r - 0.012, o + z * r + 0.012, BRONZE, { top: false, bot: false }); }
+    ring(0.205, h + 0.5, 0.205, h + 0.54, BRONZE); ring(0.205, h + 0.54, 0.09, h + 0.64, BRONZE); ring(0.09, h + 0.64, 0.02, h + 0.72, BRONZE); ring(0.05, h - 0.1, 0.15, h, BRONZE); ring(0.005, h - 0.18, 0.05, h - 0.1, BRONZE);
+  }
 }
 const arcAt = (h, t) => { const w = (h.b - h.a) / 2, x = Math.min(1, Math.abs((t - (h.a + h.b) / 2) / w)), r = (w * w + h.rise * h.rise) / (2 * h.rise); return Math.sqrt(Math.max(0, r * r - x * x * w * w)) - (r - h.rise); };
 

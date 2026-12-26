@@ -15,11 +15,15 @@ const shape = (ch) => glyphs[ch] ??= (() => {
 })();
 const kern = (t, small) => { let x = 0; return [...t].map((ch) => { const up = ch.toUpperCase(), k = ch !== up ? small : 1, w = ch === ' ' ? 260 : G[up][0] * k, r = { ch: up, x, k }; x += w; r.end = x; return r; }); };
 // M: mesh with tri() and quad(). at(x, y, z): metres along, up and out from the middle of the foot of the line. H: height of a capital, W: length to fill (or null)
-export function letters(M, text, at, { H, W = null, depth = 0.03, bevel = 0.006, track = 60, small = 0.8, col = 1 }) {
+export function letters(M, text, at, { H, W = null, depth = 0.03, bevel = 0.006, track = 60, small = 0.8, col = 1, cut = false }) {
   const L = kern(text, small), u = H / CAP, n = L.length - 1; let tr = track * u; const raw = L[n].end * u; if (W != null && n) tr = (W - raw) / n; const len = raw + tr * n;
   L.forEach((g, i) => {
-    if (g.ch === ' ') return; const S = shape(g.ch), k = u * g.k, x0 = g.x * u + tr * i - len / 2, b = Math.min(bevel, k * 17), P = (p, r, z) => at(x0 + p.x * k + (r ? r.x * b : 0), p.y * k + (r ? r.y * b : 0), z), rim = new Map(); S.C.forEach((c, j) => c.forEach((p, q) => rim.set(p, S.rims[j][q])));
+    if (g.ch === ' ') return; const S = shape(g.ch), k = u * g.k, x0 = g.x * u + tr * i - len / 2, b = cut ? k * 15 : Math.min(bevel, k * 17), P = (p, r, z) => at(x0 + p.x * k + (r ? r.x * b : 0), p.y * k + (r ? r.y * b : 0), z), rim = new Map(); S.C.forEach((c, j) => c.forEach((p, q) => rim.set(p, S.rims[j][q])));
     const o = at(x0, 0, 0), f = at(x0, 0, 1), hint = [f[0] - o[0], f[1] - o[1], f[2] - o[2]];
+    if (cut) { // sunk into the stone and gilded: drawn on the face, the sides of the cut shaded as they turn, dark under the upper lip
+      const Z = 0.005; for (const { pts, tri } of S.parts) for (const [a, d, c] of tri) M.tri(P(pts[a], rim.get(pts[a]), Z), P(pts[d], rim.get(pts[d]), Z), P(pts[c], rim.get(pts[c]), Z), hint, col);
+      S.C.forEach((c, j) => c.forEach((p, q) => { const e = (q + 1) % c.length, v = c[e], r0 = S.rims[j][q], r1 = S.rims[j][e], ny = -(v.x - p.x) * S.s, nx = (v.y - p.y) * S.s, l = Math.hypot(nx, ny) || 1, y = ny / l, s = y > 0.25 ? 0.16 + 0.1 * (1 - y) : y < -0.25 ? 1.15 : nx / l * 0.5 > 0 ? 0.62 : 0.34, wide = 1.5, w = (r) => ({ x: -r.x * (wide - 1), y: -r.y * (wide - 1) }); M.quad(P(p, y > 0.25 ? w(r0) : null, Z + 0.001), P(v, y > 0.25 ? w(r1) : null, Z + 0.001), P(v, r1, Z + 0.001), P(p, r0, Z + 0.001), hint, s); }));
+      return; }
     for (const { pts, tri } of S.parts) for (const [a, d, c] of tri) M.tri(P(pts[a], rim.get(pts[a]), depth), P(pts[d], rim.get(pts[d]), depth), P(pts[c], rim.get(pts[c]), depth), hint, col);
     S.C.forEach((c, j) => c.forEach((p, q) => { const e = (q + 1) % c.length, v = c[e], r0 = S.rims[j][q], r1 = S.rims[j][e], nx = (v.y - p.y) * S.s, ny = -(v.x - p.x) * S.s, l = Math.hypot(nx, ny) || 1, A = at(x0 + p.x * k, p.y * k, 0), B = at(x0 + p.x * k + nx / l, p.y * k + ny / l, 0), h = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
       M.quad(A, P(v, null, 0), P(v, null, depth - b), P(p, null, depth - b), h, col); M.quad(P(p, null, depth - b), P(v, null, depth - b), P(v, r1, depth), P(p, r0, depth), [h[0] + hint[0], h[1] + hint[1], h[2] + hint[2]], col); }));

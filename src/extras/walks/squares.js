@@ -15,7 +15,7 @@ export function repave(data, maps, tags) {
   const cells = (b, m, fn) => { for (let j = Math.max(0, Math.floor((b[1] - m - Y0) * S)); j <= Math.min(H - 1, (b[3] + m - Y0) * S); j++) for (let i = Math.max(0, Math.floor((b[0] - m - X0) * S)); i <= Math.min(W - 1, (b[2] + m - X0) * S); i++) fn((j * W + i) * 4, X0 + (i + 0.5) / S, Y0 + (j + 0.5) / S); };
   const boxes = list.map((q) => boxOf(q.o)); if (quad.length) boxes.push([-125, -335, 185, 95]);
   for (const b of boxes) cells(b, 2.5, (k) => { A[k + 2] = 0; });
-  for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) { const e = boxOf(b.o); if (boxes.some((q) => q[0] - 5 < e[2] && q[2] + 5 > e[0] && q[1] - 5 < e[3] && q[3] + 5 > e[1])) maps.poly(2, b.o, b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); }
+  for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) { const e = boxOf(b.o); if (boxes.some((q) => q[0] - 5 < e[2] && q[2] + 5 > e[0] && q[1] - 5 < e[3] && q[3] + 5 > e[1])) for (const o of b.foot || [b.o]) maps.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); }
   if (quad.length) {
     for (const o of tags.beds || []) maps.poly(2, o, []);
     const R = quad[0].o; cells(boxOf(R), AROUND + 2, (k, x, y) => { if (x > APRON[0] && x < APRON[2] && y > APRON[1] && y < APRON[3]) return; const v = Math.max(0, Math.min(255, (0.5 + (distTo(R, x, y) - AROUND) / 4) * 255)); if (A[k] > v) A[k] = v; });

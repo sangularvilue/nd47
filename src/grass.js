@@ -12,8 +12,8 @@ import { TURF, turfTuft, turfAccent, turfLit, TURF_BLADE_GLSL, TURF_FACE_GLSL } 
 const LEAF = '(0.12 + 0.88 * textureLod(uFall, guv, 0.0).r) * (0.35 + 0.65 * smoothstep(0.30, 0.65, n2.a * 0.5 + n3.b * 0.5))';
 // kind: [field size m, plants per m2, share standing, given the sward s]
 const ACCENTS = {
-  ultra: { clover: [11, 26, 's.clo'], leaves: [38, 2.6, LEAF], dandelion: [15, 0.7, 'smoothstep(0.35, 0.65, n2.g)'], plantain: [15, 0.45, 'smoothstep(0.1, 0.5, s.thin)'], seed: [9, 0.6, 'n3.r * (1.0 - s.thin)'], bloom: [24, 0.035, '1.0'], clock: [20, 0.02, '1.0'] },
-  high: { clover: [8, 24, 's.clo'], leaves: [30, 2.0, LEAF], dandelion: [12, 0.6, 'smoothstep(0.35, 0.65, n2.g)'] },
+  ultra: { clover: [11, 26, 's.clo'], dandelion: [15, 0.7, 'smoothstep(0.35, 0.65, n2.g)'], plantain: [15, 0.45, 'smoothstep(0.1, 0.5, s.thin)'], seed: [9, 0.6, 'n3.r * (1.0 - s.thin)'], bloom: [24, 0.035, '1.0'], clock: [20, 0.02, '1.0'] },
+  high: { clover: [8, 24, 's.clo'], dandelion: [12, 0.6, 'smoothstep(0.35, 0.65, n2.g)'] },
   lite: { leaves: [20, 0.8, LEAF] },
 };
 // where a plant stands and what the lawn is like there

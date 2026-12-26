@@ -8,6 +8,8 @@ import { BRICK_GLSL, GLASS_GLSL, ROOM_GLSL, glassUniforms } from '../masonry.js'
 import { roofMetals, roofPatch } from './roofs.js';
 import { Parts, Front, lid } from './crossroads/kit.js';
 import { TABLE, IDS, frame, settle } from './crossroads/table.js';
+import { letters } from './stadium/letters.js';
+import { Skin } from './stadium/wall.js';
 
 const NEAR = 85, TILE = 36;
 const VARY = 'varying vec3 vXp; varying vec2 vXu;', VMAIN = '#include <fog_vertex>\n vXp = (modelMatrix * vec4(transformed, 1.0)).xyz; vXu = uv;';
@@ -87,14 +89,14 @@ function assemble(b, y0, ground, lite) {
   void lite; return { parts, tiles };
 }
 // depth below the coping in place of the height, for age()
-const below = (gb, from, top) => { for (let i = from; i < gb.count; i++) gb.uv[i * 2 + 1] = top - gb.pos[i * 3 + 1]; return gb.count; };
+const below = (gb, from, top) => { for (let i = from; i < gb.count; i++) gb.uv.a[i * 2 + 1] = top - gb.pos.a[i * 3 + 1]; return gb.count; };
 const lift = (m, y0) => ({ ...m, span: (m.span || []).map((v) => v.map((q) => q + y0)), trans: (m.trans || []).map((q) => q + y0) });
 export { assemble };
 
 let mats = null;
 async function materials(ctx) {
   if (mats) return mats; await roofMetals(ctx); const M = (o = {}) => new THREE.MeshStandardMaterial({ color: 0xffffff, ...o });
-  mats = { brick: age(wallSkin(M({ color: new THREE.Color(0.90, 0.78, 0.68) }), { kind: 'brick', mix: 'south', scale: [1, 1], key: 'xroads' })), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial() };
+  mats = { brick: age(wallSkin(M({ color: new THREE.Color(0.90, 0.78, 0.68) }), { kind: 'brick', mix: 'south', scale: [1, 1], key: 'xroads' })), stone: limestone(M({ vertexColors: true, roughness: 0.82 }), true), glass: glassMaterial(), grille: grilleMaterial(), slots: slotMaterial(), roof0: roofPatch(M(), 'flat', { tone: [1, 0.55, 0.008, 0.37] }), roof1: roofPatch(M(), 'flat', { tone: [2, 0.45, 0.008, 0.61] }), roof2: greenMaterial(), bronze: M({ color: 0x2a2521, metalness: 0.75, roughness: 0.42, vertexColors: true, side: THREE.DoubleSide }) };
   for (const m of Object.values(mats)) { m.shadowSide = THREE.DoubleSide; if (ctx.stage) installMaterial(m, null); } return mats; // on campus finalize() installs them with the shadow cascades; without it every cascade's sun would add up
 }
 
@@ -104,6 +106,8 @@ export async function build(ctx) {
   for (const b of data.buildings) {
     if (!IDS.has(b.id)) continue; const { parts: p, tiles } = assemble(b, baseOf(b), TER, lite);
     put(p.brick, m.brick); put(p.stone, m.stone); put(p.glass, m.glass, { cast: false, extra: (g) => g.setAttribute('aPane', new THREE.Float32BufferAttribute(p.pane, 4)) }); put(p.grille, m.grille, { cast: false }); put(p.slots, m.slots, { cast: false, extra: (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i += 6) { const a = Math.min(u.getX(i), u.getX(i + 1)), L = Math.abs(u.getX(i + 1) - u.getX(i)), n = Math.round(L / 0.30), y = u.getY(i); for (let k = i; k < i + 6; k++) u.setXY(k, (u.getX(k) - a) / L * n, (u.getY(k) - y) / 0.62); } } });
+    if (TABLE[b.id].words) { const y0 = baseOf(b), f = new Front(p, frame(b), 'S', -661.8, 412, 455.5, y0, y0 + 18), W = new Skin(); for (const [w, x, H, L = null] of TABLE[b.id].words) letters(W, w, (u, v, z) => f.P(x + u, 0.2 + z, y0 + 4.51 + (0.86 - H) / 2 + v), { H, W: L, depth: 0.03, bevel: 0.006 }); // bronze letters on the lintels
+      stats.tris += W.i.length / 3; group.add(W.mesh(m.bronze, true)); }
     p.roof.forEach((g, i) => put(g, m['roof' + i], { cast: true }));
     rain.push(...p.rain);
     for (const k of ['brick', 'stone', 'glass', 'grille', 'slots']) stats.tris += p[k].count / 3;

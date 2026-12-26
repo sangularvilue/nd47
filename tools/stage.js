@@ -40,6 +40,7 @@ let WORLD = null, WIN = null; if (q.has('bld')) {
   await Promise.all([loadMasonry(renderer, at('assets/tex/'), false), loadWalls(renderer, at('assets/'), false, 'ultra', ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, false); { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
   WORLD = buildWorld(data, T, scene, { sunDir }); WIN = buildWindows(WORLD.windows, scene, { radius: 77, max: 2600, cast: true, mid: 200 });
 }
+let GRASS = null; if (WORLD && q.has('grass')) { const { buildGrass } = await import('../src/grass.js'); GRASS = buildGrass(scene, WORLD.maps, q.get('q') || 'ultra'); } // grass=1, with bld= and r=1: the blades round the camera, as on campus
 const extras = await buildExtras({ engine, scene, T, data, L: null, world: WORLD, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), film: q.has('film'), stage: !WORLD }, (q.get('m') || '').split(',').filter(Boolean));
 if (WORLD) scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.userData?.patches || m?.isMeshStandardMaterial) installMaterial(m, null); });
 if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own here
@@ -53,7 +54,7 @@ if (q.has('tree')) { // tree=data with bld=x,y,radius&r=1: the surveyed ones rou
   const z = await buildEzTrees(q.get('tree') === 'data' ? window.__trees : q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/'), sunDir, data: WORLD || window.__trees?.length ? data : { buildings: [] } }), f = buildFallingLeaves(scene, T, 'ultra'); window.__trees = z;
   scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
   console.warn('trees', z.variants.filter((v) => !/ x0 /.test(v)).join(' | ')); let first = true;
-  extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); } });
+  extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); if (f.lying?.count && f.lying.count.join() !== window.__lying) { window.__lying = f.lying.count.join(); console.warn('lying leaves near, far', window.__lying); } } });
 }
 if (q.has('shrubs')) { // shrubs=1, with tree=: the clipped shrubs along the halls; __shrubs lists where each kind stands
   const { buildUndergrowth } = await import('../src/ambient.js'), u = buildUndergrowth(data, scene, T, (b) => b.build()); scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
@@ -71,5 +72,5 @@ function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around t
 window.__stage = { gq: GQ, GI, setOutdoorLight, engine, walk(x, y, vx, vy, sec) { who.x = x; who.y = y; for (let t = 0; t < sec; t += 1 / 60) { engine.move(vx, vy); engine.update(1 / 60, who); } return [who.x, who.y, engine.doors.list.map((d) => d.openness)]; }, scene, camera, renderer, extras, TER, THREE, sun, shot(e, t, fov = 50, steps = 3) {
   lay(t[0], t[2]); camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(e[0], TER.h(e[0], e[2]) + e[1], -e[2]); camera.lookAt(t[0], TER.h(t[0], t[2]) + t[1], -t[2]); camera.updateMatrixWorld();
   if (q.has('holes')) { const pink = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide }); ground.material = pink; scene.background = new THREE.Color(0xff00ff); scene.traverse((o) => { if (o.isMesh && o.material?.isShaderMaterial) o.visible = false; }); } // whatever shows through a wall or floor shows pink
-  WORLD?.updateGround?.(camera.position); WIN?.update(camera.position); GQ?.update(1, camera.position); window.__cars?.update(camera.position, true); window.__team?.update(camera.position); window.__gear?.update(camera.position.x, -camera.position.z);
+  WORLD?.updateGround?.(camera.position); GRASS?.update(camera); WIN?.update(camera.position); GQ?.update(1, camera.position); window.__cars?.update(camera.position, true); window.__team?.update(camera.position); window.__gear?.update(camera.position.x, -camera.position.z);
   for (let i = 0; i < steps; i++) extras.update(0.033, camera.position, { x: e[0], y: e[2] }); sky.update(0); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };
