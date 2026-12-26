@@ -3,15 +3,15 @@
 // stand-ins at the places of the real ones.
 import * as THREE from 'three';
 import { NOISE } from '../basilica/shade.js';
-import { C, R, Y, HALL, RING, DOME, DOOR, GI_SCALE, NEAR, LAMP, GRIDS } from './plan.js';
+import { C, R, Y, HALL, RING, DOME, DOOR, GI_SCALE, NEAR, LAMP } from './plan.js';
 const f = (v) => v.toFixed(4), v3 = (a) => `vec3(${a.map(f).join()})`;
 
 const LIGHT = `
 uniform sampler3D uGA, uGB; uniform vec3 uA0, uA1, uB0, uB1; uniform float uAmb, uDoor; uniform vec3 uSunL, uSunC, uWho; uniform vec3 uHang[19];
-vec3 side(sampler3D t, vec3 q, float s, float n) { vec3 a = texture(t, vec3((clamp(q.x, 0.5 / n, 1.0 - 0.5 / n) + s) / 6.0, q.yz)).rgb; return a * a; }
-vec3 six(sampler3D t, vec3 q, vec3 n, float k) { vec3 w = n * n; return side(t, q, n.x > 0.0 ? 0.0 : 1.0, k) * w.x + side(t, q, n.y > 0.0 ? 2.0 : 3.0, k) * w.y + side(t, q, n.z > 0.0 ? 4.0 : 5.0, k) * w.z; }
+vec3 side(sampler3D t, vec3 q, float s) { float n = float(textureSize(t, 0).x) / 6.0; vec3 a = texture(t, vec3((clamp(q.x, 0.5 / n, 1.0 - 0.5 / n) + s) / 6.0, q.yz)).rgb; return a * a; }
+vec3 six(sampler3D t, vec3 q, vec3 n) { vec3 w = n * n; return side(t, q, n.x > 0.0 ? 0.0 : 1.0) * w.x + side(t, q, n.y > 0.0 ? 2.0 : 3.0) * w.y + side(t, q, n.z > 0.0 ? 4.0 : 5.0) * w.z; }
 vec3 giAt(vec3 p, vec3 n) {
-  vec3 r = p + n * 0.3; float up = smoothstep(4.35, 5.0, r.y); vec3 e = vec3(0.0); if (up < 1.0) e += six(uGA, (r - uA0) / uA1, n, ${f(GRIDS[0].n[0])}) * (1.0 - up); if (up > 0.0) e += six(uGB, (r - uB0) / uB1, n, ${f(GRIDS[1].n[0])}) * up;
+  vec3 r = p + n * 0.3; float up = smoothstep(4.35, 5.0, r.y); vec3 e = vec3(0.0); if (up < 1.0) e += six(uGA, (r - uA0) / uA1, n) * (1.0 - up); if (up > 0.0) e += six(uGB, (r - uB0) / uB1, n) * up;
   vec2 d = p.xz - uWho.xy; float h = max(0.0, p.y - uWho.z); return e * ${f(GI_SCALE)} * uAmb * (1.0 - 0.6 * exp(-dot(d, d) * 7.0) * exp(-h * 3.0)); }
 float band(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * smoothstep(b + s, b - s, x); }
 vec3 sunAt(vec3 p) {

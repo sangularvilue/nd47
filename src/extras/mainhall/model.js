@@ -96,7 +96,7 @@ export function buildModel({ lite = false } = {}) {
   }
   B.sheet([...oct(R.h)], 0, true, M.tile);
   // turned balusters of the two railings
-  { const prof = [[0.034, 0], [0.034, 0.05], [0.02, 0.08], [0.037, 0.18], [0.018, 0.37], [0.026, 0.41], [0.018, 0.44], [0.03, 0.53], [0.022, 0.61], [0.034, 0.65], [0.034, 0.7]], near = lathe(prof, lite ? 5 : 8), far = lathe([0, 3, 4, 7, 10].map((i) => prof[i]), 5);
+  { const prof = [[0.034, 0], [0.034, 0.05], [0.02, 0.08], [0.037, 0.18], [0.018, 0.37], [0.026, 0.41], [0.018, 0.44], [0.03, 0.53], [0.022, 0.61], [0.034, 0.65], [0.034, 0.7]], far = lathe([0, 3, 4, 7, 10].map((i) => prof[i]), lite ? 4 : 5), near = lite ? far : lathe(prof, 8);
     const ring = (y, cnt) => circle(RING - 0.05, cnt).map(([u, v]) => at(u, y + 0.16, v)); inst.push({ name: 'baluster', geo: near, mat: M.darkv, m: ring(Y.floor[1], 104) }, { name: 'balusterFar', geo: far, mat: M.darkv, m: ring(Y.floor[2], 84) });
     // and of the arches of the fourth floor
     const list = []; for (let k = 0; k < 4; k++) { const W = face(k * 2); for (let i = 0; i < 20; i++) { const p = W.at(W.L / 2 - 1.86 + i * 3.72 / 19, Y.floor[3] + 0.16, -0.12); list.push(at(p.x, p.y, p.z)); } } inst.push({ name: 'balusterArch', geo: far, mat: M.darkv, m: list }); }
