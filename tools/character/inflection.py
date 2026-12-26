@@ -54,6 +54,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     for name in ("clip", "audio", "output"):
         ap.add_argument(name, type=Path)
+    ap.add_argument(
+        "--channel", action="store_true", help="Write just the pitch array for the editor"
+    )
     args = ap.parse_args()
     clip = json.loads(args.clip.read_text())
     pcm = np.frombuffer(
@@ -79,7 +82,8 @@ if __name__ == "__main__":
     if np.count_nonzero(raw) < 3:
         raise ValueError("Too few voiced frames for a relative pitch estimate")
     clip["delivery"]["inflection"] = track.round(4).tolist()
-    args.output.write_text(json.dumps(clip, separators=(",", ":")) + "\n")
+    payload = clip["delivery"]["inflection"] if args.channel else clip
+    args.output.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
     print(
         f"{np.count_nonzero(raw)}/{len(raw)} voiced frames, estimated median {np.median(raw[raw>0]):.1f} Hz"
     )

@@ -33,6 +33,19 @@ export const narration = () =>
   once('cart', async () =>
     checkPerformance(await (await fetch(new URL('cart.json', root))).json(), (await pack('face2')).keys),
   );
+// Share the phone timing and staging with the original reading. Only the
+// derived relative pitch cues are loaded on demand. Never mutate the base.
+export const recital = () =>
+  once('cart-pitch', async () => {
+    const [clip, response, face] = await Promise.all([
+      narration(),
+      fetch(new URL('cart-pitch.json', root)),
+      pack('face2'),
+    ]);
+    if (!response.ok) throw Error('Pitch cues unavailable');
+    const inflection = await response.json();
+    return checkPerformance({ ...clip, delivery: { ...clip.delivery, inflection } }, face.keys);
+  });
 export const voiceURL = new URL('cart.ogg', root).href;
 const image = (name) =>
   once(name, () => new T.ImageLoader().loadAsync(new URL('../people2/' + name + '.webp', root).href));

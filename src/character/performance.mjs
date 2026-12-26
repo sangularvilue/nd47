@@ -176,7 +176,7 @@ export function sample(clip, seconds, talk = true) {
     tongue = 0;
   if (talk)
     for (const [a, b, k] of clip.phones) {
-      if (t < a - 0.115 || t > b + 0.06) continue;
+      if (t < a - 0.115 || t > b + (pitchCue ? 0.081 : 0.06)) continue;
       const w = smooth(a - 0.115, a + 0.006, t) * smooth(b + 0.06, b - 0.028, t);
       // A diphthong travels between two vowel targets on a single phone.
       // Longer syllables expose the change in lip spread and jaw aperture.
@@ -237,8 +237,15 @@ export function sample(clip, seconds, talk = true) {
       round += r * w;
       wide += s * w;
       weight += w;
-      if (/^(M|B|P)$/.test(k))
-        seal = Math.max(seal, smooth(a - 0.085, a - 0.014, t) * smooth(b + 0.035, b - 0.02, t));
+      if (/^(M|B|P)$/.test(k)) {
+        // The jaw scales down as the lips seal, then the contact solver
+        // attenuates the same separation again. Invert that squared response
+        // as the vowel opens. Leave a full hold through the phone midpoint.
+        const release = pitchCue
+          ? 1 - Math.sqrt(smooth(b - Math.min(0.039, (b - a) * 0.28), b + 0.081, t))
+          : smooth(b + 0.035, b - 0.02, t);
+        seal = Math.max(seal, smooth(a - 0.085, a - 0.014, t) * release);
+      }
       if (/^[FV]$/.test(k)) lip = Math.max(lip, w);
       if (/^(L|T|D|N|TH|DH)$/.test(k)) tongue = Math.max(tongue, w);
     }

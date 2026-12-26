@@ -1,5 +1,5 @@
 import { fields, labels, cast, styles, validate, stageOf, changeStage } from './recipe.mjs';
-import { voiceURL, character, narration, pack } from './nd47.mjs';
+import { voiceURL, character, narration, recital, pack } from './nd47.mjs';
 import { importCapture } from './capture.mjs';
 import { checkPerformance } from './performance.mjs';
 import { bakeCrowd } from './crowd.mjs';
@@ -17,6 +17,7 @@ let r = { ...cast[0] },
   base = r,
   tab = 'Build',
   clip = null,
+  reading = true,
   history = [],
   playing = false,
   last = 0,
@@ -104,9 +105,9 @@ function sync() {
   $('bench').hidden = s.view !== 'Crowd';
   const talking = s.mode === 'Talk' && s.view !== 'Crowd';
   $('referenceMount').hidden = !talking || !reference?.videoWidth;
-  $('audio').disabled = !talking || (!!clip && !reference);
+  $('audio').disabled = !talking || (!reading && !reference);
   $('audio').textContent = audio.muted ? 'Muted' : 'Sound on';
-  $('motion').options[0].textContent = clip ? 'Tracks' : 'Talk';
+  $('motion').options[0].textContent = reading ? 'Talk' : 'Tracks';
   $('motion').options[0].value = 'Talk';
   $('motion').value = s.view === 'Crowd' ? 'Walk' : s.mode;
   $('motion').disabled = s.view === 'Crowd';
@@ -214,12 +215,20 @@ upload('file', (raw) => {
 $('import').onclick = () => $('trackFile').click();
 async function performanceClip(data, title) {
   const selected = data ? checkPerformance(data, (await pack('face0')).keys) : null;
+  const original = await narration();
   clearReference();
   $('captureInfo').hidden = true;
+  // Only the built-in recording (including a saved copy of the pitch take)
+  // can use the local voice. Imported filenames are never fetched.
+  reading =
+    !selected ||
+    (selected.audio === original.audio &&
+      selected.duration === original.duration &&
+      selected.text === original.text);
   clip = selected;
   pause();
   seek(0);
-  $('time').max = (clip || (await narration())).duration;
+  $('time').max = (clip || original).duration;
   $('clip').textContent = title;
   await refresh({ mode: 'Talk', view: data?.targets ? 'Body' : 'Face', zoom: 1, yaw: 0 });
 }
@@ -296,6 +305,17 @@ for (const [id, direction] of [
 }
 const narrationTitle = $('clip').textContent;
 $('speech').onclick = () => performanceClip(null, narrationTitle);
+$('recital').onclick = async () => {
+  try {
+    await performanceClip(
+      await recital(),
+      'The Adventure of the Cart · pitch and vowel study · estimated motion',
+    );
+    seek(50 / 24);
+  } catch (e) {
+    notify(e.message);
+  }
+};
 $('gesture').onclick = async () => {
   try {
     const track = await (await fetch(new URL('../../assets/character/reach.json', import.meta.url))).json();
@@ -332,7 +352,7 @@ function pause() {
 }
 function clockMedia() {
   if (s.mode !== 'Talk' || s.view === 'Crowd') return null;
-  return reference || (!clip && !audio.muted ? audio : null);
+  return reference || (reading && !audio.muted ? audio : null);
 }
 function seek(t) {
   cursor = t;

@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import math
 from pathlib import Path
 import subprocess
@@ -59,6 +60,55 @@ def licensed(take):
     return dict(performance, delivery=delivery) == clip
 
 
+def unchanged_faces(previous, current, take, target):
+    """Permit a face-only edit when *all* other Cycles inputs compare equal."""
+    old = json.loads((previous / "scene.json").read_text())
+    if "growth" in take["recipe"] and "growth" not in old["recipe"]:
+        old["recipe"]["growth"] = "Adult"
+    if old != take:
+        raise ValueError("Scene changed beyond the face samples. Use a clean render.")
+    images = {p.name for p in current.glob("*.png")}
+    if {p.name for p in previous.glob("*.png")} != images:
+        raise ValueError("Surface set changed")
+    for asset in sorted(images | {"outfit.bin"}):
+        if (previous / asset).read_bytes() != (current / asset).read_bytes():
+            raise ValueError("Changed " + asset)
+    head = next(m for m in take["meshes"] if m["name"] == "head")
+    stride = len(head["sourceIds"]) * 3 * 4
+    old, new = previous / "face.bin", current / "face.bin"
+    expected = len(take["frames"]) * stride
+    if old.stat().st_size != expected or new.stat().st_size != expected:
+        raise ValueError("Incomplete facial cache")
+    keep = []
+    with old.open("rb") as a, new.open("rb") as b:
+        for frame in target:
+            a.seek(frame * stride)
+            b.seek(frame * stride)
+            if a.read(stride) == b.read(stride):
+                keep.append(frame)
+    return keep
+
+
+def reuse(previous, source, cache, take, frames, target, hdri, look, size, samples):
+    source = source.resolve() / "passes"
+    if source == frames or previous.resolve() == cache:
+        raise ValueError("Use distinct source and destination caches and pass directories")
+    stamp = (source / "inputs.sha256").read_text().strip()
+    if stamp != fingerprint(previous, hdri, look, size, samples):
+        raise ValueError("Previous image inputs could not be verified")
+    keep = unchanged_faces(previous, cache, take, target)
+    reused = []
+    for i in keep:
+        name = f"{i:04}.exr"
+        if not (source / name).is_file() or (frames / name).exists():
+            continue
+        # Copied passes go through the normal EXR validation below. Never
+        # link them, as a failed decode may cause Blender to replace a frame.
+        shutil.copyfile(source / name, frames / name)
+        reused.append(i)
+    return {"source": stamp, "copied": reused, "changed": sorted(set(target) - set(keep))}
+
+
 def render():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
@@ -68,6 +118,13 @@ def render():
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--grain", type=float, default=0.06)
     parser.add_argument("--reference", type=Path)
+    parser.add_argument(
+        "--reuse",
+        type=Path,
+        nargs=2,
+        metavar=("PREVIOUS_CACHE", "PREVIOUS_OUTPUT"),
+        help="Reuse verified unchanged EXRs after a face-only edit",
+    )
     args = parser.parse_args()
     cache, out = args.cache.resolve(), args.out.resolve()
     take = json.loads((cache / "scene.json").read_text())
@@ -92,6 +149,11 @@ def render():
         raise ValueError("Inputs changed or passes are untracked. Choose another output directory.")
     stamp.write_text(digest + "\n")
     target = range(50, 236)
+    reuse_log = None
+    if args.reuse:
+        reuse_log = reuse(
+            *args.reuse, cache, take, frames, target, hdri, args.look, size, args.samples
+        )
     missing = []
     for i in target:
         path = frames / f"{i:04}.exr"
@@ -185,6 +247,9 @@ def render():
         "grain": args.grain,
         "video": check(video, expected, size, size),
     }
+    if reuse_log is not None:
+        reuse_log["rendered"] = list(map(int, missing))
+        report["reuse"] = reuse_log
     if args.reference:
         other = args.reference.resolve()
         with TemporaryDirectory(dir=out) as staging:

@@ -45,6 +45,8 @@ writeFileSync(
     'Choose the CSV frame rate first for non-drop timecode. The required columns are described in docs/character/CONTRACT.md.',
     'Choose media pairs local video or audio with the loaded performance. Save tracks exports only the performance JSON.',
     'Use the audio control in Talk mode to hear the supplied narration.',
+    'Performance & export > Pitch take opens the recital at frame 50. Save tracks keeps the pitch cues.',
+    'Build > Growth stage changes head, face and limb proportions and adjusts the height and weight ranges.',
     'Credits and license information are in assets/character/NOTICE.md and vendor/LICENSE.',
     ...(process.argv.includes('--review')
       ? ['Review the clips at http://127.0.0.1:4173/docs/character/review.html']

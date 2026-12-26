@@ -677,3 +677,25 @@ test('growth stages keep identity and dress while moving the rig and preserving 
     }
   }
 });
+
+test('the checked-in pitch curve releases the May seal over several frames', async () => {
+  const { contactWeight } = await import('../../src/character/performance.mjs');
+  const { lip } = pack('face0');
+  const inflection = JSON.parse(load('cart-pitch.json'));
+  const take = { ...clip, delivery: { ...clip.delivery, inflection } };
+  assert.deepEqual(
+    take,
+    JSON.parse(readFileSync(new URL('../../docs/character/evidence/inflected.json', import.meta.url))),
+  );
+  const gaps = [111, 112, 113, 114].map((frame) => {
+    const pose = sample(take, frame / 24);
+    pose.mouthClose = contactWeight(lip, 'id45', 0.8, pose);
+    let separation = lip.rest + lip.id45 * 0.8;
+    for (const [k, delta] of Object.entries(lip)) separation += delta * (pose[k] || 0);
+    return separation * 1000;
+  });
+  assert.ok(Math.abs(gaps[0]) < 0.1 && gaps[3] > 12);
+  for (let i = 1; i < gaps.length; i++) {
+    assert.ok(gaps[i] > gaps[i - 1] && gaps[i] - gaps[i - 1] < 7.1);
+  }
+});

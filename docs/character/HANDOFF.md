@@ -634,3 +634,23 @@ node tools/character/growth.cjs "$w/growth"
 ```
 
 The browser test exercises all three stages, undo, save, reset and reimport. The Node test checks legacy migration, range endpoints and the limb ratios, phase-compatible motion, stance and reach across the four mesh tiers. The built-in reach demo uses a lower shelf for a smaller actor. Authored world targets stay fixed and clamp at the physical reach limit. The timed left-wrist demonstration was authored for adults.
+
+## 36 · Recital controls and speech motion
+
+In the editor, open Performance & export and choose **Pitch take**. Playback starts from frame 50 once you press Play. Enable sound to hear the licensed audio. Change character and tier to inspect transfer. Save tracks includes the 25 Hz pitch channel. Narration restores the original cues. The source remains cart.json, with the small pitch array derived from the same voice.
+
+[Six initial poses](evidence/recital-poses.png) · [Earlier portrait motion](evidence/portrait-cadence.json) · [First recital motion](evidence/onset-cadence.json) · [Revised motion](evidence/recital-cadence.json) · [Revised contact checks](evidence/release-contact.json)
+
+Compared to 0c6bb6f, the 8f77393 study changes lock bend and colour, key and rim lights, f-stop, the pitch response and vowel and stop shapes. Its camera stays fixed. The initial performance had a 10.72 mm lip opening change in one 24 fps step on “May”. The jaw attenuation and the contact solver compounded the release curve. The new pitch take compensates both while retaining the hold at the phoneme centre. Centre gaps at frames 111–114 are −0.06, 0.58, 6.48, 13.26 mm. The largest step in the new 186-frame shot is now 7.38 mm at frame 210. Flank span grows from 18.74 to 27.08 mm over the W to vowel transition at 132–134. The measurements describe deformation in local head space. They cannot establish human likeness or agreement with a captured face.
+
+```sh
+python tools/character/inflection.py assets/character/cart.json assets/character/cart.ogg "$w/cart-pitch.json" --channel
+node tools/character/export.cjs "$w/release" 24 - docs/character/evidence/inflected.json
+python tools/character/measure.py "$w/release" --visibility --portrait
+python tools/character/cadence.py "$w/release"
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/recital-test.cjs
+python tools/character/test_reuse.py
+```
+
+Passed 33 Node tests, 3 Python tests and a Chromium round trip including playback, a saved performance transferred to Ellis, and checking that unrelated tracks have no narration. The renderer can reuse a previous output with a separate cache when only the posed face data changed. Use the same Blender build. The wrapper verifies the prior input fingerprint, scene data including every matrix, texture bytes, garment bytes and per-frame face bytes. No automatic cross-version guarantee for Blender. An independent test against the real caches found 173 identical frames out of 186. Changing the recipe failed reuse as intended.
