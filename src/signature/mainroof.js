@@ -4,7 +4,7 @@
 // (water table 3.8 to 4.05, sills 4.85, porch floor 4.1 over a ground at 0.95; bake 4.5 to 5.0, 5.4, 4.6). Doors, porch, steps, rails and what carries the walker (mainwalk.js) go by the same tables.
 // Dome: middle and upper half by the lidar, lower half by the same photograph; both give a radius of 5.3 at 48.8.
 import { edit, face, W } from '../extras/doors/masses.js';
-import { columns, crest, cross, dormer, gable, drum, put, COLUMNS, GABLES, DRUM, GREY } from './mainparts.js';
+import { columns, lamps, crest, cross, dormer, gable, drum, put, COLUMNS, GABLES, DRUM, GREY } from './mainparts.js';
 export { HOODS } from './mainparts.js';
 
 const BASE = [[0.95, 0], [2.21, -0.70], [2.33, -0.71], [3.86, -0.51], [4.53, -0.75], [4.98, -0.93]], TOP = [[14.9, -1.1], [15.5, -1.2], [21.4, -1.2], [25.4, -0.6], [28.0, 0]];
@@ -46,6 +46,7 @@ const stem = (P, slate) => P.every(([a, b]) => Math.abs(a) < 9.3 && b > -13.2 &&
 // what goes: slate, decks and their edges, the drum's lower storey and its slate skirt, the pointed gables with all that is on them (heights as baked)
 function gone(P, c) {
   const y0 = Math.min(P[0][2], P[1][2], P[2][2]), y1 = Math.max(P[0][2], P[1][2], P[2][2]), slate = /^slate/.test(c), brick = c === 'brick', all = (f) => P.every(([a, b]) => f(a, b)); if (c === 'plain' && y0 > 4.6 && y1 < 8.6 && P.every(([a, b]) => COLUMNS.some(([p, q]) => Math.abs(Math.abs(a) - p) < 0.31 && Math.abs(b - q) < 0.31))) return true; // thicker ones are new
+  if (c === 'plain' && y1 < 5 && all((a, b) => a < -7.4 && a > -9.2 && b > 7.7)) return true; // one black lamp; the two grey ones are new (mainparts.js)
   if (c === 'lime' && y0 > 5.1 && y1 < 5.33 && !all((a, b) => Math.abs(a) < 9.2 && b > 3.3) && (y0 < 5.25 || [0, 1].some((k) => Math.max(P[0][k], P[1][k], P[2][k]) - Math.min(P[0][k], P[1][k], P[2][k]) > 1.7))) return true; // a string course that is not there
   if (c === 'lime' && y0 > 5.1 && y1 < 6.1 && all((a, b) => Math.abs(a) < 3.75 && b > 2.9 && b < 3.2)) return true; // it ran across the door
   if (y0 < 19.2) return false; if (c === 'glass' && y0 > 37.3 && y1 < 43 && all((a, b) => inDrum(a, b) && Math.abs(Math.abs(a + 0.4) - Math.abs(b + 33.1)) < 2)) return true; // blind niches on the oblique sides of the drum
@@ -120,7 +121,7 @@ export function dormers(B, R, L, G, l) {
     const r = [[e * 27, -27.1, 27.86], [e * 27, -38.4, 27.86]]; if (l < 3) crest(L, r[0], r[1], l); if (l < 2) { cross(L, r[0][0], r[0][1], 27.8, 1.5); cross(L, r[1][0], r[1][1], 27.8, 1.5); }
   }
   for (const q of GABLES) gable(B, R, L, G, l, q);
-  columns(L, l, along(PORCH, 4.63)); drum(L, G, l); for (const q of SET) dormer(R, L, G, l, q, roofTop);
+  columns(L, l, along(PORCH, 4.63)); lamps(L, l); drum(L, G, l); for (const q of SET) dormer(R, L, G, l, q, roofTop);
 }
 /** Tells the panes of the dormers which window they are, as hallwindows.js does for the baked ones: rooms and blinds behind them */
 export function furnish(g, THREE) {

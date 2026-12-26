@@ -40,7 +40,7 @@ export function prepareHalls(data) {
   on(COMPTON, (k) => { k.cut('v', -977.9, 629, 653.8); k.cut('u', 629.5, -993.3, -977.9); k.door(640.8, -977.9, 5); });
   on(JORDAN, (k) => {
     k.dropWing(([u], m) => u > 628 && m[5] > 15); k.drop((p, q, w) => w[5] > 16 && p[0] > 625 || near(p[1], -317.4) && near(q[1], -317.4) && w[5] > 10 || near(w[5], 8.3) && p[1] < -315 || near(p[0], 563.7) && near(q[0], 563.7) && p[1] < -307 && q[1] < -307 || p[1] < -317 && w[5] < 5);
-    k.wall(563.7, -317.4, 620.6, -317.4, 14.4); k.wall(563.7, -308, 563.7, -317.4, 14.4); k.cut('v', -317.4, 593.9, 602.3); k.b.lv = 4; k.wall(636.1, -289.5, 620.4, -289.5, 14, 7.6, 13.9); k.wall(603.8, -317.4, 603.8, -311.5, 19.6, 0, 19.5); k.wall(634.5, -303.6, 636.1, -303.6, 23.84, 0, 13.7); k.wall(636.1, -303.6, 636.1, -301.9, 23.84, 0, 13.7); k.wall(636.1, -301.9, 623.2, -301.9, 23.84, 0, 13.7);
+    k.wall(563.7, -317.4, 620.6, -317.4, 14.4); k.wall(563.7, -308, 563.7, -317.4, 14.4); k.cut('v', -317.4, 593.9, 602.3); k.cut('v', -317.4, 563, 571.9); k.cut('u', 563.7, -317.4, -308); /* the eight-sided block stands there */ k.b.lv = 4; k.wall(636.1, -289.5, 620.4, -289.5, 14, 7.6, 13.9); k.wall(603.8, -317.4, 603.8, -311.5, 19.6, 0, 19.5); k.wall(634.5, -303.6, 636.1, -303.6, 23.84, 0, 13.7); k.wall(636.1, -303.6, 636.1, -301.9, 23.84, 0, 13.7); k.wall(636.1, -301.9, 623.2, -301.9, 23.84, 0, 13.7);
     k.ridge(628.25, -303.5, 14, 7.85, 14, 7.6); k.wing(592, -311.9, 28.6, 5.5, 14.4, 2, 5.7, 20.1); for (const u of [575.4, 579.7, 614.6, 618.2]) k.dormer(u, -3.3, 1.7, 19.3); k.door(598, -319, 9);
   });
   on(STINSON, (k) => {
@@ -51,13 +51,14 @@ export function prepareHalls(data) {
     k.dropWing(([u, v], m) => u < 606 && v < -29 && m[6] === 1); k.drop((p, q, w) => Math.min(p[0], q[0]) < 594 && p[1] < -25 && q[1] < -25 || w[5] === 15.3 && w[6] === 4.8 || near(w[5], 16.4) && p[1] > -36 && p[1] < -27 && q[1] < -27 && p[0] < 616 && w[4] > 10 || near(w[6], 3.9));
     for (const [v, h, e, r] of [[-30.35, 5.05, 15.2, 6.2], [-50.2, 5.5, 15.2, 6]]) { k.wing(599.5, v, 7.3, h, e, 1, r); k.wall(594.4, v + h, 592.2, v + h, e); k.wall(592.2, v - h, 594.4, v - h, e); } k.cut('u', 594.4, -35.4, -44.7); k.cut('u', 592.4, 28.7, 38.4); k.drop((p, q, w) => w[6] === 6.2 && near(p[0], 592.4)); k.door(594, -40.2, 5);
   });
-  on(MENDOZA, (k) => { k.dropWing(([u, v], m) => u < 200 && m[6] === 1 && near(v, -674, 1)); k.drop((p, q, w) => near(w[5], 10.2) && p[0] < 202); k.wing(194.5, -673.4, 7.2, 4, 13.9, 1, 6.3); k.cut('u', 188.5, -667.6, -679); k.door(187.7, -673, 6); });
+  on(MENDOZA, (k) => { k.dropWing(([u, v], m) => u < 200 && m[6] === 1 && near(v, -674, 1)); k.drop((p, q, w) => near(w[5], 10.2) && p[0] < 202); k.wing(194.5, -673.4, 7.2, 4, 13.9, 1, 6.3); k.cut('u', 188.5, -667.6, -679); k.door(187.7, -673, 6); const back2 = back(k.b.ax); for (const [v, a, c] of MNG) { k.b.w = k.b.w.map((w) => (w[6] && near(back2(w[0], w[1])[1], v, 0.3) && near(back2(w[2], w[3])[1], v, 0.3) ? [...w.slice(0, 6), 0, ...w.slice(7)] : w)); k.cut('v', v, a, c); } });
   on(DPAC, (k) => {
     k.dropWing(([u, v]) => v > -895); k.drop((p, q, w) => Math.min(p[1], q[1]) > -897 && w[5] < 15.5); k.wing(174.2, -889.5, 49.6, 5, 12.2, 2, 8.1, 20.3, '8b9594'); k.wall(223.8, -884.5, 124.6, -884.5, 12.2); k.wall(124.6, -884.5, 124.6, -894.5, 12.2); k.wall(124.6, -894.5, 223.8, -894.5, 12.2); k.wall(223.8, -894.5, 223.8, -884.5, 12.2); k.cut('v', -884.5, 168.6, 178.4); k.cut('v', -884.5, 145.4, 151.2); k.b.lv = 1.8; k.door(173.5, -884, 12);
   });
 }
 
 // a face looking the way d names, w wide about the middle m, on the line at
+const MNG = [[-624.5, 237.6, 252.1, 12.24, 7.92], [-628.1, 193.9, 209.4, 11.51, 8.69]]; // the two gables of Mendoza towards the north: line, from, to, eave, rise
 export const look = (P, d, at, m, w) => { const a = m - w / 2, c = m + w / 2; return d === 'E' ? face(P, at, a, at, c) : d === 'W' ? face(P, at, c, at, a) : d === 'S' ? face(P, a, at, c, at) : face(P, c, at, a, at); };
 // cross gables the lidar shows and the fitted roofs leave out: [looks, line, middle, width, eave, peak, window columns, sills of the storeys, more]; ends: crosses on the gables that stand already: [looks, line, middle, eave, rise]
 const F4 = [1, 4.4, 7.8, 11], F3 = [1.1, 5.2, 9.3], GABLES = {
@@ -112,6 +113,9 @@ const HALLS = {
   },
   // the limestone front with its tall bay of dark glass, the steep slate roof and brown end wall over it
   [MENDOZA](P, gbs, tint) {
+    // north gables: windows two lights wide and three panes high standing in threes, as on the ground floor of the photographed fronts (tour.nd.edu, mendoza-college-of-business); that these ends have them too is assumed
+    for (const [v, a, c, eave, up] of MNG) { const N = look(P, 'N', v, (a + c) / 2, c - a), m = N.L / 2, wins = [-3.35, 3.35].flatMap((g) => [-1.95, 0, 1.95].flatMap((d) => [[0.95, 3.4], [4.75, 6.85], [8.35, 10.4]].map(([p, q]) => win(m + g + d, 1.45, p, q, { n: 2, ny: [p + (q - p) / 3, p + (q - p) * 2 / 3], ring: 0, frame: [0.05, 0.052, 0.056], slim: true, z: 0.2 }))));
+      gable(N, gbs, 0, N.L, -0.4, 0, -1.5, eave, eave + up, wins, tint, { kneel: false }); for (const h of wins.filter((h) => Math.abs(h.a + 0.725 - m) > 3 && Math.abs(Math.abs(h.a + 0.725 - m) - 3.35) < 0.1)) { N.box(gbs.trim, h.a - 2.1, h.b + 2.1, 0, 0.06, h.y0 - 0.18, h.y0, LIME); N.box(gbs.trim, h.a - 2.1, h.b + 2.1, 0, 0.05, h.y1, h.y1 + 0.24, LIME); } }
     const F = face(P, 187.4, -667.6, 187.4, -679), T = gbs.trim, G = gbs.glass || gbs.units, FR = [0.03, 0.032, 0.036], BR = [0.07, 0.044, 0.031];
     block(F, gbs, 0, F.L, -5, 0.3, -1.5, 13.9, [{ a: 5.6, b: 10.6, y0: -1.5, y1: 3.4 }], { stone: LIME, cap: 0.2 }); for (const y of [2.3, 5.2, 8.1, 11]) F.flat(T, 0, y < 3.4 ? 5.6 : 5.2, y, y + 0.03, 0.31, shade(LIME, 0.7)); for (const s of [1.8, 3.6]) F.flat(T, s, s + 0.03, 0, 13.9, 0.31, shade(LIME, 0.75));
     { const f = 0.3 - 1.8; F.flat(G, 5.6, 10.6, 0, 3.4, f, [1, 1, 1]); for (const s of [5.6, 10.6]) { const a = s < 7 ? [0.3, f] : [f, 0.3]; T.quad(F.P(s, a[0], -1), F.P(s, a[1], -1), F.P(s, a[1], 3.4), F.P(s, a[0], 3.4), ...U, LIME_D); } T.quad(F.P(5.6, f, 3.4), F.P(10.6, f, 3.4), F.P(10.6, 0.3, 3.4), F.P(5.6, 0.3, 3.4), ...U, LIME_D); T.quad(F.P(5.6, f, 0.03), F.P(5.6, 0.35, 0.03), F.P(10.6, 0.35, 0.03), F.P(10.6, f, 0.03), ...U, LIME_D); for (let i = 0; i <= 5; i++) F.box(T, 5.6 + i - 0.05, 5.6 + i + 0.05, f, f + 0.1, 0, 3.4, FR); F.box(T, 5.6, 10.6, f, f + 0.1, 2.4, 2.52, FR); }

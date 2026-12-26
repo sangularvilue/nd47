@@ -182,9 +182,17 @@ export const MAKERS = {
     if (!l) for (let i = 0; i < 26; i++) { const a = r() * 6.283, d = V(Math.cos(a), (r() - 0.4) * 0.5, Math.sin(a)).normalize(), g = 0.6 + r() * 0.75, c = r(), w = c < 0.3 ? [0.27, 0.21, 0.15] : c < 0.45 ? [0.2, 0.185, 0.165] : [0.12, 0.076, 0.046]; k.chip(V((r() - 0.5) * 1.15, 0.004 + r() * 0.012, (r() - 0.5) * 1.15), d, 0.025 + r() ** 3 * 0.07, 0.009 + r() * 0.016, 0.004 + r() * 0.006, w.map((q) => q * g)); }
     return k.build(0.1);
   },
-  hosta(l) { // October: yellow, spotted, the outer leaves already down
-    const k = new Kit(), r = mulberry(14), n = L3(l, 26, 14, 6); for (let i = 0; i < n; i++) { const t = i / n, a = i * 2.39996, o = V(Math.cos(a), 0, Math.sin(a)), el = 0.25 + 0.95 * t, up = o.clone().multiplyScalar(Math.cos(el)).add(V(0, Math.sin(el), 0)).normalize(), h = L3(l, 0.27, 0.31, 0.4) * (0.8 + r() * 0.35), g = 0.8 + r() * 0.35, foot = o.clone().multiplyScalar(0.06 + 0.09 * (1 - t)).add(V(0, 0.05 + 0.16 * t, 0)), br = r() < 0.16; if (l === 0) k.tube([V(o.x * 0.02, 0, o.z * 0.02), foot.clone().addScaledVector(up, h * 0.1)], 0.005, 0.004, [0.5, 0.45, 0.18], 3, 0.2, 0.6);
-      k.card(foot, up, UP.clone().addScaledVector(o, -0.35).normalize(), h, CELL.hosta[r() < 0.68 ? 0 : 1], { w: h * 0.92, col: br ? [g * 0.8, g * 0.55, g * 0.5] : [g, g, g], ao: 0.55 + 0.45 * t, r: r(), flex: 0.5, nx: 2, ny: L3(l, 4, 2, 1), bend: 0.9 + r() * 0.8, cup: 0.13 }); }
+  // late October: a dense crown of overlapping rings, every leaf arching over from its own stalk; most have gone dull yellow and tan, some are green yet, a few of the outermost lie flat
+  hosta(l) {
+    const k = new Kit(), r = mulberry(14), GREEN = [0.115, 0.155, 0.052], OLIVE = [0.21, 0.2, 0.066], YELLOW = [0.4, 0.31, 0.105], TAN = [0.33, 0.225, 0.125];
+    // [leaves, stalk's reach, height of the leaf's foot, rise of the leaf (radians), length]
+    L3(l, [[7, 0.13, 0.055, -0.05, 0.2], [10, 0.13, 0.12, 0.3, 0.225], [9, 0.085, 0.17, 0.62, 0.205], [6, 0.045, 0.19, 0.98, 0.165]], [[9, 0.13, 0.09, 0.16, 0.24], [8, 0.09, 0.155, 0.5, 0.235], [4, 0.045, 0.18, 0.95, 0.19]], [[6, 0.1, 0.1, 0.25, 0.3], [3, 0.05, 0.17, 0.8, 0.26]]).forEach(([n, R, H, el0, L], ring) => {
+      for (let i = 0; i < n; i++) {
+        const a = (i + 0.36 * (r() - 0.5)) / n * 6.283 + ring * 1.3, o = V(Math.cos(a), 0, Math.sin(a)), el = el0 + 0.22 * (r() - 0.5), out = ring === 0, h = L * (0.84 + 0.32 * r()), foot = o.clone().multiplyScalar(R * (0.85 + 0.3 * r())).add(V(0, H * (0.85 + 0.3 * r()), 0));
+        const up = o.clone().multiplyScalar(Math.cos(el)).add(V(0, Math.sin(el), 0)).applyAxisAngle(UP, 0.4 * (r() - 0.5)).normalize(), q = r(), c = out ? (q < 0.75 ? TAN : YELLOW) : ring === 1 ? (q < 0.32 ? TAN : q < 0.62 ? YELLOW : q < 0.85 ? OLIVE : GREEN) : q < 0.12 ? TAN : q < 0.42 ? YELLOW : q < 0.72 ? OLIVE : GREEN, g = 0.85 + 0.3 * r();
+        if (!l) k.tube([V(o.x * 0.015, 0, o.z * 0.015), foot.clone().multiplyScalar(0.55).add(V(0, H * 0.22, 0)), foot.clone().addScaledVector(up, h * 0.1)], 0.0042, 0.0032, [c[0] * 0.55, c[1] * 0.6, c[2] * 0.6], 3, 0.2, 0.6);
+        k.card(foot, up, UP.clone().addScaledVector(o, -0.35).applyAxisAngle(up, 0.5 * (r() - 0.5)).normalize(), h, CELL.hosta[c === TAN || (c === YELLOW && r() < 0.4) ? 0 : 1], { w: h * 0.86, col: c.map((v) => v * g), ao: Math.min(1, 0.6 + 0.14 * ring + (l ? 0.1 : 0)), r: r(), tr: 0.4, flex: 0.4, own: 1, nx: l > 1 ? 1 : 2, ny: L3(l, 5, 3, 2), bend: (out ? 0.35 : 0.95) + 0.5 * r(), cup: out ? 0.02 : 0.07 });
+      } });
     return k.build(0.4);
   },
   cover(l) { // pachysandra mat, about 1.0 x 0.55 m
