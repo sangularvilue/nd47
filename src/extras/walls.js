@@ -52,7 +52,7 @@ export const loadMasonry = (renderer, dir, lite, quality) => loadWalls(renderer,
 // Blends read off photographs of the halls. tint: [r, g, b, share] (linear albedo), mortar, jitter: value scatter per brick, hue: warm to olive scatter, header: a header course every n
 export const MIXES = {
   sorin: { tint: [[0.60, 0.43, 0.19, 0.54], [0.65, 0.485, 0.235, 0.24], [0.54, 0.37, 0.155, 0.18], [0.45, 0.30, 0.135, 0.04]], mortar: [0.45, 0.34, 0.20], jitter: 0.07, hue: 0.04, header: 7 },            // Sorin, Walsh: butter yellow, 1888 to 1909
-  buff: { tile: 'buff', tint: [[0.60, 0.485, 0.275, 0.34], [0.64, 0.545, 0.375, 0.28], [0.49, 0.375, 0.19, 0.16], [0.53, 0.40, 0.295, 0.13], [0.42, 0.365, 0.28, 0.09]], mortar: [0.175, 0.121, 0.085], jitter: 0.09, hue: 0.05, header: 8 },   // Basilica, Main Building and the halls up to 1888: pale yellow and cream, a few ochre, pink and grey
+  buff: { tile: 'buff', tint: [[0.60, 0.485, 0.275, 0.34], [0.64, 0.545, 0.375, 0.28], [0.49, 0.375, 0.19, 0.16], [0.53, 0.40, 0.295, 0.13], [0.42, 0.365, 0.28, 0.09]], mortar: [0.175, 0.121, 0.085], jitter: 0.14, hue: 0.06, header: 8 },   // Basilica, Main Building and the halls up to 1888: pale yellow and cream, a few ochre, pink and grey
   old: { tint: [[0.43, 0.325, 0.18, 0.44], [0.51, 0.40, 0.245, 0.26], [0.36, 0.26, 0.14, 0.22], [0.27, 0.19, 0.105, 0.08]], mortar: [0.47, 0.41, 0.31], jitter: 0.15, hue: 0.10, header: 6 },                 // Main Building, Washington Hall, LaFortune: dark buff, 1879 to 1885
   zahm: { tint: [[0.44, 0.325, 0.23, 0.46], [0.40, 0.33, 0.255, 0.24], [0.50, 0.36, 0.215, 0.17], [0.25, 0.165, 0.105, 0.10], [0.14, 0.10, 0.078, 0.03]], mortar: [0.40, 0.355, 0.29], jitter: 0.10, hue: 0.05, header: 0 }, // Zahm, Cavanaugh, the south halls: pinkish tan with flashed browns, 1930s
   south: { tint: [[0.400, 0.330, 0.250, 0.48], [0.448, 0.376, 0.292, 0.25], [0.362, 0.282, 0.200, 0.20], [0.285, 0.218, 0.158, 0.07]], mortar: [0.300, 0.288, 0.262], jitter: 0.065, hue: 0.03, header: 0 },   // the halls from the 1930s on, round South Quad and the library: light buff, even, thin grey joints; two thirds as bright as their limestone and hardly redder
@@ -159,10 +159,11 @@ export const BRICK_GLSL = NOISE + `
         d.rgb = mix(d.rgb, vec3(0.42), lost * 0.5); n.xy = mix(n.xy, vec2(0.5), lost); n.a = mix(n.a, uWlJ.w, lost);
         nt = vec3(n.xy, d.a); wlMask = d.a; wlSun *= 1.0 - 0.05 * (1.0 - max(wlNear, 0.0));   // far away the joint shadows are only a little less light
         wlAO = n.a; wlR = mix(0.97, 0.90 - 0.10 * d.g, d.a); wlR = min(1.0, sqrt(wlR * wlR + 0.09 * lost));   // relief too fine to see goes into the roughness
-        float near = 1.0 - smoothstep(0.40, 1.1, px); vec3 tint = uWlMean;
+        float near = 1.0 - smoothstep(0.40 + 0.35 * uWlV.w, 1.1 + 0.7 * uWlV.w, px); own = mix(own, 1.0, 0.45 * uWlV.w); vec3 tint = uWlMean;
         if (px > 0.12) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
-          float L = max(0.0, log2(px) + 1.2), s = exp2(floor(L)); vec2 q = m / vec2(0.30, 0.0903); float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
-          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35)) * (uWlV.x * 2.0 + 0.16) * 1.35; }
+          float L = max(0.0, log2(px) + 1.2 - 0.5 * uWlV.w), s = exp2(floor(L)); vec2 q = m / (uWlV.w > 0.5 ? vec2(0.19, 0.125) : vec2(0.30, 0.0903));   // hand-pressed bricks differ one by one: grains, not streaks along the courses
+          float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
+          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35) * (1.0 - 0.6 * uWlV.w)) * (uWlV.x * 2.0 + 0.16) * 1.35; }
         if (near > 0.0) {
           float h = mH(id + 3.1), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
           vec3 c = h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb;

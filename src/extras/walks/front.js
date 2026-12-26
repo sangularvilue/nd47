@@ -3,6 +3,7 @@
 // and colours from looking at the place. Plan frame here: u along the church front, w out from its wall, origin in the middle of the main doors.
 import * as THREE from 'three';
 import { TER } from '../../terrain.js';
+import { axisShift } from '../../axis.js';
 import { areaOf, boxOf, Grid, minus, ribbon, rnd } from './plan.js';
 import { seeded, LIFT } from './store.js';
 import { Street } from '../streetscape/kit.js';
@@ -77,9 +78,9 @@ export function front(data, maps, walks = [], plan = null, gate = null) {
 }
 
 // The quad's model brings its own floor for these places, some of it streamed in later. Cut our outline out of every such mesh, once.
-// Its red walks go altogether: the aerial shows pale concrete, on slightly different lines. Beds and plants beside the middle walk move over with it.
+// Its red walks go altogether: the aerial shows pale concrete, on slightly different lines. Beds and plants beside the middle walk move over with it (axis.js).
 const OLD = /\|gq(field|band|plaza)(\||$)/, FLOOR = /\|gq(mulch|lime|plain)(\||$)/, STRIP = [12, -130, 36, -50], ROW = [13, -57.5, 29, -53.9]; // the steel strips along those beds stay behind on the walk, and a row of shrubs on the landing: both go
-export const bedShift = (x, y) => (x > 13 && x < 33.5 && y > -128 && y < -53 ? (x < 21.3 - (y + 60) * 0.0417 ? -0.85 : -0.5) : 0);
+export const bedShift = axisShift; // the bark itself has moved when it arrives (godquad.js)
 export class Cutter {
   constructor(scene, clear, walks) { this.scene = scene; this.walks = walks; clear = [...clear, ...walks]; this.clear = clear; this.grid = new Grid(6); for (const k of clear) this.grid.add(k); this.seen = new WeakSet(); this.todo = []; this.box = clear.reduce((b, c) => [Math.min(b[0], c.box[0]), Math.min(b[1], c.box[1]), Math.max(b[2], c.box[2]), Math.max(b[3], c.box[3])], [1e9, 1e9, -1e9, -1e9]); }
   update(ms = 2.5) { // a mesh waiting its turn stays hidden, so nothing of the old floor shows through meanwhile
@@ -93,7 +94,7 @@ export class Cutter {
   meets(m) { const b = m.geometry.boundingBox; if (!b) return false; /* built by hand on a hall, no floor */ const k = m.material.userData.key, B = /\|gqlime(\||$)/.test(k) ? this.clear[0].box : /\|gqplain(\||$)/.test(k) ? STRIP : this.box, e = m.matrix.elements, s = e[0], ox = e[12], oy = -e[14]; return !(ox + b.min.x * s > B[2] || ox + b.max.x * s < B[0] || oy - b.max.z * s > B[3] || oy - b.min.z * s < B[1]); }
   cut(m) {
     const g = m.geometry, plain = /\|gqplain(\||$)/.test(m.material.userData.key), B = this.box, e = m.matrix.elements, s = e[0], ox = e[12], oy = -e[14], pos = g.attributes.position, ix = g.index, lime = plain || /\|gqlime(\||$)/.test(m.material.userData.key);
-    const n = pos.count, X = new Float32Array(n), Y = new Float32Array(n), keep = [], add = []; for (let i = 0; i < n; i++) { X[i] = ox + pos.getX(i) * s; Y[i] = oy - pos.getZ(i) * s; } const mulch = !lime; let moved = false; if (mulch) for (let i = 0; i < n; i++) { const d = bedShift(X[i], Y[i]); if (d) { X[i] += d; moved = true; } }
+    const n = pos.count, X = new Float32Array(n), Y = new Float32Array(n), keep = [], add = []; for (let i = 0; i < n; i++) { X[i] = ox + pos.getX(i) * s; Y[i] = oy - pos.getZ(i) * s; }
     for (let t = 0; t < ix.count; t += 3) {
       const a = ix.getX(t), b = ix.getX(t + 1), c = ix.getX(t + 2), x0 = Math.min(X[a], X[b], X[c]), x1 = Math.max(X[a], X[b], X[c]), y0 = Math.min(Y[a], Y[b], Y[c]), y1 = Math.max(Y[a], Y[b], Y[c]);
       if (x0 > B[2] || x1 < B[0] || y0 > B[3] || y1 < B[1]) { keep.push(a, b, c); continue; }
@@ -103,8 +104,8 @@ export class Cutter {
       if (!hit) { keep.push(a, b, c); continue; }
       for (const P of f) { const v = P.map(([x, y]) => { const w0 = ((X[b] - x) * (Y[c] - y) - (X[c] - x) * (Y[b] - y)) / (2 * A), w1 = ((X[c] - x) * (Y[a] - y) - (X[a] - x) * (Y[c] - y)) / (2 * A); add.push([a, b, c, w0, w1, 1 - w0 - w1]); return n + add.length - 1; }); if (A < 0) v.reverse(); for (let i = 2; i < v.length; i++) keep.push(v[0], v[i - 1], v[i]); }
     }
-    if (keep.length === ix.count && !add.length && !moved) return; if (!keep.length) { m.visible = false; m.geometry.setIndex([]); return; }
-    const h = new THREE.BufferGeometry(); for (const k in g.attributes) { const q = g.attributes[k], z = q.itemSize, out = new Float32Array((n + add.length) * z); for (let i = 0; i < n; i++) for (let c = 0; c < z; c++) out[i * z + c] = q.getComponent(i, c); if (moved && k === 'position') for (let i = 0; i < n; i++) out[i * z] = (X[i] - ox) / s; add.forEach(([a, b, c, u, v, w], i) => { for (let j = 0; j < z; j++) out[(n + i) * z + j] = out[a * z + j] * u + out[b * z + j] * v + out[c * z + j] * w; }); h.setAttribute(k, new THREE.BufferAttribute(out, z)); }
+    if (keep.length === ix.count && !add.length) return; if (!keep.length) { m.visible = false; m.geometry.setIndex([]); return; }
+    const h = new THREE.BufferGeometry(); for (const k in g.attributes) { const q = g.attributes[k], z = q.itemSize, out = new Float32Array((n + add.length) * z); for (let i = 0; i < n; i++) for (let c = 0; c < z; c++) out[i * z + c] = q.getComponent(i, c); add.forEach(([a, b, c, u, v, w], i) => { for (let j = 0; j < z; j++) out[(n + i) * z + j] = out[a * z + j] * u + out[b * z + j] * v + out[c * z + j] * w; }); h.setAttribute(k, new THREE.BufferAttribute(out, z)); }
     h.setIndex(keep); h.boundingBox = g.boundingBox; h.boundingSphere = g.boundingSphere; g.dispose(); m.geometry = h;
   }
 }

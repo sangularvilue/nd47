@@ -10,6 +10,7 @@ import { brickSkin as wallBrick, stoneAge, sandSkin, edgeWear, rainStains, loadW
 import { roofSkin, MAS } from './masonry.js';
 import { findWindows, tagGlass, wearFrames, dropBlinds, hallGlass, oldPaint } from './hallwindows.js';
 import { inPoly } from './geo.js';
+import { align, axisShift } from './axis.js';
 import { release } from './memory.js';
 import { robedFigure } from './figures.js';
 import { carve, bayRain } from './extras/doors/basilica_carve.js';
@@ -30,7 +31,7 @@ let MASK = null;
 // paving under a plan point: 0 none, 1 walk or bed, 2 asphalt
 export function gqPaved(x, y) {
   if (!MASK) return 0;
-  const [a, b] = toHero(x, y), i = Math.floor((a - REG[0]) * 2), j = Math.floor((b - REG[1]) * 2);
+  const [a, b] = toHero(x - axisShift(x, y), y), i = Math.floor((a - REG[0]) * 2), j = Math.floor((b - REG[1]) * 2);
   if (i < 0 || j < 0 || i >= MASK.width || j >= MASK.height) return 0;
   const k = (j * MASK.width + i) * 4; return MASK.data[k] ? 1 : MASK.data[k + 1] ? 2 : 0;
 }
@@ -254,7 +255,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   const letGo = (g, c) => { if (/^(plain|lime)$/.test(c)) setTimeout(drop, 8000, g); else drop(g); };
   const EDITS = { ...EDIT, Basilica2: carve, site: (m, v, ix) => (m.c === 'gran' ? noBoulder(m, v, ix) : m.c === 'plain' ? noBikes(m, v, ix) : ix) };
   const build = async (p, list, { cast = true } = {}) => {
-    const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = async (m, v, ix) => { const k = EDITS[hall] ? await EDITS[hall](m, v, ix, level(m), rest) : ix; ironOut(m, v); return k; };
+    const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = async (m, v, ix) => { if (site) Object.assign(m, align(m, v)); const k = EDITS[hall] ? await EDITS[hall](m, v, ix, level(m), rest) : ix; ironOut(m, v); return k; }, site = /^(site|sacredheart)/.test(p.name);
     const streamed = level(list[0] || {}) < 2 && hall in MODELS && hall !== 'Basilica2'; let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); } };
     for (let m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
@@ -288,7 +289,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   const gold = new THREE.MeshStandardMaterial({ color: 0xffc04d, metalness: 1, roughness: 0.30, envMapIntensity: 1.25 }), bronze = new THREE.MeshStandardMaterial({ color: 0x4a3a28, metalness: 0.75, roughness: 0.5 });
   MAS.metals.push(gold);
   const put = (o, hx, hz, y, turn = 0) => { const [x, py] = toPlan(hx, hz); o.position.set(x, y, -py); o.rotation.y = TH + turn; o.traverse((q) => { q.castShadow = q.receiveShadow = true; }); root.add(o); return o; };
-  put(robedFigure(gold, { height: 4.9, crown: true, arms: 'open' }), -0.4, -33.1, 56.05 + 0.2 + 0.95);
+  put(robedFigure(gold, { height: 4.9, crown: true, arms: 'open' }), 0, -32.8, 56.05 + 0.2 + 0.95);
   put(robedFigure(bronze, { height: 2.2, arms: 'model', veil: false }), 64.75, -32.7, 1.7 + 0.09 + 0.84);
 
   const BIG = new Set(['MainBuilding1', 'Basilica2', 'LaFortune6']); // these fill the view from across the quad and keep their detail to 130 m, the others to 95

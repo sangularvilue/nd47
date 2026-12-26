@@ -101,10 +101,11 @@ export class Ground {
     this.add({ level, x0: Math.min(...cx), x1: Math.max(...cx), y0: Math.min(...cy), y1: Math.max(...cy), h: (px, py) => { const u = (px - x) * dir[0] + (py - y) * dir[1], v = (px - x) * -dir[1] + (py - y) * dir[0]; if (u < 0 || u > L || Math.abs(v) > width / 2) return null; return z + rise * Math.min(n, Math.floor(u / run) + 1); } });
   }
   // the surface a body whose feet are at z stands on; .wall is set when something too tall is in the way
-  at(x, y, level, z) {
+  // climb: also the flights marked so, however high (passers-by, who keep no height of their own)
+  at(x, y, level, z, climb = false) {
     const b = this.base(x, y, level); let best = b; this.wall = false;
     const l = this.n && this.map.get(key(Math.floor(x / this.cell), Math.floor(y / this.cell)));
-    if (l) for (const s of l) { if ((s.level ?? null) !== level || x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) continue; const h = s.h(x, y); if (h == null || h <= best) continue; if (h <= Math.max(z, b) + STEP) best = h; else if (h < z + 2 && !s.open) this.wall = true; }
+    if (l) for (const s of l) { if ((s.level ?? null) !== level || x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) continue; const h = s.h(x, y); if (h == null || h <= best) continue; if (h <= Math.max(z, b) + STEP || (climb && s.climb)) best = h; else if (h < z + 2 && !s.open) this.wall = true; }
     return best;
   }
 }
