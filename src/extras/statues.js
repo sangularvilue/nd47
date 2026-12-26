@@ -148,6 +148,8 @@ export async function build(ctx) {
   // --- the Holy Family by Walsh
   { const g = place(-121.3, -200.2, [0, -1]); add(g, join([box(2.5, 0.2, 1.7), box(2.1, 0.5, 1.35, 0, 0.2)]), M.lime); figure(g, 'st_joseph', M.marble, 0.7, 1.0, { x: 0.5, z: -0.12, turn: -0.35 }); figure(g, 'st_mary', M.marble, 0.7, 0.96, { x: -0.48, z: -0.12, turn: 0.35 }); figure(g, 'child', M.marble, 0.7, 0.62, { z: 0.3 }); ring(g, 2.5, 1.7); }
 
+  // --- Our Lady at Notre Dame Circle, bronze, 2.44 m on a limestone pedestal (ndworks.nd.edu): our own standing figure, not a copy of Father Lauck's
+  { const q = !stage && ctx.world?.lady; if (q) { const g = place(...q.p, [0, -1], []); figure(g, 'mary', M.old, q.y - g.position.y, 2.44 / 1.74); } }
   // --- St Joseph the Worker over the arch of Lyons: a plain standing figure for Kormendi's, whose pose and tools we have no picture of
   { const q = !stage && lyonsStatue(data); if (q) { const g = place(...q.at, q.dir, []); figure(g, 'st_joseph', M.lime, q.y - g.position.y, 1.0); } }
 

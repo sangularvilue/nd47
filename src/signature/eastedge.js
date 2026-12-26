@@ -66,7 +66,7 @@ const EDGE = {
   },
   // the long front with arched windows below and buttresses between them, the canopy on brick piers before the gable, wall gables and the tower with its oriel to the north
   [MORRIS](P, gbs, tint) {
-    const T = gbs.trim, [F, S] = line(P, 'E', -14.5, -563.2, -485.7), col = (s) => [win(s, 1.35, 0.9, 2.65, { r: 0.4, n: 2, ny: [2] }), win(s, 1.25, 4.5, 6.2, { n: 2, ny: [5.6], ring: 0.16 }), win(s, 1.25, 7.7, 9.3, { n: 2, ny: [8.7], ring: 0.16 })], vs = Array.from({ length: 13 }, (_, i) => -526.4 + 3.2 * i);
+    const T = gbs.trim, [F, S] = line(P, 'E', -14.5, -563.2, -485.7), col = (s) => [win(s, 1.35, 0.9, 2.65, { r: 0.4, n: 2, slim: true, ny: [2] }), win(s, 1.25, 4.5, 6.2, { n: 2, slim: true, ny: [5.6], ring: 0.16 }), win(s, 1.25, 7.7, 9.3, { n: 2, slim: true, ny: [8.7], ring: 0.16 })], vs = Array.from({ length: 13 }, (_, i) => -526.4 + 3.2 * i);
     front(F, gbs, tint, S(-529.2), F.L, -1.5, 10.2, vs.flatMap((v) => col(S(v)))); front(F, gbs, tint, S(-555.2), S(-537.8), -1.5, 10.2, [-552.4, -548.4, -544.4, -540.4].flatMap((v) => col(S(v))));
     for (let i = 0; i < 12; i++) { const s = S(vs[i] + 1.6); if (i % 2 === 0) pier(F, gbs, s, 0.85, [[0.75, 3.6], [0.4, 6.3]], tint); else { F.box(T, s - 0.07, s + 0.07, 0.02, 0.16, 0, 10, COPPER); F.box(T, s - 0.16, s + 0.16, 0.02, 0.26, 9.5, 9.9, COPPER); } }
     for (const v of [-550.4, -542.4]) gable(F, gbs, S(v) - 1.7, S(v) + 1.7, -0.1, 0.1, 8.9, 10.4, 13.2, [], tint, { back: 4, kneel: false, slit: [0.9, 1.1, 2] });

@@ -10,9 +10,10 @@ import * as THREE from 'three';
 import { patch, installMaterial, G } from '../materials.js';
 import { openRect, CELL } from '../windows.js';
 import { TER } from '../terrain.js';
-import { mulberry, hash1 } from '../geo.js';
+import { mulberry, hash1, inPoly } from '../geo.js';
 import { MAKERS } from './planting/plants.js';
 import { planBeds, plantRun, facades } from './planting/plan.js';
+import { yards } from './planting/yards.js';
 import { moundBeds, bedsOf, settled } from './planting/quadbeds.js';
 import { lyonsBeds } from '../signature/south.js';
 import { bedShift, FRONT_BEDS } from './walks/front.js';
@@ -170,8 +171,8 @@ const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setR
 export function bedPlan(ctx) {
   return (ctx.bedPlan ||= (async () => {
     const { data, stage } = ctx, inQuad = !stage || new URLSearchParams(location.search).has('quad'), [quad, halls, sheets] = await Promise.all(['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : [])));
-    const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; }
-    return { quad, halls, sheets, plan: lyonsBeds(planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), data) };
+    const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], d = bedShift(p[1], p[2]); p[1] += d; p.moved = !!d; if (data.buildings.some((b) => b.mid && Math.abs(b.c[0] - p[1]) < 60 && (b.way || []).some((o) => inPoly([p[1], p[2]], o)))) quad.splice(i, 1); } // none on the porches of src/signature/midquad.js
+    return { quad, halls, sheets, plan: ((p) => { p.plants.push(...(data.plants || [])); return p; })(yards(lyonsBeds(planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), data), data)) }; // data.plants: single plants set by hand (src/signature/outdoors.js)
   })());
 }
 export async function build(ctx) {

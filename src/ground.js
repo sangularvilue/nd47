@@ -1,6 +1,7 @@
 // The ground: one terrain surface whose material is chosen per pixel. Two campus-wide maps hold, for every point, the distance to the
 // nearest walk, road, paving and shoreline (so edges stay crisp at any zoom and nothing floats or fights for depth), the direction a
 // walk runs in (joints), what grows there and how worn it is. Scanned layers (Poly Haven / ambientCG, CC0) supply the close-up detail.
+import { level } from './ranges.js';
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
@@ -69,7 +70,7 @@ export class GroundMaps {
       for (let i = 0; i + 1 < r.p.length; i++) this.seg(r.f ? 0 : 1, r.p[i], r.p[i + 1], r.w / 2);
     }
     for (const a of data.areas) {
-      if (a.t === 'parking') this.poly(1, a.o, a.hl); else if (a.t === 'plaza') this.poly(2, a.o, a.hl); else if (a.t === 'sand') this.poly(2, a.o, a.hl, 0.15); /* no grass through the sand */ else if (a.t === 'paved') this.poly(0, a.o, a.hl);
+      if (a.t === 'parking') this.poly(1, a.o, a.hl); else if (a.t === 'plaza') this.poly(2, a.o, a.hl); else if (a.t === 'sand' || a.t === 'track') this.poly(2, a.o, a.hl, 0.15); /* no grass through the sand */ else if (a.t === 'paved') this.poly(0, a.o, a.hl);
       else if (a.t === 'water' && a.level != null && a.o.length > 20) this.poly(3, a.o, a.hl, 0, SH);
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) this.poly(2, b.o, b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // never seen: keeps grass out of the rooms
@@ -370,9 +371,9 @@ export function terrainTiles(mat) {
     for (let i = 0; i <= w; i++) put(i, 0, -0.7); for (let i = 0; i <= w; i++) put(i, h, -0.7); for (let j = 0; j <= h; j++) put(0, j, -0.7); for (let j = 0; j <= h; j++) put(w, j, -0.7);
     const P = new THREE.Float32BufferAttribute(pos, 3), Q = new THREE.BufferAttribute(new Int16Array(nor), 4, true), geos = index(w, h).map((ix) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setAttribute('normal', Q); g.setIndex(ix); return g; });
     geos[0].computeBoundingSphere(); for (const g of geos) g.boundingSphere = geos[0].boundingSphere;
-    const m = new THREE.Mesh(geos[2], mat); m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); tiles.push({ m, geos, x0: pos[0], x1: pos[0] + w * 2, z1: pos[2], z0: pos[2] - h * 2 });
+    const m = new THREE.Mesh(geos[2], mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.levels = { geos, at: 2 }; group.add(m); tiles.push({ m, x0: pos[0], x1: pos[0] + w * 2, z1: pos[2], z0: pos[2] - h * 2 });
   }
-  group.userData.update = (cam, near = 150) => { for (const t of tiles) { const d = Math.hypot(Math.max(t.x0 - cam.x, 0, cam.x - t.x1), Math.max(t.z0 - cam.z, 0, cam.z - t.z1)), k = d < near ? 0 : d < near * 2.6 ? 1 : d < near * 6 ? 2 : 3; if (t.m.geometry !== t.geos[k]) t.m.geometry = t.geos[k]; } };
+  group.userData.update = (cam, near = 150) => { for (const t of tiles) { const d = Math.hypot(Math.max(t.x0 - cam.x, 0, cam.x - t.x1), Math.max(t.z0 - cam.z, 0, cam.z - t.z1)), k = d < near ? 0 : d < near * 2.6 ? 1 : d < near * 6 ? 2 : 3; level(t.m, k); } };
   return group;
 }
 

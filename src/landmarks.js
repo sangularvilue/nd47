@@ -7,7 +7,7 @@ import { inGQ } from './godquad.js';
 import { buildLibraryExterior } from './libext.js';
 import { buildGrotto } from './grotto.js';
 import { robedFigure, coachFigure } from './figures.js';
-import { TER, baseOf } from './terrain.js';
+import { TER } from './terrain.js';
 import { chainLink, barrierArm } from './extras/streetscape/compound.js';
 
 const gold = () => new THREE.MeshStandardMaterial({ color: 0xffc94a, metalness: 1, roughness: 0.18, envMapIntensity: 1.6 });
@@ -36,32 +36,6 @@ export function buildLandmarks(data, T, scene, world) {
   // ---------- Notre Dame Stadium bowl ----------
   {
     const b = find(data, 'Notre Dame Stadium'), c = centroid(b.hl[0] || b.o); L.stadium = { x: c[0], y: c[1] }; // built in extras/stadium.js
-  }
-
-  // ---------- Stepan Center geodesic dome ----------
-  {
-    const b = find(data, 'Stepan Center');
-    if (b) {
-      // a cap of a sphere, fitted to the lidar of 2017 (within 0.2 m): centre in plan, radius, depth of its centre below the floor. It is cut where it reaches the outline and stands on a low wall there.
-      const c = [398.48, 404.98], R = 34.5, D = 19.6, FOOT = 2.8, src = new THREE.IcosahedronGeometry(R, 4).attributes.position, tri = [], rim = [], up = (i) => [src.getX(i), src.getY(i) - D, src.getZ(i)];
-      for (let i = 0; i < src.count; i += 3) {
-        const T = [up(i), up(i + 1), up(i + 2)], out = [], cut = [];
-        for (let k = 0; k < 3; k++) { const p = T[k], q = T[(k + 1) % 3]; if (p[1] >= FOOT) out.push(p); if ((p[1] >= FOOT) !== (q[1] >= FOOT)) { const t = (FOOT - p[1]) / (q[1] - p[1]), m = [0, 1, 2].map((j) => p[j] + (q[j] - p[j]) * t); out.push(m); cut.push([m, p[1] >= FOOT]); } }
-        for (let k = 1; k + 1 < out.length; k++) tri.push(out[0], out[k], out[k + 1]);
-        if (cut.length === 2) { const [p, q] = cut[0][1] ? [cut[0][0], cut[1][0]] : [cut[1][0], cut[0][0]]; rim.push(p, q); }
-      }
-      const lines = new THREE.EdgesGeometry(new THREE.BufferGeometry().setFromPoints(tri.map((p) => new THREE.Vector3(...p))), 0.5), low = (p) => [p[0], -0.5, p[2]], wall = (p, q) => tri.push(p, low(p), low(q), p, low(q), q);
-      for (let i = 0; i < rim.length; i += 2) wall(rim[i], rim[i + 1]);
-      // the flat-roofed entrance building on the north side, 3.2 m
-      const A = [[386.8, 428.7], [406.2, 429.8], [409, 435.5], [401.4, 438.9], [399, 439.9], [396.3, 439.7], [393.5, 439.2], [383.8, 434.1]].map(([x, y]) => [x - c[0], 3.2, c[1] - y]);
-      for (let i = 0; i < A.length; i++) { wall(A[i], A[(i + 1) % A.length]); if (i > 1) tri.push(A[0], A[i - 1], A[i]); }
-      const g = new THREE.BufferGeometry().setFromPoints(tri.map((p) => new THREE.Vector3(...p))); g.computeVertexNormals();
-      const mat = new THREE.MeshStandardMaterial({ color: 0xe9e6de, roughness: 0.5, metalness: 0.2, flatShading: true });
-      const dome = new THREE.Mesh(g, mat); at(dome, c[0], c[1], 0); dome.position.y = baseOf(b);
-      const wire = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: 0x8a8a86 }));
-      at(wire, c[0], c[1], 0.02); wire.position.y = baseOf(b) + 0.02;
-      scene.add(shadow(dome), wire);
-    }
   }
 
   // ---------- Grotto of Our Lady of Lourdes ----------
@@ -100,12 +74,9 @@ export function buildLandmarks(data, T, scene, world) {
   {
     const bronze = limestone(new THREE.MeshStandardMaterial({ color: 0x4a3823, metalness: 0.82, roughness: 0.42, side: THREE.DoubleSide })), marble = limestone(new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.55, side: THREE.DoubleSide })), lime = stoneM(0xb9ae98), steel = new THREE.MeshStandardMaterial({ color: 0x8a5038, metalness: 0.5, roughness: 0.7, side: THREE.DoubleSide });
     data.pois.forEach((p, k) => {
-      if (p.k !== 'art' || p.n === 'The Word of Life Mural' || inGQ(p.p[0], p.p[1])) return;
+      if (p.k !== 'art' || p.n === 'The Word of Life Mural' || p.p[1] < -950 /* sculpture park: signature/outdoors2.js */ || inGQ(p.p[0], p.p[1])) return;
       const g = new THREE.Group(), coach = /Rockne|Holtz|Leahy/.test(p.n), plinth = (rows) => { let y = 0; for (const [w, h] of rows) { put(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, w), lime)).position.y = y + h / 2; y += h; } return y; };
-      if (p.p[1] < -950) { // sculpture park: plain abstract stand-ins, not likenesses of the named works
-        const y = plinth([[1.9, 0.18]]), r = mulberry(k + 11), pts = Array.from({ length: 6 }, (_, i) => new THREE.Vector3(Math.cos(i * 1.5 + r() * 2) * (0.5 + r() * 0.6), y + 0.1 + i * 0.5, Math.sin(i * 1.5 + r() * 2) * (0.4 + r() * 0.4)));
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.09 + r() * 0.08, 14), k % 2 ? steel : bronze));
-      } else if (coach) { const y = plinth([[2.4, 0.16], [1.7, 0.7], [1.85, 0.1]]); put(g, coachFigure(bronze, { height: 2.3, cap: /Holtz/.test(p.n) })).position.y = y; }
+      if (coach) { const y = plinth([[2.4, 0.16], [1.7, 0.7], [1.85, 0.1]]); put(g, coachFigure(bronze, { height: 2.3, cap: /Holtz/.test(p.n) })).position.y = y; }
       else if (Math.hypot(p.p[0] - 412.7, p.p[1] + 119.8) < 1) { // Fathers Hesburgh and Joyce, side by side on a low granite base, facing the pool
         put(g, new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 1.5), new THREE.MeshStandardMaterial({ color: 0x7d6d66, roughness: 0.5 }))).position.y = 0.16; const green = new THREE.MeshStandardMaterial({ color: 0x33403a, metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }); for (const [x, h, t] of [[-0.55, 1.95, 0.25], [0.55, 1.9, -0.3]]) { const f = put(g, coachFigure(green, { height: h })); f.position.set(x, 0.32, 0); f.rotation.y = t; } }
       else if (/Holy Family/.test(p.n)) { const y = plinth([[2.6, 0.2], [2.1, 0.55]]); for (const [x, z, h, o] of [[-0.42, 0, 1.85, { veil: false }], [0.42, 0, 1.68, { arms: 'model' }], [0.02, 0.42, 1.05, { veil: false }]]) put(g, robedFigure(marble, { height: h, ...o })).position.set(x, y + 0.07, z); }

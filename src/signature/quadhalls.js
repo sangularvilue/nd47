@@ -30,7 +30,7 @@ function hayes(P, gbs, b) {
     const n = Math.max(1, Math.round((F.L - 1.3) / 3.2)), s = (F.L - 1.3) / n, h = 0.92, top = 8.75, spring = 8.45;
     F.box(T, 0, F.L, 0, 0.16, -1, 0.45, LIME, false); F.box(T, 0, F.L, 0, 0.12, 9.25, 9.86, LIME);
     for (let i = 0; i < n; i++) {
-      const m = 0.65 + s * (i + 0.5), hs = [-1, 1].map((k) => win(m + k * h / 2, h - 0.3, 0.75, spring, { n: 1, ny: [4.4], ring: 0, z: 0.02 }));
+      const m = 0.65 + s * (i + 0.5); if (b.mid && at(b, F.xy(m, 0))[1] > -224.5 && at(b, F.xy(m, 0))[0] > 121.9 && at(b, F.xy(m, 0))[0] < 135.1) continue; /* the entrance: midquad.js */ const hs = [-1, 1].map((k) => win(m + k * h / 2, h - 0.3, 0.75, spring, { n: 1, ny: [4.4], ring: 0, z: 0.02 }));
       F.wall(T, m - h - 0.12, m + h + 0.12, 0.45, top, hs, 0.2, LIME, false); for (const x of hs) glaze(F, gbs, x, 0.2);
       F.box(T, m - h - 0.12, m + h + 0.12, 0, 0.198, 0.44, 0.45, LIME_D, false); for (const k of [-1, 0, 1]) F.box(T, m + k * h - 0.13, m + k * h + 0.13, 0, 0.42, 0.45, top + 0.1, LIME);
       F.box(T, m - h - 0.13, m + h + 0.13, 0, 0.42, top, top + 0.3, LIME);

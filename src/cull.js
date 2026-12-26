@@ -28,7 +28,7 @@ function worldSphere(o) {
 export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.2, mirrorPixels = 3, texels = 1.5, still = true }) {
   const Q = new URLSearchParams(location.search); if (Q.has('nocull')) return null;
   const stats = { casters: [], small: 0, asleep: 0, mirrors: 0, mirrorsSkipped: 0 }, sm = renderer.shadowMap, renderShadows = sm.render, render = renderer.render, gl = renderer.getContext();
-  let fresh = true, depth = 0, on = true; const hidden = [], inst = Q.has('noinst') ? null : new Instances(scene, csm ? csm.lights.length : 0);
+  Object.assign(LENS, { camera, pixels, mirrorPixels }); let fresh = true, depth = 0, on = true; const hidden = [], inst = Q.has('noinst') ? null : new Instances(scene, csm ? csm.lights.length : 0);
 
   // ---- one walk over the visible scene: shadow casters
   const casters = [];
@@ -56,7 +56,9 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     const list = root.children; list.length = 0; const cam = light.shadow.camera, w = cam.right - cam.left, texel = w / light.shadow.mapSize.x, min = texel * texels, L = csm.lightDirection, eye = _e.setFromMatrixPosition(camera.matrixWorld);
     const slack = light.shadow.autoUpdate ? 0.01 : 0.05, pad = 1.5 + texel * 3 + (light.shadow.autoUpdate ? 0 : w * 0.015); // a cascade refreshed every few frames must allow for the view moving meanwhile
     sliceOf(i);
+    const cast = (s) => { if (s.radius * 2 < min) return false; const r = s.radius + pad + slack * s.center.distanceTo(eye), far = travel(s.center.y + s.radius, L, floor); for (const p of planes) { const t = p.normal.dot(L); if (p.distanceToPoint(s.center) + (t > 1e-4 ? t * far : 0) < -r) return false; } return true; };
     next: for (const o of casters) {
+      const R = o.userData.ranges; if (R) { R.caster = cast; if (R.some(cast)) list.push(o); continue; } // src/ranges.js draws the parts this cascade needs
       if (o.userData.thing < min) continue; // a batch that says how large one of its things is (the crowd's cards)
       if (inst?.on && inst.of.has(o)) { const m = inst.cascade(i, o, planes, L, slack, eye, pad, min, floor); if (m.count) list.push(m); continue; }
       if (!o.frustumCulled || o.userData.allCascades || o.isSkinnedMesh || o.children.length) { list.push(o); continue; }
@@ -87,7 +89,8 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const sparse = (o, size) => !o.isInstancedMesh || o.count * size * size < 0.002 * 3.1 * _s.radius * _s.radius;
   // thin: something flat on the ground, that many metres high from the side. A mirror looks up at it from below the water and sees only that edge.
   const tiny = (o, s, k, lim, mirror) => { if (!o.isInstancedMesh) return k * (mirror && o.userData.thin ? Math.min(o.userData.thin, s.radius * 2) : s.radius * 2) < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
-  // userData.sight, on an object or a whole group: { mirror: false (never worth drawing in the water), hidden: (x, y, z) => something solid stands before it, seen from there }. Shadows are not affected.
+  // userData.sight, on an object or a whole group: { mirror: false (never worth drawing in the water), hidden: (x, y, z) => something solid stands before it, seen from there,
+  // level: (x, y, z) => this form is not the one for that distance }. Shadows are not affected.
   const pixelsAt = (cam) => cam.projectionMatrix.elements[5] * ((cam === camera && LENS.tall) || (renderer.getRenderTarget()?.height ?? renderer.domElement.height)) / 2; // of a metre, a metre away
   const away = []; let inWater = false;
   const vanish = (o, main) => { if (!o.visible) return; if (o.layers.mask) { const e = [o, o.layers.mask]; hidden.push(e); if (main) away.push(e); o.layers.mask = 0; } for (const c of o.children) vanish(c, main); };
@@ -95,7 +98,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
     if (cam === camera) away.length = 0;
     const n0 = hidden.length, k = pixelsAt(cam), ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
     const go = (o) => {
-      if (!o.visible) return; const S = o.userData.sight; if (S && RULES.sight && ((inWater && S.mirror === false) || S.hidden?.(ex, ey, ez))) { vanish(o, cam === camera); return; }
+      if (!o.visible) return; const S = o.userData.sight; if (S?.level?.(ex, ey, ez)) { vanish(o, false); return; } if (S && RULES.sight && ((inWater && S.mirror === false) || S.hidden?.(ex, ey, ez))) { vanish(o, cam === camera); return; }
       if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d, cam !== camera) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
       const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
     };
@@ -157,7 +160,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   post.composer.render = (dt) => {
     fresh = true; stats.mirrors = stats.mirrorsSkipped = 0;
     camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) M.seen = true; eye.copy(camera.position); dir.copy(_w);
-    if (still) audit(64);
+    scene.userData.fused?.check(40); if (still) audit(64);
     compose(dt); fresh = true;
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded

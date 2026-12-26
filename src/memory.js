@@ -24,7 +24,7 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, onPr
   // ---- textures: the ones in material slots and the ones only shaders know
   const tex = new Set(), add = (t) => { if (t?.isTexture && t.image && !t.isRenderTargetTexture && !t.isVideoTexture) tex.add(t); }, geos = new Map(), mats = new Set();
   scene.traverse((o) => {
-    for (const m of [].concat(o.material || [])) mats.add(m); if (!o.geometry || !o.isMesh) return;
+    for (const m of [].concat(o.material || [])) mats.add(m); if (!o.geometry || !o.isMesh || o.geometry.part) return; // a part of a larger mesh (src/ranges.js) comes with it
     let p = o; while (p && p.name !== 'godquad') p = p.parent; const key = [].concat(o.material)[0]?.userData.key || '', q = geos.get(o.geometry) || { keep: false, some: false, batched: !!o.isBatchedMesh };
     q.keep = q.keep || !!p || !!reads(o, o.material); q.some = q.some || /bark|leaf/.test(key); geos.set(o.geometry, q);
   });

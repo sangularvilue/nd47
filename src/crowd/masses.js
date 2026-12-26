@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { gaze } from './gaze.js';
 import { SURF } from '../surface.js';
 import { patch } from '../materials.js';
-import { bakeSheet, skinOf, CELL, SPAN, MID, HIGH, STILL } from './sheet.js';
+import { bakeSheet, bakeShade, skinOf, CELL, SHADE, SPAN, MID, HIGH, STILL } from './sheet.js';
 import { where, WHERE, random } from './routes.js';
 import { TWEED } from '../people2/hats/cloth.js'; import { hatFor, NAMES, POSE, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
 import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
@@ -106,11 +106,13 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(cwNw, 0.0)).xyz);')
       .replace('#include <opaque_fragment>', `if (any(isnan(outgoingLight)) || any(isinf(outgoingLight)) || !(dot(outgoingLight, vec3(1.0)) < 1e4)) outgoingLight = vec3(0.02); outgoingLight = clamp(outgoingLight, 0.0, 60.0); // one bad pixel would spread over the whole picture in the glow\n#include <opaque_fragment>`);
   });
-  // a card turned to the sun is all a distant shadow needs
+  // a card turned to the sun is all a distant shadow needs: its own outline from there, with the hat this person wears
+  const sun = U.uSunTo.value, shade = level.shadow ? bakeShade(renderer, kit, sheet.bodies, sun, level.cell > 36 ? 64 : 48) : null, sunX = new THREE.Vector3(sun.z, 0, -sun.x).normalize(), sunY = new THREE.Vector3().crossVectors(sun, sunX); Object.assign(U, { tShade: { value: shade?.tex }, uShade: { value: shade?.grid || new THREE.Vector4(1, 1, 1, 1) }, uSunX: { value: sunX }, uSunY: { value: sunY } });
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunTo;' + PLACE).replace('#include <begin_vertex>', `cwPlace(); vec3 cwMid = cwBase + vec3(0.0, ${MID.toFixed(3)} * iQ.w, 0.0), cwD = uSunTo; ${CARD}
-      vec3 transformed = cwMid - uSunTo * 0.12 + (cwX * (position.x * ${(SPAN / 2).toFixed(4)}) + cwY * (position.y * ${SPAN.toFixed(4)})) * cwS; float d = distance(cwBase.xz, uCut.xy); if (cwNear(d) > 0.5 || cwGone) transformed = cwMid;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA; uniform vec4 uGrid; varying vec2 vL, vC;').replace('#include <map_fragment>', 'if (texture2D(tA, (vC + clamp(vL, 0.03, 0.97)) * vec2(uGrid.z, 1.0) / uGrid.xy).a < 0.4) discard;'); }; depth.customProgramCacheKey = () => 'crowdCardDepth';
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunTo, uSunX, uSunY; flat varying vec4 vOne; flat varying float vHat;' + PLACE + SHADE).replace('#include <begin_vertex>', `cwPlace(); vec3 cwMid = cwBase + vec3(0.0, ${MID.toFixed(3)} * iQ.w, 0.0); vec4 cwC = cwOutline(uSunTo, cwHead, iK.x, cwPose, cwStride); vL = position.xy + 0.5; vC = cwC.xy; if (cwC.z > 0.5) vL.x = 1.0 - vL.x;
+      vOne = 1.0 - min(vec4(1.0), abs(vec4(0.0, 1.0, 2.0, 3.0) - cwC.w)); vHat = iR.z > 0.5 ? 0.38 : 0.53;
+      vec3 transformed = cwMid - uSunTo * 0.12 + (uSunX * (position.x * ${(SPAN / 2).toFixed(4)} * (iK.w / 1500.0 + 0.9)) + uSunY * (position.y * ${SPAN.toFixed(4)})) * iQ.w; float d = distance(cwBase.xz, uCut.xy); if (cwNear(d) > 0.5 || cwGone) transformed = cwMid;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tShade; uniform vec4 uShade; varying vec2 vL, vC; flat varying vec4 vOne; flat varying float vHat;').replace('#include <map_fragment>', 'if (dot(texture2D(tShade, (vC + clamp(vL, 0.02, 0.98)) * vec2(uShade.z, 1.0) / uShade.xy), vOne) < vHat) discard;'); }; depth.customProgramCacheKey = () => 'crowdCardDepth2';
 
   // ---- one draw for all who walk, one per 256 m square for those who stay
   const group = new THREE.Group(), quad = new THREE.PlaneGeometry(1, 1), meshes = [], walkers = [], grid = new Map(), gk = (x, y) => Math.floor(x / CELLN) * 65536 + Math.floor(y / CELLN), slot = new Int32Array(max); let wmesh = null; group.name = 'crowd-cards'; group.userData.sight = { mirror: false }; scene.add(group);
@@ -187,6 +189,8 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const online = new Map(); function anyone(base, len, a, b) { if (!online.size) for (const i of walkers) { const k = iP[i * 4]; if (!online.has(k)) online.set(k, []); online.get(k).push(i); } const t = kit.uT.value, w = b - a; for (const i of online.get(base) || []) { const s = (iP[i * 4 + 2] + iP[i * 4 + 3] * t - a) % len; if ((s < 0 ? s + len : s) < w) return true; } return false; }
   // for tests: where everybody's soles are; near: as the bodies around the camera stand, otherwise as the cards do
   function* soles(near = true) { for (let i = 0; i < n; i++) { const a = i * 4; if (iK[a + 2] & 1) { where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, iQ[a], o4); if (!o4[4]) yield { x: o4[0], y: o4[1], z: near ? SURF.feet(o4[0] + Math.sin(o4[3]) * 0.06, o4[1] - Math.cos(o4[3]) * 0.06, o4[3]) : o4[2], h: o4[3], w: 1, up: 0 }; } else yield { x: iP[a], y: -iP[a + 2], z: iP[a + 1] - lift[i], h: iP[a + 3], w: 0, sit: isSit(NAMES[act[i]]), up: lift[i] }; } }
-  const api = { soles, out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes }) };
+  // for tests: the picture somebody's card shows now, as cwPlace() finds it: pose, stride, the figure it was taken of
+  const picture = (i) => { const a = i * 4, t = kit.uT.value, w = iK[a + 2] & 1, k = iK[a + 1], q = iQ[a + 1]; let pose = w ? 8 : k; if (!w) { if (k < 1.5 && Math.sin(t * 0.23 + q * 40) > 0.8) pose = 1 - k; else if (k > 3.5 && Math.sin(t * 0.5 + q * 40) > 0.2) pose = 9 - k; } return { pose, stride: w ? t * q + iQ[a + 2] : 0, body: sheet.bodies[iK[a]], wide: iK[a + 3] / 1500 + 0.9 }; };
+  const api = { picture, soles, out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes, shade: shade?.bytes || 0 }) };
   return api;
 }

@@ -6,19 +6,23 @@
 // Harris track: rear block and building lidar 2017, extent of the seats NAIP 2022, about 1,500 places facilities.nd.edu.
 // Assumed, for want of a photograph we may use: width, height and pointed shape of these arches, their plain stone surround.
 import { W } from './geo.js';
+import { prepareMid, drawMid, midSolids } from './signature/midquad.js';
 import { TER, baseOf } from './terrain.js';
 import { badinSolids, drawBadin, prepareBadin } from './signature/badin.js';
 import { drawHoward, howardPassage, howardSolids, prepareHoward } from './signature/howard.js';
 import { drawWalsh, prepareWalsh, walshSolids } from './signature/walsh.js';
 import { LAWSCHOOL, drawLaw, lawSolids, prepareLaw } from './signature/law.js';
+import { lawBoxes } from './signature/lawarch.js';
 import { COLEMAN, colemanSolids, drawColeman, prepareColeman } from './signature/coleman.js';
 import { drawMorrissey, morrisseySolids, prepareMorrissey } from './signature/morrissey.js';
 import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
+import { prepareOutdoors } from './signature/outdoors.js';
 import { east, eastBite, eastSolids, prepareEast } from './signature/east.js';
+import { prepareYards } from './extras/planting/yards.js';
 import { drawSouthQuad, prepareSouthQuad, quadBites, quadSolids } from './signature/southquad.js';
 
-const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, LAW = 76245805, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
+const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
 const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], PAINT = [0.6, 0.57, 0.5];
 const turn = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); return (u, v) => [u * c - v * s, u * s + v * c]; };
 const mid = (w) => [(w[0] + w[2]) / 2, (w[1] + w[3]) / 2];
@@ -28,15 +32,14 @@ const way = (a, b, o) => () => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
 // a, b: two points on the line people walk, outside either front; w: clear width; spring and rise: above the higher threshold
 const PASSAGES = {
   [HOWARD]: () => { const { a, b, ...o } = howardPassage(); return way(a, b, o)(); }, // two arches side by side, drawn in signature/howard.js
-  [LAW]: way([103.4, -448.5], [113.5, -448.0], { w: 3.6, spring: 2.5, rise: 1.9 }),
   [GRAHAM]: way([587.1, 111.6], [599.8, 112.0], { w: 3.6, spring: 2.5, rise: 1.9 }),
 };
 
 // Before anything is built from the survey: cut the archways out of the walls and lead a walk through Lyons (the others are surveyed)
 export function prepareSignature(data) {
-  if (data.signature) return; data.signature = true; prepareLyons(data); prepareMorrissey(data); prepareBadin(data); prepareWalsh(data); prepareColeman(data); prepareLaw(data); prepareEast(data);
+  if (data.signature) return; data.signature = true; prepareLyons(data); prepareMorrissey(data); prepareBadin(data); prepareWalsh(data); prepareColeman(data); prepareLaw(data); prepareEast(data); prepareOutdoors(data);
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b?.w) { b.logs = b.w; b.w = []; } } // no brick: buildFitted draws its roof, logCabin its walls
-  prepareNorthQuad(data); prepareSouthQuad(data);
+  prepareNorthQuad(data); prepareSouthQuad(data); prepareMid(data);
   for (const b of data.buildings) {
     const make = PASSAGES[b.id]; if (!make || !b.w) continue; const p = make(b), L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), e = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L], t = [-e[1], e[0]], cuts = [];
     const at = (x, y) => [(x - p.a[0]) * e[0] + (y - p.a[1]) * e[1], (x - p.a[0]) * t[0] + (y - p.a[1]) * t[1]];       // along the walk, across it
@@ -56,12 +59,12 @@ export function prepareSignature(data) {
     b.passage = p;
     data.doors = (data.doors || []).filter((d) => d[5] !== b.id || Math.abs(at(d[0], d[1])[1]) > p.w / 2 + 0.6); // where a walk met the closed wall a door was assumed
   }
-  prepareHoward(data);
+  prepareHoward(data); prepareYards(data);
 }
 
 // Solid boxes of a building with an archway: the wing the passage crosses falls into two. o: a wing's four corners
 export function solids(b, o) {
-  const n = eastBite(b); if (n) return [bite(o, n)]; if (b.sq) return [quadBites(b).reduce(bite, o)]; const p = b.passage; if (!p) return [o]; const at = (q) => [(q[0] - p.a[0]) * p.e[0] + (q[1] - p.a[1]) * p.e[1], (q[0] - p.a[0]) * p.t[0] + (q[1] - p.a[1]) * p.t[1]], l = o.map(at);
+  if (b.law) return lawBoxes(b, o); const n = eastBite(b); if (n) return [bite(o, n)]; if (b.sq) return [quadBites(b).reduce(bite, o)]; const p = b.passage; if (!p) return [o]; const at = (q) => [(q[0] - p.a[0]) * p.e[0] + (q[1] - p.a[1]) * p.e[1], (q[0] - p.a[0]) * p.t[0] + (q[1] - p.a[1]) * p.t[1]], l = o.map(at);
   const s = l.map((q) => q[0]), c = l.map((q) => q[1]), S = [Math.min(...s), Math.max(...s)], C = [Math.min(...c), Math.max(...c)], h = p.w / 2; if (C[0] >= h || C[1] <= -h) return [o];
   const box = (a, d) => [p.on(S[0], a), p.on(S[1], a), p.on(S[1], d), p.on(S[0], d)]; return [...(C[0] < -h - 0.05 ? [box(C[0], -h)] : []), ...(C[1] > h + 0.05 ? [box(h, C[1])] : [])];
 }
@@ -69,7 +72,7 @@ const HERO = new Set([16214784, 16135449]); // St Edward's, LaFortune: parts add
 // a recess cut out of the edge of a box it opens on: its first and last corner lie on that edge
 function bite(o, n) { for (let i = 0; i < o.length; i++) { const a = o[i], c = o[(i + 1) % o.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), s = (p) => ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / L, d = (p) => Math.abs((p[0] - a[0]) * (c[1] - a[1]) - (p[1] - a[1]) * (c[0] - a[0])) / L, f = n[0], l = n[n.length - 1]; if (d(f) > 0.15 || d(l) > 0.15 || Math.min(s(f), s(l)) < 0 || Math.max(s(f), s(l)) > L) continue; return [...o.slice(0, i + 1), ...(s(f) < s(l) ? n : [...n].reverse()), ...o.slice(i + 1)]; } return o; }
 // the posts of the porch, the seats of the track
-export const posts = (b) => eastSolids(b) || (b.sq ? quadSolids(b) : b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.id === LAWSCHOOL ? lawSolids(b) : b.id === COLEMAN ? colemanSolids(b) : b.passage?.twin ? howardSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? badinSolids(b) : b.walsh ? walshSolids(b) : []);
+export const posts = (b) => midSolids(b) || eastSolids(b) || (b.sq ? quadSolids(b) : b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.id === LAWSCHOOL ? lawSolids(b) : b.id === COLEMAN ? colemanSolids(b) : b.passage?.twin ? howardSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? badinSolids(b) : b.walsh ? walshSolids(b) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }
 
@@ -81,7 +84,7 @@ export function signature(b, gbs, tint) {
   if (b.id === MORRISSEY) drawMorrissey(b, gbs, tint);
   drawBadin(b, gbs, tint); drawWalsh(b, gbs, tint); drawColeman(b, gbs, tint); drawLaw(b, gbs, tint);
   if (b.logs) logCabin(b, gbs);
-  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, gbs, tint);
+  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, gbs, tint); drawMid(b, gbs, tint);
   if (b.id === TRACK) seats(b, gbs);
 }
 

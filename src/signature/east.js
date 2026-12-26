@@ -4,6 +4,8 @@
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { Face, turn, back, shade, arc, LIME, LIME_D, U } from './eastparts.js';
+import { prepareNorthEast, drawNorthEast, northEastSolids } from './eastnorth.js';
+import { clearFronts } from './eastclear.js';
 import { prepareEdge, drawEdge, edgeSolids, edgeBite, edgeGround } from './eastedge.js';
 import { prepareMore, drawMore, moreSolids } from './eastmore.js';
 import { prepareHalls, drawHall, hallSolids } from './easthalls.js';
@@ -11,23 +13,25 @@ import { prepareHalls, drawHall, hallSolids } from './easthalls.js';
 const DEBARTOLO = 43656200, IRISH = 16058808, BOND = 198930069;
 // Before the walls are raised: take out what is drawn here, and lay the wings of the roofs as they are
 export function prepareEast(data) {
-  prepareHalls(data); prepareMore(data); prepareEdge(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
+  prepareHalls(data); prepareMore(data); prepareEdge(data); prepareNorthEast(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
   { const b = get(DEBARTOLO); if (b) { // five slate roofs in a row on the west block, each with a copper gable riding on it; flat between them
     const uv = back(b.ax), S = '7a7f83'; b.w = b.w.filter((w) => !(w[4] > 10 && w[5] > 12.5 || w[4] > 12.2) && !(w[4] < 0 && w[5] > 12.5)).map((w) => { const q = [...w]; if (Math.abs(q[5] - 11.6) < 0.1) q[5] = 12.4; return q; }).filter((w) => !(w[4] > 11 && uv(w[0], w[1])[1] < -578));
-    b.m = [...ROWS.map(([v, h]) => wing(b, 206.2, v, 9.9, h, 12.4, 2, 9.9 * 0.356, 15.0, S)), ...b.m.filter((m) => m[5] < 6 || uv(m[0], m[1])[0] > 220), wing(b, 206.2, -522.3, 9.9, 62.2, 12.4, 0, 0, 0, '7a8284')]; } }
+    b.m = [...ROWS.map(([v, h]) => wing(b, 206.2, v, 9.9, h, 12.4, 2, 9.9 * 0.356, 15.0, S)), ...b.m.filter((m) => m[5] < 6 || uv(m[0], m[1])[0] > 220), wing(b, 206.2, -524.5, 9.9, 60, 12.4, 0, 0, 0, '7a8284')]; } }
   { const b = get(IRISH); if (b) { b.w = b.w.filter((w) => w[5] < 12); b.m[0][5] = 21; } }
   { const b = get(BOND); if (b) { b.pipes = () => true; { const R = STAIR.pit(b), c = R.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); for (const r of data.roads || []) if (r.t === 'steps' && r.p.every(([x, y]) => Math.hypot(x - c[0], y - c[1]) < 14)) r.own = true; } // no common handrails on this stair: the picture shows none
-    TER.t?.flatten(STAIR.pit(b), 0.72 + baseOf(b)); b.fronts = b.w.filter((w) => w[4] <= 0 && w[5] < 15); b.w = []; b.m = b.m.filter((m) => m[5] < 14.5); b.m.push(wing(b, -231.5, -166.6, 9.5, 8.6, 16.3, 0, 0, 0, 'c9c8c2')); if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === BOND && d[2] > 0.9)); } }
+    TER.t?.flatten(STAIR.pit(b), 0.72 + baseOf(b)); b.fronts = b.w.filter((w) => w[4] <= 0 && w[5] < 15); b.w = []; b.m = b.m.filter((m) => m[5] < 14.5); b.m.push(wing(b, -231.5, -166.6, 9.5, 8.6, 16.3, 0, 0, 0, 'c9c8c2')); if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === BOND && d[2] > 0.9)); (b.ways ||= []).push([...turn(b.ax)(-204.5, -166.6), 6.5, turn(b.ax)(1, 0)]); } }
+  data.cleared = clearFronts(data, eastSolids);
 }
 const ROWS = [[-474.6, 10.1], [-498.8, 9.4], [-524.2, 9.5], [-549.6, 10.0], [-574.7, 9.8]]; // middle and half length, along the block
 
-// Parts too thin to see from afar (bars, sills, mouldings, under 14 cm) go into a builder of their own, drawn only within 120 m
+// Parts too thin to see from afar (bars, sills, mouldings, under 24 cm or 0.35 m2) go into a builder of their own, drawn only within 120 m
 export function lean(gbs) {
   const T = gbs.trim, D = gbs.detail; if (!D) return gbs;
-  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), thin = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]], A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; return A / Math.max(d(a, b), d(b, c), d(c, e), d(e, a)) < 0.14; };
-  return { ...gbs, trim: { quad: (...q) => (thin(...q) ? D : T).quad(...q), face: (...q) => (thin(...q) ? D : T).face(...q), tri: (...q) => T.tri(...q), smooth: (...q) => T.smooth(...q) } };
+  // a piece narrower than 0.24 m or smaller than 0.35 m2 is no more than a pixel or two from 120 m
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), size = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]]; return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }, thin = (a, b, c, e) => { const A = size(a, b, c, e); return A < 0.35 || A / Math.max(d(a, b), d(b, c), d(c, e), d(e, a)) < 0.24; };
+  return { ...gbs, trim: { quad: (...q) => (thin(...q) ? D : T).quad(...q), face: (...q) => (thin(...q) ? D : T).face(...q), tri: (...q) => (size(q[0], q[1], q[2], q[2]) < 0.35 ? D : T).tri(...q), smooth: (P, ...q) => (size(...P) < 0.35 ? D : T).smooth(P, ...q) } };
 }
-export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawHall(b, gbs, tint); drawMore(b, gbs, tint); drawEdge(b, gbs, tint); }
+export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawHall(b, gbs, tint); drawMore(b, gbs, tint); drawEdge(b, gbs, tint); drawNorthEast(b, gbs, tint); }
 
 // ---------------------------------------------------------------- DeBartolo Hall: the copper gables and the glazed end of each
 function debartolo(b, gbs) {
@@ -84,10 +88,10 @@ function bond(b, gbs) {
     if (main) for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) xs.push(mid + s * (8.6 + pitch * i)); for (const [lo, hi] of [[11.5, 13.3], [5.7, 7.6]]) add('small', mid + s * 6.1 - 0.45, mid + s * 6.1 + 0.45, lo, hi); }
     else { const n = Math.floor((L - 1.2) / pitch); for (let i = 0; i < n; i++) xs.push(mid + (i - (n - 1) / 2) * pitch); }
     for (const x of xs) { add('top', x - 1.05, x + 1.05, 11.5, 13.3); add('arch', x - 0.86, x + 0.86, 6.4, 9.1, 0.86); for (const s of [-1, 1]) add('pair', x + s * 0.55 - 0.4, x + s * 0.55 + 0.4, 4.35, 5.55); add('low', x - 0.8, x + 0.8, 1.35, 3.0); }
-    if (main) { F.wall(trim, 0, mid - 5.1, 3.7, y1, holes.filter((h) => h.b < mid), 0, LS); F.wall(trim, mid + 5.1, L, 3.7, y1, holes.filter((h) => h.a > mid), 0, LS); F.wall(trim, 0, mid - 5.1, -1.5, 3.7, holes.filter((h) => h.b < mid), 0.12, LS); F.wall(trim, mid + 5.1, L, -1.5, 3.7, holes.filter((h) => h.a > mid), 0.12, LS); }
-    else { F.wall(trim, 0, L, 3.7, y1, holes, 0, LS); F.wall(trim, 0, L, -1.5, 3.7, holes, 0.12, LS); }
-    for (const [a, c, lo, hi, o] of flush) { F.flat(gbs.glass || gbs.units, a, c, lo, hi, o, [1, 1, 1]); F.flat(trim, a, c, lo - 0.14, lo, o + 0.02, LIME_D); F.flat(trim, (a + c) / 2 - 0.03, (a + c) / 2 + 0.03, lo, hi, o + 0.01, FR); } // small windows of the sides: no reveal
-    holes.forEach((h, i) => { const k = kinds[i]; F.fill(gbs, h, k === 'low' ? 0.12 : 0, { z: 0.32, rev: LIME_D, frame: FR, t: 0.09, nx: !main ? [0.5] : k === 'top' ? [0.3, 0.7] : k === 'arch' ? [0.27, 0.73] : k === 'pair' ? [] : [0.5], ny: k === 'top' ? (main ? [12.75] : []) : k === 'arch' ? [9.1] : [], w: 0.07, sill: main && k !== 'pair' ? LS : null });
+    if (main) { F.wall(trim, 0, mid - 5.1, 3.7, y1, holes.filter((h) => h.b < mid), 0, LS); F.wall(trim, mid + 5.1, L, 3.7, y1, holes.filter((h) => h.a > mid), 0, LS); F.wall(trim, 0, mid - 5.1, -1.5, 3.7, holes.filter((h) => h.b < mid && h.y0 < 3.7), 0.12, LS); F.wall(trim, mid + 5.1, L, -1.5, 3.7, holes.filter((h) => h.a > mid && h.y0 < 3.7), 0.12, LS); }
+    else { F.wall(trim, 0, L, 3.7, y1, holes, 0, LS); F.wall(trim, 0, L, -1.5, 3.7, [], 0.12, LS); }
+    for (const [a, c, lo, hi, o] of flush) { F.flat(gbs.glass || gbs.units, a, c, lo, hi, o, [1, 1, 1]); F.flat(trim, a, c, lo - 0.14, lo, o + 0.02, LIME_D); } // small windows of the sides: no reveal
+    holes.forEach((h, i) => { const k = kinds[i]; F.fill(gbs, h, k === 'low' ? 0.12 : 0, { slim: !main || k === 'pair' || k === 'low', z: 0.32, rev: LIME_D, frame: FR, t: 0.09, nx: !main ? (k === 'arch' ? [0.5] : []) : k === 'top' ? [0.3, 0.7] : k === 'arch' ? [0.27, 0.73] : k === 'pair' ? [] : [0.5], ny: k === 'top' ? (main ? [12.75] : []) : k === 'arch' ? [9.1] : [], w: 0.07, sill: main && k !== 'pair' ? LS : null });
       if (k === 'arch' && main) { const c = arc(h, 6), m = (h.a + h.b) / 2, g = (p) => [m + (p[0] - m) * 1.26, h.y1 + (p[1] - h.y1) * 1.26]; for (let j = 0; j < 6; j++) { const [p, q] = [c[j], c[j + 1]], [r, s] = [g(p), g(q)]; trim.quad(F.P(p[0], 0.05, p[1]), F.P(q[0], 0.05, q[1]), F.P(s[0], 0.05, s[1]), F.P(r[0], 0.05, r[1]), ...U, shade(LS, 1.04)); } F.box(trim, m - 0.13, m + 0.13, 0, 0.12, h.y1 + h.r - 0.02, h.y1 + h.r + 0.36, LS); } });
     const run = (o, lo, hi, col) => { for (const [a, c] of main ? [[0, mid - 5.1], [mid + 5.1, L]] : [[0, L]]) F.box(trim, a, c, 0, o, lo, hi, col); };
     run(0.2, 3.62, 3.85, LS); run(0.1, 10.55, 10.8, LS); run(0.14, 13.75, 13.95, LS); run(0.34, y1 - 0.32, y1 - 0.06, LS); run(0.42, y1 - 0.06, y1 + 0.06, LS);
@@ -110,7 +114,7 @@ export function eastGround(data) {
 // what stops him: the cheeks and the jambs of the portico
 export function eastSolids(b) {
   if (b.id === IRISH) { const P = turn(b.ax), uv = back(b.ax)(b.m[0][0], b.m[0][1]), [, , p, q, t] = b.m[0], hu = (t ? q : p) + 0.75, hv = (t ? p : q) + 0.75; return [[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => P(uv[0] + i * hu, uv[1] + j * hv))]; } // its piers
-  if (b.id !== BOND) return moreSolids(b) || edgeSolids(b) || hallSolids(b);
+  if (b.id !== BOND) return moreSolids(b) || edgeSolids(b) || northEastSolids(b) || hallSolids(b);
   const Q = STAIR.at(b), box = (a, c, o0, o1) => [Q(a, o0), Q(a, o1), Q(c, o1), Q(c, o0)];
   return [...STAIR.cheeks().map((c) => Object.assign(box(...c), { low: true })), box(-5.1, -1.95, 0, 1.5), box(1.95, 5.1, 0, 1.5), ...[-3.25, 3.25].map((s) => box(s - 0.96, s + 0.96, 1.5, 2.58))];
 }

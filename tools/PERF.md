@@ -1,19 +1,29 @@
 # Budgets
 
-Target: 60 fps on a mid-range desktop GPU, and no visible difference from drawing everything. There was no GPU here to time, so the numbers
-below are exact counts of what the page asks for; whether they reach 60 fps still has to be checked on a real card.
+Target: the game never gets slower from one release to the next, with no visible difference from drawing everything. There is no graphics card
+where these numbers are made: they are exact counts of what the page asks for, not times. Times come from a real computer: open the game with `?bench`.
 
-## Triangles per frame, `ultra`, sun at 31 degrees (measured, every shadow cascade and the reflection refreshed)
+## Hard limits, `ultra`, counted for a screen 1800 lines high
 
-| view | budget | now | of that shadows | reflection | without per-instance culling |
-|---|---|---|---|---|---|
-| hero (South Quad side, to the Dome) | 15M | 12.8M | 5.1M | 2.9M | 25.7M |
-| God Quad | 15M | 11.9M | 4.9M | 2.6M | 23.0M |
-| stadium car parks | 15M | 11.9M | 3.6M | 3.2M | 34.5M |
-| lakeside | 15M | 14.5M | 4.3M | 4.2M | 18.4M |
-| lake path, to the Grotto | 15M | **16.2M, over** | 5.6M | 4.5M | 23.1M |
+Draws / triangles, measured with the rebuilt halls and the merged ground. "Usual" refreshes the nearest shadow cascade only; "worst" every cascade and the water's
+reflection in one frame. The limits are the measured counts plus 5 % (two runs differ by up to 3 %, as people walk) and live in `tools/budget.json`.
 
-A frame usually costs less: distant cascades are refreshed every few frames, and a reflection only while its water is visible.
+| view | usual | limit | worst | limit |
+|---|---|---|---|---|
+| hero (South Quad side, to the Dome) | 957 / 6.58M | 1010 / 7.0M | 1790 / 9.87M | 1880 / 10.4M |
+| God Quad | 850 / 6.33M | 900 / 6.7M | 1581 / 9.41M | 1670 / 9.9M |
+| stadium car parks | 1396 / 6.13M | 1470 / 6.5M | 2703 / 10.36M | 2840 / 10.9M |
+| lakeside | 1230 / 6.86M | 1300 / 7.3M | 2471 / 11.05M | 2600 / 11.7M |
+| lake path, to the Grotto | 1278 / 6.31M | 1350 / 6.7M | 2518 / 11.23M | 2650 / 11.8M |
+
+Before a release:
+
+    CDN=<cache dir> node tools/compare.cjs OUT_DIR --budget          no pictures; ends with 2 if a view is over or merged meshes fell apart
+
+Lower a limit when something gets cheaper; raise one only on purpose, and say why in the commit. Still wanted, not reached: a usual frame of half this size and a worst
+frame of at most 1.5 times the usual one. These limits are for the game while playing; the film level has none.
+
+Older tables counted another way (every cascade in every frame, smaller screen) and cannot be compared with this one.
 
 ## What each quality leaves out (from the code)
 
@@ -36,6 +46,8 @@ A frame usually costs less: distant cascades are refreshed every few frames, and
   every cascade and every mirror. `shadowIndex` and `farIndex` name coarser index lists for the second and the last cascade.
 - `frustumCulled = false` without that costs its full count in every pass. This was the largest waste found.
 - Things smaller than a pixel are hidden unless they glow (src/cull.js). Check such a rule in a picture where the hidden thing would show.
+- Many still meshes of one material: `fuse` in src/ranges.js draws them as one mesh, of which only the parts in view are sent. Taken so far: ground tiles and plant beds. A mesh that is moved
+  or given another geometry or material falls out and draws itself again; `scene.userData.fused.out` lists them and should be empty. Levels of detail go through `level(mesh, k)`.
 - Geometry arrays are released after upload (src/memory.js). Set `geometry.userData.keep` if they are read later.
 - New files the loader needs before the title belong in `assets/preload.json`; regenerate it, do not edit it.
 
@@ -43,12 +55,27 @@ A frame usually costs less: distant cascades are refreshed every few frames, and
 
     CDN=<cache dir> node tools/perf.cjs ultra                                    counts, memory, load phases, biggest owners
     CDN=<cache dir> node tools/perf.cjs ultra high low --load-only --write-preload
+    CDN=<cache dir> node tools/compare.cjs OUT_DIR --rules turf,ranges,fuse --views "..."   one rule off and on: counts, pictures and their difference
+    CDN=<cache dir> node tools/bench.cjs OUT_DIR                                 does ?bench itself work
     node tools/heap.cjs                                                          what keeps main memory
     MESHOPT=<package dir> node tools/people/cars_far.mjs                         the far level of the cars
 
-`?nocull` and `?noinst` switch all culling, or only the per-instance part, off for comparison.
+`?nofuse` leaves the ground in its own meshes; `?nocull` and `?noinst` switch all culling, or only the per-instance part, off for comparison.
 
-## Next: KTX2 textures
+## KTX2 textures: measured, not now
 
-WebP is small to download but unpacks to 4 bytes a texel plus mipmaps on the GPU. KTX2 (UASTC or ETC1S) stays compressed there, at 1 byte or
-less a texel. That changes every texture loader and needs an encoder in the asset scripts (`ktx2-encoder` on npm would do), so it was left out.
+WebP and JPEG are small to download but unpack to 4 bytes a texel plus mipmaps on the graphics card. KTX2 stays compressed there. Five of our textures, encoded with
+`ktx2-encoder` 0.6.0 (Zstandard on, mipmaps included; the card's share is calculated from the format):
+
+| texture | file now | UASTC | ETC1S | on the card now | compressed at 1 byte a texel |
+|---|---|---|---|---|---|
+| paving, roughness, 1024 | 476 kB | 907 kB | 150 kB | 5.6 MB | 1.4 MB |
+| paving, normal, 1024 | 1184 kB | 1294 kB | 224 kB | 5.6 MB | 1.4 MB |
+| brick, colour, 2048 | 720 kB | 4911 kB | 778 kB | 22.4 MB | 5.6 MB |
+| brick, normal, 2048 | 704 kB | 3727 kB | 638 kB | 22.4 MB | 5.6 MB |
+| basilica vault, 2048 cut | 882 kB | 4192 kB | 852 kB | 22.4 MB | 5.6 MB |
+
+- Gain: a quarter of the memory on the card for these, and cheaper texture reads. It does nothing for draws, triangles, shadow maps or textures made while loading.
+- Price: UASTC, the good one, makes these five files 3.8 times larger together. ETC1S is a third smaller than today, but its quality was not judged in pictures, and it is
+  known to be weak on normal maps. Every loader changes, and many places read or stack images in JavaScript, which compressed ones do not allow.
+- So: worth it only if a real computer turns out to be short of graphics memory or texture speed. If so, start with the few 2048 maps that are always loaded, in UASTC.

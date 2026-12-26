@@ -56,6 +56,7 @@ export const MIXES = {
   old: { tint: [[0.43, 0.325, 0.18, 0.44], [0.51, 0.40, 0.245, 0.26], [0.36, 0.26, 0.14, 0.22], [0.27, 0.19, 0.105, 0.08]], mortar: [0.47, 0.41, 0.31], jitter: 0.15, hue: 0.10, header: 6 },                 // Main Building, Washington Hall, LaFortune: dark buff, 1879 to 1885
   zahm: { tint: [[0.44, 0.325, 0.23, 0.46], [0.40, 0.33, 0.255, 0.24], [0.50, 0.36, 0.215, 0.17], [0.25, 0.165, 0.105, 0.10], [0.14, 0.10, 0.078, 0.03]], mortar: [0.40, 0.355, 0.29], jitter: 0.10, hue: 0.05, header: 0 }, // Zahm, Cavanaugh, the south halls: pinkish tan with flashed browns, 1930s
   south: { tint: [[0.400, 0.330, 0.250, 0.48], [0.448, 0.376, 0.292, 0.25], [0.362, 0.282, 0.200, 0.20], [0.285, 0.218, 0.158, 0.07]], mortar: [0.300, 0.288, 0.262], jitter: 0.065, hue: 0.03, header: 0 },   // the halls from the 1930s on, round South Quad and the library: light buff, even, thin grey joints; two thirds as bright as their limestone and hardly redder
+  blend: { tint: [[0.496, 0.424, 0.314, 0.34], [0.401, 0.315, 0.216, 0.28], [0.454, 0.286, 0.203, 0.17], [0.317, 0.309, 0.282, 0.15], [0.211, 0.149, 0.111, 0.06]], mortar: [0.330, 0.310, 0.270], jitter: 0.08, hue: 0.04, header: 0 },   // Law School: buff, tan, salmon and grey laid at random; same mean as 'south', so the tints of halls.js hold
   stadium: { tint: [[0.42, 0.30, 0.165, 0.38], [0.49, 0.375, 0.23, 0.22], [0.33, 0.22, 0.125, 0.22], [0.20, 0.13, 0.08, 0.13], [0.24, 0.225, 0.20, 0.05]], mortar: [0.36, 0.325, 0.27], jitter: 0.13, hue: 0.07, header: 6 },
   cream: { tint: [[0.56, 0.44, 0.27, 0.6], [0.61, 0.50, 0.33, 0.25], [0.48, 0.36, 0.21, 0.15]], mortar: [0.50, 0.45, 0.36], jitter: 0.06, hue: 0.03, header: 0 },                                              // Crowley and the newer cream halls
   red: { tint: [[0.29, 0.105, 0.062, 0.5], [0.35, 0.14, 0.08, 0.25], [0.21, 0.075, 0.05, 0.25]], mortar: [0.42, 0.38, 0.32], jitter: 0.10, hue: 0.04, header: 0 },
@@ -218,8 +219,8 @@ export const BRICK_GLSL = NOISE + `
         float b = mN(w * 0.27) * 0.6 + mN(w * 1.07 + 9.0) * 0.4, wx = w.x + 0.05 * mN(w * vec2(2.0, 0.8)), s = mN(vec2(wx * 3.7, w.y * 0.16)) * 0.55 + mF(vec2(wx * 11.3, w.y * 0.31), q * 11.3) * 0.45, area = smoothstep(0.35, 0.65, mN(w * vec2(0.21, 0.09) + 17.0));
         if (uWlV.w > 0.5) { // the old buff walls: slow stains one to three metres across, some zones pinker, some yellower, darker and greener towards the ground
           float z1 = mN(w * vec2(0.42, 0.55) + 31.0), z2 = mN(w * vec2(0.75, 0.60) + 57.0) * 0.62 + mN(w * vec2(2.3, 1.7) + 3.0) * 0.26 + mF(w * 7.0, q * 7.0) * 0.12, lo = 1.0 - smoothstep(0.2, 3.4, gy + (b - 0.5) * 2.2);
-          c *= mix(vec3(1.0), z1 < 0.5 ? vec3(1.02, 0.925, 0.93) : vec3(1.02, 0.99, 0.84), smoothstep(0.08, 0.38, abs(z1 - 0.5)));
-          c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.65); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
+          c *= mix(vec3(1.0), z1 < 0.5 ? vec3(1.01, 0.96, 0.965) : vec3(1.01, 0.995, 0.92), smoothstep(0.08, 0.38, abs(z1 - 0.5)));
+          c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.40); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
         }
         c *= 1.0 + (b - 0.5) * (0.24 - 0.10 * uWlV.w); c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.77), smoothstep(0.54, 0.86, s) * area);
         if (uWlV.w < 0.5) { // seen from across a quad: the masons' lifts, each from its own delivery of brick; slow drift over the front; rain that ran a long way down; stretches pointed anew

@@ -10,7 +10,7 @@ const GQ = new Set(['Main Building', 'Basilica of the Sacred Heart']);      // m
 const OPEN_AIR = /Stadium|Fire Station|Maintenance|Utilities|Batting|Hockey|Facilities Building/;
 const SPORT = /Sports|Athletic|Arena|Tennis|Aquatic|Recreation|Laboratory|Engineering Research|Technology/;
 const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
-const segD = (px, py, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(px - a[0] - ex * t, py - a[1] - ey * t); };
+export const segD = (px, py, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(px - a[0] - ex * t, py - a[1] - ey * t); };
 
 // ground-level wall lines of a building: the fitted wings where there are any, else the surveyed outline
 export function facades(b) {
@@ -43,7 +43,7 @@ export function obstacles(data) {
     for (const [e, q] of [[r.p[0], r.p[1]], [r.p[n - 1], r.p[n - 2]]]) if (r.f && q && ends.get(K(e)) === 1) { const l = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1; put(e, [e[0] + (e[0] - q[0]) / l * 4.5, e[1] + (e[1] - q[1]) / l * 4.5], r.w / 2 + 0.3); }
   }
   for (const a of data.areas) if (HARD.has(a.t)) { const q = box(a.o); polys.add(...q, [a, q]); }
-  for (const b of data.buildings) if (b.bt !== 'roof' && b.a > 6) { const q = box(b.o); polys.add(...q, [b, q]); }
+  for (const b of data.buildings) if (b.bt !== 'roof' && b.a > 6) { const q = box(b.o); polys.add(...q, [b, q]); for (const o of b.way || []) { const r = box(o); polys.add(...r, [{ o, hl: [], t: 'way' }, r]); } } // way: porches, buttresses and the ways to their doors (signature/eastclear.js)
   for (const d of data.doors || []) doors.add(d[0] - 9, d[1] - 9, d[0] + 9, d[1] + 9, d);
   return { walks, polys, doors };
 }
@@ -54,7 +54,7 @@ const MUM = [1, 2, 3];                                                      // g
 const spaced = (len, step, m, fn) => { const n = Math.max(1, Math.round((len - 2 * m) / step)), g = (len - 2 * m) / n; for (let i = 0; i < n; i++) fn(m + g * (i + 0.5), i, n); };
 // a row as it looks after some years: bushes of different sizes in groups that touch or grow into each other, a gap where one has died, none quite in line
 const WIDE = { yew: 0.7, round: 0.6, dome: 0.58, viburnum: 0.65, hedge: 0.45, tip: 0.4, hydrangea: 0.5, euonymus: 0.6, grass: 0.35 };
-const HALF = { yew: 0.76, round: 0.65, dome: 0.62, viburnum: 0.7, ball: 0.42 };
+export const HALF = { yew: 0.76, round: 0.65, dome: 0.62, viburnum: 0.7, ball: 0.42 };
 // a hedge's two ends; returns how far in from the end of the run its straight part starts
 function hedgeEnds(type, len, d, rng, put) { if (len < 2.6) return 0.25; const e = 0.52; for (const s of [e, len - e]) put(type, s, d, 0.98 + 0.05 * rng(), { turn: rng() * 0.5 - 0.25 + (s > e ? Math.PI : 0) }); return e; }
 function drift(len, rng, kinds, d, lo, hi, put) {
@@ -75,6 +75,7 @@ function edging(run, rng, put, s0 = 0.4, s1 = run.len - 0.4) {
   }
 }
 const SCHEMES = {
+  shrubs({ len, D, put, rng }) { drift(len, rng, ['viburnum', 'viburnum', 'dome', 'round'], 0.84, 0.7, 1.12, put); if (D > 1.75) spaced(len, 1.1, 0.4, (s) => { if (rng() < 0.75) put(rng() < 0.6 ? 'hosta' : 'cover', s, 1.6, 0.85 + rng() * 0.3); }); },
   // yews, some clipped to loaves and some let go, with hostas between and in front (as along the walk to the Main Building)
   loaves({ len, D, put, rng, pick }) {
     drift(len, rng, pick < 0.45 ? ['yew'] : pick < 0.75 ? ['round', 'round', 'yew'] : ['dome', 'round', 'viburnum'], 0.86, 0.68, 1.16, put);
@@ -101,7 +102,8 @@ const SCHEMES = {
     if (D < 1.6) return; const e = hedgeEnds('lowTip', len, 1.5, rng, put), n = Math.max(1, Math.round((len - 2 * e) / 1.4)), g = (len - 2 * e) / n; for (let i = 0; i < n; i++) put('low', e + g * (i + 0.5), 1.5, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
   },
 };
-const schemeOf = (b) => { const h = hash1(b.id | 0); if (b.bt === 'dormitory') return h < 0.4 ? 'loaves' : h < 0.66 ? 'hedge' : 'mixed'; return h < 0.24 ? 'loaves' : h < 0.48 ? 'hedge' : h < 0.74 ? 'mixed' : 'grasses'; };
+const OWN = { 152173977: 'shrubs', 152173956: 'shrubs', 152173981: 'shrubs' }; // Morrissey, Howard, Coleman-Morse: loose green bushes, as their pages show
+const schemeOf = (b) => { if (OWN[b.id]) return OWN[b.id]; const h = hash1(b.id | 0); if (b.bt === 'dormitory') return h < 0.4 ? 'loaves' : h < 0.66 ? 'hedge' : 'mixed'; return h < 0.24 ? 'loaves' : h < 0.48 ? 'hedge' : h < 0.74 ? 'mixed' : 'grasses'; };
 
 export function plantRun(run, scheme, rng, put, ends = [false, false]) {
   const { len } = run, D = run.D(len / 2);
