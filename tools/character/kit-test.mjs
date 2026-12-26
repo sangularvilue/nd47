@@ -136,3 +136,35 @@ test('collar skinning preserves the jaw and does not accumulate transforms on se
   sit(head, neck);
   assert.deepEqual(a.array, first);
 });
+
+test('distant hoodie restores only the front and back holes, preserving attributes and seams', async (t) => {
+  const { repairPanels } = await import('../../src/character/nd47-kit/panels.mjs');
+  const { loadRig, loadGarment } = await import('../../src/people2/kit.js');
+  t.mock.method(globalThis, 'fetch', async (f) => {
+    const path = new URL(f);
+    assert.ok(path.href.startsWith(new URL('../../assets/', import.meta.url).href));
+    return new Response(readFileSync(path));
+  });
+  const top = await loadGarment(await loadRig('man'), 'hoodie');
+  const before = top.ix.map((attr) => attr.array.slice()),
+    n = top.geo.attributes.position.count;
+  const patches = repairPanels(top);
+  assert.deepEqual(
+    patches.sort((a, b) => a.triangles - b.triangles),
+    [
+      { panel: 'front', triangles: 2 },
+      { panel: 'back', triangles: 6 },
+    ],
+  );
+  for (let i = 0; i < 3; i++) assert.deepEqual(top.ix[i].array.slice(0, before[i].length), before[i]);
+  const ix = top.ix[2].array;
+  assert.equal(ix.length, before[2].length + 24);
+  assert.equal(top.H.tris[2], ix.length / 3);
+  const oriented = new Set();
+  for (let i = 0; i < ix.length; i += 3)
+    for (let j = 0; j < 3; j++) oriented.add(ix[i + j] * n + ix[i + ((j + 1) % 3)]);
+  for (let i = before[2].length; i < ix.length; i += 3)
+    for (let j = 0; j < 3; j++)
+      assert.ok(oriented.has(ix[i + ((j + 1) % 3)] * n + ix[i + j]), 'new edges have opposite neighbours');
+  assert.deepEqual(repairPanels(top), []);
+});

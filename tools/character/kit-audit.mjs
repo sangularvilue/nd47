@@ -1,6 +1,7 @@
 // Decode a kit shoe with the same palette, fold rows and quantization thresholds as kBody().
 import { talkPose, applyPlants } from '../../src/character/nd47-kit/shot.mjs';
 import { Terrain } from '../../src/terrain.js';
+import { axisMove } from '../../src/axis.js';
 import * as T from 'three';
 import { readFile, writeFile } from 'node:fs/promises';
 import { loadRig, loadGarment, makeCast } from '../../src/people2/kit.js';
@@ -89,7 +90,16 @@ const update = (i, hz, fix) => {
   cast.update(0, cam);
   if (fix) applyPlants(palette, track, i / hz);
 };
-if (process.argv.includes('--collar')) {
+if (process.argv.includes('--axis')) {
+  const distances = [];
+  for (let i = 0; i <= 2640; i++) {
+    const { x, y } = talkPose(R, p.height, i / 240);
+    const [east, south] = axisMove(x, y);
+    if (east || south) throw Error('Path crosses new axis at ' + i / 240);
+    distances.push((x - 19.4) * Math.sin(0.0412241) - (y + 28.5) * Math.cos(0.0412241));
+  }
+  console.log({ samples: distances.length, minB: Math.min(...distances), maxB: Math.max(...distances) });
+} else if (process.argv.includes('--collar')) {
   const { collarAudit } = await import('./kit-collar.mjs');
   const clothes = await Promise.all([p.wear.top, p.wear.bottom].map((g) => loadGarment(R, g)));
   const checks = await collarAudit({ url, R, p, cast, palette, recipe, clothes, update, deform });

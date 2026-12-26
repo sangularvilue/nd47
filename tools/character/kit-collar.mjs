@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { readFile } from 'node:fs/promises';
 import { headMount } from '../../src/character/nd47-kit/index.mjs';
+import { repairPanels } from '../../src/character/nd47-kit/panels.mjs';
 import { layerWaist } from '../../src/character/nd47-kit/layering.mjs';
 import { fitSleeves } from '../../src/character/nd47-kit/sleeves.mjs';
 import { bindCollar } from '../../src/character/nd47-kit/collar.mjs';
@@ -77,6 +78,7 @@ export async function collarAudit({ url, R, p, cast, palette, recipe, clothes, u
   const levels = await openLight(dir);
   const clip = JSON.parse(await readFile(url('character/cart.json')));
   const [top, bottom] = clothes;
+  repairPanels(top);
   layerWaist(top, bottom);
   const rest = fitSleeves(palette),
     mount = headMount(R, cast, p);

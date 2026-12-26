@@ -1,3 +1,4 @@
+import { repairPanels } from './panels.mjs';
 import { bindCollar } from './collar.mjs';
 import { fitSleeves } from './sleeves.mjs';
 // Adapter for the 96ea68f MHR kit and b6adff1 motion bank. No live campus imports on the editor path.
@@ -112,6 +113,7 @@ export async function kitActor({
   const parts = await Promise.all(items.map((name) => loadGarment(R, name)));
   for (const g of parts)
     if (g.H.frames !== R.F || g.co.length !== R.F * g.S) throw Error('Mismatched drape set ' + g.H.name);
+  if (wear.top === 'hoodie') repairPanels(parts[items.indexOf(wear.top)]);
   if (wear.top === 'hoodie' && wear.bottom === 'jeans') {
     layerWaist(parts[items.indexOf(wear.top)], parts[items.indexOf(wear.bottom)]);
   }
