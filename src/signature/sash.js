@@ -42,12 +42,12 @@ export class Face {
 }
 export const rect = ([s, y, w, h]) => [s - w / 2, y, s + w / 2, y + h];
 
-// plan: { win: [[s, sill, width, height], ...], holes: [[s0, y0, s1, y1], ...], belt: [y0, y1] }. gaps: portals of extras/doors.js, as buildFitted lists them
+// plan: { win: [[s, sill, width, height], ...], holes: [[s0, y0, s1, y1], ...], belt: [y0, y1], or belts: several }. gaps: portals of extras/doors.js, as buildFitted lists them
 export function sashWall(gbs, tint, p0, p1, y0, y1, plan, gaps = [], stone = LIME) {
   const F = new Face(p0, p1), win = plan.win.filter((w) => !gaps.some((g) => w[0] + w[2] / 2 > g[0] - 0.1 && w[0] - w[2] / 2 < g[1] + 0.1 && w[1] < g[5] + 0.2)), holes = plan.holes || [];
   F.pierce(gbs.plain, 0, F.L, y0, y1, [...win.map(rect), ...holes], 0, tint, true); for (const w of win) F.sash(gbs, w);
-  if (plan.belt && y0 < plan.belt[0]) { let s = 0; const cut = [...holes.filter((h) => h[1] < plan.belt[1] && h[3] > plan.belt[0]).map((h) => [h[0], h[2]]), ...gaps.map((g) => [g[2] - g[3], g[2] + g[3]])].sort((a, b) => a[0] - b[0]);
-    for (const [a, b] of [...cut, [F.L, F.L]]) { if (a - s > 0.05) F.box(gbs.trim, s, a, 0, 0.055, ...plan.belt, stone); s = Math.max(s, b); } }
+  for (const belt of plan.belts || [plan.belt]) if (belt && y0 < belt[0]) { let s = 0; const cut = [...holes.filter((h) => h[1] < belt[1] && h[3] > belt[0]).map((h) => [h[0], h[2]]), ...gaps.map((g) => [g[2] - g[3], g[2] + g[3]])].sort((a, b) => a[0] - b[0]);
+    for (const [a, b] of [...cut, [F.L, F.L]]) { if (a - s > 0.05) F.box(gbs.trim, s, a, 0, 0.055, ...belt, stone); s = Math.max(s, b); } }
   return F;
 }
 
