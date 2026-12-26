@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import math
 from pathlib import Path
 import subprocess
 
@@ -38,6 +39,26 @@ def fingerprint(cache, hdri, look, size, samples):
     return digest.hexdigest()
 
 
+def licensed(take):
+    """Accept the original cues or a copy with just the relative pitch channel added."""
+    clip = json.loads((ROOT / "assets/character/cart.json").read_text())
+    if take.get("fps") != RATE or take.get("mode") != "Talk":
+        return False
+    performance = take.get("clip")
+    if not isinstance(performance, dict) or not isinstance(performance.get("delivery"), dict):
+        return False
+    delivery = dict(performance["delivery"])
+    if "inflection" in delivery:
+        values = delivery.pop("inflection")
+        if (
+            not isinstance(values, list)
+            or len(values) != len(clip["delivery"]["energy"])
+            or not all(type(x) in (int, float) and math.isfinite(x) and abs(x) <= 1 for x in values)
+        ):
+            return False
+    return dict(performance, delivery=delivery) == clip
+
+
 def render():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
@@ -50,8 +71,7 @@ def render():
     args = parser.parse_args()
     cache, out = args.cache.resolve(), args.out.resolve()
     take = json.loads((cache / "scene.json").read_text())
-    clip = json.loads((ROOT / "assets/character/cart.json").read_text())
-    if take["fps"] != RATE or take["clip"] != clip or take["mode"] != "Talk":
+    if not licensed(take):
         raise ValueError("Expected the licensed Talk export at 24 fps")
     if not 0 <= args.grain <= 1 or args.samples < 1 or args.threads < 1:
         raise ValueError("Invalid samples, thread count or retained raw sample fraction")

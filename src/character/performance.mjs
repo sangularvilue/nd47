@@ -60,6 +60,10 @@ export function checkPerformance(c, keys) {
               Math.abs(row[2]) <= 1,
           ))) ||
       !Array.isArray(d.energy) ||
+      (d.inflection !== undefined &&
+        (!Array.isArray(d.inflection) ||
+          d.inflection.length !== d.energy.length ||
+          !d.inflection.every((v) => Number.isFinite(v) && Math.abs(v) <= 1))) ||
       !Array.isArray(d.beats) ||
       !Array.isArray(d.blinks) ||
       d.energy.length !== Math.ceil(c.duration * 25 - 1e-8) ||
@@ -152,8 +156,15 @@ function keyIndex(keys, t) {
   }
   return lo === keys.length ? -1 : lo;
 }
+function sampleCue(curve, t) {
+  const index = Math.max(0, Math.min(curve.length - 1, t * 25));
+  const k = Math.floor(index);
+  return curve[k] + (index - k) * ((curve[k + 1] ?? curve[k]) - curve[k]);
+}
+
 export function sample(clip, seconds, talk = true) {
   const t = ((seconds % clip.duration) + clip.duration) % clip.duration;
+  const pitchCue = talk && clip.delivery?.inflection;
   let jaw = 0,
     round = 0,
     wide = 0,
@@ -172,6 +183,29 @@ export function sample(clip, seconds, talk = true) {
       let [j, r, s] = shape.get(k) || [0.18, 0.04, 0.04];
       if (clip.delivery) {
         const glide = smooth(a - 0.028, b - 0.02, t);
+        if (pitchCue) {
+          // Strong vowels have time to reach their target. A short schwa
+          // between two closures should barely move the jaw.
+          const hold = smooth(0.037, 0.155, b - a);
+          if (k === 'AH') j = 0.16 + 0.24 * hold;
+          if (k === 'IH') {
+            j = 0.14 + 0.06 * hold;
+            s = 0.17 + 0.11 * hold;
+          }
+          if (k === 'EH') {
+            j = 0.36;
+            s = 0.22;
+          }
+          if (k === 'AE') {
+            j = 0.48;
+            s = 0.29;
+          }
+          if (k === 'L' || k === 'N' || k === 'T' || k === 'D') j = 0.14;
+          if (k === 'AO') {
+            j = 0.32;
+            r = 0.69;
+          }
+        }
         if (k === 'EY') {
           j = 0.43 - 0.245 * glide;
           s = 0.27 + 0.24 * glide;
@@ -242,6 +276,13 @@ export function sample(clip, seconds, talk = true) {
     }
     return blink;
   }
+  // A pitch accent guides the acting. Brows anticipate it and the cheek
+  // settles later. No oscillators or stateful smoothing on random access.
+  const accent = pitchCue ? sampleCue(pitchCue, t + 0.065) : 0;
+  const release = pitchCue ? sampleCue(pitchCue, t - 0.072) : 0;
+  const positive = Math.max(0, accent);
+  const negative = Math.max(0, -accent);
+  lift += 0.13 * positive - Math.min(lift, 0.04 * negative);
   const rounded = Math.max(round / div, purse * 0.93) * (1 - seal);
   const reveal = (show / div) * (1 - seal) * (1 - rounded);
   const emphasis = delivery ? (0.25 + 0.75 * energy) * (1 - seal) : 0;
@@ -258,8 +299,8 @@ export function sample(clip, seconds, talk = true) {
     mouthRollLower: lip * (delivery ? 0.65 : 0.42),
     mouthShrugLower: delivery ? 0.31 * lip * (1 - seal) : 0,
     jawForward: emphasis * (0.12 * rounded + 0.052 * reveal),
-    jawLeft: emphasis * clamp(0.03 + roll),
-    jawRight: emphasis * Math.max(0, -roll),
+    jawLeft: emphasis * clamp(0.03 + roll + 0.085 * Math.max(0, release)),
+    jawRight: emphasis * Math.max(0, -roll - 0.08 * Math.min(0, release)),
     tongueLift: tongue,
     gazeX: aimX - yaw,
     gazeY: aimY + pitch,
@@ -274,26 +315,32 @@ export function sample(clip, seconds, talk = true) {
     const blink = blinkAt(s);
     // On a downward glance the upper lid descends with the cornea.
     // Keep actual blinks independent. Imported channels still win below.
-    const follow = 0.43 * smooth(-0.038, -0.19, values.gazeY) * (1 - blink);
+    const follow = (pitchCue ? 0.27 : 0.43) * smooth(-0.038, -0.19, values.gazeY) * (1 - blink);
     // Keep the resting lid relaxed. Let the upper cheek carry the corners
     // of spread vowels and release that tension on rounded sounds.
-    const rest = delivery ? Math.max(0.055, (s === 'L' ? 0.16 : 0.143) - 0.19 * lift) : 0.055;
+    const rest = delivery
+      ? Math.max(0.055, (s === 'L' ? 0.16 : 0.143) - 0.19 * lift - (pitchCue ? 0.055 : 0))
+      : 0.055;
     const spread = (wide / div) * (1 - seal) * (1 - rounded);
     const cheek = delivery ? spread * (0.35 + energy * 0.32) : 0;
     const side = s === 'L' ? 1 : -1;
     const lead = 1 + side * Math.max(-0.25, Math.min(0.25, 0.055 + 2.6 * roll));
     const upper = (0.15 * jaw) / div;
+    const sideAccent = pitchCue ? sampleCue(pitchCue, t + (s === 'L' ? 0.022 : -0.019)) : 0;
+    const cheekAccent = Math.max(0, release) * (0.085 + 0.03 * side);
     Object.assign(values, {
       ['eyeBlink_' + s]: rest * (1 - blink) + (s === 'L' ? 1 : 0.985) * blink + follow,
       ['eyeSquint_' + s]: (0.115 + smile * 0.6) * f * (1 - blink),
       ['mouthStretch_' + s]: spread * f,
-      ['cheekRaiser_' + s]: delivery ? clamp((0.58 * smile + 0.21 * reveal * emphasis) * lead) : 0,
+      ['cheekRaiser_' + s]: delivery
+        ? clamp((0.58 * smile + 0.21 * reveal * emphasis + cheekAccent) * lead)
+        : 0,
       ['noseSneer_' + s]: delivery ? reveal * emphasis * 0.058 * lead : 0,
       ['eyeWide_' + s]: delivery ? Math.max(0, lift - 0.12) * 0.52 * (1 - blink) * lead : 0,
       ['mouthPress_' + s]: 0.27 * seal,
       ['cheekSquint_' + s]: clamp(smile * 0.88 + cheek * 0.42) * f,
       ['mouthDimple_' + s]: cheek * 0.9 * f,
-      ['browInnerUp_' + s]: lift * 0.65 * f,
+      ['browInnerUp_' + s]: clamp(lift * 0.65 * f + 0.081 * Math.max(0, sideAccent)),
       ['browOuterUp_' + s]: clamp(lift * lead * f),
       ['mouthSmile_' + s]: clamp(smile * lead + cheek * 0.53) * f * (1 - seal) * (1 - rounded),
       ['mouthUpperUp_' + s]: delivery
@@ -301,6 +348,17 @@ export function sample(clip, seconds, talk = true) {
         : upper,
       ['mouthLowerDown_' + s]: (0.24 * jaw) / div,
     });
+  }
+  if (pitchCue) {
+    // The corners can travel independently of jaw opening. Keep the
+    // authored consonant seals and the bilateral rounding shapes centred.
+    const slack = (1 - seal) * (1 - rounded) * energy;
+    const shift = 0.14 * release - 0.08 * accent + roll;
+    values.mouthLeft = Math.max(0, shift) * slack;
+    values.mouthRight = Math.max(0, -shift) * slack;
+    values.browDown_L = 0.129 * negative;
+    values.browDown_R = 0.085 * negative;
+    values.mouthShrugUpper = 0.12 * Math.max(0, -release) * slack;
   }
   if (talk)
     for (const [key, keys] of Object.entries(clip.tracks)) {

@@ -606,3 +606,17 @@ node tools/character/quad.cjs "$w/panels" --grove --hd
 ```
 
 All 2,641 root samples are at hall coordinates b = 268.42–273.60 m. The axis displacement ends at 118 m and the beds in mainplants.js are by the hall. Feet and collar reports matched. Stills linked from section 31 are the new run. The constraints on campus integration remain.
+
+## 34 · Pitch and expression study
+
+[Top row from 0c6bb6f, bottom row with relative pitch cues](evidence/inflection.png) · [Projected and local contacts](evidence/inflection-contact.json) · [Optional performance](evidence/inflected.json)
+
+The optional 25 Hz channel measures pitch in 195 of 419 windows (median 141.4 Hz). See CONTRACT.md. Explicit controls override the response. The reading remains compatible without it. The four frames are a downward glance, “fell”, “Queen” and “called”. The downward look improved. The lip shapes in the last three poses still look similar. No change to portrait.mp4. Ten measured consonant centres and six blinks passed the geometry checks. The speech wrapper now accepts this channel only if the remainder of the licensed clip is unchanged. Verified both exports, a malformed pitch array and a changed phone list. All 30 Node tests passed.
+
+```sh
+python tools/character/inflection.py assets/character/cart.json assets/character/cart.ogg "$w/inflected.json"
+node tools/character/export.cjs "$w/inflection" 24 - "$w/inflected.json"
+python tools/character/measure.py "$w/inflection" --visibility --portrait
+CHARACTER_FRAMES=55,85,134,155 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/inflection" "$w/inflect-stills" 384 5 50 236 1 portrait passes
+python tools/character/resolve.py "$w/inflect-stills" "$w/inflect-stills" .06
+```

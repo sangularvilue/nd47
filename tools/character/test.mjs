@@ -564,3 +564,41 @@ test('the animated upper fold relaxes in a blink without moving the lid margins'
   }
   assert.ok(changed > 10);
 });
+
+test('relative pitch cues change the delivery, preserve seals and defer to imported tracks', () => {
+  const variant = JSON.parse(
+    readFileSync(new URL('../../docs/character/evidence/inflected.json', import.meta.url)),
+  );
+  const keys = pack('face0').keys;
+  checkPerformance(variant, keys);
+  const { inflection, ...base } = variant.delivery;
+  assert.deepEqual(base, clip.delivery);
+  assert.deepEqual(variant.phones, clip.phones);
+  const high = sample(variant, 5.53);
+  assert.ok(high.browInnerUp_L > sample(clip, 5.53).browInnerUp_L);
+  assert.ok(sample(variant, 2.5).eyeBlink_L < sample(clip, 2.5).eyeBlink_L);
+  for (const [a, b, k] of clip.phones)
+    if (/^[BMP]$/.test(k)) {
+      const pose = sample(variant, (a + b) / 2);
+      assert.equal(pose.autoSeal, sample(clip, (a + b) / 2).autoSeal);
+      assert.ok(pose.mouthLeft + pose.mouthRight < 0.001);
+    }
+  const override = {
+    ...variant,
+    tracks: { ...variant.tracks, mouthRight: [[0, 0.17]], browDown_L: [[0, 0.2]] },
+  };
+  assert.equal(sample(override, 8.04).browDown_L, 0.2);
+  assert.equal(sample(override, 8.04).mouthRight, 0.17);
+  for (const invalid of [
+    null,
+    [],
+    inflection.slice(2),
+    inflection.map(() => 1.1),
+    inflection.map(() => NaN),
+  ]) {
+    assert.throws(
+      () => checkPerformance({ ...variant, delivery: { ...base, inflection: invalid } }, keys),
+      /delivery/,
+    );
+  }
+});
