@@ -14,7 +14,8 @@ function edit(m, v, ix, move, out) {
   for (let i = 0; i < n; i++) {
     const dx = m.lo[0] + s[i * 10] * k - A0[0], dy = -(m.lo[2] + s[i * 10 + 2] * k) - A0[1], a = p[0] = dx * CS + dy * SN, b = p[1] = dx * SN - dy * CS, y = p[2] = m.lo[1] + s[i * 10 + 1] * k; O.set(p, i * 3);
     nn[0] = (n8[i * 20 + 8] * CS - n8[i * 20 + 10] * SN) / 127; nn[1] = (n8[i * 20 + 8] * SN + n8[i * 20 + 10] * CS) / 127; nn[2] = n8[i * 20 + 9] / 127;
-    if (move(p, nn, m.c) !== false && (p[0] !== a || p[1] !== b || p[2] !== y)) { any = true; if (ku && Math.abs(nn[0]) > 0.6) dU[i * 2] = Math.sign(nn[0]) * (p[1] - b) * ku; if (m.c === 'brick') dU[i * 2 + 1] = (p[2] - y) * K; }
+    const turned = move(p, nn, m.c); if (turned === true) { n8[i * 20 + 8] = Math.round((nn[0] * CS + nn[1] * SN) * 127); n8[i * 20 + 9] = Math.round(nn[2] * 127); n8[i * 20 + 10] = Math.round((nn[1] * CS - nn[0] * SN) * 127); }
+    if (turned !== false && (p[0] !== a || p[1] !== b || p[2] !== y)) { any = true; if (ku && Math.abs(nn[0]) > 0.6) dU[i * 2] = Math.sign(nn[0]) * (p[1] - b) * ku; if (m.c === 'brick') dU[i * 2 + 1] = (p[2] - y) * K; }
     Q.set(p, i * 3);
   }
   const keep = new Uint32Array(ix.length); let o = 0; const P = [0, 1, 2].map(() => [0, 0, 0]), get = (A, i, q) => { q[0] = A[i * 3]; q[1] = A[i * 3 + 1]; q[2] = A[i * 3 + 2]; };
