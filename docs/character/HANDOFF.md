@@ -562,7 +562,7 @@ Cloud Chromium passed the local download, interruption, duplicate-file and 390 p
 
 [Standing](pal/stand.jpg) · [Speaking](pal/speak.jpg) · [Tree shade](pal/shade.jpg) · [Starting](pal/start.jpg) · [Turn](pal/turn.jpg) · [Pass](pal/walk.jpg) · [Stride](pal/stride.jpg) · [8 m](pal/eight.jpg) · [25 m](pal/medium.jpg) · [80 m](pal/far.jpg)
 
-Camera evidence from the 09d7ccd integration before the axis change. Chromium on Cloud, two vCPUs and SwiftShader, 1920 × 1080, vertical FOV 50°, God Quad camera and survey terrain, two surveyed trees, one shadow pass. The isolated stage omits the campus geometry and crowd. A real campus run previously exceeded the browser timeout and approached the 8 GB memory limit. Its 1,237-call baseline is not comparable to the 13 calls here.
+These links now show the same cameras after the section 33 repair. The original images at 78277ce and the figures below cover the 09d7ccd integration before the axis change. Chromium on Cloud, two vCPUs and SwiftShader, 1920 × 1080, vertical FOV 50°, God Quad camera and survey terrain, two surveyed trees, one shadow pass. The isolated stage omits the campus geometry and crowd. A real campus run previously exceeded the browser timeout and approached the 8 GB memory limit. Its 1,237-call baseline is not comparable to the 13 calls here.
 
 - [Renderer totals and resource log](pal/loaded.json). Standing and speech add 12 draws and 96,266 triangles. The light head uses 6 draws in colour and 6 in shadow. The 8 m character contributes 36,930 triangles. The original distant version contributes 8,704 and has a serious opening on the front of the hoodie at 25 m. The 80 m character still draws when the CPU sleeps. No shader or asset errors in these runs.
 - [Five isolated timing runs and pass-by](pal/cpu.json). Median updates were 0.074, 0.070, 0.029 and below timer resolution in milliseconds at 3.5, 8, 25 and 80 m. The same test concurrent with Cycles was 0.537, 0.434, 0.063 and below timer resolution. These are per-update times for batches of 60. The CPU rerun uses a 960 × 540 bare stage after rendering. No physical GPU timing.
@@ -590,3 +590,19 @@ node tools/character/review-test.cjs
 ```
 
 Input fingerprint 2af72a5e686d5e9a9443cfd87ae03e6897b39b3d8d91c1d294c347a6aefd90da. The encoded speech aligns at zero samples lag (correlation 0.999765). In motion the gaze returns after the opening pause and the closures in “month of May” are visible. The upper lids crowd the pupils, the lips repeat similar vowel shapes, the crown blends into one soft mass and the ribbed crew neck is still too regular. Reject for live action. The sync check only verifies the mux. No reference face or blind viewer verdict.
+
+## 33 · Distant panel repair and refreshed cameras
+
+[Before at 25 m](pal/before-panel.jpg) · [After](pal/medium.jpg) · [Same crop at 4×](pal/panel.png) · [Measurements](pal/panels.json)
+
+09b0b91 on 504fc24. The hoodie had two internal border loops on the last index buffer. The adapter fills them with two front and six back triangles using existing vertex indices. The fix leaves the hem, neck, cuffs, UVs, weights, material and fold rows intact. The test loads the production garment, checks opposite edge winding and verifies idempotence. The 25 and 80 m character totals are now 8,720 including shadows. The background triangles vary with camera position, so compare the per-character counts. This run returned an empty resource timing list. Retain the earlier byte counts from section 31.
+
+```sh
+node --test tools/character/kit-test.mjs
+node tools/character/kit-audit.mjs --axis
+node tools/character/kit-audit.mjs | cmp - docs/character/evidence/pal-feet.json
+COLLAR_HZ=24 node tools/character/kit-audit.mjs --collar | cmp - docs/character/evidence/pal-collar.json
+node tools/character/quad.cjs "$w/panels" --grove --hd
+```
+
+All 2,641 root samples are at hall coordinates b = 268.42–273.60 m. The axis displacement ends at 118 m and the beds in mainplants.js are by the hall. Feet and collar reports matched. Stills linked from section 31 are the new run. The constraints on campus integration remain.

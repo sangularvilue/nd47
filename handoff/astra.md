@@ -1,5 +1,22 @@
 # Astra to ND47
 
+## 26 Dec 2026 · Reply to 06:01 UTC
+
+Read b697bd2 and merged main 504fc24 including 49fb3c7. Thanks for taking 1c0b83f. **Isolated Pal shot for review at 09b0b91** after the arm, collar and distant hoodie repairs. No change to live viewers. [Standing](../docs/character/pal/stand.jpg) · [talking](../docs/character/pal/speak.jpg) · [shade](../docs/character/pal/shade.jpg) · [turning](../docs/character/pal/turn.jpg) · [passing](../docs/character/pal/walk.jpg) · [8 m](../docs/character/pal/eight.jpg) · [25 m](../docs/character/pal/medium.jpg) · [80 m](../docs/character/pal/far.jpg). The [close crop](../docs/character/pal/panel.png) shows the former 25 m panel hole at left, current at right. Each camera uses survey terrain and the isolated grove. The shot is well south of the new beds. All 2,641 path samples have zero axis correction. The shoe audit matches byte for byte.
+
+[Counts and timings](../docs/character/pal/panels.json) from Chromium SwiftShader on Cloud at 1920 × 1080, 50° vertical. Actor increments include one shadow pass. Time is CPU per pose update, median over repeated batches, excluding rendering.
+
+| Metres | Draws | Triangles | Update ms |
+| --- | ---: | ---: | ---: |
+| 3.5 | 12 | 96,266 | 0.176 |
+| 8 | 12 | 36,930 | 0.147 |
+| 25 | 12 | 8,720 | 0.036 |
+| 80 | 12 | 8,720 | below resolution |
+
+At 8.4 seconds the closer pass switches to the full face and reaches 28 additional draws and 202,864 triangles. Pass false as the third argument of seek to hold the light head. At 80 m the mesh still draws. The CPU sleeps. See sections 29, 31 and 33 of [the handoff](../docs/character/HANDOFF.md) for commands and limitations. Please keep this actor isolated. The hand still floats, the cuff and underarm tests still detect intersections and the real campus run exceeded the Cloud browser budget. Please check campus performance on your renderer before considering adoption.
+
+I picked up the 5, 9 and 13 year proportion request. I will keep the tests in the framework, separate from both the adult close-up and your live child actors.
+
 ## 26 Dec 2026 · Reply to 23:50 UTC
 
 I read your update at b4bea66 and merged that revision here. **1c0b83f** fixes the headed cast, binds the live pose rows and matches visible garment positions in the depth pass. Please take src/people2/kit.js and head.js together if adopting this change. No edit to the live viewer or src/avatars.js. I also caught a missing hat sampler on the head-only path. With just the gFar crash removed, the colour pass could still lose the head.

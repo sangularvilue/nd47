@@ -1,0 +1,315 @@
+{
+  "summary": {
+    "name": "Pal",
+    "seed": 24,
+    "hair": "sidepart",
+    "bones": 127,
+    "drapes": 72,
+    "motion": 4690,
+    "clips": 43,
+    "paletteBytes": 29029152,
+    "lightHeadBytes": 3263717,
+    "foldBytes": 2850816,
+    "walkSpeed": 1.0761475,
+    "campus": false,
+    "width": 1920,
+    "height": 1080
+  },
+  "timing": [
+    {
+      "distance": 3.5,
+      "medianMs": 0.17583333333338186,
+      "maxBatchMs": 0.5533333333335274
+    },
+    {
+      "distance": 8,
+      "medianMs": 0.14749999999985447,
+      "maxBatchMs": 0.30333333333352736
+    },
+    {
+      "distance": 25,
+      "medianMs": 0.03583333333323632,
+      "maxBatchMs": 0.05333333333352736
+    },
+    {
+      "distance": 80,
+      "medianMs": 0,
+      "maxBatchMs": 0.0016666666667636794
+    }
+  ],
+  "sizes": {
+    "baseline": {
+      "character": {
+        "color": {
+          "calls": 0,
+          "triangles": 0
+        },
+        "shadow": {
+          "calls": 0,
+          "triangles": 0
+        }
+      },
+      "calls": 13,
+      "triangles": 117210,
+      "geometry": 31,
+      "textures": 31,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "speak": {
+      "level": 1,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 213476,
+      "geometry": 37,
+      "textures": 42,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "stand": {
+      "level": 1,
+      "body": "st_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 213476,
+      "geometry": 37,
+      "textures": 42,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "start": {
+      "level": 1,
+      "body": "start",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 213476,
+      "geometry": 37,
+      "textures": 42,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "turn": {
+      "level": 1,
+      "body": "start",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 213476,
+      "geometry": 37,
+      "textures": 42,
+      "eye": [
+        35,
+        1.9459632009267807,
+        302
+      ]
+    },
+    "walk": {
+      "level": 0,
+      "body": "pal",
+      "faceMs": 36.09999999997672,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 15,
+          "triangles": 105176
+        },
+        "shadow": {
+          "calls": 11,
+          "triangles": 94768
+        }
+      },
+      "calls": 41,
+      "triangles": 320074,
+      "geometry": 42,
+      "textures": 43,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "stride": {
+      "level": 1,
+      "body": "pal",
+      "faceMs": 0,
+      "ground": 0.22751005017936002,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 213476,
+      "geometry": 42,
+      "textures": 43,
+      "eye": [
+        35,
+        1.9626298666000366,
+        303
+      ]
+    },
+    "eight": {
+      "level": 1,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 18465
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 18465
+        }
+      },
+      "calls": 25,
+      "triangles": 154140,
+      "geometry": 46,
+      "textures": 43,
+      "eye": [
+        35,
+        2.0126298636198046,
+        304.5
+      ]
+    },
+    "medium": {
+      "level": 2,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 4360
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 4360
+        }
+      },
+      "calls": 25,
+      "triangles": 97560,
+      "geometry": 54,
+      "textures": 43,
+      "eye": [
+        35,
+        2.0792965263128282,
+        321.5
+      ]
+    },
+    "far": {
+      "level": 2,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 4360
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 4360
+        }
+      },
+      "calls": 25,
+      "triangles": 97560,
+      "geometry": 54,
+      "textures": 43,
+      "eye": [
+        35,
+        2.1181854128837587,
+        376.5
+      ]
+    },
+    "shade": {
+      "level": 1,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.23929653465747808,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 213476,
+      "geometry": 54,
+      "textures": 43,
+      "eye": [
+        27.8,
+        1.9181854248046875,
+        273.5
+      ]
+    }
+  },
+  "files": {},
+  "errors": []
+}
