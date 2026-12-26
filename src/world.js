@@ -16,6 +16,7 @@ import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { posts, prepareSignature, solids } from './signature.js';
 import { MAIN, mainOutline, mainSolids } from './signature/mainwalk.js';
 import { outdoorGround, outdoorParts } from './signature/outdoors.js';
+import { drawMid } from './signature/midquad.js';
 import { stepanSolids, stepanRoof, stepanWalls } from './signature/stepan.js';
 import { brickTint } from './halls.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
@@ -24,6 +25,14 @@ import { doorCut } from './library.js';
 import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip, inPoly } from './geo.js';
 
 // Small parts in tiles of `size` metres, drawn only while the camera is within `far` metres of the tile; they throw no shadow
+// a mapped fence as straight runs, left open where a road or a walk goes through
+function openRuns(p, roads) {
+  const out = []; for (let i = 0; i + 1 < p.length; i++) {
+    const a = p[i], r = [p[i + 1][0] - a[0], p[i + 1][1] - a[1]], L = Math.hypot(...r); if (L < 0.05) continue; const at = (t) => [a[0] + r[0] * t, a[1] + r[1] * t], gaps = [];
+    for (const w of roads) for (let j = 0; j + 1 < w.p.length; j++) { const c = w.p[j], s = [w.p[j + 1][0] - c[0], w.p[j + 1][1] - c[1]], k = r[0] * s[1] - r[1] * s[0]; if (Math.abs(k) < 1e-6) continue; const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / k, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k; if (t < 0 || t > 1 || u < 0 || u > 1) continue; const h = Math.min(8 / L, (w.w / 2 + 0.6) * Math.hypot(...s) / Math.abs(k)); gaps.push([t - h, t + h]); }
+    let t = 0; for (const [g0, g1] of gaps.sort((x, y) => x[0] - y[0])) { if (g0 > t) out.push([at(t), at(g0)]); t = Math.max(t, g1); } if (t < 1) out.push([at(t), at(1)]);
+  } return out;
+}
 export function nearOnly(gb, mat, size, far) {
   return gb.count ? splitTiles(gb.build(), size).map((g) => { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; l.position.copy(c); m.position.copy(c).negate(); m.receiveShadow = true; l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), far + g.boundingSphere.radius); return l; }) : [];
 }
@@ -228,7 +237,7 @@ export function buildWorld(data, T, scene, env) {
       flush();
       if (SPECIAL.has(b.n)) { if (b.n !== 'Stepan Center') out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); if (b.n === 'Stepan Center') { pend = [allB().map((g) => g.pos.length), baseOf(b)]; stepanWalls(gbs, brickTint(b.id)); scene.add(stepanRoof(baseOf(b))); for (const o of stepanSolids()) out.colliders.push({ o, n: b.n, id: b.id }); } continue; }
       if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
-      if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); out.colliders.push({ o: b.id === MAIN ? mainOutline(b.o) : b.o, hl: b.hl, n: b.n, id: b.id }); if (b.id === MAIN) for (const o of mainSolids()) out.colliders.push({ o, n: '', id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
+      if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); if (b.gq && b.mid) { pend = [allB().map((g) => g.pos.length), baseOf(b)]; drawMid(b, gbs, brickTint(b.id)); /* a porch before a baked wall */ } out.colliders.push({ o: b.id === MAIN ? mainOutline(b.o) : b.o, hl: b.hl, n: b.n, id: b.id }); if (b.id === MAIN) for (const o of mainSolids()) out.colliders.push({ o, n: '', id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
       pend = [allB().map((g) => g.pos.length), baseOf(b)];
       const rng = mulberry(b.id | 0);
       const kind = kindOf(b);
@@ -423,8 +432,8 @@ export function buildWorld(data, T, scene, env) {
     const f = new GeoBuilder(), wire = new GeoBuilder(), rw = new GeoBuilder(), cap = new GeoBuilder(true);
     for (const bar of data.barriers) {
       const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; }
-      for (let i = 0; i + 1 < p.length; i++) {
-        const L = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
+      for (const [q0, q1] of openRuns(p, data.roads)) {
+        const p = [q0, q1], i = 0, L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
         const g0 = TER.h(p[i][0], p[i][1]), g1 = TER.h(p[i + 1][0], p[i + 1][1]);
         if (bar.t === 'fence') { const n = Math.max(1, Math.round(L / 3)), P = (k) => [p[i][0] + (p[i + 1][0] - p[i][0]) * k / n, p[i][1] + (p[i + 1][1] - p[i][1]) * k / n]; for (let k = 0; k < n; k++) { const a = P(k), b = P(k + 1), ga = TER.h(...a), gb = TER.h(...b); wire.quad(W(a, ga), W(b, gb), W(b, gb + hgt), W(a, ga + hgt), [k * L / n, 0], [(k + 1) * L / n, 0], [(k + 1) * L / n, hgt], [k * L / n, hgt], [1, 1, 1]); } continue; } // wire; its posts: src/signature/lots.js
         f.quad(W(p[i], g0 - 0.2), W(p[i + 1], g1 - 0.2), W(p[i + 1], g1 + hgt), W(p[i], g0 + hgt), [0, 0], [L / 2, 0], [L / 2, 1], [0, 1], bar.t === 'fence' ? [0.2, 0.22, 0.2] : [0.40, 0.36, 0.29]);
