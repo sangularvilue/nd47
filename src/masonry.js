@@ -177,6 +177,6 @@ export function plainGlass(mat, key = '', old = 0.35) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN; varying vec2 vPgU;' + GLASS_GLSL + LOBBY_GLSL)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; vec2 w = vec2(dot(vPgP.xz, vec2(n.z, -n.x)), vPgP.y), pn = floor(w * vec2(0.62, 0.36));
-          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6, ${old.toFixed(2)}); vec4 gl = glassLook(v, n); if (vPgU.y > 50.0) totalEmissiveRadiance += lobbyLook(vPgU, v, normalize(vPgN)) * (1.0 - gl.a); totalEmissiveRadiance += gl.rgb * gl.a; }`);
+          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6, ${old.toFixed(2)}); vec4 gl = glassLook(v, n); if (vPgU.x > 3500.0) gl.rgb *= 0.38; if (vPgU.y > 50.0) totalEmissiveRadiance += lobbyLook(vPgU, v, normalize(vPgN)) * (1.0 - gl.a); totalEmissiveRadiance += gl.rgb * gl.a; }`);
   });
 }

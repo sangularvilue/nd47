@@ -24,6 +24,7 @@ export function cage(F, gbs, s, o, y, { w = 0.13, h = 0.4, top = y + 1, glow = [
   for (const k of [0.3, 0.68]) { B(f, -w, w, -w - 0.004, -w + 0.012, y + h * k, y + h * k + 0.012, BLACK); B(f, -w, w, w - 0.012, w + 0.004, y + h * k, y + h * k + 0.012, BLACK); B(f, -w - 0.004, -w + 0.012, -w, w, y + h * k, y + h * k + 0.012, BLACK); B(f, w - 0.012, w + 0.004, -w, w, y + h * k, y + h * k + 0.012, BLACK); }
 }
 // glass with a lit hall behind it: the uv carries metres along the wall and metres over the floor + 100, which plainGlass() in masonry.js reads as the sign to draw the room
-export function lobby(F, gbs, s0, s1, y0, y1, o, floor) {
-  const g = gbs.glass, a = y0 - floor + 100, b = y1 - floor + 100; (g || gbs.units).quad(F.P(s0, o, y0), F.P(s1, o, y0), F.P(s1, o, y1), F.P(s0, o, y1), ...(g ? [[s0, a], [s1, a], [s1, b], [s0, b]] : [[0, 0], [1, 0], [1, 1], [0, 1]]), [1, 1, 1]);
+// calm: glass set back or dark, which mirrors less of the sky (told by 7000 m added along the wall, a thousand rooms)
+export function lobby(F, gbs, s0, s1, y0, y1, o, floor, calm) {
+  const g = gbs.glass, a = y0 - floor + 100, b = y1 - floor + 100, u = calm ? 7000 : 0; (g || gbs.units).quad(F.P(s0, o, y0), F.P(s1, o, y0), F.P(s1, o, y1), F.P(s0, o, y1), ...(g ? [[s0 + u, a], [s1 + u, a], [s1 + u, b], [s0 + u, b]] : [[0, 0], [1, 0], [1, 1], [0, 1]]), [1, 1, 1]);
 }
