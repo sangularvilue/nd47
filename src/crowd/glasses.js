@@ -60,7 +60,7 @@ export const EYES_VERT = (mid) => `
   uniform highp sampler2D tEyes; flat varying vec3 vEyes;
   void cwEyes(vec3 X, vec3 Y, vec3 Z, float flip, float head, float body, float pose, float wide, float wears) { vEyes = vec3(0.0); vec4 e = texelFetch(tEyes, ivec2(int(pose + 0.5), int(body + 0.5)), 0); if (wears < 0.5 || e.w < 0.5) return;
     vec3 mx = vec3(cos(head), 0.0, -sin(head)), mz = vec3(sin(head), 0.0, cos(head)), p = mx * e.x + vec3(0.0, e.y - ${mid.toFixed(3)}, 0.0) + mz * (e.z - 0.012); float c = dot(Z, mz) / max(0.2, length(Z.xz)), x = dot(X, p) / wide; if (c < -0.25) return;
-    vEyes = vec3(flip > 0.5 ? -x : x, dot(Y, p), 0.060 * max(c, 0.0) + 0.026 * sqrt(max(0.0, 1.0 - c * c))); }`;
+    vEyes = vec3(flip > 0.5 ? -x : x, dot(Y, p), 0.057 * max(c, 0.0) + 0.026 * sqrt(max(0.0, 1.0 - c * c))); }`;
 // fragment side: how much of this pixel they cover. q: metres on the card
 export const EYES_FRAG = `
-  flat varying vec3 vEyes; float cwShades(vec2 q, float px) { if (vEyes.z <= 0.0) return 0.0; vec2 h = vec2(vEyes.z, 0.018), d = (h - abs(q - vEyes.xy)) / px + 0.5; return clamp(d.x, 0.0, 1.0) * clamp(d.y, 0.0, 1.0) * min(1.0, 0.036 / px); }`;
+  flat varying vec3 vEyes; float cwShades(vec2 q, float px) { if (vEyes.z <= 0.0) return 0.0; vec2 e = abs(q - vEyes.xy); float w = vEyes.z * 0.5; e.x = abs(e.x - w); vec2 h = vec2(w - 0.003, 0.0165 - 4.0 * e.x * e.x / w * 0.35), d = (h - e) / px + 0.5; return clamp(d.x, 0.0, 1.0) * clamp(d.y, 0.0, 1.0) * min(0.92, 0.033 / px); }`;
