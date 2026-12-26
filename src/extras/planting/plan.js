@@ -106,8 +106,20 @@ const SCHEMES = {
     spaced(len, 0.92, 0.35, (s, i) => put('grass', s, 0.72 + (i % 2) * 0.16, 0.86 + rng() * 0.24));
     if (D < 1.6) return; const e = hedgeEnds('lowTip', len, 1.5, rng, put), n = Math.max(1, Math.round((len - 2 * e) / 1.4)), g = (len - 2 * e) / n; for (let i = 0; i < n; i++) put('low', e + g * (i + 0.5), 1.5, 1, { long: g / 1.4, turn: i % 2 ? Math.PI : 0 });
   },
+  // the old halls of the South Quad: big dark yews grown round, taller than a person, a few paces apart, low green or a clipped loaf between them
+  yews({ len, D, put, rng }) {
+    if (D < 1.6) return drift(len, rng, ['round', 'yew'], 0.84, 0.72, 1.05, put);
+    let s = 0.5 + 0.5 * rng(); while (s < len - 1.6) { const k = 1.45 + 0.6 * rng(), r = HALF.round * k; put('round', s + r, Math.max(1.02, r * 0.82), k, { long: 0.92 + 0.14 * rng() }); s += 2 * r + 0.25; const gap = 0.8 + 2.6 * rng(); if (s + gap > len - 0.4) break; if (gap > 2.1 && rng() < 0.6) put('yew', s + gap / 2, 0.9, 0.78 + 0.1 * rng(), { long: 1.1 }); else for (let q = 0.4; q < gap; q += 0.72) put('cover', s + q, D - 0.55 + 0.1 * rng(), 0.95); s += gap; }
+  },
+  // the halls of the nineties and after: a narrow strip of bark at the wall, small bushes far apart, some hostas
+  spare({ len, D, put, rng }) { for (let s = 0.9 + rng(); s < len - 0.6; s += 1.9 + 2.6 * rng()) { put(['dome', 'viburnum', 'round'][(rng() * 3) | 0], s, 0.62, 0.5 + 0.26 * rng()); if (rng() < 0.55) for (let i = 0, n = 1 + (rng() * 3 | 0); i < n; i++) put('hosta', s + 0.75 + 0.55 * i, Math.min(D - 0.4, 0.75), 0.8 + 0.25 * rng()); } },
+  // a low even row under the windows of the ground floor
+  foot({ len, D, put, rng }) { for (let s = 0.7; s < len - 0.5; s += 1.1 + 0.25 * rng()) put(rng() < 0.7 ? 'dome' : 'viburnum', s, 0.7, 0.56 + 0.14 * rng()); if (D > 1.4) for (let s = 0.6; s < len - 0.4; s += 0.95) if (rng() < 0.6) put('cover', s, D - 0.45, 0.9); },
 };
-const OWN = { 152173977: 'shrubs', 152173956: 'shrubs', 152173981: 'shrubs' }; // Morrissey, Howard, Coleman-Morse: loose green bushes, as their pages show
+const QUIET = new Set(['yews', 'spare', 'foot']), WANT = { mixed: 2.3, yews: 2.5, spare: 1.35, foot: 1.6 }; // quiet: no flowers in school colours beside the doors
+const LAWN = { 76245829: (n) => n[0] > 0.5 }; // Rockne Memorial: the lawn runs up to the arcade
+const OWN = { 76245857: 'yews', 16476186: 'yews', 16460773: 'foot', 76245835: 'shrubs', 76245829: 'shrubs', 76245786: 'spare', 76245802: 'spare', 76245815: 'spare', 76245842: 'spare', 16217291: 'spare', // Alumni, Dillon; Walsh; South Dining, Rockne (assumed); McGlinn, Keough, Welsh Family, O'Neill, Duncan: after their pages (tour.nd.edu, residentiallife.nd.edu)
+   152173977: 'shrubs', 152173956: 'shrubs', 152173981: 'shrubs' }; // Morrissey, Howard, Coleman-Morse: loose green bushes, as their pages show
 const schemeOf = (b) => { if (OWN[b.id]) return OWN[b.id]; const h = hash1(b.id | 0); if (b.bt === 'dormitory') return h < 0.4 ? 'loaves' : h < 0.66 ? 'hedge' : 'mixed'; return h < 0.24 ? 'loaves' : h < 0.48 ? 'hedge' : h < 0.74 ? 'mixed' : 'grasses'; };
 
 export function plantRun(run, scheme, rng, put, ends = [false, false]) {
@@ -115,14 +127,14 @@ export function plantRun(run, scheme, rng, put, ends = [false, false]) {
   // door ends get the show: mums and pansies in school colours, an upright yew to close the row
   let s0 = 0, s1 = len; const show = Math.min(2.5, len * 0.36);
   const end = (s, dir) => {
-    const at = (t) => s + dir * t, W = run.D(at(1.2)); const c = MUM[(rng() * 3) | 0], c2 = MUM[(c + (rng() < 0.5 ? 0 : 1)) % 3];
+    const at = (t) => s + dir * t; if (QUIET.has(scheme)) { if (scheme !== 'yews') put('dome', at(0.8), 0.7, 0.78 + 0.12 * rng()); return; } const W = run.D(at(1.2)); const c = MUM[(rng() * 3) | 0], c2 = MUM[(c + (rng() < 0.5 ? 0 : 1)) % 3];
     put('cone', at(0.85), 0.72, 0.9 + rng() * 0.12);
     for (let i = 0; i < 4; i++) put('mum', at(1.62 + (i % 2) * 0.24 + (rng() - 0.5) * 0.05), 0.4 + i * 0.32, 0.92 + rng() * 0.2, { tint: c });
     if (W > 1.5) { for (let i = 0; i < 4; i++) put('mum', at(0.4 + i * 0.44 + (rng() - 0.5) * 0.06), 1.38, 0.86 + rng() * 0.2, { tint: i % 2 && c !== c2 ? c2 : c }); if (W > 1.75) for (let i = 0; i < 3; i++) put('pansy', at(0.45 + i * 0.6), 1.72, 1); }
   };
-  if (ends[0] && len > 3) { end(0, 1); s0 = show; } if (ends[1] && len > 6) { end(len, -1); s1 = len - show; }
+  const quiet = scheme === 'yews' ? 0.2 : 1.4; if (ends[0] && len > 3) { end(0, 1); s0 = QUIET.has(scheme) ? quiet : show; } if (ends[1] && len > 6) { end(len, -1); s1 = len - (QUIET.has(scheme) ? quiet : show); }
   const L = s1 - s0; if (L < 1.4) return;
-  if (L < 3.2 && scheme !== 'hedge') { put('yew', s0 + L / 2, 0.86, Math.min(1, L / 1.9)); return; }
+  if (L < 3.2 && scheme !== 'hedge' && !QUIET.has(scheme)) { put('yew', s0 + L / 2, 0.86, Math.min(1, L / 1.9)); return; }
   SCHEMES[scheme]({ len: L, D, rng, pick: rng(), put: (t, s, d, k, o) => { if (d < run.D(s0 + s) - 0.12) put(t, s0 + s, d, k, o); } });
 }
 
@@ -168,8 +180,8 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
     const scheme = schemeOf(b), rng = mulberry(b.id | 0), share = SPORT.test(b.n) ? 0.3 : b.n ? 0.74 : 0.5;
     for (const f of facades(b, true)) {
       if (b.bare?.some((r) => inPoly([(f.a[0] + f.c[0]) / 2 + f.n[0], (f.a[1] + f.c[1]) / 2 + f.n[1]], r))) continue; // porches and drives
-      if (f.L < 3.2) continue;
-      const at = (s, d) => [f.a[0] + f.u[0] * s + f.n[0] * d, f.a[1] + f.u[1] * s + f.n[1] * d], want = scheme === 'mixed' ? 2.3 : 2.1, ST = 0.5, N = Math.floor((f.L - 0.5) / ST), dep = new Float32Array(N + 1), door = new Uint8Array(N + 1);
+      if (f.L < 3.2 || LAWN[b.id]?.(f.n)) continue;
+      const at = (s, d) => [f.a[0] + f.u[0] * s + f.n[0] * d, f.a[1] + f.u[1] * s + f.n[1] * d], want = WANT[scheme] || 2.1, ST = 0.5, N = Math.floor((f.L - 0.5) / ST), dep = new Float32Array(N + 1), door = new Uint8Array(N + 1);
       for (let i = 0; i <= N; i++) {
         const s = 0.25 + i * ST; let d = 0.25; const q = at(s, 1);
         const blocked = doors.at(q[0], q[1]).some((e) => { const ex = q[0] - e[0], ey = q[1] - e[1], along = Math.abs(ex * -e[3] + ey * e[2]), out = ex * e[2] + ey * e[3]; return out > -3 && along < 2.5; });

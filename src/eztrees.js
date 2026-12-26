@@ -142,7 +142,7 @@ const LEAF_END = `#include <lights_fragment_end>
       #endif
     }
   #endif`;
-const LEAF_AO = `{ float own = vCr.z;
+const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
   #ifdef GI_NL
     #ifdef SHELL
     own = mix(0.36, 1.0, own);
@@ -151,10 +151,13 @@ const LEAF_AO = `{ float own = vCr.z;
     #else
     own = mix(1.0, own, 0.3); // the baked light already knows the crown
     #endif
+    // Open shade beside a building: the baked light holds the crown's shade already, a second full helping made these crowns black. All that falls on a leaf's back comes through,
+    // and dark leaves are lifted in their own colour (their skin mirrors the sky), or the film curve closes them like crevices
+    own = mix(own, 0.64 + 0.3 * own, leafShade); vec3 open = material.diffuseColor + gTrans + 0.012; leaf = mix(leaf, open * clamp(pow(0.17 / dot(open, vec3(0.21, 0.72, 0.07)), 1.35), 1.0, uThin > 0.5 ? 2.6 : 2.0), leafShade);
   #else
     own = mix(0.42, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
   #endif
-  reflectedLight.indirectDiffuse = ( reflectedLight.indirectDiffuse + RECIPROCAL_PI * gTrans * reflectedLight.indirectDiffuse / max( BRDF_Lambert( material.diffuseColor ), vec3( 0.004 ) ) * 0.65 ) * own; reflectedLight.indirectSpecular *= own * 0.6; }`;
+  reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; reflectedLight.indirectSpecular *= own * 0.6; }`;
 export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.94, 0.94, 0.6);';
 
 // Twig sprays with a baked normal and a number for every leaf: colour, tilt and light change from leaf to leaf, exactly at the leaf's edge.
@@ -240,13 +243,13 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = '';
   patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : ''), (sh) => {
     share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.045, 0.045, 0.04, 0.04, 0.026, 0.024, 0.032, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 } });            // needles let hardly any light through
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar; varying vec2 vSun;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun;`)
       .replace('#include <begin_vertex>', leafBegin(mid, shrub, !V.con && !shrub))
       .replace('#include <shadowmap_vertex>', `
         { vec3 cc = (instanceMatrix * vec4(uCrown.w, uCrown.y, 0.0, 1.0)).xyz, rr = vec3(uCrown.x * length(instanceMatrix[0].xyz), uCrown.z * iS, 0.0); rr.z = rr.x;
           vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; float path = crownPath(wp, cc, rr), kd = ${shrub ? '0.0' : 'smoothstep(uLod.z * 0.45, uLod.z * 0.92, dE)'};
           vTint = mix(aCol2, instanceColor, aV.x) * (0.97 + 0.06 * aV.z); vTurn = instanceColor - aCol2; float own = exp(-1.6 * path / rr.x);
-          vCr = vec4(own, smoothstep(aInst.x - 2.0, aInst.x + 2.5, wp.y - iP.y), aV.y, mix(1.0, own, kd));
+          vCr = vec4(own, smoothstep(aInst.x - 2.0, aInst.x + 2.5, wp.y - iP.y), aV.y, mix(1.0, own, kd)); vShade = ${shrub ? '0.0' : 'aInst.x > 0.5 ? 1.0 - vCr.y : 0.0'};          // how deep in the shade of a building
           #ifdef BAKED
             vec3 sl = uSun * mat3(instanceMatrix); vec2 sq = sl.xz * sl.xz / max(dot(sl.xz, sl.xz), 1e-6); float thru = (sl.x > 0.0 ? aS.x : aS.z) * sq.x + (sl.z > 0.0 ? aS.y : aS.w) * sq.y;
             ${V.needle ? '/* needles: the plain crown shade and the shadow map, else whole conifers glow */' : V.shell ? '{ vec3 s1 = normalize(vec3(uSun.z, 0.0, -uSun.x)), s2 = cross(uSun, s1); vSun = vec2(dot(wp, s1), dot(wp, s2)); } vCr.x = thru; vCr.w = thru; kd = 1.0;' : 'thru = pow(thru, 1.35); vCr.x = thru; vCr.w = thru; kd = 1.0;'} vTint = aCol2; vMix = aV.x + 0.35 * (thru - 0.4); vSd = aV.z;             // the crown's own shade is all in the baked value; the shadow map only adds buildings and neighbours
@@ -257,7 +260,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
         }
         #include <shadowmap_vertex>`)
       .replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uThin; varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar; varying vec2 vSun; ${DITHER}\n#ifdef SHELL\nfloat gFold = 0.0;\n#define FOLDK gFold\n${FOLD}\n#endif\n#ifdef BAKED\nuniform sampler2D uNor; ${SPOT}\n#endif\n#ifdef SHELL\nuniform float uLeafUv;\n#define LEAFUV uLeafUv\n#define GONE 0.12\n${FLECK}\n#else\n#define LEAFUV 0.022\n#define GONE 0.3\n#endif`).replace('#include <alphatest_fragment>', V.baked ? CUTOUT : '#include <alphatest_fragment>')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uThin; varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun; ${DITHER}\n#ifdef SHELL\nfloat gFold = 0.0;\n#define FOLDK gFold\n${FOLD}\n#endif\n#ifdef BAKED\nuniform sampler2D uNor; ${SPOT}\n#endif\n#ifdef SHELL\nuniform float uLeafUv;\n#define LEAFUV uLeafUv\n#define GONE 0.12\n${FLECK}\n#else\n#define LEAFUV 0.022\n#define GONE 0.3\n#endif`).replace('#include <alphatest_fragment>', V.baked ? CUTOUT : '#include <alphatest_fragment>')
       .replace('#include <map_fragment>', `
         #ifdef BAKED
 ${BAKED_MAP}
@@ -283,7 +286,7 @@ ${BAKED_MAP}
         diffuseColor.rgb *= max(vTint + vTurn * (fract(lf * 31.7) - 0.5) * 0.7, vec3(0.004)) * lt.rgb * 2.5 * (0.74 + 0.5 * lf) * mix(vec3(1.0, 0.87 + 0.26 * fract(lf * 13.7), 1.0), vec3(0.72, 0.7, 0.8), step(0.88, fract(lf * 7.1)));
         #endif`)
       .replace('#include <color_fragment>', '')
-      .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
+      .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT + '\n#define LEAFY\n#define leafShade vShade\n')
       .replace('#include <normal_fragment_begin>', `
         #ifdef BAKED
         float faceDirection = 1.0; gLeafN = normalize(mix(bakedN, normalize(vNormal) + eyeV * 0.2, 0.45 * smoothstep(22.0, 95.0, vViewPosition.z)));
@@ -455,7 +458,7 @@ function imposterMaterial(atlas, V) {
           own = mix(own, max(own, 0.5), gWood);
           vCr = vec4(own, smoothstep(vI.z - 2.0, vI.z + 2.5, vI.w), ac.b, own); }`)
       .replace('#include <color_fragment>', '')
-      .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
+      .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT + '\n#define LEAFY\n#define leafShade (vI.z > 0.5 ? 1.0 - vCr.y : 0.0)\n')
       .replace('#include <normal_fragment_begin>', `
         float faceDirection = 1.0; vec3 wn = (viewMatrix * vec4(gWN, 0.0)).xyz; float jit = fract(ac.r * 7.3 + ac.b * 3.1) - 0.5;
         gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin * (1.0 - gWood); gAtt = vCr.w * mix(${V.needle ? 'NEEDLE.y' : V.shell ? '0.5' : '0.16'}, 1.08, smoothstep(${V.needle || V.shell ? '0.1, 0.6' : '0.3, 0.9'}, ac.b));`)
@@ -521,7 +524,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
 
   const quad = new THREE.PlaneGeometry(2, 2), first = csm?.lights[0].shadow.camera;
   const attrs = (g, cap, src) => { const o = {}; for (const k in g.attributes) o[k] = g.attributes[k]; const n = new THREE.InstancedBufferGeometry(); for (const k in o) n.setAttribute(k, o[k]); n.index = g.index; n.instanceCount = Infinity; if (src) { n.setAttribute('aCol2', src.aCol2); n.setAttribute('aInst', src.aInst); } else { n.setAttribute('aCol2', new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3)); n.setAttribute('aInst', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4)); } return n; };
-  const mesh = (g, mat, cap, share) => { const m = new THREE.InstancedMesh(g, mat, cap); if (share) m.instanceMatrix = share.instanceMatrix; else m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; scene.add(m); return m; };
+  const mesh = (g, mat, cap, share) => { const m = new THREE.InstancedMesh(g, mat, cap); if (share) m.instanceMatrix = share.instanceMatrix; else m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.count = 0; m.name = 'tree'; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; scene.add(m); return m; };
   // shadow-only casters draw nothing in the main pass and pick their cascade
   const shadowOnly = (m, near) => { m.castShadow = true; m.userData.n = 0; m.onBeforeShadow = (r, o, c, sc2) => { m.count = near === (!first || sc2 === first) ? m.userData.n : 0; }; m.onAfterShadow = () => { m.count = 0; }; return m; };
   const put = (s, i, t) => { s.m.set(t.m, i * 16); s.c.set(t.c, i * 3); s.c2.set(t.c2, i * 3); s.i.set(t.inst, i * 4); };
