@@ -73,7 +73,7 @@ export const TURF_BLADE_GLSL = `
     o = vec3(d.x * x * L, y * L, d.y * x * L) + s * p.x * max(w * prof, px * mix(1.0, 0.35, t));
     uv = vec2((strip + 0.5 + p.x * 0.45) / 16.0, 0.504 + 0.492 * t);
   }
-  vec3 turfVary(float r1, float r2) { return mix(vec3(0.80, 0.86, 0.90), vec3(1.20, 1.14, 1.10), r1) * (0.90 + 0.20 * r2); } // no two blades alike; averages 1`;
+  vec3 turfVary(float r1, float r2) { return mix(vec3(0.68, 0.80, 0.90), vec3(1.32, 1.20, 1.10), r1) * (0.90 + 0.20 * r2); } // no two blades alike; averages 1`;
 export const TURF_FACE_GLSL = `
   // painted surface of a blade or leaf at uv: colour relative to the canopy mean, normal, light let through
   uniform sampler2D uTfC, uTfN; uniform vec3 uTfMean;
