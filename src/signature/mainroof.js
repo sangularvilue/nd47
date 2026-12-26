@@ -1,18 +1,27 @@
 // Main Building: roof and eaves of the baked model put where the lidar has them (USGS 3DEP 2017; heights over 223 m, 0.1 to 0.2 m). Applied to every level as it arrives, called from extras/doors/halls.js.
 // The gutter lies at 20.0 (bake 21.2), the slate starts 1.9 m behind the edge of the cornice and climbs at 45 degrees to the deck at 24.8 (bake: from the very edge, steep, to 25.4), 1.2 m lower over the front block.
-// The front as a whole stands 1.1 to 1.2 m lower than in the bake: heights of the window rows measured on a photograph of the front whose camera was found from lidar points. Taken out of the brick over the
-// first main floor (0.6 m) and over the ground floor windows; that floor, its doors, the porch and the steps stay where the walks and the doors meet them (they too are some 0.7 m high; left so). Statue and Dome stay.
+// The front as a whole stands lower than in the bake: heights of window rows, sills, water table, porch floor and arches measured on a photograph of the front whose camera was found from lidar points
+// (water table 3.8 to 4.05, sills 4.85, porch floor 4.1 over a ground at 0.95; bake 4.5 to 5.0, 5.4, 4.6). Doors, porch, steps, rails and what carries the walker (mainwalk.js) go by the same tables.
+// Dome: middle and upper half by the lidar, lower half by the same photograph; both give a radius of 5.3 at 48.8.
 import { edit, face, W } from '../extras/doors/masses.js';
-import { crest, cross, dormer, gable, drum, put, GABLES, DRUM, GREY } from './mainparts.js';
+import { columns, crest, cross, dormer, gable, drum, put, COLUMNS, GABLES, DRUM, GREY } from './mainparts.js';
 export { HOODS } from './mainparts.js';
 
-const PTS = [[5.1, 0], [5.7, -0.6], [9.95, -0.6], [10.3, -1.1], [14.9, -1.1], [15.5, -1.2], [21.4, -1.2], [25.4, -0.6], [28.0, 0]], PORCH = [[9.95, 0], [10.6, -1.1], ...PTS.slice(4)];
-// The drum under the Dome is 15.1 m wide and its edge lies at 42.6 to 43.4 (bake 13.9 and 1 m higher); its wall reaches down to 35.6. The Dome itself stays as it is
+const BASE = [[0.95, 0], [2.21, -0.70], [2.33, -0.71], [3.86, -0.51], [4.53, -0.75], [4.98, -0.93]], TOP = [[14.9, -1.1], [15.5, -1.2], [21.4, -1.2], [25.4, -0.6], [28.0, 0]];
+const PTS = [...BASE, [5.29, -0.57], [5.41, -0.54], [5.7, -0.6], [9.95, -0.6], [10.3, -1.1], ...TOP], ROOFED = [[9.16, 0], [9.95, 0], [10.6, -1.1], ...TOP]; // the walls; the porch roof, where it meets them
+const INNER = [...BASE, [5.6, -0.85], [5.77, -0.90], [8.21, -0.16], [8.95, -0.2], ...ROOFED], DOOR = [[0.95, 0], [4.63, -0.53], [7.0, 0.1], [7.9, 0.4], [8.86, 0.1], ...ROOFED], PORCH = [[0.95, 0], [4.63, -0.53], [5.26, -0.33], [5.55, -0.15], [6.0, 0]]; // the wall behind the porch, the great door, the porch and its steps
+const SIDE = [...BASE, [7.0, 0], ...ROOFED], STAIR = [[0.95, 0], [4.55, -0.75], [5.45, -0.75], [7.0, 0], ...ROOFED]; // the side doors and their iron stairs
+// The drum under the Dome is 15.1 m wide and its edge lies at 42.6 to 43.4 (bake 13.9 and 1 m higher); its wall reaches down to 35.6.
+const DOME = [[45.4, 6.46], [46.0, 6.39], [46.57, 6.26], [47.14, 6.06], [47.7, 5.8], [48.27, 5.54], [48.75, 5.3], [49.25, 5.05], [49.75, 4.75], [50.25, 4.42], [50.75, 4.05], [51.25, 3.6], [51.75, 3.07], [52.25, 2.5], [52.72, 1.98]], DOMED = [[45.4, 5.83], [46.2, 5.82], [47.0, 5.79], [47.4, 5.76], [47.8, 5.71], [48.2, 5.66], [48.6, 5.57], [49.0, 5.48], [49.4, 5.35], [49.8, 5.21], [50.2, 5.03], [50.6, 4.83], [51.0, 4.55], [51.4, 4.24], [51.8, 3.75], [52.2, 3.2], [52.6, 2.4], [52.72, 1.98]]; // radius of its flat sides over height: as it is, as baked
+const AX = [0.4, 0.3]; // the axis of drum, Dome and statue lies at 0, -32.8 (lidar 0.1, photograph -0.1; bake -0.4, -33.1)
+const look = (T, y) => { if (y <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (y < T[i][0]) { const [a, p] = T[i - 1], [b, q] = T[i]; return p + (q - p) * (y - a) / (b - a); } return T[T.length - 1][1]; };
 const DRUMY = [[37.2, -1.7], [38.3, -1.9], [42.95, -1.0], [44.7, -1.0], [46.3, -1.15], [47, -1.15]];
 const along = (T, y) => { if (y <= T[0][0]) return y + T[0][1]; for (let i = 1; i < T.length; i++) if (y < T[i][0]) { const [a, p] = T[i - 1], [b, q] = T[i]; return y + p + (q - p) * (y - a) / (b - a); } return y; };
-const low = (a, b) => (Math.abs(a) < 9.2 && b > 1.4) || (Math.abs(Math.abs(a) - 26.95) < 2.3 && b > -19.6 && b < 0); // behind the porch and round the side doors
-/** Height after the change; a, b: where, if it is near a door */
-export const shiftY = (y, a = 99, b = 0) => (y < 10.7 && low(a, b) ? (b > 3.3 ? y : along(PORCH, y)) : along(PTS, y));
+/** Height after the change; a, b: where */
+export const shiftY = (y, a = 99, b = 0) => {
+  if (y < 12 && Math.abs(a) < 9.4 && b > 3.3) return along(PORCH, y); if (y < 10.7 && b > -19.6) { const c = Math.abs(a); if (c < 9.2 && b > 1.4) return along(b > 3.3 ? PORCH : c < 2.7 && b > 2.3 ? DOOR : INNER, y); if (Math.abs(c - 26.95) < 2.3 && b < 0) return along(b > -17.6 ? STAIR : SIDE, y); }
+  return along(PTS, y);
+};
 export const toHero = (x, y) => { const c = Math.cos(0.0412241), s = Math.sin(0.0412241); return [(x - 19.4) * c + (y + 28.5) * s, (x - 19.4) * s - (y + 28.5) * c]; }; // plan to a, b
 const height = (a, b, y) => { const s = shiftY(y, a, b), k = Math.min(1, Math.max(0, (b + 16) / 4)); return y > 21.4 ? s + (y - 1.2 - s) * k : s; }; // the front block is lower as a whole
 
@@ -36,7 +45,10 @@ const baked = (a, b) => DORMER.some(([k, x, e]) => { const o = behind(e, a, b); 
 const stem = (P, slate) => P.every(([a, b]) => Math.abs(a) < 9.3 && b > -13.2 && b < 3.1) && (P.some(([a, b, y]) => Math.abs(a) < 0.25 && Math.abs(b + 6.5) < 0.3 && y > 30.6) || (slate ? P.some(([a, b, y]) => Math.abs(Math.abs(a) - 6.1) < 0.2 && Math.abs(b + 0.2) < 0.4 && y > 25) : P.every(([a, b, y]) => Math.abs(Math.abs(a) - 9) < 0.2 && b > -1.2 && y > 20.8 && y < 25.6)));
 // what goes: slate, decks and their edges, the drum's lower storey and its slate skirt, the pointed gables with all that is on them (heights as baked)
 function gone(P, c) {
-  const y0 = Math.min(P[0][2], P[1][2], P[2][2]), y1 = Math.max(P[0][2], P[1][2], P[2][2]), slate = /^slate/.test(c), brick = c === 'brick', all = (f) => P.every(([a, b]) => f(a, b)); if (y0 < 19.2) return false;
+  const y0 = Math.min(P[0][2], P[1][2], P[2][2]), y1 = Math.max(P[0][2], P[1][2], P[2][2]), slate = /^slate/.test(c), brick = c === 'brick', all = (f) => P.every(([a, b]) => f(a, b)); if (c === 'plain' && y0 > 4.6 && y1 < 8.6 && P.every(([a, b]) => COLUMNS.some(([p, q]) => Math.abs(Math.abs(a) - p) < 0.31 && Math.abs(b - q) < 0.31))) return true; // thicker ones are new
+  if (c === 'lime' && y0 > 5.1 && y1 < 5.33 && !all((a, b) => Math.abs(a) < 9.2 && b > 3.3) && (y0 < 5.25 || [0, 1].some((k) => Math.max(P[0][k], P[1][k], P[2][k]) - Math.min(P[0][k], P[1][k], P[2][k]) > 1.7))) return true; // a string course that is not there
+  if (c === 'lime' && y0 > 5.1 && y1 < 6.1 && all((a, b) => Math.abs(a) < 3.75 && b > 2.9 && b < 3.2)) return true; // it ran across the door
+  if (y0 < 19.2) return false; if (c === 'glass' && y0 > 37.3 && y1 < 43 && all((a, b) => inDrum(a, b) && Math.abs(Math.abs(a + 0.4) - Math.abs(b + 33.1)) < 2)) return true; // blind niches on the oblique sides of the drum
   if (all(inDrum) && (y1 < 37.32 || (y0 > 37.2 && y1 < 39 && P.every(([a, b]) => Math.hypot(a + 0.4, b + 33.1) > 7.35)) || (y0 > 45.2 && y1 < 45.76 && c === 'plain' && P.every(([a, b]) => { const u = Math.abs(a + 0.4), v = Math.abs(b + 33.1), r = Math.max(u, v, (u + v) * S2); return r > 5.7 && r < 6.2; })))) return true; // its urns stand on the storey below, the gutter of the Dome is new
   if (brick) return (all(gableC) && P.some((p) => p[1] > 3.03)) || (all(gableB) && P.some((p) => p[1] > -18.66));
   if (all(gableC) && (y0 > 21.75 || (c === 'lime' && (y0 > 21.4 || P.every((p) => p[1] > 2.95))))) return true;
@@ -53,8 +65,14 @@ function gone(P, c) {
   if (all(TURRET)) return false; return true;
 }
 function move(p, n, c) {
-  const [a, b, y] = p; if (inDrum(a, b) && y > 37.2 && y < 46.35 && c !== 'gold') { const k = 1 + 0.08 * Math.min(1, Math.max(0, (46.3 - y) / 1.6)); p[0] = (a + 0.4) * k - 0.4; p[1] = (b + 33.1) * k - 33.1; p[2] = along(DRUMY, y); return; }
-  if (y < 5 || y > 34 || inDrum(a, b) && y > 24.9) return;
+  const [a, b, y] = p; if (inDrum(a, b) && y > 37.2 && y < 46.35 && c !== 'gold') { const k = 1 + 0.08 * Math.min(1, Math.max(0, (46.3 - y) / 1.6)); p[0] = (a + 0.4) * k; p[1] = (b + 33.1) * k - 32.8; p[2] = along(DRUMY, y); return; }
+  if (inDrum(a, b) && y > 37.2) {
+    if (c === 'gold') { const u = a + 0.4, v = b + 33.1, k = look(DOME, y) / look(DOMED, y), e = 0.15, h = Math.hypot(n[0], n[1]); p[0] = u * k; p[1] = v * k - 32.8; // its shell: rounder shoulders on a wider foot
+      if (h > 0.05 && y < 52.6) { const f = (look(DOME, Math.min(52.72, y + e)) - look(DOME, Math.max(45.4, y - e))) / (2 * e), l = Math.hypot(1, f); n[0] *= 1 / (h * l); n[1] *= 1 / (h * l); n[2] = -f / l; return true; } }
+    else { p[0] = a + AX[0]; p[1] = b + AX[1]; } return; }
+  if (c === 'plain' && y > 3.6 && y < 4.1 && b > 6 && b < 6.1 && Math.abs(a) > 3.1 && Math.abs(a) < 6) p[1] = 5.95; // ceiling behind the arches under the porch, not in front of them
+  if (c === 'plain' && y > 8.95 && y < 12 && b > 2.15 && b < 3.31 && Math.abs(a) > 7.3 && Math.abs(a) < 9.4) return; // the rail on the porch, where it runs back to the wall
+  if (y < 0.96 || y > 34 || inDrum(a, b) && y > 24.9) return;
   if (c === 'brick' && y > 21.3 && gableC(a, b)) { p[2] = 20.1; return; } if (c === 'brick' && y > 20.6 && gableB(a, b)) { p[2] = 19.4; return; } // the pointed walls are new
   p[2] = height(a, b, y);
 }
@@ -102,14 +120,15 @@ export function dormers(B, R, L, G, l) {
     const r = [[e * 27, -27.1, 27.86], [e * 27, -38.4, 27.86]]; if (l < 3) crest(L, r[0], r[1], l); if (l < 2) { cross(L, r[0][0], r[0][1], 27.8, 1.5); cross(L, r[1][0], r[1][1], 27.8, 1.5); }
   }
   for (const q of GABLES) gable(B, R, L, G, l, q);
-  drum(L, G, l); for (const q of SET) dormer(R, L, G, l, q, roofTop);
+  columns(L, l, along(PORCH, 4.63)); drum(L, G, l); for (const q of SET) dormer(R, L, G, l, q, roofTop);
 }
 /** Tells the panes of the dormers which window they are, as hallwindows.js does for the baked ones: rooms and blinds behind them */
 export function furnish(g, THREE) {
+  const fr = (x) => x - Math.floor(x), h1 = (id) => { let q = [fr((id + 1.5) * 0.1031), fr(20.5 * 0.1030), fr((id + 1.5) * 0.0973)]; const d = q[0] * (q[1] + 33.33) + q[1] * (q[2] + 33.33) + q[2] * (q[0] + 33.33); q = q.map((x) => x + d); return fr((q[0] + q[1]) * q[2]); }, dark = []; for (let i = 11; dark.length < 40; i += 37) { const h = h1(i % 3989); if (h > 0.68 && h < 0.97) dark.push(i % 3989); } // rooms without a blind or curtain (mH and nP in hallwindows.js): white ones shone out of the slate
   const p = g.attributes.position, n = p.count, A = new Float32Array(n * 4), S = new Float32Array(n * 2);
   for (let i = 0; i < n; i += 4) {
     const x = [0, 1, 2, 3].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)]), e = [0, 1, 2].map((k) => x[1][k] - x[0][k]), f = [0, 1, 2].map((k) => x[3][k] - x[0][k]), nx = e[1] * f[2] - e[2] * f[1], nz = e[0] * f[1] - e[1] * f[0], h = Math.hypot(nx, nz) || 1, us = x.map((q) => (q[0] * nz - q[2] * nx) / h), ys = x.map((q) => q[1]), u0 = Math.min(...us), y0 = Math.min(...ys), w = Math.max(...us) - u0, t = Math.max(...ys) - y0;
-    for (let k = 0; k < 4; k++) { A.set([us[k] - u0, ys[k] - y0, w, t], (i + k) * 4); S.set([(i * 37 + 11) % 3989, 2], (i + k) * 2); }
+    for (let k = 0; k < 4; k++) { A.set([us[k] - u0, ys[k] - y0, w, t], (i + k) * 4); S.set([dark[(i >> 2) % dark.length], 2], (i + k) * 2); }
   }
   g.setAttribute('aWin', new THREE.BufferAttribute(A, 4)); g.setAttribute('aWinS', new THREE.BufferAttribute(S, 2)); return g;
 }

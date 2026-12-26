@@ -5,6 +5,7 @@ import { level } from './ranges.js';
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
+import { axisMove } from './axis.js';
 import { mulberry, inPoly } from './geo.js';
 import { turfLit, loadTurf, TURF } from './extras/turf.js';
 import { lotBays } from './bays.js';
@@ -33,7 +34,13 @@ export async function loadGround(renderer, lite) {
   };
   const [col, nor, gq, turf, lotT] = await Promise.all([stack('c', true), stack('n', false), image('assets/godquad/ground_sdf.png'), loadTurf(lite), lot()]);
   let gqs = null; if (gq) { const c = document.createElement('canvas'); c.width = gq.width; c.height = gq.height; const h = c.getContext('2d'); h.drawImage(gq, 0, 0); gqs = h.getImageData(0, 0, c.width, c.height); }
+  if (gqs) toAxis(gqs);
   return { col, nor, gqs, lite, turf, lot: lotT };
+}
+// the map comes from the baked quad, whose axis lies beside that of the hall: its middle walk, beds and round garden move over (axis.js)
+function toAxis(m) {
+  const o = m.data.slice(), W = m.width, x0 = 6, x1 = 42, y0 = -148, y1 = -51;
+  for (let j = (y0 - GQ.y) * 2; j < (y1 - GQ.y) * 2; j++) for (let i = (x0 - GQ.x) * 2; i < (x1 - GQ.x) * 2; i++) { const [a, b] = axisMove(GQ.x + (i + 0.5) / 2, GQ.y + (j + 0.5) / 2); if (!a && !b) continue; const u = i - a * 2, v = j + b * 2, k = Math.floor(u), l = Math.floor(v), f = u - k, g = v - l; for (let c = 0; c < 3; c++) { const at = (p, q) => o[((l + q) * W + k + p) * 4 + c]; m.data[(j * W + i) * 4 + c] = (at(0, 0) * (1 - f) + at(1, 0) * f) * (1 - g) + (at(0, 1) * (1 - f) + at(1, 1) * f) * g; } }
 }
 // four independent tiling noise fields; R and G are smooth, B is billowy, A is fine
 function noiseTexture() {
