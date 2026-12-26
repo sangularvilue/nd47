@@ -184,7 +184,7 @@ export const MAKERS = {
   },
   hosta(l) { // October: yellow, spotted, the outer leaves already down
     const k = new Kit(), r = mulberry(14), n = L3(l, 26, 14, 6); for (let i = 0; i < n; i++) { const t = i / n, a = i * 2.39996, o = V(Math.cos(a), 0, Math.sin(a)), el = 0.25 + 0.95 * t, up = o.clone().multiplyScalar(Math.cos(el)).add(V(0, Math.sin(el), 0)).normalize(), h = L3(l, 0.27, 0.31, 0.4) * (0.8 + r() * 0.35), g = 0.8 + r() * 0.35, foot = o.clone().multiplyScalar(0.06 + 0.09 * (1 - t)).add(V(0, 0.05 + 0.16 * t, 0)), br = r() < 0.16; if (l === 0) k.tube([V(o.x * 0.02, 0, o.z * 0.02), foot.clone().addScaledVector(up, h * 0.1)], 0.005, 0.004, [0.5, 0.45, 0.18], 3, 0.2, 0.6);
-      k.card(foot, up, UP.clone().addScaledVector(o, -0.35).normalize(), h, CELL.hosta[r() < 0.68 ? 0 : 1], { w: h * 0.92, col: br ? [g * 0.8, g * 0.55, g * 0.5] : [g, g, g], ao: 0.55 + 0.45 * t, r: r(), flex: 0.5, nx: 2, ny: L3(l, 4, 2, 1), bend: 0.9 + r() * 0.8, cup: 0.13 }); }
+      k.card(foot, up, UP.clone().addScaledVector(o, -0.35).normalize(), h, CELL.hosta[r() < 0.68 ? 0 : 1], { w: h * 0.92, col: br ? [g * 0.8, g * 0.55, g * 0.5] : [g, g, g], ao: 0.55 + 0.45 * t, r: r(), flex: 0.5, own: 1, nx: 2, ny: L3(l, 4, 2, 1), bend: 0.9 + r() * 0.8, cup: 0.13 }); }
     return k.build(0.4);
   },
   cover(l) { // pachysandra mat, about 1.0 x 0.55 m

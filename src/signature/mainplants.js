@@ -19,7 +19,7 @@ export function mainPlants(quad, plan) {
     // one hosta band without a gap along the walk, the yews behind it, more hostas between them: both sides mirror each other
     BLOCKS.forEach(([b, h], i) => { const k = h / YEW[1], r = YEW[0] * k, a = s * (2.0 + r); put('round', a, b, i * 1.9, k, -1, 1, EVEN); solid(a - r * 0.8, a + r * 0.8, b - r * 0.8, b + r * 0.8); });
     for (let b = 29.6, i = 0; b < 82; b += 0.5, i++) { if (b > 56.3 && b < 62.1) continue; // the walk that crosses
-      const r = (j) => rnd(i * 5 + j + 900), leaf = (a, B, j) => put('hosta', s * a, B, s * r(j) * 6.283, 1.05 + 0.2 * r(j + 1), 13 + (r(j + 2) < 0.4), 1, r(j)); leaf(1.76 + 0.06 * (r(0) - 0.5), b, 1); if (!(i % 2) && !BLOCKS.some(([m, h]) => Math.abs(b - m) < YEW[0] * h / YEW[1] + 0.2)) leaf(2.45 + 0.12 * (r(0) - 0.5), b + 0.25, 2); }
+      const r = (j) => rnd(i * 5 + j + 900), leaf = (a, B, j) => put('hosta', s * a, B, s * r(j) * 6.283, 1.05 + 0.2 * r(j + 1), 13 + (r(j + 2) < 0.45), 1, r(j)); leaf(1.76 + 0.06 * (r(0) - 0.5), b, 1); if (!(i % 2) && !BLOCKS.some(([m, h]) => Math.abs(b - m) < YEW[0] * h / YEW[1] + 0.2)) leaf(2.45 + 0.12 * (r(0) - 0.5), b + 0.25, 2); }
     // along the wall: a bed 3.5 m deep, the hedge behind, flowers in front of it
     const [e0, e1] = ENDS, len = e1 - e0, a0 = s < 0 ? -e1 : e0, D = (t) => 3.55 - 0.6 * (2 * Math.max(0, Math.min(1, t / len)) - 1) ** 6, at = (t, d) => P(a0 + t, 4.45 + d), o = []; for (let i = 0; i <= 14; i++) o.push(at(len * i / 14, D(len * i / 14))); o.unshift(at(0, 0.02)); o.push(at(len, 0.02));
     plan.beds.push({ o, a: at(0, 0), u: [CS, SN], n: [SN, -CS], len, D, b: null, hand: true, wide: true });
@@ -30,8 +30,8 @@ export function mainPlants(quad, plan) {
   return plan;
 }
 
-/** Trees of the lawns before the steps where the lidar and the aerial have them; the list had them up to three metres off, and one that stands ten metres further south */
-const TREES = [[[-10.5, 50], [-5.8, 62.6], 14.5], [[-11.5, 42.5], [-10.2, 44.4], 5.2], [[8.5, 43.5], [10.1, 45.2], 5.1], [[14.5, 17.5], [16.0, 17.6], 19], [[-14.5, 24.5], [-12.6, 25.2], 10]];
+/** Trees of the lawns before the steps where the lidar and the aerial have them; the list had them up to three metres off, and one, by the aerial, stands fifteen metres further south */
+const TREES = [[[-10.5, 50], [-6.4, 65.3], 8.5], [[-11.5, 42.5], [-10.2, 44.4], 5.2], [[8.5, 43.5], [10.1, 45.2], 5.1], [[14.5, 17.5], [16.0, 17.6], 19], [[-14.5, 24.5], [-12.6, 25.2], 10]];
 export function mainTrees(data) {
   for (const [from, to, h] of TREES) { const p = P(...from), t = data.trees.find((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1); if (t) { [t[0], t[1]] = P(...to); t[2] = h / 16; } }
   for (const [a, b, h] of SMALL) data.trees.push([...P(a, b), h / 16, 0, 'crabapple']);
