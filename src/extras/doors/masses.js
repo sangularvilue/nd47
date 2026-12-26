@@ -111,7 +111,8 @@ function toneC(m, v) {
   const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535, T = TONE.filter(([c]) => c.test(m.c)).map(([, a, b, c]) => [a, b, rgb(c)]), w = rgb(WOOD); if (!T.length && !/^plain/.test(m.c)) return;
   for (let i = 0; i < m.n; i++) { const o = i * 20 + 16; if (!T.length) { if (SASH.every((x, j) => v[o + j] === x)) v.set(w, o); continue; } const y = m.lo[1] + s[i * 10 + 1] * k, t = T.find(([a, b]) => y > a && y < b); if (t) v.set(t[2], o); }
 }
-const outC = (P, c) => COURSE(P, c) || P.every(BLIND) && (c !== 'brick' || P.every((p) => p[0] > 94.41 || p[0] < 94.39)) && !P.every((p) => p[2] > 4.35 && p[2] < 5.45);
+const SOCLE = (P, c) => c === 'lime' && P.every((p) => p[0] > 80.9 && p[0] < 81.55 && p[2] > 0.2 && p[2] < 1.4 && (p[1] < 149.4 || p[1] > 181.4)); // plinth and course of the front, which the bake ran across the doorway
+const outC = (P, c) => COURSE(P, c) || SOCLE(P, c) || P.every(BLIND) && (c !== 'brick' || P.every((p) => p[0] > 94.41 || p[0] < 94.39)) && !P.every((p) => p[2] > 4.35 && p[2] < 5.45);
 const RING = [[94.4, 170.45], [98.4, 170.45], [98.4, 176.85], [107.5, 176.85], [107.5, 154.85], [99.5, 154.85], [99.5, 160.7], [94.4, 160.7]];
 function crowley(l, Mesh) {
   uv0 = [87, 0.8757];
@@ -121,9 +122,14 @@ function crowley(l, Mesh) {
     const band = (d, a, b, inn) => { const P = at(p, d, i), Q = at(q, d, i + 1), p1 = at(p, -inn, i), q1 = at(q, -inn, i + 1); wall(L, P, Q, a, b, LIME, 0.8); face(L, [[...P, b], [...Q, b], [...q1, b], [...p1, b]], LIME, 0.8); if (a > 2) face(L, [[...p, a], [...q, a], [...Q, a], [...P, a]], LIME, 0.8); if (inn) wall(L, q1, p1, a, b, LIME, 0.8); };
     band(0.06, y0, 1.1, 0); band(0.06, y1, y1 + 0.12, 0.34); if (l < 3) band(0.09, y1 - 0.35, y1 - 0.12, 0); } // plinth; coping and the course under it as on the flat roofs of src/buildings.js
   flat(R, 94.4, 99.4, 160.8, 170.35, 8.0, WHITE); flat(R, 98.5, 107.4, 170.35, 176.75, 8.0, WHITE); flat(R, 99.4, 107.4, 160.8, 170.35, 8.0, WHITE); flat(R, 99.6, 107.4, 154.95, 160.8, 8.0, WHITE);
+  for (const [p, q] of [[149.18, 164.22], [166.68, 181.72]]) { box(L, 80.94, 81.48, p, q, 0.26, 1.26, LIME, 0.8); box(L, 80.93, 81.01, p, q, 1.16, 1.36, LIME, 0.8); } box(L, 80.5, 81.5, 164.2, 166.7, 0.26, 0.85, LIME, 0.8); // the landing before the door
   // flat pilasters between the seven bays of the front and the three of each end
   for (const b of [153.85, 158.5, 163.1, 167.8, 172.4, 177.05]) box(B, 80.89, 81.05, b - 0.5, b + 0.5, 1.4, 10.72, BC);
-  if (l < 2) { const O = [0.20, 0.085, 0.03], D = [0.13, 0.055, 0.02]; for (const e of [-1, 1]) for (const [p, q] of [[1.1, 1.9], [2.05, 3.05]]) { const c = 165.5 + e * 0.53; box(R, 81.31, 81.36, c - 0.34, c + 0.34, p, q, q > 3 ? [0.02, 0.024, 0.028] : O); } box(R, 81.3, 81.36, 165.48, 165.52, 0.85, 3.25, D); box(R, 81.27, 81.36, 164.4, 166.6, 3.25, 3.4, D); } // two leaves in the recess: assumed, the photograph has them in the dark
+  if (l < 2) { const O = [0.15, 0.068, 0.032], D = [0.13, 0.055, 0.02]; for (const e of [-1, 1]) for (const [p, q] of [[1.1, 1.9], [2.05, 3.05]]) { const c = 165.5 + e * 0.53; box(R, 81.31, 81.36, c - 0.34, c + 0.34, p, q, q > 3 ? [0.02, 0.024, 0.028] : O); } box(R, 81.3, 81.36, 165.48, 165.52, 0.85, 3.25, D); box(R, 81.27, 81.36, 164.4, 166.6, 3.25, 3.4, D);
+    const BR2 = [0.30, 0.205, 0.085], K = [0.03, 0.028, 0.026], bx = (b0, b1, o, y, z, c, r) => box(R, 81.31 - o, 81.31, Math.min(b0, b1), Math.max(b0, b1), y, z, c, r); // pulls, locks, hinges, kick plates, a metal sill and a mat: assumed like the leaves
+    if (!l) { for (const e of [-1, 1]) { const x = 165.5 + e * 0.12, c = 165.5 + e * 0.53; bx(x - 0.03, x + 0.03, 0.012, 1.75, 2.17, BR2, 0.35); bx(x - 0.011, x + 0.011, 0.08, 1.8, 2.12, BR2, 0.3); bx(c - 0.44, c + 0.44, 0.014, 0.9, 1.08, [0.21, 0.15, 0.07], 0.4); for (const y of [1.15, 2.05, 3.0]) bx(165.5 + e * 1.0, 165.5 + e * 1.04, 0.025, y - 0.06, y + 0.06, BR2, 0.4);
+      for (const [p, q, y, z] of [[c - 0.37, c - 0.34, 1.98, 3.08], [c + 0.34, c + 0.37, 1.98, 3.08], [c - 0.34, c + 0.34, 3.05, 3.08], [c - 0.34, c + 0.34, 2.02, 2.05], [c - 0.34, c + 0.34, 2.55, 2.575]]) bx(p, q, 0.022, y, z, D, 0.5); } bx(164.45, 166.55, 0.1, 0.85, 0.866, [0.46, 0.455, 0.44], 0.35); box(R, 80.5, 81.15, 164.8, 166.2, 0.852, 0.868, K, 0.9); }
+  } // two leaves in the recess: assumed, the photograph has them in the dark
   return [['brick', B.build()], ['lime', L.build()], ['plain', R.build()]];
 }
 

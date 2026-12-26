@@ -14,11 +14,10 @@ export function makeHead(A, P, hat, bare = false) {
   const low = H.cut, lod = A.lods[0], ix = []; for (let i = 0; i < lod.length; i += 3) { const a = lod[i], b = lod[i + 1], d = lod[i + 2]; if (k[a * 4] < 1 || k[a * 4] > (bare ? 1 : 2) || Math.max(src[a * 3 + 2], src[b * 3 + 2], src[d * 3 + 2]) < low && k[a * 4] === 1) continue; if (k[a * 4] === 1 && (inTail(a) !== inTail(b) || inTail(b) !== inTail(d))) continue; ix.push(a, b, d); }
   if (hat) tuck(pos, c, r, H.rim, H.tail);
   const g = new THREE.InstancedBufferGeometry(); for (const n in A.attrs) g.setAttribute(n, A.attrs[n]); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(ix);
-  // our bone matrices (y up) times where the head sits in our rest pose (z up in the head's own file)
-  const T = P.u.tAnim.value, rows = T.image.height, B = 30, out = new Float32Array(rows * B * 12), a = T.image.data, w = T.image.width * 4, fit = new THREE.Matrix4().set(s, 0, 0, tx, 0, 0, s, tz, 0, -s, 0, -ty, 0, 0, 0, 1), M = new THREE.Matrix4();
-  for (let y = 0; y < rows; y++) for (let b = 0; b < B; b++) { const o = y * w + H.bones[b === 5 ? 2 : b === 4 ? 1 : 0] * 12, q = (y * B + b) * 12; M.set(...a.subarray(o, o + 12), 0, 0, 0, 1).multiply(fit); const e = M.elements; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) out[q + i * 4 + j] = e[j * 4 + i]; }
-  const tA = new THREE.DataTexture(out, B * 3, rows, THREE.RGBAFormat, THREE.FloatType); tA.needsUpdate = true;
-  const u = { ...A.u, tAnim: { value: tA }, uSunIn: A.face.uSunW }, m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide;
+  const tA = P.headRows ?? bakedRows(P.u.tAnim.value, H, s, tx, ty, tz);
+  // The full crowd shader declares a hat texture array even for this cut
+  // head. Give that sampler a typed empty binding if hats were skipped.
+  const u = { ...A.u, tFold: A.u.tFold ?? { value: null }, tAnim: { value: tA }, uSunIn: A.face.uSunW }, m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide;
   patch(m, 'crowd0', (sh) => peopleShader(sh, u)); patch(m, 'faces', (sh) => crowdPatch(sh, { ...A.face, uTalk: { value: new THREE.Vector4(-9, -9, -9, 0) } }, false));
   // soft shade where the neck goes into the collar and under the edge of a hat (the bodies carry the same thing baked)
   const uN = { value: new THREE.Vector4(H.collar[0], H.collar[1], hat ? H.rim[0] : 9, H.rim[1]) }, uE = { value: H.eyeY };
@@ -35,4 +34,12 @@ function tuck(pos, c, r, rim, tail) {
     const h = z - (rim[0] - rim[1] * Math.min(0.2, Math.max(-0.06, y - rim[2]))), l = Math.hypot((x - c.x) / r.x, (y - c.y) / r.y, (z - c.z) / r.z);
     if (h > -0.012 && l > 0.96) { const t = Math.min(1, (h + 0.012) / 0.012), f = 1 + (0.96 / l - 1) * t; x = c.x + (x - c.x) * f; y = c.y + (y - c.y) * f; z = c.z + (z - c.z) * f; }
     pos[i] = x; pos[i + 1] = y; pos[i + 2] = z; }
+}
+
+function bakedRows(T, H, s, tx, ty, tz) {
+  // our bone matrices (y up) times where the head sits in our rest pose (z up in the head's own file)
+  const rows = T.image.height, B = 30, out = new Float32Array(rows * B * 12), a = T.image.data, w = T.image.width * 4, fit = new THREE.Matrix4().set(s, 0, 0, tx, 0, 0, s, tz, 0, -s, 0, -ty, 0, 0, 0, 1), M = new THREE.Matrix4();
+  for (let y = 0; y < rows; y++) for (let b = 0; b < B; b++) { const o = y * w + H.bones[b === 5 ? 2 : b === 4 ? 1 : 0] * 12, q = (y * B + b) * 12; M.set(...a.subarray(o, o + 12), 0, 0, 0, 1).multiply(fit); const e = M.elements; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) out[q + i * 4 + j] = e[j * 4 + i]; }
+  const tA = new THREE.DataTexture(out, B * 3, rows, THREE.RGBAFormat, THREE.FloatType); tA.needsUpdate = true;
+  return tA;
 }

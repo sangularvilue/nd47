@@ -284,15 +284,15 @@ export function buildWorld(data, T, scene, env) {
       if (b.bt === 'roof') { mh = Math.max(mh, h - 0.6); }
 
       // --- walls
-      const gbw = walls[kind];
+      const gbw = b.blankBrick ? plain : walls[kind]; // bare: brick without windows, its own scale
       const rings = [b.o, ...b.hl];
       for (const ring of rings) {
         let u = 0;
         for (let i = 0; i < ring.length; i++) {
           const a = ring[i], c = ring[(i + 1) % ring.length];
           const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
-          const bays = Math.max(1, Math.round(L / bw));
-          const v0 = mh / fh, v1 = h / fh;
+          const bays = b.blankBrick ? L / 1.6 : Math.max(1, Math.round(L / bw));
+          const v0 = mh / (b.blankBrick ? 1.6 : fh), v1 = h / (b.blankBrick ? 1.6 : fh);
           const cut = data.libDoor && (b.id === 16109833 || b.id === 1185999646) ? doorCut(data.libDoor, a, c) : null;
           if (!cut) gbw.quad(W(a, mh), W(c, mh), W(c, h), W(a, h), [u, v0], [u + bays, v0], [u + bays, v1], [u, v1], tint);
           else {
@@ -366,13 +366,14 @@ export function buildWorld(data, T, scene, env) {
       }
       if (roof === 'flat') {
         { const v = 0.62 + rng() * 0.32, warm = rng() * 0.06; capPoly(roofs.flat, b.o, b.hl, h, 4, [v + warm, v + warm * 0.5, v]); }
-        if (b.bt !== 'roof' && kind !== 1) {
+        if (b.blankBrick) addBand(trim, b.o, h, h + 0.32, 0.12, [0.60, 0.555, 0.46]);
+        else if (b.bt !== 'roof' && kind !== 1) {
           const ph = kind === 0 ? 0.9 : 0.6;
           addBand(trim, b.o, h - (kind === 0 ? 0.6 : 0.3), h + ph, 0.25, stone);
           for (const hl of b.hl) addBand(trim, hl, h - 0.3, h + ph, 0.2, stone);
         }
         // rooftop mechanical units
-        if (b.a > 700 && kind !== 1 && b.bt !== 'roof') {
+        if (b.a > 700 && kind !== 1 && b.bt !== 'roof' && !b.blankBrick) {
           const n = Math.min(5, 1 + (b.a / 2500) | 0);
           for (let k = 0; k < n; k++) {
             const o = oriented; if (!o) break;
@@ -432,7 +433,7 @@ export function buildWorld(data, T, scene, env) {
   {
     const f = new GeoBuilder(), wire = new GeoBuilder(), rw = new GeoBuilder(), cap = new GeoBuilder(true);
     for (const bar of data.barriers) {
-      const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; } if (bar.t === 'fence') continue;
+      const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : bar.h || 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; } if (bar.t === 'fence') continue;
       for (const [q0, q1] of openRuns(p, data.roads)) {
         const p = [q0, q1], i = 0, L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
         const g0 = TER.h(p[i][0], p[i][1]), g1 = TER.h(p[i + 1][0], p[i + 1][1]);

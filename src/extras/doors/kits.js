@@ -175,8 +175,12 @@ function modern(grand, lod) {
 }
 const STEPO = { c: STEP, arris: 1.08 };
 
+// a rubber mat with bars before the leaves, on the landing (0.02 under the threshold)
+function mat(M, w, z0, z1) { const y = -0.02; M.box(-w, w, y, y + 0.014, z0, z1, { c: [0.035, 0.034, 0.033], e: [0, 0.9, 0, 0] }, 0.004, 'b'); for (let z = z0 + 0.05; z < z1 - 0.04; z += 0.055) M.quad([-w + 0.05, y + 0.016, z + 0.022], [w - 0.05, y + 0.016, z + 0.022], [w - 0.05, y + 0.016, z], [-w + 0.05, y + 0.016, z], { c: [0.068, 0.065, 0.062], e: [0, 0.75, 0, 0] }); }
+const MAT = { gothicGrand: [0.92, 0.62, 1.32], gothic: [0.56, 0.38, 1.02], sash: [0.78, 0.34, 1.0], modernGrand: [0.92, 0.42, 1.25], modern: [0.8, 0.42, 1.15] };
 export const KITS = { gothicGrand: { make: (l) => gothic(true, l), hw: 1.95, depth: 0.70, top: 4.45, half: 1.80, room: [5.5, 3.3, 7, 4] }, gothic: { make: (l) => gothic(false, l), hw: 1.25, depth: 0.30, right: 1.80, top: 3.2, half: 1.05, room: [4.2, 3.0, 6, 5] }, sash: { make: sash, hw: 1.25, depth: 0.28, right: 1.85, top: 3.2, half: 1.15, room: [4.6, 3.4, 7, 5] },
   modernGrand: { make: (l) => modern(true, l), hw: 2.1, depth: 0.40, top: 3.6, half: 2.02, room: [10, 3.5, 8, 6] }, modern: { make: (l) => modern(false, l), hw: 1.35, depth: 0.40, top: 2.95, half: 1.28, room: [6, 3.0, 7, 6] } };
+for (const [k, [w, a, b]] of Object.entries(MAT)) { const make = KITS[k].make; KITS[k].make = (lod) => { const K = make(lod); if (!lod) mat(K.metal, w, a, b); return K; }; }
 
 // Landing and flight: top of the landing at y = -0.02, n risers of h down to the walk. Wrought-iron rails when there is something to fall off.
 export function stoop({ hw, land, n, h = 0.15, tread = 0.34, low, rails }) {
@@ -184,7 +188,8 @@ export function stoop({ hw, land, n, h = 0.15, tread = 0.34, low, rails }) {
   let z0 = -0.02;
   for (let i = 0; i < Math.max(1, n); i++) {
     const y = -0.02 - i * h, z1 = land + i * tread, b = y - (i === n - 1 || !n ? low : h + 0.05), c = 0.95 + (i * 5 % 4) * 0.025, o = { c: STEP.map((v) => v * c), arris: 1.1 }, bv = 0.014;
-    S.quad([-hw, y, z1 - bv], [hw, y, z1 - bv], [hw, y, z0], [-hw, y, z0], { ...o, e: e(-hw, hw) }); S.quad([-hw, y - bv, z1], [hw, y - bv, z1], [hw, y, z1 - bv], [-hw, y, z1 - bv], { ...o, c: o.c.map((v) => v * 1.12), e: e(-hw, hw) }); S.quad([-hw, b, z1], [hw, b, z1], [hw, y - bv, z1], [-hw, y - bv, z1], { ...o, k: [0.55, 0.55, 0.95, 0.95], e: e(-hw, hw) });
+    for (let j = 0, G = [-hw, -hw * 0.62, 0, hw * 0.62, hw], K = i ? [0.86, 0.97, 1.13, 0.97, 0.86] : [0.9, 1, 1.1, 1, 0.9]; j < 4; j++) S.quad([G[j], y, z1 - bv], [G[j + 1], y, z1 - bv], [G[j + 1], y, z0], [G[j], y, z0], { ...o, k: [K[j], K[j + 1], K[j + 1] * 0.88, K[j] * 0.88], e: e(G[j], G[j + 1]) }); // trodden pale in the middle, grey to the sides and into the corner
+     S.quad([-hw, y - bv, z1], [hw, y - bv, z1], [hw, y, z1 - bv], [-hw, y, z1 - bv], { ...o, c: o.c.map((v) => v * 1.12), e: e(-hw, hw) }); S.quad([-hw, b, z1], [hw, b, z1], [hw, y - bv, z1], [-hw, y - bv, z1], { ...o, k: [0.55, 0.55, 0.95, 0.95], e: e(-hw, hw) });
     for (const s of [1, -1]) { const x = s * hw, A = [x, -0.02 - n * h - low, s > 0 ? z1 : z0], B = [x, A[1], s > 0 ? z0 : z1], C = [x, y, B[2]], D = [x, y, A[2]]; S.quad(A, B, C, D, { ...o, k: [0.6, 0.6, 1, 1] }); }
     z0 = z1;
   }

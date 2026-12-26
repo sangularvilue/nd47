@@ -33,15 +33,15 @@ const look = (cloth) => (sh) => {
       varying vec4 vGc, vGm; varying vec3 vGp; varying vec3 vGt; varying vec2 vGuv; float gRough;
       float gH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
       float gN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(gH(i), gH(i + vec2(1, 0)), f.x), mix(gH(i + vec2(0, 1)), gH(i + 1.0), f.x), f.y); }
-      vec3 gFlag(vec2 u, float k) { // plain bunting in the colours of the day; k: 0 navy/gold, 1 the Irish tricolour, 2 gold, 3 stars and stripes
+      vec3 gFlag(vec2 u, float k) { // plain bunting in the colours of the day; k: 0 navy/gold, 1 the Irish tricolour, 2 gold, 3 stars and stripes, 4 navy with a gold edge, 5 green and gold halves, 6 white with navy bars, 7 checks
         vec3 navy = vec3(0.010, 0.022, 0.065), gold = vec3(0.50, 0.30, 0.045), white = vec3(0.72), green = vec3(0.012, 0.14, 0.055), red = vec3(0.40, 0.015, 0.03);
-        if (k < 0.5) return mix(navy, gold, step(0.62, u.x) * step(u.x, 0.78)); if (k < 1.5) return u.x < 0.34 ? green : u.x < 0.67 ? white : vec3(0.62, 0.17, 0.02); if (k < 2.5) return mix(gold, navy, step(0.4, u.y) * step(u.y, 0.6));
+        if (k < 0.5) return mix(navy, gold, step(0.62, u.x) * step(u.x, 0.78)); if (k < 1.5) return u.x < 0.34 ? green : u.x < 0.67 ? white : vec3(0.62, 0.17, 0.02); if (k < 2.5) return mix(gold, navy, step(0.4, u.y) * step(u.y, 0.6)); if (k > 6.5) { vec2 i = floor(u * vec2(6.0, 4.0)); return mod(i.x + i.y, 2.0) < 0.5 ? gold : navy; } if (k > 5.5) return abs(u.y - 0.28) < 0.09 || abs(u.y - 0.72) < 0.09 ? navy : white; if (k > 4.5) return u.y > u.x ? green : gold; if (k > 3.5) return min(min(u.x, 1.0 - u.x) * 1.6, min(u.y, 1.0 - u.y)) < 0.09 ? gold : navy;
         vec3 c = mod(floor((1.0 - u.y) * 13.0), 2.0) < 0.5 ? red : white; if (u.x < 0.4 && u.y > 0.4615) { vec2 q = vec2(u.x / 0.4 * 11.0, (u.y - 0.4615) / 0.5385 * 9.0), i = floor(q); c = navy; if (mod(i.x + i.y, 2.0) < 0.5 && length(fract(q) - 0.5) < 0.36) c = white; } return c; }`)
     .replace('#include <map_fragment>', `
       { vec3 c = vGc.rgb * vGc.rgb, tint = vGt * vGt; gRough = vGm.x; float fin = vGm.z;
         if (fin > 0.5 && fin < 1.5) { vec2 q = vec2(vGp.x * 3.0 + vGp.y * 7.0, (vGp.z + vGp.y) * 46.0); float g = gN(q) * 0.6 + gN(q * vec2(4.0, 2.7)) * 0.4; c *= 0.62 + 0.62 * g; gRough += 0.15 * (g - 0.5); }
-        else if (fin > 1.5 && fin < 2.5) c = gFlag(vGuv, floor(vGm.w * 3.99));
-        else if (fin > 2.5 && fin < 4.5) c *= tint;
+        else if (fin > 1.5 && fin < 2.5) c = gFlag(vGuv, floor(vGm.w * 7.99));
+        else if (fin > 2.5 && fin < 4.5) { if (fin > 3.5 && vGp.y > 1.85 && vGm.w > 0.76) tint = abs(vGp.x) > abs(vGp.z) ? vec3(0.62, 0.60, 0.54) : tint; c *= tint; } // one canopy in four has two pale sides
         ${cloth ? 'c *= 0.93 + 0.1 * gN(vGp.xz * 9.0 + vGp.y * 7.0);' : 'float wear = gN(vGp.xy * 13.0 + vGp.z * 11.0) * 0.6 + gN(vGp.zy * 41.0 + vGp.x * 37.0) * 0.4; c = mix(c, vec3(0.16, 0.14, 0.115), smoothstep(0.35, 0.0, vGp.y - wear * 0.2) * 0.28); gRough = clamp(gRough + (wear - 0.45) * 0.28, 0.05, 1.0);'}
         diffuseColor.rgb = c; }`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vGm.y;');

@@ -6,6 +6,7 @@ import { Face, LIME, LIME_D, rect } from './sash.js';
 import { CELL, openRect } from '../windows.js';
 import { heroSolids } from './north.js';
 import { W } from '../geo.js';
+import { cage } from './hardware.js';
 
 const BP = 152170417, FARLEY = 152173979, GEDDES = 16148836, CARROLL = 206874639, LEWIS = 3184210, KEENAN = 152170433, OLD = 594304561, CHAPEL = 594304557;
 const U = [[0, 0], [1, 0], [1, 1], [0, 1]], OAK = [0.27, 0.115, 0.045], PLANK = [0.10, 0.05, 0.026], GLASS = [0.045, 0.055, 0.066], BRONZE = [0.05, 0.042, 0.034], WHITE = [0.6, 0.57, 0.5], SPAN = [0.15, 0.18, 0.16];
@@ -50,6 +51,7 @@ export function prepareNorthQuad(data) {
       { a: [264.3, -18.2], b: [279.8, -18.2], y1: 4.46, win: (L) => every(L, 3.9, [1.3], three) }, { a: [279.8, -18.2], b: [279.8, -5.4], y1: 4.46, win: (L) => every(L, 3.9, [1.3], three) }, { a: [279.8, -5.4], b: [276.4, -5.4], y1: 4.46 }]);
     move(data, BP, [248.7, -1.8], P(249.98, -15.9)); b.parts = [{ k: 'cant', a: P(250, -14.1), b: P(250, -50), q: [12.8, 2.1, 0.9, 7.0] }, { k: 'gable', a: P(250.02, -14.0), b: P(250.02, -17.8), y0: e, e: 11.7, top: 13.9, win: pair(1.9, 10.25, 0.72, 1.35, 0.45) }, { k: 'porch', a: P(248.45, -14.15), b: P(248.45, -17.65), depth: 1.55, h: 1.15, top: 4.5 }];
   } }
+  for (const r of data.roads) if (r.f && r.p.length === 2 && Math.hypot(r.p[1][0] - 166.8, r.p[1][1] - 65.1) < 0.2) r.p[1] = [168.6, 63.05]; // Zahm's east walk ends at the door as it stands on the baked wall (north.js, northDoors)
   { const b = get(FARLEY); if (b?.w && b.m.length > 3) { // tall gable over an oak door in the south front, a stone porch in the west one
     const P = turn(b.ax), low = (y) => (Math.abs(y - 11.9) < 0.05 || Math.abs(y - 10.44) < 0.05 ? 10.5 : Math.abs(y - 12.8) < 0.1 ? 10.5 : y), e = 10.5; b.w = b.w.map((w) => [w[0], w[1], w[2], w[3], Math.min(low(w[4]), 10.4), low(w[5]), w[5] > 11 && w[6] > 0 ? (w[6] < 2 ? 3.7 : 3.9) : w[6]]);
     b.m = b.m.map((m, i) => (i === 0 ? [m[0], m[1], m[3], m[2], 1, e, 2, m[2], 14.65, '6f7680'] : i === 1 ? [...m.slice(0, 5), e, 2, m[3], 14.46, '6f7680'] : i === 2 ? [...m.slice(0, 5), e, 1, 3.7, 0, '6f7680'] : i === 3 ? [...m.slice(0, 5), e, 1, 3.9, 0, '6f7680'] : m));
@@ -174,7 +176,7 @@ function porch(gbs, { a, b, depth, h, top }, ground) {
   ring(g, F, s, arc(h + 0.02, spring, (h + 0.02) * 0.92), p(0.16)[0], 0, 0.05, LIME); ring(g, F, s, p(0.2)[0], p(0.34)[0], 0, 0.1, LIME); for (const k of [-1, 1]) { box(F, g, s + k * (h + 0.09) - 0.07, s + k * (h + 0.09) + 0.07, 0, 0.05, y0, spring, LIME); box(F, g, s + k * (h + 0.27) - 0.07, s + k * (h + 0.27) + 0.07, 0, 0.1, y0, spring, LIME); }
   for (const e of [0.14, L - 0.14]) { box(F, g, e - 0.2, e + 0.2, 0, 0.32, y0, spring + 0.1, LIME); box(F, g, e - 0.16, e + 0.16, 0, 0.18, spring + 0.1, top - 0.35, LIME); }
   box(F, g, -0.1, L + 0.1, -depth, 0.14, top, top + 0.16, LIME); box(F, g, 0, L, -depth, 0.04, top + 0.16, top + 0.42, LIME_D); box(F, g, s - 0.95, s + 0.95, 0, 0.05, top - 0.5, top - 0.16, LIME_D); // blank name panel
-  box(F, g, s - 0.015, s + 0.015, -depth / 2 - 0.015, -depth / 2 + 0.015, spring + h * 0.5, spring + h * 0.9, BRONZE); box(F, g, s - 0.11, s + 0.11, -depth / 2 - 0.11, -depth / 2 + 0.11, spring + h * 0.5 - 0.42, spring + h * 0.5, [0.9, 0.62, 0.3]); // lantern
+  box(F, g, s - 0.015, s + 0.015, -depth / 2 - 0.015, -depth / 2 + 0.015, spring + h * 0.5, spring + h * 0.9, BRONZE); cage(F, gbs, s, -depth / 2, spring + h * 0.5 - 0.42, { top: spring + h * 0.9 });
 }
 // canted bay: [middle, half width, depth, top, stone base]. Windows in three faces
 function cant(gbs, F, [s, h, d, top, geddes], tint, ground) {

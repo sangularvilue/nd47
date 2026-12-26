@@ -2,6 +2,7 @@
 // Place, roof and the row of gables: lidar (USGS 2017): three pointed ones and curved ones between them on either long side. Heights of storeys worked out from the pictures against those.
 // The west side and the two ends are not in the pictures: the same parts at the places of the lidar's gables, assumed. Height of the doors above the ground (eleven steps) from the pictures.
 import { brickTint } from '../halls.js';
+import { leaf, lobby, sill } from './hardware.js';
 import { TER, baseOf } from '../terrain.js';
 import { CONC, GLOW, OAK } from './south.js';
 import { DARK, Face, WARM as LIME, WARM_D as LIME_D, gableBay, lean, rect } from './sash.js';
@@ -41,7 +42,8 @@ function portal(gbs, { G, g, n, h, far }) {
     const x = e * (D.w - 0.1), a = [x, 0.4, y + 0.95], c = [x, D.land, y + 0.95], d = [x, far + 0.05, g + 1.0]; for (const [p, q] of [[a, c], [c, d]]) for (const k of [0, -0.75]) { const w = [G.P(p[0], p[1], p[2] + k), G.P(q[0], q[1], q[2] + k), G.P(q[0], q[1], q[2] + k + 0.045), G.P(p[0], p[1], p[2] + k + 0.045)]; trim.quad(...w, ...U, IRON); trim.quad(w[1], w[0], w[3], w[2], ...U, IRON); }
     const m = Math.round(far / 0.16); for (let i = 3; i <= m; i++) { const o = i * far / m, t = o < D.land ? y : y - (o - D.land) / (far + 0.05 - D.land) * (y - g); for (const [p, q] of [[-0.009, 0.009], [0.009, -0.009]]) fine.quad(G.P(x, o + p, t + 0.2), G.P(x, o + q, t + 0.2), G.P(x, o + q, t + 0.95), G.P(x, o + p, t + 0.95), ...U, IRON); } for (const o of [0.4, D.land, far]) G.box(trim, x - 0.025, x + 0.025, o - 0.025, o + 0.025, (o > D.land ? g : y) - 0.1, (o > D.land ? g : y) + 1.05, IRON); }
   G.box(trim, -1.36, 1.36, 0, 0.5, y + 3.2, y + 3.62, LIME); G.box(trim, -1.5, 1.5, 0, 0.72, y + 3.62, y + 3.82, LIME); G.box(trim, -1.3, 1.3, 0, 0.42, y + 3.82, y + 4.02, LIME_D); G.box(trim, -0.78, 0.78, 0, 0.18, y + 2.95, y + 3.2, LIME_D);
-  G.flat(trim, -0.78, 0.78, y, y + 2.95, 0.04, shade(OAK, 0.45)); for (let i = 0; i < 2; i++) { const a = i ? 0.02 : -0.7; G.flat(trim, a, a + 0.68, y + 0.03, y + 2.1, 0.06, shade(OAK, 0.8)); G.flat(trim, a + 0.16, a + 0.52, y + 1.05, y + 1.9, 0.065, [0.03, 0.035, 0.04]); G.flat(fine, a + 0.14, a + 0.54, y + 0.25, y + 0.85, 0.065, shade(OAK, 0.62)); } G.flat(trim, -0.68, 0.68, y + 2.22, y + 2.87, 0.055, [0.05, 0.065, 0.075]); G.box(fine, -0.02, 0.02, 0.05, 0.08, y + 2.2, y + 2.9, shade(OAK, 0.5));
+  G.flat(trim, -0.78, 0.78, y, y + 2.95, 0.04, shade(OAK, 0.45)); for (let i = 0; i < 2; i++) { const a = i ? 0.02 : -0.7; G.flat(trim, a, a + 0.68, y + 0.03, y + 2.1, 0.06, shade(OAK, 0.8)); lobby(G, gbs, a + 0.16, a + 0.52, y + 1.05, y + 1.9, 0.065, y); leaf(G, gbs, a, a + 0.68, y + 0.03, y + 2.1, 0.06, i ? -1 : 1, { pane: [a + 0.16, a + 0.52, y + 1.05, y + 1.9], panel: [a + 0.14, a + 0.54, y + 0.25, y + 0.85], bead: shade(OAK, 0.5), plate: null }); G.flat(fine, a + 0.14, a + 0.54, y + 0.25, y + 0.85, 0.065, shade(OAK, 0.62)); } G.flat(trim, -0.68, 0.68, y + 2.22, y + 2.87, 0.055, [0.05, 0.065, 0.075]); G.box(fine, -0.02, 0.02, 0.05, 0.08, y + 2.2, y + 2.9, shade(OAK, 0.5));
+  sill(G, gbs, -0.7, 0.7, y, 0.06, D.land - 0.2);
   G.box(fine, -0.12, 0.12, 0.2, 0.44, y + 2.45, y + 2.7, GLOW); G.box(fine, -0.02, 0.02, 0.3, 0.34, y + 2.7, y + 3.2, DARK);
   G.box(trim, -D.w, D.w, 0, D.land, -1, y, CONC); for (let k = 1; k < n; k++) G.box(trim, -D.w, D.w, D.land + (k - 1) * D.tread, D.land + k * D.tread, g - 0.4, y - k * h, CONC);
 }
