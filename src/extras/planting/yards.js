@@ -26,8 +26,8 @@ const YARDS = {
   [FARLEY]: { racks: [[260.2, 4.4, 268, 4.4]] },
 };
 const FILL = {
-  border(len, D, rng, put) { for (let s = 0.45; s < len - 0.3; s += 0.85 + 0.25 * rng()) if (rng() < 0.8) put('round', s, 0.5 + 0.12 * rng(), 0.52 + 0.14 * rng()); for (let s = 0.3; s < len - 0.25; s += 0.5) put('hosta', s, 1.12 + 0.12 * rng(), 0.72 + 0.2 * rng()); },
-  reeds(len, D, rng, put) { for (let d = 0.35, i = 0; d < D - 0.2; d += 0.45, i++) for (let s = 0.4 + i * 0.3; s < len - 0.25; s += 0.7) put('grass', s + 0.15 * (rng() - 0.5), d, 0.82 + 0.2 * rng()); },
+  border(len, D, rng, put) { for (let s = 0.45; s < len - 0.3; s += 0.85 + 0.25 * rng()) if (rng() < 0.8) put('round', s, 0.5 + 0.12 * rng(), 0.52 + 0.14 * rng()); for (let s = 0.3; s < len - 0.25; s += 0.68) put('hosta', s, 1.12 + 0.12 * rng(), 0.72 + 0.2 * rng()); },
+  reeds(len, D, rng, put) { for (let d = 0.35, i = 0; d < D - 0.2; d += 0.45, i++) for (let s = 0.4 + i * 0.3; s < len - 0.25; s += 0.8) put('grass', s + 0.15 * (rng() - 0.5), d, 0.82 + 0.2 * rng()); },
   dense(len, D, rng, put) { for (let s = 0.75; s < len - 0.6; s += 1.02 + 0.16 * rng()) put(rng() < 0.75 ? 'viburnum' : 'yew', s, 0.85 + 0.15 * rng(), 1.08 + 0.18 * rng()); for (let s = 0.5; s < len - 0.4; s += 0.95 + 0.5 * rng()) put(rng() < 0.6 ? 'hosta' : 'cover', s, 1.62, 0.9 + 0.3 * rng()); },
   shrubs(len, D, rng, put) { const d = Math.min(0.85, D * 0.55); for (let s = 0.8; s < len - 0.7; s += 1.3 + 0.35 * rng()) put(rng() < 0.7 ? 'viburnum' : 'round', s, d + 0.12 * rng(), 0.82 + 0.3 * rng()); if (D > 1.6) for (let s = 0.7; s < len - 0.4; s += 0.9 + 1.1 * rng()) put('hosta', s, 1.55, 0.85 + 0.3 * rng()); },
   domes(len, D, rng, put) { for (let s = 1; s < len - 0.8; s += 1.62) put('dome', s, 0.95, 0.98 + 0.14 * rng()); for (let s = 0.6; s < len - 0.4; s += 0.85) put('cover', s, D - 0.42, 0.95); },
