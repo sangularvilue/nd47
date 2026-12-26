@@ -330,7 +330,7 @@ function barkMaterial(tex, V) {
           diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)) * vec3(0.92, 1.12, 0.5), mix(0.5, 0.2, uShell) * moss); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.042, 0.03), mix(0.6, 0.35, uShell) * foot);
           if (uKind > 0.5 && uKind < 1.5) { // a plane tree sheds its bark in plates: cream where it is new, olive and grey-brown where it is older, all brown at the foot
             float a = bN(vBp.xyz * vec3(4.5, 2.3, 4.5) + 7.0) * 0.75 + 0.25 * bN(vBp.xyz * vec3(13.0, 8.0, 13.0)), b = bN(vBp.xyz * vec3(3.4, 1.9, 3.4) + 31.0) * 0.75 + 0.25 * bN(vBp.xyz * vec3(15.0, 9.0, 15.0) + 5.0), up = smoothstep(0.8, 4.5, vBp.y + 2.0 * broad - 1.0);
-            vec3 c = mix(vec3(0.25, 0.215, 0.165), vec3(0.235, 0.24, 0.15), smoothstep(0.47, 0.5, b)); c = mix(c, vec3(0.52, 0.49, 0.39), smoothstep(0.62 - 0.2 * up, 0.64 - 0.2 * up, a)); diffuseColor.rgb = mix(diffuseColor.rgb, c * (0.8 + 0.4 * fine), 0.25 + 0.7 * up); }
+            vec3 c = mix(vec3(0.25, 0.215, 0.165), vec3(0.235, 0.24, 0.15), smoothstep(0.47, 0.5, b)); c = mix(c, vec3(0.45, 0.425, 0.335), smoothstep(0.65 - 0.17 * up, 0.67 - 0.17 * up, a)); diffuseColor.rgb = mix(diffuseColor.rgb, c * (0.8 + 0.4 * fine), 0.25 + 0.7 * up); }
           else if (uKind > 1.5) { float dash = smoothstep(0.7, 0.78, bN(vBp.xyz * vec3(6.0, 42.0, 6.0))), scar = smoothstep(0.76, 0.84, bN(vBp.xyz * vec3(3.0, 5.0, 3.0) + 11.0)); diffuseColor.rgb *= mix(1.0, 0.3, max(dash * 0.8, scar)) * mix(0.45, 1.0, smoothstep(0.1, 1.3, vBp.y + fine)); } }`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv', 'bUv'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -401,7 +401,7 @@ const FETCH = (N, res) => `
     vec4 a = impF(t, f, vA.zw, lod), b = impF(t, f + (vW.z > 0.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)), vB.xy, lod), c = impF(t, f + 1.0, vB.zw, lod); vec3 w = W * vec3(a.a, b.a, c.a) + 1e-4; vec4 o = vec4((a.rgb * w.x + b.rgb * w.y + c.rgb * w.z) / (w.x + w.y + w.z), a.a * W.x + b.a * W.y + c.a * W.z); o.a *= 1.0 + lod * 0.22; return o; }`;
 function imposterMaterial(atlas, V) {
   const { N, res } = atlas, uC = { value: new THREE.Vector4(atlas.C.x, atlas.C.y, atlas.C.z, atlas.R) }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uBark = { value: V.barkTex.avg.clone().multiply(new THREE.Color(V.tint || 0xffffff)) };
-  const lb = uBark.value.r * 0.3 + uBark.value.g * 0.59 + uBark.value.b * 0.11; uBark.value.multiplyScalar(1 / Math.max(0.02, lb)); if (V.bark === 'oak') uBark.value.lerp(new THREE.Color(1.04, 1, 0.9), 0.8); uBark.value.multiply(barkK(V)).multiplyScalar(V.needle ? 0.55 : 1);     // the same tint as the near bark
+  const lb = uBark.value.r * 0.3 + uBark.value.g * 0.59 + uBark.value.b * 0.11; uBark.value.multiplyScalar(1 / Math.max(0.02, lb)); if (V.bark === 'oak') uBark.value.lerp(new THREE.Color(1.04, 1, 0.9), 0.8); uBark.value.multiply(barkK(V)).multiplyScalar(V.needle ? 0.55 : 1); if (V.sp === 'sycamore') uBark.value.multiply(new THREE.Color(1.75, 1.85, 1.8));     // the same tint as the near bark
   const m = new THREE.MeshStandardMaterial({ map: atlas.tex, alphaTest: 0.4, roughness: V.con ? 0.85 : 0.7, envMapIntensity: V.con ? 0.3 : 0.8, shadowSide: THREE.DoubleSide });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = '';
   patch(m, 'impostor' + N + '_' + res + (V.baked ? 'B' : '') + (V.shell ? 'L' : '') + (V.needle ? (V.sp === 'pine' ? 'P' : 'N') : V.bark === 'oak' ? 'O' : ''), (sh) => {
@@ -414,7 +414,7 @@ function imposterMaterial(atlas, V) {
       .replace('#include <worldpos_vertex>', `#if defined(USE_ENVMAP) || defined(USE_SHADOWMAP)
         vec4 worldPosition = vec4(bw + uSun * (cr.x * 1.15 + 1.0), 1.0);
       #endif`).replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; const vec2 NEEDLE = vec2(${V.sp === 'pine' ? '0.9' : '1.48'}, 0.55); ${DITHER} ${FETCH(N, res)}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; vec4 vCr; vec3 gWN; float gWood; const vec2 NEEDLE = vec2(${V.sp === 'pine' ? '0.95' : '1.74'}, 0.55); ${DITHER} ${FETCH(N, res)}`)
       .replace('#include <map_fragment>', `
         if (vI.y < 0.999 && spot(vA.zw * 1.3 + 0.17) >= vI.y * 1.65) discard;
         vec4 ac = impFetch(map); float a0 = ac.a;
@@ -441,7 +441,7 @@ function imposterMaterial(atlas, V) {
           #endif
           
           #ifdef BAKED
-            diffuseColor.rgb *= mix(vec3(1.0), clamp(mix(vC2, vC1, clamp(turned + 0.35 * (own - 0.45), 0.0, 1.0)) / max(mix(vC2, vC1, turned), vec3(0.004)), 0.5, 2.0), 1.0 - gWood);     // the sunny side is further on
+            diffuseColor.rgb *= mix(vec3(1.0), clamp(mix(vC2, vC1, clamp(turned + ${V.shell ? '0.08 * (own - 1.3)' : '0.35 * (own - 0.45)'}, 0.0, 1.0)) / max(mix(vC2, vC1, turned), vec3(0.004)), 0.5, 2.0), 1.0 - gWood);     // the sunny side is further on
           #endif
           own = mix(own, max(own, 0.5), gWood);
           vCr = vec4(own, smoothstep(vI.z - 2.0, vI.z + 2.5, vI.w), ac.b, own); }`)
