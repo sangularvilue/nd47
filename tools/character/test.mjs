@@ -761,6 +761,29 @@ test('phrase intensity preserves seals, seeks and explicit tracks', () => {
   assert.equal(sample(over, frame).browDown_R, 0.12);
 });
 
+test('expressive speech keeps the cheek engaged through M and anticipates closure', () => {
+  const take = JSON.parse(
+    readFileSync(new URL('../../docs/character/evidence/phrased.json', import.meta.url)),
+  );
+  const at = (frame) => sample(take, frame / 24);
+  const neutral = { ...take, delivery: { ...take.delivery, phrasing: 0 } };
+  // The word “May” swells across the lip contact, even on the less active side.
+  for (const side of ['L', 'R']) {
+    for (let f = 108; f <= 113; f++) {
+      assert.ok(at(f)['cheekRaiser_' + side] > at(107)['cheekRaiser_' + side]);
+    }
+    assert.equal(at(111)['mouthSmile_' + side], 0);
+    assert.ok(at(111)['cheekRaiser_' + side] > 0.48);
+  }
+  assert.equal(at(111).autoSeal, 1);
+  // Start closing before the M of “them”, but keep the vowel at 208.
+  assert.equal(at(208).autoSeal, 0);
+  assert.ok(at(209).autoSeal > sample(neutral, 209 / 24).autoSeal + 0.1);
+  assert.ok(at(210).autoSeal > 0.8);
+  assert.equal(at(211).autoSeal, 1);
+  assert.deepEqual(sample(take, 111 / 24, false), sample(neutral, 111 / 24, false));
+});
+
 test('free cuff and elbow clearance keeps the wrist path aligned at tier switches', () => {
   const bodies = [0, 1, 2].map((k) => pack('outfit' + k));
   for (const recipe of cast) {

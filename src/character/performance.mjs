@@ -181,6 +181,9 @@ function phrase(voice, t, pitch, smile, roll, seal, rounded, values) {
   const emphasis = strength * sustained * (0.38 + 0.62 * Math.abs(release));
   const grin = strength * smile * (0.54 + sustained);
   const freedom = (1 - seal) * (1 - rounded);
+  // An M, B or P closes the lips without relaxing the cheek pads.
+  // Preserve the underlying smile while the lip solver holds the centre.
+  const held = strength * seal * smile * smooth(0.075, 0.17, smile);
   const bias = Math.max(-0.55, Math.min(0.55, 4 * roll + 0.32 * release + 0.18));
   const shift = (0.105 * emphasis + 0.19 * grin) * bias;
   // Move the mandible with the cheeks without prying apart a lip seal.
@@ -195,8 +198,8 @@ function phrase(voice, t, pitch, smile, roll, seal, rounded, values) {
       values[key] = clamp((values[key] || 0) + weight);
     };
     const open = 1 - values['eyeBlink_' + side];
-    add('cheekRaiser', tighten);
-    add('cheekSquint', 0.61 * tighten);
+    add('cheekRaiser', tighten + held * 1.07 * lead);
+    add('cheekSquint', 0.61 * tighten + 0.52 * held * lead);
     add('eyeSquint', 0.34 * tighten * open);
     add('browDown', strength * (0.075 * sustained + 0.17 * Math.max(0, -rise)) * (2 - lead));
     add('browOuterUp', strength * (0.11 * attack + 0.09 * Math.max(0, rise)) * lead);
@@ -211,6 +214,8 @@ function phrase(voice, t, pitch, smile, roll, seal, rounded, values) {
 export function sample(clip, seconds, talk = true) {
   const t = ((seconds % clip.duration) + clip.duration) % clip.duration;
   const pitchCue = talk && clip.delivery?.inflection;
+  const phrasing = pitchCue ? clip.delivery.phrasing || 0 : 0;
+  const releaseTail = 0.081 + 0.017 * phrasing;
   let jaw = 0,
     round = 0,
     wide = 0,
@@ -222,7 +227,7 @@ export function sample(clip, seconds, talk = true) {
     tongue = 0;
   if (talk)
     for (const [a, b, k] of clip.phones) {
-      if (t < a - 0.115 || t > b + (pitchCue ? 0.081 : 0.06)) continue;
+      if (t < a - 0.115 || t > b + (pitchCue ? releaseTail : 0.06)) continue;
       const w = smooth(a - 0.115, a + 0.006, t) * smooth(b + 0.06, b - 0.028, t);
       // A diphthong travels between two vowel targets on a single phone.
       // Longer syllables expose the change in lip spread and jaw aperture.
@@ -288,9 +293,19 @@ export function sample(clip, seconds, talk = true) {
         // attenuates the same separation again. Invert that squared response
         // as the vowel opens. Leave a full hold through the phone midpoint.
         const release = pitchCue
-          ? 1 - Math.sqrt(smooth(b - Math.min(0.039, (b - a) * 0.28), b + 0.081, t))
+          ? 1 -
+            Math.sqrt(
+              smooth(
+                b - Math.min(0.039 + 0.017 * phrasing, (b - a) * (0.28 + 0.12 * phrasing)),
+                b + releaseTail,
+                t,
+              ),
+            )
           : smooth(b + 0.035, b - 0.02, t);
-        seal = Math.max(seal, smooth(a - 0.085, a - 0.014, t) * release);
+        // Anticipate the approaching bilabial across the preceding vowel.
+        // The longer release still starts after the consonant midpoint.
+        const lead = phrasing * 0.035;
+        seal = Math.max(seal, smooth(a - 0.085 - lead, a - 0.014, t) * release);
       }
       if (/^[FV]$/.test(k)) lip = Math.max(lip, w);
       if (/^(L|T|D|N|TH|DH)$/.test(k)) tongue = Math.max(tongue, w);

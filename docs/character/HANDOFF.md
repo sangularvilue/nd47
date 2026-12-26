@@ -780,3 +780,23 @@ node tools/character/review-test.cjs
 Both 7.75 s movies use the same recorded audio. Zero measured audio lag, correlation 0.999765. The mean absolute change of the tracked strand correction, median over 185 adjacent pairs, fell from 0.03445 to 0.01656. At 24 fps the cheeks lift 9.04 mm in Interview and 5.35 mm in Recital at the vowel of “May”. Select Cheek lift or Brow lift in the pause controls for the mean vertical displacement of a pair of ICT vertices from frame zero. This is a deformation measurement. No matched facial footage was available.
 
 All 14 cue jumps passed in Chromium, along with switching metrics and viewing the comparison. The silhouette and coverage of the crew neck improved. The smile drops during the M before “May”, then returns abruptly. Frames 209–210 also snap shut on “them”. The tooth row, black oral cavity, gaze and broad highlight above the temple remain visible cues of a render. The high-resolution still exceeded memory when two Blender scenes ran together on this machine. Rendering it separately succeeded.
+
+## 44 · Sustain cheek lift across a lip closure
+
+Use the same licensed audio, estimated pitches and 85% acting control as Interview. Blend a cheek hold under the closed M, B or P. Begin the seal as much as 35 ms earlier at full intensity. The old curve remains available at zero intensity. A held cheek does not force the mouth corners apart. The retake uses the original Interview body rig so only the face changes in the comparison.
+
+[Pose checks](evidence/expression-contact.json) · [Displacements](evidence/expression-cadence.json)
+
+At frame 111 in “May” the mean cheek lift is 4.80 mm, up from 3.12 mm. The centre gap is still −0.06 mm. Between 209 and 210 in “them”, the gap changes by 4.28 mm, down from 7.87 mm. Peak gap change over the shot is 6.40 mm. At all ten sampled bilabials in the long source there is no visible oral geometry at the test camera. The projected check excludes the teeth, tongue and cavity at these instants only. Some vertical measurements become negative during a lip roll because the two vertices cross in height at different depths.
+
+Serve 4401ecf with just src/character/performance.mjs from this milestone overlaid and the same assets as section 43. Use its URL for STUDIO_URL. Use the section 38 Python environment and a fresh output path. For a clean render the reuse flag is optional.
+
+```sh
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/export.cjs "$w/eased/cache" 24 - docs/character/evidence/phrased.json
+python tools/character/measure.py "$w/eased/cache" --visibility --portrait
+python tools/character/cadence.py "$w/eased/cache"
+python tools/character/speech.py "$w/eased/cache" "$w/hold" --look interview --samples 5 --grain .075 --stable-hair --reference docs/character/evidence/interview.mp4 --reuse "$w/phrased/cache" "$w/interview"
+```
+
+All 37 JS tests passed. The comparison uses the original shot lighting and groom. The broad hair reflection at the temple is still conspicuous.
