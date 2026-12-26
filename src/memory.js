@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { longestEdge } from './earlyz.js';
 import { TAKE } from './ranges.js';
 import { pack } from './pack.js';
+import { squeeze, squeezeEnd, squeezed } from './astc.js';
 import { half } from './ground.js';
 
 const nap = () => new Promise((r) => setTimeout(r, 0)), test = navigator.webdriver, box = new THREE.Box3(), ball = new THREE.Sphere();
@@ -27,7 +28,7 @@ const reads = (o, m) => o.isSkinnedMesh || moves(o.geometry) || o.geometry.userD
 
 // ---- phones: a picture is uploaded, then its decoded copy goes, one after the other
 const photo = (im) => (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement);
-function shrink(t, max) { const im = t.image; if (!photo(im)) return; const k = max / Math.max(im.width, im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); if (im.close) im.close(); t.source.data = c; t.source.needsUpdate = true; t.needsUpdate = true; }
+function shrink(t, max) { const im = t.image; if (!photo(im)) return; const k = max / Math.max(im.width, im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); if (im.close) im.close(); t.source.data = c; t.userData.still = true; t.source.needsUpdate = true; t.needsUpdate = true; }
 function letGo(t) { const im = t.image; if (!photo(im)) return; t.source.data = { width: im.width, height: im.height }; if (im.close) im.close(); }
 
 export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite = false, onProgress = () => {} } = {}) {
@@ -45,12 +46,12 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite
   for (const t of tex) {
     const im = t.image, size = (im.width || im.naturalWidth || 0) * (im.height || im.naturalHeight || 0) * (im.depth || 1) * 4;
     if (lite && fine.has(t) && size > 512 * 512 * 4) shrink(t, 512);
-    renderer.initTexture(t); if (lite) letGo(t);
+    renderer.initTexture(t); if (lite) { squeeze(renderer, t); letGo(t); }
     if (t.isDataTexture || t.isDataArrayTexture || t.isData3DTexture) if (size > 200000 && !t.userData.live) { t.source.data = { width: im.width, height: im.height, depth: im.depth, data: null }; for (const m of t.mipmaps) m.data = null; if (test) watch(t); }
     await turn(size);
   }
-  if (maps) maps.B = null; // only builders write it; A stays, the walk tiles around the eye are cut from it while playing
-  await hand(renderer, scene, camera, geos, turn, lite);
+  squeezeEnd(); if (maps) maps.B = null; // only builders write it; A stays, the walk tiles around the eye are cut from it while playing
+  if (lite) console.log('fold pictures', JSON.stringify(squeezed)); await hand(renderer, scene, camera, geos, turn, lite);
   renderer.getContext().flush(); await nap();
 }
 

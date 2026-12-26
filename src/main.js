@@ -45,6 +45,7 @@ import { buildHud } from './hud.js';
 import { warmUp, prefetch, installPerf } from './perf.js';
 import { compileWorld, holdBakes } from './compile.js';
 import { foldContext } from './fold.js';
+import { squeezeContext } from './astc.js';
 import { handOver } from './memory.js';
 import { buildExtras } from './extras.js';
 import { FILM, filmFiltering } from './level.js';
@@ -72,7 +73,7 @@ let quality = FILM ? 'ultra' : QUALITIES.includes(location.hash.slice(1)) ? loca
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 filmFiltering(renderer, THREE);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
-const LITE = isTouch; FOLD.on = LITE; const freeBakes = LITE ? (foldContext(renderer), holdBakes()) : () => {};
+const LITE = isTouch; FOLD.on = LITE; const freeBakes = LITE ? (foldContext(renderer), new URLSearchParams(location.search).has('nosqueeze') || squeezeContext(renderer), holdBakes()) : () => {};
 const governor = new Governor(() => applyResolution(), { enabled: !new URLSearchParams(location.search).has('nogov') });
 const pixelRatio = () => Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? (LITE ? 1.2 : 1.25) : 1) * governor.scale;
 function applyResolution() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight); post?.setSize(innerWidth, innerHeight); }
