@@ -3,7 +3,7 @@ import { fenceRuns, FENCE_H } from './signature/fences.js';
 import * as THREE from 'three';
 import { addDetail, patch, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, kerbTop, Paint, decal } from './ground.js';
-import { smoothRoads } from './roads.js';
+import { smoothRoads, clearTrunks } from './roads.js';
 import { lotBays, BAY as STALL } from './bays.js';
 import { tiled } from './ranges.js';
 import { waterSurface, waveTexture, shoreline } from './water.js';
@@ -89,7 +89,7 @@ export function buildWorld(data, T, scene, env) {
   prepareSignature(data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
-  smoothRoads(data); // before anything is laid along a street
+  smoothRoads(data); clearTrunks(data); // before anything is laid along a street
   // ---------------- ground ----------------
   const S = T.scan;
   // tint helper for scans: target colour + the scan's average luminance
