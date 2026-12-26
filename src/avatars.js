@@ -32,10 +32,26 @@ function animTexture(A) {
   // one more clip: that walk with both halves of the stride alike, for the cards of src/crowd/sheet.js, whose second half is the first one in the mirror. Bones 6..23 are the left limbs, 24..41 the right ones
   if (W) { const F = W.frames, S = [1, -1, -1, -1, -1, 1, 1, 1, -1, 1, 1, 1]; /* a 3x4 matrix between two mirrors */ for (let f = 0; f < F; f++) { const g = (f + F / 2) % F, g0 = Math.floor(g), u = g - g0; for (let b = 0; b < B; b++) { const m = b < 6 ? b : b < 24 ? b + 18 : b - 18, o = at(had + f, b), p = at(W.row + f, b), q0 = at(W.row + g0, m), q1 = at(W.row + (g0 + 1) % F, m); for (let k = 0; k < 12; k++) out[o + k] = (out[p + k] + S[k] * (out[q0 + k] * (1 - u) + out[q1 + k] * u)) / 2; } } }
   const t = new THREE.DataTexture(out, B * 6, high, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.userData.live = true; // read while playing (stadium/rise.js), so src/memory.js must not let go of it
-  return { tex: t, at, clips: Object.fromEntries([...A.clips, ...(W ? [{ ...W, name: W.name.replace('neutral_02', 'even'), row: had }] : [])].map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
+  return { tex: t, at, pose: (r, b) => { const o = at(r, b); return out.subarray(o, o + 12); }, clips: Object.fromEntries([...A.clips, ...(W ? [{ ...W, name: W.name.replace('neutral_02', 'even'), row: had }] : [])].map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
 }
 
-export const VERT_HEAD = `
+// The same for phones in a sixth of the memory: turn and place as they are in the file, two whole-number texels a bone; the graphics card makes the matrix (POSE_LITE). Half as many pictures a second (tools/people/lite.py)
+function animLite(A) {
+  const [D] = A.data, B = A.bones, W = A.clips.find((c) => /walk_neutral_02$/.test(c.name)), had = D.length / (B * 7), rows = had + (W ? W.frames : 0), out = new Int16Array(rows * B * 8), m = new Float32Array(12);
+  for (let i = 0; i < had * B; i++) { for (let k = 0; k < 7; k++) out[i * 8 + k] = D[i * 7 + k]; }
+  const pose = (r, b, to = m) => { const i = (r * B + b) * 8, k = 1 / Math.hypot(out[i], out[i + 1], out[i + 2], out[i + 3]), x = out[i] * k, y = out[i + 1] * k, z = out[i + 2] * k, w = out[i + 3] * k, s = 1 / 8191;
+    to[0] = 1 - 2 * (y * y + z * z); to[1] = 2 * (x * y - z * w); to[2] = 2 * (x * z + y * w); to[3] = out[i + 4] * s; to[4] = 2 * (x * y + z * w); to[5] = 1 - 2 * (x * x + z * z); to[6] = 2 * (y * z - x * w); to[7] = out[i + 5] * s; to[8] = 2 * (x * z - y * w); to[9] = 2 * (y * z + x * w); to[10] = 1 - 2 * (x * x + y * y); to[11] = out[i + 6] * s; return to; };
+  // the walk with both halves of the stride alike, as in animTexture(): there means of matrices, here of turns. In the mirror (x) a turn keeps x and w
+  if (W) { const F = W.frames, q = (r, b, s, u, o) => { const i = (r * B + b) * 8, M = s < 0 ? [1, -1, -1, 1, -1, 1, 1] : [1, 1, 1, 1, 1, 1, 1]; let d = 0; for (let k = 0; k < 4; k++) d += out[i + k] * M[k] * o[k]; for (let k = 0; k < 7; k++) o[k] += out[i + k] * M[k] * u * (k < 4 && d < 0 ? -1 : 1); };
+    for (let f = 0; f < F; f++) { const g = (f + F / 2) % F, g0 = Math.floor(g), u = g - g0; for (let b = 0; b < B; b++) { const n = b < 6 ? b : b < 24 ? b + 18 : b - 18, o = [0, 0, 0, 0, 0, 0, 0]; q(W.row + f, b, 1, 1, o); q(W.row + g0, n, -1, 1 - u, o); q(W.row + (g0 + 1) % F, n, -1, u, o); const l = 32767 / Math.hypot(o[0], o[1], o[2], o[3]), i = ((had + f) * B + b) * 8; for (let k = 0; k < 7; k++) out[i + k] = Math.round(k < 4 ? o[k] * l : o[k] / 2); } } }
+  const t = new THREE.DataTexture(out, B * 2, rows, THREE.RGBAIntegerFormat, THREE.ShortType); t.internalFormat = 'RGBA16I'; t.needsUpdate = true; t.userData.live = true;
+  return { tex: t, pose, clips: Object.fromEntries([...A.clips, ...(W ? [{ ...W, name: W.name.replace('neutral_02', 'even'), row: had }] : [])].map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
+}
+const POSE_LITE = `uniform highp isampler2D tAnim;
+  mat4 cwBone(float b, float r) { ivec2 p = ivec2(int(b) * 2, int(r)); vec4 q = normalize(vec4(texelFetch(tAnim, p, 0))); vec3 t = vec3(texelFetch(tAnim, p + ivec2(1, 0), 0).xyz) / 8191.0, a = q.xyz + q.xyz, x = q.x * a, w = q.w * a; float yy = q.y * a.y, yz = q.y * a.z, zz = q.z * a.z;
+    return mat4(1.0 - yy - zz, x.y + w.z, x.z - w.y, 0.0, x.y - w.z, 1.0 - x.x - zz, yz + w.x, 0.0, x.z + w.y, yz - w.x, 1.0 - x.x - yy, 0.0, t, 1.0); }`;
+
+export let VERT_HEAD = `
   attribute vec4 aJ, aW, aK, iA, iB, iD; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres; everybody has their own place in that band and fades within 0.6 m. iD: the clip its card shows, as iA; 0 frames: none; + 1000 * the pictures of its stride, 10: cards in 12 directions, 8: in 8
   uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR; uniform float uHatFit;
   mat4 cwBone(float b, float r) { int n = int(r), h = textureSize(tAnim, 0).y; ivec2 p = ivec2(int(b) * 3 + (n < h ? 0 : 126), n < h ? n : n - h); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
@@ -151,19 +167,22 @@ function newHeads(lods, K, H, name, F) {
   const f = F?.far[name]; if (f) lods = lods.map((ix, l) => (l === 3 ? F.data[0].slice(f[0], f[0] + f[1]) : ix)); // the last level: tools/people/far.mjs
   const h = H?.heads[name]; if (!h) return lods; return lods.map((ix, l) => { if (!l || !h[l - 1] || (f && l === 3)) return ix; let n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) n += 3; const [at, len] = h[l - 1], o = new ix.constructor(n + len); n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) { o[n++] = ix[i]; o[n++] = ix[i + 1]; o[n++] = ix[i + 2]; } o.set(H.data[0].subarray(at, at + len), n); return o; });
 }
+const LITE_CAST = /^(Male_Adult_(01|03|06)|Female_Adult_(04|07|14)|(Fem|M)ale_Child_01)$/; // the same in tools/people/lite.py
 export async function loadKit(onProgress, { lite = false } = {}) {
+  if (lite) { const a = VERT_HEAD.indexOf('  mat4 cwBone('), b = VERT_HEAD.indexOf('\n', a); if (a > 0) VERT_HEAD = VERT_HEAD.slice(0, a) + POSE_LITE + VERT_HEAD.slice(b); VERT_HEAD = VERT_HEAD.replace('uniform highp sampler2D tAnim; ', '')
+    .replace('vec3 cwBulk(vec3 p, vec3 n) {', '$& if (aK.x < 0.5 && !cwGearOff(5.0, 0.0)) { float u = smoothstep(uFit.w - 0.05, uFit.w - 0.005, p.z); p.xy = mix(p.xy, vec2(0.0, uFit.y), 0.28 * u); p.z -= 0.02 * u; } // the few large triangles of a collar would come through the scarf\n   '); }
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male|Wood_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease, a head with a cap of its own */
-  if (lite) names = names.filter((n, i) => i % 2 === 0 || /Child/.test(n)).slice(0, 13); // phones: half the wardrobe
+  if (lite) names = names.filter((n) => LITE_CAST.test(n)); // phones: eight figures; faces, hair and clothes differ on them all the same
   const jobs = names.length + 4 + 2, wardrobe = makeWardrobe(47, { calm: true }), fabrics = loadFabrics(lite); fabrics.catch(() => {}); let done = 0; const tick = () => onProgress?.(++done, jobs);
   const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
-  const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = animTexture(await bin(`${DIR}anim_${k}.bin`)); tick(); }));
+  const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = (lite ? animLite : animTexture)(await bin(`${DIR}anim_${k}${lite ? '_s' : ''}.bin`)); tick(); }));
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
   const avatars = {}, uT = { value: 0 }, uCut = { value: new THREE.Vector4(0, 0, 1e9, 1) }, tFab = { value: await fabrics.catch((e) => { console.warn('fabrics', e); const t = new THREE.DataArrayTexture(new Uint8Array(11 * 4).fill(128), 1, 1, 11); t.needsUpdate = true; return t; }) }, tLook = { value: wardrobe.tex };
   const heads = await bin(DIR + 'heads.bin').catch((e) => console.warn('coarse heads', e.message)), last = await bin(DIR + 'far.bin').catch((e) => console.warn('far bodies', e.message));
   await Promise.all(names.map(async (name) => {
     try {
       const child = /Child/.test(name), sex = /Female/.test(name) ? 'f' : 'm', s = lite ? '_s' : '';
-      const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n.jpg`, false)]);
+      const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n${s && 's'}.jpg`, false)]);
       const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = newHeads(lods1, K, heads, name, last).map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
       const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0, sex: child ? '' : sex }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm), ends: sex === 'm' && !child }), lods = D.lods;
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
@@ -190,6 +209,8 @@ export async function loadKit(onProgress, { lite = false } = {}) {
       clip.name = c; clips[c] = clip;
     })); tick();
   } catch (e) { console.warn('agent failed', e); }
-  return { avatars, clips, hero, uT, uCut, G, wardrobe };
+  // phones: once the cards of the campus and of the stands are photographed, whichever comes first, nobody reads the pictures again; the graphics card has them
+  const seen = new Set(), letGo = (renderer, who) => { seen.add(who); if (seen.size < 2) return; for (const A of Object.values(avatars)) for (const u of [A.u.tBody, A.u.tHead, A.u.tBodyN, A.face?.tFM]) { const t = u?.value, im = t?.image; if (!im || !(im.naturalWidth > 1)) continue; renderer.initTexture(t); t.source.data = { width: im.naturalWidth, height: im.naturalHeight }; im.removeAttribute?.('src'); } };
+  return { avatars, clips, hero, uT, uCut, G, wardrobe, letGo };
 }
 export const cloneAvatar = (av) => SkeletonUtils.clone(av.scene);

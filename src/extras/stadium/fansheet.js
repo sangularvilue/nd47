@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { VERT_HEAD } from '../../avatars.js';
 import { ROWS, plainRow } from '../clothing/outfits.js';
-import { SPAN, MID, AZ, TURN, bakeOutlines, HAIRY, skinOf, hairOf } from '../../crowd/sheet.js';
+import { SPAN, MID, AZ, TURN, bakeOutlines, strips, HAIRY, skinOf, hairOf } from '../../crowd/sheet.js';
 import { settle } from '../../baked.js';
 
 export { SPAN, MID };
@@ -20,10 +20,10 @@ export const clipOf = (A, pose, u) => { const C = A.anim.clips, l = POSES[pose].
 export const stillOf = (A, b, pose) => { const C = clipOf(A, pose, (b * 0.37 + 0.1) % 1); return [C, (pose === 7 ? 0.45 : pose === 3 ? 0.35 : pose === 4 || pose === 6 ? 0.5 : 0.2) * C.frames]; };
 const N = POSES.length;
 
-export function bakeFans(renderer, list, W, { cell = 48, dirs = 5 } = {}) {
+export function bakeFans(renderer, list, W, { cell = 48, dirs = 5, small = false } = {}) {
   const DIRS = dirs, EL = N * DIRS, PER = EL * RISE.length;
   const w = 2048, cols = Math.floor(w / cell), rows = Math.ceil(list.length * PER / cols), h = rows * cell * 2, plain = plainRow(W, ROWS - 1); W.tex.needsUpdate = true;
-  const rt = new THREE.WebGLRenderTarget(w, h, { count: 3, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+  const rt = small ? strips(w, h, cell * 4, [0, 1, 1]) : new THREE.WebGLRenderTarget(w, h, { count: 3, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
   rt.textures[0].colorSpace = THREE.SRGBColorSpace; rt.textures.forEach((t, i) => { t.anisotropy = 2; t.name = 'fan-cards-' + i; });
   const scene = new THREE.Scene(), trash = [], grid = new THREE.Vector4(cols, rows, cols * cell / w, 1); scene.matrixWorldAutoUpdate = false;
   list.forEach((A, b) => {
@@ -52,9 +52,9 @@ export function bakeFans(renderer, list, W, { cell = 48, dirs = 5 } = {}) {
             oA = vec4(c * (1.0 - t - b), 1.0); oB = vec4(n.xy * 0.5 + 0.5, t * min(L / uGain.y, 1.9) / 1.9, b * min(L / uGain.w, 1.9) / 1.9); oC = vec4(hair > 0.0 ? hair : t * smoothstep(0.42, 0.58, vArm.y), under, 0.0, 0.0); }` });
       const o = new THREE.Mesh(g, m); o.renderOrder = gear ? 1 : 0; o.frustumCulled = false; scene.add(o); trash.push(g, m); }
   });
-  const old = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate, clear = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.autoClear = true;
-  renderer.render(scene, new THREE.OrthographicCamera()); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = clear; for (const t of trash) t.dispose(); settle(renderer, rt);
-  return { a: rt.textures[0], b: rt.textures[1], c: rt.textures[2], rt, grid, w, h, bytes: Math.round(w * h * 12 * 4 / 3) };
+  const old = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate, clear = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(small ? null : rt); renderer.setClearColor(0, 0); renderer.autoClear = true;
+  if (small) rt.draw(renderer, scene, new THREE.OrthographicCamera()); else renderer.render(scene, new THREE.OrthographicCamera()); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = clear; for (const t of trash) t.dispose(); if (!small) settle(renderer, rt);
+  return { a: rt.textures[0], b: rt.textures[1], c: rt.textures[2], rt, grid, w, h, bytes: Math.round(w * h * (small ? 6 : 12) * 4 / 3) };
 }
 // which cell: view direction d (towards the eye), heading, body, pose -> cell x, y, mirrored, height
 export const fanCells = (dirs) => `
