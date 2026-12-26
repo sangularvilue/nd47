@@ -1,16 +1,16 @@
 // What one sees beyond the campus: the shops and flats of Eddy Street, the houses south of Angela Boulevard and east of campus, the city's streets and trees.
-// Places, outlines: OpenStreetMap. Heights: lidar of 2017; roof colours: NAIP 2022 (beyond.data.js). Brick, shop windows, pent roofs and small dark balconies of Eddy Street after the page
-// tour.nd.edu/locations/eddy-street-commons; how many and where, the walls' colours of the houses, doors, roof shapes and every height the lidar does not have are assumed. No names, no signs.
+// Places, outlines: OpenStreetMap. Heights: lidar of 2017; roof colours: NAIP 2022 (beyond.data.js). Eddy Street's fronts: eddy.js. The walls' colours of the houses, doors, roof shapes and every height the lidar does not have are assumed. No names, no signs.
 import * as THREE from 'three';
 import { GeoBuilder, W, capPoly, inset, inPoly, mulberry, hash1 } from '../geo.js';
 import { TER } from '../terrain.js';
 import { patch } from '../materials.js';
 import { CELL } from '../windows.js';
 import { Face, LIME } from './eastparts.js';
+import { eddyBlock } from './eddy.js';
 import { MASTS } from './lots.js';
 import { SMALL, TREES, BIG, ROADS, STREETS } from './beyond.data.js';
 
-const RED = [0.62, 0.36, 0.29], BRICK = [0.5, 0.36, 0.29], SAND = [0.88, 0.62, 0.48], BLACK = [0.02, 0.02, 0.022], GLASS = [0.5, 0.5, 0.5], SIDING = [[0.74, 0.73, 0.69], [0.6, 0.62, 0.64], [0.44, 0.5, 0.57], [0.7, 0.63, 0.48], [0.5, 0.54, 0.46], [0.62, 0.57, 0.48], [0.4, 0.22, 0.17], [0.68, 0.68, 0.7]];
+const RED = [0.95, 0.5, 0.37], BRICK = [0.8, 0.5, 0.39], SAND = [1.1, 0.74, 0.54], SIDING = [[0.74, 0.73, 0.69], [0.6, 0.62, 0.64], [0.44, 0.5, 0.57], [0.7, 0.63, 0.48], [0.5, 0.54, 0.46], [0.62, 0.57, 0.48], [0.4, 0.22, 0.17], [0.68, 0.68, 0.7]];
 const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new DataView(a.buffer); };
 // blocks drawn with real brick and windows, [walls: 2 red brick, 0 buff], height if the lidar has none
 const SHOPS = { 205554774: 17.6, 205554776: 17, 3182437: 17, 461446201: 14.7, 236500141: 15.2, 987184808: 17, 713728334: 14, 713728335: 14 }, GARAGE = 987184806, SCHOOL = 3182438;
@@ -46,21 +46,14 @@ function bayed(gbs, k, F, s0, s1, e, y0, y1, w, n, tint) {
   wl.quad(F.P(s0, e, y0), F.P(s1, e, y0), F.P(s1, e, y1), F.P(s0, e, y1), [0, 0], [w, 0], [w, n], [0, n], tint); wl.frame([c[0], y0, -c[1], B, dx, dz, 0, H, y0, y1]);
   if (gbs.cells) for (let u = 0; u < w; u++) for (let v = 0; v < n; v++) { const x = F.xy(s0 + u * B, e), m = F.xy(s0 + (u + 0.5) * B, e); gbs.cells.push({ k, x: x[0], y: y0 + v * H, z: -x[1], dx, dz, sx: B / bw, sy: H / fh, cx: m[0], cy: y0 + (v + 0.5) * H, cz: -m[1] }); }
 }
-// four floors of brick over a shop floor, the long fronts broken into houses of some 24 m in two bricks (lengths and turns assumed)
-function shops(gbs, o, holes, g, h, id, base = 4.4) {
-  const n = Math.max(1, Math.round((h - base) / (base > 1 ? 4.1 : 3.5))); capPoly(gbs.roofs.flat, o, holes, g + h, 4, [0.85, 0.85, 0.84]);
-  for (const r of [o, ...holes]) r.forEach((p, i) => { const q = r[(i + 1) % r.length], [a, b] = r === o ? [p, q] : [q, p], F = new Face(a, b), L = F.L, m = Math.max(1, Math.round(L / 24)); for (let k = 0; k < m; k++) { const s0 = L * k / m, s1 = L * (k + 1) / m, e = (k % 2 ? 0.35 : 0) * (r === o ? 1 : 0), t = hash1(id * 0.37 + i * 5.1 + k * 2.3), tint = t < 0.45 ? RED : t < 0.8 ? BRICK : SAND, w = Math.max(1, Math.round((s1 - s0) / 3.4)), up = h + (k % 2 ? 1.3 : 0.9);
+// a plain brick wall with windows, broken into lengths of some 24 m in two bricks (lengths and turns assumed): backs and yards of the blocks
+function plainly(gbs, g, h, id, base) {
+  const n = Math.max(1, Math.round((h - base) / (base > 1 ? 4.1 : 3.5)));
+  return (F, i, yard) => { const L = F.L, m = Math.max(1, Math.round(L / 24)); for (let k = 0; k < m; k++) { const s0 = L * k / m, s1 = L * (k + 1) / m, e = k % 2 && !yard ? 0.35 : 0, t = hash1(id * 0.37 + i * 5.1 + k * 2.3), tint = yard ? [1.2, 0.98, 0.74] : t < 0.4 ? RED : t < 0.7 ? BRICK : SAND, w = Math.max(1, Math.round((s1 - s0) / 3.4)), up = h + (k % 2 ? 1.3 : 0.9);
     bayed(gbs, 11, F, s0, s1, e, g + base, g + h, w, n, tint);
-    for (const [y0, y1] of [[-1.4, base], [h, up]]) F.flat(gbs.plain, s0, s1, g + y0, g + y1, e, tint, true); F.box(gbs.trim, s0, s1, e - 0.3, e + 0.1, g + up, g + up + 0.16, LIME); if (e) for (const s of [s0, s1]) { const c = [F.P(s, 0, g - 1.4), F.P(s, e, g - 1.4), F.P(s, e, g + up), F.P(s, 0, g + up)]; if (s === s1) c.reverse(); gbs.plain.quad(...c, [0, 0], [0.2, 0], [0.2, up / 1.6], [0, up / 1.6], tint); } } });
+    for (const [y0, y1] of [[-1.4, base], [h, up]]) F.flat(gbs.plain, s0, s1, g + y0, g + y1, e, tint, true); F.box(gbs.trim, s0, s1, e - 0.3, e + 0.1, g + up, g + up + 0.16, LIME); if (e) for (const s of [s0, s1]) { const c = [F.P(s, 0, g - 1.4), F.P(s, e, g - 1.4), F.P(s, e, g + up), F.P(s, 0, g + up)]; if (s === s1) c.reverse(); gbs.plain.quad(...c, [0, 0], [0.2, 0], [0.2, up / 1.6], [0, up / 1.6], tint); } } };
 }
-
-// Angela Boulevard's and Eddy Street's fronts at the ground: glass between brick piers, a pale band over it, pent roofs, balconies above
-function front(gbs, o, g, h) {
-  o.forEach((p, i) => { const q = o[(i + 1) % o.length], F = new Face(p, q), L = F.L, m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (L < 5) return; const T = gbs.trim, D = gbs.detail;
-    if (!(Math.abs(m[0] - 306) < 20 || m[1] > -1150)) return; const n = Math.max(1, Math.round(L / 4.2)), w = L / n; F.box(T, 0, L, 0, 0.47, g + 4.05, g + 4.4, LIME); F.box(T, 0, L, 0, 0.43, g - 1.2, g + 0.45, LIME);
-    for (let k = 0; k < n; k++) { const a = k * w + 0.45, b = (k + 1) * w - 0.45, r = hash1(p[0] * 1.3 + p[1] + k * 7.7); F.flat(T, a - 0.08, b + 0.08, g + 0.45, g + 4.05, 0.37, BLACK); F.flat(gbs.glass, a, b, g + 0.6, g + 3.95, 0.4, GLASS); F.flat(D, a, b, g + 3.0, g + 3.1, 0.42, BLACK); F.flat(D, (a + b) / 2 - 0.04, (a + b) / 2 + 0.04, g + 0.5, g + 3.95, 0.42, BLACK);
-      if (Math.floor(k / 3) % 2 === 0) F.box(T, a - 0.3, b + 0.3, 0.37, 1.5, g + 3.0, g + 3.12, BLACK); if (k % 4 === 1 && h > 13) for (const z of [4.4 + (h - 4.4) / Math.max(3, Math.round((h - 4.4) / 4.1)), 4.4 + 2 * (h - 4.4) / Math.max(3, Math.round((h - 4.4) / 4.1))]) if (z + 2 < h && r > 0.2) { F.box(T, a + 0.5, b - 0.5, 0, 1.0, g + z, g + z + 0.08, BLACK); for (const e of [0.45, 1.0]) F.box(D, a + 0.5, b - 0.5, 0.96, 1.0, g + z + e, g + z + e + 0.05, BLACK); for (let s = a + 0.5; s <= b - 0.49; s += (b - a - 1) / 8) F.flat(D, s - 0.02, s + 0.02, g + z, g + z + 1, 0.98, BLACK); } } });
-}
+function flats(gbs, o, holes, g, h, id) { const draw = plainly(gbs, g, h, id, 0.5); capPoly(gbs.roofs.flat, o, holes, g + h, 4, [0.85, 0.85, 0.84]); for (const r of [o, ...holes]) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; draw(r === o ? new Face(p, q) : new Face(q, p), i, r !== o); }); }
 
 // before anything is laid: the city's streets inside the square, pavements before Eddy Street's shops
 export function prepareBeyond(data, lay) {
@@ -79,9 +72,9 @@ export function beyondParts(gbs, data, out) { // what stands inside the surveyed
   for (const k of houses()) { if (!within([k.x, k.y])) continue; const r = hash1(k.x * 3.3 + k.y), tint = SIDING[Math.floor(r * SIDING.length)].map((v) => Math.min(1, v * 1.35)); house(k, W1, gbs.roofs.shingle, 3, 3.6, true, tint, gbs.siding); const c = Math.cos(k.a), s = Math.sin(k.a); out.colliders.push({ o: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [k.x + i * k.u * c - j * k.v * s, k.y + i * k.u * s + j * k.v * c]), n: '' }); }
   for (const [id, h0, col, line, holes = []] of BIG) { const o = pairs(line), H = holes.map(pairs), near = SHOPS[id] || id === GARAGE || id === SCHOOL; if (!near && !o.some(within) || mine.some((m) => inPoly(o[0], m))) continue; const g = Math.min(...o.map(([x, y]) => grade(x, y))), rc = hex(col)?.map((v) => Math.min(1, v * 1.6 + 0.12)) || [0.6, 0.6, 0.6]; out.colliders.push({ o, n: '' });
     if (id === GARAGE) { const h = h0 || 13.9; capPoly(gbs.roofs.flat, o, [], g + h, 4, [0.6, 0.58, 0.54]); o.forEach((p, i) => { const F = new Face(p, o[(i + 1) % o.length]); F.flat(gbs.siding, 0, F.L, g - 1, g + h, -0.6, [0.05, 0.05, 0.05]); for (let z = 0; z < h + 0.5; z += 3.3) F.box(gbs.trim, 0, F.L, -0.6, 0, g + z, g + Math.min(h + 1, z + 1.1), [0.42, 0.4, 0.36]); for (let s = 0; s <= F.L; s += 9) F.box(gbs.trim, Math.max(0, s - 0.3), Math.min(F.L, s + 0.3), -0.55, 0.03, g - 1, g + h, [0.38, 0.36, 0.32]); }); continue; } // decks of concrete, open between; assumed
-    if (SHOPS[id]) { const h = h0 && h0 > 5 ? Math.min(h0, SHOPS[id] + 1) : SHOPS[id]; shops(gbs, o, H, g, h, id); front(gbs, o, g, h); continue; }
+    if (SHOPS[id]) { const h = h0 && h0 > 5 ? Math.min(h0, SHOPS[id] + 1) : SHOPS[id]; eddyBlock(gbs, o, H, g, h, id, bayed, plainly(gbs, g, h, id, 4.4)); continue; }
     const h = h0 || 7, pitch = !H.length && h > 5 && col && parseInt(col.slice(0, 2), 16) < 150 ? inset(o, 4.5) : null; if (id === SCHOOL) { const r = inset(o, 5.5) || inset(o, 3.5); for (const a of [o, ...H]) a.forEach((p, i) => { const q = a[(i + 1) % a.length], F = a === o ? new Face(p, q) : new Face(q, p), T = [1, 0.98, 0.94], w = Math.floor(F.L / 3.2); if (w) bayed(gbs, 0, F, 0, F.L, 0, g + 0.4, g + h - 3, w, Math.max(1, Math.round((h - 3.4) / 4)), T); else F.flat(gbs.plain, 0, F.L, g + 0.4, g + h - 3, 0, T, true); F.box(gbs.trim, 0, F.L, 0, 0.08, g - 1.2, g + 0.4, LIME); }); if (r) roofOn(gbs.roofs.slate, o, r, g + h - 2.6, g + h + 1.2, [1, 1, 1]); continue; }
-    if (!pitch) { shops(gbs, o, H, g, h, id, 0.5); continue; } block(o, H, g, h - 2.6, gbs.walls[1], gbs.roofs.flat, 3, 3.6, SIDING[id % SIDING.length].map((v) => v * 1.3), rc); if (pitch) roofOn(gbs.roofs.shingle, o, pitch, g + h - 1.7, g + h, rc.map((v) => v * 1.5)); }
+    if (!pitch) { flats(gbs, o, H, g, h, id); continue; } block(o, H, g, h - 2.6, gbs.walls[1], gbs.roofs.flat, 3, 3.6, SIDING[id % SIDING.length].map((v) => v * 1.3), rc); if (pitch) roofOn(gbs.roofs.shingle, o, pitch, g + h - 1.7, g + h, rc.map((v) => v * 1.5)); }
   out.beyondNear = (W1.count - n0) / 3;
 }
 const roofOn = (gb, o, p, y0, y1, col, u = 0) => { o.forEach((a, i) => { const j = (i + 1) % o.length, L = Math.hypot(o[j][0] - a[0], o[j][1] - a[1]) / 4; gb.quad(W(a, y0), W(o[j], y0), W(p[j], y1), W(p[i], y1), ...(u ? [[u, u], [u, u], [u, u], [u, u]] : [[0, 0], [L, 0], [L, 1.3], [0, 1.3]]), col); }); const m = gb.uv.length; capPoly(gb, p, [], y1, 4, col); if (u) for (let i = m; i < gb.uv.length; i++) gb.uv[i] = u; };

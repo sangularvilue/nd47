@@ -176,6 +176,7 @@ export const LAWN_GLSL = `
   // Everything that varies from place to place in a lawn, decided once. tint: mean canopy colour; dry: share of straw; live: is there turf;
   // thin: thatch showing between the plants; hgt: height factor; clo / fes: clover and coarse fescue patches; lay: which way it is combed (east, north)
   struct Sward { vec3 tint; float dry, live, thin, bare, hgt, clo, fes, wood, mead; vec2 lay; };
+  float gMow = 1.0; // the mower's passes, 3 m up and back, fade before a pixel spans them: from a height they beat against the raster
   Sward sward(vec2 q, float sW, float sP, float sH, float sS, vec4 B, vec4 n1, vec4 n2, vec4 n3, vec4 n4) {
     Sward s; float hard = min(sW, sP); vec4 n5 = GN(mat2(0.8, 0.6, -0.6, 0.8) * q / 3.1); // tussocks, 5 to 20 cm: what a lawn is made of from ten metres up
     s.wood = smoothstep(0.50, 0.85, B.b + (n3.r - 0.5) * 0.35); s.mead = smoothstep(0.12, 0.42, B.b) * (1.0 - s.wood);
@@ -188,7 +189,7 @@ export const LAWN_GLSL = `
     s.clo = smoothstep(0.53, 0.60, n3.b * 0.32 + n2.a * 0.40 + n4.r * 0.12 + n5.a * 0.16) * (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - s.bare);
     s.fes = smoothstep(0.60, 0.70, n3.r * 0.6 + n4.g * 0.25 + n2.r * 0.15) * (1.0 - s.clo);
     // the mower: 1.52 m passes, up and back, wandering a little; and the lie that feet, rain and growth leave
-    vec2 w = q + (n1.rg - 0.5) * 1.2; float bar = smoothstep(-0.3, 0.3, sin(dot(w, vec2(0.966, 0.259)) * 2.067)) * 2.0 - 1.0; bar *= 1.0 - s.mead;
+    vec2 w = q + (n1.rg - 0.5) * 1.2; float bar = smoothstep(-0.3, 0.3, sin(dot(w, vec2(0.966, 0.259)) * 2.067)) * 2.0 - 1.0; bar *= (1.0 - s.mead) * gMow;
     s.lay = vec2(-0.259, 0.966) * bar * 0.50 + (n3.rg - 0.5) * 0.8 + (n5.rg - 0.5) * 0.5 + (n2.gr - 0.5) * 0.4;
     s.hgt = (0.58 + 0.84 * (n3.r * 0.45 + n4.r * 0.55)) * (1.0 + 0.45 * s.fes) * (1.0 - 0.40 * s.thin) * (1.0 - 0.25 * s.clo) * (1.0 + 0.35 * smoothstep(0.16, 0.0, sH) * step(-0.2, sH)) * mix(1.0, 3.4, s.mead * (0.4 + 0.6 * n4.b));
     s.live = smoothstep(-0.055, 0.015, sH + (n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045) * (1.0 - 0.55 * s.thin) * (1.0 - 0.95 * s.bare) * (1.0 - 0.94 * s.wood) * smoothstep(0.7, 1.9, sS);
@@ -249,10 +250,11 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         vec2 q = vec2(vGP.x, -vGP.z), dx = dFdx(q), dy = dFdy(q), guv = (q - uGBd.xy) / uGBd.zw;
         float dist = distance(cameraPosition, vGP), foot = max(length(dx), length(dy)), fine = min(length(dx), length(dy)), nr = 1.0 - smoothstep(14.0, 40.0, dist);
         float inb = step(abs(guv.x - 0.5), 0.4995) * step(abs(guv.y - 0.5), 0.4995);
-        vec4 A = texture2D(uGA, guv) * inb, B = mix(vec4(0.5, 0.5, 0.0, 0.0), texture2D(uGB, guv), inb);
+        vec4 A = texture2D(uGA, guv) * inb, B = texture2D(uGB, clamp(guv, 0.0008, 0.9992));
         float sW = (0.5 - A.r) * 4.0, sR = (0.5 - A.g) * 4.0, sP = (0.5 - A.b) * 4.0, sS = (0.5 - A.a) * 16.0;
         float wW = max(fwidth(sW), 0.004), wR = max(fwidth(sR), 0.004), wP = max(fwidth(sP), 0.004);
         vec4 n1 = texture2D(uGN, q / 173.0), n2 = texture2D(uGN, q / 23.0), n3 = texture2D(uGN, q / 4.1), n4 = texture2D(uGN, q / 0.9);
+        { float past = length(max(abs(guv - 0.5) - 0.4992, 0.0) * uGBd.zw); B = mix(B, vec4(0.5, 0.5, 0.0, 0.0), smoothstep(0.0, 70.0, past + step(0.01, past) * 45.0 * (n2.g - 0.35))); } // woods and shade run out beyond the survey instead of ending in a line
         // turf creeps over the slab edge, unevenly
         float creep = nr * ((n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045), mW = aa(sW + creep, wW), mP = aa(sP + creep * 0.4, wP), mR = aa(sR, wR);
         float cb = smoothstep(0.15, 1.5, sW) * smoothstep(0.15, 1.5, sP), mC = aa(sR - ${CURB.w.toFixed(2)}, wR) * (1.0 - mR) * smoothstep(0.02, 0.12, cb);
@@ -261,7 +263,7 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         vec3 col = vec3(0.0), c, n; vec2 slope = vec2(0.0); gRough = 0.0; gTurf = 0.0; gOcc = 1.0; gTn = gTu = vec3(0.0, 1.0, 0.0); gLay = vec2(0.0); gTh = 1.0;
         float blend = smoothstep(0.35, 0.65, n3.b);
         if (hard < 0.998) {
-          Sward w = sward(q, sW, sP, sH, sS, B, n1, n2, n3, n4); vec3 lt = w.tint; float wood = w.wood, mead = w.mead, bare = w.bare, tf = turfFar0(dist);
+          gMow = 1.0 - smoothstep(0.35, 1.1, foot); Sward w = sward(q, sW, sP, sH, sS, B, n1, n2, n3, n4); vec3 lt = w.tint; float wood = w.wood, mead = w.mead, bare = w.bare, tf = turfFar0(dist);
           lay(0.0, q / 1.9, dx / 1.9, dy / 1.9, blend, c, n); // baked from the blades that stand on it (tools/turf)
           vec3 g = lt * c; vec2 gs = n.xy; float gr = mix(0.62, 0.85, tf), gh = lH; gLay = vec2(w.lay.x, -w.lay.y);
           float th = max(w.thin, w.dry * 0.5); if (th > 0.03) { lay(7.0, q / 1.9, dx / 1.9, dy / 1.9, blend, c, n); float k = mix(smoothstep(-0.2, 0.2, lH * 0.5 - gh + th * 1.75 - 0.55), smoothstep(0.15, 1.0, th), tf); g = mix(g, STRAW * c * mix(vec3(1.0), vec3(0.72, 0.8, 0.6), mead), k * 0.9); gs = mix(gs, n.xy, k); gh = mix(gh, lH + 0.25, k); }

@@ -3,6 +3,7 @@
 // stood where the indoor field is now and are left out. The running track shows no masts in either, so it has none here. The form of poles, arms and lamps is assumed.
 import { W, hash1 } from '../geo.js';
 import { TER } from '../terrain.js';
+import { fenceRuns } from './fences.js';
 
 const TAU = Math.PI * 2, BRONZE = [0.055, 0.045, 0.038], ZINC = [0.36, 0.37, 0.38], LAMP = [0.62, 0.62, 0.6], CONC = [0.4, 0.39, 0.36];
 // lots: [height, [x, y] ...]
@@ -34,5 +35,6 @@ export function lots(gbs, data, out) {
   for (const [c, n, ...l] of FIELDS) for (const [x, y, H] of l) { const p = [x, y], g = TER.h(x, y), a = Math.atan2(c[1] - y, c[0] - x), w = n * 0.42; tube(T, p, 0.42, 0.42, g - 0.5, g + 0.5, 10, CONC); tube(M, p, 0.27, 0.13, g + 0.5, g + H, 6, ZINC); stop(p, 0.42);
     for (const [k, z] of [[0, H - 0.35], [1, H - 1.35]]) { bar(M, p, a, 0.1, 0.2, -w, w, g + z - 0.06, g + z + 0.06, ZINC); for (let i = 0; i < n; i++) { lamp(M, p, a, (i + 0.5) / n * 2 * w - w + (hash1(x + i + k) - 0.5) * 0.04, g + z); } } bar(M, p, a + Math.PI, 0.2, 0.5, -0.3, 0.3, g + 3, g + 4.1, ZINC); }
   // posts and rails of the wire fences; the wire itself is drawn in world.js
-  for (const b of data.barriers) if (b.t === 'fence') for (let i = 0; i + 1 < b.p.length; i++) { const [p, q] = [b.p[i], b.p[i + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L / 3)), a = Math.atan2(q[1] - p[1], q[0] - p[0]); for (let k = 0; k < n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, y = p[1] + (q[1] - p[1]) * k / n, g = TER.h(x, y), e = TER.h(p[0] + (q[0] - p[0]) * (k + 1) / n, p[1] + (q[1] - p[1]) * (k + 1) / n); bar(D, [x, y], a, -0.03, 0.03, -0.03, 0.03, g - 0.2, g + 1.66, BRONZE, BRONZE, 0, 4); bar(D, [x, y], a, 0, L / n, -0.02, 0.02, g + 1.58, g + 1.62, BRONZE, BRONZE, g - e, 2); } }
+  const segs = []; for (const [p, q, g0, g1] of fenceRuns(data)) { segs.push([p, q]); const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L / 3)), a = Math.atan2(q[1] - p[1], q[0] - p[0]); for (let k = 0; k <= n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, y = p[1] + (q[1] - p[1]) * k / n, g = TER.h(x, y), stout = (k === 0 && g0) || (k === n && g1), w = stout ? 0.05 : 0.03; if (k < n || stout) bar(D, [x, y], a, -w, w, -w, w, g - 0.2, g + (stout ? 1.8 : 1.66), BRONZE, BRONZE, 0, stout ? 6 : 4); if (k < n) { const e = TER.h(p[0] + (q[0] - p[0]) * (k + 1) / n, p[1] + (q[1] - p[1]) * (k + 1) / n); bar(D, [x, y], a, 0, L / n, -0.02, 0.02, g + 1.58, g + 1.62, BRONZE, BRONZE, g - e, 2); } } }
+  if (segs.length) out.colliders.push({ segs, n: 'fence' });
 }
