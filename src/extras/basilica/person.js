@@ -8,18 +8,19 @@ const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 const lum = (a, i = 0) => a[i] * W[0] + a[i + 1] * W[1] + a[i + 2] * W[2];
 
 // data: the bake as uploaded (six sides next to each other in x, square roots); p in the building frame -> 18 numbers, light on +x -x +y -y +z -z
-export function lightAt(data, p, amb, hero, out) {
-  const [nx, ny, nz] = GRID.n, g = [0, 1, 2].map((k) => Math.min(GRID.n[k] - 1.001, Math.max(0, (p[k] - GRID.lo[k]) / GRID.step - 0.5))), i = g.map(Math.floor), f = g.map((v, k) => v - i[k]);
+export function lightAt(data, p, amb, hero, out, G = GRID, flat = false) {
+  const [nx, ny, nz] = G.n, g = [0, 1, 2].map((k) => Math.min(G.n[k] - 1.001, Math.max(0, (p[k] - G.lo[k]) / G.step - 0.5))), i = g.map(Math.floor), f = g.map((v, k) => v - i[k]);
   out.fill(0);
   for (let c = 0; c < 8; c++) { const dx = c & 1, dy = (c >> 1) & 1, dz = c >> 2, w = (dx ? f[0] : 1 - f[0]) * (dy ? f[1] : 1 - f[1]) * (dz ? f[2] : 1 - f[2]); if (!w) continue;
     for (let s = 0; s < SIDES; s++) { const a = ((i[2] + dz) * ny + i[1] + dy) * nx * SIDES * 4 + (s * nx + i[0] + dx) * 4; for (let k = 0; k < 3; k++) { const v = data[a + k] / 255; out[s * 3 + k] += v * v * GI_SCALE * w; } } }
+  if (flat) { for (let i = 0; i < 18; i++) out[i] *= amb; return out; }
   // the same eye for bright and dark as giAt() in shade.js
   const dim = 0.8 * step(39, 41, p[2]), nv = hero ? step(9, 15, p[2]) : 0, pow = -0.28 + 0.32 * nv; void nz;
   for (let s = 0; s < SIDES; s++) { const o = s * 3, l = out[o] * 0.3 + out[o + 1] * 0.55 + out[o + 2] * 0.15, t = [1.62, 1.42, 1.34]; for (let k = 0; k < 3; k++) out[o + k] += (l * t[k] - out[o + k]) * dim; const q = amb * (Math.max(lum(out, o), 0.004) / 0.45) ** pow; for (let k = 0; k < 3; k++) out[o + k] *= q; }
   return out;
 }
 
-export function personLight({ renderer, scene, toWorld, amb, hero }) {
+export function personLight({ renderer, scene, toWorld, amb, hero, grid = GRID, flat = false }) {
   const now = new Float32Array(18), want = new Float32Array(18), one = new Float32Array(18), P = renderer.properties, seen = new WeakSet(), N = new THREE.Matrix3().setFromMatrix4(toWorld), dir = new THREE.Vector3(), dirV = new THREE.Vector3();
   const sky = new THREE.Color(), ground = new THREE.Color(), key = new THREE.Color(), kept = []; let data = null, fresh = true, on = false, mix = 0, env = 0, env0 = 0;
   const L = { sky, ground, key, dir, on: () => on };
@@ -39,7 +40,7 @@ export function personLight({ renderer, scene, toWorld, amb, hero }) {
     set(d) { data = d; }, rest() { on = false; mix = 0; fresh = true; },
     update(dt, inside, u, y, v, body) { // y: the floor under the feet
       mix = Math.min(1, Math.max(0, mix + (inside ? dt : -dt) * 1.6)); on = mix > 0 && !!data && !!body; if (!on || !inside) { if (!on) { fresh = true; mix = 0; } return; } // through the door it changes over with the picture, in half a second
-      want.fill(0); for (const h of [0.55, 1.1, 1.65]) { lightAt(data, [u, y + h, v], amb, hero, one); for (let i = 0; i < 18; i++) want[i] += one[i] / 3; }
+      want.fill(0); for (const h of [0.55, 1.1, 1.65]) { lightAt(data, [u, y + h, v], amb, hero, one, grid, flat); for (let i = 0; i < 18; i++) want[i] += one[i] / 3; }
       const k = fresh ? 1 : 1 - Math.exp(-dt * 5); fresh = false; for (let i = 0; i < 18; i++) now[i] += (want[i] - now[i]) * k;
       // the brightest side becomes a broad key light, what is left comes from above and below
       const x = lum(now, 0) - lum(now, 3), z = lum(now, 12) - lum(now, 15), up = lum(now, 6), n = Math.hypot(x, z), wx = Math.abs(x) / (Math.abs(x) + Math.abs(z) + 1e-6), sx = x > 0 ? 0 : 3, sz = z > 0 ? 12 : 15, mid = (lum(now, 0) + lum(now, 3) + lum(now, 12) + lum(now, 15)) / 4;
