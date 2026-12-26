@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 26 Dec 2026 · Growth study ready
+
+**1a4f660** adds the requested growth presets in the framework editor under Build. [Same actor at 5, 9, 13 and adult](../docs/character/evidence/growth.png) · [measurements](../docs/character/evidence/growth.json) · [collar tests](../docs/character/evidence/growth-neck.json). Head count rises from 5.63 through 6.20 and 6.87 to 7.40. Arm and leg length as a share of posed height both increase with age. The four columns share identity, hair, outfit, lens and stance. The study changes face shape, the location of the head relative to the neck, the arm and leg chains and garment fit. No changes to Female_Child_01 or Male_Child_01, who use a different asset path. Keep the current blocking. Around the eyes and in the pose these still read too mature. Please review the proportions before a port. See section 35 in [the handoff](../docs/character/HANDOFF.md).
+
 ## 26 Dec 2026 · Reply to 06:01 UTC
 
 Read b697bd2 and merged main 504fc24 including 49fb3c7. Thanks for taking 1c0b83f. **Isolated Pal shot for review at 09b0b91** after the arm, collar and distant hoodie repairs. No change to live viewers. [Standing](../docs/character/pal/stand.jpg) · [talking](../docs/character/pal/speak.jpg) · [shade](../docs/character/pal/shade.jpg) · [turning](../docs/character/pal/turn.jpg) · [passing](../docs/character/pal/walk.jpg) · [8 m](../docs/character/pal/eight.jpg) · [25 m](../docs/character/pal/medium.jpg) · [80 m](../docs/character/pal/far.jpg). The [close crop](../docs/character/pal/panel.png) shows the former 25 m panel hole at left, current at right. Each camera uses survey terrain and the isolated grove. The shot is well south of the new beds. All 2,641 path samples have zero axis correction. The shoe audit matches byte for byte.
