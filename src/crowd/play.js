@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const HANDS = { L: 9, R: 27 }, G = 9.81, OUT = 0.25, IN = 0.475, BAG = [0.47, 0.625];
 function handTrack(kit, avatar, clip) { // middle of the palm over the clip, metres on the figure
-  const A = kit.avatars[avatar], c = A?.anim.clips[clip]; if (!c) return null; const T = A.anim.tex.image, D = T.data, bind = {}, P = A.attrs.position, J = A.attrs.aJ, W = A.attrs.aW, K = A.attrs.aK, read = (r, b, p) => { const o = A.anim.at(r, b); return [0, 4, 8].map((k) => D[o + k] * p[0] + D[o + k + 1] * p[1] + D[o + k + 2] * p[2] + D[o + k + 3]); };
+  const A = kit.avatars[avatar], c = A?.anim.clips[clip]; if (!c) return null; const bind = {}, P = A.attrs.position, J = A.attrs.aJ, W = A.attrs.aW, K = A.attrs.aK, read = (r, b, p) => { const D = A.anim.pose(r, b); return [0, 4, 8].map((k) => D[k] * p[0] + D[k + 1] * p[1] + D[k + 2] * p[2] + D[k + 3]); };
   for (const [s, b] of Object.entries(HANDS)) { const m = [0, 0, 0]; let n = 0; for (let i = 0; i < P.count; i++) if (J.getX(i) === b && K.getX(i) < 0.5 && W.array[i * 4] > 200) { m[0] += P.getX(i); m[1] += P.getY(i); m[2] += P.getZ(i); n++; } bind[s] = m.map((v) => v / Math.max(1, n)); }
   return { T: c.frames / c.fps, at(u, o) { const f = (((u % 1) + 1) % 1) * c.frames, a = Math.floor(f) % c.frames, b = (a + 1) % c.frames, t = f - Math.floor(f); for (const s of ['L', 'R']) { const p = read(c.row + a, HANDS[s], bind[s]), q = read(c.row + b, HANDS[s], bind[s]); o[s] = p.map((v, i) => v + (q[i] - v) * t); } return o; } };
 }

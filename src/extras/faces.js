@@ -234,6 +234,12 @@ function heroPatch(kit, tex, sun) {
   });
 }
 
+// phones never draw the finest level: its corners, two thirds of all, go, and one material does for every distance
+function pack(A, gen) {
+  const L = A.lods.slice(1), to = new Int32Array(A.attrs.position.count).fill(-1), keep = []; for (const ix of L) for (const v of ix) if (to[v] < 0) to[v] = 1; for (let v = 0; v < to.length; v++) if (to[v] > 0) { to[v] = keep.length; keep.push(v); }
+  for (const k in A.attrs) { const a = A.attrs[k], s = a.itemSize, o = new a.array.constructor(keep.length * s); keep.forEach((v, i) => { for (let e = 0; e < s; e++) o[i * s + e] = a.array[v * s + e]; }); A.attrs[k] = new THREE.BufferAttribute(o, s, a.normalized); }
+  const T = keep.length > 65535 ? Uint32Array : Uint16Array, l = L.map((ix) => T.from(ix, (v) => to[v])); A.lods = [l[0], ...l]; gen.pack(A, keep); A.far = A.near; A.depthFar = A.depth;
+}
 export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVector()), lite = false, crowd = true, file } = {}) {
   if (!kit || kit.faces) return kit?.faces; const [info, raw] = await Promise.all([fetch(DIR + 'faces.json').then((r) => r.json()), fetch(DIR + 'faces.bin').then((r) => r.arrayBuffer())]);
   const tl = new THREE.TextureLoader(), load = (f, an) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; t.anisotropy = an; t.colorSpace = THREE.NoColorSpace; return t; }), flat = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
@@ -246,6 +252,7 @@ export async function enhancePeople(kit, { sunDir = new THREE.Vector3(...sunVect
     const u = { tFM: { value: map }, tFD: det, uDet: on, uDetL: { value: names.indexOf(A.name) }, ...gen.attach(A, I.eye), uOld: { value: OLD[A.name] ?? (A.child ? 0 : 0.06) }, uSkin: { value: new THREE.Vector3(...I.skin) }, uHair: { value: new THREE.Vector3(...I.hair) }, uSex: { value: A.child ? 2 : A.sex === 'm' ? 0 : 1 }, uIris: { value: new THREE.Vector2(...I.iris) }, uSkCy: { value: A.u.uSkC.value.y }, uEye: { value: new THREE.Vector4(...I.eye) }, uRest: { value: new THREE.Vector3(I.rest[0], I.rest[1], 0) }, uJaw: { value: new THREE.Vector3(...I.jaw) }, uMouth: { value: new THREE.Vector3(...I.mouth) }, uSunW: live.sun, uTalk: { value: new THREE.Vector4(row('gestic_talk_relaxed_01'), row('gestic_talk_neutral_01'), row('gestic_laugh_low'), 0) } };
     A.face = u; if (crowd) A.u.uSunIn.value.copy(live.sun.value); if (crowd) for (const m of [A.near, A.far]) { patch(m, 'faces' + (lite ? 'L' : ''), (sh) => crowdPatch(sh, u, lite)); m.needsUpdate = true; } if (crowd) { faceDepth(A.depth, u); glassesPatch(A); }
   }));
+  if (lite && crowd) for (const A of Object.values(kit.avatars)) pack(A, gen);
   if (crowd && kit.hero && !lite) heroPatch(kit, await load('Business_Male_01_m.webp', 2).catch(() => flat), live.sun);
   // close-up maps stream in behind the loading screen: one array, so that a face can wear the pores and lines of another head
   live.detail = lite ? Promise.resolve() : (async () => { const w = 768, h = 448, px = new Uint8Array(w * h * 4 * names.length), cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true }), il = new THREE.ImageLoader(); cv.width = w; cv.height = h;
