@@ -1,7 +1,7 @@
 // Main Building, walk-in: up the steps, through the great door, along the hall and into the rotunda under the Dome. Built when somebody comes near, drawn only from inside or through the open door.
 // Parts: mainhall/plan.js (sizes, sources, collision), model.js (geometry), shade.js (surfaces and light). Light bake: tools/mainhall.
 import * as THREE from 'three';
-import { ID, BASE, C, R, HALL, DOOR, GRIDS, SUN, sunLocal, uv, site, inRoom, segments, hanging } from './mainhall/plan.js';
+import { ID, BASE, C, R, HALL, DOOR, GRIDS, SUN, sunLocal, floorAt, STAIR, offWell, uv, site, inRoom, segments, hanging } from './mainhall/plan.js';
 import { buildModel, leafInside, leafOutside, backing } from './mainhall/model.js';
 import { solid, orb } from './mainhall/shade.js';
 import { personLight } from './basilica/person.js';
@@ -13,14 +13,14 @@ export async function build(ctx) {
   const { scene, renderer, sunDir, lite, quality, data } = ctx, o0 = data?.buildings?.find((b) => b.id === ID)?.o;
   if (o0) ctx.replaceWalls(MAIN, segments(mainOutline(o0)));
   const inside = (x, y) => inRoom(...uv(x, y));
-  ctx.rooms.push({ inside, floorY: () => BASE, exposure: 2.2, ceilY: (x, y) => { const [u, v] = uv(x, y); return BASE + (v < C + R.h && Math.hypot(u, v - C) < 6 ? 38 : 4.6); }, baked: true });
+  ctx.rooms.push({ inside, floorY: (x, y) => BASE + floorAt(...uv(x, y)), exposure: 2.2, ceilY: (x, y) => { const [t, e] = offWell(...uv(x, y)); return BASE + (e > 0.3 && t > STAIR.t0 && t < STAIR.t1 ? floorAt(...uv(x, y)) + 3.2 : 3.95); }, airY: (x, y) => { const [u, v] = uv(x, y); return BASE + (Math.hypot(u, v - C) < 6 ? 43 : v < C + R.h ? 18 : 4.6); }, baked: true, shut: () => !ctx.stage && state !== 2 });
   ctx.areas.push({ name: 'Main Building', inside: (x, y) => inside(x, y) && uv(x, y)[1] < 1 });
 
   const root = new THREE.Group(), hung = new THREE.Group(); root.name = 'mainhall'; hung.name = 'mainhall-doors'; root.visible = false;
   { const o = site(0, 0), e = site(1, 0), s = site(0, 1); root.matrix.makeBasis(new THREE.Vector3(e[0] - o[0], 0, -(e[1] - o[1])), new THREE.Vector3(0, 1, 0), new THREE.Vector3(s[0] - o[0], 0, -(s[1] - o[1]))).setPosition(o[0], BASE, -o[1]); hung.matrix.copy(root.matrix); root.matrixAutoUpdate = hung.matrixAutoUpdate = false; scene.add(root, hung); root.updateMatrixWorld(true); hung.updateMatrixWorld(true); }
   const inv = root.matrixWorld.clone().invert(), U = { uGA: { value: null }, uGB: { value: null }, uAmb: { value: 1 }, uDoor: { value: 0 }, uSunL: { value: new THREE.Vector3(...sunLocal([sunDir.x, sunDir.y, sunDir.z])) }, uSunW: { value: sunDir.clone().normalize() }, uSunC: { value: new THREE.Vector3(...SUN) }, uWho: { value: new THREE.Vector3(1e4, 1e4, 0) }, uHang: { value: hanging().map(({ p }) => new THREE.Vector3(p[0], p[1] - 0.16, p[2])) }, uRoomA: { value: null }, uRoomB: { value: null }, uRoomOn: { value: 0 }, uToL: { value: new THREE.Matrix3().setFromMatrix4(inv) } };
   GRIDS.forEach((g, i) => { U['u' + 'AB'[i] + '0'] = { value: new THREE.Vector3(...g.lo) }; U['u' + 'AB'[i] + '1'] = { value: new THREE.Vector3(...g.n).multiplyScalar(g.step) }; });
-  if (U.uHang.value.length !== 18) console.warn('hall lamps', U.uHang.value.length);
+  if (U.uHang.value.length !== 19) console.warn('hall lamps', U.uHang.value.length);
 
   // the leaves hang there from the start, with the dark board behind the glass beside and above them
   const oak = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.0354, 0.0121, 0.005), roughness: 0.5, envMapIntensity: 0.4 }), dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.022, 0.018, 0.014), roughness: 0.9 }), brass = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.3, 0.18, 0.063), roughness: 0.35, metalness: 0.8 });
@@ -56,13 +56,13 @@ export async function build(ctx) {
   function update(dt, cam, player) {
     const [px, py] = uv(player.x, player.y); c.copy(cam).applyMatrix4(inv); const near = Math.min(Math.hypot(c.x, Math.max(0, c.z, -46 - c.z), Math.max(0, c.y - 10)), Math.hypot(px, Math.max(0, py, -46 - py)));
     if (state === 0 && (ctx.stage || near < 70)) raise().catch((e) => { console.warn('main building hall', e); root.clear(); doors.leaves.length = 2; U.uRoomOn.value = 0; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); });
-    hung.visible = near < 260; const pin = player.level == null && inRoom(px, py); if (!ctx.stage && state !== 2 && pin) { const q = site(px, 3.6); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a hall behind them
+    hung.visible = near < 260; const pin = player.level == null && inRoom(px, py); if (!ctx.stage && state !== 2 && pin) { const q = site(px, 3.08); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a hall behind them
     const cin = c.y < 40 && c.y > -0.5 && (inRoom(c.x, c.z) || (c.y > 4 && Math.hypot(c.x, c.z - C) < 6) || (pin && Math.hypot(c.x - px, c.z - py) < 9));
-    doors.want = state === 2 && ((pin && py > -3.5) || (Math.abs(px) < 3.2 && py > 1 && py < 7.5) || (Math.abs(c.x) < 3.2 && c.y > -1 && c.y < 5 && c.z > -3.5 && c.z < 8)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (!doors.want && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = -l.s * doors.open * 1.6; U.uDoor.value = Math.min(1, doors.open * 1.3);
+    doors.want = state === 2 && ((pin && py > -3.5) || (Math.abs(px) < 3.2 && py > 1 && py < 10) || (Math.abs(c.x) < 3.2 && c.y > -1 && c.y < 5 && c.z > -3.5 && c.z < 12)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (!doors.want && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = -l.s * doors.open * 1.6; U.uDoor.value = Math.min(1, doors.open * 1.3);
     root.visible = state === 2 && (!!ctx.stage || cin || (doors.open > 0 && c.z > 2 && c.z < 60));
     deep = !ctx.stage && cin && c.z < 2 && doors.open === 0; me = player; if (!root.visible) { lit.rest(); return; }
     if (pin && !ctx.stage && (!body?.parent || Math.abs(body.position.x - player.x) + Math.abs(body.position.z + player.y) > 0.4)) body = scene.children.find((o) => o !== root && !o.isInstancedMesh && !o.isLight && (o.isGroup || o.isMesh) && o.visible && Math.abs(o.position.x - player.x) + Math.abs(o.position.z + player.y) < 0.4) || null;
-    lit.update(dt, pin && !ctx.stage, px, 0, py, body); U.uWho.value.set(pin && !ctx.stage ? px : 1e4, py, 0);
+    lit.update(dt, pin && !ctx.stage, px, floorAt(px, py), py, body); U.uWho.value.set(pin && !ctx.stage ? px : 1e4, py, floorAt(px, py));
   }
   if (ctx.stage) { await raise(); renderer.toneMappingExposure = 2.2; } void HALL;
   return { update, stats, root, U, lit, doors, ready: () => state === 2 };

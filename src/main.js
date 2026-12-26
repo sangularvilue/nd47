@@ -413,7 +413,7 @@ function doorRay(x0, y0, x1, y1) {
     else for (const l of d.leaves) cross(l.seg[0], l.seg[1], l.seg[2], l.seg[3]); }
   return t;
 }
-const flyFloor = (x, y) => TER.h(x, y) + Math.min(lowest, mode === 'photo' ? 0.35 : 1.5);
+const flyFloor = (x, y) => { const r = extras?.room(x, y); return Math.max(TER.h(x, y) + Math.min(lowest, mode === 'photo' ? 0.35 : 1.5), r?.airY ? r.floorY(x, y) + 0.35 : -1e9); }; // a hall above the ground outside has a floor of its own
 const meter = new URLSearchParams(location.search).has('fps') ? makeMeter(renderer, () => `${quality}, ${people?.masses?.count ?? people?.count ?? 0} people, ${people?.crowd?.counts?.().join('/') ?? ''} bodies near`) : null; // ?fps: measure a real computer
 function frame(now) { requestAnimationFrame(frame); if (held) { clock.getDelta(); return; } meter?.begin(); loop(now); meter?.end(); }
 function loop(now) {
@@ -433,8 +433,10 @@ function loop(now) {
     const ph = mode === 'photo', on = (...k) => k.some((c) => keys.has(c)), ax = (a, b) => (a ? 1 : 0) - (b ? 1 : 0);
     droneRot.yaw -= lx; droneRot.pitch = THREE.MathUtils.clamp(droneRot.pitch - ly, -1.5, 1.4);
     const fast = on('ShiftLeft', 'ShiftRight') || touch.run, cl = THREE.MathUtils.clamp;
+    const was = { x: drone.x, y: drone.y, z: drone.z }, out = !airRoom(was);
     fly.update(dt, drone, droneRot.yaw, droneRot.pitch, cl(ax(on('KeyD'), on('KeyA')) + touch.x, -1, 1), cl(ax(on('KeyW'), on('KeyS')) + touch.y, -1, 1), cl(ax(on('Space', 'KeyE'), on('ControlLeft', 'KeyQ')) + touch.up, -1, 1),
       ph ? (fast ? 14 : 3) : fast ? 180 : 45, { floor: flyFloor, accel: ph ? 6 : 2.6, brake: ph ? 7 : 1.9 });
+    if (out && airRoom(drone)?.shut?.()) { drone.x = was.x; drone.y = was.y; drone.z = was.z; } // a hall that is still loading keeps its doors shut to the drone too
     camera.position.copy(drone); camera.rotation.set(droneRot.pitch, droneRot.yaw, ph ? THREE.MathUtils.degToRad(photo.roll) : calm ? 0 : fly.bank, 'YXZ');
     if (ph && camera.fov !== photo.fov) { camera.fov = photo.fov; camera.updateProjectionMatrix(); }
   }
@@ -493,7 +495,7 @@ function loop(now) {
 const flying = () => mode === 'drone' || mode === 'photo';
 const baseY = (x, y, lv) => (lv != null && lib ? lib.floorY(lv) : extras?.room(x, y)?.floorY(x, y) ?? SURF.h(x, y));
 const groundY = () => player.z ?? baseY(player.x, player.y, player.level); // the engine smooths steps and kerbs
-const airRoom = () => { const x = camera.position.x, y = -camera.position.z, h = camera.position.y, r = extras?.room(x, y), c = r?.baked && (typeof r.ceilY === 'function' ? r.ceilY(x, y) : r.ceilY); return c && h < c + 1 && h > r.floorY(x, y) - 0.5 ? r : null; };
+const airRoom = (at = camera.position) => { const x = at.x, y = -at.z, h = at.y, r = extras?.room(x, y), top = r?.airY ?? r?.ceilY, c = r?.baked && (typeof top === 'function' ? top(x, y) : top); return c && h < c + 1 && h > r.floorY(x, y) - 0.5 ? r : null; };
 const room = () => (extras && player.level == null ? extras.room(player.x, player.y) : null);
 const activeCollider = () => (player.level != null && lib ? lib.ensure(player.level).collider : collider);
 function setLevel(lv, x, y) {

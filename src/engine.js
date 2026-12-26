@@ -41,7 +41,7 @@ export function createEngine({ base, walls, seed = 47 }) {
   e.move = (vx, vy) => { me.wx = vx; me.wy = vy; };
   // everyone else on campus: { x, y, h, w?: { speed } }. Those near the player are solid to it and open doors.
   e.setCrowd = (list) => { crowd = list; closeT = 0; };
-  e.place = (x, y, level) => { me.x = me.px = x; me.y = me.py = y; me.level = level ?? null; me.z = me.zs = me.pz = e.ground.at(x, y, me.level, base(x, y, me.level)); me.vz = 0; };
+  e.place = (x, y, level, z = base(x, y, level)) => { me.x = me.px = x; me.y = me.py = y; me.level = level ?? null; me.z = me.zs = me.pz = e.ground.at(x, y, me.level, z); me.vz = 0; };
 
   function tick(h) {
     const g = e.grid; g.clear(); g.add(me.x, me.y, me.wx, me.wy, me.r, me.level, 1, 1);
@@ -82,7 +82,7 @@ export function createEngine({ base, walls, seed = 47 }) {
 
   // Advance by dt in fixed ticks and write the interpolated player back. Same dt sequence, same result.
   e.update = (dt, player, { focus = null, active = false } = {}) => {
-    if (player.x !== ox || player.y !== oy) { e.pose = null; e.place(player.x, player.y, player.level); spd = 0; } else if (player.level !== ol) { if (Math.abs(base(me.x, me.y, player.level) - me.z) > 1) e.place(player.x, player.y, player.level); else me.level = player.level; } // someone moved the player: jump. Only the floor changed: keep walking
+    if (player.x !== ox || player.y !== oy) { e.pose = null; const nudge = Math.hypot(player.x - ox, player.y - oy) < 1.5 && player.level === ol; e.place(player.x, player.y, player.level, nudge ? me.z : undefined); spd = 0; } else if (player.level !== ol) { if (Math.abs(base(me.x, me.y, player.level) - me.z) > 1) e.place(player.x, player.y, player.level); else me.level = player.level; } // someone moved the player: jump. Pushed a little: the feet stay on the porch they stood on. Only the floor changed: keep walking
     e.focus.x = focus ? focus.x : me.x; e.focus.y = focus ? focus.y : me.y;
     acc = Math.min(acc + dt, 0.15); let n = 0; while (acc >= TICK - 1e-9) { tick(TICK); acc -= TICK; n++; }
     if (acc < 0) acc = 0; const k = clamp(acc / TICK, 0, 1); player.x = me.px + (me.x - me.px) * k; player.y = me.py + (me.y - me.py) * k; player.z = me.pz + (me.zs - me.pz) * k; player.speed = spd; player.seat = e.pose ? e.pose.k : 0; ox = player.x; oy = player.y; ol = player.level;

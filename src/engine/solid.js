@@ -124,7 +124,8 @@ export function moveBody(b, dx, dy, solid, ground, doors) {
   for (let i = 0; i < n; i++) {
     let sx = dx / n, sy = dy / n;
     if (ground && b.level == null && L > 0) { // a bank steeper than ~54 degrees cannot be climbed, only crossed
-      const e = 0.6, gx = (ground.base(b.x + e, b.y, null) - ground.base(b.x - e, b.y, null)) / (2 * e), gy = (ground.base(b.x, b.y + e, null) - ground.base(b.x, b.y - e, null)) / (2 * e), g = Math.hypot(gx, gy);
+      const e = 0.6, slope = (f) => { gx = (f(b.x + e, b.y) - f(b.x - e, b.y)) / (2 * e); gy = (f(b.x, b.y + e) - f(b.x, b.y - e)) / (2 * e); return Math.hypot(gx, gy); }; let gx, gy, g = slope((x, y) => ground.base(x, y, null));
+      if (g > 0.35 && ground.n) { const x = gx, y = gy, h = slope((x, y) => ground.at(x, y, null, b.z)); if (h < g) g = h; else { gx = x; gy = y; } } // a porch or a flight of steps bridges the bank: what counts is what the feet stand on
       if (g > 0.35) { const up = (sx * gx + sy * gy) / g; if (up > 0) { const k = g > 1.4 ? 1 : Math.min(0.75, (g - 0.35) * 0.7); sx -= gx / g * up * k; sy -= gy / g * up * k; } }
     }
     let ok = settle(b, solid, doors, b.x + sx, b.y + sy); let d = ok ? 0 : reach(solid, doors, b, P.x, P.y);
