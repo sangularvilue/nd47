@@ -5,6 +5,7 @@ import { attend } from './extras/facegen/attend.js';
 import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { plainRow, ROWS } from './extras/clothing/outfits.js';
+import { specsOf } from './crowd/glasses.js';
 import { ACTS, hatFor, PROP, SEAT, SYNC, clipFor } from './crowd/acts.js';
 import { gaze } from './crowd/gaze.js';
 
@@ -28,7 +29,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     P.rate = C.fps * (P.speed && C.speed ? P.speed / (C.speed * P.s) : SYNC.has(P.act) ? 1 : 0.92 + rnd() * 0.16); P.row = C.row; P.frames = C.frames; P.phase = (P.sync ?? rnd()) * C.frames; P.clip = C;
     const guard = P.role === 'guard', r = rnd() * (BALD.test(n) ? 0.6 : 1);
     P.hat = guard ? 0 : hatFor(A, r); P.prop = PROP[P.act] || 0;
-    P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.face = P.face ?? (guard ? 0 : kit.gen?.pick(n, P.x * 3.1 + P.y * 7.7) ?? 0); if (P.face) P.tone = 0.93 + (P.tone - 0.84) * 0.45; P.lod = -1; P.old = -1; P.fade = 1;
+    P.look = P.look ?? (guard ? staff : W.outfit(n, { act: P.act, child: A.child })); P.tone = 0.84 + rnd() * 0.24; P.face = P.face ?? (guard ? 0 : kit.gen?.pick(n, P.x * 3.1 + P.y * 7.7) ?? 0); P.specs = P.specs ?? specsOf(A, P.look, Math.round((P.tone - 0.84) * 1062.5)); if (P.face) P.tone = 0.93 + (P.tone - 0.84) * 0.45; P.lod = -1; P.old = -1; P.fade = 1;
   }
 
   { const at = new Map(), k = (x, y) => Math.floor(x / 4) + ',' + Math.floor(y / 4); for (const P of people) { P.eye = P.s * (P.av.child ? 1.1 : 1.62); const c = k(P.x, P.y); if (!at.has(c)) at.set(c, []); at.get(c).push(P); }
@@ -57,7 +58,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   function put(P, l, fade) {
     const b = sets.get(P.av)[l]; if (b.n >= b.size) return null; const i = b.n++; place(P).toArray(b.m.instanceMatrix.array, i * 16);
     let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone; a = b.iC.array; for (let j = 0; j < 4; j++) a[o + j] = P.gaze ? P.gaze[j] : 0;
-    if (P.i != null && masses) masses.join(P, b.iD.array, o); else b.iD.array.fill(0, o, o + 4); a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) | (P.att || 0) << 4; return [b, i];
+    if (P.i != null && masses) masses.join(P, b.iD.array, o); else b.iD.array.fill(0, o, o + 4); a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) & 3 | (P.specs || 0) << 2 | (P.att || 0) << 4; return [b, i];
   }
   let ox = 1e9, oy = 0;
   function rebuild(cx, cy, high = 0) {

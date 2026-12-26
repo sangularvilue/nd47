@@ -47,16 +47,16 @@ export function splitTiles(g, size) {
     (buckets.get(k) || buckets.set(k, []).get(k)).push(t);
   }
   if (buckets.size <= 1) return [g];
-  const out = [];
-  for (const tris of buckets.values()) {
-    const ng = new THREE.BufferGeometry();
-    for (const [name, a] of Object.entries(g.attributes)) {
-      const s = a.itemSize, src = a.array, dst = new src.constructor(tris.length * 3 * s);
-      tris.forEach((t, i) => dst.set(src.subarray(t * 3 * s, t * 3 * s + 3 * s), i * 3 * s));
-      ng.setAttribute(name, new THREE.BufferAttribute(dst, s));
+  const out = [...buckets.values()].map(() => new THREE.BufferGeometry());
+  for (const [name, a] of Object.entries(g.attributes)) { // one attribute after the other, each let go once it is dealt out
+    const s = a.itemSize * 3, src = a.array; let b = 0;
+    for (const tris of buckets.values()) {
+      const dst = new src.constructor(tris.length * s); let i = 0; for (const t of tris) for (let k = t * s, e = k + s; k < e; k++) dst[i++] = src[k];
+      out[b++].setAttribute(name, new THREE.BufferAttribute(dst, a.itemSize, a.normalized));
     }
-    ng.computeBoundingSphere(); out.push(ng);
+    g.deleteAttribute(name);
   }
+  for (const ng of out) ng.computeBoundingSphere();
   g.dispose();
   return out;
 }
@@ -126,10 +126,10 @@ export function buildWorld(data, T, scene, env) {
   }
   // Drape a flat GeoBuilder onto the terrain (y values become offsets above grade)
   const draped = (gb, maxLen = 6) => {
-    const d = drapeTriangles(gb.pos, gb.uv, TER.t, maxLen * (T.lite ? 3 : 2));
+    const d = drapeTriangles(gb.pos.view(), gb.uv.view(), TER.t, maxLen * (T.lite ? 3 : 2));
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(d.pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2));
+    g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2));
     g.computeVertexNormals(); g.computeBoundingSphere();
     return g;
   };
@@ -228,7 +228,7 @@ export function buildWorld(data, T, scene, env) {
     };
     const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding, detail, gbs.blend, gbs.glass];
     let pend = null;
-    const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos[k] += base; }); pend = null; };
+    const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += base; }); pend = null; };
     const wingBoxes = (b) => {
       const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
       for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; for (const o of solids(b, [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]))) out.colliders.push({ o, n: b.n, id: b.id }); }

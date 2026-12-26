@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { MASS_EDIT, MASS_ADD } from './masses.js';
 import { mainRoof, gutter, roofs, dormers, furnish, shiftY, toHero, HOODS } from '../../signature/mainroof.js';
+import { cutDoor } from '../mainhall/cut.js';
 import { NORTH_EDIT, NORTH_ADD } from '../../signature/north.js';
 
 const MAROON = [0.034, 0.024, 0.020], CASING = [0.275, 0.215, 0.175], IRON = [0.034, 0.033, 0.032], TREAD = [0.190, 0.184, 0.175], CAST = [0.075, 0.073, 0.070], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
@@ -97,7 +98,7 @@ function shade(M) {
 
 let rows = null;
 export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).then((l) => l && [...l.filter((q) => q[4] < 2100).map((q) => q.map((z, i) => ([4, 5, 6, 8].includes(i) ? Math.round(shiftY(z / 100, ...toHero(q[0] / 100, q[1] / 100)) * 100) : z))), ...HOODS]).catch(() => null); }
-export const EDIT = { MainBuilding1: (m, v, ix, l) => mainRoof(m, v, rows ? mainBuilding(m, v, ix, l) : ix), ...MASS_EDIT, ...NORTH_EDIT };
+export const EDIT = { MainBuilding1: (m, v, ix, l) => cutDoor(m, v, mainRoof(m, v, rows ? mainBuilding(m, v, ix, l) : ix)), ...MASS_EDIT, ...NORTH_EDIT };
 export const ADD = {
   *MainBuilding1(l) {
     const F = new Mesh(); gutter(F, (P) => THREE.ShapeUtils.triangulateShape(P.map((q) => new THREE.Vector2(...q)), [])); const R = new Mesh(), G = new Mesh(); roofs(R, F, l); const B = new Mesh(); dormers(B, R, F, G, l); yield ['brick', B.build()]; yield ['glass', furnish(G.build(), THREE)]; yield ['plain', F.build()]; yield ['slate', R.build()];

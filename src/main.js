@@ -14,6 +14,7 @@ import { buildProps } from './props.js';
 import { Terrain, TER } from './terrain.js';
 import { SURF } from './surface.js';
 import { isTouch, setupTouch } from './touch.js';
+import { loadGuard } from './guard.js';
 import { GoogleReference } from './googletiles.js';
 import { loadScans } from './scans.js';
 import { loadMasonry, captureSurroundings } from './masonry.js';
@@ -55,13 +56,15 @@ import { makeAudio, Feet } from './audio.js';
 import { parseLink } from './viewlink.js';
 
 const $ = (id) => document.getElementById(id);
-const status = (t) => { $('loadmsg').textContent = t; };
+const guard = loadGuard(isTouch);
+if (guard.was) $('loadmsg').insertAdjacentHTML('afterend', '<div id="loadwas" class="note"></div>'), $('loadwas').textContent = `The last start stopped at “${guard.was}”. Starting a lighter version.`;
+const status = (t) => { $('loadmsg').textContent = t; guard.stage(t); };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // Quality: ultra (default on desktop) · high · low — press O to cycle, or add #high / #low to the URL. #film is ultra plus what only an offline render can afford (src/level.js).
 const QUALITIES = ['ultra', 'high', 'low'];
 // Phones get 'high': modern phones (A17/A18-class) handle AO, grass and cascaded shadows fine
-let quality = FILM ? 'ultra' : QUALITIES.includes(location.hash.slice(1)) ? location.hash.slice(1) : isTouch ? 'high' : 'ultra';
+let quality = FILM ? 'ultra' : QUALITIES.includes(location.hash.slice(1)) ? location.hash.slice(1) : isTouch ? (guard.lean ? 'low' : 'high') : 'ultra';
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 filmFiltering(renderer, THREE);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
@@ -214,7 +217,7 @@ async function init() {
   const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
   const askCrowd = Math.min(60000, +new URLSearchParams(location.search).get('crowd') || 0); // ?crowd=50000
   people = buildPeople(data, world, L, scene, kit, LITE
-    ? { keep, clear: L.grotto?.clear, lite: true, density: 0.5, masses: 'lite', total: askCrowd, near: [0, 9, 20], cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
+    ? { keep, clear: L.grotto?.clear, lite: true, density: [0.5, 0.35, 0.15][guard.lean], masses: 'lite', total: askCrowd, near: [0, 9, 20], cars: carKit, gear, carOpts: { lod: [6, 28], cap: 6, coat: false, shadowFar: false }, crowd: { lod: [0, 9, 32], cap: [0, 10], far: 260, farMax: 900, farShadow: false, lod0: false } }
     : { keep, clear: L.grotto?.clear, cars: carKit, gear, quality, masses: quality, total: askCrowd, near: quality === 'ultra' ? [11, 30, 55] : quality === 'high' ? [7, 20, 40] : [4, 12, 24], density: quality === 'low' ? 0.7 : 1, carOpts: quality === 'ultra' ? { lod: [26, 85], cap: 70 } : quality === 'high' ? { lod: [16, 60], cap: 30, shadowFar: false } : { lod: [0, 35], cap: 1, coat: false, shadowFar: false },
       crowd: quality === 'ultra' ? { lod: [11, 30, 85], cap: [16, 80], far: 800, farMax: 4000 } : quality === 'high' ? { lod: [7, 20, 60], cap: [10, 45], far: 600, farMax: 2600, farShadow: false } : { lod: [4, 12, 40], cap: [4, 20], far: 400, farMax: 1500, farShadow: false } });
   if (kit) { const ra = makeRocketAgent(kit, cloneAvatar); if (ra) agent = ra; }
@@ -273,7 +276,7 @@ async function init() {
   for (const b of $('spawns').querySelectorAll('button')) b.addEventListener('click', () => { cut(1.4); spawnAt(+b.dataset.i); arrive(); });
   director = new Director({ shots: SHOTS(L), camera, ground: TER.h.bind(TER), dissolve, render: redraw, caption: $('shotCap'), reduced: calm });
   photo = new PhotoMode({ camera, renderer, lite: LITE, render: redraw, resize: () => { renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight); }, onExit: () => setMode(photoFrom), place: () => hud.nameAt(camera.position.x, -camera.position.z), credit: () => (gref.mode === 'off' ? '' : 'Google · ' + gref.attributions()) });
-  $('loading').classList.add('hidden');
+  $('loading').classList.add('hidden'); guard.ready();
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
   window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };

@@ -88,7 +88,7 @@ export function plan(data, site, { density = 1, lift, solid = null }) {
   const done = new Set(), dorms = [];
   for (const b of data.buildings) {
     if (!b.n || b.part || done.has(b.n) || (SKIP.test(b.n) && !(b.n === "O'Neill Hall" && b.bt === 'dormitory')) || b.bt === 'construction' || !site.onCampus(b.o[0][0], b.o[0][1])) continue;
-    const c = b.o.reduce((q, p) => [q[0] + p[0] / b.o.length, q[1] + p[1] / b.o.length], [0, 0]); let ds = doorsOf.get(b.id) || [];
+    const c = b.o.reduce((q, p) => [q[0] + p[0] / b.o.length, q[1] + p[1] / b.o.length], [0, 0]); let ds = doorsOf.get(b.id) || b.drawn || []; // drawn: doors that are part of the hall's own model
     if (!ds.length) { let best = null, bd = 1e9; const n = b.o.length, s = area(b.o) > 0 ? 1 : -1; for (let i = 0; i < n; i++) { const p = b.o[i], q = b.o[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 8) continue; const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], nx = s * (q[1] - p[1]) / L, ny = -s * (q[0] - p[0]) / L, w = site.way(m[0] + nx * 8, m[1] + ny * 8, 16, true); if (w < bd) { bd = w; best = [m[0], m[1], nx, ny, 1, b.id]; } } if (best) ds = [best]; }
     const kind = b.bt === 'dormitory' ? 'hallSign' : 'panelSign'; let ok = null;
     for (const d of [...ds].sort((p, q) => q[4] - p[4])) { for (const f of [7, 9, 5.5, 11.5, 14]) { for (const s of [4.5, -4.5, 6.5, -6.5, 9, -9, 12, -12]) { const x = d[0] + d[2] * f - d[3] * s, y = d[1] + d[3] * f + d[2] * s; if (site.clear(x, y, 1.0, { way: 1.15 }) && site.way(x, y, 14) < 13) { ok = [x, y, d]; break; } } if (ok) break; } if (ok) break; }
