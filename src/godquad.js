@@ -14,6 +14,7 @@ import { release } from './memory.js';
 import { robedFigure } from './figures.js';
 import { carve, bayRain } from './extras/doors/basilica_carve.js';
 import { noBikes } from './signature/north.js';
+import { shiftY } from './signature/mainroof.js'; // Main Building: heights changed after the bake
 import { EDIT, ADD, ironOut, loadHallFixes } from './extras/doors/halls.js';
 
 const DIR = 'assets/godquad/';
@@ -96,8 +97,8 @@ async function loadStone() {
 // Marks the sandstone of one mesh: the unused metalness of its vertices takes the height within the stone, the roughness the height of a coursed plinth over 4 m (0: a single stone). Gives back the flags, or null
 function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose numbers the runs refer to
   const s = stone?.s[p.name + ':' + p.m.indexOf(m0)]; if (!s || s[0] !== m.n) return null;
-  const R = stone.runs, u = new Uint16Array(v.buffer), f = new Uint8Array(m.n); let i = 0;
-  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; const y0 = (y) => (y / 65535 * m0.s + m0.lo[1] - m.lo[1]) / m.s * 65535, lo = y0(R[k + 2]), d = Math.max(1, y0(R[k + 3]) - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
+  const R = stone.runs, u = new Uint16Array(v.buffer), f = new Uint8Array(m.n), main = p.name.startsWith('MainBuilding1'); let i = 0, at = null; const lift = (y) => (main ? shiftY(y, ...at) : y);
+  for (let k = s[1]; k < s[1] + s[2]; k += 4) { i += R[k]; if (main) at = toHero(m.lo[0] + u[i * 10] / 65535 * m.s, -(m.lo[2] + u[i * 10 + 2] / 65535 * m.s)); const y0 = (y) => (lift(y / 65535 * m0.s + m0.lo[1]) - m.lo[1]) / m.s * 65535, lo = y0(R[k + 2]), d = Math.max(1, y0(R[k + 3]) - lo), c = R[k + 1], tall = c >> 15 ? Math.round(Math.min(1, d / 65535 * m.s / 4) * 255) : 0; for (let e = i + (c & 32767); i < e; i++) { f[i] = 1; v[i * 20 + 19] = tall; v[i * 20 + 11] = Math.max(0, Math.min(127, Math.round((u[i * 10 + 1] - lo) / d * 127))); } }
   if (p.name.startsWith('Basilica2')) { // the plinth: the bake has a long splay from 0.15 m up; the real one stands upright to a short bevel
     const q = m.s / 65535, n8 = new Int8Array(v.buffer), z74 = (74 - m.lo[2]) / q;
     for (let j = 0; j < m.n; j++) { if (!f[j] || u[j * 10 + 2] > z74) continue; const y = m.lo[1] + u[j * 10 + 1] * q; if (y < 0.1 || y > 0.8) continue;
@@ -214,7 +215,7 @@ function dissolve(g, f) {
   });
 }
 
-export const LEAF = { value: 0.42 }; // how matt the gold of the Dome is: laid leaf spreads the sun, only burnished gold mirrors it
+export const LEAF = { value: 0.50 }; // how matt the gold of the Dome is: laid leaf spreads the sun, only burnished gold mirrors it
 export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, lawn }) {
   const man = await (await fetch(DIR + 'tex.json')).json(), tl = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), mats = {};
   const tex = (n, srgb, flip) => new Promise((r) => tl.load(DIR + (lite ? 'tex512/' : 'tex/') + n + '.webp', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; r(t); }, undefined, () => r(null)));
@@ -273,11 +274,13 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   // --- halls: two far levels resident, the near ones streamed in
   const K = lite ? 0.45 : quality === 'low' ? 0.6 : 1, items = [];
   await Promise.all(Object.keys(MODELS).map(async (n) => {
-    const p = await loadPack(n + '.far.bin'); findWindows(p); const g2 = await build(p, p.m.filter((m) => m.l === 2)), g3 = await build(p, p.m.filter((m) => m.l === 3));
+    const p = await loadPack(n + '.far.bin'); findWindows(p, n === 'MainBuilding1' ? (y, x, z) => shiftY(y, ...toHero(x, -z)) : null); const g2 = await build(p, p.m.filter((m) => m.l === 2)), g3 = await build(p, p.m.filter((m) => m.l === 3));
     const box = new THREE.Box3(); for (const m of p.m) if (m.l === 2) { box.expandByPoint(new THREE.Vector3(...m.lo)); box.expandByPoint(new THREE.Vector3(...m.h)); }
     items.push({ n, box, lv: [null, null, g2, g3], busy: [0, 0] });
   }));
-  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(n === 'Basilica2' ? bayRain(stone.rain.slice(a * 6, (a + k) * 6)) : stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
+  // Main Building: heights as changed; its brick is even in every photograph, so a third of the stains, and shorter ones
+  const mainRain = (l) => { const o = []; for (let i = 0; i < l.length; i += 18) { const r = [...l.slice(i, i + 6)]; if (r[1] > 19) continue; r[1] = shiftY(r[1], ...toHero(r[0], -r[2])); r[5] *= 0.7; o.push(...r); } return new Float32Array(o); };
+  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(n === 'MainBuilding1' ? mainRain(stone.rain.slice(a * 6, (a + k) * 6)) : n === 'Basilica2' ? bayRain(stone.rain.slice(a * 6, (a + k) * 6)) : stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
   const sf = await loadPack('site.far.bin'), site = { near: null, far: await build(sf, sf.m), busy: 0 };
   // the beds are planted by extras/planting.js, from the places in assets/planting/quad.json
   // --- sculpture: the Sacred Heart scan, Our Lady on the Dome, St Edward on his pedestal

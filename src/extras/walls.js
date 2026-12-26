@@ -219,8 +219,8 @@ export const BRICK_GLSL = NOISE + `
         float b = mN(w * 0.27) * 0.6 + mN(w * 1.07 + 9.0) * 0.4, wx = w.x + 0.05 * mN(w * vec2(2.0, 0.8)), s = mN(vec2(wx * 3.7, w.y * 0.16)) * 0.55 + mF(vec2(wx * 11.3, w.y * 0.31), q * 11.3) * 0.45, area = smoothstep(0.35, 0.65, mN(w * vec2(0.21, 0.09) + 17.0));
         if (uWlV.w > 0.5) { // the old buff walls: slow stains one to three metres across, some zones pinker, some yellower, darker and greener towards the ground
           float z1 = mN(w * vec2(0.42, 0.55) + 31.0), z2 = mN(w * vec2(0.75, 0.60) + 57.0) * 0.62 + mN(w * vec2(2.3, 1.7) + 3.0) * 0.26 + mF(w * 7.0, q * 7.0) * 0.12, lo = 1.0 - smoothstep(0.2, 3.4, gy + (b - 0.5) * 2.2);
-          c *= mix(vec3(1.0), z1 < 0.5 ? vec3(1.02, 0.925, 0.93) : vec3(1.02, 0.99, 0.84), smoothstep(0.08, 0.38, abs(z1 - 0.5)));
-          c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.65); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
+          c *= mix(vec3(1.0), z1 < 0.5 ? vec3(1.01, 0.96, 0.965) : vec3(1.01, 0.995, 0.92), smoothstep(0.08, 0.38, abs(z1 - 0.5)));
+          c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.40); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
         }
         c *= 1.0 + (b - 0.5) * (0.24 - 0.10 * uWlV.w); c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.77), smoothstep(0.54, 0.86, s) * area);
         if (uWlV.w < 0.5) { // seen from across a quad: the masons' lifts, each from its own delivery of brick; slow drift over the front; rain that ran a long way down; stretches pointed anew

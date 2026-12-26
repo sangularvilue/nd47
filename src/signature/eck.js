@@ -1,8 +1,7 @@
 // Law School, south part (Eck Hall of Law). Looked at (nothing copied): a university panorama of the west side at law.nd.edu and photographs of the archway from both sides. Roofs and the flat bays: lidar (USGS 2017).
 // Seen: two gables to the west, each with a stone bay of two storeys on a corbel; between them a battlemented field of stone windows over a pointed door; the battlemented stair corner beside the archway; the gable to the east with its canted bay. Assumed: south front, court and the exact spacing of plain windows.
-import { DARK } from './sash.js';
 import { Face, LIME, LIME_D, lite, merlons, pane, portal, prism, turn, win } from './eastparts.js';
-import { pier } from './lawarch.js';
+import { leader, pier } from './lawarch.js';
 
 const NORTH = -465.5, GABLE = 62.2, RANGE = 66.1, BAY = 63.8, B0 = -487.2, B1 = -481, G = [-471.7, -501.65], DOOR = -482.35, EAST = 119.6, EG = -467.15, LOW = 107;
 const S1 = [1.3, 3.5], S2 = [5.3, 7.3], S3 = [9.3, 11.4], cusp = (m, w, n) => win(m, w, S1[0], S1[1], { n, ring: 0.2, z: 0.2, r: 0.3 }), plain = (m, w, y, n) => win(m, w, y[0], y[1], { n, ring: 0.18, z: 0.2 });
@@ -48,9 +47,9 @@ function oriel(F, gbs, s, w, y0, y1, rows, n, tint, foot) {
 export function drawEck(b, gbs, tint) {
   { const F = new Face(turn(b.ax)(64, -471.7), turn(b.ax)(94, -471.7)), D = [0.2, 0.18, 0.15]; F.box(gbs.whole || gbs.trim, 0, 30, -0.05, 0.05, 0, 14, D); F.box(gbs.whole || gbs.trim, 3.5, 3.6, -5.8, 0, 0, 12.8, D); } // walls inside, so that no sunbeam runs from window to window through the whole hall
   const P = turn(b.ax), T = gbs.trim, on = (F, hs, at) => { for (const h of hs) { const m = at((h.a + h.b) / 2), w = (h.b - h.a) / 2; lite(F, gbs, { ...h, a: m - w, b: m + w }, 0); } }, west = (u) => new Face(P(u, -400), P(u, -520)), vW = (v) => -400 - v, eastF = (u) => new Face(P(u, -520), P(u, -400)), vE = (v) => v + 520;
-  { const F = new Face(P(100, NORTH), P(50, NORTH)), at = (u) => 100 - u; on(F, north(), at); oriel(F, gbs, at(68), 3.4, 4.9, 12.2, [[6.0, 7.6], [9.4, 11.5]], 3, tint); F.box(T, at(90), at(62.2), 0, 0.07, 0.5, 0.65, LIME); F.box(gbs.detail || T, at(89.6), at(89.6) + 0.12, 0, 0.12, 0.1, 12.8, DARK); }
+  { const F = new Face(P(100, NORTH), P(50, NORTH)), at = (u) => 100 - u; on(F, north(), at); oriel(F, gbs, at(68), 3.4, 4.9, 12.2, [[6.0, 7.6], [9.4, 11.5]], 3, tint); F.box(T, at(90), at(62.2), 0, 0.07, 0.5, 0.65, LIME); for (const u of [89.6, 76.1, 62.9]) leader(F, gbs, at(u), 12.8); }
   { const F = west(GABLE); for (const m of G) { on(F, gable(m), vW); oriel(F, gbs, vW(m), 3.6, 4.9, 12.3, [[6.0, 7.8], [9.6, 11.6]], 3, tint); pane(F, gbs, vW(m), 0.4, 14.2, 15.5, 0); } }
-  on(west(85.6), link(), vW); pane(west(85.6), gbs, vW(-414.7), 0.4, 14.2, 15.4, 0); on(west(RANGE), range(), vW); on(west(90), stair(), vW);
+  for (const v of [-478.6, -496.2]) leader(west(RANGE), gbs, vW(v), 12.8); on(west(85.6), link(), vW); pane(west(85.6), gbs, vW(-414.7), 0.4, 14.2, 15.4, 0); on(west(RANGE), range(), vW); on(west(90), stair(), vW);
   { // the stone field: five lights in two storeys, a plain panelled band between, the door to the left below it
     const F = west(BAY), a = vW(B1), c = vW(B0), m = (a + c) / 2, d = vW(DOOR), hs = stories().map((h) => ({ ...h, a: m - 2.5, b: m + 2.5 })), s = [a + 0.05, c - 0.05];
     F.wall(T, s[0], s[1], 4.9, 12.6, hs, 0.1, LIME); for (const h of hs) { lite(F, gbs, h, 0.1); F.box(T, s[0], s[1], 0.1, 0.2, h.y0 - 0.16, h.y0, LIME); } F.box(T, s[0], s[1], 0, 0.2, 4.75, 4.95, LIME); F.box(T, s[0], s[1], 0, 0.22, 12.5, 12.7, LIME); for (const e of s) F.box(T, Math.min(e, e < m ? e + 0.45 : e - 0.45), Math.max(e, e < m ? e + 0.45 : e - 0.45), 0.1, 0.24, 4.9, 12.6, LIME_D);

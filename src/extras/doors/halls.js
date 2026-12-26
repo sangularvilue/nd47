@@ -4,9 +4,10 @@
 //   no dark bands between them, window casings in the tan of the sashes instead of black, worn treads on the iron side stairs. LaFortune: the notch in two corner pilasters filled.
 import * as THREE from 'three';
 import { MASS_EDIT, MASS_ADD } from './masses.js';
+import { mainRoof, gutter, roofs, dormers, furnish, shiftY, toHero, HOODS } from '../../signature/mainroof.js';
 import { NORTH_EDIT, NORTH_ADD } from '../../signature/north.js';
 
-const MAROON = [0.100, 0.050, 0.040], CASING = [0.275, 0.215, 0.175], IRON = [0.034, 0.033, 0.032], TREAD = [0.190, 0.184, 0.175], CAST = [0.075, 0.073, 0.070], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
+const MAROON = [0.034, 0.024, 0.020], CASING = [0.275, 0.215, 0.175], IRON = [0.034, 0.033, 0.032], TREAD = [0.190, 0.184, 0.175], CAST = [0.075, 0.073, 0.070], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
 const near3 = (v, o, r, g, b) => Math.abs(v[o] - r) < 3 && Math.abs(v[o + 1] - g) < 3 && Math.abs(v[o + 2] - b) < 3;
 const place = (m, v) => { const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535; return (i) => [m.lo[0] + s[i * 10] * k, m.lo[1] + s[i * 10 + 1] * k, -(m.lo[2] + s[i * 10 + 2] * k)]; }; // plan x, height, plan y
 
@@ -90,15 +91,16 @@ function post(M, [a0, a1, b0, b1, y0, y1]) {
 // closer than the depth bias of the shadow map, and the sun drew a bright line up it.
 const INNER = [[8.72, 23.55, 22.75], [17.3, 23.55, 22.75], [8.72, 14.65, 15.45], [34.9, 24.85, 24.05]];
 function shade(M) {
-  for (const s of [-1, 1]) for (const [a, b0, b1] of INNER) { const P = (b, y) => { const [x, py] = hero(s * a, -b); return [x, y, -py]; }, q = [P(b0, 2), P(b1, 2), P(b1, 19.6), P(b0, 19.6)], n = [0, 1, 0], c = [0.5, 0.5, 0.5];
+  for (const s of [-1, 1]) for (const [a, b0, b1] of INNER) { const P = (b, y) => { const [x, py] = hero(s * a, -b); return [x, y, -py]; }, q = [P(b0, 2), P(b1, 2), P(b1, 18.3), P(b0, 18.3)], n = [0, 1, 0], c = [0.5, 0.5, 0.5];
     for (const t of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) M.tri(t.map((k) => q[k]), [n, n, n], [[0, 0], [0, 0], [0, 0]], c, 0.9); }
 }
 
 let rows = null;
-export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); }
-export const EDIT = { MainBuilding1: (m, v, ix, l) => (rows ? mainBuilding(m, v, ix, l) : ix), ...MASS_EDIT, ...NORTH_EDIT };
+export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).then((l) => l && [...l.filter((q) => q[4] < 2100).map((q) => q.map((z, i) => ([4, 5, 6, 8].includes(i) ? Math.round(shiftY(z / 100, ...toHero(q[0] / 100, q[1] / 100)) * 100) : z))), ...HOODS]).catch(() => null); }
+export const EDIT = { MainBuilding1: (m, v, ix, l) => mainRoof(m, v, rows ? mainBuilding(m, v, ix, l) : ix), ...MASS_EDIT, ...NORTH_EDIT };
 export const ADD = {
   *MainBuilding1(l) {
+    const F = new Mesh(); gutter(F, (P) => THREE.ShapeUtils.triangulateShape(P.map((q) => new THREE.Vector2(...q)), [])); const R = new Mesh(), G = new Mesh(); roofs(R, F, l); const B = new Mesh(); dormers(B, R, F, G, l); yield ['brick', B.build()]; yield ['glass', furnish(G.build(), THREE)]; yield ['plain', F.build()]; yield ['slate', R.build()];
     if (!rows || l > 1) return; const C = {}; for (const [i, r] of rows.entries()) { const k = Math.round(r[0] / 2600) + (r[1] > -2000 ? 'n' : 's'); hood(C[k] = C[k] || new Mesh(), r, l, i + 1); yield; }
     for (const M of Object.values(C)) yield ['plain', M.build()]; const S = new Mesh(); shade(S); yield ['brick', S.build()];
   },

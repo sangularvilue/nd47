@@ -27,6 +27,8 @@ import { libraryTrees, forecourt } from './libext.js';
 import { buildLibrary, libraryDoor, floorName, LIB_BASE, LIB_TOWER } from './library.js';
 import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
+import { lakeEdge } from './signature/outdoors2.js';
+import { farTrees } from './signature/beyond.js';
 import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
 import { prepareOutdoors } from './signature/outdoors.js';
@@ -185,7 +187,7 @@ async function init() {
   T.skipTrees = true;
   world = buildWorld(data, T, scene, { sunDir });
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
-  const survey = LITE ? data.trees.filter((t, i) => t[2] > 0.95 || i % 3 === 0) : data.trees, allTrees = survey.concat(outskirts(data.bounds, LITE ? 2500 : 9000));
+  const survey = LITE ? data.trees.filter((t, i) => t[2] > 0.95 || i % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
   status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
   const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : quality === 'high' ? (LITE ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: LITE ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }
@@ -235,7 +237,7 @@ async function init() {
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
   status('Letting everybody in…'); await tick(); people.finish({ renderer, sunDir, TER, colliders: [...outdoor, ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } }); engine.setCrowd(people.around);
-  const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => ({ o: w.o, hl: [] }))]);
+  const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => lakeEdge(w.o))]);
   // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
   const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
   const low = new Set([...(lib ? lib.outdoorColliders : []), ...world.colliders.filter((c) => c.n === '' || c.n === 'bench'), ...extras.ctx.colliders.filter((c) => c.low || (c.o && size(c) < 2.6) || (c.segs && c.segs.length <= 2))]);

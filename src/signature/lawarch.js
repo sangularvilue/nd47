@@ -4,7 +4,7 @@ import { TER, baseOf } from '../terrain.js';
 import { W } from '../geo.js';
 import { GLOW } from './south.js';
 import { DARK, robed } from './sash.js';
-import { Face, LIME, LIME_D, U, arc, at, band, lite, octagon, prism, shade, turn, win } from './eastparts.js';
+import { Face, LIME, LIME_D, U, arc, at, band, glaze, octagon, prism, shade, turn, win } from './eastparts.js';
 
 export const V = -452.35, NEAR = 90.2, FAR = 102; // the middle of the way; both fronts of the tower
 const N0 = -446.9, S0 = -457.8, HALF = 3.2, SPRING = 4.1, CROWN = 4.7, SILL = 6.2, HEAD = 8.1, APEX = 12.1, TOP = 20.9;
@@ -25,6 +25,15 @@ export function pier(F, gbs, a, c, steps, tint) { // a pier with sloping stone t
   const T = gbs.whole || gbs.trim; for (const [o, y0, y1, up] of steps) { F.box(gbs.plain, a, c, 0, o, y0, y1, tint, true, false); F.box(T, a - 0.03, c + 0.03, 0, o + 0.05, y1 - 0.22, y1, LIME); const q = (s, x, y) => F.P(s, x, y), A = a - 0.03, C = c + 0.03, O = o + 0.05; T.quad(q(A, O, y1), q(C, O, y1), q(C, 0, y1 + up), q(A, 0, y1 + up), ...U, LIME); T.tri(q(C, O, y1), q(C, 0, y1), q(C, 0, y1 + up), ...U.slice(0, 3), LIME_D); T.tri(q(A, 0, y1), q(A, O, y1), q(A, 0, y1 + up), ...U.slice(0, 3), LIME_D); }
 }
 // two stone legs that meet in steps, brick between them
+// a rain pipe with its hopper head, collars and shoe
+export function leader(F, gbs, s, y) {
+  const D = gbs.detail || gbs.trim, f = gbs.fine || D; F.box(D, s - 0.05, s + 0.05, 0.03, 0.13, 0.25, y - 0.5, DARK); F.box(D, s - 0.15, s + 0.15, 0, 0.24, y - 0.5, y - 0.2, DARK); F.box(f, s - 0.1, s + 0.1, 0.02, 0.19, y - 0.62, y - 0.5, DARK); F.box(f, s - 0.04, s + 0.04, 0.06, 0.14, y - 0.2, y + 0.1, DARK); for (let h = 2.2; h < y - 1; h += 2.6) F.box(f, s - 0.1, s + 0.1, 0, 0.15, h - 0.04, h + 0.04, DARK); F.box(f, s - 0.06, s + 0.06, 0.05, 0.27, 0.12, 0.26, DARK);
+}
+// a plain carved rose: four petals round a boss
+function rose(F, g, m, y, o, r) {
+  const cone = (s, h, R, z, n) => { for (let i = 0; i < n; i++) { const [a, b] = [i, i + 1].map((k) => k / n * Math.PI * 2); g.tri(F.P(s + Math.cos(a) * R, o, h + Math.sin(a) * R), F.P(s + Math.cos(b) * R, o, h + Math.sin(b) * R), F.P(s, o + z, h), ...U.slice(0, 3), LIME); } };
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; cone(m + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5, r * 0.46, 0.055, 6); } cone(m, y, r * 0.26, 0.085, 6);
+}
 const gablet = (F, g, m, w, o, y, h) => { for (const [p, q, a, b] of [[0.62, 1, 0, 0.3], [0.44, 0.8, 0.3, 0.52], [0.2, 0.6, 0.52, 0.76]]) for (const e of [-1, 1]) F.box(g, ...[m + e * w * p / 2, m + e * w * q / 2].sort((i, j) => i - j), o - 0.02, o + 0.07, y + h * a, y + h * b, LIME); F.box(g, m - w * 0.17, m + w * 0.17, o - 0.02, o + 0.07, y + h * 0.7, y + h, LIME); };
 const seg = (h, spring, crown) => { const r = crown - spring, R = (h * h + r * r) / (2 * r); return (x) => crown - R + Math.sqrt(R * R - x * x); }, LOW = seg(HALF, SPRING, CROWN);
 const LOGOS = [[[0.5, 5.6, 0.5, 0.5], [0.5, 0.5, 3.4, 0.3], [0.5, 5.6, 1.8, 4.9]], ...['o', 'g', 'o', 's'].map((c) => (c === 's' ? [[0.4, 3.0, 1.7, 3.8], [0.4, 3.0, 2.6, 1.3], [2.6, 1.3, 1.5, 0.2], [1.5, 0.2, 0.3, 0.7]] : [[0.5, 0.7, 0.5, 3.1], [0.5, 3.1, 1.8, 3.9], [2.6, 3.4, 2.6, c === 'g' ? -1.2 : 0.8], [0.5, 0.7, 1.7, 0.1], ...(c === 'g' ? [[2.6, -1.2, 0.8, -1.5]] : [])]))];
@@ -53,7 +62,7 @@ function tower(F, gbs, m, tint, west) {
   for (let i = 0; i < 7; i++) for (const f of [0.34, 0.66]) { const s = h.a + HALF * 2 * (i + f) / 7; F.flat(fine, s - 0.008, s + 0.008, SILL, at(h, s), -0.55, G); } for (let y = SILL + 0.44; y < APEX - 0.3; y += 0.44) { let k = HALF; while (k > 0 && at(h, m + k) < y) k -= 0.03; F.flat(fine, m - k, m + k, y - 0.008, y + 0.008, -0.55, G); }
   // stone courses, carved squares (plain), battlements
   F.box(T, 1.6, F.L - 1.6, 0, 0.08, 13.55, 13.75, LIME); F.box(T, 1.2, F.L - 1.2, 0, 0.12, 18.75, 19.0, LIME); for (let i = -3; i <= 3; i++) F.box(D, m + i * 1.2 - 0.09, m + i * 1.2 + 0.09, 0, 0.17, 18.56, 18.76, LIME_D);
-  for (const e of [-1, 1]) { const s = m + e * 3.3; F.box(T, s - 0.38, s + 0.38, 0, 0.05, 12.45, 13.21, LIME); F.box(D, s - 0.26, s + 0.26, 0.05, 0.075, 12.57, 13.09, LIME_D); F.box(D, s - 0.13, s + 0.13, 0.05, 0.11, 12.7, 12.96, LIME); }
+  for (const e of [-1, 1]) { const s = m + e * 3.3; F.box(T, s - 0.38, s + 0.38, 0, 0.05, 12.45, 13.21, LIME); F.box(D, s - 0.26, s + 0.26, 0.05, 0.075, 12.57, 13.09, LIME_D); rose(F, gbs.fine || D, s, 12.83, 0.076, 0.24); }
   for (const e of [-1, 1]) { // corner piers in steps, a stepped gablet and a lantern on each
     const c = m + e * (F.L / 2 - 0.62), w = 0.86, a = c - w, b = c + w; pier(F, gbs, a, b, [[0.78, -1.5, 7.0, 0.4], [0.52, 7.0, 9.5, 0.3], [0.4, 9.5, 13.9, 0.75]], tint); F.box(T, a - 0.04, b + 0.04, 0, 0.45, west ? 13.1 : 11.9, 13.7, LIME); if (!west) F.box(T, a - 0.05, b + 0.05, 0, 0.47, 12.75, 12.81, LIME_D); gablet(F, T, c, 1.72, 0.79, 5.65, 1.6); F.box(T, a - 0.05, b + 0.05, 0, 0.86, 1.15, 1.35, LIME); F.box(T, a - 0.04, b + 0.04, 0, 0.84, -1, 0.35, LIME_D);
     const l = c + e * 0.1; F.box(T, l - 0.13, l + 0.13, 0.86, 1.12, 3.15, 3.85, GLOW); F.box(T, l - 0.17, l + 0.17, 0.82, 1.16, 3.85, 3.97, DARK); F.box(T, l - 0.16, l + 0.16, 0.8, 1.15, 3.05, 3.15, DARK); for (const [i, j] of [[-1, 0.87], [1, 0.87], [-1, 1.11], [1, 1.11]]) F.box(fine, l + i * 0.13 - 0.02, l + i * 0.13 + 0.02, j - 0.02, j + 0.02, 3.15, 4.12, DARK); }
@@ -94,9 +103,9 @@ export function drawArch(b, gbs, tint) {
   // the links: windows, arcade, buttresses
   for (const west of [true, false]) { const F = west ? new Face(P(90.3, -420), P(90.3, -463)) : new Face(P(102.1, -463), P(102.1, -420)), at0 = west ? (v) => -420 - v : (v) => v + 463, on = (h) => { const p = at0(h.a), q = at0(h.b); return { ...h, a: Math.min(p, q), b: Math.max(p, q) }; }, wins = [...NORTH(), light(AS, 0.75, 1)].map(on), ways = [...ARCADE(west), small(AS)].map(on), all = [...wins, ...ways];
     for (const [p, q] of [[-446.9, -420.6], [west ? -461.4 : -461.8, -457.8]].map((e) => e.map(at0).sort((x, y) => x - y))) F.wall(gbs.plain, p, q, -1.5, 11.2, all.filter((h) => h.a > p && h.b < q), 0, tint, true);
-    for (const g of wins) { lite(F, gbs, g, 0); const k = g.k.n, l = (g.b - g.a) / k; for (let i = 0; i < k; i++) for (const e of [-1, 1]) { const C = [[0, 9.32], [0.2, 9.58], [0.5, 9.7]].map(([x, y]) => [g.a + l * (i + 0.5 + e * (0.5 - x)), y]); for (let n = 0; n < 2; n++) { const V = [[...C[n]], [...C[n + 1]], [C[n + 1][0], 9.75], [C[n][0], 9.75]].map(([x, y]) => F.P(x, -0.185, y)); (gbs.detail || T).quad(...(e < 0 ? V : [V[1], V[0], V[3], V[2]]), ...U, LIME); } } }
+    for (const g of wins) { glaze(F, gbs, g, 0); const k = g.k.n, l = (g.b - g.a) / k; for (let i = 0; i < k; i++) for (const e of [-1, 1]) { const C = [[0, 9.32], [0.2, 9.58], [0.5, 9.7]].map(([x, y]) => [g.a + l * (i + 0.5 + e * (0.5 - x)), y]); for (let n = 0; n < 2; n++) { const V = [[...C[n]], [...C[n + 1]], [C[n + 1][0], 9.75], [C[n][0], 9.75]].map(([x, y]) => F.P(x, -0.185, y)); (gbs.detail || T).quad(...(e < 0 ? V : [V[1], V[0], V[3], V[2]]), ...U, LIME); } } }
     for (const h of ways) { const T = gbs.whole || gbs.trim; band(F, T, h, 0.05, 0, 0.3, LIME, 10); for (const s of [h.a - 0.3, h.b]) F.box(T, s, s + 0.3, 0, 0.05, -1, h.y1, LIME); const c = arc(h, 10); for (let i = 0; i < 10; i++) T.quad(F.P(c[i][0], -0.4, c[i][1]), F.P(c[i + 1][0], -0.4, c[i + 1][1]), F.P(c[i + 1][0], 0.05, c[i + 1][1]), F.P(c[i][0], 0.05, c[i][1]), ...U, LIME_D); }
-    { const s = at0(west ? -442.0 : -441.6); F.box(gbs.detail || T, s - 0.05, s + 0.05, 0, 0.13, 0.1, 10.9, DARK); }
+    { const s = at0(west ? -442.0 : -441.6); leader(F, gbs, s, 10.9); }
     if (west) for (const v of [A1 + 2.43, A2 + 2.45, A3 + 2.45, -427.7]) { const s = at0(v); pier(F, gbs, s - 0.32, s + 0.32, [[0.5, -1.5, 6.6, 0.35], [0.28, 6.6, 9.0, 0.4]], tint); gablet(F, gbs.detail || T, s, 0.7, 0.51, 4.7, 0.9); } }
   for (const v of [A1, AS]) lane(P, gbs, v, 90.35, 102.05, tint, floor); for (const v of [A2, A3]) lane(P, gbs, v, 90.35, NEAR + DEEP, tint, floor, true);
 }

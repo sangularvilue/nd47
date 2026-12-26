@@ -13,7 +13,7 @@ const hash = (a, b, c) => { let h = (Math.imul(a, 73856093) ^ Math.imul(b, 19349
 const CELL = 4, key = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
 
 // p: the far pack of a hall. One rectangle per window: triangles in one plane that touch
-export function findWindows(p) {
+export function findWindows(p, lift = null) { // lift: heights moved after the bake (Main Building)
   const by = new Map();
   for (const m of p.m) {
     if (m.l !== 2 || !/^glass/.test(m.c)) continue;
@@ -37,6 +37,7 @@ export function findWindows(p) {
       const r = (w.u1 - w.u0) / 2 + 0.3; for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) { const k = i * 4096 + j; let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(w); }
     }
   }
+  if (lift) for (const w of list) { w.y0 = lift(w.y0, w.x, w.z); w.y1 = lift(w.y1, w.x, w.z); }
   tables.set(hallOf(p.name), grid); return list;
 }
 
