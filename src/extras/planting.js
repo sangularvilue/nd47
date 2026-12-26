@@ -19,7 +19,7 @@ import { lyonsBeds } from '../signature/south.js';
 import { mainPlants } from '../signature/mainplants.js';
 import { bedShift, FRONT_BEDS } from './walks/front.js';
 import { axisMove } from '../axis.js';
-import { bakeFar, farMaterial } from './planting/far.js';
+import { bakeFar, farMaterial, DITHER } from './planting/far.js';
 
 const DIR = new URL('../../assets/planting/', import.meta.url).href, CUT = 0.42;
 const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url)); i.src = url; });
@@ -54,7 +54,6 @@ const VERT = `attribute vec4 aC, aV; uniform vec3 uEye, uSun; uniform vec4 uRang
     float fl = uTime * (2.6 + rnd * 2.2) + rnd * 40.0; vec3 arm = p - c;
     return vec3(d.x, 0.0, d.y * 1.4) + vec3(0.5, 0.35, -0.5) * sin(fl) * dot(arm, arm) * 0.55 * flex; }`;
 const BEGIN = `vec3 iP = instanceMatrix[3].xyz, transformed = position; transformed += swayP(position, aC.xyz, iP, aC.w, aV.y);`;
-const DITHER = 'float ign(vec2 p) { p = floor(p); return fract(sin(dot(p, vec2(12.9898, 78.233)) + p.x * p.y * 0.0137) * 43758.5453); }';      // plain noise: an ordered pattern shows as a weave
 const LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
   vec3 gLeafN, gTrans; float gGloss;
   void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
@@ -67,22 +66,22 @@ const LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
   #undef RE_Direct
   #define RE_Direct RE_Direct_Leaf
 `;
-export function plantMaterial(tex, range) {
-  const uRange = { value: range }, uni = (sh) => { sh.uniforms.uEye = U.eye; sh.uniforms.uSun = U.sun; sh.uniforms.uRange = uRange; sh.uniforms.uTime = G.time; sh.uniforms.uWind = G.wind; };
+export function plantMaterial(tex, range, lift = 0) { // lift: more of the shade's light for clipped evergreens, most at the foot: in photographs a shaded hedge is as green below as above
+  const uLift = { value: lift }, uRange = { value: range }, uni = (sh) => { sh.uniforms.uEye = U.eye; sh.uniforms.uSun = U.sun; sh.uniforms.uRange = uRange; sh.uniforms.uLift = uLift; sh.uniforms.uTime = G.time; sh.uniforms.uWind = G.wind; };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: 0.52, envMapIntensity: 0.8 });
   patch(m, 'planting', (sh) => {
     uni(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 color; ${VERT} varying vec3 vTint; varying vec4 vPl; varying vec2 vFade;`)
       .replace('#include <begin_vertex>', BEGIN).replace('#include <color_vertex>', '')
       .replace('#include <shadowmap_vertex>', `
-        { float dE = distance(uEye, iP); vTint = color * mix(vec3(1.0), instanceColor, aV.w) * vec3(1.0, 0.95 + 0.1 * fract(aV.y * 7.7), 1.0); vPl = vec4(aV.x, aV.z, aV.y, 0.0);
+        { float dE = distance(uEye, iP); vTint = color * mix(vec3(1.0), instanceColor, aV.w) * vec3(1.0, 0.95 + 0.1 * fract(aV.y * 7.7), 1.0); vPl = vec4(aV.x, aV.z, aV.y, aC.y);
           vFade = vec2(uRange.x > 0.0 ? smoothstep(uRange.x - uRange.z, uRange.x, dE) : 1.0, 1.0 - smoothstep(uRange.y - uRange.w, uRange.y, dE));
           #if defined(USE_SHADOWMAP)
             worldPosition.xyz += uSun * 0.06;
           #endif
         }
         #include <shadowmap_vertex>`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint; varying vec4 vPl; varying vec2 vFade; ${DITHER}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uLift; varying vec3 vTint; varying vec4 vPl; varying vec2 vFade; ${DITHER}`)
       .replace('#include <map_fragment>', `
         { float dz = ign(gl_FragCoord.xy); if (vFade.x < 0.999 && 1.0 - dz > vFade.x) discard; if (vFade.y < 0.999 && dz >= vFade.y) discard; }
         vec4 lt = texture2D(map, vMapUv, -0.9 * (1.0 - smoothstep(6.0, 22.0, vViewPosition.z))); /* a spray is a few dozen pixels across: keep its leaves apart up close */ diffuseColor.a *= lt.a; diffuseColor.rgb *= vTint * lt.rgb; gGloss = smoothstep(0.02, 0.3, lt.g) * (0.35 + 0.65 * vPl.z);
@@ -97,7 +96,7 @@ export function plantMaterial(tex, range) {
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.2 * vPl.x;      // sunlight handed on from leaf to leaf
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ) );
         #endif`)
-      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = 0.2 + 0.8 * vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.8 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
+      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = 0.32 + 0.68 * vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 2.1 + 0.3 * vPl.y ) * ( 1.0 + uLift * ( 1.2 - smoothstep( 0.1, 1.0, vPl.w ) ) ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
   });
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = (sh) => { uni(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT}`).replace('#include <begin_vertex>', BEGIN); }; d.customProgramCacheKey = () => 'plantingDepth';
@@ -166,7 +165,8 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 // ---------------- runtime ----------------
 const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
 // the clipped evergreens have one density more, for whoever stands before them: every shoot by itself. Not on phones
-const REACH = { yew: 5.5, hedge: 5.5, tip: 5.5, round: 5.5, low: 4.5, lowTip: 4.5, ball: 4.5, dome: 4.5 };
+const GAIN = { dome: 1.2, ball: 1.2, low: 1.2, round: 1.06, yew: 1.08, hedge: 1.08, tip: 1.08 }; // far pictures against the plants they stand for, measured
+const REACH = { yew: 5.5, hedge: 5.5, tip: 5.5, round: 5.5, low: 4.5, lowTip: 4.5, ball: 4.5, dome: 4.5, viburnum: 4.5 };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
 const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
 const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#c8c0c0', '#b4a4a4', '#d0b8a8'], creeper: ['#d8f4f0', '#c4dcd8', '#a8e4c0', '#ccd4b8'] };
@@ -243,7 +243,7 @@ export async function build(ctx) {
     const most = (b) => { let m = 0; for (const c of own.cells) { let n = 0; for (const e of own.cells) if (Math.hypot(c.x - e.x, c.z - e.z) - c.r - e.r < b + 1.6) n += e.l.length; m = Math.max(m, n); } return Math.max(1, m); };
     const reach = lite || quality !== 'ultra' ? 0 : REACH[name] || 0, lods = (reach ? [reach, ...far] : far).map((b, i) => {
       const l = reach ? i - 1 : i, a = l > (lite ? 1 : 0) ? far[l - 1] : l === 0 ? reach : 0; if (b <= a || (lite && !l)) return null; /* phones begin with the middle density */ const g = l > 2 ? picture.card : shape(l); if (!g) return null;
-      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(room || most(b), l < 0 ? 40 : [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
+      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun, GAIN[name] || 1) } : plantMaterial(atlas, range, REACH[name] && name !== 'viburnum' ? 0.8 : 0), cap = Math.min(room || most(b), l < 0 ? 40 : [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
       im.name = `planting-${name}-${l < 0 ? 'reach' : l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l < (lite ? 2 : 1) || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
       return { im, a: Math.max(0, a - (a ? fade(a) : 0) - 1.6), b: b + 1.6, cap, n: 0, tris: g.userData.tris };
     });
