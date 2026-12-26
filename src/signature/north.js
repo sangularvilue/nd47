@@ -76,8 +76,8 @@ function* laFortune(l, Mesh) {
   }
   for (const b of [90.5, 100.5]) { box(B, 73.5, 74.5, b - 0.36, b + 0.36, 18, 19.5, WHITE, 0.88); box(B, 73.42, 74.58, b - 0.44, b + 0.44, 19.12, 19.4, WHITE, 0.88); box(T, 73.4, 74.6, b - 0.46, b + 0.46, 19.4, 19.52, CREAM, 0.7); }
   if (l < 2) { const F = frame([72.1, 95.2], [-1, 0]); doors(T, F, 2.0, 1.93, 4.55, 0.004, l); sash(T, F, -0.95, 0.95, 4.72, 5.78, 4, l, 0.004); slab(T, F, -1, 1, 0, 0.06, 4.55, 4.72, OAK_D, 0.45); }
-  if (l < 3) { // the door OpenStreetMap has in the corner to the south, under the tall window there; its look is assumed: one oak leaf in a plain cream frame, a stone step
-    const F = frame([103.88, 114], [-1, 0]); for (const k of [-1, 1]) slab(T, F, k * 0.61 - 0.11, k * 0.61 + 0.11, 0, 0.12, 0.3, 2.62, CREAM, 0.7); slab(T, F, -0.8, 0.8, 0, 0.16, 2.62, 2.86, CREAM, 0.7); slab(T, F, -0.5, 0.5, 0, 0.05, 0.45, 2.62, OAK, 0.45); slab(T, F, -1.1, 1.1, 0, 1.2, 0.1, 0.45, BUFF, 0.75);
+  if (l < 3) { // the door OpenStreetMap has in the corner to the south, beside the tall window there; its look is assumed: one oak leaf in a plain cream frame, a stone step
+    const F = frame([103.41, 112.52], [-1, 0]); for (const k of [-1, 1]) slab(T, F, k * 0.61 - 0.11, k * 0.61 + 0.11, 0, 0.12, 0.3, 2.62, CREAM, 0.7); slab(T, F, -0.8, 0.8, 0, 0.16, 2.62, 2.86, CREAM, 0.7); slab(T, F, -0.5, 0.5, 0, 0.05, 0.45, 2.62, OAK, 0.45); slab(T, F, -1.1, 1.1, 0, 1.2, 0.1, 0.45, BUFF, 0.75);
     if (l < 2) { for (const [y0, y1] of [[0.62, 1.2], [1.32, 1.62]]) slab(T, F, -0.36, 0.36, 0.05, 0.07, y0, y1, OAK_D, 0.45); slab(T, F, -0.34, 0.34, 0.05, 0.065, 1.75, 2.45, PANE, 0.12); slab(T, F, 0.36, 0.41, 0.05, 0.12, 1.35, 1.6, [0.5, 0.4, 0.2], 0.3); }
   }
   yield ['brick', B.build()]; yield ['plain', T.build()];
