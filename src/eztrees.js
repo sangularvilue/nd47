@@ -322,15 +322,15 @@ function barkMaterial(tex, V) {
           if (abs(det) > 1e-12) { vec3 gu = (a * gx.x + b * gy.x) / det, gv = (a * gx.y + b * gy.y) / det; float dn = dot(r, bn), dep = near * min(uRelief, uRelief * 1.25 / max(length(gu), 1e-3));
             vec3 v = (r - bn * dn) / max(-dn, 0.3) * dep; vec2 st = vec2(dot(gu, v), dot(gv, v)) / 9.0; float h0 = 1.0, d0 = 0.0, h = 1.0;
             for (int i = 0; i < 9; i++) { h = 1.0 - smoothstep(0.03, 0.34, textureGrad(map, bUv, gx, gy).g); float d = float(i) / 9.0; if (d >= h) { float w = (d - h) / max(d - h + h0 - d0, 1e-4); bUv -= st * w; break; } h0 = h; d0 = d; bUv += st; } } }
-        vec3 bk = textureGrad(map, bUv, gx, gy).rgb; diffuseColor.rgb *= bk;
+        vec3 bk = textureGrad(map, bUv, gx, gy).rgb; { float mossy = 1.0 - smoothstep(0.35, 0.62, bk.b / max(bk.g, 0.01)); bk = mix(bk, dot(bk, vec3(0.3, 0.6, 0.1)) * vec3(1.0, 0.95, 0.78), 0.65 * mossy * uShell); } diffuseColor.rgb *= bk;
         diffuseColor.rgb *= 0.72 + 0.56 * texture2D(map, vMapUv * 0.23 + 0.37).g;
         { float hollow = 1.0 - smoothstep(0.02, 0.2, bk.g), broad = bN(vBp.xyz * vec3(2.2, 0.8, 2.2)), fine = bN(vBp.xyz * vec3(9.0, 4.0, 9.0)), run = bN(vBp.xyz * vec3(7.0, 0.35, 7.0) + 3.0);
           diffuseColor.rgb *= mix(1.0, 0.5, hollow * near) * (0.74 + 0.5 * broad) * mix(1.0, 0.66, smoothstep(0.58, 0.8, run));               // dark hollows, patches, and streaks where rain runs down
           float foot = 1.0 - smoothstep(0.0, 0.5, vBp.y + 0.3 * fine), moss = smoothstep(0.35, 0.75, -vBp.w * 0.45 + 0.6 * broad + 0.35 * fine - 0.12 * vBp.y);
           diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)) * vec3(0.92, 1.12, 0.5), mix(0.5, 0.2, uShell) * moss); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.042, 0.03), mix(0.6, 0.35, uShell) * foot);
           if (uKind > 0.5 && uKind < 1.5) { // a plane tree sheds its bark in plates: cream where it is new, olive and grey-brown where it is older, all brown at the foot
-            float a = bN(vBp.xyz * vec3(4.5, 2.3, 4.5) + 7.0) * 0.75 + 0.25 * bN(vBp.xyz * vec3(13.0, 8.0, 13.0)), b = bN(vBp.xyz * vec3(3.4, 1.9, 3.4) + 31.0) * 0.75 + 0.25 * bN(vBp.xyz * vec3(15.0, 9.0, 15.0) + 5.0), up = smoothstep(0.8, 4.5, vBp.y + 2.0 * broad - 1.0);
-            vec3 c = mix(vec3(0.25, 0.215, 0.165), vec3(0.235, 0.24, 0.15), smoothstep(0.47, 0.5, b)); c = mix(c, vec3(0.45, 0.425, 0.335), smoothstep(0.65 - 0.17 * up, 0.67 - 0.17 * up, a)); diffuseColor.rgb = mix(diffuseColor.rgb, c * (0.8 + 0.4 * fine), 0.25 + 0.7 * up); }
+            float a = bN(vBp.xyz * vec3(8.0, 4.2, 8.0) + 7.0) * 0.75 + 0.25 * bN(vBp.xyz * vec3(13.0, 8.0, 13.0)), b = bN(vBp.xyz * vec3(6.0, 3.3, 6.0) + 31.0) * 0.75 + 0.25 * bN(vBp.xyz * vec3(15.0, 9.0, 15.0) + 5.0), up = smoothstep(0.8, 4.5, vBp.y + 2.0 * broad - 1.0);
+            vec3 c = mix(vec3(0.2, 0.165, 0.12), vec3(0.235, 0.235, 0.15), smoothstep(0.47, 0.5, b)); c = mix(c, vec3(0.45, 0.425, 0.335), smoothstep(0.65 - 0.17 * up, 0.67 - 0.17 * up, a)); diffuseColor.rgb = mix(diffuseColor.rgb, c * (0.7 + 0.36 * fine), 0.72 + 0.23 * up); }
           else if (uKind > 1.5) { float dash = smoothstep(0.7, 0.78, bN(vBp.xyz * vec3(6.0, 42.0, 6.0))), scar = smoothstep(0.76, 0.84, bN(vBp.xyz * vec3(3.0, 5.0, 3.0) + 11.0)); diffuseColor.rgb *= mix(1.0, 0.3, max(dash * 0.8, scar)) * mix(0.45, 1.0, smoothstep(0.1, 1.3, vBp.y + fine)); } }`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv', 'bUv'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

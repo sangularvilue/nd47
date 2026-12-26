@@ -61,7 +61,7 @@ function outsideIn(s, rng) {
   const env = (a, t) => R * s.prof(t) * (1 + 0.44 * (vnoise(Math.cos(a) * 1.6 + sd, t * 3.4, Math.sin(a) * 1.6 + sd) - 0.5) + 0.4 * (vnoise(Math.cos(a) * 4 + sd, t * 9, Math.sin(a) * 4) - 0.5) + (0.07 + (s.lean || 0)) * Math.cos(a - lean));
   // trunk, and the stems it forks into one above the other
   let last = -1; const stem = [], put = (x, y, z, p) => { const i = add(x, y, z, { stem: 1 }); N[i].to = p; stem.push(i); return i; }, fork = s.cb * (s.fork ?? 0.82), tilt = (y) => (s.lean || 0) * Math.min(y, s.cb * 1.5) * Math.min(1, y), top = s.cb + cH * 0.86, foot = [];
-  for (let y = 0; y < fork + (s.leaders - 2) * D * 1.3 + 0.01; y += D) { const k = y / s.h; last = put(Math.cos(lean) * tilt(y) + Math.cos(lean) * R * (s.vase ? 0.02 : 0.05) * Math.sin(k * 9) + (vnoise(y * 0.5, sd, 1) - 0.5) * R * 0.11 * Math.min(1, k * 5), y, Math.sin(lean) * tilt(y) + Math.sin(lean) * R * (s.vase ? 0.02 : 0.05) * Math.sin(k * 9) + (vnoise(y * 0.5, 3, sd) - 0.5) * R * 0.11 * Math.min(1, k * 5), last); foot.push(last); }
+  for (let y = 0; y < fork + (s.leaders - 2) * D * 1.3 + 0.01; y += D) { const k = y / s.h; last = put(Math.cos(lean) * tilt(y) + Math.cos(lean) * R * (s.vase ? 0.02 : 0.05) * Math.sin(k * 9) + (vnoise(y * 0.5, sd, 1) - 0.5) * R * (s.vase ? 0.045 : 0.11) * Math.min(1, k * 5), y, Math.sin(lean) * tilt(y) + Math.sin(lean) * R * (s.vase ? 0.02 : 0.05) * Math.sin(k * 9) + (vnoise(y * 0.5, 3, sd) - 0.5) * R * (s.vase ? 0.045 : 0.11) * Math.min(1, k * 5), last); foot.push(last); }
   for (let k = 0; k < s.leaders; k++) {      // no pole to the top: the trunk itself divides, and every stem leans out before it turns up; one of them, chance decides which, stays steeper
     const a = lean + 2 + k * (6.283 / s.leaders) + (rng() - 0.5) * 0.7, b = foot[Math.min(foot.length - 1, foot.length - s.leaders + 1 + Math.min(k, s.leaders - 2))], steep = k === s.leaders - 2 ? 0.55 : 1, L = (top - N[b].y) * (0.8 + 0.18 * rng()) / (steep < 1 ? 0.95 : 1); let p = b, x = N[b].x, y = N[b].y, z = N[b].z;
     for (let d = 0; d < L; d += D) { const f = d / L, out = (s.leaders < 2 ? 0.07 : s.vase ? 0.2 + 0.75 * f * f : 0.8 * (1 - f) * (s.out || 1) + 0.2) * (0.8 + 0.4 * rng()) * steep, l = Math.hypot(out, 1), aa = a + 0.9 * (vnoise(d * 0.6, k * 9, sd) - 0.5); x += Math.cos(aa) * out / l * D; z += Math.sin(aa) * out / l * D; y += D / l; if (Math.hypot(x, z) > 0.62 * env(aa, (y - s.cb) / cH)) break; p = put(x, y, z, p); }
@@ -193,7 +193,7 @@ function radii(nodes, rt, straight) {
   return kid;
 }
 
-function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thrift = false) {      // thrift: thin wood in few long pieces
+function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thrift = false, tileM = 0.8) {      // thrift: thin wood in few long pieces
   const pos = [], nor = [], uv = [], idx = [], done = new Uint8Array(nodes.length), forks = new Uint8Array(nodes.length), order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
   if (thrift && !lod) nodes.forEach((n, i) => { if (n.p >= 0 && kid[n.p] !== i) forks[n.p] = 1; });      // where something branches off, the long pieces must pass through
   // roots: a few buttresses of unequal strength at unequal distances, each running out into the ground
@@ -217,7 +217,7 @@ function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thr
     tube(ch, -1, r0 * 0.4, lod ? 4 : 7);
   }
   function tube(ch, s0, r0, n) {
-    const sides = n || (thrift && !lod ? (s0 === 0 ? 36 : r0 > 0.12 ? 9 : r0 > 0.05 ? 6 : r0 > 0.03 ? 4 : r0 > 0.022 ? 3 : 1) : r0 > 0.12 ? (lod ? 8 : 28) : r0 > 0.05 ? (lod ? 5 : 10) : r0 > 0.02 ? (lod ? 3 : 4) : 3), rep = Math.max(1, Math.round(6.283 * r0 / 0.8)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
+    const sides = n || (thrift && !lod ? (s0 === 0 ? 36 : r0 > 0.12 ? 9 : r0 > 0.05 ? 6 : r0 > 0.03 ? 4 : r0 > 0.022 ? 3 : 1) : r0 > 0.12 ? (lod ? 8 : 28) : r0 > 0.05 ? (lod ? 5 : 10) : r0 > 0.02 ? (lod ? 3 : 4) : 3), rep = Math.max(1, Math.round(6.283 * r0 / tileM)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
     U.set(1, 0, 0);
     const P = ch.map((c, i) => {
       const a = ch[Math.max(0, i - 1)], b = ch[Math.min(ch.length - 1, i + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); U.addScaledVector(T, -U.dot(T)); if (U.lengthSq() < 1e-4) U.set(0, 0, 1).addScaledVector(T, -T.z); U.normalize(); W.crossVectors(T, U);
@@ -297,7 +297,7 @@ export function growTree(s, i, share = 1, sunY = 0.5) {
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
   // the last twigs are 8 mm thick: on broadleaved trees they are drawn too, or the sprays at the edge of the crown hang in the air
-  return { ...s, baked: true, i, grow: GROW * Math.sqrt(KEEP / keep), crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0115 : 0.0079, true), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4, 0.022, true), leaf0: cardGeometry(cards, crown, false), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+  return { ...s, baked: true, i, grow: GROW * Math.sqrt(KEEP / keep), crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0115 : 0.0079, true, 0.75 + Math.max(0, s.rt - 0.16) * 2), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4, 0.022, true), leaf0: cardGeometry(cards, crown, false), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle
