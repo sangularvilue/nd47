@@ -1,6 +1,6 @@
 // Entrances of the halls: carved limestone portals, oak and glazed doors, stoops with rails, lanterns. One kit of parts per family, instanced
 // at the survey's door points (data.doors: x, y, outward normal, rank, building). See doors/kits.js for the parts and doors/windows.js for the window units.
-import { northGround } from '../signature/north.js';
+import { northGround, northDoors } from '../signature/north.js';
 import * as THREE from 'three';
 import { installMaterial } from '../materials.js';
 import { facadeOf } from '../buildings.js';
@@ -45,7 +45,7 @@ function fit(data, b, w, lift, kits) {
 // Surveyed entrances (OpenStreetMap) of buildings whose walls are not in the survey's list: [x, y, nx, ny, main, building, kit, wall from, wall to]. The kind of door is assumed.
 function handDoors(data) {
   const l = []; if (data.libDoor) { const g = groundRing(data.libDoor), n = data.libDoor.dir; for (const [x, y] of [[469.8, -79.1], [470.1, -85.5], [467.8, -34]]) l.push([x, y, ...n, 0, 16109833, 'modern', g[5], g[6]]); } // the ground floor stands back under the upper one
-  l.push(linkDoor()); return l;
+  l.push(linkDoor(), ...northDoors()); return l;
 }
 export function placeDoors(data, TER) {
   const byId = new Map(data.buildings.map((b) => [b.id, b])), walks = [], out = [], cell = new Map(), key = (x, y) => (x >> 4) + ',' + (y >> 4);

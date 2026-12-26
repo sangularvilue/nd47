@@ -73,7 +73,7 @@ export function prepareSouthQuad(data) {
     if (data.doors && DOORS[b.id]) { data.doors = data.doors.filter((d) => d[5] !== b.id); for (const [u, v, d, main] of DOORS[b.id]) { const f = look(P, d, d === 'N' || d === 'S' ? v : u, d === 'N' || d === 'S' ? u : v, 2); data.doors.push([...f.xy(1), ...f.n, main, b.id]); } }
     b.cuts = (OPEN[b.id] || []).map(([d, at, m, ws]) => ({ F: look(P, d, at, m, 20), hs: ws.map(([s, w, y0, y1, n, ny]) => win(10 + s, w, y0, y1, { n, ny })) }));
     if (b.id === ROCKNE) rockneCuts(P, b);
-    b.lean = light; b.pipes = sparse(b.id === DILLON ? 26 : 20, b.id === OSH ? (p) => { const [u, v] = turn(-b.ax)(p[0], p[1]); return u < 269 && Math.abs(v + 281.3) < 4.2; } : null);
+    b.lean = light; b.pipes = sparse(b.id === DILLON ? 26 : b.id === ALUMNI ? 32 : 20, b.id === OSH ? (p) => { const [u, v] = turn(-b.ax)(p[0], p[1]); return u < 269 && Math.abs(v + 281.3) < 4.2; } : null);
     const blank = BLANK[b.id]; b.plan = (r) => {
       const at = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], L = Math.hypot(r[2] - r[0], r[3] - r[1]), d = [(r[2] - r[0]) / L, (r[3] - r[1]) / L];
       const c = b.cuts.find(({ F }) => F.d[0] * d[0] + F.d[1] * d[1] > 0.99 && Math.abs((at[0] - F.p[0]) * F.n[0] + (at[1] - F.p[1]) * F.n[1]) < 0.15 && Math.abs((at[0] - F.p[0]) * F.d[0] + (at[1] - F.p[1]) * F.d[1] - F.L / 2) < F.L / 2 && L < F.L + 1);
@@ -117,7 +117,7 @@ const HALLS = {
     breast(look(P, 'N', -356.8, -16.4, 3.4), gbs, 1.7, 2, 0.9, 9.6, 1.5, 21, tint);
     pane(SG, gbs, 4.2, 1.5, 10.6, 12.2, 0, 2); bands(SG, gbs, 4.2, 4.2, 9.6, 5.5, [9.7]); pane(look(P, 'W', -62.5, -354.5, 8.6), gbs, 4.3, 1.2, 10.6, 12, 0, 2);
     // the battlemented tower, a stair turret on one corner
-    const t = [[-21.3, -408], [-12.4, -408], [-12.4, -396.6], [-21.3, -396.6]], ws = (i, L) => [1.3, 4.6, 7.9, 11.2].flatMap((y) => (i === 3 && y < 11 ? [] : [L / 2 - 1.9, L / 2 + 1.9].map((s) => win(s, 1.5, y, y + 1.9, { n: 2 })))).concat([L * 0.25, L * 0.75].map((s) => win(s, 0.55, 14.8, 16.4, { n: 1, ring: 0.14 })));
+    const t = [[-21.3, -408], [-12.4, -408], [-12.4, -396.6], [-21.3, -396.6]], ws = (i, L) => [1.3, 4.6, 7.9, 11.2].flatMap((y) => (i === 3 && y < 11 ? [] : [L / 2 - 1.9, L / 2 + 1.9].map((s) => win(s, 1.5, y, y + 1.9, { n: 2, flat: 1 })))).concat([L * 0.25, L * 0.75].map((s) => win(s, 0.55, 14.8, 16.4, { n: 1, ring: 0.14, flat: 1 })));
     prism(P, gbs, t, -1.4, 18.7, { tint, wins: ws, merlon: true, courses: [14, 17.9], roof: false }); prism(P, gbs, octagon(-12.9, -404.4, 1.35), -1.4, 20.2, { tint, merlon: false, courses: [14, 17.9], wins: (i) => (i < 3 || i > 6 ? [win(0.52, 0.3, 11, 12, { n: 1, ring: 0.08 })] : []) });
   },
   [DILLON](P, gbs, tint) {

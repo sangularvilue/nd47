@@ -11,7 +11,11 @@ const dir = (th, az) => [Math.sin(th) * Math.cos(az), Math.sin(th) * Math.sin(az
 const node = (k, j, i) => { if (!j) return [0, 0, 1]; const a = dir(TH * j / J, T0 + k * Math.PI * 0.4), b = dir(TH * j / J, T0 + (k + 1) * Math.PI * 0.4), t = i / j, w = Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]), p = Math.sin((1 - t) * w) / Math.sin(w), q = Math.sin(t * w) / Math.sin(w); return a.map((v, c) => v * p + b[c] * q); };
 const place = (d, r) => [d[0] * r, d[1] * r, d[2] * r - D];
 const POSTS = [254, 264.5, 275.5, 286].map((t) => { const a = t * Math.PI / 180; return [Math.cos(a) * 30.1, Math.sin(a) * 30.1]; });
-export const stepanPosts = () => POSTS.map(([x, y]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [C[0] + x + i * 0.16, C[1] + y + j * 0.16]));
+const stepanPosts = () => POSTS.map(([x, y]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [C[0] + x + i * 0.16, C[1] + y + j * 0.16]));
+// what a walker meets: the wall under the rim, the buttresses, the canopy's posts and the entrance building, so that the space between the buttresses and before the doors is free
+const ENTRY = [[386.8, 428.7], [406.2, 429.8], [409, 435.5], [401.4, 438.9], [399, 439.9], [396.3, 439.7], [393.5, 439.2], [383.8, 434.1]];
+export const stepanSolids = () => { const rim = []; for (let k = 0; k < 5; k++) for (let i = 0; i < J; i++) { const [x, y] = place(node(k, J, i), R - 0.24), r = Math.hypot(x, y); rim.push([x / r, y / r, r]); }
+  const at = ([x, y, r], d, s = 0) => [C[0] + x * (r + d) - y * s, C[1] + y * (r + d) + x * s]; return [rim.map((p) => at(p, -SET)), ENTRY, ...rim.map((p) => [at(p, 0.55, -0.17), at(p, 0.55, 0.17), at(p, -SET, 0.17), at(p, -SET, -0.17)]), ...stepanPosts()]; };
 
 export function stepanRoof(base) {
   const v = [], put = (...p) => { for (const q of p) v.push(q[0], q[2], -q[1]); };
@@ -39,6 +43,6 @@ export function stepanWalls(gbs, tint) {
   const arcOf = (r, y) => [250, 263.3, 276.6, 290].map((t) => { const a = t * Math.PI / 180; return W(P(Math.cos(a) * r, Math.sin(a) * r), y); }), o = arcOf(30.6, 3.2), i = arcOf(22.6, 3.2), o2 = arcOf(30.6, 2.85), i2 = arcOf(22.6, 2.85); for (let e = 0; e < 3; e++) { T.quad(o[e], o[e + 1], i[e + 1], i[e], ...U, CONC); T.quad(o2[e], o2[e + 1], o[e + 1], o[e], ...U, CONC); T.quad(i2[e], i2[e + 1], o2[e + 1], o2[e], ...U, shade(CONC, 0.8)); } T.quad(i2[0], o2[0], o[0], i[0], ...U, CONC); T.quad(o2[3], i2[3], i[3], o[3], ...U, CONC);
   for (const [x, y] of POSTS) prism(P, gbs, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [x + s * 0.13, y + t * 0.13]), -0.6, 2.85, { stone: FR, roof: false, cap: 0 });
   // the flat-roofed entrance building to the north, 3.2 m
-  const A = [[386.8, 428.7], [406.2, 429.8], [409, 435.5], [401.4, 438.9], [399, 439.9], [396.3, 439.7], [393.5, 439.2], [383.8, 434.1]].map(([x, y]) => [x - C[0], y - C[1]]);
+  const A = ENTRY.map(([x, y]) => [x - C[0], y - C[1]]);
   prism(P, gbs, A, -1, 3.2, { tint, cap: 0.2, wins: (e, L) => (e === 2 || e === 6 ? [0.3, 0.7].map((s) => win(L * s, 1.8, 0.9, 2.4, { n: 2, ring: 0, frame: FR })) : e === 4 ? [win(L / 2, 1.9, 0.02, 2.4, { n: 2, ny: [2.1], ring: 0, frame: FR })] : []) });
 }
