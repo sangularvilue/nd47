@@ -43,6 +43,7 @@ import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider 
 import { inPoly, placeKey } from './geo.js';
 import { buildHud } from './hud.js';
 import { warmUp, prefetch, installPerf } from './perf.js';
+import { compileWorld } from './compile.js';
 import { buildExtras } from './extras.js';
 import { FILM, filmFiltering } from './level.js';
 import { createEngine } from './engine.js';
@@ -264,12 +265,12 @@ async function init() {
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
-  finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps }); perfT = T;
+  finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps, lite: LITE }); perfT = T;
   const cards = people.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
   if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   if (cards) cards.visible = true;
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, film: FILM, groundY: TER.h(25, -300) });
-  await renderer.compileAsync(scene, camera);
+  await compileWorld(renderer, scene, camera); // what has changed since: the metals now mirror their surroundings
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
