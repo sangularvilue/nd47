@@ -21,9 +21,9 @@ size, samples, begin, stop, stride = map(int, args[2:7])
 options = set(args[7:])
 recital = "recital" in options
 portrait = "portrait" in options or recital
-if options - {"body", "cloth", "location", "passes", "window", "portrait", "recital"}:
+if options - {"body", "cloth", "location", "passes", "window", "portrait", "recital", "coverage"}:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait and recital"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital and coverage"
     )
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
@@ -415,6 +415,15 @@ for i in indices:
     mesh.update()
     update_hair(i)
     update_fibers(face[i])
+    if "coverage" in options:
+        from crew_check import projected_gaps
+
+        result = projected_gaps(cam, objects[outfit_id], objects[head_id])
+        (out / f"{i:04d}.json").write_text(json.dumps(result))
+        print("COVERAGE", i, result["pixels"], result["widest"])
+        if result["pixels"]:
+            raise RuntimeError(f"Exposed gap along the crew neck at frame {i}")
+        continue
     scene.render.filepath = str(out / f"{i:04d}.{suffix}")
     bpy.ops.render.render(write_still=True)
     print("FRAME", i, time.monotonic() - start, flush=True)

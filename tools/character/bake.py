@@ -47,9 +47,58 @@ def pack(name, arrays, info):
     header = json.dumps(dict(**info, arrays=table, version=1), separators=(",", ":")).encode()
     header += b" " * (-len(header) % 4)
     raw = struct.pack("<I", len(header)) + header + data
+    if "--outfit0" in sys.argv and name != "outfit0":
+        return
     path = out / (name + ".bin.gz")
     path.write_bytes(gzip.compress(raw, 9, mtime=0))
     print(name, len(raw), path.stat().st_size, info.get("groups"))
+
+
+def facing(a, groups):
+    """Continue the exposed front of the separate crew band under the tee."""
+    count = len(a["ao"])
+    uv = a["uv"].reshape(count, 2)
+    d = a["drape"].reshape(4, count, 3)
+    # UV chart from people2/crown.py. The 57 samples include the back seam.
+    edge = np.where((uv[:, 1] == round(65535 * 0.248)) & (a["knit"][:, 0] == 255))[0]
+    edge = edge[np.argsort(uv[edge, 0])]
+    if len(edge) != 57:
+        raise ValueError("Expected the varsity.v1 crew band")
+    edge = edge[14:43]
+    n = len(edge)
+    # Roll under the ribbing, then let the facing flare over the clavicles.
+    # Skin the strips with the same joint rows as the lip for every drape.
+    side = np.sin(np.linspace(-np.pi / 2, np.pi / 2, n))
+    rows = [edge]
+    strips = []
+    panels = []
+    tex = []
+    for dx, drop, dz in [(0.8, 2.8, -1.5), (9, 21, 0), (24, 55, 3)]:
+        prev = rows[-1]
+        row = np.arange(n) + count + n * len(panels)
+        rows.append(row)
+        strips.extend(
+            [
+                np.stack([prev[1:], prev[:-1], row[:-1]], 1),
+                np.stack([prev[1:], row[:-1], row[1:]], 1),
+            ]
+        )
+        panel = d[:, edge].copy()
+        delta = np.stack([dx * side, np.full(n, -drop), dz + (dx * 0.5) * side**2], 1)
+        panel[0] += np.rint(12 * delta).astype("i2")
+        panels.append(panel)
+        coords = uv[edge].copy()
+        coords[:, 1] -= round(drop * 65535 / 4000)
+        tex.append(coords)
+    at = groups["hands"] + groups["tee"]
+    added = np.concatenate(strips).astype("uint16").ravel()
+    a["ix"] = np.concatenate([a["ix"].ravel()[:at], added, a["ix"].ravel()[at:]])
+    groups["tee"] += len(added)
+    a["drape"] = np.concatenate([d, *panels], axis=1)
+    a["uv"] = np.concatenate([uv, *tex])
+    a["knit"] = np.concatenate([a["knit"], np.zeros((n * len(panels), 2), "uint8")])
+    for k in ["J", "W", "ao"]:
+        a[k] = np.concatenate([a[k]] + [a[k][edge]] * len(panels))
 
 
 def reduce(v, f, target):
@@ -133,6 +182,8 @@ for level, budgets in enumerate(
     )
     for k in ["J", "W"]:
         arrays[k] = part(k).reshape(N, 4)[ids]
+    if level == 0:
+        facing(arrays, groups)
     pack(
         "outfit" + str(level),
         arrays,
@@ -141,10 +192,13 @@ for level, budgets in enumerate(
             joints=joints,
             eye=eye.tolist(),
             walk=meta["walkw"],
-            count=len(ids),
+            count=len(arrays["ao"]),
             detailScale=meta["det"],
         ),
     )
+
+    if "--outfit0" in sys.argv:
+        sys.exit(0)
 
 
 # ICT coordinates in cm, Y up, +Z forward. Store relative to the midpoint of the eyeballs.

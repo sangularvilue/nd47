@@ -24,7 +24,7 @@ export function intersects(a, b) {
   return false;
 }
 
-export function countCrossings(inner, outer) {
+export function countCrossings(inner, outer, visit) {
   const grid = new Map();
   for (const tri of inner)
     cells(tri, (key) => {
@@ -38,6 +38,9 @@ export function countCrossings(inner, outer) {
       if (crosses || !grid.has(key)) return;
       for (const q of grid.get(key))
         if (intersects(tri, q) || intersects(q, tri)) {
+          // One example per crossed outer triangle. hit is shared scratch
+          // storage, so readers needing the point later must copy it.
+          visit?.(tri, q, hit);
           crosses = true;
           break;
         }

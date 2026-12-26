@@ -406,7 +406,8 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   const point = new T.Vector3(),
     inverse = new T.Quaternion();
   // Soften the skin where the crew band touches it. At the garment edge
-  // preserve a few mm of ease and let the trapezius flare below the knit.
+  // preserve a few mm of ease. The lower mesh ends inside the knit,
+  // so taper its hidden edge behind the facing even well below the rim.
   function followRim(p, rim) {
     const a = Math.atan2(p.x, p.z);
     let j = 0;
@@ -417,11 +418,12 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     const after = j < rim.length ? hi.angle : hi.angle + 2 * Math.PI;
     const t = (a - before) / Math.max(1e-7, after - before);
     const h = p.y - (lo.y + t * (hi.y - lo.y));
-    const contact = smooth(0.035, 0.004, Math.abs(h));
+    const contact = smooth(0.035, 0.004, h);
     if (contact === 0) return;
     const d = Math.hypot(p.x, p.z);
-    const limit = lo.radius + t * (hi.radius - lo.radius) - 0.0035 - 0.28 * h;
-    const shift = Math.min(0.008, Math.max(-0.012, limit - d)) * contact;
+    const covered = smooth(-0.002, -0.014, h);
+    const limit = lo.radius + t * (hi.radius - lo.radius) - 0.0035 - 0.28 * Math.max(0, h) - 0.003 * covered;
+    const shift = Math.min(0.008 * (1 - covered), Math.max(-0.012 - 0.036 * covered, limit - d)) * contact;
     const factor = 1 + shift / Math.max(0.001, d);
     p.x *= factor;
     p.z *= factor;

@@ -2,7 +2,7 @@
 // and segment/triangle intersections so nearby layers are not counted as clipping.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { Vector3 } from 'three';
+import { Triangle, Vector3 } from 'three';
 import { cells, ray, hit, countCrossings } from './intersections.mjs';
 import { cast, readPack, validate } from '../../src/character/recipe.mjs';
 import { makeRig } from '../../src/character/rig.mjs';
@@ -12,8 +12,24 @@ const pack = (k) => readPack(Uint8Array.from(gunzipSync(data(k + '.bin.gz'))).bu
 const body = pack('outfit0'),
   collider = pack('collider'),
   clip = JSON.parse(data('cart.json'));
-const recipes =
-  process.argv.length > 2 ? process.argv.slice(2).map((f) => validate(JSON.parse(readFileSync(f)))) : cast;
+const regions = process.argv.includes('--regions');
+const dense = process.argv.includes('--dense');
+const strict = process.argv.includes('--check-torso');
+const files = process.argv.slice(2).filter((f) => !['--regions', '--dense', '--check-torso'].includes(f));
+const recipes = files.length ? files.map((f) => validate(JSON.parse(readFileSync(f)))) : cast;
+
+// Locate a crossing in the rest drape, so a seated pose, a tall character
+// and a child use the same garment coordinates. Units of drape are 1/12000 m.
+function restPoint(tri, hit) {
+  const weights = Triangle.getBarycoord(hit, ...tri, new Vector3());
+  if (!weights) throw Error('Degenerate outer triangle at contact');
+  const point = new Vector3();
+  for (let i = 0; i < 3; ++i) {
+    const index = body.ix[tri.offset + i];
+    point.addScaledVector(new Vector3().fromArray(body.drape, 3 * index), weights.getComponent(i) / 12);
+  }
+  return point;
+}
 function collisions(positions, skin) {
   const at = (a, k) => new Vector3().fromArray(a, 3 * k);
   const layers = {},
@@ -21,15 +37,15 @@ function collisions(positions, skin) {
   let start = 0;
   for (const [name, n] of Object.entries(body.groups)) {
     const triangles = (layers[name] = []);
-    for (let j = start; j < start + n; j += 3)
-      triangles.push([
-        at(positions, body.ix[j]),
-        at(positions, body.ix[j + 1]),
-        at(positions, body.ix[j + 2]),
-      ]);
+    for (let j = start; j < start + n; j += 3) {
+      const tri = [at(positions, body.ix[j]), at(positions, body.ix[j + 1]), at(positions, body.ix[j + 2])];
+      if (regions) tri.offset = j;
+      triangles.push(tri);
+    }
     start += n;
   }
-  const report = {};
+  const report = {},
+    contacts = {};
   for (const [inner, outer] of [
     ['tee', 'varsity'],
     ['denim', 'varsity'],
@@ -37,8 +53,17 @@ function collisions(positions, skin) {
     ['hands', 'sleeves'],
     ['sleeves', 'denim'],
   ]) {
-    const count = countCrossings(layers[inner], layers[outer]).length;
-    if (count) report[inner + '/' + outer] = count;
+    const pair = inner + '/' + outer;
+    const locate = (outerTri, innerTri, hit) => {
+      const p = restPoint(outerTri, hit);
+      (contacts[pair] ??= []).push([
+        outerTri.offset / 3,
+        innerTri.offset / 3,
+        ...p.toArray().map(Math.round),
+      ]);
+    };
+    const count = countCrossings(layers[inner], layers[outer], regions ? locate : undefined).length;
+    if (count) report[pair] = count;
   }
   // Body samples are a separate one-sided proximity warning. Open edges, folds
   // and hidden surfaces can trigger these. Do not treat the count as proof.
@@ -70,7 +95,7 @@ function collisions(positions, skin) {
     }
     if (flagged.size) warnings[name] = flagged.size;
   }
-  return { crossedTriangles: report, bodyWarnings: warnings };
+  return { crossedTriangles: report, bodyWarnings: warnings, contacts: regions ? contacts : undefined };
 }
 const rows = [];
 for (const recipe of recipes) {
@@ -81,7 +106,7 @@ for (const recipe of recipes) {
     ['Reach', 0],
     ['Sit', 0],
     ['Turn', 0.78],
-    ...Array.from({ length: 8 }, (_, i) => ['Walk', i / 6]),
+    ...Array.from({ length: dense ? 32 : 8 }, (_, i) => ['Walk', i / (dense ? 24 : 6)]),
   ]) {
     const state = rig.pose(mode, seconds, sample(clip, seconds, false));
     const skin = rig.skin(rest, collider.J, collider.W, new Float32Array(rest.length));
@@ -89,3 +114,16 @@ for (const recipe of recipes) {
   }
 }
 console.log(JSON.stringify(rows, null, 2));
+
+if (strict) {
+  for (const row of rows) {
+    for (const pair of ['tee/varsity', 'denim/varsity', 'denim/tee']) {
+      if (row.crossedTriangles[pair])
+        throw Error(
+          [row.name, row.mode, row.seconds, pair, row.crossedTriangles[pair] + ' crossed triangles'].join(
+            ' ',
+          ),
+        );
+    }
+  }
+}

@@ -1,9 +1,10 @@
 // Signed radial separation between the inside top loop of the crew neck
 // and the animated head surface. Sampled clearances are in world mm.
-const { run } = require('./browser.cjs');
-run(async (page) => {
+const { runCache } = require('./browser.cjs');
+runCache(async (page) => {
   const report = await page.evaluate(async (growth) => {
     const { Ray, Vector3 } = await import('three');
+    const { countCrossings } = await import('./tools/character/intersections.mjs');
     const { character, pack } = await import('./src/character/nd47.mjs');
     const { cast, growthCast } = await import('./src/character/recipe.mjs');
     const body = await pack('outfit0'),
@@ -58,7 +59,25 @@ run(async (page) => {
           return Math.round(1000 * (0.04 - distance) * 10) / 10;
         });
         const measured = gaps.filter((v) => v !== null);
+        const skin = tri.map((f) => Array.from(f, (k) => vertices.get(k)));
+        const crossings = {};
+        let start = body.groups.hands;
+        for (const name of ['tee', 'varsity']) {
+          const layer = [];
+          for (let j = start; j < start + body.groups[name]; j += 3) {
+            const ids = body.ix.slice(j, j + 3);
+            if (ids.some((i) => body.drape[3 * i + 1] > 1.3 * 12000))
+              layer.push(
+                Array.from(ids, (i) =>
+                  new Vector3().fromArray(state.positions, 3 * i).applyMatrix4(a.outfit.matrixWorld),
+                ),
+              );
+          }
+          start += body.groups[name];
+          crossings[name] = countCrossings(skin, layer).length;
+        }
         report.push({
+          crossings,
           name: recipe.name,
           mode,
           time,
@@ -75,6 +94,6 @@ run(async (page) => {
   }, process.argv.includes('--growth'));
   console.log(JSON.stringify(report, null, 2));
   for (const row of report)
-    if (row.hits !== 56 || row.min < 0 || row.max > 12)
+    if (row.hits !== 56 || row.min < 0 || row.max > 12 || row.crossings.tee || row.crossings.varsity)
       throw Error('Check inner tee clearance ' + JSON.stringify(row));
 });

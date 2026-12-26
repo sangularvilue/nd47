@@ -672,3 +672,30 @@ node tools/character/review-test.cjs
 384 square at 24 fps, 7.75 s, licensed LibriSpeech with inferred cues. All 13 requested cues landed on the requested decoded frames in both players. Measured audio lag 0 samples, normalized correlation 0.999765. The graph reports signed vertical and depth offsets in skull-local mm. At frame 108 on “of”, the upper marker sits 2.41 mm lower and 6.84 mm forward of the lower marker. Vertical overlap alone is insufficient evidence of penetration.
 
 The release of “May” looks less abrupt. The lips gather then spread around “Queen”, revealing the upper teeth. Blink and gaze changes read at speed. Similar repeated jaw arcs, muted cheeks, dim catchlights, broad dark hair highlights and the regular collar still give away the render. No paired facial capture or blind live-action result.
+
+## 38 · Seat the neck and refit varsity.v1
+
+[Refitted frame 134](evidence/draped-vowel.png) · [Dense fit report](evidence/draped-fit.json) · [Adult neck](evidence/crew-adults.json) · [Growth stages](evidence/crew-youth.json)
+
+Adopt outfit0.bin.gz, pigment.png, relief.png, rig.mjs and face.mjs together. Regenerate posed caches for the new tee indices. Existing recipes and performances are unchanged. The collar has less height, a slight asymmetric pull, a folded facing over the missing front wedges and a wider jacket opening. New skin texture extends under the jaw. The rig now bounds the lower neck inside the garment, rolls the undershirt hem over the leg, allows space for the jeans and seats the back armhole. Film and studio gain 87 vertices and 168 triangles, 1,254 compressed bytes. The simplified tiers use the same refit field without the extra panel. No kit or campus change.
+
+The previous garment in 22b953a had 1,021 tee/jacket, 344 denim/tee and 20 denim/jacket crossed outer triangles in the 36-sample test. The revised garment had zero for those three pairs over both 36 and 108 samples. Dense mode measures stand, reach, sit, turn and 32 samples of the 4/3 s walk per actor. The 108 rows still contain 900 hand/sleeve and 822 sleeve/denim crossings. Inspect cuff and wrist boundaries and arms near the hips next. Body proximity warnings are separate. Extreme recipes, intermediate poses and simplified charts are unqualified.
+
+Across the 24 adult and 24 growth poses the test found zero lower-neck crossings against the tee or varsity. All 2,688 top rays hit. Clearances were 3.2–11.0 mm for Reed, Ellis and Lane and 2.0–5.5 mm at ages 5, 9 and 13. A failed trial exposed the neck below the band even with no detected collision. The original band in tools/people2/crown.py sits separately from the tee. A camera test now checks both sides after subdivision. The trial with no facing left 216, 214 and 220 pixels exposed at frames 85, 111 and 134. Adding the facing closed all three at the fixed 384-square camera. This does not verify the entire neckline from every angle.
+
+```sh
+export PYTHONPATH=/workspace/deps OPENBLAS_NUM_THREADS=1 CHARACTER_HDR=/workspace/hero/room.hdr
+python tools/character/bake.py /workspace/ict /workspace/mpfb --outfit0
+python tools/character/detail.py /workspace/hero
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/neckline.cjs
+node tools/character/neckline.cjs --growth
+node tools/character/audit.mjs --dense --check-torso
+node tools/character/audit.mjs --regions
+node tools/character/export.cjs "$w/cache" 24 - docs/character/evidence/inflected.json
+CHARACTER_FRAMES=85,111,134 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/cache" "$w/crew" 384 1 50 236 1 recital coverage
+CHARACTER_FRAMES=85,111,134 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/cache" "$w/still" 384 5 50 236 1 recital passes
+python tools/character/resolve.py "$w/still" "$w/still" .085
+```
+
+The cache exporter and neckline tool use the editor import map with direct actor imports to keep a WebGL loop off the render CPU. Keep the normal browser tests as an independent editor check. The seam regression test verifies the direction of shared edges and matching skin weights. 34 Node tests and 3 speech-cache tests passed.

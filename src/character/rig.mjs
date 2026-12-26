@@ -84,11 +84,50 @@ export function makeRig(asset, r) {
       stature(y) * (1 - arm) + armY * arm,
       z + dz + (armZ - z - dz) * arm + (z - 0.014) * foot * r.feet * 0.0018,
     );
+    // Reserve room for the undershirt and jeans beneath the knitted hem.
+    // Resolve the gap in each drape before mixing walk phases so that it
+    // follows the pelvis rather than expanding along fixed world axes.
+    if (material === 'tee' || material === 'varsity') {
+      const outer = material === 'varsity';
+      const hem = smooth(outer ? 0.96 : 0.911, outer ? 0.871 : 0.808, y);
+      const thigh = smooth(0.032, 0.112, z) * smooth(0.925, 0.802, y);
+      const seatEase = smooth(0.014, -0.054, z);
+      const easeMm = outer ? 13 + 8 * seatEase : 5 + 16 * seatEase * smooth(0.834, 0.785, y);
+      const space =
+        ((easeMm * hem + (outer ? 17 : 14) * thigh) * 0.001) / Math.max(0.09, Math.hypot(x, z - 0.02));
+      result.x += x * space;
+      result.z += (z - 0.02) * space;
+      if (outer) {
+        const placket = smooth(0.135, 0.066, ax) * smooth(0.971, 1.044, y) * smooth(1.403, 1.306, y);
+        result.z += 0.0075 * placket * smooth(0.05, 0.126, z);
+      } else {
+        const armhole =
+          smooth(0.166, 0.205, ax) *
+          smooth(0.257, 0.222, ax) *
+          smooth(1.134, 1.201, y) *
+          smooth(1.282, 1.229, y) *
+          smooth(0.028, -0.018, z);
+        // Let the front hem ride up over the flexed thigh instead of
+        // stretching the jersey away from the leg along its entire length.
+        result.y += 0.026 * thigh * smooth(0.845, 0.782, y);
+        result.x -= 0.002 * armhole * side;
+        result.z -= 0.012 * armhole;
+      }
+    }
     if (y > 1.32 && ax < 0.21) {
       const front = smooth(0.024, 0.085, z);
       const back = smooth(0.023, -0.031, z);
       if (material === 'tee') {
-        result.y -= 0.005 * front * opening;
+        // The crew is cut on a slope. Lift its joining seam toward the
+        // folded edge using the same field on both sides of the UV split.
+        // Keep the inside lip seated against the existing neck contour.
+        const across = y + 0.39 * z;
+        const seam = smooth(1.39, 1.449, across) * smooth(1.477, 1.449, across);
+        const band = smooth(0.115, 0.082, Math.hypot(x, z - 0.019));
+        const tension = Math.sin(76 * x + 33 * z) + 0.45 * Math.sin(173 * x - 82 * z);
+        result.y += band * seam * (0.0076 + 0.0028 * front + 0.0016 * tension);
+        result.y -= (0.005 + 0.0019 * tension + 0.026 * x) * front * opening;
+        result.z += 0.0017 * tension * band * seam * front;
         result.z += (0.001 * front + 0.01 * back) * opening;
       } else if (material === 'varsity' || material === 'sleeves') {
         const rise = smooth(1.452, 1.492, y + 0.39 * z);
@@ -97,6 +136,12 @@ export function makeRig(asset, r) {
         result.y -= stand * (0.014 + 0.003 * side + 0.0025 * fold);
         result.x -= stand * (0.076 * x * (1 - front) + 0.002 * fold);
         result.z += stand * (0.01 * back + 0.006 * front + 0.002 * fold);
+        // Spread the leading edges of the open jacket over the ribbing.
+        // A slight unequal pull keeps the edges off the same horizontal.
+        const lapel = front * smooth(1.343, 1.431, y) * smooth(0.103, 0.035, ax);
+        result.x += side * lapel * (0.014 + side * 0.004);
+        result.y -= lapel * (0.0035 - side * 0.003);
+        result.z += lapel * (0.007 - side * 0.002);
         // Compression between the high point of the arm and the collar seam.
         const panel = smooth(1.32, 1.404, y) * smooth(0.21, 0.146, ax) * smooth(0.065, 0.1, ax);
         const crease = y - 1.418 + (ax - 0.12) * 0.47 - 0.2 * z + x * 0.055;

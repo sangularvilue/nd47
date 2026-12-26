@@ -699,3 +699,31 @@ test('the checked-in pitch curve releases the May seal over several frames', asy
     assert.ok(gaps[i] > gaps[i - 1] && gaps[i] - gaps[i - 1] < 7.1);
   }
 });
+
+test('the varsity facing continues each front rib edge and inherits its four skin weights', () => {
+  const { groups, ix, count, knit, uv, J, W } = pack('outfit0');
+  const band = Array.from({ length: count }, (_, i) => i)
+    .filter((i) => uv[i * 2 + 1] === Math.round(0.248 * 65535) && knit[2 * i] === 255)
+    .sort((a, b) => uv[2 * a] - uv[2 * b]);
+  assert.equal(band.length, 57);
+  const edge = band.slice(14, 43);
+  const directed = new Map();
+  for (let i = groups.hands; i < groups.hands + groups.tee; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const key = ix[i + j] * count + ix[i + ((j + 1) % 3)];
+      directed.set(key, (directed.get(key) || 0) + 1);
+    }
+  }
+  for (let step = 0; step < 3; step++) {
+    for (let i = 0; i < edge.length; i++) {
+      const dest = count - (3 - step) * edge.length + i;
+      for (const attr of [J, W])
+        assert.deepEqual(attr.slice(dest * 4, dest * 4 + 4), attr.slice(edge[i] * 4, edge[i] * 4 + 4));
+      const current = step === 0 ? edge[i] : dest - edge.length;
+      if (i === 0) continue;
+      const prev = step === 0 ? edge[i - 1] : current - 1;
+      assert.equal(directed.get(prev * count + current), 1);
+      assert.equal(directed.get(current * count + prev), 1);
+    }
+  }
+});

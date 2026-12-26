@@ -2,7 +2,9 @@
 const { chromium } = require('playwright');
 const path = require('node:path');
 const url = process.env.STUDIO_URL || 'http://127.0.0.1:4173/character.html';
-exports.run = async function run(work, viewport = { width: 960, height: 720 }) {
+exports.runCache = (work) => run(work, undefined, true);
+exports.run = run;
+async function run(work, viewport = { width: 960, height: 720 }, cacheOnly = false) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -24,11 +26,22 @@ exports.run = async function run(work, viewport = { width: 960, height: 720 }) {
         contentType: 'text/javascript',
       }),
     );
+    if (cacheOnly) {
+      // Exports and geometric audits import the actor directly. Keep the
+      // site's import map and origin, without starting a WebGL render loop
+      // on the same CPU that is baking textures or rendering a movie.
+      await p.route(url + '?test=1', async (route) => {
+        const response = await route.fetch();
+        const map = (await response.text()).match(/<script type="importmap">[\s\S]*?<\/script>/);
+        if (!map) throw Error('Expected an import map in the character editor');
+        await route.fulfill({ response, body: '<!doctype html>' + map[0] });
+      });
+    }
     await p.goto(url + '?test=1');
-    await p.waitForFunction(() => window.ready);
+    if (!cacheOnly) await p.waitForFunction(() => window.ready);
     await work(p);
     if (errors.length) throw Error(errors.join('\n'));
   } finally {
     await browser.close();
   }
-};
+}

@@ -89,7 +89,14 @@ def ramp(z):
 
 
 dx = np.abs(x - 512)
-weight = ramp((410 - dx) / 120) * ramp((y - 21) / 85) * ramp((852 - y) / 136)
+face = ramp((410 - dx) / 120) * ramp((y - 21) / 85) * ramp((852 - y) / 136)
+# The lowermost ICT rows cover the whole neck. Map the shorter run to
+# the shaved area under the scan's beard and stop before its chest cutout.
+# Feather the lateral boundary so the chart can still meet the nape.
+neck = ramp((y - 778) / 101) * ramp((999 - y) / 32) * ramp((312 - dx) / 110)
+coords[0] += neck * (765 + (y - 893) * 1.16 - coords[0])
+coords[1] += neck * (512 + (x - 512) * 0.86 - coords[1])
+weight = face + (1 - face) * neck * 0.91
 # The source scan has shut lids. The ICT rig supplies the commissures,
 # eyelid margins and lip surface, including the open mouth interior.
 # Keep both brow regions clear for the character’s own hair.

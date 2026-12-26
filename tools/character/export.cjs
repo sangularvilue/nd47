@@ -1,6 +1,6 @@
 // Engine-neutral posed mesh cache. Float32 face vertices in local metres per frame.
 // Matrices are column-major. Timing, identity, textures and hair come from the web actor.
-const { run } = require('./browser.cjs');
+const { runCache } = require('./browser.cjs');
 const fs = require('node:fs'),
   path = require('node:path');
 const out = path.resolve(process.argv[2] || 'take'),
@@ -14,7 +14,7 @@ const mode = process.argv[6] || 'Talk';
 if (!['Talk', 'Walk', 'Reach', 'Turn', 'Sit', 'Stand'].includes(mode)) throw Error('Unknown performance');
 fs.mkdirSync(out, { recursive: true });
 fs.copyFileSync(path.join(__dirname, '../../assets/character/relief.png'), file('relief.png'));
-run(async (p) => {
+runCache(async (p) => {
   await p.exposeFunction('save', (key, data) => {
     if (!/^(surface\d+\.png|face\.bin|outfit\.bin|scene\.json)$/.test(key)) throw Error('Unknown output');
     if (key.endsWith('.bin')) fs.appendFileSync(file(key), Buffer.from(data, 'base64'));
