@@ -7,6 +7,8 @@ const TAU = Math.PI * 2, PITCH = 0.118; // bars, centre to centre
 // a thin round bar without ends, which nobody sees
 function stick(M, a, b, r, n) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), z = d.map((v) => v / l), x = Math.abs(z[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], k = Math.hypot(...y), v = y.map((q) => q / k), u = [v[1] * z[2] - v[2] * z[1], v[2] * z[0] - v[0] * z[2], v[0] * z[1] - v[1] * z[0]], N = (i) => { const t = i / n * TAU; return [0, 1, 2].map((j) => u[j] * Math.cos(t) + v[j] * Math.sin(t)); }, P = (p, e) => [0, 1, 2].map((j) => p[j] + e[j] * r);
   for (let i = 0; i < n; i++) { const e = N(i), f = N(i + 1); M.soft(P(a, e), P(a, f), P(b, f), P(b, e), e, f, f, e, e, 1); } }
+// a square bar without its ends
+function flat(M, a, b, w, col, h) { const n = M.i.length, k = M.p.length; M.beam(a, b, w, col, h); M.i.length = n + 24; M.p.length = k + 48; M.n.length = k + 48; M.u.length = (k + 48) / 3 * 2; M.c.length = k + 48; }
 // tools: { bar, tube } of wall.js. S: { near: { iron }, far: { iron, bars } }. A(s, h, o): point of the stretch of wall. o: depth of the leaves. open: they stand swung into the building
 export function hangLeaves({ bar, tube }, S, F, s0, s1, H, o, open, lite) {
   const I = S.near.iron, J = S.far.iron, A = F.P, yaw = Math.atan2(F.n[0], -F.n[1]), half = (s1 - s0) / 2, w = half - 0.085, top = H - 0.05, bot = 0.07, SL = 0.36, rows = Math.max(3, Math.round((top - bot - 2 * SL) / 0.72)), rh = (top - bot - 2 * SL) / rows;
@@ -15,7 +17,7 @@ export function hangLeaves({ bar, tube }, S, F, s0, s1, H, o, open, lite) {
     // post on the jamb and the knuckles the leaf turns on
     for (const M of [I, J]) bar(M, A(s + k * 0.035, 0, o), A(s + k * 0.035, H, o), 0.07);
     const n = Math.round(H / 1.15); for (let i = 0; i < n; i++) { const h = 0.32 + (H - 0.75) * i / (n - 1); tube(I, A(s + k * 0.075, h, o + 0.045), A(s + k * 0.075, h + 0.17, o + 0.045), 0.03, 0.03, 6); I.box(A(s + k * 0.03, h + 0.02, o + 0.05), 0.1, 0.13, 0.016, yaw); }
-    const L = open ? (q, h, d = 0) => A(s + k * (0.1 + d), h, o - 0.02 - q) : (q, h, d = 0) => A(s + k * (0.08 + q), h, o + d), rail = (M, h, t, d) => M.beam(L(0, h), L(w, h), d, 1, t);
+    const L = open ? (q, h, d = 0) => A(s + k * (0.1 + d), h, o - 0.02 - q) : (q, h, d = 0) => A(s + k * (0.08 + q), h, o + d), rail = (M, h, t, d) => flat(M, L(0, h), L(w, h), d, 1, t);
     for (const M of [I, J]) { for (const q of [0.03, w - 0.03]) bar(M, L(q, bot - 0.03), L(q, top), 0.06); for (const h of [bot, top - 0.03]) rail(M, h, 0.06, 0.06); for (const h of [bot + SL, top - SL]) rail(M, h, 0.042, 0.02); }
     for (let i = 1; i < rows; i++) rail(I, bot + SL + rh * i, 0.036, 0.016);
     // slanted bars in the first and the last row
@@ -23,9 +25,9 @@ export function hangLeaves({ bar, tube }, S, F, s0, s1, H, o, open, lite) {
     // upright bars, and between them a second set in the upper right and the lower left quarter of the ring
     const c = Math.round(w / PITCH), X = (q) => k * (q - w); for (let i = 1; i < c; i++) { const q = w * i / c; stick(I, L(q, bot), L(q, top - 0.03), 0.0095, lite ? 3 : 4); }
     for (let i = 0; i < c; i++) { const q = w * (i + 0.5) / c, r = ring(X(q)); if (r > 0.12) stick(I, L(q, k < 0 ? yc : yc - r), L(q, k < 0 ? yc + r : yc), 0.0075, 3); }
-    for (const [M, n] of [[I, lite ? 8 : 15], [J, 6]]) for (const e of [1, -1]) for (let i = 0; i < n; i++) { const a = Math.PI / 2 * i / n, b = Math.PI / 2 * (i + 1) / n, P = (t) => L(w - Math.cos(t) * ra + 0.0, yc + e * Math.sin(t) * rb, 0.014); M.beam(P(a), P(b), M === I ? 0.014 : 0.03, 1, M === I ? 0.034 : 0.04); }
+    for (const [M, n] of [[I, lite ? 8 : 15], [J, 6]]) for (const e of [1, -1]) for (let i = 0; i < n; i++) { const a = Math.PI / 2 * i / n, b = Math.PI / 2 * (i + 1) / n, P = (t) => L(w - Math.cos(t) * ra + 0.0, yc + e * Math.sin(t) * rb, 0.014); flat(M, P(a), P(b), M === I ? 0.014 : 0.03, 1, M === I ? 0.034 : 0.04); }
     // the bowed plate
-    for (const [M, n] of [[I, lite ? 4 : 7], [J, 3]]) { const y = (q) => yb + 0.30 * Math.max(0, 1 - ((q - w) / (w * 0.62)) ** 2); const Q = [0.05, ...Array.from({ length: n + 1 }, (_, i) => w * 0.38 + (w * 0.62 - 0.05) * i / n)]; for (let i = 0; i + 1 < Q.length; i++) M.beam(L(Q[i], y(Q[i]), 0.022), L(Q[i + 1], y(Q[i + 1]), 0.022), 0.014, 1, 0.13); }
+    for (const [M, n] of [[I, lite ? 4 : 7], [J, 3]]) { const y = (q) => yb + 0.30 * Math.max(0, 1 - ((q - w) / (w * 0.62)) ** 2); const Q = [0.05, ...Array.from({ length: n + 1 }, (_, i) => w * 0.38 + (w * 0.62 - 0.05) * i / n)]; for (let i = 0; i + 1 < Q.length; i++) flat(M, L(Q[i], y(Q[i]), 0.022), L(Q[i + 1], y(Q[i + 1]), 0.022), 0.014, 1, 0.13); }
     // meeting stile: lock box, pull, bolt into the ground
     const q = w - 0.13; I.box(L(q, 1.0, 0.03), open ? 0.07 : 0.17, 0.28, open ? 0.17 : 0.07, yaw); if (k > 0) { tube(I, L(q, 1.04, 0.1), L(q, 1.24, 0.1), 0.011, 0.011, 6); for (const h of [1.04, 1.24]) tube(I, L(q, h, 0.03), L(q, h, 0.1), 0.011, 0.011, 5); } tube(I, L(w - 0.09, 0.005, 0.04), L(w - 0.09, 0.62, 0.04), 0.012, 0.012, 6);
     // from further away the bars are a picture: one bar wide, one row high
