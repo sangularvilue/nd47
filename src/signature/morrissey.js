@@ -1,6 +1,7 @@
 // Morrissey Hall, 1925-26, as photographs show it. Pages looked at (nothing of them is copied): residentiallife.nd.edu morrissey-hall; tour.nd.edu morrissey-hall; street pictures of about 2012 for the sides the newer ones leave out.
 // Roofs, dormers, tower and spire: lidar (USGS 2017); heights of courses and windows worked out from the pictures against those. Everything goes into the shared builders of buildFitted.
 import { brickTint } from '../halls.js';
+import { sill } from './hardware.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { CONC, GLOW, OAK, line, spandrel, sweep } from './south.js';
@@ -108,6 +109,7 @@ function tower(b, gbs, tint) {
     const m = door.s, y = door.y, l = (k) => line(door.h, 4.5, 0.55, y, k), { g, n, h } = steps(b); sweep(trim, F, m, [[0, -0.62], [0, -0.3], [0.09, -0.27], [0.12, -0.14], [0.22, -0.12], [0.25, 0]], l); spandrel(trim, F, m, l(0.2), 5.75, -0.13, pale); for (const e of [-1, 1]) stone(...[m + e * 1.15, m + e * 1.25].sort((p, q) => p - q), -0.28, -0.1, y, 5.75);
     F.flat(trim, m - 1, m + 1, y, 5.1, -0.6, shade(OAK, 0.3)); for (let k = 0; k < 8; k++) { const a = m - 0.95 + k * 0.2375; F.flat(trim, a + 0.006, a + 0.231, y, 4.45, -0.57 - (k % 2) * 0.004, shade(OAK, 1 + (k * 37 % 10) * 0.02)); } F.flat(trim, m - 0.85, m + 0.85, 4.56, 5.05, -0.56, [0.05, 0.07, 0.085]); F.box(trim, m - 0.95, m + 0.95, -0.6, -0.5, 4.45, 4.56, OAK);
     for (const e of [-1, 1]) { F.box(fine, m + e * 0.48 - 0.1, m + e * 0.48 + 0.1, -0.57, -0.55, 3.75, 4.2, DARK); F.box(fine, m + e * 0.08 - 0.02, m + e * 0.08 + 0.02, -0.57, -0.48, 3.45, 3.8, DARK); }
+    sill(F, gbs, m - 0.95, m + 0.95, y, -0.56, door.o);
     F.box(trim, m - door.wide, m + door.wide, -0.62, door.o, y - 1.4, y, CONC); for (let k = 1; k < n; k++) F.box(trim, m - door.wide, m + door.wide, door.o + (k - 1) * door.tread, door.o + k * door.tread, g - 0.4, y - k * h, CONC); for (const e of [-1, 1]) stone(...[m + e * door.wide, m + e * (door.wide + 0.4)].sort((p, q) => p - q), X.out, door.o + 0.4, base, y + 0.12, LIME_D);
     const s = X.mid[0] + 0.2; F.box(trim, s - 0.02, s + 0.02, 0.5, 0.8, 5.0, 5.05, DARK); F.box(trim, s - 0.1, s + 0.1, 0.66, 0.86, 4.5, 4.95, GLOW); F.box(trim, s - 0.14, s + 0.14, 0.62, 0.9, 4.95, 5.02, DARK); for (const p of [-0.11, 0.08]) for (const o of [0.65, 0.84]) F.box(fine, s + p, s + p + 0.03, o, o + 0.03, 4.46, 4.97, DARK);
   }

@@ -7,7 +7,7 @@ FOLIAGE   unpacked ambientCG Foliage001 and Foliage002 (CC0), grass blades and s
 MULCH     Poly Haven yellow_flower_mulch maps (CC0), 1k
 Leaves and seed heads are scans; needles, petals, florets, hosta and creeper leaves are generated.
 """
-import cv2, numpy as np, glob, sys, math
+import cv2, numpy as np, glob, sys, math, hosta
 LS, FO, MU, OUT = sys.argv[1:5]
 C = 1024
 rng = np.random.default_rng(47)
@@ -203,8 +203,7 @@ def ivy1(c):                                                  # two single leave
         for i in range(13): t = i / 12; q, a = at(p, .06 + .93 * t); sd = 1 if i % 2 else -1; c.leaf(IVY[rng.choice(8, p=PI)], q[0], q[1], a + sd * rng.uniform(.7, 1.35) * (1 - .8 * (i == 12)), 150 - 88 * t, rng.uniform(.8, 1.), rng.uniform(.75, 1.15), .4)
 add(ivy1)
 def misc(c):
-    wf = lambda t: .8 * np.clip(np.sin(np.clip((t - .16) / .84, 0, 1) ** .62 * math.pi), 0, 1) ** .72 + .035 * (t < .3)
-    c.leaf(blade(480, wf, hexc('c09534'), 8, 1.05, 0, 5), 256, 500, 0, 484, 1, 1, 0); c.leaf(blade(480, wf, hexc('8f913a'), 8, .55, 0, 8), 768, 500, 0, 484, 1, 1, 0)
+    for k, (q, a) in enumerate(hosta.leaves(512)): c.rgb[:512, 512 * k:512 * k + 512] = q; c.a[:512, 512 * k:512 * k + 512] = a
     for i in range(14): a = i * 2.4; r = 225 * (1 - .035 * i); c.leaf(ob[rng.integers(len(ob))], 256 + math.sin(a) * 8, 768 - math.cos(a) * 8, a, r, rng.uniform(1., 1.25), hexc('3f5c2c') * (.62 + .055 * i), .5)
     m = mred[7]; h, w = m.shape[:2]; c.leaf(m, 768, 1010, 0, 480, 1, 1, 0)
 add(misc)

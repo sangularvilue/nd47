@@ -39,6 +39,20 @@ export function columns(L, l, floor) {
     turn(L, s, b, l < 2 ? [[0.27, y], [0.27, y + 0.06], [0.215, y + 0.14], [0.205, 6.12], [0.25, 6.16], [0.25, 6.32], [0.2, 6.36], [0.185, 8.14], [0.225, 8.17], [0.225, 8.22], [0.19, 8.25], [0.27, 8.44]] : [[0.21, y], [0.19, 8.44]], ROSE, n, 0.6); }
 }
 
+/** The two lamp posts in the beds either side of the porch: a grey fluted post, one lantern on top, four on curved arms below it. Places and height (4.3 m) lidar, shape by eye */
+export const LAMPS = [[-8.35, 7.9], [8.7, 8.0]];
+const POST = root([0.23, 0.225, 0.21]), PANE = root([0.60, 0.60, 0.56]);
+export function lamps(L, l) {
+  const fine = l < 2, n = fine ? 10 : 5, G0 = 0.9;
+  const lantern = (a, b, y) => { turn(L, a, b, fine ? [[0.02, y - 0.12], [0.05, y - 0.06], [0.03, y - 0.02], [0.085, y + 0.02], [0.09, y + 0.05]] : [[0.02, y - 0.1], [0.09, y + 0.05]], POST, fine ? 8 : 4); turn(L, a, b, [[0.082, y + 0.05], [0.135, y + 0.38]], PANE, fine ? 8 : 4, 0.35); turn(L, a, b, fine ? [[0.155, y + 0.37], [0.155, y + 0.40], [0.06, y + 0.52], [0.045, y + 0.56], [0.015, y + 0.6], [0.001, y + 0.68]] : [[0.155, y + 0.38], [0.001, y + 0.62]], POST, fine ? 8 : 4); };
+  for (const [a, b] of LAMPS) {
+    turn(L, a, b, fine ? [[0.2, G0 - 0.1], [0.2, G0 + 0.12], [0.15, G0 + 0.2], [0.13, G0 + 0.62], [0.1, G0 + 0.72], [0.085, G0 + 0.78], [0.062, G0 + 3.2], [0.085, G0 + 3.24], [0.05, G0 + 3.32], [0.04, G0 + 3.58]] : [[0.15, G0 - 0.1], [0.06, G0 + 3.55]], POST, n); lantern(a, b, G0 + 3.62); if (l > 2) continue;
+    for (let k = 0; k < 4; k++) { const t = Math.PI / 4 + k * Math.PI / 2, F = frame(a, b, Math.cos(t), Math.sin(t)), C = fine ? [[0.05, 2.78], [0.14, 2.76], [0.25, 2.82], [0.34, 2.94], [0.36, 3.04]] : [[0.05, 2.78], [0.36, 3.04]];
+      for (let i = 0; i + 1 < C.length; i++) { const [d0, y0] = C[i], [d1, y1] = C[i + 1], w = 0.018, Q = (s, u, v) => F.P(s, u, G0 + v); put(L, [Q(-w, d0, y0 + 0.02), Q(w, d0, y0 + 0.02), Q(w, d1, y1 + 0.02), Q(-w, d1, y1 + 0.02)], F.N(0, y0 - y1, d1 - d0), POST); put(L, [Q(-w, d0, y0 - 0.02), Q(w, d0, y0 - 0.02), Q(w, d1, y1 - 0.02), Q(-w, d1, y1 - 0.02)], F.N(0, y1 - y0, d0 - d1), POST); for (const e of [-1, 1]) put(L, [Q(e * w, d0, y0 - 0.02), Q(e * w, d1, y1 - 0.02), Q(e * w, d1, y1 + 0.02), Q(e * w, d0, y0 + 0.02)], F.N(e, 0, 0), POST); }
+      const q = F.P(0, 0.36, 0); lantern(q[0], q[1], G0 + 3.06); }
+  }
+}
+
 /** Iron cresting from p to q, half a metre high: a rail on the roof, a rail above it, lily heads on spikes and small lozenges between */
 export function crest(L, p, q, l) {
   const len = Math.hypot(q[0] - p[0], q[1] - p[1]), t = [(q[0] - p[0]) / len, (q[1] - p[1]) / len], out = [t[1], -t[0], 0], P = (s, h) => [p[0] + t[0] * s, p[1] + t[1] * s, p[2] + (q[2] - p[2]) * s / len + h], Q = (...v) => put(L, v.map((x) => P(...x)), out, DARK, 0.55); if (len < 0.5) return;

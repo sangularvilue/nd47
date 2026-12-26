@@ -1,8 +1,9 @@
 // Builds the OSM-derived world: ground, land areas, roads, generic buildings, trees.
+import { fenceRuns, FENCE_H } from './signature/fences.js';
 import * as THREE from 'three';
 import { addDetail, patch, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, kerbTop, Paint, decal } from './ground.js';
-import { smoothRoads } from './roads.js';
+import { smoothRoads, clearTrunks } from './roads.js';
 import { lotBays, BAY as STALL } from './bays.js';
 import { tiled } from './ranges.js';
 import { waterSurface, waveTexture, shoreline } from './water.js';
@@ -98,7 +99,7 @@ export function buildWorld(data, T, scene, env) {
   prepareSignature(data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
-  smoothRoads(data); // before anything is laid along a street
+  smoothRoads(data); clearTrunks(data); // before anything is laid along a street
   // ---------------- ground ----------------
   const S = T.scan;
   // tint helper for scans: target colour + the scan's average luminance
@@ -283,15 +284,15 @@ export function buildWorld(data, T, scene, env) {
       if (b.bt === 'roof') { mh = Math.max(mh, h - 0.6); }
 
       // --- walls
-      const gbw = walls[kind];
+      const gbw = b.blankBrick ? plain : walls[kind]; // bare: brick without windows, its own scale
       const rings = [b.o, ...b.hl];
       for (const ring of rings) {
         let u = 0;
         for (let i = 0; i < ring.length; i++) {
           const a = ring[i], c = ring[(i + 1) % ring.length];
           const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
-          const bays = Math.max(1, Math.round(L / bw));
-          const v0 = mh / fh, v1 = h / fh;
+          const bays = b.blankBrick ? L / 1.6 : Math.max(1, Math.round(L / bw));
+          const v0 = mh / (b.blankBrick ? 1.6 : fh), v1 = h / (b.blankBrick ? 1.6 : fh);
           const cut = data.libDoor && (b.id === 16109833 || b.id === 1185999646) ? doorCut(data.libDoor, a, c) : null;
           if (!cut) gbw.quad(W(a, mh), W(c, mh), W(c, h), W(a, h), [u, v0], [u + bays, v0], [u + bays, v1], [u, v1], tint);
           else {
@@ -365,13 +366,14 @@ export function buildWorld(data, T, scene, env) {
       }
       if (roof === 'flat') {
         { const v = 0.62 + rng() * 0.32, warm = rng() * 0.06; capPoly(roofs.flat, b.o, b.hl, h, 4, [v + warm, v + warm * 0.5, v]); }
-        if (b.bt !== 'roof' && kind !== 1) {
+        if (b.blankBrick) addBand(trim, b.o, h, h + 0.32, 0.12, [0.60, 0.555, 0.46]);
+        else if (b.bt !== 'roof' && kind !== 1) {
           const ph = kind === 0 ? 0.9 : 0.6;
           addBand(trim, b.o, h - (kind === 0 ? 0.6 : 0.3), h + ph, 0.25, stone);
           for (const hl of b.hl) addBand(trim, hl, h - 0.3, h + ph, 0.2, stone);
         }
         // rooftop mechanical units
-        if (b.a > 700 && kind !== 1 && b.bt !== 'roof') {
+        if (b.a > 700 && kind !== 1 && b.bt !== 'roof' && !b.blankBrick) {
           const n = Math.min(5, 1 + (b.a / 2500) | 0);
           for (let k = 0; k < n; k++) {
             const o = oriented; if (!o) break;
@@ -431,13 +433,16 @@ export function buildWorld(data, T, scene, env) {
   {
     const f = new GeoBuilder(), wire = new GeoBuilder(), rw = new GeoBuilder(), cap = new GeoBuilder(true);
     for (const bar of data.barriers) {
-      const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; }
+      const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : bar.h || 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; } if (bar.t === 'fence') continue;
       for (const [q0, q1] of openRuns(p, data.roads)) {
         const p = [q0, q1], i = 0, L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
         const g0 = TER.h(p[i][0], p[i][1]), g1 = TER.h(p[i + 1][0], p[i + 1][1]);
-        if (bar.t === 'fence') { const n = Math.max(1, Math.round(L / 3)), P = (k) => [p[i][0] + (p[i + 1][0] - p[i][0]) * k / n, p[i][1] + (p[i + 1][1] - p[i][1]) * k / n]; for (let k = 0; k < n; k++) { const a = P(k), b = P(k + 1), ga = TER.h(...a), gb = TER.h(...b); wire.quad(W(a, ga), W(b, gb), W(b, gb + hgt), W(a, ga + hgt), [k * L / n, 0], [(k + 1) * L / n, 0], [(k + 1) * L / n, hgt], [k * L / n, hgt], [1, 1, 1]); } continue; } // wire; its posts: src/signature/lots.js
         f.quad(W(p[i], g0 - 0.2), W(p[i + 1], g1 - 0.2), W(p[i + 1], g1 + hgt), W(p[i], g0 + hgt), [0, 0], [L / 2, 0], [L / 2, 1], [0, 1], bar.t === 'fence' ? [0.2, 0.22, 0.2] : [0.40, 0.36, 0.29]);
       }
+    }
+    for (const [p, q] of fenceRuns(data)) { // wire; its posts, and what stops people: src/signature/lots.js
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L / 3)), P = (k) => [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n];
+      for (let k = 0; k < n; k++) { const a = P(k), b = P(k + 1), ga = TER.h(...a), gb = TER.h(...b); wire.quad(W(a, ga), W(b, gb), W(b, gb + FENCE_H), W(a, ga + FENCE_H), [k * L / n, 0], [(k + 1) * L / n, 0], [(k + 1) * L / n, FENCE_H], [k * L / n, FENCE_H], [1, 1, 1]); }
     }
     const m = new THREE.Mesh(f.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, transparent: false }));
     m.castShadow = true; if (f.count) scene.add(m);

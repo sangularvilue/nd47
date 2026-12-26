@@ -1,6 +1,6 @@
 // The square before the Rockne Gate: two low curved brick walls with thick caps, pedestals with five-lantern bronze lamp posts, slatted benches, and
-// pale concrete round a dark ring of brick. The bays follow the mapped edge of the square, lamp height and places the lidar; the rest is read off photographs by eye.
-// Assumed: how many benches there are and where exactly they stand, and where in the square the ring lies.
+// pale concrete round an oval of brick pavers. The bays follow the mapped edge of the square, lamp height and places the lidar; the rest is read off photographs by eye.
+// Assumed: how many benches there are and where exactly they stand.
 import * as THREE from 'three';
 import { TER } from '../../terrain.js';
 import { Mesh3 } from './bowl.js';
@@ -44,18 +44,19 @@ export function buildPlaza({ lite }) {
     for (let i = 0; i < n; i += 3) { const t0 = a - w + (2 * w) * i / n, t1 = a - w + (2 * w) * Math.min(n, i + 3) / n; colliders.push({ o: [at(t0, R + 0.27), at(t1, R + 0.27), at(t1, R - 0.27), at(t0, R - 0.27)] }); }
     for (const s of [-1, 1]) pedestal(...at(a + s * w, R)); for (const s of [-0.45, 0.45]) bench(...at(a + s, R - 1.05), a + s + Math.PI);
   }
-  // ---- pale concrete round a dark ring of brick on the axis of the square, saw cuts in it
-  const C = [435.2, -361], RI = 3.15, RO = 3.65, lift = 0.048, N = lite ? 32 : 64, inside = (x, y) => inPoly([x, y], EDGE);
-  const at = (t, r, dh = 0) => { const x = C[0] + Math.cos(t) * r, y = C[1] + Math.sin(t) * r; return [x, g(x, y) + lift + dh, -y]; };
-  { const hole = Array.from({ length: N }, (_, i) => new THREE.Vector2(C[0] + Math.cos(i / N * TAU) * RO, C[1] + Math.sin(i / N * TAU) * RO)), rim = EDGE.map((p) => new THREE.Vector2(...p)), all = [...rim, ...hole];
-    const lay = (a, b, c) => { const d = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)], m = Math.max(...d); if (m > 1.5) { const [p, q, o] = d[0] === m ? [a, b, c] : d[1] === m ? [b, c, a] : [c, a, b], h = p.clone().lerp(q, 0.5); lay(p, h, o); lay(h, q, o); return; } const Q = [a, b, c, c].map((p) => [p.x, g(p.x, p.y) + lift, -p.y]); conc.quad(...Q, up, 1, Q.flatMap((p) => [p[0], -p[2]])); conc.i.length -= 3; }; // follows the ground in pieces of a metre and a half at most, or the campus ground shows through
-    for (const t of THREE.ShapeUtils.triangulateShape(rim, [hole])) lay(...t.map((i) => all[i])); }
-  const ring = (M, r0, r1, dh = 0, k = 1, n = N) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2, Q = [at(a, r0, dh), at(b, r0, dh), at(b, r1, dh), at(a, r1, dh)]; if (!inside(C[0] + Math.cos(m) * r1, C[1] + Math.sin(m) * r1)) continue; M.quad(...Q, up, k, M === band ? [a * r0, r0, b * r0, r0, b * r0, r1, a * r0, r1].map((v) => v / 1.6) : Q.flatMap((p) => [p[0], -p[2]])); } };
-  ring(band, RI, RO, 0.002); for (const r of [4.55, 8.6]) ring(conc, r, r + 0.014, 0.003, 0.28, N * 2);
-  for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8 * TAU, w = 0.007; for (let r = 4.56; r < 26; r += 1.5) { const a = r, b = r + 1.5; if (!inside(C[0] + Math.cos(t) * b, C[1] + Math.sin(t) * b)) break; conc.quad(at(t - w / a, a, 0.003), at(t + w / a, a, 0.003), at(t + w / b, b, 0.003), at(t - w / b, b, 0.003), up, 0.28); } }
-  // inside the ring: brick pavers laid in rounds, eight pale spokes and a hub
-  { const N2 = lite ? 32 : 64, R = [0.55, 1.2, 1.85, 2.5, RI]; for (let i = 0; i < N2; i++) { const a = i / N2 * TAU, b = (i + 1) / N2 * TAU; for (let j = 0; j + 1 < R.length; j++) { const m = (R[j] + R[j + 1]) / 2, k = 0.92 + 0.16 * (((i >> 3) * 5 + j * 3) % 7) / 6; field.quad(at(a, R[j]), at(b, R[j]), at(b, R[j + 1]), at(a, R[j + 1]), up, k, [a * m, R[j], b * m, R[j], b * m, R[j + 1], a * m, R[j + 1]].map((v) => v / 1.6)); } pale.quad(at(a, 0, 0.002), at(b, 0.0001, 0.002), at(b, 0.55, 0.002), at(a, 0.55, 0.002), up, 1); }
-    for (let i = 0; i < 8; i++) { const t = i / 8 * TAU, w = 0.1; pale.quad(at(t - w / 0.5, 0.5, 0.003), at(t + w / 0.5, 0.5, 0.003), at(t + w / RI, RI, 0.003), at(t - w / RI, RI, 0.003), up, 1); } }
+  // ---- pale concrete round an oval of brick pavers crossed by pale bands in a diamond lattice, a dark edge round it: size and place by the public-domain aerial of 2022
+  const C = [435.2, -359.6], AX = [13.7, 7.3], EDGE_W = 0.62, lift = 0.048, N = lite ? 40 : 88, inside = (x, y) => inPoly([x, y], EDGE), V3 = (x, y, dh = 0) => [x, g(x, y) + lift + dh, -y], on = (t, d, dh) => V3(C[0] + Math.cos(t) * (AX[0] - d), C[1] + Math.sin(t) * (AX[1] - d), dh);
+  { const hole = Array.from({ length: N }, (_, i) => new THREE.Vector2(C[0] + Math.cos(i / N * TAU) * AX[0], C[1] + Math.sin(i / N * TAU) * AX[1])), rim = EDGE.map((p) => new THREE.Vector2(...p)), all = [...rim, ...hole];
+    const lay = (M, k) => function f(a, b, c) { const d = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)], m = Math.max(...d); if (m > 1.5) { const [p, q, o] = d[0] === m ? [a, b, c] : d[1] === m ? [b, c, a] : [c, a, b], h = p.clone().lerp(q, 0.5); f(p, h, o); f(h, q, o); return; } const Q = [a, b, c, c].map((p) => V3(p.x, p.y)); M.quad(...Q, up, 1, Q.flatMap((p) => [p[0] * k, -p[2] * k])); M.i.length -= 3; }; // follows the ground in pieces of a metre and a half at most, or the campus ground shows through
+    const c = lay(conc, 1), f = lay(field, 1 / 1.6), inner = hole.map((p) => new THREE.Vector2(C[0] + (p.x - C[0]) * (1 - EDGE_W / AX[0]), C[1] + (p.y - C[1]) * (1 - EDGE_W / AX[1])));
+    for (const t of THREE.ShapeUtils.triangulateShape(rim, [hole])) c(...t.map((i) => all[i])); for (const t of THREE.ShapeUtils.triangulateShape(inner, [])) f(...t.map((i) => inner[i])); }
+  for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; band.quad(on(a, EDGE_W, 0.001), on(b, EDGE_W, 0.001), on(b, 0, 0.001), on(a, 0, 0.001), up, 1, [a * 9, 0, b * 9, 0, b * 9, EDGE_W, a * 9, EDGE_W].map((v) => v / 1.6)); }
+  { const A = AX[0] - EDGE_W, B = AX[1] - EDGE_W, h = Math.SQRT1_2, W = 0.2, step = 2.12; for (const s of [1, -1]) for (let k = -7; k <= 7; k++) { // chords of the oval at 45 degrees
+      const o = [-h * s * k * step, h * k * step], d = [h, h * s], q2 = d[0] ** 2 / A ** 2 + d[1] ** 2 / B ** 2, q1 = 2 * (o[0] * d[0] / A ** 2 + o[1] * d[1] / B ** 2), q0 = o[0] ** 2 / A ** 2 + o[1] ** 2 / B ** 2 - 1, D = q1 * q1 - 4 * q2 * q0; if (D < 0.02) continue; const t0 = (-q1 - Math.sqrt(D)) / 2 / q2, t1 = (-q1 + Math.sqrt(D)) / 2 / q2, n = Math.max(1, Math.ceil((t1 - t0) / 1.2)), P = (t, w) => V3(C[0] + o[0] + d[0] * t - d[1] * w, C[1] + o[1] + d[1] * t + d[0] * w, s > 0 ? 0.003 : 0.0035);
+      for (let i = 0; i < n; i++) { const a = t0 + (t1 - t0) * i / n, b = t0 + (t1 - t0) * (i + 1) / n; pale.quad(P(a, -W), P(b, -W), P(b, W), P(a, W), up, 0.96 + 0.05 * ((i * 7 + k * 3 + 21) % 5) / 4, [a, -W, b, -W, b, W, a, W]); } } }
+  // saw cuts in the concrete follow the oval: rounds outside it, joined by a few that point away from it
+  const cut = (p, q, w = 0.007) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, dx = (q[1] - p[1]) / L * w, dy = -(q[0] - p[0]) / L * w; if (inside(...p) && inside(...q)) conc.quad(V3(p[0] - dx, p[1] - dy, 0.003), V3(q[0] - dx, q[1] - dy, 0.003), V3(q[0] + dx, q[1] + dy, 0.003), V3(p[0] + dx, p[1] + dy, 0.003), up, 0.28); }, E = (t, d) => [C[0] + Math.cos(t) * (AX[0] + d), C[1] + Math.sin(t) * (AX[1] + d)];
+  for (const d of [1.1, 4.6, 8.4, 12.2]) for (let i = 0; i < N * 2; i++) cut(E(i / N / 2 * TAU, d), E((i + 1) / N / 2 * TAU, d)); for (let i = 0; i < 14; i++) { const t = (i + 0.35) / 14 * TAU; for (let d = 1.1; d < 15; d += 0.8) cut(E(t, d), E(t, d + 0.8)); }
   return {
     colliders,
     group(mm, M) {
