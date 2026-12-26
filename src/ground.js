@@ -235,12 +235,14 @@ export const LAWN_GLSL = `
     float spot = n3.b * 0.55 + n4.b * 0.45, brd = n1.r * 0.6 + n2.g * 0.4;
     s.dry = smoothstep(0.52, 0.85, n1.g * 0.55 + n2.r * 0.45) * 0.55 + smoothstep(0.50, 0.90, n2.b) * 0.35 + smoothstep(0.56, 0.74, n3.g * 0.42 + n4.r * 0.26 + n5.a * 0.32) * 0.35;
     s.thin = clamp(smoothstep(0.46, 0.72, spot) * (0.35 + 0.5 * s.dry) + smoothstep(0.34, 1.05, worn + (n3.g - 0.5) * 0.4) * 0.6 + s.mead * 0.35, 0.0, 1.0);
+    float rim = smoothstep(0.42, 0.06, sH + (n4.r - 0.5) * 0.30 + (n3.g - 0.5) * 0.20) * step(-0.2, sH) * (1.0 - s.wood); // beside a slab the soil is shallow, warm and trodden: a hand's breadth or two of drier, shorter, thinner grass
+    s.dry = min(1.0, s.dry + 0.60 * rim); s.thin = min(1.0, s.thin + rim * (0.28 + 0.45 * n3.b));
     s.clo = smoothstep(0.515, 0.575, n3.b * 0.32 + n2.a * 0.40 + n4.r * 0.12 + n5.a * 0.16) * (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - s.bare);
     s.fes = smoothstep(0.60, 0.70, n3.r * 0.6 + n4.g * 0.25 + n2.r * 0.15) * (1.0 - s.clo);
     // the mower: 1.52 m passes, up and back, wandering a little; and the lie that feet, rain and growth leave
     vec2 w = q + (n1.rg - 0.5) * 1.2; float bar = smoothstep(-0.3, 0.3, sin(dot(w, vec2(0.966, 0.259)) * 2.067)) * 2.0 - 1.0; bar *= (1.0 - s.mead) * gMow;
     s.lay = vec2(-0.259, 0.966) * bar * 0.50 + (n3.rg - 0.5) * 0.8 + (n5.rg - 0.5) * 0.5 + (n2.gr - 0.5) * 0.4;
-    s.hgt = (0.58 + 0.84 * (n3.r * 0.45 + n4.r * 0.55)) * (1.0 + 0.45 * s.fes) * (1.0 - 0.40 * s.thin) * (1.0 - 0.25 * s.clo) * (1.0 + 0.35 * smoothstep(0.16, 0.0, sH) * step(-0.2, sH)) * mix(1.0, 3.4, s.mead * (0.4 + 0.6 * n4.b));
+    s.hgt = (0.58 + 0.84 * (n3.r * 0.45 + n4.r * 0.55)) * (1.0 + 0.45 * s.fes) * (1.0 - 0.40 * s.thin) * (1.0 - 0.25 * s.clo) * (1.0 - 0.30 * rim + 0.55 * smoothstep(0.10, 0.0, sH) * step(-0.2, sH) * smoothstep(0.55, 0.70, n4.b * 0.6 + n3.r * 0.4)) * mix(1.0, 3.4, s.mead * (0.4 + 0.6 * n4.b));
     s.live = smoothstep(-0.055, 0.015, sH + (n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045) * (1.0 - 0.55 * s.thin) * (1.0 - 0.95 * s.bare) * (1.0 - 0.94 * s.wood) * smoothstep(0.7, 1.9, sS);
     vec3 c = mix(vec3(0.108, 0.146, 0.046), vec3(0.150, 0.168, 0.052), smoothstep(0.30, 0.72, brd)); // cool-season grass in mid October: green still, tired in places
     c = mix(c, vec3(0.235, 0.205, 0.090), s.dry * 0.62); c *= mix(vec3(1.0), vec3(0.80, 0.91, 0.82), s.clo * 0.85); c *= mix(vec3(1.0), vec3(0.78, 0.90, 0.95), s.fes * 0.8);
