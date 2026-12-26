@@ -36,7 +36,7 @@ export function findWindows(p, lift = null) { // lift: heights moved after the b
       const r = (w.u1 - w.u0) / 2 + 0.3; for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) { const k = i * 4096 + j; let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(w); }
     }
   }
-  if (lift) for (const w of list) { w.y0 = lift(w.y0); w.y1 = lift(w.y1); }
+  if (lift) for (const w of list) { w.y0 = lift(w.y0, w.x, w.z); w.y1 = lift(w.y1, w.x, w.z); }
   tables.set(hallOf(p.name), grid); return list;
 }
 
