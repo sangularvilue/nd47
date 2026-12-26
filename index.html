@@ -1,7 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<link rel="apple-touch-icon" href="assets/app/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Game Day">
+<meta name="theme-color" content="#0a0b0d"><meta name="format-detection" content="telephone=no">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game Day Contract</title>
@@ -37,10 +42,10 @@
   #fader { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 3; }
   #letterbox i { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 4; transition: height 1.4s cubic-bezier(.6,0,.2,1); pointer-events: none; }
   #letterbox i:first-child { top: 0; } #letterbox i:last-child { bottom: 0; }
-  body.cine #letterbox i { height: max(0px, calc((100vh - 100vw / 2.39) / 2)); }
+  body.cine #letterbox i { height: max(0px, calc((100dvh - 100vw / 2.39) / 2)); }
 
   /* title */
-  #title { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 480px); column-gap: 56px; align-content: end; align-items: end; padding: calc(24px + var(--st)) calc(var(--gut) * 2 + var(--sr)) calc(max(40px, (100vh - 100vw / 2.39) / 2 + 18px) + var(--sb)) calc(var(--gut) * 2 + var(--sl)); background: linear-gradient(90deg, rgba(6,7,9,0.72) 0%, rgba(6,7,9,0.38) 34%, rgba(6,7,9,0) 62%); animation: rise 1.2s ease both; }
+  #title { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 480px); column-gap: 56px; align-content: end; align-items: end; padding: calc(24px + var(--st)) calc(var(--gut) * 2 + var(--sr)) calc(max(40px, (100dvh - 100vw / 2.39) / 2 + 18px) + var(--sb)) calc(var(--gut) * 2 + var(--sl)); background: linear-gradient(90deg, rgba(6,7,9,0.72) 0%, rgba(6,7,9,0.38) 34%, rgba(6,7,9,0) 62%); animation: rise 1.2s ease both; }
   @keyframes rise { from { opacity: 0; } }
   #title .menu, #title .panel { pointer-events: auto; }
   h1 { font-family: var(--cond); font-weight: 600; font-size: clamp(52px, 6.4vw, 96px); line-height: 0.9; margin: 0; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; }
@@ -50,13 +55,13 @@
   #title nav button:last-child { border-bottom: 1px solid var(--line); }
   #title nav button:hover, #title nav button[aria-expanded=true] { color: #fff; padding-left: 10px; background: none; }
   #title nav #start { color: #fff; font-weight: 600; font-size: 23px; } #title nav #start::after { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--red); margin-left: 12px; vertical-align: 2px; }
-  .panel { background: var(--panel); padding: 22px 24px; max-height: calc(100vh - 150px); overflow: auto; box-sizing: border-box; }
+  .panel { background: var(--panel); padding: 22px 24px; max-height: calc(100dvh - 150px); overflow: auto; box-sizing: border-box; }
   .panel h2, .sheet h2 { font-family: var(--cond); font-weight: 600; font-size: 22px; margin: 0 0 12px; }
   .panel p { margin: 0 0 12px; line-height: 1.55; font-size: 15px; color: #dcdbd6; } .panel p:last-child { margin: 0; }
   #spawns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
   #spawns button { font-size: 16px; letter-spacing: 0.02em; text-transform: none; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 9px 0; color: var(--dim); } #spawns button:hover { color: #fff; }
   dl.keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; margin: 0; font-size: 14px; color: var(--dim); } dl.keys dt { white-space: nowrap; } dl.keys dd { margin: 0; }
-  #shotCap { position: fixed; right: calc(var(--gut) * 2 + var(--sr)); bottom: calc(max(84px, (100vh - 100vw / 2.39) / 2 + 18px) + var(--sb)); z-index: 9; text-align: right; font-family: var(--cond); font-size: 20px; font-weight: 500; text-shadow: 0 1px 10px rgba(0,0,0,0.6); pointer-events: none; opacity: 0; transition: opacity .9s; }
+  #shotCap { position: fixed; right: calc(var(--gut) * 2 + var(--sr)); bottom: calc(max(84px, (100dvh - 100vw / 2.39) / 2 + 18px) + var(--sb)); z-index: 9; text-align: right; font-family: var(--cond); font-size: 20px; font-weight: 500; text-shadow: 0 1px 10px rgba(0,0,0,0.6); pointer-events: none; opacity: 0; transition: opacity .9s; }
   #shotCap.on { opacity: 1; } #shotCap small { display: block; font-size: 14px; font-weight: 400; color: var(--dim); }
   body:not(.cine) #shotCap { display: none; }
 
@@ -102,12 +107,12 @@
   #bigmapWrap { position: fixed; inset: 0; z-index: 8; background: #14181b; }
   #bigmap { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #bigmap:active { cursor: grabbing; }
   #bigmapWrap .cap { position: absolute; top: calc(16px + var(--st)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; display: flex; align-items: center; gap: 14px; font-family: var(--cond); font-size: 16px; color: var(--fg); background: rgba(10,11,13,0.86); padding: 5px 6px 5px 16px; pointer-events: none; }
-  #bigmapWrap .cap span { color: var(--dim); margin-left: 10px; } #bigmapWrap .cap .tip + span { margin-left: 2px; }
+  #bigmapWrap .cap span { color: var(--dim); margin-left: 10px; }
   #mapClose { pointer-events: auto; padding: 8px 14px; font-size: 15px; letter-spacing: 0.02em; text-transform: none; }
 
   /* sheets: credits, reference layer, elevator */
   .sheet { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); padding: 16px; }
-  .sheet > div { background: #121417; padding: 24px 26px; max-width: 560px; width: 100%; max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; line-height: 1.55; font-size: 14.5px; }
+  .sheet > div { background: #121417; padding: 24px 26px; max-width: 560px; width: 100%; max-height: calc(100dvh - 32px); overflow: auto; box-sizing: border-box; line-height: 1.55; font-size: 14.5px; }
   .sheet p { color: #d6d6d2; margin: 10px 0; } .sheet li { margin: 7px 0; color: #d6d6d2; } .sheet ul { padding-left: 18px; margin: 10px 0 18px; }
   .sheet label { display: block; font-family: var(--cond); font-size: 15px; margin-top: 12px; color: var(--dim); }
   .sheet input { width: 100%; box-sizing: border-box; margin: 6px 0 14px; padding: 10px 12px; background: #0b0c0e; border: 1px solid var(--line); color: #fff; font: 14px ui-monospace, Consolas, monospace; }
@@ -130,36 +135,50 @@
   #shutter { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 13; transition: opacity .35s; } #shutter.on { opacity: 0.55; transition: none; }
 
   /* touch */
-  #touch { display: none; }
+  #touch, #tip { display: none; }
+  body.touch { position: fixed; inset: 0; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  body.touch :is(.panel, .sheet > div) { touch-action: pan-y; overscroll-behavior: contain; } body.touch :is(input:not([type=range]), textarea) { -webkit-user-select: text; user-select: text; font-size: 16px; }
+  body.touch button { min-height: 44px; touch-action: manipulation; } body.touch input[type=range] { height: 44px; touch-action: none; }
+  body.touch input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -12px; } body.touch input[type=range]::-moz-range-thumb { width: 26px; height: 26px; }
+  body.touch #sound button { width: 44px; height: 44px; padding: 11px; } body.touch .credit button { position: relative; min-height: 0; } body.touch .credit button::after { content: ''; position: absolute; inset: -14px -16px -8px -8px; }
+  body.touch .sheet { padding: calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + max(var(--sb), var(--kb, 0px))) calc(12px + var(--sl)); } body.touch .sheet > div { max-height: 100%; }
+  body.touch :is(#modeTag, #fps, #help, .deskonly) { display: none; } body:not(.touch) .thumbonly { display: none; }
   body.touch.playing #touch { display: block; position: fixed; inset: 0; pointer-events: none; z-index: 6; }
-  #touch .stick { position: absolute; width: 112px; height: 112px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45); background: rgba(0,0,0,0.16); opacity: 0; transition: opacity .15s; }
-  #touch .stick.on { opacity: 1; }
-  #touch .knob { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.8); }
-  #touch button { width: 44px; height: 44px; padding: 10px; background: rgba(10,11,13,0.5); border: 0; border-radius: 50%; }
-  #touch .tbtns { position: absolute; right: calc(10px + var(--sr)); top: calc(10px + var(--st)); display: flex; gap: 6px; pointer-events: auto; }
-  #touch .tvert { position: absolute; right: calc(14px + var(--sr)); bottom: calc(150px + var(--sb)); display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
-  #touch .tvert button, #touch .trun { width: 56px; height: 56px; padding: 16px; } #touch .tvert svg, #touch .trun svg { width: 24px; height: 24px; }
-  #touch .trun { position: absolute; right: calc(16px + var(--sr)); bottom: calc(84px + var(--sb)); pointer-events: auto; }
-  #touch button.lit { background: var(--red); }
-  body.touch.drone #touch .trun { bottom: calc(84px + var(--sb)); }
-  body.touch #modeTag, body.touch #fps, body.touch #help, body.touch .deskonly { display: none; }
-  body.touch:not(.drone) #touch .tvert { display: none; }
-  body.touch.playing #sound { right: auto; left: calc(10px + var(--sl)); top: calc(12px + var(--st)); bottom: auto; } body.touch.playing #vol { display: none; }
-  body.touch #mission { top: calc(66px + var(--st)); max-width: min(330px, calc(100vw - 2 * var(--gut))); } body.touch #mission:not(.open) { display: none; } body.touch #mission .ms span { display: none; }
-  body.touch.photo #photo .pp { bottom: auto; top: calc(66px + var(--st)); left: 10px; right: 10px; width: auto; } body.touch.photo #touch .tbtns { display: none; }
+  #touch .stick { position: absolute; width: 116px; height: 116px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.5); background: rgba(0,0,0,0.18); opacity: 0; transition: opacity .15s; }
+  #touch .stick.on { opacity: 1; } #touch .stick.rim { border: 3px solid #fff; }
+  #touch .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: rgba(255,255,255,0.82); }
+  #touch button { width: 48px; height: 48px; padding: 13px; background: rgba(10,11,13,0.55); border: 0; border-radius: 50%; } #touch button:active { background: rgba(60,62,66,0.8); } #touch button.lit { background: var(--red); }
+  #touch .tbtns { position: absolute; right: calc(12px + var(--sr)); top: calc(8px + var(--st)); display: flex; gap: 6px; pointer-events: auto; }
+  #touch .trun { position: absolute; right: calc(18px + var(--sr)); bottom: calc(46px + var(--sb)); width: 60px; height: 60px; padding: 17px; pointer-events: auto; } #touch :is(.trun, .tvert) svg { width: 26px; height: 26px; }
+  #touch .tvert { position: absolute; right: calc(18px + var(--sr)); bottom: calc(122px + var(--sb)); width: 60px; height: 136px; border-radius: 30px; background: rgba(10,11,13,0.55); pointer-events: auto; display: flex; flex-direction: column; touch-action: none; overflow: hidden; }
+  #touch .tvert button { flex: 1; width: 60px; padding: 0; background: none; border-radius: 0; display: grid; place-items: center; } #touch .tvert.up button:first-child, #touch .tvert.down button:last-child { background: rgba(255,255,255,0.28); }
+  body.touch:not(.drone) #touch .tvert { display: none; } body.touch.photo #touch .tbtns, body.touch.clean.playing #touch { display: none; }
+  body.touch #sound { right: calc(var(--gut) + var(--sr)); } body.touch.playing #sound { display: none; } body.touch.playing .credit { pointer-events: none; bottom: calc(4px + var(--sb)); }
+  body.touch #minimap { width: 104px; height: 104px; bottom: auto; top: calc(8px + var(--st)); left: calc(12px + var(--sl)); } body.touch #card { left: calc(var(--gut) + var(--sl)); bottom: calc(26px + var(--sb)); max-width: calc(100vw - 130px - var(--sl) - var(--sr)); }
+  body.touch #gattr { bottom: calc(22px + var(--sb)); } body.touch #refTag { top: calc(104px + var(--st)); }
+  body.touch #mission { top: calc(122px + var(--st)); max-width: min(330px, calc(100vw - 2 * var(--gut))); } body.touch #mission:not(.open) { display: none; } body.touch #mission.open { pointer-events: auto; background: var(--panel); } body.touch #mission > :is(.mt, .ms) { margin: 0 16px; } body.touch #mission .mt { padding-top: 10px; } body.touch #objectives { margin-top: 0; background: none; }
+  body.touch #tip { display: block; position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(196px + var(--sb)); width: max-content; max-width: min(400px, calc(100vw - 190px)); box-sizing: border-box; padding: 9px 14px; background: rgba(10,11,13,0.72); font-size: 15px; line-height: 1.4; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; } body.touch #tip.on { opacity: 1; } body.clean #tip.on, body:not(.playing) #tip { opacity: 0 !important; }
+  body.touch.photo #photo .pp { bottom: auto; top: calc(8px + var(--st)); left: calc(10px + var(--sl)); right: calc(10px + var(--sr)); width: auto; padding: 10px 14px; } body.touch #photo label { margin-top: 0; } body.touch #photo .btns { margin-top: 4px; } body.touch #photo .note { margin-top: 6px; } body.touch #phMsg:empty { display: none; }
+  body.touch #prompt { min-height: 48px; padding: 0 22px; } body.touch #mapClose { min-height: 44px; }
+  body.kb #refPanel { align-items: flex-end; } body.kb #refPanel .rp > p { display: none; }
+  /* the menu */
+  #more { justify-content: flex-end; } #more > div { max-width: 440px; padding: 14px 18px calc(18px); } #more h2 { margin: 0; flex: 1; } #more .top { display: flex; align-items: center; position: sticky; top: -14px; margin: -14px -18px 6px; padding: 8px 10px 4px 18px; background: #121417; z-index: 1; }
+  #more button { scroll-margin: 64px 0 12px; font-size: 16px; letter-spacing: 0.02em; text-transform: none; padding: 8px 12px; } #more .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #more .grid button { text-align: left; line-height: 1.2; } #more .seg { display: flex; gap: 0; } #more .seg button { flex: 1; } #more .seg button + button { border-left: 0; }
+  #more h3 { font-family: var(--cond); font-weight: 500; font-size: 15px; color: var(--dim); margin: 14px 0 6px; } #more [aria-pressed=true]:not(#moreMute) { background: #f3f2ee; color: #14161a; border-color: #f3f2ee; } #more .vol { display: flex; gap: 14px; align-items: center; } #moreMute { flex: none; width: 128px; } #more #moreVol { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; background: none; } #moreKeys { margin-top: 14px; }
   @media (max-width: 760px), (max-height: 460px) {
     :root { --gut: 16px; }
     #minimap { width: 116px; height: 116px; } #card { left: calc(var(--gut) + 130px + var(--sl)); max-width: calc(100vw - 240px); bottom: calc(var(--gut) + 18px + var(--sb)); } #loc { font-size: 24px; } #locSub { font-size: 13px; } #help { display: none; }
-    #compass { width: 220px; margin-left: -110px; } body.touch #compass { top: calc(62px + var(--st)); }
-    .cap .tip { display: none; }
+    #compass { width: 220px; margin-left: -110px; }
+    body:not(.touch) .cap .tip { display: none; }
   }
   @media (max-width: 760px) and (min-height: 461px) {
     #title { grid-template-columns: 1fr; row-gap: 14px; padding: calc(20px + var(--st)) 20px calc(64px + var(--sb)); background: linear-gradient(0deg, rgba(6,7,9,0.88) 0%, rgba(6,7,9,0.6) 48%, rgba(6,7,9,0) 82%); }
     body.cine #letterbox i { height: 0; } #title:has(.panel:not(.hidden)) :is(h1, .sub) { display: none; }
-    #title .panel { order: -1; max-height: calc(100vh - 380px); padding: 16px 18px; } .sub { margin: 8px 0 16px; font-size: 17px; } #shotCap { display: none; }
-    body.touch #compass { left: 50%; } #card { max-width: calc(100vw - 226px); }
+    #title .panel { order: -1; max-height: calc(100dvh - 380px); padding: 16px 18px; } .sub { margin: 8px 0 16px; font-size: 17px; } #shotCap { display: none; }
+    body.touch #compass { left: auto; right: calc(12px + var(--sr)); margin: 0; width: 286px; height: 30.4px; top: calc(64px + var(--st)); } body:not(.touch) #card { max-width: calc(100vw - 226px); }
+    #more { align-items: flex-end; } #more > div { max-width: none; } body.touch #bigmapWrap .cap { flex-wrap: nowrap; }
   }
-  @media (max-height: 460px) { h1 { font-size: 44px; } .sub { margin: 6px 0 10px; font-size: 15px; } #title nav button { padding: 5px 0; font-size: 17px; } #title nav #start { font-size: 20px; } #title { padding-bottom: calc(24px + var(--sb)); grid-template-columns: 210px minmax(0, 1fr); column-gap: 28px; } .panel { max-height: calc(100vh - 110px); padding: 14px 18px; margin-bottom: 46px; } #shotCap { display: none; } body.touch.photo #photo .pp { right: auto; width: 300px; } }
+  @media (max-height: 460px) { h1 { font-size: 44px; } .sub { margin: 6px 0 10px; font-size: 15px; } #title nav button { padding: 5px 0; font-size: 17px; } #title nav #start { font-size: 20px; } #title { padding-bottom: calc(24px + var(--sb)); grid-template-columns: 210px minmax(0, 1fr); column-gap: 28px; } .panel { max-height: calc(100dvh - 110px); padding: 14px 18px; margin-bottom: 46px; } #shotCap { display: none; } body.touch.photo #photo .pp { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; padding: 6px 14px 8px; } body.touch.photo #photo .pp .mt { display: none; } body.touch.photo #photo .pp :is(.btns, .note) { grid-column: 1 / -1; margin-top: 0; } body.touch #tip { bottom: calc(110px + var(--sb)); } body.touch #compass { top: calc(14px + var(--st)); } }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0.01ms !important; } #title { animation: none; } #loc.show, #loc.show + #locSub { animation-name: locFade; } #dissolve { transition: opacity 1.2s linear !important; } @keyframes locFade { 0%, 100% { opacity: 0; } 9%, 84% { opacity: 1; } } }
 </style>
 <script type="importmap">
@@ -207,7 +226,7 @@
   <div class="panel hidden" id="pBrief"><h2>Briefing</h2>
     <p>Eighty thousand fans, one target. The head of a frontier AI lab is on campus for the home game: a lecture to the Physics Department in Nieuwland, a quiet visit to the DOE project on Library Quad, then a private box above the fifty-yard line.</p><p>Blend in. Go Irish.</p></div>
   <div class="panel hidden" id="pKeys"><h2>Controls</h2>
-    <dl class="keys">
+    <dl class="keys deskonly">
       <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Walk, hold <kbd>Shift</kbd> to run</dd>
       <dt>Mouse</dt><dd>Look (click to lock the pointer), wheel for camera distance</dd>
       <dt><kbd>F</kbd></dt><dd>Drone camera: <kbd>Space</kbd> up, <kbd>Ctrl</kbd> down</dd>
@@ -219,14 +238,25 @@
       <dt><kbd>N</kbd></dt><dd>Sound on or off</dd>
       <dt><kbd>O</kbd></dt><dd>Graphics quality</dd>
       <dt><kbd>G</kbd> <kbd>K</kbd></dt><dd>Google reference, and its key</dd>
-      <dt>Touch</dt><dd>Left thumb walks, right thumb looks</dd>
+    </dl>
+    <dl class="keys thumbonly" id="thumbKeys">
+      <dt>Left thumb</dt><dd>Put it down anywhere on the left half. A little way strolls, further walks, to the rim runs</dd>
+      <dt>Right thumb</dt><dd>Look</dd>
+      <dt>Two fingers</dt><dd>On the right half: camera nearer or further, or the zoom of a photo</dd>
+      <dt>Doors, seats, lifts</dt><dd>A button appears when you are near</dd>
+      <dt>Drone</dt><dd>Left thumb flies, the bar on the right goes up and down, the arrows make it fast. The drone button again to land</dd>
+      <dt>Photo</dt><dd>Hide the buttons for a clean picture, a tap brings them back</dd>
+      <dt>Map</dt><dd>Drag, pinch, tap a place to go there</dd>
+      <dt>Menu</dt><dd>Report a problem, objectives, landmark views, sound, graphics, Google reference, title</dd>
+      <dt>Full screen</dt><dd>iPhone: Share, then Add to Home Screen, and start the game from its icon</dd>
+      <dt>No sound?</dt><dd>Look at the phone's silent switch</dd>
     </dl></div>
 </div>
 <div id="shotCap" aria-hidden="true"></div>
 
 <div id="hud" class="hidden">
   <canvas id="compass" width="640" height="68" aria-hidden="true"></canvas>
-  <div id="mission"><div class="mt">Game Day</div><div class="ms">Objectives <span><kbd>Tab</kbd></span></div><div id="objectives"></div></div>
+  <div id="mission"><div class="mt">Game Day</div><div class="ms">Objectives <span class="deskonly"><kbd>Tab</kbd></span><span class="thumbonly">(tap to close)</span></div><div id="objectives"></div></div>
   <canvas id="minimap" width="380" height="380"></canvas>
   <div id="card"><div id="loc" role="status"></div><div id="locSub"></div><div id="near"></div></div>
   <div id="modeTag"></div><div id="refTag"></div><div id="fps"></div><div id="gattr"></div>
@@ -244,15 +274,25 @@
 <div id="touch">
   <div class="stick"><div class="knob"></div></div>
   <div class="tbtns">
-    <button data-act="obj" aria-label="Objectives"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h.01M5 12h.01M5 18h.01M9 6h11M9 12h11M9 18h11"/></svg></button>
-    <button data-act="tour" aria-label="Next landmark view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10M9 20v-6h6v6M2 20h20"/></svg></button>
     <button data-act="photo" aria-label="Photo mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
     <button data-act="drone" aria-label="Drone camera"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="6.5" r="3"/><circle cx="18.5" cy="6.5" r="3"/><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M8 9l8 6M16 9l-8 6"/></svg></button>
     <button data-act="map" aria-label="Map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
+    <button data-act="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
-  <button data-act="run" class="trun" aria-label="Run"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>
+  <button data-act="run" class="trun" aria-label="Run, or fly fast" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>
   <div class="tvert"><button data-act="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button><button data-act="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
 </div>
+<div id="tip" role="status"></div>
+<div id="more" class="sheet hidden" role="dialog" aria-labelledby="moreTitle"><div>
+  <div class="top"><h2 id="moreTitle">Menu</h2><button data-do="close">Close</button></div>
+  <div class="grid"><button data-do="report">Report a problem</button><button data-do="obj">Objectives</button><button data-do="keys">Controls</button><button data-do="title">Back to the title</button></div>
+  <div id="moreKeys" class="hidden"></div>
+  <h3>Sound</h3><div class="vol"><button data-do="mute" id="moreMute">Sound is on</button><input id="moreVol" type="range" min="0" max="100" aria-label="Volume"></div>
+  <h3>Graphics quality</h3><div class="seg"><button data-do="quality" data-v="low">Low</button><button data-do="quality" data-v="high">High</button><button data-do="quality" data-v="ultra">Ultra</button></div>
+  <h3>Landmark views</h3><div class="grid" id="moreViews"></div>
+  <h3>Google 3D reference</h3><div class="seg"><button data-do="ref" data-v="off">Off</button><button data-do="ref" data-v="google">Google</button><button data-do="ref" data-v="both">Both</button><button data-do="key">Key…</button></div>
+  <h3>About</h3><div class="grid"><button data-do="credits">Credits</button></div>
+</div></div>
 <div id="refPanel" class="sheet hidden" role="dialog" aria-labelledby="refTitle">
   <div class="rp">
     <h2 id="refTitle">Google 3D Tiles reference</h2>
@@ -262,12 +302,12 @@
     <div class="btns"><button class="primary" id="refSave">Save &amp; show</button><button id="refClear">Remove key</button><button id="refClose">Close</button></div>
     <div class="btns small"><span>Vertical alignment</span><button id="refUp">Raise tiles 0.5 m</button><button id="refDown">Lower tiles 0.5 m</button></div>
     <div id="refErr"></div>
-    <p class="note"><kbd>G</kbd> cycles: off → Google only → both overlaid. Works when the game is hosted on its own site or run locally; the claude.ai viewer blocks outside tile requests.</p>
+    <p class="note"><span class="deskonly"><kbd>G</kbd> cycles: off → Google only → both overlaid.</span><span class="thumbonly">Switch it in the menu.</span> Works when the game is hosted on its own site or run locally; the claude.ai viewer blocks outside tile requests.</p>
   </div>
 </div>
 <button id="prompt" class="hidden"><kbd>E</kbd> Elevator</button>
 <div id="elev" class="sheet hidden" role="dialog" aria-label="Elevator"><div class="ep"><div class="mt">Hesburgh Library</div><div class="ms">Select a floor</div><div id="elevList"></div><button id="elevClose">Close</button></div></div>
-<div id="bigmapWrap" class="hidden"><canvas id="bigmap"></canvas><div class="cap"><div>Campus map <span class="tip">Drag to pan, scroll or pinch to zoom.</span> <span>Pick a place to go there.</span></div><button id="mapClose">Close</button></div></div>
+<div id="bigmapWrap" class="hidden"><canvas id="bigmap"></canvas><div class="cap"><div>Campus map <span class="deskonly"><span class="tip" style="margin:0">Drag to pan, scroll or pinch to zoom.</span> Pick a place to go there.</span><span class="thumbonly">Drag and pinch, tap a place to go there.</span></div><button id="mapClose">Close</button></div></div>
 <div id="sound"><button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500z"/><path class="onw" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><input id="vol" type="range" min="0" max="100" value="70" aria-label="Volume"></div>
 <div class="credit">© OpenStreetMap contributors · <button id="openCredits">Credits</button></div>
 <div id="credits" class="sheet hidden" role="dialog" aria-labelledby="crTitle"><div>

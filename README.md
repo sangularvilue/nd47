@@ -4,7 +4,7 @@ A non-commercial fan project: a walkable 3D model of the University of Notre Dam
 built as the prototype for a Hitman-style game. Not affiliated with or endorsed by the University of Notre Dame.
 
 **Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, B report a problem, Tab objectives, 1–8 landmarks, N sound,
-O quality, G Google reference. Phone: left thumb joystick, drag right side to look, buttons along the top.
+O quality, G Google reference. Phone: see [Phone controls](#phone-controls).
 Map: drag to pan, scroll or pinch to zoom, click or tap anywhere to travel there.
 
 The model covers the Notre Dame campus and nothing else: about 2.2 × 1.9 km, cut at the University's own boundary. The trees
@@ -176,9 +176,17 @@ OpenStreetMap heights and assumed roofs.
 - **Photo mode** (`src/photo.js`): pauses the world; saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
 - **Sound** (`src/audio.js`, `src/synth.js`): all synthesised in the browser, no recordings. The bells, the drum cadence and the bird calls are
   original imitations, not the Basilica's real bells or any band's music. Nothing plays before the first click, tap or key.
+## Phone controls
+
+Upright or sideways. The left thumb may land anywhere on the left half: a little way strolls, further walks, to the rim runs. The right thumb looks; two fingers on the
+right half move the camera nearer or further, or zoom a photo. Doors, seats and lifts show a button when you are near. In the drone a bar on the right goes up and down.
+The menu has the rest: report a problem, objectives, landmark views by name, sound, graphics quality, the Google reference, the way back to the title.
+On an iPhone, Share, then *Add to Home Screen*, starts the game without the browser's bars. Code: `src/touch.js`.
+`node tools/touch.cjs` does everything the keyboard can do with fingers, on an iPhone-sized screen both ways up (`CAMPUS=1` on the real campus instead of its plain stand-in).
+
 ## Reporting problems
 
-For everybody who sees something wrong. Press **B** while walking, flying or in photo mode (on a phone: photo mode, then *Report a problem*). The picture
+For everybody who sees something wrong. Press **B** while walking, flying or in photo mode (on a phone: menu, then *Report a problem*). The picture
 stands still. Click the wrong spot, or drag a circle round it; choose the kind of problem, type a note, save. **My list** in the same bar shows all
 reports: go back to the exact view, edit, copy a link, delete.
 

@@ -6,6 +6,7 @@ import { writeZip, readZip } from './report/zip.js';
 import { CATEGORIES, STATUS, NOTE, categoryName, statusName, newId, clean, isJpeg, whereText, pointText, issuesJson, issuesHtml } from './report/sheet.js';
 import { readDepth, pickPoint, nameThing, meshAt } from './report/pick.js';
 import { makeShared } from './report/shared.js';
+import { isTouch } from './touch.js';
 import { parseView, viewOf, viewLink } from './viewlink.js';
 
 const CSS = `
@@ -27,15 +28,23 @@ const CSS = `
 #report .body { padding: 10px 12px 12px 0; min-width: 0; } #report .item.edit .body { padding: 14px; } #report .body h3 { font-family: var(--cond); font-weight: 600; font-size: 18px; margin: 0; } #report .body h3 small { font-weight: 500; font-size: 14px; color: var(--gold); margin-left: 8px; } #report .body p { margin: 4px 0; font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 8.4em; overflow: auto; } #report .body .meta { color: var(--dim); font-size: 13px; } #report .body .btns { gap: 6px; margin-top: 8px; } #report .body .btns button { font-size: 14px; padding: 7px 10px; } #report .stat { display: flex; gap: 6px; margin-bottom: 12px; }
 #report label.lab input { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 10px; background: #0b0c0e; color: #fff; border: 1px solid var(--line); padding: 8px 11px; font: 16px 'Barlow', system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
 #report input.link { width: 100%; box-sizing: border-box; margin-top: 8px; background: #0b0c0e; color: #fff; border: 1px solid var(--line); padding: 8px; font: 13px ui-monospace, Consolas, monospace; -webkit-user-select: text; user-select: text; } #report .danger { background: var(--red); border-color: var(--red); } #report .empty { grid-column: 1 / -1; color: var(--dim); font-size: 16px; line-height: 1.5; max-width: 560px; }
-@media (max-width: 760px), (max-height: 460px) { #report .rbar { align-items: stretch; flex-direction: column; width: calc(100vw - 20px); padding: 10px 12px; } #report .items { padding-left: 10px; padding-right: 10px; } #report .thumb { width: 118px; } #report .item { grid-template-columns: 118px 1fr; } }
-@media (max-width: 760px) and (min-height: 461px) { #report .rform, #report .rform.l, #report .rform.r { left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 47%; } #report .rform.up { bottom: auto; top: 0; padding-top: calc(16px + var(--st)); } }`;
+@media (max-width: 760px), (max-height: 460px) { #report .rbar { align-items: stretch; flex-direction: column; width: calc(100vw - 20px); padding: 10px 12px; } #report .items { padding-left: calc(10px + var(--sl)); padding-right: calc(10px + var(--sr)); } #report .thumb { width: 118px; } #report .item { grid-template-columns: 118px 1fr; } }
+@media (max-width: 760px) and (min-height: 461px) { #report .rform, #report .rform.l, #report .rform.r { left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 50%; } #report .rform.up { bottom: auto; top: 0; padding-top: calc(16px + var(--st)); } }
+body.touch #report button { min-height: 44px; min-width: 44px; } body.touch #report .rform :is(textarea, input, .cats button) { scroll-margin: 12px 0 calc(130px + var(--sb)); }
+/* phones: the note first, so that it is in sight without scrolling */
+body.touch #report .rform { display: flex; flex-direction: column; } body.touch #report .rform > * { flex: none; } body.touch #report .rform > fieldset { order: 1; } body.touch #report .rform > .btns { order: 2; } body.touch #report textarea { min-height: 72px; resize: none; } body.touch #report .body .btns button { font-size: 15px; }
+@media (max-height: 460px) { #report .rbar { width: auto; max-width: min(430px, calc(100vw - 40px)); } #report .rform { top: calc(10px + var(--st)); max-height: calc(100% - 20px - var(--st) - var(--sb)); width: 384px; } #report .rform > .btns { padding-bottom: 12px; } #report:has(.rform.l) .rbar { left: auto; right: calc(16px + var(--sr)); transform: none; } #report:has(.rform.r) .rbar { left: calc(16px + var(--sl)); transform: none; } }
+/* the on-screen keyboard is up: only what is being typed, and the buttons, in the part of the page that is left */
+body.kb #report .rbar, body.kb #report .rform > :is(h2, fieldset, .where) { display: none; } body.kb #report .rform, body.kb #report .rform.up { top: var(--vt); bottom: auto; max-height: var(--vh); padding-top: calc(12px + var(--st)); } body.kb #report .rform > .btns { position: static; } body.kb #report .rform :is(textarea, input) { scroll-margin: 8px 0; } body.kb #report .rlist { bottom: var(--kb); }`;
 
 // text goes in as text, never as markup
 function el(tag, props = {}, ...kids) { const e = document.createElement(tag); for (const k in props) { const v = props[k]; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k.includes('-') || k === 'role' || k === 'for') e.setAttribute(k, v); else e[k] = v; } e.append(...kids.filter((x) => x != null)); return e; }
 const button = (text, onclick, cls = '') => el('button', { type: 'button', class: cls, onclick }, text);
 const toJpeg = (c, q) => new Promise((ok, no) => c.toBlob((b) => (b ? b.arrayBuffer().then(ok, no) : no(new Error('the browser returned no picture'))), 'image/jpeg', q));
-const saveFile = (blob, name) => { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
-const WIDE = 1280, CLICK = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
+// phones hand a file to the share sheet (Save to Files, mail); everywhere else, and when the sheet will not open, it is a download
+const saveFile = (blob, name) => { const file = isTouch && navigator.canShare ? new File([blob], name, { type: blob.type || 'application/zip' }) : null; if (file && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') download(blob, name); }); else download(blob, name); };
+const download = (blob, name) => { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+const WIDE = 1280, CLICK = isTouch ? 'Tap' : 'Click';
 
 let version = null; // which release is running: a ?v= stamp if the page carries one, else when the server last changed the page
 async function gameVersion() {
@@ -91,7 +100,7 @@ export function makeReport(host) {
       if (s.pin) { const x = s.pin[0] * w, y = s.pin[1] * h, r = 11 * px; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * r * 0.35, y + b * r * 0.35); g.lineTo(x + a * r * 1.5, y + b * r * 1.5); } g.stroke(); }
     }
   }
-  function layout() { if (!shot?.box) return; const k = Math.min(innerWidth / shot.w, innerHeight / shot.h), w = shot.w * k, h = shot.h * k, s = shot.box.style; s.width = w + 'px'; s.height = h + 'px'; s.left = (innerWidth - w) / 2 + 'px'; s.top = (innerHeight - h) / 2 + 'px'; paint(); }
+  function layout() { if (!shot?.box) return; const W = root.clientWidth, H = root.clientHeight, k = Math.min(W / shot.w, H / shot.h), w = shot.w * k, h = shot.h * k, s = shot.box.style; s.width = w + 'px'; s.height = h + 'px'; s.left = (W - w) / 2 + 'px'; s.top = (H - h) / 2 + 'px'; paint(); }
   function paint() { const c = shot.over, r = Math.min(2, devicePixelRatio || 1), w = shot.box.clientWidth, h = shot.box.clientHeight; c.width = w * r; c.height = h * r; drawMarks(c.getContext('2d'), c.width, c.height, shot, r); }
 
   function point() { // step 1: what is wrong?
@@ -152,7 +161,7 @@ export function makeReport(host) {
       if (!kept) { // nothing typed is lost: it can still leave as a file
       busy = false; if (shot !== s) return; s.go.disabled = false; say(s.msg, e.message, true); s.msg.append(' ', button('Download this report', () => saveFile(pack([rec], new Map([[rec.id, new Uint8Array(jpeg)]])), `${rec.id}.zip`))); return;
       } }
-    const n = await store.count().catch(() => 0); close({ back: true, saved: n || 1 }); if (rec.shared === 'queued') share(rec, jpeg).then(() => host.say('Report shared', 'Everyone can see it in the list'), (e) => { console.warn('report: not sent', e.message); host.say('Report saved, not shared yet', `It stays in this browser (${e.message}) and is sent the next time you press B.`); });
+    const n = await store.count().catch(() => 0); close({ back: true, saved: n || 1 }); if (rec.shared === 'queued') share(rec, jpeg).then(() => host.say('Report shared', 'Everyone can see it in the list'), (e) => { console.warn('report: not sent', e.message); host.say('Report saved, not shared yet', `It stays in this browser (${e.message}) and is sent the next time you ${isTouch ? 'open the reports' : 'press B'}.`); });
   }
   const say = (m, text, err = false) => { m.textContent = text; m.classList.toggle('err', err); };
 
