@@ -4,7 +4,7 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- Start with the [latest speech test](evidence/reading.mp4), [synchronized comparison](evidence/together.mp4) and [current still](evidence/acting.png). Serve /docs/character/review.html for the pause controls. Sections 16–19 cover the current rig, capture, film and review commands. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
+- Start with the [latest speech test](evidence/portrait.mp4), [synchronized comparison](evidence/portrait-comparison.mp4) and [current still](evidence/portrait-vowel.png). Serve /docs/character/review.html for the pause controls. Sections 16–19 cover rig and capture. See section 32 for the film commands. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
 - Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/fit.json).
@@ -575,3 +575,18 @@ node tools/character/quad.cjs "$w/quiet" --timing
 ```
 
 Do not ship this candidate. Besides the sleeve and wrist issues in section 29, the walk still holds the free hand unnaturally, the light head has limited articulation, and the shade pass looks grainy.
+
+## 32 · Reed, portrait take
+
+[Speech](evidence/portrait.mp4) · [New take on left, window take on right](evidence/portrait-comparison.mp4) · [Encoding checks](evidence/encoded.json)
+
+Source af1b4e0. Same 186 samples of Reed on frames 50–235 at 24 fps, 384 × 384, five Cycles samples per pixel and 6% retained raw signal. Licensed LibriSpeech, estimated articulation and authored acting. Run in the section 19 environment, with CHARACTER_HDR set to the same workshop. See sections 26 and 28 for fixed camera studies. The two clips use different camera angles.
+
+```sh
+node tools/character/export.cjs "$w/fresh" 24
+python tools/character/speech.py "$w/fresh" "$w/production" --look portrait --samples 5 --reference docs/character/evidence/window.mp4
+python tools/character/verify_movie.py
+node tools/character/review-test.cjs
+```
+
+Input fingerprint 2af72a5e686d5e9a9443cfd87ae03e6897b39b3d8d91c1d294c347a6aefd90da. The encoded speech aligns at zero samples lag (correlation 0.999765). In motion the gaze returns after the opening pause and the closures in “month of May” are visible. The upper lids crowd the pupils, the lips repeat similar vowel shapes, the crown blends into one soft mass and the ribbed crew neck is still too regular. Reject for live action. The sync check only verifies the mux. No reference face or blind viewer verdict.

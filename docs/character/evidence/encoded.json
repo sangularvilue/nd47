@@ -3,6 +3,31 @@
   "fps": 24,
   "first": 50,
   "audioHz": 16000,
+  "portrait-comparison.mp4": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1334318,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "portrait.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 734931,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3064
+    },
+    "window.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 836770,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3282
+    }
+  },
   "window-comparison.mp4": {
     "comparison": {
       "width": 768,

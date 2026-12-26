@@ -97,6 +97,7 @@ def verify():
     expected = audio(ROOT / "assets/character/cart.ogg", FIRST / RATE)
     report = {"frames": FRAMES, "fps": RATE, "first": FIRST, "audioHz": 16000}
     for name, takes in [
+        ("portrait-comparison.mp4", ["portrait.mp4", "window.mp4"]),
         ("window-comparison.mp4", ["window.mp4", "reading.mp4"]),
         ("together.mp4", ["reading.mp4", "delivery.mp4"]),
     ]:

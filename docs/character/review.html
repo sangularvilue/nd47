@@ -138,31 +138,31 @@
     <div class="pair other">
       <figure>
         <video
+          id="portraitTake"
+          preload="auto"
+          controls
+          playsinline
+          data-src="evidence/portrait.mp4"
+          data-start="50"
+          aria-label="Reed speaking with a moving upper lid fold and revised corneal highlights"
+        >
+          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
+        </video>
+        <figcaption><a href="evidence/portrait.mp4">Current take</a> · 7.75 s · 24 fps · 384 px</figcaption>
+      </figure>
+      <figure>
+        <video
           id="windowTake"
           preload="auto"
           controls
           playsinline
           data-src="evidence/window.mp4"
           data-start="50"
-          aria-label="Reed speaking after the neck, shoulder, groom and mouth changes"
+          aria-label="Earlier, more oblique view of the same performance"
         >
           <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
         </video>
-        <figcaption><a href="evidence/window.mp4">Current take</a> · 7.75 s · 24 fps · 384 px</figcaption>
-      </figure>
-      <figure>
-        <video
-          id="reading"
-          preload="auto"
-          controls
-          playsinline
-          data-src="evidence/reading.mp4"
-          data-start="50"
-          aria-label="Earlier take with the same lens and voice in workshop light"
-        >
-          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
-        </video>
-        <figcaption><a href="evidence/reading.mp4">Earlier take</a> · 7.75 s · 24 fps · 384 px</figcaption>
+        <figcaption><a href="evidence/window.mp4">Earlier take</a> · 7.75 s · 24 fps · 384 px</figcaption>
       </figure>
     </div>
     <div class="cues" role="group" aria-label="Pause both takes on a speech cue">
@@ -176,10 +176,11 @@
       <button data-frame="228" disabled>Last blink</button>
     </div>
     <p>
-      <a href="evidence/window-comparison.mp4">Watch both takes in sync</a> or pause both on a cue. Watch Reed
-      round his lips, close them on “May” and shift his gaze during the pause. The latest take uses softer
-      window light, grouped strands and a shirt fitted to the moving neckline. The lighting changed between
-      these two takes.
+      <a href="evidence/portrait-comparison.mp4">Watch both takes in sync</a> or pause both on a cue. Watch
+      Reed round his lips, close them on “May” and shift his gaze during the pause. Both use the same
+      recording and speech cues. The camera moved closer to the line of sight. The newest take changes the
+      eyelids, cornea, teeth and hair. Use the matched angles below to isolate the effect of the eyelid and
+      colour changes.
     </p>
     <small
       >Anders Lankford reads “The Adventure of the Cart” from LibriSpeech, CC BY 4.0. Reed is fictional. Audio
@@ -223,7 +224,53 @@
         true,
       );
     </script>
-    <h2>Face, hair and neckline</h2>
+    <h2>Same camera · Frame 85</h2>
+    <div class="pair">
+      <figure>
+        <a href="evidence/portrait-open.png"
+          ><img
+            loading="lazy"
+            src="evidence/portrait-open.png"
+            alt="Reed with the revised upper eyelid fold and lighter colour on the lid margins"
+        /></a>
+        <figcaption>Current · 512 px · 12 samples</figcaption>
+      </figure>
+      <figure>
+        <a href="evidence/eye-trial.png"
+          ><img
+            loading="lazy"
+            src="evidence/eye-trial.png"
+            alt="First eye trial with redder lid margins and subdued lashes"
+        /></a>
+        <figcaption>Earlier eye trial</figcaption>
+      </figure>
+    </div>
+    <div class="pair">
+      <figure>
+        <a href="evidence/portrait-vowel.png"
+          ><img
+            loading="lazy"
+            src="evidence/portrait-vowel.png"
+            alt="Upper teeth and jaw during an open vowel"
+        /></a>
+        <figcaption>Vowel · Frame 115</figcaption>
+      </figure>
+      <figure>
+        <a href="evidence/portrait-blink.png"
+          ><img
+            loading="lazy"
+            src="evidence/portrait-blink.png"
+            alt="Both eyelids shut, with lashes following the lower edge"
+        /></a>
+        <figcaption>Blink · Frame 124</figcaption>
+      </figure>
+    </div>
+    <p>
+      <a href="evidence/window-comparison.mp4">Previous comparison</a> ·
+      <a href="evidence/reading.mp4">Earlier workshop take</a> ·
+      <a href="evidence/portrait-contact.json">Measured eye and mouth contact</a>
+    </p>
+    <h2>Earlier tests · Face, hair and neckline</h2>
     <a href="evidence/voice-cues.png"
       ><img
         src="evidence/voice-cues.png"

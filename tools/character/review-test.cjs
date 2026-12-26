@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
     assert.ok(Math.abs(media[1] - 186 / 24) < 0.001);
     assert.equal(media[2], 8);
     assert.ok(Math.abs(media[3] - 64 / 12) < 0.01);
-    for (const id of ['windowTake', 'reading']) {
+    for (const id of ['portraitTake', 'windowTake']) {
       const player = page.locator('#' + id);
       assert.deepEqual(await player.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
       // Verify the timestamp of the decoded frame sent to the compositor.
@@ -61,8 +61,8 @@ const { chromium } = require('playwright');
       await page.waitForFunction(
         (frame) =>
           [
+            ['portraitTake', 50],
             ['windowTake', 50],
-            ['reading', 50],
           ].every(([id, start]) => {
             const v = document.getElementById(id);
             return (
