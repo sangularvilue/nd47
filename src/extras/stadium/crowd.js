@@ -137,7 +137,7 @@ export async function makeCrowd(ctx, seats, { lite, quality, keep = 1, vom = [] 
   const near = L.reach ? bodies({ ctx, kit, cast, W, P, L, cut, group, frustum: U.uFr.value }) : null;
   scene.add(group); group.userData.near = near; group.userData.shade = shade; group.userData.lit = U.uLit.value; { const q = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('standshade'); shade(q === null ? SHADE_NOW : +q); }
   const count = P.length; if (!near) P.length = 0; // everybody is in the buffers now
-  if (lite) kit.letGo?.(renderer);
+  if (lite) kit.letGo?.(renderer, 'stands');
   return { group, count, sheet, near, update(dt, cam) { if (mine) kit.uT.value += dt; const dx = cam.x - CX, dz = cam.z - CZ, d = dx * dx + dz * dz; group.visible = d < (lite ? 700 * 700 : 1600 * 1600); if (near && d < 200 * 200) near.update(dt, cam); } };
 }
 
