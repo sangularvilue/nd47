@@ -45,7 +45,7 @@ const ramp = (k, t, out, pure) => { const a = (pure && LINP[k]) || LIN[k], x = M
 // Mips are built here: each one gets its alpha scaled until as many texels pass the cut-out test as at full size,
 // so distant crowns neither thin out nor shimmer.
 const CUT = 0.42;
-export const spray = { map: null, litter: null };
+export const spray = { map: null, litter: null, leaf: null };
 const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
 const OPEN = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);              // cells whose cut-out is done by CUTOUT and keeps the plain average
 async function loadSprays(url) {
@@ -510,7 +510,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   const barks = {}; const [tex, litter] = await Promise.all([loadSprays(dir + 'sprays.webp'), loadLitter(dir + 'litter.webp'), ...['oak', 'maple', 'smooth', 'pine'].map(async (n) => {
     const [map, nor] = await Promise.all([get(`bark_${n}_diff.webp`, true), get(`bark_${n}_nor.webp`)]), c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(map.image, 0, 0, 8, 8); const p = g.getImageData(0, 0, 8, 8).data, a = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) a[k] += p[i + k] / p.length * 4 / 255;
     barks[n] = { map, nor, avg: new THREE.Color().setRGB(...a, THREE.SRGBColorSpace) }; })]);
-  spray.map = tex; spray.litter = litter; spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4;
+  spray.map = tex; spray.litter = litter; if (/tex\/$/.test(dir)) spray.leaf = await get('../walks/leaves.webp', true); spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4;
   const V = [];
   for (let i = 0; i < VARIANTS.length; i++) { V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
 

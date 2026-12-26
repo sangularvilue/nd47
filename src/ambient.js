@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch, windPatch, G } from './materials.js';
 import { TER } from './terrain.js';
-import { groundUniforms } from './ground.js';
+import { groundUniforms, LAWN_GLSL, TERR_GLSL, CURB } from './ground.js';
+import { TURF } from './extras/turf.js';
 import { leafMaterial, spray, LEAF_LIGHT, TRANS } from './eztrees.js';
 import { cardGeometry, shrubCards } from './treegen.js';
 import { mulberry, GeoBuilder, W, inPoly } from './geo.js';
@@ -15,9 +16,14 @@ const ROOFED = `bool roofed(vec2 p) { return p.x > ${INDOORS[0].toFixed(2)} && p
 
 // How leaves gather, from the distances to walks (r), streets (g) and walls, beds and squares (b): swept off the paving, blown together at its edges, at kerbs, hedges and walls
 const DRIFT = `
-  uniform sampler2D uGA; uniform vec4 uGBd;
-  float drift(vec2 xz) { vec3 d = (0.5 - textureLod(uGA, (vec2(xz.x, -xz.y) - uGBd.xy) / uGBd.zw, 0.0).rgb) * 4.0; float hard = min(d.x, min(d.y, d.z));
-    return mix(1.0 + 0.7 * smoothstep(0.8, 0.1, hard) + 1.3 * smoothstep(0.9, 0.15, d.z), 0.09 + 0.8 * smoothstep(-0.35, -0.04, hard) * (d.y < 0.0 ? 1.6 : 0.6), smoothstep(0.06, -0.06, hard)); }`;
+  vec3 ways(vec2 xz) { return (0.5 - textureLod(uGA, (vec2(xz.x, -xz.y) - uGBd.xy) / uGBd.zw, 0.0).rgb) * 4.0; }
+  float drift(vec2 xz) { // the wind blows east-south-east: leaves pile up on the near side of what stands in its way, and the first grass after a walk combs out what crosses it
+    const vec2 w = vec2(0.936, 0.351); vec3 d = ways(xz), a = ways(xz + w * 0.45), b = ways(xz - w * 0.5); float hard = min(d.x, min(d.y, d.z)), band = smoothstep(0.7, 0.05, hard), off = min(b.x, min(b.y, b.z));
+    return mix(1.0 + 0.35 * band + band * (3.2 * smoothstep(0.02, 0.35, d.z - a.z) + 1.4 * smoothstep(0.1, -0.15, off)) + 0.9 * smoothstep(0.5, 0.1, d.z), 0.07 + smoothstep(-0.4, -0.04, hard) * (d.y < 0.0 ? 1.5 : 0.45), smoothstep(0.06, -0.06, hard)); }`;
+const WAYS = 'uniform sampler2D uGA; uniform vec4 uGBd;';
+// The sixteen photographed leaves of assets/walks/leaves.webp, four to a row from the top: seven maples, four oaks, three beeches, a red compound one, a round one. Each cell's mean colour is
+// divided out, so a leaf keeps its veins and spots and takes the colour of the tree it fell from.
+const LEAF_MEAN = `vec3[16](vec3(0.452,0.326,0.051),vec3(0.486,0.410,0.043),vec3(0.478,0.400,0.017),vec3(0.532,0.448,0.028),vec3(0.481,0.470,0.075),vec3(0.479,0.400,0.035),vec3(0.404,0.257,0.036),vec3(0.439,0.212,0.086),vec3(0.439,0.242,0.111),vec3(0.451,0.210,0.069),vec3(0.419,0.234,0.105),vec3(0.253,0.116,0.076),vec3(0.319,0.158,0.095),vec3(0.264,0.122,0.075),vec3(0.437,0.170,0.152),vec3(0.302,0.157,0.093))`;
 
 const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
 
@@ -59,6 +65,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
     leafLit(sh, 'diffuseColor.rgb *= vLC * lt.rgb * 2.5; diffuseColor.a *= lt.a;', 'varying vec3 vLC;');
   });
   const air = new THREE.Mesh(geo, mat); air.frustumCulled = false; air.receiveShadow = true; group.add(air);
+  const NG = lite || quality === 'low' ? 0 : quality === 'ultra' ? 92 : 64; // cells to a side of the grid of single lying leaves
   // --- on the ground: a disc draped on the terrain, thinning out leaf by leaf from the trunk to past the crown's edge
   const disc = new THREE.InstancedBufferGeometry(), dp = [0, 0, 0], di = [], RN = 7, SN = 18; for (let r = 1; r <= RN; r++) for (let s = 0; s < SN; s++) { const a = s / SN * 6.28319; dp.push(Math.cos(a) * r / RN, 0, Math.sin(a) * r / RN); const c = 1 + (r - 1) * SN + s, d = 1 + (r - 1) * SN + (s + 1) % SN; if (r === 1) di.push(0, d, c); else { const e = c - SN, f = d - SN; di.push(e, d, c, e, f, d); } }
   disc.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); disc.setAttribute('normal', new THREE.Float32BufferAttribute(dp.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); disc.setIndex(di);
@@ -72,11 +79,11 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
         vec3 transformed = vec3(lp.x, gh + (aT.w > 0.99 ? 0.07 : 0.055) + (aT.w > 0.99 ? min(0.1, distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.006) : distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012), lp.y); vC1 = aC1; vC2 = aC2; vL = vec4(lp, big * rr / aT.z, aT.w); vUv2 = lp / 2.6; vRr = rr;`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (aT.xy + position.xz * aT.z) / 2.6;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr; ${ROOFED} ${DRIFT} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
+      varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr; ${ROOFED} ${WAYS} ${DRIFT} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
-        if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vUv2); float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, rim = max(vL.z, vL.z * (0.55 + 0.95 * ln(vL.xy * 0.33 + 9.0))), dens = vL.w * smoothstep(1.0, 0.2, rim) * smoothstep(0.12, mix(0.75, 0.45, step(0.99, vL.w)), nz + 0.25 * (1.0 - vL.z));
+        if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vUv2), l2 = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vUv2 * 0.93 + 0.37); float pick = smoothstep(0.35, 0.65, ln(vL.xy * 0.55 + 21.0)); if (l2.a + pick > lt.a + 1.0 - pick) lt = l2; /* two lays of the sheet, turned against each other, so its 2.6 m never come round */ float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, rim = max(vL.z, vL.z * (0.55 + 0.95 * ln(vL.xy * 0.33 + 9.0))), dens = vL.w * smoothstep(1.0, 0.2, rim) * smoothstep(0.12, mix(0.75, 0.45, step(0.99, vL.w)), nz + 0.25 * (1.0 - vL.z));
         dens = min(1.0, dens * 1.5 * drift(vL.xy)); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vUv2)) * 1024.0;     // whole leaves up close, an even tint far off
-        diffuseColor.a = mix(near, dens * 0.5, smoothstep(5.0, 22.0, px)); 
+        diffuseColor.a = mix(near, dens * 0.5, smoothstep(5.0, 22.0, px));${NG ? ' diffuseColor.a *= smoothstep(2.0, 6.5, distance(cameraPosition, vec3(vL.x, cameraPosition.y - 1.65, vL.y)));' : ''} // printed leaves do not bear a close look: there the single ones below lie alone
         // past the carpet single leaves lie about, further apart the further out; near the eye the lying leaves take over
         vec2 sc = floor(vL.xy / 0.42), so = vec2(lhash(sc + 3.0), lhash(sc + 11.0)) * 0.6 + 0.2; float sa = lhash(sc + 23.0) * 6.283, fw = length(fwidth(vL.xy)); vec2 sv = (vL.xy - (sc + so) * 0.42) * mat2(cos(sa), sin(sa), -sin(sa), cos(sa));
         float stray = step(lhash(sc), 2.6 * ln(vL.xy * 0.23 + 4.0) * ln(vL.xy * 0.9) * smoothstep(1.0, 0.45, vRr) * min(drift(vL.xy), 1.6)) * (1.0 - smoothstep(0.0, 1.0, (length(sv * vec2(1.0, 1.7)) - 0.07) / max(fw, 0.012) + 0.5)) * smoothstep(9.0, 14.0, length(vL.xy - cameraPosition.xz)) * (1.0 - smoothstep(0.25, 0.6, fw)); diffuseColor.a = max(diffuseColor.a, stray * 0.9);
@@ -88,37 +95,58 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
   const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit);
   // --- lying leaves close by: one to a cell of a grid that moves with the eye but is fixed to the ground. How likely a cell has one, and of which tree, follows from the
   // nearest crowns, so a yellow maple lies in a yellow carpet that thins out a few metres past its edge and mixes with its neighbour's
-  const NT = 8, NG = lite || quality === 'low' ? 0 : quality === 'ultra' ? 92 : 64, SG = 0.17, UT = { value: Array.from({ length: NT }, () => new THREE.Vector4(0, 0, 1, 0)) }, UC = { value: Array.from({ length: NT }, () => new THREE.Vector4()) }; let lying = null;
-  if (NG) {
-    const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1); g.index = pl.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, pl.attributes[k]); g.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(NG * NG * 9).map((_, i) => { const n = Math.floor(i / 3), q = n % (NG * NG); return [q % NG, Math.floor(q / NG), 1 << Math.floor(n / (NG * NG))][i % 3]; }), 3)); g.instanceCount = NG * NG * 3;      // a fine grid, round it one twice as wide, and one four times as wide for the stray leaves
-    const m = new THREE.MeshStandardMaterial({ map: spray.map, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.75 });
-    patch(m, 'lying', (sh) => {
-      groundUniforms(sh); common(sh); sh.uniforms.uT = UT; sh.uniforms.uC = UC;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec3 aG; uniform sampler2D uTerr; uniform vec4 uTB, uT[${NT}], uC[${NT}]; varying vec3 vLC; vec3 lyP; mat3 lyR; vec2 lyUv; ${ROOFED} ${DRIFT}
+  const NT = 8, SEG = 4, SG = 0.17, UT = { value: Array.from({ length: NT }, () => new THREE.Vector4(0, 0, 1, 0)) }, UC = { value: Array.from({ length: NT }, () => new THREE.Vector4()) }; let lying = null;
+  if (NG && spray.leaf) { const leafSheet = spray.leaf;
+    // a fine grid, two leaves deep, round it one twice as wide, and one four times as wide for the strays; cells that never draw are left out
+    const inst = (rings) => { const o = []; for (const [z, l] of rings) for (let q = 0; q < NG * NG; q++) { const x = q % NG, y = Math.floor(q / NG), r = Math.hypot(x + 0.5 - NG / 2, y + 0.5 - NG / 2) / (NG / 2); if (r < 1.03 && (z < 1.5 || r > 0.34)) o.push(x, y, z, l); } return new Float32Array(o); };
+    const sheet = (seg, rings) => { const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1, seg, seg), a = inst(rings); g.index = pl.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, pl.attributes[k]); g.setAttribute('aG', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = a.length / 4; return g; };
+    const near = [[1, 0], [1, 1]], LIE = `
+        #define TURF_VERTEX
+        ${LAWN_GLSL} ${TERR_GLSL}
+        attribute vec4 aG; uniform vec4 uT[${NT}], uC[${NT}]; varying vec3 vLC; varying float vLk; vec3 lyP, lyN3, lyQ; vec2 lyUv; ${ROOFED} ${DRIFT}
         vec4 lyH(vec2 p) { return fract(sin(vec4(dot(p, vec2(12.9898, 78.233)), dot(p, vec2(39.346, 11.135)), dot(p, vec2(73.156, 52.235)), dot(p, vec2(26.651, 91.727)))) * 43758.5453); }
         float lyN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lyH(i).x, lyH(i + vec2(1.0, 0.0)).x, f.x), mix(lyH(i + vec2(0.0, 1.0)).x, lyH(i + 1.0).x, f.x), f.y); }
-        void lie() {
-          float S = ${SG} * aG.z; vec2 cell = floor(cameraPosition.xz / S) + aG.xy - ${(NG / 2).toFixed(1)}; vec2 id = mod(cell + aG.z * 577.0, 4096.0); vec4 h = lyH(id), k = lyH(id + 17.0); vec2 xz = (cell + h.xy) * S; float sum = 0.0, few = 0.0, kind = -1.0; vec3 c = vec3(0.0), lim = vec3(0.0); float blown = drift(xz), patchy = (0.35 + 0.95 * lyN(xz * 0.7)) * blown, frayed = 0.55 + 0.95 * lyN(xz * 0.33 + 9.0);
-          for (int i = 0; i < ${NT}; i++) { vec2 d = xz - uT[i].xy - vec2(0.13, 0.05) * uT[i].z; float l = length(d) / uT[i].z; vec2 sd = d - vec2(0.936, 0.351) * clamp(dot(d, vec2(0.936, 0.351)), 0.0, 14.0); float st = uT[i].w * 0.42 * aG.z * aG.z * lyN(xz * 0.23 + 4.0) * lyN(xz * 0.9) * smoothstep(20.0 + uT[i].z, uT[i].z * 0.5, length(sd)) * min(blown, 1.6); sum += st; few += st; vec2 e = xz - uT[i].xy; sum += uT[i].w * (smoothstep(1.0, 0.25, l * max(1.0, frayed)) * patchy + 0.7 * exp(-dot(e, e) * 0.9) * step(0.5, blown)); if (kind < 0.0 && h.z < sum) { kind = floor(uC[i].w); c = uC[i].rgb; } }
-          float alone = step(0.6, few / max(sum, 1e-4)), r = distance(xz, cameraPosition.xz) / ${(NG / 2 * SG).toFixed(2)}, s = kind < 0.0 || roofed(xz) ? 0.0 : (0.1 + 0.055 * h.w) * (aG.z < 1.5 ? 1.0 : (1.0 + 0.25 * aG.z * (1.0 - alone)) * smoothstep(0.375, 0.5, r / aG.z)) * (1.0 - smoothstep(0.75, 1.0, r / aG.z)); kind = max(kind, 0.0);
-          float a = k.x * 6.283, t = (k.y - 0.5) * mix(0.6, 1.5, alone), u = (k.z - 0.5) * mix(0.6, 1.3, alone), ca = cos(a), sa = sin(a);
-          lyR = mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca) * mat3(1.0, 0.0, 0.0, 0.0, cos(t), sin(t), 0.0, -sin(t), cos(t)) * mat3(cos(u), sin(u), 0.0, -sin(u), cos(u), 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0);
-          vec3 q = position * s; q.z = (position.x * position.x * 1.2 + position.y * position.y * 0.6 - 0.25) * s * k.w; lyP = vec3(xz.x, texture2D(uTerr, (vec2(xz.x, -xz.y) - uTB.xy) / uTB.zw).r + mix(0.03, 0.072 + 0.02 * alone, step(0.95, blown)) + 0.02 * k.y, xz.y) + lyR * q;
-          vLC = mix(c, vec3(max(c.r, c.g) * 0.95, c.g * 0.66, c.b * 0.6), step(0.6, k.z)) * (0.7 + 0.5 * k.w); vLC = mix(vLC, vec3(0.24, 0.135, 0.06), 0.75 * step(0.72, k.y)); lyUv = vec2(0.75, 0.0) + (vec2(mod(kind, 2.0), 1.0 - floor(kind * 0.5)) + uv * 0.98 + 0.01) * 0.125;
-        }`)
-        .replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(); vMapUv = lyUv;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = lyR * normal;').replace('#include <begin_vertex>', 'vec3 transformed = lyP;');
-      leafLit(sh, 'diffuseColor.rgb *= vLC * lt.rgb * 1.7; diffuseColor.a *= lt.a;', 'varying vec3 vLC;');
-      sh.fragmentShader = sh.fragmentShader.replace('gLeafN = normal;', '{ vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); normal = normalize(normal + upV * (max(0.0, 0.4 - dot(normal, upV)) + 0.3)); nonPerturbedNormal = normal; } gLeafN = normal;');      // a leaf seen from below gets its light from the grass round it: never black
+        // flat: 1 for the shadow a leaf leaves on the blades under it
+        void lie(float flat_) {
+          float S = ${SG} * aG.z; vec2 cell = floor(cameraPosition.xz / S) + aG.xy - ${(NG / 2).toFixed(1)}, id = mod(cell + aG.z * 577.0 + aG.w * 1201.0, 4096.0); vec4 h = lyH(id), k = lyH(id + 17.0), m = lyH(id + 43.0); vec2 xz = (cell + h.xy) * S; float sum = 0.0, few = 0.0, kind = -1.0; vec3 c = vec3(0.0);
+          float blown = drift(xz), clot = lyN(xz * 0.7) * 0.55 + lyN(xz * 2.1 + 5.0) * 0.45, patchy = (0.12 + 1.9 * smoothstep(0.25, 0.8, clot)) * blown, frayed = 0.55 + 0.95 * lyN(xz * 0.33 + 9.0), gust = smoothstep(0.35, 0.85, lyN(xz * 0.23 + 4.0)) * (0.15 + 1.7 * smoothstep(0.35, 0.8, clot)), more = aG.z < 1.5 ? 1.0 : 2.0, heap = 0.75 * smoothstep(1.9, 4.2, blown) * (0.25 + clot);
+          for (int i = 0; i < ${NT}; i++) { vec2 e = xz - uT[i].xy, d = e - vec2(0.13, 0.05) * uT[i].z, sd = d - vec2(0.936, 0.351) * clamp(dot(d, vec2(0.936, 0.351)), 0.0, 14.0); float l = length(d) / uT[i].z, st = uT[i].w * 0.075 * min(aG.z * aG.z, 8.0) * gust * smoothstep(18.0 + uT[i].z, uT[i].z * 0.5, length(sd)) * min(blown, 3.0) * (1.0 - 0.6 * aG.w); st += uT[i].w * more * heap * smoothstep(16.0 + uT[i].z, uT[i].z, length(sd)); sum += st; few += st;
+            sum += uT[i].w * more * (smoothstep(1.0, 0.15, l * max(1.0, frayed)) * patchy + 0.8 * exp(-dot(e, e) * 0.4) * (0.35 + clot) * step(0.5, blown)); if (kind < 0.0 && h.z < sum) { kind = floor(uC[i].w); c = uC[i].rgb; } }
+          float alone = step(0.6, few / max(sum, 1e-4)), r = distance(xz, cameraPosition.xz) / ${(NG / 2 * SG).toFixed(2)}, old = step(0.70, k.y), cellNo = m.y > 0.90 ? 7.0 + floor(k.w * 8.99) /* one in ten blew over from another tree */ : kind < 0.5 ? floor(k.w * 6.99) : kind < 1.5 ? 7.0 + floor(k.w * 3.99) : k.w < 0.8 ? 11.0 + floor(k.w / 0.8 * 2.99) : 15.0;
+          float s = kind < 0.0 || roofed(xz) ? 0.0 : (kind < 0.5 ? mix(0.070, 0.128, h.w) : kind < 1.5 ? mix(0.095, 0.150, h.w) : mix(0.055, 0.098, h.w)) * (aG.z < 1.5 ? 1.0 : (1.0 + 0.16 * aG.z * (1.0 - alone)) * smoothstep(0.375, 0.5, r / aG.z)) * (1.0 - smoothstep(0.75, 1.0, r / aG.z));
+          // where it lies: on the tips of the blades, or on the slab
+          vec2 pl = vec2(xz.x, -xz.y), guv = (pl - uGBd.xy) / uGBd.zw; vec4 A = textureLod(uGA, guv, 0.0), B = textureLod(uGB, guv, 0.0), n1 = GN(pl / 173.0), n2 = GN(pl / 23.0), n3 = GN(pl / 4.1), n4 = GN(pl / 0.9); vec3 wy = (0.5 - A.rgb) * 4.0; float sS = (0.5 - A.a) * 16.0, cbk = smoothstep(0.15, 1.5, wy.x) * smoothstep(0.15, 1.5, wy.z), sH = min(min(wy.x, wy.z), wy.y - ${CURB.w.toFixed(2)} * step(0.05, cbk));
+          Sward sw = sward(pl, wy.x, wy.z, sH, sS, B, n1, n2, n3, n4); float turf = smoothstep(0.0, 0.05, sH) * (1.0 - sw.bare) * (1.0 - 0.8 * sw.wood), far = distance(xz, cameraPosition.xz), deep = ${TURF.height.toFixed(3)} * min(sw.hgt, 1.5) * (1.0 - 0.5 * smoothstep(10.0, 24.0, far)) * turf;
+          float y0 = terrH(pl) + ${CURB.h.toFixed(3)} * cbk * (1.0 - smoothstep(${CURB.w.toFixed(2)}, ${(CURB.w + CURB.back).toFixed(2)}, wy.y)) * step(0.0, wy.y) + mix(0.017, 0.012, turf) + deep * mix(0.45, 0.85, k.y) + 0.007 * aG.w;
+          // Curled: rolled about the midrib, tip and stalk lifted, lobes wavering; old ones most. One in three lies on its face.
+          float curl = mix(0.35, 1.0, m.x) + 0.9 * old, face_ = m.y < 0.33 ? -1.0 : 1.0; vec2 p = position.xy; float ph = m.z * 6.283;
+          float z = curl * (0.75 * p.x * p.x + m.w * 0.8 * p.y * p.y + 0.07 * (1.0 + sin(p.x * 9.0 + ph) * sin(p.y * 7.0 + ph * 2.0))); vec2 dz = curl * vec2(1.5 * p.x + 0.63 * cos(p.x * 9.0 + ph) * sin(p.y * 7.0 + ph * 2.0), m.w * 1.6 * p.y + 0.49 * sin(p.x * 9.0 + ph) * cos(p.y * 7.0 + ph * 2.0));
+          z *= 1.0 - flat_; dz *= 1.0 - flat_; float t = (k.y - 0.5) * mix(0.15, 0.75, turf), u = (k.z - 0.5) * mix(0.15, 0.75, turf), a = k.x * 6.283, ca = cos(a), sa = sin(a); vec3 q = vec3(p.x * s, z * s, p.y * s * face_), nn = normalize(vec3(-dz.x, 1.0, -dz.y * face_)); q.y += (q.x * u + q.z * t) ; nn = normalize(nn - vec3(u, 0.0, t));
+          mat2 R = mat2(ca, sa, -sa, ca); q.xz = R * q.xz; nn.xz = R * nn.xz; q.y += dot(terrG, vec2(q.x, -q.z)); nn = normalize(nn - vec3(terrG.x, 0.0, -terrG.y)); lyQ = q; lyP = vec3(xz.x, y0, xz.y) + q; lyN3 = nn;
+          // turned leaves: the tree's own colour, some yellower, a third brown, the pale underside up on those that lie on their face
+          vec3 col = mix(c, vec3(max(c.r, c.g) * 0.98, c.g * 0.78, c.b * 0.6), step(0.55, k.z)) * mix(0.62, 1.18, m.w); col = vec3(max(col.r, col.g * 1.04), col.g, col.b); col = mix(col, mix(vec3(0.23, 0.130, 0.050), vec3(0.34, 0.225, 0.105), m.z), 0.85 * old); float lum = dot(col, vec3(0.3, 0.6, 0.1)); col *= max(1.0, 0.10 / max(lum, 0.01)); lum = max(lum, 0.10); vLC = face_ < 0.0 ? mix(col, lum * vec3(1.28, 1.02, 0.56), 0.45) : col;
+          lyUv = (vec2(mod(cellNo, 4.0), 3.0 - floor(cellNo * 0.25)) + uv * 0.98 + 0.01) * 0.25; vLk = cellNo + 0.5;
+        }`;
+    const uni = (sh) => { groundUniforms(sh); common(sh); sh.uniforms.uT = UT; sh.uniforms.uC = UC; };
+    const m = new THREE.MeshStandardMaterial({ map: leafSheet, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.72 });
+    patch(m, 'lying', (sh) => {
+      uni(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + LIE)
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(0.0); vMapUv = lyUv;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = lyN3;').replace('#include <begin_vertex>', 'vec3 transformed = lyP;');
+      leafLit(sh, 'diffuseColor.rgb *= vLC * clamp(lt.rgb / LM[int(vLk)], 0.25, 2.2) * 0.80; diffuseColor.a *= lt.a;', `varying vec3 vLC; varying float vLk; const vec3 LM[16] = ${LEAF_MEAN};`);
+      sh.fragmentShader = sh.fragmentShader.replace('gLeafN = normal;', '{ vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); if (dot(normal, upV) < 0.0) normal = -normal; normal = normalize(normal + upV * 0.4); nonPerturbedNormal = normal; } gLeafN = normal;');      // a leaf seen from below gets its light from the grass round it: never black
     });
-    lying = new THREE.Mesh(g, m); lying.frustumCulled = false; lying.receiveShadow = true; lying.userData.sight = { mirror: false }; group.add(lying);
+    // the dark a leaf leaves on the grass under it: its own outline, blurred, a little to the side away from the sun
+    const sm = new THREE.MeshBasicMaterial({ map: leafSheet, color: 0x000000, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    patch(sm, 'lyingShade', (sh) => { uni(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vNear;\n' + LIE).replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(1.0); vMapUv = lyUv;').replace('#include <begin_vertex>', 'vec3 transformed = lyP + vec3(lyQ.x, 0.0, lyQ.z) * 0.08 - vec3(0.0, 0.006, 0.0); vNear = 1.0 - smoothstep(4.0, 7.0, distance(transformed, cameraPosition));');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vNear;').replace('#include <map_fragment>', 'diffuseColor.a = 0.62 * vNear * smoothstep(0.05, 0.9, texture2D(map, vMapUv, 3.2).a); if (diffuseColor.a < 0.01) discard;'); });
+    lying = new THREE.Group(); for (const [g, mm, order] of [[sheet(SEG, near), m, 0], [sheet(2, [[2, 0], [4, 0]]), m, 0], [sheet(1, near), sm, 3]]) { const o = new THREE.Mesh(g, mm); o.frustumCulled = false; o.receiveShadow = mm === m; o.renderOrder = order; o.userData.sight = { mirror: false }; lying.add(o); } group.add(lying);
   }
   let key = '';
   return { mesh: group, update(cam, trees) {
     const h = cam.y - TER.h(cam.x, -cam.z); group.visible = h < 70; if (!group.visible || !trees) return;
     const k = trees.near.length + ':' + (trees.near[0]?.x || 0) + ':' + Math.round(cam.x / 2) + ':' + Math.round(cam.z / 2); if (k === key) return; key = k;
     let i = 0, j = 0, nt = 0;
-    if (lying) { const c = trees.near.filter((t) => !t.con && t.h > 4).map((t) => [Math.hypot(t.x - cam.x, t.z - cam.z) - t.cr * 1.35 - 20, t]).filter((a) => a[0] < NG * SG * 1.6).sort((a, b) => a[0] - b[0]); lying.visible = c.length > 0 && h < 25; UT.value.forEach((u, q) => { const t = c[q]?.[1]; if (!t) { u.w = 0; return; } u.set(t.x, t.z, t.cr * 1.4, t.v.shell ? 1.05 : 0.3); UC.value[q].set(...t.c, KIND(t)); }); }
+    if (lying) { const c = trees.near.filter((t) => !t.con && t.h > 4).map((t) => [Math.hypot(t.x - cam.x, t.z - cam.z) - t.cr * 1.35 - 20, t]).filter((a) => a[0] < NG * SG * 1.6).sort((a, b) => a[0] - b[0]); lying.visible = c.length > 0 && h < 25; UT.value.forEach((u, q) => { const t = c[q]?.[1]; if (!t) { u.w = 0; return; } u.set(t.x, t.z, t.cr * 1.4, t.v.shell ? 1.5 : 1.0); UC.value[q].set(...t.c, KIND(t)); }); }
     for (const t of trees.near) {
       if (t.con || t.h < 4) continue; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > RL) continue;
       if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.45, t.v.shell ? 1.0 + 0.1 * (1 - t.inst[1]) : 0.42 + 0.55 * t.inst[1]], j * 4); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
