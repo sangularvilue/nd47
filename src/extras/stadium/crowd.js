@@ -17,7 +17,7 @@ const CAST = ['Female_Adult_01', 'Male_Adult_13', 'Female_Adult_12', 'Male_Adult
 // what people wear to an October game, as on photographs from afar: mostly navy, dark, grey and denim, some green, a little gold and white
 const TOPS = [[['#16223a', '#1a2740', '#131d31', '#1d2c4a'], 31], [['#1c1d20', '#26272b', '#2c2d30'], 16], [['#3c3e42', '#4a4c50', '#5e6164'], 11], [['#7c7e80', '#8a8b86'], 6], [['#34455c', '#46586e', '#2a3850'], 10], [['#1c4630', '#21523a', '#2a4c3a'], 8], [['#8c7446', '#7c683e'], 3], [['#c4c1b8', '#cbc8bf'], 4], [['#5a4a38', '#6a5a44', '#54503c', '#4d5a44'], 7], [['#5a2733', '#5b3a2c'], 2], [['#5f7488', '#6d7f8e'], 3]];
 const HATS = ['#16223a', '#1a2740', '#1d2c4a', '#16223a', '#1a2740', '#1c1d20', '#26272b', '#4a4c50', '#7c7e80', '#b9b6ad', '#21523a', '#21523a', '#8c7446', '#6a5a44'];
-const SHADE_NOW = -1; // ?standshade= 8, 0 to 7 or -1
+const SHADE_NOW = 8; // ?standshade= 8, 0 to 7 or -1
 const TOT = TOPS.reduce((s, c) => s + c[1], 0), CX = 438, CZ = 509;
 
 // The stands live. Every 23 seconds something happens in front of one part of the bowl: there some get up, one after another, a few throw up their arms, and clap as they
