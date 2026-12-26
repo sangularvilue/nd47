@@ -11,7 +11,7 @@ export const SURF = {
   kerb: () => false, // is this on a kerb stone, where nobody stands for long? set by the world
   steps: null, // the engine's Ground, once there is one
   add(f) { parts.push(f); return f; },
-  mesh(root) { let f = null; parts.push((x, y, g) => (f ||= triangles(root))(x, y, g)); return root; }, // read at the first question, when it stands where it belongs
+  mesh(root) { let f = null; root.userData.later = true; parts.push((x, y, g) => (f ||= triangles(root))(x, y, g)); return root; }, // read at the first question, when it stands where it belongs
   h(x, y) { const g = TER.h(x, y); let b = g; for (let i = 0; i < parts.length; i++) { const h = parts[i](x, y, g); if (h != null && h > b && (h < g + 3 * TALL || parts[i].deck)) b = h; } return b; },
   at(x, y) { return SURF.steps ? SURF.steps.at(x, y, null, SURF.h(x, y), true) : SURF.h(x, y); },
   // both feet of somebody who looks along h: the ground under them, the higher one if they are not level

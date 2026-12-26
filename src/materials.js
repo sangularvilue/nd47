@@ -24,6 +24,15 @@ export function finalize(scene, csm) {
     installMaterial(m, csm);
   }
 }
+// Many materials carry a name of their own although their shader text turns out the same. A phone counts every program: there the text itself is the key.
+export const FOLD = { on: false }; const texts = new Map(), named = new WeakMap();
+export const SOURCE = new WeakMap(), LIFT = new WeakMap(); // for src/fold.js: the patched text of a material; numbers in it that became uniforms
+function same(m, key, make) {
+  if (LIFT.has(m)) return LIFT.get(m).name;
+  const n = key + '#' + (m.userData.patches || []).length, was = named.get(m); if (was && was[0] === n) return was[1]; let id = key;
+  try { const sh = make(), t = sh.vertexShader + '\u0000' + sh.fragmentShader; id = texts.get(t); if (id === undefined) texts.set(t, id = 'text' + texts.size); } catch (e) { console.warn('shader text', key, e); }
+  named.set(m, [n, id]); return id;
+}
 export function installMaterial(m, csm) {
   if (m.userData.installed) return;
   m.userData.installed = true;
@@ -32,8 +41,10 @@ export function installMaterial(m, csm) {
   const own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null;
   let csmHook = null;
   if (csm) { csm.setupMaterial(m); csmHook = m.onBeforeCompile; }
-  m.onBeforeCompile = (sh, r) => { if (own) own.call(m, sh, r); if (csmHook) csmHook.call(m, sh, r); for (const p of patches) p(sh); giPatch(m, sh); };
-  m.customProgramCacheKey = () => (m.userData.key || '') + (csm ? '|csm' : '') + giKey(m);
+  m.onBeforeCompile = (sh, r) => { if (own) own.call(m, sh, r); if (csmHook) csmHook.call(m, sh, r); for (const p of patches) p(sh); giPatch(m, sh); LIFT.get(m)?.put(sh); };
+  const source = () => { const L = THREE.ShaderLib[m.isMeshPhysicalMaterial ? 'physical' : 'standard'], sh = { uniforms: {}, vertexShader: L.vertexShader, fragmentShader: L.fragmentShader }; if (own) own.call(m, sh, null); for (const p of patches) p(sh); giPatch(m, sh); return sh; };
+  if (FOLD.on) SOURCE.set(m, { plain: !own && !patches.length, text: () => { const sh = source(); return [sh.vertexShader, sh.fragmentShader]; } });
+  m.customProgramCacheKey = () => { const k = (m.userData.key || '') + (csm ? '|csm' : '') + giKey(m); return FOLD.on ? same(m, k, source) : k; };
   m.needsUpdate = true;
 }
 
@@ -156,7 +167,7 @@ export function windPatch(mat, strength = 0.35, key = '') {
 // edges: the geometry says how far each face reaches (aEd, GeoBuilder.face); the normal bends round its edges, stone is a little worn and chipped there, long courses show their joints
 export function limestone(mat, edges = false) {
   return patch(mat, 'limestone' + (edges ? 'E' : ''), (sh) => {
-    if (edges) { sh.vertexShader = '#define LS_EDGE\nattribute vec4 aEd; varying vec4 vEd;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEd = aEd;'); sh.fragmentShader = '#define LS_EDGE\nvarying vec4 vEd; vec2 lsTilt = vec2(0.0); float lsSt = 1.0;\n' + sh.fragmentShader; }
+    if (edges) { sh.vertexShader = '#define LS_EDGE\nattribute vec4 aEd; varying vec4 vEd;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEd = aEd;' + (FOLD.on ? '\n if (dot(aEd, vec4(1.0)) < 0.0) { vEd = aEd * -163.835; vEd.zw += vEd.xy; }' : '')); sh.fragmentShader = '#define LS_EDGE\nvarying vec4 vEd; vec2 lsTilt = vec2(0.0); float lsSt = 1.0;\n' + sh.fragmentShader; }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLsP;').replace('#include <fog_vertex>', `#include <fog_vertex>
       { vec4 q = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING

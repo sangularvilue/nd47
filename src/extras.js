@@ -30,7 +30,7 @@ import * as dressing from './extras/dressing.js';
 
 export const MODULES = { walls, turf, walks, roofs, doors, faces, clothing, stadium, basilica, basilicaFront, mainhall, statues, corby, streetscape, planting, atmosphere, dressing, crossroads, people2 };
 
-export async function buildExtras(ctx, only = null, onName = () => {}) {
+export async function buildExtras(ctx, only = null, onName = () => {}, built = null) {
   Object.assign(ctx, { THREE, colliders: [], walls: new Map(), rooms: [], areas: [] });
   ctx.replaceWalls = (id, segs) => ctx.walls.set(id, segs);
   const live = ctx.live = []; // what is built so far, for modules that stand on others
@@ -38,7 +38,7 @@ export async function buildExtras(ctx, only = null, onName = () => {}) {
     if (only && !only.includes(name)) continue;
     onName(name);
     try { const r = await mod.build(ctx); if (r) live.push({ name, ...r }); } catch (e) { console.warn('extra failed: ' + name, e); }
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0)); await built?.(name);
   }
   return {
     ctx, live,
