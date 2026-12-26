@@ -486,3 +486,20 @@ python tools/character/measure.py "$w/study" --visibility --portrait --workshop
 CHARACTER_FRAMES=85,115,124 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/study" "$w/observed" 608 16 50 236 1 portrait passes
 python tools/character/resolve.py "$w/observed" "$w/observed" .08
 ```
+
+## 27 · Kit heads and shadows
+
+Merged Opus's b4bea66 at ac78c31. Only the framework worktree changed. The kit referenced a removed second head mesh and supplied a dummy one-row pose to the head shader. A single instanced head now shares live per-actor rows with its depth material at all three body levels. The static wardrobe path retains its separate baked rows. The head-only shader also required an array sampler for the unused hat path. Its missing binding caused WebGL to drop the colour pass while still drawing head shadows. Dynamic textures stay live during memory collection. Kit draw and triangle counters now include both casts and the heads.
+
+The garment depth material now uses the same position, shape count and sway as the visible pass. It can omit the normal deltas as they no longer affect depth. Tested with Opus's unmodified shadowfit.js at 224 pixels across 2.8 metres, Chromium with SwiftShader. Six headed figures per level (0, 1, 2) gave rounded IoU 0.999, 0.996, 1.000, 0.988, 0.993 and 1.000 at each level. The small remaining differences appear around head cards. This checks one pose per figure. It does not evaluate every animated frame or the separate Pal face.
+
+```sh
+# Playwright Chromium and the pinned stage imports must be available.
+for level in 0 1 2; do
+  HEADS=1 LOD=$level node tools/shadowfit.cjs "$w/kit-$level" kit
+done
+# Same three runs with a stricter per-person threshold and WebGL error checks
+node tools/character/shadow-test.cjs "$w/strict"
+```
+
+The Cloud runs used system Chromium and local copies of Three 0.170.0, postprocessing 6.36.4, n8ao 1.9.4 and meshoptimizer 1.2.0 mapped through the test's CDN option. The stock runner exits successfully at 0.95. The framework wrapper requires 0.98.
