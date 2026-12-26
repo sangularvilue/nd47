@@ -120,8 +120,8 @@ export function peopleShader(sh, u) {
 export function depthMaterial(u, far) {
   u.uSunIn ||= { value: new THREE.Vector3() }; // towards the sun; casters sit 14 mm behind the surface, hair cards (solid in the shadow map) 50 mm, so nothing shades itself in a grid
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (far) m.defines = { CW_FAR: 1 };
-  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunIn;' + VERT_HEAD).replace('#include <begin_vertex>', 'cwSkin(); vec3 transformed = cwPos(position); transformed -= transpose(mat3(instanceMatrix)) * uSunIn * (aK.x > 1.5 && aK.x < 2.5 ? 0.05 : 0.014); if (iB.z < 0.0) transformed = vec3(0.0, -4.0, 0.0);'); };
-  m.customProgramCacheKey = () => 'crowdDepth2' + (far ? 1 : 0); return m;
+  m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunIn;' + VERT_HEAD).replace('#include <begin_vertex>', 'cwSkin(); vec3 transformed = cwPos(position); transformed -= transpose(mat3(instanceMatrix)) * uSunIn * (aK.x > 1.5 && aK.x < 2.5 ? 0.05 : 0.014); if (iB.z < 0.0 || uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy) <= 0.5) transformed = vec3(0.0, -4.0, 0.0);' /* the same line as in crowd/masses.js: past it the card casts */); };
+  m.customProgramCacheKey = () => 'crowdDepth3' + (far ? 1 : 0); return m;
 }
 
 // the source models carry most hair cards twice, back to back in the same place; drawn two-sided they fight each other in a grid of dots. Keep the copy that faces away from the skull
