@@ -39,7 +39,7 @@ import { buildPeople } from './people.js';
 import { loadCars } from './cars.js';
 import { loadTailgates } from './tailgate.js';
 import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider } from './player.js';
-import { inPoly } from './geo.js';
+import { inPoly, placeKey } from './geo.js';
 import { buildHud } from './hud.js';
 import { warmUp, prefetch, installPerf } from './perf.js';
 import { buildExtras } from './extras.js';
@@ -188,7 +188,7 @@ async function init() {
   T.skipTrees = true;
   world = buildWorld(data, T, scene, { sunDir });
   // Phones draw every tall tree but only some of the small ones; the outskirts are thinner too
-  const survey = LITE ? data.trees.filter((t, i) => t[2] > 0.95 || i % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
+  const survey = LITE ? data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0) : data.trees, allTrees = survey.concat(farTrees(data.bounds, LITE ? 2500 : 9000, outskirts));
   status(`Growing ${survey.length.toLocaleString()} surveyed trees…`); await tick();
   const treeQ = quality === 'ultra' ? { r0: 34, r1: 112, max0: 34, max1: 260, res: 176 } : quality === 'high' ? (LITE ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true } : { r0: 26, r1: 85, max0: 20, max1: 160, res: 144 }) : { r0: 14, r1: 52, max0: 8, max1: 70, res: 112, share: 0.8 };
   try { ezTrees = await buildEzTrees(allTrees, scene, renderer, { ...treeQ, dir: LITE ? 'assets/tex/512/' : 'assets/tex/', sunDir, csm, data }); console.log('trees', ezTrees.variants.join(' | ')); }

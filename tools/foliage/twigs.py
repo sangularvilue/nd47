@@ -159,15 +159,14 @@ def cedar(k, seed):
         needles(t, P[j] + Q[j] * (u - j)[:, None], d * 1.9 + x * sd * rng.uniform(.3, .8, (m, 1)) + rng.normal(0, .12, (m, 3)), .017 * rng.uniform(.8, 1.2, m), .0062, 1., .05)
     t.draw(k, .5)
 
-def pine(k, seed, side, needle, per):
-    """white pine: plumes of long thin needles, five to a bundle, along the outer half of a shoot and pointing forwards"""
-    global rng; rng = np.random.default_rng(seed); t = Twig(); main = path((0, 0, 0), rng.uniform(-.08, .08), .66, rng.uniform(-.3, .3)); S = [main]
-    for i in range(side): sd = 1 if i % 2 else -1; j = 1 + int(5 * i / max(1, side - 1)); S.append(path(main[j], head(main, j) + sd * rng.uniform(.6, .85), rng.uniform(.3, .4), -sd * rng.uniform(.3, .7), zz=rng.uniform(-.4, .4)))
-    for i, P in enumerate(S):
-        t.wood(P, .008 if i == 0 else .006, .004, .5); P = np.asarray(P); m = int(per * (1.5 if i == 0 else 1)); u = 13.98 * (1 - rng.uniform(0, .84 if i == 0 else .7, m) ** 1.15); j = u.astype(int); Q = np.diff(P, axis=0); d = Q[j] / np.linalg.norm(Q[j], axis=1, keepdims=True); x = np.cross(d, (0, 0, 1.)); x /= np.linalg.norm(x, axis=1, keepdims=True); y = np.cross(d, x)
-        f = rng.uniform(0, 6.283, m); o = x * np.cos(f)[:, None] + y * np.sin(f)[:, None]; open_ = np.clip((14 - u) / 9, 0, 1) * .55 + rng.uniform(.2, .95, m); D = d + o * open_[:, None]; ft = P[j] + Q[j] * (u - j)[:, None]
-        D = np.repeat(D, 5, 0) + rng.normal(0, .13, (m * 5, 3)); needles(t, np.repeat(ft, 5, 0), D, needle * np.repeat(rng.uniform(.7, 1.1, m), 5), .0034, 1., .14, .8 + .35 * np.repeat(u, 5) / 14)
-    t.draw(k, .45)
+def pine(k, seed, needle, per):
+    """white pine: a soft plume. Bundles of five long thin needles all round one shoot, thinly along it, bursting outwards at its end; no lobes, or it reads as a leaf"""
+    global rng; rng = np.random.default_rng(seed); t = Twig(); main = path((0, 0, 0), rng.uniform(-.06, .06), .68, rng.uniform(-.25, .25)); S = [(main, 1.), (path(main[3], head(main, 3) + .75, .42, -.4, zz=.3), .7), (path(main[5], head(main, 5) - .8, .4, .4, zz=-.3), .7)]
+    for i, (P, w) in enumerate(S):
+        t.wood(P, .007 if i == 0 else .004, .0025, .5); P = np.asarray(P); m = int(per * w); u = 13.98 * (1 - rng.uniform(0, .8, m) ** 1.5); j = u.astype(int); Q = np.diff(P, axis=0); d = Q[j] / np.linalg.norm(Q[j], axis=1, keepdims=True); x = np.cross(d, (0, 0, 1.)); x /= np.linalg.norm(x, axis=1, keepdims=True); y = np.cross(d, x)
+        f = rng.uniform(0, 6.283, m); o = x * np.cos(f)[:, None] + y * np.sin(f)[:, None]; D = d * rng.uniform(.25, 1., m)[:, None] + o * rng.uniform(.2, 1.5, m)[:, None]; D /= np.linalg.norm(D, axis=1, keepdims=True); ft = P[j] + Q[j] * (u - j)[:, None]
+        D = np.repeat(D, 5, 0) + rng.normal(0, .15, (m * 5, 3)); needles(t, np.repeat(ft, 5, 0), D, needle * np.repeat(rng.uniform(.65, 1.15, m), 5), .0027, 1., .2, .72 + .42 * np.repeat(u, 5) / 14)
+    t.draw(k, .5)
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); want = {int(q) for q in sys.argv[3:]} or set(range(14))
@@ -191,5 +190,5 @@ if __name__ == '__main__':
     if 9 in want: broad(9, get(('007', 1), ('014', 0)), 26, .165, 6, 2, 8, .55)                              # birch
     if 12 in want: spruce(12, 5, 9, .032, 1., .62, .46, .0013)         # Norway spruce, hemlock
     if 13 in want: spruce(13, 6, 7, .046, .6, .6, .46, .0012)        # blue spruce: longer, stiffer needles that stand out
-    if 10 in want: pine(10, 9, 4, .24, 10)
+    if 10 in want: pine(10, 9, .33, 24)
     if 11 in want: cedar(11, 12)

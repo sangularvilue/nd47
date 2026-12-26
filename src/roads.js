@@ -1,5 +1,6 @@
 // Streets as they are built, not as they were clicked. The survey gives a street as straight pieces between points; here each centre line is relaxed
 // into the smoothest curve that stays within 0.4 m of it. Asphalt, paint and kerbs all take their line from data.roads, so they stay parallel.
+import { placeKey } from './geo.js';
 const REACH = 0.36, STEP = 0.8, len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), key = (p) => p[0] + ',' + p[1];
 
 function relax(P, closed) {
@@ -55,6 +56,6 @@ export function clearTrunks(data) {
   const S = 12, grid = new Map(); let moved = 0, gone = 0;
   for (const r of data.roads) if (r.t !== 'path' && !r.gq && r.t !== 'steps') for (let i = 1; i < r.p.length; i++) { const p = r.p[i - 1], q = r.p[i], s = [p, q, (r.w || 2) / 2 + 0.45]; for (let x = Math.floor((Math.min(p[0], q[0]) - 6) / S); x <= (Math.max(p[0], q[0]) + 6) / S; x++) for (let y = Math.floor((Math.min(p[1], q[1]) - 6) / S); y <= (Math.max(p[1], q[1]) + 6) / S; y++) { const k = x * 7919 + y; (grid.get(k) || grid.set(k, []).get(k)).push(s); } }
   const worst = (x, y, e) => { let m = 0, o = null; for (const [p, q, w] of grid.get(Math.floor(x / S) * 7919 + Math.floor(y / S)) || []) { const u = q[0] - p[0], v = q[1] - p[1], t = Math.min(1, Math.max(0, ((x - p[0]) * u + (y - p[1]) * v) / (u * u + v * v || 1))), dx = x - p[0] - u * t, dy = y - p[1] - v * t, d = Math.hypot(dx, dy); if (w + e - d > m) { m = w + e - d; const l = Math.hypot(u, v) || 1; o = d > 0.05 ? [dx / d * m, dy / d * m] : [-v / l * m, u / l * m]; } } return o; };
-  data.trees = data.trees.filter((t) => { let [x, y] = t; const e = Math.max(0, Math.min(0.5, 0.4 * (t[2] - 0.6))); /* thick trunks and their roots reach further */ for (let i = 0; i < 5; i++) { const o = worst(x, y, e); if (!o) { if (i) { t[0] = x; t[1] = y; moved++; } return true; } x += o[0] * 1.02; y += o[1] * 1.02; } gone++; return false; });
+  data.trees = data.trees.filter((t) => { let [x, y] = t; const e = Math.max(0, Math.min(0.5, 0.4 * (t[2] - 0.6))); /* thick trunks and their roots reach further */ for (let i = 0; i < 5; i++) { const o = worst(x, y, e); if (!o) { if (i) { t.key = placeKey(t); t[0] = x; t[1] = y; moved++; } return true; } x += o[0] * 1.02; y += o[1] * 1.02; } gone++; return false; });
   return { moved, gone };
 }

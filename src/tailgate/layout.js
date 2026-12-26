@@ -44,6 +44,7 @@ const UNITS = {
       seats: [['chair', -0.7, 0.2, [0.4, 1.4]], ['chair', 0.2, 0.0, [0.6, 1.5]], ['chair', 1.15, 0.15, [0.7, 1.5]], ['lawnchair', 2.1, 0.45, [1, 1.5]]], people: [['serve', -1.9, -2.2, -1.8, -1.5], ['eat', -1.2, -0.75, -1.3, -1.5], ['drink', 2.3, -0.72, 2.3, -1.5], ['drink', 3.3, -0.7, 3.7, -1.5], ['grill', -4.3, -0.55, -4.3, -1.3], ['grill', -5.5, -0.6, -5.7, -1.4], ['look', -3.5, -0.4, -4.3, -1.3], ['toss', 5.0, 2.45, -3.9, 1.7], ['toss', 4.6, 0.65, -3.9, 1.7], ['cheer', -3.6, 0.75, 5, 1.5], ['drink', -4.0, 2.55, 5, 1.5]], bags: [[-3.9, 1.7, -1], [5.1, 1.5, 1]] },
   ],
 };
+const SHARE = [0.18, 0.22, 0.10, 0.18, 0.12, 0.08, 0.07, 0.05], flagOf = (u) => { let i = 0; while (i < 7 && (u -= SHARE[i]) > 0) i++; return i; }; // which flag (gear.js gFlag)
 const LAWN = { put: [['board', -3.7, 6.6, -1.571, { tint: NAVY }], ['board', 3.7, 6.6, 1.571, { tint: GOLD }], ['blanket', 0.4, 3.9, 0.4], ['football', 1.1, 4.3, 1]], people: [['toss', -3.6, 7.45, 3.7, 6.6], ['toss', -3.5, 5.7, 3.7, 6.6], ['cheer', 3.6, 7.5, -3.7, 6.6], ['drink', 3.75, 5.7, -3.7, 6.6], ['look', 0.6, 8.6, 0, 6.4], ['play', 0.2, 3.7, 1, 4.2, { child: 1 }]], bags: [[-3.7, 6.6, -1], [3.7, 6.6, 1]] };
 const SIZE = { cooler: [0.36, 0.22], coolerOpen: [0.36, 0.24], griddle: [0.8, 0.3], smoker: [0.62, 0.36], kettle: [0.32, 0.32], gas: [0.62, 0.32], table: [0.94, 0.40], toilet: [0.58, 0.58], bin: [0.3, 0.3], wagon: [0.3, 0.5], recycling: [0.24, 0.2] };
 
@@ -60,7 +61,7 @@ export function layoutTailgates(data, { stadium, ok = () => true, lawns = [], sh
       if (t === 'tent' || t === 'sandbag' || t === 'bunting' || t === 'balloons') { put(t, x, z, turn, { tint: t === 'tent' ? (rng() < 0.75 ? skin : pick(SKIN)) : undefined }); continue; } // tied to the canopy: no play
       if (t === 'table') { put('table', X, Z, A); if (o.cover) put('cover', X, Z, A, { tint: rng() < 0.6 ? linen : CREAM }); if (o.food) put('food_' + o.food, X, Z, A + (rng() < 0.5 ? 0 : 0)); }
       else if (o.on) { if (t === 'jug') put('cooler', X, Z, A, { tint: any(BOX) }); put(t, X, Z, A, { z: 0.40, tint: any(['#c8571f', CREAM, NAVY]) }); }
-      else if (t === 'pole') { const p = put('pole', X, Z, A); out.items.push({ ...p, t: 'flag', k: (Math.floor(rng() * 4) + 0.5) / 4 }); }
+      else if (t === 'pole') { const p = put('pole', X, Z, A); out.items.push({ ...p, t: 'flag', k: (flagOf(rng()) + 0.5) / 8 }); }
       else put(t, X, Z, A, { z: t === 'blanket' ? 0.02 : 0, tint: o.tint === 1 ? RED : o.tint || (/cooler/.test(t) ? any(BOX) : t === 'blanket' ? any(['#7a2a2c', '#30466e', '#3f5a45', '#a08a5c', '#6b6f75']) : t === 'wagon' ? any([NAVY, RED, GREEN, '#3a3d40']) : t === 'kettle' ? any(['#101113', '#101113', '#5a1414', '#14263f']) : t === 'bin' ? any(['#4d5257', '#24435e', '#2c4a38']) : undefined) });
       if (/griddle|smoker|kettle|gas/.test(t) && rng() < 0.7) { const [px, py] = F.at(X, Z); out.smoke.push({ x: px, y: py, z: 1.0 }); }
     }
