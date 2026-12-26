@@ -1,6 +1,6 @@
 // Bare-earth terrain from USGS 3DEP LiDAR (2 m grid). Heights are metres relative to DATUM.
 import * as THREE from 'three';
-import { pip, inPoly } from './geo.js';
+import { pip, inPoly, Floats } from './geo.js';
 import { FLIGHTS, onFlight, nosing, levelFlights, courtDist, toLocal } from './grotto/plan.js';
 
 export const DATUM = 223.0; // ≈ median campus grade (ft ≈ 731.6)
@@ -110,7 +110,7 @@ export class Terrain {
 
 // Split triangles until no edge exceeds maxLen, then lift vertices onto the terrain.
 export function drapeTriangles(pos, uv, terrain, maxLen = 6) {
-  const outP = [], outU = [];
+  const outP = new Floats(), outU = new Floats();
   const rec = (a, b, c, ua, ub, uc, depth) => {
     const d = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
     const ab = d(a, b), bc = d(b, c), ca = d(c, a), m = Math.max(ab, bc, ca);
@@ -124,5 +124,5 @@ export function drapeTriangles(pos, uv, terrain, maxLen = 6) {
     const t = i / 9;
     rec([pos[i], pos[i + 1], pos[i + 2]], [pos[i + 3], pos[i + 4], pos[i + 5]], [pos[i + 6], pos[i + 7], pos[i + 8]], [uv[t * 6], uv[t * 6 + 1]], [uv[t * 6 + 2], uv[t * 6 + 3]], [uv[t * 6 + 4], uv[t * 6 + 5]], 0);
   }
-  return { pos: outP, uv: outU };
+  return { pos: outP.take(), uv: outU.take() };
 }
