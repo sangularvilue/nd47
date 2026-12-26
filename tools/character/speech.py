@@ -120,6 +120,11 @@ def render():
     parser.add_argument(
         "--look", choices=("window", "portrait", "recital", "interview"), default="portrait"
     )
+    parser.add_argument(
+        "--stable-hair",
+        action="store_true",
+        help="Track the interview pigment pass across adjacent frames",
+    )
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--grain", type=float, default=0.06)
@@ -132,6 +137,8 @@ def render():
         help="Reuse verified unchanged EXRs after a face-only edit",
     )
     args = parser.parse_args()
+    if args.stable_hair and args.look != "interview":
+        parser.error("--stable-hair requires --look interview")
     cache, out = args.cache.resolve(), args.out.resolve()
     take = json.loads((cache / "scene.json").read_text())
     if not licensed(take):
@@ -202,12 +209,18 @@ def render():
             check=True,
             env={**os.environ, "CHARACTER_HDR": str(hdri), "CHARACTER_FRAMES": ",".join(missing)},
         )
+    motion = None
+    if args.stable_hair:
+        from strand_motion import StrandMotion
+
+        motion = StrandMotion(take, frames, target)
     device = oidn.NewDevice()
     oidn.CommitDevice(device)
     try:
         processor = agx()
         for i in target:
-            resolve(frames / f"{i:04}.exr", device, processor, args.grain).save(
+            gain = motion.filtered(i) if motion else None
+            resolve(frames / f"{i:04}.exr", device, processor, args.grain, gain).save(
                 frames / f"{i:04}.png"
             )
     finally:
@@ -251,6 +264,7 @@ def render():
         "look": args.look,
         "samples": args.samples,
         "grain": args.grain,
+        "stableHair": args.stable_hair,
         "video": check(video, expected, size, size),
     }
     if reuse_log is not None:

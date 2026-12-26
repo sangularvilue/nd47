@@ -55,7 +55,7 @@ def strand_gain(strands):
     return 1 + coverage * np.clip(0.35 * np.log(np.maximum(ratio, 0.01)), -0.29, 0.32)
 
 
-def resolve(path, device, processor, grain):
+def resolve(path, device, processor, grain, gain=None):
     with OpenEXR.File(str(path), separate_channels=True) as exr:
         channels = exr.channels()
 
@@ -67,7 +67,8 @@ def resolve(path, device, processor, grain):
         color = get("Combined")
         normal = get("Denoising Normal", "XYZ")
         albedo = get("Denoising Albedo")
-        strands = get("Strand") if "ViewLayer.Strand.B" in channels else None
+        if gain is None and "ViewLayer.Strand.B" in channels:
+            gain = strand_gain(get("Strand"))
     processor.applyRGB(color)
     np.clip(color, 0, 1, out=color)
     result = np.empty_like(color)
@@ -89,8 +90,10 @@ def resolve(path, device, processor, grain):
     finally:
         oidn.ReleaseFilter(handle)
     rgb = (1 - grain) * result + grain * color
-    if strands is not None:
-        rgb *= strand_gain(strands)[:, :, None]
+    if gain is not None:
+        if gain.shape != (h, w) or not np.isfinite(gain).all():
+            raise ValueError(f"Invalid projected strand gain for {path}")
+        rgb *= gain[:, :, None]
     return Image.fromarray(np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8))
 
 

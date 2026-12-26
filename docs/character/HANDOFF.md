@@ -748,3 +748,14 @@ node --test tools/character/{test,kit-test}.mjs
 ```
 
 36 tests passed including wrist and elbow position agreement within 0.001 mm across the three outfit meshes. The contact tests still cover explicit wrist placement and planted feet.
+
+## 42 · Stabilize the strand pass
+
+Use `--stable-hair` with the interview camera and a complete sequence of Cycles passes. strand_motion.py follows only the projected pigment adjustment from section 40. It uses the lens model and the head matrix to transfer foreground samples one frame each way, rejecting weak coverage, strong changes and depth jumps. It keeps the current frame at exposed edges. Lighting, the face, the background and the original curve motion are unchanged. The approximation is most suitable for the short, fairly rigid side part. Long moving locks will need per-fibre motion vectors. Requires SciPy in addition to the resolve dependencies.
+
+```sh
+PYTHONPATH=/workspace/deps OPENBLAS_NUM_THREADS=1 python -m unittest discover tools/character -p 'test_*.py'
+python tools/character/strand_motion.py "$w/phrased/cache" "$w/interview/passes" --stop 145
+```
+
+Nine Python tests passed, including a synthetic camera round trip, first/last sample isolation and unchanged gain at missing coverage and depth discontinuities. On frames 50 through 144 the median mean absolute change of the tracked gain dropped from 0.03535 to 0.01721. Median within-frame standard deviation dropped from 0.04444 to 0.03235. This is a tradeoff with contrast in the individual fibres. The statistic omits the underlying path tracer and any encoding effects. Keep looking for glints and shimmer at speed.
