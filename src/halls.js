@@ -22,7 +22,7 @@ const T = {
   206874639: ['Carroll', [0.480, 0.395, 0.225], { win: 'sash' }],
   594304561: ['Old College', [0.365, 0.272, 0.144], { win: 'sash' }],
   16138828: ['Corby', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 16160222: ['Presbytery', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 206874642: ['Columba', [0.409, 0.307, 0.161], { win: 'sash', sure: 0 }],
-  16135456: ['Crowley', [0.560, 0.450, 0.290], { win: 'arch', sure: 0 }], 594678480: ['Visitation', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 594678479: ['Sandner', [0.398, 0.282, 0.157], { win: 'case' }],
+  16135456: ['Crowley', [0.600, 0.490, 0.305], { win: 'arch', sure: 0 }], 594678480: ['Visitation', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 594678479: ['Sandner', [0.398, 0.282, 0.157], { win: 'case' }],
   // mixed brown buff with flashed bricks, 1930s and the gothic halls in their manner
   16476186: ['Dillon', [0.360, 0.268, 0.185], { win: 'mull' }], 76245857: ['Alumni', [0.358, 0.268, 0.186], { roof: [0.34, 0.06, 1.0], win: 'mull' }], 76245805: ['Law School', [0.375, 0.283, 0.186], { roof: [0.50, 0.17, 1.6], win: 'mull' }],
   76245813: ['Cushing', [0.336, 0.250, 0.154], { win: 'mull' }], 76245835: ['South Dining', [0.400, 0.225, 0.137], { win: 'arch' }], 76245829: ['Rockne', [0.380, 0.300, 0.174], { win: 'mull' }],

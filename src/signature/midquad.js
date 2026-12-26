@@ -7,6 +7,7 @@ import { W } from '../geo.js';
 import { Face, turn, shade, gable, win, prism, portal, front, pane, merlons, LIME, LIME_D, U, B } from './eastparts.js';
 import { clearFronts } from './eastclear.js';
 import { look, box, reworker } from './easthalls.js';
+import { STAYER, STAYER_SOLIDS, prepareStayer, drawStayer } from './stayer.js';
 
 const STEPAN = 198932583, NIEU = 152170423, HURLEY = 152169657, FITZ = 76245833, MALLOY = 198932575, DECIO = 152173969, HAYES = 152169664, CUSH = 76245813;
 const near = (a, b, e = 0.4) => Math.abs(a - b) < e, DARK = [0.03, 0.03, 0.033], IRON = [0.02, 0.02, 0.022], CAST = [0.50, 0.475, 0.415], SEAM = [0.27, 0.255, 0.225], METAL = [0.19, 0.155, 0.12], ALU = [0.40, 0.385, 0.33], BRONZE = [0.05, 0.038, 0.03], GUTTER = [0.075, 0.045, 0.032], OAK = [0.21, 0.095, 0.03], ROOF = '4b4e53', PALE = '8f8f8a', WHITE = [1, 1, 1];
@@ -165,7 +166,7 @@ function cushing(P, gbs, tint, b) {
   const q = oct(2.5, 1.08).reverse(); for (let k = 0; k < 3; k++) { const G = new Face(F.xy(...q[k]), F.xy(...q[k + 1])), w = k === 1 ? 3 : 0.75, m = G.L / 2; const hs = [win(m, w, 6, 8.2, { n: k === 1 ? 4 : 1, ny: [7.5], ring: 0, slim: true, lite: true })]; front(G, { ...gbs, plain: T }, LIME, 0, G.L, 5.65, 8.9, hs, { foot: false, g: T }); G.box(T, -0.05, G.L + 0.05, -0.1, 0.1, 8.9, 9.1, LIME); } T.quad(...q.map(([s, z]) => F.P(s, z, 9.1)), ...U, LIME);
 }
 
-const DRAW = { [STEPAN]: stepan, [NIEU]: nieuwland, [HURLEY]: hurley, [FITZ]: fitzpatrick, [MALLOY]: malloy, [DECIO]: decio, [HAYES]: hayes, [CUSH]: cushing };
+const DRAW = { [STEPAN]: stepan, [NIEU]: nieuwland, [HURLEY]: hurley, [FITZ]: fitzpatrick, [MALLOY]: malloy, [DECIO]: decio, [HAYES]: hayes, [CUSH]: cushing, [STAYER]: drawStayer };
 const FLASHED = new Set([HURLEY, HAYES]); // bricks in strong light and dark, as at the Law School
 export function drawMid(b, gbs, tint) { if (b.mid) DRAW[b.id](turn(b.ax || 0), { ...gbs, ...(FLASHED.has(b.id) && gbs.blend ? { plain: gbs.blend } : {}), detail: gbs.detail || gbs.trim, glass: gbs.glass || gbs.units }, tint, b); }
 
@@ -184,10 +185,11 @@ export function prepareMid(data) {
   on(DECIO, (k) => { mine(DECIO, k); for (const [u, a, c] of [[355.3, -320.9, -284.9], [341.6, -371.6, -320.9], [368.3, -284.9, -245.5], [379.4, -297.4, -245.5], [366.8, -333, -297.4], [352.8, -371.6, -333.1]]) k.cut('u', u, a, c); (k.b.ways ||= []).push([...turn(k.b.ax)(349.3, -298.8), 3]); });
   on(HAYES, (k) => { mine(HAYES, k); (k.b.ways ||= []).push([...turn(k.b.ax)(128.5, HH.v), 5.6], [...turn(k.b.ax)(138.6, HH.v), 4.6]); });
   on(CUSH, (k) => { mine(CUSH, k); const d = data.doors?.find((q) => q[5] === CUSH), [u, v] = d ? turn(-k.b.ax)(d[0], d[1]) : [138, -343.3]; k.b.gate = { u, v }; k.cut('v', v, 132.6, 143.5); if (data.doors) data.doors = data.doors.filter((q) => q !== d); (k.b.ways ||= []).push([...turn(k.b.ax)(u, v), 2.4]); });
+  on(STAYER, prepareStayer);
   clearFronts(data, midSolids, (b) => b.mid);
 }
 
 // what one must not walk through beyond the wings: porches, posts, the wedge
 const low = (...q) => Object.assign(box(...q), { low: true });
-const PLAN = { [HURLEY]: [box(127, 128.6, -277.1, -275.2), box(131.5, 133.1, -277.1, -275.2)], [MALLOY]: [box(360.9, 361.4, -246.9, -246), box(362.2, 362.8, -245.4, -244.9), box(362.2, 362.8, -242.3, -241.8)], [DECIO]: [[[356, -297], [349.3, -298.8], [354.4, -307.6], [354.4, -310.5], [356, -310.5]]], [NIEU]: [ARC, low(168.4, 171, -145.6, -141.8), low(168.4, 171, -210.9, -207.1)], [HAYES]: [HH.u1 - 3.73, HH.u1 - 9.33].map((u) => box(u - 0.15, u + 0.15, -221.85, -221.55)).concat([low(HH.u0, HH.u1, HH.v, HH.v + HH.z + 0.95), low(HH.u1 - 6.2, HH.u1 + 9, HH.v + HH.z + 0.35, HH.v + HH.z + 1.75)]) };
+const PLAN = { [STAYER]: STAYER_SOLIDS, [HURLEY]: [box(127, 128.6, -277.1, -275.2), box(131.5, 133.1, -277.1, -275.2)], [MALLOY]: [box(360.9, 361.4, -246.9, -246), box(362.2, 362.8, -245.4, -244.9), box(362.2, 362.8, -242.3, -241.8)], [DECIO]: [[[356, -297], [349.3, -298.8], [354.4, -307.6], [354.4, -310.5], [356, -310.5]]], [NIEU]: [ARC, low(168.4, 171, -145.6, -141.8), low(168.4, 171, -210.9, -207.1)], [HAYES]: [HH.u1 - 3.73, HH.u1 - 9.33].map((u) => box(u - 0.15, u + 0.15, -221.85, -221.55)).concat([low(HH.u0, HH.u1, HH.v, HH.v + HH.z + 0.95), low(HH.u1 - 6.2, HH.u1 + 9, HH.v + HH.z + 0.35, HH.v + HH.z + 1.75)]) };
 export const midSolids = (b) => { const P = turn(b.ax || 0); return b.mid ? (PLAN[b.id] || []).map((o) => Object.assign(o.map((q) => P(...q)), o.low ? { low: true } : {})) : null; };
