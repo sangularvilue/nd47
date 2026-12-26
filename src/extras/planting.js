@@ -167,7 +167,7 @@ const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Ma
 const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
 const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#a08c8c', '#94807e', '#ac968c'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
 // 1-3 and 8: mums, gold, white, bronze and maroon; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
-const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55), RGB(0.17, 0.33, 0.45), RGB(0.46, 0.56, 0.6)].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
+const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55), RGB(0.68, 0.95, 0.85), RGB(1.05, 0.98, 0.95)].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
 
 // where everything grows, worked out once: the street furniture (built before the planting) keeps out of it
 export function bedPlan(ctx) {
@@ -181,7 +181,7 @@ export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
   const [atlas, mul, { quad, sheets, plan }] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), bedPlan(ctx)]), maps = ctx.world?.maps; U.sun.value.copy(ctx.sunDir);
   const site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
-  if (!stage) ctx.beds = { sheets, shift: bedShift, rings: [...plan.beds.map((b) => b.o), ...FRONT_BEDS], spots: quad.map(([, x, y, , k]) => [x, y, 0.5 * k]) }; // for the crowd, which keeps out of them (crowd/planted.js)
+  if (!stage) ctx.beds = { sheets, shift: bedShift, rings: [...plan.beds.map((b) => b.o), ...FRONT_BEDS, ...(data.mulch || [])], spots: quad.map(([, x, y, , k]) => [x, y, 0.5 * k]) }; // for the crowd, which keeps out of them (crowd/planted.js)
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
   if (!stage) { const old = []; scene.traverse((o) => { const m = o.material; if (!m || Array.isArray(m)) return; const key = m.userData.key || ''; if ((o.isInstancedMesh && (/\|leafS/.test(key) || /shrub/.test(key))) || (o.isMesh && !o.isInstancedMesh && m.color && m.color.getHex() === 0x6b5140)) old.push(o); }); for (const o of old) { o.removeFromParent(); } data.beds = plan.beds.map((b) => b.o); }
 
@@ -191,9 +191,10 @@ export async function build(ctx) {
   const yaw = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };         // columns of a turn about y
   const NEAR = { yew: 0.7, round: 0.6, dome: 0.6, viburnum: 0.6, lavender: 0.25, hedge: 0.75, low: 0.5, tip: 0.42, lowTip: 0.3, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, cover: 0.42, pansy: 0.25, aster: 0.28, sedum: 0.25, kale: 0.2, coral: 0.22 }, byBed = new Map();
   { const grid = new Map(); for (const b of plan.beds) { b.near = []; for (let s = 0; s <= b.len; s += 2) { const x = b.a[0] + b.u[0] * s + b.n[0], y = b.a[1] + b.u[1] * s + b.n[1], k = Math.floor(x / 3) + ',' + Math.floor(y / 3); (grid.get(k) || grid.set(k, new Set()).get(k)).add(b); } }
-    for (const [t, x, y, turn, k, long, tint, r] of plan.plants) {
+    for (const p of plan.plants) { const [t, x, y, turn, k, long, tint, r] = p;
       const pal = TINTS[t]; if (tint > 0) cc.copy(MUMC[tint]); else if (pal) cc.set(pal[(r * pal.length) | 0]); else cc.set('#ffffff'); const v = 0.9 + 0.2 * ((r * 53) % 1); cc.multiplyScalar(v);
-      add(t, x, TER.h(x, y) + 0.07, y, yaw(turn), [k * long, k * (UNEVEN.has(t) ? 0.8 + 0.34 * ((r * 97) % 1) : 0.94 + 0.1 * ((r * 97) % 1)), k], [cc.r, cc.g, cc.b]);
+      add(t, x, TER.h(x, y) + 0.07, y, yaw(turn), [k * long, p.tall ? k * p.tall : k * (UNEVEN.has(t) ? 0.8 + 0.34 * ((r * 97) % 1) : 0.94 + 0.1 * ((r * 97) % 1)), k * (p.deep || 1)], [cc.r, cc.g, cc.b]);
+      if (p.lean) { const m = items[t].at(-1).m9; m[3] = p.lean[0]; m[5] = p.lean[1]; } // a shrub that hangs to one side
       const seen = new Set(); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of grid.get(Math.floor(x / 3 + i) + ',' + Math.floor(y / 3 + j)) || []) if (!seen.has(b)) { seen.add(b); b.near.push([x, y, NEAR[t] * k]); }
     }
     // the God Quad: its beds are part of the baked ground

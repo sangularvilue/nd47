@@ -88,11 +88,8 @@ export function buildProps(data, scene, gear = null, { lite = false, quality = '
   { const g = flagCloth(2.44, 1.52, 26); g.translate(0.07, 10.2, 0); add([g], poles.map((p) => ({ ...p, a: -0.35 })), { cloth: true, cull: 900 }); }
   add([join([part(rb(0.3, 1.0, 0.3), '#e4e4e0', 0, 0.5, 0, { r: 0.5 }), part(rb(4.5, 0.1, 0.05), '#e6e5df', 2.3, 0.95, 0, { r: 0.5 }), ...[0, 1, 2, 3, 4].map((k) => part(new THREE.BoxGeometry(0.42, 0.102, 0.052), '#b5161d', 0.7 + k * 0.86, 0.95, 0, { r: 0.5 }))])], byK('lift_gate').map((p) => ({ x: p.x, y: p.y, a: p.a })), { cull: 300 });
   add([join([part(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 8), '#9a9da0', 0, 1.3, 0, STEEL), part(rb(0.45, 0.6, 0.02), '#1d4f91', 0, 2.3, 0.03, { r: 0.4 }), part(new THREE.BoxGeometry(0.4, 0.13, 0.002), '#e8e8e4', 0, 2.12, 0.041, { r: 0.4 })])], byK('bus_stop').map((p) => ({ x: p.x, y: p.y, a: p.a })), { cull: 300 });
-  // racks: galvanised hoops, with bicycles leaning on most of them
-  const hoop = join([piece(tube([[-0.36, 0, 0], [-0.36, 0.45, 0], [-0.35, 0.74, 0], [-0.26, 0.86, 0], [0, 0.88, 0], [0.26, 0.86, 0], [0.35, 0.74, 0], [0.36, 0.45, 0], [0.36, 0, 0]], 0.024, 40, 10), '#a5a9ac', { r: 0.42, m: 0.9 }), ...[-0.36, 0.36].map((x) => part(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 14), '#a5a9ac', x, 0.006, 0, STEEL))]), hoops = [], bikes = [];
-  for (const p of byK('bicycle_parking')) { const a = p.a || 0, c = Math.cos(a), s = Math.sin(a); for (let k = -3; k <= 3; k++) { const x = p.x - s * k * 0.95, y = p.y + c * k * 0.95; hoops.push({ x, y, a }); for (const q of [-1, 1]) if (rng() < 0.62) bikes.push({ x: x - s * q * 0.2 + c * (rng() - 0.5) * 0.3, y: y + c * q * 0.2 + s * (rng() - 0.5) * 0.3, a: a + (rng() < 0.5 ? Math.PI : 0) + (rng() - 0.5) * 0.12, s: 0.96 + rng() * 0.1, tint: ['#24262a', '#7c1f1f', '#1f3d66', '#2f5a45', '#b9bcbd', '#b08c3e', '#4f7f97'][(rng() * 7) | 0] }); } }
-  add([hoop], hoops, { cull: 200 * K }); if (gear?.bike) add(gear.bike, bikes, { dist: [11 * K, 34 * K], cull: 160 * K });
+  // racks and bicycles: extras/streetscape/place.js
 
   let lx = 1e9, ly = 0;
-  return { lamps: lamps.length, benches: byK('bench').length, crossings: stripes.length, bikes: bikes.length, update(x, y) { if (Math.hypot(x - lx, y - ly) < 3) return; lx = x; ly = y; for (const f of F) f.update(x, y); } };
+  return { lamps: lamps.length, benches: byK('bench').length, crossings: stripes.length, update(x, y) { if (Math.hypot(x - lx, y - ly) < 3) return; lx = x; ly = y; for (const f of F) f.update(x, y); } };
 }
