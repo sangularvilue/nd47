@@ -101,7 +101,7 @@ const SPOT = `
   #ifdef NEEDLES
   // Needles too thin for a pixel are drawn as fine strokes that run out from the foot of the spray, one pixel wide: never as patches the size of a leaf
   #define STROKE(s) stroke(vMapUv, FOOT, s)
-  float stroke(vec2 uv, float foot, float s) { vec2 u = uv * 4.0, c = floor(u), q = u - c - vec2(0.5, -0.1); float l = exp2(floor(log2(max(foot * 4.0, 1e-5)) + 0.25)), r = length(q), a = floor(atan(q.x, q.y) * exp2(floor(log2(max(r / l, 1.0))))), k = floor(r / (l * NEEDLES) + fract(sin(a * 12.9898 + c.x * 7.1 + c.y * 3.7) * 43758.5453)); return fract(sin(dot(vec2(a, k) + c * 17.0, vec2(12.9898, 78.233)) + s) * 43758.5453); }
+  float stroke(vec2 uv, float foot, float s) { vec2 u = uv * 4.0, c = floor(u), q = u - c - vec2(0.5, -0.1); float l = exp2(ceil(log2(max(foot * 4.0, 1e-5)))), r = length(q), a = floor(atan(q.x, q.y) * exp2(floor(log2(max(r / l, 1.0))))), k = floor(r / (l * NEEDLES) + fract(sin(a * 12.9898 + c.x * 7.1 + c.y * 3.7) * 43758.5453)); return fract(sin(dot(vec2(a, k) + c * 17.0, vec2(12.9898, 78.233)) + s) * 43758.5453); }
   #endif
   float spot(vec2 p) { float l = max(length(dFdx(p)), length(dFdy(p))), s = exp2(ceil(log2(max(l, 1e-7)))); vec2 c = floor(p / s); return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }`;
 // From some way off a card shows its twig four times at half size, each copy turned another way: many small leaves for the same two triangles
@@ -110,7 +110,7 @@ const FOLD = `
     turn = vec2(h.x < 0.5 ? -1.0 : 1.0, h.y < 0.35 ? -1.0 : 1.0); return (c + 0.012 + 0.976 * ((g - q - 0.5) * turn + 0.5)) * 0.25; }`;
 const CUTOUT = `
   #ifdef NEEDLES
-  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, mix(NEEDLES > 5.0 ? 0.96 : 0.78, 0.58, smoothstep(36.0, 80.0, px)), STROKE(0.0)), smoothstep(0.7, 1.8, px))) discard; }
+  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, (NEEDLES > 5.0 ? mix(0.96, 0.58, smoothstep(36.0, 80.0, px)) : 0.64), STROKE(0.0)), NEEDLES > 5.0 ? smoothstep(1.5, 16.0, px) : smoothstep(3.0, 26.0, px))) discard; }
   #else
   { float px = FOOT * 2048.0 * (1.0 + FOLDK); if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }
   #endif
@@ -178,7 +178,7 @@ const BAKED_MAP = `
         gFold = step(0.04 + 0.86 * fract(vSd * 37.0) + 0.1 * spot(vMapUv + 0.21), smoothstep(10.0, 30.0, vViewPosition.z)); if (gFold > 0.5) { fUv = fold4(vMapUv, fT, fQ); fQ = 1.7 + fQ * 2.3; }
         vec4 lt = textureGrad(map, fUv, fx * 0.54 * (1.0 + gFold), fy * 0.54 * (1.0 + gFold)), ln = textureGrad(uNor, fUv, fx * 0.7 * (1.0 + gFold), fy * 0.7 * (1.0 + gFold)); ln.xy = (ln.xy - 0.5) * fT + 0.5; diffuseColor.a *= lt.a;
         #else
-        vec4 lt = texture2D(map, vMapUv, -0.9), ln = texture2D(uNor, vMapUv, -0.5); diffuseColor.a *= lt.a; const float fQ = 0.0;
+        vec4 lt = texture2D(map, vMapUv, 0.4), ln = texture2D(uNor, vMapUv, 0.7); diffuseColor.a *= lt.a; const float fQ = 0.0;
         #endif
         vec3 faceN, eyeV = normalize(vViewPosition), bakedN; {
           vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv); faceN = cross(q0, q1); float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
@@ -189,11 +189,14 @@ const BAKED_MAP = `
         float ft = FOOT, far = smoothstep(0.002, 0.007, ft); vec2 lc = floor(vMapUv / max(LEAFUV * (1.0 - 0.5 * FOLDK), exp2(ceil(log2(ft))))); vec3 lh = fract(sin(dot(lc, vec2(12.9898, 78.233)) + vec3(0.0, 1.7, 4.1)) * 43758.5453);
         
         #ifdef NEEDLES
-        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + (lh - 0.5) * 0.7 * far);
+        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + (lh - 0.5) * 0.2 * far); lh = 0.5 + (lh - 0.5) * (1.0 - 0.6 * far);          // little difference from stroke to stroke: it would flicker as one walks
         #else
         bakedN = normalize(bakedN + (lh - 0.5) * 1.5 * far);
         #endif
         float id = mix(clamp((ln.z - 0.5) * 1.25 + 0.5, 0.0, 1.0), lh.x, far), i2 = fract(id * 17.3 + vTint.g * 31.0 + fQ);
+        #ifdef NEEDLES
+        i2 = mix(i2, lh.y, far);
+        #endif
         // every spray lacks other leaves, so no two have the same outline
         float gone = fract(sin(floor(ln.z * 24.0) * 12.9898 + (floor(vSd * 255.0 + 0.5) + fQ) * 78.233) * 43758.5453), gone2 = fract(sin(dot(floor(vMapUv * 30.0), vec2(12.9898, 78.233)) + floor(vSd * 255.0 + 0.5) * 3.7) * 43758.5453);
         if (uThin > 0.5) diffuseColor.a *= mix(abs(ln.z - 0.5) < 0.03 || gone > GONE ? 1.0 : 0.0, gone2 > 0.05 ? 1.0 : 0.0, far);
@@ -533,7 +536,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const s = h / v.top, wide = s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
-    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.3 : 1.05); if (v.sp === 'bspruce' || rk === 'blue') { c1.r *= 0.94; c1.b *= 1.12; } else if (v.sp === 'pine') { c1.r *= 0.9; c1.b *= 1.3; c2.b *= 1.15; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
+    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.3 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.r *= 0.94; c1.b *= 1.12; } else if (v.sp === 'pine') { c1.r *= 0.9; c1.b *= 1.3; c2.b *= 1.15; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
     return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };
