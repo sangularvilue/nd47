@@ -1,0 +1,4008 @@
+[
+  {
+    "s": 0,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.041666666666666664,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.08333333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.125,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.16666666666666666,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.20833333333333334,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.25,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.2916666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.3333333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.375,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.4166666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 68,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.4583333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 68,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.5,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 68,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.5416666666666666,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 67,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.5833333333333334,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 67,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.625,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.6666666666666666,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.7083333333333334,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.75,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 70,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.7916666666666666,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 70,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.8333333333333334,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 69,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.875,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.9166666666666666,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 0.9583333333333334,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 75,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.0416666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.0833333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.125,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.1666666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.2083333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.25,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.2916666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.3333333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.375,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.4166666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.4583333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.5,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.5416666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.5833333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.625,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.6666666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.7083333333333333,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.75,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.7916666666666667,
+    "pose": "st_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.8333333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.875,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.9166666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 1.9583333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 70,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.0416666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 70,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.0833333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 75,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.125,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.1666666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.2083333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.25,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.2916666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.3333333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.375,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 65,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.4166666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 72,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.4583333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.5,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.5416666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.5833333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.625,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.6666666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.7083333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.75,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.7916666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.8333333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.875,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.9166666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 2.9583333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 81,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.0416666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.0833333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.125,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.1666666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.2083333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.25,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.2916666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 90,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.3333333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 91,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.375,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 90,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.4166666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 95,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.4583333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.5,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.5416666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.5833333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.625,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.6666666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 93,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.7083333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 93,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.75,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 93,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.7916666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.8333333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.875,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.9166666666666665,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 3.9583333333333335,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.041666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.083333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 93,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.125,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 91,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.166666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 92,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.208333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 92,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.25,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.291666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.333333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.375,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.416666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.458333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.5,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.541666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.583333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.625,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.666666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.708333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.75,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.791666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.833333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.875,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 93,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.916666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 90,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 4.958333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.041666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.083333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.125,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.166666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 71,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.208333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 70,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.25,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 72,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.291666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.333333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.375,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.416666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.458333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 75,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.5,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 75,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.541666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.583333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.625,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.666666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.708333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 75,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.75,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 71,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.791666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 71,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.833333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.875,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.916666666666667,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 5.958333333333333,
+    "pose": "say_a",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.041666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.083333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.125,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.166666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.208333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 71,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.25,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 68,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.291666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 68,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.333333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.375,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.416666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.458333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.5,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.541666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.583333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.625,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 75,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 6.666666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 74,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 3,
+    "sleeveBounds": [
+      [
+        -148,
+        206
+      ],
+      [
+        1189,
+        1198
+      ],
+      [
+        -26,
+        23
+      ]
+    ]
+  },
+  {
+    "s": 6.708333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 75,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 7,
+    "sleeveBounds": [
+      [
+        -175,
+        199
+      ],
+      [
+        1180,
+        1199
+      ],
+      [
+        -61,
+        58
+      ]
+    ]
+  },
+  {
+    "s": 6.75,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 1,
+    "sleeveBounds": [
+      [
+        184,
+        189
+      ],
+      [
+        1183,
+        1185
+      ],
+      [
+        1,
+        10
+      ]
+    ]
+  },
+  {
+    "s": 6.791666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 76,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 4,
+    "sleeveBounds": [
+      [
+        -188,
+        187
+      ],
+      [
+        1168,
+        1202
+      ],
+      [
+        -63,
+        56
+      ]
+    ]
+  },
+  {
+    "s": 6.833333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 72,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 7,
+    "sleeveBounds": [
+      [
+        -191,
+        185
+      ],
+      [
+        1174,
+        1202
+      ],
+      [
+        -53,
+        57
+      ]
+    ]
+  },
+  {
+    "s": 6.875,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 11,
+    "sleeveBounds": [
+      [
+        -205,
+        194
+      ],
+      [
+        1177,
+        1208
+      ],
+      [
+        -47,
+        20
+      ]
+    ]
+  },
+  {
+    "s": 6.916666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 5,
+    "sleeveBounds": [
+      [
+        -195,
+        180
+      ],
+      [
+        1185,
+        1202
+      ],
+      [
+        -14,
+        39
+      ]
+    ]
+  },
+  {
+    "s": 6.958333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 4,
+    "sleeveBounds": [
+      [
+        173,
+        178
+      ],
+      [
+        1194,
+        1207
+      ],
+      [
+        -18,
+        34
+      ]
+    ]
+  },
+  {
+    "s": 7,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 1,
+    "sleeveBounds": [
+      [
+        171,
+        175
+      ],
+      [
+        1198,
+        1200
+      ],
+      [
+        -25,
+        -17
+      ]
+    ]
+  },
+  {
+    "s": 7.041666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 7.083333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 91,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 7.125,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 90,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 5,
+    "sleeveBounds": [
+      [
+        -200,
+        200
+      ],
+      [
+        1178,
+        1215
+      ],
+      [
+        -67,
+        25
+      ]
+    ]
+  },
+  {
+    "s": 7.166666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 91,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 15,
+    "sleeveBounds": [
+      [
+        -220,
+        217
+      ],
+      [
+        1127,
+        1213
+      ],
+      [
+        -62,
+        132
+      ]
+    ]
+  },
+  {
+    "s": 7.208333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 90,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 10,
+    "sleeveBounds": [
+      [
+        -211,
+        208
+      ],
+      [
+        1131,
+        1199
+      ],
+      [
+        -64,
+        114
+      ]
+    ]
+  },
+  {
+    "s": 7.25,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 15,
+    "sleeveBounds": [
+      [
+        -235,
+        202
+      ],
+      [
+        1133,
+        1200
+      ],
+      [
+        -80,
+        107
+      ]
+    ]
+  },
+  {
+    "s": 7.291666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 15,
+    "sleeveBounds": [
+      [
+        -199,
+        208
+      ],
+      [
+        1132,
+        1207
+      ],
+      [
+        -85,
+        106
+      ]
+    ]
+  },
+  {
+    "s": 7.333333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 13,
+    "sleeveBounds": [
+      [
+        -233,
+        207
+      ],
+      [
+        1143,
+        1217
+      ],
+      [
+        -12,
+        109
+      ]
+    ]
+  },
+  {
+    "s": 7.375,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 9,
+    "sleeveBounds": [
+      [
+        -204,
+        183
+      ],
+      [
+        1168,
+        1205
+      ],
+      [
+        -15,
+        52
+      ]
+    ]
+  },
+  {
+    "s": 7.416666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 10,
+    "sleeveBounds": [
+      [
+        167,
+        184
+      ],
+      [
+        1188,
+        1204
+      ],
+      [
+        -31,
+        37
+      ]
+    ]
+  },
+  {
+    "s": 7.458333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 7.5,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 87,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 7.541666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 7.583333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 7.625,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 97,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 7.666666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 111,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 1,
+    "sleeveBounds": [
+      [
+        -189,
+        -188
+      ],
+      [
+        1200,
+        1202
+      ],
+      [
+        -2,
+        11
+      ]
+    ]
+  },
+  {
+    "s": 7.708333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 109,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 7.75,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 106,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 5,
+    "sleeveBounds": [
+      [
+        -196,
+        195
+      ],
+      [
+        1179,
+        1211
+      ],
+      [
+        20,
+        74
+      ]
+    ]
+  },
+  {
+    "s": 7.791666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 101,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 15,
+    "sleeveBounds": [
+      [
+        -207,
+        187
+      ],
+      [
+        1160,
+        1213
+      ],
+      [
+        -42,
+        121
+      ]
+    ]
+  },
+  {
+    "s": 7.833333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 101,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 14,
+    "sleeveBounds": [
+      [
+        -203,
+        211
+      ],
+      [
+        1143,
+        1200
+      ],
+      [
+        -40,
+        96
+      ]
+    ]
+  },
+  {
+    "s": 7.875,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 92,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 11,
+    "sleeveBounds": [
+      [
+        -210,
+        192
+      ],
+      [
+        1159,
+        1218
+      ],
+      [
+        -53,
+        75
+      ]
+    ]
+  },
+  {
+    "s": 7.916666666666667,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 99,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 8,
+    "sleeveBounds": [
+      [
+        -200,
+        192
+      ],
+      [
+        1177,
+        1206
+      ],
+      [
+        -40,
+        52
+      ]
+    ]
+  },
+  {
+    "s": 7.958333333333333,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 102,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 3,
+    "sleeveBounds": [
+      [
+        178,
+        184
+      ],
+      [
+        1190,
+        1194
+      ],
+      [
+        28,
+        56
+      ]
+    ]
+  },
+  {
+    "s": 8,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 102,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.041666666666666,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 99,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.083333333333334,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 102,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.125,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 100,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.166666666666666,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 98,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 1,
+    "sleeveBounds": [
+      [
+        177,
+        180
+      ],
+      [
+        1199,
+        1201
+      ],
+      [
+        -12,
+        5
+      ]
+    ]
+  },
+  {
+    "s": 8.208333333333334,
+    "pose": "start",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 96,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 6,
+    "sleeveBounds": [
+      [
+        -194,
+        206
+      ],
+      [
+        1170,
+        1196
+      ],
+      [
+        -14,
+        45
+      ]
+    ]
+  },
+  {
+    "s": 8.25,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 98,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 13,
+    "sleeveBounds": [
+      [
+        -192,
+        209
+      ],
+      [
+        1143,
+        1207
+      ],
+      [
+        -45,
+        128
+      ]
+    ]
+  },
+  {
+    "s": 8.291666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 12,
+    "sleeveBounds": [
+      [
+        -190,
+        205
+      ],
+      [
+        1155,
+        1214
+      ],
+      [
+        -43,
+        75
+      ]
+    ]
+  },
+  {
+    "s": 8.333333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 73,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 7,
+    "sleeveBounds": [
+      [
+        -192,
+        188
+      ],
+      [
+        1172,
+        1201
+      ],
+      [
+        -24,
+        77
+      ]
+    ]
+  },
+  {
+    "s": 8.375,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 80,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 3,
+    "sleeveBounds": [
+      [
+        184,
+        200
+      ],
+      [
+        1176,
+        1188
+      ],
+      [
+        -34,
+        5
+      ]
+    ]
+  },
+  {
+    "s": 8.416666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 5,
+    "sleeveBounds": [
+      [
+        -191,
+        197
+      ],
+      [
+        1177,
+        1208
+      ],
+      [
+        -53,
+        40
+      ]
+    ]
+  },
+  {
+    "s": 8.458333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 80,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 1,
+    "sleeveBounds": [
+      [
+        178,
+        181
+      ],
+      [
+        1186,
+        1189
+      ],
+      [
+        -63,
+        -55
+      ]
+    ]
+  },
+  {
+    "s": 8.5,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 80,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 2,
+    "sleeveBounds": [
+      [
+        177,
+        183
+      ],
+      [
+        1195,
+        1205
+      ],
+      [
+        -73,
+        -25
+      ]
+    ]
+  },
+  {
+    "s": 8.541666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.583333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.625,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.666666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 83,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.708333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.75,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.791666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 88,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.833333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 91,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 8.875,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 91,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 1,
+    "sleeveBounds": [
+      [
+        173,
+        174
+      ],
+      [
+        1185,
+        1186
+      ],
+      [
+        -49,
+        -39
+      ]
+    ]
+  },
+  {
+    "s": 8.916666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 100,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 9,
+    "sleeveBounds": [
+      [
+        -180,
+        190
+      ],
+      [
+        1179,
+        1206
+      ],
+      [
+        -99,
+        -47
+      ]
+    ]
+  },
+  {
+    "s": 8.958333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 115,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 12,
+    "sleeveBounds": [
+      [
+        -173,
+        199
+      ],
+      [
+        1174,
+        1196
+      ],
+      [
+        -97,
+        -24
+      ]
+    ]
+  },
+  {
+    "s": 9,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 125,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 18,
+    "sleeveBounds": [
+      [
+        -173,
+        202
+      ],
+      [
+        1173,
+        1209
+      ],
+      [
+        -112,
+        -24
+      ]
+    ]
+  },
+  {
+    "s": 9.041666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 138,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 14,
+    "sleeveBounds": [
+      [
+        -169,
+        205
+      ],
+      [
+        1173,
+        1208
+      ],
+      [
+        -104,
+        -9
+      ]
+    ]
+  },
+  {
+    "s": 9.083333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 144,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 3,
+    "sleeveBounds": [
+      [
+        -174,
+        191
+      ],
+      [
+        1188,
+        1203
+      ],
+      [
+        -64,
+        -11
+      ]
+    ]
+  },
+  {
+    "s": 9.125,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 153,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.166666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 155,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.208333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 149,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.25,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 142,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.291666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 140,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.333333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 132,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.375,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 116,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.416666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 104,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.458333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 101,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 1,
+    "sleeveBounds": [
+      [
+        -166,
+        -162
+      ],
+      [
+        1199,
+        1202
+      ],
+      [
+        25,
+        36
+      ]
+    ]
+  },
+  {
+    "s": 9.5,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 5,
+    "sleeveBounds": [
+      [
+        -192,
+        185
+      ],
+      [
+        1195,
+        1204
+      ],
+      [
+        -77,
+        1
+      ]
+    ]
+  },
+  {
+    "s": 9.541666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 85,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 5,
+    "sleeveBounds": [
+      [
+        -187,
+        199
+      ],
+      [
+        1190,
+        1199
+      ],
+      [
+        -85,
+        15
+      ]
+    ]
+  },
+  {
+    "s": 9.583333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 4,
+    "sleeveBounds": [
+      [
+        -177,
+        187
+      ],
+      [
+        1188,
+        1209
+      ],
+      [
+        -109,
+        2
+      ]
+    ]
+  },
+  {
+    "s": 9.625,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 5,
+    "sleeveBounds": [
+      [
+        -200,
+        185
+      ],
+      [
+        1192,
+        1212
+      ],
+      [
+        -119,
+        -41
+      ]
+    ]
+  },
+  {
+    "s": 9.666666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 4,
+    "sleeveBounds": [
+      [
+        176,
+        196
+      ],
+      [
+        1195,
+        1207
+      ],
+      [
+        -103,
+        -55
+      ]
+    ]
+  },
+  {
+    "s": 9.708333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 77,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.75,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.791666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.833333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 81,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.875,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.916666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 9.958333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.041666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 2,
+    "sleeveBounds": [
+      [
+        173,
+        178
+      ],
+      [
+        1188,
+        1195
+      ],
+      [
+        -81,
+        -37
+      ]
+    ]
+  },
+  {
+    "s": 10.083333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 9,
+    "sleeveBounds": [
+      [
+        -181,
+        179
+      ],
+      [
+        1171,
+        1202
+      ],
+      [
+        -111,
+        -26
+      ]
+    ]
+  },
+  {
+    "s": 10.125,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 94,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 11,
+    "sleeveBounds": [
+      [
+        -167,
+        196
+      ],
+      [
+        1167,
+        1193
+      ],
+      [
+        -106,
+        -24
+      ]
+    ]
+  },
+  {
+    "s": 10.166666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 106,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 17,
+    "sleeveBounds": [
+      [
+        -173,
+        202
+      ],
+      [
+        1169,
+        1210
+      ],
+      [
+        -103,
+        26
+      ]
+    ]
+  },
+  {
+    "s": 10.208333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 121,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 19,
+    "sleeveBounds": [
+      [
+        -175,
+        202
+      ],
+      [
+        1172,
+        1209
+      ],
+      [
+        -94,
+        30
+      ]
+    ]
+  },
+  {
+    "s": 10.25,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 128,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 12,
+    "sleeveBounds": [
+      [
+        -184,
+        194
+      ],
+      [
+        1181,
+        1218
+      ],
+      [
+        -80,
+        -5
+      ]
+    ]
+  },
+  {
+    "s": 10.291666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 137,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 8,
+    "sleeveBounds": [
+      [
+        -178,
+        191
+      ],
+      [
+        1194,
+        1201
+      ],
+      [
+        -57,
+        -23
+      ]
+    ]
+  },
+  {
+    "s": 10.333333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 121,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.375,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 103,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.416666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 92,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.458333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 91,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.5,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.541666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 89,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.583333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 8,
+    "sleeveBounds": [
+      [
+        -163,
+        219
+      ],
+      [
+        1179,
+        1206
+      ],
+      [
+        -39,
+        80
+      ]
+    ]
+  },
+  {
+    "s": 10.625,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 84,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 5,
+    "sleeveBounds": [
+      [
+        -161,
+        211
+      ],
+      [
+        1182,
+        1206
+      ],
+      [
+        -48,
+        98
+      ]
+    ]
+  },
+  {
+    "s": 10.666666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 6,
+    "sleeveBounds": [
+      [
+        -184,
+        208
+      ],
+      [
+        1180,
+        1207
+      ],
+      [
+        -34,
+        39
+      ]
+    ]
+  },
+  {
+    "s": 10.708333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 82,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 8,
+    "sleeveBounds": [
+      [
+        -180,
+        207
+      ],
+      [
+        1173,
+        1204
+      ],
+      [
+        -43,
+        83
+      ]
+    ]
+  },
+  {
+    "s": 10.75,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 80,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 3,
+    "sleeveBounds": [
+      [
+        -179,
+        200
+      ],
+      [
+        1171,
+        1205
+      ],
+      [
+        -24,
+        4
+      ]
+    ]
+  },
+  {
+    "s": 10.791666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 78,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 6,
+    "sleeveBounds": [
+      [
+        -166,
+        201
+      ],
+      [
+        1183,
+        1207
+      ],
+      [
+        -74,
+        37
+      ]
+    ]
+  },
+  {
+    "s": 10.833333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 79,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 4,
+    "sleeveBounds": [
+      [
+        180,
+        197
+      ],
+      [
+        1194,
+        1206
+      ],
+      [
+        -65,
+        -12
+      ]
+    ]
+  },
+  {
+    "s": 10.875,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 80,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.916666666666666,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 81,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 10.958333333333334,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 86,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  },
+  {
+    "s": 11,
+    "pose": "pal",
+    "joins": 241,
+    "maxGapMm": 0,
+    "jeansHoodie": 0,
+    "skinHoodie": 92,
+    "jeansTrunk": 0,
+    "skinTrunk": 0,
+    "skinAwayFromCuffs": 0,
+    "sleeveTrunk": 0
+  }
+]

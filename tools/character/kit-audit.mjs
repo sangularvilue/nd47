@@ -36,18 +36,19 @@ const cast = await makeCast(
   { fab: new T.DataArrayTexture(), shoe: new T.Texture(), shoeN: new T.Texture() },
   new T.Vector3(0, 1, 0),
 );
-globalThis.fetch = original;
+if (!process.argv.includes('--collar')) globalThis.fetch = original;
 const shoe = await loadGarment(R, 'sneaker');
 const { state } = cast.swayOf(p);
 const cam = new T.Vector3(0, 1.7, 3.5);
-function deform(g, slot, i, local = false) {
+function deform(g, slot, i, local = false, level = 0) {
   const { position, aBi, aBw } = g.geo.attributes,
     xyz = position.array;
   const data = g.fold.image.data;
   let x = xyz[i * 3],
     y = xyz[i * 3 + 1],
     z = xyz[i * 3 + 2];
-  for (let j = 0; j < g.S; j++) {
+  const used = level === 0 ? g.S : Math.min(g.S, level === 1 ? 12 : 4);
+  for (let j = 0; j < used; j++) {
     const s = g.H.sp[j] * state[R.B * 12 + slot + j],
       o = (j * 2 * g.rows * 1024 + i) * 4;
     x += s * Math.max(-127, data[o]);
@@ -88,10 +89,16 @@ const update = (i, hz, fix) => {
   cast.update(0, cam);
   if (fix) applyPlants(palette, track, i / hz);
 };
-if (process.argv.includes('--cloth')) {
+if (process.argv.includes('--collar')) {
+  const { collarAudit } = await import('./kit-collar.mjs');
+  const clothes = await Promise.all([p.wear.top, p.wear.bottom].map((g) => loadGarment(R, g)));
+  const checks = await collarAudit({ url, R, p, cast, palette, recipe, clothes, update, deform });
+  globalThis.fetch = original;
+  console.log(JSON.stringify(checks, null, 2));
+} else if (process.argv.includes('--cloth')) {
   const { measure } = await import('./kit-layers.mjs');
   const clothes = await Promise.all([p.wear.top, p.wear.bottom, 'skin'].map((g) => loadGarment(R, g)));
-  const data = measure(clothes, update, deform, p);
+  const data = measure(clothes, update, deform, p, palette);
   console.log(JSON.stringify(data, null, 2));
 } else {
   const n = rate * 11;

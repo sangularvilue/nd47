@@ -1,3 +1,5 @@
+import { bindCollar } from './collar.mjs';
+import { fitSleeves } from './sleeves.mjs';
 // Adapter for the 96ea68f MHR kit and b6adff1 motion bank. No live campus imports on the editor path.
 import { layerWaist } from './layering.mjs';
 import { applyPlants } from './shot.mjs';
@@ -29,6 +31,48 @@ export function faceSample(v) {
   c.eyeLookUpLeft = c.eyeLookUpRight = clamp(y / 0.44);
   c.eyeLookDownLeft = c.eyeLookDownRight = clamp(-y / 0.5);
   return { c, shut: clamp(v.autoSeal || v.mouthClose || 0), teeth: clamp((v.mouthRollLower || 0) / 0.65) };
+}
+
+// The audit calls this exact mount with a light mesh decoded from the same source.
+export function headMount(R, cast, person) {
+  const rotation = new T.Matrix4(),
+    head = new T.Euler();
+  const pivot = new T.Vector3(...PIVOT);
+  const rel = new T.Vector3(...R.H.eye)
+    .add(new T.Vector3(0, 0, -0.012))
+    .add(pivot)
+    .sub(new T.Vector3(...R.H.joints[R.at('head')]));
+  const q = new T.Quaternion(),
+    n = new T.Quaternion(),
+    h = new T.Quaternion(),
+    spin = new T.Quaternion(),
+    offset = new T.Vector3();
+  return (node, pose, level, seat) => {
+    q.setFromRotationMatrix(rotation.extractRotation(cast.boneOf(person, 'spine_3')));
+    const neckMatrix = cast.boneOf(person, 'neck');
+    n.setFromRotationMatrix(rotation.extractRotation(neckMatrix));
+    q.slerp(n, 0.6);
+    const transform = cast.boneOf(person, 'head');
+    h.setFromRotationMatrix(rotation.extractRotation(transform));
+    head.setFromQuaternion(spin.copy(q).invert().multiply(h), 'YXZ');
+    const angles = [
+      head.x + (pose?.neckPitch ?? 0),
+      head.y + (pose?.neckYaw ?? 0),
+      head.z + (pose?.neckRoll ?? 0),
+    ];
+    node.scale.setScalar(person.height);
+    node.quaternion.copy(q);
+    if (level !== 0) node.quaternion.multiply(spin.set(...turn(...angles)));
+    node.position
+      .copy(rel)
+      .applyMatrix4(transform)
+      .sub(offset.copy(pivot).multiplyScalar(person.height).applyQuaternion(node.quaternion));
+    if (seat) {
+      node.updateMatrix();
+      seat(node.matrix, neckMatrix);
+    }
+    return angles;
+  };
 }
 
 export async function kitActor({
@@ -79,6 +123,8 @@ export async function kitActor({
   fitFace(F, { cut: -0.215 });
   const mid = bakeLight(renderer, light, F),
     far = bakeLight(renderer, light, F, { far: true });
+  const collars =
+    wear.top === 'hoodie' ? [null, bindCollar(mid.geometry, R), bindCollar(far.geometry, R)] : [];
   const root = new T.Group();
   const person = {
     sex,
@@ -102,6 +148,7 @@ export async function kitActor({
   // Contact darkening comes from AO on campus. This cast is for one fitted actor.
   for (const o of cast.group.children) if (o.geometry.attributes.iFeet) o.visible = false;
   const palette = cast.swayOf(person);
+  const rest = wear.top === 'hoodie' && wear.bottom === 'jeans' ? fitSleeves(palette) : null;
   const materials = new Set();
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -112,18 +159,7 @@ export async function kitActor({
         materials.add(m);
       }
   });
-  const rotation = new T.Matrix4(),
-    head = new T.Euler();
-  const pivot = new T.Vector3(...PIVOT);
-  const rel = new T.Vector3(...R.H.eye)
-    .add(new T.Vector3(0, 0, -0.012))
-    .add(pivot)
-    .sub(new T.Vector3(...R.H.joints[R.at('head')]));
-  const q = new T.Quaternion(),
-    n = new T.Quaternion(),
-    h = new T.Quaternion(),
-    spin = new T.Quaternion(),
-    offset = new T.Vector3();
+  const mount = headMount(R, cast, person);
   const info = {
     name: recipe.name,
     seed: recipe.seed,
@@ -157,25 +193,14 @@ export async function kitActor({
     Object.assign(person, { clip: body, t, from, fade, tFrom, x, y, z: groundHeight(x, y), h: heading });
     cast.update(0, camera);
     if (plants) applyPlants(palette, plants, shotTime);
-    q.setFromRotationMatrix(rotation.extractRotation(cast.boneOf(person, 'spine_3')));
-    n.setFromRotationMatrix(rotation.extractRotation(cast.boneOf(person, 'neck')));
-    q.slerp(n, 0.6);
-    const transform = cast.boneOf(person, 'head');
-    h.setFromRotationMatrix(rotation.extractRotation(transform));
+    if (Number.isFinite(shotTime)) rest?.(shotTime);
     const pose = level === 2 ? null : sample(clip, seconds, talk);
-    head.setFromQuaternion(spin.copy(q).invert().multiply(h), 'YXZ');
-    const angles = [
-      head.x + (pose?.neckPitch ?? 0),
-      head.y + (pose?.neckYaw ?? 0),
-      head.z + (pose?.neckRoll ?? 0),
-    ];
     const sp = pose && faceSample(pose);
     const node = [F.group, mid, far][level];
     F.group.visible = level === 0;
     mid.visible = level === 1;
     far.visible = level === 2;
-    node.scale.setScalar(person.height);
-    node.quaternion.copy(q);
+    const angles = mount(node, pose, level, collars[level]);
     if (level === 0) {
       F.reset();
       Object.assign(F.controls, sp.c);
@@ -183,14 +208,7 @@ export async function kitActor({
       F.rig.shut = sp.shut;
       F.rig.bite = sp.teeth;
       F.update();
-    } else {
-      node.quaternion.multiply(spin.set(...turn(...angles)));
-      if (level === 1) mid.userData.say(sp);
-    }
-    node.position
-      .copy(rel)
-      .applyMatrix4(transform)
-      .sub(offset.copy(pivot).multiplyScalar(person.height).applyQuaternion(node.quaternion));
+    } else if (level === 1) mid.userData.say(sp);
     return { level, body, faceMs: level === 0 ? F.cost : 0, ground: person.z };
   }
   function dispose() {

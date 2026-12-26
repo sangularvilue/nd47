@@ -30,6 +30,26 @@ export async function onStage(S, { fullDistance = 2.2 } = {}) {
   });
   const pose = (t) => ({ ...talkPose(A.rig, A.person.height, t), plants, shotTime: t });
   scene.add(A.root);
+  // Count the actor in isolation even when wind or streaming changes the rest of the frame.
+  let character;
+  A.root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const [key, pass] of [
+      ['onBeforeRender', 'color'],
+      ['onBeforeShadow', 'shadow'],
+    ]) {
+      const before = o[key];
+      o[key] = function (...args) {
+        const m = o.isInstancedMesh ? o.count : 1;
+        if (character && m) {
+          character[pass].calls++;
+          const g = o.geometry;
+          character[pass].triangles += (m * (g.index?.count ?? g.attributes.position.count)) / 3;
+        }
+        before?.apply(this, args);
+      };
+    }
+  });
   const info = {
     ...A.info,
     campus,
@@ -40,6 +60,14 @@ export async function onStage(S, { fullDistance = 2.2 } = {}) {
   function frame(t, d, visible = true, dx = 0, dy = 0) {
     const x = 35 + dx,
       y = -296.5 - d + dy;
+    if (!campus && window.__trees) {
+      // Move the directional shadow camera with the subject in the small stage.
+      const focus = 35 + dx,
+        north = -296.5 + dy;
+      sun.target.position.set(focus, SURF.at(focus, north), -north);
+      sun.position.copy(sun.target.position).addScaledVector(dir, 200);
+      sun.target.updateMatrixWorld();
+    }
     camera.fov = 50;
     camera.updateProjectionMatrix();
     camera.position.set(x, SURF.at(x, y) + 1.7, -y);
@@ -50,12 +78,14 @@ export async function onStage(S, { fullDistance = 2.2 } = {}) {
       S.player.x = x;
       S.player.y = y - 1;
     }
+    if (!campus && window.__trees) window.__trees.update(1, camera.position, camera);
     A.root.visible = visible;
     const v = pose(t);
     v.x += dx;
     v.y += dy;
     if (dx || dy) v.plants = null;
     const metrics = visible ? A.seek(v, camera.position) : {};
+    character = { color: { calls: 0, triangles: 0 }, shadow: { calls: 0, triangles: 0 } };
     renderer.info.reset();
     if (campus) {
       for (const l of csm.lights) l.shadow.needsUpdate = true;
@@ -67,6 +97,7 @@ export async function onStage(S, { fullDistance = 2.2 } = {}) {
       image,
       metrics: {
         ...metrics,
+        character,
         calls,
         triangles,
         geometry: renderer.info.memory.geometries,

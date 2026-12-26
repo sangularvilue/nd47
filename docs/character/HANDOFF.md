@@ -519,3 +519,25 @@ python tools/character/resolve.py "$w/folded" "$w/folded" .08
 ```
 
 The new speech.py runner fingerprints cache, HDR, render source and sample settings. It checks dimensions when resuming EXRs and rejects untracked passes. Keep a new output directory for a new input digest. The film is still an independent fixture with licensed audio and estimated facial movement.
+
+## 29 · Pocket retarget and a collar regression on Pal
+
+The original trouser-pocket poses pass through the closed front of the hoodie. The shot now uses a shoulder adjustment on both sides, easing between the right and left arm over the start. This is a shot-specific tradeoff. The hand rests outside the pocket. It can look suspended in the air, especially when Pal begins to walk. The imported source clips are intact. The adjustment preserves shoulder pivots, lengths and finger pose. Only seek calls with shotTime on this hoodie and jeans use it. There is no general cloth simulation in this adjustment.
+
+[24 fps layer checks](evidence/pal-outerwear.json) · [24 fps neck checks](evidence/pal-collar.json) · [Standing before the neck correction](evidence/pal-before-collar.jpg) · [Six headed actors per shadow level](evidence/shadow-overlap.json)
+
+- In 265 samples over 11 seconds, the near triangles in the 0.64–1.20 m band showed zero denim against hoodie crossings and zero hand through torso crossings. All 241 coincident panel joins held, with zero measured separation. An earlier fit appeared to pass after pulling seams apart. It was rejected.
+- There are still 441 sleeve against trunk triangle hits over 59 poses, starting at 6.667 s and reaching 19 hits at 10.208 s. Some involve the underarm seam. All 22,620 skin against hoodie hits were on the distal 18% of a sleeve. This includes intended closed wrist joins. This is a region classification, not a visibility test. Inspect the cuffs and hands on the walk. Test additional views before accepting.
+- The light face bake includes clavicles. It bypasses the full face fitFace shader. Pal's neck now follows the MHR neck joint progressively below the jaw. Covered geometry draws inward toward the neck axis under the hoodie. This affects both light levels and their shadow geometry.
+- The front orthographic check samples skin and hoodie depth at 2 mm pitch in a 400 mm square. It measures the second-largest connected patch of visible skin. On 265 frames each for light head with near body and far head with far body, maxima fell from 2,168 and 1,900 mm² to zero. This test covers the base mesh at the animated mount. It excludes hair, facial morph offsets, perspective and the full head. It cannot rule out a connected leak, a seam crack smaller than the grid or a problem at another angle.
+- The 28 tests include checks for stable collar placement on seek and rigid shoulder rotations. The stricter headed shadow runner also passed at all three levels. The [first](evidence/shadow-0.jpg), [second](evidence/shadow-1.jpg) and [third](evidence/shadow-2.jpg) levels show the stock six-person scene.
+
+```sh
+node --test tools/character/{test,kit-test}.mjs
+CLOTH_HZ=24 node tools/character/kit-audit.mjs --cloth > "$w/outerwear.json"
+COLLAR_HZ=24 node tools/character/kit-audit.mjs --collar > "$w/collar.json"
+# Section 25 used only the waistband adjustment
+node tools/character/kit-audit.mjs --cloth --waist-only
+# Serve this worktree on 127.0.0.1 port 4173 for the isolated camera test
+node tools/character/quad.cjs "$w/seat" --grove --hd
+```

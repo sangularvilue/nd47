@@ -2,6 +2,8 @@ const { chromium } = require('playwright');
 const path = require('node:path');
 const fs = require('node:fs');
 const campus = process.argv.includes('--campus');
+const grove = process.argv.includes('--grove');
+const fullSize = campus || process.argv.includes('--hd');
 const portrait = process.argv.includes('--portrait');
 const out = process.argv[2] || 'quad';
 const base = process.env.QUAD_URL || 'http://127.0.0.1:4173/';
@@ -15,7 +17,7 @@ async function main() {
     const errors = [],
       sizes = {};
     const p = await b.newPage({
-      viewport: campus ? { width: 1920, height: 1080 } : { width: 960, height: 540 },
+      viewport: fullSize ? { width: 1920, height: 1080 } : { width: 960, height: 540 },
     });
     const problem = (s) => {
       console.error(s.slice(0, 900));
@@ -62,11 +64,19 @@ async function main() {
             }),
           );
         }
+      await p.addInitScript(() => {
+        addEventListener('webglcontextlost', () => console.error('WebGL context lost'), true);
+        performance.setResourceTimingBufferSize(4000);
+      });
       await p.goto(base + '?q=ultra&bench=1', { waitUntil: 'domcontentloaded', timeout: 180000 });
-      await p.waitForFunction(() => window.shotBench, null, { timeout: 720000 });
+      await p.waitForFunction(() => window.shotBench, null, { timeout: 2400000 });
     } else {
-      await p.goto(base + 'tools/stage.html?q=ultra&sr=7&noscans=1');
-      await p.waitForFunction(() => window.__stage, null, { timeout: 90000 });
+      const trees = grove ? '&tree=21.5,-280.5,12.64;41.5,-277.5,13.28' : '';
+      await p.goto(base + 'tools/stage.html?q=ultra&sr=7&noscans=1' + trees, {
+        waitUntil: 'domcontentloaded',
+        timeout: 180000,
+      });
+      await p.waitForFunction(() => window.__stage, null, { timeout: grove ? 420000 : 120000 });
     }
     console.log('Scene ready');
     const summary = await p.evaluate(async (portrait) => {
@@ -81,17 +91,26 @@ async function main() {
       ['baseline', 2.7, 3.5, false],
       ['speak', 2.7, 3.5],
       ['stand', 0, 3.5],
+      ['start', 7.2, 3.5],
+      ['turn', 7.25, 5.5],
       ['walk', 8.4, 3.5],
+      ['stride', 9, 6.5],
       ['eight', 2.7, 8],
       ['medium', 2.7, 25],
       ['far', 2.7, 80],
     ];
+    // The first tree is 12.64 m high. Cast a ray from eye height into its crown.
+    if (grove || campus) shots.push(['shade', 2.7, 3.5, true, -7.2, 26.5]);
     if (campus) shots.unshift(['warm', 2.7, 3.5, false]);
     for (const [name, ...args] of shots) {
       const { image, metrics } = await p.evaluate((args) => window.quad.frame(...args), args);
       fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(image.split(',')[1], 'base64'));
       console.log(name, metrics);
       sizes[name] = metrics;
+      fs.writeFileSync(
+        path.join(out, 'progress.json'),
+        JSON.stringify({ summary, timing, sizes, errors }, null, 2) + '\n',
+      );
     }
     const files = await p.evaluate(() =>
       Object.fromEntries(
