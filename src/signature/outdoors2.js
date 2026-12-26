@@ -49,7 +49,7 @@ export function prepareMore(data, lay) {
   const plaza = (o) => data.areas.push({ t: 'plaza', n: '', o, hl: [] }), walk = R.find((r) => r.f && r.p.some((p) => near(p, [437.2, -122.1], 0.5)) && r.p.some((p) => near(p, [410.4, -123.2], 0.5)));
   if (walk) walk.p = walk.p.map((p) => (near(p, [437.2, -122.1], 0.5) ? [441.4, -122] : near(p, [439.3, -164.2], 0.5) ? [441.6, -163.6] : p));
   plaza([[411, -121.4], [405.6, -128], [404, -134], [407, -137.4], [407, -141.4], [404.6, -145], [405, -150], [411.6, -153]]); plaza([[439.6, -120.4], [442.6, -123.4], [443.6, -128], [444.6, -133], [442.9, -137.4], [443.2, -142], [444.4, -147], [443, -151.6], [440.8, -154]]);
-  for (let y = -124; y > -151.5; y -= 0.95) put('low', 438.3 + (y + 124) * -0.045, y, Math.PI / 2, 0.95); for (const [x0, x1, y0, y1] of BEDS) { lay([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 0x4a3b26, [], { len: 4 }); for (let x = x0 + 0.7; x < x1 - 0.4; x += 1.05) for (let y = y0 + 0.7; y < y1 - 0.4; y += 1.05) put(['cover', 'hosta'][+(hash1(x * 7 + y) > 0.75)], x, y, x + y, 0.9); }
+  plaza([[411.2, -88.6], [433, -87.6], [433.4, -115.6], [411.4, -116.8]]); for (let y = -124; y > -151.5; y -= 0.95) put('low', 438.3 + (y + 124) * -0.045, y, Math.PI / 2, 0.95); for (const [x0, x1, y0, y1] of BEDS) { lay([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 0x4a3b26, [], { len: 4 }); for (let x = x0 + 0.7; x < x1 - 0.4; x += 1.05) for (let y = y0 + 0.7; y < y1 - 0.4; y += 1.05) put(['cover', 'hosta'][+(hash1(x * 7 + y) > 0.75)], x, y, x + y, 0.9); }
   // bicycle racks the survey has as areas
   if (data.props) for (const [a, b] of RACKS) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 8)), t = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2; for (let i = 0; i < n; i++) { const f = (i + 0.5) / n; data.props.push({ k: 'bicycle_parking', x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, a: t }); } }
   // the dock is no path on the ground
@@ -69,6 +69,12 @@ function pitched(gb, c, hu, hv, t, e, r, hip, over, col) { // hip: the ends slop
   const P = (u, v, z) => W(turned(c, t, [u, v]), z), A = hu + over, B = hv + over, R = hip ? Math.max(0, hu - hv) : A, z = e - over * r / hv, L = Math.hypot(hv, r) / 1.6, q = (a, b, d, f, w) => gb.quad(a, b, d, f, [0, 0], [w / 1.6, 0], [w / 1.6, L], [0, L], col);
   q(P(-A, -B, z), P(A, -B, z), P(R, 0, e + r), P(-R, 0, e + r), 2 * A); q(P(A, B, z), P(-A, B, z), P(-R, 0, e + r), P(R, 0, e + r), 2 * A);
   if (hip) { gb.tri(P(A, -B, z), P(A, B, z), P(R, 0, e + r), [0, 0], [1, 0], [0.5, 1], col); gb.tri(P(-A, B, z), P(-A, -B, z), P(-R, 0, e + r), [0, 0], [1, 0], [0.5, 1], col); }
+}
+// a gabled roof of brown shingles, course over course (the slate of the halls takes no other colour)
+function shingled(gb, c, hu, hv, t, e, r, over) {
+  const A = hu + over, B = hv + over, s = r / hv, P = (u, v, z) => W(turned(c, t, [u, v]), z), n = Math.round(Math.hypot(B, B * s) / 0.3); let k = 0;
+  for (const d of [-1, 1]) { for (let i = 0; i < n; i++) { const v0 = B * (1 - i / n) * d, v1 = B * (1 - (i + 1) / n) * d, z = (v) => e + r - Math.abs(v) * s, m = Math.round(A * 2 / 1.1), o = hash1(i * 3.7 + d) * 0.9; for (let j = -1; j < m; j++) { const a = Math.max(-A, -A + (j + o) * 2 * A / m), b = Math.min(A, -A + (j + 1 + o) * 2 * A / m); if (b - a < 0.02) continue; const col = shade([0.105, 0.062, 0.04], 0.72 + 0.6 * hash1(++k * 2.9)); gb.face(P(a, v0, z(v0) + 0.035), P(b, v0, z(v0) + 0.035), P(b, v1, z(v1) + 0.005), P(a, v1, z(v1) + 0.005), col); } gb.face(P(-A, v0, z(v0) - 0.01), P(A, v0, z(v0) - 0.01), P(A, v0, z(v0) + 0.035), P(-A, v0, z(v0) + 0.035), [0.035, 0.022, 0.016]); }
+    gb.face(P(-A, B * d, e + r - B * s - 0.16), P(A, B * d, e + r - B * s - 0.16), P(A, B * d, e + r - B * s + 0.02), P(-A, B * d, e + r - B * s + 0.02), WHITE); for (const u of [-A, A]) gb.face(P(u, B * d, e + r - B * s - 0.16), P(u, 0, e + r - 0.16), P(u, 0, e + r + 0.03), P(u, B * d, e + r - B * s + 0.03), WHITE); }
 }
 function pickets(gbs, a, b, y0, y1, gap = 0.15) { // iron: two rails and thin bars
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], G = h(a), D = h(b) - G, n = Math.round(L / gap), g = gbs.detail;
@@ -95,11 +101,11 @@ function gatehouse(gbs, out, panes) { // size, heights, number of booms and thei
 }
 
 function cottages(gbs, out) { // the two brown roofs in the north of Cedar Grove: outlines and heights from the lidar; walls, doors and windows are assumed
-  const { trim: T, plain, roofs } = gbs, TINT = [1.0, 0.52, 0.31], house = (c, hu, hv, t, E, R, hip, door) => { const K = box(c, hu, hv, t), g = Math.min(...K.map(h)) + 0.12; K.forEach((p, i) => { const F = new Face(p, K[(i + 1) % 4]), L = F.L, gable = i % 2, holes = [];
+  const { trim: T, plain } = gbs, house = (c, hu, hv, t, E, R, hip, door) => { const K = box(c, hu, hv, t), g = Math.min(...K.map(h)) + 0.12; K.forEach((p, i) => { const F = new Face(p, K[(i + 1) % 4]), L = F.L, gable = i % 2, holes = [];
       if (door.includes(i)) holes.push({ a: L / 2 - 0.55, b: L / 2 + 0.55, y0: g + 0.02, y1: g + 2.1 }); else if (!gable) for (const f of [0.25, 0.75]) holes.push({ a: L * f - 0.45, b: L * f + 0.45, y0: g + 1.25, y1: g + 2.1 });
       F.wall(plain, 0, L, g - 0.6, g + E, holes, 0, BUFF, true); if (gable && !hip) plain.tri(F.P(0, 0, g + E), F.P(L, 0, g + E), F.P(L / 2, 0, g + E + R), [0, E / 1.6], [L / 1.6, E / 1.6], [L / 3.2, (E + R) / 1.6], BUFF); F.box(T, 0, L, 0, 0.05, g - 0.6, g + 0.3, LIME_D);
       for (const q of holes) if (q.y1 - q.y0 > 1.5) { F.fill(gbs, q, 0, { z: 0.12, rev: LIME, glass: [0.3, 0.3, 0.3], slim: true, sill: null }); F.flat(T, q.a, q.b, q.y0, q.y1, -0.08, BROWN); } else F.fill(gbs, q, 0, { z: 0.12, rev: LIME, frame: WHITE, sill: LIME }); });
-    pitched(roofs.slate, c, hu, hv, t, g + E, R, hip, 0.55, TINT); out.colliders.push({ o: K, n: 'Cedar Grove' }); return g; };
+    shingled(T, c, hu, hv, t, g + E, R, 0.55); out.colliders.push({ o: K, n: 'Cedar Grove' }); return g; };
   house([-63.6, -868.6], 7.2, 3.9, -0.69, 2.75, 2.05, false, [1, 3]); house(turned([-63.6, -868.6], -0.69, [-2.2, -4.6]), 2.3, 2.2, -0.69 + Math.PI / 2, 2.75, 1.5, false, [3]); house([-95.5, -880.5], 5, 4.4, 0, 2.85, 1.4, false, [1]);
 }
 
