@@ -29,6 +29,7 @@ import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
 import { lakeEdge } from './signature/outdoors2.js';
 import { farTrees } from './signature/beyond.js';
+import { onCampus } from './signature/edge.js';
 import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
 import { prepareOutdoors } from './signature/outdoors.js';
@@ -209,6 +210,7 @@ async function init() {
     const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 3));
     for (let k = 0; k <= n; k++) footPts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]);
   }
+  footPts = footPts.filter(([x, y]) => onCampus(data, x, y));
   const keep = SPAWNS().flatMap(([, n]) => [n, footPts.reduce((b, p) => (Math.hypot(p[0] - n[0], p[1] - n[1]) < Math.hypot(b[0] - n[0], b[1] - n[1]) ? p : b), footPts[0] || n)]).concat([PAIR]); // arrival points stay clear
   const askCrowd = Math.min(60000, +new URLSearchParams(location.search).get('crowd') || 0); // ?crowd=50000
   people = buildPeople(data, world, L, scene, kit, LITE
@@ -240,7 +242,7 @@ async function init() {
   const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => lakeEdge(w.o))]);
   // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
   const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
-  const low = new Set([...(lib ? lib.outdoorColliders : []), ...world.colliders.filter((c) => c.n === '' || c.n === 'bench'), ...extras.ctx.colliders.filter((c) => c.low || (c.o && size(c) < 2.6) || (c.segs && c.segs.length <= 2))]);
+  const low = new Set([...(lib ? lib.outdoorColliders : []), ...world.colliders.filter((c) => c.n === '' || c.n === 'fence' || c.n === 'bench'), ...extras.ctx.colliders.filter((c) => c.low || (c.o && size(c) < 2.6) || (c.segs && c.segs.length <= 2))]);
   camCollider = new Collider(engine.cutWalls(whole.filter((c) => !low.has(c))));
   posts = new Posts(data.trees.map((t) => [t[0], t[1], 0.1 + 0.16 * t[2]]));
   audio = makeAudio({ data, L, ground: TER.h.bind(TER), lite: LITE, paved: (x, y) => inGQ(x, y) && gqPaved(x, y) > 0 }); soundUi();
@@ -252,7 +254,7 @@ async function init() {
     else {
       // inside a building or on the water? Take the nearest walk instead
       let to = [x, y];
-      if (data.buildings.some((b) => inPoly(to, b.o, b.hl)) || world.waterPolys.some((w) => inPoly(to, w.o, w.hl))) { let bd = 1e9; for (const p of footPts) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; to = p; } } }
+      if (!onCampus(data, x, y) || data.buildings.some((b) => inPoly(to, b.o, b.hl)) || world.waterPolys.some((w) => inPoly(to, w.o, w.hl))) { let bd = 1e9; for (const p of footPts) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; to = p; } } }
       player.level = null; player.z = undefined; [player.x, player.y] = collider.resolve(to[0], to[1], 0.5); player.speed = 0; follow.ready = false; setMode('play'); }
     flash(hud.nameAt(x, y) || 'On foot');
   });

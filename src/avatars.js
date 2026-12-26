@@ -63,6 +63,13 @@ export const VERT_HEAD = `
     #endif
     cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && !(aK.y == 2.0 && iB.x == 20.0) && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
   }
+  // the few triangles of a distant head hang on corners at the lips and nostrils, which face anywhere: there the head is lit as the round thing it is
+  vec3 cwNormal(vec3 n) {
+    #if defined(CW_FAR) || defined(CW_ROUND)
+      if (aK.x > 0.5 && aK.x < 1.5) { vec3 d = (position - uSkC) / (uSkR * uSkR); if (d.y < 0.0) d.y *= 1.7; if (d.z < 0.0) d.z = max(d.z * 0.35, -0.2 * length(d.xy)); /* a face is flat, cheeks, chin and throat look forward */ return normalize(mix(n, normalize(d), 0.7)); }
+    #endif
+    return n;
+  }
   vec3 cwPos(vec3 p) {
     if (cwOff) return vec3(0.0, -4.0, 0.0);
     if (iB.x > 0.5 && aK.x > 0.5 && aK.x < 2.5 && uHatFit > 0.5) p += (aG.yzw - 0.5) * 0.3; // hair lies flat under a hat and swells out again below it (people2/hats/crowd.js)
@@ -80,7 +87,7 @@ const FRAG_HEAD = `
 export function peopleShader(sh, u) {
   Object.assign(sh.uniforms, u);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying float vCut; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
-    .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;')
+    .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * cwNormal(normal);')
     .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp((uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy) - 0.5) * 1.6 + 0.5, 0.0, 1.0); vCuv = uv; vCp = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
     .replace('#include <map_fragment>', `

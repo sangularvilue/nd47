@@ -36,7 +36,7 @@ let GQ = null; if (q.has('gq')) { const { prepareGodQuad, buildGodQuad } = await
 let WORLD = null, WIN = null; if (q.has('bld')) {
   document.querySelector('base') || document.head.append(Object.assign(document.createElement('base'), { href: at('') }));
   const [{ buildWorld }, { loadMasonry }, { loadWalls }, { loadGround }, { buildWindows }, { G }] = await Promise.all(['world', 'masonry', 'extras/walls', 'ground', 'windows', 'materials'].map((f) => import(`../src/${f}.js`)));
-  const v = q.get('bld').split(',').map(Number), near = (b) => Math.hypot(b.c[0] - v[0], b.c[1] - v[1]) < v[2]; data.buildings = data.buildings.filter((b) => (q.has('r') ? near(b) : v.includes(b.id))); data.trees = []; T.ultra = true; T.skipTrees = true;
+  const v = q.get('bld').split(',').map(Number), near = (b) => Math.hypot(b.c[0] - v[0], b.c[1] - v[1]) < v[2]; data.buildings = data.buildings.filter((b) => (q.has('r') ? near(b) : v.includes(b.id))); if (q.get('tree') === 'data') { await (await import('../src/eztrees.js')).settleTrees(data, at('data/')); (await import('../src/signature/outdoors.js')).prepareOutdoors(data); } window.__trees = q.get('tree') === 'data' ? data.trees.filter((t) => Math.hypot(t[0] - v[0], t[1] - v[1]) < v[2] * 1.15) : []; data.trees = []; T.ultra = true; T.skipTrees = true;
   await Promise.all([loadMasonry(renderer, at('assets/tex/'), false), loadWalls(renderer, at('assets/'), false, 'ultra', ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, false); { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
   WORLD = buildWorld(data, T, scene, { sunDir }); WIN = buildWindows(WORLD.windows, scene, { radius: 77, max: 2600, cast: true, mid: 200 });
 }
@@ -46,11 +46,11 @@ if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own he
   const w = { colliders: [] }, L = (await import('../src/grotto.js')).buildGrotto([-98.4, 2.8], scene, w, -Math.PI / 2, T); await L.ready; L.group.traverse((o) => { if (o.material) installMaterial(o.material, null); }); window.__grotto = { ...L, colliders: w.colliders };
   if (q.has('trees')) { const { buildEzTrees } = await import('../src/eztrees.js'), { HEMLOCKS } = await import('../src/grotto/plan.js'), z = await buildEzTrees(HEMLOCKS.map(([x, y, h, sp]) => [x, y, h / 16, 1, sp]), scene, renderer, { dir: at('assets/tex/'), sunDir, data }); extras.live.push({ name: 'trees', update: (dt, cam) => z.update(dt, cam, camera) }); }
 }
-if (q.has('tree')) { // tree=x,y,h,species[;x,y,h,species...]: these trees with their litter and falling leaves
+if (q.has('tree')) { // tree=data with bld=x,y,radius&r=1: the surveyed ones round there. tree=x,y,h,species[;x,y,h,species...]: these trees with their litter and falling leaves
   document.querySelector('base') || document.head.append(Object.assign(document.createElement('base'), { href: at('') }));
   const { buildEzTrees } = await import('../src/eztrees.js'), { buildFallingLeaves } = await import('../src/ambient.js'), { G } = await import('../src/materials.js');
   if (!G.terr.value) { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
-  const z = await buildEzTrees(q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/'), sunDir, data: { buildings: [] } }), f = buildFallingLeaves(scene, T, 'ultra'); window.__trees = z;
+  const z = await buildEzTrees(q.get('tree') === 'data' ? window.__trees : q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/'), sunDir, data: window.__trees?.length ? data : { buildings: [] } }), f = buildFallingLeaves(scene, T, 'ultra'); window.__trees = z;
   scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
   console.warn('trees', z.variants.filter((v) => !/ x0 /.test(v)).join(' | ')); let first = true;
   extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); } });
@@ -71,5 +71,5 @@ function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around t
 window.__stage = { gq: GQ, GI, setOutdoorLight, engine, walk(x, y, vx, vy, sec) { who.x = x; who.y = y; for (let t = 0; t < sec; t += 1 / 60) { engine.move(vx, vy); engine.update(1 / 60, who); } return [who.x, who.y, engine.doors.list.map((d) => d.openness)]; }, scene, camera, renderer, extras, TER, THREE, sun, shot(e, t, fov = 50, steps = 3) {
   lay(t[0], t[2]); camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(e[0], TER.h(e[0], e[2]) + e[1], -e[2]); camera.lookAt(t[0], TER.h(t[0], t[2]) + t[1], -t[2]); camera.updateMatrixWorld();
   if (q.has('holes')) { const pink = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide }); ground.material = pink; scene.background = new THREE.Color(0xff00ff); scene.traverse((o) => { if (o.isMesh && o.material?.isShaderMaterial) o.visible = false; }); } // whatever shows through a wall or floor shows pink
-  WIN?.update(camera.position); GQ?.update(1, camera.position); window.__cars?.update(camera.position, true); window.__team?.update(camera.position); window.__gear?.update(camera.position.x, -camera.position.z);
+  WORLD?.updateGround?.(camera.position); WIN?.update(camera.position); GQ?.update(1, camera.position); window.__cars?.update(camera.position, true); window.__team?.update(camera.position); window.__gear?.update(camera.position.x, -camera.position.z);
   for (let i = 0; i < steps; i++) extras.update(0.033, camera.position, { x: e[0], y: e[2] }); sky.update(0); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); } };

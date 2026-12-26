@@ -15,7 +15,7 @@ function edit(m, v, ix, move, out) {
     const dx = m.lo[0] + s[i * 10] * k - A0[0], dy = -(m.lo[2] + s[i * 10 + 2] * k) - A0[1], a = p[0] = dx * CS + dy * SN, b = p[1] = dx * SN - dy * CS, y = p[2] = m.lo[1] + s[i * 10 + 1] * k; O.set(p, i * 3);
     nn[0] = (n8[i * 20 + 8] * CS - n8[i * 20 + 10] * SN) / 127; nn[1] = (n8[i * 20 + 8] * SN + n8[i * 20 + 10] * CS) / 127; nn[2] = n8[i * 20 + 9] / 127;
     const turned = move(p, nn, m.c); if (turned === true) { n8[i * 20 + 8] = Math.round((nn[0] * CS + nn[1] * SN) * 127); n8[i * 20 + 9] = Math.round(nn[2] * 127); n8[i * 20 + 10] = Math.round((nn[1] * CS - nn[0] * SN) * 127); }
-    if (turned !== false && (p[0] !== a || p[1] !== b || p[2] !== y)) { any = true; if (ku && Math.abs(nn[0]) > 0.6) dU[i * 2] = Math.sign(nn[0]) * (p[1] - b) * ku; if (m.c === 'brick') dU[i * 2 + 1] = (p[2] - y) * K; }
+    if (turned !== false && (p[0] !== a || p[1] !== b || p[2] !== y)) { any = true; if (ku && Math.abs(nn[0]) > 0.6) dU[i * 2] = Math.sign(nn[0]) * (p[1] - b) * ku; else if (ku && Math.abs(nn[1]) > 0.6) dU[i * 2] = -Math.sign(nn[1]) * (p[0] - a) * ku; if (m.c === 'brick') dU[i * 2 + 1] = (p[2] - y) * K; }
     Q.set(p, i * 3);
   }
   const keep = new Uint32Array(ix.length); let o = 0; const P = [0, 1, 2].map(() => [0, 0, 0]), get = (A, i, q) => { q[0] = A[i * 3]; q[1] = A[i * 3 + 1]; q[2] = A[i * 3 + 2]; };
@@ -90,6 +90,7 @@ function washington(l, Mesh) {
   // low wings: west 21 to 26.4, hipped; east the same with a flat-roofed part north of it. Their fronts with the windows are the bake's
   run([a0 + 0.3, 21], [48.2, 21], 10.2); run([48.2, 26.4], [52, 26.4], 10.2);
   run([78.8, b0], [a1 - 0.3, b0], 10.2); run([75, 26.4], [78.8, 26.4], 10.2);
+  course([78.8, 26.42], [78.8, b0 - 0.02]); course([48.2, 20.98], [48.2, 26.42]); // the stone foot goes on round the ends of the wings: the bake let the brick run into the lawn there
   for (const [f, g, s, r, hi, end] of [[21, 26.4, -1, 23.85, 14.2, 50.9], [21.9, 26.4, 1, 24.15, 14.1, 76.1]]) {
     const o = s < 0 ? 47.8 : 79.2, i = s < 0 ? 54.6 : 72.7, n = f - (s < 0 ? 0.4 : 0), m = g + 0.4, u = 10.3; const q = (...P) => slope(S, ...(s < 0 ? P : P.reverse()));
     q([i, n, u], [o, n, u], [end, r, hi], [i, r, hi]); q([o, m, u], [i, m, u], [i, r, hi], [end, r, hi]); if (s < 0) slope(S, [o, n, u], [o, m, u], [end, r, hi]); else slope(S, [o, m, u], [o, n, u], [end, r, hi]);
@@ -102,7 +103,15 @@ function washington(l, Mesh) {
 // --- Crowley Hall
 const BLIND = (p) => p[0] > 93.3 && p[1] > 159 && p[1] < 172 && p[2] > 1.2 && p[2] < 10.25;
 function moveC(p, n, c) { if (p[2] > 12.02 && c !== 'brick') p[2] = 12.02 + (p[2] - 12.02) * 0.63; } // ridge at 14.5, not 15.9
-const outC = (P, c) => P.every(BLIND) && (c !== 'brick' || P.every((p) => p[0] > 94.41 || p[0] < 94.39)) && !P.every((p) => p[2] > 4.35 && p[2] < 5.45);
+// The photograph of the west front (science.nd.edu/about/facilities) shows no string course between the floors and no imposts, arches of the same cream brick, pinkish sills and lintels, dark brown sashes: the bake had white stone and pale frames. The other sides are taken alike.
+const COURSE = (P, c) => c === 'lime' && P.every((p) => p[2] > 4.86 && p[2] < 5.2 && (p[0] > 83 || Math.abs(p[1] - 165.45) > 1.3)) || c === 'lime' && P.every((p) => p[2] > 8.35 && p[2] < 8.62);
+const TONE = [[/^lime/, 8.3, 10.65, [0.98, 0.80, 0.56]], [/^lime/, 1.35, 1.75, [0.98, 0.83, 0.74]], [/^lime/, 4.1, 4.62, [0.98, 0.83, 0.74]], [/^lime/, 5.3, 5.62, [0.98, 0.83, 0.74]]], SASH = [76, 70, 65], WOOD = [0.085, 0.058, 0.043];
+const rgb = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
+function toneC(m, v) {
+  const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535, T = TONE.filter(([c]) => c.test(m.c)).map(([, a, b, c]) => [a, b, rgb(c)]), w = rgb(WOOD); if (!T.length && !/^plain/.test(m.c)) return;
+  for (let i = 0; i < m.n; i++) { const o = i * 20 + 16; if (!T.length) { if (SASH.every((x, j) => v[o + j] === x)) v.set(w, o); continue; } const y = m.lo[1] + s[i * 10 + 1] * k, t = T.find(([a, b]) => y > a && y < b); if (t) v.set(t[2], o); }
+}
+const outC = (P, c) => COURSE(P, c) || P.every(BLIND) && (c !== 'brick' || P.every((p) => p[0] > 94.41 || p[0] < 94.39)) && !P.every((p) => p[2] > 4.35 && p[2] < 5.45);
 const RING = [[94.4, 170.45], [98.4, 170.45], [98.4, 176.85], [107.5, 176.85], [107.5, 154.85], [99.5, 154.85], [99.5, 160.7], [94.4, 160.7]];
 function crowley(l, Mesh) {
   uv0 = [87, 0.8757];
@@ -112,10 +121,13 @@ function crowley(l, Mesh) {
     const band = (d, a, b, inn) => { const P = at(p, d, i), Q = at(q, d, i + 1), p1 = at(p, -inn, i), q1 = at(q, -inn, i + 1); wall(L, P, Q, a, b, LIME, 0.8); face(L, [[...P, b], [...Q, b], [...q1, b], [...p1, b]], LIME, 0.8); if (a > 2) face(L, [[...p, a], [...q, a], [...Q, a], [...P, a]], LIME, 0.8); if (inn) wall(L, q1, p1, a, b, LIME, 0.8); };
     band(0.06, y0, 1.1, 0); band(0.06, y1, y1 + 0.12, 0.34); if (l < 3) band(0.09, y1 - 0.35, y1 - 0.12, 0); } // plinth; coping and the course under it as on the flat roofs of src/buildings.js
   flat(R, 94.4, 99.4, 160.8, 170.35, 8.0, WHITE); flat(R, 98.5, 107.4, 170.35, 176.75, 8.0, WHITE); flat(R, 99.4, 107.4, 160.8, 170.35, 8.0, WHITE); flat(R, 99.6, 107.4, 154.95, 160.8, 8.0, WHITE);
+  // flat pilasters between the seven bays of the front and the three of each end
+  for (const b of [153.85, 158.5, 163.1, 167.8, 172.4, 177.05]) box(B, 80.89, 81.05, b - 0.5, b + 0.5, 1.4, 10.72, BC);
+  if (l < 2) { const O = [0.20, 0.085, 0.03], D = [0.13, 0.055, 0.02]; for (const e of [-1, 1]) for (const [p, q] of [[1.1, 1.9], [2.05, 3.05]]) { const c = 165.5 + e * 0.53; box(R, 81.31, 81.36, c - 0.34, c + 0.34, p, q, q > 3 ? [0.02, 0.024, 0.028] : O); } box(R, 81.3, 81.36, 165.48, 165.52, 0.85, 3.25, D); box(R, 81.27, 81.36, 164.4, 166.6, 3.25, 3.4, D); } // two leaves in the recess: assumed, the photograph has them in the dark
   return [['brick', B.build()], ['lime', L.build()], ['plain', R.build()]];
 }
 
-export const MASS_EDIT = { Washington4: (m, v, ix) => edit(m, v, ix, moveW, outW), Crowley8: (m, v, ix) => edit(m, v, ix, moveC, outC) };
+export const MASS_EDIT = { Washington4: (m, v, ix) => edit(m, v, ix, moveW, outW), Crowley8: (m, v, ix) => { toneC(m, v); return edit(m, v, ix, moveC, outC); } };
 export const MASS_ADD = { Washington4: washington, Crowley8: crowley };
 // the surveyed service door of Crowley, on the north side of the link: see handDoors() in ../doors.js
 export const linkDoor = () => { const P = ([a, b]) => { const [x, , z] = W([a, b, 0]); return [x, -z]; }; return [...P([96.3, 160.7]), SN, CS, 0, 16135456, 'sash', P([99.5, 160.7]), P([94.45, 160.7])]; };
