@@ -22,8 +22,8 @@ export const ACTS = {
 export const NAMES = Object.keys(ACTS), SEAT = 0.43, isWalk = (a) => /^walk/.test(a), isSit = (a) => /^sit/.test(a);
 // right hand: 3 phone, 4 cup (tools/people/build.mjs), 10 cooler by its handle, 11 box before the chest, 12 tongs (held.js); left hand: 13 a plate
 export const PROP = { phone: 3, call: 3, photo: 3, walkText: 3, walkCall: 3, sitText: 3, drink: 4, sitDrink: 4, walkCarry: 10, walkBox: 11, walkBlanket: 14, walkTote: 15, grill: 12, serve: 12, eat: 13, sitEat: 13 };
-// pictures of the card sheet: 0 standing, 1 talking, 2 a hand up, 3 seated, 4 arms up, 5 clapping, 6 on the ground, 7 arms folded (by clip: poseFor), 8 walking
-export const POSE = { ...Object.fromEntries(NAMES.map((n) => [n, isWalk(n) ? 8 : isSit(n) ? 3 : 0]).filter((e) => e[1])), talk: 1, laugh: 1, grill: 1, serve: 1, bag: 1, ground: 6, eat: 2, drink: 2, phone: 2, call: 2, photo: 2, wave: 4, toss: 2, direct: 4, cheer: 4, clap: 5 };
+// pictures of the card sheet: 0 standing, 1 talking, 2 a hand up, 3 seated, 4 arms up, 5 clapping, 6 on the ground, 7 arms folded (by clip: poseFor), 8 and 9 eating from a plate on their feet and in a chair, 10 walking; 11 and 12, for a few bodies only, walking with something in the right hand (masses.js)
+export const POSE = { ...Object.fromEntries(NAMES.map((n) => [n, isWalk(n) ? 10 : isSit(n) ? 3 : 0]).filter((e) => e[1])), talk: 1, laugh: 1, grill: 1, serve: 1, bag: 1, ground: 6, eat: 8, sitEat: 9, drink: 2, phone: 2, call: 2, photo: 2, wave: 4, toss: 2, direct: 4, cheer: 4, clap: 5 };
 export const poseFor = (act, clip) => (/fold/.test(clip) && !isWalk(act) ? 7 : POSE[act] ?? 0);
 export const SYNC = new Set(['toss', 'bag']); // played at the captured pace from a given moment, because a ball flies in between
 // the clip of an act for this body: any, or for a walk one whose own speed is close to the speed asked for. u: 0..1
