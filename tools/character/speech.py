@@ -63,7 +63,7 @@ def render():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--look", choices=("window", "portrait"), default="portrait")
+    parser.add_argument("--look", choices=("window", "portrait", "recital"), default="portrait")
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--grain", type=float, default=0.06)

@@ -19,9 +19,12 @@ args = sys.argv[sys.argv.index("--") + 1 :]
 src, out = map(Path, args[:2])
 size, samples, begin, stop, stride = map(int, args[2:7])
 options = set(args[7:])
-portrait = "portrait" in options
-if options - {"body", "cloth", "location", "passes", "window", "portrait"}:
-    raise ValueError("Optional flags are body, cloth, location, passes, window and portrait")
+recital = "recital" in options
+portrait = "portrait" in options or recital
+if options - {"body", "cloth", "location", "passes", "window", "portrait", "recital"}:
+    raise ValueError(
+        "Optional flags are body, cloth, location, passes, window, portrait and recital"
+    )
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -374,6 +377,14 @@ if portrait:
         ((0.49, 0.20, 0.62), 1.9, 0.72, (0.81, 0.88, 1.0)),
         ((0.30, 0.42, -0.67), 2.1, 0.48, (1.0, 0.86, 0.73)),
         ((-0.13, 0.135, 0.94), 0.28, 0.082, (0.97, 0.98, 1.0)),
+    ]
+if recital:
+    cam.data.dof.aperture_fstop = 11.0
+    lights = [
+        ((-0.62, 0.39, 0.51), 11.3, 0.62, (1.0, 0.94, 0.87)),
+        ((0.49, 0.20, 0.62), 1.9, 0.72, (0.81, 0.88, 1.0)),
+        ((0.39, 0.47, -0.64), 2.32, 0.30, (1.0, 0.86, 0.73)),
+        ((-0.13, 0.135, 0.94), 0.38, 0.113, (0.97, 0.98, 1.0)),
     ]
 for offset, energy, width, rgb in lights:
     l = obj("Softbox", bpy.data.lights.new("Softbox", "AREA"))

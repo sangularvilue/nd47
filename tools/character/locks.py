@@ -4,7 +4,7 @@ import bpy
 import numpy as np
 
 
-def fibers(guides, copies=5):
+def fibers(guides, copies=5, bend=1.0):
     """Group neighbouring guides into locks without moving their roots."""
     from mathutils.kdtree import KDTree
 
@@ -18,35 +18,44 @@ def fibers(guides, copies=5):
     # Coherent directions of growth. Split the two sides of a part even
     # when roots touch, by including the projected tip in the distance.
     seeds = roots * 0.65 + guides[:, -1] * 0.35
-    tree = KDTree(max(1, count // 10))
-    for i in rng.choice(count, max(1, count // 10), replace=False):
+    tree = KDTree(max(1, count // 9))
+    for i in rng.choice(count, max(1, count // 9), replace=False):
         tree.insert(seeds[i], int(i))
     tree.balance()
     locks = np.array([tree.find(p)[1] for p in seeds])
-    weight = (t * (2 - t)) ** 1.4 * rng.uniform(0.49, 0.9, (count, 1, 1))
+    weight = (t * (2 - t)) ** 1.4 * rng.uniform(0.62, 0.932, (count, 1, 1))
     guides = guides + weight * (guides[locks] - guides)
     # Transport a local tangent frame across each guide. Children separate
     # near the bulb and gather loosely at the tip. Keep flyaways sparse.
     tangent = np.cross(normals, guides[:, -1] - roots)
     tangent /= np.maximum(1e-7, np.linalg.norm(tangent, axis=1)[:, None])
     across = np.cross(normals, tangent)
+    # Break up uniform highlights using a different bend plane, crown height
+    # and amount of spring per lock. Pin the bulbs and taper through the tips.
+    phase = rng.uniform(-1.5, 1.5, size=(count, 1, 1))[locks]
+    lift = rng.uniform(-0.002, 0.0046, size=(count, 1, 1))[locks]
+    front = np.clip((roots[:, 1:2, None] + 0.016) / 0.063, 0.2, 1)
+    front *= bend
+    arch = np.sin(np.pi * t * (0.72 + 0.16 * phase))
+    guides += normals[:, None] * lift * front * arch
+    guides += tangent[:, None] * np.sin(5 * t + phase) * t * front * 0.002
     strands, radii = [], []
     for _ in range(copies):
         offsets = rng.normal(size=(2, count, 1, 1))
         delta = offsets[0] * tangent[:, None] + offsets[1] * across[:, None]
         tip = rng.normal(size=(count, 1, 3))
         length = rng.uniform(0.89, 1.045, (count, 1, 1))
-        variation = np.where(rng.random((count, 1, 1)) < 0.02, 0.0022, 0.00036)
+        variation = np.where(rng.random((count, 1, 1)) < 0.019, 0.0052, 0.0004)
         path = roots[:, None] + length * (guides - roots[:, None])
-        path += (0.00078 - 0.0004 * t) * delta + tip * variation * t**2
+        path += (0.00068 - 0.0004 * t) * delta + tip * variation * t**2
         path -= normals[:, None] * (1 - t) ** 6 * 0.0009
         strands.append(path)
         thickness = rng.uniform(0.000035, 0.000056, (count, 1, 1))
         radii.append(thickness * (1 - 0.96 * t**3))
     # Pigment varies in neighbouring tufts. Independent colour per hair alone
     # averages away as soon as several children occupy the same pixel.
-    tuft = rng.normal(0, 0.46, count)[locks]
-    tint = np.exp(tuft + rng.normal(0, 0.18, count) - 0.12).clip(0.32, 2.8)
+    tuft = rng.normal(0, 0.63, count)[locks]
+    tint = np.exp(tuft + rng.normal(0, 0.18, count) - 0.12).clip(0.21, 3.5)
     return (
         np.concatenate(strands).astype("f"),
         np.concatenate(radii).astype("f"),
@@ -59,8 +68,8 @@ def hair_material(recipe):
     mat.use_nodes = True
     nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
     bs = nodes.new("ShaderNodeBsdfHairPrincipled")
-    bs.inputs["Roughness"].default_value = 0.305
-    bs.inputs["Radial Roughness"].default_value = 0.34
+    bs.inputs["Roughness"].default_value = 0.267
+    bs.inputs["Radial Roughness"].default_value = 0.29
     bs.inputs["Random Roughness"].default_value = 0.14
     bs.inputs["IOR"].default_value = 1.55
     h = recipe["color"]
@@ -99,7 +108,10 @@ def bind_groom(head, take):
     obj.parent = head
     if not take["guides"]:
         return lambda frame: None
-    strands, radii, tint = fibers(take["guides"])
+    recipe = take["recipe"]
+    # Limit extra crown volume for a buzz cut and for already curled hair.
+    bend = min(1.0, recipe["length"] / 4) * min(1.0, (110 - recipe["curl"]) / 100)
+    strands, radii, tint = fibers(take["guides"], bend=bend)
     count, steps = strands.shape[:2]
     curves.add_curves([steps] * count)
     curves.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", radii.ravel())

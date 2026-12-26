@@ -192,22 +192,30 @@ export function sample(clip, seconds, talk = true) {
             j = 0.14 + 0.06 * hold;
             s = 0.17 + 0.11 * hold;
           }
+          // Make the narrow vowel and the following alveolar stop distinct
+          // from a broad vowel even when they share an energy peak.
+          if (k === 'IY') {
+            j = 0.072 + 0.04 * hold;
+            s = 0.65;
+          }
           if (k === 'EH') {
-            j = 0.36;
-            s = 0.22;
+            j = 0.327;
+            s = 0.245;
           }
           if (k === 'AE') {
             j = 0.48;
             s = 0.29;
           }
-          if (k === 'L' || k === 'N' || k === 'T' || k === 'D') j = 0.14;
+          if (k === 'L') j = 0.158;
+          if (k === 'N' || k === 'T' || k === 'D' || k === 'S' || k === 'Z') j = 0.074;
+          if (k === 'W' || k === 'UW') j = 0.085;
           if (k === 'AO') {
-            j = 0.32;
-            r = 0.69;
+            j = 0.26;
+            r = 0.84;
           }
         }
         if (k === 'EY') {
-          j = 0.43 - 0.245 * glide;
+          j = pitchCue ? 0.355 - 0.245 * glide : 0.43 - 0.245 * glide;
           s = 0.27 + 0.24 * glide;
         } else if (k === 'AY' || k === 'OY') {
           j -= 0.22 * glide;
@@ -294,8 +302,8 @@ export function sample(clip, seconds, talk = true) {
       (delivery ? 1 - 0.38 * lip - 0.23 * purse : 1),
     mouthClose: 0.064 * seal,
     autoSeal: clip.tracks.mouthClose || clip.tracks.jawOpen ? 0 : seal,
-    mouthPucker: 0.79 * rounded,
-    mouthFunnel: 0.42 * rounded,
+    mouthPucker: (pitchCue ? 0.94 : 0.79) * rounded,
+    mouthFunnel: (pitchCue ? 0.32 : 0.42) * rounded,
     mouthRollLower: lip * (delivery ? 0.65 : 0.42),
     mouthShrugLower: delivery ? 0.31 * lip * (1 - seal) : 0,
     jawForward: emphasis * (0.12 * rounded + 0.052 * reveal),
@@ -319,7 +327,7 @@ export function sample(clip, seconds, talk = true) {
     // Keep the resting lid relaxed. Let the upper cheek carry the corners
     // of spread vowels and release that tension on rounded sounds.
     const rest = delivery
-      ? Math.max(0.055, (s === 'L' ? 0.16 : 0.143) - 0.19 * lift - (pitchCue ? 0.055 : 0))
+      ? Math.max(0.055, (s === 'L' ? 0.16 : 0.143) - 0.19 * lift - (pitchCue ? 0.074 : 0))
       : 0.055;
     const spread = (wide / div) * (1 - seal) * (1 - rounded);
     const cheek = delivery ? spread * (0.35 + energy * 0.32) : 0;
@@ -330,7 +338,7 @@ export function sample(clip, seconds, talk = true) {
     const cheekAccent = Math.max(0, release) * (0.085 + 0.03 * side);
     Object.assign(values, {
       ['eyeBlink_' + s]: rest * (1 - blink) + (s === 'L' ? 1 : 0.985) * blink + follow,
-      ['eyeSquint_' + s]: (0.115 + smile * 0.6) * f * (1 - blink),
+      ['eyeSquint_' + s]: (pitchCue ? 0.083 + smile * 0.5 : 0.115 + smile * 0.6) * f * (1 - blink),
       ['mouthStretch_' + s]: spread * f,
       ['cheekRaiser_' + s]: delivery
         ? clamp((0.58 * smile + 0.21 * reveal * emphasis + cheekAccent) * lead)
@@ -342,9 +350,11 @@ export function sample(clip, seconds, talk = true) {
       ['mouthDimple_' + s]: cheek * 0.9 * f,
       ['browInnerUp_' + s]: clamp(lift * 0.65 * f + 0.081 * Math.max(0, sideAccent)),
       ['browOuterUp_' + s]: clamp(lift * lead * f),
-      ['mouthSmile_' + s]: clamp(smile * lead + cheek * 0.53) * f * (1 - seal) * (1 - rounded),
+      ['mouthSmile_' + s]:
+        clamp(smile * lead + cheek * (pitchCue ? 0.38 : 0.53)) * f * (1 - seal) * (1 - rounded),
       ['mouthUpperUp_' + s]: delivery
-        ? clamp((upper + 0.31 * reveal + 0.11 * cheek + 0.055 * energy) * lead) * (1 - seal)
+        ? clamp((upper + (pitchCue ? 0.23 : 0.31) * reveal + 0.11 * cheek + 0.055 * energy) * lead) *
+          (1 - seal)
         : upper,
       ['mouthLowerDown_' + s]: (0.24 * jaw) / div,
     });

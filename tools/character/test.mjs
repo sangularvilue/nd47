@@ -602,3 +602,14 @@ test('relative pitch cues change the delivery, preserve seals and defer to impor
     );
   }
 });
+
+test('the pitch take differentiates the rounded onset, high vowel, broad vowel and nasal stop', () => {
+  const variant = JSON.parse(
+    readFileSync(new URL('../../docs/character/evidence/inflected.json', import.meta.url)),
+  );
+  const at = (frame) => sample(variant, frame / 24);
+  assert.ok(at(132).mouthPucker > at(134).mouthPucker + 0.45);
+  assert.ok(at(134).mouthStretch_L > at(155).mouthStretch_L + 0.3);
+  assert.ok(at(85).jawOpen > at(134).jawOpen * 1.7);
+  assert.ok(at(85).jawOpen > at(136).jawOpen * 2);
+});
