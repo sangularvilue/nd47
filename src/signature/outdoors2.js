@@ -35,7 +35,9 @@ export function prepareMore(data, lay) {
  
   lay([[441.6, -1041.6], [452.2, -1042.6], [452, -1050.8], [441.8, -1051]], PALE, [[[445.2, -1046], [447.5, -1046], [447.5, -1048.3], [445.2, -1048.3]]]); lay([[445.2, -1046], [447.5, -1046], [447.5, -1048.3], [445.2, -1048.3]], SLAB); lay([[437.6, -1042.2], [440.2, -1042.2], [440.2, -1050.8], [437.6, -1050.8]], PALE);
   // the avenue's entrance: two paved forecourts, a band of low planting at the foot of the wall
-  lay(COURT_W, PALE); lay(COURT_E, PALE); for (const l of [WEST, EAST]) { const s = l === WEST ? 1 : -1; for (const [a, b] of seg(l.slice(1))) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / L * s, (b[0] - a[0]) / L * s]; for (const t of [0.3, 0.5, 0.7]) put('sedum', a[0] + (b[0] - a[0]) * t + n[0] * 1.0, a[1] + (b[1] - a[1]) * t + n[1] * 1.0, t * 9, 0.8); } }
+  for (const o of [COURT_W, COURT_E]) data.areas.push({ t: 'plaza', n: '', o, hl: [] }); // slabs, up to the kerb of the avenue, which widens to its mouth
+  for (const o of [[[60.4, -1082], [65, -1082], [65, -1097], [59.9, -1097]], [[59.9, -1097], [65, -1097], [65, -1110.5], [52.6, -1110.5], [57.2, -1105.6], [59.7, -1100]], [[65, -1082], [70.2, -1082], [71.2, -1097], [65, -1097]], [[65, -1097], [71.2, -1097], [74.8, -1103.8], [80, -1107.8], [80, -1110.5], [65, -1110.5]]]) data.areas.push({ t: 'parking', n: '', o, hl: [] });
+  for (const l of [WEST, EAST]) { const s = l === WEST ? 1 : -1; for (const [a, b] of seg(l.slice(1))) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / L * s, (b[0] - a[0]) / L * s]; for (const t of [0.3, 0.5, 0.7]) put('sedum', a[0] + (b[0] - a[0]) * t + n[0] * 1.0, a[1] + (b[1] - a[1]) * t + n[1] * 1.0, t * 9, 0.8); } }
   for (const r of R) if (r.f) for (const p of r.p) if (near(p, [94.6, -1100.7], 2.5)) p[1] -= 1.1; // the bikeway passes in front of the last pier
   // main gate: a planted island between the two arms of the drive
   lay(island(), STONES, [], { lift: 0.14, len: 3 }); for (const u of [-9.5, -7.8, -6, -4.3, 7.2, 8.6, 10]) put(['sedum', 'viburnum', 'grass'][Math.abs(Math.round(u)) % 3], ...turned(GATE.c, GATE.t, [u, hash1(u) - 0.5]), u, 0.62);
