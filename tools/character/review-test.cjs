@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
     assert.ok(Math.abs(media[1] - 186 / 24) < 0.001);
     assert.equal(media[2], 8);
     assert.ok(Math.abs(media[3] - 64 / 12) < 0.01);
-    for (const id of ['portraitTake', 'windowTake']) {
+    for (const id of ['recitalTake', 'portraitTake']) {
       const player = page.locator('#' + id);
       assert.deepEqual(await player.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
       // Verify the timestamp of the decoded frame sent to the compositor.
@@ -54,15 +54,15 @@ const { chromium } = require('playwright');
       assert.equal(await player.evaluate((v) => v.textTracks[0].cues?.length), 4);
     }
     const cues = page.locator('[data-frame]');
-    assert.equal(await cues.count(), 8);
+    assert.equal(await cues.count(), 13);
     for (const button of await cues.all()) {
       const frame = Number(await button.getAttribute('data-frame'));
       await button.click();
       await page.waitForFunction(
         (frame) =>
           [
+            ['recitalTake', 50],
             ['portraitTake', 50],
-            ['windowTake', 50],
           ].every(([id, start]) => {
             const v = document.getElementById(id);
             return (
@@ -75,6 +75,27 @@ const { chromium } = require('playwright');
         frame,
       );
     }
+    await page.click('[data-frame="108"]');
+    assert.equal(await page.locator('#now').textContent(), 'Current -2.4 mm');
+    assert.match(await page.locator('#depth').textContent(), /Current \+6\.8 mm/);
+    await page.click('[data-frame="111"]');
+    await page.click('#forward');
+    await page.locator('#position').press('ArrowRight');
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll('video[data-start]')).every(
+        (v) => v.paused && !v.seeking && Number(v.dataset.decoded) === 63,
+      ),
+    );
+    assert.equal(await page.locator('#position').inputValue(), '113');
+    assert.equal(await page.locator('#now').textContent(), 'Current 6.5 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Earlier 12.7 mm');
+    assert.equal(await page.locator('#nowLine').evaluate((l) => l.points.length), 186);
+    await page.click('#back');
+    assert.equal(await page.locator('#position').inputValue(), '112');
+    await page.locator('#position').press('Home');
+    assert.ok(await page.isDisabled('#back'));
+    await page.locator('#position').press('End');
+    assert.ok(await page.isDisabled('#forward'));
     const compare = page.locator('#compare');
     assert.deepEqual(await compare.evaluate((v) => [v.videoWidth, v.videoHeight]), [704, 388]);
     await compare.click();

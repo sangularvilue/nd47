@@ -22,10 +22,11 @@ def cadence(cache):
         return xyz[first:stop, keys.index(k)] * 1000
 
     # Rigid head motion cancels because these points are in skull-local space.
-    gap = (at(5533) - at(5517))[:, 1]
+    offset = at(5533) - at(5517)
+    gap = offset[:, 1]
     flanks = (at(6216) + at(6470) - at(5711) - at(5966)) * 0.5
     delta = np.abs(np.diff(gap))
-    if not np.isfinite(gap).all() or not np.isfinite(flanks).all():
+    if not np.isfinite(offset).all() or not np.isfinite(flanks).all():
         raise ValueError("Nonfinite mouth landmarks")
 
     def mm(value):
@@ -39,6 +40,8 @@ def cadence(cache):
         peakAtFrame=first + 1 + int(delta.argmax()),
         p95Change=mm(np.percentile(delta, 95)),
         gap=list(map(mm, gap)),
+        # Positive depth puts the upper landmark in front of the lower.
+        depth=list(map(mm, offset[:, 2])),
         flankSpan=list(map(mm, np.abs(flanks[:, 0]))),
         flankLift=list(map(mm, flanks[:, 1])),
     )

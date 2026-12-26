@@ -3,6 +3,31 @@
   "fps": 24,
   "first": 50,
   "audioHz": 16000,
+  "recital-comparison.mp4": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1507325,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "recital.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1012447,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3212
+    },
+    "portrait.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 734931,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3232
+    }
+  },
   "portrait-comparison.mp4": {
     "comparison": {
       "width": 768,

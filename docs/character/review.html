@@ -80,6 +80,65 @@
         font-size: 13px;
         color: #a4afb7;
       }
+      .scrub {
+        margin-top: 16px;
+        padding: 12px 14px;
+        background: #1b2126;
+        border-radius: 9px;
+      }
+      .scrub strong,
+      .scrub output {
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .scrub output {
+        color: #bcebd2;
+      }
+      .scrub .earlier {
+        color: #f3c693;
+      }
+      .scrub label,
+      .stepping {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px 12px;
+      }
+      .stepping {
+        flex-wrap: nowrap;
+        margin: 10px 0 0;
+      }
+      .stepping input {
+        accent-color: #bcebd2;
+        min-width: 40px;
+        width: 100%;
+        cursor: pointer;
+      }
+      .stepping button {
+        line-height: 1;
+        font-size: 19px;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      .cues button[aria-pressed='true'] {
+        border-color: #bcebd2;
+        background: #253f36;
+      }
+      .scrub svg {
+        width: 100%;
+        height: 66px;
+        display: block;
+        margin-top: 12px;
+        overflow: visible;
+        cursor: crosshair;
+        touch-action: pan-y;
+        background: repeating-linear-gradient(0deg, #35404a 0 1px, transparent 1px 20px);
+      }
+      .scrub svg * {
+        vector-effect: non-scaling-stroke;
+      }
       .cues {
         display: flex;
         flex-wrap: wrap;
@@ -138,49 +197,87 @@
     <div class="pair other">
       <figure>
         <video
+          id="recitalTake"
+          preload="auto"
+          controls
+          playsinline
+          data-src="evidence/recital.mp4"
+          data-start="50"
+          aria-label="Reed with the new pitch cues, vowel shaping and groom"
+        >
+          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
+        </video>
+        <figcaption><a href="evidence/recital.mp4">Current take</a> · 7.75 s · 24 fps · 384 px</figcaption>
+      </figure>
+      <figure>
+        <video
           id="portraitTake"
           preload="auto"
           controls
           playsinline
           data-src="evidence/portrait.mp4"
           data-start="50"
-          aria-label="Reed speaking with a moving upper lid fold and revised corneal highlights"
+          aria-label="Earlier take with the same camera"
         >
           <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
         </video>
-        <figcaption><a href="evidence/portrait.mp4">Current take</a> · 7.75 s · 24 fps · 384 px</figcaption>
-      </figure>
-      <figure>
-        <video
-          id="windowTake"
-          preload="auto"
-          controls
-          playsinline
-          data-src="evidence/window.mp4"
-          data-start="50"
-          aria-label="Earlier, more oblique view of the same performance"
-        >
-          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
-        </video>
-        <figcaption><a href="evidence/window.mp4">Earlier take</a> · 7.75 s · 24 fps · 384 px</figcaption>
+        <figcaption><a href="evidence/portrait.mp4">Earlier take</a> · 7.75 s · 24 fps · 384 px</figcaption>
       </figure>
     </div>
+    <section class="scrub" aria-label="Compare speech motion">
+      <label for="position">
+        <strong>Vertical lip gap</strong>
+        <span>
+          <output id="now">Current</output>
+          &nbsp;·&nbsp;
+          <output id="then" class="earlier">Earlier</output>
+        </span>
+      </label>
+      <svg viewBox="0 0 185 22" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" y1="18" x2="185" y2="18" stroke="#81939e" stroke-dasharray="3 3" />
+        <polyline id="thenLine" fill="none" stroke="#f3c693" stroke-width="1.4" />
+        <polyline id="nowLine" fill="none" stroke="#bcebd2" stroke-width="1.8" />
+        <line id="sample" x1="0" y1="0" x2="0" y2="22" stroke="white" stroke-width="1.4" />
+      </svg>
+      <div class="stepping">
+        <button id="back" aria-label="Previous frame" disabled>←</button>
+        <input
+          id="position"
+          aria-label="Compare source frame"
+          type="range"
+          min="50"
+          max="235"
+          step="1"
+          value="50"
+          disabled
+        />
+        <button id="forward" aria-label="Next frame" disabled>→</button>
+      </div>
+      <small id="stamp">Frame 50 · 24 fps</small>
+      <div><small id="depth"></small></div>
+    </section>
     <div class="cues" role="group" aria-label="Pause both takes on a speech cue">
       <button data-frame="55" disabled>Glance</button>
       <button data-frame="77" disabled>B in “befell”</button>
       <button data-frame="91" disabled>Tongue lift</button>
       <button data-frame="101" disabled>M in “month”</button>
+      <button data-frame="108" disabled>V in “of”</button>
       <button data-frame="111" disabled>M in “May”</button>
+      <button data-frame="113" disabled>Release</button>
       <button data-frame="123" disabled>Blink</button>
       <button data-frame="127" disabled>Reopen</button>
+      <button data-frame="132" disabled>W in “Queen”</button>
+      <button data-frame="134" disabled>Vowel</button>
+      <button data-frame="210" disabled>“Them”</button>
       <button data-frame="228" disabled>Last blink</button>
     </div>
     <p>
-      <a href="evidence/portrait-comparison.mp4">Watch both takes in sync</a> or pause both on a cue. Watch
-      Reed round his lips, close them on “May” and shift his gaze during the pause. Both use the same
-      recording and speech cues. The camera moved closer to the line of sight. The newest take changes the
-      eyelids, cornea, teeth and hair. Use the matched angles below to isolate the effect of the eyelid and
-      colour changes.
+      <a href="evidence/recital-comparison.mp4">Watch the synchronized comparison</a> or choose a cue and step
+      both clips one frame at a time. Watch the M release into “May” and how the lips widen on “Queen”. The
+      graph shows vertical separation at the lip centres in millimetres. The dashed line marks zero. On the V
+      in “of” the lower lip tucks behind the upper lip, so their heights cross. The depth reading shows how
+      far forward the upper landmark sits. Neither measurement alone proves contact. Both takes use the same
+      camera and recording. The current take changes articulation, the eyes, the groom and studio lighting.
     </p>
     <small
       >Anders Lankford reads “The Adventure of the Cart” from LibriSpeech, CC BY 4.0. Reed is fictional. Audio
@@ -190,11 +287,61 @@
     <script>
       const takes = [...document.querySelectorAll('video[data-start]')];
       const cues = document.querySelectorAll('button[data-frame]');
+      const byId = (id) => document.getElementById(id);
+      const slider = byId('position');
+      const back = byId('back');
+      const forward = byId('forward');
+      let traces;
+      function label(frame) {
+        slider.value = frame;
+        byId('stamp').textContent =
+          'Source frame ' + frame + ' · ' + ((frame - 50) / 24).toFixed(2) + ' s into clip · 24 fps';
+        byId('sample').setAttribute('x1', frame - 50);
+        byId('sample').setAttribute('x2', frame - 50);
+        back.disabled = slider.disabled || frame <= 50;
+        forward.disabled = slider.disabled || frame >= 235;
+        for (const button of cues)
+          button.setAttribute('aria-pressed', Number(button.dataset.frame) === frame);
+        if (!traces) return;
+        byId('now').textContent = 'Current ' + traces[0].gap[frame - 50].toFixed(1) + ' mm';
+        byId('then').textContent = 'Earlier ' + traces[1].gap[frame - 50].toFixed(1) + ' mm';
+        const signed = (value) => (value > 0 ? '+' : '') + value.toFixed(1);
+        byId('depth').textContent =
+          'Upper lip depth · Current ' +
+          signed(traces[0].depth[frame - 50]) +
+          ' mm · Earlier ' +
+          signed(traces[1].depth[frame - 50]) +
+          ' mm';
+      }
+      Promise.all(
+        ['recital', 'portrait'].map(async (name) => {
+          const r = await fetch('evidence/' + name + '-cadence.json');
+          const data = await r.json();
+          if (data.first !== 50 || data.fps !== 24 || data.gap.length !== 186 || data.depth?.length !== 186)
+            throw Error('Unexpected measurement range');
+          return data;
+        }),
+      )
+        .then((data) => {
+          traces = data;
+          for (const [i, id] of ['nowLine', 'thenLine'].entries()) {
+            byId(id).setAttribute('points', data[i].gap.map((g, j) => j + ',' + (18 - g)).join(' '));
+          }
+          label(Number(slider.value));
+        })
+        .catch(() => {
+          byId('now').textContent = 'Measurements unavailable';
+          byId('then').hidden = true;
+        });
       // Load both small files locally so a basic server without HTTP ranges
       // still allows each player to seek to the midpoint of a given frame.
       for (const take of takes) {
         take.addEventListener('loadedmetadata', () => {
-          if (takes.every((v) => v.readyState >= 1)) for (const button of cues) button.disabled = false;
+          if (takes.every((v) => v.readyState >= 1)) {
+            for (const button of cues) button.disabled = false;
+            slider.disabled = false;
+            label(Number(slider.value));
+          }
         });
         fetch(take.dataset.src)
           .then((response) => {
@@ -208,12 +355,33 @@
             take.src = take.dataset.src;
           });
       }
-      for (const button of cues) {
-        button.addEventListener('click', () => {
-          for (const take of takes) {
-            take.pause();
-            take.currentTime = (Number(button.dataset.frame) - Number(take.dataset.start) + 0.5) / 24;
-          }
+      function compareAt(frame) {
+        if (slider.disabled) return;
+        frame = Math.max(50, Math.min(235, Math.round(frame)));
+        label(frame);
+        for (const take of takes) {
+          take.pause();
+          take.currentTime = (frame - Number(take.dataset.start) + 0.5) / 24;
+        }
+      }
+      for (const button of cues)
+        button.addEventListener('click', () => compareAt(Number(button.dataset.frame)));
+      slider.oninput = () => compareAt(Number(slider.value));
+      back.onclick = () => compareAt(Number(slider.value) - 1);
+      forward.onclick = () => compareAt(Number(slider.value) + 1);
+      document.querySelector('.scrub svg').onclick = (event) => {
+        const box = event.currentTarget.getBoundingClientRect();
+        compareAt(50 + (185 * (event.clientX - box.left)) / box.width);
+      };
+      for (const take of takes) {
+        const follow = (_, meta) => {
+          if (!take.paused) label(Math.min(235, 50 + Math.round(meta.mediaTime * 24)));
+          take.requestVideoFrameCallback(follow);
+        };
+        if (take.requestVideoFrameCallback) take.requestVideoFrameCallback(follow);
+        take.addEventListener('pause', () => {
+          if (!take.seeking && takes.every((v) => v.paused))
+            label(Math.min(235, 50 + Math.floor(take.currentTime * 24)));
         });
       }
       document.addEventListener(
@@ -226,12 +394,19 @@
     </script>
     <h2>Speech study · Pitch and expression</h2>
     <figure>
-      <a href="evidence/inflection.png"><img loading="lazy" src="evidence/inflection.png"
-        alt="Reed glances down and says fell, Queen and called. Earlier poses above, pitch experiment below." /></a>
-      <figcaption>Movie above, experimental cues below · frames 55, 85, 134 and 155</figcaption>
+      <a href="evidence/inflection.png"
+        ><img
+          loading="lazy"
+          src="evidence/inflection.png"
+          alt="Reed glances down and says fell, Queen and called. Earlier poses above, pitch experiment below."
+      /></a>
+      <figcaption>Earlier portrait above, first pitch study below · frames 55, 85, 134 and 155</figcaption>
     </figure>
-    <p>The lower row follows the pitch of the recording. Look at the eyelids in the first column and the
-      lips in the last two. These poses use the same camera, light and five samples per pixel.</p>
+    <p>
+      The lower row uses the first pitch estimates, before the new release curve. Look at the eyelids in the
+      first column and the lips in the last two. These poses use the same camera, light and five samples per
+      pixel.
+    </p>
     <h2>Same camera · Frame 85</h2>
     <div class="pair">
       <figure>
@@ -274,7 +449,8 @@
       </figure>
     </div>
     <p>
-      <a href="evidence/window-comparison.mp4">Previous comparison</a> ·
+      <a href="evidence/portrait-comparison.mp4">Portrait and window comparison</a> ·
+      <a href="evidence/window-comparison.mp4">Window and workshop comparison</a> ·
       <a href="evidence/reading.mp4">Earlier workshop take</a> ·
       <a href="evidence/portrait-contact.json">Measured eye and mouth contact</a>
     </p>
@@ -455,8 +631,9 @@
       src="evidence/growth.png"
       alt="Reed at five, nine, thirteen and adult proportions in the same varsity outfit"
     />
-    <p>In Build, change Growth stage. Compare the head, reach and leg length at the same camera distance.
-      The bottom row shows the shorter lower face. The stage labels are visual estimates.
+    <p>
+      In Build, change Growth stage. Compare the head, reach and leg length at the same camera distance. The
+      bottom row shows the shorter lower face. The stage labels are visual estimates.
       <a href="evidence/growth.json">Body measurements</a> ·
       <a href="evidence/growth-neck.json">Collar checks</a>
     </p>

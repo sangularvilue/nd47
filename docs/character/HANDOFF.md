@@ -4,7 +4,7 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- Start with the [latest speech test](evidence/portrait.mp4), [synchronized comparison](evidence/portrait-comparison.mp4) and [current still](evidence/portrait-vowel.png). Serve /docs/character/review.html for the pause controls. Sections 16–19 cover rig and capture. See section 32 for the film commands. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
+- Start with the [latest speech test](evidence/recital.mp4), [synchronized comparison](evidence/recital-comparison.mp4) and [current still](evidence/recital-vowel.png). Serve /docs/character/review.html for the pause controls. Sections 16–19 cover rig and capture. See section 37 for the film commands. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
 - Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/fit.json).
@@ -654,3 +654,21 @@ python tools/character/test_reuse.py
 ```
 
 Passed 33 Node tests, 3 Python tests and a Chromium round trip including playback, a saved performance transferred to Ellis, and checking that unrelated tracks have no narration. The renderer can reuse a previous output with a separate cache when only the posed face data changed. Use the same Blender build. The wrapper verifies the prior input fingerprint, scene data including every matrix, texture bytes, garment bytes and per-frame face bytes. No automatic cross-version guarantee for Blender. An independent test against the real caches found 173 identical frames out of 186. Changing the recipe failed reuse as intended.
+
+## 37 · Decoded recital comparison
+
+[Reed, frames 50–235](evidence/recital.mp4) · [Revised left, portrait right](evidence/recital-comparison.mp4) · [Frame 134](evidence/recital-vowel.png) · [Encode checks](evidence/encoded.json)
+
+Source 5ac4ab940676bfac19434c2bc25859f31ae978fc, input fingerprint ce11b951e3baaf18e7d6a512413d85048bb6dc2c702291296bc5923094756f28. Use the renderer environment from section 32 and a fresh scratch directory $w. The proof reused 173 exact matches from the 8f77393 recital cache and rendered frames 78–79, 102–104, 112–114, 185–187 and 214–215 again. A clean rebuild can render all 186.
+
+```sh
+export CHARACTER_HDR=/workspace/hero/room.hdr PYTHONPATH=/workspace/deps OPENBLAS_NUM_THREADS=1
+node tools/character/export.cjs "$w/release" 24 - docs/character/evidence/inflected.json
+python tools/character/speech.py "$w/release" "$w/revised" --look recital --samples 5 --grain .085 --reference docs/character/evidence/portrait.mp4
+python tools/character/verify_movie.py
+node tools/character/review-test.cjs
+```
+
+384 square at 24 fps, 7.75 s, licensed LibriSpeech with inferred cues. All 13 requested cues landed on the requested decoded frames in both players. Measured audio lag 0 samples, normalized correlation 0.999765. The graph reports signed vertical and depth offsets in skull-local mm. At frame 108 on “of”, the upper marker sits 2.41 mm lower and 6.84 mm forward of the lower marker. Vertical overlap alone is insufficient evidence of penetration.
+
+The release of “May” looks less abrupt. The lips gather then spread around “Queen”, revealing the upper teeth. Blink and gaze changes read at speed. Similar repeated jaw arcs, muted cheeks, dim catchlights, broad dark hair highlights and the regular collar still give away the render. No paired facial capture or blind live-action result.
