@@ -64,7 +64,7 @@ export function makeWardrobe(seed = 47, { calm = false } = {}) {
     put(row, 0, r.c[0], 255); put(row, 1, r.c[1], fab * 16, 0.03); put(row, 2, wpick(jeans ? DENIM : CHINO), rnd() < 0.2 ? 0 : (jeans ? FAB.denim : rnd() < 0.12 ? FAB.cord : FAB.twill) * 16);
     if (calm) wash = 0.8;
     { const D = (t) => { const i = (row * COLS + t) * 4; return 0.21 * (data[i] / 255) ** 2 + 0.72 * (data[i + 1] / 255) ** 2 + 0.07 * (data[i + 2] / 255) ** 2; }; if (D(0) < 0.05 && D(2) < 0.05) put(row, 2, jeans ? '#5f7488' : '#8d7853', data[(row * COLS + 2) * 4 + 3] || (jeans ? FAB.denim : FAB.twill) * 16); } // black on black reads as a hole
-    const h = calm && rnd() > 0.08 ? tame(fan()) : fan(); put(row, 3, any(h), rnd() * 255); put(row, 4, any(wpick([[WHITE, 5], [GREY, 4], [NAVY, 3], [BLACK, 2], [GOLD, 1]])), cut | (rnd() < 0.86 ? CUT.undersleeve : 0) | bulk << 3); put(row, 5, any(SHOES), (rnd() * 99 | 0) + 1);
+    const h = calm && rnd() > 0.08 ? tame(fan()) : fan(); put(row, 3, any(h), rnd() * 255); const base = wpick([[WHITE, 5], [GREY, 4], [NAVY, 3], [BLACK, 2], [GOLD, 1]]); put(row, 4, any(base), cut | (rnd() < (base === WHITE || base === GOLD ? 0.05 : 0.42) ? CUT.undersleeve : 0) | bulk << 3); /* most short sleeves are worn as such; a second layer is grey, navy or black */ put(row, 5, any(SHOES), (rnd() * 99 | 0) + 1);
     if (calm) wash = 0.85; const q = calm && rnd() > 0.25 ? soft(fan()) : fan(); put(row, 6, any(q), pat * 16 + 8, 0.03); const b7 = any(BAGS); if (calm) wash = 0.6; put(row, 7, calm && b7 === '#a8853a' ? '#6a5a44' : b7, acc); return row;
   }
   return { tex, data, outfit };
