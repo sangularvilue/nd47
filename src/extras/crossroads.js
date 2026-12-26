@@ -79,7 +79,8 @@ function assemble(b, y0, ground, lite) {
     f.wall(parts.brick);
     if (o.corbel) f.corbel(f.t0, f.t1, h1 - 1.42);
     for (const h of o.belts || []) f.belt(f.t0, f.t1, y0 + h);
-    if (o.plinth) { let t = f.t0; const top = y0 + 1.0; for (const h of f.holes.filter((q) => q.h0 < top - 0.02).sort((p, q) => p.a - q.a)) { f.box(parts.stone, t, h.a - 0.55, h0, top, 0, 0.08, undefined, { bot: false, drop: 0.06 }); t = h.b + 0.55; } f.box(parts.stone, t, f.t1, h0, top, 0, 0.08, undefined, { bot: false, drop: 0.06 }); }
+    if (o.plinth) { let t = f.t0; const top = y0 + 1.0; const gaps = (T.doors || []).filter(([x, y, nx, ny]) => ({ W: nx < -0.5, E: nx > 0.5, N: ny > 0.5, S: ny < -0.5 })[side] && Math.abs((nx ? x : y) - plane) < 0.2).map(([x, y, nx]) => (nx ? y : x) * f.sg).filter((t) => t > f.t0 && t < f.t1).map((t) => ({ a: t - 1.4, b: t + 1.4, h0 })); // the carved portals of extras/doors.js stand here
+      for (const h of [...f.holes, ...gaps].filter((q) => q.h0 < top - 0.02).sort((p, q) => p.a - q.a)) { f.box(parts.stone, t, h.a - 0.55, h0, top, 0, 0.08, undefined, { bot: false, drop: 0.06 }); t = h.b + 0.55; } f.box(parts.stone, t, f.t1, h0, top, 0, 0.08, undefined, { bot: false, drop: 0.06 }); }
     for (const x of o.piers || []) f.pier(x * f.sg, o.pier.w, h0, h1, { out: o.pier.out, steps: (o.pier.steps || []).map((q) => y0 + q) });
     below(parts.brick, n0, h1); below(parts.nearBrick, n1, h1);
   }

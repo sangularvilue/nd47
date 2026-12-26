@@ -10,6 +10,7 @@ const GQ = new Set(['Main Building', 'Basilica of the Sacred Heart']);      // m
 const OPEN_AIR = /Stadium|Fire Station|Maintenance|Utilities|Batting|Hockey|Facilities Building/;
 const SPORT = /Sports|Athletic|Arena|Tennis|Aquatic|Recreation|Laboratory|Engineering Research|Technology/;
 const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
+const DEEP = new Set([16460773, 16476186, 76245805]); // Walsh, Dillon, Law School: porches and steps drawn inside the outline
 export const segD = (px, py, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(px - a[0] - ex * t, py - a[1] - ey * t); };
 
 // ground-level wall lines of a building: the fitted wings where there are any, else the surveyed outline
@@ -140,9 +141,9 @@ export function plantRun(run, scheme, rng, put, ends = [false, false]) {
 // halls: runs measured on the hall models. quad: the plants the quad has already. paved(x, y): distance to the nearest walk as drawn
 export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
   const { walks, polys, doors } = obstacles(data), taken = new Hash(4), beds = [], plants = [], solid = [];
-  const free = (x, y, b, pad) => {
+  const free = (x, y, b, pad, skip) => { // skip: the building whose own outline does not count, for it often lies half a metre before the wall the lidar found
     for (const [p, q, w] of walks.at(x, y)) if (segD(x, y, p, q) < w + 0.22 + pad) return false;
-    for (const [o, q] of polys.at(x, y)) if (x > q[0] && x < q[2] && y > q[1] && y < q[3] && inPoly([x, y], o.o, o.t || o === b ? o.hl : [])) return false;
+    for (const [o, q] of polys.at(x, y)) if (o !== skip && x > q[0] && x < q[2] && y > q[1] && y < q[3] && inPoly([x, y], o.o, o.t || o === b ? o.hl : [])) return false;
     for (const r of taken.at(x, y)) if (Math.hypot(r[0] - x, r[1] - y) < 0.55) return false;
     return true;
   };
@@ -185,7 +186,7 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
         const s = 0.25 + i * ST; let d = 0.25; const q = at(s, 1);
         const blocked = doors.at(q[0], q[1]).some((e) => { const ex = q[0] - e[0], ey = q[1] - e[1], along = Math.abs(ex * -e[3] + ey * e[2]), out = ex * e[2] + ey * e[3]; return out > -3 && along < 2.5; });
         if (blocked) { door[i] = 1; continue; }
-        while (d <= want + 0.3 && free(...at(s, d), d < 0.6 ? null : b, 0)) d += 0.3; dep[i] = Math.min(want, d - 0.4);
+        while (d <= want + 0.3 && free(...at(s, d), d < 0.6 ? null : b, 0, d < 0.8 && !DEEP.has(b.id) ? b : null)) d += 0.3; dep[i] = Math.min(want, d - 0.4);
         if (dep[i] < 0.95) dep[i] = 0;
       }
       for (let i = 0; i <= N;) {

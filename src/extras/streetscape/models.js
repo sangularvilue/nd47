@@ -53,7 +53,7 @@ export function bin(l, recycling, v = 0) { // pebble-concrete drum; liner folded
 }
 
 export function hydrant(l) {
-  const red = '#9c1f19', o = { r: 0.46, m: 0, f: FIN.paint }, n = l ? 10 : 28, side = (g, s) => { g.rotateZ(-s * Math.PI / 2); return g; };
+  const red = '#842620', o = { r: 0.6, m: 0, f: FIN.paint }, n = l ? 10 : 28, side = (g, s) => { g.rotateZ(-s * Math.PI / 2); return g; };
   const body = lathe(l ? [[0.15, 0], [0.15, 0.05], [0.1, 0.06], [0.1, 0.5], [0.13, 0.52], [0.12, 0.6], [0.05, 0.72], [0, 0.74]] : [[0.150, 0], [0.155, 0.01], [0.155, 0.045], [0.148, 0.055], [0.105, 0.06], [0.100, 0.10], [0.100, 0.30], [0.118, 0.33], [0.122, 0.36], [0.122, 0.46], [0.112, 0.50], [0.138, 0.505], [0.142, 0.515], [0.142, 0.535], [0.136, 0.545], [0.126, 0.55], [0.124, 0.57], [0.110, 0.61], [0.082, 0.65], [0.050, 0.672], [0.047, 0.70], [0.040, 0.712], [0, 0.714]], n);
   const cap = (r, len) => lathe([[0, len + 0.028], [r * 0.42, len + 0.028], [r * 0.5, len + 0.018], [r * 0.95, len + 0.012], [r * 1.02, len], [r * 1.02, len - 0.03], [r * 0.9, len - 0.036], [r * 0.86, 0]].reverse(), l ? 8 : 20);
   const out = [part(body, red, o), ...[-1, 1].map((s) => { const g = side(cap(0.052, 0.18), s); return part(g, red, { y: 0.42, ...o }); }), (() => { const g = cap(0.074, 0.19); g.rotateX(Math.PI / 2); return part(g, red, { y: 0.39, ...o }); })(), part(cyl(0.018, 0.022, 0.05, 5), '#3a2320', { y: 0.735, r: 0.6, m: 0.5 })];
@@ -72,9 +72,9 @@ export function callPost(l) { // emergency telephone: steel column, speaker and 
 }
 
 export function hallSign(l) { // two timber posts and an arched board, varnished
-  const w = '#9a5a2c', s = new THREE.Shape(); s.moveTo(-0.6, 0); s.lineTo(0.6, 0); s.lineTo(0.6, 0.56); s.quadraticCurveTo(0, 0.68, -0.6, 0.56); s.closePath();
+  const w = '#573a25', s = new THREE.Shape(); s.moveTo(-0.6, 0); s.lineTo(0.6, 0); s.lineTo(0.6, 0.56); s.quadraticCurveTo(0, 0.68, -0.6, 0.56); s.closePath();
   const b = new THREE.ExtrudeGeometry(s, { depth: 0.045, bevelEnabled: !l, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, curveSegments: l ? 4 : 14 });
-  return join([part(b, w, { y: 0.68, z: -0.0225, r: 0.42, f: FIN.woodX }), [-0.68, 0.68].map((x) => [part(l ? box(0.14, 1.52, 0.14) : cbox(0.14, 1.52, 0.14, 0.008), w, { x, y: 0.70, r: 0.45, f: FIN.woodY }), part(l ? box(0.175, 0.03, 0.175) : cbox(0.175, 0.032, 0.175, 0.008), w, { x, y: 1.475, r: 0.45, f: FIN.woodX }), l ? null : [-1, 1].map((q) => part(cyl(0.013, 0.013, 0.012, 6).rotateZ(Math.PI / 2), zinc, { x: x + Math.sign(x) * 0.074, y: 0.97 + q * 0.17, ...GALV }))])]);
+  return join([part(b, w, { y: 0.68, z: -0.0225, r: 0.6, f: FIN.woodX }), [-0.68, 0.68].map((x) => [part(l ? box(0.14, 1.52, 0.14) : cbox(0.14, 1.52, 0.14, 0.008), w, { x, y: 0.70, r: 0.64, f: FIN.woodY }), part(l ? box(0.175, 0.03, 0.175) : cbox(0.175, 0.032, 0.175, 0.008), '#4d3422', { x, y: 1.475, r: 0.66, f: FIN.woodX }), l ? null : [-1, 1].map((q) => part(cyl(0.013, 0.013, 0.012, 6).rotateZ(Math.PI / 2), zinc, { x: x + Math.sign(x) * 0.074, y: 0.97 + q * 0.17, ...GALV }))])]);
 }
 export function panelSign(l) { // low metal name panel on two posts for the academic buildings
   const c = '#16223a', o = { r: 0.40, m: 0.15 };
@@ -148,6 +148,19 @@ export function bike(l, v = 0) { // city bicycle along x, leaning is set by the 
     for (let k = 0; k <= 8; k++) { const z = (k / 8 * 2 - 1) * W; for (const s of [-1, 1]) wire([B[0] + s * D * 0.86, B[1], z * 0.86], [B[0] + s * D, B[1] + H, z]); wire([B[0] - D * 0.86, B[1], z * 0.86], [B[0] + D * 0.86, B[1], z * 0.86]); } for (let k = 1; k < 6; k++) { const x = (k / 6 * 2 - 1) * D; for (const s of [-1, 1]) wire([B[0] + x * 0.86, B[1], s * W * 0.86], [B[0] + x, B[1] + H, s * W]); }
     out.push(part(rod([0.36, 0.90, 0], [B[0] - D, B[1] + 0.17, 0], 0.007, 6), '#8a8d90', S));
   }
+  return join(out);
+}
+// years of sun on a hydrant: the packed one is red as from the tin
+export function weather(g) { const C = g.attributes.aCol, M = g.attributes.aMat; for (let i = 0; i < C.count; i++) if (C.getX(i) > 1.9 * C.getY(i) && C.getX(i) > 0.12) { C.setXYZ(i, C.getX(i) * 0.76, C.getY(i) * 1.15, C.getZ(i) * 1.1); M.setX(i, Math.min(1, M.getX(i) * 1.35)); } return g; }
+// The packed bicycle thins its spokes to crumbs in its second level: they go, and whole ones come in their place. The material keeps them about half a pixel wide and lets one after
+// another go between 9 and 20 metres, so that a wheel stays an open ring all the way
+export function respoke(g, v = 0) {
+  const P = g.attributes.position, M = g.attributes.aMat, ix = g.index.array, keep = [], hub = [[-0.52, 0.34], [0.53, 0.34]], rim = v === 2 ? 0.27 : 0.287;
+  const inside = (i) => hub.some(([x, y]) => { const r = Math.hypot(P.getX(i) - x, P.getY(i) - y); return r < rim + 0.012 && r > 0.012 && Math.abs(P.getZ(i)) < 0.040 * (1 - r / 0.33) + 0.0045; }), film = (i) => Math.round(M.getZ(i) * 25.5) === FIN.film;
+  for (let t = 0; t < ix.length; t += 3) { const q = [ix[t], ix[t + 1], ix[t + 2]]; if (!(q.every(inside) && q.every(film) && q.some((i) => hub.every(([x, y]) => Math.hypot(P.getX(i) - x, P.getY(i) - y) > 0.03)))) keep.push(...q); }
+  const old = g.clone(); old.setIndex(new THREE.BufferAttribute(new Uint32Array(keep), 1)); const out = [old];
+  for (const [x, y] of hub) for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, s = i % 2 * 2 - 1, b = a + (i % 4 < 2 ? 0.62 : -0.62), r = part(rod([x + Math.cos(b) * 0.020, y + Math.sin(b) * 0.020, s * 0.032], [x + Math.cos(a) * rim, y + Math.sin(a) * rim, 0], 0.00115, 3), '#a9adb0', { r: 0.45, m: 0.5, f: FIN.spoke }), A = r.attributes.aMat; r.setIndex(new THREE.BufferAttribute(r.index.array.slice(0, 18), 1)); /* no caps */ for (let k = 0; k < A.count; k++) A.setW(k, ((i * 13) % 32 + 0.5) / 32); out.push(r); }
+  for (const q of out) for (const k of Object.keys(q.attributes)) if (!/^(position|normal|aCol|aMat)$/.test(k)) q.deleteAttribute(k);
   return join(out);
 }
 export const railPost = (l) => join([part(cyl(0.021, 0.021, 0.98, l ? 5 : 12), black, { y: 0.45, ...IRON }), l ? null : [part(cyl(0.05, 0.055, 0.012, 14), black, { y: 0.008, ...IRON }), part(new THREE.SphereGeometry(0.021, 12, 6, 0, 6.283, 0, 1.571), black, { y: 0.94, ...IRON })]]);
