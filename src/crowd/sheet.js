@@ -23,7 +23,7 @@ export function skinOf(A) {
   return (A.skinMean = new THREE.Vector3(s[0], s[1], s[2]).multiplyScalar(1 / s[3]));
 }
 // hair or skin? Takes hair out of c and gives its light
-const HAIRY = `float hairy(inout vec3 c, bool card) { const vec3 Y = vec3(0.2126, 0.7152, 0.0722); if (!card && distance(log(c + 0.01), log(uHairM + 0.01)) >= distance(log(c + 0.01), log(uSkinM + 0.01))) return 0.0; float l = min(1.0, HAIRLIGHT * clamp(dot(c, Y) / max(0.003, dot(uHairM, Y)), 0.4, 1.35)); c = vec3(0.0); return l; }`.replace('HAIRLIGHT', '0.55');
+export const HAIRY = `float hairy(inout vec3 c, bool card) { const vec3 Y = vec3(0.2126, 0.7152, 0.0722); if (!card && distance(log(c + 0.01), log(uHairM + 0.01)) >= distance(log(c + 0.01), log(uSkinM + 0.01))) return 0.0; float l = min(1.0, HAIRLIGHT * clamp(dot(c, Y) / max(0.003, dot(uHairM, Y)), 0.4, 1.35)); c = vec3(0.0); return l; }`.replace('HAIRLIGHT', '0.55');
 export const HAIR = 0.55; // hair is on the sheet as light only, this much on average, beside the skin and not mixed with it: masses.js adds it in everybody's own colour
 // mean colour of the hair: of the loose strands, and of the scalp where there are few
 export function hairOf(A) {
