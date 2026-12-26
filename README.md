@@ -203,6 +203,7 @@ About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3
   halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
 - `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. All seven car types (SUV, sedan, pickup, minivan, hatchback, small town car, an older square four-by-four) are our own, of no make: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
 - `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
+  `node tools/shadowfit.cjs <out folder> [quick]` (playwright) compares what everybody looks like from the sun with the shadow they cast, near and far; run it after any change to people or shadows.
 
 ## Doors, people and physics
 
