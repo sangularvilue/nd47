@@ -161,4 +161,6 @@ export function rayRing(c, t, ring) {
 
 // Simple deterministic hash
 export function hash1(n) { let h = (n * 374761393) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+// a whole number below 2^18 from a place on the ground (to 10 cm): a tree keeps its kind, size and turn whatever else is added to or taken from the list. t.key: the place it was surveyed at, kept when it is moved
+export function placeKey(t) { if (t.key != null) return t.key; let h = Math.imul(Math.round(t[0] * 10), 73856093) ^ Math.imul(Math.round(t[1] * 10), 19349663); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); return ((h ^ (h >>> 13)) >>> 0) & 262143; }
 export function mulberry(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

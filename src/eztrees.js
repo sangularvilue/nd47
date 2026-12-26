@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
-import { hash1, pip } from './geo.js';
+import { hash1, placeKey, pip } from './geo.js';
 import { kerbs, conifer } from './skirts.js';
 import { VARIANTS, KEEP, CAST, growTree } from './treegen.js';
 
@@ -477,7 +477,7 @@ function imposterMaterial(atlas, V) {
 // Surveyed trees that stood in a walk or street: moved to the lawn beside it, or gone (data/tree_fixes.json, made by tools/foliage/settle.mjs)
 export async function settleTrees(data, dir = 'data/') {
   const f = await fetch(dir + 'tree_fixes.json').then((r) => r.json()).catch(() => null); if (!f) return; const key = (x, y) => x.toFixed(1) + ',' + y.toFixed(1), to = new Map(f.move.map((m) => [key(m[0], m[1]), m])), gone = new Set(f.drop.map((d) => key(d[0], d[1])));
-  data.trees = data.trees.filter((t) => !gone.has(key(t[0], t[1]))); for (const t of data.trees) { const m = to.get(key(t[0], t[1])); if (m) { t[0] = m[2]; t[1] = m[3]; } }
+  data.trees = data.trees.filter((t) => !gone.has(key(t[0], t[1]))); for (const t of data.trees) { const m = to.get(key(t[0], t[1])); if (m) { t.key = placeKey(t); t[0] = m[2]; t[1] = m[3]; } }
 }
 
 // ---------------- the forest ----------------
@@ -500,7 +500,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   const tot = MIX.reduce((s, a) => s + a[1], 0), pickSp = (r) => { let x = r * tot; for (const [k, w] of MIX) if ((x -= w) <= 0) return k; return 'maple'; };
   const kerb = kerbs(data);
   const c1 = new THREE.Color(), c2 = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  const trees = list.map((t, i) => {
+  const trees = list.map((t) => { const i = placeKey(t); // chance goes by the place, not by the order of the list
     // t = [x, y, measured height / 16 m, conifer, species]
     const r = hash1(i * 7 + 13), h = t[2] * 16, named = SP[t[4]], g = (hash1(i * 11 + 2) + hash1(i * 13 + 4) + hash1(i * 17 + 6)) / 3;
     let shape, rk, turn;
