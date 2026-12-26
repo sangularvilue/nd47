@@ -263,7 +263,7 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         vec3 col = vec3(0.0), c, n; vec2 slope = vec2(0.0); gRough = 0.0; gTurf = 0.0; gOcc = 1.0; gTn = gTu = vec3(0.0, 1.0, 0.0); gLay = vec2(0.0); gTh = 1.0;
         float blend = smoothstep(0.35, 0.65, n3.b);
         if (hard < 0.998) {
-          gMow = 1.0 - smoothstep(0.35, 1.1, foot); Sward w = sward(q, sW, sP, sH, sS, B, n1, n2, n3, n4); vec3 lt = w.tint; float wood = w.wood, mead = w.mead, bare = w.bare, tf = turfFar0(dist);
+          gMow = 1.0 - smoothstep(0.2, 0.6, foot); Sward w = sward(q, sW, sP, sH, sS, B, n1, n2, n3, n4); vec3 lt = w.tint; float wood = w.wood, mead = w.mead, bare = w.bare, tf = turfFar0(dist);
           lay(0.0, q / 1.9, dx / 1.9, dy / 1.9, blend, c, n); // baked from the blades that stand on it (tools/turf)
           vec3 g = lt * c; vec2 gs = n.xy; float gr = mix(0.62, 0.85, tf), gh = lH; gLay = vec2(w.lay.x, -w.lay.y);
           float th = max(w.thin, w.dry * 0.5); if (th > 0.03) { lay(7.0, q / 1.9, dx / 1.9, dy / 1.9, blend, c, n); float k = mix(smoothstep(-0.2, 0.2, lH * 0.5 - gh + th * 1.75 - 0.55), smoothstep(0.15, 1.0, th), tf); g = mix(g, STRAW * c * mix(vec3(1.0), vec3(0.72, 0.8, 0.6), mead), k * 0.9); gs = mix(gs, n.xy, k); gh = mix(gh, lH + 0.25, k); }

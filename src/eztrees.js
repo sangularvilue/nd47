@@ -198,7 +198,7 @@ const INST = '\n#ifdef BAKED\nattribute vec4 aS, aD, aN;\n#endif\nattribute vec3
 const SWING = `vec3 D = normalize(aD.xyz), p = toE; p -= D * dot(p, D); float pl = length(p); p /= max(pl, 1e-4);
       float c = dot(aN.xyz, p), s = dot(cross(p, aN.xyz), D), a = atan(s, abs(c)) * (c < 0.0 ? -1.0 : 1.0), t = -sign(a) * max(abs(a) - 0.9, 0.0) * (1.0 - smoothstep(1.3, 1.57, abs(a))) * smoothstep(0.0, 0.3, pl / max(length(toE), 1e-3));
       arm = arm * cos(t) + cross(D, arm) * sin(t) + D * dot(D, arm) * (1.0 - cos(t));`;
-const leafBegin = (mid, shrub) => `
+const leafBegin = (mid, shrub, limbed) => `
   vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz), dE = distance(uEye, iP + vec3(0.0, uCrown.y * iS, 0.0));
   float lk = ${mid ? '1.0' : 'smoothstep(uLod.x, uLod.y, dE)'};
   #ifdef TREE_SHADOW
@@ -210,6 +210,7 @@ const leafBegin = (mid, shrub) => `
   #ifdef BAKED
     cardS *= 1.0 - smoothstep(-0.12, 0.12, aInst.w * smoothstep(0.35, 1.0, aC.y / uTop) - aV.z);          // tops and outer twigs go bare first
   #endif
+  ${limbed ? '{ float up = cW.y - iP.y, lim = min(2.3, 0.23 * uTop * iS); cardS *= smoothstep(lim - 0.35, lim + 0.45, up + (aV.z - 0.5) * 0.4); }          // limbed up: heads and mowers pass below' : ''}
   #ifndef TREE_SHADOW
     ${shrub ? '' : 'cardS *= 1.0 - smoothstep(0.0, 0.25, (aInst.y - 0.4) * 2.084 - aV.z);          // on its way to the far version: spray after spray goes'}
     cardS *= smoothstep(0.35, 1.7, distance(uEye, cW));       // never a leaf across the lens
@@ -234,10 +235,10 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uTop = { value: V.top };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = '';
-  patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : '') + (V.shell ? 'L' : ''), (sh) => {
+  patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : ''), (sh) => {
     share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.045, 0.045, 0.04, 0.04, 0.026, 0.024, 0.032, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 } });            // needles let hardly any light through
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar; varying vec2 vSun;`)
-      .replace('#include <begin_vertex>', leafBegin(mid, shrub))
+      .replace('#include <begin_vertex>', leafBegin(mid, shrub, !V.con && !shrub))
       .replace('#include <shadowmap_vertex>', `
         { vec3 cc = (instanceMatrix * vec4(uCrown.w, uCrown.y, 0.0, 1.0)).xyz, rr = vec3(uCrown.x * length(instanceMatrix[0].xyz), uCrown.z * iS, 0.0); rr.z = rr.x;
           vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; float path = crownPath(wp, cc, rr), kd = ${shrub ? '0.0' : 'smoothstep(uLod.z * 0.45, uLod.z * 0.92, dE)'};
@@ -298,8 +299,8 @@ ${BAKED_MAP}
   });
   patch(m, 'safe', SAFE); m.vertexColors = false;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (V.baked) d.defines = { ...(d.defines || {}), BAKED: '' }; if (V.shell) d.defines.SHELL = '';
-  d.onBeforeCompile = (sh) => { share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 } }); if (V.baked) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + SPOT).replace('#include <alphatest_fragment>', CUTOUT); sh.vertexShader = '#define TREE_SHADOW\n' + sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; uniform vec4 uCrown; ${V.baked ? 'uniform vec3 uSun;' : ''} ${SWAY}`).replace('#include <begin_vertex>', leafBegin(true, shrub)); };
-  d.customProgramCacheKey = () => 'leafDepth' + shrub + (V.baked ? 'B' : '') + (V.shell ? 'L' : '');
+  d.onBeforeCompile = (sh) => { share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 } }); if (V.baked) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + SPOT).replace('#include <alphatest_fragment>', CUTOUT); sh.vertexShader = '#define TREE_SHADOW\n' + sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; uniform vec4 uCrown; ${V.baked ? 'uniform vec3 uSun;' : ''} ${SWAY}`).replace('#include <begin_vertex>', leafBegin(true, shrub, !V.con && !shrub)); };
+  d.customProgramCacheKey = () => 'leafDepth' + shrub + (V.baked ? 'B' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : '');
   return { m, d };
 }
 function barkMaterial(tex, V) {
