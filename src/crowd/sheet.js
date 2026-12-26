@@ -11,10 +11,10 @@ import { VERT_HEAD } from '../avatars.js';
 import { ROWS, ACC, plainRow } from '../extras/clothing/outfits.js';
 import { settle } from '../baked.js';
 
-export const STILL = ['idle', 'talk', 'drink', 'sit', 'cheer', 'clap', 'ground', 'fold'], SPAN = 2.24, MID = SPAN / 2 - 0.05, HIGH = 0.7, LOW = 0.06;
-const CLIP = { walk: ['walk_even', 0], idle: ['idle_neutral_01', 0.3], talk: ['gestic_talk_relaxed_01', 0.4], drink: ['drink_drinking', 0.35], sit: ['sit_chair_idle_neutral_01', 0.2], cheer: ['cheer_01', 0.45], clap: ['claphands_01', 0.5], ground: ['sit_ground', 0.3], fold: ['stand_fold', 0.3] };
+export const STILL = ['idle', 'talk', 'drink', 'sit', 'cheer', 'clap', 'ground', 'fold', 'eat', 'sitEat'], WALK = STILL.length, SPAN = 2.24, MID = SPAN / 2 - 0.05, HIGH = 0.7, LOW = 0.06;
+const CLIP = { walk: ['walk_even', 0], idle: ['idle_neutral_01', 0.3], talk: ['gestic_talk_relaxed_01', 0.4], drink: ['drink_drinking', 0.35], sit: ['sit_chair_idle_neutral_01', 0.2], cheer: ['cheer_01', 0.45], clap: ['claphands_01', 0.5], ground: ['sit_ground', 0.3], fold: ['stand_fold', 0.3], eat: ['eat', 0.3], sitEat: ['sit_eat', 0.3], carry: ['walk_carry', 0] };
 // how many directions and pictures of half a stride, near the ground and from above; cells per body
-export function layout(fine) { const lay = (az, half) => ({ az, half, turn: az / 2 + 1, walk: az * half, n: az * half + STILL.length * (az / 2 + 1) }), low = fine ? lay(12, 5) : lay(8, 4), high = lay(8, 4); return { low, high, per: low.n + high.n, half: low.half }; }
+export function layout(fine) { const lay = (az, half) => ({ az, half, turn: az / 2 + 1, walk: az * half, n: az * half + STILL.length * (az / 2 + 1) }), low = fine ? lay(12, 5) : lay(8, 4), high = lay(8, 4); return { low, high, per: low.n + high.n, half: low.half, carry: fine ? low.walk * 2 : 0, base: 0 }; } // carry: cells of one who walks with a load on one side: a whole stride, as it cannot be mirrored, near the ground only
 
 // mean skin colour of a face
 export function skinOf(A) {
@@ -43,7 +43,7 @@ export function faceOf(renderer, A, l) {
   const s = [0, 0, 0, 0]; for (let i = 0; i < px.length; i += 4) { for (let k = 0; k < 3; k++) s[k] += (px[i + k] / 255) ** 2; s[3] += px[i + 3] / 255; } return (at[l] = s.map((v) => v / (N * N)));
 }
 // how much of the shins is skin: shorts and skirts stand in for each other, not for trousers
-function bareLegs(A) {
+export function bareLegs(A) {
   if (A.bareLegs !== undefined) return A.bareLegs; const c = document.createElement('canvas'), n = c.width = c.height = 128, g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(A.u.tBodyN.value.image, 0, 0, n, n); const M = g.getImageData(0, 0, n, n).data, P = A.attrs.position, U = A.attrs.uv, K = A.attrs.aK, H = A.u.uFit.value.x; let bare = 0, all = 0;
   for (let i = 0; i < P.count; i++) { const z = P.getZ(i) / H; if (z < 0.24 || z > 0.42 || K.getX(i) > 0.5 || K.getZ(i) < 60) continue; const m = M[(Math.min(n - 1, U.getY(i) * n | 0) * n + Math.min(n - 1, U.getX(i) * n | 0)) * 4 + 2]; all++; if (m > 80 && m < 175) bare++; }
   return (A.bareLegs = all ? bare / all : 0);
@@ -59,15 +59,16 @@ export function pickBodies(kit, n) { // a mix of both sexes, every child and gua
   for (let i = 0; out.length < n && i < all.length; i++) { if (f[i]) out.push(f[i]); if (m[i] && out.length < n) out.push(m[i]); } return out;
 }
 export function bakeSheet(renderer, kit, { bodies = 12, cell = 48, fine = false } = {}) {
-  const list = pickBodies(kit, bodies), LAY = layout(fine), PER = LAY.per, W = cell, H = cell * 2, cols = Math.floor(2048 / W), rows = Math.ceil(list.length * PER / cols), w = 2048, h = rows * H;
+  const list = pickBodies(kit, bodies), LAY = layout(fine), PER = LAY.per, LOAD = LAY.carry ? ['m', 'f'].map((x) => list.findIndex((a) => a.sex === x && !a.child && bareLegs(a) < 0.5)) : [], W = cell, H = cell * 2, cols = Math.floor(2048 / W), rows = Math.ceil((list.length * PER + LAY.carry * 2) / cols), w = 2048, h = rows * H;
   const rt = new THREE.WebGLRenderTarget(w, h, { count: 3, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
   rt.textures[0].colorSpace = THREE.SRGBColorSpace; for (const t of rt.textures) t.anisotropy = 2; rt.textures[0].name = 'crowd-cards'; rt.textures[1].name = 'crowd-cards-cloth'; rt.textures[2].name = 'crowd-cards-worn';
   plainRow(kit.wardrobe, ROWS - 1); plainRow(kit.wardrobe, ROWS - 2); kit.wardrobe.data[((ROWS - 2) * 8 + 7) * 4 + 3] = ACC.scarf | ACC.backpack; kit.wardrobe.tex.needsUpdate = true;
-  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(), trash = []; let tris = 0; scene.matrixWorldAutoUpdate = false;
+  LAY.base = list.length * PER; const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(), trash = []; let tris = 0; scene.matrixWorldAutoUpdate = false;
   list.forEach((A, b) => {
-    const n = PER, iA = new Float32Array(n * 4), iB = new Float32Array(n * 4), iLook = new Uint8Array(n * 4), iCell = new Float32Array(n * 4), clips = A.anim.clips, plain = ROWS - 1;
-    let k = 0; const put = (pose, stride, l, d) => { const { C, frame } = cardPose(clips, pose, stride, l.half), i = b * PER + k, o = k++ * 4; iA.set([C.row, C.frames, 0, frame], o); iB.set([0, 0, 1, 1], o); iLook.set([plain & 255, plain >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), (d / l.az + (pose === 3 || pose === 6 ? 20 : 0)) * 2 * Math.PI /* seated: whole turns more */, l === LAY.high ? HIGH : LOW], o); };
-    for (const l of [LAY.low, LAY.high]) { for (let p = 0; p < l.half; p++) for (let d = 0; d < l.az; d++) put(8, (p + 0.5) / l.half / 2, l, d); STILL.forEach((_, p) => { for (let d = 0; d < l.turn; d++) put(p, 0, l, d); }); }
+    const load = LOAD.indexOf(b), n = PER + (load < 0 ? 0 : LAY.carry), iA = new Float32Array(n * 4), iB = new Float32Array(n * 4), iLook = new Uint8Array(n * 4), iCell = new Float32Array(n * 4), clips = A.anim.clips, plain = ROWS - 1;
+    let k = 0; const put = (pose, stride, l, d) => { const { C, frame } = cardPose(clips, pose, stride, l.half), i = k < PER ? b * PER + k : LAY.base + load * LAY.carry + k - PER, o = k++ * 4; iA.set([C.row, C.frames, 0, frame], o); iB.set([0, 0, 1, 1], o); iLook.set([plain & 255, plain >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), (d / l.az + (pose === 3 || pose === 6 ? 20 : 0)) * 2 * Math.PI /* seated: whole turns more */, l === LAY.high ? HIGH : LOW], o); };
+    for (const l of [LAY.low, LAY.high]) { for (let p = 0; p < l.half; p++) for (let d = 0; d < l.az; d++) put(WALK, (p + 0.5) / l.half / 2, l, d); STILL.forEach((_, p) => { for (let d = 0; d < l.turn; d++) put(p, 0, l, d); }); }
+    if (load >= 0) for (let p = 0; p < LAY.low.half * 2; p++) for (let d = 0; d < LAY.low.az; d++) put(WALK + 1, (p + 0.5) / LAY.low.half / 2, LAY.low, d);
     const g = new THREE.InstancedBufferGeometry(); for (const k in A.attrs) g.setAttribute(k, A.attrs[k]); g.setIndex(new THREE.BufferAttribute(A.lods[cell > 40 ? 1 : 2], 1)); g.instanceCount = n; tris += n * g.index.count / 3;
     g.setAttribute('iA', new THREE.InstancedBufferAttribute(iA, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(iB, 4)); g.setAttribute('iLook', new THREE.InstancedBufferAttribute(iLook, 4)); g.setAttribute('iCell', new THREE.InstancedBufferAttribute(iCell, 4));
     for (const gear of [0, 1, 2]) { // 1: all of a hat, but not over the hair in red of C, which those without one need; 2: only the red of its normals
@@ -99,29 +100,29 @@ export function bakeSheet(renderer, kit, { bodies = 12, cell = 48, fine = false 
   const old = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate, log = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.autoClear = true;
   renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = log; for (const t of trash) t.dispose(); settle(renderer, rt);
   const index = new Map(list.map((a, i) => [a, i])), same = (a) => { if (index.has(a)) return index.get(a); const l = list.map((q, i) => [q, i]).filter(([q]) => q.sex === a.sex && q.child === a.child), p = l.length ? l : list.map((q, i) => [q, i]); const y = (q) => { const v = faceOf(renderer, q, 1), k = 1 / Math.max(0.2, 1 - v[3] / HAIR); return Math.log((0.3 * v[0] + 0.6 * v[1] + 0.1 * v[2]) * k + 1e-3); }, near = p.map(([q, i]) => [Math.abs(y(q) - y(a)) + (bareLegs(q) > 0.5 === bareLegs(a) > 0.5 ? 0 : 2), i]).sort((u, v) => u[0] - v[0]), few = near.filter((u) => u[0] < near[0][0] + 0.12); let k = 0; for (const c of a.name) k = (k * 31 + c.charCodeAt(0)) >>> 0; return few[k % few.length][1]; /* closest complexion */ };
-  return { lay: LAY, a: rt.textures[0], b: rt.textures[1], c: rt.textures[2], rt, cols, rows, w, h, used: cols * W / w, cell: W, bodies: list, legs: Object.values(kit.avatars).map((a) => [a.name, +bareLegs(a).toFixed(2)]), bodyOf: new Map(Object.values(kit.avatars).map((a) => [a, same(a)])), bytes: Math.round(w * h * 12 * 4 / 3), tris };
+  return { load: LOAD, lay: LAY, a: rt.textures[0], b: rt.textures[1], c: rt.textures[2], rt, cols, rows, w, h, used: cols * W / w, cell: W, bodies: list, legs: Object.values(kit.avatars).map((a) => [a.name, +bareLegs(a).toFixed(2)]), bodyOf: new Map(Object.values(kit.avatars).map((a) => [a, same(a)])), bytes: Math.round(w * h * 12 * 4 / 3), tris };
 }
 // which cell: view direction d in world axes (towards the eye), heading, pose (0..7 still, 8 walking), stride 0..1 -> cell x, y, mirrored
 export const CELL = (L) => { const lay = (l, base) => `{ k = mod(floor(a * ${(l.az / 2 / Math.PI).toFixed(6)} + 0.5), ${l.az}.0);
-      if (pose > 7.5) { float p = floor(fract(stride) * ${l.half * 2}.0); if (p > ${l.half - 1}.5) { p -= ${l.half}.0; k = mod(${l.az}.0 - k, ${l.az}.0); flip = 1.0; } i = p * ${l.az}.0 + k; }
+      if (pose > ${WALK - 1}.5) { float p = floor(fract(stride) * ${l.half * 2}.0); if (p > ${l.half - 1}.5) { p -= ${l.half}.0; k = mod(${l.az}.0 - k, ${l.az}.0); flip = 1.0; } i = p * ${l.az}.0 + k; }
       else { if (k > ${l.az / 2}.5) { k = ${l.az}.0 - k; flip = 1.0; } i = ${l.walk}.0 + pose * ${l.turn}.0 + k; } i += ${base}.0; }`; return `
   uniform vec4 uGrid;
   vec3 cwCell(vec3 d, float head, float body, float pose, float stride) {
     float s = sin(head), c = cos(head), a = atan(d.x * c - d.z * s, d.x * s + d.z * c), k, flip = 0.0, i;
     if (d.y < 0.37) ${lay(L.low, 0)} else ${lay(L.high, L.low.n)}
-    i += body * ${L.per}.0; float row = floor((i + 0.5) / uGrid.x); return vec3(i - row * uGrid.x, row, flip); }`; };
+    i += body * ${L.per}.0; ${L.carry ? `if (pose > ${WALK}.5 && d.y < 0.37) { i = ${L.base}.0 + (pose - ${WALK + 1}.0) * ${L.carry}.0 + floor(fract(stride) * ${L.low.half * 2}.0) * ${L.low.az}.0 + mod(floor(a * ${(L.low.az / 2 / Math.PI).toFixed(6)} + 0.5), ${L.low.az}.0); flip = 0.0; }` : ''} float row = floor((i + 0.5) / uGrid.x); return vec3(i - row * uGrid.x, row, flip); }`; };
 
 // ---- the shadows of the cards: outlines only, seen from where the sun stands, at its own height and in 48 directions: the
 // four channels of a cell are four neighbouring ones. The poses are those of the cards, so a shadow always belongs to the picture that casts it. Coverage 1: body, hair and shoes, 0.5: only the hat
 const AZ = 48, TURN = AZ / 4, SPX = 1.12; // the pictures of half a stride, 12 cells each, then 12 cells per pose: a full turn, for a mirrored cup would be in the wrong hand
 // the clip and frame in a picture. Of a walk each picture shows the middle of its share of the stride; exact: the very moment instead
-export function cardPose(clips, pose, stride, half = 4, exact = false) { const [name, at] = CLIP[pose > 7 ? 'walk' : STILL[pose]], C = clips[name] || clips[name.replace('_01', '_02')] || clips.idle_neutral_01, f = stride - Math.floor(stride), n = half * 2; return { C, frame: (pose > 7 ? (exact ? f : (Math.floor(f * n) + 0.5) / n) : at) * C.frames }; }
-export function bakeShade(renderer, kit, list, sun, H = 64, half = 4) {
-  const SPER = (half + STILL.length) * TURN, W = H / 2, cols = Math.floor(2048 / W), rows = Math.ceil(list.length * SPER / cols), rt = new THREE.WebGLRenderTarget(2048, rows * H, { samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), el = Math.asin(sun.y), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(), trash = []; rt.texture.name = 'crowd-shade'; scene.matrixWorldAutoUpdate = false; let tris = 0;
+export function cardPose(clips, pose, stride, half = 4, exact = false) { const [name, at] = CLIP[pose > WALK ? 'carry' : pose === WALK ? 'walk' : STILL[pose]], C = clips[name] || clips[name.replace('_01', '_02')] || clips.idle_neutral_01, f = stride - Math.floor(stride), n = half * 2; return { C, frame: (pose >= WALK ? (exact ? f : (Math.floor(f * n) + 0.5) / n) : at) * C.frames }; }
+export function bakeShade(renderer, kit, list, sun, H = 64, half = 4, load = []) {
+  const SPER = (half + STILL.length) * TURN, W = H / 2, cols = Math.floor(2048 / W), LOAD = half * 2 * TURN, rows = Math.ceil((list.length * SPER + load.length * LOAD) / cols), rt = new THREE.WebGLRenderTarget(2048, rows * H, { samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), el = Math.asin(sun.y), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(), trash = []; rt.texture.name = 'crowd-shade'; scene.matrixWorldAutoUpdate = false; let tris = 0;
   list.forEach((A, b) => {
-    const n = SPER * 4, iA = new Float32Array(n * 4), iB = new Float32Array(n * 4), iLook = new Uint8Array(n * 4), iCell = new Float32Array(n * 4), row = ROWS - 1; let k = 0;
-    const put = (pose, stride, az) => { const { C, frame } = cardPose(A.anim.clips, pose, stride, half), i = b * SPER + (k >> 2), o = k * 4; iA.set([C.row, C.frames, 0, frame], o); iB.set([0, 0, 1, 1], o); iLook.set([row & 255, row >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), az * 2 * Math.PI / AZ, k++ & 3], o); };
-    for (let p = 0; p < half; p++) for (let d = 0; d < AZ; d++) put(8, (p + 0.5) / half / 2, d); for (let p = 0; p < STILL.length; p++) for (let d = 0; d < AZ; d++) put(p, 0, d);
+    const l = load.indexOf(b), n = (SPER + (l < 0 ? 0 : LOAD)) * 4, iA = new Float32Array(n * 4), iB = new Float32Array(n * 4), iLook = new Uint8Array(n * 4), iCell = new Float32Array(n * 4), row = ROWS - 1; let k = 0;
+    const put = (pose, stride, az) => { const { C, frame } = cardPose(A.anim.clips, pose, stride, half), c = k >> 2, i = c < SPER ? b * SPER + c : list.length * SPER + l * LOAD + c - SPER, o = k * 4; iA.set([C.row, C.frames, 0, frame], o); iB.set([0, 0, 1, 1], o); iLook.set([row & 255, row >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), az * 2 * Math.PI / AZ, k++ & 3], o); };
+    for (let p = 0; p < half; p++) for (let d = 0; d < AZ; d++) put(WALK, (p + 0.5) / half / 2, d); for (let p = 0; p < STILL.length; p++) for (let d = 0; d < AZ; d++) put(p, 0, d); if (l >= 0) for (let p = 0; p < half * 2; p++) for (let d = 0; d < AZ; d++) put(WALK + 1, (p + 0.5) / half / 2, d);
     const K = A.attrs.aK.array, src = A.lods[2], part = (f) => { const o = []; for (let i = 0; i < src.length; i += 3) if (f(K[src[i] * 4], K[src[i] * 4 + 1])) o.push(src[i], src[i + 1], src[i + 2]); return o; };
     [[(x) => x < 2.5, 0, 1], [(x, y) => x > 2.5 && y === 1, 1, 0.5]].forEach(([f, hat, cover]) => {
       const ix = part(f); if (!ix.length) return; const g = new THREE.InstancedBufferGeometry(), B = new Float32Array(iB); for (const n in A.attrs) g.setAttribute(n, A.attrs[n]); g.setIndex(ix); g.instanceCount = n; tris += n * ix.length / 3; if (hat) for (let i = 0; i < n; i++) B[i * 4] = 1;
@@ -136,10 +137,11 @@ export function bakeShade(renderer, kit, list, sun, H = 64, half = 4) {
   return { tex: rt.texture, grid: new THREE.Vector4(cols, rows, cols * W / 2048, 1), bytes: 2048 * rows * H * 4, tris };
 }
 // which outline: the sun seen from this heading; pose and stride as in cwCell -> cell x, y, mirrored, channel
-export const SHADE = (half) => `
+export const SHADE = (half, bodies = 0) => `
   uniform vec4 uShade;
   vec4 cwOutline(vec3 d, float head, float body, float pose, float stride) {
     float s = sin(head), c = cos(head), k = mod(floor(atan(d.x * c - d.z * s, d.x * s + d.z * c) * ${(AZ / 2 / Math.PI).toFixed(6)} + 0.5), ${AZ}.0), flip = 0.0, i;
-    if (pose > 7.5) { float p = floor(fract(stride) * ${half * 2}.0); if (p > ${half - 1}.5) { p -= ${half}.0; k = mod(${AZ}.0 - k, ${AZ}.0); flip = 1.0; } i = p * ${TURN}.0; }
+    if (pose > ${WALK}.5) i = ${bodies * (half + STILL.length) * TURN}.0 - body * ${(half + STILL.length) * TURN}.0 + (pose - ${WALK + 1}.0) * ${half * 2 * TURN}.0 + floor(fract(stride) * ${half * 2}.0) * ${TURN}.0;
+    else if (pose > ${WALK - 1}.5) { float p = floor(fract(stride) * ${half * 2}.0); if (p > ${half - 1}.5) { p -= ${half}.0; k = mod(${AZ}.0 - k, ${AZ}.0); flip = 1.0; } i = p * ${TURN}.0; }
     else i = ${half * TURN}.0 + pose * ${TURN}.0;
     i += floor(k / 4.0 + 0.01) + body * ${(half + STILL.length) * TURN}.0; float row = floor((i + 0.5) / uShade.x); return vec4(i - row * uShade.x, row, flip, mod(k, 4.0)); }`;
