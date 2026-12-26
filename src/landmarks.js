@@ -74,12 +74,9 @@ export function buildLandmarks(data, T, scene, world) {
   {
     const bronze = limestone(new THREE.MeshStandardMaterial({ color: 0x4a3823, metalness: 0.82, roughness: 0.42, side: THREE.DoubleSide })), marble = limestone(new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.55, side: THREE.DoubleSide })), lime = stoneM(0xb9ae98), steel = new THREE.MeshStandardMaterial({ color: 0x8a5038, metalness: 0.5, roughness: 0.7, side: THREE.DoubleSide });
     data.pois.forEach((p, k) => {
-      if (p.k !== 'art' || p.n === 'The Word of Life Mural' || inGQ(p.p[0], p.p[1])) return;
+      if (p.k !== 'art' || p.n === 'The Word of Life Mural' || p.p[1] < -950 /* sculpture park: signature/outdoors2.js */ || inGQ(p.p[0], p.p[1])) return;
       const g = new THREE.Group(), coach = /Rockne|Holtz|Leahy/.test(p.n), plinth = (rows) => { let y = 0; for (const [w, h] of rows) { put(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, w), lime)).position.y = y + h / 2; y += h; } return y; };
-      if (p.p[1] < -950) { // sculpture park: plain abstract stand-ins, not likenesses of the named works
-        const y = plinth([[1.9, 0.18]]), r = mulberry(k + 11), pts = Array.from({ length: 6 }, (_, i) => new THREE.Vector3(Math.cos(i * 1.5 + r() * 2) * (0.5 + r() * 0.6), y + 0.1 + i * 0.5, Math.sin(i * 1.5 + r() * 2) * (0.4 + r() * 0.4)));
-        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.09 + r() * 0.08, 14), k % 2 ? steel : bronze));
-      } else if (coach) { const y = plinth([[2.4, 0.16], [1.7, 0.7], [1.85, 0.1]]); put(g, coachFigure(bronze, { height: 2.3, cap: /Holtz/.test(p.n) })).position.y = y; }
+      if (coach) { const y = plinth([[2.4, 0.16], [1.7, 0.7], [1.85, 0.1]]); put(g, coachFigure(bronze, { height: 2.3, cap: /Holtz/.test(p.n) })).position.y = y; }
       else if (Math.hypot(p.p[0] - 412.7, p.p[1] + 119.8) < 1) { // Fathers Hesburgh and Joyce, side by side on a low granite base, facing the pool
         put(g, new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.32, 1.5), new THREE.MeshStandardMaterial({ color: 0x7d6d66, roughness: 0.5 }))).position.y = 0.16; const green = new THREE.MeshStandardMaterial({ color: 0x33403a, metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }); for (const [x, h, t] of [[-0.55, 1.95, 0.25], [0.55, 1.9, -0.3]]) { const f = put(g, coachFigure(green, { height: h })); f.position.set(x, 0.32, 0); f.rotation.y = t; } }
       else if (/Holy Family/.test(p.n)) { const y = plinth([[2.6, 0.2], [2.1, 0.55]]); for (const [x, z, h, o] of [[-0.42, 0, 1.85, { veil: false }], [0.42, 0, 1.68, { arms: 'model' }], [0.02, 0.42, 1.05, { veil: false }]]) put(g, robedFigure(marble, { height: h, ...o })).position.set(x, y + 0.07, z); }
