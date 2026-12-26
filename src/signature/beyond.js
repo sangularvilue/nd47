@@ -10,7 +10,7 @@ import { Face, LIME } from './eastparts.js';
 import { MASTS } from './lots.js';
 import { SMALL, TREES, BIG, ROADS, STREETS } from './beyond.data.js';
 
-const RED = [0.62, 0.36, 0.29], BRICK = [0.5, 0.36, 0.29], SAND = [0.8, 0.66, 0.54], BLACK = [0.02, 0.02, 0.022], GLASS = [0.5, 0.5, 0.5], SIDING = [[0.74, 0.73, 0.69], [0.6, 0.62, 0.64], [0.44, 0.5, 0.57], [0.7, 0.63, 0.48], [0.5, 0.54, 0.46], [0.62, 0.57, 0.48], [0.4, 0.22, 0.17], [0.68, 0.68, 0.7]];
+const RED = [0.62, 0.36, 0.29], BRICK = [0.5, 0.36, 0.29], SAND = [0.88, 0.62, 0.48], BLACK = [0.02, 0.02, 0.022], GLASS = [0.5, 0.5, 0.5], SIDING = [[0.74, 0.73, 0.69], [0.6, 0.62, 0.64], [0.44, 0.5, 0.57], [0.7, 0.63, 0.48], [0.5, 0.54, 0.46], [0.62, 0.57, 0.48], [0.4, 0.22, 0.17], [0.68, 0.68, 0.7]];
 const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new DataView(a.buffer); };
 // blocks drawn with real brick and windows, [walls: 2 red brick, 0 buff], height if the lidar has none
 const SHOPS = { 205554774: 17.6, 205554776: 17, 3182437: 17, 461446201: 14.7, 236500141: 15.2, 987184808: 17, 713728334: 14, 713728335: 14 }, GARAGE = 987184806, SCHOOL = 3182438;
