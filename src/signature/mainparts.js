@@ -10,7 +10,7 @@ const BRICK = [0.57, 0.55, 0.52];
 
 // four corners in any order round the face, seen from the side `out` points to
 export function put(M, V, out, col, r = 0.7, k = null) {
-  const u = V[1].map((x, i) => x - V[0][i]), v = V[3].map((x, i) => x - V[0][i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const u = V[1].map((x, i) => x - V[0][i]), v = V[3].map((x, i) => x - V[0][i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (Math.hypot(...n) < 1e-7) return;
   face(M, n[0] * out[0] + n[1] * out[1] + n[2] * out[2] > 0 ? [V[1], V[0], V[3], V[2]] : V, col, r, k);
 }
 // a wall frame: s along it, d out of it, y up
