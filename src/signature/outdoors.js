@@ -75,7 +75,7 @@ export function prepareOutdoors(data) {
 // ---------------- laid flat: one mesh for the colours, one for the white lines, tiled ----------------
 function flat() {
   const pos = [], uv = [], col = [];
-  return { get n() { return pos.length / 9; }, add(gb, hex, len) { const d = drapeTriangles(gb.pos, gb.uv, TER.t, len), c = new THREE.Color(hex); for (let i = 0; i < d.pos.length; i++) pos.push(d.pos[i]); for (let i = 0; i < d.uv.length; i++) uv.push(d.uv[i]); for (let i = 0; i < d.pos.length / 3; i++) col.push(c.r, c.g, c.b); },
+  return { get n() { return pos.length / 9; }, add(gb, hex, len) { const d = drapeTriangles(gb.pos.view(), gb.uv.view(), TER.t, len), c = new THREE.Color(hex); for (let i = 0; i < d.pos.length; i++) pos.push(d.pos[i]); for (let i = 0; i < d.uv.length; i++) uv.push(d.uv[i]); for (let i = 0; i < d.pos.length / 3; i++) col.push(c.r, c.g, c.b); },
     build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; } };
 }
 const stripe = (gb, a, b, w) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / L * w / 2, y = (b[0] - a[0]) / L * w / 2; capPoly(gb, [[a[0] - x, a[1] - y], [b[0] - x, b[1] - y], [b[0] + x, b[1] + y], [a[0] + x, a[1] + y]], [], 0.05, 4, [1, 1, 1]); };

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { giPatch, giKey } from './gi.js';
 import { WIND } from './clouds.js';
-import { GLASS_GLSL, ROOM_GLSL, glassUniforms } from './masonry.js';
+import { SHADE_GLSL, GLASS_GLSL, ROOM_GLSL, glassUniforms } from './masonry.js';
 import { BRICK_GLSL, wallUniforms, wallLight } from './extras/walls.js';
 
 // Mirror clip plane shared by every material: parked far away, moved to the water surface only while the lake reflection renders.
@@ -129,6 +129,7 @@ export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, bric
       .replace('#include <normal_fragment_maps>', `
         if (isBk > 0.5 || isLs > 0.5) normal = wlNormal(nbN); else normal = normalize(tbn * (texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0)); vec3 paneN = wn;
         if (win > 0.02) { vec2 pane = floor(fr * vec2(6.0, 9.0)) + fc * 7.0 + floor(vOrg.xz + 0.037); paneN = paneNormal(vWPos, wn, vec2(mH(pane), mH(pane + 5.3)) * 2.0 - 1.0, 1.0); normal = normalize(mix(normal, (viewMatrix * vec4(paneN, 0.0)).xyz, win)); }`)
+      .replace('#include <aomap_fragment>', 'if (isBk > 0.5) ' + SHADE_GLSL)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = isBk > 0.5 || isLs > 0.5 ? wlR : fMask.g;`);
     wallLight(sh);
   });
