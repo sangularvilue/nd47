@@ -21,7 +21,7 @@ async function bin(url) {
 }
 // quaternion + position per bone and frame -> rows of 3x4 matrices in a float texture
 function animTexture(A) {
-  const [D] = A.data, B = A.bones, rows = D.length / (B * 7), high = Math.ceil(rows / 2), at = (r, b) => ((r % high) * 2 * B + (r >= high ? B : 0) + b) * 12, out = new Float32Array(high * 2 * B * 12); // two columns of poses: many GPUs take no texture higher than 8192
+  const [D] = A.data, B = A.bones, W = A.clips.find((c) => /walk_neutral_02$/.test(c.name)), had = D.length / (B * 7), rows = had + (W ? W.frames : 0), high = Math.ceil(rows / 2), at = (r, b) => ((r % high) * 2 * B + (r >= high ? B : 0) + b) * 12, out = new Float32Array(high * 2 * B * 12); // two columns of poses: many GPUs take no texture higher than 8192
   for (let i = 0; i < D.length; i += 7) {
     const n = i / 7, o = at((n / B) | 0, n % B);
     let x = D[i], y = D[i + 1], z = D[i + 2], w = D[i + 3]; const k = 1 / Math.hypot(x, y, z, w); x *= k; y *= k; z *= k; w *= k; const s = 1 / 8191;
@@ -29,12 +29,14 @@ function animTexture(A) {
     out[o + 4] = 2 * (x * y + z * w); out[o + 5] = 1 - 2 * (x * x + z * z); out[o + 6] = 2 * (y * z - x * w); out[o + 7] = D[i + 5] * s;
     out[o + 8] = 2 * (x * z - y * w); out[o + 9] = 2 * (y * z + x * w); out[o + 10] = 1 - 2 * (x * x + y * y); out[o + 11] = D[i + 6] * s;
   }
+  // one more clip: that walk with both halves of the stride alike, for the cards of src/crowd/sheet.js, whose second half is the first one in the mirror. Bones 6..23 are the left limbs, 24..41 the right ones
+  if (W) { const F = W.frames, S = [1, -1, -1, -1, -1, 1, 1, 1, -1, 1, 1, 1]; /* a 3x4 matrix between two mirrors */ for (let f = 0; f < F; f++) { const g = (f + F / 2) % F, g0 = Math.floor(g), u = g - g0; for (let b = 0; b < B; b++) { const m = b < 6 ? b : b < 24 ? b + 18 : b - 18, o = at(had + f, b), p = at(W.row + f, b), q0 = at(W.row + g0, m), q1 = at(W.row + (g0 + 1) % F, m); for (let k = 0; k < 12; k++) out[o + k] = (out[p + k] + S[k] * (out[q0 + k] * (1 - u) + out[q1 + k] * u)) / 2; } } }
   const t = new THREE.DataTexture(out, B * 6, high, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.userData.live = true; // read while playing (stadium/rise.js), so src/memory.js must not let go of it
-  return { tex: t, at, clips: Object.fromEntries(A.clips.map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
+  return { tex: t, at, clips: Object.fromEntries([...A.clips, ...(W ? [{ ...W, name: W.name.replace('neutral_02', 'even'), row: had }] : [])].map((c) => [c.name.replace(/^[mf]_/, ''), c])) };
 }
 
 export const VERT_HEAD = `
-  attribute vec4 aJ, aW, aK, iA, iB; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres; everybody has their own place in that band and fades within one metre
+  attribute vec4 aJ, aW, aK, iA, iB, iD; uniform vec4 uCut; // uCut: plan position of the viewer, where cards take over, over how many metres; everybody has their own place in that band and fades within 0.6 m. iD: the clip its card shows, as iA; 0 frames: none; + 1000 * the pictures of its stride, 10: cards in 12 directions, 8: in 8
   uniform highp sampler2D tAnim; uniform float uT; uniform vec3 uSkC, uSkR; uniform float uHatFit;
   mat4 cwBone(float b, float r) { int n = int(r), h = textureSize(tAnim, 0).y; ivec2 p = ivec2(int(b) * 3 + (n < h ? 0 : 126), n < h ? n : n - h); vec4 x = texelFetch(tAnim, p, 0), y = texelFetch(tAnim, p + ivec2(1, 0), 0), z = texelFetch(tAnim, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0.0, x.y, y.y, z.y, 0.0, x.z, y.z, z.z, 0.0, x.w, y.w, z.w, 1.0); }
   mat4 cwPose(float r) {
@@ -55,6 +57,10 @@ export const VERT_HEAD = `
       cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
     #endif
     if (iC.x != 0.0 || iC.y != 0.0 || iC.z != 0.0) cwM = cwLook(cwM, iA.x + f0);
+    #ifdef USE_INSTANCING
+      if (iD.y > 0.5) { float e = uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), b = 1.0 - smoothstep(1.2, 8.0, e); if (b > 0.0) { float n = floor(iD.y / 1000.0), l = iD.y - n * 1000.0, g = mod(uT * iD.z + iD.w, l); if (iD.z > 0.0 && e < 1.3) g = (floor(g / l * n) + 0.5) / n * l; /* step for step with the card */ float g0 = floor(g), u = g - g0; mat4 M = cwPose(iD.x + g0); if (u > 0.01) M = M * (1.0 - u) + cwPose(iD.x + mod(g0 + 1.0, l)) * u; if ((iB.y > 9.5 && iB.y < 11.5) || iB.y > 13.5) for (int k = 0; k < 4; k++) if ((aJ[k] > 5.5 && aJ[k] < 19.5) || (aJ[k] > 23.5 && aJ[k] < 37.5)) b *= 1.0 - aW[k]; /* whoever carries something keeps hold of it */ cwM = cwM * (1.0 - b) + M * b;
+        vec2 D = normalize(uCut.xy - instanceMatrix[3].xz), F = normalize(instanceMatrix[2].xz); float az = atan(D.x * F.y - D.y * F.x, dot(D, F)), t = 6.2831853 / (n > 9.5 ? 12.0 : 8.0); az = (az - t * floor(az / t + 0.5)) * (1.0 - smoothstep(1.2, 4.0, e)); cwM = mat4(cos(az), 0.0, -sin(az), 0.0, 0.0, 1.0, 0.0, 0.0, sin(az), 0.0, cos(az), 0.0, 0.0, 0.0, 0.0, 1.0) * cwM; /* turned as in the picture, 15 degrees at most */ } } // whoever is about to become a card comes into its pose on the way there
+    #endif
     cwOff = aK.y > 0.5 && aK.y != iB.x && aK.y != iB.y && !(aK.y == 2.0 && iB.x == 20.0) && (aK.y > 9.5 || cwGearOff(aK.y, iB.x));
   }
   vec3 cwPos(vec3 p) {
@@ -75,7 +81,7 @@ export function peopleShader(sh, u) {
   Object.assign(sh.uniforms, u);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying float vCut; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
     .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;')
-    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp(uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), 0.0, 1.0); vCuv = uv; vCp = position;');
+    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp((uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy) - 0.5) * 1.6 + 0.5, 0.0, 1.0); vCuv = uv; vCp = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
     .replace('#include <map_fragment>', `
       { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; if (n >= vCut) discard; }
@@ -134,8 +140,9 @@ function singleCards(ix, P, N, K, c) {
   return new ix.constructor(out);
 }
 // better coarse heads (tools/people/heads.mjs): lips closed, eyes kept, nothing of the gums; they take the place of the head's triangles in the levels 1 to 3
-function newHeads(lods, K, H, name) {
-  const h = H?.heads[name]; if (!h) return lods; return lods.map((ix, l) => { if (!l || !h[l - 1]) return ix; let n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) n += 3; const [at, len] = h[l - 1], o = new ix.constructor(n + len); n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) { o[n++] = ix[i]; o[n++] = ix[i + 1]; o[n++] = ix[i + 2]; } o.set(H.data[0].subarray(at, at + len), n); return o; });
+function newHeads(lods, K, H, name, F) {
+  const f = F?.far[name]; if (f) lods = lods.map((ix, l) => (l === 3 ? F.data[0].slice(f[0], f[0] + f[1]) : ix)); // the last level: tools/people/far.mjs
+  const h = H?.heads[name]; if (!h) return lods; return lods.map((ix, l) => { if (!l || !h[l - 1] || (f && l === 3)) return ix; let n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) n += 3; const [at, len] = h[l - 1], o = new ix.constructor(n + len); n = 0; for (let i = 0; i < ix.length; i += 3) if (K[ix[i] * 4] !== 1) { o[n++] = ix[i]; o[n++] = ix[i + 1]; o[n++] = ix[i + 2]; } o.set(H.data[0].subarray(at, at + len), n); return o; });
 }
 export async function loadKit(onProgress, { lite = false } = {}) {
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), cast = await (await fetch(DIR + 'cast.json')).json(); let names = Object.keys(cast).filter((n) => !/Female_Adult_08|Male_Adult_18|Delivery_Male|Wood_Male/.test(n)); /* never shown: long hair in two halves that do not match, eyes lost under a hood, a face smeared with grease, a head with a cap of its own */
@@ -145,12 +152,12 @@ export async function loadKit(onProgress, { lite = false } = {}) {
   const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = animTexture(await bin(`${DIR}anim_${k}.bin`)); tick(); }));
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
   const avatars = {}, uT = { value: 0 }, uCut = { value: new THREE.Vector4(0, 0, 1e9, 1) }, tFab = { value: await fabrics.catch((e) => { console.warn('fabrics', e); const t = new THREE.DataArrayTexture(new Uint8Array(11 * 4).fill(128), 1, 1, 11); t.needsUpdate = true; return t; }) }, tLook = { value: wardrobe.tex };
-  const heads = await bin(DIR + 'heads.bin').catch((e) => console.warn('coarse heads', e.message));
+  const heads = await bin(DIR + 'heads.bin').catch((e) => console.warn('coarse heads', e.message)), last = await bin(DIR + 'far.bin').catch((e) => console.warn('far bodies', e.message));
   await Promise.all(names.map(async (name) => {
     try {
       const child = /Child/.test(name), sex = /Female/.test(name) ? 'f' : 'm', s = lite ? '_s' : '';
       const [B, body, head, nrm] = await Promise.all([bin(`${DIR}${name}.bin`), tex(`${name}${s}.jpg`), tex(`${name}_h${lite ? 's' : ''}.webp`), tex(`${name}_n.jpg`, false)]);
-      const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = newHeads(lods1, K, heads, name).map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
+      const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = newHeads(lods1, K, heads, name, last).map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
       const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0 }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm), ends: sex === 'm' && !child }), lods = D.lods;
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
       const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uCut, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };

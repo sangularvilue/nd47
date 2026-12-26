@@ -64,5 +64,5 @@ export function fitGear(d) { // d: { pos (m), nor (int8 x4), uv (uint16 x2), J, 
 
   const join = (A, B, X = A.constructor) => { const o = new X(A.length + B.length); o.set(A); o.set(B, A.length); return o; }, big = N > 65535 ? Uint32Array : Uint16Array;
   const uvF = new Float32Array(N * 2); for (let i = 0; i < n0 * 2; i++) uvF[i] = d.uv[i] / 65535; uvF.set(add.u, n0 * 2);
-  return { pos: join(pos, add.p), nor: join(d.nor, add.n.map(Math.round)), uv: uvF, J: join(J, add.j), W: join(W, add.w), K: join(K, add.k), G, lods: d.lods.map((L, l) => join(L, l < 1 ? hi : l < 3 ? lo : [], big)), cloth: new THREE.Vector2(sw ? su / sw : 1.6, sw ? sv / sw : 1.6), fit: new THREE.Vector4(H, midY, hem > 5 ? 0.95 * H : hem, neckZ), added: hi.length / 3 };
+  return { pos: join(pos, add.p), nor: join(d.nor, add.n.map(Math.round)), uv: uvF, J: join(J, add.j), W: join(W, add.w), K: join(K, add.k), G, lods: d.lods.map((L, l) => join(L, l < 1 ? hi : lo, big)), cloth: new THREE.Vector2(sw ? su / sw : 1.6, sw ? sv / sw : 1.6), fit: new THREE.Vector4(H, midY, hem > 5 ? 0.95 * H : hem, neckZ), added: hi.length / 3 };
 }
