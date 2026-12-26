@@ -86,16 +86,21 @@
         background: #1b2126;
         border-radius: 9px;
       }
-      .scrub strong,
       .scrub output {
         font-size: 14px;
         font-variant-numeric: tabular-nums;
-      }
-      .scrub output {
+        white-space: nowrap;
         color: #bcebd2;
       }
-      .scrub .earlier {
+      #then {
         color: #f3c693;
+      }
+      #change {
+        color: #ecf1f3;
+      }
+      #depth:not([hidden]) {
+        display: block;
+        text-wrap: balance;
       }
       #metric {
         color: #f4f4f4;
@@ -190,6 +195,20 @@
         .other {
           grid-template-columns: 1fr;
         }
+        .scrub .metrics {
+          display: grid;
+          grid-template-columns: auto auto;
+          gap: 6px;
+        }
+        #change {
+          grid-area: 1 / 2;
+        }
+      }
+      @media (max-width: 360px) {
+        .scrub output,
+        #metric {
+          font-size: 13px;
+        }
       }
     </style>
   </head>
@@ -205,31 +224,31 @@
     <div class="pair other">
       <figure>
         <video
+          id="expressionTake"
+          preload="auto"
+          controls
+          playsinline
+          data-src="evidence/expression.mp4"
+          data-start="50"
+          aria-label="Expression · Reed holds the smile as the lips close"
+        >
+          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
+        </video>
+        <figcaption><a href="evidence/expression.mp4">Expression</a> · 7.75 s · 24 fps · 384 px</figcaption>
+      </figure>
+      <figure>
+        <video
           id="interviewTake"
           preload="auto"
           controls
           playsinline
           data-src="evidence/interview.mp4"
           data-start="50"
-          aria-label="Reed with the revised shirt, groom and stronger expression"
+          aria-label="Interview · Earlier take with the same camera"
         >
           <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
         </video>
         <figcaption><a href="evidence/interview.mp4">Interview</a> · 7.75 s · 24 fps · 384 px</figcaption>
-      </figure>
-      <figure>
-        <video
-          id="recitalTake"
-          preload="auto"
-          controls
-          playsinline
-          data-src="evidence/recital.mp4"
-          data-start="50"
-          aria-label="Earlier take with the same camera"
-        >
-          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
-        </video>
-        <figcaption><a href="evidence/recital.mp4">Recital</a> · 7.75 s · 24 fps · 384 px</figcaption>
       </figure>
     </div>
     <section class="scrub" aria-label="Compare speech motion">
@@ -239,11 +258,9 @@
           <option value="cheek">Cheek lift</option>
           <option value="brow">Brow lift</option>
         </select>
-        <span>
-          <output id="now">Current</output>
-          &nbsp;·&nbsp;
-          <output id="then" class="earlier">Earlier</output>
-        </span>
+        <output id="now">Expression</output>
+        <output id="then">Interview</output>
+        <output id="change" aria-label="Expression minus Interview"></output>
       </div>
       <svg viewBox="0 0 185 22" preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" y1="18" x2="185" y2="18" stroke="#81939e" stroke-dasharray="3 3" />
@@ -266,7 +283,7 @@
         <button id="forward" aria-label="Next frame" disabled>→</button>
       </div>
       <small id="stamp">Frame 50 · 24 fps</small>
-      <div><small id="depth"></small></div>
+      <small id="depth"></small>
     </section>
     <div class="cues" role="group" aria-label="Pause both takes on a speech cue">
       <button data-frame="55" disabled>Glance</button>
@@ -274,24 +291,29 @@
       <button data-frame="91" disabled>Tongue lift</button>
       <button data-frame="101" disabled>M in “month”</button>
       <button data-frame="108" disabled>V in “of”</button>
-      <button data-frame="111" disabled>M in “May”</button>
+      <button data-frame="111" data-metric="cheek" disabled>Cheeks on M in “May”</button>
       <button data-frame="113" disabled>Release</button>
-      <button data-frame="115" disabled>Cheek lift</button>
+      <button data-frame="115" data-metric="cheek" disabled>Cheek lift</button>
       <button data-frame="123" disabled>Blink</button>
       <button data-frame="127" disabled>Reopen</button>
       <button data-frame="132" disabled>W in “Queen”</button>
       <button data-frame="134" disabled>Vowel</button>
-      <button data-frame="210" disabled>“Them”</button>
+      <button data-frame="209" data-metric="gap" disabled>Lip gap in “them”</button>
+      <button data-frame="210" disabled>Closing “them”</button>
       <button data-frame="228" disabled>Last blink</button>
     </div>
     <p>
-      <a href="evidence/interview-comparison.mp4">Watch the synchronized comparison</a> or choose a cue and
-      step both clips one frame at a time. Watch the M release into “May” and how the lips widen on “Queen”.
+      <a href="evidence/expression-comparison.mp4">Watch the synchronized comparison</a> or choose a cue and
+      step both clips one frame at a time. On the M in “May” (frame 111), Reed holds the smile as his lips
+      close. His cheeks rise 4.8 mm in Expression and 3.1 mm in Interview. In “them” (frame 209), his lips
+      start closing sooner. The gap is 4.2 mm in Expression and 8.1 mm in Interview.
+    </p>
+    <p>
       The graph shows distances in millimetres relative to the head. Switch to cheek or brow lift to compare
       the average motion on both sides since frame zero. The dashed line marks zero. On the V in “of” the
       lower lip tucks behind the upper lip, so their heights cross. The depth reading shows how far forward
-      the upper landmark sits. Neither measurement alone proves contact. Both takes use the same lens and
-      recording. Interview adds the shirt refit, revised light and groom, and expression intensity at 85%.
+      the upper landmark sits. Neither measurement alone proves contact. Both takes use the same lens,
+      recording and 85% expression intensity.
       <a href="evidence/phrased.json" download>Download the performance</a> or load it under Performance &amp;
       export in the editor.
     </p>
@@ -306,12 +328,15 @@
       const byId = (id) => document.getElementById(id);
       const slider = byId('position');
       const metric = byId('metric');
-      metric.onchange = () => {
+      function drawMetric() {
         if (!traces) return;
         for (const [i, id] of ['nowLine', 'thenLine'].entries()) {
           const samples = traces[i][metric.value];
           byId(id).setAttribute('points', samples.map((g, j) => j + ',' + (18 - g)).join(' '));
         }
+      }
+      metric.onchange = () => {
+        drawMetric();
         label(Number(slider.value));
       };
       const back = byId('back');
@@ -333,22 +358,21 @@
         for (const button of cues)
           button.setAttribute('aria-pressed', Number(button.dataset.frame) === frame);
         if (!traces) return;
-        const reading = (trace) => {
-          const value = trace[metric.value][frame - 50];
-          return mm.format(Math.abs(value) < 0.05 ? 0 : value) + ' mm';
-        };
-        byId('now').textContent = 'Current ' + reading(traces[0]);
-        byId('then').textContent = 'Earlier ' + reading(traces[1]);
+        const reading = (value) => mm.format(Math.abs(value) < 0.05 ? 0 : value) + ' mm';
+        const [now, then] = traces.map((trace) => trace[metric.value][frame - 50]);
+        byId('now').textContent = 'Expression ' + reading(now);
+        byId('then').textContent = 'Interview ' + reading(then);
+        byId('change').textContent = 'Change ' + signed.format(Math.round((now - then) * 100) / 100) + ' mm';
         byId('depth').hidden = metric.value !== 'gap';
         byId('depth').textContent =
-          'Upper lip depth · Current ' +
+          'Upper lip depth · Expression ' +
           signed.format(traces[0].depth[frame - 50]) +
-          ' mm · Earlier ' +
+          ' mm · Interview ' +
           signed.format(traces[1].depth[frame - 50]) +
           ' mm';
       }
       Promise.all(
-        ['interview', 'recital'].map(async (name) => {
+        ['expression', 'interview'].map(async (name) => {
           const r = await fetch('evidence/' + name + '-cadence.json');
           const data = await r.json();
           if (
@@ -403,7 +427,13 @@
         }
       }
       for (const button of cues)
-        button.addEventListener('click', () => compareAt(Number(button.dataset.frame)));
+        button.addEventListener('click', () => {
+          if (button.dataset.metric) {
+            metric.value = button.dataset.metric;
+            drawMetric();
+          }
+          compareAt(Number(button.dataset.frame));
+        });
       slider.oninput = () => compareAt(Number(slider.value));
       back.onclick = () => compareAt(Number(slider.value) - 1);
       forward.onclick = () => compareAt(Number(slider.value) + 1);
@@ -441,9 +471,10 @@
       <figcaption>Interview · 85% expression intensity · 768 px · 20 samples</figcaption>
     </figure>
     <p>
-      The cheeks rise 9.0 mm here, compared with 5.4 mm in the earlier take. Select Cheek lift and step
-      through the release to judge how quickly the smile develops. The curves describe the rendered face. The
-      recording supplied only the voice.
+      Both takes reach 9.0 mm of cheek lift here. Step back to frame 111 to compare how the smile develops
+      before the vowel. The curves describe the rendered face. The recording supplied only the voice.
+      <a href="evidence/interview-comparison.mp4">Compare Interview with Recital</a> or
+      <a href="evidence/recital.mp4">watch Recital</a>.
     </p>
     <h2>Hair and lighting · Frame 134</h2>
     <div class="pair">

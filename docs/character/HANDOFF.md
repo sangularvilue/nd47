@@ -800,3 +800,18 @@ python tools/character/speech.py "$w/eased/cache" "$w/hold" --look interview --s
 ```
 
 All 37 JS tests passed. The comparison uses the original shot lighting and groom. The broad hair reflection at the temple is still conspicuous.
+
+## 45 · Expression screening and pupil tracking
+
+[Expression](evidence/expression.mp4) · [Expression left, Interview right](evidence/expression-comparison.mp4) · [Review controls](review.html) · [Rendered indices](evidence/expression-render.json) · [Gaze](evidence/expression-gaze.json) · [Hair stability](evidence/expression-stability.json)
+
+Reproduce with 6726db6 as described in section 44. The 31 changed samples went through Cycles. The remaining 155 matched the Interview inputs and were copied before resolving the complete shot. Store the two resulting interview movies under the Expression names. The comparison tracks the same sound to zero lag at 16 kHz. The reviewer has 15 tested cue points including cheek lift at 111 and closure at 209. All six comparisons use the same licensed recording. This performance remains estimated.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python tools/character/eye_motion.py "$w/eased/cache" "$w/hold/passes"
+python tools/character/strand_motion.py "$w/eased/cache" "$w/hold/passes"
+python -m unittest discover tools/character -p 'test_*.py'
+node tools/character/review-test.cjs
+```
+
+12 Python tests passed. Three complete blinks hide both irises at 66–67, 123–124 and 228–229. Both pupils are at least 75% exposed in 174 of 186 samples. Relative to the projected globe centre, the mean of the two pupil positions moves by more than one pixel in only six of 170 adjacent visible pairs. The median step is 0.019 px at 384 square. The median discrepancy between the darkest patch and predicted centre is 0.76 px. This cannot verify such small movements visually. The camera angle uses the same 0.049 rad visual axis compensation as the rig. Shadows, tears and lashes can all bias the image readings. The lip corners still relax too far before the smile. Continue checking the captured-image result as well as the solver.
