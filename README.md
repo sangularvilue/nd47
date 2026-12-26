@@ -4,7 +4,7 @@ A non-commercial fan project: a walkable 3D model of the University of Notre Dam
 built as the prototype for a Hitman-style game. Not affiliated with or endorsed by the University of Notre Dame.
 
 **Play:** open the GitHub Pages URL for this repo. Desktop: WASD + mouse, F drone, P photo mode, M map, B report a problem, Tab objectives, 1–8 landmarks, N sound,
-O quality, G Google reference. Phone: left thumb joystick, drag right side to look, buttons along the top.
+O quality, G Google reference. Phone: see [Phone controls](#phone-controls).
 Map: drag to pan, scroll or pinch to zoom, click or tap anywhere to travel there.
 
 The model covers the Notre Dame campus and nothing else: about 2.2 × 1.9 km, cut at the University's own boundary. The trees
@@ -20,7 +20,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Wall materials (`assets/walls/`): bricks of the halls from the 1930s on cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0); the buff brick of the older halls and the limestone are procedural. All made by `tools/walls/make_tiles.py`
-- People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`.
+- People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`. Smaller files for phones (`anim_*_s.bin`, `*_ns.jpg`, `assets/faces/gen/skins_s.webp`) are cut from these by `tools/people/lite.py`.
 - How people move (`assets/people/anim_*.bin`, made by `tools/people/clips.mjs`): motion capture of the Microsoft Rocketbox library (MIT, as above) and, for the
   manner of walking (hands in pockets, on the phone, old, proud, elated, waving, skipping, hands behind the back), of the 100STYLE dataset by Ian Mason, Sebastian
   Starke and Taku Komura, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/, https://doi.org/10.5281/zenodo.8127870, paper https://doi.org/10.1145/3522618).
@@ -66,6 +66,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Entrances and windows (`src/extras/doors*`, `assets/doors`): oak grain from Poly Haven's oak_veneer_01; the rooms behind the glass are Poly Haven interior panoramas (hotel_room, relax_inn_seaview_suite, church_meeting_room, poly_haven_studio, church_stairway, entrance_hall, st_fagans_interior, lythwood_lounge), all CC0. They stand in for campus interiors and are not photographs of them. Built by `tools/doors_textures.py`
 - Grotto stone (`assets/grotto/`): granite from Poly Haven rock_04 and rock_08, sandstone flags from worn_rock_natural_01 (all CC0), ground cover (`cover.webp`) from this project's own plant atlas, baked by `tools/grotto/bake.py`; the stones, statues and fittings are modelled in code
 - Walk textures: `brushed_concrete_03` and `granular_concrete` from [Poly Haven](https://polyhaven.com), `PavingStones092` and `LeafSet011/012/015/021` from [ambientCG](https://ambientcg.com), all CC0, baked by `tools/walks/`. Footpath surface tags in `data/walks.json`: © OpenStreetMap contributors, ODbL. `node tools/walks/check.mjs` measures coverage, overlaps and height of every footpath.
+- Leaves lying on lawns and walks (`src/lying.js`): the same `assets/walks/leaves.webp` (ambientCG LeafSets, CC0), tinted by the tree above. Panoramas and ground scans from Poly Haven (CC0) were looked at for how leaves gather; nothing of them is shipped.
 - Game-day dressing (`assets/dressing/`): surfaces from Poly Haven poly_wool_herringbone, polar_fleece, knitted_fleece, leather_white, plywood, rubberized_track, rough_linen and forest_leaves_02, and ambientCG Fabric066, Paper001 and Metal009 (all CC0), baked to grey layers by `tools/dressing/atlas.py`; plastic and tarpaulin are procedural. Blankets, jackets, scarves and the tablecloth are draped by our own cloth solver, `tools/dressing/drape.mjs`; every object is modelled in code, and signs, programs and chalk drawings are drawn at load
 - Basilica interior (src/extras/basilica): stained glass and paintings are photographs of public-domain works from
   [The Metropolitan Museum of Art, Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) (CC0), not
@@ -175,9 +176,17 @@ OpenStreetMap heights and assumed roofs.
 - **Photo mode** (`src/photo.js`): pauses the world; saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
 - **Sound** (`src/audio.js`, `src/synth.js`): all synthesised in the browser, no recordings. The bells, the drum cadence and the bird calls are
   original imitations, not the Basilica's real bells or any band's music. Nothing plays before the first click, tap or key.
+## Phone controls
+
+Upright or sideways. The left thumb may land anywhere on the left half: a little way strolls, further walks, to the rim runs. The right thumb looks; two fingers on the
+right half move the camera nearer or further, or zoom a photo. Doors, seats and lifts show a button when you are near. In the drone a bar on the right goes up and down.
+The menu has the rest: report a problem, objectives, landmark views by name, sound, graphics quality, the Google reference, the way back to the title.
+On an iPhone, Share, then *Add to Home Screen*, starts the game without the browser's bars. Code: `src/touch.js`.
+`node tools/touch.cjs` does everything the keyboard can do with fingers, on an iPhone-sized screen both ways up (`CAMPUS=1` on the real campus instead of its plain stand-in).
+
 ## Reporting problems
 
-For everybody who sees something wrong. Press **B** while walking, flying or in photo mode (on a phone: photo mode, then *Report a problem*). The picture
+For everybody who sees something wrong. Press **B** while walking, flying or in photo mode (on a phone: menu, then *Report a problem*). The picture
 stands still. Click the wrong spot, or drag a circle round it; choose the kind of problem, type a note, save. **My list** in the same bar shows all
 reports: go back to the exact view, edit, copy a link, delete.
 
@@ -200,11 +209,13 @@ About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3
 - `src/crowd/sheet.js` photographs a dozen of the Rocketbox people from all sides when the page loads (nothing extra is downloaded). Beyond
   about 70 m everybody is a card with such a picture, wearing the same outfit as the full body that takes its place when you come closer.
 - `src/crowd/masses.js` holds the people, 40 bytes each, and hands those nearby to `src/crowd.js`, where they step round you and each other.
+- `src/crowd/looks.js` gives each of them one of the generated faces, with its skin and hair on the card too, and `glasses.js` puts sunglasses (26 of 101
+  adults, a guess) or plain ones (12) on their noses, near and far.
 - `src/crowd/acts.js` says which clips stand for what people do, `party.js` who walks with whom, `flow.js` leads most of them from the car parks and
   halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
 - `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. All seven car types (SUV, sedan, pickup, minivan, hatchback, small town car, an older square four-by-four) are our own, of no make: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
 - `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
-  `node tools/shadowfit.cjs <out folder> [quick]` (playwright) compares what everybody looks like from the sun with the shadow they cast, near and far; run it after any change to people or shadows. With `change` as the second argument it compares each body with the card that takes its place, as the visitor sees them (outline, light, colour), and writes strips of the change. With `heads` it compares the heads close up, from 12 directions and with five hair colours: no specks, and the face as bright as the body's. `SEED=<n>` puts other people there, `LEVEL=high` or `low` measures another quality. `tools/people/far.mjs` makes `assets/people/far.bin`, the coarsest level of the bodies near that change; run it after `build.mjs`.
+  `node tools/shadowfit.cjs <out folder> [quick]` (playwright) compares what everybody looks like from the sun with the shadow they cast, near and far; run it after any change to people or shadows. With `change` as the second argument it compares each body with the card that takes its place, as the visitor sees them (outline, light, colour), and writes strips of the change. With `heads` it compares the heads close up, from 12 directions and with five hair colours: no specks, and the face as bright as the body's. `heads faces` does so for the generated faces, by complexion. With `stands` it does the same for the people in the stadium; `rows` takes pictures in the real bowl before and after and measures how dark the rows get (`ROWS=`, see the head of the file). The people in the stands cast shadows of their own shape; `?standshade=-1` in the address turns that off, `0` to `7` leaves it to one eighth of the bowl. `SEED=<n>` puts other people there, `LEVEL=high` or `low` measures another quality. `tools/people/far.mjs` makes `assets/people/far.bin`, the coarsest level of the bodies near that change; run it after `build.mjs`.
 
 ## Doors, people and physics
 

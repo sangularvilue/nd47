@@ -23,7 +23,7 @@ const RAMP = {
   locust: ['#6e7c3a', '#8f843a', '#a78638', '#b08336', '#a47536'],
   birch: ['#667a36', '#88803a', '#a5863a', '#ae843a', '#a07338'],
   pinoak: ['#5f6a34', '#80683a', '#8c5c3c', '#85483a', '#6d3a32'], arbor: ['#2e4025', '#364a29', '#40552f'],
-  pine: ['#374a28', '#3f532e', '#4a5d35'], spruce: ['#2d4227', '#354d2d', '#405836'], hemlock: ['#27382a', '#2e4331', '#3a533f'], blue: ['#324441', '#3d4f4d', '#516562'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
+  pine: ['#33472f', '#3c523a', '#475f47'], spruce: ['#2d4227', '#354d2d', '#405836'], hemlock: ['#27382a', '#2e4331', '#3a533f'], blue: ['#324441', '#3d4f4d', '#516562'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
   copper: ['#84583a', '#966840', '#a67846', '#ad8650'], weep: ['#273b24', '#2f4727', '#3b542e'], dark: ['#283926', '#304227', '#3e512d'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 // Living colours of maples, measured on photographs in sun (hue 38 to 60 degrees for the yellow ones): a leaf in October is as bright as paint, the brown comes only when it is dry
@@ -45,7 +45,7 @@ const ramp = (k, t, out, pure) => { const a = (pure && LINP[k]) || LIN[k], x = M
 // Mips are built here: each one gets its alpha scaled until as many texels pass the cut-out test as at full size,
 // so distant crowns neither thin out nor shimmer.
 const CUT = 0.42;
-export const spray = { map: null, litter: null };
+export const spray = { map: null, litter: null, leaf: null };
 const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
 const OPEN = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);              // cells whose cut-out is done by CUTOUT and keeps the plain average
 async function loadSprays(url) {
@@ -98,12 +98,23 @@ const SPOT = `
   #else
   #define FOOT max(length(dFdx(vMapUv)), length(dFdy(vMapUv)))
   #endif
+  #ifdef NEEDLES
+  // Needles too thin for a pixel are drawn as fine strokes that run out from the foot of the spray, one pixel wide: never as patches the size of a leaf
+  #define STROKE(s) stroke(vMapUv, FOOT, s)
+  float stroke(vec2 uv, float foot, float s) { vec2 u = uv * 4.0, c = floor(u), q = u - c - vec2(0.5, -0.1); float l = exp2(ceil(log2(max(foot * 4.0, 1e-5)))), r = length(q), a = floor(atan(q.x, q.y) * exp2(floor(log2(max(r / l, 1.0))))), k = floor(r / (l * NEEDLES) + fract(sin(a * 12.9898 + c.x * 7.1 + c.y * 3.7) * 43758.5453)); return fract(sin(dot(vec2(a, k) + c * 17.0, vec2(12.9898, 78.233)) + s) * 43758.5453); }
+  #endif
   float spot(vec2 p) { float l = max(length(dFdx(p)), length(dFdy(p))), s = exp2(ceil(log2(max(l, 1e-7)))); vec2 c = floor(p / s); return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }`;
 // From some way off a card shows its twig four times at half size, each copy turned another way: many small leaves for the same two triangles
 const FOLD = `
   vec2 fold4(vec2 u, out vec2 turn, out float q1) { vec2 c = floor(u * 4.0), g = (u * 4.0 - c) * 2.0, q = min(floor(g), 1.0); q1 = q.x + 2.0 * q.y; vec2 h = fract(sin(vec2(dot(q + c * 3.0, vec2(12.9898, 78.233)), dot(q + c * 5.0, vec2(39.346, 11.135)))) * 43758.5453);
     turn = vec2(h.x < 0.5 ? -1.0 : 1.0, h.y < 0.35 ? -1.0 : 1.0); return (c + 0.012 + 0.976 * ((g - q - 0.5) * turn + 0.5)) * 0.25; }`;
-const CUTOUT = `{ float px = FOOT * 2048.0 * (1.0 + FOLDK); if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }`;
+const CUTOUT = `
+  #ifdef NEEDLES
+  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, (NEEDLES > 5.0 ? mix(0.96, 0.58, smoothstep(36.0, 80.0, px)) : 0.64), STROKE(0.0)), NEEDLES > 5.0 ? smoothstep(1.5, 16.0, px) : smoothstep(3.0, 26.0, px))) discard; }
+  #else
+  { float px = FOOT * 2048.0 * (1.0 + FOLDK); if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }
+  #endif
+`;
 const DITHER = 'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 const CROWN = `
   uniform vec3 uSun; uniform vec4 uCrown;
@@ -167,7 +178,7 @@ const BAKED_MAP = `
         gFold = step(0.04 + 0.86 * fract(vSd * 37.0) + 0.1 * spot(vMapUv + 0.21), smoothstep(10.0, 30.0, vViewPosition.z)); if (gFold > 0.5) { fUv = fold4(vMapUv, fT, fQ); fQ = 1.7 + fQ * 2.3; }
         vec4 lt = textureGrad(map, fUv, fx * 0.54 * (1.0 + gFold), fy * 0.54 * (1.0 + gFold)), ln = textureGrad(uNor, fUv, fx * 0.7 * (1.0 + gFold), fy * 0.7 * (1.0 + gFold)); ln.xy = (ln.xy - 0.5) * fT + 0.5; diffuseColor.a *= lt.a;
         #else
-        vec4 lt = texture2D(map, vMapUv, -0.9), ln = texture2D(uNor, vMapUv, -0.5); diffuseColor.a *= lt.a; const float fQ = 0.0;
+        vec4 lt = texture2D(map, vMapUv, 0.4), ln = texture2D(uNor, vMapUv, 0.7); diffuseColor.a *= lt.a; const float fQ = 0.0;
         #endif
         vec3 faceN, eyeV = normalize(vViewPosition), bakedN; {
           vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv); faceN = cross(q0, q1); float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
@@ -176,8 +187,16 @@ const BAKED_MAP = `
         diffuseColor.a *= smoothstep(0.2, 0.46, dot(faceN, eyeV));
         // further off the numbers of the leaves run together: from there every spot the size of a leaf, or of a pixel, gets its own
         float ft = FOOT, far = smoothstep(0.002, 0.007, ft); vec2 lc = floor(vMapUv / max(LEAFUV * (1.0 - 0.5 * FOLDK), exp2(ceil(log2(ft))))); vec3 lh = fract(sin(dot(lc, vec2(12.9898, 78.233)) + vec3(0.0, 1.7, 4.1)) * 43758.5453);
+        
+        #ifdef NEEDLES
+        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + (lh - 0.5) * 0.2 * far); lh = 0.5 + (lh - 0.5) * (1.0 - 0.6 * far);          // little difference from stroke to stroke: it would flicker as one walks
+        #else
         bakedN = normalize(bakedN + (lh - 0.5) * 1.5 * far);
+        #endif
         float id = mix(clamp((ln.z - 0.5) * 1.25 + 0.5, 0.0, 1.0), lh.x, far), i2 = fract(id * 17.3 + vTint.g * 31.0 + fQ);
+        #ifdef NEEDLES
+        i2 = mix(i2, lh.y, far);
+        #endif
         // every spray lacks other leaves, so no two have the same outline
         float gone = fract(sin(floor(ln.z * 24.0) * 12.9898 + (floor(vSd * 255.0 + 0.5) + fQ) * 78.233) * 43758.5453), gone2 = fract(sin(dot(floor(vMapUv * 30.0), vec2(12.9898, 78.233)) + floor(vSd * 255.0 + 0.5) * 3.7) * 43758.5453);
         if (uThin > 0.5) diffuseColor.a *= mix(abs(ln.z - 0.5) < 0.03 || gone > GONE ? 1.0 : 0.0, gone2 > 0.05 ? 1.0 : 0.0, far);
@@ -216,7 +235,7 @@ const leafBegin = (mid, shrub, limbed) => `
   #ifdef BAKED
     cardS *= 1.0 - smoothstep(-0.12, 0.12, aInst.w * smoothstep(0.35, 1.0, aC.y / uTop) - aV.z);          // tops and outer twigs go bare first
   #endif
-  ${limbed ? '{ float up = cW.y - iP.y, lim = min(2.3, 0.23 * uTop * iS); cardS *= smoothstep(lim - 0.35, lim + 0.45, up + (aV.z - 0.5) * 0.4); }          // limbed up: heads and mowers pass below' : ''}
+  ${limbed ? '{ float up = cW.y - iP.y, lim = min(2.3, 0.23 * uTop * iS); cardS *= smoothstep(lim - 0.35, lim + 0.45, up + (aV.z - 0.5) * 0.4) * step(lim + 0.15, aV.w * 12.0 * iS); }          // limbed up: heads and mowers pass below' : ''}
   #ifndef TREE_SHADOW
     ${shrub ? '' : 'cardS *= 1.0 - smoothstep(0.0, 0.25, (aInst.y - 0.4) * 2.084 - aV.z);          // on its way to the far version: spray after spray goes'}
     cardS *= smoothstep(0.35, 1.7, distance(uEye, cW));       // never a leaf across the lens
@@ -240,7 +259,7 @@ const leafBegin = (mid, shrub, limbed) => `
 export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uTop = { value: V.top };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
-  if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = '';
+  if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = ''; if (V.needle && V.baked) m.defines.NEEDLES = V.sp === 'pine' ? '10.0' : '3.0';
   patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : ''), (sh) => {
     share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.045, 0.045, 0.04, 0.04, 0.026, 0.024, 0.032, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 } });            // needles let hardly any light through
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun;`)
@@ -312,10 +331,10 @@ ${BAKED_MAP}
 function barkMaterial(tex, V) {
   const uTop = { value: V.top }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uShell = { value: V.shell ? 1 : 0 }, uKind = { value: { sycamore: 1, birch: 2 }[V.sp] || 0 }, uRelief = { value: { oak: 0.024, maple: 0.022, pine: 0.018 }[V.bark] || 0.003 };
   const m = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.nor, roughness: 0.93, color: V.fine ? barkK(V).multiply(new THREE.Color(V.tint || 0xffffff)) : V.baked ? new THREE.Color(0.95, 1.35, 1.9) : V.tint || 0xffffff, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: 0.7 });
-  const vs = (sh) => { share(sh, { uTop, uCrown, uRelief, uShell, uKind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTop, uGrow; uniform vec3 uEye; uniform vec4 uLod, uCrown; ${SWAY} varying vec2 vBk; varying vec4 vBp;`)
+  const vs = (sh) => { share(sh, { uTop, uCrown, uRelief, uShell, uKind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTop, uGrow; uniform vec3 uEye; uniform vec4 uLod, uCrown; ${SWAY} ${V.con ? '' : 'attribute float aHi;'} varying vec2 vBk; varying vec4 vBp;`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz); transformed += sway(position, iP, uTop); vBp = vec4(position * iS, normalize(mat3(instanceMatrix) * normal).z);
-        vBk = vec2(0.0); vec3 q = (position - vec3(0.0, uCrown.y, 0.0)) / uCrown.xzx;
+        vBk = vec2(${V.con ? '1.0' : 'aHi * iS - min(2.3, 0.23 * uTop * iS) - 0.15'}, 0.0); vec3 q = (position - vec3(0.0, uCrown.y, 0.0)) / uCrown.xzx;
         vBk.y = position.y * iS < 1.2 ? mix(0.55, 1.0, smoothstep(0.0, 1.0, position.y * iS)) : mix(0.72, 1.0, smoothstep(0.35, 1.05, length(q))); }`); };
   patch(m, 'bark' + (V.con ? 'C' : V.bark === 'smooth' ? 'S' : ''), (sh) => { vs(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vBk; varying vec4 vBp; uniform float uRelief, uShell, uKind; ${DITHER}
@@ -323,6 +342,7 @@ function barkMaterial(tex, V) {
         float bN(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
           return mix(mix(mix(bH(i), bH(i + e.yxx), f.x), mix(bH(i + e.xyx), bH(i + e.yyx), f.x), f.y), mix(mix(bH(i + e.xxy), bH(i + e.yxy), f.x), mix(bH(i + e.xyy), bH(i + 1.0), f.x), f.y), f.z); }`)
       .replace('#include <map_fragment>', `
+        if (vBk.x < 0.0) discard;          // limbed up: a limb goes with the last of its leaves (leafBegin)
         vec2 bUv = vMapUv; float near = 1.0 - smoothstep(6.0, 11.0, length(vViewPosition)); vec2 gx = dFdx(vMapUv), gy = dFdy(vMapUv); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
         if (near > 0.01) { // the furrows have depth: walk the eye ray down into the bark
           vec3 bn = normalize(vNormal), r = normalize(-vViewPosition), a = cross(py, bn), b = cross(bn, px); float det = dot(px, a);
@@ -330,7 +350,7 @@ function barkMaterial(tex, V) {
             vec3 v = (r - bn * dn) / max(-dn, 0.3) * dep; vec2 st = vec2(dot(gu, v), dot(gv, v)) / 9.0; float h0 = 1.0, d0 = 0.0, h = 1.0;
             for (int i = 0; i < 9; i++) { h = 1.0 - smoothstep(0.03, 0.34, textureGrad(map, bUv, gx, gy).g); float d = float(i) / 9.0; if (d >= h) { float w = (d - h) / max(d - h + h0 - d0, 1e-4); bUv -= st * w; break; } h0 = h; d0 = d; bUv += st; } } }
         vec3 bk = textureGrad(map, bUv, gx, gy).rgb; { float mossy = 1.0 - smoothstep(0.35, 0.62, bk.b / max(bk.g, 0.01)); bk = mix(bk, dot(bk, vec3(0.3, 0.6, 0.1)) * vec3(1.0, 0.95, 0.78), 0.65 * mossy * uShell); } diffuseColor.rgb *= bk;
-        diffuseColor.rgb *= 0.72 + 0.56 * texture2D(map, vMapUv * 0.23 + 0.37).g;
+        diffuseColor.rgb *= 0.72 + 0.56 * texture2D(map, vMapUv * 0.23 + 0.37).g;${V.con ? ' float cone = step(40.0, vMapUv.x);' : ''}
         { float hollow = 1.0 - smoothstep(0.02, 0.2, bk.g), broad = bN(vBp.xyz * vec3(2.2, 0.8, 2.2)), fine = bN(vBp.xyz * vec3(9.0, 4.0, 9.0)), run = bN(vBp.xyz * vec3(7.0, 0.35, 7.0) + 3.0);
           diffuseColor.rgb *= mix(1.0, 0.5, hollow * near) * (0.74 + 0.5 * broad) * mix(1.0, 0.66, smoothstep(0.58, 0.8, run));               // dark hollows, patches, and streaks where rain runs down
           float foot = 1.0 - smoothstep(0.0, 0.5, vBp.y + 0.3 * fine), moss = smoothstep(0.35, 0.75, -vBp.w * 0.45 + 0.6 * broad + 0.35 * fine - 0.12 * vBp.y);
@@ -343,14 +363,14 @@ function barkMaterial(tex, V) {
             c *= 1.0 - 0.45 * near * (1.0 - smoothstep(0.0, 0.035, min(abs(b - 0.48), abs(a - 0.585))));          // the rims of the flakes stand off and throw a line of shade
             float cr = bN(w * vec3(26.0, 10.0, 26.0) + 3.0), scaly = 1.0 - smoothstep(0.7, 3.4, vBp.y + 2.2 * (broad - 0.5)); c = mix(c, vec3(0.16, 0.128, 0.098) * (0.7 + 0.6 * b) * mix(0.55, 1.0, smoothstep(0.02, 0.11, abs(cr - 0.5))), scaly);
             diffuseColor.rgb = c * (0.75 + 0.4 * fine) * (0.8 + 0.25 * smoothstep(0.1, 0.4, bk.g)); }
-          else if (uKind > 1.5) { float dash = smoothstep(0.7, 0.78, bN(vBp.xyz * vec3(6.0, 42.0, 6.0))), scar = smoothstep(0.76, 0.84, bN(vBp.xyz * vec3(3.0, 5.0, 3.0) + 11.0)); diffuseColor.rgb *= mix(1.0, 0.3, max(dash * 0.8, scar)) * mix(0.45, 1.0, smoothstep(0.1, 1.3, vBp.y + fine)); } }`)
+          else if (uKind > 1.5) { float dash = smoothstep(0.7, 0.78, bN(vBp.xyz * vec3(6.0, 42.0, 6.0))), scar = smoothstep(0.76, 0.84, bN(vBp.xyz * vec3(3.0, 5.0, 3.0) + 11.0)); diffuseColor.rgb *= mix(1.0, 0.3, max(dash * 0.8, scar)) * mix(0.45, 1.0, smoothstep(0.1, 1.3, vBp.y + fine)); }${V.con ? ' if (cone > 0.5) { vec2 s = vec2(vMapUv.x * 6.0 + 0.5 * floor(vMapUv.y * 9.0), vMapUv.y * 9.0); s = fract(s) - 0.5; diffuseColor.rgb = vec3(0.27, 0.155, 0.075) * (0.55 + 0.75 * smoothstep(0.62, 0.1, length(s))); }' : ''} }`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('vNormalMapUv', 'bUv'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.17 * vBk.y;      // sunlight handed on from the leaves and the ground
         #endif`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vBk.y * (' + (V.con ? '1.2' : V.bark === 'smooth' ? '2.4' : '2.8') + ' + 0.7 * smoothstep(2.5, 5.0, vBp.y)); reflectedLight.indirectSpecular *= vBk.y;'); });    // limbs catch what the leaves round them scatter
-  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = vs; d.customProgramCacheKey = () => 'barkDepth';
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = (sh) => { vs(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBk;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vBk.x < 0.0) discard;'); }; d.customProgramCacheKey = () => 'barkDepth' + (V.con ? 'C' : '');
   return { m, d };
 }
 
@@ -490,7 +510,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   const barks = {}; const [tex, litter] = await Promise.all([loadSprays(dir + 'sprays.webp'), loadLitter(dir + 'litter.webp'), ...['oak', 'maple', 'smooth', 'pine'].map(async (n) => {
     const [map, nor] = await Promise.all([get(`bark_${n}_diff.webp`, true), get(`bark_${n}_nor.webp`)]), c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(map.image, 0, 0, 8, 8); const p = g.getImageData(0, 0, 8, 8).data, a = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) a[k] += p[i + k] / p.length * 4 / 255;
     barks[n] = { map, nor, avg: new THREE.Color().setRGB(...a, THREE.SRGBColorSpace) }; })]);
-  spray.map = tex; spray.litter = litter; spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4;
+  spray.map = tex; spray.litter = litter; if (/tex\/$/.test(dir)) spray.leaf = await get('../walks/leaves.webp', true); spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4;
   const V = [];
   for (let i = 0; i < VARIANTS.length; i++) { V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
 
@@ -512,11 +532,12 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     else { shape = pickSp(hash1(i * 3 + 1)); if (h < 9 && (shape === 'sycamore' || shape === 'oak')) shape = 'linden'; if (shape === 'oak' && h < 19 && hash1(i * 37 + 2) < 0.4) shape = 'pinoak'; rk = shape; if (shape === 'red') shape = 'maple'; if (h < 9 && rk === 'linden' && r < 0.35) rk = 'red'; turn = 0.33 + (g - 0.5) * 2.7; if (rk === 'oak') turn -= 0.08; if (shape !== 'locust' && shape !== 'birch' && hash1(i * 31 + 9) < 0.12) rk = 'tan'; }
     if (rk === 'maple') { // no two maples in a row alike: clear yellow, some still half green, gold to orange, a few red
       const u = hash1(i * 47 + 3), w = hash1(i * 53 + 8); if (u < 0.36) { rk = 'mgold'; turn = 0.36 + 0.42 * w; } else turn = u < 0.5 ? 0.08 + 0.16 * w : u < 0.82 ? 0.36 + 0.28 * w : 0.68 + 0.2 * w; }
+    let slim = 1; if (shape === 'pine' && h < 10.5 && by.spruce) { shape = 'spruce'; if (rk === 'spruce') rk = 'pine'; slim = kerb(t[0], t[1]) < h * 0.25 ? 0.72 : 0.92; } // the grown pine scaled down stood as a few thin tufts on a pole: a young conifer is closed to the ground, kept narrow beside a walk
     const vs = by[shape]; let v = vs[0], bd = 1e9; for (const k of vs) { const d = Math.abs(Math.log(h / k.top)) + 0.12 * hash1(i * 19 + k.i); if (d < bd) { bd = d; v = k; } }
-    const s = h / v.top, wide = s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
+    const s = h / v.top, wide = slim * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
-    if (v.con) { c1.multiplyScalar(1.42); if (v.sp === 'bspruce' || rk === 'blue') { c1.r *= 0.94; c1.b *= 1.12; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
+    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.3 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.r *= 0.94; c1.b *= 1.12; } else if (v.sp === 'pine') { c1.r *= 0.9; c1.b *= 1.3; c2.b *= 1.15; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
     return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };

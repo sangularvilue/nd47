@@ -148,7 +148,7 @@ export function buildHud(data, L) {
     }
     { const x = X(me), y = Y(me); bg.save(); bg.translate(x, y); bg.rotate(-me[2]); bg.fillStyle = '#fff'; bg.strokeStyle = '#111'; bg.lineWidth = 2.5 * k; bg.beginPath(); bg.moveTo(0, -12 * k); bg.lineTo(8 * k, 9 * k); bg.lineTo(0, 4 * k); bg.lineTo(-8 * k, 9 * k); bg.closePath(); bg.stroke(); bg.fill(); bg.restore(); }
     // scale bar
-    { const m = [50, 100, 200, 500, 1000].find((q) => q * s > 70 * k) || 1000, x = 24 * k, y = h - 26 * k; bg.strokeStyle = INK; bg.lineWidth = 2 * k; bg.beginPath(); bg.moveTo(x, y - 5 * k); bg.lineTo(x, y); bg.lineTo(x + m * s, y); bg.lineTo(x + m * s, y - 5 * k); bg.stroke(); bg.font = `500 ${12 * k}px "Barlow Condensed", "Arial Narrow", sans-serif`; bg.fillStyle = INK; bg.textAlign = 'left'; bg.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', x, y - 13 * k); }
+    { const m = [50, 100, 200, 500, 1000].find((q) => q * s > 70 * k) || 1000, css = getComputedStyle(document.documentElement), pad = (n) => (parseFloat(css.getPropertyValue(n)) || 0) * k, x = 24 * k + pad('--sl'), y = h - 26 * k - pad('--sb'); bg.strokeStyle = INK; bg.lineWidth = 2 * k; bg.beginPath(); bg.moveTo(x, y - 5 * k); bg.lineTo(x, y); bg.lineTo(x + m * s, y); bg.lineTo(x + m * s, y - 5 * k); bg.stroke(); bg.font = `500 ${12 * k}px "Barlow Condensed", "Arial Narrow", sans-serif`; bg.fillStyle = INK; bg.textAlign = 'left'; bg.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', x, y - 13 * k); }
   }
   // drag to pan, wheel or pinch to zoom, click or tap to travel there
   function mapInput(onTravel) {
