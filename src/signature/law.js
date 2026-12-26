@@ -13,6 +13,12 @@ export const LAWSCHOOL = 76245805;
 const X = 69.1, OUT = -345.9, NORTH = -348.8, WEST = 61.8, END = 58.6, DOOR = 0.9, TREAD = 0.32, OAK = [0.15, 0.05, 0.03];
 const low = (u, w = 2.4) => win(u, w, 1.45, 3.7, { n: Math.round(w / 0.6), ring: 0.2, z: 0.2, r: 0.35 }), mid = (u, w = 1.5) => win(u, w, 6.1, 8.5, { n: 2, ring: 0.18, z: 0.2 }), top = (u) => win(u, 0.8, 9.9, 12.0, { n: 1, ring: 0.18, z: 0.2 });
 const COLS = [92.4, 88.1, 83.8, 79.5, 75.4], BAYS = [-361.0, -365.8, -370.6, -375.4, -380.2]; // assumed spacing of the front left of the entrance; five bays of the west side
+// walls no picture shows (east range, courts): paired lights in three rows, one every 4.4 m (assumed), in the same brick as the rest
+function rest([x0, y0, x1, y1, z0, z1]) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 3.4 || z1 < 10.5 || z0 > 8.5) return null; const n = Math.max(1, Math.round((L - 1) / 4.4)), out = [];
+  for (let i = 0; i < n; i++) for (const [p, q] of [[1.45, 3.6], [5.7, 7.9], [9.5, 11.6]]) if (p > z0 + 0.4 && q < z1 - 0.3) out.push(win(L * (i + 0.5) / n, 1.4, p, q, { n: 2, ring: 0.2, z: 0.2 })); return out.length ? out : null;
+}
+const sameHoles = (p, r) => p && p !== 'own' && p.holes?.length === r.length && p.holes.every((h, i) => h[0] === r[i].a && h[1] === r[i].y0);
 const fronts = (b) => { const P = turn(b.ax); return { N: [new Face(P(100, NORTH), P(50, NORTH)), (u) => 100 - u], E: [new Face(P(100, OUT), P(50, OUT)), (u) => 100 - u], G: [new Face(P(END, -340), P(END, -400)), (v) => -340 - v], S: [new Face(P(WEST, -340), P(WEST, -400)), (v) => -340 - v] }; };
 const holes = (hs, at) => hs.map((h) => { const m = (h.a + h.b) / 2, w = (h.b - h.a) / 2, s = at(m); return [s - w, h.y0, s + w, h.y1 + (h.r || 0)]; });
 const front = () => [...COLS.flatMap((u) => [low(u), mid(u), top(u)]), low(61.7, 2.7), mid(61.7), top(61.7)], hall = () => BAYS.flatMap((v) => [win(v, 1.7, 5.4, 11.2, { n: 2, ny: [7.3, 9.3], ring: 0.22, z: 0.22 }), win(v, 1.1, 1.0, 2.9, { n: 2, r: 0.8, pt: true, ring: 0.2, z: 0.2 })]), end = () => [-351.2, -356.6].map((v) => win(v, 0.75, 1.5, 3.0, { n: 1, r: 0.55, pt: true, ring: 0.18, z: 0.2 }));
@@ -31,8 +37,9 @@ export function prepareLaw(data) {
     if (v !== null && near(v, -358.6) && c < 62) return { win: [] };
     if (w[5] > 19 && c < 70 && a < 70) return { win: [] };                                           // the tower
     if (w[5] < 6.3 && c < 62) return { win: [], holes: u !== null && near(u, 58.4) ? [[Math.min(at(-386.3), at(-384.4)), -1.5, Math.max(at(-386.3), at(-384.4)), 3.6]] : v !== null ? [[Math.min(at(61), at(59.2)), -1.5, Math.max(at(61), at(59.2)), 3.6]] : [] };
-    return u !== null && (near(u, 64.8) || near(u, 73.4)) && c > -347 && a < -347 ? { win: [] } : null;
+    if (u !== null && (near(u, 64.8) || near(u, 73.4)) && c > -347 && a < -347) return { win: [] }; const r = rest(w); return r ? { win: [], holes: r.map((h) => [h.a, h.y0, h.b, h.y1]) } : null;
   };
+  b.rest = b.w.filter((w) => rest(w) && sameHoles(b.plan(w), rest(w)));
   b.rf = (b.rf || []).filter((f) => { const m = b.m[f[1]], c = L(m[0], m[1]); return !(f[0] === 1 && c[1] > -355 && c[0] < 80); }); // the bay itself and its two sides, read as dormers
   b.pipes = ([x, y]) => { const [u, v] = L(x, y); return v < -405 || (v > -390 && v < -344 && u < 80); }; // south of the entrance court the few that show are drawn in eck.js and lawarch.js
   b.lean = (g) => ({ ...g, plain: g.blend || g.plain });
@@ -48,7 +55,7 @@ export const lawSolids = (b) => { if (!b.law) return []; const { F, s } = flight
 
 export function drawLaw(b, gbs, tint) {
   if (!b.law) return; const whole = gbs.trim; gbs = { ...lean(gbs, 0.24), whole }; const T = gbs.trim, fine = gbs.fine || T, { N, E, G, S } = fronts(b), P = turn(b.ax), on = ([F, at], hs) => { for (const h of hs) { const m = at((h.a + h.b) / 2), w = (h.b - h.a) / 2; lite(F, gbs, { ...h, a: m - w, b: m + w }, 0); } };
-  drawArch(b, gbs, tint); drawEck(b, gbs, tint); on(N, front()); on(S, hall()); on(G, end());
+  drawArch(b, gbs, tint); drawEck(b, gbs, tint); const near = { ...gbs, detail: fine }; for (const w of b.rest) { const F = new Face([w[0], w[1]], [w[2], w[3]]); for (const h of rest(w)) lite(F, near, h, 0); } on(N, front()); on(S, hall()); on(G, end());
   // ---- the entrance bay: steps, a door with a straight head under a pointed stone field, the tall window, buttresses
   { const [F, at] = E, s = at(X), f = flight(b), y = DOOR, h = { a: s - 1.45, b: s + 1.45, y0: y, y1: 3.0, r: 1.6, pt: true };
     F.flat(T, h.a, h.b, 3.0, 4.6, -0.42, LIME); for (const k of [-1, 1]) F.flat(T, ...[s + k * 1.0, s + k * 1.45].sort((p, q) => p - q), y, 3.0, -0.42, LIME); F.flat(T, s - 1.0, s + 1.0, y, 3.25, -0.4, OAK); F.box(fine, s - 0.03, s + 0.03, -0.4, -0.37, y, 3.25, DARK); for (const k of [-0.5, 0.5]) for (const [p, q] of [[1.1, 1.7], [1.85, 3.05]]) F.flat(fine, s + k - 0.33, s + k + 0.33, p, q, -0.385, shade(OAK, 1.35)); F.box(T, s - 1.1, s + 1.1, -0.42, -0.3, 3.25, 3.45, LIME_D);
