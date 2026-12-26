@@ -11,6 +11,7 @@ import { dressRoof, rooftopUnit, roofFittings, wings } from './roofs/dress.js';
 import { buildFitted, facadeOf } from '../buildings.js';
 import { IDS as CROSSROADS } from './crossroads/table.js';
 import { HALLS } from '../halls.js';
+import { weldHalls } from '../slim.js';
 
 let shared = null;
 export const roofMetals = (ctx) => (shared || (shared = makeRoofMaterials(ctx)));
@@ -126,11 +127,13 @@ export async function build(ctx) {
     for (const r of units[b.id] || []) { if (b.noUnit?.(r)) continue; rooftopUnit(plant.at(b.c[0], b.c[1]), r, b.ax, base); stats.units++; }
     if (!lite && quality !== 'low') stats.fittings = (stats.fittings || 0) + roofFittings(bits.at(b.c[0], b.c[1]), b, base, units[b.id] || []);
   }
-  let tris = 0; for (const g of metal.m.values()) if (g.count) { mesh(scene, pack(g), mats.flash).userData.sight = { mirror: false }; tris += g.count / 3; } for (const g of plant.m.values()) if (g.count) { mesh(scene, pack(g), mats.unit, true); tris += g.count / 3; }
+  const made = [], put = (g, m, c) => { const o = mesh(scene, pack(g), m, c); made.push(o.geometry); return o; };
+  let tris = 0; for (const g of metal.m.values()) if (g.count) { put(g, mats.flash).userData.sight = { mirror: false }; tris += g.count / 3; } for (const g of plant.m.values()) if (g.count) { put(g, mats.unit, true); tris += g.count / 3; }
   const BI = []; for (const g of bits.m.values()) if (g.count) { const o = mesh(scene, pack(g), mats.unit, true); o.visible = false; BI.push(o); stats.bits = (stats.bits || 0) + g.count / 3; }
   const gg = guardGeometry(), GI = guards.map((l) => placeGuards(scene, l, gg, mats.bronze)); stats.guards = guards.reduce((s, l) => s + l.length, 0);
   // --- God Quad: the same slate and membrane on the hand-built halls
   await dressHalls(scene, data, mats, stats, { lite, quality });
+  if (lite) { const s = weldHalls(scene, made); console.log('halls', JSON.stringify(s)); }
 stats.tris = tris; stats.ms = Math.round(performance.now() - t0); console.log('roofs', JSON.stringify(stats));
   let acc = 1; const R = quality === 'ultra' ? 75 : 50;
   return { stats, update(dt, cam) { acc += dt; if (acc < 0.25) return; acc = 0; for (const g of GI) { const s = g.boundingSphere; g.visible = cam.distanceTo(s.center) < s.radius + R; } for (const o of BI) { const s = o.geometry.boundingSphere; o.visible = cam.distanceTo(s.center) < s.radius + (quality === 'ultra' ? 190 : 90); } } };
