@@ -1,20 +1,22 @@
 // Ryan, Knott and Siegfried Halls, the south pavilion of the Joyce Center, the brick of Innovation Park. Pages looked at (nothing of them is copied or shipped):
 // tour.nd.edu/locations: ryan-hall, knott-hall, siegfried-hall, innovation-park. The Joyce Center: masses by lidar 2017, its south front and round by two photographs (Commons, architect's project page): shapes and proportions read by eye.
 // Places and heights: lidar 2017, OpenStreetMap, NAIP 2022 (where paving meets the doors). Assumed: which bays of Knott and Siegfried carry oriels; the row of gables of Ryan besides the two the lidar has.
-import { Face, turn, shade, gable, portal, pane, win, block, prism, glaze, LIME, LIME_D, U } from './eastparts.js';
+import { Face, turn, shade, gable, pane, win, block, prism, band, arc, glaze, LIME, LIME_D, U } from './eastparts.js';
+import { TER, baseOf } from '../terrain.js';
+import { cage } from './hardware.js';
 import * as THREE from 'three';
 import { W, area, inPoly } from '../geo.js';
 import { look, box, porch, reworker } from './easthalls.js';
 
 const RYAN = 152173957, KNOTT = 16075454, SIEGFRIED = 16435558, INNOVATION = 147380432, JOYCE = 16075176, PAVILION = JOYCE + 2 ** 32, DOMES = [1186049720, 1186049721];
-const near = (a, b, e = 0.4) => Math.abs(a - b) < e, BRONZE = [0.115, 0.07, 0.036], OAK = [0.34, 0.17, 0.07];
+const near = (a, b, e = 0.4) => Math.abs(a - b) < e, BRONZE = [0.115, 0.07, 0.036], OAK = [0.34, 0.17, 0.07], IRON = [0.03, 0.028, 0.026];
 // the front with the entrance of the twin halls, looking west on one and east on the other: line u, stretch v, middle of the entrance, middles of the oriel columns
 const TWIN = { [KNOTT]: { d: 'E', at: 489.4, v0: 36.1, v1: 52.8, door: 49.8, bays: [44.9, 41.8, 38.7], sign: 1 }, [SIEGFRIED]: { d: 'W', at: 348.2, v0: 12.4, v1: 38, door: 34.9, bays: [30, 26.9, 21, 17.9], sign: -1 } };
-const TOWER = [-87, -80.2, -630.6, -623.6];
+const TOWER = [-87, -78.75, -630.6, -623.6], PORCH = [-80.9, -77.6, -623.6, -620.3]; // Ryan, lidar 2017: tower 18.1 m high, on its north side a flat-roofed block 5.2 m high that stands 1.1 m further out
 
 export function prepareMore(data) {
   const on = reworker(data), get = (id) => data.buildings.find((b) => b.id === id);
-  on(RYAN, (k) => { k.dropWing(([u, v], m) => near(u, -83.4) && near(v, -626.1)); k.drop((p, q, w) => near(w[5], 14.7) && p[0] > -82); k.b.rf = k.b.rf.filter((f) => !(f[1] === 0 && f[2] > 20)); k.cut('u', -80.9, -639.4, -623.6); k.cut('u', -80.9, -666.2, -658.8); });
+  on(RYAN, (k) => { k.b.mixed = true; k.dropWing(([u, v], m) => near(u, -83.4) && near(v, -626.1)); k.drop((p, q, w) => near(w[5], 14.7) && p[0] > -82); k.b.rf = k.b.rf.filter((f) => !(f[1] === 0 && f[2] > 20)); k.cut('u', -80.9, -639.4, -623.6); k.cut('u', -80.9, -666.2, -658.8); });
   for (const id of [KNOTT, SIEGFRIED]) on(id, (k) => { const t = TWIN[id]; k.cut('u', t.at, t.v0, t.v1); k.door(t.at, t.door, 4); });
   { const b = get(INNOVATION); if (b) b.tint = [0.60, 0.62, 0.62]; } // a darker, browner red than the red halls of the village
   for (const id of DOMES) { const b = get(id); if (b) { b.h = 23.2; b.rh = 13.3; b.rc = '#dccdab'; } } // lidar: rim 9.9 m, crown 23.2 m, the curve of a sphere
@@ -33,14 +35,39 @@ const ROOF = { ring: [], beds: [] };
 // a flat cover over an outline, and a strip along its edge
 const cover = (T, o, h, c) => { const v = o.map((q) => new THREE.Vector2(q[0], q[1])); for (const f of THREE.ShapeUtils.triangulateShape(v, [])) { const [p, q, r] = f.map((i) => o[i]), up = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0; T.tri(...(up ? [p, q, r] : [p, r, q]).map((e) => W(e, h)), ...U.slice(0, 3), c); } };
 const edge = (T, o, w, h, c, k) => { for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.3) continue; const n = [-(q[1] - p[1]) / l * w * k, (q[0] - p[0]) / l * w * k], v = [p, q, [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]].map((e) => W(e, h)); T.quad(...(k > 0 ? v : [v[1], v[0], v[3], v[2]]), ...U, c); } };
+// Ryan: the canted stone bay on the tower, three storeys of windows under a sloping stone top
+function ryanOriel(F, gbs, m) {
+  const T = gbs.trim, G = gbs.glass || gbs.units, M = gbs.fine || T, h = 1.45, k = 0.95, d = 0.6, q = [[m - h, 0], [m - k, d], [m + k, d], [m + h, 0]], y1 = 9.1, rows = [[1.3, 3.2], [5.9, 8.1]];
+  for (let i = 0; i < 3; i++) { const S = new Face(F.xy(...q[i]), F.xy(...q[i + 1])), L = S.L, side = i !== 1; let y = -1.5; const lights = side ? [[0.12, L - 0.12]] : [[0.2, L / 2 - 0.08], [L / 2 + 0.08, L - 0.2]];
+    for (const [a, b] of [...rows, [y1, y1]]) { S.flat(T, 0, L, y, a, 0, LIME); y = b; if (a === b) break; let s = 0; for (const [c, e] of [...lights, [L, L]]) { S.flat(T, s, c, a, b, 0, LIME); s = e; if (c === e) break; const V = (x, o, z) => S.P(x, o, z), z = -0.14; T.quad(V(c, 0, a), V(c, z, a), V(c, z, b), V(c, 0, b), ...U, LIME_D); T.quad(V(e, z, a), V(e, 0, a), V(e, 0, b), V(e, z, b), ...U, LIME_D); T.quad(V(c, 0, a), V(e, 0, a), V(e, z, a), V(c, z, a), ...U, LIME); T.quad(V(c, z, b), V(e, z, b), V(e, 0, b), V(c, 0, b), ...U, LIME_D);
+      S.flat(G, c, e, a, b, z, [1, 1, 1]); for (const [x0, x1, w0, w1] of [[c, c + 0.05, a, b], [e - 0.05, e, a, b], [c, e, a, a + 0.05], [c, e, b - 0.05, b], [c, e, b - 0.72, b - 0.67], [(c + e) / 2 - 0.015, (c + e) / 2 + 0.015, a, b]]) S.flat(M, x0, x1, w0, w1, z + 0.02, IRON); } }
+    S.box(T, 0, L, 0, 0.07, 4.9, 5.08, LIME); S.box(T, 0, L, 0, 0.09, y1 - 0.14, y1, LIME); T.quad(S.P(0, 0.09, y1), S.P(L, 0.09, y1), F.P(q[i + 1][0], 0, y1 + 0.55), F.P(q[i][0], 0, y1 + 0.55), ...U, LIME); }
+}
+// Ryan: the open porch beside the tower. A pointed arch to the lawn, a square opening to the north, lanterns, stone at the corner; the oak doors at its back and its ceiling are assumed
+function ryanPorch(P, gbs, tint, b) {
+  const [u0, u1, v0, v1] = PORCH, T = gbs.trim, t = 0.42, a = u1 - t, c = v1 - t, top = 3.95, inn = shade(tint, 0.62), arch = { a: 0.62, b: 2.52, y0: -1.5, y1: 2.1, r: 1.5, pt: true }, open = { a: 1.25, b: 2.65, y0: 0.5, y1: 2.3 };
+  prism(P, gbs, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], -1.5, 5.2, { tint, courses: [4.9], cap: 0.12, skip: [3], wins: (i) => (i === 1 ? [arch] : i === 2 ? [open] : []) });
+  const F = new Face(P(u1, v0), P(u1, v1)), N = new Face(P(u1, v1), P(u0, v1)), L = F.L, e = arc(arch, 12), q = (X, s, o, y) => X.P(s, o, y), R = 0.36;
+  for (const [X, h] of [[F, arch], [N, open]]) { T.quad(q(X, h.a, 0, h.y0), q(X, h.a, -t, h.y0), q(X, h.a, -t, h.y1), q(X, h.a, 0, h.y1), ...U, LIME_D); T.quad(q(X, h.b, -t, h.y0), q(X, h.b, 0, h.y0), q(X, h.b, 0, h.y1), q(X, h.b, -t, h.y1), ...U, LIME_D); X.flat(T, h.a - R * (h.r ? 1 : 0.5), h.a, h.y0, h.y1, 0.04, LIME); X.flat(T, h.b, h.b + R * (h.r ? 1 : 0.5), h.y0, h.y1, 0.04, LIME); }
+  for (let i = 0; i < 12; i++) T.quad(q(F, e[i][0], -t, e[i][1]), q(F, e[i + 1][0], -t, e[i + 1][1]), q(F, e[i + 1][0], 0, e[i + 1][1]), q(F, e[i][0], 0, e[i][1]), ...U, LIME_D);
+  band(F, T, arch, 0.04, 0, R, LIME); band(F, T, arch, 0.075, R - 0.1, R, LIME_D); T.quad(q(N, open.a, -t, open.y1), q(N, open.b, -t, open.y1), q(N, open.b, 0, open.y1), q(N, open.a, 0, open.y1), ...U, LIME_D); N.box(T, open.a - 0.24, open.b + 0.24, -t, 0.08, open.y0 - 0.16, open.y0, LIME); N.box(T, open.a - 0.24, open.b + 0.24, 0, 0.05, open.y1, open.y1 + 0.24, LIME);
+  F.box(T, L - 0.3, L, 0, 0.045, -1.5, 4.9, LIME); N.box(T, 0, 0.3, 0, 0.045, -1.5, 4.9, LIME);
+  // inside: four walls looking in, floor and ceiling
+  const flip = (h, l) => ({ ...h, a: l - h.b, b: l - h.a }), E = new Face(P(a, c), P(a, v0)), O = new Face(P(u0, c), P(a, c)), B = new Face(P(u0 + 0.05, v0), P(u0 + 0.05, c)), S = new Face(P(a, v0 + 0.02), P(u0, v0 + 0.02)), I = gbs.plain;
+  E.wall(I, 0, E.L, -1.5, top, [flip(arch, E.L)], 0, inn, true); O.wall(I, 0, O.L, -1.5, top, [flip(open, O.L)], 0, inn, true); B.wall(I, 0, B.L, -1.5, top, [], 0, inn, true); S.wall(I, 0, S.L, -1.5, top, [], 0, inn, true);
+  const f = Math.max(...[[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((p) => TER.h(...P(...p)))) - baseOf(b) + 0.03; // the paving lies on the highest corner of the ground
+  const lid = (y, o, k) => T.quad(...o.map((p) => W(P(...p), y)), ...U, k); lid(f, [[u0, v0], [u1 - 0.02, v0], [u1 - 0.02, v1 - 0.1], [u0, v1 - 0.1]], [0.36, 0.34, 0.3]); lid(top, [[u0, c], [a, c], [a, v0], [u0, v0]], [0.3, 0.28, 0.24]);
+  const m = B.L / 2, w = 0.92, G = gbs.glass || gbs.units; B.box(T, m - w - 0.16, m + w + 0.16, 0, 0.07, f, f + 2.45, LIME_D); for (const s of [-1, 1]) { const x = m + s * w / 2; B.flat(T, x - w / 2 + 0.012, x + w / 2 - 0.012, f + 0.02, f + 2.27, 0.08, shade(OAK, 0.5)); B.flat(G, x - 0.24, x + 0.24, f + 1.05, f + 2.05, 0.09, [1, 1, 1]); B.box(T, m + s * 0.07 - 0.015, m + s * 0.07 + 0.015, 0.09, 0.14, f + 0.95, f + 1.25, IRON); }
+  for (const s of [0.13, L - 0.16]) { F.box(T, s - 0.05, s + 0.05, 0.04, 0.32, 3.42, 3.47, IRON); cage(F, gbs, s, 0.27, 2.75, { w: 0.11, h: 0.42, top: 3.44 }); }
+}
 const MORE = {
   // the brick tower at the end of the middle wing: pointed stone door, a column of stone windows beside it, stepped buttresses; gables either side
-  [RYAN](P, gbs, tint) {
-    const [u0, u1, v0, v1] = TOWER, T = gbs.trim, L = v1 - v0, door = L - 2.35, col = 2.1;
-    prism(P, gbs, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], -1.5, 18.2, { tint, courses: [4.9], cap: 0.4, wins: (i, l) => (i === 1 ? [{ a: door - 0.95, b: door + 0.95, y0: -1.5, y1: 2.1, r: 1.5, pt: true }, ...[[1.3, 3.2], [5.9, 8.1], [9.5, 11.7], [13.5, 15.5]].map(([a, b], j) => win(col, 1.7, a, b, { n: 2, ny: [b - 0.8], ring: j ? 0.32 : 0.2 }))] : i === 2 ? [win(l / 2, 1.1, 12.6, 14.6, { n: 1 })] : i === 0 ? [win(l / 2, 1.1, 12.6, 14.6, { n: 1 })] : []) });
-    const F = look(P, 'E', u1, (v0 + v1) / 2, L); portal(F, gbs, door, 1.9, 0, { spring: 2.1, rise: 1.5, deep: 0.7, ring: 0.42, oak: OAK, head: 2.05 });
+  [RYAN](P, gbs, tint, b) {
+    gbs = { ...gbs, plain: gbs.blend || gbs.plain }; const [u0, u1, v0, v1] = TOWER, T = gbs.trim, L = v1 - v0, col = 3.5;
+    prism(P, gbs, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], -1.5, 18.2, { tint, courses: [4.9], cap: 0.4, wins: (i, l) => (i === 1 ? [...[[1.3, 3.2], [5.9, 8.1], [9.5, 11.7], [13.5, 15.5]].slice(3).map(([a, b]) => win(col, 1.7, a, b, { n: 2, ny: [b - 0.8], ring: 0.32 }))] : i === 2 ? [win(l / 2, 1.1, 12.6, 14.6, { n: 1 })] : i === 0 ? [win(l / 2, 1.1, 12.6, 14.6, { n: 1 })] : []) });
+    const F = look(P, 'E', u1, (v0 + v1) / 2, L); ryanOriel(F, gbs, col); ryanPorch(P, gbs, tint, b);
     const N = look(P, 'N', v1, (u0 + u1) / 2, u1 - u0), S = look(P, 'S', v0, (u0 + u1) / 2, u1 - u0);
-    for (const [G, s] of [[F, L - 0.55], [F, 0.55], [N, 0.55], [S, S.L - 0.55]]) for (const [o, a, b] of [[0.85, -1.5, 7.2], [0.5, 7.2, 12.4]]) { G.box(gbs.plain, s - 0.5, s + 0.5, 0, o, a, b, tint, true); const q = (x, d, y) => G.P(x, d, y), i = o === 0.85 ? 0.45 : 0; T.quad(q(s - 0.56, o + 0.06, b), q(s + 0.56, o + 0.06, b), q(s + 0.56, i, b + 0.75), q(s - 0.56, i, b + 0.75), ...U, LIME); for (const e of [-0.56, 0.56]) T.tri(...(e < 0 ? [q(s + e, i, b), q(s + e, o + 0.06, b), q(s + e, i, b + 0.75)] : [q(s + e, o + 0.06, b), q(s + e, i, b), q(s + e, i, b + 0.75)]), ...U.slice(0, 3), LIME); }
+    for (const [G, s] of [[F, L - 0.55], [F, 0.55], [N, 0.55], [S, S.L - 0.55]]) for (const [o, a, b] of [[0.85, G === N ? 5.3 : -1.5, 7.2], [0.5, 7.2, 12.4]]) { G.box(gbs.plain, s - 0.5, s + 0.5, 0, o, a, b, tint, true); const q = (x, d, y) => G.P(x, d, y), i = o === 0.85 ? 0.45 : 0; T.quad(q(s - 0.56, o + 0.06, b), q(s + 0.56, o + 0.06, b), q(s + 0.56, i, b + 0.75), q(s - 0.56, i, b + 0.75), ...U, LIME); for (const e of [-0.56, 0.56]) T.tri(...(e < 0 ? [q(s + e, i, b), q(s + e, o + 0.06, b), q(s + e, i, b + 0.75)] : [q(s + e, o + 0.06, b), q(s + e, i, b), q(s + e, i, b + 0.75)]), ...U.slice(0, 3), LIME); }
     for (const [m, w, pk] of [[-635.1, 8.4, 15.6], [-662.5, 7.4, 15.6]]) { const G = look(P, 'E', -80.9, m, w); gable(G, gbs, 0, w, -0.4, 0.25, -1.5, 9.2, pk, [-2, 2].flatMap((s) => [1.1, 5.2].map((y) => win(w / 2 + s, 1.7, y, y + 2.2, { ny: [y + 1.4] }))), tint, { slit: [1.4, 1.9, 2], back: 7 }); }
   },
   [KNOTT]: twin, [SIEGFRIED]: twin,
@@ -109,6 +136,6 @@ function twin(P, gbs, tint, b) {
   for (const v of b.w) { if (v[4] > 0 || v[5] < 13 || Math.hypot(v[2] - v[0], v[3] - v[1]) < 1) continue; const q = new Face([v[0], v[1]], [v[2], v[3]]); q.box(T, 0, q.L, 0, 0.07, 3.3, 3.62, LIME); } // the band goes round
 }
 
-const SOLID = { [RYAN]: [...porch(TOWER[0], TOWER[1], TOWER[2], TOWER[3], 'E', TOWER[3] - 2.35, 0.95, 0.7), box(-81, -79.35, -630.6, -629.5), box(-81, -79.35, -624.7, -623.6)], [KNOTT]: porch(489, 491.7, 47.9, 51.7, 'E', 49.8, 1, 0.3), [SIEGFRIED]: porch(345.9, 348.6, 33, 36.8, 'W', 34.9, 1, 0.3), [PAVILION]: [box(645, 652, -638, -630), box(665, 672, -638, -630), box(652, 665, -637.4, -633)] };
+const SOLID = { [RYAN]: [box(...TOWER), box(-79, -77.9, -630.6, -629.5), box(-79, -77.9, -624.7, -623.6), box(-79, -78.15, -628.4, -625.8), box(-78.02, -77.6, -623.6, -622.98), box(-78.02, -77.6, -621.08, -620.3), box(-81, -77.6, -620.72, -620.3)], [KNOTT]: porch(489, 491.7, 47.9, 51.7, 'E', 49.8, 1, 0.3), [SIEGFRIED]: porch(345.9, 348.6, 33, 36.8, 'W', 34.9, 1, 0.3), [PAVILION]: [box(645, 652, -638, -630), box(665, 672, -638, -630), box(652, 665, -637.4, -633)] };
 export const moreSolids = (b) => { const P = turn(b.ax || 0); return SOLID[b.id]?.map((o) => o.map((q) => P(...q))); };
 export function drawMore(b, gbs, tint) { MORE[b.id]?.(turn(b.ax || 0), gbs, tint, b); }

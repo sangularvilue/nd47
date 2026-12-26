@@ -95,7 +95,7 @@ function corner(ws, x, y, dx, dy, z0, end) {
  * gbs: { fine (optional), walls[], roofs{}, plain (brick without windows), plainRed, trim, units, bay[][] }
  */
 export function buildFitted(b, gbs, tint) {
-  if (b.tint) tint = b.tint; if (b.lean) gbs = b.lean(gbs); slim = !!gbs.lite;
+  if (b.tint) tint = b.tint; if (b.lean) gbs = b.lean(gbs); if (b.mixed) gbs = { ...gbs, plain: gbs.blend || gbs.plain, walls: gbs.walls.map((g, i) => (i === 0 && gbs.mixed) || g) }; /* bricks of many colours, windows and all */ slim = !!gbs.lite;
   const { walls, roofs, trim, units, bay } = gbs, fine = gbs.fine || trim;   // fine: round pipes, straps and sockets, drawn only close by over a plain core in trim
   const kind0 = facadeOf(b), rng = mulberry(b.id | 0), house = b.k === 1, campus = b.k === 0, great = HALL.test(b.n); let kind = kind0, gbw = walls[kind], [bw, fh] = bay[kind];
   const cs = Math.cos(b.ax), sn = Math.sin(b.ax);
