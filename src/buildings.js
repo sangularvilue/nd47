@@ -240,7 +240,11 @@ export function buildFitted(b, gbs, tint) {
     const iu = m.k === 1 ? HU : m.hu - D, iv = m.hv - D;
     const o = [P(-HU, -HV), P(HU, -HV), P(HU, HV), P(-HU, HV)], i4 = [P(-iu, -iv), P(iu, -iv), P(iu, iv), P(-iu, iv)];
     const run = (D + ov) * sl / T;
-    const side = (a, c, d, e, l0, l1, k0, k1) => rg.quad(W(o[a], ye), W(o[c], ye), W(i4[d], yt), W(i4[e], yt), [l0 / T, 0], [l1 / T, 0], [k1 / T, run], [k0 / T, run], col);
+    // an eave that runs on along the wall of a taller wing: only its free lengths, as [from, to] in 0..1, have an overhang and a gutter; null = free all along
+    const free = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L], N = Math.max(1, Math.round(L / 0.5)), hit = (i) => buried(m, [p[0] + (q[0] - p[0]) * (i + 0.5) / N - n[0] * (ov + 0.2), p[1] + (q[1] - p[1]) * (i + 0.5) / N - n[1] * (ov + 0.2)]), out = []; let s0 = -1, any = false; for (let i = 0; i <= N; i++) { const h = i === N || hit(i); if (i < N && h) any = true; if (!h && s0 < 0) s0 = i; if (h && s0 >= 0) { if ((i - s0) * L / N > 0.7) out.push([s0 / N, i / N]); s0 = -1; } } return any ? out : null; };
+    const side = (a, c, d, e, l0, l1, k0, k1) => { const fr = campus && ov > 0 && free(o[a], o[c]); if (fr) { const n = [(o[c][1] - o[a][1]), -(o[c][0] - o[a][0])], l = Math.hypot(...n), y1 = ye + ov * s, v1 = ov * sl / T, on = (t, k) => [o[a][0] + (o[c][0] - o[a][0]) * t - n[0] / l * k, o[a][1] + (o[c][1] - o[a][1]) * t - n[1] / l * k], U = (t) => (l0 + (l1 - l0) * t) / T, cut = m.k === 2 ? ov / l : 0;
+        rg.quad(W(on(cut, ov), y1), W(on(1 - cut, ov), y1), W(i4[d], yt), W(i4[e], yt), [U(cut), v1], [U(1 - cut), v1], [k1 / T, run], [k0 / T, run], col); for (const [t0, t1] of fr) rg.quad(W(on(t0, 0), ye), W(on(t1, 0), ye), W(on(Math.min(t1, 1 - cut), ov), y1), W(on(Math.max(t0, cut), ov), y1), [U(t0), 0], [U(t1), 0], [U(Math.min(t1, 1 - cut)), v1], [U(Math.max(t0, cut)), v1], col); return; }
+      rg.quad(W(o[a], ye), W(o[c], ye), W(i4[d], yt), W(i4[e], yt), [l0 / T, 0], [l1 / T, 0], [k1 / T, run], [k0 / T, run], col); };
     side(0, 1, 1, 0, -HU, HU, -iu, iu); side(2, 3, 3, 2, -HU, HU, -iu, iu);
     if (m.k === 2) { side(1, 2, 2, 1, -HV, HV, -iv, iv); side(3, 0, 0, 3, -HV, HV, -iv, iv); }
     if (iv > 0.05 && iu > 0.05 && (m.k === 2 || m.cap)) roofs.flat.quad(...i4.map((p) => W(p, yt)), ...i4.map((p) => [p[0] / 4, p[1] / 4]), [0.55, 0.55, 0.56]);
@@ -249,18 +253,18 @@ export function buildFitted(b, gbs, tint) {
     const fc = b.fascia || (campus ? LIME_D : FASCIA), edges = m.k === 2 ? [[0, 1], [1, 2], [2, 3], [3, 0]] : [[0, 1], [2, 3]];
     for (const [a, c] of edges) {
       const p = o[a], q = o[c], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L];
-      if (campus && buried(m, [(p[0] + q[0]) / 2 - n[0] * (ov + 0.2), (p[1] + q[1]) / 2 - n[1] * (ov + 0.2)])) continue; // this eave runs inside a taller wing
+      if (campus && !free(p, q)?.length && buried(m, [(p[0] + q[0]) / 2 - n[0] * (ov + 0.2), (p[1] + q[1]) / 2 - n[1] * (ov + 0.2)])) continue; // this eave runs inside a taller wing
       // half-round gutter, and leaders down the wall every couple of bays where this eave stands over an outside wall
       if (campus && kind !== 7 && L > 5 && !b.logs) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
         for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays
-        if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0]; if (b.pipes?.(X0)) continue; const iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
+        if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0]; if (b.pipes?.(X0) || buried(m, [X0[0] - n[0] * (ov + 0.2), X0[1] - n[1] * (ov + 0.2)])) continue; const iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
         const dk = [0.16, 0.13, 0.1], at = (o, y) => W([iw[0] + n[0] * o, iw[1] + n[1] * o], y), side = (w) => [[iw[0] - tx * w, iw[1] - ty * w], [iw[0] + tx * w, iw[1] + ty * w]], c0 = 0.115;
         if (fine !== trim) bar(trim, ...side(0.028), n, c0 - 0.028, c0 + 0.028, 0.2, ye - 0.5, dk, false);
         pipe(fine, [at(ov + 0.05, ye - 0.07), at(ov + 0.05, ye - 0.16), at(c0, ye - 0.36), at(c0, ye - 0.46)], 0.04, 6, dk);                          // swan neck out of the gutter into the hopper head
         bar(trim, ...side(0.13), n, 0.0, 0.23, ye - 0.52, ye - 0.40, dk); bar(fine, ...side(0.09), n, 0.03, 0.19, ye - 0.62, ye - 0.52, dk);
         pipe(fine, [at(c0, ye - 0.6), at(c0, 0.30), at(c0 + 0.03, 0.20), at(c0 + 0.12, 0.13)], 0.05, 6, dk);                                       // down the wall, and a shoe to throw the water clear
         for (let y = 2.2; y < ye - 1; y += 2.6) { pipe(fine, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 6, dk); bar(fine, ...side(0.10), n, 0, c0 - 0.03, y - 0.02, y + 0.02, dk); } } }   // sockets, with the ears that hold them
-      bar(trim, p, q, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) { if (house) bar(trim, p, q, n, 0, 0.1, ye - 0.14, ye + 0.01, FASCIA); else gutter(fine, p, q, n, ye + 0.0, 0.075, b.fascia ? b.fascia : HALLS[b.id]?.gutter === 'copper' ? COPPER : [0.2, 0.21, 0.22], trim, b.lean ? 4.5 : 1.9); }
+      for (const [t0, t1] of (campus && free(p, q)) || [[0, 1]]) { const P0 = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0], Q0 = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1]; bar(trim, P0, Q0, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) { if (house) bar(trim, P0, Q0, n, 0, 0.1, ye - 0.14, ye + 0.01, FASCIA); else gutter(fine, P0, Q0, n, ye + 0.0, 0.075, b.fascia ? b.fascia : HALLS[b.id]?.gutter === 'copper' ? COPPER : [0.2, 0.21, 0.22], trim, b.lean ? 4.5 : 1.9); } }
     }
     if (m.k === 1 && house) for (const e of [-1, 1]) {                               // barge boards + the underside of the verge
       const a = P(e * HU, -HV), c = P(e * HU, 0), d = P(e * HU, HV), n = [m.u[0] * e, m.u[1] * e];
