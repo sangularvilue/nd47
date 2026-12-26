@@ -20,7 +20,8 @@ const YARDS = {
   [STAYER]: { beds: [[214.7, -786, 218.3, -786, 1.3, 'low'], [224.7, -786, 228.3, -786, 1.3, 'low'], [234.7, -786, 238.9, -786, 1.3, 'low'], [205.2, -786, 208.3, -786, 1.1, 'low']], paved: [[203.7, -801.6, 239.2, -786.05]],
     seats: [211.5, 218, 224.9, 231.4].flatMap((u) => [-792.4, -797.2].flatMap((v) => [['teakTable', u, v, 0, 1], ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ['teakChair', u + x * 0.78, v + y * 0.78, -x, -y])])) },
   // both sides of the iron fence east of the entrance walk (tour.nd.edu, residentiallife.nd.edu): low roses and an edging of day lilies towards the lawn, tall reed grass behind it at both ends, bicycles between (kinds and depth by eye)
-  [RYAN]: { beds: [[-61.8, -627.1, -63.5, -623.3, 1.5, 'border'], [-63.5, -623.3, -66.1, -617.4, 1.5, 'border'], [-66.1, -617.4, -68.3, -610.8, 1.5, 'border'], [-68.3, -610.8, -68.5, -601.5, 1.5, 'border'], [-68.8, -601.5, -69.0, -605, 1.1, 'reeds'], [-69.0, -605, -68.7, -610.5, 1.1, 'reeds'], [-64.0, -623.6, -62.2, -627.1, 1.1, 'reeds']],
+  [RYAN]: { beds: [[-61.9, -627.1, -63.9, -622.7, 1.5, 'border'], [-63.3, -623.9, -66.5, -616.8, 1.5, 'border'], [-66.0, -618.1, -68.6, -610.1, 1.5, 'border'], [-68.3, -611.5, -68.6, -604.1, 1.5, 'border'], [-68.6, -605.5, -68.5, -601.5, 1.5, 'border'], [-68.8, -601.5, -69.0, -605.6, 1.1, 'reeds'], [-69.0, -604.4, -68.7, -610.5, 1.1, 'reeds'], [-64.0, -623.6, -62.2, -627.1, 1.1, 'reeds']],
+    trees: [[-70.1, -616.3, 7.2, 'maple'], [-62.7, -632.6, 10, 'redmaple']], // broadleaved in the pictures where the survey guessed conifers
     racks: [[-70.8, -611.4, -70.5, -615.2], [-66.9, -620.2, -65.7, -624.1]] },
   [FARLEY]: { racks: [[260.2, 4.4, 268, 4.4]] },
 };
