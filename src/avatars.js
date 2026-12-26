@@ -210,7 +210,7 @@ export async function loadKit(onProgress, { lite = false } = {}) {
     })); tick();
   } catch (e) { console.warn('agent failed', e); }
   // phones: once the cards of the campus and of the stands are photographed, whichever comes first, nobody reads the pictures again; the graphics card has them
-  const done = new Set(), letGo = (renderer, who) => { done.add(who); if (done.size < 2) return; for (const A of Object.values(avatars)) for (const u of [A.u.tBody, A.u.tHead, A.u.tBodyN, A.face?.tFM]) { const t = u?.value, im = t?.image; if (!im || !(im.naturalWidth > 1)) continue; renderer.initTexture(t); t.source.data = { width: im.naturalWidth, height: im.naturalHeight }; im.removeAttribute?.('src'); } };
+  const seen = new Set(), letGo = (renderer, who) => { seen.add(who); if (seen.size < 2) return; for (const A of Object.values(avatars)) for (const u of [A.u.tBody, A.u.tHead, A.u.tBodyN, A.face?.tFM]) { const t = u?.value, im = t?.image; if (!im || !(im.naturalWidth > 1)) continue; renderer.initTexture(t); t.source.data = { width: im.naturalWidth, height: im.naturalHeight }; im.removeAttribute?.('src'); } };
   return { avatars, clips, hero, uT, uCut, G, wardrobe, letGo };
 }
 export const cloneAvatar = (av) => SkeletonUtils.clone(av.scene);
