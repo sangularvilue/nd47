@@ -2,6 +2,7 @@
 // lidar of 2017 and OpenStreetMap. The baked halls (Sorin, LaFortune, St Edward's) are changed while each level of detail is unpacked; called from extras/doors/halls.js as EDIT and ADD there.
 // Assumed: the panels of the doors; the windows of LaFortune's two side bays; what St Edward's porches look like inside.
 // Frame of the hero models: a east, b south, y up over 223 m.
+import { brickTint } from '../halls.js';
 import { edit, face as face0 } from '../extras/doors/masses.js';
 const root = (c) => c.map((x) => Math.sqrt(x / 4)), enc = (c) => root(c).map((x) => Math.round(x * 255)); // linear albedo to the numbers of the bake
 const face = (M, P, c, r = 0.6, k = null) => face0(M, P, root(c), r, k), wall = (M, p, q, y0, y1, c, r = 0.88) => face(M, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], c, r);
@@ -75,6 +76,10 @@ function* laFortune(l, Mesh) {
   }
   for (const b of [90.5, 100.5]) { box(B, 73.5, 74.5, b - 0.36, b + 0.36, 18, 19.5, WHITE, 0.88); box(B, 73.42, 74.58, b - 0.44, b + 0.44, 19.12, 19.4, WHITE, 0.88); box(T, 73.4, 74.6, b - 0.46, b + 0.46, 19.4, 19.52, CREAM, 0.7); }
   if (l < 2) { const F = frame([72.1, 95.2], [-1, 0]); doors(T, F, 2.0, 1.93, 4.55, 0.004, l); sash(T, F, -0.95, 0.95, 4.72, 5.78, 4, l, 0.004); slab(T, F, -1, 1, 0, 0.06, 4.55, 4.72, OAK_D, 0.45); }
+  if (l < 3) { // the door OpenStreetMap has in the corner to the south, beside the tall window there; its look is assumed: one oak leaf in a plain cream frame, a stone step
+    const F = frame([103.41, 112.52], [-1, 0]); for (const k of [-1, 1]) slab(T, F, k * 0.61 - 0.11, k * 0.61 + 0.11, 0, 0.12, 0.3, 2.62, CREAM, 0.7); slab(T, F, -0.8, 0.8, 0, 0.16, 2.62, 2.86, CREAM, 0.7); slab(T, F, -0.5, 0.5, 0, 0.05, 0.45, 2.62, OAK, 0.45); slab(T, F, -1.1, 1.1, 0, 1.2, 0.1, 0.45, BUFF, 0.75);
+    if (l < 2) { for (const [y0, y1] of [[0.62, 1.2], [1.32, 1.62]]) slab(T, F, -0.36, 0.36, 0.05, 0.07, y0, y1, OAK_D, 0.45); slab(T, F, -0.34, 0.34, 0.05, 0.065, 1.75, 2.45, PANE, 0.12); slab(T, F, 0.36, 0.41, 0.05, 0.12, 1.35, 1.6, [0.5, 0.4, 0.2], 0.3); }
+  }
   yield ['brick', B.build()]; yield ['plain', T.build()];
 }
 
@@ -128,6 +133,18 @@ function inJunction(P) {
   }
   return false;
 }
+// The west end of Cavanaugh's cross wing: gable and roof stood 2 m in front of the wall, the sky showed between them; the wall comes forward under them, flush with the rest of that side.
+// The string courses across the gables ran on past the coping into the air: [b, middle, half length under the coping].
+const COURSES = [[-43, 146, 3.8], [-88, 146, 3.8], [19, 144.5, 3.7], [-15, 144.5, 3.7], [15, 105, 3.2], [2, 105, 3.2]];
+// The south wall of the same hall ran askew under a straight eave, a metre short of it at the east end: turned out to it.
+const inEnd = (a, b, y) => a > 139.35 && a < 141 && b > -27.6 && b < -11.95 && y < 11.52, askew = (a, b, y) => (a > 138.2 && a < 155.7 && b < 30.4 - (a - 138) / 17 && b > 29.1 - (a - 138) / 17 && y < 11.52 ? (a - 138) / 17 : 0);
+export const endForward = (t) => { const [a, b] = hero(t[0], -t[2]), k = askew(a, b, t[1]); if (inEnd(a, b, t[1])) { t[0] -= 2 * CS; t[2] += 2 * SN; } else if (k) { t[0] += k * SN; t[2] += k * CS; } return t; }; // the same for its windows, points of the world
+function moveZ(p, n, c) {
+  if (inEnd(p[0], p[1], p[2]) && !/^slate/.test(c)) { p[0] -= 2; return true; }
+  { const k = /^slate/.test(c) ? 0 : askew(...p); if (k) { p[1] += k; return true; } }
+  if (c === 'lime' && p[2] > 13.65 && p[2] < 14.15) for (const [b, m, h] of COURSES) { const t = p[0] - m; if (Math.abs(p[1] - b) < 0.3 && Math.abs(t) > h + 1.4 && Math.abs(t) < 6.6) { p[0] = m + Math.sign(t) * h; return true; } }
+  return false;
+}
 function valleys(M) {
   const q = (A, B, C) => { const e = [B[0] - A[0], B[1] - A[1]], f = [C[0] - A[0], C[1] - A[1]]; face(M, e[1] * f[0] - e[0] * f[1] > 0 ? [A, B, C, C] : [A, C, B, B], [0.319, 0.337, 0.384], 0.85, [0.41667, 0.41667]); };
   for (const { ax, jn, mid, y, to, yt, foot, yf } of JUNCTIONS) { const at = (s, t, h) => (ax ? [t, s, h] : [s, t, h]), d = Math.sign(to - jn); for (const e of [-1, 1]) { q(at(jn - 0.3 * d, mid, y + 0.02), at(to, mid, yt + 0.02), at(jn, mid + e * foot, yf + 0.02)); q(at(jn - 0.3 * d, mid, y + 0.02), at(jn, mid + e * foot, yf + 0.02), at(jn - 0.3 * d, mid + e * foot, yf + 0.02)); } }
@@ -135,7 +152,7 @@ function valleys(M) {
 
 // --- Zahm: plank doors with iron straps, a small light in the leaf, in the two arched doorways of the south front [middle, b, foot, head]
 function* zahm(l, Mesh) {
-  { const R = new Mesh(); valleys(R); yield ['slate2', R.build()]; } if (l > 1) return; const T = new Mesh(), IRON = [0.03, 0.028, 0.026];
+  { const R = new Mesh(); valleys(R); face(R, [[138.1, 29.78, 11.6], [155.1, 29.78, 11.6], [155.1, 29.78, 12.07], [138.1, 29.78, 12.07]], [0.319, 0.337, 0.384], 0.85, [0.41667, 0.41667]); /* closes the eave of Cavanaugh's south side from within */ yield ['slate2', R.build()]; } if (l > 1) return; const T = new Mesh(), IRON = [0.03, 0.028, 0.026];
   for (const [a, b, y0, y1] of [[103.35, -56.81, 0.7, 3.6], [136.7, -56.66, 0.85, 3.45]]) {
     const F = frame([a, b], [0, 1]), n = 7, w = 1.46 / n; for (let i = 0; i < n; i++) slab(T, F, -0.73 + w * i + 0.008, -0.73 + w * (i + 1) - 0.008, 0, 0.022, y0 + 0.03, y1, i % 3 === 1 ? [0.23, 0.10, 0.038] : i % 3 ? [0.27, 0.12, 0.045] : [0.25, 0.112, 0.042], 0.5);
     for (const h of [0.35, 1.25, 2.05]) { slab(T, F, -0.7, 0.42, 0.02, 0.034, y0 + h, y0 + h + 0.07, IRON, 0.45); slab(T, F, 0.38, 0.47, 0.02, 0.034, y0 + h - 0.03, y0 + h + 0.1, IRON, 0.45); }
@@ -156,11 +173,12 @@ const banded = (m, v) => { if (m.c !== 'slate2') return; const s = new Uint16Arr
 
 // --- for walkers: the piers of St Edward's porches and the bays of LaFortune are solid, the porches and steps before the doors carry (corners and points in plan)
 const CS = Math.cos(0.0412241), SN = Math.sin(0.0412241), site = ([a, b]) => [19.4 + a * CS + b * SN, -28.5 + a * SN - b * CS], hero = (x, y) => [(x - 19.4) * CS + (y + 28.5) * SN, (x - 19.4) * SN - (y + 28.5) * CS];
-const STED = 16214784, LAF = 16135449;
+const STED = 16214784, LAF = 16135449, CAV = 152170415;
 export function heroSolids(id) {
   const r = (a0, a1, b0, b1) => [[a0, b1], [a1, b1], [a1, b0], [a0, b0]].map(site);
   if (id === STED) return PORCH.flatMap(({ a, back, front }) => [-1, 1].flatMap((s) => { const q = (x, y, b0, b1) => r(Math.min(a + s * x, a + s * y), Math.max(a + s * x, a + s * y), b0, b1); return [q(1, 2.5, front - 0.42, front), q(2.08, 2.5, back, front)]; }));
   if (id === LAF) return [[[82.4, 78.8], [83.7, 75.7], [86.4, 75.7], [87.7, 78.8]], [[82.4, 111.8], [83.7, 114.95], [86.4, 114.95], [87.7, 111.8]]].map((P) => P.map(site));
+  if (id === CAV) return [r(138, 140.5, -27, -12), r(138, 155.4, 28.4, 30.1)];
   return [];
 }
 // Surveyed entrances (OpenStreetMap) where a walk ends at a baked wall without a door: Main Building's north and east side, LaFortune's north side. The kind of door is assumed. [a, b, way it looks, building]
@@ -174,9 +192,23 @@ export const northGround = () => [
   floor(68, 72.1, 88.4, 101.99, (a, b) => { const d = Math.min(b - 88.4, 101.99 - b); return d > 2.2 ? (a > 71.8 ? 1.93 : 1.61) : a < 69.7 ? 0.49 + Math.floor(d / 0.318) * 0.16 : null; }), // LaFortune: two flights along the wall up to the portico
 ];
 
+// Hayes-Healy: the bake's porch stood 12 m too far west and was half as wide as the real one (lidar 2017, NAIP 2022); the porch is drawn in midquad.js. Hurley, in the same model, is drawn there too.
+const HAYES_OUT = (P) => P.every((p) => p[1] > 213.75) || P.every((p) => p[0] > 92 && p[0] < 109.8 && p[1] < 194.05 && p[2] < 4.6 && (p[1] < 193.62 || p[0] < 99.75)) && P.some((p) => p[1] < 193.62);
+export const noBikes = (m, v, ix) => edit(m, v, ix, () => false, (P) => P.every((p) => p[0] > 103.5 && p[0] < 124.6 && p[1] > 189.7 && p[1] < 192.1 && p[2] < 2)); // a row of bicycles with solid wheels, now in front of the steps
 export const NORTH_EDIT = {
+  HayesHurley9: (m, v, ix) => edit(m, v, ix, () => false, HAYES_OUT),
+  KofC5: (m, v, ix) => edit(m, v, ix, () => false, KOFC_OUT),
   Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return ix; },
-  ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, () => false, (P) => inJunction(P)); },
+  ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, moveZ, (P) => inJunction(P)); },
   StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, () => false, (P) => inPorch(P)); },
 };
-export const NORTH_ADD = (Mesh) => ({ Sorin3: (l) => sorin(l, Mesh), LaFortune6: (l) => laFortune(l, Mesh), StEdwards10: (l) => stEdwards(l, Mesh), ZahmCavanaugh11: (l) => zahm(l, Mesh) });
+// --- Knights of Columbus: the bake closed the two arches of the front with a black sheet. Behind them now a shallow porch with a pair of oak doors to each arch (assumed: no picture of the inside; floor, arches and side walls are the model's) [a from -99 to -92.7, b 244.5 to 246.5]
+const KOFC_OUT = (P, c) => c === 'plain' && P.every((p) => p[0] > -98.7 && p[0] < -93 && p[1] > 246.2 && p[1] < 246.48 && p[2] > 0.4 && p[2] < 6.8);
+function* kofc(l, Mesh) {
+  const B = new Mesh(), T = new Mesh(), a0 = -98.95, a1 = -92.75, b0 = 244.5, b1 = 246.5, y0 = 0.5, y1 = 4.95, br = brickTint(595099291), K2 = [0.953, 0.953], w = (p, q) => face(B, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], br, 0.88, K2);
+  w([a0, b0], [a1, b0]); w([a0, b1], [a0, b0]); w([a1, b0], [a1, b1]); face(T, [[a0, b0, y0], [a0, b1, y0], [a1, b1, y0], [a1, b0, y0]], [0.36, 0.33, 0.28], 0.8); face(T, [[a0, b1, y1], [a0, b0, y1], [a1, b0, y1], [a1, b1, y1]], [0.20, 0.10, 0.045], 0.6);
+  for (const c of [-97.2, -94.6]) { const F = frame([c, b0], [0, 1]); slab(T, F, -1.05, 1.05, 0, 0.05, y0, 3.0, BUFF, 0.75); slab(T, F, -0.88, 0.88, 0.05, 0.07, y0, 2.8, OAK, 0.45); doors(T, F, 1.76, y0, 2.8, 0.074, l); }
+  if (l < 2) for (let i = 1; i < 6; i++) box(T, a0 + (a1 - a0) * i / 6 - 0.07, a0 + (a1 - a0) * i / 6 + 0.07, b0, b1, y1 - 0.16, y1, [0.14, 0.07, 0.03], 0.6);
+  yield ['brickR', B.build()]; yield ['plain', T.build()];
+}
+export const NORTH_ADD = (Mesh) => ({ KofC5: (l) => kofc(l, Mesh), Sorin3: (l) => sorin(l, Mesh), LaFortune6: (l) => laFortune(l, Mesh), StEdwards10: (l) => stEdwards(l, Mesh), ZahmCavanaugh11: (l) => zahm(l, Mesh) });

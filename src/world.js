@@ -1,8 +1,9 @@
 // Builds the OSM-derived world: ground, land areas, roads, generic buildings, trees.
+import { fenceRuns, FENCE_H } from './signature/fences.js';
 import * as THREE from 'three';
 import { addDetail, patch, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, kerbTop, Paint, decal } from './ground.js';
-import { smoothRoads } from './roads.js';
+import { smoothRoads, clearTrunks } from './roads.js';
 import { lotBays, BAY as STALL } from './bays.js';
 import { tiled } from './ranges.js';
 import { waterSurface, waveTexture, shoreline } from './water.js';
@@ -14,7 +15,9 @@ import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
 import { roofSkin, plainGlass } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { posts, prepareSignature, solids } from './signature.js';
+import { MAIN, mainOutline, mainSolids } from './signature/mainwalk.js';
 import { outdoorGround, outdoorParts } from './signature/outdoors.js';
+import { drawMid } from './signature/midquad.js';
 import { stepanSolids, stepanRoof, stepanWalls } from './signature/stepan.js';
 import { brickTint } from './halls.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
@@ -23,6 +26,14 @@ import { doorCut } from './library.js';
 import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip, inPoly } from './geo.js';
 
 // Small parts in tiles of `size` metres, drawn only while the camera is within `far` metres of the tile; they throw no shadow
+// a mapped fence as straight runs, left open where a road or a walk goes through
+function openRuns(p, roads) {
+  const out = []; for (let i = 0; i + 1 < p.length; i++) {
+    const a = p[i], r = [p[i + 1][0] - a[0], p[i + 1][1] - a[1]], L = Math.hypot(...r); if (L < 0.05) continue; const at = (t) => [a[0] + r[0] * t, a[1] + r[1] * t], gaps = [];
+    for (const w of roads) for (let j = 0; j + 1 < w.p.length; j++) { const c = w.p[j], s = [w.p[j + 1][0] - c[0], w.p[j + 1][1] - c[1]], k = r[0] * s[1] - r[1] * s[0]; if (Math.abs(k) < 1e-6) continue; const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / k, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k; if (t < 0 || t > 1 || u < 0 || u > 1) continue; const h = Math.min(8 / L, (w.w / 2 + 0.6) * Math.hypot(...s) / Math.abs(k)); gaps.push([t - h, t + h]); }
+    let t = 0; for (const [g0, g1] of gaps.sort((x, y) => x[0] - y[0])) { if (g0 > t) out.push([at(t), at(g0)]); t = Math.max(t, g1); } if (t < 1) out.push([at(t), at(1)]);
+  } return out;
+}
 export function nearOnly(gb, mat, size, far) {
   return gb.count ? splitTiles(gb.build(), size).map((g) => { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; l.position.copy(c); m.position.copy(c).negate(); m.receiveShadow = true; l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), far + g.boundingSphere.radius); return l; }) : [];
 }
@@ -66,6 +77,7 @@ function farLand(mat, [x0, y0, x1, y1]) {
       vec3 field = fk < 0.3 ? vec3(0.060, 0.100, 0.022) : fk < 0.6 ? vec3(0.230, 0.180, 0.085) : fk < 0.8 ? vec3(0.150, 0.110, 0.062) : vec3(0.105, 0.125, 0.040); field *= 0.85 + 0.3 * fn(fp / 37.0);
       float big = 0.55 * fn(fp / 610.0 + 7.0) + 0.30 * fn(fp / 190.0) + 0.15 * fn(fp / 47.0), wood = smoothstep(0.47, 0.52, big + 0.06 * smoothstep(900.0, 3500.0, fd)); wood = max(wood, 0.85 * smoothstep(9.0, 4.0, min(fe.x, fe.y) - 3.0 * fn(fp / 13.0))); // hedgerows between the fields
       vec2 tc = fp / 9.0 + 0.7 * vec2(fn(fp / 6.0), fn(fp / 6.0 + 9.0)), ti = floor(tc), tf = fract(tc) - 0.5; float th = fh(ti), near = 1.0 - smoothstep(2.0, 7.0, fpx), dome = 1.15 - 1.5 * dot(tf, tf) + 0.35 * dot(tf, vec2(-0.5, -0.86));
+      { float town = 1.0 - smoothstep(1100.0, 1900.0, fd); field = mix(field, vec3(0.075, 0.105, 0.030) * (0.8 + 0.4 * fn(fp / 23.0)), town); wood *= 1.0 - 0.75 * town; } // lawns and yards round the city's houses (src/signature/beyond.js)
       vec3 crown = th < 0.36 ? vec3(0.085, 0.105, 0.028) : th < 0.62 ? vec3(0.250, 0.165, 0.035) : th < 0.82 ? vec3(0.200, 0.095, 0.030) : th < 0.9 ? vec3(0.150, 0.045, 0.025) : vec3(0.040, 0.060, 0.028);
       vec3 mean = vec3(0.150, 0.110, 0.031) * (0.75 + 0.5 * fn(fp / 83.0)); crown = mix(mean * 0.72, crown * clamp(dome, 0.25, 1.2), near); // past a few hundred metres only the mixture is left
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(field, crown, wood), smoothstep(60.0, 420.0, fd + 160.0 * (fn(fp / 71.0) - 0.5))); }`); });
@@ -87,7 +99,7 @@ export function buildWorld(data, T, scene, env) {
   prepareSignature(data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
-  smoothRoads(data); // before anything is laid along a street
+  smoothRoads(data); clearTrunks(data); // before anything is laid along a street
   // ---------------- ground ----------------
   const S = T.scan;
   // tint helper for scans: target colour + the scan's average luminance
@@ -226,7 +238,7 @@ export function buildWorld(data, T, scene, env) {
       flush();
       if (SPECIAL.has(b.n)) { if (b.n !== 'Stepan Center') out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); if (b.n === 'Stepan Center') { pend = [allB().map((g) => g.pos.length), baseOf(b)]; stepanWalls(gbs, brickTint(b.id)); scene.add(stepanRoof(baseOf(b))); for (const o of stepanSolids()) out.colliders.push({ o, n: b.n, id: b.id }); } continue; }
       if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
-      if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
+      if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); if (b.gq && b.mid) { pend = [allB().map((g) => g.pos.length), baseOf(b)]; drawMid(b, gbs, brickTint(b.id)); /* a porch before a baked wall */ } out.colliders.push({ o: b.id === MAIN ? mainOutline(b.o) : b.o, hl: b.hl, n: b.n, id: b.id }); if (b.id === MAIN) for (const o of mainSolids()) out.colliders.push({ o, n: '', id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
       pend = [allB().map((g) => g.pos.length), baseOf(b)];
       const rng = mulberry(b.id | 0);
       const kind = kindOf(b);
@@ -418,17 +430,25 @@ export function buildWorld(data, T, scene, env) {
 
   // ---------------- fences ----------------
   {
-    const f = new GeoBuilder(), rw = new GeoBuilder(), cap = new GeoBuilder(true);
+    const f = new GeoBuilder(), wire = new GeoBuilder(), rw = new GeoBuilder(), cap = new GeoBuilder(true);
     for (const bar of data.barriers) {
-      const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; }
-      for (let i = 0; i + 1 < p.length; i++) {
-        const L = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
+      const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; } if (bar.t === 'fence') continue;
+      for (const [q0, q1] of openRuns(p, data.roads)) {
+        const p = [q0, q1], i = 0, L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
         const g0 = TER.h(p[i][0], p[i][1]), g1 = TER.h(p[i + 1][0], p[i + 1][1]);
         f.quad(W(p[i], g0 - 0.2), W(p[i + 1], g1 - 0.2), W(p[i + 1], g1 + hgt), W(p[i], g0 + hgt), [0, 0], [L / 2, 0], [L / 2, 1], [0, 1], bar.t === 'fence' ? [0.2, 0.22, 0.2] : [0.40, 0.36, 0.29]);
       }
     }
+    for (const [p, q] of fenceRuns(data)) { // wire; its posts, and what stops people: src/signature/lots.js
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L / 3)), P = (k) => [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n];
+      for (let k = 0; k < n; k++) { const a = P(k), b = P(k + 1), ga = TER.h(...a), gb = TER.h(...b); wire.quad(W(a, ga), W(b, gb), W(b, gb + FENCE_H), W(a, ga + FENCE_H), [k * L / n, 0], [(k + 1) * L / n, 0], [(k + 1) * L / n, FENCE_H], [k * L / n, FENCE_H], [1, 1, 1]); }
+    }
     const m = new THREE.Mesh(f.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, transparent: false }));
-    m.castShadow = true; scene.add(m);
+    m.castShadow = true; if (f.count) scene.add(m);
+    if (wire.count) { const mw = patch(new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.7, metalness: 0.2, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'wire', (sh) => { // diamonds of 6 cm, far off only their mean
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWire = uv;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
+        { vec2 q = vec2(vWire.x + vWire.y, vWire.x - vWire.y) / 0.085, w = fwidth(q) + 1e-4, d = abs(fract(q) - 0.5); vec2 l = 1.0 - smoothstep(vec2(0.045), vec2(0.045) + w, 0.5 - d); diffuseColor.a = mix(max(l.x, l.y), 0.24, smoothstep(0.3, 0.8, max(w.x, w.y))); }`); }); const o = new THREE.Mesh(wire.build(), mw); o.receiveShadow = true; o.renderOrder = 2; scene.add(o); }
     if (rw.count) for (const [g, mat] of [[rw, wallSkin(new THREE.MeshStandardMaterial({ color: 0xd2ccc2 }), { kind: 'tooled', key: 'rw' })], [cap, limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), true)]]) { const o = new THREE.Mesh(g.build(), mat); if (g === rw) o.geometry.deleteAttribute('color'); o.castShadow = o.receiveShadow = true; scene.add(o); }
   }
 

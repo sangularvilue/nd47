@@ -1,6 +1,7 @@
 // Game day: who and what is where. Cars stand in the painted stalls of the mapped car parks, tailgates take over runs of stalls and the
 // lawns by the stadium, walkers follow the real footpath network and everyone else stands about in groups.
 import { SURF } from './surface.js';
+import { onCampus } from './signature/edge.js';
 import * as THREE from 'three';
 import { lotBays } from './bays.js';
 import { obb, inPoly, mulberry, centroid } from './geo.js';
@@ -62,6 +63,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
       cars.push([x - hy * u + hx * v, y + hx * u + hy * v, Math.atan2(hy * n, hx * n) + (rng() - 0.5) * 0.035, rng(), rng()]);
     }
   }
+  for (const c of data.kerbCars || []) if (free(c[0], c[1], 1)) cars.push([...c]); // along a street
   gameDay({ data, set, people, cars, games, taken, free, clear, S, Q, pairs: many ? 22 : 6 });
   // ---- lawns: groups on every lawn near the stadium and thickest on the quad below the library
   for (const a of data.areas) {
@@ -88,7 +90,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
 
   // ---- walkers: a graph of the mapped footpaths, joined where they share points
   const nodes = new Map(), key = (p) => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), node = (p) => { const k = key(p); let n = nodes.get(k); if (!n) nodes.set(k, n = { x: p[0], y: p[1], e: [] }); return n; }, edges = [];
-  for (const r of data.roads) { if (!r.f || r.w < 1.8) continue; for (let i = 0; i + 1 < r.p.length; i++) { const A = node(r.p[i]), B = node(r.p[i + 1]), len = Math.hypot(B.x - A.x, B.y - A.y); if (A === B || len < 0.3) continue; let bad = false; for (let s = 0; s <= 1 && !bad; s += Math.min(0.5, 3 / len)) bad = inside(A.x + (B.x - A.x) * s, A.y + (B.y - A.y) * s); if (bad) continue; const nx = (B.y - A.y) / len, ny = -(B.x - A.x) / len; let tight = false; for (let s = 0; s <= 1 && !tight; s += Math.min(0.5, 4 / len)) { const x = A.x + (B.x - A.x) * s, y = A.y + (B.y - A.y) * s; if (wet(x, y, 1.6)) { tight = true; bad = true; } else tight = wet(x + nx * r.w / 2, y + ny * r.w / 2, 1.8) || wet(x - nx * r.w / 2, y - ny * r.w / 2, 1.8); } if (bad) continue; const e = { A, B, len, w: tight ? 0.8 : r.w }; A.e.push(e); B.e.push(e); edges.push(e); } }
+  for (const r of data.roads) { if (!r.f || r.w < 1.8) continue; for (let i = 0; i + 1 < r.p.length; i++) { const A = node(r.p[i]), B = node(r.p[i + 1]), len = Math.hypot(B.x - A.x, B.y - A.y); if (A === B || len < 0.3) continue; let bad = false; for (let s = 0; s <= 1 && !bad; s += Math.min(0.5, 3 / len)) { const x = A.x + (B.x - A.x) * s, y = A.y + (B.y - A.y) * s; bad = inside(x, y) || !onCampus(data, x, y); } if (bad) continue; const nx = (B.y - A.y) / len, ny = -(B.x - A.x) / len; let tight = false; for (let s = 0; s <= 1 && !tight; s += Math.min(0.5, 4 / len)) { const x = A.x + (B.x - A.x) * s, y = A.y + (B.y - A.y) * s; if (wet(x, y, 1.6)) { tight = true; bad = true; } else tight = wet(x + nx * r.w / 2, y + ny * r.w / 2, 1.8) || wet(x - nx * r.w / 2, y - ny * r.w / 2, 1.8); } if (bad) continue; const e = { A, B, len, w: tight ? 0.8 : r.w }; A.e.push(e); B.e.push(e); edges.push(e); } }
   const walkers = [], aim = (w) => { const e = w.e, a = w.fwd ? e.A : e.B, b = w.fwd ? e.B : e.A; w.ax = a.x; w.ay = a.y; w.ux = (b.x - a.x) / e.len; w.uy = (b.y - a.y) / e.len; w.off = Math.max(-e.w / 2 + 0.35, Math.min(e.w / 2 - 0.35, w.lane * e.w * 0.5)); };
   const onward = (w) => { const n = w.fwd ? w.e.B : w.e.A; let best = null, bs = -1e9; for (const e of n.e) { if (e === w.e) continue; const f = e.A === n, o = f ? e.B : e.A, c = ((o.x - n.x) * w.ux + (o.y - n.y) * w.uy) / e.len, s = c + Math.random() * 0.9 + e.w * 0.05; if (c > -0.75 && s > bs) { bs = s; best = [e, f]; } } if (best) { [w.e, w.fwd] = best; } else w.fwd = !w.fwd; aim(w); };
   for (const e of edges) {

@@ -13,7 +13,7 @@ const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
 export const segD = (px, py, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(px - a[0] - ex * t, py - a[1] - ey * t); };
 
 // ground-level wall lines of a building: the fitted wings where there are any, else the surveyed outline
-export function facades(b) {
+export function facades(b, drawn = false) { // drawn: with the stretches of wall whose front is drawn by hand (b.cut), joined to their neighbours
   const raw = b.w && b.w.length ? b.w.filter((w) => w[4] <= 0).map((w) => [[w[0], w[1]], [w[2], w[3]], w[5]]) : b.o.map((p, i) => [p, b.o[(i + 1) % b.o.length], b.h]);
   const out = [];
   for (const [a, c, h] of raw) {
@@ -21,6 +21,10 @@ export function facades(b) {
     const p = out[out.length - 1];
     if (p && Math.hypot(p.c[0] - a[0], p.c[1] - a[1]) < 0.12 && p.u[0] * u[0] + p.u[1] * u[1] > 0.9995) { p.c = c; p.L = Math.hypot(c[0] - p.a[0], c[1] - p.a[1]); p.u = [(c[0] - p.a[0]) / p.L, (c[1] - p.a[1]) / p.L]; p.n = [p.u[1], -p.u[0]]; p.h = Math.min(p.h, h); continue; }
     out.push({ a, c, L, u, n: [u[1], -u[0]], h });
+  }
+  if (drawn && b.cut) {
+    for (const w of b.cut) { const a = [w[0], w[1]], c = [w[2], w[3]], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 0.3) continue; const u = [(c[0] - a[0]) / L, (c[1] - a[1]) / L]; out.push({ a, c, L, u, n: [u[1], -u[0]], h: w[5] }); }
+    for (let go = true; go;) { go = false; for (const p of out) { const i = out.findIndex((q) => q !== p && Math.hypot(p.c[0] - q.a[0], p.c[1] - q.a[1]) < 0.12 && p.u[0] * q.u[0] + p.u[1] * q.u[1] > 0.9995); if (i < 0) continue; const [q] = out.splice(i, 1); p.c = q.c; p.L = Math.hypot(p.c[0] - p.a[0], p.c[1] - p.a[1]); p.u = [(p.c[0] - p.a[0]) / p.L, (p.c[1] - p.a[1]) / p.L]; p.n = [p.u[1], -p.u[0]]; p.h = Math.min(p.h, q.h); go = true; break; } }
   }
   return out;
 }
@@ -159,9 +163,9 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
     for (let i = 0; i < m;) { if (dep[i] < 0.95) { i++; continue; } let j = i; while (j + 1 < m && dep[j + 1] >= 0.95) j++; if (j - i > 5) lay(b, at(i * 0.5, 0), r, (j - i + 1) * 0.5, dep.slice(i, j + 1), [i ? true : r.end[0], j < m - 1 ? true : r.end[1]], schemeOf(b) === 'grasses' ? 'loaves' : schemeOf(b), rng); i = j + 1; }
   }
   for (const b of data.buildings) {
-    if (b.part || (b.gq && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
+    if (b.part || ((b.gq || b.baked) && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
     const scheme = schemeOf(b), rng = mulberry(b.id | 0), share = SPORT.test(b.n) ? 0.3 : b.n ? 0.74 : 0.5;
-    for (const f of facades(b)) {
+    for (const f of facades(b, true)) {
       if (b.bare?.some((r) => inPoly([(f.a[0] + f.c[0]) / 2 + f.n[0], (f.a[1] + f.c[1]) / 2 + f.n[1]], r))) continue; // porches and drives
       if (f.L < 3.2) continue;
       const at = (s, d) => [f.a[0] + f.u[0] * s + f.n[0] * d, f.a[1] + f.u[1] * s + f.n[1] * d], want = scheme === 'mixed' ? 2.3 : 2.1, ST = 0.5, N = Math.floor((f.L - 0.5) / ST), dep = new Float32Array(N + 1), door = new Uint8Array(N + 1);
@@ -176,8 +180,8 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
         if (!dep[i]) { i++; continue; } let j = i; while (j + 1 <= N && dep[j + 1]) j++;
         const st = 0.25 + i * ST - 0.1, len = (j - i) * ST + 0.2;
         const nearDoor = (k) => { for (let q = 1; q <= 6; q++) if (door[k * q + (k < 0 ? i : j)]) return true; return false; }, ends = [nearDoor(-1), nearDoor(1)];
-        // lawn runs up to the wall in places, on the sports buildings mostly; entrances are always planted
-        if (len > 2 && (ends[0] || ends[1] || rng() < share)) lay(b, at(st, 0), f, len, Array.from(dep.subarray(i, j + 1)), ends, scheme, rng);
+        // lawn runs up to the wall in places, on the sports buildings mostly; entrances and the long sides of halls with a name are always planted (assumed where no picture shows the side)
+        const dice = ends[0] || ends[1] || rng() < share; if (len > 2 && (dice || (len > 8 && b.n && !SPORT.test(b.n)))) lay(b, at(st, 0), f, len, Array.from(dep.subarray(i, j + 1)), ends, scheme, rng);
         i = j + 1;
       }
     }

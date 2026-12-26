@@ -49,6 +49,7 @@ export function prepareLyons(data) {
     if (near(w, -329.7, -226.75) && L > 6) { const c = [[L / 2 - 0.62, 0.95], [L / 2 + 0.62, 0.95]]; return { win: [...rows(c, SILL.slice(0, 2)), ...rows(c, [1.05], 1.2)], gable: [[L / 2, 10.5, 0.95, 1.6]], belt: BELT, chimney: true }; } // the gable towards the lawn
     if (near(w, -324.5, -226.55) && L > 2 && L < 5) return { win: [...rows([[L / 2, 0.95]], SILL.slice(0, 2)), [L / 2, 1.05, 0.95, 1.2]], belt: BELT };
     if (near(w, -357.45, -243.2) && L > 6) return w[6] > 0 && w[5] - w[4] < 0.1 ? { win: [], edge: COPPER, gable: [[L / 2, 14.1, 0.8, 1.4]] } : { win: [...rows([[1.7, 0.9], [L / 2, 0.9], [L - 1.7, 0.9]], [SILL[2]]), [1.7, SILL[1], 0.9, 1.75], [L / 2 - 0.3, 8, 0.28, 0.7], [L / 2 + 0.3, 8, 0.28, 0.7]].filter((q) => q[1] > w[4] + 0.4), edge: COPPER, gable: w[6] > 0 ? [[L / 2, 14.1, 0.8, 1.4]] : null }; // the tall gable over the chapel
+    if (w[4] === 13.2 && w[6] === 3.9) return { win: [], edge: COPPER, gable: [[L / 2, 13.9, 0.95, 1.5]] }; // the two gables of the east end
     if (w[5] < 4 && w[0] < -356) return { win: L > 2.8 && low ? [[L * 0.62, 1.0, 0.6, Math.min(1.5, w[5] - 1.3)]].filter((q) => q[3] > 0.55) : [], edge: COPPER, belt: null }; // the chapel: small windows, one a wall
     return null;
   };
@@ -68,6 +69,9 @@ export function prepareLyons(data) {
   // lidar has thirteen boxes along the slopes: the flat-topped dormers of the pictures. Along the east front their lights are counted from the pictures, elsewhere from their width
   const lights = [[18, 1.3, 1], [14.6, 2.9, 2], [11.8, 1.3, 1], [8.6, 2.9, 2], [3.3, 2.9, 2], [-0.9, 1.4, 1], [-5.2, 2.7, 2], [-10.1, 1.4, 1]];
   b.rf = [...lights.map(([l, w, n]) => [3, 0, l, -b.m[0][3] + 0.35, w, 15.5, n]), ...(b.rf || []).filter((f) => f[1] && !(f[0] === 1 && f[5] < 14.5 && f[4] > 2)).map((f) => (f[0] === 1 && f[4] < 2.4 && f[1] !== 5 ? [3, f[1], f[2], f[3], Math.max(1.3, f[4]), f[5] - 0.25, 1] : f)).filter((f) => f[0] !== 2 || f[1] === 5)];
+  { // the east end of the south wing: one roof from gable to gable across it (lidar 2017: ridge level from front to back, 3.1 m from the end wall), not two stubs on a hipped end
+    const ca = Math.cos(b.ax), sa = Math.sin(b.ax), R = (u, v) => [u * ca - v * sa, u * sa + v * ca], uC = -337.9, h = 3.1, [v0, v1] = [-272.1, -260.1]; b.rf = b.rf.filter((f) => !(f[1] === 1 && f[0] === 1 && f[2] > 11)); b.m.push([...R(uC, (v0 + v1) / 2), (v1 - v0) / 2, h, 1, 13.2, 1, 3.9, 0, b.m[1][9]]);
+    b.w.push([...R(uC - h, v0), ...R(uC + h, v0), 13.2, 13.2, 3.9], [...R(uC + h, v1), ...R(uC - h, v1), 13.2, 13.2, 3.9]); }
   data.doors = (data.doors || []).filter((d) => d[5] !== LYONS || Math.abs((d[0] - long[0]) * -(long[3] - long[1]) + (d[1] - long[1]) * (long[2] - long[0])) / Math.hypot(long[2] - long[0], long[3] - long[1]) > 1); // drawn below, under its bay
   // --- the oblique block with the archway
   const [x, y, hu, hv, , eave, , rise] = main, ca = Math.cos(c.ax), sa = Math.sin(c.ax), along = [ca, sa], inn = [-sa, ca], quad = [x - inn[0] * hu, y - inn[1] * hu], lake = [x + inn[0] * hu, y + inn[1] * hu];

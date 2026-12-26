@@ -42,7 +42,8 @@ const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 export function dressRoof(b, gb, base, { guards = null, modern = false, fine = true } = {}) {
   const M = wings(b), Z = (p, skip) => { let z = -99; for (const m of M) if (m !== skip) z = Math.max(z, m.z(p)); return z; }, Y = (p, h) => W(p, h + base);
   // where a line p0..p1 on wing m (heights h0..h1) is not buried in another wing, in pieces
-  const open = (m, p0, p1, h0, h1, fn) => { const n = Math.max(2, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.8)); let s = -1; for (let i = 0; i <= n; i++) { const ok = i < n && Z(lerp(p0, p1, (i + 0.5) / n), m) < h0 + (h1 - h0) * (i + 0.5) / n + 0.02; if (ok && s < 0) s = i; if (!ok && s >= 0) { fn(s / n, i / n); s = -1; } } };
+  const open = (m, p0, p1, h0, h1, fn, no) => { const n = Math.max(2, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.8)); let s = -1; for (let i = 0; i <= n; i++) { const ok = i < n && Z(lerp(p0, p1, (i + 0.5) / n), m) < h0 + (h1 - h0) * (i + 0.5) / n + 0.02 && !no?.(lerp(p0, p1, (i + 0.5) / n)); if (ok && s < 0) s = i; if (!ok && s >= 0) { fn(s / n, i / n); s = -1; } } };
+  const under = (m, p) => M.some((o) => { if (o === m || !(o.e > m.e + 0.5)) return false; const [a, d] = o.L(p); return Math.abs(a) < o.hu && Math.abs(d) < o.hv; }); // below the wall of a taller wing: no eave there
   for (const m of M) {
     if (!m.k) continue;
     const s = m.s, up = [0, 1, 0];
@@ -56,7 +57,7 @@ export function dressRoof(b, gb, base, { guards = null, modern = false, fine = t
       const p = m.o[i], q = m.o[j], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 0.5) continue; const t = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], n = [t[1], -t[0]];
       open(m, p, q, m.ye - 0.01, m.ye - 0.01, (t0, t1) => { const a = lerp(p, q, t0), c = lerp(p, q, t1); sweep(gb, Y(a, m.ye - 0.035), Y(c, m.ye - 0.035), [n[0], 0, -n[1]], up, GUTTER, C1, true);
         sweep(gb, Y([a[0] + n[0] * 0.012, a[1] + n[1] * 0.012], m.ye), Y([c[0] + n[0] * 0.012, c[1] + n[1] * 0.012], m.ye), [n[0], 0, -n[1]], up, [[0.02, -0.03], [0.012, 0.004], [-0.07, 0.082 * s + 0.006]]); // drip edge
-        if (fine) for (let g = 0, l = (t1 - t0) * L, k = Math.floor(l / 1.5); g < k; g++) { const w = lerp(a, c, (g + 0.5) / k), w0 = [w[0] - t[0] * 0.013, w[1] - t[1] * 0.013], w1 = [w[0] + t[0] * 0.013, w[1] + t[1] * 0.013]; sweep(gb, Y(w0, m.ye - 0.035), Y(w1, m.ye - 0.035), [n[0], 0, -n[1]], up, [[0.003, -0.02], [0.03, -0.078], [0.135, -0.078], [0.17, 0.02], [0.0, 0.03]], [0.8, 0.8, 0.8]); } });
+        if (fine) for (let g = 0, l = (t1 - t0) * L, k = Math.floor(l / 1.5); g < k; g++) { const w = lerp(a, c, (g + 0.5) / k), w0 = [w[0] - t[0] * 0.013, w[1] - t[1] * 0.013], w1 = [w[0] + t[0] * 0.013, w[1] + t[1] * 0.013]; sweep(gb, Y(w0, m.ye - 0.035), Y(w1, m.ye - 0.035), [n[0], 0, -n[1]], up, [[0.003, -0.02], [0.03, -0.078], [0.135, -0.078], [0.17, 0.02], [0.0, 0.03]], [0.8, 0.8, 0.8]); } }, (w) => under(m, [w[0] - n[0] * 0.6, w[1] - n[1] * 0.6]));
       if (guards && !modern && L > 2.5 && m.yt - m.ye > 1.4) for (const [r, d] of [[0, 0.75], [1, 1.18]]) for (let a = 0.5 + r * 0.38; a < L - 0.4; a += 0.76) { const w = [p[0] + t[0] * a - n[0] * d, p[1] + t[1] * a - n[1] * d], z = m.ye + s * d; if (Math.abs(m.z(w) - z) > 0.03 || Z(w, m) > z - 0.05) continue; guards.push([w[0], z + base, -w[1], n[0], -n[1], s]); }
     }
   }
