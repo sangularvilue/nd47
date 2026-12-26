@@ -183,9 +183,10 @@ export const LAWN_GLSL = `
   // Everything that varies from place to place in a lawn, decided once. tint: mean canopy colour; dry: share of straw; live: is there turf;
   // thin: thatch showing between the plants; hgt: height factor; clo / fes: clover and coarse fescue patches; lay: which way it is combed (east, north)
   struct Sward { vec3 tint; float dry, live, thin, bare, hgt, clo, fes, wood, mead; vec2 lay; };
+  float gAloft = 0.0; // 1 where the eye is so high that repeats of a few metres would line up into a checker
   float gMow = 1.0; // the mower's passes, 3 m up and back, fade before a pixel spans them: from a height they beat against the raster
   Sward sward(vec2 q, float sW, float sP, float sH, float sS, vec4 B, vec4 n1, vec4 n2, vec4 n3, vec4 n4) {
-    Sward s; float hard = min(sW, sP); vec4 n5 = GN(mat2(0.8, 0.6, -0.6, 0.8) * q / 3.1); // tussocks, 5 to 20 cm: what a lawn is made of from ten metres up
+    Sward s; float hard = min(sW, sP); vec4 n5 = GN(mat2(0.8, 0.6, -0.6, 0.8) * q / 3.1); if (gAloft > 0.0) n5 = mix(n5, textureLod(uGN, vec2(0.5), 14.0), gAloft * 0.9); // tussocks, 5 to 20 cm: what a lawn is made of from ten metres up
     s.wood = smoothstep(0.50, 0.85, B.b + (n3.r - 0.5) * 0.35); s.mead = smoothstep(0.12, 0.42, B.b) * (1.0 - s.wood);
     // feet cut corners and walk beside the slabs; the shade of a crown thins the sward
     float worn = B.a * 1.1 + smoothstep(0.34, 0.0, hard) * 0.55 * (0.35 + n2.g) + smoothstep(1.3, 0.1, hard) * 0.45 * smoothstep(0.45, 0.75, n2.b * 0.5 + n1.g * 0.5);
@@ -261,6 +262,7 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         float sW = (0.5 - A.r) * 4.0, sR = (0.5 - A.g) * 4.0, sP = (0.5 - A.b) * 4.0, sS = (0.5 - A.a) * 16.0;
         float wW = max(fwidth(sW), 0.004), wR = max(fwidth(sR), 0.004), wP = max(fwidth(sP), 0.004);
         vec4 n1 = texture2D(uGN, q / 173.0), n2 = texture2D(uGN, q / 23.0), n3 = texture2D(uGN, q / 4.1), n4 = texture2D(uGN, q / 0.9);
+        gAloft = max(smoothstep(0.07, 0.2, fine), smoothstep(30.0, 80.0, cameraPosition.y - vGP.y)); if (gAloft > 0.0) { vec4 nm = textureLod(uGN, vec2(0.5), 14.0); n3 = mix(n3, nm, gAloft * 0.9); n4 = mix(n4, nm, gAloft * 0.9); }
         { float past = length(max(abs(guv - 0.5) - 0.4992, 0.0) * uGBd.zw); B = mix(B, vec4(0.5, 0.5, 0.0, 0.0), smoothstep(0.0, 70.0, past + step(0.01, past) * 45.0 * (n2.g - 0.35))); } // woods and shade run out beyond the survey instead of ending in a line
         // turf creeps over the slab edge, unevenly
         float creep = nr * ((n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045), mW = aa(sW + creep, wW), mP = aa(sP + creep * 0.4, wP), mR = aa(sR, wR);
@@ -270,10 +272,11 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         vec3 col = vec3(0.0), c, n; vec2 slope = vec2(0.0); gRough = 0.0; gTurf = 0.0; gOcc = 1.0; gTn = gTu = vec3(0.0, 1.0, 0.0); gLay = vec2(0.0); gTh = 1.0;
         float blend = smoothstep(0.35, 0.65, n3.b);
         if (hard < 0.998) {
-          gMow = 1.0 - smoothstep(0.2, 0.6, foot); Sward w = sward(q, sW, sP, sH, sS, B, n1, n2, n3, n4); vec3 lt = w.tint; float wood = w.wood, mead = w.mead, bare = w.bare, tf = turfFar0(dist);
-          lay(0.0, q / 1.9, dx / 1.9, dy / 1.9, blend, c, n); // baked from the blades that stand on it (tools/turf)
+          float tw = mix(1.0, max(1.0, 1.9 / max(foot, 0.02)), gAloft); gMow = (1.0 - gAloft) * (1.0 - smoothstep(0.35, 1.1, foot)); // from a height the scan's own repeat, 1.9 m, would show as a checker: there only its mean
+          Sward w = sward(q, sW, sP, sH, sS, B, n1, n2, n3, n4); vec3 lt = w.tint; float wood = w.wood, mead = w.mead, bare = w.bare, tf = turfFar0(dist);
+          lay(0.0, q / 1.9, dx / 1.9 * tw, dy / 1.9 * tw, blend, c, n); // baked from the blades that stand on it (tools/turf)
           vec3 g = lt * c; vec2 gs = n.xy; float gr = mix(0.62, 0.85, tf), gh = lH; gLay = vec2(w.lay.x, -w.lay.y);
-          float th = max(w.thin, w.dry * 0.5); if (th > 0.03) { lay(7.0, q / 1.9, dx / 1.9, dy / 1.9, blend, c, n); float k = mix(smoothstep(-0.2, 0.2, lH * 0.5 - gh + th * 1.75 - 0.55), smoothstep(0.15, 1.0, th), tf); g = mix(g, STRAW * c * mix(vec3(1.0), vec3(0.72, 0.8, 0.6), mead), k * 0.9); gs = mix(gs, n.xy, k); gh = mix(gh, lH + 0.25, k); }
+          float th = max(w.thin, w.dry * 0.5); if (th > 0.03) { lay(7.0, q / 1.9, dx / 1.9 * tw, dy / 1.9 * tw, blend, c, n); float k = mix(smoothstep(-0.2, 0.2, lH * 0.5 - gh + th * 1.75 - 0.55), smoothstep(0.15, 1.0, th), tf); g = mix(g, STRAW * c * mix(vec3(1.0), vec3(0.72, 0.8, 0.6), mead), k * 0.9); gs = mix(gs, n.xy, k); gh = mix(gh, lH + 0.25, k); }
           if (wood > 0.01) {
             lay(1.0, q / 2.6, dx / 2.6, dy / 2.6, blend, c, n); vec3 lf = c * mix(vec3(0.150, 0.098, 0.048), vec3(0.205, 0.150, 0.078), n2.r); vec2 ls = n.xy;
             float duff = smoothstep(0.55, 0.85, n3.b * 0.5 + n2.g * 0.5) * 0.75; if (duff > 0.02) { lay(5.0, q / 1.7, dx / 1.7, dy / 1.7, 0.0, c, n); lf = mix(lf, c * vec3(0.062, 0.043, 0.028), duff); ls = mix(ls, n.xy, duff); }
