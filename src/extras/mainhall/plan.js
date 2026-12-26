@@ -24,7 +24,7 @@ export const lens = [HALL.side, HALL.side, HALL.len, HALL.side];
 
 const inside = (ring, u, v) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [d, e] = ring[j]; if ((b > v) !== (e > v) && u < (d - a) * (v - b) / (e - b) + a) c = !c; } return c; };
 const strip = (k, s, t0, t1) => [into(k, -s, t0), into(k, s, t0), into(k, s, t1), into(k, -s, t1)];
-const WALK = [oct(R.h), ...SIDES.map((_, k) => strip(k, HALL.w, -0.1, lens[k])), [[-0.92, 2.3], [0.92, 2.3], [0.92, 3.2], [-0.92, 3.2]]];
+const WALK = [oct(R.h), ...SIDES.map((_, k) => strip(k, HALL.w, -0.1, lens[k])), [[-0.92, 2.1], [0.92, 2.1], [0.92, 3.2], [-0.92, 3.2]]];
 export const inRoom = (u, v) => WALK.some((r) => inside(r, u, v));
 
 /** What stops a walker, with the great door open: the skin of the building with a gap, then the rooms */

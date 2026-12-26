@@ -13,7 +13,7 @@ export async function build(ctx) {
   const { scene, renderer, sunDir, lite, quality, data } = ctx, o0 = data?.buildings?.find((b) => b.id === ID)?.o;
   if (o0) ctx.replaceWalls(MAIN, segments(mainOutline(o0)));
   const inside = (x, y) => inRoom(...uv(x, y));
-  ctx.rooms.push({ inside, floorY: () => BASE, exposure: 1.5, ceilY: (x, y) => { const [u, v] = uv(x, y); return BASE + (v < C + R.h && Math.hypot(u, v - C) < 6 ? 38 : 4.6); }, baked: true });
+  ctx.rooms.push({ inside, floorY: () => BASE, exposure: 2.2, ceilY: (x, y) => { const [u, v] = uv(x, y); return BASE + (v < C + R.h && Math.hypot(u, v - C) < 6 ? 38 : 4.6); }, baked: true });
   ctx.areas.push({ name: 'Main Building', inside: (x, y) => inside(x, y) && uv(x, y)[1] < 1 });
 
   const root = new THREE.Group(), hung = new THREE.Group(); root.name = 'mainhall'; hung.name = 'mainhall-doors'; root.visible = false;
@@ -23,7 +23,7 @@ export async function build(ctx) {
   if (U.uHang.value.length !== 18) console.warn('hall lamps', U.uHang.value.length);
 
   // the leaves hang there from the start, with the dark board behind the glass beside and above them
-  const oak = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.0354, 0.0121, 0.005), roughness: 0.42 }), dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.022, 0.018, 0.014), roughness: 0.9 }), brass = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.3, 0.18, 0.063), roughness: 0.35, metalness: 0.8 });
+  const oak = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.0354, 0.0121, 0.005), roughness: 0.5, envMapIntensity: 0.4 }), dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.022, 0.018, 0.014), roughness: 0.9 }), brass = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.3, 0.18, 0.063), roughness: 0.35, metalness: 0.8 });
   const doors = { open: 0, want: 0, leaves: [] }, stats = {};
   for (const s of [-1, 1]) { const h = new THREE.Group(); h.position.set(s * DOOR.leaf, 0, DOOR.v); const [w, b] = leafOutside(s); for (const [g, m] of [[w, oak], [b, brass]]) { const q = new THREE.Mesh(g, m); q.castShadow = q.receiveShadow = true; h.add(q); } hung.add(h); doors.leaves.push({ o: h, s }); }
   { const q = new THREE.Mesh(backing(), dark); q.receiveShadow = true; hung.add(q); }
@@ -46,6 +46,12 @@ export async function build(ctx) {
     try { cam.update(renderer, scene); } finally { for (const o of hid) o.visible = true; root.visible = vis; scene.background = bg; scene.fog = fog; renderer.shadowMap.autoUpdate = sh; renderer.toneMapping = tm; root.remove(cam); } return rt.texture;
   }
 
+  // with the doors shut nothing of the campus can be seen from inside: leave it out of the frame (the baked shell has floors of its own in the way of the rotunda)
+  const gone = [], dim = [], before = scene.onBeforeRender, after = scene.onAfterRender; let deep = false, me = null;
+  const back = () => { for (const o of gone) o.visible = true; gone.length = 0; for (let i = 0; i < dim.length; i += 2) dim[i].intensity = dim[i + 1]; dim.length = 0; };
+  scene.onBeforeRender = function (...a) { back(); before.apply(this, a); if (!deep || !root.visible || a[2]?.isOrthographicCamera) return; for (const o of scene.children) { if (o === root) continue; if (o.isDirectionalLight) { dim.push(o, o.intensity); o.intensity = 0; } else if (!o.isLight && o.visible && !(me && !o.isInstancedMesh && Math.abs(o.position.x - me.x) + Math.abs(o.position.z + me.y) < 0.4)) { o.visible = false; gone.push(o); } } };
+  scene.onAfterRender = function (...a) { after.apply(this, a); back(); };
+
   const c = new THREE.Vector3();
   function update(dt, cam, player) {
     const [px, py] = uv(player.x, player.y); c.copy(cam).applyMatrix4(inv); const near = Math.min(Math.hypot(c.x, Math.max(0, c.z, -46 - c.z), Math.max(0, c.y - 10)), Math.hypot(px, Math.max(0, py, -46 - py)));
@@ -54,10 +60,10 @@ export async function build(ctx) {
     const cin = c.y < 40 && c.y > -0.5 && (inRoom(c.x, c.z) || (c.y > 4 && Math.hypot(c.x, c.z - C) < 6) || (pin && Math.hypot(c.x - px, c.z - py) < 9));
     doors.want = state === 2 && ((pin && py > -3.5) || (Math.abs(px) < 3.2 && py > 1 && py < 7.5) || (Math.abs(c.x) < 3.2 && c.y > -1 && c.y < 5 && c.z > -3.5 && c.z < 8)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (!doors.want && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = -l.s * doors.open * 1.6; U.uDoor.value = Math.min(1, doors.open * 1.3);
     root.visible = state === 2 && (!!ctx.stage || cin || (doors.open > 0 && c.z > 2 && c.z < 60));
-    if (!root.visible) { lit.rest(); return; }
+    deep = !ctx.stage && cin && c.z < 2 && doors.open === 0; me = player; if (!root.visible) { lit.rest(); return; }
     if (pin && !ctx.stage && (!body?.parent || Math.abs(body.position.x - player.x) + Math.abs(body.position.z + player.y) > 0.4)) body = scene.children.find((o) => o !== root && !o.isInstancedMesh && !o.isLight && (o.isGroup || o.isMesh) && o.visible && Math.abs(o.position.x - player.x) + Math.abs(o.position.z + player.y) < 0.4) || null;
     lit.update(dt, pin && !ctx.stage, px, 0, py, body); U.uWho.value.set(pin && !ctx.stage ? px : 1e4, py, 0);
   }
-  if (ctx.stage) { await raise(); renderer.toneMappingExposure = 1.5; } void HALL;
+  if (ctx.stage) { await raise(); renderer.toneMappingExposure = 2.2; } void HALL;
   return { update, stats, root, U, lit, doors, ready: () => state === 2 };
 }
