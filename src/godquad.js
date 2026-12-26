@@ -108,7 +108,7 @@ function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose n
 }
 const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.46, 0.41, 0.32], LaFortune6: [0.44, 0.365, 0.25] };   // linear albedo
 // Hayes-Healy (science.nd.edu/about/facilities, by eye): cream, tan and two browns laid at random, far apart in tone
-const FLASHED = { tint: [[0.52, 0.41, 0.27, 0.34], [0.42, 0.30, 0.18, 0.28], [0.30, 0.19, 0.11, 0.22], [0.20, 0.12, 0.075, 0.16]], mortar: [0.40, 0.36, 0.29], jitter: 0.08, hue: 0.04, header: 0 }, FLASHED_MEAN = [0.392, 0.284, 0.178];
+const FLASHED = { tint: [[0.68, 0.51, 0.31, 0.42], [0.52, 0.355, 0.205, 0.24], [0.29, 0.16, 0.09, 0.20], [0.18, 0.10, 0.06, 0.14]], mortar: [0.40, 0.36, 0.29], jitter: 0.08, hue: 0.04, header: 0 }, FLASHED_MEAN = [0.494, 0.345, 0.206];
 // one colour for the brick of each hall, over the measured blend
 const HUE = Object.fromEntries(Object.entries({ Basilica2: 16131678, MainBuilding1: 16131680, Washington4: 16137625, LaFortune6: 16135449, StEdwards10: 16214784, Sorin3: 16518932, Walsh7: 16460773, Crowley8: 16135456 }).map(([k, id]) => [k, brickTint(id, 'buff')])); HUE.HayesHurley9 = HALLS[152169664].brick.map((v, i) => v / FLASHED_MEAN[i]); HUE.KofC5 = brickTint(595099291); // these two on the mix of the 1930s halls // halls.js
 const hueOf = (p, c) => { const h = /^brick[BR]?$/.test(c) && HUE[p.name.split('.')[0]]; return h && h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); };
