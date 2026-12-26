@@ -110,7 +110,7 @@ const FOLD = `
     turn = vec2(h.x < 0.5 ? -1.0 : 1.0, h.y < 0.35 ? -1.0 : 1.0); return (c + 0.012 + 0.976 * ((g - q - 0.5) * turn + 0.5)) * 0.25; }`;
 const CUTOUT = `
   #ifdef NEEDLES
-  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, NEEDLES > 5.0 ? 0.96 : 0.78, STROKE(0.0)), smoothstep(0.7, 1.8, px))) discard; }
+  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, mix(NEEDLES > 5.0 ? 0.96 : 0.78, 0.6, smoothstep(18.0, 55.0, px)), STROKE(0.0)), smoothstep(0.7, 1.8, px))) discard; }
   #else
   { float px = FOOT * 2048.0 * (1.0 + FOLDK); if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }
   #endif
