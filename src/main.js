@@ -237,7 +237,7 @@ async function init() {
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
   extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, film: FILM, stage: false, kit }, null, (n) => status('Dressing the campus: ' + n + '…'));
-  extras.ctx.colliders.push(...people.set.colliders);
+  extras.ctx.people = people; extras.ctx.colliders.push(...people.set.colliders);
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);

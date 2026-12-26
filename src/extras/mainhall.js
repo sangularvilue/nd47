@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ID, BASE, C, R, HALL, DOOR, GRIDS, SUN, sunLocal, floorAt, STAIR, offWell, uv, site, inRoom, segments, hanging } from './mainhall/plan.js';
 import { buildModel, leafInside, leafOutside, backing } from './mainhall/model.js';
 import { solid, orb } from './mainhall/shade.js';
+import { guests } from './mainhall/guests.js';
 import { personLight } from './basilica/person.js';
 import { mainOutline, MAIN } from '../signature/mainwalk.js';
 
@@ -51,16 +52,17 @@ export async function build(ctx) {
   // with the doors shut nothing of the campus can be seen from inside: leave it out of the frame (the baked shell has floors of its own in the way of the rotunda)
   const gone = [], dim = [], before = scene.onBeforeRender, after = scene.onAfterRender; let deep = false, me = null;
   const back = () => { for (const o of gone) o.visible = true; gone.length = 0; for (let i = 0; i < dim.length; i += 2) dim[i].intensity = dim[i + 1]; dim.length = 0; };
-  scene.onBeforeRender = function (...a) { back(); before.apply(this, a); if (!deep || !root.visible || a[2]?.isOrthographicCamera) return; for (const o of scene.children) { if (o === root) continue; if (o.isDirectionalLight) { dim.push(o, o.intensity); o.intensity = 0; } else if (!o.isLight && o.visible && !(me && !o.isInstancedMesh && Math.abs(o.position.x - me.x) + Math.abs(o.position.z + me.y) < 0.4)) { o.visible = false; gone.push(o); } } };
+  scene.onBeforeRender = function (...a) { back(); before.apply(this, a); if (!deep || !root.visible || a[2]?.isOrthographicCamera) return; for (const o of scene.children) { if (o === root || o.userData.crowd) continue; if (o.isDirectionalLight) { dim.push(o, o.intensity); o.intensity = 0; } else if (!o.isLight && o.visible && !(me && !o.isInstancedMesh && Math.abs(o.position.x - me.x) + Math.abs(o.position.z + me.y) < 0.4)) { o.visible = false; gone.push(o); } } };
   scene.onAfterRender = function (...a) { after.apply(this, a); back(); };
 
-  const c = new THREE.Vector3();
+  let folk = null; const c = new THREE.Vector3();
   function update(dt, cam, player) {
     const [px, py] = uv(player.x, player.y); c.copy(cam).applyMatrix4(inv); const near = Math.min(Math.hypot(c.x, Math.max(0, c.z, -46 - c.z), Math.max(0, c.y - 10)), Math.hypot(px, Math.max(0, py, -46 - py)));
     if (state === 0 && (ctx.stage || near < 70)) raise().catch((e) => { console.warn('main building hall', e); root.clear(); doors.leaves.length = 2; U.uRoomOn.value = 0; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); });
     hung.visible = near < 260; const pin = player.level == null && inRoom(px, py); if (!ctx.stage && state !== 2 && pin) { const q = site(px, 3.08); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a hall behind them
     const cin = c.y < 40 && c.y > -0.5 && (inRoom(c.x, c.z) || (c.y > 4 && Math.hypot(c.x, c.z - C) < 6) || (pin && Math.hypot(c.x - px, c.z - py) < 9));
     doors.want = state === 2 && ((pin && py > -3.5) || (Math.abs(px) < 3.2 && py > 1 && py < 10) || (Math.abs(c.x) < 3.2 && c.y > -1 && c.y < 5 && c.z > -3.5 && c.z < 12)) ? 1 : 0; doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (!doors.want && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = -l.s * doors.open * 1.6; U.uDoor.value = Math.min(1, doors.open * 1.3);
+    if (state === 2 && !ctx.stage && near < 70) { folk ||= guests({ engine: ctx.engine, people: ctx.people, n: lite || quality === 'low' ? 6 : 10 }); folk.enter(player.x, player.y); } folk?.update();
     for (const m of [oak, brass]) { m.envMap = scene.environment; m.envMapIntensity = scene.environmentIntensity * (1 - 0.85 * doors.open) * (m === oak ? 0.6 : 1); } // a leaf that has swung in no longer mirrors the sky
     root.visible = state === 2 && (!!ctx.stage || cin || (doors.open > 0 && c.z > 2 && c.z < 60));
     deep = !ctx.stage && cin && c.z < 2 && doors.open === 0; me = player; if (!root.visible) { lit.rest(); return; }
@@ -68,5 +70,5 @@ export async function build(ctx) {
     lit.update(dt, pin && !ctx.stage, px, floorAt(px, py), py, body); U.uWho.value.set(pin && !ctx.stage ? px : 1e4, py, floorAt(px, py));
   }
   if (ctx.stage) { await raise(); renderer.toneMappingExposure = 2.2; } void HALL;
-  return { update, stats, root, U, lit, doors, ready: () => state === 2 };
+  return { update, stats, root, U, lit, doors, ready: () => state === 2, folk: () => folk };
 }
