@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { W } from '../geo.js';
 import { Face, prism, win, shade, U, B } from './eastparts.js';
+import { lobby } from './hardware.js';
 
 const C = [398.48, 404.98], R = 34.5, D = 19.6, J = 6, TH = 49.3 * Math.PI / 180, T0 = Math.PI / 10, RIM = 1, DROP = 0.55, SET = 1.5;
 const dir = (th, az) => [Math.sin(th) * Math.cos(az), Math.sin(th) * Math.sin(az), Math.cos(th)];
@@ -33,7 +34,7 @@ export function stepanWalls(gbs, tint) {
     { const t = [-a.y * 0.17, a.x * 0.17], q = (d, s) => [a.x * (a.r + d) + t[0] * s, a.y * (a.r + d) + t[1] * s], o = [q(0.55, -1), q(0.55, 1), q(-SET - 0.1, 1), q(-SET - 0.1, -1)]; for (const e of [0, 1, 3]) { const [p, r] = [o[e], o[(e + 1) % 4]]; T.quad(W(P(...p), -0.6), W(P(...r), -0.6), W(P(...r), a.h - DROP), W(P(...p), a.h - DROP), ...U, CONC); } }
     const p = [a.x * (a.r - SET), a.y * (a.r - SET)], q = [b.x * (b.r - SET), b.y * (b.r - SET)], F = new Face(P(...p), P(...q)), L = F.L, ya = a.h - DROP, yb = b.h - DROP, open = k === 0 || k === 5, doors = fifth === 3 && (k === 2 || k === 3), foot = open ? 0.45 : doors ? 2.6 : null;
     const wall = (y0) => gbs.plain.quad(F.P(0, 0, y0), F.P(L, 0, y0), F.P(L, 0, yb), F.P(0, 0, ya), [0, y0 / B], [L / B, y0 / B], [L / B, yb / B], [0, ya / B], tint);
-    if (foot === null) { wall(-0.6); if (k === 1 || k === 4) { const m = L / 2, y = Math.min(ya, yb); F.flat(G, 0.35, L - 0.35, y - 0.95, y - 0.15, 0.03, [1, 1, 1]); for (const s of [0.33, 0.67]) F.flat(T, L * s - 0.04, L * s + 0.04, y - 0.95, y - 0.15, 0.05, FR); F.box(T, 0.25, L - 0.25, 0, 0.1, y - 1.07, y - 0.95, CONC); } }
+    if (foot === null) { wall(-0.6); if (k === 1 || k === 4) { const m = L / 2, y = Math.min(ya, yb); lobby(F, gbs, 0.35, L - 0.35, y - 0.95, y - 0.15, 0.03, y - 2.6, true); for (const s of [0.33, 0.67]) F.flat(T, L * s - 0.04, L * s + 0.04, y - 0.95, y - 0.15, 0.05, FR); F.box(T, 0.25, L - 0.25, 0, 0.1, y - 1.07, y - 0.95, CONC); } }
     else if (doors) { wall(2.75); F.flat(G, 0, L, 0, 2.6, -0.15, [1, 1, 1]); F.box(T, 0, L, -0.15, 0.1, 2.6, 2.75, FR); for (let e = 0; e <= 4; e++) F.flat(T, Math.max(0, L * e / 4 - 0.05), Math.min(L, L * e / 4 + 0.05), 0, 2.6, -0.12, FR); F.flat(T, 0, L, 2.1, 2.2, -0.11, FR); }
     else { F.box(gbs.plain, 0, L, -0.3, 0.05, -0.6, foot, tint, true); F.box(T, 0, L, -0.3, 0.1, foot, foot + 0.1, CONC); G.quad(F.P(0, 0, foot), F.P(L, 0, foot), F.P(L, 0, yb), F.P(0, 0, ya), ...U, [1, 1, 1]); for (const s of [0.25, 0.5, 0.75]) F.flat(T, L * s - 0.04, L * s + 0.04, foot, ya + (yb - ya) * s, 0.03, FR); F.flat(T, 0, L, 1.95, 2.03, 0.03, FR); }
   }
