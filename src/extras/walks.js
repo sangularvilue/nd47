@@ -75,9 +75,9 @@ function compile(ctx, maps, tags, stage, relief, group) {
   }
 
   F?.lay(S);
-  // squares: concrete in a grid along their long side, or asphalt; clay pavers only in the test stage's sample
+  // squares: concrete in a grid along their long side, asphalt, or (kind 12, set by who adds the square) clay pavers in herringbone; clay pavers only in the test stage's sample
   const squares = sample ? stage.squares.filter((a) => a.t === 'plaza') : sq.all;
-  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, a.kind === 10 ? -2.4 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); if (!sample) for (const o of P.grid.near(boxOf(Q))) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } } });
+  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, a.kind === 10 ? -2.4 : a.kind === 12 ? -1 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); if (!sample) for (const o of P.grid.near(boxOf(Q))) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } } });
 
   if (relief) { for (const e of P.edges) S.edge(e); for (const e of P.seams) S.seam(e); } // sides that meet turf; cold joints between neighbouring pours
 

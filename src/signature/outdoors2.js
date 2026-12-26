@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { W, inPoly, outset, hash1 } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
+import { SURF } from '../surface.js';
 import { LIME, LIME_D, Face, shade } from './eastparts.js';
 
 const TAU = Math.PI * 2, PALE = 0xb9b5aa, CONC = 0xaaa394, GRAVEL = 0xc9c6bd, STONES = 0x77756f, SLAB = 0x8f8d88, h = (p) => TER.h(p[0], p[1]);
@@ -19,7 +20,7 @@ const WEST = [[52.6, -1085], [52.6, -1091.8], [49.3, -1092.4], [46.9, -1093.9], 
 const COURT_W = [[53.8, -1083], [61, -1082], [60, -1100], [57.5, -1105.5], [53, -1109.4], [37, -1110], [37.2, -1103.4], [43.8, -1103.4], [46.6, -1097.4], [49.8, -1093.6], [53.8, -1092.7]], COURT_E = [[70, -1083], [77.4, -1083], [77.4, -1091.4], [81.4, -1092.8], [86.4, -1096], [89, -1101], [95.5, -1099], [95.8, -1104], [98, -1107.4], [80, -1108], [75, -1104], [71.4, -1098]];
 const GATE = { c: [3, -857.9], t: -0.115 }, DOCK = [[[-207.7, -4.1], [-210.9, -4.6], [-213.2, -7], [-215.1, -10.3], [-215, -13.6], [-212.8, -16.8], [-210, -18.8], [-205.6, -18.2]], [[-213.7, -4.9], [-216.1, -7.5], [-217.1, -11], [-216.9, -14], [-215.4, -16.8], [-213.7, -18.4]]];
 const RACKS = [[[110.8, -214.6], [126.5, -216.4]], [[-12.5, 149.4], [-3.1, 152.8]], [[505, 151], [497, 129.5]], [[247, 19.7], [253, 17.9]]], BEDS = [[-94.5, -91.5], [-104.5, -98], [-113, -107]].flatMap(([a, b]) => [[411.4, 418.4, a, b], [424, 431.2, a, b]]);
-const FENCE = [[142.6, 461.6], [147.2, 453.4], [154.6, 440.4]], SHORE_DOCK = [[116.8, 466.2], [124.2, 469.8]];
+const FENCE = [[142.6, 461.6], [147.2, 453.4], [154.6, 440.4]], SHORE_DOCK = [[116.8, 466.2], [128.2, 471.75]]; // the aerial loses its last metres to the shore under the crowns of trees
 const near = (p, c, r) => Math.hypot(p[0] - c[0], p[1] - c[1]) < r, seg = (l) => l.slice(1).map((p, i) => [l[i], p]);
 const turned = ([x, y], t, [u, v]) => [x + u * Math.cos(t) - v * Math.sin(t), y + u * Math.sin(t) + v * Math.cos(t)];
 const box = (c, a, b, t) => [[-a, -b], [a, -b], [a, b], [-a, b]].map((q) => turned(c, t, q));
@@ -30,11 +31,13 @@ export const COTTAGES = [box([-63.6, -868.6], 8, 4.7, -0.69), box(turned([-63.6,
 export function prepareMore(data, lay) {
   const R = data.roads, plant = data.plants, put = (t, x, y, a = 0, s = 1) => plant.push([t, x, y, a, s, 1, -1, hash1(x * 3.7 + y * 1.3)]), row = (t, a, b, gap, s = 1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / gap)); for (let i = 0; i <= n; i++) put(t, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, Math.atan2(b[1] - a[1], b[0] - a[0]), s); };
   // sculpture park: the path of stones is twice as wide as a walk; two paved squares on it
-  const path = R.find((r) => r.f && near(r.p[0], [466.5, -1041.5], 1) && r.p.some((p) => near(p, [431.2, -1068], 1))); if (path) { path.w = 4.8; for (const p of path.p) for (const s of BASALT) { const d = Math.hypot(p[0] - s[0], p[1] - s[1]) || 0.1; if (d < 1.35) { p[0] = s[0] + (p[0] - s[0]) / d * 1.35; p[1] = s[1] + (p[1] - s[1]) / d * 1.35; } } } // its middle goes round the stones
+  const path = R.find((r) => r.f && near(r.p[0], [466.5, -1041.5], 1) && r.p.some((p) => near(p, [431.2, -1068], 1))); if (path) { path.w = 4.8; { const i = path.p.findIndex((p) => near(p, [443.6, -1055.3], 0.6)); if (i > 0 && near(path.p[i + 1], [441.9, -1058], 1.5)) path.p.splice(i, 3, [445.1, -1055], [445, -1057.3], [443.6, -1058.8], [441, -1059.1], [438.7, -1059.3]); } /* round the outside of the three in a row, not between them */ for (const p of path.p) for (const s of BASALT) { const d = Math.hypot(p[0] - s[0], p[1] - s[1]) || 0.1; if (d < 1.35) { p[0] = s[0] + (p[0] - s[0]) / d * 1.35; p[1] = s[1] + (p[1] - s[1]) / d * 1.35; } } } // its middle goes round the stones
  
   lay([[441.6, -1041.6], [452.2, -1042.6], [452, -1050.8], [441.8, -1051]], PALE, [[[445.2, -1046], [447.5, -1046], [447.5, -1048.3], [445.2, -1048.3]]]); lay([[445.2, -1046], [447.5, -1046], [447.5, -1048.3], [445.2, -1048.3]], SLAB); lay([[437.6, -1042.2], [440.2, -1042.2], [440.2, -1050.8], [437.6, -1050.8]], PALE);
   // the avenue's entrance: two paved forecourts, a band of low planting at the foot of the wall
-  lay(COURT_W, PALE); lay(COURT_E, PALE); for (const l of [WEST, EAST]) { const s = l === WEST ? 1 : -1; for (const [a, b] of seg(l.slice(1))) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / L * s, (b[0] - a[0]) / L * s]; for (const t of [0.3, 0.5, 0.7]) put('sedum', a[0] + (b[0] - a[0]) * t + n[0] * 1.0, a[1] + (b[1] - a[1]) * t + n[1] * 1.0, t * 9, 0.8); } }
+  for (const o of [COURT_W, COURT_E]) data.areas.push({ t: 'plaza', n: '', o, hl: [] }); // slabs, up to the kerb of the avenue, which widens to its mouth
+  for (const o of [[[60.4, -1082], [65, -1082], [65, -1097], [59.9, -1097]], [[59.9, -1097], [65, -1097], [65, -1110.5], [52.6, -1110.5], [57.2, -1105.6], [59.7, -1100]], [[65, -1082], [70.2, -1082], [71.2, -1097], [65, -1097]], [[65, -1097], [71.2, -1097], [74.8, -1103.8], [80, -1107.8], [80, -1110.5], [65, -1110.5]]]) data.areas.push({ t: 'parking', n: '', o, hl: [] });
+  for (const l of [WEST, EAST]) { const s = l === WEST ? 1 : -1; for (const [a, b] of seg(l.slice(1))) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / L * s, (b[0] - a[0]) / L * s]; for (const t of [0.3, 0.5, 0.7]) put('sedum', a[0] + (b[0] - a[0]) * t + n[0] * 1.0, a[1] + (b[1] - a[1]) * t + n[1] * 1.0, t * 9, 0.8); } }
   for (const r of R) if (r.f) for (const p of r.p) if (near(p, [94.6, -1100.7], 2.5)) p[1] -= 1.1; // the bikeway passes in front of the last pier
   // main gate: a planted island between the two arms of the drive
   lay(island(), STONES, [], { lift: 0.14, len: 3 }); for (const u of [-9.5, -7.8, -6, -4.3, 7.2, 8.6, 10]) put(['sedum', 'viburnum', 'grass'][Math.abs(Math.round(u)) % 3], ...turned(GATE.c, GATE.t, [u, hash1(u) - 0.5]), u, 0.62);
@@ -50,6 +53,13 @@ export function prepareMore(data, lay) {
   if (walk) walk.p = walk.p.map((p) => (near(p, [437.2, -122.1], 0.5) ? [441.4, -122] : near(p, [439.3, -164.2], 0.5) ? [441.6, -163.6] : p));
   plaza([[411, -121.4], [405.6, -128], [404, -134], [407, -137.4], [407, -141.4], [404.6, -145], [405, -150], [411.6, -153]]); plaza([[439.6, -120.4], [442.6, -123.4], [443.6, -128], [444.6, -133], [442.9, -137.4], [443.2, -142], [444.4, -147], [443, -151.6], [440.8, -154]]);
   plaza([[411.2, -88.6], [433, -87.6], [433.4, -115.6], [411.4, -116.8]]); for (let y = -124; y > -151.5; y -= 0.95) put('low', 438.3 + (y + 124) * -0.045, y, Math.PI / 2, 0.95); for (const [x0, x1, y0, y1] of BEDS) { lay([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 0x4a3b26, [], { len: 4 }); for (let x = x0 + 0.7; x < x1 - 0.4; x += 1.05) for (let y = y0 + 0.7; y < y1 - 0.4; y += 1.05) put(['cover', 'hosta'][+(hash1(x * 7 + y) > 0.75)], x, y, x + y, 0.9); }
+  // street side of the track's grandstand (NAIP 2022; the lidar of 2017 is older than the trees): two paved strips and a row of young trees; their kind is assumed
+  lay([[782.6, -996], [787.4, -996], [787.4, -976], [782.6, -976]], CONC); lay([[782.6, -942.5], [787.4, -942.5], [787.4, -932.5], [782.6, -932.5]], CONC);
+  if (data.trees) for (const y of [-892, -902, -907, -912, -917, -922, -927, -947, -958, -971]) if (!data.trees.some((t) => Math.hypot(t[0] - 785.8, t[1] - y) < 2.5)) data.trees.push([785.8, y, (4.6 + 1.2 * hash1(y * 1.7)) / 16, 0, 'maple']);
+  // two racks of the survey lie inside a hall's outline: out to the wall's foot, hoops square to it
+  for (const p of data.props || []) if (p.k === 'bicycle_parking') { const b = data.buildings.find((h) => Math.hypot(h.c[0] - p.x, h.c[1] - p.y) < 90 && inPoly([p.x, p.y], h.o)); if (!b) continue; let m = 99, to = null;
+    for (const [q, r] of seg([...b.o, b.o[0]])) { const L = Math.hypot(r[0] - q[0], r[1] - q[1]); if (L < 7) continue; const u = [(r[0] - q[0]) / L, (r[1] - q[1]) / L], t = Math.min(L - 3.4, Math.max(3.4, (p.x - q[0]) * u[0] + (p.y - q[1]) * u[1])), w = [q[0] + u[0] * t, q[1] + u[1] * t], d = Math.hypot(p.x - w[0], p.y - w[1]); if (d < m) { m = d; const k = inPoly([w[0] + u[1] * 0.5, w[1] - u[0] * 0.5], b.o) ? -1 : 1; to = [w[0] + u[1] * 1.7 * k, w[1] - u[0] * 1.7 * k, Math.atan2(-u[0] * k, u[1] * k)]; } }
+    if (to) [p.x, p.y, p.a] = to; }
   // bicycle racks the survey has as areas
   if (data.props) for (const [a, b] of RACKS) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 8)), t = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2; for (let i = 0; i < n; i++) { const f = (i + 0.5) / n; data.props.push({ k: 'bicycle_parking', x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, a: t }); } }
   // the dock is no path on the ground
@@ -135,7 +145,22 @@ function planks(gbs, line, w, y, thick, piles) {
   const m = Math.round(L / 1.6); for (let k = 0; k < m; k++) { const i = k / m * n, j = (k + 1) / m * n; for (const s of [-1, 1]) { const a = at(i, s), b = at(j, s); T.face(W(a, y - thick - 0.12), W(b, y - thick - 0.12), W(b, y - 0.002), W(a, y - 0.002), shade(TIMBER, 0.6)); if (piles) post(T, at(i, s * 0.86), 0.07, 0.07, 0, y - 1.7, y - 0.05, shade(TIMBER, 0.5)); } }
   for (const i of [0, n]) T.face(W(at(i, -1), y - thick - 0.12), W(at(i, 1), y - thick - 0.12), W(at(i, 1), y), W(at(i, -1), y), shade(TIMBER, 0.6));
 }
-function dock(gbs, data) { const l = data.areas.find((a) => a.t === 'water' && inPoly([-217.1, -12], a.o)), y = l?.level ?? h(DOCK[1][2]) + 0.3; planks(gbs, DOCK[0], 1.0, y + 0.62, 0.1, 1); planks(gbs, DOCK[1], 1.0, y + 0.3, 0.1, 1); } // two levels round a small bay; heights over the water assumed
+// ---------------- decks over the water ----------------
+// Outlines of the docks, counter-clockwise. The player walks on them; the edges over water stop everybody (a low kerb of timber shows where; assumed).
+const DECKS = [[[-205.5, -19.2], [-205.7, -17.2], [-209.7, -17.8], [-212.1, -16.1], [-214, -13.3], [-214.1, -10.6], [-212.4, -7.6], [-210.4, -5.5], [-207.5, -5.1], [-207.9, -3.1], [-211.4, -3.7], [-213.1, -5.5], [-214.4, -4.2], [-217, -7], [-218.1, -10.9], [-217.9, -14.3], [-216.2, -17.4], [-214.4, -19.1], [-213.1, -17.8], [-210.3, -19.8]],
+  [[128.5, 471.1], [127.9, 472.4], [116.5, 466.9], [117.1, 465.5]]];
+const off = (p, l) => Math.min(...seg(l).map(([a, b]) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y))); return Math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t); })), ring = (o) => [...o, o[0]];
+// the parts of the edges of ring a that lie inside (or outside) of ring b
+function parted(a, b, inside) { const out = []; for (const [p, q] of seg(ring(a))) { const x = q[0] - p[0], y = q[1] - p[1], T = [0, 1]; for (const [c, d] of seg(ring(b))) { const u = d[0] - c[0], v = d[1] - c[1], k = x * v - y * u; if (Math.abs(k) < 1e-9) continue; const t = ((c[0] - p[0]) * v - (c[1] - p[1]) * u) / k, s = ((c[0] - p[0]) * y - (c[1] - p[1]) * x) / k; if (t > 0 && t < 1 && s >= 0 && s <= 1) T.push(t); }
+  T.sort((m, n) => m - n); for (let i = 1; i < T.length; i++) { const m = (T[i] + T[i - 1]) / 2; if (T[i] - T[i - 1] > 1e-6 && inPoly([p[0] + x * m, p[1] + y * m], b) === inside) out.push([[p[0] + x * T[i - 1], p[1] + y * T[i - 1]], [p[0] + x * T[i], p[1] + y * T[i]]]); } } return out; }
+// a lake as the player's collider has it: its shore, open where a deck begins, and the edges of the deck
+export function lakeEdge(o) { const D = DECKS.filter((d) => d.some((p) => inPoly(p, o)) && d.some((p) => !inPoly(p, o))); if (!D.length) return { o, hl: [] }; let S = seg(ring(o)); for (const d of D) S = S.flatMap(([a, b]) => { const r = parted([a, b], d, false); return r.slice(0, r.length / 2); }); return { segs: [...S, ...D.flatMap((d) => parted(d, o, true))] }; }
+function decks(gbs, data) { const water = data.areas.filter((a) => a.t === 'water');
+  DECKS.forEach((d, k) => { const w = water.find((a) => d.some((p) => inPoly(p, a.o))); if (!w || w.level == null) return; const L = k ? [[SHORE_DOCK, w.level + 0.35]] : [[DOCK[0], w.level + 0.62], [DOCK[1], w.level + 0.3]], X = d.map((p) => p[0]), Y = d.map((p) => p[1]), b = [Math.min(...X) - 0.7, Math.min(...Y) - 0.7, Math.max(...X) + 0.7, Math.max(...Y) + 0.7];
+    const f = (x, y) => { if (x < b[0] || y < b[1] || x > b[2] || y > b[3]) return null; const p = [x, y]; if (!inPoly(p, d) && !(inPoly(p, w.o) && off(p, ring(d)) < 0.7)) return null; let m = null, n = 9; for (const [l, z] of L) { const e = off(p, l); if (e < n) { n = e; m = z; } } return m; }; f.deck = true; SURF.add(f); // a little past the edge too, so that the feet of one who stands there find no bank
+    for (const [p, q] of parted(d, w.o, true)) { const e = 0.06 / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1), n = [-(q[1] - p[1]) * e, (q[0] - p[0]) * e], y = f((p[0] + q[0]) / 2 + n[0], (p[1] + q[1]) / 2 + n[1]); if (y != null) beam(gbs.trim, [p[0] + n[0], p[1] + n[1]], [q[0] + n[0], q[1] + n[1]], 0.06, y + 0.03, y + 0.13, TIMBER); } });
+}
+function dock(gbs, data) { decks(gbs, data); const l = data.areas.find((a) => a.t === 'water' && inPoly([-217.1, -12], a.o)), y = l?.level ?? h(DOCK[1][2]) + 0.3; planks(gbs, DOCK[0], 1.0, y + 0.62, 0.1, 1); planks(gbs, DOCK[1], 1.0, y + 0.3, 0.1, 1); } // two levels round a small bay; heights over the water assumed
 
 function shelters(gbs, data, out, panes) { // at the two stops that the survey gives a shelter; form assumed: steel posts, glass on three sides, a bench
   for (const at of [[524.8, -20.2], [-182.9, 54.5]]) { let d = 1e9, n = [1, 0]; for (const r of data.roads) if (!r.f) for (const [a, b] of seg(r.p)) { const ex = b[0] - a[0], ey = b[1] - a[1], k = Math.max(0, Math.min(1, ((at[0] - a[0]) * ex + (at[1] - a[1]) * ey) / (ex * ex + ey * ey || 1))), q = [a[0] + ex * k, a[1] + ey * k], l = Math.hypot(at[0] - q[0], at[1] - q[1]) || 1; if (l < d) { d = l; n = [(at[0] - q[0]) / l, (at[1] - q[1]) / l]; } }

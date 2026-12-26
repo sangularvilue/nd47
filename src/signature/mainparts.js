@@ -6,6 +6,7 @@ import { face } from '../extras/doors/masses.js';
 
 const root = (c) => c.map((x) => Math.sqrt(x / 4)), UV = [0.41667, 0.41667];
 export const DARK = root([0.034, 0.030, 0.028]), STONE = root([0.31, 0.262, 0.20]), BROWN = root([0.301, 0.200, 0.114]), DRUM = root([0.285, 0.216, 0.163]), GREY = root([0.105, 0.110, 0.125]), PALE = root([0.44, 0.42, 0.37]), WHITE = root([1, 1, 1]), SASH = root([0.275, 0.215, 0.175]);
+const NICHE = root([0.235, 0.180, 0.140]), ROSE = root([0.415, 0.312, 0.240]);
 const BRICK = [0.57, 0.55, 0.52];
 
 // four corners in any order round the face, seen from the side `out` points to
@@ -25,6 +26,31 @@ function box(M, F, s0, s1, d0, d1, y0, y1, col, r = 0.7, ends = true) {
 function turn(M, a, b, prof, col, n, r = 0.65) {
   const at = (q, i) => [a + Math.cos(i / n * 6.2832) * q[0], b + Math.sin(i / n * 6.2832) * q[0], q[1]];
   for (let k = 0; k + 1 < prof.length; k++) for (let i = 0; i < n; i++) { const m = (i + 0.5) / n * 6.2832, up = prof[k][0] - prof[k + 1][0], h = Math.max(0.001, prof[k + 1][1] - prof[k][1]); put(M, [at(prof[k], i), at(prof[k], i + 1), at([Math.max(prof[k + 1][0], 0.001), prof[k + 1][1]], i + 1), at([Math.max(prof[k + 1][0], 0.001), prof[k + 1][1]], i)], [Math.cos(m) * h, Math.sin(m) * h, up], col, r); }
+}
+
+/** The ten columns of the porch: [a, either side, b] */
+export const COLUMNS = [[2.07, 5.63], [2.69, 5.63], [6.565, 5.63], [7.185, 5.63], [7.185, 4.38]];
+/** Pinkish tan, in pairs, with a ring a third up, on square pedestals; floor: the porch */
+export function columns(L, l, floor) {
+  if (l < 2) for (const e of [-1, 1]) box(L, frame(0, 0, 0, 1), e < 0 ? -3.65 : 1.85, e < 0 ? -1.85 : 3.65, 2.99, 3.06, 4.85, 5.03, root([0.55, 0.515, 0.45])); // sill course beside the great door, not across it
+  const n = l < 2 ? 14 : 6, F = frame(0, 0, 0, 1);
+  for (const e of [-1, 1]) for (const [a, b] of COLUMNS) { const s = e * a, sq = (w, y0, y1) => box(L, F, s - w, s + w, b - w, b + w, y0, y1, ROSE, 0.62);
+    sq(0.29, floor, floor + 0.12); sq(0.265, floor + 0.12, floor + 0.72); sq(0.29, floor + 0.72, floor + 0.82); sq(0.29, 8.44, 8.56); const y = floor + 0.82;
+    turn(L, s, b, l < 2 ? [[0.27, y], [0.27, y + 0.06], [0.215, y + 0.14], [0.205, 6.12], [0.25, 6.16], [0.25, 6.32], [0.2, 6.36], [0.185, 8.14], [0.225, 8.17], [0.225, 8.22], [0.19, 8.25], [0.27, 8.44]] : [[0.21, y], [0.19, 8.44]], ROSE, n, 0.6); }
+}
+
+/** The two lamp posts in the beds either side of the porch: a grey fluted post, one lantern on top, four on curved arms below it. Places and height (4.3 m) lidar, shape by eye */
+export const LAMPS = [[-8.35, 7.9], [8.7, 8.0]];
+const POST = root([0.23, 0.225, 0.21]), PANE = root([0.60, 0.60, 0.56]);
+export function lamps(L, l) {
+  const fine = l < 2, n = fine ? 10 : 5, G0 = 0.9;
+  const lantern = (a, b, y) => { turn(L, a, b, fine ? [[0.02, y - 0.12], [0.05, y - 0.06], [0.03, y - 0.02], [0.085, y + 0.02], [0.09, y + 0.05]] : [[0.02, y - 0.1], [0.09, y + 0.05]], POST, fine ? 8 : 4); turn(L, a, b, [[0.082, y + 0.05], [0.135, y + 0.38]], PANE, fine ? 8 : 4, 0.35); turn(L, a, b, fine ? [[0.155, y + 0.37], [0.155, y + 0.40], [0.06, y + 0.52], [0.045, y + 0.56], [0.015, y + 0.6], [0.001, y + 0.68]] : [[0.155, y + 0.38], [0.001, y + 0.62]], POST, fine ? 8 : 4); };
+  for (const [a, b] of LAMPS) {
+    turn(L, a, b, fine ? [[0.2, G0 - 0.1], [0.2, G0 + 0.12], [0.15, G0 + 0.2], [0.13, G0 + 0.62], [0.1, G0 + 0.72], [0.085, G0 + 0.78], [0.062, G0 + 3.2], [0.085, G0 + 3.24], [0.05, G0 + 3.32], [0.04, G0 + 3.58]] : [[0.15, G0 - 0.1], [0.06, G0 + 3.55]], POST, n); lantern(a, b, G0 + 3.62); if (l > 2) continue;
+    for (let k = 0; k < 4; k++) { const t = Math.PI / 4 + k * Math.PI / 2, F = frame(a, b, Math.cos(t), Math.sin(t)), C = fine ? [[0.05, 2.78], [0.14, 2.76], [0.25, 2.82], [0.34, 2.94], [0.36, 3.04]] : [[0.05, 2.78], [0.36, 3.04]];
+      for (let i = 0; i + 1 < C.length; i++) { const [d0, y0] = C[i], [d1, y1] = C[i + 1], w = 0.018, Q = (s, u, v) => F.P(s, u, G0 + v); put(L, [Q(-w, d0, y0 + 0.02), Q(w, d0, y0 + 0.02), Q(w, d1, y1 + 0.02), Q(-w, d1, y1 + 0.02)], F.N(0, y0 - y1, d1 - d0), POST); put(L, [Q(-w, d0, y0 - 0.02), Q(w, d0, y0 - 0.02), Q(w, d1, y1 - 0.02), Q(-w, d1, y1 - 0.02)], F.N(0, y1 - y0, d0 - d1), POST); for (const e of [-1, 1]) put(L, [Q(e * w, d0, y0 - 0.02), Q(e * w, d1, y1 - 0.02), Q(e * w, d1, y1 + 0.02), Q(e * w, d0, y0 + 0.02)], F.N(e, 0, 0), POST); }
+      const q = F.P(0, 0.36, 0); lantern(q[0], q[1], G0 + 3.06); }
+  }
 }
 
 /** Iron cresting from p to q, half a metre high: a rail on the roof, a rail above it, lily heads on spikes and small lozenges between */
@@ -106,7 +132,7 @@ export const HOODS = GABLES.filter((g) => g.one).map((g) => { const t = 0.041224
 
 /** The storey under the drum of the Dome */
 export function drum(L, G, l) {
-  const A = -0.4, B = -33.1, fine = l < 2, T = Math.tan(Math.PI / 8), col = DRUM;
+  const A = 0, B = -32.8, fine = l < 2, T = Math.tan(Math.PI / 8), col = DRUM;
   const side = (i) => { const t = i * Math.PI / 4; return [Math.sin(t), Math.cos(t)]; }, ring = (r0, y0, r1, y1, c, rough = 0.7) => { for (let i = 0; i < 8; i++) { const [na, nb] = side(i), F = frame(A, B, na, nb); put(L, [F.P(-r0 * T, r0, y0), F.P(r0 * T, r0, y0), F.P(r1 * T, r1, y1), F.P(-r1 * T, r1, y1)], F.N(0, y1 - y0 + 1e-3, r0 - r1), c, rough); } };
   const four = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([na, nb]) => frame(A, B, na, nb));
   for (const F of four) { // square base with a moulded edge
@@ -115,11 +141,15 @@ export function drum(L, G, l) {
   ring(7.2, 28.1, 7.2, 29.0, col); ring(7.2, 29.0, 6.8, 29.1, col); ring(6.8, 29.0, 6.8, 33.75, GREY, 0.8);
   // entablature round it, a plinth with balusters up to the drum that was there; the attic between the drum's cornice and the gutter of the Dome
   ring(6.97, 33.5, 6.97, 33.95, col); ring(6.97, 33.95, 7.35, 34.2, col); ring(7.35, 34.2, 7.45, 34.55, col); ring(7.45, 34.55, 7.15, 34.66, GREY); ring(7.15, 34.6, 7.15, 35.4, col); ring(7.15, 35.4, 7.3, 35.45, col); ring(7.3, 35.45, 7.3, 35.62, col);
-  ring(6.3, 43.3, 6.3, 45.2, GREY); ring(6.3, 45.0, 6.42, 45.05, col); ring(6.42, 45.05, 6.42, 45.3, col); ring(6.42, 45.3, 6.0, 45.5, DARK, 0.5);
+  ring(6.58, 43.3, 6.58, 45.0, GREY); ring(6.58, 44.9, 6.72, 44.98, col); ring(6.72, 44.98, 6.72, 45.3, col); ring(6.72, 45.3, 6.3, 45.48, DARK, 0.5);
   for (let i = 0; i < 8; i++) { const [na, nb] = side(i), F = frame(A, B, na, nb), h = 6.8 * T;
     for (const e of [-1, 1]) box(L, F, e < 0 ? -h - 0.03 : h - 0.52, e < 0 ? 0.52 - h : h + 0.03, 6.75, 6.98, 29.0, 33.6, col, 0.7, fine); // corner pilasters
-    for (const e of [-1, 1]) box(L, F, e < 0 ? -2.62 : 1.5, e < 0 ? -1.5 : 2.62, 6.2, 6.5, 43.6, 45.2, col, 0.7, fine);
+    for (const e of [-1, 1]) box(L, F, e < 0 ? -2.62 : 1.5, e < 0 ? -1.5 : 2.62, 6.4, 6.68, 43.6, 44.95, col, 0.7, fine);
     if (fine) for (let k = 0; k < 9; k++) { const s = (k - 4) * 0.42; if (i % 2 || Math.abs(s) < 1.7) box(L, F, s - 0.09, s + 0.09, 7.13, 7.24, 34.75, 35.36, col); }
+    if (i % 2) { // blind niche in the drum: tan boards in the stone frame
+      const w = 0.42, ys = 39.9, N8 = fine ? 8 : 3, d = 6.36, p = (t) => [Math.cos(t) * w, ys + Math.sin(t) * w]; put(L, [F.P(-w, d, 36.8), F.P(w, d, 36.8), F.P(w, d, ys), F.P(-w, d, ys)], F.N(0, 1, 0), NICHE, 0.8);
+      for (let k = 0; k < N8; k++) { const [s0, y0] = p(k / N8 * Math.PI), [s1, y1] = p((k + 1) / N8 * Math.PI); put(L, [F.P(s0, d, ys), F.P(s1, d, ys), F.P(s1, d, y1), F.P(s0, d, y0)], F.N(0, 1, 0), NICHE, 0.8); }
+    }
     if (i % 2) { // round window under a dark hood on the four oblique sides
       const y = 32.35, n = fine ? 16 : 8, C = (r, k, d) => F.P(Math.cos(k / n * 6.2832) * r, d, y + Math.sin(k / n * 6.2832) * r); for (let k = 0; k < n; k++) { const mid = (k + 0.5) / n * 6.2832; put(L, [C(0.42, k, 6.97), C(0.42, k + 1, 6.97), C(0.8, k + 1, 6.97), C(0.8, k, 6.97)], F.N(0, 1, 0), DARK); if (fine) { put(L, [C(0.8, k, 6.75), C(0.8, k + 1, 6.75), C(0.8, k + 1, 6.97), C(0.8, k, 6.97)], F.N(Math.cos(mid), 0, Math.sin(mid)), DARK); put(L, [C(0.3, k, 6.9), C(0.3, k + 1, 6.9), C(0.42, k + 1, 6.97), C(0.42, k, 6.97)], F.N(-Math.cos(mid), 1, -Math.sin(mid)), col); } }
       put(G, [[-0.32, -0.32], [0.32, -0.32], [0.32, 0.32], [-0.32, 0.32]].map(([s, q]) => F.P(s, 6.85, y + q)), F.N(0, 1, 0), WHITE, 0.1, [1, 1]); box(L, F, -0.95, 0.95, 6.75, 7.07, y - 1.0, y - 0.82, DARK);
