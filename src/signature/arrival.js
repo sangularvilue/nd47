@@ -28,12 +28,13 @@ export function prepareArrival(data, lay) {
   const add = ([x, y, s = 0.3]) => { if (!data.trees.some((t) => near(t, [x, y], 2.6))) data.trees.push([x, y, s, 0]); };
   STRIPS.flat().forEach(add); TREES.forEach(add);
   const plant = data.plants, h = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }, put = (t, x, y, a = 0, s = 1, long = 1) => plant.push([t, x, y, a, s, long, -1, h(x, y)]);
+  data.mulch = []; // where nobody sets foot: the crowd keeps to it
   for (const s of STRIPS) { // mulch the length of the strip, a clipped low row in it
     const a = s[0], b = s.at(-1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-u[1], u[0]], P = (e, w) => [a[0] + u[0] * e + n[0] * w, a[1] + u[1] * e + n[1] * w], E = 1.3;
-    lay([P(-E, -0.75), P(L + E, -0.75), P(L + E, 0.75), P(-E, 0.75)], MULCH, [], { len: 5, lift: 0.05 }); for (let e = -E + 0.6; e < L + E - 0.3; e += 0.95) if (s.every((t) => !near(P(e, 0), t, 0.55))) put('low', ...P(e, 0), Math.atan2(u[1], u[0]), 0.95); }
+    const Q = [P(-E, -0.75), P(L + E, -0.75), P(L + E, 0.75), P(-E, 0.75)]; data.mulch.push(Q); lay(Q, MULCH, [], { len: 5, lift: 0.05 }); for (let e = -E + 0.6; e < L + E - 0.3; e += 0.95) if (s.every((t) => !near(P(e, 0), t, 0.55))) put('low', ...P(e, 0), Math.atan2(u[1], u[0]), 0.95); }
   for (const b of data.barriers) if (b.t === 'retaining_wall' && b.p.every((p) => near(p, [438, -506], 190))) b.h = 0.55; // round the beds before the gates: a wall to sit on (height assumed; the ground is level on both sides)
   // the beds before the gates: bark, shrubs and grasses in drifts, none under a trunk
-  data.mulch = []; for (const a of data.areas) { if (a.t !== 'meadow' && a.t !== 'grass') continue; const c = mid(a.o); if (![[555, -621], [588, -623], [341, -628], [556, -401], [595, -572], [584, -555], [582, -389], [593, -422]].some((q) => near(q, c, 2.5))) continue;
+  for (const a of data.areas) { if (a.t !== 'meadow' && a.t !== 'grass') continue; const c = mid(a.o); if (![[555, -621], [588, -623], [341, -628], [556, -401], [595, -572], [584, -555], [582, -389], [593, -422]].some((q) => near(q, c, 2.5))) continue;
     lay(a.o, MULCH, a.hl || [], { len: 4, lift: 0.05 }); data.mulch.push(a.o); const X = a.o.map((p) => p[0]), Y = a.o.map((p) => p[1]), edge = (x, y, m) => [[m, 0], [-m, 0], [0, m], [0, -m]].every(([i, j]) => inPoly([x + i, y + j], a.o, a.hl || []));
     for (let y = Math.min(...Y); y < Math.max(...Y); y += 1.25) for (let x = Math.min(...X); x < Math.max(...X); x += 1.35) { const px = x + (h(x, y) - 0.5) * 0.7, py = y + (h(y, x) - 0.5) * 0.7, drift = 0.5 + 0.3 * Math.sin(px * 0.42 + 1.4 * Math.sin(py * 0.31)) + 0.2 * Math.sin(py * 0.7 + px * 0.2); if (!edge(px, py, 0.75) || h(px, py) > 0.72 || data.trees.some((t) => near(t, [px, py], 0.8))) continue;
       put(drift > 0.72 ? 'grass' : drift > 0.5 ? 'viburnum' : drift > 0.3 ? 'low' : 'sedum', px, py, h(py, px) * 6.28, 0.75 + 0.4 * h(px * 1.7, py)); } }

@@ -38,7 +38,7 @@ const T = {
   43656200: ['DeBartolo Hall', [0.380, 0.290, 0.201], { roof: [0.22, 0.03, 1.15], win: 'case' }], 76245802: ['Keough', [0.358, 0.282, 0.178], { win: 'case' }], 76245842: ["O'Neill Family", [0.350, 0.275, 0.191], { win: 'case' }],
   76245786: ['McGlinn', [0.350, 0.290, 0.201], { roof: [0.04, 0.24, 1.05], win: 'case' }], 76245815: ['Welsh Family', [0.350, 0.293, 0.218], { roof: [0.04, 0.12, 1.1], win: 'case' }],
   43666502: ['Mendoza', [0.409, 0.304, 0.178], { win: 'case' }], 152173981: ['Coleman-Morse', [0.335, 0.262, 0.182], { win: 'mull' }], 76158404: ['Eck Visitors', [0.380, 0.315, 0.204], { win: 'mull' }], 71071152: ['Bookstore', [0.365, 0.293, 0.198], { win: 'mull' }],
-  152173957: ['Ryan', [0.336, 0.268, 0.184], { win: 'mull' }], 16217291: ['Duncan Hall', [0.336, 0.232, 0.157], { roof: [0.05, 0.05, 1.15], win: 'case' }], 16149571: ['Morris Inn', [0.380, 0.279, 0.144], { win: 'pair' }],
+  152173957: ['Ryan', [0.336, 0.268, 0.184], { win: 'mull' }], 16217291: ['Duncan Hall', [0.336, 0.232, 0.157], { roof: [0.05, 0.05, 1.15], gutter: 'copper', win: 'case' }], 16149571: ['Morris Inn', [0.380, 0.279, 0.144], { win: 'pair' }],
   // since 2000: buff to pinkish brown, pale stone
   16379762: ['Jordan Science', [0.420, 0.280, 0.152], { roof: [0.18, 0.04, 0.9], win: 'mull' }], 76235096: ['Stinson-Remick', [0.387, 0.286, 0.168], { win: 'mull' }], 16148836: ['Geddes', [0.350, 0.243, 0.171], { win: 'mull' }],
   397174211: ['Jenkins-Nanovic', [0.358, 0.250, 0.168], { win: 'mull' }], 448525478: ['McCourtney West', [0.358, 0.243, 0.164], { roof: [0.03, 0.28, 0.9], win: 'mull' }], 1210825305: ['McCourtney East', [0.358, 0.243, 0.164], { win: 'mull' }],

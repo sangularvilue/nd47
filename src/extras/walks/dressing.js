@@ -16,6 +16,7 @@ function bins(n, box) {
   return { start, list, nx, ny, col: (x) => Math.floor((x - X) / G), row: (y) => Math.floor((y - Y) / G) };
 }
 export async function dress(ctx, S, group) {
+  const lying = !ctx.lite && ctx.quality !== 'low';
   const hi = ctx.quality === 'ultra', nT = hi ? 14000 : 6000, nL = hi ? 6500 : 3000, C = 14, c = S.c, V = S.v;
   const T = new Float32Array(ctx.data.trees.length * 3); ctx.data.trees.forEach(([x, y, s], i) => { T[3 * i] = x; T[3 * i + 1] = y; T[3 * i + 2] = 5 + 4 * Math.min(1.5, s); });
   const trees = bins(T.length / 3, (i, b) => { const r = T[3 * i + 2]; b[0] = T[3 * i] - r; b[1] = T[3 * i + 1] - r; b[2] = T[3 * i] + r; b[3] = T[3 * i + 1] + r; });
@@ -39,7 +40,7 @@ export async function dress(ctx, S, group) {
   const lm = patch(new THREE.MeshStandardMaterial({ map: atlas, alphaTest: 0.45, roughness: 0.78, side: THREE.DoubleSide }), 'walkLeaf', (sh) => {
     sh.uniforms.uEye = uEye;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + head + 'uniform vec3 uEye; varying float vR;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (uv + vec2(mod(iB.y, 4.0), floor(iB.y / 4.0))) / 4.0; vR = iB.z;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = turnY(normal, iA.w);').replace('#include <begin_vertex>', place('vec3(iB.x, iB.x * iB.w, iB.x)'));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vR;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.15)) * mix(vec3(0.62, 0.48, 0.36), vec3(1.02, 0.86, 0.66), vR);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vR;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.15)) * mix(vec3(0.56, 0.42, 0.34), vec3(0.98, 0.76, 0.62), vR);');
   });
   const mk = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.receiveShadow = true; group.add(m); return m; }, G = inst(tg, nT), F = inst(lg, nL); mk(G, tm); mk(F, lm);
   const put = (g, i, x, y, z, yaw, a, b, c, d) => { const A = g.attributes.iA.array, B = g.attributes.iB.array, k = i * 4; A[k] = x; A[k + 1] = z; A[k + 2] = -y; A[k + 3] = yaw; B[k] = a; B[k + 1] = b; B[k + 2] = c; B[k + 3] = d; };
@@ -51,7 +52,7 @@ export async function dress(ctx, S, group) {
       const o = 0.004 + 0.035 * rnd(key + i * 13 + 2); put(G, t++, x + nx * o, y + ny * o, TER.h(x, y) - 0.004, yaw + (h - 0.5) * 1.5, 0.6 + 0.75 * rnd(key + i * 13 + 3) * (0.5 + clump), rnd(key + i * 13 + 4), rnd(key + i * 13 + 5), 0);
     }
     const drift = rnd(Math.round(mx / 2.3) * 131 + Math.round(my / 2.3) * 977), want = L * (0.4 + 6 * sh * drift * drift); // leaves: windrows under the trees, strays elsewhere
-    for (let i = 0; i < want + rnd(key + 77) - 1 && l < nL; i++) {
+    for (let i = 0; !lying && i < want + rnd(key + 77) - 1 && l < nL; i++) { // (where src/ambient.js lays single leaves, those gather here by themselves, in their trees' colours)
       const q = key + 900 + i * 11, u = rnd(q), v = rnd(q + 1), o = v < 0.35 ? 0.10 * v : -0.02 - 0.55 * (v - 0.35) ** 2.2 * 2.6, x = ax + ex * u + nx * o, y = ay + ey * u + ny * o, z = o > 0 ? TER.h(x, y) + 0.022 : S.top(cell, x, y) + 0.002;
       put(F, l++, x, y, z + 0.006 * rnd(q + 2), rnd(q + 3) * 6.283, 0.055 + 0.055 * rnd(q + 4), Math.floor(rnd(q + 5) * 15.99), rnd(q + 6), 0.4 + 1.1 * rnd(q + 7));
     }

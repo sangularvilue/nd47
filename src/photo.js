@@ -5,18 +5,29 @@ export class PhotoMode {
     Object.assign(this, { camera, renderer, render, resize, place, credit, lite }); this.fov = 50; this.roll = 0; this.n = 0; this.busy = false;
     $('phFov').addEventListener('input', (e) => { this.fov = +e.target.value; this.show(); });
     $('phRoll').addEventListener('input', (e) => { this.roll = +e.target.value; this.show(); });
-    $('phSave').addEventListener('click', () => this.save()); $('phHide').addEventListener('click', () => this.clean(true)); $('phExit').addEventListener('click', onExit);
+    if (lite) $('phSave').textContent = 'Save photo';
+    $('phSave').addEventListener('click', () => (this.ready ? this.share() : this.save())); $('phHide').addEventListener('click', () => this.clean(true)); $('phExit').addEventListener('click', onExit);
     // with the interface hidden, a tap or click that is not a drag brings it back
     let d = null; const el = renderer.domElement;
-    el.addEventListener('pointerdown', (e) => { d = [e.clientX, e.clientY]; });
-    el.addEventListener('pointerup', (e) => { if (d && this.hidden && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 6) this.clean(false); d = null; });
+    el.addEventListener('pointerdown', (e) => { d = e.isPrimary ? [e.clientX, e.clientY] : [1e9, 0]; }); el.addEventListener('pointercancel', () => { d = null; });
+    el.addEventListener('pointerup', (e) => { if (e.isPrimary && d && this.hidden && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < (lite ? 12 : 6)) this.clean(false); if (e.isPrimary) d = null; });
   }
   get hidden() { return document.body.classList.contains('clean'); }
   show() { $('phFov').value = this.fov; $('phRoll').value = this.roll; $('phFovV').textContent = Math.round(this.fov) + '°'; $('phRollV').textContent = this.roll + '°'; }
-  clean(on) { document.body.classList.toggle('clean', on); if (on) document.activeElement?.blur(); }
-  enter() { this.back = this.fov = this.camera.fov; this.roll = 0; $('phMsg').textContent = ''; this.clean(false); this.show(); }
+  clean(on) { document.body.classList.toggle('clean', on); if (on) document.activeElement?.blur(); this.onClean?.(on); }
+  enter() { this.forget(); this.back = this.fov = this.camera.fov; this.roll = 0; $('phMsg').textContent = ''; this.clean(false); this.show(); }
   zoom(d) { this.fov = Math.min(100, Math.max(12, this.fov * Math.exp(d * 0.0008))); this.show(); }
   key(code) { if (code === 'KeyH') this.clean(!this.hidden); else if (code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') this.save(); }
+  forget() { if (this.ready) { this.ready = null; $('phSave').textContent = 'Save photo'; } }
+  // phones: the share sheet has "Save Image". It opens only shortly after a touch; when the picture took longer, the button asks for one more
+  async share() {
+    const { file, w, h } = this.ready;
+    try { await navigator.share({ files: [file] }); this.forget(); $('phMsg').textContent = `Shared ${w} × ${h}`; } catch (e) {
+      if (e.name === 'AbortError') { this.forget(); $('phMsg').textContent = ''; } else if (e.name === 'NotAllowedError' && !this.asked) { this.asked = true; $('phSave').textContent = 'Share or keep it'; $('phMsg').textContent = 'The photo is ready. Tap once more, then choose Save Image.'; }
+      else { this.forget(); this.download(file, file.name); $('phMsg').textContent = `Saved ${w} × ${h}`; }
+    }
+  }
+  download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
   async save() {
     if (this.busy) return; this.busy = true; $('phMsg').textContent = 'Saving…'; $('phSave').disabled = true;
     await new Promise((r) => setTimeout(r, 30));
@@ -34,9 +45,8 @@ export class PhotoMode {
       this.last = { name, size: blob.size, width: c.width, height: c.height };
       const sh = $('shutter'); sh.classList.add('on'); setTimeout(() => sh.classList.remove('on'), 60);
       const file = this.lite && navigator.canShare ? new File([blob], name, { type: 'image/png' }) : null;
-      if (file && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') throw e; });
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
-      $('phMsg').textContent = `Saved ${c.width} × ${c.height}`;
+      if (file && navigator.canShare({ files: [file] })) { this.ready = { file, w: c.width, h: c.height }; this.asked = false; await this.share(); }
+      else { this.download(blob, name); $('phMsg').textContent = `Saved ${c.width} × ${c.height}`; }
     } catch (e) { console.warn('photo', e); $('phMsg').textContent = 'Could not save: ' + e.message; if (up) { r.setPixelRatio(old); this.resize(); } }
     $('phSave').disabled = false; this.busy = false;
   }

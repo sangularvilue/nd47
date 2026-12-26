@@ -36,12 +36,12 @@ export const VARIANTS = [
   { id: 'multiS', sp: 'multi', h: 5, cb: 1.15, r: 2.6, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.38, cells: [5], bark: 'maple', stems: 5, fine: 0.22, shell: 0.539, leaders: 5, mid: 850, bough: 0.42, fork: 0.08, out: 0.9, droop: 0.06, imp: 80 },
   // conifers. gap between whorls, arms in a whorl, len(t) length of a branch, slope(t) how it leaves the trunk, tip how far its end lifts, sag of the middle, hang share of shoots that hang, side spacing and length of the side twigs
   { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 1.6, r: 6.0, rt: 0.42, tw: 0.56, cells: [12], bark: 'pine', gap: 1.05, arms: 4.4, len: (t) => Math.pow(1 - t, 0.6), slope: (t) => 0.1 + 0.4 * t, tip: 0.1, sag: 0.5, hang: 0.85, veil: 1.3, side: [0.85, 0.36], mid: 6000, imp: 160, needle: 1 },
-  { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.0, r: 3.7, rt: 0.2, tw: 0.48, cells: [10], bark: 'pine', gap: 0.86, arms: 5, len: (t) => Math.min(1, 0.72 + 1.6 * t) * Math.pow(1 - t, 0.62), slope: (t) => 0.02 + 1.0 * t * t, tip: 0.35, sag: 0.1, hang: 0, side: [0.42, 0.56], mid: 1500, imp: 144, needle: 1 },
-  { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 4.6, r: 5.2, rt: 0.34, tw: 0.54, cells: [10], bark: 'pine', gap: 1.05, arms: 4.4, len: (t) => Math.min(1, 0.7 + 1.5 * t) * Math.pow(1 - t, 0.55), slope: (t) => -0.04 + 0.95 * t * t, tip: 0.35, sag: 0.12, hang: 0, side: [0.4, 0.56], mid: 2400, imp: 160, needle: 1 },
+  { id: 'pineM', cones: [22, 0.15, 0.016, 0.5], sp: 'pine', con: 1, h: 14, cb: 2.0, r: 3.7, rt: 0.2, tw: 0.48, cells: [10], bark: 'pine', gap: 0.86, arms: 5, len: (t) => Math.min(1, 0.72 + 1.6 * t) * Math.pow(1 - t, 0.62), slope: (t) => 0.02 + 1.0 * t * t, tip: 0.35, sag: 0.1, hang: 0, side: [0.42, 0.56], mid: 1500, imp: 144, needle: 1 },
+  { id: 'pineL', cones: [34, 0.16, 0.017, 0.5], sp: 'pine', con: 1, h: 23, cb: 4.6, r: 5.2, rt: 0.34, tw: 0.54, cells: [10], bark: 'pine', gap: 1.05, arms: 4.4, len: (t) => Math.min(1, 0.7 + 1.5 * t) * Math.pow(1 - t, 0.55), slope: (t) => -0.04 + 0.95 * t * t, tip: 0.35, sag: 0.12, hang: 0, side: [0.4, 0.56], mid: 2400, imp: 160, needle: 1 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.1, r: 2.0, rt: 0.09, tw: 0.33, cells: [12, 13], bark: 'pine', gap: 0.3, arms: 5.5, len: (t) => Math.pow(1 - t, 0.86), slope: (t) => -0.12 + 0.85 * t, tip: 0.3, sag: 0.1, hang: 0.3, side: [0.24, 0.46], mid: 2500, imp: 80, needle: 1 },
-  { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.12, r: 3.4, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.52, arms: 5.5, len: (t) => Math.pow(1 - t, 0.8), slope: (t) => -0.3 + 1.05 * t, tip: 0.42, sag: 0.14, hang: 0.5, side: [0.33, 0.44], mid: 4600, imp: 144, needle: 1 },
-  { id: 'spruceL', sp: 'spruce', con: 1, h: 22, cb: 0.3, r: 4.5, rt: 0.3, tw: 0.62, cells: [12], bark: 'pine', gap: 0.7, arms: 5.2, len: (t) => Math.pow(1 - t, 0.78), slope: (t) => -0.34 + 1.1 * t, tip: 0.45, sag: 0.16, hang: 0.55, side: [0.42, 0.42], mid: 4600, imp: 144, needle: 1 },
-  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.7, rt: 0.17, tw: 0.34, cells: [13], bark: 'pine', gap: 0.38, arms: 6, len: (t) => Math.pow(1 - t, 0.92), slope: (t) => 0.02 + 0.5 * t, tip: 0.12, sag: 0.05, hang: 0, stiff: 1, side: [0.24, 0.46], mid: 5000, imp: 128, needle: 1 },
+  { id: 'spruceM', cones: [70, 0.15, 0.025, 0.45], sp: 'spruce', con: 1, h: 15, cb: 0.12, r: 3.4, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.52, arms: 5.5, len: (t) => Math.pow(1 - t, 0.8), slope: (t) => -0.3 + 1.05 * t, tip: 0.42, sag: 0.14, hang: 0.5, side: [0.33, 0.44], mid: 4600, imp: 144, needle: 1 },
+  { id: 'spruceL', cones: [110, 0.16, 0.027, 0.4], sp: 'spruce', con: 1, h: 22, cb: 0.3, r: 4.5, rt: 0.3, tw: 0.62, cells: [12], bark: 'pine', gap: 0.7, arms: 5.2, len: (t) => Math.pow(1 - t, 0.78), slope: (t) => -0.34 + 1.1 * t, tip: 0.45, sag: 0.16, hang: 0.55, side: [0.42, 0.42], mid: 4600, imp: 144, needle: 1 },
+  { id: 'bspruceM', cones: [45, 0.085, 0.015, 0.6], sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.7, rt: 0.17, tw: 0.34, cells: [13], bark: 'pine', gap: 0.38, arms: 6, len: (t) => Math.pow(1 - t, 0.92), slope: (t) => 0.02 + 0.5 * t, tip: 0.12, sag: 0.05, hang: 0, stiff: 1, side: [0.24, 0.46], mid: 5000, imp: 128, needle: 1 },
   { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 1.2, r: 4.2, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.54, arms: 4.4, len: (t) => Math.min(1, 0.85 + t) * Math.pow(1 - t, 0.72), slope: (t) => 0.05 + 0.45 * t, tip: -0.25, sag: 0, hang: 0.25, side: [0.32, 0.5], mid: 4600, imp: 128, needle: 1 },
   // arborvitae: a narrow flame of upright fans, green to the ground
   { id: 'arborS', sp: 'arbor', con: 1, h: 5, cb: 0.05, r: 0.8, rt: 0.07, tw: 0.34, cells: [11], bark: 'pine', fans: 4600, mid: 1300, imp: 80, needle: 1 },
@@ -115,6 +115,15 @@ function outsideIn(s, rng) {
   const has = nodes.map((n) => !!n.end); for (let i = nodes.length; i--;) if (has[i] && nodes[i].p >= 0) has[nodes[i].p] = true; const map = new Int32Array(nodes.length).fill(-1), out = []; nodes.forEach((n, i) => { if (!has[i]) return; map[i] = out.length; out.push({ ...n, p: n.p < 0 ? -1 : map[n.p] }); }); return out;
 }
 // Sprigs of a few large leaves: one ends the twig, the others stand in opposite pairs down the last half metre, each pair turned against the next
+// The height below which a limb has lost two thirds of its foliage when the crown is lifted over a walk: then it is sawn off, leaves and all. Never higher than that of the limb it grows from.
+function limbHeights(nodes, kid) {
+  const N = 48, H = new Uint32Array(nodes.length * N), b = nodes[0], ends = nodes.map((n) => (n.end ? 1 : 0)); for (let i = nodes.length; --i > 0;) ends[nodes[i].p] += ends[i];
+  const big = ends.map((n) => n > ends[0] * 0.12), low = nodes.map((n, i) => (!big[i] && Math.hypot(n.x - b.x, n.z - b.z) > 0.9 ? n.y + 0.3 : 12));          // a limb that itself hangs in the way goes too; a fork that carries much of the crown stays
+  nodes.forEach((n, i) => { if (n.p >= 0) low[i] = Math.min(low[i], low[n.p]); if (n.end) H[i * N + Math.min(N - 1, Math.max(0, Math.floor(Math.min(n.y, low[i]) * 8)))] = 1; });
+  for (let i = nodes.length; --i > 0;) for (let k = 0, p = nodes[i].p * N; k < N; k++) H[p + k] += H[i * N + k];
+  const trunk = new Set(); for (let i = 0; i >= 0; i = kid[i]) trunk.add(i);
+  nodes.forEach((n, i) => { let all = 0, k = N, m = 0; for (let q = 0; q < N; q++) all += H[i * N + q]; while (k > 0 && m < all * 0.35) m += H[i * N + --k]; const own = all ? k / 8 + 0.06 : n.y, q = (v) => Math.round(Math.min(1, v / 12) * 255) / 255 * 12; n.hi = trunk.has(i) || big[i] ? 12 : q(Math.min(low[i], k >= N - 1 ? 12 : own)); if (n.p >= 0 && !trunk.has(i)) n.hi = Math.min(n.hi, nodes[n.p].hi); });
+}
 function sprigs(s, nodes, rng, share, cards) {
   const d = V3(0, 0, 0), n = V3(0, 0, 0), u = V3(0, 0, 0), v = V3(0, 0, 0), e = V3(0, 0, 0), rd = () => rng() * 2 - 1, cy = s.cb + 0.42 * (s.h - s.cb);
   nodes.forEach((q) => {
@@ -125,7 +134,7 @@ function sprigs(s, nodes, rng, share, cards) {
       const i = k ? (k + 1) >> 1 : 0, side = k % 2 ? 1 : -1, sz = s.tw * (0.82 + 0.36 * rng()) * (k ? 1 : 1.05), pt = on(i * s.shell * 0.3 - (i ? s.shell * 0.12 : 0) + rng() * 0.05), tw = roll + (i % 2 ? 0.1 : 0.55) * (rng() < 0.5 ? 1 : -1), out = k ? 0.75 + 0.45 * rng() : 0;
       const D2 = d.clone().multiplyScalar(Math.cos(out)).addScaledVector(u, side * Math.sin(out) * Math.cos(tw)).addScaledVector(v, side * Math.sin(out) * Math.sin(tw)); D2.y -= k ? 0.22 + 0.3 * rng() : 0.05 + 0.2 * rng(); D2.x += rd() * 0.15; D2.z += rd() * 0.15; D2.normalize();      // leaves are heavy: the last wood bows
       n.set(e.x * 0.75 + bx + rd() * 0.35, e.y * 0.5 + 0.55 + by + rd() * 0.35, e.z * 0.75 + bz + rd() * 0.35); n.addScaledVector(D2, -n.dot(D2)); if (n.lengthSq() < 0.03) n.set(rd(), rd(), rd()).addScaledVector(D2, 0); n.normalize();
-      cards.push({ x: pt[0] - D2.x * sz * 0.02, y: pt[1] - D2.y * sz * 0.02, z: pt[2] - D2.z * sz * 0.02, d: D2.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0, turn: (((k * 3) % (pairs * 2 + 1)) + rng()) / (pairs * 2 + 1) });
+      cards.push({ hi: q.hi, x: pt[0] - D2.x * sz * 0.02, y: pt[1] - D2.y * sz * 0.02, z: pt[2] - D2.z * sz * 0.02, d: D2.toArray(), n: n.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0, turn: (((k * 3) % (pairs * 2 + 1)) + rng()) / (pairs * 2 + 1) });
     }
   });
 }
@@ -151,8 +160,8 @@ function conifer(s, rng) {
         if (pine) { // brushes of long needles stand up along the outer wood and all round its end
           const w = k === m ? 0.2 : 0.9; card(X, Y, Z, dx * 0.8 + sx * w * 0.8 + rd() * 0.2, 0.1 + 0.2 * rng(), dz * 0.8 + szz * w * 0.8 + rd() * 0.2, rd() * 0.5, 1, rd() * 0.5, sz); if (k % 3 === 1 || k === m) card(X, Y, Z, dx * 0.6 - sx * 0.5 + rd() * 0.4, 0.3 + 0.3 * rng(), dz * 0.6 - szz * 0.5 + rd() * 0.4, rd(), 0.6, rd(), sz * 0.75);
         } else {
-          const w = k === m ? 0.1 : 0.62; card(X, Y, Z, dx + sx * w + rd() * 0.12, dy - 0.12 + rd() * 0.12, dz + szz * w + rd() * 0.12, rd() * 0.45, 1, rd() * 0.45, sz);
-          if (rng() < s.hang) { const g = rng() * 6.283, v = s.veil || 1, hz = sz * (0.75 + 0.35 * v * rng()); for (let u = 0; u < v; u += 0.8) card(X + rd() * 0.05, Y - u * hz * 0.8, Z + rd() * 0.05, dx * 0.3 + rd() * 0.18, -1, dz * 0.3 + rd() * 0.18, Math.cos(g), 0, Math.sin(g), hz), cards[cards.length - 1].slim = 0.62; }
+          const w = k === m ? 0.1 : 0.62; card(X, Y, Z, dx + sx * w + rd() * 0.12, dy - (s.stiff ? 0.08 : 0.26) + rd() * 0.16, dz + szz * w + rd() * 0.12, rd() * 0.45, 1, rd() * 0.45, sz);
+          if (rng() < s.hang) { const g = rng() * 6.283, v = s.veil || 1, hz = sz * (0.75 + 0.35 * v * rng()); for (let u = 0; u < v; u += 0.8) { const w = s.sp === 'weep' ? 0.3 : 0.62, o = w * 0.7; card(X + rd() * 0.05, Y - u * hz * 0.8, Z + rd() * 0.05, dx * w + rd() * o, -0.85, dz * w + rd() * o, Math.cos(g), 0.3, Math.sin(g), hz * (s.sp === 'weep' ? 1 : 0.8)); cards[cards.length - 1].slim = 0.8; } }
           else if (rng() < (s.stiff ? 0.34 : 0.25)) card(X, Y, Z, dx + rd() * 0.5, s.stiff ? 0.15 + 0.5 * rd() : 0.35, dz + rd() * 0.5, rd(), 0.3, rd(), sz * 0.85);
         }
       }
@@ -194,7 +203,7 @@ function radii(nodes, rt, straight) {
 }
 
 function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thrift = false, tileM = 0.8) {      // thrift: thin wood in few long pieces
-  const pos = [], nor = [], uv = [], idx = [], done = new Uint8Array(nodes.length), forks = new Uint8Array(nodes.length), order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
+  const pos = [], nor = [], uv = [], hiA = [], idx = [], done = new Uint8Array(nodes.length), forks = new Uint8Array(nodes.length), order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
   if (thrift && !lod) nodes.forEach((n, i) => { if (n.p >= 0 && kid[n.p] !== i) forks[n.p] = 1; });      // where something branches off, the long pieces must pass through
   // roots: a few buttresses of unequal strength at unequal distances, each running out into the ground
   const roots = [], rq = mulberry(Math.round(seed * 100) + 5); if (thrift) for (let k = 0, n = 4 + Math.floor(rq() * 2.4), a = rq() * 6.283; k < n; k++) { roots.push([a, 0.17 + 0.15 * rq(), (1.0 + 1.3 * rq()) * Math.min(1, nodes[0].r / 0.24), 0.9 + 1.2 * rq()]); a += 6.283 / n * (0.65 + 0.7 * rq()); }
@@ -204,9 +213,9 @@ function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thr
   for (const s0 of order) build(s0);
   function build(s0) {
     const r0 = nodes[s0].r; if (r0 < minR) return;
-    const ch = []; if (s0) { const p = nodes[nodes[s0].p]; ch.push([p.x, p.y, p.z, s0 === cut ? r0 * 1.02 : Math.min(r0 * 1.9, p.r)]); }
+    const ch = []; if (s0) { const p = nodes[nodes[s0].p]; ch.push([p.x, p.y, p.z, s0 === cut ? r0 * 1.02 : Math.min(r0 * 1.9, p.r), nodes[s0].hi]); }
     for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = thrift && !lod ? (n.r < 0.018 ? 2 : n.r < 0.045 ? 3 : n.r < 0.09 ? 2 : 1) : n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < low) continue; if (i === cut && s0 !== cut) { ch.push([n.x, n.y, n.z, n.r]); break; } if (k === 0 && s0 && s0 !== cut && !lod && n.r > 0.035) { const p = nodes[n.p], l = Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z) || 1; for (const [d, w] of [[p.r * 0.95, 1.5], [p.r * 1.35, 1.2]]) if (d < l * 0.85) ch.push([p.x + (n.x - p.x) * d / l, p.y + (n.y - p.y) * d / l, p.z + (n.z - p.z) * d / l, n.r * w]); }
-      if (forks[i] || (k % skip === 0 && !(thrift && !lod && s0 && k === 0 && n.r < 0.025)) || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r]); }
+      if (forks[i] || (k % skip === 0 && !(thrift && !lod && s0 && k === 0 && n.r < 0.025)) || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r, n.hi]); }
     if (s0 === 0) { const b = nodes[0], hi = ch[0]; for (const y of (lod ? [1.0, 0.45, 0.15, 0.02, -0.4] : thrift ? [1.2, 0.85, 0.6, 0.42, 0.29, 0.19, 0.11, 0.04, -0.03, -0.12, -0.4] : [1.25, 0.9, 0.62, 0.42, 0.26, 0.13, 0.02, -0.12, -0.5])) { if (y > low * 0.9) continue; const f = Math.max(0, y) / Math.max(low, hi[1]); ch.unshift([b.x + (hi[0] - b.x) * f, y, b.z + (hi[2] - b.z) * f, b.r]); } }
     if (ch.length > 1) tube(ch, s0, r0);
   }
@@ -229,11 +238,11 @@ function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thr
     P.forEach((ring, i) => {
       if (i) v += Math.hypot(ch[i][0] - ch[i - 1][0], ch[i][1] - ch[i - 1][1], ch[i][2] - ch[i - 1][2]) / tile;
       const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)];
-      ring.forEach((p, k) => { const l = ring[sides < 2 ? 0 : k ? k - 1 : sides - 1], m = ring[sides < 2 ? 1 : k < sides ? k + 1 : 1]; X.set(m[0] - l[0], m[1] - l[1], m[2] - l[2]); T.set(B[k][0] - A[k][0], B[k][1] - A[k][1], B[k][2] - A[k][2]); q.crossVectors(T, X).normalize(); if (q.lengthSq() < 0.5) q.set(p[0] - ch[i][0], p[1] - ch[i][1], p[2] - ch[i][2]).normalize(); if (q.x * (p[0] - ch[i][0]) + q.y * (p[1] - ch[i][1]) + q.z * (p[2] - ch[i][2]) < 0) q.negate(); pos.push(...p); nor.push(q.x, q.y, q.z); uv.push(u0 + k / sides * rep, v); });
+      ring.forEach((p, k) => { hiA.push(ch[i][4] ?? 12); const l = ring[sides < 2 ? 0 : k ? k - 1 : sides - 1], m = ring[sides < 2 ? 1 : k < sides ? k + 1 : 1]; X.set(m[0] - l[0], m[1] - l[1], m[2] - l[2]); T.set(B[k][0] - A[k][0], B[k][1] - A[k][1], B[k][2] - A[k][2]); q.crossVectors(T, X).normalize(); if (q.lengthSq() < 0.5) q.set(p[0] - ch[i][0], p[1] - ch[i][1], p[2] - ch[i][2]).normalize(); if (q.x * (p[0] - ch[i][0]) + q.y * (p[1] - ch[i][1]) + q.z * (p[2] - ch[i][2]) < 0) q.negate(); pos.push(...p); nor.push(q.x, q.y, q.z); uv.push(u0 + k / sides * rep, v); });
       if (i) for (let k = 0; k < sides; k++) { const a = base + (i - 1) * (sides + 1) + k, b = a + sides + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
     });
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  const g = new THREE.BufferGeometry(); g.setAttribute('aHi', new THREE.Float32BufferAttribute(hiA, 1)); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
   return g;
 }
 
@@ -275,6 +284,15 @@ function sunDepth(s, cards, sunY) {
 }
 // The darkest tenth of the sprays, deep in the crown, is never seen: leave it out
 const seen = (cards) => { const a = cards.map((c) => c.ao).sort((x, y) => x - y)[Math.floor(cards.length * 0.12)]; const k = cards.filter((c) => c.ao >= a); k.forEach((c, i) => { c.rank = (i + 0.5) / k.length; }); return k; };
+// Ripe cones, hanging from the outer twigs of the upper crown: spindles of six triangles, told from wood by their place in the texture
+function cones(g, nodes, s, seed) {
+  const [n, len, wide, low] = s.cones, rq = mulberry(seed), ok = nodes.filter((q) => q.out > 0.8 && q.y > s.h * low); g.deleteAttribute('aHi'); if (!ok.length) return g;
+  const P = [...g.attributes.position.array], N = [...g.attributes.normal.array], T = [...g.attributes.uv.array], I = [...g.index.array];
+  for (let i = 0; i < n; i++) { const q = ok[(rq() ** 0.8 * ok.length) | 0], L = len * (0.75 + 0.45 * rq()), w = wide * (0.85 + 0.3 * rq()), a = rq() * 6.283, b = P.length / 3, o = 0.16 / Math.max(0.2, Math.hypot(q.x, q.z)), x = q.x * (1 + o) + (rq() - 0.5) * 0.14, z = q.z * (1 + o) + (rq() - 0.5) * 0.14, y = q.y - 0.05, lx = (rq() - 0.5) * 0.3 * L, lz = (rq() - 0.5) * 0.3 * L;
+    P.push(x, y, z, x + lx, y - L, z + lz); N.push(0, 1, 0, 0, -1, 0); T.push(50.5, 0, 50.5, 1); for (let k = 0; k < 4; k++) { const c = Math.cos(a + k * 2.0944), e = Math.sin(a + k * 2.0944); P.push(x + lx * 0.42 + c * w, y - L * 0.42, z + lz * 0.42 + e * w); N.push(c, 0, e); T.push(50 + k / 3, 0.42); }
+    for (let k = 0; k < 3; k++) I.push(b, b + 3 + k, b + 2 + k, b + 1, b + 2 + k, b + 3 + k); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); return g;
+}
 export function cardGeometry(cards, crown, fold) {
   const n = cards.length, nv = fold ? 6 : 4, pos = new Float32Array(n * nv * 3), nor = new Int8Array(n * nv * 4), uv = new Float32Array(n * nv * 2), aC = new Float32Array(n * nv * 4), aV = new Uint8Array(n * nv * 4), aS = cards[0]?.sun && new Uint8Array(n * nv * 4), aD = aS && new Int8Array(n * nv * 4), aN = aS && new Int8Array(n * nv * 4), idx = new Uint32Array(n * (fold ? 12 : 6)), e = V3(0, 0, 0), N = V3(0, 0, 0), D = V3(0, 0, 0), b = V3(0, 0, 0); let v = 0, ii = 0;
   cards.forEach((c) => {
@@ -283,7 +301,7 @@ export function cardGeometry(cards, crown, fold) {
     for (const [a, l] of col) for (const h of [0, 1]) {
       const x = c.x + D.x * c.sz * h + e.x * w * a + N.x * w * l, y = c.y + D.y * c.sz * h + e.y * w * a + N.y * w * l - (h ? c.sz * 0.05 : 0), z = c.z + D.z * c.sz * h + e.z * w * a + N.z * w * l;
       pos.set([x, y, z], v * 3); b.set((x - crown.x) / crown.r, (y - crown.y) / crown.ry, (z - crown.z) / crown.r).normalize(); nor.set([b.x * 127, b.y * 127, b.z * 127, 0], v * 4);
-      uv.set([u0 + m + (0.25 - 2 * m) * ((c.flip ? -a : a) * 0.5 + 0.5), v0 + m + (0.25 - 2 * m) * h], v * 2); aC.set([c.cx, c.cy, c.cz, c.rank], v * 4); aV.set([c.mix * 255, c.ao * 255, (c.rank * 7919 % 1) * 255, 0], v * 4); if (aS) { aS.set((h > 0.5 ? c.sun : c.sun0).map((q) => q * 255), v * 4); aD.set([D.x * 127, D.y * 127, D.z * 127, 0], v * 4); aN.set([N.x * 127, N.y * 127, N.z * 127, 0], v * 4); } v++;
+      uv.set([u0 + m + (0.25 - 2 * m) * ((c.flip ? -a : a) * 0.5 + 0.5), v0 + m + (0.25 - 2 * m) * h], v * 2); aC.set([c.cx, c.cy, c.cz, c.rank], v * 4); aV.set([c.mix * 255, c.ao * 255, (c.rank * 7919 % 1) * 255, (c.hi ?? 12) / 12 * 255], v * 4); if (aS) { aS.set((h > 0.5 ? c.sun : c.sun0).map((q) => q * 255), v * 4); aD.set([D.x * 127, D.y * 127, D.z * 127, 0], v * 4); aN.set([N.x * 127, N.y * 127, N.z * 127, 0], v * 4); } v++;
     }
     if (fold) { idx.set([base, base + 2, base + 3, base, base + 3, base + 1, base + 2, base + 4, base + 5, base + 2, base + 5, base + 3], ii); ii += 12; } else { idx.set([base, base + 2, base + 3, base, base + 3, base + 1], ii); ii += 6; }
   });
@@ -292,12 +310,13 @@ export function cardGeometry(cards, crown, fold) {
 }
 
 export function growTree(s, i, share = 1, sunY = 0.5) {
-  const rng = mulberry(s.seed || 1013 + i * 77), con = s.con && conifer(s, rng), nodes = con ? con.nodes : outsideIn(s, rng), kid = radii(nodes, s.rt, s.con), all = sprays(s, nodes, rng, share, con ? con.cards : []); if (s.fine || s.needle) sunDepth(s, all, sunY); const cards = seen(all), keep = Math.min(KEEP, (s.mid || 1e9) / cards.length); for (const c of cards) c.rank = c.rank < keep ? c.rank / keep * KEEP : KEEP + (c.rank - keep) / (1 - keep) * (1 - KEEP);         // the share kept differs from tree to tree, the shader sees one scale
+  const rng = mulberry(s.seed || 1013 + i * 77), con = s.con && conifer(s, rng), nodes = con ? con.nodes : outsideIn(s, rng), kid = radii(nodes, s.rt, s.con), lh = s.con || limbHeights(nodes, kid), all = sprays(s, nodes, rng, share, con ? con.cards : []); if (s.fine || s.needle) sunDepth(s, all, sunY); const cards = seen(all), keep = Math.min(KEEP, (s.mid || 1e9) / cards.length); for (const c of cards) c.rank = c.rank < keep ? c.rank / keep * KEEP : KEEP + (c.rank - keep) / (1 - keep) * (1 - KEEP);         // the share kept differs from tree to tree, the shader sees one scale
  
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
   // the last twigs are 8 mm thick: on broadleaved trees they are drawn too, or the sprays at the edge of the crown hang in the air
-  return { ...s, baked: true, i, grow: GROW * Math.sqrt(KEEP / keep), crown, top: y1 + s.tw * 0.3, wood0: wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0115 : 0.0079, true, 0.75 + Math.max(0, s.rt - 0.16) * 2), wood1: wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4, 0.022, true), leaf0: cardGeometry(cards, crown, false), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
+  const withCones = (g) => s.cones ? cones(g, nodes, s, 71 + i) : g;
+  return { ...s, baked: true, i, grow: GROW * Math.sqrt(KEEP / keep), crown, top: y1 + s.tw * 0.3, wood0: withCones(wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.con ? 0.0115 : 0.0079, true, 0.75 + Math.max(0, s.rt - 0.16) * 2)), wood1: withCones(wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4, 0.022, true)), leaf0: cardGeometry(cards, crown, false), leaf1: cardGeometry(cards.filter((c) => c.rank < KEEP), crown, false), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle

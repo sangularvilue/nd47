@@ -33,11 +33,11 @@ export class Face {
       for (const h of holes.filter((q) => q[1] < b - 1e-4 && q[3] > a + 1e-4).sort((p, q) => p[0] - q[0])) { piece([h[0], h[0]]); l = [h[2], h[2]]; } piece([s1 - inn(a), s1 - inn(b)]); }
   }
   // one window: [s of its middle, sill, width, height]
-  sash(gbs, [s, y, w, h], o = 0) {
+  sash(gbs, [s, y, w, h, k = 10], o = 0) { // k: unit near by, 10 small panes, 12 two lights and a cross bar, 13 small panes in pale bars
     const [x0, r0, x1, r1] = openRect(10), bw = w / (x1 - x0), fh = h / (r1 - r0), a = s - w / 2, c = this.xy(a - x0 * bw, o), g = gbs.walls[8], by = gbs.base, y0 = y - r0 * fh, m = this.xy(a - x0 * bw + bw / 2, o);
     g.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); g.quad(this.P(a, o, y), this.P(a + w, o, y), this.P(a + w, o, y + h), this.P(a, o, y + h), [x0, r0], [x1, r0], [x1, r1], [x0, r1], [1, 1, 1]);
     g.frame([c[0], by + y0, -c[1], bw, this.d[0], -this.d[1], 0, fh, -1e4, 1e4]);
-    gbs.cells?.push({ k: 10, x: c[0], y: by + y0, z: -c[1], dx: this.d[0], dz: -this.d[1], sx: bw / CELL[10][0], sy: fh / CELL[10][1], cx: m[0], cy: by + y0 + fh / 2, cz: -m[1] });
+    gbs.cells?.push({ k, x: c[0], y: by + y0, z: -c[1], dx: this.d[0], dz: -this.d[1], sx: bw / CELL[10][0], sy: fh / CELL[10][1], cx: m[0], cy: by + y0 + fh / 2, cz: -m[1] });
   }
 }
 export const rect = ([s, y, w, h]) => [s - w / 2, y, s + w / 2, y + h];
@@ -46,7 +46,7 @@ export const rect = ([s, y, w, h]) => [s - w / 2, y, s + w / 2, y + h];
 export function sashWall(gbs, tint, p0, p1, y0, y1, plan, gaps = [], stone = LIME) {
   const F = new Face(p0, p1), win = plan.win.filter((w) => !gaps.some((g) => w[0] + w[2] / 2 > g[0] - 0.1 && w[0] - w[2] / 2 < g[1] + 0.1 && w[1] < g[5] + 0.2)), holes = plan.holes || [];
   F.pierce(gbs.plain, 0, F.L, y0, y1, [...win.map(rect), ...holes], 0, tint, true); for (const w of win) F.sash(gbs, w);
-  for (const belt of plan.belts || [plan.belt]) if (belt && y0 < belt[0]) { let s = 0; const cut = [...holes.filter((h) => h[1] < belt[1] && h[3] > belt[0]).map((h) => [h[0], h[2]]), ...gaps.map((g) => [g[2] - g[3], g[2] + g[3]])].sort((a, b) => a[0] - b[0]);
+  for (const belt of plan.belts || [plan.belt]) if (belt && y0 < belt[0]) { let s = 0; const cut = [...[...holes, ...(plan.belts ? win.map(rect) : [])].filter((h) => h[1] < belt[1] && h[3] > belt[0]).map((h) => [h[0], h[2]]), ...gaps.map((g) => [g[2] - g[3], g[2] + g[3]])].sort((a, b) => a[0] - b[0]);
     for (const [a, b] of [...cut, [F.L, F.L]]) { if (a - s > 0.05) F.box(gbs.trim, s, a, 0, 0.055, ...belt, stone); s = Math.max(s, b); } }
   return F;
 }

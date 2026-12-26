@@ -10,6 +10,7 @@ const parts = [], TALL = 0.35, C = 1; // what stands higher than TALL over the g
 export const SURF = {
   kerb: () => false, // is this on a kerb stone, where nobody stands for long? set by the world
   steps: null, // the engine's Ground, once there is one
+  get count() { return parts.length; }, // grows as things are built
   add(f) { parts.push(f); return f; },
   mesh(root) { let f = null; parts.push((x, y, g) => (f ||= triangles(root))(x, y, g)); return root; }, // read at the first question, when it stands where it belongs
   h(x, y) { const g = TER.h(x, y); let b = g; for (let i = 0; i < parts.length; i++) { const h = parts[i](x, y, g); if (h != null && h > b && (h < g + 3 * TALL || parts[i].deck)) b = h; } return b; },
