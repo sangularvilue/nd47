@@ -1,5 +1,6 @@
 // God Quad: the hand-modelled quad (Main Building, Basilica, ten halls, walks, beds), baked to compressed
 // meshes in assets/godquad and streamed by distance. The bake frame is already campus plan coordinates.
+import { mainTrees } from './signature/mainplants.js';
 import { brickTint, HALLS } from './halls.js';
 import * as THREE from 'three';
 import { HEMLOCKS, PLAZA, CAVE_END, onSteps, paved } from './grotto/plan.js';
@@ -70,6 +71,7 @@ export async function prepareGodQuad(data) {
     if (t.h) h = t.h / 16;
     data.trees.push([t.x, t.y, Math.max(t.h ? 0.1 : 0.2, h), /pine|spruce|redwood|weepconifer|evergreen/.test(t.sp) ? 1 : 0, t.sp]);
   }
+  mainTrees(data);
   // the wood behind the Grotto: lidar shows one closed canopy here, too dense for single stems to be picked out. Heights [m] are lidar; stem
   // positions are spread evenly under it. Photographs show dark hemlocks closing in right behind the rock and at both ends of it (HEMLOCKS, placed by eye).
   { const court = data.areas.find((a) => a.t === 'plaza' && Math.hypot(a.o[0][0] + 108.9, a.o[0][1] + 7.3) < 2); if (court) court.o = PLAZA.map((p) => (p[0] === CAVE_END ? [CAVE_END + 2.2, p[1]] : [...p])); }
