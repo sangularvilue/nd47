@@ -233,7 +233,6 @@ async function init() {
   lib = libData ? buildLibrary(data, libData, scene, T) : null;
   engine = createEngine({ base: baseY, walls: (lv) => (lv == null ? collider : lib && (lv === player.level ? lib.ensure(lv) : lib.levels[lv])?.collider) });
   SURF.steps = engine.ground; engine.onPrompt = (t) => { $('prompt').classList.toggle('hidden', !t); if (t) $('prompt').lastChild.textContent = ' ' + t; }; engine.onGait = (P, v) => people.crowd?.gait?.(P, v);
-  if (isTouch) $('prompt').querySelector('kbd')?.remove();
   campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
@@ -280,7 +279,7 @@ async function init() {
   $('loading').classList.add('hidden'); guard.ready();
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
-  window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };
+  window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, touch, get camDist() { return camDist; }, get quality() { return quality; }, get refMode() { return gref.mode; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };
   { const v = parseLink(location.search); if (v) goView(v); }
   requestAnimationFrame(frame);
 }
@@ -313,18 +312,19 @@ addEventListener('mousemove', (e) => {
   if (mode === 'play' || mode === 'drone' || mode === 'photo') look.add(e.movementX * 0.0025 * lens(), e.movementY * 0.0022 * lens());
 });
 const touch = setupTouch({
-  onLook: (dx, dy) => {
-    if (mode === 'play' || mode === 'drone' || mode === 'photo') look.add(dx * 0.005 * lens(), dy * 0.004 * lens());
-  },
-  onButton: (a) => {
+  mode: () => mode, wake: () => { if (audio?.ctx && audio.ctx.state !== 'running' && !document.hidden) audio.ctx.resume?.()?.catch?.(() => {}); },
+  look: (dx, dy) => { if (mode === 'play' || mode === 'drone' || mode === 'photo') look.add(dx * 0.005 * lens(), dy * 0.004 * lens()); },
+  zoom: (f) => { if (mode === 'photo') photo.zoom(-Math.log(f) / 0.0008); if (mode === 'play') camDist = THREE.MathUtils.clamp(camDist / f, 2.2, 14); },
+  state: () => ({ quality, ref: gref.mode, muted: audio.muted || audio.volume === 0, volume: audio.volume, landmarks: VIEWS().map((v) => v[0]) }),
+  act: (a, v) => {
     if (a === 'drone' && (mode === 'play' || mode === 'drone')) setMode(mode === 'play' ? 'drone' : 'play');
     if (a === 'map') setMode(mode === 'map' ? (prevMode || 'play') : 'map');
     if (a === 'photo') setMode(mode === 'photo' ? photoFrom : 'photo');
-    if (a === 'tour') { tourIdx = (tourIdx % VIEWS().length) + 1; tour(tourIdx); }
-    if (a === 'obj') $('mission').classList.toggle('open');
+    if (a === 'tour') tour(v); if (a === 'obj') $('mission').classList.toggle('open'); if (a === 'report') openReport();
+    if (a === 'quality') setQuality(v); if (a === 'ref') setRefMode(v); if (a === 'key') openRefPanel(); if (a === 'credits') $('openCredits').click();
+    if (a === 'mute') $('mute').click(); if (a === 'volume') { $('vol').value = v; $('vol').dispatchEvent(new Event('input')); } if (a === 'title') toTitle();
   },
 });
-let tourIdx = 0;
 // a long lens turns slower, as it should
 function lens() { return mode === 'play' ? 1 : Math.min(1, camera.fov / 50); }
 addEventListener('wheel', (e) => { if (mode === 'photo') { photo.zoom(e.deltaY); return; } if (mode === 'play') camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.004, 2.2, 14); });
@@ -332,7 +332,9 @@ const lock = () => { if (!isTouch) try { renderer.domElement.requestPointerLock?
 // dissolve from what is on screen now; call it before moving the camera
 function cut(sec) { if (post && mode !== 'map') dissolve.take(redraw, sec, 1.015); }
 function arrive() { setMode('play'); follow.arrive(); lock(); }
-$('start').addEventListener('click', () => { cut(1.4); arrive(); flash('Main Quad', 'South of the Golden Dome'); });
+let begun = false; $('start').addEventListener('click', () => { cut(1.4); arrive(); if (!begun) flash('Main Quad', 'South of the Golden Dome'); begun = true; });
+// back to the title. Its shots are outdoors: whoever is inside a building steps out to the nearest walk
+function toTitle() { cut(1); if (player.level != null || room()) { let d = 1e9, to = null; for (const p of footPts) { const q = (p[0] - player.x) ** 2 + (p[1] - player.y) ** 2; if (q < d) { d = q; to = p; } } if (to) { player.level = null; player.z = undefined; [player.x, player.y] = to; } } begun = true; $('start').textContent = 'Continue'; panel(null); setMode('title'); }
 $('startDrone').addEventListener('click', () => { cut(1.4); setMode('drone'); fly.stop(); drone.set(-150, 180, 420); droneRot.yaw = -0.3; droneRot.pitch = -0.35; camera.fov = 50; camera.updateProjectionMatrix(); lock(); });
 // title panels: one open at a time
 function panel(id) { for (const b of document.querySelectorAll('#title [data-panel]')) { const on = b.dataset.panel === id && b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); $(b.dataset.panel).classList.toggle('hidden', !on); } }
@@ -348,7 +350,7 @@ function soundUi() {
   for (const t of ['pointerup', 'keydown', 'touchend']) addEventListener(t, wake, true);
   $('mute').addEventListener('click', () => { audio.setMuted(!audio.muted); show(); $('mute').blur(); }); $('vol').addEventListener('input', (e) => { audio.setVolume(e.target.value / 100); show(); }); $('vol').addEventListener('change', () => $('vol').blur()); show();
 }
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyResolution(); sizeMaps(); });
+addEventListener('resize', () => { if (touch.typing()) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyResolution(); sizeMaps(); });
 // Runtime quality switch: AO, grass and resolution (cascade count is fixed at load)
 function setQuality(q) {
   quality = q; governor.restart(); applyResolution();
@@ -373,7 +375,7 @@ function setMode(m) {
   if (m !== 'title') $('fader').style.opacity = '0';
   document.body.classList.toggle('playing', m !== 'title');
   document.body.classList.toggle('drone', m === 'drone' || m === 'photo'); document.body.classList.toggle('photo', m === 'photo');
-  $('title').classList.toggle('hidden', m !== 'title');
+  $('title').classList.toggle('hidden', m !== 'title'); touch.mode(m);
   $('hud').classList.toggle('hidden', m === 'title');
   $('bigmapWrap').classList.toggle('hidden', m !== 'map');
   $('modeTag').textContent = m === 'drone' ? 'Drone camera. Space up, Ctrl down, Shift faster, F to return' : '';
@@ -518,7 +520,7 @@ let report = null, held = false;
 $('phReport').addEventListener('click', openReport);
 async function openReport() {
   if (held || !post || (mode !== 'play' && mode !== 'drone' && mode !== 'photo')) return;
-  held = true; const locked = !!document.pointerLockElement; document.exitPointerLock?.(); keys.clear(); look.clear();
+  held = true; touch.clear(); const locked = !!document.pointerLockElement; document.exitPointerLock?.(); keys.clear(); look.clear();
   try {
     report ||= (await import('./report.js')).makeReport({ renderer, camera, scene, render: redraw, data: survey0, ground: (x, y) => TER.h(x, y), go: goView, people: () => people.around || people.people, say: flash,
       depthTexture: () => post.composer.inputBuffer.depthTexture || post.composer.outputBuffer.depthTexture,
@@ -532,9 +534,9 @@ $('prompt').addEventListener('click', () => engine?.use(player));
 function movePlayer(dt) {
   let ix = 0, iy = 0;
   if (keys.has('KeyW')) iy += 1; if (keys.has('KeyS')) iy -= 1; if (keys.has('KeyA')) ix -= 1; if (keys.has('KeyD')) ix += 1;
-  if (Math.hypot(touch.x, touch.y) > 0.15) { ix = touch.x; iy = touch.y; }
-  const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || touch.run || Math.hypot(touch.x, touch.y) > 0.92;
-  const target = ix || iy ? (run ? 5.6 : 1.9) : 0;
+  const push = Math.min(1, Math.hypot(touch.x, touch.y)); if (push > 0) { ix = touch.x; iy = touch.y; }
+  const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || touch.run || touch.rim, thumb = push < 0.8 ? 0.7 + 1.5 * push : 1.9 + 7.5 * (push - 0.8); // the stick: a stroll, a walk, a jog, and at the rim a run
+  const target = ix || iy ? (run ? 5.6 : push > 0 ? thumb : 1.9) : 0;
   pace = THREE.MathUtils.lerp(pace, target, 1 - Math.exp(-dt * 8)); let vx = Math.sin(player.h) * pace, vy = -Math.cos(player.h) * pace;
   if (ix || iy) {
     // camera-relative: forward = away from camera
