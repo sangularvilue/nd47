@@ -19,11 +19,15 @@ const YARDS = {
   // Stayer's court (facilities.nd.edu, completed projects; extent and rows of furniture: NAIP 2022, its kind assumed)
   [STAYER]: { beds: [[214.7, -786, 218.3, -786, 1.3, 'low'], [224.7, -786, 228.3, -786, 1.3, 'low'], [234.7, -786, 238.9, -786, 1.3, 'low'], [205.2, -786, 208.3, -786, 1.1, 'low']], paved: [[203.7, -801.6, 239.2, -786.05]],
     seats: [211.5, 218, 224.9, 231.4].flatMap((u) => [-792.4, -797.2].flatMap((v) => [['teakTable', u, v, 0, 1], ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ['teakChair', u + x * 0.78, v + y * 0.78, -x, -y])])) },
-  // the bed along the iron fence east of the entrance walk (residentiallife.nd.edu; its depth assumed)
-  [RYAN]: { beds: [[-68.3, -611.0, -70.0, -604.0, 1.7, 'garden'], [-64.2, -622.9, -67.2, -617.2, 1.7, 'garden']] },
+  // both sides of the iron fence east of the entrance walk (tour.nd.edu, residentiallife.nd.edu): low roses and an edging of day lilies towards the lawn, tall reed grass behind it at both ends, bicycles between (kinds and depth by eye)
+  [RYAN]: { beds: [[-61.9, -627.1, -63.9, -622.7, 1.5, 'border'], [-63.3, -623.9, -66.5, -616.8, 1.5, 'border'], [-66.0, -618.1, -68.6, -610.1, 1.5, 'border'], [-68.3, -611.5, -68.6, -604.1, 1.5, 'border'], [-68.6, -605.5, -68.5, -601.5, 1.5, 'border'], [-68.8, -601.5, -69.0, -605.6, 1.1, 'reeds'], [-69.0, -604.4, -68.7, -610.5, 1.1, 'reeds'], [-64.0, -623.6, -62.2, -627.1, 1.1, 'reeds']],
+    trees: [[-70.1, -616.3, 7.2, 'maple'], [-62.7, -632.6, 10, 'redmaple']], // broadleaved in the pictures where the survey guessed conifers
+    racks: [[-70.8, -611.4, -70.5, -615.2], [-66.9, -620.2, -65.7, -624.1]] },
   [FARLEY]: { racks: [[260.2, 4.4, 268, 4.4]] },
 };
 const FILL = {
+  border(len, D, rng, put) { for (let s = 0.45; s < len - 0.3; s += 0.85 + 0.25 * rng()) if (rng() < 0.86) put('rose', s, 0.5 + 0.12 * rng(), 0.92 + 0.22 * rng()); for (let s = 0.25; s < len - 0.2; s += 0.36) put('lily', s, 1.1 + 0.14 * rng(), 0.82 + 0.24 * rng()); },
+  reeds(len, D, rng, put) { for (let d = 0.35, i = 0; d < D - 0.2; d += 0.45, i++) for (let s = 0.4 + i * 0.3; s < len - 0.25; s += 0.8) put('grass', s + 0.15 * (rng() - 0.5), d, 0.82 + 0.2 * rng()); },
   dense(len, D, rng, put) { for (let s = 0.75; s < len - 0.6; s += 1.02 + 0.16 * rng()) put(rng() < 0.75 ? 'viburnum' : 'yew', s, 0.85 + 0.15 * rng(), 1.08 + 0.18 * rng()); for (let s = 0.5; s < len - 0.4; s += 0.95 + 0.5 * rng()) put(rng() < 0.6 ? 'hosta' : 'cover', s, 1.62, 0.9 + 0.3 * rng()); },
   shrubs(len, D, rng, put) { const d = Math.min(0.85, D * 0.55); for (let s = 0.8; s < len - 0.7; s += 1.3 + 0.35 * rng()) put(rng() < 0.7 ? 'viburnum' : 'round', s, d + 0.12 * rng(), 0.82 + 0.3 * rng()); if (D > 1.6) for (let s = 0.7; s < len - 0.4; s += 0.9 + 1.1 * rng()) put('hosta', s, 1.55, 0.85 + 0.3 * rng()); },
   domes(len, D, rng, put) { for (let s = 1; s < len - 0.8; s += 1.62) put('dome', s, 0.95, 0.98 + 0.14 * rng()); for (let s = 0.6; s < len - 0.4; s += 0.85) put('cover', s, D - 0.42, 0.95); },

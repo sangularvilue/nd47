@@ -2,6 +2,7 @@
 // from inside or from in front of the open portal. Parts: basilica/plan.js (dimensions, collision), model.js (geometry), shade.js
 // (surfaces), light.js (sun through the glass). Light bake and picture atlas: tools/basilica/.
 import * as THREE from 'three';
+import { compileWorld } from '../compile.js';
 import { loadParts, ALTAR, LADY } from './basilica/altar.js';
 import { FLOOR, ID, CX, P, toUV, fromUV, inRoom, inStep, segments, GRID, SHADE, roomOf, SUN, GI_SCALE, sunLocal, lowSegments, DOOR } from './basilica/plan.js';
 import { buildModel } from './basilica/model.js';
@@ -83,7 +84,7 @@ export async function build(ctx) {
     { const g = lathe([[0, 0.002], [0.02, 0], [0.03, 0.012], [0.034, 0.045], [0.031, 0.072]], 10); add(many(g, glowMat(U, 1), m.cups.map(([x, y, z]) => at(x, y, z)), m.cups.map((c) => c[3]))); const f = new THREE.PlaneGeometry(1, 1); f.translate(0, 0.32, 0); const fl = add(many(f, glowMat(U, 2), m.flames.map(([x, y, z]) => at(x, y - 0.02, z)), m.flames.map((_, i) => i * 0.618 % 1))); fl.renderOrder = 19; }
     for (const l of leaves) l.inner(S); // the church side of the doors takes the light of the church
     beams = makeBeams(U, lite ? 9 : quality === 'ultra' ? 36 : quality === 'high' ? 24 : 12); add(beams); if (!lite) { dust = makeDust(U, quality === 'ultra' ? 2600 : 1200); add(dust); }
-    await pause(); { const like = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), back = renderer.getRenderTarget(); let done; renderer.setRenderTarget(like); try { done = renderer.compileAsync(root, ctx.camera, scene); } finally { renderer.setRenderTarget(back); } await done; like.dispose(); } // in the driver's own threads, not in the first frame inside
+    await pause(); await compileWorld(renderer, scene, ctx.camera, { root }); // in the driver's own threads, not in the first frame inside
     shootSun(renderer, casters, m.glass, glass, sunL, U, lite ? 1024 : quality === 'ultra' ? 2560 : 2048); culling = hero;
     if (!lite) await pause(), snapshot();
     stats.ms = Math.round(performance.now() - t0); stats.tris = Math.round(root.children.reduce((s, o) => s + (o.geometry?.index ? o.geometry.index.count / 3 * (o.count || 1) : 0), 0)); stats.draws = root.children.length; state = 2;

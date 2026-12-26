@@ -19,15 +19,17 @@ import { lyonsBeds } from '../signature/south.js';
 import { mainPlants } from '../signature/mainplants.js';
 import { bedShift, FRONT_BEDS } from './walks/front.js';
 import { axisMove } from '../axis.js';
-import { bakeFar, farMaterial } from './planting/far.js';
+import { bakeFar, farMaterial, DITHER } from './planting/far.js';
 
 const DIR = new URL('../../assets/planting/', import.meta.url).href, CUT = 0.42;
 const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url)); i.src = url; });
 const half = (im, k) => { const c = document.createElement('canvas'); c.width = c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, -k * im.height, 0); return c; };
 
 // colour | coverage -> RGBA; each mip keeps the share of texels that pass the cut-out, so far plants neither thin out nor shimmer
-async function loadAtlas(url) {
-  const im = await image(url), W = im.height, a = half(im, 0).getContext('2d').getImageData(0, 0, W, W).data, b = half(im, 1).getContext('2d').getImageData(0, 0, W, W).data;
+const drop = (c) => { c.width = c.height = 0; }; // a canvas keeps its pixels until it is collected
+async function loadAtlas(url, small) { // small: starts one step down
+  const px = (k, im, W) => { const c = half(im, k), d = c.getContext('2d').getImageData(0, 0, W, W).data; drop(c); return d; };
+  const im = await image(url), W = im.height, a = px(0, im, W), b = px(1, im, W);
   const cur = new Uint8Array(W * W * 4); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const o = ((W - 1 - y) * W + x) * 4, i = (y * W + x) * 4; cur[o] = a[i]; cur[o + 1] = a[i + 1]; cur[o + 2] = a[i + 2]; cur[o + 3] = b[i]; }
   const cell = (d, w, k, fn) => { const n = w / 4, x0 = (k % 4) * n, y0 = (k >> 2) * n; for (let y = y0; y < y0 + n; y++) for (let x = x0; x < x0 + n; x++) fn((y * w + x) * 4 + 3); };
   const cover = Array.from({ length: 16 }, (_, k) => { let n = 0; cell(cur, W, k, (i) => { if (cur[i] > CUT * 255) n++; }); return n / (W * W / 16); }), mips = [{ data: cur, width: W, height: W }];
@@ -39,7 +41,7 @@ async function loadAtlas(url) {
     else for (let i = 3; i < out.length; i += 4) out[i] = Math.min(255, d[i] * 1.7);
     mips.push({ data: out, width: w, height: w });
   }
-  const t = new THREE.DataTexture(cur, W, W); t.mipmaps = mips; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
+  if (small) mips.shift(); const t = new THREE.DataTexture(mips[0].data, mips[0].width, mips[0].width); t.mipmaps = mips; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
 // ---------------- plant shader ----------------
@@ -52,7 +54,6 @@ const VERT = `attribute vec4 aC, aV; uniform vec3 uEye, uSun; uniform vec4 uRang
     float fl = uTime * (2.6 + rnd * 2.2) + rnd * 40.0; vec3 arm = p - c;
     return vec3(d.x, 0.0, d.y * 1.4) + vec3(0.5, 0.35, -0.5) * sin(fl) * dot(arm, arm) * 0.55 * flex; }`;
 const BEGIN = `vec3 iP = instanceMatrix[3].xyz, transformed = position; transformed += swayP(position, aC.xyz, iP, aC.w, aV.y);`;
-const DITHER = 'float ign(vec2 p) { p = floor(p); return fract(sin(dot(p, vec2(12.9898, 78.233)) + p.x * p.y * 0.0137) * 43758.5453); }';      // plain noise: an ordered pattern shows as a weave
 const LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
   vec3 gLeafN, gTrans; float gGloss;
   void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
@@ -65,22 +66,22 @@ const LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
   #undef RE_Direct
   #define RE_Direct RE_Direct_Leaf
 `;
-export function plantMaterial(tex, range) {
-  const uRange = { value: range }, uni = (sh) => { sh.uniforms.uEye = U.eye; sh.uniforms.uSun = U.sun; sh.uniforms.uRange = uRange; sh.uniforms.uTime = G.time; sh.uniforms.uWind = G.wind; };
+export function plantMaterial(tex, range, lift = 0) { // lift: more of the shade's light for clipped evergreens, most at the foot: in photographs a shaded hedge is as green below as above
+  const uLift = { value: lift }, uRange = { value: range }, uni = (sh) => { sh.uniforms.uEye = U.eye; sh.uniforms.uSun = U.sun; sh.uniforms.uRange = uRange; sh.uniforms.uLift = uLift; sh.uniforms.uTime = G.time; sh.uniforms.uWind = G.wind; };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: 0.52, envMapIntensity: 0.8 });
   patch(m, 'planting', (sh) => {
     uni(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 color; ${VERT} varying vec3 vTint; varying vec4 vPl; varying vec2 vFade;`)
       .replace('#include <begin_vertex>', BEGIN).replace('#include <color_vertex>', '')
       .replace('#include <shadowmap_vertex>', `
-        { float dE = distance(uEye, iP); vTint = color * mix(vec3(1.0), instanceColor, aV.w) * vec3(1.0, 0.95 + 0.1 * fract(aV.y * 7.7), 1.0); vPl = vec4(aV.x, aV.z, aV.y, 0.0);
+        { float dE = distance(uEye, iP); vTint = color * mix(vec3(1.0), instanceColor, aV.w) * vec3(1.0, 0.95 + 0.1 * fract(aV.y * 7.7), 1.0); vPl = vec4(aV.x, aV.z, aV.y, aC.y);
           vFade = vec2(uRange.x > 0.0 ? smoothstep(uRange.x - uRange.z, uRange.x, dE) : 1.0, 1.0 - smoothstep(uRange.y - uRange.w, uRange.y, dE));
           #if defined(USE_SHADOWMAP)
             worldPosition.xyz += uSun * 0.06;
           #endif
         }
         #include <shadowmap_vertex>`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vTint; varying vec4 vPl; varying vec2 vFade; ${DITHER}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uLift; varying vec3 vTint; varying vec4 vPl; varying vec2 vFade; ${DITHER}`)
       .replace('#include <map_fragment>', `
         { float dz = ign(gl_FragCoord.xy); if (vFade.x < 0.999 && 1.0 - dz > vFade.x) discard; if (vFade.y < 0.999 && dz >= vFade.y) discard; }
         vec4 lt = texture2D(map, vMapUv, -0.9 * (1.0 - smoothstep(6.0, 22.0, vViewPosition.z))); /* a spray is a few dozen pixels across: keep its leaves apart up close */ diffuseColor.a *= lt.a; diffuseColor.rgb *= vTint * lt.rgb; gGloss = smoothstep(0.02, 0.3, lt.g) * (0.35 + 0.65 * vPl.z);
@@ -95,7 +96,7 @@ export function plantMaterial(tex, range) {
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.2 * vPl.x;      // sunlight handed on from leaf to leaf
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ) );
         #endif`)
-      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.0 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
+      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = 0.32 + 0.68 * vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 2.1 + 0.3 * vPl.y ) * ( 1.0 + uLift * ( 1.2 - smoothstep( 0.1, 1.0, vPl.w ) ) ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
   });
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = (sh) => { uni(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT}`).replace('#include <begin_vertex>', BEGIN); }; d.customProgramCacheKey = () => 'plantingDepth';
@@ -103,8 +104,8 @@ export function plantMaterial(tex, range) {
 }
 
 // ---------------- mulch ----------------
-function mulchMaterial(im, aniso) {
-  const tex = (k, srgb) => { const t = new THREE.CanvasTexture(half(im, k)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+function mulchMaterial(im, aniso, small) {
+  const tex = (k, srgb) => { let c = half(im, k); if (small) { const h = document.createElement('canvas'); h.width = h.height = 256; h.getContext('2d').drawImage(c, 0, 0, 256, 256); drop(c); c = h; } const t = new THREE.CanvasTexture(c); t.userData.size = c.width; t.onUpdate = () => drop(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const m = new THREE.MeshStandardMaterial({ map: tex(0, true), normalMap: tex(1, false), normalScale: new THREE.Vector2(1.7, 1.7), roughness: 1, vertexColors: true });
   return patch(m, 'mulch', (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec4 mA = texture2D(map, vMapUv), mB = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vMapUv * 0.63 + 0.37); float mK = smoothstep(0.35, 0.65, texture2D(map, vMapUv * 0.09).g * 3.0 + texture2D(map, vMapUv * 0.31).r * 1.5); vec3 mC = mix(mA.rgb, mB.rgb, mK * 0.6); float mL = dot(mC, vec3(0.35, 0.5, 0.15));
@@ -162,12 +163,15 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 }
 
 // ---------------- runtime ----------------
-const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
+const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], lily: [9, 28, 85], rose: [10, 30, 110], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
+// the clipped evergreens have one density more, for whoever stands before them: every shoot by itself. Not on phones
+const GAIN = { dome: 1.2, ball: 1.2, low: 1.2, round: 1.06, yew: 1.08, hedge: 1.08, tip: 1.08 }; // far pictures against the plants they stand for, measured
+const REACH = { yew: 5.5, hedge: 5.5, tip: 5.5, round: 5.5, low: 4.5, lowTip: 4.5, ball: 4.5, dome: 4.5, viburnum: 4.5 };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
 const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
-const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#a08c8c', '#94807e', '#ac968c'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
-// 1-3 and 8: mums, gold, white, bronze and maroon; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
-const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55), RGB(0.68, 0.95, 0.85), RGB(1.05, 0.98, 0.95)].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
+const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#c8c0c0', '#b4a4a4', '#d0b8a8'], creeper: ['#d8f4f0', '#c4dcd8', '#a8e4c0', '#ccd4b8'] };
+// 1-3, 8 and 15: mums, gold, white, bronze, maroon and red; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
+const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55), RGB(0.68, 0.95, 0.85), RGB(1.05, 0.98, 0.95), '#86222a'].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
 
 // where everything grows, worked out once: the street furniture (built before the planting) keeps out of it
 export function bedPlan(ctx) {
@@ -179,7 +183,7 @@ export function bedPlan(ctx) {
 }
 export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
-  const [atlas, mul, { quad, sheets, plan }] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), bedPlan(ctx)]), maps = ctx.world?.maps; U.sun.value.copy(ctx.sunDir);
+  const [atlas, mul, { quad, sheets, plan }] = await Promise.all([loadAtlas(dir + 'plants.webp', lite), image(dir + 'mulch.webp'), bedPlan(ctx)]), maps = ctx.world?.maps; U.sun.value.copy(ctx.sunDir);
   const site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
   if (stage) ctx.beds = { rings: [...plan.beds.map((b) => b.o), ...(data.mulch || [])] }; else ctx.beds = { sheets, shift: bedShift, rings: [...plan.beds.map((b) => b.o), ...FRONT_BEDS, ...(data.mulch || [])], spots: quad.map(([, x, y, , k]) => [x, y, 0.5 * k]) }; // for the crowd, which keeps out of them (crowd/planted.js)
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
@@ -189,7 +193,7 @@ export async function build(ctx) {
   const tuft = (x, y, n, list = items.tuft || (items.tuft = [])) => { const k = 0.8 + rng() * 0.75, g = 0.85 + 0.3 * rng(), a = Math.atan2(-n[0], n[1]) + (rng() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a); list.push({ x, h: TER.h(x, y) + 0.004, y, m9: [c, 0, -s, 0, 1, 0, s, 0, c], sc: [1.1, k, 1], col: [g, g, g] }); };
   const add = (type, x, h, y, m9, sc, col) => { (items[type] || (items[type] = [])).push({ x, h, y, m9, sc, col }); };
   const yaw = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };         // columns of a turn about y
-  const NEAR = { yew: 0.7, round: 0.6, dome: 0.6, viburnum: 0.6, lavender: 0.25, hedge: 0.75, low: 0.5, tip: 0.42, lowTip: 0.3, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, cover: 0.42, pansy: 0.25, aster: 0.28, sedum: 0.25, kale: 0.2, coral: 0.22 }, byBed = new Map();
+  const NEAR = { yew: 0.7, round: 0.6, dome: 0.6, viburnum: 0.6, lavender: 0.25, hedge: 0.75, low: 0.5, tip: 0.42, lowTip: 0.3, cone: 0.5, ball: 0.42, euonymus: 0.75, hydrangea: 0.6, grass: 0.35, mum: 0.28, hosta: 0.28, lily: 0.25, rose: 0.42, cover: 0.42, pansy: 0.25, aster: 0.28, sedum: 0.25, kale: 0.2, coral: 0.22 }, byBed = new Map();
   { const grid = new Map(); for (const b of plan.beds) { b.near = []; for (let s = 0; s <= b.len; s += 2) { const x = b.a[0] + b.u[0] * s + b.n[0], y = b.a[1] + b.u[1] * s + b.n[1], k = Math.floor(x / 3) + ',' + Math.floor(y / 3); (grid.get(k) || grid.set(k, new Set()).get(k)).add(b); } }
     for (const p of plan.plants) { const [t, x, y, turn, k, long, tint, r] = p;
       const pal = TINTS[t]; if (tint > 0) cc.copy(MUMC[tint]); else if (pal) cc.set(pal[(r * pal.length) | 0]); else cc.set('#ffffff'); const v = 0.9 + 0.2 * ((r * 53) % 1); cc.multiplyScalar(v);
@@ -234,14 +238,16 @@ export async function build(ctx) {
       const cells = [...grid.entries()].map(([k, l]) => { let x = 0, z = 0; for (const i of l) { x += M[i * 16 + 12]; z += M[i * 16 + 14]; } x /= l.length; z /= l.length; let r = 0; for (const i of l) r = Math.max(r, Math.hypot(M[i * 16 + 12] - x, M[i * 16 + 14] - z)); return { x, z, r: r + 1.5, l: Int32Array.from(l) }; });
       return { M, C, cells, n };
     };
-    const fade = (d) => Math.min(d * 0.14, 14), picture = far.length > 3 ? bakeFar(renderer, atlas, MAKERS[name](1), CUT) : null;
-    const lods = far.map((b, l) => {
-      const a = l ? far[l - 1] : 0; if (b <= a) return null; const g = l > 2 ? picture.card : MAKERS[name](lite && l === 0 ? 1 : l); if (!g) return null;
-      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(room || list.length, [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
-      im.name = `planting-${name}-${l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l === 0 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
+    const fade = (d) => Math.min(d * 0.14, 14), shapes = {}, shape = (l) => (shapes[l] ||= MAKERS[name](l)), picture = far.length > 3 ? bakeFar(renderer, atlas, shape(1), CUT, lite) : null, own = sort(list);
+    // never more of them within b metres of an eye than this: no room is kept for others
+    const most = (b) => { let m = 0; for (const c of own.cells) { let n = 0; for (const e of own.cells) if (Math.hypot(c.x - e.x, c.z - e.z) - c.r - e.r < b + 1.6) n += e.l.length; m = Math.max(m, n); } return Math.max(1, m); };
+    const reach = lite || quality !== 'ultra' ? 0 : REACH[name] || 0, lods = (reach ? [reach, ...far] : far).map((b, i) => {
+      const l = reach ? i - 1 : i, a = l > (lite ? 1 : 0) ? far[l - 1] : l === 0 ? reach : 0; if (b <= a || (lite && !l)) return null; /* phones begin with the middle density */ const g = l > 2 ? picture.card : shape(l); if (!g) return null;
+      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun, GAIN[name] || 1) } : plantMaterial(atlas, range, REACH[name] && name !== 'viburnum' ? 0.8 : 0), cap = Math.min(room || most(b), l < 0 ? 40 : [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
+      im.name = `planting-${name}-${l < 0 ? 'reach' : l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l < (lite ? 2 : 1) || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
       return { im, a: Math.max(0, a - (a ? fade(a) : 0) - 1.6), b: b + 1.6, cap, n: 0, tris: g.userData.tris };
     });
-    const t = { name, ...sort(list), lods, far: Math.max(...far) }; types.push(t); return (l) => Object.assign(t, sort(l));
+    const t = { name, ...own, lods, far: Math.max(...far) }; types.push(t); return (l) => Object.assign(t, sort(l));
   };
   // the ground darkens under a shrub, more than the shadow map can tell
   { const FOOT = { yew: [0.8, 0.7], hedge: [0.86, 0.56], tip: [0.5, 0.5], low: [0.86, 0.4], lowTip: [0.36, 0.36], round: [0.7, 0.7], dome: [0.68, 0.68], ball: [0.44, 0.44], viburnum: [0.7, 0.7], cone: [0.58, 0.58] }, L = Object.keys(FOOT).flatMap((k) => (items[k] || []).map((q) => [q, FOOT[k]]));
@@ -250,7 +256,7 @@ export async function build(ctx) {
       L.forEach(([q, [a, c]], i) => { const e = q.m9; a *= q.sc[0]; c *= q.sc[2]; im.setMatrixAt(i, m.set(e[0] * a, 0, e[6] * c, q.x, 0, 1, 0, q.h + 0.06, e[2] * a, 0, e[8] * c, -q.y, 0, 0, 0, 1)); }); im.name = 'planting-foot'; im.computeBoundingSphere(); group.add(im); } }
   for (const [name, list] of Object.entries(items)) addType(name, list);
   const late = lite || quality === 'low' ? null : { tuft: addType('tuft', [], 4000), litter: addType('litter', [], 1500) };
-  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy())), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
+  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy()), lite), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
   if (maps?.bed) for (const b of plan.beds) if (b.o) maps.bed(b.o);                    // no lawn growing through the bark
   // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along

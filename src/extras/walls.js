@@ -147,6 +147,15 @@ export const BRICK_GLSL = NOISE + `
         return m;
       }
 
+#ifndef MAS_LITE
+      // the mix as one pixel sees it from further off: six looks at the very bricks laid inside it. Dark and pale ones stay to be seen where the joints are gone, and thin out by themselves with the distance
+      vec3 wlMix(vec2 m, vec2 id0, vec2 dx, vec2 dy) {
+        vec3 s = vec3(0.0); float z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w);
+        for (int i = 0; i < 6; i++) { vec2 o = fract(vec2(0.5) + float(i) * vec2(0.7549, 0.5698)) - 0.5, id; float fl; wlBrickAt(m + dx * o.x + dy * o.y, id0, id, fl); float h = mH(id + 3.1); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0);
+          s += (h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb) * (1.0 + (mH(id + 71.3) - 0.5) * 2.0 * uWlV.x); }
+        return s / 6.0;
+      }
+#endif
       vec3 nbAlbedo(vec2 m, vec2 id0, out vec3 nt) {
         vec2 dx = wlNear < -0.5 ? dFdx(m) : wlDx, dy = wlNear < -0.5 ? dFdy(m) : wlDy, k = 1.0 / ${uv4}; float px = max(length(vec2(dx.y, dy.y)) / 0.0677, length(vec2(dx.x, dy.x)) / 0.16);
         wlKind = 0.0; wlNear *= wlNear > 0.0 ? 1.0 - smoothstep(0.07, 0.18, px) : 1.0; m = wlRelief(m, id0, 0.010, vec2(length(dx), length(dy)));
@@ -159,11 +168,14 @@ export const BRICK_GLSL = NOISE + `
         d.rgb = mix(d.rgb, vec3(0.42), lost * 0.5); n.xy = mix(n.xy, vec2(0.5), lost); n.a = mix(n.a, uWlJ.w, lost);
         nt = vec3(n.xy, d.a); wlMask = d.a; wlSun *= 1.0 - 0.05 * (1.0 - max(wlNear, 0.0));   // far away the joint shadows are only a little less light
         wlAO = n.a; wlR = mix(0.97, 0.90 - 0.10 * d.g, d.a); wlR = min(1.0, sqrt(wlR * wlR + 0.09 * lost));   // relief too fine to see goes into the roughness
-        float near = 1.0 - smoothstep(0.40 + 0.35 * uWlV.w, 1.1 + 0.7 * uWlV.w, px); own = mix(own, 1.0, 0.45 * uWlV.w); vec3 tint = uWlMean;
-        if (px > 0.12) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
+        float near = 1.0 - smoothstep(0.40 + 0.35 * uWlV.w, 1.1 + 0.7 * uWlV.w, px); own = mix(own, 1.0, 0.45 * uWlV.w); vec3 tint = uWlMean; float soft = 1.0;
+#ifndef MAS_LITE
+        if (px > 0.12) { soft = smoothstep(1.2, 4.0, px); tint = mix(wlMix(m, id0, dx, dy), uWlMean, smoothstep(3.0, 7.0, px)); }
+#endif
+        if (px > 0.12 && soft > 0.0) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
           float L = max(0.0, log2(px) + 1.2 - 0.5 * uWlV.w), s = exp2(floor(L)); vec2 q = m / (uWlV.w > 0.5 ? vec2(0.19, 0.125) : vec2(0.30, 0.0903));   // hand-pressed bricks differ one by one: grains, not streaks along the courses
           float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
-          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35) * (1.0 - 0.6 * uWlV.w)) * (uWlV.x * 2.0 + 0.16) * 1.35; }
+          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35) * (1.0 - 0.6 * uWlV.w)) * (uWlV.x * 2.0 + 0.16) * 1.35 * soft; }
         if (near > 0.0) {
           float h = mH(id + 3.1), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
           vec3 c = h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb;

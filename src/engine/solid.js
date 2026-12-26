@@ -108,6 +108,13 @@ export class Ground {
     if (l) for (const s of l) { if ((s.level ?? null) !== level || x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) continue; const h = s.h(x, y); if (h == null || h <= best) continue; if (h <= Math.max(z, b) + STEP || (climb && s.climb)) best = h; else if (h < z + 2 && !s.open) this.wall = true; }
     return best;
   }
+  // every surface at (x, y) in the open, the highest first, the bare ground last
+  stack(x, y) {
+    const b = this.base(x, y, null), out = [b], l = this.map.get(key(Math.floor(x / this.cell), Math.floor(y / this.cell)));
+    if (l) for (const s of l) { if (s.level != null || x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) continue; const h = s.h(x, y); if (h != null && h > b + 0.02 && !out.some((q) => Math.abs(q - h) < 0.02)) out.push(h); } return out.sort((p, q) => q - p);
+  }
+  // is anything to stand on close by?
+  near(x, y) { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (this.map.get(key(Math.floor(x / this.cell) + i, Math.floor(y / this.cell) + j))?.some((s) => s.level == null)) return true; return false; }
 }
 
 // Move a body by (dx, dy): short sub-steps, slides along walls and door leaves, climbs steps, never ends up inside anything.

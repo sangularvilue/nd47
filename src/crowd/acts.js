@@ -27,8 +27,9 @@ export const POSE = { ...Object.fromEntries(NAMES.map((n) => [n, isWalk(n) ? 10 
 export const poseFor = (act, clip) => (/fold/.test(clip) && !isWalk(act) ? 7 : POSE[act] ?? 0);
 export const SYNC = new Set(['toss', 'bag']); // played at the captured pace from a given moment, because a ball flies in between
 // the clip of an act for this body: any, or for a walk one whose own speed is close to the speed asked for. u: 0..1
-export function clipFor(clips, act, speed, scale, u) {
-  let l = (ACTS[act] || ACTS.idle).filter((c) => clips[c]); if (!l.length) l = (isWalk(act) ? ACTS.walk : isSit(act) ? ACTS.sit : ACTS.idle).filter((c) => clips[c]); if (!l.length) l = ['idle_neutral_01', 'idle_look_around_01', 'gestic_listen_relaxed_01'].filter((c) => clips[c]); // children
+// strap: whether there is one to hold on to
+export function clipFor(clips, act, speed, scale, u, strap = false) {
+  let l = (ACTS[act] || ACTS.idle).filter((c) => clips[c] && (strap || !/_strap/.test(c))); if (!l.length) l = (isWalk(act) ? ACTS.walk : isSit(act) ? ACTS.sit : ACTS.idle).filter((c) => clips[c]); if (!l.length) l = ['idle_neutral_01', 'idle_look_around_01', 'gestic_listen_relaxed_01'].filter((c) => clips[c]); // children
   if (speed) { const off = (c) => Math.abs(Math.log(speed / (clips[c].speed * scale))), best = Math.min(...l.map(off)); l = l.filter((c) => off(c) < Math.max(0.16, best + 0.03)); }
   return l[Math.min(l.length - 1, (u * l.length) | 0)];
 }
