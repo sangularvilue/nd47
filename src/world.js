@@ -23,6 +23,7 @@ import { brickTint } from './halls.js';
 import { ownsDoor, placeDoors } from './extras/doors.js';
 import { IDS as CROSSROADS, settle as settleCrossroads } from './extras/crossroads/table.js';
 import { doorCut } from './library.js';
+import { unseen } from './slim.js';
 import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip, inPoly } from './geo.js';
 
 // Small parts in tiles of `size` metres, drawn only while the camera is within `far` metres of the tile; they throw no shadow
@@ -34,8 +35,8 @@ function openRuns(p, roads) {
     let t = 0; for (const [g0, g1] of gaps.sort((x, y) => x[0] - y[0])) { if (g0 > t) out.push([at(t), at(g0)]); t = Math.max(t, g1); } if (t < 1) out.push([at(t), at(1)]);
   } return out;
 }
-export function nearOnly(gb, mat, size, far) {
-  return gb.count ? splitTiles(gb.build(), size).map((g) => { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; l.position.copy(c); m.position.copy(c).negate(); m.receiveShadow = true; l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), far + g.boundingSphere.radius); return l; }) : [];
+export function nearOnly(gb, mat, size, far, trim = (g) => g) {
+  return gb.count ? splitTiles(trim(gb.build()), size).map((g) => { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; l.position.copy(c); m.position.copy(c).negate(); m.receiveShadow = true; l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), far + g.boundingSphere.radius); return l; }) : [];
 }
 
 // Split a non-indexed geometry into square tiles by triangle centroid, so off-screen tiles are culled.
@@ -61,7 +62,7 @@ export function splitTiles(g, size) {
   return out;
 }
 // facade kinds: 0 ND brick, 1 house, 2 commercial brick, 3 concrete, 4 metal, 5 library granite, 6 stadium, 7 modern academic, 8 tall-sash hall, 9 great-hall window, 10 kept for the single plain sash, 11 pairs of narrow windows
-const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3.2], [8, 9], [4.4, 4.1], [2.9, 3.9], [4.8, 9.6], [2.9, 3.9], [3.3, 3.6]];
+const BAY = [[3.4, 3.9], [3.6, 3.0], [4.2, 4.0], [5.0, 3.2], [4.0, 4.0], [3.2, 3.2], [8, 9], [4.4, 4.1], [2.9, 3.9], [4.8, 9.6], [2.9, 3.9], [3.3, 3.6], [2.9, 3.9], [2.9, 3.9]];
 const HOUSE_COLS = [[0.95, 0.94, 0.9], [0.8, 0.82, 0.84], [0.62, 0.7, 0.8], [0.93, 0.87, 0.68], [0.7, 0.76, 0.66], [0.85, 0.8, 0.72], [0.55, 0.5, 0.48], [0.9, 0.9, 0.92]];
 export const SPECIAL = new Set(['Notre Dame Stadium', 'Stepan Center']);
 
@@ -218,7 +219,7 @@ export function buildWorld(data, T, scene, env) {
     const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
     const trim = new GeoBuilder(true), fine = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder(), detail = new GeoBuilder(true);
-    const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0 };
+    const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0, lite: !!T.lite }; if (T.lite) gbs.fine = detail; // phones: one builder for all that shows only close by
     settleCrossroads(data); // the student centre's three blocks are drawn in src/extras/crossroads.js
     data.doorKits = placeDoors(data, TER); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
     for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
@@ -409,7 +410,7 @@ export function buildWorld(data, T, scene, env) {
     flush(); outdoorParts(gbs, data, out); // src/signature/outdoors.js
     const doorB = { trim: new GeoBuilder(true), wood: new GeoBuilder(), glass: gbs.glass };
     buildDoors((data.doors || []).filter((d) => { const b = data.buildings.find((q) => q.id === d[5]); return !b?.gq && !ownsDoor(d, b); }), new Map(data.buildings.map((b) => [b.id, b])), doorB, baseOf, TER.h);
-    const mk = (gb, mat, cast = true) => { if (!gb.count) return; mat.shadowSide = THREE.DoubleSide; /* one-sided shells must stop the low sun on whichever face it meets, or it shines through to the window jambs */ for (const g of splitTiles(gb.build(), 520)) { const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); } };
+    const mk = (gb, mat, cast = true, less = (g) => g) => { if (!gb.count) return; mat.shadowSide = THREE.DoubleSide; /* one-sided shells must stop the low sun on whichever face it meets, or it shines through to the window jambs */ for (const g of splitTiles(less(gb.build()), 520)) { const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); } };
     const sc = (id, hex, tile) => (S && S[id] ? { id, scan: S[id], tint: hex ? new THREE.Color(hex) : S[id].avg.clone(), tile } : null);
     // ND's blended buff brick; limestone trim
     const ashlar = sc('sandstone_blocks_08', '#c0b7a3', 3.2), BUFF = { mix: 'south' }, RED = { mix: 'red' };
@@ -421,9 +422,10 @@ export function buildWorld(data, T, scene, env) {
     const ROOF_SCAN = { slate: 'roof_slates_03', tile: 'clay_roof_tiles_02', shingle: 'grey_roof_01', flat: 'concrete_pavement' };
     for (const [k, gb] of Object.entries(roofs)) mk(gb, roofSkin(new THREE.MeshStandardMaterial(ROOF_SCAN[k] && S?.[ROOF_SCAN[k]] ? S.set(ROOF_SCAN[k], k === 'flat' ? 1.2 : 1, { vertexColors: true, color: 0xffffff }) : { map: T.roof[k].map, roughnessMap: T.roof[k].mask, normalMap: T.roof[k].normal, vertexColors: true, roughness: 1, metalness: k === 'lead' || k === 'copper' ? 0.35 : 0 }), k));
     const trimM = limestone(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), true);
-    mk(trim, trimM, !!T.ultra); mk(doorB.trim, trimM);
+    const less = T.lite ? (g) => unseen(g, (x, z) => TER.h(x, -z)) : (g) => g;
+    mk(trim, trimM, !!T.ultra, less); mk(doorB.trim, trimM);
     outdoorGround(scene, data, out, { stone: trimM, tiles: splitTiles, lite: T.lite, mat: decal(S?.concrete_pavement ? addDetail(new THREE.MeshStandardMaterial(S.set('concrete_pavement', 1, { color: 0xffffff, vertexColors: true })), 4.3, 0.3, tintOf('concrete_pavement', 0xffffff)) : new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true })) });
-    scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70), ...nearOnly(detail, trimM, 64, T.lite ? 80 : 120)); // detail: thin parts of the signature halls
+    scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70), ...nearOnly(detail, trimM, T.lite ? 96 : 64, T.lite ? 80 : 120, less)); // detail: thin parts of the signature halls
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
     mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })));
     mk(units, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.3 }));
