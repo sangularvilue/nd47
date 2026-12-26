@@ -219,7 +219,7 @@ export function buildWorld(data, T, scene, env) {
     const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
     const trim = new GeoBuilder(true), fine = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder(), detail = new GeoBuilder(true);
-    const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0, lite: !!T.lite }; if (T.lite) gbs.fine = detail; // phones: one builder for all that shows only close by
+    const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), mixed: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0, lite: !!T.lite }; if (T.lite) gbs.fine = detail; // phones: one builder for all that shows only close by
     settleCrossroads(data); // the student centre's three blocks are drawn in src/extras/crossroads.js
     data.doorKits = placeDoors(data, TER); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
     for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
@@ -227,7 +227,7 @@ export function buildWorld(data, T, scene, env) {
       if (b.n === 'Hesburgh Library' || [1185999646, 1185987280, 1188681935].includes(b.id)) return 5;
       return b.k;
     };
-    const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding, detail, gbs.blend, gbs.glass];
+    const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding, detail, gbs.blend, gbs.mixed, gbs.glass];
     let pend = null;
     const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += base; }); pend = null; };
     const wingBoxes = (b) => {
@@ -415,7 +415,7 @@ export function buildWorld(data, T, scene, env) {
     // ND's blended buff brick; limestone trim
     const ashlar = sc('sandstone_blocks_08', '#c0b7a3', 3.2), BUFF = { mix: 'south' }, RED = { mix: 'red' };
     T.ashlar = ashlar;
-    walls.forEach((gb, k) => T.facade[k] && mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], depth: k === 9 ? 12 : 5.5, stone: k === 0 || k === 9 ? 1 : 0, key: k + (OPEN[k] ? 'o' : ''), open: OPEN[k] ? openRect(k) : null, pier: PIER[k], snap: uSnap, brick: k === 2 ? RED : BUFF, lime: ashlar })));
+    [...walls, gbs.mixed].forEach((gb, i) => { const k = gb === gbs.mixed ? 0 : i; /* the same windows in the lively brick: same program, other colours */ if (T.facade[k]) mk(gb, facadePatch(new THREE.MeshStandardMaterial({ map: T.facade[k].map, roughnessMap: T.facade[k].mask, normalMap: T.facade[k].normal, vertexColors: true, roughness: 1, metalness: 0.0, envMapIntensity: 1.0 }), { bay: BAY[k][0], floor: BAY[k][1], depth: k === 9 ? 12 : 5.5, stone: k === 0 || k === 9 ? 1 : 0, key: k + (OPEN[k] ? 'o' : ''), open: OPEN[k] ? openRect(k) : null, pier: PIER[k], snap: uSnap, brick: gb === gbs.mixed ? { mix: 'blend' } : k === 2 ? RED : BUFF, lime: ashlar })); });
     // windowless brick (gables, parapets, slivers): UVs are metres / 1.6
     mk(plain, wallBrick(new THREE.MeshStandardMaterial({ vertexColors: true }), BUFF)); mk(plainRed, wallBrick(new THREE.MeshStandardMaterial({ vertexColors: true }), { ...RED, key: 'r' })); mk(gbs.blend, wallBrick(new THREE.MeshStandardMaterial({ vertexColors: true }), { mix: 'blend' }));
     mk(siding, new THREE.MeshStandardMaterial({ map: T.siding.map, normalMap: T.siding.normal, vertexColors: true, roughness: 0.85 }));
