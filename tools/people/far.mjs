@@ -1,0 +1,13 @@
+// node tools/people/far.mjs [assets/people]   -> far.bin: a better last level for every body, index lists over the vertices that are there already (src/avatars.js puts them in).
+// build.mjs left 200 triangles for a whole person: arms went missing and shoulders shrank, so that outline and shadow jumped 55 m away.   Needs meshoptimizer (npm).
+import fs from 'node:fs';
+import { MeshoptSimplifier as M } from 'meshoptimizer';
+await M.ready; const read = (file) => { const b = fs.readFileSync(file), a = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), n = new DataView(a).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n))); return [h, h.parts.map(([t, o, l]) => new T[t](a, 4 + n + o, l))]; };
+const DIR = process.argv[2] || new URL('../../assets/people', import.meta.url).pathname, T = { Int16Array, Int8Array, Uint16Array, Uint8Array }, WANT = { 0: 330, 1: 80, 2: 70 }, out = [], put = {}, [heads, [HI]] = read(`${DIR}/heads.bin`); let off = 0; // the heads of heads.mjs, with their lips closed
+for (const f of fs.readdirSync(DIR).filter((f) => /^[A-Z].*\.bin$/.test(f)).sort()) {
+  const name = f.slice(0, -4), [P, N, U, , , K, ...L] = read(`${DIR}/${f}`)[1], at = heads.heads[name]?.[1], nv = P.length / 3, pos = Float32Array.from(P, (v) => v / 12000), A = new Float32Array(nv * 5), all = [], show = [];
+  for (let v = 0; v < nv; v++) A.set([N[v * 4] / 127, N[v * 4 + 1] / 127, N[v * 4 + 2] / 127, U[v * 2] / 65535, U[v * 2 + 1] / 65535], v * 5);
+  for (const k of [0, 1, 2]) { const src = k === 1 && at ? HI.subarray(at[0], at[0] + at[1]) : L[k ? 2 : 0], ix = []; for (let i = 0; i < src.length; i += 3) if (K[src[i] * 4] === k) ix.push(src[i], src[i + 1], src[i + 2]); if (!ix.length) continue; let o = Uint32Array.from(ix), e = 0; if (ix.length > WANT[k] * 3) [o, e] = M.simplifyWithAttributes(o, pos, 3, A, 5, [0.04, 0.04, 0.04, 0.25, 0.25], null, WANT[k] * 3, 1, ['Permissive']); all.push(...o); show.push(`${ix.length / 3}>${o.length / 3} ${(e * 1000).toFixed(0)}`); }
+  const o = Uint16Array.from(all); out.push(o); put[name] = [off, o.length]; off += o.length; console.log(name.padEnd(18), o.length / 3, show.join('  '));
+}
+let j = Buffer.from(JSON.stringify({ far: put, parts: [['Uint16Array', 0, off]] })); j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 32)]); const b = Buffer.alloc(4 + j.length + off * 2); b.writeUInt32LE(j.length, 0); j.copy(b, 4); let p = 4 + j.length; for (const o of out) { Buffer.from(o.buffer, o.byteOffset, o.byteLength).copy(b, p); p += o.byteLength; } fs.writeFileSync(`${DIR}/far.bin`, b); console.log('far.bin', b.length);

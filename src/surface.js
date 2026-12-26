@@ -1,5 +1,6 @@
 // How high is what is drawn at a plan point? The one answer for everybody and everything that stands on it: crowds, routes, games, tailgates, the player.
 //   SURF.h(x, y)   the paved or bare ground: terrain, or whatever has been laid on it there
+//   (a function marked .deck counts however high it stands over the ground: a dock over the bed of a lake)
 //   SURF.at(x, y)  the same with steps climbed: flights and stoops registered with the engine (src/engine/solid.js, Ground)
 // Whoever draws a surface above the terrain says so once: SURF.add((x, y) => height or null), or SURF.mesh(object) for one that is only triangles.
 // Ask when the campus is built, not while it is being built: what is not laid yet is not known.
@@ -11,8 +12,8 @@ export const SURF = {
   steps: null, // the engine's Ground, once there is one
   add(f) { parts.push(f); return f; },
   mesh(root) { let f = null; parts.push((x, y, g) => (f ||= triangles(root))(x, y, g)); return root; }, // read at the first question, when it stands where it belongs
-  h(x, y) { const g = TER.h(x, y); let b = g; for (let i = 0; i < parts.length; i++) { const h = parts[i](x, y, g); if (h != null && h > b && h < g + 3 * TALL) b = h; } return b; },
-  at(x, y) { return SURF.steps ? SURF.steps.at(x, y, null, SURF.h(x, y)) : SURF.h(x, y); },
+  h(x, y) { const g = TER.h(x, y); let b = g; for (let i = 0; i < parts.length; i++) { const h = parts[i](x, y, g); if (h != null && h > b && (h < g + 3 * TALL || parts[i].deck)) b = h; } return b; },
+  at(x, y) { return SURF.steps ? SURF.steps.at(x, y, null, SURF.h(x, y), true) : SURF.h(x, y); },
   // both feet of somebody who looks along h: the ground under them, the higher one if they are not level
   feet(x, y, h) { const c = Math.cos(h) * 0.1, s = Math.sin(h) * 0.1; return Math.max(SURF.at(x + c, y + s), SURF.at(x - c, y - s)); },
 };

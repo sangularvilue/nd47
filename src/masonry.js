@@ -150,13 +150,33 @@ export function roofSkin(mat, kind, key = '') {
 }
 
 // Shop fronts, doors and curtain walls without a room behind them: dark glass that mirrors the campus.
+// A lit entrance hall behind the panes of a door (lobby() in signature/hardware.js): u metres along the wall, v metres over the floor + 100. Six metres deep, 3.3 high, side walls every 7 m;
+// floor of tiles, a mat, a dado of oak, a pair of doors and a notice board on the back wall, light panels in the ceiling. All of it assumed
+const LOBBY_GLSL = `
+      vec3 lobbyLook(vec2 u, vec3 V, vec3 N) {
+        if (dot(V, N) > 0.0) return vec3(0.0); vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N)), rd = vec3(dot(V, T), V.y, max(dot(V, -N), 1e-3)); rd = sign(rd) * max(abs(rd), vec3(1e-4));
+        float W = 7.0, H = 3.3, D = 6.0, id = floor(u.x / W); vec3 ro = vec3(u.x - id * W, clamp(u.y - 100.0, 0.01, H - 0.01), 0.0), t3 = (step(0.0, rd) * vec3(W, H, D) - ro) / rd; float t = min(min(t3.x, t3.y), t3.z), px = t * 0.0022; vec3 p = ro + rd * t, c;
+        float dado = smoothstep(1.02 + px, 1.02 - px, p.y), light = 0.30;
+        if (t == t3.y) {
+          if (rd.y > 0.0) { vec2 q = abs(fract(p.xz / vec2(2.33, 2.0)) - 0.5); float on = smoothstep(0.27, 0.25, q.x) * smoothstep(0.16, 0.14, q.y); c = mix(vec3(0.62, 0.61, 0.57), vec3(5.0, 4.6, 3.9), on); }
+          else { vec2 q = abs(fract(p.xz / 0.61) - 0.5); c = mix(vec3(0.30, 0.255, 0.20), vec3(0.17, 0.15, 0.125), smoothstep(0.485 - px, 0.485 + px, max(q.x, q.y)) * smoothstep(0.03, 0.01, px)); if (p.z < 1.9) c = vec3(0.05, 0.05, 0.055); else light += 0.10 * smoothstep(0.5, 0.0, abs(fract(p.x / 2.33) - 0.5)); }
+        } else {
+          c = mix(vec3(0.60, 0.545, 0.44), vec3(0.22, 0.115, 0.05), dado);
+          if (t == t3.z) { float x = p.x - W * 0.5; vec2 d = vec2(abs(abs(x) - 0.48), p.y);
+            if (abs(x) < 1.08 && p.y < 2.35) c = vec3(0.13, 0.065, 0.03); if (d.x < 0.45 && p.y < 2.2) { c = vec3(0.27, 0.13, 0.055); if (d.x < 0.27 && p.y > 1.0 && p.y < 1.95) c = vec3(0.55, 0.50, 0.40); }
+            vec2 b = abs(vec2(abs(x) - 2.35, p.y - 1.72)); if (b.x < 0.62 && b.y < 0.46) { c = vec3(0.30, 0.19, 0.10); if (b.x < 0.57 && b.y < 0.41) { vec2 g = floor(vec2(x * 4.2, p.y * 3.4)); c = mix(vec3(0.38, 0.26, 0.15), 0.35 + 0.5 * vec3(mH(g + id), mH(g + 7.0 + id), mH(g + 19.0)), step(0.35, mH(g + 31.0 + id)) * step(0.12, fract(x * 4.2)) * step(0.14, fract(p.y * 3.4))); } }
+          } else if (dado < 0.5 && abs(p.z - 3.2) < 0.9 && abs(p.y - 1.75) < 0.55) c = vec3(0.24, 0.27, 0.25);
+          light *= 0.75 + 0.35 * smoothstep(H, 1.4, p.y); light *= 0.6 + 0.4 * smoothstep(0.0, 0.5, min(p.y, H - p.y));
+        }
+        return c * vec3(1.0, 0.90, 0.74) * light * mix(1.0, 0.62, p.z / D);
+      }`;
 export function plainGlass(mat, key = '', old = 0.35) {
   return patch(mat, 'plainglass' + key + old, (sh) => {
     glassUniforms(sh);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vPgP = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN;' + GLASS_GLSL)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN; varying vec2 vPgU;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vPgU = uv; vPgP = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN; varying vec2 vPgU;' + GLASS_GLSL + LOBBY_GLSL)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; vec2 w = vec2(dot(vPgP.xz, vec2(n.z, -n.x)), vPgP.y), pn = floor(w * vec2(0.62, 0.36));
-          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6, ${old.toFixed(2)}); vec4 gl = glassLook(v, n); totalEmissiveRadiance += gl.rgb * gl.a; }`);
+          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6, ${old.toFixed(2)}); vec4 gl = glassLook(v, n); if (vPgU.x > 3500.0) gl.rgb *= 0.38; if (vPgU.y > 50.0) totalEmissiveRadiance += lobbyLook(vPgU, v, normalize(vPgN)) * (1.0 - gl.a); totalEmissiveRadiance += gl.rgb * gl.a; }`);
   });
 }

@@ -32,7 +32,7 @@ export function precast(mat, { tops, amount = 0.8, panel = [2.6, 1.22], joint = 
       [' + 0.5 * mod(row, 2.0) + mH(vec2(r, 3.1)) * 0.2', ''],                                                     // panels stand over one another, not in bond
       [': 0.0028, aa', `: ${joint.toFixed(4)}, aa`], ['smoothstep(j * 1.5, j * 6.0, px)', 'smoothstep(j * 2.0, j * 22.0, px)'],
       ['smoothstep(j, j + 0.004, e2)) * s * 0.32 * (1.0 - smoothstep(0.002, 0.006, px))', 'smoothstep(j, j + 0.016, e2)) * s * 0.62 * (1.0 - smoothstep(0.006, 0.020, px))'],
-      ['c *= (0.89 + 0.22 * h)', 'c *= (0.78 + 0.40 * h)'], ['(h2 - 0.4) * 1.2)', '(h2 - 0.4) * 2.4)'],
+      ['c *= (0.89 + 0.22 * h)', 'c *= (0.93 + 0.13 * h)'], ['(h2 - 0.4) * 1.2)', '(h2 - 0.4) * 0.35)'],
       // cast stone has no bedding: the grain is laid a second time across the first, so it runs no way at all; soft blotches in place of layers
       ['n = textureGrad(uWlN, vec3(q, LY_lime), dx, dy); wlR = d.a;', `n = textureGrad(uWlN, vec3(q, LY_lime), dx, dy); { vec3 q4 = vec3(m.yx * 1.63 + h * 5.0, LY_lime), q5 = vec3(m * mat2(0.7071, -0.7071, 0.7071, 0.7071) * 3.9 + h2, LY_lime); vec2 x4 = dx.yx * 1.63, y4 = dy.yx * 1.63, x5 = dx * mat2(0.7071, -0.7071, 0.7071, 0.7071) * 3.9, y5 = dy * mat2(0.7071, -0.7071, 0.7071, 0.7071) * 3.9;
             d = d * 0.28 + textureGrad(uWlC, q4, x4, y4) * 0.36 + textureGrad(uWlC, q5, x5, y5) * 0.36; vec4 n4 = textureGrad(uWlN, q4, x4, y4), n5 = textureGrad(uWlN, q5, x5, y5); n.xy = vec2(0.5) + (n.xy - 0.5) * 0.35 + (n4.yx - 0.5) * 0.5 + (n5.xy - 0.5) * 0.7; n.a = min(n.a, min(n4.a, n5.a)); } wlR = d.a;`],

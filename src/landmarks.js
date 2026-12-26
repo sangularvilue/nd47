@@ -110,7 +110,7 @@ export function buildLandmarks(data, T, scene, world) {
 }
 
 export function buildCompound(b, T, scene, world, data) {
-  const o = obb(b.o), pad = 14, lite = T.lite;
+  const o = obb(b.o), pad = 6.5, /* inside the ring of walks round the building: at 14 m the fence ran across twelve of them */ lite = T.lite;
   const P = (su, sv) => [o.c[0] + o.u[0] * su + o.v[0] * sv, o.c[1] + o.u[1] * su + o.v[1] * sv];
   const corners = [P(-o.hu - pad, -o.hv - pad), P(o.hu + pad, -o.hv - pad), P(o.hu + pad, o.hv + pad), P(-o.hu - pad, o.hv + pad)], [a, c] = corners, mix = (k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
   const m1 = mix(0.42), m2 = mix(0.58), runs = [[a, m1], [m2, c], [corners[1], corners[2]], [corners[2], corners[3]], [corners[3], corners[0]]]; // gap for the gatehouse on the first side

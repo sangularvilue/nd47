@@ -16,6 +16,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Roof shapes, building heights, tree positions and terrain: USGS 3D Elevation Program lidar, IN_Statewide_Opt1_B1_2017 (public domain)
 - Roof colours: USDA NAIP aerial imagery (public domain)
 - Places of the headstones, track, ballpark, fields, greens and round plazas: USDA NAIP aerial imagery 2022 (public domain) and OpenStreetMap; their looks from pages named in `src/signature/outdoors.js`, nothing copied
+- The city beyond the campus (`src/signature/beyond.data.js`): outlines and streets © OpenStreetMap contributors, ODbL; heights and trees USGS 3DEP lidar 2017, roof colours USDA NAIP 2022 (both public domain). Light masts of lots and fields (`src/signature/lots.js`): the same lidar and aerial
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Wall materials (`assets/walls/`): bricks of the halls from the 1930s on cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0); the buff brick of the older halls and the limestone are procedural. All made by `tools/walls/make_tiles.py`
@@ -203,7 +204,7 @@ About 20,000 people are on the campus at the highest quality (14,000 / 8,000 / 3
   halls to the gates before kick-off (`node tools/test_flow.mjs`), `gameday.js` places ball games, benches, attendants and company at the grills.
 - `src/traffic.js`: slow traffic round the stadium that stops for whoever crosses. All seven car types (SUV, sedan, pickup, minivan, hatchback, small town car, an older square four-by-four) are our own, of no make: `tools/cars/` describes each body (`kinds.py`) as one smooth surface, cuts doors, glass and lamps out of it, bakes the light and packs a close (under 60,000 triangles, nearest twelve cars at most), a 25 m and a far version and a shadow shell of about 500, in meshopt coding; `src/cars_near.js` loads them, opens the tailgate (with its cables or struts) and holds the lacquer, lamp, plate and cabin shaders. No image textures.
 - `src/crowd/campus.js` decides how many there are and where; `node tools/test_crowd.mjs` checks that nobody walks through anything solid.
-  `node tools/shadowfit.cjs <out folder> [quick]` (playwright) compares what everybody looks like from the sun with the shadow they cast, near and far; run it after any change to people or shadows.
+  `node tools/shadowfit.cjs <out folder> [quick]` (playwright) compares what everybody looks like from the sun with the shadow they cast, near and far; run it after any change to people or shadows. With `change` as the second argument it compares each body with the card that takes its place, as the visitor sees them (outline, light, colour), and writes strips of the change. With `heads` it compares the heads close up, from 12 directions and with five hair colours: no specks, and the face as bright as the body's. `SEED=<n>` puts other people there, `LEVEL=high` or `low` measures another quality. `tools/people/far.mjs` makes `assets/people/far.bin`, the coarsest level of the bodies near that change; run it after `build.mjs`.
 
 ## Doors, people and physics
 

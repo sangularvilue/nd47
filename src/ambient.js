@@ -109,6 +109,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
         }`)
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(); vMapUv = lyUv;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = lyR * normal;').replace('#include <begin_vertex>', 'vec3 transformed = lyP;');
       leafLit(sh, 'diffuseColor.rgb *= vLC * lt.rgb * 1.7; diffuseColor.a *= lt.a;', 'varying vec3 vLC;');
+      sh.fragmentShader = sh.fragmentShader.replace('gLeafN = normal;', '{ vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); normal = normalize(normal + upV * (max(0.0, 0.4 - dot(normal, upV)) + 0.3)); nonPerturbedNormal = normal; } gLeafN = normal;');      // a leaf seen from below gets its light from the grass round it: never black
     });
     lying = new THREE.Mesh(g, m); lying.frustumCulled = false; lying.receiveShadow = true; lying.userData.sight = { mirror: false }; group.add(lying);
   }

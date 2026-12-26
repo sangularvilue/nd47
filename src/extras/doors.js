@@ -1,5 +1,6 @@
 // Entrances of the halls: carved limestone portals, oak and glazed doors, stoops with rails, lanterns. One kit of parts per family, instanced
 // at the survey's door points (data.doors: x, y, outward normal, rank, building). See doors/kits.js for the parts and doors/windows.js for the window units.
+import { mainGround } from '../signature/mainwalk.js';
 import { northGround, northDoors } from '../signature/north.js';
 import * as THREE from 'three';
 import { installMaterial } from '../materials.js';
@@ -52,7 +53,7 @@ export function placeDoors(data, TER) {
   for (const r of data.roads) if (r.f && !r.br && r.t !== 'steps') for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, q = key(x, y); if (!cell.has(q)) cell.set(q, []); cell.get(q).push([x, y, (b[0] - a[0]) / (L || 1), (b[1] - a[1]) / (L || 1), (r.w || 2) / 2]); } }
   const near = (x, y) => { const l = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) l.push(...(cell.get(((x >> 4) + i) + ',' + ((y >> 4) + j)) || [])); return l; };
   for (const d of [...(data.doors || []), ...handDoors(data)]) {
-    const b = byId.get(d[5]), hand = d[7]; if (!b || (!hand && (!ownsDoor(d, b) || ownDoor(d, b)))) continue; let [x, y, nx, ny] = d; const name = hand ? d[6] : kitFor(d, b), t = [-ny, nx];
+    const b = byId.get(d[5]), hand = d[7]; if (!b || (!hand && (!ownsDoor(d, b) || ownDoor(d, b) || (d[5] === 16214779 && d[4])))) continue; /* Zahm's: see northDoors() */ let [x, y, nx, ny] = d; const name = hand ? d[6] : kitFor(d, b), t = [-ny, nx];
     // onto the nearest ground-floor wall that faces the same way, clear of its corners when it is long enough
     let best = null; for (const [x0, y0, x1, y1, z0, z1] of hand ? [[...d[7], ...d[8], -1, 7]] : b.w || []) { if (z0 > 0 || z1 < 3) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > (hand ? 3.5 : 1.2) || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0, z1 }; }
     if (!best) { plain.add(d); continue; }
@@ -92,7 +93,7 @@ export async function build(ctx) {
     if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); ctx.colliders.push({ segs });
   }
   const last = new THREE.Vector3(1e9, 0, 0), order = [];
-  if (ctx.engine && !stage) for (const g of [...lyonsGround(data), ...morrisseyGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...eastGround(data), ...quadGround(data)]) ctx.engine.addGround(g);
+  if (ctx.engine && !stage) for (const g of [...lyonsGround(data), ...morrisseyGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...mainGround(), ...eastGround(data), ...quadGround(data)]) ctx.engine.addGround(g);
   if (ctx.engine) for (const s of spots) if (s.n) { const D = s.land + (s.n - 1) * TREAD; ctx.engine.addSteps({ x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }); }
   function update(dt, cam) {
     if (last.distanceToSquared(cam) < 4) return; last.copy(cam);
