@@ -86,19 +86,20 @@ export function buildHall(B, O, { gate, axis, ramp, yEnd, yMouth, lite, doors })
 
   // ---- walkable surfaces above the terrain. Two sheets: what one finds in the stands, and what one finds under them. A sheet that rises 1.2 m over the
   // floor is a wall for whoever stands on that floor and nothing at all for people in the rows above it, which plan-view walls cannot do.
-  const pol = (x, y) => [Math.atan2(y - cy, x - cx), Math.hypot(x - cx, y - cy)], near = (t) => { let b = null, d = 1; for (const v of vom) { const e = Math.abs(off(t, v.t)); if (e < d) { d = e; b = v; } } return b; };
+  const pol = (x, y) => [Math.atan2(y - cy, x - cx), Math.hypot(x - cx, y - cy)], near = (t, q) => { let b = null, d = 9; for (const v of vom) { const e = Math.abs(off(t, v.t)) + (q > v.in - 3 && q < v.out + 8 ? 0 : 0.5); if (e < d) { d = e; b = v; } } return b; };
   const rows = B.rows.filter((R) => !R.tier), H0 = rows[0].h, rowAt = (t, q) => { let a = 0, b = rows.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (r(t, rows[c].h) <= q) a = c; else b = c - 1; } return rows[a]; };
   const stands = (x, y) => {
     const [t, q] = pol(x, y); if (q < B.wall(t) + 0.3 || q > r(t, 21.6)) return null; if (y > cy && Math.abs(x - TUN.x) < TUN.half && y < yMouth) return null;
     if (q < r(t, H0)) return H0; const w0 = r(t, 12.6), w1 = r(t, 14.5) - 0.05; if (q >= w0 && q < w1 - 0.35) return WALK;
     if (y > cy && Math.abs(x - TUN.x) < TUN.half + 0.3 && y < yMouth + 0.5) return HOOD + 1.7;
-    const v = near(t), s = Math.abs(off(t, v.t)) * q, R = q < w0 ? rowAt(t, q) : null, h = R ? R.h : WALK;
+    const v = near(t, q), s = Math.abs(off(t, v.t)) * q, R = q < w0 ? rowAt(t, q) : null, h = R ? R.h : WALK;
     if (q > v.in && q < v.out && s < v.w - 0.3) return v.F; if (!R) return WALK + 1.1; if (q > v.in && q < v.out && s < v.w * 1.12 + 0.3) return h + 0.9;
-    for (const a of B.lowA) if (Math.abs(off(t, a)) * q < 0.45 && B.reaches(a, h)) { const h1 = R.last ? WALK : R.h1, e = R.last ? w0 : r(t, R.h1), a0 = r(t, h); return h1 - h > 0.8 ? h + (h1 - h) * Math.min(1, (q - a0) / (e - a0 - 0.05)) : q > e - 0.36 ? (h + h1) / 2 : h; }
+    if (v.l === 0 && q <= v.in && s < v.w - 0.1 && R.h1 > v.F - 0.12) return h; // the row before the mouth has no bench
+    for (const a of B.lowA) if (Math.abs(off(t, a)) * q < 0.58 && B.reaches(a, h)) { const h1 = R.last ? WALK : R.h1, e = R.last ? w0 : r(t, R.h1), a0 = r(t, h); return h1 - h > 0.8 ? h + (h1 - h) * Math.min(1, (q - a0) / (e - a0 - 0.05)) : q > e - 0.36 ? (h + h1) / 2 : h; }
     return h + 0.9;
   };
   const under = (x, y) => {
-    const [t, q] = pol(x, y); if (q < r(t, 3.35)) return null; const v = near(t), s = Math.abs(off(t, v.t)) * q;
+    const [t, q] = pol(x, y); if (q < r(t, 3.35)) return null; const v = near(t, q), s = Math.abs(off(t, v.t)) * q;
     if (v.l && q > v.out - 0.02 && q < v.out + 2.4 && s < v.w + 0.4) return s < v.w - 0.3 && q < v.out + 1.5 ? v.F : v.F + 1.2;
     if (y > cy + 50 && y < yEnd) { const d = Math.abs(x - axis(y)); if (d < TUN.half - 0.35) return null; if (d < TUN.half) return ramp(y) + 1.2; if (d < TUN.half + 0.6) return HALL + 1.2; }
     if (q > Rx(t) - 0.02) { for (const d of doors) { const a = (x - d.F.a[0]) * d.F.u[0] + (y - d.F.a[1]) * d.F.u[1], o = (x - d.F.a[0]) * d.F.n[0] + (y - d.F.a[1]) * d.F.n[1]; if (Math.abs(a - d.s) < d.w && o < 0.02 && o > -1.3) return HALL; } return q < Rx(t) + 0.05 ? HALL : null; }
@@ -112,5 +113,9 @@ export function buildHall(B, O, { gate, axis, ramp, yEnd, yMouth, lite, doors })
   const xy = (t, q) => [cx + Math.cos(t) * q, cy + Math.sin(t) * q], v0 = low.filter((v) => Math.sin(v.t) > 0.5 && Math.cos(v.t) > 0).sort((a, b) => b.t - a.t)[0], tp = Math.atan2(116, 9), aisle = B.lowA.filter((a) => B.reaches(a, 12)).slice().sort((a, b) => Math.abs(off(a, v0.t)) - Math.abs(off(b, v0.t)))[0];
   const arc = (a, b, q) => { const n = Math.ceil(Math.abs(off(b, a)) / 0.05), o = []; for (let i = 1; i <= n; i++) { const t = a + off(b, a) * i / n; o.push(xy(t, q(t))); } return o; }, fw = (t) => Math.max(B.wall(t) + 0.75, r(t, H0) - 1.2);
   const deg = (t) => t / TAU * 360, tg = Math.round(v0.t / (3 * D)) * 3 * D, route = { aisle: deg(aisle), walkR: Array.from({ length: 61 }, (_, i) => r(aisle + i * TAU / 60, 13.4)), aisles: B.lowA.filter((a) => B.reaches(a, 12)).map((a) => [deg(a), fw(a), r(a, 13.4)]), gates: doors.map((d) => [d.F.gate || 'N', d.a[0] + d.F.u[0] * d.w, d.a[1] + d.F.u[1] * d.w, ...d.F.n]), voms: low.map((v) => [Math.round(v.t / TAU * 3600) / 10, v.in]), path: [[gate[0], gate[1] - 2.8], [gate[0] + 6, gate[1] - 2.8], xy(tp, Rw(tp) - 3), ...arc(tp, tg, (t) => Rw(t) - 3), xy(tg, ri(tg) + 10), ...arc(tg, v0.t, (t) => ri(t) + 10), xy(v0.t, ri(v0.t) + 2), xy(v0.t, v0.in)], up: [xy(v0.t, fw(v0.t)), ...arc(v0.t, aisle, fw), xy(aisle, r(aisle, 8)), xy(aisle, r(aisle, 13.4))] };
+  // the same from the middle opening of any other gate: straight in, round to the nearest portal, down it, and up the next full aisle to row 12
+  route.ways = { N: [...route.path, ...route.up] }; for (const g of new Set(doors.map((d) => d.F.gate).filter(Boolean))) {
+    const l = doors.filter((d) => d.F.gate === g), d = l[l.length >> 1], m = [d.a[0] + d.F.u[0] * d.w, d.a[1] + d.F.u[1] * d.w], at = (o) => [m[0] + d.F.n[0] * o, m[1] + d.F.n[1] * o], t0 = Math.atan2(at(-5)[1] - cy, at(-5)[0] - cx), v = low.slice().sort((a, b) => Math.abs(off(a.t, t0)) - Math.abs(off(b.t, t0)))[0], e = B.lowA.filter((a) => B.reaches(a, 12)).sort((a, b) => Math.abs(off(a, v.t)) - Math.abs(off(b, v.t)))[0], q0 = Math.hypot(at(-5)[0] - cx, at(-5)[1] - cy);
+    const tb = Math.round(v.t / (3 * D)) * 3 * D; route.ways[g] = [at(6), at(0), at(-5), ...arc(t0, tb, () => q0), xy(tb, ri(tb) + 10), ...arc(tb, v.t, (t) => ri(t) + 10), xy(v.t, ri(v.t) + 2), xy(v.t, v.in), xy(v.t, fw(v.t)), ...arc(v.t, e, fw), xy(e, r(e, B.rows[12].h) + 0.2)]; }
   return { route, m, lamp, stall, sign, signs, segs, people, stands, under, inHall };
 }
