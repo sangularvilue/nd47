@@ -46,6 +46,7 @@ writeFileSync(
     'Choose media pairs local video or audio with the loaded performance. Save tracks exports only the performance JSON.',
     'Use the audio control in Talk mode to hear the supplied narration.',
     'Performance & export > Pitch take opens the recital at frame 50. Save tracks keeps the pitch cues.',
+    'Pitch take > Expression intensity adjusts the brow, cheek and jaw motion. The Interview take uses 85%.',
     'Build > Growth stage changes head, face and limb proportions and adjusts the height and weight ranges.',
     'Credits and license information are in assets/character/NOTICE.md and vendor/LICENSE.',
     ...(process.argv.includes('--review')

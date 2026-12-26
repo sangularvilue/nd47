@@ -4,10 +4,10 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- Start with the [latest speech test](evidence/recital.mp4), [synchronized comparison](evidence/recital-comparison.mp4) and [current still](evidence/recital-vowel.png). Serve /docs/character/review.html for the pause controls. Sections 16–19 cover rig and capture. See section 37 for the film commands. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
+- Start with the [latest speech test](evidence/interview.mp4), [synchronized comparison](evidence/interview-comparison.mp4) and [current still](evidence/interview-smile.png). Serve /docs/character/review.html for the pause controls. Sections 16–19 cover rig and capture. See section 43 for the film commands. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
-- Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/fit.json).
+- Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/arm-fit.json).
 
 ## 1 · Source recovery
 
@@ -759,3 +759,24 @@ python tools/character/strand_motion.py "$w/phrased/cache" "$w/interview/passes"
 ```
 
 Nine Python tests passed, including a synthetic camera round trip, first/last sample isolation and unchanged gain at missing coverage and depth discontinuities. On frames 50 through 144 the median mean absolute change of the tracked gain dropped from 0.03535 to 0.01721. Median within-frame standard deviation dropped from 0.04444 to 0.03235. This is a tradeoff with contrast in the individual fibres. The statistic omits the underlying path tracer and any encoding effects. Keep looking for glints and shimmer at speed.
+
+## 43 · Interview playback
+
+[Interview](evidence/interview.mp4) · [Interview left, Recital right](evidence/interview-comparison.mp4) · [Smile at frame 115](evidence/interview-smile.png) · [Tracked detail](evidence/strand-stability.json) · [Decoded checks](evidence/encoded.json)
+
+Pose cache and Cycles scene from 4401ecf3d312625787ceb18a294ff695f1fd2d13, before the wrist adjustment. Export from that revision for identical inputs. Resolve and encode with 743d2bf. Fingerprint bb0cbf559e3604e87d709f448a2074f87648e8477da26f714ee9172e889d89b7. Use the environment in section 38 and serve the applicable worktree. The 768-square still uses 20 samples and single-frame detail. Its 384-square movie counterpart has five samples, temporal strand correction and H.264 compression.
+
+```sh
+node tools/character/export.cjs "$w/phrased/cache" 24 - docs/character/evidence/phrased.json
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/phrased/cache" "$w/smile" 768 20 115 116 1 interview passes
+python tools/character/resolve.py "$w/smile" "$w/smile" .065
+python tools/character/speech.py "$w/phrased/cache" "$w/interview" --look interview --samples 5 --grain .075 --stable-hair --reference docs/character/evidence/recital.mp4
+python tools/character/strand_motion.py "$w/phrased/cache" "$w/interview/passes"
+python tools/character/cadence.py "$w/phrased/cache"
+python tools/character/verify_movie.py
+node tools/character/review-test.cjs
+```
+
+Both 7.75 s movies use the same recorded audio. Zero measured audio lag, correlation 0.999765. The mean absolute change of the tracked strand correction, median over 185 adjacent pairs, fell from 0.03445 to 0.01656. At 24 fps the cheeks lift 9.04 mm in Interview and 5.35 mm in Recital at the vowel of “May”. Select Cheek lift or Brow lift in the pause controls for the mean vertical displacement of a pair of ICT vertices from frame zero. This is a deformation measurement. No matched facial footage was available.
+
+All 14 cue jumps passed in Chromium, along with switching metrics and viewing the comparison. The silhouette and coverage of the crew neck improved. The smile drops during the M before “May”, then returns abruptly. Frames 209–210 also snap shut on “them”. The tooth row, black oral cavity, gaze and broad highlight above the temple remain visible cues of a render. The high-resolution still exceeded memory when two Blender scenes ran together on this machine. Rendering it separately succeeded.

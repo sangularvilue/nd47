@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
     assert.ok(Math.abs(media[1] - 186 / 24) < 0.001);
     assert.equal(media[2], 8);
     assert.ok(Math.abs(media[3] - 64 / 12) < 0.01);
-    for (const id of ['recitalTake', 'portraitTake']) {
+    for (const id of ['interviewTake', 'recitalTake']) {
       const player = page.locator('#' + id);
       assert.deepEqual(await player.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
       // Verify the timestamp of the decoded frame sent to the compositor.
@@ -54,15 +54,18 @@ const { chromium } = require('playwright');
       assert.equal(await player.evaluate((v) => v.textTracks[0].cues?.length), 4);
     }
     const cues = page.locator('[data-frame]');
-    assert.equal(await cues.count(), 13);
+    assert.equal(await cues.count(), 14);
     for (const button of await cues.all()) {
       const frame = Number(await button.getAttribute('data-frame'));
       await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('[data-frame][aria-pressed="true"]').count(), 1);
+      assert.equal(await page.locator('#position').inputValue(), String(frame));
       await page.waitForFunction(
         (frame) =>
           [
+            ['interviewTake', 50],
             ['recitalTake', 50],
-            ['portraitTake', 50],
           ].every(([id, start]) => {
             const v = document.getElementById(id);
             return (
@@ -76,8 +79,8 @@ const { chromium } = require('playwright');
       );
     }
     await page.click('[data-frame="108"]');
-    assert.equal(await page.locator('#now').textContent(), 'Current -2.4 mm');
-    assert.match(await page.locator('#depth').textContent(), /Current \+6\.8 mm/);
+    assert.equal(await page.locator('#now').textContent(), 'Current -2.2 mm');
+    assert.match(await page.locator('#depth').textContent(), /Current \+6\.6 mm/);
     await page.click('[data-frame="111"]');
     await page.click('#forward');
     await page.locator('#position').press('ArrowRight');
@@ -87,9 +90,22 @@ const { chromium } = require('playwright');
       ),
     );
     assert.equal(await page.locator('#position').inputValue(), '113');
-    assert.equal(await page.locator('#now').textContent(), 'Current 6.5 mm');
-    assert.equal(await page.locator('#then').textContent(), 'Earlier 12.7 mm');
+    assert.equal(await page.locator('#now').textContent(), 'Current 6.9 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Earlier 6.5 mm');
     assert.equal(await page.locator('#nowLine').evaluate((l) => l.points.length), 186);
+    const line = await page.locator('#nowLine').getAttribute('points');
+    await page.selectOption('#metric', 'cheek');
+    assert.notEqual(await page.locator('#nowLine').getAttribute('points'), line);
+    assert.equal(await page.locator('#now').textContent(), 'Current 6.5 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Earlier 3.4 mm');
+    assert.ok(await page.locator('#depth').isHidden());
+    await page.selectOption('#metric', 'brow');
+    assert.equal(await page.locator('#now').textContent(), 'Current -0.6 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Earlier 0.0 mm');
+    assert.equal(await page.locator('#position').inputValue(), '113');
+    await page.selectOption('#metric', 'gap');
+    assert.ok(await page.locator('#depth').isVisible());
+    assert.equal(await page.locator('#nowLine').getAttribute('points'), line);
     await page.click('#back');
     assert.equal(await page.locator('#position').inputValue(), '112');
     await page.locator('#position').press('Home');
@@ -104,6 +120,22 @@ const { chromium } = require('playwright');
     assert.ok(await page.locator('video').evaluateAll((vs) => vs.every((v) => v.paused)));
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.selectOption('#metric', 'cheek');
+    await page.getByRole('button', { name: 'Cheek lift' }).click();
+    assert.equal(await page.locator('#position').inputValue(), '115');
+    assert.equal(await page.locator('#now').textContent(), 'Current 9.0 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Earlier 5.4 mm');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.getByRole('link', { name: 'Watch the synchronized comparison' }).click();
+    await page.waitForURL('**/evidence/interview-comparison.mp4');
+    const combined = page.locator('video');
+    await combined.evaluate(async (v) => {
+      v.muted = true;
+      await v.play();
+    });
+    await page.waitForFunction(() => document.querySelector('video').currentTime > 0.3);
+    assert.deepEqual(await combined.evaluate((v) => [v.videoWidth, v.videoHeight]), [768, 424]);
+    assert.ok(Math.abs((await combined.evaluate((v) => v.duration)) - 186 / 24) < 0.001);
     assert.deepEqual(errors, []);
     console.log('Motion, frame cues, English captions, synchronized comparison and phone layout passed');
   } finally {

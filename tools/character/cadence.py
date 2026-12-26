@@ -1,4 +1,4 @@
-"""Measure the posed lip landmarks throughout the portrait shot, before encoding."""
+"""Measure the posed lip, cheek and brow landmarks throughout the portrait shot, before encoding."""
 
 import argparse
 import json
@@ -32,6 +32,12 @@ def cadence(cache):
     def mm(value):
         return round(float(value), 2)
 
+    def lift(i, j):
+        # Bilateral average relative to the first frame of the take, not
+        # the first frame of the excerpt. Exclude rigid head translation.
+        base = xyz[0, keys.index(i), 1] + xyz[0, keys.index(j), 1]
+        return list(map(mm, 0.5 * (at(i)[:, 1] + at(j)[:, 1] - 1000 * base)))
+
     return dict(
         first=first,
         fps=24,
@@ -40,6 +46,8 @@ def cadence(cache):
         peakAtFrame=first + 1 + int(delta.argmax()),
         p95Change=mm(np.percentile(delta, 95)),
         gap=list(map(mm, gap)),
+        cheek=lift(1153, 3372),
+        brow=lift(482, 2723),
         # Positive depth puts the upper landmark in front of the lower.
         depth=list(map(mm, offset[:, 2])),
         flankSpan=list(map(mm, np.abs(flanks[:, 0]))),

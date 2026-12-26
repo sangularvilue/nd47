@@ -3,6 +3,31 @@
   "fps": 24,
   "first": 50,
   "audioHz": 16000,
+  "interview-comparison.mp4": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1790103,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "interview.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1035748,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3181
+    },
+    "recital.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1012447,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3159
+    }
+  },
   "recital-comparison.mp4": {
     "comparison": {
       "width": 768,

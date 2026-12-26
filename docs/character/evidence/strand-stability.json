@@ -1,0 +1,20 @@
+{
+  "first": 50,
+  "last": 235,
+  "pairs": 185,
+  "medianFields": [
+    "gain standard deviation",
+    "mean absolute gain change",
+    "correlation"
+  ],
+  "raw": [
+    0.04444,
+    0.03445,
+    0.38428
+  ],
+  "filtered": [
+    0.03262,
+    0.01656,
+    0.71767
+  ]
+}

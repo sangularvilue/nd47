@@ -97,7 +97,15 @@
       .scrub .earlier {
         color: #f3c693;
       }
-      .scrub label,
+      #metric {
+        color: #f4f4f4;
+        background: #2c353c;
+        border: 1px solid #657680;
+        padding: 5px;
+        font: inherit;
+        border-radius: 4px;
+      }
+      .scrub .metrics,
       .stepping {
         display: flex;
         align-items: center;
@@ -197,42 +205,46 @@
     <div class="pair other">
       <figure>
         <video
+          id="interviewTake"
+          preload="auto"
+          controls
+          playsinline
+          data-src="evidence/interview.mp4"
+          data-start="50"
+          aria-label="Reed with the revised shirt, groom and stronger expression"
+        >
+          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
+        </video>
+        <figcaption><a href="evidence/interview.mp4">Interview</a> · 7.75 s · 24 fps · 384 px</figcaption>
+      </figure>
+      <figure>
+        <video
           id="recitalTake"
           preload="auto"
           controls
           playsinline
           data-src="evidence/recital.mp4"
           data-start="50"
-          aria-label="Reed with the new pitch cues, vowel shaping and groom"
-        >
-          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
-        </video>
-        <figcaption><a href="evidence/recital.mp4">Current take</a> · 7.75 s · 24 fps · 384 px</figcaption>
-      </figure>
-      <figure>
-        <video
-          id="portraitTake"
-          preload="auto"
-          controls
-          playsinline
-          data-src="evidence/portrait.mp4"
-          data-start="50"
           aria-label="Earlier take with the same camera"
         >
           <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
         </video>
-        <figcaption><a href="evidence/portrait.mp4">Earlier take</a> · 7.75 s · 24 fps · 384 px</figcaption>
+        <figcaption><a href="evidence/recital.mp4">Recital</a> · 7.75 s · 24 fps · 384 px</figcaption>
       </figure>
     </div>
     <section class="scrub" aria-label="Compare speech motion">
-      <label for="position">
-        <strong>Vertical lip gap</strong>
+      <div class="metrics">
+        <select id="metric" aria-label="Measurement">
+          <option value="gap">Vertical lip gap</option>
+          <option value="cheek">Cheek lift</option>
+          <option value="brow">Brow lift</option>
+        </select>
         <span>
           <output id="now">Current</output>
           &nbsp;·&nbsp;
           <output id="then" class="earlier">Earlier</output>
         </span>
-      </label>
+      </div>
       <svg viewBox="0 0 185 22" preserveAspectRatio="none" aria-hidden="true">
         <line x1="0" y1="18" x2="185" y2="18" stroke="#81939e" stroke-dasharray="3 3" />
         <polyline id="thenLine" fill="none" stroke="#f3c693" stroke-width="1.4" />
@@ -264,6 +276,7 @@
       <button data-frame="108" disabled>V in “of”</button>
       <button data-frame="111" disabled>M in “May”</button>
       <button data-frame="113" disabled>Release</button>
+      <button data-frame="115" disabled>Cheek lift</button>
       <button data-frame="123" disabled>Blink</button>
       <button data-frame="127" disabled>Reopen</button>
       <button data-frame="132" disabled>W in “Queen”</button>
@@ -272,12 +285,15 @@
       <button data-frame="228" disabled>Last blink</button>
     </div>
     <p>
-      <a href="evidence/recital-comparison.mp4">Watch the synchronized comparison</a> or choose a cue and step
-      both clips one frame at a time. Watch the M release into “May” and how the lips widen on “Queen”. The
-      graph shows vertical separation at the lip centres in millimetres. The dashed line marks zero. On the V
-      in “of” the lower lip tucks behind the upper lip, so their heights cross. The depth reading shows how
-      far forward the upper landmark sits. Neither measurement alone proves contact. Both takes use the same
-      camera and recording. The current take changes articulation, the eyes, the groom and studio lighting.
+      <a href="evidence/interview-comparison.mp4">Watch the synchronized comparison</a> or choose a cue and
+      step both clips one frame at a time. Watch the M release into “May” and how the lips widen on “Queen”.
+      The graph shows distances in millimetres relative to the head. Switch to cheek or brow lift to compare
+      the average motion on both sides since frame zero. The dashed line marks zero. On the V in “of” the
+      lower lip tucks behind the upper lip, so their heights cross. The depth reading shows how far forward
+      the upper landmark sits. Neither measurement alone proves contact. Both takes use the same lens and
+      recording. Interview adds the shirt refit, revised light and groom, and expression intensity at 85%.
+      <a href="evidence/phrased.json" download>Download the performance</a> or load it under Performance &amp;
+      export in the editor.
     </p>
     <small
       >Anders Lankford reads “The Adventure of the Cart” from LibriSpeech, CC BY 4.0. Reed is fictional. Audio
@@ -289,9 +305,23 @@
       const cues = document.querySelectorAll('button[data-frame]');
       const byId = (id) => document.getElementById(id);
       const slider = byId('position');
+      const metric = byId('metric');
+      metric.onchange = () => {
+        if (!traces) return;
+        for (const [i, id] of ['nowLine', 'thenLine'].entries()) {
+          const samples = traces[i][metric.value];
+          byId(id).setAttribute('points', samples.map((g, j) => j + ',' + (18 - g)).join(' '));
+        }
+        label(Number(slider.value));
+      };
       const back = byId('back');
       const forward = byId('forward');
+      // Format the stored hundredths consistently at ties such as 5.35 mm.
+      const precision = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+      const mm = new Intl.NumberFormat('en', precision);
+      const signed = new Intl.NumberFormat('en', { ...precision, signDisplay: 'exceptZero' });
       let traces;
+      metric.disabled = true;
       function label(frame) {
         slider.value = frame;
         byId('stamp').textContent =
@@ -303,31 +333,39 @@
         for (const button of cues)
           button.setAttribute('aria-pressed', Number(button.dataset.frame) === frame);
         if (!traces) return;
-        byId('now').textContent = 'Current ' + traces[0].gap[frame - 50].toFixed(1) + ' mm';
-        byId('then').textContent = 'Earlier ' + traces[1].gap[frame - 50].toFixed(1) + ' mm';
-        const signed = (value) => (value > 0 ? '+' : '') + value.toFixed(1);
+        const reading = (trace) => {
+          const value = trace[metric.value][frame - 50];
+          return mm.format(Math.abs(value) < 0.05 ? 0 : value) + ' mm';
+        };
+        byId('now').textContent = 'Current ' + reading(traces[0]);
+        byId('then').textContent = 'Earlier ' + reading(traces[1]);
+        byId('depth').hidden = metric.value !== 'gap';
         byId('depth').textContent =
           'Upper lip depth · Current ' +
-          signed(traces[0].depth[frame - 50]) +
+          signed.format(traces[0].depth[frame - 50]) +
           ' mm · Earlier ' +
-          signed(traces[1].depth[frame - 50]) +
+          signed.format(traces[1].depth[frame - 50]) +
           ' mm';
       }
       Promise.all(
-        ['recital', 'portrait'].map(async (name) => {
+        ['interview', 'recital'].map(async (name) => {
           const r = await fetch('evidence/' + name + '-cadence.json');
           const data = await r.json();
-          if (data.first !== 50 || data.fps !== 24 || data.gap.length !== 186 || data.depth?.length !== 186)
+          if (
+            data.first !== 50 ||
+            data.fps !== 24 ||
+            !['gap', 'depth', 'cheek', 'brow'].every(
+              (k) => Array.isArray(data[k]) && data[k].length === 186 && data[k].every(Number.isFinite),
+            )
+          )
             throw Error('Unexpected measurement range');
           return data;
         }),
       )
         .then((data) => {
           traces = data;
-          for (const [i, id] of ['nowLine', 'thenLine'].entries()) {
-            byId(id).setAttribute('points', data[i].gap.map((g, j) => j + ',' + (18 - g)).join(' '));
-          }
-          label(Number(slider.value));
+          metric.disabled = false;
+          metric.onchange();
         })
         .catch(() => {
           byId('now').textContent = 'Measurements unavailable';
@@ -392,6 +430,46 @@
         true,
       );
     </script>
+    <h2>The smile on “May” · Frame 115</h2>
+    <figure>
+      <a href="evidence/interview-smile.png"
+        ><img
+          loading="lazy"
+          src="evidence/interview-smile.png"
+          alt="Reed speaking the vowel of May with lifted cheeks, a narrower eye opening and visible upper teeth"
+      /></a>
+      <figcaption>Interview · 85% expression intensity · 768 px · 20 samples</figcaption>
+    </figure>
+    <p>
+      The cheeks rise 9.0 mm here, compared with 5.4 mm in the earlier take. Select Cheek lift and step
+      through the release to judge how quickly the smile develops. The curves describe the rendered face. The
+      recording supplied only the voice.
+    </p>
+    <h2>Hair and lighting · Frame 134</h2>
+    <div class="pair">
+      <figure>
+        <a href="evidence/interview-look.png"
+          ><img
+            loading="lazy"
+            src="evidence/interview-look.png"
+            alt="The new lighting and strand detail with the expression slider at zero"
+        /></a>
+        <figcaption>Interview light · 768 px · 20 samples</figcaption>
+      </figure>
+      <figure>
+        <a href="evidence/draped-hero.png"
+          ><img
+            loading="lazy"
+            src="evidence/draped-hero.png"
+            alt="The same face and outfit in the previous lighting setup"
+        /></a>
+        <figcaption>Recital light · 768 px · 16 samples</figcaption>
+      </figure>
+    </div>
+    <p>
+      These stills hold expression intensity at 0%. Compare the reflections in the eyes, the highlights on the
+      lips and the strands at the part. Select an image to see it at full size.
+    </p>
     <h2>Shirt fit · Frame 134</h2>
     <div class="pair">
       <figure>
@@ -410,16 +488,29 @@
             src="evidence/recital-vowel.png"
             alt="The same pose with the jacket closed tightly around the crew neck"
         /></a>
-        <figcaption>Recital · outfit in the movie above</figcaption>
+        <figcaption>Recital · previous shirt fit</figcaption>
       </figure>
     </div>
     <p>
       Both renders use the same light, lens and sampling. A folded front panel fills the opening under the
       ribbing. Check the <a href="evidence/draped-fit.json">108 pose samples</a> and
-      <a href="evidence/crew-adults.json">neck clearances</a>. Some cuffs still intersect the wrists, and
-      sleeves touch the jeans in motion.
+      <a href="evidence/crew-adults.json">neck clearances</a>. The arm study below shows the subsequent
+      changes to the cuff and wrist path.
     </p>
+    <figure>
+      <a href="evidence/wrists.png"
+        ><img
+          loading="lazy"
+          src="evidence/wrists.png"
+          alt="Reed, Ellis and Lane in the studio walking, sitting, reaching and turning"
+      /></a>
+      <figcaption>
+        Studio tier · passive arm clearance and cuff fit ·
+        <a href="evidence/arm-fit.json">Latest layer checks</a>
+      </figcaption>
+    </figure>
     <h2>Speech study · Pitch and expression</h2>
+    <p><a href="evidence/recital-comparison.mp4">Earlier pitch take and portrait comparison</a></p>
     <figure>
       <a href="evidence/inflection.png"
         ><img
