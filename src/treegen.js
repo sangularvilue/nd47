@@ -15,20 +15,20 @@ export const VARIANTS = [
   { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.6, r: 2.5, prof: dome(0.8, 0.6), rt: 0.095, tw: 0.44, cells: [0, 1], bark: 'maple', fine: 0.26, shell: 0.557, leaders: 2, mid: 880, bough: 0.4, fork: 0.7, lean: 0.03, imp: 80 },
   { id: 'mapleM', sp: 'maple', h: 13, cb: 2.8, r: 5.3, prof: dome(0.74, 0.54), rt: 0.22, tw: 0.5, cells: [0, 1], bark: 'maple', fine: 0.32, shell: 0.748, leaders: 3, mid: 2960, bough: 0.31, fork: 0.92, lean: 0.02, imp: 144 },
   { id: 'mapleM2', sp: 'maple', h: 13.6, cb: 2.7, r: 5.1, prof: dome(0.66, 0.6), rt: 0.23, tw: 0.5, cells: [1, 0], bark: 'maple', fine: 0.32, shell: 0.748, leaders: 2, mid: 2850, bough: 0.33, fork: 0.58, lean: 0.1, seed: 5311, imp: 128 },
-  { id: 'mapleL', sp: 'maple', h: 20, cb: 3.6, r: 8.2, prof: dome(0.74, 0.52), rt: 0.38, tw: 0.61, cells: [0, 1], bark: 'maple', fine: 0.42, shell: 1.03, leaders: 4, mid: 3920, bough: 0.27, imp: 160 },
-  { id: 'mapleL2', sp: 'maple', h: 20.6, cb: 4.4, r: 7.4, prof: dome(0.86, 0.56), rt: 0.4, tw: 0.61, cells: [1, 0], bark: 'maple', fine: 0.42, shell: 1.03, leaders: 3, mid: 3430, bough: 0.28, fork: 1.0, lean: 0.09, seed: 7703, imp: 160 },
+  { id: 'mapleL', sp: 'maple', h: 20, cb: 3.6, r: 8.2, prof: dome(0.74, 0.52), rt: 0.38, tw: 0.61, cells: [0, 1], bark: 'maple', fine: 0.42, shell: 0.896, leaders: 4, mid: 3920, bough: 0.27, imp: 160 },
+  { id: 'mapleL2', sp: 'maple', h: 20.6, cb: 4.4, r: 7.4, prof: dome(0.86, 0.56), rt: 0.4, tw: 0.61, cells: [1, 0], bark: 'maple', fine: 0.42, shell: 0.896, leaders: 3, mid: 3430, bough: 0.28, fork: 1.0, lean: 0.09, seed: 7703, imp: 160 },
   // wide, with low limbs that leave the trunk almost level
   { id: 'oakM', sp: 'oak', h: 14, cb: 3.0, r: 6.1, prof: dome(0.68, 0.5), rt: 0.28, tw: 0.56, cells: [2, 3], bark: 'oak', fine: 0.34, shell: 0.827, leaders: 3, mid: 3120, bough: 0.32, flat: 0.62, rise: 0.25, fork: 0.85, out: 1.45, droop: 0.09, lean: 0.05, imp: 144 },
-  { id: 'oakL', sp: 'oak', h: 23, cb: 4.2, r: 8.9, prof: dome(0.72, 0.48), rt: 0.5, tw: 0.66, cells: [2, 3], bark: 'oak', fine: 0.44, shell: 1.1, leaders: 4, mid: 4540, bough: 0.27, flat: 0.6, rise: 0.25, fork: 0.9, out: 1.4, droop: 0.1, lean: 0.03, imp: 160 },
+  { id: 'oakL', sp: 'oak', h: 23, cb: 4.2, r: 8.9, prof: dome(0.72, 0.48), rt: 0.5, tw: 0.66, cells: [2, 3], bark: 'oak', fine: 0.44, shell: 0.979, leaders: 4, mid: 4540, bough: 0.27, flat: 0.6, rise: 0.25, fork: 0.9, out: 1.4, droop: 0.1, lean: 0.03, imp: 160 },
   // pin oak: one straight stem and a cone of many thin limbs, the lowest hanging, the middle ones level, the top ones rising
   { id: 'pinoakM', sp: 'pinoak', h: 15, cb: 2.8, r: 4.9, prof: (t) => Math.min(1, 0.8 + t * 2) * Math.pow(1 - t * 0.97, 0.72), rt: 0.23, tw: 0.52, cells: [2, 3], bark: 'oak', fine: 0.32, shell: 0.731, leaders: 1, droop: 0.12, lean: 0.01, mid: 2420, bough: 0.29, flat: 0.5, cone: 1, imp: 128 },
   // a vase: steep stems from one height that arch over at the top, the outermost twigs hanging
   { id: 'elmM', sp: 'elm', h: 14, cb: 4.0, r: 5.0, prof: dome(1.45, 0.72), rt: 0.23, tw: 0.52, cells: [4], bark: 'oak', fine: 0.32, shell: 0.739, leaders: 4, mid: 2380, bough: 0.32, rise: 1.1, fork: 0.8, vase: 1, droop: 0.12, lean: 0.03, imp: 144 },
-  { id: 'elmL', sp: 'elm', h: 22, cb: 6.2, r: 8.2, prof: dome(1.5, 0.72), rt: 0.42, tw: 0.62, cells: [4], bark: 'oak', fine: 0.44, shell: 1.04, leaders: 5, mid: 3210, bough: 0.27, rise: 1.1, fork: 0.8, vase: 1, droop: 0.12, lean: 0.02, imp: 160 },
+  { id: 'elmL', sp: 'elm', h: 22, cb: 6.2, r: 8.2, prof: dome(1.5, 0.72), rt: 0.42, tw: 0.62, cells: [4], bark: 'oak', fine: 0.44, shell: 0.905, leaders: 5, mid: 3210, bough: 0.27, rise: 1.1, fork: 0.8, vase: 1, droop: 0.12, lean: 0.02, imp: 160 },
   // dense and oval, one stem to the top
   { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.9, r: 2.5, prof: dome(0.58, 0.62), rt: 0.085, tw: 0.42, cells: [6], bark: 'maple', fine: 0.26, shell: 0.557, leaders: 1, mid: 770, bough: 0.4, droop: 0.08, lean: 0.02, imp: 80 },
   { id: 'lindenM', sp: 'linden', h: 15, cb: 2.9, r: 5.0, prof: dome(0.58, 0.62), rt: 0.24, tw: 0.52, cells: [6], bark: 'maple', fine: 0.32, shell: 0.783, leaders: 1, mid: 2730, bough: 0.31, droop: 0.13, lean: 0.02, imp: 128 },
-  { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 5.2, r: 8.5, prof: dome(0.85, 0.5), rt: 0.45, tw: 0.7, cells: [7], bark: 'smooth', fine: 0.46, shell: 1.13, leaders: 3, mid: 3890, bough: 0.29, air: 0.92, rise: 0.35, fork: 1.0, out: 1.2, lean: 0.06, imp: 160 },
+  { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 5.2, r: 8.5, prof: dome(0.85, 0.5), rt: 0.45, tw: 0.7, cells: [7], bark: 'smooth', fine: 0.46, shell: 0.972, leaders: 3, mid: 3890, bough: 0.29, air: 0.92, rise: 0.35, fork: 1.0, out: 1.2, lean: 0.06, imp: 160 },
   // feathery and open, the top broad and flat
   { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.6, r: 6.2, prof: dome(1.15, 0.55), rt: 0.2, tw: 0.6, cells: [8], bark: 'oak', fine: 0.34, shell: 1.0, leaders: 3, mid: 2600, bough: 0.29, flat: 0.44, air: 1.02, rise: 0.6, fork: 0.8, out: 1.2, lean: 0.07, open: 0.06, imp: 128 },
   { id: 'birchM', sp: 'birch', h: 11.5, cb: 2.9, r: 2.85, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.46, cells: [9], bark: 'smooth', tint: 0xf6f2ea, fine: 0.28, shell: 0.574, leaders: 1, mid: 1680, bough: 0.36, droop: 0.13, lean: 0.05, open: 0.04, imp: 128 },
@@ -36,11 +36,11 @@ export const VARIANTS = [
   { id: 'multiS', sp: 'multi', h: 5, cb: 1.15, r: 2.6, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.38, cells: [5], bark: 'maple', stems: 5, fine: 0.22, shell: 0.539, leaders: 5, mid: 850, bough: 0.42, fork: 0.08, out: 0.9, droop: 0.06, imp: 80 },
   // conifers. gap between whorls, arms in a whorl, len(t) length of a branch, slope(t) how it leaves the trunk, tip how far its end lifts, sag of the middle, hang share of shoots that hang, side spacing and length of the side twigs
   { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 1.6, r: 6.0, rt: 0.42, tw: 0.56, cells: [12], bark: 'pine', gap: 1.05, arms: 4.4, len: (t) => Math.pow(1 - t, 0.6), slope: (t) => 0.1 + 0.4 * t, tip: 0.1, sag: 0.5, hang: 0.85, veil: 1.3, side: [0.85, 0.36], mid: 6000, imp: 160, needle: 1 },
-  { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.0, r: 3.7, rt: 0.2, tw: 0.34, cells: [10], bark: 'pine', gap: 0.62, arms: 5, len: (t) => Math.min(1, 0.72 + 1.6 * t) * Math.pow(1 - t, 0.62), slope: (t) => 0.02 + 1.0 * t * t, tip: 0.35, sag: 0.1, hang: 0, side: [0.46, 0.52], mid: 1500, imp: 144, needle: 1 },
-  { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 4.6, r: 5.2, rt: 0.34, tw: 0.42, cells: [10], bark: 'pine', gap: 0.86, arms: 4.4, len: (t) => Math.min(1, 0.7 + 1.5 * t) * Math.pow(1 - t, 0.55), slope: (t) => -0.04 + 0.95 * t * t, tip: 0.35, sag: 0.12, hang: 0, side: [0.52, 0.5], mid: 2400, imp: 160, needle: 1 },
+  { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.0, r: 3.7, rt: 0.2, tw: 0.34, cells: [10], bark: 'pine', gap: 0.72, arms: 5, len: (t) => Math.min(1, 0.72 + 1.6 * t) * Math.pow(1 - t, 0.62), slope: (t) => 0.02 + 1.0 * t * t, tip: 0.35, sag: 0.1, hang: 0, side: [0.42, 0.56], mid: 1500, imp: 144, needle: 1 },
+  { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 4.6, r: 5.2, rt: 0.34, tw: 0.42, cells: [10], bark: 'pine', gap: 0.95, arms: 4.4, len: (t) => Math.min(1, 0.7 + 1.5 * t) * Math.pow(1 - t, 0.55), slope: (t) => -0.04 + 0.95 * t * t, tip: 0.35, sag: 0.12, hang: 0, side: [0.4, 0.56], mid: 2400, imp: 160, needle: 1 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.1, r: 2.0, rt: 0.09, tw: 0.33, cells: [12, 13], bark: 'pine', gap: 0.3, arms: 5.5, len: (t) => Math.pow(1 - t, 0.86), slope: (t) => -0.12 + 0.85 * t, tip: 0.3, sag: 0.1, hang: 0.3, side: [0.24, 0.46], mid: 2500, imp: 80, needle: 1 },
   { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.12, r: 3.4, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.52, arms: 5.5, len: (t) => Math.pow(1 - t, 0.8), slope: (t) => -0.3 + 1.05 * t, tip: 0.42, sag: 0.14, hang: 0.5, side: [0.33, 0.44], mid: 4600, imp: 144, needle: 1 },
-  { id: 'spruceL', sp: 'spruce', con: 1, h: 22, cb: 0.3, r: 4.5, rt: 0.3, tw: 0.62, cells: [12], bark: 'pine', gap: 0.7, arms: 5.2, len: (t) => Math.pow(1 - t, 0.78), slope: (t) => -0.34 + 1.1 * t, tip: 0.45, sag: 0.16, hang: 0.55, side: [0.54, 0.42], mid: 4600, imp: 144, needle: 1 },
+  { id: 'spruceL', sp: 'spruce', con: 1, h: 22, cb: 0.3, r: 4.5, rt: 0.3, tw: 0.62, cells: [12], bark: 'pine', gap: 0.7, arms: 5.2, len: (t) => Math.pow(1 - t, 0.78), slope: (t) => -0.34 + 1.1 * t, tip: 0.45, sag: 0.16, hang: 0.55, side: [0.42, 0.42], mid: 4600, imp: 144, needle: 1 },
   { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.7, rt: 0.17, tw: 0.34, cells: [13], bark: 'pine', gap: 0.38, arms: 6, len: (t) => Math.pow(1 - t, 0.92), slope: (t) => 0.02 + 0.5 * t, tip: 0.12, sag: 0.05, hang: 0.12, side: [0.24, 0.46], mid: 5000, imp: 128, needle: 1 },
   { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 1.2, r: 4.2, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.54, arms: 4.4, len: (t) => Math.min(1, 0.85 + t) * Math.pow(1 - t, 0.72), slope: (t) => 0.05 + 0.45 * t, tip: -0.25, sag: 0, hang: 0.25, side: [0.32, 0.5], mid: 4600, imp: 128, needle: 1 },
   // arborvitae: a narrow flame of upright fans, green to the ground
@@ -131,8 +131,8 @@ function sprigs(s, nodes, rng, share, cards) {
 }
 // Conifers by habit: branches in whorls with shorter ones between them, each bent by its own weight and carrying flat rows of side twigs; shoots along all of these, on some species hanging like a curtain.
 function conifer(s, rng) {
-  const nodes = [], cards = [], add = (x, y, z, p) => { if (p >= 0) nodes[p].kids++; return nodes.push({ x, y, z, p, kids: 0 }) - 1; }, rd = () => rng() * 2 - 1, D = V3(0, 0, 0), N = V3(0, 0, 0), sd = rng() * 50;
-  const card = (x, y, z, dx, dy, dz, nx, ny, nz, sz, turn = rng()) => { D.set(dx, dy, dz).normalize(); N.set(nx, ny, nz).addScaledVector(D, -(nx * D.x + ny * D.y + nz * D.z)); if (N.lengthSq() < 1e-4) return; N.normalize(); cards.push({ x: x - D.x * sz * 0.1, y: y - D.y * sz * 0.1, z: z - D.z * sz * 0.1, d: D.toArray(), n: N.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0, turn }); };
+  const nodes = [], cards = [], add = (x, y, z, p) => { if (p >= 0) nodes[p].kids++; return nodes.push({ x, y, z, p, kids: 0 }) - 1; }, rd = () => rng() * 2 - 1, D = V3(0, 0, 0), N = V3(0, 0, 0), sd = rng() * 50; let tip = 0.5;
+  const card = (x, y, z, dx, dy, dz, nx, ny, nz, sz, turn = rng()) => { D.set(dx, dy, dz).normalize(); N.set(nx, ny, nz).addScaledVector(D, -(nx * D.x + ny * D.y + nz * D.z)); if (N.lengthSq() < 1e-4) return; N.normalize(); cards.push({ x: x - D.x * sz * 0.1, y: y - D.y * sz * 0.1, z: z - D.z * sz * 0.1, d: D.toArray(), n: N.toArray(), sz, cell: s.cells[(rng() * s.cells.length) | 0], flip: rng() < 0.5, rank: 0, turn, tip }); };
   const spine = [], st = (s.gap || 0.4) / 3; for (let y = 0, last = -1; y <= s.h * (s.fans ? 0.6 : 1) - 0.05; y += st) { last = add((vnoise(y * 0.3, 1, sd) - 0.5) * 0.25, y, (vnoise(y * 0.3, 7, sd) - 0.5) * 0.25, last); spine.push(last); }
   if (s.fans) { // arborvitae: upright sprays edge outwards, in uneven tongues
     const R = (a, t) => s.r * Math.min(1, 0.72 + 1.5 * t) * Math.pow(1 - t, 0.72) * (0.86 + 0.34 * vnoise(Math.cos(a) * 2.2 + sd, t * 5, Math.sin(a) * 2.2)) * (0.92 + 0.2 * vnoise(Math.cos(a) * 6 + sd, t * 16, Math.sin(a) * 6));
@@ -145,14 +145,14 @@ function conifer(s, rng) {
     for (let d = 0; d < L; d += step) { const f = d / L, up = up0 - s.sag * Math.sin(f * 2.6) * (1 - t) + s.tip * f * f * 1.8 * (1 - 0.5 * t), aa = a + bend * f, l = Math.hypot(1, up); x += Math.cos(aa) * step / l; z += Math.sin(aa) * step / l; h += up * step / l; if (h < 0.12) h = 0.12; p = add(x, h, z, p); nodes[p].out = f; pts.push([p, f, Math.cos(aa), up, Math.sin(aa)]); }
     const at = (d) => { const g = Math.max(0, Math.min(pts.length - 1.001, d / step - 1)), i = Math.floor(g), u = g - i, A = nodes[pts[i][0]], C = nodes[pts[Math.min(pts.length - 1, i + 1)][0]]; return [A.x + (C.x - A.x) * u, A.y + (C.y - A.y) * u, A.z + (C.z - A.z) * u, pts[i]]; };
     const row = (P, dx, dy, dz, len, from, to) => { // shoots along one twig from P
-      const gap = shoot * (pine ? 0.5 : 0.78), m = Math.max(1, Math.round(len / gap));
+      const gap = shoot * (pine ? 0.36 : 0.74), m = Math.max(1, Math.round(len / gap));
       for (let k = 0; k <= m; k++) {
-        const f = k / m, q = f * len, X = P[0] + dx * q, Y = P[1] + dy * q - (pine ? -0.12 : 0.1) * f * f * len, Z = P[2] + dz * q, e = k % 2 ? 1 : -1, sz = shoot * (0.8 + 0.45 * rng()) * (1 - 0.25 * t - 0.3 * t ** 5), sx = -dz * e, szz = dx * e;
+        const f = k / m, q = f * len; tip = Math.min(1, from + (to - from) * f); const X = P[0] + dx * q, Y = P[1] + dy * q - (pine ? -0.12 : 0.1) * f * f * len, Z = P[2] + dz * q, e = k % 2 ? 1 : -1, sz = shoot * (0.8 + 0.45 * rng()) * (1 - 0.25 * t - 0.3 * t ** 5), sx = -dz * e, szz = dx * e;
         if (pine) { // brushes of long needles stand up along the outer wood and all round its end
-          const w = k === m ? 0.25 : 0.85; card(X, Y, Z, dx * 0.7 + sx * w * 0.7 + rd() * 0.25, 0.45 + 0.35 * rng(), dz * 0.7 + szz * w * 0.7 + rd() * 0.25, rd(), 0.5 * rd(), rd(), sz); if (k % 2 || k === m) card(X, Y, Z, dx * 0.8 - sx * 0.6 + rd() * 0.3, 0.2 + 0.3 * rd(), dz * 0.8 - szz * 0.6 + rd() * 0.3, rd() * 0.5, 1, rd() * 0.5, sz);
+          const w = k === m ? 0.2 : 0.9; card(X, Y, Z, dx * 0.8 + sx * w * 0.8 + rd() * 0.2, 0.2 + 0.22 * rng(), dz * 0.8 + szz * w * 0.8 + rd() * 0.2, rd() * 0.5, 1, rd() * 0.5, sz); if (k % 2 === 0 || k === m) card(X, Y + 0.03, Z, dx * 0.6 - sx * 0.5 + rd() * 0.4, 0.55 + 0.4 * rng(), dz * 0.6 - szz * 0.5 + rd() * 0.4, rd(), 0.3 * rd(), rd(), sz * 0.8);
         } else {
           const w = k === m ? 0.1 : 0.62; card(X, Y, Z, dx + sx * w + rd() * 0.12, dy - 0.12 + rd() * 0.12, dz + szz * w + rd() * 0.12, rd() * 0.45, 1, rd() * 0.45, sz);
-          if (rng() < s.hang) { const g = rng() * 6.283, v = s.veil || 1, hz = sz * (0.75 + 0.35 * v * rng()); for (let u = 0; u < v; u += 0.8) card(X + rd() * 0.05, Y - u * hz * 0.8, Z + rd() * 0.05, dx * 0.3 + rd() * 0.18, -1, dz * 0.3 + rd() * 0.18, Math.cos(g), 0, Math.sin(g), hz); }
+          if (rng() < s.hang) { const g = rng() * 6.283, v = s.veil || 1, hz = sz * (0.75 + 0.35 * v * rng()); for (let u = 0; u < v; u += 0.8) card(X + rd() * 0.05, Y - u * hz * 0.8, Z + rd() * 0.05, dx * 0.3 + rd() * 0.18, -1, dz * 0.3 + rd() * 0.18, Math.cos(g), 0, Math.sin(g), hz), cards[cards.length - 1].slim = 0.62; }
           else if (rng() < 0.25) card(X, Y, Z, dx + rd() * 0.5, 0.35, dz + rd() * 0.5, rd(), 0.3, rd(), sz * 0.85);
         }
       }
@@ -161,9 +161,9 @@ function conifer(s, rng) {
     for (let d = L * bare + rng() * gap; d < L - 0.05; d += gap * (big ? 0.5 : 0.62) * (0.8 + 0.4 * rng())) { // side twigs left and right, longest in the middle of the branch
       e = -e; const f = d / L, P = at(d), [, , dx, up, dz] = P[3], len = Math.min((L - d) * 0.75 + 0.1, L * share * (0.75 + 0.5 * rng())) * Math.min(1, 0.55 + 1.3 * f), an = 0.85 + rd() * 0.2, c = Math.cos(an), q = Math.sin(an) * e, X = dx * c - dz * q, Z = dz * c + dx * q, Y = up * 0.6 + (pine ? 0.22 + 0.25 * rd() : -0.1 + 0.1 * rd()), l = Math.hypot(X, Y, Z); if (len < 0.1) continue;
       if (len > 0.3) { const o = pts[Math.min(pts.length - 1, Math.max(0, Math.round(d / step) - 1))][0], j = add(P[0] + X / l * len * 0.5, P[1] + Y / l * len * 0.5, P[2] + Z / l * len * 0.5, o); nodes[j].out = f; const g = add(P[0] + X / l * len, P[1] + Y / l * len - (pine ? -0.12 : 0.1) * len, P[2] + Z / l * len, j); nodes[g].out = f; }
-      row(P, X / l, Y / l, Z / l, len);
+      row(P, X / l, Y / l, Z / l, len, 0.55 * f, 0.55 + 0.45 * f);
     }
-    const P = at(L * (pine ? 0.55 : 0.3)), T = at(L), l = Math.hypot(T[0] - P[0], T[1] - P[1], T[2] - P[2]) || 1; row(P, (T[0] - P[0]) / l, (T[1] - P[1]) / l, (T[2] - P[2]) / l, l);
+    const P = at(L * (pine ? 0.55 : 0.3)), T = at(L), l = Math.hypot(T[0] - P[0], T[1] - P[1], T[2] - P[2]) || 1; row(P, (T[0] - P[0]) / l, (T[1] - P[1]) / l, (T[2] - P[2]) / l, l, 0.4, 1);
   };
   let turn = rng() * 6.283; const H = s.h - s.cb;
   for (let y = s.cb + 0.1; y < s.h - 0.25;) {
@@ -249,9 +249,9 @@ function sprays(s, nodes, rng, share, cards) {
     let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G.get(key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))) || 0; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
     c.ao = Math.min(1, 0.12 + 1.15 * a / wsum);
     const t = (c.cy - s.cb) / (s.h - s.cb), out = Math.min(1.1, Math.hypot(Math.hypot(c.cx, c.cz) / s.r, (c.cy - cy) / (top - cy)));   // colour turns first at the top and on the outside, and works its way in
-    c.mix = Math.min(1, Math.max(0, 0.42 * t + 0.55 * out * out + 0.24 * (vnoise(c.cx / s.r * 1.3 + sd, c.cy / s.r * 1.3, c.cz / s.r * 1.3) - 0.5) + (rng() - 0.5) * 0.1));
+    if (s.con) c.mix = s.fans ? 0.25 + 0.6 * rng() * c.ao : Math.min(1, Math.max(0, 0.05 + 0.8 * (c.tip ?? 0.5) ** 1.6 * (0.45 + 0.6 * c.ao) + 0.2 * rng())); else c.mix = Math.min(1, Math.max(0, 0.42 * t + 0.55 * out * out + 0.24 * (vnoise(c.cx / s.r * 1.3 + sd, c.cy / s.r * 1.3, c.cz / s.r * 1.3) - 0.5) + (rng() - 0.5) * 0.1));
   }
-  if (s.shell) for (const c of cards) { const q = s.r * 0.42, patch = vnoise(c.cx / q + sd, c.cy / q, c.cz / q + 7) * 0.7 + 0.3 * vnoise(c.cx / q * 2.7, c.cy / q * 2.7 + sd, c.cz / q * 2.7); c.mix = Math.min(1, Math.max(0, 0.45 * c.mix + 0.3 + 2.0 * (patch - 0.5))); }      // whole boughs turn before others
+  if (s.shell) for (const c of cards) { const q = s.r * 0.42, patch = vnoise(c.cx / q + sd, c.cy / q, c.cz / q + 7) * 0.7 + 0.3 * vnoise(c.cx / q * 2.7, c.cy / q * 2.7 + sd, c.cz / q * 2.7); c.mix = Math.min(1, Math.max(0, 0.4 * c.mix + 0.75 * Math.min(1, Math.max(0, (c.ao - 0.3) / 0.5)) - 0.12 + 1.5 * (patch - 0.5))); }      // green lasts longest inside, and whole boughs turn before others
   // the simplified level keeps an even sample: of every twig its share, so that the outline stays where it is
   cards.sort((a, b) => a.turn - b.turn).forEach((c, i) => { c.rank = (i + 0.5) / cards.length; });
   return cards;
