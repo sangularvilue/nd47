@@ -26,8 +26,10 @@ const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload
 const half = (im, k) => { const c = document.createElement('canvas'); c.width = c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, -k * im.height, 0); return c; };
 
 // colour | coverage -> RGBA; each mip keeps the share of texels that pass the cut-out, so far plants neither thin out nor shimmer
-async function loadAtlas(url) {
-  const im = await image(url), W = im.height, a = half(im, 0).getContext('2d').getImageData(0, 0, W, W).data, b = half(im, 1).getContext('2d').getImageData(0, 0, W, W).data;
+const drop = (c) => { c.width = c.height = 0; }; // a canvas keeps its pixels until it is collected
+async function loadAtlas(url, small) { // small: starts one step down
+  const px = (k, im, W) => { const c = half(im, k), d = c.getContext('2d').getImageData(0, 0, W, W).data; drop(c); return d; };
+  const im = await image(url), W = im.height, a = px(0, im, W), b = px(1, im, W);
   const cur = new Uint8Array(W * W * 4); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const o = ((W - 1 - y) * W + x) * 4, i = (y * W + x) * 4; cur[o] = a[i]; cur[o + 1] = a[i + 1]; cur[o + 2] = a[i + 2]; cur[o + 3] = b[i]; }
   const cell = (d, w, k, fn) => { const n = w / 4, x0 = (k % 4) * n, y0 = (k >> 2) * n; for (let y = y0; y < y0 + n; y++) for (let x = x0; x < x0 + n; x++) fn((y * w + x) * 4 + 3); };
   const cover = Array.from({ length: 16 }, (_, k) => { let n = 0; cell(cur, W, k, (i) => { if (cur[i] > CUT * 255) n++; }); return n / (W * W / 16); }), mips = [{ data: cur, width: W, height: W }];
@@ -39,7 +41,7 @@ async function loadAtlas(url) {
     else for (let i = 3; i < out.length; i += 4) out[i] = Math.min(255, d[i] * 1.7);
     mips.push({ data: out, width: w, height: w });
   }
-  const t = new THREE.DataTexture(cur, W, W); t.mipmaps = mips; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
+  if (small) mips.shift(); const t = new THREE.DataTexture(mips[0].data, mips[0].width, mips[0].width); t.mipmaps = mips; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
 // ---------------- plant shader ----------------
@@ -103,8 +105,8 @@ export function plantMaterial(tex, range) {
 }
 
 // ---------------- mulch ----------------
-function mulchMaterial(im, aniso) {
-  const tex = (k, srgb) => { const t = new THREE.CanvasTexture(half(im, k)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+function mulchMaterial(im, aniso, small) {
+  const tex = (k, srgb) => { let c = half(im, k); if (small) { const h = document.createElement('canvas'); h.width = h.height = 256; h.getContext('2d').drawImage(c, 0, 0, 256, 256); drop(c); c = h; } const t = new THREE.CanvasTexture(c); t.userData.size = c.width; t.onUpdate = () => drop(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const m = new THREE.MeshStandardMaterial({ map: tex(0, true), normalMap: tex(1, false), normalScale: new THREE.Vector2(1.7, 1.7), roughness: 1, vertexColors: true });
   return patch(m, 'mulch', (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `vec4 mA = texture2D(map, vMapUv), mB = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vMapUv * 0.63 + 0.37); float mK = smoothstep(0.35, 0.65, texture2D(map, vMapUv * 0.09).g * 3.0 + texture2D(map, vMapUv * 0.31).r * 1.5); vec3 mC = mix(mA.rgb, mB.rgb, mK * 0.6); float mL = dot(mC, vec3(0.35, 0.5, 0.15));
@@ -181,7 +183,7 @@ export function bedPlan(ctx) {
 }
 export async function build(ctx) {
   const { scene, T, data, quality, renderer, camera, stage } = ctx, lite = !!ctx.lite, dir = DIR + (lite ? '512/' : '');
-  const [atlas, mul, { quad, sheets, plan }] = await Promise.all([loadAtlas(dir + 'plants.webp'), image(dir + 'mulch.webp'), bedPlan(ctx)]), maps = ctx.world?.maps; U.sun.value.copy(ctx.sunDir);
+  const [atlas, mul, { quad, sheets, plan }] = await Promise.all([loadAtlas(dir + 'plants.webp', lite), image(dir + 'mulch.webp'), bedPlan(ctx)]), maps = ctx.world?.maps; U.sun.value.copy(ctx.sunDir);
   const site = stage && !quad.length ? sample(plan) : null, items = {}, qk = CAP[quality] * (lite ? 0.6 : 1), rng = mulberry(77), cc = new THREE.Color();
   if (stage) ctx.beds = { rings: [...plan.beds.map((b) => b.o), ...(data.mulch || [])] }; else ctx.beds = { sheets, shift: bedShift, rings: [...plan.beds.map((b) => b.o), ...FRONT_BEDS, ...(data.mulch || [])], spots: quad.map(([, x, y, , k]) => [x, y, 0.5 * k]) }; // for the crowd, which keeps out of them (crowd/planted.js)
   // the beds this module replaces (src/ambient.js buildUndergrowth) are taken out if they are there
@@ -236,14 +238,16 @@ export async function build(ctx) {
       const cells = [...grid.entries()].map(([k, l]) => { let x = 0, z = 0; for (const i of l) { x += M[i * 16 + 12]; z += M[i * 16 + 14]; } x /= l.length; z /= l.length; let r = 0; for (const i of l) r = Math.max(r, Math.hypot(M[i * 16 + 12] - x, M[i * 16 + 14] - z)); return { x, z, r: r + 1.5, l: Int32Array.from(l) }; });
       return { M, C, cells, n };
     };
-    const fade = (d) => Math.min(d * 0.14, 14), picture = far.length > 3 ? bakeFar(renderer, atlas, MAKERS[name](1), CUT) : null;
+    const fade = (d) => Math.min(d * 0.14, 14), shapes = {}, shape = (l) => (shapes[l] ||= MAKERS[name](l)), picture = far.length > 3 ? bakeFar(renderer, atlas, shape(1), CUT, lite) : null, own = sort(list);
+    // never more of them within b metres of an eye than this: no room is kept for others
+    const most = (b) => { let m = 0; for (const c of own.cells) { let n = 0; for (const e of own.cells) if (Math.hypot(c.x - e.x, c.z - e.z) - c.r - e.r < b + 1.6) n += e.l.length; m = Math.max(m, n); } return Math.max(1, m); };
     const reach = lite || quality !== 'ultra' ? 0 : REACH[name] || 0, lods = (reach ? [reach, ...far] : far).map((b, i) => {
-      const l = reach ? i - 1 : i, a = l > 0 ? far[l - 1] : l === 0 ? reach : 0; if (b <= a) return null; const g = l > 2 ? picture.card : MAKERS[name](lite && l === 0 ? 1 : l); if (!g) return null;
-      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(room || list.length, l < 0 ? 40 : [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
-      im.name = `planting-${name}-${l < 0 ? 'reach' : l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l < 1 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
+      const l = reach ? i - 1 : i, a = l > (lite ? 1 : 0) ? far[l - 1] : l === 0 ? reach : 0; if (b <= a || (lite && !l)) return null; /* phones begin with the middle density */ const g = l > 2 ? picture.card : shape(l); if (!g) return null;
+      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(room || most(b), l < 0 ? 40 : [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
+      im.name = `planting-${name}-${l < 0 ? 'reach' : l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l < (lite ? 2 : 1) || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
       return { im, a: Math.max(0, a - (a ? fade(a) : 0) - 1.6), b: b + 1.6, cap, n: 0, tris: g.userData.tris };
     });
-    const t = { name, ...sort(list), lods, far: Math.max(...far) }; types.push(t); return (l) => Object.assign(t, sort(l));
+    const t = { name, ...own, lods, far: Math.max(...far) }; types.push(t); return (l) => Object.assign(t, sort(l));
   };
   // the ground darkens under a shrub, more than the shadow map can tell
   { const FOOT = { yew: [0.8, 0.7], hedge: [0.86, 0.56], tip: [0.5, 0.5], low: [0.86, 0.4], lowTip: [0.36, 0.36], round: [0.7, 0.7], dome: [0.68, 0.68], ball: [0.44, 0.44], viburnum: [0.7, 0.7], cone: [0.58, 0.58] }, L = Object.keys(FOOT).flatMap((k) => (items[k] || []).map((q) => [q, FOOT[k]]));
@@ -252,7 +256,7 @@ export async function build(ctx) {
       L.forEach(([q, [a, c]], i) => { const e = q.m9; a *= q.sc[0]; c *= q.sc[2]; im.setMatrixAt(i, m.set(e[0] * a, 0, e[6] * c, q.x, 0, 1, 0, q.h + 0.06, e[2] * a, 0, e[8] * c, -q.y, 0, 0, 0, 1)); }); im.name = 'planting-foot'; im.computeBoundingSphere(); group.add(im); } }
   for (const [name, list] of Object.entries(items)) addType(name, list);
   const late = lite || quality === 'low' ? null : { tuft: addType('tuft', [], 4000), litter: addType('litter', [], 1500) };
-  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy())), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
+  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy()), lite), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
   if (maps?.bed) for (const b of plan.beds) if (b.o) maps.bed(b.o);                    // no lawn growing through the bark
   // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along

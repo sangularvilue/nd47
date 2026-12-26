@@ -145,7 +145,7 @@ export function buildUndergrowth(data, scene, T, draped) {
   }
   // clipped shrubs: a shell of leafy sprays over a darker inner layer; fewer, larger sprays take over with distance
   const groups = [], HUE = [['#6a8a40', '#4c6a30'], ['#5f7842', '#465c34'], ['#b8442f', '#8a5a34']];           // boxwood, yew, burning bush in October: outer, inner
-  if (spray.map) {
+  if (spray.map && !T.lite) { // extras/planting.js puts its own in their place: on a phone they are not made first
     const CR = { r: 0.54, y: 0.44, ry: 0.46, x: 0, z: 0 }, { m: shrubM, d: shrubD } = leafMaterial(spray.map, { crown: CR, top: 6 }, { shrub: true });
     const N = T.lite ? 90 : 300, geos = [[14], [12, 14], [14]].map((cells, k) => [cardGeometry(shrubCards(N, T.lite ? 0.36 : [0.25, 0.24, 0.27][k], cells, 9 + k, [0, 0.12, 0.3][k]), CR, !T.lite), cardGeometry(shrubCards(64, 0.46, cells, 29 + k, [0, 0.1, 0.25][k]), CR, false)]), tiles = new Map();
     for (const q of shrubs) { const k = Math.floor(q[0] / 28) + ',' + Math.floor(q[1] / 28) + ',' + q[3]; (tiles.get(k) || tiles.set(k, []).get(k)).push(q); }
@@ -157,7 +157,7 @@ export function buildUndergrowth(data, scene, T, draped) {
       for (const im of ims) { im.computeBoundingSphere(); scene.add(im); } groups.push({ ims, c: ims[0].boundingSphere.center, r: ims[0].boundingSphere.radius });
     }
   }
-  if (bed.count) { const g = draped(bed, 3), set = T.scan?.forest_leaves_02 ? T.scan.set('forest_leaves_02', 1, { color: 0x6b5140 }) : { color: 0x3a2a1e, roughness: 1 }; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial(set)); m.receiveShadow = true; scene.add(m); }
+  if (bed.count && !T.lite) { const g = draped(bed, 3), set = T.scan?.forest_leaves_02 ? T.scan.set('forest_leaves_02', 1, { color: 0x6b5140 }) : { color: 0x3a2a1e, roughness: 1 }; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial(set)); m.receiveShadow = true; scene.add(m); }
   const update = (cam) => { for (const { ims, c, r } of groups) { const d = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) - r, n = d < (T.lite ? 12 : 26); ims[0].visible = n; ims[1].visible = !n && d < 260; } };
   // reeds: crossed thin blades
   const rparts = [];

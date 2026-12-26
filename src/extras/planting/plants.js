@@ -1,5 +1,6 @@
 // Plant geometry: every plant is a set of cards cut from one atlas (assets/planting/plants.webp), grown at three densities.
 // Attributes: normal = way out of the plant (soft shading), color = tint, aC = card centre + sway weight, aV = [inner shade, random, light let through, takes the plant's own colour]
+import { pack } from '../../treegen.js';
 import * as THREE from 'three';
 import { mulberry } from '../../geo.js';
 
@@ -45,7 +46,12 @@ class Kit {
     const uv = [(SOLID[0] + SOLID[2]) / 2, (SOLID[1] + SOLID[3]) / 2], s = d.clone().cross(UP).normalize(), n = s.clone().cross(d).normalize(), P = (a, b, h) => c.clone().addScaledVector(d, a * l / 2).addScaledVector(s, b * w / 2).addScaledVector(n, h * t), T = [P(-1, -0.5, 1), P(-0.8, 0.6, 1), P(0.9, 0.9, 0.8), P(1, -0.35, 0.9)], B = [P(-1, -0.6, 0), P(-0.85, 0.75, 0), P(0.95, 1, 0), P(1.05, -0.5, 0)];
     const q = (a, b, e, f, k) => { const nn = b.clone().sub(a).cross(e.clone().sub(a)).normalize(); if (nn.dot(a.clone().add(e).multiplyScalar(0.5).sub(c)) < 0) nn.negate(); for (const x of [a, b, e, a, e, f]) this.vert(x, nn, ...uv, col.map((v) => v * k), c, 0, [1, 0.5, 0, 0]); };
     q(T[0], T[1], T[2], T[3], 1); q(B[0], B[1], T[1], T[0], 0.7); q(B[1], B[2], T[2], T[1], 0.7); q(B[2], B[3], T[3], T[2], 0.7); q(B[3], B[0], T[0], T[3], 0.7); }
-  build(top) { const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); f('position', this.p, 3); f('normal', this.n, 3); f('uv', this.u, 2); f('color', this.c, 3); f('aC', this.k, 4); f('aV', this.v, 4); g.userData = { tris: this.p.length / 9, top }; return g; }
+  build(top) { // corners that two triangles of a card share are written once, and every number at half its size
+    const L = [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3], ['aC', this.k, 4], ['aV', this.v, 4]], N = this.p.length / 3, idx = new Uint32Array(N), from = []; let n = 0;
+    const same = (a, b) => { for (const [, d, w] of L) for (let k = 0; k < w; k++) if (d[a * w + k] !== d[b * w + k]) return false; return true; };
+    for (let i = 0; i < N; i++) { let k = n - 1; const lo = Math.max(0, n - 10); while (k >= lo && !same(from[k], i)) k--; if (k < lo) { k = n++; from.push(i); } idx[i] = k; }
+    const g = new THREE.BufferGeometry(); for (const [k, d, w] of L) { const o = new Float32Array(n * w); for (let i = 0; i < n; i++) for (let c = 0; c < w; c++) o[i * w + c] = d[from[i] * w + c]; g.setAttribute(k, new THREE.BufferAttribute(o, w)); }
+    g.setIndex(new THREE.BufferAttribute(n > 65535 ? idx : new Uint16Array(idx), 1)); pack(g); g.userData = { tris: this.p.length / 9, top }; return g; }
 }
 
 // a shrub's outline: superellipsoid (p high = boxy) of half sizes a, c and height H, its underside rounded by pb, drawn in towards the top by taper.
