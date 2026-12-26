@@ -495,7 +495,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     // t = [x, y, measured height / 16 m, conifer, species]
     const r = hash1(i * 7 + 13), h = t[2] * 16, named = SP[t[4]], g = (hash1(i * 11 + 2) + hash1(i * 13 + 4) + hash1(i * 17 + 6)) / 3;
     let shape, rk, turn;
-    if (named) { [shape, rk] = named; turn = named[2] - (rk === 'maple' || rk === 'elm' ? 0.12 : 0.04) + (g - 0.5) * 2.4 * named[3]; }
+    if (named) { [shape, rk] = named; turn = named[2] - (rk === 'maple' || rk === 'elm' ? 0.12 : 0.04) + (g - 0.5) * 2.4 * named[3]; if (/spruce|hemlock/.test(shape) && h > 5 && kerb(t[0], t[1]) < Math.min(4, h * 0.25)) shape = 'pine'; }
     else if (t[3]) { const u = hash1(i * 5 + 1); shape = h < 6 && u > 0.45 ? 'arbor' : u < 0.5 ? 'spruce' : u < 0.6 && h < 14 ? 'bspruce' : 'pine'; rk = shape === 'bspruce' ? 'blue' : shape; turn = r; if (/spruce|arbor/.test(shape) && kerb(t[0], t[1]) < Math.min(4, h * 0.25)) shape = rk = 'pine'; }         // no skirt of branches over a road or walk
     else { shape = pickSp(hash1(i * 3 + 1)); if (h < 9 && (shape === 'sycamore' || shape === 'oak')) shape = 'linden'; if (shape === 'oak' && h < 19 && hash1(i * 37 + 2) < 0.4) shape = 'pinoak'; rk = shape; if (shape === 'red') shape = 'maple'; if (h < 9 && rk === 'linden' && r < 0.35) rk = 'red'; turn = 0.33 + (g - 0.5) * 2.7; if (rk === 'oak') turn -= 0.08; if (shape !== 'locust' && shape !== 'birch' && hash1(i * 31 + 9) < 0.12) rk = 'tan'; }
     if (rk === 'maple') { // no two maples in a row alike: clear yellow, some still half green, gold to orange, a few red

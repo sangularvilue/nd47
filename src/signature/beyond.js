@@ -55,10 +55,30 @@ function plainly(gbs, g, h, id, base) {
 }
 function flats(gbs, o, holes, g, h, id) { const draw = plainly(gbs, g, h, id, 0.5); capPoly(gbs.roofs.flat, o, holes, g + h, 4, [0.85, 0.85, 0.84]); for (const r of [o, ...holes]) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; draw(r === o ? new Face(p, q) : new Face(q, p), i, r !== o); }); }
 
+// Eddy Street as the aerial of 2022 shows it: 9 m to drive, bays on both sides, pavements widened round the crossing with trees in beds (places read off it, the kinds of plants assumed; cars stand square to the
+// kerb inside the survey, aslant beyond it as they do in truth), and the walk that rounds the corner of campus and crosses beside the stop line, with the bed outside it
+const LEAFY = [[296, -1146], [296, -1158], [311.2, -1148], [311.2, -1157.5], [292.9, -1192], [293, -1203], [297.5, -1219], [297.5, -1227], [297.5, -1236], [316, -1183], [316, -1196], [316, -1208], [311, -1218], [311, -1237], [316, -1250], [316, -1263], [316, -1274], [293, -1264], [293, -1276], [297.5, -1289]];
+function eddyGround(data, lay) {
+  const R = (a, b, c, d, col, x = { len: 6 }) => lay([[a, b], [c, b], [c, d], [a, d]], col, [], x), STONE = 0xaaa394, CLAY = 0x87594a;
+  R(246, -1137.6, 299.6, -1128.6, STONE); R(309.7, -1137.6, 498, -1128.6, STONE); R(291, -1160, 299.6, -1137.6, CLAY); R(309.7, -1160, 316, -1137.6, CLAY); R(316, -1160, 319.4, -1137.6, STONE); R(290.6, -1216, 294.5, -1160, CLAY); R(314.8, -1216, 316.6, -1160, CLAY); R(316.6, -1216, 319.6, -1160, STONE);
+  data.areas.push({ t: 'parking', n: '', o: [[294.5, -1179.8], [314.8, -1179.8], [314.8, -1160], [294.5, -1160]], hl: [] });
+  R(294.5, -1216, 314.8, -1179.6, 0x3d3c3a); R(294.5, -1229, 319.6, -1216, CLAY); R(300, -1292, 309.5, -1229, 0x3d3c3a); R(294.5, -1286, 300, -1240, 0x3d3c3a); R(309.5, -1278, 314.8, -1240, 0x3d3c3a); R(294.5, -1240, 300, -1229, CLAY); R(309.5, -1240, 314.8, -1229, CLAY); R(294.5, -1292, 300, -1286, CLAY); R(309.5, -1292, 314.8, -1278, CLAY); R(290.6, -1292, 294.5, -1229, CLAY); R(314.8, -1292, 319.6, -1229, STONE); R(293, -1312, 317, -1292, CLAY);
+  for (const [a, b] of [[-1216, -1181], [-1290, -1231]]) for (const x of [304.45, 304.72]) R(x, a, x + 0.11, b, 0xb98f2a, { len: 6, lift: 0.03 });
+  data.kerbCars = []; for (const [x, n, l] of [[297.3, -1, [[-1214, -1182], [-1284, -1242]]], [312, 1, [[-1214, -1182], [-1276, -1242]]]]) for (const [a, b] of l) for (let y = a + 1.5; y < b; y += 3) if (hash1(x + y * 1.7) < 0.88) data.kerbCars.push([x, y, (n > 0 ? 0 : Math.PI) + 0.42 * n, hash1(y * 3.1 + x), hash1(y * 5.3 - x)]);
+  data.trees = data.trees.filter((t) => !(t[0] > 290 && t[0] < 320 && t[1] < -1137)); const trees = LEAFY.map(([x, y], i) => [x, y, (6 + 1.6 * hash1(i * 3.7)) / 16, 0, 'maple']);
+  LEAFY.forEach(([x, y], i) => { R(x - 1.1, y - 2.4, x + 1.1, y + 2.4, 0x3b2d22, { len: 6, lift: 0.04 }); if (y > data.bounds[1]) data.trees.push(trees[i]); [[-0.4, -1.9], [0.5, -1.2], [-0.6, 0.9], [0.4, 1.7], [0.6, 0.6]].forEach(([u, v], k) => data.plants.push([k % 3 ? 'grass' : 'low', x + u, y + v, k * 1.3 + i, 0.75 + 0.2 * hash1(i + k), 1, -1, hash1(i * 5 + k)])); });
+  // the corner of campus: OpenStreetMap leads the bikeway straight through the bed
+  const at = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3, W0 = [297.6, -1099.6], E0 = [306.3, -1099.7]; if (!data.roads.some((r) => at(r.p[0], W0) || at(r.p.at(-1), W0))) return;
+  data.roads = data.roads.filter((r) => !((at(r.p[0], W0) || at(r.p.at(-1), W0)))); const way = (p, w = 3) => data.roads.push({ t: 'footway', f: 1, w, p, n: '', br: 0 });
+  way([[315.3, -1099.8], [313.6, -1094.6], [306.1, -1094.2], [297.4, -1094], [293.2, -1092.2], [287.6, -1095.6], [282.4, -1098.9]]); for (const r of data.roads) if (!r.f) r.p.forEach((p, i) => { if (at(p, E0)) r.p.splice(i + 1, 0, [306.1, -1094.2]); });
+  data.roads = data.roads.filter((r) => !(r.f && r.p.length === 2 && at(r.p[0], [286.9, -1090.2]) && at(r.p[1], [291.3, -1093.5]))); lay([[286.2, -1101.6], [290.3, -1100.8], [294.2, -1096.9], [293.4, -1094.9], [288.4, -1097.8]], 0x3b2d22, [], { len: 4 });
+  let k = 0; for (const [a, b, n] of [[[287.2, -1100.8], [293.6, -1096.6], 7], [[288.4, -1099.2], [292.9, -1096.0], 5]]) for (let i = 0; i < n; i++) { const f = i / (n - 1); data.plants.push([['grass', 'sedum', 'round'][++k % 3], a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, k * 1.7, 0.85, 1, -1, hash1(k * 2.9)]); }
+}
+
 // before anything is laid: the city's streets inside the square, pavements before Eddy Street's shops
 export function prepareBeyond(data, lay) {
-  if (!data.bounds) return; for (const [t, n, w, ...l] of STREETS) data.roads.push({ t, f: 0, w, p: pairs(l), n, br: 0 });
-  for (const [a, b, c, d] of [[246, -1137.6, 298.6, -1128.6], [313.2, -1137.6, 498, -1128.6], [292, -1297, 298.6, -1137.6], [313.2, -1297, 320, -1137.6]]) lay([[a, b], [c, b], [c, d], [a, d]], 0xaaa394, [], { len: 6 });
+  if (!data.bounds) return; for (const [t, n, w, ...l] of STREETS) if (n === 'North Eddy Street' && l[1] < -1170) data.roads.push({ t, f: 0, w: 9, p: [[304.6, -1179.5], [304.6, -1150], [305.5, -1135.7]], n, br: 0 }); else data.roads.push({ t, f: 0, w, p: pairs(l), n, br: 0 });
+  eddyGround(data, lay);
   // no tree on these streets, in these houses or round a mast
   BOX = data.bounds; const S = STREETS.flatMap(([, , w, ...l]) => { const p = pairs(l); return p.slice(1).map((b, i) => [p[i], b, w / 2 - 0.2]); }), inside = houses().filter((k) => within([k.x, k.y])), blocks = BIG.map((b) => pairs(b[3])).filter((o) => o.some(within));
   data.trees = data.trees.filter(([x, y]) => (x > -880 && x < 1060 && y > -1100 && y < 640 && !MASTS.some((m) => Math.hypot(m[0] - x, m[1] - y) < 1.2)) || !(MASTS.some((m) => Math.hypot(m[0] - x, m[1] - y) < 1.2) || blocks.some((o) => inPoly([x, y], o)) || inside.some((k) => { const c = Math.cos(k.a), s = Math.sin(k.a), u = x - k.x, v = y - k.y; return Math.abs(u * c + v * s) < k.u + 0.7 && Math.abs(v * c - u * s) < k.v + 0.7; })
@@ -79,13 +99,15 @@ export function beyondParts(gbs, data, out) { // what stands inside the surveyed
 }
 const roofOn = (gb, o, p, y0, y1, col, u = 0) => { o.forEach((a, i) => { const j = (i + 1) % o.length, L = Math.hypot(o[j][0] - a[0], o[j][1] - a[1]) / 4; gb.quad(W(a, y0), W(o[j], y0), W(p[j], y1), W(p[i], y1), ...(u ? [[u, u], [u, u], [u, u], [u, u]] : [[0, 0], [L, 0], [L, 1.3], [0, 1.3]]), col); }); const m = gb.uv.length; capPoly(gb, p, [], y1, 4, col); if (u) for (let i = m; i < gb.uv.length; i++) gb.uv[i] = u; };
 
+// Eddy Street between its shops is laid in eddyGround
+const clip = (p) => p.map(([x, y]) => (x > 299 && x < 313 && y > -1312 && y < -1137 ? [x, -1312] : [x, y]));
 // Far models in square tiles: one mesh each for walls, roofs and streets, shown when near, or when the eye is high enough to look over the trees.
 export function beyondGround(scene, out, { lite }) {
   if (!BOX) return; const S = 420, tiles = new Map(), at = (x, y) => { const k = Math.floor(x / S) + ',' + Math.floor(y / S); let t = tiles.get(k); if (!t) tiles.set(k, t = { a: new GeoBuilder(), b: new GeoBuilder() }); return t; }, N = [-9, -9];
   for (const k of houses()) if (!within([k.x, k.y])) { const t = at(k.x, k.y); house(k, t.a, t.a, 3, 3.6, false, SIDING[Math.floor(hash1(k.x * 3.3 + k.y) * SIDING.length)].map((v) => v * 0.8)); }
   for (const [id, h0, col, line, holes = []] of BIG) { const o = pairs(line); if (SHOPS[id] || id === GARAGE || id === SCHOOL || o.some(within)) continue; const H = holes.map(pairs), t = at(...o[0]), g = Math.min(...o.map(([x, y]) => grade(x, y))), h = h0 || 7, rc = hex(col) || [0.3, 0.3, 0.3], pitch = !H.length && h > 5 && col && parseInt(col.slice(0, 2), 16) < 150 ? inset(o, 4.5) : null, tint = h > 12 ? [0.3, 0.2, 0.16] : [[0.34, 0.24, 0.19], [0.42, 0.39, 0.34], [0.5, 0.47, 0.41]][Math.floor(hash1(o[0][0]) * 3)];
     block(o, H, g, pitch ? h - 2.6 : h, t.a, t.a, 3.4, 3.4, tint, rc, true); if (pitch) roofOn(t.a, o, pitch, g + h - 2.6, g + h, rc, -9); }
-  for (const [w, ...l] of ROADS) { const p = pairs(l), c = w > 9 ? [0.105, 0.103, 0.1] : [0.13, 0.127, 0.12]; for (let i = 0; i + 1 < p.length; i++) { const [a, b] = [p[i], p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.ceil(L / 45), nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+  for (const [w, ...l] of ROADS) { const p = clip(pairs(l)), c = w > 9 ? [0.105, 0.103, 0.1] : [0.13, 0.127, 0.12]; for (let i = 0; i + 1 < p.length; i++) { const [a, b] = [p[i], p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.ceil(L / 45), nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
     for (let j = 0; j < n; j++) { const q = (f, s, k) => { const x = a[0] + (b[0] - a[0]) * f + nx * s, y = a[1] + (b[1] - a[1]) * f + ny * s; return W([x, y], grade(x, y) + k); }, f = j / n, e = (j + 1) / n, t = at(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); t.b.quad(q(f, -w / 2, 0.16), q(e, -w / 2, 0.16), q(e, w / 2, 0.16), q(f, w / 2, 0.16), N, N, N, N, c); if (w >= 14) for (const s of [-0.18, 0.12]) t.b.quad(q(f, s, 0.2), q(e, s, 0.2), q(e, s + 0.12, 0.2), q(f, s + 0.12, 0.2), N, N, N, N, [0.5, 0.36, 0.06]); } } }
   const mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), 'beyond', (sh) => { // windows by arithmetic, gone into the mean before they flicker
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vBay;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vBay = uv;');
@@ -98,8 +120,8 @@ export function beyondGround(scene, out, { lite }) {
 
 // Trees out there: where the lidar has them as far as it reaches, by chance beyond (world.js outskirts), but in no house and on no street
 export function farTrees(bounds, n, chance) {
-  BOX = bounds; const v = bytes(TREES), all = v.byteLength / 5 | 0, m = Math.min(all, Math.round(n * 0.62)), out = [], step = all / m; let reach = 0;
-  for (let i = 0; i < m; i++) { const k = Math.floor(i * step) * 5, x = v.getInt16(k, true) / 10, y = v.getInt16(k + 2, true) / 10, h = v.getUint8(k + 4) / 8; reach = Math.max(reach, bounds[0] - x, x - bounds[2], bounds[1] - y, y - bounds[3]); out.push([x, y, Math.min(1.7, Math.max(0.35, h / 16)), hash1(x * 1.9 + y) < 0.1 ? 1 : 0]); }
+  BOX = bounds; const own = LEAFY.map(([x, y], i) => [x, y, (6 + 1.6 * hash1(i * 3.7)) / 16, 0, 'maple']).filter((t) => t[1] < bounds[1]), v = bytes(TREES), all = v.byteLength / 5 | 0, m = Math.min(all, Math.round(n * 0.62)), out = [...own], step = all / m; let reach = 0;
+  for (let i = 0; i < m; i++) { const k = Math.floor(i * step) * 5, x = v.getInt16(k, true) / 10, y = v.getInt16(k + 2, true) / 10, h = v.getUint8(k + 4) / 8; reach = Math.max(reach, bounds[0] - x, x - bounds[2], bounds[1] - y, y - bounds[3]); if (x > 290 && x < 320 && y > -1312 && y < -1137) continue; out.push([x, y, Math.min(1.7, Math.max(0.35, h / 16)), hash1(x * 1.9 + y) < 0.1 ? 1 : 0]); }
   const cell = new Set(), mark = (x, y, r) => { for (let i = Math.floor((x - r) / 6); i <= (x + r) / 6; i++) for (let j = Math.floor((y - r) / 6); j <= (y + r) / 6; j++) cell.add(i * 20011 + j); };
   for (const k of houses()) mark(k.x, k.y, Math.max(k.u, k.v) + 1); for (const b of BIG) { const o = pairs(b[3]); for (let i = 0; i < o.length; i++) { const q = o[(i + 1) % o.length]; for (let f = 0; f < 1; f += 0.2) mark(o[i][0] + (q[0] - o[i][0]) * f, o[i][1] + (q[1] - o[i][1]) * f, 6); } } for (const [w, ...l] of ROADS) { const p = pairs(l); for (let i = 0; i + 1 < p.length; i++) { const L = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); for (let s = 0; s < L; s += 5) mark(p[i][0] + (p[i + 1][0] - p[i][0]) * s / L, p[i][1] + (p[i + 1][1] - p[i][1]) * s / L, w / 2 + 1); } }
   // a third of the rest along the streets, the others where chance puts them

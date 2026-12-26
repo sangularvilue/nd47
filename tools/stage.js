@@ -50,7 +50,7 @@ if (q.has('tree')) { // tree=data with bld=x,y,radius&r=1: the surveyed ones rou
   document.querySelector('base') || document.head.append(Object.assign(document.createElement('base'), { href: at('') }));
   const { buildEzTrees } = await import('../src/eztrees.js'), { buildFallingLeaves } = await import('../src/ambient.js'), { G } = await import('../src/materials.js');
   if (!G.terr.value) { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
-  const z = await buildEzTrees(q.get('tree') === 'data' ? window.__trees : q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/'), sunDir, data: { buildings: [] } }), f = buildFallingLeaves(scene, T, 'ultra'); window.__trees = z;
+  const z = await buildEzTrees(q.get('tree') === 'data' ? window.__trees : q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/'), sunDir, data: window.__trees?.length ? data : { buildings: [] } }), f = buildFallingLeaves(scene, T, 'ultra'); window.__trees = z;
   scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
   console.warn('trees', z.variants.filter((v) => !/ x0 /.test(v)).join(' | ')); let first = true;
   extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); } });
