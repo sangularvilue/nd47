@@ -283,7 +283,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   const gold = new THREE.MeshStandardMaterial({ color: 0xffc04d, metalness: 1, roughness: 0.30, envMapIntensity: 1.25 }), bronze = new THREE.MeshStandardMaterial({ color: 0x4a3a28, metalness: 0.75, roughness: 0.5 });
   MAS.metals.push(gold);
   const put = (o, hx, hz, y, turn = 0) => { const [x, py] = toPlan(hx, hz); o.position.set(x, y, -py); o.rotation.y = TH + turn; o.traverse((q) => { q.castShadow = q.receiveShadow = true; }); root.add(o); return o; };
-  put(robedFigure(gold, { height: 4.9, crown: true, arms: 'open' }), -0.4, -33.1, 56.05 + 0.2 + 0.95);
+  put(robedFigure(gold, { height: 4.9, crown: true, arms: 'open' }), 0, -32.8, 56.05 + 0.2 + 0.95);
   put(robedFigure(bronze, { height: 2.2, arms: 'model', veil: false }), 64.75, -32.7, 1.7 + 0.09 + 0.84);
 
   const BIG = new Set(['MainBuilding1', 'Basilica2', 'LaFortune6']); // these fill the view from across the quad and keep their detail to 130 m, the others to 95

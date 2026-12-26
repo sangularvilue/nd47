@@ -12,7 +12,7 @@ export const SURF = {
   add(f) { parts.push(f); return f; },
   mesh(root) { let f = null; parts.push((x, y, g) => (f ||= triangles(root))(x, y, g)); return root; }, // read at the first question, when it stands where it belongs
   h(x, y) { const g = TER.h(x, y); let b = g; for (let i = 0; i < parts.length; i++) { const h = parts[i](x, y, g); if (h != null && h > b && h < g + 3 * TALL) b = h; } return b; },
-  at(x, y) { return SURF.steps ? SURF.steps.at(x, y, null, SURF.h(x, y)) : SURF.h(x, y); },
+  at(x, y) { return SURF.steps ? SURF.steps.at(x, y, null, SURF.h(x, y), true) : SURF.h(x, y); },
   // both feet of somebody who looks along h: the ground under them, the higher one if they are not level
   feet(x, y, h) { const c = Math.cos(h) * 0.1, s = Math.sin(h) * 0.1; return Math.max(SURF.at(x + c, y + s), SURF.at(x - c, y - s)); },
 };
