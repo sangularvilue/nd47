@@ -620,3 +620,17 @@ python tools/character/measure.py "$w/inflection" --visibility --portrait
 CHARACTER_FRAMES=55,85,134,155 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/inflection" "$w/inflect-stills" 384 5 50 236 1 portrait passes
 python tools/character/resolve.py "$w/inflect-stills" "$w/inflect-stills" .06
 ```
+
+## 35 · Growth stages
+
+The Build tab now provides Adult, Age 5, Age 9 and Age 13. Compare [the four studio renders at fixed camera distances](evidence/growth.png) with [measurements in millimetres](evidence/growth.json). The growth stages have different head, cheek, jaw, leg and arm proportions. The collar and shoulders move with the joints. The same varsity outfit, identity, cut and floor reference appear in each column. The heights in the labels are recipe settings. The measured sole-to-crown estimate excludes hair and depends on the stance. The forehead and chin measurements are mesh estimates. These are art-directed presets without anthropometric validation.
+
+The first test of age five measured up to 27.6 mm of rear shirt penetration. Moved the pivot of skull growth toward the cervical joint and started the blend into the nape earlier. A subsequent facial change let the jaw adjustment move the nape again by 1 mm at 2.63 s. Restricted the chin correction to the face. [Final varsity collar audit](evidence/growth-neck.json) found 1.9 to 5.2 mm clearance over 1,344 rays, 56 each in 24 poses. This checks the neckline only. The sourced standing pose, hairline and eye surrounds still look mature. No replacement of ND47's live actors.
+
+```sh
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/neckline.cjs --growth > "$w/growth-neck.json"
+node tools/character/growth.cjs "$w/growth"
+```
+
+The browser test exercises all three stages, undo, save, reset and reimport. The Node test checks legacy migration, range endpoints and the limb ratios, phase-compatible motion, stance and reach across the four mesh tiers. The built-in reach demo uses a lower shelf for a smaller actor. Authored world targets stay fixed and clamp at the physical reach limit. The timed left-wrist demonstration was authored for adults.

@@ -2,10 +2,10 @@
 // and the animated head surface. Sampled clearances are in world mm.
 const { run } = require('./browser.cjs');
 run(async (page) => {
-  const report = await page.evaluate(async () => {
+  const report = await page.evaluate(async (growth) => {
     const { Ray, Vector3 } = await import('three');
     const { character, pack } = await import('./src/character/nd47.mjs');
-    const { cast } = await import('./src/character/recipe.mjs');
+    const { cast, growthCast } = await import('./src/character/recipe.mjs');
     const body = await pack('outfit0'),
       head = await pack('face0');
     const edge = Array.from({ length: body.count }, (_, i) => i).filter(
@@ -18,7 +18,7 @@ run(async (page) => {
       if (f.some((k) => head.pos[3 * k + 1] < -0.103 && head.pos[3 * k + 2] < -0.02)) tri.push(f);
     }
     const report = [];
-    for (const recipe of cast) {
+    for (const recipe of growth ? growthCast : cast) {
       const a = await character(recipe, 'film');
       for (const [mode, time] of [
         ['Talk', 2.63],
@@ -72,7 +72,7 @@ run(async (page) => {
       a.dispose();
     }
     return report;
-  });
+  }, process.argv.includes('--growth'));
   console.log(JSON.stringify(report, null, 2));
   for (const row of report)
     if (row.hits !== 56 || row.min < 0 || row.max > 12)

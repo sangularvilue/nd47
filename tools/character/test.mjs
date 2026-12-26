@@ -613,3 +613,67 @@ test('the pitch take differentiates the rounded onset, high vowel, broad vowel a
   assert.ok(at(85).jawOpen > at(134).jawOpen * 1.7);
   assert.ok(at(85).jawOpen > at(136).jawOpen * 2);
 });
+
+test('growth stages keep identity and dress while moving the rig and preserving existing adults', async () => {
+  const { growthCast, changeStage, headScale, preset, stages } = await import(
+    '../../src/character/recipe.mjs'
+  );
+  const adult = cast[0];
+  const { growth, ...legacy } = adult;
+  assert.deepEqual(validate(legacy), adult);
+  for (const invalid of [null, 5, 'child', 'toString', undefined])
+    assert.throws(() => validate({ ...adult, growth: invalid }), /growth/);
+  for (const r of growthCast) {
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(r))), r);
+    assert.equal(preset('Age test', 'Crew', { growth: r.growth }).height, r.height);
+    const s = stages[r.growth];
+    for (const k of ['height', 'weight']) {
+      assert.throws(() => validate({ ...r, [k]: s[k][0] - 1 }), /Invalid/);
+      assert.throws(() => validate({ ...r, [k]: s[k][1] + 1 }), /Invalid/);
+      for (const j of [0, 1, 2])
+        assert.equal(changeStage({ ...adult, [k]: stages.Adult[k][j] }, r.growth)[k], s[k][j]);
+    }
+    for (const k of ['identity', 'wardrobe', 'jacket', 'jeans', 'cut', 'color', 'tone', 'iris'])
+      assert.equal(r[k], adult[k]);
+    assert.ok(headScale(r) > headScale(adult));
+  }
+  for (const { outfit } of Object.values(tiers)) {
+    const body = pack('outfit' + outfit);
+    let arm = 0,
+      leg = 0,
+      head = Infinity;
+    for (const r of [...growthCast, adult]) {
+      const rig = makeRig(body, r);
+      const pose = (mode) => rig.pose(mode, 0.59, sample(clip, 0.59, false));
+      const { ids, points } = pose('Stand');
+      const dist = (a, b) => points[ids[a]].distanceTo(points[ids[b]]);
+      const reach = dist('upperarm_l', 'lowerarm_l') + dist('lowerarm_l', 'hand_l');
+      const stride = dist('thigh_l', 'calf_l') + dist('calf_l', 'foot_l');
+      assert.ok(arm < reach && leg < stride && head > headScale(r));
+      arm = reach;
+      leg = stride;
+      head = headScale(r);
+      for (const mode of ['Sit', 'Reach', 'Turn', 'Walk'])
+        assert.ok(pose(mode).positions.every(Number.isFinite));
+      const plant = [];
+      for (const frame of [4, 5, 6, 7]) {
+        const t = frame / 12,
+          s = rig.pose('Walk', t, {});
+        plant.push(s.points[ids.ball_l].z * s.height + s.speed * t);
+      }
+      assert.ok(Math.max(...plant) - Math.min(...plant) < 0.012);
+      // Preserve an explicit reachable wrist target in stage metres.
+      const scale = r.height / 177;
+      const goal = [0.203 * scale, 1.24 * scale, 0.38 * scale];
+      const wrist = rig.pose('Stand', 0, { ...sample(clip, 0, false), targets: { hand_l: goal } }).points[
+        ids.hand_l
+      ];
+      assert.ok(
+        wrist
+          .clone()
+          .multiplyScalar(scale)
+          .distanceTo(new Vector3(...goal)) < 0.002,
+      );
+    }
+  }
+});

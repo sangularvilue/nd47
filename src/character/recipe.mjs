@@ -47,10 +47,42 @@ export const styles = Object.fromEntries(
 );
 const scale = [-100, 100, 0],
   amount = [0, 100, 0];
+// Art-directed landmarks for the clothed varsity rig. Height/weight bounds
+// describe what the preset editor accepts, not medical or population data.
+export const stages = {
+  Adult: { youth: 0, height: [150, 205, 177], weight: [45, 125, 75] },
+  'Age 5': { youth: 1, height: [99, 125, 110], weight: [14, 31, 19] },
+  'Age 9': { youth: 0.59, height: [117, 151, 134], weight: [20, 52, 31] },
+  'Age 13': { youth: 0.23, height: [136, 180, 157], weight: [30, 85, 47] },
+};
+export function stageOf(r) {
+  return stages[r.growth ?? 'Adult'];
+}
+export function skullGrowth(r) {
+  return 0.406 * stageOf(r).youth;
+}
+export function headScale(r) {
+  return (1 + r.head * 0.0011) * (1 + skullGrowth(r));
+}
+export function changeStage(r, growth) {
+  if (!Object.hasOwn(stages, growth)) throw Error('Invalid growth');
+  const from = stageOf(r),
+    to = stages[growth];
+  const next = { ...r, growth };
+  // Keep relative slider position on either side of the typical build.
+  for (const k of ['height', 'weight']) {
+    const side = r[k] < from[k][2] ? 0 : 1;
+    const fraction = (r[k] - from[k][2]) / (from[k][side] - from[k][2]);
+    next[k] = Math.round(to[k][2] + fraction * (to[k][side] - to[k][2]));
+  }
+  if (to.youth) Object.assign(next, { beard: 0, gray: 0, age: 0, bust: 0, bustShape: 0 });
+  return validate(next);
+}
 export const fields = {
   Build: {
-    height: [150, 205, 177],
-    weight: [45, 125, 75],
+    growth: Object.keys(stages),
+    height: stages.Adult.height,
+    weight: stages.Adult.weight,
     fat: [6, 45, 18],
     muscle: [18, 55, 36],
     shoulders: scale,
@@ -114,6 +146,7 @@ export const fields = {
   },
 };
 export const labels = {
+  growth: 'Growth stage',
   height: 'Height · cm',
   weight: 'Weight · kg (visual)',
   fat: 'Body fat · % (visual)',
@@ -156,8 +189,10 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { neckLength: 0, neckWidth: 0, ...r };
-  for (const [k, s] of Object.entries(schema)) {
+  r = { growth: 'Adult', neckLength: 0, neckWidth: 0, ...r };
+  if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
+  for (const [k, spec] of Object.entries(schema)) {
+    const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;
     const v = r[k];
     if (
       !(typeof s === 'string'
@@ -171,12 +206,16 @@ export function validate(r) {
   return { ...r };
 }
 export function preset(name, cut, edits = {}) {
+  const stage = stageOf(edits);
+  if (!stage?.height) throw Error('Invalid growth');
   return validate({
     name,
     version: 1,
     rig: 'human.v1',
     wardrobe: 'varsity.v1',
     ...defaults,
+    height: stage.height[2],
+    weight: stage.weight[2],
     ...styles[cut],
     ...edits,
   });
@@ -226,6 +265,10 @@ export const cast = [
     gray: 12,
   }),
 ];
+// Hold identity, clothes and hairstyle fixed to isolate the proportions.
+export const growthCast = Object.keys(stages)
+  .slice(1)
+  .map((growth) => changeStage({ ...cast[0], name: 'Reed · ' + growth }, growth));
 export function readPack(buffer) {
   const size = new DataView(buffer).getUint32(0, true);
   const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));

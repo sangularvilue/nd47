@@ -223,6 +223,7 @@ export async function character(recipe, level = 'studio', performance = null) {
   function refit(next) {
     const candidate = validate(next);
     const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);
+    if (changes.includes('growth')) return false;
     if (changes.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit' || k === 'name')))
       return false;
     if (changes.length) {

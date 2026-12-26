@@ -1,4 +1,5 @@
 import { Vector3 as V, Matrix4, Quaternion, Euler } from 'three';
+import { stageOf, skullGrowth } from './recipe.mjs';
 import { smooth } from './performance.mjs';
 
 const yAxis = new V(0, 1, 0);
@@ -16,14 +17,25 @@ export function makeRig(asset, r) {
   const height = r.height / 177;
   const extension = (r.neckLength ?? 0) * 0.001;
   const girth = (r.neckWidth ?? 0) * 0.001;
-  const mass = (r.weight - 75) / 50,
+  const stage = stageOf(r),
+    youth = stage.youth;
+  const mass = (r.weight - stage.weight[2]) / ((stage.weight[2] * 2) / 3),
     fat = (r.fat - 18) / 27,
     muscle = (r.muscle - 36) / 19;
   const bulk = 0.13 * mass + 0.1 * fat,
-    leg = 1 + 0.0008 * r.legs - 0.0005 * r.torso;
+    leg = 1 - 0.106 * youth + 0.0008 * r.legs - 0.0005 * r.torso;
   const hip = 0.0016 * r.hips + 0.38 * bulk,
-    shoulder = 0.0015 * r.shoulders + 0.05 * muscle;
-  const stature = (y) => (y <= 0.915 ? y * leg : y + 0.915 * (leg - 1) * (1 - smooth(0.915, 1.6, y)));
+    shoulder = 0.0015 * r.shoulders + 0.05 * muscle - 0.045 * youth;
+  // Shorter legs and a lower shoulder line make room for the larger head.
+  // Keep the skull crown at the same height relative to the soles.
+  const eyeDrop = 0.042 * youth;
+  const stature = (y) =>
+    y <= 0.915
+      ? y * leg
+      : y +
+        0.915 * (leg - 1) * (1 - smooth(0.915, 1.6, y)) -
+        youth * 0.057 * smooth(0.915, 1.38, y) +
+        0.015 * youth * smooth(1.46, 1.61, y);
   // Apply a single deformation field to garment, joint centres and audit samples.
   // Translations at limb roots blend by original skin weights.
   function fit(point, weights, material = '') {
@@ -48,8 +60,8 @@ export function makeRig(asset, r) {
       (z - 0.02) * (bulk * (waist + 0.46 * seat + 0.51 * chest) + muscle * 0.1 * chest + cloth) +
       chest * smooth(0.03, 0.14, z) * r.bust * 0.00049 * (1 - 0.4 * Math.min(1, ax / 0.17)) -
       seat * smooth(0.02, -0.09, z) * r.hipShape * 0.00032;
-    const a = 0.001 * r.arms,
-      handSize = 0.0019 * r.hands * hand;
+    const a = 0.001 * r.arms - 0.124 * youth,
+      handSize = (0.0019 * r.hands + 0.09 * youth) * hand;
     const gain = 0.07 * muscle + 0.35 * bulk + cloth;
     const midY = 1.34 - Math.min(0.34, Math.max(0, (ax - 0.19) * 1.12));
     const armX = x + side * (0.193 * shoulder + (ax - 0.193) * a + (ax - 0.51) * handSize);
@@ -133,7 +145,10 @@ export function makeRig(asset, r) {
   const matrix = new Matrix4(),
     unit = new V(1, 1, 1),
     eye = new V(...asset.eye);
-  eye.y += extension - 0.015;
+  eye.y += extension - 0.015 - eyeDrop;
+  // Center skull growth over the cervical pivot, not the pupils. A fixed
+  // pupil position would move the entire extra depth behind the shoulders.
+  eye.z += (asset.eye[2] - bind[ids.head].z) * skullGrowth(r);
   const boneCount = joints.length,
     rows = anim.length / 12 / boneCount - 1;
   const rotations = [],
@@ -283,7 +298,12 @@ export function makeRig(asset, r) {
     // Wrist targets use stage metres relative to the actor origin before sole correction.
     for (const side of ['l', 'r']) {
       const key = 'hand_' + side;
-      const target = face.targets?.[key] ?? (mode === 'Reach' && side === 'l' ? [0.245, 1.26, 0.455] : null);
+      // The demo reach uses a lower shelf for smaller actors. An authored
+      // prop stays at its explicit world position even when out of reach.
+      const fallback = youth
+        ? [0.245 * height, (1.26 - 0.084 * youth) * height, (0.455 - 0.06 * youth) * height]
+        : [0.245, 1.26, 0.455];
+      const target = face.targets?.[key] ?? (mode === 'Reach' && side === 'l' ? fallback : null);
       if (!target) continue;
       const i = ids['lowerarm_' + side],
         old = rotations[i].clone().invert();

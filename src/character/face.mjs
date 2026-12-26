@@ -1,3 +1,4 @@
+import { stageOf, headScale } from './recipe.mjs';
 import { lipContact } from './lips.mjs';
 import { lidContact, lidFold } from './lids.mjs';
 import * as T from 'three';
@@ -31,6 +32,7 @@ function texture(ctx) {
 }
 // All marks live on the original ICT chart so the morphs cannot slide beneath them.
 export function skinMap(r, image, size, pigment) {
+  const youth = stageOf(r).youth;
   const ctx = canvas(size, (size * 2) / 3),
     rand = rng(558),
     neckNoise = rng(506);
@@ -80,7 +82,11 @@ export function skinMap(r, image, size, pigment) {
     const lower = y > 420 && x < 1024 && Math.abs(x - 512) > 100 * Math.max(0, 1 - Math.abs(580 - y) / 92);
     const scalp = (x >= 1024 && y < 512) || (x < 1024 && (y < 134 || (Math.abs(x - 512) > 406 && y < 342)));
     const shadow = scalp ? smooth(137, 72, px[i]) : 0;
-    const factor = brow ? 0.38 + r.brows * 0.0067 : lower ? 0.77 + r.beard * 0.004 : 1;
+    const factor = brow
+      ? 0.38 + r.brows * 0.0067
+      : lower
+        ? 0.77 + r.beard * 0.004 - 0.34 * youth
+        : 1 - 0.16 * youth;
     const luma = px[i] * 0.3 + px[i + 1] * 0.6 + px[i + 2] * 0.1;
     for (let c = 0; c < 3; c++) {
       const neutral = [168, 134, 115][c],
@@ -88,7 +94,9 @@ export function skinMap(r, image, size, pigment) {
       const linked = neutral + (base - neutral) * factor * (1 + r.age * 0.001);
       const contrast =
         detail && x < 1024
-          ? 1 + (detail[i + c] / 128 - 1) * (brow ? r.brows / 75 : lower ? 0.55 + r.beard / 45 : 1.12)
+          ? 1 +
+            (detail[i + c] / 128 - 1) *
+              (brow ? r.brows / 75 : lower ? 0.55 + r.beard / 45 - 0.38 * youth : 1.12 - 0.36 * youth)
           : 1;
       px[i + c] =
         contrast *
@@ -226,7 +234,19 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     dynamic = neutral.slice();
   const id = 'id' + { Reed: 45, Ellis: 113, Lane: 76 }[r.identity];
   apply(neutral, a, id, r.strength * 0.01);
+  const youth = stageOf(r).youth;
   function shape(x, y, z) {
+    // Compress the lower face without pulling on the skull or the neck
+    // attachment. The internal teeth and tongue share the same deformation.
+    const lower = youth * smooth(-0.006, -0.106, y) * smooth(-0.165, -0.111, y);
+    const dome = youth * smooth(0.009, 0.087, y);
+    const jawTip = lower * smooth(-0.046, -0.009, z);
+    const round =
+      youth *
+      Math.exp(-(((Math.abs(x) - 0.042) / 0.027) ** 2 + ((y + 0.041) / 0.027) ** 2)) *
+      smooth(-0.053, -0.008, z);
+    const brow = youth * smooth(0.012, 0.066, y) * smooth(-0.06, 0.006, z);
+
     const cheek = Math.exp(
       -(((x - 0.041) / 0.032) ** 2 + ((y + 0.038) / 0.026) ** 2 + ((z - 0.008) / 0.04) ** 2),
     );
@@ -234,15 +254,33 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     const lips =
       Math.exp(-(((y + 0.068) / 0.016) ** 2)) * smooth(-0.01, 0.016, z) * smooth(0.052, 0.026, Math.abs(x));
     return [
-      x * (1 + r.width * 0.001 + r.jaw * 0.0016 * smooth(-0.032, -0.1, y) + r.lipWidth * 0.0015 * lips) +
+      x *
+        (1 +
+          0.09 * round +
+          0.04 * dome +
+          0.036 * brow -
+          0.093 * lower -
+          0.065 * jawTip +
+          r.width * 0.001 +
+          r.jaw * 0.0016 * smooth(-0.032, -0.1, y) +
+          r.lipWidth * 0.0015 * lips) +
         Math.sign(x) *
           0.00004 *
           r.eyeSpacing *
           smooth(0, 0.025, Math.abs(x)) *
           smooth(0.046, 0.019, Math.abs(y)) *
           smooth(-0.035, 0.001, z),
-      y + 0.000047 * r.asymmetry * cheek - 0.055 * smooth(-0.12, -0.196, y),
-      z + r.nose * 0.00011 * nose - 0.045 * smooth(-0.116, -0.187, y),
+      y +
+        0.021 * lower * smooth(-0.12, -0.024, z) +
+        0.006 * dome +
+        0.000047 * r.asymmetry * cheek -
+        0.055 * smooth(-0.12, -0.196, y),
+      z +
+        0.005 * round -
+        0.006 * jawTip +
+        0.0028 * brow +
+        (r.nose * 0.00011 - 0.009 * youth) * nose -
+        0.045 * smooth(-0.116, -0.187, y),
     ];
   }
   for (let i = 0; i < neutral.length; i += 3)
@@ -254,7 +292,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     roughness: roughnessMap ? 1 : 0.52,
     roughnessMap,
     normalMap: normals,
-    normalScale: new T.Vector2(0.36 + r.age * 0.004, 0.36 + r.age * 0.004),
+    normalScale: new T.Vector2(0.36 - 0.175 * youth + r.age * 0.004, 0.36 - 0.175 * youth + r.age * 0.004),
   });
   const mats = {
     skin,
@@ -343,7 +381,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   const duplicates = [...seams.values()].filter((g) => g.length > 1);
   const temp = new T.Vector3(),
     sum = new T.Vector3();
-  head.scale.setScalar(1 + r.head * 0.0011);
+  head.scale.setScalar(headScale(r));
   const keys = a.keys.filter((k) => !k.startsWith('id'));
   // Refit the lower scan in the moving chest's local frame. Use the original
   // polar angle so that UVs and the silhouette stay continuous into the jaw.
@@ -351,7 +389,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   for (let i = 0; i < a.src.length; i++) {
     const k = i * 3,
       depth = -neutral[k + 1];
-    if (a.src[i] >= 11248 || depth < 0.108) continue;
+    if (a.src[i] >= 11248 || depth < 0.108 - 0.02 * youth) continue;
     const x = neutral[k],
       z = neutral[k + 2];
     const back = 0.086 + 0.018 * smooth(0.109, 0.155, depth) + 0.045 * smooth(0.116, 0.242, depth);
@@ -359,7 +397,8 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     const side = Math.sin(angle),
       front = Math.cos(angle);
     // Preserve the underside of the chin at the front, blend earlier at the sides.
-    const mix = smooth(0.102 + 0.027 * Math.max(0, front), 0.173, depth);
+    const nape = youth * smooth(0.52, -0.55, front);
+    const mix = smooth(0.102 - 0.018 * nape + 0.027 * Math.max(0, front), 0.173 - 0.031 * nape, depth);
     const spread = smooth(0.126, 0.214, depth);
     const tendon = Math.exp(-(((Math.abs(side) - (0.82 - 0.58 * spread)) / 0.14) ** 2)) * Math.max(0, front);
     neck.push({ k, depth, mix, side, front, spread, tendon });

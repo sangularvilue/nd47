@@ -89,3 +89,9 @@ node tools/character/export.cjs "$w/synthetic" 24 - "$w/capture.json"
 ### Film lip contact
 
 The mouthClose weight is calculated from the signed centre gap. During automatic B, P and M seals above 0.65, the full topology additionally uses ICT landmark pairs 6216/6470 and 5711/5966. It moves the lower lip only, by at most 0.765 mm. The original jaw-open response identifies mobile lower-lip skin. Authored jawOpen or mouthClose suppresses both automatic corrections. Other meshes require their own landmark correspondences.
+
+### Growth
+
+The optional v1 field `growth` defaults to `Adult`. `Age 5`, `Age 9` and `Age 13` are discrete art presets. The `age` channel still controls skin detail. `stages` in recipe.mjs provides the permitted height and weight ranges and default values for each stage. The editor maps each slider proportionately either side of its default when changing stages. Choosing a younger stage clears beard, gray, skin age and bust adjustments. Undo restores the prior values. Saved recipes retain height and weight in centimetres and visual kilograms.
+
+Apply the shared stature field in rig.mjs to clothing and skeleton, including the change in shoulder height, before pose evaluation. Fit the face in eye space and scale the head including the groom by `headScale(recipe)`. The preset growth pivot lies behind the eyes. Keep saved performance time in seconds. Never scale authored wrist target coordinates on import. The old v1 validator will reject recipes with a growth field, so take recipe, rig, face and renderer updates together.

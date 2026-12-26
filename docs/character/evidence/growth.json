@@ -1,0 +1,38 @@
+[
+  {
+    "stage": "Age 5",
+    "heightCm": 110,
+    "soleToCrownMm": 1096,
+    "headMm": 195,
+    "heads": 5.63,
+    "armMm": 294,
+    "legMm": 467
+  },
+  {
+    "stage": "Age 9",
+    "heightCm": 134,
+    "soleToCrownMm": 1330,
+    "headMm": 214,
+    "heads": 6.2,
+    "armMm": 379,
+    "legMm": 596
+  },
+  {
+    "stage": "Age 13",
+    "heightCm": 157,
+    "soleToCrownMm": 1555,
+    "headMm": 226,
+    "heads": 6.87,
+    "armMm": 465,
+    "legMm": 726
+  },
+  {
+    "stage": "Adult",
+    "heightCm": 177,
+    "soleToCrownMm": 1750,
+    "headMm": 237,
+    "heads": 7.4,
+    "armMm": 540,
+    "legMm": 838
+  }
+]

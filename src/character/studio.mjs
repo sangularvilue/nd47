@@ -1,4 +1,4 @@
-import { fields, labels, cast, styles, validate } from './recipe.mjs';
+import { fields, labels, cast, styles, validate, stageOf, changeStage } from './recipe.mjs';
 import { voiceURL, character, narration, pack } from './nd47.mjs';
 import { importCapture } from './capture.mjs';
 import { checkPerformance } from './performance.mjs';
@@ -47,7 +47,10 @@ function controls() {
   for (const b of $('cast').children) b.classList.toggle('active', b.textContent === base.name);
   for (const b of $('tabs').children) b.classList.toggle('active', b.textContent === tab);
   $('controls').replaceChildren();
-  for (const [k, spec] of Object.entries(fields[tab])) {
+  for (const [k, field] of Object.entries(fields[tab])) {
+    const stage = stageOf(r);
+    if (stage.youth && ['beard', 'bust', 'bustShape', 'gray', 'age'].includes(k)) continue;
+    const spec = k === 'height' || k === 'weight' ? stage[k] : field;
     const label = document.createElement('label'),
       row = document.createElement('div'),
       value = document.createElement('span');
@@ -70,18 +73,21 @@ function controls() {
     control.oninput = () => {
       if (!changing) snapshot();
       changing = true;
-      r = {
-        ...r,
-        ...(k === 'cut'
-          ? styles[control.value]
-          : { [k]: control.type === 'range' ? +control.value : control.value }),
-      };
+      r =
+        k === 'growth'
+          ? changeStage(r, control.value)
+          : {
+              ...r,
+              ...(k === 'cut'
+                ? styles[control.value]
+                : { [k]: control.type === 'range' ? +control.value : control.value }),
+            };
       if (!list) value.textContent = control.value;
       queue();
     };
     control.onchange = () => {
       changing = false;
-      if (k === 'cut') controls();
+      if (k === 'cut' || k === 'growth') controls();
       refresh();
     };
     label.append(row, control);
