@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { longestEdge } from './earlyz.js';
 import { TAKE } from './ranges.js';
 import { pack } from './pack.js';
+import { half } from './ground.js';
 
 const nap = () => new Promise((r) => setTimeout(r, 0)), test = navigator.webdriver, box = new THREE.Box3(), ball = new THREE.Sphere();
 const bytes = (g) => { let n = g.index ? g.index.count * 4 : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += a.count * a.itemSize * 4; } return n; }; // roughly
@@ -24,6 +25,11 @@ function watch(t) { const v = t.version, id = setInterval(() => { if (t.version 
 const moves = (g) => Object.values(g.attributes).some((a) => !a.isInstancedBufferAttribute && !a.isInterleavedBufferAttribute && !a.isGLBufferAttribute && a.usage !== THREE.StaticDrawUsage); // refilled while playing, index and all
 const reads = (o, m) => o.isSkinnedMesh || moves(o.geometry) || o.geometry.userData.keep || o.geometry.morphAttributes.position || m?.wireframe;
 
+// ---- phones: a picture is uploaded, then its decoded copy goes, one after the other
+const photo = (im) => (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement);
+function shrink(t, max) { const im = t.image; if (!photo(im)) return; const k = max / Math.max(im.width, im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); if (im.close) im.close(); t.source.data = c; t.source.needsUpdate = true; t.needsUpdate = true; }
+function letGo(t) { const im = t.image; if (!photo(im)) return; t.source.data = { width: im.width, height: im.height }; if (im.close) im.close(); }
+
 export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite = false, onProgress = () => {} } = {}) {
   // ---- textures: the ones in material slots and the ones only shaders know
   const tex = new Set(), add = (t) => { if (t?.isTexture && t.image && !t.isRenderTargetTexture && !t.isVideoTexture) tex.add(t); }, geos = new Map(), mats = new Set();
@@ -32,11 +38,14 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite
     let p = o; while (p && p.name !== 'godquad') p = p.parent; const key = [].concat(o.material)[0]?.userData.key || '', q = geos.get(o.geometry) || { keep: false, some: false, batched: !!o.isBatchedMesh };
     q.keep = q.keep || !!p || !!reads(o, o.material); q.some = q.some || /bark|leaf/.test(key); geos.set(o.geometry, q);
   });
+  const fine = new Set(); if (lite) for (const m of mats) for (const k of ['normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap']) if (m[k]) fine.add(m[k]);
   for (const m of mats) { for (const k in m) add(m[k]); const u = renderer.properties.get(m).uniforms; if (u) for (const k in u) { const v = u[k]?.value; if (k === 'tAnim' && v?.isTexture) v.userData.live = true; /* the stands take poses out of the clips while playing (stadium/rise.js) */ if (Array.isArray(v)) v.forEach(add); else add(v); } }
   let left = batch, n = 0; const all = tex.size + geos.size, turn = async (b) => { n++; left -= b; if (left < 0) { left = batch; renderer.getContext().flush(); onProgress(n, all); await nap(); } };
+  if (lite && maps?.B && maps.texB) { const t = maps.texB, w = maps.W1, h = maps.H1; t.dispose(); t.image = { data: half(maps.B, w, h), width: w >> 1, height: h >> 1 }; t.needsUpdate = true; }
   for (const t of tex) {
     const im = t.image, size = (im.width || im.naturalWidth || 0) * (im.height || im.naturalHeight || 0) * (im.depth || 1) * 4;
-    renderer.initTexture(t);
+    if (lite && fine.has(t) && size > 512 * 512 * 4) shrink(t, 512);
+    renderer.initTexture(t); if (lite) letGo(t);
     if (t.isDataTexture || t.isDataArrayTexture || t.isData3DTexture) if (size > 200000 && !t.userData.live) { t.source.data = { width: im.width, height: im.height, depth: im.depth, data: null }; for (const m of t.mipmaps) m.data = null; if (test) watch(t); }
     await turn(size);
   }

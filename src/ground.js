@@ -218,6 +218,8 @@ export const TERR_GLSL = `
     if (f.x + f.y <= 1.0) return a + (b - a) * f.x + (c - a) * f.y;
     return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y);
   }`;
+// soft patches of cover and damp: a phone does with two metres (src/memory.js)
+export function half(a, w, h) { const W = w >> 1, H = h >> 1, o = new Uint8Array(W * H * 4); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (let c = 0; c < 4; c++) { const k = (j * 2 * w + i * 2) * 4 + c; o[(j * W + i) * 4 + c] = (a[k] + a[k + 4] + a[k + w * 4] + a[k + w * 4 + 4] + 2) >> 2; } return o; }
 export function groundMaterial({ lite = false, cave = null } = {}) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 1 });
   return patch(mat, 'ground' + (lite ? 'L' : '') + (cave == null ? '' : 'c'), (sh) => {
