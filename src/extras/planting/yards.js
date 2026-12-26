@@ -13,7 +13,8 @@ const YARDS = {
     paved: [[-170.9, -246.2, -163, -238.3], [-170.9, -263.9, -163, -258.8]],
     seats: [[-165.2, -243.6], [-165.4, -260.9]].flatMap(([u, v]) => [['teakTable', u, v, 0, 1], ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ['teakChair', u + x * 0.78, v + y * 0.78, -x, -y])]) },
   [HOWARD]: { beds: [[-246.0, -262.4, -246.0, -274.4, 1.4, 'shrubs'], [-234.0, -243.5, -234.0, -258.5, 1.9, 'shrubs']], racks: [[-237.6, -244.6, -237.6, -252.4]] },
-  [SDH]: { beds: [[-203.6, -358.9, -209.4, -358.9, 1.3, 'shrubs'], [-175.6, -358.9, -181.4, -358.9, 1.3, 'shrubs']] },
+  // clipped bushes on both sides of the way to the three doors (dining.nd.edu); their number and distance from the walk are assumed
+  [SDH]: { beds: [[-203.6, -358.9, -209.4, -358.9, 1.3, 'shrubs'], [-175.6, -358.9, -181.4, -358.9, 1.3, 'shrubs'], [-197.9, -351.7, -205.8, -351.7, 2.0, 'domes'], [-182, -351.7, -189.9, -351.7, 2.0, 'domes']] },
   [NDH]: { beds: [[239.9, 134.4, 239.9, 106.6, 1.5, 'cover'], [239.9, 170.6, 239.9, 143, 1.5, 'cover'], [282.5, 88.8, 282.5, 94.4, 2.0, 'garden']] },
   // Stayer's court (facilities.nd.edu, completed projects; extent and rows of furniture: NAIP 2022, its kind assumed)
   [STAYER]: { beds: [[214.7, -786, 218.3, -786, 1.3, 'low'], [224.7, -786, 228.3, -786, 1.3, 'low'], [234.7, -786, 238.9, -786, 1.3, 'low'], [205.2, -786, 208.3, -786, 1.1, 'low']], paved: [[203.7, -801.6, 239.2, -786.05]],

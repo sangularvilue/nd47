@@ -21,8 +21,8 @@ const T = {
   16131678: ['Basilica', [0.580, 0.440, 0.245], { win: 'arch' }],
   206874639: ['Carroll', [0.480, 0.395, 0.225], { win: 'sash' }],
   594304561: ['Old College', [0.365, 0.272, 0.144], { win: 'sash' }],
-  16138828: ['Corby', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 16160222: ['Presbytery', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 206874642: ['Columba', [0.409, 0.307, 0.161], { win: 'sash', sure: 0 }],
-  16135456: ['Crowley', [0.600, 0.490, 0.305], { win: 'arch', sure: 0 }], 594678480: ['Visitation', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 594678479: ['Sandner', [0.398, 0.282, 0.157], { win: 'case' }],
+  16138828: ['Corby', [0.409, 0.307, 0.161], { win: 'arch', sure: 0 }], 16160222: ['Presbytery', [0.560, 0.445, 0.265], { win: 'arch' }], 206874642: ['Columba', [0.409, 0.307, 0.161], { win: 'sash', sure: 0 }],
+  16135456: ['Crowley', [0.600, 0.490, 0.305], { win: 'arch', sure: 0 }], 594678480: ['Visitation', [0.500, 0.395, 0.235], { win: 'sash' }], 16159493: ['Remick Family', [0.560, 0.440, 0.260], { win: 'sash' }], 594678479: ['Sandner', [0.398, 0.282, 0.157], { win: 'case' }],
   // mixed brown buff with flashed bricks, 1930s and the gothic halls in their manner
   16476186: ['Dillon', [0.360, 0.268, 0.185], { win: 'mull' }], 76245857: ['Alumni', [0.358, 0.268, 0.186], { roof: [0.34, 0.06, 1.0], win: 'mull' }], 76245805: ['Law School', [0.375, 0.283, 0.186], { roof: [0.50, 0.17, 1.6], win: 'mull' }],
   76245813: ['Cushing', [0.336, 0.250, 0.154], { win: 'mull' }], 76245835: ['South Dining', [0.400, 0.225, 0.137], { win: 'arch' }], 76245829: ['Rockne', [0.380, 0.300, 0.174], { win: 'mull' }],
@@ -33,7 +33,7 @@ const T = {
   // 1950s to 1990s: light buff, thin grey joints
   152170433: ['Keenan', [0.358, 0.282, 0.191], { win: 'band' }], 152170427: ['Stanford', [0.365, 0.272, 0.174], { win: 'band' }], 152170412: ['North Dining', [0.350, 0.262, 0.180], { win: 'case', sure: 0 }],
   3184210: ['Lewis', [0.560, 0.385, 0.200], { win: 'sash', stone: [0.36, 0.36, 0.33] }], 3184211: ['Moreau', [0.365, 0.272, 0.154], { win: 'band' }],
-  152170414: ['Grace', [0.336, 0.268, 0.181], { win: 'case', sure: 0 }], 152170418: ['Flanner', [0.336, 0.268, 0.181], { win: 'case', sure: 0 }], 16109829: ['Radiation', [0.329, 0.265, 0.181], { win: 'case', sure: 0 }],
+  152170414: ['Grace', [0.312, 0.238, 0.160], { win: 'case' }], 152170418: ['Flanner', [0.312, 0.238, 0.160], { win: 'case' }], 235217117: ['Fire Station', [0.400, 0.300, 0.185], { win: 'case' }], 76235099: ['Rolfs Aquatic', [0.343, 0.265, 0.171], { win: 'case' }], 16461610: ['Ricci', [0.225, 0.205, 0.185], { win: 'none' }], 16109829: ['Radiation', [0.329, 0.265, 0.181], { win: 'case', sure: 0 }],
   152170426: ['Pasquerilla East', [0.336, 0.275, 0.188], { win: 'case' }], 16568209: ['Pasquerilla West', [0.336, 0.272, 0.181], { win: 'case' }], 16075454: ['Knott', [0.372, 0.300, 0.188], { win: 'case' }], 16435558: ['Siegfried', [0.365, 0.279, 0.181], { win: 'case' }],
   43656200: ['DeBartolo Hall', [0.380, 0.290, 0.201], { roof: [0.22, 0.03, 1.15], win: 'case' }], 76245802: ['Keough', [0.358, 0.282, 0.178], { win: 'case' }], 76245842: ["O'Neill Family", [0.350, 0.275, 0.191], { win: 'case' }],
   76245786: ['McGlinn', [0.350, 0.290, 0.201], { roof: [0.04, 0.24, 1.05], win: 'case' }], 76245815: ['Welsh Family', [0.350, 0.293, 0.218], { roof: [0.04, 0.12, 1.1], win: 'case' }],
@@ -41,11 +41,11 @@ const T = {
   152173957: ['Ryan', [0.336, 0.268, 0.184], { win: 'mull' }], 16217291: ['Duncan Hall', [0.336, 0.232, 0.157], { roof: [0.05, 0.05, 1.15], win: 'case' }], 16149571: ['Morris Inn', [0.380, 0.279, 0.144], { win: 'pair' }],
   // since 2000: buff to pinkish brown, pale stone
   16379762: ['Jordan Science', [0.420, 0.280, 0.152], { roof: [0.18, 0.04, 0.9], win: 'mull' }], 76235096: ['Stinson-Remick', [0.387, 0.286, 0.168], { win: 'mull' }], 16148836: ['Geddes', [0.350, 0.243, 0.171], { win: 'mull' }],
-  397174211: ['Jenkins-Nanovic', [0.358, 0.250, 0.168], { win: 'mull' }], 448525478: ['McCourtney West', [0.358, 0.243, 0.164], { roof: [0.03, 0.28, 0.9], win: 'mull' }], 1210825305: ['McCourtney East', [0.358, 0.243, 0.164], { win: 'mull', sure: 0 }],
+  397174211: ['Jenkins-Nanovic', [0.358, 0.250, 0.168], { win: 'mull' }], 448525478: ['McCourtney West', [0.358, 0.243, 0.164], { roof: [0.03, 0.28, 0.9], win: 'mull' }], 1210825305: ['McCourtney East', [0.358, 0.243, 0.164], { win: 'mull' }],
   76235097: ['Performing Arts', [0.277, 0.232, 0.164], { roof: [0.24, 0.02, 1.1], win: 'mull' }], 198929102: ['Compton', [0.314, 0.222, 0.144], { win: 'tall' }], 16066088: ['Harris Track', [0.343, 0.229, 0.151], { win: 'case' }],
   16058808: ['Irish Athletic', [0.336, 0.261, 0.171], { win: 'tall' }], 198929103: ['Guglielmino', [0.365, 0.279, 0.151], { win: 'mull' }], 16075175: ['Corbett', [0.358, 0.254, 0.171], { win: 'mull' }], 16108956: ['Duncan Student Center', [0.365, 0.254, 0.157], { win: 'mull' }], 16108939: ["O'Neill", [0.350, 0.254, 0.171], { win: 'mull' }],
   726163744: ['Baumer', [0.372, 0.282, 0.178], { win: 'pair' }], 594247407: ['Dunne', [0.380, 0.261, 0.164], { roof: [0.04, 0.06, 1.2], win: 'pair' }], 594247410: ['Flaherty', [0.343, 0.247, 0.151], { roof: [0.05, 0.05, 1.2], win: 'pair' }],
-  986070416: ['Johnson Family', [0.358, 0.268, 0.184], { roof: [0.05, 0.05, 1.15], win: 'pair' }], 1152230781: ['Graham Family', [0.358, 0.257, 0.171], { win: 'pair', sure: 0 }], 76245789: ['Grojean', [0.400, 0.282, 0.172], { win: 'pair' }], 76245853: ['Coyle', [0.400, 0.282, 0.172], { win: 'pair' }],
+  986070416: ['Johnson Family', [0.358, 0.268, 0.184], { roof: [0.05, 0.05, 1.15], win: 'pair' }], 1152230781: ['Graham Family', [0.395, 0.280, 0.180], { win: 'pair' }], 76245789: ['Grojean', [0.400, 0.282, 0.172], { win: 'pair' }], 76245853: ['Coyle', [0.400, 0.282, 0.172], { win: 'pair' }],
   665964202: ['Walsh Family', [0.423, 0.325, 0.178], { win: 'arch' }], 351695732: ['Stayer', [0.365, 0.272, 0.171], { win: 'mull', sure: 0 }], 76235091: ['McKenna', [0.358, 0.257, 0.171], { win: 'mull', sure: 0 }], 1144488451: ['Raclin Murphy', [0.358, 0.268, 0.178], { win: 'case', sure: 0 }],
 };
 export const HALLS = Object.fromEntries(Object.entries(T).map(([id, [name, brick, o]]) => [id, { name, brick, roof: null, stone: null, gutter: 'dark', win: null, sure: 1, ...o }]));

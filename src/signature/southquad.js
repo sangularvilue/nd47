@@ -158,8 +158,9 @@ function rockne(P, gbs, tint) {
     E.wall(g, 0, D, 1, 7.9, [e], 0, tint, true); hollow(E, g, e, 0, -0.5, tint, true);
     for (const k of [8.3, 12.1, 15.9, 19.7, 23.5]) { const c = at(k); F.box(g, c - 0.42, c + 0.42, 0, 0.45, 1, 5.3, tint, true); T.quad(F.P(c - 0.46, 0.5, 5.3), F.P(c + 0.46, 0.5, 5.3), F.P(c + 0.46, 0, 5.95), F.P(c - 0.46, 0, 5.95), ...U, LIME); F.box(T, c - 0.46, c + 0.46, 0, 0.5, 5.18, 5.3, LIME); }
     F.box(T, -0.06, F.L + 0.06, -0.5, 0.1, 7.9, 8.1, LIME); F.box(T, 0, F.L, 0, 0.06, 7.35, 7.5, LIME); E.box(T, 0, D, -0.4, 0.1, 7.9, 8.1, LIME);
-    const q = (y, col, gb) => gb.quad(F.P(0, 0, y), F.P(F.L, 0, y), F.P(F.L, -D, y), F.P(0, -D, y), [0, 0], [6, 0], [6, 1], [0, 1], col); q(7.95, [0.8, 0.8, 0.8], gbs.roofs.flat); T.quad(F.P(0, -D, 7.4), F.P(F.L, -D, 7.4), F.P(F.L, 0, 7.4), F.P(0, 0, 7.4), ...U, LIME_D); q(RG + 0.05, LIME_D, T);
+    const q = (y, col, gb) => gb.quad(F.P(0, 0, y), F.P(F.L, 0, y), F.P(F.L, -D, y), F.P(0, -D, y), [0, 0], [6, 0], [6, 1], [0, 1], col); q(7.95, [0.8, 0.8, 0.8], gbs.roofs.flat); T.quad(F.P(0, -D, 7.4), F.P(F.L, -D, 7.4), F.P(F.L, 0, 7.4), F.P(0, 0, 7.4), ...U, shade(LIME_D, 0.45)); q(RG + 0.05, shade(LIME_D, 0.7), T);
     const K = look(P, 'E', -383.4, RV + s * 16.5, 23.4); for (const k of AR) pane(K, gbs, at(k), 1.7, 4, 6.3, 0, 2);
+    K.wall(g, 0, K.L, RG, 7.4, AR.map((k) => ({ a: at(k) - 1, b: at(k) + 1, y0: 3.8, y1: 6.5, r: 0 })), 0.02, shade(tint, 0.5), true); // the back of the loggia lies in its own shade, which the baked light is too coarse to know
   }
   // the middle bay
   const F = look(P, 'E', -379.8, RV, 9.6), m = 4.8, h = { a: m - 2.3, b: m + 2.3, y0: RF, y1: 11.6, r: 2.3 }, i = -1.1, ds = [-1, 1].map((s) => ({ a: m + s * 1.12 - 0.9, b: m + s * 1.12 + 0.9, y0: RF, y1: RF + 2.45, r: 0.75, pt: true })), w = win(m, 3, 8.5, 11.6, { r: 1.5, n: 3, ny: [10.3], ring: 0.16, z: 0.2 });

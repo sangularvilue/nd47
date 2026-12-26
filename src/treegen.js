@@ -36,12 +36,12 @@ export const VARIANTS = [
   { id: 'multiS', sp: 'multi', h: 5, cb: 1.15, r: 2.6, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.38, cells: [5], bark: 'maple', stems: 5, fine: 0.22, shell: 0.539, leaders: 5, mid: 850, bough: 0.42, fork: 0.08, out: 0.9, droop: 0.06, imp: 80 },
   // conifers. gap between whorls, arms in a whorl, len(t) length of a branch, slope(t) how it leaves the trunk, tip how far its end lifts, sag of the middle, hang share of shoots that hang, side spacing and length of the side twigs
   { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 1.6, r: 6.0, rt: 0.42, tw: 0.56, cells: [12], bark: 'pine', gap: 1.05, arms: 4.4, len: (t) => Math.pow(1 - t, 0.6), slope: (t) => 0.1 + 0.4 * t, tip: 0.1, sag: 0.5, hang: 0.85, veil: 1.3, side: [0.85, 0.36], mid: 6000, imp: 160, needle: 1 },
-  { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.0, r: 3.7, rt: 0.2, tw: 0.34, cells: [10], bark: 'pine', gap: 0.72, arms: 5, len: (t) => Math.min(1, 0.72 + 1.6 * t) * Math.pow(1 - t, 0.62), slope: (t) => 0.02 + 1.0 * t * t, tip: 0.35, sag: 0.1, hang: 0, side: [0.42, 0.56], mid: 1500, imp: 144, needle: 1 },
-  { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 4.6, r: 5.2, rt: 0.34, tw: 0.42, cells: [10], bark: 'pine', gap: 0.95, arms: 4.4, len: (t) => Math.min(1, 0.7 + 1.5 * t) * Math.pow(1 - t, 0.55), slope: (t) => -0.04 + 0.95 * t * t, tip: 0.35, sag: 0.12, hang: 0, side: [0.4, 0.56], mid: 2400, imp: 160, needle: 1 },
+  { id: 'pineM', sp: 'pine', con: 1, h: 14, cb: 2.0, r: 3.7, rt: 0.2, tw: 0.48, cells: [10], bark: 'pine', gap: 0.86, arms: 5, len: (t) => Math.min(1, 0.72 + 1.6 * t) * Math.pow(1 - t, 0.62), slope: (t) => 0.02 + 1.0 * t * t, tip: 0.35, sag: 0.1, hang: 0, side: [0.42, 0.56], mid: 1500, imp: 144, needle: 1 },
+  { id: 'pineL', sp: 'pine', con: 1, h: 23, cb: 4.6, r: 5.2, rt: 0.34, tw: 0.54, cells: [10], bark: 'pine', gap: 1.05, arms: 4.4, len: (t) => Math.min(1, 0.7 + 1.5 * t) * Math.pow(1 - t, 0.55), slope: (t) => -0.04 + 0.95 * t * t, tip: 0.35, sag: 0.12, hang: 0, side: [0.4, 0.56], mid: 2400, imp: 160, needle: 1 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.1, r: 2.0, rt: 0.09, tw: 0.33, cells: [12, 13], bark: 'pine', gap: 0.3, arms: 5.5, len: (t) => Math.pow(1 - t, 0.86), slope: (t) => -0.12 + 0.85 * t, tip: 0.3, sag: 0.1, hang: 0.3, side: [0.24, 0.46], mid: 2500, imp: 80, needle: 1 },
   { id: 'spruceM', sp: 'spruce', con: 1, h: 15, cb: 0.12, r: 3.4, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.52, arms: 5.5, len: (t) => Math.pow(1 - t, 0.8), slope: (t) => -0.3 + 1.05 * t, tip: 0.42, sag: 0.14, hang: 0.5, side: [0.33, 0.44], mid: 4600, imp: 144, needle: 1 },
   { id: 'spruceL', sp: 'spruce', con: 1, h: 22, cb: 0.3, r: 4.5, rt: 0.3, tw: 0.62, cells: [12], bark: 'pine', gap: 0.7, arms: 5.2, len: (t) => Math.pow(1 - t, 0.78), slope: (t) => -0.34 + 1.1 * t, tip: 0.45, sag: 0.16, hang: 0.55, side: [0.42, 0.42], mid: 4600, imp: 144, needle: 1 },
-  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.7, rt: 0.17, tw: 0.34, cells: [13], bark: 'pine', gap: 0.38, arms: 6, len: (t) => Math.pow(1 - t, 0.92), slope: (t) => 0.02 + 0.5 * t, tip: 0.12, sag: 0.05, hang: 0.12, side: [0.24, 0.46], mid: 5000, imp: 128, needle: 1 },
+  { id: 'bspruceM', sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.7, rt: 0.17, tw: 0.34, cells: [13], bark: 'pine', gap: 0.38, arms: 6, len: (t) => Math.pow(1 - t, 0.92), slope: (t) => 0.02 + 0.5 * t, tip: 0.12, sag: 0.05, hang: 0, stiff: 1, side: [0.24, 0.46], mid: 5000, imp: 128, needle: 1 },
   { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 1.2, r: 4.2, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.54, arms: 4.4, len: (t) => Math.min(1, 0.85 + t) * Math.pow(1 - t, 0.72), slope: (t) => 0.05 + 0.45 * t, tip: -0.25, sag: 0, hang: 0.25, side: [0.32, 0.5], mid: 4600, imp: 128, needle: 1 },
   // arborvitae: a narrow flame of upright fans, green to the ground
   { id: 'arborS', sp: 'arbor', con: 1, h: 5, cb: 0.05, r: 0.8, rt: 0.07, tw: 0.34, cells: [11], bark: 'pine', fans: 4600, mid: 1300, imp: 80, needle: 1 },
@@ -145,15 +145,15 @@ function conifer(s, rng) {
     for (let d = 0; d < L; d += step) { const f = d / L, up = up0 - s.sag * Math.sin(f * 2.6) * (1 - t) + s.tip * f * f * 1.8 * (1 - 0.5 * t), aa = a + bend * f, l = Math.hypot(1, up); x += Math.cos(aa) * step / l; z += Math.sin(aa) * step / l; h += up * step / l; if (h < 0.12) h = 0.12; p = add(x, h, z, p); nodes[p].out = f; pts.push([p, f, Math.cos(aa), up, Math.sin(aa)]); }
     const at = (d) => { const g = Math.max(0, Math.min(pts.length - 1.001, d / step - 1)), i = Math.floor(g), u = g - i, A = nodes[pts[i][0]], C = nodes[pts[Math.min(pts.length - 1, i + 1)][0]]; return [A.x + (C.x - A.x) * u, A.y + (C.y - A.y) * u, A.z + (C.z - A.z) * u, pts[i]]; };
     const row = (P, dx, dy, dz, len, from, to) => { // shoots along one twig from P
-      const gap = shoot * (pine ? 0.36 : 0.74), m = Math.max(1, Math.round(len / gap));
+      const gap = shoot * (pine ? 0.29 : 0.74), m = Math.max(1, Math.round(len / gap));
       for (let k = 0; k <= m; k++) {
         const f = k / m, q = f * len; tip = Math.min(1, from + (to - from) * f); const X = P[0] + dx * q, Y = P[1] + dy * q - (pine ? -0.12 : 0.1) * f * f * len, Z = P[2] + dz * q, e = k % 2 ? 1 : -1, sz = shoot * (0.8 + 0.45 * rng()) * (1 - 0.25 * t - 0.3 * t ** 5), sx = -dz * e, szz = dx * e;
         if (pine) { // brushes of long needles stand up along the outer wood and all round its end
-          const w = k === m ? 0.2 : 0.9; card(X, Y, Z, dx * 0.8 + sx * w * 0.8 + rd() * 0.2, 0.2 + 0.22 * rng(), dz * 0.8 + szz * w * 0.8 + rd() * 0.2, rd() * 0.5, 1, rd() * 0.5, sz); if (k % 2 === 0 || k === m) card(X, Y + 0.03, Z, dx * 0.6 - sx * 0.5 + rd() * 0.4, 0.55 + 0.4 * rng(), dz * 0.6 - szz * 0.5 + rd() * 0.4, rd(), 0.3 * rd(), rd(), sz * 0.8);
+          const w = k === m ? 0.2 : 0.9; card(X, Y, Z, dx * 0.8 + sx * w * 0.8 + rd() * 0.2, 0.1 + 0.2 * rng(), dz * 0.8 + szz * w * 0.8 + rd() * 0.2, rd() * 0.5, 1, rd() * 0.5, sz); if (k % 3 === 1 || k === m) card(X, Y, Z, dx * 0.6 - sx * 0.5 + rd() * 0.4, 0.3 + 0.3 * rng(), dz * 0.6 - szz * 0.5 + rd() * 0.4, rd(), 0.6, rd(), sz * 0.75);
         } else {
           const w = k === m ? 0.1 : 0.62; card(X, Y, Z, dx + sx * w + rd() * 0.12, dy - 0.12 + rd() * 0.12, dz + szz * w + rd() * 0.12, rd() * 0.45, 1, rd() * 0.45, sz);
           if (rng() < s.hang) { const g = rng() * 6.283, v = s.veil || 1, hz = sz * (0.75 + 0.35 * v * rng()); for (let u = 0; u < v; u += 0.8) card(X + rd() * 0.05, Y - u * hz * 0.8, Z + rd() * 0.05, dx * 0.3 + rd() * 0.18, -1, dz * 0.3 + rd() * 0.18, Math.cos(g), 0, Math.sin(g), hz), cards[cards.length - 1].slim = 0.62; }
-          else if (rng() < 0.25) card(X, Y, Z, dx + rd() * 0.5, 0.35, dz + rd() * 0.5, rd(), 0.3, rd(), sz * 0.85);
+          else if (rng() < (s.stiff ? 0.34 : 0.25)) card(X, Y, Z, dx + rd() * 0.5, s.stiff ? 0.15 + 0.5 * rd() : 0.35, dz + rd() * 0.5, rd(), 0.3, rd(), sz * 0.85);
         }
       }
     };
