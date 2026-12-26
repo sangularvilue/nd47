@@ -1,7 +1,7 @@
 // God Quad: the hand-modelled quad (Main Building, Basilica, ten halls, walks, beds), baked to compressed
 // meshes in assets/godquad and streamed by distance. The bake frame is already campus plan coordinates.
 import { mainTrees } from './signature/mainplants.js';
-import { brickTint } from './halls.js';
+import { brickTint, HALLS } from './halls.js';
 import * as THREE from 'three';
 import { HEMLOCKS, PLAZA, CAVE_END, onSteps, paved } from './grotto/plan.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -15,6 +15,7 @@ import { align, axisShift } from './axis.js';
 import { release } from './memory.js';
 import { robedFigure } from './figures.js';
 import { carve, bayRain } from './extras/doors/basilica_carve.js';
+import { noBikes } from './signature/north.js';
 import { shiftY } from './signature/mainroof.js'; // Main Building: heights changed after the bake
 import { EDIT, ADD, ironOut, loadHallFixes } from './extras/doors/halls.js';
 
@@ -25,7 +26,7 @@ export const toPlan = (x, z) => [A0[0] + x * CS + z * SN, A0[1] + x * SN - z * C
 export const inGQ = (x, y) => { const [a, b] = toHero(x, y); return a > REG[0] && a < REG[2] && b > REG[1] && b < REG[3]; };
 const MODELS = {
   MainBuilding1: ['Main Building'], Basilica2: ['Basilica of the Sacred Heart'], Sorin3: ['Sorin Hall'], Washington4: ['Washington Hall'], KofC5: ['Knights of Columbus Council Hall'],
-  LaFortune6: ['LaFortune Student Center'], Walsh7: ['Walsh Hall'], Crowley8: ['Crowley Hall of Music'], HayesHurley9: ['Hayes-Healy Center', 'Hurley Hall'], StEdwards10: ["Saint Edward's Hall"], ZahmCavanaugh11: ['Zahm Hall', 'Cavanaugh Hall'],
+  LaFortune6: ['LaFortune Student Center'], Walsh7: ['Walsh Hall'], Crowley8: ['Crowley Hall of Music'], HayesHurley9: ['Hayes-Healy Center'] /* Hurley: src/signature/midquad.js */, StEdwards10: ["Saint Edward's Hall"], ZahmCavanaugh11: ['Zahm Hall', 'Cavanaugh Hall'],
 };
 let MASK = null;
 // paving under a plan point: 0 none, 1 walk or bed, 2 asphalt
@@ -44,7 +45,7 @@ export async function prepareGodQuad(data) {
   ]);
   { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); MASK = g.getImageData(0, 0, img.width, img.height); data.gqMask = c; }
   const names = new Set(Object.values(MODELS).flat());
-  for (const b of data.buildings) if (names.has(b.n)) b.gq = true;
+  for (const b of data.buildings) if (names.has(b.n)) b.gq = true; else if (b.n === 'Hurley Hall') b.baked = true; // drawn like the other quads' halls, but its beds are the model's
   // paths inside the quad stay in the data (people walk them) but are no longer drawn; roads yield only where the quad has its own asphalt
   const roads = [];
   for (const r of data.roads) {
@@ -86,7 +87,9 @@ export function noBoulder(m, v, ix) {
 }
 async function loadPack(name) {
   const buf = await (await fetch(DIR + name)).arrayBuffer(), n = new DataView(buf).getUint32(0, true);
-  return { name, ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), b: new Uint8Array(buf, 4 + n) };
+  const p = { name, ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), b: new Uint8Array(buf, 4 + n) };
+  if (name.startsWith('HayesHurley9')) for (const m of p.m) if (m.c === 'brickH') m.c = 'brickB'; // flashed bricks in light and dark, not the even tan of the 1930s halls
+  return p;
 }
 // Old sandstone among the baked limestone and plain parts, and where rain runs off the sills (stone.bin, made by tools/godquad/stone.mjs)
 let stone = null;
@@ -107,9 +110,11 @@ function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose n
   return f;
 }
 const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.46, 0.41, 0.32], LaFortune6: [0.44, 0.365, 0.25] };   // linear albedo
+// Hayes-Healy (science.nd.edu/about/facilities, by eye): cream, tan and two browns laid at random, far apart in tone
+const FLASHED = { tint: [[0.68, 0.51, 0.31, 0.42], [0.52, 0.355, 0.205, 0.24], [0.29, 0.16, 0.09, 0.20], [0.18, 0.10, 0.06, 0.14]], mortar: [0.40, 0.36, 0.29], jitter: 0.08, hue: 0.04, header: 0 }, FLASHED_MEAN = [0.494, 0.345, 0.206];
 // one colour for the brick of each hall, over the measured blend
-const HUE = Object.fromEntries(Object.entries({ Basilica2: 16131678, MainBuilding1: 16131680, Washington4: 16137625, LaFortune6: 16135449, StEdwards10: 16214784, Sorin3: 16518932, Walsh7: 16460773, Crowley8: 16135456 }).map(([k, id]) => [k, brickTint(id, 'buff')])); // halls.js
-const hueOf = (p, c) => { const h = c === 'brick' && HUE[p.name.split('.')[0]]; return h && h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); };
+const HUE = Object.fromEntries(Object.entries({ Basilica2: 16131678, MainBuilding1: 16131680, Washington4: 16137625, LaFortune6: 16135449, StEdwards10: 16214784, Sorin3: 16518932, Walsh7: 16460773, Crowley8: 16135456 }).map(([k, id]) => [k, brickTint(id, 'buff')])); HUE.HayesHurley9 = HALLS[152169664].brick.map((v, i) => v / FLASHED_MEAN[i]); HUE.KofC5 = brickTint(595099291); // these two on the mix of the 1930s halls // halls.js
+const hueOf = (p, c) => { const h = /^brick[BR]?$/.test(c) && HUE[p.name.split('.')[0]]; return h && h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); };
 const hue = (p, m, v) => { const b = hueOf(p, m.c); if (b) { for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
 // Arrises of the two closest levels (edges/<hall>.bin and <hall>.near.bin, made by tools/godquad/edges.mjs): four bits a triangle
 async function loadEdges(p, name) {
@@ -228,7 +233,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls: the even tan one of the other quads.
     if (c === 'sand') sandSkin(m, lite ? 'l' : '');
     if (c === 'brick') wallBrick(m, { mix: 'buff', algae: 0.2, scale: [2.1333, 2.032], world: false, key: c });
-    else if (brick) wallBrick(m, { mix: 'south', scale: [2.1333, 2.032], world: false, key: c });
+    else if (brick) wallBrick(m, { mix: c === 'brickB' ? FLASHED : 'south', scale: [1.0667, 1.016], /* these packs count two to the metre: at the scale of the others their bricks came out half as long and blurred */ world: false, key: c });
     if (/^gold/.test(c)) patch(m, 'leafgold', (sh) => { // sheets of leaf: faint laps, a little more or less burnished from sheet to sheet
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec3 lf = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(0.94), lf, 0.38);\n#endif')
         .replace('float roughnessFactor = max(0.03, vRM.x);', 'float lfA = qn(vGP * 1.3) * 0.6 + qn(vGP * 4.7) * 0.4; diffuseColor.rgb *= mix(vec3(0.93, 0.88, 0.76), vec3(1.0), smoothstep(0.25, 0.6, lfA)); float roughnessFactor = uLeaf + 0.16 * lfA;').replace('#include <common>', '#include <common>\n uniform float uLeaf;'); sh.uniforms.uLeaf = LEAF; });
@@ -250,7 +255,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   // what may lie under the new walks stays until they have been cut out (extras/walks/front.js, in the frames after a level arrives). A lost context reloads the page (main.js).
   const bare = new WeakSet(), drop = (g) => { for (const a of [g.index, ...Object.values(g.attributes).map((q) => q.data || q)]) if (!bare.has(a)) { bare.add(a); release(a); } };
   const letGo = (g, c) => { if (/^(plain|lime)$/.test(c)) setTimeout(drop, 8000, g); else drop(g); };
-  const EDITS = { ...EDIT, Basilica2: carve, site: (m, v, ix) => (m.c === 'gran' ? noBoulder(m, v, ix) : ix) };
+  const EDITS = { ...EDIT, Basilica2: carve, site: (m, v, ix) => (m.c === 'gran' ? noBoulder(m, v, ix) : m.c === 'plain' ? noBikes(m, v, ix) : ix) };
   const build = async (p, list, { cast = true } = {}) => {
     const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = async (m, v, ix) => { if (site) Object.assign(m, align(m, v)); const k = EDITS[hall] ? await EDITS[hall](m, v, ix, level(m), rest) : ix; ironOut(m, v); return k; }, site = /^(site|sacredheart)/.test(p.name);
     const streamed = level(list[0] || {}) < 2 && hall in MODELS && hall !== 'Basilica2'; let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); } };

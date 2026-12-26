@@ -159,7 +159,7 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
     for (let i = 0; i < m;) { if (dep[i] < 0.95) { i++; continue; } let j = i; while (j + 1 < m && dep[j + 1] >= 0.95) j++; if (j - i > 5) lay(b, at(i * 0.5, 0), r, (j - i + 1) * 0.5, dep.slice(i, j + 1), [i ? true : r.end[0], j < m - 1 ? true : r.end[1]], schemeOf(b) === 'grasses' ? 'loaves' : schemeOf(b), rng); i = j + 1; }
   }
   for (const b of data.buildings) {
-    if (b.part || (b.gq && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
+    if (b.part || ((b.gq || b.baked) && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
     const scheme = schemeOf(b), rng = mulberry(b.id | 0), share = SPORT.test(b.n) ? 0.3 : b.n ? 0.74 : 0.5;
     for (const f of facades(b)) {
       if (b.bare?.some((r) => inPoly([(f.a[0] + f.c[0]) / 2 + f.n[0], (f.a[1] + f.c[1]) / 2 + f.n[1]], r))) continue; // porches and drives

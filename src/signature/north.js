@@ -174,8 +174,12 @@ export const northGround = () => [
   floor(68, 72.1, 88.4, 101.99, (a, b) => { const d = Math.min(b - 88.4, 101.99 - b); return d > 2.2 ? (a > 71.8 ? 1.93 : 1.61) : a < 69.7 ? 0.49 + Math.floor(d / 0.318) * 0.16 : null; }), // LaFortune: two flights along the wall up to the portico
 ];
 
+// Hayes-Healy: the bake's porch stood 12 m too far west and was half as wide as the real one (lidar 2017, NAIP 2022); the porch is drawn in midquad.js. Hurley, in the same model, is drawn there too.
+const HAYES_OUT = (P) => P.every((p) => p[1] > 213.75) || P.every((p) => p[0] > 92 && p[0] < 109.8 && p[1] < 194.05 && p[2] < 4.6 && (p[1] < 193.62 || p[0] < 99.75)) && P.some((p) => p[1] < 193.62);
+export const noBikes = (m, v, ix) => edit(m, v, ix, () => false, (P) => P.every((p) => p[0] > 103.5 && p[0] < 124.6 && p[1] > 189.7 && p[1] < 192.1 && p[2] < 2)); // a row of bicycles with solid wheels, now in front of the steps
 export const NORTH_EDIT = {
   Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return ix; },
+  HayesHurley9: (m, v, ix) => edit(m, v, ix, () => false, HAYES_OUT),
   ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, () => false, (P) => inJunction(P)); },
   StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, () => false, (P) => inPorch(P)); },
 };

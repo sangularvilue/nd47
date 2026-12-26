@@ -1,0 +1,7 @@
+// node tools/foliage/kerb.mjs : no conifer's skirt of branches may lie over a road, walk or paved area. Independent of the order of the trees: every outcome of the draw is tried.
+import fs from 'fs'; import { kerbs, conifer, skirt } from '../../src/skirts.js';
+const data = JSON.parse(fs.readFileSync('data/campus.json')), f = JSON.parse(fs.readFileSync('data/tree_fixes.json')), key = (x, y) => x.toFixed(1) + ',' + y.toFixed(1), to = new Map(f.move.map((m) => [key(m[0], m[1]), m])), gone = new Set(f.drop.map((d) => key(d[0], d[1])));
+const trees = data.trees.filter((t) => t[3] && !gone.has(key(t[0], t[1]))).map((t) => { const m = to.get(key(t[0], t[1])); return m ? [m[2], m[3], ...t.slice(2)] : t; }), kerb = kerbs(data); let bad = 0, near = 0;
+for (const t of trees) { const h = t[2] * 16, k = kerb(t[0], t[1]); let hit = false; for (let u = 0.005; u < 1; u += 0.01) { const s = conifer(u, h, k); if (s !== 'pine' && (s === 'arbor' ? h * 0.2 : skirt(h)) > k) hit = true; } if (hit) bad++; if (conifer(0.1, h, k) === 'pine') near++; }
+const show = trees.filter((t) => Math.hypot(t[0] + 70.5, t[1] + 760) < 6).map((t) => `${t[0]},${t[1]} ${(t[2] * 16).toFixed(1)} m high, kerb ${kerb(t[0], t[1]).toFixed(2)} m: ${[0.1, 0.55, 0.9].map((u) => conifer(u, t[2] * 16, kerb(t[0], t[1]))).join(' / ')}`);
+console.log(trees.length, 'conifers,', near, 'stand too close to paving for a skirt; at the bookstore:', show); console.log(bad ? `FAIL ${bad} skirts over paving` : 'ok   no skirt over paving'); process.exit(bad ? 1 : 0);
