@@ -20,7 +20,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Optional reference layer: Google Photorealistic 3D Tiles, streamed live with the viewer's own API key (never stored here)
 - People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox)
 - Wall materials (`assets/walls/`): bricks of the halls from the 1930s on cut from ambientCG Bricks105, stones from Poly Haven sandstone_blocks_05, concrete_wall_008 (all CC0); the buff brick of the older halls and the limestone are procedural. All made by `tools/walls/make_tiles.py`
-- People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`.
+- People: Microsoft Rocketbox Avatar Library (MIT, https://github.com/microsoft/Microsoft-Rocketbox). Packed, re-dyed and baked for GPU animation by `tools/people/`. Smaller files for phones (`anim_*_s.bin`, `*_ns.jpg`, `assets/faces/gen/skins_s.webp`) are cut from these by `tools/people/lite.py`.
 - How people move (`assets/people/anim_*.bin`, made by `tools/people/clips.mjs`): motion capture of the Microsoft Rocketbox library (MIT, as above) and, for the
   manner of walking (hands in pockets, on the phone, old, proud, elated, waving, skipping, hands behind the back), of the 100STYLE dataset by Ian Mason, Sebastian
   Starke and Taku Komura, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/, https://doi.org/10.5281/zenodo.8127870, paper https://doi.org/10.1145/3522618).

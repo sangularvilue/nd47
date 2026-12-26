@@ -24,8 +24,8 @@ export function mainPlants(quad, plan) {
     // along the wall: a bed 3.5 m deep, the hedge behind, flowers in front of it
     const [e0, e1] = ENDS, len = e1 - e0, a0 = s < 0 ? -e1 : e0, D = (t) => 3.55 - 0.6 * (2 * Math.max(0, Math.min(1, t / len)) - 1) ** 6, at = (t, d) => P(a0 + t, 4.45 + d), o = []; for (let i = 0; i <= 14; i++) o.push(at(len * i / 14, D(len * i / 14))); o.unshift(at(0, 0.02)); o.push(at(len, 0.02));
     plan.beds.push({ o, a: at(0, 0), u: [CS, SN], n: [SN, -CS], len, D, b: null, hand: true, wide: true });
-    const m = Math.round((len - 0.3) / 1.36), kH = 0.86 / HEDGE[1]; for (let i = 0; i < m; i++) put('hedge', a0 + 0.15 + (len - 0.3) * (i + 0.5) / m, 5.05, (i % 2) * Math.PI, kH, -1, (len - 0.3) / m / (2 * HEDGE[0] * kH) * 1.04, 0.3); solid(a0 + 0.1, a0 + len - 0.1, 4.7, 5.42);
-    for (let t = 0.45; t < len - 0.35; t += 0.44) for (let i = 0; i < 4; i++) { const u = t + (i % 2) * 0.22, d = 1.6 + i * 0.44; if (d > D(u) - 0.2) continue; const r = rnd(++n); put('mum', a0 + u, 4.45 + d + (r - 0.5) * 0.1, r * 6.283, 0.78 + 0.22 * rnd(++n), r < 0.52 ? 10 : r < 0.6 ? 6 : 2); }
+    const m = Math.round((len - 0.3) / 1.36), kH = 0.86 / HEDGE[1]; for (let i = 0; i < m; i++) put('hedge', a0 + 0.15 + (len - 0.3) * (i + 0.5) / m, 5.05, (i % 2) * Math.PI, kH, -1, (len - 0.3) / m / (2 * HEDGE[0] * kH) * 1.1, 0.3); solid(a0 + 0.1, a0 + len - 0.1, 4.7, 5.42);
+    for (let t = 0.45; t < len - 0.35; t += 0.44) for (let i = 0; i < 4; i++) { const u = t + (i % 2) * 0.22, d = 1.6 + i * 0.44; if (d > D(u) - 0.2) continue; const r = rnd(++n); put('mum', a0 + u, 4.45 + d + (r - 0.5) * 0.1, r * 6.283, 0.78 + 0.22 * rnd(++n), r < 0.52 ? 15 : r < 0.6 ? 6 : 2); }
     put('round', s * 3.95, 12.7, rnd(++n) * 6, 0.5);
   }
   return plan;
