@@ -815,3 +815,17 @@ node tools/character/review-test.cjs
 ```
 
 12 Python tests passed. Three complete blinks hide both irises at 66–67, 123–124 and 228–229. Both pupils are at least 75% exposed in 174 of 186 samples. Relative to the projected globe centre, the mean of the two pupil positions moves by more than one pixel in only six of 170 adjacent visible pairs. The median step is 0.019 px at 384 square. The median discrepancy between the darkest patch and predicted centre is 0.76 px. This cannot verify such small movements visually. The camera angle uses the same 0.049 rad visual axis compensation as the rig. Shadows, tears and lashes can all bias the image readings. The lip corners still relax too far before the smile. Continue checking the captured-image result as well as the solver.
+
+## 46 · Resolve individual strands from the film groom
+
+[First 896 px frame](evidence/tuft-study.png)
+
+Start from section 44’s eased cache. The new optional combed look generates seven hairs per guide with individual lengths, rotating local tangent axes and tapered radii, producing 52,640 curves from Reed’s 7,520 editable guides. Keep the Interview camera and light rig. Widen the cuticle reflection. Retain the exact curve positions, tints and radii in curves.npz. The CPU pass projects the posed curves and their animated tip offsets, evaluates cardinal splines, depth-tests each subpixel and removes broad pigment variations that Cycles already shaded. Gate this detail by the corresponding through-lens Cycles coverage. Lighting, occlusion by other objects and broad reflections still depend on the Cycles samples. The detail approximation is pinhole and intended for this short cut and locked camera. Inspect fine edges for excess crispness.
+
+```sh
+g++ -std=c++17 -O3 -shared -fPIC tools/character/filaments.cpp -o "$w/filaments.so"
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/eased/cache" "$w/combed" 896 24 115 116 1 combed passes
+python tools/character/filaments.py "$w/eased/cache" "$w/combed" "$w/filaments.so" --ss 6 --grain .05 --strength 1.25
+```
+
+The first study applies the 1.25 multiplier after the gain clamp. The command above clamps the final multiplier, so a few extreme highlights differ. The ear-side reflection breaks into finer lines, but some roots emerge together in a sharp point at the part. The separate high-contrast trial at 2.25 was excessively sharp and was discarded.

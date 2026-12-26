@@ -76,7 +76,7 @@ def fibers(guides, copies=5, bend=1.0, interview=False):
     )
 
 
-def hair_material(recipe, interview=False):
+def hair_material(recipe, interview=False, combed=False):
     mat = bpy.data.materials.new("Cuticle")
     mat.use_nodes = True
     nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
@@ -85,6 +85,12 @@ def hair_material(recipe, interview=False):
     bs.inputs["Radial Roughness"].default_value = 0.235 if interview else 0.29
     bs.inputs["Random Roughness"].default_value = 0.14
     bs.inputs["IOR"].default_value = 1.55
+    if combed:
+        # Widen the longitudinal reflection on the aligned temple hairs.
+        bs.inputs["Roughness"].default_value = 0.286
+        bs.inputs["Radial Roughness"].default_value = 0.325
+        bs.inputs["Random Roughness"].default_value = 0.24
+        bs.inputs["IOR"].default_value = 1.475
     h = recipe["color"]
     pigment = [max(0.001, (int(h[i : i + 2], 16) / 255) ** 2.2) for i in (1, 3, 5)]
     random = nodes.new("ShaderNodeHairInfo").outputs["Random"]
@@ -124,7 +130,7 @@ def hair_material(recipe, interview=False):
     return mat
 
 
-def bind_groom(head, take, interview=False):
+def bind_groom(head, take, interview=False, archive=None):
     curves = bpy.data.hair_curves.new("Groom")
     obj = bpy.data.objects.new(curves.name, curves)
     bpy.context.scene.collection.objects.link(obj)
@@ -134,12 +140,21 @@ def bind_groom(head, take, interview=False):
     recipe = take["recipe"]
     # Limit extra crown volume for a buzz cut and for already curled hair.
     bend = min(1.0, recipe["length"] / 4) * min(1.0, (110 - recipe["curl"]) / 100)
-    strands, radii, tint = fibers(take["guides"], bend=bend, interview=interview)
+    if archive is None:
+        strands, radii, tint = fibers(take["guides"], bend=bend, interview=interview)
+    else:
+        from comb import comb
+
+        strands, radii, tint = comb(take["guides"], bend)
+        # Retain the actual posed inputs to Cycles for the detail pass.
+        np.savez(archive, strands=strands, radii=radii, tint=tint)
     count, steps = strands.shape[:2]
     curves.add_curves([steps] * count)
     curves.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", radii.ravel())
     curves.attributes.new("tuftTint", "FLOAT", "CURVE").data.foreach_set("value", tint)
-    curves.materials.append(hair_material(take["recipe"], interview=interview))
+    curves.materials.append(
+        hair_material(take["recipe"], interview=interview, combed=archive is not None)
+    )
     tips = np.linspace(0, 1, steps, dtype="f")[None, :, None] ** 2
     offsets = np.zeros((len(take["frames"]), 3), dtype="f")
     if take.get("hairOffsets"):

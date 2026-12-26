@@ -1,0 +1,109 @@
+"""Resolve subpixel pigment variation on Cycles' actual combed hair curves.
+
+Build the optional CPU rasterizer with
+g++ -O3 -shared -fPIC -std=c++17 tools/character/filaments.cpp -o /tmp/curves.so
+"""
+
+import argparse
+import ctypes as ct
+import json
+from pathlib import Path
+
+import numpy as np
+import OpenEXR
+from scipy.ndimage import gaussian_filter
+
+from optics import LENS, SENSOR
+from strand_motion import StrandMotion, matrix
+from resolve import agx, oidn, resolve
+
+
+def rasterize(lib, points, shade, width, ss):
+    points = np.require(points, dtype="f", requirements=["C", "A"])
+    shade = np.require(shade, dtype="f", requirements=["C", "A"])
+    if not (0 < width <= 4096 and 1 <= ss <= 12 and width * ss <= 8192):
+        raise ValueError("Invalid supersample buffer size")
+    if (
+        points.ndim != 3
+        or points.shape[2] != 4
+        or points.shape[1] < 2
+        or shade.shape != (len(points),)
+    ):
+        raise ValueError("Expected NxKx4 points and N tints")
+    if not np.isfinite(points).all() or not np.isfinite(shade).all() or (points[..., 3] < 0).any():
+        raise ValueError("Invalid curve data")
+    if np.max(np.abs(points), initial=0) > 10 or points.size >= 2**31:
+        raise ValueError("Expected metre-scale camera coordinates")
+    array = np.ctypeslib.ndpointer(dtype=np.float32, flags=("C_CONTIGUOUS", "ALIGNED"))
+    draw = lib.render_curves
+    draw.argtypes = [array, array, ct.c_int, ct.c_int, ct.c_int, ct.c_int, ct.c_float, array]
+    draw.restype = None
+    result = np.zeros((width, width, 2), "f")
+    draw(points, shade, *points.shape[:2], width, ss, width * LENS / SENSOR, result)
+    return result
+
+
+def detail(field, coverage, strength):
+    """Band-limit the log pigment signal, dividing out partial coverage."""
+    density, mask = np.moveaxis(field, -1, 0)
+    radius = max(1.35, len(mask) / 325)
+    broad = gaussian_filter(density, radius) / np.maximum(0.01, gaussian_filter(mask, radius))
+    # Suppress isolated subpixels and raster noise on the soft silhouette.
+    high = gaussian_filter(density - mask * broad, 0.39)
+    weight = np.clip(coverage * 1.35, 0, 1)
+    return 1 + weight * np.clip(strength * high, -0.47, 0.53)
+
+
+class Filaments:
+    def __init__(self, cache, passes, library, ss, strength):
+        take = json.loads((cache / "scene.json").read_text())
+        self.camera = StrandMotion(take, passes, [])
+        hair_id = next(i for i, part in enumerate(take["meshes"]) if part["name"] == "hair")
+        self.transforms = [matrix(frame[hair_id]) for frame in take["frames"]]
+        self.offsets = np.array(take.get("hairOffsets", np.zeros((len(self.transforms), 3))), "f")
+        self.library = ct.CDLL(str(library.resolve()))
+        self.ss, self.strength = ss, strength
+        with np.load(passes / "curves.npz") as hair:
+            self.paths = hair["strands"]
+            self.radii = hair["radii"]
+            self.tint = np.log(np.clip(hair["tint"], 0.1, 5))
+        self.tips = np.linspace(0, 1, self.paths.shape[1], dtype="f")[None, :, None] ** 2
+
+    def project(self, frame, width):
+        transform = self.transforms[frame]
+        basis = self.camera.basis.copy()
+        basis[2] *= -1
+        pose = self.paths + self.tips * self.offsets[frame]
+        view = pose @ (basis @ transform[:3, :3]).T + basis @ (transform[:3, 3] - self.camera.eye)
+        return rasterize(
+            self.library, np.concatenate([view, self.radii], axis=2), self.tint, width, self.ss
+        )
+
+    def gain(self, frame):
+        with OpenEXR.File(
+            str(self.camera.passes / f"{frame:04d}.exr"), separate_channels=True
+        ) as exr:
+            coverage = exr.channels()["ViewLayer.Strand.B"].pixels.astype("f")
+        field = self.project(frame, len(coverage))
+        return detail(field, coverage, self.strength)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cache", type=Path)
+    parser.add_argument("passes", type=Path)
+    parser.add_argument("library", type=Path)
+    parser.add_argument("--ss", type=int, default=6)
+    parser.add_argument("--grain", type=float, default=0.055)
+    parser.add_argument("--strength", type=float, default=1.15)
+    args = parser.parse_args()
+    filaments = Filaments(args.cache, args.passes, args.library, args.ss, args.strength)
+    processor = agx()
+    device = oidn.NewDevice()
+    oidn.CommitDevice(device)
+    try:
+        for path in sorted(args.passes.glob("*.exr")):
+            gain = filaments.gain(int(path.stem))
+            resolve(path, device, processor, args.grain, gain).save(path.with_suffix(".png"))
+    finally:
+        oidn.ReleaseDevice(device)

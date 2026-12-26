@@ -28,6 +28,7 @@ def fingerprint(cache, hdri, look, size, samples):
     for path in [
         hdri,
         *(HERE / name for name in ("cycles.py", "optics.py", "fibers.py", "locks.py")),
+        *([HERE / "comb.py"] if look == "combed" else []),
         cache / "scene.json",
         cache / "face.bin",
         cache / "outfit.bin",
@@ -118,12 +119,17 @@ def render():
     parser.add_argument("cache", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument(
-        "--look", choices=("window", "portrait", "recital", "interview"), default="portrait"
+        "--look",
+        choices=("window", "portrait", "recital", "interview", "combed"),
+        default="portrait",
     )
     parser.add_argument(
         "--stable-hair",
         action="store_true",
         help="Track the interview pigment pass across adjacent frames",
+    )
+    parser.add_argument(
+        "--filaments", type=Path, help="Optional compiled curve rasterizer for the combed look"
     )
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2)
@@ -137,6 +143,8 @@ def render():
         help="Reuse verified unchanged EXRs after a face-only edit",
     )
     args = parser.parse_args()
+    if args.filaments and (args.look != "combed" or not args.filaments.is_file()):
+        parser.error("--filaments requires --look combed and a shared library")
     if args.stable_hair and args.look != "interview":
         parser.error("--stable-hair requires --look interview")
     cache, out = args.cache.resolve(), args.out.resolve()
@@ -184,6 +192,9 @@ def render():
     combined = out / (args.look + "-comparison.mp4")
     if args.reference and args.reference.resolve() in (video, combined):
         raise ValueError("Use a separate reference take")
+    if args.filaments and not missing and not (frames / "curves.npz").is_file():
+        # Rebuild the bind geometry even when every EXR was reused.
+        missing.append(str(target[0]))
     if missing:
         subprocess.run(
             [
@@ -214,12 +225,18 @@ def render():
         from strand_motion import StrandMotion
 
         motion = StrandMotion(take, frames, target)
+    if args.filaments:
+        from filaments import Filaments
+
+        hair = Filaments(cache, frames, args.filaments, 7, 1.15)
     device = oidn.NewDevice()
     oidn.CommitDevice(device)
     try:
         processor = agx()
         for i in target:
             gain = motion.filtered(i) if motion else None
+            if args.filaments:
+                gain = hair.gain(i)
             resolve(frames / f"{i:04}.exr", device, processor, args.grain, gain).save(
                 frames / f"{i:04}.png"
             )
@@ -267,6 +284,12 @@ def render():
         "stableHair": args.stable_hair,
         "video": check(video, expected, size, size),
     }
+    if args.filaments:
+        report["filaments"] = {
+            "ss": hair.ss,
+            "strength": hair.strength,
+            "librarySha256": hashlib.sha256(args.filaments.read_bytes()).hexdigest(),
+        }
     if reuse_log is not None:
         reuse_log["rendered"] = list(map(int, missing))
         report["reuse"] = reuse_log

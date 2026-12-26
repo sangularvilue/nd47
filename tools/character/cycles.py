@@ -19,7 +19,8 @@ args = sys.argv[sys.argv.index("--") + 1 :]
 src, out = map(Path, args[:2])
 size, samples, begin, stop, stride = map(int, args[2:7])
 options = set(args[7:])
-interview = "interview" in options
+combed = "combed" in options
+interview = "interview" in options or combed
 recital = "recital" in options or interview
 portrait = "portrait" in options or recital
 if options - {
@@ -31,10 +32,11 @@ if options - {
     "portrait",
     "recital",
     "interview",
+    "combed",
     "coverage",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed and coverage"
     )
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
@@ -342,7 +344,9 @@ for k, part in enumerate(take["meshes"]):
             src / "face.bin", np.float32, mode="r", shape=(len(take["frames"]), head_count, 3)
         )
 
-update_hair = bind_groom(objects[hair_id], take, interview=interview)
+update_hair = bind_groom(
+    objects[hair_id], take, interview=interview, archive=out / "curves.npz" if combed else None
+)
 facial_colors = []
 for scale in (0.65, 1, 1.55):
     m = take["meshes"][hair_id]["mats"][0].copy()
