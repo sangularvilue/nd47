@@ -699,3 +699,19 @@ python tools/character/resolve.py "$w/still" "$w/still" .085
 ```
 
 The cache exporter and neckline tool use the editor import map with direct actor imports to keep a WebGL loop off the render CPU. Keep the normal browser tests as an independent editor check. The seam regression test verifies the direction of shared edges and matching skin weights. 34 Node tests and 3 speech-cache tests passed.
+
+## 39 · Expression intensity
+
+[Saved 85% performance](evidence/phrased.json) · [Contact study](evidence/interview-contact.json) · [Cadence](evidence/interview-cadence.json)
+
+In Performance & export choose Pitch take, then drag Expression intensity. Changes apply at the playhead without rebuilding the actor or restarting audio. A delayed energy window gives the cheeks more time to relax than the lips. A pitch change leads one brow, a small sideways shift follows the jaw and the corners pull unequally. Importing a track can still override each control. The slider is an artistic gain, with no physical calibration. Use 0% to restore the previous take.
+
+```sh
+node tools/character/recital-test.cjs
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/export.cjs "$w/phrased/cache" 24 - docs/character/evidence/phrased.json
+python tools/character/measure.py "$w/phrased/cache" --visibility --portrait
+python tools/character/cadence.py "$w/phrased/cache"
+```
+
+35 tests passed. Chromium played the voice and changed intensity at the paused frame, saved and reopened the performance on Ellis, and returned to 0% on a fresh pitch take. Across the full 402-frame Reed cache all ten sampled M/B/P centres hid the oral cavity and all six blink centres hid the eye. Median eye gaps moved to 6.58 and 7.01 mm. The peak change in lip opening during the shot rose from 7.38 mm to 7.87 mm at frame 210. More expressive motion can also make a quick release more obvious. Test in motion. There is still no captured face to compare against.

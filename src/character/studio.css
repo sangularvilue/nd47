@@ -366,6 +366,18 @@ details {
 .capture label {
   font-size: 12px;
 }
+#phraseControl {
+  margin-top: 12px;
+  font-size: 13px;
+}
+#phraseValue {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+#phrasing {
+  width: 100%;
+  margin: 8px 0 0;
+}
 .referencePanel {
   border-top: 1px solid var(--line);
   margin-top: 14px;

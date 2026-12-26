@@ -60,6 +60,8 @@ export function checkPerformance(c, keys) {
               Math.abs(row[2]) <= 1,
           ))) ||
       !Array.isArray(d.energy) ||
+      (d.phrasing !== undefined &&
+        (!d.inflection || !Number.isFinite(d.phrasing) || d.phrasing < 0 || d.phrasing > 1)) ||
       (d.inflection !== undefined &&
         (!Array.isArray(d.inflection) ||
           d.inflection.length !== d.energy.length ||
@@ -160,6 +162,50 @@ function sampleCue(curve, t) {
   const index = Math.max(0, Math.min(curve.length - 1, t * 25));
   const k = Math.floor(index);
   return curve[k] + (index - k) * ((curve[k + 1] ?? curve[k]) - curve[k]);
+}
+
+// Carry a syllable into the cheeks after the lips have already moved
+// to its next consonant. Sample a fixed window for repeatable random seeks.
+function phrase(voice, t, pitch, smile, roll, seal, rounded, values) {
+  const strength = voice.phrasing;
+  const energy = (delta) => sampleCue(voice.energy, t + delta);
+  const sustained =
+    0.18 * energy(-0.196) +
+    0.32 * energy(-0.119) +
+    0.29 * energy(-0.051) +
+    0.16 * energy(0.02) +
+    0.05 * energy(0.073);
+  const attack = Math.max(0, energy(0.048) - energy(-0.08));
+  const rise = sampleCue(pitch, t + 0.067) - sampleCue(pitch, t - 0.101);
+  const release = sampleCue(pitch, t - 0.092);
+  const emphasis = strength * sustained * (0.38 + 0.62 * Math.abs(release));
+  const grin = strength * smile * (0.54 + sustained);
+  const freedom = (1 - seal) * (1 - rounded);
+  const bias = Math.max(-0.55, Math.min(0.55, 4 * roll + 0.32 * release + 0.18));
+  const shift = (0.105 * emphasis + 0.19 * grin) * bias;
+  // Move the mandible with the cheeks without prying apart a lip seal.
+  values.jawLeft += Math.max(0, shift) * freedom;
+  values.jawRight += Math.max(0, -shift) * freedom;
+  for (const side of ['L', 'R']) {
+    const sign = side === 'L' ? 1 : -1;
+    const lead = 1 + sign * bias;
+    const tighten = (0.29 * emphasis + 0.51 * grin) * lead;
+    const add = (name, weight) => {
+      const key = name + '_' + side;
+      values[key] = clamp((values[key] || 0) + weight);
+    };
+    const open = 1 - values['eyeBlink_' + side];
+    add('cheekRaiser', tighten);
+    add('cheekSquint', 0.61 * tighten);
+    add('eyeSquint', 0.34 * tighten * open);
+    add('browDown', strength * (0.075 * sustained + 0.17 * Math.max(0, -rise)) * (2 - lead));
+    add('browOuterUp', strength * (0.11 * attack + 0.09 * Math.max(0, rise)) * lead);
+    add('noseSneer', 0.18 * tighten * freedom);
+    add('mouthDimple', 0.54 * tighten * freedom);
+    add('mouthSmile', 0.61 * grin * lead * freedom);
+    add('mouthUpperUp', 0.095 * tighten * freedom);
+    add('mouthLowerDown', 0.07 * emphasis * (2 - lead) * freedom);
+  }
 }
 
 export function sample(clip, seconds, talk = true) {
@@ -377,6 +423,7 @@ export function sample(clip, seconds, talk = true) {
     values.browDown_R = 0.085 * negative;
     values.mouthShrugUpper = 0.12 * Math.max(0, -release) * slack;
   }
+  if (pitchCue && delivery.phrasing) phrase(delivery, t, pitchCue, smile, roll, seal, rounded, values);
   if (talk)
     for (const [key, keys] of Object.entries(clip.tracks)) {
       const i = keyIndex(keys, t);

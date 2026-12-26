@@ -727,3 +727,36 @@ test('the varsity facing continues each front rib edge and inherits its four ski
     }
   }
 });
+
+test('phrase intensity preserves seals, seeks and explicit tracks', () => {
+  const take = JSON.parse(
+    readFileSync(new URL('../../docs/character/evidence/inflected.json', import.meta.url)),
+  );
+  const keys = pack('face0').keys;
+  const variant = (phrasing) => ({ ...take, delivery: { ...take.delivery, phrasing } });
+  for (const x of [-0.01, 1.01, NaN, null, true])
+    assert.throws(() => checkPerformance(variant(x), keys), /delivery/);
+  assert.throws(
+    () => checkPerformance({ ...clip, delivery: { ...clip.delivery, phrasing: 0.75 } }, keys),
+    /delivery/,
+  );
+  const testTake = checkPerformance(variant(0.85), keys);
+  const frame = 134 / 24;
+  const sample1 = sample(testTake, frame);
+  assert.ok(sample1.cheekRaiser_L > sample(take, frame).cheekRaiser_L + 0.08);
+  assert.deepEqual(sample(variant(0), frame), sample(take, frame));
+  for (const [a, b, k] of take.phones)
+    if (/^[BMP]$/.test(k)) {
+      const old = sample(take, (a + b) / 2),
+        revised = sample(testTake, (a + b) / 2);
+      for (const channel of ['autoSeal', 'jawOpen', 'mouthSmile_L', 'mouthDimple_R'])
+        assert.equal(revised[channel], old[channel]);
+    }
+  assert.deepEqual(sample(testTake, frame), sample1);
+  const over = {
+    ...testTake,
+    tracks: { ...take.tracks, cheekRaiser_L: [[0, 0.23]], browDown_R: [[0, 0.12]] },
+  };
+  assert.equal(sample(over, frame).cheekRaiser_L, 0.23);
+  assert.equal(sample(over, frame).browDown_R, 0.12);
+});

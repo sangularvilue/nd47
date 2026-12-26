@@ -225,13 +225,25 @@ async function performanceClip(data, title) {
     (selected.audio === original.audio &&
       selected.duration === original.duration &&
       selected.text === original.text);
-  clip = selected;
+  // Per-take edits must leave the cached pitch preset unchanged.
+  clip = selected?.delivery?.inflection ? { ...selected, delivery: { ...selected.delivery } } : selected;
+  $('phraseControl').hidden = !clip?.delivery?.inflection;
+  $('phrasing').value = Math.round(100 * (clip?.delivery?.phrasing || 0));
+  $('phraseValue').value = $('phrasing').value + '%';
   pause();
   seek(0);
   $('time').max = (clip || original).duration;
   $('clip').textContent = title;
   await refresh({ mode: 'Talk', view: data?.targets ? 'Body' : 'Face', zoom: 1, yaw: 0 });
 }
+$('phrasing').oninput = () => {
+  if (!clip?.delivery?.inflection) return;
+  const value = +$('phrasing').value;
+  if (value) clip.delivery.phrasing = value / 100;
+  else delete clip.delivery.phrasing;
+  $('phraseValue').value = value + '%';
+  stage.render(cursor, true);
+};
 upload('trackFile', performanceClip);
 $('saveTracks').onclick = async () => {
   save(JSON.stringify(clip || (await narration())) + '\n', r.name + '-performance.json');
