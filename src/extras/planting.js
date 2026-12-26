@@ -95,7 +95,7 @@ export function plantMaterial(tex, range) {
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.2 * vPl.x;      // sunlight handed on from leaf to leaf
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vPl.x * vPl.x * ( 0.05 + 0.3 * pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ) );
         #endif`)
-      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.0 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
+      .replace('#include <aomap_fragment>', '{ vec3 al = min( diffuseColor.rgb * 1.6, vec3( 0.9 ) ); float ao = 0.2 + 0.8 * vPl.x; vec3 mb = max( vec3( ao ), ( ( ao * ( 2.0404 * al - 0.3324 ) - 4.7951 * al + 0.6417 ) * ao + 2.7552 * al + 0.6903 ) * ao ); reflectedLight.indirectDiffuse *= min( mb, vec3( 1.0 ) ) * ( 1.8 + 0.3 * vPl.y ); } reflectedLight.indirectSpecular *= vPl.x * 0.6;');
   });
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = (sh) => { uni(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT}`).replace('#include <begin_vertex>', BEGIN); }; d.customProgramCacheKey = () => 'plantingDepth';
@@ -163,11 +163,13 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 
 // ---------------- runtime ----------------
 const FAR = { yew: [18, 50, 80, 240], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
+// the clipped evergreens have one density more, for whoever stands before them: every shoot by itself. Not on phones
+const REACH = { yew: 5.5, hedge: 5.5, tip: 5.5, round: 5.5, low: 4.5, lowTip: 4.5, ball: 4.5, dome: 4.5 };
 const onSeg = (x, y, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t); };
 const LOW = new Set(['aster', 'sedum', 'kale', 'coral', 'cover']), UNEVEN = new Set(['ball', 'round', 'dome', 'viburnum', 'euonymus', 'hydrangea']);
-const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#a08c8c', '#94807e', '#ac968c'], creeper: ['#ffffff', '#f2dcd8', '#dce6cc', '#f0dcc4'] };
-// 1-3 and 8: mums, gold, white, bronze and maroon; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
-const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55), RGB(0.68, 0.95, 0.85), RGB(1.05, 0.98, 0.95)].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
+const CAP = { ultra: 1, high: 0.8, low: 0.6 }, TINTS = { yew: ['#ffffff', '#e8f0d8', '#dfe8e0'], ball: ['#ffffff', '#f2f0d0', '#e4ead8'], round: ['#ffffff', '#e8f0d8', '#dfe8e0'], dome: ['#ffffff', '#f2f0d0', '#e4ead8'], viburnum: ['#ffffff', '#f6e2d2', '#e6ecd6'], euonymus: ['#c8c0c0', '#b4a4a4', '#d0b8a8'], creeper: ['#d8f4f0', '#c4dcd8', '#a8e4c0', '#ccd4b8'] };
+// 1-3, 8 and 15: mums, gold, white, bronze, maroon and red; 4, 6: asters, violet and rose; 7: stonecrop gone rust; 11: a white cabbage heart; 9, 10, 12: coral bells, wine, caramel and lime (leaf colours, times the leaf)
+const HOLLY = new THREE.Color('#d6f0b8'), RGB = (...v) => new THREE.Color().setRGB(...v), MUMC = [null, '#f0b41c', '#f7f3e4', '#8a4a22', '#7461b4', HOLLY, '#b8487c', '#8a3a30', '#6e1424', RGB(1.5, 0.3, 1.15), RGB(2.6, 0.95, 0.75), RGB(1, 1, 0.8), RGB(1.7, 1.3, 0.55), RGB(0.68, 0.95, 0.85), RGB(1.05, 0.98, 0.95), '#86222a'].map((h) => (typeof h === 'string' ? new THREE.Color(h) : h));
 
 // where everything grows, worked out once: the street furniture (built before the planting) keeps out of it
 export function bedPlan(ctx) {
@@ -235,10 +237,10 @@ export async function build(ctx) {
       return { M, C, cells, n };
     };
     const fade = (d) => Math.min(d * 0.14, 14), picture = far.length > 3 ? bakeFar(renderer, atlas, MAKERS[name](1), CUT) : null;
-    const lods = far.map((b, l) => {
-      const a = l ? far[l - 1] : 0; if (b <= a) return null; const g = l > 2 ? picture.card : MAKERS[name](lite && l === 0 ? 1 : l); if (!g) return null;
-      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(room || list.length, [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
-      im.name = `planting-${name}-${l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l === 0 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
+    const reach = lite || quality !== 'ultra' ? 0 : REACH[name] || 0, lods = (reach ? [reach, ...far] : far).map((b, i) => {
+      const l = reach ? i - 1 : i, a = l > 0 ? far[l - 1] : l === 0 ? reach : 0; if (b <= a) return null; const g = l > 2 ? picture.card : MAKERS[name](lite && l === 0 ? 1 : l); if (!g) return null;
+      const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun) } : plantMaterial(atlas, range), cap = Math.min(room || list.length, l < 0 ? 40 : [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
+      im.name = `planting-${name}-${l < 0 ? 'reach' : l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l < 1 || (l === 1 && name !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
       return { im, a: Math.max(0, a - (a ? fade(a) : 0) - 1.6), b: b + 1.6, cap, n: 0, tris: g.userData.tris };
     });
     const t = { name, ...sort(list), lods, far: Math.max(...far) }; types.push(t); return (l) => Object.assign(t, sort(l));
