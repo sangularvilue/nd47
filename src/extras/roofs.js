@@ -52,8 +52,8 @@ function drop(mesh, cols) {
 }
 // trim needs position, a rough normal and a tint: 20 bytes a vertex instead of 44
 function pack(gb) {
-  const g = new THREE.BufferGeometry(), n = gb.count, N = new Int8Array(n * 4), C = new Uint8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(gb.nor[i * 3 + k] * 127); C[i * 4 + k] = Math.min(255, Math.round(gb.col[i * 3 + k] * 255)); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(gb.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); for (let i = 3; i < C.length; i += 4) C[i] = 255; g.computeBoundingSphere(); return g;
+  const g = new THREE.BufferGeometry(), n = gb.count, N = new Int8Array(n * 4), C = new Uint8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(gb.nor.a[i * 3 + k] * 127); C[i * 4 + k] = Math.min(255, Math.round(gb.col.a[i * 3 + k] * 255)); }
+  g.setAttribute('position', new THREE.BufferAttribute(gb.pos.take(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); for (let i = 3; i < C.length; i += 4) C[i] = 255; g.computeBoundingSphere(); return g;
 }
 const mesh = (scene, g, m, cast = false) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; scene.add(o); return o; };
 // merge into tiles as the buildings are walked, so culling works
