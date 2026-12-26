@@ -760,3 +760,29 @@ test('phrase intensity preserves seals, seeks and explicit tracks', () => {
   assert.equal(sample(over, frame).cheekRaiser_L, 0.23);
   assert.equal(sample(over, frame).browDown_R, 0.12);
 });
+
+test('free cuff and elbow clearance keeps the wrist path aligned at tier switches', () => {
+  const bodies = [0, 1, 2].map((k) => pack('outfit' + k));
+  for (const recipe of cast) {
+    const rigs = bodies.map((a) => makeRig(a, recipe));
+    for (const [mode, time] of [
+      ['Stand', 0],
+      ['Turn', 0.78],
+      ['Sit', 0],
+      ['Walk', 1 / 3],
+      ['Walk', 1],
+      ['Walk', 1.29],
+    ]) {
+      const states = rigs.map((r) => r.pose(mode, time, sample(clip, time, false)));
+      for (const side of ['l', 'r']) {
+        for (const joint of ['hand_', 'lowerarm_']) {
+          const key = joint + side;
+          for (const st of states.slice(1)) {
+            const gap = states[0].points[states[0].ids[key]].distanceTo(st.points[st.ids[key]]);
+            assert.ok(gap < 1e-6, recipe.name + ' ' + mode + ' ' + key + ' ' + gap);
+          }
+        }
+      }
+    }
+  }
+});

@@ -114,6 +114,18 @@ export function makeRig(asset, r) {
         result.z -= 0.012 * armhole;
       }
     }
+    if (material === 'sleeves' && ax > 0.395) {
+      // Make room inside the cuff in the plane normal to the forearm.
+      // Use its own wrist pivot so hand length and elbow flexion are independent.
+      const wrist = bind[ids[side > 0 ? 'hand_l' : 'hand_r']];
+      const elbow = bind[ids[side > 0 ? 'lowerarm_l' : 'lowerarm_r']];
+      const axis = wrist.clone().sub(elbow).normalize();
+      const radial = point.clone().sub(wrist);
+      const along = radial.dot(axis);
+      radial.addScaledVector(axis, -along);
+      const band = smooth(-0.088, -0.015, along) * smooth(0.08, 0.045, along);
+      result.addScaledVector(radial, band * 0.095);
+    }
     if (y > 1.32 && ax < 0.21) {
       const front = smooth(0.024, 0.085, z);
       const back = smooth(0.023, -0.031, z);
@@ -185,6 +197,14 @@ export function makeRig(asset, r) {
       J,
       W,
       slot,
+    ),
+  );
+  // Width samples from the two widest upper-leg points of varsity.v1
+  // in the reference drape. Refit the same points at every LOD so the
+  // arm chain never reacts to a vertex disappearing in a smaller mesh.
+  const envelope = Math.max(
+    ...[new V(0.21825, 0.71725, 0.0174), new V(0.2151, 0.7782, 0.0554)].map(
+      (p) => fit(p, [0, 0, 0], 'denim').x,
     ),
   );
   const matrix = new Matrix4(),
@@ -339,6 +359,34 @@ export function makeRig(asset, r) {
         rotations[ankle].identity();
         rotations[ids['ball_' + s]].identity();
       }
+    }
+    // Let a free arm swing outside the fitted hip. Rotate the entire chain
+    // together about the shoulder, preserving the capture's elbow bend,
+    // pronation and stride phase. Authored world targets take precedence.
+    for (const side of ['l', 'r']) {
+      if (face.targets?.['hand_' + side] || (mode === 'Reach' && side === 'l')) continue;
+      const hand = ids['hand_' + side],
+        elbow = ids['lowerarm_' + side],
+        shoulder = ids['upperarm_' + side];
+      const offset = locate(hand).clone().sub(points[ids.pelvis]);
+      const sense = side === 'l' ? 1 : -1;
+      const near = smooth(0.34, 0.18, Math.abs(offset.z)) * smooth(0.1, -0.055, offset.y);
+      const clearance = envelope + (walk ? 0.09 : 0.058);
+      // A smooth maximum retains the outward arc without a hard stop.
+      const gap = clearance - sense * offset.x;
+      const want = (gap + Math.hypot(gap, 0.032)) * 0.5 * near;
+      // In the seated pose the raised thigh occupies the space below
+      // the forward wrist. Bring that forearm up toward the torso.
+      const lift = mode === 'Sit' ? smooth(0.14, 0.25, offset.z) * 0.34 : 0;
+      if (!want && !lift) continue;
+      const length = Math.max(0.34, points[shoulder].y - points[hand].y);
+      const turn = rotation(new V(0, 0, 1), sense * Math.min(0.215, Math.asin(Math.min(0.9, want / length))));
+      if (lift) turn.premultiply(rotation(new V(1, 0, 0), -lift));
+      for (let j = 0; j < boneCount; j++) {
+        if ((j === shoulder || j === elbow || tags[j][1]) && joints[j][0].endsWith('_' + side))
+          rotations[j].premultiply(turn);
+      }
+      points[elbow] = points[hand] = null;
     }
     // Wrist targets use stage metres relative to the actor origin before sole correction.
     for (const side of ['l', 'r']) {

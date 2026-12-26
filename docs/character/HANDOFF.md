@@ -732,3 +732,19 @@ python tools/character/test_reuse.py
 ```
 
 Three strand tests check a flat tint, the coverage boundary and opposite image edges. Three speech tests check licensed timing and cache reuse. The new motion render uses section 39 at 85% with interview lighting. Check its encoded results separately from these stills.
+
+## 41 · Free arms and cuff fit
+
+[Studio poses](evidence/wrists.png) · [Final six-pair audit](evidence/arm-fit.json)
+
+The high collar study exposed the next problem at the wrist. The first solution used a 19% cuff expansion and looked too flared. Refit the cuff by 9.5% in the plane perpendicular to the forearm. Fit two common denim reference points at every tier to estimate hip width. Apply a soft minimum distance to the unpinned wrist, rotating the chain about the shoulder while retaining elbow flexion and the walk timing. During sitting lift the forward forearm away from the lap. Pass authored targets directly to the existing two-bone solver.
+
+All 108 film-mesh samples reported zero crossed outer triangles for tee/jacket, denim/jacket, denim/tee, hand/sleeve, sleeve/denim and hand/denim, down from the residual sleeve crossings in section 38. Body proximity warnings remain. This only covers six pairs on three default builds, with 32 walk samples per stride. It excludes self-contact, untested pairs, finer time steps, unusual edits and the optional spring simulation. The chair and held prop are absent in this pose study. The boxy jacket silhouette still needs a tailoring pass. Rebuild baked walk buffers for the new arm swing. No changes to the campus renderer. Interview was already rendering on 4401ecf before this free-arm adjustment.
+
+```sh
+node tools/character/audit.mjs --dense --check > "$w/arm-fit.json"
+node tools/character/arm-study.cjs "$w/wrists.png"
+node --test tools/character/{test,kit-test}.mjs
+```
+
+36 tests passed including wrist and elbow position agreement within 0.001 mm across the three outfit meshes. The contact tests still cover explicit wrist placement and planted feet.

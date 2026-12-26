@@ -14,8 +14,11 @@ const body = pack('outfit0'),
   clip = JSON.parse(data('cart.json'));
 const regions = process.argv.includes('--regions');
 const dense = process.argv.includes('--dense');
-const strict = process.argv.includes('--check-torso');
-const files = process.argv.slice(2).filter((f) => !['--regions', '--dense', '--check-torso'].includes(f));
+const allPairs = process.argv.includes('--check');
+const strict = allPairs || process.argv.includes('--check-torso');
+const files = process.argv
+  .slice(2)
+  .filter((f) => !['--regions', '--dense', '--check-torso', '--check'].includes(f));
 const recipes = files.length ? files.map((f) => validate(JSON.parse(readFileSync(f)))) : cast;
 
 // Locate a crossing in the rest drape, so a seated pose, a tall character
@@ -52,6 +55,7 @@ function collisions(positions, skin) {
     ['denim', 'tee'],
     ['hands', 'sleeves'],
     ['sleeves', 'denim'],
+    ['hands', 'denim'],
   ]) {
     const pair = inner + '/' + outer;
     const locate = (outerTri, innerTri, hit) => {
@@ -117,7 +121,9 @@ console.log(JSON.stringify(rows, null, 2));
 
 if (strict) {
   for (const row of rows) {
-    for (const pair of ['tee/varsity', 'denim/varsity', 'denim/tee']) {
+    for (const pair of allPairs
+      ? Object.keys(row.crossedTriangles)
+      : ['tee/varsity', 'denim/varsity', 'denim/tee']) {
       if (row.crossedTriangles[pair])
         throw Error(
           [row.name, row.mode, row.seconds, pair, row.crossedTriangles[pair] + ' crossed triangles'].join(

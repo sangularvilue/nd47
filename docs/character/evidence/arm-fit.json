@@ -1,0 +1,1296 @@
+[
+  {
+    "name": "Reed",
+    "mode": "Stand",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 139,
+      "denim": 1,
+      "varsity": 152,
+      "sleeves": 34
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Reach",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 131,
+      "denim": 1,
+      "varsity": 141,
+      "sleeves": 46
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Sit",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 153,
+      "denim": 105,
+      "varsity": 146,
+      "sleeves": 30
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Turn",
+    "seconds": 0.78,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 130,
+      "denim": 1,
+      "varsity": 133,
+      "sleeves": 41
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 157,
+      "denim": 38,
+      "varsity": 186,
+      "sleeves": 31
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.041666666666666664,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 152,
+      "denim": 22,
+      "varsity": 190,
+      "sleeves": 36
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.08333333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 154,
+      "denim": 3,
+      "varsity": 184,
+      "sleeves": 38
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.125,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 160,
+      "denim": 1,
+      "varsity": 178,
+      "sleeves": 33
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.16666666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 152,
+      "varsity": 191,
+      "sleeves": 40
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.20833333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 163,
+      "denim": 17,
+      "varsity": 189,
+      "sleeves": 38
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.25,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 153,
+      "denim": 14,
+      "varsity": 196,
+      "sleeves": 33
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.2916666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 148,
+      "denim": 17,
+      "varsity": 220,
+      "sleeves": 33
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.3333333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 138,
+      "denim": 19,
+      "varsity": 216,
+      "sleeves": 35
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.375,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 134,
+      "denim": 15,
+      "varsity": 211,
+      "sleeves": 38
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.4166666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 143,
+      "denim": 18,
+      "varsity": 209,
+      "sleeves": 36
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.4583333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 148,
+      "denim": 21,
+      "varsity": 202,
+      "sleeves": 36
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.5,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 152,
+      "denim": 1,
+      "varsity": 188,
+      "sleeves": 38
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.5416666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 156,
+      "denim": 1,
+      "varsity": 189,
+      "sleeves": 36
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.5833333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 151,
+      "denim": 17,
+      "varsity": 183,
+      "sleeves": 37
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.625,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 150,
+      "denim": 33,
+      "varsity": 187,
+      "sleeves": 36
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.6666666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 150,
+      "denim": 34,
+      "varsity": 193,
+      "sleeves": 39
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.7083333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 149,
+      "denim": 27,
+      "varsity": 199,
+      "sleeves": 44
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.75,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 144,
+      "denim": 8,
+      "varsity": 203,
+      "sleeves": 41
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.7916666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 143,
+      "denim": 8,
+      "varsity": 206,
+      "sleeves": 45
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.8333333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 146,
+      "denim": 1,
+      "varsity": 202,
+      "sleeves": 37
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.875,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 147,
+      "denim": 1,
+      "varsity": 201,
+      "sleeves": 38
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.9166666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 148,
+      "denim": 2,
+      "varsity": 218,
+      "sleeves": 37
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 0.9583333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 138,
+      "denim": 4,
+      "varsity": 217,
+      "sleeves": 41
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 1,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 138,
+      "denim": 7,
+      "varsity": 227,
+      "sleeves": 40
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 1.0416666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 137,
+      "denim": 7,
+      "varsity": 216,
+      "sleeves": 44
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 1.0833333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 144,
+      "denim": 5,
+      "varsity": 205,
+      "sleeves": 41
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 1.125,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 149,
+      "denim": 3,
+      "varsity": 202,
+      "sleeves": 39
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 1.1666666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 157,
+      "denim": 16,
+      "varsity": 200,
+      "sleeves": 37
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 1.2083333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 160,
+      "denim": 30,
+      "varsity": 195,
+      "sleeves": 34
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 1.25,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 157,
+      "denim": 53,
+      "varsity": 191,
+      "sleeves": 34
+    }
+  },
+  {
+    "name": "Reed",
+    "mode": "Walk",
+    "seconds": 1.2916666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 160,
+      "denim": 63,
+      "varsity": 188,
+      "sleeves": 37
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Stand",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 125,
+      "denim": 1,
+      "varsity": 218,
+      "sleeves": 50
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Reach",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 105,
+      "denim": 1,
+      "varsity": 168,
+      "sleeves": 55
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Sit",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 150,
+      "denim": 98,
+      "varsity": 170,
+      "sleeves": 35
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Turn",
+    "seconds": 0.78,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 123,
+      "denim": 1,
+      "varsity": 160,
+      "sleeves": 52
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 104,
+      "denim": 39,
+      "varsity": 212,
+      "sleeves": 57
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.041666666666666664,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 98,
+      "denim": 20,
+      "varsity": 225,
+      "sleeves": 52
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.08333333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 97,
+      "denim": 2,
+      "varsity": 235,
+      "sleeves": 55
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.125,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 91,
+      "denim": 4,
+      "varsity": 244,
+      "sleeves": 47
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.16666666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 78,
+      "denim": 2,
+      "varsity": 237,
+      "sleeves": 54
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.20833333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 90,
+      "denim": 19,
+      "varsity": 239,
+      "sleeves": 49
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.25,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 93,
+      "denim": 16,
+      "varsity": 231,
+      "sleeves": 44
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.2916666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 76,
+      "denim": 16,
+      "varsity": 251,
+      "sleeves": 43
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.3333333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 81,
+      "denim": 17,
+      "varsity": 244,
+      "sleeves": 46
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.375,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 82,
+      "denim": 16,
+      "varsity": 220,
+      "sleeves": 45
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.4166666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 82,
+      "denim": 18,
+      "varsity": 218,
+      "sleeves": 45
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.4583333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 95,
+      "denim": 18,
+      "varsity": 206,
+      "sleeves": 46
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.5,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 95,
+      "denim": 2,
+      "varsity": 210,
+      "sleeves": 50
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.5416666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 92,
+      "denim": 2,
+      "varsity": 208,
+      "sleeves": 56
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.5833333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 90,
+      "denim": 20,
+      "varsity": 213,
+      "sleeves": 64
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.625,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 88,
+      "denim": 34,
+      "varsity": 204,
+      "sleeves": 65
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.6666666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 91,
+      "denim": 33,
+      "varsity": 206,
+      "sleeves": 65
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.7083333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 91,
+      "denim": 24,
+      "varsity": 210,
+      "sleeves": 71
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.75,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 85,
+      "denim": 6,
+      "varsity": 207,
+      "sleeves": 58
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.7916666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 78,
+      "denim": 8,
+      "varsity": 229,
+      "sleeves": 58
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.8333333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 78,
+      "denim": 5,
+      "varsity": 239,
+      "sleeves": 53
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.875,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 81,
+      "denim": 2,
+      "varsity": 243,
+      "sleeves": 44
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.9166666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 80,
+      "denim": 3,
+      "varsity": 239,
+      "sleeves": 43
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 0.9583333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 77,
+      "denim": 4,
+      "varsity": 238,
+      "sleeves": 41
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 1,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 76,
+      "denim": 8,
+      "varsity": 240,
+      "sleeves": 46
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 1.0416666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 80,
+      "denim": 8,
+      "varsity": 258,
+      "sleeves": 46
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 1.0833333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 78,
+      "denim": 4,
+      "varsity": 242,
+      "sleeves": 51
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 1.125,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 80,
+      "denim": 6,
+      "varsity": 242,
+      "sleeves": 50
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 1.1666666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 92,
+      "denim": 22,
+      "varsity": 237,
+      "sleeves": 60
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 1.2083333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 94,
+      "denim": 29,
+      "varsity": 217,
+      "sleeves": 58
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 1.25,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 95,
+      "denim": 57,
+      "varsity": 219,
+      "sleeves": 53
+    }
+  },
+  {
+    "name": "Ellis",
+    "mode": "Walk",
+    "seconds": 1.2916666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 100,
+      "denim": 61,
+      "varsity": 212,
+      "sleeves": 63
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Stand",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 142,
+      "denim": 1,
+      "varsity": 148,
+      "sleeves": 31
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Reach",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 139,
+      "denim": 1,
+      "varsity": 140,
+      "sleeves": 41
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Sit",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 155,
+      "denim": 99,
+      "varsity": 142,
+      "sleeves": 36
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Turn",
+    "seconds": 0.78,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 131,
+      "denim": 1,
+      "varsity": 133,
+      "sleeves": 40
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 158,
+      "denim": 40,
+      "varsity": 178,
+      "sleeves": 32
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.041666666666666664,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 157,
+      "denim": 24,
+      "varsity": 181,
+      "sleeves": 36
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.08333333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 157,
+      "denim": 4,
+      "varsity": 179,
+      "sleeves": 40
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.125,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 160,
+      "denim": 1,
+      "varsity": 187,
+      "sleeves": 33
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.16666666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 156,
+      "varsity": 191,
+      "sleeves": 42
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.20833333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 165,
+      "denim": 14,
+      "varsity": 189,
+      "sleeves": 43
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.25,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 161,
+      "denim": 14,
+      "varsity": 198,
+      "sleeves": 37
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.2916666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 153,
+      "denim": 18,
+      "varsity": 214,
+      "sleeves": 34
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.3333333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 144,
+      "denim": 15,
+      "varsity": 211,
+      "sleeves": 39
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.375,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 151,
+      "denim": 16,
+      "varsity": 203,
+      "sleeves": 36
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.4166666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 147,
+      "denim": 18,
+      "varsity": 198,
+      "sleeves": 38
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.4583333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 152,
+      "denim": 20,
+      "varsity": 191,
+      "sleeves": 35
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.5,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 152,
+      "denim": 1,
+      "varsity": 190,
+      "sleeves": 38
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.5416666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 155,
+      "denim": 1,
+      "varsity": 187,
+      "sleeves": 33
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.5833333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 156,
+      "denim": 16,
+      "varsity": 177,
+      "sleeves": 38
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.625,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 151,
+      "denim": 35,
+      "varsity": 173,
+      "sleeves": 37
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.6666666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 154,
+      "denim": 36,
+      "varsity": 183,
+      "sleeves": 35
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.7083333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 151,
+      "denim": 27,
+      "varsity": 194,
+      "sleeves": 40
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.75,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 143,
+      "denim": 7,
+      "varsity": 202,
+      "sleeves": 39
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.7916666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 147,
+      "denim": 9,
+      "varsity": 200,
+      "sleeves": 42
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.8333333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 153,
+      "denim": 5,
+      "varsity": 203,
+      "sleeves": 34
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.875,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 155,
+      "denim": 2,
+      "varsity": 204,
+      "sleeves": 34
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.9166666666666666,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 150,
+      "denim": 1,
+      "varsity": 209,
+      "sleeves": 34
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 0.9583333333333334,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 143,
+      "denim": 5,
+      "varsity": 212,
+      "sleeves": 39
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 1,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 143,
+      "denim": 7,
+      "varsity": 225,
+      "sleeves": 40
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 1.0416666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 141,
+      "denim": 6,
+      "varsity": 207,
+      "sleeves": 41
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 1.0833333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 142,
+      "denim": 5,
+      "varsity": 201,
+      "sleeves": 39
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 1.125,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 151,
+      "denim": 4,
+      "varsity": 203,
+      "sleeves": 29
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 1.1666666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 160,
+      "denim": 17,
+      "varsity": 194,
+      "sleeves": 26
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 1.2083333333333333,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 164,
+      "denim": 30,
+      "varsity": 186,
+      "sleeves": 30
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 1.25,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 157,
+      "denim": 52,
+      "varsity": 189,
+      "sleeves": 33
+    }
+  },
+  {
+    "name": "Lane",
+    "mode": "Walk",
+    "seconds": 1.2916666666666667,
+    "crossedTriangles": {},
+    "bodyWarnings": {
+      "tee": 160,
+      "denim": 64,
+      "varsity": 185,
+      "sleeves": 38
+    }
+  }
+]
