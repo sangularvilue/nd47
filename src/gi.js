@@ -82,7 +82,11 @@ const FILL = 0.68, SHEEN = 0.78;
 const USE = `#include <lights_fragment_maps>
   #if defined( RE_IndirectDiffuse )
   if (uGiK.x > 0.0) { vec3 giE, giO, giN = inverseTransformDirection(geometryNormal, viewMatrix), giR = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
-    vec3 giP = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz; giAt(giP, giN, giR, giE, giO); gCloud = cloudSun(giP); giE *= ${FILL} * (0.72 + 0.28 * gCloud); /* what the sunlit surroundings throw back goes with the sun */ irradiance *= 1.0 - uGiK.x;
+    vec3 giP = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz; 
+    #ifdef LEAFY
+    giN = mix(giN, giN * 0.3 + vec3(0.0, 0.35, 0.0), leafShade); // a leaf in open shade takes the light of both its faces: what falls on its back comes through
+    #endif
+    giAt(giP, giN, giR, giE, giO); gCloud = cloudSun(giP); giE *= ${FILL} * (0.72 + 0.28 * gCloud); /* what the sunlit surroundings throw back goes with the sun */ irradiance *= 1.0 - uGiK.x;
     #if defined( RE_IndirectSpecular )
       iblIrradiance = mix(iblIrradiance, giE, uGiK.x); radiance *= mix(vec3(1.0), giO * ${SHEEN}, uGiK.x);
       #ifdef USE_CLEARCOAT
