@@ -1,0 +1,334 @@
+{
+  "summary": {
+    "name": "Pal",
+    "seed": 24,
+    "hair": "sidepart",
+    "bones": 127,
+    "drapes": 72,
+    "motion": 4690,
+    "clips": 43,
+    "paletteBytes": 29029152,
+    "lightHeadBytes": 3263717,
+    "foldBytes": 2850816,
+    "walkSpeed": 1.0761475,
+    "campus": false,
+    "width": 1920,
+    "height": 1080
+  },
+  "timing": [
+    {
+      "distance": 3.5,
+      "medianMs": 0.5366666667163372,
+      "maxBatchMs": 1.3883333332836627
+    },
+    {
+      "distance": 8,
+      "medianMs": 0.4341666666169961,
+      "maxBatchMs": 1.1366666667163372
+    },
+    {
+      "distance": 25,
+      "medianMs": 0.0633333332836628,
+      "maxBatchMs": 0.775
+    },
+    {
+      "distance": 80,
+      "medianMs": 0,
+      "maxBatchMs": 0.0033333333830038708
+    }
+  ],
+  "sizes": {
+    "baseline": {
+      "character": {
+        "color": {
+          "calls": 0,
+          "triangles": 0
+        },
+        "shadow": {
+          "calls": 0,
+          "triangles": 0
+        }
+      },
+      "calls": 13,
+      "triangles": 113448,
+      "geometry": 31,
+      "textures": 33,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "speak": {
+      "level": 1,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 209714,
+      "geometry": 37,
+      "textures": 44,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "stand": {
+      "level": 1,
+      "body": "st_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 209714,
+      "geometry": 37,
+      "textures": 44,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "start": {
+      "level": 1,
+      "body": "start",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 209714,
+      "geometry": 37,
+      "textures": 44,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "turn": {
+      "level": 1,
+      "body": "start",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 209714,
+      "geometry": 37,
+      "textures": 44,
+      "eye": [
+        35,
+        1.9459632009267807,
+        302
+      ]
+    },
+    "walk": {
+      "level": 0,
+      "body": "pal",
+      "faceMs": 115,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 15,
+          "triangles": 321948
+        },
+        "shadow": {
+          "calls": 11,
+          "triangles": 311540
+        }
+      },
+      "calls": 41,
+      "triangles": 316312,
+      "geometry": 42,
+      "textures": 45,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "stride": {
+      "level": 1,
+      "body": "pal",
+      "faceMs": 0,
+      "ground": 0.22751005017936002,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 209714,
+      "geometry": 42,
+      "textures": 45,
+      "eye": [
+        35,
+        1.9626298666000366,
+        303
+      ]
+    },
+    "eight": {
+      "level": 1,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 18465
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 18465
+        }
+      },
+      "calls": 25,
+      "triangles": 150378,
+      "geometry": 46,
+      "textures": 45,
+      "eye": [
+        35,
+        2.0126298636198046,
+        304.5
+      ]
+    },
+    "medium": {
+      "level": 2,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 4352
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 4352
+        }
+      },
+      "calls": 25,
+      "triangles": 98314,
+      "geometry": 54,
+      "textures": 45,
+      "eye": [
+        35,
+        2.0792965263128282,
+        321.5
+      ]
+    },
+    "far": {
+      "level": 2,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 4352
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 4352
+        }
+      },
+      "calls": 25,
+      "triangles": 98314,
+      "geometry": 54,
+      "textures": 45,
+      "eye": [
+        35,
+        2.1181854128837587,
+        376.5
+      ]
+    },
+    "shade": {
+      "level": 1,
+      "body": "say_a",
+      "faceMs": 0,
+      "ground": 0.23929653465747808,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 25,
+      "triangles": 209714,
+      "geometry": 54,
+      "textures": 45,
+      "eye": [
+        27.8,
+        1.9181854248046875,
+        273.5
+      ]
+    }
+  },
+  "files": {
+    "/assets/character/pal.json": 515,
+    "/assets/character/pal-plants.json": 28252,
+    "/assets/character/cart.json": 8876,
+    "/assets/character/face2.bin.gz": 102102,
+    "/assets/kit/kit_man_rig.bin.gz": 82196,
+    "/assets/facerig/face.bin.gz": 6770589,
+    "/assets/facerig/light.bin": 51798,
+    "/assets/clothing/fabrics.webp": 1292948,
+    "/assets/pair/shoe_c.webp": 87188,
+    "/assets/pair/shoe_n.webp": 116716,
+    "/assets/facerig/bank.json": 6532,
+    "/assets/facerig/wrinkles.webp": 32754,
+    "/assets/kit/kit_man_skin.bin.gz": 180584,
+    "/assets/kit/kit_man_hoodie.bin.gz": 777086,
+    "/assets/kit/kit_man_jeans.bin.gz": 477459,
+    "/assets/kit/kit_man_sneaker.bin.gz": 59890,
+    "/assets/motion2/move_man.bin.gz": 4487540,
+    "/assets/facerig/strands/sidepart.bin.gz": 113424
+  },
+  "errors": []
+}

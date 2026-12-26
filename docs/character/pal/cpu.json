@@ -1,0 +1,222 @@
+{
+  "summary": {
+    "name": "Pal",
+    "seed": 24,
+    "hair": "sidepart",
+    "bones": 127,
+    "drapes": 72,
+    "motion": 4690,
+    "clips": 43,
+    "paletteBytes": 29029152,
+    "lightHeadBytes": 3263717,
+    "foldBytes": 2850816,
+    "walkSpeed": 1.0761475,
+    "campus": false,
+    "width": 960,
+    "height": 540
+  },
+  "medians": [
+    {
+      "distance": 3.5,
+      "ms": 0.0741666667163372
+    },
+    {
+      "distance": 8,
+      "ms": 0.07000000004967054
+    },
+    {
+      "distance": 25,
+      "ms": 0.029166666666666667
+    },
+    {
+      "distance": 80,
+      "ms": 0
+    }
+  ],
+  "repeats": [
+    [
+      {
+        "distance": 3.5,
+        "medianMs": 0.11166666671633721,
+        "maxBatchMs": 0.21833333323399226
+      },
+      {
+        "distance": 8,
+        "medianMs": 0.09583333320915699,
+        "maxBatchMs": 0.8349999999006589
+      },
+      {
+        "distance": 25,
+        "medianMs": 0.08416666674117247,
+        "maxBatchMs": 0.2983333331843217
+      },
+      {
+        "distance": 80,
+        "medianMs": 0,
+        "maxBatchMs": 0.0016666668156782786
+      }
+    ],
+    [
+      {
+        "distance": 3.5,
+        "medianMs": 0.0741666667163372,
+        "maxBatchMs": 0.15666666676600774
+      },
+      {
+        "distance": 8,
+        "medianMs": 0.09083333325882753,
+        "maxBatchMs": 0.125
+      },
+      {
+        "distance": 25,
+        "medianMs": 0.030833333358168603,
+        "maxBatchMs": 0.05166666656732559
+      },
+      {
+        "distance": 80,
+        "medianMs": 0,
+        "maxBatchMs": 0.0016666665673255921
+      }
+    ],
+    [
+      {
+        "distance": 3.5,
+        "medianMs": 0.0875,
+        "maxBatchMs": 0.09166666666666666
+      },
+      {
+        "distance": 8,
+        "medianMs": 0.06833333323399225,
+        "maxBatchMs": 0.1
+      },
+      {
+        "distance": 25,
+        "medianMs": 0.029166666666666667,
+        "maxBatchMs": 0.04499999980131785
+      },
+      {
+        "distance": 80,
+        "medianMs": 0,
+        "maxBatchMs": 0
+      }
+    ],
+    [
+      {
+        "distance": 3.5,
+        "medianMs": 0.06749999995032946,
+        "maxBatchMs": 0.08499999990065893
+      },
+      {
+        "distance": 8,
+        "medianMs": 0.06583333338300387,
+        "maxBatchMs": 0.10999999990065892
+      },
+      {
+        "distance": 25,
+        "medianMs": 0.0241666667163372,
+        "maxBatchMs": 0.05
+      },
+      {
+        "distance": 80,
+        "medianMs": 0,
+        "maxBatchMs": 0.0016666665673255921
+      }
+    ],
+    [
+      {
+        "distance": 3.5,
+        "medianMs": 0.06749999995032946,
+        "maxBatchMs": 0.08333333333333333
+      },
+      {
+        "distance": 8,
+        "medianMs": 0.07000000004967054,
+        "maxBatchMs": 0.1383333332836628
+      },
+      {
+        "distance": 25,
+        "medianMs": 0.024166666716337205,
+        "maxBatchMs": 0.1
+      },
+      {
+        "distance": 80,
+        "medianMs": 0,
+        "maxBatchMs": 0
+      }
+    ]
+  ],
+  "passBy": {
+    "empty": {
+      "character": {
+        "color": {
+          "calls": 0,
+          "triangles": 0
+        },
+        "shadow": {
+          "calls": 0,
+          "triangles": 0
+        }
+      },
+      "calls": 2,
+      "triangles": 12008,
+      "geometry": 16,
+      "textures": 23,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "full": {
+      "level": 0,
+      "body": "pal",
+      "faceMs": 16.700000002980232,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 15,
+          "triangles": 105176
+        },
+        "shadow": {
+          "calls": 11,
+          "triangles": 94768
+        }
+      },
+      "calls": 30,
+      "triangles": 214872,
+      "geometry": 25,
+      "textures": 34,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    },
+    "light": {
+      "level": 1,
+      "body": "pal",
+      "faceMs": 0,
+      "ground": 0.2181854248046875,
+      "character": {
+        "color": {
+          "calls": 6,
+          "triangles": 48133
+        },
+        "shadow": {
+          "calls": 6,
+          "triangles": 48133
+        }
+      },
+      "calls": 14,
+      "triangles": 108274,
+      "geometry": 27,
+      "textures": 35,
+      "eye": [
+        35,
+        1.923740980029106,
+        300
+      ]
+    }
+  },
+  "errors": []
+}

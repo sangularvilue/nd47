@@ -176,6 +176,7 @@ export async function kitActor({
   function seek(
     { seconds, body, t, from = null, fade = 1, tFrom = 0, x, y, heading = 0, talk = true, plants, shotTime },
     camera,
+    allowFullFace = true,
   ) {
     if (!R.move[body] || (from && !R.move[from])) throw Error('Unknown motion');
     const d = Math.hypot(camera.x - x, camera.z + y);
@@ -189,7 +190,7 @@ export async function kitActor({
     )
       return { level: 2, body: person.clip, faceMs: 0, ground: person.z, sleeping: true };
     root.userData.sleeping = d > 60;
-    const level = d < fullDistance ? 0 : d < 13 ? 1 : 2;
+    const level = allowFullFace && d < fullDistance ? 0 : d < 13 ? 1 : 2;
     Object.assign(person, { clip: body, t, from, fade, tFrom, x, y, z: groundHeight(x, y), h: heading });
     cast.update(0, camera);
     if (plants) applyPlants(palette, plants, shotTime);

@@ -3,6 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const campus = process.argv.includes('--campus');
 const grove = process.argv.includes('--grove');
+const cpu = process.argv.includes('--timing');
 const fullSize = campus || process.argv.includes('--hd');
 const portrait = process.argv.includes('--portrait');
 const out = process.argv[2] || 'quad';
@@ -87,6 +88,40 @@ async function main() {
     console.log(summary);
     const timing = await p.evaluate(() => [3.5, 8, 25, 80].map(window.quad.timing));
     console.log('CPU', timing);
+    if (cpu) {
+      // An isolated rerun of the same workload. Keep all batches so the
+      // report exposes scheduling variability on the two-vCPU machine.
+      const repeats = [timing];
+      for (let run = 0; run < 4; run++)
+        repeats.push(await p.evaluate(() => [3.5, 8, 25, 80].map(window.quad.timing)));
+      const medians = timing.map(({ distance }, i) => ({
+        distance,
+        ms: repeats.map((rows) => rows[i].medianMs).sort((a, b) => a - b)[2],
+      }));
+      console.log('Median per update across runs', medians);
+      // Run the camera crossing after measuring CPU cost. Force the same
+      // shot onto the light head to separate its cost from the full face.
+      const passBy = {};
+      for (const [name, visible, allow] of [
+        ['empty', false, true],
+        ['full', true, true],
+        ['light', true, false],
+      ]) {
+        const { image, metrics } = await p.evaluate(
+          ([visible, allow]) => window.quad.frame(8.4, 3.5, visible, 0, 0, allow),
+          [visible, allow],
+        );
+        fs.writeFileSync(path.join(out, name + '.jpg'), Buffer.from(image.split(',')[1], 'base64'));
+        passBy[name] = metrics;
+      }
+      if (passBy.full.level !== 0 || passBy.light.level !== 1) throw Error('Pass-by face level mismatch');
+      fs.writeFileSync(
+        path.join(out, 'cpu.json'),
+        JSON.stringify({ summary, medians, repeats, passBy, errors }, null, 2) + '\n',
+      );
+      if (errors.length) throw Error('CPU run failed');
+      return;
+    }
     const shots = [
       ['baseline', 2.7, 3.5, false],
       ['speak', 2.7, 3.5],

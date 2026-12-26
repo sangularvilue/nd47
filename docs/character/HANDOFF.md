@@ -557,3 +557,21 @@ python tools/character/screening-score.py "$render" "$live" "$responses"/*.json
 ```
 
 Cloud Chromium passed the local download, interruption, duplicate-file and 390 px width checks. The scoring logic passed synthetic empty-arm, all-success, all-failure, duplicate and mismatched-source cases. A matching live control and independent viewers remain outstanding.
+
+## 31 · Pal camera review
+
+[Standing](pal/stand.jpg) · [Speaking](pal/speak.jpg) · [Tree shade](pal/shade.jpg) · [Starting](pal/start.jpg) · [Turn](pal/turn.jpg) · [Pass](pal/walk.jpg) · [Stride](pal/stride.jpg) · [8 m](pal/eight.jpg) · [25 m](pal/medium.jpg) · [80 m](pal/far.jpg)
+
+Camera evidence from the 09d7ccd integration before the axis change. Chromium on Cloud, two vCPUs and SwiftShader, 1920 × 1080, vertical FOV 50°, God Quad camera and survey terrain, two surveyed trees, one shadow pass. The isolated stage omits the campus geometry and crowd. A real campus run previously exceeded the browser timeout and approached the 8 GB memory limit. Its 1,237-call baseline is not comparable to the 13 calls here.
+
+- [Renderer totals and resource log](pal/loaded.json). Standing and speech add 12 draws and 96,266 triangles. The light head uses 6 draws in colour and 6 in shadow. The 8 m character contributes 36,930 triangles. The original distant version contributes 8,704 and has a serious opening on the front of the hoodie at 25 m. The 80 m character still draws when the CPU sleeps. No shader or asset errors in these runs.
+- [Five isolated timing runs and pass-by](pal/cpu.json). Median updates were 0.074, 0.070, 0.029 and below timer resolution in milliseconds at 3.5, 8, 25 and 80 m. The same test concurrent with Cycles was 0.537, 0.434, 0.063 and below timer resolution. These are per-update times for batches of 60. The CPU rerun uses a 960 × 540 bare stage after rendering. No physical GPU timing.
+- [Full face](pal/full.jpg) at 8.4 s raises total draws by 28 and triangles by 202,864 over [empty](pal/empty.jpg). [Light face](pal/light.jpg) on the same frame adds 12 and 96,266 instead. The original per-mesh instrumentation counted each multi-material group as the whole mesh. Use the renderer totals in loaded.json for walk, and cpu.json for corrected group counts. The optional third argument to seek, allowFullFace, can keep the light head throughout for a budgeted shot.
+- The resource log includes 14,676,449 encoded bytes in the listed asset directories. It includes 102,102 bytes for face2 from the shared clip loader. CPU pose palette 29,029,152 bytes, fold payload 2,850,816 bytes, estimated light heads 3,263,717 bytes. These exclude the full rig, GPU copies, programs, textures outside that subset and browser overhead.
+
+```sh
+node tools/character/quad.cjs "$w/seat" --grove --hd
+node tools/character/quad.cjs "$w/quiet" --timing
+```
+
+Do not ship this candidate. Besides the sleeve and wrist issues in section 29, the walk still holds the free hand unnaturally, the light head has limited articulation, and the shade pass looks grainy.

@@ -44,7 +44,14 @@ export async function onStage(S, { fullDistance = 2.2 } = {}) {
         if (character && m) {
           character[pass].calls++;
           const g = o.geometry;
-          character[pass].triangles += (m * (g.index?.count ?? g.attributes.position.count)) / 3;
+          const group = args.at(-1);
+          const start = Math.max(g.drawRange.start, group?.start ?? 0);
+          const end = Math.min(
+            g.index?.count ?? g.attributes.position.count,
+            g.drawRange.start + g.drawRange.count,
+            group ? group.start + group.count : Infinity,
+          );
+          character[pass].triangles += (m * Math.max(0, end - start)) / 3;
         }
         before?.apply(this, args);
       };
@@ -57,7 +64,7 @@ export async function onStage(S, { fullDistance = 2.2 } = {}) {
     height: renderer.domElement.height,
     people: S.people?.masses?.count ?? S.people?.count,
   };
-  function frame(t, d, visible = true, dx = 0, dy = 0) {
+  function frame(t, d, visible = true, dx = 0, dy = 0, allowFullFace = true) {
     const x = 35 + dx,
       y = -296.5 - d + dy;
     if (!campus && window.__trees) {
@@ -84,7 +91,7 @@ export async function onStage(S, { fullDistance = 2.2 } = {}) {
     v.x += dx;
     v.y += dy;
     if (dx || dy) v.plants = null;
-    const metrics = visible ? A.seek(v, camera.position) : {};
+    const metrics = visible ? A.seek(v, camera.position, allowFullFace) : {};
     character = { color: { calls: 0, triangles: 0 }, shadow: { calls: 0, triangles: 0 } };
     renderer.info.reset();
     if (campus) {
