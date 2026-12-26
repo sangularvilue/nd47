@@ -19,6 +19,7 @@ import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northq
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
 import { prepareOutdoors } from './signature/outdoors.js';
 import { east, eastBite, eastSolids, prepareEast } from './signature/east.js';
+import { prepareWestQuad } from './signature/westquad.js';
 import { prepareYards } from './extras/planting/yards.js';
 import { drawSouthQuad, prepareSouthQuad, quadBites, quadSolids } from './signature/southquad.js';
 
@@ -39,7 +40,7 @@ const PASSAGES = {
 export function prepareSignature(data) {
   if (data.signature) return; data.signature = true; prepareLyons(data); prepareMorrissey(data); prepareBadin(data); prepareWalsh(data); prepareColeman(data); prepareLaw(data); prepareEast(data); prepareOutdoors(data);
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b?.w) { b.logs = b.w; b.w = []; } } // no brick: buildFitted draws its roof, logCabin its walls
-  prepareNorthQuad(data); prepareSouthQuad(data); prepareMid(data);
+  prepareNorthQuad(data); prepareSouthQuad(data); prepareMid(data); prepareWestQuad(data);
   for (const b of data.buildings) {
     const make = PASSAGES[b.id]; if (!make || !b.w) continue; const p = make(b), L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), e = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L], t = [-e[1], e[0]], cuts = [];
     const at = (x, y) => [(x - p.a[0]) * e[0] + (y - p.a[1]) * e[1], (x - p.a[0]) * t[0] + (y - p.a[1]) * t[1]];       // along the walk, across it
