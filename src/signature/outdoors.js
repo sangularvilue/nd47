@@ -2,11 +2,12 @@
 // Places and sizes: OpenStreetMap and the public-domain aerial (USDA NAIP, 2022). Looks: pages of cemetery.nd.edu, hospitality.nd.edu (World Peace Plaza), ndworks.nd.edu and think.nd.edu
 // (Notre Dame Circle), tour.nd.edu (Cedar Grove). Heights that no picture shows are assumed and say so. No names, seals or letters are drawn.
 import * as THREE from 'three';
-import { GeoBuilder, W, capPoly, outset, hash1, centroid } from '../geo.js';
+import { GeoBuilder, W, capPoly, outset, hash1, centroid, inPoly } from '../geo.js';
 import { TER, baseOf, drapeTriangles } from '../terrain.js';
 import { SURF } from '../surface.js';
 import { LIME, LIME_D, Face, shade } from './eastparts.js';
 import { GRAVES } from './graves.js';
+import { prepareMore, moreParts, moreGround, COTTAGES } from './outdoors2.js';
 
 const BLUE = 0x49668a, TAN = 0xa8977b, CLAY = 0x6d4a3d, CONC = 0xaaa394, PALE = 0xb9b5aa, GREY = 0x8f8d88, BRICK = 0x865c4a, GREEN = 0x526e35, SAND = 0xc4b48f, SLATE = 0x55534f;
 const PEACE = [-206.4, 26.4], CIRCLE = [37, -422.5], POOL_RING = [424, -172.9], IRISH_RING = [278.3, -1085.5], SMALL = [-203.7, 6.3], STAND = 662297395, STANDS = [STAND, 662297396, 662297397, 594297312], CHAPEL = 1188700525;
@@ -55,6 +56,7 @@ export function prepareOutdoors(data) {
   // the ballpark's roofs and seats, and the chapel in the cemetery, are drawn below
   for (const b of data.buildings) if (STANDS.includes(b.id)) { b.park = b.m.map((m) => [...m]); b.m = b.m.map((m) => { const q = [...m]; q[6] = 0; q[7] = 0; return q; }); b.rf = []; b.w = b.w.map((w) => { const q = [...w]; q[6] = 0; return q; }); }
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b) { data.chapel = b; data.buildings = data.buildings.filter((q) => q !== b); } }
+  prepareMore(data, lay);
 }
 
 // ---------------- laid flat: one mesh for the colours, one for the white lines, tiled ----------------
@@ -175,7 +177,7 @@ const decode = () => { const s = atob(GRAVES), u = new Uint16Array(s.length / 2)
 const STONES = [[0.30, 0.29, 0.28], [0.40, 0.38, 0.35], [0.20, 0.19, 0.19], [0.47, 0.44, 0.38], [0.29, 0.21, 0.19]];
 function graves(lite, mat, out) { // near: base, tablet with a bowed top, crosses, obelisks, sloped markers; further off the taller ones as plain slabs; beyond 300 m none. Kind and size by chance
   const T = 80, tiles = new Map(), segs = [];
-  for (const [x, y] of decode()) { const r = hash1(x * 13.7 + y * 3.1), q = hash1(x * 5.3 - y * 17.9), k = Math.floor(x / T) + ',' + Math.floor(y / T), g = h([x, y]), kind = r < 0.3 ? 0 : r < 0.42 ? 1 : r < 0.86 ? 2 : r < 0.93 ? 3 : 4, col = STONES[Math.floor(q * 5)], w = 0.34 + 0.26 * q, H = [0.16, 0.45, 0.72 + 0.4 * q, 1.35, 1.7 + q][kind], t = (hash1(x + y) - 0.5) * 0.06, p = [x, y];
+  for (const [x, y] of decode()) { if (COTTAGES.some((o) => inPoly([x, y], o))) continue; const r = hash1(x * 13.7 + y * 3.1), q = hash1(x * 5.3 - y * 17.9), k = Math.floor(x / T) + ',' + Math.floor(y / T), g = h([x, y]), kind = r < 0.3 ? 0 : r < 0.42 ? 1 : r < 0.86 ? 2 : r < 0.93 ? 3 : 4, col = STONES[Math.floor(q * 5)], w = 0.34 + 0.26 * q, H = [0.16, 0.45, 0.72 + 0.4 * q, 1.35, 1.7 + q][kind], t = (hash1(x + y) - 0.5) * 0.06, p = [x, y];
     let c = tiles.get(k); if (!c) tiles.set(k, c = [new GeoBuilder(true), new GeoBuilder(true)]); const [n, f] = c, V = (u, v, z) => [x + u * Math.cos(t) - v * Math.sin(t), g + z, -(y + u * Math.sin(t) + v * Math.cos(t))];
     if (kind < 2) { const a = kind ? 0.2 : 0.17; n.face(V(a, -w, -0.1), V(a, w, -0.1), V(a, w, H * 0.6), V(a, -w, H * 0.6), col); n.face(V(-a, w, -0.1), V(-a, -w, -0.1), V(-a, -w, H), V(-a, w, H), col); n.face(V(a, -w, H * 0.6), V(a, w, H * 0.6), V(-a, w, H), V(-a, -w, H), col); for (const s of [1, -1]) n.face(V(s * a, s * w, -0.1), V(-s * a, s * w, -0.1), V(-s * a, s * w, s > 0 ? H : H * 0.6), V(s * a, s * w, s > 0 ? H * 0.6 : H), col); }
     else { post(n, p, 0.26, kind === 2 ? w + 0.14 : 0.32, t, g - 0.1, g + 0.2, shade(col, 0.9));
@@ -188,11 +190,11 @@ function graves(lite, mat, out) { // near: base, tablet with a bowed top, crosse
   return L;
 }
 
-export function outdoorParts(gbs, data, out) { ballpark(gbs, data, out); goals(gbs, data, out); peace(gbs, out); circle(gbs, out); rings(gbs, data, out); cemetery(gbs, data, out); }
+export function outdoorParts(gbs, data, out) { ballpark(gbs, data, out); goals(gbs, data, out); peace(gbs, out); circle(gbs, out); rings(gbs, data, out); cemetery(gbs, data, out); moreParts(gbs, data, out); }
 // ground, lines and stones. mat: what lies flat; stone: the trim's own material; tiles: splits a geometry; paint: its own look of lines
 export function outdoorGround(scene, data, out, { mat, stone, tiles, lite }) {
   const F = flat(); for (const a of data.outdoors || []) { const gb = new GeoBuilder(); capPoly(gb, a.o, a.hl, a.lift || 0.03, 4, [1, 1, 1]); F.add(gb, a.col, a.len || 9); }
   for (const g of tiles(F.build(), 560)) { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 0; scene.add(m); }
   const w = flat(); w.add(lines(data), 0xd8d8d2, 12); out.outdoorTris = [F.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
-  scene.add(...graves(lite, stone, out)); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
+  scene.add(...graves(lite, stone, out)); moreGround(scene, out, { tiles, lite }); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
 }

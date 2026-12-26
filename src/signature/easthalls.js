@@ -40,7 +40,7 @@ export function prepareHalls(data) {
   on(COMPTON, (k) => { k.cut('v', -977.9, 629, 653.8); k.cut('u', 629.5, -993.3, -977.9); k.door(640.8, -977.9, 5); });
   on(JORDAN, (k) => {
     k.dropWing(([u], m) => u > 628 && m[5] > 15); k.drop((p, q, w) => w[5] > 16 && p[0] > 625 || near(p[1], -317.4) && near(q[1], -317.4) && w[5] > 10 || near(w[5], 8.3) && p[1] < -315 || near(p[0], 563.7) && near(q[0], 563.7) && p[1] < -307 && q[1] < -307 || p[1] < -317 && w[5] < 5);
-    k.wall(563.7, -317.4, 620.6, -317.4, 14.4); k.wall(563.7, -308, 563.7, -317.4, 14.4); k.cut('v', -317.4, 593.9, 602.3); k.b.lv = 4; k.wall(636.1, -289.5, 620.4, -289.5, 14, 7.6, 13.9); k.wall(603.8, -317.4, 603.8, -311.5, 19.6, 0, 19.5);
+    k.wall(563.7, -317.4, 620.6, -317.4, 14.4); k.wall(563.7, -308, 563.7, -317.4, 14.4); k.cut('v', -317.4, 593.9, 602.3); k.b.lv = 4; k.wall(636.1, -289.5, 620.4, -289.5, 14, 7.6, 13.9); k.wall(603.8, -317.4, 603.8, -311.5, 19.6, 0, 19.5); k.wall(634.5, -303.6, 636.1, -303.6, 23.84, 0, 13.7); k.wall(636.1, -303.6, 636.1, -301.9, 23.84, 0, 13.7); k.wall(636.1, -301.9, 623.2, -301.9, 23.84, 0, 13.7);
     k.ridge(628.25, -303.5, 14, 7.85, 14, 7.6); k.wing(592, -311.9, 28.6, 5.5, 14.4, 2, 5.7, 20.1); for (const u of [575.4, 579.7, 614.6, 618.2]) k.dormer(u, -3.3, 1.7, 19.3); k.door(598, -319, 9);
   });
   on(STINSON, (k) => {
@@ -67,7 +67,7 @@ const F4 = [1, 4.4, 7.8, 11], F3 = [1.1, 5.2, 9.3], GABLES = {
   [JOHNSON]: { gables: [['S', 204.2, 566.2, 11.4, 13.5, 19.2, [-3.6, 3.6], [7.8, 11], { cross: 1.4, end: true }], ['W', 600.5, 172.4, 12.2, 13.5, 19.6, [-1.7, 3.9], F4, { cross: 1.5, end: true }]], ends: [['E', 623.4, 172.4, 13.5, 6.1], ['N', 226, 608.3, 13.5, 6.1]] },
 };
 // four halls of one plan: two wings, set off against each other, with a glass link between them and a bay of eight sides at the north-east corner of the eastern one
-const LINKS = { 76245802: { bay: [-150.6, -537.4], top: 15.4, link: [-168.5, -164.1, -536.4], n: 14 }, 76245842: { bay: [-222.7, -534.9], top: 15.6, link: [-238.5, -233.8, -537], n: 14 }, 76245786: { bay: [-271.9, -540.2], top: 15.8, link: [-286.9, -280, -538.3], n: 14 }, 76245815: { bay: [-99.9, -534.6], top: 15.2, link: [-116.9, -111, -535.1], n: 13.4 } };
+const LINKS = { 76245802: { bay: [-151.0, -539.0], top: 15.5, link: [-168.3, -161.8, -539.9], n: 14.2 }, 76245842: { bay: [-220.6, -535.4], top: 15.6, link: [-238.3, -231.3, -537.3], n: 14.2 }, 76245786: { bay: [-269.9, -540.5], top: 15.5, link: [-287.1, -280.6, -541.9], n: 14.2 }, 76245815: { bay: [-99.3, -534.4], top: 15.6, link: [-117.2, -110.1, -535.5], n: 14.2 } }; // places and heights: lidar 2017
 
 const HALLS = {
   // the crenellated tower between two turrets, tall arched windows over a pointed doorway; the eight-sided block at the west end; the greenhouse
@@ -170,7 +170,7 @@ const OAK = [0.40, 0.145, 0.04], JG = [['N', -763.9, 68.1, 14.2, 13.8, 5.9], ['N
 // a flat stone cover
 const lid = (P, gbs, pts, y) => { const q = pts.map((p) => W(P(...p), y)); gbs.trim.quad(q[0], q[1], q[2], q[3], ...U, LIME); };
 function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n }) {
-  prism(P, gbs, octagon(u, v, 2.7), -1.5, top, { tint, cap: 0.2, wins: (i, L) => (i > 3 && i < 7 ? [] : [1.1, 4.6, 8.1, 11.6].map((y) => win(L / 2, L - 0.5, y, y + 2, { n: 1, ny: [y + 0.7], ring: 0.2, frame: [0.05, 0.045, 0.04], w: 0.06 }))) });
+  prism(P, gbs, octagon(u, v, 2.3), -1.5, top, { tint, cap: 0.2, wins: (i, L) => (i > 3 && i < 7 ? [] : [1.1, 4.6, 8.1, 11.6].map((y) => win(L / 2, L - 0.5, y, y + 2, { n: 1, ny: [y + 0.7], ring: 0.2, frame: [0.05, 0.045, 0.04], w: 0.06 }))) });
   const F = face(P, u1, at, u0, at), T = gbs.trim, G = gbs.glass || gbs.units, FR = [0.045, 0.042, 0.04]; F.box(T, 0, F.L, -0.6, 0.25, -1.5, n, LIME, false, false); for (let i = 0; i < 4; i++) { const y = i ? 0.9 + i * 3.4 : 0; F.flat(G, 0.35, F.L - 0.35, y, y + 2.5, 0.27, [1, 1, 1]); for (let j = 0; j <= 3; j++) { const s = 0.35 + (F.L - 0.7) * j / 3; F.box(T, s - 0.05, s + 0.05, 0.2, 0.34, y, y + 2.5, FR); } F.flat(T, 0.35, F.L - 0.35, y + 1.7, y + 1.78, 0.35, FR); }
   { const n2 = 8, y = 2.75, c = F.L / 2, p = (i, k) => { const t = i / n2, s = c + (t - 0.5) * (F.L + 1); return F.P(s, 0.2 + (2.6 - 1.2 * (2 * t - 1) ** 2) * k, y); }, up = (q, d) => [q[0], q[1] + d, q[2]], WH = [0.72, 0.72, 0.7]; for (let i = 0; i < n2; i++) { const a = p(i, 0), b = p(i + 1, 0), d = p(i + 1, 1), e = p(i, 1); T.quad(up(e, 0.35), up(d, 0.35), up(b, 0.35), up(a, 0.35), ...U, WH); T.quad(a, b, d, e, ...U, WH); T.quad(e, d, up(d, 0.35), up(e, 0.35), ...U, WH); } }
 }
@@ -198,7 +198,7 @@ const SOLID = {
   [JENKINS]: [...porch(80.55, 83.55, -766, -764.8, 'N', 82.05, 1.05, 0.45), ...porch(59.95, 61, -788.3, -785.3, 'W', -786.8, 1.05, 0.45)],
 };
 export function hallSolids(b) {
-  const P = turn(b.ax), l = SOLID[b.id] || (LINKS[b.id] && [octagon(...LINKS[b.id].bay, 2.7), box(LINKS[b.id].link[0], LINKS[b.id].link[1], LINKS[b.id].link[2] - 0.6, LINKS[b.id].link[2] + 0.25)]); if (!l) return null; if (b.id === JENKINS && l.length < 7) for (const [d, at, m, w] of JG) { const e = d === 'N' || d === 'E' ? 0.35 : -0.35, r = [at, at + e].sort((x, y) => x - y); l.push(d === 'N' || d === 'S' ? box(m - w / 2, m + w / 2, ...r) : box(...r, m - w / 2, m + w / 2)); }
+  const P = turn(b.ax), l = SOLID[b.id] || (LINKS[b.id] && [octagon(...LINKS[b.id].bay, 2.3), box(LINKS[b.id].link[0], LINKS[b.id].link[1], LINKS[b.id].link[2] - 0.6, LINKS[b.id].link[2] + 0.25)]); if (!l) return null; if (b.id === JENKINS && l.length < 7) for (const [d, at, m, w] of JG) { const e = d === 'N' || d === 'E' ? 0.35 : -0.35, r = [at, at + e].sort((x, y) => x - y); l.push(d === 'N' || d === 'S' ? box(m - w / 2, m + w / 2, ...r) : box(...r, m - w / 2, m + w / 2)); }
   return l.map((o) => o.map((q) => P(...q)));
 }
 

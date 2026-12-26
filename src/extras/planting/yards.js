@@ -8,8 +8,10 @@ export const COLEMAN = 152173981, LAW = 76245805, BADIN = 152174002, HOWARD = 15
 // bed: [u0, v0, u1, v1, depth, what grows, first metre]; ring: [u, v, radius] of bark round a small tree; tree: [u, v, height, kind]; rack: [u0, v0, u1, v1] line of hoops square to it
 const YARDS = {
   [COLEMAN]: { beds: [[-125.6, -278.3, -107, -278.3, 2.0, 'dense'], [-142.8, -278.3, -133.8, -278.3, 1.9, 'shrubs']], rings: [[-134.0, -282.3, 1.25], [-125.2, -282.3, 1.25]], trees: [[-134.0, -282.3, 4.4, 'crabapple'], [-125.2, -282.3, 4.6, 'crabapple']], racks: [[-122.6, -282.5, -115.6, -282.5], [-142.6, -282.5, -137.4, -282.5]] },
-  [LAW]: { beds: [[95, -348.8, 74.2, -348.8, 2.1, 'domes'], [64.2, -348.8, 58.8, -348.8, 2.1, 'domes'], [58.5, -349.6, 58.5, -358, 2.0, 'domes'], [88, -340.9, 74.5, -340.9, -1.5, 'low'], [76, -446.6, 88, -446.6, 2.2, 'rust']], trees: [[78.5, -457.3, 4.6, 'crabapple']], clear: [[84, 90.5, -462, -431], [101.5, 108, -462, -443]] }, // the last bed: beside the walk that comes from the west to the archway, a small tree across from it
-  [BADIN]: { beds: [[-160.9, -250.0, -167.0, -250.0, 3.4, 'garden'], [-167.0, -255.0, -160.9, -255.0, 3.4, 'garden']], trees: [[-163.8, -257.0, 6.2, 'birch'], [-164.6, -246.2, 6.4, 'birch']] },
+  [LAW]: { beds: [[95, -348.8, 74.2, -348.8, 2.1, 'domes'], [64.2, -348.8, 58.8, -348.8, 2.1, 'domes'], [58.5, -349.6, 58.5, -358, 2.0, 'domes'], [88, -340.9, 74.5, -340.9, -1.5, 'low'], [76, -446.6, 88, -446.6, 2.2, 'rust']], trees: [[78.5, -457.3, 4.6, 'crabapple']], seats: [['benchTimber', 75.2, -455.75, 0, 1]], clear: [[84, 90.5, -462, -431], [101.5, 108, -462, -443]] }, // the last bed: beside the walk that comes from the west to the archway, a small tree across from it
+  [BADIN]: { beds: [[-160.9, -250.0, -167.0, -250.0, 3.4, 'garden'], [-167.0, -255.0, -160.9, -255.0, 3.4, 'garden']], trees: [[-163.8, -257.0, 6.2, 'birch'], [-164.6, -246.2, 6.4, 'birch']],
+    paved: [[-170.9, -246.2, -163, -238.3], [-170.9, -263.9, -163, -258.8]],
+    seats: [[-165.2, -243.6], [-165.4, -260.9]].flatMap(([u, v]) => [['teakTable', u, v, 0, 1], ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ['teakChair', u + x * 0.78, v + y * 0.78, -x, -y])]) },
   [HOWARD]: { beds: [[-246.0, -262.4, -246.0, -274.4, 1.4, 'shrubs'], [-234.0, -243.5, -234.0, -258.5, 1.9, 'shrubs']], racks: [[-237.6, -244.6, -237.6, -252.4]] },
   [SDH]: { beds: [[-203.6, -358.9, -209.4, -358.9, 1.3, 'shrubs'], [-175.6, -358.9, -181.4, -358.9, 1.3, 'shrubs']] },
   [NDH]: { beds: [[239.9, 134.4, 239.9, 106.6, 1.5, 'cover'], [239.9, 170.6, 239.9, 143, 1.5, 'cover'], [282.5, 88.8, 282.5, 94.4, 2.0, 'garden']] },
@@ -31,9 +33,11 @@ const each = (data, fn) => { for (const b of data.buildings) if (YARDS[b.id] && 
 
 // before the trees and the street furniture are made
 export function prepareYards(data) {
-  data.racks = [];
+  data.racks = []; data.seats = [];
   each(data, (b, y, P) => {
     for (const [u, v, h, kind] of y.trees || []) { const [x, z] = P(u, v), at = data.trees.find((t) => Math.hypot(t[0] - x, t[1] - z) < 2.2); if (at) { at[3] = 0; at[4] = kind; } else data.trees.push([x, z, h / 16, 0, kind]); }
+    for (const [u0, v0, u1, v1] of y.paved || []) data.areas.push({ t: 'paved', o: [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], hl: [], n: '' });
+    for (const [t, u, v, du, dv] of y.seats || []) data.seats.push([t, ...P(u, v), ...P(du, dv)]); // kind, place, the way it looks
     for (const [u0, v0, u1, v1] of y.racks || []) { const p = P(u0, v0), q = P(u1, v1), L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.floor(L / 0.92) + 1; data.racks.push({ a: Math.atan2(q[1] - p[1], q[0] - p[0]) + Math.PI / 2, p: Array.from({ length: n }, (_, i) => [p[0] + (q[0] - p[0]) / L * 0.92 * i, p[1] + (q[1] - p[1]) / L * 0.92 * i]) }); }
   });
 }
