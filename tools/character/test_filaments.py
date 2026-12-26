@@ -1,0 +1,95 @@
+"""Root taper, subpixel depth and visibility on the optional film groom."""
+
+import ctypes
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from unittest import TestCase, skipUnless
+
+import numpy as np
+
+from comb import comb, edge_weight
+from filaments import rasterize, detail
+
+
+class Hairline(TestCase):
+    def test_boundary_wraps_at_nape(self):
+        angle = np.array([np.pi - 0.01, -np.pi + 0.01, np.pi - 0.01])
+        lat = np.array([1.6, 1.58, 1.35])
+        normal = np.stack(
+            [np.sin(lat) * np.sin(angle), np.cos(lat), np.sin(lat) * np.cos(angle)], -1
+        )
+        weights = edge_weight(normal[:, None]).ravel()
+        self.assertAlmostEqual(weights[0], 1)
+        self.assertGreater(weights[1], 0.80)
+        self.assertEqual(weights[2], 0)
+
+    def test_short_hairs_are_finer_and_repeatable(self):
+        guides = np.zeros((80, 10, 3))
+        guides[:, :, 1] = 0.055
+        guides[:, :, 2] = 0.008
+        guides[:, :, 0] = np.linspace(0, 0.04, 10)
+        paths, radius, tint = comb(guides, 1)
+        self.assertEqual(paths.shape, (560, 10, 3))
+        lengths = np.linalg.norm(np.diff(paths, axis=1), axis=2).sum(1)
+        self.assertTrue(np.all(radius[:, 0] > radius[:, -1]))
+        self.assertLess(
+            np.median(radius[lengths < 0.028, 0]), np.median(radius[lengths > 0.032, 0])
+        )
+        for first, second in zip([paths, radius, tint], comb(guides, 1)):
+            np.testing.assert_array_equal(first, second)
+
+    def test_detail_stays_within_cycles_coverage(self):
+        coverage = np.zeros((24, 24), "f")
+        coverage[8:16, 8:16] = 1
+        field = np.ones((24, 24, 2), "f")
+        field[:, 10, 0] = -2
+        gain = detail(field, coverage, 1.15)
+        np.testing.assert_array_equal(gain[coverage == 0], 1)
+        self.assertLess(gain[10, 10], 1)
+        self.assertGreater(gain[10, 11], 1)
+        np.testing.assert_allclose(detail(np.ones_like(field), coverage, 1), 1)
+
+
+@skipUnless(shutil.which("g++"), "Install g++ for optional Cycles curve tests")
+class CurveRaster(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        lib = Path(tmp.name) / "filaments.so"
+        subprocess.run(
+            [
+                "g++",
+                "-std=c++17",
+                "-shared",
+                "-fPIC",
+                "-O2",
+                Path(__file__).with_name("filaments.cpp"),
+                "-o",
+                lib,
+            ],
+            check=True,
+        )
+        cls.library = ctypes.CDLL(str(lib))
+
+    def test_frontmost_tapered_curve_wins(self):
+        near = np.array([[-0.11, 0, 1, 0.013], [0.11, 0, 1, 0.001]], "f")
+        paths = np.array([near, near * 2])
+        image = rasterize(self.library, paths, [0.55, -0.7], 64, 8)
+        self.assertGreater(image[31, 20, 1], image[31, 48, 1])
+        self.assertGreater(image[31, 20, 1], 0)
+        np.testing.assert_allclose(image[..., 0], 0.55 * image[..., 1], atol=1e-6)
+        np.testing.assert_array_equal(
+            image, rasterize(self.library, paths[::-1], [-0.7, 0.55], 64, 8)
+        )
+        np.testing.assert_array_equal(image[:25], 0)
+
+    def test_invalid_shapes_never_reach_the_native_interface(self):
+        path = np.zeros((1, 5, 4))
+        with self.assertRaises(ValueError):
+            rasterize(self.library, path, [1, 2], 64, 1)
+        path[0, 0, 1] = np.nan
+        with self.assertRaises(ValueError):
+            rasterize(self.library, path, [1], 64, 1)

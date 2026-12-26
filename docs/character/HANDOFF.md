@@ -829,3 +829,17 @@ python tools/character/filaments.py "$w/eased/cache" "$w/combed" "$w/filaments.s
 ```
 
 The first study applies the 1.25 multiplier after the gain clamp. The command above clamps the final multiplier, so a few extreme highlights differ. The ear-side reflection breaks into finer lines, but some roots emerge together in a sharp point at the part. The separate high-contrast trial at 2.25 was excessively sharp and was discarded.
+
+## 47 · Feather the part
+
+[Updated still at frame 115](evidence/combed-smile.png)
+
+The group of bulbs at the centre of the part looked like a single point in section 46. Derive a circular boundary from the posed guide roots in the bind frame. Within the outer 0.078 radians of scalp, progressively separate the bulbs and grow a mixture of short fine hairs and longer ones. This follows the editable hairline. The crown stays unchanged. At the same camera and lighting the hard point is reduced. This is still an orderly, highly combed style and the eyelids, uniform teeth and stiff cloth remain visible. Use the same cache and section 46 build. Render into a fresh directory.
+
+```sh
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/eased/cache" "$w/feather" 896 24 115 116 1 combed passes
+python tools/character/filaments.py "$w/eased/cache" "$w/feather" "$w/filaments.so" --ss 6 --grain .05 --strength .89
+OPENBLAS_NUM_THREADS=1 python -m unittest discover tools/character -p 'test_*.py'
+```
+
+All 17 Python checks passed, including projected depth order, taper, deterministic growth, boundary continuity, invalid data at the native interface and no added detail outside Cycles coverage. The native checks use g++ with C++17.
