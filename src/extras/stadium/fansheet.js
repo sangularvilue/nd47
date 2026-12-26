@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { VERT_HEAD } from '../../avatars.js';
 import { ROWS, plainRow } from '../clothing/outfits.js';
-import { SPAN, MID } from '../../crowd/sheet.js';
+import { SPAN, MID, AZ, TURN, bakeOutlines } from '../../crowd/sheet.js';
 import { settle } from '../../baked.js';
 
 export { SPAN, MID };
@@ -62,3 +62,10 @@ export const fanCells = (dirs) => `
   vec4 fanCell(vec3 d, float head, float body, float pose) {
     float s = sin(head), c = cos(head), k = mod(floor(atan(d.x * c - d.z * s, d.x * s + d.z * c) / 0.7853982 + 0.5), 8.0), e = d.y < -0.09 ? 0.0 : d.y < 0.43 ? 1.0 : 2.0, flip = 0.0; if (k > ${dirs}.0 - 0.5) { k = 8.0 - k; flip = 1.0; }
     float i = body * ${N * dirs * RISE.length}.0 + e * ${N * dirs}.0 + pose * ${dirs}.0 + k, row = floor((i + 0.5) / uGrid.x); return vec4(i - row * uGrid.x, row, flip, e < 0.5 ? ${RISE[0].toFixed(3)} : e < 1.5 ? ${RISE[1].toFixed(3)} : ${RISE[2].toFixed(3)}); }`;
+
+// ---- their shadows: the outline of every picture as the sun sees it, in 48 directions, four to a texel (bakeOutlines in src/crowd/sheet.js)
+export const bakeFanShade = (renderer, list, sun, H = 64) => bakeOutlines(renderer, list, sun, { H, name: 'fan-shade', cells: list.length * N * TURN, jobs: (A, b) => POSES.flatMap((q, p) => { const [C, at] = stillOf(A, b, p); return Array.from({ length: AZ }, (_, d) => [C, at, d, (b * N + p) * TURN + (d >> 2), q.hand || 0]); }) });
+// which outline -> cell x, y, channel
+export const FAN_SHADE = `
+  uniform vec4 uShade;
+  vec3 fanOutline(vec3 sun, float head, float body, float pose) { float s = sin(head), c = cos(head), k = mod(floor(atan(sun.x * c - sun.z * s, sun.x * s + sun.z * c) * ${(AZ / 2 / Math.PI).toFixed(6)} + .5), ${AZ}.), i = (body * ${N}. + pose) * ${TURN}. + floor(k / 4. + .01), row = floor((i + .5) / uShade.x); return vec3(i - row * uShade.x, row, mod(k, 4.)); }`;

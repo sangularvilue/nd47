@@ -114,17 +114,17 @@ export const CELL = (L) => { const lay = (l, base) => `{ k = mod(floor(a * ${(l.
 
 // ---- the shadows of the cards: outlines only, seen from where the sun stands, at its own height and in 48 directions: the
 // four channels of a cell are four neighbouring ones. The poses are those of the cards, so a shadow always belongs to the picture that casts it. Coverage 1: body, hair and shoes, 0.5: only the hat
-const AZ = 48, TURN = AZ / 4, SPX = 1.12; // the pictures of half a stride, 12 cells each, then 12 cells per pose: a full turn, for a mirrored cup would be in the wrong hand
+export const AZ = 48, TURN = AZ / 4; const SPX = 1.12; // the pictures of half a stride, 12 cells each, then 12 cells per pose: a full turn, for a mirrored cup would be in the wrong hand
 // the clip and frame in a picture. Of a walk each picture shows the middle of its share of the stride; exact: the very moment instead
 export function cardPose(clips, pose, stride, half = 4, exact = false) { const [name, at] = CLIP[pose > WALK ? 'carry' : pose === WALK ? 'walk' : STILL[pose]], C = clips[name] || clips[name.replace('_01', '_02')] || clips.idle_neutral_01, f = stride - Math.floor(stride), n = half * 2; return { C, frame: (pose >= WALK ? (exact ? f : (Math.floor(f * n) + 0.5) / n) : at) * C.frames }; }
-export function bakeShade(renderer, kit, list, sun, H = 64, half = 4, load = []) {
-  const SPER = (half + STILL.length) * TURN, W = H / 2, cols = Math.floor(2048 / W), LOAD = half * 2 * TURN, rows = Math.ceil((list.length * SPER + load.length * LOAD) / cols), rt = new THREE.WebGLRenderTarget(2048, rows * H, { samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), el = Math.asin(sun.y), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(), trash = []; rt.texture.name = 'crowd-shade'; scene.matrixWorldAutoUpdate = false; let tris = 0;
+// jobs: for one body, a list of [clip, frame, azimuth 0..47, cell], and what is in a hand (3 phone, 4 cup) or 0
+export function bakeOutlines(renderer, list, sun, { H = 64, cells, jobs, name }) {
+  const W = H / 2, cols = Math.floor(2048 / W), rows = Math.ceil(cells / cols), rt = new THREE.WebGLRenderTarget(2048, rows * H, { samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), el = Math.asin(sun.y), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(), trash = []; rt.texture.name = name; scene.matrixWorldAutoUpdate = false; let tris = 0;
   list.forEach((A, b) => {
-    const l = load.indexOf(b), n = (SPER + (l < 0 ? 0 : LOAD)) * 4, iA = new Float32Array(n * 4), iB = new Float32Array(n * 4), iLook = new Uint8Array(n * 4), iCell = new Float32Array(n * 4), row = ROWS - 1; let k = 0;
-    const put = (pose, stride, az) => { const { C, frame } = cardPose(A.anim.clips, pose, stride, half), c = k >> 2, i = c < SPER ? b * SPER + c : list.length * SPER + l * LOAD + c - SPER, o = k * 4; iA.set([C.row, C.frames, 0, frame], o); iB.set([0, 0, 1, 1], o); iLook.set([row & 255, row >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), az * 2 * Math.PI / AZ, k++ & 3], o); };
-    for (let p = 0; p < half; p++) for (let d = 0; d < AZ; d++) put(WALK, (p + 0.5) / half / 2, d); for (let p = 0; p < STILL.length; p++) for (let d = 0; d < AZ; d++) put(p, 0, d); if (l >= 0) for (let p = 0; p < half * 2; p++) for (let d = 0; d < AZ; d++) put(WALK + 1, (p + 0.5) / half / 2, d);
-    const K = A.attrs.aK.array, src = A.lods[2], part = (f) => { const o = []; for (let i = 0; i < src.length; i += 3) if (f(K[src[i] * 4], K[src[i] * 4 + 1])) o.push(src[i], src[i + 1], src[i + 2]); return o; };
-    [[(x) => x < 2.5, 0, 1], [(x, y) => x > 2.5 && y === 1, 1, 0.5]].forEach(([f, hat, cover]) => {
+    const J = jobs(A, b), n = J.length, iA = new Float32Array(n * 4), iB = new Float32Array(n * 4), iLook = new Uint8Array(n * 4), iCell = new Float32Array(n * 4), row = ROWS - 1;
+    J.forEach(([C, frame, az, i, hand = 0], k) => { const o = k * 4; iA.set([C.row, C.frames, 0, frame], o); iB.set([0, hand, 1, 1], o); iLook.set([row & 255, row >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), az * 2 * Math.PI / AZ, az & 3], o); });
+    const K = A.attrs.aK.array, src = A.lods[2], held = J.some((j) => j[4]), part = (f) => { const o = []; for (let i = 0; i < src.length; i += 3) if (f(K[src[i] * 4], K[src[i] * 4 + 1])) o.push(src[i], src[i + 1], src[i + 2]); return o; };
+    [[(x, y) => x < 2.5 || held && (y === 3 || y === 4), 0, 1], [(x, y) => x > 2.5 && y === 1, 1, 0.5]].forEach(([f, hat, cover]) => {
       const ix = part(f); if (!ix.length) return; const g = new THREE.InstancedBufferGeometry(), B = new Float32Array(iB); for (const n in A.attrs) g.setAttribute(n, A.attrs[n]); g.setIndex(ix); g.instanceCount = n; tris += n * ix.length / 3; if (hat) for (let i = 0; i < n; i++) B[i * 4] = 1;
       for (const [n, a] of [['iA', iA], ['iB', B], ['iLook', iLook], ['iCell', iCell]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(a, 4));
       const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { ...A.u, uGrid: { value: new THREE.Vector4(cols, rows, cols * W / 2048, 1) }, uWhat: { value: cover } },
@@ -135,6 +135,12 @@ export function bakeShade(renderer, kit, list, sun, H = 64, half = 4, load = [])
   const old = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate, log = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.autoClear = true;
   renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = log; for (const t of trash) t.dispose(); settle(renderer, rt);
   return { tex: rt.texture, grid: new THREE.Vector4(cols, rows, cols * W / 2048, 1), bytes: 2048 * rows * H * 4, tris };
+}
+export function bakeShade(renderer, kit, list, sun, H = 64, half = 4, load = []) {
+  const SPER = (half + STILL.length) * TURN, LOAD = half * 2 * TURN;
+  return bakeOutlines(renderer, list, sun, { H, name: 'crowd-shade', cells: list.length * SPER + load.length * LOAD, jobs: (A, b) => {
+    const l = load.indexOf(b), out = [], put = (pose, stride, az) => { const { C, frame } = cardPose(A.anim.clips, pose, stride, half), c = out.length >> 2; out.push([C, frame, az, c < SPER ? b * SPER + c : list.length * SPER + l * LOAD + c - SPER]); };
+    for (let p = 0; p < half; p++) for (let d = 0; d < AZ; d++) put(WALK, (p + 0.5) / half / 2, d); for (let p = 0; p < STILL.length; p++) for (let d = 0; d < AZ; d++) put(p, 0, d); if (l >= 0) for (let p = 0; p < half * 2; p++) for (let d = 0; d < AZ; d++) put(WALK + 1, (p + 0.5) / half / 2, d); return out; } });
 }
 // which outline: the sun seen from this heading; pose and stride as in cwCell -> cell x, y, mirrored, channel
 export const SHADE = (half, bodies = 0) => `
