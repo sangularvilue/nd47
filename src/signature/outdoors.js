@@ -1,6 +1,7 @@
 // The ground between the halls: running track, ballpark, Cedar Grove Cemetery, World Peace Plaza, Notre Dame Circle, the library's pool, Irish Green, playing fields and greens.
 // Places and sizes: OpenStreetMap and the public-domain aerial (USDA NAIP, 2022). Looks: pages of cemetery.nd.edu, hospitality.nd.edu (World Peace Plaza), ndworks.nd.edu and think.nd.edu
 // (Notre Dame Circle), tour.nd.edu (Cedar Grove). Heights that no picture shows are assumed and say so. No names, seals or letters are drawn.
+import { prepareArrival } from './arrival.js';
 import * as THREE from 'three';
 import { GeoBuilder, W, capPoly, outset, hash1, centroid, inPoly } from '../geo.js';
 import { TER, baseOf, drapeTriangles } from '../terrain.js';
@@ -55,10 +56,13 @@ export function prepareOutdoors(data) {
   // trees that stood there before
   const gone = (t) => (near(t, CIRCLE, 16.2) && !near(t, TREE, 1.5) && !near(t, [44, -410], 1)) || near(t, PEACE, 10.8) || near(t, SMALL, 5.4) || HALLS4.some(([x, y, a, b]) => near(t, [x, y], Math.hypot(a, b) + 0.6)) || (t[0] > -371 && t[0] < -329 && t[1] > -912 && t[1] < -866 && !LAWNS.some((l) => near(t, centroid(l), 4))) || (t[0] > 883 && t[0] < 999 && t[1] > -783 && t[1] < -663);
   data.trees = data.trees.filter((t) => !gone(t)); if (data.props) data.props = data.props.filter((p) => p.x == null || !(near([p.x, p.y], PEACE, 10) || near([p.x, p.y], CIRCLE, 16)));
+  // the planted mounds round the paved corner at Angela and Eddy (lidar: up to 1.3 m high): closed groves in the aerial of 2022, crowns placed by it; the shrubs under them are assumed
+  for (const [x, y, s] of [[250, -1089.5, 0.42], [254.5, -1084, 0.38], [262.5, -1087, 0.44], [266, -1092, 0.36], [259, -1060.5, 0.38], [261.5, -1069.5, 0.36], [268.5, -1068, 0.4], [271.5, -1059, 0.34], [284, -1071, 0.42], [288.5, -1077.5, 0.38]]) if (!data.trees.some((t) => near(t, [x, y], 3))) data.trees.push([x, y, s, 0]);
+  { let k = 0; for (const [cx, cy, a, b, n] of [[257, -1090.5, 10, 4, 16], [266, -1070, 4, 8, 12], [286.5, -1075, 3.5, 5, 8]]) for (let i = 0; i < n; i++) { const t = i * 2.4, r = Math.sqrt((i + 0.5) / n); plant.push([k % 3 ? 'viburnum' : 'low', cx + Math.cos(t) * a * r, cy + Math.sin(t) * b * r, t, 0.9 + hash1(++k * 5.1) * 0.5, 1, -1, hash1(k * 3.3)]); } }
   // the ballpark's roofs and seats, and the chapel in the cemetery, are drawn below
   for (const b of data.buildings) if (STANDS.includes(b.id)) { b.park = b.m.map((m) => [...m]); b.m = b.m.map((m) => { const q = [...m]; q[6] = 0; q[7] = 0; return q; }); b.rf = []; b.w = b.w.map((w) => { const q = [...w]; q[6] = 0; return q; }); }
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b) { data.chapel = b; data.buildings = data.buildings.filter((q) => q !== b); } }
-  prepareMore(data, lay); prepareBeyond(data, lay);
+  prepareMore(data, lay); prepareBeyond(data, lay); prepareArrival(data, lay);
 }
 
 // ---------------- laid flat: one mesh for the colours, one for the white lines, tiled ----------------
