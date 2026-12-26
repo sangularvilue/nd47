@@ -1,5 +1,5 @@
 import { lipContact } from './lips.mjs';
-import { lidContact } from './lids.mjs';
+import { lidContact, lidFold } from './lids.mjs';
 import * as T from 'three';
 import { smooth, contactWeight } from './performance.mjs';
 import { groom } from './groom.mjs';
@@ -95,9 +95,9 @@ export function skinMap(r, image, size, pigment) {
         tint[c] *
         (linked * (1 - shadow) + neutral * shadow) *
         (1 +
-          [0.012, -0.205, -0.108][c] * vermilion +
-          [-0.016, -0.078, -0.05][c] * orbital +
-          [-0.095, -0.21, -0.175][c] * rim +
+          [0.008, -0.155, -0.096][c] * vermilion +
+          [-0.023, -0.048, -0.039][c] * orbital +
+          [-0.117, -0.165, -0.158][c] * rim +
           pore -
           [0.032, 0.046, 0.058][c] * throat);
     }
@@ -438,12 +438,14 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     }
   }
   const seatLids = tier.face === 0 ? lidContact(a) : null;
+  const fold = tier.face === 0 ? lidFold(a) : null;
   const liftTongue = tongueRig(a.src, neutral);
   const seatLips = tier.face === 0 ? lipContact(a) : null;
   function animate(values, t, state) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
+    fold?.(dynamic, values);
     seatLids?.(dynamic, values);
     seatLips?.(dynamic, values.autoSeal);
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);

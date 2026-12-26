@@ -43,7 +43,15 @@ def fibers(guides, copies=5):
         strands.append(path)
         thickness = rng.uniform(0.000035, 0.000056, (count, 1, 1))
         radii.append(thickness * (1 - 0.96 * t**3))
-    return np.concatenate(strands).astype("f"), np.concatenate(radii).astype("f")
+    # Pigment varies in neighbouring tufts. Independent colour per hair alone
+    # averages away as soon as several children occupy the same pixel.
+    tuft = rng.normal(0, 0.46, count)[locks]
+    tint = np.exp(tuft + rng.normal(0, 0.18, count) - 0.12).clip(0.32, 2.8)
+    return (
+        np.concatenate(strands).astype("f"),
+        np.concatenate(radii).astype("f"),
+        np.tile(tint, copies).astype("f"),
+    )
 
 
 def hair_material(recipe):
@@ -73,7 +81,13 @@ def hair_material(recipe):
     if cutoff == 1:
         end.color = point.color
     link(random, ramp.inputs["Fac"])
-    link(ramp.outputs["Color"], bs.inputs["Color"])
+    tint = nodes.new("ShaderNodeAttribute")
+    tint.attribute_name = "tuftTint"
+    pigment_mix = nodes.new("ShaderNodeVectorMath")
+    pigment_mix.operation = "SCALE"
+    link(ramp.outputs["Color"], pigment_mix.inputs[0])
+    link(tint.outputs["Fac"], pigment_mix.inputs["Scale"])
+    link(pigment_mix.outputs[0], bs.inputs["Color"])
     link(bs.outputs[0], nodes["Material Output"].inputs["Surface"])
     return mat
 
@@ -85,10 +99,11 @@ def bind_groom(head, take):
     obj.parent = head
     if not take["guides"]:
         return lambda frame: None
-    strands, radii = fibers(take["guides"])
+    strands, radii, tint = fibers(take["guides"])
     count, steps = strands.shape[:2]
     curves.add_curves([steps] * count)
     curves.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", radii.ravel())
+    curves.attributes.new("tuftTint", "FLOAT", "CURVE").data.foreach_set("value", tint)
     curves.materials.append(hair_material(take["recipe"]))
     tips = np.linspace(0, 1, steps, dtype="f")[None, :, None] ** 2
     offsets = np.zeros((len(take["frames"]), 3), dtype="f")

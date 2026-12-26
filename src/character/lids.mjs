@@ -47,3 +47,33 @@ export function lidContact(asset) {
     }
   };
 }
+
+// The supratarsal fold is compressed above the open eye and unfolds
+// during a blink. Bind it in the scan chart, outside both contact rims.
+export function lidFold(asset) {
+  const fold = [];
+  for (let i = 0; i < asset.src.length; i++) {
+    if (asset.src[i] >= 11248) continue;
+    const x = asset.uv[i * 2] * 1536 - 512;
+    const y = (1 - asset.uv[i * 2 + 1]) * 1024;
+    const q = (Math.abs(x) - 150) / 58;
+    if (Math.abs(q) >= 1 || y < 231 || y > 275) continue;
+    const dy = y - (258 + 5 * q * q + 1.2 * q);
+    const crease = Math.exp(-((dy / 4.3) ** 2));
+    const overhang = Math.exp(-(((dy + 6.7) / 6.8) ** 2));
+    const width = smooth(1, 0.46, Math.abs(q));
+    fold.push([
+      3 * i,
+      x < 0 ? 'eyeBlink_R' : 'eyeBlink_L',
+      width * 0.00046 * overhang,
+      width * (0.00042 * overhang - 0.00084 * crease),
+    ]);
+  }
+  return (p, channels) => {
+    for (const [k, key, drop, depth] of fold) {
+      const tension = 1 - smooth(0.2, 0.84, channels[key] ?? 0);
+      p[k + 1] -= drop * tension;
+      p[k + 2] += depth * tension;
+    }
+  };
+}

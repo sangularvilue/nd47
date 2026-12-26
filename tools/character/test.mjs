@@ -543,3 +543,24 @@ test('listener fixations are authored, validated, seekable and subordinate to ca
   ])
     assert.throws(() => checkPerformance({ ...clip, delivery: { ...rest, focus: bad } }, []), /delivery/);
 });
+
+test('the animated upper fold relaxes in a blink without moving the lid margins', async () => {
+  const { lidFold } = await import('../../src/character/lids.mjs');
+  const face = pack('face0');
+  const fold = lidFold(face);
+  const xyz = face.pos.slice();
+  fold(xyz, { eyeBlink_L: 1, eyeBlink_R: 1 });
+  assert.deepEqual(xyz, face.pos);
+  fold(xyz, { eyeBlink_L: 1, eyeBlink_R: 0 });
+  let changed = 0;
+  for (let i = 0; i < face.src.length; i++) {
+    const k = i * 3;
+    const d = Math.hypot(xyz[k + 1] - face.pos[k + 1], xyz[k + 2] - face.pos[k + 2]);
+    if (!d) continue;
+    assert.ok(d < 0.0009);
+    assert.ok(face.uv[i * 2] * 1536 < 512);
+    assert.ok((1 - face.uv[i * 2 + 1]) * 1024 <= 275);
+    changed++;
+  }
+  assert.ok(changed > 10);
+});

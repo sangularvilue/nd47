@@ -503,3 +503,19 @@ node tools/character/shadow-test.cjs "$w/strict"
 ```
 
 The Cloud runs used system Chromium and local copies of Three 0.170.0, postprocessing 6.36.4, n8ao 1.9.4 and meshoptimizer 1.2.0 mapped through the test's CDN option. The stock runner exits successfully at 0.95. The framework wrapper requires 0.98.
+
+## 28 · Moving lid fold and hair variation
+
+[Open](evidence/portrait-open.png) · [vowel](evidence/portrait-vowel.png) · [blink](evidence/portrait-blink.png) · [contact measurements](evidence/portrait-contact.json)
+
+The full resolution face now has a local fold above each eye in ICT UV space. It unfolds on blink and stays outside both contact edges. Shifted upper lash roots to the front of the lid, softened eyelid and lip saturation and added a seeded per-lock pigment attribute to the five children per guide. The crown still lacks strand separation. The lids and mouth seal on the [sampled geometry](evidence/portrait-contact.json), which cannot judge acting. Tests passed for 26 cases. Use the Python setup from section 19.
+
+```sh
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/export.cjs "$w/fresh" 24
+python tools/character/measure.py "$w/fresh" --visibility --portrait --workshop
+CHARACTER_FRAMES=85,115,124 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/fresh" "$w/folded" 512 12 50 236 1 portrait passes
+python tools/character/resolve.py "$w/folded" "$w/folded" .08
+```
+
+The new speech.py runner fingerprints cache, HDR, render source and sample settings. It checks dimensions when resuming EXRs and rejects untracked passes. Keep a new output directory for a new input digest. The film is still an independent fixture with licensed audio and estimated facial movement.

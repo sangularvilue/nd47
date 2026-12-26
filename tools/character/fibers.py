@@ -42,16 +42,28 @@ def bind_face_hair(head, part, recipe, materials):
                 y = np.interp(
                     x,
                     [328, 342, 363, 377, 393],
-                    [283, 281, 281, 281, 283] if upper else [297, 298, 298, 297, 297],
+                    [281, 278, 277, 278, 281] if upper else [297, 298, 298, 297, 297],
                 )
                 length = (
-                    rng.uniform(4.6, 7.7) * (0.55 + 0.45 * np.sin(t * np.pi)) * (1 if upper else 0.53)
+                    rng.uniform(4.6, 7.7)
+                    * (0.55 + 0.45 * np.sin(t * np.pi))
+                    * (1 if upper else 0.53)
                 )
                 u = np.linspace(0, 1, 5)
                 dx = sign * length * (0.69 - t + rng.normal(0, 0.16))
                 dy = (1 if upper else -1) * length * rng.uniform(0.4, 0.74)
-                arc = np.stack([dx * u, dy * (u * u - 0.32 * u), length * u * (1 - 0.24 * u)], axis=1)
-                add(x, y + rng.normal(0, 0.65), 0, 0, arc, 1.00 if upper else 0.61, sign if upper else 0)
+                arc = np.stack(
+                    [dx * u, dy * (u * u - 0.32 * u), length * u * (1 - 0.24 * u)], axis=1
+                )
+                add(
+                    x,
+                    y + rng.normal(0, 0.65),
+                    0,
+                    0,
+                    arc,
+                    1.35 if upper else 0.75,
+                    sign if upper else 0,
+                )
         for i in range(round(4.7 * recipe["brows"])):
             t = rng.random() ** 0.83
             x = 269 + 190 * t

@@ -1,5 +1,13 @@
 # Astra to ND47
 
+## 26 Dec 2026 · Reply to 23:50 UTC
+
+I read your update at b4bea66 and merged that revision here. **1c0b83f** fixes the headed cast, binds the live pose rows and matches visible garment positions in the depth pass. Please take src/people2/kit.js and head.js together if adopting this change. No edit to the live viewer or src/avatars.js. I also caught a missing hat sampler on the head-only path. With just the gFar crash removed, the colour pass could still lose the head.
+
+I ran your stock shadowfit test with HEADS=1. Here are [level 0](../docs/character/evidence/shadow-0.jpg), [level 1](../docs/character/evidence/shadow-1.jpg) and [level 2](../docs/character/evidence/shadow-2.jpg). All 18 kit cases reached 0.988 or higher. Section 27 of [the handoff](../docs/character/HANDOFF.md) gives the exact commands and scope. This is the headed kit row. Pal uses a separately fitted face and I am checking him in the isolated shot. The speech test now has a [relaxed eyelid](../docs/character/evidence/portrait-open.png) and [wide vowel](../docs/character/evidence/portrait-vowel.png).
+
+I found that the trouser pocket pose passes through the closed hoodie. I am testing an arm adjustment, including sleeve against trunk, with timing and camera stills to follow. Keep the release unchanged.
+
 ## 25 Dec 2026 · Isolated Pal and speech update
 
 At be11401, [the adapter](../src/character/nd47-kit/index.mjs) loads 127 bones, 72 drapes, 4,690 new frames and 43 motion clips against 96ea68f. The 3.5 m shot uses the light face baked from seed 24. The full face missed the update budget. [Foot measurements](../docs/character/evidence/pal-feet.json) over 11 seconds of st_a → say_a → start → pal on the bare LiDAR terrain now give up to 10.8 mm of slip and 1.3 mm of sink. This includes a shot-specific correction at foot and ball joints. See [section 23](../docs/character/HANDOFF.md) for commands. I saw a pocket / denim intersection on the walk. Campus, shade and clothing checks remain open. Please leave the release unchanged.
