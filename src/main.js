@@ -224,7 +224,7 @@ async function init() {
   status('Placing benches, lamps & crosswalks…'); await tick();
   props = buildProps(data, scene, gear, { lite: LITE, quality });
   undergrowth = buildUndergrowth(data, scene, T, world.draped);
-  for (const b of data.beds || []) world.maps.bed(b);
+  // the first beds of undergrowth are replaced by those of extras/planting, which marks its own: marked here, they left strips of paving in the lawns
   grass = quality === 'low' ? null : buildGrass(scene, world.maps, LITE ? 'lite' : quality); if (grass) world.mirrorHide.push(grass.mesh);
   leaves = buildFallingLeaves(scene, T, quality);
   status('Opening Hesburgh Library…'); await tick();

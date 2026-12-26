@@ -58,13 +58,15 @@ export const BRICK_GLSL = NOISE + `
         float damp = 1.0 - smoothstep(0.05, 0.5 + 1.7 * b, gy); c *= mix(vec3(1.0), vec3(0.58, 0.55, 0.51), damp * 0.8);
 #ifndef MAS_LITE
         float e = smoothstep(0.60, 0.82, mN(w * 0.83 + 31.0)) * smoothstep(0.25, 0.8, gy) * (1.0 - smoothstep(1.4, 3.6, gy)); c = mix(c, vec3(0.50, 0.485, 0.45), e * 0.34 * mN(w * 11.0));
-        float shade = smoothstep(0.1, 0.8, -N.z), mo = shade * (1.0 - smoothstep(0.1, 1.7, gy + (mN(w * 1.9) - 0.5) * 1.8)); c = mix(c, c * vec3(0.55, 0.68, 0.38), mo * 0.75);
+        float shade = smoothstep(0.1, 0.8, -N.z), mo = shade * (1.0 - smoothstep(0.1, 1.7, gy + (mN(w * 1.9) - 0.5) * 1.8)); c = mix(c, c * vec3(0.58, 0.65, 0.48), mo * 0.55);
 #endif
         return c;
       }`;
 export const brickUniforms = (sh, c, v) => { if (MAS.lite) sh.fragmentShader = '#define MAS_LITE\n' + sh.fragmentShader; sh.uniforms.uNbD = MAS.d; sh.uniforms.uNbN = MAS.n; sh.uniforms.uNbC = { value: new THREE.Color(...c) }; sh.uniforms.uNbV = { value: v }; };
 
 // Plain brick on any mesh whose uv is in metres / scale (sx, sy); `world` lines the courses up with world height.
+// Brick in the shade: photographs of the halls show it greyer and cooler than the sunlit wall beside it, where the traced light, green from lawns and yellow from other brick, left it olive brown. The bounced light keeps its strength and loses most of its hue. By eye
+export const SHADE_GLSL = '{ vec3 nbA = max(material.diffuseColor, vec3(1e-3)), nbI = reflectedLight.indirectDiffuse / nbA; reflectedLight.indirectDiffuse = nbA * mix(nbI, dot(nbI, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.97, 0.99, 1.08), 0.7); }\n#include <aomap_fragment>';
 export function brickSkin(mat, { color, blend = 0.6, scale = [1.6, 1.6], world = true, weather = true, key = '' }) {
   if (!mat.normalMap) mat.normalMap = MAS.n.value;                                          // so that three sets up a tangent frame
   mat.normalScale = new THREE.Vector2(1, 1);
@@ -76,6 +78,7 @@ export function brickSkin(mat, { color, blend = 0.6, scale = [1.6, 1.6], world =
         vec2 nbM = vNormalMapUv * vec2(${scale[0].toFixed(4)}, ${scale[1].toFixed(4)}); ${world ? 'if (abs(wn.y) < 0.5) nbM.y = vNbP.y;' : ''}
         diffuseColor.rgb *= nbAlbedo(nbM, floor(wn.xz * 40.0 + 500.0), nbN);
         ${weather ? 'if (abs(wn.y) < 0.6) diffuseColor.rgb = nbWeather(diffuseColor.rgb, vNbP, wn, vNbP.y - texture2D(uTerr, (vec2(vNbP.x, -vNbP.z) - uTB.xy) / uTB.zw).r);' : ''} }`)
+      .replace('#include <aomap_fragment>', SHADE_GLSL)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.97, 0.86, nbN.z);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;')
       .replace('#include <normal_fragment_maps>', '{ vec3 mapN; mapN.xy = nbN.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }'); // blue holds the brick mask, not z
