@@ -123,10 +123,13 @@ export function buildWall(B, O, { lite = false } = {}) {
     if (F.k === 'hid') { segs.push([F.ia, F.ib]); return; }
     if (F.k === 'gate') {
       const H = 8.0, w = 2.9, R1 = [c - 3.36, c + 3.36, 0, 9.2], d2 = 0.17, hole = [c - w, c + w, 0, H], mid = F.bay === 2, j = 0.03, e = 0.022, TOPS = COPE - 0.6; pre.panel(); // one shallow recess round the opening, its lintel panel carries the name
-      face(pre, F, j, L - j, 0, TOPS, [grow(R1, e)], 0); for (const [a, b] of [[0, j], [L - j, L]]) face(pre, F, a, b, 0, TOPS, [], -0.12, 0.3); for (const [s, k] of [[j, -1], [L - j, 1]]) pre.quad(F.P(s, 0, 0), F.P(s, 0, -0.12), F.P(s, TOPS, -0.12), F.P(s, TOPS, 0), F.N(k, 0, 0), 0.7, [0, 0, 0.1, 0, 0.1, 12, 0, 12]);
+      face(pre, F, j, L - j, 0, 9.77, [grow(R1, e)], 0);
+      // the courses above: every casting a shade of its own, as in the photographs of the gates A and B
+      for (const [r0, r1, S] of [[9.77, 10.98, [-1.42, 1.42]], [10.98, TOPS, [-3.1, 0, 3.1]]]) { const q = [j, ...S.map((v) => c + v), L - j]; for (let i = 0; i + 1 < q.length; i++) { const v = Math.sin(ei * 12.9 + r0 * 7.7 + i * 78.2) * 43758.5; face(pre, F, q[i], q[i + 1], r0, r1, [], 0, 0.90 + 0.13 * (v - Math.floor(v))); } }
+      for (const [a, b] of [[0, j], [L - j, L]]) face(pre, F, a, b, 0, TOPS, [], -0.12, 0.3); for (const [s, k] of [[j, -1], [L - j, 1]]) pre.quad(F.P(s, 0, 0), F.P(s, 0, -0.12), F.P(s, TOPS, -0.12), F.P(s, TOPS, 0), F.N(k, 0, 0), 0.7, [0, 0, 0.1, 0, 0.1, 12, 0, 12]);
       reveal(pre, F, R1, 0, -d2, 1, true, e); pre.panel(); face(pre, F, R1[0], R1[1], 0, R1[3], [grow(hole, e)], -d2); reveal(pre, F, hole, -d2, -THICK, 1, true, e);
       // the three courses over the recess break joint with one another; one joint stands over each jamb of the recess in the lowest
-      for (const [h0, h1, S] of [[9.77, 10.97, [-1.42, 1.42]], [10.99, 12.19, [-3.1, 0, 3.1]]]) for (const s of S) seam(pre, F, c + s, h0, h1, 0); for (const k of [-1, 1]) { seam(pre, F, c + k * 3.36, 9.23, 9.76, 0, 0.011, 0.4); seam(pre, F, c + k * 3.98, 0.4, 9.75, 0, 0.012, 0.36); }
+      for (const [h0, h1, S] of [[9.77, 10.97, [-1.42, 1.42]], [10.99, 12.19, [-3.1, 0, 3.1]]]) for (const s of S) seam(pre, F, c + s, h0, h1, 0, 0.013, 0.62); for (const k of [-1, 1]) { seam(pre, F, c + k * 3.36, 9.23, 9.76, 0, 0.011, 0.4); seam(pre, F, c + k * 3.98, 0.4, 9.75, 0, 0.012, 0.36); }
       slab(cope, F, c - w - 0.12, c + w + 0.12, H + 0.03, H + 0.09, -d2, -d2 + 0.035, 0.9, 0.012); // drip over the opening
       for (const [a, b] of [[j, R1[0]], [R1[1], L - j]]) { slab(pre, F, a, b, 0, 1.05, 0, 0.1, 1, 0.035, true); slab(pre, F, a, b, 0, 0.32, 0.1, 0.16, 1, 0.04); } for (const [a, b] of [[R1[0], c - w], [c + w, R1[1]]]) { slab(pre, F, a, b, 0, 1.05, -d2, -0.06, 1, 0.03, true); slab(pre, F, a, b, 0, 0.32, -0.06, 0.0, 1, 0.03, true); }
       grille(F, c - w, c + w, H, -0.62, mid); for (const k of [-1.45, 1.45]) lantern(F, c + k, 5.0, -2.5, 1.2); lining(F, [hole], mid ? [c - w + 0.12, c + w - 0.12] : null);
@@ -231,7 +234,8 @@ export function buildWall(B, O, { lite = false } = {}) {
   for (const [a, b] of arcs) {
     ring(conc, a, b, bw, K(WALK), edge, K(WALK), up, [0.52, 0.5, 0.47], [0.95, 0.95, 0.95]);
     ring(lit, a, b, bw, K(WALK), bw, (t) => under(bw(t), t) + 0.3, 1, LIT.map((v) => v * 1.1), LIT.map((v) => v * 0.55));
-    for (const [h0, h1] of st) { const u0 = (t) => Math.max(bw(t) - 0.3, r(t, h0)), u1 = (t) => Math.max(bw(t) - 0.3, h1 > 21.5 ? r(t, 21.6) : r(t, h1)), y = Math.min(CAP, h0 - 0.72); if (h1 < 16.6) continue; const f = Math.min(1, Math.max(0, (h0 - 16) / 5.5)), g = 0.36 + 0.3 * f; ring(conc, a, b, u0, K(y), u1, K(y), down, g, g * 1.05); if (y < CAP - 0.01) ring(conc, a, b, u1, K(y), u1, K(Math.min(CAP, h1 - 0.72)), 1, g * 1.15); }
+    for (const [h0, h1] of st) { const u0 = (t) => Math.max(bw(t) - 0.3, r(t, h0)), u1 = (t) => Math.max(bw(t) - 0.3, h1 > 21.5 ? r(t, 21.6) : r(t, h1)), y = Math.min(CAP, h0 - 0.72); if (h1 < 16.6) continue; const f = Math.min(1, Math.max(0, (h0 - 16) / 5.5)), g = 0.66 + 0.2 * f; ring(conc, a, b, u0, K(y), u1, K(y), down, g, g * 1.05); /* pale treads, a dark line at each step */ if (y < CAP - 0.01) ring(conc, a, b, u1, K(y), u1, K(Math.min(CAP, h1 - 0.72)), 1, g * 0.62); }
+    { const q = (t) => rimQ(t) - 3.9, y1 = (t) => under(q(t), t) + 0.3, y0 = (t) => under(q(t), t) - 0.62, C = [0.80, 0.83, 0.86]; ring(conc, a, b, q, y0, q, y1, 1, C); ring(conc, a, b, (t) => q(t) - 0.4, y0, q, y0, down, 0.6); } // the pale beam from rib to rib
     ring(conc, a, b, (t) => r(t, 21.6), K(CAP), tip, K(CAP), down, 0.62, 0.8);
     // rim band with a notch and a small post at every rib
     ring(conc, a, b, tip, K(CAP), tip, (t) => Math.min(23.55, B.rim(t)[1] - 0.25), 1, 0.92, 1);
@@ -255,6 +259,7 @@ export function buildWall(B, O, { lite = false } = {}) {
       const ez = (k, o, h) => { const p = P(t, qt + o, h); return [p[0] - Math.sin(t) * k, h, p[2] - Math.cos(t) * k]; }, tp = Math.min(23.8, B.rim(t)[1]); conc.quad(ez(-0.2, 0.012, 22.3), ez(0.2, 0.012, 22.3), ez(0.2, 0.012, tp + 0.005), ez(-0.2, 0.012, tp + 0.005), out, 0.3); for (const k of [-0.27, 0.27]) conc.box([ez(k, 0.02, 0)[0], 22.2, ez(k, 0.02, 0)[2]], 0.3, tp - 22.2 + 0.1, 0.14, t, 0.95);
     }
     T.sort((p, q) => p - q);
+    for (let i = 0; i + 1 < T.length; i++) { const t = (T[i] + T[i + 1]) / 2, q = rimQ(t) - 3.9, h = under(q, t) - 0.3; tube(galv, P(t, q, h), P(t, q + 0.2, h), 0.16, 0.13, 8); } // a round lamp in the middle of each beam
     // on the deck between the ribs: lit stalls and doors in the back wall, lamps under the stand, people
     let seed = 77 + Math.round(a * 100); const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); for (let i = 0; i + 1 < T.length; i++) { const t = (T[i] + T[i + 1]) / 2, q = bw(t) + 0.03, half = (T[i + 1] - T[i]) / 2 * q - 0.6, Q = (s, h, d = 0) => { const p = P(t, q + d, h); return [p[0] - Math.sin(t) * s, h, p[2] - Math.cos(t) * s]; }, n = [Math.cos(t), 0, -Math.sin(t)], pl = (M, s0, s1, h0, h1, d, c) => M.quad(Q(s0, WALK + h0, d), Q(s1, WALK + h0, d), Q(s1, WALK + h1, d), Q(s0, WALK + h1, d), n, c); const door = B.vom.find((v) => v.l === 2 && Math.abs(v.t - t) * q < half + 0.6), v = rnd();
       if (half < 1.4) continue; const w = Math.min(2.6, half - 0.2);
