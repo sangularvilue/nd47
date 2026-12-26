@@ -95,7 +95,11 @@ export function portal(F, gbs, m, w, o, { spring = 2.7, rise = w * 0.75, deep = 
 // a stone panel with rows of mullioned windows laid on a wall
 export function stoneBay(F, gbs, m, w, y0, y1, rows, n, o = 0) {
   const T = gbs.trim, G = gbs.glass || gbs.units; F.box(T, m - w / 2, m + w / 2, o - 0.05, o + 0.16, y0, y1, LIME);
-  for (const [a, b] of rows) { F.flat(G, m - w / 2 + 0.3, m + w / 2 - 0.3, a, b, o + 0.17, [1, 1, 1]); for (let i = 1; i < n; i++) { const s = m - w / 2 + 0.3 + (w - 0.6) * i / n; F.flat(T, s - 0.07, s + 0.07, a, b, o + 0.2, LIME); } F.box(T, m - w / 2 + 0.1, m + w / 2 - 0.1, o, o + 0.26, a - 0.16, a, LIME); }
+  const x0 = m - w / 2 + 0.3, l = (w - 0.6) / n, D = [0.06, 0.055, 0.05], M = gbs.fine || T;
+  for (const [a, b] of rows) { F.flat(G, x0, m + w / 2 - 0.3, a, b, o + 0.165, [1, 1, 1]);
+    for (let i = 0; i <= n; i++) { const s = x0 + l * i, e = i === 0 ? [0.12, 0] : i === n ? [0, 0.12] : [0.07, 0.07]; F.box(T, s - e[0], s + e[1], o + 0.16, o + 0.25, a, b, LIME); } F.box(T, x0 - 0.12, m + w / 2 - 0.18, o + 0.16, o + 0.27, b, b + 0.12, LIME); // jambs, mullions and head stand before the glass
+    for (let i = 0; i < n; i++) { const p = x0 + l * i + (i ? 0.07 : 0), q = x0 + l * (i + 1) - (i < n - 1 ? 0.07 : 0), z = o + 0.18, f = 0.045; F.flat(M, p, p + f, a, b, z, D); F.flat(M, q - f, q, a, b, z, D); F.flat(M, p, q, a, a + f, z, D); F.flat(M, p, q, b - f, b, z, D); if (b - a > 2) F.flat(M, p, q, a + (b - a) * 0.7 - 0.025, a + (b - a) * 0.7 + 0.025, z, D); } // a dark metal frame to each light; the cross bar of tall lights is assumed
+    F.box(T, m - w / 2 + 0.1, m + w / 2 - 0.1, o, o + 0.3, a - 0.16, a, LIME); }
 }
 // a stone cross laid on a gable
 export function cross(F, gbs, m, y, h, o) { const T = gbs.trim; F.box(T, m - 0.09 * h, m + 0.09 * h, o, o + 0.08, y - 0.85 * h, y + 0.65 * h, LIME); F.box(T, m - 0.42 * h, m + 0.42 * h, o, o + 0.075, y + 0.08 * h, y + 0.26 * h, LIME); }

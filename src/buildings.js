@@ -169,7 +169,9 @@ export function buildFitted(b, gbs, tint) {
       if (campus) {
         const q0 = [x0 - n[0] * 0.32, y0 - n[1] * 0.32], q1 = [x1 - n[0] * 0.32, y1 - n[1] * 0.32], cc = [c[0] - n[0] * 0.32, c[1] - n[1] * 0.32];
         g.quad(W(p0, z1), W(c, pk), W(c, pk + up), W(p0, z1 + up), [0, 0], [1, 0], [1, 0.2], [0, 0.2], wall); g.quad(W(c, pk), W(p1, z1), W(p1, z1 + up), W(c, pk + up), [0, 0], [1, 0], [1, 0.2], [0, 0.2], wall);
-        g.tri(W(q1, z1), W(q0, z1), W(cc, pk + up), [0, 0], [1, 0], [0.5, 1], wall);
+        const lu = L / s, a0 = z1 / s, a1 = (z1 + up) / s, e = 0.32 / s; // the back of the parapet over the slates, up to the coping all along (the sky showed between the two), and its two ends
+        g.quad(W(q1, z1), W(q0, z1), W(q0, z1 + up), W(q1, z1 + up), [0, a0], [lu, a0], [lu, a1], [0, a1], wall); g.tri(W(q1, z1 + up), W(q0, z1 + up), W(cc, pk + up), [0, a1], [lu, a1], [lu / 2, (pk + up) / s], wall);
+        g.quad(W(q0, z1), W(p0, z1), W(p0, z1 + up), W(q0, z1 + up), [0, a0], [e, a0], [e, a1], [0, a1], wall); g.quad(W(p1, z1), W(q1, z1), W(q1, z1 + up), W(p1, z1 + up), [0, a0], [e, a0], [e, a1], [0, a1], wall);
         rake(trim, p0, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, cope); rake(trim, p1, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, cope);
       }
     }

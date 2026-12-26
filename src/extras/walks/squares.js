@@ -11,7 +11,7 @@ const distTo = (R, x, y) => { let d = 1e9, s = 1; for (let i = 0, k = R.length -
 const AROUND = 4.5, APRON = [6, -44, 32, -20]; // the quad's own floor is forgotten this far round the survey's outline, save the landing of the Main Building's steps
 
 export function repave(data, maps, tags) {
-  const { A, S, X0, Y0, W, H } = maps, list = data.areas.filter((a) => a.t === 'plaza' && !inGQ(...a.o[0])).map((a) => ({ o: a.o, hl: a.hl || [], kind: tags.squares?.[a.o[0].join()] ? 2 : 10 })), quad = tags.quad || [];
+  const { A, S, X0, Y0, W, H } = maps, list = data.areas.filter((a) => a.t === 'plaza' && !inGQ(...a.o[0])).map((a) => ({ o: a.o, hl: a.hl || [], kind: a.kind || (tags.squares?.[a.o[0].join()] ? 2 : 10) })), quad = tags.quad || [];
   const cells = (b, m, fn) => { for (let j = Math.max(0, Math.floor((b[1] - m - Y0) * S)); j <= Math.min(H - 1, (b[3] + m - Y0) * S); j++) for (let i = Math.max(0, Math.floor((b[0] - m - X0) * S)); i <= Math.min(W - 1, (b[2] + m - X0) * S); i++) fn((j * W + i) * 4, X0 + (i + 0.5) / S, Y0 + (j + 0.5) / S); };
   const boxes = list.map((q) => boxOf(q.o)); if (quad.length) boxes.push([-125, -335, 185, 95]);
   for (const b of boxes) cells(b, 2.5, (k) => { A[k + 2] = 0; });
