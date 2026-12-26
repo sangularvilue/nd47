@@ -80,7 +80,7 @@ export class GroundMaps {
       if (a.t === 'parking') this.poly(1, a.o, a.hl); else if (a.t === 'plaza') this.poly(2, a.o, a.hl); else if (a.t === 'sand' || a.t === 'track') this.poly(2, a.o, a.hl, 0.15); /* no grass through the sand */ else if (a.t === 'paved') this.poly(0, a.o, a.hl);
       else if (a.t === 'water' && a.level != null && a.o.length > 20) this.poly(3, a.o, a.hl, 0, SH);
     }
-    for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) this.poly(2, b.o, b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // never seen: keeps grass out of the rooms
+    for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) for (const o of b.foot || [b.o]) this.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // foot: outlines of its wings, where the surveyed outline lies metres off the walls. Never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
     this.trees = data.trees; this.dry = data.dry || []; this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften(); if (!kit.lite) this.drips(data);
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };

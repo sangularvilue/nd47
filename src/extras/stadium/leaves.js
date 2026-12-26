@@ -51,5 +51,5 @@ export function gateStair({ bar, tube }, M, iron, F, m, floor = 0) {
   const z = a - w / 2, T = (o) => y(o); bar(iron, A(z, T(o0) + 0.92, o0), A(z, H + 0.32 + 0.92, o1), 0.05); bar(iron, A(z, T(o0) + 0.1, o0), A(z, H + 0.42, o1), 0.03); bar(iron, A(z, H + 1.24, o1), A(z, H + 1.24, o1 - 1.85), 0.05);
   for (let i = 0; i <= 26; i++) { const o = o0 - (N * G + 1.8) * i / 26; bar(iron, A(z, T(o), o), A(z, T(o) + 0.92, o), i % 6 ? 0.016 : 0.045); if (i % 6 === 3) for (const e of [-1, 1]) { bar(iron, A(z, T(o) + 0.5 + e * 0.34, o), A(z, T(o) + 0.5, o + 0.16), 0.014); bar(iron, A(z, T(o) + 0.5 + e * 0.34, o), A(z, T(o) + 0.5, o - 0.16), 0.014); } }
   tube(iron, A(b - 0.08, 0.95, o0 + 0.2), A(b - 0.08, H + 0.95, o1), 0.022, 0.022, 7); for (let i = 0; i < 5; i++) { const o = o0 - N * G * (i + 0.3) / 5; tube(iron, A(b, (o0 - o) * R / G + 0.9, o), A(b - 0.08, (o0 - o) * R / G + 1.0, o), 0.01, 0.01, 5); }
-  return [a - w, b, o0 + 0.2, o1 - 1.9];
+  return { a, b, w, o0, n: N, rise: R, run: G, foot: o0 + 0.2, head: o1 - 1.9, wall: o0 + 1.0 };
 }
