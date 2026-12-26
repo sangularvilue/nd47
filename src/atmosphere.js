@@ -21,8 +21,8 @@ export class AtmosphereEffect extends Effect {
         // the air in front of the land is bluer than the sky behind it, most of all in the middle distance and away from the sun
         float sw = smoothstep(0.3, 0.95, mu); vec3 farAir = haze * mix(vec3(0.93, 1.01, 1.11), vec3(1.0, 1.01, 1.03), sw);
         // from high up the far land melts into the sky just above it instead of ending in a blue strip: by height of the eye, or uRim = 1 for the film
-        float rimK = max(uRim, smoothstep(18.0, 90.0, uCamPos.y - uGround)); vec3 rim = mix(haze, texture2D(uLut, vec2(az, 0.12)).rgb, rimK); farAir = mix(farAir, rim, rimK);
-        if (rawD > 0.99999) c = dir.y < -0.0004 && on > 0.0 ? farAir : mix(c, rim, 0.35 * exp(-max(dir.y, 0.0) * 16.0) * on); // the horizon stays a soft but clear line
+        float rimK = max(uRim, smoothstep(4.0, 34.0, uCamPos.y - uGround)); vec3 rimSky = texture2D(uLut, vec2(az, 0.12)).rgb, rim = mix(haze, rimSky, rimK); farAir = mix(farAir, rim, rimK);
+        if (rawD > 0.99999) c = dir.y < -0.0004 && on > 0.0 ? rimSky : mix(c, rim, 0.35 * exp(-max(dir.y, 0.0) * 16.0) * on); // below it, where the land ends, the same sky: no blue line
         else {
           // integral of d0·exp(−(y−g)/H) along the ray
           float h0 = uCamPos.y - uGround, dy = dir.y * dist, e0 = exp(-h0 / uFalloff);
@@ -32,7 +32,7 @@ export class AtmosphereEffect extends Effect {
           float e1 = exp(-max(h0, 0.0) / LAYER), low1 = abs(dy) > 0.01 ? LAYER * e1 * (1.0 - exp(-dy / LAYER)) / dir.y : e1 * dist;
           od += 0.00020 * max(low1, 0.0) * smoothstep(120.0, 500.0, dist) * on;
           vec3 veil = 1.0 - exp(-max(od, 0.0) * vec3(0.82, 1.0, 1.26)); // small particles: blue comes in first, red gets through longest
-          c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(0.95, 0.96, 0.98), sw), farAir, smoothstep(2000.0 - 1500.0 * rimK, 12000.0 - 8500.0 * rimK, dist)), veil);
+          c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(0.95, 0.96, 0.98), sw), farAir, smoothstep(2000.0 - 1500.0 * rimK, 12000.0 - 8500.0 * rimK, dist)), veil); c = mix(c, rimSky, smoothstep(2500.0, 9000.0, dist) * veil.g * on); // the last kilometres melt into the sky from any height
         }
         if (uShafts > 0.0) {
           // four nearest marched texels, weighted by position and by how well their depth agrees with this pixel

@@ -49,3 +49,12 @@ export function smoothRoads(data) {
   }
   for (const [r, p] of moved) r.p = p; data.roads.smooth = true;
 }
+
+// Trunks that still stand in a walk or street once every road has its last course (the lidar's trees are known to 1 m): half a metre out to the nearer side, or gone where there is no room
+export function clearTrunks(data) {
+  const S = 12, grid = new Map(); let moved = 0, gone = 0;
+  for (const r of data.roads) if (r.t !== 'path' && !r.gq && r.t !== 'steps') for (let i = 1; i < r.p.length; i++) { const p = r.p[i - 1], q = r.p[i], s = [p, q, (r.w || 2) / 2 + 0.45]; for (let x = Math.floor((Math.min(p[0], q[0]) - 6) / S); x <= (Math.max(p[0], q[0]) + 6) / S; x++) for (let y = Math.floor((Math.min(p[1], q[1]) - 6) / S); y <= (Math.max(p[1], q[1]) + 6) / S; y++) { const k = x * 7919 + y; (grid.get(k) || grid.set(k, []).get(k)).push(s); } }
+  const worst = (x, y) => { let m = 0, o = null; for (const [p, q, w] of grid.get(Math.floor(x / S) * 7919 + Math.floor(y / S)) || []) { const u = q[0] - p[0], v = q[1] - p[1], t = Math.min(1, Math.max(0, ((x - p[0]) * u + (y - p[1]) * v) / (u * u + v * v || 1))), dx = x - p[0] - u * t, dy = y - p[1] - v * t, d = Math.hypot(dx, dy); if (w - d > m) { m = w - d; const l = Math.hypot(u, v) || 1; o = d > 0.05 ? [dx / d * m, dy / d * m] : [-v / l * m, u / l * m]; } } return o; };
+  data.trees = data.trees.filter((t) => { let [x, y] = t; for (let i = 0; i < 5; i++) { const o = worst(x, y); if (!o) { if (i) { t[0] = x; t[1] = y; moved++; } return true; } x += o[0] * 1.02; y += o[1] * 1.02; } gone++; return false; });
+  return { moved, gone };
+}

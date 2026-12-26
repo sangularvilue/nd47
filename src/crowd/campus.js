@@ -9,6 +9,7 @@ import { party } from './party.js';
 import { makeGather } from './gather.js';
 import { isSit } from './acts.js';
 import { SURF } from '../surface.js';
+import { onCampus } from '../signature/edge.js';
 import { makePlay } from './play.js';
 
 export const TOTAL = { ultra: 20000, high: 14000, low: 8000, lite: 3000 }, WALKING = 0.45;
@@ -19,7 +20,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   for (const g of games) if (g.b) { const dx = g.b[0] - g.a[0], dy = g.b[1] - g.a[1], l = Math.hypot(dx, dy), u = dx / l, v = dy / l; things.push({ o: [[-0.6, -0.5], [l + 0.6, -0.5], [l + 0.6, 0.5], [-0.6, 0.5]].map(([a, b]) => [g.a[0] + u * a - v * b, g.a[1] + v * a + u * b]), m: 0.3 }); } // nobody walks through a ball game
   const posts = [...data.trees.map((t) => ({ x: t[0], y: t[1], r: 0.45 })), ...data.props.filter((p) => p.k !== 'gate').map((p) => ({ x: p.x, y: p.y, r: 0.45 }))], parked = cars.map(([x, y, a]) => { const c = Math.cos(a), s = Math.sin(a); return { m: 0.15, o: [[2.4, 0.95], [-2.4, 0.95], [-2.4, -0.95], [2.4, -0.95]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]) }; });
   const planted = makePlanted(beds || {}), wet = makeBlocked({ rings: water.map((w) => ({ ...w, m: 0.3 })) }), solid = makeBlocked({ rings: [...data.buildings, ...water, ...things, ...parked], posts }), blocked = (x, y) => solid(x, y) || planted(x, y, 0.35);
-  const routes = buildCircuits(data, { blocked, height: SURF.at, layers: [{ within: (x, y) => D(x, y) < 380 }, { within: (x, y) => D(x, y) < 900 }, { within: (x, y) => x > -1900 && x < 1100 && y > -1150 && y < 1000 }] });
+  const routes = buildCircuits(data, { blocked, height: SURF.at, layers: [{ within: (x, y) => D(x, y) < 380 && onCampus(data, x, y) }, { within: (x, y) => D(x, y) < 900 && onCampus(data, x, y) }, { within: (x, y) => onCampus(data, x, y) }] });
   // before kick-off most people are on their way in: open lines to the gates (flow.js) share the texture of the circuits
   const flow = buildFlow(data, { blocked, height: SURF.at, gates: gates || [], centre, base0: routes.count, lines: quality === 'lite' ? 70 : 170, pulls: [{ x: quad[0] + 1, y: quad[1] - 38, w: 26 }, { x: quad[0] - 14, y: quad[1] - 20, w: 9 }, ...(from || [])] });
   // the main walk: from the Dome and the Basilica down God Quad and across to the stadium, the way everybody takes on such a morning. Lines of their own, so that the others stay as they are
@@ -28,6 +29,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   for (const f of [flow, march]) if (f.count) { const d = new Float32Array(routes.data.length + f.data.length); d.set(routes.data); d.set(f.data, routes.data.length); routes.data = d; routes.count += f.count; }
   const lines = [...routes.circuits, ...flow.circuits, ...march.circuits]; for (const c of lines) c.samples = routes.data.subarray(c.base * 4, (c.base + c.len) * 4); const kept = keepOff(lines, (x, y, m) => planted(x, y, m) || wet(x, y)); keepOff(march.circuits, solid, 0.1); // where the line cannot move far enough its people draw together
   // places kept by tailgates and dressing (P.set) may touch what they belong to, but nobody's place is in a bed
+  standing = standing.filter((P) => onCampus(data, P.x, P.y)); // nobody past the edge of campus
   const aside = stepAside(standing, (x, y, P) => (P.set ? planted(x, y) : blocked(x, y) || (onWalk(x, y) && !onWalk(P.x, P.y)))); standing = aside.people;
   // nobody lingers with a foot on the kerb stone or inside a table, a grill or a bin: half a step to the side is enough
   { const inside = makeBlocked({ rings: [...data.buildings, ...things].map((r) => ({ ...r, m: 0.02 })) }), bad = (x, y) => SURF.kerb(x, y) || inside(x, y); for (const P of standing) { if (isSit(P.act) || P.up || !bad(P.x, P.y)) continue; const by = standing.filter((O) => O !== P && Math.abs(O.x - P.x) < 1.6 && Math.abs(O.y - P.y) < 1.6);
