@@ -196,7 +196,7 @@ export function faceDepth(m, u) {
 export function crowdPatch(sh, u, lite) {
   Object.assign(sh.uniforms, u); let v = sh.vertexShader, f = sh.fragmentShader;
   v = rep(v, 'vec3 cwPos(vec3 p) {', (lite ? '#define FACE_LITE\n' : '') + GEN_VERT.trimStart() + VERT + '\n  vec3 cwPos(vec3 p) {');
-  v = rep(v, 'cwSkin(); vec3 objectNormal = mat3(cwM) * normal;', 'cwSkin(); cwM = cwM * fTurn(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 objectNormal = mat3(cwM) * fNn;');
+  v = rep(v, 'cwSkin(); vec3 objectNormal = mat3(cwM) * cwNormal(normal);', 'cwSkin(); cwM = cwM * fTurn(); vec3 fP = position, fNn = normal; cwFace(fP, fNn); vec3 objectNormal = mat3(cwM) * cwNormal(fNn);');
   v = rep(v, 'vec3 transformed = cwPos(position);', 'vec3 transformed = cwPos(fP);'); v = rep(v, 'float(cwOff), iB.x);', 'float(cwOff), iB.x + fSeed());');
   v = rep(v, '#include <project_vertex>', `#include <project_vertex>
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined(CW_FAR) && !defined(FACE_LITE)
