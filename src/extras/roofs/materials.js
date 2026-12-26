@@ -223,7 +223,7 @@ ${hall ? '' : `#ifdef USE_INSTANCING
 
 export async function makeRoofMaterials(ctx) {
   uSun.value.copy(ctx.sunDir).normalize(); await atlas(ctx);
-  const mk = (kind, o = {}, p = {}) => { const m = roofPatch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: METALS[kind] || kind === 'gold' || /copper|patina/.test(kind) ? 1 : 0, ...p }), kind, o); m.name = 'roof-' + kind; return m; };
+  const mk = (kind, o = {}, p = {}) => { const m = roofPatch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: METALS[kind] || kind === 'gold' || /copper|patina/.test(kind) ? 1 : 0, ...p }), kind, o); m.name = 'roof-' + kind; m.shadowSide = THREE.DoubleSide; /* a slope is one sheet: drawn from behind only, as three does by itself, it let the sun through whole halls to their doors */ return m; };
   const out = { slate: mk('slate', { attr: true }), clay: mk('clay', { attr: true }), copper: mk('copper'), patina: mk('patina'), flat: mk('flat', { attr: true }), flash: mk('flash', {}, { vertexColors: true, side: THREE.DoubleSide }), gold: mk('gold', { uv: [1.95, 2.13] }, { envMapIntensity: 1.9 }) };
   for (const k of ['iron', 'bronze', 'galvanised', 'lead']) out[k] = mk(k);
   out.unit = mk('galvanised', {}, { vertexColors: true, side: THREE.DoubleSide });

@@ -29,6 +29,7 @@ import { makeTextures } from './textures.js';
 import { buildWorld, outskirts } from './world.js';
 import { buildWindows } from './windows.js';
 import { buildLandmarks } from './landmarks.js';
+import { prepareOutdoors } from './signature/outdoors.js';
 import { prepareCorby, grade as gradeCorby } from './extras/corby/plan.js';
 import { prepareGodQuad, buildGodQuad, inGQ, gqPaved } from './godquad.js';
 import { buildPeople } from './people.js';
@@ -165,7 +166,7 @@ async function init() {
   const T = makeTextures();
   status('Loading campus survey (OpenStreetMap)…'); await tick();
   const data = await (await fetch('data/campus.json')).json();
-  survey0 = data; await prepareGodQuad(data); prepareCorby(data); await settleTrees(data);
+  survey0 = data; await prepareGodQuad(data); prepareCorby(data); await settleTrees(data); prepareOutdoors(data);
   status('Loading scanned materials (Poly Haven, CC0)…'); await tick();
   T.lite = LITE; T.ultra = quality === 'ultra';
   T.scan = await loadScans(renderer, (d, n) => status(`Loading scanned materials… ${d}/${n}`), LITE ? 'assets/tex/512/' : 'assets/tex/');

@@ -77,3 +77,35 @@ export const CELL = `
     if (pose > 7.5) { float p = floor(mod(stride, 1.0) * 8.0); if (p > 3.5) { p -= 4.0; k = mod(8.0 - k, 8.0); flip = 1.0; } i = p * 8.0 + k; }
     else { if (k > 4.5) { k = 8.0 - k; flip = 1.0; } i = ${WALK}.0 + pose * 5.0 + k; }
     i += body * ${PER}.0 + el * ${EL}.0; float row = floor((i + 0.5) / uGrid.x); return vec3(i - row * uGrid.x, row, flip); }`;
+
+// ---- the shadows of the cards: outlines only, seen from where the sun stands, at its own height and in 64 directions: the
+// four channels of a cell are four neighbouring ones. The poses are those of the cards, so a shadow always belongs to the picture that casts it. Coverage 1: body, hair and shoes, 0.5: only the hat
+const AZ = 64, SWALK = AZ, TURN = AZ / 4, SPER = SWALK + STILL.length * TURN, SPX = 1.12; // four strides of 16 cells, then 16 cells per pose: a full turn, for a mirrored cup would be in the wrong hand
+export function cardPose(clips, pose, stride) { const name = pose > 7 ? 'walk' : STILL[pose], C = clips[CLIP[name][0]] || clips[CLIP[name][0].replace('_01', '_02')] || clips.idle_neutral_01; return { C, frame: (pose > 7 ? Math.floor((stride - Math.floor(stride)) * 8) / 8 : CLIP[name][1]) * C.frames }; }
+export function bakeShade(renderer, kit, list, sun, H = 64) {
+  const W = H / 2, cols = Math.floor(2048 / W), rows = Math.ceil(list.length * SPER / cols), rt = new THREE.WebGLRenderTarget(2048, rows * H, { samples: 4, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), el = Math.asin(sun.y), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(), trash = []; rt.texture.name = 'crowd-shade'; scene.matrixWorldAutoUpdate = false; let tris = 0;
+  list.forEach((A, b) => {
+    const n = SPER * 4, iA = new Float32Array(n * 4), iB = new Float32Array(n * 4), iLook = new Uint8Array(n * 4), iCell = new Float32Array(n * 4), row = ROWS - 1; let k = 0;
+    const put = (pose, stride, az) => { const { C, frame } = cardPose(A.anim.clips, pose, stride), i = b * SPER + (k >> 2), o = k * 4; iA.set([C.row, C.frames, 0, frame], o); iB.set([0, 0, 1, 1], o); iLook.set([row & 255, row >> 8, 0, 0], o); iCell.set([i % cols, Math.floor(i / cols), az * 2 * Math.PI / AZ, k++ & 3], o); };
+    for (let p = 0; p < 4; p++) for (let d = 0; d < AZ; d++) put(8, p / 8, d); for (let p = 0; p < STILL.length; p++) for (let d = 0; d < AZ; d++) put(p, 0, d);
+    const K = A.attrs.aK.array, src = A.lods[2], part = (f) => { const o = []; for (let i = 0; i < src.length; i += 3) if (f(K[src[i] * 4], K[src[i] * 4 + 1])) o.push(src[i], src[i + 1], src[i + 2]); return o; };
+    [[(x) => x < 2.5, 0, 1], [(x, y) => x > 2.5 && y === 1, 1, 0.5]].forEach(([f, hat, cover]) => {
+      const ix = part(f); if (!ix.length) return; const g = new THREE.InstancedBufferGeometry(), B = new Float32Array(iB); for (const n in A.attrs) g.setAttribute(n, A.attrs[n]); g.setIndex(ix); g.instanceCount = n; tris += n * ix.length / 3; if (hat) for (let i = 0; i < n; i++) B[i * 4] = 1;
+      for (const [n, a] of [['iA', iA], ['iB', B], ['iLook', iLook], ['iCell', iCell]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(a, 4));
+      const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { ...A.u, uGrid: { value: new THREE.Vector4(cols, rows, cols * W / 2048, 1) }, uWhat: { value: cover } },
+        vertexShader: VERT_HEAD + `in vec4 iCell; uniform vec4 uGrid; out vec2 vL; flat out vec4 vTo; void main() { cwSkin(); vTo = vec4(equal(vec4(iCell.w), vec4(0.0, 1.0, 2.0, 3.0))); vec3 p = cwPos(position); float a = iCell.z; vec3 d = vec3(sin(a) * ${Math.cos(el).toFixed(5)}, ${Math.sin(el).toFixed(5)}, cos(a) * ${Math.cos(el).toFixed(5)}), x = vec3(cos(a), 0.0, -sin(a)), y = cross(d, x), q = p - vec3(0.0, ${MID.toFixed(4)}, 0.0);
+          vL = vec2(dot(q, x) / ${(SPX / 2).toFixed(4)}, dot(q, y) / ${(SPAN / 2).toFixed(4)}); vec2 c = (iCell.xy + vL * 0.5 + 0.5) / uGrid.xy; c.x *= uGrid.z; gl_Position = cwOff ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(c * 2.0 - 1.0, 0.0, 1.0); }`,
+        fragmentShader: 'precision highp float; in vec2 vL; flat in vec4 vTo; uniform float uWhat; out vec4 o; void main() { if (abs(vL.x) > 0.96 || abs(vL.y) > 0.98) discard; o = vTo * uWhat; }' }), o = new THREE.Mesh(g, m); o.frustumCulled = false; scene.add(o); trash.push(g, m); });
+  });
+  const old = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), auto = renderer.shadowMap.autoUpdate, log = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.autoClear = true;
+  renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.setClearColor(col, al); renderer.shadowMap.autoUpdate = auto; renderer.autoClear = log; for (const t of trash) t.dispose(); settle(renderer, rt);
+  return { tex: rt.texture, grid: new THREE.Vector4(cols, rows, cols * W / 2048, 1), bytes: 2048 * rows * H * 4, tris };
+}
+// which outline: the sun seen from this heading; pose and stride as in cwCell -> cell x, y, mirrored, channel
+export const SHADE = `
+  uniform vec4 uShade;
+  vec4 cwOutline(vec3 d, float head, float body, float pose, float stride) {
+    float s = sin(head), c = cos(head), k = mod(floor(atan(d.x * c - d.z * s, d.x * s + d.z * c) * ${(AZ / 2 / Math.PI).toFixed(6)} + 0.5), ${AZ}.0), flip = 0.0, i;
+    if (pose > 7.5) { float p = floor(mod(stride, 1.0) * 8.0); if (p > 3.5) { p -= 4.0; k = mod(${AZ}.0 - k, ${AZ}.0); flip = 1.0; } i = p * ${AZ / 4}.0; }
+    else i = ${SWALK}.0 + pose * ${TURN}.0;
+    i += floor(k / 4.0 + 0.01) + body * ${SPER}.0; float row = floor((i + 0.5) / uShade.x); return vec4(i - row * uShade.x, row, flip, mod(k, 4.0)); }`;
