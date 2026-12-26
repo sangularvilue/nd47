@@ -66,6 +66,7 @@ function farLand(mat, [x0, y0, x1, y1]) {
       vec3 field = fk < 0.3 ? vec3(0.060, 0.100, 0.022) : fk < 0.6 ? vec3(0.230, 0.180, 0.085) : fk < 0.8 ? vec3(0.150, 0.110, 0.062) : vec3(0.105, 0.125, 0.040); field *= 0.85 + 0.3 * fn(fp / 37.0);
       float big = 0.55 * fn(fp / 610.0 + 7.0) + 0.30 * fn(fp / 190.0) + 0.15 * fn(fp / 47.0), wood = smoothstep(0.47, 0.52, big + 0.06 * smoothstep(900.0, 3500.0, fd)); wood = max(wood, 0.85 * smoothstep(9.0, 4.0, min(fe.x, fe.y) - 3.0 * fn(fp / 13.0))); // hedgerows between the fields
       vec2 tc = fp / 9.0 + 0.7 * vec2(fn(fp / 6.0), fn(fp / 6.0 + 9.0)), ti = floor(tc), tf = fract(tc) - 0.5; float th = fh(ti), near = 1.0 - smoothstep(2.0, 7.0, fpx), dome = 1.15 - 1.5 * dot(tf, tf) + 0.35 * dot(tf, vec2(-0.5, -0.86));
+      { float town = 1.0 - smoothstep(1100.0, 1900.0, fd); field = mix(field, vec3(0.075, 0.105, 0.030) * (0.8 + 0.4 * fn(fp / 23.0)), town); wood *= 1.0 - 0.75 * town; } // lawns and yards round the city's houses (src/signature/beyond.js)
       vec3 crown = th < 0.36 ? vec3(0.085, 0.105, 0.028) : th < 0.62 ? vec3(0.250, 0.165, 0.035) : th < 0.82 ? vec3(0.200, 0.095, 0.030) : th < 0.9 ? vec3(0.150, 0.045, 0.025) : vec3(0.040, 0.060, 0.028);
       vec3 mean = vec3(0.150, 0.110, 0.031) * (0.75 + 0.5 * fn(fp / 83.0)); crown = mix(mean * 0.72, crown * clamp(dome, 0.25, 1.2), near); // past a few hundred metres only the mixture is left
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(field, crown, wood), smoothstep(60.0, 420.0, fd + 160.0 * (fn(fp / 71.0) - 0.5))); }`); });
@@ -418,17 +419,22 @@ export function buildWorld(data, T, scene, env) {
 
   // ---------------- fences ----------------
   {
-    const f = new GeoBuilder(), rw = new GeoBuilder(), cap = new GeoBuilder(true);
+    const f = new GeoBuilder(), wire = new GeoBuilder(), rw = new GeoBuilder(), cap = new GeoBuilder(true);
     for (const bar of data.barriers) {
       const p = bar.p; const hgt = bar.t === 'fence' ? 1.6 : 1.0; if (bar.t === 'retaining_wall') { retaining(rw, cap, p, hgt); continue; }
       for (let i = 0; i + 1 < p.length; i++) {
         const L = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
         const g0 = TER.h(p[i][0], p[i][1]), g1 = TER.h(p[i + 1][0], p[i + 1][1]);
+        if (bar.t === 'fence') { const n = Math.max(1, Math.round(L / 3)), P = (k) => [p[i][0] + (p[i + 1][0] - p[i][0]) * k / n, p[i][1] + (p[i + 1][1] - p[i][1]) * k / n]; for (let k = 0; k < n; k++) { const a = P(k), b = P(k + 1), ga = TER.h(...a), gb = TER.h(...b); wire.quad(W(a, ga), W(b, gb), W(b, gb + hgt), W(a, ga + hgt), [k * L / n, 0], [(k + 1) * L / n, 0], [(k + 1) * L / n, hgt], [k * L / n, hgt], [1, 1, 1]); } continue; } // wire; its posts: src/signature/lots.js
         f.quad(W(p[i], g0 - 0.2), W(p[i + 1], g1 - 0.2), W(p[i + 1], g1 + hgt), W(p[i], g0 + hgt), [0, 0], [L / 2, 0], [L / 2, 1], [0, 1], bar.t === 'fence' ? [0.2, 0.22, 0.2] : [0.40, 0.36, 0.29]);
       }
     }
     const m = new THREE.Mesh(f.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, transparent: false }));
-    m.castShadow = true; scene.add(m);
+    m.castShadow = true; if (f.count) scene.add(m);
+    if (wire.count) { const mw = patch(new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.7, metalness: 0.2, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'wire', (sh) => { // diamonds of 6 cm, far off only their mean
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWire = uv;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
+        { vec2 q = vec2(vWire.x + vWire.y, vWire.x - vWire.y) / 0.085, w = fwidth(q) + 1e-4, d = abs(fract(q) - 0.5); vec2 l = 1.0 - smoothstep(vec2(0.045), vec2(0.045) + w, 0.5 - d); diffuseColor.a = mix(max(l.x, l.y), 0.24, smoothstep(0.3, 0.8, max(w.x, w.y))); }`); }); const o = new THREE.Mesh(wire.build(), mw); o.receiveShadow = true; o.renderOrder = 2; scene.add(o); }
     if (rw.count) for (const [g, mat] of [[rw, wallSkin(new THREE.MeshStandardMaterial({ color: 0xd2ccc2 }), { kind: 'tooled', key: 'rw' })], [cap, limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), true)]]) { const o = new THREE.Mesh(g.build(), mat); if (g === rw) o.geometry.deleteAttribute('color'); o.castShadow = o.receiveShadow = true; scene.add(o); }
   }
 

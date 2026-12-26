@@ -8,7 +8,7 @@ export class AtmosphereEffect extends Effect {
   constructor(camera, sunDir, { density = 0.00045, falloff = 80, groundY = 0, lut = null, volume = null } = {}) {
     super('AtmosphereEffect', `
       uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform vec3 uSun; uniform float uFar;
-      uniform float uDensity; uniform float uFalloff; uniform vec3 uSunRad; uniform float uGround; uniform float uShafts; uniform float uCloud; uniform float uBeams; uniform sampler2D uLut; uniform sampler2D uVol; uniform vec2 uVolRes; uniform vec4 uSunAt;
+      uniform float uDensity; uniform float uFalloff; uniform vec3 uSunRad; uniform float uGround; uniform float uShafts; uniform float uCloud; uniform float uBeams; uniform sampler2D uLut; uniform sampler2D uVol; uniform vec2 uVolRes; uniform vec4 uSunAt; uniform float uRim;
       void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
         float rawD = texture2D(depthBuffer, uv).r; // raw log depth (the passed depth is linearised for perspective buffers)
         float w = exp2(rawD * log2(uFar + 1.0)) - 1.0;
@@ -20,7 +20,9 @@ export class AtmosphereEffect extends Effect {
         float mu = dot(dir, uSun); vec3 c = inputColor.rgb, haze = mix(low, vec3(dot(low, vec3(0.3333))), 0.25) * 0.75;
         // the air in front of the land is bluer than the sky behind it, most of all in the middle distance and away from the sun
         float sw = smoothstep(0.3, 0.95, mu); vec3 farAir = haze * mix(vec3(0.93, 1.01, 1.11), vec3(1.0, 1.01, 1.03), sw);
-        if (rawD > 0.99999) c = dir.y < -0.0004 && on > 0.0 ? farAir : mix(c, haze, 0.35 * exp(-max(dir.y, 0.0) * 16.0) * on); // the horizon stays a soft but clear line
+        // from high up the far land melts into the sky just above it instead of ending in a blue strip: by height of the eye, or uRim = 1 for the film
+        float rimK = max(uRim, smoothstep(18.0, 90.0, uCamPos.y - uGround)); vec3 rim = mix(haze, texture2D(uLut, vec2(az, 0.12)).rgb, rimK); farAir = mix(farAir, rim, rimK);
+        if (rawD > 0.99999) c = dir.y < -0.0004 && on > 0.0 ? farAir : mix(c, rim, 0.35 * exp(-max(dir.y, 0.0) * 16.0) * on); // the horizon stays a soft but clear line
         else {
           // integral of d0·exp(−(y−g)/H) along the ray
           float h0 = uCamPos.y - uGround, dy = dir.y * dist, e0 = exp(-h0 / uFalloff);
@@ -30,7 +32,7 @@ export class AtmosphereEffect extends Effect {
           float e1 = exp(-max(h0, 0.0) / LAYER), low1 = abs(dy) > 0.01 ? LAYER * e1 * (1.0 - exp(-dy / LAYER)) / dir.y : e1 * dist;
           od += 0.00020 * max(low1, 0.0) * smoothstep(120.0, 500.0, dist) * on;
           vec3 veil = 1.0 - exp(-max(od, 0.0) * vec3(0.82, 1.0, 1.26)); // small particles: blue comes in first, red gets through longest
-          c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(0.95, 0.96, 0.98), sw), farAir, smoothstep(2000.0, 12000.0, dist)), veil);
+          c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(0.95, 0.96, 0.98), sw), farAir, smoothstep(2000.0 - 1500.0 * rimK, 12000.0 - 8500.0 * rimK, dist)), veil);
         }
         if (uShafts > 0.0) {
           // four nearest marched texels, weighted by position and by how well their depth agrees with this pixel
@@ -53,7 +55,7 @@ export class AtmosphereEffect extends Effect {
         ['uProjInv', new THREE.Uniform(new THREE.Matrix4())], ['uCamWorld', new THREE.Uniform(new THREE.Matrix4())], ['uCamPos', new THREE.Uniform(new THREE.Vector3())],
         ['uSun', new THREE.Uniform(sunDir.clone().normalize())], ['uFar', new THREE.Uniform(camera.far)], ['uDensity', new THREE.Uniform(density)], ['uFalloff', new THREE.Uniform(falloff)],
         ['uSunRad', new THREE.Uniform(new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity))], ['uGround', new THREE.Uniform(groundY)],
-        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uCloud', new THREE.Uniform(1)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())],
+        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uCloud', new THREE.Uniform(1)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())], ['uRim', new THREE.Uniform(0)],
       ]),
     });
     this.cam = camera; this.volume = volume;
