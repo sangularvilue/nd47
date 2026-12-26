@@ -110,7 +110,7 @@ const FOLD = `
     turn = vec2(h.x < 0.5 ? -1.0 : 1.0, h.y < 0.35 ? -1.0 : 1.0); return (c + 0.012 + 0.976 * ((g - q - 0.5) * turn + 0.5)) * 0.25; }`;
 const CUTOUT = `
   #ifdef NEEDLES
-  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, mix(NEEDLES > 5.0 ? 0.96 : 0.78, 0.6, smoothstep(18.0, 55.0, px)), STROKE(0.0)), smoothstep(0.7, 1.8, px))) discard; }
+  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, mix(NEEDLES > 5.0 ? 0.96 : 0.78, 0.58, smoothstep(36.0, 80.0, px)), STROKE(0.0)), smoothstep(0.7, 1.8, px))) discard; }
   #else
   { float px = FOOT * 2048.0 * (1.0 + FOLDK); if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }
   #endif
@@ -533,7 +533,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const s = h / v.top, wide = s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
-    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.3 : 1.05); if (v.sp === 'bspruce' || rk === 'blue') { c1.r *= 0.94; c1.b *= 1.12; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
+    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.3 : 1.05); if (v.sp === 'bspruce' || rk === 'blue') { c1.r *= 0.94; c1.b *= 1.12; } else if (v.sp === 'pine') { c1.r *= 0.9; c1.b *= 1.3; c2.b *= 1.15; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
     return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };
