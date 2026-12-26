@@ -87,7 +87,7 @@ function assemble(b, y0, ground, lite) {
   void lite; return { parts, tiles };
 }
 // depth below the coping in place of the height, for age()
-const below = (gb, from, top) => { for (let i = from; i < gb.count; i++) gb.uv[i * 2 + 1] = top - gb.pos[i * 3 + 1]; return gb.count; };
+const below = (gb, from, top) => { for (let i = from; i < gb.count; i++) gb.uv.a[i * 2 + 1] = top - gb.pos.a[i * 3 + 1]; return gb.count; };
 const lift = (m, y0) => ({ ...m, span: (m.span || []).map((v) => v.map((q) => q + y0)), trans: (m.trans || []).map((q) => q + y0) });
 export { assemble };
 

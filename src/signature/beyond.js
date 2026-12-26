@@ -37,7 +37,7 @@ function house(k, wall, roof, floorH, bay, full, tint, board) {
 // walls and roof of a larger block; uv as above
 function block(o, holes, g, h, wall, roof, floorH, bay, tint, rc, far) {
   const up = h + (far ? 0 : 0.9); for (const r of [o, ...holes]) { const cw = r !== o; let u = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], [a, b] = cw ? [q, p] : [p, q], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / bay)), z = -1.5; wall.quad(W(a, g + z), W(b, g + z), W(b, g + up), W(a, g + up), [u, z / floorH], [u + n, z / floorH], [u + n, up / floorH], [u, up / floorH], tint); u += n; }); }
-  if (far) { const m = roof.uv.length; capPoly(roof, o, holes, g + h, 4, rc); for (let i = m; i < roof.uv.length; i++) roof.uv[i] = -9; } else capPoly(roof, o, holes, g + h, 4, rc);
+  if (far) { const m = roof.uv.length; capPoly(roof, o, holes, g + h, 4, rc); for (let i = m; i < roof.uv.length; i++) roof.uv.a[i] = -9; } else capPoly(roof, o, holes, g + h, 4, rc);
 }
 
 // a stretch of wall with w windows by n floors of facade k, and their real windows for the eye that comes near
@@ -99,7 +99,7 @@ export function beyondParts(gbs, data, out) { // what stands inside the surveyed
     if (!pitch) { flats(gbs, o, H, g, h, id); continue; } block(o, H, g, h - 2.6, gbs.walls[1], gbs.roofs.flat, 3, 3.6, SIDING[id % SIDING.length].map((v) => v * 1.3), rc); if (pitch) roofOn(gbs.roofs.shingle, o, pitch, g + h - 1.7, g + h, rc.map((v) => v * 1.5)); }
   out.beyondNear = (W1.count - n0) / 3;
 }
-const roofOn = (gb, o, p, y0, y1, col, u = 0) => { o.forEach((a, i) => { const j = (i + 1) % o.length, L = Math.hypot(o[j][0] - a[0], o[j][1] - a[1]) / 4; gb.quad(W(a, y0), W(o[j], y0), W(p[j], y1), W(p[i], y1), ...(u ? [[u, u], [u, u], [u, u], [u, u]] : [[0, 0], [L, 0], [L, 1.3], [0, 1.3]]), col); }); const m = gb.uv.length; capPoly(gb, p, [], y1, 4, col); if (u) for (let i = m; i < gb.uv.length; i++) gb.uv[i] = u; };
+const roofOn = (gb, o, p, y0, y1, col, u = 0) => { o.forEach((a, i) => { const j = (i + 1) % o.length, L = Math.hypot(o[j][0] - a[0], o[j][1] - a[1]) / 4; gb.quad(W(a, y0), W(o[j], y0), W(p[j], y1), W(p[i], y1), ...(u ? [[u, u], [u, u], [u, u], [u, u]] : [[0, 0], [L, 0], [L, 1.3], [0, 1.3]]), col); }); const m = gb.uv.length; capPoly(gb, p, [], y1, 4, col); if (u) for (let i = m; i < gb.uv.length; i++) gb.uv.a[i] = u; };
 
 // Eddy Street between its shops is laid in eddyGround
 const clip = (p) => p.map(([x, y]) => (x > 299 && x < 313 && y > -1312 && y < -1137 ? [x, -1312] : [x, y]));
