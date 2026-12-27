@@ -47,24 +47,28 @@ def pack(name, arrays, info):
     header = json.dumps(dict(**info, arrays=table, version=1), separators=(",", ":")).encode()
     header += b" " * (-len(header) % 4)
     raw = struct.pack("<I", len(header)) + header + data
-    if "--outfit0" in sys.argv and name != "outfit0":
+    if "--game" in sys.argv and name not in ("face2", "outfit1"):
+        return
+    if ("--outfit0" in sys.argv and name != "outfit0") or (
+        "--outfit1" in sys.argv and name != "outfit1"
+    ):
         return
     path = out / (name + ".bin.gz")
     path.write_bytes(gzip.compress(raw, 9, mtime=0))
     print(name, len(raw), path.stat().st_size, info.get("groups"))
 
 
-def facing(a, groups):
+def facing(a, groups, columns=56):
     """Continue the exposed front of the separate crew band under the tee."""
     count = len(a["ao"])
     uv = a["uv"].reshape(count, 2)
     d = a["drape"].reshape(4, count, 3)
-    # UV chart from people2/crown.py. The 57 samples include the back seam.
+    # UV chart from people2/crown.py. Both resolutions keep the duplicate back seam.
     edge = np.where((uv[:, 1] == round(65535 * 0.248)) & (a["knit"][:, 0] == 255))[0]
     edge = edge[np.argsort(uv[edge, 0])]
-    if len(edge) != 57:
+    if len(edge) != columns + 1:
         raise ValueError("Expected the varsity.v1 crew band")
-    edge = edge[14:43]
+    edge = edge[columns // 4 : 3 * columns // 4 + 1]
     n = len(edge)
     # Roll under the ribbing, then let the facing flare over the clavicles.
     # Skin the strips with the same joint rows as the lip for every drape.
@@ -113,12 +117,66 @@ def reduce(v, f, target):
     return dst[:n].reshape(-1, 3).copy()
 
 
-def compact(v, groups, budget):
+def game_tee(v, faces, budget):
+    # The crew is a separate folded strip. Simplifying it together with
+    # the torso used to drop almost every inner-edge vertex and open gaps.
+    uv = part("uv").reshape(N, 2) / 65535
+    band = (
+        (K[:, 0] == 4)
+        & (K[:, 1] == 1)
+        & (K[:, 2] == 255)
+        & (uv[:, 0] > 0.249)
+        & (uv[:, 0] < 0.36)
+        & (uv[:, 1] > 0.246)
+        & (uv[:, 1] < 0.257)
+    )
+    strip = np.flatnonzero(band).reshape(57, 6)
+    selected = band[faces]
+    if (selected.any(1) != selected.all(1)).any() or not np.allclose(
+        uv[strip, 1], [0.254375, 0.25475, 0.254125, 0.25225, 0.250375, 0.248], atol=1e-5
+    ):
+        raise ValueError("Expected varsity.v1 neckline profile")
+    # Retain all four drapes, skin weights and the source winding.
+    grid = strip[::2, [0, 1, 3, 5]]
+    a, b = grid[:-1, 1:], grid[1:, 1:]
+    c, d = grid[1:, :-1], grid[:-1, :-1]
+    roll = np.stack([a, b, c, a, c, d], -1).reshape(-1, 3)
+    torso = reduce(v, faces[~selected.any(1)], budget)
+    return np.concatenate([torso, roll])
+
+
+def game_skin(v, faces, target):
+    # Long edges across the moving throat interpolate between the jaw and
+    # the hidden taper without ever touching the collar. Retain the narrow
+    # contact zone while simplifying the rest of the face.
+    contact = (v[faces, 1] < -0.108).any(1)
+    neck = faces[contact]
+    ix = faces[~contact].astype("uint32").ravel()
+    dst = np.empty_like(ix)
+    pos = np.ascontiguousarray(v, np.float32)
+    n = mo.simplify(
+        dst,
+        ix,
+        pos,
+        target_index_count=3 * target,
+        target_error=1.0,
+        options=mo.SIMPLIFY_LOCK_BORDER,
+    )
+    # An unconstrained reduction can collapse an edge on only one side.
+    upper = dst[:n].reshape(-1, 3)
+    shared = np.intersect1d(neck, ix)
+    if np.setdiff1d(shared, upper).size:
+        raise ValueError("Lost a contact vertex along the neck seam")
+    return np.concatenate([upper, neck])
+
+
+def compact(v, groups, budget, gameplay=False):
     ix, ranges = [], {}
     for key, f in groups.items():
         if not budget.get(key, 0):
             continue
-        r = reduce(v, f, budget[key])
+        fn = {"tee": game_tee, "skin": game_skin}.get(key, reduce) if gameplay else reduce
+        r = fn(v, f, budget[key])
         ranges[key] = len(r) * 3
         ix.append(r)
     used, remap = np.unique(np.concatenate(ix).ravel(), return_inverse=True)
@@ -170,7 +228,7 @@ pack(
 for level, budgets in enumerate(
     [[99999] * 6, [240, 300, 1300, 950, 340, 970], [42, 50, 250, 184, 78, 184]]
 ):
-    ids, index, groups = compact(pos[0], clothes, dict(zip(clothes, budgets)))
+    ids, index, groups = compact(pos[0], clothes, dict(zip(clothes, budgets)), gameplay=level == 1)
     d = part("pos").reshape(4, 3, N)[:, :3, ids].transpose(0, 2, 1)
     arrays = dict(
         ix=index,
@@ -182,8 +240,8 @@ for level, budgets in enumerate(
     )
     for k in ["J", "W"]:
         arrays[k] = part(k).reshape(N, 4)[ids]
-    if level == 0:
-        facing(arrays, groups)
+    if level <= 1:
+        facing(arrays, groups, 56 if level == 0 else 28)
     pack(
         "outfit" + str(level),
         arrays,
@@ -197,7 +255,7 @@ for level, budgets in enumerate(
         ),
     )
 
-    if "--outfit0" in sys.argv:
+    if "--outfit0" in sys.argv or ("--outfit1" in sys.argv and level == 1):
         sys.exit(0)
 
 
@@ -269,7 +327,7 @@ gap["rest"] = float(v[5533, 1] - v[5517, 1])
 for level, budgets in enumerate(
     [[99999] * 6, [7600, 300, 380, 800, 0, 1000], [1550, 90, 0, 0, 0, 0], [150, 0, 0, 0, 0, 0]]
 ):
-    ids, index, groups = compact(v[vi], features, dict(zip(features, budgets)))
+    ids, index, groups = compact(v[vi], features, dict(zip(features, budgets)), gameplay=level == 2)
     src = vi[ids]
     arrays = dict(
         ix=index,

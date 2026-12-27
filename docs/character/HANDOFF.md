@@ -995,3 +995,22 @@ SMILE_CACHE="$w/pair/smile" OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace/deps py
 ```
 
 40 JS tests and 30 Python tests passed. The Chromium test exercised insertion, removal, undo, previous and next, track reload, a round trip using Ellis and narrow viewport layout. An export of the section 51 body with this revision of performance.mjs and settled.json matched all but ten frames of the original Smile cache. The comparison checks head vertices and iris and sclera matrices. A rotation alone invalidates a frame even if the facial vertex stream is unchanged. All other transforms, material inputs and outfit poses still have to match.
+
+## 56 · Keep the crew neck continuous in gameplay
+
+[Before](evidence/gaze-editor-before.png) · [After](evidence/gaze-editor.png) · [Band only](evidence/game-crew-only.json) · [Completed clearance audit](evidence/game-neck.json)
+
+Both screenshots deliberately bring the gameplay level close to the lens at frame 133. The old simplifier had left ten of 57 samples at the inside lip, with no facing under the folded front. The new gameplay version keeps the four most important profile rows at every second position around the source ring and carries the facing from section 39 down over the front. This closed the visible skin wedges below the tee. The game forehead, lashes and iris margins still look angular at this distance.
+
+Testing just the tee found gaps of up to 22.7 mm on Ellis. Retaining the skin only below 139 mm from the eye line still left 22.4 mm. Keep the surface below 108 mm where the contact solver starts and lock the matching boundary of the upper mesh during simplification. The first attribute-based reduction experiment failed in the Python binding. The adopted path uses the regular meshoptimizer simplify function with border locks. It preserves the neck triangles by source ID. The added detail costs 251 shirt and 2,162 skin triangles in gameplay. At frame 133 the viewport reports 20,486 total versus 18,073 before. The compressed streams grew by 131,102 bytes together. A further 950 upper-face triangles did little for the angular shading and were dropped. The mobile, film and studio streams stay unchanged.
+
+Use both face2.bin.gz and outfit1.bin.gz for the revised game preview. Rebuild the pair with section 1 dependencies. The editor and neckline checks use the port 4173 server.
+
+```sh
+OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace/deps python tools/character/bake.py /workspace/ict /workspace/mpfb --game
+node tools/character/neckline.cjs --game
+node tools/character/gaze-test.cjs "$w/gaze-after.png"
+node --test tools/character/{test,kit-test}.mjs
+```
+
+All 42 JS tests passed. The gaze controls, transfer to Ellis and narrower layout passed again after the bake. For three adults in eight posed samples each, all 672 rays hit the neck with 3.2–10.9 mm clearance. No tee or varsity intersections with the sampled neck triangles. Other parts of the outfit and in-between frames are outside this audit.

@@ -700,33 +700,37 @@ test('the checked-in pitch curve releases the May seal over several frames', asy
   }
 });
 
-test('the varsity facing continues each front rib edge and inherits its four skin weights', () => {
-  const { groups, ix, count, knit, uv, J, W } = pack('outfit0');
-  const band = Array.from({ length: count }, (_, i) => i)
-    .filter((i) => uv[i * 2 + 1] === Math.round(0.248 * 65535) && knit[2 * i] === 255)
-    .sort((a, b) => uv[2 * a] - uv[2 * b]);
-  assert.equal(band.length, 57);
-  const edge = band.slice(14, 43);
-  const directed = new Map();
-  for (let i = groups.hands; i < groups.hands + groups.tee; i += 3) {
-    for (let j = 0; j < 3; j++) {
-      const key = ix[i + j] * count + ix[i + ((j + 1) % 3)];
-      directed.set(key, (directed.get(key) || 0) + 1);
+for (const [level, columns] of [
+  [0, 56],
+  [1, 28],
+])
+  test('the varsity facing shares each rib edge and its weights on outfit' + level, () => {
+    const { groups, ix, count, knit, uv, J, W } = pack('outfit' + level);
+    const band = Array.from({ length: count }, (_, i) => i)
+      .filter((i) => uv[i * 2 + 1] === Math.round(0.248 * 65535) && knit[2 * i] === 255)
+      .sort((a, b) => uv[2 * a] - uv[2 * b]);
+    assert.equal(band.length, columns + 1);
+    const edge = band.slice(columns / 4, (3 * columns) / 4 + 1);
+    const directed = new Map();
+    for (let i = groups.hands; i < groups.hands + groups.tee; i += 3) {
+      for (let j = 0; j < 3; j++) {
+        const key = ix[i + j] * count + ix[i + ((j + 1) % 3)];
+        directed.set(key, (directed.get(key) || 0) + 1);
+      }
     }
-  }
-  for (let step = 0; step < 3; step++) {
-    for (let i = 0; i < edge.length; i++) {
-      const dest = count - (3 - step) * edge.length + i;
-      for (const attr of [J, W])
-        assert.deepEqual(attr.slice(dest * 4, dest * 4 + 4), attr.slice(edge[i] * 4, edge[i] * 4 + 4));
-      const current = step === 0 ? edge[i] : dest - edge.length;
-      if (i === 0) continue;
-      const prev = step === 0 ? edge[i - 1] : current - 1;
-      assert.equal(directed.get(prev * count + current), 1);
-      assert.equal(directed.get(current * count + prev), 1);
+    for (let step = 0; step < 3; step++) {
+      for (let i = 0; i < edge.length; i++) {
+        const dest = count - (3 - step) * edge.length + i;
+        for (const attr of [J, W])
+          assert.deepEqual(attr.slice(dest * 4, dest * 4 + 4), attr.slice(edge[i] * 4, edge[i] * 4 + 4));
+        const current = step === 0 ? edge[i] : dest - edge.length;
+        if (i === 0) continue;
+        const prev = step === 0 ? edge[i - 1] : current - 1;
+        assert.equal(directed.get(prev * count + current), 1);
+        assert.equal(directed.get(current * count + prev), 1);
+      }
     }
-  }
-});
+  });
 
 test('phrase intensity preserves seals, seeks and explicit tracks', () => {
   const take = JSON.parse(
@@ -898,4 +902,19 @@ test('the saved return to lens changes the eye region only after the blink', () 
     Array.from({ length: 10 }, (_, i) => 128 + i),
   );
   assert.ok(sample(take, 5.5).eyeWide_L < 0.04);
+});
+
+test('gameplay keeps the original contact surface beneath the jaw', () => {
+  function contactTriangles(level) {
+    const a = pack('face' + level),
+      triangles = [];
+    for (let i = 0; i < a.groups.skin; i += 3) {
+      const ids = Array.from(a.ix.slice(i, i + 3));
+      if (ids.some((id) => a.pos[id * 3 + 1] < -0.108)) triangles.push(ids.map((id) => a.src[id]).join(','));
+    }
+    return triangles.sort();
+  }
+  const full = contactTriangles(0);
+  assert.ok(full.length > 0);
+  assert.deepEqual(contactTriangles(2), full);
 });

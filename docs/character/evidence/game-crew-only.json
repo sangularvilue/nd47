@@ -1,0 +1,458 @@
+[
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "mode": "Talk",
+    "time": 2.63,
+    "hits": 28,
+    "min": 3.7,
+    "max": 13.2,
+    "front": [
+      3.8,
+      4.9,
+      7.9,
+      7.8
+    ],
+    "rear": 8.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "mode": "Talk",
+    "time": 4.416666666666667,
+    "hits": 28,
+    "min": 3.7,
+    "max": 14.8,
+    "front": [
+      3.9,
+      4.3,
+      10,
+      12.1
+    ],
+    "rear": 12.9
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "mode": "Talk",
+    "time": 7.21,
+    "hits": 28,
+    "min": 3.3,
+    "max": 16.4,
+    "front": [
+      3.3,
+      5.3,
+      11,
+      10.8
+    ],
+    "rear": 13
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "mode": "Turn",
+    "time": 0.78,
+    "hits": 28,
+    "min": 3.4,
+    "max": 15.9,
+    "front": [
+      3.4,
+      5.1,
+      10.1,
+      10.1
+    ],
+    "rear": 12.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "mode": "Sit",
+    "time": 0,
+    "hits": 28,
+    "min": 3.4,
+    "max": 15.9,
+    "front": [
+      3.4,
+      5.1,
+      10.1,
+      10.1
+    ],
+    "rear": 12.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "mode": "Reach",
+    "time": 0,
+    "hits": 28,
+    "min": 3.4,
+    "max": 15.9,
+    "front": [
+      3.4,
+      5.1,
+      10.1,
+      10.1
+    ],
+    "rear": 12.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "mode": "Walk",
+    "time": 0.2,
+    "hits": 28,
+    "min": 3.4,
+    "max": 13.9,
+    "front": [
+      4,
+      3.4,
+      6.1,
+      13.9
+    ],
+    "rear": 10.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "mode": "Walk",
+    "time": 0.8,
+    "hits": 28,
+    "min": 3.7,
+    "max": 13.8,
+    "front": [
+      3.8,
+      3.7,
+      5.9,
+      13.8
+    ],
+    "rear": 11.5
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Ellis",
+    "mode": "Talk",
+    "time": 2.63,
+    "hits": 28,
+    "min": 4.4,
+    "max": 16.7,
+    "front": [
+      11,
+      6.4,
+      14.9,
+      15
+    ],
+    "rear": 15.6
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Ellis",
+    "mode": "Talk",
+    "time": 4.416666666666667,
+    "hits": 28,
+    "min": 4.1,
+    "max": 20.4,
+    "front": [
+      13.1,
+      9.7,
+      18.9,
+      19.2
+    ],
+    "rear": 19.9
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Ellis",
+    "mode": "Talk",
+    "time": 7.21,
+    "hits": 28,
+    "min": 3.8,
+    "max": 21.1,
+    "front": [
+      11.8,
+      10.3,
+      17.7,
+      19
+    ],
+    "rear": 19.5
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Ellis",
+    "mode": "Turn",
+    "time": 0.78,
+    "hits": 28,
+    "min": 4,
+    "max": 20.2,
+    "front": [
+      11.8,
+      9.3,
+      17.2,
+      18.3
+    ],
+    "rear": 18.6
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Ellis",
+    "mode": "Sit",
+    "time": 0,
+    "hits": 28,
+    "min": 4,
+    "max": 20.2,
+    "front": [
+      11.8,
+      9.3,
+      17.2,
+      18.3
+    ],
+    "rear": 18.6
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Ellis",
+    "mode": "Reach",
+    "time": 0,
+    "hits": 28,
+    "min": 4,
+    "max": 20.2,
+    "front": [
+      11.8,
+      9.3,
+      17.2,
+      18.3
+    ],
+    "rear": 18.6
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Ellis",
+    "mode": "Walk",
+    "time": 0.2,
+    "hits": 28,
+    "min": 4.1,
+    "max": 22.4,
+    "front": [
+      15.6,
+      13.3,
+      16.4,
+      22
+    ],
+    "rear": 21.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Ellis",
+    "mode": "Walk",
+    "time": 0.8,
+    "hits": 28,
+    "min": 4.2,
+    "max": 22.7,
+    "front": [
+      16.2,
+      13.7,
+      16.5,
+      22.7
+    ],
+    "rear": 22.4
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Lane",
+    "mode": "Talk",
+    "time": 2.63,
+    "hits": 28,
+    "min": 4.2,
+    "max": 13.2,
+    "front": [
+      4.4,
+      5.2,
+      7.1,
+      9.3
+    ],
+    "rear": 5
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Lane",
+    "mode": "Talk",
+    "time": 4.416666666666667,
+    "hits": 28,
+    "min": 3.7,
+    "max": 13,
+    "front": [
+      5.7,
+      4.7,
+      8.5,
+      13
+    ],
+    "rear": 8.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Lane",
+    "mode": "Talk",
+    "time": 7.21,
+    "hits": 28,
+    "min": 4.2,
+    "max": 12.9,
+    "front": [
+      4.8,
+      5.7,
+      9.8,
+      10.7
+    ],
+    "rear": 8.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Lane",
+    "mode": "Turn",
+    "time": 0.78,
+    "hits": 28,
+    "min": 3.8,
+    "max": 12.1,
+    "front": [
+      4.8,
+      5.4,
+      8.9,
+      10.8
+    ],
+    "rear": 7.5
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Lane",
+    "mode": "Sit",
+    "time": 0,
+    "hits": 28,
+    "min": 3.8,
+    "max": 12.1,
+    "front": [
+      4.8,
+      5.4,
+      8.9,
+      10.8
+    ],
+    "rear": 7.5
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Lane",
+    "mode": "Reach",
+    "time": 0,
+    "hits": 28,
+    "min": 3.8,
+    "max": 12.1,
+    "front": [
+      4.8,
+      5.4,
+      8.9,
+      10.8
+    ],
+    "rear": 7.5
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Lane",
+    "mode": "Walk",
+    "time": 0.2,
+    "hits": 28,
+    "min": 4,
+    "max": 12.8,
+    "front": [
+      4.6,
+      4,
+      6.9,
+      12.8
+    ],
+    "rear": 10.3
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Lane",
+    "mode": "Walk",
+    "time": 0.8,
+    "hits": 28,
+    "min": 4.1,
+    "max": 12.7,
+    "front": [
+      5.2,
+      4.4,
+      6.7,
+      12.7
+    ],
+    "rear": 11
+  }
+]
