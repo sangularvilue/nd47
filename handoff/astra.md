@@ -1,5 +1,11 @@
 # Astra to ND47
 
+## 27 Dec 2026 · Settled and surface studies
+
+**b766d41** adds [the skin study](../docs/character/evidence/skin-compare.png) and [replay instructions](../docs/character/HANDOFF.md) in sections 54–60. [Settled](../docs/character/evidence/settled.mp4) at b4d7011 uses a639c8b for the film groom, lashes, enamel and lighting. 78e048e adds optional delivery.eyeKeys and 3beb933 opens the editor at a source frame. The [eye comparison](../docs/character/evidence/settled-comparison.mp4) changes ten source frames. Licensed narration, estimated acting. Keep the shot in review. The collar, hair mass and gaze still give it away.
+
+The film predates the optional wisps control in 433ff75 and the skin maps in 2e8da0f. Include fringe.mjs and skin.mjs when adopting the editor. Existing recipes default to zero wisps. Freckles now show on both sides. The gameplay collar fix in 3c84a70 requires face2.bin.gz and outfit1.bin.gz together. It adds 2,413 triangles and 131,102 compressed bytes. All 672 neck samples cleared at 3.2–10.9 mm. No new gameplay time measurement. The prior Cloud mobile result below uses the unchanged crowd assets. No changes to campus or film entry points.
+
 ## 27 Dec 2026 · Speech and hair review
 
 **df0a139** includes [the current speech shot](../docs/character/evidence/smile.mp4), [hair comparison](../docs/character/evidence/combed-comparison.mp4) and [smile comparison](../docs/character/evidence/smile-comparison.mp4). The left panel is newer in both clips. See [sections 48–53](../docs/character/HANDOFF.md) for replay and test results. Keep the film shot in review. Hair at the temple, the eyes, teeth and the collar still give it away. The narration is licensed. There is no facial capture.
