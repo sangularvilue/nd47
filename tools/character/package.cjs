@@ -46,11 +46,15 @@ writeFileSync(
     'Choose media pairs local video or audio with the loaded performance. Save tracks exports only the performance JSON.',
     'Use the audio control in Talk mode to hear the supplied narration.',
     'Performance & export > Pitch take opens the recital at frame 50. Save tracks keeps the pitch cues.',
-    'Pitch take > Expression intensity adjusts the brow, cheek and jaw motion. The Interview take uses 85%.',
+    'Pitch take > Expression intensity adjusts the brow, cheek, jaw and mouth corners. Smile uses 85%.',
+    'The editor previews the WebGL rig. The offline clips use Cycles with the same guides and a denser groom.',
     'Build > Growth stage changes head, face and limb proportions and adjusts the height and weight ranges.',
     'Credits and license information are in assets/character/NOTICE.md and vendor/LICENSE.',
     ...(process.argv.includes('--review')
-      ? ['Review the clips at http://127.0.0.1:4173/docs/character/review.html']
+      ? [
+          'Review the clips at http://127.0.0.1:4173/docs/character/review.html',
+          'Select frame 111 to compare lip closure. Use the hair slider below the speech players at frame 115.',
+        ]
       : []),
     '',
   ].join('\n'),

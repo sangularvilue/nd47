@@ -119,7 +119,10 @@ run(
     await p.click('#views button:nth-child(3)');
     await p.waitForFunction(() => test.stage.state.view === 'Crowd' && test.stage.stats().triangles === 386);
     await p.selectOption('#batch', 'mesh');
-    await p.waitForFunction(() => test.stage.stats().triangles === 210818);
+    // The closed mobile crown drops one degenerate triangle per segment.
+    // 192 baked walkers at 1,080 triangles each, plus the two-triangle floor.
+    await p.waitForFunction(() => !test.stage.state.impostors && test.stage.stats().triangles > 386);
+    assert.equal(await p.evaluate(() => test.stage.stats().triangles), 192 * 1080 + 2);
     await p.click('#views button:first-child');
     await p.waitForFunction(() => test.stage.state.view === 'Face' && test.stage.actor.level === 'game');
     await p.setViewportSize({ width: 390, height: 844 });

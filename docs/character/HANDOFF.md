@@ -905,3 +905,17 @@ python tools/character/talking_study.py "$w/pair"
 The preparation run produced byte-identical scene.json, outfit.bin and face.bin to both separately exported takes in sections 44 and 49. It checked all non-facial inputs, 168 shared samples and 18 changed samples. The full driver wraps the same two speech.py commands. The movies in this branch use the separately invoked commands. Re-running the tool reuses complete inputs and verified EXRs and re-encodes the clips. Keep the output directories separate from the working tree.
 
 Each composited frame rechecks the through-lens hair coverage. It can read the expensive pinhole raster from a prior shot when all the camera-space positions, radii, tints, sampling inputs and raster library match. The reusable part excludes the occluders, grain, lighting and colour transform. The frame 53 check returned exactly the same gains and final PNG pixels from a cache hit and a clean resolve. The one-sample timing was 1.28 s for the calculation and 0.09 s for reuse during a concurrent render. This is a spot check on this Cloud machine. All 19 Python tests passed.
+
+## 52 · Editor integration checks
+
+[Current editor](evidence/editor-groom.png) · [390 px viewport](evidence/editor-groom-phone.png)
+
+The browser test waited for an obsolete total of 210,818 triangles after switching to the mesh crowd. A fresh bake confirms 886 vertices and 1,080 triangles for each of the three actors after removing 18 collapsed triangles at the crown. The test now waits for the mode change before asserting 207,362 triangles with the floor and 192 actors. No additional draw calls were introduced.
+
+```sh
+node tools/character/browser-test.cjs "$w/browser"
+node tools/character/recital-test.cjs
+node tools/character/crowd.mjs "$w/bake"
+```
+
+The controls, malformed input handling, recipe round trip, playback, mesh and atlas switches, narrow layout, pitch export and reload, performance transfer to Ellis and external clip isolation passed under Chromium. The close-up WebGL preview has a coarser hairline than the film version. These are functional tests. Use the isolated benchmark for timing.
