@@ -1,0 +1,24 @@
+{
+  "first": 50,
+  "pairs": 185,
+  "medianPixels": 1834,
+  "minimumPixels": 1219,
+  "units": "Decoded 8-bit gray minus a 1.4 px Gaussian blur, sampled inside the current groom",
+  "fields": [
+    "spatial standard deviation",
+    "tracked mean absolute change",
+    "tracked correlation"
+  ],
+  "medians": {
+    "tousled.mp4": [
+      5.8245,
+      3.0402,
+      0.6567
+    ],
+    "smile.mp4": [
+      6.0281,
+      3.2417,
+      0.652
+    ]
+  }
+}

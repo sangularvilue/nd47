@@ -4,7 +4,7 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- Watch [Smile](evidence/smile.mp4), then compare the [hair](evidence/combed-comparison.mp4) and [mouth](evidence/smile-comparison.mp4) separately. The newer version is on the left. [Frame 115](evidence/combed-smile.png) shows the groom at higher resolution. Serve /docs/character/review.html for synchronized playback and the still comparison. Sections 16–19 cover rig and capture. Sections 49–53 cover replay and validation. Use /character.html for the editor and section 8 to package it with local Three.
+- Watch [Settled](evidence/settled.mp4), then compare [hair and lighting](evidence/tousled-comparison.mp4) and [the eyes](evidence/settled-comparison.mp4) separately. The newer version is on the left. [Frame 132](evidence/settled-round.png) shows the return after a blink. Serve /docs/character/review.html to step through the clip or open /character.html?take=settled&frame=132 to edit the pose. Sections 16–19 cover capture, 54–58 cover the latest film studies and section 8 covers packaging.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
 - Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Latest Cloud benchmark](evidence/combed-atlas.json) · [Fit diagnostics](evidence/arm-fit.json).
@@ -1022,3 +1022,39 @@ All 42 JS tests passed. The gaze controls, transfer to Ellis and narrower layout
 The Settled preset composes the original narration, pitch and focus data with the phrasing and six eye keys in assets/character/cart-film.json. Ship this file with the editor. The query accepts source frames 50 through 235 at 24 fps and defaults to 133. It leaves the character recipe alone so the same direction can be tried on Ellis or Lane. Use Save tracks to keep an adjustment before reselecting the preset. The WebGL preview has different shading, lashes, hair and fabric from the offline render.
 
 With the editor served at 127.0.0.1 port 4173, run `node tools/character/film-test.cjs "$w/film-editor.png"`. Chromium opened 132 at 5.5 s with 85% phrasing and 70% lid softening. Editing added a seventh key. Reselecting the preset restored the original six-key track, checked against the complete exported performance, and moved to 133.
+
+## 58 · Replay the lighting change and the gaze retake separately
+
+[Settled](evidence/settled.mp4) · [Eye comparison](evidence/settled-comparison.mp4) · [Frame 132 detail](evidence/settled-compare.png) · [Tousled](evidence/tousled.mp4) · [Hair and lighting comparison](evidence/tousled-comparison.mp4) · [Review page](review.html)
+
+Both comparisons put the newer take on the left. Tousled retains the Smile motion while changing the groom, lashes, enamel, fabric, lighting, aperture and retained raw signal. This comparison cannot attribute any change in the hair to the groom alone. Settled keeps that look and adjusts gaze, lids and brows through the return from the blink. Use the quarter-speed loop, then pause and use the single-frame controls. The editor link opens the selected frame in WebGL. The illustrated performance uses the licensed Anders Lankford reading credited in [NOTICE](../../assets/character/NOTICE.md). The actor's face and movement are synthetic. There is no synchronized facial recording.
+
+Body and outfit at 4401ecf, facial driver at a4455af for Tousled and 78e048e for Settled, render sources at a639c8b, film preset at 3beb933. Keep the Git history available. Use the environment and HDR from sections 38 and 51. The excerpt uses frames 50–235 inclusive at 24 fps, or 7.75 seconds. Each movie is a square 384 px CPU Cycles study at five samples per pixel. The separate 704 px stills use twelve samples. Allow 2 GB of scratch space. Use an empty directory when switching studies.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace/deps CHARACTER_HDR=/workspace/hero/room.hdr
+python tools/character/talking_study.py "$w/study" --gaze --prepare-only
+python tools/character/talking_study.py "$w/study" --gaze
+```
+
+The second command wraps the separate movie runs below and names the revised output settled.mp4. The delivered retake started after the first EXRs completed. Its comparison ran separately with `sh tools/character/compare.sh --workshop` when both MP4s were ready. To reproduce with separate commands, run just the preparation step above and use these paths.
+
+```sh
+g++ -std=c++17 -O3 -Wall -Wextra -shared -fPIC tools/character/filaments.cpp -o "$w/curves.so"
+python tools/character/speech.py "$w/study/tousled" "$w/base" --look tousled --samples 5 --grain .06 --filaments "$w/curves.so" --reference docs/character/evidence/smile.mp4
+python tools/character/speech.py "$w/study/settled" "$w/revised" --look tousled --samples 5 --grain .06 --filaments "$w/curves.so" --reuse "$w/study/tousled" "$w/base" --reference "$w/base/tousled.mp4"
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/study/settled" "$w/return" 704 12 132 133 1 tousled passes
+python tools/character/filaments.py "$w/study/settled" "$w/return" "$w/curves.so" --ss 6 --grain .05 --strength .89
+python tools/character/hair_quality.py "$w/study/tousled" "$w/base/passes" docs/character/evidence/tousled.mp4 docs/character/evidence/smile.mp4
+python tools/character/eye_motion.py "$w/study/tousled" "$w/base/passes"
+python tools/character/eye_motion.py "$w/study/settled" "$w/revised/passes"
+SMILE_CACHE="$w/study/tousled" python -m unittest discover tools/character -p 'test_*.py'
+python tools/character/verify_movie.py
+node tools/character/review-test.cjs
+```
+
+[Geometry and audio report for Tousled](evidence/tousled-render.json) · [Settled render log](evidence/settled-render.json) · [Changed frames before compression](evidence/settled-retakes.json) · [Decoded media checks](evidence/encoded.json) · [Tracked hair](evidence/tousled-quality.json) · [Initial eyes](evidence/tousled-eyes.json) · [Revised eyes](evidence/settled-eyes.json)
+
+The preparation command reproduced the scene, pose streams and textures for both takes byte for byte. Only frames 128–137 differ in either EXR or resolved PNG. The encoded pairs pass all ten audio and panel checks. All 31 Python tests passed. Chromium verified the quarter-speed loop, the step from 131 to 132 against the decoded timestamp, the editor link and the narrow layout. Use a server at 127.0.0.1 port 4173.
+
+Tracked high-frequency change in the hair fell from 3.24 to 3.04 on an 8-bit scale over 185 pairs, with spatial contrast dropping from 6.03 to 5.82. This does not establish greater realism. The three blinks still hide both irises for two frames each. Both takes have only six visible pupil steps over one pixel. The new lids soften the return, but the eyes hold too long, the upper lip looks airbrushed, the hair mass looks sculpted and the collar stands away from the throat. The film still fails the live-action requirement.

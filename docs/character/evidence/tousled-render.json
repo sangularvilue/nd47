@@ -1,0 +1,45 @@
+{
+  "input": "93b1ddecd9177eebac9195f43e78d025e7d9f191b19b9097a74551a5330e4a5d",
+  "look": "tousled",
+  "samples": 5,
+  "grain": 0.06,
+  "stableHair": false,
+  "video": {
+    "width": 384,
+    "height": 384,
+    "bytes": 1100157,
+    "audioLagSamples": 0,
+    "audioCorrelation": 0.999765
+  },
+  "filaments": {
+    "ss": 7,
+    "projectionHits": 0,
+    "strength": 1.15,
+    "librarySha256": "42afeae0f456e6f71fb80e23c0cd9dfea29a44b7e01c825b054b50dd0611d638"
+  },
+  "panels": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1964500,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "tousled.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1100157,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3274
+    },
+    "smile.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1130283,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3164
+    }
+  }
+}

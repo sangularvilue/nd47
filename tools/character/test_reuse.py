@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 
 from speech import fingerprint, licensed, reuse, ROOT, unchanged_faces
+from talking_study import verify_passes
 
 
 class TestReuse(TestCase):
@@ -50,6 +51,24 @@ class TestReuse(TestCase):
             384,
             5,
         )
+
+    def test_check_passes_independently(self):
+        for i in range(3):
+            for ext in ("exr", "png"):
+                name = f"{i:04}.{ext}"
+                (self.source / name).write_bytes(bytes([i]))
+                (self.frames / name).write_bytes(bytes([i + (i == 1)]))
+
+        def proof():
+            return verify_passes(self.previous, self.current, [1], range(3))
+
+        self.assertEqual(proof(), {"exr": [1], "png": [1]})
+        (self.frames / "0000.png").write_bytes(b"X")
+        with self.assertRaisesRegex(ValueError, "png differences"):
+            proof()
+        (self.frames / "0001.exr").write_bytes(bytes([1]))
+        with self.assertRaisesRegex(ValueError, "exr differences"):
+            proof()
 
     def test_unchanged_only(self):
         self.take["recipe"]["growth"] = "Adult"

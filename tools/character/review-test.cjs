@@ -40,11 +40,56 @@ const { chromium } = require('playwright');
       .evaluateAll((vs) => vs.map((v) => v.error?.message || v.duration));
     console.log('Video durations', media);
     // The AAC track can extend the container by a fractional millisecond.
-    assert.equal(media.length, 4);
+    assert.equal(media.length, 5);
     assert.ok(Math.abs(media[0] - 186 / 24) < 0.001);
     assert.ok(Math.abs(media[1] - 186 / 24) < 0.001);
-    assert.equal(media[2], 8);
-    assert.ok(Math.abs(media[3] - 64 / 12) < 0.01);
+    assert.ok(Math.abs(media[2] - 186 / 24) < 0.001);
+    assert.equal(media[3], 8);
+    assert.ok(Math.abs(media[4] - 64 / 12) < 0.01);
+    const feature = page.locator('#feature');
+    assert.deepEqual(await feature.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
+    assert.equal(await page.locator('#openFrame').textContent(), 'Edit frame 115');
+    await page.click('#blinkLoop');
+    await page.waitForFunction(() => {
+      const v = document.getElementById('feature');
+      return !v.paused && !v.seeking && v.playbackRate === 0.25 && v.muted && v.currentTime >= 2.85;
+    });
+    await feature.evaluate((v) => {
+      v.currentTime = 3.83;
+    });
+    await page.waitForFunction(() => {
+      const v = document.getElementById('feature');
+      return !v.paused && !v.seeking && v.currentTime > 2.83 && v.currentTime < 3.35;
+    });
+    await page.click('#playFull');
+    await page.waitForFunction(() => {
+      const v = document.getElementById('feature');
+      return !v.paused && v.playbackRate === 1 && !v.muted && v.currentTime > 0.1 && v.currentTime < 2;
+    });
+    assert.equal(await page.locator('#blinkLoop').getAttribute('aria-pressed'), 'false');
+    await feature.evaluate((v) => {
+      function watch(_, metadata) {
+        v.dataset.decoded = Math.round(metadata.mediaTime * 24) + 50;
+        v.requestVideoFrameCallback(watch);
+      }
+      v.requestVideoFrameCallback(watch);
+    });
+    await page.fill('#look', '131');
+    await page.waitForFunction(() => document.getElementById('feature').dataset.decoded === '131');
+    await page.click('#nextLook');
+    await page.waitForFunction(() => {
+      const v = document.getElementById('feature');
+      return (
+        v.paused &&
+        !v.seeking &&
+        v.dataset.decoded === '132' &&
+        document.getElementById('openFrame').textContent === 'Edit frame 132'
+      );
+    });
+    assert.equal(
+      await page.locator('#openFrame').getAttribute('href'),
+      '../../character.html?take=settled&frame=132',
+    );
     for (const id of ['smileTake', 'combedTake']) {
       const player = page.locator('#' + id);
       assert.deepEqual(await player.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);

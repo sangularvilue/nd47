@@ -186,6 +186,38 @@
         color: #f3c693;
         font-size: 14px;
       }
+      .feature {
+        display: grid;
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 16px 32px;
+        margin-top: 28px;
+      }
+      .feature h2 {
+        margin: 0 0 8px;
+      }
+      .feature p {
+        margin: 12px 0;
+      }
+      .feature button[aria-pressed='true'] {
+        background: #253f36;
+        border-color: #bcebd2;
+      }
+      .feature .stills {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 16px;
+        font-size: 13px;
+      }
+      .feature .stills img {
+        margin-bottom: 3px;
+      }
+      @media (max-width: 760px) {
+        .feature {
+          grid-template-columns: 1fr;
+        }
+      }
       #hair {
         --split: 50%;
         position: relative;
@@ -261,13 +293,167 @@
       <h1>Reed · Hair and expression</h1>
       <strong class="flag">In development · Below the live-action target</strong>
     </header>
+    <section class="feature" aria-label="Newest Cycles study">
+      <figure>
+        <video
+          id="feature"
+          controls
+          playsinline
+          preload="auto"
+          poster="evidence/tousled-smile.png"
+          aria-label="Settled · Reed speaks in the workshop"
+        >
+          <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
+        </video>
+        <div class="stepping">
+          <button id="priorLook" aria-label="Previous frame of Settled" disabled>‹</button>
+          <input id="look" aria-label="Settled source frame" type="range" min="50" max="235" value="115" disabled />
+          <button id="nextLook" aria-label="Next frame of Settled" disabled>›</button>
+        </div>
+        <figcaption><a href="evidence/settled.mp4">Settled</a> · 7.75 s · 24 fps · 384 px</figcaption>
+      </figure>
+      <div>
+        <h2>After the blink</h2>
+        <p>
+          Reed glances down, then looks back toward the lens. The revised take softens the eyelids and brows
+          as his gaze settles. Both cuts use the same licensed narration and estimated acting.
+        </p>
+        <div class="cues">
+          <button id="blinkLoop" disabled aria-pressed="false">Loop at ¼ speed</button>
+          <button id="playFull" disabled>Play full take</button>
+        </div>
+        <p>
+          <a href="evidence/settled-comparison.mp4">Compare the eyes</a> ·
+          <a href="evidence/tousled-comparison.mp4">Compare hair and lighting</a>
+        </p>
+        <p>
+          <a id="openFrame" href="../../character.html?take=settled&amp;frame=115">Edit frame 115</a> in WebGL
+          or <a href="evidence/settled.json" download>save the performance</a>.
+        </p>
+        <div class="stills">
+          <a href="evidence/tousled-smile.png"
+            ><img src="evidence/tousled-smile.png" alt="Reed smiling" />115 · Smile</a
+          >
+          <a href="evidence/tousled-blink.png"
+            ><img src="evidence/tousled-blink.png" alt="Eyes shut" />123 · Blink</a
+          >
+          <a href="evidence/settled-round.png"
+            ><img src="evidence/settled-round.png" alt="Eyes settling after the blink" />132 · Return</a
+          >
+        </div>
+        <small
+          >704 px stills · Only frames 128–137 change in Settled.
+          <a href="evidence/settled-compare.png">Inspect both versions of frame 132</a>.</small
+        >
+      </div>
+    </section>
+    <script>
+      {
+        const video = document.getElementById('feature');
+        const editor = document.getElementById('openFrame');
+        const look = document.getElementById('look');
+        const prior = document.getElementById('priorLook');
+        const next = document.getElementById('nextLook');
+        // The poster shows source frame 115. Once playback or a seek starts,
+        // map the trimmed clip back to its original frame numbers.
+        let poster = true;
+        function linkFrame() {
+          if (poster) return;
+          const frame = Math.min(235, Math.floor(video.currentTime * 24) + 50);
+          look.value = frame;
+          editor.href = '../../character.html?take=settled&frame=' + frame;
+          editor.textContent = 'Edit frame ' + frame;
+        }
+        function showFrame(value) {
+          const frame = Math.min(235, Math.max(50, value));
+          video.pause();
+          video.currentTime = (frame - 50 + 0.5) / 24;
+          linkFrame();
+        }
+        prior.onclick = () => showFrame(Number(look.value) - 1);
+        next.onclick = () => showFrame(Number(look.value) + 1);
+        look.oninput = () => showFrame(Number(look.value));
+        for (const event of ['play', 'seeking']) {
+          video.addEventListener(event, () => {
+            poster = false;
+            linkFrame();
+          });
+        }
+        video.addEventListener('pause', linkFrame);
+        video.addEventListener('seeked', linkFrame);
+        video.addEventListener('timeupdate', linkFrame);
+        const slow = document.getElementById('blinkLoop');
+        const full = document.getElementById('playFull');
+        // Local playback works even with a static server that lacks range support.
+        const url = 'evidence/settled.mp4';
+        video.onloadedmetadata = () => {
+          full.disabled = slow.disabled = prior.disabled = next.disabled = look.disabled = false;
+        };
+        fetch(url)
+          .then((response) => {
+            if (!response.ok) throw Error('Cannot load take');
+            return response.blob();
+          })
+          .then((clip) => {
+            video.src = URL.createObjectURL(clip);
+          })
+          .catch(() => {
+            video.src = url;
+          });
+        const start = (118 - 50) / 24;
+        const end = (144 - 50) / 24;
+        let looping = false;
+        let muted = false;
+        function mode(on) {
+          if (on === looping) return;
+          if (on) muted = video.muted;
+          looping = on;
+          video.muted = on || muted;
+          video.playbackRate = on ? 0.25 : 1;
+          slow.setAttribute('aria-pressed', String(on));
+          slow.textContent = on ? 'Stop loop' : 'Loop at ¼ speed';
+        }
+        function playAt(t) {
+          video.currentTime = t;
+          video.play().catch(() => mode(false));
+        }
+        slow.onclick = () => {
+          if (looping) {
+            video.pause();
+            mode(false);
+          } else {
+            mode(true);
+            playAt(start);
+          }
+        };
+        full.onclick = () => {
+          mode(false);
+          playAt(0);
+        };
+        video.addEventListener('pause', () => mode(false));
+        video.addEventListener('seeking', () => {
+          if (looping && (video.currentTime < start - 0.001 || video.currentTime > end)) mode(false);
+        });
+        const repeat = (t) => {
+          if (looping && !video.seeking && t >= end - 0.001) video.currentTime = start;
+        };
+        if (video.requestVideoFrameCallback) {
+          const follow = (_, frame) => {
+            repeat(frame.mediaTime);
+            video.requestVideoFrameCallback(follow);
+          };
+          video.requestVideoFrameCallback(follow);
+        } else video.ontimeupdate = () => repeat(video.currentTime);
+      }
+    </script>
+    <h2>Earlier study · Smile and Combed</h2>
     <p>
       <a href="evidence/combed-comparison.mp4">Compare the hair in motion</a> or
       <a href="#hair-study">inspect the hairline at frame 115</a>. Both sides of the hair comparison use the
       same performance. Watch the highlight above the right temple as Reed turns.
     </p>
     <p>
-      Both clips below use the new hair.
+      Both clips below use the Combed hair.
       <a href="evidence/smile-comparison.mp4">Watch the synchronized comparison</a> or select
       <strong>M in “May” · Frame 111</strong> below. As Reed closes his lips, the corners of his mouth rise
       2.6 mm in Smile and 0.4 mm in Combed.

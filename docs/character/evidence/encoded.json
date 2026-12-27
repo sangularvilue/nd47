@@ -3,6 +3,56 @@
   "fps": 24,
   "first": 50,
   "audioHz": 16000,
+  "settled-comparison.mp4": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1937762,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "settled.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1100148,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3326
+    },
+    "tousled.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1100157,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3305
+    }
+  },
+  "tousled-comparison.mp4": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1964500,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "tousled.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1100157,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3274
+    },
+    "smile.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1130283,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3164
+    }
+  },
   "smile-comparison.mp4": {
     "comparison": {
       "width": 768,
