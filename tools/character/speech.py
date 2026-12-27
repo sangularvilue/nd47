@@ -28,7 +28,12 @@ def fingerprint(cache, hdri, look, size, samples):
     for path in [
         hdri,
         *(HERE / name for name in ("cycles.py", "optics.py", "fibers.py", "locks.py")),
-        *([HERE / "comb.py"] if look == "combed" else []),
+        *([HERE / "comb.py"] if look in ("combed", "tousled") else []),
+        *(
+            [HERE / name for name in ("tufts.py", "dentition.py", "eyelids.py")]
+            if look == "tousled"
+            else []
+        ),
         cache / "scene.json",
         cache / "face.bin",
         cache / "outfit.bin",
@@ -120,7 +125,7 @@ def render():
     parser.add_argument("out", type=Path)
     parser.add_argument(
         "--look",
-        choices=("window", "portrait", "recital", "interview", "combed"),
+        choices=("window", "portrait", "recital", "interview", "combed", "tousled"),
         default="portrait",
     )
     parser.add_argument(
@@ -129,7 +134,9 @@ def render():
         help="Track the interview pigment pass across adjacent frames",
     )
     parser.add_argument(
-        "--filaments", type=Path, help="Optional compiled curve rasterizer for the combed look"
+        "--filaments",
+        type=Path,
+        help="Optional compiled curve rasterizer for the combed or tousled look",
     )
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2)
@@ -143,8 +150,8 @@ def render():
         help="Reuse verified unchanged EXRs after a face-only edit",
     )
     args = parser.parse_args()
-    if args.filaments and (args.look != "combed" or not args.filaments.is_file()):
-        parser.error("--filaments requires --look combed and a shared library")
+    if args.filaments and (args.look not in ("combed", "tousled") or not args.filaments.is_file()):
+        parser.error("--filaments requires --look combed or tousled and a shared library")
     if args.stable_hair and args.look != "interview":
         parser.error("--stable-hair requires --look interview")
     cache, out = args.cache.resolve(), args.out.resolve()

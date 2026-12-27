@@ -24,7 +24,7 @@ def edge_weight(normal):
     return (edge * edge * (3 - 2 * edge)).reshape(-1, 1, 1)
 
 
-def comb(guides, bend):
+def comb(guides, bend, tousled=False):
     """Keep each exported guide as a small tuft so the part stays open."""
     rng = np.random.default_rng(4719)
     paths = np.asarray(guides, float).reshape(len(guides), -1, 3)
@@ -50,6 +50,12 @@ def comb(guides, bend):
     # independently on each guide so adjacent ribbons catch light differently.
     length = np.linalg.norm(np.diff(paths, axis=1), axis=-1).sum(1).reshape(shape)
     scale = bend * np.minimum(1, length / 0.045)
+    if tousled:
+        from tufts import shape_locks
+
+        paths, lock_pigment = shape_locks(paths, scale)
+        direction = _unit(np.gradient(paths, axis=1))
+        out = np.cross(direction, side)
     phase = rng.uniform(-np.pi, np.pi, shape)
     wave = rng.uniform(5, 9, shape) * t + phase
     lift = rng.uniform(-0.0018, 0.0035, shape)
@@ -64,6 +70,8 @@ def comb(guides, bend):
     radii = np.empty((copies, count, steps, 1), "f")
     tint = np.empty((copies, count), "f")
     pigment = rng.normal(-0.1, 0.49, count)
+    if tousled:
+        pigment += lock_pigment
     for j in range(copies):
         # Trim along the curve instead of scaling its height above the skull.
         cut = t * rng.uniform(0.86, 1.02, shape) * (steps - 1)

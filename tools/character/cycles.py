@@ -19,7 +19,8 @@ args = sys.argv[sys.argv.index("--") + 1 :]
 src, out = map(Path, args[:2])
 size, samples, begin, stop, stride = map(int, args[2:7])
 options = set(args[7:])
-combed = "combed" in options
+tousled = "tousled" in options
+combed = "combed" in options or tousled
 interview = "interview" in options or combed
 recital = "recital" in options or interview
 portrait = "portrait" in options or recital
@@ -33,10 +34,11 @@ if options - {
     "recital",
     "interview",
     "combed",
+    "tousled",
     "coverage",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled and coverage"
     )
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
@@ -223,6 +225,28 @@ def material(name, m, index, use_pigment=False):
         weave.inputs["Scale"].default_value = 4000 / scale
         weave.inputs["Detail"].default_value = 2
         link(coords.outputs["UV"], weave.inputs["Vector"])
+        if tousled and index in (1, 2):
+            # Two scales of yarn variation in material space. Keep the colour
+            # and print from the garment map under the fibre breakup.
+            slub = nodes.new("ShaderNodeTexNoise")
+            slub.inputs["Scale"].default_value = 810 / scale
+            slub.inputs["Detail"].default_value = 3.5
+            link(coords.outputs["UV"], slub.inputs["Vector"])
+            yarn = nodes.new("ShaderNodeMath")
+            yarn.operation = "MULTIPLY_ADD"
+            yarn.inputs[1].default_value = 1.18
+            yarn.inputs[2].default_value = 0.27 if index == 1 else 0.39
+            link(slub.outputs["Fac"], yarn.inputs[0])
+            dye = nodes.new("ShaderNodeVectorMath")
+            dye.operation = "SCALE"
+            if bs.inputs["Base Color"].is_linked:
+                link(bs.inputs["Base Color"].links[0].from_socket, dye.inputs[0])
+            else:
+                dye.inputs[0].default_value = m["color"]
+            link(yarn.outputs[0], dye.inputs["Scale"])
+            link(dye.outputs[0], bs.inputs["Base Color"])
+            bs.inputs["Sheen Weight"].default_value = 0.095
+            weave.inputs["Scale"].default_value = 1800 / scale
         fabric = nodes.new("ShaderNodeBump")
         fabric.inputs["Distance"].default_value = 0.0007
         fabric.inputs["Strength"].default_value = 0.6
@@ -238,6 +262,11 @@ def material(name, m, index, use_pigment=False):
             rib.inputs["Scale"].default_value = (
                 4 * np.pi / (10 * scale * (0.0029 if index == 1 else 0.0044))
             )
+            if tousled and index in (1, 2):
+                # The shirt band uses a finer gauge than the jacket stand.
+                rib.inputs["Scale"].default_value *= 1.41
+                rib.inputs["Distortion"].default_value = 0.73
+                rib.inputs["Detail Scale"].default_value = 0.19
             link(coords.outputs["UV"], rib.inputs["Vector"])
             relief = nodes.new("ShaderNodeBump")
             relief.inputs["Distance"].default_value = 0.00083
@@ -253,6 +282,7 @@ def mat4(elements):
 
 
 outfit = None
+update_teeth = None
 objects = []
 for k, part in enumerate(take["meshes"]):
     name = part["name"]
@@ -334,7 +364,12 @@ for k, part in enumerate(take["meshes"]):
     if portrait and name == "iris":
         cornea(mesh, v)
     if portrait and name == "head":
-        enamel(mesh, v, f, part["groups"])
+        if tousled:
+            from dentition import bind_teeth
+
+            update_teeth = bind_teeth(mesh, v, f, part["groups"])
+        else:
+            enamel(mesh, v, f, part["groups"])
     if name == "outfit" and take.get("outfitCache"):
         cache = src / ("cloth.bin" if "cloth" in options else "outfit.bin")
         outfit = np.memmap(cache, np.float32, mode="r", shape=(len(take["frames"]), len(v) * 3))
@@ -345,7 +380,11 @@ for k, part in enumerate(take["meshes"]):
         )
 
 update_hair = bind_groom(
-    objects[hair_id], take, interview=interview, archive=out / "curves.npz" if combed else None
+    objects[hair_id],
+    take,
+    interview=interview,
+    archive=out / "curves.npz" if combed else None,
+    tousled=tousled,
 )
 facial_colors = []
 for scale in (0.65, 1, 1.55):
@@ -354,8 +393,18 @@ for scale in (0.65, 1, 1.55):
     facial_colors.append(material("hair", m, 0))
 facial_colors.append(material("hair", dict(m, color=[0.43, 0.40, 0.36]), 0))
 update_fibers = bind_face_hair(
-    objects[head_id], take["meshes"][head_id], take["recipe"], facial_colors
+    objects[head_id],
+    take["meshes"][head_id],
+    take["recipe"],
+    facial_colors,
+    lashes_enabled=not tousled,
 )
+if tousled:
+    from eyelids import bind_eyelids
+
+    update_lids = bind_eyelids(
+        objects[head_id], take["meshes"][head_id], take["meshes"][hair_id]["mats"][0]["color"]
+    )
 if outfit is not None:
     # Each side of a UV boundary has its own vertex. Subdividing the two
     # sides independently pulled the jacket away from the collar. Keep
@@ -430,6 +479,17 @@ if interview:
         ((0.51, 0.39, -0.54), 2.6, 0.26, (1.0, 0.89, 0.76)),
         ((-0.21, 0.19, 0.8), 0.74, 0.15, (0.97, 0.98, 1.0)),
     ]
+if tousled:
+    # A narrower side key for shape, an off-axis eye light and a soft rim.
+    # Retain the 95 mm portrait camera and the head's original blocking.
+    cam.data.dof.aperture_fstop = 8.0
+    world.node_tree.nodes["Background"].inputs[1].default_value = 0.28
+    lights = [
+        ((-0.73, 0.34, 0.38), 13.8, 0.68, (1.0, 0.955, 0.91)),
+        ((0.52, 0.14, 0.5), 1.22, 0.85, (0.74, 0.86, 1.0)),
+        ((0.41, 0.34, -0.68), 3.8, 0.42, (1.0, 0.90, 0.77)),
+        ((-0.1, 0.105, 0.87), 0.85, 0.19, (0.97, 0.98, 1.0)),
+    ]
 for offset, energy, width, rgb in lights:
     l = obj("Softbox", bpy.data.lights.new("Softbox", "AREA"))
     multiplier = 3 if "body" in options else 1
@@ -455,10 +515,15 @@ for i in indices:
         garment.vertices.foreach_set("co", outfit[i])
         garment.update()
     mesh = objects[head_id].data
-    mesh.vertices.foreach_set("co", face[i, unique].ravel())
+    head_points = face[i, unique]
+    if update_teeth is not None:
+        update_teeth(head_points)
+    mesh.vertices.foreach_set("co", head_points.ravel())
     mesh.update()
     update_hair(i)
     update_fibers(face[i])
+    if tousled:
+        update_lids(face[i])
     if "coverage" in options:
         from crew_check import projected_gaps
 

@@ -5,7 +5,7 @@ from mathutils.bvhtree import BVHTree
 import numpy as np
 
 
-def bind_face_hair(head, part, recipe, materials):
+def bind_face_hair(head, part, recipe, materials, lashes_enabled=True):
     # Restrict the UV lookup to skin triangles. Mouth, eye and scalp charts can overlap.
     uv = np.asarray(part["uv"]).reshape(-1, 2) * [1536, -1024] + [0, 1024]
     triangles = np.asarray(part["ix"][: part["groups"][0]["count"]]).reshape(-1, 3)
@@ -25,6 +25,7 @@ def bind_face_hair(head, part, recipe, materials):
 
     rng = np.random.default_rng(881)
     roots, tips, offsets, rad, lashes = [], [], [], [], []
+    separate = set()
     for sign in [-1, 1]:
 
         def add(x, y, dx, dy, arc, radius, lash=0):
@@ -35,6 +36,7 @@ def bind_face_hair(head, part, recipe, materials):
             lashes.append(lash)
 
         # The rim follows a different arc above and below the tear film.
+        first_lash = len(roots)
         for upper, count in [(True, 86), (False, 38)]:
             for i in range(count):
                 t = (i + rng.uniform(0.04, 0.96)) / count
@@ -64,6 +66,8 @@ def bind_face_hair(head, part, recipe, materials):
                     1.35 if upper else 0.75,
                     sign if upper else 0,
                 )
+        if not lashes_enabled:
+            separate.update(range(first_lash, len(roots)))
         for i in range(round(4.7 * recipe["brows"])):
             t = rng.random() ** 0.83
             x = 269 + 190 * t
@@ -113,11 +117,15 @@ def bind_face_hair(head, part, recipe, materials):
     ]
     splines = []
     for i, r in enumerate(rad):
+        # Preserve the existing brow and beard seeds when swapping lash rigs.
+        color = 4 if not lashes[i] and rng.random() * 100 < recipe["gray"] else i % 3
+        if i in separate:
+            continue
         s = curves.splines.new("POLY")
         s.points.add(4)
         s.points.foreach_set("radius", np.array([1, 0.91, 0.72, 0.44, 0.05], dtype="f") * r)
-        s.material_index = 4 if not lashes[i] and rng.random() * 100 < recipe["gray"] else i % 3
-        splines.append(s)
+        s.material_index = color
+        splines.append((i, s))
     t = np.linspace(0, 1, 5)[None, :, None]
     co = np.ones((len(rad), 5, 4), dtype="f")
 
@@ -127,7 +135,7 @@ def bind_face_hair(head, part, recipe, materials):
         for top, bottom, mask in lids:
             blink = 1 - np.clip((vertices[top, 1] - vertices[bottom, 1]) / 0.0075, 0, 1)
             co[mask, :, 1] -= offsets[mask, :, 2] * blink * 0.62
-        for s, points in zip(splines, co):
-            s.points.foreach_set("co", points.ravel())
+        for i, s in splines:
+            s.points.foreach_set("co", co[i].ravel())
 
     return update

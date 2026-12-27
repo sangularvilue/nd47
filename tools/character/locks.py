@@ -130,7 +130,7 @@ def hair_material(recipe, interview=False, combed=False):
     return mat
 
 
-def bind_groom(head, take, interview=False, archive=None):
+def bind_groom(head, take, interview=False, archive=None, tousled=False):
     curves = bpy.data.hair_curves.new("Groom")
     obj = bpy.data.objects.new(curves.name, curves)
     bpy.context.scene.collection.objects.link(obj)
@@ -145,7 +145,7 @@ def bind_groom(head, take, interview=False, archive=None):
     else:
         from comb import comb
 
-        strands, radii, tint = comb(take["guides"], bend)
+        strands, radii, tint = comb(take["guides"], bend, tousled=tousled)
         # Retain the actual posed inputs to Cycles for the detail pass.
         np.savez(archive, strands=strands, radii=radii, tint=tint)
     count, steps = strands.shape[:2]

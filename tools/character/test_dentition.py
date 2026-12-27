@@ -1,0 +1,95 @@
+"""Adult ICT dental finish checks without a Blender process or a face cache."""
+
+from unittest import TestCase
+
+import numpy as np
+
+from dentition import finish
+
+
+class TestDentition(TestCase):
+    def setUp(self):
+        # Two arches of connected triangles, one unused vertex at the end.
+        points, triangles = [], []
+        for arch in (1, -1):
+            for side in (-1, 1):
+                for rank in range(8):
+                    start = len(points)
+                    for y in (0, 3, 11):
+                        for x in (-1, 0, 1):
+                            points.append((side * (3 + rank * 5) + x, arch * y, 28 - rank * 6))
+                    for i in (0, 1, 3, 4):
+                        a = start + i
+                        triangles.extend([(a, a + 1, a + 3), (a + 1, a + 3, a + 4)])
+        self.points = np.asarray(points + [(0, 0, 0)], float) * 0.001
+        self.faces = np.asarray(triangles)
+
+    def test_wear_stays_on_upper_crowns(self):
+        original = self.points.copy()
+        tint, wear = finish(self.points, self.faces)
+        np.testing.assert_array_equal(original, self.points)
+        self.assertTrue(np.all((wear >= 0) & (wear <= 0.00105)))
+        self.assertEqual(wear[-1], 0)
+        heights = wear[:-1].reshape(2, 2, 8, 3, 3)
+        np.testing.assert_array_equal(heights[1], 0)
+        np.testing.assert_array_equal(heights[:, :, 3:], 0)
+        np.testing.assert_array_equal(heights[:, :, :, 2], 0)
+        self.assertTrue(np.all(heights[0, :, :3, 0] > 0))
+        self.assertNotEqual(heights[0, 0, 0, 0, 1], heights[0, 1, 0, 0, 1])
+        np.testing.assert_array_equal(tint[-1], 1)
+        self.assertTrue(np.all((tint > 0) & (tint <= 1)))
+        edge, mid, root = tint[[1, 4, 7], :3]
+        self.assertLess(edge.mean(), mid.mean())
+        self.assertLess(root.mean(), mid.mean())
+        self.assertLess(edge[0] / edge[2], mid[0] / mid[2])
+        self.assertGreater(root[0] / root[2], mid[0] / mid[2])
+
+    def test_triangle_order_is_irrelevant(self):
+        gold = finish(self.points, self.faces)
+        reordered = finish(self.points, self.faces[::-1])
+        for a, b in zip(gold, reordered):
+            np.testing.assert_array_equal(a, b)
+
+    def test_missing_tooth_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "32 disconnected"):
+            finish(self.points, self.faces[8:])
+
+
+class SmileCache(TestCase):
+    def test_recorded_closures(self):
+        """Set SMILE_CACHE to the section 51 Smile export for an integration test."""
+        import json
+        import os
+        from pathlib import Path
+
+        from aperture import visible_mouth
+        from optics import PORTRAIT
+
+        if not os.environ.get("SMILE_CACHE"):
+            self.skipTest("Set SMILE_CACHE to run on the optional Smile export")
+        folder = Path(os.environ["SMILE_CACHE"])
+        scene = json.loads((folder / "scene.json").read_text())
+        part = next(p for p in scene["meshes"] if p["name"] == "head")
+        _, unique, inverse = np.unique(part["sourceIds"], return_index=True, return_inverse=True)
+        points = np.reshape(part["positions"], (-1, 3))[unique]
+        group = part["groups"][3]
+        start, count = group["start"], group["count"]
+        triangles = inverse[np.reshape(part["ix"][start : start + count], (-1, 3))]
+        _, wear = finish(points, triangles)
+        faces = np.memmap(
+            folder / "face.bin", np.float32, "r", shape=(len(scene["frames"]), len(inverse), 3)
+        )
+        evidence = Path(__file__).resolve().parents[2] / "docs/character/evidence"
+        report = json.loads((evidence / "smile-contact.json").read_text())
+        contacts = [round(p["second"] * report["fps"]) for p in report["closures"]]
+        posed = {i: faces[i].copy() for i in contacts + [115]}
+        for p in posed.values():
+            p[:, 1] += wear[inverse]
+        results = visible_mouth(scene, posed, contacts + [115], offset=PORTRAIT)
+        self.assertEqual(len(contacts), 10)
+        self.assertTrue(all(r["total"] == 0 for r in results[:-1]))
+        before = visible_mouth(scene, faces, [115], offset=PORTRAIT)[0]
+        after = results[-1]
+        self.assertEqual(before["total"], after["total"])
+        ratio = after["visiblePixels"]["teeth"] / before["visiblePixels"]["teeth"]
+        self.assertTrue(0.90 < ratio < 1)

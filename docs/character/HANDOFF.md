@@ -959,3 +959,23 @@ sh tools/character/compare.sh --workshop docs/character/evidence/smile.mp4 docs/
 | 48 | 21.3 | 53.7 |
 | 192 | 29.3 | 64.5 |
 | 384 | 62.8 | 77.5 |
+
+## 54 · Larger locks, lashes, teeth and fabric
+
+[Smile at 115](evidence/tousled-smile.png) · [Blink at 123](evidence/tousled-blink.png) · [Rounded vowel at 132](evidence/tousled-round.png)
+
+Use the Smile cache from section 51. The optional Tousled film look keeps the same character, part, guide bulbs, recipe, speech and head transforms. Form larger locks by grouping nearby roots, midpoints and tips. Reject opposing directions. Pull across each guide, vary the lift per group, retain the fade and use the same curves and taper for Cycles and subpixel pigment. The browser still previews the original guide field. The larger lift, detailed lashes and enamel are currently film refinements.
+
+The upper and lower lashes use the original 12 animated ICT strips. A total of 336 tapered fibres follow those rows. Their shaft lengths are measured once. Replacing the temporary lash curves leaves the seeded brow and facial hair unchanged. The dedicated hair shader softens the speckles on the lower rim. A few remain. This binding requires the full ICT topology. The dental shader assumes the 32 disconnected adult crowns. Only six upper crowns receive geometric wear, with a 1.05 mm limit. The lower row keeps the jaw animation. The visible tooth area at frame 115 fell from 369.125 to 349.625 px² in the 384 px projection, with the same total mouth opening. All ten tested lip closures still hide the interior.
+
+The narrower key, broad rim and f/8 focus change the lighting and depth of field. The lens, pose timing and exposure stay fixed. Finer ribs and yarn variation use the existing garment UVs. The blue jacket still stands away from the throat. The eyes appear fixed following the blink. This study changes multiple aspects of the shot. Refer to section 53 for the earlier isolated comparison.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace/deps CHARACTER_HDR=/workspace/hero/room.hdr
+export SMILE_CACHE="$w/pair/smile"
+python -m unittest discover tools/character -p 'test_*.py'
+CHARACTER_FRAMES=115,123,132 blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$SMILE_CACHE" "$w/tousled-stills" 704 12 50 236 1 tousled passes
+python tools/character/filaments.py "$SMILE_CACHE" "$w/tousled-stills" "$w/curves.so" --ss 6 --grain .05 --strength .89
+```
+
+The supplied 704 px stills use the section 49 export, equivalent to the section 51 replay. All 29 Python checks passed, including the real-cache closure test. Without SMILE_CACHE that test is skipped.
