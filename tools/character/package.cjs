@@ -47,6 +47,7 @@ writeFileSync(
     'Use the audio control in Talk mode to hear the supplied narration.',
     'Performance & export > Pitch take opens the recital at frame 50. Save tracks keeps the pitch cues.',
     'Pitch take > Expression intensity adjusts the brow, cheek, jaw and mouth corners. Smile uses 85%.',
+    'Film take opens the revised look at frame 133. Gaze & eyelids adds timed corrections. Save tracks preserves the keys.',
     'The editor previews the WebGL rig. The offline clips use Cycles with the same guides and a denser groom.',
     'Build > Growth stage changes head, face and limb proportions and adjusts the height and weight ranges.',
     'Credits and license information are in assets/character/NOTICE.md and vendor/LICENSE.',

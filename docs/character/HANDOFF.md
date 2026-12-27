@@ -1000,7 +1000,7 @@ SMILE_CACHE="$w/pair/smile" OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace/deps py
 
 [Before](evidence/gaze-editor-before.png) · [After](evidence/gaze-editor.png) · [Band only](evidence/game-crew-only.json) · [Completed clearance audit](evidence/game-neck.json)
 
-Both screenshots deliberately bring the gameplay level close to the lens at frame 133. The old simplifier had left ten of 57 samples at the inside lip, with no facing under the folded front. The new gameplay version keeps the four most important profile rows at every second position around the source ring and carries the facing from section 39 down over the front. This closed the visible skin wedges below the tee. The game forehead, lashes and iris margins still look angular at this distance.
+Both screenshots deliberately bring the gameplay level close to the lens at frame 133. The old simplifier had left ten of 57 samples at the inside lip, with no facing under the folded front. The new gameplay version keeps the four most important profile rows at every second position around the source ring and carries the facing from section 38 down over the front. This closed the visible skin wedges below the tee. The game forehead, lashes and iris margins still look angular at this distance.
 
 Testing just the tee found gaps of up to 22.7 mm on Ellis. Retaining the skin only below 139 mm from the eye line still left 22.4 mm. Keep the surface below 108 mm where the contact solver starts and lock the matching boundary of the upper mesh during simplification. The first attribute-based reduction experiment failed in the Python binding. The adopted path uses the regular meshoptimizer simplify function with border locks. It preserves the neck triangles by source ID. The added detail costs 251 shirt and 2,162 skin triangles in gameplay. At frame 133 the viewport reports 20,486 total versus 18,073 before. The compressed streams grew by 131,102 bytes together. A further 950 upper-face triangles did little for the angular shading and were dropped. The mobile, film and studio streams stay unchanged.
 
@@ -1014,3 +1014,11 @@ node --test tools/character/{test,kit-test}.mjs
 ```
 
 All 42 JS tests passed. The gaze controls, transfer to Ellis and narrower layout passed again after the bake. For three adults in eight posed samples each, all 672 rays hit the neck with 3.2–10.9 mm clearance. No tee or varsity intersections with the sampled neck triangles. Other parts of the outfit and in-between frames are outside this audit.
+
+## 57 · Open a film pose in the editor
+
+[Interactive preview of source frame 132](evidence/film-editor.png) · [Open this pose](../../character.html?take=settled&frame=132)
+
+The Settled preset composes the original narration, pitch and focus data with the phrasing and six eye keys in assets/character/cart-film.json. Ship this file with the editor. The query accepts source frames 50 through 235 at 24 fps and defaults to 133. It leaves the character recipe alone so the same direction can be tried on Ellis or Lane. Use Save tracks to keep an adjustment before reselecting the preset. The WebGL preview has different shading, lashes, hair and fabric from the offline render.
+
+With the editor served at 127.0.0.1 port 4173, run `node tools/character/film-test.cjs "$w/film-editor.png"`. Chromium opened 132 at 5.5 s with 85% phrasing and 70% lid softening. Editing added a seventh key. Reselecting the preset restored the original six-key track, checked against the complete exported performance, and moved to 133.

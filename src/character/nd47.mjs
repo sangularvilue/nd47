@@ -46,6 +46,19 @@ export const recital = () =>
     const inflection = await response.json();
     return checkPerformance({ ...clip, delivery: { ...clip.delivery, inflection } }, face.keys);
   });
+// The film preset only owns its additional direction. Keep the recording,
+// focus beats, phone boundaries and pitch source shared with the other takes.
+export const filmTake = () =>
+  once('cart-film', async () => {
+    const [clip, response, face] = await Promise.all([
+      recital(),
+      fetch(new URL('cart-film.json', root)),
+      pack('face2'),
+    ]);
+    if (!response.ok) throw Error('Film cues unavailable');
+    const { phrasing, eyeKeys } = await response.json();
+    return checkPerformance({ ...clip, delivery: { ...clip.delivery, phrasing, eyeKeys } }, face.keys);
+  });
 export const voiceURL = new URL('cart.ogg', root).href;
 const image = (name) =>
   once(name, () => new T.ImageLoader().loadAsync(new URL('../people2/' + name + '.webp', root).href));

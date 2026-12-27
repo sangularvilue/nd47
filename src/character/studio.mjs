@@ -1,5 +1,5 @@
 import { fields, labels, cast, styles, validate, stageOf, changeStage } from './recipe.mjs';
-import { voiceURL, character, narration, recital, pack } from './nd47.mjs';
+import { voiceURL, character, narration, recital, filmTake, pack } from './nd47.mjs';
 import { importCapture } from './capture.mjs';
 import { checkPerformance, eyeOffset } from './performance.mjs';
 import { bakeCrowd } from './crowd.mjs';
@@ -405,6 +405,21 @@ $('recital').onclick = async () => {
     notify(e.message);
   }
 };
+async function openFilm(frame = 133) {
+  try {
+    await performanceClip(await filmTake(), 'Settled · estimated motion with edited gaze');
+    seek(frame / 24);
+    $('eyePanel').closest('.edit > details').open = true;
+    $('eyePanel').open = true;
+    showEyes();
+    const panel = document.querySelector('.edit');
+    panel.scrollTop +=
+      $('phraseControl').getBoundingClientRect().top - panel.getBoundingClientRect().top - 12;
+  } catch (e) {
+    notify(e.message);
+  }
+}
+$('filmTake').onclick = () => openFilm();
 $('gesture').onclick = async () => {
   try {
     const track = await (await fetch(new URL('../../assets/character/reach.json', import.meta.url))).json();
@@ -551,7 +566,12 @@ if (!testing)
     notify('Could not restore the last recipe');
   }
 controls();
-await refresh();
+const query = new URLSearchParams(location.search);
+if (query.get('take') === 'settled') {
+  const frame = Number(query.get('frame'));
+  await openFilm(Number.isInteger(frame) && frame >= 50 && frame <= 235 ? frame : 133);
+  if (!stage.actor) await refresh();
+} else await refresh();
 if (testing) window.test = { stage, recipe: () => r, seek, pause };
 window.ready = true;
 requestAnimationFrame(tick);
