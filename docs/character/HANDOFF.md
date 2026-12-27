@@ -892,3 +892,16 @@ python -m unittest discover tools/character -p 'test_*.py'
 ```
 
 18 Python tests passed. This change affects the diagnostic and any future runs of the optional Interview temporal filter. For byte comparisons to the earlier work use the commits recorded with the original studies. The Combed and Smile finishing pass projects the actual 3D curves independently on every posed frame. It does not use denoising depth for its pigment computation.
+
+## 51 · Paired replay and projection cache
+
+Use a persistent working directory on a volume with about 1.5 GB available. A Cloud restart removed a partial render under /dev/shm. The reconstructed Combed cache had the same input fingerprint as the original. The script below serves the archived body and the two recorded facial drivers on temporary loopback ports without checking out another branch. It needs a clone containing the history for 4401ecf, 6726db6 and a4455af, the section 38 environment, g++, and the existing shared assets. Set CHARACTER_HDR to the workshop HDR file.
+
+```sh
+python tools/character/talking_study.py "$w/pair" --prepare-only
+python tools/character/talking_study.py "$w/pair"
+```
+
+The preparation run produced byte-identical scene.json, outfit.bin and face.bin to both separately exported takes in sections 44 and 49. It checked all non-facial inputs, 168 shared samples and 18 changed samples. The full driver wraps the same two speech.py commands. The movies in this branch use the separately invoked commands. Re-running the tool reuses complete inputs and verified EXRs and re-encodes the clips. Keep the output directories separate from the working tree.
+
+Each composited frame rechecks the through-lens hair coverage. It can read the expensive pinhole raster from a prior shot when all the camera-space positions, radii, tints, sampling inputs and raster library match. The reusable part excludes the occluders, grain, lighting and colour transform. The frame 53 check returned exactly the same gains and final PNG pixels from a cache hit and a clean resolve. The one-sample timing was 1.28 s for the calculation and 0.09 s for reuse during a concurrent render. This is a spot check on this Cloud machine. All 19 Python tests passed.

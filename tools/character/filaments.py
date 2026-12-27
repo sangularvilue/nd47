@@ -6,7 +6,10 @@ g++ -O3 -shared -fPIC -std=c++17 tools/character/filaments.cpp -o /tmp/curves.so
 
 import argparse
 import ctypes as ct
+import hashlib
 import json
+import tempfile
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -54,6 +57,44 @@ def detail(field, coverage, strength):
     return 1 + weight * np.clip(strength * high, -0.47, 0.53)
 
 
+def field_key(binary, points, tint, width, ss):
+    """Hash only the inputs read by the native pinhole visibility pass."""
+    digest = hashlib.sha256(binary)
+    digest.update(json.dumps([points.shape, width, ss, LENS, SENSOR]).encode())
+    digest.update(points.tobytes())
+    digest.update(tint.tobytes())
+    return digest.hexdigest()
+
+
+def cached_field(paths, key, width, build):
+    """Read a verified field or atomically store a lossless replacement."""
+    for path in paths:
+        if not path.is_file():
+            continue
+        try:
+            with path.open("rb") as stream, np.load(stream, allow_pickle=False) as record:
+                if record["key"].item() != key:
+                    continue
+                field = record["field"]
+                if (
+                    field.shape == (width, width, 2)
+                    and field.dtype == np.float32
+                    and np.isfinite(field).all()
+                ):
+                    return field, True
+        except (OSError, ValueError, EOFError, KeyError, zipfile.BadZipFile):
+            # An interrupted or outdated optional cache is recoverable.
+            continue
+    field = build()
+    path = paths[0]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        tmp = Path(folder) / path.name
+        np.savez_compressed(tmp, key=key, field=field)
+        tmp.replace(path)
+    return field, False
+
+
 class Filaments:
     def __init__(self, cache, passes, library, ss, strength):
         take = json.loads((cache / "scene.json").read_text())
@@ -62,6 +103,9 @@ class Filaments:
         self.transforms = [matrix(frame[hair_id]) for frame in take["frames"]]
         self.offsets = np.array(take.get("hairOffsets", np.zeros((len(self.transforms), 3))), "f")
         self.library = ct.CDLL(str(library.resolve()))
+        self.binary = library.read_bytes()
+        self.previous = None
+        self.hits = 0
         self.ss, self.strength = ss, strength
         with np.load(passes / "curves.npz") as hair:
             self.paths = hair["strands"]
@@ -75,9 +119,18 @@ class Filaments:
         basis[2] *= -1
         pose = self.paths + self.tips * self.offsets[frame]
         view = pose @ (basis @ transform[:3, :3]).T + basis @ (transform[:3, 3] - self.camera.eye)
-        return rasterize(
-            self.library, np.concatenate([view, self.radii], axis=2), self.tint, width, self.ss
+        points = np.ascontiguousarray(np.concatenate([view, self.radii], axis=2), dtype="f")
+        paths = [self.camera.passes / "projection" / f"{frame:04d}.npz"]
+        if self.previous is not None:
+            paths.append(self.previous / "projection" / paths[0].name)
+        field, hit = cached_field(
+            paths,
+            field_key(self.binary, points, self.tint, width, self.ss),
+            width,
+            lambda: rasterize(self.library, points, self.tint, width, self.ss),
         )
+        self.hits += int(hit)
+        return field
 
     def gain(self, frame):
         with OpenEXR.File(

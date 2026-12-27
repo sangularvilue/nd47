@@ -93,3 +93,34 @@ class CurveRaster(TestCase):
         path[0, 0, 1] = np.nan
         with self.assertRaises(ValueError):
             rasterize(self.library, path, [1], 64, 1)
+
+
+class ProjectedCache(TestCase):
+    def test_only_exact_geometry_and_sampling_can_be_reused(self):
+        from filaments import cached_field, field_key
+
+        points = np.ones((2, 3, 4), "f")
+        tint = np.ones(2, "f")
+        original = field_key(b"a", points, tint, 4, 7)
+        for key in (
+            field_key(b"b", points, tint, 4, 7),
+            field_key(b"a", points + 0.001, tint, 4, 7),
+            field_key(b"a", points, tint + 0.01, 4, 7),
+            field_key(b"a", points, tint, 4, 6),
+            field_key(b"a", points, tint, 8, 7),
+        ):
+            self.assertNotEqual(original, key)
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / "first.npz"
+            q = Path(folder) / "second.npz"
+            src = np.random.default_rng(481).random((4, 4, 2), dtype=np.float32)
+            rendered, hit = cached_field([p], original, 4, lambda: src)
+            self.assertFalse(hit)
+            copied, hit = cached_field([q, p], original, 4, lambda: self.fail("unexpected rebuild"))
+            self.assertTrue(hit)
+            np.testing.assert_array_equal(copied, rendered)
+            p.write_bytes(p.read_bytes()[:100])
+            _, hit = cached_field([p], original, 4, lambda: src)
+            self.assertFalse(hit)
+            _, hit = cached_field([p], key, 4, lambda: src)
+            self.assertFalse(hit)

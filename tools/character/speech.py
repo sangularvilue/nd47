@@ -229,6 +229,8 @@ def render():
         from filaments import Filaments
 
         hair = Filaments(cache, frames, args.filaments, 7, 1.15)
+        if args.reuse:
+            hair.previous = args.reuse[1] / "passes"
     device = oidn.NewDevice()
     oidn.CommitDevice(device)
     try:
@@ -287,6 +289,7 @@ def render():
     if args.filaments:
         report["filaments"] = {
             "ss": hair.ss,
+            "projectionHits": hair.hits,
             "strength": hair.strength,
             "librarySha256": hashlib.sha256(args.filaments.read_bytes()).hexdigest(),
         }
