@@ -841,3 +841,61 @@ test('mobile hair has one crown pole, one open rim and no collapsed triangles', 
     mesh.material.dispose();
   }
 });
+
+test('timed gaze corrections ease out, respect blinks and preserve keyed controls', () => {
+  const eyeKeys = [
+    [1, 0.1, -0.02, 0.4],
+    [1.1, 0, 0, 0.6],
+    [2.75, 0.04, 0, 1],
+  ];
+  const take = { ...clip, delivery: { ...clip.delivery, eyeKeys } };
+  const keys = pack('face0').keys;
+  checkPerformance(take, keys);
+  const at = (t) => sample(take, t);
+  for (const t of [0, 0.9, 1.225, 2, 3, 11]) assert.deepEqual(at(t), sample(clip, t));
+  assert.ok(Math.abs(at(1.05).gazeX - sample(clip, 1.05).gazeX - 0.05) < 1e-8);
+  assert.ok(at(1).eyeBlink_L > sample(clip, 1).eyeBlink_L);
+  assert.equal(at(2.75).eyeBlink_L, 1);
+  const tracks = { gazeX: [[0, 0.21]], eyeWide_L: [[0, 0.3]] };
+  const fixed = sample({ ...take, tracks }, 1);
+  assert.equal(fixed.gazeX, 0.21);
+  assert.equal(fixed.eyeWide_L, 0.3);
+  const bad = [
+    [],
+    null,
+    [[0, 0, 0]],
+    [[0, 0.26, 0, 0]],
+    [[clip.duration, 0, 0, 1]],
+    [[0, 0, NaN, 0]],
+    [[0, 0, 0, 2]],
+    [eyeKeys[0], eyeKeys[0]],
+  ];
+  for (const value of bad)
+    assert.throws(
+      () => checkPerformance({ ...clip, delivery: { ...clip.delivery, eyeKeys: value } }, keys),
+      /delivery/,
+    );
+});
+
+test('the saved return to lens changes the eye region only after the blink', () => {
+  const read = (id) =>
+    JSON.parse(readFileSync(new URL('../../docs/character/evidence/' + id + '.json', import.meta.url)));
+  const before = read('phrased');
+  const take = checkPerformance(read('settled'), pack('face0').keys);
+  const frames = [];
+  for (let i = 50; i <= 235; i++) {
+    const a = sample(before, i / 24),
+      b = sample(take, i / 24);
+    const changed = Object.keys(a).filter((k) => a[k] !== b[k]);
+    if (changed.length) frames.push(i);
+    assert.ok(
+      changed.every((k) => /^(eye|gaze|brow)/.test(k)),
+      String(i) + ' ' + changed,
+    );
+  }
+  assert.deepEqual(
+    frames,
+    Array.from({ length: 10 }, (_, i) => 128 + i),
+  );
+  assert.ok(sample(take, 5.5).eyeWide_L < 0.04);
+});

@@ -7,7 +7,7 @@ run(
   async (page) => {
     await page.selectOption('#tier', 'game');
     await page.waitForFunction(() => test.stage.actor.level === 'game');
-    await page.click('details summary');
+    await page.click('.edit > details > summary');
     await page.click('#recital');
     await page.waitForFunction(
       () => test.stage.actor.clip.delivery?.inflection && +document.querySelector('#time').value > 2,

@@ -106,7 +106,7 @@ run(
     await p.click('#play');
     await p.waitForFunction(() => +document.querySelector('#time').value > 0);
     await p.click('#play');
-    await p.click('details summary');
+    await p.click('.edit > details > summary');
     await p.click('#gesture');
     await p.waitForFunction(() => test.stage.actor.clip.targets?.hand_l && test.stage.state.view === 'Body');
     await p.evaluate(() => test.seek(1.1));
@@ -115,7 +115,7 @@ run(
     await p.waitForFunction(
       () => test.stage.actor.clip.audio === 'cart.ogg' && test.stage.state.view === 'Face',
     );
-    await p.click('details summary');
+    await p.click('.edit > details > summary');
     await p.click('#views button:nth-child(3)');
     await p.waitForFunction(() => test.stage.state.view === 'Crowd' && test.stage.stats().triangles === 386);
     await p.selectOption('#batch', 'mesh');

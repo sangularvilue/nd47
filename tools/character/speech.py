@@ -47,7 +47,7 @@ def fingerprint(cache, hdri, look, size, samples):
 
 
 def licensed(take):
-    """Accept the original cues or a copy with just the relative pitch channel added."""
+    """Keep the original recording and phones, allowing bounded performance edits."""
     clip = json.loads((ROOT / "assets/character/cart.json").read_text())
     if take.get("fps") != RATE or take.get("mode") != "Talk":
         return False
@@ -55,6 +55,23 @@ def licensed(take):
     if not isinstance(performance, dict) or not isinstance(performance.get("delivery"), dict):
         return False
     delivery = dict(performance["delivery"])
+    if "eyeKeys" in delivery:
+        keys = delivery.pop("eyeKeys")
+        if not isinstance(keys, list) or not keys:
+            return False
+        last = -1
+        for row in keys:
+            if not (
+                isinstance(row, list)
+                and len(row) == 4
+                and all(type(v) in (int, float) and math.isfinite(v) for v in row)
+                and 0 <= row[0] < clip["duration"]
+                and row[0] > last
+                and max(abs(row[1]), abs(row[2])) <= 0.25
+                and 0 <= row[3] <= 1
+            ):
+                return False
+            last = row[0]
     if "phrasing" in delivery:
         amount = delivery.pop("phrasing")
         if "inflection" not in delivery or type(amount) not in (float, int) or not 0 <= amount <= 1:
@@ -75,8 +92,34 @@ def unchanged_faces(previous, current, take, target):
     old = json.loads((previous / "scene.json").read_text())
     if "growth" in take["recipe"] and "growth" not in old["recipe"]:
         old["recipe"]["growth"] = "Adult"
+    moved = set()
     if old != take:
-        raise ValueError("Scene changed beyond the face samples. Use a clean render.")
+        # An eye correction can move the iris without changing the facial
+        # vertices. Check every actual matrix, even for untouched eyelids.
+        if not (licensed(old) and licensed(take)):
+            raise ValueError("Scene changed beyond the face samples. Use a clean render.")
+        a = old["clip"]["delivery"].copy()
+        b = take["clip"]["delivery"].copy()
+        a.pop("eyeKeys", None)
+        b.pop("eyeKeys", None)
+        before, after = old["frames"], take["frames"]
+        if (
+            a != b
+            or dict(old, clip=None, frames=None) != dict(take, clip=None, frames=None)
+            or not isinstance(after, list)
+            or len(before) != len(after)
+        ):
+            raise ValueError("Scene changed beyond the eye keys. Use a clean render.")
+        meshes = old["meshes"]
+        for i, (prev, curr) in enumerate(zip(before, after)):
+            if len(curr) != len(meshes) or len(prev) != len(meshes):
+                raise ValueError("Incomplete frame matrices")
+            for mesh, u, v in zip(meshes, prev, curr):
+                if u == v:
+                    continue
+                if mesh["name"] not in ("iris", "sclera"):
+                    raise ValueError("Non-eye transform changed. Use a clean render.")
+                moved.add(i)
     images = {p.name for p in current.glob("*.png")}
     if {p.name for p in previous.glob("*.png")} != images:
         raise ValueError("Surface set changed")
@@ -94,7 +137,7 @@ def unchanged_faces(previous, current, take, target):
         for frame in target:
             a.seek(frame * stride)
             b.seek(frame * stride)
-            if a.read(stride) == b.read(stride):
+            if frame not in moved and a.read(stride) == b.read(stride):
                 keep.append(frame)
     return keep
 

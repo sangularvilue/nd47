@@ -8,7 +8,7 @@ const out = process.argv[2] || 'review';
 fs.mkdirSync(out, { recursive: true });
 run(
   async (page) => {
-    await page.locator('details summary').click();
+    await page.locator('.edit > details > summary').click();
     await page.selectOption('#captureRate', '24');
     const csv = ['Seconds,JawOpen,EyeBlinkLeft,EyeBlinkRight,Unused'];
     for (let i = 0; i < 60; i++) csv.push([i / 24, i / 120, i === 55 ? 1 : 0, i === 55 ? 1 : 0, 0].join(','));

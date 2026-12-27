@@ -59,6 +59,22 @@ export function checkPerformance(c, keys) {
               Math.abs(row[1]) <= 1 &&
               Math.abs(row[2]) <= 1,
           ))) ||
+      (d.eyeKeys !== undefined &&
+        (!Array.isArray(d.eyeKeys) ||
+          !d.eyeKeys.length ||
+          !d.eyeKeys.every(
+            (row, i) =>
+              Array.isArray(row) &&
+              row.length === 4 &&
+              row.every(Number.isFinite) &&
+              row[0] >= 0 &&
+              row[0] < c.duration &&
+              (!i || row[0] > d.eyeKeys[i - 1][0]) &&
+              Math.abs(row[1]) <= 0.25 &&
+              Math.abs(row[2]) <= 0.25 &&
+              row[3] >= 0 &&
+              row[3] <= 1,
+          ))) ||
       !Array.isArray(d.energy) ||
       (d.phrasing !== undefined &&
         (!d.inflection || !Number.isFinite(d.phrasing) || d.phrasing < 0 || d.phrasing > 1)) ||
@@ -158,6 +174,23 @@ function keyIndex(keys, t) {
   }
   return lo === keys.length ? -1 : lo;
 }
+// Short corrections to the authored eyeline. Return to the underlying
+// performance between groups of keys instead of holding edits indefinitely.
+export function eyeOffset(keys, t) {
+  if (!keys?.length) return [0, 0, 0];
+  const j = keyIndex(keys, t);
+  let a = j < 0 ? keys.at(-1) : keys[j - 1];
+  let b = keys[j];
+  if (a && b && b[0] - a[0] > 0.35) {
+    if (t - a[0] <= 0.125) b = undefined;
+    else a = undefined;
+  }
+  if (!a) a = [b[0] - 0.083, 0, 0, 0];
+  if (!b) b = [a[0] + 0.125, 0, 0, 0];
+  const f = smooth(a[0], b[0], t);
+  return [1, 2, 3].map((k) => (1 - f) * a[k] + f * b[k]);
+}
+
 function sampleCue(curve, t) {
   const index = Math.max(0, Math.min(curve.length - 1, t * 25));
   const k = Math.floor(index);
@@ -361,6 +394,14 @@ export function sample(clip, seconds, talk = true) {
   const positive = Math.max(0, accent);
   const negative = Math.max(0, -accent);
   lift += 0.13 * positive - Math.min(lift, 0.04 * negative);
+  let soften = 0;
+  if (delivery?.eyeKeys) {
+    const [x, y, amount] = eyeOffset(delivery.eyeKeys, t);
+    aimX += x;
+    aimY += y;
+    soften = amount;
+    lift *= 1 - 0.32 * soften;
+  }
   const rounded = Math.max(round / div, purse * 0.93) * (1 - seal);
   const reveal = (show / div) * (1 - seal) * (1 - rounded);
   const emphasis = delivery ? (0.25 + 0.75 * energy) * (1 - seal) : 0;
@@ -407,14 +448,14 @@ export function sample(clip, seconds, talk = true) {
     const sideAccent = pitchCue ? sampleCue(pitchCue, t + (s === 'L' ? 0.022 : -0.019)) : 0;
     const cheekAccent = Math.max(0, release) * (0.085 + 0.03 * side);
     Object.assign(values, {
-      ['eyeBlink_' + s]: rest * (1 - blink) + (s === 'L' ? 1 : 0.985) * blink + follow,
+      ['eyeBlink_' + s]: (rest + 0.135 * soften * f) * (1 - blink) + (s === 'L' ? 1 : 0.985) * blink + follow,
       ['eyeSquint_' + s]: (pitchCue ? 0.083 + smile * 0.5 : 0.115 + smile * 0.6) * f * (1 - blink),
       ['mouthStretch_' + s]: spread * f,
       ['cheekRaiser_' + s]: delivery
         ? clamp((0.58 * smile + 0.21 * reveal * emphasis + cheekAccent) * lead)
         : 0,
       ['noseSneer_' + s]: delivery ? reveal * emphasis * 0.058 * lead : 0,
-      ['eyeWide_' + s]: delivery ? Math.max(0, lift - 0.12) * 0.52 * (1 - blink) * lead : 0,
+      ['eyeWide_' + s]: delivery ? Math.max(0, lift - 0.12) * 0.52 * (1 - blink) * lead * (1 - soften) : 0,
       ['mouthPress_' + s]: 0.27 * seal,
       ['cheekSquint_' + s]: clamp(smile * 0.88 + cheek * 0.42) * f,
       ['mouthDimple_' + s]: cheek * 0.9 * f,

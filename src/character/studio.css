@@ -413,3 +413,20 @@ details {
   border-radius: 6px;
   background: #101418;
 }
+#eyePanel {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#eyePanel input {
+  width: 100%;
+  margin: 6px 0 12px;
+}
+#eyePanel output {
+  float: right;
+}
+#eyePanel summary {
+  color: var(--text, #f1f3f4);
+}
+#eyePanel .line {
+  justify-content: space-between;
+}

@@ -979,3 +979,19 @@ python tools/character/filaments.py "$SMILE_CACHE" "$w/tousled-stills" "$w/curve
 ```
 
 The supplied 704 px stills use the section 49 export, equivalent to the section 51 replay. All 29 Python checks passed, including the real-cache closure test. Without SMILE_CACHE that test is skipped.
+
+## 55 · Direct a glance at the playhead
+
+[Six timed eye keys](evidence/settled.json) · [First gameplay test](evidence/gaze-editor-before.png) · [Performance contract](CONTRACT.md)
+
+Open Performance & export, choose Pitch take, and expand Gaze & eyelids. Pause and move a slider to set a key. Set key anchors a neutral or interpolated value. Use the arrows, Remove and Undo gaze to refine the motion. Save tracks transfers this to another actor. Save JSON stores the actor separately. Loading tracks replaces the eye edit history. The default narration remains unchanged. The controls appear for a loaded delivery or Pitch take, and explicit imported channels override the corrections.
+
+The first study softens the eyes as they return to the lens after the blink over “May”. Load settled.json to reproduce it. The preset adds six keys, beginning and ending at zero. The initial undershoot is 1.8° horizontally and 0.8° vertically. At 132 the left eye widening weight falls from 0.161 to 0.034. The change fades out by 138. These are authored choices. No additional performance was recorded. The low-detail gameplay test also exposed a separate problem in the tee below the neck.
+
+```sh
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/gaze-test.cjs "$w/gaze.png"
+SMILE_CACHE="$w/pair/smile" OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace/deps python -m unittest discover tools/character -p 'test_*.py'
+```
+
+40 JS tests and 30 Python tests passed. The Chromium test exercised insertion, removal, undo, previous and next, track reload, a round trip using Ellis and narrow viewport layout. An export of the section 51 body with this revision of performance.mjs and settled.json matched all but ten frames of the original Smile cache. The comparison checks head vertices and iris and sclera matrices. A rotation alone invalidates a frame even if the facial vertex stream is unchanged. All other transforms, material inputs and outfit poses still have to match.

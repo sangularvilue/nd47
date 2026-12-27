@@ -79,6 +79,35 @@ class TestReuse(TestCase):
         with self.assertRaises(ValueError):
             self.copy()
 
+    def test_eye_matrices_are_part_of_the_frame(self):
+        scene = self.take
+        scene.update(
+            fps=24, mode="Talk", clip=json.loads((ROOT / "assets/character/cart.json").read_text())
+        )
+        scene["meshes"].append(dict(name="iris"))
+        scene["frames"] = [[[0.0] * 16, [0.0] * 16] for _ in range(3)]
+        (self.previous / "scene.json").write_text(json.dumps(scene))
+        scene["clip"]["delivery"]["eyeKeys"] = [[0.04, 0.13, 0.1, 0.25]]
+        self.assertTrue(licensed(scene))
+        check = lambda: unchanged_faces(self.previous, self.current, scene, range(3))
+        self.assertEqual(check(), [0, 2])
+        scene["frames"][2][1][0] = 0.18
+        self.assertEqual(check(), [0])
+        scene["frames"][0][0][0] = 0.1
+        with self.assertRaisesRegex(ValueError, "Non-eye"):
+            check()
+        for bad in [
+            None,
+            [],
+            [[0.1]],
+            [[1, False, 0, 0]],
+            [[1, 0.3, 0, 0]],
+            [[1, 0, 0, 1.1]],
+            [[2, 0, 0, 0], [1, 0, 0, 0]],
+        ]:
+            scene["clip"]["delivery"]["eyeKeys"] = bad
+            self.assertFalse(licensed(scene))
+
     def test_pitch_and_phrasing_are_allowed_differences(self):
         clip = json.loads((ROOT / "assets/character/cart.json").read_text())
         take = dict(clip=clip, mode="Talk", fps=24)

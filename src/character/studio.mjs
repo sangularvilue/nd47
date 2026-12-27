@@ -1,7 +1,7 @@
 import { fields, labels, cast, styles, validate, stageOf, changeStage } from './recipe.mjs';
 import { voiceURL, character, narration, recital, pack } from './nd47.mjs';
 import { importCapture } from './capture.mjs';
-import { checkPerformance } from './performance.mjs';
+import { checkPerformance, eyeOffset } from './performance.mjs';
 import { bakeCrowd } from './crowd.mjs';
 import { createStage } from './stage.mjs';
 const $ = (id) => document.getElementById(id),
@@ -104,6 +104,7 @@ function sync() {
   $('light').textContent = s.sun ? 'Direct sun' : 'Soft light';
   $('bench').hidden = s.view !== 'Crowd';
   const talking = s.mode === 'Talk' && s.view !== 'Crowd';
+  $('eyePanel').hidden = !talking || !clip?.delivery;
   $('referenceMount').hidden = !talking || !reference?.videoWidth;
   $('audio').disabled = !talking || (!reading && !reference);
   $('audio').textContent = audio.muted ? 'Muted' : 'Sound on';
@@ -226,7 +227,10 @@ async function performanceClip(data, title) {
       selected.duration === original.duration &&
       selected.text === original.text);
   // Per-take edits must leave the cached pitch preset unchanged.
-  clip = selected?.delivery?.inflection ? { ...selected, delivery: { ...selected.delivery } } : selected;
+  clip = selected?.delivery ? { ...selected, delivery: { ...selected.delivery } } : selected;
+  eyeHistory.length = 0;
+  eyeDrag = null;
+  $('eyePanel').hidden = !clip?.delivery;
   $('phraseControl').hidden = !clip?.delivery?.inflection;
   $('phrasing').value = Math.round(100 * (clip?.delivery?.phrasing || 0));
   $('phraseValue').value = $('phrasing').value + '%';
@@ -244,6 +248,79 @@ $('phrasing').oninput = () => {
   $('phraseValue').value = value + '%';
   stage.render(cursor, true);
 };
+// The sparse correction layer belongs to the performance, independent of
+// character history. Each drag replaces one row and preserves exact times.
+const eyeHistory = [];
+const eyeSliders = ['eyeHorizontal', 'eyeVertical', 'eyeRelax'];
+const eyeUnits = [180 / Math.PI, 180 / Math.PI, 100];
+let eyeDrag = null;
+function eyeState() {
+  const keys = clip.delivery.eyeKeys || [];
+  const index = keys.findIndex(([t]) => Math.abs(t - cursor) <= 0.00051);
+  const t = keys[index]?.[0] ?? Math.min(cursor, clip.duration * (1 - Number.EPSILON));
+  return { keys, index, t };
+}
+function showEyes() {
+  if (!clip?.delivery || !$('eyePanel').open) return;
+  const { keys, index, t } = eyeState();
+  const values = eyeOffset(keys, t);
+  eyeSliders.forEach((id, i) => {
+    $(id).value = values[i] * eyeUnits[i];
+    $(id + 'Value').value = $(id).value + (i === 2 ? '%' : '°');
+  });
+  $('eyeCount').textContent = index < 0 ? keys.length + ' keys' : 'Key ' + (index + 1) + ' of ' + keys.length;
+  $('eyeRemove').disabled = index < 0;
+  $('eyeAdd').disabled = index >= 0;
+  $('eyeUndo').disabled = !eyeHistory.length;
+  $('eyePrev').disabled = !keys.some(([at]) => at < t);
+  $('eyeNext').disabled = !keys.some(([at]) => at > t);
+}
+function setEyes(keys) {
+  if (keys.length) clip.delivery.eyeKeys = keys;
+  else delete clip.delivery.eyeKeys;
+  stage.render(cursor, true);
+  showEyes();
+}
+function editEyes(id, value) {
+  pause();
+  const { keys, t } = eyeState();
+  if (!id || eyeDrag !== id) {
+    eyeHistory.push({ keys, t });
+    if (eyeHistory.length > 80) eyeHistory.shift();
+  }
+  eyeDrag = id;
+  const next = keys.filter(([at]) => at !== t);
+  if (id !== 'remove') {
+    const values = eyeOffset(keys, t);
+    const i = eyeSliders.indexOf(id);
+    if (i >= 0) values[i] = value / eyeUnits[i];
+    next.push([t, ...values]);
+    next.sort((a, b) => a[0] - b[0]);
+  }
+  setEyes(next);
+  if (id === 'remove') eyeDrag = null;
+}
+$('eyePanel').ontoggle = showEyes;
+for (const id of eyeSliders) {
+  $(id).oninput = () => editEyes(id, +$(id).value);
+  $(id).onchange = () => (eyeDrag = null);
+}
+$('eyeAdd').onclick = () => editEyes(null);
+$('eyeRemove').onclick = () => editEyes('remove');
+$('eyeUndo').onclick = () => {
+  pause();
+  const { keys, t } = eyeHistory.pop();
+  seek(t);
+  setEyes(keys);
+};
+for (const direction of ['eyePrev', 'eyeNext']) {
+  $(direction).onclick = () => {
+    pause();
+    const { keys, t } = eyeState();
+    const row = direction === 'eyePrev' ? keys.findLast(([at]) => at < t) : keys.find(([at]) => at > t);
+    if (row) seek(row[0]);
+  };
+}
 upload('trackFile', performanceClip);
 $('saveTracks').onclick = async () => {
   save(JSON.stringify(clip || (await narration())) + '\n', r.name + '-performance.json');
@@ -361,6 +438,7 @@ function pause() {
     seek(Math.max(0, Math.min(+$('time').max - 0.0001, at)));
   }
   $('play').textContent = 'Play';
+  showEyes();
 }
 function clockMedia() {
   if (s.mode !== 'Talk' || s.view === 'Crowd') return null;
@@ -368,6 +446,7 @@ function clockMedia() {
 }
 function seek(t) {
   cursor = t;
+  showEyes();
   if (reference && clockMedia() === reference) {
     const target = Math.min(reference.duration, t + Number($('offset').value));
     if (Math.abs(reference.currentTime - target) > 0.00001) reference.currentTime = target;
@@ -456,6 +535,7 @@ function tick(now) {
       pause();
       seek(Math.max(0, end - 0.0001));
     }
+    showEyes();
     $('time').value = cursor;
     document.querySelector('time').textContent = cursor.toFixed(2);
     last = now;
