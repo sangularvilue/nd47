@@ -20,6 +20,21 @@ const { chromium } = require('playwright');
       for (const image of images) image.loading = 'eager';
       await Promise.all(images.map((image) => image.decode()));
     });
+    const hair = page.locator('#hair');
+    const reveal = page.locator('#reveal');
+    await hair.scrollIntoViewIfNeeded();
+    const visibleHair = () =>
+      hair.evaluate((box) => {
+        const { x, y, width, height } = box.getBoundingClientRect();
+        return [0.25, 0.75].map((p) => document.elementFromPoint(x + p * width, y + height / 2).naturalWidth);
+      });
+    const crop = await hair.boundingBox();
+    assert.ok(Math.abs(crop.height / crop.width - 0.42) < 0.001);
+    assert.deepEqual(await visibleHair(), [896, 768]);
+    await reveal.press('Home');
+    assert.deepEqual(await visibleHair(), [768, 768]);
+    await reveal.press('End');
+    assert.deepEqual(await visibleHair(), [896, 896]);
     const media = await page
       .locator('video')
       .evaluateAll((vs) => vs.map((v) => v.error?.message || v.duration));
@@ -30,7 +45,7 @@ const { chromium } = require('playwright');
     assert.ok(Math.abs(media[1] - 186 / 24) < 0.001);
     assert.equal(media[2], 8);
     assert.ok(Math.abs(media[3] - 64 / 12) < 0.01);
-    for (const id of ['expressionTake', 'interviewTake']) {
+    for (const id of ['smileTake', 'combedTake']) {
       const player = page.locator('#' + id);
       assert.deepEqual(await player.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
       // Verify the timestamp of the decoded frame sent to the compositor.
@@ -53,6 +68,7 @@ const { chromium } = require('playwright');
       );
       assert.equal(await player.evaluate((v) => v.textTracks[0].cues?.length), 4);
     }
+    assert.equal(await page.locator('#metric').inputValue(), 'cornerLift');
     const cues = page.locator('[data-frame]');
     assert.equal(await cues.count(), 15);
     for (const button of await cues.all()) {
@@ -64,8 +80,8 @@ const { chromium } = require('playwright');
       await page.waitForFunction(
         (frame) =>
           [
-            ['expressionTake', 50],
-            ['interviewTake', 50],
+            ['smileTake', 50],
+            ['combedTake', 50],
           ].every(([id, start]) => {
             const v = document.getElementById(id);
             return (
@@ -79,14 +95,15 @@ const { chromium } = require('playwright');
       );
     }
     await page.click('[data-frame="108"]');
-    assert.equal(await page.locator('#now').textContent(), 'Expression -2.1 mm');
-    assert.match(await page.locator('#depth').textContent(), /Expression \+6\.7 mm/);
-    await page.getByRole('button', { name: 'Cheeks on M in “May”' }).click();
+    assert.equal(await page.locator('#metric').inputValue(), 'gap');
+    assert.equal(await page.locator('#now').textContent(), 'Smile -2.1 mm');
+    assert.match(await page.locator('#depth').textContent(), /Smile \+6\.5 mm/);
+    await page.getByRole('button', { name: 'M in “May” · Frame 111' }).click();
     assert.equal(await page.locator('#position').inputValue(), '111');
-    assert.equal(await page.locator('#metric').inputValue(), 'cheek');
-    assert.equal(await page.locator('#now').textContent(), 'Expression 4.8 mm');
-    assert.equal(await page.locator('#then').textContent(), 'Interview 3.1 mm');
-    assert.equal(await page.locator('#change').textContent(), 'Change +1.7 mm');
+    assert.equal(await page.locator('#metric').inputValue(), 'cornerLift');
+    assert.equal(await page.locator('#now').textContent(), 'Smile 2.6 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Combed 0.4 mm');
+    assert.equal(await page.locator('#change').textContent(), 'Change +2.2 mm');
     await page.selectOption('#metric', 'gap');
     await page.click('#forward');
     await page.locator('#position').press('ArrowRight');
@@ -96,18 +113,18 @@ const { chromium } = require('playwright');
       ),
     );
     assert.equal(await page.locator('#position').inputValue(), '113');
-    assert.equal(await page.locator('#now').textContent(), 'Expression 6.7 mm');
-    assert.equal(await page.locator('#then').textContent(), 'Interview 6.9 mm');
+    assert.equal(await page.locator('#now').textContent(), 'Smile 6.7 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Combed 6.7 mm');
     assert.equal(await page.locator('#nowLine').evaluate((l) => l.points.length), 186);
     const line = await page.locator('#nowLine').getAttribute('points');
     await page.selectOption('#metric', 'cheek');
     assert.notEqual(await page.locator('#nowLine').getAttribute('points'), line);
-    assert.equal(await page.locator('#now').textContent(), 'Expression 7.0 mm');
-    assert.equal(await page.locator('#then').textContent(), 'Interview 6.5 mm');
+    assert.equal(await page.locator('#now').textContent(), 'Smile 7.2 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Combed 7.0 mm');
     assert.ok(await page.locator('#depth').isHidden());
     await page.selectOption('#metric', 'brow');
-    assert.equal(await page.locator('#now').textContent(), 'Expression -0.6 mm');
-    assert.equal(await page.locator('#then').textContent(), 'Interview -0.6 mm');
+    assert.equal(await page.locator('#now').textContent(), 'Smile -0.6 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Combed -0.6 mm');
     assert.equal(await page.locator('#position').inputValue(), '113');
     await page.selectOption('#metric', 'gap');
     assert.ok(await page.locator('#depth').isVisible());
@@ -129,18 +146,18 @@ const { chromium } = require('playwright');
     await page.getByRole('button', { name: 'Cheek lift' }).click();
     assert.equal(await page.locator('#position').inputValue(), '115');
     assert.equal(await page.locator('#metric').inputValue(), 'cheek');
-    assert.equal(await page.locator('#now').textContent(), 'Expression 9.0 mm');
-    assert.equal(await page.locator('#then').textContent(), 'Interview 9.0 mm');
+    assert.equal(await page.locator('#now').textContent(), 'Smile 9.0 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Combed 9.0 mm');
     assert.equal(await page.locator('#change').textContent(), 'Change 0.0 mm');
     await page.getByRole('button', { name: 'Lip gap in “them”' }).click();
     assert.equal(await page.locator('#position').inputValue(), '209');
     assert.equal(await page.locator('#metric').inputValue(), 'gap');
-    assert.equal(await page.locator('#now').textContent(), 'Expression 4.2 mm');
-    assert.equal(await page.locator('#then').textContent(), 'Interview 8.1 mm');
-    assert.equal(await page.locator('#change').textContent(), 'Change -3.9 mm');
+    assert.equal(await page.locator('#now').textContent(), 'Smile 4.2 mm');
+    assert.equal(await page.locator('#then').textContent(), 'Combed 4.2 mm');
+    assert.equal(await page.locator('#change').textContent(), 'Change 0.0 mm');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     await page.getByRole('link', { name: 'Watch the synchronized comparison' }).click();
-    await page.waitForURL('**/evidence/expression-comparison.mp4');
+    await page.waitForURL('**/evidence/smile-comparison.mp4');
     const combined = page.locator('video');
     await combined.evaluate(async (v) => {
       v.muted = true;

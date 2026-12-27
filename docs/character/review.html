@@ -135,6 +135,10 @@
       button:disabled {
         opacity: 0.5;
       }
+      .cues button[data-frame='111'] {
+        font-weight: 700;
+        color: #f3c693;
+      }
       .cues button[aria-pressed='true'] {
         border-color: #bcebd2;
         background: #253f36;
@@ -182,6 +186,42 @@
         color: #f3c693;
         font-size: 14px;
       }
+      #hair {
+        --split: 50%;
+        position: relative;
+        aspect-ratio: 100 / 42;
+        overflow: hidden;
+        border-radius: 6px;
+      }
+      #hair img {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+        border-radius: 0;
+      }
+      #hair img:last-child {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      #hair::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 var(--split);
+        border-left: 2px solid white;
+      }
+      #reveal {
+        width: 100%;
+        margin: 6px 0 0;
+        accent-color: #bcebd2;
+        cursor: ew-resize;
+      }
+      .hair-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px 16px;
+      }
       @media (max-width: 620px) {
         body {
           padding: 16px 12px 44px;
@@ -218,52 +258,64 @@
       ><a href="../../character.html">Open the editor ↗</a>
     </nav>
     <header>
-      <h1>Reed · Talking close-up</h1>
+      <h1>Reed · Hair and expression</h1>
       <strong class="flag">In development · Below the live-action target</strong>
     </header>
+    <p>
+      <a href="evidence/combed-comparison.mp4">Compare the hair in motion</a> or
+      <a href="#hair-study">inspect the hairline at frame 115</a>. Both sides of the hair comparison use the
+      same performance. Watch the highlight above the right temple as Reed turns.
+    </p>
+    <p>
+      Both clips below use the new hair.
+      <a href="evidence/smile-comparison.mp4">Watch the synchronized comparison</a> or select
+      <strong>M in “May” · Frame 111</strong> below. As Reed closes his lips, the corners of his mouth rise
+      2.6 mm in Smile and 0.4 mm in Combed.
+    </p>
     <div class="pair other">
       <figure>
         <video
-          id="expressionTake"
+          id="smileTake"
           preload="auto"
           controls
           playsinline
-          data-src="evidence/expression.mp4"
+          data-src="evidence/smile.mp4"
           data-start="50"
-          aria-label="Expression · Reed holds the smile as the lips close"
+          aria-label="Smile · Reed holds the smile as the lips close"
         >
           <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
         </video>
-        <figcaption><a href="evidence/expression.mp4">Expression</a> · 7.75 s · 24 fps · 384 px</figcaption>
+        <figcaption><a href="evidence/smile.mp4">Smile</a> · 7.75 s · 24 fps · 384 px</figcaption>
       </figure>
       <figure>
         <video
-          id="interviewTake"
+          id="combedTake"
           preload="auto"
           controls
           playsinline
-          data-src="evidence/interview.mp4"
+          data-src="evidence/combed.mp4"
           data-start="50"
-          aria-label="Interview · Earlier take with the same camera"
+          aria-label="Combed · Earlier take with the same camera"
         >
           <track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt" />
         </video>
-        <figcaption><a href="evidence/interview.mp4">Interview</a> · 7.75 s · 24 fps · 384 px</figcaption>
+        <figcaption><a href="evidence/combed.mp4">Combed</a> · 7.75 s · 24 fps · 384 px</figcaption>
       </figure>
     </div>
     <section class="scrub" aria-label="Compare speech motion">
       <div class="metrics">
         <select id="metric" aria-label="Measurement">
+          <option value="cornerLift">Mouth corner lift</option>
           <option value="gap">Vertical lip gap</option>
           <option value="cheek">Cheek lift</option>
           <option value="brow">Brow lift</option>
         </select>
-        <output id="now">Expression</output>
-        <output id="then">Interview</output>
-        <output id="change" aria-label="Expression minus Interview"></output>
+        <output id="now">Smile</output>
+        <output id="then">Combed</output>
+        <output id="change" aria-label="Smile minus Combed"></output>
       </div>
       <svg viewBox="0 0 185 22" preserveAspectRatio="none" aria-hidden="true">
-        <line x1="0" y1="18" x2="185" y2="18" stroke="#81939e" stroke-dasharray="3 3" />
+        <line id="baseline" x1="0" y1="18" x2="185" y2="18" stroke="#81939e" stroke-dasharray="3 3" />
         <polyline id="thenLine" fill="none" stroke="#f3c693" stroke-width="1.4" />
         <polyline id="nowLine" fill="none" stroke="#bcebd2" stroke-width="1.8" />
         <line id="sample" x1="0" y1="0" x2="0" y2="22" stroke="white" stroke-width="1.4" />
@@ -290,8 +342,8 @@
       <button data-frame="77" disabled>B in “befell”</button>
       <button data-frame="91" disabled>Tongue lift</button>
       <button data-frame="101" disabled>M in “month”</button>
-      <button data-frame="108" disabled>V in “of”</button>
-      <button data-frame="111" data-metric="cheek" disabled>Cheeks on M in “May”</button>
+      <button data-frame="108" data-metric="gap" disabled>V in “of”</button>
+      <button data-frame="111" data-metric="cornerLift" disabled>M in “May” · Frame 111</button>
       <button data-frame="113" disabled>Release</button>
       <button data-frame="115" data-metric="cheek" disabled>Cheek lift</button>
       <button data-frame="123" disabled>Blink</button>
@@ -303,17 +355,13 @@
       <button data-frame="228" disabled>Last blink</button>
     </div>
     <p>
-      <a href="evidence/expression-comparison.mp4">Watch the synchronized comparison</a> or choose a cue and
-      step both clips one frame at a time. On the M in “May” (frame 111), Reed holds the smile as his lips
-      close. His cheeks rise 4.8 mm in Expression and 3.1 mm in Interview. In “them” (frame 209), his lips
-      start closing sooner. The gap is 4.2 mm in Expression and 8.1 mm in Interview.
+      Select a cue to pause both clips, then step through the frames. Lift shows the average rise on both
+      sides of the face since frame zero, excluding head motion. The dashed line marks zero. A negative lip
+      gap means the upper and lower landmarks cross in height. Check their depth too. Neither measurement
+      alone proves contact.
     </p>
     <p>
-      The graph shows distances in millimetres relative to the head. Switch to cheek or brow lift to compare
-      the average motion on both sides since frame zero. The dashed line marks zero. On the V in “of” the
-      lower lip tucks behind the upper lip, so their heights cross. The depth reading shows how far forward
-      the upper landmark sits. Neither measurement alone proves contact. Both takes use the same lens,
-      recording and 85% expression intensity.
+      Both takes use the same lens, recording and 85% expression intensity.
       <a href="evidence/phrased.json" download>Download the performance</a> or load it under Performance &amp;
       export in the editor.
     </p>
@@ -330,9 +378,14 @@
       const metric = byId('metric');
       function drawMetric() {
         if (!traces) return;
+        const corners = metric.value === 'cornerLift';
+        const zero = corners ? 13 : 18;
+        const scale = corners ? 2 : 1;
+        byId('baseline').setAttribute('y1', zero);
+        byId('baseline').setAttribute('y2', zero);
         for (const [i, id] of ['nowLine', 'thenLine'].entries()) {
           const samples = traces[i][metric.value];
-          byId(id).setAttribute('points', samples.map((g, j) => j + ',' + (18 - g)).join(' '));
+          byId(id).setAttribute('points', samples.map((g, j) => j + ',' + (zero - scale * g)).join(' '));
         }
       }
       metric.onchange = () => {
@@ -360,25 +413,25 @@
         if (!traces) return;
         const reading = (value) => mm.format(Math.abs(value) < 0.05 ? 0 : value) + ' mm';
         const [now, then] = traces.map((trace) => trace[metric.value][frame - 50]);
-        byId('now').textContent = 'Expression ' + reading(now);
-        byId('then').textContent = 'Interview ' + reading(then);
+        byId('now').textContent = 'Smile ' + reading(now);
+        byId('then').textContent = 'Combed ' + reading(then);
         byId('change').textContent = 'Change ' + signed.format(Math.round((now - then) * 100) / 100) + ' mm';
         byId('depth').hidden = metric.value !== 'gap';
         byId('depth').textContent =
-          'Upper lip depth · Expression ' +
+          'Upper lip depth · Smile ' +
           signed.format(traces[0].depth[frame - 50]) +
-          ' mm · Interview ' +
+          ' mm · Combed ' +
           signed.format(traces[1].depth[frame - 50]) +
           ' mm';
       }
       Promise.all(
-        ['expression', 'interview'].map(async (name) => {
+        ['smile', 'combed'].map(async (name) => {
           const r = await fetch('evidence/' + name + '-cadence.json');
           const data = await r.json();
           if (
             data.first !== 50 ||
             data.fps !== 24 ||
-            !['gap', 'depth', 'cheek', 'brow'].every(
+            !['cornerLift', 'gap', 'depth', 'cheek', 'brow'].every(
               (k) => Array.isArray(data[k]) && data[k].length === 186 && data[k].every(Number.isFinite),
             )
           )
@@ -460,21 +513,38 @@
         true,
       );
     </script>
-    <h2>The smile on “May” · Frame 115</h2>
+    <h2 id="hair-study">Hair · Frame 115</h2>
     <figure>
-      <a href="evidence/interview-smile.png"
-        ><img
-          loading="lazy"
-          src="evidence/interview-smile.png"
-          alt="Reed speaking the vowel of May with lifted cheeks, a narrower eye opening and visible upper teeth"
-      /></a>
-      <figcaption>Interview · 85% expression intensity · 768 px · 20 samples</figcaption>
+      <div id="hair">
+        <img src="evidence/interview-smile.png" alt="Earlier Interview hairline on the right" />
+        <img src="evidence/combed-smile.png" alt="New Combed hairline on the left" />
+      </div>
+      <input
+        id="reveal"
+        type="range"
+        min="0"
+        max="100"
+        value="50"
+        aria-label="Reveal new hair from the left"
+      />
+      <figcaption class="hair-links">
+        <a href="evidence/combed-smile.png">Left · Combed · 896 px</a>
+        <a href="evidence/combed-comparison.mp4">Watch the hair comparison</a>
+        <a href="evidence/interview-smile.png">Right · Interview · 768 px</a>
+      </figcaption>
     </figure>
+    <script>
+      const reveal = document.getElementById('reveal');
+      reveal.oninput = () => document.getElementById('hair').style.setProperty('--split', reveal.value + '%');
+    </script>
+    <h2>Previous speech studies</h2>
     <p>
-      Both takes reach 9.0 mm of cheek lift here. Step back to frame 111 to compare how the smile develops
-      before the vowel. The curves describe the rendered face. The recording supplied only the voice.
-      <a href="evidence/interview-comparison.mp4">Compare Interview with Recital</a> or
-      <a href="evidence/recital.mp4">watch Recital</a>.
+      <a href="evidence/expression-comparison.mp4">Expression and Interview</a> ·
+      <a href="evidence/interview-comparison.mp4">Interview and Recital</a>
+    </p>
+    <p>
+      Individual takes · <a href="evidence/expression.mp4">Expression</a> ·
+      <a href="evidence/interview.mp4">Interview</a> · <a href="evidence/recital.mp4">Recital</a>
     </p>
     <h2>Hair and lighting · Frame 134</h2>
     <div class="pair">

@@ -1,0 +1,44 @@
+{
+  "input": "f33fcac869555ed7af43a114cf2bde95e1d9ff3792e1374596392c3304236e42",
+  "look": "combed",
+  "samples": 5,
+  "grain": 0.075,
+  "stableHair": false,
+  "video": {
+    "width": 384,
+    "height": 384,
+    "bytes": 1130071,
+    "audioLagSamples": 0,
+    "audioCorrelation": 0.999765
+  },
+  "filaments": {
+    "ss": 7,
+    "strength": 1.15,
+    "librarySha256": "42afeae0f456e6f71fb80e23c0cd9dfea29a44b7e01c825b054b50dd0611d638"
+  },
+  "panels": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1904350,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "combed.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1130071,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3205
+    },
+    "expression.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1034852,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3219
+    }
+  }
+}

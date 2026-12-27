@@ -1,0 +1,24 @@
+{
+  "first": 50,
+  "pairs": 185,
+  "medianPixels": 1933,
+  "minimumPixels": 1219,
+  "units": "Decoded 8-bit gray minus a 1.4 px Gaussian blur, sampled inside the current groom",
+  "fields": [
+    "spatial standard deviation",
+    "tracked mean absolute change",
+    "tracked correlation"
+  ],
+  "medians": {
+    "combed.mp4": [
+      5.9403,
+      3.2683,
+      0.6458
+    ],
+    "expression.mp4": [
+      3.1703,
+      2.4114,
+      0.1563
+    ]
+  }
+}

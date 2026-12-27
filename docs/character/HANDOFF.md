@@ -4,10 +4,10 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- Start with the [latest speech test](evidence/interview.mp4), [synchronized comparison](evidence/interview-comparison.mp4) and [current still](evidence/interview-smile.png). Serve /docs/character/review.html for the pause controls. Sections 16–19 cover rig and capture. See section 43 for the film commands. Use /character.html for the editor. For a portable distribution with local Three, use the package command in section 8.
+- Watch [Smile](evidence/smile.mp4), then compare the [hair](evidence/combed-comparison.mp4) and [mouth](evidence/smile-comparison.mp4) separately. The newer version is on the left. [Frame 115](evidence/combed-smile.png) shows the groom at higher resolution. Serve /docs/character/review.html for synchronized playback and the still comparison. Sections 16–19 cover rig and capture. Sections 49–53 cover replay and validation. Use /character.html for the editor and section 8 to package it with local Three.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
-- Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Benchmarks](evidence/atlas.json) · [Fit diagnostics](evidence/arm-fit.json).
+- Keep the Cycles pass in review. The latest render still fails the live-action requirement. [Asset and performance contract](CONTRACT.md) · [Latest Cloud benchmark](evidence/combed-atlas.json) · [Fit diagnostics](evidence/arm-fit.json).
 
 ## 1 · Source recovery
 
@@ -919,3 +919,43 @@ node tools/character/crowd.mjs "$w/bake"
 ```
 
 The controls, malformed input handling, recipe round trip, playback, mesh and atlas switches, narrow layout, pitch export and reload, performance transfer to Ellis and external clip isolation passed under Chromium. The close-up WebGL preview has a coarser hairline than the film version. These are functional tests. Use the isolated benchmark for timing.
+
+## 53 · Screen the paired renders and remeasure the crowd
+
+[Combed](evidence/combed.mp4) · [Combed versus Expression](evidence/combed-comparison.mp4) · [Smile](evidence/smile.mp4) · [Smile versus Combed](evidence/smile-comparison.mp4) · [Mouth at 109, 111 and 113](evidence/smile-corners.png)
+
+The two cuts isolate different edits. Compare Combed against Expression for hair and Smile against Combed for the corners of the mouth. The new take is on the left in each clip. The 186 frames cover 50–235 at 24 fps, 384 × 384 with five Cycles samples per pixel. The camera, light and speech match. The still slider compares frame 115 at 896 px and 24 samples with the earlier Interview render at 768 px and 20 samples. Use the movies for equal sampling. The [licensed narration](../../assets/character/NOTICE.md) by Anders Lankford supplies only the sound. Articulation is estimated and expression is authored.
+
+For the original exports use the body at 4401ecf and the performance module from 6726db6 for Combed and a4455af for Smile. Both use the groom at 1d4707b. The browser has subsequent wrist and geometry fixes. Use the replay driver from 76843b0 or the tree at e9ee7ba. The following commands expand section 51 for separate runs. Use a fresh persistent directory for $w, Blender 4.3.2 CPU and the section 38 dependencies. Serve the repository on port 4173 for the browser tests.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace/deps CHARACTER_HDR=/workspace/hero/room.hdr
+python tools/character/talking_study.py "$w/pair" --prepare-only
+g++ -std=c++17 -O3 -Wall -Wextra -shared -fPIC tools/character/filaments.cpp -o "$w/curves.so"
+python tools/character/speech.py "$w/pair/combed" "$w/first" --look combed --samples 5 --grain .075 --filaments "$w/curves.so" --reference docs/character/evidence/expression.mp4
+python tools/character/speech.py "$w/pair/smile" "$w/second" --look combed --samples 5 --grain .075 --filaments "$w/curves.so" --reuse "$w/pair/combed" "$w/first" --reference "$w/first/combed.mp4"
+python tools/character/hair_quality.py "$w/pair/combed" "$w/first/passes" docs/character/evidence/combed.mp4 docs/character/evidence/expression.mp4
+node tools/character/review.cjs "$w/rebake" atlas
+node tools/character/review-test.cjs
+python tools/character/verify_movie.py
+```
+
+The two speech invocations write combed.mp4 into separate directories. Section 51 renames the second output and its comparison to smile.mp4 and smile-comparison.mp4. For this run the final comparison was made after both parallel jobs finished with the same operation as the reference option.
+
+```sh
+sh tools/character/compare.sh --workshop docs/character/evidence/smile.mp4 docs/character/evidence/combed.mp4 docs/character/evidence/smile-comparison.mp4
+```
+
+[First render](evidence/combed-render.json) · [Retake](evidence/smile-render.json) · [Decoded checks](evidence/encoded.json) · [Tracked detail](evidence/combed-quality.json)
+
+- The retake reused 168 EXRs. Only frames 102–105, 107–114 and 182–187 changed in both raw EXR and finished PNG. There were 128 projection cache hits. Both new films had zero sample offset against the source audio and 0.999765 correlation. This measures audio encoding alignment only. The review checks passed on the checkout and the packaged studio, including the still slider, comparison seeks, subtitles and narrow viewport.
+- Over 185 adjacent pairs, the median tracked correlation of high-frequency detail inside the hair rose from 0.1563 to 0.6458. The spatial standard deviation rose from 3.1703 to 5.9403 gray levels. Mean absolute tracked change also rose from 2.4114 to 3.2683. Shimmer remains a risk. Median coverage was 1,933 pixels per pair with a minimum of 1,219.
+- In motion the hair has readable strands but the temple still forms a very even mass. The smile survives lip closure better. The shift into the grin, unfocused eyes, evenly bright teeth, flat mouth interior and stiff collar still read as CG. This fails the live-action requirement. There is no paired reference facial performance for an accuracy judgment.
+
+[Rebaked crowd](evidence/combed-crowd.png) · [Timings](evidence/combed-atlas.json) at e9ee7ba. Chromium 156 and SwiftShader on two Cloud vCPUs, AMD EPYC 9V74, 640 × 360, 28° vertical, exposure 1. Measured 60 synchronized samples per count after warmup with the film renderer idle. The 192-person atlas drew 386 triangles in four draws and reported 12,989,604 bytes of buffers and textures. These timings apply to software rendering. A physical phone still needs profiling.
+
+| Walkers | Median ms | 95th percentile ms |
+| ---: | ---: | ---: |
+| 48 | 21.3 | 53.7 |
+| 192 | 29.3 | 64.5 |
+| 384 | 62.8 | 77.5 |

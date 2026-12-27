@@ -3,6 +3,81 @@
   "fps": 24,
   "first": 50,
   "audioHz": 16000,
+  "smile-comparison.mp4": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1981086,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "smile.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1130283,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3175
+    },
+    "combed.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1130071,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3232
+    }
+  },
+  "combed-comparison.mp4": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1904350,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "combed.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1130071,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3205
+    },
+    "expression.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1034852,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3219
+    }
+  },
+  "expression-comparison.mp4": {
+    "comparison": {
+      "width": 768,
+      "height": 424,
+      "bytes": 1813993,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765
+    },
+    "expression.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1034852,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3282
+    },
+    "interview.mp4": {
+      "width": 384,
+      "height": 384,
+      "bytes": 1035748,
+      "audioLagSamples": 0,
+      "audioCorrelation": 0.999765,
+      "maxFrameMeanLumaError": 0.3201
+    }
+  },
   "interview-comparison.mp4": {
     "comparison": {
       "width": 768,
