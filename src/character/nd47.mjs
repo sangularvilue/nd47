@@ -1,3 +1,4 @@
+import { skinFolds, foldNormals } from './skin.mjs';
 import * as T from 'three';
 import { validate, tiers, readPack, fields } from './recipe.mjs';
 import { sample, checkPerformance } from './performance.mjs';
@@ -209,12 +210,13 @@ export async function character(recipe, level = 'studio', performance = null) {
         return { normal: ctx.canvas, rough: rough.canvas };
       })
     : null;
-  const tangent = normalMap ? new T.CanvasTexture(normalMap.normal) : null;
+  const folds = skin && skinFolds(r);
+  const tangent = normalMap ? new T.CanvasTexture(foldNormals(normalMap.normal, folds)) : null;
   const actor = faceRig(
     r,
     tier,
     face,
-    skin ? skinMap(r, skin, tier.atlas, pigment) : null,
+    skin ? skinMap(r, skin, tier.atlas, pigment, folds) : null,
     tangent,
     normalMap ? new T.CanvasTexture(normalMap.rough) : null,
   );

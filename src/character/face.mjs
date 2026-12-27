@@ -31,10 +31,9 @@ function texture(ctx) {
   return t;
 }
 // All marks live on the original ICT chart so the morphs cannot slide beneath them.
-export function skinMap(r, image, size, pigment) {
+export function skinMap(r, image, size, pigment, folds) {
   const youth = stageOf(r).youth;
   const ctx = canvas(size, (size * 2) / 3),
-    rand = rng(558),
     neckNoise = rng(506);
   ctx.scale(size / 1536, size / 1536);
   ctx.drawImage(image, 0, 0);
@@ -118,7 +117,14 @@ export function skinMap(r, image, size, pigment) {
     ctx.fill();
   };
   for (const s of [-1, 1]) {
+    // Preserve Reed's first 48 marks per cheek. Further marks have
+    // independent streams so increasing coverage never moves earlier ones.
+    const first = rng(558);
+    if (s > 0) for (let i = 0; i < 48 * 5; i++) first();
+    const extra = rng(951 + s);
+    ctx.globalAlpha = 1;
     for (let i = 0; i < r.freckles * 4; i++) {
+      const rand = i < 48 ? first : extra;
       const x = 512 + s * (20 + rand() * 247),
         y = 385 + rand() * 77 + rand() * 36;
       const radius = 0.5 + rand() * 2.4;
@@ -143,14 +149,9 @@ export function skinMap(r, image, size, pigment) {
   ctx.closePath();
   ctx.stroke();
   dot(257, 360, 5, 5, '#142731');
-  ctx.globalAlpha = r.age * 0.0025;
-  ctx.strokeStyle = '#673536';
-  ctx.lineWidth = 1.6;
-  for (let j = 0; j < 4; j++) {
-    ctx.beginPath();
-    ctx.moveTo(358, 94 + j * 13);
-    ctx.quadraticCurveTo(503, 119 + j * 11, 667, 96 + j * 13);
-    ctx.stroke();
+  if (folds) {
+    ctx.globalAlpha = 0.26;
+    ctx.drawImage(folds, 0, 0);
   }
   return texture(ctx);
 }
