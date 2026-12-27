@@ -1,0 +1,42 @@
+{
+  "shared": {
+    "scene": "5de7faa8745e8b4ad16391bea1c593d103f85a84f0bf0f6d29f87cdfa5039cd8",
+    "face.bin": "18d8a4cb34d3ed5074ce26580b13853f31a24ae0cf5fd63948cc68ad7695b607",
+    "outfit.bin": "1ff10c928f2b0ed33e80c696364255616ce8760c68878bf28805a7d38feb0fc9",
+    "relief.png": "0d581ee33c10bfddf00612a814fc6c56aaf3b46526dcc3219275d2fce7531fc6",
+    "surface0.png": "307c5c96acb9d497a22d32ac2d05bd8dfcfd80d34f5a47e8849e5591774e705a",
+    "surface1.png": "4a64709d4ac9071e95ec97c0f23fb5a1565b59216632522d2e9f670e579ab307",
+    "surface10.png": "38178339dabb4d692f8a954997d83997465c8b2696276cebecfcd6b71f92177e",
+    "surface11.png": "fe5f03a5f2d30e9c4a610350e8cfc4516adc3a1222476ef434d17c302716c5d7",
+    "surface12.png": "fe5f03a5f2d30e9c4a610350e8cfc4516adc3a1222476ef434d17c302716c5d7",
+    "surface2.png": "29598f7a7185c2ac1f856efa6e9bff447af73f0836bc3a1f48b5b0af26262bc7",
+    "surface3.png": "c8d4a8068ae8af927a78d2d649b1ee6d15a8a4632d72b51fed91e7b1f6d82eeb",
+    "surface4.png": "20ea416ac50ed165fa5bcca06eea2373d0fb02fe6d7d97ae06e4863d6ffa0ed3",
+    "surface5.png": "c8d4a8068ae8af927a78d2d649b1ee6d15a8a4632d72b51fed91e7b1f6d82eeb",
+    "surface6.png": "29598f7a7185c2ac1f856efa6e9bff447af73f0836bc3a1f48b5b0af26262bc7",
+    "surface7.png": "c8d4a8068ae8af927a78d2d649b1ee6d15a8a4632d72b51fed91e7b1f6d82eeb"
+  },
+  "takes": [
+    {
+      "age": 32,
+      "maps": {
+        "color": "2de4cf9eea590afcb42f6f14c13bbfac21bac72d128ec9bc0171b2a19ebe9306",
+        "normal": "04dd3f4d6c8fc9fd63b4b43734060cb77a3bf312544867de2544a0bee57aba63"
+      }
+    },
+    {
+      "age": 32,
+      "maps": {
+        "color": "8fc9dc4b4f3492fd7fb6ac119daa8f3b46c8663a3dc20bce858200ab7b36e6f4",
+        "normal": "41057fffca20b2401c590465c6f1b5708750d2a0032c259762199ffecba4f56d"
+      }
+    },
+    {
+      "age": 90,
+      "maps": {
+        "color": "848a469148a73e864eb8879f1e1e9458542dca02036aad0abe01188a976554b0",
+        "normal": "cc241ac052d326fef25a467c035d44083a473e6189c0f41c0de5d01abcb33fae"
+      }
+    }
+  ]
+}

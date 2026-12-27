@@ -1078,3 +1078,31 @@ writeFileSync(path, JSON.stringify(scene));
 JS
 node --test tools/character/{test,kit-test}.mjs
 ```
+
+## 60 · Procedural skin detail at fixed identity
+
+[Three crops](evidence/skin-compare.png) · [Before](evidence/skin-before.png) · [Revised](evidence/skin-refined.png) · [Higher detail](evidence/skin-strong.png) · [Recipe](evidence/skin-detail.json) · [Export comparison](evidence/skin-proof.json)
+
+[Ediz Ege Mercan's Nobody](https://lab.edizegemercan.com/play/nobody/?lang=en) describes a WebGPU face with age controls and thousands of fine creases and spots measured from generated portraits. I found no explicit reuse license or documented export of a compatible speech rig on the supplied page. The useful idea was to model regional skin detail procedurally. No code, media or measurements were taken from that project.
+
+2e8da0f generates coverage on the original ICT UV chart. Fine furrows beneath and beside the eyes, on the forehead and across the lips share one field for pigment and normal variation. Gameplay receives the color contribution. Mobile stays unchanged. The first experiment left pencil-like marks from the nose to the mouth. I dropped them and varied the spacing and strength across the forehead. The change at the default 32 is subtle. 90 increases detail only. It does not model a ninety-year-old person. Surface lines remain static in UV space, with no response to muscle compression. The upper lip still looks too smooth. The 7.75 s movie predates this experiment.
+
+The previous blush opacity also controlled the second cheek's freckles. Reset opacity before drawing each side and use separate repeatable sequences. Older recipes with freckles can therefore look different. At gameplay resolution Chromium detected changes on both cheeks on each of the three presets even with zero makeup. Increasing the density preserved earlier marks. The fold field repeated exactly, changed the lip normals and left the adjacent chart untouched. All 43 JS checks passed.
+
+Use the root editor server at port 4173 and section 58's environment and curve library. Export the before cache from 433ff75 or the earlier working tree with the original skin and default side part. For the supplied before cache the optional wisps field was absent. The comparison treats that as zero. Serve 2e8da0f or later for the other exports. The verifier checks all three complete pose streams, normalized scenes, guides and non-skin textures, allowing changes to age detail and requiring different color and normal maps.
+
+```sh
+node tools/character/export.cjs "$w/old" 24 - docs/character/evidence/settled.json
+# Switch the server to the skin revision here.
+node tools/character/export.cjs "$w/refined" 24 - docs/character/evidence/settled.json
+node tools/character/export.cjs "$w/strong" 24 docs/character/evidence/skin-detail.json docs/character/evidence/settled.json
+node tools/character/skin-proof.cjs "$w/old" "$w/refined" "$w/strong"
+for shot in old refined strong; do
+  blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/$shot" "$w/$shot/out" 704 12 132 133 1 tousled passes
+  python tools/character/filaments.py "$w/$shot" "$w/$shot/out" "$w/curves.so" --ss 6 --grain .05 --strength .89
+done
+node tools/character/skin-test.cjs
+node tools/character/film-test.cjs
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/review-test.cjs
+```
