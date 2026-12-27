@@ -878,3 +878,17 @@ node --test tools/character/{test,kit-test}.mjs
 ```
 
 Track the height of the two lateral landmarks 6185 and 5680 relative to frame zero. At frame 111 the average lift increases from 0.36 mm to 2.57 mm. The largest frame-to-frame change at 106–115 falls from 2.15 mm to 1.10 mm. Lip gap at 111 stays at −0.06 mm. All ten projected bilabial probes still hide the oral interior. All 38 JS tests passed including zero intensity, keyed overrides, reproducible seeks and lip closure. Check the motion as well as the measurements.
+
+## 50 · Calibrate the depth used for tracking
+
+[Controlled depth render](evidence/portrait-depth.json)
+
+The first motion measurement reported worse correlation after reprojection than with no motion compensation. Inspecting the projected strands showed a discrepancy of about 0.1 m. A two-metre card rendered with camera clip starts of 0.1 m and 0.3 m gave respective median axial depths of 1.90006 m and 1.70005 m in the Cycles denoising pass. Correct the ray length from the lens to the near plane before tracking. Off-axis rays need the corresponding angle factor. After correction the 95th percentile axial error was under 1.2 mm at both clip settings. The camera uses Blender's default 0.1 m near plane for the portrait.
+
+```sh
+blender -b -t 1 --python-exit-code 1 -P tools/character/check_depth.py -- "$w/depth"
+python tools/character/check_depth.py "$w/depth"
+python -m unittest discover tools/character -p 'test_*.py'
+```
+
+18 Python tests passed. This change affects the diagnostic and any future runs of the optional Interview temporal filter. For byte comparisons to the earlier work use the commits recorded with the original studies. The Combed and Smile finishing pass projects the actual 3D curves independently on every posed frame. It does not use denoising depth for its pigment computation.

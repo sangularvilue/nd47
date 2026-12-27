@@ -21,6 +21,18 @@ def gather(field, coordinates):
     return map_coordinates(field, coordinates, order=1, cval=0)
 
 
+def camera_distance(depth, near=0.1, lens=LENS, sensor=SENSOR):
+    """Convert a square Cycles denoising depth image to distance from the lens."""
+    # Cycles starts each primary ray at the near plane. At an oblique
+    # angle the missing distance is longer than the near clipping value.
+    if depth.ndim != 2 or depth.shape[0] != depth.shape[1] or near < 0:
+        raise ValueError("Expected a square depth pass and nonnegative clip start")
+    size = depth.shape[0]
+    offset = (np.arange(size, dtype="f") + 0.5 - size / 2) / (size * lens / sensor)
+    length = np.sqrt(1 + offset[:, None] ** 2 + offset**2)
+    return np.where(depth > 0, depth + near * length, depth)
+
+
 class StrandMotion:
     """Use rigid head motion to reproject pigment, leaving radiance unchanged."""
 
@@ -46,7 +58,7 @@ class StrandMotion:
             depth = channels["ViewLayer.Denoising Depth.Z"].pixels.astype("f")
         if depth.shape[0] != depth.shape[1] or not np.isfinite(rgb).all():
             raise ValueError(f"Invalid interview pass at {i}")
-        return strand_gain(rgb), rgb[:, :, 2], depth
+        return strand_gain(rgb), rgb[:, :, 2], camera_distance(depth)
 
     def project(self, source, target, y, x, depth):
         size = len(depth)

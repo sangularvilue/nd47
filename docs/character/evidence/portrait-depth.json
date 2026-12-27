@@ -1,0 +1,19 @@
+{
+  "planeM": 2.0,
+  "width": 64,
+  "samples": 8,
+  "measurements": [
+    {
+      "nearM": 0.1,
+      "medianRawAxialM": 1.90006,
+      "medianCorrectedAxialM": 2.00006,
+      "p95AbsoluteErrorMm": 1.142
+    },
+    {
+      "nearM": 0.3,
+      "medianRawAxialM": 1.70005,
+      "medianCorrectedAxialM": 2.00005,
+      "p95AbsoluteErrorMm": 1.021
+    }
+  ]
+}

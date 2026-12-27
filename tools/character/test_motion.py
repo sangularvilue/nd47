@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-from strand_motion import StrandMotion
+from strand_motion import StrandMotion, camera_distance
 
 
 def study():
@@ -13,6 +13,15 @@ def study():
 
 
 class TestMotion(TestCase):
+    def test_cycles_depth_starts_at_the_clip_plane(self):
+        # A flat card two metres down the camera axis at a 36 mm focal length.
+        x = (np.arange(64) - 31.5) / 64
+        norm = np.sqrt(1 + x[:, None] ** 2 + x**2)
+        for near in (0.1, 0.3):
+            plane = (2 - near) * norm
+            np.testing.assert_allclose(camera_distance(plane, near, 36, 36), 2 * norm, atol=1e-6)
+        self.assertEqual(camera_distance(np.zeros((1, 1)))[0, 0], 0)
+
     def test_projection_roundtrip(self):
         shot = study()
         d = np.full((32, 32), 0.87)
