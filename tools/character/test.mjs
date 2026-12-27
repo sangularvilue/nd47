@@ -749,7 +749,7 @@ test('phrase intensity preserves seals, seeks and explicit tracks', () => {
     if (/^[BMP]$/.test(k)) {
       const old = sample(take, (a + b) / 2),
         revised = sample(testTake, (a + b) / 2);
-      for (const channel of ['autoSeal', 'jawOpen', 'mouthSmile_L', 'mouthDimple_R'])
+      for (const channel of ['autoSeal', 'jawOpen', 'mouthClose', 'mouthDimple_R'])
         assert.equal(revised[channel], old[channel]);
     }
   assert.deepEqual(sample(testTake, frame), sample1);
@@ -772,7 +772,11 @@ test('expressive speech keeps the cheek engaged through M and anticipates closur
     for (let f = 108; f <= 113; f++) {
       assert.ok(at(f)['cheekRaiser_' + side] > at(107)['cheekRaiser_' + side]);
     }
-    assert.equal(at(111)['mouthSmile_' + side], 0);
+    const hold = at(111)['mouthSmile_' + side];
+    assert.ok(hold > 0.15 && hold < at(115)['mouthSmile_' + side]);
+    assert.equal(sample(neutral, 111 / 24)['mouthSmile_' + side], 0);
+    const keyed = { ...take, tracks: { ...take.tracks, ['mouthSmile_' + side]: [[0, 0]] } };
+    assert.equal(sample(keyed, 111 / 24)['mouthSmile_' + side], 0);
     assert.ok(at(111)['cheekRaiser_' + side] > 0.48);
   }
   assert.equal(at(111).autoSeal, 1);

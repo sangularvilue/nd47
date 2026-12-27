@@ -46,6 +46,9 @@ def cadence(cache):
         peakAtFrame=first + 1 + int(delta.argmax()),
         p95Change=mm(np.percentile(delta, 95)),
         gap=list(map(mm, gap)),
+        # ICT points of maximum vertical smile displacement at either commissure.
+        cornerLift=lift(6185, 5680),
+        cornerSpan=list(map(mm, np.abs(at(6185)[:, 0] - at(5680)[:, 0]))),
         cheek=lift(1153, 3372),
         brow=lift(482, 2723),
         # Positive depth puts the upper landmark in front of the lower.

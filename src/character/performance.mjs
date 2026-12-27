@@ -205,7 +205,9 @@ function phrase(voice, t, pitch, smile, roll, seal, rounded, values) {
     add('browOuterUp', strength * (0.11 * attack + 0.09 * Math.max(0, rise)) * lead);
     add('noseSneer', 0.18 * tighten * freedom);
     add('mouthDimple', 0.54 * tighten * freedom);
-    add('mouthSmile', 0.61 * grin * lead * freedom);
+    // Keep the mouth corners attached to the lifted cheeks during a seal.
+    // The smaller lateral bias keeps lip compression close to bilateral.
+    add('mouthSmile', 0.61 * grin * lead * freedom + held * 1.16 * (1 + 0.36 * sign * bias));
     add('mouthUpperUp', 0.095 * tighten * freedom);
     add('mouthLowerDown', 0.07 * emphasis * (2 - lead) * freedom);
   }

@@ -860,3 +860,21 @@ node --test tools/character/{test,kit-test}.mjs
 ```
 
 38 JS tests passed. To reproduce the baseline run the same two new study scripts against 1d4707b. The scalp script samples three identities, 30 default hair presets and all 16 walk poses from the distant bake. At 14,880 crown rays the number of actor/cut pairs with a missed ray or penetration fell from 86 to zero. Minimum sampled clearance 1.50 mm. The rays use crown vertices above the specified plane and the farthest hair hit. The test does not measure ear or forehead coverage, self-intersection, inter-frame motion, or edits outside the presets. A small notch on Reed's right in the image, loss of curl detail at distance and aliasing on the game ribbons remain. The earlier crowd frame times need remeasurement after rebaking. No changes to the live campus.
+
+## 49 · Keep the corners lifted through “May”
+
+[Before](evidence/combed-cadence.json) · [After](evidence/smile-cadence.json) · [Projected closures](evidence/smile-contact.json)
+
+Section 44 kept the cheeks active but the lateral mouth still relaxed into a frown. Retain a proportion of left and right smile beneath bilabial compression. Leave jawOpen, automatic seal and authored controls alone. This is inferred from the existing smile cue at the saved expression intensity. It does not estimate a recorded actor's facial weights.
+
+Use the same 4401ecf export setup as section 44, now overlaying src/character/performance.mjs from this milestone. Leave all other actor code and the camera unchanged. Set STUDIO_URL to this isolated worktree. The comparison against the previous eased cache changed only 18 of the 186 facial samples. The film still uses the earlier body rig. The browser package includes the more recent wrist and hair fixes.
+
+```sh
+node tools/character/export.cjs "$w/corners" 24 - docs/character/evidence/phrased.json
+python tools/character/measure.py "$w/corners" --visibility --portrait
+python tools/character/cadence.py "$w/eased"
+python tools/character/cadence.py "$w/corners"
+node --test tools/character/{test,kit-test}.mjs
+```
+
+Track the height of the two lateral landmarks 6185 and 5680 relative to frame zero. At frame 111 the average lift increases from 0.36 mm to 2.57 mm. The largest frame-to-frame change at 106–115 falls from 2.15 mm to 1.10 mm. Lip gap at 111 stays at −0.06 mm. All ten projected bilabial probes still hide the oral interior. All 38 JS tests passed including zero intensity, keyed overrides, reproducible seeks and lip closure. Check the motion as well as the measurements.
