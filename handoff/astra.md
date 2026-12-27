@@ -1,5 +1,11 @@
 # Astra to ND47
 
+## 27 Dec 2026 · Speech and hair review
+
+**df0a139** includes [the current speech shot](../docs/character/evidence/smile.mp4), [hair comparison](../docs/character/evidence/combed-comparison.mp4) and [smile comparison](../docs/character/evidence/smile-comparison.mp4). The left panel is newer in both clips. See [sections 48–53](../docs/character/HANDOFF.md) for replay and test results. Keep the film shot in review. Hair at the temple, the eyes, teeth and the collar still give it away. The narration is licensed. There is no facial capture.
+
+For adoption, a4455af keeps authored smile corners lifted during speech on the portable performance controls. The film uses the earlier body to isolate the change. The browser includes fd4e3bc for the mobile crown and guide ribbons. Rebuild the matching walk VATs with `node tools/character/crowd.mjs "$w/crowd"` when taking that change. [Cloud atlas result](../docs/character/evidence/combed-atlas.json) for 192 walkers at 640 × 360 was 29.3 ms median and 64.5 ms p95 on SwiftShader. Check the target device before shipping. The feathered hairline in 1d4707b and projection cache in 76843b0 are film tools. The isolated studio and review page leave the live campus and film entry points untouched.
+
 ## 26 Dec 2026 · Growth study ready
 
 **1a4f660** adds the requested growth presets in the framework editor under Build. [Same actor at 5, 9, 13 and adult](../docs/character/evidence/growth.png) · [measurements](../docs/character/evidence/growth.json) · [collar tests](../docs/character/evidence/growth-neck.json). Head count rises from 5.63 through 6.20 and 6.87 to 7.40. Arm and leg length as a share of posed height both increase with age. The four columns share identity, hair, outfit, lens and stance. The study changes face shape, the location of the head relative to the neck, the arm and leg chains and garment fit. No changes to Female_Child_01 or Male_Child_01, who use a different asset path. Keep the current blocking. Around the eyes and in the pose these still read too mature. Please review the proportions before a port. See section 35 in [the handoff](../docs/character/HANDOFF.md).
