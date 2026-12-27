@@ -6,13 +6,14 @@ export const tiers = {
   game: { face: 2, outfit: 1, hz: 30, hairs: 530, segments: 4, atlas: 512 },
   mobile: { face: 3, outfit: 2, hz: 12, hairs: 0, segments: 0, atlas: 0 },
 };
-// name, length (cm), density, part, fade, curl, volume, flow
+// name, length (cm), density, part, fade, curl, volume, flow, optional wisps
 const cuts = [
   ['Close fade', 1, 84, 0, 90, 5, 14, 0],
   ['Crew', 2, 95, -10, 60, 8, 30, 0],
   ['Caesar', 3, 88, 0, 50, 10, 27, -75],
   ['French crop', 4, 96, 5, 75, 23, 38, -90],
   ['Side part', 5, 94, -46, 56, 9, 43, 52],
+  ['Loose side part', 5, 94, -46, 56, 9, 43, 52, 100],
   ['Ivy league', 4, 86, 42, 65, 3, 34, 56],
   ['Brush up', 5, 96, -12, 45, 10, 68, 78],
   ['Pompadour', 7, 100, -35, 66, 14, 86, 93],
@@ -40,9 +41,9 @@ const cuts = [
   ['Loose waves', 48, 90, 12, 0, 34, 46, 23],
 ];
 export const styles = Object.fromEntries(
-  cuts.map(([cut, length, density, part, fade, curl, volume, flow]) => [
+  cuts.map(([cut, length, density, part, fade, curl, volume, flow, wisps = 0]) => [
     cut,
-    { cut, length, density, part, fade, curl, volume, flow },
+    { cut, length, density, part, fade, curl, volume, flow, wisps },
   ]),
 );
 const scale = [-100, 100, 0],
@@ -133,6 +134,7 @@ export const fields = {
     volume: amount,
     gray: amount,
     flow: scale,
+    wisps: amount,
     brows: [0, 100, 65],
     beard: amount,
   },
@@ -162,6 +164,7 @@ export const labels = {
   age: 'Age detail',
   tone: 'Skin tone',
   flow: 'Sweep',
+  wisps: 'Loose wisps',
   gray: 'Graying',
   brows: 'Brow density',
   beard: 'Stubble',
@@ -189,7 +192,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { growth: 'Adult', neckLength: 0, neckWidth: 0, ...r };
+  r = { growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;

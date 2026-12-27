@@ -11,7 +11,7 @@ const load = (name) => readFileSync(new URL('../../assets/character/' + name, im
 const pack = (name) => readPack(Uint8Array.from(gunzipSync(load(name + '.bin.gz'))).buffer);
 const clip = JSON.parse(load('cart.json'));
 test('canonical recipes, cut library and rejection of malformed edits', () => {
-  assert.equal(Object.keys(styles).length, 30);
+  assert.equal(Object.keys(styles).length, 31);
   for (const cut of Object.values(styles)) validate({ ...cast[1], ...cut });
   for (const r of cast) assert.deepEqual(validate(JSON.parse(JSON.stringify(r))), r);
   for (const edit of [
@@ -19,6 +19,8 @@ test('canonical recipes, cut library and rejection of malformed edits', () => {
     { rig: 'wrong' },
     { color: 'red' },
     { cut: 'unknown' },
+    { wisps: -1 },
+    { wisps: 101 },
     { version: 2 },
     { age: undefined },
     { extra: 0 },
@@ -26,6 +28,44 @@ test('canonical recipes, cut library and rejection of malformed edits', () => {
     assert.throws(() => validate({ ...cast[0], ...edit }));
   }
 });
+test('loose part redirects the same fixed follicles in film and on the web', async () => {
+  const { groom } = await import('../../src/character/groom.mjs');
+  const { fringe } = await import('../../src/character/fringe.mjs');
+  const recipe = validate({ ...cast[0], ...styles['Loose side part'] });
+  const { wisps, ...legacy } = recipe;
+  assert.equal(wisps, 100);
+  assert.equal(validate(legacy).wisps, 0);
+  assert.equal(styles['Side part'].wisps, 0);
+  const face = pack('face0');
+  const cut = (r, tier) => groom(r, tier, null, face.pos, face.src);
+  const initial = cut(cast[0], tiers.film);
+  const final = cut(recipe, tiers.film);
+  const guides = structuredClone(initial.guides);
+  const changed = fringe(guides, recipe);
+  assert.ok(changed.size >= 20 && changed.size <= 35);
+  assert.deepEqual(final.guides, guides);
+  const halfway = structuredClone(initial.guides);
+  assert.deepEqual(fringe(halfway, { ...cast[0], wisps: 50 }), changed);
+  for (const i of changed) {
+    for (let k = 0; k < guides[i].length; k++) {
+      assert.equal(halfway[i][k], 0.5 * (initial.guides[i][k] + guides[i][k]));
+    }
+    assert.deepEqual(guides[i].slice(0, 3), initial.guides[i].slice(0, 3));
+    assert.notDeepEqual(guides[i].slice(-3), initial.guides[i].slice(-3));
+    assert.ok(guides[i].every(Number.isFinite));
+  }
+  for (const tier of [tiers.studio, tiers.game, tiers.mobile]) {
+    const before = cut(validate(legacy), tier).mesh.geometry;
+    assert.deepEqual(before.attributes.position.array, cut(cast[0], tier).mesh.geometry.attributes.position.array);
+    const after = cut(recipe, tier).mesh.geometry;
+    assert.deepEqual(before.index.array, after.index.array);
+    const a = before.attributes.position.array;
+    const b = after.attributes.position.array;
+    assert.ok(b.every(Number.isFinite));
+    assert.equal(b.some((v, i) => v !== a[i]), tier.hairs > 0);
+  }
+});
+
 test('voice, closure and authored channel import', () => {
   const keys = pack('face0').keys;
   checkPerformance(clip, keys);

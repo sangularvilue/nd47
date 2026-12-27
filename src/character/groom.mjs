@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { fringe } from './fringe.mjs';
 import { rng } from '../people2/outfit.js';
 import { sample, smooth } from './performance.mjs';
 const tau = 2 * Math.PI;
@@ -290,6 +291,8 @@ export function groom(r, tier, shape, neutral, indices) {
   }
   // Each lock is a tapered ribbon. The film exporter can reuse the centre lines.
   const guides = [];
+  const loose = r.wisps > 0 && tier.hairs;
+  const strokes = [];
   for (let i = 0; i < (tier.hairs * r.density) / 100; i++) {
     const a = random() * tau,
       h = Math.sqrt(random()) * 1.035,
@@ -297,10 +300,30 @@ export function groom(r, tier, shape, neutral, indices) {
       seed = random() * 2;
     const shade = (random() < r.gray * 0.01 ? white : color).clone().multiplyScalar(0.48 + random() * 1.24);
     const w = (tier.hairs < 1000 ? 0.00255 : tier.hairs < 5000 ? 0.00083 : 0.00048) * (0.5 + random());
+    if (loose) {
+      const line = [];
+      for (let n = 0; n <= tier.segments; n++) line.push(...guide(a, h, n / tier.segments, j, seed));
+      strokes.push({ line, h, shade, w });
+    } else {
+      const path = Array.from({ length: tier.segments + 1 }, (_, n) =>
+        vec(...guide(a, h, n / tier.segments, j, seed)),
+      );
+      ribbon(path, h, shade, w);
+    }
+  }
+  if (loose) {
+    // Direct the centre lines before building ribbon normals or exporting
+    // them. Keep the ordinary streaming generator for the other cuts.
+    const changed = fringe(strokes.map((s) => s.line), r);
+    strokes.forEach(({ line, h, shade, w }, i) => {
+      const path = Array.from({ length: tier.segments + 1 }, (_, n) => vec().fromArray(line, n * 3));
+      const blend = changed.has(i) ? r.wisps / 100 : 0;
+      const taper = 1 - blend + blend * Math.sqrt(tier.hairs / 8000);
+      ribbon(path, h, shade, w * taper);
+    });
+  }
+  function ribbon(path, h, shade, w) {
     const strand = [];
-    const path = Array.from({ length: tier.segments + 1 }, (_, n) =>
-      vec(...guide(a, h, n / tier.segments, j, seed)),
-    );
     const rootNormal = path[0].clone().sub(centre).normalize();
     const axis = vec().crossVectors(rootNormal, path.at(-1).clone().sub(path[0])).normalize();
     const edge = smooth(0.84, 1.035, h);

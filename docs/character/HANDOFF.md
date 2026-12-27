@@ -1058,3 +1058,23 @@ node tools/character/review-test.cjs
 The preparation command reproduced the scene, pose streams and textures for both takes byte for byte. Only frames 128–137 differ in either EXR or resolved PNG. The encoded pairs pass all ten audio and panel checks. All 31 Python tests passed. Chromium verified the quarter-speed loop, the step from 131 to 132 against the decoded timestamp, the editor link and the narrow layout. Use a server at 127.0.0.1 port 4173.
 
 Tracked high-frequency change in the hair fell from 3.24 to 3.04 on an 8-bit scale over 185 pairs, with spatial contrast dropping from 6.03 to 5.82. This does not establish greater realism. The three blinks still hide both irises for two frames each. Both takes have only six visible pupil steps over one pixel. The new lids soften the return, but the eyes hold too long, the upper lip looks airbrushed, the hair mass looks sculpted and the collar stands away from the throat. The film still fails the live-action requirement.
+
+## 59 · Loose side part
+
+[Optional still](evidence/loose-round.png) · [New on left, same pose on right](evidence/loose-compare.png) · [Reed recipe](evidence/loose.json)
+
+In Hair, choose Loose side part or raise Loose wisps. The optional v1 field wisps defaults to zero. Five cubic brush strokes in head-local millimetres redirect 35 of Reed's 7,520 film guides without moving the roots. The interactive and gameplay versions sample fewer guides. The crowd envelope stays identical. Changing the preset label alone has no effect. The editor's film guides agreed with the independent still input within 1e-7 m. All 43 JS tests passed. Sparse wisps break up into speckles at twelve samples. Keep this optional until checked in motion.
+
+The comparison uses section 58's Settled cache with just the guide paths changed. To repeat, copy the prepared settled directory to a new folder, run the command below, then substitute that folder for the input to the still commands in section 58. Use a fresh output directory.
+
+```sh
+cp -R "$w/study/settled" "$w/loose"
+node --input-type=module - "$w/loose/scene.json" <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fringe } from './src/character/fringe.mjs';
+const path = process.argv[2], scene = JSON.parse(readFileSync(path));
+fringe(scene.guides, { ...scene.recipe, wisps: 100 });
+writeFileSync(path, JSON.stringify(scene));
+JS
+node --test tools/character/{test,kit-test}.mjs
+```
