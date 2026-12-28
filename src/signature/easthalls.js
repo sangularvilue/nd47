@@ -14,7 +14,7 @@ const METAL = [0.5, 0.5, 0.48], DUNNE = 594247407, FLAHERTY = 594247410, BAUMER 
 const face = (P, u0, v0, u1, v1) => new Face(P(u0, v0), P(u1, v1));
 
 // Johnson's long wing: three storeys, the slate dormers over them (the hall's page, tour.nd.edu); the wings across it keep their fourth
-const lower = (k) => { k.b.m[0][5] = 11; const uv = back(k.b.ax); for (const w of k.b.w) { const p = uv(w[0], w[1]), q = uv(w[2], w[3]), on = (u) => near(p[0], u, 0.2) && near(q[0], u, 0.2); if (w[5] === 13.5 && (on(614.4) || on(602.2) || near(p[1], 226, 0.2) && near(q[1], 226, 0.2) && Math.min(p[0], q[0]) > 600)) w[5] = 11; } for (const [a, v, c] of [[602.2, 212, 614.4], [614.4, 223.6, 602.2], [614.4, 178.5, 602.2]]) k.wall(a, v, c, v, 13.5, 0, 10.9); };
+const lower = (k) => { const near = (a, c, e) => Math.abs(a - c) < e; k.b.m[0][5] = 11; const uv = back(k.b.ax); for (const w of k.b.w) { const p = uv(w[0], w[1]), q = uv(w[2], w[3]), on = (u) => near(p[0], u, 0.2) && near(q[0], u, 0.2); if (w[5] === 13.5 && (on(614.4) || on(602.2) || near(p[1], 226, 0.2) && near(q[1], 226, 0.2) && Math.min(p[0], q[0]) > 600)) w[5] = 11; } for (const [a, v, c] of [[602.2, 212, 614.4], [614.4, 223.6, 602.2], [614.4, 178.5, 602.2]]) k.wall(a, v, c, v, 13.5, 0, 10.9); };
 // tools to rework the survey of one hall: its walls, wings, dormers and assumed doors
 export const reworker = (data) => (id, f) => {
    
@@ -312,7 +312,7 @@ function framed(b) {
     F.flat(T, a - r, a, y, y + h, 0.035, LIME); F.flat(T, c, c + r, y, y + h, 0.035, LIME); F.box(T, a - r, c + r, 0, 0.05, y + h, y + h + r, LIME); F.box(T, a - r - 0.05, c + r + 0.05, 0, 0.1, y - 0.18, y, LIME); for (let i = 1; i < n; i++) { const m = a + i * (LIGHT + POST) - POST / 2; F.flat(T, m - POST / 2, m + POST / 2, y, y + h, 0.02, LIME_D); } } } };
 }
 function gables(P, gbs, tint, { gables: g, ends }) {
-  for (const [d, at, m, w, e, pk, cols, rows, o] of g) { const F = look(P, d, at, m, w); gable(F, gbs, 0, w, -0.4, 0.3, -1.5, e, pk, cols.flatMap((c) => (c.length ? rows.map((r, i) => (r.length ? r : [r, i ? 1.7 : 2.2])).map(([y, t]) => win(w / 2 + c[0], c[1], y, y + t, { n: c[2], ny: [0.34, 0.67].map((f) => y + f * t), ring: 0.2, frame: [0.05, 0.048, 0.044], w: 0.06 })) : [c].flatMap((s) => rows.map((y) => win(w / 2 + s, 1.35, y, y + 2, { ny: [y + 1.25], ring: 0.14, frame: [0.05, 0.048, 0.044], w: 0.06 }))))).concat((o.more || []).map(([c, y]) => win(w / 2 + c, 1.35, y, y + 1.7, { n: 2, ny: [y + 1.1], ring: 0.14, frame: [0.05, 0.048, 0.044], w: 0.06 })), tint, { cross: o.cross, slit: o.slit, back: o.end ? 0 : 7 }); if (o.gems) stones(F, gbs.trim, w, e, o.gems); }
+  for (const [d, at, m, w, e, pk, cols, rows, o] of g) { const F = look(P, d, at, m, w); gable(F, gbs, 0, w, -0.4, 0.3, -1.5, e, pk, cols.flatMap((c) => (c.length ? rows.map((r, i) => (r.length ? r : [r, i ? 1.7 : 2.2])).map(([y, t]) => win(w / 2 + c[0], c[1], y, y + t, { n: c[2], ny: [0.34, 0.67].map((f) => y + f * t), ring: 0.2, frame: [0.05, 0.048, 0.044], w: 0.06 })) : [c].flatMap((s) => rows.map((y) => win(w / 2 + s, 1.35, y, y + 2, { ny: [y + 1.25], ring: 0.14, frame: [0.05, 0.048, 0.044], w: 0.06 }))))).concat((o.more || []).map(([c, y]) => win(w / 2 + c, 1.35, y, y + 1.7, { n: 2, ny: [y + 1.1], ring: 0.14, frame: [0.05, 0.048, 0.044], w: 0.06 }))), tint, { cross: o.cross, slit: o.slit, back: o.end ? 0 : 7 }); if (o.gems) stones(F, gbs.trim, w, e, o.gems); }
   for (const [d, at, m, e, r] of ends) cross(look(P, d, at, m, 2), gbs, 1, e + r * 0.42, 1.5, 0);
 }
 
