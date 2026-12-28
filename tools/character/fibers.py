@@ -95,6 +95,25 @@ def bind_face_hair(head, part, recipe, materials, lashes_enabled=True):
             )
             add(x, y, 0, 0, arc, rng.uniform(0.53, 1))
 
+    # A second, finer layer sits underneath the stray hairs. Grow up from
+    # the medial edge, then sweep laterally towards the tapered tail. Add
+    # this last so the old lash and beard roots keep their exact seeds.
+    for sign in [-1, 1]:
+        under = np.random.default_rng(328 + sign)
+        for _ in range(round(6.8 * recipe["brows"])):
+            t = under.beta(1.55, 1.4)
+            x = 270 + 186 * t
+            axis = np.interp(x, [270, 316, 366, 423, 456], [205, 196, 194, 199, 202])
+            width = 5 + 3 * t
+            y = axis + np.clip(under.normal(), -2.1, 2.1) * width
+            length = under.uniform(15, 32)
+            dx = -length * (1 - 0.74 * t**6)
+            dy = (0.3 - 0.47 * t - 0.55 * t**6) * length + 0.44 * (axis - y)
+            arc = np.zeros((5, 3))
+            arc[:, 1] = np.array([0, 0.17, 0.28, 0.18, 0]) * under.uniform(0.5, 1.2)
+            arc[:, 2] = [-0.07, 0.34, 0.55, 0.50, 0.31]
+            add(x, y, dx, dy + under.normal(0, 2), arc, under.uniform(0.62, 1.04))
+
     def bind(locations):
         ids = np.array([tree.find_nearest((x, y, 0))[2] for x, y in locations])
         tri = triangles[ids]
@@ -118,7 +137,7 @@ def bind_face_hair(head, part, recipe, materials, lashes_enabled=True):
     splines = []
     for i, r in enumerate(rad):
         # Preserve the existing brow and beard seeds when swapping lash rigs.
-        color = 4 if not lashes[i] and rng.random() * 100 < recipe["gray"] else i % 3
+        color = len(materials) - 1 if not lashes[i] and rng.random() * 100 < recipe["gray"] else i % 3
         if i in separate:
             continue
         s = curves.splines.new("POLY")
