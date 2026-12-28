@@ -22,7 +22,7 @@ import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from 
 const HERO = /Hesburgh Library|Basilica|Notre Dame Stadium|Main Building|Washington Hall/, SASH = 8, MODERN = 7;
 // The doors this module builds; everything else keeps its own entrance. world.js asks the same question before drawing the plain ones.
 export function ownsDoor(d, b) { return !!b && !plain.has(d) && !!b.m && b.k !== 1 && !b.gq && !HERO.test(b.n); }
-export function kitFor(d, b) { const k = facadeOf(b), main = d[4]; if (b.k !== 0 || k === MODERN) return main ? 'modernGrand' : 'modern'; if (k === SASH) return 'sash'; return main ? 'gothicGrand' : 'gothic'; }
+export function kitFor(d, b) { if (d.kit) return d.kit; const k = facadeOf(b), main = d[4]; if (b.k !== 0 || k === MODERN) return main ? 'modernGrand' : 'modern'; if (k === SASH) return 'sash'; return main ? 'gothicGrand' : 'gothic'; }
 
 const H = 0.15, TREAD = 0.34;
 const NARROW = { gothicGrand: ['gothic', 'sash'], modernGrand: ['modern'], gothic: ['sash'] }, CLEAR = 0.3, plain = new WeakSet(); // plain: survey doors left to world.js, no portal fits there
