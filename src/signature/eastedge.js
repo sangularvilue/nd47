@@ -8,8 +8,9 @@ import { W } from '../geo.js';
 import { Face, turn, shade, gable, win, block, prism, stoneBay, portal, front, laid, greatArch, oakDoor, lantern, pier, tiers, arc, LIME, LIME_D, U } from './eastparts.js';
 import { TER, baseOf } from '../terrain.js';
 import { look, box, reworker } from './easthalls.js';
+import { MOREAU, drawMoreau, moreauSolids, prepareMoreau } from './moreau.js';
 
-const GUG = 198929103, WALSH = 665964202, MORRIS = 16149571, ECK = 76158404, BOOK = 71071152, MOREAU = 3184211, SANDNER = 594678479, SOFTBALL = 962420163, SOCCER = 16058814, RACLIN = 1144488451, INNOVATION = 147380432;
+const GUG = 198929103, WALSH = 665964202, MORRIS = 16149571, ECK = 76158404, BOOK = 71071152, SANDNER = 594678479, SOFTBALL = 962420163, SOCCER = 16058814, RACLIN = 1144488451, INNOVATION = 147380432;
 const near = (a, b, e = 0.4) => Math.abs(a - b) < e, within = (a, lo, hi) => a > lo && a < hi, DARK = [0.035, 0.035, 0.038], OAK = [0.34, 0.13, 0.045], WHITE = [0.68, 0.67, 0.63], SLATE = [0.95, 0.96, 0.98], METAL = [0.05, 0.048, 0.046], COPPER = [0.16, 0.07, 0.04];
 // a face from a to c on the line at, and where the survey's u or v falls on it
 const line = (P, d, at, a, c) => { const F = look(P, d, at, (a + c) / 2, c - a), up = d === 'E' || d === 'S'; return [F, (x) => (up ? x - a : c - x)]; };
@@ -33,7 +34,7 @@ export function prepareEdge(data) {
     k.wing(-29.1, -711.3, 13.8, 6, 9.6, 1, 6.8); k.wall(-42.9, -705.3, -42.9, -717.3, 9.6, 6.8); k.wall(-42.9, -717.3, -39.3, -717.3, 9.6); k.wall(-39.3, -705.3, -42.9, -705.3, 9.6); k.wing(-28.7, -744.2, 9.5, 3.5, 8.6, 1, 5.4); k.wall(-38.2, -740.7, -38.2, -747.7, 8.6, 5.4, 6.4); k.wall(-19.2, -747.7, -19.2, -740.7, 8.6, 5.4, 6.4);
     const i = k.b.m.findIndex((m) => near(m[2], 20.6, 0.1) && near(m[3], 4.5, 0.1)); if (i >= 0) for (const v of [-735.5, -727]) k.dormer(v, -3.6, 2.2, 11.6, i); k.door(-18.1, -712, 6); });
   on(BOOK, (k) => { away(k, [-70, -58, -731, -713]); away(k, [-86, -83, -728, -725]); away(k, [-105, -102, -731, -728]); k.drop((p, q) => near(p[1], -730.2, 0.3) && near(q[1], -730.2, 0.3) || near(p[1], -731.3, 0.3) && near(q[1], -731.3, 0.3) || near(p[0], -58.1, 0.3) && near(q[0], -58.1, 0.3) && Math.min(p[1], q[1]) < -718.9 || near(p[1], -728.2, 0.3) && near(q[1], -728.2, 0.3)); k.cut('v', -725.2, -98.6, -68.9); k.door(-65, -730.2, 5); });
-  on(MOREAU, (k) => { away(k, [144, 146, 499, 501]); k.drop((p, q) => near(p[1], 492.8, 0.3) && near(q[1], 492.8, 0.3) && q[0] < 155); for (const m of k.b.m) if (near(m[2], 9.4, 0.1) && near(m[3], 21.7, 0.1)) m[5] = 9.9; });
+  prepareMoreau(data);
   on(SANDNER, (k) => { away(k, [-62, -59, 65, 67]); k.drop((p, q, w) => Math.min(p[0], q[0]) < -60 && p[1] < 69.2 && q[1] < 69.2 || near(w[6], 1.5, 0.05) && w[4] > 8); k.cut('u', -59.8, 68.9, 103); k.cut('u', -65.1, 103, 117.5); k.cut('v', 103, -65.1, -59.8); k.wing(-64, 65.75, 4.4, 3.35, 8.7, 1, 1.75, 0, '4a3a30'); k.door(-68.3, 65.4, 5); });
   on(SOFTBALL, (k) => { k.b.w = []; k.b.m = []; k.wing(950.5, -921.5, 0.5, 0.5, -1.4); }); // all of it is drawn below; one wing under the ground keeps the roof maker going
   on(SOCCER, (k) => { k.b.w = []; k.b.m = []; k.b.rf = []; k.wing(920, -601, 0.5, 0.5, -1.4); });
@@ -96,12 +97,7 @@ const EDGE = {
     const G = look(P, 'S', -730.2, -105.85, 14.5); gable(G, gbs, 0, 14.5, -0.5, 0, -1.5, 11, 18.2, [...[3.2, 7.25, 11.3].map((s) => win(s, 1.3, 7.3, 9.4, { n: 2, ring: 0.18 })), ...[3.8, 10.7].map((s) => win(s, 2.7, 1.1, 2.4, { r: 1.6, pt: true, n: 3, ny: [2.4] }))], tint, { slit: [0.6, 1.9, 1] }); for (const s of [0.45, 7.25, 14.05]) pier(G, gbs, s, 0.85, [[0.7, 4.4], [0.35, s === 7.25 ? 6 : 8.6]], tint);
   },
   // the chapel towards the lake: a pale screen of fins under a flat vault, the white cross before it
-  [MOREAU](P, gbs) {
-    const T = gbs.trim, F = look(P, 'S', 492.8, 145.05, 18.9), L = F.L, C = [0.62, 0.58, 0.46], N = 10, y0 = 9.4, y1 = 11.4, v = (s) => y0 + (y1 - y0) * (1 - ((s - L / 2) / (L / 2)) ** 2);
-    for (let i = 0; i < N; i++) { const a = L * i / N, b = L * (i + 1) / N; T.quad(F.P(a, -0.9, -1.5), F.P(b, -0.9, -1.5), F.P(b, -0.9, v(b)), F.P(a, -0.9, v(a)), ...U, shade(C, 0.62)); T.quad(F.P(a, 1, v(a)), F.P(b, 1, v(b)), F.P(b, 1, v(b) + 0.45), F.P(a, 1, v(a) + 0.45), ...U, WHITE); T.quad(F.P(b, 1, v(b)), F.P(a, 1, v(a)), F.P(a, -0.9, v(a)), F.P(b, -0.9, v(b)), ...U, shade(WHITE, 0.7)); T.quad(F.P(a, 1, v(a) + 0.45), F.P(b, 1, v(b) + 0.45), F.P(b, -35, v(b) + 0.45), F.P(a, -35, v(a) + 0.45), ...U, [0.45, 0.45, 0.43]); }
-    for (let i = 0; i <= 15; i++) { const s = 0.15 + (L - 0.3) * i / 15; F.box(T, s - 0.09, s + 0.09, -0.9, -0.1, -1.5, v(s), C, false, false); } for (let j = 1; j < 9; j++) { const y = j * 1.15, w = 0.05; F.flat(T, 0, L, y - w, y + w, -0.55, C); } for (const s of [0, L - 0.35]) F.box(T, s, s + 0.35, -1, 0.9, -1.5, 9.8, WHITE, false, false); for (const d of ['W', 'E']) { const [G] = line(P, d, d === 'W' ? 135.55 : 154.55, 492.8, 527); G.flat(T, 0, G.L, 9.6, 9.95, 0.03, WHITE); }
-    prism(P, gbs, PIN(144.8, 145.2, 475.1, 475.5), -9, 23.5, { stone: WHITE, roof: false, cap: 0 }); prism(P, gbs, PIN(142.4, 147.6, 475.12, 475.48), 19.4, 19.8, { stone: WHITE, roof: false, cap: 0 }); T.quad(...PIN(142.4, 147.6, 475.12, 475.48).map((p) => W(P(...p), 19.8)), ...U, WHITE); T.quad(...PIN(142.4, 147.6, 475.12, 475.48).reverse().map((p) => W(P(...p), 19.4)), ...U, shade(WHITE, 0.7));
-  },
+  [MOREAU]: drawMoreau,
   // the gabled porch on white columns with an arched window over it; slate mansards with round-headed dormers behind
   [SANDNER](P, gbs, tint) {
     const T = gbs.trim, B = gbs.plain, WD = [0.075, 0.045, 0.032], q = PIN(-68.3, -59.8, 62.6, 68.9), w = (s, y0, y1, k = 1) => win(s, 0.95 * k, y0, y1, { n: 1, ring: 0.1, frame: METAL });
@@ -172,7 +168,7 @@ const piers = (d, at, ws, h, o) => ws.map((w) => (d === 'S' ? box(w - h, w + h, 
   [GUG]: [box(790.7, 794, -339.2, -278.6), box(787, 791, -278.7, -265.3), box(786.7, 791, -333, -319.8), box(785.7, 787, -329.3, -323.5), ...piers('W', 787, [-278.25, -265.75], 0.45, 0.9)], [WALSH]: [box(344.7, 350, -926, -920), box(346.2, 350.5, -936, -926)], [MORRIS]: [box(-21.3, -12.4, -467, -458.7), ...CANOPY.map(([u, v]) => pin(u, v, 0.66)), ...piers('E', -14.5, [0, 1, 2, 3, 4, 5].map((i) => -524.8 + 6.4 * i), 0.43, 0.75)],
   [ECK]: [box(-18.2, -15.3, -717.3, -705.3), box(-42.9, -39.2, -717.3, -705.3), ...piers('E', -15.3, [-716.8, -705.8], 0.48, 0.85)],
   [INNOVATION]: [box(2.3, 3.3, -1433.1, -1424.3), box(2.3, 3.3, -1418.5, -1409.7), box(2.9, 3.3, -1443.8, -1434.5), box(2.9, 3.3, -1401, -1394.1), box(11.2, 12.2, -1380.3, -1373.1), box(11.2, 12.2, -1393.9, -1386.7)],
-  [BOOK]: [box(-68.9, -58.1, -731, -713.6), box(-98.6, -68.9, -728.2, -725), box(-113.1, -98.6, -730.2, -727), ...piers('S', -731, [-68.35, -58.65], 0.63, 1.25), ...piers('S', -728.2, [1, 2, 3, 4, 5].map((i) => -98.6 + 4.95 * i), 0.4, 0.6), ...piers('S', -730.2, [-112.65, -105.85, -99.05], 0.43, 0.7)], [MOREAU]: [pin(145, 475.3, 0.25), box(135.6, 135.95, 491.8, 493), box(154.15, 154.5, 491.8, 493)], [SANDNER]: [box(-68.3, -67.4, 62.6, 63.5), box(-68.3, -67.4, 68, 68.9), pin(-67.85, 64.7, 0.27), pin(-67.85, 66.8, 0.27), box(-68.3, -65.65, 62.6, 63), box(-62.45, -59.8, 62.6, 63), box(-68.3, -65.65, 68.5, 68.9), box(-62.45, -59.8, 68.5, 68.9)],
+  [BOOK]: [box(-68.9, -58.1, -731, -713.6), box(-98.6, -68.9, -728.2, -725), box(-113.1, -98.6, -730.2, -727), ...piers('S', -731, [-68.35, -58.65], 0.63, 1.25), ...piers('S', -728.2, [1, 2, 3, 4, 5].map((i) => -98.6 + 4.95 * i), 0.4, 0.6), ...piers('S', -730.2, [-112.65, -105.85, -99.05], 0.43, 0.7)], [MOREAU]: moreauSolids(), [SANDNER]: [box(-68.3, -67.4, 62.6, 63.5), box(-68.3, -67.4, 68, 68.9), pin(-67.85, 64.7, 0.27), pin(-67.85, 66.8, 0.27), box(-68.3, -65.65, 62.6, 63), box(-62.45, -59.8, 62.6, 63), box(-68.3, -65.65, 68.5, 68.9), box(-62.45, -59.8, 68.5, 68.9)],
   [RACLIN]: RAC_SOLID, [SOFTBALL]: [[[944.3, -920.6], [953.6, -928.3], [957.6, -924.2], [948.2, -915.2]], box(944.5, 957, -914.6, -890.1), box(957.9, 979.5, -926.9, -914)], [SOCCER]: [box(913.1, 924.3, -607.2, -603.3), box(913.1, 924.3, -599.5, -595.6), box(915.7, 924.3, -603.3, -599.5), box(914.9, 924.3, -612.9, -607.2), box(914.9, 924.3, -595.6, -589.8), box(922.6, 936.7, -643.7, -559.9), box(917.8, 924.3, -645.5, -639.3), box(917.8, 924.3, -563.4, -556.9), box(936.7, 941, -612.9, -589.8)],
 };
 export const edgeSolids = (b) => { const P = turn(b.ax || 0); return SOLID[b.id]?.map((o) => Object.assign(o.map((q) => P(...q)), o.low ? { low: true } : {})); };
