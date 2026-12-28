@@ -7,12 +7,13 @@ import { mulberry, inPoly } from './geo.js';
 import { GROUND } from './ground.js';
 import { spray } from './eztrees.js';
 import { Bushes, KINDS, KIND_MEAN, uEye, uCut } from './thicket.js';
+import { uOn, needleMeshes } from './needles.js';
 import { BRUSH, LAWNS, REEDS, STONY, TRUNKS } from './lakeshore.data.js';
 
 // The mirror draws the simple form of everything here: hide = close forms, show = simple forms that stand in for them, cut = whether the simple reeds round the eye give way
-export const MIRRORED = { hide: [], show: [], thin: [], cut: uCut,
+export const MIRRORED = { hide: [], show: [], thin: [], needles: needleMeshes, cut: uCut,
   // the thicket within its r of the eye, half the reeds: more the ripples do not show. Returns how to put everything back
-  begin(eye, extra) { const was = [], set = (o, v) => { was.push([o, o.visible, o.count]); o.visible = v; }; for (const o of [...extra, ...this.hide]) set(o, false); for (const { o, r, stand } of this.show) { const s = o.boundingSphere; set(o, (o.visible || stand()) && Math.hypot(s.center.x - eye.x, s.center.z - eye.z) - s.radius < r); o.count = Math.ceil(o.count * 0.18); } for (const o of this.thin) { set(o, o.visible); o.count = Math.ceil(o.count * 0.28); } this.cut.value = 0; return () => { for (const [o, v, n] of was.reverse()) { o.visible = v; if (n !== undefined) o.count = n; } this.cut.value = 1; }; } };
+  begin(eye, extra) { const was = [], set = (o, v) => { was.push([o, o.visible, o.count]); o.visible = v; }; for (const o of [...extra, ...this.hide]) set(o, false); for (const { o, r, stand } of this.show) { const s = o.boundingSphere; set(o, (o.visible || stand()) && Math.hypot(s.center.x - eye.x, s.center.z - eye.z) - s.radius < r); o.count = Math.ceil(o.count * 0.18); } for (const o of this.thin) { set(o, o.visible); o.count = Math.ceil(o.count * 0.28); } this.cut.value = 0; uOn.value = 0; for (const o of this.needles) set(o, false); return () => { for (const [o, v, n] of was.reverse()) { o.visible = v; if (n !== undefined) o.count = n; } this.cut.value = 1; uOn.value = 1; }; } };
 const NEAR = 8.5, uNear = { value: new THREE.Vector3(1e9, 1e9, 0) };
 const nz = (x, y) => 0.5 + 0.5 * Math.sin(x / 7.1 + 1.7 * Math.sin(y / 11.3)) * Math.cos(y / 8.7 + 1.3 * Math.sin(x / 13.1));
 const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -154,9 +155,10 @@ export function buildThicket(data, scene, T) {
   const open = (x, y) => { const [d, s] = bank(x, y); if (d > 13 || (GROUND.maps?.at(x, y)[0] ?? 99) > 13) return false; return (s + 5 * nz(s * 0.31, 3)) % 38 < 17; }, viewed = (x, y) => VIEWS.some(([a, b, u, v, w, r]) => { const dx = x - a, dy = y - b, d = Math.hypot(dx, dy); return d < 5 || (d < r && Math.acos((dx * u + dy * v) / d) < w); });
   const cell = 1.5, taken = new Map(), key = (i, j) => i * 4096 + j; // no two feet closer than their breadth allows
   for (let j = 0; j < BRUSH.h * BRUSH.cell / cell; j++) for (let i = 0; i < BRUSH.w * BRUSH.cell / cell; i++) { const x = BRUSH.x0 + (i + rng()) * cell, y = BRUSH.y0 + (j + rng()) * cell, b = brush(x, y); if (b < 0.2) continue;
-    const mass = ss(0.3, 0.5, 0.55 * nz(x * 0.9 + 11, y * 0.9) + 0.45 * nz(x * 2.6, y * 2.6 + 50)); if (rng() > b * (0.05 + 1.02 * mass) * (lite ? 0.45 : 1) || stony(x, y) === 1 || wetAt(x, y)) continue; const d = clear(x, y); if (d < 0.7) continue;
-    let h = mass > 0.6 && rng() < 0.74 ? 1.3 + 1.3 * rng() ** 1.5 : 0.45 + 0.7 * rng(); const room = d - 0.35; h = Math.min(h, room * 1.25 + 0.15); if (h < 0.35 || viewed(x, y)) continue; if (open(x, y)) { if (rng() < 0.8) continue; h = Math.min(h, 0.4 + 0.25 * rng()); }
-    if (h > 1.2) { let near = false; for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) { const o = taken.get(key(i + a, j + e)); if (o && Math.hypot(o[0] - x, o[1] - y) < 1.15) near = true; } if (near) h = 0.5 + 0.4 * rng(); else taken.set(key(i, j), [x, y]); }
+    const mass = ss(0.4, 0.58, 0.55 * nz(x * 0.9 + 11, y * 0.9) + 0.45 * nz(x * 2.6, y * 2.6 + 50)); if (rng() > b * (0.035 + 1.15 * mass) * (lite ? 0.45 : 1) || stony(x, y) === 1 || wetAt(x, y)) continue; const d = clear(x, y); if (d < 0.7) continue;
+    // knee-high at the edge of a stand, 3 m in its middle, no two alike; where the path leaves little room most are missing rather than all low
+    let h = 0.4 + 2.6 * (0.2 + 0.8 * mass) * rng() ** (1.9 - 1.35 * mass); const room = d - 0.35, most = room * 1.25 + 0.15; if (h > most) { if (rng() < 0.93 - 0.4 * most / h) continue; h = most; } if (h < 0.95 && rng() < 0.6) continue; if (h < 0.35 || viewed(x, y)) continue; if (open(x, y)) { if (rng() < 0.88) continue; h = Math.min(h, 0.4 + 0.4 * rng()); }
+    if (h > 1.2) { let near = false; for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) { const o = taken.get(key(i + a, j + e)); if (o && Math.hypot(o[0] - x, o[1] - y) < 1.3) near = true; } if (near) { if (rng() < 0.72) continue; h = 0.4 + 0.8 * rng(); } else taken.set(key(i, j), [x, y]); }
     if (halls.some((o) => Math.hypot(o.c[0] - x, o.c[1] - y) < 70 && [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].some(([u, v]) => inPoly([x + u, y + v], o.o)))) continue;
     // one kind to a stand, a stranger here and there; willow at the water, dogwood in patches
     const z = nz(x * 0.75 + 70, y * 0.75 + 20), wet = bank(x, y)[0], kind = rng() < 0.14 ? rng() * 4 | 0 : wet < 3 && nz(x * 0.6, y * 0.6 + 200) > 0.6 ? 3 : z < 0.26 ? 1 : z < 0.7 ? 0 : 2, big = h > 1.15, f = kind * 2 + (big ? 0 : 1), P = B.size(f), k = h / P.top, w = Math.min(k * (1 + 0.35 * rng()), (room + 0.5) / P.wide * 1.1);

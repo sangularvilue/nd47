@@ -19,6 +19,8 @@ import { lyonsBeds } from '../signature/south.js';
 import { mainPlants } from '../signature/mainplants.js';
 import { bedShift, FRONT_BEDS } from './walks/front.js';
 import { axisMove } from '../axis.js';
+import { yewTips } from '../needles.js';
+import { needleLight } from '../eztrees.js';
 import { bakeFar, farMaterial, DITHER } from './planting/far.js';
 
 const DIR = new URL('../../assets/planting/', import.meta.url).href, CUT = 0.42;
@@ -262,6 +264,7 @@ export async function build(ctx) {
   // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along
   const WIDE = { round: 0.55, dome: 0.52, viburnum: 0.5, cone: 0.42 }; if (!stage) for (const [t, x, y, , k] of quad) if (WIDE[t]) { const r = WIDE[t] * k; if (data.roads.some((w) => w.p.some((q, i) => i && Math.hypot(q[0] - x, q[1] - y) < 150 && onSeg(x, y, w.p[i - 1], q) < w.w / 2 + r + 0.1))) continue; ctx.colliders.push({ o: Array.from({ length: 6 }, (_, i) => [x + r * Math.cos(i * 1.0472), y + r * Math.sin(i * 1.0472)]) }); }
 
+  const tips = lite || quality !== 'ultra' ? null : yewTips(Object.fromEntries(['yew', 'round', 'hedge', 'tip'].filter((k) => items[k]).map((k) => [k, MAKERS[k](0)])), scene, needleLight()); if (stage && tips) scene.traverse((o) => { if (o.name === 'needles yew') installMaterial(o.material, null); });
   const last = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), lastLook = new THREE.Vector3();
   function fill(cam) {
     const f = Math.hypot(look.x, look.z) || 1, lx = look.x / f, lz = look.z / f, all = Math.abs(look.y) > 0.7, tan = Math.tan(Math.min(1.35, Math.atan(Math.tan(camera.fov * 0.00873) * Math.hypot(camera.aspect, 1)) + 0.2));
@@ -288,7 +291,7 @@ export async function build(ctx) {
   };
   return { stats, update(dt, cam) { beds();
     U.eye.value.copy(cam); camera.getWorldDirection(look); const high = cam.y - TER.h(cam.x, -cam.z) > 260; group.visible = !high; if (high) return;
-    if (last.distanceToSquared(cam) > 1.2 || lastLook.distanceToSquared(look) > 0.012) { last.copy(cam); lastLook.copy(look); fill(cam); }
+    if (last.distanceToSquared(cam) > 1.2 || lastLook.distanceToSquared(look) > 0.012) { last.copy(cam); lastLook.copy(look); fill(cam); tips?.(cam, types); }
   } };
 
   // the stage: an 8 m bed and its wall, on open lawn
