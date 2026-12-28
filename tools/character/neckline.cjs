@@ -4,10 +4,10 @@ const { runCache } = require('./browser.cjs');
 runCache(async (page) => {
   const game = process.argv.includes('--game');
   const report = await page.evaluate(
-    async ({ game, growth }) => {
+    async ({ game, growth, fits, excerpt }) => {
       const { Ray, Vector3 } = await import('three');
       const { countCrossings } = await import('./tools/character/intersections.mjs');
-      const { character, pack } = await import('./src/character/nd47.mjs');
+      const { character, pack, filmTake } = await import('./src/character/nd47.mjs');
       const { cast, growthCast } = await import('./src/character/recipe.mjs');
       const body = await pack(game ? 'outfit1' : 'outfit0'),
         head = await pack(game ? 'face2' : 'face0');
@@ -21,18 +21,26 @@ runCache(async (page) => {
         if (f.some((k) => head.pos[3 * k + 1] < -0.103 && head.pos[3 * k + 2] < -0.02)) tri.push(f);
       }
       const report = [];
-      for (const recipe of growth ? growthCast : cast) {
-        const a = await character(recipe, game ? 'game' : 'film');
-        for (const [mode, time] of [
-          ['Talk', 2.63],
-          ['Talk', 106 / 24],
-          ['Talk', 7.21],
-          ['Turn', 0.78],
-          ['Sit', 0],
-          ['Reach', 0],
-          ['Walk', 0.2],
-          ['Walk', 0.8],
-        ]) {
+      const people = excerpt ? cast.slice(0, 1) : growth ? growthCast : cast;
+      const recipes = fits
+        ? people.flatMap((actor) => ['Regular', 'Tailored', 'Loose'].map((fit) => ({ ...actor, fit })))
+        : people;
+      const clip = excerpt ? await filmTake() : null;
+      for (const recipe of recipes) {
+        const a = await character(recipe, game ? 'game' : 'film', clip);
+        const poses = excerpt
+          ? Array.from({ length: 24 }, (_, i) => ['Talk', (110 + i) / 24])
+          : [
+              ['Talk', 2.63],
+              ['Talk', 106 / 24],
+              ['Talk', 7.21],
+              ['Turn', 0.78],
+              ['Sit', 0],
+              ['Reach', 0],
+              ['Walk', 0.2],
+              ['Walk', 0.8],
+            ];
+        for (const [mode, time] of poses) {
           const state = a.seek(time, mode, true);
           const p = a.actor.mesh.geometry.attributes.position;
           const neck = a.actor.mesh.matrixWorld;
@@ -82,6 +90,8 @@ runCache(async (page) => {
           report.push({
             crossings,
             name: recipe.name,
+            ...(fits && { fit: recipe.fit }),
+            ...(excerpt && { frame: Math.round(time * 24) }),
             mode,
             time,
             hits: measured.length,
@@ -95,7 +105,12 @@ runCache(async (page) => {
       }
       return report;
     },
-    { game, growth: process.argv.includes('--growth') },
+    {
+      game,
+      growth: process.argv.includes('--growth'),
+      fits: process.argv.includes('--fits'),
+      excerpt: process.argv.includes('--excerpt'),
+    },
   );
   console.log(JSON.stringify(report, null, 2));
   for (const row of report)

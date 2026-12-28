@@ -423,7 +423,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     if (contact === 0) return;
     const d = Math.hypot(p.x, p.z);
     const covered = smooth(-0.002, -0.014, h);
-    const limit = lo.radius + t * (hi.radius - lo.radius) - 0.0035 - 0.28 * Math.max(0, h) - 0.003 * covered;
+    const limit = lo.radius + t * (hi.radius - lo.radius) - 0.002 - 0.24 * Math.max(0, h) - 0.003 * covered;
     const shift = Math.min(0.008 * (1 - covered), Math.max(-0.012 - 0.036 * covered, limit - d)) * contact;
     const factor = 1 + shift / Math.max(0.001, d);
     p.x *= factor;

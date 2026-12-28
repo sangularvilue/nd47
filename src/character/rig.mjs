@@ -133,6 +133,11 @@ export function makeRig(asset, r) {
         // The crew is cut on a slope. Lift its joining seam toward the
         // folded edge using the same field on both sides of the UV split.
         // Keep the inside lip seated against the existing neck contour.
+        // The loose body has extra ease below the seam. Let the elastic
+        // crew recover toward the neck instead of widening by that amount.
+        const recovery = Math.max(0, ease) * 0.34 * opening;
+        result.x -= x * recovery;
+        result.z -= (z - 0.02) * recovery;
         const across = y + 0.39 * z;
         const seam = smooth(1.39, 1.449, across) * smooth(1.477, 1.449, across);
         const band = smooth(0.115, 0.082, Math.hypot(x, z - 0.019));
@@ -148,6 +153,14 @@ export function makeRig(asset, r) {
         result.y -= stand * (0.014 + 0.003 * side + 0.0025 * fold);
         result.x -= stand * (0.076 * x * (1 - front) + 0.002 * fold);
         result.z += stand * (0.01 * back + 0.006 * front + 0.002 * fold);
+        // Roll the high side panels toward the tee, fading out before
+        // the nape and placket where the two layers already sit close.
+        const roll = stand * smooth(0.044, 0.086, ax) * smooth(-0.045, 0, z) * smooth(0.078, 0.031, z);
+        // The stand loses room over a narrow shoulder. Reserve the
+        // extra space for the inner crew, especially in tailored fits.
+        const travel = 0.007 + 0.0045 * smooth(-0.08, 0, shoulder) + Math.min(0, ease) * 0.09;
+        result.x -= side * travel * roll;
+        result.y -= 0.004 * roll;
         // Spread the leading edges of the open jacket over the ribbing.
         // A slight unequal pull keeps the edges off the same horizontal.
         const lapel = front * smooth(1.343, 1.431, y) * smooth(0.103, 0.035, ax);
