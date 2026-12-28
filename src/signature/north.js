@@ -225,10 +225,13 @@ function sashes(m, v, ix) {
   const span = (t) => { const [i, j, l] = [ix[t], ix[t + 1], ix[t + 2]], w = (p, q) => Math.hypot(X(p) - X(q), Z(p) - Z(q)), y = [Y(i), Y(j), Y(l)]; return [Math.max(w(i, j), w(j, l), w(l, i)), Math.max(...y) - Math.min(...y), (X(i) + X(j) + X(l)) / 3, (y[0] + y[1] + y[2]) / 3, (Z(i) + Z(j) + Z(l)) / 3]; };
   const rails = new Map(), down = new Set(); for (let t = 0; t < ix.length; t += 3) { if (!frame(ix[t])) continue; const [w, h] = span(t); if (w < 0.85 || w > 1.55 || h < 0.08 || h > 0.105) continue; const y = Y(ix[t]); if (y < 4 || y > 13) continue;
     const lo = [0, 1, 2].map((i) => ix[t + i]), x0 = Math.min(...lo.map(X)), x1 = Math.max(...lo.map(X)), z0 = Math.min(...lo.map(Z)), z1 = Math.max(...lo.map(Z)), c = [(x0 + x1) / 2, (z0 + z1) / 2]; rails.set(c.map((q) => Math.round(q * 4)).join() + (y | 0), [...c, y, Math.hypot(x1 - x0, z1 - z0) / 2]); }
-  const W = [...rails.values()], keep = new Uint32Array(ix.length); let o = 0;
+  const W = [...rails.values()], keep = new Uint32Array(ix.length), TH = 0.0412241, cs = Math.cos(TH), sn = Math.sin(TH); let o = 0;
+  const inTower = (x, z, w) => { const p = x - 19.4, q = -z + 28.5, a = p * cs + q * sn, b = p * sn - q * cs; return TOWERS.some((c) => { const r = Math.hypot(a - c[0], b - c[1]); if (r < 2.15 || r > 2.42) return false; const d = Math.atan2(b - c[1], a - c[0]) / (Math.PI / 2); return w < 0.062 || Math.abs(d - Math.round(d)) < 0.055; }); }; // bars, and the post in the middle of a window that looks along an axis
   for (let t = 0; t < ix.length; t += 3) {
     if (frame(ix[t])) { const [w, h, x, y, z] = span(t); if (y > 2.3 && y < 14) {
-      if (h < 0.066 && w > 0.5 && w < 1.6 && h > 0.001 && W.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[3] && Math.abs(y - q[2]) < 2)) continue; // bars across
+      if (w < 0.13 && h > 0.35 && inTower(x, z, w)) continue;
+      if (w < 0.1 && h < 0.1 && W.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[3] - 0.13 && Math.abs(y - q[2]) < 2)) continue; // their ends
+      if (h < 0.066 && w > 0.5 && w < 1.6 && W.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[3] && Math.abs(y - q[2]) < 2 && Math.abs(y - q[2]) > (h > 0.001 ? 0 : 0.11))) continue; // bars across
       if (w < 0.13 && h > 0.35 && W.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[3] - 0.13 && y - q[2] < 1.2 && y - q[2] > -2)) continue; // bars and posts upright
       if (h < 0.105 && (y > 8.4 && y < 8.8 || y > 12.1 && y < 12.45)) for (let i = 0; i < 3; i++) down.add(ix[t + i]); } }
     keep[o++] = ix[t]; keep[o++] = ix[t + 1]; keep[o++] = ix[t + 2];
