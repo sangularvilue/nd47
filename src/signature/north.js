@@ -13,7 +13,7 @@ const ASH = [0.41, 0.345, 0.245], CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.4
 
 // painted parts by the colour they have in the bake
 const PAINT = {
-  Sorin3: [[[114, 118, 128], [0.70, 0.80, 0.98]], [[71, 70, 67], BUFF], [[70, 62, 51], [0.42, 0.365, 0.28]], [[24, 14, 9], OAK]],
+  Sorin3: [[[114, 118, 128], [0.70, 0.80, 0.98]], [[50, 52, 55], [0.05, 0.043, 0.036]], [[71, 70, 67], BUFF], [[70, 62, 51], [0.42, 0.365, 0.28]], [[24, 14, 9], OAK]],
   LaFortune6: [[[75, 66, 54], [0.56, 0.46, 0.30], BROWN], [[91, 75, 71], [0.46, 0.35, 0.27]], [[24, 14, 9], OAK], [[35, 20, 13], OAK_D]],
   ZahmCavanaugh11: [[[105, 106, 121], [0.98, 0.86, 0.69]], [[64, 36, 19], [0.115, 0.05, 0.022]], [[77, 48, 29], [0.13, 0.056, 0.02]]],
   StEdwards10: [[[10, 9, 8], [0.07, 0.048, 0.036]], [[24, 14, 9], OAK], [[128, 133, 146], [0.66, 0.56, 0.58]]],
@@ -59,6 +59,15 @@ function chimney(B, T, a0, a1, b0, b1, y0, y1) { // corbelled head under a stone
   box(B, a0 - 0.04, a1 + 0.04, b0 - 0.04, b1 + 0.04, y1 - 0.3, y1 - 0.14, WHITE, 0.88); box(T, a0 - 0.12, a1 + 0.12, b0 - 0.12, b1 + 0.12, y1 - 0.14, y1, BUFF, 0.7);
 }
 
+// --- Sorin's towers: smooth cones of slate that swell a little, a brown moulding under them, a brown cap of lead under the finial (by eye: residentiallife.nd.edu, sorin-college). Places and height: the baked model
+const TOWERS = [[-78.44, 84.45], [-78.44, 121.65], [-102.34, 84.35], [-102.34, 121.55]], SWELL = [[2.7, 15.55], [2.62, 15.9], [2.36, 16.95], [1.97, 18.3], [1.5, 19.45], [1.0, 20.4], [0.5, 21.25]], MOULD = [[2.52, 15.26], [2.62, 15.34], [2.76, 15.42], [2.78, 15.56], [2.66, 15.6]], LEAD = [[0.55, 21.2], [0.55, 21.3], [0.36, 21.55], [0.24, 21.95], [0.2, 22.15]];
+function cones(B, R, T, l) {
+  const n = l < 2 ? 40 : l < 3 ? 24 : 12, k = [0.41667, 0.41667]; for (const [a, b] of TOWERS) { const at = (i, [r, y]) => [a + Math.cos(i / n * 2 * Math.PI) * r, b + Math.sin(i / n * 2 * Math.PI) * r, y];
+    const ring = (M, L, c, rough, uv) => { for (let j = 0; j + 1 < L.length; j++) for (let i = 0; i < n; i++) face(M, [at(i + 1, L[j]), at(i, L[j]), at(i, L[j + 1]), at(i + 1, L[j + 1])], c, rough, uv); };
+    ring(R, SWELL, [0.70, 0.80, 0.98], 0.6, k); if (l < 3) { ring(T, MOULD, BROWN, 0.55); ring(T, LEAD, BROWN, 0.5); }
+    if (l < 2) for (let j = 0; j < 26; j++) { const w = j / 26 * 2 * Math.PI, c = Math.cos(w), s = Math.sin(w), q = (r, t, y) => [a + c * r - s * t, b + s * r + c * t, y], i = 2.44, o = 2.63, h = -0.12, y = 14.42, z = 14.62, e = 15.3; // brick corbels under the moulding
+      face(B, [q(o, -h, z), q(o, h, z), q(o, h, e), q(o, -h, e)], WHITE, 0.88); face(B, [q(i, -h, y), q(i, h, y), q(o, h, z), q(o, -h, z)], WHITE, 0.88); face(B, [q(i, -h, y), q(o, -h, z), q(o, -h, e), q(i, -h, e)], WHITE, 0.88); face(B, [q(o, h, z), q(i, h, y), q(i, h, e), q(o, h, e)], WHITE, 0.88); } }
+}
 // --- Sorin: the two gabled dormers of the north and south fronts and the great chimney in the court (all in the lidar), an oak door under the porch
 function* sorin(l, Mesh) {
   const B = new Mesh(), T = new Mesh(), R = new Mesh(), h = 2.6, y0 = 13.9, ey = 15.42, top = 17.72;
@@ -71,7 +80,7 @@ function* sorin(l, Mesh) {
       const V = [[e, 0.34, d - 0.36], [0, 0.34, u - 0.42], [0, 0.34, u + 0.03], [e, 0.34, d + 0.03]]; q(T, s < 0 ? V : V.reverse(), BROWN, 0.55); const U = [[e, 0, d - 0.36], [0, 0, u - 0.42], [0, 0.34, u - 0.42], [e, 0.34, d - 0.36]]; q(T, s < 0 ? U : U.reverse(), BROWN, 0.55); const E = [[e, 0.34, d - 0.36], [e, back(d), d - 0.1], [e, back(d), d + 0.03], [e, 0.34, d + 0.03]]; q(T, s > 0 ? E : E.reverse(), BROWN, 0.55); }
     if (l < 3) for (const s of [-1.25, 0, 1.25]) { sash(T, F, s - 0.43, s + 0.43, 14.47, 15.22, 2, l, o); if (l < 2) { slab(T, F, s - 0.52, s + 0.52, o, o + 0.1, 14.33, 14.47, BUFF, 0.7); slab(T, F, s - 0.56, s + 0.56, o, o + 0.05, 15.22, 15.5, BUFF, 0.7); } }
   }
-  yield; chimney(B, T, -99.1, -96.9, 109.7, 111.5, 0, 23.6);
+  yield; cones(B, R, T, l); chimney(B, T, -99.1, -96.9, 109.7, 111.5, 0, 23.6);
   if (l < 2) doors(T, frame([-75.23, 103], [1, 0]), 1.9, 1.07, 3.67, 0.004, l);
   yield ['brick', B.build()]; yield ['slate2', R.build()]; yield ['plain', T.build()];
 }
@@ -209,10 +218,30 @@ export const northGround = () => [
 const HAYES_OUT = (P) => P.every((p) => p[1] > 213.75) || P.every((p) => p[0] > 92 && p[0] < 109.8 && p[1] < 194.05 && p[2] < 4.6 && (p[1] < 193.62 || p[0] < 99.75)) && P.some((p) => p[1] < 193.62);
 export const noBikes = (m, v, ix) => edit(m, v, ix, () => false, (P) => P.every((p) => p[0] > 103.5 && p[0] < 125.6 && p[1] > 189.7 && p[1] < 192.1 && p[2] < 2) || P.every((p) => (p[0] > 104 && p[0] < 115.6 || p[0] > 130 && p[0] < 138.6) && p[1] > -16.6 && p[1] < -10.6 && p[2] > 1.1 && p[2] < 2.8)); // the bake's rows of bicycles with solid wheels: before Hayes' steps, and north of Cavanaugh and Zahm
 export const BAKED_RACKS = [[109.8, -13.8], [134.4, -13.8]]; // where the latter stood: extras/streetscape puts its own there
+// Sorin's windows were baked as casements with glazing bars: they are sashes, one pane over one, with a transom light on the ground floor only (by eye: tour.nd.edu, sorin-hall).
+// Bars and middle posts go; the rail of the upper floors comes down to the middle of its window
+function sashes(m, v, ix) {
+  const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535, X = (i) => m.lo[0] + s[i * 10] * k, Y = (i) => m.lo[1] + s[i * 10 + 1] * k, Z = (i) => m.lo[2] + s[i * 10 + 2] * k, frame = (i) => v[i * 20 + 16] === 50 && v[i * 20 + 17] === 52 && v[i * 20 + 18] === 55;
+  const span = (t) => { const [i, j, l] = [ix[t], ix[t + 1], ix[t + 2]], w = (p, q) => Math.hypot(X(p) - X(q), Z(p) - Z(q)), y = [Y(i), Y(j), Y(l)]; return [Math.max(w(i, j), w(j, l), w(l, i)), Math.max(...y) - Math.min(...y), (X(i) + X(j) + X(l)) / 3, (y[0] + y[1] + y[2]) / 3, (Z(i) + Z(j) + Z(l)) / 3]; };
+  const rails = new Map(), down = new Set(); for (let t = 0; t < ix.length; t += 3) { if (!frame(ix[t])) continue; const [w, h] = span(t); if (w < 0.85 || w > 1.55 || h < 0.08 || h > 0.105) continue; const y = Y(ix[t]); if (y < 4 || y > 13) continue;
+    const lo = [0, 1, 2].map((i) => ix[t + i]), x0 = Math.min(...lo.map(X)), x1 = Math.max(...lo.map(X)), z0 = Math.min(...lo.map(Z)), z1 = Math.max(...lo.map(Z)), c = [(x0 + x1) / 2, (z0 + z1) / 2]; rails.set(c.map((q) => Math.round(q * 4)).join() + (y | 0), [...c, y, Math.hypot(x1 - x0, z1 - z0) / 2]); }
+  const W = [...rails.values()], keep = new Uint32Array(ix.length), TH = 0.0412241, cs = Math.cos(TH), sn = Math.sin(TH); let o = 0;
+  const inTower = (x, z, w) => { const p = x - 19.4, q = -z + 28.5, a = p * cs + q * sn, b = p * sn - q * cs; return TOWERS.some((c) => { const r = Math.hypot(a - c[0], b - c[1]); if (r < 2.15 || r > 2.42) return false; const d = Math.atan2(b - c[1], a - c[0]) / (Math.PI / 2); return w < 0.062 || Math.abs(d - Math.round(d)) < 0.055; }); }; // bars, and the post in the middle of a window that looks along an axis
+  for (let t = 0; t < ix.length; t += 3) {
+    if (frame(ix[t])) { const [w, h, x, y, z] = span(t); if (y > 2.3 && y < 14) {
+      if (w < 0.13 && h > 0.35 && inTower(x, z, w)) continue;
+      if (w < 0.1 && h < 0.1 && W.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[3] - 0.13 && Math.abs(y - q[2]) < 2)) continue; // their ends
+      if (h < 0.066 && w > 0.5 && w < 1.6 && W.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[3] && Math.abs(y - q[2]) < 2 && Math.abs(y - q[2]) > (h > 0.001 ? 0 : 0.11))) continue; // bars across
+      if (w < 0.13 && h > 0.35 && W.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[3] - 0.13 && y - q[2] < 1.2 && y - q[2] > -2)) continue; // bars and posts upright
+      if (h < 0.105 && (y > 8.4 && y < 8.8 || y > 12.1 && y < 12.45)) for (let i = 0; i < 3; i++) down.add(ix[t + i]); } }
+    keep[o++] = ix[t]; keep[o++] = ix[t + 1]; keep[o++] = ix[t + 2];
+  }
+  for (const i of down) s[i * 10 + 1] = Math.max(0, Math.round(s[i * 10 + 1] - 0.385 / k)); return keep.subarray(0, o);
+}
 export const NORTH_EDIT = {
   HayesHurley9: (m, v, ix) => edit(m, v, ix, () => false, HAYES_OUT),
   KofC5: (m, v, ix) => edit(m, v, ix, () => false, KOFC_OUT),
-  Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix, l) => { repaint('LaFortune6', m, v); return edit(m, v, ix, () => false, (P, c) => l < 2 && lafOut(P, c) || P.every((p) => p[0] > 71.6 && p[0] < 71.95 && p[1] > 89.3 && p[1] < 101.1 && p[2] > 2.95 && p[2] < 3.2) || P.every((p) => p[0] > 71.7 && p[0] < 71.99 && p[1] > 94.5 && p[1] < 95.9 && p[2] > 1.6 && p[2] < 2.4)); }, /* the course across the door, and the head of something below that came through the floor */
+  Sorin3: (m, v, ix) => { if (m.c === 'plain') ix = sashes(m, v, ix); repaint('Sorin3', m, v); return m.c === 'slate2' ? edit(m, v, ix, () => false, (P) => TOWERS.some((c) => P.every((p) => p[2] > 15.4 && Math.hypot(p[0] - c[0], p[1] - c[1]) < 2.75))) : ix; }, LaFortune6: (m, v, ix, l) => { repaint('LaFortune6', m, v); return edit(m, v, ix, () => false, (P, c) => l < 2 && lafOut(P, c) || P.every((p) => p[0] > 71.6 && p[0] < 71.95 && p[1] > 89.3 && p[1] < 101.1 && p[2] > 2.95 && p[2] < 3.2) || P.every((p) => p[0] > 71.7 && p[0] < 71.99 && p[1] > 94.5 && p[1] < 95.9 && p[2] > 1.6 && p[2] < 2.4)); }, /* the course across the door, and the head of something below that came through the floor */
   ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, moveZ, (P, c) => P.every((p) => p[1] > -40) /* Cavanaugh, which has boxes of its own now */ || inJunction(P) || !/^brick/.test(c) && P.every((p) => p[0] > 152.3 && p[0] < 153.4 && p[1] > -86.75 && p[1] < -83.85 && p[2] > 1.4 && p[2] < 4.4)); },
   StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, (p) => { setEdward(p); }, (P) => inPorch(P)); },
 };

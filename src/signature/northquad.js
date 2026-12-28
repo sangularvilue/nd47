@@ -65,9 +65,10 @@ export function prepareNorthQuad(data) {
     for (const w of b.w) { const a = uv(w[0], w[1]), q = uv(w[2], w[3]); if (Math.abs(a[1] - q[1]) < 0.3 && a[1] < 10 && w[4] < 0 && q[0] > a[0]) { S = S ? { a: a[0] < S.a[0] ? a : S.a, b: q[0] > S.b[0] ? q : S.b } : { a, b: q }; continue; }
       const L = Math.hypot(w[2] - w[0], w[3] - w[1]), g = w[6] > 0; list.push({ a, b: q, y0: w[4], y1: w[5], gab: w[6], own: g ? 1 : 0, belt: BELT, win: g ? [...THREE_ROWS.flatMap((y) => pair(L / 2, y)), ...pair(L / 2, 10.7, 0.75, 1.3, 0.47)] : quad3 }); }
     const v = S.a[1], u0 = S.a[0], u1 = S.b[0], f = v - 1.3, row = (l) => l.flatMap(([s, k]) => THREE_ROWS.flatMap((y, i) => (k === 1 ? [[s, y, 0.75, 1.6]] : i || k === 2 ? pair(s, y) : three(s, y)))), [ga, gb] = [252.4, 260.3];
-    list.push({ a: [u0, v], b: [ga, v], y1: e, belt: BELT, win: row([[ga - u0 - 2.1, 2]]) }, { a: [ga, v], b: [ga, f], y1: e }, { a: [ga, f], b: [gb, f], y1: e, gab: 3.95, own: 1, belt: BELT, stone: 1, win: [4.65, 7.75].flatMap((y) => three(3.95, y)).concat(pair(3.95, 10.8, 0.75, 1.4, 0.47)) }, { a: [gb, f], b: [gb, v], y1: e },
+    list.push({ a: [u0, v], b: [ga, v], y1: e, belt: BELT, win: row([[ga - u0 - 2.1, 2]]) }, { a: [ga, v], b: [ga, f], y1: e }, { a: [ga, f], b: [gb, f], y1: e, gab: 3.95, own: 1, belt: BELT, stone: 1, win: [4.65, 7.75].flatMap((y) => pair(3.95, y)).concat(pair(3.95, 10.8, 0.75, 1.4, 0.47)) }, { a: [gb, f], b: [gb, v], y1: e },
       { a: [gb, v], b: [u1, v], y1: e, belt: BELT, win: row([[1.0, 1], [4.3, 3], [8.7, 3], [13, 3]]) });
     { const q = list.find((w) => w.a[1] > 34 && w.b[1] < 34 && w.a[0] < 252 && w.y0 < 0), t = q && q.a[1] - 35.3; if (q) q.win = (L) => quad3(L).flatMap((k) => (Math.abs(k[0] - t) > 2.6 || k[1] > 7 ? [k] : [])).concat(pair(t, 5.5, 0.75, 1.15, 0.47)); } // over the porch: low windows, as over the one of Breen-Phillips
+    for (const w of list) if (w.gab > 0) w.verge = 1; // no copings here (by eye: residentiallife.nd.edu, farley-hall)
     walls(b, list); // dormers over the south front (mass 3, c < 0), the west and the east side of the long wing
     const l3 = (u) => u - uv(b.m[3][0], b.m[3][1])[0]; b.rf = [...[ga - 2.1, gb + 1.0, gb + 4.3, gb + 8.7, gb + 13].map((u) => [3, 3, l3(u), -3.35, 1.35, 13.05, 1]), ...[-16, -11.8, -7.6, -3.4, 0.8, 5, 9.2, 13.4].flatMap((l) => [[3, 0, l, 5.4, 1.3, 13.2, 1], [3, 0, l, -5.4, 1.3, 13.2, 1]]), ...[-12, -7.8, -3.6, 0.6].map((l) => [3, 1, l, 4.35, 1.3, 13.1, 1]), ...(b.rf || []).filter((r) => r[0] === 2 && r[1] === 2)];
     const d = P(256.35, f), n = [d[0] - P(256.35, f + 1)[0], d[1] - P(256.35, f + 1)[1]]; data.doors.push([+d[0].toFixed(2), +d[1].toFixed(2), n[0], n[1], 0, FARLEY]); data.roads.push({ t: 'footway', f: 1, w: 2.4, br: 0, n: '', p: [[d[0] + n[0], d[1] + n[1]], [254.8, 20.5]] });
@@ -156,12 +157,13 @@ function lancet(gbs, F, s, o, brick) {
 }
 
 // brick gable with windows right up into it, under a stone coping
-function gable(gbs, F, y0, e, pk, win, tint, s0 = 0, s1 = F.L) {
-  const up = 0.3, m = (s0 + s1) / 2, h = m - s0, at = (y) => (y <= e + up ? 0 : (y - e - up) / (pk - e) * h), holes = win.map(rect), ys = [e + up, ...holes.flatMap((q) => [q[1], q[3]]).filter((y) => y > e + up && y < pk), pk + up].sort((a, b) => a - b);
+function gable(gbs, F, y0, e, pk, win, tint, s0 = 0, s1 = F.L, verge = 0) { // verge: no stone, the slates run out over the brick
+  const up = verge ? 0.1 : 0.3, m = (s0 + s1) / 2, h = m - s0, at = (y) => (y <= e + up ? 0 : (y - e - up) / (pk - e) * h), holes = win.map(rect), ys = [e + up, ...holes.flatMap((q) => [q[1], q[3]]).filter((y) => y > e + up && y < pk), pk + up].sort((a, b) => a - b);
   F.pierce(gbs.plain, s0, s1, y0, e + up, holes, 0, tint, true);
   for (let i = 0; i + 1 < ys.length; i++) { const [a, b] = [ys[i], ys[i + 1]], p = at(a), q = at(b); if (b - a < 1e-3) continue; brick(gbs.plain, F, [[s0 + p, a], [s0 + q, a], [s0 + q, b]], tint); brick(gbs.plain, F, [[s1 - q, a], [s1 - p, a], [s1 - q, b]], tint); if (h - q > 0.01) F.pierce(gbs.plain, s0 + q, s1 - q, a, b, holes, 0, tint, true); }
   { const B = new Face(F.xy(s1, -0.24), F.xy(s0, -0.24)); brick(gbs.plain, B, [[0, e], [2 * h, e], [h, pk + up]], tint); } // its back, over the roof
-  for (const [a, b] of [[s0 - 0.06, m], [s1 + 0.06, m]]) tilt(gbs.trim, F, a, e + up, b, pk + up, -0.28, 0.07, 0.13, LIME); for (const s of [s0, s1]) box(F, gbs.trim, s - 0.12, s + 0.12, -0.28, 0.1, e + up - 0.2, e + up + 0.16, LIME);
+  if (verge) for (const [a, b] of [[s0 - 0.1, m], [s1 + 0.1, m]]) tilt(gbs.trim, F, a, e + up - 0.04, b, pk + up, -0.34, 0.13, 0.07, [0.09, 0.087, 0.085]);
+  else for (const [a, b] of [[s0 - 0.06, m], [s1 + 0.06, m]]) tilt(gbs.trim, F, a, e + up, b, pk + up, -0.28, 0.07, 0.13, LIME); if (!verge) for (const s of [s0, s1]) box(F, gbs.trim, s - 0.12, s + 0.12, -0.28, 0.1, e + up - 0.2, e + up + 0.16, LIME);
   for (const w of win) F.sash(gbs, w);
 }
 export const arc = (h, spring, rise, n = 16) => { const R = (h * h + rise * rise) / (2 * h); return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, k = t <= 0.5 ? t * 2 : 2 - 2 * t, a = Math.asin(Math.min(1, rise / R)) * k, x = R <= h + 1e-6 ? h * Math.cos(Math.PI * t) : h - R + R * Math.cos(a), y = R <= h + 1e-6 ? h * Math.sin(Math.PI * t) : R * Math.sin(a); return [R <= h + 1e-6 ? -x : t <= 0.5 ? -x : x, spring + y]; }); };
@@ -196,7 +198,7 @@ export function drawNorthQuad(b, gbs, tint) {
   for (const w of b.own || []) {
     const F = w.F, L = F.L, gaps = (b.portals || []).filter((d) => Math.abs((d.x - F.p[0]) * F.n[0] + (d.y - F.p[1]) * F.n[1]) < 0.4).map((d) => { const s = (d.x - F.p[0]) * F.d[0] + (d.y - F.p[1]) * F.d[1]; return [s - d.half - 0.1, s + d.half + 0.1, d.up + d.top]; });
     const win = w.win.filter((q) => !(w.bay && Math.abs(q[0] - w.bay[0]) < w.bay[1] + 0.3 && q[1] < w.bay[3] + 0.1) && q[1] > Math.max(0, w.y0 ?? 0) + 0.2 && !gaps.some((d) => q[0] + q[2] / 2 > d[0] && q[0] - q[2] / 2 < d[1] && q[1] < d[2] + 0.1));
-    gable(gbs, F, (w.y0 ?? -1) <= 0 ? -1.5 : w.y0, w.y1, w.y1 + w.gab, win, tint);
+    gable(gbs, F, (w.y0 ?? -1) <= 0 ? -1.5 : w.y0, w.y1, w.y1 + w.gab, win, tint, 0, F.L, w.verge);
     if (w.belt && (w.y0 ?? -1) <= 0) { let s = 0; for (const [p, q] of [...(w.bay ? [[w.bay[0] - w.bay[1], w.bay[0] + w.bay[1]]] : gaps), [L, L]].sort((p, q) => p[0] - q[0])) { if (p - s > 0.05) box(F, g, s, p, 0, 0.06, ...w.belt, LIME); s = q; } }
     if (w.course) { box(F, g, 0, L, 0, 0.09, ...w.course, LIME); box(F, g, L / 2 - 2.5, L / 2 + 2.5, 0, 0.07, 18.17, 18.35, LIME); box(F, g, L / 2 - 2.5, L / 2 + 2.5, 0, 0.05, 19.3, 19.5, LIME); for (const s of [0.45, 4.3, L - 4.3, L - 0.45]) box(F, gbs.plain, s - 0.3, s + 0.3, 0, 0.14, -1, w.course[0], tint, true); } // shallow piers between the pairs
     if (w.stone) { const y = w.y1 + w.gab - 1.05; box(F, g, L / 2 - 1.15, L / 2 + 1.15, 0, 0.04, y - 0.1, y + 0.1, LIME); g.quad(F.P(L / 2, 0.06, y - 0.5), F.P(L / 2 + 0.34, 0.06, y), F.P(L / 2, 0.06, y + 0.5), F.P(L / 2 - 0.34, 0.06, y), ...U, LIME); }
