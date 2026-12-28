@@ -206,8 +206,8 @@ function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thr
   const pos = [], nor = [], uv = [], hiA = [], idx = [], done = new Uint8Array(nodes.length), forks = new Uint8Array(nodes.length), order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
   if (thrift && !lod) nodes.forEach((n, i) => { if (n.p >= 0 && kid[n.p] !== i) forks[n.p] = 1; });      // where something branches off, the long pieces must pass through
   // roots: a few buttresses of unequal strength at unequal distances, each running out into the ground
-  const roots = [], rq = mulberry(Math.round(seed * 100) + 5); if (thrift) for (let k = 0, n = 4 + Math.floor(rq() * 2.4), a = rq() * 6.283; k < n; k++) { roots.push([a, 0.17 + 0.15 * rq(), (1.0 + 1.3 * rq()) * Math.min(1, nodes[0].r / 0.24), 0.9 + 1.2 * rq()]); a += 6.283 / n * (0.65 + 0.7 * rq()); }
-  const flare = (an, y, r) => { let f = 0.1 * Math.exp(-Math.max(0, y) / (r * 1.7)) + 0.07 * Math.max(0, 1 - y / 3); for (const [a, w, st, hi] of roots) { const d = Math.atan2(Math.sin(an - a), Math.cos(an - a)), t = Math.max(0, y) / (r * hi); f += st * Math.exp(-((d / (w * (1 + 0.5 * t))) ** 2)) * (0.72 * Math.exp(-t * 3) + 0.28 * Math.exp(-t * 1.0)) * (1 + 0.6 * Math.max(0, -y)); } return f; };
+  const roots = [], rq = mulberry(Math.round(seed * 100) + 5); if (thrift) for (let k = 0, n = 4 + Math.floor(rq() * 2.4), a = rq() * 6.283; k < n; k++) { roots.push([a, 0.17 + 0.15 * rq(), (1.0 + 1.3 * rq()) * Math.min(1, (nodes[0].r / 0.24) ** 0.6), 0.9 + 1.2 * rq()]); a += 6.283 / n * (0.65 + 0.7 * rq()); }
+  const flare = (an, y, r) => { let f = 0.17 * Math.exp(-Math.max(0, y) / (r * 1.7)) + 0.07 * Math.max(0, 1 - y / 3); for (const [a, w, st, hi] of roots) { const d = Math.atan2(Math.sin(an - a), Math.cos(an - a)), t = Math.max(0, y) / (r * hi); f += st * Math.exp(-((d / (w * (1 + 0.5 * t))) ** 2)) * (0.72 * Math.exp(-t * 3) + 0.28 * Math.exp(-t * 1.0)) * (1 + 0.6 * Math.max(0, -y)); } return f; };
   let cut = -1; if (thrift && !lod) for (let i = 0; i >= 0; i = kid[i]) if (nodes[i].y > 3.2 && nodes[i].r < nodes[0].r * 0.8) { cut = i; order.push(i); break; }      // above the fork the trunk's many sides are not needed
   const X = V3(0, 0, 0), T = V3(0, 0, 0), U = V3(0, 0, 0), W = V3(0, 0, 0), q = V3(0, 0, 0);
   for (const s0 of order) build(s0);
@@ -220,7 +220,7 @@ function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thr
     if (ch.length > 1) tube(ch, s0, r0);
   }
   // roots that break the surface: each leaves a buttress, winds out through the turf and dives half a metre to a metre from the trunk
-  if (thrift && nodes[0].r > 0.11) for (const [a, w, st, hi] of roots) {       // young trees show no roots
+  if (thrift && nodes[0].r > 0.075) for (const [a, w, st, hi] of roots) { if (nodes[0].r < 0.11 && rq() < 0.4) continue;       // young trees show few
     const r0 = nodes[0].r, b = nodes[0], L = (0.6 + 0.35 * st * rq()) * Math.min(1.25, (r0 / 0.3) ** 0.6), bend = (rq() - 0.5) * 1.3, ch = [], m = lod ? 3 : 7;
     for (let i = 0; i <= m; i++) { const t = i / m, d = r0 * 0.75 + t * (r0 * 0.75 + L), an = a + bend * t * t + (i ? (rq() - 0.5) * 0.16 : 0), r = r0 * (0.2 + 0.09 * st) * (1 - t) ** 0.65 + 0.018, up = 0.075 + r0 * 0.9 * hi * (1 - t) ** 3 + 0.085 * (1 - t) * (0.6 + 0.7 * rq()) - 0.05 * t * t; ch.push([b.x + Math.cos(an) * d, up - r, b.z - Math.sin(an) * d, r]); }
     tube(ch, -1, r0 * 0.4, lod ? 4 : 7);
