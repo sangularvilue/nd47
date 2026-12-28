@@ -1,0 +1,578 @@
+[
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 5",
+    "mode": "Talk",
+    "time": 2.63,
+    "hits": 56,
+    "min": 1.2,
+    "max": 3.1,
+    "front": [
+      2,
+      2,
+      1.7,
+      1.5,
+      1.3,
+      1.4,
+      1.3,
+      1.6,
+      1.4
+    ],
+    "rear": 1.5
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 5",
+    "mode": "Talk",
+    "time": 4.416666666666667,
+    "hits": 56,
+    "min": 1.2,
+    "max": 3.1,
+    "front": [
+      2,
+      2,
+      1.7,
+      1.5,
+      1.3,
+      1.4,
+      1.3,
+      1.6,
+      1.3
+    ],
+    "rear": 1.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 5",
+    "mode": "Talk",
+    "time": 7.21,
+    "hits": 56,
+    "min": 1.2,
+    "max": 3.2,
+    "front": [
+      2,
+      2,
+      1.7,
+      1.5,
+      1.3,
+      1.4,
+      1.3,
+      1.6,
+      1.3
+    ],
+    "rear": 1.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 5",
+    "mode": "Turn",
+    "time": 0.78,
+    "hits": 56,
+    "min": 1.2,
+    "max": 3.2,
+    "front": [
+      2,
+      2,
+      1.7,
+      1.5,
+      1.3,
+      1.4,
+      1.3,
+      1.6,
+      1.3
+    ],
+    "rear": 1.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 5",
+    "mode": "Sit",
+    "time": 0,
+    "hits": 56,
+    "min": 1.2,
+    "max": 3.2,
+    "front": [
+      2,
+      2,
+      1.7,
+      1.5,
+      1.3,
+      1.4,
+      1.3,
+      1.6,
+      1.3
+    ],
+    "rear": 1.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 5",
+    "mode": "Reach",
+    "time": 0,
+    "hits": 56,
+    "min": 1.2,
+    "max": 3.2,
+    "front": [
+      2,
+      2,
+      1.7,
+      1.5,
+      1.3,
+      1.4,
+      1.3,
+      1.6,
+      1.3
+    ],
+    "rear": 1.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 5",
+    "mode": "Walk",
+    "time": 0.2,
+    "hits": 56,
+    "min": 1.2,
+    "max": 2.9,
+    "front": [
+      2,
+      2,
+      1.7,
+      1.5,
+      1.4,
+      1.5,
+      1.3,
+      1.6,
+      1.4
+    ],
+    "rear": 1.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 5",
+    "mode": "Walk",
+    "time": 0.8,
+    "hits": 56,
+    "min": 1.2,
+    "max": 2.9,
+    "front": [
+      2,
+      2,
+      1.7,
+      1.5,
+      1.4,
+      1.5,
+      1.3,
+      1.6,
+      1.4
+    ],
+    "rear": 1.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 9",
+    "mode": "Talk",
+    "time": 2.63,
+    "hits": 56,
+    "min": 1.5,
+    "max": 3,
+    "front": [
+      2.4,
+      2.5,
+      2.1,
+      1.8,
+      1.5,
+      1.7,
+      1.5,
+      2,
+      1.6
+    ],
+    "rear": 2.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 9",
+    "mode": "Talk",
+    "time": 4.416666666666667,
+    "hits": 56,
+    "min": 1.5,
+    "max": 3,
+    "front": [
+      2.4,
+      2.5,
+      2.1,
+      1.8,
+      1.5,
+      1.7,
+      1.5,
+      2,
+      1.6
+    ],
+    "rear": 2.1
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 9",
+    "mode": "Talk",
+    "time": 7.21,
+    "hits": 56,
+    "min": 1.4,
+    "max": 3.6,
+    "front": [
+      2.4,
+      2.5,
+      2.1,
+      1.8,
+      1.5,
+      1.7,
+      1.5,
+      2,
+      1.6
+    ],
+    "rear": 2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 9",
+    "mode": "Turn",
+    "time": 0.78,
+    "hits": 56,
+    "min": 1.5,
+    "max": 3.4,
+    "front": [
+      2.4,
+      2.5,
+      2.1,
+      1.8,
+      1.5,
+      1.7,
+      1.5,
+      2,
+      1.6
+    ],
+    "rear": 1.9
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 9",
+    "mode": "Sit",
+    "time": 0,
+    "hits": 56,
+    "min": 1.5,
+    "max": 3.4,
+    "front": [
+      2.4,
+      2.5,
+      2.1,
+      1.8,
+      1.5,
+      1.7,
+      1.5,
+      2,
+      1.6
+    ],
+    "rear": 1.9
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 9",
+    "mode": "Reach",
+    "time": 0,
+    "hits": 56,
+    "min": 1.5,
+    "max": 3.4,
+    "front": [
+      2.4,
+      2.5,
+      2.1,
+      1.8,
+      1.5,
+      1.7,
+      1.5,
+      2,
+      1.6
+    ],
+    "rear": 1.9
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 9",
+    "mode": "Walk",
+    "time": 0.2,
+    "hits": 56,
+    "min": 1.5,
+    "max": 3,
+    "front": [
+      2.4,
+      2.5,
+      2.1,
+      1.8,
+      1.7,
+      1.8,
+      1.5,
+      2,
+      1.6
+    ],
+    "rear": 2.3
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 9",
+    "mode": "Walk",
+    "time": 0.8,
+    "hits": 56,
+    "min": 1.5,
+    "max": 3,
+    "front": [
+      2.4,
+      2.5,
+      2.1,
+      1.8,
+      1.7,
+      1.8,
+      1.5,
+      2,
+      1.6
+    ],
+    "rear": 2.3
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 13",
+    "mode": "Talk",
+    "time": 2.63,
+    "hits": 56,
+    "min": 1.7,
+    "max": 4.1,
+    "front": [
+      2.9,
+      2.9,
+      2.4,
+      2.1,
+      1.8,
+      2,
+      1.8,
+      2.3,
+      1.9
+    ],
+    "rear": 2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 13",
+    "mode": "Talk",
+    "time": 4.416666666666667,
+    "hits": 56,
+    "min": 1.8,
+    "max": 4.1,
+    "front": [
+      2.9,
+      2.9,
+      2.4,
+      2.1,
+      1.8,
+      2,
+      1.8,
+      2.3,
+      1.9
+    ],
+    "rear": 4
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 13",
+    "mode": "Talk",
+    "time": 7.21,
+    "hits": 56,
+    "min": 1.7,
+    "max": 5.3,
+    "front": [
+      2.9,
+      2.9,
+      2.4,
+      2.1,
+      1.8,
+      2,
+      1.8,
+      2.3,
+      1.9
+    ],
+    "rear": 3.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 13",
+    "mode": "Turn",
+    "time": 0.78,
+    "hits": 56,
+    "min": 1.6,
+    "max": 4.7,
+    "front": [
+      2.9,
+      2.9,
+      2.4,
+      2.1,
+      1.8,
+      2,
+      1.8,
+      2.3,
+      1.9
+    ],
+    "rear": 3.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 13",
+    "mode": "Sit",
+    "time": 0,
+    "hits": 56,
+    "min": 1.6,
+    "max": 4.7,
+    "front": [
+      2.9,
+      2.9,
+      2.4,
+      2.1,
+      1.8,
+      2,
+      1.8,
+      2.3,
+      1.9
+    ],
+    "rear": 3.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 13",
+    "mode": "Reach",
+    "time": 0,
+    "hits": 56,
+    "min": 1.6,
+    "max": 4.7,
+    "front": [
+      2.9,
+      2.9,
+      2.4,
+      2.1,
+      1.8,
+      2,
+      1.8,
+      2.3,
+      1.9
+    ],
+    "rear": 3.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 13",
+    "mode": "Walk",
+    "time": 0.2,
+    "hits": 56,
+    "min": 1.8,
+    "max": 3.4,
+    "front": [
+      2.9,
+      2.9,
+      2.4,
+      2.1,
+      1.9,
+      2.1,
+      1.8,
+      2.3,
+      1.9
+    ],
+    "rear": 3
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed · Age 13",
+    "mode": "Walk",
+    "time": 0.8,
+    "hits": 56,
+    "min": 1.8,
+    "max": 3.4,
+    "front": [
+      2.9,
+      2.9,
+      2.4,
+      2.1,
+      1.9,
+      2.1,
+      1.8,
+      2.3,
+      1.9
+    ],
+    "rear": 2.9
+  }
+]

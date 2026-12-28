@@ -1,0 +1,18 @@
+{
+  "first": 110,
+  "last": 133,
+  "maxFrameMeanLumaError": [
+    0.6366,
+    0.902
+  ],
+  "files": {
+    "collar.mp4": {
+      "audioCorrelation": 0.999936,
+      "fps": 24
+    },
+    "collar-comparison.mp4": {
+      "audioCorrelation": 0.999936,
+      "fps": 24
+    }
+  }
+}

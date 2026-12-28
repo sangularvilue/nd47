@@ -1,0 +1,602 @@
+[
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 110,
+    "mode": "Talk",
+    "time": 4.583333333333333,
+    "hits": 56,
+    "min": 2,
+    "max": 4.3,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.4
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 111,
+    "mode": "Talk",
+    "time": 4.625,
+    "hits": 56,
+    "min": 2,
+    "max": 4.2,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 112,
+    "mode": "Talk",
+    "time": 4.666666666666667,
+    "hits": 56,
+    "min": 2,
+    "max": 4.3,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.3
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 113,
+    "mode": "Talk",
+    "time": 4.708333333333333,
+    "hits": 56,
+    "min": 2,
+    "max": 4.5,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.4
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 114,
+    "mode": "Talk",
+    "time": 4.75,
+    "hits": 56,
+    "min": 2,
+    "max": 4.5,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.6
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 115,
+    "mode": "Talk",
+    "time": 4.791666666666667,
+    "hits": 56,
+    "min": 2,
+    "max": 4.3,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 116,
+    "mode": "Talk",
+    "time": 4.833333333333333,
+    "hits": 56,
+    "min": 2,
+    "max": 4.5,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 117,
+    "mode": "Talk",
+    "time": 4.875,
+    "hits": 56,
+    "min": 2,
+    "max": 4.6,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.9
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 118,
+    "mode": "Talk",
+    "time": 4.916666666666667,
+    "hits": 56,
+    "min": 2,
+    "max": 4.6,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.9
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 119,
+    "mode": "Talk",
+    "time": 4.958333333333333,
+    "hits": 56,
+    "min": 2,
+    "max": 4.6,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.9
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 120,
+    "mode": "Talk",
+    "time": 5,
+    "hits": 56,
+    "min": 1.9,
+    "max": 4.6,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 121,
+    "mode": "Talk",
+    "time": 5.041666666666667,
+    "hits": 56,
+    "min": 1.9,
+    "max": 4.5,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 122,
+    "mode": "Talk",
+    "time": 5.083333333333333,
+    "hits": 56,
+    "min": 2,
+    "max": 4.5,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 123,
+    "mode": "Talk",
+    "time": 5.125,
+    "hits": 56,
+    "min": 2,
+    "max": 4.5,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.7
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 124,
+    "mode": "Talk",
+    "time": 5.166666666666667,
+    "hits": 56,
+    "min": 2,
+    "max": 4.6,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.6
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 125,
+    "mode": "Talk",
+    "time": 5.208333333333333,
+    "hits": 56,
+    "min": 2,
+    "max": 4.7,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.6
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 126,
+    "mode": "Talk",
+    "time": 5.25,
+    "hits": 56,
+    "min": 2,
+    "max": 4.7,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.6
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 127,
+    "mode": "Talk",
+    "time": 5.291666666666667,
+    "hits": 56,
+    "min": 2,
+    "max": 4.8,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.4
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 128,
+    "mode": "Talk",
+    "time": 5.333333333333333,
+    "hits": 56,
+    "min": 2,
+    "max": 5.1,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.2
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 129,
+    "mode": "Talk",
+    "time": 5.375,
+    "hits": 56,
+    "min": 1.9,
+    "max": 5.7,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 2.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 130,
+    "mode": "Talk",
+    "time": 5.416666666666667,
+    "hits": 56,
+    "min": 1.9,
+    "max": 6,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 131,
+    "mode": "Talk",
+    "time": 5.458333333333333,
+    "hits": 56,
+    "min": 1.8,
+    "max": 6.6,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 3.8
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 132,
+    "mode": "Talk",
+    "time": 5.5,
+    "hits": 56,
+    "min": 2,
+    "max": 7.1,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 5.1
+  },
+  {
+    "crossings": {
+      "tee": 0,
+      "varsity": 0
+    },
+    "name": "Reed",
+    "frame": 133,
+    "mode": "Talk",
+    "time": 5.541666666666667,
+    "hits": 56,
+    "min": 2,
+    "max": 7.3,
+    "front": [
+      3.2,
+      3.3,
+      2.7,
+      2.4,
+      2,
+      2.3,
+      2,
+      2.6,
+      2.2
+    ],
+    "rear": 5.7
+  }
+]

@@ -1106,3 +1106,34 @@ node tools/character/film-test.cjs
 node --test tools/character/{test,kit-test}.mjs
 node tools/character/review-test.cjs
 ```
+
+## 61 · Fit the jacket over the crew in motion
+
+[Matched fit comparison](evidence/collar-compare.png) · [Full frame](evidence/collar-round.png) · [One second at 24 fps](evidence/collar.mp4) · [Current left and Settled right](evidence/collar-comparison.mp4) · [Panel and audio checks](evidence/collar-encoded.json)
+
+At b12f6c7 the side panels turn inward and downward. The approach to the nape and placket stays open. The new 704 px still at 132 uses the same revised skin, shot, character, light and sampling as skin-refined.png. The dark gap at the sides is narrower. A dark wedge remains behind the neck. The neck contour is still too smooth and the front seam still looks uneven. The movie pairs frames 110–133 at 384 square with the corresponding section 58 frames. It includes the skin update, unlike the still comparison which isolates fit. The spoken excerpt cuts off during “Queen”. Use Settled for the longer performance.
+
+A fixed 11.5 mm inward allowance caused the jacket to cross the tee on Ellis and on tailored Reed. Allow 7–11.5 mm according to shoulder width, with less travel for tailored garments. Preserve the same field for seam duplicates. Move the skin closer to the inner lip. At 7.21 seconds the original loose correction gave Ellis a 12.3 mm maximum gap. Return some of the stretch to the crew inside the loose opening. These refinements leave Reed's regular fit unchanged from the first test render. No stored wardrobe assets or campus entry points changed.
+
+At the collar, 81 sampled combinations per tier had no jacket to shirt crossings. See [film](evidence/collar-layers-film.json) and [gameplay](evidence/collar-layers-game.json). For three adult characters in all three fits, the neck audit measured 1.8–11.2 mm over 6,048 rays with no sampled skin intersections. [Film](evidence/collar-film.json) · [Game](evidence/collar-game.json) · [Growth](evidence/collar-growth.json) · [All 24 excerpt poses](evidence/collar-excerpt.json). The latter two studies measured 1.2–5.3 mm and 1.8–7.3 mm respectively. The tests cover the collar and neck region. They do not establish full garment clearance or continuously simulated cloth.
+
+Serve the worktree on 4173. Retain 3e5850e in Git for the layer comparison. Use the section 58 HDR, Python environment and compiled rasterizer. The tested render used the section 60 export procedure with the saved Settled track. Use a fresh passes directory for each edit.
+
+```sh
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/layers.cjs
+node tools/character/layers.cjs --game
+node tools/character/neckline.cjs --fits
+node tools/character/neckline.cjs --fits --game
+node tools/character/neckline.cjs --growth
+node tools/character/neckline.cjs --excerpt
+node tools/character/export.cjs "$w/roll" 24 - docs/character/evidence/settled.json
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/roll" "$w/roll/out" 704 12 132 133 1 tousled passes
+python tools/character/filaments.py "$w/roll" "$w/roll/out" "$w/curves.so" --ss 6 --grain .05 --strength .89
+sh tools/character/collar-study.sh "$w/roll" "$w/roll/clip" "$w/curves.so"
+cp "$w"/roll/clip/collar*.mp4 docs/character/evidence/
+python tools/character/collar-check.py
+node tools/character/review-test.cjs
+```
+
+43 JS tests passed. The initial comparison encoder wrote 24 pictures with a reported duration of 23/24 s. Explicit 24 fps and a 48 kHz AAC track passed the checks. The maximum per-frame mean 8-bit luma errors were 0.637 and 0.902. Correlation with the licensed excerpt was 0.999936. Review playback and phone layout passed on the working tree and the self-contained build.

@@ -1,0 +1,827 @@
+{
+  "base": "3e5850e",
+  "tier": "film",
+  "rigSha256": "79c0127c0a3e149394d02efd46db5f4303935d23b7dcd6630d72492cbd47e1e3",
+  "unit": "distinct varsity triangles crossing tee triangles at the collar",
+  "triangles": {
+    "tee": 764,
+    "varsity": 262
+  },
+  "poses": [
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Reed",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Ellis",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Regular",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Tailored",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 2.63,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 4.416666666666667,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 7.21,
+      "take": "Talk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Turn",
+      "time": 0.78,
+      "take": "Turn",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Sit",
+      "time": 0,
+      "take": "Sit",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Reach",
+      "time": 0,
+      "take": "Reach",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Walk",
+      "time": 0.2,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Walk",
+      "time": 0.8,
+      "take": "Walk",
+      "before": [],
+      "after": [],
+      "added": []
+    },
+    {
+      "name": "Lane",
+      "fit": "Loose",
+      "mode": "Talk",
+      "time": 5.5,
+      "take": "Settled",
+      "before": [],
+      "after": [],
+      "added": []
+    }
+  ],
+  "counts": {
+    "before": 0,
+    "after": 0,
+    "added": 0
+  }
+}
