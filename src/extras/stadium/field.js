@@ -57,9 +57,9 @@ export function fieldMaterial({ c, u }, size) {
         vec3 t1 = texture2D(map, vPl / 1.2).rgb, t2 = texture2D(map, mat2(.8, .6, -.6, .8) * vPl / 3.7).rgb; float lum = dot(t1, vec3(.3, .6, .1));
         float dst = length(vViewPosition), far = smoothstep(6., 45., dst);
         vec3 turf = mix(t1 * vec3(.80, .82, .84) * mix(.75, 1.25, t2.g * 3.), vec3(.046, .084, .030) * (.8 + 2.2 * t2.g), far);
-        float band = step(.5, fract(yd.x / 10.)) * step(abs(yd.x), 60.) * step(abs(yd.y), 26.67); turf *= mix(.93, 1.07, band) * mix(.86, 1.12, vn(vPl * .11)) * mix(.93, 1.07, vn(vPl * .9));
-        float scuff = vn(vPl * .5) * exp(-pow(abs(yd.y / 11.), 2.)); turf = mix(turf, vec3(.075, .09, .045), .22 * scuff);
-        float pw = paint(yd) * (.93 - .16 * vn(vPl * 3.)); vec3 white = vec3(.70, .71, .68) * mix(clamp(.35 + lum * 5.2, .3, 1.15), .95, far);
+        float band = step(.5, fract(yd.x / 10.)) * step(abs(yd.x), 60.) * step(abs(yd.y), 26.67); turf *= mix(.80, 1.20, band) * mix(.82, 1.16, vn(vPl * .11)) * mix(.90, 1.10, vn(vPl * .9)); turf = mix(turf, turf.ggb * vec3(1.05, 1., .3), .10 * vn(vPl * .06 + 4.));
+        float scuff = vn(vPl * .5) * exp(-pow(abs(yd.y / 11.), 2.)); float worn = max(smoothstep(.35, .8, scuff), smoothstep(28.7, 30.5, abs(yd.y)) * step(abs(yd.x), 32.) * .8 * smoothstep(.25, .6, vn(vPl * .8))); turf = mix(turf, vec3(.088, .094, .046), .42 * worn);
+        float pw = paint(yd) * (.93 - .16 * vn(vPl * 3.)) * (1. - .45 * worn * vn(vPl * 1.7)) * (1. - .12 * smoothstep(.5, .8, vn(vPl * .45 + 9.))); vec3 white = vec3(.70, .71, .68) * mix(clamp(.35 + lum * 5.2, .3, 1.15), .95, far);
         if (abs(yd.x) > 62. || abs(yd.y) > 28.667) turf *= .9;
         diffuseColor.rgb = mix(turf, white, pw);`)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.directSpecular *= .12; reflectedLight.indirectSpecular *= .35; // fibres shadow each other, no sheen towards the sun');

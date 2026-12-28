@@ -81,7 +81,7 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
   rows.forEach((R, k) => {
     const h = R.h, h1 = R.last ? (R.tier ? TOP : WALK) : R.h1, rm = r(1, h), cut = cuts.filter((v) => h > v.F - 0.12 && h < v.F + v.H), gap = cut.map((v) => [v.t, v.w / r(v.t, h)]);
     for (const [a, b] of runs(gap)) { const s = steps(a, b, seg); for (let j = 0; j + 1 < s.length; j++) {
-      const A = s[j], Z = s[j + 1], m = (A + Z) / 2, C = conc[sec(m)], ra = r(A, h), rb = r(Z, h), ea = R.last && R.tier === 0 ? r(A, 12.6) : r(A, R.h1), eb = R.last && R.tier === 0 ? r(Z, 12.6) : r(Z, R.h1), seat = !(R.tier ? upA : lowA).some((q) => Math.abs(wrap(q - m + Math.PI) - Math.PI) < TAU / seg * 0.75), v = tone(k, Math.floor(m * 20)) * (seat ? 0.42 : 0.8); // a floor full of feet, bags and shade; the aisles stay pale
+      const A = s[j], Z = s[j + 1], m = (A + Z) / 2, C = conc[sec(m)], ra = r(A, h), rb = r(Z, h), ea = R.last && R.tier === 0 ? r(A, 12.6) : r(A, R.h1), eb = R.last && R.tier === 0 ? r(Z, 12.6) : r(Z, R.h1), seat = !(R.tier ? upA : lowA).some((q) => Math.abs(wrap(q - m + Math.PI) - Math.PI) < TAU / seg * 0.75), v = tone(k, Math.floor(m * 20)) * (seat ? 0.42 : 1.1); // a floor full of feet, bags and shade; the aisles stay pale
      
       const u0 = A * 28, u1 = Z * 28, q0 = k * 0.33;
       C.quad(P(A, ra, h), P(Z, rb, h), P(Z, eb, h), P(A, ea, h), up, [[v, v, v], [v, v, v], [v * 0.7, v * 0.7, v * 0.7], [v * 0.7, v * 0.7, v * 0.7]], [u0, q0, u1, q0, u1, q0 + 0.33, u0, q0 + 0.33]);
@@ -89,9 +89,9 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
     } }
     // aisles, benches, people
     const A = R.tier ? upA : lowA.filter((t) => B.reaches(t, h)), mouth = cuts.filter((v) => h <= v.F - 0.12 && h1 > v.F - 0.12), gaps = [...[...cut, ...mouth].map((v) => [v.t, (v.w + 0.25) / r(v.t, h)]), // nobody sits in the mouth of a vomitory
-      ...A.map((t) => [t, 0.62 / r(t, h)])];
+      ...A.map((t) => [t, 0.74 / r(t, h)])];
     for (const t of A) { if (cut.some((v) => Math.abs(wrap(v.t - t + Math.PI) - Math.PI) * r(t, h) < v.w)) continue; const w = 0.6 / r(t, h), e = R.last && R.tier === 0 ? r(t, 12.6) : r(t, R.h1), y = (h + h1) / 2, C = conc[sec(t)], f = e - 0.36; // half step with a yellow nosing
-      C.quad(P(t - w, f, y), P(t + w, f, y), P(t + w, e, y), P(t - w, e, y), up, 0.95); C.quad(P(t - w, f, h), P(t + w, f, h), P(t + w, f, y - 0.05), P(t - w, f, y - 0.05), inw(t), 0.7); C.quad(P(t - w, f - 0.002, y - 0.05), P(t + w, f - 0.002, y - 0.05), P(t + w, f - 0.002, y), P(t - w, f - 0.002, y), inw(t), [1.05, 0.72, 0.1]); C.quad(P(t - w, f, y + 0.003), P(t + w, f, y + 0.003), P(t + w, f + 0.05, y + 0.003), P(t - w, f + 0.05, y + 0.003), up, [1.05, 0.72, 0.1]);
+      C.quad(P(t - w, f, y), P(t + w, f, y), P(t + w, e, y), P(t - w, e, y), up, 1.5); C.quad(P(t - w, f, h), P(t + w, f, h), P(t + w, f, y - 0.05), P(t - w, f, y - 0.05), inw(t), 1.15); C.quad(P(t - w, f - 0.002, y - 0.05), P(t + w, f - 0.002, y - 0.05), P(t + w, f - 0.002, y), P(t - w, f - 0.002, y), inw(t), [1.05, 0.72, 0.1]); C.quad(P(t - w, f, y + 0.003), P(t + w, f, y + 0.003), P(t + w, f + 0.05, y + 0.003), P(t - w, f + 0.05, y + 0.003), up, [1.05, 0.72, 0.1]);
       if (rails === true && k % 4 === 1 && rows[k + 2] && rows[k + 2].tier === R.tier) { const p = P(t, e - 0.6, h), q = P(t, r(t, rows[k + 2].h) - 0.3, rows[k + 2].h); metal.beam(p, [p[0], p[1] + 0.95, p[2]], 0.04); metal.beam(q, [q[0], q[1] + 0.95, q[2]], 0.04); metal.beam([p[0], p[1] + 0.95, p[2]], [q[0], q[1] + 0.95, q[2]], 0.045); metal.beam([p[0], p[1] + 0.5, p[2]], [q[0], q[1] + 0.5, q[2]], 0.03); }
     }
     for (const [a, b] of runs(gaps)) { const s = steps(a, b, seg);
@@ -106,7 +106,7 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
   const K = (v) => () => v, W = B.wall, r0 = (t) => r(t, H0);
   ring(conc, W, K(H0), r0, K(H0), up, 0.5, 0.55, gapT);
   // the wall stands straight at the turf: buff brick under a thin stone cap along the sidelines, navy pads with seams round the ends and corners, a strip of brick above them
-  const CAPH = H0 + 0.5, isPad = (t) => !B.beside(t), ST = Array.from({ length: 360 }, (_, i) => i * TAU / 360), pads = new Mesh3(), covers = [];
+  const CAPH = H0 + 0.5, isPad = (t) => !B.beside(t), ST = Array.from({ length: 360 }, (_, i) => i * TAU / 360), pads = new Mesh3(), covers = [], crews = [];
   ring(brick, W, K(FIELD - 0.1), W, K(CAPH - 0.1), 0, 0.7, 1, gapT); ring(brick, (t) => W(t) + 0.3, K(H0), (t) => W(t) + 0.3, K(CAPH - 0.1), 1, 0.6, 0.9, gapT);
   ring(stone, (t) => W(t) - 0.04, K(CAPH), (t) => W(t) + 0.34, K(CAPH), up, 0.9, 0.9, gapT); ring(stone, (t) => W(t) - 0.04, K(CAPH - 0.1), (t) => W(t) - 0.04, K(CAPH), 0, 0.8, 0.9, gapT);
   for (let i = 0; i < 360; i++) { const A = ST[i], Z = (i === 359 ? TAU : ST[i + 1]), m = (A + Z) / 2; if (!isPad(m) || Math.abs(m - Math.PI / 2) < (TUN.half + 0.9) / 63) continue; // one pad to a degree: 0.8 to 1.2 m
@@ -116,8 +116,10 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
   let q7 = 11; const rn = () => ((q7 = (q7 * 16807) % 2147483647) / 2147483647), spot = (t, q, sit) => { const p = P(t, q, H0), c = inw(t); seats.push([p[0], H0, p[2], Math.atan2(-c[0], -c[2]), t, 0, sit ? (rn() < 0.6 ? 0 : -1) : -1, 1.1]); };
   for (let i = 0; i < 360; i++) { const A = ST[i], Z = (i === 359 ? TAU : ST[i + 1]), m = (A + Z) / 2; if (Math.abs(m - Math.PI / 2) < (TUN.half + 1) / 63) continue; const lane = lowA.some((a) => Math.abs(wrap(a - m + Math.PI) - Math.PI) * W(m) < 1.0), depth = r0(m) - W(m);
     if (isPad(m)) { if (lane) continue; const n = Math.max(1, Math.floor((depth - 0.75) / 0.95)); for (let k = 0; k < n; k++) { const o = 0.55 + (depth - 1.25) * (n > 1 ? k / (n - 1) : 0.3); bench[sec(m)].quad(P(A, W(A) + o + 0.1, H0 + 0.43), P(Z, W(Z) + o + 0.1, H0 + 0.43), P(Z, W(Z) + o + 0.38, H0 + 0.43), P(A, W(A) + o + 0.38, H0 + 0.43), up); bench[sec(m)].quad(P(A, W(A) + o + 0.1, H0 + 0.34), P(Z, W(Z) + o + 0.1, H0 + 0.34), P(Z, W(Z) + o + 0.1, H0 + 0.43), P(A, W(A) + o + 0.1, H0 + 0.43), inw(m), 0.8); const c = Math.round((Z - A) * W(m) / 0.52); for (let j = 0; j < c; j++) { const t = A + (Z - A) * (j + 0.5) / c; spot(t, W(t) + o + 0.22, true); } } }
-    else { const o = 0.42, w = 2.5, gold = Math.floor(i / 5) % 7 !== 3; if (gold) { const k = Math.floor(i / 5), l = covers[covers.length - 1]; if (l?.k === k) l.b = Z; else covers.push({ k, a: A, b: Z }); } // yellow covers in lengths, as on photographs of the 2020s
-      for (const d of gold ? [w + 1.0, w + 1.7] : [0.8, 1.7, 2.6, w + 1.4]) { const c = Math.max(1, Math.round((Z - A) * W(m) / 0.8)); if (d < depth - 0.2 && (gold || d > 3 || (i % 5 > 0 && i % 5 < 4))) for (let j = 0; j < c; j++) if (rn() < 0.62) spot(A + (Z - A) * (j + rn()) / c, W(m) + d, false); } } }
+    else { const o = 0.42, w = 2.5, K7 = Math.floor(i / 5) % 7, gold = K7 === 0 || K7 === 1 || K7 === 4, crew = K7 === 3 && i % 5 === 2, cc = K7 === 3 && i % 5 > 0 && i % 5 < 4; if (gold) { const k = Math.floor(i / 5), l = covers[covers.length - 1]; if (l?.k === k) l.b = Z; else covers.push({ k, a: A, b: Z }); } // yellow covers in lengths, as on photographs of the 2020s
+      if (crew && depth > 3.4) { const t = (A + Z) / 2, p = P(t, W(t) + 1.55, H0), c = inw(t), a = P(t - 1.15 / W(t), W(t) + 1.55, H0 + 0.17), b = P(t + 1.15 / W(t), W(t) + 1.55, H0 + 0.17); { const C = conc[sec(m)]; C.beam(a, b, 1.9, 0.62, 0.34); } crews.push({ t: 'camera', p: [p[0] + c[0] * 0.35, H0 + 0.34, p[2] + c[2] * 0.35], yaw: Math.atan2(c[0], c[2]) }); const o1 = P(t + 0.35 / W(t), W(t) + 2.1, H0 + 0.34); seats.push([o1[0], H0 + 0.34, o1[2], Math.atan2(-c[0], -c[2]), t, 0, -1, 1.1]); } // a riser with a camera and whoever works it
+      if (i % 5 < 4) { const q = (t, d) => P(t, W(t) + d, H0 + 0.02), k = 0.36 + 0.03 * Math.sin(i * 1.7), k1 = 0.36 + 0.03 * Math.sin((i + 1) * 1.7); metal.beam(q(A, k), q(Z, k1), 0.028); metal.beam(q(A, k + 0.05), q(Z, k1 + 0.07), 0.02); } // cables along the foot of the wall
+      for (const d of gold ? [w + 1.0, w + 1.7] : cc ? [w + 1.2] : [0.5, 1.15, 1.9, 2.75, w + 1.3]) { const c = Math.max(1, Math.round((Z - A) * W(m) / 0.8)); if (d < depth - 0.2 && (gold || d > 3 || d < 0.6 || i % 5 > 0)) for (let j = 0; j < c; j++) if (rn() < (d < 0.6 ? 0.8 : 0.62)) spot(A + (Z - A) * (j + rn()) / c, W(m) + d, false); } } }
   const tarps = covers.map(({ a, b }) => { const O = 0.42 + 1.31, p = P(a, W(a) + O, H0), q = P(b, W(b) + O, H0), dx = q[0] - p[0], dz = q[2] - p[2], m = inw((a + b) / 2), yaw = Math.atan2(-dz, dx); return { t: 'cover', p: [(p[0] + q[0]) / 2, H0 + 0.004, (p[2] + q[2]) / 2], yaw: m[0] * Math.sin(yaw) + m[2] * Math.cos(yaw) < 0 ? yaw + Math.PI : yaw, sx: Math.hypot(dx, dz) / 5.06 }; }); // stadium/fittings.js draws them
   const w0 = (t) => r(t, 12.6), w1 = (t) => r(t, 14.5) - 0.05, upGap = vom.filter((v) => v.l === 2).map((v) => [v.t, v.w / r(v.t, 14.5)]);
   ring(conc, w0, K(WALK), w1, K(WALK), up, 0.62, 0.5); for (let t = 0; t < TAU; t += 0.0125) for (const d of [0.7, 1.7, 2.6]) if (rn() < 0.55) { const u = t + rn() * 0.01, q = w0(u) + d, p = P(u, q, WALK), c = inw(u); if (q < w1(u) - 0.4) seats.push([p[0], WALK, p[2], Math.atan2(-c[0], -c[2]) + (rn() < 0.35 ? (rn() < 0.5 ? 1.6 : -1.6) : 0), u, 0, -1, 0.9]); }
@@ -140,5 +142,5 @@ export function buildStands(B, { seg = 240, rails = true, open = [] } = {}) { //
     // section number plate over the opening
     v.sign = { p: P(v.t, rOut - 0.02, (y + v.H + top) / 2), yaw: Math.atan2(-Math.cos(v.t), Math.sin(v.t)) };
   }
-  return { pads, tarps, conc, bench, metal, brick, stone, dark, seats, H0 };
+  return { pads, tarps, crews, conc, bench, metal, brick, stone, dark, seats, H0 };
 }
