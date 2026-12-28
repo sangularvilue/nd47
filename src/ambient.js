@@ -59,7 +59,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
       }`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = vec2(0.75, 0.0) + (vec2(mod(aK.w, 2.0), 1.0 - floor(aK.w * 0.5)) + uv * 0.98 + 0.01) * 0.125; vLC = aK.rgb;')
       .replace('#include <beginnormal_vertex>', 'leafMove(); vec3 objectNormal = leafRot * normal;')
-      .replace('#include <begin_vertex>', 'vec3 transformed = leafPos + leafRot * position * (roofed(leafPos.xz) ? 0.0 : 0.1 + 0.035 * fract(aS.x * 31.0));');
+      .replace('#include <begin_vertex>', 'vec3 transformed = leafPos + leafRot * position * (roofed(leafPos.xz) ? 0.0 : (0.1 + 0.035 * fract(aS.x * 31.0)) * smoothstep(0.12, 0.35, distance(cameraPosition, leafPos)));' /* right before the lens a leaf shrinks away */);
     leafLit(sh, 'diffuseColor.rgb *= vLC * lt.rgb * 2.5; diffuseColor.a *= lt.a;', 'varying vec3 vLC;');
   });
   const air = new THREE.Mesh(geo, mat); air.frustumCulled = false; air.receiveShadow = true; group.add(air);
