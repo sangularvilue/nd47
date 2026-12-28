@@ -104,12 +104,12 @@ export function buildLibraryExterior(data, scene, T) {
   const door = data.libDoor, tower = data.buildings.find((b) => b.id === 1185999646), base = data.buildings.find((b) => b.id === 16109833), F = libFrame(door), lite = T.lite;
   const root = new THREE.Group(); root.position.set(door.face[0], baseOf(base), -door.face[1]); root.rotation.y = F.a; scene.add(root);
   const S = slabs(lite ? 512 : 1024), A = ashlar(lite ? 512 : 1024), std = (o) => new THREE.MeshStandardMaterial(o);
-  const pinkG = flamed(lite ? 256 : 512, '#8d7d75'), darkG = granite(256, '#3d3532', '#231f1e', '#6a5c56');
+  const pinkG = flamed(lite ? 256 : 512, '#8d7d75'), darkG = granite(256, '#5b4d46', '#352d2a', '#84736a');
   const Y0 = baseOf(base), W_ = (m, key, o) => weathered(m, key, Y0, o);
   const M = {
     slab: W_(limestone(std({ ...S, roughness: 0.84, color: 0xd9d4ca, normalScale: new THREE.Vector2(1.5, 1.5) })), 'slab', { top: SHO - 0.55, run: 14, cells: [8, 12], grey: 0.68, amount: 1.6, damp: 0 }), rib: W_(limestone(std({ color: 0xb8a98c, roughness: 0.82 })), 'rib', { top: CR - 0.4, run: 5, grey: 0.25, damp: 0 }),
     brick: W_(std({ ...A, roughness: 0.95, color: 0xd6cdbd, normalScale: new THREE.Vector2(1.7, 1.7) }), 'ash', { top: TOPP - 0.3, run: 4.2, grey: 0.48, amount: 1.15, damp: 0 }), cap: W_(limestone(std({ color: 0xb8ad98, roughness: 0.84 })), 'cap', { grey: 0.3, damp: 0, amount: 0.8 }),
-    dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0x9c958a, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ map: darkG, roughness: 0.30 }), 'wallg', { damp: 0.5, amount: 0.6 }),
+    dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0x9c958a, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ map: darkG, roughness: 0.42 }), 'wallg', { damp: 0.5, amount: 0.6 }),
     glass: hallGlass(std({ color: 0x04050a, roughness: 0.05 }), Y0), roof: roofPatch(std({ color: 0xffffff, roughness: 1 }), 'flat', { tone: [2, 0.55, F.a, 0.31] }), pave: W_(std({ ...pavers(lite ? 512 : 1024), roughness: 0.93 }), 'pave', { amount: 0.8 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
   }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran; for (const k of ['brick', 'roof', 'cap', 'glass', 'wallG']) M[k].shadowSide = THREE.DoubleSide; // single sheets: without it the podium throws no shadow on the walls under it
   // box with uvs in metres / tile
@@ -180,12 +180,14 @@ export function buildLibraryExterior(data, scene, T) {
   box('roof', -20, 20, TOPP - 0.5, 12.6, -47, -36);
 
   // ---------- ground floor: dark granite, tall glass, granite piers ----------
+  const inn = (x, y) => (x - door.face[0]) * door.dir[0] + (y - door.face[1]) * door.dir[1], NORTH = [inn(421.6, -20.46) + 4.2, inn(416.2, -20.74) - 4.2]; // the two surveyed doors on the north side (OpenStreetMap) stand in a glazed stretch like that of the south court: a guess, no picture shows this side
   const W2 = 2.6, HD = door.height + 0.2;
   for (let i = 0; i < LOW.length; i++) {
     const a = LOW[i], b = LOW[(i + 1) % LOW.length], entr = i === 2, glazed = entr || i === 1 || i === 3, top = entr ? MB : SOFF + 0.05, L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], P = (s, e = 0) => [a[0] + d[0] * s - d[1] * e, a[1] + d[1] * s + d[0] * e];
     const k = glazed ? 'glass' : 'wallG';
-    if (entr) { const c = -a[0]; face(k, P(0), P(c - W2 - 0.1), 0, top); face(k, P(c + W2 + 0.1), P(L), 0, top); face(k, P(c - W2 - 0.1), P(c + W2 + 0.1), HD, top); } else face(k, a, b, 0, top);
-    const step = glazed ? 1.62 : 3.2; for (let s = entr ? (-a[0]) % step : step; s < L; s += step) { if (entr && Math.abs(s + a[0]) < W2) { const q = P(s, 0.03); box('dark', q[0] - 0.04, q[0] + 0.04, HD, top, q[1] - 0.05, q[1] + 0.05); continue; } const q = P(s, 0.02), w = glazed ? 0.045 : 0.008; box('dark', q[0] - (Math.abs(d[0]) > 0.5 ? w : 0.07), q[0] + (Math.abs(d[0]) > 0.5 ? w : 0.07), 0, top, q[1] - (Math.abs(d[0]) > 0.5 ? 0.07 : w), q[1] + (Math.abs(d[0]) > 0.5 ? 0.07 : w)); }
+    if (i === 6) { const [p, q] = NORTH.map((x) => a[0] - x); face(k, P(0), P(p), 0, top); face('glass', P(p), P(q), 0, top); face(k, P(q), P(L), 0, top); for (let s = p, n = Math.round((q - p) / 1.62), j = 0; j <= n; j++, s = p + (q - p) * j / n) { const e = P(s, 0.02); box('dark', e[0] - 0.045, e[0] + 0.045, 0, top, e[1] - 0.07, e[1] + 0.07); } box('dark', a[0] - q, a[0] - p, 2.7, 2.84, a[1] - 0.07, a[1] + 0.04); }
+    else if (entr) { const c = -a[0]; face(k, P(0), P(c - W2 - 0.1), 0, top); face(k, P(c + W2 + 0.1), P(L), 0, top); face(k, P(c - W2 - 0.1), P(c + W2 + 0.1), HD, top); } else face(k, a, b, 0, top);
+    const step = glazed ? 1.62 : 3.2; for (let s = entr ? (-a[0]) % step : step; s < L; s += step) { if (i === 6 && a[0] - s < NORTH[0] && a[0] - s > NORTH[1]) continue; if (entr && Math.abs(s + a[0]) < W2) { const q = P(s, 0.03); box('dark', q[0] - 0.04, q[0] + 0.04, HD, top, q[1] - 0.05, q[1] + 0.05); continue; } const q = P(s, 0.02), w = glazed ? 0.045 : 0.008; box('dark', q[0] - (Math.abs(d[0]) > 0.5 ? w : 0.07), q[0] + (Math.abs(d[0]) > 0.5 ? w : 0.07), 0, top, q[1] - (Math.abs(d[0]) > 0.5 ? 0.07 : w), q[1] + (Math.abs(d[0]) > 0.5 ? 0.07 : w)); }
     if (glazed) for (const y of entr ? [HD, 5.1] : [2.7]) { if (Math.abs(d[0]) > 0.5) box('dark', Math.min(a[0], b[0]), Math.max(a[0], b[0]), y, y + 0.14, a[1] - 0.04, a[1] + 0.07); else box('dark', a[0] - 0.07, a[0] + 0.07, y, y + 0.14, Math.min(a[1], b[1]), Math.max(a[1], b[1])); }
   }
   box('dark', -15, 15, MB - 1.75, MB - 0.02, -RECESS, 0.26); for (let x = -14.9; x < 14.9; x += 0.42) box('dark', x, x + 0.07, MB - 1.7, MB - 0.1, 0.25, 0.34); // black ribbed fascia under the mural
@@ -207,6 +209,6 @@ export function buildLibraryExterior(data, scene, T) {
   for (const k in G) if (G[k].length) { const m = new THREE.Mesh(mergeGeometries(G[k].map((g) => { for (const q of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(q)) g.deleteAttribute(q); return g; })), M[k]); if (k === 'pave') SURF.mesh(m); m.castShadow = !['pave', 'soil', 'soffit'].includes(k); m.receiveShadow = true; m.name = 'libext-' + k; if (k === 'eased') { const l = new THREE.LOD(), f = new THREE.Mesh(mergeGeometries(far), M.gran); f.castShadow = f.receiveShadow = true; l.addLevel(m, 0); l.addLevel(f, 110); root.add(l); } else root.add(m); }
 
   // lettering on the west wing, top right
-  { const [c, g] = cv(2048, 256); g.fillStyle = '#2a221b'; g.font = '600 104px "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.letterSpacing = '6px'; g.fillText('REV. THEODORE M. HESBURGH, C.S.C.', 2036, 70); g.fillText('LIBRARY', 2036, 190); const t = ctex(c); const m = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 1.7), std({ map: t, transparent: true, roughness: 0.5, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(-12 - 0.9 - 6.8, 9.35, 26.93); root.add(m); }
+  { const [c, g] = cv(2048, 256); g.fillStyle = '#2a221b'; g.font = '600 104px "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.letterSpacing = '6px'; const NAME = 'REV. THEODORE M. HESBURGH, C.S.C.', wide = g.measureText(NAME).width; if (wide > 2020) g.font = `600 ${Math.floor(104 * 2010 / wide)}px "Helvetica Neue", Arial, sans-serif`; g.fillText(NAME, 2036, 70); g.fillText('LIBRARY', 2036, 190); const t = ctex(c); const m = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 1.7), std({ map: t, transparent: true, roughness: 0.5, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(-12 - 0.9 - 6.8, 9.35, 26.93); root.add(m); }
   void tower; return root;
 }

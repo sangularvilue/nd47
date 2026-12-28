@@ -21,7 +21,7 @@ const TOP = (w) => ARCH(w, 28.4, 38.6, [[31.2, 32.2], [34.9, 35.9]]), TW = { ...
 const porch = (side, plane, a, b, top, extra = [], arch = FRONT3) => { const m = (a + b) / 2, e = (b - a) / 2 - (side === 'W' || side === 'E' ? 0.04 : 0.62); return [side, plane, a, b, G, top, { ...PV, piers: [m - e, m + e] }, [[m, arch], [m - 3.15, ORN(5.2, 13.0)], [m + 3.15, ORN(5.2, 13.0)], ...extra]]; };
 
 // Duncan's porches: a deep doorway of stone at the foot, a blank stone field over it, then the arched window (tour.nd.edu, Duncan Student Center)
-const door = (side, plane, a, b, top) => porch(side, plane, a, b, top, [[(a + b) / 2, ENT(4.0, 2.95, { lights: 4, lintel: 1.1, deep: 1.4 })]], ARCH(4.4, 4.65, 12.4, [[6.8, 9.0]]));
+const door = (side, plane, a, b, top) => porch(side, plane, a, b, top, [[(a + b) / 2, ENT(4.0, 2.95, { lights: 4, lintel: 1.1, deep: 1.4, oak: true })]], ARCH(4.4, 4.65, 12.4, [[6.8, 9.0]]));
 // O'Neill: triples of windows on the low south blocks
 const TRI = { ...LOW3, w: 1.3, gap: 0.8, rows: [[1.6, 7.2], [8.7, 10.9, { rise: 0.28 }]] };
 
