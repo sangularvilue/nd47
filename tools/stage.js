@@ -24,7 +24,7 @@ installSoftShadows(sunDir, q.get('q') || 'ultra', q.has('lite'));
 const sky = makeSky(scene, renderer, sunDir, { clouds: at('assets/tex/clouds.webp') }); await sky.ready; scene.environmentIntensity = OUTDOORS.env;
 scene.add(new THREE.HemisphereLight(OUTDOORS.sky, OUTDOORS.ground, OUTDOORS.hemi));
 const sun = new THREE.DirectionalLight(SUN.color, SUN.direct); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
-const T = makeTextures(); T.lite = false; T.scan = q.has('noscans') ? {} : await loadScans(renderer, () => {}, at('assets/tex/')).catch(() => ({}));
+const T = makeTextures(); T.lite = q.has('lite'); T.scan = q.has('noscans') ? {} : await loadScans(renderer, () => {}, at('assets/tex/')).catch(() => ({}));
 const data = await (await fetch(at('data/campus.json'))).json();
 const bin = Uint8Array.from(atob(await (await fetch(at('data/dtm.b64.txt'))).text()), (c) => c.charCodeAt(0));
 TER.t = new Terrain(bin.buffer, data.bounds); const wantGrotto = /(^|,)grotto(,|$)/.test(q.get('m') || ''); if (wantGrotto) TER.t.cutGrotto(); if (q.has('water')) TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain')); // water=1: lakes at their level
@@ -36,11 +36,11 @@ let GQ = null; if (q.has('gq')) { const { prepareGodQuad, buildGodQuad } = await
 let WORLD = null, WIN = null; if (q.has('bld')) {
   document.querySelector('base') || document.head.append(Object.assign(document.createElement('base'), { href: at('') }));
   const [{ buildWorld }, { loadMasonry }, { loadWalls }, { loadGround }, { buildWindows }, { G }] = await Promise.all(['world', 'masonry', 'extras/walls', 'ground', 'windows', 'materials'].map((f) => import(`../src/${f}.js`)));
-  const v = q.get('bld').split(',').map(Number), near = (b) => Math.hypot(b.c[0] - v[0], b.c[1] - v[1]) < v[2]; data.buildings = data.buildings.filter((b) => (q.has('r') ? near(b) : v.includes(b.id))); if (q.get('tree') === 'data') { await (await import('../src/eztrees.js')).settleTrees(data, at('data/')); (await import('../src/signature/outdoors.js')).prepareOutdoors(data); } window.__trees = q.get('tree') === 'data' ? data.trees.filter((t) => Math.hypot(t[0] - v[0], t[1] - v[1]) < v[2] * 1.15) : []; data.trees = []; T.ultra = true; T.skipTrees = true;
-  await Promise.all([loadMasonry(renderer, at('assets/tex/'), false), loadWalls(renderer, at('assets/'), false, 'ultra', ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, false); { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
-  WORLD = buildWorld(data, T, scene, { sunDir }); WIN = buildWindows(WORLD.windows, scene, { radius: 77, max: 2600, cast: true, mid: 200 });
+  const v = q.get('bld').split(',').map(Number), near = (b) => Math.hypot(b.c[0] - v[0], b.c[1] - v[1]) < v[2]; data.buildings = data.buildings.filter((b) => (q.has('r') ? near(b) : v.includes(b.id))); if (q.get('tree') === 'data') { await (await import('../src/eztrees.js')).settleTrees(data, at('data/')); (await import('../src/signature/outdoors.js')).prepareOutdoors(data); } window.__trees = q.get('tree') === 'data' ? data.trees.filter((t) => Math.hypot(t[0] - v[0], t[1] - v[1]) < v[2] * 1.15) : []; if (T.lite && q.has('all')) window.__trees = await phoneTrees(data); data.trees = window.__trees; T.ultra = !T.lite; T.skipTrees = true;
+  await Promise.all([loadMasonry(renderer, at('assets/tex/'), false), loadWalls(renderer, at('assets/'), false, 'ultra', ['buff', 'lime', 'brick', 'conc'])]); T.ground2 = await loadGround(renderer, T.lite); { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
+  WORLD = buildWorld(data, T, scene, { sunDir }); data.trees = []; /* the ground has its rings round the trunks by now */ WIN = buildWindows(WORLD.windows, scene, { radius: 77, max: 2600, cast: true, mid: 200 });
 }
-let GRASS = null; if (WORLD && q.has('grass')) { const { buildGrass } = await import('../src/grass.js'); GRASS = buildGrass(scene, WORLD.maps, q.get('q') || 'ultra'); } // grass=1, with bld= and r=1: the blades round the camera, as on campus
+let GRASS = null; if (WORLD && q.has('grass')) { const { buildGrass } = await import('../src/grass.js'); GRASS = buildGrass(scene, WORLD.maps, T.lite ? 'lite' : q.get('q') || 'ultra'); } // grass=1, with bld= and r=1: the blades round the camera, as on campus
 const extras = await buildExtras({ engine, scene, T, data, L: null, world: WORLD, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), film: q.has('film'), stage: !WORLD }, (q.get('m') || '').split(',').filter(Boolean));
 if (WORLD) scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.userData?.patches || m?.isMeshStandardMaterial) installMaterial(m, null); });
 if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own here
@@ -51,7 +51,7 @@ if (q.has('tree')) { // tree=data with bld=x,y,radius&r=1: the surveyed ones rou
   document.querySelector('base') || document.head.append(Object.assign(document.createElement('base'), { href: at('') }));
   const { buildEzTrees } = await import('../src/eztrees.js'), { buildFallingLeaves } = await import('../src/ambient.js'), { G } = await import('../src/materials.js');
   if (!G.terr.value) { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
-  const z = await buildEzTrees(q.get('tree') === 'data' ? window.__trees : q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/'), sunDir, data: WORLD || window.__trees?.length ? data : { buildings: [] } }), f = buildFallingLeaves(scene, T, 'ultra'); window.__trees = z;
+  const z = await buildEzTrees(q.get('tree') === 'data' ? window.__trees : q.get('tree').split(';').map((t) => { const [x, y, h, sp] = t.split(','); return [+x, +y, h / 16, 0, sp]; }), scene, renderer, { ...(T.lite ? { r0: 13, r1: 46, max0: 5, max1: 45, res: 96, frames: 6, share: 0.55, lite: true, dir: at('assets/tex/512/') } : { r0: +(q.get('r0') || 38), r1: +(q.get('r1') || 112), dir: at('assets/tex/') }), sunDir, data: WORLD || window.__trees?.length ? data : { buildings: [] } }), f = buildFallingLeaves(scene, T, T.lite ? 'high' : 'ultra'); window.__trees = z;
   scene.traverse((o) => { if (o.material?.userData?.patches) installMaterial(o.material, null); });
   console.warn('trees', z.variants.filter((v) => !/ x0 /.test(v)).join(' | ')); let first = true;
   extras.live.push({ name: 'trees', update: (dt, cam) => { z.update(first ? 1 : 0.8, cam, camera); f.update(cam, z); if (f.lying?.count && f.lying.count.join() !== window.__lying) { window.__lying = f.lying.count.join(); console.warn('lying leaves near, far', window.__lying); } } });
@@ -64,6 +64,8 @@ if (q.has('crowd')) window.__crowd = await (await import('./crowd_stage.js')).bu
 if (q.has('team')) window.__team = await (await import('./team/stage_team.js')).build({ scene, TER, q, sunDir });
 if (q.has('gear')) window.__gear = await (await import('./gear/stage_gear.js')).build({ scene, q });
 if (q.has('cars')) window.__cars = await (await import('./cars/stage_cars.js')).build({ scene, TER, q });
+// lite=1 stands for a phone (the options are those of src/main.js); with all=1 it plants every tree a phone plants, for counting
+async function phoneTrees(data) { const { farTrees } = await import('../src/signature/beyond.js'), { outskirts } = await import('../src/world.js'), { placeKey } = await import('../src/geo.js'); return data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0).concat(farTrees(data.bounds, 2500, outskirts)); }
 function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around the subject
   const g = new THREE.PlaneGeometry(2 * R, 2 * R, n, n); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, TER.h(p.getX(i), -p.getZ(i)) - 0.02); g.computeVertexNormals(); ground.geometry.dispose(); ground.geometry = g; ground.visible = !q.has('noground') && !WORLD;
