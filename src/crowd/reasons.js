@@ -21,7 +21,8 @@ export function reasons(data, { units = [], gates = [], ways = [], quad = [423, 
     { name: 'bookstore', share: 0.04, next: huddle(24, [[-38, -711, -75, -711], [-75, -676, -75, -711], [-1, -680, -1, -711, 0.8]]) },
     { name: 'steps', share: 0.04, next: huddle(9, [[14, -52, 21, -5], [29, -52, 21, -5], [-43.6, -93, -43.6, -80.6, 0.9], [-43.6, -93, -43.6, -80.6, 0.9]]) }, // before the Main Building and the Basilica
     // before the doors people leave from and come to: the dining hall, Rockne Memorial, O'Shaughnessy, Bond Hall; and round the fountain
-    { name: 'fronts', share: 0.05, next: huddle(9, [[-187, -346, -187, -354, 1.3], [-180, -345, -187, -354], [-361, -332, -368, -332, 1.2], [251, -298, 257, -298], [-229, -211, -229, -201, 1.2], [203, -90, 214, -78, 0.8], [226, -86, 214, -78, 0.8], [214, -63, 214, -78]]) },
+    { name: 'fronts', share: 0.05, next: huddle(9, [[-187, -346, -187, -354, 1.3], [-180, -345, -187, -354], [-361, -332, -368, -332, 1.2], [251, -298, 257, -298], [-191, -178, -207, -175, 1.3], [-193, -168, -207, -175, 0.9], [203, -90, 214, -78, 0.8], [226, -86, 214, -78, 0.8], [214, -63, 214, -78],
+      [25, -712, 8, -714, 2], [400, 470, 398, 455, 1.4], [246, -592, 246, -600], [418, -10, 418, -20, 0.9]]) }, // the visitors' center, Stepan Center, between Mendoza and DeBartolo, north of the library
     { name: 'plazas', share: 0.04, next: (r) => { const p = inOne(r, others); return p && [p[0], p[1], r() * 6.283, '', 3]; } },
     { name: 'benches', share: 0.01, next: (r) => { if (!benches.length) return null; const b = any(r, benches), a = r() * 6.283; return [b.x + Math.cos(a) * 1.7, b.y + Math.sin(a) * 1.7, at(Math.cos(a), Math.sin(a), 0, 0), '', 1.5]; } },
   ];
