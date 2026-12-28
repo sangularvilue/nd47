@@ -10,7 +10,7 @@ import { SURF } from '../surface.js';
 import { claim } from './walks.js';
 import { Mesh3, measure, buildStands, runs, steps, FIELD, TOP, HOOD, TUN } from './stadium/bowl.js';
 import { fieldMaterial, YD } from './stadium/field.js';
-import { buildHall, paintedBlock, shadeFeet, HALL, EYE } from './stadium/hall.js';
+import { buildHall, paintedBlock, shadeFeet, shadeWalkers, HALL, EYE } from './stadium/hall.js';
 import { outline, buildWall, NORTH, Skin, tube as wallTube } from './stadium/wall.js';
 import { gateTents } from './stadium/gatetents.js';
 import { buildPlaza } from './stadium/plaza.js';
@@ -201,6 +201,7 @@ export async function build(ctx) {
   if (lite) grp.traverse((o) => { const m = o.isMesh && o.material; if (!m?.isMeshStandardMaterial) return; if (m.emissiveMap && !m.map) m.side = THREE.DoubleSide; if (m.userData.patches || m.map || m.emissiveMap || m.alphaMap || m.normalMap || !o.geometry.attributes.color) return; m.side = THREE.DoubleSide; m.vertexColors = true; }); // plain paints share one program
   scene.add(grp);
 
+  let onFeet = false;
   // ---- crowd
   SURF.add((x, y) => (Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) ? FIELD : null)); // the turf, as drawn
   const teams = await makeTeams(ctx, { FP, FIELD, un, uw, lite, quality }).catch((e) => { console.warn('stadium teams', e); return null; });
@@ -225,5 +226,5 @@ export async function build(ctx) {
   ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Concourse', inside: indoors }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
 
   if (stage) for (const root of [grp, crowd?.group, teams?.group]) root?.traverse((q) => { if (q.isMesh && q.material.isMeshStandardMaterial) installMaterial(q.material, null); });
-  return { update(dt, cam) { tentsG.userData.near.visible = Math.hypot(cam.x - cx, -cam.z - cy) < 260 && cam.y < 60; tentsG.userData.pick(cam); crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); if (teams && RULES.sight && outside(cam.x, cam.y, cam.z) && Math.abs(cam.x - TUN.x) > 40) teams.group.visible = false; /* down the tunnel one sees the field */ fit?.update(cam); { const near = cam.y < 14; for (const f of fitted) f.g.visible = near && Math.hypot(cam.x - f.x, -cam.z - f.y) < (f.g.visible ? 50 : 46); } eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 9 : 7.5) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y), near = Math.min(1, Math.max(0, 1 + (d + 4) / 36)), dim = 0.2 + 0.28 * near; EYE.value = cam.y > 13 ? 0.12 : dim + (1 - dim) * Math.min(1, Math.max(0, d / 7)); /* whoever stands before a gate sees into it */ }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
+  return { update(dt, cam) { if (!lite) { const here = cam.y > HALL - 0.5 && cam.y < 9 && Math.hypot(cam.x - cx, -cam.z - cy) < 135, w = here && ctx.people?.masses?.out; if (w || onFeet) shadeWalkers(w || null, cam); onFeet = !!w; } tentsG.userData.near.visible = Math.hypot(cam.x - cx, -cam.z - cy) < 260 && cam.y < 60; tentsG.userData.pick(cam); crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); if (teams && RULES.sight && outside(cam.x, cam.y, cam.z) && Math.abs(cam.x - TUN.x) > 40) teams.group.visible = false; /* down the tunnel one sees the field */ fit?.update(cam); { const near = cam.y < 14; for (const f of fitted) f.g.visible = near && Math.hypot(cam.x - f.x, -cam.z - f.y) < (f.g.visible ? 50 : 46); } eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 9 : 7.5) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y), near = Math.min(1, Math.max(0, 1 + (d + 4) / 36)), dim = 0.2 + 0.28 * near; EYE.value = cam.y > 13 ? 0.12 : dim + (1 - dim) * Math.min(1, Math.max(0, d / 7)); /* whoever stands before a gate sees into it */ }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
 }
