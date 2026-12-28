@@ -20,7 +20,7 @@ export class LensEffect extends Effect {
         outputColor = inputColor; if (uAmt < 0.002) return;
         float o = texture2D(uOcc, vec2(0.5)).r * uAmt; if (o < 0.002) return;
         vec2 k = vec2(uAsp, 1.0), p = (uv - 0.5) * k, s = (uAt - 0.5) * k, d = p - s; float r = length(d), a = atan(d.y, d.x);
-        float glare = 0.55 * exp(-r * 26.0) + 0.07 * exp(-r * 9.0) + 0.010 * exp(-r * 3.0);
+        float glare = 0.55 * exp(-r * 26.0) + 0.07 * exp(-r * 9.0) + 0.005 * exp(-r * 3.0);
         // 7-blade iris: 14 thin arms of uneven length
         float arm = pow(abs(cos(a * 7.0 + 0.35)), 90.0) * (0.55 + 0.45 * cos(a * 3.0 + 1.0)) + 0.35 * pow(abs(cos(a * 7.0 + 0.9)), 220.0);
         float star = arm * (0.40 * exp(-r * 13.0) + 0.050 * exp(-r * 4.0)) * smoothstep(0.004, 0.03, r);
