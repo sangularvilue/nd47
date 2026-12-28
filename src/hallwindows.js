@@ -1,7 +1,7 @@
 // The windows of the hand-built halls, each its own. The far level of a hall holds one flat sheet of glass per real window: that gives a table of
 // windows (place, size, a number of its own). Every vertex of glass learns which window it belongs to, and one shader furnishes them all:
 // room, blinds, curtains, things on the sill, a sash left open, old wavy panes, dirt. What stands in a window is invented; the windows are not.
-import { endForward } from './signature/north.js';
+import { cavanaughAt } from './signature/north.js';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch } from './materials.js';
@@ -18,9 +18,10 @@ export function findWindows(p, lift = null) { // lift: heights moved after the b
   for (const m of p.m) {
     if (m.l !== 2 || !/^glass/.test(m.c)) continue;
     const v = new Uint8Array(m.n * 20), ix = new Uint8Array(m.i * 4), q = m.s / 65535; MeshoptDecoder.decodeVertexBuffer(v, m.n, 20, p.b.subarray(m.v[0], m.v[0] + m.v[1])); MeshoptDecoder.decodeIndexBuffer(ix, m.i, 4, p.b.subarray(m.x[0], m.x[0] + m.x[1]));
-    const u = new Uint16Array(v.buffer), I = new Uint32Array(ix.buffer), P = (k) => { const t = [m.lo[0] + u[k * 10] * q, m.lo[1] + u[k * 10 + 1] * q, m.lo[2] + u[k * 10 + 2] * q]; return p.name.startsWith('ZahmCav') ? endForward(t) : t; };
+    const cut = p.name.startsWith('ZahmCav');
+    const u = new Uint16Array(v.buffer), I = new Uint32Array(ix.buffer), P = (k) => { const t = [m.lo[0] + u[k * 10] * q, m.lo[1] + u[k * 10 + 1] * q, m.lo[2] + u[k * 10 + 2] * q]; return t; };
     for (let i = 0; i < I.length; i += 3) {
-      const [a, b, c] = [P(I[i]), P(I[i + 1]), P(I[i + 2])], e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      if (cut && cavanaughAt(P(I[i]))) continue; const [a, b, c] = [P(I[i]), P(I[i + 1]), P(I[i + 2])], e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       let nx = e[1] * f[2] - e[2] * f[1], nz = e[0] * f[1] - e[1] * f[0]; const ny = e[2] * f[0] - e[0] * f[2], L = Math.hypot(nx, ny, nz); if (L < 1e-6 || Math.abs(ny) > 0.3 * L) continue;
       const h = Math.hypot(nx, nz); nx /= h; nz /= h; const us = [a, b, c].map((t) => t[0] * nz - t[2] * nx), ys = [a[1], b[1], c[1]], k = Math.round((Math.atan2(nz, nx) + 7) / 0.0873);
       let l = by.get(k); if (!l) by.set(k, l = []); l.push({ u0: Math.min(...us), u1: Math.max(...us), y0: Math.min(...ys), y1: Math.max(...ys), nx, nz, d: a[0] * nx + a[2] * nz });
