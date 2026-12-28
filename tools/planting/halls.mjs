@@ -29,7 +29,7 @@ const OUT = new Uint8Array(NX * NY); { const near = new Uint8Array(NX * NY); for
   const q = [Math.round((20 - X0) / C) + NX * Math.round((-200 - Y0) / C)]; while (q.length) { const k = q.pop(); if (OUT[k] || near[k]) continue; OUT[k] = 1; const i = k % NX; if (i > 0) q.push(k - 1); if (i < NX - 1) q.push(k + 1); if (k >= NX) q.push(k - NX); if (k < NX * (NY - 1)) q.push(k + NX); } }
 const outside = (x, y) => OUT[Math.floor((y - Y0) / C) * NX + Math.floor((x - X0) / C)];
 // ---- the facades
-const NAMES = new Set(['Main Building', 'Basilica of the Sacred Heart', 'Sorin Hall', 'Washington Hall', 'LaFortune Student Center', 'Walsh Hall', 'Crowley Hall of Music', 'Hayes-Healy Center', 'Hurley Hall', 'Knights of Columbus Council Hall', "Saint Edward's Hall", 'Zahm Hall', 'Cavanaugh Hall']), out = [], sum = {};
+const NAMES = new Set(['Main Building', 'Basilica of the Sacred Heart', 'Sorin Hall', 'Washington Hall', 'LaFortune Student Center', 'Walsh Hall', 'Crowley Hall of Music', 'Hayes-Healy Center', 'Hurley Hall', 'Knights of Columbus Council Hall', "Saint Edward's Hall", 'Zahm Hall']), out = [], sum = {};
 for (const b of data.buildings) {
   if (!NAMES.has(b.n) || b.part) continue; const doors = data.doors.filter((d) => d[5] === b.id);
   for (const f of facades(b)) {

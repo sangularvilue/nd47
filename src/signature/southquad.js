@@ -28,7 +28,7 @@ const MASS = {
     [-117.3, -108.7, -357, -348.3, 10, 1, 6.3, 'v'], [-104.5, -90, -358.9, -350.2, 9.6, 1, 5.6, 'u'], [-90, -85.7, -358, -351.2, 8.7, 1, 4.4, 'u'], [-89.6, -82.5, -365.2, -357, 3.8, 0], [-104, -89.6, -362.9, -358.9, 3.6, 0],
     [-88, -82.6, -405.3, -396.4, 10, 1, 6.2, 'u']],
   [ROCKNE]: [[-394.6, -383.4, -342.3, -285.7, 12.9, 0], [-384, -379.8, -318.8, -309.2, 14.9, 0], [-438.6, -397.5, -326.3, -301.8, 16.4, 0], [-438.6, -394, -321.7, -306.3, 17.5, 0], [-436, -394.6, -338.5, -289.7, 7.4, 0], [-446, -436, -338.5, -290.5, 3.4, 0]],
-  [OSH]: [[267.6, 285.6, -346.6, -244.3, 10.8, 1, 11.2, 'v', 16.5], [273.8, 284, -245, -236.2, 10.8, 1, 6, 'v'], [285.6, 316.3, -343.2, -327.2, 8.4, 2, 7.6, 'u', 11.8], [244.5, 266, -342.2, -332.7, 8.8, 1, 4.7, 'u'], [264.3, 275.4, -342.5, -329.2, 22.6, 0, 0, 'u', 0, 'NW'], [247.8, 269.2, -377.6, -342, 5.6, 2, 11.8, 'v', 8.4]],
+  [OSH]: [[267.6, 285.1, -347.3, -244.3, 10.8, 1, 11.2, 'v', 16.5], [266.2, 272.5, -285.3, -277.3, 10.8, 1, 4.9, 'u'], [273.8, 284, -245, -236.8, 10.8, 1, 6, 'v'], [285.6, 316.3, -343.2, -327.2, 8.4, 2, 7.6, 'u', 11.8], [244.5, 266, -342.2, -332.7, 8.8, 1, 4.7, 'u'], [264.3, 275.4, -342.5, -329.2, 23.2, 0, 0, 'u', 0, 'NW'], [247.8, 269.2, -377.6, -342, 5.6, 2, 11.8, 'v', 8.4]],
 };
 // gabled dormers standing in the eaves or on the slope, chimneys on the ridges: [wing, along from its middle, across (+ north or west), width, top] and [wing, along, across, w, d, top]
 const DORM = {
@@ -37,7 +37,7 @@ const DORM = {
 };
 const STACK = { [ALUMNI]: [[3, -13, -1.4, 1.5, 1.1, 20.2], [1, -12, 0, 1.4, 1, 19.4]], [DILLON]: [[4, 19.3, -1.4, 1.4, 1, 19.6], [1, -23.4, 2.9, 1.4, 1, 19.4], [1, 30.5, 0, 1.4, 1, 19.6]] };
 // entrances: [u, v, looks, main]
-const DOORS = { [ALUMNI]: [[-22.9, -347.2, 'N', 0], [-29.6, -380, 'W', 0], [-57.5, -423.2, 'S', 0]], [DILLON]: [[-113, -348.3, 'N', 0], [-117.2, -381, 'W', 0], [-86.8, -418, 'E', 0], [-148, -404, 'W', 0]], [OSH]: [[285.6, -316.7, 'E', 0]] };
+const DOORS = { [ALUMNI]: [[-22.9, -347.2, 'N', 0], [-29.6, -380, 'W', 0], [-57.5, -423.2, 'S', 0]], [DILLON]: [[-113, -348.3, 'N', 0], [-117.2, -381, 'W', 0], [-86.8, -418, 'E', 0], [-148, -404, 'W', 0]], [OSH]: [[285.1, -316.7, 'E', 0]] };
 // windows cut where the photographs have them, instead of the bays of the kit: [looks, line, middle, [[from the middle, width, sill, head, lights, transoms]]]
 const row = (y0, y1, ss, w, n, ny) => ss.map((s) => [s, w, y0, y1, n, ny || [(y0 + y1) / 2]]);
 const OPEN = {
@@ -130,15 +130,15 @@ const HALLS = {
   },
   [ROCKNE]: rockne,
   [OSH](P, gbs, tint) {
-    for (const [d, at] of [['N', -244.3], ['S', -346.6]]) { const E = look(P, d, at, 276.6, 18), g = gbs.plain, uv = (s, y) => [s / B, y / B], k = 4.58, q = [[0, 10.8], [18, 10.8], [18 - k, 16.5], [k, 16.5]]; g.quad(...q.map(([s, y]) => E.P(s, 0, y)), ...q.map((p) => uv(...p)), tint); }
+    for (const [d, at] of [['N', -244.3], ['S', -347.3]]) { const E = look(P, d, at, 276.6, 18), g = gbs.plain, uv = (s, y) => [s / B, y / B], k = 4.58, q = [[0, 10.8], [18, 10.8], [18 - k, 16.5], [k, 16.5]]; g.quad(...q.map(([s, y]) => E.P(s, 0, y)), ...q.map((p) => uv(...p)), tint); }
     // the west door: a stone front with two flat-arched doorways, a lettered panel (left blank), leaded lights over it
-    const T = gbs.trim, F = look(P, 'W', 267.6, -281.3, 8), m = 4, G = gbs.glass || gbs.units, IRON = [0.06, 0.063, 0.068];
+    const T = gbs.trim, F = look(P, 'W', 266.2, -281.3, 8), m = 4, G = gbs.glass || gbs.units, IRON = [0.06, 0.063, 0.068];
     const hs = [-1.55, 1.55].map((s) => ({ a: m + s - 1.15, b: m + s + 1.15, y0: 0, y1: 2.55, r: 0.45 })); F.wall(T, m - 3.7, m + 3.7, -1, 4.95, hs, 0.35, LIME, false); F.box(T, m - 3.7, m - 3.68, 0, 0.35, -1, 4.95, LIME); F.box(T, m + 3.68, m + 3.7, 0, 0.35, -1, 4.95, LIME);
     for (const h of hs) { hollow(F, T, h, 0.35, 0.02, LIME_D); F.flat(T, h.a, h.b, 0, 3, 0.03, IRON); band(F, T, h, 0.42, 0.06, 0.26, LIME_D); const c = (h.a + h.b) / 2; F.flat(T, c - 0.02, c + 0.02, 0, 3, 0.045, shade(IRON, 0.4)); for (const s of [-0.58, 0.58]) { F.flat(G, c + s - 0.22, c + s + 0.22, 1.35, 2.05, 0.05, [1, 1, 1]); F.box(T, c + s * 0.18 - 0.03, c + s * 0.18 + 0.03, 0.03, 0.1, 0.85, 1.35, [0.4, 0.4, 0.4]); } }
     F.box(T, m - 2.9, m + 2.9, 0.35, 0.45, 3.45, 4.75, LIME); F.flat(T, m - 2.6, m + 2.6, 3.65, 4.5, 0.46, LIME_D); F.box(T, m - 3.1, m + 3.1, 0.3, 0.6, 4.75, 4.95, LIME); for (const s of [-3.3, 3.3]) lamp(F, gbs, m + s, 2.6);
     F.wall(T, m - 3.1, m + 3.1, 4.95, 9.9, [win(m, 4.8, 5.3, 9.3, {})], 0.2, LIME, false); glaze(F, gbs, win(m, 4.8, 5.3, 9.3, { n: 3, ny: [7.6], ring: 0, z: 0.16 }), 0.2);
-    const t = [[264.3, -342.5], [275.4, -342.5], [275.4, -329.2], [264.3, -329.2]]; prism(P, gbs, t, -1.4, 23.2, { tint, merlon: true, courses: [16.9, 22.2], roof: false, skip: [0, 1], wins: (i, L) => [5, 8.6, 12.2, 18].flatMap((y) => [-3.6, 0, 3.6].map((s) => win(L / 2 + s, 1.7, y, y + 2.1, { n: 2 }))) });
-    prism(P, gbs, t, 10, 23.2, { tint, merlon: true, courses: [16.9, 22.2], skip: [2, 3], wins: (i, L) => [18].flatMap((y) => [-3.6, 0, 3.6].map((s) => win(L / 2 + s, 1.7, y, y + 2.1, { n: 2 }))) });
+    const t = [[264.3, -342.5], [275.4, -342.5], [275.4, -329.2], [264.3, -329.2]]; prism(P, gbs, t, -1.4, 23.8, { tint, merlon: true, courses: [16.9, 22.2], roof: false, skip: [0, 1], wins: (i, L) => [5, 8.6, 12.2, 18].flatMap((y) => [-3.6, 0, 3.6].map((s) => win(L / 2 + s, 1.7, y, y + 2.1, { n: 2 }))) });
+    prism(P, gbs, t, 10, 23.8, { tint, merlon: true, courses: [16.9, 22.2], skip: [2, 3], wins: (i, L) => [18].flatMap((y) => [-3.6, 0, 3.6].map((s) => win(L / 2 + s, 1.7, y, y + 2.1, { n: 2 }))) });
   },
 };
 // jambs and soffit of an opening, no glass

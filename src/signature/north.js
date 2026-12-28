@@ -131,11 +131,10 @@ function* stEdwards(l, Mesh) {
   yield ['brick', B.build()]; yield ['plain', T.build()];
 }
 
-// --- Zahm and Cavanaugh: where a wing runs into another roof the bake ends it with a gable and coping that stand through that roof, dormers caught between them.
+// --- Zahm: where a wing runs into another roof the bake ends it with a gable and coping that stand through that roof, dormers caught between them.
 // Here the wing's two slopes run on to a valley. ax: axis of the wing; jn: where it ended; ridge: its middle and height; to: where the ridge meets the other roof; foot: half width and height of the valley at jn; plane: height of the other roof at jn and its rise a metre
 const JUNCTIONS = [
-  { ax: 0, jn: 139, mid: -63, y: 16.12, to: 145, yt: 16.12, foot: 6, yf: 12.07 }, { ax: 0, jn: 140, mid: -5, y: 16.22, to: 143.97, yt: 16.22, foot: 4.61, yf: 13.34, eave: 137.5, half: 7.6 },
-  { ax: 1, jn: 2, mid: 105, y: 16.25, to: -5, yt: 16.24, foot: 6.06, yf: 11.85 }, { ax: 1, jn: -15, mid: 144.5, y: 16.61, to: -21, yt: 16.27, foot: 6.5, yf: 11.89 }, { ax: 1, jn: 19, mid: 144.5, y: 16.61, to: 24.49, yt: 16.23, foot: 6.47, yf: 11.91 },
+  { ax: 0, jn: 139, mid: -63, y: 16.12, to: 145, yt: 16.12, foot: 6, yf: 12.07 },
 ];
 function inJunction(P) {
   for (const { ax, jn, mid, y, to, yt, foot, yf, half = foot + 1.1 } of JUNCTIONS) {
@@ -146,15 +145,11 @@ function inJunction(P) {
   }
   return false;
 }
-// The west end of Cavanaugh's cross wing: gable and roof stood 2 m in front of the wall, the sky showed between them; the wall comes forward under them, flush with the rest of that side.
 // The string courses across the gables ran on past the coping into the air: [b, middle, half length under the coping].
-const COURSES = [[-43, 146, 3.8], [-88, 146, 3.8], [19, 144.5, 3.7], [-15, 144.5, 3.7], [15, 105, 3.2], [2, 105, 3.2]];
-// The south wall of the same hall ran askew under a straight eave, a metre short of it at the east end: turned out to it.
-const inEnd = (a, b, y) => a > 139.35 && a < 141 && b > -27.6 && b < -11.95 && y < 11.52, askew = (a, b, y) => (a > 138.2 && a < 155.7 && b < 30.4 - (a - 138) / 17 && b > 29.1 - (a - 138) / 17 && y < 11.52 ? (a - 138) / 17 : 0);
-export const endForward = (t) => { const [a, b] = hero(t[0], -t[2]), k = askew(a, b, t[1]); if (inEnd(a, b, t[1])) { t[0] -= 2 * CS; t[2] += 2 * SN; } else if (k) { t[0] += k * SN; t[2] += k * CS; } return t; }; // the same for its windows, points of the world
+const COURSES = [[-43, 146, 3.8], [-88, 146, 3.8]];
+// Cavanaugh stands in the same model; it is drawn from measured boxes now (easthalls.js), this side of b = -40 of the model is left out. A point of the world:
+export const cavanaughAt = (t) => hero(t[0], -t[2])[1] > -40;
 function moveZ(p, n, c) {
-  if (inEnd(p[0], p[1], p[2]) && !/^slate/.test(c)) { p[0] -= 2; return true; }
-  { const k = /^slate/.test(c) ? 0 : askew(...p); if (k) { p[1] += k; return true; } }
   if (c === 'lime' && p[2] > 13.65 && p[2] < 14.15) for (const [b, m, h] of COURSES) { const t = p[0] - m; if (Math.abs(p[1] - b) < 0.3 && Math.abs(t) > h + 1.4 && Math.abs(t) < 6.6) { p[0] = m + Math.sign(t) * h; return true; } }
   return false;
 }
@@ -165,7 +160,7 @@ function valleys(M) {
 
 // --- Zahm: plank doors with iron straps, a small light in the leaf, in the two arched doorways of the south front [middle, b, foot, head]
 function* zahm(l, Mesh) {
-  { const R = new Mesh(); valleys(R); face(R, [[138.1, 29.78, 11.6], [155.1, 29.78, 11.6], [155.1, 29.78, 12.07], [138.1, 29.78, 12.07]], [0.319, 0.337, 0.384], 0.85, [0.41667, 0.41667]); /* closes the eave of Cavanaugh's south side from within */ yield ['slate2', R.build()]; } if (l > 1) return; const T = new Mesh(), IRON = [0.03, 0.028, 0.026];
+  { const R = new Mesh(); valleys(R); yield ['slate2', R.build()]; } if (l > 1) return; const T = new Mesh(), IRON = [0.03, 0.028, 0.026];
   for (const [a, b, y0, y1] of [[103.35, -56.81, 0.7, 3.6], [136.7, -56.66, 0.85, 3.45]]) {
     const F = frame([a, b], [0, 1]), n = 7, w = 1.46 / n; for (let i = 0; i < n; i++) slab(T, F, -0.73 + w * i + 0.008, -0.73 + w * (i + 1) - 0.008, 0, 0.022, y0 + 0.03, y1, i % 3 === 1 ? [0.23, 0.10, 0.038] : i % 3 ? [0.27, 0.12, 0.045] : [0.25, 0.112, 0.042], 0.5);
     for (const h of [0.35, 1.25, 2.05]) { slab(T, F, -0.7, 0.42, 0.02, 0.034, y0 + h, y0 + h + 0.07, IRON, 0.45); slab(T, F, 0.38, 0.47, 0.02, 0.034, y0 + h - 0.03, y0 + h + 0.1, IRON, 0.45); }
@@ -187,12 +182,11 @@ const banded = (m, v) => { if (m.c !== 'slate2') return; const s = new Uint16Arr
 
 // --- for walkers: the piers of St Edward's porches and the bays of LaFortune are solid, the porches and steps before the doors carry (corners and points in plan)
 const CS = Math.cos(0.0412241), SN = Math.sin(0.0412241), site = ([a, b]) => [19.4 + a * CS + b * SN, -28.5 + a * SN - b * CS], hero = (x, y) => [(x - 19.4) * CS + (y + 28.5) * SN, (x - 19.4) * SN - (y + 28.5) * CS];
-const ZAHM = 16214779, STED = 16214784, LAF = 16135449, CAV = 152170415;
+const ZAHM = 16214779, STED = 16214784, LAF = 16135449;
 export function heroSolids(id) {
   const r = (a0, a1, b0, b1) => [[a0, b1], [a1, b1], [a1, b0], [a0, b0]].map(site);
   if (id === STED) return PORCH.flatMap(({ a, back, front }) => [-1, 1].flatMap((s) => { const q = (x, y, b0, b1) => r(Math.min(a + s * x, a + s * y), Math.max(a + s * x, a + s * y), b0, b1); return [q(1, 2.5, front - 0.42, front), q(2.08, 2.5, back, front)]; }));
   if (id === LAF) return [[[82.4, 78.8], [83.7, 75.7], [86.4, 75.7], [87.7, 78.8]], [[82.4, 111.8], [83.7, 114.95], [86.4, 114.95], [87.7, 111.8]]].map((P) => P.map(site));
-  if (id === CAV) return [r(138, 140.5, -27, -12), r(138, 155.4, 28.4, 30.1)];
   return [];
 }
 // Surveyed entrances (OpenStreetMap) where a walk ends at a baked wall without a door: Main Building's north and east side, LaFortune's north side; Zahm's east side, where the surveyed door lay behind the baked wall. The kind of door is assumed. [a, b, way it looks, building]
@@ -214,7 +208,7 @@ export const NORTH_EDIT = {
   HayesHurley9: (m, v, ix) => edit(m, v, ix, () => false, HAYES_OUT),
   KofC5: (m, v, ix) => edit(m, v, ix, () => false, KOFC_OUT),
   Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return edit(m, v, ix, () => false, (P) => P.every((p) => p[0] > 71.6 && p[0] < 71.95 && p[1] > 89.3 && p[1] < 101.1 && p[2] > 2.95 && p[2] < 3.2) || P.every((p) => p[0] > 71.7 && p[0] < 71.99 && p[1] > 94.5 && p[1] < 95.9 && p[2] > 1.6 && p[2] < 2.4)); }, /* the course across the door, and the head of something below that came through the floor */
-  ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, moveZ, (P, c) => inJunction(P) || !/^brick/.test(c) && P.every((p) => p[0] > 152.3 && p[0] < 153.4 && p[1] > -86.75 && p[1] < -83.85 && p[2] > 1.4 && p[2] < 4.4)); },
+  ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, moveZ, (P, c) => P.every((p) => p[1] > -40) /* Cavanaugh, which has boxes of its own now */ || inJunction(P) || !/^brick/.test(c) && P.every((p) => p[0] > 152.3 && p[0] < 153.4 && p[1] > -86.75 && p[1] < -83.85 && p[2] > 1.4 && p[2] < 4.4)); },
   StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, () => false, (P) => inPorch(P)); },
 };
 // --- Knights of Columbus: the bake closed the two arches of the front with a black sheet. Behind them now a shallow porch with a pair of oak doors to each arch (assumed: no picture of the inside; floor, arches and side walls are the model's) [a from -99 to -92.7, b 244.5 to 246.5]
