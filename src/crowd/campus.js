@@ -1,6 +1,7 @@
 // The game-day crowd on the campus: who stands where comes from src/people.js (tailgates, groups on the lawns, places kept by the dressing),
 // this file adds the queues at the stadium gates and the people on the walks, and hands everybody to masses.js.
 // How many by default, per quality; ?crowd=50000 in the address asks for another number (the stands are apart: extras/stadium/crowd.js).
+import { PLACES } from '../extras/dressing/places.js';
 import { makeMasses, LEVELS } from './masses.js';
 import { makeBlocked, buildCircuits, random } from './routes.js';
 import { buildFlow } from './flow.js';
@@ -55,7 +56,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   if (flow.count) { const C = [...flow.circuits, ...march.circuits], k = all * (1 - stroll) + total * EXTRA; left.march = came(C.filter((c) => !c.home), k, false) + came(C.filter((c) => c.home), k * 0.12, true); }
   // ---- the main walk and the gates get groups of their own beside them, after everybody else has a place
   if (march.count) { const r = random(1887);
-    const solidly = (x, y) => !blocked(x, y) && !planted(x, y, 0.5) && !SURF.kerb(x, y), gather = makeGather({ lines, others: still, free: solidly }), put = (...a) => { for (const p of gather(...a)) { left.gathered++; masses.stand(p.x, p.y, SURF.feet(p.x, p.y, p.h), p.h, p.act, { role: p.child ? 'child' : '', sex: p.sex, up: p.act === 'ground' ? -0.045 : 0 }); } };
+    const solidly = (x, y) => !PLACES.some((v) => v.keep && (v.x - x) ** 2 + (v.y - y) ** 2 < (v.keep + 1.2) ** 2) && !blocked(x, y) && !planted(x, y, 0.5) && !SURF.kerb(x, y), gather = makeGather({ lines, others: still, free: solidly }), put = (...a) => { for (const p of gather(...a)) { left.gathered++; masses.stand(p.x, p.y, SURF.feet(p.x, p.y, p.h), p.h, p.act, { role: p.child ? 'child' : '', sex: p.sex, up: p.act === 'ground' ? -0.045 : 0 }); } };
     for (const [, gx, gy, nx, ny] of gates) for (let i = 0; i < (small ? 5 : 14); i++) { const d = 5 + r() * 26, o = (r() < 0.5 ? -1 : 1) * (5.5 + r() * 9); put(gx + nx * d - ny * o, gy + ny * d + nx * o, Math.atan2(-nx, ny), r, 3); } // beside the queues
     // beside the walk, wherever it goes: more of them near its beginning, where people meet
     for (let i = 0; i < (small ? 24 : 80); i++) { const c = march.circuits[(r() * march.circuits.length) | 0], k = 4 + Math.floor((c.len - 40) * r() ** 1.3), t = (c.home ? c.len - 1 - k : k), d = c.samples, a = t * 4, ux = d[a + 4] - d[a], uy = d[a + 5] - d[a + 1], l = Math.hypot(ux, uy) || 1, o = (r() < 0.5 ? -1 : 1) * (3 + r() * 4.5); put(d[a] + uy / l * o, d[a + 1] - ux / l * o, Math.atan2(ux, -uy), r, 2.5); }
