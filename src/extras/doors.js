@@ -53,13 +53,13 @@ export function placeDoors(data, TER) {
   for (const r of data.roads) if (r.f && !r.br && r.t !== 'steps') for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, q = key(x, y); if (!cell.has(q)) cell.set(q, []); cell.get(q).push([x, y, (b[0] - a[0]) / (L || 1), (b[1] - a[1]) / (L || 1), (r.w || 2) / 2]); } }
   const near = (x, y) => { const l = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) l.push(...(cell.get(((x >> 4) + i) + ',' + ((y >> 4) + j)) || [])); return l; };
   for (const d of [...(data.doors || []), ...handDoors(data)]) {
-    const b = byId.get(d[5]), hand = d[7]; if (!b || (!hand && (!ownsDoor(d, b) || ownDoor(d, b) || (d[5] === 16214779 && d[4])))) continue; /* Zahm's: see northDoors() */ let [x, y, nx, ny] = d; const name = hand ? d[6] : kitFor(d, b), t = [-ny, nx];
+    const b = byId.get(d[5]), hand = d[7]; if (!b || (!hand && (!ownsDoor(d, b) || ownDoor(d, b)))) continue; let [x, y, nx, ny] = d; const name = hand ? d[6] : kitFor(d, b), t = [-ny, nx];
     // onto the nearest ground-floor wall that faces the same way, clear of its corners when it is long enough
     let best = null; for (const [x0, y0, x1, y1, z0, z1] of hand ? [[...d[7], ...d[8], -1, 7]] : b.w || []) { if (z0 > 0 || z1 < 3) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > (hand ? 3.5 : 1.2) || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0, z1 }; }
     if (!best) { plain.add(d); continue; }
     const { ux, uy, L } = best, lift = Math.max(0.05, TER.h(x + nx * 1.2, y + ny * 1.2) + 0.05 - baseOf(b)), spot = hand ? { kit: name, s: best.s } : fit(data, b, best, lift, [name, ...(NARROW[name] || [])]);
     if (!spot) { plain.add(d); continue; } const { kit, s } = spot, hw = KITS[kit].hw; x = best.x0 + ux * s; y = best.y0 + uy * s; nx = uy; ny = -ux; t[0] = ux; t[1] = uy;
-    if (out.some((o) => Math.hypot(o.x - x, o.y - y) < o.hw + hw + 0.2)) continue; // two survey points for one doorway
+    if (d[5] !== 152170433 && out.some((o) => Math.hypot(o.x - x, o.y - y) < o.hw + hw + 0.2)) continue; // two survey points for one doorway; Keenan's two double doors do stand side by side
     const g = (o, s = 0) => TER.h(x + nx * o + t[0] * s, y + ny * o + t[1] * s), depth = KITS[kit].depth, sw = Math.min(hw - 0.1, kit === 'gothicGrand' ? 1.62 : hw - 0.1);
     let hi = -1e9; for (const o of [depth, 1.2, 1.7]) for (const s of [-sw, 0, sw]) hi = Math.max(hi, g(o, s)); let floor = Math.max(baseOf(b) + 0.05, hi + 0.05), land = Math.max(1.45, depth + 0.95);
     // a walk that passes along the wall instead of ending at the door: keep the threshold level with it and put no steps in the way

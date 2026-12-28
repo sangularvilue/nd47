@@ -3,10 +3,10 @@
 // dunne-hall, flaherty-hall, baumer-hall, johnson-family-hall, duncan-hall, jenkins-hall, nanovic-hall, keough-hall, oneill-family-hall, mcglinn-hall, welsh-family-hall, pasquerilla-east-hall, compton-family-ice-arena.
 // Places and heights: lidar 2017 and OpenStreetMap. Assumed: sides no picture shows; depth of recesses; all that is smaller than about half a metre.
 import { W } from '../geo.js';
-import { layBoxes } from './massing.js';
+import { crate, layBoxes, shift } from './massing.js';
 import { STONE_FRAME, lantern, diaper, Face, turn, back, shade, arc, block, prism, octagon, turret, gable, portal, pane, win, band, stoneBay, cross, LIME, LIME_D, U } from './eastparts.js';
 
-const JORDAN = 16379762, STINSON = 76235096, SNITE = 198932580, CAVANAUGH = 152170415, HAGGAR = 235217115, KEENAN = 152170433, STANFORD = 152170427, COLUMBA = 206874642, GRACE = 152170414, ONEILL = 76245842, DPAC = 76235097, MCCOURTNEY = 448525478, MENDOZA = 43666502, SLATE = '70777d';
+const JORDAN = 16379762, STINSON = 76235096, SNITE = 198932580, CAVANAUGH = 152170415, HAGGAR = 235217115, LIAM = 16412015, KEENAN = 152170433, STANFORD = 152170427, COLUMBA = 206874642, GRACE = 152170414, ONEILL = 76245842, DPAC = 76235097, MCCOURTNEY = 448525478, MENDOZA = 43666502, SLATE = '70777d';
 const METAL = [0.5, 0.5, 0.48], DUNNE = 594247407, FLAHERTY = 594247410, BAUMER = 726163744, JOHNSON = 986070416, DUNCAN = 16217291, JENKINS = 397174211, COMPTON = 198929102, PASQUERILLAS = [152170426, 16568209];
 const face = (P, u0, v0, u1, v1) => new Face(P(u0, v0), P(u1, v1));
 
@@ -51,8 +51,8 @@ const CAVANAUGH_BOXES = [['v', 157, 169.3, -55, -9, 10.2, 6.15, 14.6], ['u', 156
 const CAVANAUGH_DORMERS = [[0, -5.5, [-49, -45.2, -40, -35.1, -31, -19.2, -15.6]], [0, 5.5, [-49.4, -45.5, -40.2, -36.4]], [1, 3.5, [159, 163, 166.6, 169.6]], [2, -3.4, [163, 167.2]], [3, 5.3, [127.7, 131, 134.6, 139, 144.6, 148, 151.2]], [3, -5.3, [128, 131.6, 135.5, 140, 144, 148.2, 151.6]], [4, 3.7, [-42.6, -38, -33.6, -22]], [4, -3.7, [-42.6, -37.7]]];
 const PASQUERILLA_BOXES = [['f', 421.6, 451, 84.7, 97.6, 12.6], ['f', 451, 459.4, 81.8, 97, 12.6], ['f', 459.4, 475, 83.6, 96, 12.6], ['f', 475, 487.3, 83.6, 109, 12.6], ['f', 475, 486, 109, 116, 12.6], ['f', 473.8, 488.6, 116, 124.6, 12.6], ['f', 472.7, 485.7, 124.6, 140, 12.6], ['f', 473.8, 484.7, 140, 152.9, 12.6], ['f', 482.6, 487.2, 87.4, 91.4, 14.9]];
 // Keenan and Stanford: two plain slabs of 1957, joined by a low link (its stone frame: northquad.js)
-const KEENAN_BOXES = [['f', 112.3, 174.9, 92.8, 104.6, 11.5], ['f', 155.6, 168, 104.6, 129.6, 11.5], ['f', 155.6, 160.5, 99.3, 108.4, 16.4], ['f', 134.6, 158.4, 126.2, 135.5, 6], ['f', 136, 148, 124, 126.2, 3.6], ['f', 137.6, 158.4, 135.5, 138.4, 3.6], ['f', 158.4, 166.4, 129.6, 146.4, 6]];
-const STANFORD_BOXES = [['f', 132.8, 157.2, 150.6, 161.7, 11.5], ['f', 157.2, 176.9, 149.4, 161.7, 11.5], ['f', 150.2, 163.1, 161.7, 200.4, 11.5], ['f', 155, 163.1, 200.4, 202.2, 11.5], ['f', 149, 155.7, 155.9, 162.6, 16.5], ['f', 158.8, 166.7, 146.4, 149.4, 6]];
+const KEENAN_BOXES = [['f', 112.3, 175.5, 92.8, 104.6, 11.5], ['f', 155.6, 168.6, 104.6, 129.6, 11.5], ['f', 155.6, 160.5, 99.3, 108.4, 16.4], ['f', 134.6, 158.4, 126.2, 135.5, 6], ['f', 136, 148, 124, 126.2, 3.6], ['f', 137.6, 158.4, 135.5, 138.4, 3.6], ['f', 158.4, 167, 129.6, 146.4, 6]];
+const STANFORD_BOXES = [['f', 132.8, 157.2, 150.6, 161.7, 11.5], ['f', 157.2, 176.9, 149.4, 161.7, 11.5], ['f', 150.2, 163.1, 161.7, 200.4, 11.5], ['f', 155, 163.1, 200.4, 202.2, 11.5], ['f', 149, 155.7, 155.9, 162.6, 16.5], ['f', 158.8, 167, 146.4, 149.4, 6]];
 // four rows of wide windows of two lights, a pier between each two, narrow ends without windows: the picture of Stanford at residentiallife.nd.edu. Its other three ends and Keenan's are taken to be like the one seen
 const BLIND = { [KEENAN]: (u, v) => u < 113 || u > 174 || v > 129, [STANFORD]: (u, v) => u < 133.5 || u > 176 || v > 200 };
 const slab = (b) => ([x0, y0, x1, y1, z0, z1]) => { const [mu, mv] = turn(-b.ax)((x0 + x1) / 2, (y0 + y1) / 2), L = Math.hypot(x1 - x0, y1 - y0), win = [], n = Math.max(1, Math.round((L - 0.6) / 4.2)), B = (L - 0.6) / n; if (L < 3 || z1 < 4 || z1 > 14 || (z1 > 10 && BLIND[b.id](mu, mv))) return { win };
@@ -60,7 +60,7 @@ const slab = (b) => ([x0, y0, x1, y1, z0, z1]) => { const [mu, mv] = turn(-b.ax)
 const PASQUERILLA_WEST = [['f', 345.6, 358.6, 69.8, 103, 12.6], ['f', 343.9, 359.2, 103, 110.8, 12.6], ['f', 346.6, 360.3, 110.8, 126.9, 12.6], ['f', 347.1, 359.5, 126.9, 140, 12.6], ['f', 358.6, 364, 71.7, 82.9, 12.6], ['f', 364, 374, 69.8, 82.9, 12.6], ['f', 374, 383.6, 68.7, 84.4, 12.6], ['f', 383.6, 398.8, 71.5, 85.5, 12.6], ['f', 398.8, 411.4, 72.6, 85.5, 12.6], ['f', 345.8, 351.2, 74.2, 78.4, 14.5]];
 // Columba: a long bar with a tower and a stepped roof across its middle, a wing with the low chapel behind it, a hipped block at the east end. No picture of it was found: its windows are the plain sashes of its kind
 const COLUMBA_BOXES = [['u', -326, -261.6, -69.8, -56.2, 17.1, 3.8], ['f', -302.3, -285.8, -72.2, -69.8, 17.1], ['h', -297.7, -290.6, -73.8, -67.6, 22.3, 4.8], ['f', -300, -287.4, -55.8, -50.4, 17.3], ['h', -297.6, -290.4, -61.6, -54, 19, 3.9], ['v', -298.2, -286.8, -51, -36.4, 11.6, 2.8], ['f', -300.2, -298.2, -50.4, -36.4, 8.2], ['f', -298.6, -286.2, -36.4, -26, 5.6],
-  ['h', -262, -248.2, -69.4, -52.2, 11.6, 4.2], ['f', -262, -253.4, -72, -69.4, 8.4], ['f', -328.4, -326, -69.8, -56.2, 4.1], ['f', -302.6, -300.2, -56.2, -44, 4.2]];
+  ['h', -262, -248.2, -69.4, -52.2, 11.6, 4.2], ['f', -262, -253.4, -72, -69.4, 8.4], ['f', -328.4, -326, -69.8, -56.2, 4.1], ['f', -302.6, -300.2, -56.2, -45.3, 4.2]];
 const GRACE_BOXES = [['f', 423.4, 446.6, 196.4, 217.3, 33.5], ['f', 450, 471.2, 166.5, 188.8, 33.5], ['f', 438, 447.4, 180.2, 196.4, 38.5], ['f', 447.4, 450, 180.6, 188.8, 33.5]];
 // a course of pale stone at the foot of the long walls
 const footing = (P, gbs, R) => { for (const [, u0, u1, v0, v1] of R) for (const q of [[u0, v0, u1, v0], [u1, v1, u0, v1], [u1, v0, u1, v1], [u0, v1, u0, v0]]) { const F = face(P, ...q); if (F.L > 14) F.box(gbs.detail, 0, F.L, 0, 0.04, -1, 0.42, LIME); } };
@@ -85,7 +85,7 @@ export function prepareHalls(data) {
   on(PASQUERILLAS[1], (k) => { layBoxes(k, data, PASQUERILLA_WEST, { rows: false }); k.b.par = 0.45; k.b.lv = 4; k.b.plan = pasquerilla(k.b); });
   on(COLUMBA, (k) => layBoxes(k, data, COLUMBA_BOXES));
   on(GRACE, (k) => layBoxes(k, data, GRACE_BOXES, { rows: false })); // its windows: northmore.js
-  for (const [id, R] of [[KEENAN, KEENAN_BOXES], [STANFORD, STANFORD_BOXES]]) on(id, (k) => { layBoxes(k, data, R, { rows: false }); k.b.lv = 4; k.b.plan = slab(k.b); });
+  for (const [id, R] of [[KEENAN, KEENAN_BOXES], [STANFORD, STANFORD_BOXES]]) on(id, (k) => { layBoxes(k, data, R, { rows: false }); k.b.lv = 4; k.b.plan = slab(k.b); const d = id === KEENAN && data.doors?.filter((q) => q[5] === id).sort((p, q) => q[1] - p[1])[0]; if (d) data.areas.push({ t: 'plaza', kind: 12, o: [[161.55, 149.7], [164.7, 149.85], [164.45, 155.7], [161.3, 155.55]], hl: [], n: '' }); if (d) data.doors.push([d[0] + d[3] * 2.15, d[1] - d[2] * 2.15, ...d.slice(2)]); }); // two double doors side by side in the link
   on(HAGGAR, (k) => { layBoxes(k, data, HAGGAR_BOXES, { rows: false }); k.b.par = 0.3; });
   on(ONEILL, (k) => layBoxes(k, data, ONEILL_BOXES));
   // Cavanaugh: drawn with the kit now; the model had its wings 1 to 4 m too wide and the ridges a metre too high
@@ -96,9 +96,18 @@ export function prepareHalls(data) {
   on(DUNCAN, (k) => { k.door(-368, -537, 5); });
   on(JENKINS, (k) => {
     k.dropWing(([u, v]) => near(u, 90.7, 1) && near(v, -771.3, 1)); k.cut('u', 70.8, -827.9, -808.2); k.drop((p, q, w) => near(w[5], 16.2) && Math.min(p[1], q[1]) > -777.5); k.wing(91.1, -771.3, 20.3, 5.5, 13.6, 1, 4.9); k.wing(85.2, -774.2, 10.1, 2.7, 17.6, 0, 0, 0); k.wall(75.2, -776.9, 95.3, -776.9, 17.6); for (const m of k.b.m) if (m[6] === 2 && near(m[5], 14.6, 0.1)) m[6] = 1; k.wall(111.4, -776.8, 111.4, -765.9, 13.6, 4.9); k.wall(111.4, -765.9, 106.5, -765.9, 13.6); k.wall(95.3, -765.9, 75.2, -765.9, 13.6);
+    // lidar: the tower is 12.8 m wide, not 8; the north cross roof runs through to its gable; between its two gables the south front stands 1.4 m back; a glass roof rises over the inner court
+    k.drop((p, q, w) => near(w[5], 23.9, 0.1) || near(w[5], 13.8) && Math.min(p[1], q[1]) > -766.5 && Math.min(p[0], q[0]) > 95); k.dropWing((p, m) => near(m[5], 23.9, 0.1) || near(p[1], -764.9, 0.3) && p[0] > 95);
+    crate(k, 74.4, 87.2, -808.5, -796.7, 23.9, 4.5); for (const m of k.b.m) if (near(m[3], 22.6, 0.2) && near(m[5], 14.6)) { const [u, v] = turn(-k.b.ax)(m[0], m[1]); [m[0], m[1]] = turn(k.b.ax)(u, v + 1); m[2] = m[3] + 1; m[3] = 5.6; m[4] = 1; m[7] = 4.6; m[8] = 0; }
+    k.wall(106.5, -765.9, 106.5, -763.9, 14.6); k.wall(95.3, -763.9, 95.3, -765.9, 14.6);
+    for (const m of k.b.m) if (near(m[2], 25.8, 0.1) && near(m[5], 16.2)) { const [u, v] = turn(-k.b.ax)(m[0], m[1]); [m[0], m[1]] = turn(k.b.ax)(u, v + 1.05); m[3] -= 1.05; }
+    k.wing(99.4, -817.5, 7.2, 7.4, 13.8, 2, 1.7);
     for (const [d, at, m, w] of JG) { const i = d === 'E' || d === 'W' ? 0 : 1; k.drop((p, q, x) => x[6] > 0 && near(p[i], at, 0.6) && near(q[i], at, 0.6) && Math.abs((p[1 - i] + q[1 - i]) / 2 - m) < 1.5); k.cut(i ? 'v' : 'u', at, m - w / 2, m + w / 2); }
+    k.drop((p, q) => near(p[1], -841) && near(q[1], -841) && Math.min(p[0], q[0]) > 88);
+    k.wall(89, -841, 89, -838.9, 16.2); k.wall(89, -838.9, 110.4, -838.9, 16.2); k.wall(110.4, -838.9, 110.4, -841, 16.2); k.wall(120, -841, 120, -838.9, 16.2); k.wall(120, -838.9, 123.2, -838.9, 16.2);
     for (const m of [78.9, 85.2, 91.5]) k.cut('v', -765.9, m - 2.8, m + 2.8); for (const m of [-782, -791.5]) k.cut('u', 61, m - 2.8, m + 2.8);
   });
+  on(LIAM, (k) => { shift(k, 'u', 87.7, 86.8, 106, 150, data); shift(k, 'u', 90.1, 91, 144, 170, data); shift(k, 'u', 78.3, 77, 144, 153.2, data); shift(k, 'u', 119.5, 120.5, 144, 153.1, data); shift(k, 'u', 119.2, 120.6, 152.9, 158.8, data); shift(k, 'u', 85.3, 84.3, 106, 115.8, data); });
   on(COMPTON, (k) => { layBoxes(k, data, COMPTON_BOXES); k.cut('v', -978.4, 629.4, 653.8); k.cut('u', 629.5, -989.1, -978.3); k.door(640.8, -977.9, 5); });
   on(JORDAN, (k) => {
     layBoxes(k, data, JORDAN_BOXES, { rows: false }); k.drop((p, q) => p[1] < -317.7 && q[1] < -317.7 || p[1] > -221.4 && q[1] > -221.4); k.b.lv = 4; for (const u of [575.8, 579.9, 614.6, 618.2]) k.dormer(u, -3.3, 1.7, 18.9, k.b.m.findIndex((m) => m[8] === 19.7)); k.door(598, -321.9, 9);
@@ -251,7 +260,7 @@ Object.assign(HALLS, {
     for (const [F, at] of [[N, [0.35, 6.6, 7.2, 17.6, 18.2, N.L - 0.35]], [w, [0.35, 4.15, 7.25, w.L - 0.35]]]) for (const s of at) { F.box(gbs.plain, s - 0.28, s + 0.28, 0.25, 0.6, -1.5, 16.6, tint, true); F.box(T, s - 0.24, s + 0.24, 0.1, 0.62, 16.6, 20.6, LIME); F.box(T, s - 0.13, s + 0.13, 0.2, 0.5, 20.6, 21.3, LIME); }
   },
 });
-const OAK = [0.40, 0.145, 0.04], JG = [['N', -763.9, 68.1, 14.2, 13.8, 5.9], ['N', -763.9, 100.9, 11.2, 13.8, 5.9], ['W', 57.3, -802.6, 11.2, 17.5, 6], ['W', 57.3, -771.3, 11, 13.8, 5.1], ['W', 64.2, -834.5, 13.1, 16.2, 7.5], ['S', -841, 83.3, 11.3, 17.5, 5.2], ['S', -841, 115.2, 9.6, 17.5, 5.4], ['E', 123.2, -834.5, 13.1, 16.2, 7.2]];
+const OAK = [0.40, 0.145, 0.04], JG = [['N', -763.9, 68.1, 14.2, 13.8, 5.9], ['N', -763.9, 100.9, 11.2, 13.8, 5.9], ['W', 57.3, -802.6, 11.2, 17.5, 6], ['W', 57.3, -771.3, 11, 13.8, 5.1], ['W', 64.2, -834.5, 13.1, 16.2, 7.5], ['S', -841, 83.3, 11.3, 17.5, 5.2], ['S', -841, 115.2, 9.6, 17.5, 5.4], ['E', 123.2, -833.45, 11, 16.2, 7.2]];
 // a flat stone cover
 const lid = (P, gbs, pts, y) => { const q = pts.map((p) => W(P(...p), y)); gbs.trim.quad(q[0], q[1], q[2], q[3], ...U, LIME); };
 function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n }) {
