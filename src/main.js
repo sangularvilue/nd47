@@ -125,7 +125,7 @@ const SPAWNS = () => [
   ['Main Quad · Golden Dome', [25, -300], [L.dome.x, L.dome.y]],
   ['God Quad · Sacred Heart', [25, -170], [L.dome.x, L.dome.y]],
   ['Basilica & Grotto', [L.grotto.x - 15, L.grotto.y + 2], [L.grotto.x, L.grotto.y - 1]],
-  ["St. Mary's Lake", [-420, 60], [L.dome.x, L.dome.y]],
+  ["St. Mary's Lake", [-428, 25.5], [L.dome.x, L.dome.y]],
   ['Touchdown Jesus', [L.mural.x + 3.6, L.mural.y - 81], [L.mural.x, L.mural.y]],
   ['Hesburgh Library doors', [L.mural.x, L.mural.y - 14], [L.mural.x, L.mural.y]],
   ['Library Quad · DOE site', [L.doe.x - 10, L.doe.y - 45], [L.doe.x, L.doe.y]],

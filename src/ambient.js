@@ -19,15 +19,15 @@ const DRIFT = `
   vec3 ways(vec2 xz) { vec4 A, B; gMaps0(((vec2(xz.x, -xz.y) - uGBd.xy) / uGBd.zw), A, B) return (0.5 - A.rgb) * 4.0; }
   float drift(vec2 xz) { // the wind blows east-south-east: leaves pile up on the near side of what stands in its way, and the first grass after a walk combs out what crosses it
     const vec2 w = vec2(0.936, 0.351); vec3 d = ways(xz), a = ways(xz + w * 0.45), b = ways(xz - w * 0.5); float hard = min(d.x, min(d.y, d.z)), band = smoothstep(0.7, 0.05, hard), off = min(b.x, min(b.y, b.z));
-    return mix(1.0 + 0.35 * band + band * (3.2 * smoothstep(0.02, 0.35, d.z - a.z) + 1.4 * smoothstep(0.1, -0.15, off)) + 0.9 * smoothstep(0.5, 0.1, d.z), 0.07 + smoothstep(-0.4, -0.04, hard) * (d.y < 0.0 ? 1.5 : 0.45), smoothstep(0.06, -0.06, hard)); }`;
+    return mix(1.0 + 0.35 * band + band * (3.2 * smoothstep(0.02, 0.35, d.z - a.z) + 1.4 * smoothstep(0.1, -0.15, off)) + 0.9 * smoothstep(0.5, 0.1, d.z), 0.045 + smoothstep(d.y < 0.0 ? -0.4 : -0.26, -0.03, hard) * (d.y < 0.0 ? 1.5 : 0.65), smoothstep(0.06, -0.06, hard)); }`;
 const WAYS = MAPS_GLSL;
 
 const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
 
 // lit front, glowing back: the crown leaves' lighting for a loose leaf
-function leafLit(sh, colour, decl = '') {
+function leafLit(sh, colour, decl = '', through = 1) { // through: how much light comes through from behind; hardly any where a leaf lies on something
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + decl).replace('#include <map_fragment>', 'vec4 lt = texture2D(map, vMapUv);' + colour).replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT)
-    .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n gLeafN = normal; ${TRANS} gAtt = 1.0;`)
+    .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n gLeafN = normal; ${TRANS} gTrans *= ${through.toFixed(2)}; gAtt = 1.0;`)
     .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 1.5;');
 }
 const KIND = (t) => (t.cell < 2 || t.cell === 7 ? 0 : t.cell < 4 ? 1 : t.cell === 9 || t.cell === 8 ? 3 : 2);     // which single leaf falls from which tree
@@ -67,7 +67,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
   const disc = new THREE.InstancedBufferGeometry(), dp = [0, 0, 0], di = [], RN = 7, SN = 18; for (let r = 1; r <= RN; r++) for (let s = 0; s < SN; s++) { const a = s / SN * 6.28319; dp.push(Math.cos(a) * r / RN, 0, Math.sin(a) * r / RN); const c = 1 + (r - 1) * SN + s, d = 1 + (r - 1) * SN + (s + 1) % SN; if (r === 1) di.push(0, d, c); else { const e = c - SN, f = d - SN; di.push(e, d, c, e, f, d); } }
   disc.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); disc.setAttribute('normal', new THREE.Float32BufferAttribute(dp.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); disc.setIndex(di);
   const lat = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXL * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, lT = lat(4), l1 = lat(3), l2 = lat(3); disc.setAttribute('aT', lT); disc.setAttribute('aC1', l1); disc.setAttribute('aC2', l2); disc.instanceCount = 0;
-  const lm = new THREE.MeshStandardMaterial({ map: spray.litter, transparent: true, depthWrite: false, roughness: 0.85, envMapIntensity: 0.7 });
+  const lm = new THREE.MeshStandardMaterial({ map: spray.litter, transparent: true, depthWrite: false, roughness: 1, envMapIntensity: 0.7 });
   patch(lm, 'litter', (sh) => {
     groundUniforms(sh); common(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -78,16 +78,20 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr; ${ROOFED} ${WAYS} ${DRIFT} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
-        if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vUv2), l2 = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vUv2 * 0.93 + 0.37); float pick = smoothstep(0.35, 0.65, ln(vL.xy * 0.55 + 21.0)); if (l2.a + pick > lt.a + 1.0 - pick) lt = l2; /* two lays of the sheet, turned against each other, so its 2.6 m never come round */ float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, rim = max(vL.z, vL.z * (0.55 + 0.95 * ln(vL.xy * 0.33 + 9.0))), dens = vL.w * smoothstep(1.0, 0.2, rim) * smoothstep(0.12, mix(0.75, 0.45, step(0.99, vL.w)), nz + 0.25 * (1.0 - vL.z));
-        dens = min(1.0, dens * 1.5 * drift(vL.xy)); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vUv2)) * 1024.0;     // whole leaves up close, an even tint far off
-        diffuseColor.a = mix(near, dens * 0.5, smoothstep(5.0, 22.0, px));${NG ? ' diffuseColor.a *= smoothstep(2.0, 6.5, distance(cameraPosition, vec3(vL.x, cameraPosition.y - 1.65, vL.y)));' : ''} // printed leaves do not bear a close look: there the single ones below lie alone
+        if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vUv2), l2 = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vUv2 * 0.93 + 0.37); float pick = smoothstep(0.35, 0.65, ln(vL.xy * 0.55 + 21.0)); if (l2.a + pick > lt.a + 1.0 - pick) lt = l2; /* two lays of the sheet, turned against each other, so its 2.6 m never come round */ float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, rim = max(vL.z, vL.z * (0.55 + 0.95 * ln(vL.xy * 0.33 + 9.0))), dens = vL.w * smoothstep(1.0, 0.2, rim) * smoothstep(0.12, mix(0.75, 0.45, step(0.99, vL.w)), nz + 0.25 * (1.0 - vL.z)) + 0.5 * vL.w * exp(-vL.z * vL.z * 9.0);
+        dens = min(1.0, dens * 1.5 * drift(vL.xy)); float th = 1.0 - 0.82 * dens, near = smoothstep(th - 0.03, th + 0.03, lt.a), px = length(fwidth(vUv2)) * 1024.0, fw = length(fwidth(vL.xy)); vec3 wd = ways(vL.xy);     // whole leaves up close
+        // far off no even tint: leaves lie in clumps with grass between them, the finer clumps as long as a pixel can show them
+        lt.rgb = mix(lt.rgb, max(lt.rgb, 0.8 * textureLod(map, vUv2, 6.0).rgb), smoothstep(5.0, 12.0, px)); // the print is black between its leaves
+        float c1 = ln(vL.xy * 1.15 + 5.0) - 0.5, c2 = (ln(vL.xy * 3.3 + 31.0) - 0.5) * (1.0 - smoothstep(0.12, 0.45, fw)), c3 = (ln(vL.xy * 8.7 + 57.0) - 0.5) * (1.0 - smoothstep(0.05, 0.18, fw)), clump = 0.5 + 1.35 * (c1 * 0.8 + c2 + c3 * 0.9), far = smoothstep(5.0, 22.0, px), soft = 0.10 + min(0.25, fw * 0.4);
+        diffuseColor.a = mix(near, 0.8 * smoothstep(0.02, 0.3, dens) * smoothstep(-soft, soft, dens * 1.1 - 0.06 - clump) * mix(0.12, 1.0, smoothstep(-0.15, 0.1, min(wd.x, min(wd.y, wd.z)))), far);${NG ? ' diffuseColor.a *= smoothstep(2.0, 6.5, distance(cameraPosition, vec3(vL.x, cameraPosition.y - 1.65, vL.y)));' : ''} // printed leaves do not bear a close look: there the single ones below lie alone
         // past the carpet single leaves lie about, further apart the further out; near the eye the lying leaves take over
-        vec2 sc = floor(vL.xy / 0.42), so = vec2(lhash(sc + 3.0), lhash(sc + 11.0)) * 0.6 + 0.2; float sa = lhash(sc + 23.0) * 6.283, fw = length(fwidth(vL.xy)); vec2 sv = (vL.xy - (sc + so) * 0.42) * mat2(cos(sa), sin(sa), -sin(sa), cos(sa));
+        vec2 sc = floor(vL.xy / 0.42), so = vec2(lhash(sc + 3.0), lhash(sc + 11.0)) * 0.6 + 0.2; float sa = lhash(sc + 23.0) * 6.283; vec2 sv = (vL.xy - (sc + so) * 0.42) * mat2(cos(sa), sin(sa), -sin(sa), cos(sa));
         float stray = step(lhash(sc), 2.6 * ln(vL.xy * 0.23 + 4.0) * ln(vL.xy * 0.9) * smoothstep(1.0, 0.45, vRr) * min(drift(vL.xy), 1.6)) * (1.0 - smoothstep(0.0, 1.0, (length(sv * vec2(1.0, 1.7)) - 0.07) / max(fw, 0.012) + 0.5)) * smoothstep(9.0, 14.0, length(vL.xy - cameraPosition.xz)) * (1.0 - smoothstep(0.25, 0.6, fw)); diffuseColor.a = max(diffuseColor.a, stray * 0.9);
         if (diffuseColor.a < 0.01) discard;
-        float h = mix(lhash(floor(vec2(lt.a * 61.0, 1.0))), lhash(sc + 31.0), stray); vec3 lc = mix(vC2, vC1, smoothstep(0.1, 0.7, h)); float dry = lhash(vec2(floor(lt.a * 61.0), 7.0)); lc = mix(lc, vec3(0.2, 0.115, 0.055), step(0.62, dry) * 0.7);
-        lc = vec3(max(lc.r, lc.g * (1.05 + 0.45 * dry)), lc.g, lc.b * 0.7);          // what has fallen has turned, even under a tree that is still green
-        diffuseColor.rgb *= lc * mix(lt.rgb * mix(2.7, 1.5, smoothstep(5.0, 22.0, px)), vec3(0.95), stray);          // from afar one sees the shadows between the leaves too`);
+        float h = mix(lhash(floor(vec2(lt.a * 61.0, 1.0))), lhash(sc + 31.0), stray); vec3 lc = mix(vC2, vC1, smoothstep(0.1, 0.7, h)); float dry = lhash(vec2(floor(lt.a * 61.0), 7.0)); lc = mix(lc, vec3(0.2, 0.115, 0.055), max(step(0.62, dry) * 0.7, far * clamp(0.24 + c1 * 0.8 + c2 * 1.0, 0.04, 0.7)));
+        lc = vec3(max(lc.r, lc.g * (1.05 + mix(0.45, 0.2, far) * dry)), lc.g, lc.b * 0.7);          // what has fallen has turned, even under a tree that is still green
+        diffuseColor.rgb *= lc * mix(lt.rgb * mix(2.7, 1.35 * (1.0 + 0.9 * c2 + 1.3 * c3), far), vec3(0.95), stray);          // from afar one sees the shadows between the leaves too`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.0); material.specularF90 = 0.0;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 3.1;'); // a thousand leaves at a thousand angles: no common sheen against the sun
   });
   const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit);
   const lying = NG && spray.leaf ? new Lying(spray.leaf, NG, leafLit, common) : null; if (lying) group.add(lying.group); // single leaves close by

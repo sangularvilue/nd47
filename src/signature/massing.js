@@ -2,6 +2,7 @@
 // kind: 'f' flat, 'u' or 'v' a gabled roof with its ridge along that axis, 'h' hipped. top: height of a flat strip along the ridge, 0 for none. From the boxes come the roofs, every piece of wall
 // that stands free over its neighbours, the outlines for the ground, and new places for the doors and for the dormers of the old boxes.
 import { turn } from './eastparts.js';
+import { inPoly } from '../geo.js';
 
 const EPS = 0.12;
 // the walks that ended at a door now end where it stands
@@ -21,6 +22,9 @@ export function layBoxes(k, data, R, { doors = 6, rows = true, ax } = {}) {
       for (const [s, g, z] of run) if (z < e - 0.3) put(s, g, z, whole && gable ? r : 0); if (gable && !whole) put(0, L, e, r);
     }
   });
+  // the outline on the plan follows the new walls: beds, grass and walkers go by it. Ground-floor walls joined end to end; if they do not close, the old outline stays
+  { const S = b.w.filter((w) => w[4] <= 0).map((w) => [[w[0], w[1]], [w[2], w[3]]]), rings = []; while (S.length) { const r = [...S.pop()]; for (let go = true; go;) { const e = r[r.length - 1], i = S.findIndex((q) => Math.hypot(q[0][0] - e[0], q[0][1] - e[1]) < 0.35); go = i >= 0; if (go) r.push(S.splice(i, 1)[0][1]); if (Math.hypot(r[0][0] - r[r.length - 1][0], r[0][1] - r[r.length - 1][1]) < 0.35) { r.pop(); rings.push(r); break; } } }
+    const size = (r) => r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]; return a + (p[0] * q[1] - q[0] * p[1]) / 2; }, 0), big = rings.sort((p, q) => Math.abs(size(q)) - Math.abs(size(p)))[0]; if (big && Math.abs(size(big)) > 0.6 * Math.abs(size(b.o))) { b.o = size(big) * size(b.o) < 0 ? big.reverse() : big; b.hl = rings.slice(1).filter((r) => size(r) < 0 && Math.abs(size(r)) > 4 && r.every((p) => inPoly(p, b.o, []))); } }
   // dormers and chimneys of the old boxes go where the survey shows them, on the roof that now lies there
   b.rf = rows ? old.flatMap(([f, x, y]) => { const [u, v] = uv(x, y), i = R.findIndex((q) => q[0] !== 'f' && u > q[1] - 0.6 && u < q[2] + 0.6 && v > q[3] - 0.6 && v < q[4] + 0.6 && f[f[0] === 2 ? 6 : 5] < q[5] + q[6] + 3); if (i < 0) return []; const m = b.m[i], [mu, mv] = uv(m[0], m[1]), g = [...f]; g[1] = i; g[2] = m[4] ? v - mv : u - mu; const c = m[4] ? mu - u : v - mv; g[3] = Math.sign(c) * Math.min(Math.abs(c), m[3] - 0.6); if (Math.abs(g[2]) > m[2] - f[4] / 2 - 0.4) return []; return [g]; }) : [];
   // each door to the nearest wall that looks its way
