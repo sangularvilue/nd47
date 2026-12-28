@@ -8,6 +8,7 @@ import { W } from '../geo.js';
 import { Face, turn, shade, gable, win, block, prism, stoneBay, portal, front, laid, greatArch, oakDoor, lantern, pier, tiers, arc, LIME, LIME_D, U } from './eastparts.js';
 import { TER, baseOf } from '../terrain.js';
 import { look, box, reworker } from './easthalls.js';
+import { crate, jut, shift } from './massing.js';
 import { MOREAU, drawMoreau, moreauSolids, prepareMoreau } from './moreau.js';
 
 const GUG = 198929103, WALSH = 665964202, MORRIS = 16149571, ECK = 76158404, BOOK = 71071152, SANDNER = 594678479, SOFTBALL = 962420163, SOCCER = 16058814, RACLIN = 1144488451, INNOVATION = 147380432;
@@ -32,7 +33,11 @@ export function prepareEdge(data) {
     k.wing(-19.6, -533.5, 5, 4.3, 10.4, 1, 5); k.wing(-19.6, -559.2, 5, 4, 10.4, 1, 5); k.door(-12.8, -537.2, 3); k.door(-12.8, -528.9, 3); k.door(-14.5, -561.7, 3); });
   on(ECK, (k) => { away(k, [-18, -15, -714, -712]); away(k, [-40, -37, -714, -712]); clear(k, [-18.3, -15, -717.6, -708.6]); clear(k, [-43.2, -39, -717.6, -708.6]); k.cut('u', -18.1, -717.3, -705.3); k.cut('u', -39.3, -717.3, -705.3);
     k.wing(-29.1, -711.3, 13.8, 6, 9.6, 1, 6.8); k.wall(-42.9, -705.3, -42.9, -717.3, 9.6, 6.8); k.wall(-42.9, -717.3, -39.3, -717.3, 9.6); k.wall(-39.3, -705.3, -42.9, -705.3, 9.6); k.wing(-28.7, -744.2, 9.5, 3.5, 8.6, 1, 5.4); k.wall(-38.2, -740.7, -38.2, -747.7, 8.6, 5.4, 6.4); k.wall(-19.2, -747.7, -19.2, -740.7, 8.6, 5.4, 6.4);
-    const i = k.b.m.findIndex((m) => near(m[2], 20.6, 0.1) && near(m[3], 4.5, 0.1)); if (i >= 0) for (const v of [-735.5, -727]) k.dormer(v, -3.6, 2.2, 11.6, i); k.door(-18.1, -712, 6); });
+    const i = k.b.m.findIndex((m) => near(m[2], 20.6, 0.1) && near(m[3], 4.5, 0.1)); if (i >= 0) for (const v of [-735.5, -727]) k.dormer(v, -3.6, 2.2, 11.6, i); k.door(-18.1, -712, 6);
+    // lidar: the north range is narrower and shorter and ends in a gable; at its corners a flat block and a cross gable; the aisles are flat behind a skirt of slate
+    for (const m of k.b.m) if (near(m[2], 10.6, 0.1) && near(m[3], 18.9, 0.1)) { [m[0], m[1]] = turn(k.b.ax)(-29.1, -699.55); m[2] = 9.3; m[3] = 17.75; }
+    shift(k, 'v', -708.8, -705.3, -20, -15, data); shift(k, 'v', -708.8, -705.3, -43.5, -38, data); shift(k, 'u', -18.1, -19.8, -705.3, -679.6, data); shift(k, 'u', -39.3, -38.4, -705.3, -679.6, data); shift(k, 'v', -679.6, -681.8, -39, -19, data); shift(k, 'v', -683.4, -681.9, -35, -22, data); crate(k, -22.6, -17.4, -688, -681.6, 13.2); k.wing(-36.1, -686.9, 3.3, 4.4, 9.2, 1, 3.9);
+    k.wall(-39.4, -682.5, -39.4, -691.3, 9.2, 3.9); k.wall(-39.4, -691.3, -38.4, -691.3, 9.2); k.wall(-38.4, -682.5, -39.4, -682.5, 9.2); k.cut('u', -18.1, -741, -717.4); crate(k, -18.1, -16.7, -741, -717.4, 4.2); jut(k, -18.1, -16.7, -741, -717.4); jut(k, -19.8, -17.4, -688, -681.8); jut(k, -39.4, -38.4, -691.3, -682.5); });
   on(BOOK, (k) => { away(k, [-70, -58, -731, -713]); away(k, [-86, -83, -728, -725]); away(k, [-105, -102, -731, -728]); k.drop((p, q) => near(p[1], -730.2, 0.3) && near(q[1], -730.2, 0.3) || near(p[1], -731.3, 0.3) && near(q[1], -731.3, 0.3) || near(p[0], -58.1, 0.3) && near(q[0], -58.1, 0.3) && Math.min(p[1], q[1]) < -718.9 || near(p[1], -728.2, 0.3) && near(q[1], -728.2, 0.3)); k.cut('v', -725.2, -98.6, -68.9); k.door(-65, -730.2, 5); });
   prepareMoreau(data);
   on(SANDNER, (k) => { away(k, [-62, -59, 65, 67]); k.drop((p, q, w) => Math.min(p[0], q[0]) < -60 && p[1] < 69.2 && q[1] < 69.2 || near(w[6], 1.5, 0.05) && w[4] > 8); k.cut('u', -59.8, 68.9, 103); k.cut('u', -65.1, 103, 117.5); k.cut('v', 103, -65.1, -59.8); k.wing(-64, 65.75, 4.4, 3.35, 8.7, 1, 1.75, 0, '4a3a30'); k.door(-68.3, 65.4, 5); });
@@ -86,7 +91,7 @@ const EDGE = {
     const F = look(P, 'E', -15.3, -711.3, 12), m = 6, T = gbs.trim, h = { a: m - 2.9, b: m + 2.9, y0: -1.5, y1: 4.2, r: 4.9, pt: true }; gable(F, gbs, 0, 12, -3, 0, -1.5, 9.6, 16.4, [h], tint, { slit: [0.55, 1.7, 1] }); greatArch(F, gbs, h, 0, { deep: 0.95, ring: 0.45, sill: 3.1, n: 6, ny: [5.4], doors: [[m - 1.6, 1.4], [m, 1.4], [m + 1.6, 1.4]], inset: 0.45 });
     for (const s of [-1, 1]) { const y = 10.6, c = m + s * 2.6, r = 0.55; T.quad(F.P(c - r, 0.05, y), F.P(c, 0.05, y - r * 1.3), F.P(c + r, 0.05, y), F.P(c, 0.05, y + r * 1.3), ...U, LIME); } for (const s of [0.5, 11.5]) pier(F, gbs, s, 0.95, [[0.85, 4.4], [0.45, 8.4]], tint);
     lantern(P, gbs, -27.9, -711.2, 0.95, 15.6, 18.6, [[1.05, 18.7], [0.65, 20.2], [0.3, 21.7], [0.03, 23.2]], { stone: LIME_D, roof: [0.12, 0.125, 0.13], open: [0.55, 16.9, 18.3] });
-    for (const [u0, u1, v0, v1] of [[-18.0, -22.95, -740.6, -717.4], [-39.4, -34.4, -740.6, -717.4]]) { const e = u0 > u1, a = [W(P(u0, v0), 6.55), W(P(u0, v1), 6.55), W(P(u1, v1), 9), W(P(u1, v0), 9)]; slate(gbs, e ? a : [a[1], a[0], a[3], a[2]], v1 - v0, 5.5); }
+    for (const [u0, u1, v0, v1] of [[-16.6, -19.4, -741, -717.4], [-39.5, -37.2, -740.6, -717.4]]) { const e = u0 > u1, y = e ? 4.25 : 5.4, a = [W(P(u0, v0), y), W(P(u0, v1), y), W(P(u1, v1), 7), W(P(u1, v0), 7)]; slate(gbs, e ? a : [a[1], a[0], a[3], a[2]], v1 - v0, 3.2); slate(gbs, [[u1, v0], [u1, v1], [u1, v1], [u1, v0]].map(([u, v], i) => W(P(u, v), i < 2 ? (e ? 6.4 : 7) : (e ? 7 : 6.4))), v1 - v0, 0.6); }
   },
   // the tower before the south range: a deep pointed arch between stepped buttresses; arched windows along the aisle; a gable at the west end
   [BOOK](P, gbs, tint) {

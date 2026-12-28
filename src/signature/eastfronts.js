@@ -15,10 +15,11 @@ function mendoza(b, F, L, z0, z1, side) {
 }
 // DeBartolo: right under the eave one wide dark band of large lights with a bar low in each, thin stone posts between; narrow windows below; at the gable end two wide pairs beside a dark middle bay, glass at the back of the recesses
 function debartolo(b, F, L, z0, z1, side, end, at, u) {
+  if (z0 <= 0 && z1 < 6 && u < 201 && u > 198) return { win: [[1.1, 0.9, 1.3, 2.6, 12], [L - 1.1, 0.9, 1.3, 2.6, 12]] }; // the low bay before a recess, with the door
   if (z0 > 0 || z1 < 11) return null; const c = L / 2, win = [], add = (s, y, w, h) => { if (s - w / 2 > 0.3 && s + w / 2 < L - 0.3) win.push([s, y, w, h, 12]); };
   const band = (n, w, y, h, m = c, post = 0.16) => { for (let i = 0; i < n; i++) add(m + (i - (n - 1) / 2) * (w + post), y, w, h); };
   if (end && L > 15) { for (const s of [-1, 1]) { band(2, 2.55, 9.15, 1.95, c + s * 6.35); band(2, 1.25, 5.2, 1.95, c + s * 6.35, 1.3); band(2, 1.25, 1.0, 2.2, c + s * 6.35, 1.3); } band(2, 1.45, 9.6, 1.9); band(2, 1.45, 5.2, 1.95); }
-  else if (side && u > 198) { band(4, 1.5, 8.3, 2.8); band(4, 1.5, 4.6, 2.6); }
+  else if (side && u > 198) { band(4, 1.5, 9.0, 2.5); band(4, 1.5, 5.8, 2.1); }
   else if (side && L > 14) { band(10, 1.52, 9.15, 1.95); for (let i = 0; i < 6; i++) { add(c + (i - 2.5) * 2.7, 5.2, 0.95, 1.95); add(c + (i - 2.5) * 2.7, 1.0, 0.95, 2.2); } }
   else if (L > 5 && L < 6.5) { band(2, 2.1, 9.15, 1.95); band(2, 0.95, 5.2, 1.95, c, 1.4); band(2, 0.95, 1.0, 2.2, c, 1.4); }
   else for (const s of even(L, 3.3)) { for (const e of [-0.8, 0.8]) add(s + e, 9.15, 1.45, 1.95); add(s, 5.2, 0.95, 1.95); add(s, 1.0, 0.95, 2.2); }

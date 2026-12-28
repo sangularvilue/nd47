@@ -9,7 +9,7 @@ import { lafOut, lafWindows } from './lafortune.js';
 const root = (c) => c.map((x) => Math.sqrt(x / 4)), enc = (c) => root(c).map((x) => Math.round(x * 255)); // linear albedo to the numbers of the bake
 const face = (M, P, c, r = 0.6, k = null) => face0(M, P, root(c), r, k), wall = (M, p, q, y0, y1, c, r = 0.88) => face(M, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], c, r);
 const OAK = [0.30, 0.135, 0.05], OAK_D = [0.20, 0.085, 0.03], BROWN = [0.075, 0.05, 0.036], PANE = [0.018, 0.022, 0.026], FRAME = [0.155, 0.166, 0.186];
-const CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.41, 0.32], WHITE = [1, 1, 1], SLATE = [0.80, 0.856, 1.0], SHADE = [0.05, 0.045, 0.04];
+const ASH = [0.41, 0.345, 0.245], CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.41, 0.32], WHITE = [1, 1, 1], SLATE = [0.80, 0.856, 1.0], SHADE = [0.05, 0.045, 0.04];
 
 // painted parts by the colour they have in the bake
 const PAINT = {
@@ -84,7 +84,9 @@ function* laFortune(l, Mesh) {
     for (let i = 0; i < 3; i++) {
       const p = P[i], q = P[i + 1], n = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / n, (q[1] - p[1]) / n], F = frame([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], [-d[1], d[0]]), h = n / 2;
       wall(B, p, q, 0.2, top - 0.5, WHITE); slab(T, F, -h - 0.22, h + 0.22, 0, 0.32, top - 0.22, top, BROWN); slab(T, F, -h - 0.06, h + 0.06, 0, 0.1, top - 0.6, top - 0.22, BROWN); if (l > 2) continue;
-      slab(T, F, -h, h, 0, 0.07, 0.2, 1.3, CREAM, 0.7); if (l < 2) slab(T, F, -h, h, 0, 0.06, 3.85, 4.02, CREAM, 0.7);
+      if (l > 1) slab(T, F, -h, h, 0, 0.07, 0.2, 1.3, ASH, 0.7); else { // the plinth: three courses of dressed stone with open joints under a sloped cap
+        slab(T, F, -h, h, 0, 0.055, -0.4, 1.2, ASH.map((v) => v * 0.6), 0.8); for (let c = 0; c < 3; c++) { const nb = 3, y = -0.4 + c * 0.535; for (let j = 0; j <= nb; j++) { const w = 2 * h / nb, x0 = Math.max(-h - 0.07, -h + (j - (c % 2 ? 0.5 : 0)) * w), x1 = Math.min(h + 0.07, -h + (j + (c % 2 ? 0.5 : 1)) * w); if (x1 - x0 > 0.1) slab(T, F, x0 + 0.006, x1 - 0.006, 0, 0.075, y + 0.006, y + 0.529, ASH.map((v) => v * (0.93 + 0.14 * ((i * 0.37 + c * 0.618 + j * 0.271) % 1))), 0.72); } }
+        slab(T, F, -h - 0.1, h + 0.1, 0, 0.12, 1.2, 1.32, CREAM, 0.7); } if (l < 2) slab(T, F, -h, h, 0, 0.06, 3.85, 4.02, CREAM, 0.7);
       for (const y of [1.75, 4.35]) { sash(T, F, -0.5, 0.5, y, y + 1.8, 2, l, 0.01); if (l < 2) { slab(T, F, -0.6, 0.6, 0, 0.1, y - 0.14, y, CREAM, 0.7); slab(T, F, -0.64, 0.64, 0, 0.07, y + 1.8, y + 2.05, CREAM, 0.7); } }
     }
     const [p, q, r, s] = P; face(T, [[...p, top], [...q, top], [...r, top], [...s, top]], [0.17, 0.17, 0.175], 0.8);
@@ -185,15 +187,15 @@ const banded = (m, v) => { if (m.c !== 'slate2') return; const s = new Uint16Arr
 
 // --- for walkers: the piers of St Edward's porches and the bays of LaFortune are solid, the porches and steps before the doors carry (corners and points in plan)
 const CS = Math.cos(0.0412241), SN = Math.sin(0.0412241), site = ([a, b]) => [19.4 + a * CS + b * SN, -28.5 + a * SN - b * CS], hero = (x, y) => [(x - 19.4) * CS + (y + 28.5) * SN, (x - 19.4) * SN - (y + 28.5) * CS];
-const ZAHM = 16214779, STED = 16214784, LAF = 16135449;
+const STED = 16214784, LAF = 16135449;
 export function heroSolids(id) {
   const r = (a0, a1, b0, b1) => [[a0, b1], [a1, b1], [a1, b0], [a0, b0]].map(site);
   if (id === STED) return PORCH.flatMap(({ a, back, front }) => [-1, 1].flatMap((s) => { const q = (x, y, b0, b1) => r(Math.min(a + s * x, a + s * y), Math.max(a + s * x, a + s * y), b0, b1); return [q(1, 2.5, front - 0.42, front), q(2.08, 2.5, back, front)]; }));
   if (id === LAF) return [[[82.4, 78.8], [83.7, 75.7], [86.4, 75.7], [87.7, 78.8]], [[82.4, 111.8], [83.7, 114.95], [86.4, 114.95], [87.7, 111.8]]].map((P) => P.map(site));
   return [];
 }
-// Surveyed entrances (OpenStreetMap) where a walk ends at a baked wall without a door: Main Building's north and east side, LaFortune's north side; Zahm's east side, where the surveyed door lay behind the baked wall. The kind of door is assumed. [a, b, way it looks, building]
-export const northDoors = () => [[-31.3, -45.81, [0, -1], 16131680], [48.23, -33.35, [1, 0], 16131680], [105.95, 73.93, [0, -1], LAF], [153.05, -85.3, [1, 0], ZAHM, 'gothic']].map(([a, b, d, id, kit = 'sash']) => {
+// Surveyed entrances (OpenStreetMap) where a walk ends at a baked wall without a door: Main Building's north and east side, LaFortune's north side. The kind of door is assumed. [a, b, way it looks, building]
+export const northDoors = () => [[-31.3, -45.81, [0, -1], 16131680], [48.23, -33.35, [1, 0], 16131680], [105.95, 73.93, [0, -1], LAF]].map(([a, b, d, id, kit = 'sash']) => {
   const p = site([a, b]), q = site([a + d[0], b + d[1]]), n = [q[0] - p[0], q[1] - p[1]], e = (s) => [p[0] - n[1] * s, p[1] + n[0] * s]; return [...p, ...n, 0, id, kit, e(-3), e(3)];
 });
 const floor = (a0, a1, b0, b1, h) => { const P = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(site), x = P.map((p) => p[0]), y = P.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [a, b] = hero(px, py); return a < a0 || a > a1 || b < b0 || b > b1 ? null : h(a, b); } }; };
