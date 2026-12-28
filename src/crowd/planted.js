@@ -47,3 +47,33 @@ export function dodge(circuits, bad, height) {
     if (!any) continue; const N = Array.from({ length: n }, (_, k) => side(d, n, k)); for (let k = 0; k < n; k++) if (push[k]) { d[k * 4] += N[k][0] * push[k]; d[k * 4 + 1] += N[k][1] * push[k]; d[k * 4 + 2] = height(d[k * 4], d[k * 4 + 1]); } }
   return moved;
 }
+
+/** Lines that lead across a bed go round it instead, or people would vanish at one edge and appear again at the other. over(x, y): the line may not be here;
+ *  bad(x, y): nobody walks here. A line keeps its number of samples: the way round is spread over some metres more, so nobody has to hurry */
+export function detour(circuits, over, bad, height) {
+  let made = 0, left = 0; const C = 0.5;
+  for (const c of circuits) { const d = c.samples, n = c.len; for (let k = 4; k < n - 5; k++) {
+    if (!over(d[k * 4], d[k * 4 + 1])) continue; let e = k; for (let j = k; j < Math.min(n - 5, e + 6); j++) if (over(d[j * 4], d[j * 4 + 1])) e = j;
+    let done = false; for (const more of [6, 12, 20, 32]) {
+      let a = Math.max(3, k - more), b = Math.min(n - 4, e + more); while (a > 3 && bad(d[a * 4], d[a * 4 + 1])) a--; while (b < n - 4 && bad(d[b * 4], d[b * 4 + 1])) b++;
+      const way = around(d, a, b, bad); if (!way) continue; let len = 0; const L = [0]; for (let i = 1; i < way.length; i++) L.push(len += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1])); if (len / (b - a) > 1.2) continue;
+      for (let j = a + 1, i = 1; j < b; j++) { const s = len * (j - a) / (b - a); while (L[i] < s) i++; const f = (s - L[i - 1]) / (L[i] - L[i - 1] || 1), x = way[i - 1][0] + (way[i][0] - way[i - 1][0]) * f, y = way[i - 1][1] + (way[i][1] - way[i - 1][1]) * f; d[j * 4] = x; d[j * 4 + 1] = y; d[j * 4 + 2] = height(x, y); }
+      for (let j = a; j <= b; j++) { const ux = d[j * 4 + 4] - d[j * 4 - 4], uy = d[j * 4 + 5] - d[j * 4 - 3], l = Math.hypot(ux, uy) || 1, was = Math.max(0.25, d[j * 4 + 3]); let w = 0; while (w < was && !bad(d[j * 4] + uy / l * (w + 0.2), d[j * 4 + 1] - ux / l * (w + 0.2))) w += 0.2; d[j * 4 + 3] = Math.max(0.25, Math.min(was, w)); }
+      for (let j = a - 8; j <= b + 8; j++) if (j > 3 && j < n - 3) d[j * 4 + 3] = Math.min(d[j * 4 + 3], d[j * 4 - 1] < 0 ? 9 : d[j * 4 - 1] + 0.15); for (let j = b + 8; j >= a - 8; j--) if (j > 2 && j < n - 4) d[j * 4 + 3] = Math.min(d[j * 4 + 3], d[j * 4 + 7] < 0 ? 9 : d[j * 4 + 7] + 0.15);
+      done = true; made++; break; }
+    if (!done) left++; k = e; } }
+  return { made, left };
+  // the shortest free way from sample a to sample b on a half-metre grid, its corners taken off
+  function around(d, a, b, bad) {
+    const A = [d[a * 4], d[a * 4 + 1]], B = [d[b * 4], d[b * 4 + 1]], x0 = Math.min(A[0], B[0]) - 14, y0 = Math.min(A[1], B[1]) - 14, W = Math.ceil((Math.abs(A[0] - B[0]) + 28) / C), H = Math.ceil((Math.abs(A[1] - B[1]) + 28) / C), at = (p) => Math.round((p[0] - x0) / C) + W * Math.round((p[1] - y0) / C), xy = (q) => [x0 + (q % W) * C, y0 + Math.floor(q / W) * C];
+    const s = at(A), t = at(B), D = new Float32Array(W * H).fill(1e9), from = new Int32Array(W * H).fill(-1), free = new Int8Array(W * H).fill(-1), Q = [[0, s]]; D[s] = 0;
+    const open = (q) => { if (free[q] < 0) { const p = xy(q); free[q] = q === s || q === t || !bad(p[0], p[1]) ? 1 : 0; } return free[q]; };
+    while (Q.length) { let m = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[m][0]) m = i; const [, q] = Q[m]; Q[m] = Q[Q.length - 1]; Q.pop(); if (q === t) break; const x = q % W, y = Math.floor(q / W);
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const u = x + i, v = y + j, r = u + W * v; if ((!i && !j) || u < 0 || v < 0 || u >= W || v >= H || !open(r)) continue; const l = D[q] + C * Math.hypot(i, j); if (l < D[r] - 1e-4) { D[r] = l; from[r] = q; const p = xy(r); Q.push([l + Math.hypot(p[0] - B[0], p[1] - B[1]), r]); } } }
+    if (from[t] < 0) return null; let P = [B]; for (let q = from[t]; q !== s && q >= 0; q = from[q]) P.push(xy(q)); P.push(A); P.reverse();
+    const clear = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.ceil(l / 0.25); for (let i = 1; i < m; i++) if (bad(p[0] + (q[0] - p[0]) * i / m, p[1] + (q[1] - p[1]) * i / m)) return false; return true; };
+    const R = [P[0]]; for (let i = 0; i < P.length - 1;) { let j = P.length - 1; while (j > i + 1 && !clear(P[i], P[j])) j--; R.push(P[j]); i = j; }
+    const F = []; for (let i = 1; i < R.length; i++) { const l = Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]), m = Math.max(1, Math.round(l / 0.5)); for (let k = 0; k < m; k++) F.push([R[i - 1][0] + (R[i][0] - R[i - 1][0]) * k / m, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * k / m]); } F.push(B);
+    for (let r = 0; r < 24; r++) for (let i = 1; i < F.length - 1; i++) { const x = F[i][0] / 2 + (F[i - 1][0] + F[i + 1][0]) / 4, y = F[i][1] / 2 + (F[i - 1][1] + F[i + 1][1]) / 4; if (!bad(x, y)) F[i] = [x, y]; } return F;
+  }
+}
