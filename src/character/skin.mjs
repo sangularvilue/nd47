@@ -152,7 +152,7 @@ export function skinFolds(r) {
       fold(512 + side * 22, 184, side * 12, 41, -3 * side, 2.1, strength * 0.12);
       fold(512 + side * 83, 317, side * 122, -6 + side * 3, 24, 3.9, strength * 0.84);
       fold(512 + side * 95, 329, side * 98, -1, 22, 2.6, strength * 0.55);
-      fold(512 + side * 126, 571, side * 12, 86, side * 6, 3.8, strength * 0.74);
+      fold(512 + side * 126, 582, side * 33, 69, side * 5, 3.1, strength * 0.21);
       for (let i = 0; i < 5; i++) {
         fold(512 + side * (197 + 9 * random()), 278 + 8 * i,
           side * (54 + 26 * random()), (i - 1.5) * 16, 4 * random(), 2.6, strength * 0.78);

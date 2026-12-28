@@ -23,10 +23,18 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #grid small { display:block; font-size:13px }
 .pair { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr); gap:32px; align-items:center; margin-top:18px }
 @media(max-width:740px){ #grid { grid-template-columns:1fr 1fr } .pair { grid-template-columns:1fr; gap:14px } }
+#reading { display:grid; grid-template-columns:minmax(240px,384px) minmax(260px,1fr); gap:30px; margin:44px 0; align-items:center }
+#reading h2 { margin-top:0 }
+#reading video { aspect-ratio:1 }
+#reading button { font:inherit; font-size:14px; padding:8px 13px; color:#eef4f2; background:#252b31; border:1px solid #535d66; border-radius:7px; cursor:pointer }
+#reading button:hover { background:#3a454a }
+#reading .marks { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px }
+#reading output { font-variant-numeric:tabular-nums; color:#a8e5cb }
+@media(max-width:740px){ #reading { grid-template-columns:minmax(0,1fr); gap:16px } #reading video { max-width:384px } }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#fixed">Compare faces with hair held constant ↓</a> &nbsp; <a href="#ages">Earlier age study ↓</a>
+<a href="#reading">Watch Reed’s latest reading ↓</a> &nbsp; <a href="#fixed">Compare faces with hair held constant ↓</a> &nbsp; <a href="#ages">Earlier age study ↓</a>
 <div class="row"><p>Same words, timing, camera setup and jacket. Select a name to edit that character at the same moment in the reading. Save JSON keeps your changes.</p>
 <a class="pick" href="../../character.html?take=audition">Open the cast ↗</a></div>
 <a href="evidence/cast.png"><img src="evidence/cast.png" width="2240" height="1004" style="height:auto" alt="Cycles portraits at frame 115. Reed, Ellis, Lane, Amara and Mina above Soren, Celia, Niko, Imani and Tomas."></a>
@@ -76,9 +84,69 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <video controls playsinline muted loop preload="metadata" src="evidence/age-fixed.mp4" aria-label="Reed speaking at zero, half and full facial ageing"><track kind="captions" src="evidence/age-motion.vtt" srclang="en" label="English"></video>
 <div><p>Three seconds in WebGL. Reed at zero, half and full strength, left to right. All three use the same adult voice and timing.</p>
 <a href="../../character.html?take=audition&amp;actor=Reed">Edit Reed in the Skin panel ↗</a></div></div>
+<section id="reading">
+<video id="take" controls playsinline preload="auto" data-file="evidence/brow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
+<track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
+<div>
+<h2>Reed · A second look at the brow</h2>
+<p>Listen once at normal speed. Then pause on a moment to see whether the gaze, brow and lips agree. Each button jumps to a source frame in the reading.</p>
+<div class="marks">
+<button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="111">M in May</button>
+<button data-at="115">Smile</button><button data-at="123">Blink</button><button data-at="133">Return to camera</button><button data-at="220">Brow contraction</button>
+</div>
+<div class="marks">
+<button id="back">−1 frame</button><button id="forward">+1 frame</button>
+<button id="slow" aria-pressed="false">Half speed</button>
+</div>
+<output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=mature&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
+<p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the same moment in WebGL with the newer mouth contour. Select any of the ten actors to transfer the take.</small></p>
+<a href="evidence/brow-reading.mp4">Open the video</a> · <a href="evidence/brow-geometry.json">Check the mouth and eyelids</a>
+</div>
+</section>
+<p>Reed at the start of the shot, then at frame 115 before and after the brow and skin changes.</p>
+<a href="evidence/brow-reed.png"><img src="evidence/brow-reed.png" alt="Opening pose and matched Cycles frames of Reed before and after"></a>
+<p>Reed, Imani and Soren at frame 115 in the browser. All three have facial ageing at full strength.</p>
+<a href="evidence/brow-browser.png"><img src="evidence/brow-browser.png" alt="WebGL portraits of three older adults in the same pose"></a>
+<h2>Where the lip corners crease</h2>
+<p>The top row shows frames 83, 115 and 155 from the reading. The bottom row shows a later adjustment to the lower lip and cheek. Compare the grooves below the mouth during the smile. Only the stills and editor include this revision.</p>
+<a href="evidence/brow-corners.png"><img src="evidence/brow-corners.png" alt="Matched mouth shapes in the reading above and after revising the corners below"></a>
 <h2>Inspect the source</h2>
 <p><a href="../../assets/character/audition.json">Ten recipes</a> · <a href="../../assets/character/audition-track.json">Full performance</a> · <a href="evidence/cast-audit.json">Landmark measurements</a> · <a href="../../assets/character/NOTICE.md">Credits</a></p>
 <script type="module">
+const take = document.getElementById('take');
+// Simple static servers may omit byte ranges. A local Blob makes the
+// 1 MB reading seekable even there, including in the offline review bundle.
+try {
+  const response = await fetch(take.dataset.file);
+  if (!response.ok) throw Error('Reading unavailable');
+  take.src = URL.createObjectURL(await response.blob());
+} catch {
+  take.src = take.dataset.file;
+}
+const clamp = n => Math.max(50, Math.min(235, n));
+const frame = () => clamp(50 + Math.floor(take.currentTime * 24 + 1e-6));
+function showFrame(n) {
+  document.getElementById('source').textContent = 'Frame ' + n;
+  document.getElementById('editPose').href = '../../character.html?take=mature&actor=Reed&frame=' + n;
+}
+function seek(n) {
+  take.pause();
+  take.currentTime = (clamp(n) - 50 + 0.5) / 24;
+  showFrame(clamp(n));
+}
+for (const button of document.querySelectorAll('#reading [data-at]'))
+  button.onclick = () => seek(Number(button.dataset.at));
+document.getElementById('back').onclick = () => seek(frame() - 1);
+document.getElementById('forward').onclick = () => seek(frame() + 1);
+document.getElementById('slow').onclick = () => {
+  take.playbackRate = take.playbackRate === 1 ? 0.5 : 1;
+};
+take.onratechange = () => {
+  const button = document.getElementById('slow');
+  button.setAttribute('aria-pressed', String(take.playbackRate === 0.5));
+  button.textContent = take.playbackRate === 0.5 ? 'Normal speed' : 'Half speed';
+};
+take.onpause = take.onseeked = take.ontimeupdate = () => showFrame(frame());
 const actors = await (await fetch('../../assets/character/audition.json')).json();
 for(const actor of actors) {
   const link = document.createElement('a');

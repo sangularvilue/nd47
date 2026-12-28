@@ -1,0 +1,30 @@
+{
+  "first": 50,
+  "last": 235,
+  "irisHiddenBoth": [
+    66,
+    67,
+    123,
+    124,
+    228,
+    229
+  ],
+  "bothPupilsAtLeast75Percent": 175,
+  "medianLensAngleDegrees": 1.53,
+  "maxLensAngleDegrees": 12.96,
+  "darkCentreCorrelationXY": [
+    0.962,
+    0.826
+  ],
+  "darkCentreErrorMedianPx": 0.87,
+  "darkCentreErrorP95Px": 1.37,
+  "visiblePairs": 171,
+  "medianPupilStepPx": 0.012,
+  "pupilStepOverOnePxAt": [
+    53,
+    54,
+    130
+  ],
+  "peakPupilStepPx": 2.06,
+  "peakAtFrame": 54
+}

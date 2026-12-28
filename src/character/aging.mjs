@@ -63,8 +63,10 @@ export function ageFace(asset, neutral, maturity) {
     const nose = bell(u, v, 0, 37, 19, 20) * smooth(24, 45, w) * smooth(60, 46, v);
     const hollow = bell(u, v, 55, 54, 17, 18) * smooth(-38, 2, w);
     const fallen = bell(u, v, 42, 88, 19, 22) * smooth(22, 36, u) * smooth(-49, -12, w);
-    const corner = bell(u, v, 31, 74, 11, 13) * smooth(15, 26, u) * front;
-    const furrow = bell(u, v, 30 - 0.18 * (v - 72), 82, 4.8, 14) * front;
+    // Spread the descending tissue past the corner of the mouth. A narrow
+    // inward trough here cuts a vertical notch into both ends of the lip.
+    const corner = bell(u, v, 35, 78, 15, 16) * smooth(18, 34, u) * front;
+    const furrow = bell(u, v, 29 + 0.38 * (v - 72), 83, 7.2, 12) * front;
     const pouch = bell(Math.max(16, u), v, 16, 115, 29, 19) * smooth(-52, -18, w);
     const eyeSeal = smooth(7.5, 14, Math.abs(v)) + smooth(21, 13, u);
     const lipSeal = Math.max(smooth(25, 37, u), smooth(5, 15, Math.abs(v - 71)));
@@ -80,19 +82,19 @@ export function ageFace(asset, neutral, maturity) {
       Math.sin((arch + 3 * Math.sin(u / 13)) * 0.50);
     const skin = smooth(150, 129, v) * smooth(-68, -49, v);
     const scale = age * skin * Math.min(1, eyeSeal) * lipSeal / 1000;
-    neutral[k + 1] += age * 0.0018 * lip * Math.sign(v - 71);
-    neutral[k + 2] -= age * 0.00165 * lip;
+    neutral[k + 1] += age * 0.0012 * lip * Math.sign(v - 71);
+    neutral[k + 2] -= age * 0.0011 * lip;
     neutral[k] += scale * side * (
       -1.8 * cheek - 3.9 * temple - 3.7 * hollow + 1.6 * jowl + 3.6 * fallen + 0.8 * nose
     );
     neutral[k + 1] -= scale * (
       4.7 * cheek + 2.1 * ridge + 1.1 * jowl + 0.6 * bag + 1.75 * hood +
-      4.2 * nose + 7.2 * fallen + 3.6 * corner + 4.2 * pouch + 2.8 * throat + 0.55 * browPad
+      4.2 * nose + 7.2 * fallen + 1.4 * corner + 4.2 * pouch + 2.8 * throat + 0.55 * browPad
     );
     neutral[k + 2] += scale * (
       -4.6 * cheek - 2.7 * crease + 2.1 * ridge + 1.4 * fallen -
       2.6 * temple + 2.6 * bag - 1.7 * tearTrough + 0.95 * hood -
-      2.1 * hollow - 1.75 * furrow + 1.2 * nose + 1.4 * pouch + 5.2 * throat + 0.8 * browPad - 0.12 * frown + 0.21 * forehead
+      2.1 * hollow - 0.72 * furrow + 1.2 * nose + 1.4 * pouch + 5.2 * throat + 0.8 * browPad - 0.12 * frown + 0.21 * forehead
     );
 
     // Leave the lid rim and lower face entirely to the contact solvers.

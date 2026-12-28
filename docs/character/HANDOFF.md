@@ -1318,3 +1318,28 @@ montage "$w/brow/out/0000.png" "$w/fixed/0.png" "$w/brow/out/0001.png" -tile 3x1
 ```
 
 The 66 JS and 32 Python tests passed, including the optional dental test on the revised 402-frame cache. [Projected geometry](evidence/brow-geometry.json) showed zero exposed mouth interior at all ten sampled bilabial midpoints. The film check uses the same licensed narration, estimated timing and authored controls. No new performance capture or human evaluation.
+
+## 69 · Sustained close-up and mouth retakes
+
+The [reading](cast.html#reading) uses the facial rig and scan maps from b7f8101. It is a 7.75-second Cycles study at 384 × 384 and five samples per pixel, occupying source frames 50 through 235. Use §68 at that revision to reproduce the film. The editor accepts `?take=mature&actor=Reed&frame=123` and loads all ten adults from the audition with maturity at 1. The review page seeks to individual source frames, links to the editor and offers half speed. The separate randomized screening still needs a matched, licensed live-action control and actual participants.
+
+After the film export, paired vertical grooves below the mouth showed up particularly clearly as the cheek lifted on “May”. The [retakes](evidence/brow-corners.png) move the depression outward, spread the tissue descent and ease the inward roll of the lips. Top row is the film, bottom row is the updated rig at source frames 83, 115 and 155. The editor uses the new contour. The 1.75 mm peak adjustment spared all 14 tested lid and lip contact points, as well as the teeth. The original and revised hair guide positions agree within 10 nanometres. The retakes soften the vertical mark under the smile. The stiff upper lip at frame 83 remains a problem.
+
+Use the original §68 export for "$w/reading" and "$w/actor.json" and the updated branch for the following steps. A comma-separated export list keeps the opening frame for camera placement. The Cycles indices 1, 2 and 3 now correspond to source frames 83, 115 and 155.
+
+```sh
+node tools/character/export.cjs "$w/corners" 24 "$w/actor.json" assets/character/audition-track.json Talk 83,115,155
+python tools/character/check-corners.py "$w/reading" "$w/corners"
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/corners" "$w/corners/out" 384 5 1 4 1 tousled passes
+python tools/character/filaments.py "$w/corners" "$w/corners/out" "$w/curves.so" --ss 7 --grain .05 --strength 1.15
+montage "$w/film/passes"/{0083,0115,0155}.png "$w/corners/out"/{0001,0002,0003}.png -tile 3x2 -geometry +0+0 "$w/corners.png"
+python tools/character/eye_motion.py "$w/reading" "$w/film/passes"
+node tools/character/mature-ui.cjs
+node tools/character/cast-page.cjs
+```
+
+[Encoding report](evidence/brow-encoded.json) · [Eye visibility](evidence/brow-eyes.json) · [Retake measurements](evidence/brow-corners.json). Audio correlation was 0.999765 with zero measured sample offset. The pinhole visibility test found both iris caps completely hidden at 66–67, 123–124 and 228–229. Both pupils were at least 75% exposed on 175 of 186 frames. The median lens angle during that subset was 1.53 degrees. This is a geometry and image check. It cannot establish natural eye contact.
+
+The revised full cache repeated the §68 mouth and eyelid report byte for byte. All 66 JS tests passed again. The 384 px close-up is visibly CG. The head has a rigid outline, the smile arrives abruptly and the eyes lack convincing wet reflections. The lids close, but the movement lacks the subtle variation of a captured performance. Assess these next against authorized reference motion. The browser preview has less coherent hair and lighting than the film. Keep this work out of the live campus.
+
+During verification, the local server did not support accurate seeks for a plain media URL. The review now fetches the small clip as a Blob. Frame stepping, jump controls, half speed, editor links, phone layout, the actor switch at frame 123, both packaged pages and ZIP integrity passed. The image and video files in the served studio and ZIP were compared against the branch.

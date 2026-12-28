@@ -14,12 +14,27 @@ const actors = require('../../assets/character/audition.json');
     assert.deepEqual(await page.locator('#grid a').evaluateAll(links =>
       links.map(a => new URL(a.href).searchParams.get('actor'))), actors.map(a => a.name));
     assert.deepEqual(await page.locator('img').first().evaluate(i => [i.naturalWidth, i.naturalHeight]), [2240, 1004]);
-    for (const [i, length] of [7.75, 1, 3, 3].entries()) {
+    for (const [i, length] of [7.75, 1, 3, 3, 7.75].entries()) {
       const video = page.locator('video').nth(i);
       assert.ok(Math.abs(await video.evaluate(v => v.duration) - length) < 0.002);
       await video.evaluate(v => { v.muted = true; return v.play(); });
       await page.waitForFunction(i => document.querySelectorAll('video')[i].currentTime > 0.25, i);
       await video.evaluate(v => v.pause());
+    }
+    const take = page.locator('#take');
+    for (const [selector, frame] of [['[data-at="123"]', 123], ['#back', 122], ['#forward', 123], ['[data-at="220"]', 220]]) {
+      await page.click(selector);
+      await page.waitForFunction(n => {
+        const video = document.getElementById('take');
+        return video.paused && !video.seeking && Math.floor(video.currentTime * 24) + 50 === n;
+      }, frame);
+      assert.equal(await page.innerText('#source'), 'Frame ' + frame);
+      const params = await page.locator('#editPose').evaluate(a => new URL(a.href).search);
+      assert.equal(params, '?take=mature&actor=Reed&frame=' + frame);
+    }
+    for (const rate of [0.5, 1]) {
+      await page.click('#slow');
+      assert.equal(await take.evaluate(t => t.playbackRate), rate);
     }
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 850 });

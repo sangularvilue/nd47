@@ -13,16 +13,18 @@ audio.muted = true;
 const query = new URLSearchParams(location.search);
 const testing = query.has('test');
 const ages = query.get('take') === 'ages';
-const audition = ages || query.get('take') === 'audition';
+const mature = query.get('take') === 'mature';
+const audition = ages || mature || query.get('take') === 'audition';
 const choices = audition
   ? (await (await fetch(ages ? './assets/character/ages.json' : './assets/character/audition.json')).json()).map(validate)
   : cast;
+if (mature) for (const actor of choices) actor.maturity = 1;
 const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
 let reference = null,
   referenceRequest = 0;
 let r = { ...initial },
   base = r,
-  tab = ages ? (initial.growth === 'Adult' ? 'Skin' : 'Build') : audition ? 'Face' : 'Build',
+  tab = ages || mature ? (initial.growth === 'Adult' ? 'Skin' : 'Build') : audition ? 'Face' : 'Build',
   clip = null,
   reading = true,
   history = [],
@@ -450,8 +452,8 @@ if (audition) {
   $('switchCast').textContent = 'Saved actor';
   const other = document.createElement('a');
   other.id = 'otherCast';
-  other.textContent = ages ? 'Adults' : 'Age range';
-  other.href = ages ? '?take=audition' : '?take=ages';
+  other.textContent = ages || mature ? 'Adults' : 'Age range';
+  other.href = ages || mature ? '?take=audition' : '?take=ages';
   $('switchCast').after(other);
 }
 $('cast').classList.toggle('fleet', choices.length > 3);
@@ -460,7 +462,7 @@ for (const item of choices) {
     if (ages && ['Build', 'Skin'].includes(tab)) tab = item.growth === 'Adult' ? 'Skin' : 'Build';
     replace({ ...item }, item);
   });
-  if (ages) b.title = item.growth === 'Adult'
+  if (ages || mature) b.title = item.growth === 'Adult'
     ? 'Facial ageing strength ' + item.maturity
     : item.growth + ' growth preset';
   b.style.setProperty('--tone', item.tone);
