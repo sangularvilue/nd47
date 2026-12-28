@@ -187,7 +187,7 @@ async function init() {
   const b64 = await (await fetch('data/dtm.b64.txt')).text();
   const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
   TER.t = new Terrain(bin.buffer, data.bounds); TER.t.cutGrotto(); gradeCorby(TER.t);
-  TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'));
+  { const wet = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain'), up = LITE ? null : wet.find((a) => a.n === 'Clark Memorial Fountain'); if (up) up.level = TER.h(up.o[0][0], up.o[0][1]); TER.t.carveWater(wet.filter((a) => a !== up)); } // its pool stands on the ground (src/extras/fountain.js)
   data.libDoor = libraryDoor(data); if (data.libDoor) data.trees.push(...libraryTrees(data.libDoor));
   { const lb = data.buildings.find((b) => b.id === LIB_BASE); if (lb && lb.g != null) TER.t.flatten(lb.o, lb.g - 223.0 - 0.04); if (lb && data.libDoor) for (const r of forecourt(data.libDoor)) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
   { const tt = TER.t.texture(); G.terr.value = tt.tex; G.terrB.value.copy(tt.bounds); }
@@ -245,7 +245,7 @@ async function init() {
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
-  status('Letting everybody in…'); await tick(); people.finish({ renderer, sunDir, TER, colliders: [...outdoor, ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } }); engine.setCrowd(people.around);
+  status('Letting everybody in…'); await tick(); people.finish({ renderer, sunDir, TER, colliders: [...outdoor, ...world.waterPolys.map((w) => ({ o: w.o }))], gates: extras.ctx.gates, rim: extras.ctx.fountain, beds: { ...extras.ctx.beds, bank: L.grotto?.bank } }); engine.setCrowd(people.around);
   const whole = outdoor; outdoor = engine.cutWalls(outdoor); collider = new Collider([...outdoor, ...world.waterPolys.map((w) => lakeEdge(w.o))]);
   // The camera sees the same walls with the same doorways cut into them, but looks over what stands below eye height: planters, benches, rails, bins, hedges, thin fences
   const size = (c) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of c.segs ? c.segs.flat() : c.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return Math.max(x1 - x0, y1 - y0); };
