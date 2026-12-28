@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+- [Ten actors on one performance](cast.html) · [Edit the cast](../../character.html?take=audition) · [Film portraits](evidence/cast.png) · [WebGL video](evidence/cast-motion.mp4). See sections 63 and 64.
+
 - Compare [the latest smile](evidence/measured-comparison.mp4) or [edit frame 115](../../character.html?take=measured&frame=115). See section 62 for the current performance.
 - Watch [Settled](evidence/settled.mp4), then compare [hair and lighting](evidence/tousled-comparison.mp4) and [the eyes](evidence/settled-comparison.mp4) separately. The newer version is on the left. [Frame 132](evidence/settled-round.png) shows the return after a blink. Serve /docs/character/review.html to step through the clip or open /character.html?take=settled&frame=132 to edit the pose. Sections 16–19 cover capture, 54–58 cover the latest film studies and section 8 covers packaging.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
@@ -1193,3 +1195,26 @@ node tools/character/cast-audit.cjs >docs/character/evidence/cast-audit.json
 sh tools/character/audition.sh "$w/cast" "$w/curves.so"
 sh tools/character/audition-motion.sh "$w/cast" "$w/curves.so"
 ```
+
+## 64 · Casting review
+
+0ac0687 is the source of the [ten portraits](evidence/cast.png) and [synchronized ten-person preview](evidence/cast-motion.mp4). The Cycles sheet uses source frame 115 with a fixed 95 mm setup centred at each actor's eye height. The browser video uses frames 50, 52, …, 234 at 12 fps for 7.75 seconds. All ten actors deliberately share every blink, word and glance. The video was captured offline. It does not measure real-time throughput or show film-level motion. [Editor sequence](evidence/cast-editor.mp4) uses ten screenshots at one playhead position, including an undo. [Encoded video checks](evidence/cast-encoded.json) cover all 930 browser images and both 24-frame film portraits, comparing each tile to its source and both audio tracks to the licensed voice. [Eye measurements](evidence/cast-sight.json) use geometric visibility without lashes or lens blur.
+
+The faces are distinct. At 2.58–2.67 seconds several mouths open abruptly on “May”. The onset of rounding at 3.58–3.67 seconds looks similarly abrupt on Lane and Mina. Check higher-rate renders before changing the delivery. The interactive cuts on Celia and Imani are speckled. Amara's visible iris areas differ by 52.81 square pixels despite good vertical centring. The neutral fit test does not detect protrusion. There has been no human viewer study and the result remains visibly synthetic.
+
+Use the server on port 4173 with section 58's environment and section 63's full film caches. Run the film and browser jobs sequentially on an 8 GB instance. The contact sheet uses two-sample exports with the original rest pose and the pose at 115. Save the MP4s and cast.png under docs/character/evidence before testing the review.
+
+```sh
+sh tools/character/cast-sheet.sh "$w/ten" "$w/curves.so"
+sh tools/character/cast-motion.sh "$w/ensemble"
+python tools/character/cast-sight.py "$w/ten"
+python tools/character/cast-check.py "$w/cast" "$w/ensemble"
+node tools/character/audition-test.cjs "$w/demo"
+ffmpeg -framerate 2/3 -i "$w/demo/%d.png" -vf fps=24 -c:v libx264 -threads 2 -pix_fmt yuv420p -crf 17 -movflags +faststart "$w/cast-editor.mp4"
+node tools/character/cast-phone.cjs
+node tools/character/cast-page.cjs
+node tools/character/review-test.cjs
+node tools/character/package.cjs "$w/character-studio" --review
+```
+
+52 tests passed. The phone test opened Amara at frame 111 at 390 CSS pixels. The cast page passed at 375 and 1280 pixels and the original review players passed. The portable archive was unzipped for integrity testing and its study assets were compared with the live server.

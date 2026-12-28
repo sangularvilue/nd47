@@ -41,6 +41,7 @@ writeFileSync(
     'python -m http.server 4173 --bind 127.0.0.1',
     '',
     'Open http://127.0.0.1:4173/ in a browser with WebGL 2.',
+    'Open http://127.0.0.1:4173/character.html?take=audition for ten editable actors on one performance.',
     'Save JSON preserves the recipe. Performance & export accepts human.v1 JSON and numeric capture CSV.',
     'Choose the CSV frame rate first for non-drop timecode. The required columns are described in docs/character/CONTRACT.md.',
     'Choose media pairs local video or audio with the loaded performance. Save tracks exports only the performance JSON.',
@@ -62,6 +63,7 @@ writeFileSync(
 );
 if (process.argv.includes('--review')) {
   copy('docs/character/review.html');
+  copy('docs/character/cast.html');
   copy('docs/character/screening.html');
   for (const name of readdirSync(join(source, 'docs/character/evidence')))
     copy('docs/character/evidence/' + name);

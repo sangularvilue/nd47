@@ -1,0 +1,33 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const actors = require('../../assets/character/audition.json');
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' });
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+    await page.goto(new URL('docs/character/cast.html', process.env.STUDIO_URL || 'http://127.0.0.1:4173/').href);
+    await page.waitForFunction(() => document.querySelectorAll('#grid a').length === 10 &&
+      [...document.querySelectorAll('video')].every(v => v.readyState >= 1));
+    assert.deepEqual(await page.locator('#grid a').evaluateAll(links =>
+      links.map(a => new URL(a.href).searchParams.get('actor'))), actors.map(a => a.name));
+    assert.deepEqual(await page.locator('img').evaluate(i => [i.naturalWidth, i.naturalHeight]), [2240, 1004]);
+    for (const [i, length] of [7.75, 1].entries()) {
+      const video = page.locator('video').nth(i);
+      assert.ok(Math.abs(await video.evaluate(v => v.duration) - length) < 0.002);
+      await video.evaluate(v => { v.muted = true; return v.play(); });
+      await page.waitForFunction(i => document.querySelectorAll('video')[i].currentTime > 0.25, i);
+      await video.evaluate(v => v.pause());
+    }
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 850 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    assert.deepEqual(errors, []);
+    console.log('Ten cast links, full sheet, synchronized studies and phone layout passed');
+  } finally {
+    await browser.close();
+  }
+})();

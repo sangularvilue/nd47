@@ -1,0 +1,16 @@
+{
+  "audition": {
+    "frames": 24,
+    "fps": 24,
+    "actorFrames": 48,
+    "audioCorrelation": 0.999936,
+    "worstFrameMeanAbsoluteRgbError": 1.9256
+  },
+  "cast-motion": {
+    "frames": 93,
+    "fps": 12,
+    "actorFrames": 930,
+    "audioCorrelation": 0.999981,
+    "worstFrameMeanAbsoluteRgbError": 1.4336
+  }
+}

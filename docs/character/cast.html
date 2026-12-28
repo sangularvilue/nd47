@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ten faces · ND47 character studio</title>
+<style>
+* { box-sizing:border-box }
+body { margin:auto; padding:0 4vw 5rem; max-width:1450px; color:#f2f4f6; background:#131619; font:16px/1.55 system-ui,sans-serif }
+nav,.row { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap }
+nav { padding:22px 0; border-bottom:1px solid #393f44; font-size:14px }
+h1,h2,p { margin:0 }
+h1 { letter-spacing:-.05em; font-size:clamp(32px,5vw,64px); line-height:1.08; margin:40px 0 12px }
+h2 { margin-top:42px; letter-spacing:-.03em; font-size:26px }
+p,small { color:#bdc5ca }
+p { max-width:76ch; margin:8px 0 18px }
+a { color:#a8e5cb; text-underline-offset:4px }
+nav a,.pick { text-decoration:none }
+.pick { padding:11px 16px; border-radius:7px; color:#172920; background:#b1ebce; font-weight:650 }
+video,img { width:100%; display:block; border-radius:8px; background:#22272b }
+#grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:16px 0 }
+#grid a { background:#202529; padding:13px; border-radius:7px; text-decoration:none; border:1px solid transparent }
+#grid a:hover,#grid a:focus { border-color:#a8e5cb }
+#grid small { display:block; font-size:13px }
+.pair { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr); gap:32px; align-items:center; margin-top:18px }
+@media(max-width:740px){ #grid { grid-template-columns:1fr 1fr } .pair { grid-template-columns:1fr; gap:14px } }
+</style>
+<nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
+<h1>Ten faces, one reading</h1>
+<div class="row"><p>Same words, timing, camera setup and jacket. Select a name to edit that character at the same moment in the reading. Save JSON keeps your changes.</p>
+<a class="pick" href="../../character.html?take=audition">Open the cast ↗</a></div>
+<a href="evidence/cast.png"><img src="evidence/cast.png" width="2240" height="1004" style="height:auto" alt="Cycles portraits at frame 115. Reed, Ellis, Lane, Amara and Mina above Soren, Celia, Niko, Imani and Tomas."></a>
+<div id="grid"></div>
+<small>Cycles · 448 px per face · 8 samples · frame 115. These are development renders. The live-action target remains open.</small>
+<h2>Follow the same expression on all ten faces</h2>
+<p>The interactive renderer plays the line at normal speed. Watch the eyes on “May,” the blink that follows, and the way the neck turns with the head. The voice is licensed narration. Facial timing is estimated and adjusted by hand.</p>
+<video controls playsinline preload="metadata" src="evidence/cast-motion.mp4" aria-label="Ten synchronized WebGL previews">
+<track kind="captions" label="English" srclang="en" src="evidence/delivery.vtt">
+</video>
+<small>WebGL · 7.75 seconds sampled at 12 fps · offline playback, independent of device speed</small>
+<h2>Reed and Ellis in the film renderer</h2>
+<div class="pair">
+<video controls playsinline loop preload="metadata" src="evidence/audition.mp4" aria-label="Reed on the left and Ellis on the right">
+<track kind="captions" label="English" srclang="en" src="evidence/collar.vtt">
+</video>
+<div><strong>Cycles · one second at 24 fps</strong>
+<p>Compare the iris position, cheek lift and lip closure through frames 110–133. Both characters use the same action curves.</p>
+<a href="evidence/reed-audition.png">Reed at 768 px</a> &nbsp; <a href="evidence/ellis-audition.png">Ellis at 768 px</a></div>
+</div>
+<h2>See the editor controls</h2>
+<p><a href="evidence/cast-editor.mp4">Watch ten editor states</a> captured at the same instant. The sequence switches from Reed to Ellis, swaps her cut and restores it, then changes Lane’s height and jacket. These are screenshots, held for 1.5 seconds apiece.</p>
+<h2>Inspect the source</h2>
+<p><a href="../../assets/character/audition.json">Ten recipes</a> · <a href="../../assets/character/audition-track.json">Full performance</a> · <a href="evidence/cast-audit.json">Landmark measurements</a> · <a href="../../assets/character/NOTICE.md">Credits</a></p>
+<script type="module">
+const actors = await (await fetch('../../assets/character/audition.json')).json();
+for(const actor of actors) {
+  const link = document.createElement('a');
+  link.href = '../../character.html?take=audition&actor=' + encodeURIComponent(actor.name);
+  link.textContent = actor.name + ' ↗';
+  const detail = document.createElement('small');
+  detail.textContent = actor.cut;
+  link.append(detail);
+  document.getElementById('grid').append(link);
+}
+</script>
+</html>
