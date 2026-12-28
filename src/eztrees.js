@@ -125,7 +125,7 @@ const CROWN = `
   float crownPath(vec3 p, vec3 c, vec3 r) { vec3 q = (p - c) / r, d = uSun / r; float a = dot(d, d), b = dot(q, d), k = dot(q, q) - 1.0; return clamp((-b + sqrt(max(b * b - a * min(k, 0.0), 0.0))) / a, 0.0, 60.0); }`;
 // Light on a leaf: the lit side is a soft diffuse surface, the other side glows with what comes through, most of all looking into the sun.
 export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
-  vec3 gLeafN, gTrans; float gAtt;      // also used by ambient.js: no uniforms of the trees in here
+  vec3 gLeafN, gTrans; float gAtt, gDeep = 0.25;      // also used by ambient.js: no uniforms of the trees in here
   void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
     float nl = dot( geometryNormal, directLight.direction ), cl = dot( gLeafN, directLight.direction ), into = pow( saturate( - dot( geometryViewDir, directLight.direction ) ), 5.0 );
     vec3 li = directLight.color * gAtt;
@@ -138,13 +138,14 @@ export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
 `;
 // light scattered on through many leaves: reaches even where the shadow map says dark
 const LEAF_END = `#include <lights_fragment_end>
+  #define DEEP(floor_) (floor_ + (1.0 - floor_) * smoothstep(0.1, 0.75, vCr.z))
   #ifdef SHELL
   #define SPREAD 0.42
   #else
   #define SPREAD 1.0
   #endif
   #if NUM_DIR_LIGHTS > 0
-    { float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 );
+    { float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ); vec3 before = reflectedLight.directDiffuse; gDeep = 0.25 + 0.75 * smoothstep( 0.02, 0.35, into );
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.35 * into ) * SPREAD;
       if (uThin < 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( 0.065 + 0.18 * vCr.z * vCr.z );      // no conifer is black inside
       #ifdef BAKED
@@ -154,6 +155,8 @@ const LEAF_END = `#include <lights_fragment_end>
         if (uThin > 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * mix( material.diffuseColor, gTrans, 0.5 ) * vCr.y * 0.36 * ( 0.6 + 0.4 * vCr.z );      // sunlight handed on from leaf to leaf
         #endif
       #endif
+      // what comes through leaves is used up on the way in: against the sun a crown is dark between its boughs (gDeep). With the sun behind us, and in the shade of a hall (vCr.y = 0), it keeps its colour inside
+      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, DEEP(0.2), vCr.y * gDeep);
     }
   #endif`;
 const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
@@ -171,7 +174,7 @@ const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 *
   #else
     own = mix(0.42, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
   #endif
-  reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; reflectedLight.indirectSpecular *= own * 0.6; }`;
+  own *= mix(1.0, DEEP(0.35), gDeep * (1.0 - leafShade)); reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; reflectedLight.indirectSpecular *= own * 0.6; }`;
 export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.94, 0.94, 0.6);';
 
 // Twig sprays with a baked normal and a number for every leaf: colour, tilt and light change from leaf to leaf, exactly at the leaf's edge.

@@ -61,7 +61,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
     const spot = (q, w) => { const off = lane + q.side, x = off / (1 + (off / w) ** 4) ** 0.25; return [x, q.back + Math.min(5, (off - x) * 1.1)]; }, hold = (q) => /Hand|Kid/.test(q.act);
     for (let k = 1; k < p.who.length; k++) { const q = p.who[k]; if (hold(q) && hold(p.who[k - 1])) continue; for (let t = 0; t < 24; t++) { let hit = false; for (let j = 0; j < k && !hit; j++) for (const w of NARROW) { const a = spot(q, w), b = spot(p.who[j], w); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.56) { hit = true; break; } } if (!hit) break; q.back += 0.15; } }
     for (const q of p.who) { if (n >= max) break; const i = n++; dress(i, q.act, q.child ? 'child' : '', q.sex, p.speed); for (let k = 0; k < 6 && i > first && clip(i) === clip(i - 1); k++) clipOf[i] = clipsOf(all[av[i]]).indexOf(clipFor(all[av[i]].anim.clips, q.act, p.speed, iQ[i * 4 + 3], rnd(), strapped[i])); const C = clip(i), sc = iQ[i * 4 + 3]; lead[i] = first; behind[i] = q.back; widest = Math.max(widest, Math.min(9, lane + q.side));
-      iP.set([c.base, c.len, s - q.back, p.speed], i * 4); iQ[i * 4] = lane + q.side; iQ[i * 4 + 1] = C.fps * p.speed / ((C.speed || 1.2) * sc) / C.frames * (C.strides || 1); iQ[i * 4 + 2] = i === first ? rnd() : (iQ[i * 4 - 2] + 0.2 + rnd() * 0.6) % 1; } return first;
+      iP.set([c.base, c.len, s - q.back, p.speed], i * 4); iQ[i * 4] = lane + q.side; iQ[i * 4 + 1] = C.fps * p.speed / ((C.speed || 1.2) * sc) / C.frames * (C.strides || 1) * (0.975 + rnd() * 0.05) /* nobody's step is quite the clip's, so two who fall in step fall out again */; iQ[i * 4 + 2] = i === first ? rnd() : (iQ[i * 4 - 2] + 0.2 + rnd() * 0.6) % 1; } return first;
   }
 
   // ---- the cards

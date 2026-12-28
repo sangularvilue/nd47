@@ -33,7 +33,7 @@ export function keepOff(circuits, planted, m = 0.3) {
   for (const c of circuits) { const d = c.samples, n = c.len, less = []; for (let k = 0; k < n; k++) {
     if (d[k * 4 + 3] < 0) continue; const x = d[k * 4], y = d[k * 4 + 1]; if (planted(x, y, m)) { d[k * 4 + 3] = -1; off++; continue; }
     const a = c.open ? Math.max(0, k - 1) : (k + n - 1) % n, b = c.open ? Math.min(n - 1, k + 1) : (k + 1) % n, ux = d[b * 4] - d[a * 4], uy = d[b * 4 + 1] - d[a * 4 + 1], l = Math.hypot(ux, uy) || 1, nx = uy / l, ny = -ux / l, r = d[k * 4 + 3];
-    let w = 0; while (w < r) { const t = Math.min(r, w + 0.2) + m; if (planted(x + nx * t, y + ny * t) || planted(x - nx * t, y - ny * t)) break; w = Math.min(r, w + 0.2); } if (w < r) { less.push(k, w); cut++; } }
+    let w = 0; while (w < r) { const t = Math.min(r, w + 0.2) + m; if (planted(x + nx * t, y + ny * t) || planted(x - nx * t, y - ny * t)) break; w = Math.min(r, w + 0.2); } if (w < r) { less.push(k, Math.max(Math.min(w, 0.25), w - 0.16)); cut++; } /* a hand's breadth less: the corner of a bed fits between two samples */ }
     for (let i = 0; i < less.length; i += 2) for (let e = -2; e < 3; e++) { const k = c.open ? Math.max(0, Math.min(n - 1, less[i] + e)) : (less[i] + e + n) % n; d[k * 4 + 3] = Math.min(d[k * 4 + 3], less[i + 1]); } } // in between two samples too
   return { cut, off };
 }
