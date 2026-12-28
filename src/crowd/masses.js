@@ -13,7 +13,7 @@ import { bakeSheet, bakeShade, cardPose, WALK, bareLegs, faceOf, hairOf, HAIR, b
 import { where, WHERE, random } from './routes.js';
 import { specsOf, SPECS, eyeTable, EYES_VERT, EYES_FRAG } from './glasses.js';
 import { faceOn, idOf, lookTable } from './looks.js';
-import { TWEED } from '../people2/hats/cloth.js'; import { hatFor, NAMES, poseFor, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
+import { TWEED } from '../people2/hats/cloth.js'; import { hatFor, closeCast, NAMES, poseFor, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
 import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
 
 const ONE = new Set([10, 15]); // carried in one hand
@@ -39,8 +39,9 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const names = new Map(), clipsOf = (A) => { let l = names.get(A.anim); if (!l) names.set(A.anim, l = Object.keys(A.anim.clips)); return l; };
   // small ones and big ones, most in the middle; those who hold hands stay closer to what the clip was made for
   const tall = (u, name) => (/Hand|Kid/.test(name) ? 0.955 + u * 0.1 : 1.002 + Math.sign(u - 0.5) * Math.abs(u * 2 - 1) ** 1.6 * 0.082);
-  function dress(i, name, role, sex, speed = 0) {
-    const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A = seldom(any(pool), pool), bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = (isSit(name) || /Box|Blanket/.test(name)) && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1; strapped[i] = LK[(look * 8 + 7) * 4 + 3] & ACC.backpack ? 1 : 0;
+  const upClose = closeCast();
+  function dress(i, name, role, sex, speed = 0, close = false) {
+    const pool = role === 'child' && kids.length ? kids : role === 'guard' && guards.length ? guards : sex ? adults.filter((a) => a.sex === sex) : adults, A0 = seldom(any(pool), pool), A = close ? upClose(A0, pool, i) : A0, bald = BALD.test(A.name), r = rnd() * (bald ? 0.6 : 1), q = rows.get(A), l = (isSit(name) || /Box|Blanket/.test(name)) && q[1].length ? q[1] : q[0], look = l.length ? any(l) : ROWS - 1; strapped[i] = LK[(look * 8 + 7) * 4 + 3] & ACC.backpack ? 1 : 0;
     av[i] = all.indexOf(A); act[i] = Math.max(0, NAMES.indexOf(name)); const sc = A.child ? (rnd() < 0.5 ? 0.78 + rnd() * 0.08 : 1.0 + rnd() * 0.12) : tall(rnd(), name); clipOf[i] = clipsOf(A).indexOf(clipFor(A.anim.clips, name, speed, sc, rnd(), strapped[i]));
     iR.set([look & 255, look >> 8 | (role === 'guard' ? 0 : faceOn(kit, A, i + seed * 0.37)) << 3, (role === 'guard' ? 30 : hatFor(A, r)) + 32 * Math.max(0, CARRY.indexOf(PROP[name])), rnd() * 255], i * 4);
     iQ[i * 4 + 3] = sc; iK.set([sheet.bodyOf.get(A), poseFor(name, clipsOf(A)[clipOf[i]]), av[i] * 2 + (isWalk(name) ? 1 : 0), 64 + rnd() ** 1.7 * 191], i * 4); iQ[i * 4 + 1] = rnd();
@@ -53,7 +54,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const clip = (i) => { const A = all[av[i]]; return A.anim.clips[clipsOf(A)[clipOf[i]]]; };
   const drawn = new Map(); // what on the ground somebody looks at (gaze.js)
   // somebody who stays: h heading, z height above sea level, act, role 'child' | 'guard', sex, seat: height of the seat, phase 0..1 for acts that keep time. P: a record of the caller's that is used when near
-  function stand(x, y, z, h, name = 'idle', { role = '', sex = null, up = 0, seat = 0, phase = null, P = null, at = null } = {}) { if (n >= max) return -1; const i = n++; dress(i, name, role, sex); lead[i] = i; if (isSit(name)) up += Math.max(0, (seat || SEAT) - SEAT * iQ[i * 4 + 3]); if (phase != null) { iQ[i * 4 + 1] = phase; iQ[i * 4 + 3] = 1; } iP.set([x, z + up, -y, h], i * 4); lift[i] = up; if (P) own.set(i, P); if (at) drawn.set(i, at); return i; }
+  function stand(x, y, z, h, name = 'idle', { role = '', sex = null, up = 0, seat = 0, phase = null, P = null, at = null, close = false } = {}) { if (n >= max) return -1; const i = n++; dress(i, name, role, sex, 0, close); lead[i] = i; if (isSit(name)) up += Math.max(0, (seat || SEAT) - SEAT * iQ[i * 4 + 3]); if (phase != null) { iQ[i * 4 + 1] = phase; iQ[i * 4 + 3] = 1; } iP.set([x, z + up, -y, h], i * 4); lift[i] = up; if (P) own.set(i, P); if (at) drawn.set(i, at); return i; }
   // a party (party.js) that walks line c from s metres on: one pace for all, each with their own stride and never in step
   function walk(c, s, p) {
     const first = n, w = Math.max(...p.who.map((q) => q.side)), lane = c.open ? 0.15 + rnd() * Math.max(0, c.wide - w - 0.15) : 0.35 + rnd() * 0.9;

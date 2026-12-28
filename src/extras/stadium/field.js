@@ -25,6 +25,16 @@ function digits() { // block numerals 0-5, each in a 2:3 cell
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
 }
 export const YD = 0.9144;
+// light the sunlit field throws back at what stands on it: turf, crumb and the white border together. ny: how far the surface looks up; to add to indirectDiffuse before the albedo
+export const TURF_BOUNCE = `vec3 turfBounce(float ny) {
+  #if NUM_DIR_LIGHTS > 0
+    return directionalLights[0].color * max(0., inverseTransformDirection(directionalLights[0].direction, viewMatrix).y) * vec3(.135, .165, .105) * (.5 - .5 * ny) * RECIPROCAL_PI;
+  #else
+    return vec3(0.);
+  #endif
+  }`;
+// where the teams warm up, in yards from the middle, the same on both halves: middle, half axes. See DRILLS in team.js
+const WORN = [[14, -17, 7, 6], [27, -13, 6, 8], [35, 13, 2.4, 11], [49, 13, 3.5, 10], [14, 5.5, 3, 6], [38, -4, 2.2, 1.6], [42, -11, 2.2, 1.6], [15, 19, 13, 4.5]].map((w) => `vec4(${w.map((v) => v.toFixed(2)).join(', ')})`);
 // frame: centre [x, y] and the unit vector towards the north goal, in plan metres
 export function fieldMaterial({ c, u }, size) {
   const T = turfTex(size), m = new THREE.MeshStandardMaterial({ map: T.map, normalMap: T.normalMap, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.93, envMapIntensity: 0.7 }), D = digits();
@@ -36,7 +46,10 @@ export function fieldMaterial({ c, u }, size) {
       float cov(float d, float hw, float aa) { return clamp((min(d + aa * .5, hw) - max(d - aa * .5, -hw)) / aa, 0., 1.); } // share of the pixel covered by |x| < hw
       float hash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash2(i), hash2(i + vec2(1., 0.)), f.x), mix(hash2(i + vec2(0., 1.)), hash2(i + vec2(1., 1.)), f.x), f.y); }
-      float paint(vec2 p) { // p in yards: x along the field, y across
+      float worn_(vec2 p) { vec4 w[8] = vec4[8](${WORN.join(', ')}); float k = 0.; for (int i = 0; i < 8; i++) { vec2 q = (vec2(abs(p.x), p.y) - w[i].xy) / w[i].zw; k = max(k, 1. - smoothstep(.35, 1.1, length(q))); } return k; }
+      // noise that goes over to its mean before it is finer than the pixel: the grain neither flickers nor ends at a set distance
+      float grain(vec2 p, float size, vec2 px) { float k = clamp(1.6 - 1.7 * sqrt(px.x * px.y) / size, 0., 1.) * clamp(1.9 - max(px.x, px.y) / (size * 2.2), 0., 1.); return k <= 0. ? 0. : (vn(p / size) - .5) * k; }
+      float tShine; float paint(vec2 p) { // p in yards: x along the field, y across
         vec2 aa = max(fwidth(p), vec2(1e-4)), a = abs(p); float w = 0.;
         float inX = cov(p.x, 60., aa.x), inY = cov(p.y, 26.667, aa.y), oX = cov(p.x, 62., aa.x), oY = cov(p.y, 28.667, aa.y);
         w = oX * oY - inX * inY; // six-foot border
@@ -55,13 +68,24 @@ export function fieldMaterial({ c, u }, size) {
       .replace('#include <map_fragment>', `
         vec2 rp = vPl - uFo.xy, yd = vec2(dot(rp, uFo.zw), dot(rp, vec2(-uFo.w, uFo.z))) / .9144;
         vec3 t1 = texture2D(map, vPl / 1.2).rgb, t2 = texture2D(map, mat2(.8, .6, -.6, .8) * vPl / 3.7).rgb; float lum = dot(t1, vec3(.3, .6, .1));
-        float dst = length(vViewPosition), far = smoothstep(6., 45., dst);
-        vec3 turf = mix(t1 * vec3(.80, .82, .84) * mix(.75, 1.25, t2.g * 3.), vec3(.046, .084, .030) * (.8 + 2.2 * t2.g), far);
-        float band = step(.5, fract(yd.x / 10.)) * step(abs(yd.x), 60.) * step(abs(yd.y), 26.67); turf *= mix(.80, 1.20, band) * mix(.82, 1.16, vn(vPl * .11)) * mix(.90, 1.10, vn(vPl * .9)); turf = mix(turf, turf.ggb * vec3(1.05, 1., .3), .10 * vn(vPl * .06 + 4.));
-        float scuff = vn(vPl * .5) * exp(-pow(abs(yd.y / 11.), 2.)); float worn = max(smoothstep(.35, .8, scuff), smoothstep(28.7, 30.5, abs(yd.y)) * step(abs(yd.x), 32.) * .8 * smoothstep(.25, .6, vn(vPl * .8))); turf = mix(turf, vec3(.088, .094, .046), .42 * worn);
+        float dst = length(vViewPosition), far = smoothstep(6., 45., dst); vec2 pxl = max(fwidth(vPl), vec2(1e-4)), ro = mat2(.86, .51, -.51, .86) * vPl; bool inside = abs(yd.x) < 60. && abs(yd.y) < 26.67;
+        // the pile lies one way in one five-yard strip and the other way in the next, across the field: looked at along the lie it is pale, against it dark. That turns as one walks round
+        vec3 toEye = normalize(cameraPosition - vec3(vPl.x, -1.08, -vPl.y)); vec2 across = vec2(-uFo.w, uFo.z), al = vec2(toEye.x, -toEye.z); float strip = inside ? sign(fract(yd.x / 10.) - .5) : .35, edge = inside ? smoothstep(0., .12 + 1.5 * pxl.x, abs(fract(yd.x / 5. + .5) - .5) * 5.) : 1., low = 1. - toEye.y;
+        float lie = strip * edge * (.30 + 1.15 * dot(al, across)) * mix(.55, 1., low);
+        // tufts, combed clumps, patches: what the picture of 1.2 m can not carry past a few steps
+        float tuft = grain(vPl, .055, pxl) * .55 + grain(ro, .16, pxl) * .62 + grain(vPl * vec2(1., .8), .42, pxl) * .38 + grain(ro, 1.15, pxl) * .20, broad = vn(vPl * .11) * .6 + vn(ro * .31) * .4 - .5;
+        vec3 turf = mix(t1 * vec3(.80, .82, .84) * mix(.75, 1.25, t2.g * 3.), vec3(.052, .088, .038) * (1.0 + 1.2 * t2.g), far);
+        float scuff = smoothstep(.35, .8, vn(vPl * .5) * exp(-pow(abs(yd.y / 11.), 2.))), drill = worn_(yd) * smoothstep(.28, .62, vn(ro * .7) * .6 + vn(vPl * 2.3) * .4), bench = smoothstep(28.7, 30.5, abs(yd.y)) * step(abs(yd.x), 32.) * smoothstep(.25, .6, vn(vPl * .8)), worn = max(max(scuff, .9 * drill), .8 * bench);
+        turf *= (1. + .27 * lie * (1. - .55 * worn)) * (1. + tuft * mix(.45, 1.15, far)) * (1. + .16 * broad); turf = mix(turf, turf.ggb * vec3(1.05, 1., .5), .16 * vn(vPl * .06 + 4.));
+        turf = mix(turf, vec3(.100, .112, .064) * (1. + 1.3 * tuft), .34 * worn); turf = mix(turf, vec3(.030, .032, .026), .55 * worn * smoothstep(.66, .82, vn(vPl * 5.1)) * (1. - smoothstep(.1, .3, max(pxl.x, pxl.y)))); // trodden flat and paler, with crumb kicked up
+        tShine = (.65 + .5 * lie) * (1. - .5 * worn) * (1. + 1.2 * tuft);
         float pw = paint(yd) * (.93 - .16 * vn(vPl * 3.)) * (1. - .45 * worn * vn(vPl * 1.7)) * (1. - .12 * smoothstep(.5, .8, vn(vPl * .45 + 9.))); vec3 white = vec3(.70, .71, .68) * mix(clamp(.35 + lum * 5.2, .3, 1.15), .95, far);
         if (abs(yd.x) > 62. || abs(yd.y) > 28.667) turf *= .9;
         diffuseColor.rgb = mix(turf, white, pw);`)
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.directSpecular *= .12; reflectedLight.indirectSpecular *= .35; // fibres shadow each other, no sheen towards the sun');
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n reflectedLight.directSpecular *= .12; reflectedLight.indirectSpecular *= .35;
+        #if NUM_DIR_LIGHTS > 0
+        { vec3 vw = normalize(vViewPosition), up_ = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), ld = directionalLights[0].direction; float gz = pow(1. - saturate(dot(up_, vw)), 3.), fw = pow(saturate(.5 - .5 * dot(vw, ld) + .12), 2.), lit_ = dot(reflectedLight.directDiffuse, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), .003); // smooth plastic blades: low towards the sun they shine pale, and light comes through them
+          reflectedLight.directDiffuse += lit_ * (1. - pw) * tShine * (gz * fw * vec3(.105, .115, .070) + .22 * fw * diffuseColor.rgb * vec3(.9, 1.1, .5)); }
+        #endif`);
   });
 }

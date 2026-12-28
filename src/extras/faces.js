@@ -40,7 +40,7 @@ const VERT = `
       return mat4(1.0);
     #else
     float w = dot(aW, 1.0 - step(0.5, abs(aJ - 5.0))) + 0.4 * dot(aW, 1.0 - step(0.5, abs(aJ - 4.0))); if (w < 0.004) return mat4(1.0);
-    float s = fSeed(), c = cos((s - 0.5) * 0.10 * w), o = sin((s - 0.5) * 0.10 * w); vec2 h, e; fSpell(s, h, e); mat3 R = fRz(h.x * w) * fRx(-h.y * w) * mat3(c, 0.0, -o, 0.0, 1.0, 0.0, o, 0.0, c); vec3 v = vec3(0.0, uEye.y + 0.09, uEye.z - 0.11); return mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(v - R * v, 1.0));
+    float s = fSeed(), c = cos((s - 0.5) * 0.10 * w), o = sin((s - 0.5) * 0.10 * w); vec2 h, e; fSpell(s, h, e); h *= 1.0 - cwGuest(uSkC.z).z; /* cwLook turns this head to the visitor */ mat3 R = fRz(h.x * w) * fRx(-h.y * w) * mat3(c, 0.0, -o, 0.0, 1.0, 0.0, o, 0.0, c); vec3 v = vec3(0.0, uEye.y + 0.09, uEye.z - 0.11); return mat4(vec4(R[0], 0.0), vec4(R[1], 0.0), vec4(R[2], 0.0), vec4(v - R * v, 1.0));
     #endif
   }
   void cwFace(inout vec3 p, inout vec3 n) {
@@ -56,7 +56,7 @@ const VERT = `
     vec2 hd, g; fSpell(s, hd, g); g += mix(g0, g1, f) * 0.45;
     vec3 w = (instanceMatrix * vec4((cwM * vec4(0.0, uEye.y, uEye.z, 1.0)).xyz, 1.0)).xyz, to = cameraPosition - w; float d = length(to);
     if (d < 9.0) { vec3 q = normalize(transpose(mat3(cwM)) * (transpose(mat3(instanceMatrix)) * to)); vec2 a = vec2(atan(q.x, -q.y), asin(clamp(q.z, -1.0, 1.0)));
-      float kk = floor(uT / 4.7 + s * 31.0), look = step(0.74, fH(kk + s * 7.0)) * (1.0 - smoothstep(0.5, 0.62, abs(a.x))) * (1.0 - smoothstep(0.3, 0.4, abs(a.y))); a.x -= sd * 0.032 / max(d, 0.6); g = mix(g, a, look); }
+      float kk = floor(uT / 4.7 + s * 31.0), look = max(step(0.74, fH(kk + s * 7.0)), smoothstep(0.0, 0.3, cwGuest(uSkC.z).z)) * (1.0 - smoothstep(0.5, 0.62, abs(a.x))) * (1.0 - smoothstep(0.3, 0.4, abs(a.y))); a.x -= sd * 0.032 / max(d, 0.6); g = mix(g, a, look); }
     g = clamp(g, vec2(-0.6, -0.3), vec2(0.6, 0.26));
     // blink: every three to six seconds, sometimes twice
     float bp = 3.0 + 3.0 * s, bt = mod(uT + s * 40.0, bp), b = smoothstep(0.0, 0.07, bt) * (1.0 - smoothstep(0.1, 0.22, bt)); if (fH(floor((uT + s * 40.0) / bp)) > 0.75) b = max(b, smoothstep(0.32, 0.38, bt) * (1.0 - smoothstep(0.42, 0.54, bt)));

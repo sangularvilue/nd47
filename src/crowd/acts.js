@@ -4,6 +4,10 @@ export const HATS = true;
 // Hats (src/people2/hats): about a quarter of the grown-ups in caps, a tenth in knitted ones, some children in caps. r: 0..1; -> 0 bare, 1 cap, 2 knit, or the third kind a figure has (KIND in build.js; about 6 % of everybody). Who has none of a kind has a head it does not fit (tools/hats/fit.js)
 const NOCAP = /Female_Adult_0[1478]$|Male_Adult_(01|04|10|18)$|Delivery|Security/, NOKNIT = /Female_Adult_(0[1478]|12)$|Male_Adult_(01|04|06|10|18)$|Delivery|Security|Child/;
 export function hatFor(A, r) { if (!HATS || !A.hats) return 0; if (/Male_Adult_17$/.test(A.name)) return 1; /* photographed in a cap: the new one covers it */ const f = A.sex === 'f', c = NOCAP.test(A.name) ? 0 : A.child ? 0.18 : f ? 0.22 : 0.38, k = NOKNIT.test(A.name) ? 0 : f ? 0.20 : 0.13; return r < c ? 1 : r < c + k ? 2 : r < c + k + 0.12 ? A.hats.third || 0 : 0; }
+// whose hair does not stand a look from half a metre (seen side by side, front and back): not cast where a visitor comes close, at the Grotto, the tables, the chalk, in the queues
+export const FAR_ONLY = /Male_Adult_(04|10)$|Female_Adult_(05|07|09|12)$/;
+// for such places: this one if they will do, otherwise another of the pool; four in a row are never the same person twice as long as there are enough
+export function closeCast() { const last = []; return (A, pool, i) => { if (A.child || /Security/.test(A.name)) return A; const fit = pool.filter((a) => !FAR_ONLY.test(a.name)), l = fit.filter((a) => !last.includes(a)), from = l.length ? l : fit; if (from.length && !from.includes(A)) A = from[i % from.length]; last.push(A); if (last.length > 3) last.shift(); return A; }; }
 export const ACTS = {
   // ---- on foot; everybody walks at the speed of their party, in the clip of the list that comes nearest to it
   walk: ['walk_neutral_01', 'walk_neutral_02', 'walk_neutral_04', 'walk_plain', 'walk_plain', 'walk_heavy', 'walk_pocketL', 'walk_pocketL', 'walk_pocketR', 'walk_pocketR', 'walk_strap', 'walk_strap', 'walk_fold', 'walk_stroll_01', 'walk_stroll_02', 'walk_cool_01', 'walk_brisk', 'walk_fast_01', 'walk_fast_03', 'walk_slow_02'],
