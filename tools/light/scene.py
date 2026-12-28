@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# scene.py <repo> <halls.f32> <out.bin>: the campus as the light tracer sees it, on a 1 m grid: ground, tops, surface class, wall normals, tree crowns.
+# scene.py <repo> <drawn> <out.bin> (drawn.bin and drawn.json written by tools/roofcheck/draw.mjs: the roofs and outlines as the game draws them): the campus as the light tracer sees it, on a 1 m grid: ground, tops, surface class, wall normals, tree crowns.
 # Rough on purpose: walls stand straight, roofs are hipped, crowns are ellipsoids of leaves.
 import sys, json, base64, struct, math
 import numpy as np
 from PIL import Image, ImageDraw
-repo, halls, out = sys.argv[1:4]
+repo, drawn, out = sys.argv[1:4]
 D = json.load(open(repo + '/data/campus.json')); X0, Y0, X1, Y1 = D['bounds']; W, H = X1 - X0, Y1 - Y0
 CLS = dict(grass=0, walk=1, asphalt=2, plaza=3, water=4, wood=5, wall=6, stone=7, sand=8, field=9)  # colours: bake.c
 # --- ground: the 2 m LiDAR grid as src/terrain.js smooths it
@@ -31,16 +31,24 @@ XX, YY = np.meshgrid(X, Y); dx, dy = XX - 19.4, YY + 28.5; a, bb = dx * cs + dy 
 ok = (a > -128) & (a < 168) & (bb > -125) & (bb < 290) & (i >= 0) & (j >= 0) & (i < mk.shape[1]) & (j < mk.shape[0]); inq = ok; pv = mk[np.clip(j, 0, mk.shape[0] - 1), np.clip(i, 0, mk.shape[1] - 1)]
 cls[ok] = np.where(pv[ok, 0] > 0, CLS['walk'], np.where(pv[ok, 1] > 0, CLS['asphalt'], CLS['grass']))
 # --- buildings: walls to the eaves, then a hipped roof up to the measured rise
-top = g.copy(); HL = np.fromfile(halls, 'f4').reshape(H, W); own = {'Main Building', 'Basilica of the Sacred Heart', 'Sorin Hall', 'Washington Hall', 'Knights of Columbus Council Hall', 'LaFortune Student Center', 'Walsh Hall', 'Crowley Hall of Music', 'Hayes-Healy Center', 'Hurley Hall', "Saint Edward's Hall", 'Zahm Hall', 'Cavanaugh Hall'}
-n = 0
+top = g.copy(); raw = open(drawn + '.bin', 'rb').read(); dw, dh = np.frombuffer(raw, 'u4', 2); dz = np.frombuffer(raw, 'i2', offset=8).reshape(dh, dw)[:H * 2, :W * 2].astype('f4') / 100; dz[dz < -300] = np.nan
+dz = dz.reshape(H, 2, W, 2).transpose(0, 2, 1, 3).reshape(H, W, 4); full = np.isfinite(dz).sum(2) > 1; HL = np.where(full, np.nanmean(np.where(full[..., None], dz, 0), 2), -999); lit = {b['id']: b for b in json.load(open(drawn + '.json'))}; hold = np.zeros((H, W), bool); stone = hold.copy()
+own = {'Main Building', 'Basilica of the Sacred Heart', 'Sorin Hall', 'Washington Hall', 'Knights of Columbus Council Hall', 'LaFortune Student Center', 'Walsh Hall', 'Crowley Hall of Music', 'Hayes-Healy Center', 'Hurley Hall', "Saint Edward's Hall", 'Zahm Hall', 'Cavanaugh Hall'}
+n = 0; old_way = []
 for bd in D['buildings']:
-    if bd['bt'] in ('roof', 'pavilion') or bd['n'] in own or bd['h'] < 2: continue
+    bd = {**bd, **lit.get(bd['id'], {})}
+    if bd['h'] < 2: continue
     o = bd['o']; x0 = max(0, int(min(p[0] for p in o) - X0) - 1); y0 = max(0, int(min(p[1] for p in o) - Y0) - 1); x1 = min(W, int(max(p[0] for p in o) - X0) + 2); y1 = min(H, int(max(p[1] for p in o) - Y0) + 2)
     if x1 <= x0 or y1 <= y0: continue
     s = Image.new('L', ((x1 - x0) * 4, (y1 - y0) * 4), 0); sd = ImageDraw.Draw(s); z = lambda P: [((x - X0 - x0) * 4, (y - Y0 - y0) * 4) for x, y in P]
     sd.polygon(z(o), fill=255); [sd.polygon(z(k), fill=0) for k in bd['hl'] if len(k) > 2]
     M = np.array(s.resize((x1 - x0, y1 - y0), Image.BOX)) > 127
     if not M.any(): continue
+    if bd['bt'] in ('roof', 'pavilion'): hold[y0:y1, x0:x1] |= M; continue
+    kind = CLS['wall'] if bd['bt'] in ('university', 'dormitory', 'chapel', 'church', 'school', 'yes') else CLS['stone']
+    if kind == CLS['stone']: S1 = M.copy(); S1[1:] |= M[:-1]; S1[:-1] |= M[1:]; S1[:, 1:] |= M[:, :-1]; S1[:, :-1] |= M[:, 1:]; stone[y0:y1, x0:x1] |= S1
+    if (HL[y0:y1, x0:x1][M] > g[y0:y1, x0:x1][M] + 1.2).mean() > .5: n += 1; continue   # drawn: taken from the grid below
+    if bd['n'] in own: continue
     yy, xx = np.where(M); px, py = xx + x0 + X0 + .5, yy + y0 + Y0 + .5; ws = [v for v in bd.get('w') or []]; ev = np.full(len(px), float(bd['h'])); dist = np.zeros(len(px)); rise = max([float(v[7]) for v in bd.get('m') or [] if v[6]] or [0])
     if ws:
         best = np.full(len(px), 1e9)
@@ -48,8 +56,9 @@ for bd in D['buildings']:
             ax, ay, bx, by = v[:4]; ux, uy = bx - ax, by - ay; L2 = ux * ux + uy * uy or 1; t = np.clip(((px - ax) * ux + (py - ay) * uy) / L2, 0, 1); e = np.hypot(px - ax - t * ux, py - ay - t * uy); k = e < best - .01; best[k] = e[k]; ev[k] = v[5]
         dist = best
     base = (bd['g'] - 223.0) if bd['g'] is not None else float(np.median(g[yy + y0, xx + x0])); T = base + ev + np.minimum(rise, dist * .9)
-    top[yy + y0, xx + x0] = np.maximum(top[yy + y0, xx + x0], T); cls[yy + y0, xx + x0] = CLS['wall'] if bd['bt'] in ('university', 'dormitory', 'chapel', 'church', 'school', 'yes') else CLS['stone']; n += 1
-k = HL > g + 1.2; top[k] = np.maximum(top[k], HL[k]); cls[k] = CLS['wall']; print('buildings', n, 'hall cells', int(k.sum()), 'ground', g.min(), g.max(), 'top', top.max())
+    top[yy + y0, xx + x0] = np.maximum(top[yy + y0, xx + x0], T); cls[yy + y0, xx + x0] = kind; n += 1; old_way.append(bd['n'] or bd['id'])
+k = (HL > g + 1.2) & ~hold; k &= sum(np.roll(np.roll(k, i, 0), j, 1).astype(int) for i in (-1, 0, 1) for j in (-1, 0, 1)) > 4;  # lamp posts and fences left out
+top[k] = np.maximum(top[k], HL[k]); cls[k] = np.where(stone[k], CLS['stone'], CLS['wall']); print('from outline and height only:', len(old_way), old_way[:12]); print('buildings', n, 'hall cells', int(k.sum()), 'ground', g.min(), g.max(), 'top', top.max())
 # --- which way the walls face: slope of the blurred mask
 B = (top > g + 1).astype('f4')
 for _ in range(2): B = (np.roll(B, 1, 0) + B + np.roll(B, -1, 0)) / 3; B = (np.roll(B, 1, 1) + B + np.roll(B, -1, 1)) / 3
