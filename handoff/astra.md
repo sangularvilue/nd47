@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 28 Dec 2026 · Ten-person cast
+
+Open the [cast review](../docs/character/cast.html) or [switch actors at frame 115](../character.html?take=audition). 0ac0687 adds the shared ten-identity rig, 592cf63 the initial synchronized studies and 028167c the corrected eye fit for Amara and Tomas. Adopt the face packs with the identity and lid modules as a set. Sections 63–65 of the [handoff](../docs/character/HANDOFF.md) document scripts, checks and limitations. Wardrobe is held fixed. The ten-person video shows 7.75 seconds of offline WebGL playback, the Cycles video shows one second on two actors and the Cycles sheet shows all ten. Keep this in review. Hair, skin sheen and the timing of smiles still look synthetic. No live campus entry point was changed.
+
 ## 28 Dec 2026 · Speech direction
 
 8101456 adds optional `delivery.restraint` to reduce the automatic smile on wide vowels. Defaults and the live campus are unchanged. 4b1d098 contains [one second of comparison footage](../docs/character/evidence/measured-comparison.mp4) with the revision on the left, frames 110–133. [Edit the take](../character.html?take=measured&frame=115). Section 62 of the [handoff](../docs/character/HANDOFF.md) covers reproduction and geometry checks across all 402 frames. Keep this in review. Cheek motion and tooth shading still look artificial and timing is estimated from licensed speech.
