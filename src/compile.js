@@ -19,3 +19,11 @@ export async function compileWorld(renderer, scene, camera, { root = scene, batc
   }
   return Promise.all(jobs).then(() => { like.dispose(); own.forEach((m) => m.dispose()); dot.geometry.dispose(); });
 }
+
+// While the campus is built many small pictures are drawn (trees from afar, faces, shrubs), each with a material that is thrown away after its one use, and its
+// program with it: the next one compiled the same shader again. Held back until the end, all of one kind share a program.
+export function holdBakes() {
+  const P = THREE.ShaderMaterial.prototype, own = Object.prototype.hasOwnProperty.call(P, 'dispose'), was = P.dispose, held = new Set();
+  P.dispose = function () { held.add(this); };
+  return () => { if (own) P.dispose = was; else delete P.dispose; for (const m of held) m.dispose(); held.clear(); };
+}

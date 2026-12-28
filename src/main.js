@@ -5,7 +5,7 @@ import { installSoftShadows, cascadeOptions, SunShadows } from './shadows.js';
 import { Governor } from './governor.js';
 import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
-import { finalize, G } from './materials.js';
+import { finalize, G, FOLD } from './materials.js';
 import { sunVector } from './sun.js';
 import { GI, loadGI, setOutdoorLight, localLight } from './gi.js';
 import { buildGrass } from './grass.js';
@@ -43,7 +43,10 @@ import { makeAgent, animateAgent, makeRocketAgent, animateRocketAgent, Collider 
 import { inPoly, placeKey } from './geo.js';
 import { buildHud } from './hud.js';
 import { warmUp, prefetch, installPerf } from './perf.js';
-import { compileWorld } from './compile.js';
+import { compileWorld, holdBakes } from './compile.js';
+import { foldContext } from './fold.js';
+import { squeezeContext } from './astc.js';
+import { handOver } from './memory.js';
 import { buildExtras } from './extras.js';
 import { FILM, filmFiltering } from './level.js';
 import { createEngine } from './engine.js';
@@ -61,6 +64,7 @@ const guard = loadGuard(isTouch);
 if (guard.was) $('loadmsg').insertAdjacentHTML('afterend', '<div id="loadwas" class="note"></div>'), $('loadwas').textContent = `The last start stopped at “${guard.was}”. Starting a lighter version.`;
 const status = (t) => { $('loadmsg').textContent = t; guard.stage(t); };
 const tick = () => new Promise((r) => setTimeout(r, 0));
+let roofed = false; const built = (name) => { roofed ||= name === 'roofs'; return LITE && roofed ? handOver(renderer, scene, camera) : null; }; // phones: what is finished goes to the graphics card at once; the roofs still cut into the buildings
 
 // Quality: ultra (default on desktop) · high · low — press O to cycle, or add #high / #low to the URL. #film is ultra plus what only an offline render can afford (src/level.js).
 const QUALITIES = ['ultra', 'high', 'low'];
@@ -69,7 +73,7 @@ let quality = FILM ? 'ultra' : QUALITIES.includes(location.hash.slice(1)) ? loca
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 filmFiltering(renderer, THREE);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
-const LITE = isTouch;
+const LITE = isTouch; FOLD.on = LITE; const freeBakes = LITE ? (foldContext(renderer), new URLSearchParams(location.search).has('nosqueeze') || squeezeContext(renderer), holdBakes()) : () => {};
 const governor = new Governor(() => applyResolution(), { enabled: !new URLSearchParams(location.search).has('nogov') });
 const pixelRatio = () => Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? (LITE ? 1.2 : 1.25) : 1) * governor.scale;
 function applyResolution() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight); post?.setSize(innerWidth, innerHeight); }
@@ -236,8 +240,8 @@ async function init() {
   campus = wireCampus({ engine, data, scene, lib, L, people, world, lite: LITE, onElevator: openElevator }); engine.setCrowd(people.people || []);
   let outdoor = world.colliders.filter((c) => !lib || (c.id !== LIB_BASE && c.id !== LIB_TOWER));
   if (lib) { outdoor.push({ segs: lib.outdoorSegs }); outdoor.push(...lib.outdoorColliders); }
-  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, film: FILM, stage: false, kit }, null, (n) => status('Dressing the campus: ' + n + '…'));
-  extras.ctx.colliders.push(...people.set.colliders);
+  extras = await buildExtras({ engine, scene, T, data, L, world, TER, renderer, camera, sunDir, quality, lite: LITE, film: FILM, stage: false, kit }, null, (n) => status('Dressing the campus: ' + n + '…'), built);
+  extras.ctx.people = people; extras.ctx.colliders.push(...people.set.colliders);
   for (let i = outdoor.length; i--;) if (outdoor[i].id != null && extras.ctx.walls.has(outdoor[i].id)) outdoor.splice(i, 1);
   for (const segs of extras.ctx.walls.values()) outdoor.push({ segs });
   outdoor.push(...extras.ctx.colliders);
@@ -269,7 +273,7 @@ async function init() {
   if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   if (cards) cards.visible = true;
   post = makePost(renderer, scene, camera, quality, { sunDir, csm, lut: skyObj.lut, lite: LITE, film: FILM, groundY: TER.h(25, -300) });
-  await compileWorld(renderer, scene, camera); // what has changed since: the metals now mirror their surroundings
+  freeBakes(); await compileWorld(renderer, scene, camera); // what has changed since: the metals now mirror their surroundings
   // spawn on the main quad south of the Dome, facing it
   player.x = 25; player.y = -300; player.h = Math.PI; yaw = 0; // back to the camera, facing the Dome
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
@@ -419,7 +423,7 @@ function doorRay(x0, y0, x1, y1) {
     else for (const l of d.leaves) cross(l.seg[0], l.seg[1], l.seg[2], l.seg[3]); }
   return t;
 }
-const flyFloor = (x, y) => TER.h(x, y) + Math.min(lowest, mode === 'photo' ? 0.35 : 1.5);
+const flyFloor = (x, y) => { const r = extras?.room(x, y); return Math.max(TER.h(x, y) + Math.min(lowest, mode === 'photo' ? 0.35 : 1.5), r?.airY ? r.floorY(x, y) + 0.35 : -1e9); }; // a hall above the ground outside has a floor of its own
 const meter = new URLSearchParams(location.search).has('fps') ? makeMeter(renderer, () => `${quality}, ${people?.masses?.count ?? people?.count ?? 0} people, ${people?.crowd?.counts?.().join('/') ?? ''} bodies near`) : null; // ?fps: measure a real computer
 function frame(now) { requestAnimationFrame(frame); if (held) { clock.getDelta(); return; } meter?.begin(); loop(now); meter?.end(); }
 function loop(now) {
@@ -439,8 +443,10 @@ function loop(now) {
     const ph = mode === 'photo', on = (...k) => k.some((c) => keys.has(c)), ax = (a, b) => (a ? 1 : 0) - (b ? 1 : 0);
     droneRot.yaw -= lx; droneRot.pitch = THREE.MathUtils.clamp(droneRot.pitch - ly, -1.5, 1.4);
     const fast = on('ShiftLeft', 'ShiftRight') || touch.run, cl = THREE.MathUtils.clamp;
+    const was = { x: drone.x, y: drone.y, z: drone.z }, out = !airRoom(was);
     fly.update(dt, drone, droneRot.yaw, droneRot.pitch, cl(ax(on('KeyD'), on('KeyA')) + touch.x, -1, 1), cl(ax(on('KeyW'), on('KeyS')) + touch.y, -1, 1), cl(ax(on('Space', 'KeyE'), on('ControlLeft', 'KeyQ')) + touch.up, -1, 1),
       ph ? (fast ? 14 : 3) : fast ? 180 : 45, { floor: flyFloor, accel: ph ? 6 : 2.6, brake: ph ? 7 : 1.9 });
+    if (out && airRoom(drone)?.shut?.()) { drone.x = was.x; drone.y = was.y; drone.z = was.z; } // a hall that is still loading keeps its doors shut to the drone too
     camera.position.copy(drone); camera.rotation.set(droneRot.pitch, droneRot.yaw, ph ? THREE.MathUtils.degToRad(photo.roll) : calm ? 0 : fly.bank, 'YXZ');
     if (ph && camera.fov !== photo.fov) { camera.fov = photo.fov; camera.updateProjectionMatrix(); }
   }
@@ -499,7 +505,7 @@ function loop(now) {
 const flying = () => mode === 'drone' || mode === 'photo';
 const baseY = (x, y, lv) => (lv != null && lib ? lib.floorY(lv) : extras?.room(x, y)?.floorY(x, y) ?? SURF.h(x, y));
 const groundY = () => player.z ?? baseY(player.x, player.y, player.level); // the engine smooths steps and kerbs
-const airRoom = () => { const x = camera.position.x, y = -camera.position.z, h = camera.position.y, r = extras?.room(x, y), c = r?.baked && (typeof r.ceilY === 'function' ? r.ceilY(x, y) : r.ceilY); return c && h < c + 1 && h > r.floorY(x, y) - 0.5 ? r : null; };
+const airRoom = (at = camera.position) => { const x = at.x, y = -at.z, h = at.y, r = extras?.room(x, y), top = r?.airY ?? r?.ceilY, c = r?.baked && (typeof top === 'function' ? top(x, y) : top); return c && h < c + 1 && h > r.floorY(x, y) - 0.5 ? r : null; };
 const room = () => (extras && player.level == null ? extras.room(player.x, player.y) : null);
 const activeCollider = () => (player.level != null && lib ? lib.ensure(player.level).collider : collider);
 function setLevel(lv, x, y) {

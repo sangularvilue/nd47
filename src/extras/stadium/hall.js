@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { patch } from '../../materials.js';
 import { Mesh3, runs, steps, WALK, TOP, HOOD, TUN } from './bowl.js';
 import { Skin, tube } from './wall.js';
-import { fitHall, WORDS, FOOT, WALL, LINE, CONC } from './fitout.js';
+import { fitHall, WORDS, ROWS, POSTERS, NAVY, FOOT, WALL, LINE, CONC } from './fitout.js';
 
 const TAU = Math.PI * 2, up = [0, 1, 0], down = [0, -1, 0], wrap = (t) => ((t % TAU) + TAU) % TAU, off = (a, b) => wrap(a - b + Math.PI) - Math.PI;
 export const HALL = 1.75, CEIL = 8.3; // concourse floor, underside of the slab above it
@@ -12,12 +12,14 @@ export const inner = (B, t) => B.r(t, 5.3); // block wall that closes the wedge 
 
 export const EYE = { value: 1 }; // lamplight as the eye takes it: full for someone in the hall, dim behind the gates for someone outside in the sun
 // painted block walls and worn concrete, lit by their own lamps (the light is in the vertex colours). flat: courses follow uv in metres / 2.4
+const cxy = [438, -509]; // middle of the bowl, set by buildHall
+export const BAYS = { value: null }; // four texels to a bay of the hall, the third on its column: distance from the middle of the bowl of the block wall, of the two rows of columns, and of the rim columns
 export function paintedBlock(flat = false) {
   return patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }), flat ? 'hallLit' : 'tunLit', (sh) => {
-    sh.uniforms.uEye = EYE;
+    sh.uniforms.uEye = EYE; sh.uniforms.uBays = BAYS;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp, vTn; varying vec2 vTu;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vTp = position; vTn = normal; vTu = uv * 2.4;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vTp, vTn; varying vec2 vTu; uniform float uEye; float th(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        varying vec3 vTp, vTn; varying vec2 vTu; uniform float uEye; ${flat ? 'uniform sampler2D uBays;' : ''} vec3 tGlow; float th(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         float tn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(th(i), th(i + vec2(1., 0.)), f.x), mix(th(i + vec2(0., 1.)), th(i + vec2(1., 1.)), f.x), f.y); } float tRgh;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 tw = ${flat ? 'vTu' : 'vec2(abs(vTn.x) > .5 ? vTp.z : vTp.x, vTp.y)'};
@@ -28,14 +30,21 @@ export function paintedBlock(flat = false) {
         else if (vTn.y < -.7) { float pl = th(vec2(floor(vTp.x / .15), floor(vTp.z / 2.4))), pj = 1. - smoothstep(.0, .012 + ab, (.5 - abs(fract(vTp.x / 1.2) - .5)) * 1.2); diffuseColor.rgb *= (1. + .07 * (pl - .5) / (1. + ab * 8.)) * mix(.93, 1.05, tn(vTp.xz * .8)) * (1. - .25 * pj / (1. + ab * 25.)); tRgh = .9; } // slab: the marks of its boards
         else { ${flat ? 'vec2 BK = mix(vec2(.4064, .2032), vec2(.2032, .0677), br0);' : 'const vec2 BK = vec2(.4, .2);'} vec2 q = tw / BK; q.x += .5 * mod(floor(q.y), 2.); vec2 f = min(fract(q), 1. - fract(q)) * BK; float d = min(f.x, f.y), aa = fwidth(tw.y) + fwidth(tw.x), jt = (1. - smoothstep(.004, .006 + aa, d)) / (1. + aa * 60.); // painted block
           diffuseColor.rgb *= (1. - .42 * jt) * (.93 + .1 * th(floor(q))) * mix(.8, 1.06, tn(tw * vec2(.6, 1.6)) * .6 + tn(tw * 7.) * .4); tRgh = .42 + .3 * jt; ${flat ? `if (vColor.r > vColor.b * 1.7) { float br = th(floor(q) + 7.3), fd = 1. - smoothstep(.03, .10, aa); diffuseColor.rgb *= mix(vec3(1.0), br < .14 ? vec3(.66, .62, .62) : br < .45 ? vec3(.92, .86, .80) : br < .8 ? vec3(1.04, 1.0, .95) : vec3(1.2, 1.2, 1.18), fd) * vec3(.95, 1.0, 1.06); }` : ''} }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRgh;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(.80, .72, .60) * uEye;')
+      .replace('#include <roughnessmap_fragment>', `tGlow = vec3(1.); ${flat ? `if (vTp.y < 8.5) { // the older hall: shade where slab, beam, column and wall meet, runs under the slab, pools of lamplight
+          vec2 c = vec2(vTp.x - CX, -vTp.z - CY); float R = length(c), a = fract(atan(c.y, c.x) / 6.2831853) * 48., i = floor(a), side = abs(a - i - .5) * 6.2831853 / 48. * R; vec4 b = texelFetch(uBays, ivec2(int(i) * 4 + 2, 0), 0), b0 = texelFetch(uBays, ivec2(int(a * 4.), 0), 0), b1 = texelFetch(uBays, ivec2(int(mod(floor(a * 4.) + 1., 192.)), 0), 0); b.xw = mix(b0.xw, b1.xw, fract(a * 4.)); float in1 = 1. - smoothstep(b.w - 1.5, b.w + .5, R), s = 1.;
+          if (vTn.y < -.7) { float be = exp(-max(side - .25, 0.) / .75); s *= 1. - .62 * be * in1; s *= 1. - .5 * exp(-max(R - b.x, 0.) / .9); float w = tn(vTp.xz * .8 + 17.) * .6 + tn(vTp.xz * 3.1 + 5.) * .28 + tn(vTp.xz * 9.) * .12, rim = smoothstep(.56, .64, w) * (1. - smoothstep(.64, .80, w)); diffuseColor.rgb *= mix(vec3(1.), vec3(.72, .62, .48), (.32 * rim + .22 * smoothstep(.60, .72, w)) * in1 * (.15 + .85 * max(smoothstep(.58, .74, tn(vTp.xz * .21 + 3.)), exp(-side / .9)))); diffuseColor.rgb *= mix(vec3(1.), vec3(.62, .57, .50), in1 * smoothstep(.55, .8, tn(vec2(a * 9., R * .5))) * exp(-abs(side - .55) / .35)); }
+          else if (vTn.y > .7) { for (int k = 1; k < 3; k++) { vec2 q = abs(vec2(side, R - b[k])); float d = length(max(q - .42, 0.)); s *= 1. - .72 * exp(-d / .5); } s *= 1. - .5 * exp(-max(R - b.x, 0.) / .5); diffuseColor.rgb *= mix(1., .80, smoothstep(.5, .75, tn(vTp.xz * .8 + 5.)) * exp(-max(R - b.x, 0.) / 1.4)); }
+          else if (in1 > .5) { float up = b.x + 1.2 > R ? 4.6 - vTp.y : 8.2 - vTp.y, u = a * 13.; s *= 1. - .5 * exp(-max(up, 0.) / .5); s *= 1. - .35 * exp(-max(vTp.y - 1.75, 0.) / .16); diffuseColor.rgb *= mix(vec3(1.), vec3(.66, .58, .47), smoothstep(.62, .86, tn(vec2(u * 2.2, vTp.y * .25))) * exp(-max(up, 0.) / 1.1)); }
+          tGlow = mix(vec3(1.), s * vec3(1.10, 1.0, .88), in1); diffuseColor.rgb *= mix(1., .55 + .45 * s, in1); }` : ''}
+        float roughnessFactor = tRgh;`.replace('CX', cxy[0].toFixed(3)).replace('CY', cxy[1].toFixed(3)))
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * tGlow * vec3(.80, .72, .60) * uEye;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= mix(.07, .3, uEye); reflectedLight.indirectSpecular *= mix(.1, .3, uEye) * vec3(1.15, 1., .8); /* what a floor in here mirrors is lamps and brick, not sky */');
   });
 }
 
 export function buildHall(B, O, { gate, axis, ramp, yEnd, yMouth, lite, doors }) { // O: outline() of wall.js, doors: the gates that stand open
-  const { cx, cy, P, r, vom } = B, m = new Skin(), lamp = new Skin(), stall = new Mesh3(), sign = new Mesh3(), segs = [], people = [], N = lite ? 144 : 240;
+  cxy[0] = B.cx; cxy[1] = B.cy; { const d = new Float32Array(192 * 4), rm = (q, i) => q(i / 192 * TAU); for (let i = 0; i < 192; i++) d.set([rm((t) => inner(B, t), i), rm((t) => inner(B, t) + 6, i), rm((t) => B.r(t, 14.5) + 0.6, i), rm((t) => B.rim(t)[0] - 0.1, i)], i * 4); const t = BAYS.value = new THREE.DataTexture(d, 192, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; }
+  const { cx, cy, P, r, vom } = B, m = new Skin(), lamp = new Skin(), stall = new Mesh3(), sign = new Mesh3(), segs = [], people = [], N = lite ? 96 : 240;
   // Rx: inner face of the outer wall (wall.js); Rw: line of the rim columns, which the fittings keep to; Rc: from here outwards the room is taller; Rb: end of the tunnel
   const X0 = TUN.half + 0.12, HI = 12.55, Rw = (t) => B.rim(t)[0] + 0.45, Rx = O.inner, Rc = (t) => (O.open(t) ? Math.min(Rx(t) - 6.5, Rw(t) + 1) : Rx(t)), Rb = (t) => (Math.sin(t) > 0.9 ? Math.min(Rx(t), (yEnd - cy) / Math.sin(t)) : Rx(t));
   const low = vom.filter((v) => v.l === 0), radii = (t) => [inner(B, t) + 4, r(t, 14.5) - 3, Rw(t) - 3], tall = (t) => Rx(t) - 2.6;
@@ -49,10 +58,10 @@ export function buildHall(B, O, { gate, axis, ramp, yEnd, yMouth, lite, doors })
     const hn = hint === up || hint === down ? hint : [Math.cos(tm) * hint, 0, -Math.sin(tm) * hint], k = lamps ? [[t0, a0], [t1, a1], [t1, b1], [t0, b0]].map(([t, p]) => mul(col, L(t, Math.hypot(p[0] - cx, -p[2] - cy)) * (hint === down ? 0.8 : 1))) : col, R = q0(tm);
     m.quad(a0, a1, b1, b0, hn, k, hint === up || hint === down ? null : [t0 * R, a0[1], t1 * R, a1[1], t1 * R, b1[1], t0 * R, b0[1]].map((v) => v / 2.4)); } } };
   const K = (v) => () => v, HID = O.gaps.map(([c, w], i, G) => { const [d, v] = G[(i + 1) % G.length], a = c + w, b = d - v + (i + 1 < G.length ? 0 : TAU); return [(a + b) / 2, (b - a) / 2]; }), ri = (t) => inner(B, t), rs = (t) => r(t, CEIL + 0.6), dado = (q, hint, top, gaps, sill, over = []) => { ring(q, K(HALL), q, K(HALL + 1.25), hint, FOOT, { gaps }); ring(q, K(HALL + 1.25), q, K(HALL + 1.33), hint, LINE, { gaps }); ring(q, K(HALL + 1.33), q, K(sill), hint, WALL, { gaps }); ring(q, K(sill), q, top, hint, WALL, { n: 2, gaps: over }); };
-  const Rf = (t) => Math.min(Rw(t), Rb(t)) - 0.4; ring(ri, K(HALL), Rf, K(HALL), up, 0.34, { n: 11 }); ring(Rf, K(HALL), Rb, K(HALL), up, 0.34, { n: 2, fine: true }); ring(Rb, K(HALL), (t) => Rx(t) + 0.95, K(HALL), up, 0.34, { gaps: HID, fine: true });
+  const Rf = (t) => Math.min(Rw(t), Rb(t)) - 0.4; ring(ri, K(HALL), Rf, K(HALL), up, 0.34, { n: lite ? 6 : 11 }); ring(Rf, K(HALL), Rb, K(HALL), up, 0.34, { n: 2, fine: true }); ring(Rb, K(HALL), (t) => Rx(t) + 0.95, K(HALL), up, 0.34, { gaps: HID, fine: true });
   ring((t) => Rw(t) - 3, K(HALL - 0.012), (t) => Rx(t) + 0.95, K(HALL - 0.012), up, 0.3); // a second sheet under the joints of the first
   for (const [a, b, w] of [[yEnd - 0.05, gate[1] - 0.98, X0 + 0.6], [gate[1] - 0.98, gate[1] + 0.03, 2.29]]) m.quad([axis(a) - w, HALL + 0.025, -a], [axis(a) + w, HALL + 0.025, -a], [axis(b) + w, HALL + 0.025, -b], [axis(b) - w, HALL + 0.025, -b], up, 0.28); // threshold of the north gate, before the tunnel
-  ring(ri, K(4.7), rs, K(CEIL), down, 0.42, { n: 3 }); ring(rs, K(CEIL), Rc, K(CEIL), down, 0.42, { n: 10 });
+  ring(ri, K(4.7), rs, K(CEIL), down, 0.42, { n: 3 }); ring(rs, K(CEIL), Rc, K(CEIL), down, 0.42, { n: lite ? 5 : 10 });
   ring(Rc, K(CEIL), Rc, K(HI), 1, 0.13, { gaps: HID, fine: true }); ring(Rc, K(HI), Rb, K(HI), down, 0.15, { n: 2, gaps: HID, fine: true }); ring(Rb, K(HI), (t) => Rx(t) + 0.05, K(HI), down, 0.15, { gaps: HID, fine: true });
   const vg = low.map((v) => [v.t, v.w * 0.985 / ri(v.t)]);
   dado(ri, 1, K(4.75), vg, 4.48); dado(Rx, -1, K(CEIL), O.gaps, HALL + 3.1, O.gaps);
@@ -66,14 +75,14 @@ export function buildHall(B, O, { gate, axis, ramp, yEnd, yMouth, lite, doors })
   const cols = [], M = 48; for (let i = 0; i < M; i++) { const t = (i + 0.5) / M * TAU, q1 = ri(t) + 6, q2 = r(t, 14.5) + 0.6, q3 = Rw(t) - 5.6; if (Math.abs(Math.cos(t) * 100) < 6 && t < Math.PI) continue;
     const hs = Math.min(CEIL, 4.7 + (CEIL - 4.7) * (q1 - ri(t)) / (rs(t) - ri(t))); for (const [q, h] of [[q1, hs - 0.5], [q2, CEIL], [q3, CEIL]]) { if (q === q3) continue; box(t, q, 0.7, 0.7, HALL, h, mul(CONC, 1.3 * L(t, q)), stall); box(t, q, 0.73, 0.73, HALL, HALL + 1.25, [0.05, 0.06, 0.085], stall); cols.push([cx + Math.cos(t) * q, cy + Math.sin(t) * q, t]); if (q !== q1) { const c = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [cx + Math.cos(t) * (q + a * 0.35) - Math.sin(t) * b * 0.35, cy + Math.sin(t) * (q + a * 0.35) + Math.cos(t) * b * 0.35]); c.forEach((p, j) => segs.push([p, c[(j + 1) % 4]])); } }
     stall.beam(P(t, ri(t), 4.45), P(t, rs(t), CEIL - 0.25), 0.5, mul(CONC, 0.62), 0.8); stall.beam(P(t, rs(t), CEIL - 0.3), P(t, Rw(t), CEIL - 0.3), 0.5, mul(CONC, 0.62), 0.7); }
-  for (let i = 0; i < 96; i++) { const t = (i + 0.5) / 96 * TAU; if (Math.abs(Math.cos(t) * 100) < 5 && t < Math.PI) continue; radii(t).forEach((q, j) => { const h = j ? CEIL - 0.9 : Math.min(CEIL, 4.7 + (CEIL - 4.7) * 4 / (rs(t) - ri(t))) - 0.45; box(t, q, 2.2, 0.3, h + 0.05, h + 0.14, 0.3); box(t, q, 2.1, 0.12, h, h + 0.05, 1, lamp); }); }
+  for (let i = 0; i < 96; i++) { const t = (i + 0.5) / 96 * TAU; if (Math.abs(Math.cos(t) * 100) < 5 && t < Math.PI) continue; radii(t).forEach((q, j) => { const h = j ? CEIL - 0.9 : Math.min(CEIL, 4.7 + (CEIL - 4.7) * 4 / (rs(t) - ri(t))) - 0.45; box(t, q, 2.2, 0.3, h + 0.05, h + 0.14, 0.3); if (lite) { const p = P(t, q, h), X = (a, b) => [p[0] + Math.cos(t) * a * 1.05 - Math.sin(t) * b * 0.06, h, p[2] - Math.sin(t) * a * 1.05 - Math.cos(t) * b * 0.06]; lamp.quad(X(-1, -1), X(1, -1), X(1, 1), X(-1, 1), down, 1); } else box(t, q, 2.1, 0.12, h, h + 0.05, 1, lamp); }); }
   const D = TAU / M, lampH = (t, q) => (q === radii(t)[0] ? Math.min(CEIL, 4.7 + (CEIL - 4.7) * 4 / (rs(t) - ri(t))) - 0.45 : CEIL - 0.9), near3 = fitHall({ B, O, lite, ri, rs, Rw, Rc, Rx, HALL, CEIL, HI, L, m, stall, sign, segs, people, low, r, radii, lampH });
-  const label = (t, q, dir, row, w, h, y) => { const c = P(t, q, y), T = [-Math.sin(t) * dir, 0, -Math.cos(t) * dir], V = (a, b) => [c[0] + T[0] * a * w / 2, y + b * h / 2, c[2] + T[2] * a * w / 2], v1 = 1 - row / 8, v0 = v1 - 1 / 8; sign.quad(V(-1, -1), V(1, -1), V(1, 1), V(-1, 1), [Math.cos(t) * dir, 0, -Math.sin(t) * dir], 1, [0, v0, 1, v0, 1, v1, 0, v1]); }; // text runs to the right of whoever faces it
+  const label = (t, q, dir, row, w, h, y) => { const c = P(t, q, y), T = [-Math.sin(t) * dir, 0, -Math.cos(t) * dir], V = (a, b) => [c[0] + T[0] * a * w / 2, y + b * h / 2, c[2] + T[2] * a * w / 2], v1 = 1 - row / ROWS, v0 = v1 - 1 / ROWS; { const B = (a, b, d) => { const p = V(a * 1.04, b * 1.25); return [p[0] - Math.cos(t) * dir * d, p[1], p[2] + Math.sin(t) * dir * d]; }; stall.quad(B(-1, -1, 0.012), B(1, -1, 0.012), B(1, 1, 0.012), B(-1, 1, 0.012), [Math.cos(t) * dir, 0, -Math.sin(t) * dir], NAVY); } sign.quad(V(-1, -1), V(1, -1), V(1, 1), V(-1, 1), [Math.cos(t) * dir, 0, -Math.sin(t) * dir], 1, [0, v0, 1, v0, 1, v1, 0, v1]); }; // text runs to the right of whoever faces it
   for (const d of doors) { const [x, y] = [d.a[0] + d.F.u[0] * d.w - d.F.n[0] * 1.06, d.a[1] + d.F.u[1] * d.w - d.F.n[1] * 1.06]; label(Math.atan2(y - cy, x - cx), Math.hypot(x - cx, y - cy), -1, 3, 3, 0.375, d.F.k === 'rockne' ? HALL + 4.7 : HALL + 8.3); }
   // tall outer part: lamps along the wall and the columns that carry the rim
   for (let i = 0; i < 120; i++) { const t = (i + 0.5) / 120 * TAU; if (!O.open(t) || !O.open(t + 0.03) || !O.open(t - 0.03) || Math.abs(Math.cos(t) * 120) < 5 && t < Math.PI) continue; { const a = P(t, Rc(t), HI - 0.3), b = P(t, Rx(t) - 0.02, HI - 0.3); stall.beam(a, b, 0.36, mul(CONC, 0.5), 0.6); // beams, a duct and a sprinkler main, bell lamps between the beams
-      const t1 = t + TAU / 120, D = (u, d, h) => P(u, Rx(u) - d, h); tube(m, D(t, 4.7, HI - 1.05), D(t1, 4.7, HI - 1.05), 0.34, 0.34, 10, 0.34); tube(m, D(t, 3.1, HI - 0.75), D(t1, 3.1, HI - 0.75), 0.06, 0.06, 6, 0.3);
-      if (i % 2) { const q = P(t + TAU / 240, tall(t) - 0.8, 0), Y = (h) => [q[0], h, q[2]]; tube(m, Y(HI - 1.45), Y(HI), 0.015, 0.015, 4, 0.1); tube(m, Y(HI - 1.85), Y(HI - 1.45), 0.26, 0.06, 12, 0.2); tube(lamp, Y(HI - 1.93), Y(HI - 1.86), 0.19, 0.19, 12); } } }
+      const t1 = t + TAU / 120, D = (u, d, h) => P(u, Rx(u) - d, h); tube(m, D(t, 4.7, HI - 1.05), D(t1, 4.7, HI - 1.05), 0.34, 0.34, lite ? 6 : 10, 0.34); tube(m, D(t, 3.1, HI - 0.75), D(t1, 3.1, HI - 0.75), 0.06, 0.06, lite ? 3 : 6, 0.3);
+      if (i % 2) { const q = P(t + TAU / 240, tall(t) - 0.8, 0), Y = (h) => [q[0], h, q[2]]; tube(m, Y(HI - 1.45), Y(HI), 0.015, 0.015, 4, 0.1); tube(m, Y(HI - 1.85), Y(HI - 1.45), 0.26, 0.06, lite ? 6 : 12, 0.2); tube(lamp, Y(HI - 1.93), Y(HI - 1.86), 0.19, 0.19, lite ? 6 : 12); } } }
 
   // ---- walkable surfaces above the terrain. Two sheets: what one finds in the stands, and what one finds under them. A sheet that rises 1.2 m over the
   // floor is a wall for whoever stands on that floor and nothing at all for people in the rows above it, which plan-view walls cannot do.
@@ -99,7 +108,11 @@ export function buildHall(B, O, { gate, axis, ramp, yEnd, yMouth, lite, doors })
     return HALL;
   };
   const inHall = (x, y) => { const [t, q] = pol(x, y); return q > ri(t) - 0.1 && q < Rx(t) && !(y > cy && y < yEnd && Math.abs(x - axis(y)) < X0); };
-  const signs = () => { const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#0c1c3c'; g.fillRect(0, 0, 1024, 1024); g.fillStyle = '#e9e6da'; g.font = 'bold 84px "Liberation Sans", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; WORDS.forEach((s, i) => g.fillText(s, 512, i * 128 + 66, 1000)); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  // words without a ground of their own, so that they stand on the boards they are fixed to; below them eight posters. The phone gets the sheet at half size
+  const signs = () => { const k = lite ? 0.5 : 1, c = document.createElement('canvas'); c.width = 1024 * k; c.height = 128 * ROWS * k; const g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#e9e6da'; g.font = 'bold 84px "Liberation Sans", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; WORDS.forEach((s, i) => g.fillText(s, 512, i * 128 + 66, 1000));
+    const INK = [['#ece6d6', '#14233f'], ['#1f4f86', '#f0ede2'], ['#e8e4d8', '#22262c'], ['#c49a3a', '#101a30'], ['#13233f', '#e2b95a'], ['#ebe7dc', '#8e2a22'], ['#dcd8cc', '#1b2c4c'], ['#16294a', '#ece8dc']];
+    POSTERS.forEach((l, i) => { const x = (i % 4) * 256, y = 1024 + (i >> 2) * 256, [p, n] = INK[i], z = Math.min(58, 200 / l.length); g.fillStyle = p; g.fillRect(x, y + 14, 256, 242); g.fillStyle = n; g.fillRect(x + 14, y + 26, 228, 5); g.fillRect(x + 14, y + 237, 228, 5); g.font = `bold ${z * 0.86}px "Liberation Sans", Arial, sans-serif`; l.forEach((s, j) => g.fillText(s, x + 128, y + 136 + (j - (l.length - 1) / 2) * z, 216)); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   // one way in for the self-test and the README: north gate, hall, vomitory, down to the front walk, along it, up the next aisle
   const xy = (t, q) => [cx + Math.cos(t) * q, cy + Math.sin(t) * q], v0 = low.filter((v) => Math.sin(v.t) > 0.5 && Math.cos(v.t) > 0).sort((a, b) => b.t - a.t)[0], tp = Math.atan2(116, 9), aisle = B.lowA.filter((a) => B.reaches(a, 12)).slice().sort((a, b) => Math.abs(off(a, v0.t)) - Math.abs(off(b, v0.t)))[0];
   const arc = (a, b, q) => { const n = Math.ceil(Math.abs(off(b, a)) / 0.05), o = []; for (let i = 1; i <= n; i++) { const t = a + off(b, a) * i / n; o.push(xy(t, q(t))); } return o; }, fw = (t) => Math.max(B.wall(t) + 0.75, r(t, H0) - 1.2);

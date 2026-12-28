@@ -16,7 +16,7 @@ export function earlyZ(m) { if (m.defines?.VERTEX_DEPTH !== undefined) return m;
 
 // Longest triangle edge of a geometry, from an even sample of its triangles
 const edges = new WeakMap();
-function longestEdge(g) {
+export function longestEdge(g) {
   let d = edges.get(g); if (d !== undefined) return d; d = 0; const p = g.attributes.position, ix = g.index; if (!p) return Infinity;
   const n = (ix ? ix.count : p.count) / 3 | 0, step = Math.max(1, Math.floor(n / 2500)), at = (i) => (ix ? ix.getX(i) : i);
   for (let t = 0; t < n; t += step) for (let k = 0; k < 3; k++) { const a = at(t * 3 + k), b = at(t * 3 + (k + 1) % 3); d = Math.max(d, (p.getX(a) - p.getX(b)) ** 2 + (p.getY(a) - p.getY(b)) ** 2 + (p.getZ(a) - p.getZ(b)) ** 2); }

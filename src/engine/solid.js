@@ -108,6 +108,13 @@ export class Ground {
     if (l) for (const s of l) { if ((s.level ?? null) !== level || x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) continue; const h = s.h(x, y); if (h == null || h <= best) continue; if (h <= Math.max(z, b) + STEP || (climb && s.climb)) best = h; else if (h < z + 2 && !s.open) this.wall = true; }
     return best;
   }
+  // every surface at (x, y) in the open, the highest first, the bare ground last
+  stack(x, y) {
+    const b = this.base(x, y, null), out = [b], l = this.map.get(key(Math.floor(x / this.cell), Math.floor(y / this.cell)));
+    if (l) for (const s of l) { if (s.level != null || x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) continue; const h = s.h(x, y); if (h != null && h > b + 0.02 && !out.some((q) => Math.abs(q - h) < 0.02)) out.push(h); } return out.sort((p, q) => q - p);
+  }
+  // is anything to stand on close by?
+  near(x, y) { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (this.map.get(key(Math.floor(x / this.cell) + i, Math.floor(y / this.cell) + j))?.some((s) => s.level == null)) return true; return false; }
 }
 
 // Move a body by (dx, dy): short sub-steps, slides along walls and door leaves, climbs steps, never ends up inside anything.
@@ -124,7 +131,8 @@ export function moveBody(b, dx, dy, solid, ground, doors) {
   for (let i = 0; i < n; i++) {
     let sx = dx / n, sy = dy / n;
     if (ground && b.level == null && L > 0) { // a bank steeper than ~54 degrees cannot be climbed, only crossed
-      const e = 0.6, gx = (ground.base(b.x + e, b.y, null) - ground.base(b.x - e, b.y, null)) / (2 * e), gy = (ground.base(b.x, b.y + e, null) - ground.base(b.x, b.y - e, null)) / (2 * e), g = Math.hypot(gx, gy);
+      const e = 0.6, slope = (f) => { gx = (f(b.x + e, b.y) - f(b.x - e, b.y)) / (2 * e); gy = (f(b.x, b.y + e) - f(b.x, b.y - e)) / (2 * e); return Math.hypot(gx, gy); }; let gx, gy, g = slope((x, y) => ground.base(x, y, null));
+      if (g > 0.35 && ground.n) { const x = gx, y = gy, h = slope((x, y) => ground.at(x, y, null, b.z)); if (h < g) g = h; else { gx = x; gy = y; } } // a porch or a flight of steps bridges the bank: what counts is what the feet stand on
       if (g > 0.35) { const up = (sx * gx + sy * gy) / g; if (up > 0) { const k = g > 1.4 ? 1 : Math.min(0.75, (g - 0.35) * 0.7); sx -= gx / g * up * k; sy -= gy / g * up * k; } }
     }
     let ok = settle(b, solid, doors, b.x + sx, b.y + sy); let d = ok ? 0 : reach(solid, doors, b, P.x, P.y);
