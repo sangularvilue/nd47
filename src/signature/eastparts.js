@@ -34,8 +34,9 @@ export class Face {
     if (sill) this.box(gbs.trim, h.a - 0.1, h.b + 0.1, o - 0.02, o + 0.07, h.y0 - 0.16, h.y0, sill);
   }
 }
-export const arc = (h, n = h.n || 8) => { if (h.pt) return pointed(h, n); const m = (h.a + h.b) / 2, R = (h.b - h.a) / 2; return Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * (1 - i / n); return [m + Math.cos(t) * R, h.y1 + Math.sin(t) * h.r]; }); };
-export const at = (h, s) => { const x = (s - (h.a + h.b) / 2) / ((h.b - h.a) / 2); if (h.pt) { const R = (h.b - h.a) / 2, q = (R * R + h.r * h.r) / (2 * R), d = Math.abs(x) * R + q - R; return h.y1 + Math.sqrt(Math.max(0, q * q - d * d)); } return h.y1 + h.r * Math.sqrt(Math.max(0, 1 - x * x)); };
+const tudor = (x) => 0.42 * (1 - Math.abs(x)) + 0.58 * Math.sqrt(Math.max(0, 1 - x * x)); // tu: a four-centred arch
+export const arc = (h, n = h.n || 8) => { if (h.pt) return pointed(h, n); if (h.tu) { const m = (h.a + h.b) / 2, R = (h.b - h.a) / 2; return Array.from({ length: n + 1 }, (_, i) => { const x = -Math.cos(Math.PI * i / n); return [m + x * R, h.y1 + h.r * tudor(x)]; }); } const m = (h.a + h.b) / 2, R = (h.b - h.a) / 2; return Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI * (1 - i / n); return [m + Math.cos(t) * R, h.y1 + Math.sin(t) * h.r]; }); };
+export const at = (h, s) => { const x = (s - (h.a + h.b) / 2) / ((h.b - h.a) / 2); if (h.tu) return h.y1 + h.r * tudor(x); if (h.pt) { const R = (h.b - h.a) / 2, q = (R * R + h.r * h.r) / (2 * R), d = Math.abs(x) * R + q - R; return h.y1 + Math.sqrt(Math.max(0, q * q - d * d)); } return h.y1 + h.r * Math.sqrt(Math.max(0, 1 - x * x)); };
 
 // a two-centred pointed arch of the rise h.r
 const pointed = (h, n) => { const R = (h.b - h.a) / 2, m = (h.a + h.b) / 2, q = (R * R + h.r * h.r) / (2 * R), k = n / 2, half = Array.from({ length: k + 1 }, (_, i) => { const t = Math.atan2(h.r, q - R) * i / k; return [R - q + Math.cos(t) * q, h.y1 + Math.sin(t) * q]; }); return [...half.map(([x, y]) => [m - x, y]), ...half.slice(0, -1).reverse().map(([x, y]) => [m + x, y])]; };
@@ -44,7 +45,7 @@ const pointed = (h, n) => { const R = (h.b - h.a) / 2, m = (h.a + h.b) / 2, q = 
 export const STONE_FRAME = [0.44, 0.405, 0.335], DARK = [0.035, 0.035, 0.038];
 const B1 = B, uvb = (s, y) => [s / B1, y / B1];
 // a window with its limestone surround and mullions; n lights, transoms at the heights ny; r, pt: head
-export const win = (m, w, y0, y1, k = {}) => ({ a: m - w / 2, b: m + w / 2, y0, y1, r: k.r || 0, pt: k.pt, k });
+export const win = (m, w, y0, y1, k = {}) => ({ a: m - w / 2, b: m + w / 2, y0, y1, r: k.r || 0, pt: k.pt, tu: k.tu, k });
 export function glaze(F, gbs, h, o) {
   const { n = 2, ny = [], frame = STONE_FRAME, t = 0.11, w = 0.12, z = 0.28, ring = 0.22, glass, col = LIME, flat = 0 } = h.k || {}; // flat: head stone without depth, for windows high up
   F.fill(gbs, h, o, { z, rev: LIME_D, frame, t, w, nx: Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), ny: h.r ? [h.y1, ...ny] : ny, sill: h.y0 > 0.5 && !flat ? LIME : null, glass }); if (flat) F.flat(gbs.trim, h.a - 0.1, h.b + 0.1, h.y0 - 0.16, h.y0, o + 0.03, LIME);
