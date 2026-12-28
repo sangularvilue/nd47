@@ -13,13 +13,15 @@ export function reasons(data, { units = [], gates = [], ways = [], quad = [423, 
   const quiet = lawns.filter((l) => D(l.c, ...quad) < 170 || D(l.c, 23, -200) < 170 || D(l.c, -150, -315) < 230), pool = plazas.filter((p) => D(p.c, ...quad) < 140), others = plazas.filter((p) => D(p.c, ...near) > 150 && D(p.c, ...near) < 800), benches = data.props.filter((p) => p.k === 'bench');
   const beside = (L, a, b, kind) => (r) => { if (!L.length) return null; const c = any(r, L), d = c.samples, k = 4 + ((r() * (c.len - 10)) | 0), q = k * 4, w = d[q + 3]; if (w < 0) return null; const ux = d[q + 4] - d[q], uy = d[q + 5] - d[q + 1], l = Math.hypot(ux, uy) || 1, s = r() < 0.5 ? -1 : 1, o = s * (a + r() * (b - a)) + (s > 0 ? w : 0), x = d[q] + uy / l * o, y = d[q + 1] - ux / l * o; return [x, y, at(x, y, d[q], d[q + 1]), kind, 2]; };
   return [
-    { name: 'tailgates', share: 0.40, next: (r) => { if (!T.length) return null; const u = unit(r), a = r() * 6.283, d = (u.size || 5) * 0.45 + 0.8 + r() * r() * 5, x = u.x + Math.cos(a) * d, y = u.y + Math.sin(a) * d; return [x, y, at(x, y, u.x, u.y), 'ring', 2.4]; } },
+    { name: 'tailgates', share: 0.38, next: (r) => { if (!T.length) return null; const u = unit(r), a = r() * 6.283, d = (u.size || 5) * 0.45 + 0.8 + r() * r() * 5, x = u.x + Math.cos(a) * d, y = u.y + Math.sin(a) * d; return [x, y, at(x, y, u.x, u.y), 'ring', 2.4]; } },
     { name: 'gates', share: 0.13, next: gates.length ? (r) => { const [, gx, gy, nx, ny] = any(r, gates), d = 9 + r() * 48, o = (r() < 0.5 ? -1 : 1) * (5.5 + r() * (6 + d * 0.5)), x = gx + nx * d - ny * o, y = gy + ny * d + nx * o; return [x, y, at(x, y, gx, gy), '', 3]; } : () => null },
     { name: 'library', share: 0.12, next: (r) => (r() < 0.55 && pool.length ? ((p) => p && [p[0], p[1], at(p[0], p[1], 426, -100), '', 2.5])(inOne(r, pool)) : huddle(26, [[quad[0] + 3, quad[1] + 36, 426, -62], [quad[0] - 24, quad[1] + 8, 426, -62], [quad[0] + 28, quad[1] + 6, 426, -62], [quad[0], quad[1] - 40, 426, -62]])(r)) },
     { name: 'band', share: 0.13, next: beside(ways, 0.9, 3.4, 'row') },
-    { name: 'lawns', share: 0.09, next: (r) => { const p = inOne(r, quiet); return p && [p[0], p[1], r() * 6.283, r() < 0.45 ? 'sit' : '', 3]; } },
-    { name: 'bookstore', share: 0.05, next: huddle(24, [[-38, -711, -75, -711], [-75, -676, -75, -711], [-1, -680, -1, -711, 0.8]]) },
+    { name: 'lawns', share: 0.07, next: (r) => { const p = inOne(r, quiet); return p && [p[0], p[1], r() * 6.283, r() < 0.45 ? 'sit' : '', 3]; } },
+    { name: 'bookstore', share: 0.04, next: huddle(24, [[-38, -711, -75, -711], [-75, -676, -75, -711], [-1, -680, -1, -711, 0.8]]) },
     { name: 'steps', share: 0.04, next: huddle(9, [[14, -52, 21, -5], [29, -52, 21, -5], [-43.6, -93, -43.6, -80.6, 0.9], [-43.6, -93, -43.6, -80.6, 0.9]]) }, // before the Main Building and the Basilica
+    // before the doors people leave from and come to: the dining hall, Rockne Memorial, O'Shaughnessy, Bond Hall; and round the fountain
+    { name: 'fronts', share: 0.05, next: huddle(9, [[-187, -346, -187, -354, 1.3], [-180, -345, -187, -354], [-361, -332, -368, -332, 1.2], [251, -298, 257, -298], [-229, -211, -229, -201, 1.2], [203, -90, 214, -78, 0.8], [226, -86, 214, -78, 0.8], [214, -63, 214, -78]]) },
     { name: 'plazas', share: 0.04, next: (r) => { const p = inOne(r, others); return p && [p[0], p[1], r() * 6.283, '', 3]; } },
     { name: 'benches', share: 0.01, next: (r) => { if (!benches.length) return null; const b = any(r, benches), a = r() * 6.283; return [b.x + Math.cos(a) * 1.7, b.y + Math.sin(a) * 1.7, at(Math.cos(a), Math.sin(a), 0, 0), '', 1.5]; } },
   ];

@@ -270,7 +270,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
       precision highp sampler2DArray;
       varying vec3 vGP, vGNw; uniform sampler2DArray uGC, uGM; ${LAWN_GLSL}
       ${lite ? '#define GLITE' : ''}
-      vec3 gNw; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh, gDead = 0.0; // gDead: share of thatch and old leaves, which lie on the soil and let no light through
+      vec3 gNw; float gRoad = 0.0; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh, gDead = 0.0; // gDead: share of thatch and old leaves, which lie on the soil and let no light through
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
       float turfFar0(float d) { return smoothstep(3.0, 16.0, d); }
@@ -322,7 +322,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
         gAloft = max(smoothstep(0.07, 0.2, fine), smoothstep(30.0, 80.0, cameraPosition.y - vGP.y)); if (gAloft > 0.0) { vec4 nm = textureLod(uGN, vec2(0.5), 14.0); n3 = mix(n3, nm, gAloft * 0.9); n4 = mix(n4, nm, gAloft * 0.9); }
         { float past = length(max(abs(guv - 0.5) - 0.4992, 0.0) * uGBd.zw); B = mix(B, vec4(0.5, 0.5, 0.0, 0.0), smoothstep(0.0, 70.0, past + step(0.01, past) * 45.0 * (n2.g - 0.35))); } // woods and shade run out beyond the survey instead of ending in a line
         // turf creeps over the slab edge, unevenly
-        float creep = nr * ((n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045), mW = aa(sW + creep, wW), mP = aa(sP + creep * 0.4, wP), mR = aa(sR, wR);
+        float creep = nr * ((n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045), mW = aa(sW + creep, wW), mP = aa(sP + creep * 0.4, wP), mR = aa(sR, wR); gRoad = mR;
         float cb = smoothstep(0.15, 1.5, sW) * smoothstep(0.15, 1.5, sP), mC = aa(sR - ${CURB.w.toFixed(2)}, wR) * (1.0 - mR) * smoothstep(0.02, 0.12, cb);
         mW *= 1.0 - mR; mP *= 1.0 - mR; mW *= 1.0 - mP; mC *= 1.0 - max(mW, mP);
         float hard = clamp(mW + mP + mR + mC, 0.0, 1.0), sH = min(min(sW, sP), sR);
@@ -413,6 +413,8 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
         gNw = normalize(normalize(vGNw) + vec3(slope.x, 0.0, -slope.y) * sf);
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
+      // open shade on asphalt: buildings, tents and people round it throw sunlight in, a blue sky alone leaves it nearly black and far too blue
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float road = gRoad, l = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, mix(reflectedLight.indirectDiffuse, l * vec3(1.10, 1.02, 0.94), 0.62) * 1.75, road); }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz); tfN = gTn; tfT = gTh; tfK = gTurf; tfPen = 0.17 * gTurf; tfTr = 0.7 - 0.6 * gDead; tfUp = gTu; tfLay = gLay; tfFar = turfFar(length(vViewPosition));');
     turfLit(sh);
   });
