@@ -26,7 +26,7 @@ export const toPlan = (x, z) => [A0[0] + x * CS + z * SN, A0[1] + x * SN - z * C
 export const inGQ = (x, y) => { const [a, b] = toHero(x, y); return a > REG[0] && a < REG[2] && b > REG[1] && b < REG[3]; };
 const MODELS = {
   MainBuilding1: ['Main Building'], Basilica2: ['Basilica of the Sacred Heart'], Sorin3: ['Sorin Hall'], Washington4: ['Washington Hall'], KofC5: ['Knights of Columbus Council Hall'],
-  LaFortune6: ['LaFortune Student Center'], Walsh7: ['Walsh Hall'], Crowley8: ['Crowley Hall of Music'], HayesHurley9: ['Hayes-Healy Center'] /* Hurley: src/signature/midquad.js */, StEdwards10: ["Saint Edward's Hall"], ZahmCavanaugh11: ['Zahm Hall'] /* Cavanaugh: src/signature/easthalls.js */,
+  LaFortune6: ['LaFortune Student Center'], Crowley8: ['Crowley Hall of Music'], HayesHurley9: ['Hayes-Healy Center'] /* Hurley: src/signature/midquad.js */, StEdwards10: ["Saint Edward's Hall"], // Walsh, Zahm and Cavanaugh are drawn from measured walls: src/signature/walsh.js, zahm.js, easthalls.js
 };
 let MASK = null;
 // paving under a plan point: 0 none, 1 walk or bed, 2 asphalt

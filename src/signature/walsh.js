@@ -7,7 +7,7 @@ import { TER, baseOf } from '../terrain.js';
 import { CONC, GLOW, OAK } from './south.js';
 import { DARK, Face, WARM as LIME, WARM_D as LIME_D, gableBay, lean, rect } from './sash.js';
 
-const ID = 16460773, U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6, METAL = [0.075, 0.05, 0.042], shade = (c, k) => c.map((v) => v * k);
+const ID = 16460773, U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6, METAL = [0.075, 0.05, 0.042], PIPE = [0.17, 0.105, 0.075], shade = (c, k) => c.map((v) => v * k);
 const EAVE = 14.2, K = 1.13, LOW = [0.45, 1.3], ROWS = [[3.45, 2.0], [6.8, 2.0], [10.15, 2.0]], BELTS = [[2.6, 2.86], [6.15, 6.38], [12.72, 12.86]], OUT = 1.35;
 const H = { u0: -85.1, u1: -72.7, v0: -253.9, v1: -183.5 };
 // [middle, half width, top] of the pointed bays; middles of the round ones; windows of the wall between: [middle, 1 or 2]
@@ -19,7 +19,7 @@ const BAY = { h: 1.75, f: 0.95, o: 0.75 }; // the canted bays: half width at the
 
 export function prepareWalsh(data) {
   const b = data.buildings.find((q) => q.id === ID); if (!b?.w || b.m.length > 1) return; const { P, L } = frame(b);
-  b.tint = brickTint(ID); b.fascia = METAL; b.over = 0.15; b.stone = LIME; b.slate = 1.25; b.rf = []; b.walsh = true; b.edge = METAL;
+  b.tint = brickTint(ID); b.fascia = METAL; b.over = 0.15; b.stone = LIME; b.slate = 1.9; b.rf = []; b.walsh = true; b.edge = METAL;
   b.pipes = ([x, y]) => { const [u, v] = L(x, y), d = u > -79 ? EAST : WEST; return [...d.peak.map((p) => [p[0], p[1] + 0.3]), ...d.round.map((r) => [r, 2.0])].some(([m, h]) => Math.abs(v - m) < h); };
   b.plan = (w) => {
     const len = Math.hypot(w[2] - w[0], w[3] - w[1]), p = L(w[0], w[1]), q = L(w[2], w[3]), end = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]), win = [], put = (s, n) => { for (const e of n > 1 ? [-0.62, 0.62] : n ? [0] : []) for (const [y, h] of [LOW, ...ROWS]) win.push([s + e, y, n > 1 ? 0.95 : 0.8, h]); };
@@ -27,6 +27,8 @@ export function prepareWalsh(data) {
     return { win, belt: BELTS[0] };
   };
   data.doors = (data.doors || []).filter((d) => d[5] !== ID); // drawn below
+  // the outline as drawn, so that beds and walkers go round the gabled and the canted bays
+  b.o = fronts(b).flatMap(([d, F, at]) => [F.p, ...[...d.peak.map(([v, h]) => [at(v), h, h, OUT]), ...d.round.map((v) => [at(v), BAY.h, BAY.f, BAY.o])].filter(([s, h]) => s - h > 0 && s + h < F.L).sort((p, q) => p[0] - q[0]).flatMap(([s, h, f, o]) => [F.xy(s - h), F.xy(s - f, o), F.xy(s + f, o), F.xy(s + h)]), F.xy(F.L)]);
 }
 // the three doors: stone portal, landing, a flight of steps straight out towards the walk
 const D = { y: 1.75, land: 1.3, tread: 0.3, w: 1.35 };
@@ -52,6 +54,12 @@ export function walshSolids(b) {
   for (const [d, F, at] of fronts(b)) { for (const [v, h] of d.peak) out.push([F.xy(at(v) - h, 0), F.xy(at(v) + h, 0), F.xy(at(v) + h, OUT), F.xy(at(v) - h, OUT)]); for (const v of d.round) out.push([F.xy(at(v) - BAY.h, 0), F.xy(at(v) + BAY.h, 0), F.xy(at(v) + BAY.f, BAY.o), F.xy(at(v) - BAY.f, BAY.o)]); } return out;
 }
 
+// the cellar storey: brick laid with a deep joint every fourth course, on a course of stone at the ground; both stop at the openings
+function base(gbs, G, s0, s1, holes) {
+  const fine = gbs.fine || gbs.trim, JOINT = [0.20, 0.155, 0.095]; let s = s0; const run = []; for (const [a, c] of [...holes].sort((p, q) => p[0] - q[0]).concat([[s1, s1]])) { if (a - s > 0.08) run.push([s, a]); s = Math.max(s, c); }
+  for (const [a, c] of run) for (const y of [0.62, 0.98, 1.34, 1.7, 2.06, 2.42]) G.flat(fine, a, c, y, y + 0.035, 0.006, JOINT); G.box(gbs.trim, s0, s1, 0, 0.05, -1.2, 0.28, LIME_D);
+}
+const wins = (w) => w.filter((q) => q[1] < 1).map((q) => [q[0] - q[2] / 2 - 0.02, q[0] + q[2] / 2 + 0.02]);
 export function drawWalsh(b, gbs, tint) {
   if (!b.walsh) return; gbs = lean(gbs, 0.17); const { trim } = gbs, fine = gbs.fine || trim;
   for (const [d, F, at] of fronts(b)) {
@@ -59,11 +67,13 @@ export function drawWalsh(b, gbs, tint) {
     for (const [v, h, top] of d.peak) {
       const s = at(v), wide = h > 3, rows = east ? [ROWS[1], ROWS[2]] : ROWS, trio = [-0.82, 0, 0.82], win = [...rows, [13.55, 1.5]].flatMap(([y, l]) => trio.map((e) => [e, y, 0.74, l])).concat(...[-1, 1].map((e) => [LOW, ...ROWS].map(([y, l]) => [e * (h - 0.42), y + 0.3, 0.42, l - 0.6])));
       if (!wide) win.splice(win.length - 8, 8, ...[-1, 1].flatMap((e) => ROWS.slice(1).map(([y, l]) => [e * (h - 0.38), y + 0.3, 0.36, l - 0.6]))); if (!east) win.push([0, LOW[0], 0.9, LOW[1]]);
-      gableBay(gbs, F, s, h, OUT, -1.5, EAVE, 15.55, top, K, win, tint, [1.05, 1.0, 1.08], LIME); const G = Face.at(F.xy(s, OUT), F.d);
+      gableBay(gbs, F, s, h, OUT, -1.5, EAVE, 15.55, top, K, win, tint, [1.05, 1.0, 1.08], LIME); const G = Face.at(F.xy(s, OUT), F.d); base(gbs, G, -h, h, east ? [[-1.72, 1.72], ...wins(win)] : wins(win));
       for (const y of BELTS) for (const [a, c] of y[0] < 3 && east ? [[-h, -1.7], [1.7, h]] : [[-h - 0.04, h + 0.04]]) G.box(trim, a, c, 0, 0.06, ...y, LIME); for (const [y, l] of [...rows, [13.55, 1.5]]) { G.box(trim, -1.35, 1.35, 0, 0.05, y + l, y + l + 0.25, LIME_D); for (const e of [-0.41, 0.41]) G.box(fine, e - 0.05, e + 0.05, -0.04, 0.03, y, y + l, LIME_D); }
       G.box(trim, -0.16, 0.16, -0.24, 0.07, top + 0.02, top + 0.45, LIME); G.box(trim, -0.06, 0.06, -0.14, -0.02, top + 0.45, top + 1.15, LIME); G.box(trim, -0.24, 0.24, -0.14, -0.02, top + 0.78, top + 0.9, LIME); G.box(fine, -0.14, 0.14, 0, 0.05, 16.5, 16.8, LIME_D);
       for (const e of [-1, 1]) { const q = e * (h - 0.05); G.box(fine, q - 0.25, q + 0.25, -0.3, 0.12, 15.35, 15.6, LIME); }
     }
+    { const gone = [...d.peak.map(([v, h]) => [at(v) - h, at(v) + h]), ...d.round.map((v) => [at(v) - BAY.h, at(v) + BAY.h])].sort((p, q) => p[0] - q[0]), low = d.win.flatMap(([v, n]) => (n > 1 ? [-0.62, 0.62] : n ? [0] : []).map((e) => [at(v) + e - (n > 1 ? 0.5 : 0.42), at(v) + e + (n > 1 ? 0.5 : 0.42)])); let s = 0; for (const [a, c] of [...gone, [F.L, F.L]]) { if (a - s > 0.2) base(gbs, F, s, a, low.filter((q) => q[0] > s && q[1] < a)); s = c; } }
+    for (const v of d.round) for (const e of [-1, 1]) { const s = at(v) + e * (BAY.h + 0.16); F.box(trim, s - 0.035, s + 0.035, 0.03, 0.1, 0.1, 13.7, PIPE); F.box(trim, s - 0.1, s + 0.1, 0.02, 0.2, 13.55, 13.95, PIPE); } // rain pipes in the corners of the bays
     for (const v of d.round) canted(gbs, F, at(v), tint);
   }
   for (const s of stairs(b)) portal(gbs, s);
@@ -72,7 +82,7 @@ export function drawWalsh(b, gbs, tint) {
 // a canted bay of three storeys and a basement under a low hipped cornice, and the round-headed gable over it
 function canted(gbs, F, s, tint) {
   const { trim, plain } = gbs, fine = gbs.fine || trim, { h, f, o } = BAY, C = [[-h, 0], [-f, o], [f, o], [h, 0]].map(([a, u]) => F.xy(s + a, u)), top = 13.55;
-  for (let i = 0; i < 3; i++) { const G = new Face(C[i], C[i + 1]), win = [LOW, ...ROWS].map(([y, l]) => [G.L / 2, y, i === 1 ? 1.15 : 0.72, l]); G.pierce(plain, 0, G.L, -1.5, top, win.map(rect), 0, tint, true); for (const w of win) G.sash(gbs, w); for (const y of BELTS) G.box(trim, 0, G.L, 0, 0.05, ...y, LIME); for (const [, y, w, l] of win) G.flat(trim, G.L / 2 - w / 2 - 0.1, G.L / 2 + w / 2 + 0.1, y + l, y + l + 0.22, 0.02, LIME_D);
+  for (let i = 0; i < 3; i++) { const G = new Face(C[i], C[i + 1]), win = [LOW, ...ROWS].map(([y, l]) => [G.L / 2, y, i === 1 ? 1.15 : 0.72, l]); G.pierce(plain, 0, G.L, -1.5, top, win.map(rect), 0, tint, true); for (const w of win) G.sash(gbs, w); base(gbs, G, 0, G.L, wins(win)); for (const y of BELTS) G.box(trim, 0, G.L, 0, 0.05, ...y, LIME); for (const [, y, w, l] of win) G.flat(trim, G.L / 2 - w / 2 - 0.1, G.L / 2 + w / 2 + 0.1, y + l, y + l + 0.22, 0.02, LIME_D);
     G.box(trim, -0.1, G.L + 0.1, 0, 0.28, top, top + 0.32, METAL); const a = C[i], c = C[i + 1], up = (p) => { const q = [(p[0] - F.p[0]) * F.d[0] + (p[1] - F.p[1]) * F.d[1]]; return F.P(q[0], 0, 14.5); }; trim.quad(G.P(-0.08, 0.26, top + 0.32), G.P(G.L + 0.08, 0.26, top + 0.32), up(c), up(a), ...U, shade(METAL, 1.3)); }
   // the gable: upright to its shoulders, then round; brick in strips, stone edge, slate behind down to the slope of the roof
   const r = 1.3, sh = 15.75, crown = 17.25, G = Face.at(F.xy(s, 0.02), F.d), rg = gbs.roofs.slate, d = (y) => -Math.max(0, (y - EAVE) / K), n = 6, pts = [[r + 0.12, 13.9], [r + 0.12, sh], [r - 0.12, sh + 0.02], ...Array.from({ length: n }, (_, i) => { const a = (i + 1) / n * Math.PI / 2; return [Math.cos(a) * (r - 0.12), sh + 0.02 + Math.sin(a) * (crown - sh)]; })];

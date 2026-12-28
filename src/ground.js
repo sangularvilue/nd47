@@ -158,9 +158,9 @@ export class GroundMaps {
   trail(r) { for (let i = 0; i + 1 < r.p.length; i++) this.near1(r.p[i], r.p[i + 1], r.w / 2 + 1.2, (k, d) => { const v = 255 * Math.min(1, (r.w / 2 + 1.2 - d) / 1.2); if (v > this.B[k * 4 + 3]) this.B[k * 4 + 3] = v; }); }
   wear(trees) { // a ring of thinner, shaded turf round a trunk, no two alike; soil only shows right at its foot
     for (const [x, y, s, needles, kind] of trees) { const fir = needles && !kind && s > 0.25; // under a fir hardly any grass: old needles and cones as far as the skirt reaches
-      const own = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); }, r = (0.55 + Math.min(1.15, s * 0.75)) * (0.75 + 0.5 * own(1)) + (fir ? 0.5 + Math.min(1.1, s * 0.9) : 0), str = fir ? 0.94 + 0.06 * own(2) : 0.70 + 0.30 * own(2), t1 = own(3) * 6.283, t2 = own(4) * 6.283, i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
-      if (!fir) { const R = Math.min(8, 1.2 + 4.2 * s) * (0.9 + 0.3 * own(5)), m = Math.ceil(R * 1.3); for (let j = Math.max(0, j0 - m); j <= Math.min(this.H1 - 1, j0 + m); j++) for (let i = Math.max(0, i0 - m); i <= Math.min(this.W1 - 1, i0 + m); i++) { const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y) / R, v = 41 * Math.exp(-(d ** 4)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; } } // under the crown (up to 0.16): dry shade, a thinner sward
-      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y), q = Math.atan2(this.Y0 + j + 0.5 - y, this.X0 + i + 0.5 - x), v = 255 * str * Math.exp(-((d / (r * (1 + 0.38 * Math.sin(q + t1) + 0.22 * Math.sin(2 * q + t2)))) ** (fir ? 4 : 2))), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
+      const own = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); }, r = (0.55 + Math.min(1.15, s * 0.75)) * (0.75 + 0.5 * own(1)) + (fir ? 0.5 + Math.min(1.1, s * 0.9) : 0), str = fir ? 0.86 + 0.1 * own(2) : 0.70 + 0.30 * own(2), t1 = own(3) * 6.283, t2 = own(4) * 6.283, i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
+      if (!fir) { const R = Math.min(8, 1.2 + 4.2 * s) * (0.9 + 0.3 * own(5)), m = Math.ceil(R * 1.3); for (let j = Math.max(0, j0 - m); j <= Math.min(this.H1 - 1, j0 + m); j++) for (let i = Math.max(0, i0 - m); i <= Math.min(this.W1 - 1, i0 + m); i++) { const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y) / R, v = 41 * Math.exp(-1.1 * d * d), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; } } // under the crown (up to 0.16): dry shade, a thinner sward
+      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y), q = Math.atan2(this.Y0 + j + 0.5 - y, this.X0 + i + 0.5 - x), v = 255 * str * Math.exp(-((d / (r * (1 + 0.38 * Math.sin(q + t1) + 0.22 * Math.sin(2 * q + t2)))) ** 2)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
     }
   }
   a1(i, j, ch) { const S = this.S; return this.A[((j * S + (S >> 1)) * this.W + i * S + (S >> 1)) * 4 + ch]; }
@@ -227,7 +227,7 @@ export const LAWN_GLSL = `
     s.wood = smoothstep(0.50, 0.85, B.b + (n3.r - 0.5) * 0.35); s.mead = smoothstep(0.12, 0.42, B.b) * (1.0 - s.wood);
     // feet cut corners and walk beside the slabs; the shade of a crown thins the sward
     float worn = B.a * 1.1 + smoothstep(0.12 + 0.55 * n2.b, 0.0, hard) * (0.18 + 0.85 * smoothstep(0.46, 0.66, n2.g * 0.55 + n3.b * 0.45)) + smoothstep(1.3, 0.1, hard) * 0.45 * smoothstep(0.45, 0.75, n2.b * 0.5 + n1.g * 0.5);
-    s.bare = smoothstep(0.78, 1.12, worn + (n3.r - 0.5) * 0.45 + (n4.g - 0.5) * 0.45) * (1.0 - s.wood);
+    s.bare = smoothstep(0.72, 1.30, worn + (n3.r - 0.5) * 0.45 + (n4.g - 0.5) * 0.45) * (1.0 - s.wood);
     float spot = n3.b * 0.55 + n4.b * 0.45, brd = n1.r * 0.6 + n2.g * 0.4;
     s.dry = 0.04 + smoothstep(0.58, 0.85, n1.g * 0.55 + n2.r * 0.45) * 0.24 + smoothstep(0.60, 0.95, n2.b) * 0.14 + smoothstep(0.60, 0.76, n3.g * 0.42 + n4.r * 0.26 + n5.a * 0.32) * 0.22 + s.mead * 0.25; // watered and mown: evenly green, tired only in places
     float crown = smoothstep(0.03, 0.15, B.a) * (1.0 - s.wood);
@@ -270,7 +270,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
       precision highp sampler2DArray;
       varying vec3 vGP, vGNw; uniform sampler2DArray uGC, uGM; ${LAWN_GLSL}
       ${lite ? '#define GLITE' : ''}
-      vec3 gNw; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh, gDead = 0.0; // gDead: share of thatch and old leaves, which lie on the soil and let no light through
+      vec3 gNw; float gRoad = 0.0; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh, gDead = 0.0; // gDead: share of thatch and old leaves, which lie on the soil and let no light through
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
       float turfFar0(float d) { return smoothstep(3.0, 16.0, d); }
@@ -322,7 +322,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
         gAloft = max(smoothstep(0.07, 0.2, fine), smoothstep(30.0, 80.0, cameraPosition.y - vGP.y)); if (gAloft > 0.0) { vec4 nm = textureLod(uGN, vec2(0.5), 14.0); n3 = mix(n3, nm, gAloft * 0.9); n4 = mix(n4, nm, gAloft * 0.9); }
         { float past = length(max(abs(guv - 0.5) - 0.4992, 0.0) * uGBd.zw); B = mix(B, vec4(0.5, 0.5, 0.0, 0.0), smoothstep(0.0, 70.0, past + step(0.01, past) * 45.0 * (n2.g - 0.35))); } // woods and shade run out beyond the survey instead of ending in a line
         // turf creeps over the slab edge, unevenly
-        float creep = nr * ((n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045), mW = aa(sW + creep, wW), mP = aa(sP + creep * 0.4, wP), mR = aa(sR, wR);
+        float creep = nr * ((n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045), mW = aa(sW + creep, wW), mP = aa(sP + creep * 0.4, wP), mR = aa(sR, wR); gRoad = mR;
         float cb = smoothstep(0.15, 1.5, sW) * smoothstep(0.15, 1.5, sP), mC = aa(sR - ${CURB.w.toFixed(2)}, wR) * (1.0 - mR) * smoothstep(0.02, 0.12, cb);
         mW *= 1.0 - mR; mP *= 1.0 - mR; mW *= 1.0 - mP; mC *= 1.0 - max(mW, mP);
         float hard = clamp(mW + mP + mR + mC, 0.0, 1.0), sH = min(min(sW, sP), sR);
@@ -334,7 +334,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           lay(0.0, q / 1.9, dx / 1.9 * tw, dy / 1.9 * tw, blend, c, n); // baked from the blades that stand on it (tools/turf)
           vec3 g = lt * c; vec2 gs = n.xy; float gr = mix(0.62, 0.85, tf), gh = lH; gLay = vec2(w.lay.x, -w.lay.y);
           float th = max(w.thin, w.dry * 0.5); if (th > 0.03) { lay(7.0, q / 1.9, dx / 1.9 * tw, dy / 1.9 * tw, blend, c, n); float k = mix(smoothstep(-0.2, 0.2, lH * 0.5 - gh + th * 1.75 - HSTRAW), smoothstep(0.15, 1.0, th), tf); g = mix(g, STRAW * mix(1.0, 0.66, tf) /* from afar as dark as it lies: between the blades */ * c * mix(vec3(1.0), vec3(0.72, 0.8, 0.6), mead) * mix(vec3(1.0), vec3(0.60, 0.56, 0.50), smoothstep(0.10, 0.40, B.a)), k * 0.9); gs = mix(gs, n.xy, k); gh = mix(gh, lH + 0.25, k); gDead = k * 0.8; }
-          float ring = smoothstep(0.15, 0.36, B.a) * smoothstep(0.98, 0.85, B.a) * (1.0 - wood) * inb; if (ring > 0.02) { lay(1.0, mat2(0.6, 0.8, -0.8, 0.6) * q / 2.3, dx / 2.3, dy / 2.3, blend, c, n); float k = mix(smoothstep(-0.12, 0.12, lH * 0.6 - gh + ring * 1.1 - HLEAF + (n3.g - 0.5) * 0.7), ring * 0.45, tf); g = mix(g, mix(1.0, 0.75, tf) * c * mix(vec3(0.150, 0.098, 0.048), vec3(0.205, 0.150, 0.078), n2.r), k); gs = mix(gs, n.xy, k); gr = mix(gr, 0.93, k); gDead = mix(gDead, 1.0, k); } // what rakes and mowers leave round a trunk: old leaves among thin grass
+          float ring = smoothstep(0.10, 0.62, B.a + (n3.r - 0.5) * 0.22 + (n4.g - 0.5) * 0.14) * smoothstep(0.98, 0.85, B.a) * (1.0 - wood) * inb; if (ring > 0.02) { lay(1.0, mat2(0.6, 0.8, -0.8, 0.6) * q / 2.3, dx / 2.3, dy / 2.3, blend, c, n); float k = mix(smoothstep(-0.12, 0.12, lH * 0.6 - gh + ring * 1.1 - HLEAF + (n3.g - 0.5) * 0.7), ring * 0.45, tf); g = mix(g, mix(1.0, 0.75, tf) * c * mix(vec3(0.150, 0.098, 0.048), vec3(0.205, 0.150, 0.078), n2.r), k); gs = mix(gs, n.xy, k); gr = mix(gr, 0.93, k); gDead = mix(gDead, 1.0, k); } // what rakes and mowers leave round a trunk: old leaves among thin grass
           if (wood > 0.01) {
             lay(1.0, q / 2.6, dx / 2.6, dy / 2.6, blend, c, n); vec3 lf = c * mix(vec3(0.150, 0.098, 0.048), vec3(0.205, 0.150, 0.078), n2.r); vec2 ls = n.xy;
             float duff = smoothstep(0.55, 0.85, n3.b * 0.5 + n2.g * 0.5) * 0.75; if (duff > 0.02) { lay(5.0, q / 1.7, dx / 1.7, dy / 1.7, 0.0, c, n); lf = mix(lf, c * vec3(0.062, 0.043, 0.028), duff); ls = mix(ls, n.xy, duff); }
@@ -413,6 +413,8 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
         gNw = normalize(normalize(vGNw) + vec3(slope.x, 0.0, -slope.y) * sf);
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
+      // open shade on asphalt: buildings, tents and people round it throw sunlight in, a blue sky alone leaves it nearly black and far too blue
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float road = gRoad, l = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, mix(reflectedLight.indirectDiffuse, l * vec3(1.10, 1.02, 0.94), 0.62) * 1.75, road); }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz); tfN = gTn; tfT = gTh; tfK = gTurf; tfPen = 0.17 * gTurf; tfTr = 0.7 - 0.6 * gDead; tfUp = gTu; tfLay = gLay; tfFar = turfFar(length(vViewPosition));');
     turfLit(sh);
   });

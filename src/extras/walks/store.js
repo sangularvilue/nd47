@@ -158,8 +158,8 @@ export class Store {
   arris(ref, ax, ay, bx, by, nx, ny, sp) { // rounded, then a face that runs down into the soil
     const o = ref * C, hw = this.c[o + 12], kk = this.c[o + 13], dx = this.c[o + 4], dy = this.c[o + 5], j = sp ? Math.floor(this.run(ref, (ax + bx) / 2, (ay + by) / 2) / sp) : -1, N = this.nor, v = this.nv;
     for (let e = 0; e < 2; e++) {
-      const x = e ? bx : ax, y = e ? by : ay, g = this.T.h(x, y), u = this.top(ref, x, y, j) - g, s = this.run(ref, x, y), t = this.off(ref, x, y), far = 0.05 + 0.09 * rnd(Math.round(x * 41) + Math.round(y * 37) * 1009); this.normal(x, y); const n0 = N[0], n1 = N[1], n2 = N[2];
-      for (let r = 0; r < 5; r++) { const d = r === 0 ? 0 : r === 1 ? 0.007 : r === 2 ? 0.012 : r === 3 ? 0.014 : far, h = r === 0 ? u : r === 1 ? u - 0.004 : r === 2 ? u - 0.013 : r === 3 ? 0.005 : 0.002, low = r === 0 ? 0 : r === 1 ? 0.25 : r === 2 ? 0.55 : r === 3 ? 1 : 0.9, w = r === 4 ? 0 : low * 1.3, X = n0 + nx * w, Z = n2 - ny * w, l = Math.sqrt(X * X + n1 * n1 + Z * Z); this.vert(x + nx * d, g + h, y + ny * d, X / l, n1 / l, Z / l, s, t, hw, kk, dx, dy, low, r === 4 ? 1 : 0); }
+      const x = e ? bx : ax, y = e ? by : ay, g = this.T.h(x, y), u = this.top(ref, x, y, j) - g, s = this.run(ref, x, y), t = this.off(ref, x, y), far = 0.035 + 0.055 * rnd(Math.round(x * 41) + Math.round(y * 37) * 1009); this.normal(x, y); const n0 = N[0], n1 = N[1], n2 = N[2];
+      for (let r = 0; r < 5; r++) { const d = r === 0 ? 0 : r === 1 ? 0.007 : r === 2 ? 0.012 : r === 3 ? 0.014 : far, h = r === 0 ? u : r === 1 ? u - 0.004 : r === 2 ? u - 0.013 : r === 3 ? 0.005 : 0.002, low = r === 0 ? 0 : r === 1 ? 0.25 : r === 2 ? 0.55 : r === 3 ? 1 : 0.9, w = r === 4 ? 0 : r === 3 ? 0.35 : low * 1.3, X = n0 + nx * w, Z = n2 - ny * w, l = Math.sqrt(X * X + n1 * n1 + Z * Z); this.vert(x + nx * d, g + h, y + ny * d, X / l, n1 / l, Z / l, s, t, hw, kk, dx, dy, low, r === 4 ? 1 : 0); }
     }
     for (let i = 0; i < 4; i++) { this.rim(v + i, v + 5 + i, v + i + 1); this.rim(v + 5 + i, v + 6 + i, v + i + 1); }
   }

@@ -187,15 +187,15 @@ const banded = (m, v) => { if (m.c !== 'slate2') return; const s = new Uint16Arr
 
 // --- for walkers: the piers of St Edward's porches and the bays of LaFortune are solid, the porches and steps before the doors carry (corners and points in plan)
 const CS = Math.cos(0.0412241), SN = Math.sin(0.0412241), site = ([a, b]) => [19.4 + a * CS + b * SN, -28.5 + a * SN - b * CS], hero = (x, y) => [(x - 19.4) * CS + (y + 28.5) * SN, (x - 19.4) * SN - (y + 28.5) * CS];
-const ZAHM = 16214779, STED = 16214784, LAF = 16135449;
+const STED = 16214784, LAF = 16135449;
 export function heroSolids(id) {
   const r = (a0, a1, b0, b1) => [[a0, b1], [a1, b1], [a1, b0], [a0, b0]].map(site);
   if (id === STED) return PORCH.flatMap(({ a, back, front }) => [-1, 1].flatMap((s) => { const q = (x, y, b0, b1) => r(Math.min(a + s * x, a + s * y), Math.max(a + s * x, a + s * y), b0, b1); return [q(1, 2.5, front - 0.42, front), q(2.08, 2.5, back, front)]; }));
   if (id === LAF) return [[[82.4, 78.8], [83.7, 75.7], [86.4, 75.7], [87.7, 78.8]], [[82.4, 111.8], [83.7, 114.95], [86.4, 114.95], [87.7, 111.8]]].map((P) => P.map(site));
   return [];
 }
-// Surveyed entrances (OpenStreetMap) where a walk ends at a baked wall without a door: Main Building's north and east side, LaFortune's north side; Zahm's east side, where the surveyed door lay behind the baked wall. The kind of door is assumed. [a, b, way it looks, building]
-export const northDoors = () => [[-31.3, -45.81, [0, -1], 16131680], [48.23, -33.35, [1, 0], 16131680], [105.95, 73.93, [0, -1], LAF], [153.05, -85.3, [1, 0], ZAHM, 'gothic']].map(([a, b, d, id, kit = 'sash']) => {
+// Surveyed entrances (OpenStreetMap) where a walk ends at a baked wall without a door: Main Building's north and east side, LaFortune's north side. The kind of door is assumed. [a, b, way it looks, building]
+export const northDoors = () => [[-31.3, -45.81, [0, -1], 16131680], [48.23, -33.35, [1, 0], 16131680], [105.95, 73.93, [0, -1], LAF]].map(([a, b, d, id, kit = 'sash']) => {
   const p = site([a, b]), q = site([a + d[0], b + d[1]]), n = [q[0] - p[0], q[1] - p[1]], e = (s) => [p[0] - n[1] * s, p[1] + n[0] * s]; return [...p, ...n, 0, id, kit, e(-3), e(3)];
 });
 const floor = (a0, a1, b0, b1, h) => { const P = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(site), x = P.map((p) => p[0]), y = P.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [a, b] = hero(px, py); return a < a0 || a > a1 || b < b0 || b > b1 ? null : h(a, b); } }; };
