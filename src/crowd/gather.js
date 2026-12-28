@@ -11,7 +11,7 @@ export function knot(rnd, look) {
     for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * 0.66; out.push({ x: -s * o + j(0.1), y: c * o + j(0.1), act: rnd() < 0.2 ? 'wave' : 'idle', child: n > 2 && k === 1 && rnd() < 0.6, h: 0 }); } for (const p of out.slice(1)) p.h = facing(p.x, p.y, at[0], at[1]); return out; }
   const family = u < 0.58, n = family ? 3 + (rnd() * 2 | 0) : 2 + (rnd() * rnd() * 4.5 | 0), r = n < 3 ? 0.42 : 0.40 + n * 0.115, open = n < 3 ? 0 : 0.8 + rnd() * 1.4, a0 = rnd() * TURN, who = [], speaks = family ? 0 : (rnd() * n) | 0;
   for (let k = 0; k < n; k++) { const a = a0 + (n < 3 ? k * (2.2 + rnd() * 0.9) : (k / (n - 1)) * (TURN - open - TURN / (n + 2))) + j(0.2), q = r * (0.92 + rnd() * 0.24); who.push({ x: Math.cos(a) * q, y: Math.sin(a) * q, child: family && k > 1, sex: family && k < 2 && rnd() < 0.8 ? 'mf'[k] : null, act: k === speaks ? 'talk' : quiet() }); }
-  const s = who[speaks]; for (const p of who) { p.h = facing(p.x, p.y, p === s ? 0 : s.x * 0.5, p === s ? 0 : s.y * 0.5) + j(0.4); if (p.child) { p.act = any(['idle', 'idle', 'listen', 'wave']); if (rnd() < 0.4) p.h = rnd() * TURN; } } return who;
+  const s = who[speaks]; for (const p of who) { p.h = facing(p.x, p.y, p === s ? 0 : s.x * 0.5, p === s ? 0 : s.y * 0.5) + j(0.26); if (p.child) { p.act = any(['idle', 'idle', 'listen', 'wave']); if (rnd() < 0.12) p.h = rnd() * TURN; } } return who;
 }
 
 /** put(spots, rnd): parties at the wished places, moved a little where they are in the way; free(x, y): ground somebody may stand on; others: [{ x, y }] who are there already */

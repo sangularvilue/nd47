@@ -92,19 +92,19 @@ export const TURF_LIGHT_GLSL = `
     float m0 = dot((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, L); if (m0 <= 0.0) return; float mS = max(dot(up, L), 0.03); float mV = max(dot(up, V), 0.05), cg = clamp(dot(L, V), -0.9999, 0.9999), g = acos(cg), sg = sqrt(1.0 - cg * cg);
     float nv = dot(N, V), nl = dot(N, L) * (nv < 0.0 ? -1.0 : 1.0);
     vec2 fb = mix(vec2(max(nl, 0.0), max(-nl, 0.0)) * 0.74 + 0.16, vec2(sg + (3.14159 - g) * cg, sg - g * cg) * 0.2122, tfFar);
-    float vis = mix(exp(-0.34 * max(1.0 - tfT, 0.0) / (mS + 0.05)), mix(mS / (mS + 0.5 * mV + 0.22), 1.0, 0.35 * exp(-5.0 * g)), tfFar);
+    float vis = mix(exp(-0.52 * max(1.0 - tfT, 0.0) / (mS + 0.05)), mix(mS / (mS + 0.5 * mV + 0.22), 1.0, 0.35 * exp(-5.0 * g)), tfFar);
     vec2 vh = normalize((vec4(V, 0.0) * viewMatrix).xz + 1e-5); float comb = 1.0 - 0.34 * dot(tfLay, vh) * (1.0 - 0.6 * mV);              // combed away from the eye shows its lit faces
-    vec3 E = directLight.color * tfK * 0.56 /* a lawn gives back about a tenth of the light; the gains below were set for a dimmer sun */ * pow(clamp(mS / max(m0, 0.05), 0.0, 2.5), 0.7) * comb, c = material.diffuseColor; // a bank turned to the low sun takes far more of it
+    vec3 E = directLight.color * tfK * mix(0.52, 0.65, tfFar) /* a lawn gives back about a tenth of the light, a little more from afar, where only the tips are seen (measured in open panoramas of mown lawns: 0.09 at 3 m, 0.12 at 18 m); the gains below were set for a dimmer sun */ * pow(clamp(mS / max(m0, 0.05), 0.0, 2.5), 0.7) * comb, c = material.diffuseColor; // a bank turned to the low sun takes far more of it
     reflectedLight.directDiffuse += E * c * 0.31831 * (vis * (fb.x * 1.65 + fb.y * tfTr * vec3(2.45, 2.10, 0.85)) + 0.65 * mS * mix(0.35 + 0.65 * clamp(tfT, 0.0, 1.0), 0.8, tfFar));
     // waxy sheen
     vec3 H = normalize(L + V); float fr = 0.035 + 0.965 * pow(1.0 - clamp(dot(L, H), 0.0, 1.0), 5.0), nh = abs(dot(N, H)), a = 0.10, dd = nh * nh * (a - 1.0) + 1.0;
-    reflectedLight.directSpecular += E * vis * fr * mix(min(a / (3.14159 * dd * dd), 4.0) * 0.25 * step(0.0, nl), 0.045, max(tfFar, 0.25));
+    reflectedLight.directSpecular += E * vis * fr * mix(min(a / (3.14159 * dd * dd), 4.0) * 0.16 * step(0.0, nl), 0.045, max(tfFar, 0.25));
   }`;
 export function turfLit(sh) {
   // A low sun reaches some 20 cm into a standing sward, so shadows on grass have no crisp edge: widen the smallest penumbra of src/shadows.js there
   sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', () => 'float tfPen = 0.0;\n' + THREE.ShaderChunk.shadowmap_pars_fragment.replace('gap * 0.0062, 1.1 * texel,', 'gap * 0.0062, max( 1.1 * texel, tfPen ),')).replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + TURF_LIGHT_GLSL + '\n#undef RE_Direct\n#define RE_Direct RE_Direct_Turf\n')
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      { float ao = mix(1.0, mix(mix(0.70, 1.75, clamp(tfT, 0.0, 1.0)), 1.40, tfFar), tfK); /* above 1: skylight comes through the blades too, with the same gain as the sun */ reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(1.0, 0.30 * ao, tfK); }`);
+      { float ao = mix(1.0, mix(mix(0.50, 1.75, clamp(tfT, 0.0, 1.0)), 1.45, tfFar), tfK); /* above 1: skylight comes through the blades too, with the same gain as the sun */ reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(1.0, 0.30 * ao, tfK); }`);
 }
 
 // ---------------- textures ----------------

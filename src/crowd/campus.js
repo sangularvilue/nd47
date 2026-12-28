@@ -35,7 +35,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   { const inside = makeBlocked({ rings: [...data.buildings, ...things].map((r) => ({ ...r, m: 0.02 })) }), bad = (x, y) => SURF.kerb(x, y) || inside(x, y); for (const P of standing) { if (isSit(P.act) || P.up || !bad(P.x, P.y)) continue; const by = standing.filter((O) => O !== P && Math.abs(O.x - P.x) < 1.6 && Math.abs(O.y - P.y) < 1.6);
     find: for (let r = 0.2; r < 1.3; r += 0.15) for (let k = 0; k < 12; k++) { const x = P.x + Math.cos(k * 0.5236) * r, y = P.y + Math.sin(k * 0.5236) * r; if (bad(x, y) || planted(x, y) || by.some((O) => Math.hypot(O.x - x, O.y - y) < 0.42)) continue; P.x = x; P.y = y; break find; } } }
   const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * (WALKING + EXTRA)) + 1500, level }), left = { blocked: aside.dropped, moved: aside.moved, narrowed: kept.cut, closed: kept.off, queue: 0, march: 0, gathered: 0 }, still = standing.map((P) => ({ x: P.x, y: P.y }));
-  for (const P of standing) { masses.stand(P.x, P.y, SURF.feet(P.x, P.y, P.h), P.h, P.act, { role: P.role, up: P.up || 0, seat: P.seat, phase: P.sync ?? null }); }
+  for (const P of standing) { masses.stand(P.x, P.y, SURF.feet(P.x, P.y, P.h), P.h, P.act, { role: P.role, up: P.up || 0, seat: P.seat, phase: P.sync ?? null, at: P.at }); }
 
   // ---- queues at the open gates: lanes that start 2 m before the opening, two abreast here and there, fraying towards the end
   for (const [, gx, gy, nx, ny] of gates || []) for (const lane of [-3.2, -1.1, 1.1, 3.2]) {
@@ -47,7 +47,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   // the gates, the others stroll round the circuits
   const all = Math.round(Math.max(total * 0.4, Math.min(total * WALKING, total - masses.count))), // however full the car parks are, the streams to the gates stay
      stroll = flow.count ? 0.24 : 1; const fill = (C, k, home) => { const sum = C.reduce((s, c) => s + c.len, 0); if (!sum) return;
-    while (k > 0) { let r = rnd() * sum, c = C[0]; for (c of C) if ((r -= c.len) <= 0) break; let s = rnd() * c.len; const lead = party(rnd, { home }); for (let j = 1 + (rnd() * rnd() * 7 | 0), q = lead; j > 0 && k > 0; j--) { masses.walk(c, s, q); k -= q.who.length; s -= Math.max(...q.who.map((w) => w.back)) + 1.6 + rnd() * rnd() * 11; q = party(rnd, { home }); q.speed += (lead.speed - q.speed) * 0.7; } } };
+    while (k > 0) { let r = rnd() * sum, c = C[0]; for (c of C) if ((r -= c.len) <= 0) break; let s = rnd() * c.len; const lead = party(rnd, { home }); for (let j = 1 + (rnd() * rnd() * 5 | 0), q = lead; j > 0 && k > 0; j--) { masses.walk(c, s, q); k -= q.who.length; s -= Math.max(...q.who.map((w) => w.back)) + 1.6 + rnd() * rnd() * 17; q = party(rnd, { home }); q.speed += (lead.speed - q.speed) * 0.7; } } };
   [0.5, 0.36, 0.14].forEach((v, l) => fill(routes.circuits.filter((c) => c.layer === l), all * stroll * v, false)); const back = 0.12; if (flow.count) { fill(flow.circuits.filter((c) => !c.home), all * (1 - stroll) * (1 - back), false); fill(flow.circuits.filter((c) => c.home), all * (1 - stroll) * back, true); }
   // ---- the main walk and the gates get people of their own, after everybody else has a place
   if (march.count) { const n0 = masses.count, r = random(1887); fill(march.circuits.filter((c) => !c.home), total * EXTRA * 0.9, false); fill(march.circuits.filter((c) => c.home), total * EXTRA * 0.1, true); left.march = masses.count - n0;
