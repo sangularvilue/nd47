@@ -1272,3 +1272,26 @@ All 58 Node tests and the editor check passed. Sampling 50 time points per head 
 Visual review failed for age readability and photorealism. In an informal unlabeled check of six images, a Sol model read Reed as a teenager, Mina as a late teen or young adult and Amara as a young adult. Soren read as 30s–40s. There are no human results yet. The [randomized study](age-study.html) runs locally and saves answers only on request. The automated test discards its simulated responses.
 
 At frames 88, 115, 123 and 137 the same smile, blink and reopening transfer, but the youngest Reed still has an angular jaw and a deep fold under the chin. Check skull proportions, jaw width, dental scale and the under-chin transition in profile before another surface pass. Reducing the pigment in the nose and brow folds helped Soren. Forehead lines still look drawn. Gray strands sparkle and long hair hangs in rigid sections. Bright teeth against a dark mouth exaggerate the repeated smile. Keep this work in the studio.
+
+## 67 · Facial ageing with hair held constant
+
+The 5e16895 studies in §66 show the earlier implementation. [New comparison](cast.html#fixed) · [Cycles pairs](evidence/age-fixed.png) · [WebGL speech](evidence/age-fixed.mp4). Each row uses a single adult audition recipe. Only maturity changes between columns. The separate age slider, hair pigmentation, hairline, brows, stubble and performance stay fixed. The three film pairs use frame 115, 448 px, eight samples, with the original audition as the left column. The sheet builder checks the source frames, clip and recipes. Reed speaks at strengths 0, 0.5 and 1 across three seconds of WebGL frames at 24 fps. The original adult baseline frames were reused.
+
+The first pass left the adult face nearly unchanged. The revised morph moves the brow pad and nose tip, redistributes tissue from the middle cheek toward the lower jaw, thins the exposed lips and adds volume below the chin. All coordinates are relative to the source scan. The cavity and the contact margins are protected. A steep early brow displacement reversed triangles on the film mesh. Widening the falloff and tapering around the lip seal fixed that failure. The tests now compare triangle normals at half and full strength with the unposed source at all four resolutions. They also check minimum nose, chin and jowl travel on the three denser meshes. This does not establish collision freedom in every expression.
+
+Use the §58 renderer setup and the original ten portraits under "$w/ten". Run the render jobs sequentially. Two simultaneous Cycles jobs and a WebGL capture exhausted memory on the Cloud machine.
+
+```sh
+node --test tools/character/{test,kit-test,cheeks-test,socket-test,aging-test}.mjs
+node tools/character/cast-audit.cjs --mature
+sh tools/character/cast-sheet.sh "$w/fixed" "$w/curves.so" fixed "$w/ten"
+sh tools/character/age-motion.sh "$w/fixed/motion" --fixed-hair
+python tools/character/cast-check.py --ages "$w/fixed/motion"
+cp "$w/fixed/fixed.png" docs/character/evidence/age-fixed.png
+cp "$w/fixed/motion/reed.mp4" docs/character/evidence/age-fixed.mp4
+node tools/character/cast-page.cjs
+```
+
+All 58 tests passed. At full maturity on [all ten adults](mature-audit.json), the 100 M/B/P centre samples ranged from −0.398 to −0.043 mm. The worst blink ratio was 33.9% of the smaller adjacent open measurement. All 216 WebGL tiles passed the encoding check with peak mean absolute RGB error 1.4112 and audio correlation 0.99997. The checkout and packaged review pages passed playback and layout checks. The ZIP passed its integrity check.
+
+At frames 88, 115, 123 and 137 the new brow and lip shapes are visible through the blink and smile. Reed and Soren still read closer to middle age than elderly. The brow gives Reed and Imani a worried expression at full strength. Separate resting brow volume from the action of drawing the brows together. The cheeks and teeth still look synthetic. No human age or realism scores were collected.

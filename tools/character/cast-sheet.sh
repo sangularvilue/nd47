@@ -5,14 +5,18 @@ set -eu
 work=$1
 lib=$2
 cast=${3:-audition}
-case "$cast" in ages|audition) ;; *) exit 2 ;; esac
+case "$cast" in ages|audition|fixed) ;; *) exit 2 ;; esac
 mkdir -p "$work"
 node - "$work" "$cast" <<'JS'
 const { writeFileSync } = require('node:fs');
-const cast = require('./assets/character/' + process.argv[3] + '.json');
+const fixed = process.argv[3] === 'fixed';
+const cast = require('./assets/character/' + (fixed ? 'audition' : process.argv[3]) + '.json');
+if (fixed) for (const actor of cast) actor.maturity = 1;
 cast.forEach((actor, i) => writeFileSync(process.argv[2]+'/'+i+'.json', JSON.stringify(actor,null,2)+'\n'));
 JS
-for i in 9 0 8 1 2 3 4 5 6 7; do
+indices="9 0 8 1 2 3 4 5 6 7"
+if [ "$cast" = fixed ]; then indices="0 5 8"; fi
+for i in $indices; do
   take="$work/$i"
   mkdir -p "$take/out"
   node tools/character/export.cjs "$take" 24 "$work/$i.json" assets/character/audition-track.json Talk 115
@@ -20,4 +24,8 @@ for i in 9 0 8 1 2 3 4 5 6 7; do
   python tools/character/filaments.py "$take" "$take/out" "$lib" --ss 6 --grain .05 --strength .89
   cp "$take/out/0001.png" "$work/$i.png"
 done
-python tools/character/cast-sheet.py "$work" "$cast"
+if [ "$cast" = fixed ]; then
+  python tools/character/fixed-sheet.py "$work" "${4:?provide the audition render directory}"
+else
+  python tools/character/cast-sheet.py "$work" "$cast"
+fi

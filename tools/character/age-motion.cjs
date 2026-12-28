@@ -6,7 +6,10 @@ const out = process.argv[2];
 const young = require('../../assets/character/ages.json')[0];
 const adult = require('../../assets/character/audition.json')[0];
 const clip = require('../../assets/character/audition-track.json');
-const actors = [young, adult, { ...adult, age: 91, gray: 86, maturity: 1, hairline: -5 }];
+const fixedHair = process.argv.includes('--fixed-hair');
+const actors = fixedHair
+  ? [0, 0.5, 1].map(maturity => ({ ...adult, maturity }))
+  : [young, adult, { ...adult, age: 91, gray: 86, maturity: 1, hairline: -5 }];
 mkdirSync(out, {recursive: true});
 writeFileSync(join(out, 'reed.json'), JSON.stringify(actors, null, 2) + '\n');
 runCache(async (page) => {

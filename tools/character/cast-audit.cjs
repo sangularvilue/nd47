@@ -9,6 +9,10 @@ const assets = resolve(__dirname, '../../assets/character');
 const load = (name) => JSON.parse(readFileSync(resolve(assets, name)));
 const ages = process.argv.includes('--ages');
 const recipes = load(ages ? 'ages.json' : 'audition.json');
+if (process.argv.includes('--mature')) {
+  assert.ok(!ages, 'Use --mature with the adult audition');
+  for (const recipe of recipes) recipe.maturity = 1;
+}
 const clip = load('audition-track.json');
 const fps = 24;
 const closures = clip.phones.flatMap(([start, end, phone]) =>

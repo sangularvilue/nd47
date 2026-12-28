@@ -26,7 +26,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#ages">See the wider age range ↓</a>
+<a href="#fixed">Compare faces with hair held constant ↓</a> &nbsp; <a href="#ages">Earlier age study ↓</a>
 <div class="row"><p>Same words, timing, camera setup and jacket. Select a name to edit that character at the same moment in the reading. Save JSON keeps your changes.</p>
 <a class="pick" href="../../character.html?take=audition">Open the cast ↗</a></div>
 <a href="evidence/cast.png"><img src="evidence/cast.png" width="2240" height="1004" style="height:auto" alt="Cycles portraits at frame 115. Reed, Ellis, Lane, Amara and Mina above Soren, Celia, Niko, Imani and Tomas."></a>
@@ -52,7 +52,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <a href="evidence/cast-depth.png"><img src="evidence/cast-depth.png" style="max-width:896px" alt="Eye fit before and after depth correction on Amara and Tomas"></a>
 <h2>See the editor controls</h2>
 <p><a href="evidence/cast-editor.mp4">Watch ten editor states</a> captured at the same instant. The sequence switches from Reed to Ellis, swaps her cut and restores it, then changes Lane’s height and jacket. These are screenshots, held for 1.5 seconds apiece.</p>
-<h2 id="ages">A wider age range</h2>
+<h2 id="ages">Earlier age study · 5e16895</h2>
 <p><a href="age-study.html">Try the unlabeled portrait study</a> before reviewing the age presets below.</p>
 <div class="row"><p>Reed, Mina and Amara use the 5, 9 and 13 growth presets. The other seven use adult proportions with increasing facial ageing. These are visual studies. The controls do not predict a person’s age.</p>
 <a class="pick" href="../../character.html?take=ages&amp;actor=Soren">Edit the age range ↗</a></div>
@@ -69,6 +69,13 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Both portraits use the same greying hair, skin colour, expression and light. The right portrait adds changes to facial volume, creases, pigment and surface roughness.</p>
 <a href="evidence/age-soren.png"><img src="evidence/age-soren.png" style="max-width:896px" alt="Soren before and after enabling facial ageing"></a>
 <p><a href="../../assets/character/ages.json">All ten age recipes</a> · <a href="evidence/age-audit.json">Motion checks</a></p>
+<h2 id="fixed">What changes when the hair stays the same?</h2>
+<p>Reed, Soren and Imani at the same instant in the reading. The left column has facial ageing at zero. The right column has it at full strength. Hair, graying, beard, skin detail slider, camera and lighting stay fixed. The Cycles portraits show the revised facial shapes.</p>
+<a href="evidence/age-fixed.png"><img src="evidence/age-fixed.png" width="896" height="1344" style="max-width:896px;height:auto" alt="Reed, Soren and Imani, each with facial ageing off and on"></a>
+<div class="pair">
+<video controls playsinline muted loop preload="metadata" src="evidence/age-fixed.mp4" aria-label="Reed speaking at zero, half and full facial ageing"><track kind="captions" src="evidence/age-motion.vtt" srclang="en" label="English"></video>
+<div><p>Three seconds in WebGL. Reed at zero, half and full strength, left to right. All three use the same adult voice and timing.</p>
+<a href="../../character.html?take=audition&amp;actor=Reed">Edit Reed in the Skin panel ↗</a></div></div>
 <h2>Inspect the source</h2>
 <p><a href="../../assets/character/audition.json">Ten recipes</a> · <a href="../../assets/character/audition-track.json">Full performance</a> · <a href="evidence/cast-audit.json">Landmark measurements</a> · <a href="../../assets/character/NOTICE.md">Credits</a></p>
 <script type="module">

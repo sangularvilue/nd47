@@ -10,6 +10,22 @@ function face(tier) {
   return readPack(Uint8Array.from(gunzipSync(readFileSync(path))).buffer);
 }
 
+function checkWinding(asset, shaped) {
+  function normal(p, i) {
+    const a = asset.ix[i] * 3, b = asset.ix[i + 1] * 3, c = asset.ix[i + 2] * 3;
+    const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2];
+    const u = p[c] - p[a], v = p[c + 1] - p[a + 1], w = p[c + 2] - p[a + 2];
+    return [y * w - z * v, z * u - x * w, x * v - y * u];
+  }
+  for (let i = 0; i < asset.groups.skin; i += 3) {
+    const before = normal(asset.pos, i);
+    if (!before.some(Boolean)) continue;
+    const after = normal(shaped, i);
+    assert.ok(before.reduce((sum, n, j) => sum + n * after[j], 0) > 0,
+      'Reversed or collapsed skin triangle ' + i / 3);
+  }
+}
+
 for (const tier of Object.values(tiers)) {
   test('age changes exposed facial tissue and preserves contacts at face LOD ' + tier.face, () => {
     const asset = face(tier);
@@ -21,6 +37,8 @@ for (const tier of Object.values(tiers)) {
     const halfway = original.slice();
     ageFace(asset, halfway, 0.5);
 
+    checkWinding(asset, halfway);
+    checkWinding(asset, neutral);
     const moved = new Set();
     const bySource = new Map();
     let cheekDescent = 0;
@@ -29,6 +47,8 @@ for (const tier of Object.values(tiers)) {
     let templeHollow = 0;
     let foldDepth = 0;
     let foldRidge = 0;
+    let tipDescent = 0;
+    let chinDescent = 0;
 
     for (let i = 0; i < asset.src.length; i++) {
       const k = 3 * i;
@@ -42,10 +62,12 @@ for (const tier of Object.values(tiers)) {
 
       if (delta.every((value) => value === 0)) continue;
       moved.add(i);
-      assert.ok(y > -0.104 && Math.hypot(...delta) < 0.006);
+      assert.ok(y > -0.150 && Math.hypot(...delta) < 0.0115);
       for (let c = 0; c < 3; c++) {
         assert.ok(Math.abs(halfway[k + c] - original[k + c] - delta[c] / 2) < 1e-8);
       }
+      if (x < 0.014 && original[k + 2] > 0.044) tipDescent = Math.max(tipDescent, -dy);
+      if (x < 0.022 && y < -0.104) chinDescent = Math.max(chinDescent, -dy);
       if (x > 0.038 && x < 0.064 && y < -0.020 && y > -0.052) cheekDescent = Math.max(cheekDescent, -dy);
       if (x > 0.037 && x < 0.066 && y < -0.074 && y > -0.099) jowlDescent = Math.max(jowlDescent, -dy);
       if (x > 0.026 && x < 0.050 && y < -0.010 && y > -0.019) bagFullness = Math.max(bagFullness, dz);
@@ -58,6 +80,9 @@ for (const tier of Object.values(tiers)) {
     assert.ok(cheekDescent > 0.001);
     assert.ok(jowlDescent > 0.0005);
     if (tier !== tiers.mobile) {
+      assert.ok(tipDescent > 0.003);
+      assert.ok(chinDescent > 0.003);
+      assert.ok(jowlDescent > 0.006);
       assert.ok(bagFullness > 0.0005);
       assert.ok(templeHollow > 0.0003);
       // The game mesh samples the broader rise beside the narrow trough.
