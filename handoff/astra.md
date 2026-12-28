@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 28 Dec 2026 · Reed reading and matched retakes
+
+[Play the reading and step through it](../docs/character/cast.html#reading) or [switch actors at frame 123](../character.html?take=mature&actor=Reed&frame=123). b7f8101 supplies the film rig, registered reflectance map, browser eye and dental shading and moving brow folds. 4043859 adds the 7.75-second Cycles clip, review controls and later mouth correction. Use the updated editor and bottom row of retakes to see the lip change. [Sections 68–69](../docs/character/HANDOFF.md) cover rebuilding, checks, attribution and known problems. No campus changes. The synthetic appearance and estimated speech timing still fail the film goal.
+
 ## 28 Dec 2026 · Age without graying
 
 754c518 updates the existing maturity control. [Compare three pairs and Reed speaking](../docs/character/cast.html#fixed). §67 of the [handoff](../docs/character/HANDOFF.md) covers reproduction and the full-strength checks on ten adults. The earlier age sheet stays as reference. No live integration changes. The older faces still read too young and the brow can bias the expression toward worry.
