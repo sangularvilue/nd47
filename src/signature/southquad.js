@@ -1,6 +1,8 @@
 // Alumni and Dillon Halls, the Rockne Memorial, South Dining Hall and O'Shaughnessy Hall. Pages looked at (nothing of them is copied or shipped): tour.nd.edu/locations: alumni-hall, dillon-hall,
 // knute-rockne-memorial-gymnasium, oshaughnessy-hall, south-quad; residentiallife.nd.edu: alumni-hall, dillon-hall; dining.nd.edu and experience.nd.edu: south-dining-hall; National Register nomination 78000053.
 // Outlines, eaves and ridges: lidar 2017 read on a one metre grid. Assumed: every side no picture shows, depths, all that is smaller than about half a metre.
+import { layBoxes } from './massing.js';
+import { reworker } from './easthalls.js';
 import { W } from '../geo.js';
 import { baseOf } from '../terrain.js';
 import { Face, turn, shade, arc, prism, octagon, merlons, stoneBay, pane, portal, win, glaze, band, LIME, LIME_D, U, B } from './eastparts.js';
@@ -9,7 +11,7 @@ import { NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STAC
 import { QUAD_HALLS, prepareQuadHalls, quadHallSolids } from './quadhalls.js';
 
 export const ALUMNI = 76245857, DILLON = 16476186, ROCKNE = 76245829, SDH = 76245835, OSH = 198932577;
-const SLATE = '6b7078', OAK = [0.17, 0.075, 0.035], RED = [0.23, 0.075, 0.03], MID = -193.9;                         // MID: middle of the dining hall's front
+const SLATE = '6b7078', OAK = [0.17, 0.075, 0.035], RED = [0.23, 0.075, 0.03], MID = -194.2;                         // MID: middle of the dining hall's front
 const look = (P, d, at, m, w) => { const a = m - w / 2, c = m + w / 2, f = (u0, v0, u1, v1) => new Face(P(u0, v0), P(u1, v1)); return d === 'E' ? f(at, a, at, c) : d === 'W' ? f(at, c, at, a) : d === 'S' ? f(a, at, c, at) : f(c, at, a, at); };
 
 // ---- masses. A wing: [u0, u1, v0, v1, eave, roof 0 flat 1 gabled 2 hipped, rise, ridge along 'u' or 'v', height of a flat deck, sides that are not walls here]
@@ -26,7 +28,7 @@ const MASS = {
     [-117.3, -108.7, -357, -348.3, 10, 1, 6.3, 'v'], [-104.5, -90, -358.9, -350.2, 9.6, 1, 5.6, 'u'], [-90, -85.7, -358, -351.2, 8.7, 1, 4.4, 'u'], [-89.6, -82.5, -365.2, -357, 3.8, 0], [-104, -89.6, -362.9, -358.9, 3.6, 0],
     [-88, -82.6, -405.3, -396.4, 10, 1, 6.2, 'u']],
   [ROCKNE]: [[-394.6, -383.4, -342.3, -285.7, 12.9, 0], [-384, -379.8, -318.8, -309.2, 14.9, 0], [-438.6, -397.5, -326.3, -301.8, 16.4, 0], [-438.6, -394, -321.7, -306.3, 17.5, 0], [-436, -394.6, -338.5, -289.7, 7.4, 0], [-446, -436, -338.5, -290.5, 3.4, 0]],
-  [OSH]: [[267.6, 285.6, -347.6, -243.4, 10.4, 2, 11.2, 'v', 16.6], [273.2, 283.1, -245, -237, 10.4, 1, 5.6, 'v'], [285.6, 317.6, -342.2, -328.2, 9.6, 2, 7, 'u', 12.4], [245.3, 266, -342, -333.8, 9.6, 1, 4.2, 'u'], [264.3, 275.4, -342.5, -329.2, 22.6, 0, 0, 'u', 0, 'NW'], [246.2, 268, -374, -342, 7.3, 0]],
+  [OSH]: [[267.6, 285.6, -346.6, -244.3, 10.8, 1, 11.2, 'v', 16.5], [273.8, 284, -245, -236.2, 10.8, 1, 6, 'v'], [285.6, 316.3, -343.2, -327.2, 8.4, 2, 7.6, 'u', 11.8], [244.5, 266, -342.2, -332.7, 8.8, 1, 4.7, 'u'], [264.3, 275.4, -342.5, -329.2, 22.6, 0, 0, 'u', 0, 'NW'], [247.8, 269.2, -377.6, -342, 5.6, 2, 11.8, 'v', 8.4]],
 };
 // gabled dormers standing in the eaves or on the slope, chimneys on the ridges: [wing, along from its middle, across (+ north or west), width, top] and [wing, along, across, w, d, top]
 const DORM = {
@@ -68,7 +70,7 @@ export function prepareSouthQuad(data) {
   for (const b of data.buildings) {
     const wings = MASS[b.id]; if (!wings || !b.w) continue; const P = turn(b.ax), F = (d, at, s0, s1) => { const f = look(P, d, at, (s0 + s1) / 2, s1 - s0); return [...f.xy(0), ...f.xy(f.L)]; };
     b.m = wings.map(([u0, u1, v0, v1, e, k, r = 0, al = 'u', cap = 0]) => { const t = al === 'v'; return [...P((u0 + u1) / 2, (v0 + v1) / 2), (t ? v1 - v0 : u1 - u0) / 2, (t ? u1 - u0 : v1 - v0) / 2, t ? 1 : 0, e, k, r, cap, k ? SLATE : '6a6e72']; });
-    b.w = cutWalls(wings).map(([d, at, p, q, z0, z1, gab = 0]) => [...F(d, at, p, q), z0, z1, gab]); b.rs = ''; b.src = 'photo'; if (NEW_LEVEL[b.id]) { b.g = NEW_LEVEL[b.id]; for (const w of b.w) if (w[4] < 0) w[4] = -3; } b.lv = 3; b.sq = true;
+    b.w = cutWalls(wings).map(([d, at, p, q, z0, z1, gab = 0]) => [...F(d, at, p, q), z0, z1, gab]); b.rs = ''; b.src = 'photo'; if (NEW_LEVEL[b.id]) { b.g = NEW_LEVEL[b.id]; for (const w of b.w) if (w[4] < 0) w[4] = -3; } b.lv = 3; b.sq = true; if (b.id === OSH) for (const w of b.w) if (w[6] > 9) w[6] = 0; // these two ends are drawn below: the roof has a flat strip on top
     b.rf = [...(DORM[b.id] || []).map(([i, l, c, w, top]) => [1, i, l, c, w, top]), ...(STACK[b.id] || []).map(([i, l, c, w, d, top]) => [2, i, l, c, w, d, top])];
     if (data.doors && DOORS[b.id]) { data.doors = data.doors.filter((d) => d[5] !== b.id); for (const [u, v, d, main] of DOORS[b.id]) { const f = look(P, d, d === 'N' || d === 'S' ? v : u, d === 'N' || d === 'S' ? u : v, 2); data.doors.push([...f.xy(1), ...f.n, main, b.id]); } }
     b.cuts = (OPEN[b.id] || []).map(([d, at, m, ws]) => ({ F: look(P, d, at, m, 20), hs: ws.map(([s, w, y0, y1, n, ny]) => win(10 + s, w, y0, y1, { n, ny })) }));
@@ -128,6 +130,7 @@ const HALLS = {
   },
   [ROCKNE]: rockne,
   [OSH](P, gbs, tint) {
+    for (const [d, at] of [['N', -244.3], ['S', -346.6]]) { const E = look(P, d, at, 276.6, 18), g = gbs.plain, uv = (s, y) => [s / B, y / B], k = 4.58, q = [[0, 10.8], [18, 10.8], [18 - k, 16.5], [k, 16.5]]; g.quad(...q.map(([s, y]) => E.P(s, 0, y)), ...q.map((p) => uv(...p)), tint); }
     // the west door: a stone front with two flat-arched doorways, a lettered panel (left blank), leaded lights over it
     const T = gbs.trim, F = look(P, 'W', 267.6, -281.3, 8), m = 4, G = gbs.glass || gbs.units, IRON = [0.06, 0.063, 0.068];
     const hs = [-1.55, 1.55].map((s) => ({ a: m + s - 1.15, b: m + s + 1.15, y0: 0, y1: 2.55, r: 0.45 })); F.wall(T, m - 3.7, m + 3.7, -1, 4.95, hs, 0.35, LIME, false); F.box(T, m - 3.7, m - 3.68, 0, 0.35, -1, 4.95, LIME); F.box(T, m + 3.68, m + 3.7, 0, 0.35, -1, 4.95, LIME);
@@ -175,16 +178,18 @@ function rockne(P, gbs, tint) {
 }
 
 // ---- South Dining Hall: only the middle of the quad front is drawn anew; the two great halls get buttresses and battlements
-const LW = -210, LE = -175.1, DU = 8.7, DZ = -357.9;
+const LW = -209.2, LE = -179.3, DU = 8.7, DZ = -357.9;
+// the two great halls, the kitchens between them, the low buildings and the gabled roof at the back: lidar 2017
+const DINING_BOXES = [['f', -230, LW, -412.6, -355.3, 11.2], ['f', LW, -207.6, -412.6, -370.4, 11.2], ['f', LE, -156, -412.6, -354.8, 11.2], ['f', -207.6, LE, -406, -370.4, 7.8], ['f', -207.6, LE, -418, -406, 4.9], ['f', -229.4, -206.6, -424.6, -412.6, 8.8], ['f', -180.8, -156.3, -422.5, -412.6, 8.8], ['u', -206.6, -180.8, -428.3, -417.6, 9.7, 5.1]];
 function dining(data) {
-  const b = data.buildings.find((q) => q.id === SDH); if (!b?.w) return; const P = turn(b.ax), uv = turn(-b.ax), F = (d, at, p, q) => { const f = look(P, d, at, (p + q) / 2, q - p); return [...f.xy(0), ...f.xy(f.L)]; };
+  const b = data.buildings.find((q) => q.id === SDH); if (!b?.w) return; reworker(data)(SDH, (k) => layBoxes(k, data, DINING_BOXES, { rows: false })); const P = turn(b.ax), uv = turn(-b.ax), F = (d, at, p, q) => { const f = look(P, d, at, (p + q) / 2, q - p); return [...f.xy(0), ...f.xy(f.L)]; };
   const keep = b.m.map((m) => { const [u, v] = uv(m[0], m[1]); return !(v > -372.5 && Math.abs(u - MID) < 16.5 && m[2] < 13); }); b.m = b.m.filter((m, i) => keep[i]);
   b.w = b.w.filter((w) => { const p = uv(w[0], w[1]), q = uv(w[2], w[3]), u = (p[0] + q[0]) / 2, v = (p[1] + q[1]) / 2; return !(v > -372.6 && Math.abs(u - MID) < 19) || w[4] < 0 && Math.abs(u - MID) > 19; });
   const wings = [[MID - 11.6, MID + 11.5, -370.4, DZ, 10, 1, 6.3, 'u'], [MID - DU - 2.6, MID - DU + 2.6, -363, DZ + 0.6, 10.9, 1, 2.6, 'v'], [MID + DU - 2.6, MID + DU + 2.6, -363, DZ + 0.6, 10.9, 1, 2.6, 'v'], [LW, MID - 11.6, -370.4, -359.2, 8.9, 0], [MID + 11.5, LE, -370.4, -359.2, 8.9, 0]];
   b.m.push(...wings.map(([u0, u1, v0, v1, e, k, r = 0, al = 'u']) => { const t = al === 'v'; return [...P((u0 + u1) / 2, (v0 + v1) / 2), (t ? v1 - v0 : u1 - u0) / 2, (t ? u1 - u0 : v1 - v0) / 2, t ? 1 : 0, e, k, r, 0, k ? SLATE : '6a6e72']; }));
   const M0 = MID - 11.6, M1 = MID + 11.5; b.w.push([...F('W', M0, -370.4, DZ), 8.9, 10, 6.3], [...F('E', M1, -370.4, DZ), 8.9, 10, 6.3]);
   for (const s of [-1, 1]) for (const d of 'EW') b.w.push([...F(d, MID + s * DU + (d === 'E' ? 2.6 : -2.6), -359.2, DZ + 0.6), -1, 10.9, 0]);
-  for (const [a, c, z] of [[-370.4, -359.2, 8.5], [-359.2, 0, -1]]) b.w.push([...F('E', LW, a, c || -352.5), z, 11.2, 0], [...F('W', LE, a, c || -352), z, 11.2, 0]);
+  for (const [a, c, z] of [[-370.4, -359.2, 8.5], [-359.2, 0, -1]]) b.w.push([...F('E', LW, a, c || -355.3), z, 11.2, 0], [...F('W', LE, a, c || -354.8), z, 11.2, 0]);
   b.rf = [[2, b.m.length - 5, -11.1, 0, 1.1, 0.9, 18.2], [2, b.m.length - 5, 11, 0, 1.1, 0.9, 18.2]]; b.sq = true; b.lean = light; b.pipes = (p) => { const [u, v] = uv(p[0], p[1]); return v > -360 && Math.abs(u - MID) < 11; }; b.plan = (r) => (Math.hypot(r[2] - r[0], r[3] - r[1]) < 7.2 && r[5] > 9.5 ? { win: [] } : null);
   for (const m of b.m) if (m[5] === 11.6) m[5] = 11.2;
   for (const w of b.w) if (w[5] === 11.6) w[5] = 11.2;
@@ -206,7 +211,7 @@ function diningFront(P, gbs, tint) {
     g.tri(E.P(0, 0, 10.9), E.P(5.2, 0, 10.9), E.P(2.6, 0, 13.5), [0, 10.9 / B], [5.2 / B, 10.9 / B], [2.6 / B, 13.5 / B], tint); for (const e of [-1, 1]) { const a = 2.6 + e * 2.75, q = [E.P(a, 0.14, 10.85), E.P(2.6, 0.14, 13.6), E.P(2.6, -0.4, 13.6), E.P(a, -0.4, 10.85)], f = [E.P(a, 0.14, 10.6), E.P(2.6, 0.14, 13.35), E.P(2.6, 0.14, 13.6), E.P(a, 0.14, 10.85)]; for (const z of [q, f]) T.quad(...(e < 0 ? z : [z[1], z[0], z[3], z[2]]), ...U, LIME); E.box(T, Math.min(a, a - e * 0.6), Math.max(a, a - e * 0.6), -0.3, 0.16, 10.45, 10.75, LIME); }
     pane(E, gbs, c, 0.3, 11.3, 12.4, 0); E.box(T, 0, 5.2, 0, 0.07, 4.45, 4.6, LIME); E.box(T, c - 0.22, c + 0.22, 0, 0.12, 3.1, 3.8, LIME); for (const q of [-1.05, 1.05]) { const h = win(c + q, 0.42, 0.75, 1.75, { r: 0.35, pt: true, n: 1, ring: 0, z: 0.1 }); E.wall(T, h.a - 0.18, h.b + 0.18, 0.55, 2.3, [h], 0.13, LIME, false); glaze(E, gbs, h, 0.13); }
     // the low links: battlements, a traceried window below a square-headed one
-    const L = s < 0 ? [LW, MID - 11.6] : [MID + 11.5, LE], K = look(P, 'N', -359.2, (L[0] + L[1]) / 2, L[1] - L[0]); { const c = K.L / 2 + s * 0.3, hs = [win(c, 2.5, 0.8, 2.9, { r: 1.3, pt: true, n: 4, ny: [1.9], z: 0.25 }), win(c, 2.4, 5.6, 7.6, { n: 3, ny: [6.6], z: 0.2 })]; K.wall(g, 0, K.L, -1.4, 10, hs, 0, tint, true); for (const h of hs) glaze(K, gbs, h, 0); K.box(T, 0, K.L, 0, 0.07, 4.45, 4.6, LIME); }
+    const L = s < 0 ? [LW, MID - 11.6] : [MID + 11.5, LE], K = look(P, 'N', -359.2, (L[0] + L[1]) / 2, L[1] - L[0]); { const c = K.L / 2 + (K.L > 3.5 ? s * 0.3 : 0), ww = Math.min(2.5, K.L - 0.8), hs = [win(c, ww, 0.8, 2.9, { r: ww * 0.52, pt: true, n: ww > 2 ? 4 : 2, ny: [1.9], z: 0.25 }), win(c, ww - 0.1, 5.6, 7.6, { n: ww > 2 ? 3 : 2, ny: [6.6], z: 0.2 })]; K.wall(g, 0, K.L, -1.4, 10, hs, 0, tint, true); for (const h of hs) glaze(K, gbs, h, 0); K.box(T, 0, K.L, 0, 0.07, 4.45, 4.6, LIME); }
     merlons(K, gbs, 0.2, K.L - 0.2, 0.02, 10, tint, { w: 1, h: 0.5 });
   }
   // a copper lantern with a spire on the ridge
