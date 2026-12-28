@@ -50,16 +50,16 @@
     {
       "actor": "Amara",
       "visibleIrisPx2": [
-        190.56,
-        137.75
+        117.31,
+        124.06
       ],
       "visiblePupilFraction": [
-        1.0,
-        1.0
+        0.9759,
+        0.9869
       ],
       "visualAxisToLensDeg": [
-        1.438,
-        1.681
+        1.427,
+        1.668
       ]
     },
     {
@@ -140,16 +140,16 @@
     {
       "actor": "Tomas",
       "visibleIrisPx2": [
-        127.75,
-        125.19
+        111.69,
+        116.81
       ],
       "visiblePupilFraction": [
-        1.0,
-        0.9923
+        0.9321,
+        0.9652
       ],
       "visualAxisToLensDeg": [
-        1.452,
-        1.705
+        1.446,
+        1.697
       ]
     }
   ]

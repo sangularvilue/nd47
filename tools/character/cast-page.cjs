@@ -13,7 +13,7 @@ const actors = require('../../assets/character/audition.json');
       [...document.querySelectorAll('video')].every(v => v.readyState >= 1));
     assert.deepEqual(await page.locator('#grid a').evaluateAll(links =>
       links.map(a => new URL(a.href).searchParams.get('actor'))), actors.map(a => a.name));
-    assert.deepEqual(await page.locator('img').evaluate(i => [i.naturalWidth, i.naturalHeight]), [2240, 1004]);
+    assert.deepEqual(await page.locator('img').first().evaluate(i => [i.naturalWidth, i.naturalHeight]), [2240, 1004]);
     for (const [i, length] of [7.75, 1].entries()) {
       const video = page.locator('video').nth(i);
       assert.ok(Math.abs(await video.evaluate(v => v.duration) - length) < 0.002);

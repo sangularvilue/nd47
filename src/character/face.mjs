@@ -1,7 +1,7 @@
 import { identities } from './identities.mjs';
 import { stageOf, headScale } from './recipe.mjs';
 import { lipContact } from './lips.mjs';
-import { lidContact, lidFold, socketLift } from './lids.mjs';
+import { lidContact, lidFold, socketLift, socketDepth } from './lids.mjs';
 import { cheekRig } from './cheeks.mjs';
 import * as T from 'three';
 import { smooth, contactWeight } from './performance.mjs';
@@ -344,7 +344,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       // The socket centroid sits above the visible palpebral opening.
       // Centre the pupil in the resting fissure, leaving space below the upper lid.
       eyeball.position.y += socketLift(r, sign) - 0.00194;
-      eyeball.position.z -= 0.00045;
+      eyeball.position.z += socketDepth(r, sign) - 0.00045;
       const ball = new T.Mesh(
         new T.SphereGeometry(0.01523, 40, 24),
         new T.MeshStandardMaterial({ color: '#837b77', roughness: 0.28 }),

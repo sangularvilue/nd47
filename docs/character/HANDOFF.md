@@ -4,7 +4,7 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
-- [Ten actors on one performance](cast.html) · [Edit the cast](../../character.html?take=audition) · [Film portraits](evidence/cast.png) · [WebGL video](evidence/cast-motion.mp4). See sections 63 and 64.
+- [Ten actors on one performance](cast.html) · [Edit the cast](../../character.html?take=audition) · [Film portraits](evidence/cast.png) · [WebGL video](evidence/cast-motion.mp4). See sections 63–65.
 
 - Compare [the latest smile](evidence/measured-comparison.mp4) or [edit frame 115](../../character.html?take=measured&frame=115). See section 62 for the current performance.
 - Watch [Settled](evidence/settled.mp4), then compare [hair and lighting](evidence/tousled-comparison.mp4) and [the eyes](evidence/settled-comparison.mp4) separately. The newer version is on the left. [Frame 132](evidence/settled-round.png) shows the return after a blink. Serve /docs/character/review.html to step through the clip or open /character.html?take=settled&frame=132 to edit the pose. Sections 16–19 cover capture, 54–58 cover the latest film studies and section 8 covers packaging.
@@ -1218,3 +1218,23 @@ node tools/character/package.cjs "$w/character-studio" --review
 ```
 
 52 tests passed. The phone test opened Amara at frame 111 at 390 CSS pixels. The cast page passed at 375 and 1280 pixels and the original review players passed. The portable archive was unzipped for integrity testing and its study assets were compared with the live server.
+
+## 65 · Orbital depth transfer
+
+[Depth comparison](evidence/cast-depth.png) · [Amara](evidence/depth-3.json) · [Tomas](evidence/depth-9.json) · [Current ten-person review](cast.html). Use commit 592cf63 for the original media in section 64. The current sheet and video replace the Amara and Tomas tiles. All other inputs and actor tiles are unchanged.
+
+The old eyeballs intersected the exterior of the lids. The new per-identity Z correction interpolates back to zero with the neutral identity. At audition strength the +X and −X sides move back 1.85 and 1.50 mm for Amara, 1.15 and 0.80 mm for Tomas. No vertical, rotational, material or timing changes. At frame 115 Amara's projected visible iris areas changed from 190.56 and 137.75 to 117.31 and 124.06 square pixels. The photo comparison shows less white below the iris and a less startled expression. Tomas's eye opening is now narrower. Review the lower lid crease and both corners in oblique views before extending this fit to production.
+
+The overlap test projects the front of each sphere onto front-facing skin in head coordinates on a 0.08 mm grid. In a central band extending 8 mm each way, overlap fell by more than 84% in every eye at both frames 0 and 115. Residual corner overlap remains. This is a proxy for visibility and does not measure watertightness. The sight report uses the actual camera and an independent iris depth test. The 53 JS tests pass. Neither protocol substitutes for human perception.
+
+Run cast-sheet.sh from 592cf63 for the before caches and again from this revision for after. Use matched sources on the server for each export. For an existing matching motion cache, select only the two changed actors. For a fresh build omit both names.
+
+```sh
+python tools/character/globe-fit.py "$w/before/3" "$w/ten/3"
+python tools/character/globe-fit.py "$w/before/9" "$w/ten/9"
+python tools/character/cast-sight.py "$w/ten"
+sh tools/character/cast-motion.sh "$w/ensemble" Amara Tomas
+python tools/character/cast-check.py "$w/cast" "$w/ensemble"
+```
+
+Verified both encoded studies against the original images and audio. The revised WebGL movie matches all 930 source tiles with worst mean absolute RGB error 1.432 on a 0–255 scale. The film comparison covers another 48 tiles. Reviewed browser samples 32, 37 and 42 for smile, blink and reopening. Both eyes appear to close and reopen, with some bright lid edges during closure. The long hair and the highlights in Tomas's short cut remain speckled. Both review pages and the ZIP integrity check passed. The phone layout is a Chromium viewport test on the Cloud CPU.

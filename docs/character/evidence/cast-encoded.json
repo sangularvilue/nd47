@@ -11,6 +11,6 @@
     "fps": 12,
     "actorFrames": 930,
     "audioCorrelation": 0.999981,
-    "worstFrameMeanAbsoluteRgbError": 1.4336
+    "worstFrameMeanAbsoluteRgbError": 1.432
   }
 }

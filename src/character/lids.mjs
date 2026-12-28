@@ -98,3 +98,12 @@ export function socketLift(r, sign) {
   const side = sign > 0 ? 0 : 1;
   return 0.001 * (socketSlope[r.identity][side] * (r.strength / 100) - socketSlope.Reed[side] * 0.8);
 }
+
+// Front-to-back offset from the shared globe seat in metres. Measured on
+// the audition shapes against the upper and lower external skin, separately
+// from the vertical opening. Interpolate back to zero on the neutral basis.
+export function socketDepth(r, sign) {
+  if (r.identity === 'Amara') return -(sign > 0 ? 0.00185 : 0.0015) * (r.strength / 107);
+  if (r.identity === 'Tomas') return -(sign > 0 ? 0.00115 : 0.0008) * (r.strength / 90);
+  return 0;
+}

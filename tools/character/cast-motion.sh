@@ -2,7 +2,8 @@
 # Render the editor's interactive preview and play it back at source speed.
 set -eu
 work=$1
-node tools/character/cast-motion.cjs "$work"
+shift
+node tools/character/cast-motion.cjs "$work" "$@"
 set --
 for i in 0 1 2 3 4 5 6 7 8 9; do
   set -- "$@" -framerate 12 -i "$work/$i/%d.jpg"

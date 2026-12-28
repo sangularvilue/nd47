@@ -7,6 +7,10 @@ const { join } = require('node:path');
 const out = process.argv[2];
 const recipes = require('../../assets/character/audition.json');
 const clip = require('../../assets/character/audition-track.json');
+// Optional actor names refresh just those tiles in a matching full cache.
+const selected = new Set(process.argv.slice(3));
+for (const name of selected)
+  if (!recipes.some(r => r.name === name)) throw Error('Unknown cast member ' + name);
 runCache(async (page) => {
   await page.exposeFunction('writeShot', (i, f, data) => {
     writeFileSync(join(out, String(i), String(f) + '.jpg'), Buffer.from(data.split(',')[1], 'base64'));
@@ -19,6 +23,7 @@ runCache(async (page) => {
     window.portrait = createStage(mount);
   });
   for (const [i, r] of recipes.entries()) {
+    if (selected.size && !selected.has(r.name)) continue;
     mkdirSync(join(out, String(i)), { recursive: true });
     await page.evaluate(async ({ i, r, clip }) => {
       const canvas = document.querySelector('canvas');

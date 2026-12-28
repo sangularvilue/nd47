@@ -1026,3 +1026,16 @@ test('the audition uses ten different facial shapes on the same wardrobe and rig
     }
   }
 });
+
+test('orbital depth follows strength without shifting the common neutral head', async () => {
+  const { socketDepth } = await import('../../src/character/lids.mjs');
+  for (const actor of JSON.parse(load('audition.json'))) {
+    for (const sign of [1, -1]) {
+      const z = socketDepth(actor, sign);
+      assert.ok(Math.abs(socketDepth({ ...actor, strength: 0 }, sign)) === 0);
+      assert.equal(socketDepth({ ...actor, strength: actor.strength / 2 }, sign), z / 2);
+      if (['Amara', 'Tomas'].includes(actor.identity)) assert.ok(z < 0 && z > -0.002);
+      else assert.equal(z, 0);
+    }
+  }
+});
