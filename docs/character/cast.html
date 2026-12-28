@@ -31,10 +31,20 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #reading .marks { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px }
 #reading output { font-variant-numeric:tabular-nums; color:#a8e5cb }
 @media(max-width:740px){ #reading { grid-template-columns:minmax(0,1fr); gap:16px } #reading video { max-width:384px } }
+#poses { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 }
+#poses button { border:1px solid #545c61; border-radius:7px; font:inherit; background:#202529; color:inherit; padding:8px 14px; cursor:pointer }
+#poses button[aria-pressed=true] { background:#b1ebce; color:#172920 }
+#portraits { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:18px 10px }
+#portraits a { text-decoration:none }
+#portraits span { display:block; overflow:hidden; aspect-ratio:1; margin-bottom:5px; border-radius:8px }
+#portraits img { width:400%; height:100%; border-radius:0; transform:translateX(var(--offset,0%)) }
+#portraits a:hover span { outline:2px solid #a8e5cb }
+@media(max-width:950px) { #portraits { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:580px) { #portraits { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#quiet">Compare the new take ↓</a> &nbsp; <a href="#reading">Watch the longer reading ↓</a> &nbsp; <a href="#fixed">Compare faces with hair held constant ↓</a> &nbsp; <a href="#ages">Earlier age study ↓</a>
+<a href="#ensemble">See all ten ↓</a> &nbsp; <a href="#quiet">Compare the new take ↓</a> &nbsp; <a href="#reading">Watch the longer reading ↓</a> &nbsp; <a href="#fixed">Compare faces with hair held constant ↓</a> &nbsp; <a href="#ages">Earlier age study ↓</a>
 <div class="row"><p>Same words, timing, camera setup and jacket. Select a name to edit that character at the same moment in the reading. Save JSON keeps your changes.</p>
 <a class="pick" href="../../character.html?take=audition">Open the cast ↗</a></div>
 <a href="evidence/cast.png"><img src="evidence/cast.png" width="2240" height="1004" style="height:auto" alt="Cycles portraits at frame 115. Reed, Ellis, Lane, Amara and Mina above Soren, Celia, Niko, Imani and Tomas."></a>
@@ -120,6 +130,21 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <a href="../../character.html?take=quiet&amp;actor=Imani&amp;frame=115">Try Imani ↗</a>
 <a href="evidence/quiet.mp4">Open video</a></div>
 </section>
+<section id="ensemble">
+<h2>Ten faces at the same instant</h2>
+<p>Switch poses to see how each face handles the same performance. Select a portrait to edit that actor at the selected frame in WebGL. Each still uses Cycles with the newer brow hairs and full facial ageing.</p>
+<div id="poses" role="group" aria-label="Choose a moment">
+<button data-frame="0">Opening pose</button>
+<button data-frame="111">M · lips together</button>
+<button data-frame="115">May · vowel</button>
+<button data-frame="123">Blink</button>
+</div>
+<div id="portraits"></div>
+<p><small>Four separate frames per actor at 448 × 448. <a href="evidence/quiet-audit.json">Inspect the landmark checks</a></small></p>
+<details><summary>Compare the brow hairs on Reed</summary>
+<p>Left shows the brow in the video. Right adds a layer of finer hairs under the existing strands. Both use the same camera, pose and lighting.</p>
+<a href="evidence/quiet-brows.jpg"><img src="evidence/quiet-brows.jpg" alt="Reed before and after the denser brow groom"></a></details>
+</section>
 <h2>Inspect the source</h2>
 <p><a href="../../assets/character/audition.json">Ten recipes</a> · <a href="../../assets/character/audition-track.json">Full performance</a> · <a href="evidence/cast-audit.json">Landmark measurements</a> · <a href="../../assets/character/NOTICE.md">Credits</a></p>
 <script type="module">
@@ -167,5 +192,29 @@ for(const actor of actors) {
   link.append(detail);
   document.getElementById('grid').append(link);
 }
+const portraits = document.getElementById('portraits');
+const cards = actors.map((actor, i) => {
+  const card = document.createElement('a');
+  const crop = document.createElement('span');
+  const image = new Image();
+  image.src = 'evidence/quiet-' + i + '.jpg';
+  image.alt = '';
+  crop.append(image);
+  card.append(crop, actor.name + ' ↗');
+  portraits.append(card);
+  return card;
+});
+const poses = [...document.querySelectorAll('#poses button')];
+function choosePose(index) {
+  const frame = poses[index].dataset.frame;
+  poses.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+  portraits.style.setProperty('--offset', -25 * index + '%');
+  cards.forEach((card, i) => {
+    card.href = '../../character.html?take=quiet&actor=' + encodeURIComponent(actors[i].name) + '&frame=' + frame;
+    card.title = 'Edit ' + actors[i].name + ' at frame ' + frame;
+  });
+}
+poses.forEach((b, i) => b.onclick = () => choosePose(i));
+choosePose(0);
 </script>
 </html>

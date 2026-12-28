@@ -21,6 +21,23 @@ const actors = require('../../assets/character/audition.json');
       await page.waitForFunction(i => document.querySelectorAll('video')[i].currentTime > 0.25, i);
       await video.evaluate(v => v.pause());
     }
+    const cards = page.locator('#portraits a');
+    assert.equal(await cards.count(), actors.length);
+    await page.waitForFunction(() => [...document.querySelectorAll('#portraits img')].every(i => i.complete));
+    const sizes = await cards.evaluateAll(nodes => nodes.map(card => {
+      const img = card.querySelector('img');
+      return [img.naturalWidth, img.naturalHeight];
+    }));
+    for (const dims of sizes) assert.deepEqual(dims, [1792, 448]);
+    for (const [index, n] of [0, 111, 115, 123].entries()) {
+      await page.click('#poses button[data-frame="' + n + '"]');
+      const selected = await cards.evaluateAll(nodes => nodes.map(card => {
+        const crop = card.querySelector('span').getBoundingClientRect();
+        const image = card.querySelector('img').getBoundingClientRect();
+        return [new URL(card.href).search, Math.round((crop.left - image.left) / crop.width)];
+      }));
+      assert.deepEqual(selected, actors.map(a => ['?take=quiet&actor=' + a.name + '&frame=' + n, index]));
+    }
     const take = page.locator('#take');
     for (const [selector, frame] of [['[data-at="123"]', 123], ['#back', 122], ['#forward', 123], ['[data-at="220"]', 220]]) {
       await page.click(selector);

@@ -1370,3 +1370,17 @@ The new take reads less like a forced smile but can look apprehensive. The eyes 
 The two-second proof uses 2ca0e95. The [704 px comparison](evidence/quiet-brows.jpg) uses that version on the left and 5dc1e29 on the right. To reproduce, use the quiet export from §70, change Cycles arguments to `704 16 0 1 1 tousled passes` and resolve the EXR with the same filaments settings. The extra brow layer is film-only. It follows the same UV root chart, brow density and graying controls. The gray material uses the last valid slot.
 
 The [cast audit](evidence/quiet-audit.json) covers ten actors at fifty sampled frames each. The largest signed central gap at the sampled seals was −0.039 mm. The browser test switches Reed to Imani at frame 123, holds a 37% delivery mix and checks the saved performance. Use Performance & export → Quieter delivery. Moving to zero restores the original generated speech with the same gaze and neck curves. Returning to 100% restores the quieter take. Neither setting changes voice timing. The slider is offered on the quiet track. Run `node --test tools/character/test.mjs` and `node tools/character/mature-ui.cjs --quiet`.
+
+## 72 · Ten actors, four matching film poses
+
+[Open the synchronized portrait selector](cast.html#ensemble). Pick one frame for all ten, then open a portrait to edit that recipe at the same instant. Stills are 448 px Cycles renders, 8 samples each. The four columns are opening pose, M closure, vowel and blink. All use maturity 1 to stress the same rig. These are not ten guesses at chronological age.
+
+Use f25aa90 for the rig and the browser server, with the §70 dependencies. Run the check from this review commit. The first caches predate the slider and use its identical 100% setting.
+
+```sh
+FILAMENTS_LIB=/workspace/hero/finish/filaments.so bash tools/character/quiet-cast.sh /dev/shm/quiet-cast
+python tools/character/check-quiet-cast.py /dev/shm/quiet-cast
+node tools/character/cast-page.cjs
+```
+
+The [image check](evidence/quiet-images.json) compares every decoded tile to the original render, and checks recipe, frame numbers and track. The automated page check exercises the four offsets and all forty edit links. Soren still reads young, Imani and Celia have a short crown and hanging sheet of hair, and the face texture leaves stubble even at zero. These frames preserve that baseline.
