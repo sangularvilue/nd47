@@ -130,10 +130,10 @@ export function laid(F, gbs, h, o, { n = 5, ny = [], frame = STONE_FRAME, w = 0.
   for (const y of ny) F.flat(T, h.a, h.b, y - w / 2, y + w / 2, o + 0.045, frame); if (ring) { band(F, T, h, o + 0.07, -0.04, ring, col, N); F.flat(T, h.a - ring, h.a + 0.04, h.y0, h.y1, o + 0.07, col); F.flat(T, h.b - 0.04, h.b + ring, h.y0, h.y1, o + 0.07, col); }
 }
 // a deep pointed arch with doors at its foot and a great window over them; the wall needs the hole { a, b, y0, y1: spring, r, pt }. doors: [middle, width] each
-export function greatArch(F, gbs, h, o, { deep = 1, ring = 0.7, sill = 3.3, n = 5, ny = [], doors = [], oak = [0.34, 0.13, 0.045], back = LIME_D, inset = 0.35 } = {}) {
+export function greatArch(F, gbs, h, o, { deep = 1, ring = 0.7, sill = 3.3, n = 5, ny = [], doors = [], oak = [0.34, 0.13, 0.045], back = LIME_D, inset = 0.35, trace = true } = {}) {
   const T = gbs.trim, G = gbs.glass || gbs.units, i = o - deep, c = arc(h, 12); T.quad(F.P(h.a, o, h.y0), F.P(h.a, i, h.y0), F.P(h.a, i, h.y1), F.P(h.a, o, h.y1), ...U, LIME); T.quad(F.P(h.b, i, h.y0), F.P(h.b, o, h.y0), F.P(h.b, o, h.y1), F.P(h.b, i, h.y1), ...U, LIME);
   for (let k = 0; k < 12; k++) { const [a, b] = [c[k], c[k + 1]]; T.quad(F.P(a[0], i, a[1]), F.P(b[0], i, b[1]), F.P(b[0], o, b[1]), F.P(a[0], o, a[1]), ...U, LIME); T.quad(F.P(a[0], i, h.y1), F.P(b[0], i, h.y1), F.P(b[0], i, b[1]), F.P(a[0], i, a[1]), ...U, back); } F.flat(T, h.a, h.b, h.y0, h.y1, i, back);
-  const R = (h.b - h.a) / 2, w = { a: h.a + inset, b: h.b - inset, y0: sill, y1: h.y1, r: h.r * (R - inset) / R, pt: h.pt }; laid(F, gbs, w, i + 0.03, { n, ny, ring: 0 }); F.box(T, h.a, h.b, i, i + 0.2, sill - 0.35, sill, LIME); F.flat(G, w.a, w.b, 0, sill - 0.35, i + 0.02, [1, 1, 1]);
+  const R = (h.b - h.a) / 2, w = { a: h.a + inset, b: h.b - inset, y0: sill, y1: h.y1, r: h.r * (R - inset) / R, pt: h.pt }; laid(F, gbs, w, i + 0.03, { n, ny, ring: 0, trace }); F.box(T, h.a, h.b, i, i + 0.2, sill - 0.35, sill, LIME); F.flat(G, w.a, w.b, 0, sill - 0.35, i + 0.02, [1, 1, 1]);
   for (const [m, k] of doors) oakDoor(F, gbs, m - k / 2, m + k / 2, 2.35, i + 0.06, oak); T.quad(F.P(h.a, i, 0.03), F.P(h.a, o + 0.05, 0.03), F.P(h.b, o + 0.05, 0.03), F.P(h.b, i, 0.03), ...U, LIME_D);
   if (ring) { band(F, T, h, o + 0.06, 0, ring, LIME); band(F, T, h, o + 0.13, ring - 0.16, ring, LIME); for (const [a, b] of [[h.a - ring, h.a], [h.b, h.b + ring]]) F.flat(T, a, b, h.y0, h.y1, o + 0.06, LIME); }
 }

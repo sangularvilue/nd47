@@ -8,6 +8,7 @@ import { lotBays } from './bays.js';
 import { obb, inPoly, mulberry, centroid } from './geo.js';
 import { makeCrowd } from './crowd.js';
 import { fillCampus, TOTAL, WALKING } from './crowd/campus.js';
+import { onSteps } from './crowd/steps.js';
 import { atAnchor, gameDay } from './crowd/gameday.js';
 import { buildTraffic } from './traffic.js';
 import { buildCars } from './cars.js';
@@ -127,7 +128,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   }
   // once everything solid is known: { renderer, sunDir, TER, colliders, gates }
   function finish(o) {
-    gear.settle?.(SURF.h); if (!many) return; const t = performance.now(), f = fillCampus({ data, kit, scene, ...o, quality: opts.masses, total: many, standing, onWalk, cars, centre: S, quad: Q, games, units: set.units, from: set.units.filter((u) => u.name !== 'toilets').map((u) => ({ x: u.x, y: u.y, w: 0.25 })) }); standing = []; crowd = api.crowd = makeCrowd(kit, people, scene, { ...opts.crowd, lod: opts.near || opts.crowd.lod, far: f.masses.level.reach + 40, farMax: f.masses.level.most + 60, masses: f.masses });
+    gear.settle?.(SURF.h); if (!many) return; if (!opts.lite) standing.push(...onSteps(data, o.rim)); const t = performance.now(), f = fillCampus({ data, kit, scene, ...o, quality: opts.masses, total: many, standing, onWalk, cars, centre: S, quad: Q, games, units: set.units, from: set.units.filter((u) => u.name !== 'toilets').map((u) => ({ x: u.x, y: u.y, w: 0.25 })) }); standing = []; crowd = api.crowd = makeCrowd(kit, people, scene, { ...opts.crowd, lod: opts.near || opts.crowd.lod, far: f.masses.level.reach + 40, farMax: f.masses.level.most + 60, masses: f.masses });
     api.traffic = opts.traffic === false ? null : buildTraffic({ data, scene, models: opts.cars, carOpts: opts.carOpts, TER: o.TER, routes: { circuits: [...f.routes.circuits, ...f.flow.circuits] }, masses: f.masses, centre: S, share: opts.lite ? 0.35 : 1 });
     api.masses = f.masses; api.filled = f; api.count = people.length + f.masses.count; api.around = { *[Symbol.iterator]() { yield* people; yield* f.masses.out; } }; api.took = Math.round(performance.now() - t);
   }

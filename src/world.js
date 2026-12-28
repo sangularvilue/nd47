@@ -159,7 +159,7 @@ export function buildWorld(data, T, scene, env) {
     const glossy = waterPolys.filter((a) => !mirrored.includes(a)), grown = (a) => (a.o.length > 20 ? outset(a.o, 1.6) : a.o); // reach under the bank: the shore is where the ground rises through the water
     {
       const gb = new GeoBuilder();
-      for (const a of glossy) if (a !== pool || T.lite) capPoly(gb, grown(a), a.hl, (a.level ?? 0) + (a.o.length > 20 ? 0 : 0.02), 6, [1, 1, 1]);
+      for (const a of glossy) if (T.lite || (a !== pool && a.n !== 'Clark Memorial Fountain')) capPoly(gb, grown(a), a.hl, (a.level ?? 0) + (a.o.length > 20 ? 0 : 0.02), 6, [1, 1, 1]);
       const gm = new THREE.Mesh(gb.build(), new THREE.MeshStandardMaterial({ color: 0x18241c, roughness: 0.05, metalness: 0.0, normalMap: waveTexture(), normalScale: new THREE.Vector2(0.06, 0.06) }));
       gm.receiveShadow = true; scene.add(gm);
     }
