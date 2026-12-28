@@ -26,7 +26,7 @@ export class LensEffect extends Effect {
         float star = arm * (0.40 * exp(-r * 13.0) + 0.050 * exp(-r * 4.0)) * smoothstep(0.004, 0.03, r);
         float streak = exp(-abs(d.y) * 260.0) * exp(-abs(d.x) * 5.5) * 0.09;
         vec3 c = uRad * (glare + star) + dot(uRad, vec3(0.33)) * streak * vec3(1.0, 0.86, 0.70);
-        c += uRad * texture2D(uDirt, uv).r * (0.055 * exp(-r * 3.2) + 0.004);
+        c += uRad * texture2D(uDirt, uv).r * (0.032 * exp(-r * 3.2) + 0.004);
         vec3 g = vec3(0.0); // ghosts sit on the line through the frame centre
         g += disc(p, -s * 0.42, 0.050, 0.10) * vec3(0.50, 0.62, 0.42) * 0.0062;
         g += disc(p, -s * 0.78, 0.115, 0.05) * vec3(0.72, 0.50, 0.34) * 0.0034;

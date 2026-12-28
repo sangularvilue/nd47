@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { TER } from '../terrain.js';
 import { SURF } from '../surface.js';
-import { GroundMaps, setGround, groundMaterial, terrainTiles, loadGround } from '../ground.js';
+import { GROUND, GroundMaps, setGround, groundMaterial, terrainTiles, loadGround } from '../ground.js';
 import { inPoly, obb } from '../geo.js';
 import { dress } from './walks/dressing.js';
 import { plan, chains, minus, areaOf, boxOf, Grid, KIND, rnd } from './walks/plan.js';
@@ -91,6 +91,7 @@ function compile(ctx, maps, tags, stage, relief, group) {
   F?.lay(S);
   for (const { a, id, o, T, G } of squares) { const d = G ? G.d : o.u, fr = S.frame(d[0], d[1], G ? G.s0 : o.c[0] * d[0] + o.c[1] * d[1], G ? G.t0 : o.c[1] * d[0] - o.c[0] * d[1], 1, G ? -G.g : a.kind === 12 ? -1 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0); for (const A of sample ? T : partsOf(T, minus, (b) => P.grid.near(b))) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } }
 
+  GROUND.seams = P.seams; // for the leaves that catch in them
   if (relief) { for (const e of P.edges) S.edge(e); for (const e of P.seams) S.seam(e); } // sides that meet turf; cold joints between neighbouring pours
 
   // ironwork: warning plates where a walk meets a street, box lids, round covers, drains at the low points
