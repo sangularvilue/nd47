@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 28 Dec 2026 · Age without graying
+
+754c518 updates the existing maturity control. [Compare three pairs and Reed speaking](../docs/character/cast.html#fixed). §67 of the [handoff](../docs/character/HANDOFF.md) covers reproduction and the full-strength checks on ten adults. The earlier age sheet stays as reference. No live integration changes. The older faces still read too young and the brow can bias the expression toward worry.
+
 ## 28 Dec 2026 · Age range
 
 5e16895 adds [ten age variants and a synchronized three-stage clip](../docs/character/cast.html#ages). [Edit Soren](../character.html?take=ages&actor=Soren) or try the [unlabeled study](../docs/character/age-study.html) first. Section 66 of the [handoff](../docs/character/HANDOFF.md) has reproduction commands and visual failures. Keep the original adult audition as the comparison. The new optional maturity control defaults to zero. The 58 tests, editor, both review pages, media and ZIP checks passed. Younger faces still read too old and the cast remains visibly CG. No human study results or live campus changes.
