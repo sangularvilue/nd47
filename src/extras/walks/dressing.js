@@ -34,7 +34,7 @@ export async function dress(ctx, S, group) {
     groundUniforms(sh); sh.uniforms.uEye = uEye;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + head + '#define TURF_VERTEX\n' + LAWN_GLSL + '\nuniform vec3 uEye; attribute float aT; varying vec3 vTC;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = turnY(normal, iA.w);')
       .replace('#include <begin_vertex>', place('vec3(iB.x)') + ' { vec2 pl = vec2(iA.x, -iA.z); Sward sw = sward(pl, 0.05, 1.0, 0.05, 4.0, textureLod(uGB, (pl - uGBd.xy) / uGBd.zw, 0.0), GN(pl / 173.0), GN(pl / 23.0), GN(pl / 4.1), GN(pl / 0.9)); vTC = mix(sw.tint, STRAW * 0.9, step(0.80 - sw.dry * 0.4, iB.y)) * mix(0.40, 1.35, aT) * (0.8 + 0.4 * iB.z); }');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTC;').replace('#include <map_fragment>', 'diffuseColor.rgb = vTC;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTC;').replace('#include <map_fragment>', 'diffuseColor.rgb = vTC;').replace('#include <normal_fragment_maps>', 'normal = normalize(vNormal);'); // lit from above on both faces: turned round, a blade's back was black
   });
   const atlas = await new THREE.TextureLoader().loadAsync(new URL('../../../assets/walks/leaves.webp', import.meta.url).href); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
   const lm = patch(new THREE.MeshStandardMaterial({ map: atlas, alphaTest: 0.45, roughness: 0.78, side: THREE.DoubleSide }), 'walkLeaf', (sh) => {
@@ -46,7 +46,7 @@ export async function dress(ctx, S, group) {
   const put = (g, i, x, y, z, yaw, a, b, c, d) => { const A = g.attributes.iA.array, B = g.attributes.iB.array, k = i * 4; A[k] = x; A[k + 1] = z; A[k + 2] = -y; A[k + 3] = yaw; B[k] = a; B[k + 1] = b; B[k + 2] = c; B[k + 3] = d; };
   let t = 0, l = 0;
   const fringe = (i, X, Y) => { // one stretch of outline
-    const a = S.at[i] * 2, cell = S.ref[i], ax = V[a], ay = V[a + 1], ex = V[a + 2] - ax, ey = V[a + 3] - ay, nx = V[a + 4], ny = V[a + 5], L = Math.sqrt(ex * ex + ey * ey), mx = ax + ex / 2, my = ay + ey / 2; if ((mx - X) ** 2 + (my - Y) ** 2 > R * R) return; const key = Math.round(mx * 50) * 73 + Math.round(my * 50) * 7919, sh = shade(mx, my), yaw = Math.atan2(ny, nx) + Math.PI; // blades fall towards the slab
+    const a = S.at[i] * 2, cell = S.ref[i], ax = V[a], ay = V[a + 1], ex = V[a + 2] - ax, ey = V[a + 3] - ay, nx = V[a + 4], ny = V[a + 5], L = Math.sqrt(ex * ex + ey * ey), mx = ax + ex / 2, my = ay + ey / 2; if ((mx - X) ** 2 + (my - Y) ** 2 > R * R) return; const key = Math.round(mx * 50) * 73 + Math.round(my * 50) * 7919, sh = shade(mx, my), yaw = Math.atan2(ny, nx) + Math.PI; S.dist(mx + nx * 0.25, my + ny * 0.25); if (S.d[0] < 0.12 || S.d[1] < 0.05 || S.d[2] < 0.05 || S.rest(mx + nx * 0.12, my + ny * 0.12) != null) return; // another walk goes on there: no turf. Blades fall towards the slab
     for (let i = 0, m = Math.floor(L / 0.04); i < m; i++) { // overhang
       const h = rnd(key + i * 13), u = (i + h) / m, x = ax + ex * u, y = ay + ey * u, clump = rnd(Math.round(x * 1.7) * 31 + Math.round(y * 1.7) * 577); if (rnd(key + i * 13 + 1) > 0.22 + 1.0 * clump * (1 - 0.6 * sh) || t >= nT) continue;
       const o = 0.004 + 0.035 * rnd(key + i * 13 + 2); put(G, t++, x + nx * o, y + ny * o, TER.h(x, y) - 0.004, yaw + (h - 0.5) * 1.5, 0.6 + 0.75 * rnd(key + i * 13 + 3) * (0.5 + clump), rnd(key + i * 13 + 4), rnd(key + i * 13 + 5), 0);

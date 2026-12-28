@@ -99,7 +99,7 @@ export function makeSky(scene, renderer, sunDir, { clouds: cloudUrl = null } = {
   let envRT = null; const out = { sky, shared, env: null, lut: lutRT.texture };
   const bakeEnv = () => { const n = pmrem.fromScene(es, 0, 0.1, 1000); out.env = n.texture; scene.environment = n.texture; envRT?.dispose(); envRT = n; };
   bakeEnv();
-  const show = (t) => { t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; shared.uClouds.value = t; shared.uHasClouds.value = 1; bakeEnv(); };
+  const show = (t) => { t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; shared.uClouds.value = t; shared.uHasClouds.value = 1; bakeEnv(); pmrem.dispose(); /* its working copy is as large as the result */ };
   out.ready = !cloudUrl ? Promise.resolve() : filmImage('clouds.webp', 'flipY').then((b) => { if (b) { const t = new THREE.Texture(b); t.flipY = false; show(t); return; } return new Promise((res) => new THREE.TextureLoader().load(cloudUrl, (t) => { show(t); res(); }, undefined, () => res())); });
   let time = 0;
   out.update = (dt) => { time += dt; slideClouds(time); };

@@ -3,6 +3,7 @@ import { earlyZScene } from './earlyz.js';
 import { fuse } from './ranges.js';
 import { settle } from './memory.js';
 import { compileWorld } from './compile.js';
+import { foldScene } from './fold.js';
 
 const nap = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -10,9 +11,10 @@ const nap = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 // meanwhile; a phone gets a few at a time, and nothing else on top.
 export async function warmUp(renderer, scene, camera, { status = () => {}, maps, lite = false } = {}) {
   scene.updateMatrixWorld(true); if (!/[?&]noearlyz/.test(location.search)) earlyZScene(scene); if (!/[?&]nofuse/.test(location.search)) fuse(scene);
+  if (lite && !/[?&]nofold/.test(location.search)) console.log('fold', JSON.stringify(foldScene(scene)));
   const done = compileWorld(renderer, scene, camera, { batch: lite ? 60 : 0 }); if (lite) await done;
   await nap();
-  await settle(renderer, scene, camera, { maps, onProgress: (n, m) => status(`Handing the campus to the graphics card… ${n}/${m}`) });
+  await settle(renderer, scene, camera, { maps, lite, onProgress: (n, m) => status(`Handing the campus to the graphics card… ${n}/${m}`) });
   status('Compiling shaders…'); await done;
 }
 

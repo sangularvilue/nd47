@@ -58,7 +58,8 @@ export function level(mesh, k) {
   else { const g = new THREE.BufferGeometry(), a = p.levels[0], I = new Uint32Array(a.length); for (let i = 0; i < I.length; i++) I[i] = a[i] + p.v0; for (const n in p.far.attributes) g.setAttribute(n, p.far.attributes[n]); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingBox = p.far.boundingBox; g.boundingSphere = p.far.boundingSphere; g.part = true; p.view = g; p.own = true; }
   mesh.geometry = p.view; mesh.layers.mask = p.shown() ? 0 : 1;
 }
-const TAKE = /^\|?(groundc?(\||$)|mulch)/, OWN = ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow'];
+export const TAKE = /^\|?(groundc?(\||$)|mulch)/;
+const OWN = ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow'];
 const plain = (o) => o.isMesh && o.constructor === THREE.Mesh && !Array.isArray(o.material) && !o.customDepthMaterial && !o.customDistanceMaterial && !o.userData.ranges && !o.userData.dynamic && !o.userData.thing && !o.userData.allCascades && o.layers.mask === 1 && o.frustumCulled && !OWN.some((k) => Object.hasOwn(o, k));
 const still = (g) => !g.isInstancedBufferGeometry && g.attributes.position && !Object.keys(g.morphAttributes).length && !g.userData.keep && !g.part && g.drawRange.start === 0 && g.drawRange.count === Infinity && Object.values(g.attributes).every((a) => a.isBufferAttribute && !a.isInstancedBufferAttribute && !a.isGLBufferAttribute && a.usage === THREE.StaticDrawUsage && a.array?.length) && (!g.index || (g.index.usage === THREE.StaticDrawUsage && g.index.array.length));
 

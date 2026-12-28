@@ -145,7 +145,7 @@ export class Store {
     const x0 = Q[2 * i0], y0 = Q[2 * i0 + 1], X = Q[2 * i1] - x0, Y = Q[2 * i1 + 1] - y0, m = Math.max(1, Math.ceil(Math.hypot(X, Y) / 0.9)), dx = this.c[ref * C + 4], dy = this.c[ref * C + 5];
     for (let i = 0; i < m; i++) {
       const xa = x0 + X * i / m, ya = y0 + Y * i / m, xb = x0 + X * (i + 1) / m, yb = y0 + Y * (i + 1) / m, h00 = this.top(ref, xa, ya, j), h01 = this.top(ref, xa, ya, j + 1), h10 = this.top(ref, xb, yb, j), h11 = this.top(ref, xb, yb, j + 1), up = h00 + h10 > h01 + h11, s = up ? 1 : -1, r = e - s * 0.03, ta = this.off(ref, xa, ya), tb = this.off(ref, xb, yb);
-      const v = this.vert(xa, Math.min(h00, h01) - 0.002, ya, s * dx, 0.4, -s * dy, r, ta, hw, kk, dx, dy, 0.7, 0); this.vert(xb, Math.min(h10, h11) - 0.002, yb, s * dx, 0.4, -s * dy, r, tb, hw, kk, dx, dy, 0.7, 0); this.vert(xb, Math.max(h10, h11), yb, s * dx, 0.4, -s * dy, r, tb, hw, kk, dx, dy, 0.1, 0); this.vert(xa, Math.max(h00, h01), ya, s * dx, 0.4, -s * dy, r, ta, hw, kk, dx, dy, 0.1, 0);
+      const v = this.vert(xa, Math.min(h00, h01) - 0.002, ya, s * dx, 0.4, -s * dy, r, ta, hw, kk, dx, dy, 0.55, 0); this.vert(xb, Math.min(h10, h11) - 0.002, yb, s * dx, 0.4, -s * dy, r, tb, hw, kk, dx, dy, 0.55, 0); this.vert(xb, Math.max(h10, h11), yb, s * dx, 0.4, -s * dy, r, tb, hw, kk, dx, dy, 0.1, 0); this.vert(xa, Math.max(h00, h01), ya, s * dx, 0.4, -s * dy, r, ta, hw, kk, dx, dy, 0.1, 0);
       if (up) { this.rim(v, v + 2, v + 1); this.rim(v, v + 3, v + 2); } else { this.rim(v, v + 1, v + 2); this.rim(v, v + 2, v + 3); }
     }
   }
