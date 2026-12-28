@@ -34,7 +34,7 @@ function block(w, h, d, seed, rough, step, wet, panel = -1) {
 const WORDS = ['PRO PATRIA ET PACE', 'WORLD WAR II', 'KOREA', 'VIETNAM'];
 function carving() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 78px Georgia, "Times New Roman", serif';
-  WORDS.forEach((w, i) => { if ('letterSpacing' in x) x.letterSpacing = '8px'; const l = x.measureText(w).width, k = Math.min(1, 940 / l); x.save(); x.translate(512, i * 128 + 66); x.scale(k, 1); x.fillText(w, 0, 0); x.restore(); });
+  WORDS.forEach((w, i) => { if ('letterSpacing' in x) x.letterSpacing = '8px'; const l = x.measureText(w).width, k = Math.min(1, 740 / l); x.save(); x.translate(512, i * 128 + 66); x.scale(k, Math.sqrt(k)); x.fillText(w, 0, 0); x.restore(); }); // clear of the split edges at both ends
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t;
 }
 

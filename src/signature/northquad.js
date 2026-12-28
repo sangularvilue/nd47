@@ -6,7 +6,7 @@ import { Face, LIME, LIME_D, rect } from './sash.js';
 import { CELL, openRect } from '../windows.js';
 import { heroSolids } from './north.js';
 import { W } from '../geo.js';
-import { cage } from './hardware.js';
+import { cage, leaf, lobby } from './hardware.js';
 import { brickPorch, copperPipes } from './zahm.js';
 
 const BP = 152170417, FARLEY = 152173979, GEDDES = 16148836, CARROLL = 206874639, LEWIS = 3184210, KEENAN = 152170433, OLD = 594304561, CHAPEL = 594304557;
@@ -78,10 +78,10 @@ export function prepareNorthQuad(data) {
     const P = turn(b.ax), v = -54.06, e = 12.78, f = v - 1.0, uv = (x, y) => { const c = Math.cos(b.ax), s = Math.sin(b.ax); return [x * c + y * s, y * c - x * s]; }, list = [], row = (ss, low) => ss.flatMap((s) => [...pair(s, 5.75, 0.95, 1.9, 0.6), ...pair(s, 9.55, 0.95, 1.9, 0.6), ...(low ? pair(s, 1.4, 0.85, 2.3, 0.55) : [])]), belt = [4.75, 5.0];
     for (const w of b.w) { const a = uv(w[0], w[1]), q = uv(w[2], w[3]); if (Math.abs(a[1] - v) < 0.3 && Math.abs(q[1] - v) < 0.3) continue; const L = Math.hypot(w[2] - w[0], w[3] - w[1]); list.push({ a, b: q, y0: w[4], y1: w[5], gab: w[6], own: w[6] > 0 ? 1 : 0, belt, win: w[6] > 0 ? [1.6, 11.7].flatMap((s) => [1.4, 5.75, 9.55].map((y) => [s, y, 0.95, 1.9])).concat(a[0] > 320 ? [...pair(L / 2, 5.75), ...pair(L / 2, 9.55), ...pair(L / 2, 13.6)] : pair(L / 2, 13.9)) : (l) => every(l, 4.2, [1.4, 5.75, 9.55], (s, y) => pair(s, y, 0.95, 1.9, 0.6)), bay: w[6] > 0 && a[0] < 320 ? [L / 2, 2.6, 1.9, 12.1, 1] : null }); }
     const us = uv(309.7, -38.9)[0], ue = uv(340, -37.4)[0], [ga, gb] = [319.3, 325.6];
-    list.push({ a: [us, v], b: [ga, v], y1: e, belt, win: row([2.2, 5.9, 9.5]), holes: lancets([2.2, 5.9, 9.5]) }, { a: [ga, v], b: [ga, f], y1: 13.2 }, { a: [ga, f], b: [gb, f], y1: 13.2, gab: 3.9, own: 1, win: [[2.75, 11.6, 0.8, 1.7], [3.55, 11.6, 0.8, 1.7]] }, { a: [gb, f], b: [gb, v], y1: 13.2 }, { a: [gb, v], b: [ue, v], y1: e, belt, win: row([2.2, 5.9, 9.6], 1) }); walls(b, list);
+    list.push({ a: [us, v], b: [ga, v], y1: e, belt, win: row([2.2, 5.9, 9.5]), holes: lancets([2.2, 5.9, 9.5]) }, { a: [ga, v], b: [ga, f], y1: 13.2 }, { a: [ga, f], b: [gb, f], y1: 13.2, gab: 3.9, own: 1, hole: [3.15 - 1.35, -1.5, 3.15 + 1.35, 4], win: [[2.75, 11.6, 0.8, 1.7], [3.55, 11.6, 0.8, 1.7]] }, { a: [gb, f], b: [gb, v], y1: 13.2 }, { a: [gb, v], b: [ue, v], y1: e, belt, win: row([2.2, 5.9, 9.6], 1) }); walls(b, list);
     const [x, y] = P((ga + gb) / 2, f + 3.4), m1 = uv(b.m[1][0], b.m[1][1]); b.m = [...b.m.map((q) => [...q]), [x, y, 3.4, 3.15, 1, 13.2, 1, 3.9, 0, '8a9096']]; b.m[1][9] = '8a9096';
     b.rf = [...[311, 314.8, 330, 334].map((u) => [3, 1, u - m1[0], -4.7, 1.45, 16.95, 1]), ...(b.rf || []).filter((r) => r[1] !== 1)];
-    b.parts = [{ k: 'oriel', a: P(ga, f), b: P(gb, f), s: 3.15 }, { k: 'lancets', a: P(us, v), b: P(ga, v), at: [2.2, 5.9, 9.5] }, { k: 'stones', a: P(us, v), b: P(ga, v), at: [2.2, 5.9, 9.5], ys: [5.75, 9.55], sq: true, end: 0.35 }, { k: 'stones', a: P(gb, v), b: P(ue, v), at: [2.2, 5.9, 9.6], ys: [5.75, 9.55], end: -0.35 }]; const d = data.doors.find((q) => q[5] === GEDDES && q[4] === 2); if (d) [d[0], d[1]] = P((ga + gb) / 2, f - 0.02);
+    b.parts = [{ k: 'oriel', a: P(ga, f), b: P(gb, f), s: 3.15 }, { k: 'lancets', a: P(us, v), b: P(ga, v), at: [2.2, 5.9, 9.5] }, { k: 'stones', a: P(us, v), b: P(ga, v), at: [2.2, 5.9, 9.5], ys: [5.75, 9.55], sq: true, end: 0.35 }, { k: 'stones', a: P(gb, v), b: P(ue, v), at: [2.2, 5.9, 9.6], ys: [5.75, 9.55], end: -0.35 }]; const d = data.doors.find((q) => q[5] === GEDDES && q[4] === 2); if (d) { [d[0], d[1]] = P((ga + gb) / 2, f - 0.02); d.own = true; }
   } }
   { const b = get(CARROLL); if (b?.w) { // four storeys of sashes in pairs, a broad gable in the middle of either long side
     // the survey of 2017 has it 3.6 m east of the mapped outline, the eaves a metre lower and the ridge two metres higher than fitted before
@@ -159,8 +159,8 @@ function lancet(gbs, F, s, o, brick) {
 }
 
 // brick gable with windows right up into it, under a stone coping
-function gable(gbs, F, y0, e, pk, win, tint, s0 = 0, s1 = F.L, verge = 0) { // verge: no stone, the slates run out over the brick
-  const up = verge ? 0.1 : 0.3, m = (s0 + s1) / 2, h = m - s0, at = (y) => (y <= e + up ? 0 : (y - e - up) / (pk - e) * h), holes = win.map(rect), ys = [e + up, ...holes.flatMap((q) => [q[1], q[3]]).filter((y) => y > e + up && y < pk), pk + up].sort((a, b) => a - b);
+function gable(gbs, F, y0, e, pk, win, tint, s0 = 0, s1 = F.L, verge = 0, open = []) { // verge: no stone, the slates run out over the brick
+  const up = verge ? 0.1 : 0.3, m = (s0 + s1) / 2, h = m - s0, at = (y) => (y <= e + up ? 0 : (y - e - up) / (pk - e) * h), holes = [...win.map(rect), ...open], ys = [e + up, ...holes.flatMap((q) => [q[1], q[3]]).filter((y) => y > e + up && y < pk), pk + up].sort((a, b) => a - b);
   F.pierce(gbs.plain, s0, s1, y0, e + up, holes, 0, tint, true);
   for (let i = 0; i + 1 < ys.length; i++) { const [a, b] = [ys[i], ys[i + 1]], p = at(a), q = at(b); if (b - a < 1e-3) continue; brick(gbs.plain, F, [[s0 + p, a], [s0 + q, a], [s0 + q, b]], tint); brick(gbs.plain, F, [[s1 - q, a], [s1 - p, a], [s1 - q, b]], tint); if (h - q > 0.01) F.pierce(gbs.plain, s0 + q, s1 - q, a, b, holes, 0, tint, true); }
   { const B = new Face(F.xy(s1, -0.24), F.xy(s0, -0.24)); brick(gbs.plain, B, [[0, e], [2 * h, e], [h, pk + up]], tint); } // its back, over the roof
@@ -189,7 +189,7 @@ function porch(gbs, { a, b, depth, h, top }, ground) {
 function cant(gbs, F, [s, h, d, top, geddes, at], tint, ground) {
   const R = [[s - h, 0], [s - h + d * 0.8, d], [s + h - d * 0.8, d], [s + h, 0]].map((q) => F.xy(...q)), g = gbs.trim, f = gbs.fine || g, y0 = -1.2, rows = at || geddes && [6.0, 9.3] || [1.55, 4.65];
   for (let i = 0; i < 3; i++) { const S = new Face(R[i], R[i + 1]), L = S.L, m = L / 2, win = rows.flatMap((y) => (L > 2 && !geddes ? three(m, y, 0.78, 1.6).filter((q) => Math.abs(q[0] - m) + 0.42 < m) : L > 2 ? pair(m, y, 0.8, 1.9, 0.5) : L > 1 ? [[m, y, 0.62, geddes ? 1.8 : 1.6]] : []));
-    S.pierce(gbs.plain, 0, L, geddes ? 4.95 : y0, top, win.map(rect), 0, tint, true); for (const w of win) S.sash(gbs, w);
+    S.pierce(gbs.plain, 0, L, geddes ? 4.95 : y0, top, win.map(rect), 0, tint, true); for (const w of win) S.sash(gbs, w); if (geddes) for (const w of L > 2 ? [[m, win[0][1], 1.9, 1.9], [m, win[2][1], 1.9, 1.9]] : win) { const p = w[0] - w[2] / 2, q = w[0] + w[2] / 2, t = Math.min(0.24, p - 0.03); for (const v of [[p - t, p, w[1], w[1] + w[3]], [q, q + t, w[1], w[1] + w[3]], [p - t, q + t, w[1] + w[3], w[1] + w[3] + 0.24], [p - t, q + t, w[1] - 0.2, w[1]]]) S.flat(g, ...v, 0.03, LIME); }
     if (geddes) { S.pierce(g, 0, L, y0, 5.0, [[m - LANCET.h, LANCET.y, m + LANCET.h, LANCET.spring + LANCET.rise]], 0.02, LIME); lancet(gbs, S, m, 0.02); } else box(S, g, 0, L, 0, 0.06, ...BELT, LIME);
     box(S, f, -0.05, L + 0.05, -0.1, 0.1, top - (geddes ? 0 : 0.75), top - (geddes ? -0.16 : 0.58), LIME); box(S, g, -0.05, L + 0.05, -0.25, 0.08, top, top + 0.15, LIME); if (geddes) box(S, f, -0.04, L + 0.04, 0, 0.09, 4.85, 5.08, LIME); }
   const q = R.map((p) => W(p, top + 0.02)); g.quad(...q, ...U, LIME_D);
@@ -203,7 +203,7 @@ export function drawNorthQuad(b, gbs, tint) {
   for (const w of b.own || []) {
     const F = w.F, L = F.L, gaps = (b.portals || []).filter((d) => Math.abs((d.x - F.p[0]) * F.n[0] + (d.y - F.p[1]) * F.n[1]) < 0.4).map((d) => { const s = (d.x - F.p[0]) * F.d[0] + (d.y - F.p[1]) * F.d[1]; return [s - d.half - 0.1, s + d.half + 0.1, d.up + d.top]; });
     const win = w.win.filter((q) => !(w.bay && Math.abs(q[0] - w.bay[0]) < w.bay[1] + 0.3 && q[1] < w.bay[3] + 0.1) && q[1] > Math.max(0, w.y0 ?? 0) + 0.2 && !gaps.some((d) => q[0] + q[2] / 2 > d[0] && q[0] - q[2] / 2 < d[1] && q[1] < d[2] + 0.1));
-    gable(gbs, F, (w.y0 ?? -1) <= 0 ? -1.5 : w.y0, w.y1, w.y1 + w.gab, win, tint, 0, F.L, w.verge);
+    gable(gbs, F, (w.y0 ?? -1) <= 0 ? -1.5 : w.y0, w.y1, w.y1 + w.gab, win, tint, 0, F.L, w.verge, w.hole ? [w.hole] : []);
     if (w.belt && (w.y0 ?? -1) <= 0) { let s = 0; for (const [p, q] of [...(w.bay ? [[w.bay[0] - w.bay[1], w.bay[0] + w.bay[1]]] : gaps), [L, L]].sort((p, q) => p[0] - q[0])) { if (p - s > 0.05) box(F, g, s, p, 0, 0.06, ...w.belt, LIME); s = q; } }
     if (w.course) { box(F, g, 0, L, 0, 0.09, ...w.course, LIME); box(F, g, L / 2 - 2.5, L / 2 + 2.5, 0, 0.07, 18.17, 18.35, LIME); box(F, g, L / 2 - 2.5, L / 2 + 2.5, 0, 0.05, 19.3, 19.5, LIME); for (const s of [0.45, 4.3, L - 4.3, L - 0.45]) box(F, gbs.plain, s - 0.3, s + 0.3, 0, 0.14, -1, w.course[0], tint, true); } // shallow piers between the pairs
     if (w.stone) { const y = w.y1 + w.gab - 1.05; box(F, g, L / 2 - 1.15, L / 2 + 1.15, 0, 0.04, y - 0.1, y + 0.1, LIME); g.quad(F.P(L / 2, 0.06, y - 0.5), F.P(L / 2 + 0.34, 0.06, y), F.P(L / 2, 0.06, y + 0.5), F.P(L / 2 - 0.34, 0.06, y), ...U, LIME); }
@@ -222,7 +222,12 @@ export function drawNorthQuad(b, gbs, tint) {
       for (const s of p.at) for (const y of p.ys) { box(F, g, s - 1.2, s + 1.2, 0, 0.06, y + 1.9, y + 2.12, LIME); box(F, g, s - 1.2, s + 1.2, 0, 0.1, y - 0.16, y, LIME); } box(F, g, 0, F.L, 0, 0.15, 5.0, 5.2, LIME); box(F, fine, 0, F.L, 0, 0.1, 4.62, 4.75, LIME); if (p.sq) for (const s of p.at) { box(F, g, s - 0.26, s + 0.26, 0, 0.12, 4.2, 4.72, LIME); F.flat(fine, s - 0.17, s + 0.17, 4.29, 4.63, 0.125, LIME_D); }
       butt(F, gbs, p.end > 0 ? 0.42 : F.L - 0.42, 0.8, [[0.75, 5.3], [0.4, 9.9]], tint); }
     if (p.k === 'oriel') { // two storeys of stone framed lights on a moulded foot, in a field of dressed stone from buttress to buttress that comes down to the door
-      const s = p.s, h = 1.45, d = 0.8, y0 = 5.2, y1 = 11.0, X = 2.15, R = [[s - h, 0], [s - h + 0.6, d], [s + h - 0.6, d], [s + h, 0]].map((q) => F.xy(...q)); F.flat(g, s - X, s + X, 3.4, y1 + 0.3, 0.03, LIME); F.flat(g, s - X, s - 1.5, -1, 3.4, 0.03, LIME); F.flat(g, s + 1.5, s + X, -1, 3.4, 0.03, LIME);
+      const s = p.s, h = 1.45, d = 0.8, y0 = 5.2, y1 = 11.0, X = 2.15, R = [[s - h, 0], [s - h + 0.6, d], [s + h - 0.6, d], [s + h, 0]].map((q) => F.xy(...q)); F.flat(g, s - X, s + X, 4, y1 + 0.3, 0.03, LIME); for (const e of [-1, 1]) F.flat(g, ...[s + e * 1.35, s + e * X].sort((m, n) => m - n), -1.5, 4, 0.03, LIME);
+      { // a plain deep arch, the doors at its back
+        const G0 = Math.max(ground(F, s, 0.5), ground(F, s - 1.2, 0.5), ground(F, s + 1.2, 0.5)) + 0.03, sp = G0 + 2.4, A = arc(1.35, sp, 0.85, 12), z = -1.55, WOOD = [0.2, 0.075, 0.035], fg = gbs.glass || gbs.units; over(g, F, s, A, 4, 0.03, LIME); ring(g, F, s, A, arc(1.55, sp, 1.0, 12), 0.03, 0.11, LIME);
+        for (let i = 0; i < 12; i++) { const [p, q] = [A[i], A[i + 1]]; g.quad(F.P(s + p[0], z, p[1]), F.P(s + q[0], z, q[1]), F.P(s + q[0], 0.11, q[1]), F.P(s + p[0], 0.11, p[1]), ...U, LIME_D); } for (const e of [-1, 1]) { const v = [F.P(s + e * 1.35, 0.03, -1.5), F.P(s + e * 1.35, z, -1.5), F.P(s + e * 1.35, z, sp), F.P(s + e * 1.35, 0.03, sp)]; g.quad(...(e < 0 ? v : [v[1], v[0], v[3], v[2]]), ...U, LIME); const c = s + e * 0.66; lobby(F, gbs, c - 0.4, c + 0.4, G0 + 0.5, G0 + 2.05, z + 0.04, G0); leaf(F, gbs, ...(e < 0 ? [s - 1.33, s - 0.02] : [s + 0.02, s + 1.33]), G0, G0 + 2.3, z + 0.03, -e, { pane: [c - 0.4, c + 0.4, G0 + 0.5, G0 + 2.05], bead: [0.11, 0.045, 0.025] }); box(F, fine, c - 0.02, c + 0.02, z + 0.05, z + 0.08, G0 + 0.5, G0 + 2.05, WOOD); cage(F, gbs, s + e * 1.85, 0.28, G0 + 1.95, { w: 0.12, h: 0.42, top: G0 + 2.7 }); box(F, fine, s + e * 1.85 - 0.02, s + e * 1.85 + 0.02, 0, 0.3, G0 + 2.68, G0 + 2.72, BRONZE); }
+        under(g, F, s, A, G0, z + 0.02, WOOD); F.flat(fg, s - 1.2, s + 1.2, G0 + 2.45, sp + 0.35, z + 0.035, [1, 1, 1]); box(F, fine, s - 0.03, s + 0.03, z + 0.02, z + 0.07, G0, sp + 0.8, WOOD.map((v) => v * 0.5)); g.quad(F.P(s - 1.35, 0.1, G0), F.P(s + 1.35, 0.1, G0), F.P(s + 1.35, z, G0), F.P(s - 1.35, z, G0), ...U, LIME_D);
+      }
       for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const [a, b] = [s + e * X, s + e * (X + 0.22)].sort((m, n) => m - n); F.flat(g, a, b, 0.2 + i * 1.85, 1.1 + i * 1.85, 0.03, LIME); } // the field toothed into the brick
       F.flat(g, s - 1.25, s - 0.82, 11.3, 13.75, 0.03, LIME); F.flat(g, s + 0.82, s + 1.25, 11.3, 13.75, 0.03, LIME); F.flat(g, s - 0.82, s + 0.82, 13.32, 13.75, 0.03, LIME); box(F, g, s - 2.75, s + 2.75, 0, 0.08, 14.05, 14.25, LIME); box(F, g, s - 0.42, s + 0.42, 0, 0.06, 14.25, 15.7, LIME); g.quad(F.P(s, 0.07, 14.5), F.P(s + 0.26, 0.07, 14.95), F.P(s, 0.07, 15.4), F.P(s - 0.26, 0.07, 14.95), ...U, LIME_D); // round the top window, over it a course and a blank panel
       for (const e of [-1, 1]) { const x = s + e * 2.15; g.quad(F.P(x, 0.05, 12.75), F.P(x + 0.3, 0.05, 13.15), F.P(x, 0.05, 13.55), F.P(x - 0.3, 0.05, 13.15), ...U, LIME); butt(F, gbs, s + e * 2.8, 0.66, [[0.62, 4.9], [0.42, 8.2], [0.22, 11.1]], tint); }
