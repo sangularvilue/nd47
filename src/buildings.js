@@ -238,7 +238,7 @@ export function buildFitted(b, gbs, tint) {
     const red = r - bl, green = g - Math.max(r, bl);
     const tex = b.logs || b.shingle ? 'shingle' : green > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : house || b.k === 2 ? 'shingle' : 'slate', rg = roofs[tex];
     const j = 0.94 + rng() * 0.1;
-    const col = tex === 'slate' ? [0.78 + lum * 0.7, 0.79 + lum * 0.7, 0.82 + lum * 0.68].map((c) => Math.min(1.35, c * j)) : tex === 'shingle' ? [0.5 + r * 1.5, 0.5 + g * 1.45, 0.5 + bl * 1.4].map((c) => c * j) : [j, j, j];
+    const col = tex === 'slate' ? [0.78 + lum * 0.7, 0.79 + lum * 0.7, 0.82 + lum * 0.68].map((c) => Math.min(1.35, c * j)) : b.wood ? b.wood.map((c) => c * j) : tex === 'shingle' ? [0.5 + r * 1.5, 0.5 + g * 1.45, 0.5 + bl * 1.4].map((c) => c * j) : [j, j, j];
     const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : [-1, 1].some((e) => buried(m, P(0, e * (m.hv - 0.2)))) ? -0.05 : b.over ?? 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
     const eu = m.k === 2 ? ov : house || b.logs ? 0.35 : -0.3;                                // campus gables stop inside their coping
     const HU = m.hu + eu, HV = m.hv + ov, ye = m.e - ov * s, D = m.cap ? (m.cap - m.e) / s : half, yt = m.e + D * s;

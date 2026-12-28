@@ -129,16 +129,16 @@ function block(gb, c, e, a, b, y0, y1, col) {
 
 // hewn logs, flat-faced and a little uneven, laid up with pale chinking; at the corners every other one runs through
 function logCabin(b, { trim }) {
-  const CHINK = [0.82, 0.78, 0.68], ax = Math.cos(b.ax), ay = Math.sin(b.ax), noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  const CHINK = [0.66, 0.62, 0.53], ax = Math.cos(b.ax), ay = Math.sin(b.ax), noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
   b.logs.forEach(([x0, y0, x1, y1, , e, rise], w) => {
     const L = Math.hypot(x1 - x0, y1 - y0), d = [(x1 - x0) / L, (y1 - y0) / L], n = [d[1], -d[0]], n3 = [n[0], 0, -n[1]], P = (s, o, y) => W([x0 + d[0] * s + n[0] * o, y0 + d[1] * s + n[1] * o], y), U = [[0, 0], [1, 0], [1, 1], [0, 1]], gable = Math.abs(d[0] * ax + d[1] * ay) < 0.5;
     toward(trim, [P(0, 0, -1), P(L, 0, -1), P(L, 0, e), P(0, 0, e)], U, n3, CHINK); if (rise) toward(trim, [P(0, 0, e), P(L, 0, e), P(L / 2, 0, e + rise), P(L / 2, 0, e + rise)], U, n3, CHINK);
     for (let y = -0.75 + (gable ? 0.18 : 0), i = 0; ; i++) {
-      const h = 0.27 + 0.06 * noise(i * 7 + w), y1 = y + h; if (y1 > e + (rise ? rise - 0.1 : 0)) break;
-      const at = (t) => (t > e ? (t - e) / rise * L / 2 + 0.03 : 0), cut = y1 > e ? at(y1) : -0.16, a = cut, c = L - cut, a0 = y > e ? at(y) : Math.min(cut, 0), c0 = L - a0, o = 0.05 + 0.025 * noise(i * 3 + w * 5), v = 0.75 + 0.4 * noise(i * 11 + w * 3), red = !gable && noise(i * 17 + w * 2) > 0.62, col = (red ? [0.27, 0.185, 0.13] : [0.36, 0.335, 0.295]).map((q) => q * v), uv = [[a / 3, y], [c / 3, y], [c / 3, y1], [a / 3, y1]];
+      const h = 0.25 + 0.10 * noise(i * 7 + w), y1 = y + h; if (y1 > e + (rise ? rise - 0.1 : 0)) break;
+      const at = (t) => (t > e ? (t - e) / rise * L / 2 + 0.03 : 0), cut = y1 > e ? at(y1) : -0.16, a = cut, c = L - cut, a0 = y > e ? at(y) : Math.min(cut, 0), c0 = L - a0, o = 0.05 + 0.025 * noise(i * 3 + w * 5), v = 0.75 + 0.4 * noise(i * 11 + w * 3), red = noise(i * 17 + w * 2) > 0.8, col = (red ? [0.285, 0.225, 0.17] : [0.33, 0.30, 0.255]).map((q) => q * v), uv = [[a / 3, y], [c / 3, y], [c / 3, y1], [a / 3, y1]];
       toward(trim, [P(a0, o, y), P(c0, o, y), P(c, o, y1), P(a, o, y1)], uv, n3, col); toward(trim, [P(a, 0, y1), P(c, 0, y1), P(c, o, y1), P(a, o, y1)], U, [0, 1, 0], col); toward(trim, [P(a0, 0, y), P(c0, 0, y), P(c0, o, y), P(a0, o, y)], U, [0, -1, 0], col);
       if (cut < 0) for (const [s, k] of [[a, -1], [c, 1]]) { toward(trim, [P(s, o, y), P(s, -0.2, y), P(s, -0.2, y1), P(s, o, y1)], U, [d[0] * k, 0, -d[1] * k], col); }
-      y = y1 + 0.085;
+      y = y1 + 0.07 + 0.05 * noise(i * 5 + w);
     }
   });
 }

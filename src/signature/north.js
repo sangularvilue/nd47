@@ -5,6 +5,7 @@
 import { brickTint } from '../halls.js';
 import { setEdward } from './sted.js';
 import { edit, face as face0 } from '../extras/doors/masses.js';
+import { lafOut, lafWindows } from './lafortune.js';
 const root = (c) => c.map((x) => Math.sqrt(x / 4)), enc = (c) => root(c).map((x) => Math.round(x * 255)); // linear albedo to the numbers of the bake
 const face = (M, P, c, r = 0.6, k = null) => face0(M, P, root(c), r, k), wall = (M, p, q, y0, y1, c, r = 0.88) => face(M, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], c, r);
 const OAK = [0.30, 0.135, 0.05], OAK_D = [0.20, 0.085, 0.03], BROWN = [0.075, 0.05, 0.036], PANE = [0.018, 0.022, 0.026], FRAME = [0.155, 0.166, 0.186];
@@ -13,7 +14,7 @@ const CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.41, 0.32], WHITE = [1, 1, 1],
 // painted parts by the colour they have in the bake
 const PAINT = {
   Sorin3: [[[114, 118, 128], [0.70, 0.80, 0.98]], [[71, 70, 67], BUFF], [[70, 62, 51], [0.42, 0.365, 0.28]], [[24, 14, 9], OAK]],
-  LaFortune6: [[[75, 66, 54], [0.56, 0.46, 0.30], BROWN], [[91, 75, 71], CREAM], [[24, 14, 9], OAK], [[35, 20, 13], OAK_D]],
+  LaFortune6: [[[75, 66, 54], [0.56, 0.46, 0.30], BROWN], [[91, 75, 71], [0.46, 0.35, 0.27]], [[24, 14, 9], OAK], [[35, 20, 13], OAK_D]],
   ZahmCavanaugh11: [[[105, 106, 121], [0.98, 0.86, 0.69]], [[64, 36, 19], [0.115, 0.05, 0.022]], [[77, 48, 29], [0.13, 0.056, 0.02]]],
   StEdwards10: [[[10, 9, 8], [0.07, 0.048, 0.036]], [[24, 14, 9], OAK], [[128, 133, 146], [0.66, 0.56, 0.58]]],
 };
@@ -88,6 +89,7 @@ function* laFortune(l, Mesh) {
     }
     const [p, q, r, s] = P; face(T, [[...p, top], [...q, top], [...r, top], [...s, top]], [0.17, 0.17, 0.175], 0.8);
   }
+  lafWindows(l, B, T, { frame, slab, face });
   for (const b of [90.5, 100.5]) { box(B, 73.5, 74.5, b - 0.36, b + 0.36, 18, 19.5, WHITE, 0.88); box(B, 73.42, 74.58, b - 0.44, b + 0.44, 19.12, 19.4, WHITE, 0.88); box(T, 73.4, 74.6, b - 0.46, b + 0.46, 19.4, 19.52, CREAM, 0.7); }
   if (l < 2) { const F = frame([72.1, 95.2], [-1, 0]); doors(T, F, 2.0, 1.93, 4.55, 0.004, l); if (!l) fittings(T, F, 2.0, 1.93, 4.55, 0.006, false, false); if (l < 2) for (const [p, q] of [[89.38, 93.94], [96.46, 101.02]]) box(T, 71.73, 71.81, p, q, 2.99, 3.17, CREAM, 0.7); /* the sill course, which the bake ran across the door */ sash(T, F, -0.95, 0.95, 4.72, 5.78, 4, l, 0.004); slab(T, F, -1, 1, 0, 0.06, 4.55, 4.72, OAK_D, 0.45); }
   if (l < 3) { // the door OpenStreetMap has in the corner to the south, beside the tall window there; its look is assumed: one oak leaf in a plain cream frame, a stone step
@@ -208,7 +210,7 @@ export const BAKED_RACKS = [[109.8, -13.8], [134.4, -13.8]]; // where the latter
 export const NORTH_EDIT = {
   HayesHurley9: (m, v, ix) => edit(m, v, ix, () => false, HAYES_OUT),
   KofC5: (m, v, ix) => edit(m, v, ix, () => false, KOFC_OUT),
-  Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return edit(m, v, ix, () => false, (P) => P.every((p) => p[0] > 71.6 && p[0] < 71.95 && p[1] > 89.3 && p[1] < 101.1 && p[2] > 2.95 && p[2] < 3.2) || P.every((p) => p[0] > 71.7 && p[0] < 71.99 && p[1] > 94.5 && p[1] < 95.9 && p[2] > 1.6 && p[2] < 2.4)); }, /* the course across the door, and the head of something below that came through the floor */
+  Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix, l) => { repaint('LaFortune6', m, v); return edit(m, v, ix, () => false, (P, c) => l < 2 && lafOut(P, c) || P.every((p) => p[0] > 71.6 && p[0] < 71.95 && p[1] > 89.3 && p[1] < 101.1 && p[2] > 2.95 && p[2] < 3.2) || P.every((p) => p[0] > 71.7 && p[0] < 71.99 && p[1] > 94.5 && p[1] < 95.9 && p[2] > 1.6 && p[2] < 2.4)); }, /* the course across the door, and the head of something below that came through the floor */
   ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, moveZ, (P, c) => P.every((p) => p[1] > -40) /* Cavanaugh, which has boxes of its own now */ || inJunction(P) || !/^brick/.test(c) && P.every((p) => p[0] > 152.3 && p[0] < 153.4 && p[1] > -86.75 && p[1] < -83.85 && p[2] > 1.4 && p[2] < 4.4)); },
   StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, (p) => { setEdward(p); }, (P) => inPorch(P)); },
 };
