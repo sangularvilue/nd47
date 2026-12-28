@@ -8,7 +8,7 @@ import { GroundMaps, setGround, groundMaterial, terrainTiles, loadGround } from 
 import { inPoly, obb } from '../geo.js';
 import { dress } from './walks/dressing.js';
 import { plan, chains, minus, areaOf, boxOf, Grid, KIND, rnd } from './walks/plan.js';
-import { jointLines, partsOf, reach, squareGrid } from './walks/joints.js';
+import { finish, jointLines, partsOf, reach, squareGrid } from './walks/joints.js';
 import { Lines } from './walks/lines.js';
 import { floor } from './walks/floor.js';
 import { Store, JOINT, LIFT, SLOTS, seeded } from './walks/store.js';
@@ -78,6 +78,7 @@ function compile(ctx, maps, tags, stage, relief, group) {
   if (lite) {
     const W = new Grid(); for (const q of P.cells) if (q.c.gq) { const w = q.c.w / 2 + 0.7, at = (p, m, t) => [p[0] + m[0] * t, p[1] + m[1] * t], Q = [at(q.a, q.A, -w), at(q.b, q.B, -w), at(q.b, q.B, w), at(q.a, q.A, w)]; W.add({ q: Q, box: boxOf(Q) }); }
     const L = jointLines(P, squares.filter((s) => s.G).map((s) => ({ G: s.G, parts: partsOf(s.T, minus, (b) => (s.a.quad ? [...P.grid.near(b), ...W.near(b)] : P.grid.near(b))) })), (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[0] < 0 && d[1] > 0; }, 0.7);
+    finish(L, (x, y) => { if (claimed(x, y)) return 1; const d = D(x, y); return Math.max(d[0], -d[1]); });
     const fl = F && floor(F.flats); return { front: F, lines: new Lines(L), floor: fl, stats: { chains: list.length, corners: P.corners.length, joints: L.length, floor: fl ? fl.geometry.index.count / 3 : 0, floorV: fl ? fl.geometry.attributes.position.count : 0 } };
   }
 

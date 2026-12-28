@@ -6,16 +6,17 @@ import { decal, groundUniforms } from '../../ground.js';
 import { patch } from '../../materials.js';
 import { drape } from './plan.js';
 
+// aBond: run and offset in centimetres (so far from 0 to 64 that src/pack.js leaves them whole floats: halves would bend the joints), size, kind + seed
 export function floor(flats) {
   const pos = [], bond = [], ix = [], key = new Map(); let n = 0;
-  flats.forEach(({ P, f }, id) => drape(P, TER.t, (Q) => { const v = Q.map(([x, y]) => { const k = id + ',' + Math.round(x * 500) + ',' + Math.round(y * 500); let i = key.get(k); if (i == null) { key.set(k, (i = n++)); pos.push(x, TER.h(x, y) + 0.003, -y); bond.push(x * f[0] + y * f[1] - f[2], y * f[0] - x * f[1] - f[3], f[4], f[5]); } return i; }); for (let i = 2; i < v.length; i++) ix.push(v[0], v[i - 1], v[i]); }));
+  flats.forEach(({ P, f }, id) => drape(P, TER.t, (Q) => { const v = Q.map(([x, y]) => { const k = id + ',' + Math.round(x * 500) + ',' + Math.round(y * 500); let i = key.get(k); if (i == null) { key.set(k, (i = n++)); pos.push(x, TER.h(x, y) + 0.003, -y); bond.push((x * f[0] + y * f[1] - f[2]) * 100, (y * f[0] - x * f[1] - f[3]) * 100, f[4], f[5]); } return i; }); for (let i = 2; i < v.length; i++) ix.push(v[0], v[i - 1], v[i]); }));
   if (!n) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aBond', new THREE.Float32BufferAttribute(bond, 4)); g.setIndex(ix); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, material()); m.name = 'laid floors'; m.receiveShadow = true; m.renderOrder = 0.5; m.userData.treatAsOpaque = true; m.userData.sight = { mirror: false }; return m;
 }
 function material() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.88, transparent: true, depthWrite: false });
   patch(m, 'laid floors', (sh) => {
-    groundUniforms(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBond; varying vec4 vF; varying vec3 vGP;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);').replace('#include <fog_vertex>', '#include <fog_vertex>\n vF = aBond; vGP = position;');
+    groundUniforms(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBond; varying vec4 vF; varying vec3 vGP;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);').replace('#include <fog_vertex>', '#include <fog_vertex>\n vF = vec4(aBond.xy * 0.01, aBond.zw); vGP = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vF; varying vec3 vGP; uniform sampler2D uGN; const float U = 0.1035;
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
