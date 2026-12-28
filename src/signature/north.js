@@ -3,6 +3,7 @@
 // Assumed: the panels of the doors; the windows of LaFortune's two side bays; what St Edward's porches look like inside.
 // Frame of the hero models: a east, b south, y up over 223 m.
 import { brickTint } from '../halls.js';
+import { setEdward } from './sted.js';
 import { edit, face as face0 } from '../extras/doors/masses.js';
 const root = (c) => c.map((x) => Math.sqrt(x / 4)), enc = (c) => root(c).map((x) => Math.round(x * 255)); // linear albedo to the numbers of the bake
 const face = (M, P, c, r = 0.6, k = null) => face0(M, P, root(c), r, k), wall = (M, p, q, y0, y1, c, r = 0.88) => face(M, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], c, r);
@@ -124,7 +125,7 @@ function* stEdwards(l, Mesh) {
     box(T, a - h - 0.09, a + h + 0.09, back, front + 0.09, y1, y1 + 0.24, BUFF_E, 0.75); box(B, a - h, a + h, back, front, y1 + 0.24, 5.34, WHITE, 0.88); box(T, a - h - 0.07, a + h + 0.07, back, front + 0.07, 5.34, 5.5, BUFF_E, 0.75); // stone band, brick parapet, coping: 5.4 in the lidar
     if (l < 3) slab(T, F, -0.95, 0.95, 0, 0.04, y1 + 0.3, 5.28, BUFF_E, 0.75); // the stone panel, left blank
     box(T, a - h, a + h, back, front, 0.6, g, BUFF_E, 0.75); box(T, a - 1.7, a + 1.7, front, front + 0.35, 0.6, g - 0.16, BUFF_E, 0.75); box(T, a - 1.85, a + 1.85, front, front + 0.7, 0.5, g - 0.32, BUFF_E, 0.75);
-    if (l < 2) { const D = frame([a, back - 0.31], [0, 1]); doors(T, D, 2.0, g, 3.3, 0.004, l); }
+    if (l < 2) { const q = [a, back - 0.31, 1.9]; setEdward(q); const D = frame(q, [0, 1]); doors(T, D, 2.0, g, 3.3, 0.004, l); }
     yield;
   }
   if (l > 0) { const R = new Mesh(); stripes(R); yield ['slate2', R.build()]; }
@@ -175,7 +176,7 @@ const MANSARD = [[61.65, 93.35, -69.35, -57.15], [49.15, 62.35, -97.35, -56.65]]
 function stripes(M) {
   for (const [a0, a1, b0, b1] of MANSARD) for (const [y0, y1] of BANDS) {
     const c = (y, i) => { const d = (y - 15.19) * 1.75 / 4.4 - 0.025; return [[a0 + d, b1 - d], [a1 - d, b1 - d], [a1 - d, b0 + d], [a0 + d, b0 + d]][i % 4]; };
-    for (let i = 0; i < 4; i++) face(M, [[...c(y0, i), y0], [...c(y0, i + 1), y0], [...c(y1, i + 1), y1], [...c(y1, i), y1]], DARKER, 0.7);
+    for (let i = 0; i < 4; i++) face(M, [[...c(y0, i), y0], [...c(y0, i + 1), y0], [...c(y1, i + 1), y1], [...c(y1, i), y1]].map((p) => { setEdward(p); return p; }), DARKER, 0.7);
   }
 }
 const banded = (m, v) => { if (m.c !== 'slate2') return; const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535, c = enc(DARKER); for (let i = 0; i < m.n; i++) { const y = m.lo[1] + s[i * 10 + 1] * k; if (BANDS.some(([p, q]) => y > p && y < q)) v.set(c, i * 20 + 16); } };
@@ -209,7 +210,7 @@ export const NORTH_EDIT = {
   KofC5: (m, v, ix) => edit(m, v, ix, () => false, KOFC_OUT),
   Sorin3: (m, v, ix) => { repaint('Sorin3', m, v); return ix; }, LaFortune6: (m, v, ix) => { repaint('LaFortune6', m, v); return edit(m, v, ix, () => false, (P) => P.every((p) => p[0] > 71.6 && p[0] < 71.95 && p[1] > 89.3 && p[1] < 101.1 && p[2] > 2.95 && p[2] < 3.2) || P.every((p) => p[0] > 71.7 && p[0] < 71.99 && p[1] > 94.5 && p[1] < 95.9 && p[2] > 1.6 && p[2] < 2.4)); }, /* the course across the door, and the head of something below that came through the floor */
   ZahmCavanaugh11: (m, v, ix) => { repaint('ZahmCavanaugh11', m, v); return edit(m, v, ix, moveZ, (P, c) => P.every((p) => p[1] > -40) /* Cavanaugh, which has boxes of its own now */ || inJunction(P) || !/^brick/.test(c) && P.every((p) => p[0] > 152.3 && p[0] < 153.4 && p[1] > -86.75 && p[1] < -83.85 && p[2] > 1.4 && p[2] < 4.4)); },
-  StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, () => false, (P) => inPorch(P)); },
+  StEdwards10: (m, v, ix, l) => { repaint('StEdwards10', m, v); if (l === 0) banded(m, v); return edit(m, v, ix, (p) => { setEdward(p); }, (P) => inPorch(P)); },
 };
 // --- Knights of Columbus: the bake closed the two arches of the front with a black sheet. Behind them now a shallow porch with a pair of oak doors to each arch (assumed: no picture of the inside; floor, arches and side walls are the model's) [a from -99 to -92.7, b 244.5 to 246.5]
 const KOFC_OUT = (P, c) => c === 'plain' && P.every((p) => p[0] > -98.7 && p[0] < -93 && p[1] > 246.2 && p[1] < 246.48 && p[2] > 0.4 && p[2] < 6.8);
