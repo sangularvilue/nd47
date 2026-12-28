@@ -958,3 +958,31 @@ test('gameplay keeps the original contact surface beneath the jaw', () => {
   assert.ok(full.length > 0);
   assert.deepEqual(contactTriangles(2), full);
 });
+
+test('restraint preserves stops, rounded consonants, head and eye performance and authored overrides', () => {
+  const take = JSON.parse(readFileSync(new URL('../../docs/character/evidence/measured.json', import.meta.url)));
+  const original = JSON.parse(readFileSync(new URL('../../docs/character/evidence/settled.json', import.meta.url)));
+  const keys = pack('face0').keys;
+  checkPerformance(take, keys);
+  const edit = (restraint) => ({ ...take, delivery: { ...take.delivery, restraint } });
+  for (const value of [-1, 1.1, Infinity, null, '0.85']) assert.throws(() => checkPerformance(edit(value), keys));
+  const zero = edit(0);
+  for (let i = 0; i < take.duration * 24; i++) {
+    const t = i / 24;
+    const a = sample(original, t);
+    const b = sample(take, t);
+    assert.deepEqual(sample(zero, t), a);
+    for (const key of ['jawOpen', 'autoSeal', 'mouthClose', 'mouthPucker', 'neckYaw', 'gazeX', 'gazeY', 'eyeBlink_L', 'eyeBlink_R']) {
+      assert.equal(b[key], a[key]);
+    }
+    if (a.autoSeal === 1) assert.deepEqual(b, a);
+  }
+  const t = 115 / 24;
+  for (const side of ['L', 'R']) {
+    const key = 'mouthSmile_' + side;
+    const middle = sample(edit(0.5), t)[key];
+    assert.ok(sample(original, t)[key] > middle && middle > sample(take, t)[key]);
+    const keyed = { ...take, tracks: { ...take.tracks, [key]: [[0, 0.71]] } };
+    assert.equal(sample(keyed, t)[key], 0.71);
+  }
+});

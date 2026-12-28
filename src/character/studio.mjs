@@ -232,22 +232,26 @@ async function performanceClip(data, title) {
   eyeDrag = null;
   $('eyePanel').hidden = !clip?.delivery;
   $('phraseControl').hidden = !clip?.delivery?.inflection;
-  $('phrasing').value = Math.round(100 * (clip?.delivery?.phrasing || 0));
-  $('phraseValue').value = $('phrasing').value + '%';
+  for (const key of ['phrasing', 'restraint']) {
+    $(key).value = Math.round(100 * (clip?.delivery?.[key] || 0));
+    $(key === 'phrasing' ? 'phraseValue' : 'restraintValue').value = $(key).value + '%';
+  }
   pause();
   seek(0);
   $('time').max = (clip || original).duration;
   $('clip').textContent = title;
   await refresh({ mode: 'Talk', view: data?.targets ? 'Body' : 'Face', zoom: 1, yaw: 0 });
 }
-$('phrasing').oninput = () => {
-  if (!clip?.delivery?.inflection) return;
-  const value = +$('phrasing').value;
-  if (value) clip.delivery.phrasing = value / 100;
-  else delete clip.delivery.phrasing;
-  $('phraseValue').value = value + '%';
-  stage.render(cursor, true);
-};
+for (const key of ['phrasing', 'restraint']) {
+  $(key).oninput = () => {
+    if (!clip?.delivery?.inflection) return;
+    const value = +$(key).value;
+    if (value) clip.delivery[key] = value / 100;
+    else delete clip.delivery[key];
+    $(key === 'phrasing' ? 'phraseValue' : 'restraintValue').value = value + '%';
+    stage.render(cursor, true);
+  };
+}
 // The sparse correction layer belongs to the performance, independent of
 // character history. Each drag replaces one row and preserves exact times.
 const eyeHistory = [];
@@ -405,9 +409,14 @@ $('recital').onclick = async () => {
     notify(e.message);
   }
 };
-async function openFilm(frame = 133) {
+async function openFilm(frame = 133, measured = false) {
   try {
-    await performanceClip(await filmTake(), 'Settled · estimated motion with edited gaze');
+    const source = await filmTake();
+    const selected = measured ? { ...source, delivery: { ...source.delivery, restraint: 0.85 } } : source;
+    await performanceClip(
+      selected,
+      measured ? 'Measured · restrained smile' : 'Settled · estimated motion with edited gaze',
+    );
     seek(frame / 24);
     $('eyePanel').closest('.edit > details').open = true;
     $('eyePanel').open = true;
@@ -567,9 +576,13 @@ if (!testing)
   }
 controls();
 const query = new URLSearchParams(location.search);
-if (query.get('take') === 'settled') {
+if (['settled', 'measured'].includes(query.get('take'))) {
+  const measured = query.get('take') === 'measured';
   const frame = Number(query.get('frame'));
-  await openFilm(Number.isInteger(frame) && frame >= 50 && frame <= 235 ? frame : 133);
+  await openFilm(
+    Number.isInteger(frame) && frame >= 50 && frame <= 235 ? frame : measured ? 115 : 133,
+    measured,
+  );
   if (!stage.actor) await refresh();
 } else await refresh();
 if (testing) window.test = { stage, recipe: () => r, seek, pause };

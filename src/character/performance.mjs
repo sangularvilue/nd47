@@ -76,6 +76,8 @@ export function checkPerformance(c, keys) {
               row[3] <= 1,
           ))) ||
       !Array.isArray(d.energy) ||
+      (d.restraint !== undefined &&
+        (!d.inflection || !Number.isFinite(d.restraint) || d.restraint < 0 || d.restraint > 1)) ||
       (d.phrasing !== undefined &&
         (!d.inflection || !Number.isFinite(d.phrasing) || d.phrasing < 0 || d.phrasing > 1)) ||
       (d.inflection !== undefined &&
@@ -482,6 +484,28 @@ export function sample(clip, seconds, talk = true) {
     values.mouthShrugUpper = 0.12 * Math.max(0, -release) * slack;
   }
   if (pitchCue && delivery.phrasing) phrase(delivery, t, pitchCue, smile, roll, seal, rounded, values);
+  if (pitchCue && delivery.restraint) {
+    // A wide vowel is articulation, not necessarily a smile. Keep the
+    // emotional beat underneath it. Leave the jaw and closure targets alone.
+    const strength = delivery.restraint * (1 - seal) * (1 - rounded);
+    for (const side of ['L', 'R']) {
+      const left = side === 'L';
+      const drive = sampleCue(delivery.energy, t - (left ? 0.044 : 0.069));
+      const corner = 'mouthSmile_' + side;
+      // A descending jaw also pulls the corners down. Support them on
+      // spread vowels, without lifting a rounded lip or breaking contact.
+      const brace = 0.9 * values.jawOpen * smooth(0.04, 0.19, values['mouthStretch_' + side]);
+      const target = smile * (left ? 1.02 : 0.81) * (0.88 + 0.22 * drive) + brace;
+      values[corner] -= strength * Math.max(0, values[corner] - target);
+      values['mouthDimple_' + side] *= 1 - 0.54 * strength;
+      values['mouthStretch_' + side] *= 1 - 0.29 * strength;
+      values['mouthUpperUp_' + side] *= 1 - strength * (left ? 0.34 : 0.44);
+      const cheek = 'cheekRaiser_' + side;
+      const support = clamp(0.9 * smile + 0.19 * drive);
+      values[cheek] += 0.55 * strength * (support - values[cheek]);
+      values['cheekSquint_' + side] *= 1 - 0.26 * strength;
+    }
+  }
   if (talk)
     for (const [key, keys] of Object.entries(clip.tracks)) {
       const i = keyIndex(keys, t);

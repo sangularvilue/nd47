@@ -25,5 +25,17 @@ runCache(async (page) => {
       document.querySelector('#eyeRelax').value === '74',
   );
   assert.deepEqual(await page.evaluate(() => test.stage.actor.clip), take);
+  url.searchParams.set('take', 'measured');
+  url.searchParams.set('frame', '115');
+  await page.goto(url.href);
+  await page.waitForFunction(() => window.ready);
+  const measured = JSON.parse(fs.readFileSync('docs/character/evidence/measured.json'));
+  assert.equal(await page.inputValue('#restraint'), '85');
+  assert.deepEqual(await page.evaluate(() => test.stage.actor.clip), measured);
+  await page.fill('#restraint', '0');
+  assert.deepEqual(await page.evaluate(() => test.stage.actor.clip), take);
+  await page.fill('#restraint', '85');
+  assert.deepEqual(await page.evaluate(() => test.stage.actor.clip), measured);
+  assert.equal(await page.evaluate(() => Math.round(+document.querySelector('#time').value * 24)), 115);
   console.log('Film link at frame 132, manual adjustment and reset to frame 133 passed');
 });

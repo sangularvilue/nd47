@@ -1,4 +1,5 @@
 """Verify both panels, timing and trim of the short collar review."""
+import argparse
 import json
 import subprocess
 
@@ -23,10 +24,11 @@ def sound(path, start):
     return np.frombuffer(out, "<i2")[:16000].astype(float)
 
 
-def verify():
-    paired = frames("collar-comparison.mp4", 2 * SIZE)
-    current = frames("collar.mp4", SIZE)
-    earlier = frames("settled.mp4", SIZE)[110 - FIRST:134 - FIRST]
+def verify(measured=False):
+    stem = "measured" if measured else "collar"
+    paired = frames(stem + "-comparison.mp4", 2 * SIZE)
+    current = frames(stem + ".mp4", SIZE)
+    earlier = frames("collar.mp4", SIZE) if measured else frames("settled.mp4", SIZE)[110 - FIRST:134 - FIRST]
     if len(paired) != RATE or len(current) != RATE:
         raise ValueError("Expected one second at 24 fps")
     error = np.abs(paired.astype(np.int16) - np.concatenate((current, earlier), axis=2))
@@ -35,7 +37,7 @@ def verify():
         raise ValueError(f"Panel mismatch {maximum}")
     reference = sound(ROOT / "assets/character/cart.ogg", 110 / RATE)
     results = {}
-    for name in ("collar.mp4", "collar-comparison.mp4"):
+    for name in (stem + ".mp4", stem + "-comparison.mp4"):
         info = json.loads(subprocess.check_output([
             "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_streams", "-of", "json", MEDIA / name
         ]))["streams"][0]
@@ -47,4 +49,6 @@ def verify():
 
 
 if __name__ == "__main__":
-    verify()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--measured", action="store_true")
+    verify(parser.parse_args().measured)
