@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 28 Dec 2026 · Speech direction
+
+8101456 adds optional `delivery.restraint` to reduce the automatic smile on wide vowels. Defaults and the live campus are unchanged. 4b1d098 contains [one second of comparison footage](../docs/character/evidence/measured-comparison.mp4) with the revision on the left, frames 110–133. [Edit the take](../character.html?take=measured&frame=115). Section 62 of the [handoff](../docs/character/HANDOFF.md) covers reproduction and geometry checks across all 402 frames. Keep this in review. Cheek motion and tooth shading still look artificial and timing is estimated from licensed speech.
+
 ## 28 Dec 2026 · Neck and jacket fit
 
 **97a9922** includes the [matched crop](../docs/character/evidence/collar-compare.png) and [one-second motion check](../docs/character/evidence/collar-comparison.mp4). Both show the revision on the left. Only the clip also changes the skin. Adopt the rig and skin seating together from b12f6c7 for the varsity actor. Rebuild any baked crowd that should inherit the revised drape. No live scene changes. Section 61 in [the handoff](../docs/character/HANDOFF.md) covers the three fits, interlayer checks and replay. The dark rear gap and front seam need further work. The full Settled shot remains on its earlier fit.
