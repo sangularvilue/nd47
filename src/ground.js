@@ -414,7 +414,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
       // open shade on asphalt: buildings, tents and people round it throw sunlight in, a blue sky alone leaves it nearly black and far too blue
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float road = gRoad, l = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, mix(reflectedLight.indirectDiffuse, l * vec3(1.10, 1.02, 0.94), 0.62) * 1.75, road); }')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float side = 1.0 - smoothstep(0.35, 0.7, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), road = max(gRoad, side), l = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, mix(reflectedLight.indirectDiffuse, l * vec3(1.10, 1.02, 0.94), 0.62) * (1.75 + side * 0.95) /* the face of a kerb sees the sunny road, not the sky */, road); }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz); tfN = gTn; tfT = gTh; tfK = gTurf; tfPen = 0.17 * gTurf; tfTr = 0.7 - 0.6 * gDead; tfUp = gTu; tfLay = gLay; tfFar = turfFar(length(vViewPosition));');
     turfLit(sh);
   });

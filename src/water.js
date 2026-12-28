@@ -23,13 +23,13 @@ export function waveTexture(N = 256) {
 }
 
 // g lies in the plane z = 0. hide: things not worth drawing twice (grass). bed: real depth from the terrain, else a dark basin.
-export function waterSurface(g, planeY, env, { lite, chop = 1, deep = 0x101a10, bed = true, near = null, hide = [], max = 1 }) {
+export function waterSurface(g, planeY, env, { lite, chop = 1, deep = 0x101a10, bed = true, near = null, hide = [], max = 1, rings = null }) {
   const N = lite ? 512 : FILM ? 2048 : 1024, water = new Water(g, { textureWidth: N, textureHeight: N, waterNormals: waveTexture(), sunDirection: env.sunDir.clone(), sunColor: 0xfff0d8, waterColor: deep, distortionScale: 1, fog: false });
-  const m = water.material; m.side = THREE.DoubleSide; m.transparent = bed; m.fog = false; groundUniforms({ uniforms: m.uniforms }); m.uniforms.uChop = { value: chop }; m.uniforms.uWind = G.wind; m.uniforms.uMaxF = { value: max };
+  const m = water.material; m.side = THREE.DoubleSide; m.transparent = bed; m.fog = false; groundUniforms({ uniforms: m.uniforms }); m.uniforms.uChop = { value: chop }; m.uniforms.uWind = G.wind; m.uniforms.uMaxF = { value: max }; if (rings) m.uniforms.uDrop = { value: rings.map((p) => new THREE.Vector2(p[0], p[1])) }; // rings: places in plan where water falls in
   water.rotation.x = -Math.PI / 2; water.position.y = planeY; water.receiveShadow = false; water.userData.treatAsOpaque = true; // spares N8AO a second mirror pass
   const vs = m.vertexShader; m.vertexShader = vs.replace('#include <fog_vertex>', '').replace('#include <fog_pars_vertex>', '');
   m.fragmentShader = `
-    uniform sampler2D mirrorSampler, normalSampler, uGN; uniform float time, uChop, uMaxF; uniform vec2 uWind; uniform vec3 sunColor, sunDirection, eye, waterColor;
+    uniform sampler2D mirrorSampler, normalSampler, uGN; uniform float time, uChop, uMaxF; uniform vec2 uWind; uniform vec3 sunColor, sunDirection, eye, waterColor;${rings ? ` uniform vec2 uDrop[${rings.length}];` : ''}
     varying vec4 mirrorCoord, worldPosition;
     #include <common>
     #include <logdepthbuf_pars_fragment>
@@ -43,7 +43,8 @@ export function waterSurface(g, planeY, env, { lite, chop = 1, deep = 0x101a10, 
       vec2 W = time * normalize(uWind); // ripples run with the wind, long ones faster
       vec2 s = wv(q / 47.0 - W * 0.036) * 0.030 + wv(q.yx / 17.3 - W.yx * 0.068) * 0.034 + wv(q / 5.9 - W * 0.125) * 0.040;
       if (dist < 60.0) s += wv(q.yx / 1.7 - W.yx * 0.27) * 0.030 * (1.0 - smoothstep(20.0, 60.0, dist));
-      s *= calm; vec3 n = normalize(vec3(-s.x, 1.0, -s.y));
+${rings ? `      { vec2 pl = vec2(q.x, -q.y); for (int i = 0; i < ${rings.length}; i++) { vec2 e = pl - uDrop[i]; float l = length(e); if (l > 9.0) continue; vec2 u = e / max(l, 0.1); u.y = -u.y; float a = exp(-l * 0.36) * smoothstep(0.1, 0.5, l), w = wv(q / 2.3).x; s += u * (sin(l * 15.0 - time * 5.0 + w * 2.0) * 0.6 + sin(l * 26.0 - time * 7.5 + w * 4.0) * 0.4) * a * 0.24 * (1.0 - smoothstep(25.0, 70.0, dist)); } }
+` : ''}      s *= calm; vec3 n = normalize(vec3(-s.x, 1.0, -s.y));
       // where the mirror ray lands: tilting towards or away from the eye stretches the image upright, sideways hardly at all
       vec2 f = -normalize(V.xz + 1e-5), r = vec2(-f.y, f.x); vec2 off = vec2(dot(s, r) * (0.10 + 1.6 * V.y), dot(s, f) * 1.5) * min(1.0, dist / 5.0);
       vec2 uv = mirrorCoord.xy / mirrorCoord.w; vec3 refl = texture2D(mirrorSampler, clamp(uv + off, 0.002, 0.998)).rgb * 0.6 + texture2D(mirrorSampler, clamp(uv + off * 1.6 + vec2(0.0006, 0.001), 0.002, 0.998)).rgb * 0.4;

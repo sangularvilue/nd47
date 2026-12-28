@@ -115,7 +115,7 @@ function bond(b, gbs) {
 }
 
 // Bond's stair: seventeen steps in three lengths, each between a pair of cheeks: [first, last step, half width, height of the cheek over its top step]
-const STAIR = { floor: 3.42, u: -217.4, v: -166.6, first: 3.5, tread: 0.52, n: 17, y0: 0.9, runs: [[0, 4, 6.55, 0.45], [5, 11, 8.25, 0.3], [12, 17, 9.7, 0.25]], out: (i) => STAIR.first + i * STAIR.tread, y: (i) => STAIR.floor - i * (STAIR.floor - STAIR.y0) / STAIR.n,
+export const STAIR = { floor: 3.42, u: -217.4, v: -166.6, first: 3.5, tread: 0.52, n: 17, y0: 0.9, runs: [[0, 4, 6.55, 0.45], [5, 11, 8.25, 0.3], [12, 17, 9.7, 0.25]], out: (i) => STAIR.first + i * STAIR.tread, y: (i) => STAIR.floor - i * (STAIR.floor - STAIR.y0) / STAIR.n,
   at: (b) => { const P = turn(b.ax); return (s, o) => P(STAIR.u + o, STAIR.v + s); }, pit: (b) => { const Q = STAIR.at(b); return [Q(-12.5, -0.5), Q(12.5, -0.5), Q(12.5, 12.6), Q(-12.5, 12.6)]; }, // the lidar has the stair as a bank of earth: taken off again
   cheeks: () => STAIR.runs.flatMap(([a, c, w]) => [-1, 1].map((s) => [s * w, s * (w + 1.2), a ? STAIR.out(a - 1) : 0, STAIR.out(c) + 0.15])) };
 // what a walker climbs: the stair of Bond Hall
