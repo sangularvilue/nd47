@@ -79,8 +79,8 @@ export function prepareNorthQuad(data) {
     const us = uv(309.7, -38.9)[0], ue = uv(340, -37.4)[0], [ga, gb] = [319.3, 325.6];
     list.push({ a: [us, v], b: [ga, v], y1: e, belt, win: row([2.2, 5.9, 9.5]), holes: lancets([2.2, 5.9, 9.5]) }, { a: [ga, v], b: [ga, f], y1: 13.2 }, { a: [ga, f], b: [gb, f], y1: 13.2, gab: 3.9, own: 1, win: [[2.75, 11.6, 0.8, 1.7], [3.55, 11.6, 0.8, 1.7]] }, { a: [gb, f], b: [gb, v], y1: 13.2 }, { a: [gb, v], b: [ue, v], y1: e, belt, win: row([2.2, 5.9, 9.6], 1) }); walls(b, list);
     const [x, y] = P((ga + gb) / 2, f + 3.4), m1 = uv(b.m[1][0], b.m[1][1]); b.m = [...b.m.map((q) => [...q]), [x, y, 3.4, 3.15, 1, 13.2, 1, 3.9, 0, '8a9096']]; b.m[1][9] = '8a9096';
-    b.rf = [...[311, 314.8, 330, 334].map((u) => [3, 1, u - m1[0], -4.7, 1.75, 16.5, 2]), ...(b.rf || []).filter((r) => r[1] !== 1)];
-    b.parts = [{ k: 'oriel', a: P(ga, f), b: P(gb, f), s: 3.15 }, { k: 'lancets', a: P(us, v), b: P(ga, v), at: [2.2, 5.9, 9.5] }]; const d = data.doors.find((q) => q[5] === GEDDES && q[4] === 2); if (d) [d[0], d[1]] = P((ga + gb) / 2, f - 0.02);
+    b.rf = [...[311, 314.8, 330, 334].map((u) => [3, 1, u - m1[0], -4.7, 1.45, 16.95, 1]), ...(b.rf || []).filter((r) => r[1] !== 1)];
+    b.parts = [{ k: 'oriel', a: P(ga, f), b: P(gb, f), s: 3.15 }, { k: 'lancets', a: P(us, v), b: P(ga, v), at: [2.2, 5.9, 9.5] }, { k: 'stones', a: P(us, v), b: P(ga, v), at: [2.2, 5.9, 9.5], ys: [5.75, 9.55], sq: true, end: 0.35 }, { k: 'stones', a: P(gb, v), b: P(ue, v), at: [2.2, 5.9, 9.6], ys: [5.75, 9.55], end: -0.35 }]; const d = data.doors.find((q) => q[5] === GEDDES && q[4] === 2); if (d) [d[0], d[1]] = P((ga + gb) / 2, f - 0.02);
   } }
   { const b = get(CARROLL); if (b?.w) { // four storeys of sashes in pairs, a broad gable in the middle of either long side
     // the survey of 2017 has it 3.6 m east of the mapped outline, the eaves a metre lower and the ridge two metres higher than fitted before
@@ -124,6 +124,8 @@ export function northSolids(b) {
   const out = [], q = (F, s0, s1, o0, o1) => out.push([F.xy(s0, o0), F.xy(s1, o0), F.xy(s1, o1), F.xy(s0, o1)]);
   for (const w of b.own || []) if (w.bay) q(w.F, w.bay[0] - w.bay[1], w.bay[0] + w.bay[1], 0, w.bay[2]);
   for (const p of b.parts) { if (!p.F && !p.a) continue; const F = p.F || new Face(p.a, p.b), m = F.L / 2;
+    if (p.k === 'stones') { const c = p.end > 0 ? 0.42 : F.L - 0.42; q(F, c - 0.4, c + 0.4, 0, 0.75); }
+    if (p.k === 'oriel') for (const e of [-2.8, 2.8]) q(F, p.s + e - 0.33, p.s + e + 0.33, 0, 0.62);
     if (p.k === 'cant') q(F, p.q[0] - p.q[1], p.q[0] + p.q[1], 0, p.q[2]);
     if (/porch$/.test(p.k)) { q(F, 0, m - p.h, -p.depth, 0.3); q(F, m + p.h, F.L, -p.depth, 0.3); }
     if (p.k === 'flat') for (const e of [-1.6, 1.6]) q(F, m + e - 0.17, m + e + 0.17, 1.45, 1.79);
@@ -191,6 +193,9 @@ function cant(gbs, F, [s, h, d, top, geddes, at], tint, ground) {
   const q = R.map((p) => W(p, top + 0.02)); g.quad(...q, ...U, LIME_D);
 }
 
+// a buttress in steps [depth, height] with sloping stone tops
+function butt(F, gbs, s, w, steps, tint) { const g = gbs.trim, a = s - w / 2, b = s + w / 2; let y = -1.5; steps.forEach(([o, h], i) => { const e = steps[i + 1]?.[0] ?? 0.02, d = (o - e) * 1.3 + 0.12, P = (x, z, k) => F.P(x, z, k); box(F, gbs.plain, a, b, 0, o, y, h, tint, true); box(F, g, a - 0.03, b + 0.03, 0, o + 0.04, h - 0.18, h, LIME); g.quad(P(a - 0.03, o + 0.04, h), P(b + 0.03, o + 0.04, h), P(b + 0.03, e, h + d), P(a - 0.03, e, h + d), ...U, LIME); g.tri(P(b + 0.03, o + 0.04, h), P(b + 0.03, e, h), P(b + 0.03, e, h + d), ...U.slice(0, 3), LIME); g.tri(P(a - 0.03, e, h), P(a - 0.03, o + 0.04, h), P(a - 0.03, e, h + d), ...U.slice(0, 3), LIME); y = h; }); }
+
 export function drawNorthQuad(b, gbs, tint) {
   if (!b.own && !b.parts) return; const g = gbs.trim, fine = gbs.fine || g, base = baseOf(b), ground = (F, s, o = 1) => TER.h(...F.xy(s, o)) - base;
   for (const w of b.own || []) {
@@ -211,11 +216,19 @@ export function drawNorthQuad(b, gbs, tint) {
     if (p.k === 'gable') { gable(gbs, F, p.y0, p.e, p.top, p.win, tint); // a gable in the plane of the wall, its little roof running back into the slates
       const rg = gbs.roofs.slate, m = F.L / 2, back = -4.2, c = [0.95, 0.96, 1.0], o = 0.05; rg.quad(F.P(-o, -0.2, p.e), F.P(m, -0.2, p.top), F.P(m, back, p.top), F.P(-o, back + 2.2, p.e), [0, 0], [0, 0.6], [0.9, 0.6], [0.45, 0], c); rg.quad(F.P(m, -0.2, p.top), F.P(F.L + o, -0.2, p.e), F.P(F.L + o, back + 2.2, p.e), F.P(m, back, p.top), [0, 0.6], [0, 0], [0.45, 0], [0.9, 0.6], c);
       for (const [s, d] of [[0, -1], [F.L, 1]]) { const S = new Face(F.xy(s, d < 0 ? -2 : 0), F.xy(s, d < 0 ? 0 : -2)); S.flat(gbs.plain, 0, 2, p.y0, p.e, 0, tint, true); } }
-    if (p.k === 'oriel') { // two storeys of stone framed lights on a corbel, in a stone field that comes down to the door
-      const s = p.s, h = 1.35, d = 0.75, y0 = 5.2, y1 = 11.0, R = [[s - h, 0], [s - h + 0.6, d], [s + h - 0.6, d], [s + h, 0]].map((q) => F.xy(...q)); F.flat(g, s - 1.95, s + 1.95, 3.4, y1 + 0.35, 0.03, LIME); F.flat(g, s - 1.95, s - 1.5, -1, 3.4, 0.03, LIME); F.flat(g, s + 1.5, s + 1.95, -1, 3.4, 0.03, LIME);
-      for (let i = 0; i < 3; i++) { const S = new Face(R[i], R[i + 1]), L = S.L; for (const [a, c] of [[y0, y0 + 0.55], [y0 + 2.55, y0 + 3.3], [y1 - 0.65, y1]]) S.flat(g, 0, L, a, c, 0, LIME); for (const q of [y0 + 0.55, y0 + 3.3]) { const n = i === 1 ? 2 : 1; for (let k = 0; k < n; k++) unit(gbs, S, 10, [L * (k + 0.5) / n, q, L / n - 0.1, 2], -0.03); for (let k = 0; k <= n; k++) box(S, fine, Math.max(0, L * k / n - 0.07), Math.min(L, L * k / n + 0.07), -0.12, 0, q, q + 2, LIME); }
-        for (const y of [y0 - 0.02, y0 + 2.9, y1 - 0.12]) box(S, fine, -0.03, L + 0.03, -0.1, 0.07, y, y + 0.14, LIME); g.quad(F.P(s - 0.9 + i * 0.6, 0, y0 - 0.75), F.P(s - 0.3 + i * 0.6, 0, y0 - 0.75), W(R[i + 1], y0), W(R[i], y0), ...U, LIME_D); }
-      g.quad(...R.map((q) => W(q, y1 + 0.02)), ...U, LIME_D); g.quad(F.P(3.15, 0.05, 14.4), F.P(3.45, 0.05, 14.9), F.P(3.15, 0.05, 15.4), F.P(2.85, 0.05, 14.9), ...U, LIME); }
+    if (p.k === 'stones') { // flat stones over the pairs and under them, the moulded belt with small square blocks, the buttress at the end of the wall
+      for (const s of p.at) for (const y of p.ys) { box(F, g, s - 1.2, s + 1.2, 0, 0.06, y + 1.9, y + 2.12, LIME); box(F, g, s - 1.2, s + 1.2, 0, 0.1, y - 0.16, y, LIME); } box(F, g, 0, F.L, 0, 0.15, 5.0, 5.2, LIME); box(F, fine, 0, F.L, 0, 0.1, 4.62, 4.75, LIME); if (p.sq) for (const s of p.at) { box(F, g, s - 0.26, s + 0.26, 0, 0.12, 4.2, 4.72, LIME); F.flat(fine, s - 0.17, s + 0.17, 4.29, 4.63, 0.125, LIME_D); }
+      butt(F, gbs, p.end > 0 ? 0.42 : F.L - 0.42, 0.8, [[0.75, 5.3], [0.4, 9.9]], tint); }
+    if (p.k === 'oriel') { // two storeys of stone framed lights on a moulded foot, in a field of dressed stone from buttress to buttress that comes down to the door
+      const s = p.s, h = 1.45, d = 0.8, y0 = 5.2, y1 = 11.0, X = 2.15, R = [[s - h, 0], [s - h + 0.6, d], [s + h - 0.6, d], [s + h, 0]].map((q) => F.xy(...q)); F.flat(g, s - X, s + X, 3.4, y1 + 0.3, 0.03, LIME); F.flat(g, s - X, s - 1.5, -1, 3.4, 0.03, LIME); F.flat(g, s + 1.5, s + X, -1, 3.4, 0.03, LIME);
+      for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const [a, b] = [s + e * X, s + e * (X + 0.22)].sort((m, n) => m - n); F.flat(g, a, b, 0.2 + i * 1.85, 1.1 + i * 1.85, 0.03, LIME); } // the field toothed into the brick
+      F.flat(g, s - 1.25, s - 0.82, 11.3, 13.75, 0.03, LIME); F.flat(g, s + 0.82, s + 1.25, 11.3, 13.75, 0.03, LIME); F.flat(g, s - 0.82, s + 0.82, 13.32, 13.75, 0.03, LIME); box(F, g, s - 2.75, s + 2.75, 0, 0.08, 14.05, 14.25, LIME); box(F, g, s - 0.42, s + 0.42, 0, 0.06, 14.25, 15.7, LIME); g.quad(F.P(s, 0.07, 14.5), F.P(s + 0.26, 0.07, 14.95), F.P(s, 0.07, 15.4), F.P(s - 0.26, 0.07, 14.95), ...U, LIME_D); // round the top window, over it a course and a blank panel
+      for (const e of [-1, 1]) { const x = s + e * 2.15; g.quad(F.P(x, 0.05, 12.75), F.P(x + 0.3, 0.05, 13.15), F.P(x, 0.05, 13.55), F.P(x - 0.3, 0.05, 13.15), ...U, LIME); butt(F, gbs, s + e * 2.8, 0.66, [[0.62, 4.9], [0.42, 8.2], [0.22, 11.1]], tint); }
+      const pr = [[0, 0.09], [0.16, 0.06], [0.2, -0.12], [0.42, -0.24], [0.62, -0.5], [0.95, -0.85]].map(([y, o]) => [y0 - y, [[s - h - o, 0], [s - h + 0.6 - o * 0.5, d + o], [s + h - 0.6 + o * 0.5, d + o], [s + h + o, 0]].map(([a, z]) => [a, Math.max(0.03, z)])]); // the foot
+      for (let k = 0; k + 1 < pr.length; k++) for (let i = 0; i < 3; i++) { const [y, A] = pr[k], [z, B] = pr[k + 1]; g.quad(F.P(B[i][0], B[i][1], z), F.P(B[i + 1][0], B[i + 1][1], z), F.P(A[i + 1][0], A[i + 1][1], y), F.P(A[i][0], A[i][1], y), ...U, k % 2 ? LIME_D : LIME); }
+      for (let i = 0; i < 3; i++) { const S = new Face(R[i], R[i + 1]), L = S.L, n = i === 1 ? 2 : 1; for (const [a, c] of [[y0, y0 + 0.55], [y0 + 2.55, y0 + 3.3], [y1 - 0.7, y1]]) { S.flat(g, 0, L, a, c, 0, LIME); if (c - a > 0.6) for (let k = 0; k < n; k++) S.flat(fine, L * k / n + 0.13, L * (k + 1) / n - 0.13, a + 0.18, c - 0.12, 0.012, LIME_D); } for (const q of [y0 + 0.55, y0 + 3.3]) { for (let k = 0; k < n; k++) unit(gbs, S, 10, [L * (k + 0.5) / n, q, L / n - 0.1, 2], -0.03); for (let k = 0; k <= n; k++) box(S, fine, Math.max(0, L * k / n - 0.07), Math.min(L, L * k / n + 0.07), -0.12, 0, q, q + 2, LIME); }
+        for (const y of [y0 + 0.42, y0 + 2.55, y0 + 3.16, y1 - 0.14]) box(S, fine, -0.03, L + 0.03, -0.1, 0.08, y, y + 0.13, LIME); }
+      const A = [[s - h, 0], [s - h + 0.6, d], [s + h - 0.6, d], [s + h, 0]]; for (let i = 0; i < 3; i++) g.quad(F.P(A[i][0], A[i][1] + 0.05, y1), F.P(A[i + 1][0], A[i + 1][1] + 0.05, y1), F.P(s + (A[i + 1][0] - s) * 0.8, 0.02, y1 + 0.4), F.P(s + (A[i][0] - s) * 0.8, 0.02, y1 + 0.4), ...U, LIME); }
     if (p.k === 'lancets') for (const s of p.at) { for (const k of [-0.6, 0.6]) lancet(gbs, F, s + k, 0.03, tint); box(F, fine, s - 1.4, s + 1.4, 0, 0.12, LANCET.y - 0.24, LANCET.y - 0.08, LIME); }
     if (p.k === 'knobs') for (const [x, y, h] of p.at) { const K = new Face([x - 0.2, y], [x + 0.2, y]); box(K, g, 0, 0.4, -0.2, 0.2, h - 0.1, h + 0.55, LIME); box(K, g, 0.12, 0.28, -0.08, 0.08, h + 0.55, h + 1.35, LIME); }
     if (p.k === 'flat') { const s = F.L / 2, y = Math.max(ground(F, s), 0) + 0.15; box(F, g, s - 1.9, s + 1.9, 0, 1.9, y + 3.1, y + 3.5, LIME); for (const e of [-1.6, 1.6]) box(F, g, s + e - 0.17, s + e + 0.17, 1.45, 1.79, y - 0.6, y + 3.1, LIME); box(F, g, s - 1.9, s + 1.9, 0, 2.0, y - 1.2, y, LIME_D); door(gbs, F, s, y, 1.7, 2.5, OAK); }
