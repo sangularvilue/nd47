@@ -115,7 +115,7 @@ const FOLD = `
     turn = vec2(h.x < 0.5 ? -1.0 : 1.0, h.y < 0.35 ? -1.0 : 1.0); return (c + 0.012 + 0.976 * ((g - q - 0.5) * turn + 0.5)) * 0.25; }`;
 const CUTOUT = `
   #ifdef NEEDLES
-  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, (NEEDLES > 5.0 ? mix(0.96, 0.58, smoothstep(36.0, 80.0, px)) : 0.64), STROKE(0.0)), NEEDLES > 5.0 ? smoothstep(1.5, 16.0, px) : smoothstep(3.0, 26.0, px))) discard; }
+  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, (NEEDLES > 5.0 ? mix(0.96, 0.76, smoothstep(36.0, 80.0, px)) : 0.64), STROKE(0.0)), NEEDLES > 5.0 ? smoothstep(1.5, 16.0, px) : smoothstep(3.0, 26.0, px))) discard; }
   #else
   { float px = FOOT * 2048.0 * (1.0 + FOLDK); if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }
   #endif
@@ -176,7 +176,7 @@ export const LEAF_AO = `
     #endif
     // Open shade beside a building: the baked light holds the crown's shade already, a second full helping made these crowns black. All that falls on a leaf's back comes through,
     // and dark leaves are lifted in their own colour (their skin mirrors the sky), or the film curve closes them like crevices
-    own = mix(own, 0.64 + 0.3 * own, leafShade); vec3 open = material.diffuseColor + gTrans + 0.012; leaf = mix(leaf, open * clamp(pow(0.17 / dot(open, vec3(0.21, 0.72, 0.07)), 1.35), 1.0, uThin > 0.5 ? 2.6 : 2.0), leafShade);
+    own = mix(own, uThin > 0.5 ? 0.64 + 0.3 * own : 0.3 + 0.7 * own, leafShade); vec3 open = material.diffuseColor + gTrans + 0.012; leaf = mix(leaf, open * clamp(pow(0.17 / dot(open, vec3(0.21, 0.72, 0.07)), 1.35), 1.0, uThin > 0.5 ? 2.6 : 1.45), leafShade);
   #else
     own = mix(0.42, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
   #endif
@@ -201,7 +201,8 @@ const BAKED_MAP = `
         float ft = FOOT, far = smoothstep(0.002, 0.007, ft); vec2 lc = floor(vMapUv / max(LEAFUV * (1.0 - 0.5 * FOLDK), exp2(ceil(log2(ft))))); vec3 lh = fract(sin(dot(lc, vec2(12.9898, 78.233)) + vec3(0.0, 1.7, 4.1)) * 43758.5453);
         
         #ifdef NEEDLES
-        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + normalize(vNormal) * 1.5 * far + (lh - 0.5) * 0.3 * far);       // from some way off a bough takes the light, not each spray lh = 0.5 + (lh - 0.5) * (1.0 - 0.6 * far);          // little difference from stroke to stroke: it would flicker as one walks
+        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + normalize(vNormal) * (NEEDLES > 5.0 ? 0.8 : 1.5) * far + (lh - 0.5) * 0.3 * far);       // from some way off a bough takes the light, not each spray
+        lh = 0.5 + (lh - 0.5) * (1.0 - 0.6 * far);          // little difference from stroke to stroke: it would flicker as one walks
         #else
         bakedN = normalize(bakedN + (lh - 0.5) * 1.5 * far);
         #endif
@@ -235,7 +236,7 @@ const BAKED_MAP = `
           // (each shoot of the texture carries a number of its own, tools/foliage/needle_cells.py)
           vec2 nu = fract(vMapUv * 4.0); float nn = fract(clamp(ln.z, 0.0, 0.999) * 1.6 + vSd * 0.4 + 0.1), k1 = fract(floor(ln.z * 14.0) * 0.618 + vSd * 9.7 + fQ), out_ = smoothstep(0.1, 0.95, nu.y + 0.7 * abs(nu.x - 0.5)), st = 1.0 - smoothstep(12.0, 60.0, ft * 2048.0);
           nn = mix(mix(0.5, STROKE(7.7), 0.6), nn, st);
-          diffuseColor.rgb *= (0.27 + 0.8 * out_) * (0.42 + 1.1 * nn) * mix(vec3(1.0), vec3(1.2, 1.05, 1.25), out_); if (k1 < 0.2 * st && nu.y > 0.25) diffuseColor.a = 0.0; }
+          diffuseColor.rgb *= (0.27 + 0.8 * out_) * (0.42 + 1.1 * nn) * (NEEDLES > 5.0 ? 1.0 + 0.16 * far : 1.0) * mix(vec3(1.0), vec3(1.2, 1.05, 1.25), out_); if (k1 < 0.2 * st && nu.y > 0.25) diffuseColor.a = 0.0; }
         #endif
         #endif`;
 
@@ -468,7 +469,7 @@ function imposterMaterial(atlas, V) {
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = '';
   patch(m, 'impostor' + N + (V.baked ? 'B' : '') + (V.shell ? 'L' : '') + (V.needle ? 'N' : V.fine ? 'F' : ''), (sh) => {
     // what differs from species to species is a number, not a shader: leaf colour, colour of the foot of the trunk, share of the crown's own shade
-    const nk = V.sp === 'pine' ? 0.6 : 1.0, leafK = V.sp === 'sycamore' ? [0.53, 0.52, 0.49] : V.shell ? [0.5, 0.475, 0.47] : V.bark === 'oak' ? [0.81, 0.81, 0.81] : V.fine ? [0.94, 0.94, 0.94] : V.sp === 'bspruce' ? [nk * 1.0, nk * 0.9, nk * 1.2] : V.needle ? [nk * 1.06, nk * 0.94, nk * 1.1] : [1, 1, 1];
+    const nk = V.sp === 'pine' ? 0.82 : 1.0, leafK = V.sp === 'sycamore' ? [0.53, 0.52, 0.49] : V.shell ? [0.5, 0.475, 0.47] : V.bark === 'oak' ? [0.81, 0.81, 0.81] : V.fine ? [0.94, 0.94, 0.94] : V.sp === 'bspruce' ? [nk * 1.0, nk * 0.9, nk * 1.2] : V.needle ? [nk * 1.06, nk * 0.94, nk * 1.1] : [1, 1, 1];
     Object.assign(sh.uniforms, { uLeafK: { value: new THREE.Vector3(...leafK) }, uLowK: { value: V.sp === 'sycamore' ? new THREE.Vector3(0.6, 0.57, 0.55) : new THREE.Vector3(1, 1, 1) }, uOwn: { value: V.sp === 'bspruce' ? new THREE.Vector2(0.3, 1.1) : V.needle ? new THREE.Vector2(0.55, 0.7) : new THREE.Vector2(0.65, 0.5) } });
     share(sh, { uC, uRes, uCrown, uBark, uThin: { value: V.con ? 0.05 : 1 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye, uSun; uniform vec4 uLod, uCrown; ${FRAME(N)} varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare;`)
