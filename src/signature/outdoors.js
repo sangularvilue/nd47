@@ -11,6 +11,7 @@ import { LIME, LIME_D, Face, shade } from './eastparts.js';
 import { GRAVES } from './graves.js';
 import { prepareBeyond, beyondParts, beyondGround } from './beyond.js';
 import { lots } from './lots.js';
+import { preparePaving, prepareSports, sportsLines, sportsParts } from './sports.js';
 import { prepareMore, moreParts, moreGround, COTTAGES } from './outdoors2.js';
 
 const BLUE = 0x49668a, TAN = 0xa8977b, CLAY = 0x6d4a3d, CONC = 0xaaa394, PALE = 0xb9b5aa, GREY = 0x8f8d88, GREY2 = 0xa9a9a5, BRICK = 0x865c4a, GREEN = 0x526e35, SAND = 0xc4b48f, SLATE = 0x55534f;
@@ -71,7 +72,7 @@ export function prepareOutdoors(data) {
   // the ballpark's roofs and seats, and the chapel in the cemetery, are drawn below
   for (const b of data.buildings) if (STANDS.includes(b.id)) { b.park = b.m.map((m) => [...m]); b.m = b.m.map((m) => { const q = [...m]; q[6] = 0; q[7] = 0; return q; }); b.rf = []; b.w = b.w.map((w) => { const q = [...w]; q[6] = 0; return q; }); }
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b) { data.chapel = b; data.buildings = data.buildings.filter((q) => q !== b); } }
-  prepareMore(data, lay); prepareBeyond(data, lay); prepareArrival(data, lay);
+  prepareSports(data, lay); preparePaving(data); prepareMore(data, lay); prepareBeyond(data, lay); prepareArrival(data, lay);
 }
 
 // ---------------- laid flat: one mesh for the colours, one for the white lines, tiled ----------------
@@ -90,7 +91,7 @@ function lines(data) {
   for (let i = 1; i < 9; i++) { const x = 817.6 - i * 1.22; stripe(gb, [x, -816], [x + 0.2, -838], 0.07); stripe(gb, [x + 1.2, -966], [x + 1.25, -979], 0.07); } for (const y of [-849, -939]) stripe(gb, [806.6, y], [817.8, y], 0.12);
   stripe(gb, [900.3, -764], [899.7, -673], 0.12); stripe(gb, [903, -767.4], [994, -765], 0.12); for (const [x, y] of [[927.9, -766.9], [927.6, -740], [900.4, -739.6], [901.4, -767.4]]) stripe(gb, [x - 0.2, y], [x + 0.2, y], 0.4);
   for (const x of [908.8, 975.7]) { const f = F('american_football', x); if (!f) continue; const e = 9.14 / f.L; for (let i = 0; i <= 20; i++) { const s = e + (1 - 2 * e) * i / 20; stripe(gb, f.P(s, 0), f.P(s, 1), 0.12); } loop(gb, [f.P(0, 0), f.P(1, 0), f.P(1, 1), f.P(0, 1)], 0.3); }
-  { const f = F('lacrosse', 984.6); if (f) { loop(gb, [f.P(0, 0), f.P(1, 0), f.P(1, 1), f.P(0, 1)], 0.12); for (const s of [0.32, 0.5, 0.68]) stripe(gb, f.P(s, 0), f.P(s, 1), 0.12); } }
+  sportsLines(gb, data, { stripe, loop, ring, field });
   { const f = F('soccer', 862); if (f) { loop(gb, [f.P(0, 0), f.P(1, 0), f.P(1, 1), f.P(0, 1)], 0.12); stripe(gb, f.P(0.5, 0), f.P(0.5, 1), 0.12); loop(gb, ring(f.P(0.5, 0.5), 9.15, 24), 0.12); for (const [d, w] of [[16.5, 40.3], [5.5, 18.3]]) for (const m of [0, 1]) { const s = m ? 1 - d / f.L : d / f.L, t = w / 2 / f.B; loop(gb, [f.P(m, 0.5 - t), f.P(s, 0.5 - t), f.P(s, 0.5 + t), f.P(m, 0.5 + t)], 0.12, false); } } }
   return gb;
 }
@@ -253,11 +254,11 @@ function graves(lite, mat, out) { // near: base, tablet with a bowed top, crosse
   return L;
 }
 
-export function outdoorParts(gbs, data, out) { ballpark(gbs, data, out); goals(gbs, data, out); peace(gbs, out); circle(gbs, out); dial(gbs, out); rings(gbs, data, out); cemetery(gbs, data, out); moreParts(gbs, data, out); beyondParts(gbs, data, out); lots(gbs, data, out); }
+export function outdoorParts(gbs, data, out) { ballpark(gbs, data, out); goals(gbs, data, out); sportsParts(gbs, data, out); peace(gbs, out); circle(gbs, out); dial(gbs, out); rings(gbs, data, out); cemetery(gbs, data, out); moreParts(gbs, data, out); beyondParts(gbs, data, out); lots(gbs, data, out); }
 // ground, lines and stones. mat: what lies flat; stone: the trim's own material; tiles: splits a geometry; paint: its own look of lines
-export function outdoorGround(scene, data, out, { mat, stone, tiles, lite }) {
-  const F = flat(); for (const a of data.outdoors || []) { const gb = new GeoBuilder(); capPoly(gb, a.o, a.hl, a.lift || 0.03, 4, [1, 1, 1]); F.add(gb, a.col, a.len || 9); }
-  for (const g of tiles(F.build(), 560)) { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 0; scene.add(m); }
-  const w = flat(); w.add(lines(data), 0xd8d8d2, 12); compass(w); out.outdoorTris = [F.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
+export function outdoorGround(scene, data, out, { mat, earth, stone, tiles, lite }) { // earth: clay and sand, the grain of the raked sand without the joints of paving
+  const F = flat(), E = flat(); for (const a of data.outdoors || []) { const gb = new GeoBuilder(); capPoly(gb, a.o, a.hl, a.lift || 0.03, 4, [1, 1, 1]); (earth && (a.grain || a.col === CLAY || a.col === SAND) ? E : F).add(gb, a.col, a.len || 9); }
+  for (const [f, k] of [[F, mat], [E, earth]]) if (f.n) for (const g of tiles(f.build(), 560)) { const m = new THREE.Mesh(g, k); m.receiveShadow = true; m.renderOrder = 0; scene.add(m); }
+  const w = flat(); w.add(lines(data), 0xd8d8d2, 12); compass(w); out.outdoorTris = [F.n + E.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
   scene.add(...graves(lite, stone, out)); moreGround(scene, out, { tiles, lite }); beyondGround(scene, out, { lite, data }); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085], [DIAL, 7.6, 0.05]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
 }
