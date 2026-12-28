@@ -51,6 +51,10 @@ static void grow(unsigned seed) {
     unsigned s = hs(i, j, seed); F cx = (i + 0.1f + 0.8f * rnd(&s)) * P, cz = (j + 0.1f + 0.8f * rnd(&s)) * P, field = fbm(v3(cx * 0.055f + seed, 3.3f, cz * 0.055f), 3) * 1.7f + 0.5f, pick = rnd(&s), big = rnd(&s);
     if (hypotf(cx, cz) > FARC - 2 || pick > 0.14f + 0.66f * ss(0.30f, 0.72f, field)) continue;
     F R = 0.18f + 1.15f * big * big * (0.45f + 0.8f * ss(0.3f, 0.8f, field)), H = R * (0.62f + 0.55f * rnd(&s)), an = rnd(&s) * 6.283f, el = 1 + 0.7f * rnd(&s); int n = 7 + 46 * R;
+    // no two of a kind: half of them are shreds and pancakes, a few swell into towers, and what the wind draws out lies along it
+    F kind = rnd(&s), wind = 0.36f; // where the wind goes, as an angle in x, z: src/clouds.js
+    if (kind < 0.34f) { int m = 3 + 9 * rnd(&s); F L = 0.35f + 1.1f * rnd(&s); for (int k = 0; k < m; k++) { F q = (rnd(&s) + rnd(&s) - 1) * L, c = (rnd(&s) - 0.5f) * 0.5f * L, r = (0.05f + 0.13f * rnd(&s) * rnd(&s)) * (1.2f - fabsf(q) / L), x = cx + q * cosf(wind) - c * sinf(wind), z = cz + q * sinf(wind) + c * cosf(wind), y = BASE + 0.02f + 0.16f * rnd(&s); int e = 2 + 3 * rnd(&s); for (int j = 0; j < e; j++) put(x + (j - e * 0.5f) * r * 1.1f * cosf(wind), y + r * 0.25f * rnd(&s), z + (j - e * 0.5f) * r * 1.1f * sinf(wind), r * (0.7f + 0.5f * rnd(&s))); } continue; }
+    if (kind < 0.62f) { H *= 0.22f + 0.3f * rnd(&s); el = 1.5f + 1.1f * rnd(&s); an = 0.36f + 0.5f * (rnd(&s) - 0.5f); } else if (kind > 0.93f) { H = fminf(H * 2.1f, 1.5f); R *= 0.85f; }
     for (int k = 0; k < n; k++) { F a = rnd(&s) * 6.283f, q = sqrtf(rnd(&s)), u = cosf(a) * q * el, w = sinf(a) * q / el, up = (1 - q * q), r = R * (0.17f + 0.25f * rnd(&s)) * (0.62f + 0.5f * up); F lift = H * up * rnd(&s);
       put(cx + R * (u * cosf(an) - w * sinf(an)), BASE + r * 0.35f + lift, cz + R * (u * sinf(an) + w * cosf(an)), r); }
     for (int k = 0; k < n / 2; k++) { F a = rnd(&s) * 6.283f, q = 0.75f * sqrtf(rnd(&s)), r = R * (0.24f + 0.14f * rnd(&s)); put(cx + R * q * (cosf(a) * el * cosf(an) - sinf(a) / el * sinf(an)), BASE + r * 0.3f, cz + R * q * (cosf(a) * el * sinf(an) + sinf(a) / el * cosf(an)), r); } // an even floor
@@ -68,7 +72,8 @@ static F dens(V p, int lod, F *far) {
   if (lod > 1) b += 0.050f * (bump(v3(w.x * 23, w.y * 23 + 5, w.z * 23)) - 0.62f); if (lod > 2) b += 0.026f * (bump(v3(w.x * 57, w.y * 57, w.z * 57 + 2)) - 0.62f);
   if (lod > 1) { F q = pn(v3(p.x * 9, p.y * 9, p.z * 9 + 3)); b += 0.05f * q + 0.03f * pn(v3(p.x * 26 + 4 * q, p.y * 26, p.z * 26)); }
   F fray = 0.5f + 0.5f * cl(0.5f + 1.6f * pn(v3(p.x * 1.7f, p.y * 1.7f + 4, p.z * 1.7f))); // some flanks are crisp, others drying out
-  d -= b * mixf(0.55f, 1.15f, cl(hb * 4)); F e = cl(-d / (0.035f + 0.11f * fray * fray)), low = ss(-0.02f, 0.10f, hb + 0.05f * pn(v3(p.x * 5, 1, p.z * 5)) + 0.02f * pn(v3(p.x * 15, 1, p.z * 15)));
+  F torn = ss(0.52f, 0.86f, 0.5f + 1.5f * pn(v3(p.x * 0.55f + 5, 2, p.z * 0.55f))), hole = torn > 0 ? ss(0.0f, 0.5f, pn(v3(p.x * 2.6f, p.y * 3.4f, p.z * 2.6f + 8)) + 0.12f) : 0; // whole flanks dissolve: thin, full of holes, no edge
+  d -= b * mixf(0.55f, 1.15f, cl(hb * 4)) * (1 + 0.6f * torn); d += 0.10f * torn * hole; F e = cl(-d / (0.035f + 0.11f * fray * fray + 0.22f * torn)) * (1 - 0.45f * torn), low = ss(-0.02f, 0.10f, hb + 0.05f * pn(v3(p.x * 5, 1, p.z * 5)) + 0.02f * pn(v3(p.x * 15, 1, p.z * 15)));
   return e * low;
 }
 static V S; static F hg(F m, F g) { return (1 - g * g) / (12.566f * powf(1 + g * g - 2 * g * m, 1.5f)); }
@@ -94,7 +99,7 @@ static void look(V d, F jit, F px, F *out) {
 }
 int main(int ac, char **av) {
   F el = 31.4, az = 210.8; if (getenv("SUN")) sscanf(getenv("SUN"), "%f,%f", &el, &az); el *= M_PI / 180; az *= M_PI / 180; S = v3(cosf(el) * sinf(az), sinf(el), -cosf(el) * cosf(az));
-  int W = atoi(av[2]), H = atoi(av[3]), seed = getenv("SEED") ? atoi(getenv("SEED")) : 6; tiles(); grow(seed); FILE *f = fopen(av[4], "wb");
+  int W = atoi(av[2]), H = atoi(av[3]), seed = getenv("SEED") ? atoi(getenv("SEED")) : 33; tiles(); grow(seed); FILE *f = fopen(av[4], "wb");
   if (av[1][0] == 's') { F *b = malloc(W * H * 4);
 #pragma omp parallel for schedule(dynamic, 4)
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { F sum = 0; for (int k = 0; k < 6; k++) { // half a degree of sun
