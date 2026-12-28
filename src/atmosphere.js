@@ -41,11 +41,15 @@ export class AtmosphereEffect extends Effect {
             float a = mix(1.0 - f.x, f.x, o.x) * mix(1.0 - f.y, f.y, o.y), r = (a + 0.02) / (1.0 + 24.0 * abs(q.g - min(w, 60000.0)) / (min(w, 60000.0) + 0.5)); s += q.rb * r; k += r; }
           s /= k;
           // the even glow round the sun is no shaft: what counts is where a line from the sun is brighter than its neighbours
-          float even = s.x; s.x *= 0.34; // shafts, but no milk between them: against the sun a dark crown keeps its darks (photographs: 15 to 21 of 255)
+          float even = s.x; s.x *= 0.22; // shafts, but no milk between them: against the sun a dark crown keeps its darks (photographs: 15 to 21 of 255)
           if (uSunAt.w > 0.0 && uBeams > 0.0) { vec2 a = vec2(uSunAt.z, 1.0), e = (uv - uSunAt.xy) * a; float m = 0.0, mx = 0.02 * s.x, n = 0.02;
+            // a gap between leaves is no slit: the sun is a disc and the crown moves, so a shaft has soft edges; and one that would stand upright below the sun reads as a curtain, not as light, so it stays faint
+            float raw = s.y, lit = 0.3 * even, by = 0.3; s.y *= 0.3;
+            for (int k = -3; k <= 3; k++) { if (k == 0) continue; float z = 0.024 * float(k), h = 0.3 * exp(-0.22 * float(k * k)); vec3 t = texture2D(uVol, uSunAt.xy + vec2(e.x - z * e.y, z * e.x + e.y) / a).rgb; float g = h * smoothstep(0.35, 0.8, t.g / max(min(w, 60000.0), 0.1)); s.y += h * t.b; lit += g * t.r; by += g; }
+            lit /= by; s.y /= 0.3 + 0.6 * (exp(-0.22) + exp(-0.88) + exp(-1.98)); float lean = e.x / max(length(e), 1e-4), fan = 1.0 - 0.88 * exp(-lean * lean * 22.0) * smoothstep(0.0, 0.12, -e.y);
             for (int i = 1; i <= 4; i++) { float q = 0.035 * float(i * i) * 0.7 + 0.03, co = cos(q), si = sin(q); for (int k = -1; k <= 1; k += 2) { float z = si * float(k); vec3 t = texture2D(uVol, uSunAt.xy + vec2(co * e.x - z * e.y, z * e.x + co * e.y) / a).rgb; m += t.b; float g = smoothstep(0.35, 0.8, t.g / max(min(w, 60000.0), 0.1)); mx += t.r * g; n += g; } }
-            s.x += min(1.7 * max(even - mx / n, 0.0), 0.5 * even + 0.02) * uSunAt.w; // no beam is a curtain
-            s.y = (/* the even part was the milk over every crown against the sun */ 0.04 * min(1.0, 0.4 / max(uBeams, 0.01)) * s.y + /* stronger beams, but no more of the even glow */ 1.5 * max(s.y - m * 0.125, 0.0)) * (1.0 - exp(-min(w, 400.0) / 26.0)); }
+            s.x += fan * min(1.7 * max(lit - mx / n, 0.0), 0.5 * lit + 0.02) * uSunAt.w; // no beam is a curtain
+            s.y = (/* the even part was the milk over every crown against the sun */ 0.025 * min(1.0, 0.4 / max(uBeams, 0.01)) * raw + /* stronger beams, but no more of the even glow */ 1.5 * fan * max(s.y - m * 0.125, 0.0)) * (1.0 - exp(-min(w, 400.0) / 26.0)); }
           float gg = 0.64, hg = 0.0795775 * (1.0 - gg * gg) / pow(1.0 + gg * gg - 2.0 * gg * mu, 1.5);
           c = c * (1.0 - min(s.x, 0.8) * 0.5) + uSunRad * vec3(1.0, 0.9, 0.74) * (s.x * uShafts * uCloud * (hg + 0.010) + s.y * uBeams);
         }

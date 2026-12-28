@@ -106,6 +106,7 @@ uniform vec4 uSeg[28], uBar, uPane, uCab; uniform vec2 uSegN, uDrl[4], uTail[8],
           else if (vMat == 17 || vMat == 15) { float s = vMat == 15 ? 260.0 : 330.0; g = vec3(sin(vCP.x * s), vMat == 15 ? 0.0 : sin(vCP.y * s), sin(vCP.z * s)) * (vMat == 17 ? 0.22 : 0.10) * (1.0 - smoothstep(4.0, 14.0, cnDist)); }
           normal = normalize(normal - (viewMatrix * vec4(g, 0.0)).xyz); }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        if (vMat == 0) material.diffuseColor *= mix(1.0, 0.66, smoothstep(0.25, 0.8, dot(material.diffuseColor, vec3(0.2126, 0.7152, 0.0722)))); // light crosses the lacquer twice and some stays under it: white paint in the sun is no lamp, and what it mirrors shows
         ${low ? 'if (vMat == 20 || vMat == 22 || vMat == 13 || vMat == 14) material.specularColor = vec3(0.07); float cnPane = float((vMat == 22 && vCP.z > 0.0) || (vMat == 20 && vCP.z > uPane.x && vCP.y > uPane.y - 0.003 && vCP.z < uPane.z - (vCP.y - uPane.y) * uPane.w)); if (cnPane > 0.5) totalEmissiveRadiance += cnCabin(vCP, normalize(vCV)) * (1.0 - cnDirt * 0.6);' + (far ? '' : ' material.clearcoat = cnCoat * (1.0 - cnDirt * 0.85); material.clearcoatRoughness = max(0.025 + cnDirt * 0.35, 0.28 * smoothstep(18.0, 70.0, cnDist));') : clear ? 'material.specularColor = vec3(vMat == 14 ? 0.05 : 0.075);' : 'material.clearcoat = cnCoat * (1.0 - cnDirt * 0.85); material.clearcoatRoughness = 0.025 + cnDirt * 0.35; if (vMat == 22) material.specularColor = vec3(0.07);'}
         ${clear || low ? '' : `if (cnFlake > 0.5) { float k = 1.0 - smoothstep(0.6, 3.5, cnDist); if (k > 0.0) { vec3 c = floor(vCP * 2600.0); vec3 fl = vec3(cnH(c), cnH(c + 7.0), cnH(c + 13.0)) - 0.5; float gl = pow(max(dot(normalize(vCN + fl * 0.9), normalize(vCSun - normalize(vCV))), 0.0), 60.0); material.diffuseColor *= 1.0 + 0.5 * k * gl; material.specularColor *= 1.0 + 1.0 * k * gl; } }`}`)
       // what the lacquer mirrors: the ground beside the car lies in the car's own shadow
@@ -114,8 +115,11 @@ uniform vec4 uSeg[28], uBar, uPane, uCab; uniform vec2 uSegN, uDrl[4], uTail[8],
         { vec3 v = normalize(vCV), r = reflect(v, normalize(vCN)); float gs = 1.0; if (r.y < -0.01) { float t = vCP.y / -r.y; vec2 g = vCP.xz + r.xz * t; gs = mix(1.0, cnShade(g, 0.05 + t * 0.03), smoothstep(-0.01, -0.06, r.y) * (1.0 - smoothstep(6.0, 14.0, t))); }
           float grd = 0.92 * smoothstep(0.02, -0.12, r.y); radiance = mix(radiance, vec3(1.03, 1.0, 0.95) * dot(radiance, vec3(0.2126, 0.7152, 0.0722)), grd); /* they stand on asphalt, whatever colour the sky's lower half is */
           radiance *= mix(gs, 1.0, roughnessFactor);
+          // the sky map ends at a bare horizon; a car park is ringed by trees, tents and other cars, and that dark, uneven edge is what makes a bonnet read as lacquer
+          float az = atan(r.x, r.z) + vCP.x * 0.12, top = 0.27 + 0.09 * sin(az * 3.0 + 1.0) + 0.055 * sin(az * 7.0 + 2.3) + 0.03 * sin(az * 17.0) + 0.018 * sin(az * 41.0 + 0.7); vec3 wood = mix(vec3(1.0), vec3(0.27, 0.24, 0.17), (1.0 - smoothstep(top - 0.02, top + 0.035, r.y)) * smoothstep(-0.16, 0.0, r.y));
+          radiance *= mix(wood, vec3(1.0), roughnessFactor);
           #ifdef USE_CLEARCOAT
-          clearcoatRadiance = mix(clearcoatRadiance, vec3(1.03, 1.0, 0.95) * dot(clearcoatRadiance, vec3(0.2126, 0.7152, 0.0722)), grd) * gs;
+          clearcoatRadiance = mix(clearcoatRadiance, vec3(1.03, 1.0, 0.95) * dot(clearcoatRadiance, vec3(0.2126, 0.7152, 0.0722)), grd) * gs; clearcoatRadiance *= wood;
           #endif
         }
         #endif`)
