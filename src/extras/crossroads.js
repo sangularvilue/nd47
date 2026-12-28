@@ -16,15 +16,22 @@ const VARY = 'varying vec3 vXp; varying vec2 vXu;', VMAIN = '#include <fog_verte
 const base = (sh, decl = '') => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VARY).replace('#include <fog_vertex>', VMAIN); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + VARY + decl); };
 
 // glass with a room behind every storey and the metal frame of each light drawn on it
+// the hall behind an entrance: a warm wall 8 m back with panelling to 1.15 m, a pale floor, rows of lamps in the ceiling. h: height over the foot of the pane
+const LOBBY_GLSL = `
+  vec3 lobbyLook(vec3 p, vec3 v, vec3 n, float h, float px) { vec3 T = normalize(vec3(n.z, 0.0, -n.x)); float x = dot(p, T), y = h, dz = max(-dot(v, n), 0.05), dx = dot(v, T), tz = 8.0 / dz, ty = v.y > 0.0 ? (3.3 - y) / max(v.y, 1e-3) : y / max(-v.y, 1e-3), t = min(tz, ty); vec2 q = vec2(x + dx * t, dz * t); float a = 0.5 + 0.5 * exp(-q.y * 0.12);
+    if (tz < ty) { float k = y + v.y * t, m = abs(fract(q.x / 1.6) - 0.5) * 1.6; vec3 c = k < 1.15 ? vec3(0.17, 0.085, 0.04) : vec3(0.52, 0.42, 0.29); c *= 1.0 - 0.35 * smoothstep(0.72, 0.78, m); return c * (0.45 + 0.25 * k / 3.3); }
+    if (v.y > 0.0) { vec2 g = abs(fract(vec2(q.x / 1.8, q.y / 2.0)) - 0.5); return vec3(0.40, 0.35, 0.27) * a + vec3(2.2, 1.75, 1.15) * (1.0 - smoothstep(0.10, 0.13, length(g))); }
+    vec2 g = abs(fract(q / 0.8) - 0.5); return vec3(0.32, 0.27, 0.20) * a * (1.0 - 0.25 * smoothstep(0.47, 0.49, max(g.x, g.y))); }`;
 function glassMaterial() {
   return patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0, envMapIntensity: 0.6 }), 'xrGlass', (sh) => {
     glassUniforms(sh); sh.uniforms.uCell = { value: new THREE.Vector3(4.3, 4.1, 7) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPane; varying vec4 vPane; varying vec3 vXn;' + VARY).replace('#include <fog_vertex>', VMAIN + ' vPane = aPane; vXn = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPane; varying vec3 vXn; uniform vec3 uCell;' + VARY + GLASS_GLSL + ROOM_GLSL)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPane; varying vec4 vPane; varying vec3 vXn; varying float vLit;' + VARY).replace('#include <fog_vertex>', VMAIN + ' vPane = vec4(aPane.xy, abs(aPane.z), aPane.w); vLit = step(aPane.z, 0.0); vXn = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPane; varying vec3 vXn; varying float vLit; uniform vec3 uCell;' + VARY + GLASS_GLSL + ROOM_GLSL + LOBBY_GLSL)
       .replace('#include <map_fragment>', `vec3 gV = normalize(vXp - cameraPosition), gW = normalize(vXn), roomCol; vec4 cover; float px = max(fwidth(vPane.x), fwidth(vPane.y)), fine = 1.0 - smoothstep(0.03, 0.12, px), far = smoothstep(0.04, 0.35, px), sd = floor(abs(gW.x) > 0.5 ? 31.0 + gW.x * 7.0 : 57.0 + gW.z * 7.0);
         roomLook(vXu, gV, gW, sd, vec4(0.0, 0.05, 1.0, 0.95), fine, roomCol, cover); vec2 pid = vXu * uCell.xy - vPane.xy; float p1 = mN(pid * vec2(3.1, 1.7) + sd), p2 = mN(pid * vec2(2.3, 2.9) + sd + 40.0), p3 = mN(pid * vec2(0.23, 0.31) + sd + 80.0);   // dice of this pane, and of its part of the house
         cover *= vec4(vec3(0.55), 0.75); roomCol *= 0.45 + 1.3 * p2; if (p1 > 0.70) { float drop = 0.12 + 2.0 * (p1 - 0.70), b = smoothstep(-0.02, 0.02, vPane.y / min(vPane.w, 9.0) - 1.0 + drop) * 0.92; vec3 cl = mix(vec3(0.215, 0.205, 0.180), vec3(0.150, 0.146, 0.138), p2); cover = mix(cover, vec4(cl, 1.0), b); }   // its own blind
         roomCol = mix(roomCol, vec3(0.045) * (0.4 + 1.4 * p2), far); cover = mix(cover, vec4(0.18, 0.175, 0.16, 0.3), far);
+        if (vLit > 0.5) roomCol = lobbyLook(vXp, gV, gW, vPane.y + (vPane.w < 1.2 ? 2.45 : 0.0), px), cover = vec4(0.0);
         float arch = step(50.0, vPane.w); vec2 e2 = min(vPane.xy, vPane.zw - vPane.xy); float e = arch > 0.5 ? min(e2.x, vPane.y) : min(e2.x, e2.y), rail = vPane.w > 2.2 ? abs(mod(vPane.y - 0.95, 1.55)) : 9.0; if (vPane.w > 50.0) rail = 9.0;
         float t = min(e - 0.045, rail - 0.03), fr = clamp(0.5 - t / max(px, 1e-4), 0.0, 1.0) * min(1.0, 0.07 / max(px, 1e-4)); if (px < 0.05) fr = clamp(0.5 - t / max(px, 1e-4), 0.0, 1.0);
         diffuseColor.rgb = mix(cover.rgb * cover.a, vec3(0.045, 0.04, 0.036), fr);`)

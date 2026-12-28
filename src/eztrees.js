@@ -176,7 +176,7 @@ export const LEAF_AO = `
     #endif
     // Open shade beside a building: the baked light holds the crown's shade already, a second full helping made these crowns black. All that falls on a leaf's back comes through,
     // and dark leaves are lifted in their own colour (their skin mirrors the sky), or the film curve closes them like crevices
-    own = mix(own, 0.64 + 0.3 * own, leafShade); vec3 open = material.diffuseColor + gTrans + 0.012; leaf = mix(leaf, open * clamp(pow(0.17 / dot(open, vec3(0.21, 0.72, 0.07)), 1.35), 1.0, uThin > 0.5 ? 2.6 : 2.0), leafShade);
+    own = mix(own, uThin > 0.5 ? 0.64 + 0.3 * own : 0.3 + 0.7 * own, leafShade); vec3 open = material.diffuseColor + gTrans + 0.012; leaf = mix(leaf, open * clamp(pow(0.17 / dot(open, vec3(0.21, 0.72, 0.07)), 1.35), 1.0, uThin > 0.5 ? 2.6 : 1.45), leafShade);
   #else
     own = mix(0.42, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
   #endif
@@ -201,7 +201,8 @@ const BAKED_MAP = `
         float ft = FOOT, far = smoothstep(0.002, 0.007, ft); vec2 lc = floor(vMapUv / max(LEAFUV * (1.0 - 0.5 * FOLDK), exp2(ceil(log2(ft))))); vec3 lh = fract(sin(dot(lc, vec2(12.9898, 78.233)) + vec3(0.0, 1.7, 4.1)) * 43758.5453);
         
         #ifdef NEEDLES
-        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + normalize(vNormal) * 1.5 * far + (lh - 0.5) * 0.3 * far);       // from some way off a bough takes the light, not each spray lh = 0.5 + (lh - 0.5) * (1.0 - 0.6 * far);          // little difference from stroke to stroke: it would flicker as one walks
+        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + normalize(vNormal) * 1.5 * far + (lh - 0.5) * 0.3 * far);       // from some way off a bough takes the light, not each spray
+        lh = 0.5 + (lh - 0.5) * (1.0 - 0.6 * far);          // little difference from stroke to stroke: it would flicker as one walks
         #else
         bakedN = normalize(bakedN + (lh - 0.5) * 1.5 * far);
         #endif
