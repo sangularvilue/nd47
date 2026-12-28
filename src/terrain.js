@@ -94,6 +94,11 @@ export class Terrain {
         if (inPoly([x, yy], poly, [])) this.d[r * this.W + c] = Math.min(this.d[r * this.W + c], y);
       }
   }
+  // Ground the survey caught dug up (a pit, a heap of earth): inside the box it runs straight from the north edge to the south edge, and over 10 m into what lies east and west
+  level(x0, x1, y0, y1) {
+    const c0 = Math.ceil((x0 - this.x0) / this.cs), c1 = Math.floor((x1 - this.x0) / this.cs), r0 = Math.ceil((y0 - this.y0) / this.cs), r1 = Math.floor((y1 - this.y0) / this.cs), W = this.W, d = this.d;
+    for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) { const t = (r - r0) / (r1 - r0), w = Math.min(1, (Math.min(c - c0, c1 - c) + 1) * this.cs / 10), i = r * W + c; d[i] += w * (d[r0 * W + c] * (1 - t) + d[r1 * W + c] * t - d[i]); }
+  }
   // Flatten a pad under each building so walls sit on level grade.
   padBuildings(buildings) {
     for (const b of buildings) {
