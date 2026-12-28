@@ -7,7 +7,7 @@ import { mulberry, inPoly } from './geo.js';
 import { GROUND } from './ground.js';
 import { spray } from './eztrees.js';
 import { Bushes, KINDS, KIND_MEAN, uEye, uCut } from './thicket.js';
-import { BRUSH, REEDS, STONY, TRUNKS } from './lakeshore.data.js';
+import { BRUSH, LAWNS, REEDS, STONY, TRUNKS } from './lakeshore.data.js';
 
 // The mirror draws the simple form of everything here: hide = close forms, show = simple forms that stand in for them, cut = whether the simple reeds round the eye give way
 export const MIRRORED = { hide: [], show: [], thin: [], cut: uCut,
@@ -28,6 +28,7 @@ const clear = (x, y) => { const m = GROUND.maps?.at(x, y); return m ? Math.min(m
 // Under the thicket no lawn is mown: the ground turns to old leaves and soil. Before the maps go to the graphics card.
 export function thicketFloor(maps) {
   const { B, W1, H1, X0, Y0 } = maps; if (!B) return; for (let j = 0; j < H1; j++) { const y = Y0 + j + 0.5; if (y < BRUSH.y0 || y > BRUSH.y0 + BRUSH.h * BRUSH.cell) continue; for (let i = 0; i < W1; i++) { const x = X0 + i + 0.5; if (x < BRUSH.x0 || x > BRUSH.x0 + BRUSH.w * BRUSH.cell) continue; const b = brush(x, y); if (b < 0.3) continue; const k = (j * W1 + i) * 4 + 2; B[k] = Math.max(B[k], 225 * ss(0.3, 0.85, b * (0.75 + 0.5 * nz(x * 2.3, y * 2.3)))); } }
+  for (const [a, b, c, d] of LAWNS) for (let y = Math.floor(b); y < d; y++) for (let x = Math.floor(a); x < c; x++) { const i = Math.floor(x - X0), j = Math.floor(y - Y0); if (i < 0 || j < 0 || i >= W1 || j >= H1) continue; const k = (j * W1 + i) * 4 + 2; B[k] *= 1 - ss(0, 5, Math.min(x - a, c - x, y - b, d - y)); }
   maps.texB.needsUpdate = true;
 }
 
