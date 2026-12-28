@@ -95,11 +95,11 @@ export class GroundMaps {
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) for (const o of b.foot || [b.o]) this.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // foot: outlines of its wings, where the surveyed outline lies metres off the walls. Never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
-    this.trees = data.trees; this.dry = data.dry || []; this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften(); if (!kit.lite) this.drips(data);
+    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.lows(); this.soften(); if (!kit.lite) this.drips(data);
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
     if (kit.lite) this.slim(); else { this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1); }
   }
-  // Phones: 21 of 42 MB. What draws edges stays at 1 m: walks and roads (A), paving (E). What changes slowly goes to 2 m: the walks' phase, cover and shore (B), wear (F).
+  // Phones: 19 of 42 MB. What draws edges stays at 1 m: walks and roads (A), paving (E). What changes slowly goes to 2 m: cover and shore (B), wear (F).
   // MAPS_GLSL puts the two maps together again. Packed at each upload from A and B, which stay what everybody writes to.
   slim() {
     const { W, H } = this, w = W >> 1, h = H >> 1, tex = (ww, hh, format, fill) => {
@@ -108,7 +108,7 @@ export class GroundMaps {
     const pick = (...c) => () => { const A = this.A, m = c.length, o = new Uint8Array(W * H * m); for (let i = 0, k = 0; k < A.length; k += 4) for (let q = 0; q < m; q++) o[i++] = A[k + c[q]]; return o; }, mips = { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4 };
     this.texA = Object.assign(tex(W, H, THREE.RGFormat, pick(0, 1)), mips); this.texE = Object.assign(tex(W, H, THREE.RedFormat, pick(2)), mips);
     const half = (n, f) => () => { const o = new Uint8Array(w * h * n); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * 2 * W + i * 2) * 4; f(o, (j * w + i) * n, k, k + 4, k + W * 4, k + W * 4 + 4); } return o; };
-    this.texB = tex(w, h, THREE.RGBAFormat, half(4, (o, d, a, b, c, e) => { const { A, B } = this; for (let k = 0; k < 3; k++) o[d + k] = (B[a + k] + B[b + k] + B[c + k] + B[e + k] + 2) >> 2; o[d + 3] = (A[a + 3] + A[b + 3] + A[c + 3] + A[e + 3] + 2) >> 2; }));
+    this.texB = tex(w, h, THREE.RGFormat, half(2, (o, d, a, b, c, e) => { const { A, B } = this; o[d] = (B[a + 2] + B[b + 2] + B[c + 2] + B[e + 2] + 2) >> 2; o[d + 1] = (A[a + 3] + A[b + 3] + A[c + 3] + A[e + 3] + 2) >> 2; }));
     this.texF = tex(w, h, THREE.RedFormat, half(1, (o, d, a, b, c, e) => { const { B } = this, r = [B[a + 3], B[b + 3], B[c + 3], B[e + 3]]; o[d] = (r[0] + r[1] + r[2] + r[3]) / 8 + Math.max(...r) / 2; }));
     const twin = (t, n) => Object.defineProperty(t, 'needsUpdate', { set(v) { if (v) { for (const x of n) { x.version++; x.source.needsUpdate = true; } } } }); twin(this.texB, [this.texB, this.texF]); twin(this.texA, [this.texA, this.texB, this.texE]);
     // once memory.js lets go of B everything is built: distances at 2 m will do for whoever still asks
@@ -156,11 +156,6 @@ export class GroundMaps {
     }
   }
   trail(r) { for (let i = 0; i + 1 < r.p.length; i++) this.near1(r.p[i], r.p[i + 1], r.w / 2 + 1.2, (k, d) => { const v = 255 * Math.min(1, (r.w / 2 + 1.2 - d) / 1.2); if (v > this.B[k * 4 + 3]) this.B[k * 4 + 3] = v; }); }
-  // arc length along each walk as a point on a circle (6 m a turn): interpolates cleanly, gives joints square to the walk
-  phases(roads) { const turn = this.S === 1 ? 12 : 6; // metres to a turn; phones keep this map at 2 m
-    const D = new Float32Array(this.W1 * this.H1).fill(9);
-    for (const r of roads) { if (!r.f || r.t === 'path') continue; let s = 0; for (let i = 0; i + 1 < r.p.length; i++) { const [a, b] = [r.p[i], r.p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.near1(a, b, r.w / 2 + 1.5, (k, d, t) => { if (d >= D[k]) return; D[k] = d; const p = (s + t * L) / turn * Math.PI * 2; this.B[k * 4] = 127.5 + 127 * Math.cos(p); this.B[k * 4 + 1] = 127.5 + 127 * Math.sin(p); }); s += L; } }
-  }
   wear(trees) { // a ring of thinner, shaded turf round a trunk, no two alike; soil only shows right at its foot
     for (const [x, y, s, needles, kind] of trees) { const fir = needles && !kind && s > 0.25; // under a fir hardly any grass: old needles and cones as far as the skirt reaches
       const own = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); }, r = (0.55 + Math.min(1.15, s * 0.75)) * (0.75 + 0.5 * own(1)) + (fir ? 0.5 + Math.min(1.1, s * 0.9) : 0), str = fir ? 0.94 + 0.06 * own(2) : 0.42 + 0.45 * own(2), t1 = own(3) * 6.283, t2 = own(4) * 6.283, i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
@@ -179,7 +174,7 @@ export class GroundMaps {
     const n = this.W1 * this.H1, a = new Uint8Array(n), b = new Uint8Array(n), W = this.W1; for (let i = 0; i < n; i++) a[i] = this.B[i * 4 + 2];
     for (let i = W + 2; i < n - W - 2; i++) b[i] = (a[i - 2] + a[i - 1] + a[i] + a[i + 1] + a[i + 2]) / 5; for (let i = 2 * W; i < n - 2 * W; i++) this.B[i * 4 + 2] = (b[i - 2 * W] + b[i - W] + b[i] + b[i + W] + b[i + 2 * W]) / 5;
   }
-  drips(data) { // where engines stand and drip: on asphalt the first channel, raised above 128 (walks read it only where it swings much wider)
+  drips(data) { // where engines stand and drip: on asphalt the first channel, raised above 128
     for (const bays of lotBays(data).values()) for (const [x, y, hx, hy] of bays) for (const [s, v] of [[1.5, 52], [-1.3, 26]]) {
       const u = x + hx * s - this.X0 - 0.5, w = y + hy * s - this.Y0 - 0.5, i = Math.floor(u), j = Math.floor(w); if (i < 0 || j < 0 || i > this.W1 - 2 || j > this.H1 - 2) continue;
       for (const [a, b, k] of [[0, 0, (1 - u + i) * (1 - w + j)], [1, 0, (u - i) * (1 - w + j)], [0, 1, (1 - u + i) * (w - j)], [1, 1, (u - i) * (w - j)]]) { const o = ((j + b) * this.W1 + i + a) * 4; if (this.a1(i + a, j + b, 1) > 140) this.B[o] = Math.min(180, this.B[o] + v * k); }
@@ -200,13 +195,13 @@ export const groundUniforms = (sh) => { if (U.uGE.value) sh.defines = { ...sh.de
 export const GROUND = { maps: null }; // the maps in use, for whoever lays things on the ground
 export function setGround(kit, maps) { GROUND.maps = maps; U.uGA.value = maps.texA; U.uGB.value = maps.texB; U.uGE.value = maps.texE || null; U.uGF.value = maps.texF || null; U.uGBd.value.copy(maps.bounds); U.uGN.value = noiseTexture(); U.uGC.value = kit.col; U.uGM.value = kit.nor; U.uTfC.value = kit.turf.c; U.uTfN.value = kit.turf.n; U.uTfMean.value = kit.turf.mean; U.uGL.value = kit.lot || null; }
 
-// The two maps at a place: gMapA = distances (walk, road, paving, shore), gMapB = phase of the walk, cover, wear; as painted into GroundMaps.A and .B. The slim form (phones) is explained there.
+// The two maps at a place: gMapA = distances (walk, road, paving, shore), gMapB = oil on asphalt, unused, cover, wear; as painted into GroundMaps.A and .B. The slim form (phones) is explained there.
 export const MAPS_GLSL = `
   uniform sampler2D uGA, uGB; uniform vec4 uGBd;
   #ifdef GSLIM
     uniform sampler2D uGE, uGF;
-    #define gMaps(uv, A, B) { vec4 mB = textureLod(uGB, uv, 0.0); A = vec4(texture2D(uGA, uv).rg, texture2D(uGE, uv).r, mB.a); B = vec4(mB.rgb, textureLod(uGF, uv, 0.0).r); }
-    #define gMaps0(uv, A, B) { vec4 mB = textureLod(uGB, uv, 0.0); A = vec4(textureLod(uGA, uv, 0.0).rg, textureLod(uGE, uv, 0.0).r, mB.a); B = vec4(mB.rgb, textureLod(uGF, uv, 0.0).r); }
+    #define gMaps(uv, A, B) { vec2 mB = textureLod(uGB, uv, 0.0).rg; A = vec4(texture2D(uGA, uv).rg, texture2D(uGE, uv).r, mB.g); B = vec4(0.5, 0.5, mB.r, textureLod(uGF, uv, 0.0).r); }
+    #define gMaps0(uv, A, B) { vec2 mB = textureLod(uGB, uv, 0.0).rg; A = vec4(textureLod(uGA, uv, 0.0).rg, textureLod(uGE, uv, 0.0).r, mB.g); B = vec4(0.5, 0.5, mB.r, textureLod(uGF, uv, 0.0).r); }
   #else
     #define gMaps(uv, A, B) { A = texture2D(uGA, uv); B = texture2D(uGB, clamp(uv, 0.0008, 0.9992)); }
     #define gMaps0(uv, A, B) { A = textureLod(uGA, uv, 0.0); B = textureLod(uGB, uv, 0.0); }
@@ -273,11 +268,6 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
       precision highp sampler2DArray;
       varying vec3 vGP, vGNw; uniform sampler2DArray uGC, uGM; ${LAWN_GLSL}
       ${lite ? '#define GLITE' : ''}
-      #ifdef GSLIM
-        #define PTURN 8.0 // joints to a turn of the phase
-      #else
-        #define PTURN 4.0
-      #endif
       vec3 gNw; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh;
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
@@ -353,12 +343,11 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           float near2 = 1.0 - smoothstep(20.0, 55.0, dist), ck = 1.0; if (near2 > 0.01) { vec2 cq = q + (n4.rg - 0.5) * 0.16 + (n3.rg - 0.5) * 0.5; ck = shards(cq / 3.6) * 3.6; }
           if (mW + mC > 0.002) {
             lay(2.0, q / 2.5, dx / 2.5, dy / 2.5, blend, c, n); vec3 k = mix(vec3(1.0), c, 0.7) * vec3(0.300, 0.272, 0.228); // broomed walk, a few decades old
-            vec2 ph = B.rg * 2.0 - 1.0; float on = smoothstep(0.45, 0.7, length(ph)), u = atan(ph.y, ph.x) / 6.2832 * PTURN, id = floor(u + 4.5), jd = abs(fract(u + 0.5) - 0.5) * 1.5; id = mod(id, 4.0);
-            k *= 1.0 + 0.16 * on * (h12(vec2(id * 7.1, floor(n1.r * 9.0))) - 0.5) + 0.22 * (n2.r - 0.5);
+            k *= 1.0 + 0.22 * (n2.r - 0.5); // joints: walks/store.js, on phones walks/lines.js
             k *= 1.0 - 0.30 * smoothstep(0.62, 0.95, n2.b * 0.55 + n3.r * 0.45) - 0.16 * smoothstep(0.6, 0.9, n4.b) * nr;
             float ed = smoothstep(-0.30, 0.0, sW) * step(mC, 0.5); k *= mix(vec3(1.0), vec3(0.66, 0.64, 0.52), ed * (0.35 + 0.65 * n3.g));
             { vec2 gi = floor(q / 0.31), gf = q / 0.31 - gi - 0.2 - 0.6 * h22(gi); float gum = step(0.86, h12(gi + 3.7)) * (1.0 - smoothstep(0.035, 0.055, length(gf) + (n4.a - 0.5) * 0.02)) * nr; k *= 1.0 - 0.5 * gum; }
-            float jf = 0.2387 * PTURN * length(vec2(length(dFdx(ph)), length(dFdy(ph)))) / max(length(ph), 0.3), jl = on * (1.0 - smoothstep(0.004, 0.010 + jf, jd)) * min(1.0, 0.016 / max(jf, 0.001)) * mW; k *= 1.0 - 0.72 * jl; ps += n.xy * 0.45 * (mW + mC);
+            ps += n.xy * 0.45 * (mW + mC);
             float cr = (1.0 - smoothstep(0.002, 0.007 + fine, ck)) * smoothstep(0.56, 0.62, n2.g) * near2 * mW * min(1.0, 0.012 / max(fine, 0.001)); k *= 1.0 - 0.7 * cr;
             if (mC > 0.01) { k = mix(k, k * mix(0.82, 1.05, n3.g), mC); }
             pc += k * (mW + mC); pr += mix(0.86, n.z, 0.5) * (mW + mC);

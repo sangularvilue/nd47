@@ -1,9 +1,10 @@
 // The finished plan, packed: every slab, edge, seam and piece of ironwork of the campus as flat arrays sorted by 32 m tile, and the code that turns one tile
 // into triangles. Nothing here allocates while it works, and it stops after any item, so a tile can be built a millisecond at a time. No three.js: node can test it.
 import { KIND, rnd } from './plan.js';
+import { PITCH } from './joints.js';
 
 export const TILE = 32, LIFT = 0.030; // slabs stand this far above the turf's soil line [m], give or take what each has settled
-export const JOINT = (hw) => (hw < 1.1 ? 1.524 : 1.829); // 5 ft and 6 ft panels
+export const JOINT = PITCH;
 export const MAXV = 65535, MAXI = MAXV * 3, SLOTS = 128; // vertices and indices of the largest tile; tiles alive at once
 const SLAB = 0, FLAT = 1, RAW = 2, EDGE = 3, SEAM = 4, C = 14, Fr = 8; // item types; numbers per cell and per frame
 // the seed keeps ten bits after the point, so the tile's slot can ride on the same float without disturbing it
@@ -43,7 +44,7 @@ export class Store {
     this.nv = this.ni = this.nj = 0; this.d = new Float64Array(3); this.nor = new Float64Array(3); this.box = new Float64Array(6); this.k = Array.from({ length: 9 }, () => new Float64Array(256)); this.saw = new Float64Array(3);
   }
   // ---- packing ----
-  cell(q) { const B = this.b.cell, na = [q.A[1], -q.A[0]], nb = [q.B[1], -q.B[0]], la = Math.hypot(...na), lb = Math.hypot(...nb); for (const v of [...q.a, ...q.b, ...q.d, na[0] / la, na[1] / la, nb[0] / lb, nb[1] / lb, q.s, q.L, q.c.w / 2, seeded(q.c.kind, rnd(q.c.id * 7 + 1))]) B.push(v); this.b.id.push(q.c.id); this.b.id.push(q.c.kind); return (q.idx = this.b.id.n / 2 - 1); }
+  cell(q) { const B = this.b.cell, na = [q.A[1], -q.A[0]], nb = [q.B[1], -q.B[0]], la = Math.hypot(...na), lb = Math.hypot(...nb); for (const v of [...q.a, ...q.b, ...q.d, na[0] / la, na[1] / la, nb[0] / lb, nb[1] / lb, q.r, q.R, q.c.w / 2, seeded(q.c.kind, rnd(q.c.id * 7 + 1))]) B.push(v); this.b.id.push(q.c.id); this.b.id.push(q.c.kind); return (q.idx = this.b.id.n / 2 - 1); }
   frame(dx, dy, r0, o0, k, hw, kk, up) { for (const v of [dx, dy, r0, o0, k, hw, kk, up]) this.b.frame.push(v); return this.b.frame.n / Fr - 1; }
   tileAt(x, y) { const i = Math.floor((x - this.X) / TILE), j = Math.floor((y - this.Y) / TILE); return i < 0 || j < 0 || i >= this.nx || j >= this.ny ? -1 : j * this.nx + i; }
   item(type, ref, flag, tile, pts) { if (tile < 0) return; const b = this.b; b.type.push(type); b.ref.push(ref); b.flag.push(flag); b.tile.push(tile); b.at.push(b.v.n / 2); b.n.push(pts.length); for (const p of pts) { b.v.push(p[0]); b.v.push(p[1]); } }
@@ -52,7 +53,7 @@ export class Store {
     if (i0 === i1 && j0 === j1) return this.item(type, ref, flag, this.tileAt((i0 + 0.5) * TILE, (j0 + 0.5) * TILE), pts);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { B = []; let m = clip(A, n, B, -1, 0, -i * TILE); const c = []; m = clip(B, m, c, 1, 0, (i + 1) * TILE); if (m < 3) continue; B = []; m = clip(c, m, B, 0, -1, -j * TILE); if (m < 3) continue; const e = []; m = clip(B, m, e, 0, 1, (j + 1) * TILE); if (m < 3 || area(e, m) < 1e-4) continue; const Q = []; for (let k = 0; k < m; k++) Q.push([e[2 * k], e[2 * k + 1]]); this.item(type, ref, flag, this.tileAt((i + 0.5) * TILE, (j + 0.5) * TILE), Q); }
   }
-  slab(P, q, flag) { this.poly(SLAB, q.idx, flag, P); } // flag 1: outline from the quad's own plan, 2: corner filler
+  slab(P, q, flag) { this.poly(SLAB, q.idx, flag, P); } // flag 1: outline from the quad's own plan, 2: corner filler, 3: the last panel before another walk, without a joint down its middle
   flat(P, frame) { this.poly(FLAT, frame, 0, P); }
   edge(e) { this.item(EDGE, e.cell.idx, 0, this.tileAt((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2), [e.a, e.b, e.n]); }
   seam(e) { this.item(SEAM, e.cell.idx, 0, this.tileAt((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2), [e.a, e.b]); }
@@ -132,9 +133,9 @@ export class Store {
     if (type === RAW) { const r = this.raws[ref], v0 = this.nv; for (let k = 0; k < r.v.length; k += 14) this.vert(r.v[k], r.v[k + 1], r.v[k + 2], r.v[k + 3], r.v[k + 4], r.v[k + 5], r.v[k + 6], r.v[k + 7], r.v[k + 8], r.v[k + 9], r.v[k + 10], r.v[k + 11], r.v[k + 12], r.v[k + 13]); for (let k = 0; k < r.i.length; k++) this.I[this.ni++] = v0 + r.i[k]; return; }
     let R = K[0]; if (type === SEAM) { const x0 = V[a], y0 = V[a + 1], x1 = V[a + 2], y1 = V[a + 3], L = Math.hypot(x1 - x0, y1 - y0) || 1, wx = (y1 - y0) / L * 0.0055, wy = -(x1 - x0) / L * 0.0055; R[0] = x0 + wx; R[1] = y0 + wy; R[2] = x1 + wx; R[3] = y1 + wy; R[4] = x1 - wx; R[5] = y1 - wy; R[6] = x0 - wx; R[7] = y0 - wy; return this.drape(R, 4, SEAM, ref, 9, 8.5, -1, 0); }
     for (let k = 0; k < 2 * n; k++) R[k] = V[a + k]; if (type === FLAT) return this.drape(R, n, FLAT, ref, this.f[ref * Fr + 5], this.f[ref * Fr + 6], -1, 0);
-    const o = ref * C, w = this.c[o + 12], kk = this.c[o + 13], fl = this.flag[i], hw = fl === 1 ? -w : fl === 2 ? -50 - w : w; if (this.id[2 * ref + 1] !== KIND.concrete || !this.relief) return this.drape(R, n, SLAB, ref, hw, kk, -1, 0);
-    // concrete: sawn at every joint
-    const sp = JOINT(w), S = this.saw; let lo = 1e9, hi = -1e9, m = n; for (let k = 0; k < n; k++) { const s = this.run(ref, R[2 * k], R[2 * k + 1]); if (s < lo) lo = s; if (s > hi) hi = s; }
+    const o = ref * C, w = this.c[o + 12], kk = this.c[o + 13], fl = this.flag[i], hw = fl === 1 ? -w : fl === 2 ? -50 - w : fl === 3 ? 50 + w : w; if (this.id[2 * ref + 1] !== KIND.concrete || !this.relief) return this.drape(R, n, SLAB, ref, hw, kk, -1, 0);
+    // concrete: sawn at every joint. A corner piece belongs to the walk's last panel and is cast in one
+    const sp = JOINT(w); if (fl === 2) return this.drape(R, n, SLAB, ref, hw, kk, Math.floor((this.c[o + 10] + this.c[o + 11] / 2) / sp), sp); const S = this.saw; let lo = 1e9, hi = -1e9, m = n; for (let k = 0; k < n; k++) { const s = this.run(ref, R[2 * k], R[2 * k + 1]); if (s < lo) lo = s; if (s > hi) hi = s; }
     let rest = R, next = K[1]; const part = K[2]; for (let j = Math.floor(lo / sp + 1e-4); m > 2; j++) {
       const e = (j + 1) * sp; if (e >= hi - 1e-3) { this.drape(rest, m, SLAB, ref, hw, kk, j, sp); break; }
       this.sawn(ref, e); const A = S[0], B = S[1], c = S[2], p = clip(rest, m, part, A, B, c); if (p > 2) this.drape(part, p, SLAB, ref, hw, kk, j, sp); m = clip(rest, m, next, -A, -B, -c); const t = rest; rest = next; next = t; if (p > 2) this.step(ref, part, p, A, B, c, j, e, hw, kk);

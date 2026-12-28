@@ -1,0 +1,14 @@
+// Joints of the concrete walks over the whole campus, against the rules: node tools/walks/joints.mjs [picture.svg x y half]
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { pathToFileURL, fileURLToPath } from 'url';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'joints-')); fs.writeFileSync(dir + '/package.json', '{"type":"module"}');
+for (const f of ['src/extras/walks/plan', 'src/extras/walks/joints', 'tools/walks/audit']) fs.copyFileSync(`${root}/${f}.js`, `${dir}/${path.basename(f)}.js`); const at = (f) => import(pathToFileURL(`${dir}/${f}.js`));
+const { plan, chains, minus, boxOf, areaOf } = await at('plan'), { jointLines, squareGrid, partsOf } = await at('joints'), { audit } = await at('audit');
+const data = JSON.parse(fs.readFileSync(root + '/data/campus.json')), tags = JSON.parse(fs.readFileSync(root + '/data/walks.json')); let t = performance.now();
+const P = plan(data, tags.ways, { chains: chains(data, tags.ways) }), t1 = performance.now(), L = jointLines(P), t2 = performance.now(), R = audit(P, L); fs.rmSync(dir, { recursive: true });
+const { dead, skew, long, thin, ...sum } = R; console.log(JSON.stringify({ ...sum, plan_ms: Math.round(t1 - t), lines_ms: Math.round(t2 - t1) })); const show = (l) => l.slice(0, 6).map((p) => p.map((v) => +v.toFixed(1)).join(' ')).join(' | '); console.log('ends', show(dead), '\nskew', show(skew), '\nlong', show(long), '\nthin', show(thin));
+if (process.argv[2]) { const [, , f, X, Y, H] = process.argv, x = +X, y = +Y, h = +H, s = 500 / h, p = (q) => `${((q[0] - x + h) * s).toFixed(1)},${((y + h - q[1]) * s).toFixed(1)}`, on = (q) => q[0] > x - h - 5 && q[0] < x + h + 5 && q[1] > y - h - 5 && q[1] < y + h + 5;
+  fs.writeFileSync(f, `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><rect width="1000" height="1000" fill="#5c7a45"/>${P.pieces.filter((q) => q.P.some(on) || on(q.P.reduce((s, v) => [s[0] + v[0] / q.P.length, s[1] + v[1] / q.P.length], [0, 0]))).map((q) => `<polygon points="${q.P.map(p).join(' ')}" fill="${q.cell?.c.kind ? '#777' : q.corner ? '#d3c8b4' : '#dcd2bf'}" stroke="#dcd2bf" stroke-width="0.6"/>`).join('')}${L.filter(on).map((q) => `<path d="M${p(q)}L${p(q.slice(2))}" stroke="${['#333', '#26a', '#a33', '#282'][q[4]]}" stroke-width="1.6"/>`).join('')}${dead.filter(on).map((q) => `<circle cx="${p(q).split(',')[0]}" cy="${p(q).split(',')[1]}" r="7" fill="none" stroke="red"/>`).join('')}${skew.filter(on).map((q) => `<circle cx="${p(q).split(',')[0]}" cy="${p(q).split(',')[1]}" r="5" fill="none" stroke="orange"/>`).join('')}</svg>`); }
+{ const by = {}; for (const s of skew) { const k = s[2] + '/' + s[3]; by[k] = (by[k] || 0) + 1; } const e = {}; for (const d of dead) e[d[2]] = (e[d[2]] || 0) + 1; console.log('under 60 by kinds', by, 'ends by kind', e); }

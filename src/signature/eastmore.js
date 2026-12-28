@@ -7,16 +7,22 @@ import { cage } from './hardware.js';
 import * as THREE from 'three';
 import { W, area, inPoly } from '../geo.js';
 import { look, box, porch, reworker } from './easthalls.js';
+import { layBoxes } from './massing.js';
 
 const RYAN = 152173957, KNOTT = 16075454, SIEGFRIED = 16435558, INNOVATION = 147380432, JOYCE = 16075176, PAVILION = JOYCE + 2 ** 32, DOMES = [1186049720, 1186049721];
 const near = (a, b, e = 0.4) => Math.abs(a - b) < e, BRONZE = [0.115, 0.07, 0.036], OAK = [0.34, 0.17, 0.07], IRON = [0.03, 0.028, 0.026];
 // the front with the entrance of the twin halls, looking west on one and east on the other: line u, stretch v, middle of the entrance, middles of the oriel columns
 const TWIN = { [KNOTT]: { d: 'E', at: 489.4, v0: 36.1, v1: 52.8, door: 49.8, bays: [44.9, 41.8, 38.7], sign: 1 }, [SIEGFRIED]: { d: 'W', at: 348.2, v0: 12.4, v1: 38, door: 34.9, bays: [30, 26.9, 21, 17.9], sign: -1 } };
-const TOWER = [-87, -78.75, -630.6, -623.6], PORCH = [-80.9, -77.6, -623.6, -620.3]; // Ryan, lidar 2017: tower 18.1 m high, on its north side a flat-roofed block 5.2 m high that stands 1.1 m further out
+const TOWER = [-87, -78.75, -630.6, -623.6], PORCH = [-82.75, -77.6, -623.6, -620.3]; // Ryan, lidar 2017: tower 18.1 m high, on its north side a flat-roofed block 5.2 m high that stands 1.1 m further out
+
+// Ryan's wings after the survey: three four-storey bars and the crossing one, two gables to the walk, the low chapel end with its cross roof, seven bays of two storeys
+const RYAN_BOXES = [['v', -135.6, -124.4, -632.75, -593.5, 11.2, 6.45], ['u', -130, -89, -628.9, -616.9, 10, 7.3], ['v', -95.55, -82.75, -668, -616.5, 10.2, 7.55], ['u', -133.95, -89, -664.55, -651.9, 10.5, 7.1], ['u', -89, -79.95, -639.2, -630.6, 10.05, 5.4], ['u', -89, -82.2, -667.15, -655.3, 9.9, 6.75],
+  ['f', -95.75, -82.6, -616.5, -602.25, 4.2], ['v', -93, -86.3, -616.5, -600, 5, 3.9], ['u', -100.25, -79.6, -602.25, -593.25, 6.3, 5.65], ['v', -93.4, -86.25, -598.5, -591.05, 7.5, 4.5],
+  ['f', -137, -135, -608.5, -604.2, 7.4], ['f', -137, -135, -626, -621.8, 7.4], ['f', -125, -123, -607.8, -603.5, 7.4], ['f', -124.2, -119.6, -652.5, -650.7, 7.4], ['f', -108.4, -103.8, -652.5, -650.7, 7.4], ['f', -114, -109.6, -618, -615.8, 7.4], ['f', -114, -109.6, -630, -627.8, 7.4]];
 
 export function prepareMore(data) {
   const on = reworker(data), get = (id) => data.buildings.find((b) => b.id === id);
-  on(RYAN, (k) => { k.b.mixed = true; k.dropWing(([u, v], m) => near(u, -83.4) && near(v, -626.1)); k.drop((p, q, w) => near(w[5], 14.7) && p[0] > -82); k.b.rf = k.b.rf.filter((f) => !(f[1] === 0 && f[2] > 20)); k.cut('u', -80.9, -639.4, -623.6); k.cut('u', -80.9, -666.2, -658.8); });
+  on(RYAN, (k) => { k.b.mixed = true; layBoxes(k, data, RYAN_BOXES); k.b.rf = k.b.rf.filter((f) => !near(f[4], 3.37, 0.02)); /* that one is the south gable */ k.cut('u', -82.75, -630.6, -620.3); k.wall(-82.75, -623.6, -82.75, -620.3, 10.2, 0, 5.2); /* over the porch */ k.drop((p, q, w) => p[0] > -84 && q[0] > -84 && near(p[0], q[0], 0.1) && (w[6] > 0 || p[0] > -82.5)); });
   for (const id of [KNOTT, SIEGFRIED]) on(id, (k) => { const t = TWIN[id]; k.cut('u', t.at, t.v0, t.v1); k.door(t.at, t.door, 4); });
   { const b = get(INNOVATION); if (b) b.tint = [0.60, 0.62, 0.62]; } // a darker, browner red than the red halls of the village
   for (const id of DOMES) { const b = get(id); if (b) { b.h = 23.2; b.rh = 13.3; b.rc = '#dccdab'; } } // lidar: rim 9.9 m, crown 23.2 m, the curve of a sphere
@@ -68,7 +74,7 @@ const MORE = {
     const F = look(P, 'E', u1, (v0 + v1) / 2, L); ryanOriel(F, gbs, col); ryanPorch(P, gbs, tint, b);
     const N = look(P, 'N', v1, (u0 + u1) / 2, u1 - u0), S = look(P, 'S', v0, (u0 + u1) / 2, u1 - u0);
     for (const [G, s] of [[F, L - 0.55], [F, 0.55], [N, 0.55], [S, S.L - 0.55]]) for (const [o, a, b] of [[0.85, G === N ? 5.3 : -1.5, 7.2], [0.5, 7.2, 12.4]]) { G.box(gbs.plain, s - 0.5, s + 0.5, 0, o, a, b, tint, true); const q = (x, d, y) => G.P(x, d, y), i = o === 0.85 ? 0.45 : 0; T.quad(q(s - 0.56, o + 0.06, b), q(s + 0.56, o + 0.06, b), q(s + 0.56, i, b + 0.75), q(s - 0.56, i, b + 0.75), ...U, LIME); for (const e of [-0.56, 0.56]) T.tri(...(e < 0 ? [q(s + e, i, b), q(s + e, o + 0.06, b), q(s + e, i, b + 0.75)] : [q(s + e, o + 0.06, b), q(s + e, i, b), q(s + e, i, b + 0.75)]), ...U.slice(0, 3), LIME); }
-    for (const [m, w, pk] of [[-635.1, 8.4, 15.6], [-662.5, 7.4, 15.6]]) { const G = look(P, 'E', -80.9, m, w); gable(G, gbs, 0, w, -0.4, 0.25, -1.5, 9.2, pk, [-2, 2].flatMap((s) => [1.1, 5.2].map((y) => win(w / 2 + s, 1.7, y, y + 2.2, { ny: [y + 1.4] }))), tint, { slit: [1.4, 1.9, 2], back: 7 }); }
+    for (const [m, w, pk, at, e] of [[-634.9, 8.6, 15.45, -79.95, 10.05], [-661.22, 11.85, 16.65, -82.2, 9.9]]) { const G = look(P, 'E', at, m, w); gable(G, gbs, 0, w, -0.4, 0, -1.5, e, pk, [-2, 2].flatMap((s) => [1.1, 5.2].map((y) => win(w / 2 + s, 1.7, y, y + 2.2, { ny: [y + 1.4] }))), tint, { slit: [1.4, 1.9, 2] }); }
   },
   [KNOTT]: twin, [SIEGFRIED]: twin,
   // the planted roof of the concourse: lawn, a pale edge, rings round the domes, the walks of the aerial picture (NAIP 2022); lidar: 9.9 m, the four corner beds 11.3 m
@@ -136,6 +142,6 @@ function twin(P, gbs, tint, b) {
   for (const v of b.w) { if (v[4] > 0 || v[5] < 13 || Math.hypot(v[2] - v[0], v[3] - v[1]) < 1) continue; const q = new Face([v[0], v[1]], [v[2], v[3]]); q.box(T, 0, q.L, 0, 0.07, 3.3, 3.62, LIME); } // the band goes round
 }
 
-const SOLID = { [RYAN]: [box(...TOWER), box(-79, -77.9, -630.6, -629.5), box(-79, -77.9, -624.7, -623.6), box(-79, -78.15, -628.4, -625.8), box(-78.02, -77.6, -623.6, -622.98), box(-78.02, -77.6, -621.08, -620.3), box(-81, -77.6, -620.72, -620.3)], [KNOTT]: porch(489, 491.7, 47.9, 51.7, 'E', 49.8, 1, 0.3), [SIEGFRIED]: porch(345.9, 348.6, 33, 36.8, 'W', 34.9, 1, 0.3), [PAVILION]: [box(645, 652, -638, -630), box(665, 672, -638, -630), box(652, 665, -637.4, -633)] };
+const SOLID = { [RYAN]: [box(...TOWER), box(-79, -77.9, -630.6, -629.5), box(-79, -77.9, -624.7, -623.6), box(-79, -78.15, -628.4, -625.8), box(-78.02, -77.6, -623.6, -622.98), box(-78.02, -77.6, -621.08, -620.3), box(-82.8, -77.6, -620.72, -620.3)], [KNOTT]: porch(489, 491.7, 47.9, 51.7, 'E', 49.8, 1, 0.3), [SIEGFRIED]: porch(345.9, 348.6, 33, 36.8, 'W', 34.9, 1, 0.3), [PAVILION]: [box(645, 652, -638, -630), box(665, 672, -638, -630), box(652, 665, -637.4, -633)] };
 export const moreSolids = (b) => { const P = turn(b.ax || 0); return SOLID[b.id]?.map((o) => o.map((q) => P(...q))); };
 export function drawMore(b, gbs, tint) { MORE[b.id]?.(turn(b.ax || 0), gbs, tint, b); }

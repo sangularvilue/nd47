@@ -1,0 +1,18 @@
+// The rules for joints as a test (tools/walks/joints.mjs copies this beside plan.js and joints.js): L = jointLines(), P = plan()
+import { Grid, boxOf, areaOf, half } from './plan.js';
+import { PITCH } from './joints.js';
+const inside = (q, x, y, e) => q.every((a, i) => { const b = q[(i + 1) % q.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / L > -e; });
+const RING = Array.from({ length: 16 }, (_, i) => [Math.cos(i / 16 * 6.2832) * 0.09, Math.sin(i / 16 * 6.2832) * 0.09]);
+export function audit(P, L, parts = [], keep = () => true) {
+  const G = new Grid(4), J = new Grid(4); for (const p of P.pieces) if (!p.cell.c.kind) G.add({ q: p.P, box: boxOf(p.P) }); for (const q of parts) G.add({ q, box: boxOf(q) });
+  L.forEach((s, i) => J.add({ i, s, box: [Math.min(s[0], s[2]) - 0.04, Math.min(s[1], s[3]) - 0.04, Math.max(s[0], s[2]) + 0.04, Math.max(s[1], s[3]) + 0.04] }));
+  const slab = (x, y) => [...G.near([x - 1e-3, y - 1e-3, x + 1e-3, y + 1e-3])].some((o) => inside(o.q, x, y, 1e-3)), dead = [], skew = [], long = [], thin = []; let n = 0;
+  L.forEach((s, i) => { const l = Math.hypot(s[2] - s[0], s[3] - s[1]), d = [(s[2] - s[0]) / l, (s[3] - s[1]) / l];
+    for (const e of [0, 1]) { const x = s[e * 2], y = s[e * 2 + 1], z = 0; let met = false, worst = 90, who = 0; n++;
+      for (const o of J.near([x - 0.03, y - 0.03, x + 0.03, y + 0.03])) { if (o.i === i) continue; const t = o.s, m = Math.hypot(t[2] - t[0], t[3] - t[1]), g = [(t[2] - t[0]) / m, (t[3] - t[1]) / m], u = Math.max(0, Math.min(m, (x - t[0]) * g[0] + (y - t[1]) * g[1])); if (Math.hypot(t[0] + g[0] * u - x, t[1] + g[1] * u - y) > 0.03) continue; met = true; if (u < 0.05 || u > m - 0.05) { const w = u < 0.05 ? 1 : -1, v = e ? -1 : 1; if ((g[0] * d[0] + g[1] * d[1]) * w * v < -0.5) continue; } /* the same line, bending on */ const a = Math.acos(Math.min(1, Math.abs(g[0] * d[0] + g[1] * d[1]))) * 57.2958; if (a > 12 && a < worst) { worst = a; who = t[4]; } }
+      if (worst < 60) skew.push([x, y, s[4], who, worst]); if (!met && RING.every(([c, s]) => slab(x + c, y + s)) && keep(x, y)) dead.push([x, y, s[4]]); } });
+  // panels: what shows of each, along the walk against its width
+  const M = new Map(); for (const p of P.pieces) { const q = p.cell; if (q.c.kind || p.corner) continue; const sp = PITCH(q.c.w / 2), c = p.P.reduce((o, v) => [o[0] + v[0] / p.P.length, o[1] + v[1] / p.P.length], [0, 0]); if (!keep(...c)) continue; const r = p.P.map((v) => q.run(...v) / sp), g = (e) => q.s + q.L * Math.max(0, Math.min(1, (e * sp - q.r) / q.R)); for (let j = Math.floor(Math.min(...r) + 1e-3); j < Math.max(...r) - 1e-3; j++) { const k = q.c.id + '/' + j, a = g(Math.max(j, Math.min(...r))), b = g(Math.min(j + 1, Math.max(...r))), cut = (e, s) => { const [x, y, z] = q.sawn(e * sp); return (P) => half(P, x * s, y * s, z * s); }, A = areaOf(cut(j + 1, 1)(cut(j, -1)(p.P))), m = M.get(k); if (m) { m.a = Math.min(m.a, a); m.b = Math.max(m.b, b); m.A += A; } else M.set(k, { a, b, w: q.c.w / 2 > 1.45 ? q.c.w / 2 : q.c.w, W: q.c.w, at: c, A }); } }
+  for (const m of M.values()) { const f = Math.min(m.b - m.a, m.A / m.W) / m.w; if (f > 1.6) long.push([...m.at, f]); else if (f < 0.4 && m.A > 0.1) thin.push([...m.at, f, m.b - m.a, m.A, m.w]); }
+  const km = L.reduce((s, q) => s + Math.hypot(q[2] - q[0], q[3] - q[1]), 0) / 1000; return { joints: L.length, km: +km.toFixed(1), ends: n, end_inside_slab: dead.length, under_60: skew.length, panels: M.size, longer_than_1_6: long.length, shorter_than_0_4: thin.length, dead, skew, long, thin };
+}

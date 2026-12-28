@@ -159,7 +159,7 @@ const LEAF_END = `#include <lights_fragment_end>
 const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
   #ifdef GI_NL
     #ifdef SHELL
-    own = mix(0.16, 1.0, own * sqrt(own));
+    own = mix(0.24, 1.0, own * sqrt(own));
     #elif defined(BAKED)
     own = mix(0.2, 1.05, own * own);
     #else
