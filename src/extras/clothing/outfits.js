@@ -7,6 +7,7 @@ export const FAB = { sweat: 0, fleece: 1, knit: 2, denim: 3, twill: 4, nylon: 5,
 export const PAT = { plain: 0, plaid: 1, number: 2, word: 3, chest: 4, hoops: 5, sleeves: 6, quilt: 7, vest: 8, half: 9 };
 export const CUT = { open: 1, undersleeve: 2, bulk: 4 }; // bulk is the remaining 5 bits
 export const ACC = { scarf: 1, backpack: 2, clear: 4, hood: 8, pom: 16 };
+export const HOODED = /Male_Adult_(04|17|20)$|Female_Adult_(04|12)$/; // scanned in a hood of their own: never a second one on top
 export const ROWS = 2048, COLS = 8;
 
 const NAVY = ['#16223a', '#1a2740', '#1d2c4a', '#131d31'], GOLD = ['#a8853a', '#b9954a', '#96732c', '#c3a35c'], GREEN = ['#1f6b3c', '#2b7a48', '#1b5a34', '#2f6a4a'], WHITE = ['#d8d5cb', '#cbc8bf', '#e0ddd4'];
@@ -60,7 +61,7 @@ export function makeWardrobe(seed = 47, { calm = false } = {}) {
     const loud = !calm || rnd() < 0.24; wash = loud ? 1 : 0.84; do { const m = Object.entries(MIX[kind]), what = wpick(m); r = R[what](); if (!loud) { r[0] = tame(r[0]); r[1] = soft(r[1]); } if (calm && OPEN[what]) r[6] = rnd() < OPEN[what] ? CUT.open : 0; r.c = [any(r[0]), any(r[1])]; key = avatar + r.c + r[2] + r[3]; } while (seen.has(key) && k++ < 6); seen.add(key);
     const [, , fab, pat, bulk, acc0, cut] = r, cold = rnd(), jeans = rnd() < 0.66, seated = act === 'sit'; let acc = acc0;
     if (calm ? cold < 0.2 : cold < 0.15 && !female && !child) acc |= ACC.scarf; /* women and children wear it as a loop without ends (gear.js) */ if (cold < 0.15 && pat !== PAT.quilt) acc &= ~ACC.hood;
-    if (!seated && act !== 'cheer') { const b = rnd(); if (b < (child ? 0.12 : calm ? 0.15 : 0.075)) acc |= ACC.backpack; else if (calm && !child && b < 0.26) acc |= ACC.clear; } if (acc & ACC.backpack) acc &= ~ACC.hood; if (rnd() < 0.55) acc |= ACC.pom;
+    if (!seated && act !== 'cheer') { const b = rnd(); if (b < (child ? 0.12 : calm ? 0.15 : 0.075)) acc |= ACC.backpack; else if (calm && !child && b < 0.26) acc |= ACC.clear; } if (acc & ACC.backpack) acc &= ~ACC.hood; if (HOODED.test(avatar)) acc &= ~ACC.hood; if (rnd() < 0.55) acc |= ACC.pom;
     put(row, 0, r.c[0], 255); put(row, 1, r.c[1], fab * 16, 0.03); put(row, 2, wpick(jeans ? DENIM : CHINO), rnd() < 0.2 ? 0 : (jeans ? FAB.denim : rnd() < 0.12 ? FAB.cord : FAB.twill) * 16);
     if (calm) wash = 0.8;
     { const D = (t) => { const i = (row * COLS + t) * 4; return 0.21 * (data[i] / 255) ** 2 + 0.72 * (data[i + 1] / 255) ** 2 + 0.07 * (data[i + 2] / 255) ** 2; }; if (D(0) < 0.05 && D(2) < 0.05) put(row, 2, jeans ? '#5f7488' : '#8d7853', data[(row * COLS + 2) * 4 + 3] || (jeans ? FAB.denim : FAB.twill) * 16); } // black on black reads as a hole

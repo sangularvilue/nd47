@@ -31,7 +31,7 @@ export class Posts {
   }
 }
 
-const PAD = 0.42;        // clearance that keeps the near plane (0.3 m) out of a wall at any angle
+const PAD = 0.42;        // clearance that keeps the lens out of a wall at any angle
 const SHOULDER = 0.52, EYE = 1.6;
 
 export class FollowCamera {

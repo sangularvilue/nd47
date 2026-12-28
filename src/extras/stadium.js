@@ -10,7 +10,7 @@ import { SURF } from '../surface.js';
 import { claim } from './walks.js';
 import { Mesh3, measure, buildStands, runs, steps, FIELD, TOP, HOOD, TUN } from './stadium/bowl.js';
 import { fieldMaterial, YD } from './stadium/field.js';
-import { buildHall, paintedBlock, HALL, EYE } from './stadium/hall.js';
+import { buildHall, paintedBlock, shadeFeet, shadeWalkers, HALL, EYE } from './stadium/hall.js';
 import { outline, buildWall, NORTH, Skin, tube as wallTube } from './stadium/wall.js';
 import { gateTents } from './stadium/gatetents.js';
 import { buildPlaza } from './stadium/plaza.js';
@@ -79,7 +79,8 @@ export async function build(ctx) {
 
   // ---- stands
   const st = buildStands(B, { seg: lite ? 72 : 240, rails: lite ? 'none' : quality !== 'low', open: O.gaps }), addM = (m3, m, cast) => { const o = m3.mesh(m, cast); if (o) grp.add(o); return o; };
-  st.conc.forEach((q) => addM(q, concM)); 
+  { const rakeM = lite ? concM : patch(concM.clone(), 'rake', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    { vec3 e = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.004)); reflectedLight.indirectDiffuse = mix(e, dot(e, vec3(.30, .59, .11)) * vec3(1.40, 1.30, 1.16), .8 * smoothstep(15., 60., length(vViewPosition))) * diffuseColor.rgb; }`); }); if (!lite) M(rakeM); st.conc.forEach((q) => addM(q, rakeM)); } // steps and aisles in the shade take the same light as the people on them (crowd.js) 
   // From outside, no higher than 20 m and 25 m or more from the wall, the wall and the stands' own concrete stand before every bench and rail: 720 views round the stadium, 25 to 800 m off,
   // showed three pixels of them at most. What the gates and the tunnel let one see (the concrete, the hall, the turf) stays.
   const outside = (x, y, z) => { const u = x - cx, v = -z - cy; return y < 20 && Math.hypot(u, v) > O.outer(Math.atan2(v, u)) + 25; }, within = (m) => { if (m) m.userData.sight = { hidden: outside }; };
@@ -96,7 +97,7 @@ export async function build(ctx) {
     const m = new THREE.Mesh(g, M(fieldMaterial({ c: fc, u: un }, lite ? 512 : 1024))); m.receiveShadow = true; grp.add(m);
   }
   // what stands beside the field (stadium/fittings.js): posts (18 ft 6 in wide, bar at 10 ft; the lidar has the uprights 12.2 m above the turf), pylons, benches, tables with drinks, racks of balls; the people come with the crowd
-  const things = [...st.tarps], people = [], side = (s) => Math.atan2(-(-uw[0] * s), -(uw[1] * s)), put = (t, n, w, yaw = 0, h = 0) => things.push({ t, p: FP(n, w, h), yaw }); // side: yaw that looks at the field from side s
+  const things = [...st.tarps, ...st.crews], people = [], side = (s) => Math.atan2(-(-uw[0] * s), -(uw[1] * s)), put = (t, n, w, yaw = 0, h = 0) => things.push({ t, p: FP(n, w, h), yaw }); // side: yaw that looks at the field from side s
   for (const s of [1, -1]) {
     put('goal', 62.2 * s, 0, Math.atan2(-un[0] * s, un[1] * s)); const F = Math.atan2(-uw[0] * s, uw[1] * s), V = (k) => ((k * 0.618 + (s > 0 ? 0.2 : 0.65)) % 1) - 0.5;
     [-17, -6, 5, 16].forEach((n, i) => { for (const k of [-2.52, 2.52]) put('bench', n + k, 32.6 * s, F + 0.006 * V(i + k)); if (i % 3 !== 1) put('towels', n + 3.4 * Math.sign(V(i)), 32.58 * s, F + V(i + 5), 0.49); put('bottles', n - 4.6 + i * 0.7, 32.0 * s, F + 2 * V(i)); if (i & 1) put('bottles', n + 1.9, 32.6 * s, F + 0.5 * V(i), 0.49); });
@@ -133,6 +134,7 @@ export async function build(ctx) {
   const hall = buildHall(B, O, { gate, axis, ramp, yEnd, yMouth, lite, doors: OW.doors });
   const hallM = M(paintedBlock(true)), lampM = glowVc(5, 4.0, 2.6, 0.4), words = hall.signs(), signM = M(new THREE.MeshStandardMaterial({ map: words, emissive: 0xffffff, emissiveMap: words, emissiveIntensity: 0.35, roughness: 0.6, transparent: true, depthWrite: false }));
   addM(hall.m, hallM, false); addM(hall.lamp, lampM, false); addM(hall.stall, darkM, false); addM(hall.sign, signM, false);
+  if (!lite) shadeFeet(hall.people); // where feet stand on the hall floor it is darker
   const fitted = hall.near.map((q, i) => { const g = new THREE.Group(), a = (i + 0.5) / hall.near.length * TAU; for (const [k, mt] of [['skin', hallM], ['plain', darkM], ['sign', signM], ['lamp', lampM]]) { const o = q[k].mesh(mt, false); if (o) g.add(o); } g.visible = false; grp.add(g); return { g, x: cx + Math.cos(a) * 95, y: cy + Math.sin(a) * 95 }; }); // stalls, pipes and signs, by the arc
   for (const h of [hall.stands, hall.under]) ctx.engine?.addGround({ x0: cx - 135, x1: cx + 135, y0: cy - 135, y1: cy + 135, h });
   // two empty places beside every aisle one can climb, in every third row: E sits down
@@ -199,6 +201,7 @@ export async function build(ctx) {
   if (lite) grp.traverse((o) => { const m = o.isMesh && o.material; if (!m?.isMeshStandardMaterial) return; if (m.emissiveMap && !m.map) m.side = THREE.DoubleSide; if (m.userData.patches || m.map || m.emissiveMap || m.alphaMap || m.normalMap || !o.geometry.attributes.color) return; m.side = THREE.DoubleSide; m.vertexColors = true; }); // plain paints share one program
   scene.add(grp);
 
+  let onFeet = false;
   // ---- crowd
   SURF.add((x, y) => (Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) ? FIELD : null)); // the turf, as drawn
   const teams = await makeTeams(ctx, { FP, FIELD, un, uw, lite, quality }).catch((e) => { console.warn('stadium teams', e); return null; });
@@ -207,7 +210,7 @@ export async function build(ctx) {
   const fit = await makeFittings([...things, ...PR.boxes], { lite, quality }).catch((e) => { console.warn('stadium fittings', e); return null; }); if (fit) { grp.add(fit.mesh); mats.push(fit.mesh.material); }
   const crowd = await makeCrowd(ctx, [...st.seats.filter((q) => !taken.has(q) && !(q[5] === 1 && inLoge(q[0], -q[2]))), ...PR.people.map((q) => { q[4] = wrapA(Math.atan2(-q[2] - cy, q[0] - cx)); q[5] = 2; return q; }), ...people, ...[...hall.people, ...OW.people].map((p, i) => [...p, 1.1, [[0.012, 0.026, 0.07], [0.4, 0.4, 0.39], [0.02, 0.07, 0.035], [0.3, 0.2, 0.06], [0.05, 0.05, 0.055]][i % 5]])], { lite, quality, vom: B.vom, keep: lite ? 0.62 : quality === 'low' ? 0.8 : 1 }).catch((e) => { console.warn('stadium crowd', e); return null; });
 
-  ctx.gates = hall.route.gates; // open gates [name, x, y, outward x, y]: people queue there, see src/crowd/campus.js
+  ctx.gates = hall.route.gates; ctx.gates.ring = hall.route.ring; // open gates [name, x, y, outward x, y]: people queue there, see src/crowd/campus.js
   // ---- walking: keep the player between the tunnel walls and inside the field wall
   const segs = [...OW.segs];
   for (const s of [-1, 1]) { for (const [ya, yb] of [[yEnd, cy + 104], [yMouth, cy + B.wall(Math.PI / 2) - 0.1]]) for (let y = ya; y > yb; y -= 4) { const z = Math.max(yb, y - 4); // under the rows and the cross aisle the ground sheets do this, see hall.js
@@ -223,5 +226,5 @@ export async function build(ctx) {
   ctx.areas.push({ name: 'Notre Dame Stadium · Tunnel', inside: (x, y) => inTun(x, y) && y > yMouth }, { name: 'Notre Dame Stadium · Concourse', inside: indoors }, { name: 'Notre Dame Stadium · Field', inside: (x, y) => Math.hypot(x - cx, y - cy) < B.wall(wrapA(Math.atan2(y - cy, x - cx))) });
 
   if (stage) for (const root of [grp, crowd?.group, teams?.group]) root?.traverse((q) => { if (q.isMesh && q.material.isMeshStandardMaterial) installMaterial(q.material, null); });
-  return { update(dt, cam) { tentsG.userData.near.visible = Math.hypot(cam.x - cx, -cam.z - cy) < 260 && cam.y < 60; tentsG.userData.pick(cam); crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); if (teams && RULES.sight && outside(cam.x, cam.y, cam.z) && Math.abs(cam.x - TUN.x) > 40) teams.group.visible = false; /* down the tunnel one sees the field */ fit?.update(cam); { const near = cam.y < 14; for (const f of fitted) f.g.visible = near && Math.hypot(cam.x - f.x, -cam.z - f.y) < (f.g.visible ? 50 : 46); } eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 9 : 7.5) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y), near = Math.min(1, Math.max(0, 1 + (d + 4) / 36)), dim = 0.2 + 0.28 * near; EYE.value = cam.y > 13 ? 0.12 : dim + (1 - dim) * Math.min(1, Math.max(0, d / 7)); /* whoever stands before a gate sees into it */ }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
+  return { update(dt, cam) { if (!lite) { const here = cam.y > HALL - 0.5 && cam.y < 9 && Math.hypot(cam.x - cx, -cam.z - cy) < 135, w = here && ctx.people?.masses?.out; if (w || onFeet) shadeWalkers(w || null, cam); onFeet = !!w; } tentsG.userData.near.visible = Math.hypot(cam.x - cx, -cam.z - cy) < 260 && cam.y < 60; tentsG.userData.pick(cam); crowd?.update(dt, cam); if (crowd?.group.visible) clock.tick(G.time.value); teams?.update(cam); if (teams && RULES.sight && outside(cam.x, cam.y, cam.z) && Math.abs(cam.x - TUN.x) > 40) teams.group.visible = false; /* down the tunnel one sees the field */ fit?.update(cam); { const near = cam.y < 14; for (const f of fitted) f.g.visible = near && Math.hypot(cam.x - f.x, -cam.z - f.y) < (f.g.visible ? 50 : 46); } eyeP.set(cam.x, cam.y, cam.z); for (const S of sites) { const d = S.box.distanceToPoint(eyeP), n = d < (S.near.visible ? 9 : 7.5) * (lite ? 0.5 : 1); if (n !== S.near.visible) { S.near.visible = n; S.far.visible = !n; } } const x = cam.x - cx, y = -cam.z - cy, d = O.outer(Math.atan2(y, x)) - Math.hypot(x, y), near = Math.min(1, Math.max(0, 1 + (d + 4) / 36)), dim = 0.2 + 0.28 * near; EYE.value = cam.y > 13 ? 0.12 : dim + (1 - dim) * Math.min(1, Math.max(0, d / 7)); /* whoever stands before a gate sees into it */ }, stats: { people: crowd?.count, onField: teams?.count, gate, rows: B.rows.length, vomitories: B.vom.length, route: hall.route } };
 }
