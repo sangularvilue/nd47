@@ -1,6 +1,6 @@
 // The Clarke Memorial Fountain on Fieldhouse Mall: four gates of two limestone posts and a lintel round a shallow pool of black granite, a jet in every gate and one over a granite ball.
 // Pages looked at (nothing of them is copied or shipped): magazine.nd.edu/stories/a-clean-slate, clonehenge.com on Notre Dame, m.nd.edu history tour stop 14 (each gate to a quarter of the sky, a jet between its posts, one on the ball; the weight of a post).
-// Assumed: every length below but the height over all (20 feet) and the outline of the pool (map); posts of 18 t come to 1.15 x 1.3 x 5 m. Ball, height of the middle jet, floodlights: by eye or guessed. The names carved on the lintels are left out.
+// Assumed: every length below but the height over all (20 feet) and the outline of the pool (map); posts of 18 t come to 1.15 x 1.3 x 5 m. Ball, height of the middle jet, floodlights: by eye or guessed. The words stand on the outer faces of the lintels (tour text: the wars on three, the Latin on the fourth, on the front-facing sides); which gate looks which way, and the shape of the letters, are not in a source.
 // A phone keeps the simple one in src/landmarks.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -27,13 +27,22 @@ function block(w, h, d, seed, rough, step, wet, panel = -1) {
       o[a] += sg * (rough[k] ? split(U, V, seed + k * 17) : -bite * 0.7 - 0.004 * n3(U * 6, V * 6, seed) - (k === panel && near > 0.1 ? 0.028 : 0)); }
     p.setXYZ(i, q[0] + o[0], q[1] + o[1], q[2] + o[2]); st.set([wet ? wet(...q, face) : 0, rough[face] ? 0 : 1, h3(seed, 3, 1)], i * 3);
   }
-  g.setAttribute('aSt', new THREE.BufferAttribute(st, 3)); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
+  g.setAttribute('aSt', new THREE.BufferAttribute(st, 3)); g.setAttribute('aCut', new THREE.BufferAttribute(new Float32Array(p.count * 3), 3)); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
+}
+
+// the words, cut into the stone: one row of the picture a gate. Plain letters drawn here
+const WORDS = ['PRO PATRIA ET PACE', 'WORLD WAR II', 'KOREA', 'VIETNAM'];
+function carving() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 78px Georgia, "Times New Roman", serif';
+  WORDS.forEach((w, i) => { if ('letterSpacing' in x) x.letterSpacing = '8px'; const l = x.measureText(w).width, k = Math.min(1, 940 / l); x.save(); x.translate(512, i * 128 + 66); x.scale(k, 1); x.fillText(w, 0, 0); x.restore(); });
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t;
 }
 
 function stone() {
-  return patch(limestone(new THREE.MeshStandardMaterial({ color: 0x9a958b, roughness: 0.9 })), 'clarke', (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aSt; varying vec3 vSt; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vSt = aSt; vUp = position.y;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying float vUp; float ckW = 0.0, ckB = 0.0, ckH = 0.0;')
+  const cut = carving();
+  return patch(limestone(new THREE.MeshStandardMaterial({ color: 0x9a958b, roughness: 0.9 })), 'clarke', (sh) => { sh.uniforms.uCut = { value: cut };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aSt; attribute vec3 aCut; varying vec3 vCut; varying vec3 vSt; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vSt = aSt; vCut = aCut; vUp = position.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSt; varying vec3 vCut; uniform sampler2D uCut; varying float vUp; float ckW = 0.0, ckB = 0.0, ckH = 0.0;')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       { vec3 q = mod(vLsP, 512.0); float dL = length(vLsP - cameraPosition), px = length(fwidth(vLsP)), nr = 1.0 - smoothstep(0.004, 0.014, px);
         float run = lsN(vec3(q.x * 5.0, q.y * 0.35 + vSt.z * 9.0, q.z * 5.0)), run2 = lsN(vec3(q.x * 14.0, q.y * 0.8, q.z * 14.0)), big = lsN(q * 0.7 + vSt.z * 20.0);
@@ -42,6 +51,7 @@ function stone() {
         diffuseColor.rgb *= 1.0 - 0.30 * smoothstep(0.55, 0.9, run2) * smoothstep(1.5, 5.0, vUp); /* soot from the top */
         float saw = sin(q.y * 196.0 + lsN(vec3(q.x * 3.0, q.y * 2.0, q.z * 3.0)) * 5.0) * smoothstep(0.35, 0.6, lsN(vec3(q.x * 30.0, q.y * 60.0, q.z * 30.0))); ckB = saw * vSt.y * nr;
         diffuseColor.rgb *= 1.0 + ckB * 0.13; ckH = (1.0 - vSt.y) * (lsN(q * vec3(8.0, 5.0, 8.0)) * 0.05 + lsN(q * vec3(21.0, 15.0, 21.0)) * 0.022 + nr * lsN(q * 55.0) * 0.007) + vSt.y * nr * (lsN(q * vec3(40.0, 90.0, 40.0)) * 0.0035 + lsN(q * 9.0) * 0.006); diffuseColor.rgb *= 1.0 - (1.0 - vSt.y) * 0.32 * smoothstep(0.5, 0.2, lsN(q * vec3(8.0, 5.0, 8.0)) * 0.6 + lsN(q * vec3(21.0, 15.0, 21.0)) * 0.4);
+        if (vCut.z > 0.5) { float cu = texture2D(uCut, vCut.xy).r, ov = texture2D(uCut, vCut.xy + vec2(0.0, 0.0075)).r; diffuseColor.rgb *= 1.0 - cu * (0.44 + 0.22 * (1.0 - ov)); } /* the upper edge of a cut throws its shadow into it */
         ckW = smoothstep(0.42, 0.62, vSt.x + (run - 0.5) * 0.5 + (run2 - 0.5) * 0.25);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.40, 0.375, 0.32), ckW); roughnessFactor = mix(roughnessFactor, 0.16 + 0.2 * run2, ckW * 0.9); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * ckB * 0.16 * (1.0 - ckW * 0.6));\n { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 gr = sign(dt) * (dFdx(ckH) * r1 + dFdy(ckH) * r2); normal = normalize(abs(dt) * normal - gr * (0.9 - 0.65 * ckW)); }');
@@ -98,7 +108,8 @@ export async function build(ctx) {
     for (let k = 0; k < 4; k++) { const M = new THREE.Matrix4().makeRotationY(k * Math.PI / 2);
       for (const e of [-1, 1]) { const wet = (x, y, z, f) => { const Y = y + yc, inner = f === (e > 0 ? 1 : 0), arch = inner ? ss(-0.25, 0.35, 4.35 * Math.sqrt(Math.max(0, 1 - (z / 0.66) ** 2)) - Y) : 0, back = f === 5 ? ss(1.9, 0.5, Y) * 0.75 : 0, foot = ss(0.55, 0.1, Y); return Math.max(arch, back, foot, f > 3 && x * -e > 0.35 ? ss(3.4, 1.6, Y) * 0.6 * ss(0.35, 0.57, x * -e) : 0); };
         const g = block(POST.w, H, POST.d, 11 + k * 7 + e * 2, [0, 0, 1, 0, 1, 1], step, wet); g.translate(e * (GAP + POST.w) / 2, yc, OUT); g.applyMatrix4(M); parts.push(g); }
-      const l = block(LINTEL.l, LINTEL.h, LINTEL.d, 90 + k * 5, [1, 1, 0, 0, 0, 1], step, (x, y, z, f) => (f === 3 && Math.abs(x) < 0.6 ? 0.55 : 0), 4); l.translate(0, LINTEL.y + LINTEL.h / 2, OUT + 0.04); l.applyMatrix4(M); parts.push(l); }
+      const l = block(LINTEL.l, LINTEL.h, LINTEL.d, 90 + k * 5, [1, 1, 0, 0, 0, 1], step, (x, y, z, f) => (f === 3 && Math.abs(x) < 0.6 ? 0.55 : 0), 4); { const p = l.attributes.position, n = l.attributes.normal, A = l.attributes.aCut; for (let i = 0; i < p.count; i++) if (p.getZ(i) > LINTEL.d / 2 - 0.12 && n.getZ(i) > 0.5) A.setXYZ(i, p.getX(i) / 2.16 + 0.5, 1 - (k + 0.5 - p.getY(i) / 0.54) / 4, Math.abs(p.getX(i)) < 1.09 && Math.abs(p.getY(i)) < 0.27 ? 1 : 0); }
+      l.translate(0, LINTEL.y + LINTEL.h / 2, OUT + 0.04); l.applyMatrix4(M); parts.push(l); }
     add(mergeGeometries(parts), stone()); }
 
   // ---- the pool: polished black slabs on edge round it, a finger wide joint of shadow between them, water almost to the brim
