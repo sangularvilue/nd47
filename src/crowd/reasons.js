@@ -19,7 +19,7 @@ export function reasons(data, { units = [], gates = [], ways = [], quad = [423, 
     { name: 'band', share: 0.13, next: beside(ways, 0.9, 3.4, 'row') },
     { name: 'lawns', share: 0.09, next: (r) => { const p = inOne(r, quiet); return p && [p[0], p[1], r() * 6.283, r() < 0.45 ? 'sit' : '', 3]; } },
     { name: 'bookstore', share: 0.05, next: huddle(24, [[-38, -711, -75, -711], [-75, -676, -75, -711], [-1, -680, -1, -711, 0.8]]) },
-    { name: 'steps', share: 0.03, next: huddle(9, [[14, -52, 21, -5], [29, -52, 21, -5], [-46, -72, -52, -110, 0.8]]) }, // before the Main Building and the Basilica
+    { name: 'steps', share: 0.04, next: huddle(9, [[14, -52, 21, -5], [29, -52, 21, -5], [-43.6, -93, -43.6, -80.6, 0.9], [-43.6, -93, -43.6, -80.6, 0.9]]) }, // before the Main Building and the Basilica
     { name: 'plazas', share: 0.04, next: (r) => { const p = inOne(r, others); return p && [p[0], p[1], r() * 6.283, '', 3]; } },
     { name: 'benches', share: 0.01, next: (r) => { if (!benches.length) return null; const b = any(r, benches), a = r() * 6.283; return [b.x + Math.cos(a) * 1.7, b.y + Math.sin(a) * 1.7, at(Math.cos(a), Math.sin(a), 0, 0), '', 1.5]; } },
   ];

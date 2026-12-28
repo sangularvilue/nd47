@@ -1,5 +1,6 @@
 // Game day: who and what is where. Cars stand in the painted stalls of the mapped car parks, tailgates take over runs of stalls and the
 // lawns by the stadium, walkers follow the real footpath network and everyone else stands about in groups.
+import { devout, HUSH } from './crowd/devout.js'; import { toPlan } from './grotto/plan.js';
 import { SURF } from './surface.js';
 import { onCampus } from './signature/edge.js';
 import * as THREE from 'three';
@@ -33,7 +34,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
 
   // People who have stopped to talk: a pair stands at an angle, three or more make a loose open arc with uneven gaps, bigger parties break
   // into two conversations, and now and then somebody hangs back.
-  const vacant = [...(opts.clear || []), ...PLACES.filter((v) => v.keep).map((v) => [v.x, v.y, v.keep])], stand = (x, y, h, act, role = '') => { if (!vacant.some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !elbow(x, y)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
+  const vacant = [...(opts.clear || []), ...HUSH.map(([x, z, r]) => [...toPlan(x, z), r]), ...PLACES.filter((v) => v.keep).map((v) => [v.x, v.y, v.keep])], stand = (x, y, h, act, role = '') => { if (!vacant.some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !elbow(x, y)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
   const elbow = (x, y) => { for (let i = people.length; i-- && people[i].knot === knot;) if (Math.hypot(people[i].x - x, people[i].y - y) < 0.62) return true; return false; };
   const manner = () => { const u = rng(); return u < 0.42 ? 'listen' : u < 0.68 ? 'drink' : u < 0.88 ? 'idle' : 'phone'; };
   function group(x, y, n, { child = 0.12, lawn = false } = {}) {
@@ -65,7 +66,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     }
   }
   for (const c of data.kerbCars || []) if (free(c[0], c[1], 1)) cars.push([...c]); // along a street
-  gameDay({ data, set, people, cars, games, taken, free, clear, S, Q, pairs: many ? 22 : 6 });
+  people.push(...devout()); gameDay({ data, set, people, cars, games, taken, free, clear, S, Q, pairs: many ? 22 : 6 });
   // ---- lawns: groups on every lawn near the stadium and thickest on the quad below the library
   for (const a of data.areas) {
     if (a.t !== 'grass' && a.t !== 'plaza') continue; const c = centroid(a.o), d = Math.min(dS(...c), Math.hypot(c[0] - Q[0], c[1] - Q[1]) * 0.8), o = obb(a.o); if (!o || d > 900) continue; const irish = a.n === 'Irish Green';

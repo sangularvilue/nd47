@@ -16,7 +16,7 @@ export function makePlay(kit, scene, games) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), d = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), hs = {}, spin = new THREE.Quaternion(), wrap = (u) => ((u % 1) + 1) % 1;
   const world = (who, h, o) => { const c = Math.cos(who[3]), s = Math.sin(who[3]); return o.set(who[0] + h[0] * c + h[2] * s, who[2] + h[1], -who[1] - h[0] * s + h[2] * c); }, mid = (tr, who, u, o) => { tr.at(u, hs); return world(who, [(hs.L[0] + hs.R[0]) / 2, (hs.L[1] + hs.R[1]) / 2, (hs.L[2] + hs.R[2]) / 2 + 0.04], o); }, right = (tr, who, u, o) => { tr.at(u, hs); return world(who, hs.R, o); };
   const fly = (T, u) => { d.subVectors(B, A).multiplyScalar(1 / T); d.y += G * T / 2; const t = u * T; p.copy(A).addScaledVector(d, t); p.y -= G * t * t / 2; d.y -= G * t; d.normalize(); };
-  return { count: balls.length, bags: bags.length, update(time, cam) {
+  return { balls, count: balls.length, bags: bags.length, update(time, cam) {
     if (mb) { let n = 0; for (const g of balls) { if ((g.a[0] - cam.x) ** 2 + (g.a[1] + cam.z) ** 2 > 90000) continue; const u0 = wrap(time / ball.T + g.phase), second = u0 >= 0.5, u = second ? u0 - 0.5 : u0, one = second ? g.b : g.a, two = second ? g.a : g.b; // one has the ball and throws, two catches
       if (u < OUT) { const hold = Math.min(1, Math.max(0, (u - 0.06) / 0.08)); mid(ball, one, u, A); right(ball, one, u, B); p.lerpVectors(A, B, hold); d.set(Math.sin(one[3]), 0.35 * hold, Math.cos(one[3])).normalize(); }
       else if (u < IN) { right(ball, one, OUT, A); mid(ball, two, IN - 0.5, B); fly((IN - OUT) * ball.T, (u - OUT) / (IN - OUT)); }
