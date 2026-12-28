@@ -33,6 +33,7 @@ function material() {
           vec2 e = min(f, M - f); float v = h12(id * 1.7 + 31.3 + seed), h = h12(id + 5.9 + seed);
           k = kind == 12.0 ? mix(vec3(0.522, 0.424, 0.284), h > 0.92 ? vec3(0.510, 0.372, 0.245) : mix(vec3(0.455, 0.363, 0.235), vec3(0.578, 0.479, 0.330), v), one) : kind > 10.5 ? mix(vec3(0.190, 0.146, 0.121), mix(vec3(0.153, 0.116, 0.096), vec3(0.227, 0.176, 0.147), v), one) : mix(vec3(0.421, 0.337, 0.228), h < 0.25 ? mix(vec3(0.222, 0.166, 0.137), vec3(0.292, 0.221, 0.184), v) : h < 0.50 ? mix(vec3(0.310, 0.232, 0.152), vec3(0.395, 0.298, 0.200), v) : mix(vec3(0.480, 0.393, 0.268), vec3(0.580, 0.482, 0.340), v), one);
           k *= (0.80 + 0.40 * n5.g) * (0.92 + 0.16 * n2.r); k = mix(k, vec3(dot(k, vec3(0.333))) * vec3(1.22, 1.15, 1.03), smoothstep(0.55, 0.85, n3.g * 0.6 + n2.a * 0.4) * 0.18);
+          if (kind < 10.5 || kind == 12.0) k *= 0.63 * pow(clamp(dot(k, vec3(0.2126, 0.7152, 0.0722)) / 0.38, 0.05, 1.8), 0.55); // pale pavers as in surface.js
           jt = mix(max(line(e.x, 0.0024, far), line(e.y, 0.0024, far)), 0.055, smoothstep(0.045, 0.10, far)); if (kind > 10.5 && kind != 12.0) sand *= 0.55; k = mix(k, sand, jt * 0.9);
         }
         diffuseColor = vec4(k, a); }`);
