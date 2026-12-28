@@ -177,11 +177,12 @@ const HALLS = {
   },
 };
 Object.assign(HALLS, {
-  // the inner corner is glazed from the ground to the roof edge; under the wings the ground floor falls back behind dark openings
-  [PASQUERILLAS[0]](P, gbs) {
+  // the inner corner is glazed from the ground to the roof edge; under the wings the ground floor has wide openings with dark glass
+  [PASQUERILLAS[0]](P, gbs, tint) {
     const T = gbs.trim, G = gbs.glass || gbs.units, FR = [0.05, 0.046, 0.043], glazed = (F, a, c, y0, y1, n, rows) => { F.flat(T, a, c, y0, y1, 0.1, FR, true); const w = (c - a) / n, h = (y1 - y0) / rows; for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) F.flat(G, a + i * w + 0.07, a + (i + 1) * w - 0.07, y0 + j * h + 0.07, y0 + (j + 1) * h - (j % 2 ? 0.55 : 0.07), 0.13, [1, 1, 1]); F.box(T, a - 0.12, a, 0, 0.2, y0, y1, FR); F.box(T, c, c + 0.12, 0, 0.2, y0, y1, FR); };
     const N = face(P, 475, 96, 459.4, 96), E = face(P, 475, 109, 475, 96); glazed(N, 0.05, 2.5, -0.5, 12.3, 2, 8); glazed(E, E.L - 2.5, E.L - 0.05, -0.5, 12.3, 2, 8);
-    for (const [F, l] of [[N, [[4.2, 8.6], [10.2, 14.6]]], [E, [[1.6, 8.8]]]]) for (const [a, c] of l) { F.flat(T, a, c, -0.5, 2.35, 0.08, [0.03, 0.028, 0.027], true); F.box(T, a - 0.1, c + 0.1, 0, 0.16, 2.35, 2.6, LIME_D); for (let s = a + 1.45; s < c - 0.5; s += 1.45) F.box(T, s - 0.04, s + 0.04, 0.05, 0.14, -0.5, 2.35, FR); }
+    // dark glass in metal frames, set back half a metre behind the brick, as the hall's page shows it (tour.nd.edu); the depth is a guess
+    for (const [F, l] of [[N, LOW_N], [E, LOW_E]]) for (const [a, c] of l) { const n = Math.round((c - a) / 1.45); F.fill(gbs, { a, b: c, y0: 0.3, y1: 2.45 }, 0, { z: 0.5, gb: gbs.plain, rev: tint, frame: FR, t: 0.08, w: 0.07, nx: Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), ny: [1.85], sill: LIME_D }); }
   },
   // the stone entrance bay on the long east front
   [DUNNE](P, gbs, tint) {
@@ -239,12 +240,13 @@ function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n }) {
   { const n2 = 8, y = 2.75, c = F.L / 2, p = (i, k) => { const t = i / n2, s = c + (t - 0.5) * (F.L + 1); return F.P(s, 0.2 + (2.6 - 1.2 * (2 * t - 1) ** 2) * k, y); }, up = (q, d) => [q[0], q[1] + d, q[2]], WH = [0.72, 0.72, 0.7]; for (let i = 0; i < n2; i++) { const a = p(i, 0), b = p(i + 1, 0), d = p(i + 1, 1), e = p(i, 1); T.quad(up(e, 0.35), up(d, 0.35), up(b, 0.35), up(a, 0.35), ...U, WH); T.quad(a, b, d, e, ...U, WH); T.quad(e, d, up(d, 0.35), up(e, 0.35), ...U, WH); } }
 }
 // Pasquerilla East: small windows by twos between the piers, four storeys; none on the ground floor beside the dark openings of the inner corner, none where the corner is glazed
+const LOW_N = [[4.2, 8.6], [10.2, 14.6]], LOW_E = [[1.6, 8.8]];
 const pasquerilla = (b) => { const uv = turn(-b.ax); return ([x0, y0, x1, y1, z0, z1]) => {
   const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 4.4)), B = L / n, p = uv(x0, y0), q = uv(x1, y1), win = []; if (L < 2) return { win };
-  const north = Math.abs(p[1] - 96) + Math.abs(q[1] - 96) < 0.1 && p[0] < 475.1, west = Math.abs(p[0] - 475) + Math.abs(q[0] - 475) < 0.1, inner = north || west;
+  const north = Math.abs(p[1] - 96) + Math.abs(q[1] - 96) < 0.1 && p[0] < 475.1, west = Math.abs(p[0] - 475) + Math.abs(q[0] - 475) < 0.1 && p[1] < 109.1, inner = north || west;
   for (let i = 0; i < n; i++) for (const f of L < 3.4 ? [0.5] : [0.26, 0.74]) { const s = B * (i + f), u = p[0] + (q[0] - p[0]) * s / L, v = p[1] + (q[1] - p[1]) * s / L; if (inner && Math.abs(u - 475) + Math.abs(v - 96) < 3.4) continue;
     [0.85, 3.85, 6.95, 10.05].forEach((y, j) => { if ((j || !inner) && y > z0 + 0.3 && y + 1.5 < z1 - 0.3) win.push([s, y, 1.25, 1.5, 12]); }); }
-  return { win };
+  return { win, holes: (north ? LOW_N : west ? LOW_E : []).map(([a, c]) => [a, 0.3, c, 2.45]) };
 }; };
 const BAY7 = 4.4; // width of a bay of this window type (BAY in src/world.js): the slots stand on the piers between windows
 // Pasquerilla East and West: slots of dark glass and metal the full height of the walls
