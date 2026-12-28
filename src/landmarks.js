@@ -48,7 +48,7 @@ export function buildLandmarks(data, T, scene, world) {
   // ---------- Clarke Memorial Fountain ("Stonehenge") ----------
   {
     const a = data.areas.find((q) => q.n === 'Clark Memorial Fountain');
-    if (a) {
+    if (a && T.lite) { // the full one: src/extras/fountain.js
       const c = centroid(a.o), g = new THREE.Group(), sm = stoneM(0xb5a88f);
       for (let k = 0; k < 4; k++) {
         const arm = new THREE.Group();
