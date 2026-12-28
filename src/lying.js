@@ -14,6 +14,7 @@ import { INDOORS } from './grotto/plan.js';
 const LEAF_MEAN = `vec3[16](vec3(0.452,0.326,0.051),vec3(0.486,0.410,0.043),vec3(0.478,0.400,0.017),vec3(0.532,0.448,0.028),vec3(0.481,0.470,0.075),vec3(0.479,0.400,0.035),vec3(0.404,0.257,0.036),vec3(0.439,0.212,0.086),vec3(0.439,0.242,0.111),vec3(0.451,0.210,0.069),vec3(0.419,0.234,0.105),vec3(0.253,0.116,0.076),vec3(0.319,0.158,0.095),vec3(0.264,0.122,0.075),vec3(0.437,0.170,0.152),vec3(0.302,0.157,0.093))`;
 const SG = 0.17, SIDE = 16, N = 12, WX = 0.936, WZ = 0.351; // smallest cell [m], cells to a side of a patch, numbers a leaf, the wind (world x, z: east-south-east)
 const KIND = (t) => (t.cell < 2 || t.cell === 7 ? 0 : t.cell < 4 ? 1 : 2); // maple, oak, or an oval leaf
+const tone = (t, h) => { const m = Math.min(1, 0.15 + 1.05 * h); return [0, 1, 2].map((k) => t.c2[k] + (t.c[k] - t.c2[k]) * m); }; // from the inside of the crown, not yet so far on, or from the outside
 const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (i, j, k) => { let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(k, 0x9e3779b1); h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f *= f * (3 - 2 * f); g *= g * (3 - 2 * g); const a = hash(i, j, 7), b = hash(i + 1, j, 7), c = hash(i, j + 1, 7), d = hash(i + 1, j + 1, 7); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g; };
@@ -21,14 +22,14 @@ const FAR = [2, 2, 2, 8], ways = (x, z) => (GROUND.maps ? GROUND.maps.at(x, -z) 
 // how leaves gather: the same rule as DRIFT in src/ambient.js
 function drift(x, z, d) {
   const a = ways(x + WX * 0.45, z + WZ * 0.45), b = ways(x - WX * 0.5, z - WZ * 0.5), hard = Math.min(d[0], d[1], d[2]), off = Math.min(b[0], b[1], b[2]);
-  if (hard <= 0) return 0.07 + ss(-0.4, -0.04, hard) * (d[1] < 0 ? 1.5 : 0.45);
+  if (hard <= 0) return 0.045 + ss(d[1] < 0 ? -0.4 : -0.26, -0.03, hard) * (d[1] < 0 ? 1.5 : 0.65);
   const band = 1 - ss(0.05, 0.7, hard); return 1 + 0.35 * band + band * (3.2 * ss(0.02, 0.35, d[2] - a[2]) + 1.4 * (1 - ss(-0.15, 0.1, off))) + 0.9 * (1 - ss(0.1, 0.5, d[2]));
 }
 
 export class Lying {
   constructor(map, cells, leafLit, common) {
     this.R = cells / 2 * SG; this.patches = new Map(); this.x = 1e9; this.z = 1e9; this.state = ''; this.grid = null; const group = this.group = new THREE.Group();
-    const cap = [cells * cells * 2, cells * cells * 2]; this.a = cap.map((n) => new THREE.InstancedInterleavedBuffer(new Float32Array(n * N), N).setUsage(THREE.DynamicDrawUsage));
+    const cap = [cells * cells * 3, cells * cells * 3]; this.a = cap.map((n) => new THREE.InstancedInterleavedBuffer(new Float32Array(n * N), N).setUsage(THREE.DynamicDrawUsage));
     const sheet = (seg, buf) => { const g = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(1, 1, seg, seg); g.index = pl.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, pl.attributes[k]); ['aG', 'aP', 'aC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); g.instanceCount = 0; return g; };
     const LIE = `
       #define TURF_VERTEX
@@ -56,11 +57,11 @@ export class Lying {
       }`;
     // the part of a broken leaf that is gone
     const TORN = 'if (vLk.w > 0.0) { float a = vLk.w * 40.0; vec2 d = vec2(cos(a), sin(a)); float s = dot(vLk.yz, vec2(-d.y, d.x)); if (dot(vLk.yz, d) + 0.045 * sin(s * 23.0 + a) + 0.025 * sin(s * 57.0) > 0.24 - 0.3 * fract(a * 1.7)) discard; }';
-    const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.72 });
+    const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.88 });
     patch(m, 'lying', (sh) => {
       groundUniforms(sh); common(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + LIE)
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n lie(0.0); vMapUv = lyUv;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = lyN3;').replace('#include <begin_vertex>', 'vec3 transformed = lyP;');
-      leafLit(sh, TORN + ' diffuseColor.rgb *= vLC * clamp(lt.rgb / LM[int(vLk.x)], 0.25, 2.2) * vec3(0.80, 0.80, 0.68); diffuseColor.a *= lt.a;', `varying vec3 vLC; varying vec4 vLk; const vec3 LM[16] = ${LEAF_MEAN};`);
+      leafLit(sh, TORN + ' diffuseColor.rgb *= vLC * clamp(lt.rgb / LM[int(vLk.x)], 0.25, 2.2) * vec3(0.80, 0.80, 0.68); diffuseColor.a *= lt.a;', `varying vec3 vLC; varying vec4 vLk; const vec3 LM[16] = ${LEAF_MEAN};`, 0.2);
       sh.fragmentShader = sh.fragmentShader.replace('gLeafN = normal;', '{ vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); if (dot(normal, upV) < 0.0) normal = -normal; normal = normalize(normal + upV * 0.4); nonPerturbedNormal = normal; } gLeafN = normal;'); // a leaf seen from below gets its light from the grass round it: never black
     });
     // the dark a leaf leaves under it: its own outline, blurred, right where it touches; on grass a little lower, between the blades
@@ -69,24 +70,30 @@ export class Lying {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vNear, vSoft; varying vec4 vLk;').replace('#include <map_fragment>', TORN + ' diffuseColor.a = 0.66 * vNear * smoothstep(0.05, 0.9, texture2D(map, vMapUv, vSoft).a); if (diffuseColor.a < 0.01) discard;'); });
     this.meshes = [[sheet(4, this.a[0]), m, 0], [sheet(2, this.a[1]), m, 0], [sheet(1, this.a[0]), sm, 3]].map(([g, mat, order]) => { const o = new THREE.Mesh(g, mat); o.frustumCulled = false; o.receiveShadow = mat === m; o.renderOrder = order; o.userData.sight = { mirror: false }; group.add(o); return o; });
   }
+  // the joints between the slabs of the walks, in squares of 2 m
+  seams() { if (this.sg || !GROUND.seams) return; this.sg = new Map(); for (const { a, b } of GROUND.seams) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.2) continue; const s = [a[0], -a[1], (b[0] - a[0]) / L, -(b[1] - a[1]) / L, L], seen = new Set();
+    for (let t = 0; t <= L + 0.99; t += 0.5) { const u = Math.min(t, L), k = Math.floor((s[0] + s[2] * u) / 2) * 65536 + Math.floor((s[1] + s[3] * u) / 2); if (seen.has(k)) continue; seen.add(k); if (!this.sg.has(k)) this.sg.set(k, []); this.sg.get(k).push(s); } } }
+  joint(x, z) { // nearest point on a joint within 0.2 m, and the direction across it
+    let m = 0.2, o = null; for (const [ax, az, ux, uz, L] of this.sg?.get(Math.floor(x / 2) * 65536 + Math.floor(z / 2)) || []) { const t = (x - ax) * ux + (z - az) * uz, e = Math.abs((z - az) * ux - (x - ax) * uz); if (t > 0 && t < L && e < m) { m = e; o = [ax + ux * t, az + uz * t, -uz, ux]; } } return o; }
   // the leaves of one patch of 16 x 16 cells
   patch(Z, pi, pj) {
-    const S = SG * Z, W = S * SIDE, x0 = pi * W, z0 = pj * W, out = [], T = [], more = Z === 1 ? 1 : 2, [ax, ay, bx, by] = INDOORS;
+    this.seams(); const S = SG * Z, W = S * SIDE, x0 = pi * W, z0 = pj * W, out = [], T = [], more = Z === 1 ? 1 : 2, [ax, ay, bx, by] = INDOORS;
     for (let i = Math.floor((x0 - 50) / 32); i <= Math.floor((x0 + W + 50) / 32); i++) for (let j = Math.floor((z0 - 50) / 32); j <= Math.floor((z0 + W + 50) / 32); j++) for (const t of this.grid.get(i * 65536 + j) || []) { const R = t.cr * 1.4; if (Math.hypot(t.x - x0 - W / 2, t.z - z0 - W / 2) < R + 33 + W * 0.71) T.push([t.x, t.z, R, t.v.shell ? 1.5 : 1, t]); }
-    if (T.length) for (let l = 0; l < (Z === 1 ? 2 : 1); l++) for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
-      const ci = pi * SIDE + i, cj = pj * SIDE + j, key = Z * 8 + l, x = (ci + hash(ci, cj, key)) * S, z = (cj + hash(ci, cj, key + 100)) * S, pick = hash(ci, cj, key + 200); if (x > ax && x < bx && -z > ay && -z < by) continue;
+    if (T.length) for (let l = 0; l < (Z === 1 ? 3 : 2); l++) for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
+      const ci = pi * SIDE + i, cj = pj * SIDE + j, key = Z * 8 + l; let x = (ci + hash(ci, cj, key)) * S, z = (cj + hash(ci, cj, key + 100)) * S; const pick = hash(ci, cj, key + 200); if (x > ax && x < bx && -z > ay && -z < by) continue;
       const clot = noise(x * 0.7, z * 0.7) * 0.55 + noise(x * 2.1 + 5, z * 2.1 + 5) * 0.45, thick = 0.12 + 1.9 * ss(0.25, 0.8, clot), fray = Math.max(1, 0.55 + 0.95 * noise(x * 0.33 + 9, z * 0.33 + 9)), gust = ss(0.35, 0.85, noise(x * 0.23 + 4, z * 0.23 + 4)) * (0.15 + 1.7 * ss(0.35, 0.8, clot)) * 0.075 * Math.min(Z * Z, 8) * (1 - 0.6 * l);
-      let crown = 0, foot = 0, stray = 0, heap = 0; const each = T.map(([tx, tz, R, w]) => { const ex = x - tx, ez = z - tz, dx = ex - 0.13 * R, dz = ez - 0.05 * R, al = Math.max(0, Math.min(14, dx * WX + dz * WZ)), sd = Math.hypot(dx - WX * al, dz - WZ * al), e = [w * more * (1 - ss(0.15, 1, Math.hypot(dx, dz) / R * fray)) * thick, w * more * 0.8 * Math.exp(-(ex * ex + ez * ez) * 0.4) * (0.35 + clot), w * gust * (1 - ss(R * 0.5, 18 + R, sd)), w * more * 0.75 * (0.25 + clot) * (1 - ss(R, 16 + R, sd))]; crown += e[0]; foot += e[1]; stray += e[2]; heap += e[3]; return e; });
-      if (pick >= crown * 5.6 + foot + stray * 3 + heap) continue; // not even in the thickest drift
-      const d = ways(x, z), blown = drift(x, z, d), pile = ss(1.9, 4.2, blown), still = blown > 0.5 ? 1 : 0, gone = Math.min(blown, 3); let sum = 0, t = null;
+      let crown = 0, foot = 0, stray = 0, heap = 0; const each = T.map(([tx, tz, R, w]) => { const ex = x - tx, ez = z - tz, dx = ex - 0.13 * R, dz = ez - 0.05 * R, al = Math.max(0, Math.min(14, dx * WX + dz * WZ)), sd = Math.hypot(dx - WX * al, dz - WZ * al), e = [w * more * (1 - ss(0.15, 1, Math.hypot(dx, dz) / R * fray)) * thick * (0.8 + 1.5 * Math.exp(-(ex * ex + ez * ez) / (R * R) * 9)) * (l ? 0.7 : 1), w * more * 1.3 * Math.exp(-(ex * ex + ez * ez) * 0.3) * (0.3 + clot), w * gust * (1 - ss(R * 0.5, 18 + R, sd)), w * more * 0.75 * (0.25 + clot) * (1 - ss(R, 16 + R, sd))]; crown += e[0]; foot += e[1]; stray += e[2]; heap += e[3]; return e; });
+      const J = this.joint(x, z); if (pick >= crown * 5.6 + foot + stray * 3 + heap) continue; // not even in the thickest drift
+      const d = ways(x, z), caught = J && Math.min(d[0], d[1], d[2]) < -0.02, blown = drift(x, z, d) * (caught ? 3.4 : 1), pile = ss(1.9, 4.2, blown), still = blown > 0.5 ? 1 : 0, gone = Math.min(blown, 3); let sum = 0, t = null;
       for (let q = 0; q < T.length; q++) { const e = each[q]; sum += e[0] * blown + e[1] * still + e[2] * gone + e[3] * pile; if (pick < sum) { t = T[q][4]; break; } } if (!t) continue;
+      if (caught && hash(ci, cj, key + 300) < 0.8) { const s = (hash(ci, cj, key + 400) - 0.5) * 0.09; x = J[0] + J[2] * s; z = J[1] + J[3] * s; } // the groove holds what blows along the slabs
       const g = TER.h(x, -z), lift = SURF.at(x, -z) - g, kerb = d[1] > 0 && d[1] < CURB.w + CURB.back && Math.min(d[0], d[2]) > 0.05, hard = lift > 0.06 && !kerb ? 2 : Math.min(d[0], d[1], d[2]) < 0 || (lift > 0.004 && !kerb) ? 1 : 0; if (lift > 2.5) continue; // roofs and decks
-      out.push(x, z, Z, l, Math.max(0, lift), hard, KIND(t), stray * gone > 0.6 * (crown * blown + foot * still + heap * pile + stray * gone) ? 1 : 0, t.c[0], t.c[1], t.c[2], 0);
+      out.push(x, z, Z, l, Math.max(0, lift), hard, KIND(t), stray * gone > 0.6 * (crown * blown + foot * still + heap * pile + stray * gone) ? 1 : 0, ...tone(t, hash(ci, cj, key + 500)), 0);
     }
     return new Float32Array(out);
   }
   update(cam, trees, on) {
-    this.group.visible = on; if (!on) return; const state = SURF.count + (SURF.steps ? 'e' : '') + (GROUND.maps ? 'm' : '');
+    this.group.visible = on; if (!on) return; const state = SURF.count + (SURF.steps ? 'e' : '') + (GROUND.maps ? 'm' : '') + (GROUND.seams ? 'j' : '');
     if (state !== this.state) { this.state = state; this.patches.clear(); this.x = 1e9; } if (Math.hypot(cam.x - this.x, cam.z - this.z) < 0.4) return; this.x = cam.x; this.z = cam.z;
     if (!this.grid) { this.grid = new Map(); for (const t of trees) { if (t.con || t.h <= 4) continue; const k = Math.floor(t.x / 32) * 65536 + Math.floor(t.z / 32); if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(t); } }
     const n = [0, 0]; if (this.patches.size > 900) this.patches.clear();
