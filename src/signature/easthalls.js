@@ -64,7 +64,7 @@ export function prepareHalls(data) {
   // Snite: galleries without windows behind plain brick; glass and the doors only between the two blocks, where the walk ends (assumed, no picture)
   on(SNITE, (k) => { layBoxes(k, data, SNITE_BOXES); const b = k.b, P = turn(b.ax), uv = turn(-b.ax); b.lv = 2; b.plan = ([x, y, X, Y]) => { const p = uv(x, y), q = uv(X, Y); return near(p[1], -404.4, 0.1) && near(q[1], -404.4, 0.1) && p[0] > 270 && q[0] < 290 ? null : { win: [] }; }; data.doors?.push([...P(281.1, -404.4), ...P(0, -1), 1, SNITE]); });
   // Cavanaugh: drawn with the kit now; the model had its wings 1 to 4 m too wide and the ridges a metre too high
-  on(CAVANAUGH, (k) => { layBoxes(k, data, CAVANAUGH_BOXES, { rows: false }); for (const [i, c, l] of CAVANAUGH_DORMERS) for (const s of l) k.dormer(s, c, 1.7, 13.3, i); open(CAVANAUGH, k); k.b.lv = 3; const P = turn(k.b.ax); data.doors?.push([...P(168.9, -58.9), ...P(0, -1), 0, CAVANAUGH]); });
+  on(CAVANAUGH, (k) => { layBoxes(k, data, CAVANAUGH_BOXES, { rows: false }); for (const [i, c, l] of CAVANAUGH_DORMERS) for (const s of l) k.dormer(s, c, 1.7, 13.3, i); open(CAVANAUGH, k); k.b.lv = 3; framed(k.b); const P = turn(k.b.ax); data.doors?.push([...P(168.9, -58.9), ...P(0, -1), 0, CAVANAUGH]); });
   on(BAUMER, (k) => { open(BAUMER, k); { const i = k.b.m.findIndex((m) => near(m[2], 11.7, 0.05)); [k.b.m[i][0], k.b.m[i][1]] = turn(k.b.ax)(-179.9, -654.6); k.b.m[i][2] = 8; k.drop((p, q, w) => near(p[0], -195.3) && near(w[6], 5.9)); } // this wing's ridge ends inside the long one: dormers stand here, no gable
      for (const v of [-640.5, -646, -651.5]) k.dormer(v, 6.3, 2.6, 17.3, 1); });
   on(JOHNSON, (k) => { k.dropWing(([u, v], m) => near(u, 564.7) && m[5] > 8); k.drop((p, q, w) => near(w[5], 9) && Math.max(p[1], q[1]) < 204.6); open(JOHNSON, k); k.wing(564.7, 201.2, 7.2, 3, 5.2); k.wall(557.6, 198.2, 571.9, 198.2, 5.2); k.wall(571.9, 198.2, 571.9, 204.2, 5.2); k.wall(557.6, 204.2, 557.6, 198.2, 5.2); k.ridge(564.7, 200.3, 3.9, 3.9, 5.2, 4.8); k.b.rf = []; k.wall(560.5, 204.2, 571.9, 204.2, 7, 0, 5); k.wall(557.6, 204.2, 560.5, 204.2, 9, 0, 5); for (const u of [577, 581, 585, 589, 593, 597]) k.dormer(u, -5.4, 2.4, 17, 1); for (const v of [185, 190, 195]) k.dormer(v, 4.2, 2.2, 17.6, 0); });
@@ -94,10 +94,10 @@ export function prepareHalls(data) {
 // a face looking the way d names, w wide about the middle m, on the line at
 export const look = (P, d, at, m, w) => { const a = m - w / 2, c = m + w / 2; return d === 'E' ? face(P, at, a, at, c) : d === 'W' ? face(P, at, c, at, a) : d === 'S' ? face(P, a, at, c, at) : face(P, c, at, a, at); };
 // cross gables the lidar shows and the fitted roofs leave out: [looks, line, middle, width, eave, peak, window columns, sills of the storeys, more]; ends: crosses on the gables that stand already: [looks, line, middle, eave, rise]
-const F4 = [1, 4.4, 7.8, 11], F3 = [1.1, 5.2, 9.3], FC = [1.1, 4.5, 7.7], GABLES = {
+const F4 = [1, 4.4, 7.8, 11], F3 = [1.1, 5.2, 9.3], FC = [1.15, 4.55, 7.8], GABLES = {
   [DUNNE]: { gables: [['E', 542.35, 117.9, 9.75, 12.5, 17.95, [-3.1, 0, 3.1], F3, { cross: 1.5, end: true }], ['W', 505.5, 190.3, 12.9, 11.85, 19.95, [-3.1, 0, 3.1], F3.map((y) => y - 0.3), { cross: 1.5, end: true }], ['E', 521.3, 190.3, 12.9, 11.85, 19.95, [-3.1, 0, 3.1], F3.map((y) => y - 0.3), { cross: 1.5, end: true }], ['W', 505, 156.55, 12.6, 12, 18.4, [-3.1, 0, 3.1], F3.map((y) => y - 0.3), { cross: 1.5, end: true }]], ends: [['E', 542, 156.75, 12.5, 5.95], ['S', 93.6, 534.7, 6, 5], ['S', 147.4, 513.55, 12.3, 7.9], ['N', 200.1, 513.5, 11.6, 7.25], ['N', 167.3, 534.05, 12.2, 6.25]] },
   [FLAHERTY]: { gables: [['E', 543.2, 65.4, 11.8, 13.6, 19.8, [-3.9, 3.9], F4, { cross: 1.6, end: true, bay: true }], ['E', 544.2, 31.2, 11.4, 13.6, 20, [-3.5, 0, 3.5], F4, { cross: 1.6, end: true }], ['W', 527.3, 65.4, 11.8, 13.6, 19.8, [-3.5, 0, 3.5], F4, { cross: 1.6, end: true }], ['W', 507.6, 31.1, 12.2, 11.6, 18, [-3.6, 0, 3.6], F3, { cross: 1.5, end: true }], ['W', 509, -7.95, 10.5, 11.4, 17.5, [-3.2, 0, 3.2], F3, { cross: 1.5, end: true }], ['E', 525.4, -7.95, 10.5, 11.4, 17.5, [-3.2, 0, 3.2], F3, { cross: 1.5, end: true }]], ends: [['N', 75, 535.65, 13.4, 6.4], ['S', 22.5, 535.65, 13.4, 6.4], ['N', 41.2, 516.9, 11, 6.9]] },
-  [CAVANAUGH]: { gables: [['E', 172.2, -54.9, 8, 10.2, 14.6, [-2.5, 0, 2.5], FC, { end: true, slit: [1.5, 1.5, 2] }], ['E', 171.2, -8.9, 8.2, 10.2, 14.5, [-2.5, 0, 2.5], FC, { end: true, slit: [1.5, 1.5, 2] }], ['W', 116.4, -27.6, 7.4, 10.1, 14.1, [-2.2, 0, 2.2], FC, { end: true, slit: [1.5, 1.5, 2] }]], ends: [] },
+  [CAVANAUGH]: { gables: [['E', 172.2, -54.9, 8, 10.2, 14.6, [[-2.7, 0.85, 1], [0, 1.75, 2], [2.7, 0.85, 1]], FC, { end: true, slit: [1.7, 1.5, 2], gems: [1.95, 0.95] }], ['E', 171.2, -8.9, 8.2, 10.2, 14.5, [[-2.75, 0.85, 1], [0, 1.75, 2], [2.75, 0.85, 1]], FC, { end: true, slit: [1.7, 1.5, 2], gems: [1.95, 0.95] }], ['W', 116.4, -27.6, 7.4, 10.1, 14.1, [[-2.45, 0.85, 1], [0, 1.75, 2], [2.45, 0.85, 1]], FC, { end: true, slit: [1.5, 1.4, 2], gems: [1.75, 0.8] }]], ends: [] },
   [BAUMER]: { gables: [['S', -653.7, -218.25, 13.9, 13.5, 20.5, [-4.6, 4.6], [1.9, 5, 8.2, 11.2], { cross: 1.7, end: true }]], ends: [['S', -665.9, -188.7, 13.5, 6.7], ['N', -601.8, -218.3, 13.5, 7], ['W', -240.5, -644.6, 13.5, 6.2], ['E', -179.7, -625.7, 13.5, 6.8]] },
   [JOHNSON]: { gables: [['S', 204.2, 566.2, 11.4, 13.5, 19.2, [-3.6, 3.6], [7.8, 11], { cross: 1.4, end: true }], ['W', 600.5, 172.4, 12.2, 13.5, 19.6, [-1.7, 3.9], F4, { cross: 1.5, end: true }]], ends: [['E', 623.4, 172.4, 13.5, 6.1], ['N', 226, 608.3, 13.5, 6.1]] },
 };
@@ -228,8 +228,28 @@ function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n }) {
 const BAY7 = 4.4; // width of a bay of this window type (BAY in src/world.js): the slots stand on the piers between windows
 // Pasquerilla East and West: slots of dark glass and metal the full height of the walls
 function slots(P, gbs, b) { const T = gbs.trim, G = gbs.glass || gbs.units, FR = [0.05, 0.046, 0.043]; for (const w of b.w) { const L = Math.hypot(w[2] - w[0], w[3] - w[1]); if (w[4] > 0 || L < 8.5 || w[5] < 11) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]), B = L / Math.max(1, Math.round(L / BAY7)), n = Math.round(L / B); for (let i = 1; i < n; i += i === 1 && n > 4 ? n - 2 : 3) { const s = B * i; F.box(T, s - 0.5, s + 0.5, 0, 0.12, 2.9, w[5] - 0.6, FR); for (let j = 0; j < 3; j++) { const y = 3.7 + j * 3.1; if (y + 1.7 < w[5] - 0.8) F.flat(G, s - 0.38, s + 0.38, y, y + 1.7, 0.13, [1, 1, 1]); } } } }
+// Cavanaugh's gables: a stone diamond on either side of the attic window, long stones let into the corners
+function stones(F, T, w, e, [s, y]) {
+  F.box(T, -0.03, w + 0.03, 0.2, 0.36, -1.4, 0.85, LIME);
+  for (const k of [-1, 1]) { const m = w / 2 + k * s, r = 0.34, o = 0.335; T.quad(F.P(m, o, e + y - r), F.P(m + r * 0.8, o, e + y), F.P(m, o, e + y + r), F.P(m - r * 0.8, o, e + y), [0, 0], [1, 0], [1, 1], [0, 1], LIME);
+    for (const h of [4, 7.2, 9.6]) F.box(T, ...(k < 0 ? [-0.03, 0.85] : [w - 0.85, w + 0.03]), 0.2, 0.335, h, h + 0.3, LIME); }
+}
+// Cavanaugh's walls: one, two or three lights in one frame of stone with a sill, over a stone base, in the order the older model of the hall had them
+const LIGHT = 0.8, POST = 0.13, ROWS = [[1.15, 2.2], [4.55, 1.7], [7.8, 1.7]];
+function framed(b) {
+  const uv = turn(-b.ax), list = ([x0, y0, x1, y1, z0, z1]) => { // [middle, lights, sill, height]
+    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.floor((L - 0.6) / 2.75), p = uv(x0, y0), q = uv(x1, y1), out = []; if (n < 1) return out;
+    for (let i = 0; i < n; i++) { const s = L / 2 + (i - (n - 1) / 2) * Math.min(3.1, (L - 0.4) / n), u = p[0] + (q[0] - p[0]) * s / L, door = Math.abs(p[1] + 58.9) < 0.3 && Math.abs(q[1] + 58.9) < 0.3 && Math.abs(u - 168.9) < 2.4;
+      ROWS.forEach(([y, h], r) => { if (y < z0 + 0.35 || y + h > z1 - 0.2 || door && !r) return; const two = i % 4 === 2 || i === n - 1 && n > 2; out.push([s, two ? (r || i < n - 1 ? 2 : 3 * LIGHT + 2 * POST < L / n - 0.5 ? 3 : 2) : 1, y, h]); }); }
+    return out;
+  };
+  b.plan = (w) => ({ win: list(w).flatMap(([s, n, y, h]) => Array.from({ length: n }, (_, i) => [s + (i - (n - 1) / 2) * (LIGHT + POST), y, LIGHT, h])), belt: w[4] <= 0 ? [-1.4, 0.85] : null });
+  b.pipes = ([x, y]) => !b.w.every((w) => { const F = new Face([w[0], w[1]], [w[2], w[3]]), s = (x - w[0]) * F.d[0] + (y - w[1]) * F.d[1], o = (x - w[0]) * F.n[0] + (y - w[1]) * F.n[1]; return Math.abs(o) > 0.6 || s < 0 || s > F.L || list(w).every(([m, n]) => Math.abs(s - m) > n * 0.47 + 0.4); }); // no leader across a window
+  b.framed = ({ trim: T }) => { for (const w of b.w) { const F = new Face([w[0], w[1]], [w[2], w[3]]); for (const [s, n, y, h] of list(w)) { const a = s - (n * LIGHT + (n - 1) * POST) / 2, c = 2 * s - a, r = 0.2;
+    F.flat(T, a - r, a, y, y + h, 0.035, LIME); F.flat(T, c, c + r, y, y + h, 0.035, LIME); F.box(T, a - r, c + r, 0, 0.05, y + h, y + h + r, LIME); F.box(T, a - r - 0.05, c + r + 0.05, 0, 0.1, y - 0.18, y, LIME); for (let i = 1; i < n; i++) { const m = a + i * (LIGHT + POST) - POST / 2; F.flat(T, m - POST / 2, m + POST / 2, y, y + h, 0.02, LIME_D); } } } };
+}
 function gables(P, gbs, tint, { gables: g, ends }) {
-  for (const [d, at, m, w, e, pk, cols, rows, o] of g) { const F = look(P, d, at, m, w); gable(F, gbs, 0, w, -0.4, 0.3, -1.5, e, pk, cols.flatMap((s) => rows.map((y) => win(w / 2 + s, 1.35, y, y + 2, { ny: [y + 1.25], ring: 0.14, frame: [0.05, 0.048, 0.044], w: 0.06 }))), tint, { cross: o.cross, slit: o.slit, back: o.end ? 0 : 7 }); }
+  for (const [d, at, m, w, e, pk, cols, rows, o] of g) { const F = look(P, d, at, m, w); gable(F, gbs, 0, w, -0.4, 0.3, -1.5, e, pk, cols.flatMap((c) => (c.length ? rows.map((y, i) => win(w / 2 + c[0], c[1], y, y + (i ? 1.7 : 2.2), { n: c[2], ny: [0.34, 0.67].map((f) => y + f * (i ? 1.7 : 2.2)), ring: 0.2, frame: [0.05, 0.048, 0.044], w: 0.06 })) : [c].flatMap((s) => rows.map((y) => win(w / 2 + s, 1.35, y, y + 2, { ny: [y + 1.25], ring: 0.14, frame: [0.05, 0.048, 0.044], w: 0.06 }))))), tint, { cross: o.cross, slit: o.slit, back: o.end ? 0 : 7 }); if (o.gems) stones(F, gbs.trim, w, e, o.gems); }
   for (const [d, at, m, e, r] of ends) cross(look(P, d, at, m, 2), gbs, 1, e + r * 0.42, 1.5, 0);
 }
 
@@ -253,4 +273,4 @@ export function hallSolids(b) {
   return l.map((o) => o.map((q) => P(...q)));
 }
 
-export function drawHall(b, gbs, tint) { const P = turn(b.ax); HALLS[b.id]?.(P, gbs, tint); if (GABLES[b.id]) gables(P, gbs, tint, GABLES[b.id]); if (LINKS[b.id]) links(P, gbs, tint, LINKS[b.id]); if (PASQUERILLAS.includes(b.id)) slots(P, gbs, b); }
+export function drawHall(b, gbs, tint) { const P = turn(b.ax); HALLS[b.id]?.(P, gbs, tint); b.framed?.(gbs); if (GABLES[b.id]) gables(P, gbs, tint, GABLES[b.id]); if (LINKS[b.id]) links(P, gbs, tint, LINKS[b.id]); if (PASQUERILLAS.includes(b.id)) slots(P, gbs, b); }
