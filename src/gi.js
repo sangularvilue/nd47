@@ -87,6 +87,10 @@ const USE = `#include <lights_fragment_maps>
     giN = mix(giN, giN * 0.3 + vec3(0.0, 0.35, 0.0), leafShade); // a leaf in open shade takes the light of both its faces: what falls on its back comes through
     #endif
     giAt(giP, giN, giR, giE, giO); gCloud = cloudSun(giP); giE *= ${FILL} * (0.72 + 0.28 * gCloud); /* what the sunlit surroundings throw back goes with the sun */ irradiance *= 1.0 - uGiK.x;
+    #ifdef PERSON
+    { // somebody in the shade of a tree stands a step from sunlit lawn and stone, finer than the 1 m grid holds: that light comes from below and from the side, and it is warm
+      float have = dot(giE, vec3(0.2126, 0.7152, 0.0722)), k = 1.0 - smoothstep(0.55, 1.05, have / max(uGiO[0].g * ${FILL}, 1e-4)); giE += k * (0.42 * giE + have * (0.92 - 0.60 * giN.y) * vec3(1.16, 0.98, 0.70)); }
+    #endif
     #if defined( RE_IndirectSpecular )
       iblIrradiance = mix(iblIrradiance, giE, uGiK.x); radiance *= mix(vec3(1.0), giO * ${SHEEN}, uGiK.x);
       #ifdef USE_CLEARCOAT
@@ -108,5 +112,6 @@ export const giKey = (m) => (GI.ready && !m.userData.indoor ? (GI.lite ? '|giL' 
 export function giPatch(m, sh) {
   if (!GI.ready || m.userData.indoor) return;
   Object.assign(sh.uniforms, GI.u);
+  if (/pSkinK|cwSkinK|cwSk\b/.test(sh.fragmentShader)) sh.fragmentShader = '#define PERSON\n' + sh.fragmentShader;
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', (s) => s + PARS()).replace('#include <lights_fragment_maps>', () => USE).replace(/(#include <aomap_fragment>)|(vec3 outgoingLight\s*=)/, (s) => SHADE + s);
 }
