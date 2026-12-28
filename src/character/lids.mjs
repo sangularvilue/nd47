@@ -77,3 +77,24 @@ export function lidFold(asset) {
     }
   };
 }
+
+// Neutral ICT rim midpoint relative to the displaced eyeball centre, in mm.
+// Keep the original Reed 80% eyeline as the reference. Use the same fit on
+// the reduced meshes where some lid landmarks have been removed.
+// Refit from the 100% row of socket-test.mjs --report minus the 0.90 mm base.
+const socketSlope = {
+  Reed: [-1.08, -1.012],
+  Ellis: [1.427, 1.17],
+  Lane: [-0.123, -0.45],
+  Amara: [0.461, 0.299],
+  Mina: [-0.346, -0.645],
+  Soren: [-1.526, -1.298],
+  Celia: [-0.648, -1.115],
+  Niko: [0.022, 0.511],
+  Imani: [0.031, 0.532],
+  Tomas: [0.83, 0.47],
+};
+export function socketLift(r, sign) {
+  const side = sign > 0 ? 0 : 1;
+  return 0.001 * (socketSlope[r.identity][side] * (r.strength / 100) - socketSlope.Reed[side] * 0.8);
+}

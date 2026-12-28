@@ -1,6 +1,8 @@
+import { identities } from './identities.mjs';
 import { stageOf, headScale } from './recipe.mjs';
 import { lipContact } from './lips.mjs';
-import { lidContact, lidFold } from './lids.mjs';
+import { lidContact, lidFold, socketLift } from './lids.mjs';
+import { cheekRig } from './cheeks.mjs';
 import * as T from 'three';
 import { smooth, contactWeight } from './performance.mjs';
 import { groom } from './groom.mjs';
@@ -233,7 +235,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   const head = new T.Group(),
     neutral = a.pos.slice(),
     dynamic = neutral.slice();
-  const id = 'id' + { Reed: 45, Ellis: 113, Lane: 76 }[r.identity];
+  const id = identities[r.identity];
   apply(neutral, a, id, r.strength * 0.01);
   const youth = stageOf(r).youth;
   function shape(x, y, z) {
@@ -341,7 +343,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       eyeball.position.set(x, y, z).addScaledVector(center, 1 / Math.max(count, 1));
       // The socket centroid sits above the visible palpebral opening.
       // Centre the pupil in the resting fissure, leaving space below the upper lid.
-      eyeball.position.y -= 0.00194;
+      eyeball.position.y += socketLift(r, sign) - 0.00194;
       eyeball.position.z -= 0.00045;
       const ball = new T.Mesh(
         new T.SphereGeometry(0.01523, 40, 24),
@@ -483,10 +485,12 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   const fold = tier.face === 0 ? lidFold(a) : null;
   const liftTongue = tongueRig(a.src, neutral);
   const seatLips = tier.face === 0 ? lipContact(a) : null;
+  const moveCheeks = cheekRig(a, r.cheekDetail);
   function animate(values, t, state) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
+    moveCheeks?.(dynamic, values);
     fold?.(dynamic, values);
     seatLids?.(dynamic, values);
     seatLips?.(dynamic, values.autoSeal);

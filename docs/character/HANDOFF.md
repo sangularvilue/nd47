@@ -1169,3 +1169,27 @@ node tools/character/review-test.cjs
 In frames 114–119 the revised mouth widens less and releases the smile earlier. The blink and rounded vowel still match. At 768 px the lower lip has a soft, uniform edge, the upper teeth read as a bright row and the cheeks barely crease beside the raised corners. The swept hair still rises as a single mass above the right temple in the image. This remains visibly CG.
 
 Both encoded soundtracks correlate at 0.999936 with the trimmed source. All 44 JavaScript tests passed. The film controls passed their browser test. The repository and packaged review pages passed playback, caption, cue, comparison and phone layout checks. The studio archive passed unzip verification.
+
+## 63 · Ten identities on one performance
+
+The [audition recipes](../../assets/character/audition.json) share the same wardrobe and [16.745 s reading](../../assets/character/audition-track.json). Open [the audition](../../character.html?take=audition) to switch actors at the current time. Choose Save JSON to keep a particular edit. The audition skips the normal autosave to protect the existing local character. The same identities are available under Face in the regular editor. Keep the four face streams, identities.mjs, recipe.mjs and lids.mjs together. The original arrays were verified byte-for-byte after adding seven new independent samples of the ICT basis. The ten actors are synthetic. Wardrobe changes are deferred.
+
+The eyes on Ellis originally sat roughly 2 mm below the neutral lid midpoint. [Before and after](evidence/socket-ellis.png) shows the neutral fit correction in the film pose, left to right. The socket adjustment is interpolated in identity strength, with Reed at 80% as the reference. The same calibration serves lower tiers. All twenty eyes on the full-resolution neutral meshes now measure within 0.5 mm of their lid midpoint. This check does not test convergence or the perceived direction of a glance.
+
+The new cheek response deforms a cheek pad and a shallow nasolabial groove on the three denser meshes. The mobile mesh lacks samples in this region. The Piecey side part preset directs groups of near neighbours through the same field on the head, and the Lock separation control leaves the follicles fixed. Older recipes default to zero for both controls. The new take includes asymmetrical brow cues, a small release of the squint on “May,” a downward glance and a return to the listener. The performance is hand-directed on top of estimated timing from the licensed narration, without facial capture.
+
+[Reed and Ellis](evidence/audition.mp4) · [Reed](evidence/reed-audition.png) · [Ellis](evidence/ellis-audition.png) · [Transfer measurements](evidence/cast-audit.json). The Cycles clip spans frames 110–133, one second at 24 fps. The portraits use frame 115 at 768 px and 16 samples. Both actors close their lips and blink at the same time. The smile still looks held and the teeth unnaturally even. Ellis has too much sheen on the cheeks. Reed's swept locks still form regular ridges along the lit edge.
+
+Across 50 source frames per actor, the 100 bilabial midpoint gaps were −0.398 to −0.043 mm at the centre, with a maximum positive flank gap of 0.051 mm. The worst of 120 central blink measurements stayed below 34% of the smaller adjacent open gap. Relative to the moving collar and the opening frame, the largest base displacement was 0.035 mm and maximum front throat motion ranged from 1.793 to 4.768 mm across actors. Head rotation relative to the collar changed by up to 3.13 degrees. This is a small speaking movement. Test larger turns before inferring full articulation quality. Landmark checks do not establish realism or exclude visible intersections elsewhere.
+
+Use the server on 4173 and section 58's Cycles environment. The optional first command regenerates the face packs from the licensed source. Keep the .npz cache outside the repository.
+
+```sh
+OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace/deps python tools/character/bake.py /workspace/ict /workspace/mpfb --face
+node tools/character/direct-reading.mjs
+node --test tools/character/{test,kit-test,cheeks-test,socket-test}.mjs
+node tools/character/socket-test.mjs --report
+node tools/character/cast-audit.cjs >docs/character/evidence/cast-audit.json
+sh tools/character/audition.sh "$w/cast" "$w/curves.so"
+sh tools/character/audition-motion.sh "$w/cast" "$w/curves.so"
+```

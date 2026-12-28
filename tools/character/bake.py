@@ -37,6 +37,8 @@ def axes(v):
 
 
 def pack(name, arrays, info):
+    if "--face" in sys.argv and not name.startswith("face"):
+        return
     data = bytearray()
     table = {}
     for k, a in arrays.items():
@@ -314,7 +316,9 @@ expr = {
     for k in sorted(m)
     if k.startswith("x_") and "Pupil" not in k and "eyeLook" not in k
 }
-for seed in (45, 113, 76):
+# The additional seeds span distinct shapes while retaining open lid rims
+# and a small nonnegative gap between the neutral lip landmarks.
+for seed in (45, 113, 76, 158, 151, 190, 238, 208, 147, 155):
     delta = np.tensordot(np.random.default_rng(seed).normal(size=100) * 0.75, m["ids"], 1)
     expr["id" + str(seed)] = crop(relative(m["v"] + delta)) - v
 # Retain a scalar measurement of the full-resolution lip gap on all levels,

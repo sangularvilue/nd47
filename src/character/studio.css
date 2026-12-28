@@ -430,3 +430,25 @@ details {
 #eyePanel .line {
   justify-content: space-between;
 }
+
+/* Keep all ten audition choices visible alongside the current pose. */
+#cast.fleet {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 10px;
+}
+#cast.fleet button {
+  padding: 8px 0;
+  font-size: 12px;
+}
+#cast.fleet button:before {
+  display: block;
+  margin: 0 auto 4px;
+}
+#switchCast {
+  float: right;
+  color: var(--mint);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}

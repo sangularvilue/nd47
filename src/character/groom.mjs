@@ -163,8 +163,22 @@ export function groom(r, tier, shape, neutral, indices) {
     n.x += comb * sweep * (bias * 8.7 - part * 3.1);
     n.y -= settle * sweep * (4.9 * wide * (1 - front * 0.43) + 1.2 * t);
     n.z -= comb * sweep * (2.8 * t - 0.9);
+    // A band of neighbouring roots rises together, then breaks sideways.
+    // Use scalp coordinates so the pattern survives sparse sampling and seeks.
+    let lift = 0;
+    if (r.separation && t) {
+      const x = side * wide, z = front * wide;
+      const band = 24 * x + 11 * z + 1.5 * sin(13 * z + 4 * x);
+      const ridge = 0.5 + 0.5 * cos(band);
+      const roll = sin(19 * z - 8 * x) * 0.5 + 0.5;
+      const amount = r.separation * 0.01 * settle * smooth(0.08, 0.65, top);
+      const arc = amount * sin(t * (2.4 + 0.96 * roll));
+      lift = arc * (ridge ** 2 * (0.006 + 0.011 * roll) - 0.002);
+      n.x -= arc * (0.034 * sin(band) + 0.06 * sin(9 * z - 13 * x));
+      n.z += arc * (0.07 * cos(12 * x + 8 * z) - 0.017 * sin(band));
+    }
     n.normalize();
-    const radius = sampleRadius(Math.atan2(n.x, n.z), Math.acos(n.y)) + off;
+    const radius = sampleRadius(Math.atan2(n.x, n.z), Math.acos(n.y)) + off + lift;
     return [
       n.x * radius + wave,
       n.y * radius + 0.004 - drape * t * t * Math.max(0, len - 0.045) + wave * 0.5,

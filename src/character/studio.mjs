@@ -10,12 +10,18 @@ const $ = (id) => document.getElementById(id),
 const audio = new Audio(voiceURL);
 audio.loop = true;
 audio.muted = true;
-const testing = new URLSearchParams(location.search).has('test');
+const query = new URLSearchParams(location.search);
+const testing = query.has('test');
+const audition = query.get('take') === 'audition';
+const choices = audition
+  ? (await (await fetch('./assets/character/audition.json')).json()).map(validate)
+  : cast;
+const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
 let reference = null,
   referenceRequest = 0;
-let r = { ...cast[0] },
+let r = { ...initial },
   base = r,
-  tab = 'Build',
+  tab = audition ? 'Face' : 'Build',
   clip = null,
   reading = true,
   history = [],
@@ -131,7 +137,7 @@ async function refresh(options = {}) {
     if ((await stage.load(r, options, clip)) && id === revision) {
       stage.render(cursor, true);
       sync();
-      if (!testing) localStorage.setItem('character.v1', JSON.stringify(r));
+      if (!testing && !audition) localStorage.setItem('character.v1', JSON.stringify(r));
     }
   } catch (e) {
     notify(e.message);
@@ -437,7 +443,12 @@ $('gesture').onclick = async () => {
     notify(e.message);
   }
 };
-for (const item of cast) {
+if (audition) {
+  $('switchCast').href = './character.html';
+  $('switchCast').textContent = 'Return to saved actor';
+}
+$('cast').classList.toggle('fleet', choices.length > 3);
+for (const item of choices) {
   const b = button(item.name, () => replace({ ...item }, item));
   b.style.setProperty('--tone', item.tone);
   $('cast').append(b);
@@ -567,7 +578,7 @@ function tick(now) {
   if (!$('bench').disabled) stage.render(cursor);
   requestAnimationFrame(tick);
 }
-if (!testing)
+if (!testing && !audition)
   try {
     const stored = localStorage.getItem('character.v1');
     if (stored) base = r = validate(JSON.parse(stored));
@@ -575,8 +586,12 @@ if (!testing)
     notify('Could not restore the last recipe');
   }
 controls();
-const query = new URLSearchParams(location.search);
-if (['settled', 'measured'].includes(query.get('take'))) {
+if (audition) {
+  const take = await (await fetch('./assets/character/audition-track.json')).json();
+  await performanceClip(take, 'Cast study · same reading · Save JSON to keep edits');
+  const frame = Number(query.get('frame') ?? 115);
+  seek(Number.isInteger(frame) && frame >= 0 && frame < take.duration * 24 ? frame / 24 : 115 / 24);
+} else if (['settled', 'measured'].includes(query.get('take'))) {
   const measured = query.get('take') === 'measured';
   const frame = Number(query.get('frame'));
   await openFilm(

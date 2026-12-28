@@ -11,7 +11,7 @@ const load = (name) => readFileSync(new URL('../../assets/character/' + name, im
 const pack = (name) => readPack(Uint8Array.from(gunzipSync(load(name + '.bin.gz'))).buffer);
 const clip = JSON.parse(load('cart.json'));
 test('canonical recipes, cut library and rejection of malformed edits', () => {
-  assert.equal(Object.keys(styles).length, 31);
+  assert.equal(Object.keys(styles).length, 32);
   for (const cut of Object.values(styles)) validate({ ...cast[1], ...cut });
   for (const r of cast) assert.deepEqual(validate(JSON.parse(JSON.stringify(r))), r);
   for (const edit of [
@@ -21,6 +21,8 @@ test('canonical recipes, cut library and rejection of malformed edits', () => {
     { cut: 'unknown' },
     { wisps: -1 },
     { wisps: 101 },
+    { separation: -1 },
+    { cheekDetail: 101 },
     { version: 2 },
     { age: undefined },
     { extra: 0 },
@@ -861,7 +863,7 @@ test('free cuff and elbow clearance keeps the wrist path aligned at tier switche
 test('mobile hair has one crown pole, one open rim and no collapsed triangles', async () => {
   const { groom } = await import('../../src/character/groom.mjs');
   const a = pack('face3');
-  for (const name of ['Side part', 'Short coils', 'Long sweep']) {
+  for (const name of ['Side part', 'Piecey side part', 'Short coils', 'Long sweep']) {
     const { mesh } = groom({ ...cast[0], ...styles[name] }, tiers.mobile, null, a.pos, a.src);
     const g = mesh.geometry,
       p = g.attributes.position;
@@ -984,5 +986,43 @@ test('restraint preserves stops, rounded consonants, head and eye performance an
     assert.ok(sample(original, t)[key] > middle && middle > sample(take, t)[key]);
     const keyed = { ...take, tracks: { ...take.tracks, [key]: [[0, 0.71]] } };
     assert.equal(sample(keyed, t)[key], 0.71);
+  }
+});
+
+test('lock separation moves crown arcs without moving follicles or changing a legacy cut', async () => {
+  const { groom } = await import('../../src/character/groom.mjs');
+  const { separation, cheekDetail, ...legacy } = cast[0];
+  assert.deepEqual(validate(legacy), cast[0]);
+  const a = pack('face0');
+  const paths = (value) =>
+    groom({ ...cast[0], separation: value }, tiers.film, null, a.pos, a.src).guides;
+  const before = paths(0), after = paths(85);
+  assert.deepEqual(after, paths(85));
+  let peak = 0;
+  for (const [i, path] of after.entries()) {
+    assert.deepEqual(path.slice(0, 3), before[i].slice(0, 3));
+    for (let k = 3; k < path.length; k++) peak = Math.max(peak, Math.abs(path[k] - before[i][k]));
+  }
+  assert.ok(peak > 0.005 && peak < 0.02);
+});
+
+test('the audition uses ten different facial shapes on the same wardrobe and rig in every pack', async () => {
+  const { identities } = await import('../../src/character/identities.mjs');
+  const actors = JSON.parse(load('audition.json')).map(validate);
+  assert.equal(actors.length, 10);
+  assert.deepEqual(actors.map((r) => r.identity), Object.keys(identities));
+  assert.equal(new Set(Object.values(identities)).size, actors.length);
+  for (const actor of actors)
+    for (const key of ['rig', 'wardrobe', 'fit', 'jacket', 'tee', 'sleeves', 'jeans', 'print'])
+      assert.equal(actor[key], actors[0][key]);
+  for (const tier of Object.values(tiers)) {
+    const asset = pack('face' + tier.face);
+    const shapes = Object.values(identities);
+    for (const [i, id] of shapes.entries()) {
+      assert.ok(asset.keys.includes(id));
+      assert.equal(asset[id].length, asset[id + '$'].length * 3);
+      assert.ok(Number.isFinite(asset.lip[id]));
+      for (const other of shapes.slice(0, i)) assert.notDeepEqual(asset[id], asset[other]);
+    }
   }
 });

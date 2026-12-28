@@ -7,8 +7,8 @@ function inspect(dir) {
   const read = (name) => readFileSync(join(dir, name));
   const scene = JSON.parse(read('scene.json'));
   const skin = scene.meshes.find((m) => m.name === 'head').mats[0];
-  const { age, wisps = 0, ...recipe } = scene.recipe;
-  scene.recipe = { ...recipe, wisps };
+  const { age, wisps = 0, separation = 0, cheekDetail = 0, ...recipe } = scene.recipe;
+  scene.recipe = { ...recipe, wisps, separation, cheekDetail };
   const hash = (data) => createHash('sha256').update(data).digest('hex');
   const files = readdirSync(dir)
     .filter((f) => /\.(png|bin)$/.test(f))
