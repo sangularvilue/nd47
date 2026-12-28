@@ -11,6 +11,7 @@ const assets = new URL('../../assets/character/', import.meta.url);
 const { keys } = readPack(Uint8Array.from(gunzipSync(readFileSync(new URL('face0.bin.gz', assets)))).buffer);
 const original = checkPerformance(JSON.parse(readFileSync(new URL('audition-track.json', assets))), keys);
 const quiet = structuredClone(original);
+quiet.delivery.articulationMix = 1;
 const times = Array.from({ length: Math.ceil(original.duration * 48) + 1 }, (_, i) =>
   Math.min(i / 48, original.duration),
 );

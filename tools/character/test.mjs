@@ -1059,3 +1059,25 @@ test('additive jaw corrections preserve procedural contact and the speech clock'
     assert.equal(sample(edit, 114 / 24).jawOpen, value === 1 ? 1 : 0);
   }
 });
+
+test('quiet blend has exact endpoints, interpolates speech and leaves contact and focus intact', () => {
+  const keys = pack('face0').keys;
+  const original = JSON.parse(load('audition-track.json'));
+  const quiet = JSON.parse(load('quiet-track.json'));
+  const mixed = structuredClone(quiet);
+  for (const mix of [-0.01, 1.01, null, '0']) {
+    mixed.delivery.articulationMix = mix;
+    assert.throws(() => checkPerformance(mixed, keys));
+  }
+  for (const mix of [0, 0.37, 1]) {
+    mixed.delivery.articulationMix = mix;
+    checkPerformance(mixed, keys);
+    for (let frame = 0; frame < quiet.duration * 24; frame++) {
+      const t = frame / 24;
+      const a = sample(original, t), b = sample(quiet, t), m = sample(mixed, t);
+      for (const key of Object.keys(a)) {
+        assert.ok(Math.abs(m[key] - ((1 - mix) * a[key] + mix * b[key])) < 1e-9, key + ' frame ' + frame);
+      }
+    }
+  }
+});

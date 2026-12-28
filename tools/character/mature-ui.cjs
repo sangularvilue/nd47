@@ -14,10 +14,26 @@ runCache(async (page) => {
     Math.round(test.stage.state.time * 24),
   ]);
   assert.deepEqual(await state(), ['Reed', 1, 123]);
+  assert.equal(await page.locator('#takeMix').evaluate(el => !el.hidden), quiet);
+  if (quiet) {
+    await page.locator('#articulation').evaluate(slider => {
+      slider.closest('details').open = true;
+      slider.value = '37';
+      slider.dispatchEvent(new Event('input'));
+    });
+    assert.equal(await page.locator('#articulationValue').textContent(), '37%');
+  }
   await page.getByRole('button', { name: 'Imani', exact: true }).click();
   await page.waitForFunction(() => test.stage.actor.recipe.name === 'Imani');
   assert.deepEqual(await state(), ['Imani', 1, 123]);
   const baked = await page.evaluate(() => !!test.stage.actor.clip.tracks.mouthSmile_L);
   assert.equal(baked, quiet);
+  if (quiet) {
+    assert.equal(await page.evaluate(() => test.stage.actor.clip.delivery.articulationMix), 0.37);
+    const download = page.waitForEvent('download');
+    await page.locator('#saveTracks').click();
+    const saved = JSON.parse(require('node:fs').readFileSync(await (await download).path(), 'utf8'));
+    assert.equal(saved.delivery.articulationMix, 0.37);
+  }
   console.log(url.search, 'retains the delivery and frame when switching identities');
 });

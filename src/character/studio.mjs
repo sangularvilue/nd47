@@ -242,6 +242,9 @@ async function performanceClip(data, title) {
   eyeHistory.length = 0;
   eyeDrag = null;
   $('eyePanel').hidden = !clip?.delivery;
+  $('takeMix').hidden = clip?.delivery?.articulationMix === undefined;
+  $('articulation').value = Math.round(100 * (clip?.delivery?.articulationMix ?? 1));
+  $('articulationValue').value = $('articulation').value + '%';
   $('phraseControl').hidden = !clip?.delivery?.inflection;
   for (const key of ['phrasing', 'restraint']) {
     $(key).value = Math.round(100 * (clip?.delivery?.[key] || 0));
@@ -253,6 +256,12 @@ async function performanceClip(data, title) {
   $('clip').textContent = title;
   await refresh({ mode: 'Talk', view: data?.targets ? 'Body' : 'Face', zoom: 1, yaw: 0 });
 }
+$('articulation').oninput = () => {
+  if (clip?.delivery?.articulationMix === undefined) return;
+  clip.delivery.articulationMix = +$('articulation').value / 100;
+  $('articulationValue').value = $('articulation').value + '%';
+  stage.render(cursor, true);
+};
 for (const key of ['phrasing', 'restraint']) {
   $(key).oninput = () => {
     if (!clip?.delivery?.inflection) return;

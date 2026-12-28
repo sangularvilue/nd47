@@ -132,3 +132,7 @@ The top two browser tiers and the Cycles exporter share reflectance.png, a scala
 ageFace now returns an optional update function. Invoke it on freshly posed positions with the existing browDown, browInnerUp and browOuterUp channels per side. The update adds depth in the forehead region in metres. Calling it twice on the same positions would double the relief. Authored timing and the mouth and lid contact solvers are unchanged.
 
 The browser shades the oral cavity and enamel on a copy of the pigmentation array. Export the unmodified hair roots and original material bases for renderers with separate light transport. The Cycles portrait shader uses its own dental finish. The browser eye shader approximates the window reflection in world space. Skip that shader and the legacy catchlight proxy when importing into a path tracer.
+
+### Blending authored speech
+
+The optional numeric field `delivery.articulationMix` blends generated speech into the authored curves. It ranges from 0 (generated) through 1 (authored, the default). It applies to jawOffset, mouthPucker, mouthFunnel and the bilateral mouthSmile, mouthDimple, mouthStretch, mouthUpperUp, cheekRaiser, cheekSquint and noseSneer tracks. Other tracks retain their normal priority. Save tracks stores the selected mix in the performance. The actor recipe stays independent.

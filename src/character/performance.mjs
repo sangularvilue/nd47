@@ -77,6 +77,8 @@ export function checkPerformance(c, keys) {
               row[3] <= 1,
           ))) ||
       !Array.isArray(d.energy) ||
+      (d.articulationMix !== undefined &&
+        (!Number.isFinite(d.articulationMix) || d.articulationMix < 0 || d.articulationMix > 1)) ||
       (d.restraint !== undefined &&
         (!d.inflection || !Number.isFinite(d.restraint) || d.restraint < 0 || d.restraint > 1)) ||
       (d.phrasing !== undefined &&
@@ -248,6 +250,12 @@ function phrase(voice, t, pitch, smile, roll, seal, rounded, values) {
     add('mouthLowerDown', 0.07 * emphasis * (2 - lead) * freedom);
   }
 }
+
+const articulation = new Set([
+  'jawOffset', 'mouthPucker', 'mouthFunnel',
+  ...['mouthSmile', 'mouthDimple', 'mouthStretch', 'mouthUpperUp', 'cheekRaiser', 'cheekSquint', 'noseSneer']
+    .flatMap(name => [name + '_L', name + '_R']),
+]);
 
 export function sample(clip, seconds, talk = true) {
   const t = ((seconds % clip.duration) + clip.duration) % clip.duration;
@@ -509,6 +517,7 @@ export function sample(clip, seconds, talk = true) {
   }
   if (talk)
     for (const [key, keys] of Object.entries(clip.tracks)) {
+      const generated = values[key] ?? 0;
       const i = keyIndex(keys, t);
       if (i < 1) values[key] = keys[i === 0 ? 0 : keys.length - 1][1];
       else {
@@ -516,6 +525,10 @@ export function sample(clip, seconds, talk = true) {
           [b, w] = keys[i];
         values[key] = v + ((w - v) * (t - a)) / (b - a);
       }
+      // Only the selected speech overlay fades. Absolute capture controls,
+      // gaze, blinks, neck motion and automatic contact retain their timing.
+      if (delivery?.articulationMix < 1 && articulation.has(key))
+        values[key] = generated + delivery.articulationMix * (values[key] - generated);
     }
   // An additive edit leaves phoneme contact active. Absolute jawOpen
   // and mouthClose imports still own their own closures.

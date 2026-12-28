@@ -366,14 +366,17 @@ details {
 .capture label {
   font-size: 12px;
 }
+#takeMix,
 #phraseControl {
   margin-top: 12px;
   font-size: 13px;
 }
+#articulationValue,
 #phraseValue {
   float: right;
   font-variant-numeric: tabular-nums;
 }
+#articulation,
 #phrasing {
   width: 100%;
   margin: 8px 0 0;
