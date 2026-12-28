@@ -7,12 +7,13 @@ import { mulberry, inPoly } from './geo.js';
 import { GROUND } from './ground.js';
 import { spray } from './eztrees.js';
 import { Bushes, KINDS, KIND_MEAN, uEye, uCut } from './thicket.js';
+import { uOn, needleMeshes } from './needles.js';
 import { BRUSH, LAWNS, REEDS, STONY, TRUNKS } from './lakeshore.data.js';
 
 // The mirror draws the simple form of everything here: hide = close forms, show = simple forms that stand in for them, cut = whether the simple reeds round the eye give way
-export const MIRRORED = { hide: [], show: [], thin: [], cut: uCut,
+export const MIRRORED = { hide: [], show: [], thin: [], needles: needleMeshes, cut: uCut,
   // the thicket within its r of the eye, half the reeds: more the ripples do not show. Returns how to put everything back
-  begin(eye, extra) { const was = [], set = (o, v) => { was.push([o, o.visible, o.count]); o.visible = v; }; for (const o of [...extra, ...this.hide]) set(o, false); for (const { o, r, stand } of this.show) { const s = o.boundingSphere; set(o, (o.visible || stand()) && Math.hypot(s.center.x - eye.x, s.center.z - eye.z) - s.radius < r); o.count = Math.ceil(o.count * 0.18); } for (const o of this.thin) { set(o, o.visible); o.count = Math.ceil(o.count * 0.28); } this.cut.value = 0; return () => { for (const [o, v, n] of was.reverse()) { o.visible = v; if (n !== undefined) o.count = n; } this.cut.value = 1; }; } };
+  begin(eye, extra) { const was = [], set = (o, v) => { was.push([o, o.visible, o.count]); o.visible = v; }; for (const o of [...extra, ...this.hide]) set(o, false); for (const { o, r, stand } of this.show) { const s = o.boundingSphere; set(o, (o.visible || stand()) && Math.hypot(s.center.x - eye.x, s.center.z - eye.z) - s.radius < r); o.count = Math.ceil(o.count * 0.18); } for (const o of this.thin) { set(o, o.visible); o.count = Math.ceil(o.count * 0.28); } this.cut.value = 0; uOn.value = 0; for (const o of this.needles) set(o, false); return () => { for (const [o, v, n] of was.reverse()) { o.visible = v; if (n !== undefined) o.count = n; } this.cut.value = 1; uOn.value = 1; }; } };
 const NEAR = 8.5, uNear = { value: new THREE.Vector3(1e9, 1e9, 0) };
 const nz = (x, y) => 0.5 + 0.5 * Math.sin(x / 7.1 + 1.7 * Math.sin(y / 11.3)) * Math.cos(y / 8.7 + 1.3 * Math.sin(x / 13.1));
 const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
