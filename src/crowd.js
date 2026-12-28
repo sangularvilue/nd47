@@ -41,7 +41,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   const all = []; const sets = new Map();
   for (const [A, n] of wearing) {
     const L = A.lods.map((ix, l) => {
-      const size = Math.min(n, l === 0 ? cap[0] + 6 : l === 1 ? cap[1] : l === 2 ? 420 : farMax), g = new THREE.InstancedBufferGeometry(); for (const k in A.attrs) g.setAttribute(k, A.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      const size = Math.min(n, l === 0 ? cap[0] + 6 : l === 1 ? cap[1] : l === 2 ? 420 : farMax), g = new THREE.InstancedBufferGeometry(); for (const k in A.attrs) g.setAttribute(k, A.attrs[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.1); // the points lie z up until they are posed: measured from them it was at foot level and a metre in front, and src/instances.js left out whoever stood close enough for their feet to be below the picture
       const mk = (T, k, norm) => { const a = new THREE.InstancedBufferAttribute(new T(size * 4), 4, norm); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
       const b = { size, n: 0, iA: mk(Float32Array, 'iA'), iB: mk(Float32Array, 'iB'), iC: mk(Float32Array, 'iC'), iD: mk(Float32Array, 'iD'), iLook: mk(Uint8Array, 'iLook', false) }, low = l > 1;
       const m = b.m = new THREE.InstancedMesh(g, low ? A.far : A.near, size); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = low ? A.depthFar : A.depth; m.castShadow = l < 3 || farShadow || !!masses?.level.shadow; m.receiveShadow = l < 3; m.frustumCulled = false; m.count = 0; m.visible = false; m.matrixAutoUpdate = false; m.userData.instances = { mirrorFar: 60 }; scene.add(m); all.push(b); return b;
