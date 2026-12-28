@@ -210,6 +210,19 @@ export async function character(recipe, level = 'studio', performance = null) {
         return { normal: ctx.canvas, rough: rough.canvas };
       })
     : null;
+  // Never write age-specific roughness back into the shared scan.
+  let surface = normalMap?.rough;
+  if (surface && r.maturity && r.growth === 'Adult') {
+    const copy = document.createElement('canvas');
+    copy.width = surface.width;
+    copy.height = surface.height;
+    const ctx = copy.getContext('2d');
+    ctx.drawImage(surface, 0, 0);
+    ctx.globalAlpha = 0.31 * r.maturity;
+    ctx.fillStyle = '#b0b0b0';
+    ctx.fillRect(0, 0, copy.width, copy.height);
+    surface = copy;
+  }
   const folds = skin && skinFolds(r);
   const tangent = normalMap ? new T.CanvasTexture(foldNormals(normalMap.normal, folds)) : null;
   const actor = faceRig(
@@ -218,7 +231,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     face,
     skin ? skinMap(r, skin, tier.atlas, pigment, folds) : null,
     tangent,
-    normalMap ? new T.CanvasTexture(normalMap.rough) : null,
+    normalMap ? new T.CanvasTexture(surface) : null,
   );
   root.add(outfit, actor.head);
   root.traverse((o) => {

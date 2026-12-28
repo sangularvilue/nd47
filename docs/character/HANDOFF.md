@@ -4,6 +4,8 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+- [Unlabeled age study](age-study.html) · [Ten life-stage portraits](evidence/ages.png) · [Edit Soren](../../character.html?take=ages&actor=Soren) · [Same identity in motion](evidence/age-motion.mp4). See section 66.
+
 - [Ten actors on one performance](cast.html) · [Edit the cast](../../character.html?take=audition) · [Film portraits](evidence/cast.png) · [WebGL video](evidence/cast-motion.mp4). See sections 63–65.
 
 - Compare [the latest smile](evidence/measured-comparison.mp4) or [edit frame 115](../../character.html?take=measured&frame=115). See section 62 for the current performance.
@@ -1238,3 +1240,35 @@ python tools/character/cast-check.py "$w/cast" "$w/ensemble"
 ```
 
 Verified both encoded studies against the original images and audio. The revised WebGL movie matches all 930 source tiles with worst mean absolute RGB error 1.432 on a 0–255 scale. The film comparison covers another 48 tiles. Reviewed browser samples 32, 37 and 42 for smile, blink and reopening. Both eyes appear to close and reopen, with some bright lid edges during closure. The long hair and the highlights in Tomas's short cut remain speckled. Both review pages and the ZIP integrity check passed. The phone layout is a Chromium viewport test on the Cloud CPU.
+
+## 66 · Age range and facial ageing
+
+Based on 54e23bf. [Recipes](../../assets/character/ages.json) · [Cast study](cast.html#ages) · [Landmark checks](evidence/age-audit.json) · [Encoding](evidence/age-encoded.json). The original ten adult recipes remain available. The new age range uses Reed, Mina and Amara at growth stages 5, 9 and 13, then seven adult shapes with increasing maturity. Growth presets are estimates. The expression, wardrobe, voice and camera setup are shared. The original adult reader supplies timing for all ages. No one recorded a child performance.
+
+The optional maturity field controls cheek descent, temple volume, lower eyelid pads, the furrow running from the side of the nose to the corner of the mouth, jaw contour, pigmentation, fine creases and skin roughness. Zero retains the adult baseline. The surface is copied before ageing to avoid contaminating the next actor. The growth correction eases the compression of the nose and lower face and brings the neck transition forward. The age-specific deformations leave the mouth contacts and lid rims unchanged on the scan. The coarsest mesh resolves only broad changes.
+
+The [three-stage video](evidence/age-motion.mp4) samples frames 80 through 151 at 24 fps, with the same head identity and hair preset. The older adult also uses more gray, a hairline edit and higher age detail. The [Soren comparison](evidence/age-soren.png) isolates maturity at zero and one, with every other control unchanged. Use the ages sheet for the second image and the original audition at index 5 for the first. All film portraits are 448 px, eight Cycles samples, frame 115. The moving triptych uses the interactive renderer at 320 px per head. It shows three seconds of speech and was rendered offline.
+
+Use section 58's renderer setup and the root server on 4173. Run the studies sequentially on memory-constrained systems.
+
+```sh
+node tools/character/age-cast.mjs
+node --test tools/character/{test,kit-test,cheeks-test,socket-test,aging-test}.mjs
+node tools/character/ages-ui.cjs
+node tools/character/cast-audit.cjs --ages
+sh tools/character/cast-sheet.sh "$w/ages" "$w/curves.so" ages
+python tools/character/cast-sight.py "$w/ages" --ages
+sh tools/character/age-motion.sh "$w/age-motion"
+python tools/character/cast-check.py --ages "$w/age-motion"
+cp "$w/ages/cast.png" docs/character/evidence/ages.png
+cp "$w/age-motion/reed.mp4" docs/character/evidence/age-motion.mp4
+ffmpeg -i "$w/ten/5.png" -i "$w/ages/9.png" -filter_complex hstack -frames:v 1 docs/character/evidence/age-soren.png
+node tools/character/age-study-test.cjs
+node tools/character/cast-page.cjs
+```
+
+All 58 Node tests and the editor check passed. Sampling 50 time points per head gave 100 M/B/P centre contacts with signed gaps of −0.398 to −0.043 mm. At the sampled blink peaks the largest lid gap was 33.9% of the smaller adjacent open measurement. Maximum displacement at the neck base was 0.035 mm. Peak throat travel ranged from 1.489 to 4.768 mm across the cast. All 216 tiles in the encoded video were checked against the source frames. Worst frame mean absolute RGB error was 1.4053 on a 0–255 scale and audio correlation was 0.99997.
+
+Visual review failed for age readability and photorealism. In an informal unlabeled check of six images, a Sol model read Reed as a teenager, Mina as a late teen or young adult and Amara as a young adult. Soren read as 30s–40s. There are no human results yet. The [randomized study](age-study.html) runs locally and saves answers only on request. The automated test discards its simulated responses.
+
+At frames 88, 115, 123 and 137 the same smile, blink and reopening transfer, but the youngest Reed still has an angular jaw and a deep fold under the chin. Check skull proportions, jaw width, dental scale and the under-chin transition in profile before another surface pass. Reducing the pigment in the nose and brow folds helped Soren. Forehead lines still look drawn. Gray strands sparkle and long hair hangs in rigid sections. Bright teeth against a dark mouth exaggerate the repeated smile. Keep this work in the studio.

@@ -446,9 +446,11 @@ details {
   display: block;
   margin: 0 auto 4px;
 }
-#switchCast {
+#otherCast, #switchCast {
   float: right;
   color: var(--mint);
   font-size: 12px;
   text-underline-offset: 3px;
 }
+
+#otherCast { margin-right: 14px; }

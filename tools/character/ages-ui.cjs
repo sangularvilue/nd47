@@ -1,0 +1,23 @@
+const assert = require('node:assert/strict');
+const { runCache } = require('./browser.cjs');
+runCache(async (page) => {
+  const url = new URL(page.url());
+  url.searchParams.set('take', 'ages');
+  url.searchParams.set('actor', 'Soren');
+  await page.setViewportSize({ width: 1170, height: 960 });
+  await page.goto(url.href);
+  await page.waitForFunction(() => window.ready);
+  assert.equal(await page.inputValue('#edit-maturity'), '1');
+  assert.equal(await page.locator('#cast button').count(), 10);
+  await page.fill('#edit-maturity', '0.35');
+  await page.waitForFunction(() => test.stage.actor.recipe.maturity === 0.35);
+  await page.click('#undo');
+  await page.waitForFunction(() => test.stage.actor.recipe.maturity === 1);
+  await page.getByRole('button', { name: 'Reed', exact: true }).click();
+  await page.waitForFunction(() => test.stage.actor.recipe.growth === 'Age 5');
+  assert.equal(await page.inputValue('#edit-growth'), 'Age 5');
+  await page.getByRole('button', { name: 'Skin', exact: true }).click();
+  assert.equal(await page.locator('#edit-maturity').count(), 0);
+  assert.equal(await page.evaluate(() => Math.round(test.stage.state.time * 24)), 115);
+  console.log('Age study at frame 115, continuous slider, undo and younger preset passed');
+});

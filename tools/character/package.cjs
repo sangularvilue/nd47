@@ -64,6 +64,7 @@ writeFileSync(
 if (process.argv.includes('--review')) {
   copy('docs/character/review.html');
   copy('docs/character/cast.html');
+  copy('docs/character/age-study.html');
   copy('docs/character/screening.html');
   for (const name of readdirSync(join(source, 'docs/character/evidence')))
     copy('docs/character/evidence/' + name);

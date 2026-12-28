@@ -40,6 +40,8 @@ def check(folder, name, columns, rows, width, count, rate, start):
             for i in range(columns * rows):
                 if name == "audition":
                     path = folder / ["Reed", "Ellis"][i] / "motion" / f"{start + f:04d}.png"
+                elif name == "reed":
+                    path = folder / str(i) / f"{start + f}.png"
                 else:
                     path = folder / str(i) / f"{f}.jpg"
                 with Image.open(path) as src:
@@ -53,6 +55,9 @@ def check(folder, name, columns, rows, width, count, rate, start):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--ages":
+        print(json.dumps(check(Path(sys.argv[2]), "reed", 3, 1, 320, 72, 24, 80), indent=2))
+        sys.exit(0)
     results = {"audition": check(Path(sys.argv[1]), "audition", 2, 1, 384, 24, 24, 110)}
     if len(sys.argv) > 2:
         results["cast-motion"] = check(Path(sys.argv[2]), "cast-motion", 5, 2, 256, 93, 12, 50)

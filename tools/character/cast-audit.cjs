@@ -7,7 +7,8 @@ const { runCache } = require('./browser.cjs');
 
 const assets = resolve(__dirname, '../../assets/character');
 const load = (name) => JSON.parse(readFileSync(resolve(assets, name)));
-const recipes = load('audition.json');
+const ages = process.argv.includes('--ages');
+const recipes = load(ages ? 'ages.json' : 'audition.json');
 const clip = load('audition-track.json');
 const fps = 24;
 const closures = clip.phones.flatMap(([start, end, phone]) =>
@@ -26,7 +27,8 @@ async function audit() {
   assert.equal(new Set(recipes.map(({ name }) => name)).size, recipes.length, 'Duplicate actor names');
   assert.equal(new Set(recipes.map(({ identity }) => identity)).size, recipes.length, 'Duplicate face identities');
   for (const { name, growth, age } of recipes) {
-    assert.ok(growth === 'Adult' && age >= 18, name + ' must be an adult');
+    if (!ages) assert.equal(growth, 'Adult', name);
+    else if (growth !== 'Adult') assert.equal(age, 0, name);
   }
   const actors = [];
   await runCache(async (page) => {

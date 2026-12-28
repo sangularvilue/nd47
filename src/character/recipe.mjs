@@ -78,7 +78,7 @@ export function changeStage(r, growth) {
     const fraction = (r[k] - from[k][2]) / (from[k][side] - from[k][2]);
     next[k] = Math.round(to[k][2] + fraction * (to[k][side] - to[k][2]));
   }
-  if (to.youth) Object.assign(next, { beard: 0, gray: 0, age: 0, bust: 0, bustShape: 0 });
+  if (to.youth) Object.assign(next, { beard: 0, gray: 0, age: 0, maturity: 0, bust: 0, bustShape: 0 });
   return validate(next);
 }
 export const fields = {
@@ -120,6 +120,7 @@ export const fields = {
     tone: '#c9957b',
     undertone: scale,
     age: amount,
+    maturity: [0, 1, 0],
     freckles: amount,
     scar: amount,
     tattoo: amount,
@@ -166,6 +167,7 @@ export const labels = {
   neckWidth: 'Neck width',
   strength: 'Identity blend',
   age: 'Age detail',
+  maturity: 'Facial ageing · strength',
   tone: 'Skin tone',
   flow: 'Sweep',
   wisps: 'Loose wisps',
@@ -198,7 +200,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, ...r };
+  r = { growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, maturity: 0, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;

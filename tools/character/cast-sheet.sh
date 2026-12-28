@@ -4,13 +4,15 @@
 set -eu
 work=$1
 lib=$2
+cast=${3:-audition}
+case "$cast" in ages|audition) ;; *) exit 2 ;; esac
 mkdir -p "$work"
-node - "$work" <<'JS'
+node - "$work" "$cast" <<'JS'
 const { writeFileSync } = require('node:fs');
-const cast = require('./assets/character/audition.json');
+const cast = require('./assets/character/' + process.argv[3] + '.json');
 cast.forEach((actor, i) => writeFileSync(process.argv[2]+'/'+i+'.json', JSON.stringify(actor,null,2)+'\n'));
 JS
-for i in 0 1 2 3 4 5 6 7 8 9; do
+for i in 9 0 8 1 2 3 4 5 6 7; do
   take="$work/$i"
   mkdir -p "$take/out"
   node tools/character/export.cjs "$take" 24 "$work/$i.json" assets/character/audition-track.json Talk 115
@@ -18,4 +20,4 @@ for i in 0 1 2 3 4 5 6 7 8 9; do
   python tools/character/filaments.py "$take" "$take/out" "$lib" --ss 6 --grain .05 --strength .89
   cp "$take/out/0001.png" "$work/$i.png"
 done
-python tools/character/cast-sheet.py "$work"
+python tools/character/cast-sheet.py "$work" "$cast"

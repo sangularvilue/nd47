@@ -1,0 +1,156 @@
+{
+  "frame": 115,
+  "size": 448,
+  "portraits": [
+    {
+      "actor": "Reed",
+      "visibleIrisPx2": [
+        102.25,
+        95.31
+      ],
+      "visiblePupilFraction": [
+        1.0,
+        0.9834
+      ],
+      "visualAxisToLensDeg": [
+        1.756,
+        1.632
+      ]
+    },
+    {
+      "actor": "Mina",
+      "visibleIrisPx2": [
+        98.44,
+        88.12
+      ],
+      "visiblePupilFraction": [
+        0.9953,
+        0.9758
+      ],
+      "visualAxisToLensDeg": [
+        1.744,
+        1.597
+      ]
+    },
+    {
+      "actor": "Amara",
+      "visibleIrisPx2": [
+        110.38,
+        117.62
+      ],
+      "visiblePupilFraction": [
+        0.976,
+        0.9919
+      ],
+      "visualAxisToLensDeg": [
+        1.511,
+        1.659
+      ]
+    },
+    {
+      "actor": "Celia",
+      "visibleIrisPx2": [
+        129.94,
+        119.25
+      ],
+      "visiblePupilFraction": [
+        1.0,
+        0.9716
+      ],
+      "visualAxisToLensDeg": [
+        1.454,
+        1.724
+      ]
+    },
+    {
+      "actor": "Niko",
+      "visibleIrisPx2": [
+        144.19,
+        137.31
+      ],
+      "visiblePupilFraction": [
+        1.0,
+        1.0
+      ],
+      "visualAxisToLensDeg": [
+        1.357,
+        1.726
+      ]
+    },
+    {
+      "actor": "Ellis",
+      "visibleIrisPx2": [
+        123.81,
+        118.0
+      ],
+      "visiblePupilFraction": [
+        1.0,
+        1.0
+      ],
+      "visualAxisToLensDeg": [
+        1.629,
+        1.565
+      ]
+    },
+    {
+      "actor": "Lane",
+      "visibleIrisPx2": [
+        148.0,
+        144.56
+      ],
+      "visiblePupilFraction": [
+        0.975,
+        0.9754
+      ],
+      "visualAxisToLensDeg": [
+        1.177,
+        1.861
+      ]
+    },
+    {
+      "actor": "Tomas",
+      "visibleIrisPx2": [
+        111.69,
+        116.81
+      ],
+      "visiblePupilFraction": [
+        0.9321,
+        0.9652
+      ],
+      "visualAxisToLensDeg": [
+        1.446,
+        1.697
+      ]
+    },
+    {
+      "actor": "Imani",
+      "visibleIrisPx2": [
+        139.44,
+        131.38
+      ],
+      "visiblePupilFraction": [
+        1.0,
+        1.0
+      ],
+      "visualAxisToLensDeg": [
+        1.492,
+        1.659
+      ]
+    },
+    {
+      "actor": "Soren",
+      "visibleIrisPx2": [
+        129.56,
+        109.44
+      ],
+      "visiblePupilFraction": [
+        0.9614,
+        0.8891
+      ],
+      "visualAxisToLensDeg": [
+        1.296,
+        1.869
+      ]
+    }
+  ]
+}

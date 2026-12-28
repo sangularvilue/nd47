@@ -1,3 +1,5 @@
+import { agePigment } from './skin.mjs';
+import { ageFace } from './aging.mjs';
 import { identities } from './identities.mjs';
 import { stageOf, headScale } from './recipe.mjs';
 import { lipContact } from './lips.mjs';
@@ -78,6 +80,8 @@ export function skinMap(r, image, size, pigment, folds) {
       corner *
       (Math.exp(-(((y - 280 - 5 * q * q) / 6) ** 2)) + 0.44 * Math.exp(-(((y - 300 + 4 * q * q) / 5) ** 2)));
     const throat = x < 1024 ? smooth(818, 895, y) * smooth(1016, 981, y) * smooth(350, 235, u) : 0;
+    const mature = youth ? 0 : r.maturity || 0;
+    const trough = mature * corner * Math.exp(-(((y - 339 + 14 * q * q) / 22) ** 2));
     const pore = throat ? (neckNoise() - 0.5) * 0.11 * throat : 0;
     const brow = x < 1024 && y > 146 && y < 242 && Math.abs(x - 512) < 318;
     const lower = y > 420 && x < 1024 && Math.abs(x - 512) > 100 * Math.max(0, 1 - Math.abs(580 - y) / 92);
@@ -107,11 +111,12 @@ export function skinMap(r, image, size, pigment, folds) {
           [0.008, -0.155, -0.096][c] * vermilion +
           [-0.023, -0.048, -0.039][c] * orbital +
           [-0.117, -0.165, -0.158][c] * rim +
-          pore -
+          pore - [0.074, 0.103, 0.088][c] * trough -
           [0.032, 0.046, 0.058][c] * throat);
     }
   }
   ctx.putImageData(data, 0, 0);
+  if (!youth && r.maturity) agePigment(ctx, r.maturity);
   const dot = (x, y, rx, ry, c, angle = 0) => {
     ctx.fillStyle = c;
     ctx.beginPath();
@@ -152,7 +157,7 @@ export function skinMap(r, image, size, pigment, folds) {
   ctx.stroke();
   dot(257, 360, 5, 5, '#142731');
   if (folds) {
-    ctx.globalAlpha = 0.26;
+    ctx.globalAlpha = 0.26 + (youth ? 0 : 0.055 * (r.maturity || 0));
     ctx.drawImage(folds, 0, 0);
   }
   return texture(ctx);
@@ -259,7 +264,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     return [
       x *
         (1 +
-          0.09 * round +
+          0.055 * round +
           0.04 * dome +
           0.036 * brow -
           0.093 * lower -
@@ -274,20 +279,21 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
           smooth(0.046, 0.019, Math.abs(y)) *
           smooth(-0.035, 0.001, z),
       y +
-        0.021 * lower * smooth(-0.12, -0.024, z) +
+        0.015 * lower * smooth(-0.12, -0.024, z) +
         0.006 * dome +
         0.000047 * r.asymmetry * cheek -
         0.055 * smooth(-0.12, -0.196, y),
       z +
-        0.005 * round -
+        0.0035 * round -
         0.006 * jawTip +
         0.0028 * brow +
-        (r.nose * 0.00011 - 0.009 * youth) * nose -
+        (r.nose * 0.00011 - 0.0045 * youth) * nose -
         0.045 * smooth(-0.116, -0.187, y),
     ];
   }
   for (let i = 0; i < neutral.length; i += 3)
     neutral.set(shape(neutral[i], neutral[i + 1], neutral[i + 2]), i);
+  ageFace(a, neutral, youth ? 0 : r.maturity);
   const geo = geometry(a, dynamic, a.uv);
   const skin = new T.MeshStandardMaterial({
     color: atlas ? 'white' : r.tone,
@@ -400,7 +406,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     const side = Math.sin(angle),
       front = Math.cos(angle);
     // Preserve the underside of the chin at the front, blend earlier at the sides.
-    const nape = youth * smooth(0.52, -0.55, front);
+    const nape = youth * (0.52 + 0.48 * smooth(0.52, -0.55, front));
     const mix = smooth(0.102 - 0.018 * nape + 0.027 * Math.max(0, front), 0.173 - 0.031 * nape, depth);
     const spread = smooth(0.126, 0.214, depth);
     const tendon = Math.exp(-(((Math.abs(side) - (0.82 - 0.58 * spread)) / 0.14) ** 2)) * Math.max(0, front);

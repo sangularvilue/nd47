@@ -9,12 +9,13 @@ import sys
 from eye_motion import measure
 
 work = Path(sys.argv[1])
-actors = json.loads(Path("assets/character/audition.json").read_text())
+cast = "ages" if "--ages" in sys.argv else "audition"
+actors = json.loads(Path(f"assets/character/{cast}.json").read_text())
 rows = []
 for i, actor in enumerate(actors):
     root = work / str(i)
     scene = json.loads((root / "scene.json").read_text())
-    assert scene["sourceFrames"] == [0, 115] and scene["recipe"] == actor
+    assert scene["sourceFrames"] == [0, 115] and {"maturity": 0, **scene["recipe"]} == {"maturity": 0, **actor}
     del scene
     observations = measure(root, root / "out", 1, 2)[0]
     rows.append({

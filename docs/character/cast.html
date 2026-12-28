@@ -26,6 +26,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
+<a href="#ages">See the wider age range ↓</a>
 <div class="row"><p>Same words, timing, camera setup and jacket. Select a name to edit that character at the same moment in the reading. Save JSON keeps your changes.</p>
 <a class="pick" href="../../character.html?take=audition">Open the cast ↗</a></div>
 <a href="evidence/cast.png"><img src="evidence/cast.png" width="2240" height="1004" style="height:auto" alt="Cycles portraits at frame 115. Reed, Ellis, Lane, Amara and Mina above Soren, Celia, Niko, Imani and Tomas."></a>
@@ -51,6 +52,23 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <a href="evidence/cast-depth.png"><img src="evidence/cast-depth.png" style="max-width:896px" alt="Eye fit before and after depth correction on Amara and Tomas"></a>
 <h2>See the editor controls</h2>
 <p><a href="evidence/cast-editor.mp4">Watch ten editor states</a> captured at the same instant. The sequence switches from Reed to Ellis, swaps her cut and restores it, then changes Lane’s height and jacket. These are screenshots, held for 1.5 seconds apiece.</p>
+<h2 id="ages">A wider age range</h2>
+<p><a href="age-study.html">Try the unlabeled portrait study</a> before reviewing the age presets below.</p>
+<div class="row"><p>Reed, Mina and Amara use the 5, 9 and 13 growth presets. The other seven use adult proportions with increasing facial ageing. These are visual studies. The controls do not predict a person’s age.</p>
+<a class="pick" href="../../character.html?take=ages&amp;actor=Soren">Edit the age range ↗</a></div>
+<a href="evidence/ages.png"><img src="evidence/ages.png" width="2240" height="1004" style="height:auto" alt="Ten matching Cycles portraits from child growth presets to older adult faces"></a>
+<p>Use Build to change growth stage. On adult actors, Skin includes separate controls for fine skin detail and changes in facial structure. Save JSON keeps a copy of the recipe.</p>
+<div class="pair">
+<video controls playsinline muted loop preload="metadata" src="evidence/age-motion.mp4" aria-label="Reed at three life stages, driven by the same speech">
+<track kind="captions" label="English" srclang="en" src="evidence/age-motion.vtt">
+</video>
+<div><strong>One face at three stages</strong>
+<p>Left to right, Reed at the youngest growth preset, adult Reed, then older Reed. All three share the licensed adult narration for timing. WebGL preview at 24 fps, captured offline.</p>
+<a href="evidence/age-reed.json">Get the three recipes</a></div></div>
+<h2>What changed on Soren</h2>
+<p>Both portraits use the same greying hair, skin colour, expression and light. The right portrait adds changes to facial volume, creases, pigment and surface roughness.</p>
+<a href="evidence/age-soren.png"><img src="evidence/age-soren.png" style="max-width:896px" alt="Soren before and after enabling facial ageing"></a>
+<p><a href="../../assets/character/ages.json">All ten age recipes</a> · <a href="evidence/age-audit.json">Motion checks</a></p>
 <h2>Inspect the source</h2>
 <p><a href="../../assets/character/audition.json">Ten recipes</a> · <a href="../../assets/character/audition-track.json">Full performance</a> · <a href="evidence/cast-audit.json">Landmark measurements</a> · <a href="../../assets/character/NOTICE.md">Credits</a></p>
 <script type="module">

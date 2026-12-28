@@ -5,7 +5,8 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 work = Path(sys.argv[1])
-actors = json.loads(Path("assets/character/audition.json").read_text())
+cast = sys.argv[2] if len(sys.argv) > 2 else "audition"
+actors = json.loads(Path(f"assets/character/{cast}.json").read_text())
 assert len(actors) == len({r["identity"] for r in actors}) == 10
 sheet = Image.new("RGB", (5 * 448, 2 * 502), "#181b20")
 draw = ImageDraw.Draw(sheet)

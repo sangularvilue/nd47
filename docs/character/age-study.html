@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Portrait study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15181b;color:#f8f8fa;font:16px/1.5 system-ui;display:grid;place-items:center;min-height:100svh}
+main{width:min(100%,488px);padding:20px}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:#23282d}
+h1{font-size:23px;line-height:1.3;margin:18px 0 12px}
+small,p{color:#bdc6cd}
+button,select{font:inherit;padding:12px;width:100%;border-radius:6px;border:1px solid #59616b}
+select{background:#23282d;color:inherit}
+button{margin-top:12px;background:#b1ebce;color:#172920;font-weight:650}
+button:disabled{opacity:.5}
+</style>
+<main>
+<p id="progress">Loading portraits…</p>
+<canvas width="448" height="448" aria-label="Portrait under review"></canvas>
+<section id="entry" hidden>
+<h1><label for="age">How old does this person look?</label></h1>
+<select id="age">
+<option value="">Choose an age range</option>
+<option>Under 10</option><option>10–17</option><option>18–29</option>
+<option>30–44</option><option>45–59</option><option>60–74</option><option>75+</option><option>Cannot tell</option>
+</select>
+<button id="next" disabled>Next portrait</button>
+</section>
+<button id="save" hidden>Save responses</button>
+<p><small>Choose your first impression. The order is randomized. No names are collected. Results stay in this tab until you save a local file.</small></p>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const sheet = new Image();
+sheet.src = 'evidence/ages.png';
+const order = Array.from({length:10},(_,i)=>i);
+for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [order[i],order[j]]=[order[j],order[i]];
+}
+const results=[];
+const canvas=document.querySelector('canvas');
+function show(){
+  const index=order[results.length];
+  $('progress').textContent='Portrait '+(results.length+1)+' of '+order.length;
+  canvas.getContext('2d').drawImage(sheet,(index%5)*448,Math.floor(index/5)*502,448,448,0,0,448,448);
+  $('age').value='';
+  $('next').disabled=true;
+  $('next').textContent=results.length===9?'Finish':'Next portrait';
+}
+$('age').onchange=()=>{ $('next').disabled=!$('age').value; };
+$('next').onclick=()=>{
+  if(!$('age').value || results.length>=10) return;
+  results.push({tile:order[results.length],response:$('age').value});
+  if(results.length<10){ show(); $('age').focus(); return; }
+  $('entry').hidden=true;
+  canvas.style.display='none';
+  $('progress').textContent='Thank you. All ten responses are complete.';
+  $('save').hidden=false;
+};
+$('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({study:'nd47-age-01',frame:115,results},null,2)],{type:'application/json'}));
+  a.download='portrait-responses.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+try{
+  await sheet.decode();
+  if(sheet.width!==2240||sheet.height!==1004) throw Error();
+  $('entry').hidden=false;
+  show();
+}catch{ $('progress').textContent='Could not load the portrait sheet.'; }
+</script>
+</html>
