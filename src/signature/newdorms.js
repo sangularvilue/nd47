@@ -12,6 +12,7 @@ const HALL = {
   726163744: { pitch: 4, rows: ROWS, line: [['W', -195.3, [-661.2, -652, -643.8, -637], true], ['S', -632.6, [-207.2, -200]]], skip: [['W', -195.3, -654.6, -649.4, 10.9]] },
   986070416: { pitch: 3.4, rows: ROWS, line: [['S', 212, run(574.4, 3.55, 8), true], ['S', 209.9, run(575.6, 3.9, 6)]], skip: [['W', 602.2, 197.2, 200.8, 10], ['S', 166.3, 602.8, 609.6, 13]] },
 };
+export const NEW = Object.keys(HALL).map(Number);
 const near = (a, b, e = 0.25) => Math.abs(a - b) < e;
 function places(b, h, w) { // [middle, sill, width, height] of a wall's windows
   const uv = turn(-b.ax), p = uv(w[0], w[1]), q = uv(w[2], w[3]), L = Math.hypot(q[0] - p[0], q[1] - p[1]), x = near(p[1], q[1]), i = x ? 0 : 1, side = x ? (q[0] > p[0] ? 'S' : 'N') : q[1] > p[1] ? 'E' : 'W', at = p[1 - i], k = q[i] > p[i] ? 1 : -1;
@@ -26,10 +27,14 @@ export function newDorm(b) {
   b.framed = (gbs, tint) => { const T = gbs.trim, S = gbs.roofs.slate;
     for (const w of b.w) { const F = new Face([w[0], w[1]], [w[2], w[3]]), { list, small } = places(b, h, w), doors = w[4] > 0 ? [] : (b.portals || []).map((d) => [(d.x - w[0]) * F.d[0] + (d.y - w[1]) * F.d[1], Math.abs((d.x - w[0]) * F.n[0] + (d.y - w[1]) * F.n[1]), d]).filter((d) => d[1] < 0.3);
       for (const [s, y, l, t] of list) { if (doors.some(([c, , d]) => s + l / 2 > c - d.hw - 0.1 && s - l / 2 < c + d.right + 0.1 && y < d.up + d.top + 0.2)) continue; F.flat(T, s - l / 2 - 0.12, s + l / 2 + 0.12, y + t, y + t + 0.24, 0.03, LIME); F.box(T, s - l / 2 - 0.1, s + l / 2 + 0.1, 0, 0.08, y - 0.15, y, LIME); }
-      for (const s of small || []) { const e = w[5] - 0.02, r = 1.12, p = e + 1.75, a = F.P(s - r, 0.06, e), c = F.P(s + r, 0.06, e), m = F.P(s, 0.06, p); gbs.plain.tri(a, c, m, [0, 0], [r / 0.8, 0], [r / 1.6, 1.09], tint); // the slate runs back into the roof, which climbs one to one
-        const d = F.P(s, -1.85, p), C = [0.95, 0.96, 0.98]; S.tri(c, F.P(s + r, -0.1, e), d, [0, 0], [0.05, 0], [0.4, 0.45], C); S.tri(c, d, m, [0, 0], [0.4, 0.45], [0, 0.45], C); S.tri(F.P(s - r, -0.1, e), a, d, [0.05, 0], [0, 0], [0.4, 0.45], C); S.tri(a, m, d, [0, 0], [0, 0.45], [0.4, 0.45], C);
-        for (const [g, f] of [[s - r, 1], [s + r, -1]]) { const n = [F.P(g - f * 0.1, 0.12, e - 0.1), F.P(s, 0.12, p - 0.02), F.P(s, 0.12, p + 0.12), F.P(g - f * 0.1, 0.12, e + 0.06)]; T.quad(...(f > 0 ? n : [n[1], n[0], n[3], n[2]]), ...U, [0.1, 0.075, 0.06]); } } } };
+      for (const s of small || []) { const o = 0.44, r = 1.12, lo = w[5] - 0.42, e = w[5] + 0.38, p = e + 1.5, C = [0.95, 0.96, 0.98]; // stands as far out as the gutter it breaks; the slate runs back into the roof, which climbs one to one
+        F.box(gbs.plain, s - r, s + r, 0, o, lo, e, tint, true); F.box(T, s - r, s + r, 0, o + 0.03, lo - 0.1, lo, LIME);
+        const a = F.P(s - r, o, e), c = F.P(s + r, o, e), m = F.P(s, o, p), d = F.P(s, -2.1, p), a1 = F.P(s - r, -0.6, e), c1 = F.P(s + r, -0.6, e); gbs.plain.tri(a, c, m, [0, 0], [r / 0.8, 0], [r / 1.6, 0.94], tint);
+        S.tri(c, c1, d, [0, 0], [0.22, 0], [0.55, 0.4], C); S.tri(c, d, m, [0, 0], [0.55, 0.4], [0, 0.4], C); S.tri(a1, a, d, [0.22, 0], [0, 0], [0.55, 0.4], C); S.tri(a, m, d, [0, 0], [0, 0.4], [0.55, 0.4], C);
+        for (const [g, f] of [[s - r, 1], [s + r, -1]]) { const n = [F.P(g - f * 0.1, o + 0.05, e - 0.08), F.P(s, o + 0.05, p), F.P(s, o + 0.05, p + 0.14), F.P(g - f * 0.1, o + 0.05, e + 0.06)]; T.quad(...(f > 0 ? n : [n[1], n[0], n[3], n[2]]), ...U, [0.1, 0.075, 0.06]); } } } };
 }
+// a course of stone across a gable with a tall upright through it: the cross of these halls
+export function crossBand(F, gbs, m, half, e, rise, o) { const y = e + rise * 0.36, h = half * 0.64 - 0.1, T = gbs.trim; F.box(T, m - h, m + h, o - 0.02, o + 0.06, y, y + 0.26, LIME); F.box(T, m - 0.2, m + 0.2, o - 0.02, o + 0.12, y - 0.75, y + 1.35, LIME); }
 const pairs = (rows, w, n) => rows.map(([y, t]) => win(w[0], w[1], y, y + t, { n, ring: 0.1, frame: DARK, w: 0.06 }));
 const shaft = (P, gbs, tint, pts, top, rows, o = {}) => prism(P, gbs, pts, -1.5, top, { tint, skip: [3], cap: 0.28, courses: [0.44, top - 1.1], wins: (i, L) => pairs(rows, [L / 2, i === 1 ? Math.min(2, L - 0.8) : 0.75], i === 1 ? 2 : 1), ...o });
 // what stands before the walls; boxes for the walker are in SOLID of easthalls.js
