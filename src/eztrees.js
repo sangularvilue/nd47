@@ -468,7 +468,7 @@ function imposterMaterial(atlas, V) {
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = '';
   patch(m, 'impostor' + N + (V.baked ? 'B' : '') + (V.shell ? 'L' : '') + (V.needle ? 'N' : V.fine ? 'F' : ''), (sh) => {
     // what differs from species to species is a number, not a shader: leaf colour, colour of the foot of the trunk, share of the crown's own shade
-    const nk = V.sp === 'pine' ? 0.55 : 0.88, leafK = V.sp === 'sycamore' ? [0.53, 0.52, 0.49] : V.shell ? [0.5, 0.475, 0.47] : V.bark === 'oak' ? [0.81, 0.81, 0.81] : V.fine ? [0.94, 0.94, 0.94] : V.sp === 'bspruce' ? [nk * 1.0, nk * 0.9, nk * 1.2] : V.needle ? [nk * 1.06, nk * 0.94, nk * 1.1] : [1, 1, 1];
+    const nk = V.sp === 'pine' ? 0.6 : 1.0, leafK = V.sp === 'sycamore' ? [0.53, 0.52, 0.49] : V.shell ? [0.5, 0.475, 0.47] : V.bark === 'oak' ? [0.81, 0.81, 0.81] : V.fine ? [0.94, 0.94, 0.94] : V.sp === 'bspruce' ? [nk * 1.0, nk * 0.9, nk * 1.2] : V.needle ? [nk * 1.06, nk * 0.94, nk * 1.1] : [1, 1, 1];
     Object.assign(sh.uniforms, { uLeafK: { value: new THREE.Vector3(...leafK) }, uLowK: { value: V.sp === 'sycamore' ? new THREE.Vector3(0.6, 0.57, 0.55) : new THREE.Vector3(1, 1, 1) }, uOwn: { value: V.sp === 'bspruce' ? new THREE.Vector2(0.3, 1.1) : V.needle ? new THREE.Vector2(0.55, 0.7) : new THREE.Vector2(0.65, 0.5) } });
     share(sh, { uC, uRes, uCrown, uBark, uThin: { value: V.con ? 0.05 : 1 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye, uSun; uniform vec4 uLod, uCrown; ${FRAME(N)} varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare;`)
