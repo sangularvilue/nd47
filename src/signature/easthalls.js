@@ -4,6 +4,7 @@
 // Places and heights: lidar 2017 and OpenStreetMap. Assumed: sides no picture shows; depth of recesses; all that is smaller than about half a metre.
 import { W } from '../geo.js';
 import { crate, layBoxes, shift } from './massing.js';
+import { LINKS, links } from './westquad.js';
 import { STONE_FRAME, lantern, diaper, Face, turn, back, shade, arc, block, prism, octagon, turret, gable, portal, pane, win, band, stoneBay, cross, LIME, LIME_D, U } from './eastparts.js';
 
 const JORDAN = 16379762, STINSON = 76235096, SNITE = 198932580, CAVANAUGH = 152170415, HAGGAR = 235217115, LIAM = 16412015, KEENAN = 152170433, STANFORD = 152170427, COLUMBA = 206874642, GRACE = 152170414, ONEILL = 76245842, DPAC = 76235097, MCCOURTNEY = 448525478, MENDOZA = 43666502, SLATE = '70777d';
@@ -136,7 +137,6 @@ const F4 = [1, 4.4, 7.8, 11], F3 = [1.1, 5.2, 9.3], FC = [1.15, 4.55, 7.8], GABL
   [JOHNSON]: { gables: [['S', 204.2, 566.2, 11.4, 13.5, 19.2, [-3.6, 3.6], [7.8, 11], { cross: 1.4, end: true }], ['W', 600.5, 172.4, 12.2, 13.5, 19.6, [-1.7, 3.9], F4, { cross: 1.5, end: true }]], ends: [['E', 623.4, 172.4, 13.5, 6.1], ['N', 226, 608.3, 13.5, 6.1]] },
 };
 // four halls of one plan: two wings, set off against each other, with a glass link between them and a bay of eight sides at the north-east corner of the eastern one
-const LINKS = { 76245802: { bay: [-151.0, -539.0], top: 15.5, link: [-168.3, -161.8, -539.9], n: 14.2 }, 76245842: { bay: [-220.6, -535.4], top: 15.6, link: [-238.3, -231.3, -537.3], n: 14.2 }, 76245786: { bay: [-269.9, -540.5], top: 15.5, link: [-287.1, -280.6, -541.9], n: 14.2 }, 76245815: { bay: [-99.3, -534.4], top: 15.6, link: [-117.2, -110.1, -535.5], n: 14.2 } }; // places and heights: lidar 2017
 
 const HALLS = {
   // the crenellated tower between two turrets, tall arched windows over a pointed doorway; the eight-sided block at the west end; the greenhouse
@@ -263,11 +263,6 @@ Object.assign(HALLS, {
 const OAK = [0.40, 0.145, 0.04], JG = [['N', -763.9, 68.1, 14.2, 13.8, 5.9], ['N', -763.9, 100.9, 11.2, 13.8, 5.9], ['W', 57.3, -802.6, 11.2, 17.5, 6], ['W', 57.3, -771.3, 11, 13.8, 5.1], ['W', 64.2, -834.5, 13.1, 16.2, 7.5], ['S', -841, 83.3, 11.3, 17.5, 5.2], ['S', -841, 115.2, 9.6, 17.5, 5.4], ['E', 123.2, -833.45, 11, 16.2, 7.2]];
 // a flat stone cover
 const lid = (P, gbs, pts, y) => { const q = pts.map((p) => W(P(...p), y)); gbs.trim.quad(q[0], q[1], q[2], q[3], ...U, LIME); };
-function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n }) {
-  prism(P, gbs, octagon(u, v, 2.3), -1.5, top, { tint, cap: 0.2, courses: [0.74, 3.14, 4.24, 6.64, 7.74, 10.14, 11.24, 13.64],  wins: (i, L) => (i > 3 && i < 7 ? [] : [1.1, 4.6, 8.1, 11.6].map((y) => win(L / 2, L - 0.5, y, y + 2, { n: 1, ny: [y + 0.7], ring: 0.2, frame: [0.05, 0.045, 0.04], w: 0.06 }))) });
-  const F = face(P, u1, at, u0, at), T = gbs.trim, G = gbs.glass || gbs.units, FR = [0.045, 0.042, 0.04]; F.box(T, 0, F.L, -0.6, 0.25, -1.5, n, LIME, false, false); for (let i = 0; i < 4; i++) { const y = i ? 0.9 + i * 3.4 : 0; F.flat(G, 0.35, F.L - 0.35, y, y + 2.5, 0.27, [1, 1, 1]); for (let j = 0; j <= 3; j++) { const s = 0.35 + (F.L - 0.7) * j / 3; F.box(T, s - 0.05, s + 0.05, 0.2, 0.34, y, y + 2.5, FR); } F.flat(T, 0.35, F.L - 0.35, y + 1.7, y + 1.78, 0.35, FR); }
-  { const n2 = 8, y = 2.75, c = F.L / 2, p = (i, k) => { const t = i / n2, s = c + (t - 0.5) * (F.L + 1); return F.P(s, 0.2 + (2.6 - 1.2 * (2 * t - 1) ** 2) * k, y); }, up = (q, d) => [q[0], q[1] + d, q[2]], WH = [0.72, 0.72, 0.7]; for (let i = 0; i < n2; i++) { const a = p(i, 0), b = p(i + 1, 0), d = p(i + 1, 1), e = p(i, 1); T.quad(up(e, 0.35), up(d, 0.35), up(b, 0.35), up(a, 0.35), ...U, WH); T.quad(a, b, d, e, ...U, WH); T.quad(e, d, up(d, 0.35), up(e, 0.35), ...U, WH); } }
-}
 // Pasquerilla East: small windows by twos between the piers, four storeys; none on the ground floor beside the dark openings of the inner corner, none where the corner is glazed
 const LOW = { [PASQUERILLAS[0]]: [[475, 96, 459.4, 96, [[4.2, 8.6], [10.2, 14.6]], 475], [475, 109, 475, 96, [[1.6, 8.8]], 475]], // [the wall, from, to; its openings; where the glazed corner stands]
   [PASQUERILLAS[1]]: [[374, 82.9, 358.6, 82.9, [[1.2, 6.2], [8.2, 13.2]]], [383.6, 84.4, 374, 84.4, [[1.6, 7.7]]], [358.6, 82.9, 358.6, 103, [[1.2, 3.5], [4.7, 7], [8.2, 10.5]]]] };

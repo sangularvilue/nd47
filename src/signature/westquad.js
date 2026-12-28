@@ -3,12 +3,17 @@
 // between them, tall dark lounge windows on the ground floor of the western wing, a stone band at the lower third of the ground floor windows, thin stone lines over the window heads, a gable hung with slates that stands
 // back behind a pale coping and is split by a dark slot, pale gutters and leaders. Walls, eaves, ridges and the four storeys: lidar 2017 and the survey.
 // Assumed: spacing along the long sides, everything on the south sides (as on the north), the same gable on every end.
-import { Face, LIME, U, turn, win, shade } from './eastparts.js';
+import { Face, LIME, LIME_D, U, octagon, prism, turn, win, shade } from './eastparts.js';
 import { TER, baseOf } from '../terrain.js';
 
+const WELSH = 76245815;
 export const WEST = [76245802, 76245842, 76245786, 76245815];
+export const LINKS = { 76245802: { bay: [-151.0, -539.0], top: 15.5, link: [-168.3, -161.8, -539.9], n: 14.2 }, 76245842: { bay: [-220.6, -535.4], top: 15.6, link: [-238.3, -231.3, -537.3], n: 14.2 }, 76245786: { bay: [-269.9, -540.5], top: 15.5, link: [-287.1, -280.6, -541.9], n: 14.2 }, 76245815: { bay: [-99.3, -534.4], top: 15.6, link: [-117.2, -110.1, -535.5], n: 14.2 } }; // places and heights: lidar 2017 // of the corner bay, its top; the link from, to, its front
 const ROWS = [[1.03, 2.05], [4.75, 1.65], [8.0, 1.65], [11.25, 1.65]], WIDE = 1.35, PITCH = 3.45, CROSS = 12; // sill and height of each storey
 const BELTS = [[0.62, 0.74], [1.35, 1.75], [3.42, 3.47], [6.66, 6.71], [9.92, 9.97]], PALE = [0.60, 0.575, 0.52], WHITE = [0.66, 0.65, 0.62], SLOT = [0.03, 0.03, 0.032], METAL = [0.035, 0.034, 0.034];
+
+// walks to the entrances that the map lacks, seen in NAIP 2022 beside the wings (their distance from the wall by eye from the pages)
+const WALKS = { 76245802: [[-165, -539.4], [-165.4, -534], [-165.6, -512], [-165.4, -495]], 76245842: [[-234.8, -536.8], [-234.4, -531.6], [-229.8, -527.2]], 76245786: [[-283.9, -541.4], [-285, -535.5], [-285.4, -522.6]] };
 
 // outlines of the wings: the surveyed outline lies up to three metres off their walls, and the paving under it showed as strips beside the lawn
 const feet = (b) => { const P = turn(b.ax), uv = turn(-b.ax); return b.m.map(([x, y, p, q, t]) => { const [u, v] = uv(x, y), hu = t ? q : p, hv = t ? p : q; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => P(u + i * hu, v + j * hv)); }); };
@@ -16,21 +21,24 @@ const feet = (b) => { const P = turn(b.ax), uv = turn(-b.ax); return b.m.map(([x
 export function prepareWestQuad(data) {
   for (const b of data.buildings) {
     if (!WEST.includes(b.id) || !b.w) continue; const uv = turn(-b.ax), doors = (data.doors || []).filter((d) => d[5] === b.id), vmax = Math.max(...b.w.map((w) => uv(w[0], w[1])[1]));
+    const K = LINKS[b.id].link, P = turn(b.ax); if (data.doors) { const [x, y] = P((K[0] + K[1]) / 2, K[2] + 0.25), n = P(0, 1), own = [x, y, n[0], n[1], 0, b.id]; own.own = true; data.doors = data.doors.filter((d) => d[5] !== b.id || Math.hypot(d[0] - x, d[1] - y) > 2).concat([own]); doors.length = 0; doors.push(...data.doors.filter((d) => d[5] === b.id && !d.own)); } // the entrance under the canopy, drawn by links()
+    if (WALKS[b.id] && data.roads) data.roads.push({ t: 'footway', f: 1, w: 2.2, br: 0, n: '', p: WALKS[b.id].map((q) => P(...q)) });
     const west = { tall: [], gables: [] }; b.west = west; b.foot = feet(b); b.flush = true; b.fascia = b.pale = WHITE; /* eaves boards, gutters and leaders are painted white in the pictures */ b.lean = (g) => ({ ...g, plain: g.blend || g.plain }); // light, dark and grey bricks laid at random
     for (const w of b.w) if (w[6] > 0) { west.gables.push([[w[0], w[1]], [w[2], w[3]], w[5], w[6]]); w[6] = 0; }
     b.plan = ([x0, y0, x1, y1, z0, z1]) => {
       const L = Math.hypot(x1 - x0, y1 - y0), lo = Math.max(z0, 0), out = [], tall = []; if (z1 - lo < 2.6 || L < 2.2) return { win: [], belts: z0 <= 0 && z1 > 13 ? BELTS : null };
-      const p = uv(x0, y0), q = uv(x1, y1), d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], north = -d[0] > 0.9, east = d[1] > 0.9 || d[1] < -0.9 ? d[1] > 0.9 : false; // outside is on the right hand: a north wall runs west, an east wall north
+      const p = uv(x0, y0), q = uv(x1, y1), d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], north = -d[0] > 0.9, east = d[1] > 0.9; // outside is on the right hand: a north wall runs west, an east wall north
       const free = (s, w) => !doors.some((e) => { const x = uv(e[0], e[1]), a = (x[0] - p[0]) * d[0] + (x[1] - p[1]) * d[1], o = Math.abs((x[0] - p[0]) * d[1] - (x[1] - p[1]) * d[0]); return o < 0.9 && Math.abs(a - s) < w / 2 + 1.7; });
       const put = (s, y, w, h) => { if (s - w / 2 < 0.35 || s + w / 2 > L - 0.35 || y < lo + 0.3 || y + h > z1 - 0.35 || (y < 3 && !free(s, w))) return; out.push([s, y, w, h, CROSS]); };
-      const lounge = (s, w, y, h) => { if (s - w / 2 > 0.3 && s + w / 2 < L - 0.3 && free(s, w)) tall.push([s - w / 2, y, s + w / 2, y + h]); }, up = ROWS.slice(1), front = north && Math.abs(p[1] - vmax) < 1.2;
+      const lounge = (s, w, y, h) => { if (s - w / 2 > 0.3 && s + w / 2 < L - 0.3 && free(s, w)) tall.push([s - w / 2, y, s + w / 2, y + h]); }, up = ROWS.slice(1), front = b.id === WELSH ? east && L < 12 : north && Math.abs(p[1] - vmax) < 1.2;
+      if (north && !front && z0 <= 0 && z1 > 13 && L > 6 && L < 7.4) return { win: [], holes: [[DOORWAY.m, -0.5, L - DOORWAY.m, DOORWAY.top + DOORWAY.rise]] }; // the link: glass and entrance are drawn by links()
       if (L > 10.8 && L < 11.6 && z1 > 13) {
         if (front) { for (const [y, h] of up) for (const s of [1.6, 6.3]) put(s, y, WIDE, h); lounge(1.6, 1.4, 0.45, 3.0); lounge(3.85, 1.6, 0.45, 3.0); lounge(6.45, 1.9, 0.45, 3.0); } // the western wing: three tall windows, a bare pier to the right of them
         else for (const [y, h] of ROWS) { put(3.6, y, WIDE, h); put(5.4, y + h - 0.95, 0.6, 0.75); put(8.1, y, WIDE, h); }
       } else {
-        const N = Math.max(1, Math.round(L / PITCH)), B = L / N, side = east && z0 <= 0 && z1 > 13 && Math.abs(q[1] - vmax) < 1.2; // the side of the western wing towards the entrance
-        for (const [y, h] of side ? up : ROWS) { for (let i = 0; i < N; i++) put((i + 0.5) * B, y, WIDE, h); for (let i = 0; i + 1 < N; i += 2) put((i + 1) * B, y + h - 0.95, 0.6, 0.75); }
-        if (side) for (let i = 0; i < N; i++) lounge((i + 0.5) * B, i > N - 3 ? 1.9 : 1.6, 0.6, 2.6);
+        const N = Math.max(1, Math.round(L / PITCH)), B = L / N, side = east && z0 <= 0 && z1 > 13 && Math.abs(p[0] - K[0]) < 0.3 && Math.abs(p[1] - K[2]) < 0.5; // the side of the western wing towards the entrance
+        for (const [y, h] of side ? up : ROWS) { for (let i = 0; i < N; i++) put((i + 0.5) * B, y, WIDE, h); for (let i = 0; i + 1 < N && !side; i += 2) put((i + 1) * B, y + h - 0.95, 0.6, 0.75); }
+        if (side) for (let i = 0; i < N; i++) lounge((i + 0.5) * B, i ? 2.1 : 1.5, 0.6, 2.6);
       }
       if (tall.length) west.tall.push([[x0, y0], [x1, y1], tall]);
       return { win: out, holes: tall, belts: z0 > 0 ? null : z1 > 5 ? BELTS : BELTS.slice(0, 2) };
@@ -43,18 +51,18 @@ export function drawWestQuad(b, gbs) {
   for (const [p, q, hs] of west.tall) { const F = new Face(p, q); for (const [a, y0, c, y1] of hs) F.fill(gbs, win((a + c) / 2, c - a, y0, y1), 0, { z: 0.18, rev: shade(LIME, 0.6), frame: METAL, t: 0.07, w: 0.06, nx: c - a > 1.7 ? [1 / 3, 2 / 3] : [0.5], ny: [y0 + 0.42, y0 + (y1 - y0) * 0.55] }); }
   west.tall.length = 0;
   for (const [p, q, e, r] of west.gables) {
-    const F = new Face(p, q), L = F.L, m = L / 2, o = -0.27, top = e + r + 0.02, C = [0.085, 0.100, 0.135];
+    const F = new Face(p, q), L = F.L, m = L / 2, o = -0.27, top = e + r + 0.02, C = [0.115, 0.130, 0.162];
     T.tri(F.P(0, o, e), F.P(L, o, e), F.P(m, o, top), ...U.slice(0, 3), C); // blue grey slate as the pictures show it; the tile of the roofs has green and purple ones
     if (gbs.fine && !gbs.lite) { const G = gbs.fine, h = 0.21, w = 0.62, n = Math.floor((top - e) / h), rnd = (i, s, j) => Math.abs(Math.sin(i * 7.13 + s * 31.7 + j * 17.9) * 9341.7) % 1; for (let i = 0; i < n; i++) { const y = e + i * h, a = (y + h - e) / (top - e) * m + 0.1, a0 = (y - e) / (top - e) * m + 0.1; if (L - a - a < 0.2) break; G.quad(F.P(a0, o + 0.014, y), F.P(L - a0, o + 0.014, y), F.P(L - a, o + 0.014, y + h), F.P(a, o + 0.014, y + h), ...U, C.map((v) => v * 0.6)); // close by every slate by itself: its lower edge stands out over the row below, none lies quite like the next
         const c0 = a + (i % 2) * w / 2, u = w / 2; for (let s = c0 + Math.floor((a0 - c0) / u) * u; s < L - a0; s += u) { const p0 = Math.max(s + 0.005, a0), p1 = Math.min(s + u - 0.005, L - a0), q0 = Math.max(p0, a), q1 = Math.min(p1, L - a); if (q1 - q0 < 0.04) continue; // two of them to a patch of colour
-          const g = Math.abs(Math.sin(i * 12.99 + (c0 + Math.floor((s - c0) / w + 0.01) * w) * 78.23) * 43758.5) % 1, k = (g < 0.24 ? 1.4 + g * 1.6 : g < 0.34 ? 0.72 : 1) * (0.8 + 0.4 * rnd(i, s, 1)), z = o + 0.024 + 0.006 * rnd(i, s, 2), d = 0.008 * (rnd(i, s, 3) - 0.5), l = 0.014 * (rnd(i, s, 4) - 0.3); G.quad(F.P(p0, z - d, y - 0.012 + l), F.P(p1, z + d, y - 0.012 + l), F.P(q1, o + 0.017, y + h), F.P(q0, o + 0.017, y + h), ...U, C.map((v) => v * k)); } } }
-    { const h = 0.21, w = 0.62, n = Math.floor((top - e) / h); for (let i = 1; i < n; i++) { const y = e + i * h, a = (y + h - e) / (top - e) * m + 0.1; for (let s = a + (i % 2) * w / 2; s + w < L - a; s += w) { const k = Math.abs(Math.sin(i * 12.99 + s * 78.23) * 43758.5) % 1; if (k < 0.34) T.quad(F.P(s, o + 0.012, y), F.P(s + w, o + 0.012, y), F.P(s + w, o + 0.012, y + h), F.P(s, o + 0.012, y + h), ...U, C.map((v) => v * (k < 0.24 ? 1.4 + k * 1.6 : 0.72))); } } } // paler and darker slates among the others, a patchwork in the pictures
+          const g = Math.abs(Math.sin(i * 12.99 + (c0 + Math.floor((s - c0) / w + 0.01) * w) * 78.23) * 43758.5) % 1, k = (g < 0.24 ? 1.7 + g * 2 : g < 0.34 ? 0.72 : 1) * (0.8 + 0.4 * rnd(i, s, 1)), z = o + 0.024 + 0.006 * rnd(i, s, 2), d = 0.008 * (rnd(i, s, 3) - 0.5), l = 0.014 * (rnd(i, s, 4) - 0.3); G.quad(F.P(p0, z - d, y - 0.012 + l), F.P(p1, z + d, y - 0.012 + l), F.P(q1, o + 0.017, y + h), F.P(q0, o + 0.017, y + h), ...U, C.map((v) => v * k)); } } }
+    { const h = 0.21, w = 0.62, n = Math.floor((top - e) / h); for (let i = 1; i < n; i++) { const y = e + i * h, a = (y + h - e) / (top - e) * m + 0.1; for (let s = a + (i % 2) * w / 2; s + w < L - a; s += w) { const k = Math.abs(Math.sin(i * 12.99 + s * 78.23) * 43758.5) % 1; if (k < 0.34) T.quad(F.P(s, o + 0.012, y), F.P(s + w, o + 0.012, y), F.P(s + w, o + 0.012, y + h), F.P(s, o + 0.012, y + h), ...U, C.map((v) => v * (k < 0.24 ? 1.7 + k * 2 : 0.72))); } } } // paler and darker slates among the others, a patchwork in the pictures
     F.box(T, -0.05, L + 0.05, -0.34, 0.07, e - 0.12, e + 0.1, PALE); // coping of the wall before it
     for (const k of [1, -1]) { const s = (t, d) => m - k * m * (1 - t) - k * d, v = [F.P(s(0, 0.12), o + 0.05, e), F.P(m, o + 0.05, top - 0.02), F.P(m, o + 0.05, top + 0.16), F.P(s(0, 0.12), o + 0.05, e + 0.16)]; T.quad(...(k > 0 ? v : [v[1], v[0], v[3], v[2]]), ...U, [0.12, 0.125, 0.135]); } // lead along the two edges
     F.box(T, m - 0.15, m + 0.15, o - 0.3, 0.085, e - 0.75, e + 0.13, SLOT); F.flat(T, m - 0.15, m + 0.15, e + 0.1, top - 0.1, o + 0.03, SLOT);
   }
   // two pale leaders down the side of the western wing
-  for (const w of b.w) { const L = Math.hypot(w[2] - w[0], w[3] - w[1]); if (L < 25 || w[4] > 0 || w[5] < 13) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]), a = L / Math.round(L / PITCH); for (const s of [a * Math.round(L * 0.25 / a), L - 0.35]) F.box(T, s - 0.055, s + 0.055, 0.03, 0.14, 0.1, w[5] - 0.2, WHITE); }
+  for (const w of b.w) { const L = Math.hypot(w[2] - w[0], w[3] - w[1]); if (L < 25 || w[4] > 0 || w[5] < 13) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]), a = L / Math.round(L / PITCH); for (const s of [a * Math.round(L * 0.25 / a), L - 0.35]) F.box(T, s - 0.045, s + 0.045, 0.03, 0.12, 0.1, w[5] - 0.2, WHITE); }
 }
 
 // Things that stand by themselves before two halls. McGlinn: a low block of brown stone with a pale round post beside it on a concrete slab, in the lawn before the entrance (what it is, the page does not say; place: NAIP 2022).
@@ -85,4 +93,26 @@ export function drawLoose(b, gbs) {
       for (let j = 0; j < m; j++) { const c = a + (j + 0.5) * w, R = w * 0.36, top = HIGH - R, y = yy(c); rod(c - R, top); rod(c + R, top); rod(c, HIGH - 0.2);
         for (let i = 0; i < 4; i++) { const Q = (t, q, o) => F.P(c - Math.cos(t) * q, o, y + top + Math.sin(t) * q), t0 = i * Math.PI / 4, t1 = t0 + Math.PI / 4, A = R - r, B = R + r; for (const o of [r, -r]) { const v = [Q(t0, A, o), Q(t1, A, o), Q(t1, B, o), Q(t0, B, o)]; D.quad(...(o < 0 ? v.reverse() : v), ...U, IRON); } D.quad(Q(t0, B, r), Q(t1, B, r), Q(t1, B, -r), Q(t0, B, -r), ...U, IRON); } } }
   }
+}
+
+// The corner bay and the glazed link with the entrance, one design for the four halls; places and heights come from LINKS in easthalls.js (lidar 2017). By eye from the pages named at the top:
+// every storey of the bay is a belt of pale stone, folded round the corners, with one upright window to a side and brick between the belts; the link has two fields of glass to a storey between a pier and two jambs,
+// a plain fascia, and below it three pairs of dark leaves deep under a flat arch and a thin white canopy with a rounded front. The depth of the entrance is a guess.
+const BELT = [[0.62, 3.2], [4.55, 6.62], [7.8, 9.87], [11.05, 13.12]], DOORWAY = { m: 0.62, top: 2.62, rise: 0.55, deep: 1.25 }; // [m]: jamb on either side
+export function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n }) {
+  const T = gbs.trim, G = gbs.plain, pts = octagon(u, v, 2.3);
+  prism(P, gbs, pts, top - 0.45, top, { tint, cap: 0.1 });
+  pts.forEach((p, i) => { const F = new Face(P(...p), P(...pts[(i + 1) % 8])), L = F.L; let y = -1.5;
+    if (i > 2 && i < 6) { F.wall(G, 0, L, y, top - 0.4, [], 0, tint, true); return; } // inside the wing
+    for (const [a, e] of BELT) { F.wall(G, 0, L, y, a, [], 0, tint, true); y = e; const h = { a: 0.35, b: L - 0.35, y0: a + 0.2, y1: e - 0.2 }; F.wall(T, -0.02, L + 0.02, a, e, [h], 0.05, PALE);
+      F.fill(gbs, h, 0.05, { z: 0.17, rev: shade(PALE, 0.8), frame: METAL, t: 0.055, w: 0.055, ny: [h.y0 + (h.y1 - h.y0) * 0.36], sill: null }); F.box(T, -0.045, L + 0.045, 0, 0.11, a - 0.02, a + 0.12, PALE); F.box(T, -0.035, L + 0.035, 0, 0.09, e - 0.06, e + 0.04, PALE); }
+    F.wall(G, 0, L, y, top - 0.4, [], 0, tint, true); });
+  const F = new Face(P(u1, at), P(u0, at)), L = F.L, c = L / 2, o = 0.22, D = DOORWAY, CON = [0.40, 0.375, 0.325], h = { a: D.m, b: L - D.m, y0: -0.5, y1: D.top, r: D.rise };
+  const hs = [0, 1, 2].flatMap((i) => [0, 1].map((k) => ({ a: k ? c + 0.1 : 0.22, b: k ? L - 0.22 : c - 0.1, y0: 3.95 + i * 3.05, y1: 6.5 + i * 3.05 })));
+  F.wall(T, 0, L, -1.5, n + 0.5, [h, ...hs], o, CON); F.box(T, 0, L, -0.6, o + 0.06, n + 0.5, n + 0.6, METAL, false, false); F.box(T, 0, L, o, o + 0.05, n - 1.2, n - 1.12, LIME_D);
+  for (const q of hs) F.fill(gbs, q, o, { z: 0.16, rev: shade(CON, 0.8), frame: METAL, t: 0.07, w: 0.06, nx: [0.5], ny: [q.y0 + 0.62, q.y0 + 1.9], sill: null });
+  F.fill(gbs, h, o, { z: D.deep, rev: shade(CON, 0.7), frame: METAL, t: 0.09, w: 0.09, nx: [1, 2, 3, 4, 5].map((i) => i / 6), ny: [0.3, 2.2], sill: null, glass: [0.45, 0.45, 0.47] }); F.flat(T, h.a, h.b, 0.05, 0.3, o - D.deep + 0.06, METAL);
+  { const q = (s, z) => F.xy(s, z), y = 2.36, WH = [0.70, 0.70, 0.67], k = 10, a = 0.35, e = L + 0.25, edge = (i, d) => { const t = i / k; return F.P(a + (e - a) * t, o + 1.75 - 0.75 * (2 * t - 1) ** 2, d); }, wall = (i, d) => F.P(a + (e - a) * i / k, o, d);
+    for (let i = 0; i < k; i++) { T.quad(edge(i, y), edge(i + 1, y), edge(i + 1, y + 0.24), edge(i, y + 0.24), ...U, WH); T.quad(edge(i, y + 0.24), edge(i + 1, y + 0.24), wall(i + 1, y + 0.24), wall(i, y + 0.24), ...U, WH); T.quad(wall(i, y), wall(i + 1, y), edge(i + 1, y), edge(i, y), ...U, shade(WH, 0.85)); }
+    for (const i of [0, k]) { const v = [wall(i, y), edge(i, y), edge(i, y + 0.24), wall(i, y + 0.24)]; T.quad(...(i ? [v[1], v[0], v[3], v[2]] : v), ...U, WH); } }
 }
