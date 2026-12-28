@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { TER } from './terrain.js';
 import { plainRow, ROWS, ACC } from './extras/clothing/outfits.js';
 import { specsOf } from './crowd/glasses.js';
-import { ACTS, hatFor, PROP, SEAT, SYNC, clipFor } from './crowd/acts.js';
-import { gaze } from './crowd/gaze.js';
+import { ACTS, FAR_ONLY, hatFor, PROP, SEAT, SYNC, clipFor } from './crowd/acts.js';
+import { gaze, notice } from './crowd/gaze.js';
 
 export { ACTS };
 export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 80], far = 800, farMax = 4000, farShadow = true, lod0 = true, masses = null } = {}) {
@@ -22,7 +22,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   const remember = (P, n) => { const f = faceOf(n), L = P.w?.lead || P, c = cell(P.x, P.y); if (!party.has(L)) party.set(L, new Set()); party.get(L).add(f); if (!cells.has(c)) cells.set(c, []); cells.get(c).push([P.x, P.y, f]); };
   for (const P of people) {
     const pool = P.role === 'child' && kids.length ? kids : P.role === 'guard' && guards.length ? guards : P.sex ? adults.filter((n) => kit.avatars[n].sex === P.sex) : adults;
-    let n = pool[(rnd() * pool.length) | 0]; for (let k = 0; k < 12 && (double(P, n) || (BALD.test(n) && rnd() < 0.5) || (/Male_Adult_04$/.test(n) && rnd() < 0.65)); k++) n = pool[(rnd() * pool.length) | 0]; remember(P, n);
+    let n = pool[(rnd() * pool.length) | 0]; for (let k = 0; k < 12 && (double(P, n) || (P.set && FAR_ONLY.test(n)) || (BALD.test(n) && rnd() < 0.5) || (/Male_Adult_04$/.test(n) && rnd() < 0.65)); k++) n = pool[(rnd() * pool.length) | 0]; remember(P, n);
     const A = kit.avatars[n]; P.av = A; P.role ||= '';
     P.s ||= P.sync != null ? 1 : A.child ? (rnd() < 0.5 ? 0.78 + rnd() * 0.08 : 1.0 + rnd() * 0.12) : 0.955 + rnd() * 0.1; P.wide = 0.95 + rnd() ** 2 * 0.17; if (P.seat) P.up = Math.max(0, P.seat - SEAT * P.s);
     if (P.w) P.speed = P.w.speed; const u = rnd(); let C = A.anim.clips[clipFor(A.anim.clips, P.act, P.speed, P.s, u)];
@@ -62,7 +62,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone; a = b.iC.array; for (let j = 0; j < 4; j++) a[o + j] = P.gaze ? P.gaze[j] : 0;
     if (P.i != null && masses) masses.join(P, b.iD.array, o); else b.iD.array.fill(0, o, o + 4); a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) & 3 | (P.specs || 0) << 2 | (P.att || 0) << 4; return [b, i];
   }
-  let ox = 1e9, oy = 0;
+  let ox = 1e9, oy = 0; const guest = { x: null, y: 0, t: 0, k: 0 };
   function rebuild(cx, cy, high = 0) {
     const cut = Math.hypot(cx - ox, cy - oy) > 12; ox = cx; oy = cy; // a jump (spawn, map) needs no cross-fade
     near.length = vis.length = moving.length = fading.length = 0;
@@ -83,7 +83,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     blob.count = bn; blob.instanceMatrix.needsUpdate = true;
   }
   function update(dt, cam, me) {
-    kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; masses?.step(dt, cam.x, -cam.z, me);
+    kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; masses?.step(dt, cam.x, -cam.z, me); if (me && kit.uGuest) { const g = notice(guest, me, dt, me.level == null && Math.hypot(cam.x - me.x, cam.z + me.y) < 9); kit.uGuest.value.set(g.x, -g.y, g.t, g.k); }
     if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z, masses ? Math.max(0, cam.y - TER.h(cam.x, -cam.z) - 2) : 0); return; }
     let soft = false; for (const P of moving) { if (P.retimed) { P.retimed = false; for (const s of [P.slot, P.slot2]) if (s) { const a = s[0].iA; a.array[s[1] * 4 + 2] = P.rate; a.array[s[1] * 4 + 3] = P.phase; a.needsUpdate = true; } } if (P.lod < 3) P.gy = P.z ?? SURF.at(P.x, P.y); if (P.spot >= 0) { under(P); soft = true; } /* the shade underfoot walks along */ place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
     if (soft) blob.instanceMatrix.needsUpdate = true;
