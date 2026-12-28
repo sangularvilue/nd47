@@ -4,8 +4,9 @@
 // Places and heights: lidar 2017 and OpenStreetMap. Assumed: sides no picture shows; depth of recesses; all that is smaller than about half a metre.
 import { W } from '../geo.js';
 import { crate, layBoxes, shift } from './massing.js';
+import { LINKS, links } from './westquad.js';
 import { stinson, stinsonTower, mccourtney, mccourtneyPorch, jordan, jordanGable, jordanHead, gabledDormer, wingEnd } from './eastfacades.js';
-import { STONE_FRAME, lantern, diaper, Face, turn, back, shade, arc, block, prism, octagon, turret, gable, portal, pane, win, band, stoneBay, cross, LIME, LIME_D, U, greatArch, front } from './eastparts.js';
+import { STONE_FRAME, lantern, diaper, Face, turn, back, shade, arc, block, prism, octagon, turret, gable, portal, pane, win, band, stoneBay, cross, LIME, LIME_D, U, greatArch, oriel, pier, front } from './eastparts.js';
 
 const JORDAN = 16379762, STINSON = 76235096, SNITE = 198932580, CAVANAUGH = 152170415, HAGGAR = 235217115, LIAM = 16412015, KEENAN = 152170433, STANFORD = 152170427, COLUMBA = 206874642, GRACE = 152170414, ONEILL = 76245842, DPAC = 76235097, MCCOURTNEY = 448525478, MENDOZA = 43666502, SLATE = '70777d';
 const METAL = [0.5, 0.5, 0.48], DUNNE = 594247407, FLAHERTY = 594247410, BAUMER = 726163744, JOHNSON = 986070416, DUNCAN = 16217291, JENKINS = 397174211, COMPTON = 198929102, PASQUERILLAS = [152170426, 16568209];
@@ -137,7 +138,6 @@ const F4 = [1, 4.4, 7.8, 11], F3 = [1.1, 5.2, 9.3], FC = [1.15, 4.55, 7.8], GABL
   [JOHNSON]: { gables: [['S', 204.2, 566.2, 11.4, 13.5, 19.2, [-3.6, 3.6], [7.8, 11], { cross: 1.4, end: true }], ['W', 600.5, 172.4, 12.2, 13.5, 19.6, [-1.7, 3.9], F4, { cross: 1.5, end: true }]], ends: [['E', 623.4, 172.4, 13.5, 6.1], ['N', 226, 608.3, 13.5, 6.1]] },
 };
 // four halls of one plan: two wings, set off against each other, with a glass link between them and a bay of eight sides at the north-east corner of the eastern one
-const LINKS = { 76245802: { bay: [-151.0, -539.0], top: 15.5, link: [-168.3, -161.8, -539.9], n: 14.2 }, 76245842: { bay: [-220.6, -535.4], top: 15.6, link: [-238.3, -231.3, -537.3], n: 14.2 }, 76245786: { bay: [-269.9, -540.5], top: 15.5, link: [-287.1, -280.6, -541.9], n: 14.2 }, 76245815: { bay: [-99.3, -534.4], top: 15.6, link: [-117.2, -110.1, -535.5], n: 14.2 } }; // places and heights: lidar 2017
 
 const HALLS = {
   // the crenellated tower between two turrets, tall arched windows over a pointed doorway; the eight-sided block at the west end; the greenhouse
@@ -175,7 +175,7 @@ const HALLS = {
     for (let j = 0; j < 4; j++) prism(P, gbs, octagon(148, -886.9, 1.15 + j * 0.28), 2.9 + j * 0.25, 3.18 + j * 0.25, { stone: j % 2 ? LIME_D : LIME, tint, cap: 0 }); prism(P, gbs, octagon(148, -886.9, 2.15), 3.9, 16.4, { stone: LIME, tint, cap: 0.6, courses: [8.2, 13.9], wins: (i, L) => (i % 2 ? [] : [win(L / 2, 0.6, 10.6, 13.2, { n: 1, ring: 0 }), win(L / 2, 0.6, 4.9, 7, { n: 1, ring: 0 })]) }); // the stair turret of stone hangs on a corbel
     const r = S(129.9); gable(F, gbs, r - 2.9, r + 2.9, -0.5, 0.25, -1.5, 12.4, 18.6, [win(r, 3, 6.4, 9.4, { n: 3, ny: [8.4] }), win(r, 3, 1.4, 4, { n: 3 })], tint, { slit: [0.8, 2.6, 1], back: 4.6 });
     for (let i = 0; i < 54; i++) for (const [a, d] of [[4, m - 5.4], [m + 5.4, F.L - 9.2]]) { // nine broad bands of green slate between purple ones, three courses to a band, every piece a little different
-      const q = (s, f, o = 0) => F.P(s, 0.12 + o - 4.82 * f, 12.58 + o + 7.96 * f), f = i / 54, g = (i + 1) / 54, n = Math.round(Math.abs(d - a) / 3.4), G = Math.floor(i / 3) % 2; for (let k = 0; k < n; k++) { const e = (i % 2 ? 0.5 : 0), s0 = a + (d - a) * Math.max(0, k - e) / n, s1 = a + (d - a) * (k === n - 1 ? 1 : (k + 1 - e) / n), c = 0.86 + 0.28 * ((k * 0.618 + i * 0.382 + (k * i) * 0.17) % 1); T.quad(q(s0, f, 0.03), q(s1, f, 0.03), q(s1, g), q(s0, g), ...U, (G ? [0.175, 0.225, 0.2] : [0.125, 0.098, 0.12]).map((v) => v * c)); } }
+      const q = (s, f, o = 0) => F.P(s, 0.12 + o - 4.82 * f, 12.58 + o + 7.96 * f), f = i / 54, g = (i + 1) / 54, n = Math.round(Math.abs(d - a) / 7), G = Math.floor(i / 3) % 2; for (let k = 0; k < n; k++) { const e = (i % 2 ? 0.5 : 0), s0 = a + (d - a) * Math.max(0, k - e) / n, s1 = a + (d - a) * (k === n - 1 ? 1 : (k + 1 - e) / n), c = 0.86 + 0.28 * ((k * 0.618 + i * 0.382 + (k * i) * 0.17) % 1); T.quad(q(s0, f, 0.03), q(s1, f, 0.03), q(s1, g), q(s0, g), ...U, (G ? [0.175, 0.225, 0.2] : [0.125, 0.098, 0.12]).map((v) => v * c)); } }
     // the ends of the two bars and of the south wing are round, under half cones of slate; rooms in the two corners of the south side are round too
     for (const [u, v, r, a0, e, rise] of [[114.9, -892.35, 5.15, 90, 12.5, 7.96], [202, -892.35, 5.15, -90, 12.5, 7.96], [115.2, -929.8, 9.7, 90, 12.5, 16.6], [166.23, -961.6, 6.4, 180, 13.6, 11]]) {
       const n = r > 9 ? 12 : 8, at = (i, q = r) => { const a = (a0 + i * 180 / n) * Math.PI / 180; return [u + Math.cos(a) * q, v + Math.sin(a) * q]; }, l = Array.from({ length: n + 1 }, (_, i) => at(i)), k = rise / r, w = Math.hypot(r, rise) / 4.6;
@@ -242,9 +242,16 @@ Object.assign(HALLS, {
   },
   // gables with stone window panels on every front, small gables between them
   [JENKINS](P, gbs, tint) {
-    const three = [[1, 3.2], [5.2, 7.9], [9.6, 12.2]]; for (const [d, at, m, w, e, r] of JG) { const F = look(P, d, at, m, w), c = w / 2; gable(F, gbs, 0, w, -0.5, 0.35, -1.5, e, e + r, [-1, 1].flatMap((s) => three.map(([y, z]) => win(c + s * (w / 2 - 1.35), 0.9, y + 0.2, z - 0.4, { n: 1, ring: 0.16 }))), tint, { slit: [2.2, 1.5, 3], back: r > 4 && at < -100 ? 0 : 3 }); diaper(F, gbs, 0, w, e, e + r, 0.375, tint); stoneBay(F, gbs, c, 5, 4.4, 12.9, three.slice(1), 4, 0.35); pane(F, gbs, c, 3.6, 1.1, 3.1, 0.35, 4); }
-    for (const [d, at, m] of [['N', -765.9, 78.9], ['N', -765.9, 85.2], ['N', -765.9, 91.5], ['W', 61, -782], ['W', 61, -791.5]]) { const F = look(P, d, at, m, 5.6); gable(F, gbs, 0, 5.6, -0.4, 0.25, -1.5, 12.2, 16.4, [1.1, 5.2, 9.3].map((y) => win(2.8, 2.9, y, y + 2.2, { n: 3, ring: 0.16 })), tint, { back: 4, kneel: false }); }
-    for (const [d, at, m] of [['N', -765.6, 82.05], ['W', 60.75, -786.8]]) { const F = look(P, d, at, m, 3), h = 3; block(F, gbs, 0, h, -0.4, 0.8, -1.5, 3.9, [{ a: 0.45, b: 2.55, y0: -1.5, y1: 2.1, r: 0.8, pt: true }], { stone: LIME, cap: 0.15 }); portal(F, gbs, 1.5, 2.1, 0.8, { spring: 2.1, rise: 0.8, deep: 0.45, ring: 0.2, oak: [0.42, 0.17, 0.04], head: 2.05 }); }
+    // the bays, the piers with two stone caps at the corners, the courses and the dark net in the gables: the tour's two pictures (tour.nd.edu, Jenkins and Nanovic Halls); the north, south and east ends are drawn alike, which is a guess
+    const three = [[1, 3.2], [5.2, 7.9], [9.6, 12.2]]; for (const [d, at, m, w, e, r] of JG) {
+      const F = look(P, d, at, m, w), c = w / 2, T = gbs.trim; gable(F, gbs, 0, w, -0.5, 0.35, -1.5, e, e + r, [-1, 1].flatMap((s) => three.map(([y, z]) => win(c + s * (w / 2 - 1.5), 0.8, y + 0.2, z - 0.4, { n: 1, ring: 0.16, lite: 1, slim: 1, ny: [y + (z - y) * 0.66] }))), tint, { slit: [2.2, 1.5, 3], back: r > 4 && at < -100 ? 0 : 3 });
+      diaper(F, gbs, 0, w, e, e + r, 0.375, tint, { step: 1.5, from: e + 0.25 }); oriel(F, gbs, c, 5, 4.55, 12.9, three.slice(1), 4, 0.35); pane(F, gbs, c, 3.6, 1.1, 3.1, 0.35, 4); F.flat(T, c - 1.8, c + 1.8, 2.36, 2.48, 0.41, STONE_FRAME);
+      for (const s of [0.4, w - 0.4]) pier(F, gbs, s, 0.8, [[0.5, 7.9], [0.26, Math.min(e - 1.1, 13.2)]], tint, 0.35);
+      for (const [p, q] of [[0.8, c - 2.6], [c + 2.6, w - 0.8]]) F.box(T, p, q, 0.35, 0.43, 4.2, 4.4, LIME); F.box(T, 0.3, w - 0.3, 0.35, 0.42, e - 0.1, e + 0.12, LIME);
+      if (e > 17 && w > 11.1) for (const k of [-1, 1]) { const q = (s, y) => F.P(c + k * s, 0.42, y), v = [q(c - 1.3, e - 0.9), q(0, e + r - 1.75), q(0, e + r - 1.4), q(c - 1.3, e - 0.55)]; T.quad(...(k < 0 ? v : [v[1], v[0], v[3], v[2]]), ...U, LIME); } // a second, lower gable laid before the high one
+    }
+    for (const [d, at, m] of [['N', -765.9, 78.9], ['N', -765.9, 85.2], ['N', -765.9, 91.5], ['W', 61, -782], ['W', 61, -791.5]]) { const F = look(P, d, at, m, 5.6); gable(F, gbs, 0, 5.6, -0.4, 0.25, -1.5, 12.2, 16.4, [1.1, 5.2, 9.3].map((y) => win(2.8, 2.9, y, y + 2.2, { n: 4, ring: 0.16, lite: 1, slim: 1, ny: [y + 1.5] })), tint, { back: 4, kneel: false }); }
+    for (const [d, at, m] of [['N', -765.6, 82.05], ['W', 60.75, -786.8]]) { const F = look(P, d, at, m, 3), h = 3; block(F, gbs, 0, h, -0.4, 0.8, -1.5, 3.9, [{ a: 0.45, b: 2.55, y0: -1.5, y1: 2.1, r: 0.8, pt: true }], { stone: LIME, cap: 0.15 }); portal(F, gbs, 1.5, 2.1, 0.8, { spring: 2.1, rise: 0.8, deep: 0.45, ring: 0.2, oak: [0.42, 0.17, 0.04], head: 2.05, bead: false }); }
     lantern(P, gbs, 76.3, -807.9, 0.85, 21.5, 26, [[0.95, 26.1], [0.75, 26.7], [0.4, 27.2], [0.12, 27.5], [0.02, 27.9]], { open: [0.6, 24, 25.6] }); // over the crossing of the roofs
     { // the arcade at the back of the court: five pointed openings before a dark walk
       const F = look(P, 'W', 70.8, -818.05, 19.7), T = gbs.trim, n = 5, p = F.L / n, hs = Array.from({ length: n }, (_, i) => ({ a: p * (i + 0.5) - 1.25, b: p * (i + 0.5) + 1.25, y0: -1.5, y1: 2.1, r: 1.35, pt: true }));
@@ -265,11 +272,6 @@ Object.assign(HALLS, {
 const OAK = [0.40, 0.145, 0.04], JG = [['N', -763.9, 68.1, 14.2, 13.8, 5.9], ['N', -763.9, 100.9, 11.2, 13.8, 5.9], ['W', 57.3, -802.6, 11.2, 17.5, 6], ['W', 57.3, -771.3, 11, 13.8, 5.1], ['W', 64.2, -834.5, 13.1, 16.2, 7.5], ['S', -841, 83.3, 11.3, 17.5, 5.2], ['S', -841, 115.2, 9.6, 17.5, 5.4], ['E', 123.2, -833.45, 11, 16.2, 7.2]];
 // a flat stone cover
 const lid = (P, gbs, pts, y) => { const q = pts.map((p) => W(P(...p), y)); gbs.trim.quad(q[0], q[1], q[2], q[3], ...U, LIME); };
-function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n }) {
-  prism(P, gbs, octagon(u, v, 2.3), -1.5, top, { tint, cap: 0.2, courses: [0.74, 3.14, 4.24, 6.64, 7.74, 10.14, 11.24, 13.64],  wins: (i, L) => (i > 3 && i < 7 ? [] : [1.1, 4.6, 8.1, 11.6].map((y) => win(L / 2, L - 0.5, y, y + 2, { n: 1, ny: [y + 0.7], ring: 0.2, frame: [0.05, 0.045, 0.04], w: 0.06 }))) });
-  const F = face(P, u1, at, u0, at), T = gbs.trim, G = gbs.glass || gbs.units, FR = [0.045, 0.042, 0.04]; F.box(T, 0, F.L, -0.6, 0.25, -1.5, n, LIME, false, false); for (let i = 0; i < 4; i++) { const y = i ? 0.9 + i * 3.4 : 0; F.flat(G, 0.35, F.L - 0.35, y, y + 2.5, 0.27, [1, 1, 1]); for (let j = 0; j <= 3; j++) { const s = 0.35 + (F.L - 0.7) * j / 3; F.box(T, s - 0.05, s + 0.05, 0.2, 0.34, y, y + 2.5, FR); } F.flat(T, 0.35, F.L - 0.35, y + 1.7, y + 1.78, 0.35, FR); }
-  { const n2 = 8, y = 2.75, c = F.L / 2, p = (i, k) => { const t = i / n2, s = c + (t - 0.5) * (F.L + 1); return F.P(s, 0.2 + (2.6 - 1.2 * (2 * t - 1) ** 2) * k, y); }, up = (q, d) => [q[0], q[1] + d, q[2]], WH = [0.72, 0.72, 0.7]; for (let i = 0; i < n2; i++) { const a = p(i, 0), b = p(i + 1, 0), d = p(i + 1, 1), e = p(i, 1); T.quad(up(e, 0.35), up(d, 0.35), up(b, 0.35), up(a, 0.35), ...U, WH); T.quad(a, b, d, e, ...U, WH); T.quad(e, d, up(d, 0.35), up(e, 0.35), ...U, WH); } }
-}
 // Pasquerilla East: small windows by twos between the piers, four storeys; none on the ground floor beside the dark openings of the inner corner, none where the corner is glazed
 const LOW = { [PASQUERILLAS[0]]: [[475, 96, 459.4, 96, [[4.2, 8.6], [10.2, 14.6]], 475], [475, 109, 475, 96, [[1.6, 8.8]], 475]], // [the wall, from, to; its openings; where the glazed corner stands]
   [PASQUERILLAS[1]]: [[374, 82.9, 358.6, 82.9, [[1.2, 6.2], [8.2, 13.2]]], [383.6, 84.4, 374, 84.4, [[1.6, 7.7]]], [358.6, 82.9, 358.6, 103, [[1.2, 3.5], [4.7, 7], [8.2, 10.5]]]] };
@@ -326,7 +328,7 @@ const SOLID = {
   [JENKINS]: [...porch(80.55, 83.55, -766, -764.8, 'N', 82.05, 1.05, 0.45), ...porch(59.95, 61, -788.3, -785.3, 'W', -786.8, 1.05, 0.45)],
 };
 export function hallSolids(b) {
-  const P = turn(b.ax), l = SOLID[b.id] || (LINKS[b.id] && [octagon(...LINKS[b.id].bay, 2.3), box(LINKS[b.id].link[0], LINKS[b.id].link[1], LINKS[b.id].link[2] - 0.6, LINKS[b.id].link[2] + 0.25)]); if (!l) return null; if (b.id === JENKINS && l.length < 7) for (const [d, at, m, w] of JG) { const e = d === 'N' || d === 'E' ? 0.35 : -0.35, r = [at, at + e].sort((x, y) => x - y); l.push(d === 'N' || d === 'S' ? box(m - w / 2, m + w / 2, ...r) : box(...r, m - w / 2, m + w / 2)); }
+  const P = turn(b.ax), l = SOLID[b.id] || (LINKS[b.id] && [octagon(...LINKS[b.id].bay, 2.3), box(LINKS[b.id].link[0], LINKS[b.id].link[1], LINKS[b.id].link[2] - 0.6, LINKS[b.id].link[2] + 0.25)]); if (!l) return null; if (b.id === JENKINS && l.length < 7) for (const [d, at, m, w] of JG) { const e = d === 'N' || d === 'E' ? 0.35 : -0.35, r = [at, at + e].sort((x, y) => x - y); l.push(d === 'N' || d === 'S' ? box(m - w / 2, m + w / 2, ...r) : box(...r, m - w / 2, m + w / 2)); const y = [at, at + e * 2.43].sort((a2, b2) => a2 - b2); for (const g of [-1, 1]) { const c = m + g * (w / 2 - 0.4); l.push(d === 'N' || d === 'S' ? box(c - 0.4, c + 0.4, ...y) : box(...y, c - 0.4, c + 0.4)); } }
   return l.map((o) => o.map((q) => P(...q)));
 }
 

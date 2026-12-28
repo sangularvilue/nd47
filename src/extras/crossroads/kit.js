@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GeoBuilder } from '../../geo.js';
 
-const PALE = [0.590, 0.548, 0.462], PALE2 = [0.51, 0.47, 0.392], DARK = [0.04, 0.036, 0.032], BRONZE = [0.075, 0.056, 0.038], ONE = [1, 1, 1], ROOM = [4.3, 4.1];
+const PALE = [0.590, 0.548, 0.462], PALE2 = [0.51, 0.47, 0.392], DARK = [0.04, 0.036, 0.032], BRONZE = [0.075, 0.056, 0.038], OAK = [0.37, 0.14, 0.042], PULL = [0.40, 0.33, 0.22], ONE = [1, 1, 1], ROOM = [4.3, 4.1];
 
 export class Parts {
   constructor() { this.brick = new GeoBuilder(); this.stone = new GeoBuilder(true); this.glass = new GeoBuilder(); this.pane = []; this.grille = new GeoBuilder(); this.slots = new GeoBuilder(); this.near = new GeoBuilder(true); this.nearBrick = new GeoBuilder(); this.rain = []; this.roof = [new GeoBuilder(), new GeoBuilder(), new GeoBuilder()]; }
@@ -44,7 +44,7 @@ export class Front {
   glassPane(t0, t1, h0, h1, o, hi = null) { // hi: heights at the two top corners below an arch
     const g = this.p.glass, [a, b] = hi || [h1, h1], u = (t, h) => [t / ROOM[0], (h - this.h0) / ROOM[1]]; g.quad(this.P(t0, o, h0), this.P(t1, o, h0), this.P(t1, o, b), this.P(t0, o, a), u(t0, h0), u(t1, h0), u(t1, b), u(t0, a), ONE);
   }
-  frameOf(x0, w, y0, h, list) { for (const [x, y] of list) this.p.pane.push(x - x0, y - y0, w, h); }
+  frameOf(x0, w, y0, h, list, lit = false) { for (const [x, y] of list) this.p.pane.push(x - x0, y - y0, lit ? -w : w, h); } // lit: a hall with its lamps on behind the glass
 
   // one window: [w, h0, h1, { rise, lights, trans: [heights], span: [[h0, h1]], sur, deep, frame }]
   window(t, w, y0, y1, { rise = 0, lights = 1, trans = [], span = [], sur = 0, deep = 0.46, sill = false, stoneJamb = false } = {}) {
@@ -126,13 +126,16 @@ export class Front {
     this.box(p.stone, t - w / 2 + c - 0.1, t + w / 2 - c + 0.1, h1 - 0.3, h1 + 0.12, 0, d + 0.12, PALE); this.box(p.stone, t - w / 2 + c, t + w / 2 - c, h0 - 0.55, h0, 0, d * 0.55, PALE2);
   }
   // deep entrance: glazed doors behind a stone frame with a flat lintel
-  entrance(t, w, h, { lights = 4, deep = 1.5, lintel = 0.75, jamb = 0.55, ground = this.h0 } = {}) {
+  entrance(t, w, h, { lights = 4, deep = 1.5, lintel = 0.75, jamb = 0.55, ground = this.h0, oak = false } = {}) {
     const p = this.p, a = t - w / 2, b = t + w / 2, y0 = ground, y1 = ground + h; this.holes.push({ a, b, h0: this.h0, h1: y1 }); this.reveal(a, b, y0 + 0.02, y1, deep, p.stone);
     this.box(p.stone, a - jamb, a, y0, y1, 0, 0.14, PALE, { top: false, bot: false }); this.box(p.stone, b, b + jamb, y0, y1, 0, 0.14, PALE, { top: false, bot: false }); this.box(p.stone, a - jamb - 0.12, b + jamb + 0.12, y1, y1 + lintel, 0, 0.2, PALE); this.box(p.stone, a - jamb - 0.2, b + jamb + 0.2, y1 + lintel, y1 + lintel + 0.16, 0, 0.3, PALE);
     const lw = w / lights, dh = y0 + 2.45;
-    for (let i = 0; i < lights; i++) for (const [v0, v1] of [[y0 + 0.03, dh], [dh, y1]]) { const x0 = a + lw * i, x1 = x0 + lw; this.glassPane(x0, x1, v0, v1, -deep); this.frameOf(x0, lw, v0, v1 - v0, [[x0, v0], [x1, v0], [x1, v1], [x0, v0], [x1, v1], [x0, v1]]); }
-    for (let i = 0; i <= lights; i++) this.box(p.stone, a + lw * i - 0.05, a + lw * i + 0.05, y0, y1, -deep, -deep + 0.12, BRONZE, { top: false, bot: false }); this.box(p.stone, a, b, dh - 0.05, dh + 0.08, -deep, -deep + 0.12, BRONZE, { ends: false });
-    for (let i = 0; i < lights; i++) { const x = a + lw * (i + (i % 2 ? 0.14 : 0.86)); this.box(p.near, x - 0.018, x + 0.018, y0 + 0.85, y0 + 1.45, -deep + 0.07, -deep + 0.11, [0.09, 0.075, 0.055]); }
+    const z = -deep, FR = oak ? OAK : BRONZE, bar = (u0, u1, v0, v1, o0, o1, c, g = p.stone) => this.box(g, u0, u1, v0, v1, z + o0, z + o1, c);
+    for (let i = 0; i < lights; i++) for (const [v0, v1] of [[y0 + 0.03, dh], [dh, y1]]) { const x0 = a + lw * i, x1 = x0 + lw; this.glassPane(x0, x1, v0, v1, z); this.frameOf(x0, lw, v0, v1 - v0, [[x0, v0], [x1, v0], [x1, v1], [x0, v0], [x1, v1], [x0, v1]], true); }
+    for (let i = 0; i <= lights; i++) bar(a + lw * i - 0.05, a + lw * i + 0.05, y0, y1, 0, 0.12, FR); bar(a, b, dh - 0.05, dh + 0.08, 0, 0.12, FR);
+    for (let i = 0; i < lights; i++) { // each leaf: two stiles, a deep foot rail with its kick plate, a head rail, a pull on both sides of the meeting stile
+      const s = a + lw * i + 0.06, t = a + lw * (i + 1) - 0.06, k = oak ? 0.115 : 0.07, foot = y0 + (oak ? 0.3 : 0.24), top = dh - 0.06; for (const [u, v] of [[s, s + k], [t - k, t]]) bar(u, v, y0 + 0.02, top, 0, 0.06, FR, p.near); bar(s + k, t - k, y0 + 0.02, foot, 0, 0.055, FR, p.near); bar(s + k, t - k, top - 0.12, top, 0, 0.055, FR, p.near); bar(s + 0.05, t - 0.05, y0 + 0.04, y0 + 0.2, 0.055, 0.068, PULL, p.near);
+      const x = i % 2 ? s + k / 2 : t - k / 2; bar(x - 0.017, x + 0.017, y0 + 0.8, y0 + 1.45, 0.1, 0.135, PULL, p.near); for (const y of [0.86, 1.36]) bar(x - 0.012, x + 0.012, y0 + y, y0 + y + 0.03, 0.05, 0.11, PULL, p.near); }
   }
   // tall stone ornament beside an entrance: a shaft with a foot, a middle block and a pointed head
   ornament(t, h0, h1) {

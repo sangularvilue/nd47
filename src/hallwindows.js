@@ -8,7 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch } from './materials.js';
 import { GLASS_GLSL, glassUniforms, MAS } from './masonry.js';
 
-const DORM = /^(Sorin|Walsh|StEdwards|ZahmCavanaugh)/, HUNG = /^(MainBuilding|LaFortune|StEdwards|Washington|Crowley)/, // frames modelled as two sashes one above the other; the others are casements
+const DORM = /^(Sorin|Walsh|StEdwards|ZahmCavanaugh)/, HUNG = /^(Sorin|MainBuilding|LaFortune|StEdwards|Washington|Crowley)/, // frames modelled as two sashes one above the other; the others are casements
   tables = new Map(), hallOf = (name) => name.split('.')[0];
 const hash = (a, b, c) => { let h = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
 const CELL = 4, key = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
