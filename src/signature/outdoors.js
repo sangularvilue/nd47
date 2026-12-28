@@ -13,9 +13,9 @@ import { prepareBeyond, beyondParts, beyondGround } from './beyond.js';
 import { lots } from './lots.js';
 import { prepareMore, moreParts, moreGround, COTTAGES } from './outdoors2.js';
 
-const BLUE = 0x49668a, TAN = 0xa8977b, CLAY = 0x6d4a3d, CONC = 0xaaa394, PALE = 0xb9b5aa, GREY = 0x8f8d88, BRICK = 0x865c4a, GREEN = 0x526e35, SAND = 0xc4b48f, SLATE = 0x55534f;
+const BLUE = 0x49668a, TAN = 0xa8977b, CLAY = 0x6d4a3d, CONC = 0xaaa394, PALE = 0xb9b5aa, GREY = 0x8f8d88, GREY2 = 0xa9a9a5, BRICK = 0x865c4a, GREEN = 0x526e35, SAND = 0xc4b48f, SLATE = 0x55534f;
 const PEACE = [-206.4, 26.4], CIRCLE = [37, -422.5], POOL_RING = [424, -172.9], IRISH_RING = [278.3, -1085.5], SMALL = [-203.7, 6.3], STAND = 662297395, STANDS = [STAND, 662297396, 662297397, 594297312], CHAPEL = 1188700525;
-const DIAL = [612.85, -318.05], RED = 0x7d4a3e; // the round terrace with a compass and a sundial before Jordan Hall: size and place from the lawns round it (OpenStreetMap); looks: tour.nd.edu/locations/jordan-hall-of-science
+const DIAL = [612.85, -318.05], RED = 0x80584c; // the round terrace with a compass and a sundial before Jordan Hall: size and place from the lawns round it (OpenStreetMap); looks: tour.nd.edu/locations/jordan-hall-of-science
 const TAU = Math.PI * 2, polar = ([x, y], r, a) => [x + Math.cos(a) * r, y + Math.sin(a) * r], deg = (a) => a * Math.PI / 180;
 const ring = (c, r, n = 48) => Array.from({ length: n }, (_, i) => polar(c, r, i / n * TAU));
 const oval = (c, a, b, turn = 0, n = 20) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, u = Math.cos(t) * a, v = Math.sin(t) * b, k = Math.cos(deg(turn)), s = Math.sin(deg(turn)); return [c[0] + u * k - v * s, c[1] + u * s + v * k]; });
@@ -33,6 +33,7 @@ const PINS = GREENS.map(([x, y]) => [x + 2, y - 3]), TREE = [26, -414];
 
 // Before water, ground and walks are made: what lies on the ground, and what the older survey has standing there
 export function prepareOutdoors(data) {
+  if (TER.t) TER.t.flatten(ring(DIAL, 7.8, 32), Math.min(...ring(DIAL, 5.4, 16).map(h))); // a level terrace before Jordan Hall: the survey has bumps of a few centimetres
   if (data.outdoors) return; const L = data.outdoors = [], near = (p, c, r) => Math.hypot(p[0] - c[0], p[1] - c[1]) < r;
   // area t 'track': bare for grass and beds; `lift` over the ground, `disc` if feet should know
   const lay = (o, col, hl = [], x = {}) => { const a = { t: 'track', n: '', o, hl, col, ...x }; data.areas.push(a); L.push(a); return a; };
@@ -48,8 +49,8 @@ export function prepareOutdoors(data) {
   for (let i = 0; i < 6; i++) { const r1 = 10.3 - i * 1.2; lay(ring(PEACE, r1, 40), i % 2 ? GREY : PALE, [ring(PEACE, i < 5 ? r1 - 1.2 : 1.4, 40)], { lift: 0.05 }); } lay(ring(SMALL, 5.2, 28), PALE, [ring(SMALL, 2.4, 28)], { lift: 0.05 });
   // Jordan Hall: the forecourt from the pointed doorway to the terrace, as wide as the survey's lawns leave it; the terrace of concrete in a ring of brick, the star of eight points
   data.areas.push({ t: 'plaza', n: '', o: [[606.6, -291.9], [607.3, -296.2], [606.6, -299.8], [606.9, -303], [609.4, -304.4], [609.5, -306.4], [608.7, -310.9], [610.6, -310.8], [615.2, -310.8], [615.9, -310.5], [614.6, -306], [614.7, -304.1], [616.8, -301.9], [616.8, -299.2], [615.6, -295.8], [615.3, -291.6]], hl: [] });
-  data.roads = data.roads.filter((r) => !(r.f && r.p.length > 6 && r.p.every((p) => near(p, DIAL, 6.5)))); { const star = Array.from({ length: 16 }, (_, i) => polar(DIAL, i % 2 ? 1.25 : i % 4 ? 2.7 : 4.5, deg(90 + i * 22.5 + 2.6))), z = { lift: 0.05 };
-    lay(ring(DIAL, 7.6, 44), RED, [ring(DIAL, 6.45, 44)], z); lay(ring(DIAL, 6.45, 44), PALE, [star], z); lay(star, 0x8f6152, [ring(DIAL, 0.95, 12)], z); lay(ring(DIAL, 0.95, 12), PALE, [], z);
+  data.roads = data.roads.filter((r) => !(r.f && r.p.length > 6 && r.p.every((p) => near(p, DIAL, 6.5)))); { const z = { lift: 0.05 }; // photograph and aerial: a pale field, a broad ring of red granite, a rim of tan pavers under the benches
+    lay(ring(DIAL, 7.6, 44), 0x94826a, [ring(DIAL, 6.25, 44)], z); lay(ring(DIAL, 6.25, 44), RED, [ring(DIAL, 5.35, 44)], z); lay(ring(DIAL, 5.35, 44), GREY2, [], z);
     for (const a of [178, 162, 140, 124, 56, 40, 18, 2]) { const t = deg(a), [x, y] = polar(DIAL, 6.95, t); data.props?.push({ k: 'bench', x, y, a: Math.atan2(-Math.cos(t), Math.sin(t)) - Math.PI / 2 }); } }
   // Notre Dame Circle as rebuilt in 2025: a round terrace, a walk through the garden south of it
   for (const [r0, r1, c] of [[1.25, 3.2, CONC], [3.2, 3.5, SLATE], [3.5, 6.2, CONC], [6.2, 6.5, SLATE], [6.5, 9.3, CONC]]) lay(ring(CIRCLE, r1, 40), c, [ring(CIRCLE, r0, 40)], { lift: 0.085 }); lay(ring(CIRCLE, 1.25, 24), 0x4a3b26, [], { lift: 0.085 }); lay(band(CIRCLE, 13.7, 15.6, 184, 356, 30), TAN);
@@ -161,9 +162,23 @@ function circle(gbs, out) {
   const s = polar(C, 9.6, Math.PI / 2), y = h(s); for (const [w, a, b, c] of [[1.0, -0.3, 0.3, LIME_D], [0.8, 0.3, 1.75, LIME], [0.9, 1.75, 1.9, LIME_D]]) post(trim, s, w, w, 0, y + a, y + b, c); out.colliders.push({ o: foot(s, 1, 1, 0), n: '' }); out.lady = { p: s, y: y + 1.9 };
 }
 
+// the rose laid in the field: joints, a ring of dark and pale hours, eight long points of red granite with short ones between, the letters of the winds
+function compass(w) {
+  const G = new Map(), t0 = deg(2.6), at = (r, a, e) => W(polar(DIAL, r, a), 0.052 + e / 3), DK = 0x2b2b2c, WH = 0xd6d5cf, JT = 0x6f6f6c, R1 = 0x6e3a30, R2 = 0x935c50, BRONZE = 0x4d402f;
+  const q = (a, b, c, d, col) => { let g = G.get(col); if (!g) G.set(col, g = new GeoBuilder()); const up = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) < 0, l = up ? [a, b, c, d] : [d, c, b, a]; g.quad(...l, ...l.map((p) => [p[0] / 4, p[2] / 4]), [1, 1, 1]); };
+  const arcs = (r, w, n, col, e) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + t0, b = (i + 1) / n * TAU + t0, c = col(i); if (c) q(at(r - w, a, e), at(r + w, a, e), at(r + w, b, e), at(r - w, b, e), c); } };
+  arcs(3.68, 0.075, 120, (i) => (i % 2 ? WH : DK), 0.008); arcs(2.35, 0.012, 48, () => JT, 0.007); arcs(5.34, 0.014, 60, () => JT, 0.007);
+  for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU + t0, L = (r) => 0.013 / r; for (const [r0, r1] of [[2.35, 3.6], [3.76, 5.33]]) if (i % 2 || r0 > 3) q(at(r0, a - L(r0), 0.007), at(r1, a - L(r1), 0.007), at(r1, a + L(r1), 0.007), at(r0, a + L(r0), 0.007), JT); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + t0, l = i % 2 ? 1.65 : i % 4 ? 2.6 : 2.72, w = i % 2 ? 0.14 : i % 4 ? 0.17 : 0.25, e = i % 2 ? 0.01 : 0.013; for (const s of [-1, 1]) { const c = at(0.6, a, e), t = at(l, a, e), b = at(1.0, a + s * w, e); q(...(s < 0 ? [c, b, t, t] : [c, t, t, b]), s < 0 ? R1 : R2); } }
+  // strokes on a field 1 wide and 1.3 high, read from the middle outwards
+  const S = [[0.92, 1.05], [0.7, 1.26], [0.32, 1.28], [0.1, 1.06], [0.2, 0.8], [0.76, 0.52], [0.92, 0.26], [0.7, 0.03], [0.28, 0.03], [0.06, 0.24]], GL = { N: [[[0.05, 0], [0.05, 1.3], [0.95, 0], [0.95, 1.3]]], E: [[[0.95, 0], [0.1, 0], [0.1, 1.3], [0.95, 1.3]], [[0.1, 0.67], [0.75, 0.67]]], W: [[[0, 1.3], [0.27, 0], [0.5, 1.0], [0.73, 0], [1, 1.3]]], S: [S] };
+  ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'].forEach((word, i) => { const a = i / 8 * TAU + t0, k = word.length > 1 ? 0.3 : 0.42, o = polar(DIAL, 3.0, a), u = [-Math.sin(a), Math.cos(a)], v = [-Math.cos(a), -Math.sin(a)]; // they stand with the foot to the rim
+    [...word].forEach((c, j) => { const x0 = (j - (word.length - 1) / 2) * 1.25 - 0.5; for (const l of GL[c]) for (let n = 0; n + 1 < l.length; n++) { const P = ([x, y]) => [0, 1].map((d) => o[d] + (u[d] * (x + x0) + v[d] * (y - 0.65)) * k), A = P(l[n]), B = P(l[n + 1]), d = [B[0] - A[0], B[1] - A[1]], m = Math.hypot(...d), t = 0.028, n0 = [-d[1] / m * t, d[0] / m * t], e = [d[0] / m * t * 0.7, d[1] / m * t * 0.7], X = (p, s, f) => { const r = [p[0] + n0[0] * s + e[0] * f, p[1] + n0[1] * s + e[1] * f]; return W(r, 0.057); }; q(X(A, -1, -1), X(B, -1, 1), X(B, 1, 1), X(A, 1, -1), BRONZE); } }); });
+  for (const [col, g] of G) w.add(g, col, 12);
+}
 // the sundial: a six-sided stone stand with pointed niches and moulded rims, a bronze plate, the gnomon and two rings on it. Sizes by eye against the benches
 function dial(gbs, out) {
-  const { trim } = gbs, fine = gbs.fine || gbs.detail || trim, y = h(DIAL) + 0.05, BRONZE = [0.10, 0.075, 0.05]; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, w = 0.036, q = (r, t) => W(polar(DIAL, r, t), y + 0.006); fine.quad(q(5.0, a - w / 2), q(5.35, a - w / 2), q(5.35, a + w / 2), q(5.0, a + w / 2), [0, 0], [1, 0], [1, 1], [0, 1], shade(DARK, 1.5)); }
+  const { trim } = gbs, fine = gbs.fine || gbs.detail || trim, y = h(DIAL) + 0.05, BRONZE = [0.10, 0.075, 0.05]; 
   round(trim, DIAL, [[1.02, -0.2], [1.02, 0.14], [0.94, 0.17], [0.86, 0.17], [0.86, 0.28], [0.80, 0.34]], y, 6, LIME_D); round(trim, DIAL, [[0.80, 1.18], [0.86, 1.22], [0.95, 1.30], [0.95, 1.38], [0.90, 1.42], [0, 1.42]], y, 6, LIME);
   for (let i = 0; i < 6; i++) { const F = new Face(polar(DIAL, 0.8, (i + 1) / 6 * TAU), polar(DIAL, 0.8, i / 6 * TAU)), G = F.n[0] * Math.cos((i + 0.5) / 6 * TAU) + F.n[1] * Math.sin((i + 0.5) / 6 * TAU) > 0 ? F : new Face(polar(DIAL, 0.8, i / 6 * TAU), polar(DIAL, 0.8, (i + 1) / 6 * TAU)), m = G.L / 2, w = 0.24, top = (x) => y + 0.86 + 0.24 * (1 - (Math.abs(x) / w) ** 1.6);
     for (let k = 0; k < 8; k++) { const a = -w + k * w / 4, b = a + w / 4; trim.quad(G.P(m + a, 0, top(a)), G.P(m + b, 0, top(b)), G.P(m + b, 0, y + 1.2), G.P(m + a, 0, y + 1.2), [0, 0], [1, 0], [1, 1], [0, 1], LIME); trim.quad(G.P(m + a, -0.16, top(a)), G.P(m + b, -0.16, top(b)), G.P(m + b, 0, top(b)), G.P(m + a, 0, top(a)), [0, 0], [1, 0], [1, 1], [0, 1], shade(LIME_D, 0.7)); trim.quad(G.P(m + a, -0.16, y + 0.3), G.P(m + b, -0.16, y + 0.3), G.P(m + b, -0.16, top(b)), G.P(m + a, -0.16, top(a)), [0, 0], [1, 0], [1, 1], [0, 1], shade(LIME_D, 0.45)); }
@@ -243,6 +258,6 @@ export function outdoorParts(gbs, data, out) { ballpark(gbs, data, out); goals(g
 export function outdoorGround(scene, data, out, { mat, stone, tiles, lite }) {
   const F = flat(); for (const a of data.outdoors || []) { const gb = new GeoBuilder(); capPoly(gb, a.o, a.hl, a.lift || 0.03, 4, [1, 1, 1]); F.add(gb, a.col, a.len || 9); }
   for (const g of tiles(F.build(), 560)) { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 0; scene.add(m); }
-  const w = flat(); w.add(lines(data), 0xd8d8d2, 12); out.outdoorTris = [F.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
+  const w = flat(); w.add(lines(data), 0xd8d8d2, 12); compass(w); out.outdoorTris = [F.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
   scene.add(...graves(lite, stone, out)); moreGround(scene, out, { tiles, lite }); beyondGround(scene, out, { lite, data }); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085], [DIAL, 7.6, 0.05]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
 }
