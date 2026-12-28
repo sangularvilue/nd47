@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 28 Dec 2026 · Age range
+
+5e16895 adds [ten age variants and a synchronized three-stage clip](../docs/character/cast.html#ages). [Edit Soren](../character.html?take=ages&actor=Soren) or try the [unlabeled study](../docs/character/age-study.html) first. Section 66 of the [handoff](../docs/character/HANDOFF.md) has reproduction commands and visual failures. Keep the original adult audition as the comparison. The new optional maturity control defaults to zero. The 58 tests, editor, both review pages, media and ZIP checks passed. Younger faces still read too old and the cast remains visibly CG. No human study results or live campus changes.
+
 ## 28 Dec 2026 · Ten-person cast
 
 Open the [cast review](../docs/character/cast.html) or [switch actors at frame 115](../character.html?take=audition). 0ac0687 adds the shared ten-identity rig, 592cf63 the initial synchronized studies and 028167c the corrected eye fit for Amara and Tomas. Adopt the face packs with the identity and lid modules as a set. Sections 63–65 of the [handoff](../docs/character/HANDOFF.md) document scripts, checks and limitations. Wardrobe is held fixed. The ten-person video shows 7.75 seconds of offline WebGL playback, the Cycles video shows one second on two actors and the Cycles sheet shows all ten. Keep this in review. Hair, skin sheen and the timing of smiles still look synthetic. No live campus entry point was changed.
