@@ -104,7 +104,7 @@ export function peopleShader(sh, u) {
   Object.assign(sh.uniforms, u);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying float vCut; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
     .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * cwNormal(normal);')
-    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp((uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy) - 0.5) * 1.6 + 0.5, 0.0, 1.0); vCuv = uv; vCp = position;');
+    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp((uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy) - 0.5) * 1.6 + 0.5, 0.0, 1.0); { vec3 e = cameraPosition - instanceMatrix[3].xyz; if (e.y > 0.0 && e.y < 2.0) vCut *= smoothstep(0.20, 0.30, length(e.xz)); } /* a lens inside somebody shows no linings: they dissolve */ vCuv = uv; vCp = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
     .replace('#include <map_fragment>', `
       { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; if (n >= vCut) discard; }

@@ -94,7 +94,7 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
 
 let post;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 30000);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 30000); // near: at 0.3 m the camera cut the hood and collar of whoever stood right before it open; the depth is logarithmic, a smaller one costs no precision
 
 // --- sky & sun: a late October afternoon, see src/sun.js
 const sunDir = new THREE.Vector3(...sunVector());
