@@ -5,6 +5,7 @@ import { patch, windPatch, G } from './materials.js';
 import { TER } from './terrain.js';
 import { groundUniforms, MAPS_GLSL } from './ground.js';
 import { Lying } from './lying.js';
+import { buildThicket, MIRRORED } from './lakeshore.js';
 import { leafMaterial, spray, LEAF_LIGHT, TRANS } from './eztrees.js';
 import { cardGeometry, shrubCards } from './treegen.js';
 import { mulberry, GeoBuilder, W, inPoly } from './geo.js';
@@ -93,7 +94,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
         diffuseColor.rgb *= lc * mix(lt.rgb * mix(2.7, 1.35 * (1.0 + 0.9 * c2 + 1.3 * c3), far), vec3(0.95), stray);          // from afar one sees the shadows between the leaves too`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.0); material.specularF90 = 0.0;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 3.1;'); // a thousand leaves at a thousand angles: no common sheen against the sun
   });
-  const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit);
+  const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit); MIRRORED.hide.push(lit); // flat on the ground: from under the water nothing of it is seen
   const lying = NG && spray.leaf ? new Lying(spray.leaf, NG, leafLit, common) : null; if (lying) group.add(lying.group); // single leaves close by
   let key = '';
   return { mesh: group, lying, update(cam, trees) {
@@ -141,7 +142,7 @@ export function buildUndergrowth(data, scene, T, draped) {
     }
   }
   for (const w of data.areas) {
-    if (w.t !== 'water' || w.o.length) continue; // cattails and sedge: water.js
+    if (w.t !== 'water' || w.o.length) continue; // cattails and sedge: lakeshore.js
     for (let i = 0; i < w.o.length; i++) {
       const a = w.o[i], c = w.o[(i + 1) % w.o.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);
       for (let s = 0; s < L; s += 2.2) if (rng() < 0.35) reeds.push([a[0] + (c[0] - a[0]) * s / L + (rng() - 0.5), a[1] + (c[1] - a[1]) * s / L + (rng() - 0.5), 0.8 + rng() * 0.6]);
@@ -162,7 +163,8 @@ export function buildUndergrowth(data, scene, T, draped) {
     }
   }
   if (bed.count && !T.lite) { const g = draped(bed, 3), set = T.scan?.forest_leaves_02 ? T.scan.set('forest_leaves_02', 1, { color: 0x6b5140 }) : { color: 0x3a2a1e, roughness: 1 }; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial(set)); m.receiveShadow = true; scene.add(m); }
-  const update = (cam) => { for (const { ims, c, r } of groups) { const d = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) - r, n = d < (T.lite ? 12 : 26); ims[0].visible = n; ims[1].visible = !n && d < 260; } };
+  const thicket = buildThicket(data, scene, T); // round the lakes
+  const update = (cam) => { thicket.update(cam); for (const { ims, c, r } of groups) { const d = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) - r, n = d < (T.lite ? 12 : 26); ims[0].visible = n; ims[1].visible = !n && d < 260; } };
   // reeds: crossed thin blades
   const rparts = [];
   for (let k = 0; k < 9; k++) { const p = new THREE.PlaneGeometry(0.05, 1.4); p.translate(0, 0.7, 0); p.rotateZ((rng() - 0.5) * 0.35); p.rotateY(rng() * Math.PI); p.translate((rng() - 0.5) * 0.5, 0, (rng() - 0.5) * 0.5); rparts.push(p); }
@@ -179,5 +181,5 @@ export function buildUndergrowth(data, scene, T, draped) {
     im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
   };
   place(reedG, reedM, reeds, -0.3, [0.15, 0.35, 0.55]);
-  return { update, beds: data.beds.length, shrubs: shrubs.length, reeds: reeds.length };
+  return { update, beds: data.beds.length, shrubs: shrubs.length, reeds: reeds.length, thicket: thicket.count, floating: thicket.floats };
 }

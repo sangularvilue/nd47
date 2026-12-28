@@ -6,7 +6,8 @@ import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, kerbTop, Pa
 import { smoothRoads, clearTrunks } from './roads.js';
 import { lotBays, BAY as STALL } from './bays.js';
 import { tiled } from './ranges.js';
-import { waterSurface, waveTexture, shoreline } from './water.js';
+import { waterSurface, waveTexture } from './water.js';
+import { shoreline, thicketFloor } from './lakeshore.js';
 import { buildTrees } from './foliage.js';
 import { SURF } from './surface.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
@@ -184,7 +185,7 @@ export function buildWorld(data, T, scene, env) {
       const kb = new GeoBuilder(), out2 = outset(r, 0.62), top = Math.max(...out2.map((p) => TER.h(p[0], p[1]))) + 0.4; for (let i = 0; i < r.length; i++) { const j2 = (i + 1) % r.length, V = (p, y) => [p[0], y, -p[1]], L = Math.hypot(r[j2][0] - r[i][0], r[j2][1] - r[i][1]), uv = [[0, 0], [L, 0], [L, 0.6], [0, 0.6]], q = (A, B, C, D) => kb.quad(A, B, C, D, ...uv, [1, 1, 1]); q(V(out2[i], top - 1.4), V(out2[j2], top - 1.4), V(out2[j2], top), V(out2[i], top)); q(V(out2[i], top), V(out2[j2], top), V(r[j2], top), V(r[i], top)); q(V(r[i], top), V(r[j2], top), V(r[j2], lv - 0.3), V(r[i], lv - 0.3)); }
       const km = new THREE.Mesh(kb.build(), limestone(new THREE.MeshStandardMaterial({ color: 0x94827a, roughness: 0.6, side: THREE.DoubleSide }))); km.castShadow = km.receiveShadow = true; scene.add(km);
     }
-    const shore = shoreline(waterPolys.filter((a) => a.o.length > 20 && a.level != null), scene, T); out.mirrorHide.push(...shore.objects.filter((o) => o.count > 0 && o.geometry.attributes.uv)); out.updateShore = shore.update;
+    thicketFloor(maps); const shore = shoreline(waterPolys.filter((a) => a.o.length > 20 && a.level != null), scene, T, data.trees); out.updateShore = shore.update;
     out.waterPolys = waterPolys;
   }
 
