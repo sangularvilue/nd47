@@ -13,7 +13,7 @@ const LEAF = '(0.12 + 0.88 * textureLod(uFall, guv, 0.0).r) * (0.35 + 0.65 * smo
 // kind: [field size m, plants per m2, share standing, given the sward s]
 const ACCENTS = {
   ultra: { clover: [11, 26, 's.clo'], dandelion: [15, 0.7, 'smoothstep(0.35, 0.65, n2.g)'], plantain: [15, 0.45, 'smoothstep(0.1, 0.5, s.thin)'], seed: [9, 0.6, 'n3.r * (1.0 - s.thin)'], bloom: [24, 0.035, '1.0'], clock: [20, 0.02, '1.0'] },
-  high: { clover: [8, 24, 's.clo'], dandelion: [12, 0.6, 'smoothstep(0.35, 0.65, n2.g)'] },
+  high: { clover: [8, 24, 's.clo'], dandelion: [12, 0.6, 'smoothstep(0.35, 0.65, n2.g)'], seed: [9, 0.45, 'smoothstep(0.45, 0.65, n3.r) * (1.0 - s.thin)'] },
   lite: { leaves: [20, 0.8, LEAF] },
 };
 // where a plant stands and what the lawn is like there
@@ -97,7 +97,7 @@ export function buildGrass(scene, maps, q) {
             mix(0.0013, 0.0021, r3) * mix(1.0, 1.35, s.fes) * mix(1.0, 0.62, fes * (1.0 - s.fes)), step(0.3, r2), strip, normalize(uCam.xz - wp + 1e-4), dist * uPx * ${lv ? '0.75' : '0.55'}, ${lv ? '0.6' : '0.25'}, o, bn, bs, buv);
           o.xz += (vec2(s.lay.x, -s.lay.y) * 0.75 + vec2(0.9, 0.35) * gust * 0.12) * hh * on * t * t;
           vec3 transformed = vec3(wp.x, y0 - 0.003, wp.y) + o; if (on < 0.02) transformed = vec3(wp.x, -900.0, wp.y);
-          vTfN = bn; vTfS = bs; vTfUv = buv; vTfT = o.y / max(hh, 0.02); vTfC = s.tint * mix(turfVary(r3, r1) * vec3(1.36, 1.17, 1.26), vec3(1.0), 0.75 * far) /* green blades alone are darker than the canopy mean, which has thatch in it */;`);
+          vTfN = bn; vTfS = bs; vTfUv = buv; vTfT = o.y / max(hh, 0.02); vTfC = s.tint * mix(turfVary(r3, r1) * vec3(1.34, 1.20, 1.10), vec3(1.0), 0.75 * far) /* green blades alone are darker than the canopy mean, which has thatch in it */;`);
       face(sh, false);
     });
     fields.push(inner = { uC, size, fwd: size * 0.36, cells, uC1: inn?.uC });
@@ -111,7 +111,7 @@ export function buildGrass(scene, maps, q) {
         .replace('#include <begin_vertex>', PLACE(size, null).replace('WPADD', '') + `
           float h = aOff.z * 44.0, c = cos(h), sn = sin(h), on = step(fract(aOff.z * 57.0), (${share}) * fade * ${lf ? 'step(0.12, sH) * step(1.0, sS) * (1.0 - 0.7 * s.wood)' : 'smoothstep(0.05, 0.25, s.live) * (1.0 - 0.8 * s.mead)'}); mat2 R = mat2(c, sn, -sn, c);
           vec3 transformed = position * (0.8 + 0.45 * fract(aOff.z * 13.0)); transformed.xz = R * transformed.xz; ${lf ? 'transformed.y = position.y - 0.05 + 0.040 * min(s.hgt, 1.3) * (1.0 - s.bare) + 0.006;' : ''} vec3 nn = normal; nn.xz = R * nn.xz; vTfT = ${lf ? '1.0' : `transformed.y / ${TURF.height.toFixed(3)} + 0.12`}; transformed += vec3(wp.x, y0, wp.y);
-          if (on < 0.5) transformed = vec3(wp.x, -900.0, wp.y); vTfN = nn; vTfS = vec3(c, 0.0, sn); vTfUv = uv; vTfC = ${own ? 'uTfMean' : kind === 'seed' ? 'uTfMean * 0.6' : 'mix(uTfMean, s.tint, 0.6)'} * (0.75 + 0.5 * fract(aOff.z * 31.0));`);
+          if (on < 0.5) transformed = vec3(wp.x, -900.0, wp.y); vTfN = nn; vTfS = vec3(c, 0.0, sn); vTfUv = uv; vTfC = ${own ? 'uTfMean' : kind === 'seed' ? 'uTfMean * 0.6' : kind === 'clover' ? 'mix(uTfMean, s.tint, 0.6) * vec3(0.96, 0.88, 0.66)' : 'mix(uTfMean, s.tint, 0.6)'} * (0.75 + 0.5 * fract(aOff.z * 31.0));`);
       face(sh, true);
     });
     fields.push({ uC, size, fwd: size * 0.32, cells });
