@@ -43,7 +43,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           if (kind == 1.0 ? sP > 0.0 : (sP < 0.0 || sW > (hw < 0.0 && hw > -40.0 ? 0.0 : 0.10))) discard;
         }
         bool grid = kind == 10.0; if (grid) { if (sW > 0.10) discard; kind = 0.0; } float solid = min(vFade, (1.0 - dist / uFar) / 0.20); if (solid < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= solid) discard;
-        bool plan = hw < 0.0; hw = abs(hw); if (hw > 40.0 && hw < 60.0) hw -= 50.0;
+        bool plan = hw < 0.0; hw = abs(hw); bool whole = hw > 40.0 && hw < 60.0; if (whole) hw -= 50.0; // a corner piece, or a last panel: no joint down its middle
         float nr = 1.0 - smoothstep(16.0, 45.0, dist), mid = 1.0 - smoothstep(45.0, 110.0, dist);
         vec4 n1 = texture2D(uGN, q / 173.0), n2 = texture2D(uGN, q / 23.0), n3 = texture2D(uGN, q / 4.1), n4 = texture2D(uGN, q / 0.9), n5 = texture2D(uGN, q / 0.17);
         // depth inside the outline: exact across the walk, from the map where walks join
@@ -53,8 +53,8 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
         vec2 T = vec2(-vDir.y, vDir.x), S = vDir, sl = vec2(0.0); vec3 k = vec3(0.3), c, n; float ro = 0.9, occ = 1.0;
         float damp0 = 1.0; vec4 W1 = texture2D(uWW, vec2(t + seed * 1.7, s) / 8.0);
         if (kind == 0.0) {
-          float sp = grid ? hw : hw < 1.1 ? 1.524 : 1.829, u = s / sp, id = floor(u + 0.5), jd = abs(u - id) * sp, pn = floor(u); // nearest joint, panel number
-          float side = 0.0, cj = 9.0; if (!plan && hw > 1.45) { cj = abs(t); side = step(0.0, t); } if (grid) { side = floor(t / sp + 0.5); cj = abs(t - side * sp); side = floor(t / sp); }
+          float sp = grid ? hw : clamp(hw > 1.45 ? hw : 2.0 * hw, 1.5, 2.4) /* PITCH in joints.js */, u = s / sp, id = floor(u + 0.5), jd = plan && whole ? 9.0 : abs(u - id) * sp, pn = floor(u); // nearest joint, panel number
+          float side = 0.0, cj = 9.0; if (!plan && !whole && hw > 1.45) { cj = abs(t); side = step(0.0, t); } if (grid) { side = floor(t / sp + 0.5); cj = abs(t - side * sp); side = floor(t / sp); }
           float ex = step(4.5, mod(id + floor(seed), 6.0)); // every sixth joint is an isolation joint with a fibre strip
           vec2 pid = vec2(pn + side * 57.0, seed); float h1 = h12(pid), h2 = h12(pid + 11.3); vec2 of = h22(pid + 3.1);
           float jn = min(jd, cj), near = 1.0 - smoothstep(1.6, 5.5, dist), band = nr * (1.0 - smoothstep(0.050, 0.060, min(jn, ed + 0.008) + (n4.r - 0.5) * 0.008)); // edging tool: a smooth margin along joints and edges

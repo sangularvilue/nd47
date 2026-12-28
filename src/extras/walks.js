@@ -8,6 +8,9 @@ import { GroundMaps, setGround, groundMaterial, terrainTiles, loadGround } from 
 import { inPoly, obb } from '../geo.js';
 import { dress } from './walks/dressing.js';
 import { plan, chains, minus, areaOf, boxOf, Grid, KIND, rnd } from './walks/plan.js';
+import { jointLines, partsOf, reach, squareGrid } from './walks/joints.js';
+import { Lines } from './walks/lines.js';
+import { floor } from './walks/floor.js';
 import { Store, JOINT, LIFT, SLOTS, seeded } from './walks/store.js';
 import { Stream } from './walks/stream.js';
 import { loadSurface, walkMaterial } from './walks/surface.js';
@@ -45,7 +48,7 @@ export async function build(ctx) {
   const tags = (await fetch(new URL('../../data/walks.json', import.meta.url)).then((r) => r.json()).catch(() => ({ ways: {} }))), group = new THREE.Group(); group.name = 'walks';
   const near = EDGE[quality] ?? 0, far = FAR[quality] ?? 120, out = compile(ctx, maps, tags, stage, near > 0, group); maps.texA.needsUpdate = maps.texB.needsUpdate = true;
   const cutter = out.front && new Cutter(scene, out.front.clear, out.front.walks); cutter?.update(Infinity);
-  if (!out.store) { stage?.finish(); return { stats: out.stats, update: () => cutter?.update() }; } // phones keep the ground shader's walks
+  if (!out.store) { const l = out.lines, laid = [l.mesh, out.floor].filter(Boolean); scene.add(...laid); stage?.finish(laid.map((m) => m.material)); return { stats: out.stats, flush: (cam) => l.update(cam), update(dt, cam) { cutter?.update(); l.update(cam); } }; } // phones keep the ground shader's walks and get the joints as lines
   const S = out.store, fade = new Float32Array(SLOTS), mat = walkMaterial(await loadSurface(renderer, new URL('../../assets/walks/', import.meta.url).href, 1024), far, fade);
   SURF.add((x, y) => S.rest(x, y)); SURF.add(stepHeight); ctx.footing = (x, y) => { const h = SURF.h(x, y); return h > TER.h(x, y) ? h : null; }; // where a shoe rests on something laid
   const stream = new Stream(S, group, mat, fade, { far, near }), trim = near ? await dress(ctx, S, group) : null; const set = out.front && near ? new Furnish(ctx, group) : null; scene.add(group); stage?.finish([mat, ...(trim?.mats || [])]);
@@ -61,23 +64,31 @@ function compile(ctx, maps, tags, stage, relief, group) {
   // hard-surfaced trails join the walks; nothing is drawn in rooms, on roads or in squares
   for (const c of list) if (c.trail) for (let i = 0; i + 1 < c.p.length; i++) maps.seg(0, c.p[i], c.p[i + 1], c.w / 2);
   if (sq) { list = list.flatMap((c) => thread(c, sq, D, recentre)); list.forEach((c, i) => { if (c.own) return; c.rank = c.id = i; c.L = c.p.reduce((s, q, k) => s + (k ? Math.hypot(q[0] - c.p[k - 1][0], q[1] - c.p[k - 1][1]) : 0), 0); }); } // the quad's own plan knows its walks better than the survey's lines do
-  const own = claimedCells(), P = plan(data, tags.ways, { chains: list, holes: [...own, ...(F?.holes || [])], keep: (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
+  // squares: concrete in a grid along their long side, asphalt, or (kind 12, set by who adds the square) clay pavers in herringbone; clay pavers only in the test stage's sample
+  const own = claimedCells(), squares = (sample ? stage.squares.filter((a) => a.t === 'plaza') : sq.all).map((a, id) => {
+    const o = obb(a.o), T = []; if (!o) return null; const pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return null; }
+    for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); T.push(...f.filter((A) => areaOf(A) > 1e-3)); } return { a, id, o, T, G: a.kind === 10 ? squareGrid(a.o) : null };
+  }).filter(Boolean);
+  const P = plan(data, tags.ways, { chains: list, floors: squares.filter((s) => s.G && !s.a.quad).flatMap((s) => s.T.map((q) => ({ q, box: boxOf(q) }))), holes: [...own, ...(F?.holes || [])], keep: (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[1] > 0.12 && d[2] > 0.02; } });
 
   if (sq) publish(data, maps, sq);
   // corners become part of the paved map, so turf stays off them; beside some of them feet have worn the lawn to soil
   for (const k of P.corners) { if (claimed(...k.mid)) continue; if (P.grid.near(boxOf([k.mid])).size && k.tri.length < 1) continue; if (D(...k.mid)[1] < 0.05 || D(...k.mid)[2] < 0.05) continue; maps.poly(0, k.ring, []); if (k.h > 0.6) { const r = 0.35 + 0.7 * k.h, x = k.mid[0] + k.out[0] * r * 0.55, y = k.mid[1] + k.out[1] * r * 0.55; maps.near1([x, y], [x + 0.01, y], r + 0.8, (i, d) => { const e = D(maps.X0 + i % maps.W1 + 0.5, maps.Y0 + Math.floor(i / maps.W1) + 0.5); if (Math.min(e[0], e[1], e[2]) < 0.6) return; const v = 215 * Math.exp(-((d / r) ** 2)); if (v > maps.B[i * 4 + 3]) maps.B[i * 4 + 3] = v; }); } }
-  if (lite) return { front: F, stats: { chains: list.length, corners: P.corners.length } };
+  if (!sample) reach(P, (x, y) => { const d = D(x, y); return Math.max(d[0], -d[1]); });
+  if (lite) {
+    const W = new Grid(); for (const q of P.cells) if (q.c.gq) { const w = q.c.w / 2 + 0.7, at = (p, m, t) => [p[0] + m[0] * t, p[1] + m[1] * t], Q = [at(q.a, q.A, -w), at(q.b, q.B, -w), at(q.b, q.B, w), at(q.a, q.A, w)]; W.add({ q: Q, box: boxOf(Q) }); }
+    const L = jointLines(P, squares.filter((s) => s.G).map((s) => ({ G: s.G, parts: partsOf(s.T, minus, (b) => (s.a.quad ? [...P.grid.near(b), ...W.near(b)] : P.grid.near(b))) })), (x, y) => { if (claimed(x, y)) return false; const d = D(x, y); return d[0] < 0 && d[1] > 0; }, 0.7);
+    const fl = F && floor(F.flats); return { front: F, lines: new Lines(L), floor: fl, stats: { chains: list.length, corners: P.corners.length, joints: L.length, floor: fl ? fl.geometry.index.count / 3 : 0, floorV: fl ? fl.geometry.attributes.position.count : 0 } };
+  }
 
   const t0 = performance.now(), S = new Store(TER.t, maps, data.bounds, relief), stats = { chains: list.length, pieces: P.pieces.length, seams: P.seams.length, plates: 0, covers: 0, drains: 0, flights: 0 };
-  for (const q of P.cells) S.cell(q); for (const p of P.pieces) S.slab(p.P, p.cell, p.cell.c.gq ? 1 : p.corner ? 2 : 0);
+  for (const q of P.cells) S.cell(q); for (const p of P.pieces) S.slab(p.P, p.cell, p.cell.c.gq ? 1 : p.corner ? 2 : p.cell.bare ? 3 : 0);
   // inside the quad the outline comes from its own plan, a little wider than the survey's lines: a margin on each side, trimmed by the shader
   { const G = new Grid(); for (const q of P.cells) if (q.c.gq) for (const s of [-1, 1]) { const w = q.c.w / 2, W = w + 0.7, at = (p, m, t) => [p[0] + m[0] * t, p[1] + m[1] * t], Q = s > 0 ? [at(q.a, q.A, w), at(q.b, q.B, w), at(q.b, q.B, W), at(q.a, q.A, W)] : [at(q.a, q.A, -W), at(q.b, q.B, -W), at(q.b, q.B, -w), at(q.a, q.A, -w)]; if (areaOf(Q) < 0.01) continue; const box = boxOf(Q); let f = [Q]; for (const o of P.grid.near(box)) if (o !== q) f = f.flatMap((A) => minus(A, o.q)); for (const o of G.near(box)) f = f.flatMap((A) => minus(A, o.q)); if (Q.every((v, i) => { const a = Q[(i + 1) % 4], b = Q[(i + 2) % 4]; return (a[0] - v[0]) * (b[1] - a[1]) - (a[1] - v[1]) * (b[0] - a[0]) > 0; })) G.add({ q: Q, box }); for (const A of f) if (areaOf(A) > 0.01 && A.some((v) => D(v[0], v[1])[0] < 0.3)) S.slab(A, q, 1); }
   }
 
   F?.lay(S);
-  // squares: concrete in a grid along their long side, asphalt, or (kind 12, set by who adds the square) clay pavers in herringbone; clay pavers only in the test stage's sample
-  const squares = sample ? stage.squares.filter((a) => a.t === 'plaza') : sq.all;
-  squares.forEach((a, id) => { const o = obb(a.o); if (!o) return; const d = o.u, fr = S.frame(d[0], d[1], o.c[0] * d[0] + o.c[1] * d[1], o.c[1] * d[0] - o.c[0] * d[1], 1, a.kind === 10 ? -2.4 : a.kind === 12 ? -1 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0), pts = a.o.map((p) => new THREE.Vector2(...p)), hl = (a.hl || []).map((r) => r.map((p) => new THREE.Vector2(...p))), all = pts.concat(...hl); let f = []; try { f = THREE.ShapeUtils.triangulateShape(pts, hl); } catch (e) { return; } for (const t of f) { const Q = t.map((i) => [all[i].x, all[i].y]); if (areaOf(Q) < 0) Q.reverse(); let f = [Q]; for (const o of own) f = f.flatMap((A) => minus(A, o.q)); if (!sample) for (const o of P.grid.near(boxOf(Q))) f = f.flatMap((A) => minus(A, o.q)); for (const A of f) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } } });
+  for (const { a, id, o, T, G } of squares) { const d = G ? G.d : o.u, fr = S.frame(d[0], d[1], G ? G.s0 : o.c[0] * d[0] + o.c[1] * d[1], G ? G.t0 : o.c[1] * d[0] - o.c[0] * d[1], 1, G ? -G.g : a.kind === 12 ? -1 : 500, seeded(a.kind ?? KIND.brick, rnd(id * 13 + 5)), 0); for (const A of sample ? T : partsOf(T, minus, (b) => P.grid.near(b))) if (areaOf(A) > 1e-3) { S.flat(A, fr); stats.square = (stats.square || 0) + areaOf(A); } }
 
   if (relief) { for (const e of P.edges) S.edge(e); for (const e of P.seams) S.seam(e); } // sides that meet turf; cold joints between neighbouring pours
 
@@ -99,7 +110,7 @@ function compile(ctx, maps, tags, stage, relief, group) {
       }
       was = sgn;
       if (since > 62 && !c.gq) { // set lids mid-panel, clear of joints, junctions and roads
-        const s = q.s + u, f = s / sp - Math.floor(s / sp); if (f < 0.42 || f > 0.58) continue; const h = rnd(Math.round(p[0] * 3) + Math.round(p[1] * 5) * 911), t = (h < 0.5 ? -1 : 1) * hw * 0.38, e = [p[0] - q.d[1] * t, p[1] + q.d[0] * t], d = D(...e); if (d[0] > -0.42 || d[1] < 1.5 || d[2] < 1 || !clear(e, 6) || [...P.grid.near(boxOf([[e[0] - 0.6, e[1] - 0.6], [e[0] + 0.6, e[1] + 0.6]]))].some((o) => o.c !== c)) continue;
+        const s = q.r + u * q.R / q.L, f = s / sp - Math.floor(s / sp); if (f < 0.42 || f > 0.58) continue; const h = rnd(Math.round(p[0] * 3) + Math.round(p[1] * 5) * 911), t = (h < 0.5 ? -1 : 1) * hw * 0.38, e = [p[0] - q.d[1] * t, p[1] + q.d[0] * t], d = D(...e); if (d[0] > -0.42 || d[1] < 1.5 || d[2] < 1 || !clear(e, 6) || [...P.grid.near(boxOf([[e[0] - 0.6, e[1] - 0.6], [e[0] + 0.6, e[1] + 0.6]]))].some((o) => o.c !== c)) continue;
         if (h > 0.62) iron(1, e, q.d, 0.62, 0.62, 0.62, 1); else iron(2, e, q.d, 0.46, 0.46, 0.46); seat.push([...e, 0.6]); stats.covers++; since = -45 * h;
       }
       if (u % 2 < st && !c.gq && sR > 1.6 && q.L > 4) { const e = [p[0] - q.d[1] * (hw - 0.34), p[1] + q.d[0] * (hw - 0.34)], z = TER.h(...e); let low = 0; for (let k = 0; k < 8; k++) low += TER.h(e[0] + Math.cos(k * 0.785) * 6, e[1] + Math.sin(k * 0.785) * 6) - z > 0.03 ? 1 : 0; if (low >= 7 && clear(e, 25) && D(...e)[0] < -0.28) { iron(3, e, [-q.d[1], q.d[0]], 0.46, 0.46, 0.46); seat.push([...e, 0.6]); stats.drains++; } }
