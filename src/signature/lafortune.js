@@ -1,10 +1,10 @@
 // LaFortune's windows. The baked model has their hoods as crumpled lumps; they are taken out (lafOut) and drawn as the picture has them (page looked at, nothing copied: tour.nd.edu lafortune-student-center, one picture of the west front):
 // upstairs tall narrow round-arched sashes in a recessed order of the wall's own brick, under a thin brick moulding on corbels; a course of tan stone at their spring line in the middle bay, slim pilasters between them; on the ground floor sashes under flat brick arches.
 // Assumed: the same on the sides no picture shows. Places and sizes of the windows are the model's. Frame: a east, b south, y up.
-const UP = 11.36, R = 0.65, HOOD = [0.46, 0.355, 0.225], LOW = 5.64, STONE = [0.46, 0.365, 0.265], WOOD = [0.082, 0.096, 0.086], BRICK = [0.47, 0.335, 0.19];
+const UP = 11.36, R = 0.65, HOOD = [0.46, 0.355, 0.225], LOW = 5.64, STONE = [0.46, 0.365, 0.265], WOOD = [0.082, 0.096, 0.086], BRICK = [0.47, 0.335, 0.19], IRON = [0.02, 0.02, 0.021];
 const WIN = [...[91.85, 95.2, 98.55].map((b) => [71.8, b, -1, 0, b === 95.2]), [72.4, 87.7, -1, 0], [72.4, 102.7, -1, 0], [76.35, 105.8, 0, 1], [76.35, 84.6, 0, -1], [80.3, 108.8, -1, 0], [80.3, 81.6, -1, 0],
   ...[82.9, 85.9, 88.9, 91.9, 94.9, 97.9].flatMap((a) => [[a, 111.8, 0, 1, a < 87], [a, 78.6, 0, -1, a < 87]])]; // a, b on the face of the wall, the way it looks, no window on the ground floor (door, bays)
-const PIL = 14.32, within = (y) => (y > 10.7 && y < 13.4 ? 1 : y > 5.2 && y < 7.1 ? 2 : y > 1.8 && y < 2.8 ? 3 : 0);
+const PIL = 14.32, within = (y) => (y > 10.7 && y < 13.4 ? 1 : y > 5.2 && y < 7.1 ? 2 : y > 1.55 && y < 2.8 ? 3 : 0);
 
 export function lafOut(P, c) {
   if (c !== 'plain' && c !== 'brick') return false;
@@ -38,7 +38,10 @@ export function lafWindows(l, B, T, { frame, slab, face }) {
       for (const [s0, s1, y0, y1] of [[-1.24, -w, 5.4, 6.98], [w, 1.24, 5.4, 6.98], [-w, w, 6.34, 6.98]]) face(B, [F(s0, 0.012, y0), F(s1, 0.012, y0), F(s1, 0.012, y1), F(s0, 0.012, y1)], [1, 1, 1], 0.88); // the wall where the lumps sat
       ring(face, T, F, seg, flat(0.86, LOW + 0.3, 0.3), 0.02, -0.16, l ? 6 : 18, (i) => BRICK.map((v) => v * (l ? 1 : 0.9 + 0.2 * ((i * 0.618) % 1))), 0.88); if (!l) { bar(-0.018, 0.018, 3.36, 5.85); bar(-R, R, 4.62, 4.7, -0.11); for (const k of [-1, 1]) bar(k > 0 ? 0.57 : -0.65, k > 0 ? 0.65 : -0.57, 3.33, LOW, -0.1); }
     }
-    if (a !== 71.8) slab(T, F, -0.68, 0.68, 0, 0.05, 1.94, 2.16, col, 0.72);
+    if (a !== 71.8) { // the basement window: a frame of dressed stone, an iron grille
+      slab(T, F, -0.82, 0.82, 0, 0.13, 1.9, 2.34, col, 0.72); slab(T, F, -0.78, 0.78, 0, 0.17, 0.62, 0.83, col, 0.72); for (const k of [-1, 1]) slab(T, F, Math.min(k * 0.5, k * 0.72), Math.max(k * 0.5, k * 0.72), -0.05, 0.09, 0.83, 1.9, col, 0.72);
+      if (!l) { for (let i = -3; i <= 3; i++) slab(T, F, i * 0.14 - 0.011, i * 0.14 + 0.011, 0.02, 0.045, 0.83, 1.9, IRON, 0.55); for (const y of [1.08, 1.6]) slab(T, F, -0.5, 0.5, 0.015, 0.05, y, y + 0.03, IRON, 0.55); }
+    }
   }
   { const F = frame([71.8, 95.2], [-1, 0]); // the string course at the spring of the arches, between the windows of the middle bay, and the slim pilasters between them up to the cornice
     for (const [p, q] of [[-5.37, -4.02], [-2.68, -2.12], [-1.28, -0.67], [0.67, 1.28], [2.12, 2.68], [4.02, 5.3]]) slab(T, F, p, q, 0, 0.11, UP - 0.3, UP - 0.06, col, 0.72);

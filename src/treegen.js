@@ -36,11 +36,13 @@ export const VARIANTS = [
   { id: 'multiS', sp: 'multi', h: 5, cb: 1.15, r: 2.6, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.38, cells: [5], bark: 'maple', stems: 5, fine: 0.22, shell: 0.539, leaders: 5, mid: 850, bough: 0.42, fork: 0.08, out: 0.9, droop: 0.06, imp: 80 },
   // conifers. gap between whorls, arms in a whorl, len(t) length of a branch, slope(t) how it leaves the trunk, tip how far its end lifts, sag of the middle, hang share of shoots that hang, side spacing and length of the side twigs
   { id: 'weepL', sp: 'weep', con: 1, h: 23, cb: 1.6, r: 6.0, rt: 0.42, tw: 0.56, cells: [12], bark: 'pine', gap: 1.05, arms: 4.4, len: (t) => Math.pow(1 - t, 0.6), slope: (t) => 0.1 + 0.4 * t, tip: 0.1, sag: 0.5, hang: 0.85, veil: 1.3, side: [0.85, 0.36], mid: 6000, imp: 160, needle: 1 },
-  { id: 'pineM', cones: [22, 0.15, 0.016, 0.5], sp: 'pine', con: 1, h: 14, cb: 2.0, r: 3.7, rt: 0.2, tw: 0.48, cells: [10], bark: 'pine', gap: 0.86, arms: 5, len: (t) => Math.min(1, 0.72 + 1.6 * t) * Math.pow(1 - t, 0.62), slope: (t) => 0.02 + 1.0 * t * t, tip: 0.35, sag: 0.1, hang: 0, side: [0.42, 0.56], mid: 1500, imp: 144, needle: 1 },
+  { id: 'pineM', cones: [22, 0.15, 0.016, 0.5], sp: 'pine', con: 1, h: 14, cb: 2.75, r: 3.7, rt: 0.2, tw: 0.48, cells: [10], bark: 'pine', gap: 0.86, arms: 5, len: (t) => Math.min(1, 0.72 + 1.6 * t) * Math.pow(1 - t, 0.62), slope: (t) => 0.02 + 1.0 * t * t, tip: 0.35, sag: 0.1, hang: 0, side: [0.42, 0.56], mid: 1500, imp: 144, needle: 1 },
   { id: 'pineL', cones: [34, 0.16, 0.017, 0.5], sp: 'pine', con: 1, h: 23, cb: 4.6, r: 5.2, rt: 0.34, tw: 0.54, cells: [10], bark: 'pine', gap: 1.05, arms: 4.4, len: (t) => Math.min(1, 0.7 + 1.5 * t) * Math.pow(1 - t, 0.55), slope: (t) => -0.04 + 0.95 * t * t, tip: 0.35, sag: 0.12, hang: 0, side: [0.4, 0.56], mid: 2400, imp: 160, needle: 1 },
   { id: 'spruceS', sp: 'spruce', con: 1, h: 7, cb: 0.1, r: 2.0, rt: 0.09, tw: 0.33, cells: [12, 13], bark: 'pine', gap: 0.3, arms: 5.5, len: (t) => Math.pow(1 - t, 0.86), slope: (t) => -0.12 + 0.85 * t, tip: 0.3, sag: 0.1, hang: 0.3, side: [0.24, 0.46], mid: 2500, imp: 80, needle: 1 },
-  { id: 'spruceM', cones: [70, 0.15, 0.025, 0.45], sp: 'spruce', con: 1, h: 15, cb: 0.12, r: 3.4, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.52, arms: 5.5, len: (t) => Math.pow(1 - t, 0.8), slope: (t) => -0.3 + 1.05 * t, tip: 0.42, sag: 0.14, hang: 0.5, side: [0.33, 0.44], mid: 4600, imp: 144, needle: 1 },
-  { id: 'spruceL', cones: [110, 0.16, 0.027, 0.4], sp: 'spruce', con: 1, h: 22, cb: 0.3, r: 4.5, rt: 0.3, tw: 0.62, cells: [12], bark: 'pine', gap: 0.7, arms: 5.2, len: (t) => Math.pow(1 - t, 0.78), slope: (t) => -0.34 + 1.1 * t, tip: 0.45, sag: 0.16, hang: 0.55, side: [0.42, 0.42], mid: 4600, imp: 144, needle: 1 },
+  { id: 'spruceM', cones: [70, 0.15, 0.025, 0.45], sp: 'spruce', con: 1, h: 15, cb: 0.12, r: 3.4, rt: 0.2, tw: 0.5, cells: [12], bark: 'pine', gap: 0.62, arms: 5.6, len: (t) => Math.pow(1 - t, 0.84), slope: (t) => -0.3 + 1.05 * t, tip: 0.5, sag: 0.18, hang: 0.6, side: [0.29, 0.42], mid: 4600, imp: 144, needle: 1 },
+  // the same limbed up as groundskeepers do it where a crown reaches over a kerb or a walk: a clear trunk of head height and more
+  { id: 'spruceU', cones: [40, 0.14, 0.024, 0.5], sp: 'spruce', set: 'limbed', con: 1, h: 10.5, cb: 2.85, r: 2.75, rt: 0.17, tw: 0.44, cells: [12], bark: 'pine', gap: 0.5, arms: 5.6, len: (t) => Math.min(1, 0.8 + 1.2 * t) * Math.pow(1 - t, 0.8), slope: (t) => -0.16 + 0.9 * t, tip: 0.45, sag: 0.14, hang: 0.5, side: [0.28, 0.42], mid: 3600, imp: 128, needle: 1 },
+  { id: 'spruceL', cones: [110, 0.16, 0.027, 0.4], sp: 'spruce', con: 1, h: 22, cb: 0.3, r: 4.5, rt: 0.3, tw: 0.62, cells: [12], bark: 'pine', gap: 0.84, arms: 5.4, len: (t) => Math.pow(1 - t, 0.82), slope: (t) => -0.34 + 1.1 * t, tip: 0.52, sag: 0.2, hang: 0.62, side: [0.37, 0.42], mid: 4600, imp: 144, needle: 1 },
   { id: 'bspruceM', cones: [45, 0.085, 0.015, 0.6], sp: 'bspruce', con: 1, h: 10, cb: 0.12, r: 2.7, rt: 0.17, tw: 0.34, cells: [13], bark: 'pine', gap: 0.38, arms: 6, len: (t) => Math.pow(1 - t, 0.92), slope: (t) => 0.02 + 0.5 * t, tip: 0.12, sag: 0.05, hang: 0, stiff: 1, side: [0.24, 0.46], mid: 5000, imp: 128, needle: 1 },
   { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 1.2, r: 4.2, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.54, arms: 4.4, len: (t) => Math.min(1, 0.85 + t) * Math.pow(1 - t, 0.72), slope: (t) => 0.05 + 0.45 * t, tip: -0.25, sag: 0, hang: 0.25, side: [0.32, 0.5], mid: 4600, imp: 128, needle: 1 },
   // arborvitae: a narrow flame of upright fans, green to the ground
@@ -160,8 +162,8 @@ function conifer(s, rng) {
         if (pine) { // brushes of long needles stand up along the outer wood and all round its end
           const w = k === m ? 0.2 : 0.9; card(X, Y, Z, dx * 0.8 + sx * w * 0.8 + rd() * 0.2, 0.1 + 0.2 * rng(), dz * 0.8 + szz * w * 0.8 + rd() * 0.2, rd() * 0.5, 1, rd() * 0.5, sz); if (k % 3 === 1 || k === m) card(X, Y, Z, dx * 0.6 - sx * 0.5 + rd() * 0.4, 0.3 + 0.3 * rng(), dz * 0.6 - szz * 0.5 + rd() * 0.4, rd(), 0.6, rd(), sz * 0.75);
         } else {
-          const w = k === m ? 0.1 : 0.62; card(X, Y, Z, dx + sx * w + rd() * 0.12, dy - (s.stiff ? 0.08 : 0.26) + rd() * 0.16, dz + szz * w + rd() * 0.12, rd() * 0.45, 1, rd() * 0.45, sz);
-          if (rng() < s.hang) { const g = rng() * 6.283, v = s.veil || 1, hz = sz * (0.75 + 0.35 * v * rng()); for (let u = 0; u < v; u += 0.8) { const w = s.sp === 'weep' ? 0.3 : 0.62, o = w * 0.7; card(X + rd() * 0.05, Y - u * hz * 0.8, Z + rd() * 0.05, dx * w + rd() * o, -0.85, dz * w + rd() * o, Math.cos(g), 0.3, Math.sin(g), hz * (s.sp === 'weep' ? 1 : 0.8)); cards[cards.length - 1].slim = 0.8; } }
+          const w = k === m ? 0.1 : 0.62, r = s.stiff ? 0.35 : 0.2; card(X, Y, Z, dx + sx * w + rd() * 0.12, dy - (s.stiff ? 0.08 : 0.26) + rd() * 0.12, dz + szz * w + rd() * 0.12, dx * 0.25 + rd() * r, 1, dz * 0.25 + rd() * r, sz * (rng() < 0.12 ? 1.25 : 1)); if (cards.length) cards[cards.length - 1].slim = s.stiff ? 0.85 : 0.72;      // the shoots of a bough lie in one layer and take the light together
+          if (rng() < s.hang) { const g = s.sp === 'weep' ? rng() * 6.283 : Math.atan2(dz, dx) + (rng() < 0.6 ? 0 : 1.571) + rd() * 0.5, v = s.veil || 1, hz = sz * (0.75 + 0.35 * v * rng()); for (let u = 0; u < v; u += 0.8) { const w = s.sp === 'weep' ? 0.3 : 0.62, o = w * 0.7; card(X + rd() * 0.05, Y - u * hz * 0.8, Z + rd() * 0.05, dx * w + rd() * o, -0.85, dz * w + rd() * o, Math.cos(g), 0.3, Math.sin(g), hz * (s.sp === 'weep' ? 1 : 0.8)); const q = cards[cards.length - 1]; q.slim = s.sp === 'weep' ? 0.8 : 0.6; q.under = s.sp === 'weep' ? 1 : 0.62; } }
           else if (rng() < (s.stiff ? 0.34 : 0.25)) card(X, Y, Z, dx + rd() * 0.5, s.stiff ? 0.15 + 0.5 * rd() : 0.35, dz + rd() * 0.5, rd(), 0.3, rd(), sz * 0.85);
         }
       }
@@ -178,8 +180,8 @@ function conifer(s, rng) {
   for (let y = s.cb + 0.1; y < s.h - 0.25;) {
     const t = (y - s.cb) / H, n = Math.max(3, Math.round(s.arms + rd() * 0.9)); turn += 2.4 + rd() * 0.4;
     const len = (a, t) => s.r * s.len(t) * (0.8 + 0.42 * vnoise(Math.cos(a) * 1.3 + sd, t * (pine ? 5 : 3), Math.sin(a) * 1.3)) * (pine ? 1 : Math.min(1, 0.25 + (1 - t) * 6)) + 0.08;
-    for (let k = 0; k < n; k++) { if (pine && rng() < 0.12) continue; const a = turn + k / n * 6.283 + rd() * 0.28, v = pine ? 0.68 + 0.5 * rng() : 0.84 + 0.26 * rng(), yy = Math.max(0.12, y + rd() * s.gap * (pine ? 0.3 : 0.16)); branch(yy, a, len(a, t) * v, t, true); }
-    if (!pine) for (let k = 0; k < n * 0.7; k++) { const a = turn + 0.6 + k * 2.4 + rd() * 0.5, yy = y + s.gap * (0.3 + 0.45 * rng()), u = Math.min(0.99, (yy - s.cb) / H); branch(yy, a, len(a, u) * (0.5 + 0.35 * rng()), u, false); }         // short branches between the whorls: no steps
+    for (let k = 0; k < n; k++) { if (pine && rng() < 0.12) continue; const a = turn + k / n * 6.283 + rd() * 0.28, v = pine ? 0.68 + 0.5 * rng() : (rng() < 0.16 ? 0.98 : 0.7) + 0.3 * rng(), yy = Math.max(0.12, y + rd() * s.gap * (pine ? 0.3 : 0.16)); branch(yy, a, len(a, t) * v, t, true); }
+    if (!pine) for (let k = 0; k < n * (s.stiff ? 0.7 : 0.45); k++) { const a = turn + 0.6 + k * 2.4 + rd() * 0.5, yy = y + s.gap * (0.3 + 0.45 * rng()), u = Math.min(0.99, (yy - s.cb) / H); branch(yy, a, len(a, u) * (0.42 + 0.35 * rng()), u, false); }         // short branches between the whorls: no steps
     y += s.gap * (0.85 + 0.3 * rng()) * (pine ? 1 : 1 - 0.5 * t * t);
   }
   // the leader, a year's growth, stands clear with a few shoots round it
@@ -256,7 +258,7 @@ function sprays(s, nodes, rng, share, cards) {
   const wsum = dirs.reduce((a, b) => a + b[3], 0), sd = rng() * 90;
   for (const c of cards) {
     let a = 0; for (const [x, y, z, w] of dirs) { let m = 0; for (let k = 1; k <= 7; k++) m += G.get(key(at(c.cx + x * cs * k), at(c.cy + y * cs * k), at(c.cz + z * cs * k))) || 0; a += w * Math.exp(-m * 0.42 * share ** -1 / (cs * cs)); }
-    c.ao = Math.min(1, 0.12 + 1.15 * a / wsum);
+    c.ao = Math.min(1, 0.12 + 1.15 * a / wsum) * (c.under || 1);
     const t = (c.cy - s.cb) / (s.h - s.cb), out = Math.min(1.1, Math.hypot(Math.hypot(c.cx, c.cz) / s.r, (c.cy - cy) / (top - cy)));   // colour turns first at the top and on the outside, and works its way in
     if (s.con) c.mix = s.fans ? 0.25 + 0.6 * rng() * c.ao : Math.min(1, Math.max(0, 0.05 + 0.8 * (c.tip ?? 0.5) ** 1.6 * (0.45 + 0.6 * c.ao) + 0.2 * rng())); else c.mix = Math.min(1, Math.max(0, 0.42 * t + 0.55 * out * out + 0.24 * (vnoise(c.cx / s.r * 1.3 + sd, c.cy / s.r * 1.3, c.cz / s.r * 1.3) - 0.5) + (rng() - 0.5) * 0.1));
   }
@@ -283,7 +285,7 @@ function sunDepth(s, cards, sunY) {
   const all = cards.flatMap((c) => c.sun).sort((a, b) => a - b), hi = all[Math.floor(all.length * 0.9)] || 1; for (const c of cards) for (const v of [c.sun, c.sun0]) for (let q = 0; q < 4; q++) v[q] = Math.min(1, v[q] / hi);
 }
 // What a phone grows of them: one tree a shape (a maple more, for the many young ones). Whoever is missing borrows a shape, a beech a lime made wider.
-export const PHONE = new Set(['mapleS', 'mapleL', 'oakL', 'pinoakM', 'elmL', 'lindenM', 'sycamoreL', 'locustM', 'birchM', 'multiS', 'weepL', 'pineL', 'spruceM', 'bspruceM', 'hemlockM', 'arborS']), BORROW = { beech: ['linden', 1.3] };
+export const PHONE = new Set(['mapleS', 'mapleL', 'oakL', 'pinoakM', 'elmL', 'lindenM', 'sycamoreL', 'locustM', 'birchM', 'multiS', 'weepL', 'pineL', 'spruceM', 'spruceU', 'bspruceM', 'hemlockM', 'arborS']), BORROW = { beech: ['linden', 1.3] };
 // Vertices at half the size: 16 bit floats are true to 1 mm at 2 m and 8 mm at 16 m from the foot of the tree, normals need no more than 8 bits. whole: attributes that keep their 32 bits
 export function pack(g, whole = []) {
   for (const k in g.attributes) {

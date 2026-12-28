@@ -31,5 +31,23 @@ export function layBoxes(k, data, R, { doors = 6, rows = true, ax } = {}) {
   if (data.doors) data.doors = data.doors.map((d) => { if (d[5] !== b.id) return d; let best = null; for (const w of b.w) { if (w[4] > 0) continue; const L = Math.hypot(w[2] - w[0], w[3] - w[1]), t = [(w[2] - w[0]) / L, (w[3] - w[1]) / L]; if (t[1] * d[2] - t[0] * d[3] < 0.8 || L < 2) continue; const s = Math.min(L - 1, Math.max(1, (d[0] - w[0]) * t[0] + (d[1] - w[1]) * t[1])), p = [w[0] + t[0] * s, w[1] + t[1] * s], D = Math.hypot(p[0] - d[0], p[1] - d[1]); if (D < doors && (!best || D < best[0])) best = [D, p, [t[1], -t[0]]]; } if (!best) return d; walks(data, d, best[1]); const q = [...d]; [q[0], q[1]] = best[1]; [q[2], q[3]] = best[2]; return q; });
 }
 
+// moves everything that stands on one line of the plan (axis u or v, at x) to another line: corners of walls and edges of roofs between a and c, the outline that beds and walkers go by, doors
+export function shift(k, axis, x, to, a, c, data, only = 0) { // only: nothing but the box of this height
+  const b = k.b, P = turn(b.ax), uv = turn(-b.ax), i = axis === 'u' ? 0 : 1, on = (p) => Math.abs(p[i] - x) < 0.12, among = (s) => s > a - 0.12 && s < c + 0.12;
+  for (const w of b.w) if (!only || Math.abs(w[5] - only) < 0.05) for (const j of [0, 2]) { const p = uv(w[j], w[j + 1]); if (on(p) && among(p[1 - i])) { p[i] = to; [w[j], w[j + 1]] = P(...p); } }
+  for (const r of only ? [] : [b.o, ...(b.hl || [])]) for (const o of r || []) { const p = uv(...o); if (Math.abs(p[i] - x) < 0.6 && among(p[1 - i])) { p[i] = to; [o[0], o[1]] = P(...p); } }
+  for (const d of (!only && data?.doors) || []) if (d[5] === b.id) { const p = uv(d[0], d[1]); if (Math.abs(p[i] - x) < 0.6 && among(p[1 - i])) { p[i] = to; [d[0], d[1]] = P(...p); walks(data, d, [d[0], d[1]]); } }
+  for (const m of b.m) { if (only && Math.abs(m[5] - only) > 0.05) continue; const p = uv(m[0], m[1]), h = (m[4] ? 1 - i : i) ? 3 : 2, H = m[5 - h], s = p[1 - i]; if (!among(s - H) || !among(s + H)) continue; for (const e of [-1, 1]) if (Math.abs(p[i] + e * m[h] - x) < 0.12) { const far = p[i] - e * m[h]; p[i] = (far + to) / 2; m[h] = Math.abs(to - far) / 2; [m[0], m[1]] = P(...p); break; } }
+}
+// the outline goes round a box that stands against one of its straight edges, so that beds and walkers do too
+export function jut(k, u0, u1, v0, v1) {
+  const b = k.b, P = turn(b.ax), uv = turn(-b.ax), B = [[u0, u1], [v0, v1]];
+  for (let i = 0; i < b.o.length; i++) { const p = uv(...b.o[i]), q = uv(...b.o[(i + 1) % b.o.length]); for (const x of [0, 1]) { const y = 1 - x; if (Math.abs(p[x] - q[x]) > 0.5) continue; const s = Math.sign(q[y] - p[y]), lo = Math.max(B[y][0], Math.min(p[y], q[y])), hi = Math.min(B[y][1], Math.max(p[y], q[y])), side = B[x].findIndex((e) => Math.abs(e - p[x]) < 0.7); if (side < 0 || hi - lo < 0.8 * (B[y][1] - B[y][0])) continue;
+    const far = B[x][1 - side], pt = (e, t) => P(...(x ? [t, e] : [e, t])), [a, c] = s > 0 ? [lo, hi] : [hi, lo]; b.o.splice(i + 1, 0, pt(p[x], a), pt(far, a), pt(far, c), pt(p[x], c)); return true; } }
+  return false;
+}
+// a plain box with a flat roof put on or beside a hall: its four walls from height z up
+export function crate(k, u0, u1, v0, v1, h, z = -1) { k.wing((u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, h); for (const q of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) k.wall(...q, h, 0, z); }
+
 // a gable wall that is drawn by hand up to its eave: only the triangle stays with the common walls
 export const triangleOnly = (k, at, mid, axis = 'v') => { const uv = turn(-k.b.ax), i = axis === 'u' ? 0 : 1; for (const w of k.b.w) { const p = uv(w[0], w[1]), q = uv(w[2], w[3]); if (w[6] > 0 && Math.abs(p[i] - at) < 0.3 && Math.abs(q[i] - at) < 0.3 && Math.abs((p[1 - i] + q[1 - i]) / 2 - mid) < 1 && w[4] <= 0) { (k.b.cut ||= []).push([...w]); w[4] = w[5]; } } };
