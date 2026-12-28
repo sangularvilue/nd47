@@ -78,8 +78,8 @@ export function wallUniforms(sh, { mix = 'zahm', stone = null, block = BLOCK.lim
 }
 export const brickUniforms = (sh, c, v) => wallUniforms(sh, { mix: typeof c === 'string' ? c : mixOf(c, v) });
 export const NB_NORMAL = 'vec3((nbN.xy * 2.0 - 1.0), 0.0)';
-// joint shadows on the sun, occlusion on the sky
-export const wallLight = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= wlSun; reflectedLight.directSpecular *= wlSun; reflectedLight.indirectDiffuse *= wlAO; reflectedLight.indirectSpecular *= wlAO;'); };
+// joint shadows on the sun, occlusion on the sky; on its soft part only half, the measured colour of the wall holds its dark joints already
+export const wallLight = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= wlSun; reflectedLight.directSpecular *= wlSun; reflectedLight.indirectDiffuse *= 0.5 + 0.5 * wlAO; reflectedLight.indirectSpecular *= wlAO;'); };
 
 const NOISE = `
 #ifndef MAS_NOISE
