@@ -2,13 +2,13 @@
 // between them, company at the grills, attendants at the car parks, sitters on benches, whoever photographs the mural. No three.js here.
 import { inPoly, mulberry, centroid } from '../geo.js';
 const face = (x, y, tx, ty) => Math.atan2(tx - x, -(ty - y));
-const ACT = { grill: 'grill', serve: 'serve', eat: 'eat', drink: 'drink', talk: 'talk', listen: 'listen', cheer: 'cheer', toss: 'cheer', phone: 'phone', wait: 'wait', look: 'wait', play: 'ground' };
+const ACT = { grill: 'grill', serve: 'serve', eat: 'eat', drink: 'drink', talk: 'talk', listen: 'listen', cheer: 'cheer', toss: 'cheer', phone: 'phone', wait: 'wait', look: 'wait', play: 'ground', photo: 'photo', laugh: 'laugh', wave: 'wave' };
 
 // the person at an anchor (tailgate/layout.js); bean bags: turned to the board at the other end, the two of a team in turn
 export function atAnchor(a, set, rng, games) {
-  const u = rng(), P = { set: true, x: a.x, y: a.y, h: a.h, role: a.child ? 'child' : '', act: 'idle' };
+  const u = rng(), P = { set: true, x: a.x, y: a.y, h: a.h, role: a.child ? 'child' : '', act: 'idle', at: a.at };
   if (a.kind === 'sit') { P.act = a.child || u < 0.3 ? 'sit' : u < 0.45 ? 'sitEat' : a.act === 'drink' ? 'sitDrink' : u < 0.92 ? 'sitTalk' : 'sitText'; P.seat = a.up || 0.42; return P; }
-  P.act = u < 0.25 && (!ACT[a.act] || ACT[a.act] === 'wait') ? 'phone' : ACT[a.act] || 'idle'; if (a.act !== 'toss' || a.child) return P;
+  P.act = u < 0.25 && !a.place && (!ACT[a.act] || ACT[a.act] === 'wait') ? 'phone' : ACT[a.act] || 'idle'; if (a.act !== 'toss' || a.child) return P;
   const b = set.items.find((i) => { const d = Math.hypot(i.x - a.x, i.y - a.y); return i.t === 'board' && i.unit === a.unit && d > 4 && d < 12; }); if (!b) return P;
   P.h = face(a.x, a.y, b.x, b.y); P.act = 'bag'; P.sync = (games.filter((g) => g.to).length * 0.5) % 1; const v = rng() * 6.28, r = 0.12 + rng() * 0.5; games.push({ a: [a.x, a.y, P.h], to: [b.x + Math.cos(v) * r, b.y + Math.sin(v) * r], phase: P.sync }); return P;
 }
