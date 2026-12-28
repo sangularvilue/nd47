@@ -1,0 +1,18 @@
+{
+  "first": 110,
+  "last": 133,
+  "maxFrameMeanLumaError": [
+    0.6483,
+    0.6402
+  ],
+  "files": {
+    "measured.mp4": {
+      "audioCorrelation": 0.999936,
+      "fps": 24
+    },
+    "measured-comparison.mp4": {
+      "audioCorrelation": 0.999936,
+      "fps": 24
+    }
+  }
+}

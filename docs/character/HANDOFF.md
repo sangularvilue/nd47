@@ -4,6 +4,7 @@ Base `sangularvilue/nd47` · `claude/gallant-hypatia-a6haej` at `f43dd6ceef42126
 
 ## Start here
 
+- Compare [the latest smile](evidence/measured-comparison.mp4) or [edit frame 115](../../character.html?take=measured&frame=115). See section 62 for the current performance.
 - Watch [Settled](evidence/settled.mp4), then compare [hair and lighting](evidence/tousled-comparison.mp4) and [the eyes](evidence/settled-comparison.mp4) separately. The newer version is on the left. [Frame 132](evidence/settled-round.png) shows the return after a blink. Serve /docs/character/review.html to step through the clip or open /character.html?take=settled&frame=132 to edit the pose. Sections 16–19 cover capture, 54–58 cover the latest film studies and section 8 covers packaging.
 - To adopt the actor, keep src/character, assets/character, the existing src/people2/outfit.js and the three man_c, man_n and man_d WebP maps. ND47 already imports the same Three r170. No campus script, extras spawner or original asset was edited.
 - For a crowd-only build ship the matching VAT files with crowd.mjs and optionally distant.mjs. The crowd client has no dependency on ICT face streams, expressions or speech. Re-bake edited recipes on the build machine.
@@ -1137,3 +1138,34 @@ node tools/character/review-test.cjs
 ```
 
 43 JS tests passed. The initial comparison encoder wrote 24 pictures with a reported duration of 23/24 s. Explicit 24 fps and a 48 kHz AAC track passed the checks. The maximum per-frame mean 8-bit luma errors were 0.637 and 0.902. Correlation with the licensed excerpt was 0.999936. Review playback and phone layout passed on the working tree and the self-contained build.
+
+## 62 · The smile on “May”
+
+[One-second comparison](evidence/measured-comparison.mp4) · [Revised excerpt](evidence/measured.mp4) · [Frame 115](evidence/measured-115.png) · [Full performance](evidence/measured.json) · [Edit the pose](../../character.html?take=measured&frame=115) · [Geometry](evidence/measured-mouth.json) · [Encoding](evidence/measured-encoded.json)
+
+8101456 adds Smile restraint under Performance & export for pitch-directed clips. Setting it to zero recovers the earlier track. The film button still loads Settled. The new link starts at frame 115 with both expression intensity and restraint at 85%. The local setting belongs to Save tracks. Changing the character keeps the acting. No effect on unedited takes or on the campus.
+
+The open vowel previously drove a broad grin. The first trial reduced projected tooth area from 349.625 to 266 square pixels but made the corners dip as the jaw fell. The largest change in the mean height of the two corners went from 1.104 to 1.401 mm per frame. The adopted version supports the corners in proportion to jaw opening and lateral spread. The peak step is now 0.721 mm and peak tooth area is 301.5625 square pixels. The central gap peaks one frame before dental exposure at 12.367 mm versus 13.105 mm. Both versions close at 110 and 111. These are geometry measurements using the film cache and enamel correction. They cannot measure acting quality.
+
+The left panel shows the revised delivery, with all other inputs matched to section 61. Both panels use the same estimated facial timing and the same licensed narration. The comparison runs from frame 110 to 133 inclusive at 24 fps. The performance JSON covers the whole 16.745 s recording. Geometry over all 402 samples shows 95th percentile corner steps of 1.129 mm versus 1.181 mm. All ten sampled bilabial midpoints hide the interior in both exports. The 7.75 s Settled movie predates this change.
+
+Use the section 58 environment and curve library. Serve the checkout on 4173. Use the regular Reed cache from section 61 or export it again as below. Render into fresh folders. The one-second film uses 384 px and five samples. The still is a separate 768 px render at sixteen samples.
+
+```sh
+node --test tools/character/{test,kit-test}.mjs
+node tools/character/film-test.cjs
+node tools/character/export.cjs "$w/roll" 24 - docs/character/evidence/settled.json
+node tools/character/export.cjs "$w/brace" 24 - docs/character/evidence/measured.json
+python tools/character/restraint_check.py "$w/roll" "$w/brace"
+sh tools/character/collar-study.sh "$w/brace" "$w/brace/clip" "$w/curves.so" measured
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/brace" "$w/brace/out" 768 16 115 116 1 tousled passes
+python tools/character/filaments.py "$w/brace" "$w/brace/out" "$w/curves.so" --ss 6 --grain .05 --strength .89
+cp "$w"/brace/clip/measured*.mp4 docs/character/evidence/
+cp "$w/brace/out/0115.png" docs/character/evidence/measured-115.png
+python tools/character/collar-check.py --measured
+node tools/character/review-test.cjs
+```
+
+In frames 114–119 the revised mouth widens less and releases the smile earlier. The blink and rounded vowel still match. At 768 px the lower lip has a soft, uniform edge, the upper teeth read as a bright row and the cheeks barely crease beside the raised corners. The swept hair still rises as a single mass above the right temple in the image. This remains visibly CG.
+
+Both encoded soundtracks correlate at 0.999936 with the trimmed source. All 44 JavaScript tests passed. The film controls passed their browser test. The repository and packaged review pages passed playback, caption, cue, comparison and phone layout checks. The studio archive passed unzip verification.

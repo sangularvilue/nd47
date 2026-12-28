@@ -40,18 +40,21 @@ const { chromium } = require('playwright');
       .evaluateAll((vs) => vs.map((v) => v.error?.message || v.duration));
     console.log('Video durations', media);
     // The AAC track can extend the container by a fractional millisecond.
-    assert.equal(media.length, 6);
+    assert.equal(media.length, 7);
     assert.ok(Math.abs(media[0] - 186 / 24) < 0.001);
     assert.ok(Math.abs(media[1] - 1) < 0.002);
-    assert.ok(Math.abs(media[2] - 186 / 24) < 0.001);
+    assert.ok(Math.abs(media[2] - 1) < 0.002);
     assert.ok(Math.abs(media[3] - 186 / 24) < 0.001);
-    assert.equal(media[4], 8);
-    assert.ok(Math.abs(media[5] - 64 / 12) < 0.01);
-    const collar = page.locator('#collar');
-    assert.deepEqual(await collar.evaluate((v) => [v.videoWidth, v.videoHeight]), [768, 384]);
-    await collar.evaluate((v) => v.play());
-    await page.waitForFunction(() => document.getElementById('collar').currentTime > 0.3);
-    await collar.evaluate((v) => v.pause());
+    assert.ok(Math.abs(media[4] - 186 / 24) < 0.001);
+    assert.equal(media[5], 8);
+    assert.ok(Math.abs(media[6] - 64 / 12) < 0.01);
+    for (const id of ['collar', 'measured']) {
+      const comparison = page.locator('#' + id);
+      assert.deepEqual(await comparison.evaluate((v) => [v.videoWidth, v.videoHeight]), [768, 384]);
+      await comparison.evaluate((v) => v.play());
+      await page.waitForFunction((id) => document.getElementById(id).currentTime > 0.3, id);
+      await comparison.evaluate((v) => v.pause());
+    }
     const feature = page.locator('#feature');
     assert.deepEqual(await feature.evaluate((v) => [v.videoWidth, v.videoHeight]), [384, 384]);
     assert.equal(await page.locator('#openFrame').textContent(), 'Edit frame 115');
