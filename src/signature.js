@@ -3,7 +3,6 @@
 // Sources. The other three archways: OpenStreetMap ways 723922118, 721202201, 1210825307 (building passages);
 // "double archway", magazine.nd.edu/stories/hall-portrait-howard; "covered archway", tour.nd.edu/locations/law-school; "arched opening through the first floor", residentiallife.nd.edu.
 // Log Chapel: "hand-hewn with a broadaxe", archives.nd.edu/ringel/art25.htm; "one-room cabin with an attic", mcgrathblog.nd.edu. Door, windows and the grey of the logs: tour.nd.edu/locations/log-chapel, drawn in signature/northquad.js.
-// Harris track: rear block and building lidar 2017, extent of the seats NAIP 2022, about 1,500 places facilities.nd.edu.
 // Assumed, for want of a photograph we may use: width, height and pointed shape of these arches, their plain stone surround.
 import { W } from './geo.js';
 import { prepareMid, drawMid, midSolids } from './signature/midquad.js';
@@ -25,7 +24,7 @@ import { drawLoose, drawWestQuad, looseSolids, prepareWestQuad } from './signatu
 import { prepareYards } from './extras/planting/yards.js';
 import { drawSouthQuad, prepareSouthQuad, quadBites, quadSolids } from './signature/southquad.js';
 
-const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557, TRACK = 16066088;
+const LYONS = 152173982, LYONS_BLOCK = LYONS + 2 ** 32, HOWARD = 152173956, GRAHAM = 1152230781, MORRISSEY = 152173977, BADIN = 152174002, CHAPEL = 594304557;
 const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], PAINT = [0.6, 0.57, 0.5];
 const turn = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); return (u, v) => [u * c - v * s, u * s + v * c]; };
 const mid = (w) => [(w[0] + w[2]) / 2, (w[1] + w[3]) / 2];
@@ -74,13 +73,12 @@ export function solids(b, o) {
 const HERO = new Set([16214784, 16135449]); // St Edward's, LaFortune: parts added to the baked models
 // a recess cut out of the edge of a box it opens on: its first and last corner lie on that edge
 function bite(o, n) { for (let i = 0; i < o.length; i++) { const a = o[i], c = o[(i + 1) % o.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), s = (p) => ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / L, d = (p) => Math.abs((p[0] - a[0]) * (c[1] - a[1]) - (p[1] - a[1]) * (c[0] - a[0])) / L, f = n[0], l = n[n.length - 1]; if (d(f) > 0.15 || d(l) > 0.15 || Math.min(s(f), s(l)) < 0 || Math.max(s(f), s(l)) > L) continue; return [...o.slice(0, i + 1), ...(s(f) < s(l) ? n : [...n].reverse()), ...o.slice(i + 1)]; } return o; }
-// the posts of the porch, the seats of the track
+// the posts of the porch
 export const posts = (b) => [...postsOf(b), ...looseSolids(b)];
-const postsOf = (b) => midSolids(b) || eastSolids(b) || (b.sq ? quadSolids(b) : b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.id === LAWSCHOOL ? lawSolids(b) : b.id === COLEMAN ? colemanSolids(b) : b.passage?.twin ? howardSolids(b) : b.id === TRACK ? [[[STAND.u0, STAND.v0], [STAND.u1, STAND.v0], [STAND.u1, STAND.v1], [STAND.u0, STAND.v1]].map(([u, v]) => turn(b.ax)(u, v))] : b.id === BADIN ? badinSolids(b) : b.walsh ? walshSolids(b) : []);
+const postsOf = (b) => midSolids(b) || eastSolids(b) || (b.sq ? quadSolids(b) : b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.id === LAWSCHOOL ? lawSolids(b) : b.id === COLEMAN ? colemanSolids(b) : b.passage?.twin ? howardSolids(b) : b.id === BADIN ? badinSolids(b) : b.walsh ? walshSolids(b) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }
 
-const STAND = { u0: 785.2, u1: 795.6, v0: -957, v1: -900.5, rows: 13, front: 0.9, rise: 0.42 }; // rake and front assumed; 13 rows of 56 m hold 1,590
 
 
 export function signature(b, gbs, tint) {
@@ -89,7 +87,6 @@ export function signature(b, gbs, tint) {
   drawBadin(b, gbs, tint); drawWalsh(b, gbs, tint); drawColeman(b, gbs, tint); drawLaw(b, gbs, tint);
   if (b.logs) logCabin(b, gbs);
   drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, gbs, tint); drawMid(b, gbs, tint); if (b.west) drawWestQuad(b, gbs); drawDuncan(b, gbs, tint); drawLoose(b, gbs);
-  if (b.id === TRACK) seats(b, gbs);
 }
 
 // a flat face through four points, turned to look along n (three.js axes)
@@ -143,10 +140,3 @@ function logCabin(b, { trim }) {
   });
 }
 
-function seats(b, { trim }) {
-  const P = turn(b.ax), q = STAND, t = (q.u1 - q.u0) / q.rows, U = [[0, 0], [14, 0], [14, 0.2], [0, 0.2]], up = [0, 1, 0], out = P(1, 0), n = [out[0], 0, -out[1]], METAL = [0.62, 0.63, 0.63];
-  for (let i = 0; i < q.rows; i++) {
-    const u = q.u1 - t * i, y = q.front + q.rise * i, y0 = i ? y - q.rise : -1; toward(trim, [W(P(u, q.v0), y0), W(P(u, q.v1), y0), W(P(u, q.v1), y), W(P(u, q.v0), y)], U, n, METAL); toward(trim, [W(P(u, q.v0), y), W(P(u, q.v1), y), W(P(u - t, q.v1), y), W(P(u - t, q.v0), y)], U, up, METAL);
-    for (const [v, s] of [[q.v0, -1], [q.v1, 1]]) toward(trim, [W(P(u, v), -1), W(P(u - t, v), -1), W(P(u - t, v), y), W(P(u, v), y)], [[0, 0], [1, 0], [1, 1], [0, 1]], [-out[1] * s, 0, -out[0] * s], METAL);
-  }
-}
