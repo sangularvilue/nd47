@@ -125,6 +125,8 @@ export function furnitureMaterial(lite) {
 // the pieces of tools/street in this material's attributes: colour + how far an edge stands out, roughness/metal/finish/seed
 export async function loadStreet() {
   const all = await loadPieces(new URL('../../../assets/street/street.bin', import.meta.url));
+  // the shade baked under the folded bag sits on the drum's only row of points between rim and foot and would run down the whole side: a bin went from pale to black where it came near
+  for (const k of ['bin0', 'bin1', 'bin2']) for (const g of all[k] || []) { const c = g.attributes.aC.array, p = g.attributes.position; for (let i = 0; i < p.count; i++) if (c[i * 4 + 3] === 3 && p.getY(i) > 0.02 && p.getY(i) < 0.68 && Math.hypot(p.getX(i), p.getZ(i)) > 0.21 + 0.13 * p.getY(i)) { c[i * 4] = 152; c[i * 4 + 1] = 142; c[i * 4 + 2] = 126; } }
   for (const l of Object.values(all)) for (const g of l) { const c = g.attributes.aC.array, x = g.attributes.aP.array, n = c.length / 4, C = new Uint8Array(n * 4), M = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i += 4) { C[i] = c[i]; C[i + 1] = c[i + 1]; C[i + 2] = c[i + 2]; C[i + 3] = x[i + 3]; M[i] = x[i]; M[i + 1] = x[i + 1]; M[i + 2] = c[i + 3] * 10; M[i + 3] = 97; } for (const k of ['aC', 'aP', 'uv']) g.deleteAttribute(k); const q = g.attributes.normal, N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { N[i * 3] = q.getX(i); N[i * 3 + 1] = q.getY(i); N[i * 3 + 2] = q.getZ(i); } g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(M, 4, true)); }
   return all;
 }
