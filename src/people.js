@@ -36,16 +36,16 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const vacant = [...(opts.clear || []), ...PLACES.filter((v) => v.keep).map((v) => [v.x, v.y, v.keep])], stand = (x, y, h, act, role = '') => { if (!vacant.some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2]) && free(x, y, 0.35) && !onWalk(x, y) && !elbow(x, y)) people.push({ x, y, h, act, role, knot }); }; let knot = 0;
   const elbow = (x, y) => { for (let i = people.length; i-- && people[i].knot === knot;) if (Math.hypot(people[i].x - x, people[i].y - y) < 0.62) return true; return false; };
   const manner = () => { const u = rng(); return u < 0.42 ? 'listen' : u < 0.68 ? 'drink' : u < 0.88 ? 'idle' : 'phone'; };
-  function group(x, y, n, { child = 0.12 } = {}) {
+  function group(x, y, n, { child = 0.12, lawn = false } = {}) {
     if (n < 2 && rng() < 0.6) n = 2; // few come to a game alone
     knot++; if (n < 2) { const u = rng(); stand(x, y, rng() * 6.28, u < 0.5 ? 'phone' : u < 0.7 ? 'drink' : u < 0.85 ? 'call' : 'idle'); return; }
     if (n > 4) { const k = 2 + (rng() * (n - 3) | 0), a = rng() * 6.28, d = 1.25 + rng() * 0.7, id = knot; talk(x + Math.cos(a) * d, y + Math.sin(a) * d, k, child); knot = id; talk(x - Math.cos(a) * d, y - Math.sin(a) * d, n - k, child); return; }
-    talk(x, y, n, child);
+    talk(x, y, n, child, lawn && rng() < 0.3);
   }
-  function talk(x, y, n, child) {
+  function talk(x, y, n, child, down = false) { // down: they have sat down in the grass
     const a0 = rng() * 6.28, back = n > 2 && rng() < 0.16 ? (rng() * n) | 0 : -1, gaps = Array.from({ length: n }, () => 0.75 + rng() * 0.75), open = n < 3 ? 0 : 1 + rng() * 1.5, sum = gaps.reduce((s, g) => s + g, 0) - gaps[0], arc = n === 2 ? 1.9 + rng() * 1.24 : 6.28 - open - 6.28 / (n + 1) * 0.5; // the arc is left open on one side
-    const r0 = n === 2 ? 0.62 + rng() * 0.14 : 0.62 + n * 0.09 + rng() * 0.16, spk = (rng() * n) | 0, pts = []; let a = a0; for (let k = 0; k < n; k++) { if (k) a += arc * gaps[k] / sum; const d = r0 * (0.86 + rng() * 0.3) + (k === back ? 0.45 : 0); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); }
-    pts.forEach(([px, py], k) => { const [sx, sy] = pts[spk], w = k === spk ? 0 : 0.35 + rng() * 0.45, small = k !== spk && rng() < child; stand(px, py, face(px, py, x + (sx - x) * w, y + (sy - y) * w) + (rng() - 0.5) * (k === back ? 0.8 : 0.3), k === spk ? 'talk' : k === back && rng() < 0.4 ? 'phone' : manner(), small ? 'child' : ''); });
+    const r0 = down ? 0.78 + n * 0.09 + rng() * 0.12 : n === 2 ? 0.62 + rng() * 0.14 : 0.62 + n * 0.09 + rng() * 0.16, spk = (rng() * n) | 0, pts = []; let a = a0; for (let k = 0; k < n; k++) { if (k) a += arc * gaps[k] / sum; const d = r0 * (0.86 + rng() * 0.3) + (k === back ? 0.45 : 0); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); }
+    pts.forEach(([px, py], k) => { const [sx, sy] = pts[spk], w = k === spk ? 0 : 0.35 + rng() * 0.45, small = k !== spk && rng() < child; stand(px, py, face(px, py, x + (sx - x) * w, y + (sy - y) * w) + (rng() - 0.5) * (k === back ? 0.8 : 0.3), down ? 'ground' : k === spk ? 'talk' : k === back && rng() < 0.4 ? 'phone' : manner(), small ? 'child' : ''); });
   }
   // ---- the lawns the tailgates may use, then the tailgates themselves (tailgate/layout.js): what stands where, and the places people take
   const taken = [], clear = (x, y, r) => taken.every((t) => Math.hypot(t[0] - x, t[1] - y) > r + t[2]), lawns = [];
@@ -73,7 +73,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     // parties of every size with uneven room between them: the crowd thickens and thins across a lawn instead of filling it like a grid
     const paved = a.t === 'plaza', n = Math.min(360, o.A / (paved ? (d < 160 ? 20 : 70) : irish ? 60 : d < 160 ? 38 : d < 350 ? 170 : 600)) * D;
     for (let k = 0; k < n; k++) { const p = at(), busy = 0.5 + 0.28 * Math.sin(p[0] * 0.13 + 1.7 * Math.sin(p[1] * 0.071)) + 0.28 * Math.sin(p[1] * 0.17 + 1.3 * Math.sin(p[0] * 0.053) + 2); if (rng() > busy * 1.25) continue;
-      const size = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6][(rng() * 12) | 0], R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6, gap = R + (paved ? 0.9 : 1.6) + rng() * rng() * (paved ? 4 : d < 160 ? 8 : 12); if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.4 + R * 0.6) || !clear(...p, gap)) continue; taken.push([...p, R]); group(p[0], p[1], size); }
+      const size = [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6][(rng() * 12) | 0], R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6, gap = R + (paved ? 0.9 : 1.6) + rng() * rng() * (paved ? 4 : d < 160 ? 8 : 12); if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.4 + R * 0.6) || !clear(...p, gap)) continue; taken.push([...p, R]); group(p[0], p[1], size, { lawn: a.t === 'grass' }); }
   }
 
   const mix = {};
@@ -84,7 +84,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     { const sum = pull.reduce((v, q) => v + (SHARE[near0(q[0][0])] ? 0 : q[1]), 0) / (1 - Object.values(SHARE).reduce((v, q) => v + q, 0)); for (const n in SHARE) { const l = pull.filter((q) => q[0][0].n === n), all = l.reduce((v, q) => v + q[0][1].A, 0); for (const q of l) q[1] = sum * SHARE[n] * q[0][1].A / all; } }
     mix.before = people.length;
     for (let k = 0, want = Math.max(many * (1 - WALKING), people.length + many * 0.16); k < 12000 && people.length < want; k++) { const [a, o] = wpick(pull), u = (rng() - 0.5) * 2 * o.hu, v = (rng() - 0.5) * 2 * o.hv, cx = o.c[0] + o.u[0] * u + o.v[0] * v, cy = o.c[1] + o.u[1] * u + o.v[1] * v; if (!inPoly([cx, cy], a.o, a.hl || [])) continue;
-      const wide = 4 + rng() * 11, n = 4 + rng() * rng() * 26; for (let j = 0; j < n && people.length < want; j++) { const t = rng() * 6.28, r = wide * Math.sqrt(-Math.log(1 - rng() * 0.95)), p = [cx + Math.cos(t) * r, cy + Math.sin(t) * r], size = 1 + (rng() * rng() * 6 | 0), R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6; if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.3 + R * 0.6) || !clear(...p, R + 0.7)) continue; taken.push([...p, R]); group(p[0], p[1], size); } }
+      const wide = 4 + rng() * 11, n = 4 + rng() * rng() * 26; for (let j = 0; j < n && people.length < want; j++) { const t = rng() * 6.28, r = wide * Math.sqrt(-Math.log(1 - rng() * 0.95)), p = [cx + Math.cos(t) * r, cy + Math.sin(t) * r], size = 1 + (rng() * rng() * 6 | 0), R = size < 2 ? 0.3 : size < 5 ? 1.2 : 2.6; if (!inPoly(p, a.o, a.hl || []) || !free(...p, 0.7) || onWalk(...p, 0.3 + R * 0.6) || !clear(...p, R + 0.7)) continue; taken.push([...p, R]); group(p[0], p[1], size, { lawn: a.t === 'grass' }); } }
   }
 
   mix.standing = people.length;

@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); DATUM = 223.0; C = 0.5
-OWN = {16108956: 'crossroads', 16075175: 'crossroads', 16108939: 'crossroads', 16109833: 'libext.js', 1185999646: 'libext.js'}   # drawn by modules that draw.mjs does not run
+OWN = {16108956: 'crossroads', 16075175: 'crossroads', 16108939: 'crossroads', 16109833: 'libext.js', 1185999646: 'libext.js', 16066088: 'its stand is newer than the survey'}   # drawn by modules that draw.mjs does not run
 
 BAKED = {16131678, 16131680}   # Basilica, Main Building: no wings of their own in campus.json
 
