@@ -156,7 +156,7 @@ export async function build(ctx) {
   // --- Clarke Memorial Fountain: four post-and-lintel arches of solid limestone round a granite ball, in a raised granite pool
   let water = null;
   const area = data.areas.find((a) => a.n === 'Clark Memorial Fountain');
-  if (area) {
+  if (area && lite) { // the full one: src/extras/fountain.js
     const o = area.o, cx = o.reduce((s, p) => s + p[0], 0) / 4, cy = o.reduce((s, p) => s + p[1], 0) / 4, e = [o[2][0] - o[1][0], o[2][1] - o[1][1]], a = Math.atan2(e[1], e[0]), LX = Math.hypot(...e), LY = Math.hypot(o[1][0] - o[0][0], o[1][1] - o[0][1]), g = new THREE.Group(); g.rotation.y = a; let gy = -1e9; for (const p of o) gy = Math.max(gy, TER.h(cx + (p[0] - cx) * 1.12, cy + (p[1] - cy) * 1.12)); g.position.set(cx, gy, -cy); root.add(g);
     if (!stage) for (const m of near(cx, cy, 9, 9)) { let q = m; while (q.parent && q.parent !== scene) q = q.parent; if (Math.hypot(q.position.x - cx, q.position.z + cy) < 1.5) q.visible = false; }
     const WH = 0.62, w = 0.5, wall = [box(LX, WH + 1.2, w, 0, -1.2, LY / 2 - w / 2, 0.02), box(LX, WH + 1.2, w, 0, -1.2, -LY / 2 + w / 2, 0.02), box(w, WH + 1.2, LY - 2 * w, LX / 2 - w / 2, -1.2, 0, 0.02), box(w, WH + 1.2, LY - 2 * w, -LX / 2 + w / 2, -1.2, 0, 0.02)], cope = [box(LX + 0.08, 0.1, w + 0.1, 0, WH, LY / 2 - w / 2, 0.02), box(LX + 0.08, 0.1, w + 0.1, 0, WH, -LY / 2 + w / 2, 0.02), box(w + 0.1, 0.1, LY - 2 * w - 0.1, LX / 2 - w / 2, WH, 0, 0.02), box(w + 0.1, 0.1, LY - 2 * w - 0.1, -LX / 2 + w / 2, WH, 0, 0.02)];
