@@ -6,6 +6,7 @@ import { makeMasses, LEVELS } from './masses.js';
 import { makeBlocked, buildCircuits, random } from './routes.js';
 import { buildFlow } from './flow.js';
 import { makePlanted, stepAside, keepOff, dodge } from './planted.js';
+import { drawTogether } from './draw.js';
 import { party } from './party.js';
 import { share, stream } from './streams.js';
 import { reasons } from './reasons.js';
@@ -34,9 +35,12 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   for (const f of [flow, march]) if (f.count) { const d = new Float32Array(routes.data.length + f.data.length); d.set(routes.data); d.set(f.data, routes.data.length); routes.data = d; routes.count += f.count; }
   let ring = null; if (gates?.ring && quality !== 'lite') { const { pts, h, w } = gates.ring, d = new Float32Array(routes.data.length + pts.length * 4); d.set(routes.data); pts.forEach((p, i) => d.set([p[0], p[1], h, w], routes.data.length + i * 4)); ring = { base: routes.count, len: pts.length, layer: 9 }; routes.data = d; routes.count += pts.length; } // round the concourse of the stadium
   const lines = [...routes.circuits, ...flow.circuits, ...march.circuits]; for (const c of lines) c.samples = routes.data.subarray(c.base * 4, (c.base + c.len) * 4); const kept = keepOff(lines, (x, y, m) => planted(x, y, m) || wet(x, y)); keepOff(march.circuits, solid, 0.1); // where the line cannot move far enough its people draw together
+  let drawn = null; const within = (x, y, o) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) if (o[i][1] > y !== o[j][1] > y && x < ((o[j][0] - o[i][0]) * (y - o[i][1])) / (o[j][1] - o[i][1]) + o[i][0]) c = !c; return c; };
   // places kept by tailgates and dressing (P.set) may touch what they belong to, but nobody's place is in a bed
   standing = standing.filter((P) => onCampus(data, P.x, P.y)); // nobody past the edge of campus
   const aside = stepAside(standing, (x, y, P) => (P.set ? planted(x, y) : blocked(x, y) || (onWalk(x, y) && !onWalk(P.x, P.y)))); standing = aside.people;
+  { const away = (x, y) => { for (let k = 0; k < 8; k++) if (onWalk(x + Math.cos(k * 0.785) * 3.5, y + Math.sin(k * 0.785) * 3.5)) return false; return !onWalk(x, y); }, rr = random(1842), lawn = data.areas.filter((a) => a.t === 'grass').map((a) => ({ o: a.o, b: a.o.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]) })), green = (x, y) => lawn.some((l) => x > l.b[0] && y > l.b[1] && x < l.b[2] && y < l.b[3] && within(x, y, l.o));
+    drawn = drawTogether(standing, { rnd: rr, loose: (P) => !P.set && P.sync == null && !P.at && !P.up && !P.seat && !isSit(P.act) && !['ground', 'toss', 'bag', 'direct'].includes(P.act) && P.role !== 'guard' && green(P.x, P.y) && away(P.x, P.y), free: (x, y) => !blocked(x, y) && !hush(x, y) && !SURF.kerb(x, y) && away(x, y) }); } // on the quads
   // nobody lingers with a foot on the kerb stone or inside a table, a grill or a bin: half a step to the side is enough
   { const inside = makeBlocked({ rings: [...data.buildings, ...things].map((r) => ({ ...r, m: 0.02 })) }), bad = (x, y) => SURF.kerb(x, y) || inside(x, y); for (const P of standing) { if (isSit(P.act) || P.up || !bad(P.x, P.y)) continue; const by = standing.filter((O) => O !== P && Math.abs(O.x - P.x) < 1.6 && Math.abs(O.y - P.y) < 1.6);
     find: for (let r = 0.2; r < 1.3; r += 0.15) for (let k = 0; k < 12; k++) { const x = P.x + Math.cos(k * 0.5236) * r, y = P.y + Math.sin(k * 0.5236) * r; if (bad(x, y) || planted(x, y) || by.some((O) => Math.hypot(O.x - x, O.y - y) < 0.42)) continue; P.x = x; P.y = y; break find; } } }
@@ -69,6 +73,6 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
     // the smaller walks between the halls and round the lakes: couples and families in no hurry, over and above the count, or they lie empty all morning
     if (!small) [[1, 0.016], [2, 0.036]].forEach(([l, k]) => fill(routes.circuits.filter((c) => c.layer === l), Math.round(total * k), false));
     flow.circuits.push(...march.circuits); }
-  masses.build(); const h = (p) => [p[0], p[1], SURF.feet(...p), p[2]], play = makePlay(kit, scene, games.map((g) => ({ phase: g.phase, a: h(g.a), ...(g.b ? { b: h(g.b) } : { to: [g.to[0], SURF.h(g.to[0], g.to[1]) + 0.3, -g.to[1]] }) })));
+  left.drawn = drawn; masses.build(); const h = (p) => [p[0], p[1], SURF.feet(...p), p[2]], play = makePlay(kit, scene, games.map((g) => ({ phase: g.phase, a: h(g.a), ...(g.b ? { b: h(g.b) } : { to: [g.to[0], SURF.h(g.to[0], g.to[1]) + 0.3, -g.to[1]] }) })));
   return { masses, routes, flow, play, blocked, planted, left };
 }

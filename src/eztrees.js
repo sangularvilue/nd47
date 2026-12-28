@@ -3,11 +3,12 @@
 // Sprays shrink and grow continuously between the first two levels and the last step is a screen-door dissolve, so nothing pops.
 // All levels share one lighting model: normals bent out from the crown centre, light through the leaves, depth inside the crown.
 import * as THREE from 'three';
+import { buildNeedles, uReach, uOn, NEARNESS } from './needles.js';
 import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
 import { hash1, placeKey, pip } from './geo.js';
 import { kerbs, conifer } from './skirts.js';
-import { VARIANTS, PHONE, BORROW, KEEP, CAST, growTree } from './treegen.js';
+import { VARIANTS, PHONE, BORROW, KEEP, GROW, CAST, growTree } from './treegen.js';
 import { release } from './memory.js';
 import { groundUniforms, MAPS_GLSL, TERR_GLSL } from './ground.js';
 
@@ -160,7 +161,11 @@ const LEAF_END = `#include <lights_fragment_end>
       reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, DEEP(0.2), vCr.y * gDeep);
     }
   #endif`;
-export const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
+export const LEAF_AO = `
+  #ifndef NEEDLE_SKY
+  #define NEEDLE_SKY 6.5
+  #endif
+  { float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
   #ifdef GI_NL
     #ifdef SHELL
     own = mix(0.34, 1.0, own);
@@ -175,7 +180,7 @@ export const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor +
   #else
     own = mix(0.42, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
   #endif
-  own *= mix(1.0, DEEP(0.35), gDeep * (1.0 - leafShade)); reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; reflectedLight.indirectSpecular *= own * 0.6; }`;
+  own *= mix(1.0, DEEP(0.35), gDeep * (uThin < 0.5 ? 0.4 : 1.0) * (1.0 - leafShade)); reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; if (uThin < 0.5) reflectedLight.indirectDiffuse *= NEEDLE_SKY; /* conifers are dark green in the shade, never black (photographs against the sun: 0.045 to 0.07) */ reflectedLight.indirectSpecular *= own * 0.6; }`;
 export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.94, 0.94, 0.6);';
 
 // Twig sprays with a baked normal and a number for every leaf: colour, tilt and light change from leaf to leaf, exactly at the leaf's edge.
@@ -225,6 +230,13 @@ const BAKED_MAP = `
           diffuseColor.rgb *= tint * mix(vec3(1.0), lt.rgb * 2.5, 1.0) * (0.36 + 0.24 * i2);
         #else
         diffuseColor.rgb *= tint * lt.rgb * 2.5 * (uThin < 0.5 ? 1.0 + 0.5 * i2 : 0.42 + 0.4 * i2);
+        #ifdef NEEDLES
+        { // one spray is not one leaf: dark where the shoots spring from the twig, pale waxy ends, no two shoots alike
+          vec2 nu = fract(vMapUv * 4.0), ng = nu * vec2(8.0, 6.0), ni = floor(ng), nf = fract(ng); nf *= nf * (3.0 - 2.0 * nf);
+          #define NK(o) fract(sin(dot(ni + o + floor(vSd * 255.0) * 1.7, vec2(12.9898, 78.233))) * 43758.5453)
+          float nn = mix(mix(NK(vec2(0.0)), NK(vec2(1.0, 0.0)), nf.x), mix(NK(vec2(0.0, 1.0)), NK(vec2(1.0)), nf.x), nf.y), out_ = smoothstep(0.1, 0.95, nu.y + 0.7 * abs(nu.x - 0.5));
+          diffuseColor.rgb *= (0.42 + 0.8 * out_) * (0.55 + 1.0 * nn) * mix(vec3(1.0), vec3(1.2, 1.05, 1.25), out_); diffuseColor.a *= smoothstep(0.16, 0.3, nn + 0.25 * (1.0 - out_) ); }
+        #endif
         #endif`;
 
 const SAFE = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(24.0));\n#include <opaque_fragment>'); };
@@ -233,7 +245,7 @@ const INST = '\n#ifdef BAKED\nattribute vec4 aS, aD, aN;\n#endif\nattribute vec3
 const SWING = `vec3 D = normalize(aD.xyz), p = toE; p -= D * dot(p, D); float pl = length(p); p /= max(pl, 1e-4);
       float c = dot(aN.xyz, p), s = dot(cross(p, aN.xyz), D), a = atan(s, abs(c)) * (c < 0.0 ? -1.0 : 1.0), t = -sign(a) * max(abs(a) - 0.9, 0.0) * (1.0 - smoothstep(1.3, 1.57, abs(a))) * smoothstep(0.0, 0.3, pl / max(length(toE), 1e-3));
       arm = arm * cos(t) + cross(D, arm) * sin(t) + D * dot(D, arm) * (1.0 - cos(t));`;
-const leafBegin = (mid, shrub, limbed) => `
+const leafBegin = (mid, shrub, limbed, needles) => `
   vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz), dE = distance(uEye, iP + vec3(0.0, uCrown.y * iS, 0.0));
   float lk = ${mid ? '1.0' : 'smoothstep(uLod.x, uLod.y, dE)'};
   #ifdef TREE_SHADOW
@@ -250,6 +262,7 @@ const leafBegin = (mid, shrub, limbed) => `
     ${shrub ? '' : 'cardS *= 1.0 - smoothstep(0.0, 0.25, (aInst.y - 0.4) * 2.084 - aV.z);          // on its way to the far version: spray after spray goes'}
     cardS *= smoothstep(0.35, 1.7, distance(uEye, cW));       // never a leaf across the lens
   #endif
+  ${needles ? 'vNd = uReach.y > 0.0 && uOn > 0.5 ? smoothstep(uReach.y - uReach.z, uReach.y, nearness(uEye, cW, iP)) : 1.0; if (vNd <= 0.0) cardS = 0.0;' : ''}
   vec3 arm = (position - aC.xyz) * cardS;
   #ifdef BAKED
     { // a spray about to be seen edge-on turns round its own twig a little, so that leaves never become strokes
@@ -271,9 +284,9 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = ''; if (V.needle && V.baked) m.defines.NEEDLES = V.sp === 'pine' ? '10.0' : '3.0';
   patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : ''), (sh) => {
-    share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.045, 0.045, 0.04, 0.04, 0.026, 0.024, 0.032, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 } });            // needles let hardly any light through
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun;`)
-      .replace('#include <begin_vertex>', leafBegin(mid, shrub, !V.con && !shrub))
+    share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.045, 0.045, 0.04, 0.04, 0.026, 0.024, 0.032, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 }, uReach, uOn });            // needles let hardly any light through
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun; ${V.needle ? `varying float vNd; uniform vec4 uReach; uniform float uOn; ${NEARNESS}` : ''}`)
+      .replace('#include <begin_vertex>', leafBegin(mid, shrub, !V.con && !shrub, V.needle))
       .replace('#include <shadowmap_vertex>', `
         { vec3 cc = (instanceMatrix * vec4(uCrown.w, uCrown.y, 0.0, 1.0)).xyz, rr = vec3(uCrown.x * length(instanceMatrix[0].xyz), uCrown.z * iS, 0.0); rr.z = rr.x;
           vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; float path = crownPath(wp, cc, rr), kd = ${shrub ? '0.0' : 'smoothstep(uLod.z * 0.45, uLod.z * 0.92, dE)'};
@@ -289,7 +302,8 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
         }
         #include <shadowmap_vertex>`)
       .replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uThin; varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun; ${DITHER}\n#ifdef SHELL\nfloat gFold = 0.0;\n#define FOLDK gFold\n${FOLD}\n#endif\n#ifdef BAKED\nuniform sampler2D uNor; ${SPOT}\n#endif\n#ifdef SHELL\nuniform float uLeafUv;\n#define LEAFUV uLeafUv\n#define GONE 0.12\n${FLECK}\n#else\n#define LEAFUV 0.022\n#define GONE 0.3\n#endif`).replace('#include <alphatest_fragment>', V.baked ? CUTOUT : '#include <alphatest_fragment>')
+    if (V.needle) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'if (vNd < 1.0 && ign(gl_FragCoord.xy) >= vNd) discard;      // close by the real needles take over\n#include <map_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${V.needle ? 'varying float vNd;' : ''} uniform float uThin; varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun; ${DITHER}\n#ifdef SHELL\nfloat gFold = 0.0;\n#define FOLDK gFold\n${FOLD}\n#endif\n#ifdef BAKED\nuniform sampler2D uNor; ${SPOT}\n#endif\n#ifdef SHELL\nuniform float uLeafUv;\n#define LEAFUV uLeafUv\n#define GONE 0.12\n${FLECK}\n#else\n#define LEAFUV 0.022\n#define GONE 0.3\n#endif`).replace('#include <alphatest_fragment>', V.baked ? CUTOUT : '#include <alphatest_fragment>')
       .replace('#include <map_fragment>', `
         #ifdef BAKED
 ${BAKED_MAP}
@@ -522,6 +536,8 @@ export async function settleTrees(data, dir = 'data/') {
   data.trees = data.trees.filter((t) => !gone.has(key(t[0], t[1]))); for (const t of data.trees) { const m = to.get(key(t[0], t[1])); if (m) { t.key = placeKey(t); t[0] = m[2]; t[1] = m[3]; } }
 }
 
+export const needleLight = () => ({ uniforms: { uEye: U.eye, uSun: U.sun, uWind: G.wind, uThin: { value: 0.05 } }, sway: SWAY, dither: DITHER, light: LEAF_LIGHT, trans: TRANS, end: LEAF_END, ao: LEAF_AO });
+
 // ---------------- the forest ----------------
 export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, max0 = 34, max1 = 260, res = 176, frames = 8, share: sprayShare = 1, lite = false, dir = 'assets/tex/', sunDir, csm, data } = {}) {
   if (sunDir) U.sun.value.copy(sunDir).normalize(); if (lite) frames = Math.min(frames, 5);
@@ -557,7 +573,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const s = h / v.top, wide = slim * girth * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
-    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.3 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.r *= 0.94; c1.b *= 1.12; } else if (v.sp === 'pine') { c1.r *= 0.9; c1.b *= 1.3; c2.b *= 1.15; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
+    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.0 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
     return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };
@@ -586,7 +602,8 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   }
   if (lite) { tex.source.data = { width: tex.image.width, height: tex.image.height, data: null }; for (const m of tex.mipmaps) m.data = null; } // the pictures above have put it on the graphics card
   const used = V.filter((v) => v.n), last = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), lastLook = new THREE.Vector3(), near = [], moving = new Set(), FADE = 0.7; let sortT = 1e9;
-  const api = { trees, near, update, rings(a, b) { r0 = a; r1 = b; last.x = 1e9; sortT = 1; }, variants: V.map((v) => `${v.id} x${v.n} ${Math.round((v.leaf0.index.count + v.wood0.index.count) / 3000)}k/${Math.round((v.leaf1.index.count + v.wood1.index.count) / 3000)}k tris`), stats: () => used.map((v) => [v.id, v.L0.n, v.L1.n, v.SH.n, v.F.n]) };
+  const needles = lite || !used.some((v) => v.needle) ? null : buildNeedles(used.filter((v) => v.needle), scene, needleLight());
+  const api = { needles, trees, near, update, rings(a, b) { r0 = a; r1 = b; last.x = 1e9; sortT = 1; }, variants: V.map((v) => `${v.id} x${v.n} ${Math.round((v.leaf0.index.count + v.wood0.index.count) / 3000)}k/${Math.round((v.leaf1.index.count + v.wood1.index.count) / 3000)}k tris`), stats: () => used.map((v) => [v.id, v.L0.n, v.L1.n, v.SH.n, v.F.n]) };
   // Which trees are near, and the impostors: only when the camera has moved
   // A tree is either near or far. It changes over within FADE seconds of passing the ring, spray by spray, and turns back only 7 % further in: at rest none is half way.
   const poke = (a, i, f) => { a.array[i * 4 + 1] = f; a.addUpdateRange(i * 4, 4); a.needsUpdate = true; };
@@ -622,6 +639,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const moved = sortT > 0.12 && last.distanceToSquared(cam) > 1.4; if (moved) { const snap = last.distanceToSquared(cam) > 625; sortT = 0; last.copy(cam); sort(cam, snap); }
     const done = moving.size > 0 && change(Math.min(dt, 0.1));
     if (moved || done || lastLook.distanceToSquared(look) > 4e-4) { lastLook.copy(look); cull(cam, camera); }
+    needles?.update(dt, cam, near, look, U.lod.value, KEEP, GROW);
   }
   return api;
 }
