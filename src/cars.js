@@ -5,7 +5,7 @@ import { loadNear, openGate, carLevels } from './cars_near.js';
 import { LENS, RULES } from './instances.js';
 
 // [colour, weight, flake]: what stands in a Midwestern car park
-const PAINT = [['#e9eae8', 26, 0.05], ['#b4b8bb', 17, 0.65], ['#6a6f75', 17, 0.5], ['#0b0c0e', 13, 0.25], ['#2a4a70', 7, 0.45], ['#1b2f59', 5, 0.35], ['#7f1619', 6, 0.3], ['#6a1417', 3, 0.3], ['#8f8672', 2, 0.5], ['#2a3f33', 2, 0.35], ['#c9c3b3', 1, 0.3], ['#a04a1a', 0.5, 0.4]];
+const PAINT = [['#e9eae8', 21, 0.05], ['#b4b8bb', 11, 0.65], ['#6a6f75', 17, 0.5], ['#0b0c0e', 20, 0.25], ['#2a4a70', 9, 0.45], ['#1b2f59', 5, 0.35], ['#7f1619', 8, 0.3], ['#6a1417', 3, 0.3], ['#8f8672', 2, 0.5], ['#2a3f33', 3, 0.35], ['#c9c3b3', 1, 0.3], ['#a04a1a', 0.5, 0.4]];
 const KINDS = [['suv', 34], ['sedan', 20], ['pickup', 15], ['minivan', 11], ['hatchback', 9], ['compact', 5], ['oldsuv', 4]];
 const pick = (r, list) => { let v = r * list.reduce((s, q) => s + q[1], 0); for (const q of list) if ((v -= q[1]) <= 0) return q; return list[0]; };
 
