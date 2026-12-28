@@ -221,7 +221,7 @@ export async function build(ctx) {
       add(type, x, base + Y, y, [u[0] * c, s, u[2] * c, -u[0] * s, c, -u[2] * s, n[0], n[1], n[2]], [k, k, k], [cc.r, cc.g, cc.b]); ivy++; };
     if (!stage) for (const b of data.buildings) { const share = IVY[b.n]; if (!share || b.part) continue; const base = b.g - 223, near = cells.filter((c) => Math.hypot(c.cx - b.c[0], -c.cz - b.c[1]) < 90);
       facades(b).forEach((f, i) => {
-        if (f.L < 5 || hash1((b.id | 0) + i * 31) > share) return; const holes = [];
+        if (f.L < 5 || hash1((b.id | 0) + i * 31) > share || share < 0.5 && f.n[1] > 0.5) return; /* the hall pages show the north fronts of Alumni and Dillon bare */ const holes = [];
         for (const c of near) { const off = (c.x - f.a[0]) * f.n[0] + (-c.z - f.a[1]) * f.n[1], s0 = (c.x - f.a[0]) * f.u[0] + (-c.z - f.a[1]) * f.u[1], w = c.sx * CELL[c.k][0], h = c.sy * CELL[c.k][1]; if (Math.abs(off) > 0.4 || s0 < -w || s0 > f.L || Math.abs(c.dx * f.u[0] - c.dz * f.u[1]) < 0.95) continue; const [ox0, oy0, ox1, oy1, oa] = openRect(c.k); holes.push([s0 + ox0 * w, c.y - base + oy0 * h, s0 + ox1 * w, c.y - base + (oy1 + oa) * h]); }
         if (!holes.length) return;                                                                          // windows unknown: leave the wall alone
         for (const d of data.doors || []) { const o = Math.abs((d[0] - f.a[0]) * f.n[0] + (d[1] - f.a[1]) * f.n[1]), s = (d[0] - f.a[0]) * f.u[0] + (d[1] - f.a[1]) * f.u[1]; if (o < 2 && s > -3 && s < f.L + 3) holes.push([s - 2, -1, s + 2, 4]); }
