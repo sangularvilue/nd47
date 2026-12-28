@@ -72,7 +72,7 @@ export let VERT_HEAD = `
     #else
       cwM = cwPose(iA.x + f0) * (1.0 - fract(f)) + cwPose(iA.x + mod(f0 + 1.0, iA.y)) * fract(f);
     #endif
-    if (iC.x != 0.0 || iC.y != 0.0 || iC.z != 0.0) cwM = cwLook(cwM, iA.x + f0);
+    if (iC.x != 0.0 || iC.y != 0.0 || iC.z != 0.0 || uGuest.w > 0.0) cwM = cwLook(cwM, iA.x + f0);
     #ifdef USE_INSTANCING
       if (iD.y > 0.5) { float e = uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy), b = 1.0 - smoothstep(1.2, 8.0, e); if (b > 0.0) { float n = floor(iD.y / 1000.0), l = iD.y - n * 1000.0, g = mod(uT * iD.z + iD.w, l); if (iD.z > 0.0 && e < 1.3) g = (floor(g / l * n) + 0.5) / n * l; /* step for step with the card */ float g0 = floor(g), u = g - g0; mat4 M = cwPose(iD.x + g0); if (u > 0.01) M = M * (1.0 - u) + cwPose(iD.x + mod(g0 + 1.0, l)) * u; if ((iB.y > 9.5 && iB.y < 11.5) || iB.y > 13.5) for (int k = 0; k < 4; k++) if ((aJ[k] > 5.5 && aJ[k] < 19.5) || (aJ[k] > 23.5 && aJ[k] < 37.5)) b *= 1.0 - aW[k]; /* whoever carries something keeps hold of it */ cwM = cwM * (1.0 - b) + M * b;
         vec2 D = normalize(uCut.xy - instanceMatrix[3].xz), F = normalize(instanceMatrix[2].xz); float az = atan(D.x * F.y - D.y * F.x, dot(D, F)), t = 6.2831853 / (n > 9.5 ? 12.0 : 8.0); az = (az - t * floor(az / t + 0.5)) * (1.0 - smoothstep(1.2, 4.0, e)); cwM = mat4(cos(az), 0.0, -sin(az), 0.0, 0.0, 1.0, 0.0, 0.0, sin(az), 0.0, cos(az), 0.0, 0.0, 0.0, 0.0, 1.0) * cwM; /* turned as in the picture, 15 degrees at most */ } } // whoever is about to become a card comes into its pose on the way there
@@ -104,7 +104,7 @@ export function peopleShader(sh, u) {
   Object.assign(sh.uniforms, u);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD + '\nvarying vec4 vK, vCW, vG; varying float vCut; varying vec2 vCuv; varying vec3 vCp; flat varying float vRow;')
     .replace('#include <beginnormal_vertex>', 'cwSkin(); vec3 objectNormal = mat3(cwM) * cwNormal(normal);')
-    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp((uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy) - 0.5) * 1.6 + 0.5, 0.0, 1.0); vCuv = uv; vCp = position;');
+    .replace('#include <begin_vertex>', 'vec3 transformed = cwPos(position); vRow = cwRow(); vG = aG; vK = aK; vCW = vec4(iB.z, iB.w, float(cwOff), iB.x); vCut = clamp((uCut.z - fract(floor((iB.w - 0.84) * 1062.5 + 0.5) * 0.618034) * (uCut.w - 1.0) - distance(instanceMatrix[3].xz, uCut.xy) - 0.5) * 1.6 + 0.5, 0.0, 1.0); { vec3 e = cameraPosition - instanceMatrix[3].xyz; if (e.y > 0.0 && e.y < 2.0) vCut *= smoothstep(0.20, 0.30, length(e.xz)); } /* a lens inside somebody shows no linings: they dissolve */ vCuv = uv; vCp = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
     .replace('#include <map_fragment>', `
       { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vCW.x >= 0.0 ? n > vCW.x : n < -vCW.x) discard; if (n >= vCut) discard; }
@@ -177,7 +177,7 @@ export async function loadKit(onProgress, { lite = false } = {}) {
   const tex = (f, srgb = true, aniso = 4) => tl.loadAsync(DIR + f).then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; });
   const anims = {}; await Promise.all(['m', 'f', 'cm', 'cf'].map(async (k) => { anims[k] = (lite ? animLite : animTexture)(await bin(`${DIR}anim_${k}${lite ? '_s' : ''}.bin`)); tick(); }));
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); grey.needsUpdate = true;
-  const avatars = {}, uT = { value: 0 }, uCut = { value: new THREE.Vector4(0, 0, 1e9, 1) }, tFab = { value: await fabrics.catch((e) => { console.warn('fabrics', e); const t = new THREE.DataArrayTexture(new Uint8Array(11 * 4).fill(128), 1, 1, 11); t.needsUpdate = true; return t; }) }, tLook = { value: wardrobe.tex };
+  const avatars = {}, uT = { value: 0 }, uGuest = { value: new THREE.Vector4() }, uCut = { value: new THREE.Vector4(0, 0, 1e9, 1) }, tFab = { value: await fabrics.catch((e) => { console.warn('fabrics', e); const t = new THREE.DataArrayTexture(new Uint8Array(11 * 4).fill(128), 1, 1, 11); t.needsUpdate = true; return t; }) }, tLook = { value: wardrobe.tex };
   const heads = await bin(DIR + 'heads.bin').catch((e) => console.warn('coarse heads', e.message)), last = await bin(DIR + 'far.bin').catch((e) => console.warn('far bodies', e.message));
   await Promise.all(names.map(async (name) => {
     try {
@@ -186,7 +186,7 @@ export async function loadKit(onProgress, { lite = false } = {}) {
       const [P, N, U, J, W, K, ...lods1] = B.data, lods0 = newHeads(lods1, K, heads, name, last).map((ix) => singleCards(ix, P, N, K, B.skull)), pos = new Float32Array(P.length); for (let i = 0; i < P.length; i++) pos[i] = P[i] / 12000;
       const D = fitGear({ ...addHeld({ pos, nor: N, uv: U, J, W, K, lods: lods0, sex: child ? '' : sex }, anims[(child ? 'c' : '') + sex]), skull: B.skull, mask: readMask(nrm), ends: sex === 'm' && !child }), lods = D.lods;
       const attrs = { position: new THREE.BufferAttribute(D.pos, 3), normal: new THREE.BufferAttribute(D.nor, 4, true), uv: new THREE.BufferAttribute(D.uv, 2), aJ: new THREE.BufferAttribute(D.J, 4), aW: new THREE.BufferAttribute(D.W, 4, true), aK: new THREE.BufferAttribute(D.K, 4), aG: new THREE.BufferAttribute(D.G, 4, true) };
-      const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uCut, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
+      const c = cast[name], anim = anims[(child ? 'c' : '') + sex], u = { tAnim: { value: anim.tex }, uT, uGuest, uCut, uSkC: { value: new THREE.Vector3(...B.skull.slice(0, 3)) }, uSkR: { value: new THREE.Vector3(...B.skull.slice(3)) }, tBody: { value: body }, tHead: { value: head }, tBodyN: { value: nrm }, uGain: { value: new THREE.Vector4(...(c.top || [1, 0.3]), ...(c.bot || [1, 0.3])) }, uNrm: { value: 0.9 }, tFab, tLook, uFit: { value: D.fit }, uCloth: { value: D.cloth } };
       const mk = (far) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; if (far) m.defines.CW_FAR = 1; patch(m, 'crowd' + (far ? 1 : 0), (sh) => peopleShader(sh, u)); return m; };
       avatars[name] = { name, sex, child, attrs, lods, anim, u, near: mk(false), far: mk(true), depth: depthMaterial(u, false), depthFar: depthMaterial(u, true), cast: c };
     } catch (e) { console.warn('avatar failed', name, e); }
@@ -211,6 +211,6 @@ export async function loadKit(onProgress, { lite = false } = {}) {
   } catch (e) { console.warn('agent failed', e); }
   // phones: once the cards of the campus and of the stands are photographed, whichever comes first, nobody reads the pictures again; the graphics card has them
   const seen = new Set(), letGo = (renderer, who) => { seen.add(who); if (seen.size < 2) return; for (const A of Object.values(avatars)) for (const u of [A.u.tBody, A.u.tHead, A.u.tBodyN, A.face?.tFM]) { const t = u?.value, im = t?.image; if (!im || !(im.naturalWidth > 1)) continue; renderer.initTexture(t); t.source.data = { width: im.naturalWidth, height: im.naturalHeight }; im.removeAttribute?.('src'); } };
-  return { avatars, clips, hero, uT, uCut, G, wardrobe, letGo };
+  return { avatars, clips, hero, uT, uGuest, uCut, G, wardrobe, letGo };
 }
 export const cloneAvatar = (av) => SkeletonUtils.clone(av.scene);

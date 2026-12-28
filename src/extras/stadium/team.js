@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, G } from '../../materials.js';
 import { SURF } from '../../surface.js';
+import { TURF_BOUNCE } from './field.js';
 
 const A = new URL('../../../assets/stadium/', import.meta.url).href, TAU = Math.PI * 2;
 const HOME = 0, AWAY = 1, REF = 2, COACH = 3, COACH_AWAY = 4, CREW = 5;
@@ -40,16 +41,25 @@ export async function makeTeams(ctx, { FP, FIELD, un, uw, lite, quality, cast })
   const yawTo = (dn, dw) => { const x = un[0] * dn + uw[0] * dw, y = un[1] * dn + uw[1] * dw; return Math.atan2(-x, y); }, YD = 0.9144;
   // n, w: yards from midfield to the north and from the middle to the west; face: direction to look, how: see keyOf()
   const HOW = { hips: 0, stance: 7, jog: 1, walk: 6, throw: 4, catch: 5, toes: 3, sit: 3, jack: 2, lunge: 3, kick: 4, three: 7, film: 7 };
-  const put = (team, pose, n, w, face, o = {}) => { const j = o.big ? 0.02 : 0.25, p = FP(n + (rnd() - 0.5) * j, w + (rnd() - 0.5) * j, 0), d = o.run ? [o.run[0], o.run[1]] : null, num = o.num ?? 1 + Math.floor(rnd() * 98); p[1] = SURF.h(p[0], -p[2]);
-    L.push({ pose, p, yaw: yawTo(...face) + (rnd() - 0.5) * (o.tidy ? 0.12 : 0.5), how: HOW[pose], ph: o.ph ?? rnd(), team, num, skin: rnd() < 0.6 ? 0.75 + rnd() * 0.25 : rnd() * 0.45, tone: rnd(), size: (o.big ? 1.07 : 1.02) + rnd() * 0.05, wide: o.big ? 1.12 + rnd() * 0.06 : 1.0 + rnd() * 0.05, build: team > 1 ? 'both' : o.big ? 'line' : pose === 'catch' || num > 79 || (num > 9 && num < 20) ? 'catch' : 'back', run: d ? [(un[0] * d[0] + uw[0] * d[1]) * YD, -(un[1] * d[0] + uw[1] * d[1]) * YD, o.T, rnd()] : [0, 0, 0, 0] }); };
+  const put = (team, pose, n, w, face, o = {}) => { const j = o.big ? 0.02 : o.loose ?? 0.25, p = FP(n + (rnd() - 0.5) * j, w + (rnd() - 0.5) * j, 0), d = o.run ? [o.run[0], o.run[1]] : null, num = o.num ?? 1 + Math.floor(rnd() * 98); p[1] = SURF.h(p[0], -p[2]);
+    L.push({ pose, p, yaw: yawTo(...face) + (rnd() - 0.5) * (o.turn ?? (o.tidy ? 0.12 : 0.5)), how: HOW[pose], ph: o.ph ?? rnd(), team, num, skin: rnd() < 0.6 ? 0.75 + rnd() * 0.25 : rnd() * 0.45, tone: rnd(), size: (o.big ? 1.07 : 1.02) + rnd() * 0.05, wide: o.big ? 1.12 + rnd() * 0.06 : 1.0 + rnd() * 0.05, build: team > 1 ? 'both' : o.big ? 'line' : pose === 'catch' || num > 79 || (num > 9 && num < 20) ? 'catch' : 'back', run: d ? [(un[0] * d[0] + uw[0] * d[1]) * YD, -(un[1] * d[0] + uw[1] * d[1]) * YD, o.T, rnd()] : [0, 0, 0, 0] }); };
   if (cast) cast(put); else for (const [T, s] of [[HOME, 1], [AWAY, -1]]) { const C = T === HOME ? COACH : COACH_AWAY, N = (n) => n * s, m = [-s, 0];
-    // stretching: five ranks on the lines, each rank doing the same exercise
-    ['toes', 'lunge', 'sit', 'jack', 'jack'].forEach((q, r) => { const e = T === HOME ? q : ['jack', 'sit', 'toes', 'lunge', 'toes'][r]; for (let i = 0; i < 9; i++) if (rnd() < 0.96) put(T, e, N(10 + r * 5), -23.5 + i * 2.8, m, { tidy: true, ph: r * 0.7 + rnd() * 0.35, big: r > 3 }); });
-    put(C, 'hips', N(6), -14, [s, 0]); put(C, 'walk', N(17.5), -26, [s, 0], { run: [N(14), 0], T: 30 }); put(C, 'hips', N(27.5), -8.5, [0, -1]);
+    // DRILLS: loose groups, each at its own exercise, everybody at their own moment of it. The turf is worn where they are (field.js)
+    const H = T === HOME, at = (k) => (H ? k : k + 1.7), arc = (q, n, w, r, a0, a1, c, o = {}) => { for (let i = 0; i < c; i++) { if (rnd() < 0.06) continue; const a = a0 + (a1 - a0) * (i + (rnd() - 0.5) * 0.5) / Math.max(1, c - 1), R = r + (rnd() - 0.5) * 0.9, dn = Math.cos(a) * R, dw = Math.sin(a) * R; put(T, Array.isArray(q) ? q[Math.floor(rnd() * q.length)] : q, N(n + dn), w + dw, [-dn * s, -dw], { loose: 0.7, turn: 0.7, ...o }); } };
+    // a ring on the ground, stretching, one of them leading from the middle, a coach looking on
+    arc(H ? ['sit', 'sit', 'sit', 'toes'] : ['sit', 'toes', 'toes'], at(14), -17, 4.6, 0.2, 5.9, H ? 12 : 10); put(T, 'sit', N(at(14)), -17, [s, 0.4]); put(C, 'hips', N(at(14) - 1.2), -10.6, [s, -1]);
+    // two ragged files of lunges down the field, a coach walking beside them
+    for (const [w, c, o] of [[-24.2, 6, 0], [-21.9, 5, 1.6]]) for (let i = 0, n = 21 + o; i < c; i++) { put(T, rnd() < 0.8 ? 'lunge' : 'hips', N(n), w, [s, 0], { loose: 0.8, turn: 0.35 }); n += 1.9 + rnd() * 1.9; } put(C, 'walk', N(20), -26, [s, 0], { run: [N(14), 0], T: 30 });
+    // jumping jacks in an open bunch, the big ones; two of them have had enough
+    [[0, 0], [2.3, 0.9], [4.9, -0.4], [0.7, 3.1], [3.4, 3.6], [6.1, 2.7], [1.6, 6.2], [4.6, 6.7]].forEach(([n, w], i) => put(T, i === 5 || i === 6 ? 'hips' : 'jack', N(24.5 + n), -15.5 + w, m, { loose: 0.8, turn: 0.45, big: true, num: 52 + i * 3 })); put(C, 'hips', N(22.4), -12, [s, 0.1]);
+    // short tosses, four pairs at odd distances and angles
+    for (const [n, w, dn, dw] of [[5, -20.5, 3.5, 6.5], [7.5, -23.4, 6.8, 1.6], [36, -21.5, 7.5, -1.8], [34.5, -17.4, 8.2, 3.1]]) { const ph = rnd(), a = [n * s, w], b = [(n + dn) * s, w + dw], d = [b[0] - a[0], b[1] - a[1]]; put(T, 'throw', ...a, d, { ph, tidy: true, num: 3 + ((n * 7) | 0) % 14 }); put(T, 'catch', ...b, [-d[0], -d[1]], { ph, tidy: true, num: 81 + ((n * 3) | 0) % 8 }); balls.push({ a: FP(a[0], a[1], 1.95), b: FP(b[0], b[1], 1.6), up: 1.1, ph }); }
+    // running in, one after the other, some of them only half
+    for (let i = 0; i < 6; i++) put(T, 'jog', N(31 + rnd() * 2.5), -9.5 + i * 0.75 + rnd() * 0.5, [s, 0], { run: [N(15 + rnd() * 6), 1.2 - rnd() * 2.4], T: 12 + rnd() * 5 });
     // passers and receivers
-    for (let i = 0; i < 6; i++) { const w = 3.5 + i * 3.8, a = 33 + (i % 2), b = 47 + (i * 7) % 5, ph = rnd(); put(T, 'throw', N(a), w, [s, 0], { ph, tidy: true, num: 2 + i * 3 }); put(T, 'catch', N(b), w, m, { ph, tidy: true, num: 80 + i }); balls.push({ a: FP(N(a + 0.4), w, 1.95), b: FP(N(b - 0.4), w, 1.65), up: 1.2 + 0.09 * (b - a), ph }); if (i % 2) { put(T, 'hips', N(a - 2.2), w + 1.2, [s, 0]); put(T, 'hips', N(b + 2.5), w - 0.8, m); put(T, 'hips', N(b + 3), w + 0.7, m); } }
+    for (let i = 0; i < 6; i++) { const w = 3.2 + i * 3.8 + (rnd() - 0.5) * 1.7, a = 33 + rnd() * 3.4, b = 45.5 + ((i * 7) % 5) * 1.2 + rnd() * 2.4, ph = rnd(); put(T, 'throw', N(a), w, [s, 0], { ph, tidy: true, num: 2 + i * 3 }); put(T, 'catch', N(b), w, m, { ph, tidy: true, num: 80 + i }); balls.push({ a: FP(N(a + 0.4), w, 1.95), b: FP(N(b - 0.4), w, 1.65), up: 1.2 + 0.09 * (b - a), ph }); if (i % 2) { put(T, 'hips', N(a - 2.2), w + 1.2, [s, 0]); put(T, 'hips', N(b + 2.3 + rnd()), w - 0.8, m); put(T, rnd() < .5 ? 'hips' : 'toes', N(b + 3 + rnd() * 1.5), w + 0.7, m); } }
     // routes, back and forth
-    for (let i = 0; i < 9; i++) put(T, 'jog', N(6 + i * 0.4), 14 + i * 1.15, m, { run: [N(20), i % 3 ? 0 : -3], T: 13 + rnd() * 3 }); for (let i = 0; i < 5; i++) put(T, 'hips', N(3.5), 14.5 + i * 2, [s, 0]);
+    for (let i = 0; i < 9; i++) put(T, 'jog', N(5 + rnd() * 4), 14 + i * 1.15 + rnd() * 0.6, m, { run: [N(20), i % 3 ? 0 : -3], T: 13 + rnd() * 3 }); for (let i = 0; i < 5; i++) put(T, 'hips', N(3 + rnd() * 1.6), 14.5 + i * 1.6 + rnd(), [s, rnd() - 0.5]);
     // linemen, two facing ranks
     for (let i = 0; i < 6; i++) { put(T, 'three', N(13), 1.5 + i * 1.5, [s, 0], { big: true, tidy: true, ph: 0.2, num: 60 + i * 2 }); put(T, 'stance', N(14.6), 1.5 + i * 1.5, m, { big: true, tidy: true, ph: 0.2, num: 71 + i * 3 }); } for (let i = 0; i < 6; i++) put(T, 'hips', N(10.2 - (i % 2) * 0.8), 1 + i * 1.7, [s, 0], { big: true, num: 50 + i }); put(C, 'stance', N(13.8), 11.8, [0, -1]); put(C, 'hips', N(15), -0.8, [0, 1]);
     // kickers towards the posts
@@ -66,7 +76,7 @@ export async function makeTeams(ctx, { FP, FIELD, un, uw, lite, quality, cast })
   const uDig = { value: digits() }, many = lite || quality === 'low', vary = 'flat varying int vK; varying float vAO; varying vec3 vWho; varying vec3 vLoc; varying vec3 vLoN;', side = THREE.DoubleSide;
   const make = (key, bonesN, close) => { const m = new THREE.MeshStandardMaterial({ side, roughness: 0.8, envMapIntensity: 0.9 }); m.defines = { ...m.defines, BONES: bonesN }; patch(m, key, (sh) => { sh.uniforms.uTime = G.time; sh.uniforms.uDig = uDig; sh.uniforms.uBones = uBones;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n varying float vSkin;\n' + MOVE).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = turned(normalize(mat3(bent()) * faceNormal(position, normal)), facing()); vSkin = iC.x;').replace('#include <begin_vertex>', POSE);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${vary} varying float vSkin; uniform sampler2D uDig; float tSheen;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', '#include <lights_pars_begin>\n' + TURF_BOUNCE).replace('#include <common>', `#include <common>\n${vary} varying float vSkin; uniform sampler2D uDig; float tSheen;
       float tH(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); } float tN(vec3 p) { vec3 i = floor(p), f = p - i; f *= f * (3. - 2. * f); return mix(mix(mix(tH(i), tH(i + vec3(1,0,0)), f.x), mix(tH(i + vec3(0,1,0)), tH(i + vec3(1,1,0)), f.x), f.y), mix(mix(tH(i + vec3(0,0,1)), tH(i + vec3(1,0,1)), f.x), mix(tH(i + vec3(0,1,1)), tH(i + 1.), f.x), f.y), f.z); }
       // the number: figures of twill, sewn on. x across as the reader sees it, y up, both in metres from the middle of the number
       float figure(vec2 p, float no, float h) { float w = h * .56, two = step(9.5, no), x = p.x / w + two * .5 + .5, i = floor(x); if (i < 0. || i > two || abs(p.y) > h * .56) return 0.; float d = two > .5 ? (i < .5 ? floor(no / 10.) : mod(no, 10.)) : no; vec2 uv = vec2((d + clamp(x - i, .02, .98)) / 10., .5 - p.y / h * .92); return textureGrad(uDig, uv, dFdx(p) * vec2(.1 / w, .92 / h), dFdy(p) * vec2(.1 / w, .92 / h)).r; }`)
@@ -100,7 +110,7 @@ ${bonesN < 3 ? `if (pl && rg == 0 && hd.z > .035 && hd.y > 1.50) { float bar = m
 #endif
           normal = normalize(normal + fl * .20 * lit * smoothstep(s * .55, s * .2, px)); } // flake
         if ((vK == 0 || vK == 7) && px < .002) normal = normalize(normal + (vec3(tN(hd * 900.), tN(hd * 900. + 7.), tN(hd * 900. + 13.)) - .5) * .10);` : ''}`)
-      .replace('#include <aomap_fragment>', `{ float a = vAO; reflectedLight.indirectDiffuse *= a; reflectedLight.indirectSpecular *= clamp(a * a * 1.15, 0., 1.); if (tSheen > 0.) reflectedLight.directSpecular *= 1.6; if (vK == 21 || vK == 10) reflectedLight.directDiffuse *= .5; }`); }); return m; };
+      .replace('#include <aomap_fragment>', `{ float a = vAO; reflectedLight.indirectDiffuse *= a; reflectedLight.indirectDiffuse += diffuseColor.rgb * (1. - .8 * met) * turfBounce(inverseTransformDirection(normal, viewMatrix).y) * (.35 + .65 * a); reflectedLight.indirectSpecular *= clamp(a * a * 1.15, 0., 1.); if (tSheen > 0.) reflectedLight.directSpecular *= 1.6; if (vK == 21 || vK == 10) reflectedLight.directDiffuse *= .5; }`); }); return m; };
   const mats = [make('teamNear', 4, true), make('teamMid', 3, false), make('teamFar', 2, false)];
   const own = (m, key, fn) => { m.onBeforeCompile = fn; m.customProgramCacheKey = () => key; return m; };
   const depth = own(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side }), 'teamDepth2', (sh) => { sh.uniforms.uTime = G.time; sh.uniforms.uBones = uBones; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#define BONES 2\n' + MOVE).replace('#include <begin_vertex>', POSE); });

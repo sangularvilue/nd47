@@ -51,9 +51,9 @@ function geometry({ K, wood, leaves, top, wide, ao }, tier, neutral) {
 }
 
 export const uEye = { value: new THREE.Vector3(1e9, 1e9, 0) }, uCut = { value: 1 }; // x, z of the eye when the near lists were filled, and how far they reach; 0: everything is drawn in the simple form (mirror)
-const VERT = (cut, depth) => `{ mat3 im = mat3(instanceMatrix); vec3 sc = vec3(length(im[0]), length(im[1]), length(im[2])), ip = instanceMatrix[3].xyz; float hy = position.y * sc.y, sw = hy * hy * 0.006 + (aQ.z < 0.5 ? 0.003 * aQ.y : 0.0);
+const VERT = (cut, depth) => `{ mat3 im = mat3(instanceMatrix); vec3 sc = vec3(length(im[0]), length(im[1]), length(im[2])), ip = instanceMatrix[3].xyz; float hy = position.y * sc.y, by = ${depth ? '1.0' : 'smoothstep(0.12, 0.35, distance(cameraPosition, (instanceMatrix * vec4(position, 1.0)).xyz))'}, /* leaves and twigs right before the lens draw back into the wood */ sw = hy * hy * 0.006 + (aQ.z < 0.5 ? 0.003 * aQ.y : 0.0);
     vec3 eye = normalize(${depth ? 'vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])' : 'cameraPosition - (instanceMatrix * vec4(position, 1.0)).xyz'}), eyeL = (eye * im) / (sc * sc);
-    if (aQ.z > 1.5) { vec3 s = cross(aOff, eyeL * sc), e = normalize(s + vec3(1e-6)); float r = max(aK.x, ${depth ? '0.0012' : '0.0005 * distance(cameraPosition, ip)'}); transformed += e * r * aQ.x / sc; ${depth ? '' : 'vTw = normalize(mat3(viewMatrix) * im * (e / sc));'} } else transformed += aOff / sc;
+    if (aQ.z > 1.5) { vec3 s = cross(aOff, eyeL * sc), e = normalize(s + vec3(1e-6)); float r = max(aK.x, ${depth ? '0.0012' : '0.0005 * distance(cameraPosition, ip)'}); transformed += e * r * by * aQ.x / sc; ${depth ? '' : 'vTw = normalize(mat3(viewMatrix) * im * (e / sc));'} } else transformed += by * aOff / sc;
     transformed.xz += sw * vec2(sin(uTime * 1.5 + ip.x + hy * 2.0 + aQ.w * 5.0), cos(uTime * 1.2 + ip.z + aQ.w * 6.0));
     ${cut ? `if (uCut > 0.5 && distance(ip.xz, uEye.xy) < uEye.z) transformed = vec3(0.0);` : ''} }`;
 const HEAD = 'uniform float uTime, uCut; uniform vec3 uEye; attribute vec3 aOff; attribute vec4 aQ; attribute vec2 aK;';
