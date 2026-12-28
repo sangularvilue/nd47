@@ -46,6 +46,7 @@ const SLATE = `
   vec3 c0 = vec3(0.056, 0.061, 0.068), c1 = vec3(0.112, 0.118, 0.127), c2 = vec3(0.090, 0.108, 0.094), c3 = vec3(0.103, 0.086, 0.099), c4 = vec3(0.150, 0.132, 0.106);
   vec3 mean = (c0 * 0.45 + c1 * 0.55) * kd + c2 * gr + c3 * pu + c4 * 0.035;
   vec3 col = h.y < gr ? c2 : h.y < gr + pu ? c3 : h.y < gr + pu + 0.035 ? c4 : mix(c0, c1, smoothstep(0.15, 0.85, h.z));
+  if (vRT.x < -0.5) { vec3 w0 = mix(vec3(0.105, 0.066, 0.040), vec3(0.135, 0.112, 0.086), smoothstep(0.38, 0.54, vRT.y)); mean = w0; col = w0 * (0.62 + 0.76 * h.z) * (h.y < 0.12 ? vec3(1.25, 1.2, 1.15) : vec3(1.0)); } // wooden shingles: brown, or weathered to grey
   #ifdef SL_BAND
   { float bk = 1.0 - smoothstep(0.35, 1.1, fv / (SL_BAND * E)), bd = mod(row, 2.0 * SL_BAND) < SL_BAND ? 0.0 : 1.0; vec3 k = mix((SL_LIGHT + SL_DARK) * 0.5, mix(SL_LIGHT, SL_DARK, bd), bk), odd = h.y > 0.985 ? vec3(0.21, 0.206, 0.195) : h.y < 0.05 ? k * vec3(1.18, 1.05, 0.86) : k; mean = k; col = odd; }   // polychrome slate: bands of courses, a few odd ones among them
   #endif

@@ -115,6 +115,7 @@ const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265
 const FLASHED = { tint: [[0.68, 0.51, 0.31, 0.42], [0.52, 0.355, 0.205, 0.24], [0.29, 0.16, 0.09, 0.20], [0.18, 0.10, 0.06, 0.14]], mortar: [0.40, 0.36, 0.29], jitter: 0.08, hue: 0.04, header: 0 }, FLASHED_MEAN = [0.494, 0.345, 0.206];
 // one colour for the brick of each hall, over the measured blend
 const HUE = Object.fromEntries(Object.entries({ Basilica2: 16131678, MainBuilding1: 16131680, Washington4: 16137625, LaFortune6: 16135449, StEdwards10: 16214784, Sorin3: 16518932, Walsh7: 16460773, Crowley8: 16135456 }).map(([k, id]) => [k, brickTint(id, 'buff')])); HUE.HayesHurley9 = HALLS[152169664].brick.map((v, i) => v / FLASHED_MEAN[i]); HUE.KofC5 = brickTint(595099291); // these two on the mix of the 1930s halls // halls.js
+const EVEN = { tile: 'buff', tint: [[0.60, 0.485, 0.295, 0.5], [0.625, 0.515, 0.33, 0.3], [0.54, 0.425, 0.245, 0.2]], mortar: [0.26, 0.20, 0.14], jitter: 0.06, hue: 0.03, header: 8 };
 const hueOf = (p, c) => { const h = /^brick[BR]?$/.test(c) && HUE[p.name.split('.')[0]]; return h && h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); };
 const hue = (p, m, v) => { const b = hueOf(p, m.c); if (b) { for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
 // Arrises of the two closest levels (edges/<hall>.bin and <hall>.near.bin, made by tools/godquad/edges.mjs): four bits a triangle
@@ -234,6 +235,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     // 'brick' = Main Building, Basilica, Washington, LaFortune, St Edward's, Sorin, Walsh, Crowley: hand-pressed buff brick. The 1930s halls: the even tan one of the other quads.
     if (c === 'sand') sandSkin(m, lite ? 'l' : '');
     if (c === 'brick') wallBrick(m, { mix: 'buff', algae: 0.2, scale: [2.1333, 2.032], world: false, key: c });
+    else if (c === 'brickL') wallBrick(m, { mix: EVEN, algae: 0.05, scale: [2.1333, 2.032], world: false, key: c }); // LaFortune: the same bricks sorted to one even warm buff (its page at tour.nd.edu)
     else if (brick) wallBrick(m, { mix: c === 'brickB' ? FLASHED : 'south', scale: [1.0667, 1.016], /* these packs count two to the metre: at the scale of the others their bricks came out half as long and blurred */ world: false, key: c });
     if (/^gold/.test(c)) patch(m, 'leafgold', (sh) => { // sheets of leaf: faint laps, a little more or less burnished from sheet to sheet
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec3 lf = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(0.94), lf, 0.38);\n#endif')
@@ -244,6 +246,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     if (!lite && (brick || c === 'sand' || /^(lime|ashlar|plain)/.test(c))) edgeWear(m, brick ? 2 : c === 'plain' ? 0 : 1, c);
     installMaterial(m, csm); return m;
   };
+  const own = (hall, c) => (hall === 'LaFortune6' && c === 'brick' ? 'brickL' : c);
   const matOf = (c) => mats[c] || (mats[c] = mk(c));
   const root = new THREE.Group(); root.name = 'godquad'; root.userData.matOf = matOf; scene.add(root);
   // sends a mesh to the graphics card as soon as it is made (one triangle into a single pixel), or a whole level, up to 80 MB, would go up in the frame that first shows it
@@ -263,12 +266,12 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
     for (let m of list) {
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
       const geo = await geometry(p, m, edit, rest); if (!geo) continue; m = geo.userData.m;
-      for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(c)); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); upload(me); }
+      for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(own(hall, c))); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); upload(me); }
       if (streamed) for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) if (q) letGo(q, geo.userData.sand ? 'lime' : c); // the two share their corners
       await rest();
     }
     if (list.length && ADD[hall]) for (const q of ADD[hall](level(list[0]))) {
-      if (q) { const b = hueOf(p, q[0]), c = q[1].attributes.color; if (b) for (let i = 0; i < c.count; i++) c.setXYZ(i, b[0] / 255, b[1] / 255, b[2] / 255); /* the hall's own brick */ const me = new THREE.Mesh(q[1], await matOf(q[0])); me.castShadow = cast && (level(list[0]) < 2 || !/^(plain|lime|glass|gold)/.test(q[0])); /* far away the walls and roofs make the whole shadow */ me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
+      if (q) { const b = hueOf(p, q[0]), c = q[1].attributes.color; if (b) for (let i = 0; i < c.count; i++) c.setXYZ(i, b[0] / 255, b[1] / 255, b[2] / 255); /* the hall's own brick */ const me = new THREE.Mesh(q[1], await matOf(own(hall, q[0]))); me.castShadow = cast && (level(list[0]) < 2 || !/^(plain|lime|glass|gold)/.test(q[0])); /* far away the walls and roofs make the whole shadow */ me.receiveShadow = true; me.matrixAutoUpdate = false; g.add(me); upload(me); if (streamed) letGo(q[1], ''); }
       await rest();
     }
     root.add(g); return g;
@@ -284,7 +287,8 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   }));
   // Main Building: heights as changed; its brick is even in every photograph, so a third of the stains, and shorter ones
   const mainRain = (l) => { const o = []; for (let i = 0; i < l.length; i += 18) { const r = [...l.slice(i, i + 6)]; if (r[1] > 19) continue; r[1] = shiftY(r[1], ...toHero(r[0], -r[2])); r[5] *= 0.7; o.push(...r); } return new Float32Array(o); };
-  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(n === 'MainBuilding1' ? mainRain(stone.rain.slice(a * 6, (a + k) * 6)) : n === 'Basilica2' ? bayRain(stone.rain.slice(a * 6, (a + k) * 6)) : stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
+  const evenRain = (l) => { const o = []; for (let i = 0; i < l.length; i += 30) { const r = [...l.slice(i, i + 6)]; r[5] *= 0.6; o.push(...r); } return new Float32Array(o); }; // LaFortune's brick is one even buff in its picture: a fifth of the runs
+  const rain = []; if (stone && quality !== 'low') for (const [n, [a, k]] of Object.entries(stone.r)) if (k) { const me = rainStains(n === 'LaFortune6' ? evenRain(stone.rain.slice(a * 6, (a + k) * 6)) : n === 'MainBuilding1' ? mainRain(stone.rain.slice(a * 6, (a + k) * 6)) : n === 'Basilica2' ? bayRain(stone.rain.slice(a * 6, (a + k) * 6)) : stone.rain.slice(a * 6, (a + k) * 6), lite ? { near: 14, far: 34 } : {}), it = items.find((i) => i.n === n); root.add(me); if (it) rain.push([me, it.box]); }
   const sf = await loadPack('site.far.bin'), site = { near: null, far: await build(sf, sf.m), busy: 0 };
   // the beds are planted by extras/planting.js, from the places in assets/planting/quad.json
   // --- sculpture: the Sacred Heart scan, Our Lady on the Dome, St Edward on his pedestal
