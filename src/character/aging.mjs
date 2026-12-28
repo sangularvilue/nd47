@@ -7,7 +7,8 @@ function bell(x, y, centerX, centerY, width, height) {
 // Bind age regions to the source scan so identity edits and UV splits keep
 // the deformations on the same skin. Apply the offsets in shaped metres.
 export function ageFace(asset, neutral, maturity) {
-  if (!(maturity > 0)) return;
+  if (!(maturity > 0)) return null;
+  const folds = [];
   const age = Math.min(1, maturity);
   const cavity = new Set();
   for (let j = asset.groups.skin; j < asset.groups.skin + asset.groups.cavity; j++) {
@@ -85,13 +86,35 @@ export function ageFace(asset, neutral, maturity) {
       -1.8 * cheek - 3.9 * temple - 3.7 * hollow + 1.6 * jowl + 3.6 * fallen + 0.8 * nose
     );
     neutral[k + 1] -= scale * (
-      4.7 * cheek + 2.1 * ridge + 1.1 * jowl + 0.6 * bag + 3.8 * hood +
-      4.2 * nose + 7.2 * fallen + 3.6 * corner + 4.2 * pouch + 2.8 * throat + 2.4 * browPad
+      4.7 * cheek + 2.1 * ridge + 1.1 * jowl + 0.6 * bag + 1.75 * hood +
+      4.2 * nose + 7.2 * fallen + 3.6 * corner + 4.2 * pouch + 2.8 * throat + 0.55 * browPad
     );
     neutral[k + 2] += scale * (
       -4.6 * cheek - 2.7 * crease + 2.1 * ridge + 1.4 * fallen -
-      2.6 * temple + 2.6 * bag - 1.7 * tearTrough + 1.5 * hood -
-      2.1 * hollow - 1.75 * furrow + 1.2 * nose + 1.4 * pouch + 5.2 * throat + 1.4 * browPad - 1.5 * frown + 0.65 * forehead
+      2.6 * temple + 2.6 * bag - 1.7 * tearTrough + 0.95 * hood -
+      2.1 * hollow - 1.75 * furrow + 1.2 * nose + 1.4 * pouch + 5.2 * throat + 0.8 * browPad - 0.12 * frown + 0.21 * forehead
     );
+
+    // Leave the lid rim and lower face entirely to the contact solvers.
+    // Blend across the midline instead of splitting the muscle at x = 0.
+    if (v < -10 && v > -68 && front > 0 && u < 58) {
+      const taper = smooth(-10, -17, v) * scale;
+      folds.push([k + 2, smooth(-8, 8, side * u), smooth(15, 41, u),
+        -1.28 * frown * taper, 0.49 * forehead * taper]);
+    }
   }
+
+  // Re-evaluate on freshly posed positions. No history is required to seek.
+  return (dynamic, controls) => {
+    const drive = (value) => smooth(0.012, 0.2, value || 0);
+    const downL = drive(controls.browDown_L), downR = drive(controls.browDown_R);
+    const innerL = drive(controls.browInnerUp_L), innerR = drive(controls.browInnerUp_R);
+    const outerL = drive(controls.browOuterUp_L), outerR = drive(controls.browOuterUp_R);
+    for (const [k, left, outer, vertical, horizontal] of folds) {
+      const down = downR + left * (downL - downR);
+      const inside = innerR + left * (innerL - innerR);
+      const outside = outerR + left * (outerL - outerR);
+      dynamic[k] += vertical * down + horizontal * (inside + outer * (outside - inside));
+    }
+  };
 }

@@ -312,7 +312,15 @@ export function groom(r, tier, shape, neutral, indices) {
       h = Math.sqrt(random()) * 1.035,
       j = (random() - 0.45) * 0.6,
       seed = random() * 2;
-    const shade = (random() < r.gray * 0.01 ? white : color).clone().multiplyScalar(0.48 + random() * 1.24);
+    const silver = random() < r.gray * 0.01;
+    const shade = (silver ? white : color).clone().multiplyScalar(0.48 + random() * 1.24);
+    if (tier.hairs && r.gray) {
+      // Each triangle strip covers a small bundle. Average its unpigmented
+      // strands with surrounding fibres so a single tip cannot flash white.
+      const coverage = r.gray / 100;
+      shade.lerp(base, 0.64 - 0.20 * coverage);
+      if (silver) shade.multiplyScalar(0.62 + 0.10 * coverage);
+    }
     const w = (tier.hairs < 1000 ? 0.00255 : tier.hairs < 5000 ? 0.00083 : 0.00048) * (0.5 + random());
     if (loose) {
       const line = [];
@@ -354,7 +362,10 @@ export function groom(r, tier, shape, neutral, indices) {
         .normalize();
       axis.addScaledVector(tangent, -axis.dot(tangent)).normalize();
       const width = w * (1 - 0.98 * t ** 1.8) * (1 - 0.85 * edge),
-        c = shade.clone().multiplyScalar((0.57 + 0.92 * t) * (1 + 0.36 * edge));
+        c = shade.clone().multiplyScalar(
+          (0.57 + 0.92 * t) * (1 + 0.36 * edge) *
+          (1 - 0.46 * smooth(0.2, 0.94, t) * smooth(0.065, 0.42, shade.g)),
+        );
       for (const sign of [-1, 1])
         put(
           p

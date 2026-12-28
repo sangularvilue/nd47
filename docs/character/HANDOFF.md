@@ -1295,3 +1295,26 @@ node tools/character/cast-page.cjs
 All 58 tests passed. At full maturity on [all ten adults](mature-audit.json), the 100 M/B/P centre samples ranged from −0.398 to −0.043 mm. The worst blink ratio was 33.9% of the smaller adjacent open measurement. All 216 WebGL tiles passed the encoding check with peak mean absolute RGB error 1.4112 and audio correlation 0.99997. The checkout and packaged review pages passed playback and layout checks. The ZIP passed its integrity check.
 
 At frames 88, 115, 123 and 137 the new brow and lip shapes are visible through the blink and smile. Reed and Soren still read closer to middle age than elderly. The brow gives Reed and Imani a worried expression at full strength. Separate resting brow volume from the action of drawing the brows together. The cheeks and teeth still look synthetic. No human age or realism scores were collected.
+
+## 68 · Resting brow, skin reflectance and browser close-ups
+
+Based on 997b48f. [Reed](evidence/brow-reed.png) shows the new opening pose on the left, §67 frame 115 in the middle and the revised frame 115 on the right. All three have the same hair, full facial ageing, lens and lights. The old brow had a fixed furrow between the eyes and an overhanging ridge. The revised brow has a lighter rest shape and a separate response to left and right contraction and lift. The new comparison includes both geometry and material changes. The synchronized [studio frame](evidence/brow-browser.png) shows Reed, Imani and Soren at 115 with the same strength. This is a browser capture, 384 px per head, zoom 0.8.
+
+[Contract](CONTRACT.md) describes the new map. Rebuilding with the three licensed source maps twice gave the same reflectance bytes. Existing pigment and displacement maps stayed byte-identical. In WebGL the top two tiers use a physical skin material and a view-dependent window reflection. Enamel attenuates at the sides and toward the back of the dental arch. The low tiers retain their simpler eyes and mouth materials. Gray bundles use a mix of neighboring strand colors to reduce white flashes. The browser comparison script temporarily disables reflectance variation and verifies that the original image returns after restoring it. The three poses still look synthetic. The rigid hairline, under-eye ledges and parallel lines below the mouth are particularly visible.
+
+Run the §58 setup and serve the checkout on 4173. The CPU render is resumable by running the same speech.py command with unchanged inputs. Use separate work directories between revisions.
+
+```sh
+node --test tools/character/{test,kit-test,cheeks-test,socket-test,aging-test,brow-test,enamel-test}.mjs
+node tools/character/reflectance.cjs "$w/web"
+montage "$w/web"/{Reed,Imani,Soren}-after.png -tile 3x1 -geometry +0+0 "$w/browser.png"
+sh tools/character/mature-reading.sh "$w" "$w/curves.so"
+SMILE_CACHE="$w/reading" python -m unittest discover tools/character -p 'test_*.py'
+python tools/character/measure.py "$w/reading" --portrait --visibility
+node tools/character/export.cjs "$w/brow" 24 "$w/actor.json" assets/character/audition-track.json Talk 115
+blender -b -t 2 --python-exit-code 1 -P tools/character/cycles.py -- "$w/brow" "$w/brow/out" 448 8 0 2 1 tousled passes
+python tools/character/filaments.py "$w/brow" "$w/brow/out" "$w/curves.so" --ss 6 --grain .05 --strength .89
+montage "$w/brow/out/0000.png" "$w/fixed/0.png" "$w/brow/out/0001.png" -tile 3x1 -geometry +0+0 "$w/brow-reed.png"
+```
+
+The 66 JS and 32 Python tests passed, including the optional dental test on the revised 402-frame cache. [Projected geometry](evidence/brow-geometry.json) showed zero exposed mouth interior at all ten sampled bilabial midpoints. The film check uses the same licensed narration, estimated timing and authored controls. No new performance capture or human evaluation.

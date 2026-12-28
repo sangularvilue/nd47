@@ -159,7 +159,7 @@ export function dispose(root) {
     release.add(o.geometry);
     for (const m of [o.material].flat()) {
       release.add(m);
-      for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) release.add(t);
+      for (const t of [m.map, m.normalMap, m.roughnessMap, m.specularColorMap]) if (t) release.add(t);
     }
   });
   for (const v of release) v.dispose();
@@ -169,7 +169,7 @@ export async function character(recipe, level = 'studio', performance = null) {
   let r = validate(recipe);
   const tier = tiers[level];
   if (!tier) throw Error('Unknown tier ' + level);
-  const [body, face, skin, normal, detail, clip, pigment] = await Promise.all([
+  const [body, face, skin, normal, detail, clip, pigment, specular] = await Promise.all([
     pack('outfit' + tier.outfit),
     pack('face' + tier.face),
     tier.atlas && image('man_c'),
@@ -179,6 +179,10 @@ export async function character(recipe, level = 'studio', performance = null) {
     tier.face < 2 &&
       once('pigment', () =>
         new T.ImageLoader().loadAsync(new URL('../../assets/character/pigment.png', import.meta.url).href),
+      ),
+    tier.face < 2 &&
+      once('reflectance', () =>
+        new T.ImageLoader().loadAsync(new URL('../../assets/character/reflectance.png', import.meta.url).href),
       ),
   ]);
   if (performance) checkPerformance(clip, (await pack('face0')).keys);
@@ -232,6 +236,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     skin ? skinMap(r, skin, tier.atlas, pigment, folds) : null,
     tangent,
     normalMap ? new T.CanvasTexture(surface) : null,
+    specular,
   );
   root.add(outfit, actor.head);
   root.traverse((o) => {

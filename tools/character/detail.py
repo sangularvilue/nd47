@@ -29,6 +29,7 @@ disp = read(
     "Infinite-Level_02_Disp_NoSmoothUV-4096.jpg",
     "937dea3ab1adea4624c9743ea0653fcb022235e6dcdebfb6e739b93f9d2a5cef",
 )
+spec = read("Map-SPEC.jpg", "cbb96b60e355b804d9b6c7338372d13ec8cc7adf664f50a00a3d32c66afd293a")
 
 # Correspondences in the left half of the 1024 px charts. Reflect around the
 # sagittal plane, but sample the complete source to retain local asymmetry.
@@ -120,7 +121,22 @@ for i in range(3):
 height = disp - gaussian_filter(disp, 9)
 height = sample(height, 4) * weight
 maps.append(128 + np.clip(height * 2250, -119, 119))
+
+# The scan's specular photograph provides relative variation. Suppress pixel
+# noise and attenuate the donor's moustache and beard before quantization.
+specular = spec @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+specular = sample(gaussian_filter(specular, 2.5), 1)
+beard = ramp((y - 478) / 55) * ramp((771 - y) / 100) * ramp((228 - dx) / 105)
+specular_weight = weight * (1 - beard)
+# Neutral sits near the scan's median. Clamp the dark and bright tails so
+# hairs and glints do not define the material response of every character.
+reflectance = 128 + np.interp(specular, [0.10, 0.25, 0.49], [-57, 0, 44]) * specular_weight
+
 # Use lossless PNGs. The scalar map is separate from colour to avoid
 # alpha premultiplication in web decoders.
-for name, data in [("pigment", np.stack(maps[:3], -1)), ("relief", maps[3])]:
+for name, data in [
+    ("pigment", np.stack(maps[:3], -1)),
+    ("relief", maps[3]),
+    ("reflectance", reflectance),
+]:
     Image.fromarray(np.round(data).astype("uint8")).save(out / (name + ".png"), compress_level=8)

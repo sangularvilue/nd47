@@ -148,8 +148,8 @@ export function skinFolds(r) {
     // normals. A sharp black trace duplicates the geometric cheek crease.
     c.filter = 'blur(1.7px)';
     for (const side of [-1, 1]) {
-      fold(512 + side * 12, 177, side * 9, 67, 4 * side, 3.4, strength * 0.59);
-      fold(512 + side * 22, 184, side * 12, 41, -3 * side, 2.1, strength * 0.56);
+      fold(512 + side * 12, 177, side * 9, 67, 4 * side, 3.4, strength * 0.14);
+      fold(512 + side * 22, 184, side * 12, 41, -3 * side, 2.1, strength * 0.12);
       fold(512 + side * 83, 317, side * 122, -6 + side * 3, 24, 3.9, strength * 0.84);
       fold(512 + side * 95, 329, side * 98, -1, 22, 2.6, strength * 0.55);
       fold(512 + side * 126, 571, side * 12, 86, side * 6, 3.8, strength * 0.74);

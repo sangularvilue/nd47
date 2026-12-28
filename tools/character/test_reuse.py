@@ -98,6 +98,12 @@ class TestReuse(TestCase):
         with self.assertRaises(ValueError):
             self.copy()
 
+    def test_authored_audition_preserves_the_licensed_reading(self):
+        clip = json.loads((ROOT / "assets/character/audition-track.json").read_text())
+        self.assertTrue(licensed(dict(clip=clip, mode="Talk", fps=24)))
+        for key, bad in (("audio", "other.ogg"), ("tracks", {}), ("phones", []), ("duration", 3)):
+            self.assertFalse(licensed(dict(clip={**clip, key: bad}, mode="Talk", fps=24)))
+
     def test_eye_matrices_are_part_of_the_frame(self):
         scene = self.take
         scene.update(

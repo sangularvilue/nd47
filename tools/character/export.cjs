@@ -16,7 +16,8 @@ const still = process.argv[7] == null ? null : Number(process.argv[7]);
 if (still !== null && (!Number.isInteger(still) || still <= 0)) throw Error('Expected a positive still frame');
 if (!['Talk', 'Walk', 'Reach', 'Turn', 'Sit', 'Stand'].includes(mode)) throw Error('Unknown performance');
 fs.mkdirSync(out, { recursive: true });
-fs.copyFileSync(path.join(__dirname, '../../assets/character/relief.png'), file('relief.png'));
+for (const name of ['relief.png', 'reflectance.png'])
+  fs.copyFileSync(path.join(__dirname, '../../assets/character', name), file(name));
 runCache(async (p) => {
   await p.exposeFunction('save', (key, data) => {
     if (!/^(surface\d+\.png|face\.bin|outfit\.bin|scene\.json)$/.test(key)) throw Error('Unknown output');
@@ -58,12 +59,13 @@ runCache(async (p) => {
         const mats = [];
         for (const m of [o.material].flat()) {
           mats.push({
-            color: m.color.toArray(),
+            color: m.userData.bindSurface?.color ?? m.color.toArray(),
             map: await map(m.map),
             normal: await map(m.normalMap),
-            roughness: m.roughness,
+            roughness: m.userData.bindSurface?.roughness ?? m.roughness,
             roughnessMap: await map(m.roughnessMap),
             relief: m.roughnessMap ? 'relief.png' : null,
+            reflectance: m.roughnessMap ? 'reflectance.png' : null,
           });
         }
         data.meshes.push({
@@ -71,7 +73,7 @@ runCache(async (p) => {
           sourceIds: o.name === 'head' ? Array.from((await pack('face0')).src) : undefined,
           knit: g.attributes.knit && Array.from(g.attributes.knit.array),
           detailScale: g.attributes.knit && (await pack('outfit0')).detailScale,
-          albedo: o.name === 'head' ? Array.from(g.attributes.color.array) : [],
+          albedo: o.name === 'head' ? Array.from(a.actor.hair.roots) : [],
           positions: Array.from(g.attributes.position.array),
           uv: Array.from(g.attributes.uv?.array || []),
           ix: Array.from(g.index.array),

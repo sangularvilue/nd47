@@ -1,3 +1,4 @@
+import { tintMouth } from './enamel.mjs';
 import { agePigment } from './skin.mjs';
 import { ageFace } from './aging.mjs';
 import { identities } from './identities.mjs';
@@ -162,6 +163,28 @@ export function skinMap(r, image, size, pigment, folds) {
   }
   return texture(ctx);
 }
+// The browser portrait has no HDR environment. Evaluate a broad window
+// reflection on the wet surface rather than attaching a dot to the pupil.
+// The light is in world space and the reflection follows the viewer.
+function portraitEye(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+        vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
+        vec3 eyeNormal = inverseTransformDirection(normal, viewMatrix);
+        vec2 pane = abs(reflected.xy - vec2(-0.255, 0.265));
+        vec2 angular = pane / vec2(0.105, 0.150);
+        float windowLight = exp(-dot(angular, angular)) * smoothstep(0.5, 0.82, reflected.z);
+        // Reduce sky fill beneath the upper lid.
+        outgoingLight *= 1.0 - 0.47 * smoothstep(0.0, 0.31, eyeNormal.y);
+        outgoingLight += vec3(0.55, 0.59, 0.64) * windowLight;
+        #include <opaque_fragment>
+      `,
+    );
+  };
+}
+
 function iris(color) {
   const c = canvas(512, 512),
     rand = rng(792);
@@ -236,7 +259,7 @@ export function tongueRig(source, neutral) {
   };
 }
 
-export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
+export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflectance = null) {
   const head = new T.Group(),
     neutral = a.pos.slice(),
     dynamic = neutral.slice();
@@ -293,9 +316,10 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   }
   for (let i = 0; i < neutral.length; i += 3)
     neutral.set(shape(neutral[i], neutral[i + 1], neutral[i + 2]), i);
-  ageFace(a, neutral, youth ? 0 : r.maturity);
+  const animateBrow = ageFace(a, neutral, youth ? 0 : r.maturity);
   const geo = geometry(a, dynamic, a.uv);
-  const skin = new T.MeshStandardMaterial({
+  const Skin = reflectance ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
+  const skin = new Skin({
     color: atlas ? 'white' : r.tone,
     map: atlas,
     roughness: roughnessMap ? 1 : 0.52,
@@ -303,6 +327,16 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     normalMap: normals,
     normalScale: new T.Vector2(0.36 - 0.175 * youth + r.age * 0.004, 0.36 - 0.175 * youth + r.age * 0.004),
   });
+  if (reflectance) {
+    // The portrait chart occupies two thirds of the horizontal atlas.
+    // Use raw scalar samples, with 128 neutral, as in the Cycles material.
+    const gain = new T.Texture(reflectance);
+    gain.repeat.x = 1.5;
+    gain.needsUpdate = true;
+    skin.ior = 1.4;
+    skin.specularColor.setScalar(255 / 128);
+    skin.specularColorMap = gain;
+  }
   const mats = {
     skin,
     cavity: new T.MeshStandardMaterial({ color: '#3b1013', side: T.DoubleSide }),
@@ -370,6 +404,11 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
       );
       glint.position.set(-0.002, 0.0022, 0.01507);
       glint.name = 'reflection';
+      if (tier.face < 2) {
+        portraitEye(ball.material);
+        portraitEye(disc.material);
+        glint.visible = false;
+      }
       eyeball.add(ball, disc, glint);
       eyes.push(eyeball);
       head.add(eyeball);
@@ -377,7 +416,22 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
   }
   const hair = groom(r, tier, shape, neutral, a.src);
   head.add(hair.mesh);
-  geo.setAttribute('color', new T.BufferAttribute(hair.roots, 3));
+  // Cycles shades individual welded teeth separately. Leave its source
+  // pigmentation intact while baking occlusion into the WebGL preview.
+  const shading = tier.face < 2 ? hair.roots.slice() : hair.roots;
+  if (tier.face < 2) {
+    tintMouth(a, shading);
+    for (const [name, roughness] of [['teeth', 0.46], ['cavity', 0.84], ['tongue', 0.72]]) {
+      const mat = mats[name];
+      mat.userData.bindSurface = { color: mat.color.toArray(), roughness: mat.roughness };
+      mat.vertexColors = true;
+      mat.roughness = roughness;
+    }
+    mats.teeth.color.setScalar(1);
+    // Small diffuse bounce from inside the lips, as in the film shader.
+    mats.teeth.emissive.setRGB(0.012, 0.009, 0.007);
+  }
+  geo.setAttribute('color', new T.BufferAttribute(shading, 3));
   skin.vertexColors = true;
   // Blend the two normals along each split UV seam of the source skin.
   const seams = new Map();
@@ -496,6 +550,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
+    animateBrow?.(dynamic, values);
     moveCheeks?.(dynamic, values);
     fold?.(dynamic, values);
     seatLids?.(dynamic, values);

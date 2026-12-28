@@ -200,6 +200,28 @@ def material(name, m, index, use_pigment=False):
         if m.get("normal"):
             link(normal.outputs[0], bump.inputs["Normal"])
         link(bump.outputs[0], bs.inputs["Normal"])
+        if m.get("reflectance"):
+            # Relative specular amplitude. The neutral texel is 128.
+            # Preserve the pigment occlusion link on the scalp and the
+            # separate wet coat on the lips. Do not recolor diffuse skin.
+            spec = nodes.new("ShaderNodeTexImage")
+            spec.extension = "EXTEND"
+            spec.image = bpy.data.images.load(str(src / m["reflectance"]))
+            spec.image.colorspace_settings.name = "Non-Color"
+            link(scale.outputs[0], spec.inputs[0])
+            gain = nodes.new("ShaderNodeMath")
+            gain.operation = "MULTIPLY"
+            gain.inputs[1].default_value = 255 / 128
+            link(spec.outputs["Color"], gain.inputs[0])
+            level = bs.inputs["Specular IOR Level"]
+            product = nodes.new("ShaderNodeMath")
+            product.operation = "MULTIPLY"
+            if level.is_linked:
+                link(level.links[0].from_socket, product.inputs[0])
+            else:
+                product.inputs[0].default_value = level.default_value
+            link(gain.outputs[0], product.inputs[1])
+            link(product.outputs[0], level)
     if interview and name == "head" and index == 0:
         # The lower lip catches light along the damp inner edge. Keep the
         # surrounding cutaneous skin on the original roughness map.
