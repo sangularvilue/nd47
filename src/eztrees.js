@@ -160,7 +160,7 @@ const LEAF_END = `#include <lights_fragment_end>
       reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, DEEP(0.2), vCr.y * gDeep);
     }
   #endif`;
-const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
+export const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
   #ifdef GI_NL
     #ifdef SHELL
     own = mix(0.34, 1.0, own);
