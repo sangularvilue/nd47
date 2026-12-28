@@ -1343,3 +1343,24 @@ node tools/character/cast-page.cjs
 The revised full cache repeated the §68 mouth and eyelid report byte for byte. All 66 JS tests passed again. The 384 px close-up is visibly CG. The head has a rigid outline, the smile arrives abruptly and the eyes lack convincing wet reflections. The lids close, but the movement lacks the subtle variation of a captured performance. Assess these next against authorized reference motion. The browser preview has less coherent hair and lighting than the film. Keep this work out of the live campus.
 
 During verification, the local server did not support accurate seeks for a plain media URL. The review now fetches the small clip as a Blob. Frame stepping, jump controls, half speed, editor links, phone layout, the actor switch at frame 123, both packaged pages and ZIP integrity passed. The image and video files in the served studio and ZIP were compared against the branch.
+
+## 70 · Quieter delivery and jaw release
+
+[Compare the two seconds around “May”](cast.html#quiet). Source frames 96–143, 24 fps, 384 px per side. Left is the decoded b7f8101 reading. Right includes the later mouth geometry, weaker diffuse crease overlay, broader key and a new delivery. The camera and voice match. This comparison changes several variables. Use the geometry audit below to isolate the performance on the current rig.
+
+The [quiet track](../../assets/character/quiet-track.json) covers the full licensed recording. Try character.html?take=quiet&actor=Reed&frame=115 and switch actors. Keep absolute jawOpen for imported capture. Use jawOffset to correct a local vowel without disabling automatic seals. The baked cheek and mouth keys take precedence over procedural expression controls. The source is still an estimated performance.
+
+Run with the same HDR, Blender, Python environment and compiled filaments library as section 69, with the checkout served on localhost port 4173.
+
+```sh
+node tools/character/quiet-reading.mjs
+node tools/character/mature-ui.cjs --quiet
+node tools/character/cast-audit.cjs --mature --quiet
+FILAMENTS_LIB=/workspace/hero/finish/filaments.so bash tools/character/quiet-proof.sh /dev/shm/quiet-proof
+python tools/character/jaw-audit.py /dev/shm/quiet-proof/{audition,quiet}
+node tools/character/cast-page.cjs
+```
+
+[Local movement](evidence/quiet-motion.json) compares the cf3ec68 rig with both deliveries. Largest per-frame corner displacement fell from 9.68 to 3.93 mm on the left and 8.93 to 3.35 on the right. The lower tooth centroid moved 1.91 mm into frame 113, down from 3.24. Both cameras show full lip coverage at 110–111. A small lateral leak remains at 109 and release begins at 112. The [encoded check](evidence/quiet-encoded.json) checks frame correspondence and voice alignment. The final export changed only slots 17–23 of the first quiet render, verified against the vertex caches, so those seven frames were rerendered. The script renders every slot from scratch.
+
+The new take reads less like a forced smile but can look apprehensive. The eyes still feel fixed, the brows look sparse and the hair has a broad synthetic sheen. No viewer acceptance result. Keep the two-second shot separate from the earlier 7.75-second film.

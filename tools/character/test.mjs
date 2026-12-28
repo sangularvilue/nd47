@@ -1039,3 +1039,23 @@ test('orbital depth follows strength without shifting the common neutral head', 
     }
   }
 });
+
+test('additive jaw corrections preserve procedural contact and the speech clock', () => {
+  const keys = pack('face0').keys;
+  const source = checkPerformance(JSON.parse(load('audition-track.json')), keys);
+  const take = checkPerformance(JSON.parse(load('quiet-track.json')), keys);
+  assert.deepEqual(take.phones, source.phones);
+  for (let frame = 0; frame < take.duration * 24; frame++) {
+    const a = sample(source, frame / 24);
+    const b = sample(take, frame / 24);
+    assert.equal(a.autoSeal, b.autoSeal);
+    assert.equal(a.gazeX, b.gazeX);
+    if (frame < 112 || frame > 118) assert.ok(Math.abs(a.jawOpen - b.jawOpen) < 1e-12);
+  }
+  assert.equal(sample(take, 111 / 24).autoSeal, 1);
+  assert.ok(sample(take, 114 / 24).jawOpen < sample(source, 114 / 24).jawOpen);
+  for (const value of [-1, 1]) {
+    const edit = { ...source, tracks: { jawOffset: [[0, value]] } };
+    assert.equal(sample(edit, 114 / 24).jawOpen, value === 1 ? 1 : 0);
+  }
+});

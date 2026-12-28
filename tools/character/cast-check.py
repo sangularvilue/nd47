@@ -38,7 +38,9 @@ def check(folder, name, columns, rows, width, count, rate, start):
             data = decoder.stdout.read(columns * rows * width * width * 3)
             pixels = np.frombuffer(data, np.uint8).reshape(rows, width, columns, width, 3)
             for i in range(columns * rows):
-                if name == "audition":
+                if name == "quiet":
+                    path = folder / ["previous", "quiet/out"][i] / f"{f + 1:04d}.png"
+                elif name == "audition":
                     path = folder / ["Reed", "Ellis"][i] / "motion" / f"{start + f:04d}.png"
                 elif name == "reed":
                     path = folder / str(i) / f"{start + f}.png"
@@ -55,6 +57,9 @@ def check(folder, name, columns, rows, width, count, rate, start):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--quiet":
+        print(json.dumps(check(Path(sys.argv[2]), "quiet", 2, 1, 384, 48, 24, 96), indent=2))
+        sys.exit(0)
     if sys.argv[1] == "--ages":
         print(json.dumps(check(Path(sys.argv[2]), "reed", 3, 1, 320, 72, 24, 80), indent=2))
         sys.exit(0)

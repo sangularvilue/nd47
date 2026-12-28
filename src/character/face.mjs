@@ -158,7 +158,8 @@ export function skinMap(r, image, size, pigment, folds) {
   ctx.stroke();
   dot(257, 360, 5, 5, '#142731');
   if (folds) {
-    ctx.globalAlpha = 0.26 + (youth ? 0 : 0.055 * (r.maturity || 0));
+    // Keep most crease contrast in the normal map so it responds to light.
+    ctx.globalAlpha = 0.072 + (youth ? 0 : 0.022 * (r.maturity || 0));
     ctx.drawImage(folds, 0, 0);
   }
   return texture(ctx);

@@ -27,6 +27,7 @@ export const extraControls = [
   'torsoYaw',
   'tongueLift',
   'chestLift',
+  'jawOffset',
 ];
 export function checkPerformance(c, keys) {
   if (
@@ -516,6 +517,9 @@ export function sample(clip, seconds, talk = true) {
         values[key] = v + ((w - v) * (t - a)) / (b - a);
       }
     }
+  // An additive edit leaves phoneme contact active. Absolute jawOpen
+  // and mouthClose imports still own their own closures.
+  if (values.jawOffset) values.jawOpen = clamp(values.jawOpen + values.jawOffset);
   // Compensate the authored turn for the automatic fixation only. Imported
   // gaze channels are expressed relative to the head and remain unchanged.
   if (delivery && !clip.tracks.gazeX) values.gazeX -= values.torsoYaw || 0;

@@ -2,7 +2,8 @@ const { runCache } = require('./browser.cjs');
 const assert = require('node:assert/strict');
 runCache(async (page) => {
   const url = new URL(page.url());
-  url.search = '?test=1&take=mature&actor=Reed&frame=123';
+  const quiet = process.argv.includes('--quiet');
+  url.search = '?test=1&take=' + (quiet ? 'quiet' : 'mature') + '&actor=Reed&frame=123';
   await page.goto(url.href);
   await page.waitForFunction(() => window.ready);
   assert.equal(await page.inputValue('#edit-maturity'), '1');
@@ -16,5 +17,7 @@ runCache(async (page) => {
   await page.getByRole('button', { name: 'Imani', exact: true }).click();
   await page.waitForFunction(() => test.stage.actor.recipe.name === 'Imani');
   assert.deepEqual(await state(), ['Imani', 1, 123]);
-  console.log('Mature reading retains frame 123 when switching identities');
+  const baked = await page.evaluate(() => !!test.stage.actor.clip.tracks.mouthSmile_L);
+  assert.equal(baked, quiet);
+  console.log(url.search, 'retains the delivery and frame when switching identities');
 });

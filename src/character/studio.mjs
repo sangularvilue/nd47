@@ -13,7 +13,8 @@ audio.muted = true;
 const query = new URLSearchParams(location.search);
 const testing = query.has('test');
 const ages = query.get('take') === 'ages';
-const mature = query.get('take') === 'mature';
+const quiet = query.get('take') === 'quiet';
+const mature = quiet || query.get('take') === 'mature';
 const audition = ages || mature || query.get('take') === 'audition';
 const choices = audition
   ? (await (await fetch(ages ? './assets/character/ages.json' : './assets/character/audition.json')).json()).map(validate)
@@ -602,8 +603,8 @@ if (!testing && !audition)
   }
 controls();
 if (audition) {
-  const take = await (await fetch('./assets/character/audition-track.json')).json();
-  await performanceClip(take, 'Cast study · same reading · Save JSON to keep edits');
+  const take = await (await fetch(quiet ? './assets/character/quiet-track.json' : './assets/character/audition-track.json')).json();
+  await performanceClip(take, quiet ? 'Quiet delivery · estimated timing' : 'Cast study · same reading · Save JSON to keep edits');
   const frame = Number(query.get('frame') ?? 115);
   seek(Number.isInteger(frame) && frame >= 0 && frame < take.duration * 24 ? frame / 24 : 115 / 24);
 } else if (['settled', 'measured'].includes(query.get('take'))) {
