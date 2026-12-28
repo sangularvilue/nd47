@@ -17,7 +17,7 @@ export function party(rnd, { home = false } = {}) {
     return { speed: pace(0.85, 1.02), who };
   }
   // friends: two or three abreast, the next ones a step or two behind; somebody talks, the neighbour listens
-  const n = u < 0.86 ? 3 : u < 0.94 ? 4 : 5 + ((rnd() * 3) | 0), who = [], glad = rnd() < 0.25, gap = 1.3 + rnd() * 0.4;
+  const n = u < 0.86 ? 3 : u < 0.94 ? 4 : 5, who = [], glad = rnd() < 0.25, gap = 1.3 + rnd() * 0.4;
   for (let i = 0, row = 0; i < n; row++) {
     const m = Math.min(n - i, n === 4 ? 2 : rnd() < 0.55 ? 3 : 2), x0 = j(0.5) + (row ? 0.15 : 0);
     for (let k = 0; k < m; k++, i++) {
