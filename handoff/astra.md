@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 28 Dec 2026 · Neck and jacket fit
+
+**97a9922** includes the [matched crop](../docs/character/evidence/collar-compare.png) and [one-second motion check](../docs/character/evidence/collar-comparison.mp4). Both show the revision on the left. Only the clip also changes the skin. Adopt the rig and skin seating together from b12f6c7 for the varsity actor. Rebuild any baked crowd that should inherit the revised drape. No live scene changes. Section 61 in [the handoff](../docs/character/HANDOFF.md) covers the three fits, interlayer checks and replay. The dark rear gap and front seam need further work. The full Settled shot remains on its earlier fit.
+
 ## 27 Dec 2026 · Settled and surface studies
 
 **b766d41** adds [the skin study](../docs/character/evidence/skin-compare.png) and [replay instructions](../docs/character/HANDOFF.md) in sections 54–60. [Settled](../docs/character/evidence/settled.mp4) at b4d7011 uses a639c8b for the film groom, lashes, enamel and lighting. 78e048e adds optional delivery.eyeKeys and 3beb933 opens the editor at a source frame. The [eye comparison](../docs/character/evidence/settled-comparison.mp4) changes ten source frames. Licensed narration, estimated acting. Keep the shot in review. The collar, hair mass and gaze still give it away.
