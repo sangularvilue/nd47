@@ -7,7 +7,8 @@ import { patch, G } from './materials.js';
 import { TER } from './terrain.js';
 import { hash1, placeKey, pip } from './geo.js';
 import { kerbs, conifer } from './skirts.js';
-import { VARIANTS, KEEP, CAST, growTree } from './treegen.js';
+import { VARIANTS, PHONE, BORROW, KEEP, CAST, growTree } from './treegen.js';
+import { release } from './memory.js';
 
 // ---------------- species and October colour ----------------
 // each ramp runs from summer green to fully turned; a tree sits somewhere along it and its outer leaves are further on than the inner ones
@@ -48,9 +49,11 @@ const CUT = 0.42;
 export const spray = { map: null, litter: null, leaf: null };
 const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
 const OPEN = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);              // cells whose cut-out is done by CUTOUT and keeps the plain average
-async function loadSprays(url) {
+// a canvas that has been read holds its pixels until somebody collects it: on a phone that is long after they are needed
+const drop = (c) => { c.width = c.height = 0; };
+async function loadSprays(url, small) { // small: starts one step down
   const im = await image(url), W = im.height, c = document.createElement('canvas'); c.width = im.width; c.height = W;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = g.getImageData(0, 0, im.width, W).data;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = g.getImageData(0, 0, im.width, W).data; drop(c);
   let cur = new Uint8ClampedArray(W * W * 4), w = W; for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const o = ((W - 1 - y) * W + x) * 4, a = (y * im.width + x) * 4; cur[o] = s[a]; cur[o + 1] = s[a + 1]; cur[o + 2] = s[a + 2]; cur[o + 3] = s[a + W * 4]; }
   const cell = (d, w, k, fn) => { const n = w / 4, x0 = (k % 4) * n, y0 = (k >> 2) * n; for (let y = y0; y < y0 + n; y++) for (let x = x0; x < x0 + n; x++) fn((y * w + x) * 4 + 3); };
   const cover = Array.from({ length: 16 }, (_, k) => { let n = 0; cell(cur, w, k, (i) => { if (cur[i] > CUT * 255) n++; }); return n / (w * w / 16); });
@@ -63,13 +66,13 @@ async function loadSprays(url) {
     else for (let i = 3; i < out.length; i += 4) if (((i >> 2) / w | 0) >= w / 4) out[i] = Math.min(255, d[i] * 1.7);
     mips.push({ data: out, width: w, height: w });
   }
-  const t = new THREE.DataTexture(cur, W, W); t.mipmaps = mips; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+  if (small) mips.shift(); const t = new THREE.DataTexture(mips[0].data, mips[0].width, mips[0].width); t.mipmaps = mips; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }
 
 // colour | rank side by side -> one RGBA texture
 async function loadLitter(url) {
-  const im = await image(url), W = im.height, c = document.createElement('canvas'); c.width = W * 2; c.height = W; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = g.getImageData(0, 0, W * 2, W).data, d = new Uint8Array(W * W * 4);
+  const im = await image(url), W = im.height, c = document.createElement('canvas'); c.width = W * 2; c.height = W; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = g.getImageData(0, 0, W * 2, W).data, d = new Uint8Array(W * W * 4); drop(c);
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, a = (y * W * 2 + x) * 4; d[o] = s[a]; d[o + 1] = s[a + 1]; d[o + 2] = s[a + 2]; d[o + 3] = s[a + W * 4]; }
   const t = new THREE.DataTexture(d, W, W); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
@@ -336,8 +339,8 @@ function barkMaterial(tex, V) {
       { vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz); transformed += sway(position, iP, uTop); vBp = vec4(position * iS, normalize(mat3(instanceMatrix) * normal).z);
         vBk = vec2(${V.con ? '1.0' : 'aHi * iS - min(2.3, 0.23 * uTop * iS) - 0.15'}, 0.0); vec3 q = (position - vec3(0.0, uCrown.y, 0.0)) / uCrown.xzx;
         vBk.y = position.y * iS < 1.2 ? mix(0.55, 1.0, smoothstep(0.0, 1.0, position.y * iS)) : mix(0.72, 1.0, smoothstep(0.35, 1.05, length(q))); }`); };
-  patch(m, 'bark' + (V.con ? 'C' : V.bark === 'smooth' ? 'S' : ''), (sh) => { vs(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vBk; varying vec4 vBp; uniform float uRelief, uShell, uKind; ${DITHER}
+  patch(m, 'bark' + (V.con ? 'C' : ''), (sh) => { vs(sh); sh.uniforms.uAmb = { value: V.con ? 1.2 : V.bark === 'smooth' ? 2.4 : 2.8 };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vBk; varying vec4 vBp; uniform float uRelief, uShell, uKind, uAmb; ${DITHER}
         float bH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         float bN(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
           return mix(mix(mix(bH(i), bH(i + e.yxx), f.x), mix(bH(i + e.xyx), bH(i + e.yyx), f.x), f.y), mix(mix(bH(i + e.xxy), bH(i + e.yxy), f.x), mix(bH(i + e.xyy), bH(i + 1.0), f.x), f.y), f.z); }`)
@@ -369,7 +372,7 @@ function barkMaterial(tex, V) {
         #if NUM_DIR_LIGHTS > 0
           reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * 0.17 * vBk.y;      // sunlight handed on from the leaves and the ground
         #endif`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vBk.y * (' + (V.con ? '1.2' : V.bark === 'smooth' ? '2.4' : '2.8') + ' + 0.7 * smoothstep(2.5, 5.0, vBp.y)); reflectedLight.indirectSpecular *= vBk.y;'); });    // limbs catch what the leaves round them scatter
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vBk.y * (' + 'uAmb' + ' + 0.7 * smoothstep(2.5, 5.0, vBp.y)); reflectedLight.indirectSpecular *= vBk.y;'); });    // limbs catch what the leaves round them scatter
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = (sh) => { vs(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBk;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vBk.x < 0.0) discard;'); }; d.customProgramCacheKey = () => 'barkDepth' + (V.con ? 'C' : '');
   return { m, d };
 }
@@ -391,9 +394,9 @@ const octDirJS = (i, j, N) => { const ex = i / (N - 1) * 2 - 1, ey = j / (N - 1)
 const BARK = { maple: [0.43, 0.42, 0.43], oak: [0.31, 0.31, 0.34], elm: [0.38, 0.38, 0.41], locust: [0.35, 0.34, 0.36], linden: [0.42, 0.42, 0.42], multi: [0.42, 0.41, 0.41], sycamore: [0.6, 0.58, 0.54], birch: [0.8, 0.79, 0.77], beech: [0.52, 0.52, 0.52], pinoak: [0.36, 0.36, 0.38] };
 const barkK = (V) => V.shell ? new THREE.Color(...(BARK[V.sp] || BARK.maple)) : V.needle ? new THREE.Color(0.95, 1.35, 1.9) : V.bark === 'oak' ? new THREE.Color(0.5, 0.51, 0.63) : V.fine && V.bark === 'smooth' ? new THREE.Color(0.78, 0.76, 0.72) : V.fine ? new THREE.Color(0.72, 0.76, 0.82) : new THREE.Color(1, 1, 1);
 function bakeImposter(renderer, V, tex, res, N) {
-  const SS = res * N * 2 <= renderer.capabilities.maxTextureSize ? 2 : 1, W = res * N, C = new THREE.Vector3(V.crown.x, V.top * 0.5, V.crown.z); let R = V.top * 0.5; { const p = V.leaf1.attributes.position; for (let i = 0; i < p.count; i++) R = Math.max(R, Math.hypot(p.getX(i) - C.x, p.getY(i) - C.y, p.getZ(i) - C.z)); } R *= 1.02;
-  const leaf = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: tex } }, vertexShader: `attribute vec4 aC, aV; ${V.baked ? 'attribute vec4 aD, aN;' : ''} varying vec2 u; varying vec4 v; void main() { u = uv; v = aV; vec3 arm = (position - aC.xyz) * ${V.grow.toFixed(3)}; ${V.baked ? `{ vec3 toE = vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z); ${SWING} }` : ''} gl_Position = projectionMatrix * modelViewMatrix * vec4(aC.xyz + arm, 1.0); }`, fragmentShader: `uniform sampler2D t; varying vec2 u; varying vec4 v; ${SPOT} ${V.shell ? FOLD : ''} void main() { ${V.shell ? 'vec2 ft; float fq; vec4 c = textureGrad(t, fold4(u, ft, fq), dFdx(u) * 1.41, dFdy(u) * 1.41);' : 'vec4 c = texture2D(t, u, -0.5);'} if (c.a < ${V.baked ? 'mix(0.05, 0.42, spot(u))' : '0.5'}) discard; gl_FragColor = vec4(${V.baked ? '(0.7 + 0.6 * spot(u + 0.37)) * ' : ''}min(dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 1.25, 1.0), 0.4 + 0.6 * v.x, v.y, 1.0); }` });
-  const bark = new THREE.ShaderMaterial({ uniforms: { t: { value: V.barkTex.map }, k: { value: new THREE.Color(V.tint || 0xffffff) } }, vertexShader: `varying vec2 u; varying float a; void main() { u = uv; vec3 q = (position - vec3(0.0, ${V.crown.y.toFixed(3)}, 0.0)) / vec3(${V.crown.r.toFixed(3)}, ${V.crown.ry.toFixed(3)}, ${V.crown.r.toFixed(3)}); a = mix(0.72, 1.0, smoothstep(0.35, 1.05, length(q))); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: 'uniform sampler2D t; uniform vec3 k; varying vec2 u; varying float a; void main() { gl_FragColor = vec4(dot(texture2D(t, u).rgb * k, vec3(0.3, 0.59, 0.11)) * 2.0, 0.0, a, 1.0); }' });
+  const SS = res * N * 2 <= renderer.capabilities.maxTextureSize ? 2 : 1, W = res * N, C = new THREE.Vector3(V.crown.x, V.top * 0.5, V.crown.z); let R = V.top * 0.5; { const p = V.leaf1.attributes.position; for (let i = 0, n = V.leaf1.userData.verts; i < n; i++) R = Math.max(R, Math.hypot(p.getX(i) - C.x, p.getY(i) - C.y, p.getZ(i) - C.z)); } R *= 1.02;
+  const leaf = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: tex }, grow: { value: V.grow } }, vertexShader: `uniform float grow; attribute vec4 aC, aV; ${V.baked ? 'attribute vec4 aD, aN;' : ''} varying vec2 u; varying vec4 v; void main() { u = uv; v = aV; vec3 arm = (position - aC.xyz) * grow; ${V.baked ? `{ vec3 toE = vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z); ${SWING} }` : ''} gl_Position = projectionMatrix * modelViewMatrix * vec4(aC.xyz + arm, 1.0); }`, fragmentShader: `uniform sampler2D t; varying vec2 u; varying vec4 v; ${SPOT} ${V.shell ? FOLD : ''} void main() { ${V.shell ? 'vec2 ft; float fq; vec4 c = textureGrad(t, fold4(u, ft, fq), dFdx(u) * 1.41, dFdy(u) * 1.41);' : 'vec4 c = texture2D(t, u, -0.5);'} if (c.a < ${V.baked ? 'mix(0.05, 0.42, spot(u))' : '0.5'}) discard; gl_FragColor = vec4(${V.baked ? '(0.7 + 0.6 * spot(u + 0.37)) * ' : ''}min(dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 1.25, 1.0), 0.4 + 0.6 * v.x, v.y, 1.0); }` });
+  const bark = new THREE.ShaderMaterial({ uniforms: { t: { value: V.barkTex.map }, k: { value: new THREE.Color(V.tint || 0xffffff) }, crown: { value: new THREE.Vector3(V.crown.y, V.crown.r, V.crown.ry) } }, vertexShader: `uniform vec3 crown; varying vec2 u; varying float a; void main() { u = uv; vec3 q = (position - vec3(0.0, crown.x, 0.0)) / crown.yzy; a = mix(0.72, 1.0, smoothstep(0.35, 1.05, length(q))); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: 'uniform sampler2D t; uniform vec3 k; varying vec2 u; varying float a; void main() { gl_FragColor = vec4(dot(texture2D(t, u).rgb * k, vec3(0.3, 0.59, 0.11)) * 2.0, 0.0, a, 1.0); }' });
   const scene = new THREE.Scene(); scene.add(new THREE.Mesh(V.wood1, bark), new THREE.Mesh(V.leaf1, leaf)); for (const m of scene.children) m.frustumCulled = false;
   const mk = (w, mip) => new THREE.WebGLRenderTarget(w, w, { colorSpace: THREE.NoColorSpace, depthBuffer: !mip, generateMipmaps: !!mip, minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter, magFilter: mip ? THREE.LinearFilter : THREE.NearestFilter });
   const big = mk(W * SS), out = mk(W, true), cam = new THREE.OrthographicCamera(-R, R, R, -R, 0.1, R * 4), st = [renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha(), renderer.getViewport(new THREE.Vector4()), renderer.getScissor(new THREE.Vector4()), renderer.autoClear, renderer.shadowMap.autoUpdate];
@@ -425,19 +428,23 @@ const billboard = (N, shadow) => `
 const FRAME = (N) => `${OCT(N)}
   uniform vec4 uC; varying vec3 vW; varying vec4 vA, vB;
   vec2 frameUv(vec2 f, vec3 p, vec3 d) { vec3 n = octDir(f), r, u; octBasis(n, r, u); vec3 q = p - d * dot(p, n) / min(dot(d, n), -0.2); return vec2(dot(q, r), dot(q, u)); }`;
-const FETCH = (N, res) => `
+const FETCH = (N) => `
+  uniform float uRes;
   varying vec3 vW; varying vec4 vA, vB;
-  vec4 impF(sampler2D t, vec2 f, vec2 v, float lod) { vec2 q = clamp(v * 0.5 + 0.5, ${(0.75 / res).toFixed(5)}, ${(1 - 0.75 / res).toFixed(5)}); return textureLod(t, (f + q) / ${N}.0, lod); }
-  vec4 impFetch(sampler2D t) { vec2 px = vA.zw * ${(res / 2).toFixed(1)}; float lod = clamp(0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))) - 0.8, 0.0, ${Math.max(2, Math.log2(res) - 3.6).toFixed(1)});
+  vec4 impF(sampler2D t, vec2 f, vec2 v, float lod) { vec2 q = clamp(v * 0.5 + 0.5, 0.75 / uRes, 1.0 - 0.75 / uRes); return textureLod(t, (f + q) / ${N}.0, lod); }
+  vec4 impFetch(sampler2D t) { vec2 px = vA.zw * uRes * 0.5; float lod = clamp(0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))) - 0.8, 0.0, max(2.0, log2(uRes) - 3.6));
     vec2 f = floor(vA.xy + 0.5); vec3 W = vec3(vW.xy, 1.0 - vW.x - vW.y);
     vec4 a = impF(t, f, vA.zw, lod), b = impF(t, f + (vW.z > 0.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)), vB.xy, lod), c = impF(t, f + 1.0, vB.zw, lod); vec3 w = W * vec3(a.a, b.a, c.a) + 1e-4; vec4 o = vec4((a.rgb * w.x + b.rgb * w.y + c.rgb * w.z) / (w.x + w.y + w.z), a.a * W.x + b.a * W.y + c.a * W.z); o.a *= 1.0 + lod * 0.22; return o; }`;
 function imposterMaterial(atlas, V) {
-  const { N, res } = atlas, uC = { value: new THREE.Vector4(atlas.C.x, atlas.C.y, atlas.C.z, atlas.R) }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uBark = { value: V.barkTex.avg.clone().multiply(new THREE.Color(V.tint || 0xffffff)) };
+  const { N } = atlas, uRes = { value: atlas.res }, uC = { value: new THREE.Vector4(atlas.C.x, atlas.C.y, atlas.C.z, atlas.R) }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uBark = { value: V.barkTex.avg.clone().multiply(new THREE.Color(V.tint || 0xffffff)) };
   const lb = uBark.value.r * 0.3 + uBark.value.g * 0.59 + uBark.value.b * 0.11; uBark.value.multiplyScalar(1 / Math.max(0.02, lb)); if (V.bark === 'oak') uBark.value.lerp(new THREE.Color(1.04, 1, 0.9), 0.8); uBark.value.multiply(barkK(V)).multiplyScalar(V.needle ? 0.55 : 1); if (V.sp === 'sycamore') uBark.value.multiply(new THREE.Color(1.75, 1.85, 1.8));     // the same tint as the near bark
   const m = new THREE.MeshStandardMaterial({ map: atlas.tex, alphaTest: 0.4, roughness: V.con ? 0.85 : 0.7, envMapIntensity: V.con ? 0.3 : 0.8, shadowSide: THREE.DoubleSide });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = '';
-  patch(m, 'impostor' + N + '_' + res + (V.baked ? 'B' : '') + (V.shell ? 'L' : '') + (V.sp === 'sycamore' ? 'Y' : '') + (V.needle ? (V.sp === 'pine' ? 'P' : 'N') : V.bark === 'oak' ? 'O' : ''), (sh) => {
-    share(sh, { uC, uCrown, uBark, uThin: { value: V.con ? 0.05 : 1 } });
+  patch(m, 'impostor' + N + (V.baked ? 'B' : '') + (V.shell ? 'L' : '') + (V.needle ? 'N' : V.fine ? 'F' : ''), (sh) => {
+    // what differs from species to species is a number, not a shader: leaf colour, colour of the foot of the trunk, share of the crown's own shade
+    const nk = V.sp === 'pine' ? 0.95 : 2.06, leafK = V.sp === 'sycamore' ? [0.53, 0.52, 0.49] : V.shell ? [0.5, 0.475, 0.47] : V.bark === 'oak' ? [0.81, 0.81, 0.81] : V.fine ? [0.94, 0.94, 0.94] : V.sp === 'bspruce' ? [nk * 0.89, nk * 0.845, nk * 0.78] : V.needle ? [nk, nk, nk] : [1, 1, 1];
+    Object.assign(sh.uniforms, { uLeafK: { value: new THREE.Vector3(...leafK) }, uLowK: { value: V.sp === 'sycamore' ? new THREE.Vector3(0.6, 0.57, 0.55) : new THREE.Vector3(1, 1, 1) }, uOwn: { value: V.sp === 'bspruce' ? new THREE.Vector2(0.3, 1.1) : V.needle ? new THREE.Vector2(0.55, 0.7) : new THREE.Vector2(0.65, 0.5) } });
+    share(sh, { uC, uRes, uCrown, uBark, uThin: { value: V.con ? 0.05 : 1 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye, uSun; uniform vec4 uLod, uCrown; ${FRAME(N)} varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare;`)
       .replace('#include <begin_vertex>', `${billboard(N, false)} vec3 transformed = vec3(0.0);
         vec3 cc = iP + vec3(0.0, uCrown.y * iS, 0.0), cr = vec3(uCrown.x * iW, uCrown.z * iS, uCrown.x * iW); vQ = (bw - cc) / cr; vV = (cameraPosition - bw) / cr; vC1 = instanceColor; vC2 = aCol2;
@@ -446,7 +453,7 @@ function imposterMaterial(atlas, V) {
       .replace('#include <worldpos_vertex>', `#if defined(USE_ENVMAP) || defined(USE_SHADOWMAP)
         vec4 worldPosition = vec4(bw + uSun * (cr.x * 1.15 + 1.0), 1.0);
       #endif`).replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare; vec4 vCr; vec3 gWN; float gWood; const vec2 NEEDLE = vec2(${V.sp === 'pine' ? '0.95' : '2.06'}, 0.55); ${DITHER} ${FETCH(N, res)}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare; vec4 vCr; vec3 gWN; float gWood; uniform vec3 uLeafK, uLowK; uniform vec2 uOwn; ${DITHER} ${FETCH(N)}`)
       .replace('#include <map_fragment>', `
         if (vI.y < 0.999 && spot(vA.zw * 1.3 + 0.17) >= vI.y * 1.65) discard;
         vec4 ac = impFetch(map); float a0 = ac.a;
@@ -460,13 +467,13 @@ function imposterMaterial(atlas, V) {
         }
         diffuseColor.a *= ac.a;
         gWood = 1.0 - smoothstep(0.15, 0.38, ac.g); float turned = clamp((ac.g - 0.4) / 0.6, 0.0, 1.0);
-        diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6)${V.sp === 'sycamore' ? ' * vec3(0.53, 0.52, 0.49)' : V.shell ? ' * vec3(0.5, 0.475, 0.47)' : V.bark === 'oak' ? ' * 0.81' : V.fine ? ' * 0.94' : V.sp === 'bspruce' ? ' * NEEDLE.x * vec3(0.89, 0.845, 0.78)' : V.needle ? ' * NEEDLE.x' : ''}, uBark * ac.r * 0.5${V.sp === 'sycamore' ? ' * mix(vec3(0.6, 0.57, 0.55), vec3(1.0), smoothstep(1.5, 6.0, vI.w))' : ''}, gWood);
+        diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6) * uLeafK, uBark * ac.r * 0.5 * mix(uLowK, vec3(1.0), smoothstep(1.5, 6.0, vI.w)), gWood);
         // stand the flat card up into the crown's shape
         { vec3 v = normalize(vV); float b = dot(vQ, v), k = dot(vQ, vQ) - 0.74; float t = -b + sqrt(max(b * b - k, 0.0)); vec3 q = vQ + v * t; gWN = normalize(q + v * 0.12);
           vec3 d = uSun; float e = dot(q, d), path = max(-e + sqrt(max(e * e - dot(q, q) + 1.0, 0.0)), 0.0), own = exp(-1.6 * path);
           #ifdef BAKED
             #ifdef SHELL
-            own = mix(0.12, 1.0, exp(-1.25 * path)) * (${V.sp === 'bspruce' ? '0.3 + 1.1' : V.needle ? '0.55 + 0.7' : '0.65 + 0.5'} * smoothstep(0.2, 0.7, ac.b));
+            own = mix(0.12, 1.0, exp(-1.25 * path)) * (uOwn.x + uOwn.y * smoothstep(0.2, 0.7, ac.b));
             #else
             own = mix(0.2, 1.0, exp(-1.1 * path)) * (0.75 + 0.45 * smoothstep(0.25, 0.8, ac.b));
             #endif
@@ -481,18 +488,18 @@ function imposterMaterial(atlas, V) {
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT + '\n#define LEAFY\n#define leafShade (vI.z > 0.5 ? 1.0 - vCr.y : 0.0)\n')
       .replace('#include <normal_fragment_begin>', `
         float faceDirection = 1.0; vec3 wn = (viewMatrix * vec4(gWN, 0.0)).xyz; float jit = fract(ac.r * 7.3 + ac.b * 3.1) - 0.5;
-        gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin * (1.0 - gWood); gAtt = vCr.w * mix(${V.needle ? 'NEEDLE.y' : V.shell ? '0.5' : '0.16'}, 1.08, smoothstep(${V.needle || V.shell ? '0.1, 0.6' : '0.3, 0.9'}, ac.b));`)
+        gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin * (1.0 - gWood); gAtt = vCr.w * mix(${V.needle ? '0.55' : V.shell ? '0.5' : '0.16'}, 1.08, smoothstep(${V.needle || V.shell ? '0.1, 0.6' : '0.3, 0.9'}, ac.b));`)
       .replace('#include <lights_fragment_end>', LEAF_END)
       .replace('#include <aomap_fragment>', LEAF_AO);
   });
   patch(m, 'safe', SAFE);
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = (sh) => {
-    share(sh, { uC });
+    share(sh, { uC, uRes });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 uSun; ${FRAME(N)}`).replace('#include <begin_vertex>', billboard(N, true) + ' vec3 transformed = vec3(0.0);').replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4(bw, 1.0); gl_Position = projectionMatrix * mvPosition;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${FETCH(N, res)}`).replace('#include <map_fragment>', 'diffuseColor.a *= impFetch(map).a;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${FETCH(N)}`).replace('#include <map_fragment>', 'diffuseColor.a *= impFetch(map).a;');
   };
-  d.customProgramCacheKey = () => 'impDepth' + N + '_' + res;
+  d.customProgramCacheKey = () => 'impDepth' + N;
   return { m, d };
 }
 
@@ -505,14 +512,15 @@ export async function settleTrees(data, dir = 'data/') {
 
 // ---------------- the forest ----------------
 export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, max0 = 34, max1 = 260, res = 176, frames = 8, share: sprayShare = 1, lite = false, dir = 'assets/tex/', sunDir, csm, data } = {}) {
-  if (sunDir) U.sun.value.copy(sunDir).normalize();
+  if (sunDir) U.sun.value.copy(sunDir).normalize(); if (lite) frames = Math.min(frames, 5);
+  const small = (t, n) => { const c = document.createElement('canvas'), o = new THREE.CanvasTexture(c); c.width = c.height = n; c.getContext('2d').drawImage(t.image, 0, 0, n, n); o.wrapS = t.wrapS; o.wrapT = t.wrapT; o.colorSpace = t.colorSpace; o.anisotropy = t.anisotropy; o.onUpdate = () => drop(c); o.userData.size = n; return o; };
   const loader = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), get = (f, srgb) => loader.loadAsync(dir + f).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
-  const barks = {}; const [tex, litter] = await Promise.all([loadSprays(dir + 'sprays.webp'), loadLitter(dir + 'litter.webp'), ...['oak', 'maple', 'smooth', 'pine'].map(async (n) => {
-    const [map, nor] = await Promise.all([get(`bark_${n}_diff.webp`, true), get(`bark_${n}_nor.webp`)]), c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(map.image, 0, 0, 8, 8); const p = g.getImageData(0, 0, 8, 8).data, a = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) a[k] += p[i + k] / p.length * 4 / 255;
-    barks[n] = { map, nor, avg: new THREE.Color().setRGB(...a, THREE.SRGBColorSpace) }; })]);
-  spray.map = tex; spray.litter = litter; if (/tex\/$/.test(dir)) spray.leaf = await get('../walks/leaves.webp', true); spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4;
+  const barks = {}; const [tex, litter] = await Promise.all([loadSprays(dir + 'sprays.webp', lite), loadLitter(dir + 'litter.webp'), ...['oak', 'maple', 'smooth', 'pine'].map(async (n) => {
+    const [map, nor] = await Promise.all([get(`bark_${n}_diff.webp`, true), get(`bark_${n}_nor.webp`)]), c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(map.image, 0, 0, 8, 8); const p = g.getImageData(0, 0, 8, 8).data, a = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) a[k] += p[i + k] / p.length * 4 / 255; drop(c);
+    barks[n] = { map: lite ? small(map, 256) : map, nor: lite ? small(nor, 256) : nor, avg: new THREE.Color().setRGB(...a, THREE.SRGBColorSpace) }; })]);
+  spray.map = tex; spray.litter = litter; if (/tex\/$/.test(dir)) spray.leaf = await get('../walks/leaves.webp', true); spray.nor = await loader.loadAsync(dir + 'sprays_n.webp'); spray.nor.anisotropy = 4; if (lite) spray.nor = small(spray.nor, 512);
   const V = [];
-  for (let i = 0; i < VARIANTS.length; i++) { V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
+  for (let i = 0; i < VARIANTS.length; i++) { if (lite && !PHONE.has(VARIANTS[i].id)) continue; V.push({ ...growTree(VARIANTS[i], i, sprayShare, U.sun.value.y, lite), barkTex: barks[VARIANTS[i].bark] }); await new Promise((r) => setTimeout(r, 0)); }
 
   // sun-blocking buildings, for light that reaches a tree without going through the shadow map
   const S = U.sun.value, sx = S.x / Math.hypot(S.x, S.z), sy = -S.z / Math.hypot(S.x, S.z), slope = S.y / Math.hypot(S.x, S.z);
@@ -533,8 +541,8 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     if (rk === 'maple') { // no two maples in a row alike: clear yellow, some still half green, gold to orange, a few red
       const u = hash1(i * 47 + 3), w = hash1(i * 53 + 8); if (u < 0.36) { rk = 'mgold'; turn = 0.36 + 0.42 * w; } else turn = u < 0.5 ? 0.08 + 0.16 * w : u < 0.82 ? 0.36 + 0.28 * w : 0.68 + 0.2 * w; }
     let slim = 1; if (shape === 'pine' && h < 10.5 && by.spruce) { shape = 'spruce'; if (rk === 'spruce') rk = 'pine'; slim = kerb(t[0], t[1]) < h * 0.25 ? 0.72 : 0.92; } // the grown pine scaled down stood as a few thin tufts on a pole: a young conifer is closed to the ground, kept narrow beside a walk
-    const vs = by[shape]; let v = vs[0], bd = 1e9; for (const k of vs) { const d = Math.abs(Math.log(h / k.top)) + 0.12 * hash1(i * 19 + k.i); if (d < bd) { bd = d; v = k; } }
-    const s = h / v.top, wide = slim * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
+    let girth = 1; if (!by[shape]) [shape, girth] = BORROW[shape]; const vs = by[shape]; let v = vs[0], bd = 1e9; for (const k of vs) { const d = Math.abs(Math.log(h / k.top)) + 0.12 * hash1(i * 19 + k.i); if (d < bd) { bd = d; v = k; } }
+    const s = h / v.top, wide = slim * girth * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
     if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.3 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.r *= 0.94; c1.b *= 1.12; } else if (v.sp === 'pine') { c1.r *= 0.9; c1.b *= 1.3; c2.b *= 1.15; } else c1.r *= 1.05; c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
@@ -544,7 +552,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   });
 
   const quad = new THREE.PlaneGeometry(2, 2), first = csm?.lights[0].shadow.camera;
-  const attrs = (g, cap, src) => { const o = {}; for (const k in g.attributes) o[k] = g.attributes[k]; const n = new THREE.InstancedBufferGeometry(); for (const k in o) n.setAttribute(k, o[k]); n.index = g.index; n.instanceCount = Infinity; if (src) { n.setAttribute('aCol2', src.aCol2); n.setAttribute('aInst', src.aInst); } else { n.setAttribute('aCol2', new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3)); n.setAttribute('aInst', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4)); } return n; };
+  const attrs = (g, cap, src) => { const o = {}; for (const k in g.attributes) o[k] = g.attributes[k]; const n = new THREE.InstancedBufferGeometry(); for (const k in o) n.setAttribute(k, o[k]); n.index = g.index; n.instanceCount = Infinity; n.boundingSphere = g.boundingSphere || null; n.boundingBox = g.boundingBox || null; if (src) { n.setAttribute('aCol2', src.aCol2); n.setAttribute('aInst', src.aInst); } else { n.setAttribute('aCol2', new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3)); n.setAttribute('aInst', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4)); } return n; };
   const mesh = (g, mat, cap, share) => { const m = new THREE.InstancedMesh(g, mat, cap); if (share) m.instanceMatrix = share.instanceMatrix; else m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.count = 0; m.name = 'tree'; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; scene.add(m); return m; };
   // shadow-only casters draw nothing in the main pass and pick their cascade
   const shadowOnly = (m, near) => { m.castShadow = true; m.userData.n = 0; m.onBeforeShadow = (r, o, c, sc2) => { m.count = near === (!first || sc2 === first) ? m.userData.n : 0; }; m.onAfterShadow = () => { m.count = 0; }; return m; };
@@ -553,15 +561,18 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   const send = (s, n) => { const g = s.leaf.geometry.attributes; for (const a of [s.leaf.instanceMatrix, s.leaf.instanceColor, g.aCol2, g.aInst]) { a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } } };
   for (const v of V) {
     if (!v.n) continue;
+    for (const k of ['leaf0', 'leaf1', 'wood0', 'wood1']) { v[k].computeBoundingSphere(); v[k].computeBoundingBox(); }
+    if (lite) for (const g of [v.leaf0, v.leaf1, v.wood0, v.wood1]) for (const a of [g.index, ...Object.values(g.attributes)]) if (a !== v.wood0.attributes.position && a !== v.wood1.attributes.position) a.onUpload(function () { release(this); }); // squirrels climb by the wood
     v.atlas = bakeImposter(renderer, v, tex, Math.round((v.imp ? v.imp / 176 * res : res * (v.top > 18 ? 1 : v.top > 9 ? 0.82 : 0.55)) / 16) * 16, frames);
-    const near = leafMaterial(tex, v), mid = leafMaterial(tex, v, { mid: true }), bk = barkMaterial(v.barkTex, v), im = imposterMaterial(v.atlas, v), cap0 = Math.min(v.n, max0), cap1 = Math.min(v.n, max1 + 40);
-    const pair = (lg, wg, mat, cap, sh) => { const l = mesh(attrs(lg, cap), mat.m, cap), w = mesh(wg, bk.m, cap, l); if (sh) { l.customDepthMaterial = mat.d; w.customDepthMaterial = bk.d; shadowOnly(l, true); shadowOnly(w, true); } return slot(l, w, cap); };
+    const near = leafMaterial(tex, v), mid = lite ? near : leafMaterial(tex, v, { mid: true }) /* near does all that mid does, at a few more operations a vertex */, bk = barkMaterial(v.barkTex, v), im = imposterMaterial(v.atlas, v), cap0 = Math.min(v.n, max0), cap1 = Math.min(v.n, max1 + 40);
+    const pair = (lg, wg, mat, cap, sh) => { const l = mesh(attrs(lg, cap), mat.m, cap), w = mesh(wg, bk.m, cap, l); if (sh) { l.customDepthMaterial = mat.d; w.customDepthMaterial = bk.d; shadowOnly(l, true); shadowOnly(w, true); } if (lite) scene.add(l); /* behind the wood, whose points are still there to be read */ return slot(l, w, cap); };
     v.L0 = pair(v.leaf0, v.wood0, near, cap0); v.L1 = pair(v.leaf1, v.wood1, mid, cap1); v.SH = pair(v.leaf1, v.wood1, mid, cap1, true);
     v.SH.leaf.geometry.setDrawRange(0, Math.round(v.leaf1.index.count / 6 * CAST / KEEP) * 6);          // sprays are stored in rank order
     const f = mesh(attrs(quad, v.n), im.m, v.n); f.customDepthMaterial = im.d; f.castShadow = true; f.onBeforeShadow = (r, o, c, sc2) => { f.count = !first || sc2 === first ? f.userData.n : 0; }; f.onAfterShadow = () => { f.count = f.userData.n; }; f.userData.n = 0; v.F = slot(f, null, v.n);
     if (first) { const a = shadowOnly(mesh(attrs(quad, v.n), im.m, v.n), false); a.customDepthMaterial = im.d; a.userData.n = v.n; v.A = slot(a, null, v.n); let k = 0; for (const t of trees) if (t.v === v) put(v.A, k++, t); send(v.A, v.n); }
     await new Promise((r) => setTimeout(r, 0));
   }
+  if (lite) { tex.source.data = { width: tex.image.width, height: tex.image.height, data: null }; for (const m of tex.mipmaps) m.data = null; } // the pictures above have put it on the graphics card
   const used = V.filter((v) => v.n), last = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), lastLook = new THREE.Vector3(), near = [], moving = new Set(), FADE = 0.7; let sortT = 1e9;
   const api = { trees, near, update, rings(a, b) { r0 = a; r1 = b; last.x = 1e9; sortT = 1; }, variants: V.map((v) => `${v.id} x${v.n} ${Math.round((v.leaf0.index.count + v.wood0.index.count) / 3000)}k/${Math.round((v.leaf1.index.count + v.wood1.index.count) / 3000)}k tris`), stats: () => used.map((v) => [v.id, v.L0.n, v.L1.n, v.SH.n, v.F.n]) };
   // Which trees are near, and the impostors: only when the camera has moved

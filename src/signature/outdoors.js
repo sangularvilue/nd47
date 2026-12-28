@@ -4,6 +4,7 @@
 import { prepareArrival } from './arrival.js';
 import * as THREE from 'three';
 import { GeoBuilder, W, capPoly, outset, hash1, centroid, inPoly } from '../geo.js';
+import { limestone } from '../materials.js';
 import { TER, baseOf, drapeTriangles } from '../terrain.js';
 import { SURF } from '../surface.js';
 import { LIME, LIME_D, Face, shade } from './eastparts.js';
@@ -200,9 +201,31 @@ function cemetery(gbs, data, out) {
 // ---------------- headstones ----------------
 const decode = () => { const s = atob(GRAVES), u = new Uint16Array(s.length / 2); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; const l = []; for (let i = 0; i < u.length; i += 2) l.push([u[i] / 10 - 440, u[i + 1] / 10 - 1076]); return l; };
 const STONES = [[0.30, 0.29, 0.28], [0.40, 0.38, 0.35], [0.20, 0.19, 0.19], [0.47, 0.44, 0.38], [0.29, 0.21, 0.19]];
+// phones: a dozen shapes, each stone one of them, stretched to its size; filled again when the eye has moved five metres. Material as the stone of the windows, so no program of its own
+function stones(list, out) {
+  const shape = (kind, col) => { const gb = new GeoBuilder(true), O = [0, 0], V = (u, v, z) => [u, z, -v], F = (...q) => gb.face(...q, col);
+    if (kind < 2) { const a = kind ? 0.2 : 0.17, w = 0.5, H = 1; F(V(a, -w, -0.1), V(a, w, -0.1), V(a, w, H * 0.6), V(a, -w, H * 0.6)); F(V(-a, w, -0.1), V(-a, -w, -0.1), V(-a, -w, H), V(-a, w, H)); F(V(a, -w, H * 0.6), V(a, w, H * 0.6), V(-a, w, H), V(-a, -w, H)); for (const s of [1, -1]) F(V(s * a, s * w, -0.1), V(-s * a, s * w, -0.1), V(-s * a, s * w, s > 0 ? H : H * 0.6), V(s * a, s * w, s > 0 ? H * 0.6 : H)); }
+    else if (kind === 5) { const a = 0.12, b = 0.5, H = 1; F(V(a, -b, 0), V(a, b, 0), V(a, b, H), V(a, -b, H)); F(V(-a, b, 0), V(-a, -b, 0), V(-a, -b, H), V(-a, b, H)); F(V(a, -b, H), V(a, b, H), V(-a, b, H), V(-a, -b, H)); }
+    else { const w = 0.5, H = 1; post(gb, O, 0.26, kind === 2 ? 0.65 : 0.32, 0, -0.1, kind === 2 ? 0.22 : 0.2, shade(col, 0.9));
+      if (kind === 2) { const a = 0.11, m = 4, top = (i) => H - 0.14 * (2 * i / m - 1) ** 2, s = (i) => -w + 2 * w * i / m, U = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (let i = 0; i < m; i++) { gb.quad(V(a, s(i), 0.2), V(a, s(i + 1), 0.2), V(a, s(i + 1), top(i + 1)), V(a, s(i), top(i)), ...U, col); gb.quad(V(-a, s(i + 1), 0.2), V(-a, s(i), 0.2), V(-a, s(i), top(i)), V(-a, s(i + 1), top(i + 1)), ...U, col); gb.quad(V(a, s(i), top(i)), V(a, s(i + 1), top(i + 1)), V(-a, s(i + 1), top(i + 1)), V(-a, s(i), top(i)), ...U, col); } for (const e of [1, -1]) gb.quad(V(e * a, e * w, 0.2), V(-e * a, e * w, 0.2), V(-e * a, e * w, H - 0.14), V(e * a, e * w, H - 0.14), ...U, col); }
+      else if (kind === 3) { post(gb, O, 0.07, 0.09, 0, 0.2, 1.35, col); post(gb, O, 0.07, 0.34, 0, 0.85, 1.05, col); } else { post(gb, O, 0.18, 0.18, 0, 0.2, 1.82, col, 0.65); post(gb, O, 0.12, 0.12, 0, 1.82, 2, col, 0.02); } }
+    return gb.build(); };
+  const mat = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }), true), l = new THREE.LOD(), root = new THREE.Group(), sets = new Map(), M = new THREE.Matrix4(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3();
+  const add = (key, kind, col) => { let s = sets.get(key); if (!s) sets.set(key, s = { kind, col, l: [] }); return s.l; }, put = (key, kind, col) => { const o = add(key, kind, col); for (const x of M.elements) o.push(x); };
+  for (const { x, y, g, kind, ci, w, H, t } of list) {
+    Q.setFromAxisAngle(Y, t); X.set(x, g, -y); const near = kind === 2 ? S.set(1, H, 2 * w) : kind < 2 ? S.set(1, H, 2 * w) : kind === 3 ? S.set(1, 1, 1) : S.set(1, H / 2, 1); M.compose(X, Q, near); const c = kind === 2 ? ci : kind === 0 ? [0, 1, 0, 1, 4][ci] : kind === 1 ? [0, 3, 0, 3, 3][ci] : [0, 0, 0, 3, 1][kind]; put('k' + kind + c, kind, c);
+    if (kind > 1) { M.compose(X, Q, S.set(1, H, 2 * (kind === 2 ? w : 0.14))); put('f' + (ci === 2 || ci === 4 ? 1 : 0), 5, ci === 2 || ci === 4 ? 0 : 1); }
+  }
+  let bytes = 0; for (const [key, s] of sets) { const n = s.l.length / 16, m = s.m = new THREE.InstancedMesh(shape(s.kind, STONES[s.col]), mat, n); s.src = new Float32Array(s.l); s.l = null; bytes += s.src.byteLength * 2; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = key[0] !== 'f'; m.receiveShadow = true; m.userData.dynamic = true; root.add(m); }
+  out.graveSets = [sets.size, bytes]; let lx = 1e9, lz = 1e9; l.addLevel(root, 0);
+  l.update = (cam) => { const e = cam.matrixWorld.elements, x = e[12], z = e[14]; if (Math.hypot(x - lx, z - lz) < 5) return; lx = x; lz = z;
+    for (const [key, s] of sets) { const a = key[0] === 'f' ? 60 * 60 : -1, b = key[0] === 'f' ? 160 * 160 : 60 * 60, A = s.m.instanceMatrix, src = s.src, dst = A.array; let n = 0; for (let i = 0; i < src.length; i += 16) { const d = (src[i + 12] - x) ** 2 + (src[i + 14] - z) ** 2; if (d <= a || d > b) continue; for (let k = 0; k < 16; k++) dst[n + k] = src[i + k]; n += 16; } s.m.count = n / 16; s.m.visible = n > 0; if (n) { A.clearUpdateRanges(); A.addUpdateRange(0, n); A.needsUpdate = true; } } };
+  return l;
+}
 function graves(lite, mat, out) { // near: base, tablet with a bowed top, crosses, obelisks, sloped markers; further off the taller ones as plain slabs; beyond 300 m none. Kind and size by chance
-  const T = 80, tiles = new Map(), segs = [];
+  const T = 80, tiles = new Map(), segs = [], list = lite ? [] : null;
   for (const [x, y] of decode()) { if (COTTAGES.some((o) => inPoly([x, y], o))) continue; const r = hash1(x * 13.7 + y * 3.1), q = hash1(x * 5.3 - y * 17.9), k = Math.floor(x / T) + ',' + Math.floor(y / T), g = h([x, y]), kind = r < 0.3 ? 0 : r < 0.42 ? 1 : r < 0.86 ? 2 : r < 0.93 ? 3 : 4, col = STONES[Math.floor(q * 5)], w = 0.34 + 0.26 * q, H = [0.16, 0.45, 0.72 + 0.4 * q, 1.35, 1.7 + q][kind], t = (hash1(x + y) - 0.5) * 0.06, p = [x, y];
+    if (lite) { list.push({ x, y, g, kind, ci: Math.floor(q * 5), w, H, t }); if (kind > 1) { const b = kind === 2 ? w : 0.14; segs.push([[x, y - b], [x, y + b]]); } continue; }
     let c = tiles.get(k); if (!c) tiles.set(k, c = [new GeoBuilder(true), new GeoBuilder(true)]); const [n, f] = c, V = (u, v, z) => [x + u * Math.cos(t) - v * Math.sin(t), g + z, -(y + u * Math.sin(t) + v * Math.cos(t))];
     if (kind < 2) { const a = kind ? 0.2 : 0.17; n.face(V(a, -w, -0.1), V(a, w, -0.1), V(a, w, H * 0.6), V(a, -w, H * 0.6), col); n.face(V(-a, w, -0.1), V(-a, -w, -0.1), V(-a, -w, H), V(-a, w, H), col); n.face(V(a, -w, H * 0.6), V(a, w, H * 0.6), V(-a, w, H), V(-a, -w, H), col); for (const s of [1, -1]) n.face(V(s * a, s * w, -0.1), V(-s * a, s * w, -0.1), V(-s * a, s * w, s > 0 ? H : H * 0.6), V(s * a, s * w, s > 0 ? H * 0.6 : H), col); }
     else { post(n, p, 0.26, kind === 2 ? w + 0.14 : 0.32, t, g - 0.1, g + 0.2, shade(col, 0.9));
@@ -210,7 +233,7 @@ function graves(lite, mat, out) { // near: base, tablet with a bowed top, crosse
       else if (kind === 3) { post(n, p, 0.07, 0.09, t, g + 0.2, g + H, col); post(n, p, 0.07, 0.34, t, g + H - 0.5, g + H - 0.3, col); } else { post(n, p, 0.18, 0.18, t, g + 0.2, g + H - 0.18, col, 0.65); post(n, p, 0.12, 0.12, t, g + H - 0.18, g + H, col, 0.02); }
       const a = 0.12, b = kind === 2 ? w : 0.14; f.face(V(a, -b, 0), V(a, b, 0), V(a, b, H), V(a, -b, H), col); f.face(V(-a, b, 0), V(-a, -b, 0), V(-a, -b, H), V(-a, b, H), col); f.face(V(a, -b, H), V(a, b, H), V(-a, b, H), V(-a, -b, H), col); segs.push([[x, y - b], [x, y + b]]); }
   }
-  out.colliders.push({ segs, low: true, n: '' }); const L = []; out.graveTris = [0, 0];
+  out.colliders.push({ segs, low: true, n: '' }); const L = []; out.graveTris = [0, 0]; if (lite) return [stones(list, out)];
   for (const c of tiles.values()) { const l = new THREE.LOD(), at = (gb, cast) => { const g = gb.build(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; return m; }, n = at(c[0], true), f = c[1].count ? at(c[1], false) : new THREE.Object3D(), o = n.geometry.boundingSphere.center.clone(); out.graveTris[0] += c[0].count / 3; out.graveTris[1] += c[1].count / 3; l.position.copy(o); n.position.copy(o).negate(); f.position.copy(o).negate(); l.addLevel(n, 0); l.addLevel(f, lite ? 60 : 110); l.addLevel(new THREE.Object3D(), lite ? 160 : 300); L.push(l); }
   return L;
 }
@@ -221,5 +244,5 @@ export function outdoorGround(scene, data, out, { mat, stone, tiles, lite }) {
   const F = flat(); for (const a of data.outdoors || []) { const gb = new GeoBuilder(); capPoly(gb, a.o, a.hl, a.lift || 0.03, 4, [1, 1, 1]); F.add(gb, a.col, a.len || 9); }
   for (const g of tiles(F.build(), 560)) { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 0; scene.add(m); }
   const w = flat(); w.add(lines(data), 0xd8d8d2, 12); out.outdoorTris = [F.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
-  scene.add(...graves(lite, stone, out)); moreGround(scene, out, { tiles, lite }); beyondGround(scene, out, { lite }); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085], [DIAL, 7.6, 0.05]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
+  scene.add(...graves(lite, stone, out)); moreGround(scene, out, { tiles, lite }); beyondGround(scene, out, { lite, data }); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085], [DIAL, 7.6, 0.05]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
 }

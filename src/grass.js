@@ -21,7 +21,7 @@ const PLACE = (size, inner) => `
   vec2 cb = uC - ${size.toFixed(1)} * 0.5, wp = cb + mod(aOff.xy - cb, ${size.toFixed(1)}), e = abs(wp - uC) / ${(size / 2).toFixed(2)}; float fade = 1.0 - smoothstep(0.64, 0.97, max(e.x, e.y));
   ${inner ? `e = abs(wp - uC1) / ${(inner.size / 2).toFixed(2)}; fade *= smoothstep(0.64, 0.97, max(e.x, e.y));` : ''}
   WPADD
-  vec2 pl = vec2(wp.x, -wp.y), guv = (pl - uGBd.xy) / uGBd.zw; vec4 A = textureLod(uGA, guv, 0.0), B = textureLod(uGB, guv, 0.0), n1 = GN(pl / 173.0), n2 = GN(pl / 23.0), n3 = GN(pl / 4.1), n4 = GN(pl / 0.9);
+  vec2 pl = vec2(wp.x, -wp.y), guv = (pl - uGBd.xy) / uGBd.zw; vec4 A, B; gMaps0(guv, A, B) vec4 n1 = GN(pl / 173.0), n2 = GN(pl / 23.0), n3 = GN(pl / 4.1), n4 = GN(pl / 0.9);
   float sW = (0.5 - A.r) * 4.0, sR = (0.5 - A.g) * 4.0, sP = (0.5 - A.b) * 4.0, sS = (0.5 - A.a) * 16.0, cbk = smoothstep(0.15, 1.5, sW) * smoothstep(0.15, 1.5, sP), sH = min(min(sW, sP), sR - ${CURB.w.toFixed(2)} * step(0.05, cbk));
   Sward s = sward(pl, sW, sP, sH, sS, B, n1, n2, n3, n4); float dist = length(wp - uCam.xz), far = smoothstep(3.0, 16.0, dist);
   float y0 = terrH(pl) + ${CURB.h.toFixed(3)} * cbk * (1.0 - smoothstep(${CURB.w.toFixed(2)}, ${(CURB.w + CURB.back).toFixed(2)}, sR)) * step(0.0, sR);

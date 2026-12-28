@@ -21,9 +21,10 @@ export async function loadGround(renderer, lite) {
   const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const g = cv.getContext('2d', { willReadFrequently: true });
   const image = (u) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { console.warn('missing', u); res(null); }; i.src = u; });
+  let drawn = null; // colours first, slopes over them: with whichever came first the lawn was a sixth brighter or darker from one visit to the next. (Laid over opaque colours the slopes lose their height channel: it reads 1, and the lawn's light is tuned to that.)
   const stack = async (k, srgb) => {
-    const px = new Uint8Array(N * N * 4 * n), im = await Promise.all(LAYERS.map((l) => image(dir + l + '_' + k + '.webp')));
-    im.forEach((i, l) => { if (i) { g.drawImage(i, 0, 0, N, N); px.set(g.getImageData(0, 0, N, N).data, l * N * N * 4); } else px.fill(124, l * N * N * 4, (l + 1) * N * N * 4); });
+    const px = new Uint8Array(N * N * 4 * n), load = Promise.all(LAYERS.map((l) => image(dir + l + '_' + k + '.webp'))), before = drawn; let done; drawn = new Promise((r) => { done = r; }); const im = await load; await before;
+    im.forEach((i, l) => { if (i) { g.drawImage(i, 0, 0, N, N); px.set(g.getImageData(0, 0, N, N).data, l * N * N * 4); } else px.fill(124, l * N * N * 4, (l + 1) * N * N * 4); }); done();
     const t = new THREE.DataArrayTexture(px, N, N, n);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
     t.anisotropy = aniso(renderer, lite ? 4 : 8); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
@@ -32,7 +33,19 @@ export async function loadGround(renderer, lite) {
     if (lite) return null; const im = (await filmImage('lot.webp')) || (await image('assets/tex/ground/lot.webp')); if (!im) return null;
     const t = new THREE.Texture(im); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso(renderer, 8); t.needsUpdate = true; return t;
   };
-  const [col, nor, gq, turf, lotT] = await Promise.all([stack('c', true), stack('n', false), image('assets/godquad/ground_sdf.png'), loadTurf(lite), lot()]);
+  // Phones: ETC2 made by tools/ground/etc2.py, 1 byte a pixel instead of 4. c = colour and height, n = slope (x in alpha, y in the colours); roughness is a number per layer.
+  const phone = async () => {
+    if (!renderer.extensions.has('WEBGL_compressed_texture_etc') || typeof DecompressionStream === 'undefined') return null;
+    try { return await Promise.all(['c', 'n'].map(async (k) => {
+      const r = await fetch(`${dir}layers_${k}.bin`); if (!r.ok) throw new Error(r.status); const px = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), mips = []; let o = 0;
+      for (let s = N; s >= 4; s >>= 1) { mips.push({ data: px.subarray(o, o += s * s * n), width: s, height: s }); } if (o !== px.length) throw new Error('size');
+      const t = new THREE.CompressedArrayTexture(mips, N, N, n, THREE.RGBA_ETC2_EAC_Format, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+      t.anisotropy = aniso(renderer, 4); if (k === 'c') t.colorSpace = THREE.SRGBColorSpace; t.onUpdate = () => { for (const m of t.mipmaps) m.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t; })); } catch (e) { console.warn('ground layers', e.message); return null; }
+  };
+  const plain = async () => { // the same from the single pictures, where ETC2 cannot be read
+    const [c, m] = await Promise.all([stack('c', true), stack('n', false)]); if (!lite) return [c, m]; const p = c.image.data, q = m.image.data;
+    for (let i = 0; i < p.length; i += 4) { p[i + 3] = q[i + 3]; q[i + 3] = q[i]; q[i] = q[i + 2] = q[i + 1]; } return [c, m]; };
+  const [[col, nor], gq, turf, lotT] = await Promise.all([(async () => (lite && (await phone())) || plain())(), image('assets/godquad/ground_sdf.png'), loadTurf(lite), lot()]);
   let gqs = null; if (gq) { const c = document.createElement('canvas'); c.width = gq.width; c.height = gq.height; const h = c.getContext('2d'); h.drawImage(gq, 0, 0); gqs = h.getImageData(0, 0, c.width, c.height); }
   if (gqs) toAxis(gqs);
   return { col, nor, gqs, lite, turf, lot: lotT };
@@ -84,7 +97,22 @@ export class GroundMaps {
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
     this.trees = data.trees; this.dry = data.dry || []; this.phases(data.roads); this.wear(data.trees); this.lows(); this.soften(); if (!kit.lite) this.drips(data);
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
-    this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1);
+    if (kit.lite) this.slim(); else { this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1); }
+  }
+  // Phones: 21 of 42 MB. What draws edges stays at 1 m: walks and roads (A), paving (E). What changes slowly goes to 2 m: the walks' phase, cover and shore (B), wear (F).
+  // MAPS_GLSL puts the two maps together again. Packed at each upload from A and B, which stay what everybody writes to.
+  slim() {
+    const { W, H } = this, w = W >> 1, h = H >> 1, tex = (ww, hh, format, fill) => {
+      const src = { width: ww, height: hh, get data() { if (!this.px || this.v !== t.version) { this.v = t.version; this.px = fill(); } return this.px; } };
+      const t = new THREE.DataTexture(null, ww, hh, format); t.source.data = src; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.onUpdate = () => { src.px = null; }; t.needsUpdate = true; return t; };
+    const pick = (...c) => () => { const A = this.A, m = c.length, o = new Uint8Array(W * H * m); for (let i = 0, k = 0; k < A.length; k += 4) for (let q = 0; q < m; q++) o[i++] = A[k + c[q]]; return o; }, mips = { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4 };
+    this.texA = Object.assign(tex(W, H, THREE.RGFormat, pick(0, 1)), mips); this.texE = Object.assign(tex(W, H, THREE.RedFormat, pick(2)), mips);
+    const half = (n, f) => () => { const o = new Uint8Array(w * h * n); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * 2 * W + i * 2) * 4; f(o, (j * w + i) * n, k, k + 4, k + W * 4, k + W * 4 + 4); } return o; };
+    this.texB = tex(w, h, THREE.RGBAFormat, half(4, (o, d, a, b, c, e) => { const { A, B } = this; for (let k = 0; k < 3; k++) o[d + k] = (B[a + k] + B[b + k] + B[c + k] + B[e + k] + 2) >> 2; o[d + 3] = (A[a + 3] + A[b + 3] + A[c + 3] + A[e + 3] + 2) >> 2; }));
+    this.texF = tex(w, h, THREE.RedFormat, half(1, (o, d, a, b, c, e) => { const { B } = this, r = [B[a + 3], B[b + 3], B[c + 3], B[e + 3]]; o[d] = (r[0] + r[1] + r[2] + r[3]) / 8 + Math.max(...r) / 2; }));
+    const twin = (t, n) => Object.defineProperty(t, 'needsUpdate', { set(v) { if (v) { for (const x of n) { x.version++; x.source.needsUpdate = true; } } } }); twin(this.texB, [this.texB, this.texF]); twin(this.texA, [this.texA, this.texB, this.texE]);
+    // once memory.js lets go of B everything is built: distances at 2 m will do for whoever still asks
+    let B = this.B; Object.defineProperty(this, 'B', { get: () => B, set: (v) => { B = v; if (v || this.S < 1) return; const o = new Uint8Array(w * h * 4), A = this.A; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * 2 * W + i * 2) * 4; for (let c = 0; c < 4; c++) o[(j * w + i) * 4 + c] = (A[k + c] + A[k + 4 + c] + A[k + W * 4 + c] + A[k + W * 4 + 4 + c] + 2) >> 2; } Object.assign(this, { A: o, W: w, H: h, S: 0.5 }); } });
   }
   // beds and other late additions: grass stays off them
   bed(o) { this.poly(2, o, [], 0.1); this.texA.needsUpdate = true; }
@@ -129,14 +157,14 @@ export class GroundMaps {
   }
   trail(r) { for (let i = 0; i + 1 < r.p.length; i++) this.near1(r.p[i], r.p[i + 1], r.w / 2 + 1.2, (k, d) => { const v = 255 * Math.min(1, (r.w / 2 + 1.2 - d) / 1.2); if (v > this.B[k * 4 + 3]) this.B[k * 4 + 3] = v; }); }
   // arc length along each walk as a point on a circle (6 m a turn): interpolates cleanly, gives joints square to the walk
-  phases(roads) {
+  phases(roads) { const turn = this.S === 1 ? 12 : 6; // metres to a turn; phones keep this map at 2 m
     const D = new Float32Array(this.W1 * this.H1).fill(9);
-    for (const r of roads) { if (!r.f || r.t === 'path') continue; let s = 0; for (let i = 0; i + 1 < r.p.length; i++) { const [a, b] = [r.p[i], r.p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.near1(a, b, r.w / 2 + 1.5, (k, d, t) => { if (d >= D[k]) return; D[k] = d; const p = (s + t * L) / 6 * Math.PI * 2; this.B[k * 4] = 127.5 + 127 * Math.cos(p); this.B[k * 4 + 1] = 127.5 + 127 * Math.sin(p); }); s += L; } }
+    for (const r of roads) { if (!r.f || r.t === 'path') continue; let s = 0; for (let i = 0; i + 1 < r.p.length; i++) { const [a, b] = [r.p[i], r.p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); this.near1(a, b, r.w / 2 + 1.5, (k, d, t) => { if (d >= D[k]) return; D[k] = d; const p = (s + t * L) / turn * Math.PI * 2; this.B[k * 4] = 127.5 + 127 * Math.cos(p); this.B[k * 4 + 1] = 127.5 + 127 * Math.sin(p); }); s += L; } }
   }
   wear(trees) { // a ring of thinner, shaded turf round a trunk, no two alike; soil only shows right at its foot
-    for (const [x, y, s] of trees) {
-      const own = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); }, r = (0.55 + Math.min(1.15, s * 0.75)) * (0.75 + 0.5 * own(1)), str = 0.42 + 0.45 * own(2), t1 = own(3) * 6.283, t2 = own(4) * 6.283, i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
-      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y), q = Math.atan2(this.Y0 + j + 0.5 - y, this.X0 + i + 0.5 - x), v = 255 * str * Math.exp(-((d / (r * (1 + 0.38 * Math.sin(q + t1) + 0.22 * Math.sin(2 * q + t2)))) ** 2)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
+    for (const [x, y, s, needles, kind] of trees) { const fir = needles && !kind && s > 0.25; // under a fir hardly any grass: old needles and cones as far as the skirt reaches
+      const own = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); }, r = (0.55 + Math.min(1.15, s * 0.75)) * (0.75 + 0.5 * own(1)) + (fir ? 0.5 + Math.min(1.1, s * 0.9) : 0), str = fir ? 0.94 + 0.06 * own(2) : 0.42 + 0.45 * own(2), t1 = own(3) * 6.283, t2 = own(4) * 6.283, i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
+      for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y), q = Math.atan2(this.Y0 + j + 0.5 - y, this.X0 + i + 0.5 - x), v = 255 * str * Math.exp(-((d / (r * (1 + 0.38 * Math.sin(q + t1) + 0.22 * Math.sin(2 * q + t2)))) ** (fir ? 4 : 2))), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
     }
   }
   a1(i, j, ch) { const S = this.S; return this.A[((j * S + (S >> 1)) * this.W + i * S + (S >> 1)) * 4 + ch]; }
@@ -167,14 +195,26 @@ export class GroundMaps {
 export const curbAt = (d) => { const s = (v) => { const t = Math.max(0, Math.min(1, (v - 0.15) / 1.35)); return t * t * (3 - 2 * t); }; return s(d[0]) * s(d[2]); };
 
 // ---------------- shader ----------------
-const U = { uGA: { value: null }, uGB: { value: null }, uGN: { value: null }, uGC: { value: null }, uGM: { value: null }, uGBd: { value: new THREE.Vector4(0, 0, 1, 1) }, uTfC: { value: null }, uTfN: { value: null }, uTfMean: { value: new THREE.Vector3(1, 1, 1) }, uGL: { value: null } };
-export const groundUniforms = (sh) => { Object.assign(sh.uniforms, U); sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; sh.uniforms.uTime = G.time; };
+const U = { uGA: { value: null }, uGB: { value: null }, uGE: { value: null }, uGF: { value: null }, uTNM: { value: new THREE.Vector2() }, uGN: { value: null }, uGC: { value: null }, uGM: { value: null }, uGBd: { value: new THREE.Vector4(0, 0, 1, 1) }, uTfC: { value: null }, uTfN: { value: null }, uTfMean: { value: new THREE.Vector3(1, 1, 1) }, uGL: { value: null } };
+export const groundUniforms = (sh) => { if (U.uGE.value) sh.defines = { ...sh.defines, GSLIM: 1 }; Object.assign(sh.uniforms, U); sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; sh.uniforms.uTime = G.time; };
 export const GROUND = { maps: null }; // the maps in use, for whoever lays things on the ground
-export function setGround(kit, maps) { GROUND.maps = maps; U.uGA.value = maps.texA; U.uGB.value = maps.texB; U.uGBd.value.copy(maps.bounds); U.uGN.value = noiseTexture(); U.uGC.value = kit.col; U.uGM.value = kit.nor; U.uTfC.value = kit.turf.c; U.uTfN.value = kit.turf.n; U.uTfMean.value = kit.turf.mean; U.uGL.value = kit.lot || null; }
+export function setGround(kit, maps) { GROUND.maps = maps; U.uGA.value = maps.texA; U.uGB.value = maps.texB; U.uGE.value = maps.texE || null; U.uGF.value = maps.texF || null; U.uGBd.value.copy(maps.bounds); U.uGN.value = noiseTexture(); U.uGC.value = kit.col; U.uGM.value = kit.nor; U.uTfC.value = kit.turf.c; U.uTfN.value = kit.turf.n; U.uTfMean.value = kit.turf.mean; U.uGL.value = kit.lot || null; }
 
+// The two maps at a place: gMapA = distances (walk, road, paving, shore), gMapB = phase of the walk, cover, wear; as painted into GroundMaps.A and .B. The slim form (phones) is explained there.
+export const MAPS_GLSL = `
+  uniform sampler2D uGA, uGB; uniform vec4 uGBd;
+  #ifdef GSLIM
+    uniform sampler2D uGE, uGF;
+    #define gMaps(uv, A, B) { vec4 mB = textureLod(uGB, uv, 0.0); A = vec4(texture2D(uGA, uv).rg, texture2D(uGE, uv).r, mB.a); B = vec4(mB.rgb, textureLod(uGF, uv, 0.0).r); }
+    #define gMaps0(uv, A, B) { vec4 mB = textureLod(uGB, uv, 0.0); A = vec4(textureLod(uGA, uv, 0.0).rg, textureLod(uGE, uv, 0.0).r, mB.a); B = vec4(mB.rgb, textureLod(uGF, uv, 0.0).r); }
+  #else
+    #define gMaps(uv, A, B) { A = texture2D(uGA, uv); B = texture2D(uGB, clamp(uv, 0.0008, 0.9992)); }
+    #define gMaps0(uv, A, B) { A = textureLod(uGA, uv, 0.0); B = textureLod(uGB, uv, 0.0); }
+  #endif`;
 // shared by the ground and the blades standing on it, so the two always match in colour
 export const LAWN_GLSL = `
-  uniform sampler2D uGA, uGB, uGN; uniform vec4 uGBd;
+  ${MAPS_GLSL}
+  uniform sampler2D uGN;
   const vec3 STRAW = vec3(0.300, 0.235, 0.120);
   #ifdef TURF_VERTEX
     #define GN(p) textureLod(uGN, p, 0.0)
@@ -195,12 +235,14 @@ export const LAWN_GLSL = `
     float spot = n3.b * 0.55 + n4.b * 0.45, brd = n1.r * 0.6 + n2.g * 0.4;
     s.dry = smoothstep(0.52, 0.85, n1.g * 0.55 + n2.r * 0.45) * 0.55 + smoothstep(0.50, 0.90, n2.b) * 0.35 + smoothstep(0.56, 0.74, n3.g * 0.42 + n4.r * 0.26 + n5.a * 0.32) * 0.35;
     s.thin = clamp(smoothstep(0.46, 0.72, spot) * (0.35 + 0.5 * s.dry) + smoothstep(0.34, 1.05, worn + (n3.g - 0.5) * 0.4) * 0.6 + s.mead * 0.35, 0.0, 1.0);
+    float rim = smoothstep(0.42, 0.06, sH + (n4.r - 0.5) * 0.30 + (n3.g - 0.5) * 0.20) * step(-0.2, sH) * (1.0 - s.wood); // beside a slab the soil is shallow, warm and trodden: a hand's breadth or two of drier, shorter, thinner grass
+    s.dry = min(1.0, s.dry + 0.60 * rim); s.thin = min(1.0, s.thin + rim * (0.28 + 0.45 * n3.b));
     s.clo = smoothstep(0.515, 0.575, n3.b * 0.32 + n2.a * 0.40 + n4.r * 0.12 + n5.a * 0.16) * (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - s.bare);
     s.fes = smoothstep(0.60, 0.70, n3.r * 0.6 + n4.g * 0.25 + n2.r * 0.15) * (1.0 - s.clo);
     // the mower: 1.52 m passes, up and back, wandering a little; and the lie that feet, rain and growth leave
     vec2 w = q + (n1.rg - 0.5) * 1.2; float bar = smoothstep(-0.3, 0.3, sin(dot(w, vec2(0.966, 0.259)) * 2.067)) * 2.0 - 1.0; bar *= (1.0 - s.mead) * gMow;
     s.lay = vec2(-0.259, 0.966) * bar * 0.50 + (n3.rg - 0.5) * 0.8 + (n5.rg - 0.5) * 0.5 + (n2.gr - 0.5) * 0.4;
-    s.hgt = (0.58 + 0.84 * (n3.r * 0.45 + n4.r * 0.55)) * (1.0 + 0.45 * s.fes) * (1.0 - 0.40 * s.thin) * (1.0 - 0.25 * s.clo) * (1.0 + 0.35 * smoothstep(0.16, 0.0, sH) * step(-0.2, sH)) * mix(1.0, 3.4, s.mead * (0.4 + 0.6 * n4.b));
+    s.hgt = (0.58 + 0.84 * (n3.r * 0.45 + n4.r * 0.55)) * (1.0 + 0.45 * s.fes) * (1.0 - 0.40 * s.thin) * (1.0 - 0.25 * s.clo) * (1.0 - 0.30 * rim + 0.55 * smoothstep(0.10, 0.0, sH) * step(-0.2, sH) * smoothstep(0.55, 0.70, n4.b * 0.6 + n3.r * 0.4)) * mix(1.0, 3.4, s.mead * (0.4 + 0.6 * n4.b));
     s.live = smoothstep(-0.055, 0.015, sH + (n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045) * (1.0 - 0.55 * s.thin) * (1.0 - 0.95 * s.bare) * (1.0 - 0.94 * s.wood) * smoothstep(0.7, 1.9, sS);
     vec3 c = mix(vec3(0.108, 0.146, 0.046), vec3(0.150, 0.168, 0.052), smoothstep(0.30, 0.72, brd)); // cool-season grass in mid October: green still, tired in places
     c = mix(c, vec3(0.235, 0.205, 0.090), s.dry * 0.62); c *= mix(vec3(1.0), vec3(0.80, 0.91, 0.82), s.clo * 0.85); c *= mix(vec3(1.0), vec3(0.78, 0.90, 0.95), s.fes * 0.8);
@@ -219,15 +261,23 @@ export const TERR_GLSL = `
     if (f.x + f.y <= 1.0) return a + (b - a) * f.x + (c - a) * f.y;
     return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y);
   }`;
-export function groundMaterial({ lite = false, cave = null } = {}) {
+export function groundMaterial({ lite = false, cave = null, tiles = false } = {}) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 1 });
-  return patch(mat, 'ground' + (lite ? 'L' : '') + (cave == null ? '' : 'c'), (sh) => {
+  return patch(mat, 'ground' + (lite ? 'L' : '') + (cave == null ? '' : 'c') + (tiles ? 'T' : ''), (sh) => {
     groundUniforms(sh);
+    if (tiles) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTile; uniform sampler2D uTerr; uniform vec4 uTB; uniform vec2 uTNM; float tH(vec2 c) { return texelFetch(uTerr, ivec2(clamp(c, vec2(0.0), vec2(textureSize(uTerr, 0) - 1))), 0).r; }')
+      .replace('#include <beginnormal_vertex>', 'vec2 tc = min(aTile + position.xz, uTNM); vec3 objectNormal = normalize(vec3((tH(tc - vec2(1.0, 0.0)) - tH(tc + vec2(1.0, 0.0))) / 4.0, 1.0, (tH(tc + vec2(0.0, 1.0)) - tH(tc - vec2(0.0, 1.0))) / 4.0));')
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(uTB.x + (tc.x + 0.5) * 2.0, tH(tc) + position.y, -(uTB.y + (tc.y + 0.5) * 2.0));');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP, vGNw;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vGP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNw = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
       varying vec3 vGP, vGNw; uniform sampler2DArray uGC, uGM; ${LAWN_GLSL}
       ${lite ? '#define GLITE' : ''}
+      #ifdef GSLIM
+        #define PTURN 8.0 // joints to a turn of the phase
+      #else
+        #define PTURN 4.0
+      #endif
       vec3 gNw; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh;
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
@@ -236,8 +286,10 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
       // one scan layer; nr = slope (plan east, north) and roughness. With t > 0 a second, turned copy hides the repeat.
       float lH; // height of the layer at this point, 0..1 of the canopy (alpha 0.4 .. 1)
       void lay(float l, vec2 q, vec2 dx, vec2 dy, float t, out vec3 c, out vec3 nr) {
+        #ifdef GLITE
+        vec4 k = textureGrad(uGC, vec3(q, l), dx, dy); vec2 s = textureGrad(uGM, vec3(q, l), dx, dy).ag; c = k.rgb * 5.0; lH = (k.a - 0.4) / 0.6; nr = vec3(s * 2.0 - 1.0, 0.85);
+        #else
         c = textureGrad(uGC, vec3(q, l), dx, dy).rgb * 5.0; vec4 a = textureGrad(uGM, vec3(q, l), dx, dy); nr = a.rgb; lH = (a.a - 0.4) / 0.6; nr.xy = nr.xy * 2.0 - 1.0;
-        #ifndef GLITE
         if (t > 0.01) { const mat2 M = mat2(0.62, 0.55, -0.55, 0.62); vec3 c2 = textureGrad(uGC, vec3(M * q + 0.37, l), M * dx, M * dy).rgb * 5.0; a = textureGrad(uGM, vec3(M * q + 0.37, l), M * dx, M * dy); vec3 n2 = a.rgb; lH = mix(lH, (a.a - 0.4) / 0.6, t); n2.xy = (n2.xy * 2.0 - 1.0) * mat2(0.75, 0.66, -0.66, 0.75); c = mix(c, c2, t); nr = mix(nr, n2, t); }
         #endif
       }
@@ -259,7 +311,7 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
         vec2 q = vec2(vGP.x, -vGP.z), dx = dFdx(q), dy = dFdy(q), guv = (q - uGBd.xy) / uGBd.zw;
         float dist = distance(cameraPosition, vGP), foot = max(length(dx), length(dy)), fine = min(length(dx), length(dy)), nr = 1.0 - smoothstep(14.0, 40.0, dist);
         float inb = step(abs(guv.x - 0.5), 0.4995) * step(abs(guv.y - 0.5), 0.4995);
-        vec4 A = texture2D(uGA, guv) * inb, B = texture2D(uGB, clamp(guv, 0.0008, 0.9992));
+        vec4 A, B; gMaps(guv, A, B) A *= inb;
         float sW = (0.5 - A.r) * 4.0, sR = (0.5 - A.g) * 4.0, sP = (0.5 - A.b) * 4.0, sS = (0.5 - A.a) * 16.0;
         float wW = max(fwidth(sW), 0.004), wR = max(fwidth(sR), 0.004), wP = max(fwidth(sP), 0.004);
         vec4 n1 = texture2D(uGN, q / 173.0), n2 = texture2D(uGN, q / 23.0), n3 = texture2D(uGN, q / 4.1), n4 = texture2D(uGN, q / 0.9);
@@ -301,12 +353,12 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
           float near2 = 1.0 - smoothstep(20.0, 55.0, dist), ck = 1.0; if (near2 > 0.01) { vec2 cq = q + (n4.rg - 0.5) * 0.16 + (n3.rg - 0.5) * 0.5; ck = shards(cq / 3.6) * 3.6; }
           if (mW + mC > 0.002) {
             lay(2.0, q / 2.5, dx / 2.5, dy / 2.5, blend, c, n); vec3 k = mix(vec3(1.0), c, 0.55) * vec3(0.455, 0.412, 0.345); // broomed walk, a few decades old
-            vec2 ph = B.rg * 2.0 - 1.0; float on = smoothstep(0.45, 0.7, length(ph)), u = atan(ph.y, ph.x) / 6.2832 * 4.0, id = floor(u + 4.5), jd = abs(fract(u + 0.5) - 0.5) * 1.5; id = mod(id, 4.0);
+            vec2 ph = B.rg * 2.0 - 1.0; float on = smoothstep(0.45, 0.7, length(ph)), u = atan(ph.y, ph.x) / 6.2832 * PTURN, id = floor(u + 4.5), jd = abs(fract(u + 0.5) - 0.5) * 1.5; id = mod(id, 4.0);
             k *= 1.0 + 0.16 * on * (h12(vec2(id * 7.1, floor(n1.r * 9.0))) - 0.5) + 0.22 * (n2.r - 0.5);
             k *= 1.0 - 0.30 * smoothstep(0.62, 0.95, n2.b * 0.55 + n3.r * 0.45) - 0.16 * smoothstep(0.6, 0.9, n4.b) * nr;
             float ed = smoothstep(-0.30, 0.0, sW) * step(mC, 0.5); k *= mix(vec3(1.0), vec3(0.66, 0.64, 0.52), ed * (0.35 + 0.65 * n3.g));
             { vec2 gi = floor(q / 0.31), gf = q / 0.31 - gi - 0.2 - 0.6 * h22(gi); float gum = step(0.86, h12(gi + 3.7)) * (1.0 - smoothstep(0.035, 0.055, length(gf) + (n4.a - 0.5) * 0.02)) * nr; k *= 1.0 - 0.5 * gum; }
-            float jf = 0.95 * length(vec2(length(dFdx(ph)), length(dFdy(ph)))) / max(length(ph), 0.3), jl = on * (1.0 - smoothstep(0.004, 0.010 + jf, jd)) * min(1.0, 0.016 / max(jf, 0.001)) * mW; k *= 1.0 - 0.72 * jl; ps += n.xy * 0.45 * (mW + mC);
+            float jf = 0.2387 * PTURN * length(vec2(length(dFdx(ph)), length(dFdy(ph)))) / max(length(ph), 0.3), jl = on * (1.0 - smoothstep(0.004, 0.010 + jf, jd)) * min(1.0, 0.016 / max(jf, 0.001)) * mW; k *= 1.0 - 0.72 * jl; ps += n.xy * 0.45 * (mW + mC);
             float cr = (1.0 - smoothstep(0.002, 0.007 + fine, ck)) * smoothstep(0.56, 0.62, n2.g) * near2 * mW * min(1.0, 0.012 / max(fine, 0.001)); k *= 1.0 - 0.7 * cr;
             if (mC > 0.01) { k = mix(k, k * mix(0.82, 1.05, n3.g), mC); }
             pc += k * (mW + mC); pr += mix(0.86, n.z, 0.5) * (mW + mC);
@@ -365,7 +417,23 @@ export function groundMaterial({ lite = false, cave = null } = {}) {
 
 // ---------------- terrain mesh ----------------
 // 128 m tiles over the lidar grid, each with four index lists; the near ones use every sample.
+// Phones: one grid of 64 x 64 for all of them, laid where aTile says and lifted by the shader out of the height texture that the grass uses too: the same corners, no buffers (22 MB), one draw for each of the four levels.
+function gridTiles(mat) {
+  const T = TER.t, N = 64, R = N + 1, nx = Math.floor((T.W - 1) / 8) * 8, ny = Math.floor((T.H - 1) / 8) * 8, group = new THREE.Group(), pos = [], tiles = []; U.uTNM.value.set(nx, ny);
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) pos.push(i, 0, j); for (const k of [0, N]) for (let i = 0; i <= N; i++) pos.push(i, -0.7, k); for (const k of [0, N]) for (let j = 0; j <= N; j++) pos.push(k, -0.7, j);
+  const P = new THREE.BufferAttribute(new Float32Array(pos), 3), ball = new THREE.Sphere(new THREE.Vector3(T.x0 + nx, 0, -(T.y0 + ny)), Math.hypot(nx, ny) + 60);
+  for (let r = 0; r < ny; r += N) for (let c = 0; c < nx; c += N) { const w = Math.min(N, nx - c), h = Math.min(N, ny - r); tiles.push({ c, r, x0: T.x0 + (c + 0.5) * 2, x1: T.x0 + (c + w + 0.5) * 2, z1: -(T.y0 + (r + 0.5) * 2), z0: -(T.y0 + (r + h + 0.5) * 2), k: -1 }); }
+  const V = (i, j) => j * R + i, base = R * R, lv = [1, 2, 4, 8].map((s) => {
+    const a = []; for (let j = 0; j < N; j += s) for (let i = 0; i < N; i += s) a.push(V(i, j), V(i + s, j), V(i, j + s), V(i + s, j), V(i + s, j + s), V(i, j + s));
+    for (let i = 0; i < N; i += s) { const p = base + i, q = p + s, t = p + R, u = i + base + 2 * R, v = u + R; a.push(V(i, 0), p, V(i + s, 0), V(i + s, 0), p, q, V(i, N), V(i + s, N), t, V(i + s, N), t + s, t, V(0, i), V(0, i + s), u, V(0, i + s), u + s, u, V(N, i), v, V(N, i + s), V(N, i + s), v, v + s); }
+    const g = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(tiles.length * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', P); g.setAttribute('aTile', at); g.setIndex(new THREE.BufferAttribute(new Uint16Array(a), 1)); g.instanceCount = 0; g.boundingSphere = ball; g.boundingBox = new THREE.Box3().setFromCenterAndSize(ball.center, new THREE.Vector3(nx * 2, 120, ny * 2));
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; group.add(m); return { g, at }; });
+  const put = (cam, near = 150) => { let same = true; for (const t of tiles) { const d = cam ? Math.hypot(Math.max(t.x0 - cam.x, 0, cam.x - t.x1), Math.max(t.z0 - cam.z, 0, cam.z - t.z1)) : 1e9, k = d < near ? 0 : d < near * 2.6 ? 1 : d < near * 6 ? 2 : 3; if (k !== t.k) { t.k = k; same = false; } } if (same) return;
+    for (const l of lv) l.g.instanceCount = 0; for (const t of tiles) { const l = lv[t.k]; l.at.setXY(l.g.instanceCount++, t.c, t.r); } for (const l of lv) l.at.needsUpdate = true; };
+  put(null); group.userData.update = put; return group;
+}
 export function terrainTiles(mat) {
+  if (/T\b/.test(mat.userData.key || '')) return gridTiles(mat);
   const T = TER.t, N = 64, nx = Math.floor((T.W - 1) / 8) * 8, ny = Math.floor((T.H - 1) / 8) * 8, group = new THREE.Group(), tiles = [], idx = new Map();
   const at = (c, r) => T.d[Math.max(0, Math.min(T.H - 1, r)) * T.W + Math.max(0, Math.min(T.W - 1, c))];
   const index = (w, h) => {
@@ -459,23 +527,34 @@ export function curbs(maps, mat, tile = 96) {
 
 // ---------------- paint ----------------
 export class Paint {
-  constructor() { this.p = []; this.x = []; this.c = []; }
+  constructor(lite) { this.p = []; this.x = []; this.c = []; this.l = lite ? [] : null; }
   // a stripe of width w along a -> b, cut short enough to follow the grade
   line(a, b, w, c = 0) {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) return; const n = Math.ceil(L / 1), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) return; if (this.l) { for (let q = 0, m = Math.ceil(L / 16); q < m; q++) this.l.push(a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m, a[0] + (b[0] - a[0]) * (q + 1) / m, a[1] + (b[1] - a[1]) * (q + 1) / m, w, c); return; } const n = Math.ceil(L / 1), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
     for (let i = 0; i <= n; i++) for (const s of [-1, 1]) { const x = a[0] + ux * L * i / n - uy * s * w / 2, y = a[1] + uy * L * i / n + ux * s * w / 2; this.p.push(x, TER.h(x, y) + 0.006, -y); this.c.push(c); if (i < n && s < 0) { const o = this.p.length / 3 - 1; this.x.push(o, o + 1, o + 3, o, o + 3, o + 2); } }
   }
+  // Phones keep each stripe as its two ends and let the shader find the ground (24 bytes instead of 40 a corner: 14 MB of bays and lanes)
+  sheet() {
+    const K = 16, pos = [], ix = [], L = this.l, g = new THREE.InstancedBufferGeometry(); for (let i = 0; i <= K; i++) { pos.push(i, -1, 0, i, 1, 0); if (i < K) { const o = i * 2; ix.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); const b = new THREE.InstancedInterleavedBuffer(new Float32Array(L), 6); g.setAttribute('aEnds', new THREE.InterleavedBufferAttribute(b, 4, 0)); g.setAttribute('aWide', new THREE.InterleavedBufferAttribute(b, 2, 4)); g.instanceCount = L.length / 6;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < L.length; i += 6) { x0 = Math.min(x0, L[i], L[i + 2]); x1 = Math.max(x1, L[i], L[i + 2]); y0 = Math.min(y0, L[i + 1], L[i + 3]); y1 = Math.max(y1, L[i + 1], L[i + 3]); }
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, -40, -y1), new THREE.Vector3(x1, 40, -y0)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); this.l = null;
+    const m = new THREE.Mesh(g, paintMaterial(true)); m.userData.treatAsOpaque = true; return m;
+  }
   mesh() {
+    if (this.l) return this.sheet();
     const g = new THREE.BufferGeometry(), n = this.p.length / 3, nor = new Float32Array(n * 3); for (let i = 1; i < nor.length; i += 3) nor[i] = 1; for (let i = 0; i < this.x.length; i += 3) { const [a, b, c] = [this.x[i] * 3, this.x[i + 1] * 3, this.x[i + 2] * 3], P = this.p; if ((P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]) < 0) { const t = this.x[i + 1]; this.x[i + 1] = this.x[i + 2]; this.x[i + 2] = t; } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aYel', new THREE.Float32BufferAttribute(this.c, 1)); g.setIndex(this.x); g.computeBoundingSphere(); this.p = this.x = this.c = null;
     const m = new THREE.Mesh(g, paintMaterial()); m.userData.treatAsOpaque = true; return m; // else N8AO masks its AO without testing depth and the lines show through cars and walls
   }
 }
 // thermoplastic that has been driven on: scuffed through to the aggregate
-export function paintMaterial() {
+export function paintMaterial(sheet) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.62, transparent: true, depthWrite: false });
-  patch(m, 'paint', (sh) => {
-    groundUniforms(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aYel; varying float vYel; varying vec3 vGP;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vYel = aYel; vGP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  patch(m, sheet ? 'paintS' : 'paint', (sh) => {
+    groundUniforms(sh); if (sheet) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEnds; attribute vec2 aWide; varying float vYel; varying vec3 vGP;' + TERR_GLSL).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
+      .replace('#include <begin_vertex>', 'vec2 pe = aEnds.zw - aEnds.xy; float pl = length(pe); vec2 pq = aEnds.xy + pe * min(1.0, position.x / ceil(pl)) + vec2(-pe.y, pe.x) / pl * position.y * aWide.x * 0.5; vec3 transformed = vec3(pq.x, terrH(pq) + 0.006, -pq.y); vYel = aWide.y; vGP = transformed;');
+    else sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aYel; varying float vYel; varying vec3 vGP;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vYel = aYel; vGP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYel; varying vec3 vGP; uniform sampler2D uGN;').replace('#include <map_fragment>', `{ vec4 a = texture2D(uGN, vGP.xz / 0.55), b = texture2D(uGN, vGP.xz / 5.3); diffuseColor.rgb = mix(vec3(0.60, 0.59, 0.55), vec3(0.58, 0.36, 0.045), vYel) * (0.8 + 0.25 * b.g); diffuseColor.a = 0.93 * smoothstep(-0.06, 0.26, a.b * 0.45 + a.a * 0.25 + b.r * 0.55 - 0.08); }`);
   });
   return decal(m);
