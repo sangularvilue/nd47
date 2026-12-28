@@ -129,6 +129,8 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
         } else { // ironwork: one quarter of the sheet each
           float cell = kind - 4.0; vec2 ij = vec2(mod(cell, 2.0), floor(cell / 2.0)), uv = (ij + vec2(t, s) * 0.984 + 0.008) * 0.5; c = textureGrad(uWC, vec3(uv, 2.0), dx * 0.5, dy * 0.5).rgb; n = textureGrad(uWN, vec3(uv, 2.0), dx * 0.5, dy * 0.5).rgb; n.xy = n.xy * 2.0 - 1.0; k = c * (0.85 + 0.3 * n3.g); sl += T * n.x - S * n.y; ro = n.z; ed = 1.0;
         }
+        // pale slabs and pavers after some years outdoors: in the sun two thirds of white, as photographs have them, and what is darker or lighter in them shows
+        if (kind == 0.0 || kind == 9.0 || kind == 12.0) { float u = dot(k, vec3(0.2126, 0.7152, 0.0722)) / 0.38; k *= 0.63 * pow(clamp(u, 0.05, 1.8), 0.55) * (0.90 + 0.20 * n3.r) * (0.93 + 0.14 * n1.g); }
         if (kind < 3.5 || kind > 8.5) {
           // what October and a few thousand feet leave behind: tannin prints of leaves, gum, soil washed over the edge
           float trees = smoothstep(0.42, 0.72, n1.b * 0.35 + n2.a * 0.65); vec2 wv = vec2(t * 0.97 + s * 0.22, s * 0.97 - t * 0.22) + seed; float tan1 = texture2D(uWW, wv / 5.1).g * mid; k *= mix(vec3(1.0), vec3(0.62, 0.50, 0.36), tan1 * (0.25 + 0.65 * trees) * (kind == 0.0 ? 0.65 : 0.5));

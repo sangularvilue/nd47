@@ -352,7 +352,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           vec3 pc = vec3(0.0); vec2 ps = vec2(0.0); float pr = 0.0;
           float near2 = 1.0 - smoothstep(20.0, 55.0, dist), ck = 1.0; if (near2 > 0.01) { vec2 cq = q + (n4.rg - 0.5) * 0.16 + (n3.rg - 0.5) * 0.5; ck = shards(cq / 3.6) * 3.6; }
           if (mW + mC > 0.002) {
-            lay(2.0, q / 2.5, dx / 2.5, dy / 2.5, blend, c, n); vec3 k = mix(vec3(1.0), c, 0.55) * vec3(0.455, 0.412, 0.345); // broomed walk, a few decades old
+            lay(2.0, q / 2.5, dx / 2.5, dy / 2.5, blend, c, n); vec3 k = mix(vec3(1.0), c, 0.7) * vec3(0.300, 0.272, 0.228); // broomed walk, a few decades old
             vec2 ph = B.rg * 2.0 - 1.0; float on = smoothstep(0.45, 0.7, length(ph)), u = atan(ph.y, ph.x) / 6.2832 * PTURN, id = floor(u + 4.5), jd = abs(fract(u + 0.5) - 0.5) * 1.5; id = mod(id, 4.0);
             k *= 1.0 + 0.16 * on * (h12(vec2(id * 7.1, floor(n1.r * 9.0))) - 0.5) + 0.22 * (n2.r - 0.5);
             k *= 1.0 - 0.30 * smoothstep(0.62, 0.95, n2.b * 0.55 + n3.r * 0.45) - 0.16 * smoothstep(0.6, 0.9, n4.b) * nr;
@@ -366,7 +366,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           }
           if (mP > 0.002) { // concrete pavers laid square to the campus grid
             const mat2 M = mat2(0.99915, -0.0412, 0.0412, 0.99915); vec2 u = M * q / 2.0; lay(4.0, u, M * dx / 2.0, M * dy / 2.0, 0.0, c, n);
-            vec3 k = mix(vec3(dot(c, vec3(0.333))), c, 0.7) * vec3(0.365, 0.280, 0.190) * (0.84 + 0.34 * n2.r); vec2 pv = floor(u * vec2(10.0, 5.0)); k *= 0.9 + 0.2 * h12(pv); k *= 1.0 - 0.28 * smoothstep(0.6, 0.95, n2.b * 0.5 + n3.r * 0.5);
+            vec3 k = mix(vec3(dot(c, vec3(0.333))), c, 0.7) * vec3(0.300, 0.230, 0.156) * (0.84 + 0.34 * n2.r); vec2 pv = floor(u * vec2(10.0, 5.0)); k *= 0.9 + 0.2 * h12(pv); k *= 1.0 - 0.28 * smoothstep(0.6, 0.95, n2.b * 0.5 + n3.r * 0.5);
             pc += k * mP; ps += n.xy * 0.8 * mP; pr += mix(0.92, n.z, 0.4) * mP;
           }
           if (mR > 0.002) {

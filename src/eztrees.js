@@ -129,9 +129,9 @@ export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
   void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
     float nl = dot( geometryNormal, directLight.direction ), cl = dot( gLeafN, directLight.direction ), into = pow( saturate( - dot( geometryViewDir, directLight.direction ) ), 5.0 );
     vec3 li = directLight.color * gAtt;
-    float front = 0.55 * saturate( nl * 0.65 + 0.35 ) + 0.6 * saturate( cl ), back = 0.3 * saturate( 0.6 - nl * 0.4 ) + 0.75 * saturate( - cl );
+    float front = 0.55 * saturate( nl * 0.65 + 0.35 ) + 0.6 * saturate( cl ), back = 0.3 * saturate( 0.6 - nl * 0.4 ) + 0.6 * saturate( - cl );
     reflectedLight.directSpecular += li * saturate( cl ) * min( BRDF_GGX( directLight.direction, geometryViewDir, normalize( geometryNormal * 0.6 + gLeafN ), material ), vec3( 0.12 ) ) * min( 1.0, 2.2 * ( 1.0 - material.roughness ) );
-    reflectedLight.directDiffuse += li * RECIPROCAL_PI * ( material.diffuseColor * front + gTrans * back * ( 1.0 + 1.6 * into ) );
+    reflectedLight.directDiffuse += li * RECIPROCAL_PI * ( material.diffuseColor * front + gTrans * back * ( 1.0 + 0.35 * into ) );
   }
   #undef RE_Direct
   #define RE_Direct RE_Direct_Leaf
@@ -145,11 +145,11 @@ const LEAF_END = `#include <lights_fragment_end>
   #endif
   #if NUM_DIR_LIGHTS > 0
     { float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 );
-      reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.95 * into ) * SPREAD;
+      reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.26 + 0.45 * into ) * SPREAD;
       if (uThin < 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( 0.065 + 0.18 * vCr.z * vCr.z );      // no conifer is black inside
       #ifdef BAKED
         #ifdef SHELL
-        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * ( 0.3 * ( 0.4 + 0.6 * vCr.z * vCr.z ) + 2.2 * pow( vCr.x, 0.5 ) * into * ( 0.35 + 0.65 * vCr.z ) );      // light that came through other leaves has their colour; most of it goes on the way the sun shines, so a crown against the sun glows, less and less the more leaves lie between
+        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * ( 0.2 * ( 0.15 + 0.85 * vCr.z * vCr.z ) + 0.95 * vCr.x * vCr.x * into * ( 0.15 + 0.85 * vCr.z ) );      // light that came through other leaves has their colour and goes on the way the sun shines: against the sun the rim glows, the inside, with many leaves between, stays dark (photographs: median 80 to 95 of 255, a twentieth above 200)
         #else
         if (uThin > 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * mix( material.diffuseColor, gTrans, 0.5 ) * vCr.y * 0.36 * ( 0.6 + 0.4 * vCr.z );      // sunlight handed on from leaf to leaf
         #endif
@@ -159,9 +159,9 @@ const LEAF_END = `#include <lights_fragment_end>
 const LEAF_AO = `{ float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
   #ifdef GI_NL
     #ifdef SHELL
-    own = mix(0.36, 1.0, own);
+    own = mix(0.16, 1.0, own * sqrt(own));
     #elif defined(BAKED)
-    own = mix(0.36, 1.05, own * own);
+    own = mix(0.2, 1.05, own * own);
     #else
     own = mix(1.0, own, 0.3); // the baked light already knows the crown
     #endif
@@ -214,6 +214,9 @@ const BAKED_MAP = `
           tint = mix(tint, vec3(max(tint.r, tint.g) * 0.95, tint.g * 0.62, tint.b * 0.6), 0.75 * smoothstep(0.35, 0.5, tint.g / max(tint.r, 1e-3)) * smoothstep(0.62, 0.98, i3)); tint = mix(tint, vec3(0.2, 0.1, 0.045), 0.6 * step(0.955, i2));
           // a third of them have not turned like the rest: green left over, or ochre and browning in from the edge
           tint = mix(tint, vTint * vec3(0.8, 0.95, 0.9), 0.75 * (1.0 - smoothstep(0.11, 0.17, i4))); float ochre = smoothstep(0.17, 0.2, i4) * (1.0 - smoothstep(0.32, 0.38, i4)); tint = mix(tint, vec3(1.18, 0.86, 0.36) * lum, 0.7 * ochre);
+          // inside the crown leaves turn last or are dry already: olive green and brown between the yellow
+          float deep = 1.0 - smoothstep(0.1, 0.75, vCr.x), i5 = fract(id * 11.3 + vSd * 5.9 + fQ * 0.7); lum = dot(tint, vec3(0.21, 0.72, 0.07));
+          tint = mix(tint, vec3(0.78, 1.08, 0.24) * lum * 0.8, (0.35 + 0.5 * deep) * (1.0 - smoothstep(0.1 + 0.28 * deep, 0.16 + 0.28 * deep, i5))); tint = mix(tint, vec3(1.75, 0.8, 0.32) * lum * 0.5, (0.4 + 0.45 * deep) * smoothstep(0.93 - 0.22 * deep, 0.97 - 0.2 * deep, i5));
           if (far < 0.9) tint *= mix(vec3(1.0), vec3(0.62, 0.45, 0.36), ochre * (1.0 - far) * (1.0 - smoothstep(0.55, 0.97, textureGrad(map, fUv, vec2(0.008, 0.0), vec2(0.0, 0.008)).a)));
           diffuseColor.rgb *= tint * mix(vec3(1.0), lt.rgb * 2.5, 1.0) * (0.36 + 0.24 * i2);
         #else
