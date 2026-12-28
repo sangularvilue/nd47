@@ -30,7 +30,7 @@ export function makeWardrobe(seed = 47, { calm = false } = {}) {
   const data = new Uint8Array(ROWS * COLS * 4), col = new THREE.Color(), hsl = {}, seen = new Set(); let n = 0;
   let wash = 1; // how much of the colour is left
   const put = (row, t, hex, a, vary = 0.05) => { col.set(hex).getHSL(hsl); hsl.s *= wash; col.setHSL((hsl.h + (rnd() - 0.5) * vary * 0.12 + 1) % 1, Math.min(1, hsl.s * (1 + (rnd() - 0.5) * vary * 4)), Math.min(0.92, hsl.l * (1 + (rnd() - 0.5) * vary * 3))); const lo = 0.21 * col.r + 0.72 * col.g + 0.07 * col.b; if (lo < 0.032 && t < 5) { const up = 0.032 - lo * 0.6; col.setRGB(col.r * 0.6 + up, col.g * 0.6 + up, col.b * 0.6 + up); } /* black cloth keeps its folds in the shade */ data.set([Math.sqrt(col.r) * 255, Math.sqrt(col.g) * 255, Math.sqrt(col.b) * 255, a], (row * COLS + t) * 4); };
-  const fan = () => wpick([[NAVY, 11], [GOLD, 4], [GREEN, 5], [WHITE, 4], [GREY, 2]]), daily = () => wpick([[GREY, 5], [BLACK, 4], [EARTH, 5], [BLUE, 4], [RUST, 3], [NAVY, 3], [WHITE, 2], [GREEN, 1]]), against = (p) => (p === NAVY ? wpick([[GOLD, 5], [WHITE, 3], [GREEN, 1]]) : p === GOLD ? NAVY : p === GREEN ? wpick([[WHITE, 4], [GOLD, 2], [NAVY, 2]]) : p === WHITE ? wpick([[NAVY, 5], [GREEN, 2]]) : wpick([[NAVY, 3], [WHITE, 2]]));
+  const fan = () => wpick([[NAVY, 9], [GOLD, 4], [GREEN, 6], [WHITE, 6], [GREY, 3]]), daily = () => wpick([[GREY, 5], [BLACK, 2], [EARTH, 5], [BLUE, 5], [RUST, 3], [NAVY, 2], [WHITE, 4], [GREEN, 1]]), against = (p) => (p === NAVY ? wpick([[GOLD, 5], [WHITE, 3], [GREEN, 1]]) : p === GOLD ? NAVY : p === GREEN ? wpick([[WHITE, 4], [GOLD, 2], [NAVY, 2]]) : p === WHITE ? wpick([[NAVY, 5], [GREEN, 2]]) : wpick([[NAVY, 3], [WHITE, 2]]));
   // recipe -> [palette, second, fabric, pattern, bulk 0..31, accessories, cut]
   const R = {
     hoodie: () => { const p = rnd() < 0.8 ? fan() : daily(); return [p, against(p), FAB.sweat, rnd() < 0.3 ? PAT.word : rnd() < 0.3 ? PAT.number : PAT.plain, 9, ACC.hood, 0]; },
@@ -52,12 +52,12 @@ export function makeWardrobe(seed = 47, { calm = false } = {}) {
     leather: () => [wpick([[BLACK, 4], [EARTH, 3]]), BLACK, FAB.leather, PAT.plain, 4, 0, 0],
     wool: () => [wpick([[NAVY, 4], [GREY, 4], [EARTH, 4], [BLACK, 2], [RUST, 1]]), WHITE, FAB.wool, PAT.plain, 9, 0, 0], tweed: () => [wpick([[EARTH, 4], [GREY, 3]]), wpick([[BLACK, 2], [WHITE, 1]]), FAB.wool, PAT.plaid, 5, 0, 0],
   };
-  const LESS = calm && new Map([[GREEN, [[GREEN, 10], [NAVY, 4], [DARK, 3], [BLUE, 3]]], [GOLD, [[GOLD, 5], [NAVY, 6], [DARK, 5], [EARTH, 4]]], [WHITE, [[WHITE, 6], [GREY, 5], [BLUE, 4], [DARK, 3]]], [RUST, [[RUST, 3], [EARTH, 4]]]]);
+  const LESS = calm && new Map([[GREEN, [[GREEN, 12], [NAVY, 3], [DARK, 1], [BLUE, 3]]], [GOLD, [[GOLD, 7], [NAVY, 4], [DARK, 2], [EARTH, 4]]], [WHITE, [[WHITE, 11], [GREY, 4], [BLUE, 3], [DARK, 1]]], [RUST, [[RUST, 3], [EARTH, 4]]]]);
   const tame = (p) => { const l = LESS.get(p), q = l ? wpick(l) : p; return SOFT.get(q) || q; }, soft = (p) => SOFT.get(p) || p;
   const tex = new THREE.DataTexture(data, COLS, ROWS, THREE.RGBAFormat, THREE.UnsignedByteType); tex.needsUpdate = true;
   function outfit(avatar, { act = '', child = false, hat = 0 } = {}) { // -> row, plus the hat it chose
     const row = n++ % (ROWS - 1), kind = KIND[avatar] || 'sweat', female = /^Female/.test(avatar); let r, key, k = 0;
-    const loud = !calm || rnd() < 0.14; wash = loud ? 1 : 0.84; do { const m = Object.entries(MIX[kind]), what = wpick(m); r = R[what](); if (!loud) { r[0] = tame(r[0]); r[1] = soft(r[1]); } if (calm && OPEN[what]) r[6] = rnd() < OPEN[what] ? CUT.open : 0; r.c = [any(r[0]), any(r[1])]; key = avatar + r.c + r[2] + r[3]; } while (seen.has(key) && k++ < 6); seen.add(key);
+    const loud = !calm || rnd() < 0.24; wash = loud ? 1 : 0.84; do { const m = Object.entries(MIX[kind]), what = wpick(m); r = R[what](); if (!loud) { r[0] = tame(r[0]); r[1] = soft(r[1]); } if (calm && OPEN[what]) r[6] = rnd() < OPEN[what] ? CUT.open : 0; r.c = [any(r[0]), any(r[1])]; key = avatar + r.c + r[2] + r[3]; } while (seen.has(key) && k++ < 6); seen.add(key);
     const [, , fab, pat, bulk, acc0, cut] = r, cold = rnd(), jeans = rnd() < 0.66, seated = act === 'sit'; let acc = acc0;
     if (calm ? cold < 0.2 : cold < 0.15 && !female && !child) acc |= ACC.scarf; /* women and children wear it as a loop without ends (gear.js) */ if (cold < 0.15 && pat !== PAT.quilt) acc &= ~ACC.hood;
     if (!seated && act !== 'cheer') { const b = rnd(); if (b < (child ? 0.12 : calm ? 0.15 : 0.075)) acc |= ACC.backpack; else if (calm && !child && b < 0.26) acc |= ACC.clear; } if (acc & ACC.backpack) acc &= ~ACC.hood; if (rnd() < 0.55) acc |= ACC.pom;
