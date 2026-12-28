@@ -8,6 +8,7 @@ import { STEEL, leaf, lobby, sill } from './hardware.js';
 import { Face, turn, shade, gable, win, prism, portal, front, pane, merlons, LIME, LIME_D, U, B } from './eastparts.js';
 import { clearFronts } from './eastclear.js';
 import { look, box, reworker } from './easthalls.js';
+import { layBoxes, triangleOnly, walks } from './massing.js';
 import { STAYER, STAYER_SOLIDS, prepareStayer, drawStayer } from './stayer.js';
 
 const STEPAN = 198932583, NIEU = 152170423, HURLEY = 152169657, FITZ = 76245833, MALLOY = 198932575, DECIO = 152173969, HAYES = 152169664, CUSH = 76245813;
@@ -162,7 +163,7 @@ function hayes(P, gbs, tint) {
 
 // ---------------------------------------------------------------- Cushing (1931): the stone field with the pointed door, a canted bay on a corbel over it, two lanterns
 function cushing(P, gbs, tint, b) {
-  const T = gbs.trim, D = gbs.detail, [F, s] = line(P, 'N', b.gate.v, 132.6, 143.5), c = s(b.gate.u), o = 0.06, k4 = { n: 2, ring: 0.24, frame: LIME, slim: true }, h = { a: c - 1.3, b: c + 1.3, y0: -1.5, y1: 2, r: 1.45, pt: true }; front(F, gbs, tint, 0, F.L, -1.5, 13.7, [{ ...h, a: c - 1.4, b: c + 1.4, y1: 3.6, r: 0, k: null }, ...[-1, 1].flatMap((d) => [[1.2, 3], [5.6, 7.7]].map(([p, q]) => win(c + d * 4.35, 1.15, p, q, { ...k4, r: 0.22 }))), ...[-3.5, 0, 3.5].map((d) => win(c + d, 1.7, 10.2, 12.4, k4))], { foot: false }); F.box(T, 0, F.L, -0.4, 0.1, 13.6, 13.85, LIME);
+  const T = gbs.trim, D = gbs.detail, [F, s] = line(P, 'N', b.gate.v, 123.5, 134.5), c = s(b.gate.u), o = 0.06, k4 = { n: 2, ring: 0.24, frame: LIME, slim: true }, h = { a: c - 1.3, b: c + 1.3, y0: -1.5, y1: 2, r: 1.45, pt: true }; front(F, gbs, tint, 0, F.L, -1.5, 13.7, [{ ...h, a: c - 1.4, b: c + 1.4, y1: 3.6, r: 0, k: null }, ...[-1, 1].flatMap((d) => [[1.2, 3], [5.6, 7.7]].map(([p, q]) => win(c + d * 4.35, 1.15, p, q, { ...k4, r: 0.22 }))), ...[-3.5, 0, 3.5].map((d) => win(c + d, 1.7, 10.2, 12.4, k4))], { foot: false }); F.box(T, 0, F.L, -0.4, 0.1, 13.6, 13.85, LIME);
   F.wall(T, c - 3.3, c + 3.3, -1.5, 5.35, [h], o + 0.1, LIME); for (const d of [-1, 1]) F.box(T, c + d * 3.3 - 0.09, c + d * 3.3 + 0.09, 0, 0.26, 1.2, 5.35, LIME); F.box(T, c - 3.4, c + 3.4, 0, 0.28, 5.25, 5.45, LIME); for (const [a, e] of [[0, c - 1.95], [c + 1.95, F.L]]) F.box(T, a, e, 0, 0.24, 1, 1.18, LIME);
   portal(F, gbs, c, 2.6, o + 0.1, { spring: 2, rise: 1.45, deep: 0.75, ring: 0.6, oak: [0.20, 0.05, 0.03], head: 2.35 }); { const i = o + 0.1 - 0.75 + 0.03, a = { ...h, y0: 2.3 }; for (let k = 0; k < 8; k++) { const x = a.a + 2.6 * k / 8, y = a.a + 2.6 * (k + 1) / 8, H = (s) => { const R = 1.3, q = (R * R + 1.45 * 1.45) / (2 * R), d = Math.abs(s - c) + q - R; return 2 + Math.sqrt(Math.max(0, q * q - d * d)); }; T.quad(F.P(x, i, 2), F.P(y, i, 2), F.P(y, i, H(y)), F.P(x, i, H(x)), ...U, k % 2 ? [0.2, 0.05, 0.03] : [0.17, 0.042, 0.026]); } } // the leaves fill the pointed head
   for (const d of [-1, 1]) { const m = c + d * 2.65; F.box(D, m - 0.17, m + 0.17, 0.3, 0.62, 2.15, 2.75, [0.85, 0.5, 0.12]); for (const e of [-0.18, 0, 0.18]) F.box(D, m + e - 0.02, m + e + 0.02, 0.6, 0.65, 2.05, 2.95, IRON); for (const y of [2.05, 2.75]) F.box(D, m - 0.21, m + 0.21, 0.16, 0.66, y, y + 0.07, IRON); F.box(D, m - 0.3, m + 0.3, 0.16, 0.24, 3.75, 4.5, LIME_D); }
@@ -175,6 +176,8 @@ const DRAW = { [STEPAN]: stepan, [NIEU]: nieuwland, [HURLEY]: hurley, [FITZ]: fi
 const FLASHED = new Set([HURLEY, HAYES]); // bricks in strong light and dark, as at the Law School
 export function drawMid(b, gbs, tint) { if (b.mid) DRAW[b.id](turn(b.ax || 0), { ...gbs, ...(FLASHED.has(b.id) && gbs.blend ? { plain: gbs.blend } : {}), detail: gbs.detail || gbs.trim, glass: gbs.glass || gbs.units }, tint, b); }
 
+// Cushing: a long bar with a flat strip on its roof, its two wings back to Fitzpatrick, the gate gable, flat roofs in the court. The hall stands turned by 1.4 degrees against the outline it was drawn from
+const CUSHING_BOXES = [['u', 105, 190.6, -366.83, -352.03, 12.9, 5.85, 16.8], ['u', 102.65, 110, -364.9, -353.9, 12.9, 4.4], ['v', 104, 114.4, -377.3, -350.43, 12.7, 4.3], ['v', 185.85, 195.3, -379.2, -352.2, 12.7, 4], ['v', 123.4, 134.6, -367, -349.5, 13.6, 5.9], ['f', 134.6, 140.6, -355.3, -350.8, 13.9], ['f', 114.4, 185.85, -378.5, -366.8, 6.3], ['f', 177.2, 185.2, -352.8, -350.3, 9.4]];
 export function prepareMid(data) {
   const on = reworker(data), door = (b, u, v, nx, ny, t) => { const P = turn(b.ax); if (data.doors) data.doors.push([...P(u, v), ...P(nx, ny), t, b.id]); }, mine = (id, k) => { k.b.mid = true; };
   on(STEPAN, (k) => { mine(STEPAN, k); const b = k.b; b.m = []; b.rf = []; k.drop((p, q) => { const x = Math.max(p[0], q[0]), y = Math.max(p[1], q[1]), lo = Math.min(p[1], q[1]); return !(near(p[0], 263.9) && near(q[0], 263.9) && lo < -150) && !(near(p[1], -196.4) && near(q[1], -196.4)) || x < 0 || y > 0; });
@@ -189,7 +192,7 @@ export function prepareMid(data) {
   on(MALLOY, (k) => { mine(MALLOY, k); k.cut('v', -236.5, 308.9, 360.9); k.cut('u', 347.9, -293.9, -248.3); k.cut('v', -248.3, 347.9, 360.9); k.drop((p, q) => near(p[0], 360.9) && near(q[0], 360.9)); k.b.w.push([...turn(k.b.ax)(360.9, -248.3), ...turn(k.b.ax)(360.9, -236.5), 13.27, 13.27, 5.27]); (k.b.ways ||= []).push([...turn(k.b.ax)(362.8, -243.6), 2.2]); });
   on(DECIO, (k) => { mine(DECIO, k); for (const [u, a, c] of [[355.3, -320.9, -284.9], [341.6, -371.6, -320.9], [368.3, -284.9, -245.5], [379.4, -297.4, -245.5], [366.8, -333, -297.4], [352.8, -371.6, -333.1]]) k.cut('u', u, a, c); (k.b.ways ||= []).push([...turn(k.b.ax)(349.3, -298.8), 3]); });
   on(HAYES, (k) => { mine(HAYES, k); (k.b.ways ||= []).push([...turn(k.b.ax)(128.5, HH.v), 5.6], [...turn(k.b.ax)(138.6, HH.v), 4.6]); });
-  on(CUSH, (k) => { mine(CUSH, k); const d = data.doors?.find((q) => q[5] === CUSH), [u, v] = d ? turn(-k.b.ax)(d[0], d[1]) : [138, -343.3]; k.b.gate = { u, v }; k.cut('v', v, 132.6, 143.5); if (data.doors) data.doors = data.doors.filter((q) => q !== d); (k.b.ways ||= []).push([...turn(k.b.ax)(u, v), 2.4]); });
+  on(CUSH, (k) => { mine(CUSH, k); const d = data.doors?.find((q) => q[5] === CUSH); if (data.doors) data.doors = data.doors.filter((q) => q !== d); layBoxes(k, data, CUSHING_BOXES, { ax: 0.0538 }); const [u, v] = [129, -349.5]; k.b.gate = { u, v }; triangleOnly(k, v, u); if (d) walks(data, d, turn(k.b.ax)(u, v)); (k.b.ways ||= []).push([...turn(k.b.ax)(u, v), 2.4]); });
   on(STAYER, prepareStayer);
   clearFronts(data, midSolids, (b) => b.mid);
 }
