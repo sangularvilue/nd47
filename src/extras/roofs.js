@@ -41,7 +41,7 @@ function tag(g, list, flat) {
   }
   g.setAttribute('aRoof', new THREE.BufferAttribute(A, 4));
 }
-const entry = (b, base) => { const s = slateMix(b), w = wings(b); w.forEach((m, i) => { const c = dehaze(b.m[i][9]), l = (c[0] + c[1] + c[2]) / 3; m.st = [s.green, s.purple, s.light ?? 0.74 + Math.min(0.7, l * 1.25), s.seed]; m.ft = flatType(b, b.m[i]); }); return { b, base, w, c: [(Math.min(...w.map((m) => m.x)) + Math.max(...w.map((m) => m.x))) / 2, (Math.min(...w.map((m) => m.y)) + Math.max(...w.map((m) => m.y))) / 2], R: 8 + Math.max(...w.map((m) => Math.max(m.hu, m.hv))) + Math.max(Math.max(...w.map((m) => m.x)) - Math.min(...w.map((m) => m.x)), Math.max(...w.map((m) => m.y)) - Math.min(...w.map((m) => m.y))) / 2 }; };
+const entry = (b, base) => { const s = slateMix(b), w = wings(b); w.forEach((m, i) => { const c = dehaze(b.m[i][9]), l = (c[0] + c[1] + c[2]) / 3; m.st = b.wood ? [-1, b.wood[2], 1, s.seed] : [s.green, s.purple, s.light ?? 0.74 + Math.min(0.7, l * 1.25), s.seed]; m.ft = flatType(b, b.m[i]); }); return { b, base, w, c: [(Math.min(...w.map((m) => m.x)) + Math.max(...w.map((m) => m.x))) / 2, (Math.min(...w.map((m) => m.y)) + Math.max(...w.map((m) => m.y))) / 2], R: 8 + Math.max(...w.map((m) => Math.max(m.hu, m.hv))) + Math.max(Math.max(...w.map((m) => m.x)) - Math.min(...w.map((m) => m.x)), Math.max(...w.map((m) => m.y)) - Math.min(...w.map((m) => m.y))) / 2 }; };
 
 // Take the triangles with one of these exact vertex colours out of a merged mesh (the plain boxes this module replaces)
 function drop(mesh, cols) {
