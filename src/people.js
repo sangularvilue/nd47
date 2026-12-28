@@ -37,14 +37,15 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const elbow = (x, y) => { for (let i = people.length; i-- && people[i].knot === knot;) if (Math.hypot(people[i].x - x, people[i].y - y) < 0.62) return true; return false; };
   const manner = () => { const u = rng(); return u < 0.42 ? 'listen' : u < 0.68 ? 'drink' : u < 0.88 ? 'idle' : 'phone'; };
   function group(x, y, n, { child = 0.12 } = {}) {
-    knot++; if (n < 2) { const u = rng(); stand(x, y, rng() * 6.28, u < 0.4 ? 'phone' : u < 0.6 ? 'drink' : 'idle'); return; }
+    if (n < 2 && rng() < 0.6) n = 2; // few come to a game alone
+    knot++; if (n < 2) { const u = rng(); stand(x, y, rng() * 6.28, u < 0.5 ? 'phone' : u < 0.7 ? 'drink' : u < 0.85 ? 'call' : 'idle'); return; }
     if (n > 4) { const k = 2 + (rng() * (n - 3) | 0), a = rng() * 6.28, d = 1.25 + rng() * 0.7, id = knot; talk(x + Math.cos(a) * d, y + Math.sin(a) * d, k, child); knot = id; talk(x - Math.cos(a) * d, y - Math.sin(a) * d, n - k, child); return; }
     talk(x, y, n, child);
   }
   function talk(x, y, n, child) {
-    const a0 = rng() * 6.28, back = n > 2 && rng() < 0.3 ? (rng() * n) | 0 : -1, gaps = Array.from({ length: n }, () => 0.75 + rng() * 0.75), open = n < 3 ? 0 : 1 + rng() * 1.5, sum = gaps.reduce((s, g) => s + g, 0) - gaps[0], arc = n === 2 ? 1.9 + rng() * 1.24 : 6.28 - open - 6.28 / (n + 1) * 0.5; // the arc is left open on one side
+    const a0 = rng() * 6.28, back = n > 2 && rng() < 0.16 ? (rng() * n) | 0 : -1, gaps = Array.from({ length: n }, () => 0.75 + rng() * 0.75), open = n < 3 ? 0 : 1 + rng() * 1.5, sum = gaps.reduce((s, g) => s + g, 0) - gaps[0], arc = n === 2 ? 1.9 + rng() * 1.24 : 6.28 - open - 6.28 / (n + 1) * 0.5; // the arc is left open on one side
     const r0 = n === 2 ? 0.62 + rng() * 0.14 : 0.62 + n * 0.09 + rng() * 0.16, spk = (rng() * n) | 0, pts = []; let a = a0; for (let k = 0; k < n; k++) { if (k) a += arc * gaps[k] / sum; const d = r0 * (0.86 + rng() * 0.3) + (k === back ? 0.45 : 0); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); }
-    pts.forEach(([px, py], k) => { const [sx, sy] = pts[spk], w = k === spk ? 0 : 0.35 + rng() * 0.45, small = k !== spk && rng() < child; stand(px, py, face(px, py, x + (sx - x) * w, y + (sy - y) * w) + (rng() - 0.5) * (k === back ? 1.1 : 0.45), k === spk ? 'talk' : k === back && rng() < 0.4 ? 'phone' : manner(), small ? 'child' : ''); });
+    pts.forEach(([px, py], k) => { const [sx, sy] = pts[spk], w = k === spk ? 0 : 0.35 + rng() * 0.45, small = k !== spk && rng() < child; stand(px, py, face(px, py, x + (sx - x) * w, y + (sy - y) * w) + (rng() - 0.5) * (k === back ? 0.8 : 0.3), k === spk ? 'talk' : k === back && rng() < 0.4 ? 'phone' : manner(), small ? 'child' : ''); });
   }
   // ---- the lawns the tailgates may use, then the tailgates themselves (tailgate/layout.js): what stands where, and the places people take
   const taken = [], clear = (x, y, r) => taken.every((t) => Math.hypot(t[0] - x, t[1] - y) > r + t[2]), lawns = [];

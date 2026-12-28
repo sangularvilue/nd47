@@ -1,0 +1,31 @@
+// Halls whose wings were laid anew from the lidar survey of 2017 (tools/roofcheck: fitted boxes, half a metre off either way). A box: [kind, u0, u1, v0, v1, eave, rise, top, colour];
+// kind: 'f' flat, 'u' or 'v' a gabled roof with its ridge along that axis, 'h' hipped. top: height of a flat strip along the ridge, 0 for none. From the boxes come the roofs, every piece of wall
+// that stands free over its neighbours, the outlines for the ground, and new places for the doors and for the dormers of the old boxes.
+import { turn } from './eastparts.js';
+
+const EPS = 0.12;
+// the walks that ended at a door now end where it stands
+export const walks = (data, d, to) => { for (const r of data.roads || []) for (const i of [0, r.p.length - 1]) { const q = r.p[i]; if (r.f && Math.hypot(q[0] - d[0], q[1] - d[1]) < 3 && Math.hypot(q[0] - to[0], q[1] - to[1]) > 0.6) { r.p = [...r.p]; if (i) r.p.push([...to]); else r.p.unshift([...to]); break; } } };
+export function layBoxes(k, data, R, { doors = 6, rows = true, ax } = {}) {
+  const b = k.b, back = turn(-b.ax), was = b.m, old = (b.rf || []).map((f) => { const m = was[f[1]], c = Math.cos(b.ax), s = Math.sin(b.ax), u = m[4] ? [-s, c] : [c, s]; return [f, m[0] + u[0] * f[2] - u[1] * f[3] - 0.5, m[1] + u[1] * f[2] + u[0] * f[3] + 0.5]; });
+  const hue = (flat) => was.filter((m) => (m[6] === 0) === flat).sort((p, q) => q[2] * q[3] - p[2] * p[3])[0]?.[9] || (flat ? '8b8f92' : '70777d'), FLAT = hue(true), SLOPE = hue(false);
+  if (ax != null) b.ax = ax; const P = turn(b.ax), uv = turn(-b.ax);
+  b.m = R.map(([d, u0, u1, v0, v1, e, r = 0, top = 0, c]) => { const t = d === 'v' ? 1 : 0, hu = (u1 - u0) / 2, hv = (v1 - v0) / 2; return [...P(u0 + hu, v0 + hv), t ? hv : hu, t ? hu : hv, t, e, d === 'f' ? 0 : d === 'h' ? 2 : 1, d === 'f' ? 0 : r, d === 'f' ? 0 : top, c || (d === 'f' ? FLAT : SLOPE)]; });
+  b.w = []; b.foot = R.map(([, u0, u1, v0, v1]) => [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]); b.flush = true;
+  R.forEach((q, i) => {
+    const [d, u0, u1, v0, v1, e, r = 0] = q, cover = (u, v) => { let h = -1; for (let j = 0; j < R.length; j++) { const o = R[j]; if (j !== i && u > o[1] && u < o[2] && v > o[3] && v < o[4]) h = Math.max(h, o[5]); } return h; };
+    for (const [a, c, n, end] of [[[u0, v0], [u1, v0], [0, -1], d === 'v'], [[u1, v0], [u1, v1], [1, 0], d === 'u'], [[u1, v1], [u0, v1], [0, 1], d === 'v'], [[u0, v1], [u0, v0], [-1, 0], d === 'u']]) {
+      const L = Math.hypot(c[0] - a[0], c[1] - a[1]), t = [(c[0] - a[0]) / L, (c[1] - a[1]) / L], s0 = t[0] * a[0] + t[1] * a[1], cuts = [0, L]; for (const o of R) for (const x of t[0] ? [o[1], o[2]] : [o[3], o[4]]) { const s = x * (t[0] + t[1]) - s0; if (s > 0.05 && s < L - 0.05) cuts.push(s); } cuts.sort((x, y) => x - y);
+      const at = (s) => [a[0] + t[0] * s, a[1] + t[1] * s], put = (s, g, z0, rise) => b.w.push([...P(...at(s)), ...P(...at(g)), z0, e, rise]), run = []; for (let j = 1; j < cuts.length; j++) { const m = at((cuts[j - 1] + cuts[j]) / 2), z = cover(m[0] + n[0] * EPS, m[1] + n[1] * EPS), l = run[run.length - 1]; if (cuts[j] - cuts[j - 1] < 0.02) continue; if (l && Math.abs(l[2] - z) < 0.05) l[1] = cuts[j]; else run.push([cuts[j - 1], cuts[j], z]); }
+      const whole = run.length === 1 && run[0][2] < e - 0.3, m = at(L / 2), gable = end && r > 0 && !R.some((o, j) => j !== i && o[0] !== 'f' && o[5] > e - 0.8 && m[0] + n[0] > o[1] && m[0] + n[0] < o[2] && m[1] + n[1] > o[3] && m[1] + n[1] < o[4]);
+      for (const [s, g, z] of run) if (z < e - 0.3) put(s, g, z, whole && gable ? r : 0); if (gable && !whole) put(0, L, e, r);
+    }
+  });
+  // dormers and chimneys of the old boxes go where the survey shows them, on the roof that now lies there
+  b.rf = rows ? old.flatMap(([f, x, y]) => { const [u, v] = uv(x, y), i = R.findIndex((q) => q[0] !== 'f' && u > q[1] - 0.6 && u < q[2] + 0.6 && v > q[3] - 0.6 && v < q[4] + 0.6 && f[f[0] === 2 ? 6 : 5] < q[5] + q[6] + 3); if (i < 0) return []; const m = b.m[i], [mu, mv] = uv(m[0], m[1]), g = [...f]; g[1] = i; g[2] = m[4] ? v - mv : u - mu; const c = m[4] ? mu - u : v - mv; g[3] = Math.sign(c) * Math.min(Math.abs(c), m[3] - 0.6); if (Math.abs(g[2]) > m[2] - f[4] / 2 - 0.4) return []; return [g]; }) : [];
+  // each door to the nearest wall that looks its way
+  if (data.doors) data.doors = data.doors.map((d) => { if (d[5] !== b.id) return d; let best = null; for (const w of b.w) { if (w[4] > 0) continue; const L = Math.hypot(w[2] - w[0], w[3] - w[1]), t = [(w[2] - w[0]) / L, (w[3] - w[1]) / L]; if (t[1] * d[2] - t[0] * d[3] < 0.8 || L < 2) continue; const s = Math.min(L - 1, Math.max(1, (d[0] - w[0]) * t[0] + (d[1] - w[1]) * t[1])), p = [w[0] + t[0] * s, w[1] + t[1] * s], D = Math.hypot(p[0] - d[0], p[1] - d[1]); if (D < doors && (!best || D < best[0])) best = [D, p, [t[1], -t[0]]]; } if (!best) return d; walks(data, d, best[1]); const q = [...d]; [q[0], q[1]] = best[1]; [q[2], q[3]] = best[2]; return q; });
+}
+
+// a gable wall that is drawn by hand up to its eave: only the triangle stays with the common walls
+export const triangleOnly = (k, at, mid, axis = 'v') => { const uv = turn(-k.b.ax), i = axis === 'u' ? 0 : 1; for (const w of k.b.w) { const p = uv(w[0], w[1]), q = uv(w[2], w[3]); if (w[6] > 0 && Math.abs(p[i] - at) < 0.3 && Math.abs(q[i] - at) < 0.3 && Math.abs((p[1 - i] + q[1 - i]) / 2 - mid) < 1 && w[4] <= 0) { (k.b.cut ||= []).push([...w]); w[4] = w[5]; } } };
