@@ -9,7 +9,7 @@ import { lafOut, lafWindows } from './lafortune.js';
 const root = (c) => c.map((x) => Math.sqrt(x / 4)), enc = (c) => root(c).map((x) => Math.round(x * 255)); // linear albedo to the numbers of the bake
 const face = (M, P, c, r = 0.6, k = null) => face0(M, P, root(c), r, k), wall = (M, p, q, y0, y1, c, r = 0.88) => face(M, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], c, r);
 const OAK = [0.30, 0.135, 0.05], OAK_D = [0.20, 0.085, 0.03], BROWN = [0.075, 0.05, 0.036], PANE = [0.018, 0.022, 0.026], FRAME = [0.155, 0.166, 0.186];
-const CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.41, 0.32], WHITE = [1, 1, 1], SLATE = [0.80, 0.856, 1.0], SHADE = [0.05, 0.045, 0.04];
+const ASH = [0.41, 0.345, 0.245], CREAM = [0.44, 0.365, 0.25], BUFF = [0.46, 0.41, 0.32], WHITE = [1, 1, 1], SLATE = [0.80, 0.856, 1.0], SHADE = [0.05, 0.045, 0.04];
 
 // painted parts by the colour they have in the bake
 const PAINT = {
@@ -84,7 +84,9 @@ function* laFortune(l, Mesh) {
     for (let i = 0; i < 3; i++) {
       const p = P[i], q = P[i + 1], n = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / n, (q[1] - p[1]) / n], F = frame([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], [-d[1], d[0]]), h = n / 2;
       wall(B, p, q, 0.2, top - 0.5, WHITE); slab(T, F, -h - 0.22, h + 0.22, 0, 0.32, top - 0.22, top, BROWN); slab(T, F, -h - 0.06, h + 0.06, 0, 0.1, top - 0.6, top - 0.22, BROWN); if (l > 2) continue;
-      slab(T, F, -h, h, 0, 0.07, 0.2, 1.3, CREAM, 0.7); if (l < 2) slab(T, F, -h, h, 0, 0.06, 3.85, 4.02, CREAM, 0.7);
+      if (l > 1) slab(T, F, -h, h, 0, 0.07, 0.2, 1.3, ASH, 0.7); else { // the plinth: three courses of dressed stone with open joints under a sloped cap
+        slab(T, F, -h, h, 0, 0.055, -0.4, 1.2, ASH.map((v) => v * 0.6), 0.8); for (let c = 0; c < 3; c++) { const nb = 3, y = -0.4 + c * 0.535; for (let j = 0; j <= nb; j++) { const w = 2 * h / nb, x0 = Math.max(-h - 0.07, -h + (j - (c % 2 ? 0.5 : 0)) * w), x1 = Math.min(h + 0.07, -h + (j + (c % 2 ? 0.5 : 1)) * w); if (x1 - x0 > 0.1) slab(T, F, x0 + 0.006, x1 - 0.006, 0, 0.075, y + 0.006, y + 0.529, ASH.map((v) => v * (0.93 + 0.14 * ((i * 0.37 + c * 0.618 + j * 0.271) % 1))), 0.72); } }
+        slab(T, F, -h - 0.1, h + 0.1, 0, 0.12, 1.2, 1.32, CREAM, 0.7); } if (l < 2) slab(T, F, -h, h, 0, 0.06, 3.85, 4.02, CREAM, 0.7);
       for (const y of [1.75, 4.35]) { sash(T, F, -0.5, 0.5, y, y + 1.8, 2, l, 0.01); if (l < 2) { slab(T, F, -0.6, 0.6, 0, 0.1, y - 0.14, y, CREAM, 0.7); slab(T, F, -0.64, 0.64, 0, 0.07, y + 1.8, y + 2.05, CREAM, 0.7); } }
     }
     const [p, q, r, s] = P; face(T, [[...p, top], [...q, top], [...r, top], [...s, top]], [0.17, 0.17, 0.175], 0.8);
