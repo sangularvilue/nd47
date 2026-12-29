@@ -377,10 +377,10 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           gTn = normalize(vec3(gs.x, sqrt(max(0.04, 1.0 - dot(gs, gs))), -gs.y) + vec3(und.x, 0.0, -und.y)); gTu = normalize(vec3(und.x, 1.0, -und.y) + vec3(vGNw.x, 0.0, vGNw.z) / max(vGNw.y, 0.3) * tf);
           gs = mix(gs, gs * 0.3, gTurf) + und;
           // fallen leaves past those that lie there one by one (src/lying.js): single ones as long as a pixel can show them, then the tint they add up to, in clumps with grass between
-          float lie = max(w.fall, 0.02 * (1.0 - mead)) * turfy * smoothstep(0.0, 0.10, sH) * smoothstep(13.0, 26.0, dist + gAloft * 30.0); if (lie > 0.004) {
+          float lie = max(w.fall * (1.0 - 0.80 * smoothstep(0.45, 0.85, w.fall)), 0.02 * (1.0 - mead)) /* under the crowns the carpet of src/ambient.js lies already */ * turfy * smoothstep(0.0, 0.10, sH) * smoothstep(13.0, 26.0, dist + gAloft * 30.0); if (lie > 0.004) {
             float cl = smoothstep(0.30, 0.72, n3.r * 0.45 + n4.b * 0.35 + n2.b * 0.20), den = min(1.0, lie * (0.30 + 1.7 * cl) * (1.0 + 0.9 * smoothstep(0.8, 0.05, sH))), one = 1.0 - smoothstep(0.05, 0.16, foot), sp = 0.0; vec3 lc = vec3(0.0);
             if (one > 0.0) for (int i = 0; i < 2; i++) { vec2 st = q / (0.26 + 0.09 * float(i)) + float(i) * 7.3, ce = floor(st), h = h22(ce + 3.0), o = h * 0.5 + 0.25, p = (st - ce - o) * (0.26 + 0.09 * float(i)); float an = h.x * 6.283, r = 0.030 + 0.030 * h.y; p = mat2(cos(an), sin(an), -sin(an), cos(an)) * p * vec2(1.0, 1.5); float in_ = step(h12(ce + 9.0), den * 1.1) * clamp((r - length(p)) / max(foot, 0.008) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r / max(foot, 0.008)); if (in_ > sp) { sp = in_; lc = mix(mix(vec3(0.330, 0.215, 0.050), vec3(0.300, 0.130, 0.035), step(0.65, h.y)), vec3(0.165, 0.098, 0.040), step(0.6, h12(ce + 21.0))); } }
-            g = mix(mix(g, vec3(0.250, 0.158, 0.046), den * 0.62), mix(g, lc, sp), one); float cov = mix(den * 0.55, sp, one); gTurf *= 1.0 - 0.8 * cov; gDead = max(gDead, cov); }
+            g = mix(mix(g, vec3(0.205, 0.158, 0.056), den * 0.42), mix(g, lc, sp), one); float cov = mix(den * 0.55, sp, one); gTurf *= 1.0 - 0.8 * cov; gDead = max(gDead, cov); }
           gOcc = mix(sP < sW ? 0.86 : 0.55, 1.0, smoothstep(0.0, 0.07, sH + (sP < sW ? creep * 0.9 : 0.0))); // beside a slab that stands proud there is a crevice; pavers lie level with the turf
           col = g; slope = gs; gRough = gr; gOcc = mix(gOcc, 0.8, sunk); gs *= 1.0 - 0.6 * sunk; slope = gs;
         }
