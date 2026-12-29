@@ -1,7 +1,7 @@
 """Draws the conifer cells of the spray atlas from the same twigs that stand close by as geometry (needle_twigs.mjs), needle by needle,
 so that sprays match when one takes over from the other.   python needle_cells.py TWIGS.json ASSETS/tex [CELLS for the atlas, or - for none]
 sprays.webp, sprays_n.webp: the cells at full size. sprays_far.webp: the same sprays drawn anew for every smaller size (cells of 256 down to 16), colour on the left, alpha on the right,
-one row a cell. There a needle is never thinner than a texel: fewer needles, each as much broader, together covering as much as the real ones. Averaged, needles run together into patches that look like leaves.
+one row a cell, pines only. There a needle is never thinner than a texel: fewer needles, each as much broader, together covering as much as the real ones. Averaged, needles run together into patches that look like leaves.
 Every needle is a line in space: sorted by height, dark at its foot and below the twig, pale above and towards the young ends."""
 import cv2, numpy as np, json, sys, math
 T = json.load(open(sys.argv[1])); D = sys.argv[2]; N = 512
@@ -43,11 +43,11 @@ def draw(K, n, many=1., wide=0., long=1., seed=3):     # the cell at n x n: colo
     for s in (1, 2, 4, 8, 16, 32): g = cv2.GaussianBlur(m.astype(np.float32), (0, 0), s)[..., None]; cc = cv2.GaussianBlur(c * m[..., None], (0, 0), s) / np.maximum(g, 1e-4); nn = cv2.GaussianBlur(m_ * m[..., None], (0, 0), s) / np.maximum(g, 1e-4); f = (~m) & (g[..., 0] > .05); c[f] = cc[f]; m_[f] = nn[f]; m |= f
     c[~m] = 1; m_[~m] = .5; return c, a, m_
 rgb = lambda c: enc(np.clip(c[..., ::-1] * .4, 0, 1)); b = lambda i: (np.clip(i, 0, 1) * 255 + .5).astype(np.uint8)
-full = {k: draw(T[k], N) for k in T}; sizes = (256, 128, 64, 32, 16); far = np.zeros((N // 2 * len(T), 1024, 3), np.float32)
-for r, k in enumerate(T):
+full = {k: draw(T[k], N) for k in T}; sizes = (256, 128, 64, 32, 16); P1 = [k for k in T if T[k]['form'] == 1]; far = np.zeros((N // 2 * len(P1), 1024, 3), np.float32)
+for r, k in enumerate(P1):
     goal = full[k][1].mean(); x = 0; print(k, 'covers %.3f' % goal)
     for n in sizes:
-        thin, long = {64: (1, 1.1), 32: (.86, 1.3), 16: (.8, 1.6)}.get(n, (1, 1)) if T[k]['form'] == 1 else (1, 1)      # a texel there is as wide as the gaps between needles
+        thin, long = {64: (1, 1.1), 32: (.86, 1.3), 16: (.8, 1.6)}.get(n, (1, 1))      # a texel there is as wide as the gaps between needles
         lo, hi = 0., 1.
         for _ in range(9): mid = (lo + hi) / 2; ca = draw(T[k], n, mid, .95, long); lo, hi = (mid, hi) if ca[1].mean() < goal * thin else (lo, mid)
         print('  ', n, 'needles %.3f' % mid, 'covers %.3f' % ca[1].mean(), 'solid %.2f' % ((ca[1] > .42).mean() / goal))

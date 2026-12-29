@@ -53,7 +53,7 @@ const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload
 const OPEN = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);              // cells whose cut-out is done by CUTOUT and keeps the plain average
 // a canvas that has been read holds its pixels until somebody collects it: on a phone that is long after they are needed
 const drop = (c) => { c.width = c.height = 0; };
-const ROWS = [10, 12, 13], DRAWN = [10]; // cells of conifers whose smaller sizes are not averaged but drawn anew (tools/foliage/needle_cells.py): averaged, needles run together into patches that look like leaves
+const DRAWN = [10]; // cells whose smaller sizes are not averaged but drawn anew (tools/foliage/needle_cells.py): averaged, needles run together into patches that look like leaves. Tried on spruce and hemlock too: there it only made holes
 async function loadSprays(url, small) { // small: starts one step down
   const [im, fa] = await Promise.all([image(url), image(url.replace('sprays', 'sprays_far'))]), W = im.height, c = document.createElement('canvas'); c.width = im.width; c.height = W;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = g.getImageData(0, 0, im.width, W).data; drop(c);
@@ -65,7 +65,7 @@ async function loadSprays(url, small) { // small: starts one step down
   let raw = cur;
   while (w > 1) {
     const h = w >> 1, d = new Uint8ClampedArray(h * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) { const a = (y * 2 * w + x * 2) * 4, b = a + 4, e = a + w * 4, f = e + 4, o = (y * h + x) * 4; for (let k = 0; k < 4; k++) d[o + k] = (raw[a + k] + raw[b + k] + raw[e + k] + raw[f + k] + 2) >> 2; }
-    const n = h / 4; if (n >= 16 && n <= 256) DRAWN.forEach((k) => { const r = ROWS.indexOf(k) * 256, x1 = 512 - 2 * n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = ((h - 1 - (k >> 2) * n - y) * h + (k % 4) * n + x) * 4, a = ((r + y) * fw + x1 + x) * 4; d[o] = F[a]; d[o + 1] = F[a + 1]; d[o + 2] = F[a + 2]; d[o + 3] = F[a + 2048]; } });
+    const n = h / 4; if (n >= 16 && n <= 256) DRAWN.forEach((k, i) => { const r = i * 256, x1 = 512 - 2 * n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = ((h - 1 - (k >> 2) * n - y) * h + (k % 4) * n + x) * 4, a = ((r + y) * fw + x1 + x) * 4; d[o] = F[a]; d[o + 1] = F[a + 1]; d[o + 2] = F[a + 2]; d[o + 3] = F[a + 2048]; } });
     raw = d; w = h; const out = d.slice();
     if (w >= 16) for (let k = 0; k < 16; k++) { if (OPEN.has(k)) continue; const hist = new Uint32Array(256); let n = 0; cell(d, w, k, (i) => { hist[d[i]]++; n++; }); let t = 255, acc = 0; while (t > 1 && acc + hist[t] < cover[k] * n) acc += hist[t--]; const f = Math.min(6, CUT * 255 / Math.max(4, t)); cell(d, w, k, (i) => { out[i] = d[i] * f; }); }
     else for (let i = 3; i < out.length; i += 4) if (((i >> 2) / w | 0) >= w / 4) out[i] = Math.min(255, d[i] * 1.7);
@@ -371,7 +371,7 @@ ${BAKED_MAP}
 }
 function barkMaterial(tex, V) {
   const uTop = { value: V.top }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uShell = { value: V.shell ? 1 : 0 }, uKind = { value: { sycamore: 1, birch: 2 }[V.sp] || 0 }, uRelief = { value: { oak: 0.017, maple: 0.022, pine: 0.018 }[V.bark] || 0.003 };
-  const m = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.nor, roughness: 0.93, color: V.fine ? barkK(V).multiply(new THREE.Color(V.tint || 0xffffff)) : V.baked ? new THREE.Color(0.95, 1.35, 1.9) : V.tint || 0xffffff, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: 0.7 });
+  const m = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.nor, roughness: 0.93, color: V.fine ? barkK(V).multiply(new THREE.Color(V.tint || 0xffffff)) : V.baked ? (V.tint ? new THREE.Color(V.tint).multiplyScalar(2.45) : new THREE.Color(1, 1, 1)).multiply(new THREE.Color(0.95, 1.35, 1.9)) : V.tint || 0xffffff, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: 0.7 });
   const vs = (sh) => { groundUniforms(sh); share(sh, { uTop, uCrown, uRelief, uShell, uKind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTop, uGrow; uniform vec3 uEye; uniform vec4 uLod, uCrown; ${SWAY} ${V.con ? '' : 'attribute float aHi;'} varying vec2 vBk; varying vec4 vBp; ${MAPS_GLSL} ${TERR_GLSL}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz), low = position.y * iS;
