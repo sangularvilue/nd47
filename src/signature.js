@@ -17,6 +17,7 @@ import { LAWSCHOOL, drawLaw, lawSolids, prepareLaw } from './signature/law.js';
 import { lawBoxes } from './signature/lawarch.js';
 import { COLEMAN, colemanSolids, drawColeman, prepareColeman } from './signature/coleman.js';
 import { drawMorrissey, morrisseySolids, prepareMorrissey } from './signature/morrissey.js';
+import { drawFoot, footSolids } from './signature/northfoot.js';
 import { drawNorthQuad, northSolids, prepareNorthQuad } from './signature/northquad.js';
 import { drawLyons, lyonsSolids, lyonsStand, prepareLyons } from './signature/south.js';
 import { prepareOutdoors } from './signature/outdoors.js';
@@ -76,7 +77,7 @@ const HERO = new Set([16214784, 16135449]); // St Edward's, LaFortune: parts add
 // a recess cut out of the edge of a box it opens on: its first and last corner lie on that edge
 function bite(o, n) { for (let i = 0; i < o.length; i++) { const a = o[i], c = o[(i + 1) % o.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), s = (p) => ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / L, d = (p) => Math.abs((p[0] - a[0]) * (c[1] - a[1]) - (p[1] - a[1]) * (c[0] - a[0])) / L, f = n[0], l = n[n.length - 1]; if (d(f) > 0.15 || d(l) > 0.15 || Math.min(s(f), s(l)) < 0 || Math.max(s(f), s(l)) > L) continue; return [...o.slice(0, i + 1), ...(s(f) < s(l) ? n : [...n].reverse()), ...o.slice(i + 1)]; } return o; }
 // the posts of the porch
-export const posts = (b) => [...postsOf(b), ...looseSolids(b)];
+export const posts = (b) => [...postsOf(b), ...looseSolids(b), ...footSolids(b)];
 const postsOf = (b) => midSolids(b) || eastSolids(b) || (b.sq ? quadSolids(b) : b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.id === LAWSCHOOL ? lawSolids(b) : b.id === COLEMAN ? colemanSolids(b) : b.passage?.twin ? howardSolids(b) : b.id === BADIN ? badinSolids(b) : b.walsh ? walshSolids(b) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }
@@ -88,7 +89,7 @@ export function signature(b, gbs, tint) {
   if (b.id === MORRISSEY) drawMorrissey(b, gbs, tint);
   drawBadin(b, gbs, tint); drawWalsh(b, gbs, tint); drawColeman(b, gbs, tint); drawLaw(b, gbs, tint);
   if (b.logs) logCabin(b, gbs);
-  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, gbs, tint); drawMid(b, gbs, tint); if (b.west) drawWestQuad(b, gbs); drawDuncan(b, gbs, tint); drawLoose(b, gbs, tint);
+  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, gbs, tint); drawMid(b, gbs, tint); if (b.west) drawWestQuad(b, gbs); drawDuncan(b, gbs, tint); drawLoose(b, gbs, tint); drawFoot(b, gbs);
 }
 
 // a flat face through four points, turned to look along n (three.js axes)
