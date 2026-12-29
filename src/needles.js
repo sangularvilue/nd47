@@ -47,7 +47,7 @@ function sprayGeometry(K, rng, tier) {
 }
 
 // measured against the flat sprays on the same pixels, tree by tree, in the sun, against it and in the shade of a hall: all the light, light of the sky, and what the shade of a hall adds
-const GAIN = { spruce: ['1.50, 1.62, 1.75', 0.86, 1.62], bspruce: ['1.50, 1.62, 1.95', 0.66, 1.90], hemlock: ['1.35, 1.55, 1.80', 0.44, 2.15], pine: ['1.65, 1.62, 1.62', 1.02, 1.42], arbor: ['1.70', 1.35, 1] };
+const GAIN = { spruce: ['1.50, 1.62, 1.75', 0.86, 1.62], bspruce: ['1.50, 1.62, 1.95', 0.66, 1.90], hemlock: ['1.35, 1.55, 1.80', 0.44, 2.15], pine: ['2.15, 2.10, 1.85', 1.02, 1.42], arbor: ['1.70', 1.35, 1] };
 function material(K, id, tier, L) { // L: the light of leaves, from eztrees.js, so that near and far agree
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.62, envMapIntensity: 0.45 }); m.defines = { ...(m.defines || {}), BAKED: '', NEEDLE_SKY: '3.4', ...(id === 'pine' ? { PINE: '0.32' } : {}) };
   return patch(m, 'needles' + id + tier, (sh) => { Object.assign(sh.uniforms, L.uniforms, { uReach, uTime: G.time });
