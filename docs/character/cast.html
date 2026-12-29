@@ -28,6 +28,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #reading video { aspect-ratio:1 }
 #reading button { font:inherit; font-size:14px; padding:8px 13px; color:#eef4f2; background:#252b31; border:1px solid #535d66; border-radius:7px; cursor:pointer }
 #reading button:hover { background:#3a454a }
+#reading [data-reading][aria-pressed="true"] { background:#b1ebce; color:#141d1a }
 #reading .marks { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px }
 #reading output { font-variant-numeric:tabular-nums; color:#a8e5cb }
 @media(max-width:740px){ #reading { grid-template-columns:minmax(0,1fr); gap:16px } #reading video { max-width:384px } }
@@ -75,24 +76,27 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <h1>Ten faces, one reading</h1>
 <a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
 <section id="reading">
-<video id="take" controls playsinline preload="auto" data-file="evidence/quiet-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
+<video id="take" controls playsinline preload="auto" data-file="evidence/story-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
 <div>
-<h2>Reed · Two readings, one voice</h2>
-<p><strong id="which">Quieter take</strong> · Switch takes to compare the same instant. Watch the lips meet on “May” and the eyes reopen after the smile.</p>
+<h2>Reed · Three readings, one voice</h2>
+<p><strong id="which">Story take</strong> · Choose a word, then switch takes at that frame. Watch the jaw open on “befell” and the cheeks lift after the lips meet on “May.”</p>
 <div class="marks">
-<button id="compare" aria-pressed="false">Show earlier take</button>
+<button data-reading="story" aria-pressed="true">Story</button>
+<button data-reading="quiet" aria-pressed="false">Quieter</button>
+<button data-reading="mature" aria-pressed="false">Earlier</button>
 </div>
 <div class="marks">
-<button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Jaw opening</button><button data-at="111">M in May</button>
-<button data-at="115">Smile</button><button data-at="123">Blink</button><button data-at="133">Return to camera</button><button data-at="220">Brow contraction</button>
+<button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Befell</button><button data-at="111">M in May</button>
+<button data-at="115">Smile</button><button data-at="123">Blink</button><button data-at="133">Guinevere</button><button data-at="168">Knights</button><button data-at="220">Warning</button>
 </div>
 <div class="marks">
 <button id="back">−1 frame</button><button id="forward">+1 frame</button>
 <button id="slow" aria-pressed="false">Half speed</button>
 </div>
-<output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=quiet&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
-<p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the selected performance on the latest WebGL rig. Both takes use maximum facial ageing. Select any of the ten actors to transfer the take.</small></p>
+<output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=story&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
+<p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the selected performance on the latest WebGL rig. The latest render also changes the skin and eyes. The Story editor has five word controls. Choose another actor to transfer the same performance.</small></p>
+<a href="evidence/story-reading.mp4">Story take</a> · <a href="evidence/story-poses.jpg">Story frames</a> · <a href="evidence/story-geometry.json">Jaw and cheek changes</a> · <a href="evidence/story-cast.json">Ten-actor checks</a><br>
 <a href="evidence/quiet-reading.mp4">Quieter take</a> · <a href="evidence/brow-reading.mp4">Earlier take</a> · <a href="evidence/quiet-eyes.json">Eye measurements</a> · <a href="evidence/quiet-reading-motion.json">Lip and cheek motion</a> · <a href="evidence/quiet-poses.jpg">Nine frames</a>
 </div>
 </section>
@@ -299,22 +303,30 @@ async function source(file) {
   }
   return sources.get(file);
 }
-let earlier = false;
+const readings = {
+  story: [take.dataset.file, 'Story take'],
+  quiet: ['evidence/quiet-reading.mp4', 'Quieter take'],
+  mature: ['evidence/brow-reading.mp4', 'Earlier take'],
+};
+let currentReading = 'story';
 take.src = await source(take.dataset.file);
-const compare = document.getElementById('compare');
-compare.onclick = async () => {
+const choices = [...document.querySelectorAll('[data-reading]')];
+for (const choice of choices) choice.onclick = async () => {
+  const selected = choice.dataset.reading;
+  if (selected === currentReading) return;
   const n = frame(), rate = take.playbackRate;
   take.pause();
-  compare.disabled = true;
-  const url = await source(earlier ? take.dataset.file : 'evidence/brow-reading.mp4');
+  for (const item of choices) item.disabled = true;
+  const url = await source(readings[selected][0]);
   take.onloadedmetadata = () => {
-    earlier = !earlier;
-    document.getElementById('which').textContent = earlier ? 'Earlier take' : 'Quieter take';
-    compare.textContent = earlier ? 'Show quieter take' : 'Show earlier take';
-    compare.setAttribute('aria-pressed', String(earlier));
+    currentReading = selected;
+    document.getElementById('which').textContent = readings[selected][1];
+    for (const item of choices) {
+      item.setAttribute('aria-pressed', String(item === choice));
+      item.disabled = false;
+    }
     take.playbackRate = rate;
     seek(n);
-    compare.disabled = false;
   };
   take.src = url;
 };
@@ -322,7 +334,7 @@ const clamp = n => Math.max(50, Math.min(235, n));
 const frame = () => clamp(50 + Math.floor(take.currentTime * 24 + 1e-6));
 function showFrame(n) {
   document.getElementById('source').textContent = 'Frame ' + n;
-  document.getElementById('editPose').href = '../../character.html?take=' + (earlier ? 'mature' : 'quiet') + '&actor=Reed&frame=' + n;
+  document.getElementById('editPose').href = '../../character.html?take=' + currentReading + '&actor=Reed&frame=' + n;
 }
 function seek(n) {
   take.pause();

@@ -1,0 +1,20 @@
+{
+  "input": "854a23be1c83805154811118dbc00dc35a5a913f0e6f3554fdc56aadd8656dfa",
+  "look": "tousled",
+  "samples": 5,
+  "grain": 0.05,
+  "stableHair": false,
+  "video": {
+    "width": 384,
+    "height": 384,
+    "bytes": 1176252,
+    "audioLagSamples": 0,
+    "audioCorrelation": 0.999765
+  },
+  "filaments": {
+    "ss": 7,
+    "projectionHits": 12,
+    "strength": 1.15,
+    "librarySha256": "814db4a4472a712cf0adaaa5d2c90be9989f55fa529d024ba99248399f71e267"
+  }
+}
