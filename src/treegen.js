@@ -12,7 +12,7 @@ const dome = (a, b) => (t) => Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t
 // Broadleaves: fine length of a growth step, shell distance between twig ends, leaders stems the trunk divides into, fork height of the first division (share of cb), out how far
 // the stems lean out, vase they rise first and arch over later, droop of the lowest twigs, open extra gaps, lean of the trunk, imp pixels of one far view
 export const VARIANTS = [
-  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.6, r: 2.5, prof: dome(0.8, 0.6), rt: 0.095, tw: 0.44, cells: [0, 1], bark: 'maple', fine: 0.26, shell: 0.557, leaders: 2, mid: 880, bough: 0.4, fork: 0.7, lean: 0.03, sweep: [0.45, 0.3], point: 0.38, imp: 80 },
+  { id: 'mapleS', sp: 'maple', h: 6.5, cb: 1.6, r: 2.5, prof: dome(0.8, 0.6), rt: 0.095, tw: 0.44, cells: [0, 1], bark: 'maple', fine: 0.26, shell: 0.557, leaders: 2, mid: 880, bough: 0.4, fork: 0.7, lean: 0.03, sweep: [0.1, 0.6], point: 0.25, imp: 80 },
   { id: 'mapleM', sp: 'maple', h: 13, cb: 2.8, r: 5.3, prof: dome(0.74, 0.54), rt: 0.22, tw: 0.5, cells: [0, 1], bark: 'maple', fine: 0.32, shell: 0.748, leaders: 3, mid: 2960, bough: 0.31, fork: 0.92, lean: 0.02, sweep: [0.45, 0.3], point: 0.38, imp: 144 },
   { id: 'mapleM2', sp: 'maple', h: 13.6, cb: 2.7, r: 5.1, prof: dome(0.66, 0.6), rt: 0.23, tw: 0.5, cells: [1, 0], bark: 'maple', fine: 0.32, shell: 0.748, leaders: 2, mid: 2850, bough: 0.33, fork: 0.58, lean: 0.1, seed: 5311, sweep: [0.45, 0.3], point: 0.38, imp: 128 },
   { id: 'mapleL', sp: 'maple', h: 20, cb: 3.6, r: 8.2, prof: dome(0.74, 0.52), rt: 0.38, tw: 0.61, cells: [0, 1], bark: 'maple', fine: 0.42, shell: 0.896, leaders: 4, mid: 3920, bough: 0.27, sweep: [0.45, 0.3], point: 0.38, imp: 160 },
@@ -26,7 +26,7 @@ export const VARIANTS = [
   { id: 'elmM', sp: 'elm', h: 14, cb: 4.0, r: 5.0, prof: dome(1.9, 0.72), rt: 0.23, tw: 0.52, cells: [4], bark: 'oak', fine: 0.32, shell: 0.739, leaders: 4, mid: 2380, bough: 0.32, rise: 1.1, fork: 0.8, vase: 1, droop: 0.12, lean: 0.03, sweep: [0.5, -1.0], point: 0.35, imp: 144 },
   { id: 'elmL', sp: 'elm', h: 22, cb: 6.2, r: 8.2, prof: dome(2.0, 0.72), rt: 0.42, tw: 0.62, cells: [4], bark: 'oak', fine: 0.44, shell: 0.905, leaders: 5, mid: 3210, bough: 0.27, rise: 1.1, fork: 0.8, vase: 1, droop: 0.12, lean: 0.02, sweep: [0.5, -1.0], point: 0.35, imp: 160 },
   // dense and oval, one stem to the top
-  { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.9, r: 2.3, prof: dome(0.72, 0.52), rt: 0.085, tw: 0.42, cells: [6], bark: 'maple', fine: 0.26, shell: 0.557, leaders: 1, mid: 770, bough: 0.4, droop: 0.08, lean: 0.02, sweep: [-0.3, 1.1], point: 0.1, lumpy: 0.45, ragged: 0.15, imp: 80 },
+  { id: 'lindenS', sp: 'linden', h: 6.5, cb: 1.8, r: 2.15, prof: dome(0.8, 0.46), rt: 0.085, tw: 0.42, cells: [6], bark: 'maple', fine: 0.26, shell: 0.557, leaders: 1, mid: 770, bough: 0.4, droop: 0.08, lean: 0.02, sweep: [-0.05, 0.6], point: 0, lumpy: 0.35, ragged: 0.15, imp: 80 },
   { id: 'lindenM', sp: 'linden', h: 15, cb: 2.9, r: 4.5, prof: dome(0.72, 0.5), rt: 0.24, tw: 0.52, cells: [6], bark: 'maple', fine: 0.32, shell: 0.783, leaders: 1, mid: 2730, bough: 0.31, droop: 0.13, lean: 0.02, sweep: [-0.3, 1.1], point: 0.1, lumpy: 0.45, ragged: 0.15, imp: 128 },
   { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 5.2, r: 8.5, prof: dome(0.85, 0.5), rt: 0.45, tw: 0.7, cells: [7], bark: 'smooth', fine: 0.46, shell: 0.972, leaders: 3, mid: 3890, bough: 0.29, air: 0.92, rise: 0.35, fork: 1.0, out: 1.2, lean: 0.06, imp: 160 },
   // feathery and open, the top broad and flat
@@ -49,7 +49,7 @@ export const VARIANTS = [
   // arborvitae: a narrow flame of upright fans, green to the ground
   { id: 'arborS', sp: 'arbor', con: 1, h: 5, cb: 0.05, r: 0.8, rt: 0.07, tw: 0.34, cells: [11], bark: 'pine', fans: 4600, mid: 2100, imp: 112, needle: 1 },
   // a young one beside a walk, its lower limbs taken off
-  { id: 'mapleU', set: 'youngmaple', sp: 'maple', h: 6.3, cb: 2.45, r: 1.95, prof: dome(0.8, 0.62), rt: 0.075, tw: 0.42, cells: [0, 1], bark: 'maple', fine: 0.25, shell: 0.53, leaders: 2, mid: 620, bough: 0.4, fork: 0.7, lean: 0.03, sweep: [0.45, 0.3], point: 0.38, imp: 80 },
+  { id: 'mapleU', set: 'youngmaple', sp: 'maple', h: 6.3, cb: 2.45, r: 1.95, prof: dome(0.8, 0.62), rt: 0.075, tw: 0.42, cells: [0, 1], bark: 'maple', fine: 0.25, shell: 0.53, leaders: 2, mid: 620, bough: 0.4, fork: 0.7, lean: 0.03, sweep: [0.1, 0.6], point: 0.25, imp: 80 },
   // other individuals of the pines, so that neighbours differ: a black pine with a rounded head on bare arching limbs, a white one that lost a side, an old one with two leaders
   { id: 'pineB', cones: [40, 0.07, 0.018, 0.5], sp: 'pine', con: 1, h: 14.6, cb: 4.3, r: 5.0, rt: 0.23, tw: 0.58, cells: [10], bark: 'pine', tint: 0xb4aca4, gap: 1.0, arms: 4.1, len: (t) => Math.min(1, 0.72 + 1.2 * t) * Math.pow(1 - t ** 2.4, 0.6), slope: (t) => 0.16 + 0.75 * t * t, quarters: 0.6, bare: 0.46, bend: 0.7, dead: 12, black: 1, mid: 3300, imp: 208, needle: 1 },
   { id: 'pineW', cones: [26, 0.15, 0.016, 0.5], sp: 'pine', con: 1, h: 17, cb: 3.2, r: 5.9, rt: 0.27, tw: 0.62, cells: [10], bark: 'pine', tint: 0xb4aca4, gap: 1.1, arms: 4.4, len: (t) => Math.min(1, 0.6 + 1.3 * t) * Math.pow(1 - t, 0.5), slope: (t) => 0.8 * t * t, quarters: 1.0, bare: 0.4, bend: 0.6, dead: 14, mid: 3700, imp: 208, needle: 1 },
@@ -378,7 +378,7 @@ export function growTree(s, i, share = 1, sunY = 0.5, small = false) {
   // the last twigs are 8 mm thick: on broadleaved trees they are drawn too, or the sprays at the edge of the crown hang in the air
   const withCones = (g) => s.cones ? cones(g, nodes, s, 71 + i) : g;
   const P = small ? pack : (g) => g, leaf0 = P(cardGeometry(cards, crown, false)); // sprays lie in the order of their rank: the simplified level is the first part of the full one
-  return { ...s, baked: true, i, grow: GROW * Math.sqrt(KEEP / keep), crown, top: y1 + s.tw * 0.3, wood0: P(withCones(wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.sp === 'pine' ? (s.h < 18 ? 0.017 : 0.021) : s.con ? 0.0115 : 0.0079, true, 0.75 + Math.max(0, s.rt - 0.16) * 2)), ['uv', 'aHi']), wood1: P(withCones(wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4, 0.022, true)), ['uv', 'aHi']), leaf0, leaf1: first(leaf0, cards.filter((c) => c.rank < KEEP).length), nodes: nodes.length };
+  return { ...s, baked: true, i, grow: GROW * Math.sqrt(KEEP / keep) * (s.fans ? 1.3 : 1), crown, top: y1 + s.tw * 0.3, wood0: P(withCones(wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.sp === 'pine' ? (s.h < 18 ? 0.017 : 0.021) : s.con ? 0.0115 : 0.0079, true, 0.75 + Math.max(0, s.rt - 0.16) * 2)), ['uv', 'aHi']), wood1: P(withCones(wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4, 0.022, true)), ['uv', 'aHi']), leaf0, leaf1: first(leaf0, cards.filter((c) => c.rank < KEEP).length), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle
