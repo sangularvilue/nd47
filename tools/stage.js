@@ -66,7 +66,7 @@ if (q.has('crowd')) window.__crowd = await (await import('./crowd_stage.js')).bu
 if (q.has('team')) window.__team = await (await import('./team/stage_team.js')).build({ scene, TER, q, sunDir });
 if (q.has('gear')) window.__gear = await (await import('./gear/stage_gear.js')).build({ scene, q });
 if (q.has('cars')) window.__cars = await (await import('./cars/stage_cars.js')).build({ scene, TER, q });
-if (WORLD && q.has('street')) { const up = await (await import('./lots_stage.js')).build(scene, data, T.lite); extras.live.push({ name: 'street', update: (dt, p) => up({ position: p.position || p }) }); } // street=1: parked cars, tailgates, crossings
+if (WORLD && q.has('street')) { const up = await (await import('./lots_stage.js')).build(scene, data, T.lite, WORLD.maps); extras.live.push({ name: 'street', update: (dt, p) => up({ position: p.position || p }) }); } // street=1: parked cars, tailgates, crossings
 // lite=1 stands for a phone (the options are those of src/main.js); with all=1 it plants every tree a phone plants, for counting
 async function phoneTrees(data) { const { farTrees } = await import('../src/signature/beyond.js'), { outskirts } = await import('../src/world.js'), { placeKey } = await import('../src/geo.js'); return data.trees.filter((t) => t[2] > 0.95 || placeKey(t) % 3 === 0).concat(farTrees(data.bounds, 2500, outskirts)); }
 function lay(x, y, R = +(q.get('gr') || 70), n = 70) { // terrain patch around the subject
