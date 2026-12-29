@@ -1,0 +1,34 @@
+[
+  {
+    "actor": "Imani",
+    "guides": 7280,
+    "medianMm": 66.22,
+    "samples": 58240,
+    "flagged": 61,
+    "flaggedPercent": 0.1047
+  },
+  {
+    "actor": "Imani",
+    "guides": 7280,
+    "medianMm": 362.45,
+    "samples": 123760,
+    "flagged": 3,
+    "flaggedPercent": 0.0024
+  },
+  {
+    "actor": "Celia",
+    "guides": 6960,
+    "medianMm": 54.12,
+    "samples": 55680,
+    "flagged": 7,
+    "flaggedPercent": 0.0126
+  },
+  {
+    "actor": "Celia",
+    "guides": 6960,
+    "medianMm": 272.78,
+    "samples": 118320,
+    "flagged": 0,
+    "flaggedPercent": 0.0
+  }
+]

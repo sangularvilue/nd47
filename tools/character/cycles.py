@@ -344,7 +344,11 @@ for k, part in enumerate(take["meshes"]):
         hair_id = k
         # The dyed root field already covers the scalp. Do not let the WebGL
         # bulk proxy reflect the whole softbox through a short cut.
-        o.hide_render = take["recipe"]["length"] < 12 and bool(
+        # Long ringlets now leave from the crown too. The opaque shell
+        # between their roots would protrude through the middle part.
+        recipe = take["recipe"]
+        ringlets = recipe["length"] >= 31 and recipe["curl"] >= 42
+        o.hide_render = (recipe["length"] < 12 or ringlets) and bool(
             take["meshes"][head_id].get("albedo")
         )
     mesh.from_pydata(v.tolist(), [], f.tolist())

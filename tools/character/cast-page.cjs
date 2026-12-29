@@ -38,6 +38,21 @@ const actors = require('../../assets/character/audition.json');
       }));
       assert.deepEqual(selected, actors.map(a => ['?take=quiet&actor=' + a.name + '&frame=' + n, index]));
     }
+    for (const id of [4, 5, 6, 8]) {
+      await page.selectOption('#subject', String(id));
+      for (const [slot, frame] of [0, 111, 115, 123].entries()) {
+        await page.selectOption('#moment', String(frame));
+        await page.waitForFunction(() => [...document.querySelectorAll('#retakes img')].every(i => i.complete));
+        const rows = await page.locator('#retakes img').evaluateAll(images => images.map(i => {
+          const tile = i.parentElement.getBoundingClientRect(), rect = i.getBoundingClientRect();
+          return [i.naturalWidth, i.naturalHeight, Math.round((tile.left - rect.left) / tile.width),
+            Math.round((tile.top - rect.top) / tile.height)];
+        }));
+        assert.deepEqual(rows, [[1792, 896, slot, 0], [1792, 896, slot, 1]]);
+        const query = await page.locator('#editRetake').evaluate(link => new URL(link.href).search);
+        assert.equal(query, '?take=quiet&actor=' + actors[id].name + '&frame=' + frame);
+      }
+    }
     const take = page.locator('#take');
     for (const [selector, frame] of [['[data-at="123"]', 123], ['#back', 122], ['#forward', 123], ['[data-at="220"]', 220]]) {
       await page.click(selector);

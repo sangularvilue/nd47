@@ -1,3 +1,4 @@
+import { shave } from './shave.mjs';
 import { tintMouth } from './enamel.mjs';
 import { agePigment } from './skin.mjs';
 import { ageFace } from './aging.mjs';
@@ -10,6 +11,10 @@ import * as T from 'three';
 import { smooth, contactWeight } from './performance.mjs';
 import { groom } from './groom.mjs';
 import { rng } from '../people2/outfit.js';
+
+// Fixed binocular calibration of the human.v1 portrait rig. The optical
+// offset is in radians and the shared fixation distance in head-local metres.
+export const optics = Object.freeze({ angleKappa: 0.018, distance: 0.90 });
 
 export function geometry(asset, position, uv) {
   const g = new T.BufferGeometry();
@@ -44,6 +49,7 @@ export function skinMap(r, image, size, pigment, folds) {
   ctx.drawImage(image, 0, 0);
   const data = ctx.getImageData(0, 0, size, ctx.canvas.height),
     px = data.data;
+  shave(px, size, r.beard);
   let detail;
   if (pigment) {
     const tex = canvas(size, ctx.canvas.height);
@@ -543,7 +549,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     }
   }
   const seatLids = tier.face === 0 ? lidContact(a) : null;
-  const fold = tier.face === 0 ? lidFold(a) : null;
+  const fold = tier.face === 0 ? lidFold(a, youth ? 0 : r.maturity) : null;
   const liftTongue = tongueRig(a.src, neutral);
   const seatLips = tier.face === 0 ? lipContact(a) : null;
   const moveCheeks = cheekRig(a, r.cheekDetail);
@@ -561,8 +567,8 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     // A shared fixation approximately one metre away. The visual axis
     // is slightly nasal of the optical axis, so compensate on each side.
     for (const e of eyes) {
-      const convergence = Math.atan2(Math.abs(e.position.x), 1);
-      const optical = values.gazeX + Math.sign(e.position.x) * (0.049 - convergence);
+      const convergence = Math.atan2(Math.abs(e.position.x), optics.distance);
+      const optical = values.gazeX + Math.sign(e.position.x) * (optics.angleKappa - convergence);
       e.rotation.set(-values.gazeY, optical, 0);
     }
     geo.attributes.position.needsUpdate = true;

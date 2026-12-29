@@ -37,7 +37,7 @@ def project(points, camera, basis, size):
     return np.c_[size / 2 + p[:, :2] * inv * (size * LENS / SENSOR), inv]
 
 
-def observe(gray, skin, iris, triangles, eye, camera, basis, side):
+def observe(gray, skin, iris, triangles, eye, camera, basis, side, kappa=0.049):
     size = len(gray)
     focal = size * LENS / SENSOR
     rotation, origin = eye[:3, :3], eye[:3, 3]
@@ -59,7 +59,7 @@ def observe(gray, skin, iris, triangles, eye, camera, basis, side):
     pupil = np.linalg.norm(local[:, :2], axis=1) <= 0.006125 * 0.406
     # The rig offsets the optical axis outward. Undo that before comparing
     # the visual axis to the direction of the portrait lens.
-    visual = rotation @ [-side * np.sin(0.049), 0, np.cos(0.049)]
+    visual = rotation @ [-side * np.sin(kappa), 0, np.cos(kappa)]
     target = camera - origin
     angle = np.arctan2(np.linalg.norm(np.cross(visual, target)), visual @ target)
     return (
@@ -73,6 +73,8 @@ def observe(gray, skin, iris, triangles, eye, camera, basis, side):
 
 def measure(cache, passes, first, stop):
     scene = json.loads((cache / "scene.json").read_text())
+    # Older caches predate the calibration record and used 0.049 radians.
+    kappa = scene.get("optics", {}).get("angleKappa", 0.049)
     parts = scene["meshes"]
     head = next(i for i, part in enumerate(parts) if part["name"] == "head")
     frames = np.asarray(scene["frames"]).reshape(len(scene["frames"]), -1, 4, 4).swapaxes(2, 3)
@@ -111,7 +113,7 @@ def measure(cache, passes, first, stop):
         for i, (iris, tri) in caps.items():
             eye = frames[frame, i]
             side = np.sign((np.linalg.inv(h) @ eye)[0, 3])
-            eyes.append(observe(gray, skin_triangles, iris, tri, eye, camera, basis, side))
+            eyes.append(observe(gray, skin_triangles, iris, tri, eye, camera, basis, side, kappa))
         observations.append(eyes)
     return np.asarray(observations)
 

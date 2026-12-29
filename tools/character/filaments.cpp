@@ -34,9 +34,20 @@ void segment(std::vector<Sample>& grid, int size, float focal, Point p, Point q,
     const int right = std::min(size-1, int(std::floor(x + std::max(dx,0.f) + radius)));
     const int top = std::max(0, int(std::ceil(y + std::min(dy,0.f) - radius)));
     const int bottom = std::min(size-1, int(std::floor(y + std::max(dy,0.f) + radius)));
+    if (left > right || top > bottom) return;
     const float inv = 1.f / std::max(1.e-10f, dx*dx + dy*dy);
+    // A pixel inside a tapered segment must be within the larger
+    // radius of its infinite centre line. Intersect that strip with
+    // each scanline to avoid visiting the whole diagonal bounding box.
+    // Pad by one pixel so rounding at the edge cannot lose a sample.
+    const bool trim = right - left > 6 && std::abs(dy) > 1.f;
+    const float slope = trim ? dx / dy : 0.f;
+    const float span = radius * std::sqrt(1.f + slope*slope) + 1.f;
     for (int j = top; j <= bottom; ++j) {
-        for (int i = left; i <= right; ++i) {
+        const float mid = x + (j - y)*slope;
+        const int lo = trim ? int(std::clamp(std::floor(mid - span), float(left), float(right + 1))) : left;
+        const int hi = trim ? int(std::clamp(std::ceil(mid + span), float(left - 1), float(right))) : right;
+        for (int i = lo; i <= hi; ++i) {
             const float fx = i-x, fy = j-y;
             const float t = std::clamp((fx*dx + fy*dy)*inv, 0.f, 1.f);
             const float xx = fx - t*dx, yy = fy - t*dy, r = ra + t*(rb-ra);

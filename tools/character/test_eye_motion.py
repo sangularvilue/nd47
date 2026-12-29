@@ -22,6 +22,9 @@ class TestEyeMotion(TestCase):
             obs = observe(image, skin, cap, ix, np.eye(4), [0, 0, 1], np.eye(3), 1)
             self.assertEqual(obs[1], expected)
             self.assertAlmostEqual(obs[2], np.degrees(0.049))
+            revised = observe(image, skin, cap, ix, np.eye(4), [0, 0, 1], np.eye(3), 1, 0.018)
+            self.assertAlmostEqual(revised[2], np.degrees(0.018))
+            self.assertEqual(obs[:2], revised[:2])
 
     def test_closed_eyes_do_not_create_a_spurious_jump(self):
         data = np.zeros((5, 2, 7))

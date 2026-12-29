@@ -41,10 +41,16 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #portraits a:hover span { outline:2px solid #a8e5cb }
 @media(max-width:950px) { #portraits { grid-template-columns:repeat(3,minmax(0,1fr)) } }
 @media(max-width:580px) { #portraits { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+#retakes { max-width:896px; margin:30px auto }
+#retakes .row { margin-bottom:12px }
+#retakes select { font:inherit; background:#202529; color:inherit; border:1px solid #59636a; border-radius:6px; padding:8px }
+#retakes figure { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:6px }
+#retakes span { display:block; overflow:hidden; aspect-ratio:1 }
+#retakes img { width:400%; height:200%; border-radius:0; transform:translate(var(--x),var(--y)) }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#ensemble">See all ten ↓</a> &nbsp; <a href="#quiet">Compare the new take ↓</a> &nbsp; <a href="#reading">Watch the longer reading ↓</a> &nbsp; <a href="#fixed">Compare faces with hair held constant ↓</a> &nbsp; <a href="#ages">Earlier age study ↓</a>
+<a href="#retakes">Latest portraits ↓</a> &nbsp; <a href="#ensemble">See all ten ↓</a> &nbsp; <a href="#quiet">Compare the new take ↓</a> &nbsp; <a href="#reading">Watch the longer reading ↓</a> &nbsp; <a href="#fixed">Compare faces with hair held constant ↓</a> &nbsp; <a href="#ages">Earlier age study ↓</a>
 <div class="row"><p>Same words, timing, camera setup and jacket. Select a name to edit that character at the same moment in the reading. Save JSON keeps your changes.</p>
 <a class="pick" href="../../character.html?take=audition">Open the cast ↗</a></div>
 <a href="evidence/cast.png"><img src="evidence/cast.png" width="2240" height="1004" style="height:auto" alt="Cycles portraits at frame 115. Reed, Ellis, Lane, Amara and Mina above Soren, Celia, Niko, Imani and Tomas."></a>
@@ -130,9 +136,27 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <a href="../../character.html?take=quiet&amp;actor=Imani&amp;frame=115">Try Imani ↗</a>
 <a href="evidence/quiet.mp4">Open video</a></div>
 </section>
+<section id="retakes">
+<h2>Hair, skin and eyelids</h2>
+<p>Earlier render on the left, revised render on the right. Compare the parts in Celia’s and Imani’s hair, the skin along Mina’s jaw and the upper lids on Soren. The camera, pose and lighting are fixed for each pair.</p>
+<div class="row">
+<select id="subject" aria-label="Compare actor">
+<option value="8">Imani</option><option value="6">Celia</option><option value="4">Mina</option><option value="5">Soren</option>
+</select>
+<select id="moment" aria-label="Compare moment">
+<option value="0">Opening pose</option><option value="111">Lips together</option><option value="115">Vowel</option><option value="123">Blink</option>
+</select>
+<a id="editRetake">Edit this pose ↗</a>
+</div>
+<figure>
+<span style="--y:0%"><img alt="Previous render"></span>
+<span style="--y:-50%"><img alt="Updated render"></span>
+</figure>
+<p><a id="fullRetake">Open all four pairs</a> · <a href="evidence/quiet-web.jpg">Celia and Imani in WebGL</a></p>
+</section>
 <section id="ensemble">
 <h2>Ten faces at the same instant</h2>
-<p>Switch poses to see how each face handles the same performance. Select a portrait to edit that actor at the selected frame in WebGL. Each still uses Cycles with the newer brow hairs and full facial ageing.</p>
+<p>Switch poses to see how each face handles the same performance. Select a portrait to edit that actor at the selected frame in WebGL. These Cycles frames include the denser brows and full facial ageing. They precede the four revisions above. The editor uses the latest rig.</p>
 <div id="poses" role="group" aria-label="Choose a moment">
 <button data-frame="0">Opening pose</button>
 <button data-frame="111">M · lips together</button>
@@ -192,6 +216,18 @@ for(const actor of actors) {
   link.append(detail);
   document.getElementById('grid').append(link);
 }
+const subject = document.getElementById('subject');
+const moment = document.getElementById('moment');
+function showRetake() {
+  const file = 'evidence/quiet-pair-' + subject.value + '.jpg';
+  for (const image of document.querySelectorAll('#retakes img')) image.src = file;
+  document.getElementById('retakes').style.setProperty('--x', (-25 * moment.selectedIndex) + '%');
+  document.getElementById('fullRetake').href = file;
+  document.getElementById('editRetake').href = '../../character.html?take=quiet&actor=' +
+    encodeURIComponent(actors[subject.value].name) + '&frame=' + moment.value;
+}
+subject.onchange = moment.onchange = showRetake;
+showRetake();
 const portraits = document.getElementById('portraits');
 const cards = actors.map((actor, i) => {
   const card = document.createElement('a');

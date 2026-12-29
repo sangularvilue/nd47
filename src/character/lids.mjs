@@ -50,7 +50,8 @@ export function lidContact(asset) {
 
 // The supratarsal fold is compressed above the open eye and unfolds
 // during a blink. Bind it in the scan chart, outside both contact rims.
-export function lidFold(asset) {
+export function lidFold(asset, maturity = 0) {
+  const age = Math.max(0, Math.min(1, maturity));
   const fold = [];
   for (let i = 0; i < asset.src.length; i++) {
     if (asset.src[i] >= 11248) continue;
@@ -62,11 +63,15 @@ export function lidFold(asset) {
     const crease = Math.exp(-((dy / 4.3) ** 2));
     const overhang = Math.exp(-(((dy + 6.7) / 6.8) ** 2));
     const width = smooth(1, 0.46, Math.abs(q));
+    // Descend the lateral brow fat pad into the upper lid. The broad
+    // peak sits above the crease. Keep the mobile lid margin unchanged.
+    const hood = age * (0.58 + 0.42 * smooth(-0.65, 0.4, q)) *
+      Math.exp(-(((dy + 10.5) / 10.8) ** 2)) * smooth(269, 256, y);
     fold.push([
       3 * i,
       x < 0 ? 'eyeBlink_R' : 'eyeBlink_L',
-      width * 0.00046 * overhang,
-      width * (0.00042 * overhang - 0.00084 * crease),
+      width * (0.00046 * overhang + 0.00110 * hood),
+      width * (0.00042 * overhang - 0.00084 * crease + 0.00074 * hood),
     ]);
   }
   return (p, channels) => {

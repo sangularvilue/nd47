@@ -86,6 +86,21 @@ class CurveRaster(TestCase):
         )
         np.testing.assert_array_equal(image[:25], 0)
 
+    def test_diagonal_strip_covers_all_visible_pixels(self):
+        # A straight constant-depth fibre's projected disk sweep is a capsule.
+        # Include both slope signs and ends that extend beyond the frame.
+        from optics import LENS, SENSOR
+
+        y, x = np.indices((64, 64), dtype=float) + 0.5 - 32
+        for a, b in [((-41, -21), (42, 24)), ((-29, 41), (26, -34)), ((-34, 1), (24, 5))]:
+            dx, dy = np.subtract(b, a)
+            t = np.clip(((x-a[0])*dx + (y-a[1])*dy) / (dx*dx + dy*dy), 0, 1)
+            mask = np.hypot(x - a[0] - t*dx, y - a[1] - t*dy) < 1.37
+            scale = SENSOR / (64 * LENS)
+            points = [[u*scale, -v*scale, 1, 1.37*scale] for u,v in (a,b)]
+            image = rasterize(self.library, [points], [1], 64, 1)
+            np.testing.assert_array_equal(image[..., 1], mask)
+
     def test_invalid_shapes_never_reach_the_native_interface(self):
         path = np.zeros((1, 5, 4))
         with self.assertRaises(ValueError):

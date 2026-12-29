@@ -1384,3 +1384,24 @@ node tools/character/cast-page.cjs
 ```
 
 The [image check](evidence/quiet-images.json) compares every decoded tile to the original render, and checks recipe, frame numbers and track. The automated page check exercises the four offsets and all forty edit links. Soren still reads young, Imani and Celia have a short crown and hanging sheet of hair, and the face texture leaves stubble even at zero. These frames preserve that baseline.
+
+## 73 · Updated film and browser portraits
+
+[Review four pairs](cast.html#retakes). The first row of each sheet uses §72. The second uses the revised rig. Set the same source frames on Imani, Celia, Mina or Soren. Compare the [WebGL captures](evidence/quiet-web.jpg) at 0 and 115. The film-only upper eyelid fold relaxes during closure. All eye-bearing tiers now converge at 0.90 m with an optical offset of 0.018 rad. Exported optics let the eye audit distinguish earlier takes. The shared skin chart suppresses dark embedded hairs when beard is below 17. Fine stubble is still visible above the lip.
+
+Use separate output folders, with the old export from §72 under $old, then run the following from the revised checkout. Set CHARACTER_HDR and PYTHONPATH as above. Build the native library on an executable filesystem.
+
+```sh
+g++ -O3 -shared -fPIC -std=c++17 tools/character/filaments.cpp -o /tmp/curves.so
+FILAMENTS_LIB=/tmp/curves.so bash tools/character/quiet-cast.sh "$new" 4 5 6 8
+for i in 4 5 6 8; do
+  montage "$old/$i/out"/000{0,1,2,3}.png "$new/$i/out"/000{0,1,2,3}.png -tile 4x2 -geometry +0+0 -quality 94 "$new/pair-$i.jpg"
+done
+python tools/character/guide-audit.py "$old/8" "$new/8" "$old/6" "$new/6"
+node tools/character/quiet-web.cjs "$new/web" Celia Imani
+node tools/character/cast-page.cjs
+```
+
+The long hair guides now sweep down from the crown and curl along the fall. This doubles ribbon segments for qualifying cuts on animated tiers. [Measurements](evidence/quiet-guides.json) use the exported curves. Imani’s median length rose from 66 to 362 mm. Three samples still tripped the approximate scalp flag. Celia’s median rose from 54 to 273 mm, with zero flagged samples. The test uses local planes, not collision certification. The first Imani pass showed an exposed proxy through the part. Hiding that proxy in Cycles removed the patch. The browser keeps thinner fill at the part. The curves still look too uniformly combed and shiny. Soren's upper lids change subtly and his age remains ambiguous.
+
+For the retakes, the quiet curves used their original 100% mix and the study exports preceded the addition of the optics metadata. The latest WebGL ribbon width and part fill adjustments leave the Cycles guides unchanged. The scanline rasterizer matched two complete cached Imani projection fields exactly. The final conservative bounds and diagonal regression test passed in the 33-test Python suite. The 78-test JS run included the new skin, lid and hair tests. Neither suite evaluates photorealism.

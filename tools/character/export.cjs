@@ -38,6 +38,7 @@ runCache(async (p) => {
         if (o.isMesh && o.name !== 'reflection') meshes.push(o);
       });
       const data = {
+        optics: (await import("./src/character/face.mjs")).optics,
         fps,
         clip: a.clip,
         mode,

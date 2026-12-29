@@ -1,0 +1,39 @@
+import { smooth } from './performance.mjs';
+
+// Remove high-contrast embedded hairs from the ICT base colour before
+// adding the actor's independent pore detail, markings and facial fibres.
+// Sample the original pixels so coverage never depends on traversal order.
+export function shave(data, width, beard) {
+  const amount = smooth(17, 0, beard);
+  if (!amount) return;
+  const source = data.slice();
+  const scale = width / 1536;
+  const stride = 4 * width;
+  const step = Math.max(1, Math.round(3 * scale));
+  const offsets = [4, -4, stride, -stride, stride + 4, stride - 4, -stride + 4, -stride - 4]
+    .map(d => d * step);
+  for (let row = Math.ceil(280 * scale); row < 846 * scale; row++) {
+    const y = row / scale;
+    for (let col = Math.ceil(56 * scale); col < 968 * scale; col++) {
+      const x = Math.abs(col / scale - 512);
+      const border = 492 + 65 * Math.min(1, x / 155) - Math.max(0, x - 155) * 0.97;
+      if (y < border - 23) continue;
+      // Preserve the nostrils, philtrum, vermilion and mouth lining.
+      const upper = smooth(border - 23, border + 16, y);
+      const lips = smooth(1, 1.13, Math.hypot(x / 132, (y - 581) / 76));
+      const mask = amount * upper * lips * smooth(453, 397, x) * smooth(845, 786, y);
+      if (mask === 0) continue;
+      const i = row * stride + 4 * col;
+      let best = i, second = i;
+      for (const offset of offsets) {
+        const j = i + offset;
+        if (source[j + 1] > source[best + 1]) {
+          second = best;
+          best = j;
+        } else if (source[j + 1] > source[second + 1]) second = j;
+      }
+      const blend = mask * smooth(4, 19, source[second + 1] - source[i + 1]);
+      for (let c = 0; c < 3; c++) data[i + c] += blend * (source[second + c] - source[i + c]);
+    }
+  }
+}

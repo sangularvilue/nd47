@@ -49,6 +49,10 @@ export function groom(r, tier, shape, neutral, indices) {
     long = smooth(6, 20, r.length),
     curl = r.curl / 100,
     flow = r.flow / 100;
+  const ringlets = smooth(21, 31, r.length) * smooth(28, 42, r.curl);
+  // At the longest settings there are about two full turns below the ears.
+  // Keep at least four samples per turn on the draped portion of a film lock.
+  const segments = tier.segments * (ringlets > 0 ? 2 : 1);
   // Fit a smooth radial field to the current scalp. Fill sparse bins with a
   // soft ellipsoid prior so the envelope is available on reduced meshes too.
   const cols = 36,
@@ -125,6 +129,44 @@ export function groom(r, tier, shape, neutral, indices) {
   function baseTone(c) {
     return [color.r, color.g, color.b][c] * 1.4;
   }
+  // Carry the roots across the skull to a curtain beside or behind the ears.
+  // The spiral then advances along the fall in metres. Neighbours share its
+  // phase and break apart slightly nearer the end of each lock.
+  function ringlet(a, angle, t, jitter, seed, volume) {
+    const x = sin(a) * sin(angle), y = cos(angle), z = cos(a) * sin(angle);
+    const side = x < 0.5 * part * smooth(-0.6, 0.45, z) ? -1 : 1;
+    const lane = 1.57 - 0.63 * z - 0.9 * Math.min(0, z) + 0.13 * flow;
+    const band = Math.round(9 * lane + 0.6 * sin(7 * angle));
+    const roll = sin(13.73 * band + 2.7 * side);
+    const route = side * (0.56 * lane + 0.44 * band / 9);
+    const dx = sin(route), dz = cos(route);
+    const sweep = Math.acos(clamp(x * dx + z * dz, -1, 1));
+    const exit = clamp(0.13 + 0.23 * sweep, 0.15, 0.59);
+    const u = Math.min(1, t / exit);
+    // Keep nape roots below the ear line instead of pulling them up
+    // towards the part. Higher roots follow a lifted arc around the skull.
+    const lower = Math.min(0, y);
+    const p = vec(
+      x * (1 - u) + dx * u,
+      y * (1 - u) + lower * u + 0.23 * sin(Math.PI * u) * Math.max(0, z),
+      z * (1 - u) + dz * u,
+    ).normalize();
+    const settling = smooth(0, 0.55, u);
+    const lift = (0.02 + 0.12 * volume + 0.005 * roll + 0.012 * jitter) * settling;
+    const crest = (volume * 0.54 + 0.0025 * roll) * sin(Math.PI * u);
+    const radius = sampleRadius(Math.atan2(p.x, p.z), Math.acos(clamp(p.y, -1, 1)));
+    p.multiplyScalar(radius + lift + crest + 0.00045);
+    const fall = Math.max(0, (t - exit) / (1 - exit));
+    const fade = 1 - r.fade * 0.01 * smooth(0.76, 1.69, angle);
+    const drop = fall * Math.max(0, r.length * 0.01 - 0.052 - 0.066 * sweep + 0.06 * lower) *
+      (0.81 + 0.065 * roll + 0.10 * jitter + 0.036 * seed) * fade;
+    const phase = drop * (32 + 28 * curl + 4 * roll) + band * 1.84 + 0.34 * seed + 2.7 * side;
+    const coil = smooth(0.67, 1.27, t / exit) * curl * (0.018 + 0.004 * roll);
+    const outward = coil * cos(phase) + 0.009 * sin(3.8 * fall + roll) * fall;
+    const across = coil * sin(phase);
+    return [p.x + dx * outward - dz * across, p.y + 0.004 - drop,
+            p.z - 0.074 + dz * outward + dx * across - 0.01 * fall];
+  }
   function guide(a, h, t, jitter = 0, seed = 0) {
     const front = cos(a),
       side = sin(a),
@@ -143,6 +185,8 @@ export function groom(r, tier, shape, neutral, indices) {
       Math.min(0.008 + r.volume * 0.00031, len * 0.46) *
       (0.38 + 0.62 * Math.max(top, 0)) *
       (1 + jitter);
+    const spiral = ringlets && t ? ringlet(a, angle, t, jitter, seed, volume) : null;
+    if (spiral && ringlets === 1) return spiral;
     const lock = 0.3 * sin(17 * a + 6 * h) + 0.17 * cos(35 * a - 2 * h);
     // Straight short locks arch, then settle near the scalp. Group the
     // tips into neighbouring sweeps, leaving the curlier cuts more upright.
@@ -179,11 +223,22 @@ export function groom(r, tier, shape, neutral, indices) {
     }
     n.normalize();
     const radius = sampleRadius(Math.atan2(n.x, n.z), Math.acos(n.y)) + off + lift;
-    return [
+    const original = [
       n.x * radius + wave,
       n.y * radius + 0.004 - drape * t * t * Math.max(0, len - 0.045) + wave * 0.5,
       n.z * radius - 0.074 - 0.024 * drape * t + wave * 0.65,
     ];
+    if (!spiral) return original;
+    // Two outside points can have a chord through the head. Retain the
+    // scalp clearance while transitioning from the short to hanging route.
+    const point = vec(...original).lerp(vec(...spiral), ringlets).sub(centre);
+    const reach = point.length();
+    const az = Math.atan2(point.x, point.z);
+    const lat = Math.acos(clamp(point.y / reach, -1, 1));
+    const clearance = 4 * ringlets * (1 - ringlets) * smooth(0, 0.22, t) * 0.012;
+    const outside = sampleRadius(az, lat) + clearance;
+    if (reach < outside) point.multiplyScalar(outside / reach);
+    return point.add(centre).toArray();
   }
   const pos = [],
     colors = [],
@@ -217,7 +272,12 @@ export function groom(r, tier, shape, neutral, indices) {
     const axis = root.clone().normalize();
     const theta = h * hairline(a);
     const sample = (v) => sampleRadius(Math.atan2(v.x, v.z), Math.acos(clamp(v.y / v.length(), -1, 1)));
-    const lift = Math.max(0.0008, arc.length() - sample(arc));
+    // Sample only the crown lift here; distance down a hanging curl is
+    // not volume above the scalp.
+    const height = Math.max(0.0008, arc.length() - sample(arc));
+    const partDistance = Math.abs(axis.x - 0.5 * part * smooth(-0.6, 0.45, axis.z));
+    const partFill = tier.hairs ? smooth(0.03, 0.46, partDistance) : 1;
+    const lift = height + ringlets * ((0.008 + 0.00007 * r.volume) * partFill - height);
     const density = 0.3 + 0.007 * r.density;
     let radius = sampleRadius(a, theta) + lift * density * (1 - 0.52 * smooth(0.73, 1, h));
     for (const p of hull) {
@@ -324,11 +384,11 @@ export function groom(r, tier, shape, neutral, indices) {
     const w = (tier.hairs < 1000 ? 0.00255 : tier.hairs < 5000 ? 0.00083 : 0.00048) * (0.5 + random());
     if (loose) {
       const line = [];
-      for (let n = 0; n <= tier.segments; n++) line.push(...guide(a, h, n / tier.segments, j, seed));
+      for (let n = 0; n <= segments; n++) line.push(...guide(a, h, n / segments, j, seed));
       strokes.push({ line, h, shade, w });
     } else {
-      const path = Array.from({ length: tier.segments + 1 }, (_, n) =>
-        vec(...guide(a, h, n / tier.segments, j, seed)),
+      const path = Array.from({ length: segments + 1 }, (_, n) =>
+        vec(...guide(a, h, n / segments, j, seed)),
       );
       ribbon(path, h, shade, w);
     }
@@ -338,7 +398,7 @@ export function groom(r, tier, shape, neutral, indices) {
     // them. Keep the ordinary streaming generator for the other cuts.
     const changed = fringe(strokes.map((s) => s.line), r);
     strokes.forEach(({ line, h, shade, w }, i) => {
-      const path = Array.from({ length: tier.segments + 1 }, (_, n) => vec().fromArray(line, n * 3));
+      const path = Array.from({ length: segments + 1 }, (_, n) => vec().fromArray(line, n * 3));
       const blend = changed.has(i) ? r.wisps / 100 : 0;
       const taper = 1 - blend + blend * Math.sqrt(tier.hairs / 8000);
       ribbon(path, h, shade, w * taper);
@@ -349,19 +409,22 @@ export function groom(r, tier, shape, neutral, indices) {
     const rootNormal = path[0].clone().sub(centre).normalize();
     const axis = vec().crossVectors(rootNormal, path.at(-1).clone().sub(path[0])).normalize();
     const edge = smooth(0.84, 1.035, h);
-    for (let n = 0; n <= tier.segments; n++) {
-      const t = n / tier.segments,
+    for (let n = 0; n <= segments; n++) {
+      const t = n / segments,
         p = path[n],
         k = pos.length / 3;
       strand.push(...p.toArray());
       // Parallel transport the width axis instead of forcing every lock to
       // face around the head. A sideways sweep needs height across the hair.
-      const tangent = path[Math.min(n + 1, tier.segments)]
+      const tangent = path[Math.min(n + 1, segments)]
         .clone()
         .sub(path[Math.max(0, n - 1)])
         .normalize();
       axis.addScaledVector(tangent, -axis.dot(tangent)).normalize();
-      const width = w * (1 - 0.98 * t ** 1.8) * (1 - 0.85 * edge),
+      // Long ribbons need a larger footprint along the drape. Keep the
+      // identical centreline, tip taper and guide export used by Cycles.
+      const coverage = 1 + ringlets * (1.14 + 0.85 * t);
+      const width = w * coverage * (1 - 0.98 * t ** 1.8) * (1 - 0.85 * edge),
         c = shade.clone().multiplyScalar(
           (0.57 + 0.92 * t) * (1 + 0.36 * edge) *
           (1 - 0.46 * smooth(0.2, 0.94, t) * smooth(0.065, 0.42, shade.g)),
