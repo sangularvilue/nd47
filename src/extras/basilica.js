@@ -13,6 +13,7 @@ import { T as at, M, Mesher, lathe } from './basilica/kit.js';
 import { LEAF, leafParts, basilicaLeaf } from './doors/basilica_leaf.js';
 import { loadDoorTextures } from './doors/materials.js';
 import { installMaterial } from '../materials.js';
+import { LENS } from '../instances.js';
 
 const DIR = new URL('../../assets/basilica/', import.meta.url).href;
 const EXPOSURE = 2.0; // of the film curve, for eyes used to the dim nave
@@ -160,7 +161,7 @@ export async function build(ctx) {
     if (!root.visible) { lit.rest(); return; }
     // one sees from the doors right through the gilded arch into the Lady Chapel, and back: the rooms are never switched off, only left out where they fall out of the picture
     U.uTime.value += dt; const who = pin && !ctx.stage; if (who) { const f = groundAt(px, py); feet += (f - feet) * (Math.abs(f - feet) > 0.6 ? 1 : 1 - Math.exp(-dt * 10)); if (!body?.parent || Math.abs(body.position.x - player.x) + Math.abs(body.position.z + player.y) > 0.4) body = scene.children.find((o) => o !== root && !o.isInstancedMesh && !o.isLight && (o.isGroup || o.isMesh) && o.visible && Math.abs(o.position.x - player.x) + Math.abs(o.position.z + player.y) < 0.4) || null; }
-    lit.update(dt, who, px, feet, py, body); U.uWho.value.set(who ? px : 1e4, py, feet); U.uRes.value = renderer.getDrawingBufferSize(size).y; beams.visible = cin || !!ctx.stage; if (dust) dust.visible = beams.visible;
+    lit.update(dt, who, px, feet, py, body); U.uWho.value.set(who ? px : 1e4, py, feet); U.uRes.value = renderer.getDrawingBufferSize(size).y * LENS.share; beams.visible = cin || !!ctx.stage; if (dust) dust.visible = beams.visible;
   }
   const size = new THREE.Vector2();
   if (ctx.stage) await raise();
