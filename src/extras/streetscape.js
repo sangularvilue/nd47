@@ -26,7 +26,7 @@ const TYPES = () => ({
 });
 
 // arm's length: [variants, up to this many metres in full], from tools/street
-const CLOSE = { lamp: [['lamp'], 12], bin: [['bin0', 'bin1', 'bin2'], 6.5], recycle: [['recycle'], 7], hydrant: [['hydrant'], 6.5], barrier: [['barrier'], 5], hoop: [['hoop0', 'hoop1', 'hoop0'], 5], bike: [['bike0', 'bike1', 'bike2'], 3.6] };
+const CLOSE = { lamp: [['lamp'], 18], bin: [['bin0', 'bin1', 'bin2'], 6.5], recycle: [['recycle'], 7], hydrant: [['hydrant'], 6.5], barrier: [['barrier'], 5], hoop: [['hoop0', 'hoop1', 'hoop0'], 5], bike: [['bike0', 'bike1', 'bike2'], 3.6] };
 const up = new THREE.Vector3(0, 1, 0), WHITE = '#e6e4dc', RED = '#9c1218', INK = '#1d1209', CREAM = '#e4d9bd', GOLD = '#b48a3c';
 function lettering(P, it, F) { // F: the object's matrix; the printed face looks along +z
   const flip = (z = 0) => F.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)), S = P.solid();

@@ -22,7 +22,10 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
   return patch(mat, 'ground walks', (sh) => { // 'ground' keeps src/earlyz.js off it: slabs are metres across, and at the feet depth set per vertex would sink them into the soil
     groundUniforms(sh); Object.assign(sh.uniforms, tex, { uFar, uFade: { value: fade } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aF, aD; varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir, vLow; varying float vFade; uniform vec4 uFade[' + SLOTS / 4 + '];')
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\n vGP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNw = normalize(mat3(modelMatrix) * objectNormal); { float sl = floor(aF.w / 16.0); vF = vec4(aF.xyz, aF.w - sl * 16.0); vFade = uFade[int(sl) / 4][int(sl) % 4]; } vDir = aD.xy; vLow = aD.zw;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n vGP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNw = normalize(mat3(modelMatrix) * objectNormal); { float sl = floor(aF.w / 16.0); vF = vec4(aF.xyz, aF.w - sl * 16.0); vFade = uFade[int(sl) / 4][int(sl) % 4]; } vDir = aD.xy; vLow = aD.zw; if (sGrow.x > 0.0) vLow = vec2(sGrow.y, 0.0);')
+      // the seam between two pours is a strip eleven millimetres wide: farther off than a few steps it is kept a pixel wide, and paler by as much, or it breaks up into dashes
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+ vec2 sGrow = vec2(0.0); if (mod(floor(aF.w), 16.0) == 8.0) { vec3 V = cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz; float d = length(V), px = d * 2.0 / (projectionMatrix[1][1] * 900.0); V /= d; float a = dot(V.xz, vec2(aD.x, -aD.y)), w = clamp(0.6 * px * sqrt(1.0 + a * a / max(V.y * V.y, 0.004)), 0.0055, 0.045); transformed.xz += vec2(aD.x, -aD.y) * (w - 0.0055); sGrow = vec2(1.0, 0.0055 / w); }`)
       // far terrain is drawn coarser than the grid the slabs follow: lean them towards the eye with distance
       .replace('#include <project_vertex>', '#include <project_vertex>\n { float dv = length(mvPosition.xyz); gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.006 * smoothstep(60.0, 200.0, dv)), 1.0); }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -32,11 +35,16 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
       // share of a pixel w wide covered by a line of half-width r at distance d
-      float line(float d, float r, float w) { return clamp((r - d) / w + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r / w); }`)
+      float tent(float x) { x = clamp(x, -1.0, 1.0); return 0.5 + x - 0.5 * x * abs(x); }
+      // how much of a pixel w wide a line of half width r takes, d off its middle: a tent a pixel to each side, so a sloping hairline keeps one strength from pixel to pixel and does not bead; far off it pales
+      float line(float d, float r, float w) { return (tent((r - d) / w) - tent((-r - d) / w)) * mix(0.3, 1.0, min(1.0, 2.0 * r / w)); }`)
       .replace('#include <map_fragment>', `
       {
         vec2 q = vec2(vGP.x, -vGP.z), dqx = dFdx(q), dqy = dFdy(q), guv = (q - uGBd.xy) / uGBd.zw; float dist = distance(cameraPosition, vGP), foot = max(length(dqx), length(dqy));
-        float s = vF.x, t = vF.y, hw = vF.z, kind = floor(vF.w + 0.001), seed = floor(fract(vF.w) * 1024.0 + 0.5) / 1024.0 * 97.0; /* exact again after interpolation, or the hashes flicker from pixel to pixel */ vec2 dx = vec2(dFdx(t), dFdx(s)), dy = vec2(dFdy(t), dFdy(s)); float ws = max(length(vec2(dx.y, dy.y)), 1e-4), wt = max(length(vec2(dx.x, dy.x)), 1e-4);
+        float s = vF.x, t = vF.y, hw = vF.z, kind = floor(vF.w + 0.001), seed = floor(fract(vF.w) * 1024.0 + 0.5) / 1024.0 * 97.0; /* exact again after interpolation, or the hashes flicker from pixel to pixel */ vec2 dx = vec2(dFdx(t), dFdx(s)), dy = vec2(dFdy(t), dFdy(s)); float ws = max(length(vec2(dx.y, dy.y)), 1e-4), rise = 0.0;
+        // the riser of a settled panel, millimetres high: from a few steps off a pixel hits it or misses it. There it takes the look of the joint at its foot
+        if (vLow.y < -0.5) { vec3 V = normalize(cameraPosition - vGP); float px = length(vec2(dFdx(vGP.y), dFdy(vGP.y))), a = dot(V.xz, vec2(vDir.x, -vDir.y)); rise = smoothstep(0.0010, 0.0028, px); ws = mix(ws, px * sqrt(1.0 + a * a / max(V.y * V.y, 0.004)), rise); foot = max(foot, ws * rise); }
+        vec2 low = vLow.y < -0.5 ? vec2(vLow.x * (1.0 - rise), 0.0) : vec2(vLow.x * mix(1.0, 0.3, smoothstep(0.0025, 0.008, foot)), vLow.y); float wt = max(length(vec2(dx.x, dy.x)), 1e-4);
         vec4 A = textureLod(uGA, guv, 0.0), B = texture2D(uGB, guv); float sW = (0.5 - A.r) * 4.0, sR = (0.5 - A.g) * 4.0, sP = (0.5 - A.b) * 4.0;
         if (kind < 3.5) {
           if (sR < 0.0) discard; // roads and squares are other hands' work
@@ -53,7 +61,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
         vec2 T = vec2(-vDir.y, vDir.x), S = vDir, sl = vec2(0.0); vec3 k = vec3(0.3), c, n; float ro = 0.9, occ = 1.0;
         float damp0 = 1.0; vec4 W1 = texture2D(uWW, vec2(t + seed * 1.7, s) / 8.0);
         if (kind == 0.0) {
-          float sp = grid ? hw : clamp(hw > 1.45 ? hw : 2.0 * hw, 1.5, 2.4) /* PITCH in joints.js */, u = s / sp, id = floor(u + 0.5), jd = plan && whole ? 9.0 : abs(u - id) * sp, pn = floor(u); // nearest joint, panel number
+          float sp = grid ? hw : clamp(hw > 1.45 ? hw : 2.0 * hw, 1.5, 2.4) /* PITCH in joints.js */, u = s / sp, id = floor(u + 0.5), jd = plan && whole ? 9.0 : abs(u - id) * sp, pn = floor(u); jd *= 1.0 - rise; // nearest joint, panel number
           float side = 0.0, cj = 9.0; if (!plan && !whole && hw > 1.45) { cj = abs(t); side = step(0.0, t); } if (grid) { side = floor(t / sp + 0.5); cj = abs(t - side * sp); side = floor(t / sp); }
           float ex = step(4.5, mod(id + floor(seed), 6.0)); // every sixth joint is an isolation joint with a fibre strip
           vec2 pid = vec2(pn + side * 57.0, seed); float h1 = h12(pid), h2 = h12(pid + 11.3); vec2 of = h22(pid + 3.1);
@@ -70,7 +78,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           float along = cj < jd ? s : t, wp = texture2D(uGN, vec2(along / 1.1, (id + seed) * 0.137)).r * 0.6 + texture2D(uGN, vec2(along / 0.23, (id + seed) * 0.31)).g * 0.4, chip = smoothstep(0.60, 0.74, texture2D(uGN, vec2(along / 0.21, (id + seed) * 0.37)).b * 0.6 + n5.g * 0.4) * nr, reach = 0.012 + 0.16 * pow(clamp(wp - 0.30, 0.0, 1.0), 1.6), weep = 1.0 - smoothstep(reach * 0.75, reach + 0.006 + foot, jn); k *= mix(vec3(1.0), vec3(0.70, 0.675, 0.63), weep * mid * (1.0 - 0.7 * fresh));
           // tooled joints: a rounded groove 9 mm wide, 14 for the fibre strips; silt and moss in them
           float wv0 = (0.62 + 0.70 * wp) * (1.0 + 0.9 * chip), wd = mix(0.0062, 0.0095, ex) * wv0, jl = line(jd, wd, ws), cl = line(cj, 0.0062 * wv0, wt), silt = n4.g * 0.6 + n3.b * 0.5; vec3 fill = mix(vec3(0.078, 0.066, 0.050), mix(vec3(0.13, 0.105, 0.07), vec3(0.055, 0.075, 0.022), smoothstep(0.55, 0.75, n3.r)), smoothstep(0.45, 0.75, silt) * 0.45); fill = mix(fill, vec3(0.200, 0.168, 0.122) * (0.7 + 0.6 * n5.g), smoothstep(0.32, 0.60, wp) * 0.85); // long stretches silted up level, never one black line
-          float shp = nr * (1.0 - smoothstep(0.003, 0.010, ws)), su = (u - id) * sp, tuft = ex * smoothstep(0.60, 0.72, n3.r * 0.6 + n4.g * 0.4) * nr; jl = max(jl, tuft * line(jd, 0.006 + 0.016 * n5.r, ws)); fill = mix(fill, vec3(0.055, 0.082, 0.022) * (0.6 + n5.g), tuft);
+          float shp = nr * (1.0 - smoothstep(0.0015, 0.0045, max(ws, cj < jd ? wt : ws))), su = (u - id) * sp, tuft = ex * smoothstep(0.60, 0.72, n3.r * 0.6 + n4.g * 0.4) * nr; jl = max(jl, tuft * line(jd, 0.006 + 0.016 * n5.r, ws)); fill = mix(fill, vec3(0.055, 0.082, 0.022) * (0.6 + n5.g), tuft);
           sl += S * sign(su) * smoothstep(0.019, 0.007, jd) * smoothstep(0.0, 0.004, jd) * -0.7 * shp; if (cj < 0.02) sl += T * sign(grid ? fract(t / sp + 0.5) - 0.5 : t) * smoothstep(0.019, 0.007, cj) * -0.8 * shp;
           float seam = max(jl, cl); 
           // panels settle a little: one side of some joints stands proud and shades the other
@@ -125,7 +133,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           k *= 1.0 - 0.28 * (1.0 - smoothstep(0.002, 0.008, min(e.x, e.y))) * shp; k = mix(k, sand, jt * 0.90); occ *= 1.0 - 0.25 * jt;
           sl += (S * (h.x - 0.5) + T * (h.y - 0.5)) * 0.050 * mid * one; sl -= (S * sg.x * smoothstep(0.0070, 0.0028, e.x) + T * sg.y * smoothstep(0.0070, 0.0028, e.y)) * 0.50 * shp;
           vec2 dip = vec2(0.03, 0.0); sl += vec2(n3.g - texture2D(uGN, q / 4.1 + dip).g, n3.g - texture2D(uGN, q / 4.1 + dip.yx).g) * 0.08 * mid; sl += (T * n.x - S * n.y) * 0.45; ro = mix(0.88, n.z, 0.4);
-        } else if (kind == 8.0) { k = mix(vec3(0.045, 0.038, 0.030), vec3(0.15, 0.122, 0.085), smoothstep(0.5, 0.8, n4.g * 0.6 + n3.b * 0.4) * 0.5); ro = 0.95;
+        } else if (kind == 8.0) { k = mix(vec3(0.045, 0.038, 0.030), vec3(0.15, 0.122, 0.085), smoothstep(0.5, 0.8, n4.g * 0.6 + n3.b * 0.4) * 0.5); k = mix(vec3(0.31, 0.28, 0.235) * (0.93 + 0.14 * n1.g) * (0.90 + 0.20 * n3.r), k, vLow.x); ro = 0.95;
         } else { // ironwork: one quarter of the sheet each
           float cell = kind - 4.0; vec2 ij = vec2(mod(cell, 2.0), floor(cell / 2.0)), uv = (ij + vec2(t, s) * 0.984 + 0.008) * 0.5; c = textureGrad(uWC, vec3(uv, 2.0), dx * 0.5, dy * 0.5).rgb; n = textureGrad(uWN, vec3(uv, 2.0), dx * 0.5, dy * 0.5).rgb; n.xy = n.xy * 2.0 - 1.0; k = c * (0.85 + 0.3 * n3.g); sl += T * n.x - S * n.y; ro = n.z; ed = 1.0;
         }
@@ -138,12 +146,12 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
           // soil washed over the edge in tongues, each with a firm outline, and crumbs of it along the arris
           float tg = texture2D(uGN, vec2(s / 1.7 + seed, t / 9.0)).g * 0.55 + texture2D(uGN, vec2(s / 0.31, t / 3.0)).r * 0.45, wsh = 1.0 - smoothstep(-0.006, 0.006 + foot, ed - 0.30 * max(0.0, tg - 0.42)), grain = smoothstep(0.35, 0.65, n5.r * 0.6 + n4.b * 0.4); if (kind > 0.5) wsh *= 0.6;
           k = mix(k, vec3(0.150, 0.118, 0.080) * (0.75 + 0.5 * n5.g), wsh * mid * (0.30 + 0.45 * grain)); float crumb = smoothstep(0.045, 0.0, ed + (n5.r - 0.5) * 0.05 + (n4.g - 0.5) * 0.07) * nr; k = mix(k, vec3(0.092, 0.068, 0.043) * (0.6 + 0.8 * n5.g), crumb * 0.8); ro = mix(ro, 0.97, max(crumb, wsh * 0.7));
-          k *= 1.0 - 0.55 * smoothstep(-0.001, -0.02, hw - abs(t)) * (plan || kind == 1.0 ? 0.0 : 0.5); k = mix(k, vec3(0.118, 0.092, 0.058) * (0.75 + 0.7 * n5.g), smoothstep(0.35, 0.9, vLow.x)); k *= 1.0 - 0.22 * smoothstep(0.45, 1.0, vLow.x) * (1.0 - smoothstep(0.0, 0.16, vLow.y)); /* the contact line */ ro = mix(ro, 1.0, vLow.x); if (vLow.y > 0.25 + 1.1 * (n4.g * 0.5 + n5.b * 0.5)) discard; sl *= 1.0 - vLow.x; damp0 = 1.0 - vLow.x;
+          k *= 1.0 - 0.55 * smoothstep(-0.001, -0.02, hw - abs(t)) * (plan || kind == 1.0 ? 0.0 : 0.5); k = mix(k, vec3(0.118, 0.092, 0.058) * (0.75 + 0.7 * n5.g), smoothstep(0.35, 0.9, low.x)); k *= 1.0 - 0.22 * smoothstep(0.45, 1.0, low.x) * (1.0 - smoothstep(0.0, 0.16, low.y)); /* the contact line */ ro = mix(ro, 1.0, low.x); if (low.y > 0.25 + 1.1 * (n4.g * 0.5 + n5.b * 0.5)) discard; sl *= 1.0 - low.x; damp0 = 1.0 - low.x;
         }
         // this morning's shower: same puddles as the ground around
         float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw); float in0 = smoothstep(0.1, 0.8, kind == 1.0 ? -sP : -sW); if (kind > 3.5 && kind < 8.5) in0 = 0.0; in0 *= damp0; pud *= in0; damp *= in0; if (kind == 3.0) pud *= 0.3;
         k *= 1.0 - (kind == 0.0 ? 0.26 : 0.42) * damp - 0.22 * pud; ro = mix(ro, 0.42, damp * 0.6); ro = mix(ro, 0.035, pud); sl *= 1.0 - 0.985 * pud;
-        diffuseColor.rgb = k * occ; gRough = ro; gNw = normalize(normalize(vGNw) + vec3(sl.x, 0.0, -sl.y) * (1.0 - 0.6 * smoothstep(40.0, 200.0, dist)));
+        diffuseColor.rgb = k * occ; gRough = ro; gNw = normalize(normalize(mix(vGNw, vec3(0.0, 1.0, 0.0), rise)) + vec3(sl.x, 0.0, -sl.y) * (1.0 - 0.6 * smoothstep(40.0, 200.0, dist)));
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz);');

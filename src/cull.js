@@ -91,7 +91,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const tiny = (o, s, k, lim, mirror) => { if (!o.isInstancedMesh) return k * (mirror && o.userData.thin ? Math.min(o.userData.thin, s.radius * 2) : s.radius * 2) < lim; const t = thingSize(o); return k * t < lim && sparse(o, t); };
   // userData.sight, on an object or a whole group: { mirror: false (never worth drawing in the water), hidden: (x, y, z) => something solid stands before it, seen from there,
   // level: (x, y, z) => this form is not the one for that distance }. Shadows are not affected.
-  const pixelsAt = (cam) => cam.projectionMatrix.elements[5] * ((cam === camera && LENS.tall) || (renderer.getRenderTarget()?.height ?? renderer.domElement.height)) / 2; // of a metre, a metre away
+  const pixelsAt = (cam) => cam.projectionMatrix.elements[5] * ((cam === camera && (LENS.tall || renderer.domElement.height)) /* the screen's lines, however many are worked out: no level changes with the sharpness */ || (renderer.getRenderTarget()?.height ?? renderer.domElement.height)) / 2; // of a metre, a metre away
   const away = []; let inWater = false;
   const vanish = (o, main) => { if (!o.visible) return; if (o.layers.mask) { const e = [o, o.layers.mask]; hidden.push(e); if (main) away.push(e); o.layers.mask = 0; } for (const c of o.children) vanish(c, main); };
   function hideSmall(cam, limit) {
