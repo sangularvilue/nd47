@@ -73,7 +73,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   // ---- on the walks: every party by itself, never one train behind the other (streams.js). Most are on the lines to
   // the gates, the others stroll round the circuits
   const all = Math.round(Math.max(total * 0.4, Math.min(total * WALKING, total - masses.count))), // however full the car parks are, the streams to the gates stay
-     stroll = flow.count ? 0.24 : 1; const taken = new Map(), fill = (C, k, home) => strollers(C, k, { rnd, party, walk: masses.walk, home, taken });
+     stroll = flow.count ? 0.24 : 1; const taken = new Map(), likes = (x, y) => (x > -10 && x < 80 && y > -930 && y < -340 ? 1 : 0.22) /* up the avenue towards the Dome, where everybody arrives */, fill = (C, k, home) => strollers(C, k, { rnd, party, walk: masses.walk, home, taken, likes });
   [0.5, 0.36, 0.14].forEach((v, l) => fill(routes.circuits.filter((c) => c.layer === l), all * stroll * v, false)); const came = (C, k, home) => stream(C, share(C, k, { gates, most: small ? 1.8 : 3.6 * (home ? 0.15 : 1) }), { rnd, party, walk: masses.walk, home, taken });
   // those who come in and those of the main walk share the same paths, so they are counted together
   if (flow.count) { const C = [...flow.circuits, ...march.circuits], k = Math.min(all * (1 - stroll) + total * EXTRA, total * 0.16); /* the lines would hold more, but then nobody is left to stand anywhere for a reason */ left.march = came(C.filter((c) => !c.home), k, false) + came(C.filter((c) => c.home), k * 0.12, true); }
