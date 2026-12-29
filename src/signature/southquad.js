@@ -1,6 +1,7 @@
 // Alumni and Dillon Halls, the Rockne Memorial, South Dining Hall and O'Shaughnessy Hall. Pages looked at (nothing of them is copied or shipped): tour.nd.edu/locations: alumni-hall, dillon-hall,
 // knute-rockne-memorial-gymnasium, oshaughnessy-hall, south-quad; residentiallife.nd.edu: alumni-hall, dillon-hall; dining.nd.edu and experience.nd.edu: south-dining-hall; National Register nomination 78000053.
 // Outlines, eaves and ridges: lidar 2017 read on a one metre grid. Assumed: every side no picture shows, depths, all that is smaller than about half a metre.
+import { nameOn } from './names.js';
 import { cage } from './hardware.js';
 import { layBoxes } from './massing.js';
 import { reworker } from './easthalls.js';
@@ -145,7 +146,8 @@ const HALLS = {
     for (const h of hs) { // a moulding round each arch and a hood over it; dark leaves with one small light each and a single pull between them
       hollow(F, T, h, 0.35, 0.1, LIME_D); F.flat(T, h.a, h.b, 0, 3, 0.12, IRON); band(F, T, h, 0.39, 0.03, 0.13, LIME); hood(h, 0.35, 0.17, 0.3, 0.13); const c = (h.a + h.b) / 2; F.flat(M, c - 0.03, c + 0.03, 0, 3, 0.135, shade(IRON, 0.35)); F.box(M, h.a, h.b, 0.12, 0.16, 0.03, 0.08, [0.4, 0.4, 0.39]);
       for (const s of [-0.57, 0.57]) { F.box(M, c + s - 0.28, c + s + 0.28, 0.12, 0.15, 1.66, 2.4, shade(IRON, 0.4)); F.flat(G, c + s - 0.22, c + s + 0.22, 1.72, 2.34, 0.155, [1, 1, 1]); } F.box(M, c + 0.05, c + 0.13, 0.12, 0.14, 1.0, 1.55, [0.36, 0.36, 0.35]); F.box(M, c + 0.07, c + 0.11, 0.17, 0.19, 1.06, 1.36, [0.4, 0.4, 0.39]); }
-    F.box(T, m - 3.05, m + 3.05, 0.35, 0.44, 3.38, 3.5, LIME); F.box(T, m - 3.05, m + 3.05, 0.35, 0.4, 3.5, 3.58, LIME_D); F.box(T, m - 2.1, m + 2.1, 0.35, 0.38, 3.78, 4.52, LIME); F.flat(T, m - 2.02, m + 2.02, 3.86, 4.44, 0.385, LIME_D); // the name panel, left blank
+    F.box(T, m - 3.05, m + 3.05, 0.35, 0.44, 3.38, 3.5, LIME); F.box(T, m - 3.05, m + 3.05, 0.35, 0.4, 3.5, 3.58, LIME_D); F.box(T, m - 2.45, m + 2.45, 0.35, 0.38, 3.66, 4.6, LIME); F.flat(T, m - 2.38, m + 2.38, 3.73, 4.53, 0.385, LIME_D); // the name in raised stone on its panel, in the campus' own capitals: the page shows an uncial
+    for (const [w, H, W, y] of [["O'Shaughnessy Hall", 0.27, 4.1, 4.18], ['Liberal and Fine Arts', 0.2, 3.7, 3.83]]) nameOn(gbs.fine || T, F, w, m, y, 0.386, LIME, { H, W });
     F.box(T, m - 3.1, m + 3.1, 0.3, 0.66, 4.8, 4.95, LIME); F.box(T, m - 3.0, m + 3.0, 0.3, 0.5, 4.68, 4.8, LIME); for (const e of [-1, 1]) { const s = m + e * 2.95; F.box(T, s - 0.08, s + 0.08, 0.35, 0.5, 4.05, 4.7, LIME); F.box(T, s - 0.16, s + 0.16, 0.35, 0.58, 3.85, 4.07, LIME); F.box(T, s - 0.11, s + 0.11, 0.35, 0.5, 3.7, 3.85, LIME_D); } // the moulding turns down at the ends on small blocks
     for (const s of [m - 3.32, m + 3.32]) { cage(F, gbs, s, 0.62, 2.72, { w: 0.12, h: 0.44, top: 3.35 }); F.box(M, s - 0.015, s + 0.015, 0.35, 0.64, 3.33, 3.36, [0.04, 0.04, 0.04]); F.box(M, s - 0.05, s + 0.05, 0.35, 0.38, 2.9, 3.4, [0.04, 0.04, 0.04]); }
     { const h = win(m, 4.8, 5.3, 9.3, {}), w = 1.6; F.wall(T, m - 3.1, m + 3.1, 4.95, 9.9, [h], 0.42, LIME, false); hollow(F, T, h, 0.42, 0.06, LIME_D); F.flat(G, h.a, h.b, h.y0, h.y1, 0.17, [1, 1, 1]); // three lights with stone posts between them, leads in the glass
@@ -235,8 +237,9 @@ function diningFront(P, gbs, tint) {
 Object.assign(HALLS, NEW_HALLS(oriel, look, breast));
 HALLS[SDH] = (P, gbs, tint, b) => {
   diningFront(P, gbs, tint); const D = gbs.trim;
-  for (const w of b.w) { if (w[5] !== 11.2 || w[4] > 0) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]); if (F.L < 6) continue; merlons(F, gbs, 0.1, F.L - 0.1, 0.02, 12.28, tint, { w: 1.7, h: 0.45 }); const n = Math.max(1, Math.round(F.L / 4.8)); for (let i = 0; i <= n; i++) { const s = Math.min(F.L - 0.42, Math.max(0.42, F.L * i / n)); if ((b.doors || []).some((d) => Math.abs((d[0] - w[0]) * F.d[0] + (d[1] - w[1]) * F.d[1] - s) < 2.6 && Math.abs((d[0] - w[0]) * F.n[0] + (d[1] - w[1]) * F.n[1]) < 2)) continue;
-    for (const [o, y0, y1] of [[0.85, -1.4, 4.6], [0.5, 4.6, 9.4]]) { F.box(gbs.plain, s - 0.4, s + 0.4, 0, o, y0, y1, tint, true); D.quad(F.P(s - 0.42, o + 0.03, y1), F.P(s + 0.42, o + 0.03, y1), F.P(s + 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), F.P(s - 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), ...U, LIME); } } }
+  for (const w of b.w) { if (w[5] !== 11.2 || w[4] > 0) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]); if (F.L < 6) continue; merlons(F, gbs, 0.1, F.L - 0.1, 0.02, 12.2, tint, { w: 1.7, h: 0.53 }); /* they stand in the coping (12.15 to 12.27): from 12.28 a slit of light showed below them */ const n = Math.max(1, Math.round(F.L / 4.8)); for (let i = 0; i <= n; i++) { const s = Math.min(F.L - 0.42, Math.max(0.42, F.L * i / n)); if ((b.doors || []).some((d) => Math.abs((d[0] - w[0]) * F.d[0] + (d[1] - w[1]) * F.d[1] - s) < 2.6 && Math.abs((d[0] - w[0]) * F.n[0] + (d[1] - w[1]) * F.n[1]) < 2)) continue;
+    for (const [o, y0, y1] of [[0.85, -1.4, 4.6], [0.5, 4.6, 9.4]]) { F.box(gbs.plain, s - 0.4, s + 0.4, 0, o, y0, y1, tint, true); D.quad(F.P(s - 0.42, o + 0.03, y1), F.P(s + 0.42, o + 0.03, y1), F.P(s + 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), F.P(s - 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), ...U, LIME);
+      { const i = o > 0.6 ? 0.48 : 0, V = [[0, y1 / B], [(o + 0.03) / B, y1 / B], [i / B, (y1 + 0.6) / B]]; gbs.plain.tri(F.P(s + 0.4, i, y1), F.P(s + 0.4, i, y1 + 0.6), F.P(s + 0.4, o + 0.03, y1), V[0], V[2], V[1], tint); gbs.plain.tri(F.P(s - 0.4, i, y1), F.P(s - 0.4, o + 0.03, y1), F.P(s - 0.4, i, y1 + 0.6), ...V, tint); } } } } // the last: cheeks of the slope
 };
 
 export function drawSouthQuad(b, gbs, tint) { if (!b.sq) return; for (const c of b.cuts || []) for (const h of c.hs) glaze(c.F, gbs, h, 0); (HALLS[b.id] || QUAD_HALLS[b.id])?.(turn(b.ax), gbs, tint, b); }

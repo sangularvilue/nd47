@@ -1,5 +1,5 @@
 // Light masts of the parking lots, the streets round the stadium and the sports fields, and the wire fences.
-// Places and heights: lidar 2017 (USGS 3DEP), one point for every mast; those of the fields checked against their shadows in the aerial of 2022 (USDA NAIP). Two masts of the practice fields
+// Places and heights: lidar 2017 (USGS 3DEP), one point for every mast of the older lots; those of the fields checked against their shadows in the aerial of 2022 (USDA NAIP). Two masts of the practice fields
 // stood where the indoor field is now and are left out. The running track shows no masts in either, so it has none here. The form of poles, arms and lamps is assumed.
 import { W, hash1 } from '../geo.js';
 import { TER } from '../terrain.js';
@@ -8,7 +8,9 @@ import { edgeSegs } from './edge.js';
 
 const TAU = Math.PI * 2, BRONZE = [0.055, 0.045, 0.038], ZINC = [0.36, 0.37, 0.38], LAMP = [0.62, 0.62, 0.6], CONC = [0.4, 0.39, 0.36];
 // lots: [height, [x, y] ...]
-const LOTS = [[13.1, [407.1, -698.8], [443.6, -698.3], [525.7, -694.9], [598.4, -693.7], [671.5, -693.4], [744.6, -692.1], [599.2, -765.5], [672.5, -764.4], [745.4, -763.8], [812.8, -763.1], [598.6, -843.5], [673, -843], [746.2, -842.1], [599.2, -921.8], [674.2, -920.6], [746.8, -920]],
+// The lots east of Joyce Drive and the first row before the stadium were laid out anew after that survey: their masts stand on every other island of the state's aerial (INDIANA in paving.data.js), two heads each; height as in the lot beside them
+const EAST = [[619.6, -683.2], [620.4, -774.4], [620.8, -822.8], [621.2, -871.3], [621.6, -919.5]].flatMap(([x, y]) => [0, 1, 2, 3].map((k) => [+(x + 36.25 * k).toFixed(1), +(y + 0.25 * k).toFixed(1)]));
+const LOTS = [[10.2, [413, -705.8], [449.4, -707.4], [485.9, -701.2], [522.3, -689.2], [558.3, -683.7], [577.8, -686], [577.9, -723.2], [812.8, -763.1], ...EAST],
   [10.2, [413.4, -736], [451, -735.5], [486.6, -735.3], [523.7, -734.8], [560.2, -734.6], [413.8, -777.2], [449.8, -776.9], [486.7, -776.7], [524.2, -776.1], [559.4, -776.2], [413.7, -825.5], [450.3, -825.3], [487, -824.7], [523.2, -824.7], [559.8, -824.3], [414.2, -874.2], [488.2, -873.7], [524.2, -873.5], [561.1, -873.1], [451.9, -918.2], [488.1, -917.9], [523.9, -917.6], [562, -917.6], [580.3, -801.1], [384, -751], [752.7, -548.1], [753.9, -577.9], [753.4, -609.8], [754, -640.3], [731.1, -408.8], [758.9, -435.1]]];
 // beside a street or a walk, one arm: [direction of the arm, height, places]
 const STREET = [[-Math.PI / 2, 7.9, [826.8, -652.9], [846.1, -658.8], [869.4, -658.5], [892.7, -658.2], [913.6, -658.1], [933.6, -658], [957.7, -658], [999.9, -656.1], [1026.8, -656.2], [1056.2, -655.9], [1086.7, -655.1], [1116.9, -655.1]], [0, 8, [915.4, -546.4], [915.7, -575.8], [915.9, -605.9], [916.4, -635.9]], [0, 8.5, [585.2, -985.2], [585.2, -1018.8], [585.2, -1052.1], [584.6, -1085.7]], [0, 8, [300.6, -943.9], [300.3, -963.9], [300.2, -984.5], [301, -1019], [299.6, -1040], [299, -1061.2], [298.1, -1082.9]]];
