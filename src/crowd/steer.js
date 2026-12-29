@@ -16,7 +16,7 @@ export function rows(rnd, p, room) {
 export function abreast(rnd, c, p) {
   c.wide ||= (() => { const l = []; for (let k = 0; k < c.len; k += 4) l.push(c.samples[k * 4 + 3]); return l.sort((a, b) => a - b)[Math.floor(l.length * 0.3)]; })();
   rows(rnd, p, Math.max(0.4, c.wide - (c.open ? 0.15 : 0.25)));
-  const w = Math.max(...p.who.map((q) => q.side)), lane = c.open ? 0.15 + rnd() * Math.max(0, c.wide - w - 0.15) : 0.25 + rnd() * Math.max(0.05, c.wide - w - 0.2);
+  const w = Math.max(...p.who.map((q) => q.side)), lane = c.open ? 0.15 + rnd() * Math.max(0, c.wide - w - 0.15) : p.who.some((q) => /Hand|Kid/.test(q.act)) ? 0.08 + rnd() * Math.max(0.05, c.wide - w - 0.35) /* near the edge people are drawn together, and hands would pass each other */ : 0.25 + rnd() * Math.max(0.05, c.wide - w - 0.2);
   const spot = (q, w) => { const off = lane + q.side, x = off / (1 + (off / w) ** 4) ** 0.25; return [x, q.back + Math.min(5, (off - x) * 1.1)]; }, hold = (q) => /Hand|Kid/.test(q.act);
   for (let k = 1; k < p.who.length; k++) { const q = p.who[k]; if (hold(q) && hold(p.who[k - 1])) continue; for (let t = 0; t < 24; t++) { let hit = false; for (let j = 0; j < k && !hit; j++) for (const w of NARROW) { const a = spot(q, w), b = spot(p.who[j], w); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.56) { hit = true; break; } } if (!hit) break; q.back += 0.15; } }
   return lane;
