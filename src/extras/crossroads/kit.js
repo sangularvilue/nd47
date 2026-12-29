@@ -90,7 +90,7 @@ export class Front {
     }
   }
   reveal(a, b, y0, y1, d, G = this.p.brick) { const P = (x, o, h) => this.P(x, o, h), f = (A, B, C, D) => (G.edges ? G.face(A, B, C, D, PALE2, [0, 0, 0, 0]) : G.quad(A, B, C, D, [0, 0], [d, 0], [d, y1 - y0], [0, y1 - y0], ONE)); f(P(a, 0, y0), P(a, -d, y0), P(a, -d, y1), P(a, 0, y1)); f(P(b, -d, y0), P(b, 0, y0), P(b, 0, y1), P(b, -d, y1)); f(P(a, -d, y1), P(b, -d, y1), P(b, 0, y1), P(a, 0, y1)); f(P(a, 0, y0), P(b, 0, y0), P(b, -d, y0), P(a, -d, y0)); }
-  grille(t, w, y0, y1, d = 0.32) { const a = t - w / 2, b = t + w / 2; this.holes.push({ a, b, h0: y0, h1: y1 }); this.reveal(a, b, y0, y1, d); this.p.grille.quad(this.P(a, -d, y0), this.P(b, -d, y0), this.P(b, -d, y1), this.P(a, -d, y1), [0, 0], [w, 0], [w, y1 - y0], [0, y1 - y0], ONE); }
+  grille(t, w, y0, y1, d = 0.32) { const a = t - w / 2, b = t + w / 2, x = w > 1.4 ? 10 : 0; /* the shader tells wide ones (1.7) by this */ this.holes.push({ a, b, h0: y0, h1: y1 }); this.reveal(a, b, y0, y1, d); this.p.grille.quad(this.P(a, -d, y0), this.P(b, -d, y0), this.P(b, -d, y1), this.P(a, -d, y1), [x, 0], [x + w, 0], [x + w, y1 - y0], [x, y1 - y0], ONE); }
   slot(t, w, y0, y1, d = 0.7) { const a = t - w / 2, b = t + w / 2; this.holes.push({ a, b, h0: y0, h1: y1 }); this.reveal(a, b, y0, y1, d); this.p.stone.face(this.P(a, -d, y0), this.P(b, -d, y0), this.P(b, -d, y1), this.P(a, -d, y1), DARK, [0, 0, 0, 0]); this.box(this.p.stone, a - 0.08, b + 0.08, y0 - 0.16, y0, 0, 0.07, PALE); }
   // brick pier; steps: heights where it steps back under a sloping stone cap. It ends in a stepped precast cap
   pier(t, w, h0, h1, { out = 0.42, steps = [], cap = 0.42 } = {}) {
@@ -136,6 +136,15 @@ export class Front {
     for (let i = 0; i < lights; i++) { // each leaf: two stiles, a deep foot rail with its kick plate, a head rail, a pull on both sides of the meeting stile
       const s = a + lw * i + 0.06, t = a + lw * (i + 1) - 0.06, k = oak ? 0.115 : 0.07, foot = y0 + (oak ? 0.3 : 0.24), top = dh - 0.06; for (const [u, v] of [[s, s + k], [t - k, t]]) bar(u, v, y0 + 0.02, top, 0, 0.06, FR, p.near); bar(s + k, t - k, y0 + 0.02, foot, 0, 0.055, FR, p.near); bar(s + k, t - k, top - 0.12, top, 0, 0.055, FR, p.near); bar(s + 0.05, t - 0.05, y0 + 0.04, y0 + 0.2, 0.055, 0.068, PULL, p.near);
       const x = i % 2 ? s + k / 2 : t - k / 2; bar(x - 0.017, x + 0.017, y0 + 0.8, y0 + 1.45, 0.1, 0.135, PULL, p.near); for (const y of [0.86, 1.36]) bar(x - 0.012, x + 0.012, y0 + y, y0 + y + 0.03, 0.05, 0.11, PULL, p.near); }
+  }
+  // painted steel door of a plant room or a stair: frame, leaves with hinges and a lever, a light over a single leaf
+  steelDoor(t, w, y0, h, leaves = 1) {
+    const p = this.p, a = t - w / 2, b = t + w / 2, y1 = y0 + h, d = 0.24, C = [0.50, 0.485, 0.44], F = [0.43, 0.415, 0.375], head = leaves === 1 ? y0 + 2.2 : y1 - 0.06; this.holes.push({ a, b, h0: this.h0, h1: y1 }); this.reveal(a, b, y0, y1, d, p.stone);
+    const bar = (u0, u1, v0, v1, o0, o1, c, g = p.stone) => this.box(g, u0, u1, v0, v1, o0 - d, o1 - d, c); p.stone.face(this.P(a, -d, y0), this.P(b, -d, y0), this.P(b, -d, head), this.P(a, -d, head), F, [0, 0, 0, 0]); for (const [u, v] of [[a, a + 0.06], [b - 0.06, b]]) bar(u, v, y0, y1, 0, 0.09, F); bar(a, b, head, head + 0.06, 0, 0.09, F); bar(a, b, y1 - 0.06, y1, 0, 0.09, F);
+    if (leaves === 1) { this.glassPane(a + 0.06, b - 0.06, head + 0.06, y1 - 0.06, -d); this.frameOf(a + 0.06, w - 0.12, head + 0.06, y1 - head - 0.12, [[a + 0.06, head + 0.06], [b - 0.06, head + 0.06], [b - 0.06, y1 - 0.06], [a + 0.06, head + 0.06], [b - 0.06, y1 - 0.06], [a + 0.06, y1 - 0.06]]); }
+    const lw = (w - 0.12) / leaves; for (let i = 0; i < leaves; i++) { const u0 = a + 0.06 + lw * i + 0.006, u1 = u0 + lw - 0.012, k = i % 2 ? 1 : -1, x = i % 2 || leaves === 1 ? u0 + 0.09 : u1 - 0.09; void k; bar(u0, u1, y0 + 0.012, head - 0.006, 0, 0.045, C); bar(u0 + 0.04, u1 - 0.04, y0 + 0.05, y0 + 0.28, 0.045, 0.05, PULL, p.near);
+      bar(x - 0.03, x + 0.03, y0 + 0.98, y0 + 1.16, 0.045, 0.06, BRONZE, p.near); bar(Math.min(x, x + (i % 2 || leaves === 1 ? 0.12 : -0.12)), Math.max(x, x + (i % 2 || leaves === 1 ? 0.12 : -0.12)), y0 + 1.06, y0 + 1.085, 0.085, 0.105, BRONZE, p.near); const hx = i % 2 || leaves === 1 ? u1 : u0; for (const y of [0.3, 1.1, head - y0 - 0.35]) bar(hx - 0.012, hx + 0.012, y0 + y, y0 + y + 0.12, 0.045, 0.065, F, p.near); }
+    this.box(p.stone, a - 0.14, b + 0.14, y1, y1 + 0.24, 0, 0.05, PALE);
   }
   // tall stone ornament beside an entrance: a shaft with a foot, a middle block and a pointed head
   ornament(t, h0, h1) {

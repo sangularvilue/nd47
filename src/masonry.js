@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
 import { settle } from './baked.js';
+import { homeAt } from './opposite.js';
 
 const blank = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
 export const MAS = { d: { value: blank(170, 170, 168) }, n: { value: blank(128, 128, 255) }, cube: { value: null }, on: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, metals: [], lite: false };
@@ -118,7 +119,7 @@ export const glassUniforms = (sh) => { sh.uniforms.uSurr = MAS.cube; sh.uniforms
 
 // Rooms behind the glass. uv: bays and storeys, rect: the opening inside one bay. emi = light coming out, cov = blind or curtain right behind the pane (lit by daylight)
 export const ROOM_GLSL = NOISE + `
-      float rmCurt = 1.0; // 0: an office or classroom, blinds but no curtains
+      float rmCurt = 1.0; // 1: a home with curtains, 0: panes of the plain glass, blinds only, -1: an office or classroom
       // insect screen before the lower sash: a dull grey that swallows most of the reflection
       float flyScreen(vec2 uv, vec4 rect, float seed) { return step(0.34, mH(vec2(seed, 33.0))) * step(fract(uv.y), mix(rect.y, rect.w, 0.49)); }
       void roomLook(vec2 uv, vec3 V, vec3 N, float seed, vec4 rect, float fine, out vec3 emi, out vec4 cov) {
@@ -127,21 +128,22 @@ export const ROOM_GLSL = NOISE + `
         vec2 cell = floor(uv) + seed; vec3 ro = vec3(fract(uv), 0.0);
         vec3 tt = (step(0.0, rd) - ro) / rd; float t = min(min(tt.x, tt.y), tt.z); vec3 hp = ro + rd * t;
         float r = mH(cell), r2 = mH(cell + 13.7), r3 = mH(cell + 29.1), r4 = mH(cell + 47.9), shd = 1.0 - clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0), lit = step(mix(0.84, 0.62, shd), r), warm = step(0.45, r4);
-        vec3 wall = r3 < 0.55 ? vec3(0.62, 0.58, 0.50) : r3 < 0.8 ? vec3(0.66, 0.67, 0.66) : r3 < 0.9 ? vec3(0.34, 0.42, 0.50) : vec3(0.52, 0.36, 0.26);
+        if (rmCurt < -0.5) warm = step(0.85, r4); // tubes in the ceiling, few desk lamps
+        vec3 wall = rmCurt < -0.5 ? (r3 < 0.6 ? vec3(0.64, 0.62, 0.56) : vec3(0.60, 0.62, 0.62)) : r3 < 0.55 ? vec3(0.62, 0.58, 0.50) : r3 < 0.8 ? vec3(0.66, 0.67, 0.66) : r3 < 0.9 ? vec3(0.34, 0.42, 0.50) : vec3(0.52, 0.36, 0.26);
         vec3 col = wall; float glow = 0.0;
         if (t == tt.z) {
           float dx = hp.x - 0.5 - (r2 - 0.5) * 0.4;
           if (hp.y < 0.24 && abs(dx) < 0.22) col = vec3(0.16, 0.11, 0.07);                                           // desk
-          if (hp.y > 0.38 && hp.y < 0.74 && r4 > 0.3 && abs(dx - 0.1) < 0.13) col = r2 < 0.4 ? vec3(0.05, 0.09, 0.22) : r2 < 0.7 ? vec3(0.62, 0.55, 0.40) : vec3(0.25, 0.07, 0.06);   // poster, picture
-          if (r3 > 0.45 && r3 < 0.75 && hp.y < 0.72 && hp.x > 0.72) col = mix(vec3(0.20, 0.12, 0.07), vec3(0.10 + 0.4 * mH(floor(vec2(hp.x * 46.0, hp.y * 9.0)) + seed)), step(0.22, fract(hp.y * 9.0)) * fine);   // bookcase
+          if (rmCurt > -0.5 && hp.y > 0.38 && hp.y < 0.74 && r4 > 0.3 && abs(dx - 0.1) < 0.13) col = r2 < 0.4 ? vec3(0.05, 0.09, 0.22) : r2 < 0.7 ? vec3(0.62, 0.55, 0.40) : vec3(0.25, 0.07, 0.06);   // poster, picture
+          if (r3 > 0.45 && r3 < 0.75 && hp.y < (rmCurt > -0.5 ? 0.72 : 0.26) && hp.x > 0.72) col = mix(vec3(0.20, 0.12, 0.07), vec3(0.10 + 0.4 * mH(floor(vec2(hp.x * 46.0, hp.y * 9.0)) + seed)), step(0.22, fract(hp.y * 9.0)) * fine);   // bookcase
           if (r3 < 0.3 && hp.y < 0.68 && hp.x < 0.24 && hp.x > 0.04) col = vec3(0.17, 0.10, 0.06);                     // door
           float q = length(vec2(hp.x - 0.5 - (r2 - 0.5) * 0.7, (hp.y - 0.36) * 1.2)); glow = lit * warm * (0.10 / (0.02 + q * q * 9.0)); // desk lamp on the wall
         } else if (t == tt.y) {
           if (rd.y > 0.0) { col = vec3(0.80); vec2 q = abs(fract(hp.xz * vec2(2.0, 2.0)) - 0.5); if (q.x < 0.10 && q.y < 0.34) glow = lit * (1.0 - warm) * 7.0; }
           else { col = r4 < 0.5 ? vec3(0.20, 0.13, 0.08) : vec3(0.24, 0.25, 0.27); if (r2 > 0.5 && abs(hp.x - 0.5) < 0.28 && hp.z > 0.3 && hp.z < 0.75) col = vec3(0.30, 0.10, 0.08); }
-        } else if (hp.y < 0.5 && r2 > 0.6 && hp.z > 0.35 && hp.z < 0.8) col = vec3(0.20, 0.15, 0.11);               // wardrobe on the side wall
+        } else if (rmCurt > -0.5 && hp.y < 0.5 && r2 > 0.6 && hp.z > 0.35 && hp.z < 0.8) col = vec3(0.20, 0.15, 0.11);               // wardrobe on the side wall
         vec3 lamp = mix(vec3(0.80, 0.92, 1.0), vec3(1.0, 0.66, 0.34), warm);
-        emi = col * (vec3(0.055, 0.063, 0.070) * mix(0.5, 1.0, clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0)) * exp(-hp.z * 2.6) + lamp * lit * (0.16 + glow) * (1.0 + 1.1 * shd) * (1.0 - 0.35 * hp.z)); // on the shaded side more people have a lamp on, and the eye has opened to it
+        emi = col * (vec3(0.055, 0.063, 0.070) * mix(1.35, 1.0, clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0)) * (0.36 + 0.64 * exp(-hp.z * 2.6)) /* daylight thrown back from wall to wall: without it an unlit room under a half drawn blind was pure black */ + lamp * lit * (0.16 + glow) * (1.0 + 1.1 * shd) * (1.0 - 0.35 * hp.z)); // on the shaded side more people have a lamp on, and the eye has opened to it
         // what hangs in the window
         vec2 wq = clamp((ro.xy - rect.xy) / (rect.zw - rect.xy), 0.0, 1.0); float h = mH(cell + 61.3), a = 0.0; vec3 cc = vec3(0.70, 0.67, 0.60); float fold = 1.0;
         if (rmCurt < 0.5 && h > 0.76) h = h < 0.88 ? 0.5 : 0.0;
@@ -196,7 +198,7 @@ export function furnishPanes(g) {
   const P = g.attributes.position.array, U = g.attributes.uv.array, C = g.attributes.color.array, n = P.length / 9, is = (t, ...v) => v.every((x, k) => Math.abs(U[t * 6 + k] - x) < 1e-6);
   for (let t = 0; t + 1 < n; t++) {
     if (!is(t, 0, 0, 1, 0, 1, 1) || !is(t + 1, 0, 0, 1, 1, 0, 1)) continue; const o = t * 9, q = o + 15, dx = P[o + 3] - P[o], dz = P[o + 5] - P[o + 2], w = Math.hypot(dx, dz), h = P[q + 1] - P[o + 1]; if (Math.abs(P[o + 4] - P[o + 1]) > 0.02 || Math.hypot(P[q] - P[o], P[q + 2] - P[o + 2]) > 0.02 || w < 0.35 || w > 4.2 || h < 0.5 || h > 4.2) { t++; continue; }
-    const id = 10 + Math.floor((((P[o] * 3.17 + P[o + 1] * 5.31 + P[o + 2] * 4.73 + 0.25) % 997) + 997) % 997), put = (k) => { const x = P[k * 3] - P[o], z = P[k * 3 + 2] - P[o + 2]; U[k * 2] = (x * dx + z * dz) / (w * w); U[k * 2 + 1] = (P[k * 3 + 1] - P[o + 1]) / h; C[k * 3] = w; C[k * 3 + 1] = h; C[k * 3 + 2] = id; };
+    const id = 10 + Math.floor((((P[o] * 3.17 + P[o + 1] * 5.31 + P[o + 2] * 4.73 + 0.25) % 997) + 997) % 997) + (homeAt(P[o] + dx / 2, -P[o + 2] - dz / 2) ? 0 : 2000), put = (k) => { const x = P[k * 3] - P[o], z = P[k * 3 + 2] - P[o + 2]; U[k * 2] = (x * dx + z * dz) / (w * w); U[k * 2 + 1] = (P[k * 3 + 1] - P[o + 1]) / h; C[k * 3] = w; C[k * 3 + 1] = h; C[k * 3 + 2] = id; };
     for (let j = t - 1; j >= 0 && C[j * 9 + 2] < 9; j--) { let on = true; for (let k = j * 3; k < j * 3 + 3; k++) { const x = P[k * 3] - P[o], z = P[k * 3 + 2] - P[o + 2], s = (x * dx + z * dz) / w, y = P[k * 3 + 1] - P[o + 1] - h; if (Math.abs(x * dz - z * dx) > 0.03 * w || s < -0.03 || s > w + 0.03 || y < -0.02 || y > w * 1.3) on = false; } if (!on) break; for (let k = 0; k < 3; k++) put(j * 3 + k); } // the pieces of an arched head, drawn just before it
     for (let k = 0; k < 6; k++) put(t * 3 + k); t++;
   } return g;
@@ -210,7 +212,7 @@ export function plainGlass(mat, key = '', old = 0.35) {
         vec3 pgRoom = vec3(0.0); vec4 pgCov = vec4(0.0); float pgId = -1.0;
         #ifdef USE_COLOR
         if (vColor.z > 9.5) { // a window known to furnishPanes: width, height, 10 + its number
-          vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; pgId = floor(vColor.z + 0.5) - 10.0; vec2 s = vColor.xy; uCell = vec3(s + vec2(1.2, 1.6), 5.5); rmCurt = 0.0; vec4 r = vec4(vec2(0.6, 0.9), vec2(0.6, 0.9) + s) / uCell.xyxy;
+          vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; pgId = floor(vColor.z + 0.5) - 10.0; float pgWork = step(1500.0, pgId); pgId -= 2000.0 * pgWork; /* 2000 up: an office or classroom */ vec2 s = vColor.xy; uCell = vec3(s + vec2(1.2, 1.6), 5.5); rmCurt = -pgWork; vec4 r = vec4(vec2(0.6, 0.9), vec2(0.6, 0.9) + s) / uCell.xyxy;
           roomLook(min(mix(r.xy, r.zw, vPgU), vec2(0.995)), v, n, pgId, r, 1.0 - smoothstep(0.02, 0.07, length(fwidth(vPgU * s))), pgRoom, pgCov); diffuseColor.rgb = max(pgCov.rgb * pgCov.a, vec3(0.008));
         }
         #endif`)

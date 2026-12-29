@@ -72,6 +72,7 @@ function pierced(M, a, d, b0, b1, y0, y1, holes, n) { // wall in the plane a, lo
   q(at, b1, y0, y0, y1, y1);
 }
 function outW(P, c) {
+  if (c === 'plain' && P.every((p) => p[2] > 0.69 && p[2] < 1.72 && p[1] < 48.9)) return true; // the stone foot of the bake: the picture has brick there
   if (/^slate/.test(c) && P.every((p) => (p[0] < 54.6 || p[0] > 72.6) && p[1] > 16.4 && p[1] < 27.2 && p[2] < 16.2)) return true; // porch roofs, with what ran on inside the hall
   if (c === 'brick' && inSide(P)) return true;
   if (P.every((p) => p[0] < 51.6 && p[1] > 16.4 && p[1] <= 21.05 && p[2] < 16.2)) return true; // the west porch's north end
@@ -89,7 +90,7 @@ function eaves(T, x0, x1, z0, z1, y, l, sides) { // band, brackets and boxed eav
 function washington(l, Mesh) {
   uv0 = [38, 1.6667];
   const B = new Mesh(), T = new Mesh(), S = new Mesh(), a0 = 54.2, a1 = 73.1, b0 = 17.1, y = 13.85, top = 18.75;
-  const course = (p, q) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]), o = [(p[1] - q[1]) / n * 0.05, (q[0] - p[0]) / n * 0.05]; if (l < 3) for (const [h, d, c] of [[0.3, 1.4, FOOT], [1.8, 0.2, TRIM], [5.0, 0.2, TRIM], [9.2, 0.2, TRIM]]) { const P = [p[0] + o[0], p[1] + o[1]], Q = [q[0] + o[0], q[1] + o[1]]; wall(T, P, Q, h, h + d, c, 0.7); face(T, [[...P, h + d], [...Q, h + d], [...q, h + d], [...p, h + d]], c, 0.7); } };
+  const course = (p, q) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]), o = [(p[1] - q[1]) / n * 0.05, (q[0] - p[0]) / n * 0.05]; if (l < 3) for (const [h, d, c] of [[1.8, 0.2, TRIM], [5.0, 0.2, TRIM], [9.2, 0.2, TRIM]]) { const P = [p[0] + o[0], p[1] + o[1]], Q = [q[0] + o[0], q[1] + o[1]]; wall(T, P, Q, h, h + d, c, 0.7); face(T, [[...P, h + d], [...Q, h + d], [...q, h + d], [...p, h + d]], c, 0.7); } };
   const run = (p, q, y1) => { wall(B, p, q, 0.3, y1); course(p, q); };
   // the block behind the hall
   run([a0, b0], [a0, BACK], y - 0.3); run([a1, BACK], [a1, b0], y - 0.3); run([a1, b0], [a0, b0], y - 0.3);
@@ -100,7 +101,9 @@ function washington(l, Mesh) {
   // low wings: west 21 to 26.4, hipped; east the same with a flat-roofed part north of it. Their fronts with the windows are the bake's
   run([a0 + 0.3, 21], [48.2, 21], 10.2); run([48.2, 26.4], [52, 26.4], 10.2);
   run([78.8, b0], [a1 - 0.3, b0], 10.2); run([75, 26.4], [78.8, 26.4], 10.2);
-  course([78.8, 26.42], [78.8, b0 - 0.02]); course([48.2, 20.98], [48.2, 26.42]); // the stone foot goes on round the ends of the wings: the bake let the brick run into the lawn there
+  course([78.8, 26.42], [78.8, b0 - 0.02]); course([48.2, 20.98], [48.2, 26.42]);
+  // brick down into the ground on every side, no stone foot (tour.nd.edu washington-hall); the bake's walls end at 0.7 m, the lawn falls to 0.5 m in the north
+  for (const [a, c, d, e] of [[56.7, 70.3, -2.6, 26.1], [51.8, 75.1, 26.1, 45.2], [49.8, 77.1, 30.03, 39.97], [54.12, 72.08, 45.2, 48.5]]) for (const [p, q] of [[[a, d], [a, e]], [[a, e], [c, e]], [[c, e], [c, d]], [[c, d], [a, d]]]) wall(B, p, q, 0.3, 0.72);
   for (const [f, g, s, r, hi, end] of [[21, 26.4, -1, 23.85, 14.2, 50.9], [21.9, 26.4, 1, 24.15, 14.1, 76.1]]) {
     const o = s < 0 ? 47.8 : 79.2, i = s < 0 ? 54.6 : 72.7, n = f - (s < 0 ? 0.4 : 0), m = g + 0.4, u = 10.3; const q = (...P) => slope(S, ...(s < 0 ? P : P.reverse()));
     q([i, n, u], [o, n, u], [end, r, hi], [i, r, hi]); q([o, m, u], [i, m, u], [i, r, hi], [end, r, hi]); if (s < 0) slope(S, [o, n, u], [o, m, u], [end, r, hi]); else slope(S, [o, m, u], [o, n, u], [end, r, hi]);
