@@ -119,17 +119,22 @@ function mulchMaterial(im, aniso, small) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.62 + 0.38 * texture2D(normalMap, vNormalMapUv).b;');
   });
 }
-// a planted strip along a car park (signature/paving.js): bark heaped a little, rounded off to both sides
-const strip = ([[x0, y0], , [x1, y1]]) => { const long = y1 - y0 > x1 - x0, B = long ? x1 - x0 : y1 - y0; return { wide: true, len: long ? y1 - y0 : x1 - x0, a: long ? [x0, y0] : [x0, y1], u: long ? [0, 1] : [1, 0], n: long ? [1, 0] : [0, -1], D: () => B }; };
+// a planted bed anywhere (signature/paving.js, signature/arrival.js): bark heaped a little, rounded off to both sides. It is laid across the outline, whatever its shape, square to the longest side; one with something in its middle stays flat
+function strip(o) {
+  if (o.hl?.length) return null; const m = o.length, len = (i) => Math.hypot(o[(i + 1) % m][0] - o[i][0], o[(i + 1) % m][1] - o[i][1]); let k = 0; for (let i = 1; i < m; i++) if (len(i) > len(k)) k = i;
+  const p = o[k], q = o[(k + 1) % m], L = len(k), u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], n = [u[1], -u[0]], R = o.map(([x, y]) => [(x - p[0]) * u[0] + (y - p[1]) * u[1], (x - p[0]) * n[0] + (y - p[1]) * n[1]]), s0 = Math.min(...R.map((r) => r[0])), s1 = Math.max(...R.map((r) => r[0]));
+  const cut = (s) => { const t = Math.min(s1 - 0.01, Math.max(s0 + 0.01, s0 + s)), c = []; R.forEach((a, i) => { const b = R[(i + 1) % m]; if (a[0] > t !== b[0] > t) c.push(a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0])); }); c.sort((a, b) => a - b); let w = [0, 0]; for (let i = 0; i + 1 < c.length; i += 2) if (c[i + 1] - c[i] > w[1] - w[0]) w = [c[i], c[i + 1]]; return w; };
+  return { wide: true, len: s1 - s0, a: [p[0] + u[0] * s0, p[1] + u[1] * s0], u, n, D: (s) => { const w = cut(s); return Math.max(0.05, w[1] - w[0]); }, O: (s) => cut(s)[0] };
+}
 // a low mound of mulch per run, its front sloping into the lawn; darker where plants stand and in the cut
 function bedMeshes(beds, mat, scene, lite) {
   const tiles = new Map(), ROWS = lite ? [[0, 0.08], [0.55, 0.115], [1, 0.05]] : [[0, 0.08], [0.22, 0.1], [0.5, 0.115], [0.74, 0.105], [0.9, 0.078], [1, 0.048]], WIDE = [0, 0.05, 0.12, 0.2, 0.28, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92, 0.97, 1].map((k) => [k, k < 0.04 ? 0.08 : k > 0.99 ? 0.05 : k > 0.95 ? 0.13 : 0.2]), narrow = ROWS, out = [];
   for (const r of beds) { const ROWS = r.wide ? WIDE : narrow;
     const k = Math.floor(r.a[0] / 90) + ',' + Math.floor(r.a[1] / 90); let t = tiles.get(k); if (!t) tiles.set(k, t = { o: [], p: [], c: [], i: [] });
     const n = Math.max(4, Math.ceil(r.len / (lite ? 1 : 0.4))), R = ROWS.length + 2, v0 = t.p.length / 3;
-    for (let a = 0; a <= n; a++) { const s = r.len * (0.7 * (0.5 - 0.5 * Math.cos(Math.PI * a / n)) + 0.3 * a / n), D = r.D(s), end = Math.min(1, Math.min(s, r.len - s) / 0.3);
+    for (let a = 0; a <= n; a++) { const s = r.len * (0.7 * (0.5 - 0.5 * Math.cos(Math.PI * a / n)) + 0.3 * a / n), D = r.D(s), O = r.O ? r.O(s) : 0, end = Math.min(1, Math.min(s, r.len - s) / 0.3);
       for (let b = 0; b < R; b++) {
-        const skirt = b - ROWS.length, d = skirt < 0 ? 0.02 + (D - 0.02) * ROWS[b][0] : D + 0.012 + skirt * 0.03, x = r.a[0] + r.u[0] * s + r.n[0] * d, y = r.a[1] + r.u[1] * s + r.n[1] * d, wob = hash1((x * 40) | 0) * 0.012;
+        const skirt = b - ROWS.length, d = skirt < 0 ? 0.02 + (D - 0.02) * ROWS[b][0] : D + 0.012 + skirt * 0.03, x = r.a[0] + r.u[0] * s + r.n[0] * (O + d), y = r.a[1] + r.u[1] * s + r.n[1] * (O + d), wob = hash1((x * 40) | 0) * 0.012;
         t.o.push(skirt < 0 ? 0 : 0.05 + skirt * 0.13); t.p.push(x, TER.h(x, y) + (skirt < 0 ? 0.048 + (ROWS[b][1] - 0.048) * end + wob * (ROWS[b][0] < 1 ? 1 : 0) : skirt === 0 ? 0.03 : -0.12), -y);
         let ao = skirt >= 0 ? 0.4 : ROWS[b][0] >= 1 ? 0.74 : 0.62 + 0.38 * Math.min(1, d / 0.6); if (skirt < 0) for (const q of r.near || []) { const e = Math.hypot(q[0] - x, q[1] - y) / q[2]; if (e < 1.35) ao *= 0.42 + 0.58 * Math.max(0, (e - 0.35)); } t.c.push(ao * 1.2, ao * 1.2, ao * 1.2);
       } }
@@ -263,7 +268,7 @@ export async function build(ctx) {
       L.forEach(([q, [a, c]], i) => { const e = q.m9; a *= q.sc[0]; c *= q.sc[2]; im.setMatrixAt(i, m.set(e[0] * a, 0, e[6] * c, q.x, 0, 1, 0, q.h + 0.06, e[2] * a, 0, e[8] * c, -q.y, 0, 0, 0, 1)); }); im.name = 'planting-foot'; im.computeBoundingSphere(); group.add(im); } }
   for (const [name, list] of Object.entries(items)) addType(name, list);
   const late = lite || quality === 'low' ? null : { tuft: addType('tuft', [], 4000), litter: addType('litter', [], 1500) };
-  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy()), lite), bedsM = [...bedMeshes(plan.beds, mulch, scene, lite), ...bedMeshes((data.mulch || []).map(strip), mulch, scene, lite)]; if (stage) installMaterial(mulch, null);
+  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy()), lite), bedsM = [...bedMeshes(plan.beds, mulch, scene, lite), ...bedMeshes((data.mulch || []).map(strip).filter(Boolean), mulch, scene, lite)]; if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
   if (maps?.bed) for (const b of plan.beds) if (b.o) maps.bed(b.o);                    // no lawn growing through the bark
   // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along
