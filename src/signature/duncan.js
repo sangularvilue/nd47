@@ -57,6 +57,9 @@ export function drawDuncan(b, gbs, tint) {
   }
   const E = new Face(P(CH.u1, CH.v0), P(CH.u1, CH.v2));
   for (const h of chapelLights()) { E.fill(gbs, h, 0, { ...h.k, rev: LIME_D, nx: h.k.n > 1 ? [0.5] : [] }); E.flat(T, h.a - 0.16, h.b + 0.16, h.y1, h.y1 + 0.2, 0.03, LIME); if (h.y0 > 4) E.flat(T, h.a - 0.12, h.a, h.y0, h.y1, 0.03, LIME), E.flat(T, h.b, h.b + 0.12, h.y0, h.y1, 0.03, LIME); }
+  { // brown copper leaders with hopper heads, where the court's pictures show them: beside the porch, between the third and fourth window, at the north end; on the wing behind the court between each two windows
+    const D = gbs.detail || T, C = [0.10, 0.058, 0.038], back = new Face(P(-353.25, -540.35), P(-366.55, -540.35)), pipe = (F, s, y) => { F.box(D, s - 0.06, s + 0.06, 0.03, 0.15, 0.1, y - 0.5, C); F.box(D, s - 0.17, s + 0.17, 0, 0.28, y - 0.5, y - 0.12, C); F.box(D, s - 0.05, s + 0.05, 0.05, 0.2, y - 0.12, y + 0.25, C); for (let h = 1.5; h < y - 1; h += 2.4) F.box(D, s - 0.09, s + 0.09, 0, 0.16, h, h + 0.06, C); };
+    for (const s of [0.45, 9.6, E.L - 0.4]) pipe(E, s, 7.9); for (const s of [3.33, 9.97]) pipe(back, s, 10.4); }
   for (const [s, w, e, pk] of DORMERS) gable(E, gbs, s - w / 2, s + w / 2, -0.4, 0.06, CH.e - 0.35, e, pk, [win(s, w > 3 ? 1.1 : 0.55, CH.e + 0.35, e - 0.15, { n: w > 3 ? 2 : 1, ring: 0.14, z: 0.2 })], tint, { back: (pk - CH.e) / 1.207 + 0.35 });
   for (const [s, w, e] of DORMERS) for (const k of [-1, 1]) { const x = s + k * (w / 2 - 0.02), d = (e - CH.e) / 1.207, uv = (o, y) => [o / 1.6, y / 1.6], t = [[0, CH.e - 0.3], [-d - 0.3, e], [0, e]]; if (k < 0) t.reverse(); gbs.plain.tri(...t.map(([o, y]) => E.P(x, o, y)), ...t.map(([o, y]) => uv(o, y)), tint); } // cheeks of the dormers
   { // the lower gable at the north end: its peak stands over the window, 3.2 m from the court, and its roof runs down further to the west than to the east; the blind niche under the window
