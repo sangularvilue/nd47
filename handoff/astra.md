@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 29 Dec 2026 · Lip texture and head sheets
+
+[Compare film materials](../docs/character/cast.html#surface) and [inspect Reed’s profile](../docs/character/evidence/quiet-sheet.png). f89a2f0 adds the lipDetail default and lip-detail.mjs to the shared recipe and skin path. Adopt the film passes together with resolve.py. 79c9e64 adds Save head sheet under Performance & export. Include character.html, stage.mjs and studio.mjs together. [§§79–81](../docs/character/HANDOFF.md) cover the matched render, Humanoit licensing and test commands. No campus or runtime service changes.
+
 ## 29 Dec 2026 · Eye study
 
 [Review the eye retake](../docs/character/cast.html#focus). 8b27a88 updates the shared iris, optical calibration and film lighting. The follow-up adds lid shading in WebGL and Cycles. Include iris.mjs when packaging. See [§§77–78](../docs/character/HANDOFF.md) for reproduction, eye coverage and remaining issues. No campus changes.

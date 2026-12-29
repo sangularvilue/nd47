@@ -14,7 +14,7 @@ const actors = require('../../assets/character/audition.json');
     assert.deepEqual(await page.locator('#grid a').evaluateAll(links =>
       links.map(a => new URL(a.href).searchParams.get('actor'))), actors.map(a => a.name));
     assert.deepEqual(await page.locator('img[src="evidence/cast.png"]').evaluate(i => [i.naturalWidth, i.naturalHeight]), [2240, 1004]);
-    for (const [i, length] of [7.75, 1, 7.75, 1, 3, 3, 2].entries()) {
+    for (const [i, length] of [7.75, 1, 1, 7.75, 1, 3, 3, 2].entries()) {
       const video = page.locator('video').nth(i);
       assert.ok(Math.abs(await video.evaluate(v => v.duration) - length) < 0.002);
       await video.evaluate(v => { v.muted = true; return v.play(); });
@@ -30,6 +30,15 @@ const actors = require('../../assets/character/audition.json');
       await sheet.decode();
       return [sheet.width, sheet.height];
     }), [2240, 896]);
+    const split = page.locator('#skinMove');
+    for (const key of ['Home', 'End']) {
+      await split.press(key);
+      const value = key === 'Home' ? '0%' : '100%';
+      assert.equal(await page.locator('#skinPair').evaluate(el => el.style.getPropertyValue('--cut')), value);
+    }
+    const pair = page.locator('#skinPair');
+    await pair.click({ position: { x: (await pair.boundingBox()).width / 4, y: 26 } });
+    assert.equal(await split.inputValue(), '25');
     const cards = page.locator('#portraits a');
     assert.equal(await cards.count(), actors.length);
     await page.waitForFunction(() => [...document.querySelectorAll('#portraits img')].every(i => i.complete));

@@ -1519,3 +1519,11 @@ Use CHARACTER_CPU_CANVAS=1 for comparable film bakes. Cloud Chromium spent over 
 * In Face or Body, choose Performance & export → Save head sheet. Playback pauses. Four square WebGL views use the same time, 28° vertical field, 0.865 m radius and soft light. Angles are camera azimuths. Head turns in the take remain visible. Each export uses the active tier. Crowd is excluded.
 
 Run `CHARACTER_CPU_CANVAS=1 node tools/character/head-sheet.cjs /tmp/Reed.png` against port 4173. [Reed at frame 115](evidence/quiet-sheet.png) passed the download, four distinct panels, dimensions, time, recipe, viewport and camera-state checks. The side view exposes a smooth jaw-to-throat junction. Dark patches remain in the rear groom. This sheet uses the interactive renderer.
+
+## 81 · Surface motion review
+
+[Drag the comparison](cast.html#surface) or [play the one-second retake](evidence/quiet-skin.mp4). Film changes in f89a2f0, §79 motion command, source frames 110–133, 512 square with 10 Cycles samples. ffprobe reports 24 H.264 frames and 1.000 seconds each of video and AAC. The first two frames show closed lips. The vowel opens by the sixth. The lids cover the eyes on frames 13–14, then reopen. Stubble is prominent under the mouth. The eyes and cheeks still have limited response to the vowel. The [longer quiet take](evidence/quiet-reading.mp4) predates these material changes. Neither take is tracked acting.
+
+Repeat the sheet test with `CHARACTER_CPU_CANVAS=1 node tools/character/head-sheet.cjs /tmp/Imani.png Imani`. [Imani](evidence/quiet-sheet-imani.png) passed the same assertions at frame 115. The repeated spacing and width of the long curls are particularly visible in profile. Her crown exposes the underlying red-brown shell. Prioritize the spacing, part and coverage before tuning highlights.
+
+`node tools/character/cast-page.cjs` and `node tools/character/age-study-test.cjs` passed on the checkout. Rebuilt with `node tools/character/package.cjs "$out" --review` after adding Imani. Verified ZIP integrity, compared quiet assets and editor modules byte for byte with the archive and server, then reran cast-page.cjs with STUDIO_URL=http://127.0.0.1:3000/. All eight videos played and the slider responded to keyboard and pointer input.

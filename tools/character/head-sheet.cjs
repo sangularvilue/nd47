@@ -4,7 +4,8 @@ const { readFileSync } = require('node:fs');
 
 runCache(async page => {
   const url = new URL(page.url());
-  url.search = '?test=1&take=quiet&actor=Reed&frame=115';
+  const actor = process.argv[3] || 'Reed';
+  url.search = new URLSearchParams({ test: 1, take: 'quiet', actor, frame: 115 });
   await page.setViewportSize({ width: 850, height: 630 });
   await page.goto(url.href);
   await page.waitForFunction(() => window.ready);
@@ -18,7 +19,7 @@ runCache(async page => {
   const promise = page.waitForEvent('download');
   await page.click('#sheet');
   const file = await promise;
-  assert.match(file.suggestedFilename(), /^Reed-\w+-4\.792s\.png$/);
+  assert.equal(file.suggestedFilename(), actor + '-' + before[0].level + '-4.792s.png');
   assert.deepEqual(await state(), before);
   const png = readFileSync(await file.path());
   assert.equal(png.readUInt32BE(16), 1024);

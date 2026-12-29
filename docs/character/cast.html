@@ -52,10 +52,21 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #rangeCards span { display:block; background:url('evidence/quiet-range.jpg') var(--x) var(--y)/500% 200%; aspect-ratio:1; border-radius:8px; margin-bottom:6px }
 #rangeCards a:hover span { outline:2px solid #a8e5cb }
 @media(max-width:740px){#rangeCards {grid-template-columns:repeat(2,minmax(0,1fr))}}
+#surface { margin:44px 0 }
+#surface h2 { margin:0 0 16px }
+#surface .study { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr); gap:28px }
+#skinPair { position:relative; aspect-ratio:1; overflow:hidden; border-radius:10px; --cut:50%; touch-action:pan-y }
+#skinPair img { position:absolute; inset:0; height:100%; border-radius:0; pointer-events:none; user-select:none }
+#skinPair img:last-child { clip-path:inset(0 0 0 var(--cut)) }
+#skinPair::after { content:""; position:absolute; left:var(--cut); top:0; bottom:0; width:1px; background:#fff9; pointer-events:none }
+#skinMove { width:100%; accent-color:#a8e5cb; cursor:ew-resize; margin:0; height:36px }
+#surface .study video { aspect-ratio:1 }
+#surface .labels { display:flex; justify-content:space-between; font-size:14px }
+@media (max-width:740px) { #surface .study { grid-template-columns:minmax(0,1fr) } }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
+<a href="#surface">Skin and lips</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
 <section id="reading">
 <video id="take" controls playsinline preload="auto" data-file="evidence/quiet-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
@@ -97,6 +108,25 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Reed, Soren and Imani in WebGL with the new lid shading. These adult presets have facial ageing at full strength.</p>
 <a href="evidence/quiet-eye-web.jpg"><img src="evidence/quiet-eye-web.jpg" alt="Three WebGL portraits on the same vowel"></a>
 </details>
+</section>
+<section id="surface">
+<h2>Reed · Skin and lips</h2>
+<div class="study">
+<div>
+<div id="skinPair">
+<img src="evidence/quiet-skin-before.png" alt="Earlier Cycles portrait of Reed at frame 52">
+<img src="evidence/quiet-skin-after.png" alt="Same pose with revised scattering, skin detail and lip highlights">
+</div>
+<input id="skinMove" type="range" min="0" max="100" value="50" aria-label="Width of earlier portrait">
+<div class="labels"><a href="evidence/quiet-skin-before.png">Earlier · 768 px</a><a href="evidence/quiet-skin-after.png">Revised · 768 px</a></div>
+</div>
+<div>
+<video controls playsinline loop preload="metadata" src="evidence/quiet-skin.mp4" aria-label="Reed saying May with revised skin and lip surfaces"><track kind="captions" label="English" srclang="en" src="evidence/collar.vtt"></video>
+<p>Drag across the portrait to compare frame 52. Watch the lower lip catch the light as Reed says “May” in the one-second retake. The clip uses the same licensed recording and estimated facial timing as the longer reading.</p>
+<p><a href="../../character.html?take=quiet&amp;actor=Reed&amp;frame=115">Edit Reed at the vowel ↗</a> · <a href="evidence/quiet-skin-check.json">Check the matched poses</a> · <a href="evidence/quiet-sheet.png">Reed in WebGL</a> · <a href="evidence/quiet-sheet-imani.png">Imani in WebGL</a></p>
+<small>In the editor, open Skin and adjust Lip texture. The slider changes the fine grooves. Cycles renders the wet highlights separately.</small>
+</div>
+</div>
 </section>
 <section id="range">
 <h2>Ten faces at the same vowel</h2>
@@ -208,6 +238,27 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <h2>Inspect the source</h2>
 <p><a href="../../assets/character/audition.json">Ten recipes</a> · <a href="../../assets/character/audition-track.json">Full performance</a> · <a href="evidence/cast-audit.json">Landmark measurements</a> · <a href="../../assets/character/NOTICE.md">Credits</a></p>
 <script type="module">
+const skinPair = document.getElementById('skinPair');
+const skinMove = document.getElementById('skinMove');
+function moveSplit() {
+  skinPair.style.setProperty('--cut', skinMove.value + '%');
+  skinMove.setAttribute('aria-valuetext', skinMove.value + '% earlier, ' + (100 - skinMove.value) + '% revised');
+}
+skinMove.oninput = moveSplit;
+moveSplit();
+function dragSplit(event) {
+  const bounds = skinPair.getBoundingClientRect();
+  skinMove.value = (event.clientX - bounds.left) * 100 / bounds.width;
+  moveSplit();
+}
+skinPair.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  skinPair.setPointerCapture(event.pointerId);
+  dragSplit(event);
+};
+skinPair.onpointermove = event => {
+  if (skinPair.hasPointerCapture(event.pointerId)) dragSplit(event);
+};
 const take = document.getElementById('take');
 // Simple static servers may omit byte ranges. A local Blob makes the
 // 1 MB reading seekable even there, including in the offline review bundle.
