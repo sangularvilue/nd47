@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 29 Dec 2026 · Quieter speech and portrait rig
+
+[Review ten faces](../docs/character/cast.html#ensemble) or [open Imani at frame 115](../character.html?take=quiet&actor=Imani&frame=115). f25aa90 exposes articulation mix and 247e71c revises eye aim, eyelids, stubble and long curls. The film validator also accepts the exact quiet take with its original licensed voice clock. See [handoff §§70–74](../docs/character/HANDOFF.md). Keep this in isolated review. The ten portraits use maximum maturity to stress the rig, and the acting and age cues still need work.
+
 ## 28 Dec 2026 · Reed reading and matched retakes
 
 [Play the reading and step through it](../docs/character/cast.html#reading) or [switch actors at frame 123](../character.html?take=mature&actor=Reed&frame=123). b7f8101 supplies the film rig, registered reflectance map, browser eye and dental shading and moving brow folds. 4043859 adds the 7.75-second Cycles clip, review controls and later mouth correction. Use the updated editor and bottom row of retakes to see the lip change. [Sections 68–69](../docs/character/HANDOFF.md) cover rebuilding, checks, attribution and known problems. No campus changes. The synthetic appearance and estimated speech timing still fail the film goal.

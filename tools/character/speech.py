@@ -54,12 +54,14 @@ def licensed(take):
     performance = take.get("clip")
     if not isinstance(performance, dict) or not isinstance(performance.get("delivery"), dict):
         return False
-    # The cast reading adds authored control tracks and restraint to the
-    # original licensed audio and phone timing. Accept this exact take only.
+    # Require an exact authored take and the original licensed voice clock.
     if "tracks" in performance:
-        cast = json.loads((ROOT / "assets/character/audition-track.json").read_text())
-        if performance == cast and all(cast.get(k) == clip[k] for k in ("audio", "duration", "phones", "text")):
-            return True
+        for name in ("audition-track.json", "quiet-track.json"):
+            cast = json.loads((ROOT / "assets/character" / name).read_text())
+            if performance == cast and all(
+                cast.get(k) == clip[k] for k in ("audio", "duration", "phones", "text")
+            ):
+                return True
     delivery = dict(performance["delivery"])
     if "eyeKeys" in delivery:
         keys = delivery.pop("eyeKeys")
