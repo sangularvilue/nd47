@@ -22,6 +22,7 @@ export function prepareQuadHalls(data, lean) {
   n.w.push([...F([U1, 180.4], [U1, 98]), -1, 6.1, 0], [...F([U1, 98], [U1, 88.3]), -1, 5.19, 0], [...F([U1, 99.1], [U1, 88.3]), 5.19, 5.19, 2.7], [...F([U1, 190.5], [U1, 180.4]), -1, 5.6, 0], [...F([U1, 188.8], [U1, 180.4]), 5.6, 5.6, 2.9], [...F([263.6, 180.4], [263.6, 188.8]), 5.6, 5.6, 2.9]);
   n.m.push([...P((U1 + 263.6) / 2, 184.6), (263.6 - U1) / 2, 4.2, 0, 5.6, 1, 2.9, 0, '6b7078']);
   n.w = n.w.filter((w) => !(w[4] < 0 && [[w[0], w[1]], [w[2], w[3]]].every((p) => Math.abs(at(n, p)[0] - EU) < 0.3))); n.m.push([...P(EU - 4.5, 93.7), 4.5, 5.4, 0, 6.1, 1, 3.4, 0, '6b7078']);
+  if (data.roads) for (const [v, w, from] of [[138.7, 6.8, 237.2], [102.4, 4.4, 236.8], [174.9, 3, 236.4]]) data.roads.push({ t: 'footway', f: 1, w, br: 0, n: '', p: [P(from, v), P(U0 - 0.05, v)] }); // paved from the walk to the porches (Indiana imagery 2022; the northern one taken to be like them)
   if (data.doors) for (const [a, c, main] of PORCH) data.doors.push([...P(U1, (a + c) / 2), ...P(-1, 0), main, NDH]);
 }
 
