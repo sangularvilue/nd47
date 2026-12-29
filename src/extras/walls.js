@@ -158,7 +158,7 @@ export const BRICK_GLSL = NOISE + `
       // the mix as one pixel sees it from further off: up to three courses by two bricks, each counted by the share of the pixel it fills. Dark and pale ones stay to be seen where the joints are gone.
       // Exact shares cost no more than loose samples and do not sparkle when one walks; from about 50 m on the pixel is taken a little wider, which calms the rest
       vec3 wlMix(vec2 m, vec2 id0, vec2 dx, vec2 dy) {
-        vec3 s = vec3(0.0); float z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); vec2 f = (abs(dx) + abs(dy)) / vec2(0.2133333, 0.0677333); f *= 1.0 + 0.3 * smoothstep(0.6, 1.2, max(f.x, f.y)); f = clamp(f, vec2(0.02), vec2(1.0, 2.0));
+        vec3 s = vec3(0.0); float z = (mN(m * 0.31 + id0) - 0.5) * (0.18 - 0.08 * uWlV.w); vec2 f = (abs(dx) + abs(dy)) / vec2(0.2133333, 0.0677333); f *= 1.0 + 0.3 * smoothstep(0.6, 1.2, max(f.x, f.y)); f = clamp(f, vec2(0.02), vec2(1.0, 2.0));
         float y0 = m.y / 0.0677333 - 0.5 * f.y;
         for (int i = 0; i < 6; i++) {
           float row = floor(y0) + float(i / 2), hd = uWlV.z > 0.5 && mod(row, uWlV.z) < 0.5 ? 1.0 : 0.0, wx = min(f.x * (1.0 + hd), 1.0), x0 = m.x / 0.2133333 * (1.0 + hd) + (hd > 0.5 ? 0.5 : 0.5 * mod(row, 2.0)) - 0.5 * wx, c = floor(x0) + float(i - i / 2 * 2);
@@ -185,11 +185,11 @@ export const BRICK_GLSL = NOISE + `
         if (px > 0.12) { soft = smoothstep(1.2, 4.0, px); tint = mix(wlMix(m, id0, dx, dy), uWlMean, smoothstep(3.0, 7.0, px)); }
 #endif
         if (px > 0.12 && soft > 0.0) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
-          float L = max(0.0, log2(px) + 1.2 - 0.5 * uWlV.w), s = exp2(floor(L)); vec2 q = m / (uWlV.w > 0.5 ? vec2(0.19, 0.125) : vec2(0.30, 0.0903));   // hand-pressed bricks differ one by one: grains, not streaks along the courses
+          float L = max(0.0, log2(px) + 1.2 - 0.5 * uWlV.w), s = exp2(floor(L)); vec2 q = m / (uWlV.w > 0.5 ? vec2(0.19, 0.125) : vec2(0.20, 0.0903));   // hand-pressed bricks differ one by one: grains, not streaks along the courses
           float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
-          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35) * (1.0 - 0.6 * uWlV.w)) * (uWlV.x * 2.0 + 0.16) * mix(0.75, 1.35, uWlV.w) * soft; }
+          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35) * (1.0 - 0.6 * uWlV.w)) * (uWlV.x * 2.0 + 0.16) * mix(0.52, 1.35, uWlV.w) * soft; }
         if (near > 0.0) {
-          float h = wlPick(id), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
+          float h = wlPick(id), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.18 - 0.08 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
           vec3 c = h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb;
           c *= (1.0 + 2.0 * v * uWlV.x) * (1.0 + u * 2.0 * uWlV.y * vec3(1.0, 0.0, -1.4));
           vec2 f = m * vec2(9.0, 5.0) + id * 7.7; c *= 1.0 + (mN(f) - 0.5) * (0.12 + uWlV.x) * (1.0 - 0.6 * uWlV.w);             // fire marks across a face

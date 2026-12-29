@@ -155,18 +155,21 @@ const LEAF_END = `#include <lights_fragment_end>
   #define SPREAD 1.0
   #endif
   #if NUM_DIR_LIGHTS > 0
-    { float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ); vec3 before = reflectedLight.directDiffuse; gDeep = 0.25 + 0.75 * smoothstep( 0.02, 0.35, into );
+    { // the inner leaves of a broadleaf are dark in the skin, but light that has gone through leaves is gold: against photographs of October crowns the shaded side was 2 to 3 stops too dark
+      vec3 glow = gTrans * (uThin > 0.5 ? mix(clamp(pow(0.16 / (dot(gTrans, vec3(0.21, 0.72, 0.07)) + 0.01), 0.7), 1.0, 1.7), 1.0, vCr.x) : 1.0); glow = mix(glow, vec3(dot(glow, vec3(0.21, 0.72, 0.07))), 0.17);
+      if (uThin > 0.5) { vec3 g1 = glow / max(max(glow.r, glow.g), 1e-4); glow *= pow(max(g1, vec3(0.03)), vec3(0.9, 0.9, 0.35) * (1.0 - 0.7 * vCr.x) * smoothstep(0.42, 0.8, g1.g)); }      // each leaf on the way takes its share again: through yellow leaves light turns to gold, through green ones it gets greener
+      float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ); vec3 before = reflectedLight.directDiffuse; gDeep = 0.25 + 0.75 * smoothstep( 0.02, 0.35, into );
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.35 * into ) * SPREAD;
       if (uThin < 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( 0.065 + 0.18 * vCr.z * vCr.z );      // no conifer is black inside
       #ifdef BAKED
         #ifdef SHELL
-        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * ( 0.32 * ( 0.38 + 0.62 * vCr.z * vCr.z ) + 0.95 * vCr.x * vCr.x * into * ( 0.15 + 0.85 * vCr.z ) );      // light that came through other leaves has their colour and goes on the way the sun shines: against the sun the rim glows, the inside, with many leaves between, stays dark (photographs: median 80 to 95 of 255, a twentieth above 200)
+        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * glow * vCr.y * ( 0.6 * ( 0.26 + 0.74 * vCr.z * vCr.z ) + 0.95 * vCr.x * vCr.x * into * ( 0.15 + 0.85 * vCr.z ) );      // light that came through other leaves has their colour and goes on the way the sun shines: against the sun the rim glows, the inside, with many leaves between, stays dark (photographs: median 80 to 95 of 255, a twentieth above 200)
         #else
         if (uThin > 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * mix( material.diffuseColor, gTrans, 0.5 ) * vCr.y * 0.36 * ( 0.6 + 0.4 * vCr.z );      // sunlight handed on from leaf to leaf
         #endif
       #endif
       // what comes through leaves is used up on the way in: against the sun a crown is dark between its boughs (gDeep). With the sun behind us, and in the shade of a hall (vCr.y = 0), it keeps its colour inside
-      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, DEEP(0.2), vCr.y * gDeep);
+      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, uThin > 0.5 ? DEEP(0.36) : DEEP(0.2), vCr.y * gDeep);
       #ifdef PINE
       // a pine is open: against the sun light comes in between its boughs from all sides, and most is missing low down
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( gDeep - 0.25 ) * PINE * ( 1.0 - 0.6 * vCr.z );
@@ -180,7 +183,7 @@ export const LEAF_AO = `
   { float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
   #ifdef GI_NL
     #ifdef SHELL
-    own = mix(0.34, 1.0, own);
+    own = mix(0.38, 1.05, own);
     #elif defined(BAKED)
     own = mix(0.34, 1.05, own * own);
     #else
@@ -190,9 +193,9 @@ export const LEAF_AO = `
     // and dark leaves are lifted in their own colour (their skin mirrors the sky), or the film curve closes them like crevices
     own = mix(own, uThin > 0.5 ? 0.64 + 0.3 * own : 0.3 + 0.7 * own, leafShade); vec3 open = material.diffuseColor + gTrans + 0.012; leaf = mix(leaf, open * clamp(pow(0.17 / dot(open, vec3(0.21, 0.72, 0.07)), 1.35), 1.0, uThin > 0.5 ? 2.6 : 1.45), leafShade);
   #else
-    own = mix(0.42, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
+    own = mix(0.48, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
   #endif
-  own *= mix(1.0, DEEP(0.35), gDeep * (uThin < 0.5 ? 0.4 : 1.0) * (1.0 - leafShade)); reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; if (uThin < 0.5) reflectedLight.indirectDiffuse *= NEEDLE_SKY; /* conifers are dark green in the shade, never black (photographs against the sun: 0.045 to 0.07) */ reflectedLight.indirectSpecular *= own * 0.6; }`;
+  own *= mix(1.0, uThin > 0.5 ? DEEP(0.48) : DEEP(0.35), gDeep * (uThin < 0.5 ? 0.4 : 1.0) * (1.0 - leafShade)); reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; if (uThin < 0.5) reflectedLight.indirectDiffuse *= NEEDLE_SKY; /* conifers are dark green in the shade, never black (photographs against the sun: 0.045 to 0.07) */ reflectedLight.indirectSpecular *= own * 0.6; }`;
 export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.94, 0.94, 0.6);';
 
 // Twig sprays with a baked normal and a number for every leaf: colour, tilt and light change from leaf to leaf, exactly at the leaf's edge.
@@ -240,12 +243,13 @@ const BAKED_MAP = `
           tint = mix(vTint, vTint + vTurn, clamp(vMix + (id - 0.5) * 0.8, 0.0, 1.0)); float i3 = fract(id * 7.7 + vSd * 13.0 + fQ), i4 = fract(id * 5.3 + vSd * 7.7 + fQ * 1.3), lum = dot(tint, vec3(0.21, 0.72, 0.07));
           tint = mix(tint, vec3(max(tint.r, tint.g) * 0.95, tint.g * 0.62, tint.b * 0.6), 0.75 * smoothstep(0.35, 0.5, tint.g / max(tint.r, 1e-3)) * smoothstep(0.62, 0.98, i3)); tint = mix(tint, vec3(0.2, 0.1, 0.045), 0.6 * step(0.955, i2));
           // a third of them have not turned like the rest: green left over, or ochre and browning in from the edge
-          tint = mix(tint, vTint * vec3(0.8, 0.95, 0.9), 0.75 * (1.0 - smoothstep(0.11, 0.17, i4))); float ochre = smoothstep(0.17, 0.2, i4) * (1.0 - smoothstep(0.32, 0.38, i4)); tint = mix(tint, vec3(1.18, 0.86, 0.36) * lum, 0.7 * ochre);
-          // inside the crown leaves turn last or are dry already: olive green and brown between the yellow
+          vec3 rind = vTint + vTurn; float ripe = 1.0 - smoothstep(0.72, 1.0, rind.g / max(rind.r, 1e-3));          // a crown that has turned is gold all through, only one still green outside is green inside
+          tint = mix(tint, vTint * mix(vec3(0.8, 0.95, 0.9), vec3(0.98, 0.9, 0.8), ripe), 0.75 * (1.0 - smoothstep(0.11, 0.17, i4))); float ochre = smoothstep(0.17, 0.2, i4) * (1.0 - smoothstep(0.32, 0.38, i4)); tint = mix(tint, vec3(1.18, 0.86, 0.36) * lum, 0.7 * ochre);
+          // inside the crown leaves turn last or are dry already: olive green or old gold, and brown, between the yellow
           float deep = 1.0 - smoothstep(0.1, 0.75, vCr.x), i5 = fract(id * 11.3 + vSd * 5.9 + fQ * 0.7); lum = dot(tint, vec3(0.21, 0.72, 0.07));
-          tint = mix(tint, vec3(0.78, 1.08, 0.24) * lum * 0.8, (0.35 + 0.5 * deep) * (1.0 - smoothstep(0.1 + 0.28 * deep, 0.16 + 0.28 * deep, i5))); tint = mix(tint, vec3(1.75, 0.8, 0.32) * lum * 0.68, (0.4 + 0.45 * deep) * smoothstep(0.93 - 0.22 * deep, 0.97 - 0.2 * deep, i5));
+          tint = mix(tint, mix(vec3(0.78, 1.08, 0.24), vec3(1.3, 0.97, 0.18), ripe) * lum * 0.8, (0.35 + 0.5 * deep) * (1.0 - smoothstep(0.1 + 0.28 * deep, 0.16 + 0.28 * deep, i5))); tint = mix(tint, vec3(1.75, 0.8, 0.32) * lum * 0.68, (0.4 + 0.45 * deep) * smoothstep(0.93 - 0.22 * deep, 0.97 - 0.2 * deep, i5));
           if (far < 0.9) tint *= mix(vec3(1.0), vec3(0.62, 0.45, 0.36), ochre * (1.0 - far) * (1.0 - smoothstep(0.55, 0.97, textureGrad(map, fUv, vec2(0.008, 0.0), vec2(0.0, 0.008)).a)));
-          diffuseColor.rgb *= tint * mix(vec3(1.0), lt.rgb * 2.5, 1.0) * (0.36 + 0.24 * i2);
+          diffuseColor.rgb *= tint * mix(vec3(1.0), lt.rgb * 2.5, 1.0) * (0.28 + 0.4 * i2);
         #else
         diffuseColor.rgb *= tint * lt.rgb * 2.5 * (uThin < 0.5 ? 1.0 + 0.5 * i2 : 0.42 + 0.4 * i2);
         #ifdef NEEDLES
@@ -302,7 +306,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = ''; if (V.needle && V.baked) m.defines.NEEDLES = V.sp === 'pine' ? '15.0' : '3.0'; if (V.sp === 'pine') m.defines.PINE = '0.32';
   patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : ''), (sh) => {
-    share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.045, 0.045, 0.04, 0.04, 0.026, 0.024, 0.032, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 }, uReach, uOn });            // needles let hardly any light through
+    share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.026, 0.026, 0.04, 0.04, 0.026, 0.024, 0.022, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 }, uReach, uOn });            // needles let hardly any light through
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun; ${V.needle ? `varying float vNd; uniform vec4 uReach; uniform float uOn; ${NEARNESS}` : ''}`)
       .replace('#include <begin_vertex>', leafBegin(mid, shrub, !V.con && !shrub, V.needle))
       .replace('#include <shadowmap_vertex>', `
@@ -559,8 +563,8 @@ export async function settleTrees(data, dir = 'data/') {
   const spruces = (t) => { if (t[3] && !t[4] && Math.hypot(t[0] + 715, t[1] + 120) < 75 && t[2] > 0.9) { t[4] = 'spruce'; t[5] = 'spruceO'; t[6] = [1.05, 1]; } }; // Carroll's Norway spruces, bare low down
   for (const t of data.trees) { const k = key(t[0], t[1]), m = to.get(k), l = lean.get(k); if (kind.has(k)) { const c = kind.get(k); t[3] = c[2]; if (c[3]) t[4] = c[3]; spruces(t); } if (l) { t.key = placeKey(t); t[0] = l[2]; t[1] = l[3]; t[7] = [l[4], l[5]]; } else if (m) { t.key = placeKey(t); t[0] = m[2]; t[1] = m[3]; } }
   for (const [x, y, h, con, sp, l] of lake.add) { const t = [x, y, h / 16, con, sp || undefined]; spruces(t); if (l) t[7] = l; data.trees.push(t); }
-  // God Quad and South Quad the same way (tools/foliage/quadtrees.py), by the place where a tree stands now
-  const quad = await fetch(dir + 'quad_trees.json').then((r) => r.json()).catch(() => null); if (quad) { const at = (x, y) => { let b = null, d = 1.6; for (const t of data.trees) { const e = Math.hypot(t[0] - x, t[1] - y); if (e < d) { d = e; b = t; } } return b; };
+  // God Quad and South Quad the same way (tools/foliage/quadtrees.py), then the other quads and the avenue (areatrees.py), by the place where a tree stands now
+  for (const quad of await Promise.all(['quad_trees.json', 'campus_trees.json'].map((n) => fetch(dir + n).then((r) => r.json()).catch(() => null)))) if (quad) { const at = (x, y) => { let b = null, d = 1.6; for (const t of data.trees) { const e = Math.hypot(t[0] - x, t[1] - y); if (e < d) { d = e; b = t; } } return b; };
     for (const [x, y, w] of quad.width) { const t = at(x, y); if (t) t[6] = [w, 1]; } for (const [x, y, con, sp] of quad.kind) { const t = at(x, y); if (t && !t[5] && (con !== t[3] || !t[4])) { t[3] = con; t[4] = sp || undefined; if (con) t[6] = undefined; } }
     const no = new Set(quad.drop.map(([x, y]) => at(x, y))); data.trees = data.trees.filter((t) => !no.has(t)); for (const [x, y, h, con, sp] of quad.add) data.trees.push([x, y, h / 16, con, sp || undefined]); }
 }
@@ -603,9 +607,9 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     if (v.con && !v.fans && !t[5] && v.sp !== 'pine' && by.limbed && h > 5 && v.cb * h / v.top < 2.1) { const reach = v.crown.r * slim * h / v.top; if (kerb(t[0], t[1]) < reach + 0.2) { v = by.limbed[0]; slim = 1; } }      // over a kerb or a walk the lower boughs are taken off
     const s = h / v.top, form = t[6] || [1, 1], wide = form[0] * slim * girth * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     const deep = rk === 'purple' ? 0.12 : 1; // a purple crown is so dark that the usual play of lightness made some of them black
-    ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05 * deep); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
+    ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05 * deep); ramp(rk, turn - (v.shell ? 0.45 : 0.33), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07 * deep; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
-    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 0.77 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else if (rk === 'hemlock' || t[5]) { c2.multiplyScalar(1.35); /* the shade inside is green, not black; olive in the light, on photographs of the Grotto */ } else { c1.b *= 1.2; c2.r *= 0.95; c2.b *= 1.25; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
+    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 0.77 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else if (rk === 'hemlock' || t[5]) { c2.multiplyScalar(1.35); /* the shade inside is green, not black; olive in the light, on photographs of the Grotto */ } else { c1.b *= 1.05; c2.r *= 0.95; c2.b *= 1.1; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide)); if (t[7]) { m4.elements[4] = t[7][0] * s; m4.elements[6] = -t[7][1] * s; }          // a trunk leaning out over the water
     // leaves keep their real size whatever the tree's scale
     return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1) * form[1], v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };
@@ -649,7 +653,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     near.sort((a, b) => a.d - b.d); while (n0 < near.length && near[n0].d < r0 * r0) n0++;
     // too many close trees (the lake woods): pull the rings in rather than overflow
     const lim1 = near.length > max1 ? Math.sqrt(near[max1 - 1].d) : r1, lim0 = n0 > max0 ? Math.sqrt(near[max0 - 1].d) : r0, e1 = Math.min(r1, lim1), e0 = Math.min(r0, lim0, e1 * 0.8);
-    U.lod.value.set(e0 * 0.42, e0, e1 * 0.86, e1); const out2 = e1 * e1, in2 = out2 * 0.865;
+    U.lod.value.set(e0 * 0.6, e0, e1 * 0.86, e1); const out2 = e1 * e1, in2 = out2 * 0.865;
     for (const t of trees) { const far = t.d > (t.far && !snap ? in2 : out2); if (snap || t.far === undefined || t.d >= R2) { t.f = far ? 1 : 0; moving.delete(t); } else if (far !== t.far) moving.add(t); t.far = far; t.inst[1] = t.f; }
     for (const v of used) { v.F.n = 0; v.SH.n = 0; }
     for (const t of trees) if (t.f > 0 || t.far) { t.fi = t.v.F.n; put(t.v.F, t.v.F.n++, t); }

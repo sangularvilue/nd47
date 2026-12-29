@@ -47,7 +47,7 @@ function sprayGeometry(K, rng, tier) {
 }
 
 // measured against the flat sprays on the same pixels, tree by tree, in the sun, against it and in the shade of a hall: all the light, light of the sky, and what the shade of a hall adds
-const GAIN = { spruce: ['1.50, 1.62, 1.75', 0.86, 1.62], bspruce: ['1.50, 1.62, 1.95', 0.66, 1.90], hemlock: ['1.35, 1.55, 1.80', 0.44, 2.15], pine: ['2.15, 2.10, 1.85', 1.02, 1.42], arbor: ['1.70', 1.35, 1] };
+const GAIN = { spruce: ['1.42, 1.50, 1.38', 0.86, 1.62], bspruce: ['1.50, 1.62, 1.95', 0.66, 1.90], hemlock: ['1.10, 1.18, 1.02', 0.56, 2.15], pine: ['2.15, 2.10, 1.85', 1.02, 1.42], arbor: ['1.70', 1.35, 1] };
 function material(K, id, tier, L) { // L: the light of leaves, from eztrees.js, so that near and far agree
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.62, envMapIntensity: 0.45 }); m.defines = { ...(m.defines || {}), BAKED: '', NEEDLE_SKY: '3.4', ...(id === 'pine' ? { PINE: '0.32' } : {}) };
   return patch(m, 'needles' + id + tier, (sh) => { Object.assign(sh.uniforms, L.uniforms, { uReach, uTime: G.time });
@@ -75,7 +75,7 @@ function material(K, id, tier, L) { // L: the light of leaves, from eztrees.js, 
           float blur = smoothstep(0.0008, 0.005, px); h = mix(h, 0.5, 0.6 * blur);
           float half_ = ${K.w.toFixed(5)} * n * ${K.form === 1 ? '(1.0 + 1.6 * one)' : '1.0'} * (1.0 - 0.7 * y * y * y) * (1.0 + 0.6 * blur); if (abs(x) > half_ || y > 0.72 + 0.28 * h2) discard;
           col *= (0.95 + 0.6 * h) * (0.62 + 0.5 * smoothstep(0.0, 0.45, y)); col *= 1.0 + 0.16 * smoothstep(0.7, 0.0, abs(abs(x) / half_ - 0.45)) * step(px, 0.0004); if (n < 1.5 && nh(vec2(i, vQ.z + 3.0)) > 0.992 - 0.03 * (1.0 - vCr.z)) col = vec3(0.30, 0.17, 0.08); }
-          if (wood < 0.5) { col *= ${K.solo ? '0.42 + 0.62' : '0.58 + 0.48'} * smoothstep(-0.75, 0.6, vUp) + 0.5 * smoothstep(0.35, 1.0, vS / vL) * smoothstep(0.0, 0.5, vRnd + vCr.z - 0.5); col = mix(col, col * vec3(${id === 'bspruce' ? '1.25, 1.35, 1.32' : '1.2, 1.32, 1.36'}), ${K.form === 1 ? '0.0' : '0.6'} * smoothstep(0.2, 0.9, vUp) * vCr.z); } }`} // dark below, pale wax above, lighter towards the end of a shoot
+          if (wood < 0.5) { col *= ${K.solo ? '0.42 + 0.62' : '0.58 + 0.48'} * smoothstep(-0.75, 0.6, vUp) + 0.5 * smoothstep(0.35, 1.0, vS / vL) * smoothstep(0.0, 0.5, vRnd + vCr.z - 0.5); col = mix(col, col * vec3(${id === 'bspruce' ? '1.25, 1.35, 1.32' : '1.16, 1.2, 1.0'}), ${K.form === 1 ? '0.0' : '0.6'} * smoothstep(0.2, 0.9, vUp) * vCr.z); } }`} // dark below, pale wax above, lighter towards the end of a shoot
         if (wood < 0.5) col = mix(col, col * vec3(1.42, 1.30, 0.86), 0.55 * smoothstep(0.55, 1.0, vTip) * vCr.z);        // this year's shoots
         // light and dark as on the flat sprays these stand in for (NEEDLES in eztrees.js): deep where a spray springs from its bough, pale at its end, no two shoots alike, dark inside the crown
         if (wood < 0.5) col *= ${K.solo ? '1.0' : `${K.form === 1 ? '(0.53 + 0.73 * smoothstep(0.1, 0.95, vCr.w)) * (0.8 + 0.5 * fract(vQ.z * 7.7 + vRnd * 3.0))' : '(0.34 + 0.95 * smoothstep(0.1, 0.95, vCr.w + 0.25 * step(0.75, vTip) * fract(vQ.z * 5.3))) * (0.65 + 0.8 * fract(vQ.z * 7.7 + vRnd * 3.0))'} * mix(0.42, 1.15, vCr.z) * mix(1.0, (0.8 + 0.9 * smoothstep(-0.5, 0.7, vUp)), vShade) * vec3(${GAIN[id][0]})`};
