@@ -126,7 +126,7 @@ export function buildFitted(b, gbs, tint) {
     const gaps = z0 > 0 ? [] : (b.portals || []).flatMap((d) => { const s = ((d.x - x0) * (x1 - x0) + (d.y - y0) * (y1 - y0)) / L, off = Math.abs((d.x - x0) * n[0] + (d.y - y0) * n[1]); return off < 0.3 && d.nx * n[0] + d.ny * n[1] > 0.9 && s > -d.right && s < L + d.hw ? [[s - d.hw, s + d.right, s, d.half, d.up - 1.5, d.up + d.top]] : []; }).sort((p, q) => p[0] - q[0]);
     if (z1 > z0 + 0.01) {
       const H = z1, nf = Math.max(1, Math.round(H / (tall && kind !== 9 ? tall : fh))), k = nf / H, bays = Math.max(1, Math.round(L / bw));
-      const plain = blank && (windowless || b.bare?.([x0, y0, x1, y1, z0, z1]) || L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
+      const plain = blank && (windowless || b.plainWall?.([x0, y0, x1, y1, z0, z1]) || L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
       const put = (g, ya, yb, blankUV) => {
         if (yb - ya < 0.02) return;
         const s = blankUV ? 1.6 : 1, uv = (l, y) => (blankUV ? [l / s, y / s] : [l / L * bays, y * k]);

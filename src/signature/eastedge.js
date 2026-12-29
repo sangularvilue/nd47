@@ -55,10 +55,10 @@ export function prepareEdge(data) {
   on(LACROSSE, (k) => { // the survey's boxes read the benches as a lean-to roof: they go, the brick wall behind them comes down to the ground
     k.b.noUnit = () => true; k.b.m = k.b.m.filter((m) => m[5] !== 2.6); k.drop((p, q, w) => near(w[5], 2.6, 0.1)); const uv = turn(-k.b.ax);
     for (const w of k.b.w) { const a = uv(w[0], w[1]), b = uv(w[2], w[3]); if (near(w[5], 7.7, 0.1) && w[4] > 0) w[4] = -1; }
-    k.b.bare = ([x0, y0, x1, y1]) => Math.min(uv(x0, y0)[0], uv(x1, y1)[0]) > 799.5;
+    k.b.plainWall = ([x0, y0, x1, y1]) => Math.min(uv(x0, y0)[0], uv(x1, y1)[0]) > 799.5;
   });
-  for (const id of [PLANT, COMPTON, ...YARD]) on(id, (k) => { k.b.bare = () => true; });
-  on(STAGE, (k) => { k.b.bare = ([, , , , , z]) => z > 20; });
+  for (const id of [PLANT, COMPTON, ...YARD]) on(id, (k) => { k.b.plainWall = () => true; });
+  on(STAGE, (k) => { k.b.plainWall = ([, , , , , z]) => z > 20; });
   on(TANK, (k) => { k.b.noUnit = () => true; k.b.w = []; k.b.m = []; k.b.rf = []; const [u, v] = turn(-k.b.ax)(...k.b.c); k.wing(u, v, 0.5, 0.5, -1.4); });
   on(CORBY, (k) => { k.b.rf = k.b.rf.filter((f) => !(f[0] === 1 && near(f[2], -24.69, 0.05))); }); // a dormer the lidar put past the end of the hipped roof: it hung in the air
   for (const id of SHEDS) on(id, (k) => { // small garages: the aerial shows ridged roofs, the survey a flat lid
