@@ -3,6 +3,8 @@
 // its porches' depth. The east entrance of 2017 is known from a drawing only, not where it stands, and is left out.
 import { Face, turn, shade, win, glaze, LIME, LIME_D, U, B } from './eastparts.js';
 import { W } from '../geo.js';
+import { TER, baseOf } from '../terrain.js';
+import { nameOn } from './names.js';
 
 export const HAYES = 152169664, NDH = 152170412;
 const COPPER = [0.13, 0.12, 0.10], RANGE = [[106.2, 134.8], [142.6, 171]], PORCH = [[134.8, 142.6, 1], [98.6, 106.2, 0], [171, 178.8, 0]], U0 = 240, U1 = 247.5;
@@ -38,7 +40,15 @@ function hayes(P, gbs, b) {
   }
 }
 
-function dining(P, gbs, tint) {
+// The low curved wall of brick round the planting beside the south-east porch, plan metres: Indiana imagery 2022; brick with a stone seat after the architect's drawing on the hall's page, its height assumed. The south end stands 0.6 m further in, clear of the bench
+const SEAT = (() => { const K = [[284.35, 107.3], [284.75, 106.3], [286.3, 105.2], [287.7, 104.1], [288.65, 102.6], [288.75, 101], [288.1, 99.6], [286.6, 98.65], [283.75, 98.5]], out = []; for (let i = 0; i + 1 < K.length; i++) { const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(K.length - 1, i + 2)]; for (let k = 0; k < 3; k++) { const t = k / 3; out.push([0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))); } } return [...out, K[K.length - 1], [283.55, 107.3], K[0]]; })();
+const seatFaces = () => SEAT.slice(1).map((q, i) => new Face(q, SEAT[i]));
+function seatWall(b, gbs, tint) {
+  const base = baseOf(b), T = gbs.fine || gbs.trim; let y = -9; for (const q of SEAT) y = Math.max(y, TER.h(...q) - base); let s = 0;
+  for (const F of seatFaces()) { const L = F.L, e = 0.03, uv = (a, c) => [[(s + L) / B, a / B], [s / B, a / B], [s / B, c / B], [(s + L) / B, c / B]], h = y + 0.4; for (const o of [0.16, -0.16]) { const q = [F.P(-e, o, y - 0.7), F.P(L + e, o, y - 0.7), F.P(L + e, o, h), F.P(-e, o, h)], t = uv(y - 0.7, h); if (o < 0) { q.reverse(); t.reverse(); } gbs.plain.quad(...q, ...t, tint); } F.box(T, -0.07, L + 0.07, -0.2, 0.2, h, h + 0.09, LIME); s += L; }
+}
+function dining(P, gbs, tint, b) {
+  seatWall(b, gbs, tint);
   const T = gbs.trim, g = gbs.plain, G = gbs.glass || gbs.units, DARK = [0.05, 0.048, 0.045], R = gbs.roofs.slate, sl = Math.hypot(U1 - U0, 4.4);
   for (const [v0, v1] of RANGE) {
     const F = new Face(P(U0, v1), P(U0, v0)), L = F.L, n = 9, s = (L - 0.9) / n, up = [], low = [];
@@ -64,7 +74,7 @@ function dining(P, gbs, tint) {
     for (const [s0, s1] of [[-0.1, m], [m, L + 0.1]]) { const h = (s) => 9.55 - Math.abs(s - m) * 3.4 / m, q = (z, d) => [F.P(s0, z, h(s0) + d), F.P(s1, z, h(s1) + d)], [a, b] = q(0.1, -0.05), [c, d] = q(0.1, 0.22), [e, f] = q(-0.35, 0.22); T.quad(a, b, d, c, ...U, LIME); T.quad(c, d, f, e, ...U, LIME); }
     for (let k = 0; k < n; k++) { const f = (j, r, o) => { const [s, y] = at(j, r); return F.P(s, o, y); }; T.quad(f(k, 0.72, 0.05), f(k, 0.95, 0.05), f(k + 1, 0.95, 0.05), f(k + 1, 0.72, 0.05), ...U, LIME); G.tri(f(k, 0.72, 0.03), f(k + 1, 0.72, 0.03), F.P(m, 0.03, 6.9), ...U.slice(0, 3), [1, 1, 1]); }
     F.flat(T, m - 0.03, m + 0.03, 6.2, 7.6, 0.05, LIME_D); F.flat(T, m - 0.7, m + 0.7, 6.87, 6.93, 0.05, LIME_D);
-    const R = new Face(P(EU + 0.05, 99.1), P(291.2, 99.1)); R.box(T, 0, R.L, 0, 3.9, 4.0, 4.55, LIME); for (const [u, v] of EAST) { const c = new Face(P(u - 0.3, v), P(u + 0.3, v)); c.box(T, 0, 0.6, -0.3, 0.3, -1, 4, LIME); }
+    const R = new Face(P(EU + 0.05, 99.1), P(291.2, 99.1)); R.box(T, 0, R.L, 0, 3.9, 4.0, 4.55, LIME); nameOn(gbs.fine || T, R, 'NORTH DINING HALL', R.L / 2, 4.16, 3.9, [0.07, 0.065, 0.06], { H: 0.24, W: 4.4 }); /* the drawing has the name there */ for (const [u, v] of EAST) { const c = new Face(P(u - 0.3, v), P(u + 0.3, v)); c.box(T, 0, 0.6, -0.3, 0.3, -1, 4, LIME); }
   }
   for (const [v0, v1] of PORCH) { // a low gable of copper on round piers, glazed in the gable, before a door in the brick
     const F = new Face(P(U0 + 0.9, v1), P(U0 + 0.9, v0)), m = F.L / 2, D = U1 - U0 - 0.9, h = m - 0.05;
@@ -75,8 +85,8 @@ function dining(P, gbs, tint) {
   }
 }
 const PIERS = [-1.9, 1.9], EU = 282.4, EAST = [[283.4, 95.6], [290.4, 95.6]], HAGGAR = 235217115, CUSHING = 76245813;
-export const QUAD_HALLS = { [HAYES]: (P, gbs, tint, b) => hayes(P, gbs, b), [NDH]: (P, gbs, tint) => dining(P, gbs, tint) };
+export const QUAD_HALLS = { [HAYES]: (P, gbs, tint, b) => hayes(P, gbs, b), [NDH]: (P, gbs, tint, b) => dining(P, gbs, tint, b) };
 export function quadHallSolids(b) {
   if (b.id !== NDH) return []; const P = turn(b.ax), r = (u0, u1, v0, v1) => [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
-  return [...EAST.map(([u, v]) => r(u - 0.3, u + 0.3, v - 0.3, v + 0.3)), ...PORCH.flatMap(([a, c]) => PIERS.map((s) => r(U0 + 0.98, U0 + 1.52, (a + c) / 2 - s - 0.27, (a + c) / 2 - s + 0.27))), ...RANGE.flatMap(([a, c]) => Array.from({ length: 10 }, (_, i) => { const v = c - 0.45 - (c - a - 0.9) / 9 * i; return r(U0 - 0.8, U0, v - 0.36, v + 0.36); }))];
+  return [...seatFaces().map((F) => Object.assign([F.xy(0, -0.18), F.xy(F.L, -0.18), F.xy(F.L, 0.18), F.xy(0, 0.18)], { low: true })), ...EAST.map(([u, v]) => r(u - 0.3, u + 0.3, v - 0.3, v + 0.3)), ...PORCH.flatMap(([a, c]) => PIERS.map((s) => r(U0 + 0.98, U0 + 1.52, (a + c) / 2 - s - 0.27, (a + c) / 2 - s + 0.27))), ...RANGE.flatMap(([a, c]) => Array.from({ length: 10 }, (_, i) => { const v = c - 0.45 - (c - a - 0.9) / 9 * i; return r(U0 - 0.8, U0, v - 0.36, v + 0.36); }))];
 }
