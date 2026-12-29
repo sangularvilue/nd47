@@ -32,6 +32,15 @@ export function walk(makeSteer, { dt = 1 / 15, back = false, stay = 0, seconds =
   }
   return { ...m, people: who.size, by: by.size };
 }
+// one walker crosses the way of a visitor who walks on at 2.1 m/s, from every side and at every moment: the share of times they touch the eyes behind the visitor
+export function crossing(makeSteer) {
+  let n = 0, hit = 0; for (let g = 0; g < 360; g += 30) for (let ph = -6; ph <= 6; ph += 0.25) {
+    const A = g * Math.PI / 180, D = new Float32Array(400); for (let k = 0; k < 100; k++) D.set([Math.sin(A) * (k - 50), -Math.cos(A) * (k - 50), 0, 2], k * 4); const iP = new Float32Array([0, 100, 38 - ph, 1.2]), live = new Map(), o = [0, 0, 0, 0, 0]; let t = 0, l = 9;
+    const P = { i: 0, act: 'walk', w: {}, speed: 1.2, lane: 0.5, home: 0.5, slow: 1, wait: 0, off: 0, step: 0, drift: 0, turn: 0, round: 0, met: -9, frames: 30, clip: { strides: 1 }, rate: 29, rate0: 29, phase: 0 }; live.set(0, P);
+    const put = () => { where({ data: D }, 0, 100, iP[2] + iP[3] * t, P.lane, o); P.way = o[3]; P.x = o[0] + Math.cos(P.way) * P.off; P.y = o[1] + Math.sin(P.way) * P.off; P.h = P.way + P.turn; }, steer = makeSteer({ max: 1, iP, lead: [0], behind: [0], live, put, room: () => 2, time: () => t });
+    for (let k = 0; k < 300; k++) { t += 1 / 15; const y = (10 - t) * 2.1; put(); steer([P], 1 / 15, 0, y + 4.3, [0, y + 4.3], { x: 0, y, level: null }); put(); l = Math.min(l, Math.hypot(P.x, P.y - y - 4.3)); } n++; if (l < 0.45) hit++; }
+  return hit / n;
+}
 export const RUNS = [{}, { dt: 1 / 60 }, { many: 1 }, { seed: 5 }, { seed: 9 }, { stay: 40, seconds: 60 }, { stay: 60, seconds: 60, seed: 5 }, { back: true }, { back: true, seed: 5 }];
 export function steady(makeSteer, say) { const s = { seconds: 0, turns: 0, close: 0, through: 0, jump: 0, slide: 0 }; for (const r of RUNS) { const m = walk(makeSteer, r); for (const k in s) s[k] = k === 'jump' || k === 'slide' ? Math.max(s[k], m[k]) : s[k] + m[k]; say?.(`${JSON.stringify(r).padEnd(34)} ${m.seconds.toFixed(0)} walker-seconds, ${m.turns} reversals by ${m.by} of ${m.people} = ${(m.turns / m.seconds * 417).toFixed(1)} in 417; under 35 cm ${(m.close / m.seconds * 100).toFixed(1)} %; through the eyes ${m.through.toFixed(1)} s; jump ${(m.jump * 100).toFixed(1)} cm`); }
   return { turns: s.turns / s.seconds * 417, close: s.close / s.seconds * 100, through: s.through / s.seconds * 417, jump: s.jump, slide: s.slide }; }

@@ -36,7 +36,7 @@ export function makeSteer({ iP, lead, behind, live, put, room, time }) {
     close.length = 0; tick++; T += dt;
     for (const P of out) { if (P.eng) continue; if (P.w) { if (P.slow < 1) iP[P.i * 4 + 2] -= P.speed * dt * (1 - P.slow); put(P); }
       const d2 = (P.x - cx) ** 2 + (P.y - cy) ** 2; if (d2 < REACH * REACH || (P.busy && d2 < (REACH + 2) ** 2)) close.push(P); else if (P.busy) { back(P, dt); P.turn = near(P.turn || 0, 0, dt); if (P.slow < 1) pace(P, Math.min(1, P.slow + dt * 0.5)); else if (!P.turn && !P.off) P.busy = false; } }
-    for (const P of close) if (P.w) { P.busy = true; const G = group(lead[P.i]); if (G.tick !== tick) { G.tick = tick; G.who.length = 0; G.gap = 9; G.u = 9; G.most = 1; G.push = 0; G.dodge = 0; G.x = G.y = 0; } G.x = (G.x * G.who.length + P.x) / (G.who.length + 1); G.y = (G.y * G.who.length + P.y) / (G.who.length + 1); G.who.push(P); }
+    for (const P of close) if (P.w) { P.busy = true; const G = group(lead[P.i]); if (G.tick !== tick) { G.tick = tick; G.who.length = 0; G.gap = 9; G.u = 9; G.most = G.plan = 1; G.push = 0; G.dodge = 0; G.x = G.y = 0; } G.x = (G.x * G.who.length + P.x) / (G.who.length + 1); G.y = (G.y * G.who.length + P.y) / (G.who.length + 1); G.who.push(P); }
     const guest = me && me.level == null, posts = []; if (guest) posts.push([me.x, me.y, 0.8, 1, moved(0, me.x, me.y, dt)]); if (eyes) posts.push([eyes[0], eyes[1], 0.75, 0, moved(1, eyes[0], eyes[1], dt)]);
     for (const P of close) {
       if (!P.w) continue; const s = Math.sin(P.way), c = Math.cos(P.way), G = group(lead[P.i]), v = P.speed; let push = 0;
@@ -48,18 +48,19 @@ export function makeSteer({ iP, lead, behind, live, put, room, time }) {
         } else if (ahead > -0.3 && ahead < 3.5 && b < 0.75) { // across or against: both give way to the side; whoever has the other close before them slows
           push += left * (1 - b / 0.75) * (1 - Math.max(0, ahead) / 3.5) * 2; if (O.i > P.i && b < 0.35 && ahead > 0 && ahead < 1) if (!O.w || Math.cos(O.way - P.way) > -0.5) G.most = Math.min(G.most, O.w ? 0.6 : ahead < 0.55 ? 0 : 0.6); } }
       // the visitor, and the eyes behind them: one long obstacle, passed on the side that has room and on no other. Who holds hands goes round together
+      // where the visitor comes from the side: the quickest pace that leaves both them and their eyes room to pass, before or behind
+      const X = posts.filter(([x, y, , , V]) => { const l = Math.hypot(V.u, V.v); return l > 0.6 && Math.abs(V.u * s - V.v * c) < 0.8 * l && (x - P.x) ** 2 + (y - P.y) ** 2 < 49; }); if (X.length) { let best = -1, to = 1; for (const f of [1, 0.6, 0.35, 0]) { let room = 9; for (const [x, y, , , V] of X) { const dx = x - P.x, dy = y - P.y, u = V.u - f * v * s, w = V.v + f * v * c, t = clamp(-(dx * u + dy * w) / (u * u + w * w || 1), 0, 3.5); room = Math.min(room, Math.hypot(dx + u * t, dy + w * t)); } if (room > best + 0.1) { best = room; to = f; } if (room > 0.75) break; } if (to < G.plan) G.plan = to; }
       P.dodge = 0; for (const [x, y, r, body, V] of posts) { const dx = x - P.x, dy = y - P.y, ahead = dx * s - dy * c, side = dx * c + dy * s;
-        // they come from the side: wait for them to pass if they will pass in front
-        const over = V.u * c + V.v * s; if (Math.abs(side) > 0.5 && over * side < -0.8 * Math.abs(side)) { const t = Math.abs(side / over), at = ahead + (V.u * s - V.v * c) * t; if (t < 2 && at > 0.3 && at < 2.5 && at - v * P.slow * t < 0.7) G.most = Math.min(G.most, at - 0.35 * v * t > 0.6 ? 0.35 : 0); }
         if (ahead < -0.6 || ahead > 7 || Math.abs(side) > r + 0.3) continue;
         const K = hands(P) ? G : P; if (!K.round || T - K.met > 3) { let lo = 9, hi = -9; for (const Q of K === G ? G.who : [P]) { const l = soft(Q.lane, room(Q)); lo = Math.min(lo, l); hi = Math.max(hi, l); } const own = soft(P.lane, room(P)) + (P.off || 0); let R = -9, L = -9; for (const [px, py, pr] of posts) { const at = own + (px - P.x) * c + (py - P.y) * s; R = Math.max(R, at + pr); L = Math.max(L, pr - at); } R -= lo; L += hi; K.round = R + 9 * Math.max(0, hi + R - room(P) - 0.6) < L + 9 * Math.max(0, L - lo - 0.7) ? 1 : -1; }
-        K.met = T; const need = side + K.round * r; if (need * K.round > 0 && Math.abs(need) > Math.abs(P.dodge)) P.dodge = need; if (K === G && Math.abs(P.dodge) > Math.abs(G.dodge)) G.dodge = P.dodge; if (body && ahead > 0 && ahead < 0.9 && Math.abs(need) > 0.45) G.most = Math.min(G.most, Math.hypot(dx, dy) < 0.4 ? 0 : 0.5); }
+        K.met = T; const need = side + K.round * r; if (need * K.round > 0 && Math.abs(need) > Math.abs(P.dodge)) P.dodge = need; if (K === G && Math.abs(P.dodge) > Math.abs(G.dodge)) G.dodge = P.dodge; if (body && !X.length && ahead > 0 && ahead < 0.9 && Math.abs(need) > 0.45) G.most = Math.min(G.most, Math.hypot(dx, dy) < 0.4 ? 0 : 0.5); }
       P.near = push; if (Math.abs(push) > Math.abs(G.push)) G.push = push;
     }
     for (const [L, G] of groups) {
       if (G.tick !== tick) { if (tick - G.tick > 600) groups.delete(L); continue; }
       const v = G.who[0].speed, lo = 0.7 + 0.25 * v; G.since += dt; const set = (g) => { G.goal = clamp(g, 0, 1); G.since = 0; };
-      if (G.most < G.goal && (G.goal < 1 || G.since > 4 || G.most < 0.55)) { set(G.most); G.seen = T; G.calm = 0; }
+      if (G.plan < G.goal) { set(G.plan); G.let = true; G.seen = T; } else if (G.let && G.plan > G.goal && G.since > 0.8) { set(G.plan); G.let = G.plan < 1; }
+      else if (G.most < G.goal && (G.goal < 1 || G.since > 4 || G.most < 0.55)) { set(G.most); G.seen = T; G.calm = 0; }
       else if (G.gap < 4 && (G.u < v * 0.98 || G.gap < lo)) { // somebody before them who is slower
         G.seen = T; const u = G.u / v, stand = G.u < 0.2; let g = G.goal;
         if (G.gap < 0.45 || (stand && G.gap < 0.85)) g = Math.min(g, stand ? 0 : Math.max(0.25, u * 0.6)); else if (G.gap < lo) g = Math.min(g, Math.max(0.35, u * 0.9)); else if (G.gap < lo + 1.2 * Math.max(0.2, G.goal - u) * v) g = Math.min(g, u); // closing in: into their pace
