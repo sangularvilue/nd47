@@ -22,7 +22,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   const remember = (P, n) => { const f = faceOf(n), L = P.w?.lead || P, c = cell(P.x, P.y); if (!party.has(L)) party.set(L, new Set()); party.get(L).add(f); if (!cells.has(c)) cells.set(c, []); cells.get(c).push([P.x, P.y, f]); };
   for (const P of people) {
     const pool = P.role === 'child' && kids.length ? kids : P.role === 'guard' && guards.length ? guards : P.sex ? adults.filter((n) => kit.avatars[n].sex === P.sex) : adults;
-    let n = pool[(rnd() * pool.length) | 0]; for (let k = 0; k < 12 && (double(P, n) || (P.set && FAR_ONLY.test(n)) || (BALD.test(n) && rnd() < 0.5) || (/Male_Adult_04$/.test(n) && rnd() < 0.65)); k++) n = pool[(rnd() * pool.length) | 0]; remember(P, n);
+    let n = pool[(rnd() * pool.length) | 0]; for (let k = 0; k < 12 && (double(P, n) || ((P.set || P.close) && FAR_ONLY.test(n)) || (BALD.test(n) && rnd() < 0.5) || (/Male_Adult_04$/.test(n) && rnd() < 0.65)); k++) n = pool[(rnd() * pool.length) | 0]; remember(P, n);
     const A = kit.avatars[n]; P.av = A; P.role ||= '';
     P.s ||= P.sync != null ? 1 : A.child ? (rnd() < 0.5 ? 0.78 + rnd() * 0.08 : 1.0 + rnd() * 0.12) : 0.955 + rnd() * 0.1; P.wide = 0.95 + rnd() ** 2 * 0.17; if (P.seat) P.up = Math.max(0, P.seat - SEAT * P.s);
     if (P.w) P.speed = P.w.speed; const u = rnd(); let C = A.anim.clips[clipFor(A.anim.clips, P.act, P.speed, P.s, u)];
