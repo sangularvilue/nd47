@@ -139,14 +139,15 @@ export function buildFitted(b, gbs, tint) {
         const by = gbs.base, F = H / nf, B = L / bays, dx = (x1 - x0) / L, dy = (y1 - y0) / L, [ox0, oy0, ox1, oy1, oa] = openRect(kind), taken = new Set();
         for (const d of b.doors || []) { const s = (d[0] - x0) * dx + (d[1] - y0) * dy, off = Math.abs((d[0] - x0) * n[0] + (d[1] - y0) * n[1]); if (off < 0.9 && s > -1 && s < L + 1 && z0 <= 0) for (let i = Math.floor((s - 1.9) / B); i <= Math.floor((s + 1.9) / B); i++) if (i >= 0 && i < bays) taken.add(i); }
         // a window whose foot lies a hand's breadth or more under the lawn is walled up: no bank of grass runs across the glass (all but residence halls, which have their own plans)
-        const soil = z0 > 0 || b.gq || b.bt === 'dormitory' || !TER.t ? null : Array.from({ length: bays }, (_, i) => { const q = [0.2, 0.5, 0.8].map((e) => [x0 + dx * B * (i + e) + n[0] * 0.5, y0 + dy * B * (i + e) + n[1] * 0.5]); return Math.max(...q.map((p) => TER.h(...p))) - baseOf(b); }), sunk = (i, j) => soil && soil[i] > (j + oy0) * F + 0.15;
+        const soil = z0 > 0 || b.gq || (b.bt === 'dormitory' && !b.uphill) || !TER.t ? null : Array.from({ length: bays }, (_, i) => { const q = [0.2, 0.5, 0.8].map((e) => [x0 + dx * B * (i + e) + n[0] * 0.5, y0 + dy * B * (i + e) + n[1] * 0.5]); return Math.max(...q.map((p) => TER.h(...p))) - baseOf(b); }), sunk = (i, j) => soil && soil[i] > (j + oy0) * F + (b.uphill ? -0.2 : 0.15);
         const shut = (i, j) => (j === 0 && taken.has(i)) || sunk(i, j) || gaps.some((g) => i >= Math.floor((g[0] + 0.15) / B) && i <= Math.floor((g[1] - 0.15) / B) && (j + oy0) * F < g[5] + 0.1 && (j + oy1 + oa) * F > g[4]); // no window here
         const mask = Array.from({ length: bays }, (_, i) => { let m = 0; for (let j = 0; j < nf; j++) if (shut(i, j)) m |= 1 << j; return m; });
         const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, kind === 0 || kind === 9 ? L + corner(b.w, x0, y0, dx, dy, z0, 0) + corner(b.w, x1, y1, dx, dy, z0, 1) : 0, F, by + base, by + z1];
         const strip = (i, j, ya, yb) => gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint);
         const solid = (i, j, ya, yb) => gbs.plain.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i * B / 1.6, ya / 1.6], [j * B / 1.6, ya / 1.6], [j * B / 1.6, yb / 1.6], [i * B / 1.6, yb / 1.6], tint);
         gbw.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        for (let i = 0; i < bays;) { let j = i + 1; const t = mask[i]; while (j < bays && mask[j] === t) j++; for (let r = 0; r < nf;) { let q = r + 1; const c = t >> r & 1; while (q < nf && (t >> q & 1) === c) q++; (c ? solid : strip)(i, j, r ? r * F : base, q === nf ? z1 : q * F); r = q; } i = j; }
+        const low = b.uphill && base < 0 ? 0 : base; if (low > base) solid(0, bays, base, low); // under the ground floor the slope shows a plain plinth, not the tops of another row
+        for (let i = 0; i < bays;) { let j = i + 1; const t = mask[i]; while (j < bays && mask[j] === t) j++; for (let r = 0; r < nf;) { let q = r + 1; const c = t >> r & 1; while (q < nf && (t >> q & 1) === c) q++; (c ? solid : strip)(i, j, r ? r * F : low, q === nf ? z1 : q * F); r = q; } i = j; }
         gbw.frame(fr);
         for (let i = 0; i < bays; i++) for (let j = 0; j < nf + 1; j++) {
           if (mask[i] >> j & 1 || by + j * F + oy0 * F <= by + base + 0.1 || by + j * F + (oy1 + oa) * F >= by + z1 - 0.1) continue;

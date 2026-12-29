@@ -58,7 +58,7 @@ export function placeDoors(data, TER) {
     let best = null; for (const [x0, y0, x1, y1, z0, z1] of hand ? [[...d[7], ...d[8], -1, 7]] : b.w || []) { if (z0 > 0 || z1 < 3) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; const ux = (x1 - x0) / L, uy = (y1 - y0) / L; if (uy * nx - ux * ny < 0.96) continue; const s = (x - x0) * ux + (y - y0) * uy, o = (x - x0) * uy - (y - y0) * ux; if (Math.abs(o) > (hand ? 3.5 : 1.2) || s < -1 || s > L + 1) continue; if (!best || Math.abs(o) < Math.abs(best.o)) best = { o, s, L, ux, uy, x0, y0, z1 }; }
     if (!best) { plain.add(d); continue; }
     const { ux, uy, L } = best, lift = Math.max(0.05, TER.h(x + nx * 1.2, y + ny * 1.2) + 0.05 - baseOf(b)), spot = hand ? { kit: name, s: best.s } : fit(data, b, best, lift, [name, ...(NARROW[name] || [])]);
-    if (!spot) { plain.add(d); continue; } const { kit, s } = spot, hw = KITS[kit].hw; x = best.x0 + ux * s; y = best.y0 + uy * s; nx = uy; ny = -ux; t[0] = ux; t[1] = uy;
+    if (!spot) { plain.add(d); continue; } const { kit, s } = spot, wide = d.broad && kit === d.kit ? d.broad : 1 /* a doorway drawn out sideways */, hw = KITS[kit].hw * wide; x = best.x0 + ux * s; y = best.y0 + uy * s; nx = uy; ny = -ux; t[0] = ux; t[1] = uy;
     if (d[5] !== 152170433 && out.some((o) => Math.hypot(o.x - x, o.y - y) < o.hw + hw + 0.2)) continue; // two survey points for one doorway; Keenan's two double doors do stand side by side
     const g = (o, s = 0) => TER.h(x + nx * o + t[0] * s, y + ny * o + t[1] * s), depth = KITS[kit].depth, sw = Math.min(hw - 0.1, kit === 'gothicGrand' ? 1.62 : hw - 0.1);
     let hi = -1e9; for (const o of [depth, 1.2, 1.7]) for (const s of [-sw, 0, sw]) hi = Math.max(hi, g(o, s)); let floor = Math.max(baseOf(b) + 0.05, hi + 0.05), land = Math.max(1.45, depth + 0.95);
@@ -66,7 +66,7 @@ export function placeDoors(data, TER) {
     let pass = false; for (const [px, py, ux, uy, hwid] of near(x, y)) { const s = (px - x) * t[0] + (py - y) * t[1], o = (px - x) * nx + (py - y) * ny; if (Math.abs(ux * nx + uy * ny) < 0.5 && Math.abs(s) < sw + 0.5 && o > 0 && o - hwid < land + 0.4) pass = true; }
     let n = 0; if (pass) floor = Math.min(floor, hi + 0.03); else for (n = 1; n < 8; n++) if (floor - 0.02 - n * H <= g(land + (n - 1) * TREAD + 0.1) + 0.03) break; const foot = n ? land + (n - 1) * TREAD : land;
     let low = 0.3; for (const s of [-sw, sw]) for (const o of [0.4, land, foot]) low = Math.max(low, floor - 0.02 - n * H - g(o, s) + 0.25);
-    out.push({ kit, x, y, nx, ny, t, hw, sw, half: KITS[kit].half, right: KITS[kit].right || hw, top: KITS[kit].top, up: floor - baseOf(b), floor, land, n, low: Math.min(low, 2.5), rails: n >= 3, pass, id: b.id, m: new THREE.Matrix4().set(t[0], 0, nx, x, 0, 1, 0, floor, -t[1], 0, -ny, -y, 0, 0, 0, 1) });
+    out.push({ kit, x, y, nx, ny, t, hw, sw, half: KITS[kit].half * wide, right: (KITS[kit].right || KITS[kit].hw) * wide, top: KITS[kit].top, up: floor - baseOf(b), floor, land, n, low: Math.min(low, 2.5), rails: n >= 3, pass, id: b.id, m: new THREE.Matrix4().set(t[0] * wide, 0, nx, x, 0, 1, 0, floor, -t[1] * wide, 0, -ny, -y, 0, 0, 0, 1) });
   }
   return out;
 }
