@@ -95,7 +95,7 @@ export class GroundMaps {
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) for (const o of b.foot || [b.o]) this.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // foot: outlines of its wings, where the surveyed outline lies metres off the walls. Never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
-    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.lows(); this.soften(); if (!kit.lite) this.drips(data);
+    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.lows(); this.feet(data.buildings); this.soften(); if (!kit.lite) this.drips(data);
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
     if (kit.lite) this.slim(); else { this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1); }
   }
@@ -161,6 +161,14 @@ export class GroundMaps {
       const own = (k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return v - Math.floor(v); }, r = (0.55 + Math.min(1.15, s * 0.75)) * (0.75 + 0.5 * own(1)) + (fir ? 0.5 + Math.min(1.1, s * 0.9) : 0), str = fir ? 0.86 + 0.1 * own(2) : 0.70 + 0.30 * own(2), t1 = own(3) * 6.283, t2 = own(4) * 6.283, i0 = Math.floor(x - this.X0), j0 = Math.floor(y - this.Y0);
       if (!fir) { const R = Math.min(8, 1.2 + 4.2 * s) * (0.9 + 0.3 * own(5)), m = Math.ceil(R * 1.3); for (let j = Math.max(0, j0 - m); j <= Math.min(this.H1 - 1, j0 + m); j++) for (let i = Math.max(0, i0 - m); i <= Math.min(this.W1 - 1, i0 + m); i++) { const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y) / R, v = 41 * Math.exp(-1.1 * d * d), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; } } // under the crown (up to 0.16): dry shade, a thinner sward
       for (let j = j0 - 4; j <= j0 + 4; j++) for (let i = i0 - 4; i <= i0 + 4; i++) { if (i < 0 || j < 0 || i >= this.W1 || j >= this.H1) continue; const d = Math.hypot(this.X0 + i + 0.5 - x, this.Y0 + j + 0.5 - y), q = Math.atan2(this.Y0 + j + 0.5 - y, this.X0 + i + 0.5 - x), v = 255 * str * Math.exp(-((d / (r * (1 + 0.38 * Math.sin(q + t1) + 0.22 * Math.sin(2 * q + t2)))) ** 2)), k = (j * this.W1 + i) * 4 + 3; if (v > this.B[k]) this.B[k] = v; }
+    }
+  }
+  feet(buildings) { // along a wall the mower stops short and the eaves drip: turf thins into old leaves and earth over the last hand's breadths, here more, there less. Beds and paving lie over it
+    const val = (s) => { const i = Math.floor(s), f = s - i, r = (q) => { const v = Math.sin(q * 127.1) * 43758.5453; return v - Math.floor(v); }; return r(i) + (r(i + 1) - r(i)) * f * f * (3 - 2 * f); };
+    for (const b of buildings) if (b.bt !== 'roof' && !b.gq && (b.w || !b.part)) for (const [x0, y0, x1, y1, z0] of b.w ? [...b.w, ...(b.cut || []).map((q) => [...q.slice(0, 4), 0])] : b.o.map((p, i) => [...p, ...b.o[(i + 1) % b.o.length], 0])) {
+      if (z0 > 0) continue; const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.8) continue; const nx = (y1 - y0) / L, ny = (x0 - x1) / L, turn = b.w ? 1 : 0;
+      this.near1([x0, y0], [x1, y1], 1.7, (k, d, t) => { const j = Math.floor(k / this.W1), i = k - j * this.W1; if (turn && (this.X0 + i + 0.5 - x0) * nx + (this.Y0 + j + 0.5 - y0) * ny < -1.2) return; if (this.a1(i, j, 0) > 110 || this.a1(i, j, 1) > 110 ) return; const o = this.at(this.X0 + i + 0.5 + nx * turn * 0.9, this.Y0 + j + 0.5 + ny * turn * 0.9); if (o[2] < 0.15 || Math.min(o[0], o[1]) < -0.2 || (d > 0.4 && this.a1(i, j, 2) > 127)) return; // paving comes up to the wall
+        const s = t * L + x0 + y0, v = 255 * (0.52 + 0.31 * val(s / 2.3)) * Math.max(0, 1 - Math.max(0, d - 0.45) / (0.7 + 0.6 * val(s / 5 + 40))); if (v > this.B[k * 4 + 3]) this.B[k * 4 + 3] = v; });
     }
   }
   a1(i, j, ch) { const S = this.S; return this.A[((j * S + (S >> 1)) * this.W + i * S + (S >> 1)) * 4 + ch]; }

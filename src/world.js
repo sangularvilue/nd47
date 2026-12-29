@@ -251,7 +251,7 @@ export function buildWorld(data, T, scene, env) {
       else if (kind === 2) { const j = rng() * 0.15; tint = [1 - j, 0.95 - j, 0.95 - j]; }
       else tint = [0.95 + rng() * 0.05, 0.95 + rng() * 0.05, 0.95 + rng() * 0.05];
       if (b.m) {
-        gbs.bowl = gbs.bowl || data.buildings.find((q) => q.n === 'Notre Dame Stadium')?.o; gbs.base = baseOf(b); buildFitted(b, gbs, tint);
+        gbs.bowl = gbs.bowl || data.buildings.find((q) => q.n === 'Notre Dame Stadium')?.o; gbs.base = baseOf(b); gbs.soft = (x, y) => { const q = maps.at(x, y); return q[0] > 0.4 && q[1] > 0.4 && q[2] > 0.3; }; buildFitted(b, gbs, tint);
         // every wing is a closed box down to the ground, so nobody slips through a seam between two walls
         wingBoxes(b);
         if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a });
