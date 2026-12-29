@@ -157,7 +157,7 @@ const LEAF_END = `#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
     { // the inner leaves of a broadleaf are dark in the skin, but light that has gone through leaves is gold: against photographs of October crowns the shaded side was 2 to 3 stops too dark
       vec3 glow = gTrans * (uThin > 0.5 ? mix(clamp(pow(0.16 / (dot(gTrans, vec3(0.21, 0.72, 0.07)) + 0.01), 0.7), 1.0, 1.7), 1.0, vCr.x) : 1.0); glow = mix(glow, vec3(dot(glow, vec3(0.21, 0.72, 0.07))), 0.17);
-      if (uThin > 0.5) { vec3 g1 = glow / max(max(glow.r, glow.g), 1e-4); glow *= pow(max(g1, vec3(0.03)), vec3(0.9, 0.9, 0.35) * (1.0 - 0.7 * vCr.x) * smoothstep(0.25, 0.7, g1.g)); }      // each leaf on the way takes its share again: through yellow leaves light turns to gold, through green ones it gets greener
+      if (uThin > 0.5) { vec3 g1 = glow / max(max(glow.r, glow.g), 1e-4); glow *= pow(max(g1, vec3(0.03)), vec3(0.9, 0.9, 0.35) * (1.0 - 0.7 * vCr.x) * smoothstep(0.42, 0.8, g1.g)); }      // each leaf on the way takes its share again: through yellow leaves light turns to gold, through green ones it gets greener
       float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ); vec3 before = reflectedLight.directDiffuse; gDeep = 0.25 + 0.75 * smoothstep( 0.02, 0.35, into );
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.35 * into ) * SPREAD;
       if (uThin < 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( 0.065 + 0.18 * vCr.z * vCr.z );      // no conifer is black inside
