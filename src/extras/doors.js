@@ -46,6 +46,7 @@ function fit(data, b, w, lift, kits) {
 // Surveyed entrances (OpenStreetMap) of buildings whose walls are not in the survey's list: [x, y, nx, ny, main, building, kit, wall from, wall to]. The kind of door is assumed.
 function handDoors(data) {
   const l = []; if (data.libDoor) { const g = groundRing(data.libDoor), n = data.libDoor.dir; for (const [x, y] of [[469.8, -79.1], [470.1, -85.5], [467.8, -34]]) l.push([x, y, ...n, 0, 16109833, 'modern', g[5], g[6]]); for (const [x, y] of [[416.2, -20.74], [421.6, -20.46]]) l.push([x, y, -n[1], n[0], 0, 16109833, 'modern', g[6], g[7]]); for (const [x, y] of [[372.78, -54.56], [374.26, -86.27]]) l.push([x, y, -n[0], -n[1], 0, 16109833, 'modern', g[7], g[0]]); } // the ground floor stands back under the upper one
+  l.push([598.6, -550.9, -0.987, 0.163, 1, 4294967313, 'modernGrand', [599.84, -543.32], [596.92, -560.98]], [720.1, -551.3, 0.979, 0.203, 1, 4294967314, 'modernGrand', [721.87, -559.76], [718.28, -542.43]]); // Joyce, both sides: the walks end there at the low lobbies the aerial shows; the glass doors are a guess
   l.push(linkDoor(), ...northDoors()); return l;
 }
 export function placeDoors(data, TER) {
