@@ -15,6 +15,7 @@ import { buildCars } from './cars.js';
 import { buildTailgates } from './tailgate.js';
 import { layoutTailgates } from './tailgate/layout.js';
 import { PLACES, ANCHORS } from './extras/dressing/places.js';
+import { horseshoe, sight } from './crowd/horseshoe.js';
 
 export function buildPeople(data, world, L, scene, kit, opts = {}) {
   const rng = mulberry(2024), people = [], cars = [], D = opts.density ?? 1, many = kit && opts.masses ? opts.total || TOTAL[opts.masses] : 0; // many: thousands, drawn by crowd/masses.js once finish() is called
@@ -45,9 +46,8 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
     talk(x, y, n, child, lawn && rng() < 0.3);
   }
   function talk(x, y, n, child, down = false) { // down: they have sat down in the grass
-    const a0 = rng() * 6.28, back = n > 2 && rng() < 0.16 ? (rng() * n) | 0 : -1, gaps = Array.from({ length: n }, () => 0.75 + rng() * 0.75), open = n < 3 ? 0 : 1 + rng() * 1.5, sum = gaps.reduce((s, g) => s + g, 0) - gaps[0], arc = n === 2 ? 1.9 + rng() * 1.24 : 6.28 - open - 6.28 / (n + 1) * 0.5; // the arc is left open on one side
-    const r0 = down ? 0.78 + n * 0.09 + rng() * 0.12 : n === 2 ? 0.62 + rng() * 0.14 : 0.62 + n * 0.09 + rng() * 0.16, spk = (rng() * n) | 0, pts = []; let a = a0; for (let k = 0; k < n; k++) { if (k) a += arc * gaps[k] / sum; const d = r0 * (0.86 + rng() * 0.3) + (k === back ? 0.45 : 0); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); }
-    pts.forEach(([px, py], k) => { const [sx, sy] = pts[spk], w = k === spk ? 0 : 0.35 + rng() * 0.45, small = k !== spk && rng() < child; stand(px, py, face(px, py, x + (sx - x) * w, y + (sy - y) * w) + (rng() - 0.5) * (k === back ? 0.8 : 0.3), down ? 'ground' : k === spk ? 'talk' : k === back && rng() < 0.4 ? 'phone' : manner(), small ? 'child' : ''); });
+    if (!down) { const spk = (rng() * n) | 0, to = sight(x, y); horseshoe(rng, n, { look: to && face(x, y, ...to), speaks: spk }).forEach((p, k) => { const small = k !== spk && rng() < child; stand(x + p.x, y + p.y, p.h, k === spk ? 'talk' : manner(), small ? 'child' : ''); }); return; }
+    const a0 = rng() * 6.28, gap = 1 + rng() * 1.5, r = 0.78 + n * 0.09 + rng() * 0.12; for (let k = 0; k < n; k++) { const a = a0 + (6.28 - gap) * (k + (rng() - 0.5) * 0.3) / n, d = r * (0.86 + rng() * 0.3), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; stand(px, py, face(px, py, x, y) + (rng() - 0.5) * 0.4, 'ground', k && rng() < child ? 'child' : ''); }
   }
   // ---- the lawns the tailgates may use, then the tailgates themselves (tailgate/layout.js): what stands where, and the places people take
   const taken = [], clear = (x, y, r) => taken.every((t) => Math.hypot(t[0] - x, t[1] - y) > r + t[2]), lawns = [];
