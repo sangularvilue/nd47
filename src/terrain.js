@@ -8,6 +8,18 @@ export const DATUM = 223.0; // ≈ median campus grade (ft ≈ 731.6)
 export const TER = { t: null, h: (x, y) => (TER.t ? TER.t.h(x, y) : 0) };
 export const baseOf = (b) => (b.g != null ? b.g - DATUM : TER.h(b.c[0], b.c[1]));
 
+// The lidar was flown while the Duncan Student Center was being built and has its open pit, 3.5 m deep, under the north half and along the north wall.
+// Within this frame (x1, y1, x2, y2 in plan metres) the ground is drawn anew from the heights along the frame. For the Hall of Architecture see level().
+const PITS = [[302, -486, 352, -428]];
+export function fillPits(raw, W, cs, x0, y0) {
+  for (const [ax, ay, bx, by] of PITS) {
+    const c0 = Math.floor((ax - x0) / cs), r0 = Math.floor((ay - y0) / cs), c1 = Math.floor((bx - x0) / cs), r1 = Math.floor((by - y0) / cs), rim = []; if (c0 < 2 || r0 < 2 || (r1 + 2) * W > raw.length) continue;
+    const mid = (c, r) => { const v = []; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const cc = c + i, rr = r + j; if (cc <= c0 || cc >= c1 || rr <= r0 || rr >= r1) v.push(raw[rr * W + cc]); } return v.sort((p, q) => p - q)[v.length >> 1]; };
+    for (let c = c0; c <= c1; c++) rim.push([c, r0, mid(c, r0)], [c, r1, mid(c, r1)]); for (let r = r0 + 1; r < r1; r++) rim.push([c0, r, mid(c0, r)], [c1, r, mid(c1, r)]);
+    for (let r = r0 + 1; r < r1; r++) for (let c = c0 + 1; c < c1; c++) { let s = 0, k = 0; for (const [i, j, h] of rim) { const w = 1 / ((c - i) ** 2 + (r - j) ** 2) ** 1.5; s += h * w; k += w; } raw[r * W + c] = s / k; }
+  }
+}
+
 export class Terrain {
   constructor(buf, bounds) {
     const dv = new DataView(buf);
@@ -16,6 +28,7 @@ export class Terrain {
     this.cs = 2; this.x0 = bounds[0]; this.y0 = bounds[1];
     const n = this.W * this.H, raw = new Float32Array(n);
     for (let i = 0; i < n; i++) raw[i] = med + dv.getInt16(12 + i * 2, true) / 10 - DATUM;
+    fillPits(raw, this.W, this.cs, this.x0, this.y0);
     // light 3×3 blur: LiDAR ground is noisy at 2 m and roads would visibly wobble
     this.d = new Float32Array(n);
     for (let r = 0; r < this.H; r++) for (let c = 0; c < this.W; c++) {
