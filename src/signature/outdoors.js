@@ -35,6 +35,8 @@ const PINS = GREENS.map(([x, y]) => [x + 2, y - 3]), TREE = [26, -414];
 // Before water, ground and walks are made: what lies on the ground, and what the older survey has standing there
 export function prepareOutdoors(data) {
   if (TER.t) TER.t.flatten(ring(DIAL, 7.8, 32), Math.min(...ring(DIAL, 5.4, 16).map(h))); // a level terrace before Jordan Hall: the survey has bumps of a few centimetres
+  // the Hall of Architecture was a pit of 4 to 5 m with a heap of earth beside it when the survey flew in 2017: ground and hall stand at the level round them
+  if (TER.t) { TER.t.level(304, 416, -964, -844); const b = data.buildings.find((q) => q.id === 665964202); if (b) b.g = 223 + h([344, -908]) + 0.12; }
   if (data.outdoors) return; const L = data.outdoors = [], near = (p, c, r) => Math.hypot(p[0] - c[0], p[1] - c[1]) < r;
   // area t 'track': bare for grass and beds; `lift` over the ground, `disc` if feet should know
   const lay = (o, col, hl = [], x = {}) => { const a = { t: 'track', n: '', o, hl, col, ...x }; data.areas.push(a); L.push(a); return a; };
@@ -59,7 +61,10 @@ export function prepareOutdoors(data) {
   const plant = data.plants = []; { let k = 0; const put = (t, r, a, s = 1, turn = 0) => plant.push([t, ...polar(CIRCLE, r, deg(a)), deg(a) + Math.PI / 2 + turn, s, 1, -1, hash1(++k * 7.3)]);
     for (let a = 200; a <= 340; a += 7.6) put('low', 10.55, a, 1.05); for (let a = 192; a <= 348; a += 6) { put(['grass', 'sedum', 'hydrangea', 'lavender', 'aster'][k % 5], 11.7 + (k % 3) * 0.3, a, 0.9, a); put(['sedum', 'aster', 'grass'][k % 3], 12.8, a + 3, 0.85, a); } }
   { let k = 0; const put = (c, t, r, a, s) => plant.push([t, ...polar(c, r, a), a, s, 1, -1, hash1(++k * 3.7)]); for (let i = 0; i < 5; i++) put(POOL_RING, 'round', 1.45, i * TAU / 5, 0.85); for (let i = 0; i < 9; i++) put(IRISH_RING, 'viburnum', 3.2, i * TAU / 9, 1); for (let i = 0; i < 14; i++) put(IRISH_RING, i % 2 ? 'grass' : 'sedum', 4.2, i * TAU / 14 + 0.2, 0.9); put(IRISH_RING, 'viburnum', 0.6, 1, 1.15); put(IRISH_RING, 'viburnum', 1.1, 4, 1.1); }
-  { let k = 0; for (const [a, b] of [[118, 214], [-34, 62]]) for (let q = a; q <= b; q += 8.5) plant.push([['round', 'dome', 'viburnum'][k % 3], ...polar(DIAL, 9.5, deg(q)), deg(q), k % 3 === 2 ? 1.15 : 1.05, 1, -1, hash1(++k * 5.1)]); }
+  { let k = 0; for (const [a, b] of [[188, 214], [-34, -8]]) for (let q = a; q <= b; q += 8.5) plant.push([['round', 'dome', 'viburnum'][k % 3], ...polar(DIAL, 9.5, deg(q)), deg(q), k % 3 === 2 ? 1.15 : 1.05, 1, -1, hash1(++k * 5.1)]);
+    // the photograph from the south: dwarf conifers, taller than wide by a third, in twos and threes between the benches; a low dark red hedge behind them, open at the walk
+    for (const q of [178, 171.5, 153, 146.5, 127, 121, 58, 52, 46, 32, 26, 8, 2]) { const p = ['cone', ...polar(DIAL, 9 + 0.5 * (hash1(q * 3.1) - 0.5), deg(q)), deg(q * 7), 0.86 + 0.2 * hash1(q * 1.7), 1, -1, hash1(++k * 5.1)]; p.tall = 0.68; plant.push(p); }
+    for (const [a, b] of [[126, 186], [-6, 56]]) { const n = Math.round((b - a) * Math.PI / 180 * 10.6 / 1.4); for (let i = 0; i < n; i++) { const q = a + (b - a) * (i + 0.5) / n; plant.push(['low', ...polar(DIAL, 10.6, deg(q)), deg(q) + Math.PI / 2 + (i % 2) * Math.PI, 1.15, 0.86, 16, hash1(++k * 5.1)]); } } }
   // round the library's pool, and the two paved rings
   const pool = data.areas.find((a) => a.n === 'Hesburgh Library Reflecting Pool'), sq = (o, hl) => data.areas.push({ t: 'plaza', n: '', o, hl }); if (pool) sq([[409.9, -121.3], [438.9, -120.1], [441.3, -167], [412.2, -168.3]], [outset(pool.o, 0.6)]); sq(ring(POOL_RING, 7.3), [ring(POOL_RING, 2.7, 28)]); sq(ring(IRISH_RING, 9.9), [ring(IRISH_RING, 4.9, 36)]);
   data.roads = data.roads.filter((r) => !(r.f && r.p.length > 6 && r.p.every((p) => near(p, IRISH_RING, 10.5))));
