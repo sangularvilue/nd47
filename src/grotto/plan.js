@@ -14,11 +14,29 @@ export const PLAZA = COURT; // the arm of the survey's plaza that led up to the 
 export const BED = { x: 6.3, z: 9.7, a: 4.1, b: 1.75 };
 export const inBed = (x, z, m = 0) => ((x - BED.x) / (BED.a + m)) ** 2 + ((z - BED.z) / (BED.b + m)) ** 2 < 1;
 
-// hemlocks close in behind the rock and at both ends, all of them on ground the cut leaves alone: rooted in it they would stand in the cave [x, y, height m, species]
-export const HEMLOCKS = [[-95.2, 13.6, 15, 'hemlock'], [-97.2, 11.8, 7, 'hemlocklow'], [-91.2, 12.4, 13, 'hemlock'], [-88.9, 9.4, 15, 'hemlock'], [-88.6, 5.8, 14, 'hemlock'], [-88.4, 2.4, 16, 'hemlock'], [-88.8, -0.9, 15, 'hemlock'], [-89.0, -4.0, 15, 'hemlock'], [-92.6, -6.8, 14, 'hemlock'], [-96.2, -10.4, 12, 'hemlock'],
-  [-93.6, 11.6, 6, 'hemlocklow'], [-88.9, 7.6, 7, 'hemlocklow'], [-88.8, 4.1, 7, 'hemlocklow'], [-88.9, 0.8, 7, 'hemlocklow'], [-93.6, -9.4, 6, 'hemlocklow'], [-92.2, -5.2, 6, 'hemlocklow'], [-91.0, -8.0, 8, 'hemlocklow'], [-94.6, -7.6, 5, 'hemlocklow'], [-89.4, -10.6, 15, 'hemlock'], [-96.4, 16.6, 13, 'hemlock'], [-111.2, -10.2, 16, 'hemlock'],
-  // on the hillside between the wall and the northern steps, and round both flights
-  [-92.4, 17.2, 7, 'hemlocklow'], [-94.4, 18.2, 4, 'hemlocklow'], [-90.6, 20.6, 12, 'spruce'], [-87.0, 20.4, 9, 'hemlocklow'], [-96.4, 27.6, 6, 'hemlocklow'], [-92.6, 29.2, 11, 'spruce'], [-104.9, -16.6, 7, 'hemlocklow'], [-107.4, -14.6, 14, 'hemlock'], [-101.4, -17.0, 12, 'spruce'], [-94.6, -10.6, 5, 'hemlocklow']];
+// ---------- the wood round it ----------
+// Places, heights and the share of evergreens are read from the lidar of 2017 (top of each crown over the ground, layer by layer; a trunk may stand a metre or two off
+// the top of its crown) and checked against photographs. The kinds of the broadleaved trees are assumed; that the evergreens are mostly hemlocks is read from photographs.
+export const WOOD = [ // [x, y, metres, kind, individual (src/treegen.js)]
+  // north of the rock: a closed dark mass of old hemlocks, bare low down, with one great oak in front of it at the edge of the court
+  [-97.0, 15.0, 28, 'oak'], [-97.3, 11.7, 10, 'hemlock', 'hemlockE'], [-94.6, 13.4, 14, 'hemlock', 'hemlockO'], [-93.0, 11.0, 11.5, 'hemlock', 'hemlockF'], [-91.0, 13.4, 13, 'hemlock', 'hemlockO'], [-92.8, 16.1, 13, 'hemlock', 'hemlockE'], [-95.9, 17.6, 11, 'hemlock', 'hemlockF'], [-91.7, 18.8, 12, 'hemlock', 'hemlockO'],
+  [-88.4, 17.6, 12.5, 'hemlock', 'hemlockE'], [-93.9, 19.9, 9.5, 'hemlock', 'hemlockO'], [-88.6, 11.0, 13, 'hemlock', 'hemlockF'], [-93.2, 13.9, 4.5, 'hemlocklow', 'hemlockD'], [-90.2, 16.0, 5.5, 'hemlocklow', 'hemlockY'],
+  // behind the crest it is open: a few slender young ones, thin tall broadleaved trees, sky and Corby Hall between them
+  [-89.4, 8.0, 7.5, 'hemlocklow', 'hemlockY'], [-89.2, -3.6, 6, 'hemlocklow', 'hemlockY'], [-89.6, 3.6, 3.6, 'hemlocklow', 'hemlockD'], [-87.7, 4.7, 24, 'elm'], [-84.2, 1.3, 19, 'honeylocust'], [-86.4, -3.0, 14, 'birch'],
+  // round the southern steps
+  [-105.9, -12.6, 12.5, 'hemlock', 'hemlockF'], [-111.6, -11.8, 10.5, 'hemlock', 'hemlockE'], [-107.2, -15.8, 11.5, 'hemlock', 'hemlockO'], [-103.4, -16.8, 13, 'spruce', 'spruceO'], [-99.0, -17.2, 9, 'hemlock', 'hemlockE'], [-96.6, -10.6, 12, 'hemlock', 'hemlockF'], [-91.2, -9.0, 10, 'hemlock', 'hemlockE'],
+  [-92.0, -12.7, 7, 'hemlocklow', 'hemlockY'], [-93.6, -7.8, 5.5, 'hemlocklow', 'hemlockD'], [-88.2, -9.9, 6.5, 'hemlocklow', 'hemlockY'], [-95.8, -7.0, 4, 'hemlocklow', 'hemlockD'],
+  // round the northern steps
+  [-97.0, 25.2, 9, 'spruce', 'spruceS'], [-90.2, 21.6, 11.5, 'spruce', 'spruceO'], [-95.4, 29.0, 7, 'hemlocklow', 'hemlockY'], [-99.7, 28.4, 8, 'hemlock', 'hemlockF'], [-105.8, 26.8, 7.5, 'spruce', 'spruceS'], [-89.0, 29.6, 5, 'hemlocklow', 'hemlockD'], [-96.2, 27.4, 13, 'maple'], [-88.4, 28.8, 16, 'linden'],
+  // the high broadleaved wood on the slope and the brow. The lidar has three more south-west of the court, 25 m at (-111.3, -20.2),
+  // 21 m at (-112.5, -14.6) and 23 m at (-109.2, -25.2): they are left out on purpose, and the one at (-104.4, -19.2) is a slender kind, because together they would keep the afternoon sun off the whole face of the rock
+  [-80.8, 9.8, 27.5, 'sycamore'], [-76.3, 18.7, 24, 'oak'], [-79.3, 20.4, 18, 'maple'], [-104.4, -19.2, 23, 'birch'], [-77.8, -16.2, 19, 'maple'], [-80.0, -19.6, 13.5, 'elm'], [-83.9, -7.3, 19, 'maple'], [-87.9, -14.0, 16, 'linden'], [-90.9, -16.8, 18, 'elm'], [-95.0, -18.4, 20, 'maple'], [-74.7, 1.0, 14, 'maple']];
+// the survey's stems inside these bounds give way to the list above
+export function plantWood(trees) {
+  const free = (x, y) => !onSteps(x, y) && !paved(x, y); trees = trees.filter((t) => free(t[0], t[1]) && !(t[0] > -114.5 && t[0] < -73.5 && t[1] > -26 && t[1] < 30.5));
+  for (const [x, y, h, kind, one] of WOOD) if (free(x, y)) trees.push([x, y, h / 16, /hemlock|spruce/.test(kind) ? 1 : 0, kind, one]);
+  return trees;
+}
 
 // the racks of candles [x, z, turn, width, rows, first shelf, rise, depth of a shelf], and the points their light is taken from
 export const RACKS = [[-2.3, -0.75, 0.2, 1.42, 9], [-0.78, -0.95, 0.05, 1.5, 9], [0.78, -0.95, -0.05, 1.5, 9], [2.26, -0.75, -0.2, 1.42, 9], [-6.35, 1.0, 0.1, 1.4, 5, 0.55]];
