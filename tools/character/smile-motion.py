@@ -65,7 +65,7 @@ def measure(points, frames, fps):
     }
 
 
-def compare(before, after):
+def compare(before, after, reading=False):
     takes = [load(folder) for folder in (before, after)]
     first, second = [take[0] for take in takes]
     if any(first[key] != second[key] for key in ("fps", "mode")) or any(
@@ -76,9 +76,10 @@ def compare(before, after):
         )
 
     _, before_frames, ids, unique, face = takes[0]
-    frames = np.array(
-        sorted(set(before_frames) & set(takes[1][1]) & set(range(FIRST, LAST + 1)))
-    )
+    window = range(50, 236) if reading else range(FIRST, LAST + 1)
+    frames = np.array(sorted(set(before_frames) & set(takes[1][1]) & set(window)))
+    if reading and (len(frames) != len(window) or first["fps"] != 24):
+        raise ValueError("The full reading requires every frame 50–235 at 24 fps")
     adjacent = np.diff(frames) == 1
     if MAY_M not in frames or not (adjacent[:-1] & adjacent[1:]).any():
         raise ValueError(
@@ -137,9 +138,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
+    parser.add_argument("--reading", action="store_true", help="Require all 186 frames of the published shot")
     args = parser.parse_args()
     try:
-        result = compare(args.before, args.after)
+        result = compare(args.before, args.after, args.reading)
     except (OSError, ValueError, KeyError) as error:
         parser.error(str(error))
     print(json.dumps(result, allow_nan=False, separators=(",", ":")))

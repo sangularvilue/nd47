@@ -1439,3 +1439,21 @@ node --test --test-concurrency=1 tools/character/*test*.mjs
 ```
 
 The final capture reused the unchanged adult frames and refreshed Reed, Mina and Amara by appending their names to the capture command. [Geometry checks](evidence/quiet-age-audit.json) passed for ten presets, six blink samples and ten closures each. Lip centre overlap spans 0.039–0.418 mm at the sampled consonants. The vowel opens 9.317–10.759 mm. Maximum throat displacement in collar space varies from 1.660 to 4.232 mm with at most 0.026 mm at the base. These checks do not rule out visible interpenetration. The UI check transferred Imani at frame 123 with 37% articulation to the age study, keeping the camera and delivery. 77 JavaScript tests passed in the command above.
+
+## 76 · Two sustained readings and an isolated vowel test
+
+[Watch both takes at matching frames](cast.html#reading) or [open the quieter film](evidence/quiet-reading.mp4). Frame 50 through 235 inclusive, 384 × 384, 24 fps, five Cycles samples. This is an inspection render with licensed narration by Anders Lankford, estimated timing and authored motion. There is no facial capture or likeness of the speaker. [Credits](../../assets/character/NOTICE.md). The new export used 247e71c with the validator from a4b62b7. The earlier export is from b7f8101 (§§68–69). Camera position and audio clock agree, but lighting, skin, brows and lid geometry also changed. The comparison cannot isolate facial motion alone.
+
+Serve the checkout on port 4173. Set CHARACTER_HDR and the Python dependencies as in §69. Use a new directory on a volume with space for EXR and hair passes. The scripts collect the commands run here, with the generated shared object and recipe stored inside the work directory. BROW_CACHE is optional and must point to the full previous export for the geometric comparison.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+BROW_CACHE="$previous" bash tools/character/reading-proof.sh "$work"
+bash tools/character/vowel-proof.sh "$work"
+SMILE_CACHE="$previous" python -m unittest discover tools/character -p 'test_*.py'
+node tools/character/cast-page.cjs
+```
+
+[Full motion report](evidence/quiet-reading-motion.json) measures the same source vertices on 186 frames. Maximum corner travel per frame fell from 9.68 to 3.93 mm on the left and from 8.93 to 3.35 mm on the right. The centre gap at the /m/ in May remains −0.063 mm. The jaw still snaps open on “befell” as the mouth changes from nearly closed to a dark oval. [Six-frame experiment](evidence/quiet-vowel.jpg) shows the published take on top. The alternate below shifts the peak one frame later. The largest adjacent change in vertical separation of source 5533 and 5517 drops from 6.42 to 3.52 mm across frames 82–87, with a 0.53 mm opening at 82 instead of 0.16 mm overlap. Upper incisors are more visible. Lower-lip contact with the teeth is unresolved. This separate experiment bakes lower lip motion at 48 Hz, preserves the original integer-frame values outside the window, and is excluded from the licensed film validator.
+
+The [codec check](evidence/quiet-reading.json) found zero sample lag with correlation 0.999765. The [eye check](evidence/quiet-eyes.json) estimates both irises hidden at frames 66, 67, 123, 228 and 229. Visible dark-centre median error is 0.82 pixels. The largest projected pupil step is 2.06 pixels at 54. The pinhole projection does not judge convincing attention. [Nine samples](evidence/quiet-poses.jpg) show a stiff brow and upper lip, consistently rounded hair mass and a dark mouth interior. The gaze sometimes looks inward, skin still looks waxy, and there is little sense of age in Reed's face. This fails the live-action requirement. No human screening result is available.

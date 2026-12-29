@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 29 Dec 2026 · Two full readings and the growth study
+
+[Switch takes on a paused frame](../docs/character/cast.html#reading) or [edit any of ten ages and faces](../docs/character/cast.html#range). 961cfc0 brings the quiet reading to the growth presets and adds a matched camera. 96625d4 adjusts younger facial proportions. The film uses the 247e71c rig and a4b62b7 validator. See [§§74–76](../docs/character/HANDOFF.md) for commands and limitations. No changes to the campus. Keep the vowel retake separate pending lip contact review.
+
 ## 29 Dec 2026 · Quieter speech and portrait rig
 
 [Review ten faces](../docs/character/cast.html#ensemble) or [open Imani at frame 115](../character.html?take=quiet&actor=Imani&frame=115). f25aa90 exposes articulation mix and 247e71c revises eye aim, eyelids, stubble and long curls. The film validator also accepts the exact quiet take with its original licensed voice clock. See [handoff §§70–74](../docs/character/HANDOFF.md). Keep this in isolated review. The ten portraits use maximum maturity to stress the rig, and the acting and age cues still need work.

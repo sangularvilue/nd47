@@ -13,14 +13,23 @@ const actors = require('../../assets/character/audition.json');
       [...document.querySelectorAll('video')].every(v => v.readyState >= 1));
     assert.deepEqual(await page.locator('#grid a').evaluateAll(links =>
       links.map(a => new URL(a.href).searchParams.get('actor'))), actors.map(a => a.name));
-    assert.deepEqual(await page.locator('img').first().evaluate(i => [i.naturalWidth, i.naturalHeight]), [2240, 1004]);
-    for (const [i, length] of [7.75, 1, 3, 3, 7.75, 2].entries()) {
+    assert.deepEqual(await page.locator('img[src="evidence/cast.png"]').evaluate(i => [i.naturalWidth, i.naturalHeight]), [2240, 1004]);
+    for (const [i, length] of [7.75, 7.75, 1, 3, 3, 2].entries()) {
       const video = page.locator('video').nth(i);
       assert.ok(Math.abs(await video.evaluate(v => v.duration) - length) < 0.002);
       await video.evaluate(v => { v.muted = true; return v.play(); });
       await page.waitForFunction(i => document.querySelectorAll('video')[i].currentTime > 0.25, i);
       await video.evaluate(v => v.pause());
     }
+    assert.deepEqual(await page.locator('#rangeCards a').evaluateAll(nodes =>
+      nodes.map(a => new URL(a.href).search)), require('../../assets/character/ages.json')
+      .map(a => '?take=quiet&cast=ages&actor=' + a.name + '&frame=115'));
+    assert.deepEqual(await page.evaluate(async () => {
+      const sheet = new Image();
+      sheet.src = 'evidence/quiet-range.jpg';
+      await sheet.decode();
+      return [sheet.width, sheet.height];
+    }), [2240, 896]);
     const cards = page.locator('#portraits a');
     assert.equal(await cards.count(), actors.length);
     await page.waitForFunction(() => [...document.querySelectorAll('#portraits img')].every(i => i.complete));
@@ -62,11 +71,22 @@ const actors = require('../../assets/character/audition.json');
       }, frame);
       assert.equal(await page.innerText('#source'), 'Frame ' + frame);
       const params = await page.locator('#editPose').evaluate(a => new URL(a.href).search);
-      assert.equal(params, '?take=mature&actor=Reed&frame=' + frame);
+      assert.equal(params, '?take=quiet&actor=Reed&frame=' + frame);
     }
     for (const rate of [0.5, 1]) {
       await page.click('#slow');
       assert.equal(await take.evaluate(t => t.playbackRate), rate);
+    }
+    await page.click('#slow');
+    for (const name of ['mature', 'quiet']) {
+      await page.click('#compare');
+      await page.waitForFunction(name => {
+        const film = document.getElementById('take');
+        return !document.getElementById('compare').disabled && !film.seeking &&
+          document.getElementById('editPose').href.endsWith('?take=' + name + '&actor=Reed&frame=220');
+      }, name);
+      assert.equal(await take.evaluate(t => Math.floor(t.currentTime * 24) + 50), 220);
+      assert.equal(await take.evaluate(t => t.playbackRate), 0.5);
     }
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 850 });

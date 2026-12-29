@@ -47,10 +47,48 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #retakes figure { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:6px }
 #retakes span { display:block; overflow:hidden; aspect-ratio:1 }
 #retakes img { width:400%; height:200%; border-radius:0; transform:translate(var(--x),var(--y)) }
+#rangeCards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px 10px; margin-bottom:16px }
+#rangeCards a { text-decoration:none }
+#rangeCards span { display:block; background:url('evidence/quiet-range.jpg') var(--x) var(--y)/500% 200%; aspect-ratio:1; border-radius:8px; margin-bottom:6px }
+#rangeCards a:hover span { outline:2px solid #a8e5cb }
+@media(max-width:740px){#rangeCards {grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#retakes">Latest portraits ↓</a> &nbsp; <a href="#ensemble">See all ten ↓</a> &nbsp; <a href="#quiet">Compare the new take ↓</a> &nbsp; <a href="#reading">Watch the longer reading ↓</a> &nbsp; <a href="#fixed">Compare faces with hair held constant ↓</a> &nbsp; <a href="#ages">Earlier age study ↓</a>
+<a href="#reading">Watch Reed</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
+<section id="reading">
+<video id="take" controls playsinline preload="auto" data-file="evidence/quiet-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
+<track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
+<div>
+<h2>Reed · Two readings, one voice</h2>
+<p><strong id="which">Quieter take</strong> · Switch takes to compare the same instant. Watch the lips meet on “May” and the eyes reopen after the smile.</p>
+<div class="marks">
+<button id="compare" aria-pressed="false">Show earlier take</button>
+</div>
+<div class="marks">
+<button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Jaw opening</button><button data-at="111">M in May</button>
+<button data-at="115">Smile</button><button data-at="123">Blink</button><button data-at="133">Return to camera</button><button data-at="220">Brow contraction</button>
+</div>
+<div class="marks">
+<button id="back">−1 frame</button><button id="forward">+1 frame</button>
+<button id="slow" aria-pressed="false">Half speed</button>
+</div>
+<output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=quiet&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
+<p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the selected performance on the latest WebGL rig. Both takes use maximum facial ageing. Select any of the ten actors to transfer the take.</small></p>
+<a href="evidence/quiet-reading.mp4">Quieter take</a> · <a href="evidence/brow-reading.mp4">Earlier take</a> · <a href="evidence/quiet-eyes.json">Eye measurements</a> · <a href="evidence/quiet-reading-motion.json">Lip and cheek motion</a> · <a href="evidence/quiet-poses.jpg">Nine frames</a>
+</div>
+</section>
+<details><summary>Inspect the jaw release in “befell”</summary>
+<p>Frames 82–87. The top row comes from the quieter film. The bottom row tests a slower release of the lower lip and jaw with a little more lift in the upper lip. This test opens the mouth earlier on the “f” and remains separate from the film.</p>
+<a href="evidence/quiet-vowel.jpg"><img src="evidence/quiet-vowel.jpg" alt="Six phases of the original and adjusted vowel release"></a>
+</details>
+<section id="range">
+<h2>Ten faces at the same vowel</h2>
+<p>Choose a portrait to edit it at frame 115 of the quieter reading. The three younger presets change head and body proportions. The adult presets vary facial ageing separately from hair colour. These are WebGL renders at 448 px with the 95 mm camera.</p>
+<div id="rangeCards"></div>
+<small><a href="evidence/quiet-age-audit.json">Inspect lip, eyelid and neck measurements</a> · <a href="evidence/quiet-range.jpg">Full contact sheet</a> · <a href="evidence/quiet-growth.jpg">Younger faces before (top) and after (bottom)</a></small>
+</section>
+<h2>Earlier audition · film and browser</h2>
 <div class="row"><p>Same words, timing, camera setup and jacket. Select a name to edit that character at the same moment in the reading. Save JSON keeps your changes.</p>
 <a class="pick" href="../../character.html?take=audition">Open the cast ↗</a></div>
 <a href="evidence/cast.png"><img src="evidence/cast.png" width="2240" height="1004" style="height:auto" alt="Cycles portraits at frame 115. Reed, Ellis, Lane, Amara and Mina above Soren, Celia, Niko, Imani and Tomas."></a>
@@ -100,31 +138,13 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <video controls playsinline muted loop preload="metadata" src="evidence/age-fixed.mp4" aria-label="Reed speaking at zero, half and full facial ageing"><track kind="captions" src="evidence/age-motion.vtt" srclang="en" label="English"></video>
 <div><p>Three seconds in WebGL. Reed at zero, half and full strength, left to right. All three use the same adult voice and timing.</p>
 <a href="../../character.html?take=audition&amp;actor=Reed">Edit Reed in the Skin panel ↗</a></div></div>
-<section id="reading">
-<video id="take" controls playsinline preload="auto" data-file="evidence/brow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
-<track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
-<div>
-<h2>Reed · A second look at the brow</h2>
-<p>Listen once at normal speed. Then pause on a moment to see whether the gaze, brow and lips agree. Each button jumps to a source frame in the reading.</p>
-<div class="marks">
-<button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="111">M in May</button>
-<button data-at="115">Smile</button><button data-at="123">Blink</button><button data-at="133">Return to camera</button><button data-at="220">Brow contraction</button>
-</div>
-<div class="marks">
-<button id="back">−1 frame</button><button id="forward">+1 frame</button>
-<button id="slow" aria-pressed="false">Half speed</button>
-</div>
-<output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=mature&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
-<p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the same moment in WebGL with the newer mouth contour. Select any of the ten actors to transfer the take.</small></p>
-<a href="evidence/brow-reading.mp4">Open the video</a> · <a href="evidence/brow-geometry.json">Check the mouth and eyelids</a>
-</div>
-</section>
-<p>Reed at the start of the shot, then at frame 115 before and after the brow and skin changes.</p>
+
+<p>Earlier take · Reed at the start of the shot, then at frame 115 before and after the brow and skin changes.</p>
 <a href="evidence/brow-reed.png"><img src="evidence/brow-reed.png" alt="Opening pose and matched Cycles frames of Reed before and after"></a>
 <p>Reed, Imani and Soren at frame 115 in the browser. All three have facial ageing at full strength.</p>
 <a href="evidence/brow-browser.png"><img src="evidence/brow-browser.png" alt="WebGL portraits of three older adults in the same pose"></a>
 <h2>Where the lip corners crease</h2>
-<p>The top row shows frames 83, 115 and 155 from the reading. The bottom row shows a later adjustment to the lower lip and cheek. Compare the grooves below the mouth during the smile. The quieter take below also includes this revision.</p>
+<p>The top row shows frames 83, 115 and 155 from the earlier reading. The bottom row shows a later adjustment to the lower lip and cheek. Compare the grooves below the mouth during the smile. The quieter take below also includes this revision.</p>
 <a href="evidence/brow-corners.png"><img src="evidence/brow-corners.png" alt="Matched mouth shapes in the reading above and after revising the corners below"></a>
 <section id="quiet" style="max-width:768px;margin:auto">
 <h2>Reed · Two deliveries of “May”</h2>
@@ -133,7 +153,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <track kind="captions" src="evidence/quiet.vtt" srclang="en" label="English"></video>
 <p>Two seconds at 24 fps, source frames 96–143. The speech timing is estimated. The full quieter performance is available on all ten adults in the editor.</p>
 <div class="row"><a class="pick" href="../../character.html?take=quiet&amp;actor=Reed&amp;frame=115">Edit the new take ↗</a>
-<a href="../../character.html?take=quiet&amp;actor=Imani&amp;frame=115">Try Imani ↗</a>
+<a href="../../character.html?take=quiet&amp;actor=Imani&amp;frame=115">Try Imani ↗</a> · <a href="../../character.html?take=quiet&amp;cast=ages&amp;actor=Celia&amp;frame=115">Try the full age range ↗</a>
 <a href="evidence/quiet.mp4">Open video</a></div>
 </section>
 <section id="retakes">
@@ -166,7 +186,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <div id="portraits"></div>
 <p><small>Four separate frames per actor at 448 × 448. <a href="evidence/quiet-audit.json">Inspect the landmark checks</a></small></p>
 <details><summary>Compare the brow hairs on Reed</summary>
-<p>Left shows the brow in the video. Right adds a layer of finer hairs under the existing strands. Both use the same camera, pose and lighting.</p>
+<p>Left shows the brow in the two-second comparison. Right adds a layer of finer hairs under the existing strands. Both use the same camera, pose and lighting.</p>
 <a href="evidence/quiet-brows.jpg"><img src="evidence/quiet-brows.jpg" alt="Reed before and after the denser brow groom"></a></details>
 </section>
 <h2>Inspect the source</h2>
@@ -175,18 +195,43 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 const take = document.getElementById('take');
 // Simple static servers may omit byte ranges. A local Blob makes the
 // 1 MB reading seekable even there, including in the offline review bundle.
-try {
-  const response = await fetch(take.dataset.file);
-  if (!response.ok) throw Error('Reading unavailable');
-  take.src = URL.createObjectURL(await response.blob());
-} catch {
-  take.src = take.dataset.file;
+const sources = new Map();
+async function source(file) {
+  if (!sources.has(file)) {
+    try {
+      const response = await fetch(file);
+      if (!response.ok) throw Error('Reading unavailable');
+      sources.set(file, URL.createObjectURL(await response.blob()));
+    } catch {
+      sources.set(file, file);
+    }
+  }
+  return sources.get(file);
 }
+let earlier = false;
+take.src = await source(take.dataset.file);
+const compare = document.getElementById('compare');
+compare.onclick = async () => {
+  const n = frame(), rate = take.playbackRate;
+  take.pause();
+  compare.disabled = true;
+  const url = await source(earlier ? take.dataset.file : 'evidence/brow-reading.mp4');
+  take.onloadedmetadata = () => {
+    earlier = !earlier;
+    document.getElementById('which').textContent = earlier ? 'Earlier take' : 'Quieter take';
+    compare.textContent = earlier ? 'Show quieter take' : 'Show earlier take';
+    compare.setAttribute('aria-pressed', String(earlier));
+    take.playbackRate = rate;
+    seek(n);
+    compare.disabled = false;
+  };
+  take.src = url;
+};
 const clamp = n => Math.max(50, Math.min(235, n));
 const frame = () => clamp(50 + Math.floor(take.currentTime * 24 + 1e-6));
 function showFrame(n) {
   document.getElementById('source').textContent = 'Frame ' + n;
-  document.getElementById('editPose').href = '../../character.html?take=mature&actor=Reed&frame=' + n;
+  document.getElementById('editPose').href = '../../character.html?take=' + (earlier ? 'mature' : 'quiet') + '&actor=Reed&frame=' + n;
 }
 function seek(n) {
   take.pause();
@@ -206,6 +251,16 @@ take.onratechange = () => {
   button.textContent = take.playbackRate === 0.5 ? 'Normal speed' : 'Half speed';
 };
 take.onpause = take.onseeked = take.ontimeupdate = () => showFrame(frame());
+const range = await (await fetch('../../assets/character/ages.json')).json();
+for (const [i, actor] of range.entries()) {
+  const card = document.createElement('a');
+  card.href = '../../character.html?take=quiet&cast=ages&actor=' + encodeURIComponent(actor.name) + '&frame=115';
+  const tile = document.createElement('span');
+  tile.style.setProperty('--x', (i % 5) * 25 + '%');
+  tile.style.setProperty('--y', i < 5 ? '0%' : '100%');
+  card.append(tile, actor.name + ' ↗');
+  document.getElementById('rangeCards').append(card);
+}
 const actors = await (await fetch('../../assets/character/audition.json')).json();
 for(const actor of actors) {
   const link = document.createElement('a');
