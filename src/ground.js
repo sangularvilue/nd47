@@ -386,7 +386,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
         }
         if (hard > 0.002) {
           vec3 pc = vec3(0.0); vec2 ps = vec2(0.0); float pr = 0.0;
-          float near2 = 1.0 - smoothstep(20.0, 55.0, dist), ck = 1.0; if (near2 > 0.01) { vec2 cq = q + (n4.rg - 0.5) * 0.16 + (n3.rg - 0.5) * 0.5; ck = shards(cq / 3.6) * 3.6; }
+          float near2 = 1.0 - smoothstep(20.0, 55.0, dist), ck = 1.0; if (near2 > 0.01) { vec2 cq = q + (n4.rg - 0.5) * 0.07 + (n3.rg - 0.5) * 0.36; ck = shards(cq / 3.6) * 3.6; }
           if (mW + mC > 0.002) {
             lay(2.0, q / 2.5, dx / 2.5, dy / 2.5, blend, c, n); vec3 k = mix(vec3(1.0), c, 0.7) * vec3(0.300, 0.272, 0.228); // broomed walk, a few decades old
             k *= 1.0 + 0.22 * (n2.r - 0.5); // joints: walks/store.js, on phones walks/lines.js
@@ -427,8 +427,8 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
             { float dr = clamp((B.r - 0.5) * 5.6, 0.0, 1.0) * smoothstep(0.30, 0.75, n4.b * 0.5 + n3.r * 0.35 + n2.g * 0.25); k *= 1.0 - 0.62 * dr; ro -= 0.25 * dr; }
             #endif
             // hairline cracks, and tar where they were sealed
-            float seal = smoothstep(0.50, 0.56, n1.b * 0.4 + n2.g * 0.6), wd = mix(0.004, 0.026 + 0.02 * n3.g, seal), tar = (1.0 - smoothstep(wd, wd + 0.004 + foot, ck)) * smoothstep(0.40, 0.46, n2.a * 0.5 + n2.r * 0.5) * near2 * min(1.0, wd * 3.0 / max(foot, 0.001));
-            k = mix(k, vec3(0.022), tar * 0.85); ro = mix(ro, 0.74, tar * seal); n.xy *= 1.0 - tar * seal;
+            float seal = smoothstep(0.50, 0.56, n1.b * 0.4 + n2.g * 0.6), wd = mix(0.003, 0.017 + 0.015 * n3.g, seal), tar = (1.0 - smoothstep(wd, wd + 0.004 + foot, ck)) * smoothstep(0.44, 0.52, n2.a * 0.5 + n2.r * 0.5) * near2 * min(1.0, wd * 3.0 / max(foot, 0.001));
+            k = mix(k, vec3(0.034, 0.033, 0.032), tar * mix(0.6, 0.8, seal)); /* gone grey with the years */ ro = mix(ro, 0.74, tar * seal); n.xy *= 1.0 - tar * seal;
             k *= 1.0 - 0.35 * smoothstep(0.70, 0.95, n3.r * 0.6 + n4.b * 0.4) * smoothstep(0.4, 0.7, n2.b); // oil
             float gut = smoothstep(-0.55, -0.02, sR + (n3.r - 0.5) * 0.3); k = mix(k, k * vec3(0.80, 0.70, 0.56), gut * 0.8);
             pc += k * mR; ps += n.xy * 0.7 * mR; pr += ro * mR;
@@ -527,7 +527,8 @@ function bends(P, keep) {
   O.push(Q.at(-1)); return O;
 }
 // Outline of everything asphalt (marching squares on the road channel), extruded as a 6-inch curb that ramps down to nothing at walks
-export function curbs(maps, mat, tile = 96) {
+const FLUSH = 0.037;
+export function curbs(maps, mat, tile = 96, foot = []) { // foot: [x, y, r] where crossings end
   const { W, H, S, X0, Y0, A } = maps, V = (i, j) => A[(j * W + i) * 4 + 1] - 127.5, next = new Map(), pt = new Map();
   const cut = (i, j, v) => { const k = (j * W + i) * 2 + v; if (!pt.has(k)) { const a = V(i, j), b = v ? V(i, j + 1) : V(i + 1, j), t = a / (a - b); pt.set(k, [X0 + (i + 0.5 + (v ? 0 : t)) / S, Y0 + (j + 0.5 + (v ? t : 0)) / S]); } return k; };
   for (let j = 1; j < H - 2; j++) for (let i = 1; i < W - 2; i++) {
@@ -535,6 +536,8 @@ export function curbs(maps, mat, tile = 96) {
     const e = [() => cut(i, j, 0), () => cut(i + 1, j, 1), () => cut(i, j + 1, 0), () => cut(i, j, 1)], s = [a, b, c, d];
     for (let k = 0; k < 4; k++) if (!s[k] && s[(k + 1) & 3]) { let m = k; do m = (m + 3) & 3; while (s[m] === s[(m + 1) & 3]); if (s[m] && !s[(m + 1) & 3]) next.set(e[k](), e[m]()); } // asphalt on the left
   }
+  // where a walk runs along the street the kerb is flush with its slabs; it goes down where a walk crosses (there the floor ends within a step to one side) and at the ramps
+  const beside = (x, y, nx, ny) => maps.at(x, y)[0] < -0.05 && [-2.6, 2.6].every((t) => { const d = maps.at(x - ny * t, y + nx * t); return d[0] < 0.1 && d[1] > -0.3; }) && !foot.some((f) => Math.hypot(f[0] - x, f[1] - y) < f[2]);
   const tiles = new Map(), seen = new Set(), emit = (P) => {
     // straight runs keep only what they need
     const keepPt = new Uint8Array(P.length); keepPt[0] = keepPt[P.length - 1] = 1; const st = [[0, P.length - 1]];
@@ -545,11 +548,11 @@ export function curbs(maps, mat, tile = 96) {
     const row = Q.map((p, i) => {
       const a = Q[i ? i - 1 : closed ? n - 2 : 0], b = Q[i < n - 1 ? i + 1 : closed ? 1 : n - 1], la = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1e9, lb = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1e9; // outward, away from the asphalt: square to the bend itself, however unequal the two pieces are
       let nx = -(p[1] - a[1]) / la - (b[1] - p[1]) / lb, ny = (p[0] - a[0]) / la + (b[0] - p[0]) / lb; { const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L; }
-      const c = curbAt(maps.at(p[0] + nx * 0.3, p[1] + ny * 0.3)), h = c * CURB.h, sec = [[0.045, -0.05, 0], [0.055, h - 0.02, 0], [0.08, h, 1], [CURB.w, h, 1], [CURB.w + CURB.back, -0.03, 2]];
+      const c = curbAt(maps.at(p[0] + nx * 0.3, p[1] + ny * 0.3)), h = Math.max(c * CURB.h, beside(p[0] + nx * 0.3, p[1] + ny * 0.3, nx, ny) ? FLUSH : 0), sec = [[0.045, -0.05, 0], [0.055, h - 0.02, 0], [0.08, h, 1], [CURB.w, h, 1], [CURB.w + CURB.back, -0.03, 2]];
       return { h, v: sec.map(([o, y, k]) => { const x = p[0] + nx * o, z = p[1] + ny * o; return [x, TER.h(x, z) + y, -z, k ? (k === 2 ? nx * 0.12 : 0) : -nx, k ? 1 : 0.15, k ? (k === 2 ? -ny * 0.12 : 0) : ny]; }) };
     });
     for (let i = 0; i + 1 < n; i++) {
-      const a = row[i], b = row[i + 1]; if (Math.max(a.h, b.h) < 0.012) continue;
+      const a = row[i], b = row[i + 1]; if (Math.max(a.h, b.h) < 0.012 || (Math.max(a.h, b.h) <= FLUSH && Math.min(a.h, b.h) < 0.012)) continue;
       const k = Math.floor(Q[i][0] / tile) + ',' + Math.floor(Q[i][1] / tile); let t = tiles.get(k); if (!t) tiles.set(k, t = { p: [], n: [], x: [] });
       const o = t.p.length / 3; for (const r of [a, b]) for (const v of r.v) { t.p.push(v[0], v[1], v[2]); t.n.push(v[3], v[4], v[5]); } for (let m = 0; m < 4; m++) t.x.push(o + m, o + m + 5, o + m + 1, o + m + 1, o + m + 5, o + m + 6);
     }

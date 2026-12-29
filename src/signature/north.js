@@ -81,7 +81,7 @@ function* sorin(l, Mesh) {
     if (l < 3) for (const s of [-1.25, 0, 1.25]) { sash(T, F, s - 0.43, s + 0.43, 14.47, 15.22, 2, l, o); if (l < 2) { slab(T, F, s - 0.52, s + 0.52, o, o + 0.1, 14.33, 14.47, BUFF, 0.7); slab(T, F, s - 0.56, s + 0.56, o, o + 0.05, 15.22, 15.5, BUFF, 0.7); } }
   }
   yield; cones(B, R, T, l); chimney(B, T, -99.1, -96.9, 109.7, 111.5, 0, 23.6);
-  if (l < 2) doors(T, frame([-75.23, 103], [1, 0]), 1.9, 1.07, 3.67, 0.004, l);
+  // its door: gqnear.js
   yield ['brick', B.build()]; yield ['slate2', R.build()]; yield ['plain', T.build()];
 }
 
@@ -93,16 +93,14 @@ function* laFortune(l, Mesh) {
     for (let i = 0; i < 3; i++) {
       const p = P[i], q = P[i + 1], n = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / n, (q[1] - p[1]) / n], F = frame([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], [-d[1], d[0]]), h = n / 2;
       wall(B, p, q, 0.2, top - 0.5, WHITE); slab(T, F, -h - 0.22, h + 0.22, 0, 0.32, top - 0.22, top, BROWN); slab(T, F, -h - 0.06, h + 0.06, 0, 0.1, top - 0.6, top - 0.22, BROWN); if (l > 2) continue;
-      if (l > 1) slab(T, F, -h, h, 0, 0.07, 0.2, 1.3, ASH, 0.7); else { // the plinth: three courses of dressed stone with open joints under a sloped cap
-        slab(T, F, -h, h, 0, 0.055, -0.4, 1.2, ASH.map((v) => v * 0.6), 0.8); for (let c = 0; c < 3; c++) { const nb = 3, y = -0.4 + c * 0.535; for (let j = 0; j <= nb; j++) { const w = 2 * h / nb, x0 = Math.max(-h - 0.07, -h + (j - (c % 2 ? 0.5 : 0)) * w), x1 = Math.min(h + 0.07, -h + (j + (c % 2 ? 0.5 : 1)) * w); if (x1 - x0 > 0.1) slab(T, F, x0 + 0.006, x1 - 0.006, 0, 0.075, y + 0.006, y + 0.529, ASH.map((v) => v * (0.93 + 0.14 * ((i * 0.37 + c * 0.618 + j * 0.271) % 1))), 0.72); } }
-        slab(T, F, -h - 0.1, h + 0.1, 0, 0.12, 1.2, 1.32, CREAM, 0.7); } if (l < 2) slab(T, F, -h, h, 0, 0.06, 3.85, 4.02, CREAM, 0.7);
+      slab(B, F, -h - 0.03, h + 0.03, 0, 0.055, -0.4, 1.2, WHITE, 0.88); slab(T, F, -h - 0.1, h + 0.1, 0, 0.12, 1.2, 1.32, CREAM, 0.7); /* brick to the ground under a band of stone, as the west picture shows; the three courses of dressed stone here were a guess */ if (l < 2) slab(T, F, -h, h, 0, 0.06, 3.85, 4.02, CREAM, 0.7);
       for (const y of [1.75, 4.35]) { sash(T, F, -0.5, 0.5, y, y + 1.8, 2, l, 0.01); if (l < 2) { slab(T, F, -0.6, 0.6, 0, 0.1, y - 0.14, y, CREAM, 0.7); slab(T, F, -0.64, 0.64, 0, 0.07, y + 1.8, y + 2.05, CREAM, 0.7); } }
     }
     const [p, q, r, s] = P; face(T, [[...p, top], [...q, top], [...r, top], [...s, top]], [0.17, 0.17, 0.175], 0.8);
   }
   lafWindows(l, B, T, { frame, slab, face });
   for (const b of [90.5, 100.5]) { box(B, 73.5, 74.5, b - 0.36, b + 0.36, 18, 19.5, WHITE, 0.88); box(B, 73.42, 74.58, b - 0.44, b + 0.44, 19.12, 19.4, WHITE, 0.88); box(T, 73.4, 74.6, b - 0.46, b + 0.46, 19.4, 19.52, CREAM, 0.7); }
-  if (l < 2) { const F = frame([72.1, 95.2], [-1, 0]); doors(T, F, 2.0, 1.93, 4.55, 0.004, l); if (!l) fittings(T, F, 2.0, 1.93, 4.55, 0.006, false, false); if (l < 2) for (const [p, q] of [[89.38, 93.94], [96.46, 101.02]]) box(T, 71.73, 71.81, p, q, 2.99, 3.17, CREAM, 0.7); /* the sill course, which the bake ran across the door */ sash(T, F, -0.95, 0.95, 4.72, 5.78, 4, l, 0.004); slab(T, F, -1, 1, 0, 0.06, 4.55, 4.72, OAK_D, 0.45); }
+  if (l < 2) { const F = frame([72.1, 95.2], [-1, 0]); for (const [p, q] of [[89.38, 93.94], [96.46, 101.02]]) box(T, 71.73, 71.81, p, q, 2.99, 3.17, CREAM, 0.7); /* the sill course, which the bake ran across the door */ /* leaves and light over them: gqnear.js */ }
   if (l < 3) { // the door OpenStreetMap has in the corner to the south, beside the tall window there; its look is assumed: one oak leaf in a plain cream frame, a stone step
     const F = frame([103.41, 112.52], [-1, 0]); for (const k of [-1, 1]) slab(T, F, k * 0.61 - 0.11, k * 0.61 + 0.11, 0, 0.12, 0.3, 2.62, CREAM, 0.7); slab(T, F, -0.8, 0.8, 0, 0.16, 2.62, 2.86, CREAM, 0.7); slab(T, F, -0.5, 0.5, 0, 0.05, 0.45, 2.62, OAK, 0.45); slab(T, F, -1.1, 1.1, 0, 1.2, 0.1, 0.45, BUFF, 0.75);
     if (l < 2) { for (const [y0, y1] of [[0.62, 1.2], [1.32, 1.62]]) slab(T, F, -0.36, 0.36, 0.05, 0.07, y0, y1, OAK_D, 0.45); slab(T, F, -0.34, 0.34, 0.05, 0.065, 1.75, 2.45, PANE, 0.12); slab(T, F, 0.36, 0.41, 0.05, 0.12, 1.35, 1.6, [0.5, 0.4, 0.2], 0.3); }

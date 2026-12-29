@@ -182,8 +182,8 @@ export function buildWorld(data, T, scene, env) {
     if (pool) {
       const lv = pool.level ?? 0, r = pool.o, c = pool.c || r.reduce((q, p) => [q[0] + p[0] / r.length, q[1] + p[1] / r.length], [0, 0]);
       if (!T.lite) { const pg = new THREE.ShapeGeometry(new THREE.Shape(r.map((p) => new THREE.Vector2(p[0], p[1])))); const pw = waterSurface(pg, lv + 0.02, env, { chop: 0.22, deep: 0x060a0b, bed: false, max: 0.94, near: [c[0], c[1], 190], hide: out.mirrorHide }); out.pool = pw; scene.add(pw); }
-      const kb = new GeoBuilder(), out2 = outset(r, 0.62), top = Math.max(...out2.map((p) => TER.h(p[0], p[1]))) + 0.4; for (let i = 0; i < r.length; i++) { const j2 = (i + 1) % r.length, V = (p, y) => [p[0], y, -p[1]], L = Math.hypot(r[j2][0] - r[i][0], r[j2][1] - r[i][1]), uv = [[0, 0], [L, 0], [L, 0.6], [0, 0.6]], q = (A, B, C, D) => kb.quad(A, B, C, D, ...uv, [1, 1, 1]); q(V(out2[i], top - 1.4), V(out2[j2], top - 1.4), V(out2[j2], top), V(out2[i], top)); q(V(out2[i], top), V(out2[j2], top), V(r[j2], top), V(r[i], top)); q(V(r[i], top), V(r[j2], top), V(r[j2], lv - 0.3), V(r[i], lv - 0.3)); }
-      const km = new THREE.Mesh(kb.build(), limestone(new THREE.MeshStandardMaterial({ color: 0x94827a, roughness: 0.6, side: THREE.DoubleSide }))); km.castShadow = km.receiveShadow = true; scene.add(km);
+      const kb = new GeoBuilder(), out2 = outset(r, 0.61), top = Math.max(...out2.map((p) => TER.h(p[0], p[1]))) + 0.388; pool.kerbTop = top + 0.012; for (let i = 0; i < r.length; i++) { const j2 = (i + 1) % r.length, V = (p, y) => [p[0], y, -p[1]], L = Math.hypot(r[j2][0] - r[i][0], r[j2][1] - r[i][1]), uv = [[0, 0], [L, 0], [L, 0.6], [0, 0.6]], q = (A, B, C, D) => kb.quad(A, B, C, D, ...uv, [1, 1, 1]); q(V(out2[i], top - 1.4), V(out2[j2], top - 1.4), V(out2[j2], top), V(out2[i], top)); q(V(out2[i], top), V(out2[j2], top), V(r[j2], top), V(r[i], top)); q(V(r[i], top), V(r[j2], top), V(r[j2], lv - 0.3), V(r[i], lv - 0.3)); }
+      const km = new THREE.Mesh(kb.build(), limestone(new THREE.MeshStandardMaterial({ color: 0x6a5e57, roughness: 0.8, side: THREE.DoubleSide }))); km.castShadow = km.receiveShadow = true; scene.add(km);
     }
     thicketFloor(maps, data.trees); const shore = shoreline(waterPolys.filter((a) => a.o.length > 20 && a.level != null), scene, T, data.trees); out.updateShore = shore.update;
     out.waterPolys = waterPolys;
@@ -191,7 +191,7 @@ export function buildWorld(data, T, scene, env) {
 
   // ---------------- road furniture: curbs, paint, rails ----------------
   {
-    const cb = T.lite ? null : curbs(maps, groundMat); if (cb) { scene.add(cb); const top = kerbTop(maps); SURF.add(top); SURF.kerb = (x, y) => { const r = maps.at(x, y)[1]; return r > -0.14 && r < 0.34 && [0, 0.12, 0.24].some((o) => top(x + o, y, 0) > 0.03 || top(x - o, y, 0) > 0.03 || top(x, y + o, 0) > 0.03 || top(x, y - o, 0) > 0.03); }; }
+    const cb = T.lite ? null : curbs(maps, groundMat, 96, data.props.filter((p) => p.k === 'crossing').flatMap((c) => [-1, 1].map((s) => [c.x - Math.sin(c.a) * s * (c.w || 7) / 2, c.y + Math.cos(c.a) * s * (c.w || 7) / 2, 2.4]))); if (cb) { scene.add(cb); const top = kerbTop(maps); SURF.add(top); SURF.kerb = (x, y) => { const r = maps.at(x, y)[1]; return r > -0.14 && r < 0.34 && [0, 0.12, 0.24].some((o) => top(x + o, y, 0) > 0.03 || top(x - o, y, 0) > 0.03 || top(x, y + o, 0) > 0.03 || top(x, y - o, 0) > 0.03); }; }
     out.updateGround = (cam) => { land.userData.update(cam, T.lite ? 80 : 150); out.updateShore?.(cam); if (cb) cb.userData.update(cam); };
     const paint = streetPaint(data, maps, T.lite);
     const pm = T.lite ? paint.mesh() : tiled(paint.mesh(), 64); pm.receiveShadow = true; pm.renderOrder = 1; pm.userData.sight = { mirror: false }; scene.add(pm);
@@ -433,10 +433,10 @@ export function buildWorld(data, T, scene, env) {
     }
     const m = new THREE.Mesh(f.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, transparent: false }));
     m.castShadow = true; if (f.count) scene.add(m);
-    if (wire.count) { const mw = patch(new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.7, metalness: 0.2, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'wire', (sh) => { // diamonds of 6 cm, far off only their mean
+    if (wire.count) { const mw = patch(new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.7, metalness: 0.2, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'wire', (sh) => { // wires 5 cm apart and 3.6 mm thick, far off only their mean
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWire = uv;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
-        { vec2 q = vec2(vWire.x + vWire.y, vWire.x - vWire.y) / 0.085, w = fwidth(q) + 1e-4, d = abs(fract(q) - 0.5); vec2 l = 1.0 - smoothstep(vec2(0.045), vec2(0.045) + w, 0.5 - d); diffuseColor.a = mix(max(l.x, l.y), 0.24, smoothstep(0.3, 0.8, max(w.x, w.y))); }`); }); const o = new THREE.Mesh(wire.build(), mw); o.receiveShadow = true; o.renderOrder = 2; scene.add(o); }
+        { vec2 q = vec2(vWire.x + vWire.y, vWire.x - vWire.y) / 0.0707, w = fwidth(q) + 1e-4, d = abs(fract(q) - 0.5); vec2 l = clamp((vec2(0.036) + 0.5 * w - 0.5 + d) / w, 0.0, 1.0) * min(vec2(1.0), 0.072 / w + 0.35); diffuseColor.a = mix(max(l.x, l.y), 0.15, smoothstep(0.3, 0.8, max(w.x, w.y))); }`); }); const o = new THREE.Mesh(wire.build(), mw); o.receiveShadow = true; o.renderOrder = 2; scene.add(o); }
     if (rw.count) for (const [g, mat] of [[rw, wallSkin(new THREE.MeshStandardMaterial({ color: 0xd2ccc2 }), { kind: 'tooled', key: 'rw' })], [cap, limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), true)]]) { const o = new THREE.Mesh(g.build(), mat); if (g === rw) o.geometry.deleteAttribute('color'); o.castShadow = o.receiveShadow = true; scene.add(o); }
   }
 

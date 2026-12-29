@@ -212,7 +212,12 @@ const WINDOW_GLSL = `
         dirt = clamp(own * (0.035 + 0.05 * n1 + 0.09 * smoothstep(0.55, 0.9, n2) + cr * (0.06 + 0.16 * n1) + corner * (0.35 + 0.5 * n1) + 0.16 * exp(-max(p.y, 0.0) * 5.0) * n2), 0.0, 0.62) * (1.0 - open) * (1.0 - rail);
       }`;
 
-// stained: leaded lights are dark from outside, each quarry set a hair differently
+// stained: figured glass is near black from outside, small pieces of deep colour in grey lead, each set a hair differently
+const STAINED = `float lPx = max(length(fwidth(gw)), 1e-4), lNear = 1.0 - smoothstep(0.03, 0.12, lPx), lD1 = 9.0, lD2 = 9.0; vec2 lG = gw / vec2(0.135, 0.165), lC = floor(lG), lA = vec2(0.0), lB = lA, lId = lC;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = lC + vec2(i, j), q = c + 0.5 + 0.42 * (vec2(mH(c), mH(c + 17.3)) * 2.0 - 1.0) - lG; float d = dot(q, q); if (d < lD1) { lD2 = lD1; lB = lA; lD1 = d; lA = q; lId = c; } else if (d < lD2) { lD2 = d; lB = q; } }
+        float lZ = mN(gw * vec2(2.1, 1.15)), lH = mH(lId + 5.0), lLn = dot(0.5 * (lA + lB), normalize(lB - lA + 1e-5)) * 0.148, lLead = mix(clamp((0.005 - lLn) / lPx + 0.5, 0.0, 1.0) * min(1.0, 0.009 / lPx), 0.06, smoothstep(0.05, 0.16, lPx));
+        vec3 lT = lZ < 0.34 ? (lH < 0.75 ? vec3(0.011, 0.017, 0.046) : vec3(0.046, 0.009, 0.009)) : lZ < 0.50 ? (lH < 0.6 ? vec3(0.046, 0.009, 0.009) : vec3(0.060, 0.036, 0.011)) : lZ < 0.72 ? (lH < 0.75 ? vec3(0.074, 0.066, 0.052) : vec3(0.060, 0.036, 0.011)) : (lH < 0.55 ? vec3(0.013, 0.030, 0.017) : vec3(0.050, 0.047, 0.040));
+        diffuseColor.rgb = mix(mix(vec3(0.030, 0.028, 0.028), lT * (0.7 + 0.6 * mH(lId + 2.0)), lNear), vec3(0.050, 0.051, 0.052), lLead);`;
 export function hallGlass(mat, c, stained) {
   return patch(mat, 'hallglass' + c, (sh) => {
     glassUniforms(sh); sh.uniforms.uSunW = MAS.sun;
@@ -220,13 +225,13 @@ export function hallGlass(mat, c, stained) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLASS_GLSL + (stained ? '' : WINDOW_GLSL))
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 gV = normalize(vGP - cameraPosition), gW = normalize(vGN), roomCol = vec3(0.0), roomAlb = vec3(0.0); vec4 cover = vec4(0.0); float wOpen = 0.0, wDirt = 0.0, wSun = 0.0; vec2 gw = vec2(dot(vGP.xz, vec2(gW.z, -gW.x)), vGP.y);
-        ${stained ? 'diffuseColor.rgb *= 0.30;' : `float wPx = length(fwidth(vWin.xy)); diffuseColor.rgb *= 0.2;
+        ${stained ? STAINED : `float wPx = length(fwidth(vWin.xy)); diffuseColor.rgb *= 0.2;
         if (vWin.z > 0.3 && abs(gW.y) < 0.5) { windowLook(gV, gW, wPx, roomCol, roomAlb, wSun, cover, wOpen, wDirt); diffuseColor.rgb = max(mix(mix(vec3(0.02), cover.rgb, cover.a), vec3(0.30, 0.275, 0.235), wDirt), vec3(0.02)); }`}`)
-      .replace('#include <normal_fragment_maps>', stained ? 'vec2 pane = floor(gw * 3.3); vec3 paneN = abs(gW.y) < 0.5 ? paneNormal(vGP, gW, (vec2(mH(pane), mH(pane + 5.3)) * 2.0 - 1.0) * 3.0, 1.2) : gW; normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);'
+      .replace('#include <normal_fragment_maps>', stained ? 'vec3 paneN = abs(gW.y) < 0.5 ? paneNormal(vGP, gW, (vec2(mH(lId), mH(lId + 5.3)) * 2.0 - 1.0) * 4.0 * lNear, 1.4) : gW; normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);'
         : `vec3 paneN = gW; if (abs(gW.y) < 0.5) { vec2 sash = wId + vec2(floor(vWin.x / 0.9), step(vWin.w * 0.5, vWin.y) * 7.0) + 0.5; // each sash hangs a little differently; one window in four has new, flat glass
           float old = vWin.z > 0.3 ? (wh(15.0) < 0.25 ? 0.15 : 0.3 + 0.55 * wh(16.0)) : 0.6; paneN = paneNormal(vGP, gW, (vec2(mH(sash), mH(sash + 5.3)) * 2.0 - 1.0) * (0.6 + old * 1.5) * (1.0 - smoothstep(60.0, 120.0, distance(vGP, cameraPosition))) + winTilt(wId) * 0.5, old); } normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        vec4 gl = glassAt(vGP, gV, paneN, gW); gl.a += 0.14 * cover.a * (1.0 - gl.a); ${stained ? '' : 'float scr = mod(floor(vWinS.y / 2.0 + 0.25), 4.0) == 1.0 && vWin.y < vWin.w * (vWin.w > 2.6 ? 0.42 : 0.47) && wh(17.0) > 0.25 ? 1.0 : 0.0; gl.a *= (1.0 - 0.62 * scr) * (1.0 - wBar); roomCol = mix(roomCol, vec3(0.012), 0.5 * scr);'} gl.a *= (1.0 - wOpen) * (1.0 - 0.6 * wDirt); totalEmissiveRadiance += ${stained ? '' : 'roomCol * (1.0 - gl.a) * (1.0 - wDirt) + '}gl.rgb * gl.a${stained ? ' * 0.8' : ''};`);
+        vec4 gl = glassAt(vGP, gV, paneN, gW); gl.a += 0.14 * cover.a * (1.0 - gl.a); ${stained ? '' : 'float scr = mod(floor(vWinS.y / 2.0 + 0.25), 4.0) == 1.0 && vWin.y < vWin.w * (vWin.w > 2.6 ? 0.42 : 0.47) && wh(17.0) > 0.25 ? 1.0 : 0.0; gl.a *= (1.0 - 0.62 * scr) * (1.0 - wBar); roomCol = mix(roomCol, vec3(0.012), 0.5 * scr);'} gl.a *= (1.0 - wOpen) * (1.0 - 0.6 * wDirt); totalEmissiveRadiance += ${stained ? '' : 'roomCol * (1.0 - gl.a) * (1.0 - wDirt) + '}gl.rgb * gl.a${stained ? ' * 0.42 * (1.0 - lLead) * (0.75 + 0.5 * mH(lId + 8.0))' : ''};`);
     if (!stained) sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
         totalEmissiveRadiance += roomAlb * wSun * (1.0 - cover.a) * (1.0 - wDirt) * 0.75 * reflectedLight.directDiffuse / diffuseColor.rgb; // the sun that reaches this pane, shadows and all, falls into the room`);
   });

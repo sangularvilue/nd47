@@ -3,19 +3,10 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mulberry } from './geo.js';
-import { TER } from './terrain.js';
 import { Field, piece, join, tube, rod, flagCloth } from './gear.js';
 
 const campusLike = (x, y) => x > -690 && x < 1070 && y > -1010 && y < 1030;
 
-function instanced(geo, mat, items, scene, { shadow = true } = {}) {
-  if (!items.length) return null;
-  const im = new THREE.InstancedMesh(geo, mat, items.length);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
-  items.forEach((it, i) => im.setMatrixAt(i, m4.compose(p.set(it.x, (it.z || 0) + TER.h(it.x, it.y), -it.y), q.setFromAxisAngle(up, it.a || 0), s.setScalar(it.s || 1))));
-  im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere();
-  scene.add(im); return im;
-}
 const IRON = { r: 0.38, m: 0.55 }, STEEL = { r: 0.36, m: 0.85 }, iron = '#141517';
 const part = (g, c, x = 0, y = 0, z = 0, o = {}) => piece(g, c, { ...o, x, y, z });
 
@@ -65,15 +56,6 @@ export function buildProps(data, scene, gear = null, { lite = false, quality = '
   }
   add([lampOf(false), lampOf(true)], lamps, { dist: [30 * K], cull: 1400 * K }); add([lampGlass], lamps.map((q) => ({ ...q })), { mat: lampGlow, cull: 1400 * K, shadow: false });
 
-  // Crosswalks: continental stripes across the road
-  const stripes = [];
-  for (const c of byK('crossing')) {
-    const w = Math.max(4, c.w || 7), dir = [Math.cos(c.a), Math.sin(c.a)], nrm = [-dir[1], dir[0]];
-    for (let t = -w / 2 + 0.3; t < w / 2 - 0.2; t += 0.9) stripes.push({ x: c.x + nrm[0] * t, y: c.y + nrm[1] * t, a: -c.a, z: 0.012 });
-  }
-  const stripeG = new THREE.PlaneGeometry(3.0, 0.45).rotateX(-Math.PI / 2).rotateY(Math.PI / 2);
-  instanced(stripeG, new THREE.MeshStandardMaterial({ color: '#e9e7df', roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), stripes, scene, { shadow: false });
-
   // Traffic signals: pole with mast arm; three heads with lenses and visors
   const lens = (x, y, c, k) => [part(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 14).rotateX(Math.PI / 2), c, x, y, 0.16, { r: 0.2 }), part(new THREE.CylinderGeometry(0.115, 0.115, 0.16, 12, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), '#121211', x, y, 0.23, { r: 0.7 })];
   const sig = join([part(new THREE.CylinderGeometry(0.1, 0.13, 6, 12), '#7b7f83', 0, 3, 0, STEEL), part(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 12), '#7b7f83', 0, 0.06, 0, STEEL), part(new THREE.CylinderGeometry(0.045, 0.075, 5, 10).rotateZ(-Math.PI / 2), '#7b7f83', 2.5, 5.8, 0, STEEL),
@@ -91,5 +73,5 @@ export function buildProps(data, scene, gear = null, { lite = false, quality = '
   // racks and bicycles: extras/streetscape/place.js
 
   let lx = 1e9, ly = 0;
-  return { lamps: lamps.length, benches: byK('bench').length, crossings: stripes.length, update(x, y) { if (Math.hypot(x - lx, y - ly) < 3) return; lx = x; ly = y; for (const f of F) f.update(x, y); } };
+  return { lamps: lamps.length, benches: byK('bench').length, crossings: byK('crossing').length, update(x, y) { if (Math.hypot(x - lx, y - ly) < 3) return; lx = x; ly = y; for (const f of F) f.update(x, y); } };
 }
