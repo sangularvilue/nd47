@@ -180,6 +180,7 @@ export function bedPlan(ctx) {
   return (ctx.bedPlan ||= (async () => {
     const { data, stage } = ctx, inQuad = !stage || new URLSearchParams(location.search).has('quad'), [quad, halls, sheets] = await Promise.all(['quad.json', 'halls.json', 'beds.json'].map((f) => (inQuad ? fetch(DIR + f).then((r) => r.json()) : [])));
     const maps = ctx.world?.maps; if (!stage || quad.length) for (let i = quad.length; i--;) { const p = quad[i], [d, e] = axisMove(p[1], p[2]); p[1] += d; p[2] -= e; p.moved = !!d; if (data.buildings.some((b) => b.mid && Math.abs(b.c[0] - p[1]) < 60 && (b.way || []).some((o) => inPoly([p[1], p[2]], o)))) quad.splice(i, 1); } // none on the porches of src/signature/midquad.js
+    for (let i = quad.length; i--;) if (quad[i][0] === 'pansy' && Math.hypot(quad[i][1] + 25, quad[i][2] + 42.3) < 3.7) quad.splice(i, 1); // the baked row ran across the door of the Basilica's east porch
     return { quad, halls, sheets, plan: ((p) => { p.plants.push(...(data.plants || [])); return quad.length ? mainPlants(quad, p) : p; })(yards(lyonsBeds(planBeds(data, { halls, quad, paved: maps && ((x, y) => maps.at(x, y)[0]) }), data), data)) }; // data.plants: single plants set by hand (src/signature/outdoors.js)
   })());
 }

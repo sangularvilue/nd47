@@ -20,7 +20,7 @@ function edit(m, v, ix, move, out) {
   }
   const keep = new Uint32Array(ix.length); let o = 0; const P = [0, 1, 2].map(() => [0, 0, 0]), get = (A, i, q) => { q[0] = A[i * 3]; q[1] = A[i * 3 + 1]; q[2] = A[i * 3 + 2]; };
   for (let t = 0; t < ix.length; t += 3) {
-    for (let j = 0; j < 3; j++) get(O, ix[t + j], P[j]); if (out(P, m.c)) continue;
+    for (let j = 0; j < 3; j++) get(O, ix[t + j], P[j]); if (out(P, m.c, v, ix[t] * 20 + 16)) continue;
     if (any) { const [i, j, l] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3], x1 = Q[j] - Q[i], y1 = Q[j + 1] - Q[i + 1], z1 = Q[j + 2] - Q[i + 2], x2 = Q[l] - Q[i], y2 = Q[l + 1] - Q[i + 1], z2 = Q[l + 2] - Q[i + 2]; if (Math.hypot(y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2) < 2e-6) continue; } // cut away: nothing is left of it
     keep[o++] = ix[t]; keep[o++] = ix[t + 1]; keep[o++] = ix[t + 2];
   }
@@ -63,8 +63,17 @@ function moveW(p, n, c) {
   p[1] = b <= 23.35 ? b + CUT : Math.max(b, 23.35 + CUT);
 }
 const lowRoof = (y) => 13.36 + (y - 13.36) * 0.61; // rear roof: ridge at 16.1, not 17.9
+// the two long walls: moving the corners of the slice drew their triangles over the four windows at either end. They are taken out and laid anew round the openings
+const inSide = (P) => [51.8, 75.1].some((a) => P.every((p) => Math.abs(p[0] - a) < 0.03 && p[1] > 17.15 && p[1] < 45.25 && p[2] < 17.35));
+const SIDES = [[51.8, -1, [27.4, 29, 41.71, 43.31], [28.2, 42.51]], [75.1, 1, [27.4, 29, 41.49, 43.09], [28.2, 42.29]]];
+function pierced(M, a, d, b0, b1, y0, y1, holes, n) { // wall in the plane a, looking to d; holes: [middle, half width, sill, spring], round-headed
+  const q = (p, r, s, t, u, v) => { const P = [[a, p, s], [a, r, t], [a, r, v], [a, p, u]]; face(M, d < 0 ? P : [P[1], P[0], P[3], P[2]], BR, 0.88); }; let at = b0;
+  for (const [c, r, y, s] of holes) { q(at, c - r, y0, y0, y1, y1); q(c - r, c + r, y0, y0, y, y); for (let i = 0; i < n; i++) { const [x0, h0, x1, h1] = [i, i + 1].flatMap((k) => { const t = k / n * Math.PI; return [c - Math.cos(t) * r, s + Math.sin(t) * r]; }); q(x0, x1, h0, h1, y1, y1); } at = c + r; }
+  q(at, b1, y0, y0, y1, y1);
+}
 function outW(P, c) {
   if (/^slate/.test(c) && P.every((p) => (p[0] < 54.6 || p[0] > 72.6) && p[1] > 16.4 && p[1] < 27.2 && p[2] < 16.2)) return true; // porch roofs, with what ran on inside the hall
+  if (c === 'brick' && inSide(P)) return true;
   if (P.every((p) => p[0] < 51.6 && p[1] > 16.4 && p[1] <= 21.05 && p[2] < 16.2)) return true; // the west porch's north end
   if (!P.some(inWing)) return false; if (P.every((p) => p[0] > 51.6 && p[0] < 75.3)) return false;
   if (/^slate/.test(c) || Math.min(P[0][2], P[1][2], P[2][2]) > 10.15) return true;
@@ -87,6 +96,7 @@ function washington(l, Mesh) {
   eaves(T, a0, a1, b0, BACK, y, l, [['n', a0 - 0.5, 56], ['n', 70.6, a1 + 0.5], ['w', b0, BACK - 0.7], ['e', b0, BACK - 0.7]]);
   const e = 0.5, h = top - y, x0 = a0 - e, x1 = a1 + e, z = b0 - e, z1 = 27.3; // hipped at 45 degrees to a flat top that runs into the slates of the hall
   slope(S, [x0, z, y], [x0, z1, y], [x0 + h, z1, top], [x0 + h, z + h, top]); slope(S, [x1, z1, y], [x1, z, y], [x1 - h, z + h, top], [x1 - h, z1, top]); slope(S, [x1, z, y], [x0, z, y], [x0 + h, z + h, top], [x1 - h, z + h, top]); flat(S, x0 + h, x1 - h, z + h, z1, top, SLATE, 0.6);
+  for (const [a, d, lo, hi] of SIDES) { const n = l < 2 ? 10 : 4; pierced(B, a, d, BACK, 45.2, 0.7, 5.2, lo.map((b) => [b, 0.4, 2.3, 3.9]), n); pierced(B, a, d, BACK, 45.2, 5.2, 17.3, hi.map((b) => [b, 0.65, 5.9, 9.05]), n); }
   // low wings: west 21 to 26.4, hipped; east the same with a flat-roofed part north of it. Their fronts with the windows are the bake's
   run([a0 + 0.3, 21], [48.2, 21], 10.2); run([48.2, 26.4], [52, 26.4], 10.2);
   run([78.8, b0], [a1 - 0.3, b0], 10.2); run([75, 26.4], [78.8, 26.4], 10.2);
@@ -105,7 +115,7 @@ const BLIND = (p) => p[0] > 93.3 && p[1] > 159 && p[1] < 172 && p[2] > 1.2 && p[
 function moveC(p, n, c) { if (p[2] > 12.02 && c !== 'brick') p[2] = 12.02 + (p[2] - 12.02) * 0.63; } // ridge at 14.5, not 15.9
 // The photograph of the west front (science.nd.edu/about/facilities) shows no string course between the floors and no imposts, arches of the same cream brick, pinkish sills and lintels, dark brown sashes: the bake had white stone and pale frames. The other sides are taken alike.
 const COURSE = (P, c) => c === 'lime' && P.every((p) => p[2] > 4.86 && p[2] < 5.2 && (p[0] > 83 || Math.abs(p[1] - 165.45) > 1.3)) || c === 'lime' && P.every((p) => p[2] > 8.35 && p[2] < 8.62);
-const TONE = [[/^lime/, 8.3, 10.65, [0.98, 0.80, 0.56]], [/^lime/, 1.35, 1.75, [0.98, 0.83, 0.74]], [/^lime/, 4.1, 4.62, [0.98, 0.83, 0.74]], [/^lime/, 5.3, 5.62, [0.98, 0.83, 0.74]]], SASH = [76, 70, 65], WOOD = [0.085, 0.058, 0.043];
+const TONE = [[/^lime/, 8.3, 10.65, [0.98, 0.80, 0.56]], [/^lime/, 1.35, 1.75, [0.98, 0.83, 0.74]], [/^lime/, 4.1, 4.62, [0.98, 0.83, 0.74]], [/^lime/, 5.3, 5.62, [0.98, 0.83, 0.74]]], SASH = [76, 70, 65], WOOD = [0.15, 0.118, 0.092];
 const rgb = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
 function toneC(m, v) {
   const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535, T = TONE.filter(([c]) => c.test(m.c)).map(([, a, b, c]) => [a, b, rgb(c)]), w = rgb(WOOD); if (!T.length && !/^plain/.test(m.c)) return;
@@ -122,7 +132,7 @@ function crowley(l, Mesh) {
     const band = (d, a, b, inn) => { const P = at(p, d, i), Q = at(q, d, i + 1), p1 = at(p, -inn, i), q1 = at(q, -inn, i + 1); wall(L, P, Q, a, b, LIME, 0.8); face(L, [[...P, b], [...Q, b], [...q1, b], [...p1, b]], LIME, 0.8); if (a > 2) face(L, [[...p, a], [...q, a], [...Q, a], [...P, a]], LIME, 0.8); if (inn) wall(L, q1, p1, a, b, LIME, 0.8); };
     band(0.06, y0, 1.1, 0); band(0.06, y1, y1 + 0.12, 0.34); if (l < 3) band(0.09, y1 - 0.35, y1 - 0.12, 0); } // plinth; coping and the course under it as on the flat roofs of src/buildings.js
   flat(R, 94.4, 99.4, 160.8, 170.35, 8.0, WHITE); flat(R, 98.5, 107.4, 170.35, 176.75, 8.0, WHITE); flat(R, 99.4, 107.4, 160.8, 170.35, 8.0, WHITE); flat(R, 99.6, 107.4, 154.95, 160.8, 8.0, WHITE);
-  for (const [p, q] of [[149.18, 164.22], [166.68, 181.72]]) { box(L, 80.94, 81.48, p, q, 0.26, 1.26, LIME, 0.8); box(L, 80.93, 81.01, p, q, 1.16, 1.36, LIME, 0.8); } box(L, 80.5, 81.5, 164.2, 166.7, 0.26, 0.85, LIME, 0.8); // the landing before the door
+  for (const [p, q] of [[149.18, 164.22], [166.68, 181.72]]) box(B, 80.94, 81.48, p, q, -0.2, 1.3, BC); /* the picture has brick down to the ground */ box(L, 80.5, 81.5, 164.2, 166.7, 0.26, 0.85, LIME, 0.8); // the landing before the door
   // flat pilasters between the seven bays of the front and the three of each end
   for (const b of [153.85, 158.5, 163.1, 167.8, 172.4, 177.05]) box(B, 80.89, 81.05, b - 0.5, b + 0.5, 1.4, 10.72, BC);
   if (l < 2) { const O = [0.15, 0.068, 0.032], D = [0.13, 0.055, 0.02]; for (const e of [-1, 1]) for (const [p, q] of [[1.1, 1.9], [2.05, 3.05]]) { const c = 165.5 + e * 0.53; box(R, 81.31, 81.36, c - 0.34, c + 0.34, p, q, q > 3 ? [0.02, 0.024, 0.028] : O); } box(R, 81.3, 81.36, 165.48, 165.52, 0.85, 3.25, D); box(R, 81.27, 81.36, 164.4, 166.6, 3.25, 3.4, D);

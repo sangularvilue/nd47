@@ -22,6 +22,7 @@ const BACK = { 76245786: [[-264.6, -560.6], [-264.7, -573.5]], 76245842: [[-217,
 const feet = (b) => { const P = turn(b.ax), uv = turn(-b.ax); return b.m.map(([x, y, p, q, t]) => { const [u, v] = uv(x, y), hu = t ? q : p, hv = t ? p : q; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => P(u + i * hu, v + j * hv)); }); };
 
 export function prepareWestQuad(data) {
+  if (data.roads) data.roads.push({ t: 'footway', f: 1, w: 3, br: 0, n: '', p: [[-24.37, -42.32], [-19.57, -42.12]] }); // from the Basilica's east porch to the walk before it: no photograph, assumed
   for (const b of data.buildings) {
     if (!WEST.includes(b.id) || !b.w) continue; const uv = turn(-b.ax), doors = (data.doors || []).filter((d) => d[5] === b.id), vmax = Math.max(...b.w.map((w) => uv(w[0], w[1])[1]));
     const K = LINKS[b.id].link, P = turn(b.ax); if (data.doors) { const [x, y] = P((K[0] + K[1]) / 2, K[2] + 0.25), n = P(0, 1), own = [x, y, n[0], n[1], 0, b.id]; own.own = true; data.doors = data.doors.filter((d) => d[5] !== b.id || Math.hypot(d[0] - x, d[1] - y) > 2).concat([own]); doors.length = 0; doors.push(...data.doors.filter((d) => d[5] === b.id && !d.own)); } // the entrance under the canopy, drawn by links()
