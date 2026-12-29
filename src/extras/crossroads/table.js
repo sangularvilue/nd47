@@ -179,6 +179,7 @@ export function settle(data) {
     const T = IDS.has(b.id) && TABLE[b.id]; if (!T) continue; const at = frame(b), col = b.m[0][9];
     const P = parts(T, at), mid = (at, x0, x1, y0, y1) => at((x0 + x1) / 2, (y0 + y1) / 2);
     b.m = P.flatMap(({ at, lids, a: turned }) => lids.map(([x0, x1, y0, y1, e, , kind]) => [...mid(at, x0, x1, y0, y1), (x1 - x0) / 2 * (turned ? 0.9 : 1), (y1 - y0) / 2 * (turned ? 0.9 : 1), 0, e, 0, 0, 0, col, kind === 2]));   // last: planted roof. A mass knows no turn of its own: the askew towers are entered a little smaller, square to the rest
+    b.askew = P.filter((q) => q.a).flatMap(({ at, lids }) => lids.map(([x0, x1, y0, y1]) => [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)])); // their true plan, for whoever walks against them (src/world.js)
     b.w = P.flatMap(({ at, fronts }) => fronts.map(([side, p, a, c, z0, z1]) => { const s = side === 'W' || side === 'N', [u, v] = s ? [c, a] : [a, c], P = (q) => (side === 'W' || side === 'E' ? at(p, q) : at(q, p)); return [...P(u), ...P(v), z0 < 0 ? -1 : z0, z1, 0]; }));
     const turn = ([x, y, nx, ny], main) => { const c = Math.cos(b.ax || 0), s = Math.sin(b.ax || 0); return [...at(x, y), nx * c - ny * s, nx * s + ny * c, main, b.id]; };
     if (data.doors) data.doors = [...data.doors.filter((d) => d[5] !== b.id), ...T.doors.map((d) => turn(d, b.id === 16108939 ? 0 : 1)), ...(T.ownDoors || []).map((d) => turn(d, 1))];
