@@ -511,7 +511,7 @@ const FETCH = (N) => `
     vec2 f = floor(vA.xy + 0.5); vec3 W = vec3(vW.xy, 1.0 - vW.x - vW.y);
     vec4 a = impF(t, f, vA.zw, lod), b = impF(t, f + (vW.z > 0.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)), vB.xy, lod), c = impF(t, f + 1.0, vB.zw, lod); vec3 w = W * vec3(a.a, b.a, c.a) + 1e-4; vec4 o = vec4((a.rgb * w.x + b.rgb * w.y + c.rgb * w.z) / (w.x + w.y + w.z), a.a * W.x + b.a * W.y + c.a * W.z); o.a *= 1.0 + lod * 0.22; return o; }`;
 function imposterMaterial(atlas, V) {
-  const { N } = atlas, uFoot = { value: footSun(V) }, uRes = { value: atlas.res }, uC = { value: new THREE.Vector4(atlas.C.x, atlas.C.y, atlas.C.z, atlas.R) }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uBark = { value: V.barkTex.avg.clone().multiply(new THREE.Color(V.tint || 0xffffff)) };
+  const { N } = atlas, uFoot = { value: V.foot }, uRes = { value: atlas.res }, uC = { value: new THREE.Vector4(atlas.C.x, atlas.C.y, atlas.C.z, atlas.R) }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uBark = { value: V.barkTex.avg.clone().multiply(new THREE.Color(V.tint || 0xffffff)) };
   const lb = uBark.value.r * 0.3 + uBark.value.g * 0.59 + uBark.value.b * 0.11; uBark.value.multiplyScalar(1 / Math.max(0.02, lb)); if (V.bark === 'oak') uBark.value.lerp(new THREE.Color(1.04, 1, 0.9), 0.8); uBark.value.multiply(barkK(V)).multiplyScalar(V.needle ? 0.55 : 1); if (V.sp === 'sycamore') uBark.value.multiply(new THREE.Color(1.75, 1.85, 1.8));     // the same tint as the near bark
   const m = new THREE.MeshStandardMaterial({ map: atlas.tex, alphaTest: 0.4, roughness: V.con ? 0.85 : 0.7, envMapIntensity: V.con ? 0.3 : 0.8, shadowSide: THREE.DoubleSide });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = '';
@@ -654,7 +654,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     if (!v.n) continue;
     for (const k of ['leaf0', 'leaf1', 'wood0', 'wood1']) { v[k].computeBoundingSphere(); v[k].computeBoundingBox(); }
     if (lite) for (const g of [v.leaf0, v.leaf1, v.wood0, v.wood1]) for (const a of [g.index, ...Object.values(g.attributes)]) if (a !== v.wood0.attributes.position && a !== v.wood1.attributes.position) a.onUpload(function () { release(this); }); // squirrels climb by the wood
-    v.atlas = bakeImposter(renderer, v, tex, Math.round((v.imp ? v.imp / 176 * res : res * (v.top > 18 ? 1 : v.top > 9 ? 0.82 : 0.55)) / 16) * 16, frames);
+    v.foot = footSun(v); /* before the bake: phones let the arrays go once they are uploaded */ v.atlas = bakeImposter(renderer, v, tex, Math.round((v.imp ? v.imp / 176 * res : res * (v.top > 18 ? 1 : v.top > 9 ? 0.82 : 0.55)) / 16) * 16, frames);
     const near = leafMaterial(tex, v), mid = lite ? near : leafMaterial(tex, v, { mid: true }) /* near does all that mid does, at a few more operations a vertex */, bk = barkMaterial(v.barkTex, v), im = imposterMaterial(v.atlas, v), cap0 = Math.min(v.n, max0), cap1 = Math.min(v.n, max1 + 40);
     const pair = (lg, wg, mat, cap, sh) => { const l = mesh(attrs(lg, cap), mat.m, cap), w = mesh(wg, bk.m, cap, l); if (sh) { l.customDepthMaterial = mat.d; w.customDepthMaterial = bk.d; shadowOnly(l, true); shadowOnly(w, true); } if (lite) scene.add(l); /* behind the wood, whose points are still there to be read */ return slot(l, w, cap); };
     v.L0 = pair(v.leaf0, v.wood0, near, cap0); v.L1 = pair(v.leaf1, v.wood1, mid, cap1); v.SH = pair(v.leaf1, v.wood1, mid, cap1, true);
