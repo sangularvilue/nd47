@@ -8,8 +8,9 @@ import * as THREE from 'three';
 import { W, area, inPoly } from '../geo.js';
 import { look, box, porch, reworker } from './easthalls.js';
 import { layBoxes } from './massing.js';
+import { boxes } from './odds.js';
 
-const RYAN = 152173957, KNOTT = 16075454, SIEGFRIED = 16435558, INNOVATION = 147380432, JOYCE = 16075176, PAVILION = JOYCE + 2 ** 32, DOMES = [1186049720, 1186049721];
+const RYAN = 152173957, KNOTT = 16075454, SIEGFRIED = 16435558, INNOVATION = 147380432, JOYCE = 16075176, PAVILION = JOYCE + 2 ** 32, DOMES = [1186049720, 1186049721], LOBBY = [4294967313, 4294967314];
 const near = (a, b, e = 0.4) => Math.abs(a - b) < e, BRONZE = [0.115, 0.07, 0.036], OAK = [0.34, 0.17, 0.07], IRON = [0.03, 0.028, 0.026];
 // the front with the entrance of the twin halls, looking west on one and east on the other: line u, stretch v, middle of the entrance, middles of the oriel columns
 const TWIN = { [KNOTT]: { d: 'E', at: 489.4, v0: 36.1, v1: 52.8, door: 49.8, bays: [44.9, 41.8, 38.7], sign: 1 }, [SIEGFRIED]: { d: 'W', at: 348.2, v0: 12.4, v1: 38, door: 34.9, bays: [30, 26.9, 21, 17.9], sign: -1 } };
@@ -30,6 +31,9 @@ export function prepareMore(data) {
     const w = [[621, -627, 639, -627, 11.5, 15], [681, -627, 699, -627, 11.5, 15], [639, -633, 681, -633, 11.5, 16], [639, -627, 639, -633, 11.5, 16], [681, -633, 681, -627, 11.5, 16], [639, -615, 621, -615, 9, 15], [699, -615, 681, -615, 9, 15]].map((q) => [...q, 0]);
     const m = [[660, -621, 39, 6, 15], [660, -631.5, 39, 4.5, 11.5], [660, -624, 21, 9, 16]].map(([x, y, a, c, h]) => [x, y, a, c, 0, h, 0, 0, 0, 'c9c8c2']);
     j.o = j.o.filter(([, y]) => y > -616.5); // the pavilion stands in front of the round of the concourse
+    // the lobbies on both sides stand out of the round and are lower than it (lidar 7.4 m, a strip of 3.5 m along the front; the small block south of the west one 4.9 m); the aerial has a pale green roof at both ends of each
+    const cut = (r) => j.o.filter((p) => !r.some(([x, y]) => p[0] === x && p[1] === y)), TILE = 'cbb79d', GREEN = 'a3c4b8'; j.o = cut([[601.4, -543.5], [600.6, -543.5], [600.1, -543.9], [599.2, -547.3], [598.4, -552.1], [597.7, -556.4], [597.1, -559.7], [597.3, -560.7], [597.9, -561.2], [599, -570], [597, -578.6]]); j.o = cut([[720.7, -560.1], [721.5, -559.7], [721.7, -558.8], [719.9, -550.1], [719, -543.3], [718.4, -542.7], [717.7, -542.7]]);
+    data.buildings.push(boxes({ ...j, par: 0.3 }, LOBBY[0], j.g - 223, -0.164, [[680.5, 684, -456, -438.1, 4.35, TILE], [684, 691.6, -451.6, -442.6, 8.2, TILE], [684, 691.6, -456, -451.6, 8.2, GREEN], [684, 691.6, -442.6, -438.1, 8.2, GREEN], [683.7, 692, -474, -464.7, 5.6, TILE]], { blankBrick: 1 }), boxes({ ...j, par: 0.3 }, LOBBY[1], j.g - 223, 0.204, [[589.5, 593.5, -694.4, -676.7, 4.3, TILE], [583, 589.5, -689.6, -681, 8.1, TILE], [583, 589.5, -694.4, -689.6, 8.1, GREEN], [583, 589.5, -681, -676.7, 8.1, GREEN]], { blankBrick: 1 }));
     j.blankBrick = 1; j.par = 0.25; for (const id of BEDS) { const b = get(id); if (b) b.blankBrick = 1; } // plain brick all round, a thin pale coping
     if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === JOYCE && d[1] < -636)); // drawn with the front
     ROOF.ring = j.o; ROOF.beds = BEDS.map(get).filter(Boolean); data.buildings.push({ ...j, id: PAVILION, n: '', part: 1, h: 16, src: 'box', par: 0.25, ax: 0, o: [[621, -636], [699, -636], [699, -615], [621, -615]], hl: [], c: [660, -625.5], a: 1638, built: 1, err: 0, w, m });

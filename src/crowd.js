@@ -83,7 +83,7 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     blob.count = bn; blob.instanceMatrix.needsUpdate = true;
   }
   function update(dt, cam, me) {
-    kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; masses?.step(dt, cam.x, -cam.z, me); if (me && kit.uGuest) { const g = notice(guest, me, dt, me.level == null && Math.hypot(cam.x - me.x, cam.z + me.y) < 9); kit.uGuest.value.set(g.x, -g.y, g.t, g.k); }
+    kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; masses?.step(dt, cam.x, -cam.z, me, (!me || me.level == null) && Math.abs(cam.y - TER.h(cam.x, -cam.z) - 1.2) < 1.5 ? [cam.x, -cam.z] : null); if (me && kit.uGuest) { const g = notice(guest, me, dt, me.level == null && Math.hypot(cam.x - me.x, cam.z + me.y) < 9); kit.uGuest.value.set(g.x, -g.y, g.t, g.k); }
     if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z, masses ? Math.max(0, cam.y - TER.h(cam.x, -cam.z) - 2) : 0); return; }
     let soft = false; for (const P of moving) { if (P.retimed) { P.retimed = false; for (const s of [P.slot, P.slot2]) if (s) { const a = s[0].iA; a.array[s[1] * 4 + 2] = P.rate; a.array[s[1] * 4 + 3] = P.phase; a.needsUpdate = true; } } if (P.lod < 3) P.gy = P.z ?? SURF.at(P.x, P.y); if (P.spot >= 0) { under(P); soft = true; } /* the shade underfoot walks along */ place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
     if (soft) blob.instanceMatrix.needsUpdate = true;
