@@ -297,16 +297,25 @@ export const MAKERS = {
   },
   creeper(l) { // Boston ivy, a flat mat on a wall: z is out of the wall, y up it; about 0.8 m across. The leaves are the same size at every density.
     const k = new Kit(), r = mulberry(17), n = L3(l, 3, 2, 1);
-    for (let i = 0; i < n; i++) { const top = i === n - 1, a = (r() - 0.5) * 0.5, up = V(Math.sin(a), Math.cos(a), 0.03).normalize(), s = 0.82 - 0.06 * (n - 1 - i), g = top ? 1 : 0.5; k.card(V((r() - 0.5) * 0.2 * (n > 1), (r() - 0.5) * 0.2 * (n > 1) - s * 0.5, 0.008 + 0.014 * i), up, V((r() - 0.5) * 0.12, 0.05, 1).normalize(), s, CELL.ivy[0], { w: s * (i % 2 ? -1 : 1), col: [g, g, g], ao: top ? 0.95 : 0.55, r: r(), own: 1, flex: 0.2, tr: 0.5, nor: V((r() - 0.5) * 0.3, 0.2, 1).normalize() }); }
-    if (!l) for (let i = 0; i < 26; i++) { const a = Math.PI + (r() - 0.5) * 1.1, up = V(Math.sin(a), Math.cos(a), 0.2 + r() * 0.4).normalize(), g = 0.6 + r() * 0.5, q = Math.sqrt(r()) * 0.3, e = r() * 6.283; k.card(V(Math.cos(e) * q, Math.sin(e) * q + 0.05, 0.035 + r() * 0.03), up, V((r() - 0.5) * 0.5, 0.45, 1).normalize(), 0.085 + r() * 0.045, CELL.ivy1[r() < 0.6 ? 0 : 1], { col: [g, g, g], ao: 0.95, r: r(), own: 1, flex: 0.6, cup: 0 }); }
+    for (let i = 0; i < n; i++) { const top = i === n - 1, a = (r() - 0.5) * 0.5, up = V(Math.sin(a), Math.cos(a), 0.03).normalize(), s = 0.82 - 0.06 * (n - 1 - i), g = l ? (top ? 1 : 0.5) : top ? 0.8 : 0.45; k.card(V((r() - 0.5) * 0.2 * (n > 1), (r() - 0.5) * 0.2 * (n > 1) - s * 0.5, 0.008 + 0.014 * i), up, V((r() - 0.5) * 0.12, 0.05, 1).normalize(), s, CELL.ivy[0], { w: s * (i % 2 ? -1 : 1), col: [g, g, g], ao: top ? 0.95 : 0.55, r: r(), own: 1, flex: 0.2, tr: 0.5, nor: V((r() - 0.5) * 0.3, 0.2, 1).normalize() }); }
+    if (!l) for (let b = 0; b < 11; b++) { // close by the leaves hang on long stalks in bunches, one over the other like shingles, a hand's breadth off the wall, with shade behind them
+      const e = b * 2.39996 + r(), q = Math.sqrt((b + 0.4) / 11) * 0.36, at = V(Math.cos(e) * q, Math.sin(e) * q + 0.08, 0.02), z0 = 0.045 + r() * 0.05, lean = (r() - 0.5) * 0.5, old = r() < 0.4;
+      for (let i = 0; i < 5; i++) { const t = i / 4, a = Math.PI + lean + (i % 2 ? 1 : -1) * (0.15 + 0.5 * r()) * (1 - 0.4 * t), up = V(Math.sin(a), Math.cos(a), 0.1 + 0.35 * r()).normalize(), g = (0.68 + 0.42 * t) * (0.85 + 0.35 * r()), foot = at.clone().add(V((r() - 0.5) * 0.12, 0.05 - 0.05 * i * r(), z0 * (0.35 + 0.65 * t)));
+        if (r() < 0.45) k.tube([V(foot.x * 0.92, foot.y + 0.05, 0.008), foot.clone().add(V(0, 0.012, 0.01)), foot], 0.0014, 0.0011, [0.3, 0.09, 0.06], 3, 0.5, 0.6);
+        k.card(foot, up, V((r() - 0.5) * 0.6, 0.4, 1).normalize(), 0.095 + r() * 0.055, CELL.ivy1[(old ? r() < 0.8 : r() < 0.3) ? 0 : 1], { col: [g, g, g], ao: 0.5 + 0.48 * t, r: r(), own: 1, flex: 0.6, ny: 2, bend: 0.25 + 0.5 * r(), foot0: 0.65 }); } }
     return k.build(1);
   },
   runner(l) { // a shoot that has left the mat, hanging or climbing: foot at the origin, 0.55 m along y
     const k = new Kit(), r = mulberry(18); for (let i = 0; i < (l ? 1 : 2); i++) k.card(V(0, 0, 0.012 + i * 0.012), V(i * 0.35, 1, 0.05).normalize(), V(0, 0.05, 1).normalize(), i ? 0.4 : 0.55, CELL.runner[i], { ao: 0.95, r: r(), own: 1, flex: 0.45, tr: 0.6, ny: l ? 1 : 2, bend: l ? 0 : -0.15, nor: V(0, 0.2, 1).normalize() });
     return k.build(0.6);
   },
+  stem(l) { // the wood under the leaves, held to the brick by its feet: 0.27 m along y, end to end with the next
+    if (l > 1) return null; const k = new Kit(), r = mulberry(23), bark = [0.068, 0.049, 0.035], n = l ? 1 : 3; k.tube(Array.from({ length: n + 1 }, (_, i) => V(i % n ? (r() - 0.5) * 0.03 : 0, -0.01 + 0.27 * i / n, 0.004)), 0.0055, 0.005, bark, 3, 0, 0.6);
+    if (!l) { k.tube([V(0, 0.08, 0.004), V(0.05, 0.16, 0.003), V(0.07, 0.24, 0.003)], 0.0025, 0.0014, bark, 3, 0, 0.55); k.tube([V(0, 0.16, 0.004), V(-0.045, 0.2, 0.003), V(-0.09, 0.27, 0.003)], 0.0022, 0.0012, bark, 3, 0, 0.55); }
+    return k.build(1);
+  },
   stock(l) { // the old bare stems at the foot of the wall, forking as they rise
-    const k = new Kit(), r = mulberry(19), bark = [0.19, 0.145, 0.105]; if (l > 1) return null; for (let i = 0; i < (l ? 3 : 6); i++) { let x = (r() - 0.5) * 0.16, p = [V(x * 0.4, -0.05, 0.05)]; const lean = (r() - 0.5) * 0.5; for (let q = 1; q <= (l ? 2 : 5); q++) p.push(V(x + lean * q / (l ? 2 : 5) * 0.8 + (r() - 0.5) * 0.07, 1.15 * q / (l ? 2 : 5) * (0.75 + 0.05 * i), 0.016)); k.tube(p, 0.017 - i * 0.0018, 0.006, bark, 3, 0, 0.6); }
+    const k = new Kit(), r = mulberry(19), bark = [0.06, 0.044, 0.032]; if (l > 1) return null; for (let i = 0; i < (l ? 3 : 6); i++) { let x = (r() - 0.5) * 0.16, p = [V(x * 0.4, -0.05, 0.05)]; const lean = (r() - 0.5) * 0.5; for (let q = 1; q <= (l ? 2 : 5); q++) p.push(V(x + lean * q / (l ? 2 : 5) * 0.8 + (r() - 0.5) * 0.07, 1.15 * q / (l ? 2 : 5) * (0.75 + 0.05 * i), 0.016)); k.tube(p, 0.017 - i * 0.0018, 0.006, bark, 3, 0, 0.6); }
     return k.build(1);
   },
 };
