@@ -61,18 +61,31 @@ function ownCorners(g) {
   g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(n).map((_, i) => i) : new Uint32Array(n).map((_, i) => i), 1));
 }
 
-// g: geometry of a mesh m of pack p, still in units of the mesh. aWin: metres from the left and lower edge of the opening, its width and height; aWinS: own number, use (1 = student room, + 2 = sashes that slide up, + 4 = pale shades in nearly every window, as the Main Building has them, + 8 = white bars across the panes, LaFortune's; both by the halls' pages at tour.nd.edu)
+// g: geometry of a mesh m of pack p, still in units of the mesh. aWin: metres from the left and lower edge of the opening, its width and height; aWinS: own number, use (1 = student room, + 2 = sashes that slide up, + 4 = a pale shade in one window of four, about half drawn: the Main Building; its upper panes look pale on the page because they mirror an overcast sky, the nine that mirror trees show one shade, + 8 = white bars across the panes, LaFortune's, + 16 = they are there in relief (barsOf); both by the halls' pages at tour.nd.edu)
 export function tagGlass(g, p, m) {
   const grid = tables.get(hallOf(p.name)); if (grid) ownCorners(g);
-  const P = g.attributes.position, n = P.count, A = new Float32Array(n * 4), S = new Float32Array(n * 2), use = (DORM.test(p.name) ? 1 : 0) + (HUNG.test(p.name) ? 2 : 0) + (/^MainBuilding/.test(p.name) ? 4 : 0) + (/^LaFortune/.test(p.name) ? 8 : 0);
+  const P = g.attributes.position, n = P.count, A = new Float32Array(n * 4), S = new Float32Array(n * 2), use = (DORM.test(p.name) ? 1 : 0) + (HUNG.test(p.name) ? 2 : 0) + (/^MainBuilding/.test(p.name) ? 4 : 0) + (/^LaFortune/.test(p.name) ? (/\.(hi|near)\./.test(p.name) ? 24 : 8) : 0);
   g.setAttribute('aWin', new THREE.BufferAttribute(A, 4)); g.setAttribute('aWinS', new THREE.BufferAttribute(S, 2)); if (!grid) return g;
-  const I = g.index.array, at = (i, o) => { o[0] = m.lo[0] + P.getX(i) * m.s; o[1] = m.lo[1] + P.getY(i) * m.s; o[2] = m.lo[2] + P.getZ(i) * m.s; return o; }, a = [], b = [], c = [];
+  const I = g.index.array, at = (i, o) => { o[0] = m.lo[0] + P.getX(i) * m.s; o[1] = m.lo[1] + P.getY(i) * m.s; o[2] = m.lo[2] + P.getZ(i) * m.s; return o; }, a = [], b = [], c = [], seen = use & 8 ? new Map() : null;
   for (let i = 0; i < I.length; i += 3) {
     at(I[i], a); at(I[i + 1], b); at(I[i + 2], c); const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), h = Math.hypot(nx, nz); if (h < 1e-9) continue;
-    const w = windowAt(grid, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3, 0.25, nx / h, nz / h); if (!w) continue;
+    const w = windowAt(grid, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3, 0.25, nx / h, nz / h); if (!w) continue; if (seen) seen.set(w, Math.max(seen.get(w) ?? -1e9, a[0] * w.nx + a[2] * w.nz));
     for (const [k, q] of [[I[i], a], [I[i + 1], b], [I[i + 2], c]]) { A[k * 4] = q[0] * w.nz - q[2] * w.nx - w.u0; A[k * 4 + 1] = q[1] - w.y0; A[k * 4 + 2] = w.u1 - w.u0; A[k * 4 + 3] = w.y1 - w.y0; S[k * 2] = w.s; S[k * 2 + 1] = use; }
   }
-  return g;
+  if (seen && /\.(hi|near)\./.test(p.name)) g.userData.bars = barsOf(seen, m); return g;
+}
+
+// LaFortune's white glazing bars in relief: one upright, meeting rail and cross bars where the shader paints them from afar (rows as in windowLook). In units of the mesh. seen: window -> how far out its glass lies
+function barsOf(seen, m) {
+  const P = [], N = [], I = [];
+  for (const [w, d] of seen) {
+    const W = w.u1 - w.u0, H = w.y1 - w.y0; if (W < 0.5 || H < 1) continue; const at = (u, y, o) => [(w.nx * (d + o) + w.nz * u - m.lo[0]) / m.s, (y - m.lo[1]) / m.s, (w.nz * (d + o) - w.nx * u - m.lo[2]) / m.s];
+    const quad = (q, n) => { const k = P.length / 3; for (const v of q) { P.push(...at(...v)); N.push(...n); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); }, t = [w.nz, 0, -w.nx], f = [w.nx, 0, w.nz];
+    const box = (a, b, y, z, o) => { quad([[a, y, o], [b, y, o], [b, z, o], [a, z, o]], f); if (b - a < z - y) { quad([[b, y, o], [b, y, 0], [b, z, 0], [b, z, o]], t); quad([[a, y, 0], [a, y, o], [a, z, o], [a, z, 0]], t.map((v) => -v)); } else { quad([[a, z, o], [b, z, o], [b, z, 0], [a, z, 0]], [0, 1, 0]); quad([[a, y, 0], [b, y, 0], [b, y, o], [a, y, o]], [0, -1, 0]); } };
+    const mid = (w.u0 + w.u1) / 2, tall = H > 2.6, rows = tall ? [0.21, 0.63, 0.87] : [0.25, 0.75], rail = w.y0 + H * (tall ? 0.42 : 0.5);
+    box(mid - 0.018, mid + 0.018, w.y0, w.y0 + H * (tall ? 0.985 : 0.96), 0.030); box(w.u0, w.u1, rail - 0.034, rail + 0.034, 0.045); for (const r of rows) box(w.u0 + (r > 0.8 ? 0.06 : 0), w.u1 - (r > 0.8 ? 0.06 : 0), w.y0 + H * r - 0.018, w.y0 + H * r + 0.018, 0.028);
+  }
+  if (!I.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
 }
 
 // Painted window frames among the plain parts, known by their paint: the unused negative half of the metalness says how worn, most at the sill. v: packed vertices
@@ -114,7 +127,7 @@ const WINDOW_GLSL = `
       // cov: things right behind the pane, lit by the real daylight; open: no glass here (sash pushed up); dirt: share of the pane that is dusty
       void windowLook(vec3 V, vec3 N, float px, out vec3 emi, out vec3 alb, out float sun, out vec4 cov, out float open, out float dirt) {
         vec3 T = vec3(N.z, 0.0, -N.x), v = vec3(dot(V, T), V.y, max(-dot(V, N), 0.03)); v.xy = mix(vec2(-1.0), vec2(1.0), step(0.0, v.xy)) * max(abs(v.xy), vec2(1e-4));
-        vec2 p = vWin.xy, sz = vWin.zw; float use = floor(vWinS.y + 0.5), bars = step(7.5, use); use -= 8.0 * bars; float shades = step(3.5, use); use -= 4.0 * shades; float hung = step(1.5, use), dorm = use - 2.0 * hung, s = max(px * 0.6, 1e-4), high = step(3.6, sz.y);
+        vec2 p = vWin.xy, sz = vWin.zw; float use = floor(vWinS.y + 0.5), relief = step(15.5, use), bars = 1.0; use -= 16.0 * relief; bars = step(7.5, use); use -= 8.0 * bars; float shades = step(3.5, use); use -= 4.0 * shades; float hung = step(1.5, use), dorm = use - 2.0 * hung, s = max(px * 0.6, 1e-4), high = step(3.6, sz.y);
         float a1 = wh(1.0), a2 = wh(2.0), a3 = wh(3.0), a4 = wh(4.0), a5 = wh(5.0), a6 = wh(6.0), a7 = wh(7.0), a8 = wh(8.0), a9 = wh(9.0);
         // the room, in metres: wider than its window, the floor below the sill
         float rw = max(sz.x + 1.5, 3.1), x0 = (sz.x - rw) * (0.25 + 0.5 * a1), x1 = x0 + rw, yF = high > 0.5 ? -0.3 : -0.8, yC = sz.y + 0.4, D = mix(5.2, 3.9, dorm);
@@ -160,7 +173,8 @@ const WINDOW_GLSL = `
         }
         // hanging close behind the glass; wide windows have two of each
         q = p + v.xy / v.z * 0.07; float wide = step(1.7, sz.x), half2 = wide * step(sz.x * 0.5, q.x), w = sz.x / (1.0 + wide), xl = q.x - half2 * w, b1 = mix(a5, a6, half2), kind = mix(a1, fract(a1 * 7.3), 0.5 * half2), fine = 1.0 - smoothstep(0.35, 1.1, px / 0.035);
-        float nB = mix(mix(0.52, 0.42, dorm), 0.88, shades), nC = nB + mix(0.07, 0.19, dorm) * small, nF = nC + 0.07 * dorm * small, nP = nF + 0.05 * small; a = 0.0; cc = vec3(0.6); float fold = 1.0;
+        float nB = mix(mix(0.52, 0.42, dorm), 0.25, shades), nC = nB + mix(0.07, 0.19, dorm) * small, nF = nC + 0.07 * dorm * small, nP = nF + 0.05 * small; a = 0.0; cc = vec3(0.6); float fold = 1.0;
+        if (bars > 0.5) kind = kind < 0.10 ? 0.0 : 1.0; // LaFortune: hardly a blind drawn on its page
         if (kind < nB) {                                                                                            // blind or roller shade
           a3 = mix(a3, a3 * 0.4, shades); a4 = mix(a4, 0.62 + 0.22 * a4, shades); b1 = mix(b1, 0.31 + 0.6 * b1, shades); a9 = mix(a9, 0.45 + 0.55 * a9, shades); float drop = b1 < 0.13 ? 0.90 + 0.085 * a9 : b1 < 0.30 ? 0.10 : 0.12 + 0.70 * a9 * mix(1.0, 0.6 + 0.8 * a7, half2), slope = a8 > 0.7 ? (a7 - 0.5) * 0.09 : 0.0, yb = sz.y * (1.0 - min(drop, 1.0)) + slope * (xl - w * 0.5) / w * 2.0;
           a = smoothstep(yb - s, yb + s, q.y);
@@ -188,7 +202,7 @@ const WINDOW_GLSL = `
         emi = mix(emi, cc * fold * (lamp * lit * 0.09 + gl * halo.x * 0.5), a); cov = mix(cov, vec4(cc * fold * 0.72, 1.0), a);   // the pane takes its share of the light both ways
         // lower sash pushed up a little: a gap without glass and the bottom rail above it
         open = 0.0; float rail = 0.0; if (hung > 0.5 && sz.x > 0.7 && sz.x < 1.65 && sz.y > 1.5 && sz.y < 3.4 && wh(11.0) < mix(0.08, 0.20, dorm)) { float g = 0.20 + 0.34 * wh(12.0) * wh(13.0); open = 1.0 - smoothstep(g - s, g + s, p.y); rail = wbox(p, vec2(-1.0, g), vec2(99.0, g + 0.055), s); cov = mix(cov, vec4(vec3(0.33, 0.29, 0.24), 1.0), rail); emi *= 1.0 - rail; }
-        wBar = 0.0; if (bars > 0.5) { vec4 r = high > 0.5 ? vec4(0.21, 0.42, 0.63, 0.87) : vec4(0.25, 0.5, 0.75, 9.0); vec4 d = abs(p.y - r * sz.y); float half1 = 0.020; vec2 e = vec2(abs(p.x - sz.x * 0.5), min(min(d.x, d.z), min(d.w, d.y - 0.014)));
+        wBar = 0.0; if (bars > 0.5 && relief < 0.5) { vec4 r = high > 0.5 ? vec4(0.21, 0.42, 0.63, 0.87) : vec4(0.25, 0.5, 0.75, 9.0); vec4 d = abs(p.y - r * sz.y); float half1 = 0.020; vec2 e = vec2(abs(p.x - sz.x * 0.5), min(min(d.x, d.z), min(d.w, d.y - 0.014)));
           e = clamp((half1 - e) / max(px, 1e-4) + 0.5, 0.0, 1.0) * min(vec2(1.0), 2.0 * half1 / max(px, 1e-4)); wBar = max(e.x, e.y); cov = mix(cov, vec4(vec3(0.50, 0.49, 0.46), 1.0), wBar); emi *= 1.0 - wBar; }
         // rain leaves its dust in the corners and along the lower edge
         float own = 0.35 + 0.95 * wh(14.0), n1 = mN(p * 7.0 + a1 * 90.0), n2 = mN(vec2(p.x * 19.0, p.y * 1.3) + a2 * 70.0), cr = exp(-e2.x * 11.0) + exp(-e2.y * 11.0), corner = exp(-e2.x * 5.0) * exp(-e2.y * 5.0);

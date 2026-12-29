@@ -8,6 +8,7 @@ import { LensEffect } from './lens.js';
 import { GI } from './gi.js';
 import { SUN } from './sky.js';
 import { FILM, FILM_GLSL } from './film.js';
+import { LENS } from './instances.js';
 
 class FilmEffect extends Effect {
   constructor() {
@@ -32,6 +33,14 @@ class GrainEffect extends Effect {
 }
 // One pixel that is not a number, or infinite, would spread over the whole picture in the bloom: such pixels go dark, very bright ones are held below the half float limit
 class SoundEffect extends Effect { constructor() { super('SoundEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { vec3 c = inputColor.rgb; uvec3 e = floatBitsToUint(c) & 0x7f800000u; bool ok = e.x != 0x7f800000u && e.y != 0x7f800000u && e.z != 0x7f800000u; /* by the bits: fast maths throws comparisons away */ outputColor = vec4(ok ? clamp(c, 0.0, 2e4) : vec3(0.0), 1.0); }', { blendFunction: BlendFunction.SRC }); } } // SRC: the usual blend is mix(input, output, 1), and NaN * 0 is still NaN, so one bad pixel would go on into the bloom and black out the picture
+// When fewer lines are worked out than the screen has, spread them with a cubic filter in place of the soft linear one, so that the first step down does not blur the picture. At full size it adds nothing.
+class SpreadEffect extends Effect { constructor() { super('SpreadEffect', `
+  void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+    vec2 q = uv / texelSize, c = floor(q - 0.5) + 0.5, f = q - c, w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w3 = f * f * (-0.5 + 0.5 * f), w2 = 1.0 - w0 - w1 - w3, m = w1 + w2, pm = (c + w2 / m) * texelSize, p0 = (c - 1.0) * texelSize, p3 = (c + 2.0) * texelSize;
+    vec3 s = texture2D(inputBuffer, pm).rgb * m.x * m.y + texture2D(inputBuffer, vec2(pm.x, p0.y)).rgb * m.x * w0.y + texture2D(inputBuffer, vec2(pm.x, p3.y)).rgb * m.x * w3.y + texture2D(inputBuffer, vec2(p0.x, pm.y)).rgb * w0.x * m.y + texture2D(inputBuffer, vec2(p3.x, pm.y)).rgb * w3.x * m.y;
+    s /= m.x * m.y + m.x * (w0.y + w3.y) + m.y * (w0.x + w3.x);
+    outputColor = vec4(clamp(inputColor.rgb + s - texture2D(inputBuffer, uv).rgb, 0.0, 1.0), inputColor.a);
+  }`, { blendFunction: BlendFunction.NORMAL }); } }
 class CopyEffect extends Effect { constructor() { super('CopyEffect', 'void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = inputColor; }'); } }
 
 export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
@@ -66,9 +75,14 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
   if (volume && !Q.has('noflare')) lens = new LensEffect(volume, new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity));
   composer.addPass(new EffectPass(camera, ...[bloom, lens, film].filter(Boolean)));
   composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: 0.22, offset: 0.24 }), new GrainEffect(), new SMAAEffect({ preset: SMAAPreset.HIGH })));
-  if (!lite) composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0005, 0.0003), radialModulation: true, modulationOffset: 0.4 })));
+  if (!lite) composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0005, 0.0003), radialModulation: true, modulationOffset: 0.4 }), new SpreadEffect()));
   return {
-    beams: 1.0, composer, ao, atmo, volume, lens, film, bloom, setSize: (w, h) => composer.setSize(w, h),
+    beams: 1.0, composer, ao, atmo, volume, lens, film, bloom, 
+    // k: the share of the screen's lines that is worked out. The canvas keeps its size and the last pass spreads the picture over it, corner on corner: a change of k neither moves nor clears anything
+    setSize(w, h, k = 1) {
+      composer.setSize(w, h); LENS.share = k; if (k === 1) return; const s = renderer.getDrawingBufferSize(new THREE.Vector2()); this.setShare(k, s);
+    },
+    setShare(k, s = renderer.getDrawingBufferSize(new THREE.Vector2())) { const W = Math.max(1, Math.round(s.x * k)), H = Math.max(1, Math.round(s.y * k)); LENS.share = k; composer.inputBuffer.setSize(W, H); composer.outputBuffer.setSize(W, H); for (const p of composer.passes) p.setSize(W, H); },
     setAO(on) { if (ao) ao.enabled = copy.enabled = on; }, // always together, see the buffer order above
     // indoors: no haze, no shafts, no sun in the lens
     setLook({ exposure, density, outdoors, room = outdoors ? 0 : 1 }) { // room: 0 in the open … 1 indoors, eased at the doors

@@ -305,7 +305,7 @@ export function buildFitted(b, gbs, tint) {
       rake(trim, a, ye - 0.2, c, yt - 0.2, n, 0.06, 0.19, FASCIA); rake(trim, d, ye - 0.2, c, yt - 0.2, n, 0.06, 0.19, FASCIA);
     }
   }
-  signature(b, gbs, tint);
+  signature(b, gbs, tint); const paint = HALLS[b.id]?.frame; if (paint && gbs.cells) for (let i = cell0; i < gbs.cells.length; i++) gbs.cells[i].f = paint;
 }
 
 // Entrances where the survey or a footpath puts one. Steps, surround and leaves; modern blocks get glazed doors.
