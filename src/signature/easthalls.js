@@ -131,7 +131,7 @@ export function prepareHalls(data) {
   on(MERB, (k) => layBoxes(k, data, MERB_BOXES));
   on(MENDOZA, (k) => { layBoxes(k, data, MENDOZA_BOXES); k.cut('u', 190, -667.4, -678.2); k.drop((p, q) => Math.max(p[0], q[0]) < 190.1 && Math.max(p[1], q[1]) < -670.8 && Math.min(p[1], q[1]) > -676.8); k.door(189.5, -672.5, 6); }); // the survey's front stood across the recess and hid the doors
   on(DPAC, (k) => {
-    layBoxes(k, data, DPAC_BOXES, { ax: 0.0499 }); k.b.rf = k.b.rf.filter((f) => f[0] === 1 && f[4] < 2.4); k.drop((p, q, w) => w[6] > 0 && (near(p[0], q[0], 0.1) ? (near(p[0], 114.9, 0.1) || near(p[0], 202, 0.1) || near(p[0], 115.2, 0.1)) : near(p[1], -961.6, 0.1) || near(p[1], -889, 0.1))); /* round there */ k.drop((p, q) => near(p[1], -887.2, 0.1) && near(q[1], -887.2, 0.1)); k.b.lv = 1.8; k.door(155.1, -886.7, 12); { const uv = turn(-k.b.ax); k.b.pipes = ([x, y]) => uv(x, y)[1] > -888.5; } // the rule set leaders across the windows of the north front
+    layBoxes(k, data, DPAC_BOXES, { ax: 0.0499 }); k.b.rf = k.b.rf.filter((f) => f[0] === 1 && f[4] < 2.4); k.drop((p, q, w) => w[6] > 0 && (near(p[0], q[0], 0.1) ? (near(p[0], 114.9, 0.1) || near(p[0], 202, 0.1) || near(p[0], 115.2, 0.1)) : near(p[1], -961.6, 0.1) || near(p[1], -889, 0.1))); /* round there */ k.drop((p, q) => near(p[1], -887.2, 0.1) && near(q[1], -887.2, 0.1)); k.b.lv = 1.8; k.door(155.1, -886.7, 12); { const uv = turn(-k.b.ax); k.b.pipes = ([x, y]) => uv(x, y)[1] > -888.5; k.b.noGear = true; } // the rule set leaders across the windows of the north front
   });
 }
 
