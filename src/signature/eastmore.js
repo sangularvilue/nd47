@@ -22,7 +22,7 @@ const RYAN_BOXES = [['v', -135.6, -124.4, -632.75, -593.5, 11.2, 6.45], ['u', -1
 
 export function prepareMore(data) {
   const on = reworker(data), get = (id) => data.buildings.find((b) => b.id === id);
-  on(RYAN, (k) => { k.b.mixed = true; layBoxes(k, data, RYAN_BOXES); k.b.rf = k.b.rf.filter((f) => !near(f[4], 3.37, 0.02)); /* that one is the south gable */ k.cut('u', -82.75, -630.6, -620.3); k.wall(-82.75, -623.6, -82.75, -620.3, 10.2, 0, 5.2); /* over the porch */ k.drop((p, q, w) => p[0] > -84 && q[0] > -84 && near(p[0], q[0], 0.1) && (w[6] > 0 || p[0] > -82.5)); });
+  on(RYAN, (k) => { k.b.mixed = true; layBoxes(k, data, RYAN_BOXES); k.b.rf = k.b.rf.filter((f) => !near(f[4], 3.37, 0.02)); /* that one is the south gable */ k.cut('u', -82.75, -630.6, -620.3); k.wall(-82.75, -623.6, -82.75, -620.3, 10.2, 0, 5.2); /* over the porch */ k.drop((p, q, w) => Math.max(p[1], q[1]) < -616 /* the chapel keeps its gable */ && p[0] > -84 && q[0] > -84 && near(p[0], q[0], 0.1) && (w[6] > 0 || p[0] > -82.5)); });
   for (const id of [KNOTT, SIEGFRIED]) on(id, (k) => { const t = TWIN[id]; k.cut('u', t.at, t.v0, t.v1); k.door(t.at, t.door, 4); });
   { const b = get(INNOVATION); if (b) b.tint = [0.60, 0.62, 0.62]; } // a darker, browner red than the red halls of the village
   for (const id of DOMES) { const b = get(id); if (b) { b.h = 23.2; b.rh = 13.3; b.rc = '#dccdab'; } } // lidar: rim 9.9 m, crown 23.2 m, the curve of a sphere
