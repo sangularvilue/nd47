@@ -148,6 +148,9 @@ export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
 `;
 // light scattered on through many leaves: reaches even where the shadow map says dark
 const LEAF_END = `#include <lights_fragment_end>
+  #ifndef SHAFT
+  #define SHAFT 1.0
+  #endif
   #define DEEP(floor_) (floor_ + (1.0 - floor_) * smoothstep(0.1, 0.75, vCr.z))
   #ifdef SHELL
   #define SPREAD 0.42
@@ -169,7 +172,7 @@ const LEAF_END = `#include <lights_fragment_end>
         #endif
       #endif
       // what comes through leaves is used up on the way in: against the sun a crown is dark between its boughs (gDeep). With the sun behind us, and in the shade of a hall (vCr.y = 0), it keeps its colour inside
-      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, uThin > 0.5 ? DEEP(0.36) : DEEP(0.2), vCr.y * gDeep);
+      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, uThin > 0.5 ? DEEP(0.36) : DEEP(0.2), vCr.y * gDeep) * SHAFT;
       #ifdef PINE
       // a pine is open: against the sun light comes in between its boughs from all sides, and most is missing low down
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( gDeep - 0.25 ) * PINE * ( 1.0 - 0.6 * vCr.z );
@@ -357,7 +360,7 @@ ${BAKED_MAP}
         float faceDirection = 1.0; gLeafN = normalize(mix(bakedN, normalize(vNormal) + eyeV * 0.2, 0.45 * smoothstep(22.0, 95.0, vViewPosition.z)));
         vec3 normal = normalize(normalize(vNormal) * 0.7 + gLeafN), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = vCr.w;
         #ifdef SHELL
-        gAtt = fleck(vSun, vCr.w, lh.y * far + i2 * (1.0 - far)); normal = normalize(gLeafN + normalize(vNormal) * 0.25);
+        gAtt = fleck(vSun, vCr.w, lh.y * far + i2 * (1.0 - far)); gShaft = shaft(vSun, vViewPosition.z); normal = normalize(gLeafN + normalize(vNormal) * 0.25);
         #endif
         #else
         float faceDirection = 1.0; gLeafN = normalize(mix(faceN, normalize(vNormal) + eyeV * 0.25, 0.5 + 0.42 * smoothstep(5.0, 35.0, vViewPosition.z)));
@@ -366,7 +369,7 @@ ${BAKED_MAP}
         vec3 normal = normalize(normalize(vNormal) + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = vCr.w;
         #endif`)
       .replace('#include <lights_fragment_end>', LEAF_END)
-      .replace('#include <aomap_fragment>', LEAF_AO);
+      .replace('#include <aomap_fragment>', LEAF_AO + (V.shell ? '\n reflectedLight.indirectDiffuse *= mix(1.0, gShaft, 0.6);' : ''));
   });
   patch(m, 'safe', SAFE); m.vertexColors = false;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (V.baked) d.defines = { ...(d.defines || {}), BAKED: '' }; if (V.shell) d.defines.SHELL = '';
@@ -428,7 +431,11 @@ function barkMaterial(tex, V) {
 // Under a roof of leaves the light does not fade evenly: a leaf stands in the sun or in the shadow of another, and shadows the size of a leaf lie across it.
 // vSun runs across the sun's rays, in metres; thru is the share of leaves at this depth that the sun reaches.
 const FLECK = `
+  float gShaft = 1.0;
+  #define SHAFT gShaft
   float fN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.9898, 78.233)), dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233)), dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233)), dot(i + 1.0, vec2(12.9898, 78.233)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+  // The gaps between the boughs let whole shafts of light in and leave dark hollows beside them, one to three metres across; without them a crown in another tree's shade is one flat tone. The mean stays as it was; gone where the far picture takes over.
+  float shaft(vec2 p, float z) { float n = 0.5 * fN(p * 0.6 + 3.1) + 0.32 * fN(p * 1.7 + 11.0) + 0.18 * fN(p * 4.3); return mix(mix(0.38, 1.7, smoothstep(0.3, 0.72, n)), 1.0, smoothstep(45.0, 105.0, z)); }
   float fleck(vec2 p, float thru, float id) { float px = max(length(dFdx(p)), length(dFdy(p))), n = 0.55 * fN(p * 7.0) + 0.2 * fN(p * 19.0 + 3.0) + 0.25 * id; n = clamp((n - 0.5) * 1.75 + 0.5, 0.0, 1.0);
     return mix(smoothstep(n - 0.07, n + 0.07, thru * 1.14 - 0.07), thru, smoothstep(0.018, 0.07, px)); }`;
 
