@@ -56,7 +56,7 @@ export const MIXES = {
   old: { tint: [[0.43, 0.325, 0.18, 0.44], [0.51, 0.40, 0.245, 0.26], [0.36, 0.26, 0.14, 0.22], [0.27, 0.19, 0.105, 0.08]], mortar: [0.47, 0.41, 0.31], jitter: 0.15, hue: 0.10, header: 6 },                 // Main Building, Washington Hall, LaFortune: dark buff, 1879 to 1885
   zahm: { tint: [[0.44, 0.325, 0.23, 0.46], [0.40, 0.33, 0.255, 0.24], [0.50, 0.36, 0.215, 0.17], [0.25, 0.165, 0.105, 0.10], [0.14, 0.10, 0.078, 0.03]], mortar: [0.40, 0.355, 0.29], jitter: 0.10, hue: 0.05, header: 0 }, // Zahm, Cavanaugh, the south halls: pinkish tan with flashed browns, 1930s
   south: { tint: [[0.400, 0.330, 0.250, 0.48], [0.448, 0.376, 0.292, 0.25], [0.362, 0.282, 0.200, 0.20], [0.285, 0.218, 0.158, 0.07]], mortar: [0.300, 0.288, 0.262], jitter: 0.065, hue: 0.03, header: 0 },   // the halls from the 1930s on, round South Quad and the library: light buff, even, thin grey joints; two thirds as bright as their limestone and hardly redder
-  blend: { tint: [[0.469, 0.417, 0.323, 0.35], [0.414, 0.338, 0.247, 0.28], [0.428, 0.296, 0.212, 0.2], [0.196, 0.142, 0.103, 0.11], [0.15, 0.143, 0.137, 0.06]], mortar: [0.345, 0.325, 0.285], jitter: 0.06, hue: 0.035, header: 0 },   // Dillon and Alumni, the halls since the 1980s, Law School: buff, tan and salmon, one brick in six flashed dark brown to grey black and laid in short runs (their pages at tour.nd.edu, by eye); same mean as 'south', so the tints of halls.js hold
+  blend: { tint: [[0.499, 0.457, 0.362, 0.24], [0.408, 0.343, 0.255, 0.34], [0.398, 0.271, 0.19, 0.24], [0.29, 0.222, 0.165, 0.1], [0.165, 0.13, 0.105, 0.08]], mortar: [0.345, 0.325, 0.285], jitter: 0.075, hue: 0.035, header: 0 },   // Dillon and Alumni, the halls since the 1980s, Law School: buff, tan and salmon, cream to salmon, one brick in ten brown and one in twelve nearly black, strewn singly (their pages at tour.nd.edu, by eye); same mean as 'south', so the tints of halls.js hold
   stadium: { tint: [[0.42, 0.30, 0.165, 0.38], [0.49, 0.375, 0.23, 0.22], [0.33, 0.22, 0.125, 0.22], [0.20, 0.13, 0.08, 0.13], [0.24, 0.225, 0.20, 0.05]], mortar: [0.36, 0.325, 0.27], jitter: 0.13, hue: 0.07, header: 6 },
   cream: { tint: [[0.56, 0.44, 0.27, 0.6], [0.61, 0.50, 0.33, 0.25], [0.48, 0.36, 0.21, 0.15]], mortar: [0.50, 0.45, 0.36], jitter: 0.06, hue: 0.03, header: 0 },                                              // Crowley and the newer cream halls
   red: { tint: [[0.29, 0.105, 0.062, 0.5], [0.35, 0.14, 0.08, 0.25], [0.21, 0.075, 0.05, 0.25]], mortar: [0.42, 0.38, 0.32], jitter: 0.10, hue: 0.04, header: 0 },
@@ -147,10 +147,10 @@ export const BRICK_GLSL = NOISE + `
         return m;
       }
 
-      // which brick of the mix lies here: they came off the pallet by twos, so one in three lies beside its like
+      // which brick of the mix lies here: strewn one by one, now and then two alike side by side
       float wlPick(vec2 id) {
 #ifndef MAS_LITE
-        vec2 q = vec2(floor((id.x + floor(mH(vec2(id.y, 5.3)) * 2.0)) * 0.5), id.y); if (mH(q + 43.7) < 0.34 * (1.0 - uWlV.w)) return mH(q + 11.9);
+        vec2 q = vec2(floor((id.x + floor(mH(vec2(id.y, 5.3)) * 2.0)) * 0.5), id.y); if (mH(q + 43.7) < 0.12 * (1.0 - uWlV.w)) return mH(q + 11.9);
 #endif
         return mH(id + 3.1);
       }
