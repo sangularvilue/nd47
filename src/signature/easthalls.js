@@ -6,7 +6,7 @@ import { W } from '../geo.js';
 import { crate, layBoxes, shift } from './massing.js';
 import { LINKS, links } from './westquad.js';
 import { stinson, stinsonTower, mccourtney, mccourtneyPorch, jordan, jordanGable, jordanHead, gabledDormer, wingEnd } from './eastfacades.js';
-import { newDorm, baumerBay, johnsonBays, chapelFront, crossBand, NEW, BAYS } from './newdorms.js';
+import { newDorm, baumerBay, johnsonBays, chapelFront, crossBand, NEW, BAYS, spread } from './newdorms.js';
 import { STONE_FRAME, lantern, diaper, Face, turn, back, shade, arc, block, prism, octagon, turret, gable, portal, pane, win, band, stoneBay, cross, LIME, LIME_D, U, greatArch, oriel, pier, front } from './eastparts.js';
 
 const JORDAN = 16379762, STINSON = 76235096, SNITE = 198932580, CAVANAUGH = 152170415, HAGGAR = 235217115, LIAM = 16412015, KEENAN = 152170433, STANFORD = 152170427, COLUMBA = 206874642, GRACE = 152170414, ONEILL = 76245842, DPAC = 76235097, MCCOURTNEY = 448525478, MENDOZA = 43666502, SLATE = '70777d';
@@ -77,6 +77,7 @@ const STINSON_BOXES = [['f', 59.5, 117.5, -649, -620.8, 18.9], ['u', 60, 117, -6
 // Compton: flat roofs round the rink, whose arched roof is drawn below
 const COMPTON_BOXES = [['f', 592.2, 630.8, -1060.2, -993, 9], ['f', 630.8, 728.7, -1066.6, -997.5, 14.6], ['f', 630.8, 654.4, -997.5, -980, 17], ['f', 635, 650.8, -989, -976.6, 18.6], ['f', 653.7, 691.4, -997.5, -987.4, 9.2], ['f', 691.4, 713, -997.5, -987.9, 4], ['f', 697.5, 708, -995.5, -992, 7.6], ['f', 629.8, 653.5, -1070.5, -1066.6, 14.2], ['f', 635, 647, -1066, -1062.2, 16.4], ['f', 636.4, 639.4, -1019.5, -1008, 18], ['f', 635.9, 638.9, -1056.5, -1034, 18], ['f', 635.2, 639, -1030, -1021.5, 18.2]];
 export function prepareHalls(data) {
+  spread(data);
   const on = reworker(data);
   const near = (a, b, e = 0.4) => Math.abs(a - b) < e;
   // openings for the gables; the wide dormers that stood for them go
