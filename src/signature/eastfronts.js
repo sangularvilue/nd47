@@ -29,13 +29,13 @@ function debartolo(b, F, L, z0, z1, side, end, at, u) {
 export function prepareFronts(data) {
   for (const [id, make] of [[DEBARTOLO, debartolo], [MENDOZA, mendoza]]) {
     const b = data.buildings.find((q) => q.id === id); if (!b?.w) continue; const uv = turn(-b.ax); b.par = 0.35; b.ownFronts = [];
-    b.plan = ([x0, y0, x1, y1, z0, z1, gab]) => { const F = new Face([x0, y0], [x1, y1]), L = F.L, [nu, nv] = uv(...F.n); if (L < 2.4) return { win: [] }; if (gab > 0 && z0 > 6) return null; return make(b, F, L, z0, z1, nu < -0.9, Math.abs(nv) > 0.9 && uv(...F.xy(L / 2))[0] < 218, null, uv(...F.xy(L / 2))[0]); };
+    b.plan = ([x0, y0, x1, y1, z0, z1, gab]) => { const F = new Face([x0, y0], [x1, y1]), L = F.L, [nu, nv] = uv(...F.n); if (id === DEBARTOLO && uv(...F.xy(L / 2))[0] > 247.4 && Math.abs(uv(...F.xy(L / 2))[1] + 526.6) < 9.8) return 'own'; /* the pointed room: east.js */ if (L < 2.4) return { win: [] }; if (gab > 0 && z0 > 6) return null; return make(b, F, L, z0, z1, nu < -0.9, Math.abs(nv) > 0.9 && uv(...F.xy(L / 2))[0] < 218, null, uv(...F.xy(L / 2))[0]); };
   }
 }
 export function drawFronts(b, gbs) {
   const T = gbs.trim, D = gbs.detail || T; for (const { F, L, win, z0, z1, slate, sill, strips } of b.ownFronts || []) {
     for (const [s, y, w, h] of win) F.flat(D, s - w / 2 - 0.09, s + w / 2 + 0.09, y + h, y + h + 0.34, 0.012, LIME);
-    if (sill && z1 < 6) F.box(T, 0, L, 0, 0.07, 1.35, 1.6, LIME);
+    if (sill && z1 < 6) { let s0 = 0; for (const [s, , w] of [...[...win].sort((p, q) => p[0] - q[0]), [L, 0, 0]]) { if (s - w / 2 - 0.08 - s0 > 0.1) F.box(T, s0, s - w / 2 - 0.08, 0, 0.07, 1.35, 1.6, LIME); s0 = s + w / 2 + 0.08; } } // between the windows, not across the glass
     if (strips) for (const [a, c] of strips) { F.flat(D, a, c, 8.95, 9.15, 0.015, shade(LIME, 0.92)); for (const x of [a, c]) F.flat(D, x - 0.05, x + 0.05, 8.95, 12.2, 0.02, LIME); }
     if (!slate) continue; // the third storey of the north part is hung with slate over a stone ledge
     const g = gbs.roofs.slate, y0 = 9.02, y1 = z1 + 0.25, o = 0.07, q = (a, c, p, r) => g.quad(F.P(a, o, p), F.P(c, o, p), F.P(c, o, r), F.P(a, o, r), [a / 3.4, p / 3.4], [c / 3.4, p / 3.4], [c / 3.4, r / 3.4], [a / 3.4, r / 3.4], [1.02, 1.0, 1.08]), hs = win.filter((v) => v[1] > 9).sort((p, r) => p[0] - r[0]);

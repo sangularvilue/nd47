@@ -10,6 +10,7 @@ import { prepareEdge, drawEdge, edgeSolids, edgeBite, edgeGround } from './easte
 import { prepareNorthMore, drawNorthMore, northMoreSolids } from './northmore.js';
 import { prepareMore, drawMore, moreSolids } from './eastmore.js';
 import { prepareFronts, drawFronts } from './eastfronts.js';
+import { lobby } from './hardware.js';
 import { gate, gateSolid, GATE } from './eastfacades.js';
 import { prepareHalls, drawHall, hallSolids } from './easthalls.js';
 
@@ -24,12 +25,17 @@ export function prepareEast(data) {
     for (let i = 0; i + 1 < ring.length; i++) b.w.push([...P(...ring[i]), ...P(...ring[i + 1]), -1, H, 0]);
     if (data.doors) data.doors = data.doors.map((d) => { if (d[5] !== DEBARTOLO) return d; const p = uv(d[0], d[1]); if (!near(p[0], WL - 0.05)) return d; const i = BLOCKS.findIndex(([, v1, k], j) => k && p[1] < v1 && p[1] > BLOCKS[j + 1][0]); return i < 0 ? d : [...P(BAY, p[1]), ...d.slice(2)]; }); // the two doors stand in the low bays of the recesses
     for (const [v0, v1] of BAYS) { b.w.push([...P(BAY, v0), ...P(BAY, v1), -1, 5.3, 0]); b.m.push(wing(b, (BAY + 202.5) / 2, (v0 + v1) / 2, (202.5 - BAY) / 2, (v0 - v1) / 2, 5.3, 0, 0, 0, '7a8284')); }
-    b.m = [...ROWS.map(([v, h]) => [...P(206.2, v), h, 8.2, 1, H, 1, 8.2 * SLOPE, 15.62, S]), ...b.m.filter((m) => m[5] < 6 || uv(m[0], m[1])[0] > 220), wing(b, 209.3, -522.2, 6.8, 62.3, H, 0, 0, 0, '7a8284'), ...BLOCKS.map(([v0, v1]) => wing(b, 199.45, (v0 + v1) / 2, 3.05, (v0 - v1) / 2, H - 0.02, 0, 0, 0, '7a8284')), wing(b, 200.65, -486.2, 1.85, 2.8, H, 0, 0, 0, '7a8284'), wing(b, 200.9, -562.3, 1.6, 2.6, H, 0, 0, 0, '7a8284')]; } }
+    b.m = [...ROWS.map(([v, h]) => [...P(206.2, v), h, 8.2, 1, H, 1, 8.2 * SLOPE, 15.62, S]), ...b.m.filter((m) => m[5] < 6 || uv(m[0], m[1])[0] > 220), wing(b, 209.3, -522.2, 6.8, 62.3, H, 0, 0, 0, '7a8284'), ...BLOCKS.map(([v0, v1]) => wing(b, 199.45, (v0 + v1) / 2, 3.05, (v0 - v1) / 2, H - 0.02, 0, 0, 0, '7a8284')), wing(b, 200.65, -486.2, 1.85, 2.8, H, 0, 0, 0, '7a8284'), wing(b, 200.9, -562.3, 1.6, 2.6, H, 0, 0, 0, '7a8284')];
+    // the room to the plaza runs out to a point between two slabs of stone (aerial); the survey has a square there
+    b.w = b.w.filter((w) => { const p = uv(w[0], w[1]), q = uv(w[2], w[3]); return !(Math.max(p[0], q[0]) > 247 && Math.min(p[1], q[1]) > -535 && Math.max(p[1], q[1]) < -515); }); b.m = b.m.filter((m) => { const [u, v] = uv(m[0], m[1]); return !(Math.abs(v + 526.58) < 0.3 && m[5] < 6 && u > 230 || u > 247 && m[5] < 7); });
+    for (let i = 0; i < POINT.length - 1; i++) b.w.push([...P(...POINT[i]), ...P(...POINT[i + 1]), -1, i > 1 && i < POINT.length - 4 ? 5.08 : 6.48, 0]); } }
   { const b = get(IRISH); if (b) { b.w = b.w.filter((w) => w[5] < 12); b.m[0][5] = 21; for (const f of data.barriers || []) if (f.t === 'fence' && f.p.some((p) => Math.hypot(p[0] - 875.4, p[1] + 402.3) < 0.6) && f.p.length > 3) { f.p = [...f.p.slice(0, -2), [GATE.x1 - 0.2, GATE.y]]; data.barriers.push({ ...f, p: [[GATE.x0 + 0.2, GATE.y], [875.5, -404.6]] }); break; } } } // the fence gives way to the gate
   { const b = get(BOND); if (b) { b.pipes = () => true; { const R = STAIR.pit(b), c = R.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); for (const r of data.roads || []) if (r.t === 'steps' && r.p.every(([x, y]) => Math.hypot(x - c[0], y - c[1]) < 14)) r.own = true; } // no common handrails on this stair: the picture shows none
     TER.t?.flatten(STAIR.pit(b), 0.72 + baseOf(b)); b.fronts = b.w.filter((w) => w[4] <= 0 && w[5] < 15); b.w = []; b.m = b.m.filter((m) => m[5] < 14.5); b.m.push(wing(b, -231.5, -166.6, 9.5, 8.6, 16.3, 0, 0, 0, 'c9c8c2')); if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === BOND && d[2] > 0.9)); (b.ways ||= []).push([...turn(b.ax)(-204.5, -166.6), 6.5, turn(b.ax)(1, 0)]); } }
   prepareFronts(data); data.cleared = clearFronts(data, eastSolids);
 }
+// from south to north: slab, glass, point, glass, slab
+const SEATS = [[212.4, -501, 212.2, -496.6], [213.6, -525.4, 213.3, -516.6], [214.2, -539.4, 213.9, -533.4]], POINT = [[247.3, -536.2], [251.25, -536.2], [251.25, -533.5], [260.14, -526.6], [251.25, -519.7], [251.25, -517], [247.3, -517]];
 const BLOCKS = [[-464.5, -483.4, 198.8], [-489, -507.9, 202.5], [-514.8, -533.6, 202.5], [-540.6, -559.7, 199.3], [-565, -584.5, 0]], BAYS = [[-507.9, -514.8], [-533.6, -540.6]], BAY = 199.3, SLOPE = 0.6; // from, to along the building; how far back the recess after it goes
 const ROWS = BLOCKS.map(([p, q]) => [(p + q) / 2, (p - q) / 2 - 0.02]); // middle and half length
 
@@ -45,6 +51,15 @@ export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo,
 // ---------------------------------------------------------------- DeBartolo Hall: the copper gables and the glazed end of each
 function debartolo(b, gbs) {
   const P = turn(b.ax), CU = [0.225, 0.285, 0.265], BROWN = [0.07, 0.046, 0.034], um = 206.2, hw = 2.7, y0 = 15.62, y1 = 18.8;
+  { // the east side: the pointed glass room (its place and outline: aerial; its height: lidar; the glazing assumed), two small copper gables over the entrances beside it (their height assumed)
+    const T = gbs.trim, D = gbs.detail || T, DARK = [0.03, 0.03, 0.032], st = shade(LIME, 0.94); for (const [a, c] of [[-536.2, -533.5], [-519.7, -517]]) { const F = new Face(P(251.25, a), P(251.25, c)); F.box(T, 0, F.L, -6.4, 0, -1.5, 6.48, st, false, false); F.box(T, -0.06, F.L + 0.06, -6.46, 0.06, 6.48, 6.62, LIME); for (const y of [2.1, 4.3]) F.box(D, -0.008, F.L + 0.008, -4, 0.008, y, y + 0.025, shade(LIME, 0.6)); }
+    for (const [p, q] of [[POINT[2], POINT[3]], [POINT[3], POINT[4]]]) { const F = new Face(P(...p), P(...q)), L = F.L, n = 5; F.box(T, 0, L, -0.3, 0.06, -1.5, 0.4, LIME_D, false, false); lobby(F, gbs, 0, L, 0.4, 4.25, -0.04, 0.05, true); for (let i = 0; i <= n; i++) { const s = L * i / n; F.box(T, Math.max(0, s - 0.05), Math.min(L, s + 0.05), -0.04, 0.08, 0.4, 4.25, DARK); } for (const y of [0.4, 1.25, 3.2]) F.box(D, 0, L, -0.04, 0.04, y, y + 0.06, DARK); F.box(T, 0, L, -0.3, 0.14, 4.25, 5.12, BROWN); F.box(T, 0, L, -0.3, 0.2, 5.12, 5.24, shade(BROWN, 1.3)); }
+    { const y = 5.02, q = [[247.2, -534], [251.25, -533.5], [260.14, -526.6], [251.25, -519.7], [247.2, -519]], c = [0.62, 0.55, 0.47]; for (const [i, j, k] of [[0, 1, 2], [0, 2, 3], [0, 3, 4]]) gbs.roofs.flat.tri(...[i, j, k].map((e) => W(P(...q[e]), y)), ...[i, j, k].map((e) => q[e].map((v) => v / 4)), c); }
+    for (const m of [-513.4, -539.2]) { const F = new Face(P(248.75, m - 1.75), P(248.75, m + 1.75)), L = F.L, g = 6.35, e = 4.95, q = (s, o, y) => F.P(s, o, y); F.box(T, 0, L, -1.45, 0, 3.95, e, BROWN); T.tri(q(0, 0, e), q(L, 0, e), q(L / 2, 0, g), ...U.slice(0, 3), BROWN); for (const s of [0.06, L - 0.06]) F.box(T, s - 0.05, s + 0.05, -0.12, -0.02, -1, 3.95, DARK);
+      for (const k of [-1, 1]) { const a = L / 2 + k * (L / 2 + 0.15), y = e - 0.1, v = [q(a, 0.12, y), q(a, -3.4, y), q(L / 2, -3.4, g), q(L / 2, 0.12, g)]; T.quad(...(k > 0 ? v : [v[1], v[0], v[3], v[2]]), ...U, CU); const w = [q(a, 0.12, y - 0.14), q(L / 2, 0.12, g - 0.14), q(L / 2, 0.12, g), q(a, 0.12, y)]; T.quad(...(k < 0 ? w : [w[1], w[0], w[3], w[2]]), ...U, shade(CU, 0.7)); for (let i = 1; i < 6; i++) { const o = 0.12 - i * 0.58, r = [q(a, o + 0.015, y + 0.03), q(a, o - 0.015, y + 0.03), q(L / 2, o - 0.015, g + 0.03), q(L / 2, o + 0.015, g + 0.03)]; D.quad(...(k > 0 ? r : [r[1], r[0], r[3], r[2]]), ...U, shade(CU, 0.72)); } } }
+    // low walls to sit on in the west court (aerial; 45 cm high assumed)
+    for (const [x0, y0, x1, y1] of SEATS) { const F = new Face([x0, y0], [x1, y1]), z = Math.max(TER.h(x0, y0), TER.h(x1, y1)) - baseOf(b); F.box(T, 0, F.L, -0.22, 0.22, z - 0.5, z + 0.38, LIME_D); F.box(T, -0.04, F.L + 0.04, -0.27, 0.27, z + 0.38, z + 0.47, LIME); }
+  }
   for (const [v, h] of ROWS) for (const e of [-1, 1]) {
     const v1 = v + e * (h + 0.05), F = e < 0 ? new Face(P(um - hw, v1), P(um + hw, v1)) : new Face(P(um + hw, v1), P(um - hw, v1)), T = gbs.trim, L = hw * 2;
     // one slope of the copper roof each time round, with its standing seams; it hangs over the end a little
@@ -126,7 +141,7 @@ export function eastGround(data) {
 }
 // what stops him: the cheeks and the jambs of the portico
 export function eastSolids(b) {
-  if (b.id === DEBARTOLO) { const P = turn(b.ax); return BAYS.map(([v0, v1]) => [P(BAY, v0), P(202.6, v0), P(202.6, v1), P(BAY, v1)]); }
+  if (b.id === DEBARTOLO) { const P = turn(b.ax); return [...BAYS.map(([v0, v1]) => [P(BAY, v0), P(202.6, v0), P(202.6, v1), P(BAY, v1)]), POINT.map((p) => P(...p)), ...SEATS.map(([x0, y0, x1, y1]) => [[x0 - 0.27, y0], [x1 - 0.27, y1], [x1 + 0.27, y1], [x0 + 0.27, y0]])]; }
   if (b.id === IRISH) { const P = turn(b.ax), uv = back(b.ax)(b.m[0][0], b.m[0][1]), [, , p, q, t] = b.m[0], hu = (t ? q : p) + 0.75, hv = (t ? p : q) + 0.75; return [[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => P(uv[0] + i * hu, uv[1] + j * hv)), gateSolid]; } // its piers
   if (b.id !== BOND) return moreSolids(b) || edgeSolids(b) || northEastSolids(b) || hallSolids(b) || northMoreSolids(b);
   const Q = STAIR.at(b), box = (a, c, o0, o1) => [Q(a, o0), Q(a, o1), Q(c, o1), Q(c, o0)];
