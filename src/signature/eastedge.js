@@ -13,6 +13,7 @@ import { crate, jut, shift } from './massing.js';
 import { MOREAU, drawMoreau, moreauSolids, prepareMoreau } from './moreau.js';
 
 import { SOCCER, SOFTBALL, SPORTS, SPORT_SOLID, TRACK } from './sports.js';
+import { BACKS, BACK_SOLID, COMPTON, CORBY, LACROSSE, PLANT, SHEDS, STAGE, TANK, tankSolid, YARD } from './backs.js';
 
 const GUG = 198929103, WALSH = 665964202, MORRIS = 16149571, ECK = 76158404, BOOK = 71071152, SANDNER = 594678479, RACLIN = 1144488451, INNOVATION = 147380432;
 const near = (a, b, e = 0.4) => Math.abs(a - b) < e, within = (a, lo, hi) => a > lo && a < hi, DARK = [0.035, 0.035, 0.038], OAK = [0.34, 0.13, 0.045], WHITE = [0.68, 0.67, 0.63], SLATE = [0.95, 0.96, 0.98], METAL = [0.05, 0.048, 0.046], COPPER = [0.16, 0.07, 0.04];
@@ -50,6 +51,19 @@ export function prepareEdge(data) {
   on(SOFTBALL, (k) => { k.b.noUnit = () => true; k.b.w = []; k.b.m = []; k.wing(950.5, -921.5, 0.5, 0.5, -1.4); }); // all of it is drawn below; one wing under the ground keeps the roof maker going
   on(TRACK, (k) => { k.b.noUnit = () => true; k.b.w = []; k.b.m = []; k.b.rf = []; k.wing(790, -980, 0.5, 0.5, -1.4); });
   on(SOCCER, (k) => { k.b.noUnit = () => true; k.b.w = []; k.b.m = []; k.b.rf = []; k.wing(920, -601, 0.5, 0.5, -1.4); });
+  // ---- the back sides (src/signature/backs.js)
+  on(LACROSSE, (k) => { // the survey's boxes read the benches as a lean-to roof: they go, the brick wall behind them comes down to the ground
+    k.b.noUnit = () => true; k.b.m = k.b.m.filter((m) => m[5] !== 2.6); k.drop((p, q, w) => near(w[5], 2.6, 0.1)); const uv = turn(-k.b.ax);
+    for (const w of k.b.w) { const a = uv(w[0], w[1]), b = uv(w[2], w[3]); if (near(w[5], 7.7, 0.1) && w[4] > 0) w[4] = -1; }
+    k.b.bare = ([x0, y0, x1, y1]) => Math.min(uv(x0, y0)[0], uv(x1, y1)[0]) > 799.5;
+  });
+  for (const id of [PLANT, COMPTON, ...YARD]) on(id, (k) => { k.b.bare = () => true; });
+  on(STAGE, (k) => { k.b.bare = ([, , , , , z]) => z > 20; });
+  on(TANK, (k) => { k.b.noUnit = () => true; k.b.w = []; k.b.m = []; k.b.rf = []; const [u, v] = turn(-k.b.ax)(...k.b.c); k.wing(u, v, 0.5, 0.5, -1.4); });
+  on(CORBY, (k) => { k.b.rf = k.b.rf.filter((f) => !(f[0] === 1 && near(f[2], -24.69, 0.05))); }); // a dormer the lidar put past the end of the hipped roof: it hung in the air
+  for (const id of SHEDS) on(id, (k) => { // small garages: the aerial shows ridged roofs, the survey a flat lid
+    const m = k.b.m[0]; if (!m || m[6]) return; if (m[2] < m[3]) { [m[2], m[3]] = [m[3], m[2]]; m[4] = m[4] ? 0 : 1; } m[5] = Math.max(2.4, m[5] - 1.3); m[6] = 1; m[7] = 1.6; for (const w of k.b.w) { w[5] = m[5]; if (near(Math.hypot(w[2] - w[0], w[3] - w[1]), 2 * m[3], 0.3) && !(near(m[2], m[3], 0.2) && Math.abs((w[2] - w[0]) * Math.cos(k.b.ax) + (w[3] - w[1]) * Math.sin(k.b.ax)) > 1 === !m[4])) w[6] = 1.6; }
+  });
   for (const [id, f] of [[GUG, (u) => u < 792], [MORRIS, (u) => u > -16], [BOOK, (u, v) => v < -724], [ECK, (u, v) => within(v, -718, -704)], [WALSH, () => true], [SANDNER, (u) => u < -59], [INNOVATION, (u) => u < 13]]) { const b = data.buildings.find((q) => q.id === id), uv = b && turn(-b.ax); if (b) b.pipes = ([x, y]) => f(...uv(x, y)); } // no leaders of the common kind over these fronts
   { const b = data.buildings.find((q) => q.id === RACLIN); if (b?.w) { b.g += 2; b.w = []; const [x, y] = turn(b.ax)(333.05, -1017.7); b.m = [[x, y, 19.5, 25.4, 0, 13.6, 0, 0, 0, 'c9c8c2'], [x, y, 15.5, 19.5, 0, 13.6, 2, 3.4, 16.4, 'aeb4b8']]; if (data.doors) data.doors = data.doors.filter((d) => d[5] !== RACLIN); TER.t?.flatten(PIN(311, 317.2, RM - 9.2, RM + 9.2).map((p) => turn(b.ax)(...p)), 0.02 + baseOf(b)); } } // the street lies 2 m over the datum of the survey
   on(INNOVATION, (k) => { k.cut('u', 3.2, -1443.8, -1394.1); k.cut('u', 12.1, -1394.1, -1372.9); });
@@ -173,7 +187,7 @@ const EDGE = {
       for (const s of [0.35, 3.3, G.L - 3.3, G.L - 0.35]) { G.box(B, s - 0.35, s + 0.35, 0, 0.14, -1.5, 10.85, tint, true); G.box(T, s - 0.4, s + 0.4, 0, 0.2, 10.85, 11.25, LIME); G.box(T, s - 0.35, s + 0.35, 0, 0.14, 11.45, 12.85, LIME); } for (let i = 1; i < 5; i++) G.box(T, c - 3.2 + i * 1.28 - 0.16, c - 3.2 + i * 1.28 + 0.16, 0, 0.09, 11.8, 12.5, LIME); G.box(T, c - 2.1, c + 2.1, 0, 0.1, 8.5, 8.7, LIME); for (const d of [-0.62, 0.62]) G.box(B, c + d - 0.17, c + d + 0.17, -0.16, 0, 8.7, 10.45, tint, true); for (const y of [0.84, 4.74, 6.85]) G.box(T, c - 1.9, c + 1.9, 0, 0.08, y - (y > 6 ? 0 : 0.02), y + (y > 6 ? 0.28 : 0.16), LIME, false, false);
       fr(mans('S', 103, -65.1, -59.8, 13.3, 16.5, (K) => Y.slice(1).map((y) => sash(K.L * 0.36, 1.1, y, y + 1.95)))); }
   },
-  ...SPORTS,
+  ...SPORTS, ...BACKS,
   // the museum: pavilions with stone quoins either side of a stone porch, coupled columns, an arch breaking into the attic
   [RACLIN](P, gbs, tint) {
     const T = gbs.trim, v0 = -1043.2, v1 = -992.2, u0 = 313.5, u1 = 352.6, CO = 12.2, course = (F, a, b, o = 0) => { F.box(T, a, b, o, o + 0.1, -2.5, 1.1, LIME, false, false); F.box(T, a, b, o, o + 0.08, 7.8, 8.15, LIME); F.box(T, a, b, o, o + 0.25, 11.3, 11.75, LIME); F.box(T, a, b, o, o + 0.6, 11.75, 12.2, LIME); F.box(T, a, b, -0.4, o - 0.05, 12.2, 13.7, LIME); };
@@ -211,9 +225,9 @@ const piers = (d, at, ws, h, o) => ws.map((w) => (d === 'S' ? box(w - h, w + h, 
   [ECK]: [box(-18.2, -15.3, -717.3, -705.3), box(-42.9, -39.2, -717.3, -705.3), ...piers('E', -15.3, [-716.8, -705.8], 0.48, 0.85)],
   [INNOVATION]: [box(2.3, 3.3, -1433.1, -1424.3), box(2.3, 3.3, -1418.5, -1409.7), box(2.9, 3.3, -1443.8, -1434.5), box(2.9, 3.3, -1401, -1394.1), box(11.2, 12.2, -1380.3, -1373.1), box(11.2, 12.2, -1393.9, -1386.7)],
   [BOOK]: [box(-68.9, -58.1, -731, -713.6), box(-98.6, -68.9, -728.2, -725), box(-113.1, -98.6, -730.2, -727), ...piers('S', -731, [-68.35, -58.65], 0.63, 1.25), ...piers('S', -728.2, [1, 2, 3, 4, 5].map((i) => -98.6 + 4.95 * i), 0.4, 0.6), ...piers('S', -730.2, [-112.65, -105.85, -99.05], 0.43, 0.7)], [MOREAU]: moreauSolids(), [SANDNER]: [box(-68.3, -67.4, 62.6, 63.7), box(-68.3, -67.4, 67.8, 68.9), pin(-67.85, 64.65, 0.37), pin(-67.85, 66.85, 0.37), box(-68.3, -65.65, 62.6, 63), box(-62.45, -59.8, 62.6, 63), box(-68.3, -65.65, 68.5, 68.9), box(-62.45, -59.8, 68.5, 68.9)],
-  [RACLIN]: RAC_SOLID, ...SPORT_SOLID,
+  [RACLIN]: RAC_SOLID, ...SPORT_SOLID, ...BACK_SOLID,
 };
-export const edgeSolids = (b) => { const P = turn(b.ax || 0); return SOLID[b.id]?.map((o) => Object.assign(o.map((q) => P(...q)), o.low ? { low: true } : {})); };
+export const edgeSolids = (b) => { if (b.id === TANK) return [tankSolid(b)]; const P = turn(b.ax || 0); return SOLID[b.id]?.map((o) => Object.assign(o.map((q) => P(...q)), o.low ? { low: true } : {})); };
 // the two red buildings: the shared parts draw their plain brick in the red one
 const redden = (gbs) => ({ ...gbs, plain: gbs.plainRed });
 export function drawEdge(b, gbs, tint) { EDGE[b.id]?.(turn(b.ax || 0), b.id === INNOVATION || b.id === SOCCER ? redden(gbs) : gbs, tint, b); }

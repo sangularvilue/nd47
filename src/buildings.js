@@ -4,6 +4,7 @@ import { HALLS } from './halls.js';
 import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
 import { signature } from './signature.js';
+import { TER, baseOf } from './terrain.js';
 import { flatDormer, sashWall, Face, rect } from './signature/sash.js';
 
 // roof tint from the aerial photo: [r,g,b] 0..1 with the summer haze taken out
@@ -125,7 +126,7 @@ export function buildFitted(b, gbs, tint) {
     const gaps = z0 > 0 ? [] : (b.portals || []).flatMap((d) => { const s = ((d.x - x0) * (x1 - x0) + (d.y - y0) * (y1 - y0)) / L, off = Math.abs((d.x - x0) * n[0] + (d.y - y0) * n[1]); return off < 0.3 && d.nx * n[0] + d.ny * n[1] > 0.9 && s > -d.right && s < L + d.hw ? [[s - d.hw, s + d.right, s, d.half, d.up - 1.5, d.up + d.top]] : []; }).sort((p, q) => p[0] - q[0]);
     if (z1 > z0 + 0.01) {
       const H = z1, nf = Math.max(1, Math.round(H / (tall && kind !== 9 ? tall : fh))), k = nf / H, bays = Math.max(1, Math.round(L / bw));
-      const plain = blank && (windowless || L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
+      const plain = blank && (windowless || b.bare?.([x0, y0, x1, y1, z0, z1]) || L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
       const put = (g, ya, yb, blankUV) => {
         if (yb - ya < 0.02) return;
         const s = blankUV ? 1.6 : 1, uv = (l, y) => (blankUV ? [l / s, y / s] : [l / L * bays, y * k]);
@@ -137,7 +138,9 @@ export function buildFitted(b, gbs, tint) {
         // window bays: record each whole window for the near-camera units; bays with a door get plain brick on the ground floor
         const by = gbs.base, F = H / nf, B = L / bays, dx = (x1 - x0) / L, dy = (y1 - y0) / L, [ox0, oy0, ox1, oy1, oa] = openRect(kind), taken = new Set();
         for (const d of b.doors || []) { const s = (d[0] - x0) * dx + (d[1] - y0) * dy, off = Math.abs((d[0] - x0) * n[0] + (d[1] - y0) * n[1]); if (off < 0.9 && s > -1 && s < L + 1 && z0 <= 0) for (let i = Math.floor((s - 1.9) / B); i <= Math.floor((s + 1.9) / B); i++) if (i >= 0 && i < bays) taken.add(i); }
-        const shut = (i, j) => (j === 0 && taken.has(i)) || gaps.some((g) => i >= Math.floor((g[0] + 0.15) / B) && i <= Math.floor((g[1] - 0.15) / B) && (j + oy0) * F < g[5] + 0.1 && (j + oy1 + oa) * F > g[4]); // no window here
+        // a window whose foot lies a hand's breadth or more under the lawn is walled up: no bank of grass runs across the glass (all but residence halls, which have their own plans)
+        const soil = z0 > 0 || b.gq || b.bt === 'dormitory' || !TER.t ? null : Array.from({ length: bays }, (_, i) => { const q = [0.2, 0.5, 0.8].map((e) => [x0 + dx * B * (i + e) + n[0] * 0.5, y0 + dy * B * (i + e) + n[1] * 0.5]); return Math.max(...q.map((p) => TER.h(...p))) - baseOf(b); }), sunk = (i, j) => soil && soil[i] > (j + oy0) * F + 0.15;
+        const shut = (i, j) => (j === 0 && taken.has(i)) || sunk(i, j) || gaps.some((g) => i >= Math.floor((g[0] + 0.15) / B) && i <= Math.floor((g[1] - 0.15) / B) && (j + oy0) * F < g[5] + 0.1 && (j + oy1 + oa) * F > g[4]); // no window here
         const mask = Array.from({ length: bays }, (_, i) => { let m = 0; for (let j = 0; j < nf; j++) if (shut(i, j)) m |= 1 << j; return m; });
         const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, kind === 0 || kind === 9 ? L + corner(b.w, x0, y0, dx, dy, z0, 0) + corner(b.w, x1, y1, dx, dy, z0, 1) : 0, F, by + base, by + z1];
         const strip = (i, j, ya, yb) => gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint);
@@ -168,14 +171,16 @@ export function buildFitted(b, gbs, tint) {
     if (gab > 0) {                                                                  // gable wall
       const c = [(x0 + x1) / 2, (y0 + y1) / 2], pk = z1 + gab, up = !campus ? 0 : plan?.edge ? 0.08 : 0.32, s = 1.6, cope = plan?.edge || b.stone || LIME;
       const g = blank || gbs.siding, wall = blank ? tint : tint;
-      if (plan?.gable) { const F = new Face(p0, p1); F.gable(gbs.plain, 0, L, z1, z1, pk, plan.gable.map(rect), tint); for (const q of plan.gable) F.sash(gbs, q); } else g.tri(W(p0, z1), W(p1, z1), W(c, pk), [0, z1 / s], [L / s, z1 / s], [L / 2 / s, pk / s], wall);
+      // a taller wing standing flush over the gable hides it: neither its bricks nor its coping may lie across that wing's windows
+      const lid = (p) => { const x = (p[0] + c[0]) / 2 - n[0] * 0.15, y = (p[1] + c[1]) / 2 - n[1] * 0.15; return campus && M.some((o) => o.e > z1 + gab / 2 + 0.3 && Math.abs((x - o.x) * o.u[0] + (y - o.y) * o.u[1]) < o.hu && Math.abs((x - o.x) * o.v[0] + (y - o.y) * o.v[1]) < o.hv); }, l0 = lid(p0), l1 = lid(p1); if (l0 && l1) continue;
+      if (plan?.gable) { const F = new Face(p0, p1); F.gable(gbs.plain, 0, L, z1, z1, pk, plan.gable.map(rect), tint); for (const q of plan.gable) F.sash(gbs, q); } else g.tri(W(l0 ? c : p0, z1), W(l1 ? c : p1, z1), W(c, pk), [l0 ? L / 2 / s : 0, z1 / s], [l1 ? L / 2 / s : L / s, z1 / s], [L / 2 / s, pk / s], wall);
       if (campus) {
         const q0 = [x0 - n[0] * 0.32, y0 - n[1] * 0.32], q1 = [x1 - n[0] * 0.32, y1 - n[1] * 0.32], cc = [c[0] - n[0] * 0.32, c[1] - n[1] * 0.32];
-        g.quad(W(p0, z1), W(c, pk), W(c, pk + up), W(p0, z1 + up), [0, 0], [1, 0], [1, 0.2], [0, 0.2], wall); g.quad(W(c, pk), W(p1, z1), W(p1, z1 + up), W(c, pk + up), [0, 0], [1, 0], [1, 0.2], [0, 0.2], wall);
+        if (!l0) g.quad(W(p0, z1), W(c, pk), W(c, pk + up), W(p0, z1 + up), [0, 0], [1, 0], [1, 0.2], [0, 0.2], wall); if (!l1) g.quad(W(c, pk), W(p1, z1), W(p1, z1 + up), W(c, pk + up), [0, 0], [1, 0], [1, 0.2], [0, 0.2], wall);
         const lu = L / s, a0 = z1 / s, a1 = (z1 + up) / s, e = 0.32 / s; // the back of the parapet over the slates, up to the coping all along (the sky showed between the two), and its two ends
-        g.quad(W(q1, z1), W(q0, z1), W(q0, z1 + up), W(q1, z1 + up), [0, a0], [lu, a0], [lu, a1], [0, a1], wall); g.tri(W(q1, z1 + up), W(q0, z1 + up), W(cc, pk + up), [0, a1], [lu, a1], [lu / 2, (pk + up) / s], wall);
-        g.quad(W(q0, z1), W(p0, z1), W(p0, z1 + up), W(q0, z1 + up), [0, a0], [e, a0], [e, a1], [0, a1], wall); g.quad(W(p1, z1), W(q1, z1), W(q1, z1 + up), W(p1, z1 + up), [0, a0], [e, a0], [e, a1], [0, a1], wall);
-        rake(trim, p0, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, cope); rake(trim, p1, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, cope);
+        if (!l0 && !l1) g.quad(W(q1, z1), W(q0, z1), W(q0, z1 + up), W(q1, z1 + up), [0, a0], [lu, a0], [lu, a1], [0, a1], wall); g.tri(W(l1 ? cc : q1, z1 + up), W(l0 ? cc : q0, z1 + up), W(cc, pk + up), [0, a1], [lu, a1], [lu / 2, (pk + up) / s], wall);
+        if (!l0) g.quad(W(q0, z1), W(p0, z1), W(p0, z1 + up), W(q0, z1 + up), [0, a0], [e, a0], [e, a1], [0, a1], wall); if (!l1) g.quad(W(p1, z1), W(q1, z1), W(q1, z1 + up), W(p1, z1 + up), [0, a0], [e, a0], [e, a1], [0, a1], wall);
+        if (!l0) rake(trim, p0, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, cope); if (!l1) rake(trim, p1, z1 + up, c, pk + up, [n[0], n[1]], 0.5, 0.16, cope);
       }
     }
   }
@@ -241,9 +246,11 @@ export function buildFitted(b, gbs, tint) {
     const col = tex === 'slate' ? [0.78 + lum * 0.7, 0.79 + lum * 0.7, 0.82 + lum * 0.68].map((c) => Math.min(1.35, c * j)) : b.wood ? b.wood.map((c) => c * j) : tex === 'shingle' ? [0.5 + r * 1.5, 0.5 + g * 1.45, 0.5 + bl * 1.4].map((c) => c * j) : [j, j, j];
     const half = m.k === 1 ? m.hv : Math.min(m.hu, m.hv), s = m.r / half, ov = small ? 0.2 : house ? 0.45 : [-1, 1].some((e) => buried(m, P(0, e * (m.hv - 0.2)))) ? -0.05 : b.over ?? 0.4, sl = Math.hypot(1, s), T = tex === 'slate' ? 4.6 : 2.4;
     const eu = m.k === 2 ? ov : house || b.logs ? 0.35 : -0.3;                                // campus gables stop inside their coping
+    // where the roof goes on in another box of the survey under the same ridge, it is not drawn in: a slit of sky stood between the two
+    const more = (e) => (eu < 0 && m.k === 1 && M.some((o) => { if (o === m || o.k !== 1 || Math.abs(o.e + o.r - m.e - m.r) > 0.3 || Math.abs(o.u[0] * m.u[0] + o.u[1] * m.u[1]) < 0.99) return false; const x = P(e * (m.hu + 0.4), 0), dx = x[0] - o.x, dy = x[1] - o.y; return Math.abs(dx * o.u[0] + dy * o.u[1]) < o.hu && Math.abs(dx * o.v[0] + dy * o.v[1]) < 0.7; }) ? m.hu + 0.02 : m.hu + eu), H0 = more(-1), H1 = more(1);
     const HU = m.hu + eu, HV = m.hv + ov, ye = m.e - ov * s, D = m.cap ? (m.cap - m.e) / s : half, yt = m.e + D * s;
     const iu = m.k === 1 ? HU : m.hu - D, iv = m.hv - D;
-    const o = [P(-HU, -HV), P(HU, -HV), P(HU, HV), P(-HU, HV)], i4 = [P(-iu, -iv), P(iu, -iv), P(iu, iv), P(-iu, iv)];
+    const o = [P(-H0, -HV), P(H1, -HV), P(H1, HV), P(-H0, HV)], j0 = m.k === 1 ? H0 : iu, j1 = m.k === 1 ? H1 : iu, i4 = [P(-j0, -iv), P(j1, -iv), P(j1, iv), P(-j0, iv)];
     const run = (D + ov) * sl / T;
     // an eave that runs on along the wall of a taller wing: only its free lengths, as [from, to] in 0..1, have an overhang and a gutter; null = free all along
     const free = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L], N = Math.max(1, Math.round(L / 0.5)), hit = (i) => { const x = [p[0] + (q[0] - p[0]) * (i + 0.5) / N - n[0] * (ov + 0.2), p[1] + (q[1] - p[1]) * (i + 0.5) / N - n[1] * (ov + 0.2)]; return buried(m, x) || (b.flush && M.some((o2) => o2 !== m && o2.k === 1 && Math.abs(o2.e - m.e) < 0.1 && Math.abs((x[0] - o2.x) * o2.u[0] + (x[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((x[0] - o2.x) * o2.v[0] + (x[1] - o2.y) * o2.v[1]) < o2.hv)); }, out = []; let s0 = -1, any = false; for (let i = 0; i <= N; i++) { const h = i === N || hit(i); if (i < N && h) any = true; if (!h && s0 < 0) s0 = i; if (h && s0 >= 0) { if ((i - s0) * L / N > 0.7) out.push([s0 / N, i / N]); s0 = -1; } } return any ? out : null; };

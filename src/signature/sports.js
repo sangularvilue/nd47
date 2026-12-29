@@ -8,24 +8,24 @@ import { look, box } from './easthalls.js';
 
 export const SOFTBALL = 962420163, SOCCER = 16058814, TRACK = 16066088;
 const DARK = [0.035, 0.035, 0.038], METAL = [0.05, 0.048, 0.046], ALU = [0.62, 0.63, 0.64], DECK = [0.50, 0.50, 0.49], NAVY = [0.022, 0.034, 0.075], TAN = [0.52, 0.45, 0.345], YELLOW = [0.66, 0.5, 0.03], FROST = [0.55, 0.6, 0.64];
-const line = (P, d, at, a, c) => look(P, d, at, (a + c) / 2, c - a), PIN = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+export const line = (P, d, at, a, c) => look(P, d, at, (a + c) / 2, c - a), PIN = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 const flat = (P, gbs, u0, u1, v0, v1, y, c = [0.8, 0.8, 0.8]) => gbs.roofs.flat.quad(...PIN(u0, u1, v0, v1).map((p) => W(P(...p), y)), [u0 / 4, v0 / 4], [u1 / 4, v0 / 4], [u1 / 4, v1 / 4], [u0 / 4, v1 / 4], c);
 const near = (gbs) => gbs.detail || gbs.trim, turned = (P) => (a, b) => P(b, a);
 
 // a railing between two points of the plan at heights y0, y1: posts, two rails; bars: upright ones as well
-function rail(P, gbs, a, c, y0, y1 = y0, { h = 1.05, col = METAL, step = 2, bars = false } = {}) {
+export function rail(P, gbs, a, c, y0, y1 = y0, { h = 1.05, col = METAL, step = 2, bars = false } = {}) {
   const D = near(gbs), F = new Face(P(...a), P(...c)), n = Math.max(1, Math.round(F.L / step)), y = (s) => y0 + (y1 - y0) * s / F.L, run = (z, t) => { for (const o of [-1, 1]) { const q = [F.P(0, o * 0.02, y0 + z), F.P(F.L, o * 0.02, y1 + z), F.P(F.L, o * 0.02, y1 + z + t), F.P(0, o * 0.02, y0 + z + t)]; D.quad(...(o > 0 ? q : [q[1], q[0], q[3], q[2]]), ...U, col); } };
   run(h - 0.05, 0.05); run(bars ? 0.1 : h * 0.5, 0.035); for (let i = 0; i <= n; i++) { const s = F.L * i / n; F.box(D, Math.max(0, s - 0.025), Math.min(F.L, s + 0.025), -0.025, 0.025, y(s), y(s) + h, col, false, false); }
   if (bars) for (let s = 0.14; s < F.L; s += 0.14) for (const o of [-1, 1]) { const q = [F.P(s - 0.01, 0, y(s) + 0.1), F.P(s + 0.01, 0, y(s) + 0.1), F.P(s + 0.01, 0, y(s) + h - 0.04), F.P(s - 0.01, 0, y(s) + h - 0.04)]; D.quad(...(o > 0 ? q : [q[1], q[0], q[3], q[2]]), ...U, col); }
 }
 // steps of a stand with planks to sit on, parted by aisles with half steps in them
-function stand(P, gbs, u0, h0, u1, h1, v0, v1, n, m, { deck = DECK } = {}) {
+export function stand(P, gbs, u0, h0, u1, h1, v0, v1, n, m, { deck = DECK } = {}) {
   tiers(P, gbs, u0, h0, u1, h1, v0, v1, n, deck); const D = near(gbs), d = Math.sign(u1 - u0), t = Math.abs(u1 - u0) / n, r = (h1 - h0) / n, A = 0.55, w = (v1 - v0) / m;
   const put = (a, c, u, y, wide, k, col) => { const q = (s, v, z) => W(P(u + d * s, v), z), f = (...p) => D.quad(...(d < 0 ? p : [p[1], p[0], p[3], p[2]]), ...U, col); f(q(0, a, y), q(0, c, y), q(0, c, y + k), q(0, a, y + k)); f(q(0, a, y + k), q(0, c, y + k), q(wide, c, y + k), q(wide, a, y + k)); };
   for (let i = 0; i < n; i++) { const u = u0 + d * t * i, y = h0 + r * (i + 1); for (let j = 0; j < m; j++) put(v0 + w * j + (j ? A : 0.1), v0 + w * (j + 1) - (j < m - 1 ? A : 0.1), u + d * t * 0.42, y + 0.36, 0.27, 0.05, ALU); if (i < n - 1) for (let j = 1; j < m; j++) put(v0 + w * j - A + 0.05, v0 + w * j + A - 0.05, u + d * t * 0.55, y, t * 0.45, r / 2, shade(deck, 0.9)); }
 }
 // a sloping side wall of a stand along u at v, seen from both sides
-function flank(P, gb, v, pts, y0, col, uv) { for (let i = 0; i + 1 < pts.length; i++) { const [a, c] = [pts[i], pts[i + 1]], q = [W(P(a[0], v), y0), W(P(c[0], v), y0), W(P(c[0], v), c[1]), W(P(a[0], v), a[1])], t = uv ? [[a[0] / uv, y0 / uv], [c[0] / uv, y0 / uv], [c[0] / uv, c[1] / uv], [a[0] / uv, a[1] / uv]] : U; gb.quad(...q, ...t, col); gb.quad(q[1], q[0], q[3], q[2], t[1], t[0], t[3], t[2], col); } }
+export function flank(P, gb, v, pts, y0, col, uv) { for (let i = 0; i + 1 < pts.length; i++) { const [a, c] = [pts[i], pts[i + 1]], q = [W(P(a[0], v), y0), W(P(c[0], v), y0), W(P(c[0], v), c[1]), W(P(a[0], v), a[1])], t = uv ? [[a[0] / uv, y0 / uv], [c[0] / uv, y0 / uv], [c[0] / uv, c[1] / uv], [a[0] / uv, a[1] / uv]] : U; gb.quad(...q, ...t, col); gb.quad(q[1], q[0], q[3], q[2], t[1], t[0], t[3], t[2], col); } }
 
 // A gate tower: two pylons with stone heads, a strip of glass in the recess between them, a stone band over an open gateway with black leaves folded back. u: its face, v0..v1, depth to the east
 function gateTower(P, gbs, u, v0, v1, depth, t, { top, head, band, glass, gap, gw, low = 0 }) {
