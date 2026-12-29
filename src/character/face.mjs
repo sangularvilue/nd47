@@ -1,3 +1,4 @@
+import { irisPixels } from './iris.mjs';
 import { shave, beardCast } from './shave.mjs';
 import { tintMouth } from './enamel.mjs';
 import { agePigment } from './skin.mjs';
@@ -14,7 +15,7 @@ import { rng } from '../people2/outfit.js';
 
 // Fixed binocular calibration of the human.v1 portrait rig. The optical
 // offset is in radians and the shared fixation distance in head-local metres.
-export const optics = Object.freeze({ angleKappa: 0.018, distance: 0.90 });
+export const optics = Object.freeze({ angleKappa: 0.074, distance: 0.90 });
 
 export function geometry(asset, position, uv) {
   const g = new T.BufferGeometry();
@@ -235,51 +236,8 @@ function portraitEye(material) {
 }
 
 function iris(color) {
-  const c = canvas(512, 512),
-    rand = rng(792);
-  c.fillStyle = '#d9c5bb';
-  c.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 1500; i++) {
-    const a = rand() * 2 * Math.PI;
-    c.strokeStyle = '#' + new T.Color(color).multiplyScalar(0.19 + rand() * 1.04).getHexString();
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(256, 256);
-    c.lineTo(256 + 241 * Math.cos(a), 256 + 241 * Math.sin(a));
-    c.stroke();
-  }
-  // Dark limbus, irregular collarette and softer pupillary border.
-  const lens = c.createRadialGradient(256, 256, 0, 256, 256, 256);
-  for (const [at, rgba] of [
-    [0, '#0c0a09'],
-    [0.406, '#0c0a09'],
-    [0.439, '#100b09c9'],
-    [0.48, '#593a2077'],
-    [0.61, '#1c120811'],
-    [0.82, '#15120b30'],
-    [0.92, '#21191094'],
-    [0.948, '#2b2321ed'],
-    [1, '#746964f4'],
-  ])
-    lens.addColorStop(at, rgba);
-  c.fillStyle = lens;
-  c.fillRect(0, 0, 512, 512);
-  for (let k = 0; k < 450; k++) {
-    const theta = rand() * Math.PI * 2,
-      rad = 118 + rand() * 96;
-    c.fillStyle = rand() < 0.7 ? 'rgba(8,9,4,.31)' : 'rgba(180,133,84,.29)';
-    c.beginPath();
-    c.ellipse(
-      256 + Math.cos(theta) * rad,
-      256 + Math.sin(theta) * rad,
-      1 + rand() * 6,
-      0.4 + rand() * 2,
-      theta,
-      0,
-      7,
-    );
-    c.fill();
-  }
+  const c = canvas(512, 512);
+  c.putImageData(new ImageData(irisPixels(color), 512, 512), 0, 0);
   return texture(c);
 }
 function apply(base, a, k, weight) {

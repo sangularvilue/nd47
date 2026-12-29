@@ -64,6 +64,8 @@ if "passes" in options:
     scene.view_layers[0].cycles.denoising_store_passes = True
 if interview:
     scene.view_layers[0].aovs.add().name = "Strand"
+if tousled and "passes" in options:
+    scene.view_layers[0].aovs.add().name = "Eye"
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 world = scene.world = bpy.data.worlds.new("Studio")
@@ -177,6 +179,12 @@ def material(name, m, index, use_pigment=False):
                 link(roots.outputs[0], occlusion.inputs[0])
                 link(occlusion.outputs[0], bs.inputs["Specular IOR Level"])
             link(mix.outputs[0], bs.inputs["Base Color"])
+    if tousled and "passes" in options and name in ("iris", "sclera"):
+        # Measure visible eye coverage with the same shutter, lens, hair and
+        # eyelid occlusion as the beauty. Never composite an unoccluded eye.
+        eye = nodes.new("ShaderNodeOutputAOV")
+        eye.aov_name = "Eye"
+        eye.inputs["Color"].default_value = (1, 1, 1, 1)
     if m.get("roughnessMap"):
         gloss = nodes.new("ShaderNodeTexImage")
         gloss.image = bpy.data.images.load(str(src / m["roughnessMap"]))
@@ -514,7 +522,7 @@ if tousled:
         ((-0.70, 0.38, 0.42), 12.2, 0.78, (1.0, 0.955, 0.91)),
         ((0.52, 0.14, 0.5), 1.65, 0.85, (0.74, 0.86, 1.0)),
         ((0.41, 0.34, -0.68), 3.8, 0.42, (1.0, 0.90, 0.77)),
-        ((-0.14, 0.13, 0.87), 1.12, 0.14, (0.97, 0.98, 1.0)),
+        ((-0.20, 0.17, 0.87), 2.85, 0.21, (0.97, 0.98, 1.0)),
     ]
 for offset, energy, width, rgb in lights:
     l = obj("Softbox", bpy.data.lights.new("Softbox", "AREA"))
