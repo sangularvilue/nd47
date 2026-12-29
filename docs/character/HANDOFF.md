@@ -1611,3 +1611,22 @@ This optional finishing pass reprojects four neighbors using the head transform 
 ## 88 · Isolated “gave” study
 
 One additional model review flagged dark oral interiors at 168–174 and 192–196 and a snap near 206. Run `CHARACTER_CPU_CANVAS=1 bash tools/character/fricative-proof.sh "$work/run"` after §84 with the same environment. [Original above, alternate below](evidence/story-fricative.png). Each row spans source frames 203–208. The fresh sparse export includes a camera reference at index zero. The alternate changes jaw opening and lower-lip lift inside 202–209, with all 48 Hz seal samples unchanged. The head-local vertical gaps between 5533 and 5517 in mm were 7.880, 9.784, 5.315, 1.195, 0.418, 4.030 and became 6.921, 7.970, 6.081, 3.093, 2.031, 4.173. Peak step dropped from 4.469 to 2.988 mm. Upper teeth stay visible through 206. Frame 207 still pulls down at the corners and front-to-back contact with the teeth is uncertain. Leave this out of the movie and canonical take pending a contact test. Next inspect incisor clearance against the lower lip, not just vertical separation between the lips.
+
+## 89 · Upper incisors on “gave” (9dfbfc2)
+
+[Quarter speed, original left](evidence/story-incisor.mp4) · [six frames, original above](evidence/story-incisor.png) · [Reed clearances](evidence/story-incisor-clearance.json) · [ten adult faces](evidence/story-incisor-cast.json).
+
+The original lower lip appears to close against the upper lip. At 207 the mesh actually places the lower rim near the front of the incisors and above their cutting edges. The §88 jaw change alone still leaves both tips about 2.1 mm below the surface at their projected locations. The new human.v1 incisorContact channel (0–1) seats the inner rim relative to the posed crown, then checks the surface beneath both tips. It acts only on face0 in the film tier. The experimental track adds one curve to Story. Neither the published readings nor any old capture acquires a new gesture by default. Claude can adopt the three modules together and supply the channel explicitly. Other tiers retain their previous mouth shapes.
+
+Use the §84 environment with the original reading, and §88 for the third set of geometry measurements. The memory-limited Cloud run used separate export, render and audit steps after two concurrent browser audits and Blender exhausted memory. Keep them serial.
+
+```sh
+node --test --test-concurrency=1 tools/character/*test*.mjs
+bash tools/character/incisor-proof.sh "$work/run"
+node tools/character/incisor-audit.cjs "$work/run/incisor.json" > "$work/cast.json"
+python tools/character/incisor-clearance.py "$work/run/speech" "$work/run/fricative" "$work/run/incisor"
+```
+
+87 JS tests passed. Both measurements project vertically through source vertices 18074 and 18150 onto five rings of lower-lip triangles. Signed clearance is the tip height minus the highest surface at the same X and Z. Negative values flag possible overlap. This samples two tips and does not establish collision-free dentition. At 207 the independent Python bake check and browser face rig agree on 0.313 and 0.290 mm. The added flank correction for other identities did not engage on Reed’s contact frames. In the comparison the teeth remain visible at 206–207. The corners still pull down, and the partly open mouth looks stiff. The four-second silent loop repeats six poses at quarter speed. It cannot establish natural timing.
+
+The ten-face audit uses the mature audition and nearest 24 Hz samples to the eight estimated F/V midpoints. Seven events gave 140 tip samples spanning −5.573 to −0.666 mm before and 0.050 to 0.582 mm after. At 108 the anticipated M closure suppresses the correction. All 20 tip samples remain negative there. Next inspect the transition from “of” to “May” in profile and reshape the inner rim independently of the outer seal. Check the whole lower lip against the crown through the transition before promoting this channel to a default.
