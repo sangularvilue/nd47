@@ -2,7 +2,7 @@
 
 ## 29 Dec 2026 · Editable Story reading
 
-[Open Reed at “befell”](../character.html?take=story&actor=Reed&frame=80). 08a2926 adds a separate 48 Hz performance on the existing licensed clock. 4108d47 adds five sliders that affect specific words, with reset and portable track export. Include story.mjs, story-track.json and quiet-track.json alongside the editor. The older take is unchanged. [§§84–86](../docs/character/HANDOFF.md) record reproduction and measurement. [Watch or compare three takes](../docs/character/cast.html#reading). Do not treat lip landmark contact as a viewer test.
+[Open Reed at “befell”](../character.html?take=story&actor=Reed&frame=80). 08a2926 adds a separate 48 Hz performance on the existing licensed clock. 4108d47 adds five sliders that affect specific words, with reset and portable track export. Include story.mjs, story-track.json and quiet-track.json alongside the editor. The older take is unchanged. [§§84–88](../docs/character/HANDOFF.md) record reproduction and measurement. [Watch or compare three takes](../docs/character/cast.html#reading). Do not treat lip landmark contact as a viewer test.
 
 ## 29 Dec 2026 · Long curls
 
