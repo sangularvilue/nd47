@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch } from './materials.js';
 import { GLASS_GLSL, glassUniforms, MAS } from './masonry.js';
+import { treeOpposite } from './opposite.js';
 
 const DORM = /^(Sorin|Walsh|StEdwards|ZahmCavanaugh)/, HUNG = /^(Sorin|MainBuilding|LaFortune|StEdwards|Washington|Crowley)/, // frames modelled as two sashes one above the other; the others are casements
   tables = new Map(), hallOf = (name) => name.split('.')[0];
@@ -69,8 +70,8 @@ export function tagGlass(g, p, m) {
   const I = g.index.array, at = (i, o) => { o[0] = m.lo[0] + P.getX(i) * m.s; o[1] = m.lo[1] + P.getY(i) * m.s; o[2] = m.lo[2] + P.getZ(i) * m.s; return o; }, a = [], b = [], c = [], seen = use & 8 ? new Map() : null;
   for (let i = 0; i < I.length; i += 3) {
     at(I[i], a); at(I[i + 1], b); at(I[i + 2], c); const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), h = Math.hypot(nx, nz); if (h < 1e-9) continue;
-    const w = windowAt(grid, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3, 0.25, nx / h, nz / h); if (!w) continue; if (seen) seen.set(w, Math.max(seen.get(w) ?? -1e9, a[0] * w.nx + a[2] * w.nz));
-    for (const [k, q] of [[I[i], a], [I[i + 1], b], [I[i + 2], c]]) { A[k * 4] = q[0] * w.nz - q[2] * w.nx - w.u0; A[k * 4 + 1] = q[1] - w.y0; A[k * 4 + 2] = w.u1 - w.u0; A[k * 4 + 3] = w.y1 - w.y0; S[k * 2] = w.s; S[k * 2 + 1] = use; }
+    const w = windowAt(grid, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3, 0.25, nx / h, nz / h); if (!w) continue; if (w.bare === undefined) { const u = (w.u0 + w.u1) / 2; w.bare = !treeOpposite(w.nx * w.d + w.nz * u, w.nx * u - w.nz * w.d, w.nx, -w.nz); } if (seen) seen.set(w, Math.max(seen.get(w) ?? -1e9, a[0] * w.nx + a[2] * w.nz));
+    for (const [k, q] of [[I[i], a], [I[i + 1], b], [I[i + 2], c]]) { A[k * 4] = q[0] * w.nz - q[2] * w.nx - w.u0; A[k * 4 + 1] = q[1] - w.y0; A[k * 4 + 2] = w.u1 - w.u0; A[k * 4 + 3] = w.y1 - w.y0; S[k * 2] = w.s; S[k * 2 + 1] = use + (w.bare ? 32 : 0); }
   }
   if (seen && /\.(hi|near)\./.test(p.name)) g.userData.bars = barsOf(seen, m); return g;
 }
@@ -90,12 +91,14 @@ function barsOf(seen, m) {
 
 // Painted window frames among the plain parts, known by their paint: the unused negative half of the metalness says how worn, most at the sill. v: packed vertices
 const PAINT = new Set(['76,70,65,128', '80,74,66,128', '50,52,55,128', '56,57,60,115', '67,59,53,150']);
+// Frames as the tour pages of the two halls show them (tour.nd.edu, by eye): Sorin's sashes nearly black in pale casings, those of St Edward's dark brown in brown ones. Bytes in the pack (Sorin: as north.js painted them): bytes instead
+const REPAINT = { Sorin3: { '29,26,24': [31, 32, 35], edge: [93, 89, 82] }, StEdwards10: { '76,70,65': [26, 24, 22], '74,66,56': [49, 44, 39] } };
 export function wearFrames(p, m, v) {
-  const grid = tables.get(hallOf(p.name)); if (!grid || m.c !== 'plain') return;
-  const u = new Uint16Array(v.buffer), q = m.s / 65535; let last = null, paint = false;
+  const grid = tables.get(hallOf(p.name)); if (!grid || m.c !== 'plain') return; const re = REPAINT[p.name.split('.')[0]];
+  const u = new Uint16Array(v.buffer), q = m.s / 65535; let last = null, paint = false, to = null, t0 = '';
   for (let i = 0; i < m.n; i++) {
-    const o = i * 20 + 16, k = v[o] << 24 | v[o + 1] << 16 | v[o + 2] << 8 | v[o + 3]; if (k !== last) { last = k; paint = PAINT.has(v[o] + ',' + v[o + 1] + ',' + v[o + 2] + ',' + v[o + 3]); } if (!paint) continue;
-    const y = m.lo[1] + u[i * 10 + 1] * q, w = windowAt(grid, m.lo[0] + u[i * 10] * q, y, m.lo[2] + u[i * 10 + 2] * q, 0.2); if (!w) continue;
+    const o = i * 20 + 16, k = v[o] << 24 | v[o + 1] << 16 | v[o + 2] << 8 | v[o + 3]; if (k !== last) { last = k; const t = v[o] + ',' + v[o + 1] + ',' + v[o + 2]; paint = PAINT.has(t + ',' + v[o + 3]); to = re?.[t]; t0 = t; } if (!paint && !to) continue;
+    const y = m.lo[1] + u[i * 10 + 1] * q, w = windowAt(grid, m.lo[0] + u[i * 10] * q, y, m.lo[2] + u[i * 10 + 2] * q, 0.2); if (!w) continue; if (to) { const x = m.lo[0] + u[i * 10] * q, z = m.lo[2] + u[i * 10 + 2] * q, s = x * w.nz - z * w.nx, edge = re.edge && t0 === '29,26,24' && Math.min(s - w.u0, w.u1 - s) < 0.12 && Math.min(y - w.y0, w.y1 - y) < 0.14; v.set(edge ? re.edge : to, o); } if (!paint) continue; // edge: the casing round the sashes, whose corners lie in the corners of the opening
     const own = 0.25 + 0.75 * (hash(w.s, 5, 9) % 100) / 100, low = 1 - Math.min(1, Math.max(0, (y - w.y0) / 0.9)); v[i * 20 + 11] = 256 - Math.max(1, Math.round(127 * own * (0.35 + 0.65 * low)));
   }
 }
@@ -127,7 +130,7 @@ const WINDOW_GLSL = `
       // cov: things right behind the pane, lit by the real daylight; open: no glass here (sash pushed up); dirt: share of the pane that is dusty
       void windowLook(vec3 V, vec3 N, float px, out vec3 emi, out vec3 alb, out float sun, out vec4 cov, out float open, out float dirt) {
         vec3 T = vec3(N.z, 0.0, -N.x), v = vec3(dot(V, T), V.y, max(-dot(V, N), 0.03)); v.xy = mix(vec2(-1.0), vec2(1.0), step(0.0, v.xy)) * max(abs(v.xy), vec2(1e-4));
-        vec2 p = vWin.xy, sz = vWin.zw; float use = floor(vWinS.y + 0.5), relief = step(15.5, use), bars = 1.0; use -= 16.0 * relief; bars = step(7.5, use); use -= 8.0 * bars; float shades = step(3.5, use); use -= 4.0 * shades; float hung = step(1.5, use), dorm = use - 2.0 * hung, s = max(px * 0.6, 1e-4), high = step(3.6, sz.y);
+        vec2 p = vWin.xy, sz = vWin.zw; float use = floor(vWinS.y + 0.5), bare = step(31.5, use); glTree = 1.0 - bare; use -= 32.0 * bare; float relief = step(15.5, use), bars = 1.0; use -= 16.0 * relief; bars = step(7.5, use); use -= 8.0 * bars; float shades = step(3.5, use); use -= 4.0 * shades; float hung = step(1.5, use), dorm = use - 2.0 * hung, s = max(px * 0.6, 1e-4), high = step(3.6, sz.y);
         float a1 = wh(1.0), a2 = wh(2.0), a3 = wh(3.0), a4 = wh(4.0), a5 = wh(5.0), a6 = wh(6.0), a7 = wh(7.0), a8 = wh(8.0), a9 = wh(9.0);
         // the room, in metres: wider than its window, the floor below the sill
         float rw = max(sz.x + 1.5, 3.1), x0 = (sz.x - rw) * (0.25 + 0.5 * a1), x1 = x0 + rw, yF = high > 0.5 ? -0.3 : -0.8, yC = sz.y + 0.4, D = mix(5.2, 3.9, dorm);

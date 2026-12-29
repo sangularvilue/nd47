@@ -33,6 +33,7 @@ export const COLUMNS = [[2.07, 5.63], [2.69, 5.63], [6.565, 5.63], [7.185, 5.63]
 /** Pinkish tan, in pairs, with a ring a third up, on square pedestals; floor: the porch */
 export function columns(L, l, floor) {
   if (l < 2) for (const e of [-1, 1]) box(L, frame(0, 0, 0, 1), e < 0 ? -3.65 : 1.85, e < 0 ? -1.85 : 3.65, 2.99, 3.06, 4.85, 5.03, root([0.55, 0.515, 0.45])); // sill course beside the great door, not across it
+  if (l < 2) return; // from close by: mainfront.js
   const n = l < 2 ? 14 : 6, F = frame(0, 0, 0, 1);
   for (const e of [-1, 1]) for (const [a, b] of COLUMNS) { const s = e * a, sq = (w, y0, y1) => box(L, F, s - w, s + w, b - w, b + w, y0, y1, ROSE, 0.62);
     sq(0.29, floor, floor + 0.12); sq(0.265, floor + 0.12, floor + 0.72); sq(0.29, floor + 0.72, floor + 0.82); sq(0.29, 8.44, 8.56); const y = floor + 0.82;

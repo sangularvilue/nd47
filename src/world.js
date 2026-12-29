@@ -11,7 +11,7 @@ import { shoreline, thicketFloor } from './lakeshore.js';
 import { buildTrees } from './foliage.js';
 import { SURF } from './surface.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
-import { OPEN, openRect, PIER, uSnap } from './windows.js';
+import { OPEN, openRect, PIER, uSnap } from './windows.js'; import { setTrees } from './opposite.js';
 import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
 import { roofSkin, plainGlass, furnishPanes } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
@@ -185,7 +185,7 @@ export function buildWorld(data, T, scene, env) {
       const kb = new GeoBuilder(), out2 = outset(r, 0.62), top = Math.max(...out2.map((p) => TER.h(p[0], p[1]))) + 0.4; for (let i = 0; i < r.length; i++) { const j2 = (i + 1) % r.length, V = (p, y) => [p[0], y, -p[1]], L = Math.hypot(r[j2][0] - r[i][0], r[j2][1] - r[i][1]), uv = [[0, 0], [L, 0], [L, 0.6], [0, 0.6]], q = (A, B, C, D) => kb.quad(A, B, C, D, ...uv, [1, 1, 1]); q(V(out2[i], top - 1.4), V(out2[j2], top - 1.4), V(out2[j2], top), V(out2[i], top)); q(V(out2[i], top), V(out2[j2], top), V(r[j2], top), V(r[i], top)); q(V(r[i], top), V(r[j2], top), V(r[j2], lv - 0.3), V(r[i], lv - 0.3)); }
       const km = new THREE.Mesh(kb.build(), limestone(new THREE.MeshStandardMaterial({ color: 0x94827a, roughness: 0.6, side: THREE.DoubleSide }))); km.castShadow = km.receiveShadow = true; scene.add(km);
     }
-    thicketFloor(maps); const shore = shoreline(waterPolys.filter((a) => a.o.length > 20 && a.level != null), scene, T, data.trees); out.updateShore = shore.update;
+    thicketFloor(maps, data.trees); const shore = shoreline(waterPolys.filter((a) => a.o.length > 20 && a.level != null), scene, T, data.trees); out.updateShore = shore.update;
     out.waterPolys = waterPolys;
   }
 
@@ -204,7 +204,7 @@ export function buildWorld(data, T, scene, env) {
     const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
     const trim = new GeoBuilder(true), fine = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder(), detail = new GeoBuilder(true);
-    const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), mixed: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0, lite: !!T.lite }; if (T.lite) gbs.fine = detail; // phones: one builder for all that shows only close by
+    setTrees(data.trees); const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), mixed: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0, lite: !!T.lite }; if (T.lite) gbs.fine = detail; // phones: one builder for all that shows only close by
     settleCrossroads(data); // the student centre's three blocks are drawn in src/extras/crossroads.js
     data.doorKits = placeDoors(data, TER); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
     for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
