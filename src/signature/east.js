@@ -1,7 +1,7 @@
 // Halls east and south of the quads as photographs show them, and Bond Hall. Pages looked at (nothing of them is copied or shipped): tour.nd.edu/locations: irish-athletic-center, debartolo-hall, bond-hall.
 // Sizes and places: lidar 2017 and OpenStreetMap; the Irish Athletic Center is younger than the lidar, its ridge is measured from its shadow in NAIP 2022 (eave about 21 m, ridge about 30 m, +-2 m).
 // Assumed: the sides of Bond Hall no picture shows repeat the windows of its front; the south end of the Irish Athletic Center repeats the north one.
-import { W } from '../geo.js';
+import { W, inPoly } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { Face, turn, back, shade, arc, LIME, LIME_D, U } from './eastparts.js';
 import { prepareNorthEast, drawNorthEast, northEastSolids } from './eastnorth.js';
@@ -30,7 +30,7 @@ export function prepareEast(data) {
     b.w = b.w.filter((w) => { const p = uv(w[0], w[1]), q = uv(w[2], w[3]); return !(Math.max(p[0], q[0]) > 247 && Math.min(p[1], q[1]) > -535 && Math.max(p[1], q[1]) < -515); }); b.m = b.m.filter((m) => { const [u, v] = uv(m[0], m[1]); return !(Math.abs(v + 526.58) < 0.3 && m[5] < 6 && u > 230 || u > 247 && m[5] < 7); });
     for (let i = 0; i < POINT.length - 1; i++) b.w.push([...P(...POINT[i]), ...P(...POINT[i + 1]), -1, i > 1 && i < POINT.length - 4 ? 5.08 : 6.48, 0]); } }
   { const b = get(IRISH); if (b) { b.w = b.w.filter((w) => w[5] < 12); b.m[0][5] = 21; for (const f of data.barriers || []) if (f.t === 'fence' && f.p.some((p) => Math.hypot(p[0] - 875.4, p[1] + 402.3) < 0.6) && f.p.length > 3) { f.p = [...f.p.slice(0, -2), [GATE.x1 - 0.2, GATE.y]]; data.barriers.push({ ...f, p: [[GATE.x0 + 0.2, GATE.y], [875.5, -404.6]] }); break; } } } // the fence gives way to the gate
-  { const b = get(BOND); if (b) { b.pipes = () => true; { const R = STAIR.pit(b), c = R.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); for (const r of data.roads || []) if (r.t === 'steps' && r.p.every(([x, y]) => Math.hypot(x - c[0], y - c[1]) < 14)) r.own = true; } // no common handrails on this stair: the picture shows none
+  { const b = get(BOND); if (b) { b.pipes = () => true; b.noGear = true; /* none on the aerial */ { const o = [...COURT_WALL[0], ...COURT_WALL[1]]; data.areas.push({ t: 'plaza', n: '', o, hl: [] }, { t: 'plaza', n: '', o: [[-266, -175.85], [-257.4, -175.75], [-257.1, -180.4], [-266, -180.55]], hl: [] }); data.trees = data.trees.filter((t) => !inPoly([t[0], t[1]], o)); } { const R = STAIR.pit(b), c = R.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); for (const r of data.roads || []) if (r.t === 'steps' && r.p.every(([x, y]) => Math.hypot(x - c[0], y - c[1]) < 14)) r.own = true; } // no common handrails on this stair: the picture shows none
     TER.t?.flatten(STAIR.pit(b), 0.72 + baseOf(b)); b.fronts = b.w.filter((w) => w[4] <= 0 && w[5] < 15); b.w = []; b.m = b.m.filter((m) => m[5] < 14.5); b.m.push(wing(b, -231.5, -166.6, 9.5, 8.6, 16.3, 0, 0, 0, 'c9c8c2')); if (data.doors) data.doors = data.doors.filter((d) => !(d[5] === BOND && d[2] > 0.9)); (b.ways ||= []).push([...turn(b.ax)(-204.5, -166.6), 6.5, turn(b.ax)(1, 0)]); } }
   prepareFronts(data); data.cleared = clearFronts(data, eastSolids);
 }
@@ -111,24 +111,33 @@ function bond(b, gbs) {
   const { trim } = gbs, LS = [0.535, 0.50, 0.42], FR = [0.13, 0.045, 0.03], Pt = turn(b.ax);
   const front = (w) => { const m = back(b.ax)((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); return m[0] > -218; };
   for (const w of b.fronts || []) {
-    const F = new Face([w[0], w[1]], [w[2], w[3]]), L = F.L, y1 = w[5], main = front(w), mid = L / 2, pitch = 3.07, flush = [], holes = [], kinds = []; if (L < 0.5) continue;
-    const add = (k, a, b2, lo, hi, r) => { if (!main && k === 'pair') { flush.push([a, b2, lo, hi, 0.01]); return; } holes.push({ a, b: b2, y0: lo, y1: hi, r, n: main ? 6 : 4 }); kinds.push(k); }, xs = [];
+    const F = new Face([w[0], w[1]], [w[2], w[3]]), L = F.L, y1 = w[5], main = front(w), mid = L / 2, pitch = 3.07, holes = [], kinds = []; if (L < 0.5) continue;
+    const add = (k, a, b2, lo, hi, r) => { holes.push({ a, b: b2, y0: lo, y1: hi, r, n: gbs.lite ? (main ? 6 : 4) : main ? 8 : 6 }); kinds.push(k); }, xs = [];
     if (main) for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) xs.push(mid + s * (8.6 + pitch * i)); for (const [lo, hi] of [[11.5, 13.3], [5.7, 7.6]]) add('small', mid + s * 6.1 - 0.45, mid + s * 6.1 + 0.45, lo, hi); }
     else { const n = Math.floor((L - 1.2) / pitch); for (let i = 0; i < n; i++) xs.push(mid + (i - (n - 1) / 2) * pitch); }
     for (const x of xs) { add('top', x - 1.05, x + 1.05, 11.5, 13.3); add('arch', x - 0.86, x + 0.86, 6.4, 9.1, 0.86); for (const s of [-1, 1]) add('pair', x + s * 0.55 - 0.4, x + s * 0.55 + 0.4, 4.35, 5.55); add('low', x - 0.8, x + 0.8, 1.35, 3.0); }
     if (main) { F.wall(trim, 0, mid - 5.1, 3.7, y1, holes.filter((h) => h.b < mid), 0, LS); F.wall(trim, mid + 5.1, L, 3.7, y1, holes.filter((h) => h.a > mid), 0, LS); F.wall(trim, 0, mid - 5.1, -1.5, 3.7, holes.filter((h) => h.b < mid && h.y0 < 3.7), 0.12, LS); F.wall(trim, mid + 5.1, L, -1.5, 3.7, holes.filter((h) => h.a > mid && h.y0 < 3.7), 0.12, LS); }
     else { F.wall(trim, 0, L, 3.7, y1, holes.filter((h) => h.y1 > 3.7), 0, LS); F.wall(trim, 0, L, -1.5, 3.7, holes.filter((h) => h.y0 < 3.7), 0.12, LS); }
-    for (const [a, c, lo, hi, o] of flush) { F.flat(gbs.glass || gbs.units, a, c, lo, hi, o, [1, 1, 1]); F.flat(trim, a, c, lo - 0.14, lo, o + 0.02, LIME_D); } // small windows of the sides: no reveal
-    holes.forEach((h, i) => { const k = kinds[i]; F.fill(gbs, h, k === 'low' ? 0.12 : 0, { slim: k !== 'low' && (!main || k === 'pair'), z: 0.32, rev: LIME_D, frame: FR, t: 0.09, nx: k === 'low' ? [0.5] : !main ? (k === 'arch' ? [0.5] : []) : k === 'top' ? [0.3, 0.7] : k === 'arch' ? [0.27, 0.73] : k === 'pair' ? [] : [0.5], ny: k === 'low' ? [2.45] : k === 'top' ? (main ? [12.75] : []) : k === 'arch' ? [9.1] : [], w: 0.07, sill: main && k !== 'pair' ? LS : null });
+    const near = main || !gbs.fine ? gbs : lean({ ...gbs, detail: gbs.fine }); // the small parts of the sides only from close by
+    holes.forEach((h, i) => { const k = kinds[i]; F.fill(near, h, k === 'low' ? 0.12 : 0, { slim: !!gbs.lite && k !== 'low' && (!main || k === 'pair'), z: k === 'pair' ? 0.24 : 0.32, rev: LIME_D, frame: FR, t: 0.09, nx: k === 'low' ? [0.5] : k === 'top' ? [0.3, 0.7] : k === 'arch' ? [0.27, 0.73] : k === 'pair' ? [] : [0.5], ny: k === 'low' ? [2.45] : k === 'top' ? [12.75] : k === 'arch' ? [9.1] : [], w: 0.07, sill: k !== 'pair' ? LS : null });
       if (k === 'arch' && main) { const c = arc(h, 6), m = (h.a + h.b) / 2, g = (p) => [m + (p[0] - m) * 1.26, h.y1 + (p[1] - h.y1) * 1.26]; for (let j = 0; j < 6; j++) { const [p, q] = [c[j], c[j + 1]], [r, s] = [g(p), g(q)]; trim.quad(F.P(p[0], 0.05, p[1]), F.P(q[0], 0.05, q[1]), F.P(s[0], 0.05, s[1]), F.P(r[0], 0.05, r[1]), ...U, shade(LS, 1.04)); } F.box(trim, m - 0.13, m + 0.13, 0, 0.12, h.y1 + h.r - 0.02, h.y1 + h.r + 0.36, LS); } });
+    if (gbs.fine && !gbs.lite) { // the joints of the ashlar: courses at the ground (on the front all over, with upright ones between them) (their spacing is a guess; tour.nd.edu shows the courses at the ground)
+      const J = shade(LS, 0.62), G = gbs.fine, zones = main ? [[0, mid - 5.12], [mid + 5.12, L]] : [[0, L]], hits = (y0, y1) => holes.filter((h) => h.y0 < y1 && h.y1 + (h.r || 0) + (h.r ? 0.4 : 0) > y0).map((h) => { const e = h.r && y1 > h.y1 ? 0.36 : 0.02; return [h.a - e, h.b + e]; });
+      for (let y = 0.1, i = 0; y < (main ? 13.6 : 3.5); y += y < 3.4 ? 0.6 : 0.68, i++) { const o = (y < 3.7 ? 0.12 : 0) + 0.004, step = y < 3.4 ? 0.6 : 0.68, H = hits(y - 0.01, y + 0.01), V = hits(y, y + step); if (Math.abs(y - 3.75) < 0.2 || Math.abs(y - 10.67) < 0.2) continue;
+        for (const [a, c] of zones) { let s = a; for (const [p, q] of H.filter((h) => h[1] > a && h[0] < c)) { if (p > s) F.flat(G, s, p, y - 0.006, y + 0.006, o, J); s = Math.max(s, q); } if (c > s) F.flat(G, s, c, y - 0.006, y + 0.006, o, J); if (main) for (let x = a + 0.75 + (i % 2) * 0.75; x < c - 0.3; x += 1.5) if (!V.some((h) => x > h[0] - 0.02 && x < h[1] + 0.02) && !(y < 3.7 && y + step > 3.7)) F.flat(G, x - 0.006, x + 0.006, y, y + step, o, J); } } }
     const run = (o, lo, hi, col) => { for (const [a, c] of main ? [[0, mid - 5.1], [mid + 5.1, L]] : [[0, L]]) F.box(trim, a, c, 0, o, lo, hi, col); };
     run(0.2, 3.62, 3.85, LS); run(0.1, 10.55, 10.8, LS); run(0.14, 13.75, 13.95, LS); run(0.34, y1 - 0.32, y1 - 0.06, LS); run(0.42, y1 - 0.06, y1 + 0.06, LS);
     if (main) portico(F, mid, gbs, LS);
   }
+  { // the service court behind the hall: a curved wall of the same stone with two gate piers. Place and plan: Indiana imagery 2022; heights by their shadows there, about 4 and 5 m; no picture of it
+    const base = baseOf(b), foot = (x, y) => TER.h(x, y) - base - 0.4;
+    for (const l of COURT_WALL) for (let i = 0; i + 1 < l.length; i++) { const p = l[i], q = l[i + 1], y = Math.min(foot(...p), foot(...q)); for (const F of [new Face(p, q), new Face(q, p)]) { F.box(trim, -0.02, F.L + 0.02, 0, 0.24, y, 3.6, LS, false, false); F.box(trim, -0.02, F.L + 0.02, 0, 0.31, 3.6, 3.78, LS); F.box(trim, -0.02, F.L + 0.02, 0.2, 0.3, y, y + 0.85, shade(LS, 0.95), false, false); } }
+    for (const [x, y] of COURT_PIER) { const c = Math.cos(b.ax), k = Math.sin(b.ax), f = foot(x, y), p = [x - 0.62 * c, y - 0.62 * k], q = [x + 0.62 * c, y + 0.62 * k]; for (const F of [new Face(p, q), new Face(q, p)]) { F.box(trim, 0, 1.24, 0, 0.62, f, 4.6, LS, false, false); F.box(trim, -0.08, 1.32, 0, 0.7, f, f + 0.95, shade(LS, 0.95), false, false); F.box(trim, -0.06, 1.3, 0, 0.68, 4.3, 4.42, LS); F.box(trim, -0.14, 1.38, 0, 0.76, 4.6, 4.86, LS); } } }
   { // the lantern over the stair hall: plain stone, no picture of its walls
     const c = [[-241, -175.2], [-222, -175.2], [-222, -158], [-241, -158]]; for (let i = 0; i < 4; i++) { const F = new Face(Pt(...c[i]), Pt(...c[(i + 1) % 4])); F.flat(trim, 0, F.L, 14, 16.3, 0, shade(LS, 0.9)); F.box(trim, 0, F.L, -0.1, 0.1, 16.2, 16.4, LS); } }
 }
 
+const COURT_WALL = [[[-247.28, -167.9], [-248.77, -168.01], [-250.37, -168.42], [-251.97, -169.33], [-253.57, -170.61], [-254.96, -172.11], [-255.92, -173.49], [-256.5, -174.99]], [[-256.35, -182.13], [-255.6, -183.73], [-254.53, -185.01], [-253.25, -186.14], [-251.55, -187.1], [-249.63, -187.72], [-247.92, -187.89], [-246.81, -187.85]]], COURT_PIER = [[-256.73, -175.73], [-256.47, -181.39]]; // plan metres
 // Bond's stair: seventeen steps in three lengths, each between a pair of cheeks: [first, last step, half width, height of the cheek over its top step]
 export const STAIR = { floor: 3.42, u: -217.4, v: -166.6, first: 3.5, tread: 0.52, n: 17, y0: 0.9, runs: [[0, 4, 6.55, 0.45], [5, 11, 8.25, 0.3], [12, 17, 9.7, 0.25]], out: (i) => STAIR.first + i * STAIR.tread, y: (i) => STAIR.floor - i * (STAIR.floor - STAIR.y0) / STAIR.n,
   at: (b) => { const P = turn(b.ax); return (s, o) => P(STAIR.u + o, STAIR.v + s); }, pit: (b) => { const Q = STAIR.at(b); return [Q(-12.5, -0.5), Q(12.5, -0.5), Q(12.5, 12.6), Q(-12.5, 12.6)]; }, // the lidar has the stair as a bank of earth: taken off again
@@ -145,7 +154,7 @@ export function eastSolids(b) {
   if (b.id === IRISH) { const P = turn(b.ax), uv = back(b.ax)(b.m[0][0], b.m[0][1]), [, , p, q, t] = b.m[0], hu = (t ? q : p) + 0.75, hv = (t ? p : q) + 0.75; return [[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => P(uv[0] + i * hu, uv[1] + j * hv)), gateSolid]; } // its piers
   if (b.id !== BOND) return moreSolids(b) || edgeSolids(b) || northEastSolids(b) || hallSolids(b) || northMoreSolids(b);
   const Q = STAIR.at(b), box = (a, c, o0, o1) => [Q(a, o0), Q(a, o1), Q(c, o1), Q(c, o0)];
-  return [...STAIR.cheeks().map((c) => Object.assign(box(...c), { low: true })), box(-5.1, -1.95, 0, 1.5), box(1.95, 5.1, 0, 1.5), ...[-3.25, 3.25].map((s) => box(s - 0.96, s + 0.96, 1.5, 2.58))];
+  return [...STAIR.cheeks().map((c) => Object.assign(box(...c), { low: true })), box(-5.1, -1.95, 0, 1.5), box(1.95, 5.1, 0, 1.5), ...[-3.25, 3.25].map((s) => box(s - 0.96, s + 0.96, 1.5, 2.58)), ...COURT_PIER.map(([x, y]) => [[x - 0.7, y - 0.7], [x + 0.7, y - 0.7], [x + 0.7, y + 0.7], [x - 0.7, y + 0.7]]), ...COURT_WALL.flatMap((l) => l.slice(1).map((q, i) => { const p = l[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [-(q[1] - p[1]) / d * 0.3, (q[0] - p[0]) / d * 0.3]; return [[p[0] - n[0], p[1] - n[1]], [q[0] - n[0], q[1] - n[1]], [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]]; }))];
 }
 export const eastBite = (b) => { if (b.id !== BOND) return edgeBite(b); const Q = STAIR.at(b); return [Q(-1.95, 0), Q(-1.95, -0.9), Q(1.95, -0.9), Q(1.95, 0)]; }; // the recess before the door
 
