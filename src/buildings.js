@@ -256,12 +256,7 @@ export function buildFitted(b, gbs, tint) {
     if (m.k === 0) {
       const v = 0.34 + 1.15 * Math.pow(lum, 1.2), col = [v * (0.9 + (r - lum)), v * (0.9 + (g - lum) * 0.6), v * (0.9 + (bl - lum))];
       const c = [P(-m.hu, -m.hv), P(m.hu, -m.hv), P(m.hu, m.hv), P(-m.hu, m.hv)], uv = (p) => [p[0] / 4, p[1] / 4];
-      if (!house && m.hu * m.hv > 170) for (let i = 0, k = Math.min(4, 1 + (m.hu * m.hv / 260 | 0)); i < k; i++) {   // plant on big flat roofs
-        const q = P((rng() - 0.5) * m.hu * 1.3, (rng() - 0.5) * m.hv * 1.2), w = 1.4 + rng() * 2.2, d = 1.2 + rng() * 1.4, h = 1 + rng() * 1.1;
-        if (M.some((o) => o !== m && o.e > m.e - 0.5 && Math.abs((q[0] - o.x) * o.u[0] + (q[1] - o.y) * o.u[1]) < o.hu + 2 && Math.abs((q[0] - o.x) * o.v[0] + (q[1] - o.y) * o.v[1]) < o.hv + 2)) continue;
-        const e = [q[0] - m.u[0] * w, q[1] - m.u[1] * w], f = [q[0] + m.u[0] * w, q[1] + m.u[1] * w];
-        bar(units, e, f, [m.u[1], -m.u[0]], -d, d, m.e, m.e + h, [0.6, 0.61, 0.62], false);
-      }
+      if (!house && m.hu * m.hv > 170) for (let i = 5 * Math.min(4, 1 + (m.hu * m.hv / 260 | 0)); i > 0; i--) rng(); // machines once stood here by chance; they come from the lidar now (extras/roofs.js). The draws stay, so that what follows does not change
       roofs.flat.quad(...c.map((p) => W(p, m.e)), ...c.map(uv), col); continue;
     }
     const red = r - bl, green = g - Math.max(r, bl);
