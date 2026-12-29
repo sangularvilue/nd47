@@ -120,7 +120,7 @@ export class Store {
     const v0 = this.nv; for (let i = 0; i < n; i++) {
       const x = Q[2 * i], y = Q[2 * i + 1]; this.normal(x, y); let z, s = 0, t = 0, dx = A[o + 4], dy = A[o + 5];
       if (type === SLAB) { z = this.top(ref, x, y, j); s = this.run(ref, x, y); if (j >= 0) s = Math.max(j * e + 1e-4, Math.min((j + 1) * e - 1e-4, s)); t = this.off(ref, x, y); }
-      else if (type === SEAM) z = this.top(ref, x, y) + 0.003;
+      else if (type === SEAM) { const c = this.mid; z = this.top(ref, x, y) + 0.003; t = (x - c[0]) * c[2] + (y - c[1]) * c[3] < 0 ? -1 : 1; dx = c[2] * t; dy = c[3] * t; } // the way out of the seam: surface.js keeps it a pixel wide
       else { dx = fr[p]; dy = fr[p + 1]; s = (x * dx + y * dy - fr[p + 2]) * fr[p + 4]; t = (y * dx - x * dy - fr[p + 3]) * fr[p + 4]; this.dist(x, y); z = this.T.h(x, y) + (up || LIFT * this.curb()); }
       this.vert(x, z, y, N[0], N[1], N[2], s, t, hw, kk, dx, dy, 0, 0);
     }
@@ -131,7 +131,7 @@ export class Store {
     const type = this.type[i], ref = this.ref[i], n = this.n[i], V = this.v, a = this.at[i] * 2, K = this.k;
     if (type === EDGE) return this.lip(ref, V[a], V[a + 1], V[a + 2], V[a + 3], V[a + 4], V[a + 5]);
     if (type === RAW) { const r = this.raws[ref], v0 = this.nv; for (let k = 0; k < r.v.length; k += 14) this.vert(r.v[k], r.v[k + 1], r.v[k + 2], r.v[k + 3], r.v[k + 4], r.v[k + 5], r.v[k + 6], r.v[k + 7], r.v[k + 8], r.v[k + 9], r.v[k + 10], r.v[k + 11], r.v[k + 12], r.v[k + 13]); for (let k = 0; k < r.i.length; k++) this.I[this.ni++] = v0 + r.i[k]; return; }
-    let R = K[0]; if (type === SEAM) { const x0 = V[a], y0 = V[a + 1], x1 = V[a + 2], y1 = V[a + 3], L = Math.hypot(x1 - x0, y1 - y0) || 1, wx = (y1 - y0) / L * 0.0055, wy = -(x1 - x0) / L * 0.0055; R[0] = x0 + wx; R[1] = y0 + wy; R[2] = x1 + wx; R[3] = y1 + wy; R[4] = x1 - wx; R[5] = y1 - wy; R[6] = x0 - wx; R[7] = y0 - wy; return this.drape(R, 4, SEAM, ref, 9, 8.5, -1, 0); }
+    let R = K[0]; if (type === SEAM) { const x0 = V[a], y0 = V[a + 1], x1 = V[a + 2], y1 = V[a + 3], L = Math.hypot(x1 - x0, y1 - y0) || 1, wx = (y1 - y0) / L * 0.0055, wy = -(x1 - x0) / L * 0.0055; R[0] = x0 + wx; R[1] = y0 + wy; R[2] = x1 + wx; R[3] = y1 + wy; R[4] = x1 - wx; R[5] = y1 - wy; R[6] = x0 - wx; R[7] = y0 - wy; this.mid = [x0, y0, wx / 0.0055, wy / 0.0055]; return this.drape(R, 4, SEAM, ref, 9, 8.5, -1, 0); }
     for (let k = 0; k < 2 * n; k++) R[k] = V[a + k]; if (type === FLAT) return this.drape(R, n, FLAT, ref, this.f[ref * Fr + 5], this.f[ref * Fr + 6], -1, 0);
     const o = ref * C, w = this.c[o + 12], kk = this.c[o + 13], fl = this.flag[i], hw = fl === 1 ? -w : fl === 2 ? -50 - w : fl === 3 ? 50 + w : w; if (this.id[2 * ref + 1] !== KIND.concrete || !this.relief) return this.drape(R, n, SLAB, ref, hw, kk, -1, 0);
     // concrete: sawn at every joint. A corner piece belongs to the walk's last panel and is cast in one
@@ -146,8 +146,8 @@ export class Store {
     const x0 = Q[2 * i0], y0 = Q[2 * i0 + 1], X = Q[2 * i1] - x0, Y = Q[2 * i1 + 1] - y0, m = Math.max(1, Math.ceil(Math.hypot(X, Y) / 0.9)), dx = this.c[ref * C + 4], dy = this.c[ref * C + 5];
     for (let i = 0; i < m; i++) {
       const xa = x0 + X * i / m, ya = y0 + Y * i / m, xb = x0 + X * (i + 1) / m, yb = y0 + Y * (i + 1) / m, h00 = this.top(ref, xa, ya, j), h01 = this.top(ref, xa, ya, j + 1), h10 = this.top(ref, xb, yb, j), h11 = this.top(ref, xb, yb, j + 1), up = h00 + h10 > h01 + h11, s = up ? 1 : -1, r = e - s * 0.03, ta = this.off(ref, xa, ya), tb = this.off(ref, xb, yb);
-      const v = this.vert(xa, Math.min(h00, h01) - 0.002, ya, s * dx, 0.4, -s * dy, r, ta, hw, kk, dx, dy, 0.55, 0); this.vert(xb, Math.min(h10, h11) - 0.002, yb, s * dx, 0.4, -s * dy, r, tb, hw, kk, dx, dy, 0.55, 0); this.vert(xb, Math.max(h10, h11), yb, s * dx, 0.4, -s * dy, r, tb, hw, kk, dx, dy, 0.1, 0); this.vert(xa, Math.max(h00, h01), ya, s * dx, 0.4, -s * dy, r, ta, hw, kk, dx, dy, 0.1, 0);
-      if (up) { this.rim(v, v + 2, v + 1); this.rim(v, v + 3, v + 2); } else { this.rim(v, v + 1, v + 2); this.rim(v, v + 2, v + 3); }
+      const v = this.vert(xa, Math.min(h00, h01) - 0.002, ya, s * dx, 0.4, -s * dy, r, ta, hw, kk, dx, dy, 0.55, -1); this.vert(xb, Math.min(h10, h11) - 0.002, yb, s * dx, 0.4, -s * dy, r, tb, hw, kk, dx, dy, 0.55, -1); this.vert(xb, Math.max(h10, h11), yb, s * dx, 0.4, -s * dy, r, tb, hw, kk, dx, dy, 0.1, -1); this.vert(xa, Math.max(h00, h01), ya, s * dx, 0.4, -s * dy, r, ta, hw, kk, dx, dy, 0.1, -1); // -1: a riser, see surface.js
+      this.rim(v, v + 2, v + 1); this.rim(v, v + 3, v + 2); this.rim(v, v + 1, v + 2); this.rim(v, v + 2, v + 3); // both ways: the slabs' edges are cut at different points, and through the hair between them the dark ground would show
     }
   }
   lip(ref, ax, ay, bx, by, nx, ny) { // slab side, broken where its panels are, so each length of arris belongs to one of them

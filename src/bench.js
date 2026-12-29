@@ -27,7 +27,7 @@ export async function runBench({ nd, perf, loop, clock, quality }) {
   addEventListener('webglcontextlost', (e) => { e.preventDefault(); e.stopImmediatePropagation(); lost = true; if (!over) { R.notes.push(`The graphics card was reset during "${R.doing}". What was measured before that is below.`); finish('graphics reset'); } }, true); // before the game's own handler, which would reload the page
 
   // ---- a held picture
-  governor.enabled = false; governor.level = 0; clock.getDelta = () => 1 / 60; renderer.info.autoReset = false;
+  governor.enabled = false; governor.level = 0; governor.k = 1; clock.getDelta = () => 1 / 60; renderer.info.autoReset = false;
   const ratio = Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? 1.25 : 1), size = (r) => { renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight); }, small = ratio > 1.01 ? 1 : ratio * 2 / 3;
   nd.setMode('drone'); document.getElementById('hud').style.display = 'none'; size(ratio); let turn = 0, yaw = 0, dry = false;
   const go = (v) => { camera.fov = 50; camera.updateProjectionMatrix(); nd.setView(v.slice(0, 3), v.slice(3, 6)); yaw = droneRot.yaw;

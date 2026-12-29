@@ -74,9 +74,9 @@ const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, log
 filmFiltering(renderer, THREE);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
 const LITE = isTouch; FOLD.on = LITE; const freeBakes = LITE ? (foldContext(renderer), new URLSearchParams(location.search).has('nosqueeze') || squeezeContext(renderer), holdBakes()) : () => {};
-const governor = new Governor(() => applyResolution(), { enabled: !new URLSearchParams(location.search).has('nogov') });
-const pixelRatio = () => Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? (LITE ? 1.2 : 1.25) : 1) * governor.scale;
-function applyResolution() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight); post?.setSize(innerWidth, innerHeight); }
+const governor = new Governor((k) => post?.setShare(k), { enabled: !new URLSearchParams(location.search).has('nogov') });
+const pixelRatio = () => Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? (LITE ? 1.2 : 1.25) : 1);
+function applyResolution() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight); post?.setSize(innerWidth, innerHeight, governor.k); }
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.NoToneMapping; // tone mapping runs in the post stack
@@ -279,7 +279,7 @@ async function init() {
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
   for (const b of $('spawns').querySelectorAll('button')) b.addEventListener('click', () => { cut(1.4); spawnAt(+b.dataset.i); arrive(); });
   director = new Director({ shots: SHOTS(L), camera, ground: TER.h.bind(TER), dissolve, render: redraw, caption: $('shotCap'), reduced: calm });
-  photo = new PhotoMode({ camera, renderer, lite: LITE, render: redraw, resize: () => { renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight); }, onExit: () => setMode(photoFrom), place: () => hud.nameAt(camera.position.x, -camera.position.z), credit: () => (gref.mode === 'off' ? '' : 'Google · ' + gref.attributions()) });
+  photo = new PhotoMode({ camera, renderer, lite: LITE, render: redraw, resize: () => { renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight, renderer.getPixelRatio() > pixelRatio() * 1.001 ? 1 : governor.k); }, onExit: () => setMode(photoFrom), place: () => hud.nameAt(camera.position.x, -camera.position.z), credit: () => (gref.mode === 'off' ? '' : 'Google · ' + gref.attributions()) });
   $('loading').classList.add('hidden'); guard.ready();
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
@@ -492,7 +492,7 @@ function loop(now) {
   if (grass) { grass.update(camera); if (gref.mode === 'google') grass.mesh.visible = false; }
   skyObj.update(wdt);
   gref.update();
-  post.composer.render(dt);
+  governor.follow(camera, now); post.composer.render(dt);
   if (gref.mode !== 'off') $('gattr').textContent = 'Google · ' + gref.attributions();
   else $('gattr').textContent = '';
   if (mode !== 'title' && mode !== 'photo') {
