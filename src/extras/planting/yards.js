@@ -44,7 +44,7 @@ const each = (data, fn) => { for (const b of data.buildings) if (YARDS[b.id] && 
 
 // before the trees and the street furniture are made
 export function prepareYards(data) {
-  data.racks = []; data.seats = []; prepareSites(data);
+  data.racks ||= []; data.seats ||= []; prepareSites(data);
   each(data, (b, y, P) => {
     for (const [u, v, h, kind] of y.trees || []) { const [x, z] = P(u, v), at = data.trees.find((t) => Math.hypot(t[0] - x, t[1] - z) < 2.2); if (at) { at[3] = 0; at[4] = kind; } else data.trees.push([x, z, h / 16, 0, kind]); }
     for (const [u0, v0, u1, v1] of y.paved || []) data.areas.push({ t: 'plaza', kind: 12, o: [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], hl: [], n: '' });

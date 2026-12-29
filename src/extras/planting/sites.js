@@ -13,9 +13,9 @@ const ARBOR = [[[346.7, -929.5], [347.4, -950.3], [394.5, -950.7]], [[390.5, -92
 // young trees on its lawns, on the same aerial; their kind is assumed
 const YOUNG = [[334.8, -859.3], [352.6, -859.3], [368.5, -859.2], [386, -859], [400, -872.6], [399.8, -893.2], [400, -909.6], [400, -927]];
 const TREES = [
-  // Jordan Hall: a pair of orange-red maples at the walk to the doorway, a curved row of small dark red trees west of it (lidar 2017: 2 to 4 m), one east
+  // Jordan Hall: a pair of orange-red maples at the walk to the doorway, a curved row of small trees in the gravel west of it (the state's aerial; the kind after the page), one east
   [608.7, -303.3, 6.2, 'redmaple'], [617.3, -303, 6.2, 'redmaple'], [633.8, -306.5, 3, 'purpleleaf'],
-  ...[[583.8, -308.9], [588.2, -310.0], [591.4, -308.2], [594, -306.7], [596.6, -305.6], [599.2, -304.4], [601.4, -303.4], [603.4, -302.2]].map(([x, y]) => [x, y, 3.3 + 0.7 * wob(x, y, 7), 'purpleleaf']),
+  ...[[569, -301.2], [574.1, -304.1], [577.4, -306.8], [581.9, -306.5], [586.4, -309.2], [590.6, -307.1]].map(([x, y]) => [x, y, 3.3 + 0.7 * wob(x, y, 7), 'purpleleaf']),
   ...ARBOR.flatMap((l) => along(l, 1.95)).map(([x, y]) => [x + 0.2 * wob(x, y, 3), y + 0.2 * wob(x, y, 5), 5.5 + 1.1 * wob(x, y, 7), 'arborrow']),
   ...YOUNG.map(([x, y]) => [x, y, 6 + wob(x, y, 7), 'youngmaple']),
 ];

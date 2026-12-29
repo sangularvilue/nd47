@@ -4,7 +4,7 @@
 import { prepareArrival } from './arrival.js';
 import * as THREE from 'three';
 import { GeoBuilder, W, capPoly, outset, hash1, centroid, inPoly } from '../geo.js';
-import { limestone } from '../materials.js';
+import { limestone, patch } from '../materials.js';
 import { TER, baseOf, drapeTriangles } from '../terrain.js';
 import { SURF } from '../surface.js';
 import { LIME, LIME_D, Face, shade } from './eastparts.js';
@@ -261,9 +261,24 @@ function graves(lite, mat, out) { // near: base, tablet with a bowed top, crosse
 
 export function outdoorParts(gbs, data, out) { ballpark(gbs, data, out); goals(gbs, data, out); sportsParts(gbs, data, out); peace(gbs, out); circle(gbs, out); dial(gbs, out); rings(gbs, data, out); cemetery(gbs, data, out); moreParts(gbs, data, out); beyondParts(gbs, data, out); lots(gbs, data, out); }
 // ground, lines and stones. mat: what lies flat; stone: the trim's own material; tiles: splits a geometry; paint: its own look of lines
+// washed stones of 3 to 6 cm, buff, grey and rust, each with its own round back and dark gaps between; from far only their mean tone
+const twinOf = (m) => { const c = m.clone(); c.userData = { ...m.userData, patches: [...(m.userData.patches || [])] }; return c; }; // clone() alone would lose the patches
+const pebbles = (m) => patch(m, 'pebbles', (sh) => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPeb;').replace('#include <project_vertex>', '#include <project_vertex>\nvPeb = (modelMatrix * vec4(transformed, 1.0)).xz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vPeb; vec3 pebN = vec3(0.0);
+vec3 pebH(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+    { float px = sqrt(length(dFdx(vPeb)) * length(dFdy(vPeb))), f = 1.0 - smoothstep(0.012, 0.05, px); vec2 P = vPeb / 0.052, c = floor(P); float d1 = 9.0, d2 = 9.0; vec2 off = vec2(0.0); vec3 id = vec3(0.5);
+      if (f > 0.01) { for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 g = c + vec2(float(i), float(j)); vec3 h = pebH(mod(g, 4096.0)); vec2 r = P - g - 0.15 - 0.7 * h.xy; float d = length(r * mix(vec2(0.85, 1.15), vec2(1.15, 0.85), h.z)); if (d < d1) { d2 = d1; d1 = d; off = r; id = pebH(mod(g + 71.0, 4096.0)); } else if (d < d2) d2 = d; }
+        vec3 tone = mix(vec3(0.62, 0.60, 0.57), vec3(1.42, 1.36, 1.24), id.x); tone = mix(tone, vec3(1.12, 0.86, 0.66), step(0.86, id.y)); float gap = smoothstep(0.02, 0.26, d2 - d1) * (1.0 - 0.8 * smoothstep(0.44, 0.66, d1));
+        diffuseColor.rgb *= mix(vec3(1.0), tone * mix(0.34, 1.08, gap), f); pebN = vec3(off.x, 0.0, off.y) * 0.85 * gap * f; }
+    }`)
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(pebN, 0.0)).xyz);');
+});
 export function outdoorGround(scene, data, out, { mat, earth, stone, tiles, lite }) { // earth: clay and sand, the grain of the raked sand without the joints of paving
-  const F = flat(), E = flat(); for (const a of data.outdoors || []) { const gb = new GeoBuilder(); capPoly(gb, a.o, a.hl, a.lift || 0.03, 4, [1, 1, 1]); (earth && (a.grain || a.col === CLAY || a.col === SAND) ? E : F).add(gb, a.col, a.len || 9); }
-  for (const [f, k] of [[F, mat], [E, earth]]) if (f.n) for (const g of tiles(f.build(), 560)) { const m = new THREE.Mesh(g, k); m.receiveShadow = true; m.renderOrder = 0; scene.add(m); }
-  const w = flat(); w.add(lines(data), 0xd8d8d2, 12); compass(w); out.outdoorTris = [F.n + E.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
+  const F = flat(), E = flat(), G = flat(), stones = earth && !lite && pebbles(twinOf(earth)); for (const a of data.outdoors || []) { const gb = new GeoBuilder(); capPoly(gb, a.o, a.hl, a.lift || 0.03, 4, [1, 1, 1]); (stones && a.grain ? G : earth && (a.grain || a.col === CLAY || a.col === SAND) ? E : F).add(gb, a.col, a.len || 9); }
+  for (const [f, k] of [[F, mat], [E, earth], [G, stones]]) if (f.n) for (const g of tiles(f.build(), 560)) { const m = new THREE.Mesh(g, k); m.receiveShadow = true; m.renderOrder = 0; scene.add(m); }
+  const w = flat(); w.add(lines(data), 0xd8d8d2, 12); compass(w); out.outdoorTris = [F.n + E.n + G.n, w.n]; for (const g of tiles(w.build(), 200)) { g.computeBoundingSphere(); const l = new THREE.LOD(), m = new THREE.Mesh(g, mat), c = g.boundingSphere.center; m.receiveShadow = true; m.renderOrder = 1; l.position.copy(c); m.position.copy(c).negate(); l.addLevel(m, 0); l.addLevel(new THREE.Object3D(), (lite ? 200 : 420) + g.boundingSphere.radius); scene.add(l); }
   scene.add(...graves(lite, stone, out)); moreGround(scene, out, { tiles, lite }); beyondGround(scene, out, { lite, data }); for (const [c, r, z] of [[PEACE, 10.3, 0.05], [CIRCLE, 9.3, 0.085], [DIAL, 7.6, 0.05]]) SURF.add((x, y, g) => (Math.hypot(x - c[0], y - c[1]) < r ? g + z : null));
 }
