@@ -10,7 +10,7 @@ import { gaze } from './gaze.js';
 import { SURF } from '../surface.js';
 import { patch } from '../materials.js';
 import { bakeSheet, bakeShade, cardPose, WALK, bareLegs, faceOf, hairOf, HAIR, bareArms, CELL, SHADE, SPAN, MID, HIGH } from './sheet.js';
-import { where, WHERE, random } from './routes.js'; import { makeSteer, abreast } from './steer.js';
+import { where, WHERE, random } from './routes.js'; import { makeSteer, abreast } from './steer.js'; import { makeLife } from './life.js';
 import { specsOf, SPECS, eyeTable, EYES_VERT, EYES_FRAG } from './glasses.js';
 import { faceOn, idOf, lookTable } from './looks.js';
 import { TWEED } from '../people2/hats/cloth.js'; import { hatFor, closeCast, NAMES, poseFor, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
@@ -28,7 +28,7 @@ function photographed(A) {
   return S.map((s, i) => new THREE.Vector3(s[0], s[1], s[2]).multiplyScalar(1 / Math.max(1, s[3]) / (i ? A.u.uGain.value.z : A.u.uGain.value.x))); // the photographs are levelled to one grey: back to what was worn
 }
 
-export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, level = LEVELS.ultra, seed = 5, blocked = () => false }) {
+export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, level = LEVELS.ultra, seed = 5, blocked = () => false, stays, sight }) {
   const rnd = random(seed), sheet = bakeSheet(renderer, kit, level), W = kit.wardrobe, all = Object.values(kit.avatars).sort((a, b) => (a.name < b.name ? -1 : 1)), adults = all.filter((a) => !a.child && !/Security/.test(a.name)), kids = all.filter((a) => a.child), guards = all.filter((a) => /Security/.test(a.name));
   const iP = new Float32Array(max * 4), iQ = new Float32Array(max * 4), iK = new Uint8Array(max * 4), iR = new Uint8Array(max * 4), av = new Uint8Array(max), act = new Uint8Array(max), lead = new Int32Array(max), behind = new Float32Array(max), told = new Uint32Array(max), slowly = new Float32Array(max), aside = new Float32Array(max), clipOf = new Uint8Array(max), lift = new Float32Array(max), strapped = new Uint8Array(max), own = new Map(); let n = 0, widest = 2;
   const cut = kit.uCut.value; cut.set(0, 0, level.reach, Math.max(4, level.reach * 0.12));
@@ -160,9 +160,10 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
 
   // ---- one draw for all who walk, one per 256 m square for those who stay
   const group = new THREE.Group(), quad = new THREE.PlaneGeometry(1, 1), meshes = [], walkers = [], grid = new Map(), gk = (x, y) => Math.floor(x / CELLN) * 65536 + Math.floor(y / CELLN), slot = new Int32Array(max); let wmesh = null; group.name = 'crowd-cards'; group.userData.sight = { mirror: false }; scene.add(group);
+  const meshAt = new Uint16Array(max), SPARE = 160; let spare = 0, last = 0; // places among the walkers for those who join them
   function batch(list, walking) {
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad.attributes.position); g.setAttribute('normal', quad.attributes.normal); g.setAttribute('uv', quad.attributes.uv); g.setIndex(quad.index); g.instanceCount = list.length; const L = list.length;
-    for (const [k, A] of [['iP', iP], ['iQ', iQ], ['iK', iK], ['iR', iR]]) { const a = new A.constructor(L * 4); list.forEach((i, j) => { for (let c = 0; c < 4; c++) a[j * 4 + c] = A[i * 4 + c]; slot[i] = j; }); const b = new THREE.InstancedBufferAttribute(a, 4); if (walking && A === iP || walking && A === iQ) b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad.attributes.position); g.setAttribute('normal', quad.attributes.normal); g.setAttribute('uv', quad.attributes.uv); g.setIndex(quad.index); const L = list.length + (walking ? SPARE : 0); g.instanceCount = L; if (walking) { spare = list.length; last = L; }
+    for (const [k, A] of [['iP', iP], ['iQ', iQ], ['iK', iK], ['iR', iR]]) { const a = new A.constructor(L * 4); list.forEach((i, j) => { for (let c = 0; c < 4; c++) a[j * 4 + c] = A[i * 4 + c]; slot[i] = j; meshAt[i] = meshes.length; }); const b = new THREE.InstancedBufferAttribute(a, 4); if (walking && A === iP || walking && A === iQ) b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); }
     const m = new THREE.Mesh(g, mat); m.customDepthMaterial = depth; m.castShadow = level.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.thing = 0.5; m.name = walking ? 'crowd-walking' : 'crowd-standing';
     if (walking) { m.frustumCulled = false; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); let lo = 1e9, hi = -1e9; for (let i = 2; i < routes.data.length; i += 4) { lo = Math.min(lo, routes.data[i]); hi = Math.max(hi, routes.data[i]); } g.boundingBox = new THREE.Box3(new THREE.Vector3(-5e3, lo, -5e3), new THREE.Vector3(5e3, hi + 2.2, 5e3)); } else { const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of list) b.expandByPoint(v.set(iP[i * 4], iP[i * 4 + 1] + 1, iP[i * 4 + 2])); g.boundingBox = b.expandByScalar(1.6); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); }
     group.add(m); meshes.push(m); return m;
@@ -183,14 +184,15 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   }
   function record(i) {
     let P = live.get(i); if (P) return P; const A = all[av[i]], C = clip(i), a = i * 4, walking = !!(iK[a + 2] & 1), held = own.get(i);
-    P = held || {}; Object.assign(P, { i, av: A, act: NAMES[act[i]], s: iQ[a + 3], wide: 0.95 + ((iK[a + 3] - 90) / 140) * 0.17, clip: C, row: C.row, frames: C.frames, hat: (iR[a + 2] & 31) % 30 /* 30: the cap of a guard, part of the body */, prop: PROP[NAMES[act[i]]] || 0, look: iR[a] | (iR[a + 1] & 7) << 8, tone: 0.84 + iR[a + 3] / 255 * 0.24, face: idOf(kit, A, iR[a + 1] >> 3), specs: specsOf(A, iR[a] | (iR[a + 1] & 7) << 8, iR[a + 3]), lod: -1, old: -1, fade: 1 });
+    P = held || {}; Object.assign(P, { i, av: A, act: NAMES[act[i]], s: iQ[a + 3], wide: 0.95 + ((iK[a + 3] - 90) / 140) * 0.17, clip: C, row: C.row, frames: C.frames, hat: (iR[a + 2] & 31) % 30 /* 30: the cap of a guard, part of the body */, prop: PROP[NAMES[act[i]]] || 0, look: iR[a] | (iR[a + 1] & 7) << 8, tone: 0.84 + iR[a + 3] / 255 * 0.24, face: idOf(kit, A, iR[a + 1] >> 3), specs: specsOf(A, iR[a] | (iR[a + 1] & 7) << 8, iR[a + 3]), lod: -1, old: -1, fade: 1, held: !!held, nx: null, mix: 0, t0: 0, free: null, party: null, aim: null, to: null, after: null, out: 0, tired: 0, h0: null, shift: null });
     if (walking) { P.w = P.w || {}; P.speed = P.w.speed = iP[a + 3]; const k = C.frames / (C.strides || 1); P.rate = iQ[a + 1] * k; P.phase = (iQ[a + 2] - (loaded(i) ? 0 : stepOf(A, C))) * k + (i % (C.strides || 1)) * k; P.phase -= Math.floor(P.phase / C.frames) * C.frames; P.lane = iQ[a]; P.rate0 = P.rate; P.home = P.lane; P.slow = 1; P.wait = P.off = P.step = P.drift = P.turn = P.round = 0; P.met = -9; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; if (SYNC.has(P.act)) { P.rate = C.fps; P.phase = iQ[a + 1] * C.frames; } else { P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; } }
     P.gaze = look1(i, P); live.set(i, P); return P;
   }
-  const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.way = o4[3]; P.x = o4[0] + Math.cos(P.way) * P.off; P.y = o4[1] + Math.sin(P.way) * P.off; P.h = P.way + P.turn; P.gone = o4[4]; /* a step aside of the walk, and the body turned with it: steer.js */
-    // feet on what lies under this very lane, not under the middle of the walk; asked again every 12 cm, and a kerb or a step is taken within a stride
-    if (P.lod > 2 || !(P.lod >= 0)) { P.z = P.tz = o4[2]; P.zx = 1e9; return; } if ((P.x - P.zx) ** 2 + (P.y - P.zy) ** 2 > 0.0144) { const far = P.zx > 1e8 || (P.x - P.zx) ** 2 + (P.y - P.zy) ** 2 > 4; P.zx = P.x; P.zy = P.y; P.tz = SURF.feet(P.x + Math.sin(P.h) * 0.06, P.y - Math.cos(P.h) * 0.06, P.h); if (far) P.z = P.tz; }
+  // feet on what lies under this very place, not under the middle of the walk; asked again every 12 cm, and a kerb or a step is taken within a stride
+  const foot = (P) => { if ((P.x - P.zx) ** 2 + (P.y - P.zy) ** 2 > 0.0144 || P.zx == null) { const far = P.zx == null || P.zx > 1e8 || (P.x - P.zx) ** 2 + (P.y - P.zy) ** 2 > 4; P.zx = P.x; P.zy = P.y; P.tz = SURF.feet(P.x + Math.sin(P.h) * 0.06, P.y - Math.cos(P.h) * 0.06, P.h); if (far && !P.free) P.z = P.tz; }
     const dz = P.tz - P.z, m = Math.max(0.008, Math.abs(dz) * 0.2); P.z += dz > m ? m : dz < -m ? -m : dz; };
+  const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.way = o4[3]; P.x = o4[0] + Math.cos(P.way) * P.off; P.y = o4[1] + Math.sin(P.way) * P.off; P.h = P.way + P.turn; P.gone = o4[4]; /* a step aside of the walk, and the body turned with it: steer.js */
+    if (P.lod > 2 || !(P.lod >= 0)) { P.z = P.tz = o4[2]; P.zx = 1e9; return; } foot(P); };
   // walkers who may be near: a slice of everybody each frame, so that no frame looks at all of them (except after a jump)
   const around = new Set(), xy = [0, 0]; let turn = 0;
   const spot = (i, t) => { const a = i * 4; let s = (iP[a + 2] + iP[a + 3] * t) % iP[a + 1]; if (s < 0) s += iP[a + 1]; const q = (iP[a] + (s | 0)) * 4; xy[0] = routes.data[q]; xy[1] = routes.data[q + 1]; };
@@ -210,9 +212,22 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   function drop() { for (const [i, P] of live) { const gone = P.seen !== clock; if (P.w && P.moved && wmesh && (gone || (!P.busy && P.slow === 1))) tell(P); if (gone) live.delete(i); } }
   // the few within 18 m get on with one another and with the visitor: steer.js
   const room = (P) => { const a = P.i * 4, L = iP[a + 1]; let s = (iP[a + 2] + iP[a + 3] * kit.uT.value) % L; if (s < 0) s += L; return routes.data[(iP[a] + (s | 0)) * 4 + 3]; }, steer = makeSteer({ iP, lead, behind, live, put, room, time: () => kit.uT.value, blocked });
+  // ---- what those who stand do (life.js), and how somebody who walks becomes one who stands and the other way about: 40 bytes written anew
+  function card(i, of = i) { const j = slot[i], G = meshes[meshAt[i]].geometry, A = G.attributes; for (const [k, a] of [['iP', iP], ['iQ', iQ], ['iK', iK], ['iR', iR]]) { for (let c = 0; c < 4; c++) A[k].array[j * 4 + c] = of < 0 ? 0 : a[i * 4 + c]; A[k].addUpdateRange(j * 4, 4); A[k].needsUpdate = true; } if (of >= 0 && !(iK[i * 4 + 2] & 1) && meshes[meshAt[i]] !== wmesh) { G.boundingBox.expandByPoint(at3.set(iP[i * 4], iP[i * 4 + 1] + 1, iP[i * 4 + 2])); G.boundingBox.getBoundingSphere(G.boundingSphere); G.boundingSphere.radius += 1; } }
+  const at3 = new THREE.Vector3(), cellOf = (i) => { const k = gk(iP[i * 4], -iP[i * 4 + 2]); if (!grid.has(k)) grid.set(k, []); return grid.get(k); }, without = (l, i) => { const k = l.indexOf(i); if (k >= 0) l.splice(k, 1); };
+  const wear = (P, name, C) => { const i = P.i; act[i] = NAMES.indexOf(name); clipOf[i] = Math.max(0, clipsOf(all[av[i]]).indexOf(C)); iK[i * 4 + 1] = poseFor(name, clipsOf(all[av[i]])[clipOf[i]]); };
+  const nameOf = (P, C) => Object.keys(P.av.anim.clips).find((k) => P.av.anim.clips[k] === C) || '';
+  function moved(P) { const i = P.i, a = i * 4; without(cellOf(i), i); iP[a] = P.x; iP[a + 1] = P.z + lift[i]; iP[a + 2] = -P.y; iP[a + 3] = P.h; cellOf(i).push(i); card(i); }
+  function settle(P, name, x, y, h) { const i = P.i, a = i * 4, L = clipsOf(P.av), C = clipFor(P.av.anim.clips, name, 0, P.s, rnd(), strapped[i]); without(walkers, i); around.delete(i); if (online.size) without(online.get(iP[a]) || [], i); wear(P, name, C); iK[a + 2] &= ~1; lift[i] = 0; iP.set([x, SURF.feet(x, y, h), -y, h], a); iQ[a] = iQ[a + 2] = 0; iQ[a + 1] = rnd(); cellOf(i).push(i); card(i); P.w = null; P.up = 0; P.busy = P.moved = P.retimed = false; P.slow = 1; P.turn = P.off = 0; }
+  function stroll(P, [base, len, s], lane, speed) {
+    const i = P.i, a = i * 4, C = P.clip, k = C.frames / (C.strides || 1), t = kit.uT.value; without(cellOf(i), i); if (meshes[meshAt[i]] !== wmesh) { card(i, -1); slot[i] = spare++; meshAt[i] = meshes.indexOf(wmesh); }
+    wear(P, 'walk', nameOf(P, C)); iK[a + 2] |= 1; iK[a + 1] = WALK; lead[i] = i; behind[i] = 0; iP.set([base, len, s - speed * t, speed], a); iQ[a] = lane; iQ[a + 1] = C.fps * speed / ((C.speed || 1.2) * P.s) / k; walkers.push(i); around.add(i); if (online.size) { if (!online.has(base)) online.set(base, []); online.get(base).push(i); }
+    const r = iQ[a + 1] * k; P.phase += t * (P.rate - r); P.phase -= Math.floor(P.phase / P.frames) * P.frames; Object.assign(P, { w: { speed }, speed, act: 'walk', rate: r, rate0: r, lane, home: lane, slow: 1, wait: 0, off: 0, step: 0, drift: 0, turn: 0, round: 0, met: -9 }); put(P); tell(P); card(i);
+  }
+  const run = (W) => { const a = W.i * 4, L = iP[a + 1]; return [iP[a], L, (((iP[a + 2] + iP[a + 3] * kit.uT.value) % L) + L) % L]; }, life = makeLife({ blocked, stays, sight, foot, moved, settle, stroll, time: () => kit.uT.value, single: (P) => lead[P.i] === P.i && !(P.i + 1 < n && lead[P.i + 1] === P.i), where: (W, on, lane, raw) => { const [b, L, s] = run(W); return raw ? [b, L, s + on] : where(routes, b, L, s + on, lane, []); }, free: () => spare < last });
   function step(dt, cx, cy, me, eyes = null) {
     cut.x = cx; cut.y = -cy; { const k = Math.ceil(walkers.length / 16); look(cx, cy, Math.min(walkers.length, turn * k), Math.min(walkers.length, (turn + 1) * k)); turn = (turn + 1) % 16; }
-    steer(out, dt, cx, cy, eyes, me);
+    steer(out, dt, cx, cy, eyes, me); life.update(out, dt, cx, cy, reach, [...(eyes ? [eyes] : []), ...(me && me.level == null ? [[me.x, me.y]] : [])]);
   }
   // for tests: where the people with this act are now
   function find(name) { const l = [], k = NAMES.indexOf(name); for (let i = 0; i < n; i++) if (act[i] === k) { const a = i * 4; if (iK[a + 2] & 1) { where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, iQ[a], o4); if (!o4[4]) l.push([...o4.slice(0, 2), o4[3], i]); } else l.push([iP[a], -iP[a + 2], iP[a + 3], i]); } return l; }
@@ -223,7 +238,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   // for tests: the picture somebody's card shows now, as cwPlace() finds it: pose, stride, the figure it was taken of
   const picture = (i) => { const a = i * 4, t = kit.uT.value, w = iK[a + 2] & 1, k = iK[a + 1], q = iQ[a + 1]; let pose = k; if (!w && Math.hypot(iP[a] - cut.x, iP[a + 2] - cut.y) >= cut.z + 9) { if (k < 1.5 && Math.sin(t * 0.23 + q * 40) > 0.8) pose = 1 - k; else if (k > 3.5 && k < 5.5 && Math.sin(t * 0.5 + q * 40) > 0.2) pose = 9 - k; } return { pose, half: sheet.lay.half, stride: w ? t * q + iQ[a + 2] : 0, body: sheet.bodies[iK[a]], wide: iK[a + 3] / 1500 + 0.9 }; };
   const dye = (name, c) => { const i = all.findIndex((a) => a.name === name), v = U.uPhoto.value[i * 5 + 3]; if (c) v.set(c[0] / HAIR, c[1] / HAIR, c[2] / HAIR); else v.copy(hairOf(all[i])).multiplyScalar(1 / HAIR); U.uAge.value[i].x = c ? -1 : was[i]; }; // another hair colour for one of the kit (tools/shadowfit.js)
-  const api = { dye, join, picture, soles, out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes, shade: shade?.bytes || 0 }) };
+  const api = { life, stir: life.stir, dye, join, picture, soles, out, find, anyone, stand, walk, build, near, step, group, sheet, live, uniforms: U, get count() { return n; }, get walking() { return walkers.length; }, get reach() { return reach; }, level, bytes: () => ({ people: n * 40, routes: rt.image.width * rt.image.height * 16, sheet: sheet.bytes, shade: shade?.bytes || 0 }) };
   if (level.small) kit.letGo?.(renderer, 'campus');
   return api;
 }

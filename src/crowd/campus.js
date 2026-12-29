@@ -2,7 +2,7 @@
 // this file adds the queues at the stadium gates and the people on the walks, and hands everybody to masses.js.
 // How many by default, per quality; ?crowd=50000 in the address asks for another number (the stands are apart: extras/stadium/crowd.js).
 import { PLACES } from '../extras/dressing/places.js';
-import { makeMasses, LEVELS } from './masses.js';
+import { makeMasses, LEVELS } from './masses.js'; import { sight } from './horseshoe.js';
 import { makeBlocked, buildCircuits, random } from './routes.js';
 import { buildFlow } from './flow.js';
 import { makePlanted, stepAside, keepOff, dodge, detour } from './planted.js';
@@ -44,7 +44,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   // nobody lingers with a foot on the kerb stone or inside a table, a grill or a bin: half a step to the side is enough
   { const inside = makeBlocked({ rings: [...data.buildings, ...things].map((r) => ({ ...r, m: 0.02 })) }), bad = (x, y) => SURF.kerb(x, y) || inside(x, y); for (const P of standing) { if (isSit(P.act) || P.up || !bad(P.x, P.y)) continue; const by = standing.filter((O) => O !== P && Math.abs(O.x - P.x) < 1.6 && Math.abs(O.y - P.y) < 1.6);
     find: for (let r = 0.2; r < 1.3; r += 0.15) for (let k = 0; k < 12; k++) { const x = P.x + Math.cos(k * 0.5236) * r, y = P.y + Math.sin(k * 0.5236) * r; if (bad(x, y) || planted(x, y) || by.some((O) => Math.hypot(O.x - x, O.y - y) < 0.42)) continue; P.x = x; P.y = y; break find; } } }
-  const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * (WALKING + EXTRA)) + total * (FULL - 1) + 1500 | 0, level, blocked }), left = { blocked: aside.dropped, moved: aside.moved, narrowed: kept.cut, closed: kept.off, rounded: round.made, across: round.left, queue: 0, march: 0, gathered: 0 }, still = standing.map((P) => ({ x: P.x, y: P.y }));
+  const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * (WALKING + EXTRA)) + total * (FULL - 1) + 1500 | 0, level, blocked, sight, stays: (x, y, G) => !SURF.kerb(x, y) && (!onWalk(x, y) || onWalk(G.x, G.y)) }), left = { blocked: aside.dropped, moved: aside.moved, narrowed: kept.cut, closed: kept.off, rounded: round.made, across: round.left, queue: 0, march: 0, gathered: 0 }, still = standing.map((P) => ({ x: P.x, y: P.y }));
   for (const P of standing) { masses.stand(P.x, P.y, P.z ?? SURF.feet(P.x, P.y, P.h), P.h, P.act, { role: P.role, up: P.up || (P.act === 'ground' ? -0.045 : 0), /* in the grass, not on its tips */ seat: P.seat, phase: P.sync ?? null, at: P.at, close: !!P.set }); }
 
   // ---- queues at the open gates: lanes that start 2 m before the opening, two abreast here and there, fraying towards the end
