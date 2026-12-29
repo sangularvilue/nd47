@@ -6,6 +6,7 @@ import { HALF, obstacles, segD } from './plan.js';
 import { prepareSites, sites } from './sites.js';
 
 export const COLEMAN = 152173981, LAW = 76245805, BADIN = 152174002, HOWARD = 152173956, SDH = 76245835, RYAN = 152173957, NDH = 152170412, FARLEY = 152173979, STAYER = 351695732;
+const LEWIS = 3184210, ZAHM = 16214779, EDWARD = 16214784, CAVANAUGH = 152170415, BP = 152170417, KEENAN = 152170433, STANFORD = 152170427;
 // bed: [u0, v0, u1, v1, depth, what grows, first metre]; ring: [u, v, radius] of bark round a small tree; tree: [u, v, height, kind]; rack: [u0, v0, u1, v1] line of hoops square to it
 const YARDS = {
   [COLEMAN]: { beds: [[-125.6, -278.3, -107, -278.3, 2.0, 'dense'], [-142.8, -278.3, -133.8, -278.3, 1.9, 'shrubs']], rings: [[-134.0, -282.3, 1.25], [-125.2, -282.3, 1.25]], trees: [[-134.0, -282.3, 4.4, 'crabapple'], [-125.2, -282.3, 4.6, 'crabapple']], racks: [[-122.6, -282.5, -115.6, -282.5], [-142.6, -282.5, -137.4, -282.5]] },
@@ -16,7 +17,7 @@ const YARDS = {
   [HOWARD]: { beds: [[-246.0, -262.4, -246.0, -274.4, 1.4, 'shrubs'], [-234.0, -243.5, -234.0, -258.5, 1.9, 'shrubs']], racks: [[-237.6, -244.6, -237.6, -252.4]] },
   // clipped bushes on both sides of the way to the three doors (dining.nd.edu); their number and distance from the walk are assumed
   [SDH]: { beds: [[-203.6, -358.9, -209.4, -358.9, 1.3, 'shrubs'], [-175.6, -358.9, -181.4, -358.9, 1.3, 'shrubs'], [-197.9, -351.7, -205.8, -351.7, 2.0, 'domes'], [-182, -351.7, -189.9, -351.7, 2.0, 'domes']] },
-  [NDH]: { beds: [[239.9, 134.4, 239.9, 106.6, 1.5, 'cover'], [239.9, 170.6, 239.9, 143, 1.5, 'cover'], [282.5, 88.8, 282.5, 94.4, 2.0, 'garden']] },
+  [NDH]: { beds: [[239.9, 134.4, 239.9, 106.6, 1.5, 'cover'], [239.9, 170.6, 239.9, 143, 1.5, 'cover'], [282.5, 88.8, 282.5, 94.4, 2.0, 'garden'], [287.8, 86.3, 287.8, 91, 4.0, 'loose'], [288.0, 90.8, 288.0, 93.9, 1.3, 'hostas']] },
   // Stayer's court (facilities.nd.edu, completed projects; extent and rows of furniture: NAIP 2022, its kind assumed)
   [STAYER]: { beds: [[215.2, -786, 219.1, -786, 1.3, 'low'], [225.5, -786, 229.4, -786, 1.3, 'low'], [235.8, -786, 240.6, -786, 1.3, 'low'], [206.8, -786, 208.8, -786, 1.1, 'low']], paved: [[205.3, -801.6, 240.9, -786.05]],
     seats: [211.5, 218, 224.9, 231.4].flatMap((u) => [-792.4, -797.2].flatMap((v) => [['teakTable', u, v, 0, 1], ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ['teakChair', u + x * 0.78, v + y * 0.78, -x, -y])])) },
@@ -24,9 +25,20 @@ const YARDS = {
   [RYAN]: { beds: [[-61.9, -627.1, -63.9, -622.7, 1.5, 'border'], [-63.3, -623.9, -66.5, -616.8, 1.5, 'border'], [-66.0, -618.1, -68.6, -610.1, 1.5, 'border'], [-68.3, -611.5, -68.6, -604.1, 1.5, 'border'], [-68.6, -605.5, -68.5, -601.5, 1.5, 'border'], [-68.8, -601.5, -69.0, -605.6, 1.1, 'reeds'], [-69.0, -604.4, -68.7, -610.5, 1.1, 'reeds'], [-64.0, -623.6, -62.2, -627.1, 1.1, 'reeds']],
     trees: [[-70.1, -616.3, 7.2, 'maple'], [-62.7, -632.6, 10, 'redmaple']], // broadleaved in the pictures where the survey guessed conifers
     racks: [[-70.8, -611.4, -70.5, -615.2], [-66.9, -620.2, -65.7, -624.1]] },
-  [FARLEY]: { racks: [[260.2, 4.4, 268, 4.4]] },
+  // The north halls: strips, racks and gravel after the Indiana imagery of 2022, kinds by eye (tour.nd.edu and residentiallife.nd.edu, each hall's page), numbers assumed. Gravel is shown as bark
+  [FARLEY]: { beds: [[260.6, 8.5, 274.6, 8.5, 3.0, 'loose'], [247.4, 8.5, 252.2, 8.5, 2.2, 'loose']], racks: [[260.2, 4.4, 268, 4.4]] },
+  [BP]: { beds: [[250, -18.4, 250, -24.4, 2.0, 'loose'], [249.1, -25, 249.1, -28.8, 1.4, 'cover'], [250, -29.4, 250, -49.6, 2.4, 'loose']] },
+  [LEWIS]: { clear: [[-17.6, -9, 141.8, 157]], beds: [[-16.9, 126, -16.9, 142.4, 1.9, 'shrubs'], [-12.9, 151.6, -12.9, 156, 1.5, 'garden'], [-6.1, 157, -6.1, 200, 1.7, 'cover']] },
+  [ZAHM]: { clear: [[124, 153, 22, 28], [168, 175, 20, 48]], beds: [[137.2, 27.3, 145.6, 27.3, 2.0, 'cover'], [131.9, 26.5, 137, 26.5, 1.3, 'cover'], [145.8, 26.5, 150.6, 26.5, 1.3, 'cover'], [169.65, 21.4, 169.65, 47, 4.6, 'loose'], [153.95, 19.6, 153.95, 4.0, 1.9, 'roses']], paved: [[124.6, 24.6, 131.8, 27.25]], racks: [[125.3, 25.8, 131.3, 25.8]] },
+  [EDWARD]: { clear: [[69, 113, 23, 28]], beds: [[101.4, 26.1, 111.2, 26.1, 1.7, 'garden'], [78.6, 20.75, 85.7, 21.75, 2.1, 'roses'], [85.7, 21.75, 100.1, 21.3, 2.1, 'roses'], [100.1, 21.3, 103.4, 20.6, 2.0, 'roses']], paved: [[72, 23.7, 79.6, 26.1], [87, 23.7, 94, 26.1]], racks: [[72.6, 24.9, 79, 24.9], [87.6, 24.9, 93.4, 24.9]] },
+  [CAVANAUGH]: { beds: [[157.4, -58.9, 166.9, -58.9, 1.5, 'rust'], [172.2, -58.6, 172.2, -51.2, 3.4, 'garden'], [169.3, -50.4, 169.3, -28, 3.0, 'loose']] },
+  [KEENAN]: { beds: [[168.6, 109.6, 168.6, 129.2, 2.8, 'dense'], [167, 131, 167, 135.4, 2.0, 'hostas'], [167, 142.6, 167, 146, 2.0, 'hostas']] },
+  [STANFORD]: { beds: [[167.3, 149.4, 176.6, 149.4, 2.4, 'dense'], [176.9, 149.8, 176.9, 154.4, 2.2, 'domes']] },
 };
 const FILL = {
+  loose(len, D, rng, put) { for (let s = 0.9; s < len - 0.7; s += 2.1 + 1.6 * rng()) { put(['viburnum', 'round', 'yew', 'dome'][rng() * 4 | 0], s, 0.85 + 0.3 * rng(), 0.66 + 0.42 * rng()); for (let d = 1.75; d < D - 0.35; d += 0.8) if (rng() < 0.62) put(['cover', 'hosta', 'aster', 'grass', 'cover'][rng() * 5 | 0], s + 0.5 + 0.9 * (rng() - 0.5), d + 0.2 * rng(), 0.72 + 0.3 * rng(), { tint: 6 }); } }, // single bushes far apart, small plants scattered before them
+  roses(len, D, rng, put) { for (const d of [0.42, D - 0.5]) for (let s = 0.5; s < len - 0.3; s += 0.9 + 0.3 * rng()) if (rng() < 0.8) put('rose', s, d + 0.1 * rng(), 0.72 + 0.24 * rng()); }, // on both sides of a fence
+  hostas(len, D, rng, put) { for (let d = 0.6; d < D - 0.3; d += 0.72) for (let s = 0.5; s < len - 0.35; s += 0.8) if (rng() < 0.88) put('hosta', s + 0.2 * (rng() - 0.5), d, 0.95 + 0.35 * rng()); },
   border(len, D, rng, put) { for (let s = 0.45; s < len - 0.3; s += 0.85 + 0.25 * rng()) if (rng() < 0.86) put('rose', s, 0.5 + 0.12 * rng(), 0.92 + 0.22 * rng()); for (let s = 0.25; s < len - 0.2; s += 0.36) put('lily', s, 1.1 + 0.14 * rng(), 0.82 + 0.24 * rng()); },
   reeds(len, D, rng, put) { for (let d = 0.35, i = 0; d < D - 0.2; d += 0.45, i++) for (let s = 0.4 + i * 0.3; s < len - 0.25; s += 0.8) put('grass', s + 0.15 * (rng() - 0.5), d, 0.82 + 0.2 * rng()); },
   dense(len, D, rng, put) { for (let s = 0.75; s < len - 0.6; s += 1.02 + 0.16 * rng()) put(rng() < 0.75 ? 'viburnum' : 'yew', s, 0.85 + 0.15 * rng(), 1.08 + 0.18 * rng()); for (let s = 0.5; s < len - 0.4; s += 0.95 + 0.5 * rng()) put(rng() < 0.6 ? 'hosta' : 'cover', s, 1.62, 0.9 + 0.3 * rng()); },

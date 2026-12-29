@@ -1,7 +1,7 @@
 // Adaptive quality: watches real frame times and walks a short ladder of render scales. Steps down when frames run long for a while,
 // creeps back up when there is room, and remembers a level that did not hold so it cannot oscillate.
-// The picture itself follows a level in small steps (`k`), and only while the camera moves: a still picture never changes its sharpness under the player's eyes.
-const LADDER = [1, 0.9, 0.8, 0.7, 0.6, 0.5], STEP = 0.02, PAUSE = 100;
+// The picture itself follows a level in one step (`k`; ten small ones made every leaf edge against the sky shimmer ten times), and only while the camera moves: a still picture never changes its sharpness under the player's eyes.
+const LADDER = [1, 0.9, 0.8, 0.7, 0.6, 0.5], STEP = 0.1, PAUSE = 400;
 
 export class Governor {
   constructor(apply, { enabled = true, slow = 1000 / 50, fast = 1000 / 56 } = {}) {

@@ -131,12 +131,12 @@ export function plan(data, site, { density = 1, lift, solid = null }) {
     let best = [0, 0, fine(0, 0)]; if (best[2].length < 7) { const T = []; for (let u = -5; u <= 5; u += 0.5) for (let v = -9; v <= 9; v += 1) T.push([u, v]); T.sort((q, r) => Math.hypot(...q) - Math.hypot(...r)); for (const [u, v] of T) { const f = fine(u, v); if (f.length > best[2].length + (Math.hypot(u, v) > 4 ? 2 : 0)) best = [u, v, f]; if (f.length === 7) break; } }
     for (const k of best[2]) { const [x, y] = at(best[0], best[1], k); add('hoop', x, y, a, { set: true }); site.take(x, y, 0.9); for (const e of [-1, 1]) if (r3() < 0.6 * density) bikeAt(x, y, a, e, r3, { set: true }); } } }
   { const r2 = mulberry(1842); // where photographs show them (planting/yards.js)
-    for (const { a, p } of data.racks || []) for (const [x, y] of p) { if (site.way(x, y, 2) < 0.2 || site.item(x, y, 2) < 0.4 || site.tree(x, y, 2) < 0.8) continue; add('hoop', x, y, a); site.take(x, y, 0.9);
+    for (const { a, p } of data.racks || []) for (const [x, y] of p.filter(([x, y]) => !(site.way(x, y, 2) < 0.2 || site.item(x, y, 2) < 0.4 || site.tree(x, y, 2) < 0.8))) { /* looked at before the first one is set, or every second would find its neighbour in the way */ add('hoop', x, y, a); site.take(x, y, 0.9);
       for (const e of [-1, 1]) if (r2() < 0.55 * density) bikeAt(x, y, a, e, r2); } }
   const r4 = mulberry(4218); for (const [, ds] of dorms) for (const d of ds.slice(0, 2)) for (const s of [1, -1]) {
     const L = 6, items = []; let good = true; for (let k = 0; k < L && good; k++) { const u = (3.6 + k * 0.92) * s, v = 2.15, x = d[0] + d[2] * v - d[3] * u, y = d[1] + d[3] * v + d[2] * u; if (!site.clear(x, y, 0.5, { way: 0.5, wall: 1.0, tree: 1.1 })) good = false; items.push([x, y]); }
     if (!good) continue; const a = Math.atan2(d[3], d[2]), rack = { ds, d, s, hoops: [], bikes: [] }; racks.push(rack);
-    for (const [x, y] of items) { rack.hoops.push(add('hoop', x, y, a)); site.take(x, y, 0.9); for (const e of [-1, 1]) if (rng() < 0.6 * density) { for (let q = 0; q < 5; q++) rng(); /* the deal of all later places stays as it was */ rack.bikes.push(bikeAt(x, y, a, e, r4)); } } break;
+    for (const [x, y] of items) { rack.hoops.push(add('hoop', x, y, a)); site.take(x, y, 0.9); for (const e of [-1, 1]) if (rng() < 0.6 * density) { for (let q = 0; q < 5; q++) rng(); /* the deal of all later places stays as it was */ rack.bikes.push(bikeAt(x, y, a, e, r4)); } } if (d[5] === 16214784) { for (const i of [...rack.hoops, ...rack.bikes]) i.gone = true; racks.pop(); } /* Saint Edward's: its porch opens there, the racks stand beside it (planting/yards.js) */ break;
   }
   // Street names where named roads meet
   const roads = data.roads.filter((r) => !r.f && r.n && r.w >= 5 && !/Bikeway|Trail|Path|Graduate/.test(r.n)), ends = new Map();
@@ -169,5 +169,5 @@ export function plan(data, site, { density = 1, lift, solid = null }) {
   const moved = solid ? makeRoom(out, site, solid, racks) : null;
   // Handrails beside mapped outdoor steps (own: drawn with a hall, signature/east.js)
   const rails = []; for (const r of data.roads) if (r.t === 'steps' && !r.own && !r.gq && !inGQ(...r.p[0])) for (const s of [1, -1]) { const run = [], o = r.w / 2 + 0.08; for (let i = 0; i < r.p.length; i++) { const p = r.p[i], v = r.p[i + 1] || p, u = r.p[i + 1] ? p : r.p[i - 1], L = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; run.push([p[0] - (v[1] - u[1]) / L * o * s, p[1] + (v[0] - u[0]) / L * o * s]); } rails.push(run); }
-  return { items: moved ? out.filter((i) => !i.gone) : out, moved, rails, stadium: sc, count: out.reduce((m, i) => (m[i.t] = (m[i.t] || 0) + 1, m), {}) };
+  return { items: out.filter((i) => !i.gone), moved, rails, stadium: sc, count: out.reduce((m, i) => (m[i.t] = (m[i.t] || 0) + 1, m), {}) };
 }

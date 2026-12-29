@@ -3,6 +3,7 @@
 // between them, tall dark lounge windows on the ground floor of the western wing, a stone band at the lower third of the ground floor windows, thin stone lines over the window heads, a gable hung with slates that stands
 // back behind a pale coping and is split by a dark slot, pale gutters and leaders. Walls, eaves, ridges and the four storeys: lidar 2017 and the survey.
 // Assumed: spacing along the long sides, everything on the south sides (as on the north), the same gable on every end.
+import { EDWARD_FENCE, ZAHM_FENCE } from './northfoot.js';
 import { Face, LIME, LIME_D, U, octagon, prism, turn, win, shade } from './eastparts.js';
 import { TER, baseOf } from '../terrain.js';
 
@@ -74,11 +75,12 @@ export function drawWestQuad(b, gbs) {
 // Ryan: the black iron fence of the bed before the bicycles (residentiallife.nd.edu, tour.nd.edu, Ryan Hall). Its line: a camera fitted to eight edges of the hall in the page's view (off by 3 pixels in 2000) puts the posts on the pale kerb
 // in NAIP 2022, 2.0 to 2.5 m apart and 1.05 m high all along; both ends of the line are the last posts seen there.
 const MCGLINN = 76245786, RYAN = 152173957, BLOCK = [-249.2, -526.2, 0.55], FENCE = [[[-45.6, -603.7], [-45.7, -607], [-45.1, -613], [-42.7, -619.5], [-39.8, -625.3], [-38, -629]]], HIGH = 0.95, IRON = [0.012, 0.012, 0.013];
+const FENCES = { [RYAN]: FENCE, 16214779: [ZAHM_FENCE, EDWARD_FENCE] }; // the last two: before Zahm and Saint Edward's, see northfoot.js
 const slab = () => { const [x, y, a] = BLOCK, d = [Math.cos(a), Math.sin(a)]; return new Face([x, y], [x + d[0], y + d[1]]); };
 const ring4 = (F, s0, s1, o0, o1) => [F.xy(s0, o0), F.xy(s1, o0), F.xy(s1, o1), F.xy(s0, o1)];
 export function looseSolids(b) {
   if (b.id === MCGLINN) return [Object.assign(ring4(slab(), -1.0, 1.0, -0.6, 0.6), { low: true }), Object.assign(ring4(slab(), 1.1, 1.8, -0.35, 0.35), { low: true })];
-  if (b.id === RYAN) return FENCE.flatMap((l) => l.slice(1).map((q, i) => { const F = new Face(l[i], q); return Object.assign(ring4(F, 0, F.L, -0.06, 0.06), { low: true }); }));
+  if (FENCES[b.id]) return FENCES[b.id].flatMap((l) => l.slice(1).map((q, i) => { const F = new Face(l[i], q); return Object.assign(ring4(F, 0, F.L, -0.06, 0.06), { low: true }); }));
   return [];
 }
 export function drawLoose(b, gbs) {
@@ -88,7 +90,7 @@ export function drawLoose(b, gbs) {
     F.box(T, -1.0, 1.0, -0.6, -0.595, y + 0.05, y + 1.0, S[0], false, false); const N = 14, at = (i, r) => [1.45 + Math.cos(i / N * 6.2832) * r, Math.sin(i / N * 6.2832) * r], P = ([s, o], h) => F.P(s, o, h);
     for (let i = 0; i < N; i++) { const a = at(i, 0.33), c = at(i + 1, 0.33), l = 0.5; T.quad(P(c, y), P(a, y), P(a, y + 0.85), P(c, y + 0.85), ...U, C); T.tri(P(a, y + 0.85), F.P(1.45, 0, y + 0.88), P(c, y + 0.85), ...U.slice(0, 3), shade(C, 1 + l * 0.1)); }
   }
-  if (b.id === RYAN) for (const l of FENCE) for (let i = 0; i + 1 < l.length; i++) {
+  if (FENCES[b.id]) for (const l of FENCES[b.id]) for (let i = 0; i + 1 < l.length; i++) {
     const F = new Face(l[i], l[i + 1]), D = gbs.detail || gbs.trim, T = gbs.trim, base = baseOf(b), g = (s) => TER.h(...F.xy(s)) - base, n = Math.round(F.L / 2.1), step = F.L / n;
     const post = (s) => { const y = g(s); F.box(T, s - 0.035, s + 0.035, -0.035, 0.035, y - 0.1, y + HIGH + 0.12, IRON, false, false); F.box(D, s - 0.05, s + 0.05, -0.05, 0.05, y + HIGH + 0.12, y + HIGH + 0.18, IRON, false, false); D.quad(F.P(s - 0.035, -0.036, y + HIGH + 0.12), F.P(s - 0.035, -0.036, y - 0.1), F.P(s + 0.035, -0.036, y - 0.1), F.P(s + 0.035, -0.036, y + HIGH + 0.12), ...U, IRON); };
     for (let k = i ? 1 : 0; k <= n; k++) post(k * step);

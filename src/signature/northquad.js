@@ -7,6 +7,7 @@ import { CELL, openRect } from '../windows.js';
 import { heroSolids } from './north.js';
 import { W } from '../geo.js';
 import { cage, leaf, lobby } from './hardware.js';
+import { nameOn } from './names.js';
 import { brickPorch, copperPipes } from './zahm.js';
 
 const BP = 152170417, FARLEY = 152173979, GEDDES = 16148836, CARROLL = 206874639, LEWIS = 3184210, KEENAN = 152170433, OLD = 594304561, CHAPEL = 594304557;
@@ -50,7 +51,7 @@ export function prepareNorthQuad(data) {
       { a: [264.3, -50], b: [264.3, -18.2], y1: e, belt: BELT, win: side }, { a: [264.3, -18.2], b: [264.3, -14.1], y0: 4.4, y1: e, win: (L) => [...pair(L / 2, 7.75)] }, { a: [264.3, -14.1], b: [276.4, -14.1], y0: 4.4, y1: e, win: (L) => every(L, 3.9, [5.4, 7.75], pair) },
       { a: [276.4, -14.1], b: [276.4, -5.4], y0: 4.4, y1: e, gab: 3.95, own: 1, win: [5.4, 7.75].flatMap((q) => pair(4.35, q)) }, { a: [276.4, -5.4], b: [248.4, -5.4], y1: e, belt: BELT, win: side },
       { a: [264.3, -18.2], b: [279.8, -18.2], y1: 4.46, win: (L) => every(L, 3.9, [1.3], three) }, { a: [279.8, -18.2], b: [279.8, -5.4], y1: 4.46, win: (L) => every(L, 3.9, [1.3], three) }, { a: [279.8, -5.4], b: [276.4, -5.4], y1: 4.46 }]);
-    move(data, BP, [248.7, -1.8], P(249.98, -15.9)); b.parts = [{ k: 'cant', a: P(250, -14.1), b: P(250, -50), q: [12.8, 2.1, 0.9, 7.0] }, { k: 'gable', a: P(250.02, -14.0), b: P(250.02, -17.8), y0: e, e: 11.7, top: 13.9, win: pair(1.9, 10.25, 0.72, 1.35, 0.45) }, { k: 'porch', a: P(248.45, -14.15), b: P(248.45, -17.65), depth: 1.55, h: 1.15, top: 4.5 }];
+    move(data, BP, [248.7, -1.8], P(249.98, -15.9)); b.parts = [{ k: 'cant', a: P(250, -14.1), b: P(250, -50), q: [12.8, 2.1, 0.9, 7.0] }, { k: 'gable', a: P(250.02, -14.0), b: P(250.02, -17.8), y0: e, e: 11.7, top: 13.9, win: pair(1.9, 10.25, 0.72, 1.35, 0.45) }, { k: 'porch', a: P(248.45, -14.15), b: P(248.45, -17.65), depth: 1.55, h: 1.15, top: 4.5, name: 'BREEN-PHILLIPS HALL' }];
   } }
   { const b = get(FARLEY); if (b?.w && b.m.length > 3) { // tall gable over an oak door in the south front, a stone porch in the west one
     const P = turn(b.ax), low = (y) => (Math.abs(y - 11.9) < 0.05 || Math.abs(y - 10.44) < 0.05 ? 10.5 : Math.abs(y - 12.8) < 0.1 ? 10.5 : y), e = 10.5; b.w = b.w.map((w) => [w[0], w[1], w[2], w[3], Math.min(low(w[4]), 10.4), low(w[5]), w[5] > 11 && w[6] > 0 ? (w[6] < 2 ? 3.7 : 3.9) : w[6]]);
@@ -72,7 +73,7 @@ export function prepareNorthQuad(data) {
     walls(b, list); // dormers over the south front (mass 3, c < 0), the west and the east side of the long wing
     const l3 = (u) => u - uv(b.m[3][0], b.m[3][1])[0]; b.rf = [...[ga - 2.1, gb + 1.0, gb + 4.3, gb + 8.7, gb + 13].map((u) => [3, 3, l3(u), -3.35, 1.7, 13.2, 1]), ...[-16, -11.8, -7.6, -3.4, 0.8, 5, 9.2, 13.4].flatMap((l) => [[3, 0, l, 5.4, 1.3, 13.2, 1], [3, 0, l, -5.4, 1.3, 13.2, 1]]), ...[-12, -7.8, -3.6, 0.6].map((l) => [3, 1, l, 4.35, 1.3, 13.1, 1]), ...(b.rf || []).filter((r) => r[0] === 2 && r[1] === 2)];
     const d = P(256.35, f), n = [d[0] - P(256.35, f + 1)[0], d[1] - P(256.35, f + 1)[1]]; data.doors.push(Object.assign([+d[0].toFixed(2), +d[1].toFixed(2), n[0], n[1], 0, FARLEY], { kit: 'gothicGrand' })); /* two leaves under a wide arch */ data.roads.push({ t: 'footway', f: 1, w: 2.4, br: 0, n: '', p: [[d[0] + n[0], d[1] + n[1]], [254.8, 20.5]] });
-    const west = Math.min(...list.map((q) => q.a[0]).filter((u) => u > 248.5)); b.parts = [{ k: 'porch', a: P(248.1, 37.3), b: P(248.1, 33.3), depth: Math.max(1.2, west - 248.1), h: 1.3, top: 4.95 }]; move(data, FARLEY, [246.31, 51.21], P(west - 0.02, 35.3));
+    const west = Math.min(...list.map((q) => q.a[0]).filter((u) => u > 248.5)); b.parts = [{ k: 'porch', a: P(248.1, 37.3), b: P(248.1, 33.3), depth: Math.max(1.2, west - 248.1), h: 1.3, top: 4.95, low: true, name: 'FARLEY HALL' }]; move(data, FARLEY, [246.31, 51.21], P(west - 0.02, 35.3));
   } }
   { const b = get(GEDDES); if (b?.w) { // a gabled bay with a stone oriel over the arched door, pointed windows in pairs below, a canted bay at the west gable
     const P = turn(b.ax), v = -54.06, e = 12.78, f = v - 1.0, uv = (x, y) => { const c = Math.cos(b.ax), s = Math.sin(b.ax); return [x * c + y * s, y * c - x * s]; }, list = [], row = (ss, low) => ss.flatMap((s) => [...pair(s, 5.75, 0.95, 1.9, 0.6), ...pair(s, 9.55, 0.95, 1.9, 0.6), ...(low ? pair(s, 1.4, 0.85, 2.3, 0.55) : [])]), belt = [4.75, 5.0];
@@ -98,10 +99,11 @@ export function prepareNorthQuad(data) {
       { a: [U1, V1], b: [U1, VW], y1: w5, win: [[1, 2.75, 0.95, 1.6], [1.95, 2.75, 0.95, 1.6]].concat([[1, 0.35, 0.95, 1.65], [1.95, 0.35, 0.95, 1.65]]) }, { a: [U1, VW], b: [U0, VW], y1: w5, win: [1.6, 4.6, 7.8].flatMap((s) => pair(s, 2.75, 0.72, 1.5, 0.42)).concat(pair(1.6, 0.4, 0.72, 1.5, 0.42), pair(7.8, 0.4, 0.72, 1.5, 0.42)) }, { a: [U0, VW], b: [U0, V1], y1: w5, win: [[1.45, 2.75, 0.95, 1.6]] }]);
     b.parts = [{ k: 'stoop', F: new Face(P(U1, V0), P(U1, V1)), s: 3.4 }, { k: 'hood', F: new Face(P(U1, VW), P(U0, VW)), s: 4.6 }]; b.rf = (b.rf || []).map(([k, i, l, c, ...q]) => [k, i, c, -l, ...q]); // the ridge runs along the long side, so the chimney stands on the slates
   } }
-  for (const d of data.doors || []) if (d[5] === LEWIS) d.kit = 'modernGrand'; // glass doors under the arcade, no stone doorway
+  for (const d of data.doors || []) if (d[5] === LEWIS) d.kit = 'modern'; // glass doors at the back of the porch, no stone doorway
   { const b = get(LEWIS); if (b?.w) { // arcade on the ground, bands of paler brick, a dark panel under every window
     const rows = [1.3, 4.35, 7.4, 10.45, 13.5], P = (w) => new Face([w[0], w[1]], [w[2], w[3]]), side = (w, s) => { const F = P(w); return TER.h(...F.xy(s, 0.6)) - baseOf(b); }, clear = (w, s, y) => w[4] > 0 || y > side(w, s) + 3.3; // the lawn stands up to a storey higher on one side: no window behind the arcade
-    const bays = []; b.parts = [{ k: 'lewis', bays }];
+    const bays = [], Q = turn(b.ax), [pu, p0, p1] = LEWIS_PORCH; b.parts = [{ k: 'lewis', bays }, { k: 'lewisporch', a: Q(pu, p0), b: Q(pu, p1), depth: pu + 16.9 }];
+    { const [x, y] = Q(pu + 0.1, 147.2), at = [-16.2, 148.9]; data.roads.push({ t: 'footway', f: 1, w: 3.2, br: 0, n: '', p: [[x, y], at] }); const d = data.doors.find((q) => q[5] === LEWIS); if (d) [d[0], d[1]] = Q(-16.9, 147.2); } // the walk goes up to the middle arch, the doors are behind it
     b.plan = (w) => { // called for each wall as it is built; what stands before it is kept for drawNorthQuad
       const F = P(w), L = F.L; if (w[5] < 8) return { win: every(L, 3.6, [1.1, 4.7], (s, y) => [[s, y, 1.25, 1.6]]) };
       const win = every(L, 3.6, rows, (s, y) => [[s, y, 1.4, 1.65]]).filter((q) => q[1] > w[4] + 0.5 && clear(w, q[0], q[1])), t = (L - 0.8) / Math.max(1, Math.round((L - 0.8) / 3.6)), arches = [];
@@ -120,6 +122,12 @@ export function prepareNorthQuad(data) {
   { const b = get(CHAPEL); if (b?.logs) { b.wood = [0.86, 0.71, 0.54]; b.m = b.m.map((m) => [...m.slice(0, 9), '80715c']); const g = b.logs.filter((w) => w[6] > 0).sort((p, q) => q[0] - p[0])[0], l = b.logs.filter((w) => !(w[6] > 0)).sort((p, q) => p[1] - q[1])[0]; b.parts = [{ k: 'cabin', F: new Face([g[0], g[1]], [g[2], g[3]]), G: new Face([l[0], l[1]], [l[2], l[3]]), e: g[5], pk: g[5] + g[6] }]; } }
 }
 
+// Lewis' porch, a flat box in the corner beside the stair tower: three low arches before a deep floor (by eye: tour.nd.edu and residentiallife.nd.edu lewis-hall; place and depth: Indiana imagery 2022, the arch in its south end assumed)
+const LEWIS_PORCH = [-12.95, 143.0, 151.27], PIERS = (L) => [0, 1, 2].map((i) => [L * (i + 0.5) / 3, 1.06]);
+const lewisFloor = (b, F, depth) => { let y = -9; for (const s of [0.3, F.L / 2, F.L - 0.3]) for (const o of [0, -depth / 2, 0.4 - depth]) y = Math.max(y, TER.h(...F.xy(s, o))); return y - baseOf(b) + 0.03; };
+export const lewisGround = (data) => { const b = data.buildings.find((q) => q.id === LEWIS), p = b?.parts?.find((q) => q.k === 'lewisporch'); if (!p) return []; const F = new Face(p.a, p.b), Q = [[0, 0.1], [F.L, 0.1], [F.L, -p.depth], [0, -p.depth]].map((q) => F.xy(...q)), xs = Q.map((q) => q[0]), ys = Q.map((q) => q[1]); let h = null;
+  return [{ level: null, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), h: (x, y) => { const s = (x - F.p[0]) * F.d[0] + (y - F.p[1]) * F.d[1], o = (x - F.p[0]) * F.n[0] + (y - F.p[1]) * F.n[1]; return s < 0 || s > F.L || o > 0.1 || o < -p.depth ? null : (h ??= baseOf(b) + lewisFloor(b, F, p.depth)); } }]; };
+
 // what a walker must not pass through: the jambs of the porches, posts, canted bays. Corners in plan
 export function northSolids(b) {
   if (!b.parts) return heroSolids(b.id);
@@ -130,6 +138,7 @@ export function northSolids(b) {
     if (p.k === 'oriel') for (const e of [-2.8, 2.8]) q(F, p.s + e - 0.33, p.s + e + 0.33, 0, 0.62);
     if (p.k === 'cant') q(F, p.q[0] - p.q[1], p.q[0] + p.q[1], 0, p.q[2]);
     if (/porch$/.test(p.k)) { q(F, 0, m - p.h, -p.depth, 0.3); q(F, m + p.h, F.L, -p.depth, 0.3); }
+    if (p.k === 'lewisporch') { let s = 0; for (const [m, h] of [...PIERS(F.L), [F.L + 1.06, 1.06]]) { q(F, s, m - h, -0.45, 0); s = m + h; } const d = p.depth; q(F, 0, 0.45, -d / 2 + 1.25, 0); q(F, 0, 0.45, -d, -d / 2 - 1.25); }
     if (p.k === 'flat') for (const e of [-1.6, 1.6]) q(F, m + e - 0.17, m + e + 0.17, 1.45, 1.79);
     if (p.k === 'stoop') for (const e of [-1.55, 1.55]) q(F, p.s + e - 0.07, p.s + e + 0.07, 1.3, 1.44); }
   return out;
@@ -178,14 +187,17 @@ const over = (gb, F, s, A, y1, o, col) => { for (let i = 0; i + 1 < A.length; i+
 function ring(gb, F, s, A, B, o0, o1, col) { for (let i = 0; i + 1 < A.length; i++) { const [a, b, c, d] = [A[i], A[i + 1], B[i + 1], B[i]]; gb.quad(F.P(s + a[0], o1, a[1]), F.P(s + b[0], o1, b[1]), F.P(s + c[0], o1, c[1]), F.P(s + d[0], o1, d[1]), ...U, col); gb.quad(F.P(s + d[0], o1, d[1]), F.P(s + c[0], o1, c[1]), F.P(s + c[0], o0, c[1]), F.P(s + d[0], o0, d[1]), ...U, col); gb.quad(F.P(s + b[0], o1, b[1]), F.P(s + a[0], o1, a[1]), F.P(s + a[0], o0, a[1]), F.P(s + b[0], o0, b[1]), ...U, col.map((v) => v * 0.85)); } }
 
 // moulded round arch of stone standing in front of the wall
-function porch(gbs, { a, b, depth, h, top }, ground) {
-  const F = new Face(a, b), L = F.L, s = L / 2, g = gbs.trim, y0 = ground(F, s) - 0.5, spring = top - 0.95 - h * 0.92, A = arc(h, spring, h * 0.92), p = (k, o0, o1, col) => { const B = arc(h + k, spring, (h + k) * 0.92); return [B, o0, o1, col]; };
+// a flat Tudor arch, a little pointed
+const tudor = (h, spring, rise, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const x = -Math.cos(Math.PI * i / n), a = Math.abs(x); return [h * x, spring + rise * (0.84 * Math.pow(Math.max(0, 1 - a ** 2.3), 0.6) + 0.16 * (1 - a))]; });
+function porch(gbs, { a, b, depth, h, top, low, name }, ground) {
+  const F = new Face(a, b), L = F.L, s = L / 2, g = gbs.trim, y0 = ground(F, s) - 0.5, k0 = low ? 0.62 : 0.92, arch = low ? tudor : arc, spring = top - 0.95 - h * k0, A = arch(h, spring, h * k0), p = (k, o0, o1, col) => { const B = arch(h + k, spring, (h + k) * k0); return [B, o0, o1, col]; };
   box(F, g, 0, s - h, -depth, 0, y0, spring, LIME); box(F, g, s + h, L, -depth, 0, y0, spring, LIME); F.flat(g, 0, s - h, spring, top, 0, LIME); F.flat(g, s + h, L, spring, top, 0, LIME); over(g, F, s, A, top, 0, LIME);
   for (let i = 0; i + 1 < A.length; i++) g.quad(F.P(s + A[i + 1][0], 0, A[i + 1][1]), F.P(s + A[i][0], 0, A[i][1]), F.P(s + A[i][0], -depth, A[i][1]), F.P(s + A[i + 1][0], -depth, A[i + 1][1]), ...U, LIME_D);
   for (const [q, d] of [[0, -1], [L, 1]]) { const S = new Face(F.xy(q, d < 0 ? -depth : 0), F.xy(q, d < 0 ? 0 : -depth)); S.flat(g, 0, depth, spring, top, 0, LIME); }
-  ring(g, F, s, arc(h + 0.02, spring, (h + 0.02) * 0.92), p(0.16)[0], 0, 0.05, LIME); ring(g, F, s, p(0.2)[0], p(0.34)[0], 0, 0.1, LIME); for (const k of [-1, 1]) { box(F, g, s + k * (h + 0.09) - 0.07, s + k * (h + 0.09) + 0.07, 0, 0.05, y0, spring, LIME); box(F, g, s + k * (h + 0.27) - 0.07, s + k * (h + 0.27) + 0.07, 0, 0.1, y0, spring, LIME); }
+  ring(g, F, s, arch(h + 0.02, spring, (h + 0.02) * k0), p(0.16)[0], 0, 0.05, LIME); ring(g, F, s, p(0.2)[0], p(0.34)[0], 0, 0.1, LIME); for (const k of [-1, 1]) { box(F, g, s + k * (h + 0.09) - 0.07, s + k * (h + 0.09) + 0.07, 0, 0.05, y0, spring, LIME); box(F, g, s + k * (h + 0.27) - 0.07, s + k * (h + 0.27) + 0.07, 0, 0.1, y0, spring, LIME); }
   for (const e of [0.14, L - 0.14]) { box(F, g, e - 0.2, e + 0.2, 0, 0.32, y0, spring + 0.1, LIME); box(F, g, e - 0.16, e + 0.16, 0, 0.18, spring + 0.1, top - 0.35, LIME); }
-  box(F, g, -0.1, L + 0.1, -depth, 0.14, top, top + 0.16, LIME); box(F, g, 0, L, -depth, 0.04, top + 0.16, top + 0.42, LIME_D); box(F, g, s - 0.95, s + 0.95, 0, 0.05, top - 0.5, top - 0.16, LIME_D); // blank name panel
+  box(F, g, -0.1, L + 0.1, -depth, 0.14, top, top + 0.16, LIME); box(F, g, 0, L, -depth, 0.04, top + 0.16, top + 0.42, LIME_D); box(F, g, s - 0.95, s + 0.95, 0, 0.05, top - 0.5, top - 0.16, LIME_D); if (name) nameOn(gbs.fine || g, F, name, s, top - 0.4, 0.052, LIME, { H: 0.14, W: Math.min(1.7, name.length * 0.13) }); // our own letters
+  if (low) for (const e of [-1, 1]) { const m = s + e * (h * 0.86), y = top - 0.72; (gbs.fine || g).quad(F.P(m, 0.03, y - 0.17), F.P(m + 0.14, 0.03, y), F.P(m, 0.03, y + 0.17), F.P(m - 0.14, 0.03, y), ...U, LIME_D); } // two small lozenges
   box(F, g, s - 0.015, s + 0.015, -depth / 2 - 0.015, -depth / 2 + 0.015, spring + h * 0.5, spring + h * 0.9, BRONZE); cage(F, gbs, s, -depth / 2, spring + h * 0.5 - 0.42, { top: spring + h * 0.9 });
 }
 // canted bay: [middle, half width, depth, top, stone base]. Windows in three faces
@@ -200,6 +212,25 @@ function cant(gbs, F, [s, h, d, top, geddes, at], tint, ground) {
 
 // a buttress in steps [depth, height] with sloping stone tops
 function butt(F, gbs, s, w, steps, tint) { const g = gbs.trim, a = s - w / 2, b = s + w / 2; let y = -1.5; steps.forEach(([o, h], i) => { const e = steps[i + 1]?.[0] ?? 0.02, d = (o - e) * 1.3 + 0.12, P = (x, z, k) => F.P(x, z, k); box(F, gbs.plain, a, b, 0, o, y, h, tint, true); box(F, g, a - 0.03, b + 0.03, 0, o + 0.04, h - 0.18, h, LIME); g.quad(P(a - 0.03, o + 0.04, h), P(b + 0.03, o + 0.04, h), P(b + 0.03, e, h + d), P(a - 0.03, e, h + d), ...U, LIME); g.tri(P(b + 0.03, o + 0.04, h), P(b + 0.03, e, h), P(b + 0.03, e, h + d), ...U.slice(0, 3), LIME); g.tri(P(a - 0.03, e, h), P(a - 0.03, o + 0.04, h), P(a - 0.03, e, h + d), ...U.slice(0, 3), LIME); y = h; }); }
+
+const SMOOTH = [0.445, 0.288, 0.148]; // the smooth stone of Lewis' bands and porch
+function lewisPorch(gbs, F, D, y0, tint) {
+  const g = gbs.trim, f = gbs.fine || g, T = 0.45, SP = y0 + 2.12, RISE = 0.4, TOP = y0 + 3.72, LID = [0.06, 0.055, 0.05], GLOW = [0.92, 0.86, 0.74], CEIL = [0.40, 0.38, 0.34];
+  // one side with its openings: brick piers, over them smooth stone in blocks with the arches cut out of it; also its inner face
+  const side = (S, L, open) => {
+    const back = new Face(S.xy(L, -T), S.xy(0, -T)); let s = 0;
+    for (const [m, h] of [...open, [L + 9, 9]]) { box(S, gbs.plain, s, m - h, -T, 0, y0 - 0.8, SP, tint, true, true); box(S, g, s - 0.02, m - h + 0.02, -T - 0.02, 0.03, SP - 0.16, SP, SMOOTH); s = m + h; }
+    for (const [B, mir] of [[S, 0], [back, 1]]) { let e = 0; for (const [m, h] of mir ? open.map(([m, h]) => [L - m, h]).reverse() : open) { const A = segment(h, SP, RISE); B.flat(g, e, m - h, SP, TOP, 0, SMOOTH); over(g, B, m, A, TOP, 0, SMOOTH); if (!mir) for (let i = 0; i < 8; i++) g.quad(S.P(m + A[i + 1][0], 0, A[i + 1][1]), S.P(m + A[i][0], 0, A[i][1]), S.P(m + A[i][0], -T, A[i][1]), S.P(m + A[i + 1][0], -T, A[i + 1][1]), ...U, SMOOTH.map((v) => v * 0.8)); e = m + h; } B.flat(g, e, L, SP, TOP, 0, SMOOTH); }
+    const J = SMOOTH.map((v) => v * 0.55); for (const [m, h] of open) for (const k of [-0.66, -0.22, 0.22, 0.66]) { const x = m + k * h, a = SP + RISE * (1 - k * k); S.flat(f, x - 0.004, x + 0.004, a, TOP, 0.004, J); } for (const [m] of open.slice(1)) { const x = m - L / open.length / 2; S.flat(f, x - 0.004, x + 0.004, SP, TOP, 0.004, J); } S.flat(f, 0, L, SP + RISE + 0.36, SP + RISE + 0.368, 0.004, J); // joints of the stones
+  };
+  const L = F.L, W0 = new Face(F.xy(0, -D), F.xy(0, 0)), N0 = new Face(F.xy(L, 0), F.xy(L, -1)); side(F, L, PIERS(L)); side(W0, D - T, [[D / 2, 1.25]]); box(N0, g, 0, 0.9, -0.02, 0, y0 - 0.8, TOP, SMOOTH);
+  box(F, g, 0, L, -D, -T, TOP - 0.42, TOP - 0.4, CEIL); g.quad(F.P(0, -T, TOP - 0.42), F.P(0, -D, TOP - 0.42), F.P(L, -D, TOP - 0.42), F.P(L, -T, TOP - 0.42), ...U, CEIL); // ceiling, three round lamps in it
+  for (const [m] of PIERS(L)) g.quad(...[[-1, -1], [-1, 1], [1, 1], [1, -1]].reverse().map(([a, c]) => F.P(m + a * 0.13, -D / 2 + c * 0.13, TOP - 0.425)), ...U, GLOW);
+  box(F, g, -0.1, L, -D, 0.1, TOP, TOP + 0.13, LID, false); g.quad(F.P(-0.1, 0.1, TOP + 0.131), F.P(L, 0.1, TOP + 0.131), F.P(L, -D, TOP + 0.131), F.P(-0.1, -D, TOP + 0.131), ...U, [0.24, 0.235, 0.22]);
+  box(F, g, 0, L, -D, 0.12, y0 - 0.5, y0, [0.36, 0.35, 0.32]); F.box(f, L / 2 - 0.85, L / 2 + 0.85, -T - 1.3, -T - 0.3, y0, y0 + 0.012, [0.03, 0.029, 0.027]); // floor and a mat
+  nameOn(f, F, 'LEWIS HALL', L / 2, SP + RISE + 0.44, 0.004, [0.045, 0.04, 0.036], { H: 0.34, W: 3.3 });
+  for (const s of [L / 3, 2 * L / 3]) { const n = 8, r = 0.085, a = SP - 0.62, c = SP - 0.24, o = 0.15, at = (i, y) => F.P(s + r * Math.cos(i * 2 * Math.PI / n), o + r * Math.sin(i * 2 * Math.PI / n), y); for (let i = 0; i < n; i++) g.quad(at(i + 1, a), at(i, a), at(i, c), at(i + 1, c), ...U, GLOW); box(F, f, s - 0.09, s + 0.09, 0, 0.24, c, c + 0.025, LID); box(F, f, s - 0.09, s + 0.09, 0, 0.24, a - 0.025, a, LID); } // white cylinders on the piers
+}
 
 export function drawNorthQuad(b, gbs, tint) {
   if (!b.own && !b.parts) return; const g = gbs.trim, fine = gbs.fine || g, base = baseOf(b), ground = (F, s, o = 1) => TER.h(...F.xy(s, o)) - base;
@@ -244,13 +275,15 @@ export function drawNorthQuad(b, gbs, tint) {
     if (p.k === 'flat') { const s = F.L / 2, y = Math.max(ground(F, s), 0) + 0.15; box(F, g, s - 1.9, s + 1.9, 0, 1.9, y + 3.1, y + 3.5, LIME); for (const e of [-1.6, 1.6]) box(F, g, s + e - 0.17, s + e + 0.17, 1.45, 1.79, y - 0.6, y + 3.1, LIME); box(F, g, s - 1.9, s + 1.9, 0, 2.0, y - 1.2, y, LIME_D); door(gbs, F, s, y, 1.7, 2.5, OAK); }
     if (p.k === 'stoop') { const s = p.s, y = Math.max(ground(F, s, 0.8), 2.0) + 0.05; box(F, g, s - 1.7, s + 1.7, 0, 1.5, y - 1.6, y, [0.3, 0.29, 0.27]); box(F, g, s - 1.9, s + 1.9, 0, 1.7, y + 2.4, y + 2.62, PLANK.map((v) => v * 1.5)); for (const e of [-1.55, 1.55]) box(F, g, s + e - 0.07, s + e + 0.07, 1.3, 1.44, y, y + 2.4, PLANK.map((v) => v * 1.4)); door(gbs, F, s + 0.5, y, 1.0, 2.1, PLANK); box(F, gbs.units, s - 1.1, s - 0.4, 0, 0.03, y + 0.7, y + 2.0, GLASS); }
     if (p.k === 'hood') { const s = p.s, y = Math.max(ground(F, s, 0.8), -0.5) + 0.1; door(gbs, F, s, y, 1.0, 2.1, PLANK); for (const e of [-1, 1]) tilt(g, F, s + e * 1.05, y + 2.25, s, y + 2.95, 0, 0.95, 0.07, PLANK); box(F, g, s - 0.95, s + 0.95, 0, 0.88, y + 2.2, y + 2.28, PLANK); }
-    if (p.k === 'lewis') { const pale = [0.53, 0.365, 0.205]; // smooth bands hardly yellower than the brick, a dark drip under each (its page at residentiallife.nd.edu)
+    if (p.k === 'lewis') { const pale = SMOOTH; // smooth bands hardly yellower than the brick, a dark drip under each (its page at residentiallife.nd.edu)
       for (const { F, y0, y1, win, arches, clear } of p.bays) {
         for (const y of [3.23, 6.28, 9.33, 12.38, 15.3]) if (y > y0 && y < y1 - 0.4 && clear(y + 1.12)) { F.flat(g, 0, F.L, y, y + 0.5, 0.02, pale); F.flat(g, 0, F.L, y - 0.05, y, 0.015, [0.10, 0.075, 0.05]); }
         for (const [s, y] of win) F.flat(g, s - 0.71, s + 0.71, y - 0.62, y - 0.1, 0.02, SPAN);
         for (const { s, h, y0: f, A, top } of arches) { unit(gbs, F, 7, [s, f, 2 * h, top - f], -0.05); head(gbs.plain, F, s, A, f, top, 0, -0.23, tint, fine, tint.map((v) => v * 0.8)); const B = segment(h + 0.1, f + 1.98, 0.62); for (let k = 0; k < 8; k++) g.quad(...[A[k], A[k + 1], B[k + 1], B[k]].map((q) => F.P(s + q[0], 0.03, q[1])), ...[A[k], A[k + 1], B[k + 1], B[k]].map((q) => [q[0] / 1.6, q[1] / 1.6]), pale); } } } // steel windows a good 0.2 m back in brick arches
+    if (p.k === 'lewisporch') lewisPorch(gbs, F, p.depth, lewisFloor(b, F, p.depth), tint);
     if (p.k === 'link' && p.units.length) { const m = p.m; for (const q of p.units) unit(gbs, F, 7, q, 0); F.pierce(g, m - 6.45, m + 6.45, -1, 5.55, [...p.units.map(rect), ...p.doors], 0.03, LIME); box(F, g, m - 6.65, m + 6.65, 0, 0.26, 5.55, 5.85, LIME);
-      for (let i = 0; i <= 6; i++) { const e = m - 6.45 + i * 2.15; const d = p.doors.find((d) => e > d[0] - 0.15 && e < d[2] + 0.15); box(F, g, e - 0.17, e + 0.17, 0, 0.22, d ? d[3] : -1, 5.7, LIME); } }
+      for (let i = 0; i <= 6; i++) { const e = m - 6.45 + i * 2.15; const d = p.doors.find((d) => e > d[0] - 0.15 && e < d[2] + 0.15); box(F, g, e - 0.17, e + 0.17, 0, 0.22, d ? d[3] : -1, 5.7, LIME); }
+      p.doors.forEach((d, i) => p.doors.length > 1 && nameOn(fine, F, i ? 'KEENAN' : 'STANFORD', (d[0] + d[2]) / 2, Math.max(d[3] + 0.12, 3.2), 0.034, [0.08, 0.075, 0.07], { H: 0.2, W: i ? 1.1 : 1.35 })); }
     if (p.k === 'cabin') { const y = ground(F, 4.35, 0.6) + 0.12, o = 0.1; box(F, g, 4.35 - 0.62, 4.35 + 0.62, 0, 0.13, y - 0.4, y + 2.2, [0.17, 0.09, 0.045]); door(gbs, F, 4.35, y, 0.95, 2.05, [0.36, 0.145, 0.05], 0.13); box(F, g, 4.35 - 0.9, 4.35 + 0.9, 0, 0.8, y - 0.6, y - 0.02, [0.36, 0.35, 0.32]); // plank door under a small window high in the gable; one more on the long side
       const pane = (S, s, a, w, h) => { box(S, g, s - w / 2 - 0.09, s + w / 2 + 0.09, 0, o + 0.02, a - 0.09, a + h + 0.09, PLANK); box(S, gbs.units, s - w / 2, s + w / 2, 0, o + 0.03, a, a + h, GLASS); for (const k of [1 / 3, 2 / 3]) box(S, g, s - w / 2 + w * k - 0.015, s - w / 2 + w * k + 0.015, o, o + 0.05, a, a + h, WHITE); box(S, g, s - w / 2, s + w / 2, o, o + 0.05, a + h / 2 - 0.015, a + h / 2 + 0.015, WHITE); };
       pane(F, 3.75, 4.5, 0.75, 0.8); pane(p.G, p.G.L * 0.62, ground(p.G, p.G.L * 0.62, 0.5) + 1.4, 0.7, 0.8); const c = F.L / 2; box(F, g, c - 0.05, c + 0.05, 0, 0.1, p.pk, p.pk + 1.15, PLANK); box(F, g, c - 0.32, c + 0.32, 0, 0.1, p.pk + 0.68, p.pk + 0.78, PLANK); }
