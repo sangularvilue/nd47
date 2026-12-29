@@ -66,3 +66,36 @@ def vermilion(mesh, uv):
     lower = np.exp(-(((y - 600) / width) ** 2))
     mask = np.minimum(1, 0.38 * upper + 0.94 * lower) * falloff
     mesh.attributes.new("Vermilion", "FLOAT", "CORNER").data.foreach_set("value", mask.astype("f"))
+
+
+def lid_tint(points, upper):
+    """Diffuse visibility under the upper lid in head-local metres."""
+    rim = upper[np.argsort(upper[:, 0])]
+    gap = np.interp(points[:, 0], rim[:, 0], rim[:, 1]) - points[:, 1]
+    # A soft falloff over the first few millimetres of visible eye.
+    # Keep the glossy tear coat separate. Do not change the aperture.
+    t = np.clip((gap + 0.0007) / 0.0062, 0, 1)
+    return 0.43 + 0.57 * t * t * (3 - 2 * t)
+
+
+def bind_lid_shade(objects, parts, head):
+    """Follow the posed upper rim independently on both moving eyes."""
+    ids = parts[head]["sourceIds"]
+    rims = [[ids.index(i + offset) for i in range(1533, 1546)] for offset in (0, 2214)]
+    eyes = []
+    for obj, part in zip(objects, parts):
+        if part["name"] not in ("iris", "sclera"):
+            continue
+        attr = obj.data.attributes.new("LidShade", "FLOAT", "POINT")
+        eyes.append((obj, attr, np.asarray(part["positions"]).reshape(-1, 3)))
+
+    def update(vertices):
+        inverse = objects[head].matrix_world.inverted()
+        for obj, attr, points in eyes:
+            relative = np.asarray(inverse @ obj.matrix_world)
+            local = points @ relative[:3, :3].T + relative[:3, 3]
+            edge = rims[int(relative[0, 3] > 0)]
+            attr.data.foreach_set("value", lid_tint(local, vertices[edge]).astype("f"))
+            obj.data.update()
+
+    return update

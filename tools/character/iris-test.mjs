@@ -29,3 +29,26 @@ test('the iris retains its calibrated aperture, pigment and dark outer ring', ()
   assert.ok(red > green && green > blue);
   assert.deepEqual(ring(brown, 0, 0.40), [12, 10, 9]);
 });
+
+import { upperMargin } from '../../src/character/lids.mjs';
+import { readPack } from '../../src/character/recipe.mjs';
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+
+test('upper rim follows the eyelid across both portrait packs', () => {
+  for (const level of [0, 1]) {
+    const bytes = readFileSync(new URL('../../assets/character/face' + level + '.bin.gz', import.meta.url));
+    const asset = readPack(Uint8Array.from(gunzipSync(bytes)).buffer);
+    for (const side of [-1, 1]) {
+      const update = upperMargin(asset, side, level);
+      const p = asset.pos.slice();
+      const x = side * 0.032;
+      const rest = update(p)(x, 0);
+      assert.ok(rest > 0.55 && rest < 1);
+      for (let i = 1; i < p.length; i += 3) p[i] -= 0.006;
+      const closing = update(p);
+      assert.equal(closing(x, 0), 0.43);
+      assert.ok(Math.abs(closing(x, -0.006) - rest) < 1e-6);
+    }
+  }
+});

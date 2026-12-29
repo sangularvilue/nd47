@@ -112,3 +112,20 @@ export function socketDepth(r, sign) {
   if (r.identity === 'Tomas') return -(sign > 0 ? 0.00115 : 0.0008) * (r.strength / 90);
   return 0;
 }
+
+// The coarser pack keeps the next inner ring instead of the full margin.
+// Return a head-local sampler so eye rotation cannot drag the shadow.
+export function upperMargin(asset, sign, level) {
+  const ids = level === 0 ? Array.from({length: 13}, (_, i) => 1533 + i) :
+    [1568, 1570, 1572, 1576, 1578];
+  const edge = ids.map(id => asset.src.indexOf(id + (sign > 0 ? 2214 : 0)) * 3);
+  if (edge.some(i => i < 0)) throw Error('Missing upper lid margin');
+  const heights = new Float32Array(edge.length);
+  return positions => {
+    for (let i = 0; i < edge.length; i++) heights[i] = positions[edge[i] + 1];
+    return (x, y) => {
+      const gap = profile(positions, edge, heights, Math.abs(x)) - y;
+      return 0.43 + 0.57 * smooth(-0.0007, 0.0055, gap);
+    };
+  };
+}

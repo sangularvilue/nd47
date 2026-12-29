@@ -1463,3 +1463,24 @@ The [codec check](evidence/quiet-reading.json) found zero sample lag with correl
 The far pupil in Reed’s 95 mm shot appeared too far inward even though the visual axis tracked the lens. The iris now uses an irregular collarette, radial fibre groups and a softer outer ring, with the same pigment recipe and 0.406 normalized pupil radius. The optical angle changed from 0.018 to 0.074 radians on both sides. The intended look direction and 0.9 m convergence target stay fixed. This is an artistic calibration on Reed. Other actors and camera angles still need viewer evaluation. The Cycles eye light is larger and brighter, so the comparison also changes illumination.
 
 The new seat.py measures projected pupil displacement from the lid polygon centroid and optionally reads the Eye pass to measure coverage of the rendered eye. Positive offsets point toward the nose. Angles refer to the visual axis. Closed apertures have no usable centroid. Frame numbers refer to the original performance even for sparse exports. See the next section for the two render stages and evidence.
+
+## 78 · Upper lid shading and paired retakes
+
+[Watch the blink](cast.html#focus), [inspect the full portrait](evidence/quiet-eye.png) and [compare the three stages](evidence/quiet-eye-view.png). Original on top, gaze/iris/eye light in the middle, added diffuse lid shading below. The 24-frame [motion study](evidence/quiet-eye.mp4) at 512 px uses the middle version. It is the same quiet performance at frames 110–133 with the licensed voice (credits in assets/character/NOTICE.md). The 7.75 second film remains the earlier take. The studio and the final 768 px frame use the additional shading. Both calculate upper-lid distance in posed head space and filter the diffuse eye without darkening the wet reflection. Studio uses the adjacent reduced ring. [Reed, Soren and Imani](evidence/quiet-eye-web.jpg) show it on WebGL.
+
+Save the current tools/character/eye-proof.sh outside the repo. Run these commands from the corresponding revision served at 4173, sharing the same absolute work directory. Use the Python environment, HDR and compiler from §§69 and 76. The script collects the commands used. The published old frame used the existing full cache and index 52 in place of the equivalent sparse slot 1.
+
+```sh
+# a5127f9
+bash "$script" "$work" old
+# 8b27a88
+bash "$script" "$work" focus
+# This revision
+bash "$script" "$work" shade
+node --test --test-concurrency=1 tools/character/*test*.mjs
+SMILE_CACHE="$previous" python -m unittest discover tools/character -p 'test_*.py'
+node tools/character/cast-audit.cjs --ages --quiet
+node tools/character/cast-page.cjs
+```
+
+At frame 83 the screen-left offset fell from +3.44 to +2.46 pixels in the 384 px projection. Screen-right moved from +0.31 to −0.68. [Original](evidence/quiet-eye-original.json) and [revised](evidence/quiet-eye-focus.json) record both signed measurements. [Rendered coverage](evidence/quiet-eye-visible.json) drops from 54.7 and 1.1 square pixels at 122 to zero in both eyes at 123. The new crop reads less inward, but the sclera still appears flat and the lower rim too evenly pink. The 79 JS and 37 Python checks cover numerical and mechanical behaviour. There has been no human realism screening.

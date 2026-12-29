@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 29 Dec 2026 · Eye study
+
+[Review the eye retake](../docs/character/cast.html#focus). 8b27a88 updates the shared iris, optical calibration and film lighting. The follow-up adds lid shading in WebGL and Cycles. Include iris.mjs when packaging. See [§§77–78](../docs/character/HANDOFF.md) for reproduction, eye coverage and remaining issues. No campus changes.
+
 ## 29 Dec 2026 · Two full readings and the growth study
 
 [Switch takes on a paused frame](../docs/character/cast.html#reading) or [edit any of ten ages and faces](../docs/character/cast.html#range). 961cfc0 brings the quiet reading to the growth presets and adds a matched camera. 96625d4 adjusts younger facial proportions. The film uses the 247e71c rig and a4b62b7 validator. See [§§74–76](../docs/character/HANDOFF.md) for commands and limitations. No changes to the campus. Keep the vowel retake separate pending lip contact review.

@@ -1,0 +1,880 @@
+{
+  "size": 512,
+  "angleKappa": 0.074,
+  "eyeOrder": "screen left to right",
+  "frames": [
+    {
+      "frame": 110,
+      "eyes": [
+        {
+          "pupilPx": [
+            222.28,
+            219.69
+          ],
+          "lidCenterPx": [
+            219.29,
+            218.6
+          ],
+          "lidWidthPx": 34.17,
+          "lidAreaPx2": 312.33,
+          "nasalOffsetPx": 2.98,
+          "visualAxisToLensDeg": 1.04,
+          "visibleEyeAreaPx2": 301.0,
+          "surfaceOffsetPx": 2.93
+        },
+        {
+          "pupilPx": [
+            322.57,
+            222.17
+          ],
+          "lidCenterPx": [
+            321.6,
+            221.13
+          ],
+          "lidWidthPx": 35.08,
+          "lidAreaPx2": 309.74,
+          "nasalOffsetPx": -0.96,
+          "visualAxisToLensDeg": 1.05,
+          "visibleEyeAreaPx2": 295.8,
+          "surfaceOffsetPx": -0.94
+        }
+      ]
+    },
+    {
+      "frame": 111,
+      "eyes": [
+        {
+          "pupilPx": [
+            221.13,
+            219.94
+          ],
+          "lidCenterPx": [
+            218.84,
+            219.08
+          ],
+          "lidWidthPx": 34.13,
+          "lidAreaPx2": 308.11,
+          "nasalOffsetPx": 2.28,
+          "visualAxisToLensDeg": 1.21,
+          "visibleEyeAreaPx2": 295.09,
+          "surfaceOffsetPx": 2.19
+        },
+        {
+          "pupilPx": [
+            321.37,
+            222.48
+          ],
+          "lidCenterPx": [
+            321.09,
+            221.69
+          ],
+          "lidWidthPx": 35.1,
+          "lidAreaPx2": 305.82,
+          "nasalOffsetPx": -0.29,
+          "visualAxisToLensDeg": 1.22,
+          "visibleEyeAreaPx2": 294.2,
+          "surfaceOffsetPx": -0.31
+        }
+      ]
+    },
+    {
+      "frame": 112,
+      "eyes": [
+        {
+          "pupilPx": [
+            220.52,
+            220.6
+          ],
+          "lidCenterPx": [
+            218.23,
+            219.81
+          ],
+          "lidWidthPx": 34.08,
+          "lidAreaPx2": 307.06,
+          "nasalOffsetPx": 2.29,
+          "visualAxisToLensDeg": 1.43,
+          "visibleEyeAreaPx2": 291.5,
+          "surfaceOffsetPx": 2.22
+        },
+        {
+          "pupilPx": [
+            320.72,
+            223.26
+          ],
+          "lidCenterPx": [
+            320.43,
+            222.54
+          ],
+          "lidWidthPx": 35.11,
+          "lidAreaPx2": 306.62,
+          "nasalOffsetPx": -0.29,
+          "visualAxisToLensDeg": 1.44,
+          "visibleEyeAreaPx2": 292.8,
+          "surfaceOffsetPx": -0.33
+        }
+      ]
+    },
+    {
+      "frame": 113,
+      "eyes": [
+        {
+          "pupilPx": [
+            219.75,
+            221.43
+          ],
+          "lidCenterPx": [
+            217.34,
+            220.69
+          ],
+          "lidWidthPx": 34.01,
+          "lidAreaPx2": 308.85,
+          "nasalOffsetPx": 2.42,
+          "visualAxisToLensDeg": 1.46,
+          "visibleEyeAreaPx2": 293.5,
+          "surfaceOffsetPx": 2.27
+        },
+        {
+          "pupilPx": [
+            319.9,
+            224.24
+          ],
+          "lidCenterPx": [
+            319.52,
+            223.56
+          ],
+          "lidWidthPx": 35.12,
+          "lidAreaPx2": 311.81,
+          "nasalOffsetPx": -0.38,
+          "visualAxisToLensDeg": 1.48,
+          "visibleEyeAreaPx2": 296.0,
+          "surfaceOffsetPx": -0.36
+        }
+      ]
+    },
+    {
+      "frame": 114,
+      "eyes": [
+        {
+          "pupilPx": [
+            218.99,
+            222.32
+          ],
+          "lidCenterPx": [
+            216.46,
+            221.65
+          ],
+          "lidWidthPx": 33.94,
+          "lidAreaPx2": 310.63,
+          "nasalOffsetPx": 2.54,
+          "visualAxisToLensDeg": 1.51,
+          "visibleEyeAreaPx2": 297.89,
+          "surfaceOffsetPx": 2.41
+        },
+        {
+          "pupilPx": [
+            319.08,
+            225.3
+          ],
+          "lidCenterPx": [
+            318.62,
+            224.67
+          ],
+          "lidWidthPx": 35.14,
+          "lidAreaPx2": 316.88,
+          "nasalOffsetPx": -0.47,
+          "visualAxisToLensDeg": 1.53,
+          "visibleEyeAreaPx2": 302.4,
+          "surfaceOffsetPx": -0.56
+        }
+      ]
+    },
+    {
+      "frame": 115,
+      "eyes": [
+        {
+          "pupilPx": [
+            218.29,
+            223.17
+          ],
+          "lidCenterPx": [
+            215.66,
+            222.64
+          ],
+          "lidWidthPx": 33.89,
+          "lidAreaPx2": 309.9,
+          "nasalOffsetPx": 2.63,
+          "visualAxisToLensDeg": 1.55,
+          "visibleEyeAreaPx2": 297.7,
+          "surfaceOffsetPx": 2.5
+        },
+        {
+          "pupilPx": [
+            318.33,
+            226.31
+          ],
+          "lidCenterPx": [
+            317.76,
+            225.83
+          ],
+          "lidWidthPx": 35.16,
+          "lidAreaPx2": 318.15,
+          "nasalOffsetPx": -0.56,
+          "visualAxisToLensDeg": 1.57,
+          "visibleEyeAreaPx2": 302.8,
+          "surfaceOffsetPx": -0.63
+        }
+      ]
+    },
+    {
+      "frame": 116,
+      "eyes": [
+        {
+          "pupilPx": [
+            217.7,
+            223.89
+          ],
+          "lidCenterPx": [
+            214.99,
+            223.5
+          ],
+          "lidWidthPx": 33.85,
+          "lidAreaPx2": 309.45,
+          "nasalOffsetPx": 2.71,
+          "visualAxisToLensDeg": 1.58,
+          "visibleEyeAreaPx2": 295.1,
+          "surfaceOffsetPx": 2.62
+        },
+        {
+          "pupilPx": [
+            317.69,
+            227.18
+          ],
+          "lidCenterPx": [
+            317.04,
+            226.85
+          ],
+          "lidWidthPx": 35.18,
+          "lidAreaPx2": 318.86,
+          "nasalOffsetPx": -0.65,
+          "visualAxisToLensDeg": 1.61,
+          "visibleEyeAreaPx2": 301.09,
+          "surfaceOffsetPx": -0.71
+        }
+      ]
+    },
+    {
+      "frame": 117,
+      "eyes": [
+        {
+          "pupilPx": [
+            217.27,
+            224.39
+          ],
+          "lidCenterPx": [
+            214.51,
+            224.12
+          ],
+          "lidWidthPx": 33.82,
+          "lidAreaPx2": 311.08,
+          "nasalOffsetPx": 2.77,
+          "visualAxisToLensDeg": 1.61,
+          "visibleEyeAreaPx2": 296.49,
+          "surfaceOffsetPx": 2.72
+        },
+        {
+          "pupilPx": [
+            317.22,
+            227.78
+          ],
+          "lidCenterPx": [
+            316.52,
+            227.59
+          ],
+          "lidWidthPx": 35.2,
+          "lidAreaPx2": 321.19,
+          "nasalOffsetPx": -0.7,
+          "visualAxisToLensDeg": 1.64,
+          "visibleEyeAreaPx2": 304.39,
+          "surfaceOffsetPx": -0.74
+        }
+      ]
+    },
+    {
+      "frame": 118,
+      "eyes": [
+        {
+          "pupilPx": [
+            217.05,
+            224.59
+          ],
+          "lidCenterPx": [
+            214.25,
+            224.41
+          ],
+          "lidWidthPx": 33.81,
+          "lidAreaPx2": 315.07,
+          "nasalOffsetPx": 2.79,
+          "visualAxisToLensDeg": 1.63,
+          "visibleEyeAreaPx2": 299.2,
+          "surfaceOffsetPx": 2.66
+        },
+        {
+          "pupilPx": [
+            316.97,
+            228.01
+          ],
+          "lidCenterPx": [
+            316.26,
+            227.92
+          ],
+          "lidWidthPx": 35.2,
+          "lidAreaPx2": 325.25,
+          "nasalOffsetPx": -0.71,
+          "visualAxisToLensDeg": 1.66,
+          "visibleEyeAreaPx2": 308.7,
+          "surfaceOffsetPx": -0.78
+        }
+      ]
+    },
+    {
+      "frame": 119,
+      "eyes": [
+        {
+          "pupilPx": [
+            216.78,
+            224.69
+          ],
+          "lidCenterPx": [
+            213.98,
+            224.66
+          ],
+          "lidWidthPx": 33.82,
+          "lidAreaPx2": 315.15,
+          "nasalOffsetPx": 2.8,
+          "visualAxisToLensDeg": 1.65,
+          "visibleEyeAreaPx2": 300.5,
+          "surfaceOffsetPx": 2.65
+        },
+        {
+          "pupilPx": [
+            316.69,
+            228.0
+          ],
+          "lidCenterPx": [
+            315.93,
+            228.11
+          ],
+          "lidWidthPx": 35.22,
+          "lidAreaPx2": 321.08,
+          "nasalOffsetPx": -0.76,
+          "visualAxisToLensDeg": 1.68,
+          "visibleEyeAreaPx2": 303.0,
+          "surfaceOffsetPx": -0.92
+        }
+      ]
+    },
+    {
+      "frame": 120,
+      "eyes": [
+        {
+          "pupilPx": [
+            216.36,
+            224.87
+          ],
+          "lidCenterPx": [
+            213.57,
+            224.96
+          ],
+          "lidWidthPx": 33.83,
+          "lidAreaPx2": 315.52,
+          "nasalOffsetPx": 2.79,
+          "visualAxisToLensDeg": 1.76,
+          "visibleEyeAreaPx2": 300.5,
+          "surfaceOffsetPx": 2.71
+        },
+        {
+          "pupilPx": [
+            316.25,
+            227.95
+          ],
+          "lidCenterPx": [
+            315.47,
+            228.23
+          ],
+          "lidWidthPx": 35.25,
+          "lidAreaPx2": 317.41,
+          "nasalOffsetPx": -0.78,
+          "visualAxisToLensDeg": 1.79,
+          "visibleEyeAreaPx2": 297.89,
+          "surfaceOffsetPx": -0.87
+        }
+      ]
+    },
+    {
+      "frame": 121,
+      "eyes": [
+        {
+          "pupilPx": [
+            215.36,
+            225.74
+          ],
+          "lidCenterPx": [
+            213.23,
+            225.61
+          ],
+          "lidWidthPx": 33.91,
+          "lidAreaPx2": 302.04,
+          "nasalOffsetPx": 2.13,
+          "visualAxisToLensDeg": 3.82,
+          "visibleEyeAreaPx2": 279.19,
+          "surfaceOffsetPx": 1.92
+        },
+        {
+          "pupilPx": [
+            315.2,
+            228.52
+          ],
+          "lidCenterPx": [
+            314.57,
+            229.16
+          ],
+          "lidWidthPx": 35.45,
+          "lidAreaPx2": 269.26,
+          "nasalOffsetPx": -0.63,
+          "visualAxisToLensDeg": 3.86,
+          "visibleEyeAreaPx2": 234.4,
+          "surfaceOffsetPx": -1.02
+        }
+      ]
+    },
+    {
+      "frame": 122,
+      "eyes": [
+        {
+          "pupilPx": [
+            214.23,
+            226.8
+          ],
+          "lidCenterPx": [
+            215.07,
+            229.53
+          ],
+          "lidWidthPx": 34.82,
+          "lidAreaPx2": 103.72,
+          "nasalOffsetPx": -0.84,
+          "visualAxisToLensDeg": 6.55,
+          "visibleEyeAreaPx2": 54.7,
+          "surfaceOffsetPx": -1.13
+        },
+        {
+          "pupilPx": [
+            314.04,
+            229.27
+          ],
+          "lidCenterPx": null,
+          "lidWidthPx": 36.23,
+          "lidAreaPx2": 6.79,
+          "nasalOffsetPx": null,
+          "visualAxisToLensDeg": 6.6,
+          "visibleEyeAreaPx2": 1.1,
+          "surfaceOffsetPx": null
+        }
+      ]
+    },
+    {
+      "frame": 123,
+      "eyes": [
+        {
+          "pupilPx": [
+            213.72,
+            227.13
+          ],
+          "lidCenterPx": null,
+          "lidWidthPx": 35.24,
+          "lidAreaPx2": 13.07,
+          "nasalOffsetPx": null,
+          "visualAxisToLensDeg": 7.28,
+          "visibleEyeAreaPx2": 0.0,
+          "surfaceOffsetPx": null
+        },
+        {
+          "pupilPx": [
+            313.51,
+            229.3
+          ],
+          "lidCenterPx": null,
+          "lidWidthPx": 36.43,
+          "lidAreaPx2": 23.5,
+          "nasalOffsetPx": null,
+          "visualAxisToLensDeg": 7.33,
+          "visibleEyeAreaPx2": 0.0,
+          "surfaceOffsetPx": null
+        }
+      ]
+    },
+    {
+      "frame": 124,
+      "eyes": [
+        {
+          "pupilPx": [
+            213.55,
+            227.22
+          ],
+          "lidCenterPx": null,
+          "lidWidthPx": 35.13,
+          "lidAreaPx2": 4.7,
+          "nasalOffsetPx": null,
+          "visualAxisToLensDeg": 7.3,
+          "visibleEyeAreaPx2": 0.1,
+          "surfaceOffsetPx": null
+        },
+        {
+          "pupilPx": [
+            313.36,
+            229.18
+          ],
+          "lidCenterPx": null,
+          "lidWidthPx": 36.27,
+          "lidAreaPx2": 6.06,
+          "nasalOffsetPx": null,
+          "visualAxisToLensDeg": 7.36,
+          "visibleEyeAreaPx2": 0.4,
+          "surfaceOffsetPx": null
+        }
+      ]
+    },
+    {
+      "frame": 125,
+      "eyes": [
+        {
+          "pupilPx": [
+            213.32,
+            227.22
+          ],
+          "lidCenterPx": [
+            213.38,
+            228.98
+          ],
+          "lidWidthPx": 34.62,
+          "lidAreaPx2": 166.78,
+          "nasalOffsetPx": -0.06,
+          "visualAxisToLensDeg": 7.35,
+          "visibleEyeAreaPx2": 110.0,
+          "surfaceOffsetPx": -0.77
+        },
+        {
+          "pupilPx": [
+            313.15,
+            229.09
+          ],
+          "lidCenterPx": [
+            312.59,
+            230.53
+          ],
+          "lidWidthPx": 35.82,
+          "lidAreaPx2": 191.36,
+          "nasalOffsetPx": -0.56,
+          "visualAxisToLensDeg": 7.4,
+          "visibleEyeAreaPx2": 132.9,
+          "surfaceOffsetPx": -0.98
+        }
+      ]
+    },
+    {
+      "frame": 126,
+      "eyes": [
+        {
+          "pupilPx": [
+            213.16,
+            226.89
+          ],
+          "lidCenterPx": [
+            212.14,
+            226.49
+          ],
+          "lidWidthPx": 34.11,
+          "lidAreaPx2": 288.85,
+          "nasalOffsetPx": 1.01,
+          "visualAxisToLensDeg": 7.4,
+          "visibleEyeAreaPx2": 257.0,
+          "surfaceOffsetPx": 0.63
+        },
+        {
+          "pupilPx": [
+            313.02,
+            228.7
+          ],
+          "lidCenterPx": [
+            313.61,
+            228.16
+          ],
+          "lidWidthPx": 35.4,
+          "lidAreaPx2": 309.95,
+          "nasalOffsetPx": 0.59,
+          "visualAxisToLensDeg": 7.45,
+          "visibleEyeAreaPx2": 280.7,
+          "surfaceOffsetPx": 0.31
+        }
+      ]
+    },
+    {
+      "frame": 127,
+      "eyes": [
+        {
+          "pupilPx": [
+            212.58,
+            225.9
+          ],
+          "lidCenterPx": [
+            211.26,
+            224.59
+          ],
+          "lidWidthPx": 33.92,
+          "lidAreaPx2": 330.26,
+          "nasalOffsetPx": 1.32,
+          "visualAxisToLensDeg": 7.42,
+          "visibleEyeAreaPx2": 314.0,
+          "surfaceOffsetPx": 1.28
+        },
+        {
+          "pupilPx": [
+            312.41,
+            227.31
+          ],
+          "lidCenterPx": [
+            313.15,
+            226.21
+          ],
+          "lidWidthPx": 35.32,
+          "lidAreaPx2": 333.59,
+          "nasalOffsetPx": 0.75,
+          "visualAxisToLensDeg": 7.47,
+          "visibleEyeAreaPx2": 310.1,
+          "surfaceOffsetPx": 0.6
+        }
+      ]
+    },
+    {
+      "frame": 128,
+      "eyes": [
+        {
+          "pupilPx": [
+            211.78,
+            224.69
+          ],
+          "lidCenterPx": [
+            210.49,
+            223.39
+          ],
+          "lidWidthPx": 33.95,
+          "lidAreaPx2": 318.75,
+          "nasalOffsetPx": 1.3,
+          "visualAxisToLensDeg": 7.41,
+          "visibleEyeAreaPx2": 300.2,
+          "surfaceOffsetPx": 1.16
+        },
+        {
+          "pupilPx": [
+            311.54,
+            225.66
+          ],
+          "lidCenterPx": [
+            312.14,
+            224.58
+          ],
+          "lidWidthPx": 35.37,
+          "lidAreaPx2": 319.69,
+          "nasalOffsetPx": 0.6,
+          "visualAxisToLensDeg": 7.46,
+          "visibleEyeAreaPx2": 298.4,
+          "surfaceOffsetPx": 0.37
+        }
+      ]
+    },
+    {
+      "frame": 129,
+      "eyes": [
+        {
+          "pupilPx": [
+            211.63,
+            223.17
+          ],
+          "lidCenterPx": [
+            209.65,
+            222.21
+          ],
+          "lidWidthPx": 33.92,
+          "lidAreaPx2": 314.75,
+          "nasalOffsetPx": 1.98,
+          "visualAxisToLensDeg": 5.52,
+          "visibleEyeAreaPx2": 294.6,
+          "surfaceOffsetPx": 1.8
+        },
+        {
+          "pupilPx": [
+            311.32,
+            223.85
+          ],
+          "lidCenterPx": [
+            311.16,
+            223.12
+          ],
+          "lidWidthPx": 35.39,
+          "lidAreaPx2": 314.58,
+          "nasalOffsetPx": -0.16,
+          "visualAxisToLensDeg": 5.58,
+          "visibleEyeAreaPx2": 287.5,
+          "surfaceOffsetPx": -0.42
+        }
+      ]
+    },
+    {
+      "frame": 130,
+      "eyes": [
+        {
+          "pupilPx": [
+            212.04,
+            221.68
+          ],
+          "lidCenterPx": [
+            208.83,
+            221.35
+          ],
+          "lidWidthPx": 33.87,
+          "lidAreaPx2": 315.01,
+          "nasalOffsetPx": 3.21,
+          "visualAxisToLensDeg": 2.3,
+          "visibleEyeAreaPx2": 295.1,
+          "surfaceOffsetPx": 3.05
+        },
+        {
+          "pupilPx": [
+            311.66,
+            222.23
+          ],
+          "lidCenterPx": [
+            310.24,
+            222.13
+          ],
+          "lidWidthPx": 35.39,
+          "lidAreaPx2": 313.45,
+          "nasalOffsetPx": -1.42,
+          "visualAxisToLensDeg": 2.34,
+          "visibleEyeAreaPx2": 287.2,
+          "surfaceOffsetPx": -1.68
+        }
+      ]
+    },
+    {
+      "frame": 131,
+      "eyes": [
+        {
+          "pupilPx": [
+            211.52,
+            221.03
+          ],
+          "lidCenterPx": [
+            208.1,
+            220.83
+          ],
+          "lidWidthPx": 33.84,
+          "lidAreaPx2": 308.81,
+          "nasalOffsetPx": 3.42,
+          "visualAxisToLensDeg": 1.77,
+          "visibleEyeAreaPx2": 289.1,
+          "surfaceOffsetPx": 3.2
+        },
+        {
+          "pupilPx": [
+            311.06,
+            221.57
+          ],
+          "lidCenterPx": [
+            309.34,
+            221.6
+          ],
+          "lidWidthPx": 35.41,
+          "lidAreaPx2": 304.52,
+          "nasalOffsetPx": -1.73,
+          "visualAxisToLensDeg": 1.81,
+          "visibleEyeAreaPx2": 278.5,
+          "surfaceOffsetPx": -1.93
+        }
+      ]
+    },
+    {
+      "frame": 132,
+      "eyes": [
+        {
+          "pupilPx": [
+            211.05,
+            220.61
+          ],
+          "lidCenterPx": [
+            207.44,
+            220.51
+          ],
+          "lidWidthPx": 33.79,
+          "lidAreaPx2": 305.83,
+          "nasalOffsetPx": 3.61,
+          "visualAxisToLensDeg": 1.24,
+          "visibleEyeAreaPx2": 286.3,
+          "surfaceOffsetPx": 3.48
+        },
+        {
+          "pupilPx": [
+            310.53,
+            221.25
+          ],
+          "lidCenterPx": [
+            308.57,
+            221.36
+          ],
+          "lidWidthPx": 35.42,
+          "lidAreaPx2": 299.1,
+          "nasalOffsetPx": -1.96,
+          "visualAxisToLensDeg": 1.27,
+          "visibleEyeAreaPx2": 273.2,
+          "surfaceOffsetPx": -2.16
+        }
+      ]
+    },
+    {
+      "frame": 133,
+      "eyes": [
+        {
+          "pupilPx": [
+            210.7,
+            220.5
+          ],
+          "lidCenterPx": [
+            206.89,
+            220.52
+          ],
+          "lidWidthPx": 33.74,
+          "lidAreaPx2": 304.33,
+          "nasalOffsetPx": 3.81,
+          "visualAxisToLensDeg": 0.79,
+          "visibleEyeAreaPx2": 284.9,
+          "surfaceOffsetPx": 3.62
+        },
+        {
+          "pupilPx": [
+            310.14,
+            221.36
+          ],
+          "lidCenterPx": [
+            307.97,
+            221.51
+          ],
+          "lidWidthPx": 35.4,
+          "lidAreaPx2": 295.17,
+          "nasalOffsetPx": -2.17,
+          "visualAxisToLensDeg": 0.82,
+          "visibleEyeAreaPx2": 269.3,
+          "surfaceOffsetPx": -2.38
+        }
+      ]
+    }
+  ]
+}

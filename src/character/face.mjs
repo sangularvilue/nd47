@@ -6,7 +6,7 @@ import { ageFace } from './aging.mjs';
 import { identities } from './identities.mjs';
 import { stageOf, headScale } from './recipe.mjs';
 import { lipContact } from './lips.mjs';
-import { lidContact, lidFold, socketLift, socketDepth } from './lids.mjs';
+import { upperMargin, lidContact, lidFold, socketLift, socketDepth } from './lids.mjs';
 import { cheekRig } from './cheeks.mjs';
 import * as T from 'three';
 import { smooth, contactWeight } from './performance.mjs';
@@ -222,12 +222,11 @@ function portraitEye(material) {
       '#include <opaque_fragment>',
       `
         vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
-        vec3 eyeNormal = inverseTransformDirection(normal, viewMatrix);
+
         vec2 pane = abs(reflected.xy - vec2(-0.255, 0.265));
         vec2 angular = pane / vec2(0.105, 0.150);
         float windowLight = exp(-dot(angular, angular)) * smoothstep(0.5, 0.82, reflected.z);
-        // Reduce sky fill beneath the upper lid.
-        outgoingLight *= 1.0 - 0.47 * smoothstep(0.0, 0.31, eyeNormal.y);
+
         outgoingLight += vec3(0.55, 0.59, 0.64) * windowLight;
         #include <opaque_fragment>
       `,
@@ -376,6 +375,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   mesh.name = 'head';
   head.add(mesh);
   const eyes = [];
+  const shadeEyes = [];
   if (tier.face < 3) {
     const map = iris(r.iris);
     for (const [x, y, z] of a.eyes) {
@@ -419,6 +419,23 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
         portraitEye(ball.material);
         portraitEye(disc.material);
         glint.visible = false;
+        const margin = upperMargin(a, sign, tier.face);
+        const point = new T.Vector3();
+        for (const surface of [ball, disc]) {
+          const vertices = surface.geometry.attributes.position;
+          const color = new T.BufferAttribute(new Uint8Array(vertices.count * 3), 3, true);
+          surface.geometry.setAttribute('color', color);
+          surface.material.vertexColors = true;
+          shadeEyes.push(() => {
+            const shade = margin(dynamic);
+            for (let i = 0; i < vertices.count; i++) {
+              point.fromBufferAttribute(vertices, i).applyQuaternion(eyeball.quaternion).add(eyeball.position);
+              const value = shade(point.x, point.y);
+              color.setXYZ(i, value, value, value);
+            }
+            color.needsUpdate = true;
+          });
+        }
       }
       eyeball.add(ball, disc, glint);
       eyes.push(eyeball);
@@ -575,6 +592,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
       const optical = values.gazeX + Math.sign(e.position.x) * (optics.angleKappa - convergence);
       e.rotation.set(-values.gazeY, optical, 0);
     }
+    for (const shade of shadeEyes) shade();
     geo.attributes.position.needsUpdate = true;
     geo.computeVertexNormals();
     const normal = geo.attributes.normal;

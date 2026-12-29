@@ -179,6 +179,18 @@ def material(name, m, index, use_pigment=False):
                 link(roots.outputs[0], occlusion.inputs[0])
                 link(occlusion.outputs[0], bs.inputs["Specular IOR Level"])
             link(mix.outputs[0], bs.inputs["Base Color"])
+    if tousled and name in ("iris", "sclera"):
+        shade = nodes.new("ShaderNodeAttribute")
+        shade.attribute_name = "LidShade"
+        tint = nodes.new("ShaderNodeVectorMath")
+        tint.operation = "SCALE"
+        base = bs.inputs["Base Color"]
+        if base.is_linked:
+            link(base.links[0].from_socket, tint.inputs[0])
+        else:
+            tint.inputs[0].default_value = tuple(base.default_value)[:3]
+        link(shade.outputs["Fac"], tint.inputs["Scale"])
+        link(tint.outputs[0], base)
     if tousled and "passes" in options and name in ("iris", "sclera"):
         # Measure visible eye coverage with the same shutter, lens, hair and
         # eyelid occlusion as the beauty. Never composite an unoccluded eye.
@@ -435,6 +447,9 @@ update_fibers = bind_face_hair(
 )
 if tousled:
     from eyelids import bind_eyelids
+    from optics import bind_lid_shade
+
+    shade_eyes = bind_lid_shade(objects, take["meshes"], head_id)
 
     update_lids = bind_eyelids(
         objects[head_id], take["meshes"][head_id], take["meshes"][hair_id]["mats"][0]["color"]
@@ -558,6 +573,7 @@ for i in indices:
     update_fibers(face[i])
     if tousled:
         update_lids(face[i])
+        shade_eyes(face[i])
     if "coverage" in options:
         from crew_check import projected_gaps
 

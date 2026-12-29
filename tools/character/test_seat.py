@@ -17,3 +17,10 @@ class TestSeat(TestCase):
         self.assertEqual(exposure(mask * 0, 2), [(0, None), (0, None)])
         with self.assertRaises(ValueError):
             exposure(mask, 0)
+
+    def test_upper_lid_filters_diffuse_in_head_space(self):
+        from optics import lid_tint
+        rim = np.array([[0.01, 0.0, 0], [-0.01, 0.0, 0]])
+        points = np.array([[0, 0.002, 0], [0, -0.0024, 0], [0, -0.007, 0]])
+        np.testing.assert_allclose(lid_tint(points, rim), [0.43, 0.715, 1])
+        np.testing.assert_allclose(lid_tint(points, rim - [0, 0.01, 0]), 0.43)
