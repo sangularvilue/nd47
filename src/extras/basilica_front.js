@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { installMaterial } from '../materials.js';
 import { fromUV, toUV } from './basilica/plan.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
-import { portal, STEP, RAIL } from './doors/basilica_portal.js';
+import { portal, foot, STEP, RAIL } from './doors/basilica_portal.js';
 import { tower } from './doors/basilica_tower.js';
 import { paintedSheet } from './doors/basilica_paint.js';
 import { turrets, AXIS, FOOT } from './doors/basilica_turret.js';
@@ -20,9 +20,9 @@ export async function build(ctx) {
   if (ctx.stage) for (const m of [...Object.values(mats), sheet]) installMaterial(m, null);
   const ground = TER.h(...fromUV(0, STEP.nose[4] + 0.4)) + 0.02, stats = {};
   const group = (K, own = {}) => { const g = new THREE.Group(); let tris = 0; for (const [k, geo] of Object.entries(K)) { if (!geo.p.length) continue; tris += geo.tris; const baked = k === 'brick' || k === 'slate', b = geo.build(!baked && k !== 'cloth');
-    if (baked) { const n = geo.p.length / 3, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.set(k === 'slate' ? [0.445, 0.46, 0.50] : [0.51, 0.5075, 0.5], i * 3); b.setAttribute('color', new THREE.BufferAttribute(col, 3)); b.setAttribute('aRough', new THREE.BufferAttribute(new Float32Array(n).fill(k === 'slate' ? 0.5 : 0.88), 1)); b.setAttribute('aMetal', new THREE.BufferAttribute(new Float32Array(n), 1)); }
+    if (baked) { const n = geo.p.length / 3, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.set((k === 'slate' ? [0.445, 0.46, 0.50] : [0.51, 0.5075, 0.5]).map((v, q) => (k === 'brick' ? v * geo.c[i * 3 + q] : v)), i * 3); b.setAttribute('color', new THREE.BufferAttribute(col, 3)); b.setAttribute('aRough', new THREE.BufferAttribute(new Float32Array(n).fill(k === 'slate' ? 0.5 : 0.88), 1)); b.setAttribute('aMetal', new THREE.BufferAttribute(new Float32Array(n), 1)); }
     const m = new THREE.Mesh(b, own[k] || mats[k]); m.castShadow = k !== 'glass' && k !== 'relief' && k !== 'band'; m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); } g.visible = false; g.matrixAutoUpdate = false; root.add(g); return { g, tris }; };
-  const sets = []; for (const [name, make, far] of [['portal', (l) => portal(l, ground), quality === 'ultra' ? 60 : 40], ['tower', tower, quality === 'ultra' ? 150 : 100], ['turrets', turrets, quality === 'ultra' ? 110 : 70], ['apse', apse, quality === 'ultra' ? [48, 150] : [30, 90]]]) { const L = [], lods = name === 'apse' ? [0, 1, 2] : [0, 1]; for (const l of lite ? lods.slice(1) : lods) { L.push(group(make(l), name === 'portal' || name === 'apse' ? {} : { metal: sheet, relief: sheet })); await pause(); } sets.push({ L, far: [far].flat().slice(-(L.length - 1) || 9), v: name === 'apse' ? -10 : 48 }); stats[name] = L.map((q) => q.tris); }
+  const sets = []; for (const [name, make, far] of [['portal', (l) => portal(l, ground), quality === 'ultra' ? 60 : 40], ['tower', tower, quality === 'ultra' ? 150 : 100], ['turrets', turrets, quality === 'ultra' ? 110 : 70], ['apse', apse, quality === 'ultra' ? [48, 150] : [30, 90]], ['foot', foot, quality === 'ultra' ? 26 : 20]]) { const L = [], lods = name === 'apse' ? [0, 1, 2] : [0, 1]; for (const l of lite ? lods.slice(1) : lods) { L.push(group(make(l), name === 'portal' || name === 'apse' ? {} : { metal: sheet, relief: sheet })); await pause(); } sets.push({ L, far: [far].flat().slice(-(L.length - 1) || 9), v: name === 'apse' ? -10 : name === 'foot' ? 29.4 : 48 }); stats[name] = L.map((q) => q.tris); }
   scene.add(root); root.updateMatrixWorld(true);
   // the new buttresses, the feet of the turrets and the rails stop people
   const segs = [], line = (...p) => { for (let i = 0; i + 1 < p.length; i++) segs.push([fromUV(...p[i]), fromUV(...p[i + 1])]); };

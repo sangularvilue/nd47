@@ -4,7 +4,7 @@
 // Frame: a east, b south of the middle of the front, y up. M: Mesh of extras/doors/halls.js
 const TH = 0.0412241, CS = Math.cos(TH), SN = Math.sin(TH), root = (c) => c.map((x) => Math.sqrt(x / 4));
 const W = ([a, b, y]) => [19.4 + a * CS + b * SN, y, 28.5 - a * SN + b * CS], D = ([a, b, y]) => { const l = Math.hypot(a, b, y) || 1; return [(a * CS + b * SN) / l, y / l, (b * CS - a * SN) / l]; };
-const STEP = root([0.205, 0.201, 0.194]), PALE = root([0.47, 0.425, 0.355]), ROSE = root([0.415, 0.312, 0.240]), BEAM = root([0.22, 0.205, 0.18]), DARK = root([0.075, 0.056, 0.042]), BLOCK = root([0.36, 0.285, 0.215]), IRON = root([0.036, 0.035, 0.034]);
+const STEP = root([0.205, 0.201, 0.194]), PALE = root([0.47, 0.425, 0.355]), ROSE = root([0.415, 0.312, 0.240]), BEAM = root([0.22, 0.205, 0.18]), DARK = root([0.075, 0.056, 0.042]), BLOCK = root([0.36, 0.285, 0.215]), CEIL = root([0.46, 0.43, 0.375]), IRON = root([0.036, 0.035, 0.034]);
 
 // four corners anticlockwise from outside, one normal or four
 function quad(M, P, N, col, r, uv = null) { const n = Array.isArray(N[0]) ? N.map(D) : [0, 0, 0, 0].map(() => D(N)); M.quad(P.map(W), n, uv || P.map((p) => [p[0] + p[1], p[2]]), col, r); }
@@ -20,6 +20,7 @@ export function frontGone(P, c) {
   const all = (f) => P.every(([a, b, y]) => f(Math.abs(a), b, y));
   if (c === 'granTile') return all((a, b, y) => a < 2.3 && b > 6 && b < 14 && y < 4.7);
   if (c === 'lime') return all((a, b, y) => a > 2.3 && a < 3.46 && b > 13.18 && b < 14.42 && y > 1.59 && y < 2.56); // the ribbed body of the foot pier
+  if (c === 'd32') return all((a, b, y) => a < 7.6 && b > 1.9 && b < 5.5 && y > 9 && y < 9.8); // the red boards of the ceiling
   if (c !== 'plain') return false;
   if (all((a, b, y) => a > 2.2 && a < 2.6 && b > 6.4 && b < 13.6 && y > 1.7 && y < 6.3)) return true;                  // the rails
   return all((a, b, y) => b > 5.8 && b < 6.2 && y > 8.84 && y < 9.36 && a < 7.4);                                    // the thin brackets
@@ -101,6 +102,8 @@ export function frontColumns(S, l, floor, COLUMNS) {
 export function* front(Mesh, l, up) {
   const I = new Mesh(); rails(I, l, up);
   for (const a of [...[1, 2, 3, 4, 5, 6].flatMap((i) => [-1, 1].map((e) => e * (2.69 + i * 0.5536))), ...[-2, -1, 0, 1, 2].map((i) => i * 0.591), -1.72, 1.72]) { box(I, a - 0.09, a + 0.09, 5.8, 5.95, 8.9, 9.1, BLOCK, 0.7, 'WESB'); box(I, a - 0.09, a + 0.09, 5.8, 6.1, 9.1, 9.25, BLOCK, 0.7, 'WESB'); }
+  // ceiling of the porch: no picture shows it; a quiet painted boarding, assumed
+  for (let i = 0, n = l ? 1 : 15, d = 3.43 / n; i < n; i++) { const b = 2 + i * d, g = l ? 0 : 0.012; quad(I, [[-7.4, b, 9.06], [7.4, b, 9.06], [7.4, b + d - g, 9.06], [-7.4, b + d - g, 9.06]], [0, 0, -1], CEIL, 0.75); if (g) quad(I, [[-7.4, b + d - g, 9.062], [7.4, b + d - g, 9.062], [7.4, b + d, 9.062], [-7.4, b + d, 9.062]], [0, 0, -1], DARK, 0.9); }
   yield ['plain', I.build()];
   const T = new Mesh(); steps(T, l, up); yield ['gran', T.build()];
   const F = new Mesh(); for (const e of [-1, 1]) { const a = e * 2.88, c = 0.02, y0 = up(1.59), y1 = up(2.56); box(F, a - 0.53 + c, a + 0.53 - c, 13.25, 14.35, y0, y1, PALE, 0, 'NS'); box(F, a - 0.53, a + 0.53, 13.25 + c, 14.35 - c, y0, y1, PALE, 0, 'WE');

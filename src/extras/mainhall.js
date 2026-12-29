@@ -25,7 +25,7 @@ export async function build(ctx) {
   if (U.uHang.value.length !== 19) console.warn('hall lamps', U.uHang.value.length);
 
   // the leaves hang there from the start, with the dark board behind the glass beside and above them
-  const oak = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.0354, 0.0121, 0.005), roughness: 0.5, envMapIntensity: 0.4 }), dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.022, 0.018, 0.014), roughness: 0.9 }), brass = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.3, 0.18, 0.063), roughness: 0.35, metalness: 0.8 });
+  const oak = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.064, 0.0285, 0.016), roughness: 0.55, envMapIntensity: 0.4 }), dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.022, 0.018, 0.014), roughness: 0.9 }), brass = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.3, 0.18, 0.063), roughness: 0.35, metalness: 0.8 });
   const doors = { open: 0, want: 0, leaves: [] }, stats = {};
   for (const s of [-1, 1]) { const h = new THREE.Group(); h.position.set(s * DOOR.leaf, 0, DOOR.v); const [w, b] = leafOutside(s); for (const [g, m] of [[w, oak], [b, brass]]) { const q = new THREE.Mesh(g, m); q.castShadow = q.receiveShadow = true; h.add(q); } hung.add(h); doors.leaves.push({ o: h, s }); }
   { const q = new THREE.Mesh(backing(), dark); q.receiveShadow = true; hung.add(q); }

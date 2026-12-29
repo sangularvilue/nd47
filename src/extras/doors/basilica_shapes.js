@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { lancet, shapeOf } from './basilica_leaf.js';
 
-export const BUFF = [0.50, 0.415, 0.31], ORDER = [0.47, 0.38, 0.28], BROWN = [0.33, 0.24, 0.165], COPE = [0.36, 0.295, 0.225], PALE = [0.62, 0.57, 0.49], CREAM = [0.66, 0.61, 0.52], TAN = { c: [0.50, 0.355, 0.25], e: [0, 0.62, 0, 0] }, TANDK = { c: [0.40, 0.275, 0.19], e: [0, 0.7, 0, 0] }, IRONK = { c: [0.016, 0.017, 0.018], e: [0.2, 0.45, 0, 0] }, VOID = { c: [0.010, 0.008, 0.007], e: [0, 0.95, 0, 0] };
+export const BUFF = [0.50, 0.415, 0.31], ORDER = [0.47, 0.38, 0.28], BROWN = [0.33, 0.24, 0.165], COPE = [0.36, 0.295, 0.225], PALE = [0.53, 0.485, 0.41], CREAM = [0.66, 0.61, 0.52], TAN = { c: [0.50, 0.355, 0.25], e: [0, 0.62, 0, 0] }, TANDK = { c: [0.40, 0.275, 0.19], e: [0, 0.7, 0, 0] }, IRONK = { c: [0.016, 0.017, 0.018], e: [0.2, 0.45, 0, 0] }, VOID = { c: [0.010, 0.008, 0.007], e: [0, 0.95, 0, 0] };
 export const kits = () => ({ stone: new Geo(), wood: new Geo(), metal: new Geo(), glass: new Geo(), brick: new Geo(), cloth: new Geo() });
 export const mulc = (c, k) => c.map((v) => v * k);
 export const T = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().makeRotationY(ry).scale(new THREE.Vector3(s, s, s)).setPosition(x, y, z);
@@ -15,7 +15,7 @@ export function slab(g, pts, holes, z, c, L = 0, H = 0, back = false) {
 }
 export const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 // surface through rows of equal length. prof = [[across, z], ...] decides where the section is sharp and where it is round; shade per row
-export function loft(g, rows, prof, c, { ao = null, L = 0, half = null } = {}) {
+export function loft(g, rows, prof, c, { ao = null, L = 0, half = null, dark = null } = {}) {
   const m = rows.length, n = rows[0].length, mid = rows[m >> 1], S = [0], nr = prof.slice(0, -1).map((a, j) => { const b = prof[j + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
   for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1]));
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nm = (v) => { const l = Math.hypot(...v) || 1; return v.map((q) => q / l); }, apex = half ?? (n - 1) / 2;
@@ -24,7 +24,7 @@ export function loft(g, rows, prof, c, { ao = null, L = 0, half = null } = {}) {
     if (o >= 0 && o < m - 1 && nr[o][0] * nr[seg][0] + nr[o][1] * nr[seg][1] > 0.72) { const w = nm(sub(rows[o + 1][i], rows[o][i])); q = nm(q).map((v, k) => v + w[k]); }
     return nm([q[1] * t[2] - q[2] * t[1], q[2] * t[0] - q[0] * t[2], q[0] * t[1] - q[1] * t[0]]); };
   for (let j = 0; j + 1 < m; j++) for (let i = 0; i + 1 < n; i++) {
-    const v = [[j, i, 0], [j + 1, i, 0], [j + 1, i + 1, 1], [j, i + 1, 1]].map(([a, b, lo]) => [rows[a][b], N(a, b, j, lo), mulc(c, ao ? ao[a] : 1), [prof[a][0], S[b]], L ? [S[b] / L, L, 0, 0] : [0, 0, 0, 0]]);
+    const v = [[j, i, 0], [j + 1, i, 0], [j + 1, i + 1, 1], [j, i + 1, 1]].map(([a, b, lo]) => [rows[a][b], N(a, b, j, lo), mulc(c, (ao ? ao[a] : 1) * (dark?.has(i) ? 0.3 : 1)), [prof[a][0], S[b]], L ? [S[b] / L, L, 0, 0] : [0, 0, 0, 0]]);
     for (const k of [0, 1, 2, 0, 2, 3]) g.vert(...v[k]);
   }
 }
@@ -40,6 +40,22 @@ export function finial(g, x, y, z, s, o, lod = 0) {
     const L = [[0.06, 0.48, 0.03], [0.17, 0.58, 0.055], [0.23, 0.70, 0.05], [0.25, 0.62, 0.025]]; for (let i = 0; i < 3; i++) { const [r0, y0, w0] = L[i], [r1, y1, w1] = L[i + 1]; g.quad(P(r0, y0, w0), P(r0, y0, -w0), P(r1, y1, -w1), P(r1, y1, w1), o); g.quad(P(r0, y0, -w0), P(r0, y0, w0), P(r1, y1, w1), P(r1, y1, -w1), o); } }
 }
 // brick faces need uv in metres x (0.46875, 0.49213) to line up with the baked walls
+// a course of rock-faced blocks along the wall from a to b (u, v; walked from south to north the outside is east): heights of the rows, top [height, set back], off = in front of the line
+export const PLINTH = [0.39, 0.365, 0.30], MOSS = [0.20, 0.215, 0.09];
+export function rock(g, a, b, k0, { rows, top = null, off = 0, step = 0.13 }) {
+  const H = (p, q) => { const r = Math.sin(p * 91.7 + q * 47.3) * 43758.5; return r - Math.floor(r); }, L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], out = [-t[1], t[0]], nb = Math.max(1, Math.round(L / 1.5)), at = (s, y, d) => [a[0] + t[0] * s + out[0] * (d + off), y, a[1] + t[1] * s + out[1] * (d + off)], m = rows.length - 1;
+  for (let q = 0; q < nb; q++) { const s0 = L * q / nb + 0.006, s1 = L * (q + 1) / nb - 0.006, n = Math.max(2, Math.round((s1 - s0) / step)), tone = 0.88 + 0.24 * H(k0 + q, 3), P = (i, j) => at(s0 + (s1 - s0) * i / n, rows[j], i === 0 || i === n || j === m ? 0.012 : 0.03 + 0.05 * H(k0 + q * 40 + i, j + 7) * (0.5 + 0.5 * H(k0 + q * 40 + (i >> 1), j)));
+    for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) g.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), { c: mulc(PLINTH, tone * (0.9 + 0.2 * H(i + q * 9, j))), k: j ? [1, 1, 1, 1] : [0.6, 0.6, 1, 1] });
+      const u0 = s0 + (s1 - s0) * i / n, u1 = s0 + (s1 - s0) * (i + 1) / n, w = H(k0 + q * 13 + (i >> 1), 21); if (top) g.quad(P(i, m), P(i + 1, m), at(u1, top[0], -top[1]), at(u0, top[0], -top[1]), { c: PLINTH.map((v, z) => (v + (MOSS[z] - v) * w) * tone) }); }
+    if (q) g.quad(at(s0 - 0.012, rows[0], 0.004), at(s0, rows[0], 0.004), at(s0, rows[m], 0.004), at(s0 - 0.012, rows[m], 0.004), { c: PALE }); }
+}
+// cuts a mortar joint into rows of points at the given lengths along the row "mid": narrow strips for loft to darken
+export function jointed(rows, mid, at, wide = 0.009) {
+  const M = rows[mid], n = M.length, S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]));
+  const cut = []; let half = (n - 1) / 2; for (const s of [...at].sort((a, b) => a - b)) for (const d of [-wide / 2, wide / 2]) { let i = 0; while (i < n - 2 && S[i + 1] < s + d) i++; cut.push([i, (s + d - S[i]) / (S[i + 1] - S[i])]); if (i < (n - 1) / 2) half++; }
+  const dark = new Set(), out = rows.map(() => []); for (let i = 0; i < n; i++) { rows.forEach((r, j) => out[j].push(r[i])); cut.forEach(([k, t], q) => { if (k !== i || i === n - 1) return; if (q % 2 === 0) dark.add(out[0].length); rows.forEach((r, j) => out[j].push(r[i].map((v, c) => v + (r[i + 1][c] - v) * t))); }); }
+  return { rows: out, dark, half };
+}
 export function brickBox(g, x0, x1, y0, y1, z0, z1, skip = '') {
   const q = (a, b, c, d, u) => g.quad(a, b, c, d, { c: [1, 1, 1], u: u.map(([s, t]) => [s * 0.46875, t * 0.49213]) }), has = (s) => !skip.includes(s);
   if (has('f')) q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], rect(x0, x1, y0, y1)); if (has('n')) q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], rect(-x1, -x0, y0, y1));
