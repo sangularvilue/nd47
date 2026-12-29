@@ -134,7 +134,7 @@ export function glassMaterial(kind) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed, vOpp, vHome; uniform vec3 uCell; uniform vec4 uRect;` + GLASS_GLSL + ROOM_GLSL)
       .replace('#include <map_fragment>', `vec3 gV = normalize(vGW - cameraPosition), gW = normalize(vGN), roomCol; vec4 cover; float fine = 1.0 - smoothstep(0.008, 0.03, length(fwidth(vCell)));
-        float sd = floor(vSeed + 0.5); rmCurt = vHome; roomLook(vCell, gV, gW, sd, uRect, fine, roomCol, cover); diffuseColor.rgb = cover.rgb * cover.a;
+        float sd = floor(vSeed + 0.5); rmCurt = vHome * 2.0 - 1.0; roomLook(vCell, gV, gW, sd, uRect, fine, roomCol, cover); diffuseColor.rgb = cover.rgb * cover.a;
         float lead = 0.0; if (vQuarry.w > 0.0) { vec2 e = min(vQuarry.xy, vQuarry.zw - vQuarry.xy), px = max(fwidth(vQuarry.xy), vec2(1e-5)), k = clamp((0.006 - e) / px + 0.5, 0.0, 1.0) * min(vec2(1.0), 0.012 / px + 0.0); lead = max(k.x, k.y); }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045), lead);`)
       .replace('#include <normal_fragment_maps>', `// hand-set panes never sit in one plane

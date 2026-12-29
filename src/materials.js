@@ -131,7 +131,7 @@ export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, bric
       vec3 roomCol = vec3(0.0); vec4 cover = vec4(0.0);
       if (win > 0.02) {
         vec2 px = fwidth(vRoughnessMapUv); float cellPx = max(length(px), 1e-4), fine = 1.0 - smoothstep(0.008, 0.03, cellPx), far = smoothstep(0.35, 1.2, cellPx);
-        if (framed && vDir.z > 3999.0) rmCurt = 0.0;
+        if (framed && vDir.z > 3999.0) rmCurt = -1.0;
         roomLook(framed ? fr : vRoughnessMapUv, normalize(vWPos - cameraPosition), wn, seed, uRect, fine, roomCol, cover);
         roomCol = mix(roomCol, vec3(0.05), far); cover = mix(cover, vec4(0.30, 0.29, 0.26, 0.35), far);
       }
