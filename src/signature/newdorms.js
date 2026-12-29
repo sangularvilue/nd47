@@ -2,6 +2,7 @@
 // Count, spacing and form by eye from the halls' pages (tour.nd.edu, residentiallife.nd.edu). Lidar 2017 gives Dunne and Flaherty their heights;
 // Baumer and Johnson are younger than it, so their storeys (3.4 m) follow Flaherty and their eaves the proportions of the pictures. Sides no picture shows repeat the seen ones: a guess.
 import { Face, LIME, U, block, prism, win, portal, turn } from './eastparts.js';
+import { MOTTLED } from '../halls.js';
 const DARK = [0.05, 0.048, 0.044], BLIND = [0.62, 0.59, 0.51], W = 1.35;
 export const ROWS = [[1, 2.1], [4.4, 1.65], [7.8, 1.65], [11.15, 1.65]];
 const run = (a, step, n) => Array.from({ length: n }, (_, i) => a + step * i);
@@ -53,3 +54,5 @@ export function chapelFront(F, gbs, m) {
   for (const s of [m - F.L / 2 + 0.35, m + F.L / 2 - 0.35]) F.box(gbs.trim, s - 0.4, s + 0.4, 0, 0.3, 5.2, 5.5, LIME); F.box(T, m - F.L / 2, m + F.L / 2, 0.15, 0.27, -1.2, 0.5, LIME, false, false);
   F.box(T, m - 0.1, m + 0.1, -0.1, 0.1, 10.3, 11.7, LIME); F.box(T, m - 0.45, m + 0.45, -0.1, 0.1, 11, 11.2, LIME);
 }
+// drawn with the lively brick, windows and all (b.mixed in buildings.js)
+export const spread = (data) => { for (const b of data.buildings) if (MOTTLED.includes(b.id)) b.mixed = true; };
