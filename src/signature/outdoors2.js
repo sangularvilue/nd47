@@ -9,6 +9,7 @@ import { W, inPoly, outset, hash1 } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { SURF } from '../surface.js';
 import { LIME, LIME_D, Face, shade } from './eastparts.js';
+import { COURT } from './paving.data.js';
 
 const TAU = Math.PI * 2, PALE = 0xb9b5aa, CONC = 0xaaa394, GRAVEL = 0xc9c6bd, STONES = 0x77756f, SLAB = 0x8f8d88, h = (p) => TER.h(p[0], p[1]);
 const WHITE = [0.6, 0.6, 0.58], IRON = [0.02, 0.02, 0.022], GRANITE = [0.3, 0.29, 0.285], BROWN = [0.17, 0.1, 0.06], TIMBER = [0.33, 0.25, 0.17], YELLOW = [0.62, 0.42, 0.03], RED = [0.45, 0.03, 0.03], BUFF = [1.12, 1.05, 0.92];
@@ -178,9 +179,18 @@ function basalt(gbs, out) { // five- and six-sided columns broken off at a slant
 function rock(T, p, r, y, c, k) { const n = 9, Z = [[0.82, -0.08], [1.06, 0.28], [0.86, 0.72], [0.42, 0.98]], v = (i, m) => { const a = (i % n) / n * TAU, q = r * Z[m][0] * (0.86 + 0.28 * hash1(k * 5.3 + (i % n) * 1.7)); return W([p[0] + Math.cos(a) * q * 1.25, p[1] + Math.sin(a) * q], y + r * Z[m][1] * (0.92 + 0.16 * hash1(k + (i % n) * 3.1))); }; for (let i = 0; i < n; i++) { for (let m = 0; m < 3; m++) T.face(v(i, m), v(i + 1, m), v(i + 1, m + 1), v(i, m + 1), shade(c, 0.9 + 0.08 * m)); T.tri(v(i, 3), v(i + 1, 3), W(p, y + r * 1.04), [0, 0], [1, 0], [0.5, 1], shade(c, 1.1)); } }
 function chapelYard(gbs, data, out) { // boulders in the gravel, a bench of split timber on the lawn (its place assumed), a red hydrant below Old College (place assumed)
   const log = data.buildings.find((b) => b.id === CHAPEL), T = gbs.trim; if (log) { const o = outset(log.o, 1.65), n = o.length; let k = 0; for (let i = 0; i < n; i++) { const a = o[i], b = o[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 6 && i % 2) continue; for (let s = 0.8; s < L; s += 1.7 + hash1(k) * 1.6) { const p = [a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L], r = 0.16 + 0.16 * hash1(++k * 3.3), y = h(p), c = shade([0.36, 0.34, 0.31], 0.7 + 0.6 * hash1(k * 1.9)); rock(T, p, r, y, c, k); } } }
+  for (const [x, y, r] of data.stones || []) rock(T, [x, y], r, h([x, y]) + 0.02, shade([0.40, 0.37, 0.33], 0.75 + 0.5 * hash1(x * 1.9)), x); // field stones in the gravel beside the ramp of the stadium
   const p = [-260.4, -157.6], y = h(p), t = 0.5; for (const u of [-0.75, 0.75]) post(T, turned(p, t, [u, 0]), 0.12, 0.2, t, y - 0.15, y + 0.38, shade(TIMBER, 0.55)); post(T, p, 1.1, 0.23, t, y + 0.38, y + 0.48, shade(TIMBER, 0.8)); out.colliders.push({ o: box(p, 1.1, 0.25, t), low: true, n: '' });
 }
-export function moreParts(gbs, data, out) { const panes = out.panes = []; entrance(gbs, out); gatehouse(gbs, out, panes); cottages(gbs, out); boathouse(gbs, data, out); dock(gbs, data); shelters(gbs, data, out, panes); basalt(gbs, out); chapelYard(gbs, data, out); }
+function museumCourt(gbs, out) { // signature/paving.data.js says where it comes from
+  const T = gbs.trim, C = COURT, solid = (p, q) => out.colliders.push({ segs: [[p, q]], n: '' });
+  for (const [a, b] of C.walls) { const y = (h(a) + h(b)) / 2; beam(T, a, b, 0.2, y - 0.4, y + 0.42, LIME_D); beam(T, a, b, 0.24, y + 0.42, y + 0.5, LIME); solid(a, b); }
+  for (const [a, b] of C.seats) { const y = Math.max(h(a), h(b)), t = Math.atan2(b[1] - a[1], b[0] - a[0]); for (const k of [0.2, 0.8]) post(T, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], 0.1, 0.18, t, y - 0.2, y + 0.36, LIME_D, 1); beam(T, a, b, 0.25, y + 0.36, y + 0.46, LIME); solid(a, b); }
+  { const [x, y, r] = C.round, n = 8, at = (k) => { const a = Math.PI * k / n; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }; for (let k = 0; k < n; k++) { const a = at(k + 0.04), b = at(k + 0.96), g = Math.max(h(a), h(b)); beam(T, a, b, 0.27, g - 0.2, g + 0.44, k % 2 ? LIME : LIME_D); solid(a, b); } }
+  C.piers.forEach((p, i) => { const q = C.piers[i + 1], y = h(p), t = Math.PI / 2; for (const [a, z0, z1, c, k] of [[0.33, -0.4, 0.3, LIME_D, 1], [0.27, 0.3, 1.95, LIME, 1], [0.34, 1.95, 2.08, LIME_D, 1], [0.32, 2.08, 2.32, LIME, 0.2]]) post(T, p, a, a, t, y + z0, y + z1, c, k); out.colliders.push({ o: box(p, 0.33, 0.33, t), n: '' });
+    if (!q) return; const a = [p[0], p[1] - 0.3], b = [q[0], q[1] + 0.3]; if (i !== 2) { pickets(gbs, a, b, 0.08, 1.75); solid(a, b); } else for (const [e, s] of [[a, 1], [b, -1]]) pickets(gbs, e, [e[0] - 1.35, e[1] - s * 0.35], 0.08, 1.75); }); // the gate stands open inwards
+}
+export function moreParts(gbs, data, out) { const panes = out.panes = []; entrance(gbs, out); gatehouse(gbs, out, panes); cottages(gbs, out); boathouse(gbs, data, out); dock(gbs, data); shelters(gbs, data, out, panes); basalt(gbs, out); chapelYard(gbs, data, out); museumCourt(gbs, out); }
 
 // ---------------- sculpture park: metal and paint ----------------
 const STEEL = '#c4c8cb', BRONZE = '#5d4a33', DARK = '#3b3a38', V = (x, y, z) => new THREE.Vector3(x, y, z);
