@@ -101,7 +101,7 @@ export function skinMap(r, image, size, pigment, folds) {
       ? 0.38 + r.brows * 0.0067
       : lower
         ? 0.77 + r.beard * 0.004 - 0.34 * youth
-        : 1 - 0.16 * youth;
+        : 1 - 0.36 * youth;
     const luma = px[i] * 0.3 + px[i + 1] * 0.6 + px[i + 2] * 0.1;
     for (let c = 0; c < 3; c++) {
       const neutral = [168, 134, 115][c],
@@ -111,7 +111,7 @@ export function skinMap(r, image, size, pigment, folds) {
         detail && x < 1024
           ? 1 +
             (detail[i + c] / 128 - 1) *
-              (brow ? r.brows / 75 : lower ? 0.55 + r.beard / 45 - 0.38 * youth : 1.12 - 0.36 * youth)
+              (brow ? r.brows / 75 : lower ? 0.55 + r.beard / 45 - 0.38 * youth : 1.12 - 0.62 * youth)
           : 1;
       px[i + c] =
         contrast *
@@ -314,11 +314,14 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     dynamic = neutral.slice();
   const id = identities[r.identity];
   apply(neutral, a, id, r.strength * 0.01);
+  // Growth of the midface and mandible continues after most skull growth.
+  // Keep the orbital rim stable and move both dental arches with the lips.
   const youth = stageOf(r).youth;
+  const growth = youth ** 0.82;
   function shape(x, y, z) {
     // Compress the lower face without pulling on the skull or the neck
     // attachment. The internal teeth and tongue share the same deformation.
-    const lower = youth * smooth(-0.006, -0.106, y) * smooth(-0.165, -0.111, y);
+    const lower = growth * smooth(-0.002, -0.119, y) * smooth(-0.165, -0.119, y);
     const dome = youth * smooth(0.009, 0.087, y);
     const jawTip = lower * smooth(-0.046, -0.009, z);
     const round =
@@ -336,10 +339,10 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     return [
       x *
         (1 +
-          0.055 * round +
+          0.045 * round +
           0.04 * dome +
           0.036 * brow -
-          0.093 * lower -
+          0.054 * lower -
           0.065 * jawTip +
           r.width * 0.001 +
           r.jaw * 0.0016 * smooth(-0.032, -0.1, y) +
@@ -351,15 +354,15 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
           smooth(0.046, 0.019, Math.abs(y)) *
           smooth(-0.035, 0.001, z),
       y +
-        0.015 * lower * smooth(-0.12, -0.024, z) +
-        0.006 * dome +
+        0.019 * lower * smooth(-0.12, -0.024, z) +
+        0.009 * dome +
         0.000047 * r.asymmetry * cheek -
         0.055 * smooth(-0.12, -0.196, y),
       z +
-        0.0035 * round -
-        0.006 * jawTip +
+        0.0032 * round -
+        0.0055 * jawTip +
         0.0028 * brow +
-        (r.nose * 0.00011 - 0.0045 * youth) * nose -
+        (r.nose * 0.00011 - 0.0056 * growth) * nose -
         0.045 * smooth(-0.116, -0.187, y),
     ];
   }

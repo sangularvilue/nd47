@@ -1424,3 +1424,18 @@ node --test --test-concurrency=1 tools/character/*test*.mjs
 ```
 
 The camera, light and retained-frame checks passed in Chromium for the two adult takes. The alternate age list uses ages.json and the same quiet track. Switching casts loads fresh recipes, so save individual changes first. Film validation at a4b62b7 accepts only the exact quiet performance or earlier approved takes. The adjustable blend in the editor supports export for review.
+
+## 75 · Transfer the quieter take to the growth study
+
+[All ten](evidence/quiet-range.jpg) at frame 115 use the 95 mm studio lens and the original age-study ordering. The first three use the younger growth presets. The remaining seven use continuous adult facial ageing. [Before and after](evidence/quiet-growth.jpg) holds pose and camera fixed. The top row is 961cfc0. I rejected a stronger cheek expansion that created a hard ridge below the eyes. The bottom row reduces contrast from the adult scan, changes the chin and cheek silhouette, and moves the lower face and both dental arches together. Age still reads poorly, particularly on Reed. The shared atlas, eyelid shape and hairlines remain conspicuous.
+
+```sh
+node tools/character/quiet-web.cjs "$out" --ages
+montage "$out"/{0..9}/115.jpg -tile 5x2 -geometry +0+0 -quality 93 "$out/range.jpg"
+montage "$old"/{0,1,2}/115.jpg "$out"/{0,1,2}/115.jpg -tile 3x2 -geometry +0+0 -quality 94 "$out/growth.jpg"
+node tools/character/cast-audit.cjs --ages --quiet > "$out/audit.json"
+node tools/character/mature-ui.cjs --quiet
+node --test --test-concurrency=1 tools/character/*test*.mjs
+```
+
+The final capture reused the unchanged adult frames and refreshed Reed, Mina and Amara by appending their names to the capture command. [Geometry checks](evidence/quiet-age-audit.json) passed for ten presets, six blink samples and ten closures each. Lip centre overlap spans 0.039–0.418 mm at the sampled consonants. The vowel opens 9.317–10.759 mm. Maximum throat displacement in collar space varies from 1.660 to 4.232 mm with at most 0.026 mm at the base. These checks do not rule out visible interpenetration. The UI check transferred Imani at frame 123 with 37% articulation to the age study, keeping the camera and delivery. 77 JavaScript tests passed in the command above.
