@@ -1,6 +1,6 @@
 // The ground against the aerial: concrete, asphalt and islands the survey does not have (signature/paving.data.js says where they come from).
 // LOTS are real lots with their bays, BEDS the planted strips along the big lots, ZEBRAS painted crossings, WIDE streets broader than surveyed.
-// 'plaza' is laid as a square with joints, 'paved' is plain concrete, 'asphalt' joins the streets and lots without being a lot itself: nobody parks or grills on it.
+// 'plaza' is laid as a square with joints, 'paved' is concrete that the walks through it are cast with (walks/squares.js lays both, or an old walk would show as a second one on the new), 'asphalt' joins the streets and lots without being a lot itself: nobody parks or grills on it.
 import { inPoly, hash1 } from '../geo.js';
 import { MASTS } from './lots.js';
 import { PLAZA, PAVED, ASPHALT, ISLANDS, LOTS, BEDS, ZEBRAS, ARROWS, WIDE } from './paving.data.js';
@@ -13,7 +13,7 @@ const ring = (s) => { const v = s.split(','), o = []; for (let i = 0; i < v.leng
 
 export function preparePaving(data) {
   if (data.paving) return; data.paving = true; for (const r of data.roads) if (!r.f && !r.gq && WIDE[r.n] && r.w < WIDE[r.n]) r.w = WIDE[r.n];
-  for (const [t, l] of [['plaza', PLAZA], ['paved', PAVED], ['asphalt', ASPHALT]]) for (const [o, ...hl] of l) data.areas.push({ t, n: '', o: ring(o), hl: hl.map(ring) });
+  for (const [t, l] of [['plaza', PLAZA], ['paved', PAVED], ['asphalt', ASPHALT]]) for (const [o, ...hl] of l) data.areas.push({ t, n: '', slabs: t === 'paved', o: ring(o), hl: hl.map(ring) });
   for (const l of LOTS) data.areas.push({ t: 'parking', n: '', o: ring(l.o), hl: l.hl.map(ring), rows: l.rows });
   data.arrows = ARROWS; for (const [x, y, a, w] of ZEBRAS) data.props.push({ k: 'crossing', x, y, a, w });
   // trees of the 2017 survey well inside asphalt laid since are gone; at an edge or in concrete they may stand in a pit
@@ -24,5 +24,5 @@ export function preparePaving(data) {
   data.trees = data.trees.filter((t) => !FIRS.some((f) => Math.hypot(t[0] - f[0], t[1] - f[1]) < 3) && !LAMPS.some((f) => Math.hypot(t[0] - f[0], t[1] - f[1]) < 1.2)); for (const [x, y] of FIRS) data.trees.push([x, y, 1, 1]);
   // low shrubs in bark, in staggered rows, as the aerial shows them; the kinds are assumed
   for (const [x0, y0, x1, y1] of BEDS) { const long = y1 - y0 > x1 - x0, L = long ? y1 - y0 : x1 - x0, B = long ? x1 - x0 : y1 - y0, n = Math.max(1, Math.round(B / 1.15)), o = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; { const a = { t: 'track', n: '', o, hl: [], col: 0x4a3a2a, len: 5, lift: 0.05 }; data.areas.push(a); data.outdoors.push(a); } (data.mulch ||= []).push(o);
-    for (let j = 0; j < n; j++) for (let s = 0.6 + j % 2 * 0.65; s < L - 0.4; s += 1.3) { const e = (j + 0.5) * B / n, x = x0 + (long ? e : s), y = y0 + (long ? s : e), r = hash1(x * 3 + y); if (r < 0.06 || data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 0.9) || MASTS.some((m) => Math.hypot(m[0] - x, m[1] - y) < 0.8)) continue; data.plants.push([r < 0.72 ? 'low' : 'sedum', x + (r - 0.5) * 0.2, y + (hash1(y * 5 + x) - 0.5) * 0.2, r * 6.28, 0.7 + r * 0.3, 1, -1, r]); } }
+    for (let j = 0; j < n; j++) for (let s = 0.6 + j % 2 * 0.65; s < L - 0.4; s += 1.3) { const e = (j + 0.5) * B / n, x = x0 + (long ? e : s), y = y0 + (long ? s : e), r = hash1(x * 3 + y); if (r < 0.06 || data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 0.9) || MASTS.some((m) => Math.hypot(m[0] - x, m[1] - y) < 0.8)) continue; data.plants.push([r < 0.74 ? 'low' : r < 0.82 ? 'grass' : r < 0.92 ? 'coral' : 'sedum', x + (r - 0.5) * 0.2, y + (hash1(y * 5 + x) - 0.5) * 0.2, r * 6.28, r < 0.74 ? 0.7 + r * 0.3 : 0.55 + (r * 41 % 1) * 0.25, 1, -1, r]); } }
 }

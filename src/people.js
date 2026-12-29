@@ -11,6 +11,7 @@ import { fillCampus, TOTAL, WALKING } from './crowd/campus.js';
 import { onSteps } from './crowd/steps.js';
 import { atAnchor, gameDay } from './crowd/gameday.js';
 import { buildTraffic } from './traffic.js';
+import { officers } from './traffic_plan.js';
 import { buildCars } from './cars.js';
 import { buildTailgates } from './tailgate.js';
 import { layoutTailgates } from './tailgate/layout.js';
@@ -66,6 +67,7 @@ export function buildPeople(data, world, L, scene, kit, opts = {}) {
       cars.push([x - hy * u + hx * v, y + hx * u + hy * v, Math.atan2(hy * n, hx * n) + (rng() - 0.5) * 0.035, rng(), rng()]);
     }
   }
+  for (const c of officers(data)) cars.push(c); // where the streets are closed
   for (const c of data.kerbCars || []) if (free(c[0], c[1], 1)) cars.push([...c]); // along a street
   people.push(...devout()); gameDay({ data, set, people, cars, games, taken, free, clear, S, Q, pairs: many ? 22 : 6 });
   // ---- lawns: groups on every lawn near the stadium and thickest on the quad below the library
