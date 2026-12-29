@@ -3,6 +3,7 @@ import { voiceURL, character, narration, recital, filmTake, pack } from './nd47.
 import { importCapture } from './capture.mjs';
 import { checkPerformance, eyeOffset } from './performance.mjs';
 import { bakeCrowd } from './crowd.mjs';
+import { accents, storyMixer } from './story.mjs';
 import { createStage } from './stage.mjs';
 const $ = (id) => document.getElementById(id),
   stage = createStage($('stage')),
@@ -12,7 +13,8 @@ audio.loop = true;
 audio.muted = true;
 const query = new URLSearchParams(location.search);
 const testing = query.has('test');
-const quiet = query.get('take') === 'quiet';
+const story = query.get('take') === 'story';
+const quiet = story || query.get('take') === 'quiet';
 const ages = query.get('take') === 'ages' || (quiet && query.get('cast') === 'ages');
 s.filmAngle = quiet;
 const mature = quiet || query.get('take') === 'mature';
@@ -243,7 +245,45 @@ upload('file', (raw) => {
   replace(loaded, loaded);
 });
 $('import').onclick = () => $('trackFile').click();
-async function performanceClip(data, title) {
+let accentValues;
+function accentPanel(mixer) {
+  $('accents').hidden = !mixer;
+  $('accentRows').replaceChildren();
+  $('resetAccents').onclick = null;
+  accentValues = null;
+  if (!mixer) return;
+  const values = query.get('accents')?.split(',').map(Number);
+  accentValues = values?.length === accents.length &&
+    values.every(n => Number.isInteger(n) && n >= 0 && n <= 150) ? values : accents.map(() => 100);
+  const apply = accents.map(([word, frame], i) => {
+    const row = document.createElement('div');
+    const at = button(word, () => { pause(); seek(frame / 24); });
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.max = '150';
+    slider.setAttribute('aria-label', word + ' accent');
+    const value = document.createElement('output');
+    const set = n => {
+      mixer.set(i, n);
+      accentValues[i] = n;
+      slider.value = n;
+      value.textContent = n + '%';
+    };
+    set(accentValues[i]);
+    slider.oninput = () => {
+      set(+slider.value);
+      stage.render(cursor, true);
+    };
+    row.append(at, slider, value);
+    $('accentRows').append(row);
+    return set;
+  });
+  $('resetAccents').onclick = () => {
+    apply.forEach(set => set(100));
+    stage.render(cursor, true);
+  };
+}
+async function performanceClip(data, title, mixer = null) {
   const selected = data ? checkPerformance(data, (await pack('face0')).keys) : null;
   const original = await narration();
   clearReference();
@@ -260,6 +300,7 @@ async function performanceClip(data, title) {
   eyeHistory.length = 0;
   eyeDrag = null;
   $('eyePanel').hidden = !clip?.delivery;
+  accentPanel(mixer);
   $('takeMix').hidden = clip?.delivery?.articulationMix === undefined;
   $('articulation').value = Math.round(100 * (clip?.delivery?.articulationMix ?? 1));
   $('articulationValue').value = $('articulation').value + '%';
@@ -486,8 +527,9 @@ if (audition) {
     other.textContent = ages ? 'Older adults' : 'Age range';
     other.title = 'Load the other presets at the same frame. Save edits first.';
     const destination = () => {
-      const next = new URLSearchParams({ take: 'quiet', actor: base.name,
+      const next = new URLSearchParams({ take: accentValues ? 'story' : 'quiet', actor: base.name,
         frame: Math.floor(cursor * 24 + 1e-6), mix: $('articulation').value });
+      if (accentValues) next.set('accents', accentValues.join(','));
       if (!ages) next.set('cast', 'ages');
       if (testing) next.set('test', '1');
       other.href = '?' + next;
@@ -652,10 +694,22 @@ if (!testing && !audition)
   }
 controls();
 if (audition) {
-  const take = await (await fetch(quiet ? './assets/character/quiet-track.json' : './assets/character/audition-track.json')).json();
+  let take = await (await fetch(quiet ? './assets/character/quiet-track.json' : './assets/character/audition-track.json')).json();
+  let mixer;
+  if (story) {
+    const performance = await (await fetch('./assets/character/story-track.json')).json();
+    mixer = storyMixer(take, performance);
+    take = { ...performance, tracks: mixer.tracks };
+  }
   if (quiet && /^(100|[1-9]?[0-9])$/.test(query.get('mix')))
     take.delivery.articulationMix = Number(query.get('mix')) / 100;
-  await performanceClip(take, quiet ? 'Quiet delivery · estimated timing' : 'Cast study · same reading · Save JSON to keep edits');
+  await performanceClip(take, story ? 'Story · estimated timing' :
+    quiet ? 'Quiet delivery · estimated timing' : 'Cast study · same reading · Save JSON to keep edits', mixer);
+  if (story) {
+    $('accents').closest('details').open = true;
+    const panel = document.querySelector('.edit');
+    panel.scrollTop += $('accents').getBoundingClientRect().top - panel.getBoundingClientRect().top - 12;
+  }
   const frame = Number(query.get('frame') ?? 115);
   seek(Number.isInteger(frame) && frame >= 0 && frame < take.duration * 24 ? frame / 24 : 115 / 24);
 } else if (['settled', 'measured'].includes(query.get('take'))) {

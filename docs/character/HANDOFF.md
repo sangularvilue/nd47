@@ -1582,3 +1582,14 @@ READING_TAKE=story BROW_CACHE="$previous" bash tools/character/reading-proof.sh 
 The two story tests passed. They regenerate the asset, compare every 24 Hz sample of the automatic seals, tongue, gaze, neck and blink controls and verify that each expression adjustment stays inside its own time window. At 100% the curves match the checked-in take exactly. The isolated vowel proof previously excluded from the film validator still has no separate authorization as an arbitrary track file.
 
 Cloud work in progress lives in /dev/shm/acting. If the Blender process is interrupted, first check the existing log and running processes. Resume with the same environment and the same reading-proof.sh command followed by --resume. The render fingerprint rejects incompatible passes. Prior quiet export /dev/shm/may/speech. The new take is an inspection render at 384 px and five samples per frame.
+
+## 85 · Editable story performance
+
+[Open the word controls](../../character.html?take=story&actor=Reed&frame=80). Choose an actor and select a word to pause there. Each slider scales its brow, cheek and lid edits between the quieter curves at 0% and the authored ones at 100%, up to 150%. These controls leave the revised vowel motion in place. Restore accents returns all five to 100%. Save tracks bakes ordinary keyed controls, which replay without a mixer. Reimporting the resulting JSON restores the performance, without reconstructing the five sliders. The age-range link carries the selected frame and strengths. No wardrobe changes.
+
+```sh
+CHARACTER_CPU_CANVAS=1 node tools/character/story-ui.cjs /tmp/story.png
+python tools/character/story-geometry.py "$previous" "$work/run/speech"
+```
+
+The UI check passed the frame jump, live edit, age-range link, download contents and reset. [Ten adult transfers](evidence/story-cast.json) sampled ten stop midpoints and six blinks per actor on the 16.745 s track. Maximum positive side gap across these stops was 0.047 mm. Center gaps were all ≤ 0. The largest center gap at the vowel across the ten was 10.741 mm and the smallest was 9.299 mm. These are local measurements, independent of image quality. [Reed comparison](evidence/story-geometry.json) uses the complete quiet and story bakes. The maximum center gap change per frame over 82–87 fell from 6.4184 to 3.5186 mm. Signed center, left and right gaps at 111 held at −0.0633, −0.125 and −0.125 mm. Peak brow displacement relative to the earlier delivery was 1.466 mm at 168 among the seven sampled frames. The skin bands measure the combined effect of all changed controls.

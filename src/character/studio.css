@@ -458,3 +458,8 @@ details {
 
 #otherCast { margin-right: 14px; }
 .light #filmAngle[aria-pressed="true"] { background: var(--mint); color: #162720 }
+#accents { margin:16px 0; font-size:13px }
+#accentRows > div { display:grid; grid-template-columns:90px minmax(0,1fr) 42px; gap:6px; align-items:center; margin:6px 0 }
+#accentRows button { text-align:left; padding:7px; font-size:13px }
+#accentRows input { min-width:0; width:100%; margin:0 }
+#accentRows output { text-align:right; font-variant-numeric:tabular-nums }
