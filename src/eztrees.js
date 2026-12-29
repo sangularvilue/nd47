@@ -148,6 +148,9 @@ export const LEAF_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment + `
 `;
 // light scattered on through many leaves: reaches even where the shadow map says dark
 const LEAF_END = `#include <lights_fragment_end>
+  #ifndef SHAFT
+  #define SHAFT 1.0
+  #endif
   #define DEEP(floor_) (floor_ + (1.0 - floor_) * smoothstep(0.1, 0.75, vCr.z))
   #ifdef SHELL
   #define SPREAD 0.42
@@ -169,7 +172,7 @@ const LEAF_END = `#include <lights_fragment_end>
         #endif
       #endif
       // what comes through leaves is used up on the way in: against the sun a crown is dark between its boughs (gDeep). With the sun behind us, and in the shade of a hall (vCr.y = 0), it keeps its colour inside
-      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, uThin > 0.5 ? DEEP(0.36) : DEEP(0.2), vCr.y * gDeep);
+      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, uThin > 0.5 ? DEEP(0.36) : DEEP(0.2), vCr.y * gDeep) * SHAFT;
       #ifdef PINE
       // a pine is open: against the sun light comes in between its boughs from all sides, and most is missing low down
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( gDeep - 0.25 ) * PINE * ( 1.0 - 0.6 * vCr.z );
@@ -357,7 +360,7 @@ ${BAKED_MAP}
         float faceDirection = 1.0; gLeafN = normalize(mix(bakedN, normalize(vNormal) + eyeV * 0.2, 0.45 * smoothstep(22.0, 95.0, vViewPosition.z)));
         vec3 normal = normalize(normalize(vNormal) * 0.7 + gLeafN), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = vCr.w;
         #ifdef SHELL
-        gAtt = fleck(vSun, vCr.w, lh.y * far + i2 * (1.0 - far)); normal = normalize(gLeafN + normalize(vNormal) * 0.25);
+        gAtt = fleck(vSun, vCr.w, lh.y * far + i2 * (1.0 - far)); gShaft = shaft(vSun, vViewPosition.z); normal = normalize(gLeafN + normalize(vNormal) * 0.25);
         #endif
         #else
         float faceDirection = 1.0; gLeafN = normalize(mix(faceN, normalize(vNormal) + eyeV * 0.25, 0.5 + 0.42 * smoothstep(5.0, 35.0, vViewPosition.z)));
@@ -366,7 +369,7 @@ ${BAKED_MAP}
         vec3 normal = normalize(normalize(vNormal) + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin; gAtt = vCr.w;
         #endif`)
       .replace('#include <lights_fragment_end>', LEAF_END)
-      .replace('#include <aomap_fragment>', LEAF_AO);
+      .replace('#include <aomap_fragment>', LEAF_AO + (V.shell ? '\n reflectedLight.indirectDiffuse *= mix(1.0, gShaft, 0.6);' : ''));
   });
   patch(m, 'safe', SAFE); m.vertexColors = false;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (V.baked) d.defines = { ...(d.defines || {}), BAKED: '' }; if (V.shell) d.defines.SHELL = '';
@@ -374,6 +377,7 @@ ${BAKED_MAP}
   d.customProgramCacheKey = () => 'leafDepth' + shrub + (V.baked ? 'B' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : '');
   return { m, d };
 }
+const skyK = (V) => V.con ? 1.2 : V.bark === 'smooth' ? 2.4 : 2.8; // light of the sky on bark
 function barkMaterial(tex, V) {
   const uTop = { value: V.top }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uShell = { value: V.shell ? 1 : 0 }, uKind = { value: { sycamore: 1, birch: 2 }[V.sp] || 0 }, uRelief = { value: { oak: 0.017, maple: 0.022, pine: 0.018 }[V.bark] || 0.003 };
   const m = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.nor, roughness: 0.93, color: V.fine ? barkK(V).multiply(new THREE.Color(V.tint || 0xffffff)) : V.baked ? (V.tint ? new THREE.Color(V.tint).multiplyScalar(2.45) : new THREE.Color(1, 1, 1)).multiply(new THREE.Color(0.95, 1.35, 1.9)) : V.tint || 0xffffff, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: 0.7 });
@@ -386,7 +390,7 @@ function barkMaterial(tex, V) {
         transformed += sway(position, iP, uTop); vBp = vec4(position * iS, normalize(mat3(instanceMatrix) * normal).z);
         vBk = vec2(${V.con ? '1.0' : 'aHi * iS - min(2.3, 0.23 * uTop * iS) - 0.15'}, 0.0); vec3 q = (position - vec3(0.0, uCrown.y, 0.0)) / uCrown.xzx;
         vBk.y = position.y * iS < 1.2 ? mix(0.55, 1.0, smoothstep(0.0, 1.0, position.y * iS)) : mix(0.72, 1.0, smoothstep(0.35, 1.05, length(q))); }`); };
-  patch(m, 'bark' + (V.con ? 'C' : ''), (sh) => { vs(sh); sh.uniforms.uAmb = { value: V.con ? 1.2 : V.bark === 'smooth' ? 2.4 : 2.8 };
+  patch(m, 'bark' + (V.con ? 'C' : ''), (sh) => { vs(sh); sh.uniforms.uAmb = { value: skyK(V) };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vBk; varying vec4 vBp; uniform float uRelief, uShell, uKind, uAmb; ${DITHER}
         float bH(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         float bN(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
@@ -428,7 +432,11 @@ function barkMaterial(tex, V) {
 // Under a roof of leaves the light does not fade evenly: a leaf stands in the sun or in the shadow of another, and shadows the size of a leaf lie across it.
 // vSun runs across the sun's rays, in metres; thru is the share of leaves at this depth that the sun reaches.
 const FLECK = `
+  float gShaft = 1.0;
+  #define SHAFT gShaft
   float fN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.9898, 78.233)), dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233)), dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233)), dot(i + 1.0, vec2(12.9898, 78.233)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+  // The gaps between the boughs let whole shafts of light in and leave dark hollows beside them, one to three metres across; without them a crown in another tree's shade is one flat tone. The mean stays as it was; gone where the far picture takes over.
+  float shaft(vec2 p, float z) { float n = 0.5 * fN(p * 0.6 + 3.1) + 0.32 * fN(p * 1.7 + 11.0) + 0.18 * fN(p * 4.3); return mix(mix(0.38, 1.7, smoothstep(0.3, 0.72, n)), 1.0, smoothstep(45.0, 105.0, z)); }
   float fleck(vec2 p, float thru, float id) { float px = max(length(dFdx(p)), length(dFdy(p))), n = 0.55 * fN(p * 7.0) + 0.2 * fN(p * 19.0 + 3.0) + 0.25 * id; n = clamp((n - 0.5) * 1.75 + 0.5, 0.0, 1.0);
     return mix(smoothstep(n - 0.07, n + 0.07, thru * 1.14 - 0.07), thru, smoothstep(0.018, 0.07, px)); }`;
 
@@ -494,7 +502,7 @@ function imposterMaterial(atlas, V) {
     // what differs from species to species is a number, not a shader: leaf colour, colour of the foot of the trunk, share of the crown's own shade
     const nk = V.sp === 'pine' ? 0.82 : 1.0, leafK = V.sp === 'sycamore' ? [0.53, 0.52, 0.49] : V.shell ? [0.5, 0.475, 0.47] : V.bark === 'oak' ? [0.81, 0.81, 0.81] : V.fine ? [0.94, 0.94, 0.94] : V.sp === 'bspruce' ? [nk * 1.0, nk * 0.9, nk * 1.2] : V.needle ? [nk * 1.06, nk * 0.94, nk * 1.1] : [1, 1, 1];
     Object.assign(sh.uniforms, { uLeafK: { value: new THREE.Vector3(...leafK) }, uLowK: { value: V.sp === 'sycamore' ? new THREE.Vector3(0.6, 0.57, 0.55) : new THREE.Vector3(1, 1, 1) }, uOwn: { value: V.sp === 'bspruce' ? new THREE.Vector2(0.3, 1.1) : V.needle ? new THREE.Vector2(0.55, 0.7) : new THREE.Vector2(0.65, 0.5) } });
-    share(sh, { uC, uRes, uCrown, uBark, uThin: { value: V.con ? 0.05 : 1 } });
+    share(sh, { uC, uRes, uCrown, uBark, uThin: { value: V.con ? 0.05 : 1 }, uAmb: { value: skyK(V) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye, uSun; uniform vec4 uLod, uCrown; ${FRAME(N)} varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare;`)
       .replace('#include <begin_vertex>', `${billboard(N, false)} vec3 transformed = vec3(0.0);
         vec3 cc = iP + instanceMatrix[1].xyz * uCrown.y, cr = vec3(uCrown.x * iW, uCrown.z * iS, uCrown.x * iW); vQ = (bw - cc) / cr; vV = (cameraPosition - bw) / cr; vC1 = instanceColor; vC2 = aCol2;
@@ -503,7 +511,7 @@ function imposterMaterial(atlas, V) {
       .replace('#include <worldpos_vertex>', `#if defined(USE_ENVMAP) || defined(USE_SHADOWMAP)
         vec4 worldPosition = vec4(bw + uSun * (cr.x * 1.15 + 1.0), 1.0);
       #endif`).replace('#include <color_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare; vec4 vCr; vec3 gWN; float gWood; uniform vec3 uLeafK, uLowK; uniform vec2 uOwn; ${DITHER} ${FETCH(N)}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${SPOT} uniform float uThin, uAmb; uniform vec3 uSun, uBark; uniform vec4 uCrown; varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare; vec4 vCr; vec3 gWN; float gWood; uniform vec3 uLeafK, uLowK; uniform vec2 uOwn; ${DITHER} ${FETCH(N)}`)
       .replace('#include <map_fragment>', `
         if (vI.y < 0.999 && spot(vA.zw * 1.3 + 0.17) >= vI.y * 1.65) discard;
         vec4 ac = impFetch(map); float a0 = ac.a;
@@ -519,7 +527,7 @@ function imposterMaterial(atlas, V) {
         gWood = 1.0 - smoothstep(0.15, 0.38, ac.g); float turned = clamp((ac.g - 0.4) / 0.6, 0.0, 1.0);
         diffuseColor.rgb = mix(mix(vC2, vC1, turned) * pow(ac.r * 2.0, 1.6) * uLeafK, uBark * ac.r * 0.5 * mix(uLowK, vec3(1.0), smoothstep(1.5, 6.0, vI.w)), gWood);
         // stand the flat card up into the crown's shape
-        { vec3 v = normalize(vV); float b = dot(vQ, v), k = dot(vQ, vQ) - 0.74; float t = -b + sqrt(max(b * b - k, 0.0)); vec3 q = vQ + v * t; gWN = normalize(q + v * 0.12);
+        { vec3 v = normalize(vV); float b = dot(vQ, v), k = dot(vQ, vQ) - 0.74; float t = -b + sqrt(max(b * b - k, 0.0)); vec3 q = vQ + v * t; gWN = normalize(q + v * 0.12); gWN = normalize(mix(gWN, normalize(vec3(v.x, 0.05, v.z)), gWood)); /* a trunk stands upright: with the crown's normal its foot saw only the lawn */
           vec3 d = uSun; float e = dot(q, d), path = max(-e + sqrt(max(e * e - dot(q, q) + 1.0, 0.0)), 0.0), own = exp(-1.6 * path);
           #ifdef BAKED
             #ifdef SHELL
@@ -538,9 +546,10 @@ function imposterMaterial(atlas, V) {
       .replace('#include <lights_physical_pars_fragment>', LEAF_LIGHT + '\n#define LEAFY\n#define leafShade (vI.z > 0.5 ? 1.0 - vCr.y : 0.0)\n')
       .replace('#include <normal_fragment_begin>', `
         float faceDirection = 1.0; vec3 wn = (viewMatrix * vec4(gWN, 0.0)).xyz; float jit = fract(ac.r * 7.3 + ac.b * 3.1) - 0.5;
-        gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin * (1.0 - gWood); gAtt = vCr.w * mix(${V.needle ? '0.55' : V.shell ? '0.5' : '0.16'}, 1.08, smoothstep(${V.needle || V.shell ? '0.1, 0.6' : '0.3, 0.9'}, ac.b));`)
+        gLeafN = normalize(normalize(vViewPosition) + wn * 0.35 + vec3(jit, -jit, 0.0) * 1.1); vec3 normal = normalize(wn + gLeafN * 0.5), nonPerturbedNormal = normal; ${TRANS} gTrans *= uThin * (1.0 - gWood); gAtt = vCr.w * mix(${V.needle ? '0.55' : V.shell ? '0.5' : '0.16'}, 1.08, smoothstep(${V.needle || V.shell ? '0.1, 0.6' : '0.3, 0.9'}, ac.b)); gAtt *= mix(1.0, 0.3, gWood); /* its own crown stands between the trunk and the sun; the shadow map is read outside it */`)
       .replace('#include <lights_fragment_end>', LEAF_END)
-      .replace('#include <aomap_fragment>', LEAF_AO);
+      .replace('#include <aomap_fragment>', 'vec3 sky0 = reflectedLight.indirectDiffuse;' + LEAF_AO + `
+        reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, sky0 * vCr.z * (uAmb + 0.7 * smoothstep(2.5, 5.0, vI.w)), gWood);`)      // as barkMaterial has it: what the leaves round a trunk scatter. Without it a trunk in another tree's shade went black where the far picture takes over;
   });
   patch(m, 'safe', SAFE);
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
