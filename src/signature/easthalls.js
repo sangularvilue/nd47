@@ -211,9 +211,11 @@ const HALLS = {
     const r = 673.8 - 667.1; T.tri(F.P(r - 3, 0.1, 13.9), F.P(r + 3, 0.1, 13.9), F.P(r, 0.1, 20.6), ...U.slice(0, 3), BR); for (const s of [-1, 1]) { const v = [F.P(r + s * 3.15, 0.35, 13.9), F.P(r, 0.35, 20.65), F.P(r, 0.35, 20.95), F.P(r + s * 3.15, 0.35, 14.2)]; T.quad(...(s < 0 ? v : [v[1], v[0], v[3], v[2]]), ...U, FR); }
   },
 };
+// the east ends of both slabs: brick but for one upright strip of stone with a window to each of the three upper floors, over the door at Keenan (both halls' pages at residentiallife.nd.edu; Stanford's is half hidden, taken to be the same). No picture of the west ends was found: they stay plain
+const strip = (P, gbs, u, v0, v1, at) => stoneBay(face(P, u, v0, u, v1), gbs, at - v0, 1.75, 3.1, 11.2, [[3.7, 5.2], [6.55, 8.05], [9.4, 10.9]], 2);
 Object.assign(HALLS, {
-  [KEENAN](P, gbs) { footing(P, gbs, KEENAN_BOXES.slice(0, 2)); },
-  [STANFORD](P, gbs) { footing(P, gbs, STANFORD_BOXES.slice(0, 4)); const F = face(P, 157.2, 149.4, 176.9, 149.4); F.box(gbs.detail, F.L - 5.16, F.L - 5.04, 0, 0.12, 0.2, 11.2, [0.3, 0.17, 0.1]); }, // a copper rain pipe between the first two windows
+  [KEENAN](P, gbs) { footing(P, gbs, KEENAN_BOXES.slice(0, 2)); strip(P, gbs, 175.5, 92.8, 104.6, 99.2); },
+  [STANFORD](P, gbs) { footing(P, gbs, STANFORD_BOXES.slice(0, 4)); const F = face(P, 157.2, 149.4, 176.9, 149.4); F.box(gbs.detail, F.L - 5.16, F.L - 5.04, 0, 0.12, 0.2, 11.2, [0.3, 0.17, 0.1]); strip(P, gbs, 176.9, 149.4, 161.7, 156.4); }, // a copper rain pipe between the first two windows
   [PASQUERILLAS[1]](P, gbs, tint) { openings(P, gbs, tint, PASQUERILLAS[1]); },
   // the inner corner is glazed from the ground to the roof edge; under the wings the ground floor has wide openings with dark glass
   [PASQUERILLAS[0]](P, gbs, tint) {
