@@ -3,7 +3,7 @@
 // Wall shader and instance list use the same rule on the same snapshot of the camera position, so they always agree.
 import * as THREE from 'three';
 import { patch, limestone } from './materials.js';
-import { treeOpposite } from './opposite.js';
+import { homeAt, treeOpposite } from './opposite.js';
 import { GLASS_GLSL, ROOM_GLSL, glassUniforms } from './masonry.js';
 import { MidWindows } from './midwindows.js';
 
@@ -123,23 +123,24 @@ export function glassMaterial(kind) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0 }), r = openRect(kind);
   return patch(m, 'unitGlass' + kind, (sh) => {
     sh.uniforms.uCell = { value: new THREE.Vector3(...CELL[kind], kind === 9 ? 12 : 5.5) }; sh.uniforms.uRect = { value: new THREE.Vector4(r[0], r[1], r[2], r[3] + r[4]) }; glassUniforms(sh);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTilt; attribute vec4 aQuarry; varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed, vOpp;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTilt; attribute vec4 aQuarry; varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed, vOpp, vHome;')
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 gw = instanceMatrix * vec4(transformed, 1.0); vGW = (modelMatrix * gw).xyz; vGN = normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0)); vCell = uv; vTilt = aTilt; vQuarry = aQuarry;
         vOpp = dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz) > 1.004 ? 0.0 : 1.0; // a depth four parts in a thousand too great: no tree opposite
+        vHome = instanceMatrix[2].w > 0.0 ? 0.0 : 1.0; // a millionth in the bottom row, which moves nothing: offices and classrooms
         vSeed = mod(floor(dot(instanceMatrix[3].xyz, vec3(3.17, 5.31, 4.73)) + 0.25), 997.0);`)
       // the wall is cut open for the eye only, its shadow is whole: the pane asks for the sun a hand's breadth before the wall, or no blind would ever stand in the sun
       .replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0)) * 0.5;\n#endif\n#include <shadowmap_vertex>');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed, vOpp; uniform vec3 uCell; uniform vec4 uRect;` + GLASS_GLSL + ROOM_GLSL)
+      varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed, vOpp, vHome; uniform vec3 uCell; uniform vec4 uRect;` + GLASS_GLSL + ROOM_GLSL)
       .replace('#include <map_fragment>', `vec3 gV = normalize(vGW - cameraPosition), gW = normalize(vGN), roomCol; vec4 cover; float fine = 1.0 - smoothstep(0.008, 0.03, length(fwidth(vCell)));
-        float sd = floor(vSeed + 0.5); roomLook(vCell, gV, gW, sd, uRect, fine, roomCol, cover); diffuseColor.rgb = cover.rgb * cover.a;
+        float sd = floor(vSeed + 0.5); rmCurt = vHome; roomLook(vCell, gV, gW, sd, uRect, fine, roomCol, cover); diffuseColor.rgb = cover.rgb * cover.a;
         float lead = 0.0; if (vQuarry.w > 0.0) { vec2 e = min(vQuarry.xy, vQuarry.zw - vQuarry.xy), px = max(fwidth(vQuarry.xy), vec2(1e-5)), k = clamp((0.006 - e) / px + 0.5, 0.0, 1.0) * min(vec2(1.0), 0.012 / px + 0.0); lead = max(k.x, k.y); }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045), lead);`)
       .replace('#include <normal_fragment_maps>', `// hand-set panes never sit in one plane
         vec2 sash = vTilt + winTilt(sd); vec3 paneN = paneNormal(vGW, gW, sash, ${kind === 7 ? '0.45' : '1.0'}); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        glTree = vOpp; vec4 gl = glassAt(vGW, gV, paneN, gW); ${kind === 8 || kind === 10 || kind === 12 ? 'float scr = flyScreen(vCell, uRect, sd); gl.a *= 1.0 - 0.62 * scr; roomCol = mix(roomCol, vec3(0.012), 0.5 * scr);' : ''} totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - lead);`);
+        glTree = vOpp; vec4 gl = glassAt(vGW, gV, paneN, gW); ${kind === 8 || kind === 10 || kind === 12 ? 'float scr = flyScreen(vCell, uRect, sd); gl.a *= 1.0 - 0.62 * scr; roomCol = mix(roomCol, vec3(0.024), 0.4 * scr);' : ''} totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - lead);`);
   });
 }
 
@@ -147,7 +148,7 @@ export function glassMaterial(kind) {
 const PAINT = { 7: BRONZE, 8: WHITE, 10: [0.115, 0.09, 0.065], 11: SASH, 12: [0.27, 0.255, 0.225], 13: [0.50, 0.49, 0.45] };
 // cells: { k: facade kind, x, y, z: lower left corner, dx, dz: direction along the wall, sx, sy: stretch to the real bay, cx, cy, cz: centre }
 export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = null, cast = false, mid = 0, budget = 150000 }) {
-  const kinds = [0, 7, 8, 9, 10, 11, 12, 13], kits = {}, N = cells.length; for (const c of cells) c.bare = !treeOpposite(c.cx, -c.cz, -c.dz, -c.dx);
+  const kinds = [0, 7, 8, 9, 10, 11, 12, 13], kits = {}, N = cells.length; for (const c of cells) { c.bare = !treeOpposite(c.cx, -c.cz, -c.dz, -c.dx); c.work = !homeAt(c.cx, -c.cz); }
   const stoneM = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) }), true), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
   for (const k of kinds) {
     const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.userData.instances = {}; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
@@ -165,7 +166,7 @@ export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = nul
       if (far2 && d > r2 && dx * -c.dz + dz * c.dx <= 5) rest.push([d, c]);
       if (d > r2 || dx * -c.dz + dz * c.dx > 5) continue;                      // turned away from the camera
       const im = kits[c.k][0], a = im.instanceMatrix.array, o = n[c.k]++ * 16; if (n[c.k] > max) { n[c.k] = max; continue; }
-      const z = c.bare ? 1.004 : 1; M.set([c.dx * c.sx, 0, c.dz * c.sx, 0, 0, c.sy, 0, 0, -c.dz * z, 0, c.dx * z, 0, c.x, c.y, c.z, 1]); a.set(M, o); { const t = kits[c.k][1].instanceColor.array, q = o / 16 * 3, B = PAINT[c.k]; t[q] = c.f && B ? c.f[0] / B[0] : 1; t[q + 1] = c.f && B ? c.f[1] / B[1] : 1; t[q + 2] = c.f && B ? c.f[2] / B[2] : 1; }
+      const z = c.bare ? 1.004 : 1; M.set([c.dx * c.sx, 0, c.dz * c.sx, 0, 0, c.sy, 0, 0, -c.dz * z, 0, c.dx * z, c.work ? 1e-5 : 0, c.x, c.y, c.z, 1]); a.set(M, o); { const t = kits[c.k][1].instanceColor.array, q = o / 16 * 3, B = PAINT[c.k]; t[q] = c.f && B ? c.f[0] / B[0] : 1; t[q + 1] = c.f && B ? c.f[1] / B[1] : 1; t[q + 2] = c.f && B ? c.f[2] / B[2] : 1; }
     }
     for (const k of kinds) { for (const q of kits[k]) { q.count = n[k]; q.visible = n[k] > 0; } const b = kits[k][0].instanceMatrix; b.clearUpdateRanges(); b.addUpdateRange(0, n[k] * 16); b.needsUpdate = true; const t = kits[k][1].instanceColor; t.clearUpdateRanges(); t.addUpdateRange(0, n[k] * 3); t.needsUpdate = true; }
     let cut = R ? Math.sqrt(r2) - 0.6 : 0;

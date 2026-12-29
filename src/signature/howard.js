@@ -3,7 +3,7 @@
 import { brickTint } from '../halls.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
-import { CONC, GLOW, OAK, line, spandrel, sweep } from './south.js';
+import { CONC, OAK, line, spandrel, sweep } from './south.js';
 import { DARK, Face, WARM as LIME, WARM_D as LIME_D, gableBay, lean, joinWalls, rect, robed } from './sash.js';
 
 const ID = 152173956, AX = 0.0428, U = [[0, 0], [1, 0], [1, 1], [0, 1]], METAL = [0.085, 0.062, 0.05], VERD = [0.10, 0.165, 0.135], RED = [0.23, 0.13, 0.095], SLATE = [1.22, 1.2, 1.28], shade = (c, k) => c.map((v) => v * k);
@@ -70,10 +70,11 @@ export function drawHoward(b, gbs, tint) {
     // the double arch: moulded stone, five bosses to an arch, two carved squares above it; the brick pier with its lamp
     const field = 3.62, o = -0.02; for (const e of [-1, 1]) {
       const m = c + e * (half + r), l = (k) => line(r, sp, TWIN.rise, g - 0.3, k), open = (k) => line(r, sp, TWIN.rise, null, k);
-      sweep(trim, F, m, [[0, -0.5], [0, -0.2], [0.07, -0.18], [0.1, -0.1], [0.24, -0.09], [0.27, o]], open); spandrel(trim, F, m, open(0.2), field, o, LIME);
+      sweep(trim, F, m, [[0, -0.5], [0, -0.2], [0.06, -0.18], [0.09, -0.11], [0.27, -0.1], [0.30, -0.045], [0.33, 0.012], [0.38, 0.018], [0.41, o]], open); spandrel(trim, F, m, open(0.36), field, o, LIME);
+      { const a = open(0.08), z = open(0.385), J = shade(LIME_D, 0.5); for (let i = 1; i < a.length - 1; i += 2) { const p = a[i], q = z[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, k = [-(q[1] - p[1]) / d * 0.006, (q[0] - p[0]) / d * 0.006], at = (v, t) => [p[0] + (q[0] - p[0]) * v + k[0] * t, p[1] + (q[1] - p[1]) * v + k[1] * t], put = (u, v, o0, o1) => { const P4 = [[u, -1, o0], [u, 1, o0], [v, 1, o1], [v, -1, o1]].map(([w, t, e]) => { const c1 = at(w, t); return F.P(m + c1[0], e, c1[1]); }); fine.quad(...P4, ...U, J); fine.quad(...P4.reverse(), ...U, J); }; put(0.03, 0.6, -0.108, -0.097); put(0.6, 1, -0.05, 0.022); } } // the joints between the stones of the arch
       for (const k of [-1, 1]) { const s = m + k * r; plain.quad(...((a) => (k > 0 ? a.reverse() : a))([F.P(s, -0.5, g - 0.3), F.P(s, o, g - 0.3), F.P(s, o, sp), F.P(s, -0.5, sp)].reverse()), [0, 0], [0.3, 0], [0.3, 1.4], [0, 1.4], tint); }
-      { const a = open(0.17); for (const i of [2, 5, 9, 13, 16]) { const [x, y] = a[i]; F.box(fine, m + x - 0.055, m + x + 0.055, -0.1, -0.01, y - 0.055, y + 0.055, LIME); F.box(fine, m + x - 0.025, m + x + 0.025, -0.02, 0.015, y - 0.08, y + 0.08, shade(LIME, 0.85)); } }
-      for (const k of [-0.52, 0.52]) { const s = m + k, y = 3.36; F.box(fine, s - 0.17, s + 0.17, o, o + 0.03, y - 0.17, y + 0.17, LIME_D); leaf(fine, F, s, y, o + 0.05, 0.13, (e + 1) / 2 * 2 + (k > 0)); }
+      { const a = open(0.17); for (const i of [2, 5, 9, 13, 16]) { const [x, y] = a[i]; F.box(fine, m + x - 0.055, m + x + 0.055, -0.1, -0.01, y - 0.055, y + 0.055, LIME); leaf(fine, F, m + x, y, 0.0, 0.085, i); } }
+      for (const k of [-0.52, 0.52]) { const s = m + k, y = 3.36; F.box(fine, s - 0.2, s + 0.2, o, o + 0.05, y - 0.2, y + 0.2, LIME); F.flat(fine, s - 0.165, s + 0.165, y - 0.165, y + 0.165, o + 0.053, LIME_D); leaf(fine, F, s, y, o + 0.06, 0.15, (e + 1) / 2 * 2 + (k > 0)); }
     }
     F.box(plain, c - half, c + half, -0.5, 0.02, g - 0.4, sp + 0.2, tint, true); F.box(trim, c - half, c + half, -0.5, 0.05, sp + 0.2, field, LIME); for (const y of [2.5, 2.95]) F.box(fine, c - half, c + half, 0.05, 0.052, y, y + 0.02, shade(LIME_D, 0.6)); F.box(trim, c - half - 0.02, c + half + 0.02, -0.5, 0.07, 1.1, 1.25, LIME); lamp(gbs, F, c, 0.05, 2.35);
     for (const e of [-1, 1]) { // buttresses of brick on either side, with stone mould and gabled caps
@@ -84,7 +85,7 @@ export function drawHoward(b, gbs, tint) {
     const low = field, high = 6.6, f = east ? 0.3 : 0.02; F.pierce(trim, c - h, c + h, low, high, lights.map(rect), 0, LIME); for (const q of lights) F.sash(gbs, q, -0.01);
     if (east) {
       const band = (y0, y1, a, d, col) => { const x = [[-h, 0], [-h + 0.55, a], [h - 0.55, a], [h, 0]], z = [[-h, 0], [-h + 0.55, d], [h - 0.55, d], [h, 0]]; for (let i = 0; i < 3; i++) trim.quad(F.P(c + x[i][0], x[i][1], y0), F.P(c + x[i + 1][0], x[i + 1][1], y0), F.P(c + z[i + 1][0], z[i + 1][1], y1), F.P(c + z[i][0], z[i][1], y1), ...U, col); };
-      band(low - 0.06, low, 0.02, f, LIME_D); band(low, low + 0.12, f + 0.06, f + 0.06, LIME); band(low + 0.12, low + 0.2, f + 0.06, f, LIME_D); band(low + 0.2, 4.42, f, f, LIME); band(4.42, 4.5, f, f + 0.08, LIME_D); band(4.5, 4.6, f + 0.08, f + 0.08, LIME); band(4.6, 4.7, f + 0.08, 0.02, LIME); cut(fine, F, c, low + 0.32, f + 0.004, 'HOWARD HALL', 0.36, shade(LIME_D, 0.42));
+      band(low - 0.06, low, 0.02, f, LIME_D); band(low, low + 0.12, f + 0.06, f + 0.06, LIME); band(low + 0.12, low + 0.2, f + 0.06, f, LIME_D); band(low + 0.2, 4.42, f, f, LIME); band(4.42, 4.5, f, f + 0.08, LIME_D); band(4.5, 4.6, f + 0.08, f + 0.08, LIME); band(4.6, 4.7, f + 0.08, 0.02, LIME); cut(fine, F, c, low + 0.32, f + 0.004, 'HOWARD HALL', 0.36, shade(LIME_D, 0.6));
       for (let i = 0; i < 7; i++) { const s = c - 1.5 + i * 0.5; F.box(fine, s - 0.045, s + 0.045, f + 0.08, f + 0.12, 4.5, 4.6, shade(LIME, 0.9)); }
     } else {
       F.box(trim, c - h, c + h, 0, 0.08, low, low + 0.14, LIME); F.box(trim, c - h, c + h, 0, 0.06, high - 0.1, high + 0.08, LIME); for (let k = 0; k < 3; k++) F.box(trim, c - 0.12 - k * 0.08, c + 0.12 + k * 0.08, 0, 0.14 + k * 0.1, 3.75 + k * 0.15, 3.9 + k * 0.15, LIME); robed(fine, F, c, 0.2, 4.2, 1.6, LIME); F.box(trim, c - 0.26, c + 0.26, 0, 0.42, 6.0, 6.3, LIME); F.box(fine, c - 0.16, c + 0.16, 0, 0.32, 6.3, 6.7, LIME);
@@ -114,7 +115,7 @@ function disc(trim, fine, F, s, y, r, o) { const n = 20, ring = (a, b, o0, o1, c
 // the lantern: five-sided, dark metal, on a bracket
 function lamp({ trim, fine = trim }, F, s, o, y) {
   const c = o + 0.24, at = (k, z, i) => { const a = (i / 5) * 6.2832 + 0.3; return F.P(s + Math.cos(a) * k, c + Math.sin(a) * k, z); }, tube = (gb, k0, y0, k1, y1, col) => { for (let i = 0; i < 5; i++) gb.quad(at(k0, y0, i + 1), at(k0, y0, i), at(k1, y1, i), at(k1, y1, i + 1), ...U, col); };
-  F.box(trim, s - 0.09, s + 0.09, o, o + 0.05, y - 0.35, y + 0.05, DARK); F.box(trim, s - 0.03, s + 0.03, o, c, y - 0.05, y, DARK); tube(trim, 0.03, y - 0.08, 0.1, y, DARK); tube(trim, 0.1, y, 0.17, y + 0.5, GLOW); tube(trim, 0.2, y + 0.5, 0.05, y + 0.66, DARK); tube(fine, 0.03, y + 0.66, 0.005, y + 0.88, DARK);
+  F.box(trim, s - 0.09, s + 0.09, o, o + 0.05, y - 0.35, y + 0.05, DARK); F.box(trim, s - 0.03, s + 0.03, o, c, y - 0.05, y, DARK); tube(trim, 0.03, y - 0.08, 0.1, y, DARK); tube(trim, 0.1, y, 0.17, y + 0.5, [0.60, 0.58, 0.52]); tube(trim, 0.2, y + 0.5, 0.05, y + 0.66, DARK); tube(fine, 0.03, y + 0.66, 0.005, y + 0.88, DARK);
   for (let i = 0; i < 5; i++) for (const z of [0, 1]) { const a = (i / 5) * 6.2832 + 0.3, k = 0.115 + z * 0.045; F.box(fine, s + Math.cos(a) * k - 0.014, s + Math.cos(a) * k + 0.014, c + Math.sin(a) * k - 0.014, c + Math.sin(a) * k + 0.014, y + z * 0.25, y + 0.25 + z * 0.3, DARK); }
 }
 

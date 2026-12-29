@@ -114,8 +114,8 @@ export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, bric
       if (uStone > 0.5 && framed && vWPos.y - vOrg.y < 0.93) { isLs = uHasLs; isBk = 0.0; }           // limestone base course
       float lsK = isLs > 0.5 && uStone > 0.5 && framed && vWPos.y - vOrg.y < 0.93 ? 1.0 : 0.5; wlFrame(vWPos, wn, wUv);
       float qJ = 1.0;
-      if (framed && vDir.z > 0.5) { // limestone quoins at the outside corners, long and short by turns
-        float code = floor(vDir.z / 1000.0 + 1e-4), len = vDir.z - code * 1000.0, qh = (vWPos.y - vOrg.y - 1.06) / 0.4064, d0 = mod(code, 2.0) > 0.5 ? wUv.x : 99.0, d1 = code > 1.5 ? len - wUv.x : 99.0, d = min(d0, d1), odd = mod(floor(qh), 2.0), lq = mix(0.32, 0.56, d0 < d1 ? odd : 1.0 - odd);
+      if (framed && mod(vDir.z, 4000.0) > 0.5) { // limestone quoins at the outside corners, long and short by turns
+        float dz = mod(vDir.z, 4000.0), code = floor(dz / 1000.0 + 1e-4), len = dz - code * 1000.0, qh = (vWPos.y - vOrg.y - 1.06) / 0.4064, d0 = mod(code, 2.0) > 0.5 ? wUv.x : 99.0, d1 = code > 1.5 ? len - wUv.x : 99.0, d = min(d0, d1), odd = mod(floor(qh), 2.0), lq = mix(0.32, 0.56, d0 < d1 ? odd : 1.0 - odd);
         if (qh > 0.0 && len > 3.0 && d < lq) { isLs = uHasLs; isBk = 0.0; win = 0.0; float e = min(min(fract(qh), 1.0 - fract(qh)) * 0.4064, lq - d); qJ = mix(1.0, 0.62, (1.0 - smoothstep(0.004, 0.010, e)) * (1.0 - smoothstep(0.004, 0.03, fwidth(wUv.x)))) * (0.90 + 0.18 * mH(vec2(floor(qh), code + 7.0))); }
       } vec3 nbN = vec3(0.5, 0.5, 1.0), wallC = diffuseColor.rgb;
       if (isBk > 0.5) wallC = nbAlbedo(wUv, floor(vOrg.xz + 0.037), nbN); else if (isLs > 0.5) wallC = wlStone(lsK, wUv, (lsK > 0.75 ? vec2(0.0) : fc) + floor(vOrg.xz + 0.037), nbN) * qJ;
@@ -131,6 +131,7 @@ export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, bric
       vec3 roomCol = vec3(0.0); vec4 cover = vec4(0.0);
       if (win > 0.02) {
         vec2 px = fwidth(vRoughnessMapUv); float cellPx = max(length(px), 1e-4), fine = 1.0 - smoothstep(0.008, 0.03, cellPx), far = smoothstep(0.35, 1.2, cellPx);
+        if (framed && vDir.z > 3999.0) rmCurt = 0.0;
         roomLook(framed ? fr : vRoughnessMapUv, normalize(vWPos - cameraPosition), wn, seed, uRect, fine, roomCol, cover);
         roomCol = mix(roomCol, vec3(0.05), far); cover = mix(cover, vec4(0.30, 0.29, 0.26, 0.35), far);
       }

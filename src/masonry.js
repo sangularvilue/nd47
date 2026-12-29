@@ -127,21 +127,22 @@ export const ROOM_GLSL = NOISE + `
         vec2 cell = floor(uv) + seed; vec3 ro = vec3(fract(uv), 0.0);
         vec3 tt = (step(0.0, rd) - ro) / rd; float t = min(min(tt.x, tt.y), tt.z); vec3 hp = ro + rd * t;
         float r = mH(cell), r2 = mH(cell + 13.7), r3 = mH(cell + 29.1), r4 = mH(cell + 47.9), shd = 1.0 - clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0), lit = step(mix(0.84, 0.62, shd), r), warm = step(0.45, r4);
-        vec3 wall = r3 < 0.55 ? vec3(0.62, 0.58, 0.50) : r3 < 0.8 ? vec3(0.66, 0.67, 0.66) : r3 < 0.9 ? vec3(0.34, 0.42, 0.50) : vec3(0.52, 0.36, 0.26);
+        if (rmCurt < 0.5) warm = step(0.85, r4); // tubes in the ceiling, few desk lamps
+        vec3 wall = rmCurt < 0.5 ? (r3 < 0.6 ? vec3(0.64, 0.62, 0.56) : vec3(0.60, 0.62, 0.62)) : r3 < 0.55 ? vec3(0.62, 0.58, 0.50) : r3 < 0.8 ? vec3(0.66, 0.67, 0.66) : r3 < 0.9 ? vec3(0.34, 0.42, 0.50) : vec3(0.52, 0.36, 0.26);
         vec3 col = wall; float glow = 0.0;
         if (t == tt.z) {
           float dx = hp.x - 0.5 - (r2 - 0.5) * 0.4;
           if (hp.y < 0.24 && abs(dx) < 0.22) col = vec3(0.16, 0.11, 0.07);                                           // desk
-          if (hp.y > 0.38 && hp.y < 0.74 && r4 > 0.3 && abs(dx - 0.1) < 0.13) col = r2 < 0.4 ? vec3(0.05, 0.09, 0.22) : r2 < 0.7 ? vec3(0.62, 0.55, 0.40) : vec3(0.25, 0.07, 0.06);   // poster, picture
-          if (r3 > 0.45 && r3 < 0.75 && hp.y < 0.72 && hp.x > 0.72) col = mix(vec3(0.20, 0.12, 0.07), vec3(0.10 + 0.4 * mH(floor(vec2(hp.x * 46.0, hp.y * 9.0)) + seed)), step(0.22, fract(hp.y * 9.0)) * fine);   // bookcase
+          if (rmCurt > 0.5 && hp.y > 0.38 && hp.y < 0.74 && r4 > 0.3 && abs(dx - 0.1) < 0.13) col = r2 < 0.4 ? vec3(0.05, 0.09, 0.22) : r2 < 0.7 ? vec3(0.62, 0.55, 0.40) : vec3(0.25, 0.07, 0.06);   // poster, picture
+          if (r3 > 0.45 && r3 < 0.75 && hp.y < (rmCurt > 0.5 ? 0.72 : 0.26) && hp.x > 0.72) col = mix(vec3(0.20, 0.12, 0.07), vec3(0.10 + 0.4 * mH(floor(vec2(hp.x * 46.0, hp.y * 9.0)) + seed)), step(0.22, fract(hp.y * 9.0)) * fine);   // bookcase
           if (r3 < 0.3 && hp.y < 0.68 && hp.x < 0.24 && hp.x > 0.04) col = vec3(0.17, 0.10, 0.06);                     // door
           float q = length(vec2(hp.x - 0.5 - (r2 - 0.5) * 0.7, (hp.y - 0.36) * 1.2)); glow = lit * warm * (0.10 / (0.02 + q * q * 9.0)); // desk lamp on the wall
         } else if (t == tt.y) {
           if (rd.y > 0.0) { col = vec3(0.80); vec2 q = abs(fract(hp.xz * vec2(2.0, 2.0)) - 0.5); if (q.x < 0.10 && q.y < 0.34) glow = lit * (1.0 - warm) * 7.0; }
           else { col = r4 < 0.5 ? vec3(0.20, 0.13, 0.08) : vec3(0.24, 0.25, 0.27); if (r2 > 0.5 && abs(hp.x - 0.5) < 0.28 && hp.z > 0.3 && hp.z < 0.75) col = vec3(0.30, 0.10, 0.08); }
-        } else if (hp.y < 0.5 && r2 > 0.6 && hp.z > 0.35 && hp.z < 0.8) col = vec3(0.20, 0.15, 0.11);               // wardrobe on the side wall
+        } else if (rmCurt > 0.5 && hp.y < 0.5 && r2 > 0.6 && hp.z > 0.35 && hp.z < 0.8) col = vec3(0.20, 0.15, 0.11);               // wardrobe on the side wall
         vec3 lamp = mix(vec3(0.80, 0.92, 1.0), vec3(1.0, 0.66, 0.34), warm);
-        emi = col * (vec3(0.055, 0.063, 0.070) * mix(0.5, 1.0, clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0)) * exp(-hp.z * 2.6) + lamp * lit * (0.16 + glow) * (1.0 + 1.1 * shd) * (1.0 - 0.35 * hp.z)); // on the shaded side more people have a lamp on, and the eye has opened to it
+        emi = col * (vec3(0.055, 0.063, 0.070) * mix(1.35, 1.0, clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0)) * (0.36 + 0.64 * exp(-hp.z * 2.6)) /* daylight thrown back from wall to wall: without it an unlit room under a half drawn blind was pure black */ + lamp * lit * (0.16 + glow) * (1.0 + 1.1 * shd) * (1.0 - 0.35 * hp.z)); // on the shaded side more people have a lamp on, and the eye has opened to it
         // what hangs in the window
         vec2 wq = clamp((ro.xy - rect.xy) / (rect.zw - rect.xy), 0.0, 1.0); float h = mH(cell + 61.3), a = 0.0; vec3 cc = vec3(0.70, 0.67, 0.60); float fold = 1.0;
         if (rmCurt < 0.5 && h > 0.76) h = h < 0.88 ? 0.5 : 0.0;
