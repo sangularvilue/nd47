@@ -15,6 +15,7 @@ import { COURT, CAVE_END, CLEAR, BED, DAIS, daisStep, clamp, ss, lerp, fbm, topA
 import { Rocks, boulder, layWall, buildWall, buildMortar, buildCave, buildHollow, bakeGlow, rockSkin } from './grotto/stones.js';
 import { buildCourt, damp } from './grotto/court.js';
 import { buildStairs } from './grotto/stairs.js';
+import { buildRoots, buildIvy, needles } from './grotto/floor.js';
 import { buildCandles, buildFence, buildAltar, buildStatues, FENCE, FZ, ALTAR, LECTERN } from './grotto/fittings.js';
 
 claim(COURT.map((p) => (p[0] === CAVE_END ? [CAVE_END + 2.2, p[1]] : p))); // at the top level: walks are planned before anything here is built
@@ -60,7 +61,8 @@ export function buildGrotto(p, scene, world, facing, T) {
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) ok[j * (nu + 1) + i] = onHill(X(i), Z(j)) ? 1 : 0;
     const V = (k) => { let v = id.get(k); if (v == null) { const x = X(k % (nu + 1)), z = Z(Math.floor(k / (nu + 1))); id.set(k, v = pos.length / 3); pos.push(x, hillAt(x, z), z); } return v; };
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (ok[a] + ok[b] + ok[c] + ok[d] < 4) continue; idx.push(V(a), V(c), V(b), V(b), V(c), V(d)); }
-    const m = new THREE.Mesh(litterSheet(pos, idx, fade), litterMat(T)); m.castShadow = m.receiveShadow = true; m.name = 'grotto hillside'; g.add(m); }
+    const m = new THREE.Mesh(litterSheet(pos, idx, (x, z) => { const f = fade(x, z); return f + (f > 0.999 ? needles(x, z) : 0); }), litterMat(T)); m.castShadow = m.receiveShadow = true; m.name = 'grotto hillside'; g.add(m); }
+  { let map = null; if (!lite) { let done; waits.push(new Promise((r) => { done = r; })); map = loader.load(DIR + '../tex/bark_pine_diff.webp', done, undefined, done); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; } g.add(buildRoots(H, (x, z) => (onHill(x, z) ? hillAt(x, z) : null), map)); }
   // loose boulders over the bank, along the foot of the wall and round the bed
   const rocks = []; { const rng = mulberry(21), free = (x, z, r, k = 0.82) => rocks.every((q) => Math.hypot(q.x - x, q.z - z) > (q.r + r) * k), put = (x, z, r, flatness = 0.72, y = null, o = {}) => rocks.push({ x, z, r, a: r * (0.95 + rng() * 0.45), c: r * (0.8 + rng() * 0.3), b: r * (flatness + rng() * 0.22), y, yaw: rng() * 3.14, seed: rng() * 1e6 | 0, ...o });
     for (const [x, z, r] of [[8.4, -0.75, 0.52], [9.6, -1.1, 0.72], [10.9, -0.5, 0.62], [8.0, -2.1, 0.62], [9.2, -2.9, 0.66], [10.7, -2.5, 0.7], [7.9, -0.05, 0.36], [6.9, 0.55, 0.42], [11.9, 0.6, 0.66], [12.6, -1.6, 0.62]]) put(x, z, r);
@@ -89,6 +91,7 @@ export function buildGrotto(p, scene, world, facing, T) {
       for (let t = 0; t < 30000 && k < want; t++) { const x = lerp(-24.5, 18.5, pick()), z = lerp(-9, 6, pick()), far = x < -12 && pick() < 0.45; if (far || (x > -8.4 && x < 6.9) || !onHill(x, z) || fbm(x * 0.55 + seed * 3, z * 0.55) < (kinds[0] ? 0.5 : 0.53) || fade(x, z) < 0.6 || (x < -10.4 || x > 10.9 ? courtDist(x, z) < 0.25 : z > 0.1)) continue;
         const sc = lerp(s0, s1, pick()); if (beside(x, z, sc * 0.4) || rocks.some((r) => (r.x - x) ** 2 + (r.z - z) ** 2 < (r.r * 0.85 + sc * 0.12) ** 2)) continue; N.set(bank(x - 0.3, z) - bank(x + 0.3, z), 0.6, bank(x, z - 0.3) - bank(x, z + 0.3)).normalize(); tilt.setFromUnitVectors(up, N); q.setFromAxisAngle(up, pick() * 6.28).premultiply(tilt); im.setMatrixAt(k, m.compose(new THREE.Vector3(x, bank(x, z) - 0.01, z), q, new THREE.Vector3(sc, sc, sc))); im.setColorAt(k++, kinds[0] ? c.setHSL(0.26 + pick() * 0.05, 0.12 + pick() * 0.12, 0.3 + pick() * 0.14) : c.setHSL(0.3 + pick() * 0.18, 0.1 + pick() * 0.14, 0.62 + pick() * 0.24)); }
       im.count = k; im.castShadow = im.receiveShadow = true; im.customDepthMaterial = depth; im.computeBoundingSphere(); g.add(im); } }
+  if (!lite) g.add(buildIvy(load('ivy', true), rocks, bank, (x, z) => onHill(x, z) && fade(x, z) > 0.7 && !beside(x, z, 0.35)));
 
   // ---------- court and bed ----------
   const flag = new THREE.MeshStandardMaterial({ ...tex('sandstone'), vertexColors: true, color: 0xffffff, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }); packed(flag); damp(flag); flag.color.setRGB(1.36, 1.24, 1.03); g.add(SURF.mesh(buildCourt(flag, floorY)));
@@ -139,7 +142,10 @@ function litterMat(T) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), big = gn(vLit * 2.1 + 3.0) * 0.6 + gn(vLit * 5.7) * 0.4, fine = gn(vLit * 23.0) * 0.5 + gn(vLit * 61.0) * 0.5;
         diffuseColor.rgb = mix(diffuseColor.rgb, gl * vec3(1.16, 0.97, 0.78), 0.62) * mix(0.3, 0.62, big);
-        vec4 lf = texture2D(uFallen, vLit + vec2(0.37, 0.11)); float th = mix(0.86, 0.3, smoothstep(0.25, 0.75, gn(vLit * 1.3 + 9.0) * 0.6 + big * 0.4)), on = smoothstep(th - 0.03, th + 0.03, lf.a), kind = gh(vec2(floor(lf.a * 61.0), 7.0));
+        float nd = clamp(vEdge - 1.0, 0.0, 1.0) * smoothstep(0.2, 0.5, big + 0.25 * vEdge - 0.25), px = max(length(dFdx(vLit)), length(dFdy(vLit))), st = 0.0; // under evergreens old needles, laid criss-cross, rust on top and grey-brown below, with bare earth where they are thin
+        for (int i = 0; i < 4; i++) { float a = float(i) * 0.83 + 0.4; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * vLit; st = max(st, gn(q * vec2(34.0, 420.0) + float(i) * 17.0) * (0.7 + 0.1 * float(i))); }
+        st = mix(smoothstep(0.42, 0.8, st), 0.5, smoothstep(0.0009, 0.004, px)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.052, 0.034, 0.022), vec3(0.2, 0.118, 0.066), st) * (0.55 + 0.9 * big), nd * 0.85);
+        vec4 lf = texture2D(uFallen, vLit + vec2(0.37, 0.11)); float th = mix(0.86, 0.3, smoothstep(0.25, 0.75, gn(vLit * 1.3 + 9.0) * 0.6 + big * 0.4)) + 0.42 * nd, on = smoothstep(th - 0.03, th + 0.03, lf.a), kind = gh(vec2(floor(lf.a * 61.0), 7.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, lf.rgb * mix(vec3(0.34, 0.21, 0.11), mix(vec3(0.52, 0.31, 0.09), vec3(0.36, 0.12, 0.05), step(0.72, kind)), step(0.45, kind)) * 1.7, on);
         if (vEdge < 0.995 && vEdge + (big * 0.45 + fine * 0.4 + on * 0.3 + gl - 0.75) * 0.8 < 0.5) discard;`);
   });
