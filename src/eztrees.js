@@ -26,7 +26,7 @@ const RAMP = {
   locust: ['#6e7c3a', '#8f843a', '#a78638', '#b08336', '#a47536'],
   birch: ['#667a36', '#88803a', '#a5863a', '#ae843a', '#a07338'],
   pinoak: ['#5f6a34', '#80683a', '#8c5c3c', '#85483a', '#6d3a32'], arbor: ['#2e4025', '#364a29', '#40552f'],
-  pine: ['#33472f', '#3c523a', '#475f47'], spruce: ['#2d4227', '#354d2d', '#405836'], hemlock: ['#27382a', '#2e4331', '#3a533f'], blue: ['#324441', '#3d4f4d', '#516562'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
+  pine: ['#33492a', '#3c5433', '#47603c'], spruce: ['#2d4227', '#354d2d', '#405836'], hemlock: ['#27382a', '#2e4331', '#3a533f'], blue: ['#324441', '#3d4f4d', '#516562'], jmaple: ['#5d6638', '#7a6c3e', '#8f6440', '#8a4c3c'], purple: ['#4d2530', '#5c2a33', '#6a3036'],
   copper: ['#84583a', '#966840', '#a67846', '#ad8650'], weep: ['#273b24', '#2f4727', '#3b542e'], dark: ['#283926', '#304227', '#3e512d'], holly: ['#2f4a2c', '#3b5832', '#4c693a'],
 };
 // Living colours of maples, measured on photographs in sun (hue 38 to 60 degrees for the yellow ones): a leaf in October is as bright as paint, the brown comes only when it is dry
@@ -115,7 +115,7 @@ const FOLD = `
     turn = vec2(h.x < 0.5 ? -1.0 : 1.0, h.y < 0.35 ? -1.0 : 1.0); return (c + 0.012 + 0.976 * ((g - q - 0.5) * turn + 0.5)) * 0.25; }`;
 const CUTOUT = `
   #ifdef NEEDLES
-  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, (NEEDLES > 5.0 ? mix(0.96, 0.76, smoothstep(36.0, 80.0, px)) : 0.64), STROKE(0.0)), NEEDLES > 5.0 ? smoothstep(1.5, 16.0, px) : smoothstep(3.0, 26.0, px))) discard; }
+  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(NEEDLES > 5.0 ? 0.015 : 0.04, (NEEDLES > 5.0 ? mix(1.2, 0.84, smoothstep(36.0, 80.0, px)) : 0.64), STROKE(0.0)), NEEDLES > 5.0 ? smoothstep(1.5, 16.0, px) : smoothstep(3.0, 26.0, px))) discard; }
   #else
   { float px = FOOT * 2048.0 * (1.0 + FOLDK); if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }
   #endif
@@ -287,7 +287,7 @@ const leafBegin = (mid, shrub, limbed, needles) => `
 export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uTop = { value: V.top };
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
-  if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = ''; if (V.needle && V.baked) m.defines.NEEDLES = V.sp === 'pine' ? '10.0' : '3.0'; if (V.sp === 'pine') m.defines.PINE = '0.32';
+  if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = ''; if (V.needle && V.baked) m.defines.NEEDLES = V.sp === 'pine' ? '15.0' : '3.0'; if (V.sp === 'pine') m.defines.PINE = '0.32';
   patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : ''), (sh) => {
     share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.045, 0.045, 0.04, 0.04, 0.026, 0.024, 0.032, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 }, uReach, uOn });            // needles let hardly any light through
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun; ${V.needle ? `varying float vNd; uniform vec4 uReach; uniform float uOn; ${NEARNESS}` : ''}`)
@@ -580,7 +580,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const s = h / v.top, wide = slim * girth * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
-    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 1.0 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else { c1.b *= 1.2; c2.r *= 0.95; c2.b *= 1.25; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
+    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 0.77 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else { c1.b *= 1.2; c2.r *= 0.95; c2.b *= 1.25; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
     // leaves keep their real size whatever the tree's scale
     return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };
