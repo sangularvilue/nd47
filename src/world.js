@@ -13,7 +13,7 @@ import { SURF } from './surface.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
 import { OPEN, openRect, PIER, uSnap } from './windows.js';
 import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
-import { roofSkin, plainGlass } from './masonry.js';
+import { roofSkin, plainGlass, furnishPanes } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { posts, prepareSignature, solids } from './signature.js';
 import { MAIN, mainOutline, mainSolids } from './signature/mainwalk.js';
@@ -428,7 +428,7 @@ export function buildWorld(data, T, scene, env) {
     outdoorGround(scene, data, out, { stone: trimM, tiles: splitTiles, lite: T.lite, earth: S?.rock_boulder_dry && tintOf('rock_boulder_dry', 0xffffff) ? decal(addDetail(new THREE.MeshStandardMaterial(S.set('rock_boulder_dry', 0.5, { color: 0xffffff, vertexColors: true, roughness: 1, roughnessMap: null, normalScale: new THREE.Vector2(0.35, 0.35) })), 5.3, 0.6, tintOf('rock_boulder_dry', 0xffffff))) : null, mat: decal(S?.concrete_pavement ? addDetail(new THREE.MeshStandardMaterial(S.set('concrete_pavement', 1, { color: 0xffffff, vertexColors: true })), 4.3, 0.3, tintOf('concrete_pavement', 0xffffff)) : new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true })) });
     scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70), ...nearOnly(detail, trimM, T.lite ? 96 : 64, T.lite ? 80 : 120, less)); // detail: thin parts of the signature halls
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
-    mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })));
+    mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })), true, furnishPanes);
     mk(units, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.3 }));
   }
 

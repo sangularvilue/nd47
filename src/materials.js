@@ -136,10 +136,10 @@ export function facadePatch(mat, { bay, floor, depth = 5.5, stone = 1, key, bric
       }
       diffuseColor.rgb = mix(diffuseColor.rgb, cover.rgb * cover.a, win);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      if (win > 0.02) { vec4 gl = glassLook(normalize(vWPos - cameraPosition), paneN); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * win; }`)
+      if (win > 0.02) { vec4 gl = glassAt(vWPos, normalize(vWPos - cameraPosition), paneN, wn); ${key[0] === '8' ? 'float scr = flyScreen(fr, uRect, seed); gl.a *= 1.0 - 0.62 * scr; roomCol = mix(roomCol, vec3(0.012), 0.5 * scr);' : ''} totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * win; }`)
       .replace('#include <normal_fragment_maps>', `
         if (isBk > 0.5 || isLs > 0.5) normal = wlNormal(nbN); else normal = normalize(tbn * (texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0)); vec3 paneN = wn;
-        if (win > 0.02) { vec2 pane = floor(fr * vec2(6.0, 9.0)) + fc * 7.0 + floor(vOrg.xz + 0.037); paneN = paneNormal(vWPos, wn, vec2(mH(pane), mH(pane + 5.3)) * 2.0 - 1.0, 1.0); normal = normalize(mix(normal, (viewMatrix * vec4(paneN, 0.0)).xyz, win)); }`)
+        if (win > 0.02) { vec2 pane = floor(fr * vec2(6.0, 9.0)) + fc * 7.0 + floor(vOrg.xz + 0.037); paneN = paneNormal(vWPos, wn, (vec2(mH(pane), mH(pane + 5.3)) * 2.0 - 1.0) * (1.0 - smoothstep(0.02, 0.06, length(fwidth(vRoughnessMapUv)))) * 0.8 + (framed ? winTilt(seed) : vec2(0.0)), 1.0); normal = normalize(mix(normal, (viewMatrix * vec4(paneN, 0.0)).xyz, win)); }`)
       .replace('#include <aomap_fragment>', 'if (isBk > 0.5) ' + SHADE_GLSL)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = isBk > 0.5 || isLs > 0.5 ? wlR : fMask.g;`);
     wallLight(sh);
