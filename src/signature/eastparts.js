@@ -1,5 +1,6 @@
 // Parts from which the halls of the east campus are drawn: a wall as a plane with holes, windows, gables, towers, doorways. All goes into the shared builders
 import { W } from '../geo.js';
+import { TER, baseOf } from '../terrain.js';
 import { leaf, lobby, sill } from './hardware.js';
 
 export const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6, shade = (c, k) => c.map((v) => v * k);
@@ -166,4 +167,12 @@ export function diaper(F, gbs, s0, s1, eave, peak, o, tint, { step = 1.15, from 
 export function tiers(P, gbs, u0, h0, u1, h1, v0, v1, n, col = [0.5, 0.51, 0.52]) {
   const T = gbs.trim, d = Math.sign(u1 - u0), q = (u, v, y) => W(P(u, v), y), put = (a, b, c, e, k) => T.quad(...(d < 0 ? [a, b, c, e] : [b, a, e, c]), ...U, k);
   for (let i = 0; i < n; i++) { const a = u0 + (u1 - u0) * i / n, b = u0 + (u1 - u0) * (i + 1) / n, y = h0 + (h1 - h0) * (i + 1) / n, z = i ? h0 + (h1 - h0) * i / n : -1; put(q(a, v0, z), q(a, v1, z), q(a, v1, y), q(a, v0, y), shade(col, 0.7)); put(q(a, v0, y), q(a, v1, y), q(b, v1, y), q(b, v0, y), col); }
+}
+// the net of a volleyball court across the middle of p -> q, h to either side: two posts, pale tapes round a dark net of 10 cm (usual sizes; a strand is drawn 7 mm wide, or it would be lost)
+export function courtNet(b, gbs, p, q, h) {
+  const F0 = new Face(p, q), m = F0.xy(F0.L / 2), F = new Face(m, [m[0] + F0.d[0], m[1] + F0.d[1]]), fine = gbs.fine || gbs.trim, base = baseOf(b), y = TER.h(...m) - base, TAPE = [0.6, 0.6, 0.57], NET = [0.035, 0.035, 0.038], e = h - 0.55;
+  for (const k of [-1, 1]) { const s = k * h, g = TER.h(...F.xy(s)) - base; F.box(gbs.trim, s - 0.05, s + 0.05, -0.05, 0.05, g - 0.2, y + 2.55, [0.2, 0.2, 0.2]); for (const v of [1.46, 2.4]) F.box(fine, Math.min(k * e, s), Math.max(k * e, s), -0.004, 0.004, y + v - 0.004, y + v + 0.004, NET); }
+  const bar = (a, c, y0, y1, col, o = 0.006) => { F.flat(fine, a, c, y0, y1, o, col); fine.quad(F.P(c, -o, y0), F.P(a, -o, y0), F.P(a, -o, y1), F.P(c, -o, y1), ...U, col); };
+  bar(-e, e, y + 2.36, y + 2.43, TAPE, 0.009); bar(-e, e, y + 1.43, y + 1.48, TAPE, 0.009); for (const k of [-1, 1]) bar(k * e - 0.025, k * e + 0.025, y + 1.43, y + 2.43, TAPE, 0.009);
+  for (let v = 1.55; v < 2.35; v += 0.1) bar(-e, e, y + v, y + v + 0.007, NET); const n = Math.round(2 * e / 0.1); for (let i = 1; i < n; i++) { const s = -e + 2 * e * i / n; bar(s - 0.0035, s + 0.0035, y + 1.45, y + 2.38, NET); }
 }

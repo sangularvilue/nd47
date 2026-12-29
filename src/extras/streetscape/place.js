@@ -31,7 +31,7 @@ export class Site {
   axis(x, y) { const l = this.ld; if (!l) return false; const dx = x - l.face[0], dy = y - l.face[1], u = dx * l.dir[0] + dy * l.dir[1], v = dx * l.out[0] + dy * l.out[1]; return Math.abs(u) < 10 && v > -2 && v < 90; } // photographs show none on the mural's axis
   clear(x, y, r, { way = r, paved = false, wall = r + 0.3, tree = r + 0.35 } = {}) {
     if (this.axis(x, y) || (!paved && this.way(x, y, way + 1) < way) || this.wall(x, y, wall + 0.5) < wall || this.tree(x, y, tree + 0.5) < tree || this.item(x, y, r + 0.6) < r) return false;
-    const on = this.on(x, y); if (on.includes('building') || on.some((t) => ['water', 'fountain', 'pitch', 'turf', 'court', 'track', 'cemetery', 'sand', 'playground'].includes(t)) || (!paved && on.some((t) => t === 'parking'))) return false;
+    const on = this.on(x, y); if (on.includes('building') || on.some((t) => ['water', 'fountain', 'pitch', 'turf', 'court', 'track', 'cemetery', 'sand', 'playground'].includes(t)) || (!paved && on.some((t) => t === 'parking' || t === 'asphalt'))) return false;
     if (!paved && inGQ(x, y)) for (let k = 0; k < 8; k++) if (gqPaved(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r)) return false;
     return true;
   }
