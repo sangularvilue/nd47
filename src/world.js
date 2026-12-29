@@ -433,10 +433,10 @@ export function buildWorld(data, T, scene, env) {
     }
     const m = new THREE.Mesh(f.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, transparent: false }));
     m.castShadow = true; if (f.count) scene.add(m);
-    if (wire.count) { const mw = patch(new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.7, metalness: 0.2, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'wire', (sh) => { // diamonds of 6 cm, far off only their mean
+    if (wire.count) { const mw = patch(new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.7, metalness: 0.2, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'wire', (sh) => { // wires 5 cm apart and 3.6 mm thick, far off only their mean
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWire = uv;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
-        { vec2 q = vec2(vWire.x + vWire.y, vWire.x - vWire.y) / 0.085, w = fwidth(q) + 1e-4, d = abs(fract(q) - 0.5); vec2 l = 1.0 - smoothstep(vec2(0.045), vec2(0.045) + w, 0.5 - d); diffuseColor.a = mix(max(l.x, l.y), 0.24, smoothstep(0.3, 0.8, max(w.x, w.y))); }`); }); const o = new THREE.Mesh(wire.build(), mw); o.receiveShadow = true; o.renderOrder = 2; scene.add(o); }
+        { vec2 q = vec2(vWire.x + vWire.y, vWire.x - vWire.y) / 0.0707, w = fwidth(q) + 1e-4, d = abs(fract(q) - 0.5); vec2 l = clamp((vec2(0.036) + 0.5 * w - 0.5 + d) / w, 0.0, 1.0) * min(vec2(1.0), 0.072 / w + 0.35); diffuseColor.a = mix(max(l.x, l.y), 0.15, smoothstep(0.3, 0.8, max(w.x, w.y))); }`); }); const o = new THREE.Mesh(wire.build(), mw); o.receiveShadow = true; o.renderOrder = 2; scene.add(o); }
     if (rw.count) for (const [g, mat] of [[rw, wallSkin(new THREE.MeshStandardMaterial({ color: 0xd2ccc2 }), { kind: 'tooled', key: 'rw' })], [cap, limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), true)]]) { const o = new THREE.Mesh(g.build(), mat); if (g === rw) o.geometry.deleteAttribute('color'); o.castShadow = o.receiveShadow = true; scene.add(o); }
   }
 

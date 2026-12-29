@@ -4,6 +4,7 @@
 import { brickTint } from '../halls.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
+import { courtNet } from './eastparts.js';
 import { COPPER, DARK, Face, LIME, LIME_D, rect } from './sash.js';
 
 const LYONS = 152173982, BLOCK = LYONS + 2 ** 32, U = [[0, 0], [1, 0], [1, 1], [0, 1]], B = 1.6;
@@ -134,12 +135,7 @@ function stones(b, gb) {
 }
 // the net on the sand court of the lawn (size of the sand: survey; posts and net at the usual 2.4 m, assumed)
 const SAND = [[-321.4, -198.9], [-325.7, -184.5], [-349.1, -191.4], [-344.7, -205.8]];
-function net(b, gbs) {
-  const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], F0 = new Face(m(SAND[1], SAND[2]), m(SAND[3], SAND[0])), h = 4.9, F = Face.at(F0.xy(F0.L / 2, 0), F0.d), fine = gbs.fine || gbs.trim, y = TER.h(...F.xy(0, 0)) - baseOf(b);
-  for (const e of [-1, 1]) { const s = e * h, g = TER.h(...F.xy(s, 0)) - baseOf(b); F.box(gbs.trim, s - 0.05, s + 0.05, -0.05, 0.05, g - 0.2, y + 2.5, [0.2, 0.2, 0.2]); }
-  const bar = (s0, s1, y0, y1, col) => { F.flat(fine, s0, s1, y0, y1, 0.006, col); const q = [F.P(s1, -0.006, y0), F.P(s0, -0.006, y0), F.P(s0, -0.006, y1), F.P(s1, -0.006, y1)]; fine.quad(...q, ...U, col); };
-  bar(-h, h, y + 2.36, y + 2.43, [0.6, 0.6, 0.57]); bar(-h, h, y + 1.42, y + 1.46, [0.5, 0.5, 0.47]); for (let i = 1; i < 5; i++) bar(-h, h, y + 1.44 + i * 0.185, y + 1.452 + i * 0.185, DARK); for (let i = 1; i < 32; i++) bar(-h + i * h / 16, -h + i * h / 16 + 0.012, y + 1.45, y + 2.38, DARK);
-}
+const net = (b, gbs) => { const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; courtNet(b, gbs, m(SAND[1], SAND[2]), m(SAND[3], SAND[0]), 4.9); };
 
 // the steps down beyond the arch walk, with their brown rails: street picture; exact place by the fall of the ground (assumed)
 const STAIR = { x: -318.6, y: -244.2, wide: 2.4, flat: 3.2, n: 6, tread: 0.32 };
