@@ -19,9 +19,11 @@ const TREES = [
   ...ARBOR.flatMap((l) => along(l, 1.95)).map(([x, y]) => [x + 0.2 * wob(x, y, 3), y + 0.2 * wob(x, y, 5), 5.5 + 1.1 * wob(x, y, 7), 'arborrow']),
   ...YOUNG.map(([x, y]) => [x, y, 6 + wob(x, y, 7), 'youngmaple']),
 ];
-// the clipped yews of Alumni and Dillon: broad dark domes; heights of the row in the lidar of 2017: 2 to 4 m, mostly 3
-const YEWS = [[-47.3, -349.6], [-43.8, -349.4], [-40.3, -349.3], [-36.8, -349.2], [-33.3, -349], [-29.8, -348.9], [-26.3, -348.8], [-22.8, -348.7], [-19.3, -348.5], [-13.7, -346.3], [-6.8, -346.1],
-  [-77.8, -351.5], [-80.8, -351.6], [-83.8, -351.7], [-86.8, -351.9], [-92.6, -350.2], [-98.8, -350.4], [-102.3, -353.7], [-105.3, -353.8], [-108.2, -353.9], [-111.2, -354]];
+// the clipped yews of Alumni and Dillon, [x, y, height, form]: domes, cones and broad ones, no two alike. Those beside Dillon's north door and in the row east of it stand and measure as in the
+// lidar of 2017 (3.0 to 3.7 m), those beside Alumni's door by what the trees over them leave of it; the others: 2 to 4 m there, single heights and all forms by eye
+const [B, C, W] = ['bigyew', 'yewcone', 'yewbroad'], DOOR = [[-15.3, -347.4, 3.3, C], [-6.9, -347.4, 3, B], [-90.2, -351.3, 3.2, C], [-98.8, -351.2, 3.5, W]];
+const YEWS = [[-47.3, -349.6, 2.9, W], [-43.8, -349.4, 2.5, B], [-40.3, -349.3, 3.2, C], [-36.8, -349.2, 2.7, B], [-33.3, -349, 2.4, W], [-29.8, -348.9, 3.1, B], [-26.3, -348.8, 2.6, C], [-22.8, -348.7, 3.3, B], [-19.3, -348.5, 2.7, W],
+  [-77.6, -352.4, 2.8, B], [-80.7, -352.4, 3, C], [-84, -351.9, 3.7, W], [-87.3, -352.4, 3, B], [-102.6, -353.7, 2.6, C], [-105.6, -353.8, 3, B], [-108.8, -353.9, 3.3, W], [-112.2, -354, 3.5, C], ...DOOR];
 // Sandner Hall: round bushes at the corners of the brick floor before the porch, larger ones across the walk on its south side: [x, y, height, kind]
 const SANDNER = [[-70, 69.7, 1.3, 'round'], [-70.3, 62.6, 1.2, 'round'], [-68, 70.6, 1.2, 'viburnum'], [-68.6, 57.3, 1.25, 'round'], [-66.2, 57.2, 1.6, 'viburnum'], [-64.3, 57.4, 1.75, 'viburnum'], [-62.7, 57.1, 1.6, 'viburnum']];
 const TALL = { round: 1.14, viburnum: 1.3 };
@@ -37,14 +39,14 @@ export function prepareSites(data) {
   if (b) { const c = Math.cos(b.ax), s = Math.sin(b.ax), P = (u, v) => [u * c - v * s, u * s + v * c]; (data.ivy ||= []).push({ a: P(267.6, -272.6), c: P(267.6, -277.35), h: 7.6, base: b.g - 223, seed: 5, turns: 4 }); }
 }
 // The four yews beside the doors stand in beds of bark that run out from the wall into the landing, their front rounded off, as the pictures show the row beside them; how far they run is assumed
-const doorBeds = YEWS.filter(([x, y]) => y > -350.5 && (x > -15 || (x < -90 && x > -100))).map(([x, y], k) => {
+const doorBeds = DOOR.map(([x, y], k) => {
   const len = 3.2, a = [x + len / 2, y - 1.75], u = [-1, 0], n = [0, 1], D = (s) => { const e = Math.max(0, Math.min(1, Math.min(s, len - s) / 1.25)); return (3.0 + 0.09 * Math.sin(s * 1.9 + k * 2)) * (0.36 + 0.64 * Math.sqrt(1 - (1 - e) ** 2)); }, o = [[a[0], a[1] + 0.02]];
   for (let i = 0; i <= 14; i++) o.push([a[0] - len * i / 14, a[1] + D(len * i / 14)]); o.push([a[0] - len, a[1] + 0.02]); return { o, a, u, n, len, D, b: null, hand: true, paved: true };
 });
 export function sites(plan) { plan.beds.push(...doorBeds);
   const put = (t, x, y, k, tall, long = 1) => { const r = 0.7 * (HALF[t] || 0.5) * k; plan.plants = plan.plants.filter((q) => !(HALF[q[0]] > 0.5 || q[0] === 'cone') || q.hand || dist([q[1], q[2]], x, y) > r + 0.8);
     const p = [t, x, y, hash1(Math.round(x * 10) + Math.round(y * 10) * 17) * 6.283, k, long, -1, hash1(Math.round(x * 10) * 5 + Math.round(y * 10))]; p.hand = true; p.tall = tall; p.deep = long; plan.plants.push(p); plan.solid?.push([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]); };
-  for (const [x, y] of YEWS) { const h = 2.75 + 0.8 * wob(x, y, 7), k = 1 + 0.2 * wob(x, y, 11); put('bigyew', x, y, k, h / 2.7 / k); }
+  for (const [x, y, h, t] of YEWS) { const k = 0.35 + 0.65 * h / 3 + 0.1 * wob(x, y, 11); put(t, x, y, k, h / 2.7 / k); }
   for (const [x, y, h, t] of SANDNER) { const k = h / TALL[t]; put(t, x, y, k, 1, 1.12); }
   return plan;
 }
