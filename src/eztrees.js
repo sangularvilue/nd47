@@ -53,16 +53,19 @@ const image = (url) => new Promise((ok, no) => { const i = new Image(); i.onload
 const OPEN = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);              // cells whose cut-out is done by CUTOUT and keeps the plain average
 // a canvas that has been read holds its pixels until somebody collects it: on a phone that is long after they are needed
 const drop = (c) => { c.width = c.height = 0; };
+const DRAWN = [10]; // cells whose smaller sizes are not averaged but drawn anew (tools/foliage/needle_cells.py): averaged, needles run together into patches that look like leaves. Tried on spruce and hemlock too: there it only made holes
 async function loadSprays(url, small) { // small: starts one step down
-  const im = await image(url), W = im.height, c = document.createElement('canvas'); c.width = im.width; c.height = W;
+  const [im, fa] = await Promise.all([image(url), image(url.replace('sprays', 'sprays_far'))]), W = im.height, c = document.createElement('canvas'); c.width = im.width; c.height = W;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const s = g.getImageData(0, 0, im.width, W).data; drop(c);
   let cur = new Uint8ClampedArray(W * W * 4), w = W; for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const o = ((W - 1 - y) * W + x) * 4, a = (y * im.width + x) * 4; cur[o] = s[a]; cur[o + 1] = s[a + 1]; cur[o + 2] = s[a + 2]; cur[o + 3] = s[a + W * 4]; }
   const cell = (d, w, k, fn) => { const n = w / 4, x0 = (k % 4) * n, y0 = (k >> 2) * n; for (let y = y0; y < y0 + n; y++) for (let x = x0; x < x0 + n; x++) fn((y * w + x) * 4 + 3); };
   const cover = Array.from({ length: 16 }, (_, k) => { let n = 0; cell(cur, w, k, (i) => { if (cur[i] > CUT * 255) n++; }); return n / (w * w / 16); });
   const mips = [{ data: cur, width: w, height: w }];
+  { c.width = fa.width; c.height = fa.height; } const g2 = c.getContext('2d', { willReadFrequently: true }); g2.drawImage(fa, 0, 0); const F = g2.getImageData(0, 0, fa.width, fa.height).data, fw = fa.width; drop(c);
   let raw = cur;
   while (w > 1) {
     const h = w >> 1, d = new Uint8ClampedArray(h * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) { const a = (y * 2 * w + x * 2) * 4, b = a + 4, e = a + w * 4, f = e + 4, o = (y * h + x) * 4; for (let k = 0; k < 4; k++) d[o + k] = (raw[a + k] + raw[b + k] + raw[e + k] + raw[f + k] + 2) >> 2; }
+    const n = h / 4; if (n >= 16 && n <= 256) DRAWN.forEach((k, i) => { const r = i * 256, x1 = 512 - 2 * n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const o = ((h - 1 - (k >> 2) * n - y) * h + (k % 4) * n + x) * 4, a = ((r + y) * fw + x1 + x) * 4; d[o] = F[a]; d[o + 1] = F[a + 1]; d[o + 2] = F[a + 2]; d[o + 3] = F[a + 2048]; } });
     raw = d; w = h; const out = d.slice();
     if (w >= 16) for (let k = 0; k < 16; k++) { if (OPEN.has(k)) continue; const hist = new Uint32Array(256); let n = 0; cell(d, w, k, (i) => { hist[d[i]]++; n++; }); let t = 255, acc = 0; while (t > 1 && acc + hist[t] < cover[k] * n) acc += hist[t--]; const f = Math.min(6, CUT * 255 / Math.max(4, t)); cell(d, w, k, (i) => { out[i] = d[i] * f; }); }
     else for (let i = 3; i < out.length; i += 4) if (((i >> 2) / w | 0) >= w / 4) out[i] = Math.min(255, d[i] * 1.7);
@@ -106,7 +109,7 @@ const SPOT = `
   #ifdef NEEDLES
   // Needles too thin for a pixel are drawn as fine strokes that run out from the foot of the spray, one pixel wide: never as patches the size of a leaf
   #define STROKE(s) stroke(vMapUv, FOOT, s)
-  float stroke(vec2 uv, float foot, float s) { vec2 u = uv * 4.0, c = floor(u), q = u - c - vec2(0.5, -0.1); float l = exp2(ceil(log2(max(foot * 4.0, 1e-5)))), r = length(q), a = floor(atan(q.x, q.y) * exp2(floor(log2(max(r / l, 1.0))))), k = floor(r / (l * NEEDLES) + fract(sin(a * 12.9898 + c.x * 7.1 + c.y * 3.7) * 43758.5453)); return fract(sin(dot(vec2(a, k) + c * 17.0, vec2(12.9898, 78.233)) + s) * 43758.5453); }
+  float stroke(vec2 uv, float foot, float s) { vec2 u = uv * 4.0, c = floor(u), q = u - c - vec2(0.5, -0.1); if (NEEDLES > 5.0) { c.x += 0.5 * step(0.0, q.x); q.x -= q.x < 0.0 ? -0.25 : 0.25; } float l = exp2(ceil(log2(max(foot * 4.0, 1e-5)))), r = length(q), a = floor(atan(q.x, q.y) * exp2(floor(log2(max(r / l, 1.0))))), k = floor(r / (l * NEEDLES) + fract(sin(a * 12.9898 + c.x * 7.1 + c.y * 3.7) * 43758.5453)); return fract(sin(dot(vec2(a, k) + c * 17.0, vec2(12.9898, 78.233)) + s) * 43758.5453); }
   #endif
   float spot(vec2 p) { float l = max(length(dFdx(p)), length(dFdy(p))), s = exp2(ceil(log2(max(l, 1e-7)))); vec2 c = floor(p / s); return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }`;
 // From some way off a card shows its twig four times at half size, each copy turned another way: many small leaves for the same two triangles
@@ -115,7 +118,11 @@ const FOLD = `
     turn = vec2(h.x < 0.5 ? -1.0 : 1.0, h.y < 0.35 ? -1.0 : 1.0); return (c + 0.012 + 0.976 * ((g - q - 0.5) * turn + 0.5)) * 0.25; }`;
 const CUTOUT = `
   #ifdef NEEDLES
-  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(NEEDLES > 5.0 ? 0.015 : 0.04, (NEEDLES > 5.0 ? mix(1.2, 0.84, smoothstep(36.0, 80.0, px)) : 0.64), STROKE(0.0)), NEEDLES > 5.0 ? smoothstep(1.5, 16.0, px) : smoothstep(3.0, 26.0, px))) discard; }
+  #ifdef PINE
+  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.42, mix(0.12, 0.85, spot(vMapUv)), smoothstep(20.0, 64.0, px))) discard; }         // drawn needles are cut as they stand; only where they are finer than a pixel does chance decide
+  #else
+  { float px = FOOT * 2048.0; if (diffuseColor.a < mix(0.34, mix(0.04, 0.64, STROKE(0.0)), smoothstep(3.0, 26.0, px))) discard; }
+  #endif
   #else
   { float px = FOOT * 2048.0 * (1.0 + FOLDK); if (diffuseColor.a < mix(${CUT}, mix(0.05, mix(0.68, 0.45, smoothstep(6.0, 24.0, px)), spot(vMapUv)), smoothstep(1.2, 4.0, px))) discard; }
   #endif
@@ -189,12 +196,17 @@ export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.94, 0.
 
 // Twig sprays with a baked normal and a number for every leaf: colour, tilt and light change from leaf to leaf, exactly at the leaf's edge.
 const BAKED_MAP = `
+        #ifdef PINE
+        #define FINE -0.9
+        #else
+        #define FINE 0.4
+        #endif
         #ifdef SHELL
         vec2 fUv = vMapUv, fT = vec2(1.0), fx = dFdx(vMapUv), fy = dFdy(vMapUv); float fQ = 0.0;
         gFold = step(0.04 + 0.86 * fract(vSd * 37.0) + 0.1 * spot(vMapUv + 0.21), smoothstep(10.0, 30.0, vViewPosition.z)); if (gFold > 0.5) { fUv = fold4(vMapUv, fT, fQ); fQ = 1.7 + fQ * 2.3; }
         vec4 lt = textureGrad(map, fUv, fx * 0.54 * (1.0 + gFold), fy * 0.54 * (1.0 + gFold)), ln = textureGrad(uNor, fUv, fx * 0.7 * (1.0 + gFold), fy * 0.7 * (1.0 + gFold)); ln.xy = (ln.xy - 0.5) * fT + 0.5; diffuseColor.a *= lt.a;
         #else
-        vec4 lt = texture2D(map, vMapUv, 0.4), ln = texture2D(uNor, vMapUv, 0.7); diffuseColor.a *= lt.a; const float fQ = 0.0;
+        vec4 lt = texture2D(map, vMapUv, FINE), ln = texture2D(uNor, vMapUv, 0.7); diffuseColor.a *= lt.a; const float fQ = 0.0;
         #endif
         vec3 faceN, eyeV = normalize(vViewPosition), bakedN; {
           vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv); faceN = cross(q0, q1); float l = length(faceN); faceN = l > 1e-12 ? faceN / l : eyeV; if (dot(faceN, eyeV) < 0.0) faceN = -faceN;
@@ -205,7 +217,7 @@ const BAKED_MAP = `
         float ft = FOOT, far = smoothstep(0.002, 0.007, ft); vec2 lc = floor(vMapUv / max(LEAFUV * (1.0 - 0.5 * FOLDK), exp2(ceil(log2(ft))))); vec3 lh = fract(sin(dot(lc, vec2(12.9898, 78.233)) + vec3(0.0, 1.7, 4.1)) * 43758.5453);
         
         #ifdef NEEDLES
-        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + normalize(vNormal) * (NEEDLES > 5.0 ? 0.8 : 1.5) * far + (lh - 0.5) * 0.3 * far);       // from some way off a bough takes the light, not each spray
+        lh = vec3(STROKE(1.3), STROKE(2.9), STROKE(5.3)); bakedN = normalize(bakedN + normalize(vNormal) * (NEEDLES > 5.0 ? 0.8 : 1.5) * far + (lh - 0.5) * (NEEDLES > 5.0 ? 0.7 : 0.3) * far);       // from some way off a bough takes the light, not each spray
         lh = 0.5 + (lh - 0.5) * (1.0 - 0.6 * far);          // little difference from stroke to stroke: it would flicker as one walks
         #else
         bakedN = normalize(bakedN + (lh - 0.5) * 1.5 * far);
@@ -238,9 +250,9 @@ const BAKED_MAP = `
         #ifdef NEEDLES
         { // one spray is not one leaf: dark where the shoots spring from the twig, pale waxy ends, no two shoots alike
           // (each shoot of the texture carries a number of its own, tools/foliage/needle_cells.py)
-          vec2 nu = fract(vMapUv * 4.0); float nn = fract(clamp(ln.z, 0.0, 0.999) * 1.6 + vSd * 0.4 + 0.1), k1 = fract(floor(ln.z * 14.0) * 0.618 + vSd * 9.7 + fQ), out_ = smoothstep(0.1, 0.95, nu.y + 0.7 * abs(nu.x - 0.5)), st = 1.0 - smoothstep(12.0, 60.0, ft * 2048.0);
+          vec2 nu = fract(vMapUv * vec2(NEEDLES > 5.0 ? 8.0 : 4.0, 4.0)); float nn = fract(clamp(ln.z, 0.0, 0.999) * 1.6 + vSd * 0.4 + 0.1), k1 = fract(floor(ln.z * 14.0) * 0.618 + vSd * 9.7 + fQ), out_ = smoothstep(0.1, 0.95, nu.y + 0.7 * abs(nu.x - 0.5)), st = 1.0 - smoothstep(12.0, 60.0, ft * 2048.0);
           nn = mix(mix(0.5, STROKE(7.7), 0.6), nn, st);
-          diffuseColor.rgb *= (0.27 + 0.8 * out_) * (0.42 + 1.1 * nn) * (NEEDLES > 5.0 ? 1.0 + 0.16 * far : 1.0) * mix(vec3(1.0), vec3(1.2, 1.05, 1.25), out_); if (k1 < 0.2 * st && nu.y > 0.25) diffuseColor.a = 0.0; }
+          diffuseColor.rgb *= NEEDLES > 5.0 ? vec3((0.42 + 0.62 * out_) * (0.66 + 0.68 * nn)) : (0.27 + 0.8 * out_) * (0.42 + 1.1 * nn) * mix(vec3(1.0), vec3(1.2, 1.05, 1.25), out_); if (k1 < 0.2 * st && nu.y > 0.25) diffuseColor.a = 0.0; }
         #endif
         #endif`;
 
@@ -267,7 +279,7 @@ const leafBegin = (mid, shrub, limbed, needles) => `
     ${shrub ? '' : 'cardS *= 1.0 - smoothstep(0.0, 0.25, (aInst.y - 0.4) * 2.084 - aV.z);          // on its way to the far version: spray after spray goes'}
     cardS *= smoothstep(0.35, 1.7, distance(uEye, cW));       // never a leaf across the lens
   #endif
-  ${needles ? 'vNd = uReach.y > 0.0 && uOn > 0.5 ? smoothstep(uReach.y - uReach.z, uReach.y, nearness(uEye, cW, iP)) : 1.0; if (vNd <= 0.0) cardS = 0.0;' : ''}
+  ${needles ? 'vNd = uReach.y > 0.0 && uOn > 0.5 ? smoothstep(uReach.y - uReach.z, uReach.y, nearness(uEye, cW, iP) + aV.z * blend(uReach)) : 1.0; if (vNd <= 0.0) cardS = 0.0;' : ''}
   vec3 arm = (position - aC.xyz) * cardS;
   #ifdef BAKED
     { // a spray about to be seen edge-on turns round its own twig a little, so that leaves never become strokes
@@ -359,7 +371,7 @@ ${BAKED_MAP}
 }
 function barkMaterial(tex, V) {
   const uTop = { value: V.top }, uCrown = { value: new THREE.Vector4(V.crown.r, V.crown.y, V.crown.ry, 0) }, uShell = { value: V.shell ? 1 : 0 }, uKind = { value: { sycamore: 1, birch: 2 }[V.sp] || 0 }, uRelief = { value: { oak: 0.017, maple: 0.022, pine: 0.018 }[V.bark] || 0.003 };
-  const m = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.nor, roughness: 0.93, color: V.fine ? barkK(V).multiply(new THREE.Color(V.tint || 0xffffff)) : V.baked ? new THREE.Color(0.95, 1.35, 1.9) : V.tint || 0xffffff, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: 0.7 });
+  const m = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.nor, roughness: 0.93, color: V.fine ? barkK(V).multiply(new THREE.Color(V.tint || 0xffffff)) : V.baked ? (V.tint ? new THREE.Color(V.tint).multiplyScalar(2.45) : new THREE.Color(1, 1, 1)).multiply(new THREE.Color(0.95, 1.35, 1.9)) : V.tint || 0xffffff, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: 0.7 });
   const vs = (sh) => { groundUniforms(sh); share(sh, { uTop, uCrown, uRelief, uShell, uKind }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTop, uGrow; uniform vec3 uEye; uniform vec4 uLod, uCrown; ${SWAY} ${V.con ? '' : 'attribute float aHi;'} varying vec2 vBk; varying vec4 vBp; ${MAPS_GLSL} ${TERR_GLSL}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz), low = position.y * iS;

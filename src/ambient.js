@@ -119,7 +119,7 @@ export function buildUndergrowth(data, scene, T, draped) {
   for (const r of data.roads) for (let i = 0; i + 1 < r.p.length; i++) { const [a, c] = [r.p[i], r.p[i + 1]], n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 2); for (let k = 0; k <= n; k++) walks.push([a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n, r.w / 2]); }
   const grid = new Map(), key = (x, y) => Math.floor(x / 8) * 4096 + Math.floor(y / 8); for (const w of walks) { const k = key(w[0], w[1]); (grid.get(k) || grid.set(k, []).get(k)).push(w); }
   const onWalk = (x, y, m) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const w of grid.get(key(x + i * 8, y + j * 8)) || []) if (Math.hypot(w[0] - x, w[1] - y) < w[2] + m) return true; return false; };
-  const paved = data.areas.filter((a) => ['plaza', 'paved', 'parking', 'court', 'fountain', 'water'].includes(a.t));
+  const paved = data.areas.filter((a) => ['plaza', 'paved', 'asphalt', 'parking', 'court', 'fountain', 'water'].includes(a.t));
   for (const b of data.buildings) {
     if (b.part || b.gq || b.id === 16109833 || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || b.n === 'Notre Dame Stadium') continue;
     const near = solid.filter((o) => o.b !== b && Math.hypot(o.c[0] - b.c[0], o.c[1] - b.c[1]) < 160), pv = paved.filter((a) => a.o.some((q) => Math.hypot(q[0] - b.c[0], q[1] - b.c[1]) < 130)), doors = (data.doors || []).filter((d) => Math.hypot(d[0] - b.c[0], d[1] - b.c[1]) < 140);
