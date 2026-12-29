@@ -59,7 +59,7 @@ const MUM = [1, 2, 3];                                                      // g
 const spaced = (len, step, m, fn) => { const n = Math.max(1, Math.round((len - 2 * m) / step)), g = (len - 2 * m) / n; for (let i = 0; i < n; i++) fn(m + g * (i + 0.5), i, n); };
 // a row as it looks after some years: bushes of different sizes in groups that touch or grow into each other, a gap where one has died, none quite in line
 const WIDE = { yew: 0.7, round: 0.6, dome: 0.58, viburnum: 0.65, hedge: 0.45, tip: 0.4, hydrangea: 0.5, euonymus: 0.6, grass: 0.35 };
-export const HALF = { yew: 0.76, bigyew: 1.2, round: 0.65, dome: 0.62, viburnum: 0.7, ball: 0.42 };
+export const HALF = { yew: 0.76, bigyew: 1.3, yewcone: 1.25, yewbroad: 1.5, round: 0.65, dome: 0.62, viburnum: 0.7, ball: 0.42 };
 // a hedge's two ends; returns how far in from the end of the run its straight part starts
 function hedgeEnds(type, len, d, rng, put) { if (len < 2.6) return 0.25; const e = 0.52; for (const s of [e, len - e]) put(type, s, d, 0.98 + 0.05 * rng(), { turn: rng() * 0.5 - 0.25 + (s > e ? Math.PI : 0) }); return e; }
 function drift(len, rng, kinds, d, lo, hi, put) {
