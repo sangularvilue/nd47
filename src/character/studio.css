@@ -457,3 +457,4 @@ details {
 }
 
 #otherCast { margin-right: 14px; }
+.light #filmAngle[aria-pressed="true"] { background: var(--mint); color: #162720 }

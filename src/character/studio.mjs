@@ -12,14 +12,15 @@ audio.loop = true;
 audio.muted = true;
 const query = new URLSearchParams(location.search);
 const testing = query.has('test');
-const ages = query.get('take') === 'ages';
 const quiet = query.get('take') === 'quiet';
+const ages = query.get('take') === 'ages' || (quiet && query.get('cast') === 'ages');
+s.filmAngle = quiet;
 const mature = quiet || query.get('take') === 'mature';
 const audition = ages || mature || query.get('take') === 'audition';
 const choices = audition
   ? (await (await fetch(ages ? './assets/character/ages.json' : './assets/character/audition.json')).json()).map(validate)
   : cast;
-if (mature) for (const actor of choices) actor.maturity = 1;
+if (mature && !ages) for (const actor of choices) actor.maturity = 1;
 const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
 let reference = null,
   referenceRequest = 0;
@@ -112,6 +113,8 @@ function sync() {
   $('tier').hidden = s.view === 'Crowd';
   $('batch').hidden = s.view !== 'Crowd';
   $('light').hidden = $('front').hidden = s.view === 'Crowd';
+  $('filmAngle').hidden = s.view !== 'Face';
+  $('filmAngle').setAttribute('aria-pressed', String(s.filmAngle));
   $('light').textContent = s.sun ? 'Direct sun' : 'Soft light';
   $('bench').hidden = s.view !== 'Crowd';
   const talking = s.mode === 'Talk' && s.view !== 'Crowd';
@@ -464,6 +467,19 @@ if (audition) {
   other.id = 'otherCast';
   other.textContent = ages || mature ? 'Adults' : 'Age range';
   other.href = ages || mature ? '?take=audition' : '?take=ages';
+  if (quiet) {
+    other.textContent = ages ? 'Older adults' : 'Age range';
+    other.title = 'Load the other presets at the same frame. Save edits first.';
+    const destination = () => {
+      const next = new URLSearchParams({ take: 'quiet', actor: base.name,
+        frame: Math.floor(cursor * 24 + 1e-6), mix: $('articulation').value });
+      if (!ages) next.set('cast', 'ages');
+      if (testing) next.set('test', '1');
+      other.href = '?' + next;
+    };
+    for (const event of ['focus', 'pointerenter', 'click']) other.addEventListener(event, destination);
+    destination();
+  }
   $('switchCast').after(other);
 }
 $('cast').classList.toggle('fleet', choices.length > 3);
@@ -568,9 +584,18 @@ $('light').onclick = () => {
   sync();
 };
 $('front').onclick = () => {
+  s.filmAngle = false;
   s.yaw = 0;
   s.zoom = 1;
   seek(cursor);
+  sync();
+};
+$('filmAngle').onclick = () => {
+  s.filmAngle = !s.filmAngle;
+  s.yaw = 0;
+  s.zoom = 1;
+  seek(cursor);
+  sync();
 };
 $('bench').onclick = async () => {
   pause();
@@ -613,6 +638,8 @@ if (!testing && !audition)
 controls();
 if (audition) {
   const take = await (await fetch(quiet ? './assets/character/quiet-track.json' : './assets/character/audition-track.json')).json();
+  if (quiet && /^(100|[1-9]?[0-9])$/.test(query.get('mix')))
+    take.delivery.articulationMix = Number(query.get('mix')) / 100;
   await performanceClip(take, quiet ? 'Quiet delivery · estimated timing' : 'Cast study · same reading · Save JSON to keep edits');
   const frame = Number(query.get('frame') ?? 115);
   seek(Number.isInteger(frame) && frame >= 0 && frame < take.duration * 24 ? frame / 24 : 115 / 24);

@@ -1405,3 +1405,22 @@ node tools/character/cast-page.cjs
 The long hair guides now sweep down from the crown and curl along the fall. This doubles ribbon segments for qualifying cuts on animated tiers. [Measurements](evidence/quiet-guides.json) use the exported curves. Imani’s median length rose from 66 to 362 mm. Three samples still tripped the approximate scalp flag. Celia’s median rose from 54 to 273 mm, with zero flagged samples. The test uses local planes, not collision certification. The first Imani pass showed an exposed proxy through the part. Hiding that proxy in Cycles removed the patch. The browser keeps thinner fill at the part. The curves still look too uniformly combed and shiny. Soren's upper lids change subtly and his age remains ambiguous.
 
 For the retakes, the quiet curves used their original 100% mix and the study exports preceded the addition of the optics metadata. The latest WebGL ribbon width and part fill adjustments leave the Cycles guides unchanged. The scanline rasterizer matched two complete cached Imani projection fields exactly. The final conservative bounds and diagonal regression test passed in the 33-test Python suite. The 78-test JS run included the new skin, lid and hair tests. Neither suite evaluates photorealism.
+
+## 74. Match the interactive camera and revisit the long hair
+
+Start at [Celia in the varied cast](../../character.html?take=quiet&cast=ages&actor=Celia&frame=115) or [Reed in the older cast](../../character.html?take=quiet&actor=Reed&frame=115). The 95 mm button uses the film angle and a softer key. Front restores the head-on view. Soft light and direct sun remain separate. The interactive camera approximates the film framing on square canvases. The environment, shadow filtering and material models differ.
+
+[Studio portraits](evidence/quiet-web.jpg) show Celia above Imani at 0 and 115 with maximum maturity. The browser now shades the swept locks as fibres, hides the proxy for full curls at density 60 and above, and samples 24 segments on those studio curls. Film exports retain their guide samples. Sparse styles still use the proxy. The first browser test without the proxy exposed sharp corners at the crown. Increasing sampling and reducing width helped. The centre part remains rigid, the shadow pass uses the original ribbon planes and the hairstyle can still read as a wig. The shader wraps direct diffuse light more on the red channel. The clean shave adds a chart-local colour correction to the stubble filter, preserving the lip region. Reed at beard 17 is outside that correction.
+
+With the checkout served on localhost port 4173, run the following at the repository root.
+
+```sh
+node tools/character/quiet-web.cjs "$out" Reed Celia Imani
+montage "$out"/{6,8}/{0,115}.jpg -tile 2x2 -geometry +0+0 -quality 94 "$out/web.jpg"
+node tools/character/mature-ui.cjs
+node tools/character/mature-ui.cjs --quiet
+node tools/character/cast-phone.cjs "$out/phone.png"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+```
+
+The camera, light and retained-frame checks passed in Chromium for the two adult takes. The alternate age list uses ages.json and the same quiet track. Switching casts loads fresh recipes, so save individual changes first. Film validation at a4b62b7 accepts only the exact quiet performance or earlier approved takes. The adjustable blend in the editor supports export for review.

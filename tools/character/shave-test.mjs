@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { shave } from '../../src/character/shave.mjs';
+import { shave, beardCast } from '../../src/character/shave.mjs';
 
 for (const width of [512, 1536]) {
   test('stubble control respects lip, nose, alpha and chart edges at ' + width, () => {
@@ -23,3 +23,12 @@ for (const width of [512, 1536]) {
     for (const i of protectedPixels) assert.deepEqual(data.slice(i, i+4), original.slice(i, i+4));
   });
 }
+
+test('beard colour correction is confined to the chin, jaw and upper lip', () => {
+  for (const [u, y] of [[0, 581], [80, 431], [210, 305], [440, 541], [10, 893]])
+    assert.equal(beardCast(u, y, 0), 0);
+  assert.equal(beardCast(290, 540, 0), 1);
+  assert.equal(beardCast(0, 720, 0), 1);
+  assert.equal(beardCast(0, 489, 0), 0.48);
+  assert.equal(beardCast(0, 489, 0.2), 0);
+});

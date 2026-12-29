@@ -10,7 +10,23 @@ export function createStage(container) {
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   const canvas = renderer.domElement;
   container.append(canvas);
-  scene.background = new T.Color('#696f77');
+  const neutral = new T.Color('#696f77');
+  const sweep = document.createElement('canvas');
+  sweep.width = sweep.height = 512;
+  const context = sweep.getContext('2d');
+  const gradient = context.createRadialGradient(315, 202, 7, 288, 234, 374);
+  gradient.addColorStop(0, '#60696d');
+  gradient.addColorStop(0.57, '#353e44');
+  gradient.addColorStop(1, '#171c20');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 512, 512);
+  const backdrop = new T.CanvasTexture(sweep);
+  backdrop.colorSpace = T.SRGBColorSpace;
+  scene.background = neutral;
+  const fill = new T.DirectionalLight(0xe6edff, 0.59);
+  fill.position.set(1.4, 0.42, 4);
+  fill.visible = false;
+  scene.add(fill);
   const key = new T.DirectionalLight(0xfffaf3, 2.08);
   // Reserve close-contact shadows for the portrait camera. The small
   // orthographic frustum resolves occlusion inside the eye and mouth.
@@ -44,6 +60,7 @@ export function createStage(container) {
     view: 'Face',
     mode: 'Talk',
     sun: false,
+    filmAngle: false,
     yaw: 0,
     zoom: 1,
     count: 192,
@@ -132,13 +149,32 @@ export function createStage(container) {
       groups.forEach((g) => g.seek(seconds));
     } else if (!actor.seek(seconds, mode, force || dirty) && !dirty && !force) return;
     state.time = seconds;
-    key.intensity = sun ? 3.65 : 2.08;
-    sky.intensity = sun ? 1.21 : 1.58;
+    // Match the offline portrait lens and position without changing the
+    // benchmark, direct sun reference or standard straight-on camera.
+    const match = close && state.filmAngle;
+    const soft = match && !sun;
+    const fov = match ? T.MathUtils.radToDeg(2 * Math.atan(18 / 95)) : 28;
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    scene.background = soft ? backdrop : neutral;
+    fill.visible = soft;
+    rim.intensity = soft ? 1.58 : 1.13;
+    rim.color.setHex(soft ? 0xffebd5 : 0xdce8ff);
+    if (soft) rim.position.set(0.41, 0.34, -0.68);
+    else rim.position.set(1, 2, -3);
+    sky.groundColor.setHex(soft ? 0xbba89e : 0xbac2d2);
+    key.intensity = sun ? 3.65 : soft ? 2.15 : 2.08;
+    sky.intensity = sun ? 1.21 : soft ? 0.86 : 1.58;
     const portrait = close && (state.level === 'film' || state.level === 'studio');
     key.castShadow = renderer.shadowMap.enabled = portrait;
-    key.shadow.intensity = sun ? 0.81 : 0.46;
+    renderer.shadowMap.type = soft ? T.PCFShadowMap : T.PCFSoftShadowMap;
+    key.shadow.radius = soft ? 6 : 1;
+    key.shadow.intensity = sun ? 0.81 : soft ? 0.68 : 0.46;
     key.target.position.set(0, 0, 0);
-    key.position.set(sun ? -5 : -3, sun ? 7 : 5, 4);
+    if (soft) key.position.set(-5, 2.8, 3.3);
+    else key.position.set(sun ? -5 : -3, sun ? 7 : 5, 4);
     ground.visible = !close;
     card.visible = sun && !isCrowd;
     if (isCrowd) {
@@ -146,6 +182,7 @@ export function createStage(container) {
       camera.lookAt(0, 0.82, -5.9);
     } else {
       const aim = close ? target.clone() : new T.Vector3(0, 0.94, 0);
+      if (match) aim.y += 0.003;
       if (close && mode === 'Sit') aim.y -= (0.39 * actor.recipe.height) / 177;
       if (portrait) {
         const range = key.position.length();
@@ -156,13 +193,19 @@ export function createStage(container) {
         shadowCamera.updateProjectionMatrix();
       }
       const d = (close ? 0.865 : 5.45) * zoom * Math.max(1, 0.78 / camera.aspect);
-      camera.position.copy(aim).add(offset.set(Math.sin(yaw) * d, 0, Math.cos(yaw) * d));
+      if (match) {
+        offset.set(0.131, 0.031, 0.887).multiplyScalar(d / 0.865);
+        const { x, z } = offset;
+        offset.x = x * Math.cos(yaw) + z * Math.sin(yaw);
+        offset.z = z * Math.cos(yaw) - x * Math.sin(yaw);
+      } else offset.set(Math.sin(yaw) * d, 0, Math.cos(yaw) * d);
+      camera.position.copy(aim).add(offset);
       camera.lookAt(aim);
-      const w = 0.064 * d;
+      const w = (match ? 0.046 : 0.064) * d;
       card.scale.setScalar(w);
       card.position
         .copy(aim)
-        .add(new T.Vector3(d * 0.173 * camera.aspect, 0.08 * d, 0).applyQuaternion(camera.quaternion));
+        .add(new T.Vector3(d * (match ? 0.134 : 0.173) * camera.aspect, 0.08 * d, 0).applyQuaternion(camera.quaternion));
       card.quaternion.copy(camera.quaternion);
     }
     renderer.render(scene, camera);

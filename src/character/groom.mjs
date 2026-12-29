@@ -52,7 +52,9 @@ export function groom(r, tier, shape, neutral, indices) {
   const ringlets = smooth(21, 31, r.length) * smooth(28, 42, r.curl);
   // At the longest settings there are about two full turns below the ears.
   // Keep at least four samples per turn on the draped portion of a film lock.
-  const segments = tier.segments * (ringlets > 0 ? 2 : 1);
+  // Studio displays each line as triangles. Sample the crown arc more
+  // densely there. Film reconstruction smooths its own exported guides.
+  const segments = tier.segments * (ringlets > 0 ? (tier.face === 1 ? 4 : 2) : 1);
   // Fit a smooth radial field to the current scalp. Fill sparse bins with a
   // soft ellipsoid prior so the envelope is available on reduced meshes too.
   const cols = 36,
@@ -364,6 +366,13 @@ export function groom(r, tier, shape, neutral, indices) {
     }
   }
   // Each lock is a tapered ribbon. The film exporter can reuse the centre lines.
+  // Only full hanging curls have enough ribbons to hide the scalp shell.
+  // Leave the shell in the geometry for export, excluding it from WebGL draws.
+  const curtain = ringlets === 1 && tier.face < 2 && r.density >= 60;
+  const shellIndices = ix.length;
+  const flowAxis = curtain ? new Int16Array(4 * (weights.length +
+    2 * (segments + 1) * Math.ceil(tier.hairs * r.density / 100))) : null;
+  const halfStrip = curtain ? new Int16Array(3 * flowAxis.length / 4) : null;
   const guides = [];
   const loose = r.wisps > 0 && tier.hairs;
   const strokes = [];
@@ -429,7 +438,16 @@ export function groom(r, tier, shape, neutral, indices) {
           (0.57 + 0.92 * t) * (1 + 0.36 * edge) *
           (1 - 0.46 * smooth(0.2, 0.94, t) * smooth(0.065, 0.42, shade.g)),
         );
-      for (const sign of [-1, 1])
+      for (const sign of [-1, 1]) {
+        if (curtain) {
+          // Unit tangent and signed width, with distances packed in centimetres.
+          const id = weights.length;
+          for (let i = 0; i < 3; i++) {
+            flowAxis[id * 4 + i] = Math.round(32767 * tangent.getComponent(i));
+            halfStrip[id * 3 + i] = Math.round(3276700 * sign * width * axis.getComponent(i));
+          }
+          flowAxis[id * 4 + 3] = Math.round(3276700 * sign * width);
+        }
         put(
           p
             .clone()
@@ -438,6 +456,7 @@ export function groom(r, tier, shape, neutral, indices) {
           c,
           t * t,
         );
+      }
       if (n) ix.push(k - 2, k - 1, k, k, k - 1, k + 1);
     }
     if (tier.face === 0) guides.push(strand);
@@ -455,6 +474,51 @@ export function groom(r, tier, shape, neutral, indices) {
       side: T.DoubleSide,
     }),
   );
+  if (curtain) {
+    g.setDrawRange(shellIndices, ix.length - shellIndices);
+    g.setAttribute('flowAxis', new T.BufferAttribute(flowAxis, 4, true));
+    g.setAttribute('halfStrip', new T.BufferAttribute(halfStrip, 3, true));
+    mesh.material.customProgramCacheKey = () => 'hanging-curl-v1';
+    mesh.material.onBeforeCompile = (shader) => {
+      // Orient the strip across its projected centreline. The previous
+      // transported plane vanished edge-on, exposing the angular shell.
+      shader.vertexShader = `
+        attribute vec4 flowAxis;
+        attribute vec3 halfStrip;
+        varying vec3 vFibre;
+        varying float vOcclusion;
+      ` + shader.vertexShader.replace('#include <begin_vertex>', `
+        vec3 core = position - 0.01 * halfStrip;
+        vec3 eye = normalize(-(modelViewMatrix * vec4(core, 1.0)).xyz);
+        vec3 side = cross(flowAxis.xyz, eye * normalMatrix);
+        vec3 transformed = core + side * inversesqrt(max(0.002, dot(side, side))) * (0.0054 * flowAxis.w);
+        vFibre = mat3(modelViewMatrix) * flowAxis.xyz;
+        // Light reaches the outside of the curtain more readily than the
+        // underlayers near the ears and jaw. Follow the actor during turns.
+        float radius = length(vec3(core.x, max(core.y - 0.004, 0.0), core.z + 0.074));
+        vOcclusion = mix(0.32, 1.0, smoothstep(0.081, 0.119, radius));
+      `);
+      // Shade each bundle as a cylinder. Avoid flipped backface highlights
+      // and the white flashes from flat facets viewed at grazing angles.
+      shader.fragmentShader = `
+        varying vec3 vFibre;
+        varying float vOcclusion;
+      ` + shader.fragmentShader
+        .replace('#include <normal_fragment_begin>', `
+          #include <normal_fragment_begin>
+          vec3 fibre = normalize(vFibre);
+          vec3 eye = normalize(vViewPosition);
+          normal = normalize(eye - 0.91 * fibre * dot(fibre, eye));
+          nonPerturbedNormal = normal;
+          float sheen = pow(max(0.0, 1.0 - pow(abs(dot(fibre, normalize(eye + vec3(-0.65, 0.82, 0.48)))), 2.0)), 15.0);
+          diffuseColor.rgb *= vOcclusion * (0.64 + 0.48 * sheen);
+        `)
+        .replace('#include <lights_physical_fragment>', `
+          #include <lights_physical_fragment>
+          material.specularColor *= 0.56 * vOcclusion;
+        `);
+    };
+  }
   mesh.name = 'hair';
   const p = g.attributes.position,
     rest = p.array.slice();

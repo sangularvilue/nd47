@@ -23,7 +23,15 @@ for (const [name, tier] of Object.entries(tiers)) {
     const cap = tier.hairs ? 65 * 15 : 109;
     const count = (r, steps) => cap + 2 * Math.ceil(tier.hairs * r.density / 100) * (steps + 1);
     assert.equal(short.mesh.geometry.attributes.position.count, count(reed, tier.segments));
-    assert.equal(curls.mesh.geometry.attributes.position.count, count(imani, 2 * tier.segments));
+    assert.equal(curls.mesh.geometry.attributes.position.count, count(imani, (tier.face === 1 ? 4 : 2) * tier.segments));
+    if (tier.face < 2) {
+      const g = curls.mesh.geometry;
+      assert.ok(g.drawRange.start > 0);
+      assert.equal(g.drawRange.count + g.drawRange.start, g.index.count);
+      for (const key of ['flowAxis', 'halfStrip'])
+        assert.equal(g.attributes[key].count, g.attributes.position.count);
+      assert.equal(cut({ ...imani, density: 20 }).mesh.geometry.drawRange.start, 0);
+    }
     if (tier.face !== 0) return;
     const straight = cut({ ...imani, curl: 0 });
     const lengths = [];

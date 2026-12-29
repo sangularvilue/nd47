@@ -1,4 +1,4 @@
-import { shave } from './shave.mjs';
+import { shave, beardCast } from './shave.mjs';
 import { tintMouth } from './enamel.mjs';
 import { agePigment } from './skin.mjs';
 import { ageFace } from './aging.mjs';
@@ -50,6 +50,8 @@ export function skinMap(r, image, size, pigment, folds) {
   const data = ctx.getImageData(0, 0, size, ctx.canvas.height),
     px = data.data;
   shave(px, size, r.beard);
+  const cleanShave = smooth(17, 0, r.beard);
+  const castLift = [18, 11, 8];
   let detail;
   if (pigment) {
     const tex = canvas(size, ctx.canvas.height);
@@ -77,6 +79,7 @@ export function skinMap(r, image, size, pigment, folds) {
       smooth(1, 0.83, lipX) *
       smooth(584 - 71 * lipHeight - bow, 593 - 64 * lipHeight - bow, y) *
       smooth(586 + 76 * lipHeight, 583 + 59 * lipHeight, y);
+    const cast = cleanShave && beardCast(u, y, vermilion) * cleanShave;
     const q = (u - 150) / 84;
     const corner = smooth(1.04, 0.62, Math.abs(q));
     const orbital =
@@ -102,7 +105,7 @@ export function skinMap(r, image, size, pigment, folds) {
     const luma = px[i] * 0.3 + px[i + 1] * 0.6 + px[i + 2] * 0.1;
     for (let c = 0; c < 3; c++) {
       const neutral = [168, 134, 115][c],
-        base = px[i + c] * 0.89 + luma * 0.11;
+        base = px[i + c] * 0.89 + luma * 0.11 + cast * castLift[c];
       const linked = neutral + (base - neutral) * factor * (1 + r.age * 0.001);
       const contrast =
         detail && x < 1024
@@ -170,6 +173,45 @@ export function skinMap(r, image, size, pigment, folds) {
   }
   return texture(ctx);
 }
+// WebGL portrait approximation for the narrow studio key. Retain Three's
+// shadow visibility and specular normals. Soften the diffuse terminator over
+// a wider angle in red, where skin scatters light farther.
+function portraitSkin(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `
+          #include <roughnessmap_fragment>
+          // Broaden the brightest scan highlights with a smooth roughness
+          // floor. The glossiest areas retain their relative ordering.
+          float excess = roughnessFactor - 0.42;
+          roughnessFactor = min(1.0, 0.42 + 0.5 * (excess + sqrt(excess * excess + 0.007)));
+        `,
+      )
+      .replace(
+        '#include <lights_physical_pars_fragment>',
+        `
+          #include <lights_physical_pars_fragment>
+          #undef RE_Direct
+          #define RE_Direct portraitDirect
+          void portraitDirect(IncidentLight incident, vec3 positionVS, vec3 n, vec3 viewDir,
+                              vec3 coatNormal, PhysicalMaterial surface, inout ReflectedLight result) {
+            RE_Direct_Physical(incident, positionVS, n, viewDir, coatNormal, surface, result);
+            float ndl = dot(n, incident.direction);
+            float diffuseCosine = mix(dot(normalize(vNormal), incident.direction), ndl, 0.47);
+            // Quadratic blend to Lambert with matching slopes at both ends.
+            vec3 widthRGB = vec3(0.44, 0.27, 0.21);
+            vec3 shoulder = max(widthRGB - abs(diffuseCosine), vec3(0.0));
+            vec3 scattered = vec3(max(diffuseCosine, 0.0)) + shoulder * shoulder / (4.0 * widthRGB);
+            result.directDiffuse += (scattered - saturate(ndl)) * incident.color
+                                    * BRDF_Lambert(surface.diffuseColor);
+          }
+        `,
+      );
+  };
+}
+
 // The browser portrait has no HDR environment. Evaluate a broad window
 // reflection on the wet surface rather than attaching a dot to the pupil.
 // The light is in world space and the reflection follows the viewer.
@@ -344,6 +386,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     skin.specularColor.setScalar(255 / 128);
     skin.specularColorMap = gain;
   }
+  if (tier.face < 2) portraitSkin(skin);
   const mats = {
     skin,
     cavity: new T.MeshStandardMaterial({ color: '#3b1013', side: T.DoubleSide }),

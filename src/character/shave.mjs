@@ -37,3 +37,15 @@ export function shave(data, width, beard) {
     }
   }
 }
+
+// Relative weight of the broad blue-grey shadow remaining in the diffuse
+// scan. Use distance from the centre of the face in the 1536-wide chart.
+// Never bleach vermilion or carry the correction into the throat or ears.
+export function beardCast(u, y, vermilion) {
+  if (u >= 392 || y <= 348 || y >= 892) return 0;
+  const lipGuard = smooth(1, 1.18, Math.hypot(u / 121, (y - 581) / 77));
+  const cheekEdge = 552 - 0.91 * Math.max(0, u - 155);
+  const jaw = smooth(cheekEdge, cheekEdge + 70, y) * smooth(392, 326, u) * smooth(892, 790, y);
+  const moustache = 0.48 * smooth(473, 489, y) * smooth(517, 505, y) * smooth(111, 77, u);
+  return lipGuard * smooth(0.15, 0, vermilion) * Math.max(jaw, moustache);
+}
