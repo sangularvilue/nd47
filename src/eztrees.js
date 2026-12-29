@@ -155,18 +155,20 @@ const LEAF_END = `#include <lights_fragment_end>
   #define SPREAD 1.0
   #endif
   #if NUM_DIR_LIGHTS > 0
-    { float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ); vec3 before = reflectedLight.directDiffuse; gDeep = 0.25 + 0.75 * smoothstep( 0.02, 0.35, into );
+    { // the inner leaves of a broadleaf are dark in the skin, but light that has gone through leaves is gold: against photographs of October crowns the shaded side was 2 to 3 stops too dark
+      vec3 glow = gTrans * (uThin > 0.5 ? mix(clamp(pow(0.16 / (dot(gTrans, vec3(0.21, 0.72, 0.07)) + 0.01), 0.7), 1.0, 1.7), 1.0, vCr.x) : 1.0); glow = mix(glow, vec3(dot(glow, vec3(0.21, 0.72, 0.07))), 0.1);
+      float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ); vec3 before = reflectedLight.directDiffuse; gDeep = 0.25 + 0.75 * smoothstep( 0.02, 0.35, into );
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.35 * into ) * SPREAD;
       if (uThin < 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( 0.065 + 0.18 * vCr.z * vCr.z );      // no conifer is black inside
       #ifdef BAKED
         #ifdef SHELL
-        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * ( 0.32 * ( 0.38 + 0.62 * vCr.z * vCr.z ) + 0.95 * vCr.x * vCr.x * into * ( 0.15 + 0.85 * vCr.z ) );      // light that came through other leaves has their colour and goes on the way the sun shines: against the sun the rim glows, the inside, with many leaves between, stays dark (photographs: median 80 to 95 of 255, a twentieth above 200)
+        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * glow * vCr.y * ( 0.46 * ( 0.42 + 0.58 * vCr.z * vCr.z ) + 0.95 * vCr.x * vCr.x * into * ( 0.15 + 0.85 * vCr.z ) );      // light that came through other leaves has their colour and goes on the way the sun shines: against the sun the rim glows, the inside, with many leaves between, stays dark (photographs: median 80 to 95 of 255, a twentieth above 200)
         #else
         if (uThin > 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * mix( material.diffuseColor, gTrans, 0.5 ) * vCr.y * 0.36 * ( 0.6 + 0.4 * vCr.z );      // sunlight handed on from leaf to leaf
         #endif
       #endif
       // what comes through leaves is used up on the way in: against the sun a crown is dark between its boughs (gDeep). With the sun behind us, and in the shade of a hall (vCr.y = 0), it keeps its colour inside
-      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, DEEP(0.2), vCr.y * gDeep);
+      reflectedLight.directDiffuse = before + (reflectedLight.directDiffuse - before) * mix(1.0, uThin > 0.5 ? DEEP(0.36) : DEEP(0.2), vCr.y * gDeep);
       #ifdef PINE
       // a pine is open: against the sun light comes in between its boughs from all sides, and most is missing low down
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( gDeep - 0.25 ) * PINE * ( 1.0 - 0.6 * vCr.z );
@@ -180,7 +182,7 @@ export const LEAF_AO = `
   { float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
   #ifdef GI_NL
     #ifdef SHELL
-    own = mix(0.34, 1.0, own);
+    own = mix(0.46, 1.0, own);
     #elif defined(BAKED)
     own = mix(0.34, 1.05, own * own);
     #else
@@ -190,9 +192,9 @@ export const LEAF_AO = `
     // and dark leaves are lifted in their own colour (their skin mirrors the sky), or the film curve closes them like crevices
     own = mix(own, uThin > 0.5 ? 0.64 + 0.3 * own : 0.3 + 0.7 * own, leafShade); vec3 open = material.diffuseColor + gTrans + 0.012; leaf = mix(leaf, open * clamp(pow(0.17 / dot(open, vec3(0.21, 0.72, 0.07)), 1.35), 1.0, uThin > 0.5 ? 2.6 : 1.45), leafShade);
   #else
-    own = mix(0.42, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
+    own = mix(0.48, 1.0, own); // without baked light (phones): in the shade of a hall the sky still lights the lower crown
   #endif
-  own *= mix(1.0, DEEP(0.35), gDeep * (uThin < 0.5 ? 0.4 : 1.0) * (1.0 - leafShade)); reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; if (uThin < 0.5) reflectedLight.indirectDiffuse *= NEEDLE_SKY; /* conifers are dark green in the shade, never black (photographs against the sun: 0.045 to 0.07) */ reflectedLight.indirectSpecular *= own * 0.6; }`;
+  own *= mix(1.0, uThin > 0.5 ? DEEP(0.48) : DEEP(0.35), gDeep * (uThin < 0.5 ? 0.4 : 1.0) * (1.0 - leafShade)); reflectedLight.indirectDiffuse *= leaf / max( material.diffuseColor, vec3( 0.0126 ) ) * own; if (uThin < 0.5) reflectedLight.indirectDiffuse *= NEEDLE_SKY; /* conifers are dark green in the shade, never black (photographs against the sun: 0.045 to 0.07) */ reflectedLight.indirectSpecular *= own * 0.6; }`;
 export const TRANS = 'gTrans = pow(diffuseColor.rgb, vec3(0.86)) * vec3(0.94, 0.94, 0.6);';
 
 // Twig sprays with a baked normal and a number for every leaf: colour, tilt and light change from leaf to leaf, exactly at the leaf's edge.
@@ -302,7 +304,7 @@ export function leafMaterial(tex, V, { mid = false, shrub = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: CUT, side: THREE.DoubleSide, roughness: V.con ? 0.8 : 0.58, envMapIntensity: V.con ? 0.3 : 0.8 });
   if (V.baked) m.defines = { ...(m.defines || {}), BAKED: '' }; if (V.shell) m.defines.SHELL = ''; if (V.needle && V.baked) m.defines.NEEDLES = V.sp === 'pine' ? '15.0' : '3.0'; if (V.sp === 'pine') m.defines.PINE = '0.32';
   patch(m, 'leaf' + (shrub ? 'S' : mid ? 'M' : 'N') + (V.baked ? 'B' : '') + (V.needle ? 'C' : '') + (V.shell ? 'L' : '') + (V.con ? 'c' : ''), (sh) => {
-    share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.045, 0.045, 0.04, 0.04, 0.026, 0.024, 0.032, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 }, uReach, uOn });            // needles let hardly any light through
+    share(sh, { uCrown, uTop, uGrow: { value: V.grow || 1.22 }, uNor: { value: spray.nor }, uLeafUv: { value: [0.026, 0.026, 0.04, 0.04, 0.026, 0.024, 0.022, 0.045, 0.012, 0.022][V.cells?.[0]] || 0.022 }, uThin: { value: V.con ? 0.05 : 1 }, uReach, uOn });            // needles let hardly any light through
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${INST} attribute vec4 aC, aV; ${SWAY} ${CROWN} varying float vMix, vSd; varying vec3 vTint, vTurn; varying vec4 vCr; varying float vFar, vShade; varying vec2 vSun; ${V.needle ? `varying float vNd; uniform vec4 uReach; uniform float uOn; ${NEARNESS}` : ''}`)
       .replace('#include <begin_vertex>', leafBegin(mid, shrub, !V.con && !shrub, V.needle))
       .replace('#include <shadowmap_vertex>', `
@@ -605,7 +607,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     const deep = rk === 'purple' ? 0.12 : 1; // a purple crown is so dark that the usual play of lightness made some of them black
     ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05 * deep); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07 * deep; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
-    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 0.77 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else if (rk === 'hemlock' || t[5]) { c2.multiplyScalar(1.35); /* the shade inside is green, not black; olive in the light, on photographs of the Grotto */ } else { c1.b *= 1.2; c2.r *= 0.95; c2.b *= 1.25; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
+    if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 0.77 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else if (rk === 'hemlock' || t[5]) { c2.multiplyScalar(1.35); /* the shade inside is green, not black; olive in the light, on photographs of the Grotto */ } else { c1.b *= 1.05; c2.r *= 0.95; c2.b *= 1.1; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide)); if (t[7]) { m4.elements[4] = t[7][0] * s; m4.elements[6] = -t[7][1] * s; }          // a trunk leaning out over the water
     // leaves keep their real size whatever the tree's scale
     return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1) * form[1], v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };
@@ -649,7 +651,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     near.sort((a, b) => a.d - b.d); while (n0 < near.length && near[n0].d < r0 * r0) n0++;
     // too many close trees (the lake woods): pull the rings in rather than overflow
     const lim1 = near.length > max1 ? Math.sqrt(near[max1 - 1].d) : r1, lim0 = n0 > max0 ? Math.sqrt(near[max0 - 1].d) : r0, e1 = Math.min(r1, lim1), e0 = Math.min(r0, lim0, e1 * 0.8);
-    U.lod.value.set(e0 * 0.42, e0, e1 * 0.86, e1); const out2 = e1 * e1, in2 = out2 * 0.865;
+    U.lod.value.set(e0 * 0.6, e0, e1 * 0.86, e1); const out2 = e1 * e1, in2 = out2 * 0.865;
     for (const t of trees) { const far = t.d > (t.far && !snap ? in2 : out2); if (snap || t.far === undefined || t.d >= R2) { t.f = far ? 1 : 0; moving.delete(t); } else if (far !== t.far) moving.add(t); t.far = far; t.inst[1] = t.f; }
     for (const v of used) { v.F.n = 0; v.SH.n = 0; }
     for (const t of trees) if (t.f > 0 || t.far) { t.fi = t.v.F.n; put(t.v.F, t.v.F.n++, t); }
