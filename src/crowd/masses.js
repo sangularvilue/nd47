@@ -28,7 +28,7 @@ function photographed(A) {
   return S.map((s, i) => new THREE.Vector3(s[0], s[1], s[2]).multiplyScalar(1 / Math.max(1, s[3]) / (i ? A.u.uGain.value.z : A.u.uGain.value.x))); // the photographs are levelled to one grey: back to what was worn
 }
 
-export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, level = LEVELS.ultra, seed = 5 }) {
+export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, level = LEVELS.ultra, seed = 5, blocked = () => false }) {
   const rnd = random(seed), sheet = bakeSheet(renderer, kit, level), W = kit.wardrobe, all = Object.values(kit.avatars).sort((a, b) => (a.name < b.name ? -1 : 1)), adults = all.filter((a) => !a.child && !/Security/.test(a.name)), kids = all.filter((a) => a.child), guards = all.filter((a) => /Security/.test(a.name));
   const iP = new Float32Array(max * 4), iQ = new Float32Array(max * 4), iK = new Uint8Array(max * 4), iR = new Uint8Array(max * 4), av = new Uint8Array(max), act = new Uint8Array(max), lead = new Int32Array(max), behind = new Float32Array(max), told = new Uint32Array(max), slowly = new Float32Array(max), aside = new Float32Array(max), clipOf = new Uint8Array(max), lift = new Float32Array(max), strapped = new Uint8Array(max), own = new Map(); let n = 0, widest = 2;
   const cut = kit.uCut.value; cut.set(0, 0, level.reach, Math.max(4, level.reach * 0.12));
@@ -209,7 +209,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   function join(P, out, o) { const { C, frame } = cardPose(P.av.anim.clips, iK[P.i * 4 + 1], 0, 4, true), k = P.frames / (P.clip.strides || 1); out[o] = C.row; out[o + 1] = C.frames; out[o + 1] += 1000 * sheet.lay.half * 2; if (P.w) { const c = C.frames / k, f = P.phase * c + (loaded(P.i) ? 0 : stepOf(P.av, P.clip)) * C.frames; out[o + 2] = P.rate * c; out[o + 3] = f - Math.floor(f / C.frames) * C.frames; } else { out[o + 2] = 0; out[o + 3] = frame; } }
   function drop() { for (const [i, P] of live) { const gone = P.seen !== clock; if (P.w && P.moved && wmesh && (gone || (!P.busy && P.slow === 1))) tell(P); if (gone) live.delete(i); } }
   // the few within 18 m get on with one another and with the visitor: steer.js
-  const room = (P) => { const a = P.i * 4, L = iP[a + 1]; let s = (iP[a + 2] + iP[a + 3] * kit.uT.value) % L; if (s < 0) s += L; return routes.data[(iP[a] + (s | 0)) * 4 + 3]; }, steer = makeSteer({ iP, lead, behind, live, put, room, time: () => kit.uT.value });
+  const room = (P) => { const a = P.i * 4, L = iP[a + 1]; let s = (iP[a + 2] + iP[a + 3] * kit.uT.value) % L; if (s < 0) s += L; return routes.data[(iP[a] + (s | 0)) * 4 + 3]; }, steer = makeSteer({ iP, lead, behind, live, put, room, time: () => kit.uT.value, blocked });
   function step(dt, cx, cy, me, eyes = null) {
     cut.x = cx; cut.y = -cy; { const k = Math.ceil(walkers.length / 16); look(cx, cy, Math.min(walkers.length, turn * k), Math.min(walkers.length, (turn + 1) * k)); turn = (turn + 1) % 16; }
     steer(out, dt, cx, cy, eyes, me);
