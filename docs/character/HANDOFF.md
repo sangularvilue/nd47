@@ -1550,3 +1550,16 @@ All 82 JS tests passed with `node --test --test-concurrency=1 tools/character/*t
 The former WebGL shader shaded hanging ribbons with a light fixed in camera space. It now weights the fibre response by the active directional lights, widens the lobe and reduces the white specular response. Increasing the projected half width from 54% to 74% of the modeled ribbon width reduces gaps. The changes only affect the dense curtain shader. They leave the Cycles strand paths alone. This remains a strip approximation without directional strand self-shadowing.
 
 `CHARACTER_CPU_CANVAS=1 node tools/character/curl-light.cjs` exercised a hemisphere alone, a moving directional key and the original key position in Chromium. Of 16,384 red-channel samples, 6,416 were lit with the hemisphere alone. Moving the key changed 6,130. Returning it changed zero against the first key position. This checks rendering and repeatability, not accuracy.
+
+[Compare the four Cycles frames and the WebGL sheets](cast.html#curls). Film groom 1a9477a, shader 8a1bc98, earlier version dd9c1ad. The 512 px Cycles stills use 10 samples and frame 115 of the same quiet performance with maturity at 1. [Fitted heads](evidence/quiet-curl-check.json) list earlier then revised for each actor. Both runs matched every root, face and garment buffer, recipe, clip, hair offset and object transform at exported frames 0 and 115.
+
+| Actor | Roots | Crossings at 90 mm | Median length, mm | Approximate scalp flags |
+|---|---:|---:|---:|---:|
+| Imani | 7,280 | 5 → 65 | 362.45 → 342.99 | 3 → 0 |
+| Celia | 6,960 | 0 → 48 | 272.78 → 263.54 | 0 → 0 |
+
+The strand paths are shorter with the same length setting. The recipe length is a styling input in cm, not a measured arclength constraint. See [guide audit](evidence/quiet-curl-clearance.json) in actor order, earlier then revised. The audit checks the nearest triangle plane after the first two path samples and misses intersections between samples. No viewer study or sustained motion evaluation of these curls yet.
+
+The WebGL head sheet test passed on Imani. The wide exposed rear patch is reduced. Gaps, straight ribbon edges and bright streaks remain, especially around the crown and lower ends. Both film portraits still read as computer generated. Celia has broad parallel highlights and a stiff hairline. Imani retains paired temple arches even after the lift reduction. The eye and cheek poses in this study are unchanged.
+
+`node tools/character/cast-page.cjs` decoded all six comparison images and passed on both port 4173 and the packaged review on port 3000. The age-study test, archive integrity and byte comparisons against the editor modules and quiet evidence passed.

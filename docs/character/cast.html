@@ -63,10 +63,17 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #surface .study video { aspect-ratio:1 }
 #surface .labels { display:flex; justify-content:space-between; font-size:14px }
 @media (max-width:740px) { #surface .study { grid-template-columns:minmax(0,1fr) } }
+#curls { max-width:1036px; margin:48px auto }
+#curls .views { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+#curls h2 { margin:0 }
+#curls .views a { display:block; margin-bottom:6px }
+#curls .views img { margin-top:6px }
+#curls small { display:block; margin-top:12px }
+#curls summary { cursor:pointer; margin:16px 0 }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#surface">Skin and lips</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
+<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
 <section id="reading">
 <video id="take" controls playsinline preload="auto" data-file="evidence/quiet-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
@@ -108,6 +115,23 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <p>Reed, Soren and Imani in WebGL with the new lid shading. These adult presets have facial ageing at full strength.</p>
 <a href="evidence/quiet-eye-web.jpg"><img src="evidence/quiet-eye-web.jpg" alt="Three WebGL portraits on the same vowel"></a>
 </details>
+</section>
+<section id="curls">
+<h2>Imani and Celia · Long curls</h2>
+<p>Follow the hair from the part to the shoulders. The revised guides turn toward the back of the head earlier. Individual locks vary in how tightly they curl. All four Cycles portraits use the same light, camera and instant in the reading.</p>
+<div class="views">
+<a href="evidence/quiet-curl-imani-earlier.png">Imani · Earlier<img width="512" height="512" style="height:auto" src="evidence/quiet-curl-imani-earlier.png" alt="Imani, earlier film groom at frame 115"></a>
+<a href="evidence/quiet-curl-imani-revised.png">Imani · Revised<img width="512" height="512" style="height:auto" src="evidence/quiet-curl-imani-revised.png" alt="Imani, revised film groom at frame 115"></a>
+<a href="evidence/quiet-curl-celia-earlier.png">Celia · Earlier<img width="512" height="512" style="height:auto" src="evidence/quiet-curl-celia-earlier.png" alt="Celia, earlier film groom at frame 115"></a>
+<a href="evidence/quiet-curl-celia-revised.png">Celia · Revised<img width="512" height="512" style="height:auto" src="evidence/quiet-curl-celia-revised.png" alt="Celia, revised film groom at frame 115"></a>
+</div>
+<details open><summary>Inspect Imani’s rear hairline and profile in WebGL</summary>
+<div class="views">
+<a href="evidence/quiet-sheet-imani.png">Earlier<img src="evidence/quiet-sheet-imani.png" alt="Imani from four angles before changing the part"></a>
+<a href="evidence/quiet-curl-imani-sheet.png">Revised<img src="evidence/quiet-curl-imani-sheet.png" alt="Imani from four angles with new crown paths"></a>
+</div></details>
+<p>Open <a href="../../character.html?take=quiet&amp;actor=Imani&amp;frame=115">Imani</a> or <a href="../../character.html?take=quiet&amp;actor=Celia&amp;frame=115">Celia</a> and adjust Hair → Lock separation. Use Performance &amp; export → Save head sheet to inspect the result.</p>
+<small>Frame 115 · 512 px · 10 Cycles samples · <a href="evidence/quiet-curl-check.json">Guide measurements</a> · <a href="evidence/quiet-curl-clearance.json">Scalp checks</a></small>
 </section>
 <section id="surface">
 <h2>Reed · Skin and lips</h2>

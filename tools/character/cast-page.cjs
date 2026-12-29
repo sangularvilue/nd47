@@ -30,6 +30,11 @@ const actors = require('../../assets/character/audition.json');
       await sheet.decode();
       return [sheet.width, sheet.height];
     }), [2240, 896]);
+    const curls = await page.locator('#curls img').evaluateAll(async images => {
+      await Promise.all(images.map(img => img.decode()));
+      return images.map(img => [img.naturalWidth, img.naturalHeight]);
+    });
+    assert.deepEqual(curls, [...Array(4).fill([512, 512]), ...Array(2).fill([1024, 1104])]);
     const split = page.locator('#skinMove');
     for (const key of ['Home', 'End']) {
       await split.press(key);

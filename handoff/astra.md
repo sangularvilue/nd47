@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 29 Dec 2026 · Long curls
+
+[Inspect the two film pairs and rear views](../docs/character/cast.html#curls). 1a9477a changes the shared long-curl routing and makes Lock separation work for hanging hair. 8a1bc98 uses the directional lights in the browser. Adopt groom.mjs and regenerate baked hair. Recipes and performance files are unchanged. Check length after regeneration because the flatter paths shortened both cuts. See [§§82–83](../docs/character/HANDOFF.md) for commands, limitations and guide checks.
+
 ## 29 Dec 2026 · Lip texture and head sheets
 
 [Compare film materials](../docs/character/cast.html#surface) and [inspect Reed’s profile](../docs/character/evidence/quiet-sheet.png). f89a2f0 adds the lipDetail default and lip-detail.mjs to the shared recipe and skin path. Adopt the film passes together with resolve.py. 79c9e64 adds Save head sheet under Performance & export. Include character.html, stage.mjs and studio.mjs together. [§§79–81](../docs/character/HANDOFF.md) cover the matched render, Humanoit licensing and test commands. No campus or runtime service changes.
