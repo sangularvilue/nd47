@@ -5,7 +5,7 @@ import { random } from './routes.js'; import { ACTS, PROP, clipFor, isSit } from
 const TURN = Math.PI * 2, wrap = (a) => a - Math.round(a / TURN) * TURN, lim = (a, m) => Math.max(-m, Math.min(m, a)), ease = (u) => u * u * (3 - 2 * u), bearing = (P, x, y) => Math.atan2(x - P.x, -(y - P.y)), dist = (P, O) => Math.hypot(P.x - O.x, P.y - O.y);
 const FIXED = /^(toss|bag|grill|serve|direct|still)$/, BUSY = /^(phone|call|photo|eat|wave)$/, STANCE = /^(idle|wait|listen|drink|phone|talk)$/, ALONE = /^(walk|walkFast|walkPockets|walkGlad|walkText)$/;
 /** blocked(x, y): solid things and beds; stays(x, y): ground somebody may stand on; where(W, ahead, lane) -> [x, y, z, way, gone] on the walk of walker W, or with true the place itself; settle(P, act, x, y, h):
-    a walker is now one who stands there; stroll(P, at, lane, speed): the other way about, from where(.., true) on; moved(P): stands elsewhere now; single(P): walks alone; foot(P): sets P.z; sight(x, y) */
+    a walker is now one who stands there; stroll(P, at, lane, speed): the other way about, from where(.., true) on; moved(P): stands elsewhere now; single(P): walks alone, or as the last of three or more; foot(P): sets P.z; sight(x, y) */
 export function makeLife({ blocked, stays = () => true, where, settle, stroll, moved, single, foot, time, free = () => true, sight = () => null, seed = 1913 }) {
   const rnd = random(seed), any = (l) => l[(rnd() * l.length) | 0], stir = new Set(), parties = new Set(), movers = new Set(), count = { joins: 0, leaves: 0, runs: 0, words: 0, stances: 0, noway: 0 }; let T = 0, next = 0, event = 2, turn = 0;
   const eye = (P) => P.s * (P.av.child ? 1.1 : 1.62);
@@ -58,17 +58,20 @@ export function makeLife({ blocked, stays = () => true, where, settle, stroll, m
   const outward = (P, G) => bearing({ x: G.x, y: G.y }, P.x, P.y);
   // somebody who walks alone knows these people
   const some = (l) => { const o = []; while (l.length && o.length < 4) o.push(l.splice((rnd() * l.length) | 0, 1)[0]); return o; };
-  const join = (R, cx, cy) => some([...parties].filter((g) => g.who.length > 1 && g.who.length < 7 && !g.busy && T > g.quiet && Math.hypot(g.x - cx, g.y - cy) < R - 2)).some((G) => joins(G, R, cx, cy));
-  function joins(G, R, cx, cy) {
-    const W = all.filter((P) => P.w && P.slow > 0.9 && !P.off && ALONE.test(P.act) && !P.eng && single(P) && Math.hypot(P.x - G.x, P.y - G.y) < 13 && Math.hypot(P.x - cx, P.y - cy) < R).sort((a, b) => dist(a, G) - dist(b, G)).slice(0, 4), spots = []; if (!W.length) return false;
+  function join(R, cx, cy) {
+    const at = (o) => Math.hypot(o.x - cx, o.y - cy), to = [...parties].filter((g) => g.who.length > 1 && g.who.length < 7 && !g.busy && T > g.quiet && at(g) < R - 2), from = all.filter((P) => P.w && P.slow > 0.9 && !P.off && ALONE.test(P.act) && !P.eng && at(P) < R && single(P)); let tries = 6;
+    while (from.length && tries > 0) { const P = from.splice((rnd() * from.length) | 0, 1)[0]; for (const G of to.filter((g) => dist(g, P) < 13 && Math.abs(wrap(bearing(P, g.x, g.y) - P.way)) < 1.7).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 3)) { tries--; if (joins(P, G)) return true; } } count.noway++; return false;
+  }
+  function joins(P, G) {
+    const spots = [];
     for (let k = 0; k < 20; k++) { const a = k / 20 * TURN, r = G.r + 0.08, x = G.x + Math.sin(a) * r, y = G.y - Math.cos(a) * r; if (all.every((O) => O.w || Math.hypot(O.x - x, O.y - y) > 0.66) && !blocked(x, y) && stays(x, y, G)) spots.push([x, y]); }
-    for (const P of W) for (const q of spots.sort((a, b) => Math.hypot(a[0] - P.x, a[1] - P.y) - Math.hypot(b[0] - P.x, b[1] - P.y)).slice(0, 5)) { const o = Math.abs(wrap(bearing(P, ...q) - P.way)); if (o > 1.7) continue; const h = bearing({ x: q[0], y: q[1] }, G.x, G.y), pts = line([P.x, P.y], P.way, q, h); if (!open(pts, P, 0.48)) continue;
+    for (const q of spots.sort((a, b) => Math.hypot(a[0] - P.x, a[1] - P.y) - Math.hypot(b[0] - P.x, b[1] - P.y)).slice(0, 5)) { const o = Math.abs(wrap(bearing(P, ...q) - P.way)); if (o > 2) continue; const h = bearing({ x: q[0], y: q[1] }, G.x, G.y), pts = line([P.x, P.y], P.way, q, h); if (!open(pts, P, 0.48)) continue;
       const v = P.speed, text = P.act === 'walkText', name = text ? 'phone' : 'listen'; settle(P, name, q[0], q[1], h); P.h = P.way; go(P, pts, { v, pace: v, stop: true, h, rest: name, done: () => { G.busy = false; G.until = Math.min(G.until, T + 1.5); if (!G.who.includes(P)) G.who.push(P); P.party = G; centre(G); count.joins++; } }); P.h0 = h; G.busy = true; G.quiet = T + 25;
-      still(G).forEach((O) => { O.late = 0.3 + rnd() * 1.2; lookAt(O, { x: q[0], y: q[1] }); }); const f = still(G).filter((O) => !O.prop && !O.nx && !BUSY.test(O.act) && O !== G.word); if (f.length && rnd() < 0.5) greet(any(f), 'listen'); return true; } count.noway++; return false;
+      still(G).forEach((O) => { O.late = 0.3 + rnd() * 1.2; lookAt(O, { x: q[0], y: q[1] }); }); const f = still(G).filter((O) => !O.prop && !O.nx && !BUSY.test(O.act) && O !== G.word); if (f.length && rnd() < 0.5) greet(any(f), 'listen'); return true; } return false;
   }
   function greet(P, then) { if (act(P, 'wave', { time: 0.4 })) P.after = [T + 1.7, then]; }
   // and somebody has to go
-  const leave = (R, cx, cy) => free() && some([...parties].filter((g) => g.who.length > 2 && !g.busy && T > g.quiet && Math.hypot(g.x - cx, g.y - cy) < R - 2)).some((G) => leaves(G, R, cx, cy));
+  const leave = (R, cx, cy) => free() && count.leaves < count.joins + 5 && some([...parties].filter((g) => g.who.length > 2 && !g.busy && T > g.quiet && Math.hypot(g.x - cx, g.y - cy) < R - 2)).some((G) => leaves(G, R, cx, cy));
   function leaves(G, R, cx, cy) {
     const P = any(still(G).filter((O) => !O.av.child && !O.prop && !O.nx && O !== G.word && !O.held && !BUSY.test(O.act))); if (!P) return false;
     const W = all.filter((O) => O.w && !O.eng && !O.off && dist(O, P) < 12).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 5);
