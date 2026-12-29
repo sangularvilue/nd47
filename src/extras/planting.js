@@ -14,7 +14,7 @@ import { mulberry, hash1, inPoly } from '../geo.js';
 import { MAKERS } from './planting/plants.js';
 import { planBeds, plantRun, facades } from './planting/plan.js';
 import { yards } from './planting/yards.js';
-import { moundBeds, bedsOf, settled, statueBed } from './planting/quadbeds.js';
+import { moundBeds, bedsOf, settled, statueBed, RING } from './planting/quadbeds.js';
 import { lyonsBeds } from '../signature/south.js';
 import { mainPlants } from '../signature/mainplants.js';
 import { bedShift, FRONT_BEDS } from './walks/front.js';
@@ -207,7 +207,7 @@ export async function build(ctx) {
     // the walks moved the beds beside the middle walk a little, and laid concrete where some shrubs stood
     { const at = maps, keep = quad.filter((p) => { const d = p.moved; if (p[1] > 13 && p[1] < 29 && p[2] > -57.5 && p[2] < -53.9) return false; return !at || at.at(p[1], p[2])[0] > (LOW.has(p[0]) ? 0.12 : d ? -0.12 : p[0] === 'ball' ? -9 : -0.3); }); quad.length = 0; quad.push(...keep); }
     for (let [t, x, y, turn, k, tall, tint] of quad) { if (t === 'coral' && tint === 12) { t = 'mum'; tint = 1; }      // the yellow leaves looked like raked maple: gold chrysanthemums there
-      const r = hash1((x * 100 | 0) * 31 + (y * 100 | 0)), pal = TINTS[t]; if (tint) cc.copy(MUMC[tint]); else cc.set(pal ? pal[(r * pal.length) | 0] : '#ffffff'); cc.multiplyScalar(0.9 + 0.2 * ((r * 53) % 1)); add(t, x, TER.h(x, y) + 0.02, y, yaw(turn), [k, tall, k], [cc.r, cc.g, cc.b]); }
+      const r = hash1((x * 100 | 0) * 31 + (y * 100 | 0)), pal = TINTS[t]; if (tint) cc.copy(MUMC[tint]); else cc.set(pal ? pal[(r * pal.length) | 0] : '#ffffff'); cc.multiplyScalar(0.9 + 0.2 * ((r * 53) % 1)); const q = lite ? Math.hypot(x - RING[0], y - RING[1]) / RING[2] : 1; /* phones keep the model's own soil, 0.4 m up inside the wall */ add(t, x, TER.h(x, y) + 0.02 + (q < 1 ? 0.45 - 0.06 * q * q : 0), y, yaw(turn), [k, tall, k], [cc.r, cc.g, cc.b]); }
     // the library's six raised beds (src/libext.js): a low hedge round each, standing in the soil
     if (!stage) { let lib = null; scene.traverse((o) => { if (o.userData.lowHedges) lib = o; }); if (lib) { lib.updateMatrixWorld(true); const p = new THREE.Vector3(), q = new THREE.Vector3();
       for (const [x0, x1, z0, z1] of lib.userData.lowHedges) { const wide = x1 - x0 > z1 - z0, L = wide ? x1 - x0 : z1 - z0, m = Math.max(1, Math.round(L / 1.42)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; p.set(wide ? x0 + L * t : (x0 + x1) / 2, 0.45, wide ? (z0 + z1) / 2 : z0 + L * t).applyMatrix4(lib.matrixWorld); q.set(wide ? 1 : 0, 0, wide ? 0 : 1).transformDirection(lib.matrixWorld);
