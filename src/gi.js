@@ -54,7 +54,7 @@ const PARS = () => `
   #define GI_NL ${NL}.0
   uniform sampler3D uGi; uniform vec4 uGiA, uGiAw, uGiF, uGiFw, uGiK; uniform vec2 uGiH; uniform vec3 uGiO[4];
   uniform vec4 uCloudK, uSlideA, uSlideB; // share of the direct sun the clouds let through at world point w
-  float gCloud = 1.0;
+  float gCloud = 1.0, giUnder = 0.0; // giUnder: under a crown, where little light comes and none of it from above
   float cloudAt(vec2 w) { vec2 e = uCloudK.zw * 13.0, q = clamp(w + e, vec2(26.0), e * 2.0 - 26.0); return texture(uGi, vec3(q * uCloudK.xy, (uGiK.z - 0.5) / uGiK.z)).r; }
   float cloudSun(vec3 w) { if (uCloudK.x == 0.0) return 1.0; float s = cloudAt(w.xz - uSlideA.xy); if (uSlideB.w > 0.0) s = mix(s, cloudAt(w.xz - uSlideB.xy), uSlideB.w); return mix(1.0, 0.14 + 0.86 * s, uGiK.x); }
   // sample a volume at plan point p, height w above datum: c[0] = mean, c[1..3] = east, north, up, irradiance on a face n is c[0] + c[1..3].n
@@ -73,6 +73,7 @@ const PARS = () => `
     vec3 s = wp + n * vec3(1.1, 0.25, 1.1); vec2 p = vec2(s.x, -s.z); vec3 a = uGiO[0], bx = uGiO[1], by = uGiO[2], bz = uGiO[3], a2, x2, y2, z2; float k = 0.0;
     ${GI.fine ? `{ vec2 f = uGiFw.zw - abs(p - uGiFw.xy); k = clamp(min(f.x, f.y) * 0.1, 0.0, 1.0); } if (k > 0.0) giVol(uGiF, uGiK.w, p, s.y, a, bx, by, bz);` : ''}
     ${GI.coarse ? `if (k < 1.0) { giVol(uGiA, 0.0, clamp(p, uGiAw.xy - uGiAw.zw, uGiAw.xy + uGiAw.zw), s.y, a2, x2, y2, z2); a = mix(a2, a, k); bx = mix(x2, bx, k); by = mix(y2, by, k); bz = mix(z2, bz, k); }` : `a = mix(uGiO[0], a, k); bx = mix(uGiO[1], bx, k); by = mix(uGiO[2], by, k); bz = mix(uGiO[3], bz, k);`}
+    giUnder = (1.0 - smoothstep(0.55, 1.0, a.g / uGiO[0].g)) * (1.0 - smoothstep(0.15, 0.6, bz.g / max(a.g, 1e-4)));
     E = max(a * 0.3, a + bx * n.x - by * n.z + bz * n.y);
     E *= 1.0 + 0.6 * (1.0 - smoothstep(0.15, 0.5, a.g / uGiO[0].g)); // deep shade: light that sifts through real foliage and off leaves and stones, which solid crowns on a 1 m grid lose
     vec3 e0 = max(uGiO[0] * 0.25, uGiO[0] + uGiO[1] * r.x - uGiO[2] * r.z + uGiO[3] * r.y); open = clamp(max(a * 0.06, a + bx * r.x - by * r.z + bz * r.y) / e0, 0.0, 1.5);
@@ -91,6 +92,9 @@ const USE = `#include <lights_fragment_maps>
     giN = mix(giN, giN * 0.3 + vec3(0.0, 0.35, 0.0), leafShade); // a leaf in open shade takes the light of both its faces: what falls on its back comes through
     #endif
     giAt(giP, giN, giR, giE, giO); gCloud = cloudSun(giP); giE *= ${FILL} * (0.72 + 0.28 * gCloud); /* what the sunlit surroundings throw back goes with the sun */ irradiance *= 1.0 - uGiK.x;
+    #if !defined(PERSON) && !defined(WALL) && !defined(LEAFY)
+    giE *= mix(vec3(1.0), vec3(1.32, 1.10, 0.66), giUnder); // lawn, walk and bark under a crown lie in light that has gone through yellow leaves or come off them, not in the blue of the sky
+    #endif
     #ifdef PERSON
     { // somebody in the shade of a tree stands a step from sunlit lawn and stone, finer than the 1 m grid holds: that light comes from below and from the side, and it is warm
       float have = dot(giE, vec3(0.2126, 0.7152, 0.0722)), k = 1.0 - smoothstep(0.55, 1.05, have / max(uGiO[0].g * ${FILL}, 1e-4)); giE += k * (0.42 * giE + have * (0.92 - 0.60 * giN.y) * vec3(1.16, 0.98, 0.70)); }
