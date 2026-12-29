@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { Geo, foil, circle } from './geo.js';
 import { lancet, lobed, plate } from './basilica_leaf.js';
-import { BUFF, COPE, PALE, TAN, TANDK, VOID, mulc, T, slab, rect, prism, finial, lathe } from './basilica_shapes.js';
+import { BUFF, COPE, PALE, rock, TAN, TANDK, VOID, mulc, T, slab, rect, prism, finial, lathe } from './basilica_shapes.js';
 import { flipInto } from './basilica_portal.js';
 
+const FEET = { rows: [-0.3, 0.2, 0.5, 0.76, 0.97], step: 0.15, c: PALE };
 export const AXIS = [10.05, 41.85], FOOT = 1.56, A0 = 1.50, A1 = 1.40; // axis (u, v); half width of the foot; apothem of the shaft below and above the string course
 const K8 = Math.tan(Math.PI / 8), R8 = (a) => a / Math.cos(Math.PI / 8), oct = (l) => l.map(([a, y]) => [R8(a), y]), o = (c) => ({ c }), YB = 3.45, YS = 16.15, YC = 19.92, ROOF = 12.4;
 const GLASS = { c: [0.030, 0.036, 0.047], e: [0, 0.13, 0, 0] }, LEAD = { c: [0.02, 0.02, 0.022], e: [0.3, 0.5, 0, 0] };
@@ -34,8 +35,8 @@ function shaft(K, lod) {
   // string course: weathered moulding over a pale band
   prism(K.stone, 0, 0, oct([[A0, 15.66], [A0 + 0.022, 15.67], [A0 + 0.022, 15.95]]), 8, o(PALE)); prism(K.stone, 0, 0, oct([[A0 + 0.022, 15.95], [A0 + 0.06, 15.97], [A0 + 0.075, 16.02], [A0 + 0.13, 16.08], [A0 + 0.13, 16.15], [A1, 16.34]]), 8, o(COPE));
   // square foot: brick over rough limestone, sloping stones where its corners die into the octagon
-  const f = FOOT, w = light(1.15, 1.95, 0.31); for (const [k, x0, x1] of [[0, -f, f], [2, -f, f], [4, -0.45, f], [6, -f, -0.0]]) { const b = new Geo(), q = { stone: new Geo(), metal: new Geo() }, has = k === 0 || k === 2; if (k === 4 || k === 6) { const a = k === 4 ? [-f, 0.45] : [0.75, f]; b.quad([a[0], 0.9, f], [a[1], 0.9, f], [a[1], YB, f], [a[0], YB, f], { c: [1, 1, 1], u: rect(a[0], a[1], 0.9, YB).map(([s, t]) => [s * 0.46875, t * 0.49213]) }); q.stone.box(a[0], a[1], -0.6, 1.0, f - 0.3, f + 0.07, o(PALE), 0.03); }
-    else { brickFace(b, f, 0.9, YB, f, [hole(w, n)], 0.2); lightKit(q, w, f, lod); q.stone.box(-f - 0.07, f + 0.07, -0.6, 1.0, f - 0.3, f + 0.07, o(PALE), 0.03); } void x0; void x1; void has;
+  const f = FOOT, w = light(1.15, 1.95, 0.31); for (const [k, x0, x1] of [[0, -f, f], [2, -f, f], [4, -0.45, f], [6, -f, -0.0]]) { const b = new Geo(), q = { stone: new Geo(), metal: new Geo() }, has = k === 0 || k === 2; if (k === 4 || k === 6) { const a = k === 4 ? [-f, 0.45] : [0.75, f]; b.quad([a[0], 0.9, f], [a[1], 0.9, f], [a[1], YB, f], [a[0], YB, f], { c: [1, 1, 1], u: rect(a[0], a[1], 0.9, YB).map(([s, t]) => [s * 0.46875, t * 0.49213]) }); q.stone.box(a[0], a[1], -0.6, 1.0, f - 0.3, f + 0.07, o(PALE), 0.03); if (!lod) rock(q.stone, [a[0], f + 0.07], [a[1], f + 0.07], k * 9, FEET); }
+    else { brickFace(b, f, 0.9, YB, f, [hole(w, n)], 0.2); lightKit(q, w, f, lod); q.stone.box(-f - 0.07, f + 0.07, -0.6, 1.0, f - 0.3, f + 0.07, o(PALE), 0.03); if (!lod) rock(q.stone, [-f - 0.07, f + 0.07], [f + 0.07, f + 0.07], k * 9, FEET); } void x0; void x1; void has;
     q.stone.quad([-f, YB, f], [f, YB, f], [f, YB + 0.16, A0 - 0.01], [-f, YB + 0.16, A0 - 0.01], o(COPE)); const m = T(0, 0, 0, k * Math.PI / 4); K.brick.merge(b, m); K.stone.merge(q.stone, m); K.metal.merge(q.metal, m); }
   for (const k of [1, 3, 7]) { const g = new Geo(), c = f * Math.SQRT2, e = (f - 0.56) / Math.SQRT2, d = (f + 0.56) / Math.SQRT2, st = (y0, a0, y1, a1) => { const p = (a, s) => { const t = (c - a) / (c - d); return [s * e * t, 0, a]; }, A = p(a0, -1), B = p(a0, 1), C = p(a1, 1), D = p(a1, -1); g.quad([A[0], y0, a0], [B[0], y0, a0], [C[0], y1, a1], [D[0], y1, a1], o(BUFF)); }; // two weatherings, one above the other
     st(YB, c, YB + 0.42, c - 0.36); g.quad([-0.36, YB + 0.42, c - 0.36], [0.36, YB + 0.42, c - 0.36], [0.36, YB + 0.62, c - 0.36], [-0.36, YB + 0.62, c - 0.36], o(COPE)); g.quad([-0.36, YB + 0.62, c - 0.36], [0.36, YB + 0.62, c - 0.36], [0.62, YB + 1.05, A0], [-0.62, YB + 1.05, A0], o(BUFF)); for (const s of [-1, 1]) { const t = [[s * 0.36, YB + 0.62, c - 0.36], [s * 0.36, YB, c - 0.36], [s * 0.62, YB, A0 - 0.02], [s * 0.62, YB + 1.05, A0]]; g.quad(...(s > 0 ? t : t.slice().reverse()), o(COPE)); } K.stone.merge(g, T(0, 0, 0, k * Math.PI / 4)); }
