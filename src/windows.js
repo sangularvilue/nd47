@@ -125,7 +125,9 @@ export function glassMaterial(kind) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTilt; attribute vec4 aQuarry; varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed;')
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 gw = instanceMatrix * vec4(transformed, 1.0); vGW = (modelMatrix * gw).xyz; vGN = normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0)); vCell = uv; vTilt = aTilt; vQuarry = aQuarry;
-        vSeed = mod(floor(dot(instanceMatrix[3].xyz, vec3(3.17, 5.31, 4.73)) + 0.25), 997.0);`);
+        vSeed = mod(floor(dot(instanceMatrix[3].xyz, vec3(3.17, 5.31, 4.73)) + 0.25), 997.0);`)
+      // the wall is cut open for the eye only, its shadow is whole: the pane asks for the sun a hand's breadth before the wall, or no blind would ever stand in the sun
+      .replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += normalize(mat3(instanceMatrix) * vec3(0.0, 0.0, 1.0)) * 0.5;\n#endif\n#include <shadowmap_vertex>');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vQuarry; varying vec2 vCell, vTilt; varying vec3 vGW, vGN; varying float vSeed; uniform vec3 uCell; uniform vec4 uRect;` + GLASS_GLSL + ROOM_GLSL)
       .replace('#include <map_fragment>', `vec3 gV = normalize(vGW - cameraPosition), gW = normalize(vGN), roomCol; vec4 cover; float fine = 1.0 - smoothstep(0.008, 0.03, length(fwidth(vCell)));
@@ -133,9 +135,9 @@ export function glassMaterial(kind) {
         float lead = 0.0; if (vQuarry.w > 0.0) { vec2 e = min(vQuarry.xy, vQuarry.zw - vQuarry.xy), px = max(fwidth(vQuarry.xy), vec2(1e-5)), k = clamp((0.006 - e) / px + 0.5, 0.0, 1.0) * min(vec2(1.0), 0.012 / px + 0.0); lead = max(k.x, k.y); }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045), lead);`)
       .replace('#include <normal_fragment_maps>', `// hand-set panes never sit in one plane
-        vec2 sash = vTilt + (vec2(mH(vec2(sd, 3.0)), mH(vec2(sd, 8.0))) - 0.5) * 0.9; vec3 paneN = paneNormal(vGW, gW, sash, ${kind === 7 ? '0.45' : '1.0'}); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);`)
+        vec2 sash = vTilt + winTilt(sd); vec3 paneN = paneNormal(vGW, gW, sash, ${kind === 7 ? '0.45' : '1.0'}); normal = normalize((viewMatrix * vec4(paneN, 0.0)).xyz);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        vec4 gl = glassLook(gV, paneN); totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - lead);`);
+        vec4 gl = glassAt(vGW, gV, paneN, gW); ${kind === 8 || kind === 10 || kind === 12 ? 'float scr = flyScreen(vCell, uRect, sd); gl.a *= 1.0 - 0.62 * scr; roomCol = mix(roomCol, vec3(0.012), 0.5 * scr);' : ''} totalEmissiveRadiance += (roomCol * (1.0 - cover.a) * (1.0 - gl.a) + gl.rgb * gl.a) * (1.0 - lead);`);
   });
 }
 
