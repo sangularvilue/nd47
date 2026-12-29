@@ -269,7 +269,7 @@ export async function build(ctx) {
       L.forEach(([q, [a, c]], i) => { const e = q.m9; a *= q.sc[0]; c *= q.sc[2]; im.setMatrixAt(i, m.set(e[0] * a, 0, e[6] * c, q.x, 0, 1, 0, q.h + 0.06, e[2] * a, 0, e[8] * c, -q.y, 0, 0, 0, 1)); }); im.name = 'planting-foot'; im.computeBoundingSphere(); group.add(im); } }
   for (const [name, list] of Object.entries(items)) addType(name, list);
   const late = lite || quality === 'low' ? null : { tuft: addType('tuft', [], 4000), litter: addType('litter', [], 1500) };
-  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy()), lite), bedsM = [...bedMeshes(plan.beds, mulch, scene, lite), ...bedMeshes((data.mulch || []).map(strip).filter(Boolean), mulch, scene, lite)]; if (stage) installMaterial(mulch, null);
+  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy()), lite), bedsM = [...bedMeshes(plan.beds, mulch, scene, lite), ...bedMeshes((data.mulch || []).filter((o) => !o.gravel).map(strip).filter(Boolean), mulch, scene, lite)]; if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
   if (maps?.bed) for (const b of plan.beds) if (b.o) maps.bed(b.o);                    // no lawn growing through the bark
   // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along
