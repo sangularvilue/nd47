@@ -5,6 +5,7 @@
 // Dome: middle and upper half by the lidar, lower half by the same photograph; both give a radius of 5.3 at 48.8.
 import { edit, face, W } from '../extras/doors/masses.js';
 import { columns, lamps, crest, cross, dormer, gable, drum, put, COLUMNS, GABLES, DRUM, GREY } from './mainparts.js';
+import { front, frontColumns, frontGone, frontPaint } from './mainfront.js';
 export { HOODS } from './mainparts.js';
 
 const BASE = [[0.95, 0], [2.21, -0.70], [2.33, -0.71], [3.86, -0.51], [4.53, -0.75], [4.98, -0.93]], TOP = [[14.9, -1.1], [15.5, -1.2], [21.4, -1.2], [25.4, -0.6], [28.0, 0]];
@@ -73,6 +74,7 @@ function move(p, n, c) {
     else { p[0] = a + AX[0]; p[1] = b + AX[1]; } return; }
   if (c === 'plain' && y > 3.6 && y < 4.1 && b > 6 && b < 6.1 && Math.abs(a) > 3.1 && Math.abs(a) < 6) p[1] = 5.95; // ceiling behind the arches under the porch, not in front of them
   if (c === 'plain' && y > 8.95 && y < 12 && b > 2.15 && b < 3.31 && Math.abs(a) > 7.3 && Math.abs(a) < 9.4) return; // the rail on the porch, where it runs back to the wall
+  if (c === 'plain' && y > 8.5 && y < 8.6 && b > 1.95 && b < 3.16 && Math.abs(a) < 8 && !(Math.abs(a) > 2.7 && Math.abs(a) < 6.74)) { p[2] = 9.06; return; } // the piers on the wall go up to the ceiling
   if (y < 0.96 || y > 34 || inDrum(a, b) && y > 24.9) return;
   if (c === 'brick' && y > 21.3 && gableC(a, b)) { p[2] = 20.1; return; } if (c === 'brick' && y > 20.6 && gableB(a, b)) { p[2] = 19.4; return; } // the pointed walls are new
   p[2] = height(a, b, y);
@@ -139,11 +141,13 @@ export function onDeck(x, y, h) {
   return h > 26.5 || room.every(([p, q]) => BLOCKS.some((B) => top(B, a + p, b + q) > DECK - 0.02)) ? (h > 26.5 ? height(a, b, h) : DECK) : null;
 }
 const byte = (c) => c.map((x) => Math.round(x * 255)), like = (v, o, r, g, b) => Math.abs(v[o] - r) < 3 && Math.abs(v[o + 1] - g) < 3 && Math.abs(v[o + 2] - b) < 3;
-export function mainRoof(m, v, ix) {
+export function mainRoof(m, v, ix, l = 2) {
   if (m.c === 'plain') { // the drum: stone-coloured sheet metal round blue-grey panels
     const s = new Uint16Array(v.buffer, v.byteOffset), q = m.s / 65535, tan = byte(DRUM), grey = byte(GREY); for (let i = 0; i < m.n; i++) { const y = m.lo[1] + s[i * 10 + 1] * q, o = i * 20 + 16; if (y < 37.2 || y > 46.4 || !inDrum(...toHero(m.lo[0] + s[i * 10] * q, -(m.lo[2] + s[i * 10 + 2] * q)))) continue; if (like(v, o, 70, 62, 51)) v.set(tan, o); else if (like(v, o, 42, 38, 32) || like(v, o, 30, 30, 31)) v.set(grey, o); }
   }
-  return edit(m, v, ix, move, gone);
+  if (m.c === 'lime') { const s = new Uint16Array(v.buffer, v.byteOffset), q = m.s / 65535; for (let i = 0; i < m.n; i++) if (m.lo[1] + s[i * 10 + 1] * q < 6) { const [a, b] = toHero(m.lo[0] + s[i * 10] * q, -(m.lo[2] + s[i * 10 + 2] * q)); if (Math.abs(a) < 3.7 && b > 5.88 && b < 14.6) v.set([122, 122, 121], i * 20 + 16); } } // copings and feet of the steps: the pale stone of the rest
+  if (m.c === 'plain') { const s = new Uint16Array(v.buffer, v.byteOffset), q = m.s / 65535; for (let i = 0; i < m.n; i++) { const y = m.lo[1] + s[i * 10 + 1] * q; if (y < 8.5 || y > 9.35) continue; const c = frontPaint(...toHero(m.lo[0] + s[i * 10] * q, -(m.lo[2] + s[i * 10 + 2] * q)), y); if (c) v.set(byte([0, 1, 2].map((k) => c[k])), i * 20 + 16); } }
+  return edit(m, v, ix, move, l < 2 ? (P, c) => frontGone(P, c) || gone(P, c) : gone);
 }
 
 // the gutter floor behind the cornice: one sheet under the whole roof (S: Mesh of halls.js, THREE's triangulation)
@@ -152,3 +156,6 @@ export function gutter(S, triangulate) {
   for (const t of triangulate(P)) { const q = t.map((i) => P[i]), up = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) < 0, r = up ? q : [q[0], q[2], q[1]]; S.tri(r.map(([a, b]) => W([a, b, 20.02])), [n, n, n], r, col, 0.9); }
 }
 export const roofTop = (a, b) => BLOCKS.reduce((h, B) => Math.max(h, top(B, a, b)), 0); // for checks against the lidar
+
+/** Steps, rails, foot piers, columns and frieze of the front, for the two near levels */
+export function* mainFront(Mesh, l) { yield* front(Mesh, l, (y) => along(PORCH, y)); const S = new Mesh(); frontColumns(S, l, along(PORCH, 4.63), COLUMNS); yield ['sand', S.build()]; }

@@ -3,7 +3,7 @@
 import { mainTrees } from './signature/mainplants.js';
 import { brickTint, HALLS } from './halls.js';
 import * as THREE from 'three';
-import { HEMLOCKS, PLAZA, CAVE_END, onSteps, paved } from './grotto/plan.js';
+import { PLAZA, CAVE_END, plantWood } from './grotto/plan.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { patch, installMaterial, G } from './materials.js';
 import { TER } from './terrain.js';
@@ -16,7 +16,7 @@ import { release } from './memory.js';
 import { robedFigure } from './figures.js';
 import { carve, bayRain } from './extras/doors/basilica_carve.js';
 import { noBikes, BAKED_RACKS } from './signature/north.js';
-import { shiftY } from './signature/mainroof.js'; // Main Building: heights changed after the bake
+import { frontStone } from './signature/mainfront.js'; import { shiftY } from './signature/mainroof.js'; // Main Building: heights changed after the bake
 import { EDIT, ADD, ironOut, loadHallFixes } from './extras/doors/halls.js';
 
 const DIR = 'assets/godquad/';
@@ -73,12 +73,8 @@ export async function prepareGodQuad(data) {
     data.trees.push([t.x, t.y, Math.max(t.h ? 0.1 : 0.2, h), /pine|spruce|redwood|weepconifer|evergreen/.test(t.sp) ? 1 : 0, t.sp]);
   }
   mainTrees(data);
-  // the wood behind the Grotto: lidar shows one closed canopy here, too dense for single stems to be picked out. Heights [m] are lidar; stem
-  // positions are spread evenly under it. Photographs show dark hemlocks closing in right behind the rock and at both ends of it (HEMLOCKS, placed by eye).
   { const court = data.areas.find((a) => a.t === 'plaza' && Math.hypot(a.o[0][0] + 108.9, a.o[0][1] + 7.3) < 2); if (court) court.o = PLAZA.map((p) => (p[0] === CAVE_END ? [CAVE_END + 2.2, p[1]] : [...p])); }
-  data.trees = data.trees.filter((t) => !onSteps(t[0], t[1]) && !paved(t[0], t[1])); // stems the lidar has where the steps and the flags now are
-  for (const [x, y, h, sp] of [...HEMLOCKS, [-94, 20.5, 26], [-90, 14, 26], [-87.6, 8, 27], [-86.8, 1, 23], [-87, -5.5, 18], [-85, 18, 25], [-83.6, 11, 24], [-83, 5, 23], [-83, -2, 21], [-80, 14, 20], [-79, 7, 25], [-79, 1, 22], [-79, -6, 18], [-90, -13, 14], [-84, -17, 15], [-100, -17.5, 24], [-95, -18, 21]])
-    if (!data.trees.some((t) => Math.hypot(t[0] - x, t[1] - y) < (/hemlock|spruce/.test(sp) ? 1.4 : 2.6))) data.trees.push([x, y, h / 16, /hemlock|spruce/.test(sp) ? 1 : 0, sp || ['callery', 'elm', 'sycamore'][h % 3]]);
+  data.trees = plantWood(data.trees); // no stem stands on the steps or the flags; the wood behind the Grotto is a list of its own
 }
 
 // the model's boulder on the lawn at (28.8, -48.4) is a plain grey lump: its triangles are left out and a fieldstone takes its place
@@ -108,9 +104,10 @@ function sandstone(p, m, v, m0) { // m0: the mesh as listed in the pack, whose n
     for (let j = 0; j < m.n; j++) { if (!f[j] || u[j * 10 + 2] > z74) continue; const y = m.lo[1] + u[j * 10 + 1] * q; if (y < 0.1 || y > 0.8) continue;
       u[j * 10 + 1] = Math.round(((y < 0.15 ? y + 0.52 : 0.67 + (y - 0.15) * 0.34) - m.lo[1]) / q); const o = j * 20 + 8; let a = n8[o], b = n8[o + 1], c = n8[o + 2]; if (y > 0.152 && b > 12 && b < 122) { b /= 0.34; const l = 127 / Math.hypot(a, b, c); n8[o] = a * l; n8[o + 1] = b * l; n8[o + 2] = c * l; } } }
   const c = STONE_OF[p.name.split('.')[0]].map((x) => Math.round(Math.sqrt(x / 4) * 255)); for (let j = 0; j < m.n; j++) if (f[j]) v.set(c, j * 20 + 16);
+  if (main) for (let j = 0; j < m.n; j++) if (f[j]) { const q = m.s / 65535, k = frontStone(...toHero(m.lo[0] + u[j * 10] * q, -(m.lo[2] + u[j * 10 + 2] * q)), m.lo[1] + u[j * 10 + 1] * q); if (k) v.set(k.map((x) => Math.round(Math.sqrt(x / 4) * 255)), j * 20 + 16); }
   return f;
 }
-const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.30, 0.265, 0.205], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.46, 0.41, 0.32], LaFortune6: [0.44, 0.365, 0.25] };   // linear albedo
+const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.47, 0.425, 0.355], Washington4: [0.25, 0.205, 0.15], StEdwards10: [0.26, 0.215, 0.16], Sorin3: [0.46, 0.41, 0.32], LaFortune6: [0.44, 0.365, 0.25] };   // linear albedo
 // Hayes-Healy (science.nd.edu/about/facilities, by eye): cream, tan and two browns laid at random, far apart in tone
 const FLASHED = { tint: [[0.68, 0.51, 0.31, 0.42], [0.52, 0.355, 0.205, 0.24], [0.29, 0.16, 0.09, 0.20], [0.18, 0.10, 0.06, 0.14]], mortar: [0.40, 0.36, 0.29], jitter: 0.08, hue: 0.04, header: 0 }, FLASHED_MEAN = [0.494, 0.345, 0.206];
 // one colour for the brick of each hall, over the measured blend
