@@ -150,19 +150,20 @@ function bedMeshes(beds, mat, scene, lite) {
 
 // ---------------- Boston ivy ----------------
 // Notre Dame Magazine (18 Oct 2019, "De-vine intervention") puts ivy on Fitzpatrick Hall facing Eck Hall of Law and on the Snite, and on "numerous"
-// older buildings before the grounds crew began taking it down. So: patches on Fitzpatrick only; Alumni and Dillon stand bare on their pages (tour.nd.edu).
+// older buildings before the grounds crew began taking it down. So: patches on that one side of Fitzpatrick, the west, and by the doors of O'Shaughnessy, where its page shows them (planting/sites.js); no other hall has any: Alumni and Dillon stand bare on their pages (tour.nd.edu).
 const IVY = { 'Fitzpatrick Hall of Engineering': 0.5 };
 const fbm = (x, y) => { const f = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, h = (p, q) => hash1((i + p) * 7919 + (j + q) * 104729), s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h(0, 0) * (1 - s) + h(1, 0) * s) * (1 - t) + (h(0, 1) * (1 - s) + h(1, 1) * s) * t; }; return f(x, y) * 0.6 + f(x * 2.1 + 9, y * 2.1) * 0.4; };
 // Grown, not painted: runners climb from a few roots, wander, fork and turn away from openings, and carry a mat of leaves that thins towards their tips.
 // put(type, s, y, scale, random, off, turn)
 export function ivyOnWall(f, base, holes, seed, put, share = 1) {
-  const rng = mulberry(seed), top = Math.min(f.h - 0.5, 9.5), taken = new Map(), key = (s, y) => Math.floor(s / 0.3) + ',' + Math.floor(y / 0.3);
+  const rng = mulberry(seed), rs = mulberry(seed + 977), top = Math.min(f.h - 0.5, 9.5), taken = new Map(), key = (s, y) => Math.floor(s / 0.3) + ',' + Math.floor(y / 0.3);
   const gap = (s, y) => { let d = Math.min(s, f.L - s, top - y); for (const [a, b, c, e] of holes) { const x = Math.max(a - s, s - c), z = Math.max(b - y, y - e); d = Math.min(d, x > 0 && z > 0 ? Math.hypot(x, z) : Math.max(x, z)); } return d; }, off = (y) => 0.012 + (Math.abs(y - 0.99) < 0.45 ? 0.08 : 0) + rng() * 0.012;
   const grow = (s, y, ang, left, full, depth) => {
     let last = null; while (left > 0) {
       ang += (rng() - 0.5) * 0.75 - ang * 0.1; let best = null; for (const t of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) { const q = [s + Math.sin(ang + t) * 0.24, y + Math.cos(ang + t) * 0.24], g = gap(...q); if (g > 0.09 && q[1] > 0.2) { best = [q, ang + t, g]; break; } } // the straightest way that is clear of the windows
-      if (!best) break; const [q, a, g] = best; [s, y] = q; ang = a; left -= 0.24; last = [s, y, ang];
-      const k = key(s, y), c = taken.get(k) || 0, thick = Math.min(1, left / full * 2.2); if (!c) { const m = Math.min(0.42 + 0.72 * thick * (0.7 + 0.3 * rng()), (g + 0.1) / 0.4); if (m <= 0.34) put('runner', s - Math.sin(ang) * 0.15, y - Math.cos(ang) * 0.15, 0.55 + rng() * 0.2, rng(), off(y), -ang); else { taken.set(k, c + 1); put('creeper', s + (rng() - 0.5) * 0.12, y + (rng() - 0.5) * 0.12, m, rng(), off(y), (rng() - 0.5) * 1.1); } }
+      if (!best) break; const [q, a, g] = best; put('stem', s, y, 1, rs(), 0.002, -a); [s, y] = q; ang = a; left -= 0.24; last = [s, y, ang];
+      const k = key(s, y), c = taken.get(k) || 0, thick = Math.min(1, left / full * 2.2); if (!c) { const bare = y < 1.4 && rs() < 0.6 - 0.42 * y; /* old wood is bare low down */ const m = Math.min(0.42 + 0.72 * thick * (0.7 + 0.3 * rng()), (g + 0.1) / 0.4); if (m <= 0.34) put('runner', s - Math.sin(ang) * 0.15, y - Math.cos(ang) * 0.15, 0.55 + rng() * 0.2, rng(), off(y), -ang); else { taken.set(k, c + 1); const q = [s + (rng() - 0.5) * 0.12, y + (rng() - 0.5) * 0.12, m, rng(), off(y), (rng() - 0.5) * 1.1]; if (!bare) put('creeper', ...q); } }
+      if (g > 0.3 && thick < 0.8 && rs() < 0.2) put('runner', s, y - 0.06, 0.45 + rs() * 0.4, rs(), off(y) + 0.02, Math.PI + (rs() - 0.5) * 1.2);
       if (g > 0.3 && rng() < 0.09) put('runner', s, y - 0.1, 0.5 + rng() * 0.45, rng(), off(y) + 0.02, Math.PI + (rng() - 0.5) * 0.7);              // tips hanging out of the mat
       if (depth < 3 && rng() < 0.34) grow(s, y, ang + (rng() < 0.5 ? -1 : 1) * (0.5 + rng() * 0.9), left * (0.35 + rng() * 0.4), full * 0.6, depth + 1);
     }
@@ -172,7 +173,7 @@ export function ivyOnWall(f, base, holes, seed, put, share = 1) {
 }
 
 // ---------------- runtime ----------------
-const FAR = { yew: [18, 50, 80, 240], bigyew: [18, 50, 85, 330], yewcone: [18, 50, 85, 330], yewbroad: [18, 50, 85, 330], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], lily: [9, 28, 85], rose: [10, 30, 110], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stock: [18, 60, 0] };
+const FAR = { yew: [18, 50, 80, 240], bigyew: [18, 50, 85, 330], yewcone: [18, 50, 85, 330], yewbroad: [18, 50, 85, 330], hedge: [18, 50, 80, 240], tip: [18, 50, 80, 240], low: [14, 40, 66, 170], lowTip: [14, 40, 66, 170], cone: [18, 50, 85, 280], round: [18, 50, 80, 230], dome: [18, 50, 80, 230], viburnum: [18, 50, 80, 240], ball: [14, 40, 60, 170], euonymus: [18, 50, 80, 260], hydrangea: [18, 50, 170], grass: [16, 44, 190], lavender: [9, 30, 90], mum: [7, 24, 120], pansy: [9, 24, 60], aster: [7, 24, 110], sedum: [9, 26, 110], kale: [9, 24, 90], coral: [9, 24, 75], tuft: [10, 24], litter: [6, 28], hosta: [12, 34, 95], lily: [9, 28, 85], rose: [10, 30, 110], cover: [9, 26, 80], chips: [9, 0, 0], creeper: [14, 45, 330], runner: [16, 45, 130], stem: [12, 40, 0], stock: [18, 60, 0] };
 // the clipped evergreens have one density more, for whoever stands before them: every shoot by itself. Not on phones
 const GAIN = { bigyew: 1.06, yewcone: 1.06, yewbroad: 1.06, dome: 1.2, ball: 1.2, low: 1.2, round: 1.06, yew: 1.08, hedge: 1.08, tip: 1.08 }; // far pictures against the plants they stand for, measured
 const REACH = { yew: 5.5, bigyew: 5.5, yewcone: 5.5, yewbroad: 5.5, hedge: 6.5, tip: 6.5, round: 6, low: 7, lowTip: 7, ball: 7, dome: 6.5, viburnum: 4.5 };
@@ -233,7 +234,7 @@ export async function build(ctx) {
       return holes; };
     if (!stage) for (const b of data.buildings) { const share = IVY[b.n]; if (!share || b.part) continue; const base = b.g - 223, near = cells.filter((c) => Math.hypot(c.cx - b.c[0], -c.cz - b.c[1]) < 90);
       facades(b).forEach((f, i) => {
-        if (f.L < 5 || hash1((b.id | 0) + i * 31) > share) return; const holes = openings(f, base, near);
+        if (f.n[0] > -0.7 || f.L < 5 || hash1((b.id | 0) + i * 31) > share) return; const holes = openings(f, base, near);
         if (!holes.length) return;                                                                          // windows unknown: leave the wall alone
         for (const d of data.doors || []) { const o = Math.abs((d[0] - f.a[0]) * f.n[0] + (d[1] - f.a[1]) * f.n[1]), s = (d[0] - f.a[0]) * f.u[0] + (d[1] - f.a[1]) * f.u[1]; if (o < 2 && s > -3 && s < f.L + 3) holes.push([s - 2, -1, s + 2, 4]); }
         ivyOnWall(f, base, holes, (b.id | 0) + i, put(f, base, i));
@@ -258,7 +259,7 @@ export async function build(ctx) {
     const reach = lite || quality !== 'ultra' ? 0 : REACH[of] || 0, lods = (reach ? [reach, ...far] : far).map((b, i) => {
       const l = reach ? i - 1 : i, a = l > (lite ? 1 : 0) ? far[l - 1] : l === 0 ? reach : 0; if (b <= a || (lite && !l)) return null; /* phones begin with the middle density */ const g = l > 2 ? picture.card : shape(l); if (!g) return null;
       const range = new THREE.Vector4(a, b, a ? fade(a) : 1, fade(b)), mat = l > 2 ? { m: farMaterial(picture, range, U.sun, GAIN[of] || 1) } : plantMaterial(atlas, range, REACH[of] && of !== 'viburnum' ? 0.8 : 0), cap = Math.min(room || most(b), l < 0 ? 40 : [600, 1800, 3000, 7000][l]), im = new THREE.InstancedMesh(g, mat.m, cap);
-      im.name = `planting-${name}-${l < 0 ? 'reach' : l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && !(name === 'creeper' && l) && l < 3 && (l < (lite ? 2 : 1) || (l === 1 && of !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
+      im.name = `planting-${name}-${l < 0 ? 'reach' : l}`; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); if (mat.d) im.customDepthMaterial = mat.d; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = name !== 'chips' && name !== 'tuft' && name !== 'litter' && name !== 'runner' && name !== 'stem' && !(name === 'creeper' && l) && l < 3 && (l < (lite ? 2 : 1) || (l === 1 && of !== 'pansy' && name !== 'cover') || (l === 2 && !lite && quality === 'ultra' && (far.length > 3 || name === 'grass'))); im.count = 0; group.add(im); if (stage) installMaterial(mat.m, null);
       return { im, a: Math.max(0, a - (a ? fade(a) : 0) - 1.6), b: b + 1.6, cap, n: 0, tris: g.userData.tris };
     });
     const t = { name, ...own, lods, far: Math.max(...far) }; types.push(t); return (l) => Object.assign(t, sort(l));
