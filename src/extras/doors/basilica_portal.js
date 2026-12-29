@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Geo, foil, circle, extrude } from './geo.js';
 import { BLACK, HONEY, LEAF, lancet, lobed, plate, mould, board } from './basilica_leaf.js';
-import { BUFF, ORDER, BROWN, COPE, PALE, IRONK, kits, mulc, T, slab, rect, loft, archRow, lathe, prism, brickBox, jointed, rock } from './basilica_shapes.js';
+import { BUFF, ORDER, BROWN, COPE, PALE, IRONK, kits, mulc, T, slab, rect, loft, archRow, lathe, prism, brickBox, jointed } from './basilica_shapes.js';
 
 export const YS = 5.45, FL = LEAF.floor, FACE = 50.02, WALL = 49.4; // springing, floor, front of the arch ring, face of the tower wall
 const FR = 1.66, FA = 8.5, DW = [0.25, 0.142, 0.064], DWD = [0.14, 0.076, 0.036]; // oak frame: half width and apex; its browns
@@ -136,13 +136,6 @@ function buttress(K, s, lod) {
   const L = 1.95, Hh = 1.15, nx = lod ? 8 : 39, ny = lod ? 7 : 13, F = (i, j) => { const u = i / nx, v = j / ny, p = at(3.0 - v * Hh), w = Math.sin(u * 7.5 + v * 1.3) * 0.16 * u, sag = u * u * 0.55 + u * 0.12; return [s * (p[0] + s * u * L * 0.86), p[1] - sag, p[2] + w + u * 0.35]; };
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const u = (i + 0.5) / nx, v = (j + 0.5) / ny, col = s < 0 ? (u < 0.4 && v < 7 / 13 ? [0.025, 0.035, 0.12] : Math.floor(v * 13) % 2 ? [0.50, 0.485, 0.45] : [0.36, 0.016, 0.026]) : u < 0.5 ? [0.52, 0.33, 0.025] : [0.48, 0.465, 0.425], q = [F(i, j + 1), F(i + 1, j + 1), F(i + 1, j), F(i, j)]; K.cloth.quad(...(s < 0 ? [q[1], q[0], q[3], q[2]] : q), { c: col }); }
   if (s < 0 && !lod) for (let r = 0; r < 9; r++) for (let k = 0; k < (r % 2 ? 5 : 6); k++) { const u = 0.035 + (k + (r % 2 ? 0.5 : 0)) * 0.0655, v = (r + 0.85) * 0.0565, lerp = (uu, vv) => { const x = uu * nx, y = vv * ny, i = Math.floor(x), j = Math.floor(y), a = F(i, j), b = F(i + 1, j), c2 = F(i, j + 1); return a.map((q, w) => q + (b[w] - q) * (x - i) + (c2[w] - q) * (y - j)); }, C = lerp(u, v), st = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2, q = i % 2 ? 0.0085 : 0.021; return lerp(u + Math.sin(a) * q * 0.6, v - Math.cos(a) * q); }); for (const e of [0.006, -0.006]) for (let i = 0; i < 10; i++) { const p = [C, st[i], st[(i + 1) % 10]].map(([x, y, z]) => [x, y, z + e]); for (const q of e > 0 ? [0, 2, 1] : [0, 1, 2]) K.cloth.vert(p[q], [0, 0, Math.sign(e)], [0.52, 0.52, 0.50], [0, 0], [0, 0, 0, 0]); } }
-}
-// foot of the aisles, seen from close by only (photograph of wall, sill and plinth: rock-faced grey-brown stone, moss on the slope)
-export function foot(lod) {
-  const K = kits(), g = new Geo(); if (lod) return K; // v runs from north to south; faces are walked from south to north, so that east is outside
-  const B = [23.75, 29.25, 34.75], h = 0.65, W = 10.4, F = 11.7, V = [18.55, ...B.flatMap((v) => [v - h, v + h]), 40.15], S = { rows: [-0.36, -0.12, 0.02, 0.14], top: [0.245, 0.10] };
-  for (let i = 0; i < V.length; i += 2) rock(g, [W, V[i + 1]], [W, V[i]], i * 7, S); for (const v of B) { rock(g, [F, v + h], [F, v - h], v, S); rock(g, [W, v + h], [F, v + h], v + 3, S); rock(g, [F, v - h], [W, v - h], v + 5, S); }
-  for (const s of [1, -1]) flipInto(K.stone, g, new THREE.Matrix4().makeScale(s, 1, 1), s < 0); return K;
 }
 export function flipInto(to, from, m, flip) { if (!flip) return to.merge(from, m); const k = new Geo(); for (let i = 0; i < from.p.length / 9; i++) for (const q of [0, 2, 1]) { const j = i * 3 + q; k.vert(from.p.slice(j * 3, j * 3 + 3), from.n.slice(j * 3, j * 3 + 3), from.c.slice(j * 3, j * 3 + 3), from.u.slice(j * 2, j * 2 + 2), from.e.slice(j * 4, j * 4 + 4)); } to.merge(k, m); }
 
