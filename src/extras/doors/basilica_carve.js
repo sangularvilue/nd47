@@ -1,5 +1,6 @@
 // What src/extras/basilica_front.js draws anew is taken out of the baked Basilica as each level of detail arrives (called from godquad.js), so nothing is drawn twice.
 // Limestone that stays is toned from white to the buff of the building; sheet metal high up to tan.
+import { oldTracery } from './basilica_side.js';
 import { SPIRE, VC } from './basilica_tower.js';
 import { toUV, fromUV } from '../basilica/plan.js';
 
@@ -71,7 +72,7 @@ export async function carve(m, v, ix, level, rest) {
   const o0 = toUV(m.lo[0], -m.lo[2]), ex = toUV(m.lo[0] + 1, -m.lo[2]), ez = toUV(m.lo[0], -m.lo[2] - 1), xu = (ex[0] - o0[0]) * k, xv = (ex[1] - o0[1]) * k, zu = (ez[0] - o0[0]) * k, zv = (ez[1] - o0[1]) * k; // the frame is a plain rotation
   for (let i = 0; i < n; i++) { const x = s[i * 10], z = s[i * 10 + 2]; U[i] = o0[0] + x * xu + z * zu; W[i] = o0[1] + x * xv + z * zv; Y[i] = m.lo[1] + s[i * 10 + 1] * k; }
   await rest();
-  for (let t = 0; t < ix.length; t += 3) { if (t % 24576 === 0) await rest(); const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if ((W[a] < 8 || W[b] < 8 || W[c] < 8) && north(m.c, [[U[a], Y[a], W[a]], [U[b], Y[b], W[b]], [U[c], Y[c], W[c]]])) continue; if ((Math.hypot(Math.abs(U[a]) - 10.15, W[a] - 44.3) <= 3.2 && turret(m.c, [[U[a], Y[a], W[a]], [U[b], Y[b], W[b]], [U[c], Y[c], W[c]]])) || gone(m.c, (U[a] + U[b] + U[c]) / 3, (Y[a] + Y[b] + Y[c]) / 3, (W[a] + W[b] + W[c]) / 3, m.c === 'brick' && (tooth(Math.abs(W[a] - VC), Math.abs(W[b] - VC), Math.abs(W[c] - VC), Math.abs(U[a])) || tooth(Math.abs(U[a]), Math.abs(U[b]), Math.abs(U[c]), Math.abs(W[a] - VC))))) continue; out[o++] = a; out[o++] = b; out[o++] = c; }
+  for (let t = 0; t < ix.length; t += 3) { if (t % 24576 === 0) await rest(); const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if ((W[a] < 8 || W[b] < 8 || W[c] < 8) && north(m.c, [[U[a], Y[a], W[a]], [U[b], Y[b], W[b]], [U[c], Y[c], W[c]]])) continue; if ((m.c === 'lime' || (U[a] > 17 && W[a] < 15.1 && W[a] > 8.9 && Y[a] < 7.6)) && oldTracery(m.c, [a, b, c].map((q) => [U[q], Y[q], W[q]]))) continue; if ((Math.hypot(Math.abs(U[a]) - 10.15, W[a] - 44.3) <= 3.2 && turret(m.c, [[U[a], Y[a], W[a]], [U[b], Y[b], W[b]], [U[c], Y[c], W[c]]])) || gone(m.c, (U[a] + U[b] + U[c]) / 3, (Y[a] + Y[b] + Y[c]) / 3, (W[a] + W[b] + W[c]) / 3, m.c === 'brick' && (tooth(Math.abs(W[a] - VC), Math.abs(W[b] - VC), Math.abs(W[c] - VC), Math.abs(U[a])) || tooth(Math.abs(U[a]), Math.abs(U[b]), Math.abs(U[c]), Math.abs(W[a] - VC))))) continue; out[o++] = a; out[o++] = b; out[o++] = c; }
   for (let i = 0; i < n; i++) if (W[i] < END) { const d = END - W[i], l = xv * xv + zv * zv; s[i * 10] = Math.max(0, Math.min(65535, Math.round(s[i * 10] + d * xv / l))); s[i * 10 + 2] = Math.max(0, Math.min(65535, Math.round(s[i * 10 + 2] + d * zv / l))); W[i] = END; }
   await rest();
   if (move) { // the bays

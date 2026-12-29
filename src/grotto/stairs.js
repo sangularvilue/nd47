@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cast } from './court.js';
+import { patch } from '../materials.js';
 import { FLIGHTS, flightPoint, stepTop, toLocal, fbm, lerp, ss } from './plan.js';
 
 const CH = 0.014; // worn arris
@@ -33,7 +34,10 @@ function steps(f, floorY, mat, lite) {
     for (const m of [-1, 1]) B.quad([[a, hw * m, z - 0.75, 0.5], [b + 0.004, hw * m, z - 0.75, 0.5], [b + 0.004, hw * m, z, 0.85], [a, hw * m, z, 0.85]], [0, m, 0]);
     if (f.cheeks && i < f.runs[0]) for (const m of [-1, 1]) { const q = [hw * m + 0.004 * m, (hw + 0.32) * m].sort((p, w) => p - w); B.block(a - 0.03, b - 0.036, q[0], q[1], z - 0.95, z + 0.025, cast * 0.95); }
   }
-  if (f.cheeks) for (const [s] of f.landings.slice(0, 2)) { const z = stepTop(f, s + 0.3); B.block(s + 0.12, s + 1.05, -hw - 0.34, -hw - 0.005, z - 0.6, z + 0.92, 0.98); }
+  // two cast piers on the outer side, as in the photograph: broken arrises, a groove of the formwork below the top and round the foot, and a step light let into the face
+  if (f.cheeks) for (const [s] of f.landings.slice(0, 2)) { const z = stepTop(f, s + 0.3), a = s + 0.12, b = s + 1.05, t0 = -hw - 0.34, t1 = -hw - 0.005, g = 0.011;
+    B.block(a - 0.02, b + 0.02, t0 - 0.02, t1 + 0.012, z - 0.6, z + 0.055, 0.80); B.block(a + g, b - g, t0 + g, t1 - g, z + 0.05, z + 0.80, 0.90); B.block(a, b, t0, t1, z + 0.062, z + 0.785, 0.97); B.block(a, b, t0, t1, z + 0.797, z + 0.92, 1.03);
+    if (!lite) { const c = (a + b) / 2, y = z + 0.36; B.quad([[c - 0.13, t1 + 0.002, y - 0.055, 0.16], [c + 0.13, t1 + 0.002, y - 0.055, 0.16], [c + 0.13, t1 + 0.002, y + 0.055, 0.10], [c - 0.13, t1 + 0.002, y + 0.055, 0.10]], [0, 1, 0]); for (let i = 0; i < 4; i++) B.block(c - 0.13, c + 0.13, t1, t1 + 0.012, y - 0.052 + i * 0.028, y - 0.040 + i * 0.028, 0.30); } }
   const m = B.mesh(mat); m.name = 'grotto steps ' + f.name; return m;
 }
 
@@ -43,7 +47,7 @@ function rails(f, floorY) {
   const bar = (a, b, bw, bh) => { const d = new THREE.Vector3().subVectors(b, a), l = d.length(); d.normalize(); const x = new THREE.Vector3().crossVectors(up, d); if (x.lengthSq() < 1e-6) x.set(f.d[1], 0, f.d[0]); x.normalize(); const y = new THREE.Vector3().crossVectors(d, x); out.push(new THREE.BoxGeometry(bw, bh, l + bh * 0.4).applyMatrix4(M.makeBasis(x, y, d).setPosition(a.clone().lerp(b, 0.5)))); };
   let k = 0; const S = []; for (const n of f.runs) { S.push([f.cuts[k] - 0.16, f.z0 + k * f.rise], [f.cuts[k + n - 1] + 0.16, f.z0 + (k + n) * f.rise]); k += n; }
   for (const m of [-1, 1]) { const t = m * (f.hw - 0.09);
-    for (let i = 0; i < S.length; i++) { const [s, z] = S[i], foot = stepTop(f, s) ?? f.z0; bar(at(s, t, foot - 0.03), at(s, t, z + 0.92), 0.045, 0.045); if (!i) continue; const [q, y] = S[i - 1]; for (const e of [0.91, 0.47]) bar(at(q, t, y + e), at(s, t, z + e), w, h); if (s - q > 2.3) { const c = (s + q) / 2; bar(at(c, t, stepTop(f, c) - 0.03), at(c, t, (z + y) / 2 + 0.9), 0.045, 0.045); } } }
+    for (let i = 0; i < S.length; i++) { const [s, z] = S[i], foot = stepTop(f, s) ?? f.z0; bar(at(s, t, foot - 0.03), at(s, t, z + 0.90), 0.036, 0.036); bar(at(s, t, foot - 0.005), at(s, t, foot + 0.010), 0.105, 0.105); for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bar(at(s + u * 0.037, t + v * 0.037, foot + 0.008), at(s + u * 0.037, t + v * 0.037, foot + 0.020), 0.014, 0.014); /* foot plate and its bolts */ if (!i) continue; const [q, y] = S[i - 1]; for (const e of [0.91, 0.47]) bar(at(q, t, y + e), at(s, t, z + e), w, h); if (s - q > 2.3) { const c = (s + q) / 2; bar(at(c, t, stepTop(f, c) - 0.03), at(c, t, (z + y) / 2 + 0.9), 0.036, 0.036); } } }
   return mergeGeometries(out);
 }
 
@@ -53,9 +57,13 @@ function lamp(f, floorY, seat, iron) { // the lantern on its dark post beside th
   for (const geo of [post, cap]) { const m = new THREE.Mesh(geo, iron); m.castShadow = true; g.add(m); } const e = new THREE.Mesh(glass, new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: 0.3, emissive: 0xffc987, emissiveIntensity: 0.05, side: THREE.DoubleSide })); g.add(e); g.position.set(q[0], seat(q[0], q[1]), q[1]); return g;
 }
 
+const RAIL = new THREE.MeshStandardMaterial({ color: 0x23211f, metalness: 0.25, roughness: 0.42 }); // painted steel, rubbed smooth by hands: it takes the light on its upper edge
 export function buildStairs(g, floorY, iron, seat, lite) {
   for (const f of FLIGHTS) {
-    const mat = cast(new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.93, vertexColors: true }));
-    g.add(steps(f, floorY, mat, lite)); const r = new THREE.Mesh(rails(f, floorY), iron); r.castShadow = r.receiveShadow = true; r.name = 'grotto step rails'; g.add(r); if (f.lamp) g.add(lamp(f, floorY, seat, iron));
+    const mat = patch(cast(new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.93, vertexColors: true })), 'grottoStep', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `{ // outdoors for years under trees: runs down the faces, tannin where leaves have lain, a green bloom in the corners, blow holes of the casting
+      vec3 cw = inverseTransformDirection(normal, viewMatrix); float cu = smoothstep(0.55, 0.85, cw.y), cr = cn(vCast * vec3(5.0, 0.6, 5.0) + 3.0) * 0.6 + cn(vCast * vec3(17.0, 1.4, 17.0)) * 0.4, cl = cn(vCast * 2.3 + 11.0) * 0.55 + cn(vCast * 9.0) * 0.45, ch0 = cn(vCast * 46.0);
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.60, 0.58, 0.53), (1.0 - cu) * smoothstep(0.46, 0.74, cr)); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.745, 0.65), cu * smoothstep(0.40, 0.80, cl * 0.6 + cn(vCast * 31.0) * 0.25 + cn(vCast * 0.8) * 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.100, 0.052), 0.45 * (1.0 - cu) * smoothstep(0.60, 0.80, cl)); diffuseColor.rgb *= 1.0 - 0.45 * (1.0 - cu) * smoothstep(0.80, 0.88, ch0) * cFade; }
+      #include <normal_fragment_maps>`); });
+    g.add(steps(f, floorY, mat, lite)); const r = new THREE.Mesh(rails(f, floorY), RAIL); r.castShadow = r.receiveShadow = true; r.name = 'grotto step rails'; g.add(r); if (f.lamp) g.add(lamp(f, floorY, seat, iron));
   }
 }

@@ -20,3 +20,13 @@ export function stream(lines, counts, { rnd, party, walk, home = false, taken = 
     const q = key(x, y); if (!taken.has(q)) taken.set(q, []); taken.get(q).push([x, y, deep]); walk(c, s, p); n += p.who.length; } });
   return n;
 }
+
+// People in no hurry on the circuits: `people` of them, each party by itself where nobody is yet, not one behind the other. On a walk where there is
+// no room to pass everybody goes at much the same pace, or they would walk through one another
+export function strollers(lines, people, { rnd, party, walk, home = false, taken, room = 2.6 }) {
+  const sum = lines.reduce((s, c) => s + c.len, 0); let n = 0; if (!sum) return 0; const near = (x, y, d) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of taken.get(key(x + i * CELL, y + j * CELL)) || []) if (Math.hypot(o[0] - x, o[1] - y) < room + d + o[2]) return true; return false; };
+  while (n < people) { const p = party(rnd, { home }); let c, s, x, y; const deep = Math.max(...p.who.map((w) => w.back));
+    for (let t = 0; t < 20; t++) { let r = rnd() * sum; for (c of lines) if ((r -= c.len) <= 0) break; s = rnd() * c.len; const a = Math.floor(s) * 4; x = c.samples[a]; y = c.samples[a + 1]; if (!near(x, y, deep / 2)) break; }
+    p.speed = 1.1 + (p.speed - 1.1) * 0.6; const q = key(x, y); if (!taken.has(q)) taken.set(q, []); taken.get(q).push([x, y, deep]); walk(c, s, p); n += p.who.length; }
+  return n;
+}

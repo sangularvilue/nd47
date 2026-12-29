@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { lancet, shapeOf } from './basilica_leaf.js';
 
-export const BUFF = [0.50, 0.415, 0.31], ORDER = [0.47, 0.38, 0.28], BROWN = [0.33, 0.24, 0.165], COPE = [0.36, 0.295, 0.225], PALE = [0.53, 0.485, 0.41], CREAM = [0.66, 0.61, 0.52], TAN = { c: [0.50, 0.355, 0.25], e: [0, 0.62, 0, 0] }, TANDK = { c: [0.40, 0.275, 0.19], e: [0, 0.7, 0, 0] }, IRONK = { c: [0.016, 0.017, 0.018], e: [0.2, 0.45, 0, 0] }, VOID = { c: [0.010, 0.008, 0.007], e: [0, 0.95, 0, 0] };
+export const BUFF = [0.50, 0.415, 0.31], ORDER = [0.47, 0.38, 0.28], BROWN = [0.33, 0.24, 0.165], COPE = [0.36, 0.295, 0.225], PALE = [0.42, 0.385, 0.32], CREAM = [0.66, 0.61, 0.52], TAN = { c: [0.50, 0.355, 0.25], e: [0, 0.62, 0, 0] }, TANDK = { c: [0.40, 0.275, 0.19], e: [0, 0.7, 0, 0] }, IRONK = { c: [0.016, 0.017, 0.018], e: [0.2, 0.45, 0, 0] }, VOID = { c: [0.010, 0.008, 0.007], e: [0, 0.95, 0, 0] };
 export const kits = () => ({ stone: new Geo(), wood: new Geo(), metal: new Geo(), glass: new Geo(), brick: new Geo(), cloth: new Geo() });
 export const mulc = (c, k) => c.map((v) => v * k);
 export const T = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().makeRotationY(ry).scale(new THREE.Vector3(s, s, s)).setPosition(x, y, z);
@@ -42,10 +42,10 @@ export function finial(g, x, y, z, s, o, lod = 0) {
 // brick faces need uv in metres x (0.46875, 0.49213) to line up with the baked walls
 // a course of rock-faced blocks along the wall from a to b (u, v; walked from south to north the outside is east): heights of the rows, top [height, set back], off = in front of the line
 export const PLINTH = [0.39, 0.365, 0.30], MOSS = [0.20, 0.215, 0.09];
-export function rock(g, a, b, k0, { rows, top = null, off = 0, step = 0.13 }) {
+export function rock(g, a, b, k0, { rows, top = null, off = 0, step = 0.13, c = PLINTH }) {
   const H = (p, q) => { const r = Math.sin(p * 91.7 + q * 47.3) * 43758.5; return r - Math.floor(r); }, L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], out = [-t[1], t[0]], nb = Math.max(1, Math.round(L / 1.5)), at = (s, y, d) => [a[0] + t[0] * s + out[0] * (d + off), y, a[1] + t[1] * s + out[1] * (d + off)], m = rows.length - 1;
-  for (let q = 0; q < nb; q++) { const s0 = L * q / nb + 0.006, s1 = L * (q + 1) / nb - 0.006, n = Math.max(2, Math.round((s1 - s0) / step)), tone = 0.88 + 0.24 * H(k0 + q, 3), P = (i, j) => at(s0 + (s1 - s0) * i / n, rows[j], i === 0 || i === n || j === m ? 0.012 : 0.03 + 0.05 * H(k0 + q * 40 + i, j + 7) * (0.5 + 0.5 * H(k0 + q * 40 + (i >> 1), j)));
-    for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) g.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), { c: mulc(PLINTH, tone * (0.9 + 0.2 * H(i + q * 9, j))), k: j ? [1, 1, 1, 1] : [0.6, 0.6, 1, 1] });
+  for (let q = 0; q < nb; q++) { const s0 = L * q / nb + 0.006, s1 = L * (q + 1) / nb - 0.006, n = Math.max(2, Math.round((s1 - s0) / step)), tone = 0.88 + 0.24 * H(k0 + q, 3), P = (i, j) => at(s0 + (s1 - s0) * i / n, rows[j], i === 0 || i === n || j === m ? 0.012 : 0.02 + 0.085 * H(k0 + q * 40 + i, j + 7) * (0.5 + 0.5 * H(k0 + q * 40 + (i >> 1), j)));
+    for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) g.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), { c: mulc(c, tone * (0.9 + 0.2 * H(i + q * 9, j))), k: j ? [1, 1, 1, 1] : [0.6, 0.6, 1, 1] });
       const u0 = s0 + (s1 - s0) * i / n, u1 = s0 + (s1 - s0) * (i + 1) / n, w = H(k0 + q * 13 + (i >> 1), 21); if (top) g.quad(P(i, m), P(i + 1, m), at(u1, top[0], -top[1]), at(u0, top[0], -top[1]), { c: PLINTH.map((v, z) => (v + (MOSS[z] - v) * w) * tone) }); }
     if (q) g.quad(at(s0 - 0.012, rows[0], 0.004), at(s0, rows[0], 0.004), at(s0, rows[m], 0.004), at(s0 - 0.012, rows[m], 0.004), { c: PALE }); }
 }
