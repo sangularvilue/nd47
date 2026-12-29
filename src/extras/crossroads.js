@@ -56,6 +56,8 @@ const age = (mat) => patch(mat, 'xrAge', (sh) => {
       diffuseColor.rgb *= (1.0 - 0.34 * run) * (1.0 - 0.28 * exp(-d * 1.3) * (0.4 + 0.6 * st)) * (0.86 + 0.28 * smoothstep(0.15, 0.85, big));
       diffuseColor.rgb *= mix(vec3(1.03, 0.99, 0.94), vec3(0.98, 1.0, 1.03), smoothstep(0.3, 0.7, b2 * 0.6 + b1 * 0.4));                              // warmer here, greyer there
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.465, 0.40), 0.22 * smoothstep(0.60, 0.84, 1.0 - st) * smoothstep(0.50, 0.72, big)); }   // lime washed out of the joints
+    else { float u = vWlM.x / 0.0677333, q = max(fwidth(u), 1e-4), n = floor(u), f = abs(fract(u) - 0.5), j = smoothstep(0.42 - q, 0.44 + q, f) * (1.0 - smoothstep(0.4, 1.0, q));   // under an arch or a lintel the courses of the wall, taken from height, would smear: bricks on edge, side by side
+      vec3 k = mix(vec3(0.44, 0.29, 0.165), vec3(0.62, 0.445, 0.27), mix(mH(vec2(mod(n, 997.0), 3.0)), 0.5, smoothstep(0.3, 0.9, q))); diffuseColor.rgb = mix(k, vec3(0.50, 0.455, 0.38), j); }
   `);
 });
 // cast metal screens over the plant storeys: a lattice of rings and bars in front of the dark
