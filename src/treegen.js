@@ -47,6 +47,8 @@ export const VARIANTS = [
   { id: 'hemlockM', sp: 'hemlock', con: 1, h: 15, cb: 1.2, r: 4.2, rt: 0.2, tw: 0.48, cells: [12], bark: 'pine', gap: 0.54, arms: 4.4, len: (t) => Math.min(1, 0.85 + t) * Math.pow(1 - t, 0.72), slope: (t) => 0.05 + 0.45 * t, tip: -0.25, sag: 0, hang: 0.25, side: [0.32, 0.5], mid: 4600, imp: 128, needle: 1 },
   // arborvitae: a narrow flame of upright fans, green to the ground
   { id: 'arborS', sp: 'arbor', con: 1, h: 5, cb: 0.05, r: 0.8, rt: 0.07, tw: 0.34, cells: [11], bark: 'pine', fans: 4600, mid: 1300, imp: 80, needle: 1 },
+  // a young one beside a walk, its lower limbs taken off
+  { id: 'mapleU', set: 'youngmaple', sp: 'maple', h: 6.3, cb: 2.45, r: 1.95, prof: dome(0.8, 0.62), rt: 0.075, tw: 0.42, cells: [0, 1], bark: 'maple', fine: 0.25, shell: 0.53, leaders: 2, mid: 620, bough: 0.4, fork: 0.7, lean: 0.03, imp: 80 },
 ];
 
 const vnoise = (() => {                             // smooth 3D value noise 0..1
@@ -285,7 +287,7 @@ function sunDepth(s, cards, sunY) {
   const all = cards.flatMap((c) => c.sun).sort((a, b) => a - b), hi = all[Math.floor(all.length * 0.9)] || 1; for (const c of cards) for (const v of [c.sun, c.sun0]) for (let q = 0; q < 4; q++) v[q] = Math.min(1, v[q] / hi);
 }
 // What a phone grows of them: one tree a shape (a maple more, for the many young ones). Whoever is missing borrows a shape, a beech a lime made wider.
-export const PHONE = new Set(['mapleS', 'mapleL', 'oakL', 'pinoakM', 'elmL', 'lindenM', 'sycamoreL', 'locustM', 'birchM', 'multiS', 'weepL', 'pineL', 'spruceM', 'spruceU', 'bspruceM', 'hemlockM', 'arborS']), BORROW = { beech: ['linden', 1.3] };
+export const PHONE = new Set(['mapleS', 'mapleL', 'oakL', 'pinoakM', 'elmL', 'lindenM', 'sycamoreL', 'locustM', 'birchM', 'multiS', 'weepL', 'pineL', 'spruceM', 'spruceU', 'bspruceM', 'hemlockM', 'arborS']), BORROW = { youngmaple: ['maple', 0.8], beech: ['linden', 1.3] };
 // Vertices at half the size: 16 bit floats are true to 1 mm at 2 m and 8 mm at 16 m from the foot of the tree, normals need no more than 8 bits. whole: attributes that keep their 32 bits
 export function pack(g, whole = []) {
   for (const k in g.attributes) {

@@ -3,6 +3,7 @@
 // Frame of each hall: u, v along its own axes. A bed runs from [u0, v0] to [u1, v1] with the lawn on its right hand.
 import { inPoly, mulberry } from '../../geo.js';
 import { HALF, obstacles, segD } from './plan.js';
+import { prepareSites, sites } from './sites.js';
 
 export const COLEMAN = 152173981, LAW = 76245805, BADIN = 152174002, HOWARD = 152173956, SDH = 76245835, RYAN = 152173957, NDH = 152170412, FARLEY = 152173979, STAYER = 351695732;
 // bed: [u0, v0, u1, v1, depth, what grows, first metre]; ring: [u, v, radius] of bark round a small tree; tree: [u, v, height, kind]; rack: [u0, v0, u1, v1] line of hoops square to it
@@ -43,7 +44,7 @@ const each = (data, fn) => { for (const b of data.buildings) if (YARDS[b.id] && 
 
 // before the trees and the street furniture are made
 export function prepareYards(data) {
-  data.racks = []; data.seats = [];
+  data.racks = []; data.seats = []; prepareSites(data);
   each(data, (b, y, P) => {
     for (const [u, v, h, kind] of y.trees || []) { const [x, z] = P(u, v), at = data.trees.find((t) => Math.hypot(t[0] - x, t[1] - z) < 2.2); if (at) { at[3] = 0; at[4] = kind; } else data.trees.push([x, z, h / 16, 0, kind]); }
     for (const [u0, v0, u1, v1] of y.paved || []) data.areas.push({ t: 'plaza', kind: 12, o: [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], hl: [], n: '' });
@@ -72,5 +73,5 @@ export function yards(plan, data) {
     for (let [u0, v0, u1, v1, depth, fill] of y.beds || []) { depth = Math.abs(depth); const L = Math.hypot(u1 - u0, v1 - v0); lay(P(u0, v0), P(u1, v1), (s) => Math.max(0.3, (depth + 0.08 * Math.sin(s * 1.1 + u0)) * Math.min(1, 0.35 + 0.65 * Math.sqrt(Math.max(0, Math.min(1, Math.min(s, L - s) / 0.8))))), fill, depth); }
     for (const [u, v, r] of y.rings || []) for (const e of [1, -1]) lay(P(u - r * e, v), P(u + r * e, v), (s) => Math.max(0.04, Math.sqrt(Math.max(0, r * r - (s - r) ** 2))), null, r);
   });
-  return plan;
+  return sites(plan);
 }

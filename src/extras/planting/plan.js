@@ -59,7 +59,7 @@ const MUM = [1, 2, 3];                                                      // g
 const spaced = (len, step, m, fn) => { const n = Math.max(1, Math.round((len - 2 * m) / step)), g = (len - 2 * m) / n; for (let i = 0; i < n; i++) fn(m + g * (i + 0.5), i, n); };
 // a row as it looks after some years: bushes of different sizes in groups that touch or grow into each other, a gap where one has died, none quite in line
 const WIDE = { yew: 0.7, round: 0.6, dome: 0.58, viburnum: 0.65, hedge: 0.45, tip: 0.4, hydrangea: 0.5, euonymus: 0.6, grass: 0.35 };
-export const HALF = { yew: 0.76, round: 0.65, dome: 0.62, viburnum: 0.7, ball: 0.42 };
+export const HALF = { yew: 0.76, bigyew: 1.2, round: 0.65, dome: 0.62, viburnum: 0.7, ball: 0.42 };
 // a hedge's two ends; returns how far in from the end of the run its straight part starts
 function hedgeEnds(type, len, d, rng, put) { if (len < 2.6) return 0.25; const e = 0.52; for (const s of [e, len - e]) put(type, s, d, 0.98 + 0.05 * rng(), { turn: rng() * 0.5 - 0.25 + (s > e ? Math.PI : 0) }); return e; }
 function drift(len, rng, kinds, d, lo, hi, put) {
@@ -113,13 +113,16 @@ const SCHEMES = {
   },
   // the halls of the nineties and after: a narrow strip of bark at the wall, small bushes far apart, some hostas
   spare({ len, D, put, rng }) { for (let s = 0.9 + rng(); s < len - 0.6; s += 1.9 + 2.6 * rng()) { put(['dome', 'viburnum', 'round'][(rng() * 3) | 0], s, 0.62, 0.5 + 0.26 * rng()); if (rng() < 0.55) for (let i = 0, n = 1 + (rng() * 3 | 0); i < n; i++) put('hosta', s + 0.75 + 0.55 * i, Math.min(D - 0.4, 0.75), 0.8 + 0.25 * rng()); } },
+  // one low clipped hedge and nothing before it
+  line({ len, put, rng }) { const e = hedgeEnds('lowTip', len, 0.8, rng, put), n = Math.max(1, Math.round((len - 2 * e) / 1.4)), g = (len - 2 * e) / n; for (let i = 0; i < n; i++) put('low', e + g * (i + 0.5), 0.8, 1.25, { long: g / 1.75, turn: i % 2 ? Math.PI : 0 }); },
   // a low even row under the windows of the ground floor
   foot({ len, D, put, rng }) { for (let s = 0.7; s < len - 0.5; s += 1.1 + 0.25 * rng()) put(rng() < 0.7 ? 'dome' : 'viburnum', s, 0.7, 0.56 + 0.14 * rng()); if (D > 1.4) for (let s = 0.6; s < len - 0.4; s += 0.95) if (rng() < 0.6) put('cover', s, D - 0.45, 0.9); },
 };
-const QUIET = new Set(['yews', 'spare', 'foot']), WANT = { mixed: 2.3, yews: 2.5, spare: 1.35, foot: 1.6 }; // quiet: no flowers in school colours beside the doors
+const QUIET = new Set(['yews', 'spare', 'foot', 'line']), WANT = { mixed: 2.3, yews: 2.5, spare: 1.35, foot: 1.6, line: 1.5 }; // quiet: no flowers in school colours beside the doors
 const LAWN = { 76245829: (n) => n[0] > 0.5 }; // Rockne Memorial: the lawn runs up to the arcade
 const OWN = { 76245857: 'yews', 16476186: 'yews', 16460773: 'foot', 76245835: 'shrubs', 76245829: 'shrubs', 76245786: 'spare', 76245802: 'spare', 76245815: 'spare', 76245842: 'spare', 16217291: 'spare', // Alumni, Dillon; Walsh; South Dining, Rockne (assumed); McGlinn, Keough, Welsh Family, O'Neill, Duncan: after their pages (tour.nd.edu, residentiallife.nd.edu)
    152173977: 'shrubs', 152173956: 'shrubs', 152173981: 'shrubs' }; // Morrissey, Howard, Coleman-Morse: loose green bushes, as their pages show
+Object.assign(OWN, { 152173979: 'shrubs', 16518932: 'foot', 152170417: 'foot', 16214779: 'spare' }); const SIDE = { 16214779: (n) => (n[1] < -0.9 ? 'line' : null) }; // Farley: loose shrubs of mixed height; Sorin, Breen-Phillips: low, the cellar windows free; Zahm: a low clipped hedge at the south end, the rest assumed
 const schemeOf = (b) => { if (OWN[b.id]) return OWN[b.id]; const h = hash1(b.id | 0); if (b.bt === 'dormitory') return h < 0.4 ? 'loaves' : h < 0.66 ? 'hedge' : 'mixed'; return h < 0.24 ? 'loaves' : h < 0.48 ? 'hedge' : h < 0.74 ? 'mixed' : 'grasses'; };
 
 export function plantRun(run, scheme, rng, put, ends = [false, false]) {
@@ -177,10 +180,10 @@ export function planBeds(data, { halls = [], quad = [], paved = null } = {}) {
   }
   for (const b of data.buildings) {
     if (b.part || ((b.gq || b.baked) && !b.hand) || SKIP.has(b.id) || GQ.has(b.n) || b.k !== 0 || b.bt === 'roof' || b.a < 250 || !campusLike(b.c[0], b.c[1]) || OPEN_AIR.test(b.n)) continue;
-    const scheme = schemeOf(b), rng = mulberry(b.id | 0), share = SPORT.test(b.n) ? 0.3 : b.n ? 0.74 : 0.5;
+    const rng = mulberry(b.id | 0), share = SPORT.test(b.n) ? 0.3 : b.n ? 0.74 : 0.5;
     for (const f of facades(b, true)) {
       if (b.bare?.some((r) => inPoly([(f.a[0] + f.c[0]) / 2 + f.n[0], (f.a[1] + f.c[1]) / 2 + f.n[1]], r))) continue; // porches and drives
-      if (f.L < 3.2 || LAWN[b.id]?.(f.n)) continue;
+      if (f.L < 3.2 || LAWN[b.id]?.(f.n)) continue; const scheme = SIDE[b.id]?.(f.n) || schemeOf(b);
       const at = (s, d) => [f.a[0] + f.u[0] * s + f.n[0] * d, f.a[1] + f.u[1] * s + f.n[1] * d], want = WANT[scheme] || 2.1, ST = 0.5, N = Math.floor((f.L - 0.5) / ST), dep = new Float32Array(N + 1), door = new Uint8Array(N + 1);
       for (let i = 0; i <= N; i++) {
         const s = 0.25 + i * ST; let d = 0.25; const q = at(s, 1);
