@@ -13,7 +13,7 @@ import { crate, jut, shift } from './massing.js';
 import { MOREAU, drawMoreau, moreauSolids, prepareMoreau } from './moreau.js';
 
 import { SOCCER, SOFTBALL, SPORTS, SPORT_SOLID, TRACK } from './sports.js';
-import { prepareWorks, WORKS } from './works.js';
+import { prepareWorks, WORK_SOLID, WORKS } from './works.js';
 import { BACKS, BACK_SOLID, COVERS, COMPTON, CORBY, LACROSSE, PLANT, SHEDS, STAGE, TANK, tankSolid, YARD } from './backs.js';
 
 const GUG = 198929103, WALSH = 665964202, MORRIS = 16149571, ECK = 76158404, BOOK = 71071152, SANDNER = 594678479, RACLIN = 1144488451, INNOVATION = 147380432;
@@ -232,7 +232,7 @@ const piers = (d, at, ws, h, o) => ws.map((w) => (d === 'S' ? box(w - h, w + h, 
   [ECK]: [box(-18.2, -15.3, -717.3, -705.3), box(-42.9, -39.2, -717.3, -705.3), ...piers('E', -15.3, [-716.8, -705.8], 0.48, 0.85)],
   [INNOVATION]: [box(2.3, 3.3, -1433.1, -1424.3), box(2.3, 3.3, -1418.5, -1409.7), box(2.9, 3.3, -1443.8, -1434.5), box(2.9, 3.3, -1401, -1394.1), box(11.2, 12.2, -1380.3, -1373.1), box(11.2, 12.2, -1393.9, -1386.7)],
   [BOOK]: [box(-68.9, -58.1, -731, -713.6), box(-98.6, -68.9, -728.2, -725), box(-113.1, -98.6, -730.2, -727), ...piers('S', -731, [-68.35, -58.65], 0.63, 1.25), ...piers('S', -728.2, [1, 2, 3, 4, 5].map((i) => -98.6 + 4.95 * i), 0.4, 0.6), ...piers('S', -730.2, [-112.65, -105.85, -99.05], 0.43, 0.7)], [MOREAU]: moreauSolids(), [SANDNER]: [box(-68.3, -67.4, 62.6, 63.7), box(-68.3, -67.4, 67.8, 68.9), pin(-67.85, 64.65, 0.37), pin(-67.85, 66.85, 0.37), box(-68.3, -65.65, 62.6, 63), box(-62.45, -59.8, 62.6, 63), box(-68.3, -65.65, 68.5, 68.9), box(-62.45, -59.8, 68.5, 68.9)],
-  [RACLIN]: RAC_SOLID, ...SPORT_SOLID, ...BACK_SOLID,
+  [RACLIN]: RAC_SOLID, ...SPORT_SOLID, ...WORK_SOLID, ...BACK_SOLID,
 };
 export const edgeSolids = (b) => { if (b.id === TANK) return [tankSolid(b)]; const P = turn(b.ax || 0); return SOLID[b.id]?.map((o) => Object.assign(o.map((q) => P(...q)), o.low ? { low: true } : {})); };
 // the two red buildings: the shared parts draw their plain brick in the red one
