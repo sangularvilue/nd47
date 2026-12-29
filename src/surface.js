@@ -16,7 +16,7 @@ export const SURF = {
   h(x, y) { const g = TER.h(x, y); let b = g; for (let i = 0; i < parts.length; i++) { const h = parts[i](x, y, g); if (h != null && h > b && (h < g + 3 * TALL || parts[i].deck)) b = h; } return b; },
   at(x, y) { return SURF.steps ? SURF.steps.at(x, y, null, SURF.h(x, y), true) : SURF.h(x, y); },
   // both feet of somebody who looks along h: the ground under them, the higher one if they are not level
-  feet(x, y, h) { const c = Math.cos(h) * 0.1, s = Math.sin(h) * 0.1; return Math.max(SURF.at(x + c, y + s), SURF.at(x - c, y - s)); },
+  feet(x, y, h) { const c = Math.cos(h) * 0.1, s = Math.sin(h) * 0.1; const a = SURF.at(x + c, y + s), b = SURF.at(x - c, y - s); return Math.max(a, b) - Math.min(0.02, Math.abs(a - b) / 2); }, // a sole gives a little, neither foot hangs in the air
 };
 
 function triangles(root) { // the level faces of a drawn thing, in cells of a metre

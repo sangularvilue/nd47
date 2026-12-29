@@ -7,8 +7,16 @@ import { random, soft } from './routes.js';
 // Who is `side` metres right and `back` behind: where the walk narrows people draw together and drop back (where() in routes.js); each gets a place
 // behind the others that keeps them apart at every width. Changes p.who[].back, returns the lane of the first
 const NARROW = [0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2.1, 2.8, 4];
+// A party too wide for its walk goes in rows: hand in hand stays together, whoever comes behind walks in the gap between those before them, not on their heels
+export function rows(rnd, p, room) {
+  const w = Math.max(...p.who.map((q) => q.side)); if (w <= room + 0.12) return p; const hold = (q) => /Hand|Kid/.test(q.act), units = []; for (const q of p.who) { const l = units[units.length - 1]; if (l && l.length === 1 && hold(q) && hold(l[0])) l.push(q); else units.push([q]); }
+  let back = 0, x = 0, row = 0, any = false; for (const u of units) { const wide = u.length > 1 ? u[1].side - u[0].side : 0; if (any && x + wide > room + 0.05) { row++; back += 1.05 + rnd() * 0.7; x = row % 2 ? Math.min(0.38, Math.max(0, room - wide)) : 0; } const x0 = u[0].side, b0 = Math.min(...u.map((q) => q.back)), late = u.length > 1 ? 0 : rnd() * 0.3; for (const q of u) { q.side = x + q.side - x0; q.back = back + q.back - b0 + late; } x += wide + 0.7 + rnd() * 0.08; any = true; }
+  return p;
+}
 export function abreast(rnd, c, p) {
-  const w = Math.max(...p.who.map((q) => q.side)), lane = c.open ? 0.15 + rnd() * Math.max(0, c.wide - w - 0.15) : 0.35 + rnd() * 0.9;
+  c.wide ||= (() => { const l = []; for (let k = 0; k < c.len; k += 4) l.push(c.samples[k * 4 + 3]); return l.sort((a, b) => a - b)[Math.floor(l.length * 0.3)]; })();
+  rows(rnd, p, Math.max(0.4, c.wide - (c.open ? 0.15 : 0.25)));
+  const w = Math.max(...p.who.map((q) => q.side)), lane = c.open ? 0.15 + rnd() * Math.max(0, c.wide - w - 0.15) : 0.25 + rnd() * Math.max(0.05, c.wide - w - 0.2);
   const spot = (q, w) => { const off = lane + q.side, x = off / (1 + (off / w) ** 4) ** 0.25; return [x, q.back + Math.min(5, (off - x) * 1.1)]; }, hold = (q) => /Hand|Kid/.test(q.act);
   for (let k = 1; k < p.who.length; k++) { const q = p.who[k]; if (hold(q) && hold(p.who[k - 1])) continue; for (let t = 0; t < 24; t++) { let hit = false; for (let j = 0; j < k && !hit; j++) for (const w of NARROW) { const a = spot(q, w), b = spot(p.who[j], w); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.56) { hit = true; break; } } if (!hit) break; q.back += 0.15; } }
   return lane;

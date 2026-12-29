@@ -97,8 +97,8 @@ export function buildPuffs(ctx, U, list) {
       float n = fract(aS.w * 7.13 + aS.x * 0.37), haze = step(0.5, aT.w) * step(aT.w, 1.5), rate = haze > 0.5 ? 0.022 : aT.w > 1.5 ? 0.17 : 0.075, t = fract(uTime * rate + aS.w), gust = 0.8 + 0.35 * sin(uTime * 0.37 + aS.x * 0.05);
       vec3 p = aS.xyz; p.y += aT.y * t * (1.0 - 0.3 * t); float travel = haze > 0.5 ? t - 0.5 : t * t; p.xz += uWind * aT.z * travel * gust + vec2(sin(t * 5.0 + n * 6.0), cos(t * 4.0 + n * 9.0)) * 0.12 * aT.x * t; float s = aT.x * (haze > 0.5 ? 0.8 + 0.4 * t : 0.22 + 1.1 * sqrt(t));
       vec4 mvPosition = viewMatrix * vec4(p, 1.0); float z = -mvPosition.z; vec3 V = normalize(p - cameraPosition); float mu = max(dot(V, uSun), 0.0);
-      float A = haze > 0.5 ? 0.05 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.7, t) : aT.w > 1.5 ? 0.4 * smoothstep(0.0, 0.06, t) * pow(1.0 - t, 1.5) : 0.13 * smoothstep(0.0, 0.2, t) * pow(1.0 - t, 1.3);
-      A *= smoothstep(s * 0.35, s * 1.1, z) * (1.0 - smoothstep(420.0, 650.0, z)); vec3 body = aT.w > 1.5 ? vec3(1.05, 1.06, 1.1) : vec3(0.40, 0.45, 0.54);
+      float A = haze > 0.5 ? 0.05 * smoothstep(0.0, 0.25, t) * smoothstep(1.0, 0.7, t) : aT.w > 1.5 ? 0.13 * smoothstep(0.0, 0.10, t) * pow(1.0 - t, 1.5) : 0.13 * smoothstep(0.0, 0.2, t) * pow(1.0 - t, 1.3);
+      A *= smoothstep(s * 0.35, s * 1.1, z) * (1.0 - smoothstep(420.0, 650.0, z)); vec3 body = aT.w > 1.5 ? vec3(0.72, 0.75, 0.82) : vec3(0.40, 0.45, 0.54);
       vC = vec4(body + vec3(1.0, 0.86, 0.68) * (0.35 + 1.5 * pow(mu, 5.0)) * (0.35 + 0.65 * sunAt(p)), A); vU = uv; vR = n;
       float r = n * 6.28 + t * (n - 0.5) * 2.0; vec2 q = mat2(cos(r), sin(r), -sin(r), cos(r)) * position.xy; if (haze > 0.5) q = position.xy * vec2(1.0, 0.42); mvPosition.xy += q * s * step(0.001, A); ${END}`, `
     varying vec2 vU; varying vec4 vC; varying float vR;

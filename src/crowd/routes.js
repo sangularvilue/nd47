@@ -42,7 +42,7 @@ export function buildCircuits(data, { blocked = () => false, height = () => 0, l
       const raw = P.slice(); for (let r = 0; r < 6; r++) { const q = P.slice(); for (let k = 0; k < n; k++) for (let c = 0; c < 2; c++) P[k * 2 + c] = q[k * 2 + c] / 2 + (q[((k + n - 1) % n) * 2 + c] + q[((k + 1) % n) * 2 + c]) / 4; } // round the corners
       for (let k = 0; k < n; k++) if (blocked(P[k * 2], P[k * 2 + 1])) for (let d = -4; d <= 4; d++) { const j = (k + d + n) % n; P[j * 2] = raw[j * 2]; P[j * 2 + 1] = raw[j * 2 + 1]; }
       const room = new Float64Array(n), out = new Float32Array(n * 4);
-      for (let k = 0; k < n; k++) { const a = (k + n - 1) % n, b = (k + 1) % n; let ux = P[b * 2] - P[a * 2], uy = P[b * 2 + 1] - P[a * 2 + 1]; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; const want = Math.max(0.2, W[k] - 0.3); let w = 0; while (w + 0.15 <= want && !blocked(P[k * 2] + uy * (w + 0.25), P[k * 2 + 1] - ux * (w + 0.25))) w += 0.15; room[k] = w; }
+      for (let k = 0; k < n; k++) { const a = (k + n - 1) % n, b = (k + 1) % n; let ux = P[b * 2] - P[a * 2], uy = P[b * 2 + 1] - P[a * 2 + 1]; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; const want = Math.max(0.2, W[k] - 0.2); let w = 0; while (w + 0.15 <= want && !blocked(P[k * 2] + uy * (w + 0.25), P[k * 2 + 1] - ux * (w + 0.25))) w += 0.15; room[k] = w; }
       for (let k = 0; k < n; k++) { let w = 9; for (let d = -3; d <= 3; d++) w = Math.min(w, room[(k + d + n) % n]); out.set([P[k * 2], P[k * 2 + 1], height(P[k * 2], P[k * 2 + 1]), w], k * 4); }
       circuits.push({ base: total, len: n, layer: li, samples: out }); parts.push(out); total += n; }
   });
