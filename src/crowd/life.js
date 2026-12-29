@@ -57,9 +57,10 @@ export function makeLife({ blocked, stays = () => true, where, settle, stroll, m
   }
   const outward = (P, G) => bearing({ x: G.x, y: G.y }, P.x, P.y);
   // somebody who walks alone knows these people
-  function join(R, cx, cy) {
-    const G = any([...parties].filter((g) => g.who.length > 1 && g.who.length < 7 && !g.busy && T > g.quiet && Math.hypot(g.x - cx, g.y - cy) < R - 2)); if (!G) return false;
-    const W = all.filter((P) => P.w && P.slow > 0.9 && !P.off && ALONE.test(P.act) && !P.eng && single(P) && Math.hypot(P.x - G.x, P.y - G.y) < 9 && Math.hypot(P.x - cx, P.y - cy) < R).sort((a, b) => dist(a, G) - dist(b, G)).slice(0, 4), spots = []; if (!W.length) return false;
+  const some = (l) => { const o = []; while (l.length && o.length < 4) o.push(l.splice((rnd() * l.length) | 0, 1)[0]); return o; };
+  const join = (R, cx, cy) => some([...parties].filter((g) => g.who.length > 1 && g.who.length < 7 && !g.busy && T > g.quiet && Math.hypot(g.x - cx, g.y - cy) < R - 2)).some((G) => joins(G, R, cx, cy));
+  function joins(G, R, cx, cy) {
+    const W = all.filter((P) => P.w && P.slow > 0.9 && !P.off && ALONE.test(P.act) && !P.eng && single(P) && Math.hypot(P.x - G.x, P.y - G.y) < 13 && Math.hypot(P.x - cx, P.y - cy) < R).sort((a, b) => dist(a, G) - dist(b, G)).slice(0, 4), spots = []; if (!W.length) return false;
     for (let k = 0; k < 20; k++) { const a = k / 20 * TURN, r = G.r + 0.08, x = G.x + Math.sin(a) * r, y = G.y - Math.cos(a) * r; if (all.every((O) => O.w || Math.hypot(O.x - x, O.y - y) > 0.66) && !blocked(x, y) && stays(x, y, G)) spots.push([x, y]); }
     for (const P of W) for (const q of spots.sort((a, b) => Math.hypot(a[0] - P.x, a[1] - P.y) - Math.hypot(b[0] - P.x, b[1] - P.y)).slice(0, 5)) { const o = Math.abs(wrap(bearing(P, ...q) - P.way)); if (o > 1.7) continue; const h = bearing({ x: q[0], y: q[1] }, G.x, G.y), pts = line([P.x, P.y], P.way, q, h); if (!open(pts, P, 0.48)) continue;
       const v = P.speed, text = P.act === 'walkText', name = text ? 'phone' : 'listen'; settle(P, name, q[0], q[1], h); P.h = P.way; go(P, pts, { v, pace: v, stop: true, h, rest: name, done: () => { G.busy = false; G.until = Math.min(G.until, T + 1.5); if (!G.who.includes(P)) G.who.push(P); P.party = G; centre(G); count.joins++; } }); P.h0 = h; G.busy = true; G.quiet = T + 25;
@@ -67,10 +68,10 @@ export function makeLife({ blocked, stays = () => true, where, settle, stroll, m
   }
   function greet(P, then) { if (act(P, 'wave', { time: 0.4 })) P.after = [T + 1.7, then]; }
   // and somebody has to go
-  function leave(R, cx, cy) {
-    if (!free()) return false;     const G = any([...parties].filter((g) => g.who.length > 2 && !g.busy && T > g.quiet && Math.hypot(g.x - cx, g.y - cy) < R - 2)); if (!G) return false;
+  const leave = (R, cx, cy) => free() && some([...parties].filter((g) => g.who.length > 2 && !g.busy && T > g.quiet && Math.hypot(g.x - cx, g.y - cy) < R - 2)).some((G) => leaves(G, R, cx, cy));
+  function leaves(G, R, cx, cy) {
     const P = any(still(G).filter((O) => !O.av.child && !O.prop && !O.nx && O !== G.word && !O.held && !BUSY.test(O.act))); if (!P) return false;
-    const W = all.filter((O) => O.w && !O.eng && !O.off && dist(O, P) < 9).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 5);
+    const W = all.filter((O) => O.w && !O.eng && !O.off && dist(O, P) < 12).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 5);
     for (const O of W) for (const on of [4, 7, 2]) { const v = 1.05 + rnd() * 0.3, lane = Math.max(0.35, Math.min(1.4, O.lane)), q = where(O, on, lane); if (q[4] || where(O, on + 14, lane)[4] || Math.hypot(q[0] - cx, q[1] - cy) > R + 3) continue; for (const b of [0, 0.8, -0.8]) { const a = outward(P, G) + b; if (Math.abs(wrap(bearing(P, q[0], q[1]) - a)) > 2) continue; const pts = line([P.x, P.y], a, q, q[3]); if (!open(pts, P)) continue;
       const at = where(O, on, lane, true); go(P, pts, { hold: 1.5, pace: v, name: 'walk', stop: false, done: () => { stroll(P, at, lane, v); G.who = G.who.filter((g) => g !== P); P.party = null; centre(G); G.busy = false; count.leaves++; } }); greet(P, null); G.busy = true; G.quiet = T + 25; G.until = Math.max(G.until, T + 2.5); for (const g of still(G)) { g.late = 0.2 + rnd() * 0.6; lookAt(g, P); } const f = still(G).filter((g) => !g.prop && !g.nx && !BUSY.test(g.act) && g !== G.word); if (f.length && rnd() < 0.6) greet(any(f), 'listen'); return true; } } count.noway++; return false;
   }
