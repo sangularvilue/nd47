@@ -119,6 +119,8 @@ function mulchMaterial(im, aniso, small) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.62 + 0.38 * texture2D(normalMap, vNormalMapUv).b;');
   });
 }
+// a planted strip along a car park (signature/paving.js): bark heaped a little, rounded off to both sides
+const strip = ([[x0, y0], , [x1, y1]]) => { const long = y1 - y0 > x1 - x0, B = long ? x1 - x0 : y1 - y0; return { wide: true, len: long ? y1 - y0 : x1 - x0, a: long ? [x0, y0] : [x0, y1], u: long ? [0, 1] : [1, 0], n: long ? [1, 0] : [0, -1], D: () => B }; };
 // a low mound of mulch per run, its front sloping into the lawn; darker where plants stand and in the cut
 function bedMeshes(beds, mat, scene, lite) {
   const tiles = new Map(), ROWS = lite ? [[0, 0.08], [0.55, 0.115], [1, 0.05]] : [[0, 0.08], [0.22, 0.1], [0.5, 0.115], [0.74, 0.105], [0.9, 0.078], [1, 0.048]], WIDE = [0, 0.05, 0.12, 0.2, 0.28, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92, 0.97, 1].map((k) => [k, k < 0.04 ? 0.08 : k > 0.99 ? 0.05 : k > 0.95 ? 0.13 : 0.2]), narrow = ROWS, out = [];
@@ -261,7 +263,7 @@ export async function build(ctx) {
       L.forEach(([q, [a, c]], i) => { const e = q.m9; a *= q.sc[0]; c *= q.sc[2]; im.setMatrixAt(i, m.set(e[0] * a, 0, e[6] * c, q.x, 0, 1, 0, q.h + 0.06, e[2] * a, 0, e[8] * c, -q.y, 0, 0, 0, 1)); }); im.name = 'planting-foot'; im.computeBoundingSphere(); group.add(im); } }
   for (const [name, list] of Object.entries(items)) addType(name, list);
   const late = lite || quality === 'low' ? null : { tuft: addType('tuft', [], 4000), litter: addType('litter', [], 1500) };
-  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy()), lite), bedsM = bedMeshes(plan.beds, mulch, scene, lite); if (stage) installMaterial(mulch, null);
+  const mulch = mulchMaterial(mul, Math.min(8, renderer.capabilities.getMaxAnisotropy()), lite), bedsM = [...bedMeshes(plan.beds, mulch, scene, lite), ...bedMeshes((data.mulch || []).map(strip), mulch, scene, lite)]; if (stage) installMaterial(mulch, null);
   if (!stage) for (const o of plan.solid) ctx.colliders.push({ o });
   if (maps?.bed) for (const b of plan.beds) if (b.o) maps.bed(b.o);                    // no lawn growing through the bark
   // the wide ones stop people, except where they crowd a line of the survey that the crowd walks along
