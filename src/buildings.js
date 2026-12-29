@@ -92,6 +92,24 @@ function corner(ws, x, y, dx, dy, z0, end) {
   return 0;
 }
 
+// The foot of a wall: photographs on tour.nd.edu show a smooth grey course a hand or two high under the brick (Coleman-Morse, McCourtney), a strip of bare concrete at others (Geddes). Its height elsewhere is a guess.
+const GRANITE = [0.37, 0.355, 0.325], CONC = [0.33, 0.32, 0.295], H1 = (b, z1, tall, kind, fh) => z1 / (tall && kind !== 9 ? tall : fh);
+function plinth(gb, p0, p1, L, n, base, h, col, gaps, wins, outer) {
+  const dx = (p1[0] - p0[0]) / L, dy = (p1[1] - p0[1]) / L, at = (s) => [p0[0] + dx * s, p0[1] + dy * s], g = (s) => TER.h(p0[0] + dx * s + n[0] * 0.35, p0[1] + dy * s + n[1] * 0.35) - base, O = 0.045, runs = [];
+  for (let k = 0, m = Math.max(1, Math.round(L / 1.5)); k < m; k++) { const a = L * k / m, c = L * (k + 1) / m, q = [g(a), g((a + c) / 2), g(c)], r = runs.at(-1), lo = Math.min(...q) - 0.2, hi = Math.ceil((Math.max(...q) + h) / 0.12 - 0.35) * 0.12; if (r && Math.abs(r[3] - hi) < 0.01) { r[1] = c; r[2] = Math.min(r[2], lo); } else runs.push([a, c, lo, hi]); }
+  for (let [a, c, lo, hi] of runs) {
+    for (const w of wins) if (w[0] < c && w[2] > a && w[1] < hi + 0.14 && w[3] > lo) hi = Math.min(hi, w[1] - 0.14); // stays under the sills
+    if (hi - lo < 0.28) continue; let s = a;
+    for (const q of [...gaps.map((q) => [q[2] - q[3] - 0.02, q[2] + q[3] + 0.02]), [c, c]]) { const e = Math.min(c, q[0]); if (e - s > 0.05) bar(gb, s < 0.01 && outer ? at(-O) : at(s), at(e), n, 0, O, lo, hi, col, false, { drop: 0.03 }); s = Math.max(s, q[1]); if (s >= c) break; }
+  }
+}
+
+// A concrete trough on the lawn under a leader's shoe, two lips and a sloping floor (usual under leaders that end above ground; none of the photographs shows one)
+function splash(gb, p, n, t, y) {
+  const P = (s, o) => [p[0] + t[0] * s + n[0] * o, p[1] + t[1] * s + n[1] * o];
+  bar(gb, P(-0.10, 0), P(0.10, 0), n, 0.06, 0.66, y - 0.12, y + 0.05, CONC, false, { drop: 0.03 }); for (const e of [-1, 1]) bar(gb, P(e * 0.13 - 0.03, 0), P(e * 0.13 + 0.03, 0), n, 0.06, 0.68, y - 0.12, y + 0.085, CONC, false, { drop: 0.03 });
+}
+
 /**
  * gbs: { fine (optional), walls[], roofs{}, plain (brick without windows), plainRed, trim, units, bay[][] }
  */
@@ -166,6 +184,11 @@ export function buildFitted(b, gbs, tint) {
         const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, s ? [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L] : turn(o), [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom, { drop: o * 0.55 }); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal
         const wt = OPEN[kind] ? Math.min(0.92, openRect(kind)[1] * H / nf - 0.28) : 0.92; course(0.1, wt, wt + 0.14, false);                                               // water table
         if ((kind === 0 || kind === 9) && nf > 2 && L > 2) course(0.07, H / nf - 0.1, H / nf + 0.08, true);
+      }
+      // the stone or concrete foot of the wall, following the ground in level steps; gothic walls with windows have theirs in the masonry (src/materials.js)
+      if (campus && !slim && TER.t && z0 <= 0 && L > 0.6 && !b.logs && !b.gq && !b.noFoot && !(plan && b.bt === 'dormitory')) {
+        const nf = Math.max(1, Math.round(H1(b, z1, tall, kind, fh))), F = z1 / nf, open = !plan && !(blank && (windowless || b.plainWall?.([x0, y0, x1, y1, z0, z1]) || L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6));
+        if (!open || (kind !== 0 && kind !== 9)) plinth(fine, p0, p1, L, n, baseOf(b), kind0 === 7 ? 0.2 : 0.36, kind0 === 7 ? CONC : GRANITE, gaps, plan ? plan.win.map(rect) : open ? [[0, OPEN[kind] ? openRect(kind)[1] * F : 0.6, L, 99]] : [], !plan && corner(b.w, x0, y0, (x1 - x0) / L, (y1 - y0) / L, z0, 0));
       }
     }
     if (gab > 0) {                                                                  // gable wall
@@ -270,14 +293,14 @@ export function buildFitted(b, gbs, tint) {
       if (campus && kind !== 7 && L > 5 && !b.logs) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
         for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays
         if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0]; if (b.pipes?.(X0) || buried(m, [X0[0] - n[0] * (ov + 0.2), X0[1] - n[1] * (ov + 0.2)])) continue; const iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
-        const dk = b.pale || [0.16, 0.13, 0.1], at = (o, y) => W([iw[0] + n[0] * o, iw[1] + n[1] * o], y), side = (w) => [[iw[0] - tx * w, iw[1] - ty * w], [iw[0] + tx * w, iw[1] + ty * w]], c0 = 0.115;
+        const ft = TER.t && !b.gq ? Math.max(-1.4, TER.h(iw[0] + n[0] * 0.3, iw[1] + n[1] * 0.3) - baseOf(b)) : 0; if (ye - ft < 1.6) continue; const dk = b.pale || [0.16, 0.13, 0.1], at = (o, y) => W([iw[0] + n[0] * o, iw[1] + n[1] * o], y), side = (w) => [[iw[0] - tx * w, iw[1] - ty * w], [iw[0] + tx * w, iw[1] + ty * w]], c0 = 0.115;
         if (slim) { // one round pipe with its hopper and the two lowest sockets
-          bar(trim, ...side(0.13), n, 0.0, 0.23, ye - 0.52, ye - 0.40, dk); pipe(trim, [at(ov + 0.05, ye - 0.07), at(ov + 0.05, ye - 0.16), at(c0, ye - 0.40)], 0.04, 5, dk); pipe(trim, [at(c0, ye - 0.52), at(c0, 0.27), at(c0 + 0.12, 0.13)], 0.05, 6, dk);
+          bar(trim, ...side(0.13), n, 0.0, 0.23, ye - 0.52, ye - 0.40, dk); pipe(trim, [at(ov + 0.05, ye - 0.07), at(ov + 0.05, ye - 0.16), at(c0, ye - 0.40)], 0.04, 5, dk); pipe(trim, [at(c0, ye - 0.52), at(c0, ft + 0.27), at(c0 + 0.12, ft + 0.13)], 0.05, 6, dk);
           for (let y = 2.2; y < Math.min(5, ye - 1); y += 2.6) pipe(fine, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 6, dk); continue; }
-        if (fine !== trim) bar(trim, ...side(0.028), n, c0 - 0.028, c0 + 0.028, 0.2, ye - 0.5, dk, false);
+        if (fine !== trim) bar(trim, ...side(0.028), n, c0 - 0.028, c0 + 0.028, ft + 0.2, ye - 0.5, dk, false);
         pipe(fine, [at(ov + 0.05, ye - 0.07), at(ov + 0.05, ye - 0.16), at(c0, ye - 0.36), at(c0, ye - 0.46)], 0.04, 6, dk);                          // swan neck out of the gutter into the hopper head
         bar(trim, ...side(0.13), n, 0.0, 0.23, ye - 0.52, ye - 0.40, dk); bar(fine, ...side(0.09), n, 0.03, 0.19, ye - 0.62, ye - 0.52, dk);
-        pipe(fine, [at(c0, ye - 0.6), at(c0, 0.30), at(c0 + 0.03, 0.20), at(c0 + 0.12, 0.13)], 0.05, 6, dk);                                       // down the wall, and a shoe to throw the water clear
+        pipe(fine, [at(c0, ye - 0.6), at(c0, ft + 0.30), at(c0 + 0.03, ft + 0.20), at(c0 + 0.12, ft + 0.13)], 0.05, 6, dk); if (gbs.soft?.(iw[0] + n[0] * 0.55, iw[1] + n[1] * 0.55)) splash(fine, iw, n, [tx, ty], ft);                                       // down the wall, and a shoe to throw the water clear
         for (let y = 2.2; y < ye - 1; y += 2.6) { pipe(fine, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 6, dk); bar(fine, ...side(0.10), n, 0, c0 - 0.03, y - 0.02, y + 0.02, dk); } } }   // sockets, with the ears that hold them
       for (const [t0, t1] of (campus && free(p, q)) || [[0, 1]]) { const P0 = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0], Q0 = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1]; bar(trim, P0, Q0, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) { if (house) bar(trim, P0, Q0, n, 0, 0.1, ye - 0.14, ye + 0.01, FASCIA); else gutter(fine, P0, Q0, n, ye + 0.0, 0.075, b.fascia ? b.fascia : HALLS[b.id]?.gutter === 'copper' ? COPPER : [0.2, 0.21, 0.22], trim, b.lean ? 4.5 : 1.9); } }
     }
