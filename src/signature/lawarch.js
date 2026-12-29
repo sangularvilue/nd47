@@ -22,7 +22,7 @@ export function lawBoxes(b, o) {
 }
 
 export function pier(F, gbs, a, c, steps, tint) { // a pier with sloping stone tops
-  const T = gbs.whole || gbs.trim; for (const [o, y0, y1, up] of steps) { F.box(gbs.plain, a, c, 0, o, y0, y1, tint, true, false); F.box(T, a - 0.03, c + 0.03, 0, o + 0.05, y1 - 0.22, y1, LIME); const q = (s, x, y) => F.P(s, x, y), A = a - 0.03, C = c + 0.03, O = o + 0.05; T.quad(q(A, O, y1), q(C, O, y1), q(C, 0, y1 + up), q(A, 0, y1 + up), ...U, LIME); T.tri(q(C, O, y1), q(C, 0, y1), q(C, 0, y1 + up), ...U.slice(0, 3), LIME_D); T.tri(q(A, 0, y1), q(A, O, y1), q(A, 0, y1 + up), ...U.slice(0, 3), LIME_D); }
+  const T = gbs.whole || gbs.trim; for (const [o, y0, y1, up] of steps) { F.box(gbs.plain, a, c, 0, o, y0, y1, tint, true, false); F.box(T, a - 0.03, c + 0.03, 0, o + 0.05, y1 - 0.22, y1, LIME); F.box(gbs.fine || T, a - 0.02, c + 0.02, 0, o + 0.035, y1 - 0.62, y1 - 0.42, LIME); const q = (s, x, y) => F.P(s, x, y), A = a - 0.03, C = c + 0.03, O = o + 0.05; T.quad(q(A, O, y1), q(C, O, y1), q(C, 0, y1 + up), q(A, 0, y1 + up), ...U, LIME); T.tri(q(C, O, y1), q(C, 0, y1), q(C, 0, y1 + up), ...U.slice(0, 3), LIME_D); T.tri(q(A, 0, y1), q(A, O, y1), q(A, 0, y1 + up), ...U.slice(0, 3), LIME_D); }
 }
 // two stone legs that meet in steps, brick between them
 // a rain pipe with its hopper head, collars and shoe

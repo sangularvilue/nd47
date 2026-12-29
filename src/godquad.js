@@ -112,7 +112,7 @@ const STONE_OF = { Basilica2: [0.185, 0.157, 0.118], MainBuilding1: [0.47, 0.425
 const FLASHED = { tint: [[0.68, 0.51, 0.31, 0.42], [0.52, 0.355, 0.205, 0.24], [0.29, 0.16, 0.09, 0.20], [0.18, 0.10, 0.06, 0.14]], mortar: [0.40, 0.36, 0.29], jitter: 0.08, hue: 0.04, header: 0 }, FLASHED_MEAN = [0.494, 0.345, 0.206];
 // one colour for the brick of each hall, over the measured blend
 const HUE = Object.fromEntries(Object.entries({ Basilica2: 16131678, MainBuilding1: 16131680, Washington4: 16137625, LaFortune6: 16135449, StEdwards10: 16214784, Sorin3: 16518932, Walsh7: 16460773, Crowley8: 16135456 }).map(([k, id]) => [k, brickTint(id, 'buff')])); HUE.HayesHurley9 = HALLS[152169664].brick.map((v, i) => v / FLASHED_MEAN[i]); HUE.KofC5 = brickTint(595099291); // these two on the mix of the 1930s halls // halls.js
-const EVEN = { tile: 'buff', tint: [[0.60, 0.485, 0.295, 0.5], [0.625, 0.515, 0.33, 0.3], [0.54, 0.425, 0.245, 0.2]], mortar: [0.26, 0.20, 0.14], jitter: 0.06, hue: 0.03, header: 8 };
+const EVEN = { tile: 'buff', tint: [[0.60, 0.485, 0.31, 0.42], [0.66, 0.56, 0.385, 0.28], [0.52, 0.405, 0.245, 0.20], [0.44, 0.34, 0.20, 0.10]], mortar: [0.17, 0.13, 0.09], jitter: 0.11, hue: 0.04, header: 8 }; // spread brick to brick 0.09 to 0.18 of the mean by eye against the page at tour.nd.edu
 const hueOf = (p, c) => { const h = /^brick[BR]?$/.test(c) && HUE[p.name.split('.')[0]]; return h && h.map((x) => Math.round(Math.sqrt(x / 4) * 255)); };
 const hue = (p, m, v) => { const b = hueOf(p, m.c); if (b) { for (let i = 0; i < m.n; i++) v.set(b, i * 20 + 16); } };
 // Arrises of the two closest levels (edges/<hall>.bin and <hall>.near.bin, made by tools/godquad/edges.mjs): four bits a triangle
