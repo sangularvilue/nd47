@@ -13,4 +13,4 @@ for(const a of d.areas)if(/^water$|fountain/.test(a.t))mark(a.o,a.hl,4);
 for(const b of d.buildings)if(b.bt!=='roof')for(const q of b.foot||[b.o])mark(q,b.foot?[]:b.hl,5);
 for(const b of d.buildings)if(b.bt==='roof')mark(b.o,b.hl,5);
 fs.writeFileSync(process.argv[2],o);console.log(w,h,maps.X0,maps.Y0)
-fs.writeFileSync(process.argv[2]+'.json',JSON.stringify({areas:d.areas.map((a,i)=>({i,t:a.t,n:a.n,kind:a.kind,o:a.o,hl:a.hl})),roads:d.roads,trees:d.trees.map(t=>[t[0],t[1],t[2]]),mulch:d.mulch}))
+const B=await import(R+'/src/bays.js');fs.writeFileSync(process.argv[2]+'.json',JSON.stringify({areas:d.areas.map((a,i)=>({i,t:a.t,n:a.n,kind:a.kind,o:a.o,hl:a.hl})),roads:d.roads,trees:d.trees.map(t=>[t[0],t[1],t[2]]),mulch:d.mulch,cross:d.props.filter(p=>p.k==='crossing').map(p=>[p.x,p.y,p.a,p.w]),bays:[...B.lotBays(d)].map(([a,l])=>[a.o[0],!!a.rows,l]),plants:d.plants.length}))

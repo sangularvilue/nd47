@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { addDetail, patch, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
 import { GroundMaps, setGround, groundMaterial, terrainTiles, curbs, kerbTop, Paint, decal } from './ground.js';
 import { smoothRoads, clearTrunks } from './roads.js';
-import { lotBays, BAY as STALL } from './bays.js';
+import { streetPaint } from './street_paint.js';
 import { tiled } from './ranges.js';
 import { waterSurface, waveTexture } from './water.js';
 import { shoreline, thicketFloor } from './lakeshore.js';
@@ -13,7 +13,7 @@ import { SURF } from './surface.js';
 import { TER, baseOf, drapeTriangles } from './terrain.js';
 import { OPEN, openRect, PIER, uSnap } from './windows.js';
 import { brickSkin as wallBrick, wallSkin } from './extras/walls.js';
-import { roofSkin, plainGlass } from './masonry.js';
+import { roofSkin, plainGlass, furnishPanes } from './masonry.js';
 import { buildFitted, buildDoors, facadeOf } from './buildings.js';
 import { posts, prepareSignature, solids } from './signature.js';
 import { MAIN, mainOutline, mainSolids } from './signature/mainwalk.js';
@@ -193,23 +193,7 @@ export function buildWorld(data, T, scene, env) {
   {
     const cb = T.lite ? null : curbs(maps, groundMat); if (cb) { scene.add(cb); const top = kerbTop(maps); SURF.add(top); SURF.kerb = (x, y) => { const r = maps.at(x, y)[1]; return r > -0.14 && r < 0.34 && [0, 0.12, 0.24].some((o) => top(x + o, y, 0) > 0.03 || top(x - o, y, 0) > 0.03 || top(x, y + o, 0) > 0.03 || top(x, y - o, 0) > 0.03); }; }
     out.updateGround = (cam) => { land.userData.update(cam, T.lite ? 80 : 150); out.updateShore?.(cam); if (cb) cb.userData.update(cam); };
-    const paint = new Paint(T.lite), clear = (x, y, own) => !crossings.some((c) => Math.hypot(c.x - x, c.y - y) < 3.2) && !(joins.get(Math.round(x / 6) + ',' + Math.round(y / 6)) || []).some(([jx, jy, w, id]) => id !== own && Math.hypot(jx - x, jy - y) < w);
-    const crossings = data.props.filter((p) => p.k === 'crossing'), MAIN = ['primary', 'secondary', 'tertiary', 'trunk'], joins = new Map(), big = data.roads.filter((r) => !r.f && r.w >= 5);
-    for (const r of big) for (const p of [r.p[0], r.p.at(-1)]) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = (Math.round(p[0] / 6) + i) + ',' + (Math.round(p[1] / 6) + j); (joins.get(k) || joins.set(k, []).get(k)).push([p[0], p[1], r.w / 2 + 3.5, r]); }
-    const runs = (r, off, dash, w, col) => { // follow the road, breaking at junctions and crosswalks
-      let s = 0; for (let i = 0; i + 1 < r.p.length; i++) {
-        const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], L = Math.hypot(bx - ax, by - ay); if (L < 0.01) continue; const ux = (bx - ax) / L, uy = (by - ay) / L, at = (t) => [ax + ux * t - uy * off, ay + uy * t + ux * off];
-        for (let t = 0; t < L; t += 1.5) { const e = Math.min(L, t + 1.5), m = at((t + e) / 2); if (dash && (s + t) % 12 > 3) continue; if (clear(m[0], m[1], r) && maps.at(m[0], m[1])[1] < -0.25) paint.line(at(t), at(e), w, col); } s += L;
-      }
-    };
-    for (const r of data.roads) {
-      if (r.f || r.gq) continue;
-      if (MAIN.includes(r.t)) { runs(r, 0.11, false, 0.1, 1); runs(r, -0.11, false, 0.1, 1); if (r.w >= 13) for (const o of [-3.6, 3.6]) runs(r, o, true, 0.1, 0); for (const o of [-1, 1]) runs(r, o * (r.w / 2 - 0.45), false, 0.1, 0); }
-      else if (r.t === 'unclassified') { runs(r, 0.1, false, 0.1, 1); runs(r, -0.1, false, 0.1, 1); }
-    }
-    for (const c of crossings) { const w = Math.max(4, c.w || 7), dx = Math.cos(c.a), dy = Math.sin(c.a); if (w < 6.5) continue; for (const s of [-1, 1]) { const o = [c.x + dx * s * 3.1, c.y + dy * s * 3.1], half = s > 0 ? [0.3, w / 2 - 0.5] : [-w / 2 + 0.5, -0.3]; const P = (t) => [o[0] - dy * t, o[1] + dx * t]; if (maps.at(...P((half[0] + half[1]) / 2))[1] < -0.3) paint.line(P(half[0]), P(half[1]), 0.4, 0); } } // stop bars
-    const done = new Set(), once = (a, b) => { const k = Math.round((a[0] + b[0]) * 1.5) + ',' + Math.round((a[1] + b[1]) * 1.5); for (const i of [0, -1, 1]) for (const j of [0, -1, 1]) { const [u, v] = k.split(',').map(Number); if (done.has((u + i) + ',' + (v + j))) return; } done.add(k); paint.line(a, b, 0.1, 0); };
-    for (const list of lotBays(data).values()) for (const [x, y, hx, hy] of list) { const P = (d, w) => [x + hx * d - hy * w, y + hy * d + hx * w]; for (const s of [-1, 1]) once(P(-STALL.d / 2, s * STALL.w / 2), P(STALL.d / 2, s * STALL.w / 2)); once(P(STALL.d / 2, -STALL.w / 2), P(STALL.d / 2, STALL.w / 2)); }
+    const paint = streetPaint(data, maps, T.lite);
     const pm = T.lite ? paint.mesh() : tiled(paint.mesh(), 64); pm.receiveShadow = true; pm.renderOrder = 1; pm.userData.sight = { mirror: false }; scene.add(pm);
     const rail = new Paint(); for (const p of data.rails) for (let i = 0; i + 1 < p.length; i++) rail.line(p[i], p[i + 1], 4, 0);
     if (rail.x.length) { const m = rail.mesh(); m.material = decal(new THREE.MeshStandardMaterial({ color: 0x5a5048, roughness: 1 })); m.receiveShadow = true; scene.add(m); }
@@ -428,7 +412,7 @@ export function buildWorld(data, T, scene, env) {
     outdoorGround(scene, data, out, { stone: trimM, tiles: splitTiles, lite: T.lite, earth: S?.rock_boulder_dry && tintOf('rock_boulder_dry', 0xffffff) ? decal(addDetail(new THREE.MeshStandardMaterial(S.set('rock_boulder_dry', 0.5, { color: 0xffffff, vertexColors: true, roughness: 1, roughnessMap: null, normalScale: new THREE.Vector2(0.35, 0.35) })), 5.3, 0.6, tintOf('rock_boulder_dry', 0xffffff))) : null, mat: decal(S?.concrete_pavement ? addDetail(new THREE.MeshStandardMaterial(S.set('concrete_pavement', 1, { color: 0xffffff, vertexColors: true })), 4.3, 0.3, tintOf('concrete_pavement', 0xffffff)) : new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true })) });
     scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70), ...nearOnly(detail, trimM, T.lite ? 96 : 64, T.lite ? 80 : 120, less)); // detail: thin parts of the signature halls
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
-    mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })));
+    mk(doorB.glass, plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })), true, furnishPanes);
     mk(units, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.3 }));
   }
 

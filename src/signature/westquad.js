@@ -15,6 +15,9 @@ const BELTS = [[0.62, 0.74], [1.35, 1.75], [3.42, 3.47], [6.66, 6.71], [9.92, 9.
 // walks to the entrances that the map lacks, seen in NAIP 2022 beside the wings (their distance from the wall by eye from the pages)
 const WALKS = { 76245802: [[-165, -539.4], [-165.4, -534], [-165.6, -512], [-165.4, -495]], 76245842: [[-234.8, -536.8], [-234.4, -531.6], [-229.8, -527.2]], 76245786: [[-283.9, -541.4], [-285, -535.5], [-285.4, -522.6]] };
 
+// from the south doors in the corner of McGlinn, O'Neill Family and Keough down to the surveyed walks, plan metres: NAIP 2022
+const BACK = { 76245786: [[-264.6, -560.6], [-264.7, -573.5]], 76245842: [[-217, -554.4], [-216.9, -565]], 76245802: [[-144.6, -554.8], [-141.7, -558.2], [-141.8, -565.6], [-144.7, -567.2]] };
+
 // outlines of the wings: the surveyed outline lies up to three metres off their walls, and the paving under it showed as strips beside the lawn
 const feet = (b) => { const P = turn(b.ax), uv = turn(-b.ax); return b.m.map(([x, y, p, q, t]) => { const [u, v] = uv(x, y), hu = t ? q : p, hv = t ? p : q; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => P(u + i * hu, v + j * hv)); }); };
 
@@ -23,6 +26,7 @@ export function prepareWestQuad(data) {
     if (!WEST.includes(b.id) || !b.w) continue; const uv = turn(-b.ax), doors = (data.doors || []).filter((d) => d[5] === b.id), vmax = Math.max(...b.w.map((w) => uv(w[0], w[1])[1]));
     const K = LINKS[b.id].link, P = turn(b.ax); if (data.doors) { const [x, y] = P((K[0] + K[1]) / 2, K[2] + 0.25), n = P(0, 1), own = [x, y, n[0], n[1], 0, b.id]; own.own = true; data.doors = data.doors.filter((d) => d[5] !== b.id || Math.hypot(d[0] - x, d[1] - y) > 2).concat([own]); doors.length = 0; doors.push(...data.doors.filter((d) => d[5] === b.id && !d.own)); } // the entrance under the canopy, drawn by links()
     if (WALKS[b.id] && data.roads) data.roads.push({ t: 'footway', f: 1, w: 2.2, br: 0, n: '', p: WALKS[b.id].map((q) => P(...q)) });
+    if (BACK[b.id] && data.roads) data.roads.push({ t: 'footway', f: 1, w: 2.4, br: 0, n: '', p: BACK[b.id] });
     const west = { tall: [], gables: [] }; b.west = west; b.foot = feet(b); b.flush = true; b.fascia = b.pale = WHITE; /* eaves boards, gutters and leaders are painted white in the pictures */ b.lean = (g) => ({ ...g, plain: g.blend || g.plain }); // light, dark and grey bricks laid at random
     for (const w of b.w) if (w[6] > 0) { west.gables.push([[w[0], w[1]], [w[2], w[3]], w[5], w[6]]); w[6] = 0; }
     b.plan = ([x0, y0, x1, y1, z0, z1]) => {

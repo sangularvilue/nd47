@@ -1,0 +1,25 @@
+// Lines of the streets and lots: centre and edge lines, stop bars, bays and turn arrows.
+import { Paint } from './ground.js';
+import { lotBays, BAY as STALL } from './bays.js';
+
+export function streetPaint(data, maps, lite) {
+  const paint = new Paint(lite), clear = (x, y, own) => !crossings.some((c) => Math.hypot(c.x - x, c.y - y) < 3.2) && !(joins.get(Math.round(x / 6) + ',' + Math.round(y / 6)) || []).some(([jx, jy, w, id]) => id !== own && Math.hypot(jx - x, jy - y) < w);
+  const crossings = data.props.filter((p) => p.k === 'crossing'), MAIN = ['primary', 'secondary', 'tertiary', 'trunk'], joins = new Map(), big = data.roads.filter((r) => !r.f && r.w >= 5);
+  for (const r of big) for (const p of [r.p[0], r.p.at(-1)]) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = (Math.round(p[0] / 6) + i) + ',' + (Math.round(p[1] / 6) + j); (joins.get(k) || joins.set(k, []).get(k)).push([p[0], p[1], r.w / 2 + 3.5, r]); }
+  const runs = (r, off, dash, w, col) => { // follow the road, breaking at junctions and crosswalks
+    let s = 0; for (let i = 0; i + 1 < r.p.length; i++) {
+      const [ax, ay] = r.p[i], [bx, by] = r.p[i + 1], L = Math.hypot(bx - ax, by - ay); if (L < 0.01) continue; const ux = (bx - ax) / L, uy = (by - ay) / L, at = (t) => [ax + ux * t - uy * off, ay + uy * t + ux * off];
+      for (let t = 0; t < L; t += 1.5) { const e = Math.min(L, t + 1.5), m = at((t + e) / 2); if (dash && (s + t) % 12 > 3) continue; if (clear(m[0], m[1], r) && maps.at(m[0], m[1])[1] < -0.25) paint.line(at(t), at(e), w, col); } s += L;
+    }
+  };
+  for (const r of data.roads) {
+    if (r.f || r.gq) continue;
+    if (MAIN.includes(r.t)) { runs(r, 0.11, false, 0.1, 1); runs(r, -0.11, false, 0.1, 1); if (r.w >= 13) for (const o of [-3.6, 3.6]) runs(r, o, true, 0.1, 0); for (const o of [-1, 1]) runs(r, o * (r.w / 2 - 0.45), false, 0.1, 0); }
+    else if (r.t === 'unclassified') { runs(r, 0.1, false, 0.1, 1); runs(r, -0.1, false, 0.1, 1); }
+  }
+  for (const c of crossings) { const w = Math.max(4, c.w || 7), dx = Math.cos(c.a), dy = Math.sin(c.a); if (w < 6.5) continue; for (const s of [-1, 1]) { const o = [c.x + dx * s * 3.1, c.y + dy * s * 3.1], half = s > 0 ? [0.3, w / 2 - 0.5] : [-w / 2 + 0.5, -0.3]; const P = (t) => [o[0] - dy * t, o[1] + dx * t]; if (maps.at(...P((half[0] + half[1]) / 2))[1] < -0.3) paint.line(P(half[0]), P(half[1]), 0.4, 0); } } // stop bars
+  const done = new Set(), once = (a, b) => { const k = Math.round((a[0] + b[0]) * 1.5) + ',' + Math.round((a[1] + b[1]) * 1.5); for (const i of [0, -1, 1]) for (const j of [0, -1, 1]) { const [u, v] = k.split(',').map(Number); if (done.has((u + i) + ',' + (v + j))) return; } done.add(k); paint.line(a, b, 0.1, 0); };
+  for (const list of lotBays(data).values()) for (const [x, y, hx, hy] of list) { const P = (d, w) => [x + hx * d - hy * w, y + hy * d + hx * w]; for (const s of [-1, 1]) once(P(-STALL.d / 2, s * STALL.w / 2), P(STALL.d / 2, s * STALL.w / 2)); once(P(STALL.d / 2, -STALL.w / 2), P(STALL.d / 2, STALL.w / 2)); }
+  for (const [x, y, a, k] of data.arrows || []) { const c = Math.cos(a), s = Math.sin(a), P = (u, v) => [x + c * u - s * v, y + s * u + c * v]; paint.line(P(-1.5, 0), P(k ? 0.35 : 0.9, 0), 0.14, 0); if (k) paint.line(P(0.3, 0), P(0.75, k * 0.65), 0.14, 0); const o = k ? P(1.02, k * 1.05) : P(1.7, 0), h = a + k * 0.98; for (const e of [2.55, -2.55]) paint.line(o, [o[0] + Math.cos(h + e) * 0.75, o[1] + Math.sin(h + e) * 0.75], 0.2, 0); } // turn arrows (signature/paving.js)
+  return paint;
+}
