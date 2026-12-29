@@ -260,6 +260,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
   const bare = new WeakSet(), drop = (g) => { for (const a of [g.index, ...Object.values(g.attributes).map((q) => q.data || q)]) if (!bare.has(a)) { bare.add(a); release(a); } };
   const letGo = (g, c) => { if (/^(plain|lime)$/.test(c)) setTimeout(drop, 8000, g); else drop(g); };
   const EDITS = { ...EDIT, Basilica2: carve, site: (m, v, ix) => (m.c === 'gran' ? noBoulder(m, v, ix) : m.c === 'plain' ? noBikes(m, v, ix) : ix) };
+  const barM = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.50, 0.49, 0.46), roughness: 0.5, side: THREE.DoubleSide }); // LaFortune's glazing bars
   const build = async (p, list, { cast = true } = {}) => {
     const g = new THREE.Group(), hall = p.name.split('.')[0], level = (m) => (/\.hi\./.test(p.name) ? 0 : /\.near\./.test(p.name) ? 1 : m.l), edit = async (m, v, ix) => { if (site) Object.assign(m, align(m, v)); const k = EDITS[hall] ? await EDITS[hall](m, v, ix, level(m), rest) : ix; ironOut(m, v); return k; }, site = /^(site|sacredheart)/.test(p.name);
     const streamed = level(list[0] || {}) < 2 && hall in MODELS && hall !== 'Basilica2'; let t0 = performance.now(); const rest = async () => { if (performance.now() - t0 > 7) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); } };
@@ -267,6 +268,7 @@ export async function buildGodQuad(data, scene, renderer, { quality, lite, csm, 
       if (m.f && (m.c === 'conc' || m.c === 'asphalt')) continue; // walks and drive are part of the ground (ground.js)
       const geo = await geometry(p, m, edit, rest); if (!geo) continue; m = geo.userData.m;
       for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) { if (!q?.index.count) continue; const me = new THREE.Mesh(q, await matOf(own(hall, c))); me.position.set(...m.lo); me.scale.setScalar(m.s); me.castShadow = cast && !m.f; me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); upload(me); }
+      if (geo.userData.bars) { const me = new THREE.Mesh(geo.userData.bars, barM); me.position.set(...m.lo); me.scale.setScalar(m.s); me.receiveShadow = true; me.userData.l = m.l; me.matrixAutoUpdate = false; me.updateMatrix(); g.add(me); upload(me); }
       if (streamed) for (const [q, c] of [[geo, m.c], [geo.userData.sand, 'sand']]) if (q) letGo(q, geo.userData.sand ? 'lime' : c); // the two share their corners
       await rest();
     }

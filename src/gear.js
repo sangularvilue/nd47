@@ -25,8 +25,11 @@ const look = (cloth) => (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VERT)
     .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal; float gFin = floor(aMat.z * 6.375 + 0.5);
       ${cloth ? `vec3 gOff = vec3(0.0); { float id = fract(instanceMatrix[3].x * 0.371 + instanceMatrix[3].z * 0.173) * 6.28, t = uTime;
-        if (gFin > 1.5 && gFin < 2.5) { float u = uv.x, a = u * (1.0 - 0.25 * u), ph = u * 7.5 - t * 5.2 + id + uv.y * 1.1; gOff.z = (sin(ph) * 0.16 + sin(ph * 1.7 + 1.3) * 0.05) * a; gOff.y = -u * u * (0.22 + 0.12 * sin(t * 0.7 + id)) + sin(ph * 0.8) * 0.03 * a; gOff.x = -u * u * 0.12;
-          float dz = (cos(ph) * 1.2 + cos(ph * 1.7 + 1.3) * 0.64) * a; objectNormal = normalize(vec3(-dz * 0.62, -cos(ph) * 0.1 * a, 1.0)); }
+        if (gFin > 1.5 && gFin < 2.5) { // a light breeze: the cloth sags from the hoist, fills and falls back with the gusts, and its folds run down from the upper corner; no two poles do the same
+          float u = uv.x, d = 1.0 - uv.y, W = u > 0.01 ? (position.x - 0.04) / u : 0.0, r = id / 6.28, gust = clamp(0.48 + 0.30 * sin(t * 0.53 + id * 3.0) + 0.22 * sin(t * 1.27 + id * 5.0), 0.0, 1.0), sag = mix(1.02, 0.30, gust) * (0.45 + 0.55 * u), a = u * (1.25 - 0.45 * u) * mix(0.75, 1.0, gust);
+          float ph = u * 8.2 + d * mix(3.4, 1.3, gust) - t * mix(3.6, 5.6, r) + id, p2 = u * 14.0 + d * 4.6 - t * 7.1 + id * 2.0, z = (sin(ph) * 0.105 + sin(p2) * 0.030) * a * W, dz = (cos(ph) * 0.86 + cos(p2) * 0.42) * a, dy = -(cos(ph) * mix(3.4, 1.3, gust) * 0.105 + cos(p2) * 0.138) * a * 1.6;
+          vec3 p = vec3(0.04 + W * u * cos(sag), position.y - W * u * sin(sag) * 0.86 + W * 0.05 * d * u, z); float yaw = (r - 0.5) * 0.7 + 0.14 * sin(t * 0.41 + id) * u, cy = cos(yaw), sy = sin(yaw);
+          vec3 N = normalize(vec3(-dz * cos(sag), dz * sin(sag) * 0.5 - dy, 1.0)); p.xz = vec2(p.x * cy + p.z * sy, p.z * cy - p.x * sy); objectNormal = vec3(N.x * cy + N.z * sy, N.y, N.z * cy - N.x * sy); gOff = p - position; }
         else { float s = aMat.w; gOff.y = s * 0.035 * sin(t * 1.9 + id + position.x * 1.7 + position.z * 1.2); gOff += objectNormal * s * 0.03 * sin(t * 3.4 + id + position.x * 2.6 + position.z * 2.9); } }` : ''}`)
     .replace('#include <begin_vertex>', `vec3 transformed = position${cloth ? ' + gOff' : ''}; vGc = aCol; vGm = vec4(aMat.xy, gFin, iTint.a); vGp = position; vGt = iTint.rgb; vGuv = uv;`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>

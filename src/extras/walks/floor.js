@@ -20,7 +20,9 @@ function material() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vF; varying vec3 vGP; uniform sampler2D uGN; const float U = 0.1035;
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
-      float line(float d, float r, float w) { return clamp((r - d) / w + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r / w); }`)
+      float tent(float x) { x = clamp(x, -1.0, 1.0); return 0.5 + x - 0.5 * x * abs(x); }
+      // how much of a pixel w wide a line of half width r takes, d off its middle: a tent a pixel to each side, so a sloping hairline keeps one strength from pixel to pixel and does not bead; far off it pales
+      float line(float d, float r, float w) { return (tent((r - d) / w) - tent((-r - d) / w)) * mix(0.3, 1.0, min(1.0, 2.0 * r / w)); }`)
       .replace('#include <map_fragment>', `{ // kinds and sizes as in surface.js
         vec2 q = vec2(vGP.x, -vGP.z), st = vF.xy; float kind = floor(vF.w + 0.001), seed = floor(fract(vF.w) * 1024.0 + 0.5) / 1024.0 * 97.0, ws = max(length(vec2(dFdx(st.x), dFdy(st.x))), 1e-4), wt = max(length(vec2(dFdx(st.y), dFdy(st.y))), 1e-4), far = max(ws, wt);
         vec4 n2 = texture2D(uGN, q / 23.0), n3 = texture2D(uGN, q / 4.1), n5 = texture2D(uGN, q / 0.31); vec3 k, sand = mix(vec3(0.085, 0.068, 0.048), vec3(0.185, 0.150, 0.105), smoothstep(0.35, 0.7, n5.g * 0.6 + n3.b * 0.4)); float a = 1.0, jt; vec2 id, f, M;
