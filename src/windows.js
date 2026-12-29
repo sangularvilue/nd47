@@ -84,16 +84,16 @@ function makeKit(kind) {
     bar(x0, x0 + e, y0, y1); bar(x1 - e, x1, y0, y1); bar(x0, x1, y0, y0 + e); bar(x0, x1, y1 - e, y1); for (const p of [84 + 84, 84 + 260]) bar(m(p) - 0.035, m(p) + 0.035, y0, y1, 0.075); bar(x0, x1, ty - 0.035, ty + 0.035, 0.07);
     const xs = [x0, m(168), m(344), x1]; for (let i = 0; i < 3; i++) { pane(xs[i], y0, xs[i + 1], ty, Z, 0.35); pane(xs[i], ty, xs[i + 1], y1, Z, 0.35); if (i !== 1) { const a = xs[i] + 0.04, b = xs[i + 1] - 0.04; F.box(a + 0.03, a + 0.06, y0 + 0.08, ty - 0.06, Z, Z + 0.035, BRONZE); F.box(b - 0.06, b - 0.03, y0 + 0.08, ty - 0.06, Z, Z + 0.035, BRONZE); } }
   } else if (kind === 12) {
-    // halls of the 1990s: a plain opening, stone sill, two lights and a cross bar low down in a pale metal frame; one mesh with the stone
+    // halls of the 1990s: a plain opening, stone sill, two lights and a cross bar low down in a pale metal frame
     const Z = -0.16, FR = [0.27, 0.255, 0.225], ty = y0 + (y1 - y0) * 0.38, xm = (x0 + x1) / 2, f = 0.055; S.reveal(x0, x1, y0, y1, Z, BUFF); S.horz(y0, x0 - 0.08, x1 + 0.08, [[-0.17, 0], [-0.17, 0.06], [-0.02, 0.07], [0.015, Z]], LIME, true);
-    const bar = (a, b, c, d, z = 0.05) => S.box(a, b, c, d, Z - 0.02, Z + z, FR); bar(x0, x0 + f, y0, y1); bar(x1 - f, x1, y0, y1); bar(x0 + f, x1 - f, y0, y0 + f); bar(x0 + f, x1 - f, y1 - f, y1); bar(xm - 0.03, xm + 0.03, y0 + f, y1 - f, 0.04); bar(x0 + f, x1 - f, ty - 0.03, ty + 0.03, 0.045);
+    const bar = (a, b, c, d, z = 0.05) => F.box(a, b, c, d, Z - 0.02, Z + z, FR); bar(x0, x0 + f, y0, y1); bar(x1 - f, x1, y0, y1); bar(x0 + f, x1 - f, y0, y0 + f); bar(x0 + f, x1 - f, y1 - f, y1); bar(xm - 0.03, xm + 0.03, y0 + f, y1 - f, 0.04); bar(x0 + f, x1 - f, ty - 0.03, ty + 0.03, 0.045);
     for (const [a, b] of [[x0, xm], [xm, x1]]) { pane(a, y0, b, ty, Z, 0.4); pane(a, ty, b, y1, Z, 0.4); }
   } else if (kind === 10 || kind === 13) { // 13: pale bars and frame, a stone head
-    // a plain opening in brick: flat head, thin stone sill, two sashes of small panes in a brown frame. All in one mesh with the stone, so it costs one draw call less
+    // a plain opening in brick: flat head, thin stone sill, two sashes of small panes in a brown frame
     const Z = -0.2, pale = kind === 13, FR = pale ? [0.50, 0.49, 0.45] : [0.115, 0.09, 0.065], BAR = pale ? [0.55, 0.54, 0.50] : [0.20, 0.175, 0.145], my = (y0 + y1) / 2; S.reveal(x0, x1, y0, y1, Z, BUFF); S.horz(y0, x0 - 0.07, x1 + 0.07, [[-0.16, 0], [-0.16, 0.05], [-0.02, 0.06], [0.015, Z]], LIME, true);
     if (pale) S.box(x0 - 0.12, x1 + 0.12, y1, y1 + 0.2, 0, 0.03, LIME);
-    const f = 0.07; S.box(x0, x0 + f, y0, y1, Z - 0.02, Z + 0.08, FR); S.box(x1 - f, x1, y0, y1, Z - 0.02, Z + 0.08, FR); S.box(x0 + f, x1 - f, y0, y0 + 0.1, Z - 0.02, Z + 0.05, FR); S.box(x0 + f, x1 - f, y1 - 0.09, y1, Z - 0.02, Z + 0.08, FR); S.box(x0 + f, x1 - f, my - 0.035, my + 0.035, Z - 0.02, Z + 0.05, FR);
-    const a = x0 + f, w = x1 - x0 - 2 * f, pr = (k) => [[-0.011, Z], [-0.011, Z + k], [0.011, Z + k], [0.011, Z]]; for (const t of [1 / 3, 2 / 3]) S.vert(a + w * t, y0 + 0.1, y1 - 0.09, pr(0.025), BAR); for (const [lo, hi] of [[y0 + 0.1, my - 0.035], [my + 0.035, y1 - 0.09]]) for (const t of [1 / 3, 2 / 3]) S.horz(lo + (hi - lo) * t, a, x1 - f, pr(0.024), BAR);
+    const f = 0.07; F.box(x0, x0 + f, y0, y1, Z - 0.02, Z + 0.08, FR); F.box(x1 - f, x1, y0, y1, Z - 0.02, Z + 0.08, FR); F.box(x0 + f, x1 - f, y0, y0 + 0.1, Z - 0.02, Z + 0.05, FR); F.box(x0 + f, x1 - f, y1 - 0.09, y1, Z - 0.02, Z + 0.08, FR); F.box(x0 + f, x1 - f, my - 0.035, my + 0.035, Z - 0.02, Z + 0.05, FR);
+    const a = x0 + f, w = x1 - x0 - 2 * f, pr = (k) => [[-0.011, Z], [-0.011, Z + k], [0.011, Z + k], [0.011, Z]]; for (const t of [1 / 3, 2 / 3]) F.vert(a + w * t, y0 + 0.1, y1 - 0.09, pr(0.025), BAR); for (const [lo, hi] of [[y0 + 0.1, my - 0.035], [my + 0.035, y1 - 0.09]]) for (const t of [1 / 3, 2 / 3]) F.horz(lo + (hi - lo) * t, a, x1 - f, pr(0.024), BAR);
     pane(x0, y0, x1, my, Z, 0.5); pane(x0, my, x1, y1, Z, 0.5);
   } else {
     // segmental brick arch over a double-hung sash
@@ -141,13 +141,15 @@ export function glassMaterial(kind) {
   });
 }
 
+// what the frames of each kit are painted; a hall with a colour of its own (`frame` in halls.js, c.f of its cells) gets it by the instance
+const PAINT = { 7: BRONZE, 8: WHITE, 10: [0.115, 0.09, 0.065], 11: SASH, 12: [0.27, 0.255, 0.225], 13: [0.50, 0.49, 0.45] };
 // cells: { k: facade kind, x, y, z: lower left corner, dx, dz: direction along the wall, sx, sy: stretch to the real bay, cx, cy, cz: centre }
 export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = null, cast = false, mid = 0, budget = 150000 }) {
   const kinds = [0, 7, 8, 9, 10, 11, 12, 13], kits = {}, N = cells.length;
   const stoneM = limestone(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...(lime || {}) }), true), frameM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.15 });
   for (const k of kinds) {
     const g = makeKit(k), glass = glassMaterial(k), im = [[g.stone, stoneM], [g.frame, frameM], [g.glass, glass]].map(([a, b], i) => { const q = new THREE.InstancedMesh(a, b, max); q.frustumCulled = false; q.userData.instances = {}; q.count = 0; q.receiveShadow = true; q.castShadow = cast && i === 0; scene.add(q); return q; });
-    im[1].instanceMatrix = im[2].instanceMatrix = im[0].instanceMatrix; kits[k] = im;
+    im[1].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); im[1].instanceMatrix = im[2].instanceMatrix = im[0].instanceMatrix; kits[k] = im;
   }
   const far = mid > radius ? new MidWindows(kinds, kits, scene, { rect: openRect, pier: PIER, cell: CELL, budget, stoneM }) : null, rest = [];
   const last = new THREE.Vector3(1e9, 0, 0), M = new Float32Array(16); let was = -1;
@@ -161,9 +163,9 @@ export function buildWindows(cells, scene, { radius = 70, max = 2600, lime = nul
       if (far2 && d > r2 && dx * -c.dz + dz * c.dx <= 5) rest.push([d, c]);
       if (d > r2 || dx * -c.dz + dz * c.dx > 5) continue;                      // turned away from the camera
       const im = kits[c.k][0], a = im.instanceMatrix.array, o = n[c.k]++ * 16; if (n[c.k] > max) { n[c.k] = max; continue; }
-      M.set([c.dx * c.sx, 0, c.dz * c.sx, 0, 0, c.sy, 0, 0, -c.dz, 0, c.dx, 0, c.x, c.y, c.z, 1]); a.set(M, o);
+      M.set([c.dx * c.sx, 0, c.dz * c.sx, 0, 0, c.sy, 0, 0, -c.dz, 0, c.dx, 0, c.x, c.y, c.z, 1]); a.set(M, o); { const t = kits[c.k][1].instanceColor.array, q = o / 16 * 3, B = PAINT[c.k]; t[q] = c.f && B ? c.f[0] / B[0] : 1; t[q + 1] = c.f && B ? c.f[1] / B[1] : 1; t[q + 2] = c.f && B ? c.f[2] / B[2] : 1; }
     }
-    for (const k of kinds) { for (const q of kits[k]) { q.count = n[k]; q.visible = n[k] > 0; } const b = kits[k][0].instanceMatrix; b.clearUpdateRanges(); b.addUpdateRange(0, n[k] * 16); b.needsUpdate = true; }
+    for (const k of kinds) { for (const q of kits[k]) { q.count = n[k]; q.visible = n[k] > 0; } const b = kits[k][0].instanceMatrix; b.clearUpdateRanges(); b.addUpdateRange(0, n[k] * 16); b.needsUpdate = true; const t = kits[k][1].instanceColor; t.clearUpdateRanges(); t.addUpdateRange(0, n[k] * 3); t.needsUpdate = true; }
     let cut = R ? Math.sqrt(r2) - 0.6 : 0;
     if (far) { const F = far2 ? far.fit(rest, mid) : 0; far.fill(rest, F); if (F - 0.6 > cut) cut = F - 0.6; }
     uSnap.value.set(cam.x, cam.y, cam.z, cut);
