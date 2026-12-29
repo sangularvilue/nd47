@@ -13,7 +13,7 @@ import { bakeSheet, bakeShade, cardPose, WALK, bareLegs, faceOf, hairOf, HAIR, b
 import { where, WHERE, random } from './routes.js'; import { makeSteer, abreast } from './steer.js'; import { makeLife } from './life.js';
 import { specsOf, SPECS, eyeTable, EYES_VERT, EYES_FRAG } from './glasses.js';
 import { faceOn, idOf, lookTable } from './looks.js';
-import { TWEED } from '../people2/hats/cloth.js'; import { hatFor, closeCast, FAR_ONLY, NAMES, poseFor, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
+import { TWEED } from '../people2/hats/cloth.js'; import { hatFor, closeCast, FAR_ONLY, restOn, NAMES, poseFor, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
 import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
 
 const ONE = new Set([10, 15]); // carried in one hand
@@ -57,7 +57,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   const clip = (i) => { const A = all[av[i]]; return A.anim.clips[clipsOf(A)[clipOf[i]]]; };
   const drawn = new Map(); // what on the ground somebody looks at (gaze.js)
   // somebody who stays: h heading, z height above sea level, act, role 'child' | 'guard', sex, seat: height of the seat, phase 0..1 for acts that keep time. P: a record of the caller's that is used when near
-  function stand(x, y, z, h, name = 'idle', { role = '', sex = null, up = 0, seat = 0, phase = null, P = null, at = null, close = false } = {}) { if (n >= max) return -1; const i = n++; dress(i, name, role, sex, 0, close, others(x, y)); arrived(i, x, y); lead[i] = i; if (/sit_ground_back$/.test(clipsOf(all[av[i]])[clipOf[i]])) up += 0.04 * iQ[i * 4 + 3]; /* their hands reach below the seat */ if (isSit(name)) up += Math.max(0, (seat || SEAT) - SEAT * iQ[i * 4 + 3]); if (phase != null) { iQ[i * 4 + 1] = phase; iQ[i * 4 + 3] = 1; } iP.set([x, z + up, -y, h], i * 4); lift[i] = up; if (P) own.set(i, P); if (at) drawn.set(i, at); return i; }
+  function stand(x, y, z, h, name = 'idle', { role = '', sex = null, up = 0, seat = 0, phase = null, P = null, at = null, close = false } = {}) { if (n >= max) return -1; const i = n++; dress(i, name, role, sex, 0, close, others(x, y)); arrived(i, x, y); lead[i] = i; up += restOn(clipsOf(all[av[i]])[clipOf[i]], isSit(name) ? seat : null, iQ[i * 4 + 3]); if (phase != null) { iQ[i * 4 + 1] = phase; iQ[i * 4 + 3] = 1; } iP.set([x, z + up, -y, h], i * 4); lift[i] = up; if (P) own.set(i, P); if (at) drawn.set(i, at); return i; }
   // a party (party.js) that walks line c from s metres on: one pace for all, each with their own stride and never in step
   function walk(c, s, p) {
     const first = n, lane = abreast(rnd, c, p), with_ = new Set(), worn = new Set(); /* nobody walks with their own double */

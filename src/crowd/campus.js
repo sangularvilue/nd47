@@ -11,7 +11,7 @@ import { party } from './party.js';
 import { share, stream, strollers } from './streams.js';
 import { reasons } from './reasons.js';
 import { makeGather } from './gather.js';
-import { isSit } from './acts.js';
+import { isSit, GRASS } from './acts.js';
 import { SURF } from '../surface.js';
 import { onCampus } from '../signature/edge.js';
 import { makePlay } from './play.js';
@@ -55,7 +55,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   const path = new Set(), pk = (x, y) => Math.floor(x / 3) * 65536 + Math.floor(y / 3); for (const c of lines) for (let k = 0; k < c.len; k += 2) { const x = c.samples[k * 4], y = c.samples[k * 4 + 1]; for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) path.add(pk(x + a * 3, y + b * 3)); }
   const byWay = (x, y) => path.has(pk(x, y));
   const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * (WALKING + EXTRA)) + total * (FULL - 1) + 1500 | 0, level, blocked, sight, stays: (x, y, G) => !SURF.kerb(x, y) && (!onWalk(x, y) || onWalk(G.x, G.y)) }), left = { ...left_, blocked: aside.dropped, moved: aside.moved, narrowed: kept.cut, closed: kept.off, rounded: round.made, across: round.left, queue: 0, march: 0, gathered: 0 }, still = standing.map((P) => ({ x: P.x, y: P.y }));
-  for (const P of standing) { masses.stand(P.x, P.y, P.z ?? SURF.feet(P.x, P.y, P.h), P.h, P.act, { role: P.role, up: P.up || (P.act === 'ground' ? -0.02 : 0), /* in the grass, not on its tips */ seat: P.seat, phase: P.sync ?? null, at: P.at, close: !!P.set || byWay(P.x, P.y) }); }
+  for (const P of standing) { masses.stand(P.x, P.y, P.z ?? SURF.feet(P.x, P.y, P.h), P.h, P.act, { role: P.role, up: P.up || (P.act === 'ground' ? GRASS : 0), /* in the grass, not on its tips */ seat: P.seat, phase: P.sync ?? null, at: P.at, close: !!P.set || byWay(P.x, P.y) }); }
 
   // ---- queues at the open gates: lanes that start 2 m before the opening, two abreast here and there, fraying towards the end
   const taken2 = apart(still.slice(), 0.6);
@@ -73,7 +73,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   if (flow.count) { const C = [...flow.circuits, ...march.circuits], k = all * (1 - stroll) + total * EXTRA; left.march = came(C.filter((c) => !c.home), k, false) + came(C.filter((c) => c.home), k * 0.12, true); }
   // ---- the main walk and the gates get groups of their own beside them, after everybody else has a place
   if (march.count) { const r = random(1887);
-    const solidly = (x, y) => !PLACES.some((v) => v.keep && (v.x - x) ** 2 + (v.y - y) ** 2 < (v.keep + 1.2) ** 2) && !blocked(x, y) && !planted(x, y, 0.5) && !SURF.kerb(x, y) && !hush(x, y), gather = makeGather({ lines, others: still, free: solidly }), put = (...a) => { for (const p of gather(...a)) { left.gathered++; masses.stand(p.x, p.y, SURF.feet(p.x, p.y, p.h), p.h, p.act, { role: p.child ? 'child' : '', sex: p.sex, up: p.act === 'ground' ? -0.02 : 0, close: byWay(p.x, p.y) }); } };
+    const solidly = (x, y) => !PLACES.some((v) => v.keep && (v.x - x) ** 2 + (v.y - y) ** 2 < (v.keep + 1.2) ** 2) && !blocked(x, y) && !planted(x, y, 0.5) && !SURF.kerb(x, y) && !hush(x, y), gather = makeGather({ lines, others: still, free: solidly }), put = (...a) => { for (const p of gather(...a)) { left.gathered++; masses.stand(p.x, p.y, SURF.feet(p.x, p.y, p.h), p.h, p.act, { role: p.child ? 'child' : '', sex: p.sex, up: p.act === 'ground' ? GRASS : 0, close: byWay(p.x, p.y) }); } };
     for (const [, gx, gy, nx, ny] of gates) for (let i = 0; i < (small ? 5 : 14); i++) { const d = 5 + r() * 26, o = (r() < 0.5 ? -1 : 1) * (5.5 + r() * 9); put(gx + nx * d - ny * o, gy + ny * d + nx * o, Math.atan2(-nx, ny), r, 3); } // beside the queues
     // beside the walk, wherever it goes: more of them near its beginning, where people meet
     for (let i = 0; i < (small ? 24 : 80); i++) { const c = march.circuits[(r() * march.circuits.length) | 0], k = 4 + Math.floor((c.len - 40) * r() ** 1.3), t = (c.home ? c.len - 1 - k : k), d = c.samples, a = t * 4, ux = d[a + 4] - d[a], uy = d[a + 5] - d[a + 1], l = Math.hypot(ux, uy) || 1, o = (r() < 0.5 ? -1 : 1) * (3 + r() * 4.5); put(d[a] + uy / l * o, d[a + 1] - ux / l * o, Math.atan2(ux, -uy), r, 2.5); }
