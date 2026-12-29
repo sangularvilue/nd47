@@ -156,13 +156,14 @@ const LEAF_END = `#include <lights_fragment_end>
   #endif
   #if NUM_DIR_LIGHTS > 0
     { // the inner leaves of a broadleaf are dark in the skin, but light that has gone through leaves is gold: against photographs of October crowns the shaded side was 2 to 3 stops too dark
-      vec3 glow = gTrans * (uThin > 0.5 ? mix(clamp(pow(0.16 / (dot(gTrans, vec3(0.21, 0.72, 0.07)) + 0.01), 0.7), 1.0, 1.7), 1.0, vCr.x) : 1.0); glow = mix(glow, vec3(dot(glow, vec3(0.21, 0.72, 0.07))), 0.1);
+      vec3 glow = gTrans * (uThin > 0.5 ? mix(clamp(pow(0.16 / (dot(gTrans, vec3(0.21, 0.72, 0.07)) + 0.01), 0.7), 1.0, 1.7), 1.0, vCr.x) : 1.0); glow = mix(glow, vec3(dot(glow, vec3(0.21, 0.72, 0.07))), 0.17);
+      if (uThin > 0.5) { vec3 g1 = glow / max(max(glow.r, glow.g), 1e-4); glow *= pow(max(g1, vec3(0.03)), vec3(0.9, 0.9, 0.35) * (1.0 - 0.7 * vCr.x) * smoothstep(0.25, 0.7, g1.g)); }      // each leaf on the way takes its share again: through yellow leaves light turns to gold, through green ones it gets greener
       float into = pow(abs( saturate( - dot( geometryViewDir, directionalLights[ 0 ].direction ) )), 4.0 ); vec3 before = reflectedLight.directDiffuse; gDeep = 0.25 + 0.75 * smoothstep( 0.02, 0.35, into );
       reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * gTrans * vCr.y * vCr.x * ( 0.32 + 0.35 * into ) * SPREAD;
       if (uThin < 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * material.diffuseColor * vCr.y * ( 0.065 + 0.18 * vCr.z * vCr.z );      // no conifer is black inside
       #ifdef BAKED
         #ifdef SHELL
-        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * glow * vCr.y * ( 0.46 * ( 0.42 + 0.58 * vCr.z * vCr.z ) + 0.95 * vCr.x * vCr.x * into * ( 0.15 + 0.85 * vCr.z ) );      // light that came through other leaves has their colour and goes on the way the sun shines: against the sun the rim glows, the inside, with many leaves between, stays dark (photographs: median 80 to 95 of 255, a twentieth above 200)
+        reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * glow * vCr.y * ( 0.6 * ( 0.26 + 0.74 * vCr.z * vCr.z ) + 0.95 * vCr.x * vCr.x * into * ( 0.15 + 0.85 * vCr.z ) );      // light that came through other leaves has their colour and goes on the way the sun shines: against the sun the rim glows, the inside, with many leaves between, stays dark (photographs: median 80 to 95 of 255, a twentieth above 200)
         #else
         if (uThin > 0.5) reflectedLight.directDiffuse += directionalLights[ 0 ].color * RECIPROCAL_PI * mix( material.diffuseColor, gTrans, 0.5 ) * vCr.y * 0.36 * ( 0.6 + 0.4 * vCr.z );      // sunlight handed on from leaf to leaf
         #endif
@@ -182,7 +183,7 @@ export const LEAF_AO = `
   { float own = vCr.z; vec3 leaf = material.diffuseColor + 0.65 * gTrans;
   #ifdef GI_NL
     #ifdef SHELL
-    own = mix(0.46, 1.0, own);
+    own = mix(0.38, 1.05, own);
     #elif defined(BAKED)
     own = mix(0.34, 1.05, own * own);
     #else
@@ -242,12 +243,13 @@ const BAKED_MAP = `
           tint = mix(vTint, vTint + vTurn, clamp(vMix + (id - 0.5) * 0.8, 0.0, 1.0)); float i3 = fract(id * 7.7 + vSd * 13.0 + fQ), i4 = fract(id * 5.3 + vSd * 7.7 + fQ * 1.3), lum = dot(tint, vec3(0.21, 0.72, 0.07));
           tint = mix(tint, vec3(max(tint.r, tint.g) * 0.95, tint.g * 0.62, tint.b * 0.6), 0.75 * smoothstep(0.35, 0.5, tint.g / max(tint.r, 1e-3)) * smoothstep(0.62, 0.98, i3)); tint = mix(tint, vec3(0.2, 0.1, 0.045), 0.6 * step(0.955, i2));
           // a third of them have not turned like the rest: green left over, or ochre and browning in from the edge
-          tint = mix(tint, vTint * vec3(0.8, 0.95, 0.9), 0.75 * (1.0 - smoothstep(0.11, 0.17, i4))); float ochre = smoothstep(0.17, 0.2, i4) * (1.0 - smoothstep(0.32, 0.38, i4)); tint = mix(tint, vec3(1.18, 0.86, 0.36) * lum, 0.7 * ochre);
-          // inside the crown leaves turn last or are dry already: olive green and brown between the yellow
+          vec3 rind = vTint + vTurn; float ripe = 1.0 - smoothstep(0.72, 1.0, rind.g / max(rind.r, 1e-3));          // a crown that has turned is gold all through, only one still green outside is green inside
+          tint = mix(tint, vTint * mix(vec3(0.8, 0.95, 0.9), vec3(0.98, 0.9, 0.8), ripe), 0.75 * (1.0 - smoothstep(0.11, 0.17, i4))); float ochre = smoothstep(0.17, 0.2, i4) * (1.0 - smoothstep(0.32, 0.38, i4)); tint = mix(tint, vec3(1.18, 0.86, 0.36) * lum, 0.7 * ochre);
+          // inside the crown leaves turn last or are dry already: olive green or old gold, and brown, between the yellow
           float deep = 1.0 - smoothstep(0.1, 0.75, vCr.x), i5 = fract(id * 11.3 + vSd * 5.9 + fQ * 0.7); lum = dot(tint, vec3(0.21, 0.72, 0.07));
-          tint = mix(tint, vec3(0.78, 1.08, 0.24) * lum * 0.8, (0.35 + 0.5 * deep) * (1.0 - smoothstep(0.1 + 0.28 * deep, 0.16 + 0.28 * deep, i5))); tint = mix(tint, vec3(1.75, 0.8, 0.32) * lum * 0.68, (0.4 + 0.45 * deep) * smoothstep(0.93 - 0.22 * deep, 0.97 - 0.2 * deep, i5));
+          tint = mix(tint, mix(vec3(0.78, 1.08, 0.24), vec3(1.3, 0.97, 0.18), ripe) * lum * 0.8, (0.35 + 0.5 * deep) * (1.0 - smoothstep(0.1 + 0.28 * deep, 0.16 + 0.28 * deep, i5))); tint = mix(tint, vec3(1.75, 0.8, 0.32) * lum * 0.68, (0.4 + 0.45 * deep) * smoothstep(0.93 - 0.22 * deep, 0.97 - 0.2 * deep, i5));
           if (far < 0.9) tint *= mix(vec3(1.0), vec3(0.62, 0.45, 0.36), ochre * (1.0 - far) * (1.0 - smoothstep(0.55, 0.97, textureGrad(map, fUv, vec2(0.008, 0.0), vec2(0.0, 0.008)).a)));
-          diffuseColor.rgb *= tint * mix(vec3(1.0), lt.rgb * 2.5, 1.0) * (0.36 + 0.24 * i2);
+          diffuseColor.rgb *= tint * mix(vec3(1.0), lt.rgb * 2.5, 1.0) * (0.28 + 0.4 * i2);
         #else
         diffuseColor.rgb *= tint * lt.rgb * 2.5 * (uThin < 0.5 ? 1.0 + 0.5 * i2 : 0.42 + 0.4 * i2);
         #ifdef NEEDLES
@@ -605,7 +607,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     if (v.con && !v.fans && !t[5] && v.sp !== 'pine' && by.limbed && h > 5 && v.cb * h / v.top < 2.1) { const reach = v.crown.r * slim * h / v.top; if (kerb(t[0], t[1]) < reach + 0.2) { v = by.limbed[0]; slim = 1; } }      // over a kerb or a walk the lower boughs are taken off
     const s = h / v.top, form = t[6] || [1, 1], wide = form[0] * slim * girth * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     const deep = rk === 'purple' ? 0.12 : 1; // a purple crown is so dark that the usual play of lightness made some of them black
-    ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05 * deep); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
+    ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05 * deep); ramp(rk, turn - (v.shell ? 0.45 : 0.33), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07 * deep; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
     if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 0.77 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else if (rk === 'hemlock' || t[5]) { c2.multiplyScalar(1.35); /* the shade inside is green, not black; olive in the light, on photographs of the Grotto */ } else { c1.b *= 1.05; c2.r *= 0.95; c2.b *= 1.1; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide)); if (t[7]) { m4.elements[4] = t[7][0] * s; m4.elements[6] = -t[7][1] * s; }          // a trunk leaning out over the water
