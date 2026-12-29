@@ -62,3 +62,17 @@ export function* moundBeds(group, material, stands, maps) {
 // true once the walks have finished with this part of the model (a sheet still waiting for its cut is hidden meanwhile)
 export const bedsOf = (root) => root?.children.find((g) => g.isGroup && !g.userData.mounded && g.children.some((m) => m.userData?.l == null && MULCH.test(key(m))));
 export const settled = (group) => group.children.every((m) => !m.isMesh || m.visible || !/\|gq(mulch|lime|plain)(\||$)/.test(key(m)) || !m.geometry.index?.count);
+
+// The round bed of the Sacred Heart, from the state's aerial (0.1 m a pixel): four green lobes at north, east, south and west, a strip of bare bark round each, and between them
+// a broad X of single round plants in rows 0.4 m apart. What grows there in October is a guess: chrysanthemums, gold with a few rust ones, white towards the statue; the lobes low evergreen cover.
+export const RING = [23.76, -134.18, 6.6]; // middle and radius inside the wall
+export function statueBed(quad) {
+  const [cx, cy, R] = RING, c = Math.cos(0.0412241), s = Math.sin(0.0412241), out = [], H = (i, j) => hash1(i * 7919 + j * 104729 + 11);
+  for (let i = quad.length; i--;) if (Math.hypot(quad[i][1] - cx, quad[i][2] - cy) < R + 0.6) quad.splice(i, 1);
+  const lobe = (a, b) => Math.min(...[[5.9, 0, 3.0, 2.35], [-5.9, 0, 3.0, 2.35], [0, 5.9, 3.05, 2.7], [0, -5.9, 3.05, 3.1]].map(([x, y, u, v]) => Math.hypot((a - x) / u, (b - y) / v)));
+  const put = (t, a, b, k, tall, tint) => { const p = [t, cx + a * c - b * s, cy + a * s + b * c, H(a * 100 | 0, b * 100 | 0) * 6.28, k, tall, tint]; p.moved = true; out.push(p); };
+  for (let j = -17; j <= 17; j++) for (let i = -17; i <= 17; i++) { const h = H(i + 40, j + 40), g = H(i + 90, j + 7), a = (i + (j & 1) / 2) * 0.42 + (h - 0.5) * 0.09, b = j * 0.38 + (g - 0.5) * 0.09, r = Math.hypot(a, b), at = Math.max(Math.abs(a), Math.abs(b - 1.9)), e = lobe(a, b); if (r > R - 0.28 || at < 1.15) continue; // the statue stands 1.9 m north of the middle
+    if (e > 1.12 && g > 0.05) { const old = H(i + 3, j + 77); put('mum', a, b, 0.62 + 0.30 * h * (0.6 + 0.4 * g), 0.62 + 0.34 * g, at < 1.62 ? 2 : old < 0.13 ? 3 : old < 0.20 ? 7 : 1); }
+    else if (e < 0.96) put('cover', a, b, 0.78 + 0.30 * h, 0.62 + 0.30 * g); }
+  quad.push(...out);
+}

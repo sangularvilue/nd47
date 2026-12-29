@@ -194,6 +194,9 @@ function basePatch(mat, key, weather) {
       .replace('#include <clipping_planes_fragment>', `if (vFade != 0.0) { float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (vFade > 0.0 ? dz >= vFade : dz < -vFade) discard; } // see dissolve()
       #include <clipping_planes_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 rd = vec2(vGP.x - 23.76, -vGP.z + 134.18); float rr = length(rd); if (rr > 6.2 && rr < 7.8) { // the wall round the Sacred Heart: rain runs off the coping, soil splashes at the foot, lichen on top
+        float rg = vGP.y - texture2D(uTerr, (vec2(vGP.x, -vGP.z) - uTB.xy) / uTB.zw).r; if (rg < 1.0) { float an = atan(rd.y, rd.x) * 7.2, run = qn(vec3(an * 3.3, vGP.y * 0.5, 2.0)) * 0.6 + qn(vec3(an * 11.0, vGP.y * 1.1, 5.0)) * 0.4, blot = qn(vGP * 5.0) * 0.6 + qn(vGP * 19.0) * 0.4, side = 1.0 - smoothstep(0.4, 0.8, abs(vGN.y));
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.59, 0.53), side * smoothstep(0.48, 0.80, run)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.092, 0.062), 0.60 * side * smoothstep(0.26, 0.0, rg - 0.16 * blot)); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.73, 0.66), (1.0 - side) * smoothstep(0.42, 0.72, blot)); } } }
       if (uWeather.x + uWeather.y > 0.0) {
         // broad patches, rain streaks down the wall, damp and grime above grade
         float gy = vGP.y - texture2D(uTerr, (vec2(vGP.x, -vGP.z) - uTB.xy) / uTB.zw).r;
