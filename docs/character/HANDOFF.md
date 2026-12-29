@@ -1527,3 +1527,20 @@ Run `CHARACTER_CPU_CANVAS=1 node tools/character/head-sheet.cjs /tmp/Reed.png` a
 Repeat the sheet test with `CHARACTER_CPU_CANVAS=1 node tools/character/head-sheet.cjs /tmp/Imani.png Imani`. [Imani](evidence/quiet-sheet-imani.png) passed the same assertions at frame 115. The repeated spacing and width of the long curls are particularly visible in profile. Her crown exposes the underlying red-brown shell. Prioritize the spacing, part and coverage before tuning highlights.
 
 `node tools/character/cast-page.cjs` and `node tools/character/age-study-test.cjs` passed on the checkout. Rebuilt with `node tools/character/package.cjs "$out" --review` after adding Imani. Verified ZIP integrity, compared quiet assets and editor modules byte for byte with the archive and server, then reran cast-page.cjs with STUDIO_URL=http://127.0.0.1:3000/. All eight videos played and the slider responded to keyboard and pointer input.
+
+## 82 · Long curls on two heads
+
+Baseline dd9c1ad. The previous guide field split Imani’s rear crown in two, exposing the tinted scalp in the WebGL rear view. Long curls now sweep back near the midline and vary pitch, onset, radius and lift across the scalp. The part has a small irregular edge. The existing Lock separation slider groups hanging hair as well as short combed cuts. No extra triangles or recipe fields. The film path consumes the same root and guide arrays as before.
+
+Run the following from the checkout served on port 4173 with §76 film dependencies. Use separate output directories. To regenerate the earlier comparison, use the same script against dd9c1ad. The original earlier pass used the matching packaged editor on port 3000 with STUDIO_URL and its film tools from the checkout. The WebGL baseline is the §80–81 Imani export.
+
+```sh
+node --test tools/character/curls-test.mjs
+bash tools/character/curl-study.sh "$new"
+node tools/character/curl-compare.mjs "$old" "$new"
+python tools/character/guide-audit.py "$old/8" "$new/8" "$old/6" "$new/6"
+```
+
+The new test counts distinct descending guides crossing a 40 mm wide central strip behind local Z −150 mm at heights 20 to 90 mm in 10 mm increments. The second measurement unwraps the tangent in the horizontal plane down the hanging section and reports the 10th, 50th and 90th percentiles of angular change per metre of drop. These measure concentration and variation. They cannot certify visible coverage or natural movement.
+
+All 82 JS tests passed with `node --test --test-concurrency=1 tools/character/*test*.mjs`. On the canonical head the 90 mm plane went from 2 to 54 crossings for Imani and 0 to 53 for Celia. The fitted head has different coordinates. See the paired exports below for those measurements. The first trial improved the rear view while leaving a deep split and symmetrical front arches. The second reduced that lift and varied the part and peak location.

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { curlShape } from './curl-shape.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -9,6 +10,13 @@ const load = name => readFileSync(new URL('../../assets/character/' + name, impo
 const actors = JSON.parse(load('audition.json'));
 const imani = actors.find(a => a.name === 'Imani');
 const reed = actors.find(a => a.name === 'Reed');
+function checkDistribution(guides) {
+  const { rearCrossings, radiansPerMetre } = curlShape(guides);
+  assert.ok(Math.min(...rearCrossings) >= 25, 'sparse rear crown ' + rearCrossings);
+  const [slow, median, fast] = radiansPerMetre;
+  assert.ok(median > 35 && median < 65 && fast - slow >= 16, 'curl rates ' + radiansPerMetre);
+}
+
 for (const [name, tier] of Object.entries(tiers)) {
   test('long curls drape from the shared scalp at ' + name + ' fidelity', () => {
     const a = readPack(Uint8Array.from(gunzipSync(load('face' + tier.face + '.bin.gz'))).buffer);
@@ -33,6 +41,7 @@ for (const [name, tier] of Object.entries(tiers)) {
       assert.equal(cut({ ...imani, density: 20 }).mesh.geometry.drawRange.start, 0);
     }
     if (tier.face !== 0) return;
+    checkDistribution(curls.guides);
     const straight = cut({ ...imani, curl: 0 });
     const lengths = [];
     let turns = 0;
@@ -64,6 +73,7 @@ test('beach waves and intermediate curls clear the canonical scalp', () => {
   const celia = actors.find(actor => actor.name === 'Celia');
   for (const curl of [34, celia.curl]) {
     const { guides } = groom({ ...celia, curl }, tiers.film, null, a.pos, a.src);
+    if (curl === celia.curl) checkDistribution(guides);
     let below = 0;
     for (const path of guides) {
       if (path.at(-2) < -0.09) below++;
@@ -76,5 +86,24 @@ test('beach waves and intermediate curls clear the canonical scalp', () => {
       }
     }
     if (curl === celia.curl) assert.ok(below > 0.9 * guides.length);
+  }
+});
+
+test('lock separation edits the hanging sweep while pinning the same roots', () => {
+  const a = readPack(Uint8Array.from(gunzipSync(load('face0.bin.gz'))).buffer);
+  const tier = { ...tiers.film, hairs: 320 };
+  for (const r of [imani, actors.find(actor => actor.name === 'Celia')]) {
+    const cut = separation => groom({ ...r, separation }, tier, null, a.pos, a.src).guides;
+    const plain = cut(0), grouped = cut(100);
+    let moved = 0;
+    for (const [i, line] of grouped.entries()) {
+      const other = plain[i];
+      assert.deepEqual(line.slice(0, 3), other.slice(0, 3));
+      assert.ok(line.every(Number.isFinite));
+      const shift = Math.hypot(line.at(-3) - other.at(-3), line.at(-1) - other.at(-1));
+      if (shift > 0.002) moved++;
+      assert.ok(shift < 0.026, 'excessive lateral motion ' + shift);
+    }
+    assert.ok(moved > 0.5 * grouped.length);
   }
 });

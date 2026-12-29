@@ -136,11 +136,27 @@ export function groom(r, tier, shape, neutral, indices) {
   // phase and break apart slightly nearer the end of each lock.
   function ringlet(a, angle, t, jitter, seed, volume) {
     const x = sin(a) * sin(angle), y = cos(angle), z = cos(a) * sin(angle);
-    const side = x < 0.5 * part * smooth(-0.6, 0.45, z) ? -1 : 1;
-    const lane = 1.57 - 0.63 * z - 0.9 * Math.min(0, z) + 0.13 * flow;
+    // Small irregularities in the part are tied to root location so the
+    // same follicles stay on the same side across tiers and frame seeks.
+    const split = 0.5 * part * smooth(-0.6, 0.45, z);
+    const side = x < split + 0.022 * sin(27 * z) + 0.014 * sin(53 * z) ? -1 : 1;
+    // End the part near the vertex. Direct medial roots over the occiput
+    // instead of splitting the entire rear crown into two lateral fans.
+    const rear = smooth(0.13, -0.33, z) * smooth(0.73, 0.06, abs(x));
+    const lateral = 1.57 - 0.63 * z - 0.9 * Math.min(0, z) + 0.13 * flow;
+    const whorl = 0.12 * sin(6 * z + 3 * x) + 0.045 * flow;
+    const lane = lateral + rear * (Math.PI - side * (1.14 * x + whorl) - lateral);
     const band = Math.round(9 * lane + 0.6 * sin(7 * angle));
     const roll = sin(13.73 * band + 2.7 * side);
-    const route = side * (0.56 * lane + 0.44 * band / 9);
+    // Use scalp coordinates for a second, continuous scale of curl variation.
+    // Nearby fibres share a wave even across the quantized routing lanes.
+    const wave = sin(10 * x + 5 * z + 2 * y) * cos(7 * z - 3 * y);
+    // Gather the hanging locks without moving their follicles. Reduce
+    // within-lock spread and shift the centres independently by a few mm.
+    const separate = (r.separation || 0) * 0.01;
+    const gather = 0.38 + 0.32 * separate;
+    const route = side * ((1 - gather) * lane + gather * band / 9 + 0.036 * wave
+      + 0.052 * separate * roll);
     const dx = sin(route), dz = cos(route);
     const sweep = Math.acos(clamp(x * dx + z * dz, -1, 1));
     const exit = clamp(0.13 + 0.23 * sweep, 0.15, 0.59);
@@ -148,22 +164,30 @@ export function groom(r, tier, shape, neutral, indices) {
     // Keep nape roots below the ear line instead of pulling them up
     // towards the part. Higher roots follow a lifted arc around the skull.
     const lower = Math.min(0, y);
+    const ridge = sin(18 * z + 6 * x + 2 * sin(7 * x)) * cos(8 * y - 3 * x);
+    const puff = (0.11 + 0.065 * wave + 0.04 * ridge) * Math.max(0, z);
     const p = vec(
       x * (1 - u) + dx * u,
-      y * (1 - u) + lower * u + 0.23 * sin(Math.PI * u) * Math.max(0, z),
+      y * (1 - u) + lower * u + puff * sin(Math.PI * u),
       z * (1 - u) + dz * u,
     ).normalize();
     const settling = smooth(0, 0.55, u);
     const lift = (0.02 + 0.12 * volume + 0.005 * roll + 0.012 * jitter) * settling;
-    const crest = (volume * 0.54 + 0.0025 * roll) * sin(Math.PI * u);
+    // Flatten the broad paired arches above the temples. Individual
+    // sections peak at slightly different distances along the sweep.
+    const arch = sin(Math.PI * u ** (1 + 0.22 * wave));
+    const ridgeLift = separate * 0.006 * (0.5 + 0.5 * ridge) ** 2;
+    const crest = (volume * (0.30 + 0.11 * ridge) + 0.0025 * roll + ridgeLift) * arch;
     const radius = sampleRadius(Math.atan2(p.x, p.z), Math.acos(clamp(p.y, -1, 1)));
     p.multiplyScalar(radius + lift + crest + 0.00045);
     const fall = Math.max(0, (t - exit) / (1 - exit));
     const fade = 1 - r.fade * 0.01 * smooth(0.76, 1.69, angle);
     const drop = fall * Math.max(0, r.length * 0.01 - 0.052 - 0.066 * sweep + 0.06 * lower) *
       (0.81 + 0.065 * roll + 0.10 * jitter + 0.036 * seed) * fade;
-    const phase = drop * (32 + 28 * curl + 4 * roll) + band * 1.84 + 0.34 * seed + 2.7 * side;
-    const coil = smooth(0.67, 1.27, t / exit) * curl * (0.018 + 0.004 * roll);
+    const pitch = 32 + 28 * curl + 5 * roll + 6 * wave;
+    const phase = drop * pitch + band * 1.84 + (0.43 - 0.22 * separate) * seed + 2.7 * side
+      + 0.66 * wave + 0.56 * sin(16 * drop + 2.1 * roll);
+    const coil = smooth(0.67, 1.27 + 0.11 * wave, t / exit) * curl * (0.017 + 0.004 * roll - 0.003 * wave) * (1 - 0.21 * fall);
     const outward = coil * cos(phase) + 0.009 * sin(3.8 * fall + roll) * fall;
     const across = coil * sin(phase);
     return [p.x + dx * outward - dz * across, p.y + 0.004 - drop,
