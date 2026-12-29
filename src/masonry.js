@@ -108,6 +108,7 @@ export const GLASS_GLSL = NOISE + `
       float glTree = 1.0; // 0: no tree stands opposite (opposite.js)
       vec4 glassAt(vec3 P, vec3 V, vec3 Ng, vec3 N) {
         vec4 g = glassLook(V, Ng); if (abs(N.y) > 0.5) return g; g.a = min(1.0, g.a * 0.90 + 0.015); // clean glass sends back a tenth, square on
+        g.a *= 1.0 - 0.42 * (1.0 - clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0)) * (1.0 - smoothstep(0.2, 0.6, g.a)); // in the shade the eye looks past the sky in the pane at what is lit behind it
         g.rgb = mix(g.rgb, dot(g.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.96, 1.0, 1.05), 0.40); // panes keep about half the colour of the sky they show (seven pages of tour.nd.edu, pane against sky)
         vec3 R = reflect(V, Ng), T = normalize(vec3(N.z, 0.0, -N.x)), H = P + R * min(26.0 / max(dot(R, N), 0.04), 170.0); float u = dot(H, T) + floor(dot(P, N) / 9.0) * 31.0, D = distance(P, cameraPosition), near = 1.0 - smoothstep(35.0, 90.0, D);
         float c = mN(vec2(u * 0.105, 3.5)), b = mN(vec2(u * 0.42, H.y * 0.42)), l = mix(0.5, mN(vec2(u, H.y) * 2.3), near), top = mix(3.0, 21.0, smoothstep(0.18, 0.72, c) * glTree) + (b - 0.5) * (2.0 + 4.0 * glTree) + (l - 0.5) * 1.6, e = 0.35 + 0.012 * D;
@@ -125,7 +126,7 @@ export const ROOM_GLSL = NOISE + `
         vec3 rd = vec3(dot(V, T) / uCell.x, V.y / uCell.y, max(dot(V, -N), 1e-3) / uCell.z); rd = sign(rd) * max(abs(rd), vec3(1e-4));
         vec2 cell = floor(uv) + seed; vec3 ro = vec3(fract(uv), 0.0);
         vec3 tt = (step(0.0, rd) - ro) / rd; float t = min(min(tt.x, tt.y), tt.z); vec3 hp = ro + rd * t;
-        float r = mH(cell), r2 = mH(cell + 13.7), r3 = mH(cell + 29.1), r4 = mH(cell + 47.9), shd = 1.0 - clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0), lit = step(mix(0.84, 0.73, shd), r), warm = step(0.45, r4);
+        float r = mH(cell), r2 = mH(cell + 13.7), r3 = mH(cell + 29.1), r4 = mH(cell + 47.9), shd = 1.0 - clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0), lit = step(mix(0.84, 0.62, shd), r), warm = step(0.45, r4);
         vec3 wall = r3 < 0.55 ? vec3(0.62, 0.58, 0.50) : r3 < 0.8 ? vec3(0.66, 0.67, 0.66) : r3 < 0.9 ? vec3(0.34, 0.42, 0.50) : vec3(0.52, 0.36, 0.26);
         vec3 col = wall; float glow = 0.0;
         if (t == tt.z) {
@@ -140,16 +141,16 @@ export const ROOM_GLSL = NOISE + `
           else { col = r4 < 0.5 ? vec3(0.20, 0.13, 0.08) : vec3(0.24, 0.25, 0.27); if (r2 > 0.5 && abs(hp.x - 0.5) < 0.28 && hp.z > 0.3 && hp.z < 0.75) col = vec3(0.30, 0.10, 0.08); }
         } else if (hp.y < 0.5 && r2 > 0.6 && hp.z > 0.35 && hp.z < 0.8) col = vec3(0.20, 0.15, 0.11);               // wardrobe on the side wall
         vec3 lamp = mix(vec3(0.80, 0.92, 1.0), vec3(1.0, 0.66, 0.34), warm);
-        emi = col * (vec3(0.055, 0.063, 0.070) * mix(0.5, 1.0, clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0)) * exp(-hp.z * 2.6) + lamp * lit * (0.16 + glow) * (1.0 + 0.8 * shd) * (1.0 - 0.35 * hp.z)); // on the shaded side more people have a lamp on, and the eye has opened to it
+        emi = col * (vec3(0.055, 0.063, 0.070) * mix(0.5, 1.0, clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0)) * exp(-hp.z * 2.6) + lamp * lit * (0.16 + glow) * (1.0 + 1.1 * shd) * (1.0 - 0.35 * hp.z)); // on the shaded side more people have a lamp on, and the eye has opened to it
         // what hangs in the window
         vec2 wq = clamp((ro.xy - rect.xy) / (rect.zw - rect.xy), 0.0, 1.0); float h = mH(cell + 61.3), a = 0.0; vec3 cc = vec3(0.70, 0.67, 0.60); float fold = 1.0;
         if (rmCurt < 0.5 && h > 0.76) h = h < 0.88 ? 0.5 : 0.0;
-        if (h > 0.24 && h < 0.76) { float drop = r2 < 0.22 ? 1.0 : 0.16 + 0.80 * r2 * r2, half2 = step(0.5, wq.x); if (r4 > 0.7) drop *= mix(0.55, 1.15, half2);     // shade or blind, each sash on its own
-          a = step(1.0 - drop, wq.y); if (r3 > 0.5) { float sl = fract(ro.y * uCell.y * 21.0); fold = mix(0.86, 0.62 + 0.45 * sl, fine); a *= mix(0.94, step(0.10, sl), fine); cc = vec3(0.66, 0.65, 0.62); } }
-        else if (h > 0.76 && h < 0.90) { float open = 0.10 + 0.34 * r2, d = min(wq.x, 1.0 - wq.x), ph = wq.x * 60.0 + sin(wq.y * 3.0 + r * 6.0) * 0.5; a = smoothstep(0.0, 0.02, open - d - 0.02 * sin(wq.y * 3.0 + r * 9.0)); fold = 0.78 + 0.22 * sin(ph) * fine;
+        if (h > 0.24 - 0.08 * shd && h < 0.76) { float drop = r2 < 0.22 ? 1.0 : 0.16 + 0.80 * r2 * r2, half2 = step(0.5, wq.x); if (r4 > 0.7) drop *= mix(0.55, 1.15, half2);     // shade or blind, each sash on its own
+          a = step(1.0 - drop, wq.y); if (r3 > 0.5) { float sl = fract(ro.y * uCell.y * 21.0), sf = fine * (1.0 - smoothstep(0.12, 0.35, fwidth(uv.y) * uCell.y * 21.0)); fold = mix(0.86, 0.62 + 0.45 * sl, sf); a *= mix(0.94, step(0.10, sl), sf); cc = vec3(0.66, 0.65, 0.62); } }
+        else if (h > 0.76 && h < 0.90 + 0.05 * shd) { float open = 0.10 + 0.34 * r2, d = min(wq.x, 1.0 - wq.x), ph = wq.x * 60.0 + sin(wq.y * 3.0 + r * 6.0) * 0.5; a = smoothstep(0.0, 0.02, open - d - 0.02 * sin(wq.y * 3.0 + r * 9.0)); fold = 0.78 + 0.22 * sin(ph) * fine;
           cc = r3 < 0.55 ? vec3(0.68, 0.64, 0.55) : r3 < 0.68 ? vec3(0.06, 0.10, 0.22) : r3 < 0.8 ? vec3(0.32, 0.30, 0.28) : r3 < 0.92 ? vec3(0.36, 0.24, 0.10) : vec3(0.10, 0.20, 0.12); }
         fold *= mix(0.42, 1.0, smoothstep(0.0, 0.20, 1.0 - wq.y)) * mix(0.70, 1.0, smoothstep(0.0, 0.14, min(wq.x, 1.0 - wq.x))); // shade of lintel and jambs
-        cov = vec4(cc * fold * (0.44 + 0.22 * shd), a * 0.96); emi = mix(emi, cc * fold * lamp * lit * 0.10, cov.a);
+        cov = vec4(cc * fold * (0.44 + 0.86 * shd), a * 0.96); emi = mix(emi, cc * fold * lamp * lit * (0.10 + 0.10 * shd), cov.a); // shaded walls get two and a quarter times the baked light (WALLS in gi.js), what hangs behind their panes gets as much less the glass
       }`;
 
 // Slate: the scan and its lichen are brown, the halls' roofs blue grey with green and purple slates (tour.nd.edu); most of the hue goes, the tint of each hall brings its own.

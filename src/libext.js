@@ -71,13 +71,15 @@ const LB_VARY = 'varying vec3 vLbP, vLbN;', LB_NOISE = `
   float lbN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lbH(i), lbH(i + vec2(1.0, 0.0)), f.x), mix(lbH(i + vec2(0.0, 1.0)), lbH(i + 1.0), f.x), f.y); }
   float lbF(vec2 p, float w) { return w > 0.8 ? 0.5 : mix(lbN(p), 0.5, smoothstep(0.3, 0.8, w)); }`;
 const lbVert = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + LB_VARY).replace('#include <fog_vertex>', '#include <fog_vertex>\n vLbP = (modelMatrix * vec4(transformed, 1.0)).xyz; vLbN = normalize(mat3(modelMatrix) * objectNormal);'); };
+// wlAO: by this name src/gi.js knows a wall and lights its shade as it does the brick of the halls (without it the granite lay a stop and a half too dark)
 function weathered(mat, key, y0, { top = 0, run = 2, cells = null, grey = 0, damp = 1, amount = 1 } = {}) {
   return patch(mat, 'libage' + key, (sh) => {
     lbVert(sh); sh.uniforms.uLbY = { value: new THREE.Vector2(y0, y0 + top) };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uLbY; ' + LB_VARY + LB_NOISE).replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nconst float wlAO = 1.0; uniform vec2 uLbY; ' + LB_VARY + LB_NOISE).replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 n = normalize(vLbN), c = diffuseColor.rgb; float up = smoothstep(0.5, 0.9, n.y), gy = vLbP.y - uLbY.x; vec2 h = normalize(vec2(-n.z, n.x) + 1e-5), w = up > 0.5 ? vLbP.xz : vec2(dot(vLbP.xz, h), vLbP.y); float q = max(length(dFdx(w)), length(dFdy(w)));
         c = mix(c, vec3(dot(c, vec3(0.30, 0.55, 0.15))) * vec3(1.06, 1.0, 0.88), ${grey.toFixed(2)});
-        ${cells ? `vec2 id = floor(vMapUv * vec2(${cells[0].toFixed(1)}, ${cells[1].toFixed(1)}) + 0.001); float t1 = lbH(mod(id, 997.0) + 3.0), t2 = lbH(mod(id, 997.0) + 41.0); c *= mix(vec3(0.84, 0.81, 0.77), vec3(1.10, 1.09, 1.07), t1) * mix(vec3(1.03, 0.99, 0.92), vec3(0.97, 1.0, 1.05), t2);` : ''}
+        ${cells ? `vec2 id = floor(vMapUv * vec2(${cells[0].toFixed(1)}, ${cells[1].toFixed(1)}) + 0.001); float t1 = lbH(mod(id, 997.0) + 3.0), t2 = lbH(mod(id, 997.0) + 41.0); c *= mix(vec3(0.84, 0.81, 0.77), vec3(1.10, 1.09, 1.07), t1) * mix(vec3(1.03, 0.99, 0.92), vec3(0.97, 1.0, 1.05), t2);
+        { vec2 e = t2 > 0.5 ? w.yx : w; float s1 = lbF(e * vec2(1.3, 21.0) + t1 * 90.0, q * 21.0), s2 = lbF(e * vec2(4.0, 67.0) + t2 * 90.0, q * 67.0), v = smoothstep(0.60, 0.74, lbF(e * vec2(0.8, 6.0) + t1 * 40.0, q * 6.0)); c *= 1.0 + 0.34 * (s1 - 0.5) + 0.30 * (s2 - 0.5); c = mix(c, c * vec3(0.80, 0.70, 0.56), 0.55 * v); } // sawn across its bed: fine layers, here and there a rusty one` : ''}
         float b1 = lbN(w * vec2(0.11, 0.15) + 5.0), b2 = lbN(w * vec2(0.47, 0.62) + 19.0), b3 = lbF(w * vec2(1.7, 2.3), q * 2.3), big = b1 * 0.45 + b2 * 0.35 + b3 * 0.20; c *= 1.0 + ${(0.46 * amount).toFixed(3)} * (big - 0.5);
         c *= mix(vec3(1.0), mix(vec3(1.04, 0.985, 0.91), vec3(0.96, 1.0, 1.04), smoothstep(0.35, 0.65, b2)), ${Math.min(1, amount).toFixed(2)});
         if (up < 0.5) { ${top ? `float d = max(uLbY.y - vLbP.y, 0.0), st = lbF(vec2(w.x * 1.3, d * 0.06), q * 1.3) * 0.45 + lbF(vec2(w.x * 4.7, d * 0.13), q * 4.7) * 0.33 + lbF(vec2(w.x * 15.0, d * 0.4), q * 15.0) * 0.22, len = ${run.toFixed(1)} * (0.25 + 1.5 * lbN(vec2(w.x * 0.8, 7.0)));
@@ -103,7 +105,7 @@ function hallGlass(mat, y0) {
   });
 }
 // the underside of the podium: plaster in panels of 1.7 m with a shadow gap, water stains towards the edge
-const soffitSkin = (mat) => patch(mat, 'libsoffit', (sh) => { lbVert(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LB_VARY + LB_NOISE).replace('#include <map_fragment>', `{ vec2 w = vLbP.xz, g = abs(fract(w / 1.7) - 0.5) * 1.7; float px = max(fwidth(w.x), fwidth(w.y)), e = 0.85 - max(g.x, g.y); diffuseColor.rgb *= (0.86 + 0.28 * lbN(w * 0.7)) * (0.95 + 0.10 * lbH(floor(w / 1.7))) * (1.0 - 0.6 * (1.0 - smoothstep(0.008, 0.008 + px, e)) * min(1.0, 0.016 / px)); }`); });
+const soffitSkin = (mat) => patch(mat, 'libsoffit', (sh) => { lbVert(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nconst float wlAO = 1.0; ' + LB_VARY + LB_NOISE).replace('#include <map_fragment>', `{ vec2 w = vLbP.xz, g = abs(fract(w / 1.7) - 0.5) * 1.7; float px = max(fwidth(w.x), fwidth(w.y)), e = 0.85 - max(g.x, g.y); diffuseColor.rgb *= (0.86 + 0.28 * lbN(w * 0.7)) * (0.95 + 0.10 * lbH(floor(w / 1.7))) * (1.0 - 0.6 * (1.0 - smoothstep(0.008, 0.008 + px, e)) * min(1.0, 0.016 / px)); }`); });
 
 
 export function buildLibraryExterior(data, scene, T) {
@@ -115,7 +117,7 @@ export function buildLibraryExterior(data, scene, T) {
   const M = {
     slab: W_(limestone(std({ ...S, roughness: 0.84, color: 0xd9d4ca, normalScale: new THREE.Vector2(1.5, 1.5) })), 'slab', { top: SHO - 0.55, run: 14, cells: [8, 12], grey: 0.68, amount: 1.6, damp: 0 }), rib: W_(limestone(std({ color: 0xb8a98c, roughness: 0.82 })), 'rib', { top: CR - 0.4, run: 5, grey: 0.25, damp: 0 }),
     brick: W_(std({ ...A, roughness: 0.95, color: 0xd6cdbd, normalScale: new THREE.Vector2(1.7, 1.7) }), 'ash', { top: TOPP - 0.3, run: 4.2, grey: 0.48, amount: 1.15, damp: 0 }), cap: W_(limestone(std({ color: 0xb8ad98, roughness: 0.84 })), 'cap', { grey: 0.3, damp: 0, amount: 0.8 }),
-    dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0x9c958a, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ ...pinkG, color: 0xd2cbc6, roughness: 0.5 }), 'wallg', { damp: 0.6, amount: 0.7 }), gild: std({ color: 0xd8a040, roughness: 0.42, metalness: 0.45 }),
+    dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0xb8bfd0, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ ...pinkG, color: 0xd2cbc6, roughness: 0.5 }), 'wallg', { damp: 0.6, amount: 0.7 }), steel: std({ color: 0x9a9c9c, roughness: 0.32, metalness: 0.9 }), gild: std({ color: 0xd8a040, roughness: 0.42, metalness: 0.45 }),
     glass: hallGlass(std({ color: 0x04050a, roughness: 0.05 }), Y0), roof: roofPatch(std({ color: 0xffffff, roughness: 1 }), 'flat', { tone: [2, 0.55, F.a, 0.31] }), pave: W_(std({ ...pavers(lite ? 512 : 1024), roughness: 0.93 }), 'pave', { amount: 0.8 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
   }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran; for (const k of ['brick', 'roof', 'cap', 'glass', 'wallG']) M[k].shadowSide = THREE.DoubleSide; // single sheets: without it the podium throws no shadow on the walls under it
   // box with uvs in metres / tile
@@ -148,21 +150,28 @@ export function buildLibraryExterior(data, scene, T) {
   // ---------- the mural ----------
   if (T.wordOfLife?.map) {
     // About 4,000 traced stones. Each one takes its own piece (offset and turn) of a granite sheet, its own polish, and sits a hair out of true.
-    const { map, stones, gold, granite } = T.wordOfLife, mat = patch(std({ map, roughness: 0.3, metalness: 0, envMapIntensity: 0.7 }), 'mural', (sh) => {
+    const { map, stones, gold, granite } = T.wordOfLife, mat = patch(std({ map, roughness: 0.3, metalness: 0, envMapIntensity: 0.6 }), 'mural', (sh) => {
       Object.assign(sh.uniforms, { tStone: { value: stones }, tGold: { value: gold }, tGran: { value: granite } });
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tStone, tGold, tGran; float muPolish, muGold, muHash, muW;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tStone, tGold, tGran; float muPolish, muGold, muHash, muW; vec2 muEdge;')
         .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 p = vMapUv * vec2(${MW.toFixed(2)}, ${MH.toFixed(2)}), px = dFdx(p), py = dFdy(p); muW = max(length(px), length(py));
           vec3 st = texture2D(tStone, vMapUv).rgb * 255.0; muHash = st.r / 255.0; float grain = st.g / 255.0, sp = floor(st.b / 64.0); muPolish = (st.b - sp * 64.0) / 100.0; muGold = texture2D(tGold, vMapUv).r;
+          // where the next stone begins: one step of the stone map to each side; the arris of a stone turns away from its face there
+          muEdge = vec2(0.0); float joint = 0.0, close = 1.0 - smoothstep(0.03, 0.10, muW); if (close > 0.0) { vec2 e = 1.0 / vec2(textureSize(tStone, 0)); vec4 q = vec4(textureLod(tStone, vMapUv + vec2(e.x, 0.0), 0.0).r, textureLod(tStone, vMapUv - vec2(e.x, 0.0), 0.0).r, textureLod(tStone, vMapUv + vec2(0.0, e.y), 0.0).r, textureLod(tStone, vMapUv - vec2(0.0, e.y), 0.0).r); q = step(vec4(0.002), abs(q - muHash)) * close; muEdge = vec2(q.x - q.y, q.z - q.w); joint = min(1.0, dot(q, vec4(0.5))); }
+          // seen from afar the drawing has to carry: every tone is set off against what surrounds it
+          { vec3 lw = vec3(0.3, 0.59, 0.11); float far = smoothstep(0.02, 0.12, muW), a0 = dot(diffuseColor.rgb, lw), b0 = dot(texture2D(map, vMapUv, 3.2).rgb, lw), b1 = dot(texture2D(map, vMapUv, 5.0).rgb, lw); diffuseColor.rgb *= pow(clamp((a0 + 0.01) / (mix(b0, b1, 0.4) + 0.01), 0.35, 1.7), mix(0.45, 0.62, far)); }
           float a = muHash * 6.2832 * 7.0, c = cos(a), s = sin(a); mat2 r = mat2(c, s, -s, c) / (sp > 0.5 && sp < 1.5 ? 2.6 : 1.5); vec3 g = textureGrad(tGran, r * p + fract(vec2(muHash * 37.0, muHash * 91.0)), r * px, r * py).rgb;
           float v = sp < 0.5 ? g.r : sp < 1.5 ? g.g : g.b, k = (0.35 + 1.05 * grain) * (1.0 - muGold);
           float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb * (1.0 + (v - 0.5) * 1.5 * k) + (v - 0.5) * 0.05 * k); // feldspar and mica also show in the dark stones
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.99, 0.95), clamp((v - 0.5) * 2.0, -1.0, 1.0) * k * step(l, 0.6));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.6, 0.17) * clamp(0.5 + 0.8 * l + (g.r - 0.5) * 0.6, 0.0, 1.0), muGold);
-          diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.28)) * 0.86; } // the traced picture is lighter and flatter than the stones in the photographs`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(max(muPolish, 0.36), 0.28, muGold);')
+          diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.38)) * 0.92; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 0.86); float t1 = fract(muHash * 71.3) - 0.5, t2 = fract(muHash * 29.7) - 0.5, own = 1.0 - smoothstep(0.03, 0.14, muW);
+          diffuseColor.rgb *= (1.0 + 0.30 * t1 * own) * (1.0 + 0.10 * t2 * own * vec3(1.0, 0.0, -1.2)) * (1.0 - 0.45 * joint); } // the traced picture is lighter and flatter than the stones in the photographs`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(0.30 + 0.75 * muPolish, 0.5, smoothstep(0.05, 0.2, muW)), 0.28, muGold);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = muGold * 0.75;')
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + vec3(fract(muHash * 57.3) - 0.5, fract(muHash * 133.7) - 0.5, 0.0) * 0.022 * (1.0 - smoothstep(0.08, 0.3, muW)));');
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + vec3(fract(muHash * 57.3) - 0.5, fract(muHash * 133.7) - 0.5, 0.0) * 0.030 * (1.0 - smoothstep(0.08, 0.3, muW)) + vec3(muEdge, 0.0) * 0.30);')
+        // honed stone in the open: a thin film of dust breaks the mirror of the sky and the sun that lay over the whole wall; only the well polished stones flash
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { float sheen = mix(0.10, 0.45, smoothstep(0.35, 0.05, muPolish)); sheen = mix(sheen, 1.0, muGold); reflectedLight.directSpecular *= sheen; reflectedLight.indirectSpecular *= sheen; }');
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), mat); m.position.set(0, MB + MH / 2, -0.06); m.receiveShadow = true; m.name = 'word-of-life'; root.add(m);
   }
@@ -188,6 +197,8 @@ export function buildLibraryExterior(data, scene, T) {
 
   // ---------- ground floor: dark granite, tall glass, granite piers ----------
   const inn = (x, y) => (x - door.face[0]) * door.dir[0] + (y - door.face[1]) * door.dir[1], NORTH = [inn(421.6, -20.46) + 4.2, inn(416.2, -20.74) - 4.2]; // the two surveyed doors on the north side (OpenStreetMap) stand in a glazed stretch like that of the south court: a guess, no picture shows this side
+  if (!lite) for (const s of [-1, 1]) for (const k of [2, 3]) { // hinged doors either side of the sliding ones: narrow frames, kick rail, push bar (kind and number assumed)
+    const x = s * (k + 0.5) * 1.62 , z = -RECESS + 0.03; if (Math.abs(x) < 3.3) continue; box('dark', x - 0.79, x + 0.79, 2.34, 2.44, z - 0.05, z + 0.07); for (const h of [-1, 1]) { const c = x + h * 0.385, o = c + h * 0.34, i = c - h * 0.335; for (const q of [o, i]) box('dark', q - 0.03, q + 0.03, 0.02, 2.34, z - 0.02, z + 0.055); box('dark', c - 0.37, c + 0.37, 0.02, 0.27, z - 0.02, z + 0.05); box('dark', c - 0.37, c + 0.37, 2.25, 2.34, z - 0.02, z + 0.05); box('steel', c - 0.30, c + 0.30, 1.0, 1.035, z + 0.095, z + 0.12); for (const q of [-0.27, 0.27]) box('steel', c + q - 0.012, c + q + 0.012, 1.005, 1.03, z + 0.05, z + 0.1); box('steel', i - 0.016, i + 0.016, 1.12, 1.52, z + 0.10, z + 0.125); } }
   // twenty plain symbols of Christ are engraved in the granite round the ground floor and gilded (same pages): old common signs, drawn here from scratch; which ones, their size and places are assumed
   const COURSES = [1.42, 2.82], emblem = (k, p, d) => { const lines = EMBLEMS[k % EMBLEMS.length], w = 0.02; for (const l of lines) for (let j = 0; j + 1 < l.length; j++) { const [x0, y0] = l[j], [x1, y1] = l[j + 1], q = Math.hypot(x1 - x0, y1 - y0); if (q < 1e-4) continue; const nx = -(y1 - y0) / q * w, ny = (x1 - x0) / q * w, ex = (x1 - x0) / q * w * 0.5, ey = (y1 - y0) / q * w * 0.5, V = (x, y) => [p[0] + d[0] * x, 2.12 + y, p[1] + d[1] * x], A = V(x0 - ex - nx, y0 - ey - ny), B = V(x1 + ex - nx, y1 + ey - ny), C = V(x1 + ex + nx, y1 + ey + ny), D = V(x0 - ex + nx, y0 - ey + ny), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, ...C, ...A, ...C, ...D], 3)); g.computeVertexNormals(); add('gild', g); } };
   const W2 = 2.6, HD = door.height + 0.2;

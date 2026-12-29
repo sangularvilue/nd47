@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Geo } from './geo.js';
 import { lancet, plate } from './basilica_leaf.js';
 import { BUFF, COPE, TAN, kits, mulc } from './basilica_shapes.js';
+import { oldPorch, porch } from './basilica_porch.js';
 import { flipInto } from './basilica_portal.js';
 
 const IRON = { c: [0.022, 0.020, 0.018], e: [0.3, 0.6, 0, 0] };
@@ -20,11 +21,12 @@ export function sides(lod = 0) {
   // three-cornered dormers of the great roof: the model has black holes with a white line; painted slats like those of the belfry (assumed), frame toned to the stone
   for (const v of [20.98, 26.285, 31.61, 36.93]) { const s = new Geo(), t = new Geo(), W = (y) => Math.max(0, (19.60 - y) * 0.595), n = 8; for (let i = 0; i < n; i++) { const y = 17.93 + i * 0.185, a = W(y), b = W(y + 0.15); t.quad([-a, y, 0.055], [a, y, 0.055], [b, y + 0.15, 0.012], [-b, y + 0.15, 0.012], { c: TAN.c, e: TAN.e, k: [1, 1, 0.5, 0.5] }); }
     const Q = [[1.06, 17.88], [0, 19.66], [-1.06, 17.88]]; s.sweep([...Q, Q[0]], lod ? [[-0.09, 0.0], [-0.08, 0.09], [0.05, 0.09]] : [[-0.09, 0.0], [-0.09, 0.05], [-0.06, 0.09], [0.0, 0.10], [0.05, 0.07], [0.06, -0.05]], { c: mulc(COPE, 0.8) }); const m = new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(6.16, 0, v); S.merge(s, m); M.merge(t, m); }
-  // the stone porch at the east transept's end (there is none to the west) was one blank sheet: courses and staggered joints on its cheeks and piers (their height is assumed)
+  // the stone porch at the east transept's end (there is none to the west; basilica_porch.js) was one blank sheet: courses and staggered joints on its cheeks and piers (their height is assumed)
   const E = new Geo(); if (!lod) { const J = { c: mulc(BUFF, 0.30) }, H = 0.39, w = 0.004, wall = (P, a, b, y0, y1, skip) => { const strip = (p, q, y, z) => E.quad(P(p, y), P(q, y), P(q, z), P(p, z), J); let i = 0; for (let y = y0; y < y1 - 0.05; y += H, i++) { if (skip && y + H > skip[0] && y < skip[1]) continue; strip(a, b, y - w, y + w); const n = Math.max(1, Math.round((b - a) / 0.75)); for (let k = 0; k <= n; k++) { const x = a + (b - a) * (k + (i % 2 ? 0.5 : 0.06 * ((i * 7 + k * 3) % 5))) / n; if (x > a + 0.12 && x < b - 0.12) strip(x - w, x + w, y, Math.min(y + H, y1)); } } };
     for (const [v, a, b, top] of [[14.306, 17.24, 19.06, 4.2], [14.856, 19.06, 19.74, 7.3]]) { wall((p, y) => [p, y, v], a, b, 0.05, top); wall((p, y) => [-p, y, 24 - v], -b, -a, 0.05, top); }
     for (const [a, b] of [[9.18, 9.84], [14.16, 14.82]]) wall((p, y) => [19.757, y, -p], -b, -a, 0.05, 6.6, [1.2, 3.5]); }
-  for (const e of [1, -1]) { const m = new THREE.Matrix4().makeScale(e, 1, 1); flipInto(K.stone, S, m, e < 0); flipInto(K.metal, M, m, e < 0); } if (!lod) K.stone.merge(E, new THREE.Matrix4()); return K;
+  for (const e of [1, -1]) { const m = new THREE.Matrix4().makeScale(e, 1, 1); flipInto(K.stone, S, m, e < 0); flipInto(K.metal, M, m, e < 0); } if (!lod) K.stone.merge(E, new THREE.Matrix4());
+  const D = porch(lod), m = new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(0, 0, 12); for (const k in D) if (D[k].p.length) K[k].merge(D[k], m); return K;
 }
 // the baked tracery that this replaces: thin stone right in front of the leaded glass (coordinates of the model)
-export const oldTracery = (c, P) => c === 'lime' && P.every(([u, y, v]) => { const a = Math.abs(u); return y > 2.9 && y < 11.6 && ((a > 9.72 && a < 10.0 && v > 17.8 && v < 42.1) || (a > 12.9 && a < 14.55 && (Math.abs(v - 18.1) < 0.14 || Math.abs(v - 5.9) < 0.14))); });
+export const oldTracery = (c, P) => oldPorch(c, P) || c === 'lime' && P.every(([u, y, v]) => { const a = Math.abs(u); return y > 2.9 && y < 11.6 && ((a > 9.72 && a < 10.0 && v > 17.8 && v < 42.1) || (a > 12.9 && a < 14.55 && (Math.abs(v - 18.1) < 0.14 || Math.abs(v - 5.9) < 0.14))); });
