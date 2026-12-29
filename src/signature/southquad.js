@@ -113,6 +113,10 @@ const lamp = (F, gbs, s, y) => { F.box(gbs.trim, s - 0.09, s + 0.09, 0.08, 0.28,
 
 const HALLS = {
   [ALUMNI](P, gbs, tint, b) {
+    { const [x, y] = P(-22.9, -347.2), d = (b.portals || []).find((q) => q.kit === 'gothic' && Math.hypot(q.x - x, q.y - y) < 4.5); if (d) { // the north door: two leaves of light oak under one arch, a small pane in each (its page at tour.nd.edu), laid over the dark boards of the kit
+      const F = new Face([d.x - d.t[0], d.y - d.t[1]], [d.x + d.t[0], d.y + d.t[1]]), T = gbs.trim, y0 = d.floor - baseOf(b) + 0.02, OAK = [0.42, 0.205, 0.075], z = 0.088, ys = 1.92, top = (s) => y0 + ys + 0.54 * Math.sqrt(Math.max(0, 1 - Math.abs(s) / 0.62));
+      for (let k = 0; k < 8; k++) { const a = -0.61 + k * 0.1525, c = a + 0.1525, col = OAK.map((v) => v * [1, 0.92, 1.05, 0.96, 0.98, 1.06, 0.9, 1][k]), q = [[a + 0.004, y0], [c - 0.004, y0], [c - 0.004, top(c - 0.004)], [a + 0.004, top(a + 0.004)]]; T.quad(...q.map(([s, h]) => F.P(1 + s, z, h)), ...q.map(([s, h]) => [s, h]), col); }
+      F.flat(T, 1 - 0.006, 1 + 0.006, y0, y0 + ys + 0.5, z + 0.002, [0.03, 0.015, 0.008]); F.flat(T, 1 - 0.61, 1 + 0.61, y0 + ys - 0.03, y0 + ys + 0.02, z + 0.003, OAK.map((v) => v * 0.7)); for (const e of [-1, 1]) { F.flat(T, 1 + e * 0.32 - 0.075, 1 + e * 0.32 + 0.075, y0 + 1.25, y0 + 1.72, z + 0.003, [0.02, 0.022, 0.025]); F.box(T, 1 + e * 0.05 - 0.012, 1 + e * 0.05 + 0.012, z, z + 0.05, y0 + 0.9, y0 + 1.15, [0.12, 0.10, 0.07]); } } }
     const T = gbs.trim, N = look(P, 'N', -347.2, -22.9, 7.4), E = look(P, 'E', -14.4, -361, 8.4), up = look(P, 'N', -349.9, -22.7, 9.2), SG = look(P, 'S', -422.2, -57.5, 8.4);
     oriel(P, gbs, 'N', -347.2, -22.9, { w: 2.9, y0: 4.7, y1: 7.6, rows: [[5.5, 7.3]] }); glaze(N, gbs, win(3.7, 1.5, 8.7, 10.5, { n: 2 }), 0.02); bands(N, gbs, 3.7, 3.7, 9.2, 4.6, [11.3]); bands(up, gbs, 4.6, 4.6, 10, 6.2, [13.9]); pane(up, gbs, 4.6, 0.4, 14.4, 15.2, 0);
     // the east gable: a tall stone bay of three storeys, a window over it, the great chimney on its north side
