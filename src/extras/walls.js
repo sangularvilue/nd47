@@ -56,7 +56,7 @@ export const MIXES = {
   old: { tint: [[0.43, 0.325, 0.18, 0.44], [0.51, 0.40, 0.245, 0.26], [0.36, 0.26, 0.14, 0.22], [0.27, 0.19, 0.105, 0.08]], mortar: [0.47, 0.41, 0.31], jitter: 0.15, hue: 0.10, header: 6 },                 // Main Building, Washington Hall, LaFortune: dark buff, 1879 to 1885
   zahm: { tint: [[0.44, 0.325, 0.23, 0.46], [0.40, 0.33, 0.255, 0.24], [0.50, 0.36, 0.215, 0.17], [0.25, 0.165, 0.105, 0.10], [0.14, 0.10, 0.078, 0.03]], mortar: [0.40, 0.355, 0.29], jitter: 0.10, hue: 0.05, header: 0 }, // Zahm, Cavanaugh, the south halls: pinkish tan with flashed browns, 1930s
   south: { tint: [[0.400, 0.330, 0.250, 0.48], [0.448, 0.376, 0.292, 0.25], [0.362, 0.282, 0.200, 0.20], [0.285, 0.218, 0.158, 0.07]], mortar: [0.300, 0.288, 0.262], jitter: 0.065, hue: 0.03, header: 0 },   // the halls from the 1930s on, round South Quad and the library: light buff, even, thin grey joints; two thirds as bright as their limestone and hardly redder
-  blend: { tint: [[0.496, 0.424, 0.314, 0.34], [0.401, 0.315, 0.216, 0.28], [0.454, 0.286, 0.203, 0.17], [0.317, 0.309, 0.282, 0.15], [0.211, 0.149, 0.111, 0.06]], mortar: [0.330, 0.310, 0.270], jitter: 0.08, hue: 0.04, header: 0 },   // Law School: buff, tan, salmon and grey laid at random; same mean as 'south', so the tints of halls.js hold
+  blend: { tint: [[0.499, 0.457, 0.362, 0.24], [0.408, 0.343, 0.255, 0.34], [0.398, 0.271, 0.19, 0.24], [0.29, 0.222, 0.165, 0.1], [0.165, 0.13, 0.105, 0.08]], mortar: [0.345, 0.325, 0.285], jitter: 0.075, hue: 0.035, header: 0 },   // Dillon and Alumni, the halls since the 1980s, Law School: buff, tan and salmon, cream to salmon, one brick in ten brown and one in twelve nearly black, strewn singly (their pages at tour.nd.edu, by eye); same mean as 'south', so the tints of halls.js hold
   stadium: { tint: [[0.42, 0.30, 0.165, 0.38], [0.49, 0.375, 0.23, 0.22], [0.33, 0.22, 0.125, 0.22], [0.20, 0.13, 0.08, 0.13], [0.24, 0.225, 0.20, 0.05]], mortar: [0.36, 0.325, 0.27], jitter: 0.13, hue: 0.07, header: 6 },
   cream: { tint: [[0.56, 0.44, 0.27, 0.6], [0.61, 0.50, 0.33, 0.25], [0.48, 0.36, 0.21, 0.15]], mortar: [0.50, 0.45, 0.36], jitter: 0.06, hue: 0.03, header: 0 },                                              // Crowley and the newer cream halls
   red: { tint: [[0.29, 0.105, 0.062, 0.5], [0.35, 0.14, 0.08, 0.25], [0.21, 0.075, 0.05, 0.25]], mortar: [0.42, 0.38, 0.32], jitter: 0.10, hue: 0.04, header: 0 },
@@ -147,11 +147,18 @@ export const BRICK_GLSL = NOISE + `
         return m;
       }
 
+      // which brick of the mix lies here: strewn one by one, now and then two alike side by side
+      float wlPick(vec2 id) {
+#ifndef MAS_LITE
+        vec2 q = vec2(floor((id.x + floor(mH(vec2(id.y, 5.3)) * 2.0)) * 0.5), id.y); if (mH(q + 43.7) < 0.12 * (1.0 - uWlV.w)) return mH(q + 11.9);
+#endif
+        return mH(id + 3.1);
+      }
 #ifndef MAS_LITE
       // the mix as one pixel sees it from further off: six looks at the very bricks laid inside it. Dark and pale ones stay to be seen where the joints are gone, and thin out by themselves with the distance
       vec3 wlMix(vec2 m, vec2 id0, vec2 dx, vec2 dy) {
         vec3 s = vec3(0.0); float z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w);
-        for (int i = 0; i < 6; i++) { vec2 o = fract(vec2(0.5) + float(i) * vec2(0.7549, 0.5698)) - 0.5, id; float fl; wlBrickAt(m + dx * o.x + dy * o.y, id0, id, fl); float h = mH(id + 3.1); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0);
+        for (int i = 0; i < 6; i++) { vec2 o = fract(vec2(0.5) + float(i) * vec2(0.7549, 0.5698)) - 0.5, id; float fl; wlBrickAt(m + dx * o.x + dy * o.y, id0, id, fl); float h = wlPick(id); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0);
           s += (h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb) * (1.0 + (mH(id + 71.3) - 0.5) * 2.0 * uWlV.x); }
         return s / 6.0;
       }
@@ -175,9 +182,9 @@ export const BRICK_GLSL = NOISE + `
         if (px > 0.12 && soft > 0.0) { // what the eye still sees of single bricks from afar: soft patches never finer than a few pixels
           float L = max(0.0, log2(px) + 1.2 - 0.5 * uWlV.w), s = exp2(floor(L)); vec2 q = m / (uWlV.w > 0.5 ? vec2(0.19, 0.125) : vec2(0.30, 0.0903));   // hand-pressed bricks differ one by one: grains, not streaks along the courses
           float t0 = mix(mN(q / s), mN(q / s * 0.5 + 9.0), fract(L)) - 0.5, t1 = mix(mN(q / s * 0.5 + 40.0), mN(q / s * 0.25 + 49.0), fract(L)) - 0.5;
-          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35) * (1.0 - 0.6 * uWlV.w)) * (uWlV.x * 2.0 + 0.16) * 1.35 * soft; }
+          tint *= 1.0 + smoothstep(0.12, 0.40, px) * (t0 * vec3(1.0, 1.03, 1.10) + t1 * vec3(0.7, 0.6, 0.35) * (1.0 - 0.6 * uWlV.w)) * (uWlV.x * 2.0 + 0.16) * mix(0.75, 1.35, uWlV.w) * soft; }
         if (near > 0.0) {
-          float h = mH(id + 3.1), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
+          float h = wlPick(id), v = mH(id + 71.3) - 0.5, u = mH(id.yx + 29.7) - 0.5, z = (mN(m * 0.31 + id0) - 0.5) * (0.35 - 0.25 * uWlV.w); h = clamp(h + z * h * (1.0 - h) * 2.0, 0.0, 1.0); // bricks came by the pallet: the mix drifts a little over the wall
           vec3 c = h < uWlP[0].w ? uWlP[0].rgb : h < uWlP[1].w ? uWlP[1].rgb : h < uWlP[2].w ? uWlP[2].rgb : h < uWlP[3].w ? uWlP[3].rgb : uWlP[4].rgb;
           c *= (1.0 + 2.0 * v * uWlV.x) * (1.0 + u * 2.0 * uWlV.y * vec3(1.0, 0.0, -1.4));
           vec2 f = m * vec2(9.0, 5.0) + id * 7.7; c *= 1.0 + (mN(f) - 0.5) * (0.12 + uWlV.x) * (1.0 - 0.6 * uWlV.w);             // fire marks across a face
@@ -235,11 +242,11 @@ export const BRICK_GLSL = NOISE + `
           c *= mix(vec3(1.0), z1 < 0.5 ? vec3(1.01, 0.96, 0.965) : vec3(1.01, 0.995, 0.92), smoothstep(0.08, 0.38, abs(z1 - 0.5)));
           c *= mix(vec3(1.0), vec3(0.70, 0.67, 0.62), smoothstep(0.50, 0.78, z2) * 0.40); c *= mix(vec3(1.0), vec3(0.75, 0.755, 0.64), lo * (0.35 + 0.50 * smoothstep(0.35, 0.65, z2)));
         }
-        c *= 1.0 + (b - 0.5) * (0.24 - 0.10 * uWlV.w); c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.77), smoothstep(0.54, 0.86, s) * area);
+        c *= 1.0 + (b - 0.5) * (0.24 - 0.10 * uWlV.w); c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.77), smoothstep(0.54, 0.86, s) * area * (0.5 + 0.5 * uWlV.w));
         if (uWlV.w < 0.5) { // seen from across a quad: the masons' lifts, each from its own delivery of brick; slow drift over the front; rain that ran a long way down; stretches pointed anew
           float ly = w.y / 1.42 + 0.30 * (mN(vec2(w.x * 0.31, 3.0)) - 0.5), lf = floor(ly), lx = w.x / 17.0 + 7.0 * mH(vec2(lf, 5.0)), lz = floor(lx), se = smoothstep(0.0, 0.06 + q * 0.7, min(fract(ly), 1.0 - fract(ly)) * 1.42);
           c *= 1.0 + (mH(vec2(lf, lz)) - 0.5) * se * vec3(0.085, 0.100, 0.135); c *= 1.0 + (mN(w * vec2(0.115, 0.085) + 71.0) - 0.5) * vec3(0.15, 0.16, 0.19);
-          float ru = smoothstep(0.60, 0.80, mN(vec2(wx * 1.15, w.y * 0.055 + 13.0)) * 0.6 + mF(vec2(wx * 6.1, w.y * 0.12), q * 6.1) * 0.4); c *= mix(vec3(1.0), vec3(0.83, 0.82, 0.80), ru);
+          float ru = smoothstep(0.60, 0.80, mN(vec2(wx * 1.15, w.y * 0.055 + 13.0)) * 0.6 + mF(vec2(wx * 6.1, w.y * 0.12), q * 6.1) * 0.4); c *= mix(vec3(1.0), vec3(0.91, 0.905, 0.895), ru);
           float rp = smoothstep(0.735, 0.755, mN(floor(w / vec2(0.43, 0.20)) * vec2(0.115, 0.085) + 23.0)); c = mix(c, c * 1.07 + 0.012, rp * 0.8); }
         float edge = 0.18 + 0.75 * b + 0.22 * mN(vec2(w.x * 2.3, 4.0)), damp = 1.0 - smoothstep(edge * 0.35, edge, gy); c *= mix(vec3(1.0), vec3(0.62, 0.59, 0.55), damp * 0.75); wlR *= 1.0 - 0.10 * damp;
 #ifndef MAS_LITE

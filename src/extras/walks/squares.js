@@ -15,6 +15,7 @@ export function repave(data, maps, tags) {
   const cells = (b, m, fn) => { for (let j = Math.max(0, Math.floor((b[1] - m - Y0) * S)); j <= Math.min(H - 1, (b[3] + m - Y0) * S); j++) for (let i = Math.max(0, Math.floor((b[0] - m - X0) * S)); i <= Math.min(W - 1, (b[2] + m - X0) * S); i++) fn((j * W + i) * 4, X0 + (i + 0.5) / S, Y0 + (j + 0.5) / S); };
   const boxes = list.map((q) => boxOf(q.o)); if (quad.length) boxes.push([-125, -335, 185, 95]);
   for (const b of boxes) cells(b, 2.5, (k) => { A[k + 2] = 0; });
+  for (const a of data.areas) if (a.t === 'sand' || a.t === 'track') { const e = boxOf(a.o); if (boxes.some((q) => q[0] - 5 < e[2] && q[2] + 5 > e[0] && q[1] - 5 < e[3] && q[3] + 5 > e[1])) maps.poly(2, a.o, a.hl, 0.15); } // clay, sand and coloured ground under the wiped boxes: grass grew on the softball field
   for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) { const e = boxOf(b.o); if (boxes.some((q) => q[0] - 5 < e[2] && q[2] + 5 > e[0] && q[1] - 5 < e[3] && q[3] + 5 > e[1])) for (const o of b.foot || [b.o]) maps.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); }
   if (quad.length) {
     for (const o of tags.beds || []) maps.poly(2, o, []);
