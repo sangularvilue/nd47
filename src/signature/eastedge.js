@@ -14,7 +14,7 @@ import { MOREAU, drawMoreau, moreauSolids, prepareMoreau } from './moreau.js';
 
 import { SOCCER, SOFTBALL, SPORTS, SPORT_SOLID, TRACK } from './sports.js';
 import { prepareWorks, WORK_SOLID, WORKS } from './works.js';
-import { prepareOdds, ODD_SOLID, ODDS } from './odds.js';
+import { prepareOdds, ODD_MORE, ODD_SOLID, ODDS } from './odds.js';
 import { BACKS, BACK_SOLID, COVERS, COMPTON, CORBY, LACROSSE, PLANT, SHEDS, STAGE, TANK, tankSolid, YARD } from './backs.js';
 
 const GUG = 198929103, WALSH = 665964202, MORRIS = 16149571, ECK = 76158404, BOOK = 71071152, SANDNER = 594678479, RACLIN = 1144488451, INNOVATION = 147380432;
@@ -238,7 +238,7 @@ const piers = (d, at, ws, h, o) => ws.map((w) => (d === 'S' ? box(w - h, w + h, 
 export const edgeSolids = (b) => { if (b.id === TANK) return [tankSolid(b)]; const P = turn(b.ax || 0); return SOLID[b.id]?.map((o) => Object.assign(o.map((q) => P(...q)), o.low ? { low: true } : {})); };
 // the two red buildings: the shared parts draw their plain brick in the red one
 const redden = (gbs) => ({ ...gbs, plain: gbs.plainRed });
-export function drawEdge(b, gbs, tint) { EDGE[b.id]?.(turn(b.ax || 0), b.id === INNOVATION || b.id === SOCCER ? redden(gbs) : gbs, tint, b); }
+export function drawEdge(b, gbs, tint) { ODD_MORE[b.id]?.(turn(b.ax || 0), gbs, tint, b); EDGE[b.id]?.(turn(b.ax || 0), b.id === INNOVATION || b.id === SOCCER ? redden(gbs) : gbs, tint, b); }
 export const edgeBite = (b) => { if (b.id === SANDNER) return PIN(-68.5, -60, 62.5, 69).map((p) => turn(b.ax)(...p)); if (b.id !== RACLIN) return null; const P = turn(b.ax); return [P(313.55, RM - 7), P(316.9, RM - 7), P(316.9, RM + 7), P(313.55, RM + 7)]; }; // the open porches of Sandner Hall and of the museum
 // the floor of that porch: level, where the street falls to the north
 export function edgeGround(data) { const b = data.buildings.find((q) => q.id === RACLIN); if (!b) return []; const c = PIN(312.9, 316.9, RM - 7, RM + 7).map((p) => turn(b.ax)(...p)), Z = baseOf(b) + 0.04, uv = turn(-b.ax); return [{ level: null, x0: Math.min(...c.map((p) => p[0])), x1: Math.max(...c.map((p) => p[0])), y0: Math.min(...c.map((p) => p[1])), y1: Math.max(...c.map((p) => p[1])), h: (x, y) => { const q = uv(x, y); return inside(q, [312.9, 316.9, RM - 7, RM + 7]) ? Z : null; } }]; }

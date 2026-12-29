@@ -101,21 +101,24 @@ export function dressRoof(b, gb, base, { guards = null, modern = false, fine = t
 }
 
 /** One unit the lidar found on a flat roof: r = [x, y, size along, size across, turn, roof height, height above roof] */
-export function rooftopUnit(gb, r, ax, base) {
+export function rooftopUnit(gb, r, ax, base, near = null) { // near: takes the joints, slats and fans, which only close eyes see
+  const fine = near || gb;
   const [x, y, w, d, turn, e, h] = r, cs = Math.cos(ax), sn = Math.sin(ax), u = turn ? [-sn, cs] : [cs, sn], v = [-u[1], u[0]], big = w * d > 26, seed = Math.abs(Math.sin(x * 12.9 + y * 78.2)) % 1, tone = 0.75 + 0.3 * seed, col = big ? [tone * 0.92, tone * 0.88, tone * 0.8] : [tone, tone, tone * 1.01], dk = [0.10, 0.10, 0.10];
   const Q = (a, c, z) => W([x + u[0] * a + v[0] * c, y + u[1] * a + v[1] * c], base + e + z);
-  const box = (a0, a1, c0, c1, z0, z1, k = col) => { const f = (p, q) => gb.quad(Q(...p, z0), Q(...q, z0), Q(...q, z1), Q(...p, z1), ...U, k); f([a0, c0], [a1, c0]); f([a1, c0], [a1, c1]); f([a1, c1], [a0, c1]); f([a0, c1], [a0, c0]); gb.quad(Q(a0, c0, z1), Q(a1, c0, z1), Q(a1, c1, z1), Q(a0, c1, z1), ...U, k); };
+  const box = (a0, a1, c0, c1, z0, z1, k = col, g = gb) => { const f = (p, q) => g.quad(Q(...p, z0), Q(...q, z0), Q(...q, z1), Q(...p, z1), ...U, k); f([a0, c0], [a1, c0]); f([a1, c0], [a1, c1]); f([a1, c1], [a0, c1]); f([a0, c1], [a0, c0]); g.quad(Q(a0, c0, z1), Q(a1, c0, z1), Q(a1, c1, z1), Q(a0, c1, z1), ...U, k); };
   const A = w / 2, C = d / 2, z0 = big ? 0 : 0.22; if (!big) box(-A + 0.12, A - 0.12, -C + 0.12, C - 0.12, 0, z0, [0.35, 0.35, 0.36]);
   box(-A, A, -C, C, z0, h - 0.06); box(-A - 0.04, A + 0.04, -C - 0.04, C + 0.04, h - 0.06, h);
+  if (Math.max(w, d) > 4 * Math.min(w, d) && Math.min(w, d) < 2.2 && !big) { // long and narrow: a duct on feet with its flanges
+    const long = w >= d, S = long ? A : C, T = long ? C : A; if (near) for (let s = -S + 0.4; s < S; s += 1.5) { if (long) box(s - 0.03, s + 0.03, -T - 0.05, T + 0.05, z0 + 0.02, h + 0.04, dk.map(() => tone * 0.6), near); else box(-T - 0.05, T + 0.05, s - 0.03, s + 0.03, z0 + 0.02, h + 0.04, dk.map(() => tone * 0.6), near); } return; }
   // panel joints and an inlet louvre on each long side, fans on top of the machines
   const long = w >= d, S = long ? A : C, T = long ? C : A, P = (s, o, z, sg) => (long ? Q(s, sg * (T + o), z) : Q(sg * (T + o), s, z)), n = Math.max(1, Math.round(S * 2 / 1.3));
   for (const sg of [-1, 1]) {
-    for (let i = 0; i <= n; i++) { const s = -S + 0.02 + (S * 2 - 0.04) * i / n; gb.quad(P(s - 0.018, 0.014, z0, sg), P(s + 0.018, 0.014, z0, sg), P(s + 0.018, 0.014, h - 0.06, sg), P(s - 0.018, 0.014, h - 0.06, sg), ...U, col.map((k) => k * 0.8)); }
+    for (let i = 0; i <= n; i++) { const s = -S + 0.02 + (S * 2 - 0.04) * i / n; fine.quad(P(s - 0.018, 0.014, z0, sg), P(s + 0.018, 0.014, z0, sg), P(s + 0.018, 0.014, h - 0.06, sg), P(s - 0.018, 0.014, h - 0.06, sg), ...U, col.map((k) => k * 0.8)); }
     const l0 = -S + (S * 2) * Math.floor(n * 0.3) / n + 0.08, l1 = l0 + Math.min(S * 2 / n * Math.max(1, Math.round(n * 0.4)), S * 1.8) - 0.16, y0 = z0 + (h - z0) * 0.24, y1 = h - 0.2; if (y1 - y0 < 0.25 || l1 > S) continue;
     gb.quad(P(l0, 0.006, y0, sg), P(l1, 0.006, y0, sg), P(l1, 0.006, y1, sg), P(l0, 0.006, y1, sg), ...U, dk);
-    for (let i = 0, k = Math.max(3, Math.min(16, Math.round((y1 - y0) / 0.11))); i < k; i++) { const a = y0 + (y1 - y0) * i / k, b2 = (y1 - y0) / k; gb.quad(P(l0, 0.055, a, sg), P(l1, 0.055, a, sg), P(l1, 0.01, a + b2 * 0.9, sg), P(l0, 0.01, a + b2 * 0.9, sg), ...U, col); }
+    for (let i = 0, k = Math.max(3, Math.min(16, Math.round((y1 - y0) / 0.11))); i < k; i++) { const a = y0 + (y1 - y0) * i / k, b2 = (y1 - y0) / k; fine.quad(P(l0, 0.055, a, sg), P(l1, 0.055, a, sg), P(l1, 0.01, a + b2 * 0.9, sg), P(l0, 0.01, a + b2 * 0.9, sg), ...U, col); }
   }
-  if (!big && T > 0.5) for (let i = 0, k = Math.max(1, Math.min(6, Math.floor(S / 0.9))), R = Math.min(T * 0.62, 0.5); i < k; i++) { const s = (i + 0.5) / k * 2 * S - S; for (let j = 0; j < 12; j++) { const t0 = j / 12 * 6.2832, t1 = (j + 1) / 12 * 6.2832, c = (t, r2, z) => (long ? Q(s + Math.cos(t) * r2, Math.sin(t) * r2, z) : Q(Math.sin(t) * r2, s + Math.cos(t) * r2, z)); gb.quad(c(t0, R, h), c(t1, R, h), c(t1, R, h + 0.13), c(t0, R, h + 0.13), ...U, col); gb.tri(c(0, 0, h + 0.07), c(t0, R, h + 0.07), c(t1, R, h + 0.07), ...U.slice(0, 3), j % 2 ? dk : [0.2, 0.2, 0.2]); } }
+  if (!big && T > 0.5) for (let i = 0, k = Math.max(1, Math.min(6, Math.floor(S / 0.9))), R = Math.min(T * 0.62, 0.5); i < k; i++) { const s = (i + 0.5) / k * 2 * S - S; for (let j = 0; j < 12; j++) { const t0 = j / 12 * 6.2832, t1 = (j + 1) / 12 * 6.2832, c = (t, r2, z) => (long ? Q(s + Math.cos(t) * r2, Math.sin(t) * r2, z) : Q(Math.sin(t) * r2, s + Math.cos(t) * r2, z)); fine.quad(c(t0, R, h), c(t1, R, h), c(t1, R, h + 0.13), c(t0, R, h + 0.13), ...U, col); fine.tri(c(0, 0, h + 0.07), c(t0, R, h + 0.07), c(t1, R, h + 0.07), ...U.slice(0, 3), j % 2 ? dk : [0.2, 0.2, 0.2]); } }
 }
 
 /** What every flat roof carries and the survey is too coarse to show: vent pipes, mushroom fans, drains, a hatch, and ducts between the machines it did find.
