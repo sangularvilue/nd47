@@ -9,7 +9,7 @@ assets=assets/character
 if [[ ${2:-} != --resume ]]; then
   mkdir "$work"
   node -e "console.log(JSON.stringify({...require('./$assets/audition.json')[0],maturity:1}, null, 2))" > "$work/reed.json"
-  node "$tools/export.cjs" "$work/speech" 24 "$work/reed.json" "$assets/quiet-track.json" Talk
+  node "$tools/export.cjs" "$work/speech" 24 "$work/reed.json" "$assets/${READING_TAKE:-quiet}-track.json" Talk
   g++ -O3 -shared -fPIC -std=c++17 "$tools/filaments.cpp" -o "$work/quiet.so"
 fi
 python "$tools/speech.py" "$work/speech" "$work/movie" --look tousled --samples 5 --grain .05 --filaments "$work/quiet.so"

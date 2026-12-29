@@ -104,11 +104,13 @@ class TestReuse(TestCase):
         for key, bad in (("audio", "other.ogg"), ("tracks", {}), ("phones", []), ("duration", 3)):
             self.assertFalse(licensed(dict(clip={**clip, key: bad}, mode="Talk", fps=24)))
 
-    def test_quiet_take_requires_unchanged_curves(self):
-        clip = json.loads((ROOT / "assets/character/quiet-track.json").read_text())
-        self.assertTrue(licensed(dict(clip=clip, mode="Talk", fps=24)))
-        clip["tracks"]["jawOffset"][1][1] += 0.01
-        self.assertFalse(licensed(dict(clip=clip, mode="Talk", fps=24)))
+    def test_readings_require_unchanged_curves(self):
+        for name in ("quiet", "story"):
+            with self.subTest(name=name):
+                clip = json.loads((ROOT / f"assets/character/{name}-track.json").read_text())
+                self.assertTrue(licensed(dict(clip=clip, mode="Talk", fps=24)))
+                clip["tracks"]["jawOffset"][1][1] += 0.01
+                self.assertFalse(licensed(dict(clip=clip, mode="Talk", fps=24)))
 
     def test_eye_matrices_are_part_of_the_frame(self):
         scene = self.take

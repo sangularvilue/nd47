@@ -1563,3 +1563,22 @@ The strand paths are shorter with the same length setting. The recipe length is 
 The WebGL head sheet test passed on Imani. The wide exposed rear patch is reduced. Gaps, straight ribbon edges and bright streaks remain, especially around the crown and lower ends. Both film portraits still read as computer generated. Celia has broad parallel highlights and a stiff hairline. Imani retains paired temple arches even after the lift reduction. The eye and cheek poses in this study are unchanged.
 
 `node tools/character/cast-page.cjs` decoded all six comparison images and passed on both port 4173 and the packaged review on port 3000. The age-study test, archive integrity and byte comparisons against the editor modules and quiet evidence passed.
+
+## 84 · Story reading and editable word accents
+
+Baseline 4ae8be8. This is a new human.v1 performance on the same authorized Anders Lankford recording. Phone timing is estimated. There is no recorded facial motion. The take incorporates the §76 “befell” jaw and lower lip experiment. Keys at 48 Hz shift the brows ahead of the vowel, delay compression of the cheeks on “May,” ease the left lower lid at “Guinevere,” lift the opposite brow on “knights” and release the frown before the blink after “warning.” These are acting choices. The eyes keep the earlier fixation and blink times. The delivery does not change absolute jaw or mouth closure ownership.
+
+Serve the checkout on 4173 and use the §76 environment. The scripts need Python dependencies, the room HDR and the licensed face pack. BROW_CACHE is optional. It points at the *quiet* full export in this comparison. The new validator only accepts the exact checked-in story curves and original phone, transcript, time and voice values for this take.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 CHARACTER_CPU_CANVAS=1
+node tools/character/vowel-retake.mjs "$work/vowel.json"
+node tools/character/story-reading.mjs "$work/vowel.json"
+node --test tools/character/story-test.mjs
+node tools/character/cast-audit.cjs --story --mature > "$work/audit.json"
+READING_TAKE=story BROW_CACHE="$previous" bash tools/character/reading-proof.sh "$work/run" > "$work/film.log" 2>&1
+```
+
+The two story tests passed. They regenerate the asset, compare every 24 Hz sample of the automatic seals, tongue, gaze, neck and blink controls and verify that each expression adjustment stays inside its own time window. At 100% the curves match the checked-in take exactly. The isolated vowel proof previously excluded from the film validator still has no separate authorization as an arbitrary track file.
+
+Cloud work in progress lives in /dev/shm/acting. If the Blender process is interrupted, first check the existing log and running processes. Resume with the same environment and the same reading-proof.sh command followed by --resume. The render fingerprint rejects incompatible passes. Prior quiet export /dev/shm/may/speech. The new take is an inspection render at 384 px and five samples per frame.

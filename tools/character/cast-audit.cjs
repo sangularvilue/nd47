@@ -13,7 +13,8 @@ if (process.argv.includes('--mature')) {
   assert.ok(!ages, 'Use --mature with the adult audition');
   for (const recipe of recipes) recipe.maturity = 1;
 }
-const clip = load(process.argv.includes('--quiet') ? 'quiet-track.json' : 'audition-track.json');
+const take = process.argv.includes('--story') ? 'story' : process.argv.includes('--quiet') ? 'quiet' : 'audition';
+const clip = load(take + '-track.json');
 const fps = 24;
 const closures = clip.phones.flatMap(([start, end, phone]) =>
   /^[BMP]$/.test(phone) ? [{ frame: Math.round((start + end) * fps / 2), phone }] : [],

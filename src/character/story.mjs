@@ -1,0 +1,43 @@
+// Only for the two bundled, time-aligned performances. Store the result as
+// ordinary human.v1 curves so playback needs neither this panel nor a mixer.
+export const accents = [
+  ['Befell', 80, 68, 99],
+  ['May', 110, 100, 129],
+  ['Guinevere', 135, 123, 150],
+  ['Knights', 168, 155, 186],
+  ['Warning', 217, 201, 236],
+];
+
+export function storyMixer(quiet, story) {
+  const ranges = accents.map(() => []);
+  const tracks = { ...story.tracks };
+  for (const [key, curve] of Object.entries(story.tracks)) {
+    if (!/^(brow|eyeWide|eyeSquint|cheek)/.test(key)) continue;
+    const source = quiet.tracks[key];
+    if (!source || source.length !== curve.length) throw Error('Mismatched story control ' + key);
+    tracks[key] = curve.map(([t, v], i) => {
+      if (source[i][0] !== t) throw Error('Mismatched story time for ' + key);
+      const result = [t, v];
+      const original = source[i][1];
+      if (original === v) return result;
+      // The cheek release on May overlaps the next brow anticipation.
+      const frame = t * 24;
+      const group = accents.findIndex(([, , start, end], j) =>
+        start <= frame && frame < end && !(j === 1 && key.startsWith('brow')));
+      if (group < 0) throw Error('Unassigned story key ' + key + ' at ' + frame);
+      ranges[group].push({ result, original, v });
+      return result;
+    });
+  }
+  return {
+    tracks,
+    set(index, percent) {
+      if (!ranges[index] || !Number.isFinite(percent) || percent < 0 || percent > 150)
+        throw RangeError('Invalid story accent');
+      for (const { result, original, v } of ranges[index]) {
+        result[1] = percent === 100 ? v :
+          Math.max(0, Math.min(1, original + (v - original) * percent / 100));
+      }
+    },
+  };
+}

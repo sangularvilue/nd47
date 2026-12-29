@@ -56,7 +56,7 @@ def licensed(take):
         return False
     # Require an exact authored take and the original licensed voice clock.
     if "tracks" in performance:
-        for name in ("audition-track.json", "quiet-track.json"):
+        for name in ("audition-track.json", "quiet-track.json", "story-track.json"):
             cast = json.loads((ROOT / "assets/character" / name).read_text())
             if performance == cast and all(
                 cast.get(k) == clip[k] for k in ("audio", "duration", "phones", "text")
