@@ -7,7 +7,8 @@ exports.run = run;
 async function run(work, viewport = { width: 960, height: 720 }, cacheOnly = false) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+      ...(process.env.CHARACTER_CPU_CANVAS === '1' ? ['--disable-accelerated-2d-canvas'] : [])],
   });
   try {
     const p = await browser.newPage({ viewport });

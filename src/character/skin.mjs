@@ -1,6 +1,8 @@
 // The left 1024 square of the ICT chart. Each stroke is a shallow valley.
 // Reuse coverage for pigment and tangent-space slope in the same UVs.
+import { lipCreaseField, paintLipCreases } from './lip-detail.mjs';
 import { rng } from '../people2/outfit.js';
+import { identities } from './identities.mjs';
 import { stageOf } from './recipe.mjs';
 
 export function agePigment(ctx, maturity) {
@@ -59,7 +61,7 @@ export function agePigment(ctx, maturity) {
 export function skinFolds(r) {
   const age = r.age / 100;
   const adult = 1 - stageOf(r).youth;
-  const random = rng(771);
+  let random = rng(771);
   const el = document.createElement('canvas');
   el.width = el.height = 1024;
   const c = el.getContext('2d', { willReadFrequently: true });
@@ -123,21 +125,13 @@ export function skinFolds(r) {
       );
     }
   }
-  // Short radial furrows stop before the moist line and thin at the corners.
-  for (let i = 0; i < 56; i++) {
-    const u = (random() - 0.5) * 174;
-    const h = Math.sqrt(1 - (u / 93) ** 2);
-    const upper = i % 2 === 0;
-    fold(
-      512 + u,
-      583 + (upper ? -1 : 1) * (5 + 12 * random()),
-      u * 0.1 + random() * 6 - 3,
-      (upper ? -1 : 1) * h * (19 + 27 * random()),
-      random() * 5 - 2.5,
-      1.8,
-      0.4 + age * 0.3,
-    );
-  }
+  // The identity, not the display name or current pose, owns the pattern.
+  const seed = 42436 + Number(identities[r.identity].slice(2));
+  const lip = lipCreaseField({ age, youth: 1 - adult, seed, strength: (r.lipDetail ?? 60) * 0.0225 });
+  paintLipCreases(c, lip);
+  // Keep the established adult wrinkle locations independent of lip edits.
+  // Before the separate lip field, this was the RNG state after 3100 draws.
+  random = rng(-92744241);
   const maturity = adult === 1 ? r.maturity ?? 0 : 0;
   if (maturity > 0) {
     const strength = maturity * adult;

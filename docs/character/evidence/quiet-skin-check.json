@@ -1,0 +1,48 @@
+{
+  "sourceFrames": [
+    0,
+    52,
+    83,
+    85,
+    111,
+    115,
+    123,
+    133
+  ],
+  "geometryMatches": true,
+  "changedTexels": {
+    "map": 5835,
+    "normal": 10551,
+    "roughnessMap": 0
+  },
+  "contrast": {
+    "before": {
+      "farCheek": {
+        "meanLuma": 186.487,
+        "highPassRMS": 2.077
+      },
+      "nearCheek": {
+        "meanLuma": 134.364,
+        "highPassRMS": 2.085
+      },
+      "lowerLip": {
+        "meanLuma": 155.709,
+        "highPassRMS": 1.939
+      }
+    },
+    "after": {
+      "farCheek": {
+        "meanLuma": 186.851,
+        "highPassRMS": 3.377
+      },
+      "nearCheek": {
+        "meanLuma": 134.952,
+        "highPassRMS": 2.745
+      },
+      "lowerLip": {
+        "meanLuma": 157.139,
+        "highPassRMS": 3.099
+      }
+    }
+  }
+}

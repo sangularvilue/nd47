@@ -54,17 +54,26 @@ def enamel(mesh, points, faces, groups):
     )
 
 
-def vermilion(mesh, uv):
-    # Same chart as face.mjs. The lip mask follows the face even across UV
-    # cuts. A muted upper lobe leaves the philtrum dry during open vowels.
+def lip_gloss(uv):
+    """Damp visible vermilion, in the same chart as lip-detail.mjs."""
     x, y = uv.T
     u = np.abs(x * 1536 - 512)
     y = (1 - y) * 1024
-    falloff = np.sqrt(np.maximum(0, 1 - (u / 114) ** 2))
-    width = np.maximum(1, 31 * falloff)
-    upper = np.exp(-(((y - 560) / width) ** 2))
-    lower = np.exp(-(((y - 600) / width) ** 2))
-    mask = np.minimum(1, 0.38 * upper + 0.94 * lower) * falloff
+    outer = np.sqrt(np.maximum(0, 1 - (u / 122) ** 2))
+    opening = (u / 94) ** 3
+    bow = 9 * np.exp(-(((u - 27) / 14) ** 2))
+    fade = np.clip((102 - u) / 35, 0, 1)
+    def band(edge, moist):
+        span = moist - edge
+        t = (y - edge) / np.where(np.abs(span) > 1, span, 1)
+        return np.exp(-(((t - 0.68) / 0.36) ** 2)) * np.clip((np.abs(span) - 2) / 10, 0, 1)
+    upper = band(584 - 71 * outer - bow, 543 + 37 * opening)
+    lower = band(586 + 76 * outer, 624 - 41 * opening)
+    return fade * np.minimum(1, 0.46 * upper + 0.94 * lower)
+
+
+def vermilion(mesh, uv):
+    mask = lip_gloss(uv)
     mesh.attributes.new("Vermilion", "FLOAT", "CORNER").data.foreach_set("value", mask.astype("f"))
 
 

@@ -136,3 +136,9 @@ The browser shades the oral cavity and enamel on a copy of the pigmentation arra
 ### Blending authored speech
 
 The optional numeric field `delivery.articulationMix` blends generated speech into the authored curves. It ranges from 0 (generated) through 1 (authored, the default). It applies to jawOffset, mouthPucker, mouthFunnel and the bilateral mouthSmile, mouthDimple, mouthStretch, mouthUpperUp, cheekRaiser, cheekSquint and noseSneer tracks. Other tracks retain their normal priority. Save tracks stores the selected mix in the performance. The actor recipe stays independent.
+
+### Lip detail and skin passes
+
+Optional human.v1 field `lipDetail` is a visual strength in the closed range 0–100. The default is 60. At 0 the additional lip furrows are absent. The base scan, mouth shape, speech controls and timing are unchanged. Use the stable ICT identity to seed the pattern. Keep its location independent of the display name and animation. On the 1536 × 1024 chart, the centre of the upper lip surface is near (512, 530) and the lower surface near (512, 640). The interval between the inner margins lies inside the mouth. The WebGL studio and film preview shade the creases with diffuse and tangent maps. The game atlas retains scaled colour. The distant configuration has no lip atlas detail.
+
+In a tousled Cycles multilayer export the optional Skin pass stores linear diffuse luminance, normalized relief and skin coverage in R, G and B respectively. Pixels are premultiplied by visibility. Keep this pass linear until calculating local gain. It is applied after denoising and before 8-bit conversion. Older passes without Skin still resolve. Only Cycles adds the separate damp vermilion coat.

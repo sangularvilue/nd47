@@ -55,6 +55,27 @@ def strand_gain(strands):
     return 1 + coverage * np.clip(0.35 * np.log(np.maximum(ratio, 0.01)), -0.29, 0.32)
 
 
+def skin_gain(skin):
+    """Recover microcontrast from lens-filtered pigment and relief, only on skin."""
+    # The AOV is premultiplied by visible coverage. Smooth all three
+    # channels together, then normalize to avoid a halo at silhouettes.
+    broad = skin
+    for axis in (0, 1):
+        padding = [(0, 0)] * 3
+        padding[axis] = (2, 2)
+        padded = np.pad(broad, padding, mode="edge")
+        start = np.arange(skin.shape[axis])
+        broad = sum(padded.take(start + i, axis) * w
+                    for i, w in enumerate((1, 4, 6, 4, 1))) / 16
+    albedo, relief, alpha = np.moveaxis(skin, -1, 0)
+    base, height, coverage = np.moveaxis(broad, -1, 0)
+    # Gradual suppression at hair, nostril, mouth and eyelid boundaries.
+    mask = np.clip((np.minimum(alpha, coverage) - 0.65) / 0.35, 0, 1)
+    pigment = (albedo * coverage - base * alpha) / (base * alpha + 0.06)
+    detail = relief * coverage - height * alpha
+    return 1 + mask * np.clip(0.24 * pigment + 0.62 * detail, -0.115, 0.095)
+
+
 def resolve(path, device, processor, grain, gain=None):
     with OpenEXR.File(str(path), separate_channels=True) as exr:
         channels = exr.channels()
@@ -69,6 +90,9 @@ def resolve(path, device, processor, grain, gain=None):
         albedo = get("Denoising Albedo")
         if gain is None and "ViewLayer.Strand.B" in channels:
             gain = strand_gain(get("Strand"))
+        if "ViewLayer.Skin.B" in channels:
+            skin = skin_gain(get("Skin"))
+            gain = skin if gain is None else gain * skin
     processor.applyRGB(color)
     np.clip(color, 0, 1, out=color)
     result = np.empty_like(color)

@@ -1484,3 +1484,28 @@ node tools/character/cast-page.cjs
 ```
 
 At frame 83 the screen-left offset fell from +3.44 to +2.46 pixels in the 384 px projection. Screen-right moved from +0.31 to −0.68. [Original](evidence/quiet-eye-original.json) and [revised](evidence/quiet-eye-focus.json) record both signed measurements. [Rendered coverage](evidence/quiet-eye-visible.json) drops from 54.7 and 1.1 square pixels at 122 to zero in both eyes at 123. The new crop reads less inward, but the sclera still appears flat and the lower rim too evenly pink. The 79 JS and 37 Python checks cover numerical and mechanical behaviour. There has been no human realism screening.
+
+## 79 · Lip surface and skin contrast
+
+[Earlier frame](evidence/quiet-skin-before.png) and [revised frame](evidence/quiet-skin-after.png) use 768 px, 16 samples, frame 52, the same 95 mm camera, Reed at maturity 1 with stubble 17, and the quiet take. The earlier film renderer and character are from 4f42e2c. [Checks](evidence/quiet-skin-check.json) found exact matches in face and garment vertices, head and object transforms, guide curves, hair offsets and performance on all eight exported poses. The change in the two atlas maps stays in the mouth region. The Cycles material and resolve affect all exposed skin.
+
+The original furrows and glossy coat fell mostly inside the open mouth. The new grooves follow the upper and lower vermilion. Use Skin → Lip texture to vary their strength. The face UV pattern stays fixed through the motion. Wrinkles outside the mouth retain their previous random stream. Cycles additionally reduces subsurface weight from 0.39 to 0.31 and scale from 1.85 to 1.32 mm in the tousled look. Resolve recovers some detail from the visible pigment and relief passes. The cap on gain is −11.5% to +9.5%. Do not compare shots rendered with a different light as a material test.
+
+Use the environment from §76 with the chosen revision served on 4173. For the old run, copy the latest skin-reading.sh and browser.cjs to a temporary checkout of 4f42e2c so the same software canvas switch is available. The original comparison used the previous packaged editor at port 3000 with STUDIO_URL and the film tools from that revision. Use separate output directories.
+
+```sh
+# First run on 4f42e2c with the two helper files above
+bash tools/character/skin-reading.sh "$old" still
+# Switch both checkout and local server to this branch
+bash tools/character/skin-reading.sh "$new" still
+python tools/character/skin-compare.py "$old/still" "$new/still" "$old/still-passes/0001.png" "$new/still-passes/0001.png"
+bash tools/character/skin-reading.sh "$new" motion
+node --test --test-concurrency=1 tools/character/*test*.mjs
+SMILE_CACHE="$previous" python -m unittest discover tools/character -p 'test_*.py'
+CHARACTER_CPU_CANVAS=1 node tools/character/lip-ui.cjs
+CHARACTER_CPU_CANVAS=1 node tools/character/skin-test.cjs
+```
+
+Use CHARACTER_CPU_CANVAS=1 for comparable film bakes. Cloud Chromium spent over two minutes on accelerated atlas work without producing the first texture, then the page closed. The paired software-canvas exports took about 38 and 41 seconds while sharing the CPU. Accelerated and software rasterization can quantize differently. The extra detail makes the stubble conspicuous, especially beneath the lower lip. High-pass contrast includes both detail and noise. At this scale neither the numerical checks nor the more visible pores establish realism.
+
+81 JS and 40 Python tests passed. The browser skin test found no lip changes outside the mask. The editor saved Reed at 97 and restored 60 via Undo, still on frame 115. After adding the slider, a fresh export at the default reproduced surface8 and surface9 byte for byte and the full comparison JSON matched.

@@ -121,6 +121,7 @@ export const fields = {
     undertone: scale,
     age: amount,
     maturity: [0, 1, 0],
+    lipDetail: [0, 100, 60],
     freckles: amount,
     scar: amount,
     tattoo: amount,
@@ -167,6 +168,7 @@ export const labels = {
   neckWidth: 'Neck width',
   strength: 'Identity blend',
   age: 'Age detail',
+  lipDetail: 'Lip texture',
   maturity: 'Facial ageing · strength',
   tone: 'Skin tone',
   flow: 'Sweep',
@@ -200,7 +202,7 @@ export function validate(r) {
     if (!Object.hasOwn(schema, k) && !['version', 'name', 'rig', 'wardrobe'].includes(k))
       throw Error('Unknown field ' + k);
   // Saved v1 actors predating these optional offsets retain their original settings.
-  r = { growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, maturity: 0, ...r };
+  r = { growth: 'Adult', neckLength: 0, neckWidth: 0, wisps: 0, separation: 0, cheekDetail: 0, maturity: 0, lipDetail: 60, ...r };
   if (typeof r.growth !== 'string' || !Object.hasOwn(stages, r.growth)) throw Error('Invalid growth');
   for (const [k, spec] of Object.entries(schema)) {
     const s = k === 'height' || k === 'weight' ? stageOf(r)[k] : spec;

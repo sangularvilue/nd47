@@ -66,6 +66,7 @@ if interview:
     scene.view_layers[0].aovs.add().name = "Strand"
 if tousled and "passes" in options:
     scene.view_layers[0].aovs.add().name = "Eye"
+    scene.view_layers[0].aovs.add().name = "Skin"
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 world = scene.world = bpy.data.worlds.new("Studio")
@@ -220,6 +221,18 @@ def material(name, m, index, use_pigment=False):
         if m.get("normal"):
             link(normal.outputs[0], bump.inputs["Normal"])
         link(bump.outputs[0], bs.inputs["Normal"])
+        if tousled and "passes" in options and name == "head" and index == 0:
+            # Only the frontmost skin contributes. Record linear diffuse
+            # luminance and scan height through the same lens as the beauty.
+            pigment = nodes.new("ShaderNodeRGBToBW")
+            link(bs.inputs["Base Color"].links[0].from_socket, pigment.inputs[0])
+            channels = nodes.new("ShaderNodeCombineXYZ")
+            link(pigment.outputs[0], channels.inputs["X"])
+            link(relief.outputs[0], channels.inputs["Y"])
+            channels.inputs["Z"].default_value = 1
+            skin = nodes.new("ShaderNodeOutputAOV")
+            skin.aov_name = "Skin"
+            link(channels.outputs[0], skin.inputs["Color"])
         if m.get("reflectance"):
             # Relative specular amplitude. The neutral texel is 128.
             # Preserve the pigment occlusion link on the scalp and the
@@ -253,6 +266,10 @@ def material(name, m, index, use_pigment=False):
         bs.inputs["Subsurface Weight"].default_value = 0.39
         if m.get("relief"):
             bump.inputs["Distance"].default_value = 0.00048
+            if tousled:
+                bs.inputs["Subsurface Scale"].default_value = 0.00132
+                bs.inputs["Subsurface Weight"].default_value = 0.31
+                link(bump.outputs[0], bs.inputs["Coat Normal"])
     if interview and name == "head" and index == 2:
         bs.inputs["Roughness"].default_value = 0.38
         bs.inputs["Coat Weight"].default_value = 0.53
