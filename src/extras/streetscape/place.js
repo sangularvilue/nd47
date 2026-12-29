@@ -80,6 +80,7 @@ export function plan(data, site, { density = 1, lift, solid = null }) {
   // Mapped points first
   for (const p of data.props) {
     if (p.k === 'bollard') { add('bollard', p.x, p.y, p.a); site.take(p.x, p.y, 0.15); }
+    if (p.k === 'lamp') { add('lamp', p.x, p.y, p.x % 6.283, { s: 1 }); site.take(p.x, p.y, 0.35); }
     if (p.k === 'bench') { add('benchTimber', p.x, p.y, p.a + Math.PI / 2, { mapped: true }); site.take(p.x, p.y, 1.1); }
     if (p.k === 'stop') { const x = p.x + Math.sin(p.a) * (p.w / 2 + 1), y = p.y - Math.cos(p.a) * (p.w / 2 + 1); add('stop', x, y, -p.a); site.take(x, y, 0.3); }
     if (p.k === 'bicycle_parking') site.take(p.x, p.y, 3.4);

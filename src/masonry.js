@@ -87,10 +87,10 @@ export function brickSkin(mat, { color, blend = 0.6, scale = [1.6, 1.6], world =
 
 export const GLASS_GLSL = NOISE + `
       float winSeed(vec3 p) { return mod(floor(dot(p, vec3(3.17, 5.31, 4.73)) + 0.25), 997.0); } // from the lower left corner of the bay: painted and real windows agree
-      uniform samplerCube uSurr; uniform float uSurrOn;
+      uniform samplerCube uSurr; uniform float uSurrOn; uniform vec3 uGlSun;
       // P, V: world position and view ray, N: wall normal, tilt: how far this pane sits out of true, old: waviness of the sheet
       vec3 paneNormal(vec3 P, vec3 N, vec2 tilt, float old) {
-        vec3 T = normalize(vec3(N.z, 0.0, -N.x)); vec2 w = vec2(dot(P, T), P.y); float e = 0.05;
+        vec3 T = normalize(vec3(N.z, 0.0, -N.x)); vec2 w = vec2(dot(P, T), P.y); float e = 0.05; old *= 1.0 - smoothstep(45.0, 110.0, distance(P, cameraPosition)); // from afar the ripples would only sparkle
         float n0 = mN(w * 2.6), nx = mN((w + vec2(e, 0.0)) * 2.6), ny = mN((w + vec2(0.0, e)) * 2.6);
         return normalize(N + T * (tilt.x * 0.009 + (n0 - nx) / e * 0.0035 * old) + vec3(0.0, tilt.y * 0.009 + (n0 - ny) / e * 0.0035 * old, 0.0));
       }
@@ -101,17 +101,29 @@ export const GLASS_GLSL = NOISE + `
       vec4 glassLook(vec3 V, vec3 Ng) { // rgb = reflected light, a = share of light reflected (two faces of glass)
         vec3 R = reflect(V, Ng); float c = clamp(-dot(V, Ng), 0.0, 1.0), f = 0.085 + 0.915 * pow(1.0 - c, 5.0);
         vec3 s = uSurrOn > 0.5 ? min(textureCube(uSurr, R, 1.2 * (1.0 - smoothstep(0.10, 0.30, abs(R.y)))).rgb, vec3(5.0)) : skyline(R);   // softer round the horizon: old glass smears it
-        return vec4(s, f); }`;
-export const glassUniforms = (sh) => { sh.uniforms.uSurr = MAS.cube; sh.uniforms.uSurrOn = MAS.on; };
+        return vec4(s, f); }
+      // how a whole window hangs in its wall, by its number: hardly two in one plane, one in twelve a hand's breadth ajar
+      vec2 winTilt(float id) { float a = mH(vec2(id, 21.0)); return (vec2(mH(vec2(id, 3.0)), mH(vec2(id, 8.0))) - 0.5) * 4.6 + vec2(a > 0.92 ? (a - 0.96) * 160.0 : 0.0, 0.0); }
+      // The same with what stands opposite, which the one cube of the campus is too far off to know: crowns some 26 m before the wall, sky over and between them. Lit from behind for windows to the south, in the sun for those to the north
+      vec4 glassAt(vec3 P, vec3 V, vec3 Ng, vec3 N) {
+        vec4 g = glassLook(V, Ng); if (abs(N.y) > 0.5) return g; g.a = min(1.0, g.a + 0.045); // two panes and their coating
+        vec3 R = reflect(V, Ng), T = normalize(vec3(N.z, 0.0, -N.x)), H = P + R * min(26.0 / max(dot(R, N), 0.04), 170.0); float u = dot(H, T) + floor(dot(P, N) / 9.0) * 31.0, D = distance(P, cameraPosition), near = 1.0 - smoothstep(35.0, 90.0, D);
+        float c = mN(vec2(u * 0.105, 3.5)), b = mN(vec2(u * 0.42, H.y * 0.42)), l = mix(0.5, mN(vec2(u, H.y) * 2.3), near), top = mix(-1.0, 17.0, smoothstep(0.22, 0.80, c)) + (b - 0.5) * 6.0 + (l - 0.5) * 1.6, e = 0.35 + 0.012 * D;
+        float tree = (1.0 - smoothstep(top - e, top + e, H.y)) * smoothstep(-2.5, -0.5, H.y) * (1.0 - 0.7 * smoothstep(0.70, 0.86, b) * smoothstep(3.0, 7.0, H.y)), sunny = clamp(-dot(N, uGlSun) * 1.6, 0.0, 1.0);
+        g.rgb = mix(g.rgb, mix(vec3(0.045, 0.056, 0.034), vec3(0.115, 0.122, 0.055), sunny * (0.25 + 0.75 * b)) * (0.55 + 0.9 * l), tree * 0.94); return g; }`;
+export const glassUniforms = (sh) => { sh.uniforms.uSurr = MAS.cube; sh.uniforms.uSurrOn = MAS.on; sh.uniforms.uGlSun = MAS.sun; };
 
 // Rooms behind the glass. uv: bays and storeys, rect: the opening inside one bay. emi = light coming out, cov = blind or curtain right behind the pane (lit by daylight)
 export const ROOM_GLSL = NOISE + `
+      float rmCurt = 1.0; // 0: an office or classroom, blinds but no curtains
+      // insect screen before the lower sash: a dull grey that swallows most of the reflection
+      float flyScreen(vec2 uv, vec4 rect, float seed) { return step(0.34, mH(vec2(seed, 33.0))) * step(fract(uv.y), mix(rect.y, rect.w, 0.49)); }
       void roomLook(vec2 uv, vec3 V, vec3 N, float seed, vec4 rect, float fine, out vec3 emi, out vec4 cov) {
         vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N));
         vec3 rd = vec3(dot(V, T) / uCell.x, V.y / uCell.y, max(dot(V, -N), 1e-3) / uCell.z); rd = sign(rd) * max(abs(rd), vec3(1e-4));
         vec2 cell = floor(uv) + seed; vec3 ro = vec3(fract(uv), 0.0);
         vec3 tt = (step(0.0, rd) - ro) / rd; float t = min(min(tt.x, tt.y), tt.z); vec3 hp = ro + rd * t;
-        float r = mH(cell), r2 = mH(cell + 13.7), r3 = mH(cell + 29.1), r4 = mH(cell + 47.9), lit = step(0.60, r), warm = step(0.45, r4);
+        float r = mH(cell), r2 = mH(cell + 13.7), r3 = mH(cell + 29.1), r4 = mH(cell + 47.9), lit = step(0.84, r), warm = step(0.45, r4);
         vec3 wall = r3 < 0.55 ? vec3(0.62, 0.58, 0.50) : r3 < 0.8 ? vec3(0.66, 0.67, 0.66) : r3 < 0.9 ? vec3(0.34, 0.42, 0.50) : vec3(0.52, 0.36, 0.26);
         vec3 col = wall; float glow = 0.0;
         if (t == tt.z) {
@@ -126,14 +138,16 @@ export const ROOM_GLSL = NOISE + `
           else { col = r4 < 0.5 ? vec3(0.20, 0.13, 0.08) : vec3(0.24, 0.25, 0.27); if (r2 > 0.5 && abs(hp.x - 0.5) < 0.28 && hp.z > 0.3 && hp.z < 0.75) col = vec3(0.30, 0.10, 0.08); }
         } else if (hp.y < 0.5 && r2 > 0.6 && hp.z > 0.35 && hp.z < 0.8) col = vec3(0.20, 0.15, 0.11);               // wardrobe on the side wall
         vec3 lamp = mix(vec3(0.80, 0.92, 1.0), vec3(1.0, 0.66, 0.34), warm);
-        emi = col * (vec3(0.10, 0.115, 0.13) * exp(-hp.z * 2.6) + lamp * lit * (0.16 + glow) * (1.0 - 0.35 * hp.z));
+        emi = col * (vec3(0.055, 0.063, 0.070) * mix(0.5, 1.0, clamp(dot(N, uGlSun) * 2.0, 0.0, 1.0)) * exp(-hp.z * 2.6) + lamp * lit * (0.16 + glow) * (1.0 - 0.35 * hp.z));
         // what hangs in the window
         vec2 wq = clamp((ro.xy - rect.xy) / (rect.zw - rect.xy), 0.0, 1.0); float h = mH(cell + 61.3), a = 0.0; vec3 cc = vec3(0.70, 0.67, 0.60); float fold = 1.0;
-        if (h > 0.30 && h < 0.66) { float drop = r2 < 0.18 ? 1.0 : 0.12 + 0.62 * r2 * r2 * 1.3, half2 = step(0.5, wq.x); if (r4 > 0.7) drop *= mix(0.55, 1.15, half2);     // shade or blind, each sash on its own
+        if (rmCurt < 0.5 && h > 0.76) h = h < 0.88 ? 0.5 : 0.0;
+        if (h > 0.30 && h < 0.76) { float drop = r2 < 0.18 ? 1.0 : 0.12 + 0.62 * r2 * r2 * 1.3, half2 = step(0.5, wq.x); if (r4 > 0.7) drop *= mix(0.55, 1.15, half2);     // shade or blind, each sash on its own
           a = step(1.0 - drop, wq.y); if (r3 > 0.5) { float sl = fract(ro.y * uCell.y * 21.0); fold = mix(0.86, 0.62 + 0.45 * sl, fine); a *= mix(0.94, step(0.10, sl), fine); cc = vec3(0.66, 0.65, 0.62); } }
-        else if (h > 0.66 && h < 0.88) { float open = 0.10 + 0.34 * r2, d = min(wq.x, 1.0 - wq.x), ph = wq.x * 60.0 + sin(wq.y * 3.0 + r * 6.0) * 0.5; a = smoothstep(0.0, 0.02, open - d - 0.02 * sin(wq.y * 3.0 + r * 9.0)); fold = 0.78 + 0.22 * sin(ph) * fine;
+        else if (h > 0.76 && h < 0.90) { float open = 0.10 + 0.34 * r2, d = min(wq.x, 1.0 - wq.x), ph = wq.x * 60.0 + sin(wq.y * 3.0 + r * 6.0) * 0.5; a = smoothstep(0.0, 0.02, open - d - 0.02 * sin(wq.y * 3.0 + r * 9.0)); fold = 0.78 + 0.22 * sin(ph) * fine;
           cc = r3 < 0.55 ? vec3(0.68, 0.64, 0.55) : r3 < 0.68 ? vec3(0.06, 0.10, 0.22) : r3 < 0.8 ? vec3(0.32, 0.30, 0.28) : r3 < 0.92 ? vec3(0.36, 0.24, 0.10) : vec3(0.10, 0.20, 0.12); }
-        cov = vec4(cc * fold * 0.62, a * 0.96); emi = mix(emi, cc * fold * lamp * lit * 0.10, cov.a);
+        fold *= mix(0.42, 1.0, smoothstep(0.0, 0.20, 1.0 - wq.y)) * mix(0.70, 1.0, smoothstep(0.0, 0.14, min(wq.x, 1.0 - wq.x))); // shade of lintel and jambs
+        cov = vec4(cc * fold * 0.44, a * 0.96); emi = mix(emi, cc * fold * lamp * lit * 0.10, cov.a);
       }`;
 
 // Slate: the scan and its lichen are brown, the halls' roofs blue grey with green and purple slates (tour.nd.edu); most of the hue goes, the tint of each hall brings its own.
@@ -174,13 +188,31 @@ const LOBBY_GLSL = `
         }
         return c * vec3(1.0, 0.90, 0.74) * light * mix(1.0, 0.62, p.z / D);
       }`;
+// Tells every single pane of a builder of plain glass which window it is, so that rooms and blinds stand behind it: uv over the opening, colour = width, height, 10 + number. Doors, shop fronts and small lights stay as they are
+export function furnishPanes(g) {
+  const P = g.attributes.position.array, U = g.attributes.uv.array, C = g.attributes.color.array, n = P.length / 9, is = (t, ...v) => v.every((x, k) => Math.abs(U[t * 6 + k] - x) < 1e-6);
+  for (let t = 0; t + 1 < n; t++) {
+    if (!is(t, 0, 0, 1, 0, 1, 1) || !is(t + 1, 0, 0, 1, 1, 0, 1)) continue; const o = t * 9, q = o + 15, dx = P[o + 3] - P[o], dz = P[o + 5] - P[o + 2], w = Math.hypot(dx, dz), h = P[q + 1] - P[o + 1]; if (Math.abs(P[o + 4] - P[o + 1]) > 0.02 || Math.hypot(P[q] - P[o], P[q + 2] - P[o + 2]) > 0.02 || w < 0.35 || w > 4.2 || h < 0.5 || h > 4.2) { t++; continue; }
+    const id = 10 + Math.floor((((P[o] * 3.17 + P[o + 1] * 5.31 + P[o + 2] * 4.73 + 0.25) % 997) + 997) % 997), put = (k) => { const x = P[k * 3] - P[o], z = P[k * 3 + 2] - P[o + 2]; U[k * 2] = (x * dx + z * dz) / (w * w); U[k * 2 + 1] = (P[k * 3 + 1] - P[o + 1]) / h; C[k * 3] = w; C[k * 3 + 1] = h; C[k * 3 + 2] = id; };
+    for (let j = t - 1; j >= 0 && C[j * 9 + 2] < 9; j--) { let on = true; for (let k = j * 3; k < j * 3 + 3; k++) { const x = P[k * 3] - P[o], z = P[k * 3 + 2] - P[o + 2], s = (x * dx + z * dz) / w, y = P[k * 3 + 1] - P[o + 1] - h; if (Math.abs(x * dz - z * dx) > 0.03 * w || s < -0.03 || s > w + 0.03 || y < -0.02 || y > w * 1.3) on = false; } if (!on) break; for (let k = 0; k < 3; k++) put(j * 3 + k); } // the pieces of an arched head, drawn just before it
+    for (let k = 0; k < 6; k++) put(t * 3 + k); t++;
+  } return g;
+}
 export function plainGlass(mat, key = '', old = 0.35) {
   return patch(mat, 'plainglass' + key + old, (sh) => {
     glassUniforms(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN; varying vec2 vPgU;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vPgU = uv; vPgP = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN; varying vec2 vPgU;' + GLASS_GLSL + LOBBY_GLSL)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN; varying vec2 vPgU; vec3 uCell = vec3(1.0);' + GLASS_GLSL + LOBBY_GLSL + ROOM_GLSL)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 pgRoom = vec3(0.0); vec4 pgCov = vec4(0.0); float pgId = -1.0;
+        #ifdef USE_COLOR
+        if (vColor.z > 9.5) { // a window known to furnishPanes: width, height, 10 + its number
+          vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; pgId = floor(vColor.z + 0.5) - 10.0; vec2 s = vColor.xy; uCell = vec3(s + vec2(1.2, 1.6), 5.5); rmCurt = 0.0; vec4 r = vec4(vec2(0.6, 0.9), vec2(0.6, 0.9) + s) / uCell.xyxy;
+          roomLook(min(mix(r.xy, r.zw, vPgU), vec2(0.995)), v, n, pgId, r, 1.0 - smoothstep(0.02, 0.07, length(fwidth(vPgU * s))), pgRoom, pgCov); diffuseColor.rgb = max(pgCov.rgb * pgCov.a, vec3(0.008));
+        }
+        #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; vec2 w = vec2(dot(vPgP.xz, vec2(n.z, -n.x)), vPgP.y), pn = floor(w * vec2(0.62, 0.36));
-          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6, ${old.toFixed(2)}); vec4 gl = glassLook(v, n); if (vPgU.x > 3500.0) gl.rgb *= 0.38; if (vPgU.y > 50.0) totalEmissiveRadiance += lobbyLook(vPgU, v, normalize(vPgN)) * (1.0 - gl.a); totalEmissiveRadiance += gl.rgb * gl.a; }`);
+          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, pgId < 0.0 ? vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6 : winTilt(pgId) * 0.6, ${old.toFixed(2)}); vec4 gl = glassAt(vPgP, v, n, normalize(dot(v, vPgN) > 0.0 ? -vPgN : vPgN)); totalEmissiveRadiance += pgRoom * (1.0 - pgCov.a) * (1.0 - gl.a); if (vPgU.x > 3500.0) gl.rgb *= 0.38; if (vPgU.y > 50.0) totalEmissiveRadiance += lobbyLook(vPgU, v, normalize(vPgN)) * (1.0 - gl.a); totalEmissiveRadiance += gl.rgb * gl.a; }`);
   });
 }
