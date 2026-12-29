@@ -1,13 +1,15 @@
 // People who have stopped along a busy way or in front of a gate: families counting heads, friends who meet, somebody waiting with a phone, a photograph.
 // They keep out of the way: never on the lines others walk (circuits of routes.js and flow.js), and not closer to anybody else than people like. No three.js here.
+import { horseshoe, facing } from './horseshoe.js'; export { facing };
 const TURN = Math.PI * 2;
-export const facing = (x, y, tx, ty) => Math.atan2(tx - x, -(ty - y)); // heading of somebody at x, y who looks at tx, ty
 
 /** One party as [{ x, y, act, child, sex, h }] round 0, 0. look: where everybody is going, a heading */
 export function knot(rnd, look, kind = '') {
-  if (kind === 'ring' || kind === 'sit') { // round a grill or an open tailgate with something in the hand; or down in the grass
-    const n = 3 + (rnd() * rnd() * 5 | 0), a0 = rnd() * TURN, r = (kind === 'sit' ? 0.62 : 0.46) + n * 0.105, talks = (rnd() * n) | 0, gap = 0.7 + rnd() * 1.1, all = [];
-    for (let k = 0; k < n; k++) { const a = a0 + k / n * (TURN - gap) + (rnd() - 0.5) * 0.24, q = r * (0.9 + rnd() * 0.3), x = Math.cos(a) * q, y = Math.sin(a) * q, u = rnd(); all.push({ x, y, h: facing(x, y, 0, 0) + (rnd() - 0.5) * 0.7, child: k !== talks && rnd() < 0.08, act: kind === 'sit' ? 'ground' : k === talks ? 'talk' : u < 0.36 ? 'drink' : u < 0.52 ? 'eat' : u < 0.62 ? 'laugh' : u < 0.86 ? 'listen' : u < 0.93 ? 'phone' : 'idle' }); }
+  if (kind === 'ring') { const n = 3 + (rnd() * rnd() * 5 | 0), talks = (rnd() * n) | 0; // beside a grill or an open tailgate with something in the hand
+    return horseshoe(rnd, n, { look, speaks: talks }).map((p, k) => { const u = rnd(); return { ...p, child: k !== talks && rnd() < 0.08, act: k === talks ? 'talk' : u < 0.36 ? 'drink' : u < 0.52 ? 'eat' : u < 0.62 ? 'laugh' : u < 0.86 ? 'listen' : u < 0.93 ? 'phone' : 'idle' }; }); }
+  if (kind === 'sit') { // down in the grass
+    const n = 3 + (rnd() * rnd() * 5 | 0), a0 = rnd() * TURN, r = 0.62 + n * 0.105, talks = (rnd() * n) | 0, gap = 0.7 + rnd() * 1.1, all = [];
+    for (let k = 0; k < n; k++) { const a = a0 + k / n * (TURN - gap) + (rnd() - 0.5) * 0.24, q = r * (0.9 + rnd() * 0.3), x = Math.cos(a) * q, y = Math.sin(a) * q, u = rnd(); all.push({ x, y, h: facing(x, y, 0, 0) + (rnd() - 0.5) * 0.7, child: k !== talks && u < 0.08, act: 'ground' }); }
     return all; }
   if (kind === 'row') { // side by side at the edge of the way, looking at who comes past
     const n = 1 + (rnd() * 4 | 0), c = Math.cos(look), s = Math.sin(look), all = []; for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * (0.68 + rnd() * 0.14), b = (rnd() - 0.5) * 0.3, u = rnd(); all.push({ x: c * o + s * b, y: s * o - c * b, h: look + (rnd() - 0.5) * 0.9, child: n > 2 && k === 1 && rnd() < 0.5, act: u < 0.3 ? 'idle' : u < 0.48 ? 'wait' : u < 0.6 ? 'talk' : u < 0.72 ? 'listen' : u < 0.82 ? 'drink' : u < 0.9 ? 'photo' : u < 0.95 ? 'wave' : 'cheer' }); }
@@ -16,9 +18,9 @@ export function knot(rnd, look, kind = '') {
   if (u < 0.16) return [{ x: 0, y: 0, act: any(['phone', 'phone', 'wait', 'call', 'drink']), h: look + j(2.4) }]; // waiting for the others
   if (u < 0.26) { const a = rnd() * TURN, n = 2 + (rnd() * 3 | 0), d = 2.3 + rnd() * 0.6, c = Math.cos(a), s = Math.sin(a), at = [c * d, s * d], out = [{ x: at[0], y: at[1], act: 'photo', h: facing(at[0], at[1], 0, 0) }]; // somebody takes a picture of the others, who stand side by side
     for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * 0.66; out.push({ x: -s * o + j(0.1), y: c * o + j(0.1), act: rnd() < 0.2 ? 'wave' : 'idle', child: n > 2 && k === 1 && rnd() < 0.6, h: 0 }); } for (const p of out.slice(1)) p.h = facing(p.x, p.y, at[0], at[1]); return out; }
-  const family = u < 0.58, n = family ? 3 + (rnd() * 2 | 0) : 2 + (rnd() * rnd() * 4.5 | 0), r = n < 3 ? 0.42 : 0.40 + n * 0.115, open = n < 3 ? 0 : 0.8 + rnd() * 1.4, a0 = rnd() * TURN, who = [], speaks = family ? 0 : (rnd() * n) | 0;
-  for (let k = 0; k < n; k++) { const a = a0 + (n < 3 ? k * (2.2 + rnd() * 0.9) : (k / (n - 1)) * (TURN - open - TURN / (n + 2))) + j(0.2), q = r * (0.92 + rnd() * 0.24); who.push({ x: Math.cos(a) * q, y: Math.sin(a) * q, child: family && k > 1, sex: family && k < 2 && rnd() < 0.8 ? 'mf'[k] : null, act: k === speaks ? 'talk' : quiet() }); }
-  const s = who[speaks]; for (const p of who) { p.h = facing(p.x, p.y, p === s ? 0 : s.x * 0.5, p === s ? 0 : s.y * 0.5) + j(0.26); if (p.child) { p.act = any(['idle', 'idle', 'listen', 'wave']); if (rnd() < 0.12) p.h = rnd() * TURN; } } return who;
+  const family = u < 0.58, n = family ? 3 + (rnd() * 2 | 0) : 2 + (rnd() * rnd() * 5.5 | 0), speaks = family ? 0 : (rnd() * n) | 0;
+  const who = horseshoe(rnd, n, { look, speaks }).map((p, k) => ({ ...p, child: family && k > 1, sex: family && k < 2 && rnd() < 0.8 ? 'mf'[k] : null, act: k === speaks ? 'talk' : quiet() }));
+  for (const p of who) { if (p.child) { p.act = any(['idle', 'idle', 'listen', 'wave']); if (rnd() < 0.12) p.h = rnd() * TURN; } } return who;
 }
 
 /** put(spots, rnd): parties at the wished places, moved a little where they are in the way; free(x, y): ground somebody may stand on; others: [{ x, y }] who are there already */

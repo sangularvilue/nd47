@@ -17,8 +17,8 @@ export function abreast(rnd, c, p) {
 const REACH = 18, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), near = (v, to, by) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by)), hands = (P) => /Hand|Kid/.test(P.act);
 // iP: 4 numbers a person, the third the metres along the walk; lead: person -> first of their party; behind: metres after that one; put(P): places a
 // body by iP, its lane and P.off, the metres it has stepped aside of that; room(P): how wide the walk is there; time(): the clock of the clips.
-// P.way: where the walk leads, P.h: where the body faces
-export function makeSteer({ iP, lead, behind, live, put, room, time }) {
+// blocked(x, y): a trunk, a lamp, a bench, a hedge or a bed, where nobody steps aside to. P.way: where the walk leads, P.h: where the body faces
+export function makeSteer({ iP, lead, behind, live, put, room, time, blocked = () => false }) {
   const close = [], groups = new Map(), rnd = random(4747); let tick = 0, T = 0;
   function pace(P, v) { const t = time(), r = P.rate0 * v, f = P.phase + t * (P.rate - r); P.phase = f - Math.floor(f / P.frames) * P.frames; P.rate = r; P.slow = v; P.retimed = P.moved = true; }
   // goal: the share of their own pace a party has settled on, since when; seen: when somebody slower was last in front
@@ -31,6 +31,8 @@ export function makeSteer({ iP, lead, behind, live, put, room, time }) {
   }
   // how fast the visitor and their eyes go, evened out over a third of a second
   const last = [], moved = (i, x, y, dt) => { const V = last[i] ||= { x, y, u: 0, v: 0 }, dx = x - V.x, dy = y - V.y, k = Math.min(1, dt * 3); if (Math.hypot(dx, dy) > 1.5) V.u = V.v = 0; else if (dt > 0) { V.u += (dx / dt - V.u) * k; V.v += (dy / dt - V.v) * k; } V.x = x; V.y = y; return V; };
+  // the ground beside the walk, `off` metres aside and as far ahead: is anything in the way there
+  const stuck = (P, off, ahead = 0) => { const s = Math.sin(P.way), c = Math.cos(P.way), d = off - (P.off || 0); return blocked(P.x + c * d + s * ahead, P.y + s * d - c * ahead); };
   const back = (P, dt) => { if (P.off) P.off = near(P.off, 0, 0.35 * dt); };
   return function steer(out, dt, cx, cy, eyes, me) {
     close.length = 0; tick++; T += dt;
@@ -39,8 +41,9 @@ export function makeSteer({ iP, lead, behind, live, put, room, time }) {
     for (const P of close) if (P.w) { P.busy = true; const G = group(lead[P.i]); if (G.tick !== tick) { G.tick = tick; G.who.length = 0; G.gap = 9; G.u = 9; G.most = G.plan = 1; G.push = 0; G.dodge = 0; G.x = G.y = 0; } G.x = (G.x * G.who.length + P.x) / (G.who.length + 1); G.y = (G.y * G.who.length + P.y) / (G.who.length + 1); G.who.push(P); }
     const guest = me && me.level == null, posts = []; if (guest) posts.push([me.x, me.y, 0.8, 1, moved(0, me.x, me.y, dt)]); if (eyes) posts.push([eyes[0], eyes[1], 0.75, 0, moved(1, eyes[0], eyes[1], dt)]);
     for (const P of close) {
-      if (!P.w) continue; const s = Math.sin(P.way), c = Math.cos(P.way), G = group(lead[P.i]), v = P.speed; let push = 0;
-      for (const O of close) { if (O === P || lead[O.i] === lead[P.i]) continue; const dx = O.x - P.x, dy = O.y - P.y; if (dx * dx + dy * dy > 16) continue;
+      if (!P.w) continue; const s = Math.sin(P.way), c = Math.cos(P.way), G = group(lead[P.i]), v = P.speed; let push = P.apart = 0;
+      for (const O of close) { if (O === P) continue; if (lead[O.i] === lead[P.i]) { // companions who go round something do not go through one another
+          if (!(P.off || O.off) || hands(P) || hands(O)) continue; const dx = O.x - P.x, dy = O.y - P.y, side = dx * c + dy * s, b = Math.abs(side); if (b < 0.55 && Math.abs(dx * s - dy * c) < 0.5) P.apart += (side > 0.02 || (side > -0.02 && O.i > P.i) ? -1 : 1) * (1 - b / 0.55) * 1.6; continue; } const dx = O.x - P.x, dy = O.y - P.y; if (dx * dx + dy * dy > 16) continue;
         const ahead = dx * s - dy * c, side = dx * c + dy * s, b = Math.abs(side), left = side > 0 || (side === 0 && O.i > P.i) ? -1 : 1; if (b > 0.9 || ahead < -0.5) continue;
         if (O.w && Math.cos(O.way - P.way) > 0.5) { // the same way: what counts is the pace they mean to keep, not every step of theirs
           const H = group(lead[O.i]), first = (H.x - G.x) * s - (H.y - G.y) * c; if (b < 0.5 && ahead > -0.5 && (first > 0.05 || (first > -0.05 && lead[O.i] > lead[P.i]))) { const u = O.speed * H.goal; /* of two parties mixed up one is the first, for all of them */ if (ahead - 0.6 * Math.max(0, v - u) < G.gap - 0.6 * Math.max(0, v - G.u)) { G.gap = ahead; G.u = u; } }
@@ -52,7 +55,7 @@ export function makeSteer({ iP, lead, behind, live, put, room, time }) {
       const X = posts.filter(([x, y, , , V]) => { const l = Math.hypot(V.u, V.v); return l > 0.6 && Math.abs(V.u * s - V.v * c) < 0.8 * l && (x - P.x) ** 2 + (y - P.y) ** 2 < 49; }); if (X.length) { let best = -1, to = 1; for (const f of [1, 0.6, 0.35, 0]) { let room = 9; for (const [x, y, , , V] of X) { const dx = x - P.x, dy = y - P.y, u = V.u - f * v * s, w = V.v + f * v * c, t = clamp(-(dx * u + dy * w) / (u * u + w * w || 1), 0, 3.5); room = Math.min(room, Math.hypot(dx + u * t, dy + w * t)); } if (room > best + 0.1) { best = room; to = f; } if (room > 0.75) break; } if (to < G.plan) G.plan = to; }
       P.dodge = 0; for (const [x, y, r, body, V] of posts) { const dx = x - P.x, dy = y - P.y, ahead = dx * s - dy * c, side = dx * c + dy * s;
         if (ahead < -0.6 || ahead > 7 || Math.abs(side) > r + 0.3) continue;
-        const K = hands(P) ? G : P; if (!K.round || T - K.met > 3) { let lo = 9, hi = -9; for (const Q of K === G ? G.who : [P]) { const l = soft(Q.lane, room(Q)); lo = Math.min(lo, l); hi = Math.max(hi, l); } const own = soft(P.lane, room(P)) + (P.off || 0); let R = -9, L = -9; for (const [px, py, pr] of posts) { const at = own + (px - P.x) * c + (py - P.y) * s; R = Math.max(R, at + pr); L = Math.max(L, pr - at); } R -= lo; L += hi; K.round = R + 9 * Math.max(0, hi + R - room(P) - 0.6) < L + 9 * Math.max(0, L - lo - 0.7) ? 1 : -1; }
+        const K = hands(P) ? G : P; if (!K.round || T - K.met > 3) { let lo = 9, hi = -9; for (const Q of K === G ? G.who : [P]) { const l = soft(Q.lane, room(Q)); lo = Math.min(lo, l); hi = Math.max(hi, l); } const own = soft(P.lane, room(P)) + (P.off || 0); let R = -9, L = -9; for (const [px, py, pr] of posts) { const at = own + (px - P.x) * c + (py - P.y) * s; R = Math.max(R, at + pr); L = Math.max(L, pr - at); } R -= lo; L += hi; const shut = (d) => (stuck(P, (P.off || 0) + d) || stuck(P, (P.off || 0) + d, Math.max(0, ahead)) ? 9 : 0); K.round = R + 9 * Math.max(0, hi + R - room(P) - 0.6) + shut(R) < L + 9 * Math.max(0, L - lo - 0.7) + shut(-L) ? 1 : -1; }
         K.met = T; const need = side + K.round * r; if (need * K.round > 0 && Math.abs(need) > Math.abs(P.dodge)) P.dodge = need; if (K === G && Math.abs(P.dodge) > Math.abs(G.dodge)) G.dodge = P.dodge; if (body && !X.length && ahead > 0 && ahead < 0.9 && Math.abs(need) > 0.45) G.most = Math.min(G.most, Math.hypot(dx, dy) < 0.4 ? 0 : 0.5); }
       P.near = push; if (Math.abs(push) > Math.abs(G.push)) G.push = push;
     }
@@ -78,7 +81,9 @@ export function makeSteer({ iP, lead, behind, live, put, room, time }) {
       // sideways: like the walk itself without jerks, and the body turns with it. Round the visitor a step off the walk is allowed
       const by = hands(P) ? G.dodge : P.dodge, push = hands(P) ? G.push : P.near + 0.3 * G.push, side = by ? 0 : clamp(clamp((P.home + G.shift - P.lane) * 0.6, -0.4, 0.4) * Math.max(0, 1 - 4 * Math.abs(push)) + push, -0.5, 0.5), go = Math.min(1, P.slow * 1.6); P.drift = near(P.drift || 0, side * go, 1.6 * dt);
       const l = clamp(P.lane + P.drift * dt, -0.6, Math.max(2.4, P.home + 1.3)); if (Math.abs(l - P.lane) > 1e-5) { P.lane = l; P.moved = true; }
-      const in0 = soft(P.lane, room(P)), o = P.off || 0; P.step = near(P.step || 0, (by ? clamp(by * 2 + P.near, -1, 1) : T - (hands(P) ? G.met : P.met ?? -9) < 1 ? 0 : clamp(-o * 0.7, -0.4, 0.4)) * go, 2 * dt); P.off = clamp(o + P.step * dt, Math.min(o, -1.2 - in0), Math.max(o, room(P) + 1 - in0)); if (!by && Math.abs(P.off) < 0.004 && Math.abs(P.step) < 0.01) P.off = P.step = 0;
+      const in0 = soft(P.lane, room(P)), o = P.off || 0; P.step = near(P.step || 0, (by ? clamp(by * 2 + P.near + P.apart, -1, 1) : T - (hands(P) ? G.met : P.met ?? -9) < 1 ? 0 : clamp(-o * 0.7 + P.apart, -0.4, 0.4)) * go, 2 * dt); P.off = clamp(o + P.step * dt, Math.min(o, -1.2 - in0), Math.max(o, room(P) + 1 - in0));
+      if (P.off && Math.abs(P.off) >= Math.abs(o) && (stuck(P, P.off) || stuck(P, P.off, 0.7) || stuck(P, P.off, 1.4))) { P.step = -Math.sign(P.off) * Math.min(0.8, Math.abs(o) * 2) * go; P.off = near(o, 0, Math.abs(P.step) * dt); } // no room for that here: back in time
+      if (!by && Math.abs(P.off) < 0.004 && Math.abs(P.step) < 0.01) P.off = P.step = 0;
       P.turn = 0.8 * Math.atan2(P.drift + P.step, Math.max(0.5, P.speed * P.slow));
       if (goal < 0.3) { if (P.slow > 0) { const k = P.frames / (P.clip.strides || 1) / 2, f = (time() * P.rate + P.phase) / k, e = Math.abs(f - Math.round(f)); pace(P, P.slow <= 0.4 && e < 0.06 ? 0 : Math.max(0.35, P.slow - dt * 1.6)); } }
       else if (Math.abs(P.slow - goal) > 1e-4) pace(P, near(P.slow, goal, dt * (goal > P.slow ? 0.35 : goal < P.slow - 0.3 ? 1.2 : 0.4)));

@@ -4,11 +4,11 @@
 //   no dark bands between them, window casings in the tan of the sashes instead of black, worn treads on the iron side stairs. LaFortune: the notch in two corner pilasters filled.
 import * as THREE from 'three';
 import { MASS_EDIT, MASS_ADD } from './masses.js';
-import { mainRoof, gutter, roofs, dormers, furnish, shiftY, toHero, HOODS } from '../../signature/mainroof.js';
+import { mainRoof, gutter, roofs, dormers, mainFront, furnish, shiftY, toHero, HOODS } from '../../signature/mainroof.js';
 import { cutDoor } from '../mainhall/cut.js';
 import { NORTH_EDIT, NORTH_ADD } from '../../signature/north.js';
 
-const MAROON = [0.034, 0.024, 0.020], CASING = [0.275, 0.215, 0.175], IRON = [0.034, 0.033, 0.032], TREAD = [0.190, 0.184, 0.175], CAST = [0.075, 0.073, 0.070], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
+const MAROON = [0.050, 0.041, 0.036], CASING = [0.33, 0.255, 0.19], IRON = [0.034, 0.033, 0.032], TREAD = [0.190, 0.184, 0.175], CAST = [0.075, 0.073, 0.070], enc = (c) => c.map((x) => Math.round(Math.sqrt(x / 4) * 255));
 const near3 = (v, o, r, g, b) => Math.abs(v[o] - r) < 3 && Math.abs(v[o + 1] - g) < 3 && Math.abs(v[o + 2] - b) < 3;
 const place = (m, v) => { const s = new Uint16Array(v.buffer, v.byteOffset), k = m.s / 65535; return (i) => [m.lo[0] + s[i * 10] * k, m.lo[1] + s[i * 10 + 1] * k, -(m.lo[2] + s[i * 10 + 2] * k)]; }; // plan x, height, plan y
 
@@ -61,15 +61,15 @@ const PROF = [[[0, -0.006], [0, 0.028], [0.07, 0.052], [0.19, 0.050], [0.25, 0.0
 function hood(M, row, lod, seed) {
   const [x, y, deg, w, b0, sp, ap, W, top] = row.map((q, i) => (i === 2 ? q / 10 : q / 100)), a = deg * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), I = arc(w + 0.01, sp, ap + 0.015), O = arc(W, sp - 0.05, top), n = lod ? 4 : 7, pr = PROF[lod], shade = 0.86 + 0.28 * ((seed * 0.618) % 1), col = root(MAROON.map((q) => q * shade));
   const world = (s, h, z) => [x - ny * s + nx * z, h, -(y + nx * s + ny * z)], dir = (s, h, z) => [-ny * s + nx * z, h, -(nx * s + ny * z)];
-  const S = []; for (let i = 0; i <= n; i++) { const t = i / n; S.push([I(t), O(t), 1]); } S.push([[w + 0.01, b0 + 0.16], [W, b0 + 0.16], 1]); // stations from the point down: arch, leg, rounded foot
-  const L = [...S.slice(0, n + 1).reverse(), S[n + 1]], mid = (w + W) / 2, hw = (W - w) / 2; for (const q of lod ? [1] : [0.5, 0.86, 1]) { const c = Math.sqrt(1 - q * q); L.push([[mid - hw * Math.max(c, 0.02), b0 + 0.16 - 0.17 * q], [mid + hw * Math.max(c, 0.02), b0 + 0.16 - 0.17 * q], 0.35 + 0.65 * c]); }
+  const S = []; for (let i = 0; i <= n; i++) { const t = i / n; S.push([I(t), O(t), 1]); } S.push([[w + 0.01, b0 + 0.16], [W, b0 + 0.16], 1]); // stations from the point down: arch, leg, foot
+  const L = [...S.slice(0, n + 1).reverse(), S[n + 1]], mid = (w + W) / 2, hw = (W - w) / 2; for (const [c, h] of lod ? [[1, 0]] : [[1, 0.015], [0.94, 0], [0.02, -0.002]]) L.push([[mid - hw * c, b0 + h], [mid + hw * c, b0 + h], c < 0.5 ? 0.1 : 1]); // square feet, as photographed
   L[0][0][0] = L[0][1][0] = 0;
   for (const s of [-1, 1]) {
     const P = L.map(([i, o, k]) => pr.map(([f, z]) => [s * (i[0] + (o[0] - i[0]) * f), i[1] + (o[1] - i[1]) * f, z > 0 ? z * k : z])), m = P.length, sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cr = (p, q) => { const r = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...r) || 1; return r.map((k) => k / l); };
     const along = (i, j) => sub(P[Math.min(m - 1, i + 1)][j], P[Math.max(0, i - 1)][j]), N = (i, j) => cr(sub(P[i][j + 1], P[i][j]), along(i, j)).map((k) => -s * k); // smooth along the arch, crisp across it
     for (let i = 0; i + 1 < m; i++) for (let j = 0; j + 1 < pr.length; j++) {
       const q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], na = N(i, j), nb = N(i + 1, j), nn = [na, nb, nb, na].map((k) => dir(...k)), W4 = q.map((k) => world(...k)), uv = q.map((k) => [k[0], k[1]]);
-      M.quad(W4, nn, uv, col, 0.5, s < 0);
+      M.quad(W4, nn, uv, col, 0.6, s < 0);
     }
   }
   if (!lod) { // a small leaf carved in the spandrel
@@ -98,10 +98,11 @@ function shade(M) {
 
 let rows = null;
 export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).then((l) => l && [...l.filter((q) => q[4] < 2100).map((q) => q.map((z, i) => ([4, 5, 6, 8].includes(i) ? Math.round(shiftY(z / 100, ...toHero(q[0] / 100, q[1] / 100)) * 100) : z))), ...HOODS]).catch(() => null); }
-export const EDIT = { MainBuilding1: (m, v, ix, l) => cutDoor(m, v, mainRoof(m, v, rows ? mainBuilding(m, v, ix, l) : ix)), ...MASS_EDIT, ...NORTH_EDIT };
+export const EDIT = { MainBuilding1: (m, v, ix, l) => cutDoor(m, v, mainRoof(m, v, rows ? mainBuilding(m, v, ix, l) : ix, l)), ...MASS_EDIT, ...NORTH_EDIT };
 export const ADD = {
   *MainBuilding1(l) {
     const F = new Mesh(); gutter(F, (P) => THREE.ShapeUtils.triangulateShape(P.map((q) => new THREE.Vector2(...q)), [])); const R = new Mesh(), G = new Mesh(); roofs(R, F, l); const B = new Mesh(); dormers(B, R, F, G, l); yield ['brick', B.build()]; yield ['glass', furnish(G.build(), THREE)]; yield ['plain', F.build()]; yield ['slate', R.build()];
+    if (l < 2) yield* mainFront(Mesh, l);
     if (!rows || l > 1) return; const C = {}; for (const [i, r] of rows.entries()) { const k = Math.round(r[0] / 2600) + (r[1] > -2000 ? 'n' : 's'); hood(C[k] = C[k] || new Mesh(), r, l, i + 1); yield; }
     for (const M of Object.values(C)) yield ['plain', M.build()]; const S = new Mesh(); shade(S); yield ['brick', S.build()];
   },

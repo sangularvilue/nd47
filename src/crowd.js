@@ -57,10 +57,11 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
   const place = (P) => m4.compose(p3.set(P.x, P.gy + (P.up || 0), -P.y), q.setFromAxisAngle(up, P.h), s3.set(P.s * P.wide, P.s, P.s * P.wide));
   const under = (P) => { s3.set(0.95 * P.s, 1, 0.8 * P.s); blob.setMatrixAt(P.spot, m4.compose(p3.set(P.x, P.gy + 0.012, -P.y), q.setFromAxisAngle(up, P.h), s3)); };
   let T = 1e9, R2 = far * far; const near = [], vis = [], moving = [], fading = [];
+  const next = (P, a, o) => { a[o] = P.nx.row; a[o + 1] = -(P.nx.frames + Math.min(0.999, P.mix)); a[o + 2] = P.nx.rate; a[o + 3] = P.nx.phase; }; // the clip that is coming and how far it has come
   function put(P, l, fade) {
     const b = sets.get(P.av)[l]; if (b.n >= b.size) return null; const i = b.n++; place(P).toArray(b.m.instanceMatrix.array, i * 16);
     let a = b.iA.array, o = i * 4; a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; a = b.iB.array; a[o] = P.hat; a[o + 1] = P.prop; a[o + 2] = fade; a[o + 3] = P.tone; a = b.iC.array; for (let j = 0; j < 4; j++) a[o + j] = P.gaze ? P.gaze[j] : 0;
-    if (P.i != null && masses) masses.join(P, b.iD.array, o); else b.iD.array.fill(0, o, o + 4); a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) & 3 | (P.specs || 0) << 2 | (P.att || 0) << 4; return [b, i];
+    if (P.nx) next(P, b.iD.array, o); else if (P.i != null && masses) masses.join(P, b.iD.array, o); else b.iD.array.fill(0, o, o + 4); a = b.iLook.array; a[o] = P.look & 255; a[o + 1] = P.look >> 8; a[o + 2] = P.face & 255; a[o + 3] = (P.face >> 8) & 3 | (P.specs || 0) << 2 | (P.att || 0) << 4; return [b, i];
   }
   let ox = 1e9, oy = 0; const guest = { x: null, y: 0, t: 0, k: 0 };
   function rebuild(cx, cy, high = 0) {
@@ -86,6 +87,9 @@ export function makeCrowd(kit, people, scene, { lod = [11, 30, 85], cap = [16, 8
     kit.uT.value = (kit.uT.value + dt) % 7200; T += dt; masses?.step(dt, cam.x, -cam.z, me, (!me || me.level == null) && Math.abs(cam.y - TER.h(cam.x, -cam.z) - 1.2) < 1.5 ? [cam.x, -cam.z] : null); if (me && kit.uGuest) { const g = notice(guest, me, dt, me.level == null && Math.hypot(cam.x - me.x, cam.z + me.y) < 9); kit.uGuest.value.set(g.x, -g.y, g.t, g.k); }
     if (T > 0.25 || Math.hypot(cam.x - ox, cam.z + oy) > 12) { T = 0; rebuild(cam.x, -cam.z, masses ? Math.max(0, cam.y - TER.h(cam.x, -cam.z) - 2) : 0); return; }
     let soft = false; for (const P of moving) { if (P.retimed) { P.retimed = false; for (const s of [P.slot, P.slot2]) if (s) { const a = s[0].iA; a.array[s[1] * 4 + 2] = P.rate; a.array[s[1] * 4 + 3] = P.phase; a.needsUpdate = true; } } if (P.lod < 3) P.gy = P.z ?? SURF.at(P.x, P.y); if (P.spot >= 0) { under(P); soft = true; } /* the shade underfoot walks along */ place(P); for (const s of [P.slot, P.slot2]) if (s) { m4.toArray(s[0].m.instanceMatrix.array, s[1] * 16); s[0].dirty = true; } }
+    if (masses) for (const P of masses.stir) { // those who do something else now, look elsewhere or are on their way: src/crowd/life.js
+      if (P.lod < 0 || !P.slot) continue; if (P.w && !moving.includes(P)) moving.push(P); const go = P.free || P.turned || P.w; P.turned = false; if (go) { P.gy = P.z ?? P.gy; if (P.spot >= 0) { under(P); soft = true; } place(P); }
+      for (const s of [P.slot, P.slot2]) if (s) { const [b, i] = s, o = i * 4, a = b.iA.array; if (go) { m4.toArray(b.m.instanceMatrix.array, i * 16); b.dirty = true; } a[o] = P.row; a[o + 1] = P.frames; a[o + 2] = P.rate; a[o + 3] = P.phase; if (P.nx) next(P, b.iD.array, o); else masses.join(P, b.iD.array, o); if (P.gaze) for (let j = 0; j < 4; j++) b.iC.array[o + j] = P.gaze[j]; b.iA.needsUpdate = b.iC.needsUpdate = b.iD.needsUpdate = true; } }
     if (soft) blob.instanceMatrix.needsUpdate = true;
     for (let i = fading.length; i--;) { const P = fading[i]; P.fade = Math.min(1, P.fade + dt / 0.3); if (P.slot) { P.slot[0].iB.array[P.slot[1] * 4 + 2] = Math.max(0.001, P.fade); P.slot[0].dirtyB = true; } if (P.slot2) { P.slot2[0].iB.array[P.slot2[1] * 4 + 2] = -Math.max(0.001, P.fade); P.slot2[0].dirtyB = true; } if (P.fade >= 1) fading.splice(i, 1); }
     for (const b of all) { if (b.dirty) { b.dirty = false; b.m.instanceMatrix.needsUpdate = true; } if (b.dirtyB) { b.dirtyB = false; b.iB.needsUpdate = true; } }

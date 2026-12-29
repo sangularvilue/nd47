@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { Geo, foil } from './geo.js';
 import { lancet, lobed, plate } from './basilica_leaf.js';
-import { BUFF, COPE, PALE, mulc, T, slab, rect } from './basilica_shapes.js';
+import { BUFF, COPE, PLINTH, rock, mulc, T, slab, rect } from './basilica_shapes.js';
 import { flipInto } from './basilica_portal.js';
 
 const o = (c) => ({ c }), LEAD = { c: [0.17, 0.175, 0.185], e: [0.25, 0.62, 0, 0] }, IRON = { c: [0.022, 0.023, 0.025], e: [0.2, 0.5, 0, 0] }, REVEAL = [0.46, 0.375, 0.265], W1 = { c: [1, 1, 1] };
@@ -125,7 +125,7 @@ function buttress(K, x, z, dir, w, st, lod, y0 = -0.8) {
     // weathering: thick slab with a drip, sides flush
     const e = 0.05, t = 0.10, P = [[r + e, top - 0.03], [r + e, top + 0.06], [nx - 0.02, top + s + t + 0.02], [nx - 0.02, top + s - 0.05]], c = o(COPE); const X = h + 0.035; for (let k = 0; k < 3; k++) { const [a, b] = [P[k], P[k + 1]]; if (k === 2) break; S.quad([-X, a[1], a[0]], [X, a[1], a[0]], [X, b[1], b[0]], [-X, b[1], b[0]], c); } S.quad([-X, P[0][1], 0], [X, P[0][1], 0], [X, P[0][1], P[0][0]], [-X, P[0][1], P[0][0]], o(mulc(COPE, 0.7)));
     for (const q of [-1, 1]) { const Q = P.map(([a, b]) => [q * X, b, a]); S.quad(...(q > 0 ? [Q[0], Q[3], Q[2], Q[1]] : [Q[3], Q[0], Q[1], Q[2]]), c); } y = top; });
-  { const r = st[0][0], b = 0.075; S.box(-h - b, h + b, y0, 0.86, back, r + b, { ...o(PALE), e: [0.7, 0.9, 0, 0] }, lod ? 0 : 0.03, 'b'); const q = [[r + b, 0.86], [r, 0.97]]; S.quad([-h - b, 0.86, r + b], [h + b, 0.86, r + b], [h, 0.97, r], [-h, 0.97, r], o(COPE)); void q; for (const s of [-1, 1]) S.quad(...(s > 0 ? [[h + b, 0.86, r + b], [h + b, 0.86, 0], [h, 0.97, 0], [h, 0.97, r]] : [[-h - b, 0.86, 0], [-h - b, 0.86, r + b], [-h, 0.97, r], [-h, 0.97, 0]]), o(COPE)); }
+  { const r = st[0][0], b = 0.075; S.box(-h - b, h + b, y0, 0.86, back, r + b, { ...o(mulc(PLINTH, 1.1)), e: [0.7, 0.9, 0, 0] }, lod ? 0 : 0.03, 'b'); const q = [[r + b, 0.86], [r, 0.97]]; S.quad([-h - b, 0.86, r + b], [h + b, 0.86, r + b], [h, 0.97, r], [-h, 0.97, r], o(COPE)); void q; for (const s of [-1, 1]) S.quad(...(s > 0 ? [[h + b, 0.86, r + b], [h + b, 0.86, 0], [h, 0.97, 0], [h, 0.97, r]] : [[-h - b, 0.86, 0], [-h - b, 0.86, r + b], [-h, 0.97, r], [-h, 0.97, 0]]), o(COPE)); }
   const m = T(x, 0, z, Math.atan2(dir[0], dir[1])); K.brick.merge(g, m); K.stone.merge(S, m);
 }
 const unit = ([a, b]) => { const l = Math.hypot(a, b); return [a / l, b / l]; };
@@ -150,8 +150,8 @@ function walls(K, lod) {
   const strip = (a, b, f, y1) => { const m = frame(a, b), l = len(a, b), g = new Geo(), n = 40, P = []; for (let i = 0; i <= n; i++) { const q = new THREE.Vector3(l * i / n, 0, 0.02).applyMatrix4(m); P.push([l * i / n, Math.min(y1, f(q.x, q.z) - 0.2)]); } brickFace(g, [...P, [l, y1], [0, y1]], [], 0, 0); K.brick.merge(g, m); };
   const chapelsAt = (u, v) => Math.max(LOW + 0.1, height(ROOFS[0], u, v), height(ROOFS[1], u, v)); strip([10.25, 0.95], [10.25, GABLE], chapelsAt, AISLE + 0.45); strip([5.6, GABLE], [5.6, -17.2], (u, v) => Math.max(LOW, height(ROOFS[2], u + 0.05, v)), HIGH + 0.4);
   // plinth of coursed stone, string course under the sills
-  const low = [...RING, ...LADY.slice(1)], ST = { ...o(PALE), e: [0, 0, 0, 0] };
-  course(K.stone, low, [[0.07, -0.8], [0.07, 0.80], [0.055, 0.86], [0.0, 0.93]], ST, { L: 0.8 }); if (!lod) course(K.stone, low, [[0.0, 0.42], [0.078, 0.425], [0.078, 0.435], [0.0, 0.44]], o(mulc(PALE, 0.55)));
+  const low = [...RING, ...LADY.slice(1)], ST = { ...o(mulc(PLINTH, 1.1)), e: [0, 0, 0, 0] };
+  course(K.stone, low, [[0.07, -0.8], [0.07, 0.80], [0.055, 0.86], [0.0, 0.93]], ST, { L: 0.8 }); if (!lod) for (let i = 0; i + 1 < low.length; i++) { rock(K.stone, low[i], low[i + 1], i * 17, { rows: [-0.3, 0.16, 0.42], off: 0.07, step: 0.17 }); rock(K.stone, low[i], low[i + 1], i * 17 + 9, { rows: [0.43, 0.62, 0.80], top: [0.93, 0.07], off: 0.07, step: 0.17 }); } // rock-faced like the photographed foot of the aisles
   course(K.stone, low, lod ? [[0, 3.02], [0.07, 3.05], [0.07, 3.12], [0, 3.19]] : [[0.0, 3.00], [0.035, 3.01], [0.055, 3.045], [0.085, 3.06], [0.085, 3.115], [0.0, 3.19]], o(COPE), { L: 0.9 });
   // eaves
   for (let i = 0; i + 1 < RING.length; i++) corbels(K, RING[i], RING[i + 1], i ? LOW : AISLE, lod, i ? null : (u, v) => v < 5.5); corbels(K, [10.25, 0.9], [10.25, GABLE], AISLE, lod, (u, v) => chapelsAt(u, v) < AISLE - 0.75);
@@ -181,7 +181,7 @@ function middle(K, lod) {
   // the bay: three brick sides, lean-to roof in slate, eaves like the rest on a smaller scale
   const { hw, v: z, y: E } = BAY, w0 = LADY[3][1], P = [[hw, w0 + 0.2], [hw, z], [-hw, z], [-hw, w0 + 0.2]], k = 1.05, yr = E + k * (w0 - z + 0.28); let s = 0;
   for (let i = 0; i < 3; i++) { const g = new Geo(), l = len(P[i], P[i + 1]), side = i !== 1; brickFace(g, side ? [[0, -0.8], [l, -0.8], [l, i ? yr + 0.2 : E + 0.2], [0, i ? E + 0.2 : yr + 0.2]].map(([x, h]) => [x, h]) : [[0, -0.8], [l, -0.8], [l, E + 0.25], [0, E + 0.25]], [], 0, s); s += l; K.brick.merge(g, frame(P[i], P[i + 1])); }
-  course(S, P, [[0.07, -0.8], [0.07, 0.80], [0.055, 0.86], [0.0, 0.93]], o(PALE), { L: 0.8 }); course(S, P, [[0.0, 3.00], [0.035, 3.01], [0.055, 3.045], [0.085, 3.06], [0.085, 3.115], [0.0, 3.19]], o(COPE), { L: 0.9 });
+  course(S, P, [[0.07, -0.8], [0.07, 0.80], [0.055, 0.86], [0.0, 0.93]], o(mulc(PLINTH, 1.1)), { L: 0.8 }); course(S, P, [[0.0, 3.00], [0.035, 3.01], [0.055, 3.045], [0.085, 3.06], [0.085, 3.115], [0.0, 3.19]], o(COPE), { L: 0.9 });
   corbels(K, P[1], P[2], E, lod); course(S, [P[1], P[2]], CROWN, o(BUFF), { y: E - 0.03 }); course(K.metal, [[hw + 0.2, z], [-hw - 0.2, z]], lod ? [[0.28, -0.1], [0.4, -0.05], [0.4, 0.05], [0.3, -0.03]] : GUT(0.28), LEAD, { y: E });
   { const X = hw + 0.14, a = [X, E, z - 0.28], b = [-X, E, z - 0.28], c2 = [-X, yr, w0 - 0.0], d = [X, yr, w0], l = Math.hypot(1, k), n = [0, 1 / l, -k / l]; for (const q of [a, b, c2, a, c2, d]) K.slate.vert(q, n, W1.c, [q[0] * 0.222, q[2] * 0.222], [0, 0, 0, 0]); K.metal.quad([X, yr - 0.01, w0 - 0.02], [-X, yr - 0.01, w0 - 0.02], [-X, yr + 0.17, w0 - 0.02], [X, yr + 0.17, w0 - 0.02], LEAD);
     for (const e of [-1, 1]) { const A = [e * X, E - 0.10, z - 0.28], B = [e * X, yr - 0.10, w0], C = [e * X, yr + 0.02, w0], D = [e * X, E + 0.02, z - 0.28]; S.quad(...(e > 0 ? [B, A, D, C] : [A, B, C, D]), o(COPE)); } }

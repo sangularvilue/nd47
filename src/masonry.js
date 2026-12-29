@@ -105,11 +105,12 @@ export const GLASS_GLSL = NOISE + `
       // how a whole window hangs in its wall, by its number: hardly two in one plane, one in twelve a hand's breadth ajar
       vec2 winTilt(float id) { float a = mH(vec2(id, 21.0)); return (vec2(mH(vec2(id, 3.0)), mH(vec2(id, 8.0))) - 0.5) * 4.6 + vec2(a > 0.92 ? (a - 0.96) * 160.0 : 0.0, 0.0); }
       // The same with what stands opposite, which the one cube of the campus is too far off to know: crowns some 26 m before the wall, sky over and between them. Lit from behind for windows to the south, in the sun for those to the north
+      float glTree = 1.0; // 0: no tree stands opposite (opposite.js)
       vec4 glassAt(vec3 P, vec3 V, vec3 Ng, vec3 N) {
         vec4 g = glassLook(V, Ng); if (abs(N.y) > 0.5) return g; g.a = min(1.0, g.a * 0.90 + 0.015); // clean glass sends back a tenth, square on
         g.rgb = mix(g.rgb, dot(g.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.96, 1.0, 1.05), 0.40); // panes keep about half the colour of the sky they show (seven pages of tour.nd.edu, pane against sky)
         vec3 R = reflect(V, Ng), T = normalize(vec3(N.z, 0.0, -N.x)), H = P + R * min(26.0 / max(dot(R, N), 0.04), 170.0); float u = dot(H, T) + floor(dot(P, N) / 9.0) * 31.0, D = distance(P, cameraPosition), near = 1.0 - smoothstep(35.0, 90.0, D);
-        float c = mN(vec2(u * 0.105, 3.5)), b = mN(vec2(u * 0.42, H.y * 0.42)), l = mix(0.5, mN(vec2(u, H.y) * 2.3), near), top = mix(3.0, 21.0, smoothstep(0.18, 0.72, c)) + (b - 0.5) * 6.0 + (l - 0.5) * 1.6, e = 0.35 + 0.012 * D;
+        float c = mN(vec2(u * 0.105, 3.5)), b = mN(vec2(u * 0.42, H.y * 0.42)), l = mix(0.5, mN(vec2(u, H.y) * 2.3), near), top = mix(3.0, 21.0, smoothstep(0.18, 0.72, c) * glTree) + (b - 0.5) * (2.0 + 4.0 * glTree) + (l - 0.5) * 1.6, e = 0.35 + 0.012 * D;
         float tree = (1.0 - smoothstep(top - e, top + e, H.y)) * smoothstep(-2.5, -0.5, H.y) * (1.0 - 0.7 * smoothstep(0.70, 0.86, b) * smoothstep(3.0, 7.0, H.y)), sunny = clamp(-dot(N, uGlSun) * 1.6, 0.0, 1.0);
         g.rgb = mix(g.rgb, mix(vec3(0.040, 0.050, 0.030), vec3(0.085, 0.092, 0.042), sunny * (0.25 + 0.75 * b)) * (0.55 + 0.9 * l), tree * 0.94); return g; }`;
 export const glassUniforms = (sh) => { sh.uniforms.uSurr = MAS.cube; sh.uniforms.uSurrOn = MAS.on; sh.uniforms.uGlSun = MAS.sun; };
