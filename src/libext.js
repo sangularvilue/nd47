@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mulberry } from './geo.js';
+import { mulberry, outset } from './geo.js';
 import { baseOf } from './terrain.js';
 import { SURF } from './surface.js';
 import { limestone, patch } from './materials.js';
@@ -25,6 +25,13 @@ const PAVED = [[-12.6, 11.6, -2, 27.5], [-27, 26, 26.4, 34.2]];
 export const forecourt = (door) => { const f = libFrame(door); return PAVED.map(([a, b, c, d]) => [f.at(a, d + 0.6), f.at(b, d + 0.6), f.at(b, c), f.at(a, c)]); };
 export function libraryTrees(door) { const f = libFrame(door), rng = mulberry(1964), l = []; for (const [a, b, c, d] of beds) for (const x of [a + 1.7, b - 1.7]) for (const z of [c + 1.5, d - 1.5]) { const p = f.at(x, z); l.push([p[0], p[1], 0.36 + rng() * 0.07, 0, 'callery']); } return l; }
 
+// signs as strokes in metres round the middle: crosses, monograms, fish, anchor, star, crown, sun, door, ear of wheat, staff, lamp, book, ship, cup, tree, spring
+const EMBLEMS = (() => { const T2 = Math.PI * 2, arc = (x, y, r, a, b, n = 10, k = 1) => Array.from({ length: n + 1 }, (_, i) => { const t = (a + (b - a) * i / n) * T2; return [x + Math.cos(t) * r, y + Math.sin(t) * r * k]; }), L = (...p) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; }, ray = (n, a, b, o = 0) => Array.from({ length: n }, (_, i) => { const t = (i + o) / n * T2; return [[Math.cos(t) * a, Math.sin(t) * a], [Math.cos(t) * b, Math.sin(t) * b]]; });
+  return [[L(0, -0.45, 0, 0.45), L(-0.27, 0.16, 0.27, 0.16)], [L(0, -0.45, 0, 0.45), L(-0.26, -0.26, 0.26, 0.2), L(-0.26, 0.2, 0.26, -0.26), [...arc(0, 0.31, 0.14, 0.25, -0.25, 8)]], [L(-0.28, -0.4, 0, 0.42, 0.28, -0.4), L(-0.17, -0.08, 0.17, -0.08)], [[[-0.3, -0.38], [-0.12, -0.38], ...arc(0, 0.06, 0.3, 0.68, -0.18, 14), [0.12, -0.38], [0.3, -0.38]]],
+    [Array.from({ length: 15 }, (_, i) => [-0.42 + i * 0.056, 0.17 * Math.sin(Math.PI * i / 12.2)]), Array.from({ length: 15 }, (_, i) => [-0.42 + i * 0.056, -0.17 * Math.sin(Math.PI * i / 12.2)]), arc(-0.26, 0.03, 0.02, 0, 1, 6)], [L(0, -0.4, 0, 0.3), L(-0.17, 0.2, 0.17, 0.2), arc(0, 0.37, 0.07, 0, 1, 8), arc(0, -0.1, 0.31, 0.5, 1, 10), L(-0.38, -0.02, -0.31, -0.1, -0.22, -0.04), L(0.38, -0.02, 0.31, -0.1, 0.22, -0.04)], [L(0, 0.42, 0.36, -0.2, -0.36, -0.2, 0, 0.42), L(0, -0.42, 0.36, 0.2, -0.36, 0.2, 0, -0.42)], [L(-0.36, -0.24, -0.4, 0.26, -0.18, 0.02, 0, 0.34, 0.18, 0.02, 0.4, 0.26, 0.36, -0.24, -0.36, -0.24), L(-0.35, -0.14, 0.35, -0.14)],
+    [arc(0, 0, 0.18, 0, 1, 14), ...ray(12, 0.24, 0.42)], [L(-0.26, -0.42, -0.26, 0.12), [...arc(0, 0.12, 0.26, 0.5, 0, 10)], L(0.26, 0.12, 0.26, -0.42), L(-0.34, -0.42, 0.34, -0.42), L(0, -0.42, 0, 0.38)], [L(0, -0.45, 0, 0.2), ...[0, 1, 2, 3].flatMap((i) => [L(0, i * 0.11 - 0.12, 0.12, i * 0.11, 0.02, i * 0.11 + 0.02), L(0, i * 0.11 - 0.12, -0.12, i * 0.11, -0.02, i * 0.11 + 0.02)]), L(0, 0.2, 0, 0.42)], [[[0, -0.45], [0, 0.2], ...arc(0.13, 0.22, 0.13, 0.5, -0.12, 10)]],
+    [L(-0.3, -0.1, 0.34, 0.02), arc(0, -0.08, 0.3, 0.5, 1, 9), [...arc(-0.24, 0.12, 0.09, 0.7, 0.05, 6), [-0.2, 0.36]], L(-0.12, -0.4, 0.12, -0.4)], [L(0, -0.24, -0.4, -0.16, -0.4, 0.28, 0, 0.2, 0.4, 0.28, 0.4, -0.16, 0, -0.24, 0, 0.2)], [[...arc(0, -0.06, 0.38, 0.52, 0.98, 10), [-0.38, -0.06]], L(0, -0.06, 0, 0.42), L(-0.2, 0.22, 0.2, 0.22), L(0, 0.38, 0.28, 0.02, 0, 0.02)], [arc(0, 0.22, 0.22, 0.5, 1, 10), L(-0.24, 0.22, 0.24, 0.22), L(0, 0, 0, -0.34), L(-0.18, -0.36, 0.18, -0.36), arc(0, 0.34, 0.08, 0, 1, 8)],
+    [L(0, -0.44, 0, 0.36), L(0, -0.1, 0.28, 0.14), L(0, -0.1, -0.28, 0.14), L(0, 0.08, 0.2, 0.32), L(0, 0.08, -0.2, 0.32), L(-0.2, -0.44, 0.2, -0.44)], [0.2, 0, -0.2].map((y) => Array.from({ length: 17 }, (_, i) => [-0.4 + i * 0.05, y + 0.05 * Math.sin(i * 0.785)])), [arc(0, 0, 0.36, 0, 1, 18), L(0, -0.36, 0, 0.36), L(-0.36, 0, 0.36, 0)], [L(0, -0.2, 0, 0.2), L(-0.2, 0, 0.2, 0), L(-0.4, -0.4, 0.4, -0.4, 0.4, 0.4, -0.4, 0.4, -0.4, -0.4)]]; })();
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const ctex = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
 function normalFrom(src, k) { // height (grey canvas) -> tangent normals
@@ -46,7 +53,6 @@ function ashlar(N) { // split-face roman-proportioned stone, long and thin; tile
   for (let r = 0; r < rows; r++) { let x = -rng() * N * 0.08; const m = N / 700; while (x < N) { const w = N * (0.045 + rng() * 0.1), p = P[(rng() * rng() * P.length) | 0], j = 0.88 + rng() * 0.22, e = 150 + rng() * 90; for (const o of [0, -N]) { if (x + o + w < 0) continue; g.fillStyle = `rgb(${p.map((q) => (q * j) | 0)})`; g.fillRect(x + o + m, r * rh + m, w - 2 * m, rh - 2 * m); k.fillStyle = `rgb(${e | 0},${e | 0},${e | 0})`; k.fillRect(x + o + m, r * rh + m, w - 2 * m, rh - 2 * m); for (let q = 0; q < 5; q++) { const a = x + o + rng() * w, b = r * rh + rng() * rh; g.fillStyle = `rgba(${rng() < 0.5 ? '70,50,30' : '240,225,195'},0.13)`; g.fillRect(a, b, rng() * w * 0.4, rh * 0.3); k.fillStyle = `rgba(${rng() < 0.5 ? '0,0,0' : '255,255,255'},0.22)`; k.fillRect(a, b, rng() * w * 0.5, rh * 0.35); } } x += w; } }
   return { map: ctex(c), normalMap: normalFrom(h, 1.6) };
 }
-function granite(N, base, dark, light) { const rng = mulberry(5), [c, g] = cv(N, N); g.fillStyle = base; g.fillRect(0, 0, N, N); for (let i = 0; i < N * N / 7; i++) { g.fillStyle = rng() < 0.55 ? dark : light; const s = 1 + rng() * 2.2; g.fillRect(rng() * N, rng() * N, s, s); } return ctex(c); }
 function flamed(N, base) { // granite with a flamed face: angular grains of feldspar, quartz and mica a few millimetres across, each standing at its own height
   const rng = mulberry(5), [c, g] = cv(N, N), [h, k] = cv(N, N), P = [['#a08b80', 0.30], ['#b7a79c', 0.22], ['#8b7a72', 0.22], ['#6d625d', 0.13], ['#3b3431', 0.13]]; g.fillStyle = base; g.fillRect(0, 0, N, N); k.fillStyle = '#808080'; k.fillRect(0, 0, N, N);
   for (let i = 0; i < N * N / 7; i++) { let v = rng(), q = P[0][0], b = 0; for (const [t, w] of P) { q = t; if ((v -= w) <= 0) break; b++; } const x = rng() * N, y = rng() * N, r = (0.7 + rng() * rng() * 2.3) * N / 512, a = rng() * 6.28, z = (b === 4 ? 70 : 105 + rng() * 110) | 0; g.fillStyle = q; k.fillStyle = `rgb(${z},${z},${z})`;
@@ -104,22 +110,22 @@ export function buildLibraryExterior(data, scene, T) {
   const door = data.libDoor, tower = data.buildings.find((b) => b.id === 1185999646), base = data.buildings.find((b) => b.id === 16109833), F = libFrame(door), lite = T.lite;
   const root = new THREE.Group(); root.position.set(door.face[0], baseOf(base), -door.face[1]); root.rotation.y = F.a; scene.add(root);
   const S = slabs(lite ? 512 : 1024), A = ashlar(lite ? 512 : 1024), std = (o) => new THREE.MeshStandardMaterial(o);
-  const pinkG = flamed(lite ? 256 : 512, '#8d7d75'), darkG = granite(256, '#5b4d46', '#352d2a', '#84736a');
+  const pinkG = flamed(lite ? 256 : 512, '#8d7d75');
   const Y0 = baseOf(base), W_ = (m, key, o) => weathered(m, key, Y0, o);
   const M = {
     slab: W_(limestone(std({ ...S, roughness: 0.84, color: 0xd9d4ca, normalScale: new THREE.Vector2(1.5, 1.5) })), 'slab', { top: SHO - 0.55, run: 14, cells: [8, 12], grey: 0.68, amount: 1.6, damp: 0 }), rib: W_(limestone(std({ color: 0xb8a98c, roughness: 0.82 })), 'rib', { top: CR - 0.4, run: 5, grey: 0.25, damp: 0 }),
     brick: W_(std({ ...A, roughness: 0.95, color: 0xd6cdbd, normalScale: new THREE.Vector2(1.7, 1.7) }), 'ash', { top: TOPP - 0.3, run: 4.2, grey: 0.48, amount: 1.15, damp: 0 }), cap: W_(limestone(std({ color: 0xb8ad98, roughness: 0.84 })), 'cap', { grey: 0.3, damp: 0, amount: 0.8 }),
-    dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0x9c958a, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ map: darkG, roughness: 0.42 }), 'wallg', { damp: 0.5, amount: 0.6 }),
+    dark: std({ color: 0x1c1a18, roughness: 0.42, metalness: 0.55 }), soffit: soffitSkin(std({ color: 0x9c958a, roughness: 0.92 })), gran: W_(std({ ...pinkG, roughness: 0.66 }), 'gran', { damp: 0.8, amount: 0.7 }), wallG: W_(std({ ...pinkG, color: 0xd2cbc6, roughness: 0.5 }), 'wallg', { damp: 0.6, amount: 0.7 }), gild: std({ color: 0xd8a040, roughness: 0.42, metalness: 0.45 }),
     glass: hallGlass(std({ color: 0x04050a, roughness: 0.05 }), Y0), roof: roofPatch(std({ color: 0xffffff, roughness: 1 }), 'flat', { tone: [2, 0.55, F.a, 0.31] }), pave: W_(std({ ...pavers(lite ? 512 : 1024), roughness: 0.93 }), 'pave', { amount: 0.8 }), soil: std({ color: 0x3a2f25, roughness: 1 }),
   }, G = Object.fromEntries([...Object.keys(M), 'eased'].map((k) => [k, []])); M.eased = M.gran; for (const k of ['brick', 'roof', 'cap', 'glass', 'wallG']) M[k].shadowSide = THREE.DoubleSide; // single sheets: without it the podium throws no shadow on the walls under it
   // box with uvs in metres / tile
-  const TILE = { slab: 9.6, brick: 4, gran: 0.9, eased: 0.9, wallG: 1.1, pave: 4.8 };
+  const TILE = { slab: 9.6, brick: 4, gran: 0.9, eased: 0.9, wallG: 0.9, pave: 4.8 };
   const far = []; // plain boxes that stand in for the eased stone from 110 m
   const uvM = (g, t) => { const p = g.attributes.position, n = g.attributes.normal, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); u[i * 2] = (ay > 0.7 ? p.getX(i) : ax > az ? -p.getZ(i) * Math.sign(n.getX(i)) : p.getX(i) * Math.sign(n.getZ(i) || 1)) / t; u[i * 2 + 1] = (ay > 0.7 ? p.getZ(i) : p.getY(i)) / t; } g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g; };
   const add = (k, g) => { g = g.index ? g.toNonIndexed() : g; G[k].push(uvM(g, TILE[k] || 2)); };
   const box = (k, x0, x1, y0, y1, z0, z1) => add(k, new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
   const arris = (k, x0, x1, y0, y1, z0, z1, r = 0.018) => { far.push(uvM(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).toNonIndexed(), TILE[k])); add(k, new RoundedBoxGeometry(x1 - x0, y1 - y0, z1 - z0, 1, r).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); }; // cut stone with its edges eased
-  const face = (k, a, b, y0, y1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) return; add(k, new THREE.PlaneGeometry(L, y1 - y0).rotateY(Math.atan2(-(b[1] - a[1]), b[0] - a[0])).translate((a[0] + b[0]) / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2)); };
+  const face = (k, a, b, y0, y1) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.003) return; add(k, new THREE.PlaneGeometry(L, y1 - y0).rotateY(Math.atan2(-(b[1] - a[1]), b[0] - a[0])).translate((a[0] + b[0]) / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2)); };
 
   // ---------- tower ----------
   const bay = 14.9, yb = MB;
@@ -142,7 +148,7 @@ export function buildLibraryExterior(data, scene, T) {
   // ---------- the mural ----------
   if (T.wordOfLife?.map) {
     // About 4,000 traced stones. Each one takes its own piece (offset and turn) of a granite sheet, its own polish, and sits a hair out of true.
-    const { map, stones, gold, granite } = T.wordOfLife, mat = patch(std({ map, roughness: 0.3, metalness: 0, envMapIntensity: 1 }), 'mural', (sh) => {
+    const { map, stones, gold, granite } = T.wordOfLife, mat = patch(std({ map, roughness: 0.3, metalness: 0, envMapIntensity: 0.7 }), 'mural', (sh) => {
       Object.assign(sh.uniforms, { tStone: { value: stones }, tGold: { value: gold }, tGran: { value: granite } });
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tStone, tGold, tGran; float muPolish, muGold, muHash, muW;')
         .replace('#include <map_fragment>', `#include <map_fragment>
@@ -152,8 +158,9 @@ export function buildLibraryExterior(data, scene, T) {
           float v = sp < 0.5 ? g.r : sp < 1.5 ? g.g : g.b, k = (0.35 + 1.05 * grain) * (1.0 - muGold);
           float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb * (1.0 + (v - 0.5) * 1.5 * k) + (v - 0.5) * 0.05 * k); // feldspar and mica also show in the dark stones
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, 0.99, 0.95), clamp((v - 0.5) * 2.0, -1.0, 1.0) * k * step(l, 0.6));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.6, 0.17) * clamp(0.5 + 0.8 * l + (g.r - 0.5) * 0.6, 0.0, 1.0), muGold); }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(muPolish, 0.26, muGold);')
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.6, 0.17) * clamp(0.5 + 0.8 * l + (g.r - 0.5) * 0.6, 0.0, 1.0), muGold);
+          diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.28)) * 0.86; } // the traced picture is lighter and flatter than the stones in the photographs`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(max(muPolish, 0.36), 0.28, muGold);')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = muGold * 0.75;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + vec3(fract(muHash * 57.3) - 0.5, fract(muHash * 133.7) - 0.5, 0.0) * 0.022 * (1.0 - smoothstep(0.08, 0.3, muW)));');
     });
@@ -181,19 +188,31 @@ export function buildLibraryExterior(data, scene, T) {
 
   // ---------- ground floor: dark granite, tall glass, granite piers ----------
   const inn = (x, y) => (x - door.face[0]) * door.dir[0] + (y - door.face[1]) * door.dir[1], NORTH = [inn(421.6, -20.46) + 4.2, inn(416.2, -20.74) - 4.2]; // the two surveyed doors on the north side (OpenStreetMap) stand in a glazed stretch like that of the south court: a guess, no picture shows this side
+  // twenty plain symbols of Christ are engraved in the granite round the ground floor and gilded (same pages): old common signs, drawn here from scratch; which ones, their size and places are assumed
+  const COURSES = [1.42, 2.82], emblem = (k, p, d) => { const lines = EMBLEMS[k % EMBLEMS.length], w = 0.02; for (const l of lines) for (let j = 0; j + 1 < l.length; j++) { const [x0, y0] = l[j], [x1, y1] = l[j + 1], q = Math.hypot(x1 - x0, y1 - y0); if (q < 1e-4) continue; const nx = -(y1 - y0) / q * w, ny = (x1 - x0) / q * w, ex = (x1 - x0) / q * w * 0.5, ey = (y1 - y0) / q * w * 0.5, V = (x, y) => [p[0] + d[0] * x, 2.12 + y, p[1] + d[1] * x], A = V(x0 - ex - nx, y0 - ey - ny), B = V(x1 + ex - nx, y1 + ey - ny), C = V(x1 + ex + nx, y1 + ey + ny), D = V(x0 - ex + nx, y0 - ey + ny), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B, ...C, ...A, ...C, ...D], 3)); g.computeVertexNormals(); add('gild', g); } };
   const W2 = 2.6, HD = door.height + 0.2;
   for (let i = 0; i < LOW.length; i++) {
     const a = LOW[i], b = LOW[(i + 1) % LOW.length], entr = i === 2, glazed = entr || i === 1 || i === 3, top = entr ? MB : SOFF + 0.05, L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], P = (s, e = 0) => [a[0] + d[0] * s - d[1] * e, a[1] + d[1] * s + d[0] * e];
     const k = glazed ? 'glass' : 'wallG';
     if (i === 6) { const [p, q] = NORTH.map((x) => a[0] - x); face(k, P(0), P(p), 0, top); face('glass', P(p), P(q), 0, top); face(k, P(q), P(L), 0, top); for (let s = p, n = Math.round((q - p) / 1.62), j = 0; j <= n; j++, s = p + (q - p) * j / n) { const e = P(s, 0.02); box('dark', e[0] - 0.045, e[0] + 0.045, 0, top, e[1] - 0.07, e[1] + 0.07); } box('dark', a[0] - q, a[0] - p, 2.7, 2.84, a[1] - 0.07, a[1] + 0.04); }
     else if (entr) { const c = -a[0]; face(k, P(0), P(c - W2 - 0.1), 0, top); face(k, P(c + W2 + 0.1), P(L), 0, top); face(k, P(c - W2 - 0.1), P(c + W2 + 0.1), HD, top); } else face(k, a, b, 0, top);
-    const step = glazed ? 1.62 : 3.2; for (let s = entr ? (-a[0]) % step : step; s < L; s += step) { if (i === 6 && a[0] - s < NORTH[0] && a[0] - s > NORTH[1]) continue; if (entr && Math.abs(s + a[0]) < W2) { const q = P(s, 0.03); box('dark', q[0] - 0.04, q[0] + 0.04, HD, top, q[1] - 0.05, q[1] + 0.05); continue; } const q = P(s, 0.02), w = glazed ? 0.045 : 0.008; box('dark', q[0] - (Math.abs(d[0]) > 0.5 ? w : 0.07), q[0] + (Math.abs(d[0]) > 0.5 ? w : 0.07), 0, top, q[1] - (Math.abs(d[0]) > 0.5 ? 0.07 : w), q[1] + (Math.abs(d[0]) > 0.5 ? 0.07 : w)); }
+    const step = glazed ? 1.62 : 1.6; for (let s = entr ? (-a[0]) % step : step; s < L; s += step) { if (i === 6 && a[0] - s < NORTH[0] && a[0] - s > NORTH[1]) continue; if (entr && Math.abs(s + a[0]) < W2) { const q = P(s, 0.03); box('dark', q[0] - 0.04, q[0] + 0.04, HD, top, q[1] - 0.05, q[1] + 0.05); continue; } if (!glazed) { face('dark', P(s - 0.0035, 0.0032), P(s + 0.0035, 0.0032), 0, top); continue; } const q = P(s, 0.02), w = 0.045; box('dark', q[0] - (Math.abs(d[0]) > 0.5 ? w : 0.07), q[0] + (Math.abs(d[0]) > 0.5 ? w : 0.07), 0, top, q[1] - (Math.abs(d[0]) > 0.5 ? 0.07 : w), q[1] + (Math.abs(d[0]) > 0.5 ? 0.07 : w)); }
+    if (!glazed) { // the first floor and its columns are clad in the same tweed granite (history pages of the university): slabs in three courses, the joints assumed
+      const cut = i === 6 ? [[0, a[0] - NORTH[0]], [a[0] - NORTH[1], L]] : [[0, L]]; for (const y of COURSES) for (const [p, q] of cut) { const A = P(p, 0.003), B = P(q, 0.003); face('dark', A, B, y - 0.0035, y + 0.0035); }
+      if (i !== 6) for (let k = 0, s = 1.6 * (i === 0 || i === 4 ? 2.5 : 8.5); s < L - 1.5; s += 1.6 * (i === 0 || i === 4 ? 4 : 9)) { if (k < 6) emblem((i === 0 ? 0 : i === 4 ? 4 : i === 5 ? 8 : 14) + k++, P(s, 0.004), d); } }
     if (glazed) for (const y of entr ? [HD, 5.1] : [2.7]) { if (Math.abs(d[0]) > 0.5) box('dark', Math.min(a[0], b[0]), Math.max(a[0], b[0]), y, y + 0.14, a[1] - 0.04, a[1] + 0.07); else box('dark', a[0] - 0.07, a[0] + 0.07, y, y + 0.14, Math.min(a[1], b[1]), Math.max(a[1], b[1])); }
   }
   box('dark', -15, 15, MB - 1.75, MB - 0.02, -RECESS, 0.26); for (let x = -14.9; x < 14.9; x += 0.42) box('dark', x, x + 0.07, MB - 1.7, MB - 0.1, 0.25, 0.34); // black ribbed fascia under the mural
   arris('eased', -0.48, 0.48, -0.05, MB - 1.7, -0.75, 0.05); for (const x of [-7.2, 7.2]) arris('eased', x - 0.3, x + 0.3, -0.05, MB - 1.7, -0.6, 0);
   for (const s of [-1, 1]) { const x = s < 0 ? -12 : 11; box('gran', Math.min(x, x - s * 0.02) - 0.01, Math.max(x, x - s * 0.02) + 0.01, SOFF, MB - 1.7, -RECESS, 0); }
-  for (const [x, z] of COLS) arris('eased', x - 0.45, x + 0.45, -0.05, SOFF + 0.02, z - 0.45, z + 0.45);
+  for (const [x, z] of COLS) { arris('eased', x - 0.45, x + 0.45, -0.05, SOFF + 0.02, z - 0.45, z + 0.45); if (!lite) for (const y of COURSES) box('dark', x - 0.4505, x + 0.4505, y - 0.003, y + 0.003, z - 0.4505, z + 0.4505); }
+  { const g = new THREE.PlaneGeometry(29.8, RECESS + 0.2).rotateX(Math.PI / 2).translate(0, MB - 1.76, -RECESS / 2 + 0.1); add('soffit', g); } // plaster under the mural like that of the wings: a guess, but no black hole
+  { // kerb of the pool: granite blocks with eased edges on a bed of mortar (src/world.js draws the bed)
+    const pool = data.areas.find((q) => q.n === 'Hesburgh Library Reflecting Pool'), top0 = pool?.kerbTop; if (top0 != null) { const r = pool.o, o2 = outset(r, 0.62), top = top0 - Y0, lv = (pool.level ?? 0) - Y0, loc = ([x, y]) => [(x - door.face[0]) * door.dir[0] + (y - door.face[1]) * door.dir[1], (x - door.face[0]) * door.out[0] + (y - door.face[1]) * door.out[1]], mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      for (let i = 0; i < r.length; i++) { const j = (i + 1) % r.length, I = [loc(r[i]), loc(r[j])], O = [loc(o2[i]), loc(o2[j])], L = Math.hypot(I[1][0] - I[0][0], I[1][1] - I[0][1]), n = Math.round(L / 1.55), e = 0.003 / L;
+        const SEC = [[1, top - 0.55], [1, top - 0.02], [0.965, top], [0.035, top], [0, top - 0.02], [0, lv - 0.25]], pt = (t, [f, y]) => { const a = mix(I[0], I[1], t), b = mix(O[0], O[1], t), c = mix(a, b, f); return [c[0], y, c[1]]; }, pos = [], cw = (O[0][0] - I[0][0]) * (I[1][1] - I[0][1]) - (O[0][1] - I[0][1]) * (I[1][0] - I[0][0]) > 0;
+        for (let b = 0; b < n; b++) { const t0 = b / n + (b ? e : 0), t1 = (b + 1) / n - (b < n - 1 ? e : 0); for (let s = 0; s + 1 < SEC.length; s++) { const A = pt(t0, SEC[s]), B = pt(t1, SEC[s]), C = pt(t1, SEC[s + 1]), D = pt(t0, SEC[s + 1]); pos.push(...(cw ? [A, B, C, A, C, D] : [A, C, B, A, D, C]).flat()); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); add('gran', g); } } }
 
   // ---------- forecourt: brick paving, six raised beds (positions from lidar) ----------
   add('pave', new THREE.ShapeGeometry(shape([[-48.4, 26.8], [-27, 26.8], [-27, 34.2], [26, 34.2], [26, 26.8], [47.1, 26.8], [47.1, -68], [-48.4, -68]])).rotateX(-Math.PI / 2).translate(0, 0.07, 0));

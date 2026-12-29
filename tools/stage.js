@@ -24,7 +24,7 @@ installSoftShadows(sunDir, q.get('q') || 'ultra', q.has('lite'));
 const sky = makeSky(scene, renderer, sunDir, { clouds: at('assets/tex/clouds.webp') }); await sky.ready; scene.environmentIntensity = OUTDOORS.env;
 scene.add(new THREE.HemisphereLight(OUTDOORS.sky, OUTDOORS.ground, OUTDOORS.hemi));
 const sun = new THREE.DirectionalLight(SUN.color, SUN.direct); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
-const T = makeTextures(); T.lite = q.has('lite'); T.scan = q.has('noscans') ? {} : await loadScans(renderer, () => {}, at('assets/tex/')).catch(() => ({}));
+const T = makeTextures(); T.lite = q.has('lite'); T.scan = q.has('noscans') ? {} : await loadScans(renderer, () => {}, at('assets/tex/')).catch(() => ({}));  if (q.has('mural')) T.wordOfLife = T.scan.wordOfLife;
 const data = await (await fetch(at('data/campus.json'))).json();
 const bin = Uint8Array.from(atob(await (await fetch(at('data/dtm.b64.txt'))).text()), (c) => c.charCodeAt(0));
 TER.t = new Terrain(bin.buffer, data.bounds); const wantGrotto = /(^|,)grotto(,|$)/.test(q.get('m') || ''); if (wantGrotto) TER.t.cutGrotto(); if (q.has('water')) TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain')); // water=1: lakes at their level
@@ -41,7 +41,7 @@ let WORLD = null, WIN = null; if (q.has('bld')) {
   if (q.has('lib')) { data.libDoor = (await import('../src/library.js')).libraryDoor(data); const { forecourt } = await import('../src/libext.js'), lb = data.buildings.find((b) => b.id === 16109833); if (data.libDoor) for (const r of [lb.o, ...forecourt(data.libDoor)]) TER.t.flatten(r, lb.g - 223.0 - 0.04); }
   WORLD = buildWorld(data, T, scene, { sunDir }); if (q.get('tree') === 'data' && !(T.lite && q.has('all'))) window.__trees = data.trees; /* with those the halls' own planting adds */ data.trees = []; /* the ground has its rings round the trunks by now */ WIN = buildWindows(WORLD.windows, scene, { radius: 77, max: 2600, cast: true, mid: 200 });
 }
-if (q.has('lib')) { const { buildLibraryExterior } = await import('../src/libext.js'); if (data.libDoor) buildLibraryExterior(data, scene, T).traverse((o) => { for (const m of [o.material].flat()) if (m) installMaterial(m, null); }); } // lib=1 with bld=16109833,1185999646: the outside of the library, without the mural
+if (q.has('lib')) { const { buildLibraryExterior } = await import('../src/libext.js'); if (data.libDoor) buildLibraryExterior(data, scene, T).traverse((o) => { for (const m of [o.material].flat()) if (m) installMaterial(m, null); }); } // lib=1 with bld=16109833,1185999646: the outside of the library, without the mural; mural=1 hangs it
 let GRASS = null; if (WORLD && q.has('grass')) { const { buildGrass } = await import('../src/grass.js'); GRASS = buildGrass(scene, WORLD.maps, T.lite ? 'lite' : q.get('q') || 'ultra'); } // grass=1, with bld= and r=1: the blades round the camera, as on campus
 const extras = await buildExtras({ engine, scene, T, data, L: null, world: WORLD, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), film: q.has('film'), stage: !WORLD }, (q.get('m') || '').split(',').filter(Boolean));
 if (WORLD) scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.userData?.patches || m?.isMeshStandardMaterial) installMaterial(m, null); });
