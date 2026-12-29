@@ -95,7 +95,7 @@ export class GroundMaps {
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) for (const o of b.foot || [b.o]) this.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // foot: outlines of its wings, where the surveyed outline lies metres off the walls. Never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
-    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.lows(); this.feet(data.buildings); this.soften(); if (!kit.lite) this.drips(data);
+    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.corners(data.roads); this.lows(); this.feet(data.buildings); if (!kit.lite) this.fall(data.trees); this.soften(); if (!kit.lite) this.drips(data);
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
     if (kit.lite) this.slim(); else { this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1); }
   }
@@ -171,6 +171,24 @@ export class GroundMaps {
         const s = t * L + x0 + y0, v = 255 * (0.52 + 0.31 * val(s / 2.3)) * Math.max(0, 1 - Math.max(0, d - 0.45) / (0.7 + 0.6 * val(s / 5 + 40))); if (v > this.B[k * 4 + 3]) this.B[k * 4 + 3] = v; });
     }
   }
+  // where walks meet at a corner people step across it: thinner grass over a pace or so, seldom bare (the state's aerial shows no trodden paths on the quads, only worn tips)
+  corners(roads) {
+    const at = new Map(); for (const r of roads) if (r.f && r.t !== 'path') r.p.forEach((p, i) => { const k = Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), l = at.get(k) || at.set(k, []).get(k); for (const q of [r.p[i - 1], r.p[i + 1]]) if (q) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > 0.5) l.push([(q[0] - p[0]) / L, (q[1] - p[1]) / L, r.w / 2, p]); } });
+    for (const l of at.values()) for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) {
+      const [ax, ay, wa, p] = l[i], [bx, by, wb] = l[j], c = ax * bx + ay * by; if (c < -0.4 || c > 0.93) continue; const h = Math.sin(p[0] * 12.99 + p[1] * 78.23 + i * 5 + j) * 43758.5453, own = h - Math.floor(h); if (own < 0.3) continue;
+      const bl = Math.hypot(ax + bx, ay + by), sh = Math.sqrt((1 - c) / 2), d = Math.max(wa, wb) / sh + 0.5, x = p[0] + (ax + bx) / bl * d, y = p[1] + (ay + by) / bl * d, R = 1.5 + own; // a little inside the tip
+      this.near1([x, y], [x, y + 0.01], R, (k, e) => { const v = 255 * (0.30 + 0.45 * own) * (1 - e / R); if (v > this.B[k * 4 + 3]) this.B[k * 4 + 3] = v; });
+    }
+  }
+  // How thickly leaves lie, in the second channel of B from 128 up: under every broadleaf tree of the survey and downwind of it (east-south-east), gone some twenty metres past the crown
+  fall(trees) {
+    const wx = 0.936, wy = -0.351, d = new Float32Array(this.W1 * this.H1);
+    for (const [x, y, s, con] of trees || []) {
+      if (con) continue; const r = 4.8 * Math.max(0.5, Math.min(1.5, s)), F = r + 22, i0 = Math.max(0, Math.floor(x - r * 1.5 - this.X0)), i1 = Math.min(this.W1 - 1, Math.ceil(x + F - this.X0)), j0 = Math.max(0, Math.floor(y - F * 0.40 - r * 1.9 - this.Y0)), j1 = Math.min(this.H1 - 1, Math.ceil(y + r * 1.9 - this.Y0));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = this.X0 + i + 0.5 - x, v = this.Y0 + j + 0.5 - y, a = u * wx + v * wy, b = v * wx - u * wy, q = Math.max(0, a), g = r * 0.75 + q * 0.22, f = a < 0 ? Math.exp(-((a / (0.75 * r)) ** 2)) : 1; if (q > F) continue; d[j * this.W1 + i] += Math.exp(-((b / g) ** 2)) * f * (0.75 * Math.exp(-((q / (1.2 * r)) ** 2)) + 0.60 * (1 - q / F) ** 1.3); }
+    }
+    for (let k = 0; k < d.length; k++) if (d[k] > 0.004) this.B[k * 4 + 1] = 128 + 127 * (1 - Math.exp(-1.3 * d[k]));
+  }
   a1(i, j, ch) { const S = this.S; return this.A[((j * S + (S >> 1)) * this.W + i * S + (S >> 1)) * 4 + ch]; }
   lows() { // on paving the wear channel means "holds water": the spot sits below its surroundings
     for (let j = 6; j < this.H1 - 6; j++) for (let i = 6; i < this.W1 - 6; i++) {
@@ -227,26 +245,27 @@ export const LAWN_GLSL = `
   #endif
   // Everything that varies from place to place in a lawn, decided once. tint: mean canopy colour; dry: share of straw; live: is there turf;
   // thin: thatch showing between the plants; hgt: height factor; clo / fes: clover and coarse fescue patches; lay: which way it is combed (east, north)
-  struct Sward { vec3 tint; float dry, live, thin, bare, hgt, clo, fes, wood, mead; vec2 lay; };
+  struct Sward { vec3 tint; float dry, live, thin, bare, hgt, clo, fes, wood, mead, fall; vec2 lay; }; // fall: how thickly leaves lie, none 0 .. 1 under a crown
   float gAloft = 0.0; // 1 where the eye is so high that repeats of a few metres would line up into a checker
   float gMow = 1.0; // the mower's passes, 3 m up and back, fade before a pixel spans them: from a height they beat against the raster
   Sward sward(vec2 q, float sW, float sP, float sH, float sS, vec4 B, vec4 n1, vec4 n2, vec4 n3, vec4 n4) {
     Sward s; float hard = min(sW, sP); vec4 n5 = GN(mat2(0.8, 0.6, -0.6, 0.8) * q / 3.1); if (gAloft > 0.0) n5 = mix(n5, textureLod(uGN, vec2(0.5), 14.0), gAloft * 0.9); // tussocks, 5 to 20 cm: what a lawn is made of from ten metres up
+    s.fall = clamp(B.g * 2.0 - 1.004, 0.0, 1.0); float treed = smoothstep(0.03, 0.30, s.fall);
     s.wood = smoothstep(0.50, 0.85, B.b + (n3.r - 0.5) * 0.35); s.mead = smoothstep(0.12, 0.42, B.b) * (1.0 - s.wood);
     // feet cut corners and walk beside the slabs; the shade of a crown thins the sward
     float worn = B.a * 1.1 + smoothstep(0.12 + 0.55 * n2.b, 0.0, hard) * (0.18 + 0.85 * smoothstep(0.46, 0.66, n2.g * 0.55 + n3.b * 0.45)) + smoothstep(1.3, 0.1, hard) * 0.45 * smoothstep(0.45, 0.75, n2.b * 0.5 + n1.g * 0.5);
     s.bare = smoothstep(0.72, 1.30, worn + (n3.r - 0.5) * 0.45 + (n4.g - 0.5) * 0.45) * (1.0 - s.wood);
     float spot = n3.b * 0.55 + n4.b * 0.45, brd = n1.r * 0.6 + n2.g * 0.4;
-    s.dry = 0.04 + smoothstep(0.58, 0.85, n1.g * 0.55 + n2.r * 0.45) * 0.24 + smoothstep(0.60, 0.95, n2.b) * 0.14 + smoothstep(0.60, 0.76, n3.g * 0.42 + n4.r * 0.26 + n5.a * 0.32) * 0.22 + s.mead * 0.25; // watered and mown: evenly green, tired only in places
+    s.dry = 0.04 + smoothstep(0.58, 0.85, n1.g * 0.55 + n2.r * 0.45) * 0.24 + smoothstep(0.60, 0.95, n2.b) * 0.14 + smoothstep(0.60, 0.76, n3.g * 0.42 + n4.r * 0.26 + n5.a * 0.32) * 0.22 + s.mead * 0.25 + treed * 0.34 * smoothstep(0.40, 0.68, n2.a * 0.45 + n3.r * 0.40 + n1.b * 0.15); /* among trees the lawn is patched olive and dun, in the open an even green (aerial) */ // watered and mown: evenly green, tired only in places
     float crown = smoothstep(0.03, 0.15, B.a) * (1.0 - s.wood);
     s.thin = clamp(smoothstep(0.46, 0.72, spot) * (0.35 + 0.5 * s.dry) + smoothstep(0.34, 1.05, worn + (n3.g - 0.5) * 0.4) * 0.6 + s.mead * 0.35 + crown * (0.10 + 0.55 * smoothstep(0.35, 0.65, n3.g * 0.6 + n5.b * 0.4)), 0.0, 1.0);
     float rim = smoothstep(0.42, 0.06, sH + (n4.r - 0.5) * 0.30 + (n3.g - 0.5) * 0.20) * step(-0.2, sH) * (1.0 - s.wood); // beside a slab the soil is shallow, warm and trodden: a hand's breadth or two of drier, shorter, thinner grass
     s.dry = min(1.0, s.dry + 0.60 * rim); s.thin = min(1.0, s.thin + rim * (0.28 + 0.45 * n3.b));
     s.clo = smoothstep(0.515, 0.575, n3.b * 0.32 + n2.a * 0.40 + n4.r * 0.12 + n5.a * 0.16) * (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - s.bare);
     s.fes = smoothstep(0.60, 0.70, n3.r * 0.6 + n4.g * 0.25 + n2.r * 0.15) * (1.0 - s.clo);
-    // the mower: 1.52 m passes, up and back, wandering a little; and the lie that feet, rain and growth leave
-    vec2 w = q + (n1.rg - 0.5) * 1.2; float bar = smoothstep(-0.3, 0.3, sin(dot(w, vec2(0.966, 0.259)) * 2.067)) * 2.0 - 1.0; bar *= (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - 0.75 * crown) * smoothstep(0.7, 1.9, min(sH, 2.0)) * gMow; /* none in meadows, woods, under crowns or along the slabs, where the trimmer goes */
-    s.lay = vec2(-0.259, 0.966) * bar * 0.50 + (n3.rg - 0.5) * 0.8 + (n5.rg - 0.5) * 0.5 + (n2.gr - 0.5) * 0.4;
+    // the mower: 1.52 m passes, up and back, wandering a little, east and west as the aerial shows them on the South Quad, and only on open lawn; and the lie that feet, rain and growth leave
+    vec2 w = q + (n1.rg - 0.5) * 1.6 + (n2.rg - 0.5) * 0.35; float pass = w.y * 2.067, bar = smoothstep(-0.3, 0.3, sin(pass)) * 2.0 - 1.0, open = (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - treed) * gMow, wheel = smoothstep(0.93, 1.0, sin(pass * 2.0 + 0.6)) * smoothstep(0.35, 0.65, n2.g) * open; bar *= 0.55 * (1.0 - treed) * (1.0 - s.mead) * (1.0 - s.wood) * (1.0 - 0.75 * crown) * smoothstep(0.7, 1.9, min(sH, 2.0)) * gMow; /* none in meadows, woods, under crowns or along the slabs, where the trimmer goes */
+    s.dry = min(1.0, s.dry + 0.10 * wheel); s.lay = vec2(1.0, 0.0) * bar * 0.50 + (n3.rg - 0.5) * 0.8 + (n5.rg - 0.5) * 0.5 + (n2.gr - 0.5) * 0.4;
     s.hgt = (0.58 + 0.84 * (n3.r * 0.45 + n4.r * 0.55)) * (1.0 + 0.45 * s.fes) * (1.0 - 0.40 * s.thin) * (1.0 - 0.25 * s.clo) * (1.0 - 0.30 * rim + 0.55 * smoothstep(0.10, 0.0, sH) * step(-0.2, sH) * smoothstep(0.55, 0.70, n4.b * 0.6 + n3.r * 0.4)) * mix(1.0, 3.4, s.mead * (0.4 + 0.6 * n4.b));
     s.live = smoothstep(-0.055, 0.015, sH + (n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045) * (1.0 - 0.55 * s.thin) * (1.0 - 0.95 * s.bare) * (1.0 - 0.94 * s.wood) * smoothstep(0.7, 1.9, sS);
     vec3 c = mix(vec3(0.101, 0.150, 0.046), vec3(0.118, 0.161, 0.050), smoothstep(0.30, 0.72, brd)); // watered cool-season grass in late October: an even mid green
@@ -330,7 +349,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
         gAloft = max(smoothstep(0.07, 0.2, fine), smoothstep(30.0, 80.0, cameraPosition.y - vGP.y)); if (gAloft > 0.0) { vec4 nm = textureLod(uGN, vec2(0.5), 14.0); n3 = mix(n3, nm, gAloft * 0.9); n4 = mix(n4, nm, gAloft * 0.9); }
         { float past = length(max(abs(guv - 0.5) - 0.4992, 0.0) * uGBd.zw); B = mix(B, vec4(0.5, 0.5, 0.0, 0.0), smoothstep(0.0, 70.0, past + step(0.01, past) * 45.0 * (n2.g - 0.35))); } // woods and shade run out beyond the survey instead of ending in a line
         // turf creeps over the slab edge, unevenly
-        float creep = nr * ((n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045), mW = aa(sW + creep, wW), mP = aa(sP + creep * 0.4, wP), mR = aa(sR, wR); gRoad = mR;
+        float creep = nr * ((n3.g - 0.3) * 0.075 + (n4.r - 0.5) * 0.045), mW = aa(sW + creep, wW), mP = aa(sP + creep * 0.9, wP), mR = aa(sR, wR); gRoad = mR;
         float cb = smoothstep(0.15, 1.5, sW) * smoothstep(0.15, 1.5, sP), mC = aa(sR - ${CURB.w.toFixed(2)}, wR) * (1.0 - mR) * smoothstep(0.02, 0.12, cb);
         mW *= 1.0 - mR; mP *= 1.0 - mR; mW *= 1.0 - mP; mC *= 1.0 - max(mW, mP);
         float hard = clamp(mW + mP + mR + mC, 0.0, 1.0), sH = min(min(sW, sP), sR);
@@ -357,6 +376,11 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           vec2 und = swardSlope(q) * (1.0 - smoothstep(60.0, 260.0, dist)); gTh = gh; gTurf = (1.0 - bare) * turfy;
           gTn = normalize(vec3(gs.x, sqrt(max(0.04, 1.0 - dot(gs, gs))), -gs.y) + vec3(und.x, 0.0, -und.y)); gTu = normalize(vec3(und.x, 1.0, -und.y) + vec3(vGNw.x, 0.0, vGNw.z) / max(vGNw.y, 0.3) * tf);
           gs = mix(gs, gs * 0.3, gTurf) + und;
+          // fallen leaves past those that lie there one by one (src/lying.js): single ones as long as a pixel can show them, then the tint they add up to, in clumps with grass between
+          float lie = max(w.fall, 0.02 * (1.0 - mead)) * turfy * smoothstep(0.0, 0.10, sH) * smoothstep(13.0, 26.0, dist + gAloft * 30.0); if (lie > 0.004) {
+            float cl = smoothstep(0.30, 0.72, n3.r * 0.45 + n4.b * 0.35 + n2.b * 0.20), den = min(1.0, lie * (0.30 + 1.7 * cl) * (1.0 + 0.9 * smoothstep(0.8, 0.05, sH))), one = 1.0 - smoothstep(0.05, 0.16, foot), sp = 0.0; vec3 lc = vec3(0.0);
+            if (one > 0.0) for (int i = 0; i < 2; i++) { vec2 st = q / (0.26 + 0.09 * float(i)) + float(i) * 7.3, ce = floor(st), h = h22(ce + 3.0), o = h * 0.5 + 0.25, p = (st - ce - o) * (0.26 + 0.09 * float(i)); float an = h.x * 6.283, r = 0.030 + 0.030 * h.y; p = mat2(cos(an), sin(an), -sin(an), cos(an)) * p * vec2(1.0, 1.5); float in_ = step(h12(ce + 9.0), den * 1.1) * clamp((r - length(p)) / max(foot, 0.008) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r / max(foot, 0.008)); if (in_ > sp) { sp = in_; lc = mix(mix(vec3(0.330, 0.215, 0.050), vec3(0.300, 0.130, 0.035), step(0.65, h.y)), vec3(0.165, 0.098, 0.040), step(0.6, h12(ce + 21.0))); } }
+            g = mix(mix(g, vec3(0.250, 0.158, 0.046), den * 0.62), mix(g, lc, sp), one); float cov = mix(den * 0.55, sp, one); gTurf *= 1.0 - 0.8 * cov; gDead = max(gDead, cov); }
           gOcc = mix(0.55, 1.0, smoothstep(0.0, 0.07, sH));
           col = g; slope = gs; gRough = gr; gOcc = mix(gOcc, 0.8, sunk); gs *= 1.0 - 0.6 * sunk; slope = gs;
         }
@@ -378,6 +402,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           if (mP > 0.002) { // concrete pavers laid square to the campus grid
             const mat2 M = mat2(0.99915, -0.0412, 0.0412, 0.99915); vec2 u = M * q / 2.0; lay(4.0, u, M * dx / 2.0, M * dy / 2.0, 0.0, c, n);
             vec3 k = mix(vec3(dot(c, vec3(0.333))), c, 0.7) * vec3(0.300, 0.230, 0.156) * (0.84 + 0.34 * n2.r); vec2 pv = floor(u * vec2(10.0, 5.0)); k *= 0.9 + 0.2 * h12(pv); k *= 1.0 - 0.28 * smoothstep(0.6, 0.95, n2.b * 0.5 + n3.r * 0.5);
+            float wash = smoothstep(0.42, 0.0, -sP + (n3.g - 0.4) * 0.34 + (n4.r - 0.5) * 0.16) * smoothstep(0.0, 0.3, min(sW, sR)); k = mix(k, vec3(0.128, 0.104, 0.072) * (0.8 + 0.4 * n4.b), 0.62 * wash); // soil and old clippings washed on from the lawn beside it: no ruled line
             pc += k * mP; ps += n.xy * 0.8 * mP; pr += mix(0.92, n.z, 0.4) * mP;
           }
           if (mR > 0.002) {

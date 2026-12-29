@@ -16,10 +16,19 @@ function specked(G, s) {
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { p[(m + i) * 3 + k] = s.p[i * 3 + k] / 1000; N[(m + i) * 4 + k] = s.n[i * 3 + k] * 258; } K.set([s.k[i], s.l[i], 0, 255], (m + i) * 4); if (i % 4 === 0) ix.push(m + i, m + i + 1, m + i + 2, m + i, m + i + 2, m + i + 3); }
   return { ...G, speck: new Uint16Array(ix), attrs: { position: new THREE.BufferAttribute(p, 3), normal: new THREE.BufferAttribute(N, 4, true), aMat: new THREE.BufferAttribute(K, 4) } };
 }
+// The simple versions were cut to fewer triangles panel by panel, and between sill and floor hair-wide cracks are left: from 25 m daylight showed through them as a row of pale dots. A dark board stands behind each sill.
+function backed(G) {
+  const A = G.attrs, P = A.position.array, m = A.position.count, z1 = 0.62; let W = 0, y0 = 9, x0 = 0; const each = (fn) => { for (let i = 0; i < m; i++) if (Math.abs(P[i * 3 + 2]) < z1 && P[i * 3 + 1] < 0.6) fn(Math.abs(P[i * 3]), P[i * 3 + 1]); };
+  each((x) => { W = Math.max(W, x); }); each((x, y) => { if (x > W - 0.12) y0 = Math.min(y0, y); }); each((x, y) => { if (y < y0 + 0.012) x0 = Math.max(x0, x); }); if (y0 > 0.6 || x0 < W - 0.2) return G;
+  const p = new Float32Array((m + 8) * 3), N = new Int16Array((m + 8) * 4), K = new Uint8Array((m + 8) * 4), ix = []; p.set(P); N.set(A.normal.array); K.set(A.aMat.array);
+  for (let s = 0; s < 2; s++) { const e = s ? -1 : 1, b = m + s * 4; [[0, -1], [0, 1], [1, 1], [1, -1]].forEach(([u, z], i) => { p.set([e * (x0 - 0.014 + u * 0.004), y0 + 0.002 + u * 0.09, z * 0.8], (b + i) * 3); N.set([e * 32767, 0, 0, 0], (b + i) * 4); K.set([24, 40, 0, 255], (b + i) * 4); }); ix.push(b, b + 1, b + 2, b, b + 2, b + 3, b, b + 2, b + 1, b, b + 3, b + 2); }
+  const more = (I) => { const o = new I.constructor(I.length + ix.length); o.set(I); o.set(ix, I.length); return o; };
+  return { ...G, ix: G.ix.map((I, l) => (l < 2 ? more(I) : I)), attrs: { position: new THREE.BufferAttribute(p, 3), normal: new THREE.BufferAttribute(N, 4, true), aMat: new THREE.BufferAttribute(K, 4) } };
+}
 // phones do without the close-up mesh
 export async function loadNear(name, lite) {
   specks ??= fetch(DIR + 'specks.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  const [near, low0, ground, small] = await Promise.all([lite ? null : parts(name + '.bin'), parts(name + '_l.bin'), new THREE.TextureLoader().loadAsync(`${DIR}${name}_ground.png`), specks]), low = specked(low0, small[name]); for (const G of [near, low]) if (G) { const T = G.attrs.aMat.array; G.all = G.ix; G.ix = G.ix.map((I) => (I.some((v) => T[v * 4 + 2] === 2) ? I.filter((v, i) => T[I[i - i % 3] * 4 + 2] !== 2) : I)); } // cables and struts belong to the open car
+  const [near, low0, ground, small] = await Promise.all([lite ? null : parts(name + '.bin'), parts(name + '_l.bin'), new THREE.TextureLoader().loadAsync(`${DIR}${name}_ground.png`), specks]), low = specked(backed(low0), small[name]); for (const G of [near, low]) if (G) { const T = G.attrs.aMat.array; G.all = G.ix; G.ix = G.ix.map((I) => (I.some((v) => T[v * 4 + 2] === 2) ? I.filter((v, i) => T[I[i - i % 3] * 4 + 2] !== 2) : I)); } // cables and struts belong to the open car
   return { name, fresh: true, H: low.H, size: low.H.size, near, low, ground };
 }
 // the simple versions have no inside: give the raised tailgate one
