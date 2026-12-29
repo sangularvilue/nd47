@@ -109,6 +109,7 @@ function controls() {
 }
 const fmt = (t) => Math.round(t).toLocaleString('en-US');
 function sync() {
+  $('sheet').disabled = s.view === 'Crowd';
   $('tier').value = s.level;
   $('tier').hidden = s.view === 'Crowd';
   $('batch').hidden = s.view !== 'Crowd';
@@ -135,10 +136,12 @@ function sync() {
 }
 let timer;
 function queue() {
+  $('sheet').disabled = true;
   clearTimeout(timer);
   timer = setTimeout(refresh, 110);
 }
 async function refresh(options = {}) {
+  $('sheet').disabled = true;
   clearTimeout(timer);
   const id = ++revision;
   try {
@@ -190,6 +193,18 @@ $('name').onchange = (e) => {
   else controls();
 };
 $('save').onclick = () => save(JSON.stringify(validate(r), null, 2) + '\n', r.name + '.json');
+$('sheet').onclick = () => {
+  pause();
+  const file = r.name + '-' + s.level + '-' + s.time.toFixed(3) + 's.png';
+  try {
+    stage.headSheet().toBlob(blob => {
+      if (blob) save(blob, file, 'image/png');
+      else notify('Could not encode head sheet');
+    });
+  } catch (error) {
+    notify(error.message);
+  }
+};
 $('vat').onclick = async () => {
   const model = await character(r, 'mobile');
   save(bakeCrowd(model), r.name + '.vat', 'application/octet-stream');

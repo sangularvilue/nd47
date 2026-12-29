@@ -211,6 +211,45 @@ export function createStage(container) {
     renderer.render(scene, camera);
     dirty = false;
   }
+  // Fixed lens and radius regardless of viewport, user zoom or film framing.
+  // Draw synchronously so no media tick or resize can separate the four views.
+  function headSheet() {
+    if (!actor || groups.length) throw Error('Choose Face or Body first');
+    const saved = { ...state };
+    const size = 512;
+    const sheet = document.createElement('canvas');
+    sheet.width = 2 * size;
+    sheet.height = 2 * (size + 40);
+    const ctx = sheet.getContext('2d');
+    ctx.fillStyle = '#171b20';
+    ctx.fillRect(0, 0, sheet.width, sheet.height);
+    ctx.font = '16px sans-serif';
+    try {
+      Object.assign(state, { view: 'Face', filmAngle: false, zoom: 1, sun: false });
+      renderer.setSize(size, size, false);
+      camera.aspect = 1;
+      camera.updateProjectionMatrix();
+      for (const [i, degrees] of [0, 45, 90, 180].entries()) {
+        state.yaw = T.MathUtils.degToRad(degrees);
+        render(saved.time, true);
+        const x = (i % 2) * size, y = Math.floor(i / 2) * (size + 40);
+        ctx.drawImage(canvas, x, y, size, size);
+        ctx.fillStyle = '#a2ebd4';
+        ctx.fillText(degrees + '°', x + 16, y + size + 26);
+        ctx.fillStyle = '#e7ecee';
+        ctx.fillText(actor.recipe.name, x + 72, y + size + 26, 205);
+        ctx.textAlign = 'right';
+        ctx.fillText(saved.level + ' · ' + saved.mode + ' · ' + saved.time.toFixed(3) + ' s',
+          x + size - 16, y + size + 26, 202);
+        ctx.textAlign = 'left';
+      }
+      return sheet;
+    } finally {
+      Object.assign(state, saved);
+      resize();
+      render(saved.time, true);
+    }
+  }
   function stats() {
     return {
       triangles: renderer.info.render.triangles,
@@ -274,6 +313,7 @@ export function createStage(container) {
     load,
     render,
     resize,
+    headSheet,
     stats,
     benchmark,
     get actor() {
