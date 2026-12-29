@@ -5,7 +5,7 @@ import { PLACES } from '../extras/dressing/places.js';
 import { makeMasses, LEVELS } from './masses.js';
 import { makeBlocked, buildCircuits, random } from './routes.js';
 import { buildFlow } from './flow.js';
-import { makePlanted, stepAside, keepOff, dodge } from './planted.js';
+import { makePlanted, stepAside, keepOff, dodge, detour } from './planted.js';
 import { drawTogether } from './draw.js';
 import { party } from './party.js';
 import { share, stream } from './streams.js';
@@ -34,7 +34,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   for (const c of march.circuits) { const b = (c.base - routes.count - flow.count) * 4; c.samples = march.data.subarray(b, b + c.len * 4); } dodge(march.circuits, blocked, SURF.at); // round trunks, lamps and beds, before the texture is written
   for (const f of [flow, march]) if (f.count) { const d = new Float32Array(routes.data.length + f.data.length); d.set(routes.data); d.set(f.data, routes.data.length); routes.data = d; routes.count += f.count; }
   let ring = null; if (gates?.ring && quality !== 'lite') { const { pts, h, w } = gates.ring, d = new Float32Array(routes.data.length + pts.length * 4); d.set(routes.data); pts.forEach((p, i) => d.set([p[0], p[1], h, w], routes.data.length + i * 4)); ring = { base: routes.count, len: pts.length, layer: 9 }; routes.data = d; routes.count += pts.length; } // round the concourse of the stadium
-  const lines = [...routes.circuits, ...flow.circuits, ...march.circuits]; for (const c of lines) c.samples = routes.data.subarray(c.base * 4, (c.base + c.len) * 4); const kept = keepOff(lines, (x, y, m) => planted(x, y, m) || wet(x, y)); keepOff(march.circuits, solid, 0.1); // where the line cannot move far enough its people draw together
+  const lines = [...routes.circuits, ...flow.circuits, ...march.circuits]; for (const c of lines) c.samples = routes.data.subarray(c.base * 4, (c.base + c.len) * 4); const round = detour(flow.circuits, (x, y) => planted(x, y, 0.3) || wet(x, y), (x, y) => solid(x, y) || planted(x, y, 0.6), SURF.at), kept = keepOff(lines, (x, y, m) => planted(x, y, m) || wet(x, y)); keepOff(march.circuits, solid, 0.1); // where the line cannot move far enough its people draw together
   let drawn = null; const within = (x, y, o) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) if (o[i][1] > y !== o[j][1] > y && x < ((o[j][0] - o[i][0]) * (y - o[i][1])) / (o[j][1] - o[i][1]) + o[i][0]) c = !c; return c; };
   // places kept by tailgates and dressing (P.set) may touch what they belong to, but nobody's place is in a bed
   standing = standing.filter((P) => onCampus(data, P.x, P.y)); // nobody past the edge of campus
@@ -44,7 +44,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   // nobody lingers with a foot on the kerb stone or inside a table, a grill or a bin: half a step to the side is enough
   { const inside = makeBlocked({ rings: [...data.buildings, ...things].map((r) => ({ ...r, m: 0.02 })) }), bad = (x, y) => SURF.kerb(x, y) || inside(x, y); for (const P of standing) { if (isSit(P.act) || P.up || !bad(P.x, P.y)) continue; const by = standing.filter((O) => O !== P && Math.abs(O.x - P.x) < 1.6 && Math.abs(O.y - P.y) < 1.6);
     find: for (let r = 0.2; r < 1.3; r += 0.15) for (let k = 0; k < 12; k++) { const x = P.x + Math.cos(k * 0.5236) * r, y = P.y + Math.sin(k * 0.5236) * r; if (bad(x, y) || planted(x, y) || by.some((O) => Math.hypot(O.x - x, O.y - y) < 0.42)) continue; P.x = x; P.y = y; break find; } } }
-  const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * (WALKING + EXTRA)) + total * (FULL - 1) + 1500 | 0, level }), left = { blocked: aside.dropped, moved: aside.moved, narrowed: kept.cut, closed: kept.off, queue: 0, march: 0, gathered: 0 }, still = standing.map((P) => ({ x: P.x, y: P.y }));
+  const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * (WALKING + EXTRA)) + total * (FULL - 1) + 1500 | 0, level }), left = { blocked: aside.dropped, moved: aside.moved, narrowed: kept.cut, closed: kept.off, rounded: round.made, across: round.left, queue: 0, march: 0, gathered: 0 }, still = standing.map((P) => ({ x: P.x, y: P.y }));
   for (const P of standing) { masses.stand(P.x, P.y, P.z ?? SURF.feet(P.x, P.y, P.h), P.h, P.act, { role: P.role, up: P.up || (P.act === 'ground' ? -0.045 : 0), /* in the grass, not on its tips */ seat: P.seat, phase: P.sync ?? null, at: P.at, close: !!P.set }); }
 
   // ---- queues at the open gates: lanes that start 2 m before the opening, two abreast here and there, fraying towards the end

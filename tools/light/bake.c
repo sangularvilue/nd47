@@ -16,7 +16,7 @@ typedef struct { float z0, z1; uint8_t s, c; } Leaf; static Leaf *LF; static uin
 static float (*CC)[3]; static float *MX; static int MW, MH; enum { B = 8 };
 static float SKY[32][64][3], ESKY[3], SUND[3]; static float SUNE[3];
 // ground and wall colours, linear: grass walk asphalt plaza water wood wall stone sand field
-static const float ALB[10][3] = {{.085f,.105f,.034f},{.30f,.27f,.22f},{.085f,.083f,.08f},{.27f,.23f,.19f},{.03f,.04f,.04f},{.13f,.09f,.04f},{.40f,.30f,.18f},{.36f,.33f,.27f},{.40f,.34f,.24f},{.06f,.11f,.035f}};
+static const float ALB[10][3] = {{.14f,.16f,.055f},{.40f,.355f,.28f},{.085f,.083f,.08f},{.27f,.23f,.19f},{.03f,.04f,.04f},{.13f,.09f,.04f},{.47f,.385f,.25f},{.42f,.39f,.33f},{.40f,.34f,.24f},{.06f,.11f,.035f}};
 static const float ROOF[3] = {.10f,.10f,.105f};
 typedef struct { float *d; int nx, ny; float x0, y0, c; } Vol; static Vol PV;
 static inline uint32_t rnd(uint32_t *s) { uint32_t x = *s; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return *s = x; }

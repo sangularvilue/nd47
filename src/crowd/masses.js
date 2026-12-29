@@ -10,7 +10,7 @@ import { gaze } from './gaze.js';
 import { SURF } from '../surface.js';
 import { patch } from '../materials.js';
 import { bakeSheet, bakeShade, cardPose, WALK, bareLegs, faceOf, hairOf, HAIR, bareArms, CELL, SHADE, SPAN, MID, HIGH } from './sheet.js';
-import { where, WHERE, random } from './routes.js';
+import { where, WHERE, random } from './routes.js'; import { makeSteer, abreast } from './steer.js';
 import { specsOf, SPECS, eyeTable, EYES_VERT, EYES_FRAG } from './glasses.js';
 import { faceOn, idOf, lookTable } from './looks.js';
 import { TWEED } from '../people2/hats/cloth.js'; import { hatFor, closeCast, NAMES, poseFor, PROP, SEAT, SYNC, clipFor, isWalk, isSit } from './acts.js';
@@ -18,7 +18,7 @@ import { ACC, PAT, ROWS } from '../extras/clothing/outfits.js';
 
 const ONE = new Set([10, 15]); // carried in one hand
 const CARRY = [0, 10, 11, 14, 15, 13]; // large things in the hands are drawn on the cards too: cooler, box, blanket, tote, plate (held.js)
-const CELLN = 16, NARROW = [0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2.1, 2.8, 4];
+const CELLN = 16;
 export const LEVELS = { ultra: { reach: 70, most: 540, bodies: 12, cell: 40, fine: true, shadow: true }, high: { reach: 50, most: 330, bodies: 10, cell: 36, fine: true, shadow: true }, low: { reach: 30, most: 220, bodies: 7, cell: 32, shadow: false }, lite: { reach: 24, most: 90, bodies: 5, cell: 32, shadow: false, small: true } };
 
 // mean colour of the clothes an avatar was photographed in: [top, trousers]; behind them in uPhoto: its skin against that of its body on the sheet
@@ -57,10 +57,7 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   function stand(x, y, z, h, name = 'idle', { role = '', sex = null, up = 0, seat = 0, phase = null, P = null, at = null, close = false } = {}) { if (n >= max) return -1; const i = n++; dress(i, name, role, sex, 0, close); lead[i] = i; if (isSit(name)) up += Math.max(0, (seat || SEAT) - SEAT * iQ[i * 4 + 3]); if (phase != null) { iQ[i * 4 + 1] = phase; iQ[i * 4 + 3] = 1; } iP.set([x, z + up, -y, h], i * 4); lift[i] = up; if (P) own.set(i, P); if (at) drawn.set(i, at); return i; }
   // a party (party.js) that walks line c from s metres on: one pace for all, each with their own stride and never in step
   function walk(c, s, p) {
-    const first = n, w = Math.max(...p.who.map((q) => q.side)), lane = c.open ? 0.15 + rnd() * Math.max(0, c.wide - w - 0.15) : 0.35 + rnd() * 0.9;
-    // where the walk narrows people draw together and drop back (where() in routes.js): each gets a place behind the others that keeps them apart at every width
-    const spot = (q, w) => { const off = lane + q.side, x = off / (1 + (off / w) ** 4) ** 0.25; return [x, q.back + Math.min(5, (off - x) * 1.1)]; }, hold = (q) => /Hand|Kid/.test(q.act);
-    for (let k = 1; k < p.who.length; k++) { const q = p.who[k]; if (hold(q) && hold(p.who[k - 1])) continue; for (let t = 0; t < 24; t++) { let hit = false; for (let j = 0; j < k && !hit; j++) for (const w of NARROW) { const a = spot(q, w), b = spot(p.who[j], w); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.56) { hit = true; break; } } if (!hit) break; q.back += 0.15; } }
+    const first = n, lane = abreast(rnd, c, p);
     for (const q of p.who) { if (n >= max) break; const i = n++; dress(i, q.act, q.child ? 'child' : '', q.sex, p.speed); for (let k = 0; k < 6 && i > first && clip(i) === clip(i - 1); k++) clipOf[i] = clipsOf(all[av[i]]).indexOf(clipFor(all[av[i]].anim.clips, q.act, p.speed, iQ[i * 4 + 3], rnd(), strapped[i])); const C = clip(i), sc = iQ[i * 4 + 3]; lead[i] = first; behind[i] = q.back; widest = Math.max(widest, Math.min(9, lane + q.side));
       iP.set([c.base, c.len, s - q.back, p.speed], i * 4); iQ[i * 4] = lane + q.side; iQ[i * 4 + 1] = C.fps * p.speed / ((C.speed || 1.2) * sc) / C.frames * (C.strides || 1) * (0.975 + rnd() * 0.05) /* nobody's step is quite the clip's, so two who fall in step fall out again */; iQ[i * 4 + 2] = i === first ? rnd() : (iQ[i * 4 - 2] + 0.2 + rnd() * 0.6) % 1; } return first;
   }
@@ -187,10 +184,10 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   function record(i) {
     let P = live.get(i); if (P) return P; const A = all[av[i]], C = clip(i), a = i * 4, walking = !!(iK[a + 2] & 1), held = own.get(i);
     P = held || {}; Object.assign(P, { i, av: A, act: NAMES[act[i]], s: iQ[a + 3], wide: 0.95 + ((iK[a + 3] - 90) / 140) * 0.17, clip: C, row: C.row, frames: C.frames, hat: (iR[a + 2] & 31) % 30 /* 30: the cap of a guard, part of the body */, prop: PROP[NAMES[act[i]]] || 0, look: iR[a] | (iR[a + 1] & 7) << 8, tone: 0.84 + iR[a + 3] / 255 * 0.24, face: idOf(kit, A, iR[a + 1] >> 3), specs: specsOf(A, iR[a] | (iR[a + 1] & 7) << 8, iR[a + 3]), lod: -1, old: -1, fade: 1 });
-    if (walking) { P.w = P.w || {}; P.speed = P.w.speed = iP[a + 3]; const k = C.frames / (C.strides || 1); P.rate = iQ[a + 1] * k; P.phase = (iQ[a + 2] - (loaded(i) ? 0 : stepOf(A, C))) * k + (i % (C.strides || 1)) * k; P.phase -= Math.floor(P.phase / C.frames) * C.frames; P.lane = iQ[a]; P.rate0 = P.rate; P.home = P.lane; P.slow = 1; P.wait = 0; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; if (SYNC.has(P.act)) { P.rate = C.fps; P.phase = iQ[a + 1] * C.frames; } else { P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; } }
+    if (walking) { P.w = P.w || {}; P.speed = P.w.speed = iP[a + 3]; const k = C.frames / (C.strides || 1); P.rate = iQ[a + 1] * k; P.phase = (iQ[a + 2] - (loaded(i) ? 0 : stepOf(A, C))) * k + (i % (C.strides || 1)) * k; P.phase -= Math.floor(P.phase / C.frames) * C.frames; P.lane = iQ[a]; P.rate0 = P.rate; P.home = P.lane; P.slow = 1; P.wait = P.off = P.step = P.drift = P.turn = P.round = 0; P.met = -9; } else { P.x = iP[a]; P.y = -iP[a + 2]; P.h = iP[a + 3]; P.z = iP[a + 1] - lift[i]; P.up = lift[i]; if (SYNC.has(P.act)) { P.rate = C.fps; P.phase = iQ[a + 1] * C.frames; } else { P.rate = C.fps * (0.92 + iQ[a + 1] * 0.16); P.phase = iQ[a + 1] * 997 % C.frames; } }
     P.gaze = look1(i, P); live.set(i, P); return P;
   }
-  const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.x = o4[0]; P.y = o4[1]; P.h = o4[3]; P.gone = o4[4];
+  const put = (P) => { const a = P.i * 4; where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, P.lane, o4); P.way = o4[3]; P.x = o4[0] + Math.cos(P.way) * P.off; P.y = o4[1] + Math.sin(P.way) * P.off; P.h = P.way + P.turn; P.gone = o4[4]; /* a step aside of the walk, and the body turned with it: steer.js */
     // feet on what lies under this very lane, not under the middle of the walk; asked again every 12 cm, and a kerb or a step is taken within a stride
     if (P.lod > 2 || !(P.lod >= 0)) { P.z = P.tz = o4[2]; P.zx = 1e9; return; } if ((P.x - P.zx) ** 2 + (P.y - P.zy) ** 2 > 0.0144) { const far = P.zx > 1e8 || (P.x - P.zx) ** 2 + (P.y - P.zy) ** 2 > 4; P.zx = P.x; P.zy = P.y; P.tz = SURF.feet(P.x + Math.sin(P.h) * 0.06, P.y - Math.cos(P.h) * 0.06, P.h); if (far) P.z = P.tz; }
     const dz = P.tz - P.z, m = Math.max(0.008, Math.abs(dz) * 0.2); P.z += dz > m ? m : dz < -m ? -m : dz; };
@@ -211,26 +208,11 @@ export function makeMasses({ kit, renderer, scene, routes, sunDir, max = 60000, 
   // the clip and frame of the card, on this person's own bones, as iA: src/crowd.js hands it on, src/avatars.js goes over to it on the last metres
   function join(P, out, o) { const { C, frame } = cardPose(P.av.anim.clips, iK[P.i * 4 + 1], 0, 4, true), k = P.frames / (P.clip.strides || 1); out[o] = C.row; out[o + 1] = C.frames; out[o + 1] += 1000 * sheet.lay.half * 2; if (P.w) { const c = C.frames / k, f = P.phase * c + (loaded(P.i) ? 0 : stepOf(P.av, P.clip)) * C.frames; out[o + 2] = P.rate * c; out[o + 3] = f - Math.floor(f / C.frames) * C.frames; } else { out[o + 2] = 0; out[o + 3] = frame; } }
   function drop() { for (const [i, P] of live) { const gone = P.seen !== clock; if (P.w && P.moved && wmesh && (gone || (!P.busy && P.slow === 1))) tell(P); if (gone) live.delete(i); } }
-  // The few within 18 m step aside, or let the other pass when there is no room; a party does so as one. A stop is taken with both feet down, and the
-  // stride slows with the walk, so feet stay where they are put. A pause is taken off the walk itself: nobody has to catch up, but for the few
-  // centimetres by which companions stopped apart.
-  const close = []; let tick = 0;
-  function pace(P, v) { const t = kit.uT.value, r = P.rate0 * v, f = P.phase + t * (P.rate - r); P.phase = f - Math.floor(f / P.frames) * P.frames; P.rate = r; P.slow = v; P.retimed = P.moved = true; }
-  function step(dt, cx, cy, me) {
-    cut.x = cx; cut.y = -cy; close.length = 0; tick++; { const k = Math.ceil(walkers.length / 16); look(cx, cy, Math.min(walkers.length, turn * k), Math.min(walkers.length, (turn + 1) * k)); turn = (turn + 1) % 16; }
-    for (const P of out) { if (P.eng) continue; if (P.w) { if (P.slow < 1) iP[P.i * 4 + 2] -= P.speed * dt * (1 - P.slow); put(P); } if ((P.x - cx) ** 2 + (P.y - cy) ** 2 < 324) close.push(P); else if (P.busy) { if (P.slow < 1) pace(P, Math.min(1, P.slow + dt * 2)); else P.busy = false; } }
-    for (const P of close) {
-      if (!P.w) continue; P.busy = true; const s = Math.sin(P.h), c = Math.cos(P.h), L = lead[P.i]; let push = 0, slow = 1; if (told[L] !== tick) { told[L] = tick; slowly[L] = 1; aside[L] = 0; }
-      const meet = (x, y, r, theirs) => { const dx = x - P.x, dy = y - P.y, ahead = dx * s - dy * c, side = dx * c + dy * s; if (ahead < -0.3 || ahead > 2.6 || Math.abs(side) > r) return; const k = (1 - Math.abs(side) / r) * (1 - Math.max(0, ahead) / 2.6); push += (side > 0 || (side === 0 && theirs) ? -1 : 1) * k * 2.2; if (theirs && ahead > 0 && ahead < 0.85 && Math.abs(side) < 0.4) slow = 0; }; // of two in each other's way one waits
-      if (me && me.level == null) meet(me.x, me.y, 0.95, true); for (const O of close) if (O !== P && lead[O.i] !== L) meet(O.x, O.y, 0.75, O.i > P.i);
-      slowly[L] = Math.min(slowly[L], slow); if (Math.abs(push) > Math.abs(aside[L])) aside[L] = push;
-    }
-    for (const P of close) {
-      if (!P.w) continue; const L = lead[P.i], a = P.i * 4; let stop = slowly[L] < 0.5; if (P.slow === 0) P.wait += dt; else if (P.wait > 0 && !stop) P.wait = 0; if (P.wait > 2.5) { stop = false; if ((P.wait += dt) > 4.5) P.wait = 0; } // long enough: walk round
-      const push = Math.max(-1, Math.min(1, (P.home - P.lane) * 0.5 + aside[L])) * P.slow, l = Math.max(-0.4, Math.min(Math.max(2.4, P.home + 0.8), P.lane + push * dt)); if (Math.abs(l - P.lane) > 1e-5) { P.lane = l; P.moved = true; }
-      if (stop && P.slow > 0) { const k = P.frames / (P.clip.strides || 1) / 2, f = (kit.uT.value * P.rate + P.phase) / k, e = Math.abs(f - Math.round(f)); pace(P, P.slow <= 0.4 && e < 0.06 ? 0 : Math.max(0.35, P.slow - dt * 2.5)); } else if (!stop && P.slow < 1) pace(P, Math.min(1, P.slow + dt * 2));
-      if (P.slow === 1 && L !== P.i && live.get(L)?.slow === 1) { const d = iP[L * 4 + 2] - behind[P.i] - iP[a + 2]; if (Math.abs(d) > 0.004 && Math.abs(d) < 3) { iP[a + 2] += Math.max(-0.08 * dt, Math.min(0.08 * dt, d)); P.moved = true; } }
-    }
+  // the few within 18 m get on with one another and with the visitor: steer.js
+  const room = (P) => { const a = P.i * 4, L = iP[a + 1]; let s = (iP[a + 2] + iP[a + 3] * kit.uT.value) % L; if (s < 0) s += L; return routes.data[(iP[a] + (s | 0)) * 4 + 3]; }, steer = makeSteer({ iP, lead, behind, live, put, room, time: () => kit.uT.value });
+  function step(dt, cx, cy, me, eyes = null) {
+    cut.x = cx; cut.y = -cy; { const k = Math.ceil(walkers.length / 16); look(cx, cy, Math.min(walkers.length, turn * k), Math.min(walkers.length, (turn + 1) * k)); turn = (turn + 1) % 16; }
+    steer(out, dt, cx, cy, eyes, me);
   }
   // for tests: where the people with this act are now
   function find(name) { const l = [], k = NAMES.indexOf(name); for (let i = 0; i < n; i++) if (act[i] === k) { const a = i * 4; if (iK[a + 2] & 1) { where(routes, iP[a], iP[a + 1], iP[a + 2] + iP[a + 3] * kit.uT.value, iQ[a], o4); if (!o4[4]) l.push([...o4.slice(0, 2), o4[3], i]); } else l.push([iP[a], -iP[a + 2], iP[a + 3], i]); } return l; }

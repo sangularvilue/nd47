@@ -55,4 +55,8 @@ export function chapelFront(F, gbs, m) {
   F.box(T, m - 0.1, m + 0.1, -0.1, 0.1, 10.3, 11.7, LIME); F.box(T, m - 0.45, m + 0.45, -0.1, 0.1, 11, 11.2, LIME);
 }
 // drawn with the lively brick, windows and all (b.mixed in buildings.js)
-export const spread = (data) => { for (const b of data.buildings) if (MOTTLED.includes(b.id)) b.mixed = true; };
+export const spread = (data) => {
+  for (const b of data.buildings) if (MOTTLED.includes(b.id)) b.mixed = true;
+  // a tree against the north wall of these low flats had been read as a stair tower: two or three lone cells of the 2017 lidar stand that high, their neighbours at the ground
+  const b = data.buildings.find((q) => q.id === 16199922); if (b && b.h > 17) { b.h = 10.42; b.m = b.m.map((m) => (m[5] > 17 ? [...m.slice(0, 5), 5.65, ...m.slice(6)] : m)); b.w = b.w.filter((w) => w[4] < 5).map((w) => (w[5] > 17 ? [...w.slice(0, 5), 5.65, ...w.slice(6)] : w)); }
+};

@@ -52,7 +52,7 @@ export function buildCircuits(data, { blocked = () => false, height = () => 0, l
 // Place on a circuit after s metres, `off` metres right of the middle line -> o = [x, y, height, heading, out of sight]. The shader does the same sum.
 // Where the walk is narrower than a lane is far out, lanes close up softly (never past the edge), and whoever is squeezed in falls back as much:
 // people abreast go through a narrow place one behind the other and spread out again after it.
-const soft = (off, w) => { const r = off / Math.max(w, 1e-3), q = r * r; return off / Math.sqrt(Math.sqrt(1 + q * q)); };
+export const soft = (off, w) => { const r = off / Math.max(w, 1e-3), q = r * r; return off / Math.sqrt(Math.sqrt(1 + q * q)); };
 export function where(R, base, len, s, off, o) {
   s = ((s % len) + len) % len; const D = R.data, room = (v) => { const i = Math.floor(v), b = D[(base + (i % len)) * 4 + 3], c = D[(base + ((i + 1) % len)) * 4 + 3]; if (b < 0 || c < 0) gone = true; return Math.max(0, b + (c - b) * (v - i)); }; let gone = false;
   const w0 = soft(off, room(s)); if (!gone) s = Math.max(0, s - Math.min(5, Math.abs(off - w0) * 1.1)); const w = soft(off, room(s)); o[4] = gone; // room below 0: nobody to be seen (inside a gate, between cars)
