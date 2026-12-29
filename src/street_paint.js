@@ -8,7 +8,7 @@ export function crossingBars(list, paint, ok = () => true) {
   return sum;
 }
 export function streetPaint(data, maps, lite) {
-  const paint = new Paint(lite), clear = (x, y, own) => !crossings.some((c) => Math.hypot(c.x - x, c.y - y) < 3.2 || c.b > 4 && Math.abs((x - c.x) * Math.cos(c.a) + (y - c.y) * Math.sin(c.a)) < c.b / 2 + 0.6 && Math.abs((y - c.y) * Math.cos(c.a) - (x - c.x) * Math.sin(c.a)) < (c.w || 7) / 2) && !(joins.get(Math.round(x / 6) + ',' + Math.round(y / 6)) || []).some(([jx, jy, w, id]) => id !== own && Math.hypot(jx - x, jy - y) < w);
+  const paint = new Paint(lite), clear = (x, y, own) => !crossings.some((c) => Math.hypot(c.x - x, c.y - y) < 3.2 || (c.b > 4 || c.w > 12) && Math.abs((x - c.x) * Math.cos(c.a) + (y - c.y) * Math.sin(c.a)) < (c.b || 3) / 2 + 1.5 && Math.abs((y - c.y) * Math.cos(c.a) - (x - c.x) * Math.sin(c.a)) < (c.w || 7) / 2) && !(joins.get(Math.round(x / 6) + ',' + Math.round(y / 6)) || []).some(([jx, jy, w, id]) => id !== own && Math.hypot(jx - x, jy - y) < w);
   const crossings = data.props.filter((p) => p.k === 'crossing'), MAIN = ['primary', 'secondary', 'tertiary', 'trunk'], joins = new Map(), big = data.roads.filter((r) => !r.f && r.w >= 5);
   for (const r of big) for (const p of [r.p[0], r.p.at(-1)]) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = (Math.round(p[0] / 6) + i) + ',' + (Math.round(p[1] / 6) + j); (joins.get(k) || joins.set(k, []).get(k)).push([p[0], p[1], r.w / 2 + 3.5, r]); }
   // where two streets cross, no centre line runs through
