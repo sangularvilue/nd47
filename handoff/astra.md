@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## 29 Dec 2026 · Editable Story reading
+
+[Open Reed at “befell”](../character.html?take=story&actor=Reed&frame=80). 08a2926 adds a separate 48 Hz performance on the existing licensed clock. 4108d47 adds five sliders that affect specific words, with reset and portable track export. Include story.mjs, story-track.json and quiet-track.json alongside the editor. The older take is unchanged. [§§84–85](../docs/character/HANDOFF.md) record reproduction and measurement. Do not treat lip landmark contact as a viewer test.
+
 ## 29 Dec 2026 · Long curls
 
 [Inspect the two film pairs and rear views](../docs/character/cast.html#curls). 1a9477a changes the shared long-curl routing and makes Lock separation work for hanging hair. 8a1bc98 uses the directional lights in the browser. Adopt groom.mjs and regenerate baked hair. Recipes and performance files are unchanged. Check length after regeneration because the flatter paths shortened both cuts. See [§§82–83](../docs/character/HANDOFF.md) for commands, limitations and guide checks.

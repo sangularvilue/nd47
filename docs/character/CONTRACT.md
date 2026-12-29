@@ -146,3 +146,7 @@ In a tousled Cycles multilayer export the optional Skin pass stores linear diffu
 ### Long curls
 
 The same recipe `separation` value (0–100) now also groups hanging curls. Increasing it draws neighboring fibres toward the center of their lock, varies the ridge height by up to 6 mm and narrows the phase spread within that lock. Root positions and the color seed stay fixed. The effect blends in over 21–31 cm length and 28–42 curl. The mobile shell samples the same guide paths along the drape. It has no individual strands. Re-export baked variants after updating groom.mjs. No recipe migration is needed.
+
+### Story accents
+
+`?take=story&actor=Reed&frame=80` opens the authored story performance at a frame on the same 24 Hz review clock. The slider positions are optional query values, for example `&accents=100,60,80,100,120` in the order Befell, May, Guinevere, Knights, Warning. The editor blends keyed brow, cheek, eye widening and squint tracks against the quiet take at 48 Hz. Each edit starts from the original keys. A value of 100 reproduces the authored expression exactly. The additive jaw offset and the lower lip curve at “befell” remain part of the Story reading even at zero. The saved JSON is a complete human.v1 performance with the selected weights baked into its ordinary tracks. The five edit controls require the two source takes. A custom import needs neither asset for playback.
