@@ -67,28 +67,30 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
   // --- on the ground: a disc draped on the terrain, thinning out leaf by leaf from the trunk to past the crown's edge
   const disc = new THREE.InstancedBufferGeometry(), dp = [0, 0, 0], di = [], RN = 7, SN = 18; for (let r = 1; r <= RN; r++) for (let s = 0; s < SN; s++) { const a = s / SN * 6.28319; dp.push(Math.cos(a) * r / RN, 0, Math.sin(a) * r / RN); const c = 1 + (r - 1) * SN + s, d = 1 + (r - 1) * SN + (s + 1) % SN; if (r === 1) di.push(0, d, c); else { const e = c - SN, f = d - SN; di.push(e, d, c, e, f, d); } }
   disc.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); disc.setAttribute('normal', new THREE.Float32BufferAttribute(dp.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); disc.setIndex(di);
-  const lat = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXL * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, lT = lat(4), l1 = lat(3), l2 = lat(3); disc.setAttribute('aT', lT); disc.setAttribute('aC1', l1); disc.setAttribute('aC2', l2); disc.instanceCount = 0;
+  const lat = (k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAXL * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; }, lT = lat(4), l1 = lat(3), l2 = lat(3), lN = lat(1); disc.setAttribute('aN', lN); disc.setAttribute('aT', lT); disc.setAttribute('aC1', l1); disc.setAttribute('aC2', l2); disc.instanceCount = 0;
   const lm = new THREE.MeshStandardMaterial({ map: spray.litter, transparent: true, depthWrite: false, roughness: 1, envMapIntensity: 0.7 });
   patch(lm, 'litter', (sh) => {
     groundUniforms(sh); common(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aT; attribute vec3 aC1, aC2; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr; float lh(vec2 p) { return texture2D(uTerr, (vec2(p.x, -p.y) - uTB.xy) / uTB.zw).r; }`)
+      attribute vec4 aT; attribute vec3 aC1, aC2; attribute float aN; varying float vN; uniform sampler2D uTerr; uniform vec4 uTB; varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr; float lh(vec2 p) { return texture2D(uTerr, (vec2(p.x, -p.y) - uTB.xy) / uTB.zw).r; }`)
       .replace('#include <begin_vertex>', `float rr = length(position.xz), big = aT.z * (rr + 0.9 * smoothstep(0.55, 1.0, rr)) / max(rr, 1e-4); vec2 lp = aT.xy + position.xz * big + vec2(0.55, 0.2) * aT.z * rr * rr; float gh = lh(lp);
-        vec3 transformed = vec3(lp.x, gh + 0.035 + min(0.04, distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012) /* no higher, or whoever stands on it loses the shoes; the rest is done in depth */, lp.y); vC1 = aC1; vC2 = aC2; vL = vec4(lp, big * rr / aT.z, aT.w); vUv2 = lp / 2.6 + fract(aT.xy * vec2(0.37, 0.61)); vRr = rr;`)
+        vec3 transformed = vec3(lp.x, gh + 0.035 + min(0.04, distance(cameraPosition, vec3(lp.x, gh, lp.y)) * 0.0012) /* no higher, or whoever stands on it loses the shoes; the rest is done in depth */, lp.y); vN = aN; vC1 = aC1; vC2 = aC2; vL = vec4(lp, big * rr / aT.z, aT.w); vUv2 = lp / 2.6 + fract(aT.xy * vec2(0.37, 0.61)); vRr = rr;`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = (aT.xy + position.xz * aT.z) / 2.6;')
       .replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n#ifdef USE_LOGDEPTHBUF\n vFragDepth -= min(0.6, 0.015 * gl_Position.w);\n#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr; ${ROOFED} ${WAYS} ${DRIFT} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
+      varying vec3 vC1, vC2; varying vec4 vL; varying vec2 vUv2; varying float vRr, vN; ${ROOFED} ${WAYS} ${DRIFT} float lhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ln(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(lhash(i), lhash(i + vec2(1, 0)), f.x), mix(lhash(i + vec2(0, 1)), lhash(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
         if (roofed(vL.xy)) discard; vec4 lt = texture2D(map, vUv2, 0.4), l2 = texture2D(map, mat2(0.8, 0.6, -0.6, 0.8) * vUv2 * 0.93 + 0.37, 0.4); /* a little softer than the screen could show: else it crawls when the picture's resolution is stepped */ float pick = smoothstep(0.35, 0.65, ln(vL.xy * 0.55 + 21.0)); if (l2.a + pick > lt.a + 1.0 - pick) lt = l2; /* two lays of the sheet, turned against each other, so its 2.6 m never come round */ float nz = ln(vL.xy * 0.9) * 0.6 + ln(vL.xy * 0.27) * 0.4, rim = vL.z * (0.55 + 0.9 * ln(vL.xy * 0.33 + 9.0)), dens = vL.w * pow(smoothstep(1.30, 0.05, rim), 2.1) * smoothstep(0.12, mix(0.75, 0.45, step(0.99, vL.w)), nz + 0.25 * (1.0 - vL.z)) + 0.5 * vL.w * exp(-vL.z * vL.z * 9.0);
         dens = min(1.0, dens * 1.2 * drift(vL.xy)) * smoothstep(1.0, 0.55, vRr); vec2 ux = dFdx(vUv2) * 1024.0, uy = dFdy(vUv2) * 1024.0; float lx = length(ux), ly = length(uy), px = max(lx, ly), pm = max(min(lx, ly), px / 8.0); /* seen at a slant a leaf is still wide when it is no longer deep: the filter along the view keeps it, and so do we */ float th = 1.0 - 0.76 * dens, tw = 0.03 + 0.22 * smoothstep(2.0, 9.0, px), near = smoothstep(th - tw, th + tw, lt.a), fw = length(fwidth(vL.xy)); vec3 wd = ways(vL.xy);     // whole leaves up close
         // far off no even tint: leaves lie in clumps with grass between them, the finer clumps as long as a pixel can show them
         lt.rgb = mix(lt.rgb, max(lt.rgb, 0.8 * textureLod(map, vUv2, 6.0).rgb), smoothstep(5.0, 12.0, px)); // the print is black between its leaves
         float c1 = ln(vL.xy * 1.15 + 5.0) - 0.5, c2 = (ln(vL.xy * 3.3 + 31.0) - 0.5) * (1.0 - smoothstep(0.12, 0.45, fw)), c3 = (ln(vL.xy * 8.7 + 57.0) - 0.5) * (1.0 - smoothstep(0.05, 0.18, fw)), clump = 0.5 + 1.35 * (c1 * 0.8 + c2 + c3 * 0.9), far = smoothstep(7.0, 24.0, pm), soft = 0.10 + min(0.25, fw * 0.4);
-        diffuseColor.a = mix(near * mix(1.0, 0.85, smoothstep(5.0, 20.0, px)), 0.62 * smoothstep(0.02, 0.7, dens) * smoothstep(-soft * 2.2, soft * 2.2, dens * 1.1 - 0.06 - clump) * mix(0.12, 1.0, smoothstep(-0.15, 0.1, min(wd.x, min(wd.y, wd.z)))), far);${NG ? ' diffuseColor.a *= smoothstep(2.0, 6.5, distance(cameraPosition, vec3(vL.x, cameraPosition.y - 1.65, vL.y)));' : ''} // printed leaves do not bear a close look: there the single ones below lie alone
+        near = mix(near, near * clamp(0.52 * dens * (1.0 + 1.5 * c1 + 1.8 * c2 + 2.0 * c3), 0.0, 0.8), smoothstep(5.0, 15.0, px)); // where the print has run together it would cover everything: only the share that leaves do cover, in clumps
+        diffuseColor.a = mix(near * mix(1.0, 0.85, smoothstep(5.0, 20.0, px)), 0.40 * smoothstep(0.02, 0.7, dens) /* low, for under a wood several crowns' leaves lie over each other and add up */ * smoothstep(-soft * 2.2, soft * 2.2, dens * 1.1 - 0.06 - clump) * mix(0.12, 1.0, smoothstep(-0.15, 0.1, min(wd.x, min(wd.y, wd.z)))), far);${NG ? ' diffuseColor.a *= smoothstep(2.0, 6.5, distance(cameraPosition, vec3(vL.x, cameraPosition.y - 1.65, vL.y)));' : ''} // printed leaves do not bear a close look: there the single ones below lie alone
         // past the carpet single leaves lie about, further apart the further out; near the eye the lying leaves take over
         vec2 sc = floor(vL.xy / 0.42), so = vec2(lhash(sc + 3.0), lhash(sc + 11.0)) * 0.6 + 0.2; float sa = lhash(sc + 23.0) * 6.283; vec2 sv = (vL.xy - (sc + so) * 0.42) * mat2(cos(sa), sin(sa), -sin(sa), cos(sa));
         float stray = step(lhash(sc), 2.6 * ln(vL.xy * 0.23 + 4.0) * ln(vL.xy * 0.9) * smoothstep(1.0, 0.45, vRr) * min(drift(vL.xy), 1.6)) * (1.0 - smoothstep(0.0, 1.0, (length(sv * vec2(1.0, 1.7)) - 0.07) / max(fw, 0.012) + 0.5)) * smoothstep(9.0, 14.0, length(vL.xy - cameraPosition.xz)) * (1.0 - smoothstep(0.25, 0.6, fw)); diffuseColor.a = max(diffuseColor.a, stray * 0.9);
+        diffuseColor.a = mix(diffuseColor.a, 1.0 - pow(1.0 - min(diffuseColor.a, 0.98), 1.0 / vN), smoothstep(4.0, 12.0, px)); // where vN crowns lie over each other each lays its share, else a wood's floor adds up to one flat colour
         if (diffuseColor.a < 0.01) discard;
         float h = mix(lhash(floor(vec2(lt.a * 61.0, 1.0))), lhash(sc + 31.0), stray); vec3 lc = mix(vC2, vC1, smoothstep(0.1, 0.7, h)); float dry = lhash(vec2(floor(lt.a * 61.0), 7.0)); lc = mix(lc, vec3(0.2, 0.115, 0.055), max(step(0.62, dry) * 0.7, far * clamp(0.12 + c1 * 0.8 + c2 * 1.0, 0.02, 0.5)));
         lc = vec3(max(lc.r, lc.g * (1.05 + mix(0.45, 0.2, far) * dry)), lc.g, lc.b * 0.7);          // what has fallen has turned, even under a tree that is still green
@@ -97,7 +99,7 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
   });
   const lit = new THREE.Mesh(disc, lm); lit.frustumCulled = false; lit.receiveShadow = true; lit.renderOrder = 2; group.add(lit); MIRRORED.hide.push(lit); // flat on the ground: from under the water nothing of it is seen
   const lying = NG && spray.leaf ? new Lying(spray.leaf, NG, leafLit, common) : null; if (lying) group.add(lying.group); // single leaves close by
-  let key = '';
+  let key = ''; const lap = new WeakMap(), over = (t, all) => { let n = lap.get(t); if (n === undefined) { n = 1; for (const o of all) if (o !== t && !o.con && o.cr) { const d = Math.hypot(o.x - t.x, o.z - t.z) / (1.8 * o.cr); if (d < 1) n += (1 - d) * 1.2; } lap.set(t, n); } return n; }; // how many carpets lie on a spot below this tree
   return { mesh: group, lying, update(cam, trees) {
     const h = cam.y - TER.h(cam.x, -cam.z); group.visible = h < 70; if (!group.visible || !trees) return;
     lying?.update(cam, trees.trees, h < 25);
@@ -105,10 +107,10 @@ export function buildFallingLeaves(scene, T, quality = 'ultra') {
     let i = 0, j = 0, nt = 0;
     for (const t of trees.near) {
       if (t.con || t.h < 4) continue; const d = Math.hypot(t.x - cam.x, t.z - cam.z); if (d > RL) continue;
-      if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.8, t.v.shell ? 1.0 + 0.1 * (1 - t.inst[1]) : 0.42 + 0.55 * t.inst[1]], j * 4); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
+      if (j < MAXL) { lT.array.set([t.x, t.z, t.cr * 1.8, t.v.shell ? 1.0 + 0.1 * (1 - t.inst[1]) : 0.42 + 0.55 * t.inst[1]], j * 4); lN.array[j] = over(t, trees.trees || trees.near); l1.array.set(t.c, j * 3); l2.array.set(t.c2, j * 3); j++; }
       if (nt < TREES && d < (FILM ? 90 : 48)) { nt++; for (let q = 0; q < PER; q++) { const s = Math.sin(t.x * 12.9 + t.y * 78.2 + q * 37.7) * 43758.5453, r = s - Math.floor(s), r2 = (r * 97.13) % 1, r3 = (r * 311.7) % 1; aT.array.set([t.x, t.z, Math.max(1.6, t.cy * 0.75), t.cr], i * 4); aS.array.set([r, r2 * 6.283, 0.35 + 0.7 * r3, (r * 53.1) % 1], i * 4); const c = r3 < 0.7 ? t.c : t.c2; aK.array.set([c[0], c[1], c[2], KIND(t)], i * 4); i++; } }
     }
-    geo.instanceCount = i; disc.instanceCount = j; air.visible = i > 0; lit.visible = j > 0; for (const a of [aT, aS, aK, lT, l1, l2]) a.needsUpdate = true;
+    geo.instanceCount = i; disc.instanceCount = j; air.visible = i > 0; lit.visible = j > 0; for (const a of [aT, aS, aK, lT, l1, l2, lN]) a.needsUpdate = true;
   } };
 }
 
