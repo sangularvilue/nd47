@@ -30,3 +30,83 @@ export function lipContact(asset) {
     }
   };
 }
+
+// Optional F/V pose on the full ICT mesh. The tooth tips and inner lip
+// are measured after identity, jaw, roll and expression deformations.
+export function incisorContact(asset) {
+  let clearance;
+  const [left, right, lip] = [18074, 18150, 5517].map((id) => asset.src.indexOf(id) * 3);
+  if (Math.min(left, right, lip) < 0) throw Error('Missing ICT incisor landmarks');
+  const region = [];
+  asset.jawOpen$.forEach((id, i) => {
+    if (asset.src[id] >= 11248) return;
+    const j = id * 3;
+    const weight =
+      smooth(0.013, 0.031, -asset.jawOpen[3 * i + 1] * 0.00001) *
+      smooth(0.021, 0.004, Math.abs(asset.pos[j])) *
+      smooth(0.016, 0.003, Math.abs(asset.pos[j + 1] - asset.pos[lip + 1])) *
+      smooth(0.014, 0.004, Math.abs(asset.pos[j + 2] - asset.pos[lip + 2]));
+    if (weight > 0) region.push([j, weight]);
+  });
+  return (p, strength, seal) => {
+    if (!strength) return;
+    const blend = strength * smooth(0.65, 0, seal ?? 0);
+    const y = Math.min(p[left + 1], p[right + 1]) - 0.00012;
+    const z = (p[left + 2] + p[right + 2]) / 2 + 0.00055;
+    const dy = Math.max(-0.005, Math.min(0.003, y - p[lip + 1]));
+    const dz = Math.max(-0.003, Math.min(0.002, z - p[lip + 2]));
+    for (const [j, weight] of region) {
+      p[j + 1] += blend * weight * dy;
+      p[j + 2] += blend * weight * dz;
+    }
+    // A wider crown can land higher on the flanks. Limit the second
+    // correction to fully rolled poses and leave bilabial timing intact.
+    if (blend > 0.8) {
+      clearance ??= cuttingEdge(asset);
+      const gap = Math.min(...clearance(p));
+      const drop = smooth(0.8, 1, blend) * Math.max(0, Math.min(0.001, 0.00005 - gap));
+      if (drop) for (const [j, weight] of region) p[j + 1] -= weight * drop;
+    }
+  };
+}
+
+export function cuttingEdge(a) {
+  const { src, ix } = a;
+  const tips = [18074, 18150].map((id) => src.indexOf(id) * 3);
+  let seeds = new Set([5517, 5938, 6443]),
+    patch;
+  for (let ring = 0; ring < 5; ring++) {
+    patch = [];
+    const next = new Set();
+    for (let i = 0; i < a.groups.skin; i += 3) {
+      const tri = [ix[i], ix[i + 1], ix[i + 2]];
+      if (!tri.some((k) => seeds.has(src[k]))) continue;
+      tri.forEach((k) => next.add(src[k]));
+      patch.push(tri.map((k) => k * 3));
+    }
+    seeds = next;
+  }
+  // Vertical ray through each cutting tip, evaluated in head space.
+  function gap(v, k) {
+    let distance = Infinity;
+    for (const [i, j, l] of patch) {
+      const ux = v[j] - v[i],
+        uz = v[j + 2] - v[i + 2],
+        vx = v[l] - v[i],
+        vz = v[l + 2] - v[i + 2];
+      const x = v[k] - v[i],
+        z = v[k + 2] - v[i + 2],
+        det = ux * vz - uz * vx;
+      if (Math.abs(det) < 1e-15) continue;
+      const s = (x * vz - z * vx) / det,
+        t = (ux * z - uz * x) / det;
+      if (s < 0 || t < 0 || s + t > 1) continue;
+      distance = Math.min(
+        distance,
+        v[k + 1] - v[i + 1] - s * (v[j + 1] - v[i + 1]) - t * (v[l + 1] - v[i + 1]),
+      );
+    }
+    return distance;
+  }
+  return (v) => tips.map((k) => gap(v, k));
+}

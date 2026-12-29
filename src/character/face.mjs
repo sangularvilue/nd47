@@ -5,7 +5,7 @@ import { agePigment } from './skin.mjs';
 import { ageFace } from './aging.mjs';
 import { identities } from './identities.mjs';
 import { stageOf, headScale } from './recipe.mjs';
-import { lipContact } from './lips.mjs';
+import { lipContact, incisorContact } from './lips.mjs';
 import { upperMargin, lidContact, lidFold, socketLift, socketDepth } from './lids.mjs';
 import { cheekRig } from './cheeks.mjs';
 import * as T from 'three';
@@ -573,6 +573,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   const fold = tier.face === 0 ? lidFold(a, youth ? 0 : r.maturity) : null;
   const liftTongue = tongueRig(a.src, neutral);
   const seatLips = tier.face === 0 ? lipContact(a) : null;
+  const seatIncisors = tier.face === 0 ? incisorContact(a) : null;
   const moveCheeks = cheekRig(a, r.cheekDetail);
   function animate(values, t, state) {
     dynamic.set(neutral);
@@ -582,6 +583,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     moveCheeks?.(dynamic, values);
     fold?.(dynamic, values);
     seatLids?.(dynamic, values);
+    seatIncisors?.(dynamic, values.incisorContact, values.autoSeal);
     seatLips?.(dynamic, values.autoSeal);
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
