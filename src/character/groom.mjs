@@ -502,7 +502,7 @@ export function groom(r, tier, shape, neutral, indices) {
     g.setDrawRange(shellIndices, ix.length - shellIndices);
     g.setAttribute('flowAxis', new T.BufferAttribute(flowAxis, 4, true));
     g.setAttribute('halfStrip', new T.BufferAttribute(halfStrip, 3, true));
-    mesh.material.customProgramCacheKey = () => 'hanging-curl-v1';
+    mesh.material.customProgramCacheKey = () => 'hanging-curl-v2';
     mesh.material.onBeforeCompile = (shader) => {
       // Orient the strip across its projected centreline. The previous
       // transported plane vanished edge-on, exposing the angular shell.
@@ -515,7 +515,7 @@ export function groom(r, tier, shape, neutral, indices) {
         vec3 core = position - 0.01 * halfStrip;
         vec3 eye = normalize(-(modelViewMatrix * vec4(core, 1.0)).xyz);
         vec3 side = cross(flowAxis.xyz, eye * normalMatrix);
-        vec3 transformed = core + side * inversesqrt(max(0.002, dot(side, side))) * (0.0054 * flowAxis.w);
+        vec3 transformed = core + side * inversesqrt(max(0.002, dot(side, side))) * (0.0074 * flowAxis.w);
         vFibre = mat3(modelViewMatrix) * flowAxis.xyz;
         // Light reaches the outside of the curtain more readily than the
         // underlayers near the ears and jaw. Follow the actor during turns.
@@ -534,12 +534,25 @@ export function groom(r, tier, shape, neutral, indices) {
           vec3 eye = normalize(vViewPosition);
           normal = normalize(eye - 0.91 * fibre * dot(fibre, eye));
           nonPerturbedNormal = normal;
-          float sheen = pow(max(0.0, 1.0 - pow(abs(dot(fibre, normalize(eye + vec3(-0.65, 0.82, 0.48)))), 2.0)), 15.0);
-          diffuseColor.rgb *= vOcclusion * (0.64 + 0.48 * sheen);
+          // Directional lights are in view space, like the transported
+          // tangent. Broaden the lobe across the unresolved fibre bundle.
+          float sheen = 0.0;
+          float energy = 0.0;
+          #if NUM_DIR_LIGHTS > 0
+            for (int l = 0; l < NUM_DIR_LIGHTS; ++l) {
+              vec3 h = eye + directionalLights[l].direction;
+              float axial = dot(fibre, h) * inversesqrt(max(0.0001, dot(h,h)));
+              float power = dot(directionalLights[l].color, vec3(0.213, 0.715, 0.072));
+              power *= smoothstep(0.0, 0.4, dot(h,h));
+              sheen += power * pow(max(0.0, 1.0 - axial * axial), 9.0);
+              energy += power;
+            }
+          #endif
+          diffuseColor.rgb *= vOcclusion * (0.69 + 0.32 * sheen / max(energy, 0.001));
         `)
         .replace('#include <lights_physical_fragment>', `
           #include <lights_physical_fragment>
-          material.specularColor *= 0.56 * vOcclusion;
+          material.specularColor *= 0.32 * vOcclusion;
         `);
     };
   }

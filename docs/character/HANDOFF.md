@@ -1544,3 +1544,9 @@ python tools/character/guide-audit.py "$old/8" "$new/8" "$old/6" "$new/6"
 The new test counts distinct descending guides crossing a 40 mm wide central strip behind local Z −150 mm at heights 20 to 90 mm in 10 mm increments. The second measurement unwraps the tangent in the horizontal plane down the hanging section and reports the 10th, 50th and 90th percentiles of angular change per metre of drop. These measure concentration and variation. They cannot certify visible coverage or natural movement.
 
 All 82 JS tests passed with `node --test --test-concurrency=1 tools/character/*test*.mjs`. On the canonical head the 90 mm plane went from 2 to 54 crossings for Imani and 0 to 53 for Celia. The fitted head has different coordinates. See the paired exports below for those measurements. The first trial improved the rear view while leaving a deep split and symmetrical front arches. The second reduced that lift and varied the part and peak location.
+
+## 83 · Browser highlights and paired film review
+
+The former WebGL shader shaded hanging ribbons with a light fixed in camera space. It now weights the fibre response by the active directional lights, widens the lobe and reduces the white specular response. Increasing the projected half width from 54% to 74% of the modeled ribbon width reduces gaps. The changes only affect the dense curtain shader. They leave the Cycles strand paths alone. This remains a strip approximation without directional strand self-shadowing.
+
+`CHARACTER_CPU_CANVAS=1 node tools/character/curl-light.cjs` exercised a hemisphere alone, a moving directional key and the original key position in Chromium. Of 16,384 red-channel samples, 6,416 were lit with the hemisphere alone. Moving the key changed 6,130. Returning it changed zero against the first key position. This checks rendering and repeatability, not accuracy.
