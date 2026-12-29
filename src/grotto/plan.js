@@ -48,7 +48,7 @@ export const RACK_GLOW = RACKS.flatMap(([x, z, r, w, n, y0 = 0.4]) => [-0.32, 0.
 const steps = (o) => { const L = Math.hypot(o.to[0] - o.foot[0], o.to[1] - o.foot[1]), d = [(o.to[0] - o.foot[0]) / L, (o.to[1] - o.foot[1]) / L], cuts = [], landings = []; let s = 0; o.runs.forEach((n, i) => { for (let k = 0; k < n; k++) { cuts.push(s); s += o.tread; } if (i + 1 < o.runs.length) { landings.push([s - o.tread, s - o.tread + o.land]); s += o.land - o.tread; } }); return { ...o, L, d, n: [-d[1], d[0]], cuts, landings, z0: 0, z1: 2.75, rise: 0.155 }; };
 export const FLIGHTS = [
   steps({ name: 'south', foot: [-104.2, -9.3], to: [-98.6, -14.2], hw: 1.75, tread: 0.32, runs: [9, 9], land: 1.25, bar: [0.04, 0.04], color: 0x77726a, lamp: [1.5, 2.55] }),
-  steps({ name: 'north', foot: [-97.2, 22.2], to: [-86.3, 27.7], hw: 1.7, tread: 0.39, runs: [5, 5, 4, 5], land: 1.55, bar: [0.014, 0.075], color: 0x9b9a96, cheeks: true })];
+  steps({ name: 'north', foot: [-97.2, 22.2], to: [-86.3, 27.7], hw: 1.7, tread: 0.39, runs: [5, 5, 4, 5], land: 1.55, bar: [0.012, 0.055], color: 0x9b9a96, cheeks: true })];
 export const flightPoint = (f, s, t) => [f.foot[0] + f.d[0] * s + f.n[0] * t, f.foot[1] + f.d[1] * s + f.n[1] * t], onFlight = (f, x, y) => { const X = x - f.foot[0], Y = y - f.foot[1]; return [X * f.d[0] + Y * f.d[1], X * f.n[0] + Y * f.n[1]]; };
 export const stepTop = (f, s) => { if (s < 0 || s > f.L) return null; let i = 0; while (i + 1 < f.cuts.length && f.cuts[i + 1] <= s) i++; return f.z0 + (i + 1) * f.rise; };
 export function nosing(f, s) { // the slope a flight lies on: through the middle of every riser, level over the landings, the court's level before it and the head's after
