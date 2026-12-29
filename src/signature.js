@@ -4,6 +4,8 @@
 // "double archway", magazine.nd.edu/stories/hall-portrait-howard; "covered archway", tour.nd.edu/locations/law-school; "arched opening through the first floor", residentiallife.nd.edu.
 // Log Chapel: "hand-hewn with a broadaxe", archives.nd.edu/ringel/art25.htm; "one-room cabin with an attic", mcgrathblog.nd.edu. Door, windows and the grey of the logs: tour.nd.edu/locations/log-chapel, drawn in signature/northquad.js.
 // Assumed, for want of a photograph we may use: width, height and pointed shape of these arches, their plain stone surround.
+import { preparePaving } from './signature/paving.js';
+import { roofHues } from './signature/odds.js';
 import { W } from './geo.js';
 import { prepareMid, drawMid, midSolids } from './signature/midquad.js';
 import { TER, baseOf } from './terrain.js';
@@ -41,7 +43,7 @@ const PASSAGES = {
 export function prepareSignature(data) {
   if (data.signature) return; data.signature = true; prepareLyons(data); prepareMorrissey(data); prepareBadin(data); prepareWalsh(data); prepareColeman(data); prepareLaw(data); prepareEast(data); prepareOutdoors(data);
   { const b = data.buildings.find((q) => q.id === CHAPEL); if (b?.w) { b.logs = b.w; b.w = []; } } // no brick: buildFitted draws its roof, logCabin its walls
-  prepareZahm(data); prepareNorthQuad(data); prepareSouthQuad(data); prepareMid(data); prepareWestQuad(data); prepareDuncan(data);
+  prepareZahm(data); prepareNorthQuad(data); prepareSouthQuad(data); prepareMid(data); prepareWestQuad(data); prepareDuncan(data); roofHues(data); preparePaving(data);
   for (const b of data.buildings) {
     const make = PASSAGES[b.id]; if (!make || !b.w) continue; const p = make(b), L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), e = [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L], t = [-e[1], e[0]], cuts = [];
     const at = (x, y) => [(x - p.a[0]) * e[0] + (y - p.a[1]) * e[1], (x - p.a[0]) * t[0] + (y - p.a[1]) * t[1]];       // along the walk, across it

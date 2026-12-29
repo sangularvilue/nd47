@@ -16,7 +16,7 @@ export class Site {
     for (const b of data.buildings) { const o = b.o; for (let i = 0; i < o.length; i++) seg('wall', o[i], o[(i + 1) % o.length], 0); const xs = o.map((p) => p[0]), ys = o.map((p) => p[1]); put('area', Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), { o, t: 'building' }); }
     for (const b of data.barriers) for (let i = 0; i + 1 < b.p.length; i++) seg('wall', b.p[i], b.p[i + 1], 0);
     for (const t of data.trees) put('tree', t[0], t[1], t[0], t[1], t);
-    for (const a of data.areas) if (['water', 'fountain', 'parking', 'pitch', 'turf', 'court', 'track', 'sand', 'cemetery', 'plaza', 'paved', 'playground'].includes(a.t)) { const xs = a.o.map((p) => p[0]), ys = a.o.map((p) => p[1]); put('area', Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), a); }
+    for (const a of data.areas) if (['water', 'fountain', 'parking', 'asphalt', 'pitch', 'turf', 'court', 'track', 'sand', 'cemetery', 'plaza', 'paved', 'playground'].includes(a.t)) { const xs = a.o.map((p) => p[0]), ys = a.o.map((p) => p[1]); put('area', Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), a); }
     this.ld = data.libDoor; this.campus = data.campus;
   }
   *near(kind, x, y, r) { const seen = new Set(); for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) for (let j = Math.floor((y - r) / C); j <= Math.floor((y + r) / C); j++) { const c = this.grid.get(i + ',' + j); if (c) for (const o of c[kind]) if (!seen.has(o)) { seen.add(o); yield o; } } }

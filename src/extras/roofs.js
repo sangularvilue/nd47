@@ -97,6 +97,12 @@ async function dressHalls(scene, data, mats, stats, { lite, quality }) {
 }
 function pipe(gb, x, y, h, prof, col, n = 12) { const at = (r, z, i) => W([x + Math.cos(i / n * 6.2832) * r, y + Math.sin(i / n * 6.2832) * r], h + z), U = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (let k = 0; k + 1 < prof.length; k++) for (let i = 0; i < n; i++) { const [r0, z0] = prof[k], [r1, z1] = prof[k + 1]; if (r1 < 0.001) gb.tri(at(r0, z0, i), at(r0, z0, i + 1), at(0, z1, 0), ...U.slice(0, 3), col); else gb.quad(at(r0, z0, i), at(r0, z0, i + 1), at(r1, z1, i + 1), at(r1, z1, i), ...U, col); } }
 
+// Halls were cut anew after the machines had been measured: each one is set down on the flat roof that lies under its middle now. One whose place is a slope or no roof at all is left out
+function standing(b, l) {
+  if (!l.length) return l; const M = wings(b), out = [];
+  for (const r of l) { let e = -99, flat = false; for (const m of M) { const z = m.z([r[0], r[1]]); if (z > e) { e = z; flat = !m.k; } } if (!flat || e < 2.4) continue; const d = r[5] - e; out.push(Math.abs(d) < 0.02 ? r : [...r.slice(0, 5), e, Math.abs(d) < 1.3 && r[6] + d > 0.5 ? r[6] + d : r[6]]); }
+  return out;
+}
 export async function build(ctx) {
   const mats = await roofMetals(ctx);
   if (ctx.stage) return stage(ctx, mats);
@@ -124,8 +130,9 @@ export async function build(ctx) {
   for (const { b, base } of list) {
     const kind = facadeOf(b), modern = kind === 7 || b.k !== 0, g = !lite && quality !== 'low' ? [] : null;
     if (!CROSSROADS.has(b.id)) dressRoof(b, metal.at(b.c[0], b.c[1]), base, { guards: g, modern, fine: !lite }); if (g?.length) guards.push(g);
-    for (const r of units[b.id] || []) { if (b.noUnit?.(r)) continue; rooftopUnit(plant.at(b.c[0], b.c[1]), r, b.ax, base); stats.units++; }
-    if (!lite && quality !== 'low') stats.fittings = (stats.fittings || 0) + roofFittings(bits.at(b.c[0], b.c[1]), b, base, units[b.id] || []);
+    const all = standing(b, (units[b.id] || []).filter((r) => !b.noUnit?.(r))), close = !lite && quality !== 'low'; // on the roof as it is drawn now
+    for (const r of all) { rooftopUnit(plant.at(b.c[0], b.c[1]), r, b.ax, base, close ? bits.at(b.c[0], b.c[1]) : null); stats.units++; }
+    if (close) stats.fittings = (stats.fittings || 0) + roofFittings(bits.at(b.c[0], b.c[1]), b, base, all);
   }
   const made = [], put = (g, m, c) => { const o = mesh(scene, pack(g), m, c); made.push(o.geometry); return o; };
   let tris = 0; for (const g of metal.m.values()) if (g.count) { put(g, mats.flash).userData.sight = { mirror: false }; tris += g.count / 3; } for (const g of plant.m.values()) if (g.count) { put(g, mats.unit, true); tris += g.count / 3; }

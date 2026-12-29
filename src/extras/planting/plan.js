@@ -4,7 +4,7 @@
 // It has no dependencies on the scene, so the grass mask can use the same rings (data.beds = planBeds(data).beds.map((b) => b.o)).
 import { mulberry, inPoly, hash1 } from '../../geo.js';
 
-const HARD = new Set(['plaza', 'paved', 'parking', 'court', 'fountain', 'water', 'pitch', 'turf', 'track', 'playground', 'sand']);
+const HARD = new Set(['plaza', 'paved', 'asphalt', 'parking', 'court', 'fountain', 'water', 'pitch', 'turf', 'track', 'playground', 'sand']);
 const SKIP = new Set([16109833, 1185999646]);                               // Hesburgh Library has its own forecourt
 const GQ = new Set(['Main Building', 'Basilica of the Sacred Heart']);      // measured on their models; the other God Quad halls carry b.gq at run time
 const OPEN_AIR = /Stadium|Fire Station|Maintenance|Utilities|Batting|Hockey|Facilities Building/;

@@ -10,7 +10,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export function surfaceMap(data) {
   const C = 20, g = new Map(), key = (x, y) => Math.floor(x / C) * 100003 + Math.floor(y / C);
   const put = (x0, y0, x1, y1, v) => { for (let x = Math.floor(x0 / C); x <= Math.floor(x1 / C); x++) for (let y = Math.floor(y0 / C); y <= Math.floor(y1 / C); y++) { const k = x * 100003 + y; let l = g.get(k); if (!l) g.set(k, l = []); l.push(v); } };
-  const KIND = { parking: 'paved', plaza: 'paved', paved: 'paved', court: 'paved', track: 'paved', wood: 'leaves', sand: 'gravel', playground: 'leaves' };
+  const KIND = { parking: 'paved', asphalt: 'paved', plaza: 'paved', paved: 'paved', court: 'paved', track: 'paved', wood: 'leaves', sand: 'gravel', playground: 'leaves' };
   for (const r of data.roads) for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], w = r.w / 2 + 0.2; put(Math.min(a[0], b[0]) - w, Math.min(a[1], b[1]) - w, Math.max(a[0], b[0]) + w, Math.max(a[1], b[1]) + w, { a, b, w, s: r.t === 'steps' ? 'stone' : 'paved' }); }
   for (const q of data.areas) if (KIND[q.t]) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of q.o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } put(x0, y0, x1, y1, { q, s: KIND[q.t] }); }
   return (x, y) => {
