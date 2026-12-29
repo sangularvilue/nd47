@@ -1,5 +1,6 @@
 // Buildings with measured massing: every wing carries the eave height and roof that USGS LiDAR shows, so rooflines are the
 // real ones rather than guesses from the footprint (see tools/fit_roofs.py for the data layout).
+import { isHome } from './opposite.js';
 import { HALLS } from './halls.js';
 import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
@@ -160,7 +161,7 @@ export function buildFitted(b, gbs, tint) {
         const soil = z0 > 0 || b.gq || (b.bt === 'dormitory' && !b.uphill) || !TER.t ? null : Array.from({ length: bays }, (_, i) => { const q = [0.2, 0.5, 0.8].map((e) => [x0 + dx * B * (i + e) + n[0] * 0.5, y0 + dy * B * (i + e) + n[1] * 0.5]); return Math.max(...q.map((p) => TER.h(...p))) - baseOf(b); }), sunk = (i, j) => soil && soil[i] > (j + oy0) * F + (b.uphill ? -0.2 : 0.15);
         const shut = (i, j) => (j === 0 && taken.has(i)) || sunk(i, j) || gaps.some((g) => i >= Math.floor((g[0] + 0.15) / B) && i <= Math.floor((g[1] - 0.15) / B) && (j + oy0) * F < g[5] + 0.1 && (j + oy1 + oa) * F > g[4]); // no window here
         const mask = Array.from({ length: bays }, (_, i) => { let m = 0; for (let j = 0; j < nf; j++) if (shut(i, j)) m |= 1 << j; return m; });
-        const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, kind === 0 || kind === 9 ? L + corner(b.w, x0, y0, dx, dy, z0, 0) + corner(b.w, x1, y1, dx, dy, z0, 1) : 0, F, by + base, by + z1];
+        const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, kind === 0 || kind === 9 ? L + corner(b.w, x0, y0, dx, dy, z0, 0) + corner(b.w, x1, y1, dx, dy, z0, 1) : 0, F, by + base, by + z1]; if (!isHome(b)) fr[6] += 4000; /* for the painted windows: no curtains */
         const strip = (i, j, ya, yb) => gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint);
         const solid = (i, j, ya, yb) => gbs.plain.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i * B / 1.6, ya / 1.6], [j * B / 1.6, ya / 1.6], [j * B / 1.6, yb / 1.6], [i * B / 1.6, yb / 1.6], tint);
         gbw.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
