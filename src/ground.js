@@ -90,7 +90,7 @@ export class GroundMaps {
       for (let i = 0; i + 1 < r.p.length; i++) this.seg(r.f ? 0 : 1, r.p[i], r.p[i + 1], r.w / 2);
     }
     for (const a of data.areas) {
-      if (a.t === 'parking') this.poly(1, a.o, a.hl); else if (a.t === 'plaza') this.poly(2, a.o, a.hl); else if (a.t === 'sand' || a.t === 'track') this.poly(2, a.o, a.hl, 0.15); /* no grass through the sand */ else if (a.t === 'paved') this.poly(0, a.o, a.hl);
+      if (a.t === 'parking' || a.t === 'asphalt') this.poly(1, a.o, a.hl); else if (a.t === 'plaza') this.poly(2, a.o, a.hl); else if (a.t === 'sand' || a.t === 'track') this.poly(2, a.o, a.hl, 0.15); /* no grass through the sand */ else if (a.t === 'paved') this.poly(0, a.o, a.hl);
       else if (a.t === 'water' && a.level != null && a.o.length > 20) this.poly(3, a.o, a.hl, 0, SH);
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) for (const o of b.foot || [b.o]) this.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // foot: outlines of its wings, where the surveyed outline lies metres off the walls. Never seen: keeps grass out of the rooms
