@@ -50,7 +50,7 @@ export class MidWindows {
     for (const [d, c] of list) {
       if (d >= R2) continue; const K = this.kit[c.k], o = cnt[c.k]++ * 16; if (cnt[c.k] > K.cap) { cnt[c.k] = K.cap; continue; }
       const t = Math.min(1, Math.max(0.04, (R - Math.sqrt(d)) / (R * 0.22))) * (c.bare ? 1.004 : 1); // the recess grows out of the flat wall, so paint and unit meet without a jump
-      M.set([c.dx * c.sx, 0, c.dz * c.sx, 0, 0, c.sy, 0, 0, -c.dz * t, 0, c.dx * t, 0, c.x, c.y, c.z, 1]); K.im[0].instanceMatrix.array.set(M, o); const T = K.im[2].instanceColor.array; for (let j = 0, i = o / 16 * 3; j < 3; j++) T[i + j] = c.f ? c.f[j] / K.paint[j] : 1;
+      M.set([c.dx * c.sx, 0, c.dz * c.sx, 0, 0, c.sy, 0, 0, -c.dz * t, 0, c.dx * t, c.work ? 1e-5 : 0, c.x, c.y, c.z, 1]); K.im[0].instanceMatrix.array.set(M, o); const T = K.im[2].instanceColor.array; for (let j = 0, i = o / 16 * 3; j < 3; j++) T[i + j] = c.f ? c.f[j] / K.paint[j] : 1;
     }
     this.used = 0; for (const k of this.kinds) { const { im, tris } = this.kit[k], b = im[0].instanceMatrix; for (const q of im) { q.count = cnt[k]; q.visible = cnt[k] > 0; } this.used += cnt[k] * tris; if (cnt[k]) { b.clearUpdateRanges(); b.addUpdateRange(0, cnt[k] * 16); b.needsUpdate = true; const t = im[2].instanceColor; t.clearUpdateRanges(); t.addUpdateRange(0, cnt[k] * 3); t.needsUpdate = true; } }
   }

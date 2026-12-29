@@ -5,9 +5,11 @@ export const HATS = true;
 const NOCAP = /Female_Adult_0[1478]$|Male_Adult_(01|04|10|18)$|Delivery|Security/, NOKNIT = /Female_Adult_(0[1478]|12)$|Male_Adult_(01|04|06|10|18)$|Delivery|Security|Child/;
 export function hatFor(A, r) { if (!HATS || !A.hats) return 0; if (/Male_Adult_17$/.test(A.name)) return 1; /* photographed in a cap: the new one covers it */ const f = A.sex === 'f', c = NOCAP.test(A.name) ? 0 : A.child ? 0.18 : f ? 0.22 : 0.38, k = NOKNIT.test(A.name) ? 0 : f ? 0.20 : 0.13; return r < c ? 1 : r < c + k ? 2 : r < c + k + 0.12 ? A.hats.third || 0 : 0; }
 // whose hair does not stand a look from half a metre (seen side by side, front and back): not cast where a visitor comes close, at the Grotto, the tables, the chalk, in the queues
-export const FAR_ONLY = /Male_Adult_(04|10)$|Female_Adult_(05|07|09|12)$/;
+export const FAR_ONLY = /^(Male_Adult_(04|10)|Female_Adult_(04|05|07|09|12))$/;
+// of these, the ones too weak even for somebody who walks past: big shells, a fair bun with dark hairs round the knot, a tail of loose strips
+export const NOT_WALKING = /^(Male_Adult_04|Female_Adult_0[47])$/;
 // for such places: this one if they will do, otherwise another of the pool; four in a row are never the same person twice as long as there are enough
-export function closeCast() { const last = []; return (A, pool, i) => { if (A.child || /Security/.test(A.name)) return A; const fit = pool.filter((a) => !FAR_ONLY.test(a.name)), l = fit.filter((a) => !last.includes(a)), from = l.length ? l : fit; if (from.length && !from.includes(A)) A = from[i % from.length]; last.push(A); if (last.length > 3) last.shift(); return A; }; }
+export function closeCast() { const last = []; return (A, pool, i, no = FAR_ONLY) => { if (A.child || /Security/.test(A.name)) return A; const fit = pool.filter((a) => !no.test(a.name)), l = fit.filter((a) => !last.includes(a)), from = l.length ? l : fit; if (from.length && !from.includes(A)) A = from[i % from.length]; last.push(A); if (last.length > 3) last.shift(); return A; }; }
 // how far a body is lifted (metres) so that it touches what it is on: in the grass, not on its tips; hands propped behind reach below the hips; short
 // legs hang from a high seat, but a hip gives two centimetres first. tools/test_crowd.mjs measures the posed bodies against these
 export const GRASS = -0.02, restOn = (clip, seat, s) => (/sit_ground_back$/.test(clip) ? 0.045 * s : seat == null ? 0 : Math.max(0, (seat || SEAT) - SEAT * s - 0.02));

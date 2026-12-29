@@ -18,6 +18,7 @@ import { walshGround } from '../signature/walsh.js';
 import { eastGround } from '../signature/east.js';
 import { quadGround } from '../signature/southquad.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
+const warm = (m) => { m.color.setRGB(1.24, 1.19, 1.09); return m; }; // the stone of the portals came out darker and bluer than the dressed stone round the windows of the same walls
 
 const HERO = /Hesburgh Library|Basilica|Notre Dame Stadium|Main Building|Washington Hall/, SASH = 8, MODERN = 7;
 // The doors this module builds; everything else keeps its own entrance. world.js asks the same question before drawing the plain ones.
@@ -74,7 +75,7 @@ export function placeDoors(data, TER) {
 
 export async function build(ctx) {
   const { scene, data, TER, renderer, lite, stage, quality } = ctx; if (!stage && !data.doorKits) { console.warn('doors: world.js still draws the plain entrances (see ownsDoor)'); return null; }
-  const tex = await loadDoorTextures(renderer, lite), spots = Array.isArray(data.doorKits) ? data.doorKits : placeDoors(data, TER), mats = { stone: carvedStone(tex, { lite }), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';
+  const tex = await loadDoorTextures(renderer, lite), spots = Array.isArray(data.doorKits) ? data.doorKits : placeDoors(data, TER), mats = { stone: warm(carvedStone(tex, { lite })), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';
   for (const m of Object.values(mats)) m.shadowSide = THREE.DoubleSide;
   for (const [name, def] of Object.entries(KITS)) {
     const list = spots.filter((s) => s.kit === name); if (!list.length) continue; const glass = doorGlass(tex, def.room), set = { list, lods: [] };
