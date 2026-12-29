@@ -41,7 +41,7 @@ function crowley(l, Mesh) {
   order(L, F, 0, 3.26, l ? [[1.52, 0], [1.52, 0.15], [1.70, 0.15], [1.70, 0]] : [[1.52, 0], [1.52, 0.12], [1.55, 0.16], [1.61, 0.18], [1.67, 0.16], [1.70, 0.11], [1.70, 0]], n, () => S, 0.8);
   for (const k of [-1, 1]) for (const [p, q, o, y0, y1] of [[1.1, 2.1, 0.16, 0.2, 2.94], [1.09, 2.14, 0.20, 2.94, 3.02], [1.07, 2.19, 0.26, 3.02, 3.17], [1.09, 2.15, 0.21, 3.17, 3.26]]) slab(L, F, k * p, k * q, -0.3, o, y0, y1, S, 0.8);
   for (const s of PAIRS) { slab(L, F, s - 1.0, s + 1.0, -0.12, 0.012, 4.15, 4.56, S, 0.8); if (l < 2) for (const e of [-0.5, 0.5]) { const bar = (y, h, o) => slab(T, F, s + e - 0.4, s + e + 0.4, -0.18, o, y - h / 2, y + h / 2, WOOD, 0.55); bar(3.54, 0.11, -0.095); bar(2.62, 0.055, -0.11); if (!l) { bar(2.14, 0.022, -0.125); bar(3.08, 0.022, -0.125); } } }
-  slab(L, F, -0.88, 0.88, -0.05, 0.03, 5.2, 5.55, S, 0.8); if (l < 2) sign(T, F, 'CROWLEY HALL OF MUSIC', 0.046, 5.28, 0.19, [0.10, 0.075, 0.06], 1.62); // a stone plate between arch and sill with dark letters set on it
+  slab(L, F, -0.88, 0.88, -0.05, 0.075, 5.15, 5.51, S, 0.8); if (l < 2) sign(T, F, 'CROWLEY HALL OF MUSIC', 0.09, 5.235, 0.19, [0.10, 0.075, 0.06], 1.62); // a stone plate between arch and sill with dark letters set on it
   return [['plain', T.build()], ['lime', L.build()]];
 }
 
