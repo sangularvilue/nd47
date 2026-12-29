@@ -12,7 +12,7 @@ export function prepareQuadHalls(data, lean) {
   const h = data.buildings.find((q) => q.id === HAYES), n = data.buildings.find((q) => q.id === NDH);
   const cu = data.buildings.find((q) => q.id === CUSHING); if (cu && data.doors && !data.doors.some((d) => d[5] === CUSHING)) data.doors.push([...turn(cu.ax)(138, -343.3), ...turn(cu.ax)(0, 1), 1, CUSHING]); // the raised middle of the front, where two walks end
   if (h?.w) { h.sq = true; h.lean = lean; h.cuts = []; h.plan = () => ({ win: [] }); }
-  const hg = data.buildings.find((q) => q.id === HAGGAR); if (hg && data.doors && !data.doors.some((d) => d[5] === HAGGAR)) data.doors.push([...turn(hg.ax)(205.4, 219.2), ...turn(hg.ax)(0, 1), 1, HAGGAR]); // the low vestibule on the north side, seen in the lidar; its door is assumed
+  const hg = data.buildings.find((q) => q.id === HAGGAR); if (hg && data.doors && !data.doors.some((d) => d[5] === HAGGAR)) data.doors.push([...turn(hg.ax)(205.4, 219.2), ...turn(hg.ax)(0, 1), 1, HAGGAR]); if (hg && data.roads) data.roads.push({ t: 'footway', f: 1, w: 3, br: 0, n: '', p: [[205.4, 219.6], [205.4, 224.4]].map((q) => turn(hg.ax)(...q)) }); /* from the door over the strip of lawn to the walk */ // the low vestibule on the north side, seen in the lidar; its door is assumed
   if (!n?.w) return; const P = turn(n.ax), F = (a, c) => [...P(...a), ...P(...c)], ns = 'aba49a';
   n.sq = true; n.lean = lean; n.cuts = []; const west = (w) => [[w[0], w[1]], [w[2], w[3]]].every((p) => at(n, p)[0] < 248);
   n.w = n.w.filter((w) => !west(w)); n.m = n.m.filter((m) => { const [u] = at(n, m); return u > 246; }).map((m) => { const [u, v] = at(n, m); return Math.abs(u - 252.1) < 1 ? [...P((U1 + 263.6) / 2, v), (263.6 - U1) / 2, ...m.slice(3)] : m; });
