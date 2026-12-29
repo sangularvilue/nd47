@@ -8,7 +8,7 @@ import { mulberry } from './geo.js';
 // uReach: x inner ring, w middle ring, y outer ring, z width of the cross-fade. uOn 0: the water's mirror sees the flat sprays only
 export const uReach = { value: new THREE.Vector4(0, 0, 0.5, 0) }, uOn = { value: 1 };
 // How near a spray counts: those on the far side of their tree, hidden by the near ones, count as farther off. The same in the shader of the flat sprays (NEARNESS) and in fill()
-export const NEARNESS = 'float nearness(vec3 eye, vec3 c, vec3 foot) { vec2 a = foot.xz - eye.xz; return distance(eye, c) + 1.5 * max(0.0, dot(c.xz - foot.xz, a / max(length(a), 0.01))); }';
+export const NEARNESS = 'float nearness(vec3 eye, vec3 c, vec3 foot) { vec2 a = foot.xz - eye.xz; return distance(eye, c) + 1.5 * max(0.0, dot(c.xz - foot.xz, a / max(length(a), 0.01))); } float blend(vec4 r) { return min(3.2, 0.4 * r.y); }'; // blend: over so many metres needles give way to flat sprays, one spray after the other
 export const needleMeshes = []; // for the mirror
 const R1 = 17, R0 = 3.4, RM = 7.5, CAP = [75, 500, 3600]; // rings: brushes of three blades, of two, of one
 
@@ -28,7 +28,8 @@ KIND.weep = { ...KIND.spruce, droop: 0.5 };
 export function twigs(K, rng, tier) {
   const T = [], V = THREE.Vector3, r = () => rng() * 2 - 1, sag = (p) => { p.z -= K.droop * (p.x * p.x * 1.6 + p.y * p.y * 0.25); return p; }, put = (x0, y0, x1, y1, z, k, from = 0) => T.push({ a: sag(new V(x0, y0, 0)), b: sag(new V(x1, y1, z)), k, from });
   if (K.form === 1) { // pine: a shoot with a whorl of side shoots, needles on their outer part
-    put(0, 0, 0.02, 0.62, 0.02, 0, 0.6); const n = 6 - tier; for (let i = 0; i < n; i++) { const t = 0.16 + 0.5 * (i + 0.5) / n, e = i % 2 ? 1 : -1, l = 0.4 * (1.05 - 0.6 * t); put(0.01, t, e * l * 0.66, t + l * 0.75, 0.13 + 0.12 * r(), 1, 0.5); } return T; }
+    // a plume half as wide as it is long and pointed: a leading shoot and side shoots lying forward along it, clothed for two thirds of their length
+    put(0, 0, 0.02 * r(), 0.85, 0.02, 0, 0.34); const n = 6 - tier; for (let i = 0; i < n; i++) { const t = 0.1 + 0.42 * (i + 0.5) / n, e = i % 2 ? 1 : -1, l = 0.45 * (1.1 - 1.05 * t), w = 0.38 + 0.14 * r(); put(0.004, t, e * l * w, t + l * 0.86, 0.1 * r(), 1, 0.3); } return T; }
   if (K.form === 2) { // arborvitae: a fan divided again and again in one plane
     const go = (x, y, a, l, k) => { const X = x + Math.sin(a) * l, Y = y + Math.cos(a) * l; put(x, y, X, Y, 0.02 * r(), k); if (k > 2 - tier) return; const n = [[11, 7, 4], [9, 5], [10]][tier][k]; for (let i = 0; i < n; i++) { const t = 0.12 + 0.86 * (i + 0.5 * rng()) / n; go(x + (X - x) * t, y + (Y - y) * t, a + (i % 2 ? 1 : -1) * (0.62 + 0.2 * rng()), l * (0.5 - 0.3 * t) * (0.8 + 0.4 * rng()), k + 1); } }; go(0, 0, 0, 0.95, 0); return T; }
   let x = 0, y = 0; for (let i = 0; i < 3; i++) { const X = 0.025 * r(), Y = (i + 1) / 3; put(x, y, X, Y, 0, 0); x = X; y = Y; }
@@ -46,7 +47,7 @@ function sprayGeometry(K, rng, tier) {
 }
 
 // measured against the flat sprays on the same pixels, tree by tree, in the sun, against it and in the shade of a hall: all the light, light of the sky, and what the shade of a hall adds
-const GAIN = { spruce: ['1.50, 1.62, 1.75', 0.86, 1.62], bspruce: ['1.50, 1.62, 1.95', 0.66, 1.90], hemlock: ['1.35, 1.55, 1.80', 0.44, 2.15], pine: ['1.65, 1.62, 1.62', 1.02, 1.42], arbor: ['1.70', 1.35, 1] };
+const GAIN = { spruce: ['1.50, 1.62, 1.75', 0.86, 1.62], bspruce: ['1.50, 1.62, 1.95', 0.66, 1.90], hemlock: ['1.35, 1.55, 1.80', 0.44, 2.15], pine: ['2.15, 2.10, 1.85', 1.02, 1.42], arbor: ['1.70', 1.35, 1] };
 function material(K, id, tier, L) { // L: the light of leaves, from eztrees.js, so that near and far agree
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.62, envMapIntensity: 0.45 }); m.defines = { ...(m.defines || {}), BAKED: '', NEEDLE_SKY: '3.4', ...(id === 'pine' ? { PINE: '0.32' } : {}) };
   return patch(m, 'needles' + id + tier, (sh) => { Object.assign(sh.uniforms, L.uniforms, { uReach, uTime: G.time });
@@ -54,11 +55,11 @@ function material(K, id, tier, L) { // L: the light of leaves, from eztrees.js, 
       .replace('#include <begin_vertex>', `
         float S = length(instanceMatrix[1].xyz); mat3 R = mat3(instanceMatrix) / S; vec3 d = R * aDir.xyz, f = R * normal, c0 = instanceMatrix[3].xyz, ax = (instanceMatrix * vec4(position, 1.0)).xyz, w = vec3(0.0); float y = aQ.y, dist = distance(uEye, ax);
         if (y < -1.5) w = f * max(y < -2.5 ? 0.0024 : 0.0013, dist * 0.0004);
-        else { w = ${K.form === 2 ? `f * y * max(${(K.ln * [1, 1.5, 3.2][tier]).toFixed(4)}, dist * 0.0007)` : K.form === 1 ? `normalize(f + d * (aQ.x > aQ.w - 1e-4 ? 2.6 : 0.75)) * y * ${K.ln.toFixed(4)}` : `f * y * ${(K.ln * Math.sin(K.lean) * (tier > 1 ? 1.2 : 1)).toFixed(4)}`};${K.form === 1 ? ' w.y -= 0.024 * y * y;' : ''} }
+        else { w = ${K.form === 2 ? `f * y * max(${(K.ln * [1, 1.5, 3.2][tier]).toFixed(4)}, dist * 0.0007)` : K.form === 1 ? `normalize(f + d * (aQ.x > aQ.w - 1e-4 ? 2.6 : 1.25)) * y * ${K.ln.toFixed(4)}` : `f * y * ${(K.ln * Math.sin(K.lean) * (tier > 1 ? 1.2 : 1)).toFixed(4)}`};${K.form === 1 ? ' w.y -= 0.024 * y * y;' : ''} }
         float ext = ${K.form === 0 ? `aQ.x > aQ.w - 1e-4 ? ${(K.ln * Math.cos(K.lean)).toFixed(4)} : 0.0` : '0.0'}; w += d * ext; float lens = smoothstep(0.25, 0.9, distance(uEye, c0));      // never a needle across the lens
         vec3 sw = sway(vec3(c0 - aRoot.xyz), aRoot.xyz, aRoot.w); float fl = uTime * 2.2 + aIn.w * 40.0; sw.y += 0.006 * position.y * position.y * sin(fl);
         vec3 transformed = position * lens + (transpose(R) * (w * lens + sw)) / S; vCr = vec4(aIn.x, aIn.z, aIn.y, position.y); vShade = 1.0 - aIn.z; vRnd = aIn.w; vTip = aDir.w; vQ = aQ.xyz; vS = aQ.x * S + ext; vL = aQ.w * S; vUp = dot(f * sign(y), vec3(0.0, 1.0, 0.0)); ${K.form === 2 ? 'vec3 ow = normalize(vec3(c0.x - aRoot.x + 1e-3, 0.0, c0.z - aRoot.z)); vN = normalize(mat3(viewMatrix) * (ow + vec3(0.0, 0.25, 0.0) + R[2] * (dot(R[2], ow) < 0.0 ? -0.45 : 0.45)));' /* the fans of an arborvitae stand edge outwards: together they take the light as the flank of the tree does */ : 'vN = normalize(mat3(viewMatrix) * (f + R[2] * 0.55));'}
-        vec3 cc = c0 + R[1] * S * 0.55; float e = nearness(uEye, cc, aRoot.xyz); vIn = smoothstep(uReach.x - uReach.z, uReach.x, e); vMid = smoothstep(uReach.w - uReach.z, uReach.w, e); vOut = smoothstep(uReach.y - uReach.z, uReach.y, e);`)
+        vec3 cc = c0 + R[1] * S * 0.55; float e = nearness(uEye, cc, aRoot.xyz); vIn = smoothstep(uReach.x - uReach.z, uReach.x, e); vMid = smoothstep(uReach.w - uReach.z, uReach.w, e); vOut = smoothstep(uReach.y - uReach.z, uReach.y, e + aIn.w * blend(uReach));`)
       .replace('#include <shadowmap_vertex>', '#if defined(USE_SHADOWMAP)\n worldPosition.xyz += uSun * 0.35;\n#endif\n#include <shadowmap_vertex>');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uThin; varying vec4 vCr; varying vec3 vN, vQ; varying float vShade, vIn, vMid, vOut, vTip, vRnd, vS, vL, vUp; ${L.dither} float nh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `
@@ -66,18 +67,18 @@ function material(K, id, tier, L) { // L: the light of leaves, from eztrees.js, 
         float y = ${K.form === 0 ? 'abs(vQ.y)' : 'vQ.y'}, px = max(fwidth(vS), 1e-6), h, wood = 0.0; vec3 col = vColor;
         if (y < -1.5) { wood = 1.0; h = nh(vec2(floor(vS * 400.0), vQ.z)); col = vec3(0.17, 0.10, 0.055) * (0.7 + 0.6 * h); }
         ${K.form === 2 ? `else { float s = vS / ${K.gap.toFixed(4)}, fs = fract(s); h = nh(vec2(floor(s), vQ.z)); if (px < 0.0018 && abs(y) > 0.62 + 0.38 * sin(fs * 3.14159)) discard; float seam = px < 0.0012 ? smoothstep(0.0, 0.18, fs) * (0.75 + 0.25 * smoothstep(0.0, 0.25, abs(y))) : 0.9; col *= (0.8 + 0.4 * h) * seam; }` : `else {
-          float n = exp2(max(0.0, ceil(log2(px * 1.4 / ${K.gap.toFixed(4)})))), gap = ${K.gap.toFixed(4)} * n, s0 = vS${K.form === 0 ? ` - y * ${(K.ln * Math.cos(K.lean)).toFixed(4)}` : ''}, s = s0 / gap, i = floor(s); h = nh(vec2(i, floor(vQ.z * 97.0))); float h2 = nh(vec2(i + 31.0, floor(vQ.z * 61.0))), x = (s - i - 0.5) * gap + (h - 0.5) * gap * 0.5 * y;      // farther off fewer needles, each as much broader
-          ${K.form === 1 ? `{ float best = 1.0, id = i; for (int k = -2; k <= 2; k++) { // bundles of five, every bundle at its own slant
-              float ii = i + float(k), hh = nh(vec2(ii, floor(vQ.z * 97.0))), bx = s0 - (ii + 0.5) * gap - (nh(vec2(ii + 57.0, floor(vQ.z * 61.0))) - 0.5) * 3.4 * gap * y, sp = (0.0002 + 0.0013 * y * (0.6 + 0.8 * hh)) * n, j = clamp(floor(bx / sp + 0.5), -2.0, 2.0), hl = nh(vec2(ii * 5.0 + j, vQ.z)); bx -= j * sp;
+          float one = 0.0, n = exp2(max(0.0, ceil(log2(px * ${K.form === 1 ? '2.2' : '1.4'} / ${K.gap.toFixed(4)})))), gap = ${K.gap.toFixed(4)} * n, s0 = vS${K.form === 0 ? ` - y * ${(K.ln * Math.cos(K.lean)).toFixed(4)}` : ''}, s = s0 / gap, i = floor(s); h = nh(vec2(i, floor(vQ.z * 97.0))); float h2 = nh(vec2(i + 31.0, floor(vQ.z * 61.0))), x = (s - i - 0.5) * gap + (h - 0.5) * gap * 0.5 * y;      // farther off fewer needles, each as much broader
+          ${K.form === 1 ? `{ one = step(0.0028, px); float best = 1.0, id = i; for (int k = -2; k <= 2; k++) { // bundles of five, every bundle at its own slant
+              float ii = i + float(k), hh = nh(vec2(ii, floor(vQ.z * 97.0))), bx = s0 - (ii + 0.5) * gap - (nh(vec2(ii + 57.0, floor(vQ.z * 61.0))) - 0.5) * 3.4 * gap * y, sp = (0.0002 + 0.0013 * y * (0.6 + 0.8 * hh)) * n, j = clamp(floor(bx / sp + 0.5), -2.0, 2.0) * (1.0 - one), hl = nh(vec2(ii * 5.0 + j, vQ.z)); bx -= j * sp;
               if (abs(bx) < best && y < 0.66 + 0.34 * hl) { best = abs(bx); h = fract(hh + hl); id = ii; } } x = best; i = id; h2 = 1.0; }` : ''}
           ${K.form === 0 ? `float tw = (vQ.z > 1.5 ? 0.0021 : 0.0011) / ${(K.ln * Math.sin(K.lean)).toFixed(4)}; if (y < tw && vS < vL) { wood = 1.0; col = vec3(0.20, 0.115, 0.06) * (0.6 + 0.6 * h); } else { if (s0 > vL || s0 < 0.0) discard;` : '{'}
           float blur = smoothstep(0.0008, 0.005, px); h = mix(h, 0.5, 0.6 * blur);
-          float half_ = ${K.w.toFixed(5)} * n * ${K.form === 1 ? 'max(1.0, 0.5)' : '1.0'} * (1.0 - 0.7 * y * y * y) * (1.0 + 0.6 * blur); if (abs(x) > half_ || y > 0.72 + 0.28 * h2) discard;
+          float half_ = ${K.w.toFixed(5)} * n * ${K.form === 1 ? '(1.0 + 1.6 * one)' : '1.0'} * (1.0 - 0.7 * y * y * y) * (1.0 + 0.6 * blur); if (abs(x) > half_ || y > 0.72 + 0.28 * h2) discard;
           col *= (0.95 + 0.6 * h) * (0.62 + 0.5 * smoothstep(0.0, 0.45, y)); col *= 1.0 + 0.16 * smoothstep(0.7, 0.0, abs(abs(x) / half_ - 0.45)) * step(px, 0.0004); if (n < 1.5 && nh(vec2(i, vQ.z + 3.0)) > 0.992 - 0.03 * (1.0 - vCr.z)) col = vec3(0.30, 0.17, 0.08); }
           if (wood < 0.5) { col *= ${K.solo ? '0.42 + 0.62' : '0.58 + 0.48'} * smoothstep(-0.75, 0.6, vUp) + 0.5 * smoothstep(0.35, 1.0, vS / vL) * smoothstep(0.0, 0.5, vRnd + vCr.z - 0.5); col = mix(col, col * vec3(${id === 'bspruce' ? '1.25, 1.35, 1.32' : '1.2, 1.32, 1.36'}), ${K.form === 1 ? '0.0' : '0.6'} * smoothstep(0.2, 0.9, vUp) * vCr.z); } }`} // dark below, pale wax above, lighter towards the end of a shoot
         if (wood < 0.5) col = mix(col, col * vec3(1.42, 1.30, 0.86), 0.55 * smoothstep(0.55, 1.0, vTip) * vCr.z);        // this year's shoots
         // light and dark as on the flat sprays these stand in for (NEEDLES in eztrees.js): deep where a spray springs from its bough, pale at its end, no two shoots alike, dark inside the crown
-        if (wood < 0.5) col *= ${K.solo ? '1.0' : `(0.34 + 0.95 * smoothstep(0.1, 0.95, vCr.w + 0.25 * step(0.75, vTip) * fract(vQ.z * 5.3))) * (0.65 + 0.8 * fract(vQ.z * 7.7 + vRnd * 3.0)) * mix(0.42, 1.15, vCr.z) * mix(1.0, (0.8 + 0.9 * smoothstep(-0.5, 0.7, vUp)), vShade) * vec3(${GAIN[id][0]})`};
+        if (wood < 0.5) col *= ${K.solo ? '1.0' : `${K.form === 1 ? '(0.53 + 0.73 * smoothstep(0.1, 0.95, vCr.w)) * (0.8 + 0.5 * fract(vQ.z * 7.7 + vRnd * 3.0))' : '(0.34 + 0.95 * smoothstep(0.1, 0.95, vCr.w + 0.25 * step(0.75, vTip) * fract(vQ.z * 5.3))) * (0.65 + 0.8 * fract(vQ.z * 7.7 + vRnd * 3.0))'} * mix(0.42, 1.15, vCr.z) * mix(1.0, (0.8 + 0.9 * smoothstep(-0.5, 0.7, vUp)), vShade) * vec3(${GAIN[id][0]})`};
         diffuseColor.rgb = col * ${{ 1: '0.68 * ', 2: '0.7 * ' }[K.form] || (id === 'hemlock' ? '0.8 * ' : '')}(0.9 + 0.35 * vRnd);`)
       .replace('#include <lights_physical_pars_fragment>', L.light + '\n#define LEAFY\n#define leafShade vShade\n')
       .replace('#include <normal_fragment_begin>', `float faceDirection = 1.0; vec3 eyeV = normalize(vViewPosition), normal = normalize(vN); if (dot(normal, eyeV) < -0.2) normal = normalize(normal + eyeV * (0.4 - 2.0 * dot(normal, eyeV))); vec3 nonPerturbedNormal = normal; gLeafN = normalize(normal + eyeV * 0.25 + (vec3(h, fract(h * 7.3), fract(h * 3.7)) - 0.5) * 0.5);
