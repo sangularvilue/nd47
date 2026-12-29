@@ -559,6 +559,10 @@ export async function settleTrees(data, dir = 'data/') {
   const spruces = (t) => { if (t[3] && !t[4] && Math.hypot(t[0] + 715, t[1] + 120) < 75 && t[2] > 0.9) { t[4] = 'spruce'; t[5] = 'spruceO'; t[6] = [1.05, 1]; } }; // Carroll's Norway spruces, bare low down
   for (const t of data.trees) { const k = key(t[0], t[1]), m = to.get(k), l = lean.get(k); if (kind.has(k)) { const c = kind.get(k); t[3] = c[2]; if (c[3]) t[4] = c[3]; spruces(t); } if (l) { t.key = placeKey(t); t[0] = l[2]; t[1] = l[3]; t[7] = [l[4], l[5]]; } else if (m) { t.key = placeKey(t); t[0] = m[2]; t[1] = m[3]; } }
   for (const [x, y, h, con, sp, l] of lake.add) { const t = [x, y, h / 16, con, sp || undefined]; spruces(t); if (l) t[7] = l; data.trees.push(t); }
+  // God Quad and South Quad the same way (tools/foliage/quadtrees.py), by the place where a tree stands now
+  const quad = await fetch(dir + 'quad_trees.json').then((r) => r.json()).catch(() => null); if (quad) { const at = (x, y) => { let b = null, d = 1.6; for (const t of data.trees) { const e = Math.hypot(t[0] - x, t[1] - y); if (e < d) { d = e; b = t; } } return b; };
+    for (const [x, y, w] of quad.width) { const t = at(x, y); if (t) t[6] = [w, 1]; } for (const [x, y, con, sp] of quad.kind) { const t = at(x, y); if (t && !t[5] && (con !== t[3] || !t[4])) { t[3] = con; t[4] = sp || undefined; if (con) t[6] = undefined; } }
+    const no = new Set(quad.drop.map(([x, y]) => at(x, y))); data.trees = data.trees.filter((t) => !no.has(t)); for (const [x, y, h, con, sp] of quad.add) data.trees.push([x, y, h / 16, con, sp || undefined]); }
 }
 
 export const needleLight = () => ({ uniforms: { uEye: U.eye, uSun: U.sun, uWind: G.wind, uThin: { value: 0.05 } }, sway: SWAY, dither: DITHER, light: LEAF_LIGHT, trans: TRANS, end: LEAF_END, ao: LEAF_AO });
@@ -598,8 +602,9 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     v = (t[5] && V.find((k) => k.id === t[5])) || v; // a named individual
     if (v.con && !v.fans && !t[5] && v.sp !== 'pine' && by.limbed && h > 5 && v.cb * h / v.top < 2.1) { const reach = v.crown.r * slim * h / v.top; if (kerb(t[0], t[1]) < reach + 0.2) { v = by.limbed[0]; slim = 1; } }      // over a kerb or a walk the lower boughs are taken off
     const s = h / v.top, form = t[6] || [1, 1], wide = form[0] * slim * girth * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
-    ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
-    if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
+    const deep = rk === 'purple' ? 0.12 : 1; // a purple crown is so dark that the usual play of lightness made some of them black
+    ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05 * deep); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
+    if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07 * deep; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
     if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 0.77 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else if (rk === 'hemlock' || t[5]) { c2.multiplyScalar(1.35); /* the shade inside is green, not black; olive in the light, on photographs of the Grotto */ } else { c1.b *= 1.2; c2.r *= 0.95; c2.b *= 1.25; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
     m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide)); if (t[7]) { m4.elements[4] = t[7][0] * s; m4.elements[6] = -t[7][1] * s; }          // a trunk leaning out over the water
     // leaves keep their real size whatever the tree's scale
