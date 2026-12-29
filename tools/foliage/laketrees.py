@@ -44,7 +44,7 @@ for t in T:
     gnd,one,cnt=kind(x,y,h);ev=gnd<.25 and one>.33 and h>5 and at(house,x,y)>1
     if not named and ev and not con: out['kind'].append([ox,oy,1]);stat['evergreen']+=1;con=1
     elif not named and con and gnd>.6 and h>=12: out['kind'].append([ox,oy,0]);stat['leaf']+=1;con=0
-    if not named and h<8 and np.hypot(x+271,y+161)<16: out['kind'].append([ox,oy,0,'redbud']);named=1   # by the door of the Log Chapel, on photographs
+    if not named and h<8 and np.hypot(x+271,y+161)<16: out['kind'].append([ox,oy,0,'youngmaple']);named=1   # by the door of the Log Chapel, on photographs
     if not named and not con and h>7.5:
         r=rng.random();sp=next((k_ for k_,u in WOOD if r<u),None)
         if sp and at(water,x,y)<75 and at(house,x,y)>12:
@@ -77,5 +77,6 @@ for h,x,y in tops:
         X,Y=best
     r=rng.random();sp='' if ev else ('multistem' if r<.7 else 'crabapple') if h<7.5 else next(k_ for k_,u in (('woodoak',.36),('woodelm',.62),('woodsycamore',.76),('woodlinden',.92),('maple',1.01)) if r<u)
     new.append((X,Y));out['add'].append([round(float(X),1),round(float(Y),1),round(float(h),1),ev,sp]+([l] if l else []))
+for q in ((-267.5,-163.0,4.9),(-270.4,-158.4,5.2)): out['add'].append([*q,0,'redbud'])   # the two small ones in the gravel at the corners of the front, on photographs
 print(stat,'leaning',len(out['lean']),'added',len(out['add']),'evergreen',sum(q[3] for q in out['add']),'left out',why)
 json.dump({'note':"St. Mary's Lake, from the leaf-off LiDAR of 2018 (tools/foliage/laketrees.py). kind: x, y of a surveyed tree, 1 evergreen 0 broadleaf, species. lean: x, y, root x, y, lean east, north per metre of height. add: x, y, height, evergreen, species, lean. Species of the broadleaves are a guess after photographs of the far shore: oak, elm, sycamore, linden, few maples.",**out},open(root+'/data/lake_trees.json','w'),separators=(',',':'))
