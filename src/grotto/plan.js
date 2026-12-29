@@ -17,7 +17,7 @@ export const inBed = (x, z, m = 0) => ((x - BED.x) / (BED.a + m)) ** 2 + ((z - B
 // ---------- the wood round it ----------
 // Places, heights and the share of evergreens are read from the lidar of 2017 (top of each crown over the ground, layer by layer; a trunk may stand a metre or two off
 // the top of its crown) and checked against photographs. The kinds of the broadleaved trees are assumed; that the evergreens are mostly hemlocks is read from photographs.
-export const WOOD = [ // [x, y, metres, kind, individual (src/treegen.js)]
+export const WOOD = [ // [x, y, metres, kind, individual (src/treegen.js), [width, leaves]]
   // north of the rock: a closed dark mass of old hemlocks, bare low down, with one great oak in front of it at the edge of the court
   [-97.0, 15.0, 28, 'oak'], [-97.3, 11.7, 10, 'hemlock', 'hemlockE'], [-94.6, 13.4, 14, 'hemlock', 'hemlockO'], [-93.0, 11.0, 11.5, 'hemlock', 'hemlockF'], [-91.0, 13.4, 13, 'hemlock', 'hemlockO'], [-92.8, 16.1, 13, 'hemlock', 'hemlockE'], [-95.9, 17.6, 11, 'hemlock', 'hemlockF'], [-91.7, 18.8, 12, 'hemlock', 'hemlockO'],
   [-88.4, 17.6, 12.5, 'hemlock', 'hemlockE'], [-93.9, 19.9, 9.5, 'hemlock', 'hemlockO'], [-88.6, 11.0, 13, 'hemlock', 'hemlockF'], [-93.2, 13.9, 4.5, 'hemlocklow', 'hemlockD'], [-90.2, 16.0, 5.5, 'hemlocklow', 'hemlockY'],
@@ -28,13 +28,13 @@ export const WOOD = [ // [x, y, metres, kind, individual (src/treegen.js)]
   [-92.0, -12.7, 7, 'hemlocklow', 'hemlockY'], [-93.6, -7.8, 5.5, 'hemlocklow', 'hemlockD'], [-88.2, -9.9, 6.5, 'hemlocklow', 'hemlockY'], [-95.8, -7.0, 4, 'hemlocklow', 'hemlockD'],
   // round the northern steps
   [-97.0, 25.2, 9, 'spruce', 'spruceS'], [-90.2, 21.6, 11.5, 'spruce', 'spruceO'], [-95.4, 29.0, 7, 'hemlocklow', 'hemlockY'], [-99.7, 28.4, 8, 'hemlock', 'hemlockF'], [-105.8, 26.8, 7.5, 'spruce', 'spruceS'], [-89.0, 29.6, 5, 'hemlocklow', 'hemlockD'], [-96.2, 27.4, 13, 'maple'], [-88.4, 28.8, 16, 'linden'],
-  // the high broadleaved wood on the slope and the brow. The lidar has three more south-west of the court, 25 m at (-111.3, -20.2),
-  // 21 m at (-112.5, -14.6) and 23 m at (-109.2, -25.2): they are left out on purpose, and the one at (-104.4, -19.2) is a slender kind, because together they would keep the afternoon sun off the whole face of the rock
-  [-80.8, 9.8, 27.5, 'sycamore'], [-76.3, 18.7, 24, 'oak'], [-79.3, 20.4, 18, 'maple'], [-104.4, -19.2, 23, 'birch'], [-77.8, -16.2, 19, 'maple'], [-80.0, -19.6, 13.5, 'elm'], [-83.9, -7.3, 19, 'maple'], [-87.9, -14.0, 16, 'linden'], [-90.9, -16.8, 18, 'elm'], [-95.0, -18.4, 20, 'maple'], [-74.7, 1.0, 14, 'maple']];
+  // the high broadleaved wood on the slope and the brow. Grown up among others these are tall and narrow: [width, leaves] against a tree that stood free, the leaves thin in late October.
+  // The lidar has two more south-west of the court, 25 m at (-111.3, -20.2) and 21 m at (-112.5, -14.6). They are left out on purpose: either of them keeps the sun of our hour off the arch.
+  [-80.8, 9.8, 27.5, 'sycamore'], [-76.3, 18.7, 24, 'oak'], [-79.3, 20.4, 18, 'maple'], [-102.3, -18.9, 23, 'birch', null, [0.85, 0.6]], [-109.2, -25.2, 23, 'birch', null, [0.5, 0.5]], [-77.8, -16.2, 19, 'maple'], [-80.0, -19.6, 13.5, 'elm'], [-83.9, -7.3, 19, 'maple'], [-87.9, -14.0, 16, 'linden'], [-90.9, -16.8, 18, 'elm'], [-95.0, -18.4, 20, 'maple'], [-74.7, 1.0, 14, 'maple']];
 // the survey's stems inside these bounds give way to the list above
 export function plantWood(trees) {
   const free = (x, y) => !onSteps(x, y) && !paved(x, y); trees = trees.filter((t) => free(t[0], t[1]) && !(t[0] > -114.5 && t[0] < -73.5 && t[1] > -26 && t[1] < 30.5));
-  for (const [x, y, h, kind, one] of WOOD) if (free(x, y)) trees.push([x, y, h / 16, /hemlock|spruce/.test(kind) ? 1 : 0, kind, one]);
+  for (const [x, y, h, kind, one, form] of WOOD) if (free(x, y)) trees.push([x, y, h / 16, /hemlock|spruce/.test(kind) ? 1 : 0, kind, one, form]);
   return trees;
 }
 

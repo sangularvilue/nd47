@@ -36,6 +36,7 @@ const PURE = { mgold: ['#5d7a26', '#8f942b', '#c9ae2a', '#e3b128', '#de9627', '#
 const MIX = [['maple', 27], ['red', 8], ['oak', 21], ['elm', 14], ['linden', 10], ['sycamore', 6], ['locust', 9], ['birch', 5]];
 // named species from the God Quad list -> [shape, ramp, how far turned, spread, leaf size]
 const SP = {
+  woodoak: ['oak', 'oak', 0.3, 0.32], woodelm: ['elm', 'elm', 0.3, 0.3], woodsycamore: ['sycamore', 'sycamore', 0.3, 0.3], woodlinden: ['linden', 'linden', 0.26, 0.3], // in the woods round the lakes, greener and duller than on the lawns
   maple: ['maple', 'maple', 0.55, 0.3], youngmaple: ['youngmaple', 'maple', 0.55, 0.3], maplerow: ['maple', 'maple', 0.6, 0.18], redmaple: ['maple', 'red', 0.75, 0.15], oak: ['oak', 'oak', 0.45, 0.3], elm: ['elm', 'elm', 0.5, 0.25], sycamore: ['sycamore', 'sycamore', 0.45, 0.25],
   birch: ['birch', 'birch', 0.55, 0.3], beech: ['beech', 'elm', 0.6, 0.2], copperbeech: ['beech', 'copper', 0.5, 0.3, 0.86], weepconifer: ['weep', 'weep', 0.5, 0.3], darkevergreen: ['spruce', 'dark', 0.55, 0.2], multistem: ['multi', 'linden', 0.3, 0.2], darkmulti: ['multi', 'holly', 0.5, 0.3], honeylocust: ['locust', 'locust', 0.7, 0.2], tuliptree: ['linden', 'linden', 0.75, 0.2], horsechestnut: ['elm', 'oak', 0.75, 0.2], pear: ['linden', 'red', 0.7, 0.2], callery: ['linden', 'red', 0.12, 0.15], magnolia: ['multi', 'linden', 0.2, 0.15],
   hemlock: ['wood', 'hemlock', 0.5, 0.5], hemlocklow: ['wood', 'hemlock', 0.62, 0.5], weepbeech: ['elm', 'maple', 0.6, 0.2], purpleleaf: ['linden', 'purple', 0.5, 0.4], crabapple: ['multi', 'maple', 0.55, 0.3], redbud: ['multi', 'linden', 0.55, 0.3], jmaple: ['multi', 'jmaple', 0.55, 0.35, 0.76], bluespruce: ['bspruce', 'blue', 0.5, 0.5], spruce: ['spruce', 'spruce', 0.5, 0.5], pine: ['pine', 'pine', 0.5, 0.5], pinoak: ['pinoak', 'pinoak', 0.45, 0.3], arborvitae: ['arbor', 'arbor', 0.5, 0.5], arborrow: ['arbor', 'arbor', 0.55, 0.12], dawnredwood: ['spruce', 'sycamore', 0.5, 0.2],
@@ -458,8 +459,8 @@ function bakeImposter(renderer, V, tex, res, N) {
   return { tex: out.texture, C, R, N, res };
 }
 const billboard = (N, shadow) => `
-  vec3 iP = instanceMatrix[3].xyz; float iS = length(instanceMatrix[1].xyz), iW = length(instanceMatrix[0].xyz), ca = instanceMatrix[0].x / iW, sa = instanceMatrix[0].z / iW;
-  vec3 ctr = iP + vec3(ca * uC.x - sa * uC.z, 0.0, sa * uC.x + ca * uC.z) * iW + vec3(0.0, uC.y * iS, 0.0);
+  vec3 iP = instanceMatrix[3].xyz; float iS = instanceMatrix[1].y, iW = length(instanceMatrix[0].xyz), ca = instanceMatrix[0].x / iW, sa = instanceMatrix[0].z / iW;
+  vec3 ctr = iP + vec3(ca * uC.x - sa * uC.z, 0.0, sa * uC.x + ca * uC.z) * iW + instanceMatrix[1].xyz * uC.y;
   vec3 vd = ${shadow ? 'uSun' : 'normalize(cameraPosition - ctr)'}, br, bu; octBasis(normalize(vec3(vd.x, max(vd.y, 0.0) + 1e-4, vd.z)), br, bu);
   vec3 bw = ctr + (br * position.x * iW + bu * position.y * mix(iS, iW, abs(bu.y) < 0.7 ? 1.0 : 0.0)) * uC.w;
   mat3 toObj = mat3(vec3(ca, 0.0, -sa) / iW, vec3(0.0, 1.0 / iS, 0.0), vec3(sa, 0.0, ca) / iW);           // world -> tree frame, undoing yaw and scale
@@ -467,7 +468,8 @@ const billboard = (N, shadow) => `
   vec2 gu = octUv(oc) * ${(N - 1).toFixed(1)}, g0 = min(floor(gu), vec2(${(N - 2).toFixed(1)})), gf = gu - g0; bool up = gf.x > gf.y;
   vec2 F1 = g0, F2 = g0 + (up ? vec2(1.0, 0.0) : vec2(0.0, 1.0)), F3 = g0 + 1.0; vec3 w = up ? vec3(1.0 - gf.x, gf.x - gf.y, gf.y) : vec3(1.0 - gf.y, gf.y - gf.x, gf.x);
   w = pow(w, vec3(5.0)); vW = vec3(w.xy / (w.x + w.y + w.z), up ? 1.0 : 0.0);
-  vA = vec4(F1, frameUv(F1, op, od)); vB = vec4(frameUv(F2, op, od), frameUv(F3, op, od));`;
+  vA = vec4(F1, frameUv(F1, op, od)); vB = vec4(frameUv(F2, op, od), frameUv(F3, op, od));
+  bw.xz += instanceMatrix[1].xz / iS * (bw.y - ctr.y);          // a leaning tree leans from afar too`;
 const FRAME = (N) => `${OCT(N)}
   uniform vec4 uC; varying vec3 vW; varying vec4 vA, vB;
   vec2 frameUv(vec2 f, vec3 p, vec3 d) { vec3 n = octDir(f), r, u; octBasis(n, r, u); vec3 q = p - d * dot(p, n) / min(dot(d, n), -0.2); return vec2(dot(q, r), dot(q, u)); }`;
@@ -491,7 +493,7 @@ function imposterMaterial(atlas, V) {
     share(sh, { uC, uRes, uCrown, uBark, uThin: { value: V.con ? 0.05 : 1 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aCol2; attribute vec4 aInst; uniform vec3 uEye, uSun; uniform vec4 uLod, uCrown; ${FRAME(N)} varying vec3 vQ, vV, vC1, vC2; varying vec4 vI; varying float vBare;`)
       .replace('#include <begin_vertex>', `${billboard(N, false)} vec3 transformed = vec3(0.0);
-        vec3 cc = iP + vec3(0.0, uCrown.y * iS, 0.0), cr = vec3(uCrown.x * iW, uCrown.z * iS, uCrown.x * iW); vQ = (bw - cc) / cr; vV = (cameraPosition - bw) / cr; vC1 = instanceColor; vC2 = aCol2;
+        vec3 cc = iP + instanceMatrix[1].xyz * uCrown.y, cr = vec3(uCrown.x * iW, uCrown.z * iS, uCrown.x * iW); vQ = (bw - cc) / cr; vV = (cameraPosition - bw) / cr; vC1 = instanceColor; vC2 = aCol2;
         vI = vec4(cr.x, aInst.y, aInst.x, bw.y - iP.y); vBare = aInst.w;`)
       .replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4(bw, 1.0); gl_Position = projectionMatrix * mvPosition;')
       .replace('#include <worldpos_vertex>', `#if defined(USE_ENVMAP) || defined(USE_SHADOWMAP)
@@ -551,7 +553,12 @@ function imposterMaterial(atlas, V) {
 // Surveyed trees that stood in a walk or street: moved to the lawn beside it, or gone (data/tree_fixes.json, made by tools/foliage/settle.mjs)
 export async function settleTrees(data, dir = 'data/') {
   const f = await fetch(dir + 'tree_fixes.json').then((r) => r.json()).catch(() => null); if (!f) return; const key = (x, y) => x.toFixed(1) + ',' + y.toFixed(1), to = new Map(f.move.map((m) => [key(m[0], m[1]), m])), gone = new Set(f.drop.map((d) => key(d[0], d[1])));
-  data.trees = data.trees.filter((t) => !gone.has(key(t[0], t[1]))); for (const t of data.trees) { const m = to.get(key(t[0], t[1])); if (m) { t.key = placeKey(t); t[0] = m[2]; t[1] = m[3]; } }
+  data.trees = data.trees.filter((t) => !gone.has(key(t[0], t[1])));
+  // round St. Mary's Lake: evergreen or not, trunks leaning over the water and the trees the list lacked, from LiDAR (tools/foliage/laketrees.py)
+  const lake = await fetch(dir + 'lake_trees.json').then((r) => r.json()).catch(() => ({ kind: [], lean: [], add: [] })), kind = new Map(lake.kind.map((k) => [key(k[0], k[1]), k])), lean = new Map(lake.lean.map((l) => [key(l[0], l[1]), l]));
+  const spruces = (t) => { if (t[3] && !t[4] && Math.hypot(t[0] + 715, t[1] + 120) < 75 && t[2] > 0.9) { t[4] = 'spruce'; t[5] = 'spruceO'; t[6] = [1.05, 1]; } }; // Carroll's Norway spruces, bare low down
+  for (const t of data.trees) { const k = key(t[0], t[1]), m = to.get(k), l = lean.get(k); if (kind.has(k)) { const c = kind.get(k); t[3] = c[2]; if (c[3]) t[4] = c[3]; spruces(t); } if (l) { t.key = placeKey(t); t[0] = l[2]; t[1] = l[3]; t[7] = [l[4], l[5]]; } else if (m) { t.key = placeKey(t); t[0] = m[2]; t[1] = m[3]; } }
+  for (const [x, y, h, con, sp, l] of lake.add) { const t = [x, y, h / 16, con, sp || undefined]; spruces(t); if (l) t[7] = l; data.trees.push(t); }
 }
 
 export const needleLight = () => ({ uniforms: { uEye: U.eye, uSun: U.sun, uWind: G.wind, uThin: { value: 0.05 } }, sway: SWAY, dither: DITHER, light: LEAF_LIGHT, trans: TRANS, end: LEAF_END, ao: LEAF_AO });
@@ -578,7 +585,7 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
   const kerb = kerbs(data);
   const c1 = new THREE.Color(), c2 = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const trees = list.map((t) => { const i = placeKey(t); // chance goes by the place, not by the order of the list
-    // t = [x, y, measured height / 16 m, conifer, species]
+    // t = [x, y, measured height / 16 m, conifer, species, named individual, [width, leaves], lean [east, north] per metre of height]
     const r = hash1(i * 7 + 13), h = t[2] * 16, named = SP[t[4]], g = (hash1(i * 11 + 2) + hash1(i * 13 + 4) + hash1(i * 17 + 6)) / 3;
     let shape, rk, turn;
     if (named) { [shape, rk] = named; turn = named[2] - (rk === 'maple' || rk === 'elm' ? 0.12 : 0.04) + (g - 0.5) * 2.4 * named[3]; if (/spruce|hemlock/.test(shape) && h > 5 && kerb(t[0], t[1]) < Math.min(4, h * 0.25)) shape = 'pine'; }
@@ -590,13 +597,13 @@ export async function buildEzTrees(list, scene, renderer, { r0 = 34, r1 = 112, m
     let girth = 1; if (!by[shape]) [shape, girth] = BORROW[shape]; const vs = by[shape]; let v = vs[0], bd = 1e9; for (const k of vs) { const d = Math.abs(Math.log(h / k.top)) + 0.12 * hash1(i * 19 + k.i); if (d < bd) { bd = d; v = k; } }
     v = (t[5] && V.find((k) => k.id === t[5])) || v; // a named individual
     if (v.con && !v.fans && !t[5] && v.sp !== 'pine' && by.limbed && h > 5 && v.cb * h / v.top < 2.1) { const reach = v.crown.r * slim * h / v.top; if (kerb(t[0], t[1]) < reach + 0.2) { v = by.limbed[0]; slim = 1; } }      // over a kerb or a walk the lower boughs are taken off
-    const s = h / v.top, wide = slim * girth * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
+    const s = h / v.top, form = t[6] || [1, 1], wide = form[0] * slim * girth * s * (s < 0.8 ? 1.06 : 1) * (0.9 + 0.2 * hash1(i * 23 + 3)), gy = TER.h(t[0], t[1]) - 0.05; v.n++;
     ramp(rk, turn + 0.13, c1, v.shell).offsetHSL((r - 0.5) * 0.015, 0, (hash1(i * 29) - 0.5) * 0.05); ramp(rk, turn - (v.shell ? 0.52 : 0.36), c2, v.shell);
     if (v.shell) { const a = (hash1(i * 61 + 7) - 0.68) * 0.026, b = -0.22 * hash1(i * 67 + 1), d = (hash1(i * 71 + 5) - 0.6) * 0.07; c1.offsetHSL(a, b, d); c2.offsetHSL(a, b * 0.7, d * 0.5); }          // each tree its own yellow: lemon, gold or dull straw
     if (v.con) { c1.multiplyScalar(v.sp === 'bspruce' ? 1.42 : v.sp === 'pine' ? 0.77 : v.sp === 'arbor' ? 0.72 : 0.98); if (v.sp === 'bspruce' || rk === 'blue') { c1.b *= 0.96; } else if (v.sp === 'pine') { c1.b *= 0.95; c2.b *= 0.95; } else if (rk === 'hemlock' || t[5]) { c2.multiplyScalar(1.35); /* the shade inside is green, not black; olive in the light, on photographs of the Grotto */ } else { c1.b *= 1.2; c2.r *= 0.95; c2.b *= 1.25; } c2.multiplyScalar(0.8); }          // this year's shoots are lighter than the needles behind them
-    m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide));
+    m4.compose(p.set(t[0], gy, -t[1]), q.setFromAxisAngle(up, r * Math.PI * 2), sc.set(wide, s, wide)); if (t[7]) { m4.elements[4] = t[7][0] * s; m4.elements[6] = -t[7][1] * s; }          // a trunk leaning out over the water
     // leaves keep their real size whatever the tree's scale
-    return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1), v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };
+    return { x: t[0], y: t[1], z: -t[1], v, gy, h, cr: v.crown.r * wide, cy: v.crown.y * s, m: new Float32Array(m4.elements), c: [c1.r, c1.g, c1.b], c2: [c2.r, c2.g, c2.b], inst: [sunH(t[0], t[1]), 0, Math.min(1.7, Math.max(0.72, Math.pow(s, -0.55))) * (named?.[4] || 1) * form[1], v.fine ? 0.16 + Math.max(0, hash1(i * 41 + 5) * 1.5 - 0.6) * 0.7 : 0], cell: v.cells[0], con: !!v.con };
   });
 
   const quad = new THREE.PlaneGeometry(2, 2), first = csm?.lights[0].shadow.camera;
