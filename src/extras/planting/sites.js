@@ -33,12 +33,15 @@ export function prepareSites(data) {
   for (const [x, y, h] of FOUNTAIN) { const t = data.trees.find((q) => dist(q, x, y) < 2.6); if (t) t.splice(0, 5, x, y, h / 16, 0, 'youngmaple'); }
   for (let i = data.trees.length; i--;) { const t = data.trees[i]; if (dist(t, 344.5, -908.5) < 1.2 || (t[0] > 318 && t[0] < 408 && t[1] > -968 && t[1] < -930)) data.trees.splice(i, 1); } // stood there before the Hall of Architecture and its yard were built
   for (const [x, y, h, kind] of TREES) { let at = null; if (kind === 'redmaple') { at = data.trees.find((t) => dist(t, x, y) < 3); } if (at) { at[0] = x; at[1] = y; at[2] = h / 16; at[3] = 0; at[4] = kind; } else data.trees.push([x, y, h / 16, kind === 'arborrow' ? 1 : 0, kind]); }
-  // the four yews beside the doors stand in bark let into the paving (their beds are assumed)
-  for (const [x, y] of YEWS) if (y > -350.5 && (x > -15 || (x < -90 && x > -100))) { const o = Array.from({ length: 18 }, (_, i) => [x + 1.35 * Math.cos(i * 0.349), y + 1.35 * Math.sin(i * 0.349)]), a = { t: 'track', n: '', o, hl: [], col: 0x75604c, len: 5, lift: 0.05 }; data.areas.push(a); data.outdoors?.push(a); (data.mulch ||= []).push(o); }
   const b = data.buildings.find((q) => q.id === OSH); // ivy on the brick north of the west doors, up to the second floor
   if (b) { const c = Math.cos(b.ax), s = Math.sin(b.ax), P = (u, v) => [u * c - v * s, u * s + v * c]; (data.ivy ||= []).push({ a: P(267.6, -272.6), c: P(267.6, -277.35), h: 7.6, base: b.g - 223, seed: 5, turns: 4 }); }
 }
-export function sites(plan) {
+// The four yews beside the doors stand in beds of bark that run out from the wall into the landing, their front rounded off, as the pictures show the row beside them; how far they run is assumed
+const doorBeds = YEWS.filter(([x, y]) => y > -350.5 && (x > -15 || (x < -90 && x > -100))).map(([x, y], k) => {
+  const len = 3.2, a = [x + len / 2, y - 1.75], u = [-1, 0], n = [0, 1], D = (s) => { const e = Math.max(0, Math.min(1, Math.min(s, len - s) / 1.25)); return (3.0 + 0.09 * Math.sin(s * 1.9 + k * 2)) * (0.36 + 0.64 * Math.sqrt(1 - (1 - e) ** 2)); }, o = [[a[0], a[1] + 0.02]];
+  for (let i = 0; i <= 14; i++) o.push([a[0] - len * i / 14, a[1] + D(len * i / 14)]); o.push([a[0] - len, a[1] + 0.02]); return { o, a, u, n, len, D, b: null, hand: true, paved: true };
+});
+export function sites(plan) { plan.beds.push(...doorBeds);
   const put = (t, x, y, k, tall, long = 1) => { const r = 0.7 * (HALF[t] || 0.5) * k; plan.plants = plan.plants.filter((q) => !(HALF[q[0]] > 0.5 || q[0] === 'cone') || q.hand || dist([q[1], q[2]], x, y) > r + 0.8);
     const p = [t, x, y, hash1(Math.round(x * 10) + Math.round(y * 10) * 17) * 6.283, k, long, -1, hash1(Math.round(x * 10) * 5 + Math.round(y * 10))]; p.hand = true; p.tall = tall; p.deep = long; plan.plants.push(p); plan.solid?.push([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]); };
   for (const [x, y] of YEWS) { const h = 2.75 + 0.8 * wob(x, y, 7), k = 1 + 0.2 * wob(x, y, 11); put('bigyew', x, y, k, h / 2.7 / k); }
