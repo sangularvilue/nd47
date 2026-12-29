@@ -15,8 +15,8 @@ const BELTS = [[0.62, 0.74], [1.35, 1.75], [3.42, 3.47], [6.66, 6.71], [9.92, 9.
 // walks to the entrances that the map lacks, seen in NAIP 2022 beside the wings (their distance from the wall by eye from the pages)
 const WALKS = { 76245802: [[-165, -539.4], [-165.4, -534], [-165.6, -512], [-165.4, -495]], 76245842: [[-234.8, -536.8], [-234.4, -531.6], [-229.8, -527.2]], 76245786: [[-283.9, -541.4], [-285, -535.5], [-285.4, -522.6]] };
 
-// from the south doors in the corner of McGlinn and Keough down to the surveyed walks, plan metres: NAIP 2022
-const BACK = { 76245786: [[-264.6, -560.6], [-264.7, -573.5]], 76245802: [[-144.6, -554.8], [-141.7, -558.2], [-141.8, -565.6], [-144.7, -567.2]] };
+// from the south doors in the corner of McGlinn, O'Neill Family and Keough down to the surveyed walks, plan metres: NAIP 2022
+const BACK = { 76245786: [[-264.6, -560.6], [-264.7, -573.5]], 76245842: [[-217, -554.4], [-216.9, -565]], 76245802: [[-144.6, -554.8], [-141.7, -558.2], [-141.8, -565.6], [-144.7, -567.2]] };
 
 // outlines of the wings: the surveyed outline lies up to three metres off their walls, and the paving under it showed as strips beside the lawn
 const feet = (b) => { const P = turn(b.ax), uv = turn(-b.ax); return b.m.map(([x, y, p, q, t]) => { const [u, v] = uv(x, y), hu = t ? q : p, hv = t ? p : q; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => P(u + i * hu, v + j * hv)); }); };
