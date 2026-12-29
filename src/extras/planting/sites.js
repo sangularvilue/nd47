@@ -34,7 +34,7 @@ export function prepareSites(data) {
   for (let i = data.trees.length; i--;) { const t = data.trees[i]; if (dist(t, 344.5, -908.5) < 1.2 || (t[0] > 318 && t[0] < 408 && t[1] > -968 && t[1] < -930)) data.trees.splice(i, 1); } // stood there before the Hall of Architecture and its yard were built
   for (const [x, y, h, kind] of TREES) { let at = null; if (kind === 'redmaple') { at = data.trees.find((t) => dist(t, x, y) < 3); } if (at) { at[0] = x; at[1] = y; at[2] = h / 16; at[3] = 0; at[4] = kind; } else data.trees.push([x, y, h / 16, kind === 'arborrow' ? 1 : 0, kind]); }
   // the four yews beside the doors stand in bark let into the paving (their beds are assumed)
-  for (const [x, y] of YEWS) if (y > -350.5 && (x > -15 || (x < -90 && x > -100))) { const o = Array.from({ length: 18 }, (_, i) => [x + 1.35 * Math.cos(i * 0.349), y + 1.35 * Math.sin(i * 0.349)]), a = { t: 'track', n: '', o, hl: [], col: 0x4a3a2a, len: 5, lift: 0.05 }; data.areas.push(a); data.outdoors?.push(a); (data.mulch ||= []).push(o); }
+  for (const [x, y] of YEWS) if (y > -350.5 && (x > -15 || (x < -90 && x > -100))) { const o = Array.from({ length: 18 }, (_, i) => [x + 1.35 * Math.cos(i * 0.349), y + 1.35 * Math.sin(i * 0.349)]), a = { t: 'track', n: '', o, hl: [], col: 0x75604c, len: 5, lift: 0.05 }; data.areas.push(a); data.outdoors?.push(a); (data.mulch ||= []).push(o); }
   const b = data.buildings.find((q) => q.id === OSH); // ivy on the brick north of the west doors, up to the second floor
   if (b) { const c = Math.cos(b.ax), s = Math.sin(b.ax), P = (u, v) => [u * c - v * s, u * s + v * c]; (data.ivy ||= []).push({ a: P(267.6, -272.6), c: P(267.6, -277.35), h: 7.6, base: b.g - 223, seed: 5, turns: 4 }); }
 }
