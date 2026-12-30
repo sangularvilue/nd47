@@ -24,7 +24,9 @@ register('data:text/javascript,' + encodeURIComponent(`const B=${JSON.stringify(
 
 export const src = (f) => import(new URL('../src/' + f, import.meta.url)), json = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f)));
 // the same steps as src/main.js, up to the buildings; tris(f): f gets nine numbers of every triangle the builders drew, plan x, plan y, world height
-export async function campus({ lite = false } = {}) {
+// openings false: as if no door of a hall without rooms opened, to compare with
+export async function campus({ lite = false, openings = true } = {}) {
+  if (!openings) (await src('signature/openings.js')).OPENINGS.push = () => 0;
   const data = json('data/campus.json'), survey = json('data/campus.json').doors, { TER, Terrain } = await src('terrain.js'), { SURF } = await src('surface.js'), geo = await src('geo.js'), G = geo.GeoBuilder.prototype, drawn = [], build = G.build;
   const add = SURF.add; SURF.add = (f) => { add(Object.assign((...a) => { const h = f(...a); return typeof h === 'number' ? h : null; }, { deck: f.deck === true })); return f; }; // dummies know no height
   await (await src('godquad.js')).prepareGodQuad(data); (await src('extras/corby/plan.js')).prepareCorby(data); await (await src('eztrees.js')).settleTrees(data); (await src('signature/outdoors.js')).prepareOutdoors(data);
