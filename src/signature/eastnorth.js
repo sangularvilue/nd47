@@ -15,7 +15,8 @@ const PIN = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], BUFF =
 const AISLES = [[-742.6, -729.5], [-724.1, -688.6]], GATE = [-729.5, -724.1], LONG = [[117.9, -745.5], [123.2, -751], [128.5, -745.5], [128.5, -686.6], [123.2, -681.1], [117.9, -686.6]], around = (o) => o.map((p, i) => [p, o[(i + 1) % o.length]]);
 export function prepareNorthEast(data) {
   const on = reworker(data);
-  on(MCKENNA, (k) => { // slate in a ring round two flat decks, the flat tower between them
+  on(MCKENNA, (k) => { k.b.noGear = true; k.b.signAt = [147.4, -549.3, 0, 1]; // no transformer on the aerial; the sign clear of the racks
+    // slate in a ring round two flat decks, the flat tower between them
     const b = k.b; b.g += 0.7; TER.t?.flatten([[54.8, -566], [59.2, -566], [59.2, -562], [54.8, -562]].map((p) => turn(b.ax)(...p)), 0.02 + baseOf(b)); b.m = []; b.rf = []; b.w = []; k.ridge(57, -544.8, 17.7, 6.8, 12, 6.6); k.ridge(103.6, -544.75, 17.65, 6.1, 8, 6); k.wing(54.5, -552.3, 4.9, 5.4, 12, 1, 5.4); k.wing(69.9, -554.8, 6.1, 4.7, 12, 1, 4.6); k.wing(69.9, -533.5, 6.1, 4, 12, 1, 4); k.wing(92.85, -554.8, 4.65, 4.7, 8, 1, 4.4); k.wing(92.85, -534.5, 4.65, 4, 8, 1, 3.8);
     k.wing(69.9, -543.8, 6.1, 6.6, 12.8, 0, 0, 0, 'b9b2a3'); k.wing(92.85, -544.3, 4.65, 6, 8.8, 0, 0, 0, 'b9b2a3'); k.wing(82.1, -545.45, 6.1, 17.55, 18.3, 0, 0, 0, 'b9b2a3');
     k.wall(63.8, -527.1, 50.2, -527.1, 12, 6.6); k.wall(63.8, -529.5, 63.8, -527.1, 12); k.wall(76, -529.5, 63.8, -529.5, 12); k.wall(97.5, -530.5, 88.2, -530.5, 8); k.wall(97.5, -527.1, 97.5, -530.5, 8); k.wall(109.7, -527.1, 97.5, -527.1, 8, 6); k.wall(109.7, -562.4, 109.7, -527.1, 8); k.wall(88.2, -527.9, 76, -527.9, 18.3); k.wall(88.2, -530.5, 88.2, -527.9, 18.3); k.wall(76, -527.9, 76, -529.5, 18.3);

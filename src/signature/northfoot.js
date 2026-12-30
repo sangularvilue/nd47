@@ -6,24 +6,34 @@ import { hash1 } from '../geo.js';
 import { Face, LIME, LIME_D } from './sash.js';
 import { rock } from './outdoors2.js';
 
-const CAVANAUGH = 152170415, ZAHM = 16214779, BP = 152170417, FARLEY = 152173979;
+const CAVANAUGH = 152170415, ZAHM = 16214779, BP = 152170417, FARLEY = 152173979, BOND = 198930069, DECIO = 152173969, MALLOY = 198932575, ECK = 76158404, BOOK = 71071152, DPAC = 76235097;
 export const ZAHM_FENCE = [[151.95, 26.9], [152.7, 11.1]], EDWARD_FENCE = [[77.3, 24.3], [84.3, 25.4], [91.2, 25.9], [98.7, 25.8], [101.9, 25.2]];
 // wall in the hall's own axes, then what stands before it: ac [along, out, half width], pipe [along], cellar [along, ...]; rocks in plan [x, y, radius]
 const FOOT = {
   [CAVANAUGH]: [{ a: [169.3, -22.9], b: [169.3, -13], ac: [[2.7, 0.85, 0.42], [4.35, 0.85, 0.42], [6.6, 0.85, 0.42]] }, { a: [156.9, -58.9], b: [172.2, -58.9], pipe: [14.35] }, { a: [157, -31.1], b: [157, -50.9], ac: [[8.2, 0.8, 0.4]] }],
   [ZAHM]: [{ a: [157.2, 12.6], b: [171.4, 12.6], ac: [[1.0, 0.75, 0.42], [2.5, 0.75, 0.42]] }, { a: [169.65, 20.9], b: [169.65, 58.6], ac: [[14.6, 0.85, 0.48]] }, { rocks: [[170, 36.1, 0.42], [169.4, 30.6, 0.5], [168.1, 46.4, 0.3], [171.2, 26.9, 0.34], [175.4, 18.4, 0.3]] }],
   [BP]: [{ a: [250, -14.1], b: [250, -50], cellar: [5.6, 9.2, 16.9, 20.5, 24.6, 28.2, 32.2], ac: [[18.7, 0.9, 0.45]] }, { rocks: [[269.7, 21.4, 0.42], [291.2, 4.3, 0.36], [292.6, 3.4, 0.4]] }],
+  [BOND]: [{ rocks: [[-239.6, -203.7, 0.38], [-236.5, -203.8, 0.3], [-234.7, -203.7, 0.34], [-233.2, -204.0, 0.28], [-231.5, -203.7, 0.3], [-206.7, -161.4, 0.36], [-204.4, -160.8, 0.3]] }],
+  [MALLOY]: [{ rocks: [[319.0, -250.0, 0.4], [325.9, -252.9, 0.34], [326.7, -253.4, 0.38], [327.5, -254.2, 0.36], [328.1, -255.1, 0.34], [331.7, -256.8, 0.3], [330.3, -259.9, 0.36], [326.4, -262.6, 0.3], [328.1, -264.4, 0.42]] }],
+  [DECIO]: [{ pen: [[368.2, -261.9], [366.95, -261.9], [366.95, -268.8]] }, { pen: [[372, -261.8], [374.2, -261.8], [374.2, -268.4]] }, { box: [[369.25, -264.8, 0.6, 1.25, 1.7], [371.9, -264.6, 0.6, 1.25, 1.7]] }], // two chillers behind a wall in the garden court, open to the north
+  [ECK]: [{ iron: [[[-20.0, -720.65], [-19.79, -743.8]]] }],
+  [BOOK]: [{ seat: [[[-27.68, -688.85], [-27.47, -695.47]], [[-27.31, -698.56], [-27.09, -704.11]], [[-28.11, -680.64], [-28.0, -686.13]]], rocks: [[-37.81, -721.44, 0.55], [-31.63, -723.57, 0.36], [-36.32, -731.04, 0.5], [-24.27, -736.11, 0.5], [-31.73, -721.33, 0.3]] }],
+  [DPAC]: [{ seat: [[[190.19, -943.51], [195.32, -943.37], [197.15, -945.2], [197.3, -950.55], [195.61, -952.83], [190.33, -953.27]], [[173.61, -944.17], [173.91, -954.29]], [[172.0, -944.17], [168.33, -944.25], [165.84, -946.67], [165.69, -947.55]], [[165.69, -951.21], [168.33, -954.0], [172.0, -954.29]], [[175.67, -958.99], [178.75, -957.81], [182.27, -957.37], [185.64, -957.67], [188.87, -958.55]]] }],
   [FARLEY]: [{ a: [262.6, 17.6], b: [262.6, 49], ac: [[5, 4.3, 0.85]] }],
 };
 const turn = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); return (u, v) => [u * c - v * s, u * s + v * c]; };
 const faces = (b) => { const P = turn(b.ax); return (FOOT[b.id] || []).map((w) => (w.a ? { ...w, F: new Face(P(...w.a), P(...w.b)) } : w)); };
 /** what a walker goes round */
-export const footSolids = (b) => faces(b).flatMap(({ F, ac = [] }) => ac.map(([s, o, r]) => [F.xy(s - r, o - r), F.xy(s + r, o - r), F.xy(s + r, o + r), F.xy(s - r, o + r)]));
+export const footSolids = (b) => faces(b).flatMap(({ F, ac = [], pen = [], box = [], seat = [], iron = [] }) => [...[...seat, ...iron].flatMap((l) => l.slice(1).map((q, i) => { const G = new Face(l[i], q); return Object.assign([G.xy(0, -0.2), G.xy(G.L, -0.2), G.xy(G.L, 0.2), G.xy(0, 0.2)], { low: true }); })), ...pen.slice(1).map((q, i) => { const p = pen[i], x0 = Math.min(p[0], q[0]) - 0.2, x1 = Math.max(p[0], q[0]) + 0.2, y0 = Math.min(p[1], q[1]) - 0.2, y1 = Math.max(p[1], q[1]) + 0.2; return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }), ...box.map(([x, y, a, c]) => [[x - a, y - c], [x + a, y - c], [x + a, y + c], [x - a, y + c]]), ... ac.map(([s, o, r]) => [F.xy(s - r, o - r), F.xy(s + r, o - r), F.xy(s + r, o + r), F.xy(s - r, o + r)])]);
 
 const CASE = [0.44, 0.435, 0.40], SLOT = [0.10, 0.10, 0.095], SLAB = [0.40, 0.39, 0.36], RED = [0.24, 0.016, 0.012], IRON = [0.03, 0.03, 0.03], U = [[0, 0], [1, 0], [1, 1], [0, 1]];
-export function drawFoot(b, gbs) {
+export function drawFoot(b, gbs, tint) {
   if (!FOOT[b.id]) return; const D = gbs.fine || gbs.detail || gbs.trim, base = baseOf(b);
-  for (const { F, ac = [], pipe = [], cellar = [], rocks = [] } of faces(b)) {
+  for (const { F, ac = [], pipe = [], cellar = [], rocks = [], pen = [], box = [], seat = [], iron = [] } of faces(b)) {
+    for (const l of seat) for (let i = 0; i + 1 < l.length; i++) { const y = Math.min(TER.h(...l[i]), TER.h(...l[i + 1])) - base, hi = Math.max(TER.h(...l[i]), TER.h(...l[i + 1])) - base; for (const G of [new Face(l[i], l[i + 1]), new Face(l[i + 1], l[i])]) { G.box(gbs.trim, -0.1, G.L + 0.1, 0, 0.19, y - 0.3, hi + 0.42, LIME_D, false, false); G.box(gbs.trim, -0.14, G.L + 0.14, 0, 0.23, hi + 0.42, hi + 0.52, LIME); } } // low walls to sit on
+    for (const l of iron) for (let i = 0; i + 1 < l.length; i++) { const G = new Face(l[i], l[i + 1]), n = Math.round(G.L / 2.4), y = (s) => TER.h(...G.xy(s, 0)) - base; for (let k = 0; k < n; k++) { const s = G.L * k / n, e = G.L * (k + 1) / n, z = y((s + e) / 2); G.box(D, s - 0.035, s + 0.035, -0.035, 0.035, z - 0.1, z + 1.2, IRON); for (const h of [0.12, 1.02]) G.box(D, s, e, -0.015, 0.015, z + h, z + h + 0.035, IRON); for (let x = s + 0.13; x < e; x += 0.13) G.box(D, x - 0.008, x + 0.008, -0.008, 0.008, z + 0.12, z + 1.04, IRON, false, false); } }
+    for (let i = 0; i + 1 < pen.length; i++) { const y = Math.min(TER.h(...pen[i]), TER.h(...pen[i + 1])) - base - 0.3, t = y + 2.7; for (const W0 of [new Face(pen[i], pen[i + 1]), new Face(pen[i + 1], pen[i])]) { W0.box(gbs.plain, -0.15, W0.L + 0.15, 0, 0.15, y, t, tint, true, false); W0.box(gbs.trim, -0.22, W0.L + 0.22, 0, 0.22, t, t + 0.14, LIME); } }
+    for (const [x, y, a, c, h] of box) { const z = TER.h(x, y) - base + 0.1; for (const [p, q] of [[[x - a, y], [x + a, y]], [[x + a, y], [x - a, y]]]) { const E = new Face(p, q); E.box(D, 0, 2 * a, 0, c, z, z + h, CASE, false, false); for (let k = 0; k < 9; k++) E.flat(D, 0.08, 2 * a - 0.08, z + 0.2 + k * (h - 0.35) / 9, z + 0.2 + (k + 0.55) * (h - 0.35) / 9, c + 0.004, SLOT); } for (const e of [-0.55, 0.55]) for (let i = 0; i < 12; i++) { const g = (k) => [x + Math.cos(k / 12 * 6.2832) * a * 0.72, y + e * c + Math.sin(k / 12 * 6.2832) * a * 0.72], P3 = ([m, n], o) => [m, z + h + o, -n]; D.tri(P3([x, y + e * c], 0.006), P3(g(i), 0.006), P3(g(i + 1), 0.006), U[0], U[1], U[2], SLOT); } }
     const g = (s, o) => TER.h(...F.xy(s, o)) - base, B = (...q) => F.box(D, ...q);
     for (const [s, o, r] of ac) { const y = g(s, o) + 0.06, h = r * 1.9, t = y + h; B(s - r - 0.12, s + r + 0.12, o - r - 0.12, o + r + 0.12, y - 0.3, y, SLAB); B(s - r, s + r, o - r, o + r, y + 0.04, t, CASE);
       for (let k = 0, n = 7; k < n; k++) { const q = y + 0.14 + (h - 0.32) * k / n, e = q + (h - 0.32) / n * 0.55; F.flat(D, s - r + 0.06, s + r - 0.06, q, e, o + r + 0.004, SLOT); for (const [x, d] of [[s + r + 0.004, 1], [s - r - 0.004, -1]]) { const w = [F.P(x, o + r - 0.06, q), F.P(x, o - r + 0.06, q), F.P(x, o - r + 0.06, e), F.P(x, o + r - 0.06, e)]; D.quad(...(d > 0 ? w : [w[1], w[0], w[3], w[2]]), ...U, SLOT); } }
