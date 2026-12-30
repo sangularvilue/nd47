@@ -13,6 +13,7 @@ import { reasons, streetOf } from './reasons.js';
 import { makeGather } from './gather.js';
 import { isSit, GRASS } from './acts.js';
 import { SURF } from '../surface.js';
+import { GROUND } from '../ground.js';
 import { onCampus } from '../signature/edge.js';
 import { makePlay } from './play.js';
 import { ENCLOSURE, hush } from './devout.js';
@@ -64,6 +65,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   const byWay = (x, y) => path.has(pk(x, y)) || dist(x, y, [-104, 6]) < 40 || (gates || []).some((g) => dist(x, y, [g[1], g[2]]) < 60); // the Grotto and the gates as a whole
   const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * (WALKING + EXTRA)) + total * (FULL - 1) + 1500 | 0, level, blocked, sight, stays: (x, y, G) => !SURF.kerb(x, y) && (!onWalk(x, y) || onWalk(G.x, G.y)) }), left = { ...left_, blocked: aside.dropped, moved: aside.moved, narrowed: kept.cut, closed: kept.off, rounded: round.made, across: round.left, queue: 0, march: 0, gathered: 0 }, still = standing.map((P) => ({ x: P.x, y: P.y }));
   for (const P of standing) { masses.stand(P.x, P.y, P.z ?? SURF.feet(P.x, P.y, P.h), P.h, P.act, { role: P.role, up: P.up || (P.act === 'ground' ? GRASS : 0), /* in the grass, not on its tips */ seat: P.seat, phase: P.sync ?? null, at: P.at, close: !!P.set || byWay(P.x, P.y) }); }
+  if (quality !== 'lite') GROUND.maps?.tread?.(standing); // the lawn under their feet
 
   // ---- queues at the open gates: lanes that start 2 m before the opening, two abreast here and there, fraying towards the end
   const taken2 = apart(still.slice(), 0.6);
