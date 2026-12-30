@@ -9,7 +9,7 @@ import { W } from '../geo.js';
 import { baseOf } from '../terrain.js';
 import { Face, turn, shade, arc, prism, octagon, merlons, stoneBay, pane, portal, win, glaze, band, LIME, LIME_D, U, B } from './eastparts.js';
 
-import { NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STACK, newBites } from './newhalls.js';
+import { COYLE, NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STACK, NEW_WALKS, newBites } from './newhalls.js';
 import { QUAD_HALLS, prepareQuadHalls, quadHallSolids } from './quadhalls.js';
 
 export const ALUMNI = 76245857, DILLON = 16476186, ROCKNE = 76245829, SDH = 76245835, OSH = 198932577;
@@ -77,6 +77,7 @@ export function prepareSouthQuad(data) {
     if (data.doors && DOORS[b.id]) { data.doors = data.doors.filter((d) => d[5] !== b.id); for (const [u, v, d, main] of DOORS[b.id]) { const f = look(P, d, d === 'N' || d === 'S' ? v : u, d === 'N' || d === 'S' ? u : v, 2); const q = [...f.xy(1), ...f.n, main, b.id]; if (b.id === ALUMNI && d === 'N') { q.kit = 'gothic'; q.broad = 1.55; } /* two leaves under one arch, near two metres (its page at tour.nd.edu) */ data.doors.push(q); } }
     b.cuts = (OPEN[b.id] || []).map(([d, at, m, ws]) => ({ F: look(P, d, at, m, 20), hs: ws.map(([s, w, y0, y1, n, ny]) => win(10 + s, w, y0, y1, { n, ny, lead: b.id === ALUMNI || b.id === DILLON })) }));
     if (b.id === ROCKNE) rockneCuts(P, b);
+    if (NEW_WALKS[b.id]) data.roads?.push({ t: 'footway', f: 1, w: 2.6, br: 0, n: '', p: NEW_WALKS[b.id].map((q) => P(...q)) });
     b.lean = light; b.pipes = sparse(b.id === DILLON ? 26 : b.id === ALUMNI ? 32 : 20, b.id === OSH ? (p) => { const [u, v] = turn(-b.ax)(p[0], p[1]); return u < 269 && Math.abs(v + 281.3) < 4.2; } : null);
     const blank = BLANK[b.id]; b.plan = (r) => {
       const at = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], L = Math.hypot(r[2] - r[0], r[3] - r[1]), d = [(r[2] - r[0]) / L, (r[3] - r[1]) / L];
@@ -268,6 +269,7 @@ export function drawSouthQuad(b, gbs, tint) { if (!b.sq) return; for (const c of
 // ---- for walkers: what stands before the walls, as rings in plan
 export function quadSolids(b) {
   const P = turn(b.ax), r = (u0, u1, v0, v1) => [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
+  if (b.id === COYLE) return [r(-292.9, -289.9, -350.3, -349.2), r(-281.2, -280.3, -357.6, -355.2)];
   if (b.id === ALUMNI) return [r(-17.4, -15.4, -356.8, -355.9), r(-14.2, -11.6, -405.7, -403.1)]; if (b.id === DILLON) return [r(-134.6, -132.6, -351.4, -350.6)];
   if (b.id === ROCKNE) return [-1, 1].flatMap((s) => { const q = (k0, k1, u0 = RU - 0.5, u1 = RU + 0.45) => r(u0, u1, ...[RV + s * k0, RV + s * k1].sort((a, c) => a - c)); return [q(4.8, 5.1), ...AR.slice(0, 4).map((k) => q(k + 1.35, k + 2.4)), q(22.95, 28.2), q(27.7, 28.2, -383.4, -382.85), q(3.1, 3.6, -379.8, -376.9), q(3.6, 4.55, -379.8, -379.1)]; });
   return quadHallSolids(b);
