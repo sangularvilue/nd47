@@ -1777,3 +1777,13 @@ Studio and film derive each pattern from the recipe identity and eye side. The a
 I see a slight reduction in the regularity of the lower lashes. An independent agent marginally preferred the lower row for the less vivid green. The same dark rim, clustered glints and glassy stare remain obvious. Neither still comparison establishes live action or a change in perceived eye contact. No updated movie or human screening in §96–97. Next test a corneal surface with a separate iris plane and inspect pupil foreshortening and reflection through motion. Keep the existing pose, lens and lighting for comparison.
 
 99 JS tests passed. Python passed 43 with one skip. Reed, Imani and Soren rendered in WebGL. ZIP integrity passed. Both sets of evidence and all three changed browser modules matched the checkout in the ZIP and on the preview server.
+
+## 98 · Corneal refraction (5c3fe17)
+
+[Compare the stills](evidence/chamber.png) · [Watch the blink and glance](cast.html#chamber) · [Measurements](evidence/chamber.json)
+
+The upper crop uses §97. The lower one uses the optional Cycles chamber flag with tousled. Reed’s eyelid contact shell retains its original shape. Its optical normals use an 8.1 mm radius. Rays cross a single 1.336 interface to a pigment plane 2.85 mm behind the apex. An open sclera surrounds it. Snell’s law maps the frontal pupil back to the original size. The shell passes shadow rays directly to avoid noisy caustics. This is an approximation. The browser and previous readings remain unchanged.
+
+Run `bash tools/character/chamber-proof.sh "$work/chamber"` with the §96 setup and a new work directory. For this run I used the individual commands, reusing §97 frame 136 and its cache for the 1920 sensor stills. Motion used §95’s 41-frame cache with §97 meshes and maps. I verified the recipe and matching frame matrices, face and garment buffers at 0, 123, 128 and 136 before rendering indices 1–24. Keep the large jobs serial. The stills use 24 samples. Motion uses eight and a 960 px sensor. Both use the same AgX look and guided resolve with 5% raw signal. The silent movie plays 121–144 at 24 fps, then repeats at one-third speed.
+
+On 20 well-exposed poses the median error between the dark patch and the projected original cap centre fell from 1.48 to 1.08 px. The change in the four brightest pixels near that centre rose at the 95th percentile from 13.5 to 62.56 display levels. It reached 84 in the chamber. The measures include lashes, moving lids and sampling noise. They do not establish perceived gaze. An agent preferred the refracted still. The motion has intermittently weak or sparkling highlights. Keep this mode experimental. Python passed 48 with one skip. No human screening or new sustained speech film.

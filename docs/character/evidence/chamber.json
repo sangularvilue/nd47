@@ -1,0 +1,104 @@
+{
+  "sourceFrames": [
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144
+  ],
+  "sensorWidth": 960,
+  "cropWidth": 384,
+  "visible": [
+    121,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144
+  ],
+  "coated": {
+    "peakLuma": {
+      "median": 174.375,
+      "p95": 179.075,
+      "max": 185.25
+    },
+    "peakLumaStep": {
+      "median": 5.0,
+      "p95": 13.5,
+      "max": 16.5
+    },
+    "medianErrorPx": 1.48,
+    "p95ErrorPx": 4.04,
+    "lensOffsetCorrelationXY": [
+      0.985,
+      0.955
+    ],
+    "residualStepPx": {
+      "median": 0.491,
+      "p95": 2.35,
+      "max": 3.243
+    }
+  },
+  "refracted": {
+    "peakLuma": {
+      "median": 152.75,
+      "p95": 179.8,
+      "max": 213.75
+    },
+    "peakLumaStep": {
+      "median": 5.375,
+      "p95": 62.562,
+      "max": 84.0
+    },
+    "medianErrorPx": 1.08,
+    "p95ErrorPx": 2.0,
+    "lensOffsetCorrelationXY": [
+      0.996,
+      0.975
+    ],
+    "residualStepPx": {
+      "median": 0.635,
+      "p95": 1.936,
+      "max": 2.815
+    }
+  },
+  "changePx": {
+    "median": 1.403,
+    "p95": 3.491,
+    "max": 3.796
+  },
+  "peakChangeFrame": 139
+}
