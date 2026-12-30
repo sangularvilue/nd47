@@ -3,14 +3,14 @@
 // Hinged angle a: 0 closed, + swings in (away from someone outside), - swings out. Plan angles are counter-clockwise, as is rotation.y.
 import { pushSeg, segDist, moveBody } from './solid.js';
 
-const TH = 0.045, lvl = (l) => (l == null ? -100 : l), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+const PATIENCE = 8, TH = 0.045, lvl = (l) => (l == null ? -100 : l), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 
 export class Door {
   constructor(o, id) {
     this.id = id; this.name = o.name || o.id || 'door ' + id; this.type = o.type || 'hinged'; this.x = o.x; this.y = o.y; const l = Math.hypot(o.out[0], o.out[1]); this.nx = o.out[0] / l; this.ny = o.out[1] / l; this.tx = -this.ny; this.ty = this.nx;
     this.width = o.width; this.height = o.height || 2.1; this.hw = o.width / 2; this.max = (o.max ?? 95) * Math.PI / 180; this.swing = o.swing || 'both'; this.auto = o.auto ?? this.type !== 'hinged'; this.sense = o.sense ?? (this.auto ? 2.6 : 0);
     this.hold = o.hold ?? (this.auto ? 1.6 : 0.9); this.locked = !!o.locked; this.manual = !!o.manual; this.latched = false; this.level = [lvl(o.level), lvl(o.inside === undefined ? o.level : o.inside)]; this.levels = [o.level ?? null, o.inside === undefined ? o.level ?? null : o.inside];
-    this.pocket = o.pocket || 0; this.out = [this.nx, this.ny]; this.onMove = o.onMove; this.wallGap = o.wallGap !== false; this.prompt = !!o.prompt;
+    this.pocket = o.pocket || 0; this.recess = o.recess || 0; this.beside = o.beside ?? 0.35; /* from the opening to the side walls of the pocket */ this.idle = 0; this.out = [this.nx, this.ny]; this.onMove = o.onMove; this.wallGap = o.wallGap !== false; this.prompt = !!o.prompt;
     const two = o.leaves ? o.leaves === 2 : this.type === 'sliding' || o.width > 1.35, sides = this.type === 'revolving' ? [] : two ? [1, -1] : [o.hinge === 'right' ? -1 : 1];
     this.leafLen = two ? this.hw : o.width; this.travel = o.travel ?? this.leafLen - 0.08;
     // s = +1: hinged (or parked) at the left jamb, -1 at the right
@@ -42,7 +42,7 @@ export class Door {
   fixedSegs() {
     const out = [];
     if (this.type === 'revolving') { const a0 = Math.atan2(this.ny, this.nx), half = Math.PI / this.wings; for (const s of [0, Math.PI]) { const f = a0 + s + half, L = Math.PI - 2 * half; for (let i = 0; i < 6; i++) { const p = (k) => [this.x + Math.cos(f + L * k / 6) * this.R, this.y + Math.sin(f + L * k / 6) * this.R]; out.push([p(i), p(i + 1)]); } } }
-    if (this.pocket) { const w = this.hw + 0.35, P = (s, d) => [this.x + this.tx * s - this.nx * d, this.y + this.ty * s - this.ny * d]; out.push([P(-w, 0.05), P(-w, this.pocket)], [P(-w, this.pocket), P(w, this.pocket)], [P(w, this.pocket), P(w, 0.05)], [P(-w, 0.05), P(-this.hw, 0.05)], [P(this.hw, 0.05), P(w, 0.05)]); }
+    if (this.pocket) { const w = this.hw + this.beside, P = (s, d) => [this.x + this.tx * s - this.nx * d, this.y + this.ty * s - this.ny * d]; out.push([P(-w, 0.05), P(-w, this.pocket)], [P(-w, this.pocket), P(w, this.pocket)], [P(w, this.pocket), P(w, 0.05)], [P(-w, 0.05), P(-this.hw, 0.05)], [P(this.hw, 0.05), P(w, 0.05)]); }
     return out;
   }
   sync(k) { // meshes between the last two ticks
@@ -93,7 +93,7 @@ export class DoorSet {
     }
   }
   scan(d, env) { // who is coming, who is in the way
-    const g = env.grid, n = g.query(d.x, d.y, 8), W = d.hw; d.want = d.occupied = false; let near = 1e9, side = 0; const lead = 0.75;
+    const g = env.grid, n = g.query(d.x, d.y, 8), W = d.hw; d.want = d.occupied = d.asked = false; let near = 1e9, side = 0; const lead = 0.75;
     for (let q = 0; q < n; q++) {
       const i = g.out[q]; if (!d.onRaw(g.level[i])) continue; const b = env.bodies[g.id[i]], x = (b ? b.x : g.x[i]) - d.x, y = (b ? b.y : g.y[i]) - d.y, r = g.r[i], lt = x * d.tx + y * d.ty, ln = x * d.nx + y * d.ny, an = Math.abs(ln), at = Math.abs(lt);
       if (at < W + r && an < r + 0.2) d.occupied = true;
@@ -103,12 +103,12 @@ export class DoorSet {
       if (d.auto && an < d.sense && at < W + 0.6) come = true;
       else if (b && b.isWalker && b.phase < 3 && an < 2.4 && at < W + 1.2) come = true;
       else if (sp > 0.15 && ln * vn < 0) { const tt = an / Math.abs(vn); come = an < 0.7 + sp * lead && Math.abs(lt + vt * tt) < W + 0.15 && (!d.manual || (b && b.isWalker)); }
-      if (come) { d.want = true; if (an < near) { near = an; side = ln >= 0 ? 1 : -1; } }
+      if (come) { d.want = true; if (b) d.asked = true; if (an < near) { near = an; side = ln >= 0 ? 1 : -1; } }
     }
     d.side = side;
   }
   drive(d, h, env) {
-    this.scan(d, env); const slide = d.type === 'sliding';
+    this.scan(d, env); const slide = d.type === 'sliding'; if (!d.want) d.idle = 0; else if (d.asked) d.idle = 0; else if ((d.idle += h) > PATIENCE) d.want = false; // passers-by who seem to come and never do: the door gives up on them until they have gone
     if ((d.want || (d.occupied && d.openness > 0)) && !d.locked) { if (!d.opened) { d.opened = true; d.moves++; if (d.openness < 0.2) d.dir = d.swing === 'in' ? 1 : d.swing === 'out' ? -1 : d.side || 1; } d.quiet = 0; } else d.quiet += h;
     if (d.opened && !d.latched && d.quiet > d.hold && this.time > d.holdUntil) d.opened = false;
     let still = true;

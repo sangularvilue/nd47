@@ -13,6 +13,8 @@
 //     auto, sense, hold               opens by sensor at `sense` metres, stays open `hold` seconds after the last person
 //     level, inside                   floor on each side (null = outdoors); leave both out for a door outdoors or into a ctx.rooms room
 //     pocket: 1.6                     a shut vestibule this deep behind the door, for buildings without an interior (model it dark)
+//     beside: 0.35                    with a pocket: from the opening to its side walls
+//     recess: 0.3                     with a pocket: how far the frame stands before the leaves; outlines across the way are cut there too
 //     locked, manual, prompt, wallGap: false        stays shut / opens by E only / shows an E prompt / do not cut the building's wall
 //   });                               -> door.state, door.openness, door.locked, door.use()
 //   engine.addGround({ x0, x1, y0, y1, h(x, y) }) and engine.addSteps({ x, y, dir, width, n, rise, run, landing, z }): things to walk up

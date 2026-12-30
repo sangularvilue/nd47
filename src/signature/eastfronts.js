@@ -2,6 +2,7 @@
 // Seen: the west front and the south end of DeBartolo, the west front of Mendoza. Assumed: the ground floor of DeBartolo behind its trees, and that all other sides repeat these windows.
 import { turn, shade, LIME } from './eastparts.js';
 import { Face } from './sash.js';
+import { beside } from './openings.js';
 
 const DEBARTOLO = 43656200, MENDOZA = 43666502, U = [[0, 0], [1, 0], [1, 1], [0, 1]];
 const even = (L, pitch, edge = 0.9) => { const n = Math.max(1, Math.floor((L - 2 * edge) / pitch + 0.35)); return Array.from({ length: n }, (_, i) => L / 2 + (i - (n - 1) / 2) * pitch); };
@@ -35,7 +36,7 @@ export function prepareFronts(data) {
 export function drawFronts(b, gbs) {
   const T = gbs.trim, D = gbs.detail || T; for (const { F, L, win, z0, z1, slate, sill, strips } of b.ownFronts || []) {
     for (const [s, y, w, h] of win) F.flat(D, s - w / 2 - 0.09, s + w / 2 + 0.09, y + h, y + h + 0.34, 0.012, LIME);
-    if (sill && z1 < 6) { let s0 = 0; for (const [s, , w] of [...[...win].sort((p, q) => p[0] - q[0]), [L, 0, 0]]) { if (s - w / 2 - 0.08 - s0 > 0.1) F.box(T, s0, s - w / 2 - 0.08, 0, 0.07, 1.35, 1.6, LIME); s0 = s + w / 2 + 0.08; } } // between the windows, not across the glass
+    if (sill && z1 < 6) { let s0 = 0; for (const [s, , w] of [...[...win].sort((p, q) => p[0] - q[0]), [L, 0, 0]]) { if (s - w / 2 - 0.08 - s0 > 0.1) for (const [a, c] of beside(F, s0, s - w / 2 - 0.08, 1.35, 1.6)) F.box(T, a, c, 0, 0.07, 1.35, 1.6, LIME); s0 = s + w / 2 + 0.08; } } // between the windows, not across the glass
     if (strips) for (const [a, c] of strips) { F.flat(D, a, c, 8.95, 9.15, 0.015, shade(LIME, 0.92)); for (const x of [a, c]) F.flat(D, x - 0.05, x + 0.05, 8.95, 12.2, 0.02, LIME); }
     if (!slate) continue; // the third storey of the north part is hung with slate over a stone ledge
     const g = gbs.roofs.slate, y0 = 9.02, y1 = z1 + 0.25, o = 0.07, q = (a, c, p, r) => g.quad(F.P(a, o, p), F.P(c, o, p), F.P(c, o, r), F.P(a, o, r), [a / 3.4, p / 3.4], [c / 3.4, p / 3.4], [c / 3.4, r / 3.4], [a / 3.4, r / 3.4], [1.02, 1.0, 1.08]), hs = win.filter((v) => v[1] > 9).sort((p, r) => p[0] - r[0]);
