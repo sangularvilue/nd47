@@ -3,6 +3,7 @@
 // Glass: reflects a cube of the real surroundings taken once at start-up, with panes that sit slightly out of true.
 import * as THREE from 'three';
 import { patch, G } from './materials.js';
+import { GeoBuilder } from './geo.js';
 import { settle } from './baked.js';
 import { homeAt } from './opposite.js';
 
@@ -176,32 +177,40 @@ export function roofSkin(mat, kind, key = '') {
 // A lit entrance hall behind the panes of a door (lobby() in signature/hardware.js): u metres along the wall, v metres over the floor + 100. Six metres deep, 3.3 high, side walls every 7 m;
 // floor of tiles, a mat, a dado of oak, a pair of doors and a notice board on the back wall, light panels in the ceiling. All of it assumed
 const LOBBY_GLSL = `
-      vec3 lobbyLook(vec2 u, vec3 V, vec3 N) {
+      vec3 lobbyLook(vec2 u, vec3 B, float on, vec3 V, vec3 N) { // B: width, height, depth; on: lamps lit, else only daylight
         if (dot(V, N) > 0.0) return vec3(0.0); vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N)), rd = vec3(dot(V, T), V.y, max(dot(V, -N), 1e-3)); rd = sign(rd) * max(abs(rd), vec3(1e-4));
-        float W = 7.0, H = 3.3, D = 6.0, id = floor(u.x / W); vec3 ro = vec3(u.x - id * W, clamp(u.y - 100.0, 0.01, H - 0.01), 0.0), t3 = (step(0.0, rd) * vec3(W, H, D) - ro) / rd; float t = min(min(t3.x, t3.y), t3.z), px = t * 0.0022; vec3 p = ro + rd * t, c;
-        float dado = smoothstep(1.02 + px, 1.02 - px, p.y), light = 0.30;
+        float W = B.x, H = B.y, D = B.z, id = floor(u.x / W); vec3 ro = vec3(u.x - id * W, clamp(u.y, 0.01, H - 0.01), 0.0), t3 = (step(0.0, rd) * vec3(W, H, D) - ro) / rd; float t = min(min(t3.x, t3.y), t3.z), px = t * 0.0022; vec3 p = ro + rd * t, c;
+        float dado = H > 10.0 ? 0.0 : smoothstep(1.02 + px, 1.02 - px, p.y), light = 0.30;
         if (t == t3.y) {
-          if (rd.y > 0.0) { vec2 q = abs(fract(p.xz / vec2(2.33, 2.0)) - 0.5); float on = smoothstep(0.27, 0.25, q.x) * smoothstep(0.16, 0.14, q.y); c = mix(vec3(0.62, 0.61, 0.57), vec3(5.0, 4.6, 3.9), on); }
+          if (rd.y > 0.0) { vec2 q = abs(fract(p.xz / (vec2(2.33, 2.0) * H / 3.3)) - 0.5); float l = smoothstep(0.27, 0.25, q.x) * smoothstep(0.16, 0.14, q.y); c = mix(vec3(0.62, 0.61, 0.57), vec3(5.0, 4.6, 3.9), l * on); }
           else { vec2 q = abs(fract(p.xz / 0.61) - 0.5); c = mix(vec3(0.30, 0.255, 0.20), vec3(0.17, 0.15, 0.125), smoothstep(0.485 - px, 0.485 + px, max(q.x, q.y)) * smoothstep(0.03, 0.01, px)); if (p.z < 1.9) c = vec3(0.05, 0.05, 0.055); else light += 0.10 * smoothstep(0.5, 0.0, abs(fract(p.x / 2.33) - 0.5)); }
         } else {
-          c = mix(vec3(0.60, 0.545, 0.44), vec3(0.22, 0.115, 0.05), dado);
-          if (t == t3.z) { float x = p.x - W * 0.5; vec2 d = vec2(abs(abs(x) - 0.48), p.y);
+          c = mix(vec3(0.60, 0.545, 0.44), vec3(0.22, 0.115, 0.05), dado); if (H > 5.0 && abs(p.y - 3.9) < 0.3) c *= 0.55; // the edge of an upper floor or gallery
+          if (t == t3.z && H < 10.0) { float x = p.x - W * 0.5; vec2 d = vec2(abs(abs(x) - 0.48), p.y);
             if (abs(x) < 1.08 && p.y < 2.35) c = vec3(0.13, 0.065, 0.03); if (d.x < 0.45 && p.y < 2.2) { c = vec3(0.27, 0.13, 0.055); if (d.x < 0.27 && p.y > 1.0 && p.y < 1.95) c = vec3(0.55, 0.50, 0.40); }
             vec2 b = abs(vec2(abs(x) - 2.35, p.y - 1.72)); if (b.x < 0.62 && b.y < 0.46) { c = vec3(0.30, 0.19, 0.10); if (b.x < 0.57 && b.y < 0.41) { vec2 g = floor(vec2(x * 4.2, p.y * 3.4)); c = mix(vec3(0.38, 0.26, 0.15), 0.35 + 0.5 * vec3(mH(g + id), mH(g + 7.0 + id), mH(g + 19.0)), step(0.35, mH(g + 31.0 + id)) * step(0.12, fract(x * 4.2)) * step(0.14, fract(p.y * 3.4))); } }
           } else if (dado < 0.5 && abs(p.z - 3.2) < 0.9 && abs(p.y - 1.75) < 0.55) c = vec3(0.24, 0.27, 0.25);
           light *= 0.75 + 0.35 * smoothstep(H, 1.4, p.y); light *= 0.6 + 0.4 * smoothstep(0.0, 0.5, min(p.y, H - p.y));
         }
-        return c * vec3(1.0, 0.90, 0.74) * light * mix(1.0, 0.62, p.z / D);
+        return c * mix(vec3(0.86, 0.95, 1.0) * (0.22 + 0.5 * exp(-p.z * 0.4)), vec3(1.0, 0.90, 0.74), on) * light * mix(1.0, 0.62, p.z / D);
       }`;
-// Tells every single pane of a builder of plain glass which window it is, so that rooms and blinds stand behind it: uv over the opening, colour = width, height, 10 + number. Doors, shop fronts and small lights stay as they are
-export function furnishPanes(g) {
+// Tells every single pane of a builder of plain glass which window it is, so that rooms and blinds stand behind it: uv over the opening, colour = width, height, 10 + number. Doors, shop fronts and small lights stay as they are.
+// big (not on phones): long bands of glass become several rooms side by side (uv.x counts them); glass more than a storey high and odd shapes over 1.5 m2 look into one hall: uv = metres along the wall and over its floor, colour = height, lamps on, -1 - number
+export function furnishPanes(g, big = false) {
   const P = g.attributes.position.array, U = g.attributes.uv.array, C = g.attributes.color.array, n = P.length / 9, is = (t, ...v) => v.every((x, k) => Math.abs(U[t * 6 + k] - x) < 1e-6);
   for (let t = 0; t + 1 < n; t++) {
-    if (!is(t, 0, 0, 1, 0, 1, 1) || !is(t + 1, 0, 0, 1, 1, 0, 1)) continue; const o = t * 9, q = o + 15, dx = P[o + 3] - P[o], dz = P[o + 5] - P[o + 2], w = Math.hypot(dx, dz), h = P[q + 1] - P[o + 1]; if (Math.abs(P[o + 4] - P[o + 1]) > 0.02 || Math.hypot(P[q] - P[o], P[q + 2] - P[o + 2]) > 0.02 || w < 0.35 || w > 4.2 || h < 0.5 || h > 4.2) { t++; continue; }
-    const id = 10 + Math.floor((((P[o] * 3.17 + P[o + 1] * 5.31 + P[o + 2] * 4.73 + 0.25) % 997) + 997) % 997) + (homeAt(P[o] + dx / 2, -P[o + 2] - dz / 2) ? 0 : 2000), put = (k) => { const x = P[k * 3] - P[o], z = P[k * 3 + 2] - P[o + 2]; U[k * 2] = (x * dx + z * dz) / (w * w); U[k * 2 + 1] = (P[k * 3 + 1] - P[o + 1]) / h; C[k * 3] = w; C[k * 3 + 1] = h; C[k * 3 + 2] = id; };
+    if (!is(t, 0, 0, 1, 0, 1, 1) || !is(t + 1, 0, 0, 1, 1, 0, 1)) continue; const o = t * 9, q = o + 15, dx = P[o + 3] - P[o], dz = P[o + 5] - P[o + 2], w = Math.hypot(dx, dz), h = P[q + 1] - P[o + 1]; if (Math.abs(P[o + 4] - P[o + 1]) > 0.02 || Math.hypot(P[q] - P[o], P[q + 2] - P[o + 2]) > 0.02 || w < 0.35 || (w > 4.2 && !big) || h < 0.5 || h > 4.2) { t++; continue; }
+    const m = w > 4.2 ? Math.round(w / 3.4) : 1;
+    const id = 10 + Math.floor((((P[o] * 3.17 + P[o + 1] * 5.31 + P[o + 2] * 4.73 + 0.25) % 997) + 997) % 997) + (homeAt(P[o] + dx / 2, -P[o + 2] - dz / 2) ? 0 : 2000), put = (k) => { const x = P[k * 3] - P[o], z = P[k * 3 + 2] - P[o + 2]; U[k * 2] = (x * dx + z * dz) / (w * w) * m; U[k * 2 + 1] = (P[k * 3 + 1] - P[o + 1]) / h; C[k * 3] = w / m; C[k * 3 + 1] = h; C[k * 3 + 2] = id; };
     for (let j = t - 1; j >= 0 && C[j * 9 + 2] < 9; j--) { let on = true; for (let k = j * 3; k < j * 3 + 3; k++) { const x = P[k * 3] - P[o], z = P[k * 3 + 2] - P[o + 2], s = (x * dx + z * dz) / w, y = P[k * 3 + 1] - P[o + 1] - h; if (Math.abs(x * dz - z * dx) > 0.03 * w || s < -0.03 || s > w + 0.03 || y < -0.02 || y > w * 1.3) on = false; } if (!on) break; for (let k = 0; k < 3; k++) put(j * 3 + k); } // the pieces of an arched head, drawn just before it
     for (let k = 0; k < 6; k++) put(t * 3 + k); t++;
-  } return g;
+  }
+  const side = (t) => { const o = t * 9, u = [P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]], v = [P[o + 6] - P[o], P[o + 7] - P[o + 1], P[o + 8] - P[o + 2]], x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0], l = Math.hypot(x, y, z); if (l < 1e-6 || Math.abs(y) > 0.05 * l || C[o + 2] > 9 || U[t * 6 + 1] > 50 || U[t * 6] > 3500) return null; const q = Math.hypot(x, z), a = x / q, b = z / q; return [a, b, a * P[o] + b * P[o + 2], l / 2]; };
+  const meet = (s, t) => { for (let i = 0; i < 9; i += 3) for (let j = 0; j < 9; j += 3) if (Math.abs(P[s * 9 + i] - P[t * 9 + j]) + Math.abs(P[s * 9 + i + 1] - P[t * 9 + j + 1]) + Math.abs(P[s * 9 + i + 2] - P[t * 9 + j + 2]) < 0.01) return true; return false; };
+  if (big) for (let t = 0; t < n; t++) { const s = side(t); if (!s) continue; let e = t + 1, A = s[3], lo = 1e9, hi = -1e9; for (let q; e < n && (q = side(e)) && Math.abs(q[0] - s[0]) + Math.abs(q[1] - s[1]) + Math.abs(q[2] - s[2]) < 0.05 && meet(e - 1, e); e++) A += q[3];
+    if (A > 1.5) { for (let i = t * 9 + 1; i < e * 9; i += 3) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } const N = ((Math.round(s[0] * 40) * 7 + Math.round(s[1] * 40) * 13 + Math.round(s[2])) % 97 + 97) % 97; // one wall, one hall
+      if (hi - lo > 1.2) for (let k = t * 3; k < e * 3; k++) { U[k * 2] = P[k * 3] * s[1] - P[k * 3 + 2] * s[0]; U[k * 2 + 1] = P[k * 3 + 1] - lo + 0.3; C[k * 3] = Math.max(3.3, hi - lo + 0.6); C[k * 3 + 1] = N % 5 < 2 ? 1 : 0; C[k * 3 + 2] = -1 - N; } } t = e - 1; }
+  return g;
 }
 export function plainGlass(mat, key = '', old = 0.35) {
   return patch(mat, 'plainglass' + key + old, (sh) => {
@@ -209,15 +218,17 @@ export function plainGlass(mat, key = '', old = 0.35) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN; varying vec2 vPgU;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vPgU = uv; vPgP = (modelMatrix * vec4(transformed, 1.0)).xyz; vPgN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPgP, vPgN; varying vec2 vPgU; vec3 uCell = vec3(1.0);' + GLASS_GLSL + LOBBY_GLSL + ROOM_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 pgRoom = vec3(0.0); vec4 pgCov = vec4(0.0); float pgId = -1.0;
+        vec2 vPgV = vPgU; vec3 pgRoom = vec3(0.0); vec4 pgCov = vec4(0.0); float pgId = -1.0;
         #ifdef USE_COLOR
         if (vColor.z > 9.5) { // a window known to furnishPanes: width, height, 10 + its number
-          vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; pgId = floor(vColor.z + 0.5) - 10.0; float pgWork = step(1500.0, pgId); pgId -= 2000.0 * pgWork; /* 2000 up: an office or classroom */ vec2 s = vColor.xy; uCell = vec3(s + vec2(1.2, 1.6), 5.5); rmCurt = -pgWork; vec4 r = vec4(vec2(0.6, 0.9), vec2(0.6, 0.9) + s) / uCell.xyxy;
-          roomLook(min(mix(r.xy, r.zw, vPgU), vec2(0.995)), v, n, pgId, r, 1.0 - smoothstep(0.02, 0.07, length(fwidth(vPgU * s))), pgRoom, pgCov); diffuseColor.rgb = max(pgCov.rgb * pgCov.a, vec3(0.008));
-        }
+          vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; pgId = floor(vColor.z + 0.5) - 10.0; float pgWork = step(1500.0, pgId); pgId -= 2000.0 * pgWork; ${GeoBuilder.lite ? '' : 'float pgK = max(floor(vPgU.x - 1e-4), 0.0); vPgV.x = vPgU.x - pgK; pgId += pgK * 7.0;'} /* 2000 up: an office or classroom */ vec2 s = vColor.xy; uCell = vec3(s + vec2(1.2, 1.6), 5.5); rmCurt = -pgWork; vec4 r = vec4(vec2(0.6, 0.9), vec2(0.6, 0.9) + s) / uCell.xyxy;
+          roomLook(min(mix(r.xy, r.zw, vPgV), vec2(0.995)), v, n, pgId, r, 1.0 - smoothstep(0.02, 0.07, length(fwidth(vPgU * s))), pgRoom, pgCov); diffuseColor.rgb = max(pgCov.rgb * pgCov.a, vec3(0.008));
+        }${GeoBuilder.lite ? '' : ` else if (vColor.z < -0.5) { // a hall of more than a storey, a sports hall deeper and without doors in view
+          float H = vColor.x; pgRoom = lobbyLook(vPgU, vec3(14.0, H, H > 10.0 ? 30.0 : 12.0), H > 10.0 ? 0.55 : vColor.y, normalize(vPgP - cameraPosition), normalize(vPgN)) * 0.8; diffuseColor.rgb = vec3(0.008);
+        }`}
         #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 v = normalize(vPgP - cameraPosition), n = normalize(vPgN); if (dot(v, n) > 0.0) n = -n; vec2 w = vec2(dot(vPgP.xz, vec2(n.z, -n.x)), vPgP.y), pn = floor(w * vec2(0.62, 0.36));
-          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, pgId < 0.0 ? vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6 : winTilt(pgId) * 0.6, ${old.toFixed(2)}); vec4 gl = glassAt(vPgP, v, n, normalize(dot(v, vPgN) > 0.0 ? -vPgN : vPgN)); totalEmissiveRadiance += pgRoom * (1.0 - pgCov.a) * (1.0 - gl.a); if (vPgU.x > 3500.0) gl.rgb *= 0.38; if (vPgU.y > 50.0) totalEmissiveRadiance += lobbyLook(vPgU, v, normalize(vPgN)) * (1.0 - gl.a); totalEmissiveRadiance += gl.rgb * gl.a; }`);
+          if (abs(n.y) < 0.5) n = paneNormal(vPgP, n, pgId < 0.0 ? vec2(mH(pn), mH(pn + 5.3)) * 1.2 - 0.6 : winTilt(pgId) * 0.6, ${old.toFixed(2)}); vec4 gl = glassAt(vPgP, v, n, normalize(dot(v, vPgN) > 0.0 ? -vPgN : vPgN)); totalEmissiveRadiance += pgRoom * (1.0 - pgCov.a) * (1.0 - gl.a); if (vPgU.x > 3500.0) gl.rgb *= 0.38; if (vPgU.y > 50.0) totalEmissiveRadiance += lobbyLook(vPgU - vec2(0.0, 100.0), vec3(7.0, 3.3, 6.0), 1.0, v, normalize(vPgN)) * (1.0 - gl.a); totalEmissiveRadiance += gl.rgb * gl.a; }`);
   });
 }

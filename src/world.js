@@ -205,7 +205,7 @@ export function buildWorld(data, T, scene, env) {
 
   // ---------------- buildings ----------------
   {
-    const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
+    GeoBuilder.lite = !!T.lite; const walls = Array.from({ length: BAY.length }, () => new GeoBuilder());
     const roofs = { slate: new GeoBuilder(), tile: new GeoBuilder(), copper: new GeoBuilder(), shingle: new GeoBuilder(), flat: new GeoBuilder(), lead: new GeoBuilder() };
     const trim = new GeoBuilder(true), fine = new GeoBuilder(true), units = new GeoBuilder(), plain = new GeoBuilder(), plainRed = new GeoBuilder(), siding = new GeoBuilder(), detail = new GeoBuilder(true);
     setTrees(data.trees); setHomes(data.buildings); const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), mixed: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0, lite: !!T.lite }; if (T.lite) gbs.fine = detail; // phones: one builder for all that shows only close by
@@ -419,7 +419,7 @@ export function buildWorld(data, T, scene, env) {
     outdoorGround(scene, data, out, { stone: trimM, tiles: splitTiles, lite: T.lite, earth: S?.rock_boulder_dry && tintOf('rock_boulder_dry', 0xffffff) ? decal(addDetail(new THREE.MeshStandardMaterial(S.set('rock_boulder_dry', 0.5, { color: 0xffffff, vertexColors: true, roughness: 1, roughnessMap: null, normalScale: new THREE.Vector2(0.35, 0.35) })), 5.3, 0.6, tintOf('rock_boulder_dry', 0xffffff))) : null, mat: decal(S?.concrete_pavement ? addDetail(new THREE.MeshStandardMaterial(S.set('concrete_pavement', 1, { color: 0xffffff, vertexColors: true })), 4.3, 0.3, tintOf('concrete_pavement', 0xffffff)) : new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true })) });
     scene.add(...nearOnly(fine, trimM, 48, T.lite ? 40 : 70), ...nearOnly(detail, trimM, T.lite ? 96 : 64, T.lite ? 80 : 120, less)); // detail: thin parts of the signature halls
     mk(doorB.wood, new THREE.MeshStandardMaterial({ map: T.wood.map, normalMap: T.wood.normal, roughnessMap: T.wood.mask, vertexColors: true, side: THREE.DoubleSide }));
-    const paneM = plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })); mk(doorB.glass, paneM, true, furnishPanes); out.leafMats = { trim: trimM, glass: paneM }; // for the loose leaves of doors that open
+    const paneM = plainGlass(new THREE.MeshStandardMaterial({ color: 0x1a2024, vertexColors: true, roughness: 0.06, side: THREE.DoubleSide })); mk(doorB.glass, paneM, true, (g) => furnishPanes(g, !T.lite)); out.leafMats = { trim: trimM, glass: paneM }; // for the loose leaves of doors that open
     mk(units, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.3 }));
   }
 
