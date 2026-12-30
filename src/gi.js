@@ -82,8 +82,8 @@ const PARS = () => `
 const FILL = 0.68, SHEEN = 0.78;
 // WALLS. FILL is right for a lawn under the sky; a wall lives on what lawns, walks and other walls throw at it, and measured on Walsh it lost twice: 0.56 stops to FILL and about as much
 // to crowns and trunks, solid lumps in the 1 m grid of the bake, that stand in front of it. So a cream wall opposite a sunlit lawn lay 3.2 stops under its sunny side and 3.7 in the picture,
-// and the aim is 2 to 2.5. shut: factor for a wall behind trees, open: with the lawn in view; cool: how much of the light's own hue goes; slate: slopes of slate on top of that, by eye: their dull sheen of the sky is more than three's formula for rough surfaces gives, and the grade turns them navy
-const WALLS = { shut: '2.25', open: '1.55', cool: '0.6', slate: '1.35' };
+// and the aim is 2 to 2.5; at 2.25 and 1.55 six halls measured 5 m from the wall still lay 2.5 to 2.9 down, at 3.05 and 2.1 they lie 2.05 to 2.5 down. shut: factor for a wall behind trees, open: with the lawn in view; cool: how much of the light's own hue goes; slate: slopes of slate on top of that, by eye: their dull sheen of the sky is more than three's formula for rough surfaces gives, and the grade turns them navy
+const WALLS = { shut: '3.05', open: '2.1', cool: '0.6', slate: '1.35' };
 const USE = `#include <lights_fragment_maps>
   #if defined( RE_IndirectDiffuse )
   if (uGiK.x > 0.0) { vec3 giE, giO, giN = inverseTransformDirection(geometryNormal, viewMatrix), giR = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
