@@ -4,7 +4,7 @@ import { makeBlocked } from './routes.js';
 
 // flights and landings before a front, plan metres, measured from the drawn triangles: Rockne Memorial (east), Bond Hall (east), Main Building (the landing of its steps)
 export const FLIGHTS = [[-366.6, -334.8, -361.9, -327.3], [-206, -181, -197, -164.8], [6, -44, 32, -20]];
-// a grey field boulder of the baked quad beside its middle walk, 1.1 x 0.9 m and 0.4 m high: belongs there, has no collider
+// a grey field boulder of the baked quad beside its middle walk, 1.1 x 0.9 m and 0.4 m high: belongs there; its collider is in src/extras/streetscape.js
 export const STONES = [[12.04, -50.05, 13.16, -49.11]];
 const box = ([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]];
 export const WALL = 0.9, GATES = 2.7, LOW = 0.5, DOOR = 2.6; // clear of a hall's wall (piers stand out 0.56 m), of the stadium's (gate towers and jambs: 2.4 m), of a low wall's middle line, of a door
