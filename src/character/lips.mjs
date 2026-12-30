@@ -35,8 +35,8 @@ export function lipContact(asset) {
 // are measured after identity, jaw, roll and expression deformations.
 export function incisorContact(asset) {
   let clearance;
-  const [left, right, lip] = [18074, 18150, 5517].map((id) => asset.src.indexOf(id) * 3);
-  if (Math.min(left, right, lip) < 0) throw Error('Missing ICT incisor landmarks');
+  const [left, right, lip, upper] = [18074, 18150, 5517, 5533].map((id) => asset.src.indexOf(id) * 3);
+  if (Math.min(left, right, lip, upper) < 0) throw Error('Missing ICT incisor landmarks');
   const region = [];
   asset.jawOpen$.forEach((id, i) => {
     if (asset.src[id] >= 11248) return;
@@ -48,16 +48,23 @@ export function incisorContact(asset) {
       smooth(0.014, 0.004, Math.abs(asset.pos[j + 2] - asset.pos[lip + 2]));
     if (weight > 0) region.push([j, weight]);
   });
-  return (p, strength, seal, exit = 0) => {
+  return (p, strength, seal, exit = 0, lead = 0) => {
     if (!strength && !exit) return;
     const blend = (strength ?? 0) * smooth(0.65, 0, seal ?? 0);
     const y = Math.min(p[left + 1], p[right + 1]) - 0.00012;
     const z = (p[left + 2] + p[right + 2]) / 2 + 0.00055;
     const dy = Math.max(-0.005, Math.min(0.003, y - p[lip + 1]));
     const dz = Math.max(-0.003, Math.min(0.002, z - p[lip + 2]));
+    // A tall exposed crown needs more lead to pass in front of the edge
+    // before bilabial closure. Ease forward while the rim is still low.
+    const exposure = p[upper + 1] - Math.min(p[left + 1], p[right + 1]);
+    const advance = lead && strength
+      ? lead * smooth(0.0035, 0.005, exposure) * smooth(0, 0.48, strength) *
+        Math.min(0.0025, Math.max(0, z + 0.004 - p[lip + 2] - blend * dz))
+      : 0;
     for (const [j, weight] of region) {
       p[j + 1] += blend * weight * dy;
-      p[j + 2] += blend * weight * dz;
+      p[j + 2] += weight * (blend * dz + advance);
     }
     // During the release, keep the wet inner rim below the cutting
     // edge until it has moved forward past the face of the crown.

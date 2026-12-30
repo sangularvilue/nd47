@@ -273,7 +273,7 @@ export function sample(clip, seconds, talk = true) {
     purse = 0,
     show = 0,
     tongue = 0;
-  let fricativeEnd = -Infinity, incisorExit = 0;
+  let fricativeEnd = -Infinity, incisorExit = 0, incisorLead = 0;
   const releaseFricatives = clip.delivery?.releaseFricatives && !clip.tracks.jawOpen && !clip.tracks.mouthClose;
   if (talk)
     for (const [a, b, k] of clip.phones) {
@@ -284,6 +284,10 @@ export function sample(clip, seconds, talk = true) {
         // The collision window extends beyond the phoneme blending tail.
         const window = smooth(a - 0.175, a - 0.115, t) * smooth(b + 0.155, b + 0.067, t);
         incisorExit = Math.max(incisorExit, window);
+        // Only advance on the way out of the fricative. The approach
+        // passes through the same contact weights in reverse.
+        const lead = smooth(a - 0.04, a + 0.006, t) * smooth(a + 0.045, a + 0.006, t);
+        incisorLead = Math.max(incisorLead, lead);
       }
       if (t < a - 0.115 || t > b + (pitchCue ? releaseTail : 0.06)) continue;
       const w = smooth(a - 0.115, a + 0.006, t) * smooth(b + 0.06, b - 0.028, t);
@@ -553,6 +557,7 @@ export function sample(clip, seconds, talk = true) {
   // An additive edit leaves phoneme contact active. Absolute jawOpen
   // and mouthClose imports still own their own closures.
   if (talk && releaseFricatives && clip.tracks.incisorContact) {
+    if (incisorLead) values.incisorLead = incisorLead;
     if (incisorExit) values.incisorExit = incisorExit;
     else values.incisorGuard = smooth(0.015, 0.25, values.incisorContact);
   }

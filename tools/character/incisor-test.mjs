@@ -75,3 +75,32 @@ test('absolute jaw capture retains original timing even with the release option'
   take.delivery.releaseFricatives = true;
   for (let f = 210; f < 225; f++) assert.deepEqual(sample(take, f / 48), sample(clip, f / 48));
 });
+
+test('lead is confined to the release before the following M', () => {
+  const clip = JSON.parse(readFileSync(new URL('flow-track.json', assets)));
+  for (let f = 50; f <= 235; f += 0.25) {
+    const pose = sample(clip, f / 24);
+    if (f <= 108 || f >= 110.25) assert.equal(pose.incisorLead, undefined);
+    if (f === 109) assert.ok(pose.incisorLead > 0.95);
+  }
+});
+
+test('only exposed incisors need extra forward travel, bounded by the outer edge', () => {
+  const lip = at(5517);
+  const pose = (height, lead) => {
+    const p = pack.pos.slice();
+    const y = Math.min(p[at(18074) + 1], p[at(18150) + 1]);
+    p[at(5533) + 1] = y + height;
+    p[lip + 2] = (p[at(18074) + 2] + p[at(18150) + 2]) / 2;
+    solve(p, 0.62, 0.1, 1, lead);
+    return p;
+  };
+  assert.deepEqual(pose(0.003, 1), pose(0.003, 0));
+  const before = pose(0.0055, 0);
+  const after = pose(0.0055, 1);
+  const shift = after[lip + 2] - before[lip + 2];
+  assert.ok(shift > 0.002 && shift < 0.002501);
+  for (const id of [18074, 18150, 5533]) {
+    assert.deepEqual(before.slice(at(id), at(id) + 3), after.slice(at(id), at(id) + 3));
+  }
+});

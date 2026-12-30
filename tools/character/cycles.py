@@ -36,9 +36,10 @@ if options - {
     "combed",
     "tousled",
     "coverage",
+    "mouth",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth and coverage"
     )
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
@@ -54,6 +55,11 @@ scene.render.use_persistent_data = True
 scene.render.resolution_x = size
 scene.render.resolution_y = size
 scene.render.resolution_percentage = 100
+if "mouth" in options:
+    # Fixed sensor crop for matched speech studies. Preserve the lens and lighting.
+    scene.render.use_border = scene.render.use_crop_to_border = True
+    scene.render.border_min_x, scene.render.border_max_x = 0.32, 0.68
+    scene.render.border_min_y, scene.render.border_max_y = 0.23, 0.47
 scene.render.image_settings.file_format = "PNG"
 suffix = "png"
 if "passes" in options:

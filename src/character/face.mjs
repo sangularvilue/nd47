@@ -583,7 +583,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     moveCheeks?.(dynamic, values);
     fold?.(dynamic, values);
     seatLids?.(dynamic, values);
-    seatIncisors?.(dynamic, values.incisorContact, values.autoSeal, values.incisorExit);
+    seatIncisors?.(dynamic, values.incisorContact, values.autoSeal, values.incisorExit, values.incisorLead);
     seatLips?.(dynamic, values.autoSeal);
     // A contact midpoint can clear the incisor tips but still intersect
     // the curved crown at the edges of the gesture.
