@@ -1,7 +1,9 @@
-// Basilica of the Sacred Heart, walk-in interior. Entered through the real south doors; built as soon as the campus runs (on phones when somebody comes near), so that it stands before the fastest flight gets there; drawn only
+// Basilica of the Sacred Heart, walk-in interior. Entered through the real south doors; built when somebody comes near (its pictures and shapes take over 100 MB on the card), early enough to stand before the fastest walker gets there; drawn only
 // from inside or from in front of the open portal. Parts: basilica/plan.js (dimensions, collision), model.js (geometry), shade.js
 // (surfaces), light.js (sun through the glass). Light bake and picture atlas: tools/basilica/.
 import { small } from '../small.js';
+import { squeeze, squeezeEnd } from '../astc.js';
+import { FILM } from '../level.js';
 import * as THREE from 'three';
 import { compileWorld } from '../compile.js';
 import { loadParts, ALTAR, LADY } from './basilica/altar.js';
@@ -89,6 +91,7 @@ export async function build(ctx) {
     await pause(); await compileWorld(renderer, scene, ctx.camera, { root }); // in the driver's own threads, not in the first frame inside
     shootSun(renderer, casters, m.glass, glass, sunL, U, lite ? 1024 : quality === 'ultra' ? 2560 : 2048); culling = hero;
     if (!lite) await pause(), snapshot();
+    if (!lite) { await pause(); for (const t of [glass, paint, sceneTex, vault]) if (t) { renderer.initTexture(t); squeeze(renderer, t); await pause(); } squeezeEnd(); }
     stats.ms = Math.round(performance.now() - t0); stats.tris = Math.round(root.children.reduce((s, o) => s + (o.geometry?.index ? o.geometry.index.count / 3 * (o.count || 1) : 0), 0)); stats.draws = root.children.length; state = 2;
   }
   function snapshot() { // one picture of the nave for polished stone, brass and gilding to reflect
@@ -151,7 +154,7 @@ export async function build(ctx) {
   const c = new THREE.Vector3(), p = [0, 0]; let near = 1e9, tries = 0;
   function update(dt, cam, player) {
     const [px, py] = uvOf(player.x, player.y); p[0] = px; p[1] = py; c.copy(cam).applyMatrix4(inv); near = Math.min(Math.hypot(c.x, Math.max(0, c.z - 44, -28 - c.z), Math.max(0, c.y - 20)), Math.hypot(px, Math.max(0, py - 44, -28 - py)));
-    if (state === 0 && (ctx.stage || !lite || near < 90)) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
+    if (state === 0 && (ctx.stage || FILM || near < (lite ? 90 : quality === 'ultra' ? 420 : 210))) { state = 1; raise().catch((e) => { console.warn('basilica interior', e); root.clear(); crowd.length = 0; doors.leaves.length = 2; rooms = beams = dust = null; culling = false; state = 3; if (tries++ < 6) setTimeout(() => { state = 0; }, 3000 * tries); }); }
     hung.visible = near < 260; if (!ctx.stage && state !== 2 && player.level == null && py > 43 && py < 48.6 && inRoom(px, py)) { const q = fromUV(px, 48.7); player.x = q[0]; player.y = q[1]; } // the doors stay shut until there is a church behind them
     const pin = player.level == null && inRoom(px, py);
     doors.want = state === 2 && ((pin && py > 43.5) || (Math.abs(px) < 4 && Math.abs(py - 48.5) < 6) || (Math.abs(c.x) < 6 && c.y < 9 && c.z > 38 && c.z < 66)) ? 1 : 0; /* for a flying camera too, from further off: it is fast */ doors.open += (doors.want - doors.open) * (1 - Math.exp(-dt * 2.6)); if (doors.want === 0 && doors.open < 0.004) doors.open = 0; for (const l of doors.leaves) l.o.rotation.y = l.s * doors.open * 1.55;
