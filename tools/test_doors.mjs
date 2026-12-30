@@ -8,7 +8,7 @@ const R = 0.35, SKIP = /Hesburgh Library|Basilica of the Sacred Heart|Corby Hall
 const LEFT = {
   595099291: [[-65.04, -276.76]], // Knights of Columbus: the right-hand one of a pair; the surveyed outline cuts across the drawn porch there, the left-hand one is free
   986070427: [[743.2, 459.25]], // East plant: no walk of the survey comes near it
-  16075176: [[607.6, -485.7]], // Joyce Center: a drawn pier stands before half of a plain door
+  76245825: [[-467, -348.8]], // Burke garage: its drive is there, but the edge of the campus, where a walker stops, runs along the fence before it
 };
 const ELSEWHERE = new Set([16108956, 16075175, 16108939, 16058814, 16109833, 1185999646]); // drawn by files that build no plain triangles here: the student centre's three blocks, the soccer stadium, the Library's wing
 let bad = 0; const ok = (n, v, note = '') => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (note ? '  ' + note : '')); };
