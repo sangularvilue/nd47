@@ -117,9 +117,14 @@ export function lyonsBeds(plan, data) {
   const put = (G, t, s, o, k, long = 1, turn = 0, tint = -1) => { const [x, y] = G.xy(s, o); plan.plants.push([t, x, y, Math.atan2(G.d[1], G.d[0]) + turn, k, long, tint, (s * 7.31 + o * 3.17) % 1]); };
   // light leaves in drifts along the edges, a flat cover behind, a few grasses at the wall
   const fill = (G, s0, s1, D, step) => { let i = 0; for (let s = s0; s < s1; s += step) { const d = D(s), v = (i * 37 % 10) / 10; if (d < 1) { i++; continue; } put(G, ['cover', 'hosta', 'cover', 'coral'][i % 4], s + v * 0.3, d - 0.6, 0.85 + v * 0.3, 1, i % 2 ? i * 2.1 : v); if (d > 2.2) put(G, 'cover', s + 0.4 - v * 0.3, d * 0.62, 1.15, 1, v * 3); if (d > 3.5) put(G, i % 2 ? 'coral' : 'cover', s + v * 0.5, d * 0.36, 1.2, 1, v * 5); if (i % 3 === 1) put(G, 'grass', s, 0.75, 0.55, 1, i); i++; } };
-  run(F, X + 1.35, 30.6, (s) => Math.max(0.4, courtEdge(X + 1.35 + s) - 0.05)); fill(F, X + 1.9, 29.6, courtEdge, 0.95);
+  run(F, X + 1.35, 30.6, (s) => Math.max(0.4, courtEdge(X + 1.35 + s) - 0.05));
+  // after the street pictures: a knee-high clipped hedge along the door walk and one along the arch walk, both ending before the tip, where the bark lies bare; between them clipped mounds, highest by the arch. (The newer pages show this bed planted anew, lower and looser.) Lengths and places by eye
+  const hedge = (a, c, k) => { const du = c[0] - a[0], dv = c[1] - a[1], L = Math.hypot(du, dv), n = Math.max(1, Math.round(L / (1.42 * k))), g = L / n, turn = -Math.atan2(dv, du), at = (t) => [a[0] + du * t, a[1] + dv * t], e = 0.3 * k; for (let i = 0; i < n; i++) put(F, 'low', ...at((i + 0.5) / n), k, g / (1.42 * k), turn); put(F, 'lowTip', ...at(1 + 0.12 / L), k, 1, turn); put(F, 'lowTip', ...at(-0.12 / L), k, 1, turn + Math.PI); const w = 0.3 * k, sx = -dv / L * w, sy = du / L * w, ex = du / L * e, ey = dv / L * e; plan.solid?.push([F.xy(a[0] - ex + sx, a[1] - ey + sy), F.xy(c[0] + ex + sx, c[1] + ey + sy), F.xy(c[0] + ex - sx, c[1] + ey - sy), F.xy(a[0] - ex - sx, a[1] - ey - sy)]); };
+  hedge([X + 1.85, 1.5], [X + 1.85, 5.9], 1.12); { const at = (s) => [s - 0.72 * 0.5, archEdge(s) - 0.7 * 0.5]; hedge(at(29.9), at(25.3), 1.12); }
+  for (const [t, s, o, k, long, turn] of [['yew', 23.0, 2.3, 1.05, 1.15, 0.2], ['round', 24.9, 2.5, 1.12, 1.25, 1.1], ['yew', 26.6, 2.3, 1.08, 1.2, 0.5], ['round', 28.3, 1.5, 1.3, 1, 2.2], ['round', 21.75, 1.15, 0.95, 1, 0.7], ['dome', 24.1, 1.0, 1.05, 1, 0], ['dome', 26.2, 0.85, 1.05, 1, 2]]) { put(F, t, s, o, k, long, turn); const r = 0.5 * k; plan.solid?.push([F.xy(s - r, o - r), F.xy(s + r, o - r), F.xy(s + r, o + r), F.xy(s - r, o + r)]); }
+  for (const [s, o] of [[21.6, 4.6], [22.7, 5.6], [24.1, 4.7], [22.3, 3.5]]) put(F, 'cover', s, o, 0.7, 1, s * 3);
   run(F, 11.6, X - 1.4, (s) => leftEdge(11.6 + s)); fill(F, 12.0, X - 1.8, leftEdge, 0.95);
-  run(Q, 0.7, 7.4, (s) => Math.max(0.4, gateEdge(s + 0.7) - 0.2)); fill(Q, 1.1, 7.1, gateEdge, 1.1);
+  run(Q, 0.7, 7.4, (s) => Math.max(0.4, gateEdge(s + 0.7) - 0.2)); for (const [t, s, o, k, long, turn] of [['round', 1.35, 0.95, 1.05, 1, 0.4], ['round', 2.9, 0.9, 1, 1.2, 1.9], ['yew', 4.8, 1.0, 0.95, 1.25, 0.1], ['round', 6.5, 1.0, 0.85, 1, 0.9], ['dome', 3.4, 2.5, 0.95, 1.2, 0.5], ['dome', 4.8, 3.0, 0.9, 1.1, 1.3], ['dome', 6.2, 3.3, 0.85, 1, 2.3], ['hydrangea', 4.4, 4.3, 0.75, 1, 0.8]]) put(Q, t, s, o, k, long, turn); // clipped yews before the wall, lower ones and a leafy bush in front
   return plan;
 }
 export const lyonsStand = (b) => { const p = b.passage; return { at: p.on(p.s0 - 0.36), y: baseOf(b) + 9.75, dir: [-p.e[0], -p.e[1]] }; };
@@ -128,9 +133,9 @@ export function drawLyons(b, gbs, tint) {
   if (b.id === LYONS && b.east) { eastFront(b, gbs, tint); stones(b, gbs.fine || gbs.trim); net(b, gbs); if (b.stack) stack(b, gbs, tint); } if (b.id === BLOCK && b.passage?.own) { gate(b, gbs, tint); stairs(b, gbs); }
 }
 
-// field stones half sunk along the beds, as the pictures show them
+// field stones half sunk along the bed left of the door, as the pictures show them
 function stones(b, gb) {
-  const w = b.east, F = new Face([w[0], w[1]], [w[2], w[3]]), base = baseOf(b), at = []; for (let i = 0; i < 9; i++) at.push([F, 12 + i * 0.62, leftEdge(12 + i * 0.62) - 0.35 - (i % 3) * 0.3]); for (let i = 0; i < 9; i++) { const s = EAST.bay + 2.6 + i * 1.15; at.push([F, s, courtEdge(s) * (0.5 + (i * 7 % 5) * 0.09)]); }
+  const w = b.east, F = new Face([w[0], w[1]], [w[2], w[3]]), base = baseOf(b), at = []; for (let i = 0; i < 9; i++) at.push([F, 12 + i * 0.62, leftEdge(12 + i * 0.62) - 0.35 - (i % 3) * 0.3]);
   at.forEach(([G, s, o], i) => { const [x, y] = G.xy(s, o), r = 0.2 + (i * 7 % 6) * 0.035, z = TER.h(x, y) - base + 0.06, n = 7, ring = (k, h, t) => Array.from({ length: n }, (_, j) => { const a = (j + i * 0.37 + t) / n * Math.PI * 2, q = r * k * (0.82 + 0.3 * ((i * 13 + j * 29 + t * 7) % 7) / 7); return W([x + Math.cos(a) * q * 1.3, y + Math.sin(a) * q], z + h * r); });
     const A = ring(1.05, -0.3, 0), B = ring(1, 0.55, 1), top = W([x + 0.04, y], z + r * 0.98), col = shade([0.33, 0.31, 0.275], 0.8 + (i * 5 % 7) * 0.06); for (let j = 0; j < n; j++) { const k = (j + 1) % n; gb.quad(A[j], A[k], B[k], B[j], ...U, col); gb.tri(B[j], B[k], top, U[0], U[1], U[2], col); } });
 }

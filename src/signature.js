@@ -37,7 +37,7 @@ const way = (a, b, o) => () => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
 // a, b: two points on the line people walk, outside either front; w: clear width; spring and rise: above the higher threshold
 const PASSAGES = {
   [HOWARD]: () => { const { a, b, ...o } = howardPassage(); return way(a, b, o)(); }, // two arches side by side, drawn in signature/howard.js
-  [GRAHAM]: way([587.1, 111.6], [599.8, 112.0], { w: 3.6, spring: 2.5, rise: 1.9 }),
+  [GRAHAM]: way([587.1, 111.6], [599.8, 112.0], { w: 4.4, spring: 2.2, rise: 1.25 }),
 };
 
 // Before anything is built from the survey: cut the archways out of the walls and lead a walk through Lyons (the others are surveyed)

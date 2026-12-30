@@ -9,6 +9,8 @@ export const COLEMAN = 152173981, LAW = 76245805, BADIN = 152174002, HOWARD = 15
 const LEWIS = 3184210, ZAHM = 16214779, EDWARD = 16214784, CAVANAUGH = 152170415, BP = 152170417, KEENAN = 152170433, STANFORD = 152170427;
 // bed: [u0, v0, u1, v1, depth, what grows, first metre]; ring: [u, v, radius] of bark round a small tree; tree: [u, v, height, kind]; rack: [u0, v0, u1, v1] line of hoops square to it
 const YARDS = {
+  // Baumer: the raised bed within its curved wall before the north door and the looser planting outside it (tour.nd.edu, residentiallife.nd.edu; the line: NAIP 2022)
+  726163744: { beds: [[-188.4, -602.1, -183.2, -602.1, 2.7, 'garden'], [-183.2, -600.2, -189.6, -600.2, 2.6, 'loose']], trees: [[-190.6, -599.2, 3.6, 'crabapple']] },
   [COLEMAN]: { beds: [[-125.6, -278.3, -107, -278.3, 2.0, 'dense'], [-142.8, -278.3, -133.8, -278.3, 1.9, 'shrubs']], rings: [[-134.0, -282.3, 1.25], [-125.2, -282.3, 1.25]], trees: [[-134.0, -282.3, 4.4, 'crabapple'], [-125.2, -282.3, 4.6, 'crabapple']], racks: [[-122.6, -282.5, -115.6, -282.5], [-142.6, -282.5, -137.4, -282.5]] },
   [LAW]: { beds: [[95, -348.8, 74.2, -348.8, 2.1, 'domes'], [64.2, -348.8, 58.8, -348.8, 2.1, 'domes'], [58.5, -349.6, 58.5, -358, 2.0, 'domes'], [88, -340.9, 74.5, -340.9, -1.5, 'low'], [76, -446.6, 88, -446.6, 2.2, 'rust']], trees: [[78.5, -457.3, 4.6, 'crabapple']], seats: [['benchTimber', 75.2, -455.75, 0, 1]], clear: [[84, 90.5, -462, -431], [101.5, 108, -462, -443]] }, // the last bed: beside the walk that comes from the west to the archway, a small tree across from it
   [BADIN]: { beds: [[-160.9, -250.0, -167.0, -250.0, 3.4, 'garden'], [-167.0, -255.0, -160.9, -255.0, 3.4, 'garden']], trees: [[-163.8, -257.0, 6.2, 'birch'], [-164.6, -246.2, 6.4, 'birch']],
