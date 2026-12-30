@@ -4,6 +4,7 @@
 //   grotto/stairs.js    the steps on either side
 //   grotto/court.js     the flags                                              grotto/fittings.js  candles, fence, altar, statues
 // Position, height and direction come from the lidar. Local frame: +z out of the rock (west), +x to the south.
+import { small } from './small.js';
 import * as THREE from 'three';
 import { mulberry } from './geo.js';
 import { TER } from './terrain.js';
@@ -25,7 +26,7 @@ const DIR = new URL('../assets/grotto/', import.meta.url).href;
 
 export function buildGrotto(p, scene, world, facing, T) {
   const g = new THREE.Group(), lite = T.lite, floorY = TER.h(-104, p[1]) + 0.04, waits = [], loader = new THREE.TextureLoader(), files = {};
-  const load = (f, srgb) => files[f] || (files[f] = (() => { let done; waits.push(new Promise((r) => { done = r; })); const t = loader.load(DIR + (lite ? '512/' : '') + f + '.webp', done, undefined, done); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
+  const load = (f, srgb) => files[f] || (files[f] = (() => { let done; waits.push(new Promise((r) => { done = r; })); const t = loader.load(DIR + (small(lite) && f !== 'ivy' ? '512/' : '') + f + '.webp', done, undefined, done); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
   const tex = (id, rep = 1) => { const c = load(id + '_c', true), n = load(id + '_n'), k = (t) => { if (rep === 1) return t; const q = t.clone(); q.repeat.set(rep, rep); waits.push(new Promise((r) => { const w = () => (t.image ? (q.needsUpdate = true, r()) : setTimeout(w, 50)); w(); })); return q; }; const nn = k(n); return { map: k(c), normalMap: nn }; };
   // the normal map carries roughness in blue; three rebuilds z from x and y
   const rockMat = (color, normal = 1.2, extra = {}, skin = {}) => { const m = new THREE.MeshStandardMaterial({ ...tex('granite'), color, vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(normal, normal), ...extra }); m.userData.packed = true; rockSkin(m, skin); return m; };

@@ -30,7 +30,7 @@ const photo = (im) => (typeof ImageBitmap !== 'undefined' && im instanceof Image
 function shrink(t, max) { const im = t.image; if (!photo(im)) return; const k = max / Math.max(im.width, im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); if (im.close) im.close(); t.source.data = c; t.userData.still = true; t.source.needsUpdate = true; t.needsUpdate = true; }
 function letGo(t) { const im = t.image; if (!photo(im)) return; t.source.data = { width: im.width, height: im.height }; if (im.close) im.close(); }
 
-export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite = false, small = lite, onProgress = () => {} } = {}) {
+export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite = false, small = lite, stacks = '', onProgress = () => {} } = {}) {
   // ---- textures: the ones in material slots and the ones only shaders know
   const tex = new Set(), add = (t) => { if (t?.isTexture && t.image && !t.isRenderTargetTexture && !t.isVideoTexture) tex.add(t); }, geos = new Map(), mats = new Set();
   scene.traverse((o) => {
@@ -44,12 +44,12 @@ export async function settle(renderer, scene, camera, { batch = 12e6, maps, lite
   for (const t of tex) {
     const im = t.image, size = (im.width || im.naturalWidth || 0) * (im.height || im.naturalHeight || 0) * (im.depth || 1) * 4;
     if (lite && fine.has(t) && size > 512 * 512 * 4) shrink(t, 512);
-    renderer.initTexture(t); if (lite) squeeze(renderer, t); if (small) letGo(t);
+    renderer.initTexture(t); squeeze(renderer, t, stacks); if (small) letGo(t);
     if (t.isDataTexture || t.isDataArrayTexture || t.isData3DTexture) if (size > 200000 && !t.userData.live) { t.source.data = { width: im.width, height: im.height, depth: im.depth, data: null }; for (const m of t.mipmaps) m.data = null; if (test) watch(t); }
     await turn(size);
   }
   squeezeEnd(); if (maps) maps.B = null; // only builders write it; A stays, the walk tiles around the eye are cut from it while playing
-  if (lite) console.log('fold pictures', JSON.stringify(squeezed)); await hand(renderer, scene, camera, geos, turn, small);
+  if (squeezed.n) console.log('squeezed pictures', JSON.stringify(squeezed)); await hand(renderer, scene, camera, geos, turn, small);
   renderer.getContext().flush(); await nap();
 }
 

@@ -15,6 +15,7 @@
 //   in a shader of your own: BRICK_GLSL + brickUniforms(sh, color, blend) or wallUniforms(sh, opts), then
 //     wlFrame(P, N, m);  c = nbAlbedo(m, id, nt)  or  wlStone(kind, m, id, nt);  c = nbWeather(c, P, N, gy);
 //     normal = wlNormal(nt);  roughness = wlR;  and wallLight(sh) for joint shadows and occlusion (without wlFrame: flat but correct)
+import { small } from '../small.js';
 import * as THREE from 'three';
 import { patch, G, installMaterial } from '../materials.js';
 import { sunVector } from '../sun.js';
@@ -29,7 +30,7 @@ export function loadWalls(renderer, base = 'assets/', lite = false, quality = 'u
   if (WALLS.loaded) return WALLS.loaded;
   const nl = layers.length; layers.forEach((n, i) => { WALLS.at[n] = i; });
   return (WALLS.loaded = (async () => {
-    const s = lite ? 512 : 1024, dir = base + 'walls/' + (lite ? '512/' : ''), C = new Uint8Array(s * s * 4 * nl), M = new Uint8Array(s * s * 4 * nl);
+    const s = small(lite) ? 512 : 1024, dir = base + 'walls/' + (small(lite) ? '512/' : ''), C = new Uint8Array(s * s * 4 * nl), M = new Uint8Array(s * s * 4 * nl);
     const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
     const px = async (f, h) => {
       const r = await fetch(dir + f); if (!r.ok) throw new Error(f + ' ' + r.status);

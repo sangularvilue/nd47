@@ -7,6 +7,7 @@
 //   TURF_BLADE_GLSL  vertex: turfStrip(), turfBlade()      TURF_FACE_GLSL  fragment: turfFace()      TURF_LIGHT_GLSL  fragment: light model
 //   turfLit(shader)       installs the light model in any MeshStandardMaterial shader; set tfN, tfT, tfFar, tfTr, tfK before the lights run
 //   loadTurf(lite)        -> { c, n, mean } atlas textures;  loadTurfGround(name, lite) -> { c, n } one layer of src/ground.js as plain textures ('lawn' | 'straw' | 'soil')
+import { small } from '../small.js';
 import * as THREE from 'three';
 import { patch, installMaterial, G } from '../materials.js';
 import { mulberry } from '../geo.js';
@@ -110,10 +111,10 @@ export function turfLit(sh) {
 // ---------------- textures ----------------
 const get = (u, srgb, aniso = 8) => new THREE.TextureLoader().loadAsync(u).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 export async function loadTurf(lite, dir = 'assets/turf/') {
-  const d = dir + (lite ? '512/' : ''), [c, n, j] = await Promise.all([get(d + 'blades_c.webp', true), get(d + 'blades_n.webp', false), fetch(dir + 'turf.json').then((r) => r.json())]);
+  const d = dir + (small(lite) ? '512/' : ''), [c, n, j] = await Promise.all([get(d + 'blades_c.webp', true), get(d + 'blades_n.webp', false), fetch(dir + 'turf.json').then((r) => r.json())]);
   TURF.mean = j.mean; c.wrapS = c.wrapT = n.wrapS = n.wrapT = THREE.ClampToEdgeWrapping; return { c, n, mean: new THREE.Vector3(...j.mean) };
 }
-export async function loadTurfGround(name, lite, dir = 'assets/tex/') { const d = dir + (lite ? '512/' : '') + 'ground/', [c, n] = await Promise.all([get(`${d}${name}_c.webp`, true), get(`${d}${name}_n.webp`, false)]); return { c, n }; }
+export async function loadTurfGround(name, lite, dir = 'assets/tex/') { const d = dir + (small(lite) ? '512/' : '') + 'ground/', [c, n] = await Promise.all([get(`${d}${name}_c.webp`, true), get(`${d}${name}_n.webp`, false)]); return { c, n }; }
 
 // ---------------- test sample ----------------
 const NOISE = `

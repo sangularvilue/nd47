@@ -1,5 +1,6 @@
 // Loads CC0 scanned PBR materials (Poly Haven, https://polyhaven.com) from assets/tex/.
 import * as THREE from 'three';
+import { squeeze, squeezeEnd } from './astc.js';
 
 const IDS = ['yellow_brick', 'roof_slates_03', 'brick_wall_001', 'large_red_bricks', 'concrete_pavement', 'forest_leaves_02', 'grey_roof_tiles', 'clay_roof_tiles_02', 'grey_roof_01', 'bark_brown_02', 'rock_boulder_dry', 'gray_rocks', 'sandstone_blocks_08'];
 
@@ -45,9 +46,9 @@ export async function loadScans(renderer, onProgress, dir = 'assets/tex/') {
     for (const [url, list] of kin.values()) {
       const im = new Image(); im.src = url; try { await im.decode(); } catch (e) { continue; }
       for (const t of list) t.dispose(); list[0].source.data = im; for (const t of list) t.needsUpdate = true;
-      for (const t of list) renderer.initTexture(t); await pause();
+      for (const t of list) { renderer.initTexture(t); squeeze(renderer, t); } await pause();
     }
-    kin.clear();
+    kin.clear(); squeezeEnd();
   };
   return out;
 }

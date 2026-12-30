@@ -1,6 +1,7 @@
 // Basilica of the Sacred Heart, walk-in interior. Entered through the real south doors; built as soon as the campus runs (on phones when somebody comes near), so that it stands before the fastest flight gets there; drawn only
 // from inside or from in front of the open portal. Parts: basilica/plan.js (dimensions, collision), model.js (geometry), shade.js
 // (surfaces), light.js (sun through the glass). Light bake and picture atlas: tools/basilica/.
+import { small } from '../small.js';
 import * as THREE from 'three';
 import { compileWorld } from '../compile.js';
 import { loadParts, ALTAR, LADY } from './basilica/altar.js';
@@ -65,7 +66,7 @@ export async function build(ctx) {
   let rooms = null, state = 0, beams = null, dust = null;
 
   async function raise() {
-    state = 1; const t0 = performance.now(), hero = !lite && quality !== 'low', tl = new THREE.TextureLoader(), dir = DIR + (lite ? '512/' : '');
+    state = 1; const t0 = performance.now(), hero = !lite && quality !== 'low', tl = new THREE.TextureLoader(), dir = DIR + (small(lite) ? '512/' : '');
     const tex = (n) => new Promise((ok, no) => tl.load(dir + n, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); ok(t); }, undefined, no));
     const [atlas, glass, paint, sceneTex, gi, shade, shrine, chapel, vault, carved] = await Promise.all([fetch(DIR + 'atlas.json').then((r) => r.json()).then((a) => (hero ? { ...a, ...a.hi } : a)), tex('glass.webp'), tex('paint.webp'), tex(hero ? 'vault.webp' : 'scene.webp'), giVolume(DIR + 'gi.webp'), shadeMap(DIR + 'shade.webp'), hero ? loadParts(DIR + 'altar.bin', ALTAR) : null, hero ? loadParts(DIR + 'lady.bin', LADY) : null, hero ? tex('heaven.webp') : null, hero ? loadParts(DIR + 'nave.bin', { x: 0, y: 0, z: 0 }) : null]); U.uShade.value = shade; if (vault) { U.uHeaven.value = vault; U.uHeavenOn.value = 1; }
     U.uHero.value = hero ? 1 : 0; U.uGI.value = gi; U.uPaint.value = paint; U.uScene.value = sceneTex; ['ang0', 'ang1', 'crown', 'glory', 'trinity', 'vision', 'seat0', 'seat1', 'seat2', 'seat3', 'wing0', 'wing1', 'wing2', 'wing3', 'heaven', 'seat4', 'seat5', 'seat6', 'seat7'].forEach((n, i) => U.uAng.value[i].fromArray(atlas[n] || atlas['seat' + (i - 15)]));
