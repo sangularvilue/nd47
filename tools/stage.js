@@ -31,7 +31,7 @@ TER.t = new Terrain(bin.buffer, data.bounds); const wantGrotto = /(^|,)grotto(,|
 if (/(^|,)corby(,|$)/.test(q.get('m') || '')) { const { prepareCorby, grade } = await import('../src/extras/corby/plan.js'); prepareCorby(data); grade(TER.t); } // as on campus, before the walls are built
 if (!q.has('nogi')) await loadGI({ lite: q.has('lite'), dir: at('assets/gi/') }).catch((e) => console.warn('no baked light', e.message));
 const ground = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x4c5a30, roughness: 1 })); ground.receiveShadow = true; scene.add(ground); installMaterial(ground.material, null);
-const engine = createEngine({ base: (x, y) => TER.h(x, y), walls: () => null }), who = { x: 0, y: 0, h: 0, speed: 0, level: null }; // __stage.walk(x, y, vx, vy, sec) sends somebody through a door
+let WALLS = null; const engine = createEngine({ base: (x, y) => TER.h(x, y), walls: () => WALLS }), who = { x: 0, y: 0, h: 0, speed: 0, level: null }; // __stage.walk(x, y, vx, vy, sec) sends somebody through a door
 let GQ = null; if (q.has('gq')) { const { prepareGodQuad, buildGodQuad } = await import('../src/godquad.js'); await prepareGodQuad(data); GQ = await buildGodQuad(data, scene, renderer, { quality: q.get('q') || 'ultra', lite: q.has('lite'), csm: null, lawn: null, leafTex: null }); } // gq=1: the real halls of God Quad, streamed as on campus
 // bld=<OSM ids, or x,y,radius with r=1>: these buildings as buildWorld makes them, on the real ground, with their windows; the modules in m= then work as on campus. HALLS.md
 let WORLD = null, WIN = null; if (q.has('bld')) {
@@ -45,6 +45,7 @@ let WORLD = null, WIN = null; if (q.has('bld')) {
 if (q.has('lib')) { const { buildLibraryExterior } = await import('../src/libext.js'); if (data.libDoor) buildLibraryExterior(data, scene, T).traverse((o) => { for (const m of [o.material].flat()) if (m) installMaterial(m, null); }); } // lib=1 with bld=16109833,1185999646: the outside of the library, without the mural; mural=1 hangs it
 let GRASS = null; if (WORLD && q.has('grass')) { const { buildGrass } = await import('../src/grass.js'); GRASS = buildGrass(scene, WORLD.maps, T.lite ? 'lite' : q.get('q') || 'ultra'); } // grass=1, with bld= and r=1: the blades round the camera, as on campus
 const extras = await buildExtras({ engine, scene, T, data, L: null, world: WORLD, TER, renderer, camera, sunDir, quality: q.get('q') || 'ultra', lite: q.has('lite'), film: q.has('film'), stage: !WORLD }, (q.get('m') || '').split(',').filter(Boolean));
+if (WORLD) WALLS = { polys: engine.cutWalls([...WORLD.colliders, ...extras.ctx.colliders]) }; // with bld= a walk meets the same walls as on campus
 if (WORLD) scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.userData?.patches || m?.isMeshStandardMaterial) installMaterial(m, null); });
 if (wantGrotto) { // m=grotto: built with the landmarks on campus, on its own here
   const w = { colliders: [] }, L = (await import('../src/grotto.js')).buildGrotto([-98.4, 2.8], scene, w, -Math.PI / 2, T); await L.ready; L.group.traverse((o) => { if (o.material) installMaterial(o.material, null); }); window.__grotto = { ...L, colliders: w.colliders };

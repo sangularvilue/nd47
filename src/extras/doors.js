@@ -20,6 +20,9 @@ import { walshGround } from '../signature/walsh.js';
 import { eastGround } from '../signature/east.js';
 import { leafGround } from '../signature/drawndoors.js';
 import { quadGround } from '../signature/southquad.js';
+import { OPENINGS } from '../signature/openings.js';
+import { baumerOpening } from '../signature/newdorms.js';
+import { Opening, CLEAR as OPENS_BY, opens } from './doors/opening.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
 const warm = (m) => { m.color.setRGB(1.24, 1.19, 1.09); return m; }; // the stone of the portals came out darker and bluer than the dressed stone round the windows of the same walls
 
@@ -53,7 +56,7 @@ function handDoors(data) {
   l.push([598.6, -550.9, -0.987, 0.163, 1, 4294967313, 'modernGrand', [599.84, -543.32], [596.92, -560.98]], [720.1, -551.3, 0.979, 0.203, 1, 4294967314, 'modernGrand', [721.87, -559.76], [718.28, -542.43]]); // Joyce, both sides: the walks end there at the low lobbies the aerial shows; the glass doors are a guess
   l.push(linkDoor(), ...northDoors()); return l;
 }
-export function placeDoors(data, TER) {
+export function placeDoors(data, TER, lite = false) {
   const byId = new Map(data.buildings.map((b) => [b.id, b])), walks = [], out = [], cell = new Map(), key = (x, y) => (x >> 4) + ',' + (y >> 4);
   for (const r of data.roads) if (r.f && !r.br && r.t !== 'steps') for (let i = 0; i + 1 < r.p.length; i++) { const a = r.p[i], b = r.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, q = key(x, y); if (!cell.has(q)) cell.set(q, []); cell.get(q).push([x, y, (b[0] - a[0]) / (L || 1), (b[1] - a[1]) / (L || 1), (r.w || 2) / 2]); } }
   const near = (x, y) => { const l = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) l.push(...(cell.get(((x >> 4) + i) + ',' + ((y >> 4) + j)) || [])); return l; };
@@ -73,22 +76,24 @@ export function placeDoors(data, TER) {
     let low = 0.3; for (const s of [-sw, sw]) for (const o of [0.4, land, foot]) low = Math.max(low, floor - 0.02 - n * H - g(o, s) + 0.25);
     out.push({ kit, x, y, nx, ny, t, hw, sw, half: KITS[kit].half * wide, right: (KITS[kit].right || KITS[kit].hw) * wide, top: KITS[kit].top, up: floor - baseOf(b), floor, land, n, low: Math.min(low, 2.5), rails: n >= 3, pass, id: b.id, m: new THREE.Matrix4().set(t[0] * wide, 0, nx, x, 0, 1, 0, floor, -t[1] * wide, 0, -ny, -y, 0, 0, 0, 1) });
   }
+  // the doors that open, before any wall is built (signature/openings.js); on phones all stay shut
+  OPENINGS.length = 0; if (!lite) { for (const s of out) if (opens(s.id, s.x, s.y)) { const [w, h] = OPENS_BY[s.kit]; s.opens = w * s.half / KITS[s.kit].half; OPENINGS.push({ id: s.id, x: s.x, y: s.y, nx: s.nx, ny: s.ny, t: s.t, half: s.opens, high: h, up: s.up }); } const b = byId.get(726163744); if (b?.m) OPENINGS.push(baumerOpening(b)); }
   return out;
 }
 
 // what a walker meets at the doors, also asked by tools/test_doors.mjs: walls and rails of a portal, its flight of steps, and the raised floors of the porches
 export function portalSegs(s) {
-  const P = (a, o) => [s.x + s.t[0] * a + s.nx * o, s.y + s.t[1] * a + s.ny * o], d = KITS[s.kit].depth, w = s.kit === 'gothicGrand' ? 1.87 : s.hw - 0.1, segs = [[P(-w, 0), P(-w, d)], [P(-w, d), P(w, d)], [P(w, d), P(w, 0)]];
+  const P = (a, o) => [s.x + s.t[0] * a + s.nx * o, s.y + s.t[1] * a + s.ny * o], d = KITS[s.kit].depth, w = s.kit === 'gothicGrand' ? 1.87 : s.hw - 0.1, k = s.opens, segs = [[P(-w, 0), P(-w, d)], ...(k ? [[P(-w, d), P(-k, d)], [P(-k, d), P(-k, 0)], [P(k, 0), P(k, d)], [P(k, d), P(w, d)]] : [[P(-w, d), P(w, d)]]), [P(w, d), P(w, 0)]];
   if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); return segs;
 }
 export const portalSteps = (s) => { const D = s.land + (s.n - 1) * TREAD; return { x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }; };
 export const porchGrounds = (data) => [...lyonsGround(data), ...morrisseyGround(data), ...closeGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...lewisGround(data), ...mainGround(), ...eastGround(data), ...quadGround(data), ...leafGround(data)];
 export async function build(ctx) {
   const { scene, data, TER, renderer, lite, stage, quality } = ctx; if (!stage && !data.doorKits) { console.warn('doors: world.js still draws the plain entrances (see ownsDoor)'); return null; }
-  const tex = await loadDoorTextures(renderer, lite), spots = Array.isArray(data.doorKits) ? data.doorKits : placeDoors(data, TER), mats = { stone: warm(carvedStone(tex, { lite })), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';
+  const tex = await loadDoorTextures(renderer, lite), spots = Array.isArray(data.doorKits) ? data.doorKits : placeDoors(data, TER, lite), mats = { stone: warm(carvedStone(tex, { lite })), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';
   for (const m of Object.values(mats)) m.shadowSide = THREE.DoubleSide;
   for (const [name, def] of Object.entries(KITS)) {
-    const list = spots.filter((s) => s.kit === name); if (!list.length) continue; const glass = doorGlass(tex, def.room), set = { list, lods: [] };
+    const list = spots.filter((s) => s.kit === name); if (!list.length) continue; const glass = doorGlass(tex, def.room), set = { list, lods: [], glass };
     for (const lod of [0, 1]) {
       const K = def.make(lod), cap = lod ? list.length : Math.min(list.length, 8); let share = null; const ms = [];
       for (const part of ['stone', 'wood', 'metal', 'glass']) { if (!K[part].p.length) continue; const im = new THREE.InstancedMesh(K[part].build(), part === 'glass' ? glass : mats[part], cap); if (share) im.instanceMatrix = share; else share = im.instanceMatrix; im.count = 0; im.visible = false; im.frustumCulled = false; im.userData.instances = {}; im.receiveShadow = part !== 'glass'; im.castShadow = part === 'stone' || (part === 'metal' && !lod && !lite); ms.push(im); group.add(im); }
@@ -101,18 +106,25 @@ export async function build(ctx) {
   for (const [g, m] of [[S, mats.stone], [M, mats.metal]]) if (g.p.length) { const q = new THREE.Mesh(g.build(), m); q.castShadow = q.receiveShadow = true; group.add(q); }
   scene.add(group); if (stage) group.traverse((o) => o.material && installMaterial(o.material, null));
   for (const s of spots) ctx.colliders.push({ segs: portalSegs(s) }); // what stands out from the wall stops people; the steps themselves do not
+  // ---- doors that open: near by, and only there, they take the place of their instances
+  const doorsOpen = []; if (ctx.engine && !lite) {
+    for (const set of sets) for (const s of set.list) if (s.opens) { s.name = data.buildings.find((b) => b.id === s.id)?.n; doorsOpen.push(s.live = new Opening({ s, wide: s.opens / OPENS_BY[s.kit][0], make: KITS[s.kit].make, mats, glass: set.glass, engine: ctx.engine, group })); }
+    const pane = sets.find((s) => s.list[0].kit === 'gothic')?.glass || doorGlass(tex, KITS.gothic.room), lm = ctx.world?.leafMats; if (lm) for (const q of OPENINGS) if (q.own && q.parts) {
+      const base = baseOf(data.buildings.find((b) => b.id === q.id)), floor = base + q.up, s = { ...q, floor, foot: 0.035 /* its floor lies over the end of the walk that runs up to the leaves */, m: new THREE.Matrix4().set(q.t[0], 0, q.nx, q.x, 0, 1, 0, floor, -q.t[1], 0, -q.ny, -q.y, 0, 0, 0, 1) }, o = new Opening({ s, mats, glass: pane, engine: ctx.engine, group, own: q }); doorsOpen.push(o);
+      q.parts.forEach((p, i) => { for (const k of ['trim', 'glass']) if (p[k].count) { const h = o.pivots[i].position, m = new THREE.Mesh(p[k].build().translate(-h.x, base - h.y, -h.z), lm[k]); m.geometry.computeBoundingSphere(); m.castShadow = m.receiveShadow = true; o.pivots[i].add(m); if (k === 'glass') o.panes.push(m); } }); q.parts = null; } }
   const last = new THREE.Vector3(1e9, 0, 0), order = [];
   if (ctx.engine && !stage) for (const g of porchGrounds(data)) ctx.engine.addGround(g);
   if (ctx.engine) for (const s of spots) if (s.n) ctx.engine.addSteps(portalSteps(s));
   function update(dt, cam) {
-    if (last.distanceToSquared(cam) < 4) return; last.copy(cam);
+    let swap = false; for (const o of doorsOpen) if (o.near(cam)) swap = true;
+    if (!swap && last.distanceToSquared(cam) < 4) return; last.copy(cam);
     for (const set of sets) {
-      order.length = 0; for (const s of set.list) { s.d2 = (s.x - cam.x) ** 2 + (s.y + cam.z) ** 2 + (s.floor - cam.y) ** 2; if (s.d2 < NEAR * NEAR) order.push(s); } order.sort((a, b) => a.d2 - b.d2); order.length = Math.min(order.length, set.lods[0].cap);
-      let n0 = 0, n1 = 0; for (const s of set.list) order.includes(s) ? s.m.toArray(set.lods[0].share.array, n0++ * 16) : s.m.toArray(set.lods[1].share.array, n1++ * 16);
+      order.length = 0; for (const s of set.list) { if (s.live?.shown) continue; s.d2 = (s.x - cam.x) ** 2 + (s.y + cam.z) ** 2 + (s.floor - cam.y) ** 2; if (s.d2 < NEAR * NEAR) order.push(s); } order.sort((a, b) => a.d2 - b.d2); order.length = Math.min(order.length, set.lods[0].cap);
+      let n0 = 0, n1 = 0; for (const s of set.list) if (!s.live?.shown) order.includes(s) ? s.m.toArray(set.lods[0].share.array, n0++ * 16) : s.m.toArray(set.lods[1].share.array, n1++ * 16);
       set.lods.forEach((l, i) => { const n = i ? n1 : n0; l.share.needsUpdate = true; for (const q of l.ms) { q.count = n; q.visible = n > 0; } });
     }
   }
   if (stage) (await import('./doors/stage.js')).dress(ctx, spots, tex, mats);
   const count = (k) => spots.filter((s) => s.kit === k).length;
-  return { update, spots, stats: { doors: spots.length, kits: Object.fromEntries(Object.keys(KITS).map((k) => [k, count(k)])), passing: spots.filter((s) => s.pass).length, railed: spots.filter((s) => s.rails).length, steps: S.tris, railTris: M.tris, tris: sets.map((s) => [s.list[0].kit, ...s.lods.map((l) => l.tris)]) } };
+  return { update, spots, opening: doorsOpen, stats: { doors: spots.length, kits: Object.fromEntries(Object.keys(KITS).map((k) => [k, count(k)])), passing: spots.filter((s) => s.pass).length, railed: spots.filter((s) => s.rails).length, steps: S.tris, railTris: M.tris, tris: sets.map((s) => [s.list[0].kit, ...s.lods.map((l) => l.tris)]) } };
 }

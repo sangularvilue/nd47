@@ -1,0 +1,80 @@
+// Doors of halls without an interior that open all the same. Behind the leaves lies a shallow plain vestibule with a second, glazed door that stays shut: nobody sees into the empty shell, nobody falls through.
+// Far off nothing of this exists: the entrance is drawn as always. Within MAKE metres the frame, the loose leaves and the vestibule are built and take its place; beyond DROP metres they are thrown away.
+// Assumed, for want of a source: that the leaves swing inwards (a pointed leaf cannot swing out under its arch), and all of the vestibule: plain plaster, a stone floor, a mat, one lamp.
+import * as THREE from 'three';
+import { Geo } from './geo.js';
+import { DEEP, SIDE } from '../../signature/openings.js';
+
+export const MAKE = 25, HIDE = 29, DROP = 60; // SIDE: from the opening to the side walls, as Door.fixedSegs() in engine/doors.js has it
+// portals of doors.js that open: [building, x, y] near the survey's point
+const OPENS = [[16476186, -95.6, -352.3], /* Dillon, to the quad */ [16217291, -327.0, -570.6] /* Duncan, to the west */];
+export const opens = (id, x, y) => OPENS.some((q) => q[0] === id && Math.hypot(q[1] - x, q[2] - y) < 2);
+// clear opening of each kit before it is drawn out sideways: half its width, its height, the plane of the leaves' backs
+export const CLEAR = { gothicGrand: [1.05, 2.66, 0.01], gothic: [0.62, 2.48, 0.01], sash: [0.875, 2.16, 0.005], modernGrand: [0.98, 2.34, 0.08], modern: [0.93, 2.37, 0.08] };
+
+const E = (rough, glow = 0, metal = 0) => [metal, rough, glow, 0], WALL = [0.60, 0.52, 0.40], CEIL = [0.62, 0.56, 0.46], FLOOR = [0.21, 0.185, 0.15], SKIRT = [0.12, 0.085, 0.055], MAT = [0.035, 0.034, 0.033], RIB = [0.068, 0.065, 0.062];
+// The room behind an opening, in the frame of the entrance (x right seen from outside, y up from the threshold, z out). w: half the opening, top(x): its head, back: the wall it is cut into, from: how far the room begins behind z = 0
+export function vestibule({ w, high, top = () => high, z = -0.005, foot = 0, wood = [0.13, 0.07, 0.035], metal = 0 }) {
+  const M = new Geo(), G = new Geo(), X = w + SIDE, B = z - DEEP, H = high + 0.24, n = 10, K = 0.10;
+  // light falls off from the lamp under the ceiling: brighter at the top and in the middle of the depth
+  const lit = (x, y, d) => 0.05 + 0.30 / (1 + 0.55 * ((x * x) + (H - y) ** 2 + (d - (z + B) / 2) ** 2)), wall = (a, b, c, d, col = WALL, rough = 0.95) => M.quad(a, b, c, d, { c: col, e: [a, b, c, d].map((p) => E(rough, lit(...p))) });
+  const N = 3, side = (f) => { for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = (k) => K + (H - K) * k / N, u = (k) => k / N; f(u(i), u(i + 1), v(j), v(j + 1)); } };
+  side((p, q, y0, y1) => { const a = B + (z - B) * p, b = B + (z - B) * q; wall([-X, y0, b], [-X, y0, a], [-X, y1, a], [-X, y1, b]); wall([X, y0, a], [X, y0, b], [X, y1, b], [X, y1, a]); });
+  for (const s of [-1, 1]) { const x = s * X, i = s * (X - 0.018), l = s < 0 ? [[i, 0, z], [i, 0, B], [i, K, B], [i, K, z]] : [[i, 0, B], [i, 0, z], [i, K, z], [i, K, B]]; wall(...l, SKIRT, 0.5); wall([Math.min(x, i), K, z], [Math.max(x, i), K, z], [Math.max(x, i), K, B], [Math.min(x, i), K, B], SKIRT, 0.5); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = -X + 2 * X * i / N, b = a + 2 * X / N, c = B + (z - B) * j / N, d = c + (z - B) / N; wall([a, H, c], [b, H, c], [b, H, d], [a, H, d], CEIL); wall([a, foot, d], [b, foot, d], [b, foot, c], [a, foot, c], FLOOR, 0.55); }
+  // the side towards the street, seen on the way out: plaster round the opening
+  for (const s of [-1, 1]) { const a = s < 0 ? -X : w, b = s < 0 ? -w : X; wall([b, 0, z], [a, 0, z], [a, H, z], [b, H, z]); }
+  for (let i = 0; i < n; i++) { const a = -w + 2 * w * i / n, b = a + 2 * w / n; wall([b, top(b), z], [a, top(a), z], [a, H, z], [b, H, z]); }
+  // the mat, and the lamp: a shallow bowl of glass in a metal ring
+  if (foot) wall([-X, 0, z], [X, 0, z], [X, foot, z], [-X, foot, z], FLOOR, 0.55);
+  const y = foot + 0.012, m0 = z - 0.45, m1 = B + 0.75, mw = Math.min(w, 0.9); M.box(-mw, mw, foot, y, m1, m0, { c: MAT, e: E(0.95, 0.02) }, 0, 'b'); for (let q = m1 + 0.05; q < m0 - 0.03; q += 0.06) M.quad([-mw + 0.04, y + 0.002, q + 0.024], [mw - 0.04, y + 0.002, q + 0.024], [mw - 0.04, y + 0.002, q], [-mw + 0.04, y + 0.002, q], { c: RIB, e: E(0.8, 0.04) });
+  const c = (z + B) / 2, R = 0.17, k = 16, P = (r, h, i) => [Math.cos(i / k * 2 * Math.PI) * r, h, c + Math.sin(i / k * 2 * Math.PI) * r]; for (let i = 0; i < k; i++) { M.quad(P(R, H - 0.05, i), P(R, H - 0.05, i + 1), P(0.1, H - 0.1, i + 1), P(0.1, H - 0.1, i), { c: [1, 0.80, 0.54], e: E(0.6, 2.2) }); M.quad(P(0.1, H - 0.1, i), P(0.1, H - 0.1, i + 1), P(0, H - 0.115, i), P(0, H - 0.115, i), { c: [1, 0.80, 0.54], e: E(0.6, 2.4) }); M.quad(P(R + 0.015, H, i), P(R + 0.015, H, i + 1), P(R + 0.015, H - 0.05, i + 1), P(R + 0.015, H - 0.05, i), { c: [0.2, 0.15, 0.08], e: E(0.35, 0, 1) }); }
+  // the inner door: two leaves of glass in a frame with sidelights to the walls, a plastered head over it
+  const d = Math.min(0.95, X - 0.12), h = Math.min(2.2, high), F = (x0, x1, y0, y1, t = 0.05) => M.box(x0, x1, y0, y1, B, B + t, { c: wood, e: [0, 1, 2, 3].map(() => E(0.45, 0.12, metal)) }, 0.004, 'b'), pane = (x0, x1, y0, y1) => G.quad([x0, y0, B + 0.02], [x1, y0, B + 0.02], [x1, y1, B + 0.02], [x0, y1, B + 0.02], { c: [1, 1, 1], e: [0, 1, 1, 0.1] });
+  wall([-X, h, B], [X, h, B], [X, H, B], [-X, H, B]); F(-X, X, h - 0.07, h + 0.03, 0.07); for (const s of [-1, 1]) { const o = (a, b) => (s < 0 ? [-b, -a] : [a, b]); F(...o(d, X), 0, h - 0.07); F(...o(0.004, 0.10), 0.01, h - 0.07); F(...o(d - 0.10, d - 0.004), 0.01, h - 0.07); F(...o(0.10, d - 0.10), 0.01, 0.24); F(...o(0.10, d - 0.10), h - 0.18, h - 0.07); pane(...o(0.10, d - 0.10), 0.24, h - 0.18); const [p, q] = o(0.045, 0.06); M.box(p, q, 0.95, 1.3, B + 0.085, B + 0.10, { c: [0.6, 0.58, 0.54], e: E(0.3, 0.05, 1) }); for (const v of [0.97, 1.27]) M.box(p, q, v, v + 0.014, B + 0.05, B + 0.085, { c: [0.6, 0.58, 0.54], e: E(0.3, 0.05, 1) }); }
+  return { metal: M, glass: G };
+}
+// leaf i with a back: the back of the other one (a single leaf: its own) turned round, without its panes, which are clear from within; and its two upright edges
+export function backed(O, i, far) {
+  const Q = O.leaves[i], n = O.leaves.length, turn = new THREE.Matrix4().makeScale(-1, 1, -1).setPosition(0, 0, 2 * O.z + 0.045), out = { wood: new Geo(), metal: new Geo(), glass: Q.glass }, id = new THREE.Matrix4();
+  for (const p of ['wood', 'metal']) { out[p].merge(Q[p], id); out[p].merge(far.leaves[n - 1 - i][p], turn); }
+  const w = O.half - 0.005, X = n === 1 ? [-w, w] : i ? [0.005, w] : [-w, -0.005], g = Q.wood.p.length ? out.wood : out.metal, o = Q.wood.p.length ? { c: [0.6, 0.6, 0.6] } : { c: [0.036, 0.029, 0.023], e: E(0.36, 0, 0.75) }, z0 = O.z, z1 = O.z + 0.045;
+  for (const [x, s] of [[X[0], -1], [X[1], 1]]) { const y = O.top(x) - 0.01, a = [x, 0.018, z0], b = [x, 0.018, z1], c = [x, y, z1], d = [x, y, z0]; s < 0 ? g.quad(a, b, c, d, o) : g.quad(b, a, d, c, o); }
+  if (Q.wood.p.length) for (let k = 0; k < 10; k++) { const a = X[0] + (X[1] - X[0]) * k / 10, b = a + (X[1] - X[0]) / 10, p = O.top(a) - 0.008, q = O.top(b) - 0.008; g.quad([a, p, z1], [b, q, z1], [b, q, z0], [a, p, z0], o); } // the arched top edge, seen when the leaf stands open
+  return out;
+}
+
+const P4 = ['stone', 'wood', 'metal', 'glass'];
+// One opening door. s: a spot of doors.js, or { x, y, nx, ny, t, floor, m, half, high, z, leaf } of a hall that draws its own (leaf: its two loose leaves, src/signature/eastparts.js portal())
+// make(kind) -> { frame, leaves, half, high, z, top }; mats: the materials of the portals; glass: the pane with the photographed hall behind it
+export class Opening {
+  constructor({ s, wide = 1, make = null, mats, glass, engine, group, own = null, swing = 'in' }) {
+    Object.assign(this, { s, wide, make, mats, glass, group, own, root: null, shown: false, panes: [] });
+    const [w, h, z] = own ? [own.half, own.high, 0] : CLEAR[s.kit], hw = w * wide, n = own || !/^gothic$/.test(s.kit) ? 2 : 1; this.n = n; this.z = z; this.hw = hw;
+    // hinges: left and right jamb in the plane of the leaves
+    this.hinges = (n === 2 ? [-1, 1] : [-1]).map((e) => new THREE.Vector3(s.x + s.t[0] * e * hw + s.nx * z, 0, -(s.y + s.t[1] * e * hw + s.ny * z))); this.pivots = this.hinges.map((p) => { const g = new THREE.Group(); g.position.copy(p); return g; });
+    this.door = engine.registerDoor({ name: s.name || 'hall ' + s.id, x: s.x + s.nx * z, y: s.y + s.ny * z, out: [s.nx, s.ny], width: hw * 2, height: h, leaves: n, hinge: 'left', swing, max: 90, hold: 1.4, pocket: DEEP + 0.05, meshes: this.pivots });
+    engine.addGround(pocketGround(s, hw, z)); if (own) for (const p of this.pivots) group.add(p);
+  }
+  part(geo, m, at, cast) { // one-off InstancedMesh: the very programs of the portals, and the same grain and stains, which they take from the instance
+    const q = new THREE.InstancedMesh(geo.build(), m, 1); q.setMatrixAt(0, this.s.m); q.frustumCulled = false; q.userData.instances = {}; q.receiveShadow = m !== this.glass; q.castShadow = cast; at.add(q); this.meshes.push(q); return q;
+  }
+  build() {
+    this.meshes = []; const root = this.root = new THREE.Group(); root.name = 'opening'; let O = null;
+    if (this.make) { O = this.make(0, true); const far = this.make(2, true); for (const p of P4) if (O.frame[p].p.length) this.part(O.frame[p], p === 'glass' ? this.glass : this.mats[p], root, p === 'stone' || p === 'metal');
+      this.loose = O.leaves.map((_, i) => { const g = new THREE.Group(); g.position.copy(this.hinges[i]).negate(); this.pivots[i].add(g); const L = backed(O, i, far); for (const p of ['wood', 'metal', 'glass']) if (L[p].p.length) { const q = this.part(L[p], p === 'glass' ? this.glass : this.mats[p], g, p === 'metal'); if (p === 'glass') this.panes.push(q); } return g; }); for (const p of this.pivots) root.add(p); }
+    const bronze = /^modern/.test(this.s.kit || ''), V = vestibule({ w: O ? O.half : this.hw, high: O ? O.high : this.own.high, top: O?.top, z: O ? -0.005 : -0.06, foot: this.s.foot, wood: bronze ? [0.036, 0.029, 0.023] : this.own?.wood, metal: bronze ? 0.75 : 0 }); this.part(V.metal, this.mats.metal, root, false); this.part(V.glass, this.glass, root, false);
+    this.group.add(root); this.tris = this.meshes.reduce((n, q) => n + q.geometry.attributes.position.count / 3, 0);
+  }
+  drop() { for (const q of this.meshes) { q.geometry.dispose(); q.dispose(); } for (const g of this.loose || []) g.removeFromParent(); this.group.remove(this.root); this.root = this.loose = null; this.meshes = []; if (!this.own) this.panes = []; this.shown = false; }
+  // the eye at (x, h, z). True when what is shown has changed
+  near(cam) {
+    const s = this.s, was = this.shown, d = Math.hypot(s.x - cam.x, s.y + cam.z, s.floor - cam.y); if (d > DROP) { if (this.root) this.drop(); return was; }
+    this.shown = d < MAKE || (was && (d < HIDE || this.door.openness > 0)); if (this.shown && !this.root) this.build(); if (this.root) { this.root.visible = this.shown; const outside = (cam.x - s.x) * s.nx + (-cam.z - s.y) * s.ny > this.z; for (const p of this.panes) p.visible = outside; } /* the photographed hall in the panes is for whoever stands outside */ return was !== this.shown;
+  }
+}
+// the floor of a vestibule for whoever walks in: level with the threshold
+export function pocketGround(s, hw, z) {
+  const X = hw + SIDE, c = [[-X, 0.2], [X, 0.2], [-X, z - DEEP - 0.1], [X, z - DEEP - 0.1]].map(([u, o]) => [s.x + s.t[0] * u + s.nx * o, s.y + s.t[1] * u + s.ny * o]), xs = c.map((p) => p[0]), ys = c.map((p) => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), h: (x, y) => { const dx = x - s.x, dy = y - s.y, o = dx * s.nx + dy * s.ny, u = dx * s.t[0] + dy * s.t[1]; return Math.abs(u) <= X && o <= 0.2 && o >= z - DEEP - 0.1 ? s.floor + (o < z - 0.05 ? s.foot || 0 : 0) : null; } };
+}
