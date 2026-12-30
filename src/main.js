@@ -273,7 +273,7 @@ async function init() {
   worldObjs = scene.children.filter((c) => !before.has(c));
   scene.add(agent);
   status('Compiling shaders…'); await tick();
-  finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps, lite: LITE, stacks: LITE || FILM ? '' : quality === 'ultra' ? 'colour' : 'all' }); perfT = T;
+  finalize(scene, csm); await skyObj.ready; await warmUp(renderer, scene, camera, { status, maps: world.maps, lite: LITE, stacks: LITE || FILM ? '' : quality === 'ultra' ? 'colour' : 'all' }); perfT = T; perfData = data;
   const cards = people.masses?.group; if (cards) cards.visible = false; // the crowd does not belong in the reflections of one fixed place
   if (quality !== 'low') captureSurroundings(renderer, scene, new THREE.Vector3(-60, TER.h(-60, -312) + 5, 312), { size: LITE ? 128 : FILM ? 768 : 384, sunDir, prepare: (p) => { camera.position.copy(p); camera.updateMatrixWorld(); csm.update(); ezTrees?.update(1, p, camera); if (undergrowth) undergrowth.update(p); skyObj.update(0, p); } });
   if (cards) cards.visible = true;
@@ -572,6 +572,6 @@ function movePlayer(dt) {
 }
 
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
-let perfT = null;
+let perfT = null, perfData = null;
 prefetch(LITE ? 'phone' : quality);
-init().then(() => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
+init().then(() => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, data: perfData, TER, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });

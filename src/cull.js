@@ -6,6 +6,7 @@
 // It hooks renderer.render and renderer.shadowMap.render, so builders need no changes. Opt-outs, on object.userData:
 //  dynamic: moves now and then (never put to sleep) · allCascades: always a shadow caster
 import * as THREE from 'three';
+import { installHide, standing } from './hide.js';
 import { Instances, travel, LENS, RULES } from './instances.js';
 
 const _s = new THREE.Sphere(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4(), _pv = new THREE.Matrix4();
@@ -25,7 +26,7 @@ function worldSphere(o) {
   return _s.applyMatrix4(o.matrixWorld);
 }
 
-export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.2, mirrorPixels = 3, texels = 1.5, still = true }) {
+export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.2, mirrorPixels = 3, texels = 1.5, still = true, data = null, TER = null }) {
   const Q = new URLSearchParams(location.search); if (Q.has('nocull')) return null;
   const stats = { casters: [], small: 0, asleep: 0, mirrors: 0, mirrorsSkipped: 0 }, sm = renderer.shadowMap, renderShadows = sm.render, render = renderer.render, gl = renderer.getContext();
   Object.assign(LENS, { camera, pixels, mirrorPixels }); let fresh = true, depth = 0, on = true; const hidden = [], inst = Q.has('noinst') ? null : new Instances(scene, csm ? csm.lights.length : 0);
@@ -94,15 +95,17 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const pixelsAt = (cam) => cam.projectionMatrix.elements[5] * ((cam === camera && (LENS.tall || renderer.domElement.height)) /* the screen's lines, however many are worked out: no level changes with the sharpness */ || (renderer.getRenderTarget()?.height ?? renderer.domElement.height)) / 2; // of a metre, a metre away
   const away = []; let inWater = false;
   const vanish = (o, main) => { if (!o.visible) return; if (o.layers.mask) { const e = [o, o.layers.mask]; hidden.push(e); if (main) away.push(e); o.layers.mask = 0; } for (const c of o.children) vanish(c, main); };
+  let hide = null; if (data && TER && !Q.has('nohide')) try { hide = installHide({ renderer, scene, data, TER, things: standing(scene) }); stats.asked = hide.count; } catch (e) { console.error('hide', e); }
   function hideSmall(cam, limit) {
-    if (cam === camera) away.length = 0;
+    const main = cam === camera && hide && RULES.hide; if (cam === camera) away.length = 0;
     const n0 = hidden.length, k = pixelsAt(cam), ex = cam.matrixWorld.elements[12], ey = cam.matrixWorld.elements[13], ez = cam.matrixWorld.elements[14];
     const go = (o) => {
       if (!o.visible) return; const S = o.userData.sight; if (S?.level?.(ex, ey, ez)) { vanish(o, false); return; } if (S && RULES.sight && ((inWater && S.mirror === false) || S.hidden?.(ex, ey, ez))) { vanish(o, cam === camera); return; }
+      if (main && o.layers.mask && hide.out(o, cam.position)) { const e = [o, o.layers.mask]; hidden.push(e); away.push(e); o.layers.mask = 0; stats.behind++; }
       if (o.isMesh && o.frustumCulled && o.layers.mask && !o.isSkinnedMesh) { const s = worldSphere(o), c = s.center, d = Math.sqrt((c.x - ex) ** 2 + (c.y - ey) ** 2 + (c.z - ez) ** 2) - s.radius; if (d > 40 && tiny(o, s, k, limit * d, cam !== camera) && ![].concat(o.material).some(glows)) { hidden.push([o, o.layers.mask]); o.layers.mask = 0; } }
       const q = o.children; for (let i = 0; i < q.length; i++) go(q[i]);
     };
-    go(scene); stats.small = hidden.length - n0; return n0;
+    if (main) stats.behind = 0; go(scene); stats.small = hidden.length - n0; return n0;
   }
   const show = (n0) => { while (hidden.length > n0) { const [o, m] = hidden.pop(); o.layers.mask = m; } };
 
@@ -160,10 +163,10 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   post.composer.render = (dt) => {
     fresh = true; stats.mirrors = stats.mirrorsSkipped = 0;
     camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) { M.seen = true; M.wait = false; } /* an answer still under way belongs to the old view too */ eye.copy(camera.position); dir.copy(_w);
-    scene.userData.fused?.check(40); if (still) audit(64);
+    if (hide && RULES.hide) hide.look(camera.position); scene.userData.fused?.check(40); if (still) audit(64);
     compose(dt); fresh = true;
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
   if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
-  return { stats, mirrors, list, inst, floor, rules: RULES, lens: LENS, set pixels(v) { pixels = LENS.pixels = v; }, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
+  return { stats, mirrors, list, inst, floor, rules: RULES, lens: LENS, hide, set pixels(v) { pixels = LENS.pixels = v; }, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
 }
