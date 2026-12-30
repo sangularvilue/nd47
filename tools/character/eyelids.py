@@ -34,6 +34,7 @@ class Lashes:
         card, center = np.asarray(card), np.asarray(center)
         n = len(card)
         upper = card % 6 < 3
+        self.upper = upper
         t = np.linspace(0, 1, 6)
         spread = (card % 3 - 1) * 0.123 + rng.normal(0, 0.046, n)
         col = center[:, None] + spread[:, None] * (1 - 0.74 * t)
@@ -52,7 +53,9 @@ class Lashes:
         # Raise the tips slightly around the local horizontal axis. Preserve
         # the studio-authored downturn across the shut lid and outer corner.
         angle = np.where(upper, 0.19, -0.02) + rng.normal(0, 0.073, n)
-        self.pitch = angle[:, None]
+        # Fan the outer shaft above the lid while preserving the root direction.
+        bend = np.random.default_rng(395).uniform(0.20, 0.58, n) * upper
+        self.pitch = angle[:, None] + bend[:, None] * t[None, 1:]
         self.yaw = (rng.normal(0, 0.051, n) + np.where(card < 6, 0.05, -0.05))[:, None]
         width = rng.uniform(0.000046, 0.000065, n) * np.where(upper, 1, 0.70)
         self.radii = (width[:, None] * (1 - 0.94 * t**2.2)).astype("f")

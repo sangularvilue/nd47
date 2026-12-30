@@ -1,3 +1,4 @@
+import { scleraPixels } from './sclera.mjs';
 import { irisPixels } from './iris.mjs';
 import { shave, beardCast } from './shave.mjs';
 import { tintMouth } from './enamel.mjs';
@@ -234,6 +235,18 @@ function portraitEye(material) {
   };
 }
 
+// Reuse the two immutable source canvases across recipe edits. Every actor
+// owns its GPU textures and can dispose of them independently.
+const scleraSources = new Map();
+function scleraMap(side) {
+  if (!scleraSources.has(side)) {
+    const ctx = canvas(512, 512);
+    ctx.putImageData(new ImageData(scleraPixels(side), 512, 512), 0, 0);
+    scleraSources.set(side, ctx);
+  }
+  return texture(scleraSources.get(side));
+}
+
 function iris(color) {
   const c = canvas(512, 512);
   c.putImageData(new ImageData(irisPixels(color), 512, 512), 0, 0);
@@ -396,8 +409,9 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
       // Centre the pupil in the resting fissure, leaving space below the upper lid.
       eyeball.position.y += socketLift(r, sign) - 0.00194;
       eyeball.position.z += socketDepth(r, sign) - 0.00045;
+      const radius = 0.01523;
       const ball = new T.Mesh(
-        new T.SphereGeometry(0.01523, 40, 24),
+        new T.SphereGeometry(radius, 40, 24),
         new T.MeshStandardMaterial({ color: '#837b77', roughness: 0.28 }),
       );
       ball.name = 'sclera';
@@ -416,6 +430,12 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
       glint.position.set(-0.002, 0.0022, 0.01507);
       glint.name = 'reflection';
       if (tier.face < 2) {
+        // The exposed hemisphere uses the same eye-local XY basis as the iris.
+        // Attach vessels to the rotating globe, independent of lid deformation.
+        ball.material.map = scleraMap(sign);
+        const globe = ball.geometry.attributes;
+        for (let i = 0; i < globe.position.count; i++)
+          globe.uv.setXY(i, 0.5 + globe.position.getX(i) / (2 * radius), 0.5 + globe.position.getY(i) / (2 * radius));
         portraitEye(ball.material);
         portraitEye(disc.material);
         glint.visible = false;

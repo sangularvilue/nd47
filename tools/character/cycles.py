@@ -37,9 +37,10 @@ if options - {
     "tousled",
     "coverage",
     "mouth",
+    "eyes",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, eyes and coverage"
     )
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
@@ -55,6 +56,12 @@ scene.render.use_persistent_data = True
 scene.render.resolution_x = size
 scene.render.resolution_y = size
 scene.render.resolution_percentage = 100
+if "eyes" in options:
+    if "mouth" in options:
+        raise ValueError("Choose a single sensor crop")
+    scene.render.use_border = scene.render.use_crop_to_border = True
+    scene.render.border_min_x, scene.render.border_max_x = 0.30, 0.70
+    scene.render.border_min_y, scene.render.border_max_y = 0.44, 0.64
 if "mouth" in options:
     # Fixed sensor crop for matched speech studies. Preserve the lens and lighting.
     scene.render.use_border = scene.render.use_crop_to_border = True
@@ -173,7 +180,7 @@ def material(name, m, index, use_pigment=False):
             mix = nodes.new("ShaderNodeMixRGB")
             mix.blend_type = "MULTIPLY"
             mix.inputs[0].default_value = 1
-            mix.inputs[1].default_value = [*m["color"], 1]
+            mix.inputs[1].default_value = tuple(bs.inputs["Base Color"].default_value)
             link(image.outputs[0], mix.inputs[2])
             if use_pigment:
                 roots = nodes.new("ShaderNodeVertexColor")
