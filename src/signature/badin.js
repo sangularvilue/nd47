@@ -4,6 +4,7 @@ import { brickTint } from '../halls.js';
 import { W } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { OAK, line, spandrel } from './south.js';
+import { beside } from './openings.js';
 import { DARK, Face, gableBay, lean, joinWalls } from './sash.js';
 
 const ID = 152174002, U = [[0, 0], [1, 0], [1, 1], [0, 1]], STONE = [0.36, 0.29, 0.21], PAINT = [0.40, 0.31, 0.235], PALE = [0.50, 0.42, 0.325], IRON = [0.06, 0.05, 0.045], BLUE = [0.10, 0.125, 0.16], shade = (c, k) => c.map((v) => v * k);
@@ -42,7 +43,7 @@ export function drawBadin(b, gbs, tint) {
   for (const [w, s, n, kind, low] of b.badin) {
     const F = new Face([w[0], w[1]], [w[2], w[3]]), key = [...w, s, n].map((v) => (typeof v === 'number' ? v.toFixed(1) : v)).join(); if (done.has(key)) continue; done.add(key);
     if (n === undefined) { cornice(trim, fine, F, 0, s, EAVE); continue; }
-    const h = n > 1 ? 1.06 : 0.62; for (const [i, [y, l]] of ROWS.entries()) if (y > low + 0.3) { const t = y + (F.L > 10 && !i && n > 1 ? 1.6 : l); F.flat(trim, s - h, s + h, t, t + 0.24, 0.03, STONE); F.flat(trim, s - h, s + h, y - 0.13, y, 0.05, STONE); fine.quad(F.P(s - h, 0.09, y - 0.02), F.P(s + h, 0.09, y - 0.02), F.P(s + h, 0, y), F.P(s - h, 0, y), ...U, shade(STONE, 1.15));
+    const h = n > 1 ? 1.06 : 0.62; for (const [i, [y, l]] of ROWS.entries()) if (y > low + 0.3) { const t = y + (F.L > 10 && !i && n > 1 ? 1.6 : l); for (const [a, c] of beside(F, s - h, s + h, t, t + 0.24)) F.flat(trim, a, c, t, t + 0.24, 0.03, STONE); for (const [a, c] of beside(F, s - h, s + h, y - 0.13, y)) { F.flat(trim, a, c, y - 0.13, y, 0.05, STONE); fine.quad(F.P(a, 0.09, y - 0.02), F.P(c, 0.09, y - 0.02), F.P(c, 0, y), F.P(a, 0, y), ...U, shade(STONE, 1.15)); }
       if (kind && i === 1) { F.box(trim, s - 1.25, s + 1.25, 0, 0.16, t + 0.24, t + 0.36, STONE); trim.tri(F.P(s - 1.25, 0.12, t + 0.36), F.P(s + 1.25, 0.12, t + 0.36), F.P(s, 0.12, t + 0.86), U[0], U[1], U[2], STONE); for (const e of [-1, 1]) { const q = [F.P(s + e * 1.32, 0, t + 0.36), F.P(s + e * 1.32, 0.2, t + 0.36), F.P(s, 0.2, t + 0.95), F.P(s, 0, t + 0.95)]; trim.quad(...(e > 0 ? q : q.reverse()), ...U, shade(STONE, 1.1)); } } }
   }
   const { P } = frame(b); for (const [u, a, c] of [[-170.75, -1, 1], [-183.85, 1, -1]]) gable(trim, fine, new Face(P(u, V + a * 3.0), P(u, V + c * 3.0)));
