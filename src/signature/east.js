@@ -5,6 +5,7 @@ import { W, inPoly } from '../geo.js';
 import { TER, baseOf } from '../terrain.js';
 import { Face, turn, back, shade, arc, LIME, LIME_D, U } from './eastparts.js';
 import { prepareNorthEast, drawNorthEast, northEastSolids } from './eastnorth.js';
+import { closeSolids, drawClose, prepareClose } from './eastclose.js';
 import { clearFronts } from './eastclear.js';
 import { prepareEdge, drawEdge, edgeSolids, edgeBite, edgeGround } from './eastedge.js';
 import { prepareNorthMore, drawNorthMore, northMoreSolids } from './northmore.js';
@@ -17,7 +18,7 @@ import { prepareHalls, drawHall, hallSolids } from './easthalls.js';
 const DEBARTOLO = 43656200, IRISH = 16058808, BOND = 198930069;
 // Before the walls are raised: take out what is drawn here, and lay the wings of the roofs as they are
 export function prepareEast(data) {
-  prepareHalls(data); prepareMore(data); prepareEdge(data); prepareNorthEast(data); prepareNorthMore(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
+  prepareHalls(data); prepareMore(data); prepareEdge(data); prepareNorthEast(data); prepareNorthMore(data); prepareClose(data); const get = (id) => data.buildings.find((b) => b.id === id), wing = (b, u, v, hu, hv, ...r) => [...turn(b.ax)(u, v), hu, hv, 0, ...r];
   { const b = get(DEBARTOLO); if (b) { // five blocks in a row on the west side, deep recesses between them (outline of OpenStreetMap, lidar); a wide slate roof on each from wall to wall, a copper gable riding on it
     const uv = back(b.ax), P = turn(b.ax), S = '7a7f83', H = 12.4, WL = 196.4, near = (p, q) => Math.abs(p - q) < 0.15;
     b.w = b.w.filter((w) => !(w[4] > 10 && w[5] > 12.5 || w[4] > 12.2) && !(w[4] < 0 && w[5] > 12.5)).map((w) => { const q = [...w]; if (Math.abs(q[5] - 11.6) < 0.1) q[5] = H; return q; }).filter((w) => !(w[4] > 11 && uv(w[0], w[1])[1] < -578)).filter((w) => { const p = uv(w[0], w[1]), q = uv(w[2], w[3]); return !(near(p[0], WL) && near(q[0], WL)); });
@@ -46,7 +47,7 @@ export function lean(gbs) {
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), size = (a, b, c, e) => { const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]]; return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }, thin = (a, b, c, e) => { const A = size(a, b, c, e); return A < 0.35 || A / Math.max(d(a, b), d(b, c), d(c, e), d(e, a)) < 0.24; };
   return { ...gbs, trim: { quad: (...q) => (thin(...q) ? D : T).quad(...q), face: (...q) => (thin(...q) ? D : T).face(...q), tri: (...q) => (size(q[0], q[1], q[2], q[2]) < 0.35 ? D : T).tri(...q), smooth: (P, ...q) => (size(...P) < 0.35 ? D : T).smooth(P, ...q) } };
 }
-export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawFronts(b, gbs); drawHall(b, gbs, tint); drawMore(b, gbs, tint); drawEdge(b, gbs, tint); drawNorthEast(b, gbs, tint); drawNorthMore(b, gbs, tint); }
+export function east(b, gbs, tint) { gbs = lean(gbs); ({ [DEBARTOLO]: debartolo, [IRISH]: irish, [BOND]: bond })[b.id]?.(b, gbs, tint); drawFronts(b, gbs); drawHall(b, gbs, tint); drawMore(b, gbs, tint); drawEdge(b, gbs, tint); drawNorthEast(b, gbs, tint); drawNorthMore(b, gbs, tint); drawClose(b, gbs, tint); }
 
 // ---------------------------------------------------------------- DeBartolo Hall: the copper gables and the glazed end of each
 function debartolo(b, gbs) {
@@ -152,7 +153,7 @@ export function eastGround(data) {
 export function eastSolids(b) {
   if (b.id === DEBARTOLO) { const P = turn(b.ax); return [...BAYS.map(([v0, v1]) => [P(BAY, v0), P(202.6, v0), P(202.6, v1), P(BAY, v1)]), POINT.map((p) => P(...p)), ...SEATS.map(([x0, y0, x1, y1]) => [[x0 - 0.27, y0], [x1 - 0.27, y1], [x1 + 0.27, y1], [x0 + 0.27, y0]])]; }
   if (b.id === IRISH) { const P = turn(b.ax), uv = back(b.ax)(b.m[0][0], b.m[0][1]), [, , p, q, t] = b.m[0], hu = (t ? q : p) + 0.75, hv = (t ? p : q) + 0.75; return [[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => P(uv[0] + i * hu, uv[1] + j * hv)), gateSolid]; } // its piers
-  if (b.id !== BOND) return moreSolids(b) || edgeSolids(b) || northEastSolids(b) || hallSolids(b) || northMoreSolids(b);
+  if (b.id !== BOND) return moreSolids(b) || edgeSolids(b) || (northEastSolids(b) || closeSolids(b))?.concat(northEastSolids(b) && closeSolids(b) || []) || hallSolids(b) || northMoreSolids(b);
   const Q = STAIR.at(b), box = (a, c, o0, o1) => [Q(a, o0), Q(a, o1), Q(c, o1), Q(c, o0)];
   return [...STAIR.cheeks().map((c) => Object.assign(box(...c), { low: true })), box(-5.1, -1.95, 0, 1.5), box(1.95, 5.1, 0, 1.5), ...[-3.25, 3.25].map((s) => box(s - 0.96, s + 0.96, 1.5, 2.58)), ...COURT_PIER.map(([x, y]) => [[x - 0.7, y - 0.7], [x + 0.7, y - 0.7], [x + 0.7, y + 0.7], [x - 0.7, y + 0.7]]), ...COURT_WALL.flatMap((l) => l.slice(1).map((q, i) => { const p = l[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [-(q[1] - p[1]) / d * 0.3, (q[0] - p[0]) / d * 0.3]; return [[p[0] - n[0], p[1] - n[1]], [q[0] - n[0], q[1] - n[1]], [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]]; }))];
 }
