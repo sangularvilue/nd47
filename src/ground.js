@@ -9,8 +9,11 @@ import { axisMove } from './axis.js';
 import { mulberry, inPoly } from './geo.js';
 import { turfLit, loadTurf, TURF } from './extras/turf.js';
 import { lotBays } from './bays.js';
+import { onCampus } from './signature/edge.js';
+import { sunVector } from './sun.js';
 import { aniso, filmImage } from './level.js';
 
+const SUNDIR = sunVector();
 const LAYERS = ['lawn', 'leaves', 'concrete', 'asphalt', 'pavers', 'soil', 'pebbles', 'straw'];
 const GQ = { x: -116, y: -328 }; // south-west corner of assets/godquad/ground_sdf.png, 0.5 m a pixel, row 0 = south
 export const CURB = { w: 0.16, h: 0.11, back: 0.75 };
@@ -95,7 +98,7 @@ export class GroundMaps {
     }
     for (const b of data.buildings) if (b.bt !== 'roof' && !b.part) for (const o of b.foot || [b.o]) this.poly(2, o, b.foot || b.n === 'Notre Dame Stadium' ? [] : b.hl, 0.15); // foot: outlines of its wings, where the surveyed outline lies metres off the walls. Never seen: keeps grass out of the rooms
     if (kit.gqs) { const m = kit.gqs, k = 2 / S; for (let j = 0; j < m.height; j += k) for (let i = 0; i < m.width; i += k) { const d = ((((GQ.y - Y0) * 2 + j) / k | 0) * this.W + (((GQ.x - X0) * 2 + i) / k | 0)) * 4, s = (j * m.width + i) * 4; for (let c = 0; c < 3; c++) if (m.data[s + c] > this.A[d + c]) this.A[d + c] = m.data[s + c]; } }
-    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.corners(data.roads); this.lows(kit.lite); this.feet(data.buildings); if (!kit.lite) this.fall(data.trees); this.soften(); if (!kit.lite) this.drips(data);
+    this.trees = data.trees; this.dry = data.dry || []; this.wear(data.trees); this.corners(data.roads); this.lows(kit.lite); this.feet(data.buildings); if (!kit.lite) this.fall(data.trees); this.soften(); if (!kit.lite) { this.drips(data); this.pools(data); }
     const mk = (px, w, h, aniso) => { const t = new THREE.DataTexture(px, w, h); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
     if (kit.lite) this.slim(); else { this.texA = mk(this.A, this.W, this.H, 4); this.texB = mk(this.B, this.W1, this.H1, 1); }
   }
@@ -196,12 +199,28 @@ export class GroundMaps {
       this.near1([P.x, P.y], [P.x, P.y + 0.01], 1.5, (k, e) => { const i = k * 4 + 3; if (!was.has(i)) was.set(i, this.B[i]); if (this.B[i] < 97) this.B[i] = Math.min(97, this.B[i] + 62 * (1 - e / 1.5)); }); }
     if (was.size) this.texB.needsUpdate = true; return was.size;
   }
-  lows(lite) { // on paving the wear channel means "holds water": the spot sits below its surroundings. Up to 0.6 it is only damp there; above that no way leads out: the lowest point of a ring of 5 m lies higher (by more than 14 cm: a step in the survey, no hollow)
-    for (let j = 6; j < this.H1 - 6; j++) for (let i = 6; i < this.W1 - 6; i++) {
+  lows(lite) { // on paving the wear channel means "holds water": the spot sits below its surroundings. With puddles of their own (pools, below) it is never more than damp there
+    if (!lite) this.hollow = []; for (let j = 6; j < this.H1 - 6; j++) for (let i = 6; i < this.W1 - 6; i++) {
       const hard = Math.max(this.a1(i, j, 0), this.a1(i, j, 1), this.a1(i, j, 2)); if (hard < 128) continue;
       const x = this.X0 + i + 0.5, y = this.Y0 + j + 0.5, h = TER.h(x, y); if (this.dry.some((r) => inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } let m = 0, rim = 1e9; for (let k = 0; k < 8; k++) { const v = TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5); m += v / 8; rim = Math.min(rim, v); }
-      const low = Math.max(0, Math.min(1, (m - h) / 0.09)); this.B[(j * this.W1 + i) * 4 + 3] = 255 * (lite ? low : Math.max(low * 0.6, Math.min(1, 0.6 + (rim - h - 0.008) / 0.09) * (rim - h > 0.008 && rim - h < 0.14 && m - h > 0.03 && m - h < 0.4 ? 1 : 0)));
+      const low = Math.max(0, Math.min(1, (m - h) / 0.09)); this.B[(j * this.W1 + i) * 4 + 3] = 255 * (lite ? low : low * 0.6); if (!lite && rim - h > 0.018 && rim - h < 0.14 && m - h < 0.4) this.hollow.push([i, j, h, rim - h]); // more than 14 cm: a step in the survey, no hollow
     }
+  }
+  // Puddles: the best hollows of the survey, each filled until it is a few metres across or would run over. The oil channel holds them below its middle: height of the water over the ground, -4 .. 4 cm.
+  pools(data) {
+    const { W1, H1, X0, Y0 } = this, N = 6, found = [], walls = data.buildings.filter((b) => !b.part && b.bt !== 'roof'), loose = data.areas.filter((a) => a.t === 'sand' || a.t === 'track' || a.t === 'paved'), hs = new Float32Array(169), at = (i, j) => TER.h(X0 + i + 0.5, Y0 + j + 0.5);
+    for (const [ci, cj, h0] of this.hollow.sort((a, b) => b[3] - a[3])) {
+      if (ci < 8 || cj < 8 || ci > W1 - 9 || cj > H1 - 9 || found.some((f) => Math.hypot(f.i - ci, f.j - cj) < 9)) continue;
+      const ok = new Uint8Array(169), seen = new Uint8Array(169), wet = []; for (let k = 0; k < 169; k++) { const i = ci + k % 13 - N, j = cj + (k / 13 | 0) - N; hs[k] = at(i, j); ok[k] = Math.max(this.a1(i, j, 0), this.a1(i, j, 1), this.a1(i, j, 2)) > 152; }
+      let L = h0, edge = [84]; seen[84] = 1;
+      while (edge.length && wet.length < 13) { let b = 0; for (let e = 1; e < edge.length; e++) if (hs[edge[e]] < hs[edge[b]]) b = e; const k = edge.splice(b, 1)[0], u = k % 13, v = k / 13 | 0; if (!ok[k] || hs[k] > h0 + 0.05 || Math.hypot(u - N, v - N) > 4.5) { L = Math.min(Math.max(L, hs[k] - 0.002), h0 + 0.05); break; }
+        L = Math.max(L, hs[k]); wet.push(k); for (const n of [k - 1, k + 1, k - 13, k + 13]) if (!seen[n]) { seen[n] = 1; edge.push(n); } }
+      const area = wet.filter((k) => hs[k] < L - 0.001).length; if (area < 4 || L - h0 < 0.014) continue; const x = X0 + ci + 0.5, y = Y0 + cj + 0.5; if (!onCampus(data, x, y) || loose.some((a) => inPoly([x, y], a.o))) continue;
+      if (walls.some((b) => inPoly([x, y], b.o) || b.o.some((p, n) => { const q = b.o[(n + 1) % b.o.length], ex = q[0] - p[0], ey = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * ex + (y - p[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(p[0] + ex * t - x, p[1] + ey * t - y) < 7; }))) continue; // close to a wall the water would have to mirror it
+      found.push({ i: ci, j: cj, x, y, L, area, deep: L - h0, hs: hs.slice(), wet: new Set(wet), score: area * Math.min(1, (L - h0) / 0.03) });
+    }
+    this.hollow = null; const kept = this.puddles = []; for (const f of found.sort((a, b) => b.score - a.score)) { if (kept.length >= 70) break; if (kept.some((q) => Math.hypot(q.x - f.x, q.y - f.y) < 28)) continue; kept.push(f); }
+    for (const f of kept) { for (let k = 0; k < 169; k++) { const c = ((f.j + (k / 13 | 0) - N) * W1 + f.i + k % 13 - N) * 4, w = Math.max(-0.04, Math.min(f.wet.has(k) ? 0.04 : -0.003, f.L - f.hs[k])); if (w > -0.04) this.B[c] = Math.min(this.B[c], Math.round(128 - (w + 0.04) / 0.16 * 255)); } delete f.hs; delete f.wet; }
   }
   soften() { // woodland edges wander instead of following the survey line
     const n = this.W1 * this.H1, a = new Uint8Array(n), b = new Uint8Array(n), W = this.W1; for (let i = 0; i < n; i++) a[i] = this.B[i * 4 + 2];
@@ -231,6 +250,9 @@ export function setGround(kit, maps) { GROUND.maps = maps; U.uGA.value = maps.te
 // The two maps at a place: gMapA = distances (walk, road, paving, shore), gMapB = oil on asphalt, unused, cover, wear; as painted into GroundMaps.A and .B. The slim form (phones) is explained there.
 export const MAPS_GLSL = `
   uniform sampler2D uGA, uGB; uniform vec4 uGBd;
+  #ifndef GSLIM
+    #define poolW(r) ((0.50196 - (r)) * 0.16 - 0.04) /* height of a puddle over the ground, GroundMaps.pools */
+  #endif
   #ifdef GSLIM
     uniform sampler2D uGE, uGF;
     #define gMaps(uv, A, B) { vec2 mB = textureLod(uGB, uv, 0.0).rg; A = vec4(texture2D(uGA, uv).rg, texture2D(uGE, uv).r, mB.g); B = vec4(0.5, 0.5, mB.r, textureLod(uGF, uv, 0.0).r); }
@@ -240,6 +262,16 @@ export const MAPS_GLSL = `
     #define gMaps0(uv, A, B) { A = textureLod(uGA, uv, 0.0); B = textureLod(uGB, uv, 0.0); }
   #endif`;
 // shared by the ground and the blades standing on it, so the two always match in colour
+// what still water shows: F0 = 0.02, the sky it is lit by (scene.environment, tree line and all), and the crowns that stand in the way, looked up along the mirrored ray in the map of fallen leaves. wB = colour and share of the crowns
+export const WATER_GLSL = `
+  #ifndef GSLIM
+  vec4 waterSees(vec3 P, sampler2D gb, sampler2D gn, vec4 bd) {
+    vec3 V = normalize(P - cameraPosition), R = vec3(V.x, max(-V.y, 0.03), V.z); vec2 d = vec2(R.x, -R.z) / R.y, q = vec2(P.x, -P.z); float hit = 0.0;
+    for (int k = 0; k < 3; k++) { vec2 g = d * (5.0 + 4.0 * float(k)); float far = length(g); if (far > 90.0) break; float f = clamp(textureLod(gb, (q + g - bd.xy) / bd.zw, 0.0).g * 2.0 - 1.004, 0.0, 1.0), leaf = textureLod(gn, vec2(atan(R.x, R.z) * 1.3, R.y * 1.9) + float(k) * 0.31, 0.0).r; hit = max(hit, smoothstep(0.0, 0.10, f - 0.28 - 0.62 * leaf)); }
+    return vec4(mix(vec3(0.030, 0.028, 0.016), vec3(0.150, 0.098, 0.036), 0.5 - 0.5 * dot(normalize(R.xz + 1e-5), normalize(vec2(SUNX, SUNZ)))), hit * 0.92);
+  }
+  float waterF(vec3 P) { float c = 1.0 - clamp(normalize(cameraPosition - P).y, 0.0, 1.0), c2 = c * c; return 0.02 + 0.98 * c2 * c2 * c; }
+  #endif`.replace('SUNX', SUNDIR[0].toFixed(4)).replace('SUNZ', SUNDIR[2].toFixed(4));
 export const LAWN_GLSL = `
   ${MAPS_GLSL}
   uniform sampler2D uGN;
@@ -304,9 +336,9 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP, vGNw;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vGP = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNw = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
-      varying vec3 vGP, vGNw; uniform sampler2DArray uGC, uGM; ${LAWN_GLSL}
+      varying vec3 vGP, vGNw; uniform sampler2DArray uGC, uGM; ${LAWN_GLSL} ${WATER_GLSL}
       ${lite ? '#define GLITE' : ''}
-      vec3 gNw; float gRoad = 0.0, gPool = 0.0, gSee = 1.0; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh, gDead = 0.0; // gDead: share of thatch and old leaves, which lie on the soil and let no light through
+      vec3 gNw; float gRoad = 0.0, gPool = 0.0, gRim = 0.0; float gRough, gTurf, gOcc; vec3 gTn, gTu; vec2 gLay; float gTh, gDead = 0.0; // gDead: share of thatch and old leaves, which lie on the soil and let no light through
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
       float turfFar0(float d) { return smoothstep(3.0, 16.0, d); }
@@ -446,10 +478,14 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw);
           
           #ifndef GLITE
-          { float pool = smoothstep(0.62, 0.90, B.a); lw += 0.14 * pool; pud = smoothstep(0.80, 0.89, lw); damp = smoothstep(0.52, 0.80, lw) * (1.0 - 0.75 * mR * (1.0 - pool)); } // asphalt drains and dries first, but for the hollows
-          gPool = pud * hard; gSee = 0.75 - 0.35 * smoothstep(0.10, 0.50, clamp(B.g * 2.0 - 1.004, 0.0, 1.0) + 0.35 * (n3.b - 0.5)); // walls and trees round about take a quarter of the sky from the water, a crown above it more
+          { damp *= 1.0 - 0.75 * mR; float w0 = poolW(B.r) + (n3.g - 0.5) * 0.009 + (n4.r - 0.5) * 0.004, w = w0 - (lH - 0.5) * 0.010; // asphalt drains and dries first, but for the hollows; at the rim the stones stand out of the water first
+            pud = poolW(B.r) < -0.032 ? 0.0 : clamp(w / max(fwidth(w), 0.0007) + 0.5, 0.0, 1.0); gRim = smoothstep(-0.010, -0.002, w0) * hard; gRim = max(gRim, damp * hard); gPool = pud * hard; }
           #endif
+          #ifdef GLITE
           pc *= 1.0 - 0.42 * damp - 0.22 * pud; pr = mix(pr, 0.42, damp * 0.6); pr = mix(pr, 0.035 * hard, pud); ps *= 1.0 - 0.985 * pud;
+          #else
+          pc *= mix(1.0 - max(0.42 * damp, 0.26 * gRim), 0.45, pud); pr = mix(pr, mix(0.42, 0.70, gRim) * hard, max(damp * 0.6, gRim)); pr = mix(pr, 0.03 * hard, step(0.5, pud)); ps *= 1.0 - pud;
+          #endif
           col = mix(col, pc / max(hard, 0.01), hard); slope = slope * (1.0 - hard) + ps; gRough = gRough * (1.0 - hard) + pr; gTurf *= 1.0 - hard; gOcc = mix(gOcc, 1.0, hard);
         }
         diffuseColor.rgb = col * gOcc; float sf = 1.0 - 0.6 * smoothstep(40.0, 200.0, dist);
@@ -460,8 +496,9 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
         #endif
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifndef GLITE\n material.specularColor = mix(material.specularColor, vec3(0.02), max(gPool, gRim)); { float r = 1.0 - 0.75 * gRim * (1.0 - gPool); material.specularColor *= r; material.specularF90 *= r; } /* damp, not wet: darker, with no glare against the sun */\n #endif')
       // open shade on asphalt: buildings, tents and people round it throw sunlight in, a blue sky alone leaves it nearly black and far too blue
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n #ifndef GLITE\n reflectedLight.indirectSpecular *= mix(1.0, gSee, gPool);\n #endif\n { float side = 1.0 - smoothstep(0.35, 0.7, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), road = max(gRoad, side), l = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, mix(reflectedLight.indirectDiffuse, l * vec3(1.10, 1.02, 0.94), 0.62) * (1.75 + side * 0.95) /* the face of a kerb sees the sunny road, not the sky */, road); }')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n #ifndef GLITE\n if (gPool > 0.0) { vec4 b = waterSees(vGP, uGB, uGN, uGBd); vec3 s = reflectedLight.indirectSpecular; s = mix(s, dot(s, vec3(0.25, 0.60, 0.15)) * vec3(0.96, 1.0, 1.05), 0.92) * mix(1.0, 1.5, smoothstep(0.30, 0.08, normalize(cameraPosition - vGP).y)); /* the lowest sky is the brightest, and the film curve washes the blue out of the bright sky, not out of its fainter image: done here, so that both match */ reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, mix(s, waterF(vGP) * b.rgb, b.a), gPool); }\n #endif\n { float side = 1.0 - smoothstep(0.35, 0.7, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), road = max(gRoad, side), l = dot(reflectedLight.indirectDiffuse, vec3(0.30, 0.59, 0.11)); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, mix(reflectedLight.indirectDiffuse, l * vec3(1.10, 1.02, 0.94), 0.62) * (1.75 + side * 0.95) /* the face of a kerb sees the sunny road, not the sky */, road); }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz); tfN = gTn; tfT = gTh; tfK = gTurf; tfPen = 0.17 * gTurf; tfTr = 0.7 - 0.6 * gDead; tfUp = gTu; tfLay = gLay; tfFar = turfFar(length(vViewPosition));');
     turfLit(sh);
   });
@@ -603,6 +640,7 @@ export class Paint {
     const m = new THREE.Mesh(g, paintMaterial()); m.userData.treatAsOpaque = true; return m; // else N8AO masks its AO without testing depth and the lines show through cars and walls
   }
 }
+const PAINT_WET = '\n #ifndef GSLIM\n uniform sampler2D uGB; uniform vec4 uGBd; float gWet = 0.0;\n #define poolW(r) ((0.50196 - (r)) * 0.16 - 0.04)\n #endif';
 // thermoplastic that has been driven on: scuffed through to the aggregate
 export function paintMaterial(sheet) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.62, transparent: true, depthWrite: false });
@@ -610,7 +648,11 @@ export function paintMaterial(sheet) {
     groundUniforms(sh); if (sheet) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aEnds; attribute vec2 aWide; varying float vYel; varying vec3 vGP;' + TERR_GLSL).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <begin_vertex>', 'vec2 pe = aEnds.zw - aEnds.xy; float pl = length(pe); vec2 pq = aEnds.xy + pe * min(1.0, position.x / ceil(pl)) + vec2(-pe.y, pe.x) / pl * position.y * aWide.x * 0.5; vec3 transformed = vec3(pq.x, terrH(pq) + 0.006, -pq.y); vYel = aWide.y; vGP = transformed;');
     else sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aYel; varying float vYel; varying vec3 vGP;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vYel = aYel; vGP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYel; varying vec3 vGP; uniform sampler2D uGN;').replace('#include <map_fragment>', `{ vec4 a = texture2D(uGN, vGP.xz / 0.55), b = texture2D(uGN, vGP.xz / 5.3); diffuseColor.rgb = mix(vec3(0.60, 0.59, 0.55), vec3(0.58, 0.36, 0.045), vYel) * (0.8 + 0.25 * b.g); float wear = a.b * 0.45 + a.a * 0.25 + b.r * 0.55 - 0.08; diffuseColor.rgb *= mix(0.74, 1.0, smoothstep(0.30, 0.62, wear)); diffuseColor.a = 0.93 * smoothstep(0.20, 0.50, wear); /* tyres have taken the paint off the stones here and there */ }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYel; varying vec3 vGP; uniform sampler2D uGN;' + PAINT_WET).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n #ifndef GSLIM\n roughnessFactor = mix(roughnessFactor, 0.03, gWet);\n #endif').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifndef GSLIM\n material.specularColor = mix(material.specularColor, vec3(0.02), gWet);\n #endif').replace('#include <map_fragment>', `{ vec4 a = texture2D(uGN, vGP.xz / 0.55), b = texture2D(uGN, vGP.xz / 5.3); diffuseColor.rgb = mix(vec3(0.60, 0.59, 0.55), vec3(0.58, 0.36, 0.045), vYel) * (0.8 + 0.25 * b.g); float wear = a.b * 0.45 + a.a * 0.25 + b.r * 0.55 - 0.08; diffuseColor.rgb *= mix(0.74, 1.0, smoothstep(0.30, 0.62, wear)); diffuseColor.a = 0.93 * smoothstep(0.20, 0.50, wear); /* tyres have taken the paint off the stones here and there */
+        #ifndef GSLIM
+        { vec2 q = vec2(vGP.x, -vGP.z); float p = poolW(texture2D(uGB, (q - uGBd.xy) / uGBd.zw).r), w = p + (texture2D(uGN, q / 4.1).g - 0.5) * 0.009 + (texture2D(uGN, q / 0.9).r - 0.5) * 0.004; gWet = p < -0.032 ? 0.0 : clamp(w / max(fwidth(w), 0.0007) + 0.5, 0.0, 1.0); diffuseColor.rgb *= mix(1.0 - 0.35 * smoothstep(-0.011, -0.003, w), 0.36, gWet); } /* under water */
+        #endif
+      }`);
   });
   return decal(m);
 }
