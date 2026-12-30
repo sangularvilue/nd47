@@ -91,6 +91,13 @@ const actors = require('../../assets/character/audition.json');
         assert.equal(query, '?take=quiet&actor=' + actors[id].name + '&frame=' + frame);
       }
     }
+    assert.deepEqual(await page.locator('#smile img').evaluate(async image => {
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }), [1158, 1158]);
+    assert.deepEqual(await page.locator('#smile a[href*="character.html"]').evaluateAll(links =>
+      links.map(a => new URL(a.href).search)),
+      ['Reed', 'Imani', 'Soren'].map(actor => '?take=flow&warmth=100&actor=' + actor + '&frame=136'));
     const take = page.locator('#take');
     for (const [selector, frame] of [['[data-at="123"]', 123], ['#back', 122], ['#forward', 123], ['[data-at="220"]', 220]]) {
       await page.click(selector);
@@ -107,12 +114,12 @@ const actors = require('../../assets/character/audition.json');
       assert.equal(await take.evaluate(t => t.playbackRate), rate);
     }
     await page.click('#slow');
-    for (const name of ['mature', 'quiet', 'story', 'flow']) {
+    for (const name of ['mature', 'quiet', 'story', 'warmth', 'flow']) {
       await page.click('[data-reading="' + name + '"]');
       await page.waitForFunction(name => {
         const film = document.getElementById('take');
         return !document.querySelector('[data-reading]').disabled && !film.seeking &&
-          document.getElementById('editPose').href.endsWith('?take=' + name + '&actor=Reed&frame=220');
+          document.getElementById('editPose').href.endsWith('?take=' + (name === 'warmth' ? 'flow&warmth=100' : name) + '&actor=Reed&frame=220');
       }, name);
       assert.equal(await take.evaluate(t => Math.floor(t.currentTime * 24) + 50), 220);
       assert.equal(await take.evaluate(t => t.playbackRate), 0.5);

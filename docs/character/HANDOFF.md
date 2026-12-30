@@ -1696,3 +1696,27 @@ node tools/character/cast-page.cjs
 All 94 JS tests passed. At 48 Hz the peak step of vertex 5517 over frames 105–113 went from 6.477 to 3.906 mm for Soren. Only samples 108.5 and 109 changed. The other nine oral caches matched byte for byte. Zero central-incisor patch crossings across 170 sampled poses. All ten M gaps at 111 stayed within 0.2 mm. This checks a single transition. The raw 12-sample crops have visible noise and omit the final skin, hair and lens processing.
 
 At 24 Hz the Soren peak in “of May” fell from 7.281 to 4.632 mm. The largest remaining step in his full reading is 6.911 mm at frame 79. The middle crop shows earlier coverage of the teeth but the corners still look stiff. The cast page includes a five-position slider. Local and packaged Playwright checks passed, including the mobile layout. ZIP integrity and byte comparisons passed. The Reed movie and its historical flow-cast.json remain at the §92 revision.
+
+## 94 · Smile on “Queen Guinevere” (5fdbac5)
+
+[Watch the reading](evidence/warmth-reading.mp4) · [Compare Flow above Smile](evidence/warmth.png) · [Edit at 136](../../character.html?take=flow&warmth=100&actor=Reed&frame=136). This is a direction choice for a fictional reader recalling a familiar name. The left mouth corner leads, with delayed lift in the cheeks and lower lids. Lip rounding and incisor contact limit the smile on W and V. The Flow editor defaults to zero added smile. Set Smile from 0 to 150%, seek with its button or return to the original with Restore accents. The selected value travels with the age-range link. Save tracks bakes ordinary 48 Hz human.v1 curves including the other five accent controls. The saved result plays independently of the editor. An imported baked take does not retain separate mixer controls.
+
+Use the §91 environment, the complete Flow proof at "$work/flow" and a new output name. Run these sequentially on the 8 GiB machine. Keep at least 350 MiB free for temporary passes. The script uses the Flow head transforms for temporal hair filtering after checking them against each sparse pose. The source frames are 50–235. The 29 replacements cover 125–153. All other frames reuse the Flow render passes. The licensed audio stream is copied unchanged.
+
+```sh
+export CHARACTER_CPU_CANVAS=1 OPENBLAS_NUM_THREADS=1
+bash tools/character/warmth-proof.sh "$work/flow" "$work/warm" "$work/run/reed.json" "$work/run/quiet.so"
+node tools/character/warmth-audit.cjs "$work/warm.json" >"$work/warmth-motion.json"
+bash tools/character/warmth-cast.sh "$work/warm" "$work/run/quiet.so"
+READING_TAKE=flow node tools/character/story-ui.cjs
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character -p 'test_*.py'
+node tools/character/cast-page.cjs
+```
+
+The delivered clip is warm/take/light/story-light.mp4. The sheet warm/warmth.png compares four pairs. During this run the sparse export, Blender and filament commands ran individually before the script resumed at the assembly step. The head and collision check ran separately. [Reed’s dental check](evidence/warmth-contact.json) found no central upper incisor crossings of the sampled lower lip patch on these 29 poses. [Ten-actor check](evidence/warmth-motion.json) compares 6 pairs per person. At 136 the left mouth corner moved up 4.56–4.67 mm across the cast and the right 3.70–3.79 mm relative to Flow, measured in scaled local coordinates. The entire face buffer matched Flow at both boundaries, 124 and 154. This does not establish natural acting or speech synchronization. A separate Sol review preferred the lower row for warmth but flagged how little the gaze, head and brows respond. This is an automated still review. Human evaluation remains outstanding.
+
+[Three actors at matched times](evidence/warmth-cast.png) shows Reed, Imani and Soren at 124, 136 and 154 before temporal hair filtering. The middle pose reads differently on Soren. His left central lid gap goes from 7.34 to 5.91 mm while Imani goes from 9.32 to 7.89 mm. Each lidGapMm pair is [Flow, Smile] at the same instant. It measures local opening at the upper lid centre rather than projected pupil coverage. Check projected pupil visibility before changing the cue. Imani’s hair part also looks sharp and rigid. Full motion evidence here is limited to Reed.
+
+JS passed all 95 tests. A comparison at the curve boundary initially failed on a 1.1e-16 interpolation difference. The test now allows 1e-12 for sampled values outside the cue. Authored keys and full face buffers at both endpoints still use exact comparisons. Python passed 43 with one skip. Flow editor checks covered interaction with another accent, gaze editing, the cast link, saved tracks and reset. Both audio streams produced the same FFmpeg packet hash.
+Local and packaged cast checks passed, including switching between all five synced readings and opening the corresponding editor settings. Verified ZIP integrity and compared served and archived Smile evidence and editor modules byte for byte.

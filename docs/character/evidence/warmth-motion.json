@@ -1,0 +1,2474 @@
+{
+  "units": "mm",
+  "space": "head-local, scaled for actor",
+  "sourceIds": {
+    "cornerL": [
+      6185
+    ],
+    "cheekL": [
+      2265,
+      2266,
+      2267,
+      2268,
+      2269,
+      2270,
+      2271,
+      2639,
+      3145,
+      3146,
+      3147,
+      3148,
+      3149,
+      3150,
+      3368,
+      3373,
+      3382,
+      3417,
+      3418,
+      3421,
+      3422,
+      3425,
+      3426,
+      4346,
+      4363,
+      4364,
+      4405,
+      4406,
+      4407,
+      4408,
+      4409,
+      4410,
+      4411
+    ],
+    "cornerR": [
+      5680
+    ],
+    "cheekR": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      398,
+      904,
+      905,
+      906,
+      907,
+      908,
+      909,
+      1149,
+      1154,
+      1163,
+      1199,
+      1200,
+      1203,
+      1204,
+      1207,
+      1208,
+      2153,
+      2170,
+      2171,
+      2214,
+      2215,
+      2216,
+      2217,
+      2218,
+      2219,
+      2220
+    ]
+  },
+  "actors": [
+    {
+      "name": "Reed",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              0.3182,
+              0.3182
+            ],
+            "R": [
+              -0.0678,
+              -0.0678
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.8801,
+              "outward": 1.6293,
+              "up": 2.5692,
+              "forward": -2.4084
+            },
+            "cheekL": {
+              "rms": 2.5071,
+              "outward": 0.8884,
+              "up": 2.0546,
+              "forward": 1.0353
+            },
+            "cornerR": {
+              "rms": 1.7863,
+              "outward": 0.76,
+              "up": 1.1888,
+              "forward": -1.0955
+            },
+            "cheekR": {
+              "rms": 1.0377,
+              "outward": 0.4209,
+              "up": 0.8293,
+              "forward": 0.4196
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.7098,
+              7.1093
+            ],
+            "R": [
+              8.2182,
+              8.0089
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 6.9695,
+              "outward": 2.8897,
+              "up": 4.591,
+              "forward": -4.3756
+            },
+            "cheekL": {
+              "rms": 4.9946,
+              "outward": 1.523,
+              "up": 4.1795,
+              "forward": 2.0887
+            },
+            "cornerR": {
+              "rms": 5.6571,
+              "outward": 2.3447,
+              "up": 3.7246,
+              "forward": -3.5543
+            },
+            "cheekR": {
+              "rms": 4.0143,
+              "outward": 1.2449,
+              "up": 3.3506,
+              "forward": 1.6809
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.1224,
+              6.7195
+            ],
+            "R": [
+              8.6541,
+              7.5569
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.8194,
+              "outward": 1.9831,
+              "up": 3.15,
+              "forward": -3.0612
+            },
+            "cheekL": {
+              "rms": 3.9687,
+              "outward": 0.9964,
+              "up": 3.3898,
+              "forward": 1.6626
+            },
+            "cornerR": {
+              "rms": 4.6623,
+              "outward": 1.9277,
+              "up": 3.0518,
+              "forward": -2.9509
+            },
+            "cheekR": {
+              "rms": 3.7464,
+              "outward": 0.9801,
+              "up": 3.1901,
+              "forward": 1.565
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.6468,
+              7.3738
+            ],
+            "R": [
+              9.086,
+              7.9253
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5435,
+              "outward": 0.237,
+              "up": 0.3272,
+              "forward": -0.3635
+            },
+            "cheekL": {
+              "rms": 1.3086,
+              "outward": 0.0323,
+              "up": 1.1809,
+              "forward": 0.5017
+            },
+            "cornerR": {
+              "rms": 0.7088,
+              "outward": 0.3088,
+              "up": 0.4323,
+              "forward": -0.4692
+            },
+            "cheekR": {
+              "rms": 1.5868,
+              "outward": 0.0573,
+              "up": 1.4308,
+              "forward": 0.6106
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.6937,
+              8.071
+            ],
+            "R": [
+              9.065,
+              8.3314
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.905,
+              8.905
+            ],
+            "R": [
+              9.3248,
+              9.3248
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ellis",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              1.5343,
+              1.5343
+            ],
+            "R": [
+              0.9184,
+              0.9184
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.8801,
+              "outward": 1.6293,
+              "up": 2.5692,
+              "forward": -2.4084
+            },
+            "cheekL": {
+              "rms": 2.4388,
+              "outward": 0.8674,
+              "up": 2.0031,
+              "forward": 0.9951
+            },
+            "cornerR": {
+              "rms": 1.7863,
+              "outward": 0.76,
+              "up": 1.1888,
+              "forward": -1.0955
+            },
+            "cheekR": {
+              "rms": 1.0092,
+              "outward": 0.4121,
+              "up": 0.8077,
+              "forward": 0.4027
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.9718,
+              8.3627
+            ],
+            "R": [
+              9.4121,
+              9.1985
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 6.9695,
+              "outward": 2.8897,
+              "up": 4.591,
+              "forward": -4.3756
+            },
+            "cheekL": {
+              "rms": 4.8619,
+              "outward": 1.4824,
+              "up": 4.0795,
+              "forward": 2.0107
+            },
+            "cornerR": {
+              "rms": 5.6571,
+              "outward": 2.3447,
+              "up": 3.7246,
+              "forward": -3.5543
+            },
+            "cheekR": {
+              "rms": 3.9077,
+              "outward": 1.2122,
+              "up": 3.2702,
+              "forward": 1.6183
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              9.394,
+              7.9669
+            ],
+            "R": [
+              9.8607,
+              8.7358
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.8194,
+              "outward": 1.9831,
+              "up": 3.15,
+              "forward": -3.0612
+            },
+            "cheekL": {
+              "rms": 3.8645,
+              "outward": 0.9644,
+              "up": 3.3109,
+              "forward": 1.6012
+            },
+            "cornerR": {
+              "rms": 4.6623,
+              "outward": 1.9277,
+              "up": 3.0518,
+              "forward": -2.9509
+            },
+            "cheekR": {
+              "rms": 3.6473,
+              "outward": 0.9496,
+              "up": 3.1151,
+              "forward": 1.5067
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              9.9253,
+              8.631
+            ],
+            "R": [
+              10.3038,
+              9.1125
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5435,
+              "outward": 0.237,
+              "up": 0.3272,
+              "forward": -0.3635
+            },
+            "cheekL": {
+              "rms": 1.2763,
+              "outward": 0.0219,
+              "up": 1.1552,
+              "forward": 0.4819
+            },
+            "cornerR": {
+              "rms": 0.7088,
+              "outward": 0.3088,
+              "up": 0.4323,
+              "forward": -0.4692
+            },
+            "cheekR": {
+              "rms": 1.5468,
+              "outward": 0.0445,
+              "up": 1.3989,
+              "forward": 0.5861
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              9.969,
+              9.3367
+            ],
+            "R": [
+              10.2814,
+              9.5273
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              10.1835,
+              10.1835
+            ],
+            "R": [
+              10.548,
+              10.548
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lane",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              0.2041,
+              0.2041
+            ],
+            "R": [
+              -0.0841,
+              -0.0841
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.8801,
+              "outward": 1.6293,
+              "up": 2.5692,
+              "forward": -2.4084
+            },
+            "cheekL": {
+              "rms": 2.4547,
+              "outward": 0.8723,
+              "up": 2.0152,
+              "forward": 1.0045
+            },
+            "cornerR": {
+              "rms": 1.7863,
+              "outward": 0.76,
+              "up": 1.1888,
+              "forward": -1.0955
+            },
+            "cheekR": {
+              "rms": 1.0159,
+              "outward": 0.4142,
+              "up": 0.8128,
+              "forward": 0.4067
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.2691,
+              6.6676
+            ],
+            "R": [
+              7.9461,
+              7.7352
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 6.9695,
+              "outward": 2.8897,
+              "up": 4.591,
+              "forward": -4.3756
+            },
+            "cheekL": {
+              "rms": 4.8929,
+              "outward": 1.4919,
+              "up": 4.1028,
+              "forward": 2.0289
+            },
+            "cornerR": {
+              "rms": 5.6571,
+              "outward": 2.3447,
+              "up": 3.7246,
+              "forward": -3.5543
+            },
+            "cheekR": {
+              "rms": 3.9326,
+              "outward": 1.2198,
+              "up": 3.289,
+              "forward": 1.6329
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.6824,
+              6.2771
+            ],
+            "R": [
+              8.3864,
+              7.2788
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.8194,
+              "outward": 1.9831,
+              "up": 3.15,
+              "forward": -3.0612
+            },
+            "cheekL": {
+              "rms": 3.8888,
+              "outward": 0.9719,
+              "up": 3.3293,
+              "forward": 1.6156
+            },
+            "cornerR": {
+              "rms": 4.6623,
+              "outward": 1.9277,
+              "up": 3.0518,
+              "forward": -2.9509
+            },
+            "cheekR": {
+              "rms": 3.6704,
+              "outward": 0.9567,
+              "up": 3.1326,
+              "forward": 1.5203
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.2084,
+              6.9331
+            ],
+            "R": [
+              8.8222,
+              7.6502
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5435,
+              "outward": 0.237,
+              "up": 0.3272,
+              "forward": -0.3635
+            },
+            "cheekL": {
+              "rms": 1.2838,
+              "outward": 0.0243,
+              "up": 1.1612,
+              "forward": 0.4865
+            },
+            "cornerR": {
+              "rms": 0.7088,
+              "outward": 0.3088,
+              "up": 0.4323,
+              "forward": -0.4692
+            },
+            "cheekR": {
+              "rms": 1.5561,
+              "outward": 0.0475,
+              "up": 1.4064,
+              "forward": 0.5918
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.256,
+              7.6321
+            ],
+            "R": [
+              8.8007,
+              8.0595
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.4674,
+              8.4674
+            ],
+            "R": [
+              9.0631,
+              9.0631
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Amara",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              0.214,
+              0.214
+            ],
+            "R": [
+              -0.0805,
+              -0.0805
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.9313,
+              "outward": 1.6508,
+              "up": 2.6031,
+              "forward": -2.4402
+            },
+            "cheekL": {
+              "rms": 2.524,
+              "outward": 0.8951,
+              "up": 2.0696,
+              "forward": 1.0394
+            },
+            "cornerR": {
+              "rms": 1.8099,
+              "outward": 0.7701,
+              "up": 1.2045,
+              "forward": -1.11
+            },
+            "cheekR": {
+              "rms": 1.0447,
+              "outward": 0.4244,
+              "up": 0.8352,
+              "forward": 0.4212
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.3797,
+              6.7653
+            ],
+            "R": [
+              8.2023,
+              7.9851
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 7.0615,
+              "outward": 2.9279,
+              "up": 4.6516,
+              "forward": -4.4334
+            },
+            "cheekL": {
+              "rms": 5.0291,
+              "outward": 1.5335,
+              "up": 4.211,
+              "forward": 2.0979
+            },
+            "cornerR": {
+              "rms": 5.7318,
+              "outward": 2.3756,
+              "up": 3.7737,
+              "forward": -3.6012
+            },
+            "cheekR": {
+              "rms": 4.0421,
+              "outward": 1.2536,
+              "up": 3.3758,
+              "forward": 1.6883
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.8036,
+              6.366
+            ],
+            "R": [
+              8.659,
+              7.5146
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.883,
+              "outward": 2.0093,
+              "up": 3.1916,
+              "forward": -3.1017
+            },
+            "cheekL": {
+              "rms": 3.9965,
+              "outward": 1.002,
+              "up": 3.4159,
+              "forward": 1.67
+            },
+            "cornerR": {
+              "rms": 4.7239,
+              "outward": 1.9531,
+              "up": 3.092,
+              "forward": -2.9899
+            },
+            "cheekR": {
+              "rms": 3.7724,
+              "outward": 0.9858,
+              "up": 3.2145,
+              "forward": 1.5718
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.3411,
+              7.036
+            ],
+            "R": [
+              9.1085,
+              7.8981
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5506,
+              "outward": 0.2401,
+              "up": 0.3316,
+              "forward": -0.3683
+            },
+            "cheekL": {
+              "rms": 1.3182,
+              "outward": 0.0302,
+              "up": 1.1904,
+              "forward": 0.5036
+            },
+            "cornerR": {
+              "rms": 0.7182,
+              "outward": 0.3129,
+              "up": 0.438,
+              "forward": -0.4754
+            },
+            "cheekR": {
+              "rms": 1.5983,
+              "outward": 0.055,
+              "up": 1.4421,
+              "forward": 0.6129
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.3877,
+              7.7489
+            ],
+            "R": [
+              9.0853,
+              8.3199
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.6044,
+              8.6044
+            ],
+            "R": [
+              9.3516,
+              9.3516
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mina",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              0.2592,
+              0.2592
+            ],
+            "R": [
+              -0.0858,
+              -0.0858
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.8503,
+              "outward": 1.6167,
+              "up": 2.5494,
+              "forward": -2.3898
+            },
+            "cheekL": {
+              "rms": 2.4494,
+              "outward": 0.8697,
+              "up": 2.0099,
+              "forward": 1.0047
+            },
+            "cornerR": {
+              "rms": 1.7726,
+              "outward": 0.7542,
+              "up": 1.1796,
+              "forward": -1.0871
+            },
+            "cheekR": {
+              "rms": 1.0137,
+              "outward": 0.4127,
+              "up": 0.8108,
+              "forward": 0.4069
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.4408,
+              6.8376
+            ],
+            "R": [
+              7.8873,
+              7.6754
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 6.9158,
+              "outward": 2.8675,
+              "up": 4.5557,
+              "forward": -4.3419
+            },
+            "cheekL": {
+              "rms": 4.8815,
+              "outward": 1.4885,
+              "up": 4.0911,
+              "forward": 2.0288
+            },
+            "cornerR": {
+              "rms": 5.6136,
+              "outward": 2.3266,
+              "up": 3.6959,
+              "forward": -3.5269
+            },
+            "cheekR": {
+              "rms": 3.9234,
+              "outward": 1.2169,
+              "up": 3.2796,
+              "forward": 1.6328
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.8579,
+              6.4455
+            ],
+            "R": [
+              8.3317,
+              7.2164
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.7823,
+              "outward": 1.9678,
+              "up": 3.1258,
+              "forward": -3.0377
+            },
+            "cheekL": {
+              "rms": 3.8795,
+              "outward": 0.9707,
+              "up": 3.3194,
+              "forward": 1.6153
+            },
+            "cornerR": {
+              "rms": 4.6264,
+              "outward": 1.9129,
+              "up": 3.0283,
+              "forward": -2.9282
+            },
+            "cheekR": {
+              "rms": 3.6618,
+              "outward": 0.9554,
+              "up": 3.1234,
+              "forward": 1.5201
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.3856,
+              7.1032
+            ],
+            "R": [
+              8.7712,
+              7.5902
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5393,
+              "outward": 0.2352,
+              "up": 0.3247,
+              "forward": -0.3607
+            },
+            "cheekL": {
+              "rms": 1.2803,
+              "outward": 0.0262,
+              "up": 1.1574,
+              "forward": 0.4867
+            },
+            "cornerR": {
+              "rms": 0.7033,
+              "outward": 0.3064,
+              "up": 0.429,
+              "forward": -0.4656
+            },
+            "cheekR": {
+              "rms": 1.5521,
+              "outward": 0.0497,
+              "up": 1.4019,
+              "forward": 0.5921
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.4304,
+              7.8027
+            ],
+            "R": [
+              8.7493,
+              8.0016
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.6436,
+              8.6436
+            ],
+            "R": [
+              9.0135,
+              9.0135
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Soren",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              0.1167,
+              0.1167
+            ],
+            "R": [
+              -0.1374,
+              -0.1374
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.9228,
+              "outward": 1.6472,
+              "up": 2.5974,
+              "forward": -2.4349
+            },
+            "cheekL": {
+              "rms": 2.4725,
+              "outward": 0.8791,
+              "up": 2.0304,
+              "forward": 1.0101
+            },
+            "cornerR": {
+              "rms": 1.806,
+              "outward": 0.7684,
+              "up": 1.2019,
+              "forward": -1.1075
+            },
+            "cheekR": {
+              "rms": 1.0232,
+              "outward": 0.4175,
+              "up": 0.8188,
+              "forward": 0.4089
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              6.9162,
+              6.3064
+            ],
+            "R": [
+              7.103,
+              6.8892
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 7.0462,
+              "outward": 2.9215,
+              "up": 4.6415,
+              "forward": -4.4237
+            },
+            "cheekL": {
+              "rms": 4.9288,
+              "outward": 1.5028,
+              "up": 4.1344,
+              "forward": 2.0407
+            },
+            "cornerR": {
+              "rms": 5.7193,
+              "outward": 2.3705,
+              "up": 3.7655,
+              "forward": -3.5934
+            },
+            "cheekR": {
+              "rms": 3.9615,
+              "outward": 1.2289,
+              "up": 3.3143,
+              "forward": 1.6424
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.3366,
+              5.9099
+            ],
+            "R": [
+              7.5506,
+              6.4267
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.8724,
+              "outward": 2.0049,
+              "up": 3.1847,
+              "forward": -3.0949
+            },
+            "cheekL": {
+              "rms": 3.9175,
+              "outward": 0.9783,
+              "up": 3.3553,
+              "forward": 1.6251
+            },
+            "cornerR": {
+              "rms": 4.7136,
+              "outward": 1.9489,
+              "up": 3.0853,
+              "forward": -2.9834
+            },
+            "cheekR": {
+              "rms": 3.6974,
+              "outward": 0.9632,
+              "up": 3.157,
+              "forward": 1.5291
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.8682,
+              6.5734
+            ],
+            "R": [
+              7.9914,
+              6.802
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5495,
+              "outward": 0.2396,
+              "up": 0.3308,
+              "forward": -0.3675
+            },
+            "cheekL": {
+              "rms": 1.2936,
+              "outward": 0.0232,
+              "up": 1.1705,
+              "forward": 0.4892
+            },
+            "cornerR": {
+              "rms": 0.7166,
+              "outward": 0.3122,
+              "up": 0.4371,
+              "forward": -0.4743
+            },
+            "cheekR": {
+              "rms": 1.5679,
+              "outward": 0.0463,
+              "up": 1.4175,
+              "forward": 0.5951
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.9129,
+              7.2797
+            ],
+            "R": [
+              7.9686,
+              7.2165
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.129,
+              8.129
+            ],
+            "R": [
+              8.2352,
+              8.2352
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Celia",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              0.5713,
+              0.5713
+            ],
+            "R": [
+              -0.068,
+              -0.068
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.8631,
+              "outward": 1.6221,
+              "up": 2.5579,
+              "forward": -2.3978
+            },
+            "cheekL": {
+              "rms": 2.4711,
+              "outward": 0.8768,
+              "up": 2.0268,
+              "forward": 1.016
+            },
+            "cornerR": {
+              "rms": 1.7785,
+              "outward": 0.7567,
+              "up": 1.1836,
+              "forward": -1.0907
+            },
+            "cheekR": {
+              "rms": 1.0227,
+              "outward": 0.4158,
+              "up": 0.8178,
+              "forward": 0.4116
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.8856,
+              7.29
+            ],
+            "R": [
+              8.0981,
+              7.89
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 6.9388,
+              "outward": 2.877,
+              "up": 4.5708,
+              "forward": -4.3564
+            },
+            "cheekL": {
+              "rms": 4.9241,
+              "outward": 1.5015,
+              "up": 4.1246,
+              "forward": 2.0511
+            },
+            "cornerR": {
+              "rms": 5.6322,
+              "outward": 2.3344,
+              "up": 3.7082,
+              "forward": -3.5387
+            },
+            "cheekR": {
+              "rms": 3.9577,
+              "outward": 1.2275,
+              "up": 3.3065,
+              "forward": 1.6507
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.2945,
+              6.9031
+            ],
+            "R": [
+              8.532,
+              7.4406
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.7982,
+              "outward": 1.9744,
+              "up": 3.1362,
+              "forward": -3.0478
+            },
+            "cheekL": {
+              "rms": 3.9132,
+              "outward": 0.9804,
+              "up": 3.3461,
+              "forward": 1.6329
+            },
+            "cornerR": {
+              "rms": 4.6418,
+              "outward": 1.9192,
+              "up": 3.0383,
+              "forward": -2.9379
+            },
+            "cheekR": {
+              "rms": 3.6937,
+              "outward": 0.9646,
+              "up": 3.1487,
+              "forward": 1.5368
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.8128,
+              7.5506
+            ],
+            "R": [
+              8.9595,
+              7.8052
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5411,
+              "outward": 0.2359,
+              "up": 0.3258,
+              "forward": -0.3619
+            },
+            "cheekL": {
+              "rms": 1.291,
+              "outward": 0.0283,
+              "up": 1.1663,
+              "forward": 0.4922
+            },
+            "cornerR": {
+              "rms": 0.7057,
+              "outward": 0.3075,
+              "up": 0.4304,
+              "forward": -0.4671
+            },
+            "cheekR": {
+              "rms": 1.5652,
+              "outward": 0.0524,
+              "up": 1.4129,
+              "forward": 0.599
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.8577,
+              8.2407
+            ],
+            "R": [
+              8.9375,
+              8.2084
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              9.0683,
+              9.0683
+            ],
+            "R": [
+              9.1965,
+              9.1965
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Niko",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              0.4112,
+              0.4112
+            ],
+            "R": [
+              0.0322,
+              0.0322
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.8673,
+              "outward": 1.6239,
+              "up": 2.5607,
+              "forward": -2.4004
+            },
+            "cheekL": {
+              "rms": 2.492,
+              "outward": 0.8833,
+              "up": 2.0427,
+              "forward": 1.0279
+            },
+            "cornerR": {
+              "rms": 1.7804,
+              "outward": 0.7575,
+              "up": 1.1849,
+              "forward": -1.0919
+            },
+            "cheekR": {
+              "rms": 1.0314,
+              "outward": 0.4186,
+              "up": 0.8244,
+              "forward": 0.4165
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.8871,
+              7.2768
+            ],
+            "R": [
+              8.5509,
+              8.3378
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 6.9465,
+              "outward": 2.8802,
+              "up": 4.5759,
+              "forward": -4.3612
+            },
+            "cheekL": {
+              "rms": 4.9648,
+              "outward": 1.514,
+              "up": 4.1557,
+              "forward": 2.074
+            },
+            "cornerR": {
+              "rms": 5.6384,
+              "outward": 2.337,
+              "up": 3.7123,
+              "forward": -3.5426
+            },
+            "cheekR": {
+              "rms": 3.9905,
+              "outward": 1.2375,
+              "up": 3.3315,
+              "forward": 1.6691
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.3091,
+              6.8795
+            ],
+            "R": [
+              8.9966,
+              7.8747
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.8035,
+              "outward": 1.9765,
+              "up": 3.1396,
+              "forward": -3.0511
+            },
+            "cheekL": {
+              "rms": 3.9452,
+              "outward": 0.9899,
+              "up": 3.3708,
+              "forward": 1.651
+            },
+            "cornerR": {
+              "rms": 4.6469,
+              "outward": 1.9213,
+              "up": 3.0417,
+              "forward": -2.9412
+            },
+            "cheekR": {
+              "rms": 3.7242,
+              "outward": 0.9738,
+              "up": 3.1721,
+              "forward": 1.554
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.8456,
+              7.547
+            ],
+            "R": [
+              9.4406,
+              8.2524
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5417,
+              "outward": 0.2362,
+              "up": 0.3262,
+              "forward": -0.3623
+            },
+            "cheekL": {
+              "rms": 1.301,
+              "outward": 0.0311,
+              "up": 1.1745,
+              "forward": 0.498
+            },
+            "cornerR": {
+              "rms": 0.7065,
+              "outward": 0.3078,
+              "up": 0.4309,
+              "forward": -0.4676
+            },
+            "cheekR": {
+              "rms": 1.5776,
+              "outward": 0.0558,
+              "up": 1.4229,
+              "forward": 0.6061
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.8931,
+              8.2568
+            ],
+            "R": [
+              9.4198,
+              8.6672
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              9.1074,
+              9.1074
+            ],
+            "R": [
+              9.685,
+              9.685
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Imani",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              1.3935,
+              1.3935
+            ],
+            "R": [
+              0.9667,
+              0.9667
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.9057,
+              "outward": 1.64,
+              "up": 2.5861,
+              "forward": -2.4243
+            },
+            "cheekL": {
+              "rms": 2.4755,
+              "outward": 0.8795,
+              "up": 2.0319,
+              "forward": 1.0138
+            },
+            "cornerR": {
+              "rms": 1.7981,
+              "outward": 0.7651,
+              "up": 1.1966,
+              "forward": -1.1027
+            },
+            "cheekR": {
+              "rms": 1.0245,
+              "outward": 0.4175,
+              "up": 0.8196,
+              "forward": 0.4105
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.8947,
+              8.2868
+            ],
+            "R": [
+              9.5112,
+              9.2963
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 7.0155,
+              "outward": 2.9088,
+              "up": 4.6213,
+              "forward": -4.4045
+            },
+            "cheekL": {
+              "rms": 4.9341,
+              "outward": 1.5045,
+              "up": 4.1366,
+              "forward": 2.0476
+            },
+            "cornerR": {
+              "rms": 5.6944,
+              "outward": 2.3602,
+              "up": 3.7491,
+              "forward": -3.5778
+            },
+            "cheekR": {
+              "rms": 3.9657,
+              "outward": 1.2301,
+              "up": 3.3161,
+              "forward": 1.6479
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              9.3155,
+              7.8879
+            ],
+            "R": [
+              9.9619,
+              8.8309
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.8512,
+              "outward": 1.9962,
+              "up": 3.1708,
+              "forward": -3.0815
+            },
+            "cheekL": {
+              "rms": 3.9214,
+              "outward": 0.9804,
+              "up": 3.3566,
+              "forward": 1.6303
+            },
+            "cornerR": {
+              "rms": 4.6931,
+              "outward": 1.9404,
+              "up": 3.0719,
+              "forward": -2.9704
+            },
+            "cheekR": {
+              "rms": 3.7013,
+              "outward": 0.9651,
+              "up": 3.1583,
+              "forward": 1.5342
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              9.8448,
+              8.5534
+            ],
+            "R": [
+              10.4074,
+              9.2099
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.5471,
+              "outward": 0.2386,
+              "up": 0.3294,
+              "forward": -0.3659
+            },
+            "cheekL": {
+              "rms": 1.2945,
+              "outward": 0.0251,
+              "up": 1.1706,
+              "forward": 0.491
+            },
+            "cornerR": {
+              "rms": 0.7135,
+              "outward": 0.3109,
+              "up": 0.4352,
+              "forward": -0.4723
+            },
+            "cheekR": {
+              "rms": 1.5691,
+              "outward": 0.0486,
+              "up": 1.4178,
+              "forward": 0.5974
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              9.8874,
+              9.2566
+            ],
+            "R": [
+              10.3851,
+              9.627
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              10.1032,
+              10.1032
+            ],
+            "R": [
+              10.653,
+              10.653
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tomas",
+      "measurements": [
+        {
+          "frame": 124,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              0.1681,
+              0.1681
+            ],
+            "R": [
+              -0.0948,
+              -0.0948
+            ]
+          }
+        },
+        {
+          "frame": 130,
+          "regions": {
+            "cornerL": {
+              "rms": 3.9484,
+              "outward": 1.658,
+              "up": 2.6144,
+              "forward": -2.4508
+            },
+            "cheekL": {
+              "rms": 2.5234,
+              "outward": 0.8955,
+              "up": 2.0698,
+              "forward": 1.0371
+            },
+            "cornerR": {
+              "rms": 1.8178,
+              "outward": 0.7734,
+              "up": 1.2097,
+              "forward": -1.1148
+            },
+            "cheekR": {
+              "rms": 1.0444,
+              "outward": 0.4247,
+              "up": 0.8351,
+              "forward": 0.4201
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.2674,
+              6.6524
+            ],
+            "R": [
+              7.9886,
+              7.7726
+            ]
+          }
+        },
+        {
+          "frame": 136,
+          "regions": {
+            "cornerL": {
+              "rms": 7.0922,
+              "outward": 2.9406,
+              "up": 4.6718,
+              "forward": -4.4526
+            },
+            "cheekL": {
+              "rms": 5.0285,
+              "outward": 1.5333,
+              "up": 4.2123,
+              "forward": 2.0937
+            },
+            "cornerR": {
+              "rms": 5.7567,
+              "outward": 2.386,
+              "up": 3.7901,
+              "forward": -3.6169
+            },
+            "cheekR": {
+              "rms": 4.0416,
+              "outward": 1.2535,
+              "up": 3.3769,
+              "forward": 1.685
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              7.6903,
+              6.2528
+            ],
+            "R": [
+              8.4395,
+              7.3042
+            ]
+          }
+        },
+        {
+          "frame": 141,
+          "regions": {
+            "cornerL": {
+              "rms": 4.9042,
+              "outward": 2.018,
+              "up": 3.2055,
+              "forward": -3.1151
+            },
+            "cheekL": {
+              "rms": 3.9961,
+              "outward": 1.0009,
+              "up": 3.4174,
+              "forward": 1.6669
+            },
+            "cornerR": {
+              "rms": 4.7444,
+              "outward": 1.9616,
+              "up": 3.1055,
+              "forward": -3.0029
+            },
+            "cheekR": {
+              "rms": 3.772,
+              "outward": 0.9849,
+              "up": 3.2157,
+              "forward": 1.5688
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.2292,
+              6.9243
+            ],
+            "R": [
+              8.8879,
+              7.686
+            ]
+          }
+        },
+        {
+          "frame": 145,
+          "regions": {
+            "cornerL": {
+              "rms": 0.553,
+              "outward": 0.2412,
+              "up": 0.333,
+              "forward": -0.3699
+            },
+            "cheekL": {
+              "rms": 1.3185,
+              "outward": 0.0286,
+              "up": 1.1912,
+              "forward": 0.5024
+            },
+            "cornerR": {
+              "rms": 0.7213,
+              "outward": 0.3142,
+              "up": 0.4399,
+              "forward": -0.4774
+            },
+            "cheekR": {
+              "rms": 1.5984,
+              "outward": 0.0531,
+              "up": 1.443,
+              "forward": 0.6114
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.2784,
+              7.6396
+            ],
+            "R": [
+              8.8666,
+              8.1059
+            ]
+          }
+        },
+        {
+          "frame": 154,
+          "regions": {
+            "cornerL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekL": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cornerR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            },
+            "cheekR": {
+              "rms": 0,
+              "outward": 0,
+              "up": 0,
+              "forward": 0
+            }
+          },
+          "lidGapMm": {
+            "L": [
+              8.494,
+              8.494
+            ],
+            "R": [
+              9.1352,
+              9.1352
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -79,22 +79,23 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
-<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
+<a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#smile">Compare smiles</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
 <section id="reading">
 <video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
 <div>
-<h2>Reed · Four readings, one voice</h2>
-<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Compare the lower lip on “of May” and the glance before “knights.”</p>
+<h2>Reed · Five readings, one voice</h2>
+<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Choose “Queen” and switch between Flow and Smile to see the cheeks lift just after the mouth corners.</p>
 <div class="marks">
 <button data-reading="flow" aria-pressed="true">Flow</button>
+<button data-reading="warmth" aria-pressed="false">Smile</button>
 <button data-reading="story" aria-pressed="false">Story</button>
 <button data-reading="quiet" aria-pressed="false">Quieter</button>
 <button data-reading="mature" aria-pressed="false">Earlier</button>
 </div>
 <div class="marks">
 <button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Befell</button><button data-at="108">Of</button><button data-at="111">M in May</button>
-<button data-at="115">Smile</button><button data-at="123">Blink</button><button data-at="133">Guinevere</button><button data-at="159">Glance</button><button data-at="168">Knights</button><button data-at="220">Warning</button>
+<button data-at="115">May</button><button data-at="123">Blink</button><button data-at="136">Queen</button><button data-at="143">Guinevere</button><button data-at="159">Glance</button><button data-at="168">Knights</button><button data-at="220">Warning</button>
 </div>
 <div class="marks">
 <button id="back">−1 frame</button><button id="forward">+1 frame</button>
@@ -102,7 +103,7 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 </div>
 <output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=flow&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
 <p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the selected performance on the latest WebGL rig. Flow uses steadier hair lighting. Flow and Story have five word controls in the editor. Choose another actor to transfer the same performance.</small></p>
-<a href="evidence/flow-reading.mp4">Flow with audio</a> · <a href="evidence/flow-poses.jpg">Nine frames</a> · <a href="evidence/flow-lips.png">Lip comparison</a> · <a href="evidence/flow-glance.png">Glance</a> · <a href="evidence/flow-cast.json">Ten faces</a>
+<a href="evidence/warmth-reading.mp4">Smile with audio</a> · <a href="evidence/warmth.png">Flow above, Smile below</a> · <a href="evidence/flow-reading.mp4">Flow with audio</a> · <a href="evidence/flow-poses.jpg">Nine frames</a> · <a href="evidence/flow-lips.png">Lip comparison</a> · <a href="evidence/flow-glance.png">Glance</a> · <a href="evidence/flow-cast.json">Ten faces</a>
 <details id="releaseStudy"><summary style="cursor:pointer">Soren · From “of” to “May”</summary>
 <p>Follow the lower lip as it clears the front teeth. Each step is 1/48 of a second. The camera and speech timing stay fixed.</p>
 <div class="crops"><b>Original</b><b>Earlier lip release</b><span role="img" aria-label="Original lower lip position"></span><span role="img" aria-label="Adjusted lower lip position"></span></div>
@@ -119,6 +120,16 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <a href="evidence/quiet-reading.mp4">Quieter take</a> · <a href="evidence/brow-reading.mp4">Earlier take</a> · <a href="evidence/quiet-eyes.json">Eye measurements</a> · <a href="evidence/quiet-reading-motion.json">Lip and cheek motion</a> · <a href="evidence/quiet-poses.jpg">Nine frames</a>
 </div></details>
 </div>
+</section>
+<section id="smile">
+<h2>One smile on three faces</h2>
+<p>Reed, Imani and Soren speak the same line. Each row follows the blink, the smile on “Queen” and the return to speech before the glance. The expression starts on the actor’s left. The cheek and lower lid follow.</p>
+<a href="evidence/warmth-cast.png"><img src="evidence/warmth-cast.png" alt="Three Cycles portraits each of Reed, Imani and Soren at frames 124, 136 and 154"></a>
+<p>Edit the smile on
+<a href="../../character.html?take=flow&amp;warmth=100&amp;actor=Reed&amp;frame=136">Reed</a> ·
+<a href="../../character.html?take=flow&amp;warmth=100&amp;actor=Imani&amp;frame=136">Imani</a> ·
+<a href="../../character.html?take=flow&amp;warmth=100&amp;actor=Soren&amp;frame=136">Soren</a></p>
+<small>These five-sample Cycles frames precede temporal hair processing. <a href="evidence/warmth-motion.json">Measurements on ten faces</a> · <a href="evidence/warmth-contact.json">Reed’s tooth contact check</a></small>
 </section>
 <details><summary>Inspect the jaw release in “befell”</summary>
 <p>Frames 82–87. The top row comes from the quieter film. The bottom row tests a slower release of the lower lip and jaw with a little more lift in the upper lip. This test opens the mouth earlier on the “f” and remains separate from the film.</p>
@@ -332,6 +343,7 @@ async function source(file) {
   return sources.get(file);
 }
 const readings = {
+  warmth: ['evidence/warmth-reading.mp4', 'Smile take'],
   flow: [take.dataset.file, 'Flow take'],
   story: ['evidence/story-reading.mp4', 'Story take'],
   quiet: ['evidence/quiet-reading.mp4', 'Quieter take'],
@@ -363,7 +375,7 @@ const clamp = n => Math.max(50, Math.min(235, n));
 const frame = () => clamp(50 + Math.floor(take.currentTime * 24 + 1e-6));
 function showFrame(n) {
   document.getElementById('source').textContent = 'Frame ' + n;
-  document.getElementById('editPose').href = '../../character.html?take=' + currentReading + '&actor=Reed&frame=' + n;
+  document.getElementById('editPose').href = '../../character.html?take=' + (currentReading === 'warmth' ? 'flow&warmth=100' : currentReading) + '&actor=Reed&frame=' + n;
 }
 function seek(n) {
   take.pause();

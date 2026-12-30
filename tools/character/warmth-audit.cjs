@@ -55,6 +55,21 @@ async function audit() {
         landmarks['cheek' + side] = [...patch.values()];
       }
 
+      // Sample the lower rim at the same lateral position as the
+      // central upper rim. This is local height, not pupil visibility.
+      function gap(p, offset) {
+        const at = id => 3 * asset.src.indexOf(id + offset);
+        const top = at(1539), x = Math.abs(p[top]);
+        for (let j = 1523; j > 1508; j--) {
+          const a = at(j), b = at(j - 1);
+          const lo = Math.abs(p[a]), hi = Math.abs(p[b]);
+          if (x >= lo && x <= hi && hi > lo) {
+            const lower = p[a+1] + (p[b+1] - p[a+1]) * (x - lo) / (hi - lo);
+            return p[top+1] - lower;
+          }
+        }
+        throw Error('Central lid sample outside lower rim');
+      }
       const actors = [];
       const round = (n) => +n.toFixed(4);
       for (const recipe of recipes) {
@@ -93,7 +108,11 @@ async function audit() {
               forward: round(forward / count),
             };
           }
-          return { frame, regions };
+          const lidGapMm = {};
+          for (const [side, offset] of [['L', 2214], ['R', 0]]) {
+            lidGapMm[side] = [original, positions].map(p => round(gap(p, offset) * millimeters));
+          }
+          return { frame, regions, lidGapMm };
         });
         actor.head.traverse((object) => {
           object.geometry?.dispose();

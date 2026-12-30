@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Smile · 5fdbac5
+
+[Watch Reed](../docs/character/evidence/warmth-reading.mp4) · [Compare three faces](../docs/character/cast.html#smile) · [Edit at 136](../character.html?take=flow&warmth=100&actor=Reed&frame=136). Include warmth.mjs alongside story.mjs, studio.mjs and character.html. This control layers over Flow and exports to standard animation curves. The new shot changes 29 frames and preserves the licensed audio. See [§94](../docs/character/HANDOFF.md) for the commands. The gaze and head remain too still during this cue. Campus unchanged.
+
 ## Soren · 5922521
 
 [Inspect the V to M transition](../docs/character/cast.html#releaseStudy). Include face.mjs, performance.mjs and lips.mjs together. The same Flow track now allows extra travel for characters with more exposed front teeth. The change is confined to the full face mesh. See [§93](../docs/character/HANDOFF.md) for the measured subset. The published Reed movie is unchanged.
