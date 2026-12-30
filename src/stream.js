@@ -20,7 +20,7 @@ export function streamMural(renderer, scene, camera, url, { near = 32, far = 60 
         renderer.state.bindTexture(gl.TEXTURE_2D, raw); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, b); renderer.state.unbindTexture(); b.close(); await nap();
       }
       renderer.state.bindTexture(gl.TEXTURE_2D, raw); gl.generateMipmap(gl.TEXTURE_2D); renderer.state.unbindTexture(); URL.revokeObjectURL(im.src);
-      if (few && /512\//.test(stones.image?.src || '512/')) { const q = await new Promise((r) => new THREE.TextureLoader().load(url.replace('.webp', '_stones.png'), r, undefined, () => r(null))); if (q) { Object.assign(q, { wrapS: stones.wrapS, wrapT: stones.wrapT, minFilter: stones.minFilter, magFilter: stones.magFilter, anisotropy: stones.anisotropy, generateMipmaps: false }); renderer.initTexture(q); many = q; few.value = q; } } // one data texel per stone and joint
+      if (few && /512\//.test(stones.image?.src || '512/')) { const q = await new Promise((r) => new THREE.TextureLoader().load(url.replace('.webp', '_stones.png'), r, undefined, () => r(null))); if (q) { Object.assign(q, { wrapS: stones.wrapS, wrapT: stones.wrapT, minFilter: stones.minFilter, magFilter: stones.magFilter, anisotropy: stones.anisotropy, generateMipmaps: false }); q.userData.exact = true; renderer.initTexture(q); many = q; few.value = q; } } // one data texel per stone and joint
       hi = t; mesh.material.map = t;
     } catch (e) { console.warn('mural', e); busy = null; return; }
     busy = false;
