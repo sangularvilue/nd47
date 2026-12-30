@@ -4,6 +4,7 @@
 // Galvin's greenhouse: a glass lean-to on a brick base with an open terrace round it, the base rounded at its east end; Indiana imagery 2022, lidar 2017 (base 9.9 m, glass 13.8 falling to 11.7).
 // Rolfs Recreation: a half-round porch 5 m high, over it a glass-roofed passage 12 m high that runs back over the hall, two low rooms with pebbled roofs at the west corners; Indiana imagery 2022, lidar 2017.
 // The shelter: a translucent half-barrel 15 m long on posts, seven tables: Indiana imagery 2022; its height (2.6 m) and posts assumed.
+// East plant: four wide windows high in the south wall, two lagged pipes from there to the cold-water tank, a white tank at the north-east corner; Indiana imagery 2022; heights assumed.
 // Assumed: the doors, windows and brick of the porch of Rolfs, the glass over its doors; the look of the doors of Radiation Research, the closed walls of its top storey, that the base of the greenhouse has no windows, the glazing bars of its upright sides.
 import { W } from '../geo.js';
 import { baseOf, TER } from '../terrain.js';
@@ -11,7 +12,7 @@ import { Face, turn, shade, LIME, LIME_D, U, B } from './eastparts.js';
 import { STEEL, leaf, lobby, sill } from './hardware.js';
 import { box, look, reworker } from './easthalls.js';
 
-const RAD = 16109829, GALVIN = 16109842, REC = 16461612, GRACE = 152170414, MCE = 1210825305;
+const RAD = 16109829, GALVIN = 16109842, REC = 16461612, GRACE = 152170414, MCE = 1210825305, PLANT = 986070427;
 const line = (P, d, at, a, c) => { const F = look(P, d, at, (a + c) / 2, c - a), up = d === 'E' || d === 'S'; return [F, (x) => (up ? x - a : c - x)]; };
 const PALE = [0.47, 0.435, 0.365], PALE_D = [0.39, 0.36, 0.30], DK = [0.035, 0.034, 0.033], CONC = [0.40, 0.385, 0.35];
 
@@ -48,7 +49,7 @@ function radiation(b, gbs) {
   for (const [d, at, a, c, n, ...doors] of SIDES) {
     const [F] = line(P, d, at, a, c), p = F.L / n, open = (i) => doors.some(([k, m]) => i >= k && i < m);
     for (let s = 0; s < 3; s++) { const y = s * R.st, g0 = y + 1.75, g1 = y + 3.6, bay = [];
-      for (let i = 0; i < n; i++) { if (!s && open(i)) continue; F.flat(G, i * p, (i + 1) * p, g0, g1, -0.2, [1, 1, 1]); if (bay.length && bay.at(-1)[1] === i) bay.at(-1)[1] = i + 1; else bay.push([i, i + 1]); }
+      for (let i = 0; i < n; i++) { if (!s && open(i)) continue; F.flat(G, i * p, (i + 1) * p, g0, g1 + 0.3, -0.2, [1, 1, 1]); if (bay.length && bay.at(-1)[1] === i) bay.at(-1)[1] = i + 1; else bay.push([i, i + 1]); }
       for (const [i, j] of bay) { F.box(T, i * p, j * p, -0.22, 0, s ? y - 0.35 : -1.5, g0, PALE_D, false, false); F.flat(D, i * p, j * p, g0, g0 + 0.07, -0.18, DK); F.flat(D, i * p, j * p, g1 - 0.06, g1, -0.18, DK); }
       if (s === 0) for (const [k, m] of doors) F.box(T, k * p, m * p, -0.22, 0, g1 - 0.05, g1 + 0.02, PALE_D, false, false); }
     F.box(T, -0.02, F.L + 0.02, -0.3, 0.04, 3 * R.st - 0.35, R.top, PALE); F.box(T, -0.06, F.L + 0.06, -0.32, 0.08, R.top, R.top + 0.07, [0.6, 0.59, 0.56]);
@@ -105,8 +106,16 @@ function picnic(b, gbs) {
 }
 function shelter(b, gbs) {
   const T = gbs.trim, D = gbs.detail || T, F = new Face(...SHED), L = F.L, z = Math.min(TER.h(...SHED[0]), TER.h(...SHED[1])) - baseOf(b), S = [0.42, 0.43, 0.44], SKY = [0.55, 0.60, 0.62], n = 6, at = (i) => { const a = Math.PI * (0.06 + 0.62 * i / n); return [1.9 - Math.cos(a) * 2.1 - 1.9, 1.05 + Math.sin(a) * 1.55]; };
-  for (let i = 0; i < n; i++) { const [o0, h0] = at(i), [o1, h1] = at(i + 1), v = [F.P(0, -o0, z + h0), F.P(L, -o0, z + h0), F.P(L, -o1, z + h1), F.P(0, -o1, z + h1)]; T.quad(...v, ...U, SKY); T.quad(v[1], v[0], v[3], v[2], ...U, shade(SKY, 0.8)); }
+  for (let i = 0; i < n; i++) { const [o0, h0] = at(i), [o1, h1] = at(i + 1), v = [F.P(0, -o0, z + h0), F.P(L, -o0, z + h0), F.P(L, -o1, z + h1), F.P(0, -o1, z + h1)]; T.quad(...v, ...U, SKY); T.quad(v[1], v[0], v[3], v[2], ...U, [0.78, 0.80, 0.86]); }
   for (let k = 0; k <= 10; k++) { const s = L * k / 10; for (let i = 0; i < n; i++) { const [o0, h0] = at(i), [o1, h1] = at(i + 1); D.quad(F.P(s - 0.03, -o0 + 0.02, z + h0 + 0.03), F.P(s + 0.03, -o0 + 0.02, z + h0 + 0.03), F.P(s + 0.03, -o1 + 0.02, z + h1 + 0.03), F.P(s - 0.03, -o1 + 0.02, z + h1 + 0.03), ...U, S); } if (k % 2 === 0) F.box(T, s - 0.05, s + 0.05, -at(0)[0] - 0.05, -at(0)[0] + 0.05, z - 0.2, z + at(0)[1], S, false, true); }
 }
-export function drawClose(b, gbs, tint) { if (b.id === REC) passage(b, gbs, tint); else if (b.id === GRACE) picnic(b, gbs); else if (b.id === MCE) shelter(b, gbs); else if (b.id === RAD) radiation(b, gbs); else if (b.id === GALVIN) greenhouse(b, gbs, tint); }
-export const closeSolids = (b) => (b.id === GALVIN ? [BASE] : b.id === REC ? [ARC.map((p) => turn(b.ax)(...p))] : b.id === GRACE ? TABLES.map(([x, y]) => [[x - 0.8, y - 0.8], [x + 0.8, y - 0.8], [x + 0.8, y + 0.8], [x - 0.8, y + 0.8]]) : b.id === MCE ? [[[675.9, 45.1], [691.7, 46], [691.7, 46.4], [675.9, 45.5]]] : null);
+// the east plant from the south and north-east
+function plant(b, gbs) {
+  const T = gbs.trim, D = gbs.detail || T, G = gbs.glass || gbs.units, F = new Face([743.3, 449.9], [775.3, 449.9]), base = baseOf(b), TIN = [0.50, 0.51, 0.52], STUCCO = [0.62, 0.61, 0.58];
+  for (const [a, c] of [[2.2, 7.4], [9.1, 13.9], [16.2, 21], [23.3, 28.2]]) { F.box(T, a - 0.2, c + 0.2, 0, 0.07, 6.95, 9.3, LIME, false, false); const n = 4, w = (c - a) / n; for (let i = 0; i < n; i++) { F.flat(G, a + i * w, a + (i + 1) * w, 7.1, 9.1, 0.08, [1, 1, 1]); F.box(D, a + i * w - 0.03, a + i * w + 0.03, 0.07, 0.12, 7.1, 9.1, DK, false, false); } for (const y of [7.1, 8.4, 9.04]) F.box(D, a, c, 0.07, 0.12, y, y + 0.06, DK, false, false); }
+  const tube = (pts, r, col) => { const n = gbs.lite ? 6 : 10; for (let k = 0; k + 1 < pts.length; k++) { const A = pts[k], C = pts[k + 1], d = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], L = Math.hypot(...d), e = d.map((v) => v / L), p = Math.abs(e[1]) > 0.9 ? [1, 0, 0] : [-e[2], 0, e[0]], l = Math.hypot(...p), u = p.map((v) => v / l), v = [e[1] * u[2] - e[2] * u[1], e[2] * u[0] - e[0] * u[2], e[0] * u[1] - e[1] * u[0]], at = (q, i) => { const t = i / n * Math.PI * 2, c = Math.cos(t) * r, s = Math.sin(t) * r; return [0, 1, 2].map((j) => q[j] + u[j] * c + v[j] * s); }; for (let i = 0; i < n; i++) T.quad(at(A, i), at(A, i + 1), at(C, i + 1), at(C, i), ...U, col); } };
+  for (const [x0, x1, y1] of [[768.2, 766.6, 444.8], [771.7, 768.2, 443]]) { const z = TER.h(x0, 446) - base; tube([W([x0, 449.9], z + 4.2), W([x0, 447.6], z + 4.2), W([x0, 446.9], z + 3.6), W([x0, 446.6], z + 1.5), W([(x0 + x1) / 2, 445.8], z + 1.1), W([x1, y1], z + 1.1)], 0.42, TIN); }
+  { const [x, y, q] = [775.2, 492.7, 1.75], z = TER.h(x, y) - base, n = 16, at = (i, k, h) => [x + Math.cos(i / n * 6.2832) * k, z + h, -(y + Math.sin(i / n * 6.2832) * k)]; for (let i = 0; i < n; i++) { T.quad(at(i, q, -0.3), at(i + 1, q, -0.3), at(i + 1, q, 4.2), at(i, q, 4.2), ...U, STUCCO); T.quad(at(i, q, 4.2), at(i + 1, q, 4.2), at(i + 1, 0.3, 4.9), at(i, 0.3, 4.9), ...U, shade(STUCCO, 1.05)); } }
+}
+export function drawClose(b, gbs, tint) { if (b.id === PLANT) plant(b, gbs); else if (b.id === REC) passage(b, gbs, tint); else if (b.id === GRACE) picnic(b, gbs); else if (b.id === MCE) shelter(b, gbs); else if (b.id === RAD) radiation(b, gbs); else if (b.id === GALVIN) greenhouse(b, gbs, tint); }
+export const closeSolids = (b) => (b.id === GALVIN ? [BASE] : b.id === REC ? [ARC.map((p) => turn(b.ax)(...p))] : b.id === GRACE ? TABLES.map(([x, y]) => [[x - 0.8, y - 0.8], [x + 0.8, y - 0.8], [x + 0.8, y + 0.8], [x - 0.8, y + 0.8]]) : b.id === PLANT ? [[[773.5, 491], [777, 491], [777, 494.4], [773.5, 494.4]], [[766.4, 443], [772.2, 443], [772.2, 449.9], [767.7, 449.9]]] : b.id === MCE ? [[[675.9, 45.1], [691.7, 46], [691.7, 46.4], [675.9, 45.5]]] : null);
