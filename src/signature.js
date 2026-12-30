@@ -4,6 +4,7 @@
 // "double archway", magazine.nd.edu/stories/hall-portrait-howard; "covered archway", tour.nd.edu/locations/law-school; "arched opening through the first floor", residentiallife.nd.edu.
 // Log Chapel: "hand-hewn with a broadaxe", archives.nd.edu/ringel/art25.htm; "one-room cabin with an attic", mcgrathblog.nd.edu. Door, windows and the grey of the logs: tour.nd.edu/locations/log-chapel, drawn in signature/northquad.js.
 // Assumed, for want of a photograph we may use: width, height and pointed shape of these arches, their plain stone surround.
+import { drawnDoors, niche } from './signature/drawndoors.js';
 import { preparePaving } from './signature/paving.js';
 import { roofHues } from './signature/odds.js';
 import { W } from './geo.js';
@@ -64,11 +65,12 @@ export function prepareSignature(data) {
     b.passage = p;
     data.doors = (data.doors || []).filter((d) => d[5] !== b.id || Math.abs(at(d[0], d[1])[1]) > p.w / 2 + 0.6); // where a walk met the closed wall a door was assumed
   }
-  prepareHoward(data); prepareYards(data);
+  prepareHoward(data); drawnDoors(data); prepareYards(data);
 }
 
 // Solid boxes of a building with an archway: the wing the passage crosses falls into two. o: a wing's four corners
-export function solids(b, o) {
+export const solids = (b, o) => (b.leaves ? solidsOf(b, o).flatMap((r) => niche(b, r)) : solidsOf(b, o));
+function solidsOf(b, o) {
   if (b.law) return lawBoxes(b, o); const n = eastBite(b); if (n) return [bite(o, n)]; if (b.sq) return [quadBites(b).reduce(bite, o)]; const p = b.passage; if (!p) return [o]; const at = (q) => [(q[0] - p.a[0]) * p.e[0] + (q[1] - p.a[1]) * p.e[1], (q[0] - p.a[0]) * p.t[0] + (q[1] - p.a[1]) * p.t[1]], l = o.map(at);
   const s = l.map((q) => q[0]), c = l.map((q) => q[1]), S = [Math.min(...s), Math.max(...s)], C = [Math.min(...c), Math.max(...c)], h = p.w / 2; if (C[0] >= h || C[1] <= -h) return [o];
   const box = (a, d) => [p.on(S[0], a), p.on(S[1], a), p.on(S[1], d), p.on(S[0], d)]; return [...(C[0] < -h - 0.05 ? [box(C[0], -h)] : []), ...(C[1] > h + 0.05 ? [box(h, C[1])] : [])];
@@ -77,7 +79,7 @@ const HERO = new Set([16214784, 16135449]); // St Edward's, LaFortune: parts add
 // a recess cut out of the edge of a box it opens on: its first and last corner lie on that edge
 function bite(o, n) { for (let i = 0; i < o.length; i++) { const a = o[i], c = o[(i + 1) % o.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), s = (p) => ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / L, d = (p) => Math.abs((p[0] - a[0]) * (c[1] - a[1]) - (p[1] - a[1]) * (c[0] - a[0])) / L, f = n[0], l = n[n.length - 1]; if (d(f) > 0.15 || d(l) > 0.15 || Math.min(s(f), s(l)) < 0 || Math.max(s(f), s(l)) > L) continue; return [...o.slice(0, i + 1), ...(s(f) < s(l) ? n : [...n].reverse()), ...o.slice(i + 1)]; } return o; }
 // the posts of the porch
-export const posts = (b) => [...postsOf(b), ...looseSolids(b), ...footSolids(b)];
+export const posts = (b) => { const l = [...postsOf(b), ...looseSolids(b), ...footSolids(b)]; return b.leaves ? l.flatMap((o) => niche(b, o).map((r) => (r === o || !o.low ? r : Object.assign(r, { low: true })))) : l; };
 const postsOf = (b) => midSolids(b) || eastSolids(b) || (b.sq ? quadSolids(b) : b.parts || HERO.has(b.id) ? northSolids(b) : b.passage?.own ? lyonsSolids(b) : b.id === MORRISSEY ? morrisseySolids(b) : b.id === LAWSCHOOL ? lawSolids(b) : b.id === COLEMAN ? colemanSolids(b) : b.passage?.twin ? howardSolids(b) : b.id === BADIN ? badinSolids(b) : b.walsh ? walshSolids(b) : []);
 // where St Joseph stands: plan point, height above the building's base, the way he looks
 export function lyonsStatue(data) { const b = data.buildings.find((q) => q.id === LYONS_BLOCK), p = b?.passage; return p ? lyonsStand(b) : null; }

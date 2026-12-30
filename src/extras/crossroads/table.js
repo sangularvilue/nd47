@@ -92,7 +92,7 @@ export const TABLE = {
   },
   // ---------------------------------------------------------------------------------------------------- east: the survey shows the same steps as Duncan's, mirrored
   16075175: {
-    name: 'Corbett', doors: [],
+    name: 'Corbett', doors: [], ownDoors: [[561.5, -546.0, 1, 0], [561.8, -469.2, 1, 0], [547.6, -581.0, 0, -1, 0], [547.95, -434.4, 0, 1, 0]], // the two porches of the east side, the steel doors of the ends
     lids: [
       [556.0, 559.4, -573.5, -551.6, 12.4, 13.2, 2, 'E'], [556.0, 559.4, -463.5, -444.5, 12.4, 13.2, 2, 'E'], [545.0, 549.9, -581.0, -573.5, 12.4, 13.2, 2, 'S'], [545.8, 549.9, -444.5, -434.4, 12.4, 13.2, 2, 'N'], [556.0, 559.6, -540.4, -475.0, 17.4, 18.2, 2, 'E'],
       [549.7, 561.0, -582.4, -573.4, 14.6, 15.6, 0, 'WENS'], [549.9, 561.4, -444.5, -432.0, 14.6, 15.6, 0, 'WENS'], [556.0, 561.5, -551.6, -540.4, 17.0, 17.9, 0, 'ENS'], [556.0, 561.8, -475.0, -463.4, 17.0, 17.9, 0, 'ENS'],
@@ -182,7 +182,8 @@ export function settle(data) {
     b.askew = P.filter((q) => q.a).flatMap(({ at, lids }) => lids.map(([x0, x1, y0, y1]) => [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)])); // their true plan, for whoever walks against them (src/world.js)
     b.w = P.flatMap(({ at, fronts }) => fronts.map(([side, p, a, c, z0, z1]) => { const s = side === 'W' || side === 'N', [u, v] = s ? [c, a] : [a, c], P = (q) => (side === 'W' || side === 'E' ? at(p, q) : at(q, p)); return [...P(u), ...P(v), z0 < 0 ? -1 : z0, z1, 0]; }));
     const turn = ([x, y, nx, ny], main) => { const c = Math.cos(b.ax || 0), s = Math.sin(b.ax || 0); return [...at(x, y), nx * c - ny * s, nx * s + ny * c, main, b.id]; };
-    if (data.doors) data.doors = [...data.doors.filter((d) => d[5] !== b.id), ...T.doors.map((d) => turn(d, b.id === 16108939 ? 0 : 1)), ...(T.ownDoors || []).map((d) => turn(d, 1))];
+    b.leaves = (T.ownDoors || []).map((d) => turn(d, 1).slice(0, 4)); // for the notches of src/signature/drawndoors.js
+    if (data.doors) data.doors = [...data.doors.filter((d) => d[5] !== b.id), ...T.doors.map((d) => turn(d, b.id === 16108939 ? 0 : 1)), ...(T.ownDoors || []).map((d) => turn(d, d[4] ?? 1))];
   }
 }
 // doorways that are drawn as part of the front
