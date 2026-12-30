@@ -67,7 +67,7 @@ export class AtmosphereEffect extends Effect {
         ['uProjInv', new THREE.Uniform(new THREE.Matrix4())], ['uCamWorld', new THREE.Uniform(new THREE.Matrix4())], ['uCamPos', new THREE.Uniform(new THREE.Vector3())],
         ['uSun', new THREE.Uniform(sunDir.clone().normalize())], ['uFar', new THREE.Uniform(camera.far)], ['uDensity', new THREE.Uniform(density)], ['uFalloff', new THREE.Uniform(falloff)],
         ['uSunRad', new THREE.Uniform(new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity))], ['uGround', new THREE.Uniform(groundY)],
-        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uCloud', new THREE.Uniform(1)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())], ['uRim', new THREE.Uniform(0)], ...(lakes ? [['uLakes', new THREE.Uniform(lakes)], ['uLakeAir', new THREE.Uniform(0.0006)]] : []),
+        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uCloud', new THREE.Uniform(1)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())], ['uRim', new THREE.Uniform(0)], ...(lakes ? [['uLakes', new THREE.Uniform(lakes)], ['uLakeAir', new THREE.Uniform(0.0003)]] : []),
       ]),
     });
     this.cam = camera; this.volume = volume;
