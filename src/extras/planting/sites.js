@@ -25,7 +25,7 @@ const [B, C, W] = ['bigyew', 'yewcone', 'yewbroad'], DOOR = [[-15.3, -347.4, 3.3
 const YEWS = [[-47.3, -349.6, 2.9, W], [-43.8, -349.4, 2.5, B], [-40.3, -349.3, 3.2, C], [-36.8, -349.2, 2.7, B], [-33.3, -349, 2.4, W], [-29.8, -348.9, 3.1, B], [-26.3, -348.8, 2.6, C], [-22.8, -348.7, 3.3, B], [-19.3, -348.5, 2.7, W],
   [-77.6, -352.4, 2.8, B], [-80.7, -352.4, 3, C], [-84, -351.9, 3.7, W], [-87.3, -352.4, 3, B], [-102.6, -353.7, 2.6, C], [-105.6, -353.8, 3, B], [-108.8, -353.9, 3.3, W], [-112.2, -354, 3.5, C], ...DOOR];
 // Sandner Hall: round bushes at the corners of the brick floor before the porch, larger ones across the walk on its south side: [x, y, height, kind]
-const SANDNER = [[-70, 69.7, 1.3, 'round'], [-70.3, 62.6, 1.2, 'round'], [-68, 70.6, 1.2, 'viburnum'], [-68.6, 57.3, 1.25, 'round'], [-66.2, 57.2, 1.6, 'viburnum'], [-64.3, 57.4, 1.75, 'viburnum'], [-62.7, 57.1, 1.6, 'viburnum']];
+const SANDNER = [[-70, 69.7, 1.3, 'round'], [-71.4, 60.9, 1.2, 'round'], [-68, 70.6, 1.2, 'viburnum'], [-68.6, 57.3, 1.25, 'round'], [-66.2, 57.2, 1.6, 'viburnum'], [-64.3, 57.4, 1.75, 'viburnum'], [-62.7, 57.1, 1.6, 'viburnum']];
 const TALL = { round: 1.14, viburnum: 1.3 };
 
 // north-east of the memorial fountain: five young trees on their survey, 5.8 to 6.4 m, crowns 3 to 4 m wide, nothing below 2.4 m (lidar 2017, still there on the aerial of 2022); the kind is assumed
