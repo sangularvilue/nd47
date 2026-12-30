@@ -6,6 +6,8 @@ import { Face, turn, U, shade } from './eastparts.js';
 import { nameOn } from './names.js';
 export const EAST = 152170426, WESTHALL = 16568209;
 const BRONZE = [0.062, 0.052, 0.044], PANEL = [0.066, 0.055, 0.046], ROWS = [3.85, 6.95, 10.05], W = 1.25, H = 1.55, HALF = 1.15, SLOT = 0.94, OUT = 0.42, TOP = 12.6, FOOT = 2.72, GROUP = HALF + SLOT;
+// the panels between the storeys: dull dark metal; on the stone's builder they shone pale in a low sun
+const dull = (F, gbs, a, c, z, rows) => { for (const [y0, y1] of rows) (gbs.siding || gbs.trim).quad(F.P(a, z, y0), F.P(c, z, y0), F.P(c, z, y1), F.P(a, z, y1), [0.3, 0.3], [0.302, 0.3], [0.302, 0.302], [0.3, 0.302], [0.034, 0.029, 0.025]); };
 const near = (p, u, v) => Math.abs(p[0] - u) + Math.abs(p[1] - v) < 0.4;
 // what stands where along a wall: middles of the pier groups, of the windows, stretches of dark glass on the ground, the glazed corner, the entrance
 function layout(id, p, q, L) {
@@ -39,14 +41,14 @@ export function drawPasquerilla(P, gbs, tint, b) {
     for (const [a, c] of o.open) { const n = Math.max(2, Math.round((c - a) / 1.45)); F.fill(gbs, { a, b: c, y0: 0.3, y1: 2.45 }, 0, { z: 0.5, gb: B, rev: tint, frame: BRONZE, t: 0.08, w: 0.07, nx: Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), ny: [1.85], sill: null }); }
     for (const m of o.piers) {
       F.box(B, m - HALF, m + HALF, 0, OUT, -1.5, TOP - 0.02, tint, true);
-      for (const e of [-1, 1]) { const c = m + e * (HALF + SLOT / 2); F.box(T, c - SLOT / 2, c + SLOT / 2, 0, 0.26, FOOT, TOP - 0.02, BRONZE);
+      for (const e of [-1, 1]) { const c = m + e * (HALF + SLOT / 2); F.box(T, c - SLOT / 2, c + SLOT / 2, 0, 0.26, FOOT, TOP - 0.02, BRONZE); dull(F, gbs, c - SLOT / 2, c + SLOT / 2, 0.272, [[FOOT, ROWS[0] - 0.25], [ROWS[0] + 1.6, ROWS[1] - 0.25], [ROWS[1] + 1.6, ROWS[2] - 0.25], [ROWS[2] + 1.6, TOP - 0.1]]);
         for (const y of ROWS) { F.flat(G, c - 0.38, c + 0.38, y - 0.25, y + 1.6, 0.27, one); F.box(N, c - 0.38, c + 0.38, 0.26, 0.29, y + 0.42, y + 0.47, BRONZE); for (const k of [-1, 1]) F.box(N, c + k * 0.4 - 0.03, c + k * 0.4 + 0.03, 0.26, 0.31, y - 0.3, y + 1.65, BRONZE); F.box(N, c - SLOT / 2, c + SLOT / 2, 0.26, 0.285, y - 0.34, y - 0.27, PANEL); } }
       F.box(T, m - HALF - 0.04, m + HALF + 0.04, -0.3, OUT + 0.05, TOP - 0.1, TOP + 0.13, BRONZE); }
     F.box(T, -0.05, F.L + 0.05, -0.35, 0.06, TOP - 0.1, TOP + 0.12, BRONZE); // the edge of the roof
     if (o.glazed) { const [a, c] = o.glazed, w = (c - a) / 2; F.flat(T, a, c, -0.5, 12.5, 0.1, BRONZE, true); for (const y of ROWS) for (let i = 0; i < 2; i++) { F.flat(G, a + i * w + 0.07, a + (i + 1) * w - 0.07, y - 0.45, y + 0.35, 0.13, one); F.flat(G, a + i * w + 0.07, a + (i + 1) * w - 0.07, y + 0.45, y + 1.65, 0.13, one); } for (const s of [a, a + w, c]) F.box(T, s - 0.05, s + 0.05, 0, 0.2, -0.5, 12.5, BRONZE); }
     if (o.tower) { const [a, c] = o.tower, y = b.id === EAST ? 15.4 : 14.5; F.box(B, a, c, -0.4, 0.75, -1.5, y, tint, true); F.box(T, a - 0.05, c + 0.05, -0.45, 0.8, y - 0.08, y + 0.14, BRONZE); }
     if (o.door) { // bronze panels over the recessed entrance, ribbons of windows two panes high
-      const [a, c] = o.door, z = 0.3, n = 8, w = (c - a) / n; F.box(T, a, c, 0, z, FOOT, TOP + 0.05, PANEL);
+      const [a, c] = o.door, z = 0.3, n = 8, w = (c - a) / n; F.box(T, a, c, 0, z, FOOT, TOP + 0.05, PANEL); dull(F, gbs, a, c, z + 0.012, [[FOOT, ROWS[0] - 0.12], [ROWS[0] + 1.62, ROWS[1] - 0.12], [ROWS[1] + 1.62, ROWS[2] - 0.12], [ROWS[2] + 1.62, TOP + 0.05]]);
       for (const y of ROWS) { F.flat(T, a + 0.1, c - 0.1, y - 0.12, y + 1.62, z + 0.004, BRONZE); for (let i = 0; i < n; i++) for (const [p, r] of [[y - 0.05, y + 0.55], [y + 0.63, y + 1.55]]) F.flat(G, a + i * w + (i ? 0.04 : 0.14), a + (i + 1) * w - (i < n - 1 ? 0.04 : 0.14), p, r, z + 0.01, one); F.box(N, a + 0.1, c - 0.1, z, z + 0.05, y + 0.56, y + 0.62, BRONZE); }
       for (let i = 0; i <= n; i++) F.box(N, a + i * w - 0.025, a + i * w + 0.025, z, z + 0.055, FOOT, TOP, BRONZE);
       const h = { a: a + 0.5, b: c - 0.5, y0: -0.4, y1: 2.55 }; F.fill(gbs, h, 0, { z: 1.7, gb: B, rev: tint, frame: BRONZE, t: 0.09, w: 0.09, nx: [1, 2, 3, 4, 5].map((i) => i / 6), ny: [2.12], sill: null }); T.quad(F.P(h.a, 0, 0.02), F.P(h.b, 0, 0.02), F.P(h.b, -1.7, 0.02), F.P(h.a, -1.7, 0.02), ...U, [0.36, 0.34, 0.31]); T.quad(F.P(h.a, -1.7, 2.54), F.P(h.b, -1.7, 2.54), F.P(h.b, 0, 2.54), F.P(h.a, 0, 2.54), ...U, [0.3, 0.29, 0.27]);
