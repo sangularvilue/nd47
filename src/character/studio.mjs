@@ -13,7 +13,9 @@ audio.loop = true;
 audio.muted = true;
 const query = new URLSearchParams(location.search);
 const testing = query.has('test');
-const story = query.get('take') === 'story';
+const flow = query.get('take') === 'flow';
+const story = flow || query.get('take') === 'story';
+if (flow) s.level = 'film';
 const quiet = story || query.get('take') === 'quiet';
 const ages = query.get('take') === 'ages' || (quiet && query.get('cast') === 'ages');
 s.filmAngle = quiet;
@@ -337,8 +339,11 @@ const eyeHistory = [];
 const eyeSliders = ['eyeHorizontal', 'eyeVertical', 'eyeRelax'];
 const eyeUnits = [180 / Math.PI, 180 / Math.PI, 100];
 let eyeDrag = null;
+function eyeLayer() {
+  return clip.tracks.gazeX || clip.tracks.gazeY || clip.delivery.eyeAdjustments ? 'eyeAdjustments' : 'eyeKeys';
+}
 function eyeState() {
-  const keys = clip.delivery.eyeKeys || [];
+  const keys = clip.delivery[eyeLayer()] || [];
   const index = keys.findIndex(([t]) => Math.abs(t - cursor) <= 0.00051);
   const t = keys[index]?.[0] ?? Math.min(cursor, clip.duration * (1 - Number.EPSILON));
   return { keys, index, t };
@@ -359,8 +364,8 @@ function showEyes() {
   $('eyeNext').disabled = !keys.some(([at]) => at > t);
 }
 function setEyes(keys) {
-  if (keys.length) clip.delivery.eyeKeys = keys;
-  else delete clip.delivery.eyeKeys;
+  if (keys.length) clip.delivery[eyeLayer()] = keys;
+  else delete clip.delivery[eyeLayer()];
   stage.render(cursor, true);
   showEyes();
 }
@@ -527,7 +532,7 @@ if (audition) {
     other.textContent = ages ? 'Older adults' : 'Age range';
     other.title = 'Load the other presets at the same frame. Save edits first.';
     const destination = () => {
-      const next = new URLSearchParams({ take: accentValues ? 'story' : 'quiet', actor: base.name,
+      const next = new URLSearchParams({ take: accentValues ? (flow ? 'flow' : 'story') : 'quiet', actor: base.name,
         frame: Math.floor(cursor * 24 + 1e-6), mix: $('articulation').value });
       if (accentValues) next.set('accents', accentValues.join(','));
       if (!ages) next.set('cast', 'ages');
@@ -697,13 +702,13 @@ if (audition) {
   let take = await (await fetch(quiet ? './assets/character/quiet-track.json' : './assets/character/audition-track.json')).json();
   let mixer;
   if (story) {
-    const performance = await (await fetch('./assets/character/story-track.json')).json();
+    const performance = await (await fetch(flow ? './assets/character/flow-track.json' : './assets/character/story-track.json')).json();
     mixer = storyMixer(take, performance);
     take = { ...performance, tracks: mixer.tracks };
   }
   if (quiet && /^(100|[1-9]?[0-9])$/.test(query.get('mix')))
     take.delivery.articulationMix = Number(query.get('mix')) / 100;
-  await performanceClip(take, story ? 'Story · estimated timing' :
+  await performanceClip(take, flow ? 'Flow · estimated timing' : story ? 'Story · estimated timing' :
     quiet ? 'Quiet delivery · estimated timing' : 'Cast study · same reading · Save JSON to keep edits', mixer);
   if (story) {
     $('accents').closest('details').open = true;

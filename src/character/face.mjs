@@ -585,6 +585,9 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     seatLids?.(dynamic, values);
     seatIncisors?.(dynamic, values.incisorContact, values.autoSeal, values.incisorExit);
     seatLips?.(dynamic, values.autoSeal);
+    // A contact midpoint can clear the incisor tips but still intersect
+    // the curved crown at the edges of the gesture.
+    if (values.incisorGuard) seatIncisors?.(dynamic, 0, 0, values.incisorGuard);
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
     // A shared fixation approximately one metre away. The visual axis

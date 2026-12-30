@@ -1,12 +1,13 @@
 const { runCache } = require('./browser.cjs');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const expected = require('../../assets/character/story-track.json');
+const reading = process.env.READING_TAKE || 'story';
+const expected = require('../../assets/character/' + reading + '-track.json');
 const quiet = require('../../assets/character/quiet-track.json');
 
 runCache(async page => {
   const url = new URL(page.url());
-  url.search = '?test=1&take=story&actor=Reed&frame=82';
+  url.search = '?test=1&take=' + reading + '&actor=Reed&frame=82';
   await page.setViewportSize({ width: 960, height: 720 });
   await page.goto(url.href);
   await page.waitForFunction(() => window.ready);
@@ -32,11 +33,24 @@ runCache(async page => {
   await page.locator('#otherCast').focus();
   const href = new URL(await page.locator('#otherCast').getAttribute('href'), url);
   assert.equal(href.searchParams.get('accents'), '100,100,0,100,100');
-  assert.equal(href.searchParams.get('take'), 'story');
+  assert.equal(href.searchParams.get('take'), reading);
+  await page.locator('#eyePanel summary').click();
+  const gaze = () => page.evaluate(async () => {
+    const {sample} = await import('./src/character/performance.mjs');
+    return sample(test.stage.actor.clip,135/24).gazeX;
+  });
+  const before = await gaze();
+  await page.locator('#eyeHorizontal').fill('4');
+  assert.ok(Math.abs(await gaze() - before - 4*Math.PI/180) < 1e-7);
+  await page.click('#eyeUndo');
+  assert.equal(await gaze(),before);
+  await page.locator('#eyeHorizontal').fill('3');
   const download = page.waitForEvent('download');
   await page.click('#saveTracks');
   const saved = JSON.parse(readFileSync(await (await download).path()));
   assert.equal(saved.tracks.browInnerUp_L[270][1], edited.brow);
+  assert.equal(saved.delivery.eyeAdjustments.length,1);
+  assert.deepEqual(saved.tracks.gazeX,expected.tracks.gazeX);
   assert.deepEqual(saved.tracks.jawOffset, expected.tracks.jawOffset);
   await page.click('#resetAccents');
   assert.deepEqual(await snapshot(), start);

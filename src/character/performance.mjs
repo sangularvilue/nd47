@@ -62,17 +62,17 @@ export function checkPerformance(c, keys) {
               Math.abs(row[1]) <= 1 &&
               Math.abs(row[2]) <= 1,
           ))) ||
-      (d.eyeKeys !== undefined &&
-        (!Array.isArray(d.eyeKeys) ||
-          !d.eyeKeys.length ||
-          !d.eyeKeys.every(
+      [d.eyeKeys, d.eyeAdjustments].some((keys) => keys !== undefined &&
+        (!Array.isArray(keys) ||
+          !keys.length ||
+          !keys.every(
             (row, i) =>
               Array.isArray(row) &&
               row.length === 4 &&
               row.every(Number.isFinite) &&
               row[0] >= 0 &&
               row[0] < c.duration &&
-              (!i || row[0] > d.eyeKeys[i - 1][0]) &&
+              (!i || row[0] > keys[i - 1][0]) &&
               Math.abs(row[1]) <= 0.25 &&
               Math.abs(row[2]) <= 0.25 &&
               row[3] >= 0 &&
@@ -552,11 +552,28 @@ export function sample(clip, seconds, talk = true) {
     }
   // An additive edit leaves phoneme contact active. Absolute jawOpen
   // and mouthClose imports still own their own closures.
-  if (incisorExit && clip.tracks.incisorContact) values.incisorExit = incisorExit;
+  if (talk && releaseFricatives && clip.tracks.incisorContact) {
+    if (incisorExit) values.incisorExit = incisorExit;
+    else values.incisorGuard = smooth(0.015, 0.25, values.incisorContact);
+  }
   if (values.jawOffset) values.jawOpen = clamp(values.jawOpen + values.jawOffset);
   // Compensate the authored turn for the automatic fixation only. Imported
   // gaze channels are expressed relative to the head and remain unchanged.
   if (delivery && !clip.tracks.gazeX) values.gazeX -= values.torsoYaw || 0;
+  // Corrections to baked tracks are additive and evaluated last. The
+  // procedural layer may already have been included in the imported keys.
+  if (delivery?.eyeAdjustments) {
+    const [x, y, relax] = eyeOffset(delivery.eyeAdjustments, t);
+    values.gazeX += x;
+    values.gazeY += y;
+    for (const side of ['L', 'R']) {
+      const blink = 'eyeBlink_' + side;
+      values[blink] += (1 - values[blink]) * 0.135 * relax;
+      values['eyeWide_' + side] *= 1 - relax;
+      values['browInnerUp_' + side] *= 1 - 0.32 * relax;
+      values['browOuterUp_' + side] *= 1 - 0.32 * relax;
+    }
+  }
   if (talk && clip.targets) {
     values.targets = {};
     for (const [name, track] of Object.entries(clip.targets)) {

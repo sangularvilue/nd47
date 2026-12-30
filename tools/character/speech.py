@@ -56,7 +56,7 @@ def licensed(take):
         return False
     # Require an exact authored take and the original licensed voice clock.
     if "tracks" in performance:
-        for name in ("audition-track.json", "quiet-track.json", "story-track.json"):
+        for name in ("audition-track.json", "quiet-track.json", "story-track.json", "flow-track.json"):
             cast = json.loads((ROOT / "assets/character" / name).read_text())
             if performance == cast and all(
                 cast.get(k) == clip[k] for k in ("audio", "duration", "phones", "text")
@@ -110,6 +110,10 @@ def unchanged_faces(previous, current, take, target):
         b = take["clip"]["delivery"].copy()
         a.pop("eyeKeys", None)
         b.pop("eyeKeys", None)
+        # This flag affects the sampled face only. Both full clips have
+        # already passed the exact authored-take check above.
+        a.pop("releaseFricatives", None)
+        b.pop("releaseFricatives", None)
         before, after = old["frames"], take["frames"]
         if (
             a != b
