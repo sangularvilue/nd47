@@ -3,6 +3,7 @@ import { CSM } from 'three/addons/csm/CSM.js';
 import { makeSky, SUN } from './sky.js';
 import { installSoftShadows, cascadeOptions, SunShadows } from './shadows.js';
 import { Governor } from './governor.js';
+import { startQuality, afterReset, fitStore, cardName, makeTiming, roomFor } from './fit.js';
 import { OUTDOORS } from './film.js';
 import { makePost } from './post.js';
 import { finalize, G, FOLD } from './materials.js';
@@ -62,19 +63,23 @@ import { parseLink } from './viewlink.js';
 const $ = (id) => document.getElementById(id);
 const guard = loadGuard(isTouch);
 if (guard.was) $('loadmsg').insertAdjacentHTML('afterend', '<div id="loadwas" class="note"></div>'), $('loadwas').textContent = `The last start stopped at “${guard.was}”. Starting a lighter version.`;
-const status = (t) => { $('loadmsg').textContent = t; guard.stage(t); };
-const tick = () => new Promise((r) => setTimeout(r, 0));
+let gone = false; // the graphics card gave up: whatever still loads stays quiet
+const status = (t) => { if (gone) return; $('loadmsg').textContent = t; guard.stage(t); };
+const tick = () => new Promise((r) => { if (!gone) setTimeout(r, 0); });
 let roofed = false; const built = (name) => { roofed ||= name === 'roofs'; return LITE && roofed ? handOver(renderer, scene, camera) : null; }; // phones: what is finished goes to the graphics card at once; the roofs still cut into the buildings
 
-// Quality: ultra (default on desktop) · high · low — press O to cycle, or add #high / #low to the URL. #film is ultra plus what only an offline render can afford (src/level.js).
+// Quality: ultra · high · low. The start goes by the graphics card and by what held here before (src/fit.js); press O to cycle, or add #ultra / #high / #low to the URL. #film is ultra plus what only an offline render can afford (src/level.js).
 const QUALITIES = ['ultra', 'high', 'low'];
 // Phones get 'high': modern phones (A17/A18-class) handle AO, grass and cascaded shadows fine
-let quality = FILM ? 'ultra' : QUALITIES.includes(location.hash.slice(1)) ? location.hash.slice(1) : isTouch ? (guard.lean ? 'low' : 'high') : 'ultra';
 const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 filmFiltering(renderer, THREE);
+const card = isTouch ? '' : cardName(renderer.getContext()), firstQ = startQuality({ film: FILM, hash: location.hash.slice(1), touch: isTouch, lean: guard.lean, saved: fitStore.get(), card });
+let quality = firstQ.q, chosen = firstQ.chosen; console.log(`quality ${quality}: ${firstQ.why}${card ? ', ' + card : ''}`);
 // Phones render at ~1.2× (not the panel's native 3×) — each post-processing buffer scales with this squared
 const LITE = isTouch; FOLD.on = LITE; const freeBakes = LITE ? (foldContext(renderer), new URLSearchParams(location.search).has('nosqueeze') || squeezeContext(renderer), holdBakes()) : () => {};
-const governor = new Governor((k) => post?.setShare(k), { enabled: !new URLSearchParams(location.search).has('nogov') });
+const governor = new Governor((k) => post?.setShare(k), { enabled: !new URLSearchParams(location.search).has('nogov'), host: {
+  canDrop: () => !chosen && quality !== 'low', drop: (toLow) => setQuality(toLow ? 'low' : QUALITIES[QUALITIES.indexOf(quality) + 1], true), giveBack: () => setQuality(firstQ.q, true), held: () => { if (!LITE) fitStore.auto(quality, card, firstQ.q); } } });
+const timing = LITE || FILM || /[?&](fps|bench|nogov)/.test(location.search) ? null : makeTiming(renderer.getContext(), (ms) => { if (chosen || quality !== firstQ.q) return; const up = roomFor(quality, { ...ms, saved: fitStore.get() }); console.log('time for a frame', JSON.stringify(ms), up ? 'next visit ' + up : ''); if (up) fitStore.auto(up, card); }); // room to spare counts from the next visit on: textures, shadows and trees are chosen while loading
 const pixelRatio = () => Math.min(devicePixelRatio, quality === 'ultra' ? 1.5 : quality === 'high' ? (LITE ? 1.2 : 1.25) : 1);
 function applyResolution() { renderer.setPixelRatio(pixelRatio()); renderer.setSize(innerWidth, innerHeight); post?.setSize(innerWidth, innerHeight, governor.k); }
 renderer.setPixelRatio(pixelRatio());
@@ -83,13 +88,12 @@ renderer.toneMapping = THREE.NoToneMapping; // tone mapping runs in the post sta
 renderer.localClippingEnabled = true; // for the lake mirror clip plane
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
-// If the GPU resets (usually memory pressure on phones), reload one quality step lower instead of freezing
+// If the graphics card gives up (usually memory), start again one level lower and remember it; the second time say so and wait for the visitor
 renderer.domElement.addEventListener('webglcontextlost', (e) => {
-  e.preventDefault();
-  const next = { ultra: 'high', high: 'low', low: 'low' }[quality];
-  document.getElementById('loadmsg').textContent = 'Graphics reset — reloading at ' + next.toUpperCase() + ' quality…';
-  document.getElementById('loading').classList.remove('hidden');
-  setTimeout(() => { location.hash = next; location.reload(); }, 900);
+  e.preventDefault(); if (gone) return; gone = held = true; const { reset, stop } = afterReset(quality, fitStore.get()?.reset); fitStore.put({ reset });
+  const again = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); }, msg = $('loadmsg'); $('title').classList.add('hidden'); $('loading').classList.remove('hidden');
+  if (!stop) { msg.textContent = `The graphics card ran out of room. Starting again at ${reset.q} quality…`; const go = () => setTimeout(again, 900); if (document.hidden) document.addEventListener('visibilitychange', go, { once: true }); else go(); return; }
+  msg.textContent = 'This computer’s graphics gave up twice. Closing other tabs and programs may help.'; const b = document.createElement('button'); b.textContent = `Try again at ${reset.q} quality`; b.style.cssText = 'display:block;margin:18px auto 0'; b.onclick = again; msg.after(b);
 });
 
 let post;
@@ -280,7 +284,7 @@ async function init() {
   for (const b of $('spawns').querySelectorAll('button')) b.addEventListener('click', () => { cut(1.4); spawnAt(+b.dataset.i); arrive(); });
   director = new Director({ shots: SHOTS(L), camera, ground: TER.h.bind(TER), dissolve, render: redraw, caption: $('shotCap'), reduced: calm });
   photo = new PhotoMode({ camera, renderer, lite: LITE, render: redraw, resize: () => { renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight, renderer.getPixelRatio() > pixelRatio() * 1.001 ? 1 : governor.k); }, onExit: () => setMode(photoFrom), place: () => hud.nameAt(camera.position.x, -camera.position.z), credit: () => (gref.mode === 'off' ? '' : 'Google · ' + gref.attributions()) });
-  $('loading').classList.add('hidden'); guard.ready();
+  if (gone) return; $('loading').classList.add('hidden'); guard.ready();
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
   window.__nd = { GI, meter, setOutdoorLight, get campus() { return campus; }, get engine() { return engine; }, get trees() { return ezTrees; }, get extras() { return extras; }, get gq() { return gq; }, get windows() { return windows; }, get collider() { return collider; }, setTitleT: (t) => { director.t = t; }, get mode() { return mode; }, get audio() { return audio; }, get photo() { return photo; }, get director() { return director; }, get camCollider() { return camCollider; }, touch, get camDist() { return camDist; }, get quality() { return quality; }, get refMode() { return gref.mode; }, follow, dissolve, setLevel, get lib() { return lib; }, scene, camera, renderer, OUTDOORS, governor, skyObj, shadows, world, L, people, player, setMode, drone, droneRot, setView, goView, openReport, get report() { return report; }, csm, get post() { return post; }, setQuality };
@@ -355,12 +359,14 @@ function soundUi() {
   $('mute').addEventListener('click', () => { audio.setMuted(!audio.muted); show(); $('mute').blur(); }); $('vol').addEventListener('input', (e) => { audio.setVolume(e.target.value / 100); show(); }); $('vol').addEventListener('change', () => $('vol').blur()); show();
 }
 addEventListener('resize', () => { if (touch.typing()) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyResolution(); sizeMaps(); });
-// Runtime quality switch: AO, grass and resolution (cascade count is fixed at load)
-function setQuality(q) {
+// Runtime quality switch: AO, grass, resolution, shadow size and the smallest thing drawn (the number of cascades, textures and trees are fixed at load). own: the governor's doing, not the visitor's
+function setQuality(q, own = false) {
+  if (!own) { chosen = true; fitStore.choice(q); }
   quality = q; governor.restart(); applyResolution();
+  if (!LITE) { const C = window.__perf?.cull; if (C) C.pixels = q === 'low' ? 2 : 1.2; shadows?.resize(cascadeOptions(q, false).shadowMapSize); }
   if (post.ao) { post.setAO(q !== 'low'); post.ao.configuration.halfRes = q !== 'ultra'; }
   if (grass) grass.mesh.visible = q !== 'low';
-  flash('Graphics: ' + q);
+  flash('Graphics: ' + q, own ? 'Set for this computer · O to change' : '');
 }
 function sizeMaps() { const b = $('bigmap'), k = Math.min(2, devicePixelRatio || 1); b.width = innerWidth * k; b.height = innerHeight * k; if (mode === 'map') hud?.drawBig(); }
 sizeMaps();
@@ -427,7 +433,7 @@ const flyFloor = (x, y) => { const r = extras?.room(x, y); return Math.max(TER.h
 const meter = new URLSearchParams(location.search).has('fps') ? makeMeter(renderer, () => `${quality}, ${people?.masses?.count ?? people?.count ?? 0} people, ${people?.crowd?.counts?.().join('/') ?? ''} bodies near`) : null; // ?fps: measure a real computer
 function frame(now) { requestAnimationFrame(frame); if (held) { clock.getDelta(); return; } meter?.begin(); loop(now); meter?.end(); }
 function loop(now) {
-  governor.frame(now);
+  if (governor.frame(now)) { clock.getDelta(); return; } // an empty frame: how often does the display ask?
   const raw = clock.getDelta(), dt = Math.min(0.1, raw), wdt = mode === 'photo' ? 0 : dt; // photo mode holds the world still
   dissolve.frame(raw * 1000);
   const [lx, ly] = look.take(dt);
@@ -492,7 +498,7 @@ function loop(now) {
   if (grass) { grass.update(camera); if (gref.mode === 'google') grass.mesh.visible = false; }
   skyObj.update(wdt);
   gref.update();
-  governor.follow(camera, now); post.composer.render(dt);
+  governor.follow(camera, now); timing?.begin(governor.k === 1); post.composer.render(dt); timing?.end();
   if (gref.mode !== 'off') $('gattr').textContent = 'Google · ' + gref.attributions();
   else $('gattr').textContent = '';
   if (mode !== 'title' && mode !== 'photo') {
@@ -567,4 +573,4 @@ function movePlayer(dt) {
 // culling, matrix sleep, texture streaming, early downloads: src/perf.js
 let perfT = null;
 prefetch(LITE ? 'phone' : quality);
-init().then(() => { if (post) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });
+init().then(() => { if (post && !gone) window.__perf = installPerf({ renderer, scene, camera, csm, post, T: perfT, quality, lite: LITE, sys: { trees: ezTrees, undergrowth, leaves, grass, hud, extras, props } }); if (post && new URLSearchParams(location.search).has('bench')) import('./bench.js').then((m) => { held = true; return m.runBench({ nd: window.__nd, perf: window.__perf, loop, clock, quality }); }).catch((e) => { console.error(e); held = false; requestAnimationFrame(frame); }); }).catch((e) => { console.error(e); status('Error: ' + e.message); });

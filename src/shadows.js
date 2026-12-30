@@ -63,6 +63,7 @@ export class SunShadows {
     const c = this.csm; c.updateFrustums();
     for (const l of c.lights) { const s = l.shadow, w = s.camera.right - s.camera.left, texel = w / s.mapSize.x; s.radius = 1 / w; s.normalBias = Math.min(0.5, 0.012 + texel * 0.9); s.bias = -(0.02 + texel * 1.1) / DEPTH; s.autoUpdate = false; s.needsUpdate = true; }
   }
+  resize(n) { let changed = false; for (const l of this.csm.lights) { const s = l.shadow; if (s.mapSize.x === n) continue; s.mapSize.set(n, n); s.map?.dispose(); s.map = null; changed = true; } if (changed) this.key = ''; }
   // The near cascade follows every frame, the middle one every second and the far one every fourth, unless the view turns or jumps
   update() {
     const cam = this.camera, c = this.csm, key = `${cam.fov}|${cam.aspect.toFixed(4)}`; if (key !== this.key) { this.key = key; this.fit(); }
