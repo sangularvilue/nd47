@@ -25,6 +25,7 @@ import { OPENINGS } from '../signature/openings.js';
 import { baumerOpening } from '../signature/newdorms.js';
 import { Opening, CLEAR as OPENS_BY } from './doors/opening.js';
 import { find as listed, opens, ownOpenings } from './doors/doorlist.js';
+import { insides } from './doors/inside.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
 const warm = (m) => { m.color.setRGB(1.24, 1.19, 1.09); return m; }; // the stone of the portals came out darker and bluer than the dressed stone round the windows of the same walls
 
@@ -111,11 +112,11 @@ export async function build(ctx) {
   for (const s of spots) ctx.colliders.push({ segs: portalSegs(s) }); // what stands out from the wall stops people; the steps themselves do not
   // ---- doors that open: near by, and only there, they take the place of their instances
   const doorsOpen = []; if (ctx.engine && !lite) {
-    const oak = stainedOak(tex), inner = new Map(), all = []; oak.color.multiplyScalar(1.8); oak.emissive.setRGB(0.03, 0.017, 0.009); oak.shadowSide = THREE.DoubleSide; // the oak as the lamp of a vestibule shows it
-    const glassIn = (kit) => { if (!inner.has(kit)) { inner.set(kit, doorGlass(tex, KITS[kit].room, 0.42, 0.1)); all.push(inner.get(kit)); } return inner.get(kit); }; // the second door mirrors next to nothing: it stands in the house
-    for (const set of sets) for (const s of set.list) if (s.opens) { s.name = data.buildings.find((b) => b.id === s.id)?.n; doorsOpen.push(s.live = new Opening({ s, wide: s.opens / OPENS_BY[s.kit][0], make: KITS[s.kit].make, mats, glass: set.glass, inner: glassIn(s.kit), oak, engine: ctx.engine, group })); }
+    const oak = stainedOak(tex), inner = doorGlass(tex, KITS.modern.room, 0.42, 0.1), all = [inner]; oak.color.multiplyScalar(1.8); oak.emissive.setRGB(0.03, 0.017, 0.009); oak.shadowSide = THREE.DoubleSide; // the oak as the lamp of a vestibule shows it
+    const live = []; for (const set of sets) for (const s of set.list) if (s.opens) { s.name = data.buildings.find((b) => b.id === s.id)?.n; live.push(s); } for (const q of OPENINGS) if (q.own) live.push(q); insides(live); // the second door mirrors next to nothing: it stands in the house
+    for (const set of sets) for (const s of set.list) if (s.opens) doorsOpen.push(s.live = new Opening({ s, wide: s.opens / OPENS_BY[s.kit][0], make: KITS[s.kit].make, mats, glass: set.glass, inner, oak, engine: ctx.engine, group }));
     const lm = ctx.world?.leafMats; if (lm) for (const q of OPENINGS) if (q.own && q.parts) {
-      const base = baseOf(data.buildings.find((b) => b.id === q.id)), floor = base + q.up, s = { ...q, floor, foot: q.foot ?? 0.035 /* its floor lies over the end of the walk that runs up to the leaves */, m: new THREE.Matrix4().set(q.t[0], 0, q.nx, q.x, 0, 1, 0, floor, -q.t[1], 0, -q.ny, -q.y, 0, 0, 0, 1) }, o = new Opening({ s, mats, inner: glassIn('gothic'), oak, engine: ctx.engine, group, own: q }); doorsOpen.push(o); o.leaves(q.parts, lm, base); q.parts = null; }
+      const base = baseOf(data.buildings.find((b) => b.id === q.id)), floor = base + q.up, s = { ...q, floor, foot: q.foot ?? 0.035 /* its floor lies over the end of the walk that runs up to the leaves */, m: new THREE.Matrix4().set(q.t[0], 0, q.nx, q.x, 0, 1, 0, floor, -q.t[1], 0, -q.ny, -q.y, 0, 0, 0, 1) }, o = new Opening({ s, mats, inner, oak, engine: ctx.engine, group, own: q }); doorsOpen.push(o); o.leaves(q.parts, lm, base); q.parts = null; }
     const q = new THREE.InstancedMesh(new THREE.BufferGeometry(), [oak, ...all, ...Object.values(mats)], 1); q.count = 0; q.visible = false; group.add(q); if (stage) for (const m of q.material) installMaterial(m, null); // so that whoever fits out the materials of the scene finds these too
   }
   const last = new THREE.Vector3(1e9, 0, 0), order = [];

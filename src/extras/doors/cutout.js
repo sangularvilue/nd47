@@ -22,7 +22,7 @@ function put(g, l) { for (let k = 1; k + 1 < l.length; k++) for (const p of [l[0
 export function liftLeaves(q, builders, marks, glass) {
   const n = q.n || 2, w = q.half * 2 / n, y0 = q.up, y1 = q.up + q.high, X = q.half + (q.side ?? SIDE) + 0.1, back = q.back || BACK, reach = q.half + DEEP + 2;
   const parts = q.parts = Array.from({ length: n }, () => ({ trim: new GeoBuilder(true), glass: new GeoBuilder() })), leaves = parts.map((_, i) => box(-q.half + w * i, -q.half + w * (i + 1), y0, y1, -BACK, FRONT));
-  const foot = parts.map((_, i) => box(-q.half + w * i, -q.half + w * (i + 1), y0 - 0.06, y0, -BACK, 0.07)); // what is left of a leaf's upright faces under the threshold goes with it, or it lies there as a strip of wood when the door is open
+  const foot = parts.map((_, i) => box(-q.half + w * i, -q.half + w * (i + 1), y0 - 0.06, y0, -BACK, 0.1)); // what is left of a leaf's upright faces under the threshold goes with it, or it lies there as a strip of wood when the door is open
   const drop = [box(-q.half, q.half, y0, y1, -DEEP - 0.1, -BACK), box(-X, X, y0 - 0.02, y1 + 0.26, -DEEP - 0.1, -back)]; if (q.clear) drop.push(box(-q.half, q.half, y0, y1, q.clear, 0.6));
   const sheet = box(-q.half, q.half, y0, y1, -BACK, -T - 0.003); // a wall drawn close behind the leaves would show on their backs
   const band = box(-q.half, q.half, y0 + 0.02, y1 - 0.02, -BACK, 0.6); // top and underside of a band that ran across the leaves

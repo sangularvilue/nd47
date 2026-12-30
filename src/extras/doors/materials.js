@@ -107,7 +107,9 @@ export function doorGlass(tex, room, light = 0.34, mirror = 1) { // mirror: shar
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * (normalize(cross(vec3(0.0, 1.0, 0.0), vDN)) * dTilt.x + vec3(0.0, dTilt.y, 0.0)));')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.08);') // two faces
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { vec3 v = normalize(vDV); v.xy += dTilt.xy * (vDE.x > 0.5 ? 0.6 : 0.3); float on = 0.6 + 0.8 * vDS; vec3 wn = normalize(vDN), wv = normalize(vDP - cameraPosition); vec4 gl = glassLook(wv, normalize(wn + normalize(cross(vec3(0.0, 1.0, 0.0), wn)) * dTilt.x + vec3(0.0, dTilt.y, 0.0))); gl.a *= uMirror; vec3 rm = roomPhoto(vec3(vDL.x, vDL.y, 0.0), vec3(v.x, v.y, -v.z), uRoom.xyz, uRoom.w);
+        { vec3 v = normalize(vDV); v.xy += dTilt.xy * (vDE.x > 0.5 ? 0.6 : 0.3); float on = 0.6 + 0.8 * vDS; vec3 wn = normalize(vDN), wv = normalize(vDP - cameraPosition); vec4 gl = glassLook(wv, normalize(wn + normalize(cross(vec3(0.0, 1.0, 0.0), wn)) * dTilt.x + vec3(0.0, dTilt.y, 0.0))); gl.a *= uMirror; vec4 rb = uRoom; vec3 how = vec3(1.0); // the inner door of a vestibule carries its own view: -1, layer, brightness (below nought: mirrored)
+          if (vDE.x < -0.5) { float L = floor(vDE.y + 0.5); rb = L > 6.5 ? vec4(7.0, 3.2, 8.0, L) : L > 5.5 ? vec4(10.0, 3.5, 8.0, L) : L > 4.5 ? vec4(4.6, 3.3, 8.0, L) : L > 3.5 ? vec4(5.5, 3.3, 7.0, L) : vec4(7.0, 3.4, 7.0, L); how = vec3(vDE.z < 0.0 ? -1.0 : 1.0, abs(vDE.z), L > 6.5 ? 0.45 : L > 4.5 && L < 5.5 ? 0.4 : 0.7); }
+          vec3 rm = roomPhoto(vec3(vDL.x * how.x, vDL.y, 0.0), vec3(v.x * how.x, v.y, -v.z), rb.xyz, rb.w); rm = mix(vec3(dot(rm, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.05, 1.0, 0.9), rm, how.z) * how.y;
           totalEmissiveRadiance += min(rm, vec3(6.0)) * uLight * on * vec3(0.90, 0.96, 0.92) * (1.0 - gl.a) * (1.0 - dLead) + gl.rgb * gl.a * (1.0 - dLead); }`);
   });
 }
