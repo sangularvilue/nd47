@@ -4,7 +4,7 @@
 const LADDER = [1, 0.9, 0.8, 0.7, 0.6, 0.5], STEP = 0.1, PAUSE = 400, LAST = LADDER.length - 1, BEATS = 12;
 
 export class Governor {
-  // host, all optional: canDrop() → may the quality fall? drop(toLow) lowers it, giveBack() undoes every drop, held() the quality has proved itself after a drop
+  // host, all optional: canDrop() → may the quality fall? drop(toLow) lowers it, giveBack() undoes every drop, held() it has proved itself, fixed() long frames are not to be judged (test pages name their level)
   constructor(apply, { enabled = true, slow = 1000 / 50, fast = 1000 / 56, host = {} } = {}) {
     Object.assign(this, { apply, enabled, host, base: [slow, fast], last: 0, buf: new Float32Array(90), n: 0, span: 0, hold: 0, eye: null, stepped: 0, beat: 0, beatAt: -1e9, probe: null, drops: 0, first: 0, final: false, late: 0 }); this.clean();
     globalThis.document?.addEventListener('visibilitychange', () => this.reset()); globalThis.addEventListener?.('resize', () => this.reset());
