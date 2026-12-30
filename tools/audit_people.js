@@ -28,7 +28,14 @@ export function pairs(Q) {
   return out;
 }
 // the drawn triangles round each person: level ones as heights under and in the body, all others that come within `near` metres of the trunk's axis
-export function surroundings(Q, scene, { near = 0.1, skip = /crowd|sky|grass|turf|leaf|lying|blob/i } = {}) {
+// the triangles of a mesh as they are drawn close by. The ground is held in four levels of detail; the merged mesh (src/ranges.js) has only the three coarse ones in its index,
+// which run up to 40 cm over or under the ground on a slope and are seen from 150 m on. Nobody stands on those: the finest is measured in their place
+export function finest(o) {
+  const L = o.userData.levels, R = o.userData.ranges, ix = o.geometry.index; if (L?.geos) return L.geos[0].index.array; if (!R?.parts.some((p) => p.levels)) return ix && ix.array;
+  const l = R.parts.map((p) => (p.levels ? p.levels[0] : ix.array.subarray(p.start, p.start + p.count))), out = new Uint32Array(l.reduce((n, a) => n + a.length, 0)); let q = 0;
+  l.forEach((a, k) => { const v = R.parts[k].levels ? R.parts[k].v0 : 0; for (let i = 0; i < a.length; i++) out[q++] = a[i] + v; }); return out;
+}
+export function surroundings(Q, scene, { near = 0.1, skip = /crowd|sky|grass|turf|leaf|lying|blob|planting-foot/i } = {}) {
   const cell = new Map(), key = (i, j) => i * 65536 + j; Q.forEach((q) => { q.floors = []; q.hits = {}; for (const p of [[q.x, q.y], ...q.feet, q.hip]) { const k = key(Math.floor(p[0]), Math.floor(p[1])); let l = cell.get(k); if (!l) cell.set(k, l = []); if (!l.includes(q)) l.push(q); } });
   const S = scene.constructor && scene, stats = { meshes: 0, tris: 0, empty: 0, unread: [], names: {} }, names = {}, e = new Float64Array(16); S.updateMatrixWorld(true);
   const box = [1e9, 1e9, -1e9, -1e9]; for (const q of Q) { box[0] = Math.min(box[0], q.x); box[1] = Math.min(box[1], q.y); box[2] = Math.max(box[2], q.x); box[3] = Math.max(box[3], q.y); }
@@ -42,12 +49,20 @@ export function surroundings(Q, scene, { near = 0.1, skip = /crowd|sky|grass|tur
   const cells = (x, y, r) => { for (let i = Math.floor(x - r); i <= x + r; i++) for (let j = Math.floor(y - r); j <= y + r; j++) if (cell.has(key(i, j))) return true; return false; };
   S.traverse((o) => { // userData.gone: baked paving that is never shown again (walks/front.js); counted, it made people on the quad seem to sink 5 to 9 cm
     if (!o.isMesh || o.userData.gone || o.isSkinnedMesh || !o.geometry?.attributes.position || o.geometry.part || o.geometry.isInstancedBufferGeometry) return; const path = []; for (let p = o; p && p !== S; p = p.parent) if (p.name) path.unshift(p.name); const name = (path.join('/') || '-') + ':' + ([].concat(o.material)[0]?.userData.key || [].concat(o.material)[0]?.name || [].concat(o.material)[0]?.type || ''); if (/crowd|sky|blob/i.test(name) || (o.isInstancedMesh && skip.test(name))) return;
-    const g = o.geometry, p = g.attributes.position, ix = g.index, src = p.isInterleavedBufferAttribute ? p.data.array : p.array; if (!src?.length || (ix && !ix.array.length)) { stats.empty++; stats.unread.push(name + ' ' + p.count); return; } stats.meshes++; names[name] = (names[name] || 0) + 1;
-    if (!g.boundingSphere) g.computeBoundingSphere(); const n = ix ? ix.count : p.count, many = o.isInstancedMesh ? o.count : 1, E = o.matrixWorld.elements;
+    const g = o.geometry, p = g.attributes.position, ix = g.index, src = p.isInterleavedBufferAttribute ? p.data.array : p.array; if (!src?.length || (ix && !ix.array.length)) { stats.empty++; stats.unread.push(name + ' ' + p.count); return; } stats.meshes++; const I = finest(o); names[name] = (names[name] || 0) + 1;
+    if (!g.boundingSphere) g.computeBoundingSphere(); const n = I ? I.length : p.count, many = o.isInstancedMesh ? o.count : 1, E = o.matrixWorld.elements;
     for (let m = 0; m < many; m++) { let M = E; if (o.isInstancedMesh) { const I = o.instanceMatrix.array, f = m * 16; for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) e[c * 4 + r] = E[r] * I[f + c * 4] + E[4 + r] * I[f + c * 4 + 1] + E[8 + r] * I[f + c * 4 + 2] + E[12 + r] * I[f + c * 4 + 3]; M = e; }
       const s = g.boundingSphere, sc = Math.max(Math.hypot(M[0], M[1], M[2]), Math.hypot(M[4], M[5], M[6]), Math.hypot(M[8], M[9], M[10])), X = M[0] * s.center.x + M[4] * s.center.y + M[8] * s.center.z + M[12], Y = -(M[2] * s.center.x + M[6] * s.center.y + M[10] * s.center.z + M[14]), R = s.radius * sc; if (!(R > 0)) continue; if (R < 12 && !cells(X, Y, R + near)) continue;
-      const T = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let t = 0; t < n; t += 3) { for (let k = 0; k < 3; k++) { const v = ix ? ix.getX(t + k) : t + k, a = p.getX(v), b = p.getY(v), c = p.getZ(v); T[k][0] = M[0] * a + M[4] * b + M[8] * c + M[12]; T[k][1] = -(M[2] * a + M[6] * b + M[10] * c + M[14]); T[k][2] = M[1] * a + M[5] * b + M[9] * c + M[13]; } stats.tris++; tri(T[0], T[1], T[2], name); } } });
+      const T = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let t = 0; t < n; t += 3) { for (let k = 0; k < 3; k++) { const v = I ? I[t + k] : t + k, a = p.getX(v), b = p.getY(v), c = p.getZ(v); T[k][0] = M[0] * a + M[4] * b + M[8] * c + M[12]; T[k][1] = -(M[2] * a + M[6] * b + M[10] * c + M[14]); T[k][2] = M[1] * a + M[5] * b + M[9] * c + M[13]; } stats.tris++; tri(T[0], T[1], T[2], name); } } });
   stats.names = names; return stats;
 }
 // a figure without hips or neck in the level that is measured cannot be judged: named in `blank`, never passed over in silence
-export function audit({ masses, scene, SURF, still = true }) { const all = measure([...masses.soles()].filter((P) => !still || !P.w)), Q = all.filter((q) => q.pelvis && q.neck), blank = {}; for (const q of all) if (!q.pelvis || !q.neck) { const k = q.av + ' ' + q.clip; blank[k] = (blank[k] || 0) + 1; } for (const q of Q) { q.surf = SURF.at(q.x, q.y); q.kerb = SURF.kerb(q.x, q.y); } const stats = scene ? surroundings(Q, scene) : null; return { Q, blank, pairs: pairs(Q), stats }; }
+export function audit({ masses, scene, SURF, still = true }) {
+  const all = measure([...masses.soles()].filter((P) => !still || !P.w)), Q = all.filter((q) => q.pelvis && q.neck), blank = {}; for (const q of all) if (!q.pelvis || !q.neck) { const k = q.av + ' ' + q.clip; blank[k] = (blank[k] || 0) + 1; }
+  if (!Q.length) throw new Error(all.length ? `audit: none of the ${all.length} people could be measured, their corners are no longer in memory. Load the page with ?keep` : 'audit: there is nobody here. Wait until the campus is built');
+  for (const q of Q) { q.surf = SURF.at(q.x, q.y); q.kerb = SURF.kerb(q.x, q.y); }
+  const stats = scene ? surroundings(Q, scene) : null; if (stats && !stats.tris) throw new Error(`audit: none of the ${stats.empty} meshes could be read, their triangles are no longer in memory. Load the page with ?keep`);
+  // slabs and pavers are laid round the eye only (src/extras/walks): where none lie at this moment their height comes from the plan they are built from
+  if (stats && SURF.laid) { stats.laid = 0; for (const q of Q) for (const [k, p] of [['c', [q.x, q.y]], ['f0', q.feet[0]], ['f1', q.feet[1]]]) { const h = p && SURF.laid(p[0], p[1]); if (h != null && Math.abs(h - q.z) < 1.7) { q.floors.push([k, +h.toFixed(3), 'laid paving']); stats.laid++; } } }
+  return { Q, blank, pairs: pairs(Q), stats };
+}

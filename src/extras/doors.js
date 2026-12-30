@@ -19,11 +19,13 @@ import { lawGround } from '../signature/law.js';
 import { walshGround } from '../signature/walsh.js';
 import { eastGround } from '../signature/east.js';
 import { leafGround } from '../signature/drawndoors.js';
+import { stoopGround } from '../signature/stoops.js';
 import { quadGround } from '../signature/southquad.js';
 import { OPENINGS } from '../signature/openings.js';
 import { baumerOpening } from '../signature/newdorms.js';
 import { Opening, CLEAR as OPENS_BY } from './doors/opening.js';
-import { find as listed, opens } from './doors/doorlist.js';
+import { find as listed, opens, ownOpenings } from './doors/doorlist.js';
+import { insides } from './doors/inside.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
 const warm = (m) => { m.color.setRGB(1.24, 1.19, 1.09); return m; }; // the stone of the portals came out darker and bluer than the dressed stone round the windows of the same walls
 
@@ -77,8 +79,9 @@ export function placeDoors(data, TER, lite = false) {
     let low = 0.3; for (const s of [-sw, sw]) for (const o of [0.4, land, foot]) low = Math.max(low, floor - 0.02 - n * H - g(o, s) + 0.25);
     out.push({ kit, x, y, nx, ny, t, hw, sw, half: KITS[kit].half * wide, right: (KITS[kit].right || KITS[kit].hw) * wide, top: KITS[kit].top, up: floor - baseOf(b), floor, land, n, side: own?.side, low: Math.min(low, 2.5), rails: n >= 3, pass, id: b.id, m: new THREE.Matrix4().set(t[0] * wide, 0, nx, x, 0, 1, 0, floor, -t[1] * wide, 0, -ny, -y, 0, 0, 0, 1) });
   }
+  for (const s of out) for (const o of out) if (o !== s && o.id === s.id && o.nx * s.nx + o.ny * s.ny > 0.99) { const d = (o.x - s.x) * s.t[0] + (o.y - s.y) * s.t[1], e = Math.abs(d) - o.hw; if (e < s.half && e > 0) s.mate = Math.sign(d) * e; } // a portal so close that its side stands across the opening
   // the doors that open, before any wall is built (signature/openings.js); on phones all stay shut
-  OPENINGS.length = 0; if (!lite) { for (const s of out) if (opens(s.id, s.x, s.y)) { const [w, h] = OPENS_BY[s.kit]; s.opens = w * s.half / KITS[s.kit].half; OPENINGS.push({ id: s.id, x: s.x, y: s.y, nx: s.nx, ny: s.ny, t: s.t, half: s.opens, high: h, up: s.up, base: s.floor - s.up, side: s.side }); } const b = byId.get(726163744); if (b?.m) OPENINGS.push(baumerOpening(b)); }
+  OPENINGS.length = 0; if (!lite) { for (const s of out) if (opens(s.id, s.x, s.y)) { const [w, h] = OPENS_BY[s.kit]; s.opens = w * s.half / KITS[s.kit].half; OPENINGS.push({ id: s.id, x: s.x, y: s.y, nx: s.nx, ny: s.ny, t: s.t, half: s.opens, high: h, up: s.up, base: s.floor - s.up, side: s.side }); } const b = byId.get(726163744); if (b?.m) OPENINGS.push(baumerOpening(b)); OPENINGS.push(...ownOpenings(data, baseOf)); }
   return out;
 }
 
@@ -88,7 +91,7 @@ export function portalSegs(s) {
   if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); return segs;
 }
 export const portalSteps = (s) => { const D = s.land + (s.n - 1) * TREAD; return { x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }; };
-export const porchGrounds = (data) => [...lyonsGround(data), ...morrisseyGround(data), ...closeGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...lewisGround(data), ...mainGround(), ...eastGround(data), ...quadGround(data), ...leafGround(data)];
+export const porchGrounds = (data) => [...lyonsGround(data), ...morrisseyGround(data), ...closeGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...lewisGround(data), ...mainGround(), ...eastGround(data), ...quadGround(data), ...leafGround(data), ...stoopGround(data)].map((g) => ({ climb: true, ...g })); // climb: SURF.at finds the top of a flight too, not only its first steps
 export async function build(ctx) {
   const { scene, data, TER, renderer, lite, stage, quality } = ctx; if (!stage && !data.doorKits) { console.warn('doors: world.js still draws the plain entrances (see ownsDoor)'); return null; }
   const tex = await loadDoorTextures(renderer, lite), spots = Array.isArray(data.doorKits) ? data.doorKits : placeDoors(data, TER, lite), mats = { stone: warm(carvedStone(tex, { lite })), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';
@@ -109,12 +112,12 @@ export async function build(ctx) {
   for (const s of spots) ctx.colliders.push({ segs: portalSegs(s) }); // what stands out from the wall stops people; the steps themselves do not
   // ---- doors that open: near by, and only there, they take the place of their instances
   const doorsOpen = []; if (ctx.engine && !lite) {
-    const oak = stainedOak(tex), inner = new Map(), all = []; oak.color.multiplyScalar(1.8); oak.emissive.setRGB(0.03, 0.017, 0.009); oak.shadowSide = THREE.DoubleSide; // the oak as the lamp of a vestibule shows it
-    const glassIn = (kit) => { if (!inner.has(kit)) { inner.set(kit, doorGlass(tex, KITS[kit].room, 0.42, 0.1)); all.push(inner.get(kit)); } return inner.get(kit); }; // the second door mirrors next to nothing: it stands in the house
-    for (const set of sets) for (const s of set.list) if (s.opens) { s.name = data.buildings.find((b) => b.id === s.id)?.n; doorsOpen.push(s.live = new Opening({ s, wide: s.opens / OPENS_BY[s.kit][0], make: KITS[s.kit].make, mats, glass: set.glass, inner: glassIn(s.kit), oak, engine: ctx.engine, group })); }
+    const oak = stainedOak(tex), inner = doorGlass(tex, KITS.modern.room, 0.42, 0.1), all = [inner]; oak.color.multiplyScalar(1.8); oak.emissive.setRGB(0.03, 0.017, 0.009); oak.shadowSide = THREE.DoubleSide; // the oak as the lamp of a vestibule shows it
+    const live = []; for (const set of sets) for (const s of set.list) if (s.opens) { s.name = data.buildings.find((b) => b.id === s.id)?.n; live.push(s); } for (const q of OPENINGS) if (q.own) live.push(q); insides(live); // the second door mirrors next to nothing: it stands in the house
+    for (const set of sets) for (const s of set.list) if (s.opens) doorsOpen.push(s.live = new Opening({ s, wide: s.opens / OPENS_BY[s.kit][0], make: KITS[s.kit].make, mats, glass: set.glass, inner, oak, engine: ctx.engine, group }));
     const lm = ctx.world?.leafMats; if (lm) for (const q of OPENINGS) if (q.own && q.parts) {
-      const base = baseOf(data.buildings.find((b) => b.id === q.id)), floor = base + q.up, s = { ...q, floor, foot: 0.035 /* its floor lies over the end of the walk that runs up to the leaves */, m: new THREE.Matrix4().set(q.t[0], 0, q.nx, q.x, 0, 1, 0, floor, -q.t[1], 0, -q.ny, -q.y, 0, 0, 0, 1) }, o = new Opening({ s, mats, inner: glassIn('gothic'), oak, engine: ctx.engine, group, own: q }); doorsOpen.push(o); o.leaves(q.parts, lm, base); q.parts = null; }
-    const q = new THREE.InstancedMesh(new THREE.BufferGeometry(), [oak, ...all], 1); q.count = 0; q.visible = false; group.add(q); // so that whoever fits out the materials of the scene finds these too
+      const base = baseOf(data.buildings.find((b) => b.id === q.id)), floor = base + q.up, s = { ...q, floor, foot: q.foot ?? 0.035 /* its floor lies over the end of the walk that runs up to the leaves */, m: new THREE.Matrix4().set(q.t[0], 0, q.nx, q.x, 0, 1, 0, floor, -q.t[1], 0, -q.ny, -q.y, 0, 0, 0, 1) }, o = new Opening({ s, mats, inner, oak, engine: ctx.engine, group, own: q }); doorsOpen.push(o); o.leaves(q.parts, lm, base); q.parts = null; }
+    const q = new THREE.InstancedMesh(new THREE.BufferGeometry(), [oak, ...all, ...Object.values(mats)], 1); q.count = 0; q.visible = false; group.add(q); if (stage) for (const m of q.material) installMaterial(m, null); // so that whoever fits out the materials of the scene finds these too
   }
   const last = new THREE.Vector3(1e9, 0, 0), order = [];
   if (ctx.engine && !stage) for (const g of porchGrounds(data)) ctx.engine.addGround(g);

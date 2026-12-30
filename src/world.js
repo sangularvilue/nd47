@@ -28,6 +28,7 @@ import { levelDoors } from './extras/doors/doorlist.js';
 import { IDS as CROSSROADS, settle as settleCrossroads } from './extras/crossroads/table.js';
 import { doorCut } from './library.js';
 import { unseen } from './slim.js';
+import { liftLeaves } from './extras/doors/cutout.js';
 import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip, inPoly } from './geo.js';
 
 // Small parts in tiles of `size` metres, drawn only while the camera is within `far` metres of the tile; they throw no shadow
@@ -101,7 +102,7 @@ export function outskirts([x0, y0, x1, y1], n) {
 }
 
 export function buildWorld(data, T, scene, env) {
-  prepareSignature(data); if (!T.lite) levelDoors(TER); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
+  prepareSignature(data); if (!T.lite) levelDoors(TER, data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
   smoothRoads(data); clearTrunks(data); // before anything is laid along a street
@@ -216,15 +217,15 @@ export function buildWorld(data, T, scene, env) {
       return b.k;
     };
     const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding, detail, gbs.blend, gbs.mixed, gbs.glass];
-    let pend = null;
-    const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += base; }); pend = null; };
+    let pend = null, here = null;
+    const flush = () => { if (!pend) return; const [marks, base] = pend; for (const q of OPENINGS) if (q.cut && q.id === here) liftLeaves(q, allB(), marks, gbs.glass); /* the leaves of doors that open */ allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += base; }); pend = null; };
     const wingBoxes = (b) => {
       const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
       for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; for (const o of solids(b, [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]))) out.colliders.push({ o, n: b.n, id: b.id }); }
       for (const o of posts(b)) out.colliders.push({ o, n: o.low ? '' : b.n, id: b.id }); // '': low, the camera looks over it
     };
     for (const b of data.buildings) {
-      flush();
+      flush(); here = b.id;
       if (SPECIAL.has(b.n)) { if (b.n !== 'Stepan Center') out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); if (b.n === 'Stepan Center') { pend = [allB().map((g) => g.pos.length), baseOf(b)]; stepanWalls(gbs, brickTint(b.id)); scene.add(stepanRoof(baseOf(b))); for (const o of stepanSolids()) out.colliders.push({ o, n: b.n, id: b.id }); } continue; }
       if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
       if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); for (const q of b.askew || []) for (const o of solids(b, q)) out.colliders.push({ o, n: b.n, id: b.id }); if (b.gq && b.mid) { pend = [allB().map((g) => g.pos.length), baseOf(b)]; drawMid(b, gbs, brickTint(b.id)); /* a porch before a baked wall */ } for (const o of b.id === MAIN ? [mainOutline(b.o)] : niche(b, b.o)) out.colliders.push({ o, hl: b.hl, n: b.n, id: b.id }); if (b.id === MAIN) for (const o of mainSolids()) out.colliders.push({ o, n: '', id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
@@ -284,7 +285,7 @@ export function buildWorld(data, T, scene, env) {
           const v0 = mh / (b.blankBrick ? 1.6 : fh), v1 = h / (b.blankBrick ? 1.6 : fh);
           const cut = data.libDoor && (b.id === 16109833 || b.id === 1185999646) ? doorCut(data.libDoor, a, c) : null;
           const d = [(c[0] - a[0]) / (L || 1), (c[1] - a[1]) / (L || 1)], P = (s) => (s === 0 ? a : s === L ? c : [a[0] + d[0] * s, a[1] + d[1] * s]), V = (y) => v0 + (v1 - v0) * (y - mh) / (h - mh);
-          if (!cut) around(OPENINGS.length && L > 0.1 ? [...doorHoles(a, d, [d[1], -d[0]], 0, baseOf(b)), ...doorHoles(a, d, [-d[1], d[0]], 0, baseOf(b))] : [], 0, L, mh, h, (s, e, y0, y1) => gbw.quad(W(P(s), y0), W(P(e), y0), W(P(e), y1), W(P(s), y1), [u + bays * s / L, V(y0)], [u + bays * e / L, V(y0)], [u + bays * e / L, V(y1)], [u + bays * s / L, V(y1)], tint)); // round a door that opens
+          if (!cut) around(OPENINGS.length && L > 0.1 ? [...doorHoles(a, d, [d[1], -d[0]], 0, baseOf(b), L), ...doorHoles(a, d, [-d[1], d[0]], 0, baseOf(b), L)] : [], 0, L, mh, h, (s, e, y0, y1) => gbw.quad(W(P(s), y0), W(P(e), y0), W(P(e), y1), W(P(s), y1), [u + bays * s / L, V(y0)], [u + bays * e / L, V(y0)], [u + bays * e / L, V(y1)], [u + bays * s / L, V(y1)], tint)); // round a door that opens
           else {
             const [s0, s1] = cut, at = (s) => [a[0] + (c[0] - a[0]) * s / L, a[1] + (c[1] - a[1]) * s / L], uu = (s) => u + bays * s / L, oh = data.libDoor.height + 0.45;
             const piece = (sa, sb, y0, y1) => { if (sb - sa < 0.01 || y1 <= y0) return; gbw.quad(W(at(sa), y0), W(at(sb), y0), W(at(sb), y1), W(at(sa), y1), [uu(sa), y0 / fh], [uu(sb), y0 / fh], [uu(sb), y1 / fh], [uu(sa), y1 / fh], tint); };

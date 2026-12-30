@@ -1,5 +1,5 @@
 # A clothed standing figure: posed avatar, simulated robe / sleeves / mantle, hair and beard.
-import numpy as np, torch, time
+import numpy as np, time
 import body, sculpt as K
 from body import unit, axis_rot
 ARM = ('UpperArm', 'Forearm', 'Hand', 'Finger')
@@ -27,8 +27,8 @@ class Figure:
         if belt:  # (height, half height, slack): cinch to the body
             by, bh, sl = belt
             def b(Y, fr):
-                y = Y[..., 1]; m = ((y - by).abs() < bh) & (fr < 0.75)
-                f, n = col.at(Y.reshape(-1, 3)); f, n = f.reshape(y.shape), n.reshape(Y.shape); q = torch.where(m, (f - sl).clamp(min=0, max=0.03), torch.zeros(1)); return Y - n * q[..., None]
+                y = Y[..., 1]; m = (np.abs(y - by) < bh) & (fr < 0.75)
+                f, n = col.at(Y.reshape(-1, 3)); f, n = f.reshape(y.shape), n.reshape(Y.shape); q = np.where(m, np.clip(f - sl, 0, 0.03), 0); return Y - n * q[..., None]
         G = K.grid(K.drape(X, K.ring_rest(lambda t: np.interp(t, *C.T), length), col, True, pin, belt=b, **kw), True); s.log('robe'); return G
     def sleeve(s, col, side, r, pts=None, length_k=1.18, inset=0.0, **kw):
         a = s.av; q = [a.pos(f'{side} {n}') for n in ('UpperArm', 'Forearm', 'Hand')]
@@ -73,7 +73,7 @@ class Figure:
     def brows(s, r=0.0035):  # carved brow and lid lines come from the texture relief; this only thickens the brow
         pass
     def front(s, x, y, d=1):  # surface depth of the clay seen from the front (d = -1: from behind)
-        x, y = np.atleast_1d(x), np.atleast_1d(y); i = np.clip(np.round((x - s.lo[0]) / s.h).astype(int), 0, s.clay.n[0] - 1); j = np.clip(np.round((y - s.lo[1]) / s.h).astype(int), 0, s.clay.n[1] - 1); c = s.clay.D[i, j] < 0; k = c.shape[1] - 1 - c[:, ::-1].argmax(1) if d > 0 else c.argmax(1); return k * s.h + s.lo[2]
+        x, y = np.atleast_1d(x), np.atleast_1d(y); i = np.clip(np.round((x - s.lo[0]) / s.h).astype(int), 0, s.clay.n[0] - 1); j = np.clip(np.round((y - s.lo[1]) / s.h).astype(int), 0, s.clay.n[1] - 1); c = s.clay.D[i, j] < 0; k = c.shape[1] - 1 - c[:, ::-1].argmax(1) if d > 0 else c.argmax(1); return np.where(c.any(1), k * s.h, 0) + s.lo[2]
     def line(s, pts, n=90, d=1):  # a path given by (x, y), laid on the front of the figure
         q = K.path([(a, b, 0) for a, b in pts], n); q[:, 2] = s.front(q[:, 0], q[:, 1], d); from scipy.ndimage import uniform_filter1d as uf; q[:, 2] = uf(q[:, 2], 7, mode='nearest'); return q
     def seam(s, pts, r=0.004, sub=True, d=1, lift=0.0):
