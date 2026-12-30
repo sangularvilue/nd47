@@ -1,5 +1,5 @@
 import { scleraPixels } from './sclera.mjs';
-import { irisPixels } from './iris.mjs';
+import { irisPixels, irisSeed } from './iris.mjs';
 import { shave, beardCast } from './shave.mjs';
 import { tintMouth } from './enamel.mjs';
 import { agePigment } from './skin.mjs';
@@ -247,9 +247,9 @@ function scleraMap(side) {
   return texture(scleraSources.get(side));
 }
 
-function iris(color) {
+function iris(color, seed) {
   const c = canvas(512, 512);
-  c.putImageData(new ImageData(irisPixels(color), 512, 512), 0, 0);
+  c.putImageData(new ImageData(irisPixels(color, 512, seed), 512, 512), 0, 0);
   return texture(c);
 }
 function apply(base, a, k, weight) {
@@ -390,7 +390,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   const eyes = [];
   const shadeEyes = [];
   if (tier.face < 3) {
-    const map = iris(r.iris);
+    const sharedIris = tier.face === 2 ? iris(r.iris) : null;
     for (const [x, y, z] of a.eyes) {
       const eyeball = new T.Group(),
         sign = Math.sign(x);
@@ -421,6 +421,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
       const { position, uv } = cap.attributes;
       for (let j = 0; j < position.count; j++)
         uv.setXY(j, 0.5 + position.getX(j) / 0.01225, 0.5 + position.getY(j) / 0.01225);
+      const map = sharedIris ?? iris(r.iris, irisSeed(r.identity, sign));
       const disc = new T.Mesh(cap, new T.MeshStandardMaterial({ map, roughness: 0.18 }));
       disc.name = 'iris';
       const glint = new T.Mesh(

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { irisPixels } from '../../src/character/iris.mjs';
+import { irisPixels, irisSeed } from '../../src/character/iris.mjs';
 
 test('the iris retains its calibrated aperture, pigment and dark outer ring', () => {
   const side = 128;
@@ -49,6 +49,24 @@ test('upper rim follows the eyelid across both portrait packs', () => {
       const closing = update(p);
       assert.equal(closing(x, 0), 0.43);
       assert.ok(Math.abs(closing(x, -0.006) - rest) < 1e-6);
+    }
+  }
+});
+
+test('the cast has twenty repeatable iris patterns with the same pupil aperture', () => {
+  const cast = JSON.parse(readFileSync(new URL('../../assets/character/audition.json', import.meta.url)));
+  const seeds = cast.flatMap(({ identity }) => [-1, 1].map(side => irisSeed(identity, side)));
+  assert.equal(new Set(seeds).size, 20);
+  const atlas = seed => irisPixels('#506751', 64, seed);
+  const pixels = atlas(seeds[0]);
+  assert.deepEqual(atlas(irisSeed(cast[0].identity, -1)), pixels);
+  for (const seed of seeds.slice(1)) {
+    const other = atlas(seed);
+    assert.notDeepEqual(other, pixels);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      if (Math.hypot(x - 31.5, y - 31.5) > 12.8) continue;
+      const i = 4 * (64 * y + x);
+      assert.deepEqual(other.subarray(i, i + 4), pixels.subarray(i, i + 4));
     }
   }
 });

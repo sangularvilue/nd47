@@ -58,6 +58,14 @@ class Lashes:
         self.pitch = angle[:, None] + bend[:, None] * t[None, 1:]
         self.yaw = (rng.normal(0, 0.051, n) + np.where(card < 6, 0.05, -0.05))[:, None]
         width = rng.uniform(0.000046, 0.000065, n) * np.where(upper, 1, 0.70)
+        # Lower lashes turn out in smaller, uneven fans. Decouple tips
+        # without shifting follicles or changing the upper row.
+        variation = np.random.default_rng(934)
+        lower = ~upper
+        self.yaw[lower, 0] += variation.normal(0, 0.17, lower.sum())
+        self.pitch[lower] += variation.normal(0, 0.12, (lower.sum(), 1))
+        self.length[lower] *= variation.uniform(0.53, 1.08, (lower.sum(), 1))
+        width[lower] *= variation.uniform(0.68, 1.04, lower.sum())
         self.radii = (width[:, None] * (1 - 0.94 * t**2.2)).astype("f")
 
     def _sample(self, vertices):

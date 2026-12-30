@@ -2,16 +2,28 @@ import * as T from 'three';
 import { rng } from '../people2/outfit.js';
 import { smooth } from './performance.mjs';
 
+// Vary crypts and fibres by identity and side. Looking around, repainting
+// the iris and scrubbing age must never reroll the pattern.
+export function irisSeed(identity, side) {
+  let seed = side > 0 ? 792 : 793;
+  for (const ch of identity) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
+  return seed;
+}
+
 // Shared frontal cap atlas. Radius 1 spans 6.125 mm on the eye.
 // Keep the 0.406 pupil radius synchronized with eye_motion.py.
-export function irisPixels(color, size = 512) {
-  const random = rng(792),
+export function irisPixels(color, size = 512, seed = 792) {
+  const random = rng(seed),
     pixels = new Uint8ClampedArray(size * size * 4);
   const tint = new T.Color(color).toArray();
   const pigment = (channel) => 255 * (channel <= 0.0031308
     ? channel * 12.92
     : 1.055 * channel ** (1 / 2.4) - 0.055);
-  const [red, green, blue] = tint.map(pigment);
+  // Neutral scatter from the stroma lowers saturation without changing
+  // the ordering of pigment channels. Keep direct light out of this map.
+  const rgb = tint.map(pigment);
+  const gray = 0.213 * rgb[0] + 0.715 * rgb[1] + 0.072 * rgb[2];
+  const [red, green, blue] = rgb.map(c => 0.72 * c + 0.23 * gray);
   const table = (length) => Array.from({ length }, () => random() * 2 - 1);
   const broad = table(24),
     bundles = table(108),
@@ -85,9 +97,9 @@ export function irisPixels(color, size = 512) {
         * Math.exp(-(((foldRadius - 0.824) / 0.008) ** 2))
         + 0.075 * smooth(-0.33, 0.57, sample(folds, turn + 0.24))
         * Math.exp(-(((foldRadius - 0.881) / 0.007) ** 2));
-      const rim = radius + 0.005 * sample(edge, turn) + 0.005 * sector;
-      const limbus = 0.43 * smooth(0.865, 0.949, rim) + 0.16 * smooth(0.93, 0.974, rim);
-      const outer = smooth(0.952, 1.012, rim);
+      const rim = radius + 0.012 * sample(edge, turn) + 0.011 * sector;
+      const limbus = 0.37 * smooth(0.826, 0.955, rim) + 0.10 * smooth(0.91, 0.975, rim);
+      const outer = smooth(0.942, 1.016, rim);
       const pupil = smooth(0.406, 0.433, radius + 0.002 * bundle);
       const exposure = (stroma + ridge + lip - recess - furrow) * (1 - limbus)
         * (1 - 0.18 * inner);
