@@ -11,7 +11,7 @@ runCache(async page => {
   await page.setViewportSize({ width: 960, height: 720 });
   await page.goto(url.href);
   await page.waitForFunction(() => window.ready);
-  assert.equal(await page.locator('#accentRows input').count(), reading === 'flow' ? 6 : 5);
+  assert.equal(await page.locator('#accentRows input').count(), reading === 'flow' ? 7 : 5);
   const snapshot = () => page.evaluate(() => {
     const { stage } = test;
     return {
@@ -32,14 +32,20 @@ runCache(async page => {
   assert.notEqual(edited.brow, start.brow);
   if (reading === 'flow') {
     await page.getByRole('slider', { name: 'Smile on Queen Guinevere' }).fill('100');
+    await page.getByRole('slider', { name: 'Look back on Queen Guinevere' }).fill('100');
+    await page.getByRole('button', { name: 'Look back', exact: true }).click();
+    assert.equal((await snapshot()).frame, 128);
+    await page.getByRole('button', { name: 'Guinevere', exact: true }).click();
     await slider.fill('80');
     await slider.fill('0');
   }
+  const directed = await snapshot();
   await page.locator('#otherCast').focus();
   const href = new URL(await page.locator('#otherCast').getAttribute('href'), url);
   assert.equal(href.searchParams.get('accents'), '100,100,0,100,100');
   assert.equal(href.searchParams.get('take'), reading);
   if (reading === 'flow') assert.equal(href.searchParams.get('warmth'), '100');
+  if (reading === 'flow') assert.equal(href.searchParams.get('attention'), '100');
   await page.locator('#eyePanel summary').click();
   const gaze = () => page.evaluate(async () => {
     const {sample} = await import('./src/character/performance.mjs');
@@ -54,9 +60,12 @@ runCache(async page => {
   const download = page.waitForEvent('download');
   await page.click('#saveTracks');
   const saved = JSON.parse(readFileSync(await (await download).path()));
-  assert.equal(saved.tracks.browInnerUp_L[270][1], edited.brow);
+  assert.equal(saved.tracks.browInnerUp_L[270][1], directed.brow);
   assert.equal(saved.delivery.eyeAdjustments.length,1);
-  assert.deepEqual(saved.tracks.gazeX,expected.tracks.gazeX);
+  if (reading === 'flow') {
+    assert.ok(saved.tracks.neckYaw[256][1] < expected.tracks.neckYaw[256][1] - 0.06);
+    assert.ok(saved.tracks.gazeX[244][1] < expected.tracks.gazeX[244][1] - 0.07);
+  } else assert.deepEqual(saved.tracks.gazeX, expected.tracks.gazeX);
   assert.deepEqual(saved.tracks.jawOffset, expected.tracks.jawOffset);
   if (reading === 'flow') assert.ok(saved.tracks.mouthSmile_L[272][1] > 0.3);
   await page.click('#resetAccents');

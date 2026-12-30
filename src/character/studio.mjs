@@ -247,68 +247,62 @@ upload('file', (raw) => {
   replace(loaded, loaded);
 });
 $('import').onclick = () => $('trackFile').click();
-let accentValues, warmthValue = 0;
+let accentValues;
+const expressionValues = { warmth: 0, attention: 0 };
 function accentPanel(mixer) {
   $('accents').hidden = !mixer;
   $('smileHint').hidden = !mixer?.setWarmth;
   $('accentRows').replaceChildren();
   $('resetAccents').onclick = null;
   accentValues = null;
-  warmthValue = 0;
+  expressionValues.warmth = expressionValues.attention = 0;
   if (!mixer) return;
   const values = query.get('accents')?.split(',').map(Number);
   accentValues = values?.length === accents.length &&
     values.every(n => Number.isInteger(n) && n >= 0 && n <= 150) ? values : accents.map(() => 100);
-  const apply = accents.map(([word, frame], i) => {
+  const resets = [];
+  function addSlider(label, frame, description, initial, reset, change) {
     const row = document.createElement('div');
-    const at = button(word, () => { pause(); seek(frame / 24); });
+    const at = button(label, () => { pause(); seek(frame / 24); });
     const slider = document.createElement('input');
     slider.type = 'range';
     slider.max = '150';
-    slider.setAttribute('aria-label', word + ' accent');
+    slider.setAttribute('aria-label', description);
     const value = document.createElement('output');
     const set = n => {
-      mixer.set(i, n);
-      accentValues[i] = n;
+      change(n);
       slider.value = n;
       value.textContent = n + '%';
     };
-    set(accentValues[i]);
+    set(initial);
+    resets.push(() => set(reset));
     slider.oninput = () => {
       set(+slider.value);
       stage.render(cursor, true);
     };
     row.append(at, slider, value);
     $('accentRows').append(row);
-    return set;
+  }
+  accents.forEach(([word, frame], i) => {
+    addSlider(word, frame, word + ' accent', accentValues[i], 100, n => {
+      mixer.set(i, n);
+      accentValues[i] = n;
+    });
   });
-  let setWarmth;
-  if (mixer.setWarmth) {
-    const row = document.createElement('div');
-    const at = button('Smile', () => { pause(); seek(136 / 24); });
-    const slider = document.createElement('input');
-    slider.type = 'range';
-    slider.max = '150';
-    slider.setAttribute('aria-label', 'Smile on Queen Guinevere');
-    const value = document.createElement('output');
-    setWarmth = n => {
-      mixer.setWarmth(n);
-      warmthValue = n;
-      slider.value = n;
-      value.textContent = n + '%';
-    };
-    const initial = Number(query.get('warmth'));
-    setWarmth(Number.isInteger(initial) && initial >= 0 && initial <= 150 ? initial : 0);
-    slider.oninput = () => {
-      setWarmth(+slider.value);
-      stage.render(cursor, true);
-    };
-    row.append(at, slider, value);
-    $('accentRows').append(row);
+  for (const [key, label, frame, update] of [
+    ['warmth', 'Smile', 136, mixer.setWarmth],
+    ['attention', 'Look back', 128, mixer.setAttention],
+  ]) {
+    if (!update) continue;
+    const n = Number(query.get(key));
+    const initial = Number.isInteger(n) && n >= 0 && n <= 150 ? n : 0;
+    addSlider(label, frame, label + ' on Queen Guinevere', initial, 0, value => {
+      update(value);
+      expressionValues[key] = value;
+    });
   }
   $('resetAccents').onclick = () => {
-    setWarmth?.(0);
-    apply.forEach(set => set(100));
+    resets.forEach(reset => reset());
     stage.render(cursor, true);
   };
 }
@@ -562,7 +556,7 @@ if (audition) {
       const next = new URLSearchParams({ take: accentValues ? (flow ? 'flow' : 'story') : 'quiet', actor: base.name,
         frame: Math.floor(cursor * 24 + 1e-6), mix: $('articulation').value });
       if (accentValues) next.set('accents', accentValues.join(','));
-      if (warmthValue) next.set('warmth', warmthValue);
+      for (const [key, value] of Object.entries(expressionValues)) if (value) next.set(key, value);
       if (!ages) next.set('cast', 'ages');
       if (testing) next.set('test', '1');
       other.href = '?' + next;

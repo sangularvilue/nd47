@@ -74,3 +74,43 @@ test('the smile is reversible, order-independent and leaves speech timing intact
   assert.throws(() => a.setWarmth(151));
   assert.throws(() => a.setWarmth(NaN));
 });
+
+test('eye lead and head follow mix independently with smile, brow emphasis and reset', () => {
+  const flow = load('flow');
+  const a = storyMixer(quiet, flow), b = storyMixer(quiet, flow);
+  const take = { ...flow, tracks: a.tracks };
+  a.setAttention(100);
+  a.setWarmth(100);
+  a.set(2, 60);
+  b.set(2, 60);
+  b.setWarmth(100);
+  b.setAttention(100);
+  assert.deepEqual(a.tracks, b.tracks);
+  a.set(2, 100);
+  const dir = mkdtempSync(join(tmpdir(), 'attention-'));
+  try {
+    const path = join(dir, 'take.json');
+    execFileSync(process.execPath, [fileURLToPath(new URL('./attention-track.mjs', import.meta.url)), path]);
+    assert.deepEqual(take, JSON.parse(readFileSync(path)));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+  const delta = (key, f) => sample(take, f / 24)[key] - sample(flow, f / 24)[key];
+  assert.ok(delta('gazeX', 122) < -0.07);
+  assert.ok(Math.abs(delta('neckYaw', 122)) < 1e-8);
+  assert.ok(delta('neckYaw', 128) < -0.06);
+  assert.ok(delta('browOuterUp_L', 131) > delta('browOuterUp_R', 131));
+  for (let f = 130; f <= 150; f += 0.5) {
+    assert.ok(Math.abs(delta('gazeX', f) + delta('neckYaw', f)) < 1e-8);
+    assert.ok(Math.abs(delta('gazeY', f) - delta('neckPitch', f)) < 1e-8);
+  }
+  a.setWarmth(0);
+  for (const key of Object.keys(flow.tracks)) {
+    if (/^(jaw|mouth|cheek|incisor|chest|torso)/.test(key))
+      assert.deepEqual(take.tracks[key], flow.tracks[key]);
+  }
+  assert.throws(() => a.setAttention(Infinity));
+  assert.throws(() => a.setAttention(-1));
+  a.setAttention(0);
+  assert.deepEqual(take, flow);
+});

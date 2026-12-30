@@ -1,3 +1,4 @@
+import { attentionLayer } from './attention.mjs';
 import { warmthLayer } from './warmth.mjs';
 
 // Only for the two bundled, time-aligned performances. Store the result as
@@ -33,8 +34,14 @@ export function storyMixer(quiet, story) {
   }
   let warmth = 0;
   let apply = tracks.incisorContact ? warmthLayer(tracks) : null;
+  let attention = 0;
+  let direct = tracks.incisorContact ? attentionLayer(tracks) : null;
   return {
     tracks,
+    setAttention: direct && (percent => {
+      direct(percent);
+      attention = percent;
+    }),
     setWarmth: apply && (percent => {
       apply(percent);
       warmth = percent;
@@ -42,6 +49,8 @@ export function storyMixer(quiet, story) {
     set(index, percent) {
       if (!ranges[index] || !Number.isFinite(percent) || percent < 0 || percent > 150)
         throw RangeError('Invalid story accent');
+      // Unbake both layers before changing an overlapping word accent.
+      direct?.(0);
       apply?.(0);
       for (const { result, original, v } of ranges[index]) {
         result[1] = percent === 100 ? v :
@@ -49,7 +58,9 @@ export function storyMixer(quiet, story) {
       }
       if (apply) {
         apply = warmthLayer(tracks);
+        direct = attentionLayer(tracks);
         apply(warmth);
+        direct(attention);
       }
     },
   };
