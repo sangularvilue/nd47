@@ -76,33 +76,37 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <h1>Ten faces, one reading</h1>
 <a href="#curls">Long curls</a> &nbsp; <a href="#surface">Skin and lips</a> &nbsp; <a href="#focus">Eye study</a> &nbsp; <a href="#reading">Watch Reed</a> &nbsp; <a href="#range">Edit all ten</a> &nbsp; <a href="#retakes">Film retakes</a> &nbsp; <a href="#ensemble">Compare poses</a> &nbsp; <a href="#fixed">Age with hair held constant</a> &nbsp; <a href="#quiet">Two-second comparison</a>
 <section id="reading">
-<video id="take" controls playsinline preload="auto" data-file="evidence/story-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
+<video id="take" controls playsinline preload="auto" data-file="evidence/flow-reading.mp4" aria-label="Reed reads from The Adventure of the Cart">
 <track kind="captions" src="evidence/delivery.vtt" srclang="en" label="English"></video>
 <div>
-<h2>Reed · Three readings, one voice</h2>
-<p><strong id="which">Story take</strong> · Choose a word, then switch takes at that frame. Watch the jaw open on “befell” and the cheeks lift after the lips meet on “May.”</p>
+<h2>Reed · Four readings, one voice</h2>
+<p><strong id="which">Flow take</strong> · Choose a word, then switch takes at that frame. Compare the lower lip on “of May” and the glance before “knights.”</p>
 <div class="marks">
-<button data-reading="story" aria-pressed="true">Story</button>
+<button data-reading="flow" aria-pressed="true">Flow</button>
+<button data-reading="story" aria-pressed="false">Story</button>
 <button data-reading="quiet" aria-pressed="false">Quieter</button>
 <button data-reading="mature" aria-pressed="false">Earlier</button>
 </div>
 <div class="marks">
-<button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Befell</button><button data-at="111">M in May</button>
-<button data-at="115">Smile</button><button data-at="123">Blink</button><button data-at="133">Guinevere</button><button data-at="168">Knights</button><button data-at="220">Warning</button>
+<button data-at="52">Rest</button><button data-at="83">Brow lift</button><button data-at="85">Befell</button><button data-at="108">Of</button><button data-at="111">M in May</button>
+<button data-at="115">Smile</button><button data-at="123">Blink</button><button data-at="133">Guinevere</button><button data-at="159">Glance</button><button data-at="168">Knights</button><button data-at="220">Warning</button>
 </div>
 <div class="marks">
 <button id="back">−1 frame</button><button id="forward">+1 frame</button>
 <button id="slow" aria-pressed="false">Half speed</button>
 </div>
-<output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=story&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
-<p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the selected performance on the latest WebGL rig. The latest render also changes the skin and eyes. The Story editor has five word controls. Choose another actor to transfer the same performance.</small></p>
+<output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=flow&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
+<p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the selected performance on the latest WebGL rig. Flow uses steadier hair lighting. Flow and Story have five word controls in the editor. Choose another actor to transfer the same performance.</small></p>
+<a href="evidence/flow-reading.mp4">Flow with audio</a> · <a href="evidence/flow-poses.jpg">Nine frames</a> · <a href="evidence/flow-lips.png">Lip comparison</a> · <a href="evidence/flow-glance.png">Glance</a> · <a href="evidence/flow-cast.json">Ten faces</a>
+<details style="margin-top:16px"><summary style="cursor:pointer">Earlier readings and contact studies</summary><div style="margin-top:10px">
 <a href="evidence/story-reading.mp4">Story take</a> · <a href="evidence/story-poses.jpg">Story frames</a> · <a href="evidence/story-geometry.json">Jaw and cheek changes</a> · <a href="evidence/story-cast.json">Ten-actor checks</a><br>
 <a href="evidence/story-light.mp4">Story with steadier hair lighting</a> · <a href="evidence/story-light.png">Temple detail, original above</a> · <a href="evidence/story-light.json">Lighting measurements</a><br>
 <a href="evidence/story-release-context.mp4">“Of May” with sound</a> · <a href="evidence/story-release.mp4">Quarter speed</a> · <a href="evidence/story-release.svg">Inside the mouth</a> · <a href="evidence/story-release.png">Nine frames</a><br>
 <small>Original on the left, revised lip movement on the right. The normal-speed clip uses the same recording on both sides. The silent version repeats nine frames.</small><br>
 <a href="evidence/story-incisor.mp4">“Gave” at quarter speed</a> · <a href="evidence/story-incisor.png">Six lip poses</a> · <a href="evidence/story-incisor-cast.json">Ten-face measurements</a><br>
-<small>In the silent loop, the original is on the left. The right side tests lower-lip contact with the upper teeth. This test is separate from the three readings.</small><br>
+<small>In the silent loop, the original is on the left. The right side tests lower-lip contact with the upper teeth. This test is separate from the full readings.</small><br>
 <a href="evidence/quiet-reading.mp4">Quieter take</a> · <a href="evidence/brow-reading.mp4">Earlier take</a> · <a href="evidence/quiet-eyes.json">Eye measurements</a> · <a href="evidence/quiet-reading-motion.json">Lip and cheek motion</a> · <a href="evidence/quiet-poses.jpg">Nine frames</a>
+</div></details>
 </div>
 </section>
 <details><summary>Inspect the jaw release in “befell”</summary>
@@ -309,11 +313,12 @@ async function source(file) {
   return sources.get(file);
 }
 const readings = {
-  story: [take.dataset.file, 'Story take'],
+  flow: [take.dataset.file, 'Flow take'],
+  story: ['evidence/story-reading.mp4', 'Story take'],
   quiet: ['evidence/quiet-reading.mp4', 'Quieter take'],
   mature: ['evidence/brow-reading.mp4', 'Earlier take'],
 };
-let currentReading = 'story';
+let currentReading = 'flow';
 take.src = await source(take.dataset.file);
 const choices = [...document.querySelectorAll('[data-reading]')];
 for (const choice of choices) choice.onclick = async () => {

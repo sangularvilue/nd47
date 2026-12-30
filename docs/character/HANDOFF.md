@@ -1649,3 +1649,30 @@ python -m unittest discover -s tools/character -p 'test_*.py'
 [Original](evidence/story-release-original-oral.json) and [revised](evidence/story-release-exit-oral.json) face rig data contain one row for each of 17 half-frame steps on each of ten actors. Each row records triangle pairs crossing, signed center lip gap, lower rim Y and lower rim Z in head-local mm. The check uses both upper central incisor components and seven rings of skin triangles around the lower lip, testing segment intersections in both directions. Across the same 170 samples, poses with intersections fell from 100 to zero. This does not check continuous time, coplanar contact, every tooth or lip-on-lip compression. [Reed export](evidence/story-release-exit-profile.json) independently reproduces the integer-frame results. The cross section is at X = +2.5 mm. 89 JS tests passed. Python passed 43 with one skip.
 
 The original V disappears into a tight frown. The revision shows the teeth until 108 and retains the M closure at 111. The lips still compress through one another slightly in the section at 110. Reed's lower rim advances 7.7 mm between 108 and 109. Review that speed and the lower-lip volume in oblique views before broad adoption. No viewer study or new sustained performance is claimed.
+
+## 91 · Full Flow performance and eye editing (7e92557)
+
+Use the §84 environment, the complete Story bake at "$work/run" and the local checkout server on 4173. Flow is a distinct portable JSON take. It smooths mouthRollLower at 48 Hz, uses explicit incisorContact curves and times the return to the M closure independently. The film rig extends the clearance check to the shoulders of F/V gestures. Only face0 has the dental patch. The other tiers sample the new performance without that constraint. A brief authored glance and slight lid descent span frames 154–166, just before “knights.” The neck, blink events, cheek accents, recording, text and phone clock are inherited from Story.
+
+```sh
+node tools/character/flow-track.mjs "$work/check-flow.json"
+cmp "$work/check-flow.json" assets/character/flow-track.json
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character -p 'test_*.py'
+READING_TAKE=flow node tools/character/story-ui.cjs "$work/flow-browser.png"
+node tools/character/story-ui.cjs
+bash tools/character/flow-proof.sh "$work/run" "$work/flow-rebuild"
+python tools/character/flow-motion.py "$work/run/speech" "$work/flow-rebuild/speech"
+node tools/character/reading-motion.cjs assets/character/flow-track.json > "$work/travel.json"
+python tools/character/cast-travel.py "$work/travel.json"
+```
+
+The UI checks passed on both tracks, including the live 4° horizontal correction, undo, saved 3° adjustment, word accents and cast links. Absolute gaze tracks used to override edits in the eye panel. The new optional delivery.eyeAdjustments layer runs after absolute channels. See CONTRACT.md. The original eyeKeys are still used by procedural takes. Keep flow-track.json with quiet-track.json and the existing mixer. Launch character.html?take=flow&actor=Reed&frame=159. WebGL opens at film resolution with its own materials. The Cycles take is an offline inspection render. JS passed all 92 tests. Python passed 43 and skipped one.
+
+## 92 · Flow review and delivery
+
+[Watch Flow](evidence/flow-reading.mp4) or [switch among four readings](cast.html#reading). Reed, frames 50–235 inclusive, 384 square, 24 fps, 7.75 s. Licensed speech drives the clock. Facial acting and glance are authored with estimated phone timings. [Render record](evidence/flow-reading.json) and [poses](evidence/flow-poses.jpg). For the incremental build, 119 identical frames came from Story and 67 were rendered for Flow, including 18 retraced after extending clearance. The §91 rebuild writes light/story-light.mp4 under the new output directory.
+
+[Lower lip](evidence/flow-lips.png) and [geometry](evidence/flow-motion.json). For Reed the two central upper incisors intersected the tested lower lip patch in 16 Story frames and zero Flow frames at 24 Hz. Peak sagittal step fell from 6.823 to 5.724 mm. [Ten actors](evidence/flow-cast.json) measures 3D travel only. Soren still moves 7.281 mm in one frame at 110. Check that transition before broadening this fix. [Eyes](evidence/flow-eyes.json) and [glance](evidence/flow-glance.png). Both irises disappear in five frames. The encoded glance around 4.5 s reads as a short look to screen right, with little change in cheek tension. The same narrow band of teeth recurs across sounds and the mouth interior is very dark. [Hair stability](evidence/flow-light.json) measures temporal changes. The face still reads as digital. No blinded live-action evaluation or captured facial reference yet.
+
+With the §91 server running, run CHARACTER_CPU_CANVAS=1 node tools/character/cast-page.cjs and node tools/character/age-study-test.cjs. Build with node tools/character/package.cjs "$work/studio" --review and serve the output on 3000. Repeat the first test with STUDIO_URL=http://127.0.0.1:3000/ and CHARACTER_CPU_CANVAS=1. Both cast checks and the age study passed. Verified the ZIP integrity and compared the served and archived Flow files byte for byte with this checkout.

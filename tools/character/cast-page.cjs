@@ -85,14 +85,14 @@ const actors = require('../../assets/character/audition.json');
       }, frame);
       assert.equal(await page.innerText('#source'), 'Frame ' + frame);
       const params = await page.locator('#editPose').evaluate(a => new URL(a.href).search);
-      assert.equal(params, '?take=story&actor=Reed&frame=' + frame);
+      assert.equal(params, '?take=flow&actor=Reed&frame=' + frame);
     }
     for (const rate of [0.5, 1]) {
       await page.click('#slow');
       assert.equal(await take.evaluate(t => t.playbackRate), rate);
     }
     await page.click('#slow');
-    for (const name of ['mature', 'quiet', 'story']) {
+    for (const name of ['mature', 'quiet', 'story', 'flow']) {
       await page.click('[data-reading="' + name + '"]');
       await page.waitForFunction(name => {
         const film = document.getElementById('take');

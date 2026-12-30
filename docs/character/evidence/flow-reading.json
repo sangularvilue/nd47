@@ -1,0 +1,15 @@
+{
+  "input": "7bf1f19829c1530bfd45b50b08a34c4e9120503ed1a1ff067470133a3f94b9ab",
+  "video": {
+    "width": 384,
+    "height": 384,
+    "bytes": 1165476,
+    "audioLagSamples": 0,
+    "audioCorrelation": 0.999765
+  },
+  "look": "tousled",
+  "samples": 5,
+  "grain": 0.05,
+  "frames": 186,
+  "rate": 24
+}

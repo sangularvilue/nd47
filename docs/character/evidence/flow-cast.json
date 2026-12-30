@@ -1,0 +1,78 @@
+{
+  "first": 50,
+  "last": 235,
+  "fps": 24,
+  "point": 5517,
+  "actors": [
+    {
+      "name": "Reed",
+      "peakMm": 5.725,
+      "frame": 79,
+      "mayPeakMm": 5.235,
+      "gapAt111Mm": -0.063
+    },
+    {
+      "name": "Ellis",
+      "peakMm": 5.719,
+      "frame": 183,
+      "mayPeakMm": 5.202,
+      "gapAt111Mm": -0.067
+    },
+    {
+      "name": "Lane",
+      "peakMm": 5.615,
+      "frame": 183,
+      "mayPeakMm": 4.472,
+      "gapAt111Mm": -0.065
+    },
+    {
+      "name": "Amara",
+      "peakMm": 6.067,
+      "frame": 183,
+      "mayPeakMm": 4.834,
+      "gapAt111Mm": -0.063
+    },
+    {
+      "name": "Mina",
+      "peakMm": 5.755,
+      "frame": 183,
+      "mayPeakMm": 5.348,
+      "gapAt111Mm": -0.066
+    },
+    {
+      "name": "Soren",
+      "peakMm": 7.281,
+      "frame": 110,
+      "mayPeakMm": 7.281,
+      "gapAt111Mm": -0.067
+    },
+    {
+      "name": "Celia",
+      "peakMm": 5.922,
+      "frame": 79,
+      "mayPeakMm": 5.221,
+      "gapAt111Mm": -0.065
+    },
+    {
+      "name": "Niko",
+      "peakMm": 5.586,
+      "frame": 79,
+      "mayPeakMm": 5.014,
+      "gapAt111Mm": -0.063
+    },
+    {
+      "name": "Imani",
+      "peakMm": 5.976,
+      "frame": 79,
+      "mayPeakMm": 5.602,
+      "gapAt111Mm": -0.066
+    },
+    {
+      "name": "Tomas",
+      "peakMm": 5.587,
+      "frame": 147,
+      "mayPeakMm": 4.639,
+      "gapAt111Mm": -0.064
+    }
+  ]
+}
