@@ -6,6 +6,7 @@ import { pip, mulberry } from './geo.js';
 import { baseOf } from './terrain.js';
 import { Collider } from './player.js';
 import { RECESS, groundRing, extColliders } from './libext.js';
+import { openUp, boxes, taken } from './extras/doors/holes.js';
 
 export const LIB_BASE = 16109833, LIB_TOWER = 1185999646;
 const FLOOR_NAMES = { '-1': 'LOWER LEVEL', 1: '1ST FLOOR', 2: '2ND FLOOR', 3: '3RD FLOOR' };
@@ -246,6 +247,7 @@ export function buildLibrary(data, lib, scene, T) {
     }
     // study areas: 4-seat tables; tech areas get the same with screens later
     const tableAt = (c, rot, big) => {
+      if (lv === 1 && taken(LIB_BASE, c[0], c[1], big ? 2.3 : 1.6)) return; // a vestibule stands there
       const tw = big ? 3.6 : 1.8, td = big ? 1.4 : 0.9, a = th + rot;
       G.table.push(boxAt(c[0], c[1], tw, td, y0 + 0.72, y0 + 0.76, a));
       for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = [c[0] + Math.cos(a) * su * (tw / 2 - 0.08) - Math.sin(a) * sv * (td / 2 - 0.08), c[1] + Math.sin(a) * su * (tw / 2 - 0.08) + Math.cos(a) * sv * (td / 2 - 0.08)]; G.wood.push(boxAt(q[0], q[1], 0.05, 0.05, y0, y0 + 0.72, a)); }
@@ -282,8 +284,9 @@ export function buildLibrary(data, lib, scene, T) {
       const nu = Math.floor(r[2] / pitchU), nv = Math.floor(r[3] / pitchV);
       for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = P(r, (i - (nu - 1) / 2) * pitchU, (j - (nv - 1) / 2) * pitchV); lights.push(p); }
     }
+    const porch = lv === 1 ? boxes(LIB_BASE) : [], hall = porch.map((r) => boxAt(r[0], r[1], r[2], r[3], y0, y0 + room, r[4])); for (const r of porch) { const c = rectCorners(...r); for (let i = 0; i < 4; i++) segs.push([c[i], c[(i + 1) % 4]]); } // round the vestibules of the doors that open
     const grp = new THREE.Group(); grp.name = 'lib-' + lv; grp.visible = false;
-    const addMesh = (list, mat, uvFn) => { const g = merged(list); if (!g) return; if (uvFn) uvFn(g); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
+    const addMesh = (list, mat, uvFn) => { let g = merged(list); if (!g) return; if (porch.length && list !== G.floor && list !== G.ceil) g = openUp(g, LIB_BASE, null, y0 + room); if (list === G.wall && hall.length) g = merged([g, ...hall]); if (uvFn) uvFn(g); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
     addMesh(G.floor, st.floor, (g) => worldUV(g, 2, 2)); addMesh(G.ceil, st.ceil, (g) => worldUV(g, 1.22, 1.22));
     addMesh(G.wall, st.wall); addMesh(G.win, st.win); addMesh(G.core, st.core); addMesh(G.shelf, st.shelf);
     addMesh(G.table, st.table); addMesh(G.wood, st.wood); addMesh(G.seat, st.seat);
