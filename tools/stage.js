@@ -28,6 +28,7 @@ const T = makeTextures(); T.lite = q.has('lite'); T.scan = q.has('noscans') ? {}
 const data = await (await fetch(at('data/campus.json'))).json();
 const bin = Uint8Array.from(atob(await (await fetch(at('data/dtm.b64.txt'))).text()), (c) => c.charCodeAt(0));
 TER.t = new Terrain(bin.buffer, data.bounds); const wantGrotto = /(^|,)grotto(,|$)/.test(q.get('m') || ''); if (wantGrotto) TER.t.cutGrotto(); if (q.has('water')) TER.t.carveWater(data.areas.filter((a) => a.t === 'water' || a.t === 'fountain')); // water=1: lakes at their level
+if (/(^|,)corby(,|$)/.test(q.get('m') || '')) { const { prepareCorby, grade } = await import('../src/extras/corby/plan.js'); prepareCorby(data); grade(TER.t); } // as on campus, before the walls are built
 if (!q.has('nogi')) await loadGI({ lite: q.has('lite'), dir: at('assets/gi/') }).catch((e) => console.warn('no baked light', e.message));
 const ground = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0x4c5a30, roughness: 1 })); ground.receiveShadow = true; scene.add(ground); installMaterial(ground.material, null);
 const engine = createEngine({ base: (x, y) => TER.h(x, y), walls: () => null }), who = { x: 0, y: 0, h: 0, speed: 0, level: null }; // __stage.walk(x, y, vx, vy, sec) sends somebody through a door
