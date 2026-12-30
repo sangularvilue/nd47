@@ -1,5 +1,6 @@
 // Shader patching that composes with CSM, plus the bespoke facade / detail / wind patches.
 import * as THREE from 'three';
+import { GeoBuilder } from './geo.js';
 import { giPatch, giKey } from './gi.js';
 import { WIND } from './clouds.js';
 import { SHADE_GLSL, GLASS_GLSL, ROOM_GLSL, glassUniforms } from './masonry.js';
@@ -166,18 +167,19 @@ export function windPatch(mat, strength = 0.35, key = '') {
 }
 
 // Weathered limestone without UVs: bedding, blotches, fine grain and rain streaks under ledges, all from world position.
-// edges: the geometry says how far each face reaches (aEd, GeoBuilder.face); the normal bends round its edges, stone is a little worn and chipped there, long courses show their joints
+// edges: the geometry says how far each face reaches (aEd, GeoBuilder.face); the normal bends round its edges, stone is a little worn and chipped there, long courses show their joints.
+// wear (cut stone, not on phones, near): dust and lichen settle on level tops but not at their rubbed edges, the middle of a tread is trodden smooth, rain splashes soil up the foot; every stretch by its own measure
 export function limestone(mat, edges = false) {
-  return patch(mat, 'limestone' + (edges ? 'E' : ''), (sh) => {
+  return patch(mat, 'limestone' + (edges ? 'E' : ''), (sh) => { const worn = edges && !GeoBuilder.lite; if (worn) { sh.uniforms.uTerr = G.terr; sh.uniforms.uTB = G.terrB; }
     if (edges) { sh.vertexShader = '#define LS_EDGE\nattribute vec4 aEd; varying vec4 vEd;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEd = aEd;' + (FOLD.on ? '\n if (dot(aEd, vec4(1.0)) < 0.0) { vEd = aEd * -163.835; vEd.zw += vEd.xy; }' : '')); sh.fragmentShader = '#define LS_EDGE\nvarying vec4 vEd; vec2 lsTilt = vec2(0.0); float lsSt = 1.0;\n' + sh.fragmentShader; }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLsP;').replace('#include <fog_vertex>', `#include <fog_vertex>
       { vec4 q = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         q = instanceMatrix * q;
       #endif
-        vLsP = (modelMatrix * q).xyz; }`);
+        vLsP = (modelMatrix * q).xyz; ${worn ? 'vLsG = vLsP.y - texture2D(uTerr, (vec2(vLsP.x, -vLsP.z) - uTB.xy) / uTB.zw).r;' : ''} }`); if (worn) sh.vertexShader = 'uniform sampler2D uTerr; uniform vec4 uTB; varying float vLsG;\n' + sh.vertexShader;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vLsP; float lsBump = 0.0;
+      ${worn ? 'varying float vLsG; float lsRo = 0.0;' : ''} varying vec3 vLsP; float lsBump = 0.0;
       float lsH(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
       float lsN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(mix(lsH(i), lsH(i + vec3(1, 0, 0)), f.x), mix(lsH(i + vec3(0, 1, 0)), lsH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(lsH(i + vec3(0, 0, 1)), lsH(i + vec3(1, 0, 1)), f.x), mix(lsH(i + vec3(0, 1, 1)), lsH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
@@ -204,11 +206,19 @@ export function limestone(mat, edges = false) {
             float n = floor(L / 1.22 + 0.5), s = L / n, u = mod(vEd.x, 100.0) / s, i = floor(u), j = min(fract(u), 1.0 - fract(u)) * s; if (i < 0.5 && fract(u) < 0.5 || i > n - 1.5 && fract(u) > 0.5) j = 1.0;
             diffuseColor.rgb *= (0.94 + 0.12 * lsH(vec3(i, floor(vLsP.y), n))) * (1.0 - 0.45 * (1.0 - smoothstep(0.0025, 0.0025 + max(px, 0.002), j)) * min(1.0, 0.006 / px)); }
         }
+        ${worn ? `if (md * lsSt > 0.0) {
+          float tp = dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) * (gl_FrontFacing ? 1.0 : -1.0), a1 = lsN(lp * 0.7 + 9.0), a2 = lsN(lp * 4.3 + 21.0), a3 = lsN(lp * 17.0);
+          float ed = vEd.z > 0.0 ? min(min(vEd.x, vEd.z - vEd.x), min(vEd.y, vEd.w - vEd.y)) : 1.0, top = smoothstep(0.75, 0.95, tp), k = md * smoothstep(0.30, 0.68, a1 * 0.55 + a2 * 0.3 + a3 * 0.15);
+          float W2 = min(mod(vEd.z, 100.0), mod(vEd.w, 100.0)), trod = vEd.z > 0.0 ? top * (1.0 - smoothstep(0.9, 1.5, vLsG)) * smoothstep(0.24, 0.28, W2) * (1.0 - smoothstep(0.5, 0.8, W2)) * smoothstep(0.35, 0.65, a1) : 0.0;
+          float dust = top * k * smoothstep(0.0, 0.07, ed + 0.03 * a2) * (1.0 - trod); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.300, 0.272, 0.215) * (0.75 + 0.5 * a3), dust * 0.5);
+          diffuseColor.rgb *= 1.0 - 0.14 * trod * md; lsRo = dust * 0.14 - trod * 0.26 * md;
+          float foot = md * (1.0 - top) * (1.0 - smoothstep(0.02, 0.16 + 0.42 * a1 * a2 * 2.0, vLsG)) * (0.45 + 0.55 * a2); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.60, 0.55, 0.47), foot * 0.8); lsRo += foot * 0.08;
+        }` : ''}
 #endif
       }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 #ifdef LS_EDGE
-      roughnessFactor = mix(min(roughnessFactor, 0.55), roughnessFactor, lsSt);
+      roughnessFactor = mix(min(roughnessFactor, 0.55), roughnessFactor, lsSt); ${worn ? 'roughnessFactor = clamp(roughnessFactor + lsRo, 0.4, 1.0);' : ''}
 #endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef LS_EDGE
