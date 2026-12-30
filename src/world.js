@@ -1,4 +1,5 @@
 // Builds the OSM-derived world: ground, land areas, roads, generic buildings, trees.
+import { niche } from './signature/drawndoors.js';
 import { fenceRuns, FENCE_H } from './signature/fences.js';
 import * as THREE from 'three';
 import { addDetail, patch, facadePatch, MIRROR_CLIP, limestone } from './materials.js';
@@ -207,7 +208,7 @@ export function buildWorld(data, T, scene, env) {
     setTrees(data.trees); setHomes(data.buildings); const gbs = { walls, roofs, trim, fine, detail, units, plain, plainRed, siding, blend: new GeoBuilder(), mixed: new GeoBuilder(), glass: new GeoBuilder(), bay: BAY, cells: out.windows = [], base: 0, lite: !!T.lite }; if (T.lite) gbs.fine = detail; // phones: one builder for all that shows only close by
     settleCrossroads(data); // the student centre's three blocks are drawn in src/extras/crossroads.js
     data.doorKits = placeDoors(data, TER); for (const s of data.doorKits) { const b = data.buildings.find((q) => q.id === s.id); (b.portals || (b.portals = [])).push(s); } // src/extras/doors.js draws these
-    for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
+    for (const d of data.doors || []) { const b = data.buildings.find((q) => q.id === d[5]); if (b && !d.own && !ownsDoor(d, b)) (b.doors || (b.doors = [])).push(d); }
     const kindOf = (b) => {
       if (b.n === 'Hesburgh Library' || [1185999646, 1185987280, 1188681935].includes(b.id)) return 5;
       return b.k;
@@ -224,7 +225,7 @@ export function buildWorld(data, T, scene, env) {
       flush();
       if (SPECIAL.has(b.n)) { if (b.n !== 'Stepan Center') out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); if (b.n === 'Stepan Center') { pend = [allB().map((g) => g.pos.length), baseOf(b)]; stepanWalls(gbs, brickTint(b.id)); scene.add(stepanRoof(baseOf(b))); for (const o of stepanSolids()) out.colliders.push({ o, n: b.n, id: b.id }); } continue; }
       if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
-      if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); for (const q of b.askew || []) for (const o of solids(b, q)) out.colliders.push({ o, n: b.n, id: b.id }); if (b.gq && b.mid) { pend = [allB().map((g) => g.pos.length), baseOf(b)]; drawMid(b, gbs, brickTint(b.id)); /* a porch before a baked wall */ } out.colliders.push({ o: b.id === MAIN ? mainOutline(b.o) : b.o, hl: b.hl, n: b.n, id: b.id }); if (b.id === MAIN) for (const o of mainSolids()) out.colliders.push({ o, n: '', id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
+      if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); for (const q of b.askew || []) for (const o of solids(b, q)) out.colliders.push({ o, n: b.n, id: b.id }); if (b.gq && b.mid) { pend = [allB().map((g) => g.pos.length), baseOf(b)]; drawMid(b, gbs, brickTint(b.id)); /* a porch before a baked wall */ } for (const o of b.id === MAIN ? [mainOutline(b.o)] : niche(b, b.o)) out.colliders.push({ o, hl: b.hl, n: b.n, id: b.id }); if (b.id === MAIN) for (const o of mainSolids()) out.colliders.push({ o, n: '', id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
       pend = [allB().map((g) => g.pos.length), baseOf(b)];
       const rng = mulberry(b.id | 0);
       const kind = kindOf(b);
@@ -394,7 +395,7 @@ export function buildWorld(data, T, scene, env) {
     }
     flush(); outdoorParts(gbs, data, out); // src/signature/outdoors.js
     const doorB = { trim: new GeoBuilder(true), wood: new GeoBuilder(), glass: gbs.glass };
-    buildDoors((data.doors || []).filter((d) => { const b = data.buildings.find((q) => q.id === d[5]); return !b?.gq && !ownsDoor(d, b); }), new Map(data.buildings.map((b) => [b.id, b])), doorB, baseOf, TER.h);
+    buildDoors((data.doors || []).filter((d) => { const b = data.buildings.find((q) => q.id === d[5]); return !b?.gq && !d.own && !ownsDoor(d, b); }), new Map(data.buildings.map((b) => [b.id, b])), doorB, baseOf, TER.h);
     const mk = (gb, mat, cast = true, less = (g) => g) => { if (!gb.count) return; mat.shadowSide = THREE.DoubleSide; /* one-sided shells must stop the low sun on whichever face it meets, or it shines through to the window jambs */ for (const g of splitTiles(less(gb.build()), 520)) { const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); } };
     const sc = (id, hex, tile) => (S && S[id] ? { id, scan: S[id], tint: hex ? new THREE.Color(hex) : S[id].avg.clone(), tile } : null);
     // ND's blended buff brick; limestone trim

@@ -85,7 +85,7 @@ export class Cutter {
   constructor(scene, clear, walks) { this.scene = scene; this.walks = walks; clear = [...clear, ...walks]; this.clear = clear; this.grid = new Grid(6); for (const k of clear) this.grid.add(k); this.seen = new WeakSet(); this.todo = []; this.box = clear.reduce((b, c) => [Math.min(b[0], c.box[0]), Math.min(b[1], c.box[1]), Math.max(b[2], c.box[2]), Math.max(b[3], c.box[3])], [1e9, 1e9, -1e9, -1e9]); }
   update(ms = 2.5) { // a mesh waiting its turn stays hidden, so nothing of the old floor shows through meanwhile
     this.root ||= this.scene.getObjectByName('godquad'); const r = this.root; if (!r) return;
-    { for (const g of r.children) if (g.isGroup && !this.seen.has(g)) { this.seen.add(g); for (const m of g.children) if (m.isMesh && OLD.test(m.material.userData?.key || '')) m.visible = false; else if (m.isMesh && FLOOR.test(m.material.userData?.key || '') && this.meets(m)) { m.visible = false; this.todo.push(m); } } }
+    { for (const g of r.children) if (g.isGroup && !this.seen.has(g)) { this.seen.add(g); for (const m of g.children) if (m.isMesh && OLD.test(m.material.userData?.key || '')) { m.visible = false; m.userData.gone = true; } else if (m.isMesh && FLOOR.test(m.material.userData?.key || '') && this.meets(m)) { m.visible = false; this.todo.push(m); } } }
     if (!this.moved) this.shift(r); if (!this.todo.length) return; const t = performance.now(); do { const m = this.todo.pop(); m.visible = true; this.cut(m); } while (this.todo.length && performance.now() - t < ms);
   }
   shift(r) { // what grows in the quad: beside the middle walk it moves with its bed, and nothing stands on a walk

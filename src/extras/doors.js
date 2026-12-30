@@ -18,6 +18,7 @@ import { closeGround } from '../signature/eastclose.js';
 import { lawGround } from '../signature/law.js';
 import { walshGround } from '../signature/walsh.js';
 import { eastGround } from '../signature/east.js';
+import { leafGround } from '../signature/drawndoors.js';
 import { quadGround } from '../signature/southquad.js';
 import { loadDoorTextures, carvedStone, stainedOak, metalwork, doorGlass } from './doors/materials.js';
 const warm = (m) => { m.color.setRGB(1.24, 1.19, 1.09); return m; }; // the stone of the portals came out darker and bluer than the dressed stone round the windows of the same walls
@@ -75,6 +76,13 @@ export function placeDoors(data, TER) {
   return out;
 }
 
+// what a walker meets at the doors, also asked by tools/test_doors.mjs: walls and rails of a portal, its flight of steps, and the raised floors of the porches
+export function portalSegs(s) {
+  const P = (a, o) => [s.x + s.t[0] * a + s.nx * o, s.y + s.t[1] * a + s.ny * o], d = KITS[s.kit].depth, w = s.kit === 'gothicGrand' ? 1.87 : s.hw - 0.1, segs = [[P(-w, 0), P(-w, d)], [P(-w, d), P(w, d)], [P(w, d), P(w, 0)]];
+  if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); return segs;
+}
+export const portalSteps = (s) => { const D = s.land + (s.n - 1) * TREAD; return { x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }; };
+export const porchGrounds = (data) => [...lyonsGround(data), ...morrisseyGround(data), ...closeGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...lewisGround(data), ...mainGround(), ...eastGround(data), ...quadGround(data), ...leafGround(data)];
 export async function build(ctx) {
   const { scene, data, TER, renderer, lite, stage, quality } = ctx; if (!stage && !data.doorKits) { console.warn('doors: world.js still draws the plain entrances (see ownsDoor)'); return null; }
   const tex = await loadDoorTextures(renderer, lite), spots = Array.isArray(data.doorKits) ? data.doorKits : placeDoors(data, TER), mats = { stone: warm(carvedStone(tex, { lite })), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';
@@ -92,13 +100,10 @@ export async function build(ctx) {
   const S = new Geo(), M = new Geo(); for (const s of spots) { const k = stoop({ hw: s.sw, land: s.land, n: s.n, h: H, tread: TREAD, low: s.low, rails: s.rails }); S.merge(k.stone, s.m); M.merge(k.metal, s.m); }
   for (const [g, m] of [[S, mats.stone], [M, mats.metal]]) if (g.p.length) { const q = new THREE.Mesh(g.build(), m); q.castShadow = q.receiveShadow = true; group.add(q); }
   scene.add(group); if (stage) group.traverse((o) => o.material && installMaterial(o.material, null));
-  for (const s of spots) { // what stands out from the wall stops people; the steps themselves do not
-    const P = (a, o) => [s.x + s.t[0] * a + s.nx * o, s.y + s.t[1] * a + s.ny * o], d = KITS[s.kit].depth, w = s.kit === 'gothicGrand' ? 1.87 : s.hw - 0.1; const segs = [[P(-w, 0), P(-w, d)], [P(-w, d), P(w, d)], [P(w, d), P(w, 0)]];
-    if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); ctx.colliders.push({ segs });
-  }
+  for (const s of spots) ctx.colliders.push({ segs: portalSegs(s) }); // what stands out from the wall stops people; the steps themselves do not
   const last = new THREE.Vector3(1e9, 0, 0), order = [];
-  if (ctx.engine && !stage) for (const g of [...lyonsGround(data), ...morrisseyGround(data), ...closeGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...lewisGround(data), ...mainGround(), ...eastGround(data), ...quadGround(data)]) ctx.engine.addGround(g);
-  if (ctx.engine) for (const s of spots) if (s.n) { const D = s.land + (s.n - 1) * TREAD; ctx.engine.addSteps({ x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }); }
+  if (ctx.engine && !stage) for (const g of porchGrounds(data)) ctx.engine.addGround(g);
+  if (ctx.engine) for (const s of spots) if (s.n) ctx.engine.addSteps(portalSteps(s));
   function update(dt, cam) {
     if (last.distanceToSquared(cam) < 4) return; last.copy(cam);
     for (const set of sets) {
