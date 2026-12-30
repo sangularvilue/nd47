@@ -71,7 +71,36 @@ def observe(gray, skin, iris, triangles, eye, camera, basis, side, kappa=0.049):
     )
 
 
-def measure(cache, passes, first, stop):
+def peak_luma(gray, centre):
+    """Brightest four pixels within the central ~4 mm radius of a projected iris."""
+    radius = round(len(gray) * 0.012)
+    x, y = np.rint(centre).astype(int) - radius
+    values = gray[y:y + 2 * radius, x:x + 2 * radius]
+    if min(x, y) < 0 or values.shape != (2 * radius, 2 * radius):
+        raise ValueError("Highlight outside sensor")
+    v, u = np.indices(values.shape)
+    inside = (u + x + 0.5 - centre[0])**2 + (v + y + 0.5 - centre[1])**2 <= radius**2
+    return float(np.partition(values[inside], -4)[-4:].mean())
+
+
+def portrait_luma(image, size, eye_crop=False):
+    """Restore Cycles sensor coordinates before comparing a crop with the 3D pose."""
+    gray = np.asarray(image.convert("L"))
+    if eye_crop:
+        # Cycles truncates each normalized border before extracting the rows.
+        x0, x1 = int(0.30 * size), int(0.70 * size)
+        y0, y1 = size - int(0.64 * size), size - int(0.44 * size)
+        if gray.shape != (y1 - y0, x1 - x0):
+            raise ValueError("Unexpected Cycles eyes crop")
+        canvas = np.full((size, size), 255, np.uint8)
+        canvas[y0:y1, x0:x1] = gray
+        return canvas
+    if image.size != (size, size) or size < 192:
+        raise ValueError("Expected same-size square portrait PNGs at least 192px wide")
+    return gray
+
+
+def measure(cache, passes, first, stop, eye_sensor=None, highlight=False):
     scene = json.loads((cache / "scene.json").read_text())
     # Older caches predate the calibration record and used 0.049 radians.
     kappa = scene.get("optics", {}).get("angleKappa", 0.049)
@@ -99,13 +128,11 @@ def measure(cache, passes, first, stop):
         for i in eye_ids
     }
     observations = []
-    size = None
+    size = eye_sensor
     for frame in range(first, stop):
         with Image.open(passes / f"{frame:04d}.png") as image:
             size = size or image.width
-            if image.size != (size, size) or size < 192:
-                raise ValueError("Expected same-size square portrait PNGs at least 192px wide")
-            gray = np.asarray(image.convert("L"))
+            gray = portrait_luma(image, size, eye_sensor is not None)
         h = frames[frame, head]
         world = faces[frame] @ h[:3, :3].T + h[:3, 3]
         skin_triangles = project(world, camera, basis, size)[ix]
@@ -113,7 +140,11 @@ def measure(cache, passes, first, stop):
         for i, (iris, tri) in caps.items():
             eye = frames[frame, i]
             side = np.sign((np.linalg.inv(h) @ eye)[0, 3])
-            eyes.append(observe(gray, skin_triangles, iris, tri, eye, camera, basis, side, kappa))
+            sample = observe(gray, skin_triangles, iris, tri, eye, camera, basis, side, kappa)
+            if highlight:
+                centre = project(eye[:3, 3][None], camera, basis, size)[0, :2]
+                sample += (peak_luma(gray, centre + sample[3:5]),)
+            eyes.append(sample)
         observations.append(eyes)
     return np.asarray(observations)
 

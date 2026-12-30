@@ -38,10 +38,14 @@ if options - {
     "coverage",
     "mouth",
     "eyes",
+    "chamber",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, eyes and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, eyes, chamber and coverage"
     )
+chamber = "chamber" in options
+if chamber and not tousled:
+    raise ValueError("The chamber requires the tousled portrait rig")
 out.mkdir(exist_ok=True, parents=True)
 take = json.loads((src / "scene.json").read_text())
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -358,6 +362,10 @@ update_teeth = None
 objects = []
 for k, part in enumerate(take["meshes"]):
     name = part["name"]
+    if chamber and name == "sclera":
+        from chamber import open_globe
+
+        open_globe(part)
     mesh = bpy.data.meshes.new(name)
     o = obj(name, mesh)
     objects.append(o)
@@ -438,7 +446,12 @@ for k, part in enumerate(take["meshes"]):
         )
     mesh.update()
     if portrait and name == "iris":
-        cornea(mesh, v)
+        if chamber:
+            from chamber import separate
+
+            separate(o, v, "passes" in options)
+        else:
+            cornea(mesh, v)
     if portrait and name == "head":
         if tousled:
             from dentition import bind_teeth

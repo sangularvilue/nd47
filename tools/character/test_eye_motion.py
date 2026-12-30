@@ -2,10 +2,29 @@ from unittest import TestCase, main
 
 import numpy as np
 
-from eye_motion import dark_centre, observe, project, summarize
+from PIL import Image
+
+from eye_motion import dark_centre, observe, project, summarize, portrait_luma, peak_luma
 
 
 class TestEyeMotion(TestCase):
+    def test_highlight_excludes_sclera_and_averages_four_pixels(self):
+        frame = np.zeros((960, 960), np.uint8)
+        frame[480, 493] = 255
+        frame[480, 480:485] = [125, 150, 100, 200, 35]
+        self.assertEqual(peak_luma(frame, [480, 480]), 143.75)
+
+    def test_cropped_sensor_origin_and_height(self):
+        crop = Image.new("L", (384, 192), 120)
+        gray = portrait_luma(crop, 960, True)
+        self.assertEqual(gray.shape, (960, 960))
+        self.assertEqual(gray[346, 288], 120)
+        self.assertEqual(gray[345, 288], 255)
+        self.assertEqual(gray[537, 671], 120)
+        self.assertEqual(gray[538, 671], 255)
+        with self.assertRaisesRegex(ValueError, "crop"):
+            portrait_luma(crop, 1920, True)
+
     def test_dark_patch_is_measured_from_image(self):
         gray = np.full((384, 384), 130, np.uint8)
         gray[188:192, 195:199] = 5
