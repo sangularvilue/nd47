@@ -1,3 +1,5 @@
+import { warmthLayer } from './warmth.mjs';
+
 // Only for the two bundled, time-aligned performances. Store the result as
 // ordinary human.v1 curves so playback needs neither this panel nor a mixer.
 export const accents = [
@@ -10,7 +12,7 @@ export const accents = [
 
 export function storyMixer(quiet, story) {
   const ranges = accents.map(() => []);
-  const tracks = { ...story.tracks };
+  const tracks = structuredClone(story.tracks);
   for (const [key, curve] of Object.entries(story.tracks)) {
     if (!/^(brow|eyeWide|eyeSquint|cheek)/.test(key)) continue;
     const source = quiet.tracks[key];
@@ -29,14 +31,25 @@ export function storyMixer(quiet, story) {
       return result;
     });
   }
+  let warmth = 0;
+  let apply = tracks.incisorContact ? warmthLayer(tracks) : null;
   return {
     tracks,
+    setWarmth: apply && (percent => {
+      apply(percent);
+      warmth = percent;
+    }),
     set(index, percent) {
       if (!ranges[index] || !Number.isFinite(percent) || percent < 0 || percent > 150)
         throw RangeError('Invalid story accent');
+      apply?.(0);
       for (const { result, original, v } of ranges[index]) {
         result[1] = percent === 100 ? v :
           Math.max(0, Math.min(1, original + (v - original) * percent / 100));
+      }
+      if (apply) {
+        apply = warmthLayer(tracks);
+        apply(warmth);
       }
     },
   };

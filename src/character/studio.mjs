@@ -247,12 +247,14 @@ upload('file', (raw) => {
   replace(loaded, loaded);
 });
 $('import').onclick = () => $('trackFile').click();
-let accentValues;
+let accentValues, warmthValue = 0;
 function accentPanel(mixer) {
   $('accents').hidden = !mixer;
+  $('smileHint').hidden = !mixer?.setWarmth;
   $('accentRows').replaceChildren();
   $('resetAccents').onclick = null;
   accentValues = null;
+  warmthValue = 0;
   if (!mixer) return;
   const values = query.get('accents')?.split(',').map(Number);
   accentValues = values?.length === accents.length &&
@@ -280,7 +282,32 @@ function accentPanel(mixer) {
     $('accentRows').append(row);
     return set;
   });
+  let setWarmth;
+  if (mixer.setWarmth) {
+    const row = document.createElement('div');
+    const at = button('Smile', () => { pause(); seek(136 / 24); });
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.max = '150';
+    slider.setAttribute('aria-label', 'Smile on Queen Guinevere');
+    const value = document.createElement('output');
+    setWarmth = n => {
+      mixer.setWarmth(n);
+      warmthValue = n;
+      slider.value = n;
+      value.textContent = n + '%';
+    };
+    const initial = Number(query.get('warmth'));
+    setWarmth(Number.isInteger(initial) && initial >= 0 && initial <= 150 ? initial : 0);
+    slider.oninput = () => {
+      setWarmth(+slider.value);
+      stage.render(cursor, true);
+    };
+    row.append(at, slider, value);
+    $('accentRows').append(row);
+  }
   $('resetAccents').onclick = () => {
+    setWarmth?.(0);
     apply.forEach(set => set(100));
     stage.render(cursor, true);
   };
@@ -535,6 +562,7 @@ if (audition) {
       const next = new URLSearchParams({ take: accentValues ? (flow ? 'flow' : 'story') : 'quiet', actor: base.name,
         frame: Math.floor(cursor * 24 + 1e-6), mix: $('articulation').value });
       if (accentValues) next.set('accents', accentValues.join(','));
+      if (warmthValue) next.set('warmth', warmthValue);
       if (!ages) next.set('cast', 'ages');
       if (testing) next.set('test', '1');
       other.href = '?' + next;

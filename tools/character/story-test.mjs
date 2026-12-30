@@ -47,3 +47,30 @@ test('independent word controls edit only their window and reset exactly', () =>
   assert.deepEqual(quiet, load('quiet'));
   assert.deepEqual(story, load('story'));
 });
+
+test('the smile is reversible, order-independent and leaves speech timing intact', () => {
+  const flow = load('flow');
+  const a = storyMixer(quiet, flow), b = storyMixer(quiet, flow);
+  a.setWarmth(100);
+  a.set(2, 40);
+  b.set(2, 40);
+  b.setWarmth(100);
+  assert.deepEqual(a.tracks, b.tracks);
+  assert.ok(a.tracks.mouthSmile_L[272][1] > 0.3);
+  a.set(2, 100);
+  for (let f = 50; f <= 235; f += 0.5) {
+    const base = sample(flow, f / 24), edited = sample({ ...flow, tracks: a.tracks }, f / 24);
+    if (f <= 124 || f >= 153.5) {
+      // The 48 Hz sample times are rounded in the source curves.
+      for (const key of Object.keys(base))
+        if (edited[key] !== base[key]) assert.ok(Math.abs(edited[key] - base[key]) < 1e-12, key);
+    }
+    for (const k of ['autoSeal', 'jawOpen', 'incisorContact', 'gazeX', 'gazeY', 'eyeBlink_L', 'neckYaw'])
+      assert.equal(edited[k], base[k]);
+  }
+  a.setWarmth(0);
+  assert.deepEqual(a.tracks, flow.tracks);
+  assert.deepEqual(flow, load('flow'));
+  assert.throws(() => a.setWarmth(151));
+  assert.throws(() => a.setWarmth(NaN));
+});

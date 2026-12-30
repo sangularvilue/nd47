@@ -52,7 +52,7 @@ def crossing(a, b):
     return int((pierce(a[i], b[j]) | pierce(b[j], a[i])).sum())
 
 
-def audit(folder, regions=None, full=False):
+def audit(folder, regions=None, full=False, sparse=False):
     scene = json.loads((folder / "scene.json").read_text())
     head = next(m for m in scene["meshes"] if m["name"] == "head")
     ids = np.array(head["sourceIds"])
@@ -69,6 +69,10 @@ def audit(folder, regions=None, full=False):
 
     crown = patch(triangles(3), ids, [18074, 18150], 100)
     lip = patch(triangles(0), ids, [5517, 5938, 6443], 7)
+    if sparse:
+        if not frames or frames[0] != 0 or len(frames) < 2 or frames != sorted(set(frames)):
+            raise ValueError("Expected calibration and increasing frame numbers")
+        return measure(xyz[1:], frames[1:], ids, lip, crown)
     if full:
         if frames != list(range(len(frames))) or len(frames) < 236:
             raise ValueError("Expected complete 24 fps reading")
