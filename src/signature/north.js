@@ -208,8 +208,8 @@ export const northDoors = () => [[-31.3, -45.81, [0, -1], 16131680], [48.23, -33
 const floor = (a0, a1, b0, b1, h) => { const P = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(site), x = P.map((p) => p[0]), y = P.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [a, b] = hero(px, py); return a < a0 || a > a1 || b < b0 || b > b1 ? null : h(a, b); } }; };
 export const northGround = () => [
   ...PORCH.map(({ a, back, front }) => floor(a - 2.5, a + 2.5, back - 0.4, front + 0.35, (x, y) => (y <= front ? 1.44 : Math.abs(x - a) < 1.7 ? 1.28 : null))),
-  floor(-75.5, -70.62, 97.1, 108.9, (a, b) => (a < -72.43 ? 1.07 : b > 101.42 && b < 104.58 ? 1.07 - Math.ceil((a + 72.43) / 0.299) * 0.157 : null)), // Sorin: porch and front steps, as the baked model has them
-  floor(68, 72.1, 88.4, 101.99, (a, b) => { const d = Math.min(b - 88.4, 101.99 - b); return d > 2.2 ? (a > 71.8 ? 1.93 : 1.61) : a < 69.7 ? 0.49 + Math.floor(d / 0.318) * 0.16 : null; }), // LaFortune: two flights along the wall up to the portico
+  floor(-75.5, -70.62, 97.1, 108.9, (a, b) => (a < -72.65 ? 1.23 : a < -72.43 ? 1.07 : b > 101.42 && b < 104.58 ? 1.07 - Math.ceil((a + 72.43) / 0.299) * 0.157 : null)), // Sorin: porch and front steps, as the baked model has them
+  floor(68, 72.1, 88.4, 101.99, (a, b) => { const d = Math.min(b - 88.4, 101.99 - b); return d > 2.9 ? 1.93 : d > 2.2 ? (a < 69.72 && d > 2.54 ? 1.77 : a < 71.8 ? 1.61 : null) : a < 69.7 ? 0.49 + Math.floor(d / 0.318) * 0.16 : null; }), // LaFortune: two flights along the wall up to the portico
 ];
 
 // Hayes-Healy: the bake's porch stood 12 m too far west and was half as wide as the real one (lidar 2017, NAIP 2022); the porch is drawn in midquad.js. Hurley, in the same model, is drawn there too.

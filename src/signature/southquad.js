@@ -283,4 +283,4 @@ export function quadBites(b) {
 }
 const plate = (ax, u0, u1, v0, v1, h) => { const P = turn(ax), Q = turn(-ax), c = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((p) => P(...p)), x = c.map((p) => p[0]), y = c.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [u, v] = Q(px, py); return u < u0 || u > u1 || v < v0 || v > v1 ? null : h(u, v); } }; };
 // the steps of the Rockne Memorial
-export const quadGround = (data) => { const b = data.buildings.find((q) => q.id === ROCKNE); return b?.sq ? [plate(b.ax, -381.5, -377.05, RV - 3.1, RV + 3.1, (u) => baseOf(b) + RF - Math.max(0, Math.ceil((u + 379.4) / 0.33)) * 0.157)] : []; };
+export const quadGround = (data) => { const b = data.buildings.find((q) => q.id === ROCKNE); return b?.sq ? [plate(b.ax, -381.5, -377.05, RV - 3.1, RV + 3.1, (u) => baseOf(b) + RF - Math.max(0, Math.ceil((u + 379.4) / 0.33)) * 0.157), ...[-1, 1].map((e) => plate(b.ax, RU - 3.15, RU + 0.2, Math.min(RV + e * 4.8, RV + e * 28.3), Math.max(RV + e * 4.8, RV + e * 28.3), () => baseOf(b) + RG + 0.05))] : []; }; // and the floors of the two loggias
