@@ -89,7 +89,7 @@ export function signature(b, gbs, tint) {
   if (b.id === MORRISSEY) drawMorrissey(b, gbs, tint);
   drawBadin(b, gbs, tint); drawWalsh(b, gbs, tint); drawColeman(b, gbs, tint); drawLaw(b, gbs, tint);
   if (b.logs) logCabin(b, gbs);
-  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, gbs, tint); drawMid(b, gbs, tint); if (b.west) drawWestQuad(b, gbs); drawDuncan(b, gbs, tint); drawLoose(b, gbs, tint); drawFoot(b, gbs);
+  drawNorthQuad(b, gbs, tint); if (b.sq) drawSouthQuad(b, gbs, tint); drawMid(b, gbs, tint); if (b.west) drawWestQuad(b, gbs); drawDuncan(b, gbs, tint); drawLoose(b, gbs, tint); drawFoot(b, gbs, tint);
 }
 
 // a flat face through four points, turned to look along n (three.js axes)
