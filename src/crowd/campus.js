@@ -13,6 +13,7 @@ import { reasons, streetOf } from './reasons.js';
 import { makeGather } from './gather.js';
 import { isSit, GRASS } from './acts.js';
 import { SURF } from '../surface.js';
+import { GROUND } from '../ground.js';
 import { onCampus } from '../signature/edge.js';
 import { makePlay } from './play.js';
 import { ENCLOSURE, hush } from './devout.js';
@@ -23,7 +24,7 @@ export const TOTAL = { ultra: 20000, high: 14000, low: 8000, lite: 3000 }, WALKI
 const FULL = 1.32, EXTRA = 0.035, MARCH = [[21, -72], [19, -120], [18, -160]]; // share of the total that comes on top on the main walk; where it begins
 // is anybody within r metres? list: { x, y }; add() puts down one more
 export function apart(list, r) { const g = new Map(), k = (x, y) => Math.floor(x) * 65536 + Math.floor(y), f = (x, y) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const p of g.get(k(x + a, y + b)) || []) if (Math.hypot(p.x - x, p.y - y) < r) return true; return false; }; f.add = (p) => { const q = k(p.x, p.y); if (!g.has(q)) g.set(q, []); g.get(q).push(p); }; list.forEach(f.add); return f; }
-export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, total, standing, colliders, cars, gates, centre, quad, from, units = [], games = [], beds = null, onWalk = () => false }) {
+export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, total, standing, colliders, cars, gates, centre, quad, from, units = [], games = [], beds = null, spots = [], onWalk = () => false }) {
   // the south doors: three pairs under the tents before Joyce Drive. Queues are short there, the street begins 14 m out
   if (gates?.length) { const ring = gates.ring; gates = [...gates, ...SOUTH]; gates.ring = ring; }
   const rnd = random(47), level = LEVELS[quality] || LEVELS.ultra, water = data.areas.filter((a) => a.t === 'water' || a.t === 'fountain').map((w) => ({ ...w, m: 0.8 })), dist = (x, y, p) => Math.hypot(x - p[0], y - p[1]), D = (x, y) => Math.min(dist(x, y, centre), dist(x, y, quad) + 60);
@@ -64,6 +65,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   const byWay = (x, y) => path.has(pk(x, y)) || dist(x, y, [-104, 6]) < 40 || (gates || []).some((g) => dist(x, y, [g[1], g[2]]) < 60); // the Grotto and the gates as a whole
   const masses = makeMasses({ kit, renderer, scene, routes, sunDir, max: standing.length + Math.ceil(total * (WALKING + EXTRA)) + total * (FULL - 1) + 1500 | 0, level, blocked, sight, stays: (x, y, G) => !SURF.kerb(x, y) && (!onWalk(x, y) || onWalk(G.x, G.y)) }), left = { ...left_, blocked: aside.dropped, moved: aside.moved, narrowed: kept.cut, closed: kept.off, rounded: round.made, across: round.left, queue: 0, march: 0, gathered: 0 }, still = standing.map((P) => ({ x: P.x, y: P.y }));
   for (const P of standing) { masses.stand(P.x, P.y, P.z ?? SURF.feet(P.x, P.y, P.h), P.h, P.act, { role: P.role, up: P.up || (P.act === 'ground' ? GRASS : 0), /* in the grass, not on its tips */ seat: P.seat, phase: P.sync ?? null, at: P.at, close: !!P.set || byWay(P.x, P.y) }); }
+  if (quality !== 'lite') GROUND.maps?.tread?.(standing); // the lawn under their feet
 
   // ---- queues at the open gates: lanes that start 2 m before the opening, two abreast here and there, fraying towards the end
   const taken2 = apart(still.slice(), 0.6);
@@ -81,7 +83,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
   if (flow.count) { const C = [...flow.circuits, ...march.circuits], k = Math.min(all * (1 - stroll) + total * EXTRA, total * 0.16); /* the lines would hold more, but then nobody is left to stand anywhere for a reason */ left.march = came(C.filter((c) => !c.home), k, false) + came(C.filter((c) => c.home), k * 0.12, true); }
   // ---- the main walk and the gates get groups of their own beside them, after everybody else has a place
   if (march.count) { const r = random(1887);
-    const solidly = (x, y) => !PLACES.some((v) => v.keep && (v.x - x) ** 2 + (v.y - y) ** 2 < (v.keep + 1.2) ** 2) && !blocked(x, y) && !aloof(x, y) && !planted(x, y, 0.5) && !SURF.kerb(x, y) && !hush(x, y) && !street(x, y), street = streetOf(data), gather = makeGather({ lines, others: still, free: solidly }), put = (...a) => { for (const p of gather(...a)) { left.gathered++; masses.stand(p.x, p.y, SURF.feet(p.x, p.y, p.h), p.h, p.act, { role: p.child ? 'child' : '', sex: p.sex, up: p.act === 'ground' ? GRASS : 0, close: byWay(p.x, p.y) }); } };
+    const solidly = (x, y) => !PLACES.some((v) => v.keep && (v.x - x) ** 2 + (v.y - y) ** 2 < (v.keep + 1.2) ** 2) && !blocked(x, y) && !aloof(x, y) && !planted(x, y, 0.5) && !SURF.kerb(x, y) && !hush(x, y) && !street(x, y), street = streetOf(data), gather = makeGather({ lines, others: still, free: solidly }), put = (...a) => { for (const p of gather(...a)) { left.gathered++; still.push(p); masses.stand(p.x, p.y, SURF.feet(p.x, p.y, p.h), p.h, p.act, { role: p.child ? 'child' : '', sex: p.sex, up: p.act === 'ground' ? GRASS : 0, close: byWay(p.x, p.y) }); } };
     for (const [, gx, gy, nx, ny] of gates) for (let i = 0; i < (small ? 5 : 14); i++) { const d = 5 + r() * 26, o = (r() < 0.5 ? -1 : 1) * (5.5 + r() * 9); put(gx + nx * d - ny * o, gy + ny * d + nx * o, Math.atan2(-nx, ny), r, 3); } // beside the queues
     // beside the walk, wherever it goes: more of them near its beginning, where people meet
     for (let i = 0; i < (small ? 24 : 80); i++) { const c = march.circuits[(r() * march.circuits.length) | 0], k = 4 + Math.floor((c.len - 40) * r() ** 1.3), t = (c.home ? c.len - 1 - k : k), d = c.samples, a = t * 4, ux = d[a + 4] - d[a], uy = d[a + 5] - d[a + 1], l = Math.hypot(ux, uy) || 1, o = (r() < 0.5 ? -1 : 1) * (3 + r() * 4.5); put(d[a] + uy / l * o, d[a + 1] - ux / l * o, Math.atan2(ux, -uy), r, 2.5); }
@@ -91,6 +93,7 @@ export function fillCampus({ data, kit, scene, renderer, sunDir, TER, quality, t
     // the smaller walks between the halls and round the lakes: couples and families in no hurry, over and above the count, or they lie empty all morning
     if (!small) [[1, 0.016], [2, 0.036]].forEach(([l, k]) => fill(routes.circuits.filter((c) => c.layer === l), Math.round(total * k), false));
     flow.circuits.push(...march.circuits); }
+  if (quality !== 'lite') left.dry = GROUND.maps?.drain?.([...still, ...spots], things).length;
   left.drawn = drawn; masses.build(); const h = (p) => [p[0], p[1], SURF.feet(...p), p[2]], play = makePlay(kit, scene, games.map((g) => ({ phase: g.phase, a: h(g.a), ...(g.b ? { b: h(g.b) } : { to: [g.to[0], SURF.h(g.to[0], g.to[1]) + 0.3, -g.to[1]] }) })));
   return { masses, routes, flow, play, blocked, planted, left };
 }

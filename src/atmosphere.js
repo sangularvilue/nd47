@@ -5,10 +5,13 @@ import { Effect, EffectAttribute } from 'postprocessing';
 import { SUN } from './sky.js';
 
 export class AtmosphereEffect extends Effect {
-  constructor(camera, sunDir, { density = 0.00045, falloff = 80, groundY = 0, lut = null, volume = null } = {}) {
+  constructor(camera, sunDir, { density = 0.00045, falloff = 80, groundY = 0, lut = null, volume = null, lakes = null } = {}) {
     super('AtmosphereEffect', `
       uniform mat4 uProjInv; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform vec3 uSun; uniform float uFar;
       uniform float uDensity; uniform float uFalloff; uniform vec3 uSunRad; uniform float uGround; uniform float uShafts; uniform float uCloud; uniform float uBeams; uniform sampler2D uLut; uniform sampler2D uVol; uniform vec2 uVolRes; uniform vec4 uSunAt; uniform float uRim;
+      #ifdef LAKES
+      uniform vec4 uLakes[2]; uniform float uLakeAir;
+      #endif
       void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
         float rawD = texture2D(depthBuffer, uv).r; // raw log depth (the passed depth is linearised for perspective buffers)
         float w = exp2(rawD * log2(uFar + 1.0)) - 1.0;
@@ -31,8 +34,12 @@ export class AtmosphereEffect extends Effect {
           // moisture and dust from lawns, trees and lakes stay low: a layer some thirty metres deep that shows between one row of crowns and the next
           float e1 = exp(-max(h0, 0.0) / LAYER), low1 = abs(dy) > 0.01 ? LAYER * e1 * (1.0 - exp(-dy / LAYER)) / dir.y : e1 * dist;
           od += 0.00020 * max(low1, 0.0) * smoothstep(120.0, 500.0, dist) * on;
+          #ifdef LAKES
+          // moist air over the two lakes: thickest where the middle of the look lies over the water, gone a few hundred metres from it
+          if (uLakeAir > 0.0) { vec2 m = uCamPos.xz + dir.xz * min(dist, 700.0) * 0.5; vec2 a = (m - uLakes[0].xy) * uLakes[0].zw, b = (m - uLakes[1].xy) * uLakes[1].zw; od += uLakeAir * max(low1, 0.0) * min(exp(-dot(a, a)) + exp(-dot(b, b)), 1.0) * smoothstep(15.0, 160.0, dist) * on; }
+          #endif
           vec3 veil = 1.0 - exp(-max(od, 0.0) * vec3(0.82, 1.0, 1.26)); // small particles: blue comes in first, red gets through longest
-          c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(0.95, 0.96, 0.98), sw), farAir, smoothstep(2000.0 - 1500.0 * rimK, 12000.0 - 8500.0 * rimK, dist)), veil); c = mix(c, rimSky, smoothstep(2500.0, 9000.0, dist) * veil.g * on); // the last kilometres melt into the sky from any height
+          c = mix(c, mix(haze * mix(vec3(0.70, 0.88, 1.12), vec3(1.02, 0.96, 0.88), sw), farAir, smoothstep(2000.0 - 1500.0 * rimK, 12000.0 - 8500.0 * rimK, dist)), veil); c = mix(c, rimSky, smoothstep(2500.0, 9000.0, dist) * veil.g * on); // the last kilometres melt into the sky from any height
         }
         if (uShafts > 0.0) {
           // four nearest marched texels, weighted by position and by how well their depth agrees with this pixel
@@ -55,12 +62,12 @@ export class AtmosphereEffect extends Effect {
         }
         outputColor = vec4(c, inputColor.a);
       }`, {
-      attributes: EffectAttribute.DEPTH, defines: new Map([['LAYER', '32.0']]),
+      attributes: EffectAttribute.DEPTH, defines: new Map([['LAYER', '32.0'], ...(lakes ? [['LAKES', '1']] : [])]),
       uniforms: new Map([
         ['uProjInv', new THREE.Uniform(new THREE.Matrix4())], ['uCamWorld', new THREE.Uniform(new THREE.Matrix4())], ['uCamPos', new THREE.Uniform(new THREE.Vector3())],
         ['uSun', new THREE.Uniform(sunDir.clone().normalize())], ['uFar', new THREE.Uniform(camera.far)], ['uDensity', new THREE.Uniform(density)], ['uFalloff', new THREE.Uniform(falloff)],
         ['uSunRad', new THREE.Uniform(new THREE.Vector3(SUN.color.r, SUN.color.g, SUN.color.b).multiplyScalar(SUN.intensity))], ['uGround', new THREE.Uniform(groundY)],
-        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uCloud', new THREE.Uniform(1)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())], ['uRim', new THREE.Uniform(0)],
+        ['uShafts', new THREE.Uniform(volume ? 1 : 0)], ['uCloud', new THREE.Uniform(1)], ['uBeams', new THREE.Uniform(volume ? 0.22 : 0)], ['uLut', new THREE.Uniform(lut)], ['uVol', new THREE.Uniform(volume?.texture || null)], ['uVolRes', new THREE.Uniform(new THREE.Vector2(1, 1))], ['uSunAt', new THREE.Uniform(new THREE.Vector4())], ['uRim', new THREE.Uniform(0)], ...(lakes ? [['uLakes', new THREE.Uniform(lakes)], ['uLakeAir', new THREE.Uniform(0.0003)]] : []),
       ]),
     });
     this.cam = camera; this.volume = volume;

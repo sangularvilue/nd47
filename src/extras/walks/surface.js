@@ -2,7 +2,7 @@
 // (s = run along the walk, t = offset from its centre line), so joints, broom strokes and courses always sit square to the way it goes.
 import * as THREE from 'three';
 import { patch } from '../../materials.js';
-import { groundUniforms } from '../../ground.js';
+import { groundUniforms, WATER_GLSL } from '../../ground.js';
 import { SLOTS } from './store.js';
 
 const LAYERS = ['concrete', 'brick', 'iron'];
@@ -31,7 +31,10 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
       varying vec4 vF; varying vec3 vGP, vGNw; varying vec2 vDir, vLow; uniform sampler2DArray uGC, uGM, uWC, uWN; uniform sampler2D uGA, uGB, uGN, uWW; uniform vec4 uGBd; uniform float uFar; varying float vFade;
-      vec3 gNw; float gRough;
+      vec3 gNw; float gRough, gPool = 0.0, gRim = 0.0; ${WATER_GLSL}
+      #ifndef GSLIM
+        #define poolW(r) ((0.50196 - (r)) * 0.16 - 0.04)
+      #endif
       float h12(vec2 p) { vec3 a = fract(vec3(p.xyx) * 0.1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
       vec2 h22(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); a += dot(a, a.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
       // share of a pixel w wide covered by a line of half-width r at distance d
@@ -150,10 +153,18 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
         }
         // this morning's shower: same puddles as the ground around
         float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw); float in0 = smoothstep(0.1, 0.8, kind == 1.0 ? -sP : -sW); if (kind > 3.5 && kind < 8.5) in0 = 0.0; in0 *= damp0; pud *= in0; damp *= in0; if (kind == 3.0) pud *= 0.3;
-        k *= 1.0 - (kind == 0.0 ? 0.26 : 0.42) * damp - 0.22 * pud; ro = mix(ro, 0.42, damp * 0.6); ro = mix(ro, 0.035, pud); sl *= 1.0 - 0.985 * pud;
-        diffuseColor.rgb = k * occ; gRough = ro; gNw = normalize(normalize(mix(vGNw, vec3(0.0, 1.0, 0.0), rise)) + vec3(sl.x, 0.0, -sl.y) * (1.0 - 0.6 * smoothstep(40.0, 200.0, dist)));
+        #ifdef GSLIM
+        k *= 1.0 - (kind == 0.0 ? 0.26 : 0.42) * damp - 0.22 * pud; ro = mix(ro, 0.42, damp * 0.6); ro = mix(ro, 0.035, pud); sl *= 1.0 - 0.985 * pud; const float level = 0.0;
+        #else
+        float w = poolW(B.r) + (n3.g - 0.5) * 0.009 + (n4.r - 0.5) * 0.004, level; gRim = smoothstep(-0.010, -0.002, w) * in0; gRim = max(gRim, damp); w -= (dot(c, vec3(0.333)) - 1.0) * 0.004;
+        pud = poolW(B.r) < -0.032 || kind == 3.0 ? 0.0 : clamp(w / max(fwidth(w), 0.0007) + 0.5, 0.0, 1.0) * in0; gPool = level = pud;
+        k *= mix(1.0 - max((kind == 0.0 ? 0.26 : 0.42) * damp, 0.24 * gRim), 0.45, pud); ro = mix(mix(ro, mix(0.42, 0.70, gRim), max(damp * 0.6, gRim)), 0.03, step(0.5, pud)); sl *= 1.0 - pud;
+        #endif
+        diffuseColor.rgb = k * occ; gRough = ro; gNw = normalize(normalize(mix(vGNw, vec3(0.0, 1.0, 0.0), max(rise, level))) + vec3(sl.x, 0.0, -sl.y) * (1.0 - 0.6 * smoothstep(40.0, 200.0, dist)));
       }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.03, 1.0);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n #ifndef GSLIM\n material.specularColor = mix(material.specularColor, vec3(0.02), max(gPool, gRim)); { float r = 1.0 - 0.75 * gRim * (1.0 - gPool); material.specularColor *= r; material.specularF90 *= r; } /* damp, not wet: darker, with no glare against the sun */\n #endif')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n #ifndef GSLIM\n if (gPool > 0.0) { vec4 b = waterSees(vGP, uGB, uGN, uGBd); vec3 s = reflectedLight.indirectSpecular; s = mix(s, dot(s, vec3(0.25, 0.60, 0.15)) * vec3(0.96, 1.0, 1.05), 0.92) * mix(1.0, 1.5, smoothstep(0.30, 0.08, normalize(cameraPosition - vGP).y)); /* the lowest sky is the brightest, and the film curve washes the blue out of the bright sky, not out of its fainter image: done here, so that both match */ reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, mix(s, waterF(vGP) * b.rgb, b.a), gPool); }\n #endif')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gNw, 0.0)).xyz);');
   });
 }

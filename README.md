@@ -174,7 +174,7 @@ OpenStreetMap heights and assumed roofs.
 - **Camera** (`src/camera.js`): the third-person boom is tested against walls, terrain, ceilings and tree trunks every frame. Looking around is never
   filtered through the follow spring. The drone and photo cameras have inertia.
 - **Title sequence** (`src/cinema.js`): add a shot to `SHOTS`. Viewers who ask for reduced motion get still frames that dissolve, and no camera sway.
-- **Photo mode** (`src/photo.js`): pauses the world; saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
+- **Photo mode** (`src/photo.js`): pauses the world; a slider blurs what lies before and behind the middle of the picture (`src/photolens.js`, not on phones); saves a PNG at up to 3840 × 2160 on desktop, at screen resolution on phones.
 - **Sound** (`src/audio.js`, `src/synth.js`): all synthesised in the browser, no recordings. The bells, the drum cadence and the bird calls are
   original imitations, not the Basilica's real bells or any band's music. Nothing plays before the first click, tap or key.
 ## Phone controls
