@@ -1,7 +1,7 @@
 // streetscape: lamp posts, benches, bins, bikes, hydrants, call posts, signs and game-day dressing. See src/extras.js for the interface.
 // Everything solid is drawn by two batched meshes, everything printed by one lettering mesh cut into tiles.
 import * as THREE from 'three';
-import { Street, loadStreet } from './streetscape/kit.js';
+import { Street, loadStreet, join } from './streetscape/kit.js';
 import { Panes } from './streetscape/panes.js';
 import { Print, FONT } from './streetscape/print.js';
 import { Site, plan, along } from './streetscape/place.js';
@@ -70,6 +70,7 @@ export async function build(ctx) {
   const frame = (x, y, h, a, s = 1, k = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, foot(x, y) + h, -y), new THREE.Quaternion().setFromAxisAngle(up, a).premultiply(tilt.setFromEuler(eul.set(k * h2(x, y, 1), 0, k * h2(x, y, 2)))), new THREE.Vector3(s, s, s)), sub = (F, t, x, y, z, a, o) => { const m = F.clone().multiply(new THREE.Matrix4().makeRotationY(a)); m.setPosition(v.set(x, y, z).applyMatrix4(F)); const e = m.elements; const it = { t, x: e[12], y: -e[14], m, ...o }; items.push(it); lettering(P, it, m); return it; };
   if (pieces) for (const [k, [v, d]] of Object.entries(CLOSE)) Object.assign(T[k], { pieces: v.map((n, i) => (k === 'bike' ? [pieces[n][0], M.respoke(pieces[n][1], i)] : k === 'hydrant' ? pieces[n].map(M.weather) : pieces[n])), close: d });
   pl.items = pl.items.filter((i) => !(i.t === 'lamp' || i.t === 'banner') || !inPoly([i.x, i.y], EDGE)); // the square before the stadium has lamps of its own
+  if (!lite) { T.hallSign.lods[0] = M.hallSignFine(); T.bollard.lods[0] = M.bollardFine(); if (T.lamp.pieces) T.lamp.pieces = T.lamp.pieces.map(([a, b]) => [join([a, M.lampFoot()]), b]); }
   if (ctx.stage) lineup(pl.items);
   for (const it of pl.items) if (it.t === 'benchIron' && !it.set) settle(it, ctx.stage ? null : ctx.world?.maps, { h: (x, y) => { const g = TER.h(x, y), f = foot(x, y); return f > g + 0.06 ? f : g; } }); // on the library's paving too
   if (!ctx.stage && ctx.world?.maps) { for (const it of pl.items) if (it.pad) ctx.world.maps.poly(2, it.pad, []); ctx.world.maps.texA.needsUpdate = true; } // no turf through the slabs
