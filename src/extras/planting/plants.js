@@ -83,7 +83,7 @@ function shears(rng, fn, [a, H, c], { faces = 46, step = 0.011, holes = 3, wide 
 // Leaves on that outline. Three depths: spray tips that stand out of the surface by uneven amounts, a darker layer of sprays behind them that shows
 // through the gaps, and a small, almost black heart so that no daylight comes through. The foot is left open on a few bare stems.
 function shrub(kit, rng, fn, [a, H, c], { n, inner = n / 4, size, cells, dense, tint = [1.62, 1.12, 1.25], detail = 1, open = [0.35, 0.8], jag = 0.03, base = 0.03, stems = 0, stray = 0.05, core = 0.72, tr = 0.55, nx = 1, bark = [0.2, 0.15, 0.1], paint = null, twigs = 0, close = null, clip = {} }) {
-  tint = tint.map((q) => q * (cells === CELL.yew ? 1.75 : cells === CELL.box ? 1.6 : 1)); // photographs: clipped yew and box in the sun 1.1 stops under the lawn beside them (0.13 to 0.15), their shaded side 3 to 4.4 under sunlit concrete (0.02 to 0.05)
+  tint = tint.map((q) => q * (cells === CELL.yew ? 1.9 : cells === CELL.box ? 1.6 : 1)); // photographs: clipped yew and box in the sun 1.1 stops under the lawn beside them (0.13 to 0.15), their shaded side 3 to 4.4 under sunlit concrete (0.02 to 0.05)
   if (close) { n = Math.round(n * close.n); core = close.core; twigs = Math.round(twigs * 0.6); }
   const A0 = 4 * a * c, A1 = 2 * a * H, A2 = 2 * c * H, sum = A0 + A1 * 2 + A2 * 2, fr = (x) => x - Math.floor(x);
   const cut = shears(mulberry(clip.seed || (a * 977 + H * 313) | 0), fn, [a, H, c], clip);

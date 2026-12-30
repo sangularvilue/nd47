@@ -6,6 +6,7 @@ import { W, mulberry, pip } from './geo.js';
 import { OPEN, openRect } from './windows.js';
 import { signature } from './signature.js';
 import { TER, baseOf } from './terrain.js';
+import { OPENINGS, around, doorHoles } from './signature/openings.js';
 import { flatDormer, sashWall, Face, rect } from './signature/sash.js';
 
 // roof tint from the aerial photo: [r,g,b] 0..1 with the summer haze taken out
@@ -30,7 +31,7 @@ export function facadeOf(b) {
 let slim = false; // phones: gutters, leaders and copings in their plain form (set by buildFitted from gbs.lite)
 // A box from p0 to p1 (plan), pushed `o0..o1` along the outward normal n, from y0 to y1.
 // drop: the top falls that much to the front, to shed the rain. bev: the upper front edge really cut round, for edges seen against the sky
-export function bar(gb, p0, p1, n, o0, o1, y0, y1, col, bottom = true, { drop = 0, bev = 0 } = {}) {
+export function bar(gb, p0, p1, n, o0, o1, y0, y1, col, bottom = true, { drop = 0, bev = 0, splay = 0 } = {}) { // splay: the underside slopes down to the wall by so much. Flat, it is a black line a quarter of a pixel high from across a lawn and runs along the wall as dots
   if (slim) bev = 0;
   const P = (p, o) => [p[0] + n[0] * o, p[1] + n[1] * o], a = P(p0, o1), b = P(p1, o1), c = P(p1, o0), d = P(p0, o0), dark = col.map((c2) => c2 * 0.9), k = o0 < -0.05 ? 1 : 0, yf = y1 - drop - bev, yt = y1 - drop;
   const f = gb.face ? (...q) => gb.face(...q) : (q, r, s, t, k2) => gb.quad(q, r, s, t, [0, 0], [1, 0], [1, 1], [0, 1], k2), a2 = bev ? P(p0, o1 - bev) : a, b2 = bev ? P(p1, o1 - bev) : b;
@@ -39,7 +40,8 @@ export function bar(gb, p0, p1, n, o0, o1, y0, y1, col, bottom = true, { drop = 
   if (o0 !== 0) f(W(c, y0), W(d, y0), W(d, y1), W(c, y1), dark, [1, 1, 1, k]);        // at 0 it lies against the wall
   f(W(b, y0), W(c, y0), W(c, y1), W(b, yf), dark, [1, k, 1, 1]); f(W(d, y0), W(a, y0), W(a, yf), W(d, y1), dark, [k, 1, 1, 1]);
   if (bev) { const F = [n[0], 0, -n[1]], T = [0, 1, 0]; gb.smooth([W(a, yf), W(b, yf), W(b2, yt), W(a2, yt)], [F, F, T, T], col); const u = [[0, 0], [1, 0], [0, 1]]; gb.tri(W(b, yf), W(c, y1), W(b2, yt), ...u, dark); gb.tri(W(d, y1), W(a, yf), W(a2, yt), ...u, dark); }
-  if (bottom) f(W(d, y0), W(c, y0), W(b, y0), W(a, y0), dark, [1, 1, k, 1]);
+  if (splay) { const D = P(p0, 0), C = P(p1, 0), u = [[0, 0], [1, 0], [0, 1]]; f(W(D, y0 - splay), W(C, y0 - splay), W(b, y0), W(a, y0), col, [1, 1, 1, 1]); gb.tri(W(D, y0 - splay), W(a, y0), W(D, y0), ...u, col); gb.tri(W(C, y0 - splay), W(C, y0), W(b, y0), ...u, col); }
+  else if (bottom) f(W(d, y0), W(c, y0), W(b, y0), W(a, y0), dark, [1, 1, k, 1]);
 }
 // A sloping coping along a gable: from a (low) to b (high), w wide centred on the wall, t thick. Drawn from both sides by its material.
 function rake(gb, a, ya, b, yb, n, w, t, col) {
@@ -143,13 +145,14 @@ export function buildFitted(b, gbs, tint) {
     const top = z1 + par, base = z0 <= 0 ? Math.min(-1.5, z0) : z0;
     // stretches of this wall behind a portal of src/extras/doors.js: no windows, no water table through the doorway
     const gaps = z0 > 0 ? [] : (b.portals || []).flatMap((d) => { const s = ((d.x - x0) * (x1 - x0) + (d.y - y0) * (y1 - y0)) / L, off = Math.abs((d.x - x0) * n[0] + (d.y - y0) * n[1]); return off < 0.3 && d.nx * n[0] + d.ny * n[1] > 0.9 && s > -d.right && s < L + d.hw ? [[s - d.hw, s + d.right, s, d.half, d.up - 1.5, d.up + d.top]] : []; }).sort((p, q) => p[0] - q[0]);
+    const doorways = OPENINGS.length ? doorHoles(p0, [(x1 - x0) / L, (y1 - y0) / L], n, 0, null, L) : [], round = (a, c, ya, yb, draw) => around(doorways, a, c, ya, yb, draw); // round a door that opens
     if (z1 > z0 + 0.01) {
       const H = z1, nf = Math.max(1, Math.round(H / (tall && kind !== 9 ? tall : fh))), k = nf / H, bays = Math.max(1, Math.round(L / bw));
       const plain = blank && (windowless || b.plainWall?.([x0, y0, x1, y1, z0, z1]) || L < bw * 0.62 || z1 - Math.max(z0, 0) < fh * 0.6);
       const put = (g, ya, yb, blankUV) => {
         if (yb - ya < 0.02) return;
-        const s = blankUV ? 1.6 : 1, uv = (l, y) => (blankUV ? [l / s, y / s] : [l / L * bays, y * k]);
-        g.quad(W(p0, ya), W(p1, ya), W(p1, yb), W(p0, yb), uv(0, ya), uv(L, ya), uv(L, yb), uv(0, yb), tint);
+        const s = blankUV ? 1.6 : 1, uv = (l, y) => (blankUV ? [l / s, y / s] : [l / L * bays, y * k]), P = (l, y) => W(l === 0 ? p0 : l === L ? p1 : [x0 + (x1 - x0) * l / L, y0 + (y1 - y0) * l / L], y);
+        round(0, L, ya, yb, (a, c, ya, yb) => g.quad(P(a, ya), P(c, ya), P(c, yb), P(a, yb), uv(a, ya), uv(c, ya), uv(c, yb), uv(a, yb), tint));
       };
       if (plan) { sashWall(gbs, tint, p0, p1, base, z1, plan, gaps, b.stone); if (par) put(blank, z1, top, true); }
       else if (plain) put(blank, base, top, true);
@@ -162,8 +165,8 @@ export function buildFitted(b, gbs, tint) {
         const shut = (i, j) => (j === 0 && taken.has(i)) || sunk(i, j) || gaps.some((g) => i >= Math.floor((g[0] + 0.15) / B) && i <= Math.floor((g[1] - 0.15) / B) && (j + oy0) * F < g[5] + 0.1 && (j + oy1 + oa) * F > g[4]); // no window here
         const mask = Array.from({ length: bays }, (_, i) => { let m = 0; for (let j = 0; j < nf; j++) if (shut(i, j)) m |= 1 << j; return m; });
         const at = (l) => [x0 + dx * l, y0 + dy * l], fr = [x0, by, -y0, B, dx, -dy, kind === 0 || kind === 9 ? L + corner(b.w, x0, y0, dx, dy, z0, 0) + corner(b.w, x1, y1, dx, dy, z0, 1) : 0, F, by + base, by + z1]; if (!isHome(b)) fr[6] += 4000; /* for the painted windows: no curtains */
-        const strip = (i, j, ya, yb) => gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint);
-        const solid = (i, j, ya, yb) => gbs.plain.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i * B / 1.6, ya / 1.6], [j * B / 1.6, ya / 1.6], [j * B / 1.6, yb / 1.6], [i * B / 1.6, yb / 1.6], tint);
+        const strip = (i, j, ya, yb) => round(i * B, j * B, ya, yb, (a, c, ya, yb) => { i = a / B; j = c / B; gbw.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i, ya * k], [j, ya * k], [j, yb * k], [i, yb * k], tint); });
+        const solid = (i, j, ya, yb) => round(i * B, j * B, ya, yb, (a, c, ya, yb) => { i = a / B; j = c / B; gbs.plain.quad(W(at(i * B), ya), W(at(j * B), ya), W(at(j * B), yb), W(at(i * B), yb), [i * B / 1.6, ya / 1.6], [j * B / 1.6, ya / 1.6], [j * B / 1.6, yb / 1.6], [i * B / 1.6, yb / 1.6], tint); });
         gbw.frame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
         const low = b.uphill && base < 0 ? 0 : base; if (low > base) solid(0, bays, base, low); // under the ground floor the slope shows a plain plinth, not the tops of another row
         for (let i = 0; i < bays;) { let j = i + 1; const t = mask[i]; while (j < bays && mask[j] === t) j++; for (let r = 0; r < nf;) { let q = r + 1; const c = t >> r & 1; while (q < nf && (t >> q & 1) === c) q++; (c ? solid : strip)(i, j, r ? r * F : low, q === nf ? z1 : q * F); r = q; } i = j; }
@@ -179,8 +182,8 @@ export function buildFitted(b, gbs, tint) {
       if (par) {                                                                   // parapet: inner face + stone coping
         const q0 = [x0 - n[0] * 0.3, y0 - n[1] * 0.3], q1 = [x1 - n[0] * 0.3, y1 - n[1] * 0.3];
         trim.quad(W(q1, z1), W(q0, z1), W(q0, top), W(q1, top), [0, 0], [1, 0], [1, 1], [0, 1], LIME_D);
-        bar(trim, turn(0.06), p1, n, -0.34, 0.06, top, top + 0.12, campus ? LIME_D : METAL, true, campus ? { drop: 0.015, bev: 0.028 } : {});
-        if (campus && L > 2) bar(trim, turn(0.09), p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME, true, { drop: 0.045 }); // cornice course
+        bar(trim, turn(0.06), p1, n, -0.34, 0.06, top, top + 0.12, campus ? LIME_D : METAL, true, campus ? (top < 7 ? { drop: 0.015, bev: 0.028 } : { drop: 0.006, splay: b.splay }) : {}); // high up the bevel is half a pixel wide: in the sun over a shaded wall it broke into light dashes
+        if (campus && L > 2) bar(trim, turn(0.09), p1, n, 0, 0.09, z1 - 0.35, z1 - 0.12, LIME, true, { drop: z1 < 7 ? 0.045 : 0.01, splay: b.splay }); // cornice course
       }
       if (campus && !plan && z0 <= 0 && L > 0.6) {
         const course = (o, ya, yb, bottom) => { let a = 0; const run = (s, e) => { if (e - s > 0.05) bar(trim, s ? [x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L] : turn(o), [x0 + (x1 - x0) * e / L, y0 + (y1 - y0) * e / L], n, 0, o, ya, yb, LIME, bottom, { drop: o * 0.55 }); }; for (const g of gaps) if (yb > g[4] && ya < g[5]) { run(a, Math.min(L, g[2] - g[3])); a = Math.max(a, g[2] + g[3]); } run(a, L); }; // stops at a portal
@@ -231,7 +234,7 @@ export function buildFitted(b, gbs, tint) {
     const [, , l, c, wid, top] = f, sd = Math.sign(c), hw = wid / 2, yb = slope(c), te = Math.max(yb + 0.85, top - hw * 0.95), back = (y) => sd * Math.max(0, m.hv - (y - m.e) / sl); if (top - yb < 0.9) continue;
     const n = [m.v[0] * sd, m.v[1] * sd], F = (x, y, o = 0) => { const p = P(l + x * sd, c); return W([p[0] - n[0] * o, p[1] - n[1] * o], y); }, G = (x, y, cc) => W(P(l + x * sd, cc), y); // x runs left→right seen from outside
     const [r, g0, bl] = dehaze(m.c), lum = (r + g0 + bl) / 3, red = r - bl, tex = g0 - Math.max(r, bl) > 0.07 ? 'copper' : red > 0.2 && lum < 0.75 ? 'tile' : 'slate', rg = roofs[tex], rc = tex === 'slate' ? [0.8 + lum * 0.6, 0.81 + lum * 0.6, 0.84 + lum * 0.58] : [1, 1, 1];
-    const stone = kind === 0 || kind === 11, fg = stone ? blank : trim, fc = stone ? tint : [0.6, 0.57, 0.5], X = (x, y) => [x / 1.6, y / 1.6];
+    const stone = kind === 0 || kind === 11, fg = stone ? blank : trim, fc = stone ? tint : b.board || [0.6, 0.57, 0.5], X = (x, y) => [x / 1.6, y / 1.6];
     const L = (x) => -x; // P's along axis runs right→left from outside on the + side; F/G already mirror it
     const q = (x0, y0, x1, y1, z, col, gg = trim) => gg.quad(F(L(x0), y0, -z), F(L(x1), y0, -z), F(L(x1), y1, -z), F(L(x0), y1, -z), X(x0, y0), X(x1, y0), X(x1, y1), X(x0, y1), col);
     fg.quad(F(L(-hw), yb - 0.3), F(L(hw), yb - 0.3), F(L(hw), te), F(L(-hw), te), X(-hw, yb), X(hw, yb), X(hw, te), X(-hw, te), fc); fg.tri(F(L(-hw), te), F(L(hw), te), F(0, top), X(-hw, te), X(hw, te), X(0, top), fc);
@@ -290,15 +293,15 @@ export function buildFitted(b, gbs, tint) {
       if (campus && kind !== 7 && L > 5 && !b.logs) { const k = Math.max(2, Math.round(L / 14) + 1); for (let i = 0; i < k; i++) { const tx = (q[0] - p[0]) / L, ty = (q[1] - p[1]) / L; let s0 = 0.75 + (L - 1.5) * i / (k - 1);
         for (let g = cell0; g < gbs.cells.length; g++) { const c = gbs.cells[g], a = (c.cx - p[0]) * tx + (-c.cz - p[1]) * ty, o = (c.cx - p[0]) * n[0] + (-c.cz - p[1]) * n[1], w = c.sx * bw / 2; if (Math.abs(o) < 1.2 && Math.abs(a - s0) < w) { s0 = a + (s0 < a ? -w : w); break; } } // on the pier between two bays
         if (s0 < 0.2 || s0 > L - 0.2) continue; const X0 = [p[0] + tx * s0, p[1] + ty * s0]; if (b.pipes?.(X0) || buried(m, [X0[0] - n[0] * (ov + 0.2), X0[1] - n[1] * (ov + 0.2)])) continue; const iw = [X0[0] - n[0] * (ov - 0.02), X0[1] - n[1] * (ov - 0.02)], out0 = [iw[0] + n[0] * 0.5, iw[1] + n[1] * 0.5]; if (M.some((o2) => o2 !== m && o2.e > 1 && Math.abs((out0[0] - o2.x) * o2.u[0] + (out0[1] - o2.y) * o2.u[1]) < o2.hu && Math.abs((out0[0] - o2.x) * o2.v[0] + (out0[1] - o2.y) * o2.v[1]) < o2.hv)) continue;
-        const ft = TER.t && !b.gq ? Math.max(-1.4, TER.h(iw[0] + n[0] * 0.3, iw[1] + n[1] * 0.3) - baseOf(b)) : 0; if (ye - ft < 1.6) continue; const dk = b.pale || [0.16, 0.13, 0.1], at = (o, y) => W([iw[0] + n[0] * o, iw[1] + n[1] * o], y), side = (w) => [[iw[0] - tx * w, iw[1] - ty * w], [iw[0] + tx * w, iw[1] + ty * w]], c0 = 0.115;
+        const head = OPENINGS.length ? doorHoles(iw, [tx, ty], n, 0, null, 0.2).find((h) => h[0] < 0.2 && h[2] > -0.2 && h[1] < 2) : null, ft = head ? head[3] : TER.t && !b.gq ? Math.max(-1.4, TER.h(iw[0] + n[0] * 0.3, iw[1] + n[1] * 0.3) - baseOf(b)) : 0; /* over a door that opens the leader ends behind its lintel */ if (ye - ft < 1.6) continue; const dk = b.pale || [0.16, 0.13, 0.1], at = (o, y) => W([iw[0] + n[0] * o, iw[1] + n[1] * o], y), side = (w) => [[iw[0] - tx * w, iw[1] - ty * w], [iw[0] + tx * w, iw[1] + ty * w]], c0 = 0.115;
         if (slim) { // one round pipe with its hopper and the two lowest sockets
           bar(trim, ...side(0.13), n, 0.0, 0.23, ye - 0.52, ye - 0.40, dk); pipe(trim, [at(ov + 0.05, ye - 0.07), at(ov + 0.05, ye - 0.16), at(c0, ye - 0.40)], 0.04, 5, dk); pipe(trim, [at(c0, ye - 0.52), at(c0, ft + 0.27), at(c0 + 0.12, ft + 0.13)], 0.05, 6, dk);
-          for (let y = 2.2; y < Math.min(5, ye - 1); y += 2.6) pipe(fine, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 6, dk); continue; }
+          for (let y = head ? 4.8 : 2.2; y < Math.min(5, ye - 1); y += 2.6) pipe(fine, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 6, dk); continue; }
         if (fine !== trim) bar(trim, ...side(0.028), n, c0 - 0.028, c0 + 0.028, ft + 0.2, ye - 0.5, dk, false);
         pipe(fine, [at(ov + 0.05, ye - 0.07), at(ov + 0.05, ye - 0.16), at(c0, ye - 0.36), at(c0, ye - 0.46)], 0.04, 6, dk);                          // swan neck out of the gutter into the hopper head
         bar(trim, ...side(0.13), n, 0.0, 0.23, ye - 0.52, ye - 0.40, dk); bar(fine, ...side(0.09), n, 0.03, 0.19, ye - 0.62, ye - 0.52, dk);
-        pipe(fine, [at(c0, ye - 0.6), at(c0, ft + 0.30), at(c0 + 0.03, ft + 0.20), at(c0 + 0.12, ft + 0.13)], 0.05, 6, dk); if (gbs.soft?.(iw[0] + n[0] * 0.55, iw[1] + n[1] * 0.55)) splash(fine, iw, n, [tx, ty], ft);                                       // down the wall, and a shoe to throw the water clear
-        for (let y = 2.2; y < ye - 1; y += 2.6) { pipe(fine, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 6, dk); bar(fine, ...side(0.10), n, 0, c0 - 0.03, y - 0.02, y + 0.02, dk); } } }   // sockets, with the ears that hold them
+        pipe(fine, [at(c0, ye - 0.6), at(c0, ft + 0.30), at(c0 + 0.03, ft + 0.20), at(c0 + 0.12, ft + 0.13)], 0.05, 6, dk); if (!head && gbs.soft?.(iw[0] + n[0] * 0.55, iw[1] + n[1] * 0.55)) splash(fine, iw, n, [tx, ty], ft);                                       // down the wall, and a shoe to throw the water clear
+        for (let y = head ? 4.8 : 2.2; y < ye - 1; y += 2.6) { pipe(fine, [at(c0, y - 0.045), at(c0, y + 0.045)], 0.062, 6, dk); bar(fine, ...side(0.10), n, 0, c0 - 0.03, y - 0.02, y + 0.02, dk); } } }   // sockets, with the ears that hold them
       for (const [t0, t1] of (campus && free(p, q)) || [[0, 1]]) { const P0 = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0], Q0 = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1]; bar(trim, P0, Q0, n, -ov, 0.0, ye - 0.22, ye - 0.01, fc); if (!small) { if (house) bar(trim, P0, Q0, n, 0, 0.1, ye - 0.14, ye + 0.01, FASCIA); else gutter(fine, P0, Q0, n, ye + 0.0, 0.075, b.fascia ? b.fascia : HALLS[b.id]?.gutter === 'copper' ? COPPER : [0.2, 0.21, 0.22], trim, b.lean ? 4.5 : 1.9); } }
     }
     if (m.k === 1 && house) for (const e of [-1, 1]) {                               // barge boards + the underside of the verge

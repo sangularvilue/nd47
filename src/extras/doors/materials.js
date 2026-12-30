@@ -52,9 +52,10 @@ export function carvedStone(tex, { lite = false } = {}) {
           vec3 a = texture2D(uSt, q.zy * K).rgb, b = texture2D(uSt, q.xz * K).rgb, c = texture2D(uSt, q.xy * K).rgb; dTone = a.b * w.x + b.b * w.y + c.b * w.z;
           a.xy = a.xy * 2.0 - 1.0; b.xy = b.xy * 2.0 - 1.0; c.xy = c.xy * 2.0 - 1.0; dBump = vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
           ${lite ? '' : 'float far = texture2D(uSt, (abs(vDN.y) > 0.5 ? q.xz : vec2(q.x + q.z, q.y)) * 0.21).b; dTone += (far - 0.5) * 0.9;'}
-          float occ = clamp(max(vColor.r, max(vColor.g, vColor.b)) / 0.5, 0.0, 1.0), wide = vDN.y > 0.5 ? dN(vDP.xz * 0.9) * 0.6 + dN(vDP.xz * 3.7) * 0.4 : dN(vec2(vDP.x + vDP.z, vDP.y) * 0.8);
+          vec2 al = abs(abs(vDN.x) - abs(vDN.z)) > 0.38 ? vec2(vDP.x + vDP.z, vDP.x - vDP.z) : vDP.xz * 1.414; // along the wall: x + z or x - z stands still on a wall at 45 degrees, and the runs under the head became stripes
+          float occ = clamp(max(vColor.r, max(vColor.g, vColor.b)) / 0.5, 0.0, 1.0), wide = vDN.y > 0.5 ? dN(vDP.xz * 0.9) * 0.6 + dN(vDP.xz * 3.7) * 0.4 : dN(vec2(al.x, vDP.y) * 0.8);
           diffuseColor.rgb *= 0.70 + 0.60 * dTone; diffuseColor.rgb *= mix(vec3(0.62, 0.60, 0.58), vec3(1.0), smoothstep(0.30, 0.95, occ + (dTone - 0.5) * 0.5));
-          float run = dN(vec2((vDP.x + vDP.z) * 9.0, vDP.y * 0.5)) * dN(vec2((vDP.x - vDP.z) * 31.0, vDP.y * 0.9 + 7.0)); diffuseColor.rgb *= 1.0 - 0.34 * smoothstep(0.28, 0.70, run) * smoothstep(-0.2, 0.3, abs(vDN.x) + abs(vDN.z) - 0.6);
+          float run = dN(vec2(al.x * 9.0, vDP.y * 0.5)) * dN(vec2(al.y * 31.0, vDP.y * 0.9 + 7.0)); diffuseColor.rgb *= 1.0 - 0.34 * smoothstep(0.28, 0.70, run) * smoothstep(-0.2, 0.3, abs(vDN.x) + abs(vDN.z) - 0.6);
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70, 0.69, 0.62), smoothstep(0.75, 0.05, vDL.y + wide * 0.35) * 0.55);
           if (vDN.y > 0.5) diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.80, 0.76), wide);
           if (vDE.y > 0.0) { // joints between the blocks, and each block its own piece of the quarry
@@ -91,12 +92,12 @@ export function metalwork(tex) {
 }
 
 // Panes. aExt = lead pattern (0 plain, 1 squares, 2 diamonds), quarry width, height, waviness. room: vec4 width, height, depth, layer
-export function doorGlass(tex, room, light = 0.34) {
+export function doorGlass(tex, room, light = 0.34, mirror = 1) { // mirror: share of the surroundings a pane shows; little deep inside a house
   const m = new THREE.MeshStandardMaterial({ color: 0x000000, vertexColors: true, roughness: 0.045, metalness: 0, envMapIntensity: 0 });
   return patch(m, 'doorGlass', (sh) => {
-    sh.uniforms.uRooms = { value: tex.rooms }; sh.uniforms.uRoom = { value: new THREE.Vector4(...room) }; sh.uniforms.uLight = { value: light }; glassUniforms(sh); vertex(sh, 'varying vec3 vDV;');
+    sh.uniforms.uRooms = { value: tex.rooms }; sh.uniforms.uRoom = { value: new THREE.Vector4(...room) }; sh.uniforms.uLight = { value: light }; sh.uniforms.uMirror = { value: mirror }; glassUniforms(sh); vertex(sh, 'varying vec3 vDV;');
     sh.vertexShader = sh.vertexShader.replace('vDE = aExt; }', 'vDE = aExt; vDV = transpose(mat3(dm)) * (vDP - cameraPosition); }');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uRooms; uniform vec4 uRoom; uniform float uLight; varying vec3 vDV; ' + VARY + HASH + GLASS_GLSL + ROOM_PHOTO_GLSL + 'float dLead; vec3 dTilt;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uRooms; uniform vec4 uRoom; uniform float uLight, uMirror; varying vec3 vDV; ' + VARY + HASH + GLASS_GLSL + ROOM_PHOTO_GLSL + 'float dLead; vec3 dTilt;')
       .replace('#include <map_fragment>', `dLead = 0.0; dTilt = vec3(0.0); { vec2 id = vec2(0.0);
           if (vDE.x > 0.5) { vec2 q = vDL.xy / vDE.yz, k; float s; if (vDE.x > 1.5) { q = vec2(q.x + q.y, q.x - q.y); s = vDE.y * vDE.z / length(vDE.yz); } else s = 1.0; id = floor(q); vec2 f = 0.5 - abs(fract(q) - 0.5), m2 = vDE.x > 1.5 ? vec2(s) : vDE.yz, fw = fwidth(q) * m2 + 1e-5;
             k = clamp((0.0042 - f * m2) / fw + 0.5, 0.0, 1.0) * min(vec2(1.0), 0.0084 / fw); dLead = max(k.x, k.y); }
@@ -106,7 +107,9 @@ export function doorGlass(tex, room, light = 0.34) {
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * (normalize(cross(vec3(0.0, 1.0, 0.0), vDN)) * dTilt.x + vec3(0.0, dTilt.y, 0.0)));')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.08);') // two faces
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { vec3 v = normalize(vDV); v.xy += dTilt.xy * (vDE.x > 0.5 ? 0.6 : 0.3); float on = 0.6 + 0.8 * vDS; vec3 wn = normalize(vDN), wv = normalize(vDP - cameraPosition); vec4 gl = glassLook(wv, normalize(wn + normalize(cross(vec3(0.0, 1.0, 0.0), wn)) * dTilt.x + vec3(0.0, dTilt.y, 0.0))); vec3 rm = roomPhoto(vec3(vDL.x, vDL.y, 0.0), vec3(v.x, v.y, -v.z), uRoom.xyz, uRoom.w);
+        { vec3 v = normalize(vDV); v.xy += dTilt.xy * (vDE.x > 0.5 ? 0.6 : 0.3); float on = 0.6 + 0.8 * vDS; vec3 wn = normalize(vDN), wv = normalize(vDP - cameraPosition); vec4 gl = glassLook(wv, normalize(wn + normalize(cross(vec3(0.0, 1.0, 0.0), wn)) * dTilt.x + vec3(0.0, dTilt.y, 0.0))); gl.a *= uMirror; vec4 rb = uRoom; vec3 how = vec3(1.0); // the inner door of a vestibule carries its own view: -1, layer, brightness (below nought: mirrored)
+          if (vDE.x < -0.5) { float L = floor(vDE.y + 0.5); rb = L > 6.5 ? vec4(7.0, 3.2, 8.0, L) : L > 5.5 ? vec4(10.0, 3.5, 8.0, L) : L > 4.5 ? vec4(4.6, 3.3, 8.0, L) : L > 3.5 ? vec4(5.5, 3.3, 7.0, L) : vec4(7.0, 3.4, 7.0, L); how = vec3(vDE.z < 0.0 ? -1.0 : 1.0, abs(vDE.z), L > 6.5 ? 0.45 : L > 4.5 && L < 5.5 ? 0.4 : 0.7); }
+          vec3 rm = roomPhoto(vec3(vDL.x * how.x, vDL.y, 0.0), vec3(v.x * how.x, v.y, -v.z), rb.xyz, rb.w); rm = mix(vec3(dot(rm, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.05, 1.0, 0.9), rm, how.z) * how.y;
           totalEmissiveRadiance += min(rm, vec3(6.0)) * uLight * on * vec3(0.90, 0.96, 0.92) * (1.0 - gl.a) * (1.0 - dLead) + gl.rgb * gl.a * (1.0 - dLead); }`);
   });
 }

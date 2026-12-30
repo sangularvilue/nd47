@@ -208,8 +208,8 @@ export const northDoors = () => [[-31.3, -45.81, [0, -1], 16131680], [48.23, -33
 const floor = (a0, a1, b0, b1, h) => { const P = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(site), x = P.map((p) => p[0]), y = P.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [a, b] = hero(px, py); return a < a0 || a > a1 || b < b0 || b > b1 ? null : h(a, b); } }; };
 export const northGround = () => [
   ...PORCH.map(({ a, back, front }) => floor(a - 2.5, a + 2.5, back - 0.4, front + 0.35, (x, y) => (y <= front ? 1.44 : Math.abs(x - a) < 1.7 ? 1.28 : null))),
-  floor(-75.5, -70.62, 97.1, 108.9, (a, b) => (a < -72.43 ? 1.07 : b > 101.42 && b < 104.58 ? 1.07 - Math.ceil((a + 72.43) / 0.299) * 0.157 : null)), // Sorin: porch and front steps, as the baked model has them
-  floor(68, 72.1, 88.4, 101.99, (a, b) => { const d = Math.min(b - 88.4, 101.99 - b); return d > 2.2 ? (a > 71.8 ? 1.93 : 1.61) : a < 69.7 ? 0.49 + Math.floor(d / 0.318) * 0.16 : null; }), // LaFortune: two flights along the wall up to the portico
+  floor(-75.5, -70.62, 97.1, 108.9, (a, b) => (a < -72.65 ? 1.23 : a < -72.43 ? 1.07 : b > 101.42 && b < 104.58 ? 1.07 - Math.ceil((a + 72.43) / 0.299) * 0.157 : null)), // Sorin: porch and front steps, as the baked model has them
+  floor(68, 72.1, 88.4, 101.99, (a, b) => { const d = Math.min(b - 88.4, 101.99 - b); return d > 2.9 ? 1.93 : d > 2.2 ? (a < 69.72 && d > 2.54 ? 1.77 : a < 71.8 ? 1.61 : null) : a < 69.7 ? 0.49 + Math.floor(d / 0.318) * 0.16 : null; }), // LaFortune: two flights along the wall up to the portico
 ];
 
 // Hayes-Healy: the bake's porch stood 12 m too far west and was half as wide as the real one (lidar 2017, NAIP 2022); the porch is drawn in midquad.js. Hurley, in the same model, is drawn there too.
@@ -249,6 +249,7 @@ function* kofc(l, Mesh) {
   const B = new Mesh(), T = new Mesh(), a0 = -98.95, a1 = -92.75, b0 = 244.5, b1 = 246.5, y0 = 0.5, y1 = 4.95, br = brickTint(595099291), K2 = [0.953, 0.953], w = (p, q) => face(B, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], br, 0.88, K2);
   w([a0, b0], [a1, b0]); w([a0, b1], [a0, b0]); w([a1, b0], [a1, b1]); face(T, [[a0, b0, y0], [a0, b1, y0], [a1, b1, y0], [a1, b0, y0]], [0.36, 0.33, 0.28], 0.8); face(T, [[a0, b1, y1], [a0, b0, y1], [a1, b0, y1], [a1, b1, y1]], [0.20, 0.10, 0.045], 0.6);
   for (const c of [-97.2, -94.6]) { const F = frame([c, b0], [0, 1]); slab(T, F, -1.05, 1.05, 0, 0.05, y0, 3.0, BUFF, 0.75); slab(T, F, -0.88, 0.88, 0.05, 0.07, y0, 2.8, OAK, 0.45); doors(T, F, 1.76, y0, 2.8, 0.074, l); }
+  for (const [e, y] of [[2.72, 0.36], [3.12, 0.21], [3.52, 0.1]]) box(T, a0 - 0.2, a1 + 0.2, b1 - 0.2, b0 + e, -0.3, y, [0.36, 0.35, 0.31], 0.85); // under the steps: the model's treads hung free, open at the ends
   if (l < 2) for (let i = 1; i < 6; i++) box(T, a0 + (a1 - a0) * i / 6 - 0.07, a0 + (a1 - a0) * i / 6 + 0.07, b0, b1, y1 - 0.16, y1, [0.14, 0.07, 0.03], 0.6);
   yield ['brickR', B.build()]; yield ['plain', T.build()];
 }

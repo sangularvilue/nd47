@@ -3,6 +3,7 @@
 import { TER, baseOf } from '../terrain.js';
 import { GLOW } from './south.js';
 import { DARK, lean } from './sash.js';
+import { leads } from './panes.js';
 import { Face, LIME, LIME_D, U, arc, band, gable, glaze, pane, portal, prism, shade, stoneBay, turn, win } from './eastparts.js';
 
 export const COLEMAN = 152173981;
@@ -13,7 +14,8 @@ const side = (u) => [win(u, 1.5, ...ROWS[0], { n: 2, ring: 0.2, z: 0.2 }), win(u
 const HOLES = [-140.3, -136.4]; // columns of windows left of the bay
 
 export function prepareColeman(data) {
-  const b = data.buildings.find((q) => q.id === COLEMAN); if (!b?.w) return; b.coleman = true; const P = turn(-b.ax), F = fronts(b);
+  const b = data.buildings.find((q) => q.id === COLEMAN); if (!b?.w) return; b.coleman = true; b.noGear = true; /* none in the west court (aerial) */ b.signAt = [...turn(b.ax)(-145.6, -283.6), 0, -1]; // clear of the bicycle racks
+  const P = turn(-b.ax), F = fronts(b);
   b.plan = (w) => {
     const p = P(w[0], w[1]), q = P(w[2], w[3]), k = Math.abs(p[1] + 278.3) < 0.3 && Math.abs(q[1] + 278.3) < 0.3 ? 0 : Math.abs(p[1] + 225.7) < 0.3 && Math.abs(q[1] + 225.7) < 0.3 ? 1 : -1, [a, c] = [p[0], q[0]].sort((m, n) => m - n);
     if (w[6] > 0 && Math.abs(p[0] - q[0]) < 0.1 && [-121.1, -116].some((u) => Math.abs(p[0] - u) < 0.1)) return 'own'; // the ranges run on here in one plane: no gable, no coping
@@ -32,9 +34,10 @@ const lozenge = (F, T, s, y, r, o, col = LIME_D) => { T.quad(F.P(s, o, y - r), F
 export function drawColeman(b, gbs, tint) {
   if (!b.coleman) return; gbs = lean(gbs); const T = gbs.trim, fine = gbs.fine || T, base = baseOf(b);
   for (const [F, S, d] of fronts(b)) {
-    for (const u of HOLES) for (const h of side(S(u))) glaze(F, gbs, h, 0);
+    for (const u of HOLES) for (const h of side(S(u))) { glaze(F, gbs, h, 0); const c = (h.a + h.b) / 2, ty = h.y1 - 0.62; F.flat(fine, h.a, h.b, ty - 0.05, ty + 0.05, -0.135, [0.44, 0.405, 0.335]); for (const [a, e] of [[h.a, c - 0.06], [c + 0.06, h.b]]) { leads(F, gbs, a, e, h.y0, ty, -0.2, 2, 3); leads(F, gbs, a, e, ty, h.y1, -0.2, 2, 2); } }
+    { const s = S(-143.1); F.box(gbs.plain, ...(d > 0 ? [s - 0.25, s + 0.02] : [s - 0.02, s + 0.25]), -0.9, -0.03, 6.5, 7.6, tint, true, false); } // the low range's roof stopped short of this corner: a slit of sky
     // stone fields with three lights over three and lozenges between them, on the wall beside the bay and on the gable of the east range
-    for (const [u, y0, rows, y1] of [[-123.3, 2.2, [[2.7, 4.75], [6.6, 8.8]], 9.2], [-116.1, 0.76, [[1.2, 3.2], [4.9, 7.0], [8.8, 10.9]], 11.5]]) { const s = S(u); stoneBay(F, gbs, s, 3.1, y0, y1, rows, 3, 0); for (let i = 1; i < rows.length; i++) { const y = (rows[i - 1][1] + rows[i][0]) / 2; for (const e of [-0.62, 0.62]) { F.box(fine, s + e - 0.5, s + e + 0.5, 0.16, 0.2, y - 0.52, y + 0.52, LIME); lozenge(F, T, s + e, y, 0.34, 0.21); } } }
+    for (const [u, y0, rows, y1] of [[-123.3, 2.2, [[2.7, 4.75], [6.6, 8.8]], 9.2], [-116.1, 0.76, [[1.2, 3.2], [4.9, 7.0], [8.8, 10.9]], 11.5]]) { const s = S(u); stoneBay(F, gbs, s, 3.1, y0, y1, rows, 3, 0); for (const [a, e] of rows) for (let i = 0; i < 3; i++) leads(F, gbs, s - 1.25 + i * 0.8333 + 0.07, s - 1.25 + (i + 1) * 0.8333 - 0.07, a, e, 0.17, 2, 5); for (let i = 1; i < rows.length; i++) { const y = (rows[i - 1][1] + rows[i][0]) / 2; for (const e of [-0.62, 0.62]) { F.box(fine, s + e - 0.5, s + e + 0.5, 0.16, 0.2, y - 0.52, y + 0.52, LIME); lozenge(F, T, s + e, y, 0.34, 0.21); } } }
     pane(F, gbs, S(-116.1), 0.7, 13.2, 14.6, 0, 1);
     // ---- the entrance bay
     const m = S(X), G = new Face(F.xy(m, OUT), F.xy(m + 1, OUT)), h = { a: m - 0.95, b: m + 0.95, y0: -1.5, y1: 2.05, r: 1.4, pt: true }, g = Math.max(TER.h(...G.xy(-1, 0.2)), TER.h(...G.xy(1, 0.2))) - base + 0.06;

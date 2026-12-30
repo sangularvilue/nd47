@@ -11,7 +11,7 @@ const distTo = (R, x, y) => { let d = 1e9, s = 1; for (let i = 0, k = R.length -
 const AROUND = 4.5, APRON = [6, -44, 32, -20]; // the quad's own floor is forgotten this far round the survey's outline, save the landing of the Main Building's steps
 
 export function repave(data, maps, tags) {
-  const { A, S, X0, Y0, W, H } = maps, list = data.areas.filter((a) => (a.t === 'plaza' || a.slabs) && !inGQ(...a.o[0])).map((a) => ({ o: a.o, hl: a.hl || [], kind: a.kind || (tags.squares?.[a.o[0].join()] ? 2 : 10) })), quad = tags.quad || [];
+  const { A, S, X0, Y0, W, H } = maps, list = data.areas.filter((a) => (a.t === 'plaza' || a.slabs) && (a.kind || !inGQ(...a.o[0]))).map((a) => ({ o: a.o, hl: a.hl || [], kind: a.kind || (tags.squares?.[a.o[0].join()] ? 2 : 10), whole: a.whole })), quad = tags.quad || [];
   const cells = (b, m, fn) => { for (let j = Math.max(0, Math.floor((b[1] - m - Y0) * S)); j <= Math.min(H - 1, (b[3] + m - Y0) * S); j++) for (let i = Math.max(0, Math.floor((b[0] - m - X0) * S)); i <= Math.min(W - 1, (b[2] + m - X0) * S); i++) fn((j * W + i) * 4, X0 + (i + 0.5) / S, Y0 + (j + 0.5) / S); };
   const boxes = list.map((q) => boxOf(q.o)); if (quad.length) boxes.push([-125, -335, 185, 95]);
   for (const b of boxes) cells(b, 2.5, (k) => { A[k + 2] = 0; });
@@ -35,7 +35,7 @@ export function thread(c, sq, D, recentre) {
   if (c.steps || c.own || c.trail || !c.p.some((p, i) => sq.inside(...p) || (i && sq.inside((p[0] + c.p[i - 1][0]) / 2, (p[1] + c.p[i - 1][1]) / 2)))) { if (c.gq && !c.steps) recentre(c, D); return [c]; }
   const st = []; for (let i = 0; i + 1 < c.p.length; i++) { const a = c.p[i], b = c.p[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = Math.max(1, Math.round(l / 1.5)), N = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; for (let k = 0; k < n + (i + 2 === c.p.length ? 1 : 0); k++) st.push({ p: [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], n: N }); }
   for (const q of st) {
-    const s = sq.inside(...q.p); q.k = s ? 2 : 0; if (!s || s.kind === 2) continue; let a = 0, b = 0; const on = (t) => D(q.p[0] + q.n[0] * t, q.p[1] + q.n[1] * t)[0] < 0; while (b < 5 && on(b + 0.2)) b += 0.2; while (a < 5 && on(-a - 0.2)) a += 0.2; if (a + b < NARROW) q.k = 1;
+    const s = sq.inside(...q.p); q.k = s ? 2 : 0; if (!s || s.kind === 2 || s.whole) continue; let a = 0, b = 0; const on = (t) => D(q.p[0] + q.n[0] * t, q.p[1] + q.n[1] * t)[0] < 0; while (b < 5 && on(b + 0.2)) b += 0.2; while (a < 5 && on(-a - 0.2)) a += 0.2; if (a + b < NARROW) q.k = 1;
   }
   const runs = () => { const r = []; st.forEach((q, i) => { if (r.length && r.at(-1).k === q.k) r.at(-1).b = i; else r.push({ k: q.k, a: i, b: i }); }); return r; };
   for (const r of runs()) if (r.k !== 1 && r.a > 0 && r.b < st.length - 1 && st[r.a - 1].k === 1 && st[r.b + 1].k === 1 && (r.b - r.a) * 1.5 < GAP) for (let i = r.a; i <= r.b; i++) st[i].k = 1; // crossings

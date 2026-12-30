@@ -108,7 +108,7 @@ export function lyonsGround(data) {
 // what grows before the court front: low beds in mulch, 0.3 to 0.6 m, field stones along them, a few young trees (LYONS_TREES), as on the pages of tour.nd.edu and residentiallife.nd.edu. Kinds of src/extras/planting; the single places are assumed
 const archEdge = (s) => 1.2 + (30.8 - s) * 1.03, courtEdge = (s) => { const t = Math.max(0, 2.6 - (s - EAST.bay - 1.35)) / 2.6; return Math.min(9.2 - 2.4 * (1 - Math.sqrt(Math.max(0, 1 - t * t))), archEdge(s)); }; // between the door walk, the U and the arch walk
 const leftEdge = (s) => 0.6 + 4.6 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, (s - 11.2) / 6.6))), 0.6), gateFace = () => new Face([-328.9, -238.72], [-322.2, -238.46]), gateEdge = (s) => Math.min(1.7 + s * 0.9, 5.2 + (s - 4) * 0.35);
-const LYONS_TREES = [['F', 13.4, 2.6, 0.27], ['F', 21.4, 2.1, 0.25], ['Q', 2.6, 1.9, 0.22]]; // young ones of 3.5 to 4.5 m
+const LYONS_TREES = [['F', 26, 4.0, 0.3], ['Q', 2.6, 1.9, 0.22]]; // one small tree in the middle of the bed between door walk and arch walk: the crown in NAIP 2022, seen from the street too; none beside the door or left of it
 export function lyonsBeds(plan, data) {
   const b = data.buildings.find((q) => q.id === LYONS), c = data.buildings.find((q) => q.id === BLOCK), w = b?.east, p = c?.passage; if (!w || !p?.own) return plan;
   const F = new Face([w[0], w[1]], [w[2], w[3]]), X = EAST.bay, Q = gateFace(), ground = [F.xy(9.5, -1), F.xy(33, -1), [-318, -236], [-318, -256], F.xy(9.5, 11)], inside = (x, y) => { let k = false; for (let i = 0, j = ground.length - 1; i < ground.length; j = i++) { const [a, d] = ground[i], [e, f] = ground[j]; if ((d > y) !== (f > y) && x < (e - a) * (y - d) / (f - d) + a) k = !k; } return k; };
@@ -117,9 +117,11 @@ export function lyonsBeds(plan, data) {
   const put = (G, t, s, o, k, long = 1, turn = 0, tint = -1) => { const [x, y] = G.xy(s, o); plan.plants.push([t, x, y, Math.atan2(G.d[1], G.d[0]) + turn, k, long, tint, (s * 7.31 + o * 3.17) % 1]); };
   // light leaves in drifts along the edges, a flat cover behind, a few grasses at the wall
   const fill = (G, s0, s1, D, step) => { let i = 0; for (let s = s0; s < s1; s += step) { const d = D(s), v = (i * 37 % 10) / 10; if (d < 1) { i++; continue; } put(G, ['cover', 'hosta', 'cover', 'coral'][i % 4], s + v * 0.3, d - 0.6, 0.85 + v * 0.3, 1, i % 2 ? i * 2.1 : v); if (d > 2.2) put(G, 'cover', s + 0.4 - v * 0.3, d * 0.62, 1.15, 1, v * 3); if (d > 3.5) put(G, i % 2 ? 'coral' : 'cover', s + v * 0.5, d * 0.36, 1.2, 1, v * 5); if (i % 3 === 1) put(G, 'grass', s, 0.75, 0.55, 1, i); i++; } };
-  run(F, X + 1.35, 30.6, (s) => Math.max(0.4, courtEdge(X + 1.35 + s) - 0.05)); fill(F, X + 1.9, 29.6, courtEdge, 0.95);
+  run(F, X + 1.35, 30.6, (s) => Math.max(0.4, courtEdge(X + 1.35 + s) - 0.05));
+  // as the newer pages show it (tour.nd.edu, residentiallife.nd.edu): low and loose, light leaves along the walks, a few panicle hydrangeas behind them, bark between; nothing clipped. Single places are assumed
+  fill(F, X + 1.9, 29.6, courtEdge, 0.68); for (const [s, o, k] of [[22.2, 2.7, 0.8], [23.9, 4.9, 0.72], [24.6, 2.3, 0.88], [26.9, 2.2, 0.78]]) put(F, 'hydrangea', s, o, k, 1, s * 2.3);
   run(F, 11.6, X - 1.4, (s) => leftEdge(11.6 + s)); fill(F, 12.0, X - 1.8, leftEdge, 0.95);
-  run(Q, 0.7, 7.4, (s) => Math.max(0.4, gateEdge(s + 0.7) - 0.2)); fill(Q, 1.1, 7.1, gateEdge, 1.1);
+  run(Q, 0.7, 7.4, (s) => Math.max(0.4, gateEdge(s + 0.7) - 0.2)); fill(Q, 1.1, 7.1, gateEdge, 0.72); for (const [s, o, k] of [[4.5, 2.2, 0.8], [6.3, 2.9, 0.72]]) put(Q, 'hydrangea', s, o, k, 1, s * 2.3);
   return plan;
 }
 export const lyonsStand = (b) => { const p = b.passage; return { at: p.on(p.s0 - 0.36), y: baseOf(b) + 9.75, dir: [-p.e[0], -p.e[1]] }; };
@@ -128,9 +130,9 @@ export function drawLyons(b, gbs, tint) {
   if (b.id === LYONS && b.east) { eastFront(b, gbs, tint); stones(b, gbs.fine || gbs.trim); net(b, gbs); if (b.stack) stack(b, gbs, tint); } if (b.id === BLOCK && b.passage?.own) { gate(b, gbs, tint); stairs(b, gbs); }
 }
 
-// field stones half sunk along the beds, as the pictures show them
+// field stones half sunk along the bed left of the door, as the pictures show them
 function stones(b, gb) {
-  const w = b.east, F = new Face([w[0], w[1]], [w[2], w[3]]), base = baseOf(b), at = []; for (let i = 0; i < 9; i++) at.push([F, 12 + i * 0.62, leftEdge(12 + i * 0.62) - 0.35 - (i % 3) * 0.3]); for (let i = 0; i < 9; i++) { const s = EAST.bay + 2.6 + i * 1.15; at.push([F, s, courtEdge(s) * (0.5 + (i * 7 % 5) * 0.09)]); }
+  const w = b.east, F = new Face([w[0], w[1]], [w[2], w[3]]), base = baseOf(b), at = []; for (let i = 0; i < 9; i++) at.push([F, 12 + i * 0.62, leftEdge(12 + i * 0.62) - 0.35 - (i % 3) * 0.3]);
   at.forEach(([G, s, o], i) => { const [x, y] = G.xy(s, o), r = 0.2 + (i * 7 % 6) * 0.035, z = TER.h(x, y) - base + 0.06, n = 7, ring = (k, h, t) => Array.from({ length: n }, (_, j) => { const a = (j + i * 0.37 + t) / n * Math.PI * 2, q = r * k * (0.82 + 0.3 * ((i * 13 + j * 29 + t * 7) % 7) / 7); return W([x + Math.cos(a) * q * 1.3, y + Math.sin(a) * q], z + h * r); });
     const A = ring(1.05, -0.3, 0), B = ring(1, 0.55, 1), top = W([x + 0.04, y], z + r * 0.98), col = shade([0.33, 0.31, 0.275], 0.8 + (i * 5 % 7) * 0.06); for (let j = 0; j < n; j++) { const k = (j + 1) % n; gb.quad(A[j], A[k], B[k], B[j], ...U, col); gb.tri(B[j], B[k], top, U[0], U[1], U[2], col); } });
 }

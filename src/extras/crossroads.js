@@ -1,5 +1,7 @@
 // The three student-centre blocks that stand against the stadium: Duncan (west), Corbett (east), O'Neill (south).
 // Stepped tiers with precast copings, brick piers, corbelled bands, tall arched windows, grilles, stone bay windows: parts in crossroads/kit.js, placed by crossroads/table.js.
+import { OPENINGS } from '../signature/openings.js';
+import { behind } from './doors/cutout.js';
 import * as THREE from 'three';
 import { limestone, installMaterial, patch } from '../materials.js';
 import { baseOf } from '../terrain.js';
@@ -119,6 +121,8 @@ export async function build(ctx) {
     put(p.brick, m.brick); put(p.stone, m.stone); put(p.glass, m.glass, { cast: false, extra: (g) => g.setAttribute('aPane', new THREE.Float32BufferAttribute(p.pane, 4)) }); put(p.grille, m.grille, { cast: false }); put(p.slots, m.slots, { cast: false, extra: (g) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i += 6) { const a = Math.min(u.getX(i), u.getX(i + 1)), L = Math.abs(u.getX(i + 1) - u.getX(i)), n = Math.round(L / 0.30), y = u.getY(i); for (let k = i; k < i + 6; k++) u.setXY(k, (u.getX(k) - a) / L * n, (u.getY(k) - y) / 0.62); } } });
     if (TABLE[b.id].words) { const y0 = baseOf(b), W = new Skin(); for (const [w, x, H, L = null, side = 'S', plane = -661.8, out = 0.2, foot = 4.51 + (0.86 - H) / 2] of TABLE[b.id].words) { const f = new Front(p, frame(b), side, plane, x - 5, x + 5, y0, y0 + 18); letters(W, w, (u, v, z) => f.P(x * f.sg + u, out + z, y0 + foot + v), { H, W: L, depth: 0.03, bevel: 0.006 }); } // bronze letters on the lintels
       stats.tris += W.i.length / 3; group.add(W.mesh(m.bronze, true)); }
+    if (ctx.hangLate) for (const q of OPENINGS) if (q.late && q.id === b.id && q.parts) { // the leaves that open: a back to each, then to the module that hangs them
+      const y = q.base + q.up, w = q.half; q.parts.forEach((l, i) => { behind(q, l, i ? 0 : -w, i ? w : 0, y, y + q.high); const g = l.glass, G = g.build.bind(g), f = new Float32Array(l.pane); g.build = () => { const k = G(); k.setAttribute('aPane', new THREE.Float32BufferAttribute(f, 4)); k.deleteAttribute('color'); return k; }; const s = l.trim, S = s.build.bind(s); s.build = () => { const k = S(); k.deleteAttribute('uv'); return k; }; }); ctx.hangLate(q, { trim: m.stone, glass: m.glass }); }
     p.roof.forEach((g, i) => put(g, m['roof' + i], { cast: true }));
     rain.push(...p.rain);
     for (const k of ['brick', 'stone', 'glass', 'grille', 'slots']) stats.tris += p[k].count / 3;

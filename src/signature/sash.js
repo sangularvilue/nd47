@@ -2,6 +2,7 @@
 // near by and by the painted sash of facade 8 far away. And the flat-topped slate dormer that goes with it. Everything lands in the shared builders of buildFitted.
 import { W } from '../geo.js';
 import { CELL, openRect } from '../windows.js';
+import { OPENINGS, doorHoles } from './openings.js';
 
 export const LIME = [0.52, 0.475, 0.39], LIME_D = [0.42, 0.385, 0.32], COPPER = [0.30, 0.15, 0.085], DARK = [0.05, 0.045, 0.04];
 export const WARM = [0.41, 0.35, 0.265], WARM_D = [0.335, 0.285, 0.215]; // the same stone where the sun stands full on it all day: Morrissey, Howard, Walsh
@@ -23,6 +24,7 @@ export class Face {
   }
   // a wall [s0, s1] x [y0, y1] with rectangles [s from, y from, s to, y to] left out
   pierce(gb, s0, s1, y0, y1, holes, o, col, brick = false) {
+    if (OPENINGS.length) holes = [...holes, ...doorHoles(this.p, this.d, this.n, o, null, this.L)];
     const ys = [...new Set([y0, y1, ...holes.flatMap((h) => [h[1], h[3]])].filter((y) => y >= y0 && y <= y1))].sort((a, b) => a - b);
     for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1]; if (b - a < 1e-4) continue; let s = s0; for (const h of holes.filter((q) => q[1] < b - 1e-4 && q[3] > a + 1e-4).sort((p, q) => p[0] - q[0])) { if (h[0] > s + 1e-4) this.flat(gb, s, Math.min(h[0], s1), a, b, o, col, brick); s = Math.max(s, h[2]); } if (s < s1 - 1e-4) this.flat(gb, s, s1, a, b, o, col, brick); }
   }
@@ -46,8 +48,8 @@ export const rect = ([s, y, w, h]) => [s - w / 2, y, s + w / 2, y + h];
 export function sashWall(gbs, tint, p0, p1, y0, y1, plan, gaps = [], stone = LIME) {
   const F = new Face(p0, p1), win = plan.win.filter((w) => !gaps.some((g) => w[0] + w[2] / 2 > g[0] - 0.1 && w[0] - w[2] / 2 < g[1] + 0.1 && w[1] < g[5] + 0.2)), holes = plan.holes || [];
   F.pierce(gbs.plain, 0, F.L, y0, y1, [...win.map(rect), ...holes], 0, tint, true); for (const w of win) F.sash(gbs, w);
-  for (const belt of plan.belts || [plan.belt]) if (belt && y0 < belt[0]) { let s = 0; const cut = [...[...holes, ...(plan.belts ? win.map(rect) : [])].filter((h) => h[1] < belt[1] && h[3] > belt[0]).map((h) => [h[0], h[2]]), ...gaps.filter((g) => belt[1] > g[4] && belt[0] < g[5]).map((g) => [g[2] - g[3], g[2] + g[3]])].sort((a, b) => a[0] - b[0]);
-    for (const [a, b] of [...cut, [F.L, F.L]]) { if (a - s > 0.05) F.box(gbs.trim, s, a, 0, 0.055, ...belt, stone); s = Math.max(s, b); } }
+  for (const belt of plan.belts || [plan.belt]) if (belt && y0 < belt[0]) { let s = 0; const cut = [...[...holes, ...(plan.belts ? win.map(rect) : [])].filter((h) => h[1] < belt[1] && h[3] > belt[0]).map((h) => [h[0], h[2]]), ...gaps.filter((g) => belt[1] > g[4] && belt[0] < g[5]).map((g) => [g[2] - g[3], g[2] + g[3]]), ...doorHoles(F.p, F.d, F.n, 0, null, F.L).filter((h) => h[1] < belt[1] && h[3] > belt[0] && h[2] > 0 && h[0] < F.L /* a door of another hall may stand in the same line */).map((h) => [h[0], h[2]])].sort((a, b) => a[0] - b[0]);
+    for (const [a, b] of [...cut, [F.L, F.L]]) { if (Math.min(a, F.L) - s > 0.05) F.box(gbs.trim, s, Math.min(a, F.L), 0, 0.055, ...belt, stone); s = Math.max(s, b); } }
   return F;
 }
 

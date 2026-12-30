@@ -19,7 +19,7 @@ function rail(M, F, p, q, w = 0.022, c = IRON) {
   const W = [[-w, -w], [w, -w], [w, w], [-w, w]], flat = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]), at = (e, [i, j]) => (flat ? F(e[0], e[1] + i, e[2] + j) : F(e[0] + i, e[1], e[2] + j));
   for (let k = 0; k < 4; k++) { const a = W[k], b = W[(k + 1) % 4], P = [at(p, a), at(q, a), at(q, b), at(p, b)]; face(M, (flat ? q[0] < p[0] : q[1] > p[1]) ? P : P.reverse(), c, 0.5); }
 }
-const IRON = [0.028, 0.028, 0.03], OAK = [0.36, 0.16, 0.055], OAK_D = [0.22, 0.092, 0.032], PANE = [0.018, 0.022, 0.026], BRASS = [0.42, 0.33, 0.17], GLOW = [1.6, 1.2, 0.7], PINK = [0.50, 0.405, 0.35], PIPE = [0.12, 0.075, 0.055];
+const IRON = [0.028, 0.028, 0.03], OAK = [0.36, 0.16, 0.055], OAK_D = [0.22, 0.092, 0.032], PANE = [0.018, 0.022, 0.026], BRASS = [0.42, 0.33, 0.17], GLOW = [1.6, 1.2, 0.7], PINK = [0.48, 0.385, 0.28], PIPE = [0.12, 0.075, 0.055];
 
 // ---- Crowley: the arch of the west front stands on two tall blocks of dressed stone with a moulded cap; two orders of brick in it, a roll of stone round them. One flat lintel of stone to each pair of windows; tall lights under a heavy rail
 const PAIRS = [-3, -2, -1, 1, 2, 3].map((k) => k * 4.64), lime = (c) => /^lime/.test(c);

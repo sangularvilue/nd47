@@ -3,17 +3,19 @@
 // between them, tall dark lounge windows on the ground floor of the western wing, a stone band at the lower third of the ground floor windows, thin stone lines over the window heads, a gable hung with slates that stands
 // back behind a pale coping and is split by a dark slot, pale gutters and leaders. Walls, eaves, ridges and the four storeys: lidar 2017 and the survey.
 // Assumed: spacing along the long sides, everything on the south sides (as on the north), the same gable on every end.
+import { EDWARD_FENCE, ZAHM_FENCE } from './northfoot.js';
 import { Face, LIME, LIME_D, U, octagon, prism, turn, win, shade } from './eastparts.js';
 import { TER, baseOf } from '../terrain.js';
+import { nameOn } from './names.js';
 
 const WELSH = 76245815;
 export const WEST = [76245802, 76245842, 76245786, 76245815];
-export const LINKS = { 76245802: { bay: [-151.0, -539.0], top: 15.5, link: [-168.3, -161.8, -539.9], n: 14.2 }, 76245842: { bay: [-220.6, -535.4], top: 15.6, link: [-238.3, -231.3, -537.3], n: 14.2 }, 76245786: { bay: [-269.9, -540.5], top: 15.5, link: [-287.1, -280.6, -541.9], n: 14.2 }, 76245815: { bay: [-99.3, -534.4], top: 15.6, link: [-117.2, -110.1, -535.5], n: 14.2 } }; // places and heights: lidar 2017 // of the corner bay, its top; the link from, to, its front
+export const LINKS = { 76245802: { bay: [-151.0, -539.0], top: 15.5, link: [-168.3, -161.8, -539.9], n: 14.2, name: 'MARILYN M KEOUGH HALL' }, 76245842: { bay: [-220.6, -535.4], top: 15.6, link: [-238.3, -231.3, -537.3], n: 14.2, name: 'O\'NEILL FAMILY HALL' }, 76245786: { bay: [-269.9, -540.5], top: 15.5, link: [-287.1, -280.6, -541.9], n: 14.2, name: 'MCGLINN HALL' }, 76245815: { bay: [-99.3, -534.4], top: 15.6, link: [-117.2, -110.1, -535.5], n: 14.2, name: 'WELSH FAMILY HALL' } }; // places and heights: lidar 2017 // of the corner bay, its top; the link from, to, its front
 const ROWS = [[1.03, 2.05], [4.75, 1.65], [8.0, 1.65], [11.25, 1.65]], WIDE = 1.35, PITCH = 3.45, CROSS = 12; // sill and height of each storey
 const BELTS = [[0.62, 0.74], [1.35, 1.75], [3.42, 3.47], [6.66, 6.71], [9.92, 9.97]], PALE = [0.60, 0.575, 0.52], WHITE = [0.66, 0.65, 0.62], SLOT = [0.03, 0.03, 0.032], METAL = [0.035, 0.034, 0.034];
 
 // walks to the entrances that the map lacks, seen in NAIP 2022 beside the wings (their distance from the wall by eye from the pages)
-const WALKS = { 76245802: [[-165, -539.4], [-165.4, -534], [-165.6, -512], [-165.4, -495]], 76245842: [[-234.8, -536.8], [-234.4, -531.6], [-229.8, -527.2]], 76245786: [[-283.9, -541.4], [-285, -535.5], [-285.4, -522.6]] };
+const WALKS = { 76245802: [[-165, -539.4], [-165.4, -534], [-165.6, -512], [-165.4, -495]], 76245842: [[-234.8, -536.8], [-234.4, -531.6], [-229.8, -527.2]], 76245786: [[-283.9, -541.4], [-283.5, -535.5], [-283.6, -522.6]] };
 
 // from the south doors in the corner of McGlinn, O'Neill Family and Keough down to the surveyed walks, plan metres: NAIP 2022
 const BACK = { 76245786: [[-264.6, -560.6], [-264.7, -573.5]], 76245842: [[-217, -554.4], [-216.9, -565]], 76245802: [[-144.6, -554.8], [-141.7, -558.2], [-141.8, -565.6], [-144.7, -567.2]] };
@@ -21,12 +23,16 @@ const BACK = { 76245786: [[-264.6, -560.6], [-264.7, -573.5]], 76245842: [[-217,
 // outlines of the wings: the surveyed outline lies up to three metres off their walls, and the paving under it showed as strips beside the lawn
 const feet = (b) => { const P = turn(b.ax), uv = turn(-b.ax); return b.m.map(([x, y, p, q, t]) => { const [u, v] = uv(x, y), hu = t ? q : p, hv = t ? p : q; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => P(u + i * hu, v + j * hv)); }); };
 
+// South Dining Hall, the quad front: before the doors the ground is paved; a low brick wall with a pale cap shuts it off from the lawn on both sides of a walk about seven metres wide (tour.nd.edu, dining.nd.edu, day and night pictures of the front).
+// Height by the people beside it; the walls stand behind the two rows of shrubs of planting/yards.js. The black rails at the outer ends are seen only over the wall's top: left out.
+const DINING = 76245835, LOW_WALL = { v: -353.35, u: -194.2, from: 4.3, to: 12.2, h: 0.72 };
 export function prepareWestQuad(data) {
+  { const b = data.buildings.find((q) => q.id === DINING), W = LOW_WALL; if (b && data.roads) { const P = turn(b.ax), way = (w, ...p) => data.roads.push({ t: 'footway', f: 1, w, br: 0, n: '', p: p.map((q) => P(...q)) }); way(4.4, [W.u - 8.6, -355.6], [W.u + 8.6, -355.6]); way(7, [W.u, -356], [W.u, -347.4]); } }
   if (data.roads) data.roads.push({ t: 'footway', f: 1, w: 3, br: 0, n: '', p: [[-24.37, -42.32], [-19.57, -42.12]] }); // from the Basilica's east porch to the walk before it: no photograph, assumed
   for (const b of data.buildings) {
     if (!WEST.includes(b.id) || !b.w) continue; const uv = turn(-b.ax), doors = (data.doors || []).filter((d) => d[5] === b.id), vmax = Math.max(...b.w.map((w) => uv(w[0], w[1])[1]));
     const K = LINKS[b.id].link, P = turn(b.ax); if (data.doors) { const [x, y] = P((K[0] + K[1]) / 2, K[2] + 0.25), n = P(0, 1), own = [x, y, n[0], n[1], 0, b.id]; own.own = true; data.doors = data.doors.filter((d) => d[5] !== b.id || Math.hypot(d[0] - x, d[1] - y) > 2).concat([own]); doors.length = 0; doors.push(...data.doors.filter((d) => d[5] === b.id && !d.own)); } // the entrance under the canopy, drawn by links()
-    if (WALKS[b.id] && data.roads) data.roads.push({ t: 'footway', f: 1, w: 2.2, br: 0, n: '', p: WALKS[b.id].map((q) => P(...q)) });
+    if (WALKS[b.id] && data.roads) data.roads.push({ t: 'footway', f: 1, w: 2.9, br: 0, n: '', p: WALKS[b.id].map((q) => P(...q)) }); if (data.roads) { const m = (K[0] + K[1]) / 2; data.roads.push({ t: 'footway', f: 1, w: K[1] - K[0] - 1, br: 0, n: '', p: [P(m, K[2] - 0.4), P(m, K[2] + 3.7)] }); } // paved the whole width before the doors
     if (BACK[b.id] && data.roads) data.roads.push({ t: 'footway', f: 1, w: 2.4, br: 0, n: '', p: BACK[b.id] });
     const west = { tall: [], gables: [] }; b.west = west; b.foot = feet(b); b.flush = true; b.fascia = b.pale = WHITE; /* eaves boards, gutters and leaders are painted white in the pictures */ b.lean = (g) => ({ ...g, plain: g.blend || g.plain }); // light, dark and grey bricks laid at random
     for (const w of b.w) if (w[6] > 0) { west.gables.push([[w[0], w[1]], [w[2], w[3]], w[5], w[6]]); w[6] = 0; }
@@ -74,21 +80,26 @@ export function drawWestQuad(b, gbs) {
 // Ryan: the black iron fence of the bed before the bicycles (residentiallife.nd.edu, tour.nd.edu, Ryan Hall). Its line: a camera fitted to eight edges of the hall in the page's view (off by 3 pixels in 2000) puts the posts on the pale kerb
 // in NAIP 2022, 2.0 to 2.5 m apart and 1.05 m high all along; both ends of the line are the last posts seen there.
 const MCGLINN = 76245786, RYAN = 152173957, BLOCK = [-249.2, -526.2, 0.55], FENCE = [[[-45.6, -603.7], [-45.7, -607], [-45.1, -613], [-42.7, -619.5], [-39.8, -625.3], [-38, -629]]], HIGH = 0.95, IRON = [0.012, 0.012, 0.013];
+const FENCES = { [RYAN]: FENCE, 16214779: [ZAHM_FENCE, EDWARD_FENCE] }; // the last two: before Zahm and Saint Edward's, see northfoot.js
 const slab = () => { const [x, y, a] = BLOCK, d = [Math.cos(a), Math.sin(a)]; return new Face([x, y], [x + d[0], y + d[1]]); };
 const ring4 = (F, s0, s1, o0, o1) => [F.xy(s0, o0), F.xy(s1, o0), F.xy(s1, o1), F.xy(s0, o1)];
+const lowWalls = (b) => { const P = turn(b.ax), W = LOW_WALL; return [-1, 1].map((s) => { const e = [W.u + s * W.from, W.u + s * W.to].sort((p, q) => q - p); return new Face(P(e[0], W.v), P(e[1], W.v)); }); };
 export function looseSolids(b) {
+  if (b.id === DINING) return lowWalls(b).map((F) => Object.assign(ring4(F, 0, F.L, -0.18, 0.18), { low: true }));
   if (b.id === MCGLINN) return [Object.assign(ring4(slab(), -1.0, 1.0, -0.6, 0.6), { low: true }), Object.assign(ring4(slab(), 1.1, 1.8, -0.35, 0.35), { low: true })];
-  if (b.id === RYAN) return FENCE.flatMap((l) => l.slice(1).map((q, i) => { const F = new Face(l[i], q); return Object.assign(ring4(F, 0, F.L, -0.06, 0.06), { low: true }); }));
+  if (FENCES[b.id]) return FENCES[b.id].flatMap((l) => l.slice(1).map((q, i) => { const F = new Face(l[i], q); return Object.assign(ring4(F, 0, F.L, -0.06, 0.06), { low: true }); }));
   return [];
 }
-export function drawLoose(b, gbs) {
+export function drawLoose(b, gbs, tint) {
+  if (b.id === DINING) for (const F of lowWalls(b)) { const T = gbs.trim, base = baseOf(b), hs = [0, F.L / 2, F.L].map((s) => TER.h(...F.xy(s)) - base), y = Math.max(...hs) + LOW_WALL.h, lo = Math.min(...hs) - 0.2, R = new Face(F.xy(F.L), F.xy(0)); // both faces of brick, the cap in lengths of 1.3 m
+    F.box(gbs.plain, 0, F.L, -0.1, 0.16, lo, y, tint, true); R.box(gbs.plain, 0, F.L, -0.1, 0.16, lo, y, tint, true); const n = Math.round(F.L / 1.3); for (let i = 0; i < n; i++) { const s0 = i * F.L / n - (i ? -0.004 : 0.05), s1 = (i + 1) * F.L / n + (i === n - 1 ? 0.05 : -0.004), c = shade(LIME, 0.95 + 0.1 * ((i * 0.618) % 1)); F.box(T, s0, s1, 0, 0.22, y, y + 0.12, c); R.box(T, F.L - s1, F.L - s0, 0, 0.22, y, y + 0.12, c); } }
   if (b.id === MCGLINN) {
     const F = slab(), T = gbs.trim, y = TER.h(BLOCK[0], BLOCK[1]) - baseOf(b), S = [[0.20, 0.155, 0.105], [0.235, 0.185, 0.13], [0.17, 0.13, 0.09]], C = [0.50, 0.485, 0.45]; F.box(T, -1.5, 2.1, -1.0, 1.0, y - 0.3, y + 0.05, C, false, false);
     for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { const a = -1 + k * 0.5 + (i % 2 && k ? -0.18 : 0), e = k === 3 ? 1 : -1 + (k + 1) * 0.5 + (i % 2 ? -0.18 : 0); F.box(T, a + 0.006, e - 0.006, -0.6, 0.6, y + 0.05 + i * 0.24, y + 0.284 + i * 0.24, S[(i * 5 + k * 7) % 3], false, false); } // courses of rough stones
     F.box(T, -1.0, 1.0, -0.6, -0.595, y + 0.05, y + 1.0, S[0], false, false); const N = 14, at = (i, r) => [1.45 + Math.cos(i / N * 6.2832) * r, Math.sin(i / N * 6.2832) * r], P = ([s, o], h) => F.P(s, o, h);
     for (let i = 0; i < N; i++) { const a = at(i, 0.33), c = at(i + 1, 0.33), l = 0.5; T.quad(P(c, y), P(a, y), P(a, y + 0.85), P(c, y + 0.85), ...U, C); T.tri(P(a, y + 0.85), F.P(1.45, 0, y + 0.88), P(c, y + 0.85), ...U.slice(0, 3), shade(C, 1 + l * 0.1)); }
   }
-  if (b.id === RYAN) for (const l of FENCE) for (let i = 0; i + 1 < l.length; i++) {
+  if (FENCES[b.id]) for (const l of FENCES[b.id]) for (let i = 0; i + 1 < l.length; i++) {
     const F = new Face(l[i], l[i + 1]), D = gbs.detail || gbs.trim, T = gbs.trim, base = baseOf(b), g = (s) => TER.h(...F.xy(s)) - base, n = Math.round(F.L / 2.1), step = F.L / n;
     const post = (s) => { const y = g(s); F.box(T, s - 0.035, s + 0.035, -0.035, 0.035, y - 0.1, y + HIGH + 0.12, IRON, false, false); F.box(D, s - 0.05, s + 0.05, -0.05, 0.05, y + HIGH + 0.12, y + HIGH + 0.18, IRON, false, false); D.quad(F.P(s - 0.035, -0.036, y + HIGH + 0.12), F.P(s - 0.035, -0.036, y - 0.1), F.P(s + 0.035, -0.036, y - 0.1), F.P(s + 0.035, -0.036, y + HIGH + 0.12), ...U, IRON); };
     for (let k = i ? 1 : 0; k <= n; k++) post(k * step);
@@ -103,8 +114,9 @@ export function drawLoose(b, gbs) {
 // The corner bay and the glazed link with the entrance, one design for the four halls; places and heights come from LINKS in easthalls.js (lidar 2017). By eye from the pages named at the top:
 // every storey of the bay is a belt of pale stone, folded round the corners, with one upright window to a side and brick between the belts; the link has two fields of glass to a storey between a pier and two jambs,
 // a plain fascia, and below it three pairs of dark leaves deep under a flat arch and a thin white canopy with a rounded front. The depth of the entrance is a guess.
-const BELT = [[0.62, 3.2], [4.55, 6.62], [7.8, 9.87], [11.05, 13.12]], DOORWAY = { m: 0.62, top: 2.62, rise: 0.55, deep: 1.25 }; // [m]: jamb on either side
-export function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n }) {
+const BELT = [[0.62, 3.2], [4.55, 6.62], [7.8, 9.87], [11.05, 13.12]], DOORWAY = { m: 0.62, top: 2.62, rise: 0.55, deep: 0.5 }; // [m]: jamb on either side
+// The names stand over the arch in the pictures of Keough, O'Neill Family and Welsh Family; at McGlinn a tree hides the place: assumed
+export function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n, name }) {
   const T = gbs.trim, G = gbs.plain, pts = octagon(u, v, 2.3);
   prism(P, gbs, pts, top - 0.45, top, { tint, cap: 0.1 });
   pts.forEach((p, i) => { const F = new Face(P(...p), P(...pts[(i + 1) % 8])), L = F.L; let y = -1.5;
@@ -112,12 +124,17 @@ export function links(P, gbs, tint, { bay: [u, v], top, link: [u0, u1, at], n })
     for (const [a, e] of BELT) { F.wall(G, 0, L, y, a, [], 0, tint, true); y = e; const h = { a: 0.35, b: L - 0.35, y0: a + 0.2, y1: e - 0.2 }; F.wall(T, -0.02, L + 0.02, a, e, [h], 0.05, PALE);
       F.fill(gbs, h, 0.05, { z: 0.17, rev: shade(PALE, 0.8), frame: METAL, t: 0.055, w: 0.055, ny: [h.y0 + (h.y1 - h.y0) * 0.36], sill: null }); F.box(T, -0.045, L + 0.045, 0, 0.11, a - 0.02, a + 0.12, PALE); F.box(T, -0.035, L + 0.035, 0, 0.09, e - 0.06, e + 0.04, PALE); }
     F.wall(G, 0, L, y, top - 0.4, [], 0, tint, true); });
-  const F = new Face(P(u1, at), P(u0, at)), L = F.L, c = L / 2, o = 0.22, D = DOORWAY, CON = [0.40, 0.375, 0.325], h = { a: D.m, b: L - D.m, y0: -0.5, y1: D.top, r: D.rise };
+  const F = new Face(P(u1, at), P(u0, at)), L = F.L, c = L / 2, o = 0.22, D = DOORWAY, CON = [0.43, 0.365, 0.275], TAUPE = [0.135, 0.12, 0.10], N = gbs.fine || T, one = [1, 1, 1], h = { a: D.m, b: L - D.m, y0: -0.5, y1: D.top, r: D.rise };
   const hs = [0, 1, 2].flatMap((i) => [0, 1].map((k) => ({ a: k ? c + 0.1 : 0.22, b: k ? L - 0.22 : c - 0.1, y0: 3.95 + i * 3.05, y1: 6.5 + i * 3.05 })));
   F.wall(T, 0, L, -1.5, n + 0.5, [h, ...hs], o, CON); F.box(T, 0, L, -0.6, o + 0.06, n + 0.5, n + 0.6, METAL, false, false); F.box(T, 0, L, o, o + 0.05, n - 1.2, n - 1.12, LIME_D);
   for (const q of hs) F.fill(gbs, q, o, { z: 0.16, rev: shade(CON, 0.8), frame: METAL, t: 0.07, w: 0.06, nx: [0.5], ny: [q.y0 + 0.62, q.y0 + 1.9], sill: null });
-  F.fill(gbs, h, o, { z: D.deep, rev: shade(CON, 0.7), frame: METAL, t: 0.09, w: 0.09, nx: [1, 2, 3, 4, 5].map((i) => i / 6), ny: [0.3, 2.2], sill: null, glass: [0.45, 0.45, 0.47] }); F.flat(T, h.a, h.b, 0.05, 0.3, o - D.deep + 0.06, METAL);
-  { const q = (s, z) => F.xy(s, z), y = 2.36, WH = [0.70, 0.70, 0.67], k = 10, a = 0.35, e = L + 0.25, edge = (i, d) => { const t = i / k; return F.P(a + (e - a) * t, o + 1.75 - 0.75 * (2 * t - 1) ** 2, d); }, wall = (i, d) => F.P(a + (e - a) * i / k, o, d);
-    for (let i = 0; i < k; i++) { T.quad(edge(i, y), edge(i + 1, y), edge(i + 1, y + 0.24), edge(i, y + 0.24), ...U, WH); T.quad(edge(i, y + 0.24), edge(i + 1, y + 0.24), wall(i + 1, y + 0.24), wall(i, y + 0.24), ...U, WH); T.quad(wall(i, y), wall(i + 1, y), edge(i + 1, y), edge(i, y), ...U, shade(WH, 0.85)); }
-    for (const i of [0, k]) { const v = [wall(i, y), edge(i, y), edge(i, y + 0.24), wall(i, y + 0.24)]; T.quad(...(i ? [v[1], v[0], v[3], v[2]] : v), ...U, WH); } }
+  // doors in taupe metal: two leaves with glazing bars between side lights; a ledge and the hall's name over the arch
+  F.fill(gbs, h, o, { z: D.deep, rev: shade(CON, 0.8), frame: TAUPE, t: 0.1, w: 0.1, nx: [0.3, 0.7], ny: [2.2], sill: null, glass: [0.7, 0.7, 0.72] }); const z = o - D.deep + 0.05, w = h.b - h.a; F.flat(T, h.a, h.b, 0, 0.26, z + 0.004, TAUPE); T.quad(F.P(h.a, o, 0.015), F.P(h.b, o, 0.015), F.P(h.b, z - 0.05, 0.015), F.P(h.a, z - 0.05, 0.015), ...U, [0.40, 0.38, 0.34]);
+  for (const e of [-1, 1]) { const m = c + e * w * 0.1, k = w * 0.1; for (const [p, r] of [[m - k, m - k + 0.13], [m + k - 0.13, m + k]]) F.box(T, p, r, z, z + 0.05, 0.02, 2.16, TAUPE); F.box(T, m - k, m + k, z, z + 0.05, 0.02, 0.32, TAUPE); F.box(T, m - k, m + k, z, z + 0.05, 2.03, 2.16, TAUPE); F.box(N, m - 0.02, m + 0.02, z, z + 0.04, 0.3, 2.04, TAUPE); F.box(N, m - k, m + k, z, z + 0.04, 1.2, 1.25, TAUPE); F.box(N, c + e * 0.08 - 0.015, c + e * 0.08 + 0.015, z + 0.05, z + 0.12, 0.95, 1.3, [0.5, 0.49, 0.46]);
+    const f = c + e * w * 0.35; F.box(N, f - 0.03, f + 0.03, z, z + 0.04, 0.26, 2.2, TAUPE); F.box(N, f - w * 0.15, f + w * 0.15, z, z + 0.04, 1.2, 1.25, TAUPE); }
+  F.box(T, 0, L, o, o + 0.1, 3.7, 3.84, shade(CON, 1.06)); if (name) nameOn(N, F, name, c, 3.36, o + 0.004, shade(CON, 0.42), { H: 0.2, W: Math.min(L - 0.9, name.length * 0.235), depth: 0.008, bevel: 0.002 });
+  { // the white canopy: a deep fascia broken once in the middle, a lip along its top, a spout over the break
+    const y = 2.27, d = 0.4, WH = [0.66, 0.65, 0.61], E = [[0.02, 0.95], [L * 0.5, 1.75], [L - 0.02, 1.75]]; for (let i = 0; i < 2; i++) { const [a, r] = E[i], [e, t] = E[i + 1], at = (s, x, v) => F.P(s, o + x, v);
+      T.quad(at(a, r, y), at(e, t, y), at(e, t, y + d), at(a, r, y + d), ...U, WH); T.quad(at(a, r + 0.04, y + d - 0.07), at(e, t + 0.04, y + d - 0.07), at(e, t + 0.04, y + d + 0.02), at(a, r + 0.04, y + d + 0.02), ...U, shade(WH, 1.05)); T.quad(at(a, r + 0.04, y + d + 0.02), at(e, t + 0.04, y + d + 0.02), at(e, 0, y + d + 0.02), at(a, 0, y + d + 0.02), ...U, WH); T.quad(at(a, 0, y), at(e, 0, y), at(e, t, y), at(a, r, y), ...U, shade(WH, 0.85)); T.quad(at(a, r, y + d - 0.07), at(e, t, y + d - 0.07), at(e, t + 0.04, y + d - 0.07), at(a, r + 0.04, y + d - 0.07), ...U, shade(WH, 0.6)); }
+    F.box(N, L * 0.5 - 0.1, L * 0.5 + 0.1, o + 1.7, o + 1.98, y + d - 0.12, y + d - 0.02, WH); }
 }

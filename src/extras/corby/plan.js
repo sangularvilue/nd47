@@ -53,7 +53,7 @@ export function grade(t) {
 
 // Before anything is built from the survey: the hall is drawn by src/extras/corby.js; the survey keeps its true outline for walls, beds and maps
 export function prepareCorby(data) {
-  const b = data.buildings.find((q) => q.id === ID), l = data.buildings.find((q) => q.id === LINK); if (!b) return;
+  const b = data.buildings.find((q) => q.id === ID), l = data.buildings.find((q) => q.id === LINK); if (!b || b.hand) return;
   const box = (x0, x1, y0, y1, e, k = 0, r = 0) => { const turn = y1 - y0 > x1 - x0 ? 1 : 0, [x, y] = toSite((x0 + x1) / 2, (y0 + y1) / 2), hx = (x1 - x0) / 2, hy = (y1 - y0) / 2; return [x, y, turn ? hy : hx, turn ? hx : hy, turn, e, k, r, 0, '6f7a86']; };
   const walls = (ring, top, floor) => ring.map((p, i) => { const q = ring[(i + 1) % ring.length]; return [...toSite(...p), ...toSite(...q), floor, top, 0]; });
   const g = ZERO + 223 - 0.16; Object.assign(b, { gq: true, hand: true, ax: TH, g, h: 19.4, o: RING.map((p) => toSite(...p)), rf: [],

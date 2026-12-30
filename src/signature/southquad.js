@@ -9,7 +9,7 @@ import { W } from '../geo.js';
 import { baseOf } from '../terrain.js';
 import { Face, turn, shade, arc, prism, octagon, merlons, stoneBay, pane, portal, win, glaze, band, LIME, LIME_D, U, B } from './eastparts.js';
 
-import { NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STACK, newBites } from './newhalls.js';
+import { COYLE, GROJEAN, NEW_DOORS, NEW_DORM, NEW_HALLS, NEW_LEVEL, NEW_MASS, NEW_OPEN, NEW_STACK, NEW_WALKS, newBites } from './newhalls.js';
 import { QUAD_HALLS, prepareQuadHalls, quadHallSolids } from './quadhalls.js';
 
 export const ALUMNI = 76245857, DILLON = 16476186, ROCKNE = 76245829, SDH = 76245835, OSH = 198932577;
@@ -77,6 +77,7 @@ export function prepareSouthQuad(data) {
     if (data.doors && DOORS[b.id]) { data.doors = data.doors.filter((d) => d[5] !== b.id); for (const [u, v, d, main] of DOORS[b.id]) { const f = look(P, d, d === 'N' || d === 'S' ? v : u, d === 'N' || d === 'S' ? u : v, 2); const q = [...f.xy(1), ...f.n, main, b.id]; if (b.id === ALUMNI && d === 'N') { q.kit = 'gothic'; q.broad = 1.55; } /* two leaves under one arch, near two metres (its page at tour.nd.edu) */ data.doors.push(q); } }
     b.cuts = (OPEN[b.id] || []).map(([d, at, m, ws]) => ({ F: look(P, d, at, m, 20), hs: ws.map(([s, w, y0, y1, n, ny]) => win(10 + s, w, y0, y1, { n, ny, lead: b.id === ALUMNI || b.id === DILLON })) }));
     if (b.id === ROCKNE) rockneCuts(P, b);
+    if (NEW_WALKS[b.id]) data.roads?.push({ t: 'footway', f: 1, w: 2.6, br: 0, n: '', p: NEW_WALKS[b.id].map((q) => P(...q)) });
     b.lean = light; b.pipes = sparse(b.id === DILLON ? 26 : b.id === ALUMNI ? 32 : 20, b.id === OSH ? (p) => { const [u, v] = turn(-b.ax)(p[0], p[1]); return u < 269 && Math.abs(v + 281.3) < 4.2; } : null);
     const blank = BLANK[b.id]; b.plan = (r) => {
       const at = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], L = Math.hypot(r[2] - r[0], r[3] - r[1]), d = [(r[2] - r[0]) / L, (r[3] - r[1]) / L];
@@ -181,27 +182,28 @@ function hollow(F, g, h, o, i, col, brick = false) {
 // ---- Rockne Memorial: a loggia before the ground floor, a middle bay with one tall arch over the doors. Ground before it 2.5 m above the lowest corner
 const RV = -314, RG = 2.5, RF = 3.75, AR = [6.45, 10.2, 14, 17.8, 21.6], RU = -380.3;
 function rockneCuts(P, b) {
-  b.cuts = [-1, 1].map((s) => { const F = look(P, 'E', -383.4, RV + s * 16.55, 23.6), at = (k) => 11.8 + s * (k - 16.55); return { F, hs: [...AR.slice(1).map((k) => win(at(k), 2.1, 8.7, 11.6, { n: 3, ny: [9.45, 10.2, 10.95], t: 0.09, w: 0.085 })), win(at(6.6), 0.8, 9, 11, { n: 1 })] }; }); b.cuts.push({ F: look(P, 'E', -379.8, RV, 9.6), hs: [], own: true });
+  b.cuts = [-1, 1].map((s) => { const F = look(P, 'E', -383.4, RV + s * 16.55, 23.6), at = (k) => 11.8 + s * (k - 16.55); return { F, hs: [...AR.slice(1).map((k) => win(at(k), 1.6, 8.3, 11.2, { n: 2, lead: 1, ny: [10.35], t: 0.07, w: 0.12, z: 0.18, ring: 0.14 })), win(at(6.6), 0.8, 9, 11, { n: 1 })] }; }); b.cuts.push({ F: look(P, 'E', -379.8, RV, 9.6), hs: [], own: true });
 }
 function rockne(P, gbs, tint) {
   const T = gbs.trim, g = gbs.plain, G = gbs.glass || gbs.units, D = 3.1;
   for (const s of [-1, 1]) {
-    const F = look(P, 'E', RU, RV + s * 16.5, 23.4), at = (k) => 11.7 + s * (k - 16.5), hs = AR.map((k) => ({ a: at(k) - 1.35, b: at(k) + 1.35, y0: 1, y1: 5.5, r: 1.5, tu: 1, n: 12 })), R = new Face(F.xy(0, -0.5), F.xy(F.L, -0.5)), end = s > 0 ? F.L : 0, E = s > 0 ? new Face(F.xy(F.L, 0), F.xy(F.L, -D)) : new Face(F.xy(0, -D), F.xy(0, 0)), e = { a: 0.55, b: D - 0.35, y0: 1, y1: 5.85, r: 1.1 };
+    const F = look(P, 'E', RU, RV + s * 16.5, 23.4), at = (k) => 11.7 + s * (k - 16.5), hs = AR.map((k) => ({ a: at(k) - 1.35, b: at(k) + 1.35, y0: 1, y1: 4.85, r: 1.36, n: 14 })), R = new Face(F.xy(0, -0.5), F.xy(F.L, -0.5)), end = s > 0 ? F.L : 0, E = s > 0 ? new Face(F.xy(F.L, 0), F.xy(F.L, -D)) : new Face(F.xy(0, -D), F.xy(0, 0)), e = { a: 0.55, b: D - 0.35, y0: 1, y1: 5.85, r: 1.1 };
     F.wall(g, 0, F.L, 1, 7.9, hs, 0, tint, true); g.quad(F.P(F.L, -0.5, 1), F.P(0, -0.5, 1), F.P(0, -0.5, 2.4), F.P(F.L, -0.5, 2.4), ...U, tint);
     for (const h of hs) { hollow(F, h.r ? g : T, h, 0, -0.5, h.r ? tint : LIME_D, !!h.r); if (h.r) band(F, T, h, 0.03, 0, 0.2, LIME); }
     E.wall(g, 0, D, 1, 7.9, [e], 0, tint, true); hollow(E, g, e, 0, -0.5, tint, true);
-    for (const k of [8.3, 12.1, 15.9, 19.7, 23.5]) { const c = at(k); F.box(g, c - 0.42, c + 0.42, 0, 0.45, 1, 5.3, tint, true); T.quad(F.P(c - 0.46, 0.5, 5.3), F.P(c + 0.46, 0.5, 5.3), F.P(c + 0.46, 0, 5.95), F.P(c - 0.46, 0, 5.95), ...U, LIME); F.box(T, c - 0.46, c + 0.46, 0, 0.5, 5.18, 5.3, LIME); }
+    for (const k of [8.3, 12.1, 15.9, 19.7, 23.5]) { const c = at(k); F.box(g, c - 0.44, c + 0.44, 0, 0.34, 1, 6.1, tint, true); F.box(T, c - 0.46, c + 0.46, 0, 0.36, 6.1, 6.55, LIME); F.box(T, c - 0.455, c + 0.455, 0, 0.355, 4.35, 4.62, LIME); F.box(T, c - 0.48, c + 0.48, 0, 0.4, 1, 2.05, LIME); } F.box(T, 0, F.L, -3.2, -3.04, 11.36, 11.52, LIME)
     F.box(T, -0.06, F.L + 0.06, -0.5, 0.1, 7.9, 8.1, LIME); F.box(T, 0, F.L, 0, 0.06, 7.35, 7.5, LIME); E.box(T, 0, D, -0.4, 0.1, 7.9, 8.1, LIME);
     const q = (y, col, gb) => gb.quad(F.P(0, 0, y), F.P(F.L, 0, y), F.P(F.L, -D, y), F.P(0, -D, y), [0, 0], [6, 0], [6, 1], [0, 1], col); q(7.95, [0.8, 0.8, 0.8], gbs.roofs.flat); T.quad(F.P(0, -D, 7.4), F.P(F.L, -D, 7.4), F.P(F.L, 0, 7.4), F.P(0, 0, 7.4), ...U, shade(LIME_D, 0.45)); q(RG + 0.05, shade(LIME_D, 0.7), T);
     const K = look(P, 'E', -383.4, RV + s * 16.5, 23.4); for (const k of AR) pane(K, gbs, at(k), 1.7, 4, 6.3, 0, 2);
     K.wall(g, 0, K.L, RG, 7.4, AR.map((k) => ({ a: at(k) - 1, b: at(k) + 1, y0: 3.8, y1: 6.5, r: 0 })), 0.02, shade(tint, 0.5), true); // the back of the loggia lies in its own shade, which the baked light is too coarse to know
   }
   // the middle bay
-  const F = look(P, 'E', -379.8, RV, 9.6), m = 4.8, h = { a: m - 2.3, b: m + 2.3, y0: RF, y1: 11.6, r: 2.55, tu: 1, n: 12 }, i = -1.1, ds = [-1, 1].map((s) => ({ a: m + s * 1.33 - 0.8, b: m + s * 1.33 + 0.8, y0: RF, y1: RF + 2.45, r: 0.6, tu: 1 })), w = Object.assign(win(m, 3, 8.5, 11.6, { r: 1.75, tu: 1, n: 5, ny: [9.3, 10.1, 10.9], t: 0.09, w: 0.08, ring: 0.16, z: 0.2 }), { n: 12 });
-  F.wall(g, 0, 9.6, 1, 15.85, [h], 0, tint, true); hollow(F, T, h, 0, i, LIME); band(F, T, h, 0.05, 0, 0.42, LIME); band(F, T, h, 0.1, 0.34, 0.46, LIME_D); for (const s of [-0.42, 0]) F.flat(T, s < 0 ? h.a - 0.42 : h.b, s < 0 ? h.a : h.b + 0.42, RF, 11.6, 0.05, LIME);
-  F.wall(T, h.a, h.b, RF, 11.6, [...ds, { a: w.a, b: w.b, y0: 8.5, y1: 11.6 }], i, LIME, false); { const c = arc(h), e = arc(w); for (let k = 0; k + 1 < c.length; k++) T.quad(F.P(e[k][0], i, Math.max(11.6, e[k][1])), F.P(e[k + 1][0], i, Math.max(11.6, e[k + 1][1])), F.P(c[k + 1][0], i, c[k + 1][1]), F.P(c[k][0], i, c[k][1]), ...U, LIME); } glaze(F, gbs, w, i);
-  for (const d of ds) { hollow(F, T, d, i, i - 0.4, LIME_D); band(F, T, d, i + 0.05, 0.03, 0.2, LIME_D); const c = arc(d), x = i - 0.4; F.flat(T, d.a, d.b, RF, d.y1, x, RED); for (let k = 0; k + 1 < c.length; k++) T.tri(F.P(c[k][0], x, c[k][1]), F.P((d.a + d.b) / 2, x, d.y1), F.P(c[k + 1][0], x, c[k + 1][1]), ...U.slice(0, 3), RED, RED, RED); const z = (d.a + d.b) / 2; F.flat(T, z - 0.02, z + 0.02, RF, d.y1 + 0.7, x + 0.02, shade(RED, 0.3)); for (const s of [-0.45, 0.45]) { F.flat(G, z + s - 0.17, z + s + 0.17, RF + 1.5, RF + 2.2, x + 0.02, [1, 1, 1]); for (const y of [0.35, 1.9]) F.box(T, z + s - 0.4, z + s + 0.4, x, x + 0.03, RF + y, RF + y + 0.07, [0.05, 0.05, 0.05]); F.flat(T, z + s * 0.25 - 0.03, z + s * 0.25 + 0.03, RF + 0.95, RF + 1.2, x + 0.04, [0.25, 0.2, 0.1]); } }
-  { const q = { a: m - 0.3, b: m + 0.3, y0: RF + 1.55, y1: RF + 2.75, r: 0.35, tu: 1, n: 8 }, c = arc(q), o = i + 0.012, K = shade(LIME_D, 0.4); F.flat(T, q.a, q.b, q.y0, q.y1, o, K); for (let k = 0; k + 1 < c.length; k++) T.tri(F.P(c[k][0], o, c[k][1]), F.P(m, o, q.y1), F.P(c[k + 1][0], o, c[k + 1][1]), ...U.slice(0, 3), K); band(F, T, q, o + 0.05, 0, 0.14, LIME_D); F.box(T, m - 0.42, m + 0.42, i, i + 0.3, q.y0 - 0.2, q.y0, LIME_D); } // the niche between the doors; its statue is left out
+  const F = look(P, 'E', -379.8, RV, 9.6), m = 4.8, h = { a: m - 2.3, b: m + 2.3, y0: RF, y1: 12.1, r: 1.75, tu: 1, n: 12 }, i = -1.1, ds = [-1, 1].map((s) => ({ a: m + s * 1.33 - 0.8, b: m + s * 1.33 + 0.8, y0: RF, y1: RF + 2.2, r: 0.78 })), w = Object.assign(win(m, 2.7, 8.5, 12.1, { r: 1.15, tu: 1, n: 3, ny: [10.0, 11.4], t: 0.06, w: 0.06, frame: [0.40, 0.385, 0.35], ring: 0.16, z: 0.2 }), { n: 12 });
+  F.wall(g, 0, 9.6, 1, 15.85, [h], 0, tint, true); hollow(F, T, h, 0, i, LIME); band(F, T, h, 0.05, 0, 0.42, LIME); band(F, T, h, 0.1, 0.34, 0.46, LIME_D); for (const s of [-0.42, 0]) F.flat(T, s < 0 ? h.a - 0.42 : h.b, s < 0 ? h.a : h.b + 0.42, RF, 12.1, 0.05, LIME);
+  F.wall(T, h.a, h.b, RF, 12.1, [...ds, { a: w.a, b: w.b, y0: 8.5, y1: 12.1 }], i, LIME, false); { const c = arc(h), e = arc(w); for (let k = 0; k + 1 < c.length; k++) T.quad(F.P(e[k][0], i, Math.max(12.1, e[k][1])), F.P(e[k + 1][0], i, Math.max(12.1, e[k + 1][1])), F.P(c[k + 1][0], i, c[k + 1][1]), F.P(c[k][0], i, c[k][1]), ...U, LIME); } glaze(F, gbs, w, i);
+  for (const d of ds) { hollow(F, T, d, i, i - 0.4, LIME_D); band(F, T, d, i + 0.05, 0.03, 0.2, LIME_D); const c = arc(d), x = i - 0.4; F.flat(T, d.a, d.b, RF, d.y1, x, RED); for (let k = 0; k + 1 < c.length; k++) T.tri(F.P(c[k][0], x, c[k][1]), F.P((d.a + d.b) / 2, x, d.y1), F.P(c[k + 1][0], x, c[k + 1][1]), ...U.slice(0, 3), RED, RED, RED); const z = (d.a + d.b) / 2; F.flat(T, z - 0.02, z + 0.02, RF, d.y1 + 0.75, x + 0.02, shade(RED, 0.3)); for (const s of [-0.45, 0.45]) { F.flat(G, z + s * 0.8 - 0.11, z + s * 0.8 + 0.11, RF + 1.6, RF + 1.9, x + 0.02, [1, 1, 1]); for (const y of [0.3, 2.05]) F.box(T, z + s - 0.34, z + s + 0.34, x, x + 0.03, RF + y, RF + y + 0.07, [0.05, 0.05, 0.05]); F.flat(T, z + s * 0.25 - 0.03, z + s * 0.25 + 0.03, RF + 0.95, RF + 1.2, x + 0.04, [0.25, 0.2, 0.1]); } }
+  { const N = gbs.fine || T, y = RF + 1.75; F.box(T, m - 0.17, m + 0.17, i, i + 0.34, y, y + 0.14, LIME); F.box(N, m - 0.12, m + 0.12, i, i + 0.26, y - 0.2, y, LIME); F.box(N, m - 0.06, m + 0.06, i, i + 0.14, y - 0.38, y - 0.2, LIME_D); F.box(T, m - 0.24, m + 0.24, i, i + 0.42, y + 1.85, y + 2.3, LIME); F.box(N, m - 0.18, m + 0.18, i, i + 0.32, y + 2.3, y + 2.5, LIME_D); // bracket and canopy between the doors; the statue on it is left out
+    F.box(T, h.a, h.b, i, i + 0.16, RF + 3.95, RF + 4.12, LIME); F.box(T, m - 1.75, m + 1.75, i, i + 0.12, RF + 4.12, 8.42, LIME); F.box(N, m - 1.5, m + 1.5, i, i + 0.17, 8.3, 8.46, LIME); } // the moulding over the doors, the raised stone under the window
   for (const s of [-1, 1]) { const c = m + s * 3.95; F.box(g, c - 0.6, c + 0.6, 0, 0.7, 1, 8, tint, true); T.quad(F.P(c - 0.64, 0.75, 8), F.P(c + 0.64, 0.75, 8), F.P(c + 0.64, 0.4, 8.7), F.P(c - 0.64, 0.4, 8.7), ...U, LIME); F.box(g, c - 0.6, c + 0.6, 0, 0.4, 8, 14.2, tint, true); F.box(T, c - 0.64, c + 0.64, 0, 0.45, 14.2, 15.3, LIME); T.quad(F.P(c - 0.64, 0.45, 15.3), F.P(c + 0.64, 0.45, 15.3), F.P(c + 0.64, 0, 16), F.P(c - 0.64, 0, 16), ...U, LIME); }
   // unseen walls inside, which look away from the evening sun: without them it shines through the seams of the recess and of the corners
   F.flat(g, 0.02, 9.58, 1, 15.6, -1.6, tint, true); F.flat(g, 0.02, m - 2.75, 1, 15.6, -0.3, tint, true); F.flat(g, m + 2.75, 9.58, 1, 15.6, -0.3, tint, true); F.flat(g, m - 2.8, m + 2.8, 14.1, 15.6, -0.3, tint, true);
@@ -215,6 +217,7 @@ const LW = -209.2, LE = -179.3, DU = 8.7, DZ = -357.9;
 const DINING_BOXES = [['f', -230, LW, -412.6, -355.3, 11.2], ['f', LW, -207.6, -412.6, -370.4, 11.2], ['f', LE, -156, -412.6, -354.8, 11.2], ['f', -207.6, LE, -406, -370.4, 7.8], ['f', -207.6, LE, -418, -406, 4.9], ['f', -229.4, -206.6, -424.6, -412.6, 8.8], ['f', -180.8, -156.3, -422.5, -412.6, 8.8], ['u', -206.6, -180.8, -428.3, -417.6, 9.7, 5.1]];
 function dining(data) {
   const b = data.buildings.find((q) => q.id === SDH); if (!b?.w) return; reworker(data)(SDH, (k) => layBoxes(k, data, DINING_BOXES, { rows: false })); const P = turn(b.ax), uv = turn(-b.ax), F = (d, at, p, q) => { const f = look(P, d, at, (p + q) / 2, q - p); return [...f.xy(0), ...f.xy(f.L)]; };
+  for (const k of [-4.05, 4.05]) data.roads?.push({ t: 'footway', f: 1, w: 2.8, br: 0, n: '', p: [P(MID + k, DZ - 1.2), P(MID + k, DZ + 1.6)] }); // the side porches paved like the middle one
   const keep = b.m.map((m) => { const [u, v] = uv(m[0], m[1]); return !(v > -372.5 && Math.abs(u - MID) < 16.5 && m[2] < 13); }); b.m = b.m.filter((m, i) => keep[i]);
   b.w = b.w.filter((w) => { const p = uv(w[0], w[1]), q = uv(w[2], w[3]), u = (p[0] + q[0]) / 2, v = (p[1] + q[1]) / 2; return !(v > -372.6 && Math.abs(u - MID) < 19) || w[4] < 0 && Math.abs(u - MID) > 19; });
   const wings = [[MID - 11.6, MID + 11.5, -370.4, DZ, 10, 1, 6.3, 'u'], [MID - DU - 2.6, MID - DU + 2.6, -363, DZ + 0.6, 10.9, 1, 2.6, 'v'], [MID + DU - 2.6, MID + DU + 2.6, -363, DZ + 0.6, 10.9, 1, 2.6, 'v'], [LW, MID - 11.6, -370.4, -359.2, 8.9, 0], [MID + 11.5, LE, -370.4, -359.2, 8.9, 0]];
@@ -222,7 +225,7 @@ function dining(data) {
   const M0 = MID - 11.6, M1 = MID + 11.5; b.w.push([...F('W', M0, -370.4, DZ), 8.9, 10, 6.3], [...F('E', M1, -370.4, DZ), 8.9, 10, 6.3]);
   for (const s of [-1, 1]) for (const d of 'EW') b.w.push([...F(d, MID + s * DU + (d === 'E' ? 2.6 : -2.6), -359.2, DZ + 0.6), -1, 10.9, 0]);
   for (const [a, c, z] of [[-370.4, -359.2, 8.5], [-359.2, 0, -1]]) b.w.push([...F('E', LW, a, c || -355.3), z, 11.2, 0], [...F('W', LE, a, c || -354.8), z, 11.2, 0]);
-  b.rf = [[2, b.m.length - 5, -11.1, 0, 1.1, 0.9, 18.2], [2, b.m.length - 5, 11, 0, 1.1, 0.9, 18.2]]; b.sq = true; b.lean = light; b.pipes = (p) => { const [u, v] = uv(p[0], p[1]); return v > -360 && Math.abs(u - MID) < 11; }; b.plan = (r) => (Math.hypot(r[2] - r[0], r[3] - r[1]) < 7.2 && r[5] > 9.5 ? { win: [] } : null);
+  b.rf = [[2, b.m.length - 5, -11.1, 0, 1.1, 0.9, 18.2], [2, b.m.length - 5, 11, 0, 1.1, 0.9, 18.2]]; b.sq = true; b.splay = 0.09; b.lean = light; b.pipes = (p) => { const [u, v] = uv(p[0], p[1]); return v > -360 && Math.abs(u - MID) < 11; }; b.plan = (r) => (Math.hypot(r[2] - r[0], r[3] - r[1]) < 7.2 && r[5] > 9.5 ? { win: [] } : null);
   for (const m of b.m) if (m[5] === 11.6) m[5] = 11.2;
   for (const w of b.w) if (w[5] === 11.6) w[5] = 11.2;
 }
@@ -258,7 +261,7 @@ function diningFront(P, gbs, tint) {
 Object.assign(HALLS, NEW_HALLS(oriel, look, breast));
 HALLS[SDH] = (P, gbs, tint, b) => {
   diningFront(P, gbs, tint); const D = gbs.trim;
-  for (const w of b.w) { if (w[5] !== 11.2 || w[4] > 0) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]); if (F.L < 6) continue; merlons(F, gbs, 0.1, F.L - 0.1, 0.02, 12.2, tint, { w: 1.7, h: 0.53 }); /* they stand in the coping (12.15 to 12.27): from 12.28 a slit of light showed below them */ const n = Math.max(1, Math.round(F.L / 4.8)); for (let i = 0; i <= n; i++) { const s = Math.min(F.L - 0.42, Math.max(0.42, F.L * i / n)); if ((b.doors || []).some((d) => Math.abs((d[0] - w[0]) * F.d[0] + (d[1] - w[1]) * F.d[1] - s) < 2.6 && Math.abs((d[0] - w[0]) * F.n[0] + (d[1] - w[1]) * F.n[1]) < 2)) continue;
+  for (const w of b.w) { if (w[5] !== 11.2 || w[4] > 0) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]); if (F.L < 6) continue; merlons(F, gbs, 0.1, F.L - 0.1, 0.02, 12.2, tint, { w: 1.7, h: 0.53, lip: 0.015 }); /* they stand in the coping (12.15 to 12.27): from 12.28 a slit of light showed below them */ const n = Math.max(1, Math.round(F.L / 4.8)); for (let i = 0; i <= n; i++) { const s = Math.min(F.L - 0.42, Math.max(0.42, F.L * i / n)); if ([...(b.doors || []), ...(b.portals || []).map((q) => [q.x, q.y])].some((d) => Math.abs((d[0] - w[0]) * F.d[0] + (d[1] - w[1]) * F.d[1] - s) < 2.6 && Math.abs((d[0] - w[0]) * F.n[0] + (d[1] - w[1]) * F.n[1]) < 2)) continue;
     for (const [o, y0, y1] of [[0.85, -1.4, 4.6], [0.5, 4.6, 9.4]]) { F.box(gbs.plain, s - 0.4, s + 0.4, 0, o, y0, y1, tint, true); D.quad(F.P(s - 0.42, o + 0.03, y1), F.P(s + 0.42, o + 0.03, y1), F.P(s + 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), F.P(s - 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), ...U, LIME);
       { const i = o > 0.6 ? 0.48 : 0, V = [[0, y1 / B], [(o + 0.03) / B, y1 / B], [i / B, (y1 + 0.6) / B]]; gbs.plain.tri(F.P(s + 0.4, i, y1), F.P(s + 0.4, i, y1 + 0.6), F.P(s + 0.4, o + 0.03, y1), V[0], V[2], V[1], tint); gbs.plain.tri(F.P(s - 0.4, i, y1), F.P(s - 0.4, o + 0.03, y1), F.P(s - 0.4, i, y1 + 0.6), ...V, tint); } } } } // the last: cheeks of the slope
 };
@@ -268,6 +271,8 @@ export function drawSouthQuad(b, gbs, tint) { if (!b.sq) return; for (const c of
 // ---- for walkers: what stands before the walls, as rings in plan
 export function quadSolids(b) {
   const P = turn(b.ax), r = (u0, u1, v0, v1) => [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
+  if (b.id === COYLE) return [r(-292.9, -289.9, -350.3, -349.2), r(-281.2, -280.3, -357.6, -355.2)];
+  if (b.id === GROJEAN) return [r(-356.6, -355.7, -376, -366.4)];
   if (b.id === ALUMNI) return [r(-17.4, -15.4, -356.8, -355.9), r(-14.2, -11.6, -405.7, -403.1)]; if (b.id === DILLON) return [r(-134.6, -132.6, -351.4, -350.6)];
   if (b.id === ROCKNE) return [-1, 1].flatMap((s) => { const q = (k0, k1, u0 = RU - 0.5, u1 = RU + 0.45) => r(u0, u1, ...[RV + s * k0, RV + s * k1].sort((a, c) => a - c)); return [q(4.8, 5.1), ...AR.slice(0, 4).map((k) => q(k + 1.35, k + 2.4)), q(22.95, 28.2), q(27.7, 28.2, -383.4, -382.85), q(3.1, 3.6, -379.8, -376.9), q(3.6, 4.55, -379.8, -379.1)]; });
   return quadHallSolids(b);
@@ -279,4 +284,4 @@ export function quadBites(b) {
 }
 const plate = (ax, u0, u1, v0, v1, h) => { const P = turn(ax), Q = turn(-ax), c = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((p) => P(...p)), x = c.map((p) => p[0]), y = c.map((p) => p[1]); return { level: null, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y), h: (px, py) => { const [u, v] = Q(px, py); return u < u0 || u > u1 || v < v0 || v > v1 ? null : h(u, v); } }; };
 // the steps of the Rockne Memorial
-export const quadGround = (data) => { const b = data.buildings.find((q) => q.id === ROCKNE); return b?.sq ? [plate(b.ax, -381.5, -377.05, RV - 3.1, RV + 3.1, (u) => baseOf(b) + RF - Math.max(0, Math.ceil((u + 379.4) / 0.33)) * 0.157)] : []; };
+export const quadGround = (data) => { const b = data.buildings.find((q) => q.id === ROCKNE); return b?.sq ? [plate(b.ax, -381.5, -377.05, RV - 3.1, RV + 3.1, (u) => baseOf(b) + RF - Math.max(0, Math.ceil((u + 379.4) / 0.33)) * 0.157), ...[-1, 1].map((e) => plate(b.ax, RU - 3.15, RU + 0.2, Math.min(RV + e * 4.8, RV + e * 28.3), Math.max(RV + e * 4.8, RV + e * 28.3), () => baseOf(b) + RG + 0.05))] : []; }; // and the floors of the two loggias

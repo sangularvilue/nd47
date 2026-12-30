@@ -1,7 +1,7 @@
 // node pack.mjs WORK OUT name... : three levels of detail per statue, quantised to 16 bytes a vertex and compressed with meshoptimizer.
 // File: u32 header length, JSON header, then the encoded vertex and index buffers. Vertex: u16 x 3 position, u8 occlusion, u8 curvature, i16 x 2 octahedral normal, 4 spare -> 12 bytes.
 import fs from 'fs'; import { MeshoptSimplifier as S, MeshoptEncoder as E } from 'meshoptimizer';
-await S.ready; await E.ready; const [, , W, OUT, ...names] = process.argv, TRIS = [90000, 16000, 2600];
+await S.ready; await E.ready; const [, , W, OUT, ...names] = process.argv, TRIS = [89700, 16000, 2600];
 for (const n of names) {
   const b = fs.readFileSync(`${W}/${n}.raw`), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), [nv, nf] = new Uint32Array(ab, 0, 2); let o = 8; const V = new Float32Array(ab, o, nv * 3); o += nv * 12; const N = new Float32Array(ab, o, nv * 3); o += nv * 12; const A = new Float32Array(ab, o, nv * 2); o += nv * 8; let idx = new Uint32Array(ab, o, nf * 3);
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], V[i * 3 + k]); hi[k] = Math.max(hi[k], V[i * 3 + k]); }

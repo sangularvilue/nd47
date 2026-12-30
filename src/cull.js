@@ -159,7 +159,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const compose = post.composer.render.bind(post.composer);
   post.composer.render = (dt) => {
     fresh = true; stats.mirrors = stats.mirrorsSkipped = 0;
-    camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) M.seen = true; eye.copy(camera.position); dir.copy(_w);
+    camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) { M.seen = true; M.wait = false; } /* an answer still under way belongs to the old view too */ eye.copy(camera.position); dir.copy(_w);
     scene.userData.fused?.check(40); if (still) audit(64);
     compose(dt); fresh = true;
   };

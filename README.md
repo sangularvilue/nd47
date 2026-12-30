@@ -96,7 +96,7 @@ their walks, beds and planting) is modelled by hand; the rest is fitted to lidar
 - Our Lady on the Dome and the St Edward statue are original stand-ins (`src/figures.js`), not scans of the real sculptures
 - Typeface: Barlow and Barlow Condensed, © 2017 The Barlow Project Authors, SIL Open Font License 1.1 (`assets/fonts/`)
 - Outdoor statues (`src/extras/statues.js`, `assets/statues/`): original digital sculptures made by `tools/statues/` from posed Microsoft Rocketbox bodies (MIT),
-  simulated cloth and distance-field modelling. Pose, dress and size follow published descriptions where there are any (Sorin, Corby, Moses, Rockne, Our Lady); the poses of Leahy, Holtz, Parseghian, Devine, Hesburgh and Joyce are simplified or assumed, and no face is a likeness. Not scans or copies.
+  simulated cloth, hand-placed folds and distance-field modelling. Pose, dress and size follow published descriptions where there are any (Sorin, Corby, Moses, Rockne, Our Lady); the poses and dress of Leahy, Holtz, Parseghian, Devine, Hesburgh and Joyce are simplified or assumed, and no face is a likeness. Not scans or copies.
 - Libraries: three.js, meshoptimizer, postprocessing, n8ao, 3d-tiles-renderer (loaded from jsDelivr)
 
 ## Rebuilding the map data
@@ -232,7 +232,7 @@ Room doors stand where the floor plans leave a clean gap in a wall; which way th
 - **Sunlit air** (`src/volume.js`, `src/atmosphere.js`): the view ray is marched through the shadow cascades at reduced resolution. Rays that cross both light and shade are weighted up, so this is tuned for the picture, not physically exact.
 - **The sun** (`src/sun.js`): Saturday, October 24, 3:15 pm EDT, 31.4 degrees up, true bearing 210.8. `?sun=altitude,bearing` tries another hour; the baked parts stay as they are.
 - **Bounced light** (`src/gi.js`, `tools/light`): sky visibility and sunlight thrown back by lawns, walks, walls and leaves, path traced offline over a rough model of the
-  campus (the grid of roofs from `tools/roofcheck/draw.mjs`, `scene.py`, `bake.c`, `pack.py`) and read as a volume of first-order spherical harmonics. Surface colours and leaf density are estimates. It covers the
+  campus (the grid of roofs from `tools/roofcheck/draw.mjs`, today's trees, areas and ground from `world.mjs`, then `scene.py`, `bake.c`, `pack.py`) and read as a volume of first-order spherical harmonics. Surface colours and leaf density are estimates. It covers the
   campus at 4 m and 825 x 712 m round God Quad and the library at 1.5 m (2.7 MB; phones load the coarse part only). `?nogi` turns it off.
 - **Sky and wind** (`src/sky.js`, `src/clouds.js`, `tools/sky`): a scattering atmosphere computed at start-up, graded to the deep blue of a dry October day, under cumulus and cirrus baked offline by `tools/sky/bake.sh`. The same clouds cast the moving shadows on the ground (`assets/gi/clouds.webp`). One wind (`WIND`) carries clouds, smoke, leaves, flags, crowns and ripples. The clouds are invented, and so are the woods and fields beyond the survey (`farLand` in `src/world.js`). The environment map uses a generic lawn and tree line.
 - **Lens and film** (`src/lens.js`, `src/post.js`): glare, starburst and ghosts fade with the visible share of the sun; AgX-style film curve.

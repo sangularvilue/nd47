@@ -71,8 +71,9 @@ function cross(x0, y0, x1, y1, ax, ay, bx, by) {
 export function cutWalls(polys, doors) {
   const cuts = doors.map((d) => ({ x: d.x, y: d.y, nx: d.out[0], ny: d.out[1], w: d.width / 2, R: d.width / 2 + 1 }));
   if (!cuts.length) return polys;
-  return polys.map((p) => {
-    const rings = p.segs ? null : [p.o, ...(p.hl || [])]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const rooms = doors.filter((d) => d.pocket).flatMap((d) => (d.recess ? [d, { x: d.x, y: d.y, nx: d.nx, ny: d.ny, tx: d.tx, ty: d.ty, hw: d.hw, front: d.recess }] : [d]));
+  return polys.map((q) => {
+    const p = rooms.length ? hollow(q, rooms) : q, rings = p.segs ? null : [p.o, ...(p.hl || [])]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     const seen = ([x, y]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
     if (rings) rings.forEach((r) => r.forEach(seen)); else p.segs.forEach((s) => s.forEach(seen));
     const near = cuts.filter((c) => c.x > x0 - c.R && c.x < x1 + c.R && c.y > y0 - c.R && c.y < y1 + c.R); if (!near.length) return p;
@@ -87,6 +88,18 @@ export function cutWalls(polys, doors) {
   });
 }
 
+// the vestibule behind a pocket door is free of whatever outline runs through it, a porch or a wing of the house; its own walls are Door.fixedSegs()
+function hollow(p, rooms) {
+  const segs = p.segs || [p.o, ...(p.hl || [])].flatMap((r) => r.map((a, i) => [a, r[(i + 1) % r.length]])); let hit = false; const out = segs.flatMap((sg) => {
+    let l = [sg]; for (const d of rooms) l = l.flatMap(([a, b]) => {
+      if (Math.min(a[0], b[0]) > d.x + 6 || Math.max(a[0], b[0]) < d.x - 6 || Math.min(a[1], b[1]) > d.y + 6 || Math.max(a[1], b[1]) < d.y - 6) return [[a, b]];
+      const f = (p) => [(p[0] - d.x) * d.tx + (p[1] - d.y) * d.ty, (d.x - p[0]) * d.nx + (d.y - p[1]) * d.ny], A = f(a), B = f(b), w = d.hw + d.beside; let t0 = 0, t1 = 1; // along the wall, and inwards
+      for (const [k, lo, hi] of d.front ? [[0, -d.hw, d.hw], [1, -d.front - 0.05, 0.02]] : [[0, -w, w], [1, 0.02, d.pocket]]) { const e = B[k] - A[k]; if (Math.abs(e) < 1e-9) { if (A[k] <= lo || A[k] >= hi) return [[a, b]]; } else { const u = (lo - A[k]) / e, v = (hi - A[k]) / e; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } }
+      if (t1 - t0 < 1e-6) return [[a, b]]; hit = true; const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], r = []; if (t0 > 1e-4) r.push([a, at(t0)]); if (t1 < 1 - 1e-4) r.push([at(t1), b]); return r; });
+    return l; });
+  return hit ? { ...p, o: undefined, hl: undefined, segs: out } : p;
+}
+
 export const STEP = 0.42; // the tallest thing a person walks up without noticing
 // Things to stand on above the terrain: { x0, x1, y0, y1, h(x, y) -> world height or null }. The base ground is a function.
 export class Ground {
@@ -98,7 +111,7 @@ export class Ground {
   // straight flight: foot centre (x, y), climbing along dir, n steps of rise x run, then a landing
   addSteps({ x, y, dir, width, rise = 0.16, run = 0.34, n, landing = 1.2, z, level = null }) {
     const L = n * run + landing, cx = [x - dir[1] * width / 2, x + dir[1] * width / 2, x + dir[0] * L - dir[1] * width / 2, x + dir[0] * L + dir[1] * width / 2], cy = [y + dir[0] * width / 2, y - dir[0] * width / 2, y + dir[1] * L + dir[0] * width / 2, y + dir[1] * L - dir[0] * width / 2];
-    this.add({ level, x0: Math.min(...cx), x1: Math.max(...cx), y0: Math.min(...cy), y1: Math.max(...cy), h: (px, py) => { const u = (px - x) * dir[0] + (py - y) * dir[1], v = (px - x) * -dir[1] + (py - y) * dir[0]; if (u < 0 || u > L || Math.abs(v) > width / 2) return null; return z + rise * Math.min(n, Math.floor(u / run) + 1); } });
+    this.add({ level, climb: true, x0: Math.min(...cx), x1: Math.max(...cx), y0: Math.min(...cy), y1: Math.max(...cy), h: (px, py) => { const u = (px - x) * dir[0] + (py - y) * dir[1], v = (px - x) * -dir[1] + (py - y) * dir[0]; if (u < 0 || u > L || Math.abs(v) > width / 2) return null; return z + rise * Math.min(n, Math.floor(u / run) + 1); } });
   }
   // the surface a body whose feet are at z stands on; .wall is set when something too tall is in the way
   // climb: also the flights marked so, however high (passers-by, who keep no height of their own)

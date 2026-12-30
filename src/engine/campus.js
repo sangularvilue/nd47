@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { findPath, segDist } from './solid.js';
 import { ownsDoor } from '../extras/doors.js';
+import { facadeOf } from '../buildings.js';
 
 const rot = (p, th) => [p[0] * Math.cos(th) - p[1] * Math.sin(th), p[0] * Math.sin(th) + p[1] * Math.cos(th)];
 
@@ -22,15 +23,18 @@ export function planDoors(walls, solids, th) {
   return out;
 }
 
+// the steps before a plain survey door d of building b; height(x, y): the ground. null for doors that bring their own
+export function plainSteps(d, b, height) {
+  const [x, y, nx, ny, main] = d; if (!b?.m || b.k === 1 || b.gq || d.own || ownsDoor(d, b)) return null; const base = b.base ?? (b.g != null ? b.g - 223 : null); if (base == null) return null;
+  const g = (d) => height(x + nx * d, y + ny * d), y0 = Math.max(base, g(1) - 0.1), n = Math.min(8, Math.max(1, Math.round(Math.max(0, y0 + 0.16 - g(1.6)) / 0.16))), w = (b.k !== 0 || facadeOf(b) === 7 ? 1.5 : main === 2 ? 1.35 : 1.05) * 2 + 1.4, D = 1.5 + (n - 1) * 0.34;
+  return { x: x + nx * D, y: y + ny * D, dir: [-nx, -ny], width: w, n, rise: 0.16, run: 0.34, landing: 1.5 - 0.34 + 0.1, z: y0 + 0.14 - n * 0.16 };
+}
+
 export function wireCampus({ engine, data, scene, lib, L, people, world, lite, onElevator }) {
   const visits = [];
   // ---- entrance steps of the ordinary buildings, as built in buildings.js: a 1.5 m landing, then 16 cm risers on 34 cm treads
   const byId = new Map(data.buildings.map((b) => [b.id, b]));
-  for (const d of data.doors || []) {
-    const [x, y, nx, ny, main, id] = d, b = byId.get(id); if (!b?.m || b.k === 1 || b.gq || ownsDoor(d, b)) continue; const base = b.base ?? (b.g != null ? b.g - 223 : null); if (base == null) continue;
-    const g = (d) => engine.ground.base(x + nx * d, y + ny * d, null), y0 = Math.max(base, g(1) - 0.1), n = Math.min(8, Math.max(1, Math.round(Math.max(0, y0 + 0.16 - g(1.6)) / 0.16))), w = (b.k !== 0 ? 1.5 : main === 2 ? 1.35 : 1.05) * 2 + 1.4, D = 1.5 + (n - 1) * 0.34;
-    engine.addSteps({ x: x + nx * D, y: y + ny * D, dir: [-nx, -ny], width: w, n, rise: 0.16, run: 0.34, landing: 1.5 - 0.34 + 0.1, z: y0 + 0.14 - n * 0.16 });
-  }
+  for (const d of data.doors || []) { const s = plainSteps(d, byId.get(d[5]), (x, y) => engine.ground.base(x, y, null)); if (s) engine.addSteps(s); }
   // ---- benches: solid, and somewhere to sit
   for (const p of data.props) if (p.k === 'bench') {
     const h = p.a + Math.PI / 2, f = [Math.sin(h), -Math.cos(h)], s = [f[1], -f[0]], at = (u, v) => [p.x + s[0] * u + f[0] * v, p.y + s[1] * u + f[1] * v];
@@ -39,7 +43,7 @@ export function wireCampus({ engine, data, scene, lib, L, people, world, lite, o
   }
   // ---- Grotto: light a candle
   const cn = L.grotto?.candles; if (cn) engine.addProbe((P) => { if (P.level != null || Math.hypot(P.x - L.grotto.x, P.y - L.grotto.y) > 14) return null; const c = cn.unlit(P.x, P.y, 1.3); return c < 0 ? null : { label: 'Light a candle', act: () => cn.light(c) }; });
-  for (const q of L.grotto?.grounds || []) engine.addGround(q); // the altar steps
+  for (const q of L.grotto?.grounds || []) engine.addGround({ climb: true, ...q }); // the altar steps
   if (!lib) return { update() {} };
 
   // ---- library: the sliding doors under the mural
