@@ -196,11 +196,11 @@ export class GroundMaps {
       this.near1([P.x, P.y], [P.x, P.y + 0.01], 1.5, (k, e) => { const i = k * 4 + 3; if (!was.has(i)) was.set(i, this.B[i]); if (this.B[i] < 97) this.B[i] = Math.min(97, this.B[i] + 62 * (1 - e / 1.5)); }); }
     if (was.size) this.texB.needsUpdate = true; return was.size;
   }
-  lows(lite) { // on paving the wear channel means "holds water": the spot sits below its surroundings. Up to 0.6 it is only damp there; above that no way leads out: the lowest point of a ring of 5 m lies higher
+  lows(lite) { // on paving the wear channel means "holds water": the spot sits below its surroundings. Up to 0.6 it is only damp there; above that no way leads out: the lowest point of a ring of 5 m lies higher (by more than 14 cm: a step in the survey, no hollow)
     for (let j = 6; j < this.H1 - 6; j++) for (let i = 6; i < this.W1 - 6; i++) {
       const hard = Math.max(this.a1(i, j, 0), this.a1(i, j, 1), this.a1(i, j, 2)); if (hard < 128) continue;
       const x = this.X0 + i + 0.5, y = this.Y0 + j + 0.5, h = TER.h(x, y); if (this.dry.some((r) => inPoly([x, y], r))) { this.B[(j * this.W1 + i) * 4 + 3] = 0; continue; } let m = 0, rim = 1e9; for (let k = 0; k < 8; k++) { const v = TER.h(x + Math.cos(k * 0.7854) * 5, y + Math.sin(k * 0.7854) * 5); m += v / 8; rim = Math.min(rim, v); }
-      const low = Math.max(0, Math.min(1, (m - h) / 0.09)); this.B[(j * this.W1 + i) * 4 + 3] = 255 * (lite ? low : Math.max(low * 0.6, Math.min(1, 0.6 + (rim - h - 0.008) / 0.09) * (rim - h > 0.008 && m - h > 0.03 ? 1 : 0)));
+      const low = Math.max(0, Math.min(1, (m - h) / 0.09)); this.B[(j * this.W1 + i) * 4 + 3] = 255 * (lite ? low : Math.max(low * 0.6, Math.min(1, 0.6 + (rim - h - 0.008) / 0.09) * (rim - h > 0.008 && rim - h < 0.14 && m - h > 0.03 && m - h < 0.4 ? 1 : 0)));
     }
   }
   soften() { // woodland edges wander instead of following the survey line
@@ -446,7 +446,7 @@ export function groundMaterial({ lite = false, cave = null, tiles = false } = {}
           float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw);
           
           #ifndef GLITE
-          { float pool = smoothstep(0.62, 0.90, B.a); lw += 0.14 * pool; pud = smoothstep(0.80, 0.93, lw); damp = smoothstep(0.52, 0.80, lw) * (1.0 - 0.75 * mR * (1.0 - pool)); } // asphalt drains and dries first, but for the hollows
+          { float pool = smoothstep(0.62, 0.90, B.a); lw += 0.14 * pool; pud = smoothstep(0.80, 0.89, lw); damp = smoothstep(0.52, 0.80, lw) * (1.0 - 0.75 * mR * (1.0 - pool)); } // asphalt drains and dries first, but for the hollows
           gPool = pud * hard; gSee = 0.75 - 0.35 * smoothstep(0.10, 0.50, clamp(B.g * 2.0 - 1.004, 0.0, 1.0) + 0.35 * (n3.b - 0.5)); // walls and trees round about take a quarter of the sky from the water, a crown above it more
           #endif
           pc *= 1.0 - 0.42 * damp - 0.22 * pud; pr = mix(pr, 0.42, damp * 0.6); pr = mix(pr, 0.035 * hard, pud); ps *= 1.0 - 0.985 * pud;

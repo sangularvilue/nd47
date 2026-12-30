@@ -152,7 +152,7 @@ export function walkMaterial(tex, far, fade) { // fade: how solid each tile slot
         float lw = B.a * 0.72 + (n2.r - 0.5) * 0.55 + (n3.g - 0.5) * 0.16, pud = smoothstep(0.80, 0.86, lw), damp = smoothstep(0.52, 0.80, lw); float in0 = smoothstep(0.1, 0.8, kind == 1.0 ? -sP : -sW); if (kind > 3.5 && kind < 8.5) in0 = 0.0; in0 *= damp0; pud *= in0; damp *= in0; if (kind == 3.0) pud *= 0.3;
         float level = rise;
         #ifndef GSLIM
-        { float pool = smoothstep(0.62, 0.90, B.a); pud = max(pud, smoothstep(0.80, 0.93, lw + 0.14 * pool) * in0 * (kind == 3.0 ? 0.3 : 1.0) * pool); level = max(rise, pud); } /* a hollow no way leads out of; the water in it lies level */
+        { float pool = smoothstep(0.62, 0.90, B.a); pud = max(pud, smoothstep(0.80, 0.89, lw + 0.14 * pool) * in0 * (kind == 3.0 ? 0.3 : 1.0) * pool); level = max(rise, pud); } /* a hollow no way leads out of; the water in it lies level */
         #endif
         k *= 1.0 - (kind == 0.0 ? 0.26 : 0.42) * damp - 0.22 * pud; ro = mix(ro, 0.42, damp * 0.6); ro = mix(ro, 0.035, pud); sl *= 1.0 - 0.985 * pud;
         diffuseColor.rgb = k * occ; gRough = ro; gNw = normalize(normalize(mix(vGNw, vec3(0.0, 1.0, 0.0), level)) + vec3(sl.x, 0.0, -sl.y) * (1.0 - 0.6 * smoothstep(40.0, 200.0, dist)));
