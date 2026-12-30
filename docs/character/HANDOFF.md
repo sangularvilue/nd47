@@ -1630,3 +1630,22 @@ python tools/character/incisor-clearance.py "$work/run/speech" "$work/run/fricat
 87 JS tests passed. Both measurements project vertically through source vertices 18074 and 18150 onto five rings of lower-lip triangles. Signed clearance is the tip height minus the highest surface at the same X and Z. Negative values flag possible overlap. This samples two tips and does not establish collision-free dentition. At 207 the independent Python bake check and browser face rig agree on 0.313 and 0.290 mm. The added flank correction for other identities did not engage on Reed’s contact frames. In the comparison the teeth remain visible at 206–207. The corners still pull down, and the partly open mouth looks stiff. The four-second silent loop repeats six poses at quarter speed. It cannot establish natural timing.
 
 The ten-face audit uses the mature audition and nearest 24 Hz samples to the eight estimated F/V midpoints. Seven events gave 140 tip samples spanning −5.573 to −0.666 mm before and 0.050 to 0.582 mm after. At 108 the anticipated M closure suppresses the correction. All 20 tip samples remain negative there. Next inspect the transition from “of” to “May” in profile and reshape the inner rim independently of the outer seal. Check the whole lower lip against the crown through the transition before promoting this channel to a default.
+
+## 90 · “Of May” transition (c50dbc7)
+
+[With licensed audio](evidence/story-release-context.mp4) · [Quarter speed](evidence/story-release.mp4) · [Mesh section](evidence/story-release.svg) · [Nine frames](evidence/story-release.png)
+
+Original on the left in both movies and above in the stills. The normal-speed comparison spans source frames 88–129 at 24 Hz and uses a nine-frame Cycles retake at 105–113 on the right. Outside that range the sides share the original source. Decoded audio had zero sample lag and correlation 0.9984 against the source at 44.1 kHz. Phone timing is estimated. The silent loop repeats the nine-frame comparison three times. These are local inspections. The default Story movie is unchanged.
+
+For Claude, adopt performance.mjs, face.mjs and lips.mjs together. The optional delivery.releaseFricatives boolean adjusts the overlap of adjacent F/V and M/B/P gestures with a gap up to 15 ms. It preserves absolute jawOpen and mouthClose imports. Use the generated incisorContact track as well for the full-resolution inner-rim constraint. Other tiers share the timing only. The check uses mature audition recipes. Use the §84 environment and completed Story directory, with local service on 4173. Run serially.
+
+```sh
+bash tools/character/release-proof.sh "$work/run"
+bash tools/character/release-check.sh "$work/run"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character -p 'test_*.py'
+```
+
+[Original](evidence/story-release-original-oral.json) and [revised](evidence/story-release-exit-oral.json) face rig data contain one row for each of 17 half-frame steps on each of ten actors. Each row records triangle pairs crossing, signed center lip gap, lower rim Y and lower rim Z in head-local mm. The check uses both upper central incisor components and seven rings of skin triangles around the lower lip, testing segment intersections in both directions. Across the same 170 samples, poses with intersections fell from 100 to zero. This does not check continuous time, coplanar contact, every tooth or lip-on-lip compression. [Reed export](evidence/story-release-exit-profile.json) independently reproduces the integer-frame results. The cross section is at X = +2.5 mm. 89 JS tests passed. Python passed 43 with one skip.
+
+The original V disappears into a tight frown. The revision shows the teeth until 108 and retains the M closure at 111. The lips still compress through one another slightly in the section at 110. Reed's lower rim advances 7.7 mm between 108 and 109. Review that speed and the lower-lip volume in oblique views before broad adoption. No viewer study or new sustained performance is claimed.
