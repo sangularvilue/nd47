@@ -114,3 +114,46 @@ test('eye lead and head follow mix independently with smile, brow emphasis and r
   a.setAttention(0);
   assert.deepEqual(take, flow);
 });
+
+test('upper lip direction rebases across smile edits and leaves second W peak and V contact intact', () => {
+  const flow = load('flow');
+  const a = storyMixer(quiet, flow), b = storyMixer(quiet, flow);
+  a.setDiction(100);
+  a.setWarmth(100);
+  a.set(2, 47);
+  a.setAttention(100);
+  b.set(2, 47);
+  b.setAttention(100);
+  b.setWarmth(100);
+  const original = structuredClone(b.tracks);
+  b.setDiction(100);
+  assert.deepEqual(a.tracks, b.tracks);
+  assert.ok(a.tracks.mouthUpperUp_L[270][1] > 0.36);
+  assert.throws(() => a.setDiction(-1));
+  assert.throws(() => a.setDiction(NaN));
+  assert.throws(() => a.setWarmth(151));
+  assert.deepEqual(a.tracks, b.tracks);
+  for (const [key, rows] of Object.entries(a.tracks)) {
+    if (key === 'jawOffset') {
+      assert.deepEqual(rows.slice(0, original[key].length), original[key]);
+      for (let f = 121; f <= 144; f += 0.5) {
+        const delta = sample({ ...flow, tracks: a.tracks }, f / 24).jawOpen -
+          sample({ ...flow, tracks: original }, f / 24).jawOpen;
+        if (f <= 131 || f >= 136.5) assert.equal(delta, 0);
+        if (f === 134) assert.ok(Math.abs(delta - 0.055) < 1e-8);
+      }
+      continue;
+    }
+    for (const [i, [time, v]] of rows.entries()) {
+      const frame = time * 24;
+      if (frame <= 130 || frame >= 143 || frame === 139 ||
+          !/^(mouthUpperUp_|mouthStretch_)/.test(key)) assert.equal(v, original[key][i][1]);
+    }
+  }
+  a.setDiction(0);
+  assert.deepEqual(a.tracks, original);
+  a.setWarmth(0);
+  a.setAttention(0);
+  a.set(2, 100);
+  assert.deepEqual(a.tracks, flow.tracks);
+});

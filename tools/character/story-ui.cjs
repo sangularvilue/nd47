@@ -11,7 +11,7 @@ runCache(async page => {
   await page.setViewportSize({ width: 960, height: 720 });
   await page.goto(url.href);
   await page.waitForFunction(() => window.ready);
-  assert.equal(await page.locator('#accentRows input').count(), reading === 'flow' ? 7 : 5);
+  assert.equal(await page.locator('#accentRows input').count(), reading === 'flow' ? 8 : 5);
   const snapshot = () => page.evaluate(() => {
     const { stage } = test;
     return {
@@ -31,6 +31,7 @@ runCache(async page => {
   assert.deepEqual(edited, { ...start, brow: quiet.tracks.browInnerUp_L[270][1] });
   assert.notEqual(edited.brow, start.brow);
   if (reading === 'flow') {
+    await page.getByRole('slider', { name: 'Upper lip on Queen Guinevere' }).fill('100');
     await page.getByRole('slider', { name: 'Smile on Queen Guinevere' }).fill('100');
     await page.getByRole('slider', { name: 'Look back on Queen Guinevere' }).fill('100');
     await page.getByRole('button', { name: 'Look back', exact: true }).click();
@@ -46,6 +47,7 @@ runCache(async page => {
   assert.equal(href.searchParams.get('take'), reading);
   if (reading === 'flow') assert.equal(href.searchParams.get('warmth'), '100');
   if (reading === 'flow') assert.equal(href.searchParams.get('attention'), '100');
+  if (reading === 'flow') assert.equal(href.searchParams.get('diction'), '100');
   await page.locator('#eyePanel summary').click();
   const gaze = () => page.evaluate(async () => {
     const {sample} = await import('./src/character/performance.mjs');
@@ -63,10 +65,12 @@ runCache(async page => {
   assert.equal(saved.tracks.browInnerUp_L[270][1], directed.brow);
   assert.equal(saved.delivery.eyeAdjustments.length,1);
   if (reading === 'flow') {
+    assert.ok(saved.tracks.mouthUpperUp_L[270][1] > 0.36);
     assert.ok(saved.tracks.neckYaw[256][1] < expected.tracks.neckYaw[256][1] - 0.06);
     assert.ok(saved.tracks.gazeX[244][1] < expected.tracks.gazeX[244][1] - 0.07);
   } else assert.deepEqual(saved.tracks.gazeX, expected.tracks.gazeX);
-  assert.deepEqual(saved.tracks.jawOffset, expected.tracks.jawOffset);
+  assert.deepEqual(saved.tracks.jawOffset, directed.jaw);
+  if (reading === 'flow') assert.ok(directed.jaw.find(([t]) => t === 134 / 24)[1] > 0.05);
   if (reading === 'flow') assert.ok(saved.tracks.mouthSmile_L[272][1] > 0.3);
   await page.click('#resetAccents');
   assert.equal(await page.evaluate(() => test.stage.actor.clip.tracks.mouthSmile_L[272][1]),

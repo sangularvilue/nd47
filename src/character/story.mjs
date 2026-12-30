@@ -1,3 +1,4 @@
+import { dictionLayer } from './diction.mjs';
 import { attentionLayer } from './attention.mjs';
 import { warmthLayer } from './warmth.mjs';
 
@@ -36,20 +37,36 @@ export function storyMixer(quiet, story) {
   let apply = tracks.incisorContact ? warmthLayer(tracks) : null;
   let attention = 0;
   let direct = tracks.incisorContact ? attentionLayer(tracks) : null;
+  // Diction edits the same upper lip as Smile. Rebase it after any smile edit.
+  let diction = 0;
+  let articulate = tracks.incisorContact ? dictionLayer(tracks) : null;
+  function refreshDiction() {
+    articulate = dictionLayer(tracks);
+    articulate(diction);
+  }
   return {
     tracks,
+    setDiction: articulate && (percent => {
+      articulate(percent);
+      diction = percent;
+    }),
     setAttention: direct && (percent => {
       direct(percent);
       attention = percent;
     }),
     setWarmth: apply && (percent => {
-      apply(percent);
+      if (!Number.isFinite(percent) || percent < 0 || percent > 150) throw RangeError('Invalid warmth');
       warmth = percent;
+      // Restore the independent stretch and jaw channels before rebasing.
+      articulate(0);
+      apply(warmth);
+      refreshDiction();
     }),
     set(index, percent) {
       if (!ranges[index] || !Number.isFinite(percent) || percent < 0 || percent > 150)
         throw RangeError('Invalid story accent');
-      // Unbake both layers before changing an overlapping word accent.
+      // Unbake the layers before changing an overlapping word accent.
+      articulate?.(0);
       direct?.(0);
       apply?.(0);
       for (const { result, original, v } of ranges[index]) {
@@ -61,6 +78,7 @@ export function storyMixer(quiet, story) {
         direct = attentionLayer(tracks);
         apply(warmth);
         direct(attention);
+        refreshDiction();
       }
     },
   };

@@ -25,6 +25,8 @@ const choices = audition
   ? (await (await fetch(ages ? './assets/character/ages.json' : './assets/character/audition.json')).json()).map(validate)
   : cast;
 if (mature && !ages) for (const actor of choices) actor.maturity = 1;
+// Match the sustained reading rendered before the optional orbital response.
+if (flow && query.get('eyeSmile') === '0') for (const actor of choices) actor.eyeSmile = 0;
 const initial = choices.find((item) => item.name === query.get('actor')) || choices[0];
 let reference = null,
   referenceRequest = 0;
@@ -248,14 +250,14 @@ upload('file', (raw) => {
 });
 $('import').onclick = () => $('trackFile').click();
 let accentValues;
-const expressionValues = { warmth: 0, attention: 0 };
+const expressionValues = { warmth: 0, attention: 0, diction: 0 };
 function accentPanel(mixer) {
   $('accents').hidden = !mixer;
   $('smileHint').hidden = !mixer?.setWarmth;
   $('accentRows').replaceChildren();
   $('resetAccents').onclick = null;
   accentValues = null;
-  expressionValues.warmth = expressionValues.attention = 0;
+  expressionValues.warmth = expressionValues.attention = expressionValues.diction = 0;
   if (!mixer) return;
   const values = query.get('accents')?.split(',').map(Number);
   accentValues = values?.length === accents.length &&
@@ -291,6 +293,7 @@ function accentPanel(mixer) {
   });
   for (const [key, label, frame, update] of [
     ['warmth', 'Smile', 136, mixer.setWarmth],
+    ['diction', 'Upper lip', 135, mixer.setDiction],
     ['attention', 'Look back', 128, mixer.setAttention],
   ]) {
     if (!update) continue;
@@ -557,6 +560,7 @@ if (audition) {
         frame: Math.floor(cursor * 24 + 1e-6), mix: $('articulation').value });
       if (accentValues) next.set('accents', accentValues.join(','));
       for (const [key, value] of Object.entries(expressionValues)) if (value) next.set(key, value);
+      if (flow && query.get('eyeSmile') === '0') next.set('eyeSmile', '0');
       if (!ages) next.set('cast', 'ages');
       if (testing) next.set('test', '1');
       other.href = '?' + next;
