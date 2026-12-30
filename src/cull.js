@@ -122,6 +122,11 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
 
   // ---- mirrors: the water is drawn after everything else that is solid, inside an occlusion query. No pixels last time: keep the old picture.
   const mirrors = [];
+  // looking elsewhere asks for the picture at once, unless buildings or the ground stand before every part of the water: then the query alone decides
+  function dry(M) {
+    if (!hide || !RULES.hide) return false; if (!M.parts) { const g = M.o.geometry, b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox); if (!b || b.isEmpty()) { M.parts = []; return false; } const B = b.clone().applyMatrix4(M.o.matrixWorld), w = B.max.x - B.min.x, d = B.max.z - B.min.z, n = Math.ceil(w / 28), m = Math.ceil(d / 28); M.parts = []; if (n * m <= 400) for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) M.parts.push(hide.H.spot(B.min.x + (i + 0.5) * w / n, -(B.min.z + (j + 0.5) * d / m), B.min.y, Math.hypot(w / n, d / m) / 2, B.max.y)); }
+    const p = camera.position; return M.parts.length > 0 && M.parts.every((s) => hide.H.hidden(s, p.x, -p.z, p.y));
+  }
   scene.traverse((o) => {
     if (!o.isMesh || !o.material.uniforms || !o.material.uniforms.mirrorSampler || o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) return;
     const M = { o, seen: true, q: null, wait: false, idle: 0 }, reflect = o.onBeforeRender, after = o.onAfterRender; mirrors.push(M); if (!o.material.transparent) o.renderOrder = Math.max(o.renderOrder, 1);
@@ -163,11 +168,11 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   const compose = post.composer.render.bind(post.composer);
   post.composer.render = (dt) => {
     fresh = true; stats.mirrors = stats.mirrorsSkipped = stats.mirrorsHeld = 0;
-    camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) { M.seen = true; M.wait = false; } /* an answer still under way belongs to the old view too */ eye.copy(camera.position); dir.copy(_w);
+    camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) { M.seen = !dry(M); M.wait = false; } /* an answer still under way belongs to the old view too */ eye.copy(camera.position); dir.copy(_w);
     if (hide && RULES.hide) hide.look(camera.position); scene.userData.fused?.check(40); if (still) audit(64);
     compose(dt); fresh = true;
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
   if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
-  return { stats, mirrors, list, inst, floor, rules: RULES, lens: LENS, hide, set pixels(v) { pixels = LENS.pixels = v; }, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
+  return { stats, mirrors, dry, list, inst, floor, rules: RULES, lens: LENS, hide, set pixels(v) { pixels = LENS.pixels = v; }, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
 }

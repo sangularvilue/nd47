@@ -3,6 +3,7 @@
 //
 //   node tools/compare.cjs OUT_DIR [--rules speck,sight,mirror] [--views "name=x,h,y,tx,th,ty[,fov];..."] [--walk "x,h,y,tx,th,ty > x,h,y,tx,th,ty"] [--stills 8] [--tall 1800]
 //
+//   node tools/compare.cjs OUT_DIR --pictures [--quality high]   one picture a view as NAME.png and what the card holds, nothing else: for two states of the code
 //   node tools/compare.cjs OUT_DIR --budget [--quality high]     before a release: counts only, no pictures, against tools/budget.json. Ends with 2 if a view is over, or if merged meshes fell apart
 //
 // Rules: those of RULES, and fuse (the merged meshes of src/ranges.js).
@@ -16,7 +17,7 @@ const ROOT = process.env.ROOT || path.join(__dirname, '..'), CDN = process.env.C
 const rules = opt('rules', 'speck,sight,mirror').split(','), tall = +opt('tall', 1800), stills = +opt('stills', 8), walk = opt('walk'), only = opt('views'), quality = opt('quality', 'ultra'), nums = (s) => s.split(',').map(Number);
 const views = only ? only.split(';').map((s) => { const [n, v] = s.split('='); return [n, nums(v)]; }) : VIEWS;
 if (walk) { const [a, b] = walk.split('>').map(nums); for (let i = 0; i < stills; i++) views.push([`walk${i + 1}`, a.map((v, k) => v + (b[k] - v) * i / (stills - 1))]); }
-const check = args.includes('--budget'), limits = check ? JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/budget.json'), 'utf8')) : null; let over = 0;
+const pics = args.includes('--pictures'), check = args.includes('--budget'), limits = check ? JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/budget.json'), 'utf8')) : null; let over = 0;
 const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive: true }); const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
 
 (async () => {
@@ -41,7 +42,7 @@ const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive
     window.__rules = (on, only) => { __rules0(true, rules); if (!on) __rules0(false, only || rules); };
     const __rules0 = (on, rules) => { for (const k of rules) if (k === 'fuse') __nd.scene.userData.fused.set(on); else C.rules[k] = on ? was[k] : k === 'speck' ? 0 : false; if (rules.includes('mirror')) for (const [o, B] of C.inst.of) { const O = o.userData.instances, m = B.copies[B.copies.length - 1]; if (O.mirrorIndex) m.geometry.setIndex(on ? O.mirrorIndex : o.geometry.index); } };
     window.__stand = (p) => { const settled = () => C.hide?.all(__nd.camera.position); const N = __nd; N.camera.fov = p[6] || 50; N.camera.updateProjectionMatrix(); N.setView([p[0], p[1], p[2] + 50], p.slice(3, 6)); __adv(0); N.setView(p.slice(0, 3), p.slice(3, 6)); for (let i = 0; i < 4; i++) __adv(0); settled(); for (let i = 0; i < 4; i++) __adv(0); }; // from elsewhere, so that everything is placed anew
-    const all = () => { for (const l of __nd.csm.lights) l.shadow.needsUpdate = true; for (const M of __perf.cull.mirrors) { M.seen = true; M.wait = false; } };
+    const all = () => { for (const l of __nd.csm.lights) l.shadow.needsUpdate = true; for (const M of __perf.cull.mirrors) { M.seen = !__perf.cull.dry?.(M); M.wait = false; } };
     window.__shot = () => { __gl.nodraw = false; all(); __adv(0); all(); __adv(0); const u = __nd.renderer.domElement.toDataURL('image/png'); __gl.nodraw = true; return u; };
     window.__count = () => { C.lens.tall = tall; const sum = (n) => { const r = { draws: 0, tris: 0, main: [0, 0], shadow: [0, 0], mirror: [0, 0] }; for (const [p, q] of Object.entries(__c.pass)) { if (p === 'post') continue; const k = /shadow/.test(p) ? 'shadow' : p === 'main' ? 'main' : 'mirror'; r[k][0] += q.calls / n; r[k][1] += q.tris / n; r.draws += q.calls / n; r.tris += q.tris / n; } r.own = {}; for (const [o, w] of Object.entries(__c.own)) { const e = [0, 0]; for (const p in w) if (p !== 'post') { e[0] += w[p][0] / n; e[1] += w[p][1] / n; } for (const p in w) if (p !== 'post') e.push([p.replace('shadow ', 's').replace('mirror/other', 'mirror'), Math.round(w[p][0] / n * 10) / 10, Math.round(w[p][1] / n)]); r.own[o] = e; } return r; }, reset = () => Object.assign(__c, { pass: {}, own: {}, ms: {} });
       for (let i = 0; i < 6; i++) __adv(16); for (const M of C.mirrors) { M.seen = false; M.wait = false; } reset(); __c.on = true; for (let i = 0; i < 8; i++) { for (const M of C.mirrors) M.seen = false; __adv(16); } const usual = sum(8); reset(); all(); __adv(16); const worst = sum(1); const turn = { draws: 0, tris: 0, main: [0, 0], shadow: [0, 0], mirror: [0, 0] }, N = __nd, dr = N.droneRot, y0 = dr.yaw; for (let i = 1; i <= 16; i++) { dr.yaw = y0 + Math.min(i, 16 - i) * 0.045; reset(); __adv(16); const t = sum(1); if (i > 2 && t.tris > turn.tris) Object.assign(turn, t); } dr.yaw = y0; __c.on = false; C.lens.tall = 0; return { usual, worst, turn }; };
@@ -50,6 +51,8 @@ const out = args.find((a) => !a.startsWith('--')); fs.mkdirSync(out, { recursive
   for (const [full, v] of views) {
     const [name, some] = full.split('@'), these = some ? some.split('+') : null;
     const R = res[name] = {};
+    if (pics) { await pg.evaluate(([v]) => { __rules(true, null); __stand(v); }, [v]); for (let i = 0, last = -1; i < 80; i++) { await new Promise((r) => setTimeout(r, 1000)); const n = await pg.evaluate((s) => { __adv(s); return __nd.scene.getObjectByName('basilica-interior')?.children.length || 0; }, i > 4 ? 0 : 300); if (i > 6 && n === last && (n > 40 || !/^in_/.test(name))) break; last = n; }
+      const u = await pg.evaluate(([v]) => { __stand(v); return __shot(); }, [v]); fs.writeFileSync(`${out}/${name}.png`, Buffer.from(u.split(',')[1], 'base64')); console.log(name); continue; }
     if (check) { const q = R.on = await pg.evaluate(([v]) => { __rules(true, null); __stand(v); return __count(); }, [v]), L = quality === 'ultra' ? limits.views[name] : limits[quality]?.[name]; fs.writeFileSync(out + '/result.json', JSON.stringify(res));
       for (const w of ['usual', 'worst', 'turn']) { const l = L?.[w], bad = l && (q[w].draws > l[0] || q[w].tris > l[1] * 1e6); if (bad) over++; console.log(`${name}\t${w}\t${line(q[w])}\t${l ? `limit ${l[0]} draws ${l[1]}M\t${bad ? 'OVER' : 'ok'}` : 'no limit set'}`); } continue; }
     for (const s of ['off', 'on', 'again']) { const u = await pg.evaluate(([v, on, only]) => { __rules(on, only); __stand(v); return __shot(); }, [v, s === 'on', these]); fs.writeFileSync(`${out}/${name}_${s}.png`, Buffer.from(u.split(',')[1], 'base64')); } // pictures first: counting lets the clock run on
