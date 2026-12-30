@@ -54,12 +54,12 @@ export function drawnDoors(data) {
 }
 
 // Knights of Columbus: the survey's outline has a corner in the middle of the drawn porch. Both arches are open in the drawing: the corner gives way as far as the porch reaches, up to the wall with the doors;
-// in its place stand what is drawn there, the pier between the arches and the left side wall. s along the front from the middle of the pair of doors, t outward
+// in its place stand what is drawn there, the pier between the arches, the left side wall and the wall with the doors. s along the front from the middle of the pair of doors, t outward
 const KOFC = 595099291, PORCH = { x: -66.34, y: -276.82, half: 3.05 };
 function porch(b, o) {
   const a = SIDE.S + (b.ax || 0), nx = Math.cos(a), ny = Math.sin(a), S = (p) => (p[1] - PORCH.y) * nx - (p[0] - PORCH.x) * ny, T = (p) => (p[0] - PORCH.x) * nx + (p[1] - PORCH.y) * ny, P = (s, t) => [PORCH.x - ny * s + nx * t, PORCH.y + nx * s + ny * t], H = PORCH.half;
   const i = o.findIndex((p) => Math.abs(S(p)) < H && T(p) > 1 && T(p) < 3); if (i < 0) return [o]; const q = [P(S(o[i]), -0.05), P(H, -0.05), P(H, T(o[i]))]; if (S(o[(i + 1) % o.length]) < S(o[i])) q.reverse(); // the outline may run either way
-  const box = (s0, s1, t0, t1) => [P(s0, t0), P(s1, t0), P(s1, t1), P(s0, t1)]; return [[...o.slice(0, i), ...q, ...o.slice(i + 1)], ...(o.length > 4 ? [] : [box(-0.28, 0.28, 1.95, 2.42), box(-H - 0.35, -H, 0, 2.42)])];
+  const box = (s0, s1, t0, t1) => [P(s0, t0), P(s1, t0), P(s1, t1), P(s0, t1)]; return [[...o.slice(0, i), ...q, ...o.slice(i + 1)], ...(o.length > 4 ? [] : [box(-0.28, 0.28, 1.95, 2.42), box(-H - 0.35, -H, 0, 2.42), box(-H - 0.35, 0.8, -2.45, -0.05)])];
 }
 
 // A leaf that stands back in its wall: the solid boxes of the hall give way before it, as wide as a double door, so that one can walk up to it. o: corners of a box; what is left of it
