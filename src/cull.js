@@ -129,7 +129,8 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
       if (!on) { reflect.call(o, r, s, c, ...rest); return; }
       if (c !== camera) { if (depth < 2) { const w = inWater; inWater = true; try { reflect.call(o, r, s, c, ...rest); } finally { inWater = w; } } return; } // an environment capture may look into it, another mirror may not
       if (M.wait && gl.getQueryParameter(M.q, gl.QUERY_RESULT_AVAILABLE)) { M.seen = gl.getQueryParameter(M.q, gl.QUERY_RESULT) > 0; M.wait = false; }
-      if (M.seen) { stats.mirrors++; inWater = true; try { reflect.call(o, r, s, c, ...rest); } finally { inWater = false; } } else stats.mirrorsSkipped++;
+      if (M.seen && RULES.turns && csm?.frame % 2 === 0 && M.kept && M.at.distanceToSquared(c.position) < 0.25 && M.look.dot(_w.set(0, 0, -1).applyQuaternion(c.quaternion)) > 0.99) stats.mirrorsHeld++; // the picture of the frame before, put where it belongs by its own matrix
+      else if (M.seen) { stats.mirrors++; M.kept = true; (M.at ||= new THREE.Vector3()).copy(c.position); (M.look ||= new THREE.Vector3()).set(0, 0, -1).applyQuaternion(c.quaternion); inWater = true; try { reflect.call(o, r, s, c, ...rest); } finally { inWater = false; } } else { stats.mirrorsSkipped++; M.kept = false; }
       M.open = !M.wait && !M.busy; if (M.open) { M.q = M.q || gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, M.q); }
     };
     o.onAfterRender = function (...a) { if (M.open) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); M.open = false; M.wait = true; } after.apply(o, a); };
@@ -161,7 +162,7 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   // once per frame, before the picture is composed
   const compose = post.composer.render.bind(post.composer);
   post.composer.render = (dt) => {
-    fresh = true; stats.mirrors = stats.mirrorsSkipped = 0;
+    fresh = true; stats.mirrors = stats.mirrorsSkipped = stats.mirrorsHeld = 0;
     camera.getWorldDirection(_w); if (eye.distanceToSquared(camera.position) > 9 || _w.dot(dir) < 0.97) for (const M of mirrors) { M.seen = true; M.wait = false; } /* an answer still under way belongs to the old view too */ eye.copy(camera.position); dir.copy(_w);
     if (hide && RULES.hide) hide.look(camera.position); scene.userData.fused?.check(40); if (still) audit(64);
     compose(dt); fresh = true;
