@@ -10,6 +10,9 @@ import { SUN } from './sky.js';
 import { FILM, FILM_GLSL } from './film.js';
 import { LENS } from './instances.js';
 
+// middle (x, -y) and one over the half width of the two lakes, from data/campus.json
+const LAKES = [[-499, 38, 290, 162], [-106, -332, 263, 177]].map(([x, z, a, b]) => new THREE.Vector4(x, z, 1 / a, 1 / b));
+
 class FilmEffect extends Effect {
   constructor() {
     super('FilmEffect', `
@@ -65,7 +68,7 @@ export function makePost(renderer, scene, camera, quality = 'ultra', env = {}) {
     for (const k in ao) if (ao[k]?.material?.isMaterial) { ao[k].material.depthTest = false; ao[k].material.depthWrite = false; }
     composer.addPass(ao); copy = new EffectPass(camera, new CopyEffect()); composer.addPass(copy);
   }
-  const atmo = new AtmosphereEffect(camera, sunDir, { groundY: env.groundY || 0, lut: env.lut, volume });
+  const atmo = new AtmosphereEffect(camera, sunDir, { groundY: env.groundY || 0, lut: env.lut, volume, lakes: lite || quality === 'low' ? null : LAKES });
   composer.addPass(new EffectPass(camera, ...(Q.has('noatmo') ? [] : [atmo]), new SoundEffect()));
   const film = new FilmEffect();
   const bloom = new BloomEffect({ intensity: 0.5, luminanceThreshold: 1.6, luminanceSmoothing: 0.5, mipmapBlur: true, radius: 0.72 });
