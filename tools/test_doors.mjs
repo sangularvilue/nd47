@@ -13,7 +13,7 @@ const LEFT = {
 // doors of the survey that nothing draws, or that a file draws which builds no plain triangles here: known, each with its reason
 const UNDRAWN = {
   'Notre Dame Stadium': 'the open gates of the bowl, drawn with it',
-  '#1185999646': 'inside the Library, under the tower', 'Hesburgh Library': 'the two ends of the south front: not drawn, belongs to libext.js',
+  '#1185999646': 'inside the Library, under the tower', 'Hesburgh Library': 'the two ends of the south front: no picture at hand shows the ground floor there; the survey points lie on the edge of the floor above, 3.4 m in front of the drawn wall (src/libext.js, LOW)',
   'Loftus Sports Center': [850.74, -271.06, 'in the corner with the Guglielmino entrance, 2.6 m away: one walk ends there for both'],
 };
 const ELSEWHERE = new Set([16108956, 16075175, 16108939, 16058814, 16109833, 1185999646]); // drawn by files that build no plain triangles here: the student centre's three blocks, the soccer stadium, the Library's wing
