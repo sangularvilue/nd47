@@ -30,7 +30,7 @@ const gy = (x, d) => GLASS.y0 + (x - 485) * GLASS.lean - d; // d: metres south o
 // ---- Rolfs: middle and radius of the round porch, half width of the passage, its front and back
 const Q = { u: 685.6, v: -355.3, r: 11.9, h: 5, w: 2.75, f: 673.5, g: 677.4, e: 698.5, eave: 10.8, top: 12.1 };
 const ARC = Array.from({ length: 21 }, (_, i) => { const a = (96.5 + 167 * i / 20) * Math.PI / 180; return [Q.u + Math.cos(a) * Q.r, Q.v + Math.sin(a) * Q.r]; });
-const TABLES = [[434.7, 188.9, 0.6], [437.3, 186.4, 0.6], [440.8, 183.3, 0.6], [447.8, 179.2, 0.3], [452.9, 179.5, 0.3], [441, 179.9, 0.5]], SHED = [[676.0, 45.3], [691.6, 46.2]];
+const FIRE = 235217117, FIRE_TABLES = [[262.88, 230.55, 1.55], [265.03, 230.83, 1.55]], TABLES = [[434.7, 188.9, 0.6], [437.3, 186.4, 0.6], [440.8, 183.3, 0.6], [447.8, 179.2, 0.3], [452.9, 179.5, 0.3], [441, 179.9, 0.5]], SHED = [[676.0, 45.3], [691.6, 46.2]];
 
 export function prepareClose(data) {
   const on = reworker(data);
@@ -102,7 +102,7 @@ function passage(b, gbs, tint) {
 // a table with two benches on one frame
 function picnic(b, gbs) {
   const g = gbs.fine || gbs.trim, base = baseOf(b), WOOD = [0.23, 0.125, 0.07], IR = [0.05, 0.05, 0.05];
-  for (const [x, y, a] of TABLES) { const F = new Face([x, y], [x + Math.cos(a), y + Math.sin(a)]), z = TER.h(x, y) - base; for (const [o, h, w] of [[0, 0.74, 0.37], [-0.66, 0.44, 0.13], [0.66, 0.44, 0.13]]) F.box(g, -0.92, 0.92, o - w, o + w, z + h - 0.04, z + h, WOOD, false, true); if (!gbs.lite) for (const s of [-0.6, 0.6]) { F.box(g, s - 0.03, s + 0.03, -0.7, 0.7, z + 0.34, z + 0.4, IR, false, true); for (const o of [-0.45, 0.45]) F.box(g, s - 0.03, s + 0.03, o - 0.03, o + 0.03, z - 0.05, z + 0.7, IR, false, true); } }
+  for (const [x, y, a] of b.id === FIRE ? FIRE_TABLES : TABLES) { const F = new Face([x, y], [x + Math.cos(a), y + Math.sin(a)]), z = TER.h(x, y) - base; for (const [o, h, w] of [[0, 0.74, 0.37], [-0.66, 0.44, 0.13], [0.66, 0.44, 0.13]]) F.box(g, -0.92, 0.92, o - w, o + w, z + h - 0.04, z + h, WOOD, false, true); if (!gbs.lite) for (const s of [-0.6, 0.6]) { F.box(g, s - 0.03, s + 0.03, -0.7, 0.7, z + 0.34, z + 0.4, IR, false, true); for (const o of [-0.45, 0.45]) F.box(g, s - 0.03, s + 0.03, o - 0.03, o + 0.03, z - 0.05, z + 0.7, IR, false, true); } }
 }
 function shelter(b, gbs) {
   const T = gbs.trim, D = gbs.detail || T, F = new Face(...SHED), L = F.L, z = Math.min(TER.h(...SHED[0]), TER.h(...SHED[1])) - baseOf(b), S = [0.42, 0.43, 0.44], SKY = [0.55, 0.60, 0.62], n = 6, at = (i) => { const a = Math.PI * (0.06 + 0.62 * i / n); return [1.9 - Math.cos(a) * 2.1 - 1.9, 1.05 + Math.sin(a) * 1.55]; };
@@ -117,5 +117,5 @@ function plant(b, gbs) {
   for (const [x0, x1, y1] of [[768.2, 766.6, 444.8], [771.7, 768.2, 443]]) { const z = TER.h(x0, 446) - base; tube([W([x0, 449.9], z + 4.2), W([x0, 447.6], z + 4.2), W([x0, 446.9], z + 3.6), W([x0, 446.6], z + 1.5), W([(x0 + x1) / 2, 445.8], z + 1.1), W([x1, y1], z + 1.1)], 0.42, TIN); }
   { const [x, y, q] = [775.2, 492.7, 1.75], z = TER.h(x, y) - base, n = 16, at = (i, k, h) => [x + Math.cos(i / n * 6.2832) * k, z + h, -(y + Math.sin(i / n * 6.2832) * k)]; for (let i = 0; i < n; i++) { T.quad(at(i, q, -0.3), at(i + 1, q, -0.3), at(i + 1, q, 4.2), at(i, q, 4.2), ...U, STUCCO); T.quad(at(i, q, 4.2), at(i + 1, q, 4.2), at(i + 1, 0.3, 4.9), at(i, 0.3, 4.9), ...U, shade(STUCCO, 1.05)); } }
 }
-export function drawClose(b, gbs, tint) { if (b.id === PLANT) plant(b, gbs); else if (b.id === REC) passage(b, gbs, tint); else if (b.id === GRACE) picnic(b, gbs); else if (b.id === MCE) shelter(b, gbs); else if (b.id === RAD) radiation(b, gbs); else if (b.id === GALVIN) greenhouse(b, gbs, tint); }
+export function drawClose(b, gbs, tint) { if (b.id === PLANT) plant(b, gbs); else if (b.id === REC) passage(b, gbs, tint); else if (b.id === GRACE || b.id === FIRE) picnic(b, gbs); else if (b.id === MCE) shelter(b, gbs); else if (b.id === RAD) radiation(b, gbs); else if (b.id === GALVIN) greenhouse(b, gbs, tint); }
 export const closeSolids = (b) => (b.id === GALVIN ? [BASE] : b.id === REC ? [ARC.map((p) => turn(b.ax)(...p))] : b.id === GRACE ? TABLES.map(([x, y]) => [[x - 0.8, y - 0.8], [x + 0.8, y - 0.8], [x + 0.8, y + 0.8], [x - 0.8, y + 0.8]]) : b.id === PLANT ? [[[773.5, 491], [777, 491], [777, 494.4], [773.5, 494.4]], [[766.4, 443], [772.2, 443], [772.2, 449.9], [767.7, 449.9]]] : b.id === MCE ? [[[675.9, 45.1], [691.7, 46], [691.7, 46.4], [675.9, 45.5]]] : null);
