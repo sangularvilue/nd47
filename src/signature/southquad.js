@@ -224,7 +224,7 @@ function dining(data) {
   const M0 = MID - 11.6, M1 = MID + 11.5; b.w.push([...F('W', M0, -370.4, DZ), 8.9, 10, 6.3], [...F('E', M1, -370.4, DZ), 8.9, 10, 6.3]);
   for (const s of [-1, 1]) for (const d of 'EW') b.w.push([...F(d, MID + s * DU + (d === 'E' ? 2.6 : -2.6), -359.2, DZ + 0.6), -1, 10.9, 0]);
   for (const [a, c, z] of [[-370.4, -359.2, 8.5], [-359.2, 0, -1]]) b.w.push([...F('E', LW, a, c || -355.3), z, 11.2, 0], [...F('W', LE, a, c || -354.8), z, 11.2, 0]);
-  b.rf = [[2, b.m.length - 5, -11.1, 0, 1.1, 0.9, 18.2], [2, b.m.length - 5, 11, 0, 1.1, 0.9, 18.2]]; b.sq = true; b.lean = light; b.pipes = (p) => { const [u, v] = uv(p[0], p[1]); return v > -360 && Math.abs(u - MID) < 11; }; b.plan = (r) => (Math.hypot(r[2] - r[0], r[3] - r[1]) < 7.2 && r[5] > 9.5 ? { win: [] } : null);
+  b.rf = [[2, b.m.length - 5, -11.1, 0, 1.1, 0.9, 18.2], [2, b.m.length - 5, 11, 0, 1.1, 0.9, 18.2]]; b.sq = true; b.splay = 0.09; b.lean = light; b.pipes = (p) => { const [u, v] = uv(p[0], p[1]); return v > -360 && Math.abs(u - MID) < 11; }; b.plan = (r) => (Math.hypot(r[2] - r[0], r[3] - r[1]) < 7.2 && r[5] > 9.5 ? { win: [] } : null);
   for (const m of b.m) if (m[5] === 11.6) m[5] = 11.2;
   for (const w of b.w) if (w[5] === 11.6) w[5] = 11.2;
 }
@@ -260,7 +260,7 @@ function diningFront(P, gbs, tint) {
 Object.assign(HALLS, NEW_HALLS(oriel, look, breast));
 HALLS[SDH] = (P, gbs, tint, b) => {
   diningFront(P, gbs, tint); const D = gbs.trim;
-  for (const w of b.w) { if (w[5] !== 11.2 || w[4] > 0) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]); if (F.L < 6) continue; merlons(F, gbs, 0.1, F.L - 0.1, 0.02, 12.2, tint, { w: 1.7, h: 0.53 }); /* they stand in the coping (12.15 to 12.27): from 12.28 a slit of light showed below them */ const n = Math.max(1, Math.round(F.L / 4.8)); for (let i = 0; i <= n; i++) { const s = Math.min(F.L - 0.42, Math.max(0.42, F.L * i / n)); if ([...(b.doors || []), ...(b.portals || []).map((q) => [q.x, q.y])].some((d) => Math.abs((d[0] - w[0]) * F.d[0] + (d[1] - w[1]) * F.d[1] - s) < 2.6 && Math.abs((d[0] - w[0]) * F.n[0] + (d[1] - w[1]) * F.n[1]) < 2)) continue;
+  for (const w of b.w) { if (w[5] !== 11.2 || w[4] > 0) continue; const F = new Face([w[0], w[1]], [w[2], w[3]]); if (F.L < 6) continue; merlons(F, gbs, 0.1, F.L - 0.1, 0.02, 12.2, tint, { w: 1.7, h: 0.53, lip: 0.015 }); /* they stand in the coping (12.15 to 12.27): from 12.28 a slit of light showed below them */ const n = Math.max(1, Math.round(F.L / 4.8)); for (let i = 0; i <= n; i++) { const s = Math.min(F.L - 0.42, Math.max(0.42, F.L * i / n)); if ([...(b.doors || []), ...(b.portals || []).map((q) => [q.x, q.y])].some((d) => Math.abs((d[0] - w[0]) * F.d[0] + (d[1] - w[1]) * F.d[1] - s) < 2.6 && Math.abs((d[0] - w[0]) * F.n[0] + (d[1] - w[1]) * F.n[1]) < 2)) continue;
     for (const [o, y0, y1] of [[0.85, -1.4, 4.6], [0.5, 4.6, 9.4]]) { F.box(gbs.plain, s - 0.4, s + 0.4, 0, o, y0, y1, tint, true); D.quad(F.P(s - 0.42, o + 0.03, y1), F.P(s + 0.42, o + 0.03, y1), F.P(s + 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), F.P(s - 0.42, o > 0.6 ? 0.48 : 0, y1 + 0.6), ...U, LIME);
       { const i = o > 0.6 ? 0.48 : 0, V = [[0, y1 / B], [(o + 0.03) / B, y1 / B], [i / B, (y1 + 0.6) / B]]; gbs.plain.tri(F.P(s + 0.4, i, y1), F.P(s + 0.4, i, y1 + 0.6), F.P(s + 0.4, o + 0.03, y1), V[0], V[2], V[1], tint); gbs.plain.tri(F.P(s - 0.4, i, y1), F.P(s - 0.4, o + 0.03, y1), F.P(s - 0.4, i, y1 + 0.6), ...V, tint); } } } } // the last: cheeks of the slope
 };

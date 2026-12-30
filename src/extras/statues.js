@@ -18,6 +18,7 @@ const vary = (sh, occ) => { sh.vertexShader = sh.vertexShader.replace('#include 
   varying vec3 vStP; varying vec3 vStN; varying vec2 vStO; ${occ ? 'attribute vec2 aOcc;' : ''}`).replace('#include <fog_vertex>', `#include <fog_vertex>
   vStP = (modelMatrix * vec4(transformed, 1.0)).xyz; vStN = normalize(mat3(modelMatrix) * objectNormal); vStO = ${occ ? 'aOcc' : 'vec2(1.0, 0.5)'};`); };
 
+const LIFT = '2.6'; // of bronze in the shade, set on Corby with tools/stage.html: its bright parts lie about 2.4 stops under those in the sun, in the picture
 // Cast metal. body: the metal where it is rubbed clean, dark: its brown film, green: corrosion salts; amt: how far the corrosion has gone.
 function metal({ body = 0x8a5a2c, dark = 0x2e2118, green = 0x5f9184, amt = 0.35, rough = 0.42, metalness = 0.9, env = 1.9, paint = 0, key = '' }) {
   const C = [body, dark, green].map((c) => new THREE.Color(c)), m = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness, roughness: rough, envMapIntensity: env });
@@ -41,7 +42,16 @@ function metal({ body = 0x8a5a2c, dark = 0x2e2118, green = 0x5f9184, amt = 0.35,
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(mix(roughnessFactor + (stFine - 0.5) * 0.22 + (1.0 - vStO.x) * 0.15, 0.86, stPat), 0.12, 1.0);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 1.0 - stPat * 0.88;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (stNr > 0.0) { vec3 q = mod(vStP, 512.0); normal = stBump(normal, -vViewPosition, stN(q * 21.0) * 0.0016 + stN(q * 95.0) * 0.00055, stNr); }')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float o = mix(0.25, 1.0, smoothstep(0.05, 0.85, vStO.x)); reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * o; reflectedLight.directSpecular *= mix(0.6, 1.0, o); }');
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      { float o = mix(0.25, 1.0, smoothstep(0.05, 0.85, vStO.x)); reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o * o; reflectedLight.directSpecular *= mix(0.6, 1.0, o);
+        // where the sun does not strike: dark bronze mirrors a surrounding of 0.15 with an albedo of 0.05, five stops below where the film still draws. Walls and people have their lift for open shade in src/gi.js, this is that of cast metal: what lies
+        // open to the sky most, the folds keep their dark; and the film of wax over the brown, which mirrors without colour and more so along the edges. Faces in the sun stay as they are
+        const vec3 Y = vec3(0.2126, 0.7152, 0.0722); float lit = dot(reflectedLight.directDiffuse, Y) / max(dot(material.diffuseColor, Y), 1e-5), k = 1.0 - smoothstep(0.02, 0.45, lit), up = clamp(vStN.y * 0.5 + 0.5, 0.0, 1.0);
+        #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+        float e = 1.0 - clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0); reflectedLight.indirectSpecular += k * radiance * o * o * (0.012 + 0.10 * e * e * e * e);
+        vec3 li = mix(vec3(1.0), mix(vec3(1.22, 0.96, 0.64), vec3(0.95, 1.12, 0.9), clamp(stPat * 1.6, 0.0, 1.0)) * (${LIFT} * (0.5 + 0.8 * up) * (1.0 - 0.35 * smoothstep(0.12, 0.4, dot(radiance, Y)))), k); /* warm: off lawn, leaves and walks, not the blue of the open sky */ reflectedLight.indirectDiffuse *= li; reflectedLight.indirectSpecular *= li;
+        #endif
+      }`);
   });
 }
 // Gold leaf: warm, slightly crumpled, dull only in the deepest folds.

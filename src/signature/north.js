@@ -249,6 +249,7 @@ function* kofc(l, Mesh) {
   const B = new Mesh(), T = new Mesh(), a0 = -98.95, a1 = -92.75, b0 = 244.5, b1 = 246.5, y0 = 0.5, y1 = 4.95, br = brickTint(595099291), K2 = [0.953, 0.953], w = (p, q) => face(B, [[...p, y0], [...q, y0], [...q, y1], [...p, y1]], br, 0.88, K2);
   w([a0, b0], [a1, b0]); w([a0, b1], [a0, b0]); w([a1, b0], [a1, b1]); face(T, [[a0, b0, y0], [a0, b1, y0], [a1, b1, y0], [a1, b0, y0]], [0.36, 0.33, 0.28], 0.8); face(T, [[a0, b1, y1], [a0, b0, y1], [a1, b0, y1], [a1, b1, y1]], [0.20, 0.10, 0.045], 0.6);
   for (const c of [-97.2, -94.6]) { const F = frame([c, b0], [0, 1]); slab(T, F, -1.05, 1.05, 0, 0.05, y0, 3.0, BUFF, 0.75); slab(T, F, -0.88, 0.88, 0.05, 0.07, y0, 2.8, OAK, 0.45); doors(T, F, 1.76, y0, 2.8, 0.074, l); }
+  for (const [e, y] of [[2.72, 0.36], [3.12, 0.21], [3.52, 0.1]]) box(T, a0 - 0.2, a1 + 0.2, b1 - 0.2, b0 + e, -0.3, y, [0.36, 0.35, 0.31], 0.85); // under the steps: the model's treads hung free, open at the ends
   if (l < 2) for (let i = 1; i < 6; i++) box(T, a0 + (a1 - a0) * i / 6 - 0.07, a0 + (a1 - a0) * i / 6 + 0.07, b0, b1, y1 - 0.16, y1, [0.14, 0.07, 0.03], 0.6);
   yield ['brickR', B.build()]; yield ['plain', T.build()];
 }

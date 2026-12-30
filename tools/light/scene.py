@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# scene.py <repo> <drawn> <out.bin> (drawn.bin and drawn.json written by tools/roofcheck/draw.mjs: the roofs and outlines as the game draws them): the campus as the light tracer sees it, on a 1 m grid: ground, tops, surface class, wall normals, tree crowns.
+# scene.py <repo> <drawn> <out.bin> (drawn.bin and drawn.json written by tools/roofcheck/draw.mjs: the roofs and outlines as the game draws them; drawn.world.json and drawn.ground.f32 by tools/light/world.mjs: trees, areas, walks, buildings and ground as they are laid out today): the campus as the light tracer sees it, on a 1 m grid: ground, tops, surface class, wall normals, tree crowns.
 # Rough on purpose: walls stand straight, roofs are hipped, crowns are ellipsoids of leaves.
 import sys, json, base64, struct, math
 import numpy as np
 from PIL import Image, ImageDraw
 repo, drawn, out = sys.argv[1:4]
-D = json.load(open(repo + '/data/campus.json')); X0, Y0, X1, Y1 = D['bounds']; W, H = X1 - X0, Y1 - Y0
+D = json.load(open(repo + '/data/campus.json')); X0, Y0, X1, Y1 = D['bounds']; W, H = X1 - X0, Y1 - Y0; survey = D['trees']; D = {**D, **json.load(open(drawn + '.world.json'))}
 CLS = dict(grass=0, walk=1, asphalt=2, plaza=3, water=4, wood=5, wall=6, stone=7, sand=8, field=9)  # colours: bake.c
 # --- ground: the 2 m LiDAR grid as src/terrain.js smooths it
 b = base64.b64decode(open(repo + '/data/dtm.b64.txt').read()); w, h = struct.unpack('<II', b[:8]); med, = struct.unpack('<f', b[8:12])
@@ -14,13 +14,15 @@ xs = (np.arange(W) + .5) / 2 - .5; ys = (np.arange(H) + .5) / 2 - .5
 c = np.clip(xs.astype(int), 0, w - 2); r = np.clip(ys.astype(int), 0, h - 2); tx = np.clip(xs - c, 0, 1)[None]; ty = np.clip(ys - r, 0, 1)[:, None]
 g = (d[np.ix_(r, c)] * (1 - tx) + d[np.ix_(r, c + 1)] * tx) * (1 - ty) + (d[np.ix_(r + 1, c)] * (1 - tx) + d[np.ix_(r + 1, c + 1)] * tx) * ty
 X = np.arange(W) + X0 + .5; Y = np.arange(H) + Y0 + .5
+lake = Image.new('L', (W, H)); [ImageDraw.Draw(lake).polygon([(x - X0, y - Y0) for x, y in a['o']], fill=1) for a in D['areas'] if a['t'] in ('water', 'fountain')]
+g = np.where(np.array(lake) > 0, g, np.fromfile(drawn + '.ground.f32', 'f4').reshape(H, W))  # the ground of today, building pits of the survey levelled; over water the survey's surface, not the bed cut under it
 m = (Y > -8.5) & (Y < 16.5); i, j = int(3 - Y0), int(-104 - X0); fl = g[i, j]; brow = float(g[int(3 - Y0), int(-91 - X0)])
 for yy in np.where(m)[0]:
     y = Y[yy]; k = (X > -110) & (X < (-89.5 if -3.6 < y < 10 else -96)); g[yy, k] = np.minimum(g[yy, k], fl)
 # --- what lies on it
 im = Image.new('L', (W, H), CLS['grass']); dr = ImageDraw.Draw(im); q = lambda P: [(x - X0, y - Y0) for x, y in P]
 for a in D['areas']:
-    t = {'wood': 'wood', 'parking': 'asphalt', 'plaza': 'plaza', 'paved': 'walk', 'court': 'walk', 'water': 'water', 'sand': 'sand', 'turf': 'field', 'fountain': 'water', 'track': 'walk'}.get(a['t'])
+    t = {'wood': 'wood', 'parking': 'asphalt', 'asphalt': 'asphalt', 'plaza': 'plaza', 'paved': 'walk', 'court': 'walk', 'water': 'water', 'sand': 'sand', 'turf': 'field', 'fountain': 'water', 'track': 'walk'}.get(a['t'])
     if t and len(a['o']) > 2:
         dr.polygon(q(a['o']), fill=CLS[t])
         for hole in a.get('hl') or []: dr.polygon(q(hole), fill=CLS['grass'])
@@ -65,7 +67,7 @@ for _ in range(2): B = (np.roll(B, 1, 0) + B + np.roll(B, -1, 0)) / 3; B = (np.r
 nx = np.roll(B, 1, 1) - np.roll(B, -1, 1); ny = np.roll(B, 1, 0) - np.roll(B, -1, 0); l = np.hypot(nx, ny); l[l < 1e-4] = 1; N = np.stack([nx / l * 127, ny / l * 127], -1).astype('i1')
 # --- crowns [x, y, base, top, radius, density /m, r, g, b]
 Q = json.load(open(repo + '/assets/godquad/trees.json')); TL = {'small': 6, 'crabapple': 5, 'redbud': 6, 'sapling': 4, 'magnolia': 7, 'purpleleaf': 6, 'pear': 9}; inQ = lambda x, y: (lambda i, j: 0 <= i < W and 0 <= j < H and inq[j, i])(int(x - X0), int(y - Y0))
-old = [t for t in D['trees'] if inQ(t[0], t[1])]; tr = [(t[0], t[1], t[2] * 16, t[3], '') for t in D['trees'] if not inQ(t[0], t[1])]
+old = [t for t in survey if inQ(t[0], t[1])]; tr = [(t[0], t[1], t[2] * 16, t[3], '') for t in D['trees'] if not inQ(t[0], t[1])]
 for t in Q:
     if not t.get('r') or not inQ(t['x'], t['y']): continue
     hh, bd2 = 0, 20
@@ -74,7 +76,8 @@ for t in Q:
         if e < bd2: bd2, hh = e, o[2]
     if not hh or t['sp'] in TL: hh = TL.get(t['sp'], 15) * t['sy'] / 16
     tr.append((t['x'], t['y'], max(.2, hh) * 16, int(any(s in t['sp'] for s in ('pine', 'spruce', 'redwood'))), t['sp']))
-for x, y, hh in [(-94, 20.5, 26), (-90, 14, 26), (-90, 8, 27), (-89, 1, 23), (-89, -5.5, 18), (-85, 18, 25), (-84, 11, 24), (-84, 5, 23), (-84, -2, 21), (-80, 14, 20), (-79, 7, 25), (-79, 1, 22), (-79, -6, 18), (-90, -13, 14), (-84, -17, 15), (-100, -17.5, 24), (-95, -18, 21)]: tr.append((x, y, hh * 16 / 15, 0, ''))
+for x, y, hh in [(-94, 20.5, 26), (-90, 14, 26), (-90, 8, 27), (-89, 1, 23), (-89, -5.5, 18), (-85, 18, 25), (-84, 11, 24), (-84, 5, 23), (-84, -2, 21), (-80, 14, 20), (-79, 7, 25), (-79, 1, 22), (-79, -6, 18), (-90, -13, 14), (-84, -17, 15), (-100, -17.5, 24), (-95, -18, 21)]:
+    if min(math.hypot(t[0] - x, t[1] - y) for t in tr) > 3: tr.append((x, y, hh * 16 / 15, 0, ''))
 AUT = [(.34, .22, .05), (.36, .16, .05), (.20, .19, .05), (.30, .20, .07), (.24, .08, .04), (.13, .15, .05)]; C = []
 for i, (x, y, hh, con, sp) in enumerate(tr):
     if hh < 2: continue
