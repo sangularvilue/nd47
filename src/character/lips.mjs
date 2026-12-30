@@ -48,9 +48,9 @@ export function incisorContact(asset) {
       smooth(0.014, 0.004, Math.abs(asset.pos[j + 2] - asset.pos[lip + 2]));
     if (weight > 0) region.push([j, weight]);
   });
-  return (p, strength, seal) => {
-    if (!strength) return;
-    const blend = strength * smooth(0.65, 0, seal ?? 0);
+  return (p, strength, seal, exit = 0) => {
+    if (!strength && !exit) return;
+    const blend = (strength ?? 0) * smooth(0.65, 0, seal ?? 0);
     const y = Math.min(p[left + 1], p[right + 1]) - 0.00012;
     const z = (p[left + 2] + p[right + 2]) / 2 + 0.00055;
     const dy = Math.max(-0.005, Math.min(0.003, y - p[lip + 1]));
@@ -58,6 +58,15 @@ export function incisorContact(asset) {
     for (const [j, weight] of region) {
       p[j + 1] += blend * weight * dy;
       p[j + 2] += blend * weight * dz;
+    }
+    // During the release, keep the wet inner rim below the cutting
+    // edge until it has moved forward past the face of the crown.
+    if (exit) {
+      for (const [j, weight] of region) {
+        const back = smooth(0.0038, 0.001, p[j + 2] - z);
+        const over = Math.max(0, p[j + 1] - y + 0.00015);
+        p[j + 1] -= exit * back * Math.min(1, 1.8 * weight) * Math.min(0.005, over);
+      }
     }
     // A wider crown can land higher on the flanks. Limit the second
     // correction to fully rolled poses and leave bilabial timing intact.

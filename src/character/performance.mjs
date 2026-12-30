@@ -47,6 +47,7 @@ export function checkPerformance(c, keys) {
     const d = c.delivery;
     if (
       !d ||
+      (d.releaseFricatives !== undefined && typeof d.releaseFricatives !== 'boolean') ||
       (d.focus !== undefined &&
         (!Array.isArray(d.focus) ||
           d.focus.length < 2 ||
@@ -272,8 +273,18 @@ export function sample(clip, seconds, talk = true) {
     purse = 0,
     show = 0,
     tongue = 0;
+  let fricativeEnd = -Infinity, incisorExit = 0;
+  const releaseFricatives = clip.delivery?.releaseFricatives && !clip.tracks.jawOpen && !clip.tracks.mouthClose;
   if (talk)
     for (const [a, b, k] of clip.phones) {
+      const adjacent = a - fricativeEnd <= 0.015;
+      fricativeEnd = releaseFricatives && /^[FV]$/.test(k) ? b : -Infinity;
+      if (adjacent && /^[BMP]$/.test(k)) {
+        // Carry the inner-rim constraint through release of the stop.
+        // The collision window extends beyond the phoneme blending tail.
+        const window = smooth(a - 0.175, a - 0.115, t) * smooth(b + 0.155, b + 0.067, t);
+        incisorExit = Math.max(incisorExit, window);
+      }
       if (t < a - 0.115 || t > b + (pitchCue ? releaseTail : 0.06)) continue;
       const w = smooth(a - 0.115, a + 0.006, t) * smooth(b + 0.06, b - 0.028, t);
       // A diphthong travels between two vowel targets on a single phone.
@@ -352,7 +363,15 @@ export function sample(clip, seconds, talk = true) {
         // Anticipate the approaching bilabial across the preceding vowel.
         // The longer release still starts after the consonant midpoint.
         const lead = phrasing * 0.035;
-        seal = Math.max(seal, smooth(a - 0.085 - lead, a - 0.014, t) * release);
+        // Let the lower lip leave the incisors before closing on the upper
+        // lip. Reach the seal by the midpoint even on a short following M.
+        const onset = adjacent
+          ? smooth(a - 0.010, a + Math.min(0.052, (b - a) * 0.42), t)
+          : smooth(a - 0.085 - lead, a - 0.014, t);
+        seal = Math.max(seal, onset * release);
+        if (adjacent) {
+          lip *= smooth(a + 0.012, a - 0.060, t);
+        }
       }
       if (/^[FV]$/.test(k)) lip = Math.max(lip, w);
       if (/^(L|T|D|N|TH|DH)$/.test(k)) tongue = Math.max(tongue, w);
@@ -533,6 +552,7 @@ export function sample(clip, seconds, talk = true) {
     }
   // An additive edit leaves phoneme contact active. Absolute jawOpen
   // and mouthClose imports still own their own closures.
+  if (incisorExit && clip.tracks.incisorContact) values.incisorExit = incisorExit;
   if (values.jawOffset) values.jawOpen = clamp(values.jawOpen + values.jawOffset);
   // Compensate the authored turn for the automatic fixation only. Imported
   // gaze channels are expressed relative to the head and remain unchanged.

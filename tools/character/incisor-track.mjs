@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { sample, smooth } from '../../src/character/performance.mjs';
 const take = JSON.parse(readFileSync(new URL('../../assets/character/story-track.json', import.meta.url)));
+if (process.argv.includes('--release')) take.delivery.releaseFricatives = true;
 const curve = [];
 for (let i = 0; i <= 48 * take.duration; i++) {
   const t = i / 48;

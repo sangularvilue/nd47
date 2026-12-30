@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { readPack } from '../../src/character/recipe.mjs';
 import { incisorContact } from '../../src/character/lips.mjs';
-import { checkPerformance } from '../../src/character/performance.mjs';
+import { sample, checkPerformance } from '../../src/character/performance.mjs';
 
 const assets = new URL('../../assets/character/', import.meta.url);
 const pack = readPack(gunzipSync(readFileSync(new URL('face0.bin.gz', assets))).buffer);
@@ -47,4 +47,31 @@ test('rim follows the posed edge without moving the teeth or upper lip', () => {
     assert.equal(p[lip], original[lip]);
     assert.ok(Math.abs(p[lip + 2] - original[lip + 2]) <= 0.003001);
   }
+});
+
+test('release timing separates the last V from M and leaves isolated stops intact', () => {
+  const clip = JSON.parse(readFileSync(new URL('story-track.json', assets)));
+  const take = structuredClone(clip);
+  take.delivery.releaseFricatives = true;
+  checkPerformance(take, pack.keys);
+  assert.equal(sample(take, 108 / 24).autoSeal, 0);
+  assert.equal(sample(take, 111 / 24).autoSeal, 1);
+  assert.ok(sample(take, 109 / 24).mouthRollLower < 0.05);
+  for (let f = 0; f < clip.duration * 48; f++) {
+    const now = sample(take, f / 48),
+      base = sample(clip, f / 48);
+    if (f < 211 || f > 222) assert.deepEqual(now, base);
+    assert.equal(now.neckYaw, base.neckYaw);
+    assert.equal(now.gazeX, base.gazeX);
+  }
+  take.delivery.releaseFricatives = 'yes';
+  assert.throws(() => checkPerformance(take, pack.keys));
+});
+
+test('absolute jaw capture retains original timing even with the release option', () => {
+  const clip = JSON.parse(readFileSync(new URL('story-track.json', assets)));
+  clip.tracks.jawOpen = [[0, 0.1]];
+  const take = structuredClone(clip);
+  take.delivery.releaseFricatives = true;
+  for (let f = 210; f < 225; f++) assert.deepEqual(sample(take, f / 48), sample(clip, f / 48));
 });

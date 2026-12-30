@@ -583,7 +583,7 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
     moveCheeks?.(dynamic, values);
     fold?.(dynamic, values);
     seatLids?.(dynamic, values);
-    seatIncisors?.(dynamic, values.incisorContact, values.autoSeal);
+    seatIncisors?.(dynamic, values.incisorContact, values.autoSeal, values.incisorExit);
     seatLips?.(dynamic, values.autoSeal);
     if (state?.collar) seatNeck(state, values.jawOpen ?? 0);
     liftTongue(dynamic, values.tongueLift);
