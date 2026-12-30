@@ -748,6 +748,11 @@ if (audition) {
   );
   if (!stage.actor) await refresh();
 } else await refresh();
+if (query.get('edit') === 'eyeSmile') {
+  tab = 'Face';
+  controls();
+  $('edit-eyeSmile').scrollIntoView({ block: 'center' });
+}
 if (testing) window.test = { stage, recipe: () => r, seek, pause };
 window.ready = true;
 requestAnimationFrame(tick);

@@ -257,7 +257,7 @@ export async function character(recipe, level = 'studio', performance = null) {
     actor.head.position.copy(state.eye);
     actor.head.quaternion.copy(state.rotation);
     if (mode === 'Talk') state.hairOffset = tipOffset(clip, seconds, r.length);
-    actor.animate(values, seconds, state);
+    actor.animate(values, seconds, state, r.eyeSmile);
     const g = outfit.geometry;
     g.attributes.position.array.set(state.positions);
     g.attributes.position.needsUpdate = true;
@@ -270,10 +270,11 @@ export async function character(recipe, level = 'studio', performance = null) {
     const candidate = validate(next);
     const changes = Object.keys(candidate).filter((k) => candidate[k] !== r[k]);
     if (changes.includes('growth')) return false;
-    if (changes.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit' || k === 'name')))
+    if (changes.some((k) => !(k in fields.Build || k in fields.Proportions || k === 'fit' || k === 'name' || k === 'eyeSmile')))
       return false;
     if (changes.length) {
-      rig = makeRig(body, candidate);
+      if (changes.some((key) => key !== 'eyeSmile' && key !== 'name'))
+        rig = makeRig(body, candidate);
       r = candidate;
       last = null;
     }

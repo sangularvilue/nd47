@@ -9,6 +9,7 @@ import { stageOf, headScale } from './recipe.mjs';
 import { lipContact, incisorContact } from './lips.mjs';
 import { upperMargin, lidContact, lidFold, socketLift, socketDepth } from './lids.mjs';
 import { cheekRig } from './cheeks.mjs';
+import { orbitalRig } from './orbit.mjs';
 import * as T from 'three';
 import { smooth, contactWeight } from './performance.mjs';
 import { groom } from './groom.mjs';
@@ -596,12 +597,14 @@ export function faceRig(r, tier, a, atlas, normals, roughnessMap = null, reflect
   const seatLips = tier.face === 0 ? lipContact(a) : null;
   const seatIncisors = tier.face === 0 ? incisorContact(a) : null;
   const moveCheeks = cheekRig(a, r.cheekDetail);
-  function animate(values, t, state) {
+  const compressOrbit = tier.face < 2 ? orbitalRig(a, 100) : null;
+  function animate(values, t, state, eyeSmile = r.eyeSmile ?? 0) {
     dynamic.set(neutral);
     const close = contactWeight(a.lip, id, r.strength * 0.01, values);
     for (const k of keys) apply(dynamic, a, k, k === 'mouthClose' ? close : values[k]);
     animateBrow?.(dynamic, values);
     moveCheeks?.(dynamic, values);
+    compressOrbit?.(dynamic, values, eyeSmile);
     fold?.(dynamic, values);
     seatLids?.(dynamic, values);
     seatIncisors?.(dynamic, values.incisorContact, values.autoSeal, values.incisorExit, values.incisorLead);
