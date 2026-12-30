@@ -108,7 +108,7 @@ export function lyonsGround(data) {
 // what grows before the court front: low beds in mulch, 0.3 to 0.6 m, field stones along them, a few young trees (LYONS_TREES), as on the pages of tour.nd.edu and residentiallife.nd.edu. Kinds of src/extras/planting; the single places are assumed
 const archEdge = (s) => 1.2 + (30.8 - s) * 1.03, courtEdge = (s) => { const t = Math.max(0, 2.6 - (s - EAST.bay - 1.35)) / 2.6; return Math.min(9.2 - 2.4 * (1 - Math.sqrt(Math.max(0, 1 - t * t))), archEdge(s)); }; // between the door walk, the U and the arch walk
 const leftEdge = (s) => 0.6 + 4.6 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, (s - 11.2) / 6.6))), 0.6), gateFace = () => new Face([-328.9, -238.72], [-322.2, -238.46]), gateEdge = (s) => Math.min(1.7 + s * 0.9, 5.2 + (s - 4) * 0.35);
-const LYONS_TREES = [['F', 13.4, 2.6, 0.27], ['F', 21.4, 2.1, 0.25], ['Q', 2.6, 1.9, 0.22]]; // young ones of 3.5 to 4.5 m
+const LYONS_TREES = [['F', 26, 4.0, 0.3], ['Q', 2.6, 1.9, 0.22]]; // one small tree in the middle of the bed between door walk and arch walk: the crown in NAIP 2022, seen from the street too; none beside the door or left of it
 export function lyonsBeds(plan, data) {
   const b = data.buildings.find((q) => q.id === LYONS), c = data.buildings.find((q) => q.id === BLOCK), w = b?.east, p = c?.passage; if (!w || !p?.own) return plan;
   const F = new Face([w[0], w[1]], [w[2], w[3]]), X = EAST.bay, Q = gateFace(), ground = [F.xy(9.5, -1), F.xy(33, -1), [-318, -236], [-318, -256], F.xy(9.5, 11)], inside = (x, y) => { let k = false; for (let i = 0, j = ground.length - 1; i < ground.length; j = i++) { const [a, d] = ground[i], [e, f] = ground[j]; if ((d > y) !== (f > y) && x < (e - a) * (y - d) / (f - d) + a) k = !k; } return k; };

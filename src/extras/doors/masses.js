@@ -100,6 +100,7 @@ function washington(l, Mesh) {
   for (const [a, d, lo, hi] of SIDES) { const n = l < 2 ? 10 : 4; pierced(B, a, d, BACK, 45.2, 0.7, 5.2, lo.map((b) => [b, 0.4, 2.3, 3.9]), n); pierced(B, a, d, BACK, 45.2, 5.2, 17.3, hi.map((b) => [b, 0.65, 5.9, 9.05]), n); }
   // low wings: west 21 to 26.4, hipped; east the same with a flat-roofed part north of it. Their fronts with the windows are the bake's
   run([a0 + 0.3, 21], [48.2, 21], 10.2); run([48.2, 26.4], [52, 26.4], 10.2);
+  if (l < 2) wall(B, [54.5, 22], [48.6, 22], 0.3, 9.9); // never seen: inside the wing, so that its shadow reaches the corner; a line of sun stood in it
   run([78.8, b0], [a1 - 0.3, b0], 10.2); run([75, 26.4], [78.8, 26.4], 10.2);
   course([78.8, 26.42], [78.8, b0 - 0.02]); course([48.2, 20.98], [48.2, 26.42]);
   // brick down into the ground on every side, no stone foot (tour.nd.edu washington-hall); the bake's walls end at 0.7 m, the lawn falls to 0.5 m in the north
