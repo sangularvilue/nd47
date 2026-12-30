@@ -46,7 +46,7 @@ def open_globe(part):
                 uv=(0.5 + points[:, :2] / (2 * GLOBE)).ravel().tolist())
 
 
-def separate(cap, points, passes):
+def separate(cap, points, passes, lobe=None):
     """Keep the outer collision envelope in place, put the pigment behind it."""
     import bpy
     from optics import cornea
@@ -62,8 +62,26 @@ def separate(cap, points, passes):
     mat.use_nodes = True
     shell.materials.append(mat)
     nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
-    glass = nodes.new("ShaderNodeBsdfGlass")
-    glass.inputs["IOR"].default_value = IOR
+    if lobe:
+        # Split the two terms so each receives a camera sample on every ray.
+        # Weight each once, in linear light, before summing and tone mapping.
+        fresnel = nodes.new("ShaderNodeFresnel")
+        fresnel.inputs["IOR"].default_value = IOR
+        if lobe == "reflect":
+            mat["corneal_reflection"] = True
+            glass = nodes.new("ShaderNodeBsdfAnisotropic")
+            link(fresnel.outputs[0], glass.inputs["Color"])
+        else:
+            glass = nodes.new("ShaderNodeBsdfRefraction")
+            remaining = nodes.new("ShaderNodeMath")
+            remaining.operation = "SUBTRACT"
+            remaining.inputs[0].default_value = 1
+            link(fresnel.outputs[0], remaining.inputs[1])
+            link(remaining.outputs[0], glass.inputs["Color"])
+    else:
+        glass = nodes.new("ShaderNodeBsdfGlass")
+    if lobe != "reflect":
+        glass.inputs["IOR"].default_value = IOR
     glass.inputs["Roughness"].default_value = 0.054
     # Direct lighting crosses the interface without requiring a caustic path.
     wet.visible_shadow = False
@@ -76,3 +94,23 @@ def separate(cap, points, passes):
     cap.data.update()
     pigment = cap.data.materials[0].node_tree.nodes["Principled BSDF"]
     pigment.inputs["Coat Weight"].default_value = 0
+
+
+def isolate_reflections():
+    """Black out direct views of other surfaces while keeping them in the mirror."""
+    import bpy
+
+    for mat in bpy.data.materials:
+        if not mat.use_nodes or mat.get("corneal_reflection"):
+            continue
+        nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
+        for output in list(nodes):
+            if output.type != "OUTPUT_MATERIAL" or not output.inputs["Surface"].is_linked:
+                continue
+            surface = output.inputs["Surface"]
+            mix = nodes.new("ShaderNodeMixShader")
+            link(nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"], mix.inputs[0])
+            link(surface.links[0].from_socket, mix.inputs[1])
+            # An unconnected second shader absorbs primary rays. Foreground
+            # lids and individual lashes still occlude the exposed cornea.
+            link(mix.outputs[0], surface)

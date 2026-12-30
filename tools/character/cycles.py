@@ -39,11 +39,17 @@ if options - {
     "mouth",
     "eyes",
     "chamber",
+    "reflect",
+    "transmit",
 }:
     raise ValueError(
-        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, eyes, chamber and coverage"
+        "Optional flags are body, cloth, location, passes, window, portrait, recital, interview, combed, tousled, mouth, eyes, chamber, reflect, transmit and coverage"
     )
 chamber = "chamber" in options
+lobes = options & {"reflect", "transmit"}
+if lobes and (not chamber or "passes" not in options or len(lobes) != 1):
+    raise ValueError("Choose a single optical lobe with chamber and passes")
+lobe = next(iter(lobes), None)
 if chamber and not tousled:
     raise ValueError("The chamber requires the tousled portrait rig")
 out.mkdir(exist_ok=True, parents=True)
@@ -55,7 +61,8 @@ scene.cycles.samples = samples
 scene.cycles.use_denoising = False
 scene.cycles.max_bounces = 4
 scene.cycles.diffuse_bounces = 2
-scene.cycles.use_adaptive_sampling = samples > 12
+# A paired reflection must see exactly the same subpixel coverage as transmission.
+scene.cycles.use_adaptive_sampling = samples > 12 and lobe is None
 scene.render.use_persistent_data = True
 scene.render.resolution_x = size
 scene.render.resolution_y = size
@@ -79,6 +86,12 @@ if "passes" in options:
     scene.render.image_settings.color_depth = "16"
     scene.render.image_settings.exr_codec = "ZIP"
     scene.view_layers[0].cycles.denoising_store_passes = True
+if lobe == "reflect":
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "OPEN_EXR"
+    scene.render.image_settings.color_depth = "16"
+    scene.render.image_settings.exr_codec = "ZIP"
+    suffix = "exr"
 if interview:
     scene.view_layers[0].aovs.add().name = "Strand"
 if tousled and "passes" in options:
@@ -449,7 +462,7 @@ for k, part in enumerate(take["meshes"]):
         if chamber:
             from chamber import separate
 
-            separate(o, v, "passes" in options)
+            separate(o, v, "passes" in options, lobe)
         else:
             cornea(mesh, v)
     if portrait and name == "head":
@@ -590,6 +603,11 @@ for offset, energy, width, rgb in lights:
     l.data.size = width * multiplier
     l.data.color = rgb
     point(l, Vector(offset) * multiplier)
+
+if lobe == "reflect":
+    from chamber import isolate_reflections
+
+    isolate_reflections()
 
 # Keep the original time index on sparse retakes.
 indices = range(begin, min(stop, len(take["frames"])), stride)

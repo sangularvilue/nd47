@@ -76,7 +76,20 @@ def skin_gain(skin):
     return 1 + mask * np.clip(0.24 * pigment + 0.62 * detail, -0.115, 0.095)
 
 
-def resolve(path, device, processor, grain, gain=None):
+def add_reflection(color, reflected, coverage):
+    """Sum two Fresnel-weighted linear samples from the same camera and shutter."""
+    if reflected.shape != color.shape or coverage.shape != color.shape[:2]:
+        raise ValueError("Reflection and transmission must share the same sensor crop")
+    if not np.isfinite(reflected).all() or np.min(reflected) < 0:
+        raise ValueError("Invalid corneal radiance")
+    # Both passes use identical camera samples. A bright response off the eye
+    # indicates a mismatched frame or a leaking reflection-only material.
+    if np.max(reflected[coverage <= 0], initial=0) > 0.001:
+        raise ValueError("Reflection outside the visible eye")
+    return color + reflected
+
+
+def resolve(path, device, processor, grain, gain=None, reflection=None):
     with OpenEXR.File(str(path), separate_channels=True) as exr:
         channels = exr.channels()
 
@@ -86,6 +99,11 @@ def resolve(path, device, processor, grain, gain=None):
             )
 
         color = get("Combined")
+        if reflection is not None:
+            with OpenEXR.File(str(reflection), separate_channels=True) as specular:
+                pixels = specular.channels()
+                reflected = np.stack([pixels[c].pixels for c in "RGB"], -1).astype("f")
+            color = add_reflection(color, reflected, get("Eye")[:, :, 0])
         normal = get("Denoising Normal", "XYZ")
         albedo = get("Denoising Albedo")
         if gain is None and "ViewLayer.Strand.B" in channels:
@@ -135,6 +153,9 @@ if __name__ == "__main__":
         if not files:
             raise FileNotFoundError(f"No EXR passes in {src}")
         for path in files:
-            resolve(path, device, processor, grain).save(dst / (path.stem + ".png"))
+            reflection = Path(sys.argv[4]) / path.name if len(sys.argv) > 4 else None
+            resolve(path, device, processor, grain, reflection=reflection).save(
+                dst / (path.stem + ".png")
+            )
     finally:
         oidn.ReleaseDevice(device)
