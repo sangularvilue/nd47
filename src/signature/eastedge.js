@@ -4,6 +4,7 @@
 // Places and heights: lidar 2017, OpenStreetMap, NAIP 2022. The Hall of Architecture and the museum are younger than the lidar: their heights are reckoned from the proportions of the pictures (tower of the Hall of
 // Architecture 26 m to its cornice, 33 m to the ball, +-3 m). Assumed: every side no picture shows; the brick of the back of the Hall of Architecture; which front of the museum looks to Eddy Street.
 // Also assumed: the east side of the Hall of Architecture's south range and its middle windows, the doors behind its small porch; the ground floor windows of Sandner Hall's north block toward the south.
+import { nameOn } from './names.js';
 import { STEEL, cage, leaf, lobby, sill } from './hardware.js';
 import { W } from '../geo.js';
 import { Face, turn, shade, gable, win, block, prism, stoneBay, portal, front, laid, greatArch, oakDoor, lantern, octagon, band, pier, tiers, arc, LIME, LIME_D, U } from './eastparts.js';
@@ -180,7 +181,7 @@ const EDGE = {
     const T = gbs.trim, B = gbs.plain, WD = [0.115, 0.05, 0.033], BR = [0.1, 0.085, 0.065], q = PIN(-68.3, -59.8, 62.6, 68.9), sash = (s, w, y0, y1, k = {}) => win(s, w, y0, y1, { n: 1, ring: 0, frame: BR, z: 0.16, ...k });
     prism(P, gbs, q, 4.1, 8.7, { tint, roof: false, cap: 0, skip: [1], wins: (i, L) => (i === 3 ? [sash(L / 2 - 1.95, 1.05, 5.35, 7.35), sash(L / 2 + 1.95, 1.05, 5.35, 7.35), sash(L / 2, 1.75, 5.35, 7.25, { r: 0.87 })] : [-0.72, 0.72, 2.9].map((d) => sash(L / 2 + (i ? -d : d), 0.95, 5.35, 7.35))) }); T.quad(...[...q].reverse().map((p) => W(P(...p), 4.12)), ...U, [0.5, 0.45, 0.36]);
     const F = new Face(P(...q[3]), P(...q[0])), m = F.L / 2; for (const s of [0.55, F.L - 0.55]) F.box(B, s - 0.55, s + 0.55, -0.9, 0, -1.5, 4.1, tint, true); for (const s of [m - 1.1, m + 1.1]) { column(F, T, s, -0.45, 0.37, 0.05, 3.6, 14); F.box(T, s - 0.46, s + 0.46, -0.9, 0.02, 3.6, 3.75, LIME); } F.box(T, 1.1, F.L - 1.1, -0.9, 0.04, 3.75, 4.12, LIME);
-    F.box(T, m - 1.45, m + 1.45, 0, 0.1, 4.3, 4.98, LIME); F.box(T, m - 1.55, m + 1.55, 0, 0.16, 4.98, 5.07, LIME); F.flat(T, m - 1.32, m + 1.32, 4.4, 4.88, 0.105, LIME_D); // the name panel, left blank
+    F.box(T, m - 1.45, m + 1.45, 0, 0.1, 4.3, 4.98, LIME); F.box(T, m - 1.55, m + 1.55, 0, 0.16, 4.98, 5.07, LIME); F.flat(T, m - 1.32, m + 1.32, 4.4, 4.88, 0.105, LIME_D); nameOn(gbs.fine || T, F, 'CAROLE SANDNER HALL', m, 4.58, 0.105, [0.1, 0.09, 0.08], { H: 0.135, W: 2.4, depth: 0.012 });
     for (const e of [-1, 1]) F.box(T, ...[m + e * 1.4, m + e * 2.62].sort((a, b) => a - b), 0, 0.06, 7.35, 7.72, LIME, false, false); F.box(T, m - 2.62, m + 2.62, 0, 0.09, 5.14, 5.35, LIME, false, false);
     for (const s of [0.55, F.L - 0.55]) { cage(F, gbs, s, 0.36, 2.35, { w: 0.12, h: 0.38, top: 2.95 }); F.box(gbs.fine || T, s - 0.02, s + 0.02, 0, 0.36, 2.16, 2.2, METAL); F.box(gbs.fine || T, s - 0.06, s + 0.06, 0, 0.03, 1.95, 2.3, METAL); }
     for (const [a, b] of [[0, 1], [2, 3]]) { const G = new Face(P(...q[a]), P(...q[b])), h = { a: G.L / 2 - 1.6, b: G.L / 2 + 1.6, y0: -1.5, y1: 1.9, r: 1.6 }, z = a ? -1 : 1, M = G.L / 2; G.box(T, 0, G.L, 0, 0.05, 3.75, 4.12, LIME, false, false); for (const [p, r2] of [[0, 1.35], [2.9, 0.62]]) slabs(G, T, M + z * p - r2, M + z * p + r2, 5.35, 7.35, { e: 0, up: 0.34, dn: 0.2 });

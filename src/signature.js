@@ -128,17 +128,20 @@ function block(gb, c, e, a, b, y0, y1, col) {
 }
 
 // hewn logs, flat-faced and a little uneven, laid up with pale chinking; at the corners every other one runs through
-function logCabin(b, { trim }) {
-  const CHINK = [0.66, 0.62, 0.53], ax = Math.cos(b.ax), ay = Math.sin(b.ax), noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+function logCabin(b, { trim, fine = trim }) {
+  const CHINK = [0.43, 0.36, 0.255], ax = Math.cos(b.ax), ay = Math.sin(b.ax), noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
   b.logs.forEach(([x0, y0, x1, y1, , e, rise], w) => {
     const L = Math.hypot(x1 - x0, y1 - y0), d = [(x1 - x0) / L, (y1 - y0) / L], n = [d[1], -d[0]], n3 = [n[0], 0, -n[1]], P = (s, o, y) => W([x0 + d[0] * s + n[0] * o, y0 + d[1] * s + n[1] * o], y), U = [[0, 0], [1, 0], [1, 1], [0, 1]], gable = Math.abs(d[0] * ax + d[1] * ay) < 0.5;
     toward(trim, [P(0, 0, -1), P(L, 0, -1), P(L, 0, e), P(0, 0, e)], U, n3, CHINK); if (rise) toward(trim, [P(0, 0, e), P(L, 0, e), P(L / 2, 0, e + rise), P(L / 2, 0, e + rise)], U, n3, CHINK);
     for (let y = -0.75 + (gable ? 0.18 : 0), i = 0; ; i++) {
-      const h = 0.25 + 0.10 * noise(i * 7 + w), y1 = y + h; if (y1 > e + (rise ? rise - 0.1 : 0)) break;
-      const at = (t) => (t > e ? (t - e) / rise * L / 2 + 0.03 : 0), cut = y1 > e ? at(y1) : -0.16, a = cut, c = L - cut, a0 = y > e ? at(y) : Math.min(cut, 0), c0 = L - a0, o = 0.05 + 0.025 * noise(i * 3 + w * 5), v = 0.75 + 0.4 * noise(i * 11 + w * 3), red = noise(i * 17 + w * 2) > 0.8, col = (red ? [0.285, 0.225, 0.17] : [0.33, 0.30, 0.255]).map((q) => q * v), uv = [[a / 3, y], [c / 3, y], [c / 3, y1], [a / 3, y1]];
-      toward(trim, [P(a0, o, y), P(c0, o, y), P(c, o, y1), P(a, o, y1)], uv, n3, col); toward(trim, [P(a, 0, y1), P(c, 0, y1), P(c, o, y1), P(a, o, y1)], U, [0, 1, 0], col); toward(trim, [P(a0, 0, y), P(c0, 0, y), P(c0, o, y), P(a0, o, y)], U, [0, -1, 0], col);
-      if (cut < 0) for (const [s, k] of [[a, -1], [c, 1]]) { toward(trim, [P(s, o, y), P(s, -0.2, y), P(s, -0.2, y1), P(s, o, y1)], U, [d[0] * k, 0, -d[1] * k], col); }
-      y = y1 + 0.07 + 0.05 * noise(i * 5 + w);
+      const h = 0.27 + 0.12 * noise(i * 7 + w), y1 = y + h; if (y1 > e + (rise ? rise - 0.1 : 0)) break;
+      const at = (t) => (t > e ? (t - e) / rise * L / 2 + 0.03 : 0), cut = y1 > e ? at(y1) : -0.16, a = cut, c = L - cut, a0 = y > e ? at(y) : Math.min(cut, 0), c0 = L - a0, o = 0.05 + 0.025 * noise(i * 3 + w * 5), v = 0.82 + 0.3 * noise(i * 11 + w * 3), red = noise(i * 17 + w * 2) > (gable ? 0.95 : 0.8), col = (red ? [0.27, 0.175, 0.105] : [0.345, 0.31, 0.255]).map((q) => q * v), uv = [[a / 3, y], [c / 3, y], [c / 3, y1], [a / 3, y1]];
+      for (let g = 0, N = 5; g < N; g++) { const S = (p, q, t) => p + (q - p) * t, J = (t, e) => 0.035 * noise(i * 19 + w * 7 + t * 3 + e), A = [P(S(a0, c0, g / N), o, y - J(g, 0)), P(S(a0, c0, (g + 1) / N), o, y - J(g + 1, 0)), P(S(a, c, (g + 1) / N), o, y1 + J(g + 1, 50)), P(S(a, c, g / N), o, y1 + J(g, 50))]; toward(trim, A, uv.map(([, q], z) => [S(a, c, (g + (z === 1 || z === 2 ? 1 : 0)) / N) / 3, q]), n3, col.map((q) => q * (0.93 + 0.14 * noise(i + g * 5 + w)))); } // the axe left no straight edge
+       toward(trim, [P(a, 0, y1), P(c, 0, y1), P(c, o, y1), P(a, o, y1)], U, [0, 1, 0], col); toward(trim, [P(a0, 0, y), P(c0, 0, y), P(c0, o, y), P(a0, o, y)], U, [0, -1, 0], col);
+      if (cut < 0) for (const [s, k] of [[a, -1], [c, 1]]) { toward(trim, [P(s, o, y), P(s, -0.2, y), P(s, -0.2, y1), P(s, o, y1)], U, [d[0] * k, 0, -d[1] * k], [0.085, 0.07, 0.055]); }
+      // weathered: cracks along the grain, paler and browner stretches
+      for (let j = 0; j < 5; j++) { const r = (q) => noise(i * 31 + j * 7 + w * 13 + q), l = 0.8 + 2.4 * r(1), s = Math.max(a, a0) + 0.1 + (Math.min(c, c0) - Math.max(a, a0) - l - 0.2) * r(2), yy = y + h * (0.15 + 0.7 * r(3)), t = j < 3 ? 0.006 + 0.008 * r(4) : 0.05 + 0.05 * r(4), k = j < 3 ? 0.22 : r(5) > 0.5 ? 1.35 : 0.72; if (yy + t < y1 && yy - t > y && s > Math.max(a, a0) && s + l < Math.min(c, c0)) toward(fine, [P(s, o + 0.004, yy - t * 0.2), P(s + l, o + 0.004, yy + t * 0.1 * (r(6) - 0.5)), P(s + l * 0.9, o + 0.004, yy + t), P(s + l * 0.12, o + 0.004, yy + t)], U, n3, j > 2 && !gable && r(5) > 0.5 ? [0.25, 0.145, 0.075] : col.map((q) => q * k)); }
+      y = y1 + 0.075 + 0.06 * noise(i * 5 + w);
     }
   });
 }
