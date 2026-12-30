@@ -71,6 +71,11 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 #curls .views img { margin-top:6px }
 #curls small { display:block; margin-top:12px }
 #curls summary { cursor:pointer; margin:16px 0 }
+#releaseStudy { margin: 20px 0; max-width: 650px }
+#releaseStudy .crops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+#releaseStudy .crops span { display:block; aspect-ratio: 279/186; background: url(evidence/soren-release.png) var(--column, 50%) 0 / 500% 200% }
+#releaseStudy .crops span:last-child { background-position-y: 100% }
+#releaseStudy input { width:100%; cursor:ew-resize; margin:12px 0 }
 </style>
 <nav><strong>ND47 &nbsp; / &nbsp; Character studio</strong><a href="review.html">Earlier film studies ↗</a></nav>
 <h1>Ten faces, one reading</h1>
@@ -98,6 +103,12 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <output id="source">Frame 50</output> · <a id="editPose" href="../../character.html?take=flow&amp;actor=Reed&amp;frame=50">Edit this pose ↗</a>
 <p><small>Cycles · 384 × 384 · 24 fps · 7.75 seconds. The voice comes from a licensed reading. Facial timing is estimated and the gaze and expression tracks are authored. The studio opens the selected performance on the latest WebGL rig. Flow uses steadier hair lighting. Flow and Story have five word controls in the editor. Choose another actor to transfer the same performance.</small></p>
 <a href="evidence/flow-reading.mp4">Flow with audio</a> · <a href="evidence/flow-poses.jpg">Nine frames</a> · <a href="evidence/flow-lips.png">Lip comparison</a> · <a href="evidence/flow-glance.png">Glance</a> · <a href="evidence/flow-cast.json">Ten faces</a>
+<details id="releaseStudy"><summary style="cursor:pointer">Soren · From “of” to “May”</summary>
+<p>Follow the lower lip as it clears the front teeth. Each step is 1/48 of a second. The camera and speech timing stay fixed.</p>
+<div class="crops"><b>Original</b><b>Earlier lip release</b><span role="img" aria-label="Original lower lip position"></span><span role="img" aria-label="Adjusted lower lip position"></span></div>
+<input id="releaseFrame" type="range" min="0" max="4" value="2" aria-label="Soren release pose">
+<output for="releaseFrame" id="releaseTime">Frame 109</output> · <a href="../../character.html?take=flow&amp;actor=Soren&amp;frame=109">Edit Soren</a> · <a href="evidence/soren-release.png">All five poses</a> · <a href="evidence/soren-release.json">Cast measurements</a>
+</details>
 <details style="margin-top:16px"><summary style="cursor:pointer">Earlier readings and contact studies</summary><div style="margin-top:10px">
 <a href="evidence/story-reading.mp4">Story take</a> · <a href="evidence/story-poses.jpg">Story frames</a> · <a href="evidence/story-geometry.json">Jaw and cheek changes</a> · <a href="evidence/story-cast.json">Ten-actor checks</a><br>
 <a href="evidence/story-light.mp4">Story with steadier hair lighting</a> · <a href="evidence/story-light.png">Temple detail, original above</a> · <a href="evidence/story-light.json">Lighting measurements</a><br>
@@ -275,6 +286,14 @@ video,img { width:100%; display:block; border-radius:8px; background:#22272b }
 <h2>Inspect the source</h2>
 <p><a href="../../assets/character/audition.json">Ten recipes</a> · <a href="../../assets/character/audition-track.json">Full performance</a> · <a href="evidence/cast-audit.json">Landmark measurements</a> · <a href="../../assets/character/NOTICE.md">Credits</a></p>
 <script type="module">
+if (location.hash === '#releaseStudy') document.querySelector('#releaseStudy').open = true;
+const releaseFrame = document.querySelector('#releaseFrame');
+releaseFrame.oninput = () => {
+  const index = releaseFrame.valueAsNumber;
+  document.querySelector('#releaseStudy').style.setProperty('--column', index * 25 + '%');
+  document.querySelector('#releaseTime').value = 'Frame ' + (108 + index / 2);
+};
+releaseFrame.oninput();
 const skinPair = document.getElementById('skinPair');
 const skinMove = document.getElementById('skinMove');
 function moveSplit() {

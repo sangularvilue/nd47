@@ -1,0 +1,72 @@
+{
+  "fps": 48,
+  "first": 105,
+  "last": 113,
+  "point": 5517,
+  "crossingPoses": 0,
+  "actors": {
+    "Reed": {
+      "beforeMm": 4.685,
+      "afterMm": 4.685,
+      "changedFrames": [],
+      "gapAt111Mm": -0.063
+    },
+    "Ellis": {
+      "beforeMm": 4.675,
+      "afterMm": 4.675,
+      "changedFrames": [],
+      "gapAt111Mm": -0.067
+    },
+    "Lane": {
+      "beforeMm": 3.988,
+      "afterMm": 3.988,
+      "changedFrames": [],
+      "gapAt111Mm": -0.065
+    },
+    "Amara": {
+      "beforeMm": 4.066,
+      "afterMm": 4.066,
+      "changedFrames": [],
+      "gapAt111Mm": -0.063
+    },
+    "Mina": {
+      "beforeMm": 4.747,
+      "afterMm": 4.747,
+      "changedFrames": [],
+      "gapAt111Mm": -0.066
+    },
+    "Soren": {
+      "beforeMm": 6.477,
+      "afterMm": 3.906,
+      "changedFrames": [
+        108.5,
+        109.0
+      ],
+      "gapAt111Mm": -0.067
+    },
+    "Celia": {
+      "beforeMm": 4.843,
+      "afterMm": 4.843,
+      "changedFrames": [],
+      "gapAt111Mm": -0.065
+    },
+    "Niko": {
+      "beforeMm": 4.533,
+      "afterMm": 4.533,
+      "changedFrames": [],
+      "gapAt111Mm": -0.063
+    },
+    "Imani": {
+      "beforeMm": 5.094,
+      "afterMm": 5.094,
+      "changedFrames": [],
+      "gapAt111Mm": -0.066
+    },
+    "Tomas": {
+      "beforeMm": 4.099,
+      "afterMm": 4.099,
+      "changedFrames": [],
+      "gapAt111Mm": -0.064
+    }
+  }
+}

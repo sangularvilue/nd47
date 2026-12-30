@@ -35,6 +35,21 @@ const actors = require('../../assets/character/audition.json');
       return images.map(img => [img.naturalWidth, img.naturalHeight]);
     });
     assert.deepEqual(curls, [...Array(4).fill([512, 512]), ...Array(2).fill([1024, 1104])]);
+    await page.click('#releaseStudy summary');
+    const release = page.locator('#releaseFrame');
+    for (const [key, frame] of [['Home', 108], ['ArrowRight', 108.5], ['End', 110]]) {
+      await release.press(key);
+      assert.equal(await page.locator('#releaseTime').textContent(), 'Frame ' + frame);
+      assert.equal(await page.locator('#releaseStudy').evaluate(el => el.style.getPropertyValue('--column')),
+        (frame - 108) * 50 + '%');
+    }
+    assert.deepEqual(await page.evaluate(async () => {
+      const sheet = new Image();
+      sheet.src = 'evidence/soren-release.png';
+      await sheet.decode();
+      return [sheet.width, sheet.height];
+    }), [1395, 372]);
+    await page.click('#releaseStudy summary');
     const split = page.locator('#skinMove');
     for (const key of ['Home', 'End']) {
       await split.press(key);

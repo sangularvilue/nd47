@@ -1676,3 +1676,23 @@ The UI checks passed on both tracks, including the live 4° horizontal correctio
 [Lower lip](evidence/flow-lips.png) and [geometry](evidence/flow-motion.json). For Reed the two central upper incisors intersected the tested lower lip patch in 16 Story frames and zero Flow frames at 24 Hz. Peak sagittal step fell from 6.823 to 5.724 mm. [Ten actors](evidence/flow-cast.json) measures 3D travel only. Soren still moves 7.281 mm in one frame at 110. Check that transition before broadening this fix. [Eyes](evidence/flow-eyes.json) and [glance](evidence/flow-glance.png). Both irises disappear in five frames. The encoded glance around 4.5 s reads as a short look to screen right, with little change in cheek tension. The same narrow band of teeth recurs across sounds and the mouth interior is very dark. [Hair stability](evidence/flow-light.json) measures temporal changes. The face still reads as digital. No blinded live-action evaluation or captured facial reference yet.
 
 With the §91 server running, run CHARACTER_CPU_CANVAS=1 node tools/character/cast-page.cjs and node tools/character/age-study-test.cjs. Build with node tools/character/package.cjs "$work/studio" --review and serve the output on 3000. Repeat the first test with STUDIO_URL=http://127.0.0.1:3000/ and CHARACTER_CPU_CANVAS=1. Both cast checks and the age study passed. Verified the ZIP integrity and compared the served and archived Flow files byte for byte with this checkout.
+
+## 93 · Soren releases the V (5922521)
+
+[Compare five poses](cast.html#releaseStudy) · [Raw Cycles crops](evidence/soren-release.png) · [Ten-actor region check](evidence/soren-release.json). Original above, revised below, 108 through 110 in half-frame steps. Soren has more than 5 mm of exposed upper incisor at this angle in head space. The old solver held the rim low while it retracted, then pushed it to closure in a single 48 Hz sample. The solver now uses the upper rim to measure exposure and advances the lower rim by up to 2.5 mm during release. The estimated lead starts 40 ms before the stop. It is confined to adjacent F/V into B/M/P on tracks with the release option and incisor contacts. The film mesh drives both the editor and Cycles. No identity names enter the solver. The old speech and performance JSON stay unchanged.
+
+Use the §91 environment and two local servers, with the 797c7d8 studio at 3000 and the current checkout at 4173. Keep Blender and Chromium sequential on this 8 GiB machine. The first overlapping run exhausted memory. Pass the §84 Story speech cache as argument two. The script collects the individual export, render and audit commands used here. In this run the baseline oral cache came from §91. Verify both servers before replacing the baseline distribution.
+
+```sh
+export BEFORE=http://127.0.0.1:3000/character.html
+export STUDIO_URL=http://127.0.0.1:4173/character.html
+bash tools/character/soren-proof.sh "$work/soren-study" "$work/run/speech"
+node tools/character/reading-motion.cjs assets/character/flow-track.json >"$work/current-motion.json"
+python tools/character/cast-travel.py "$work/current-motion.json"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+node tools/character/cast-page.cjs
+```
+
+All 94 JS tests passed. At 48 Hz the peak step of vertex 5517 over frames 105–113 went from 6.477 to 3.906 mm for Soren. Only samples 108.5 and 109 changed. The other nine oral caches matched byte for byte. Zero central-incisor patch crossings across 170 sampled poses. All ten M gaps at 111 stayed within 0.2 mm. This checks a single transition. The raw 12-sample crops have visible noise and omit the final skin, hair and lens processing.
+
+At 24 Hz the Soren peak in “of May” fell from 7.281 to 4.632 mm. The largest remaining step in his full reading is 6.911 mm at frame 79. The middle crop shows earlier coverage of the teeth but the corners still look stiff. The cast page includes a five-position slider. Local and packaged Playwright checks passed, including the mobile layout. ZIP integrity and byte comparisons passed. The Reed movie and its historical flow-cast.json remain at the §92 revision.

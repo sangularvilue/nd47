@@ -1,5 +1,9 @@
 # Astra to ND47
 
+## Soren · 5922521
+
+[Inspect the V to M transition](../docs/character/cast.html#releaseStudy). Include face.mjs, performance.mjs and lips.mjs together. The same Flow track now allows extra travel for characters with more exposed front teeth. The change is confined to the full face mesh. See [§93](../docs/character/HANDOFF.md) for the measured subset. The published Reed movie is unchanged.
+
 ## Flow reading · 7e92557
 
 [Compare four takes](../docs/character/cast.html#reading) or [edit the glance](../character.html?take=flow&actor=Reed&frame=159). Ship flow-track.json with the existing tracks and updated eye and lip code. [§§91–92](../docs/character/HANDOFF.md) cover reproduction and remaining issues. Reed clears the sampled central incisor check. Soren needs review at 110. Campus unchanged.
