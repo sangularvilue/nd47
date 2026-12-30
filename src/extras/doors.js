@@ -19,6 +19,7 @@ import { lawGround } from '../signature/law.js';
 import { walshGround } from '../signature/walsh.js';
 import { eastGround } from '../signature/east.js';
 import { leafGround } from '../signature/drawndoors.js';
+import { stoopGround } from '../signature/stoops.js';
 import { quadGround } from '../signature/southquad.js';
 import { OPENINGS } from '../signature/openings.js';
 import { baumerOpening } from '../signature/newdorms.js';
@@ -89,7 +90,7 @@ export function portalSegs(s) {
   if (s.rails) for (const e of [-1, 1]) segs.push([P(e * (s.sw - 0.09), 0.78), P(e * (s.sw - 0.09), s.land + (s.n - 1) * TREAD + 0.12)]); return segs;
 }
 export const portalSteps = (s) => { const D = s.land + (s.n - 1) * TREAD; return { x: s.x + s.nx * D, y: s.y + s.ny * D, dir: [-s.nx, -s.ny], width: s.sw * 2, n: s.n, rise: H, run: TREAD, landing: s.land - TREAD + 0.1, z: s.floor - 0.02 - s.n * H }; };
-export const porchGrounds = (data) => [...lyonsGround(data), ...morrisseyGround(data), ...closeGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...lewisGround(data), ...mainGround(), ...eastGround(data), ...quadGround(data), ...leafGround(data)];
+export const porchGrounds = (data) => [...lyonsGround(data), ...morrisseyGround(data), ...closeGround(data), ...walshGround(data), ...lawGround(data), ...northGround(), ...lewisGround(data), ...mainGround(), ...eastGround(data), ...quadGround(data), ...leafGround(data), ...stoopGround(data)].map((g) => ({ climb: true, ...g })); // climb: SURF.at finds the top of a flight too, not only its first steps
 export async function build(ctx) {
   const { scene, data, TER, renderer, lite, stage, quality } = ctx; if (!stage && !data.doorKits) { console.warn('doors: world.js still draws the plain entrances (see ownsDoor)'); return null; }
   const tex = await loadDoorTextures(renderer, lite), spots = Array.isArray(data.doorKits) ? data.doorKits : placeDoors(data, TER, lite), mats = { stone: warm(carvedStone(tex, { lite })), wood: stainedOak(tex), metal: metalwork(tex) }, NEAR = lite ? 14 : quality === 'ultra' ? 42 : quality === 'high' ? 30 : 20, sets = [], group = new THREE.Group(); group.name = 'doors';

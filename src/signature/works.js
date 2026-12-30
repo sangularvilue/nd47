@@ -59,7 +59,8 @@ function cooling(P, gbs, x0, x1, y0, y1, H, top, fans, R) {
   }
 }
 
-export const WORK_SOLID = { [RAMP]: [PIN(299.2, INN[0], -735, HEAD), PIN(INN[1], 308.9, -735, HEAD), PIN(299.2, 308.9, HEAD, -671)] };
+export const WORK_SOLID = { [RAMP]: [PIN(299.2, INN[0], -737, HEAD), PIN(INN[1], 308.9, -737, HEAD), PIN(299.2, 308.9, HEAD, -671)], // the cheeks as far out as they are drawn
+  ...Object.fromEntries(STORE.map((id, i) => [id, [Array.from({ length: 16 }, (_, k) => [[202.2, 203.2][i] + 5.3 * Math.cos(k * Math.PI / 8), [461.7, 448][i] + 5.3 * Math.sin(k * Math.PI / 8)])]])) }; // the round tanks on their footing
 export const WORKS = {
   [RAMP](P, gbs) {
     const T = gbs.trim, D = near(gbs), C = [0.31, 0.30, 0.275], [a, b] = INN, g = (x, y) => TER.h(x, y), G = 6, N = 11, S0 = -737;
