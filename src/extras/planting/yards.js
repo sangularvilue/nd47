@@ -25,6 +25,9 @@ const YARDS = {
   [RYAN]: { beds: [[-61.9, -627.1, -63.9, -622.7, 1.5, 'border'], [-63.3, -623.9, -66.5, -616.8, 1.5, 'border'], [-66.0, -618.1, -68.6, -610.1, 1.5, 'border'], [-68.3, -611.5, -68.6, -604.1, 1.5, 'border'], [-68.6, -605.5, -68.5, -601.5, 1.5, 'border'], [-68.8, -601.5, -69.0, -605.6, 1.1, 'reeds'], [-69.0, -604.4, -68.7, -610.5, 1.1, 'reeds'], [-64.0, -623.6, -62.2, -627.1, 1.1, 'reeds']],
     trees: [[-70.1, -616.3, 7.2, 'maple'], [-62.7, -632.6, 10, 'redmaple']], // broadleaved in the pictures where the survey guessed conifers
     racks: [[-70.8, -611.4, -70.5, -615.2], [-66.9, -620.2, -65.7, -624.1]] },
+  // the foot of the walls on both sides of the entrance (tour.nd.edu, residentiallife.nd.edu): bark with low cover and a few bushes at Keough, looser shrubs and hostas at McGlinn
+  76245802: { beds: [[-153.5, -538.9, -161.2, -538.9, 1.5, 'cover'], [-168.2, -534.6, -168.2, -512, 1.25, 'cover']] },
+  76245786: { beds: [[-272.4, -540.4, -279.9, -540.4, 1.7, 'shrubs'], [-287, -536.4, -287, -512, 1.7, 'shrubs']] },
   // The north halls: strips, racks and gravel after the Indiana imagery of 2022, kinds by eye (tour.nd.edu and residentiallife.nd.edu, each hall's page), numbers assumed. Gravel is shown as bark
   [FARLEY]: { beds: [[260.6, 8.5, 274.6, 8.5, 3.0, 'loose'], [247.4, 8.5, 252.2, 8.5, 2.2, 'loose']], racks: [[260.2, 4.4, 268, 4.4]] },
   [BP]: { beds: [[250, -18.4, 250, -24.4, 2.0, 'loose'], [249.1, -25, 249.1, -28.8, 1.4, 'cover'], [250, -29.4, 250, -49.6, 2.4, 'loose']] },
