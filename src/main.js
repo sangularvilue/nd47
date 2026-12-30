@@ -279,7 +279,7 @@ async function init() {
   $('spawns').innerHTML = SPAWNS().map((s, i) => `<button class="spawn" data-i="${i}">${s[0]}</button>`).join('');
   for (const b of $('spawns').querySelectorAll('button')) b.addEventListener('click', () => { cut(1.4); spawnAt(+b.dataset.i); arrive(); });
   director = new Director({ shots: SHOTS(L), camera, ground: TER.h.bind(TER), dissolve, render: redraw, caption: $('shotCap'), reduced: calm });
-  photo = new PhotoMode({ camera, renderer, lite: LITE, render: redraw, resize: () => { renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight, renderer.getPixelRatio() > pixelRatio() * 1.001 ? 1 : governor.k); }, onExit: () => setMode(photoFrom), place: () => hud.nameAt(camera.position.x, -camera.position.z), credit: () => (gref.mode === 'off' ? '' : 'Google · ' + gref.attributions()) });
+  photo = new PhotoMode({ camera, renderer, lite: LITE, lens: (v) => post.setBlur(v), render: redraw, resize: () => { renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight, renderer.getPixelRatio() > pixelRatio() * 1.001 ? 1 : governor.k); }, onExit: () => setMode(photoFrom), place: () => hud.nameAt(camera.position.x, -camera.position.z), credit: () => (gref.mode === 'off' ? '' : 'Google · ' + gref.attributions()) });
   $('loading').classList.add('hidden'); guard.ready();
   $('title').classList.remove('hidden');
   document.body.classList.add('cine');
@@ -369,7 +369,7 @@ let prevMode = null, photoFrom = 'play', lowest = 9; // lowest: a saved view may
 function setMode(m) {
   if (m !== mode && m !== 'photo') lowest = 9;
   if (m === 'map') prevMode = mode;
-  if (mode === 'photo' && m !== 'photo') { photo.clean(false); if (m !== 'title') { camera.fov = photo.back; camera.updateProjectionMatrix(); } }
+  if (mode === 'photo' && m !== 'photo') { photo.leave(); if (m !== 'title') { camera.fov = photo.back; camera.updateProjectionMatrix(); } }
   if (m === 'photo') { photoFrom = mode; document.exitPointerLock?.(); keys.clear(); photo.enter(); }
   look.clear(); if (m !== mode) fly.stop();
   if ((m === 'drone' && mode === 'play') || (m === 'photo' && mode !== 'drone')) { camera.getWorldPosition(drone); const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); droneRot.yaw = e.y; droneRot.pitch = e.x; if (m === 'drone' && camera.aspect >= 1) { camera.fov = 50; camera.updateProjectionMatrix(); } }

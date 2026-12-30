@@ -1,10 +1,11 @@
 // Photo mode: the world holds still, the camera is free. The panel sets the lens and the tilt; Save writes a PNG without the interface.
 const $ = (id) => document.getElementById(id);
 export class PhotoMode {
-  constructor({ camera, renderer, onExit, render, resize, place, credit, lite }) {
-    Object.assign(this, { camera, renderer, render, resize, place, credit, lite }); this.fov = 50; this.roll = 0; this.n = 0; this.busy = false;
+  constructor({ camera, renderer, onExit, render, resize, place, credit, lite, lens }) {
+    Object.assign(this, { camera, renderer, render, resize, place, credit, lite, lens }); this.fov = 50; this.roll = 0; this.blur = 0; this.n = 0; this.busy = false;
     $('phFov').addEventListener('input', (e) => { this.fov = +e.target.value; this.show(); });
     $('phRoll').addEventListener('input', (e) => { this.roll = +e.target.value; this.show(); });
+    if (lite) $('phBlur').parentElement.remove(); else $('phBlur').addEventListener('input', (e) => this.soften(+e.target.value));
     if (lite) $('phSave').textContent = 'Save photo';
     $('phSave').addEventListener('click', () => (this.ready ? this.share() : this.save())); $('phHide').addEventListener('click', () => this.clean(true)); $('phExit').addEventListener('click', onExit);
     // with the interface hidden, a tap or click that is not a drag brings it back
@@ -14,8 +15,10 @@ export class PhotoMode {
   }
   get hidden() { return document.body.classList.contains('clean'); }
   show() { $('phFov').value = this.fov; $('phRoll').value = this.roll; $('phFovV').textContent = Math.round(this.fov) + '°'; $('phRollV').textContent = this.roll + '°'; }
+  soften(v) { this.blur = v; if (this.lite) return; $('phBlur').value = v; $('phBlurV').textContent = v || 'off'; this.lens(v)?.catch?.((e) => console.warn('photo lens', e)); }
   clean(on) { document.body.classList.toggle('clean', on); if (on) document.activeElement?.blur(); this.onClean?.(on); }
   enter() { this.forget(); this.back = this.fov = this.camera.fov; this.roll = 0; $('phMsg').textContent = ''; this.clean(false); this.show(); }
+  leave() { this.clean(false); if (this.blur) this.soften(0); }
   zoom(d) { this.fov = Math.min(100, Math.max(12, this.fov * Math.exp(d * 0.0008))); this.show(); }
   key(code) { if (code === 'KeyH') this.clean(!this.hidden); else if (code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') this.save(); }
   forget() { if (this.ready) { this.ready = null; $('phSave').textContent = 'Save photo'; } }
