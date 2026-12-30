@@ -71,8 +71,9 @@ function cross(x0, y0, x1, y1, ax, ay, bx, by) {
 export function cutWalls(polys, doors) {
   const cuts = doors.map((d) => ({ x: d.x, y: d.y, nx: d.out[0], ny: d.out[1], w: d.width / 2, R: d.width / 2 + 1 }));
   if (!cuts.length) return polys;
-  return polys.map((p) => {
-    const rings = p.segs ? null : [p.o, ...(p.hl || [])]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const rooms = doors.filter((d) => d.pocket);
+  return polys.map((q) => {
+    const p = rooms.length ? hollow(q, rooms) : q, rings = p.segs ? null : [p.o, ...(p.hl || [])]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     const seen = ([x, y]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
     if (rings) rings.forEach((r) => r.forEach(seen)); else p.segs.forEach((s) => s.forEach(seen));
     const near = cuts.filter((c) => c.x > x0 - c.R && c.x < x1 + c.R && c.y > y0 - c.R && c.y < y1 + c.R); if (!near.length) return p;
@@ -85,6 +86,18 @@ export function cutWalls(polys, doors) {
     });
     return hit ? { ...p, o: undefined, hl: undefined, segs } : p;
   });
+}
+
+// the vestibule behind a pocket door is free of whatever outline runs through it, a porch or a wing of the house; its own walls are Door.fixedSegs()
+function hollow(p, rooms) {
+  const segs = p.segs || [p.o, ...(p.hl || [])].flatMap((r) => r.map((a, i) => [a, r[(i + 1) % r.length]])); let hit = false; const out = segs.flatMap((sg) => {
+    let l = [sg]; for (const d of rooms) l = l.flatMap(([a, b]) => {
+      if (Math.min(a[0], b[0]) > d.x + 6 || Math.max(a[0], b[0]) < d.x - 6 || Math.min(a[1], b[1]) > d.y + 6 || Math.max(a[1], b[1]) < d.y - 6) return [[a, b]];
+      const f = (p) => [(p[0] - d.x) * d.tx + (p[1] - d.y) * d.ty, (d.x - p[0]) * d.nx + (d.y - p[1]) * d.ny], A = f(a), B = f(b), w = d.hw + 0.35; let t0 = 0, t1 = 1; // along the wall, and inwards
+      for (const [k, lo, hi] of [[0, -w, w], [1, 0.02, d.pocket]]) { const e = B[k] - A[k]; if (Math.abs(e) < 1e-9) { if (A[k] <= lo || A[k] >= hi) return [[a, b]]; } else { const u = (lo - A[k]) / e, v = (hi - A[k]) / e; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } }
+      if (t1 - t0 < 1e-6) return [[a, b]]; hit = true; const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], r = []; if (t0 > 1e-4) r.push([a, at(t0)]); if (t1 < 1 - 1e-4) r.push([at(t1), b]); return r; });
+    return l; });
+  return hit ? { ...p, o: undefined, hl: undefined, segs: out } : p;
 }
 
 export const STEP = 0.42; // the tallest thing a person walks up without noticing
