@@ -217,7 +217,7 @@ export function prepareMid(data) {
   clearFronts(data, midSolids, (b) => b.mid);
 }
 
-// what one must not walk through beyond the wings: porches, posts, the wedge
+// what one must not walk through beyond the wings: porches, posts, the wedge. The floors before the doors of Nieuwland and Hayes-Healy are walked on (drawndoors.js)
 const low = (...q) => Object.assign(box(...q), { low: true });
-const PLAN = { [STAYER]: STAYER_SOLIDS, [HURLEY]: [box(127, 128.6, -277.1, -275.2), box(131.5, 133.1, -277.1, -275.2)], [MALLOY]: [box(360.9, 361.4, -246.9, -246), box(362.2, 362.8, -245.4, -244.9), box(362.2, 362.8, -242.3, -241.8)], [DECIO]: [[[356, -297], [349.3, -298.8], [354.4, -307.6], [354.4, -310.5], [356, -310.5]]], [NIEU]: [ARC, low(168.4, 171, -152.2, -148.4), low(168.4, 171, -210.9, -207.1)], [HAYES]: [HH.u1 - 3.73, HH.u1 - 9.33].map((u) => box(u - 0.15, u + 0.15, -221.85, -221.55)).concat([low(HH.u0, HH.u1, HH.v, HH.v + HH.z + 0.95), low(HH.u1 - 6.2, HH.u1 + 9, HH.v + HH.z + 0.35, HH.v + HH.z + 1.75)]) };
+const PLAN = { [STAYER]: STAYER_SOLIDS, [HURLEY]: [box(127, 128.6, -277.1, -275.2), box(131.5, 133.1, -277.1, -275.2)], [MALLOY]: [box(360.9, 361.4, -246.9, -246), box(362.2, 362.8, -245.4, -244.9), box(362.2, 362.8, -242.3, -241.8)], [DECIO]: [[[356, -297], [349.3, -298.8], [354.4, -307.6], [354.4, -310.5], [356, -310.5]]], [NIEU]: [ARC], [HAYES]: [HH.u1 - 3.73, HH.u1 - 9.33].map((u) => box(u - 0.15, u + 0.15, -221.85, -221.55)).concat([low(HH.u1 - 6.2, HH.u1 + 9, HH.v + HH.z + 0.35, HH.v + HH.z + 1.75)]) };
 export const midSolids = (b) => { const P = turn(b.ax || 0); return b.mid ? (PLAN[b.id] || []).map((o) => Object.assign(o.map((q) => P(...q)), o.low ? { low: true } : {})) : null; };
