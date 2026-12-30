@@ -165,5 +165,5 @@ export function installCulling({ renderer, scene, camera, csm, post, pixels = 1.
   };
   // Transparent decals and glass never needed their own two extra scene renders to be kept out of the occlusion: they lie on what is shaded
   if (post.ao && !Q.has('aotrans')) { post.ao.autoDetectTransparency = false; post.ao.configuration.transparencyAware = false; }
-  return { stats, mirrors, list, inst, floor, rules: RULES, lens: LENS, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
+  return { stats, mirrors, list, inst, floor, rules: RULES, lens: LENS, set pixels(v) { pixels = LENS.pixels = v; }, set on(v) { on = v; fresh = true; for (const M of mirrors) M.seen = true; }, get on() { return on; } }; // off: for comparisons
 }

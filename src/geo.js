@@ -24,12 +24,13 @@ export class GeoBuilder {
     for (const p of [ua, ub, uc]) { U.a[j++] = p[0]; U.a[j++] = p[1]; } P.length = N.length = C.length = i; U.length = j;
   }
   quad(a, b, c, d, ua, ub, uc, ud, color) { this.tri(a, b, c, ua, ub, uc, color); this.tri(a, c, d, ua, uc, ud, color); }
-  // the same with its edges measured, for the edge rounding in limestone(): fl = left (a-d), right (b-c), bottom (a-b), top (d-c), 0 where the face runs on or meets a wall
+  // the same with its edges measured, for the edge rounding in limestone(): fl = left (a-d), right (b-c), bottom (a-b), top (d-c), 0 where the face runs on or meets a wall; a fifth 1: not on phones
   face(a, b, c, d, color, fl = [1, 1, 1, 1]) {
-    this.quad(a, b, c, d, [0, 0], [1, 0], [1, 1], [0, 1], color); if (!this.edges) return;
+    this.quad(a, b, c, d, [0, 0], [1, 0], [1, 1], [0, 1], color); if (!this.edges || (fl[4] && GeoBuilder.lite)) return;
     const e = this.ed, l = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), w = l(a, b), h = l(a, d), u = fl[0] ? 0 : 100, v = fl[2] ? 0 : 100, W = w + u + (fl[1] ? 0 : 100), H = h + v + (fl[3] ? 0 : 100);
     e.pad((this.count - 6) * 4); for (const [x, y] of [[0, 0], [w, 0], [w, h], [0, 0], [w, h], [0, h]]) e.push(u + x, v + y, W, H);
   }
+  static lite = false;
   // a quad with a normal at each corner
   smooth(P, N, color) { const [a, b, c, d] = P; this.quad(a, b, c, d, [0, 0], [1, 0], [1, 1], [0, 1], color); let k = this.nor.length - 18; for (const i of [0, 1, 2, 0, 2, 3]) for (const x of N[i]) this.nor.a[k++] = x; }
   // facade cell frame for every vertex added since the last call: [x, y, z, bay, dx, dz, 0, floor, y0, y1]
