@@ -28,6 +28,7 @@ import { levelDoors } from './extras/doors/doorlist.js';
 import { IDS as CROSSROADS, settle as settleCrossroads } from './extras/crossroads/table.js';
 import { doorCut } from './library.js';
 import { unseen } from './slim.js';
+import { liftLeaves } from './extras/doors/cutout.js';
 import { GeoBuilder, W, area, centroid, capPoly, obb, inset, outset, norm, hash1, mulberry, pip, inPoly } from './geo.js';
 
 // Small parts in tiles of `size` metres, drawn only while the camera is within `far` metres of the tile; they throw no shadow
@@ -101,7 +102,7 @@ export function outskirts([x0, y0, x1, y1], n) {
 }
 
 export function buildWorld(data, T, scene, env) {
-  prepareSignature(data); if (!T.lite) levelDoors(TER); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
+  prepareSignature(data); if (!T.lite) levelDoors(TER, data); const out = { colliders: [], named: [], roofs: [], mirrorHide: [] };
   const matOpts = { roughness: 0.92, metalness: 0.0 };
 
   smoothRoads(data); clearTrunks(data); // before anything is laid along a street
@@ -216,15 +217,15 @@ export function buildWorld(data, T, scene, env) {
       return b.k;
     };
     const allB = () => [...walls, ...Object.values(roofs), trim, fine, units, plain, plainRed, siding, detail, gbs.blend, gbs.mixed, gbs.glass];
-    let pend = null;
-    const flush = () => { if (!pend) return; const [marks, base] = pend; allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += base; }); pend = null; };
+    let pend = null, here = null;
+    const flush = () => { if (!pend) return; const [marks, base] = pend; for (const q of OPENINGS) if (q.cut && q.id === here) liftLeaves(q, allB(), marks, gbs.glass); /* the leaves of doors that open */ allB().forEach((g, i) => { for (let k = marks[i] + 1; k < g.pos.length; k += 3) g.pos.a[k] += base; }); pend = null; };
     const wingBoxes = (b) => {
       const ca = Math.cos(b.ax), sa = Math.sin(b.ax);
       for (const [cx, cy, p, q, turn] of b.m) { const hu = turn ? q : p, hv = turn ? p : q; for (const o of solids(b, [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [cx + i * hu * ca - j * hv * sa, cy + i * hu * sa + j * hv * ca]))) out.colliders.push({ o, n: b.n, id: b.id }); }
       for (const o of posts(b)) out.colliders.push({ o, n: o.low ? '' : b.n, id: b.id }); // '': low, the camera looks over it
     };
     for (const b of data.buildings) {
-      flush();
+      flush(); here = b.id;
       if (SPECIAL.has(b.n)) { if (b.n !== 'Stepan Center') out.colliders.push({ o: b.o, hl: b.n === 'Notre Dame Stadium' ? [] : b.hl, n: b.n }); if (b.n === 'Stepan Center') { pend = [allB().map((g) => g.pos.length), baseOf(b)]; stepanWalls(gbs, brickTint(b.id)); scene.add(stepanRoof(baseOf(b))); for (const o of stepanSolids()) out.colliders.push({ o, n: b.n, id: b.id }); } continue; }
       if (data.libDoor && (b.id === 16109833 || b.id === 1185999646)) { out.colliders.push({ o: b.o, hl: b.hl, n: b.n, id: b.id }); if (b.n) out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; } // built in libext.js
       if (b.gq || CROSSROADS.has(b.id)) { if (b.m) wingBoxes(b); for (const q of b.askew || []) for (const o of solids(b, q)) out.colliders.push({ o, n: b.n, id: b.id }); if (b.gq && b.mid) { pend = [allB().map((g) => g.pos.length), baseOf(b)]; drawMid(b, gbs, brickTint(b.id)); /* a porch before a baked wall */ } for (const o of b.id === MAIN ? [mainOutline(b.o)] : niche(b, b.o)) out.colliders.push({ o, hl: b.hl, n: b.n, id: b.id }); if (b.id === MAIN) for (const o of mainSolids()) out.colliders.push({ o, n: '', id: b.id }); out.named.push({ n: b.n, c: b.c, a: b.a }); out.roofs.push({ b, top: b.h }); continue; }
