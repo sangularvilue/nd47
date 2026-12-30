@@ -1745,3 +1745,23 @@ This run used the export, Cycles and filament commands separately, then resumed 
 The finished comparison shows the clearest change near 3.27 seconds. An independent agent reviewing unlabeled poses slightly preferred the second reading for its glance and return. The upper face still feels stiff, the cheeks look waxy and the mouth lacks convincing soft tissue movement. No human viewer test yet. Test a higher resolution crop of the eyelid margins, cornea and cheek highlights in matched lighting before adding more gestures.
 
 96 JavaScript checks passed. Python passed 43 with one skip. Flow editing and the cast page passed browser tests. The packaged cast page also passed. The ZIP passed integrity checks and its changed assets matched the checkout and the preview byte for byte.
+
+## 96 · Eye surfaces and upper lashes (c0f0da9)
+
+[Matched crops](evidence/sclera-pair.png) · [Guided film resolve](evidence/sclera-film.png) · [Browser sample](evidence/sclera-web.jpg) · [Lash measurements](evidence/sclera-check.json)
+
+At 136 in Look back, the original §95 pose is on top, the new one below. Both use a fixed 768 × 384 sensor crop of a 1920 square render at 24 samples with the same display-space OIDN pass. Face and garment buffers at that instant, the recipe and frame transforms matched exactly across exports. The separate EXR study adds the existing normal and albedo guides, skin detail and 5% raw signal. Compare like processing when assessing the material change. The browser sample shows age-study Reed, Imani and Soren at 115 on Quiet. These are different recipes and a different take from the paired film still. §95 movies still use the previous surfaces.
+
+Use §91 dependencies and checkout server. Set CHARACTER_HDR to the same room environment. Run Blender in isolation on this Cloud host. A render alongside the JS tests hit the memory limit. The serialized retry succeeded.
+
+```sh
+bash tools/character/sclera-proof.sh "$work/eye-study"
+node --test --test-concurrency=1 tools/character/*test*.mjs
+python -m unittest discover -s tools/character -p 'test_*.py'
+```
+
+The run used the individual commands in the script. For the original use the §95 attention cache, the §95 renderer with only the eyes crop from c0f0da9, indices 16 17 1 and the same 1920 24 tousled eyes arguments. Denoise the PNG with denoise.py. Stack its 0016.png with eye-study/clean/0003.png vertically. Use eye-study/resolved/0003.png for the standalone film crop.
+
+Film and studio now use paired 512 square sRGB multiplier maps. Both eyes use local XY in a 30.46 mm square to register vessels to the same rotating surface as the iris. The maps are deterministic and shared across identities. The browser caches two source canvases and gives each actor its own disposable textures. No extra maps on gameplay or mobile. Keep the Cycles base tint when multiplying the new texture. In film the upper shafts curl progressively away from the lid. The check verifies both exported UV sets and maps, plus segment lengths on closure, downward glance and return. Median upper tip displacement along head Y was −2.536, +1.151 and +1.530 mm respectively.
+
+Results at c0f0da9. 98 JS tests passed, 43 Python tests passed and one skipped. The three browser portraits completed. An independent agent slightly favored the original crop. I can see more upper lash tips and the guided resolve preserves finer cheek relief, though the change to the sclera is subtle. Iris streaks repeat and lower lashes appear in regular groups. This is inconclusive for realism. No human test. Reproduce the above at c0f0da9 to retain that iris and lash set.
