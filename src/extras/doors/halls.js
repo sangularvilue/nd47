@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { MASS_EDIT, MASS_ADD } from './masses.js';
 import { mainRoof, gutter, roofs, dormers, mainFront, furnish, shiftY, toHero, HOODS } from '../../signature/mainroof.js';
 import { cutDoor } from '../mainhall/cut.js';
+import { cutBake, restOf } from './bakecut.js';
 import { NORTH_EDIT, NORTH_ADD } from '../../signature/north.js';
 import { gqAdd, gqOut } from '../../signature/gqnear.js';
 
@@ -99,10 +100,11 @@ function shade(M) {
 
 let rows = null;
 export async function loadHallFixes(dir) { rows = rows || await fetch(dir + 'hoods.json').then((r) => (r.ok ? r.json() : null)).then((l) => l && [...l.filter((q) => q[4] < 2100).map((q) => q.map((z, i) => ([4, 5, 6, 8].includes(i) ? Math.round(shiftY(z / 100, ...toHero(q[0] / 100, q[1] / 100)) * 100) : z))), ...HOODS]).catch(() => null); }
-export const EDIT = { MainBuilding1: (m, v, ix, l) => cutDoor(m, v, mainRoof(m, v, rows ? mainBuilding(m, v, ix, l) : ix, l)), ...MASS_EDIT, ...NORTH_EDIT };
+export const EDIT = { MainBuilding1: (m, v, ix, l) => cutBake('MainBuilding1', m, v, cutDoor(m, v, mainRoof(m, v, rows ? mainBuilding(m, v, ix, l) : ix, l)), l), ...MASS_EDIT, ...NORTH_EDIT };
 for (const h of ['Washington4', 'Crowley8', 'LaFortune6', 'Sorin3']) { const was = EDIT[h]; EDIT[h] = (m, v, ix, l) => gqOut(h, m, v, was(m, v, ix, l)); }
 export const ADD = {
   *MainBuilding1(l) {
+    yield* restOf('MainBuilding1', l, Mesh);
     const F = new Mesh(); gutter(F, (P) => THREE.ShapeUtils.triangulateShape(P.map((q) => new THREE.Vector2(...q)), [])); const R = new Mesh(), G = new Mesh(); roofs(R, F, l); const B = new Mesh(); dormers(B, R, F, G, l); yield ['brick', B.build()]; yield ['glass', furnish(G.build(), THREE)]; yield ['plain', F.build()]; yield ['slate', R.build()];
     if (l < 2) yield* mainFront(Mesh, l);
     if (!rows || l > 1) return; const C = {}; for (const [i, r] of rows.entries()) { const k = Math.round(r[0] / 2600) + (r[1] > -2000 ? 'n' : 's'); hood(C[k] = C[k] || new Mesh(), r, l, i + 1); yield; }
