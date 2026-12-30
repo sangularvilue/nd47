@@ -31,7 +31,7 @@ export const VARIANTS = [
   { id: 'sycamoreL', sp: 'sycamore', h: 23, cb: 5.2, r: 8.5, prof: dome(0.85, 0.5), rt: 0.45, tw: 0.7, cells: [7], bark: 'smooth', fine: 0.46, shell: 0.972, leaders: 3, mid: 3890, bough: 0.29, air: 0.92, rise: 0.35, fork: 1.0, out: 1.2, lean: 0.06, imp: 160 },
   // feathery and open, the top broad and flat
   { id: 'locustM', sp: 'locust', h: 13.5, cb: 3.6, r: 6.2, prof: dome(1.15, 0.55), rt: 0.2, tw: 0.6, cells: [8], bark: 'oak', fine: 0.34, shell: 1.0, leaders: 3, mid: 2600, bough: 0.29, flat: 0.44, air: 1.02, rise: 0.6, fork: 0.8, out: 1.2, lean: 0.035, open: 0.06, sweep: [0.3, 0.1], point: 0.45, imp: 128 },
-  { id: 'birchM', sp: 'birch', h: 11.5, cb: 2.9, r: 2.85, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.46, cells: [9], bark: 'smooth', tint: 0xf6f2ea, fine: 0.28, shell: 0.574, leaders: 1, mid: 1680, bough: 0.36, droop: 0.13, lean: 0.05, open: 0.04, imp: 128 },
+  { id: 'birchM', sp: 'birch', h: 11.5, cb: 2.9, r: 2.85, prof: dome(0.66, 0.75), rt: 0.12, tw: 0.46, cells: [9], bark: 'smooth', foot: 0.8, tint: 0xf6f2ea, fine: 0.28, shell: 0.574, leaders: 1, mid: 1680, bough: 0.36, droop: 0.13, lean: 0.05, open: 0.04, imp: 128 },
   { id: 'beechM', sp: 'beech', h: 12, cb: 2.3, r: 5.6, prof: dome(0.66, 0.58), rt: 0.2, tw: 0.52, cells: [5], bark: 'smooth', fine: 0.32, shell: 0.835, leaders: 2, mid: 2360, bough: 0.31, flat: 0.55, rise: 0.3, fork: 1.0, droop: 0.09, lean: 0.03, imp: 128 },
   { id: 'multiS', sp: 'multi', h: 5, cb: 1.15, r: 2.6, prof: dome(0.95, 0.55), rt: 0.075, tw: 0.38, cells: [5], bark: 'maple', stems: 5, fine: 0.22, shell: 0.539, leaders: 5, mid: 1120, bough: 0.42, fork: 0.08, out: 0.9, droop: 0.06, imp: 80 },
   // conifers. gap between whorls, arms in a whorl, len(t) length of a branch, slope(t) how it leaves the trunk, tip how far its end lifts, sag of the middle, hang share of shoots that hang, side spacing and length of the side twigs
@@ -262,44 +262,75 @@ function radii(nodes, rt, straight) {
   return kid;
 }
 
-function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thrift = false, tileM = 0.8) {      // thrift: thin wood in few long pieces
+function wood(nodes, kid, lod, seed, low = 1.4, minR = lod ? 0.022 : 0.0085, thrift = false, tileM = 0.8, near = null) {      // thrift: thin wood in few long pieces
   const pos = [], nor = [], uv = [], hiA = [], idx = [], done = new Uint8Array(nodes.length), forks = new Uint8Array(nodes.length), order = nodes.map((_, i) => i).filter((i) => i === 0 || kid[nodes[i].p] !== i);
   if (thrift && !lod) nodes.forEach((n, i) => { if (n.p >= 0 && kid[n.p] !== i) forks[n.p] = 1; });      // where something branches off, the long pieces must pass through
   // roots: a few buttresses of unequal strength at unequal distances, each running out into the ground
-  const roots = [], rq = mulberry(Math.round(seed * 100) + 5); if (thrift) for (let k = 0, n = 4 + Math.floor(rq() * 2.4), a = rq() * 6.283; k < n; k++) { roots.push([a, 0.17 + 0.15 * rq(), (1.0 + 1.3 * rq()) * Math.min(1, (nodes[0].r / 0.24) ** 0.6), 0.9 + 1.2 * rq()]); a += 6.283 / n * (0.65 + 0.7 * rq()); }
+  const foot = near?.foot ?? 1, roots = [], rq = mulberry(Math.round(seed * 100) + 5); if (thrift) for (let k = 0, n = 4 + Math.floor(rq() * 2.4), a = rq() * 6.283; k < n; k++) { roots.push([a, 0.17 + 0.15 * rq(), (1.0 + 1.3 * rq()) * foot * Math.min(1, (nodes[0].r / 0.24) ** 0.6), 0.9 + 1.2 * rq()]); a += 6.283 / n * (0.65 + 0.7 * rq()); }
   const flare = (an, y, r) => { let f = 0.17 * Math.exp(-Math.max(0, y) / (r * 1.7)) + 0.07 * Math.max(0, 1 - y / 3); for (const [a, w, st, hi] of roots) { const d = Math.atan2(Math.sin(an - a), Math.cos(an - a)), t = Math.max(0, y) / (r * hi); f += st * Math.exp(-((d / (w * (1 + 0.5 * t))) ** 2)) * (0.72 * Math.exp(-t * 3) + 0.28 * Math.exp(-t * 1.0)) * (1 + 0.6 * Math.max(0, -y)); } return f; };
   let cut = -1; if (thrift && !lod) for (let i = 0; i >= 0; i = kid[i]) if (nodes[i].y > 3.2 && nodes[i].r < nodes[0].r * 0.8) { cut = i; order.push(i); break; }      // above the fork the trunk's many sides are not needed
   const X = V3(0, 0, 0), T = V3(0, 0, 0), U = V3(0, 0, 0), W = V3(0, 0, 0), q = V3(0, 0, 0);
+  if (near?.fine) { let g = null; build(0, (ch, r0) => { g = sleeve(ch, r0); }); return g; }
   for (const s0 of order) build(s0);
-  function build(s0) {
+  function build(s0, only) {
     const r0 = nodes[s0].r; if (r0 < minR) return;
     const ch = []; if (s0) { const p = nodes[nodes[s0].p]; ch.push([p.x, p.y, p.z, s0 === cut ? r0 * 1.02 : Math.min(r0 * 1.9, p.r), nodes[s0].hi]); }
     for (let i = s0, k = 0; i >= 0 && nodes[i].r >= minR * 0.8; i = kid[i], k++) { const n = nodes[i], end = kid[i] < 0 || nodes[kid[i]].r < minR * 0.8, skip = thrift && !lod ? (n.r < 0.018 ? 2 : n.r < 0.045 ? 3 : n.r < 0.09 ? 2 : 1) : n.r < 0.03 ? (lod ? 3 : 2) : lod ? 2 : 1; if (s0 === 0 && n.y < low) continue; if (i === cut && s0 !== cut) { ch.push([n.x, n.y, n.z, n.r]); break; } if (k === 0 && s0 && s0 !== cut && !lod && n.r > 0.035) { const p = nodes[n.p], l = Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z) || 1; for (const [d, w] of [[p.r * 0.95, 1.5], [p.r * 1.35, 1.2]]) if (d < l * 0.85) ch.push([p.x + (n.x - p.x) * d / l, p.y + (n.y - p.y) * d / l, p.z + (n.z - p.z) * d / l, n.r * w]); }
       if (forks[i] || (k % skip === 0 && !(thrift && !lod && s0 && k === 0 && n.r < 0.025)) || end) ch.push([n.x, n.y, n.z, end ? n.r * 0.5 : n.r, n.hi]); }
     if (s0 === 0) { const b = nodes[0], hi = ch[0]; for (const y of (lod ? [1.0, 0.45, 0.15, 0.02, -0.4] : thrift ? [1.2, 0.85, 0.6, 0.42, 0.29, 0.19, 0.11, 0.04, -0.03, -0.12, -0.4] : [1.25, 0.9, 0.62, 0.42, 0.26, 0.13, 0.02, -0.12, -0.5])) { if (y > low * 0.9) continue; const f = Math.max(0, y) / Math.max(low, hi[1]); ch.unshift([b.x + (hi[0] - b.x) * f, y, b.z + (hi[2] - b.z) * f, b.r]); } }
+    if (only) { if (ch.length > 1) only(ch, r0); return; }
     if (ch.length > 1) tube(ch, s0, r0);
   }
   // roots that break the surface: each leaves a buttress, winds out through the turf and dives half a metre to a metre from the trunk
-  if (thrift && nodes[0].r > 0.075) for (const [a, w, st, hi] of roots) { if (nodes[0].r < 0.11 && rq() < 0.4) continue;       // young trees show few
+  if (thrift && nodes[0].r > 0.075 && !(foot < 0.5)) for (const [a, w, st, hi] of roots) { if (nodes[0].r < 0.11 && rq() < 0.4) continue;       // young trees show few
     const r0 = nodes[0].r, b = nodes[0], L = (0.6 + 0.35 * st * rq()) * Math.min(1.25, (r0 / 0.3) ** 0.6), bend = (rq() - 0.5) * 1.3, ch = [], m = lod ? 3 : 7;
     for (let i = 0; i <= m; i++) { const t = i / m, d = r0 * 0.75 + t * (r0 * 0.75 + L), an = a + bend * t * t + (i ? (rq() - 0.5) * 0.16 : 0), r = r0 * (0.2 + 0.09 * st) * (1 - t) ** 0.65 + 0.018, up = 0.075 + r0 * 0.9 * hi * (1 - t) ** 3 + 0.085 * (1 - t) * (0.6 + 0.7 * rq()) - 0.05 * t * t; ch.push([b.x + Math.cos(an) * d, up - r, b.z - Math.sin(an) * d, r]); }
     tube(ch, -1, r0 * 0.4, lod ? 4 : 7);
   }
+  function girth(c, an, s0, r0, r) { // how far the bark stands from the middle on this side
+    if (s0 === 0 && thrift) r *= 1 + flare(an, c[1], r0) + 0.05 * Math.sin(an * 3 + c[1] * 0.9 + seed); else if (s0 === 0) { const y = Math.max(0, c[1]), fl = Math.exp(-y / (r0 * 1.5)); r *= 1 + fl * (0.42 + 0.5 * Math.pow(0.5 + 0.5 * Math.cos(an * 5 + seed + Math.sin(an * 2 + seed) * 0.9), 1.6)) + 0.05 * Math.sin(an * 3 + y * 0.9 + seed); }
+    if (c[3] > 0.05) r *= 1 + 0.2 * (vnoise(Math.cos(an) * 1.6 + seed, c[1] * 1.7, Math.sin(an) * 1.6 + s0) - 0.5) + (lod ? 0 : 0.09 * (vnoise(Math.cos(an) * 4 + seed, c[1] * 3.1, Math.sin(an) * 4 + s0) - 0.5)); // swellings and flutes
+    return r;
+  }
+  function normal(P, ch, i, k, sides, o) { const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)], ring = P[i], p = ring[k], l = ring[sides < 2 ? 0 : k ? k - 1 : sides - 1], m = ring[sides < 2 ? 1 : k < sides ? k + 1 : 1]; X.set(m[0] - l[0], m[1] - l[1], m[2] - l[2]); T.set(B[k][0] - A[k][0], B[k][1] - A[k][1], B[k][2] - A[k][2]); o.crossVectors(T, X).normalize(); if (o.lengthSq() < 0.5) o.set(p[0] - ch[i][0], p[1] - ch[i][1], p[2] - ch[i][2]).normalize(); if (o.x * (p[0] - ch[i][0]) + o.y * (p[1] - ch[i][1]) + o.z * (p[2] - ch[i][2]) < 0) o.negate(); return o; }
+  // The first five metres of a trunk for whoever stands beside it: the same tube in rings a hand apart. position and normal lie exactly on the simple tube, aTo leads from there to the full shape
+  // (bends without corners, swellings, healed-over scars of lost limbs), aNd is the normal there: the shader goes from one to the other with the distance. aTo.w: how near the middle of a scar, 0.4 on its lip.
+  function sleeve(ch, r0) {
+    const last = trunkRings(ch), sides = Math.min(84, Math.max(36, Math.round(r0 * 170))), rep = Math.max(1, Math.round(6.283 * r0 / tileM)), tile = 6.283 * r0 / rep, C = ch.slice(0, last + 1), end = C[last][1], rs = mulberry(Math.round(seed * 100) + 77), F = [];
+    const S = 36, ang = (k, n) => k / n * 6.28319; const rings = (L, n, full) => { U.set(1, 0, 0); return L.map((c, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); U.addScaledVector(T, -U.dot(T)); U.normalize(); W.crossVectors(T, U); const o = []; for (let k = 0; k <= n; k++) { const an = ang(k, n), r = full ? full(c, an, girth(c, an, 0, r0, c[3])) : girth(c, an, 0, r0, c[3]); o.push([c[0] + (U.x * Math.cos(an) + W.x * Math.sin(an)) * r, c[1] + (U.y * Math.cos(an) + W.y * Math.sin(an)) * r, c[2] + (U.z * Math.cos(an) + W.z * Math.sin(an)) * r]); } return o; }); };
+    const all = rings(ch, S), P0 = all.slice(0, last + 1), N0 = P0.map((r, i) => r.map((_, k) => normal(all, ch, i, k, S, q).toArray()));
+    const V0 = [(0 * 0.71) % 1]; for (let i = 1; i <= last; i++) V0.push(V0[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1], C[i][2] - C[i - 1][2]) / tile);
+    // healed scars: a lip of new bark round a hollow where a limb was, taller than wide, the uppermost under the first fork; now and then only a swelling
+    const scars = [], top = Math.min(4.2, end - 0.5); let sa = rs() * 6.283; for (let k = 0, n = near.scars ?? 3; k < n && top > 1.3; k++) { sa += 2.1 + 1.3 * rs(); scars.push([sa % 6.283, 0.95 + (top - 0.95) * (k + 0.2 + 0.6 * rs()) / n, Math.min(0.13, r0 * (0.2 + 0.16 * rs())), rs() < 0.75 ? 1 : 0]); }
+    const bump = (y, an, r) => { let d = 0, w = 0; for (const [a, h, s, open] of scars) { const u = Math.atan2(Math.sin(an - a), Math.cos(an - a)) * r / s, v = (y - h) / (s * 1.3), e = Math.hypot(u, v); if (e > 3.2) continue; d += open ? s * (0.3 * Math.exp(-(((e - 1) / 0.42) ** 2)) - 0.2 * Math.exp(-((e / 0.62) ** 2)) + 0.16 * Math.exp(-((e / 1.7) ** 2))) : s * 0.42 * Math.exp(-((e / 1.25) ** 2)); if (open) w = Math.max(w, 1 - e / 1.8); } return [d, w]; };
+    const amp = near.wave ?? 0.05, full = (c, an, r) => { const x = Math.cos(an), z = Math.sin(an), y = c[1], b = bump(y, an, r); return r * (1 + amp * (vnoise(x * 2.6 + seed, y * 0.9, z * 2.6) - 0.5) + 0.7 * amp * (vnoise(x * 6.5 + seed, y * 2.3, z * 6.5 + 9) - 0.5) + 0.45 * amp * (vnoise(x * 15 + seed, y * 6, z * 15 + 4) - 0.5)) + b[0]; };
+    // curved between the rings of the simple tube
+    const at = []; for (let i = 0; i < last; i++) { const L = C[i + 1][1] - C[i][1], m = Math.max(1, Math.round(L / (C[i][1] < 1 ? 0.085 : 0.11))); for (let k = 0; k < m; k++) { const f = k / m, y = C[i][1] + L * f, d = L / m; at.push([i, f]); if (d > 0.06 && scars.some(([, h, s]) => y + d > h - s * 1.5 && y < h + s * 1.5)) at.push([i, f + 0.5 / m]); } } at.push([last - 1, 1]);
+    const tan = (i, c) => { const a = ch[Math.max(0, i - 1)], b = ch[Math.min(ch.length - 1, i + 1)]; return (b[c] - a[c]) / Math.max(1e-3, b[1] - a[1]); };
+    for (const [i, f] of at) { const a = C[i], b = C[i + 1], h = b[1] - a[1], f2 = f * f, f3 = f2 * f, H = (c) => a[c] * (2 * f3 - 3 * f2 + 1) + tan(i, c) * h * (f3 - 2 * f2 + f) + b[c] * (3 * f2 - 2 * f3) + tan(i + 1, c) * h * (f3 - f2), y = a[1] + h * f; F.push([H(0), y, H(2), H(3), 12]); }
+    const P1 = rings(F, sides, full), to = [], nd = [], mixv = (A, i, f, u) => { const g = Math.min(S - 1, Math.floor(u)), e = u - g, r = [0, 0, 0]; for (let c = 0; c < 3; c++) { const a = A[i][g][c] + (A[i][g + 1][c] - A[i][g][c]) * e, b = A[i + 1][g][c] + (A[i + 1][g + 1][c] - A[i + 1][g][c]) * e; r[c] = a + (b - a) * f; } return r; };
+    at.forEach(([i, f], j) => { const y = F[j][1], w = Math.min(1, Math.max(0, (end - y) / 0.6)), e = w * w * (3 - 2 * w); for (let k = 0; k <= sides; k++) {
+      const u = k / sides * S, a = mixv(P0, i, f, u), n = mixv(N0, i, f, u), l = Math.hypot(...n) || 1, d = normal(P1, F, j, k, sides, q); pos.push(...a); nor.push(n[0] / l, n[1] / l, n[2] / l); uv.push(k / sides * rep, V0[i] + (V0[i + 1] - V0[i]) * f); hiA.push(12); const p = P1[j][k]; to.push((p[0] - a[0]) * e, (p[1] - a[1]) * e, (p[2] - a[2]) * e, 0.9 * bump(y, ang(k, sides), F[j][3])[1]); nd.push(d.x, d.y, d.z);
+      if (j && k < sides) { const a = (j - 1) * (sides + 1) + k, b = a + sides + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); } } });
+    const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['aHi', hiA, 1], ['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['aTo', to, 4], ['aNd', nd, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(new THREE.Uint16BufferAttribute(idx, 1)); g.userData.end = end; return g;
+  }
+  function trunkRings(ch) { let j = 1; while (j < ch.length - 1 && ch[j][1] < 5) j++; return j; } // the ring the near trunk ends at
   function tube(ch, s0, r0, n) {
     const sides = n || (thrift && !lod ? (s0 === 0 ? 36 : r0 > 0.12 ? 9 : r0 > 0.05 ? 6 : r0 > 0.03 ? 4 : r0 > 0.022 ? 3 : 1) : r0 > 0.12 ? (lod ? 8 : 28) : r0 > 0.05 ? (lod ? 5 : 10) : r0 > 0.02 ? (lod ? 3 : 4) : 3), rep = Math.max(1, Math.round(6.283 * r0 / tileM)), tile = 6.283 * r0 / rep, base = pos.length / 3, u0 = (s0 * 0.37) % 1; let v = (s0 * 0.71) % 1;
     U.set(1, 0, 0);
     const P = ch.map((c, i) => {
       const a = ch[Math.max(0, i - 1)], b = ch[Math.min(ch.length - 1, i + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); U.addScaledVector(T, -U.dot(T)); if (U.lengthSq() < 1e-4) U.set(0, 0, 1).addScaledVector(T, -T.z); U.normalize(); W.crossVectors(T, U);
       const ring = []; for (let k = 0; k <= sides; k++) { const an = k / sides * (sides < 2 ? 3.14159 : 6.28319); let r = c[3];
-        if (s0 === 0 && thrift) r *= 1 + flare(an, c[1], r0) + 0.05 * Math.sin(an * 3 + c[1] * 0.9 + seed); else if (s0 === 0) { const y = Math.max(0, c[1]), fl = Math.exp(-y / (r0 * 1.5)); r *= 1 + fl * (0.42 + 0.5 * Math.pow(0.5 + 0.5 * Math.cos(an * 5 + seed + Math.sin(an * 2 + seed) * 0.9), 1.6)) + 0.05 * Math.sin(an * 3 + y * 0.9 + seed); }
-        if (c[3] > 0.05) r *= 1 + 0.2 * (vnoise(Math.cos(an) * 1.6 + seed, c[1] * 1.7, Math.sin(an) * 1.6 + s0) - 0.5) + (lod ? 0 : 0.09 * (vnoise(Math.cos(an) * 4 + seed, c[1] * 3.1, Math.sin(an) * 4 + s0) - 0.5)); // swellings and flutes
+        r = girth(c, an, s0, r0, r);
         ring.push([c[0] + (U.x * Math.cos(an) + W.x * Math.sin(an)) * r, c[1] + (U.y * Math.cos(an) + W.y * Math.sin(an)) * r, c[2] + (U.z * Math.cos(an) + W.z * Math.sin(an)) * r]); }
       return ring; });
+    const cutAt = near && !lod && s0 === 0 ? trunkRings(ch) : -9;
     P.forEach((ring, i) => {
       if (i) v += Math.hypot(ch[i][0] - ch[i - 1][0], ch[i][1] - ch[i - 1][1], ch[i][2] - ch[i - 1][2]) / tile;
-      const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)];
-      ring.forEach((p, k) => { hiA.push(ch[i][4] ?? 12); const l = ring[sides < 2 ? 0 : k ? k - 1 : sides - 1], m = ring[sides < 2 ? 1 : k < sides ? k + 1 : 1]; X.set(m[0] - l[0], m[1] - l[1], m[2] - l[2]); T.set(B[k][0] - A[k][0], B[k][1] - A[k][1], B[k][2] - A[k][2]); q.crossVectors(T, X).normalize(); if (q.lengthSq() < 0.5) q.set(p[0] - ch[i][0], p[1] - ch[i][1], p[2] - ch[i][2]).normalize(); if (q.x * (p[0] - ch[i][0]) + q.y * (p[1] - ch[i][1]) + q.z * (p[2] - ch[i][2]) < 0) q.negate(); pos.push(...p); nor.push(q.x, q.y, q.z); uv.push(u0 + k / sides * rep, v); });
-      if (i) for (let k = 0; k < sides; k++) { const a = base + (i - 1) * (sides + 1) + k, b = a + sides + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+      const put = (hi) => ring.forEach((p, k) => { hiA.push(hi); normal(P, ch, i, k, sides, q); pos.push(...p); nor.push(q.x, q.y, q.z); uv.push(u0 + k / sides * rep, v); });
+      if (i <= cutAt) put(13); else put(ch[i][4] ?? 12);
+      if (i) for (let k = 0; k < sides; k++) { const a = base + (i - 1 + (cutAt >= 0 && i > cutAt ? 1 : 0)) * (sides + 1) + k, b = a + sides + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+      if (i === cutAt) put(ch[i][4] ?? 12); // that ring twice: below it the shader can put the near trunk in the place of this one
     });
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('aHi', new THREE.Float32BufferAttribute(hiA, 1)); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
@@ -361,12 +392,13 @@ const first = (g, n) => { const o = new THREE.BufferGeometry(); for (const k in 
 const seen = (cards) => { const a = cards.map((c) => c.ao).sort((x, y) => x - y)[Math.floor(cards.length * 0.12)]; const k = cards.filter((c) => c.ao >= a); k.forEach((c, i) => { c.rank = (i + 0.5) / k.length; }); return k; };
 // Ripe cones, hanging from the outer twigs of the upper crown: spindles of six triangles, told from wood by their place in the texture
 function cones(g, nodes, s, seed) {
-  const [n, len, wide, low] = s.cones, rq = mulberry(seed), ok = nodes.filter((q) => q.out > 0.8 && q.y > s.h * low); g.deleteAttribute('aHi'); if (!ok.length) return g;
+  const [n, len, wide, low] = s.cones, rq = mulberry(seed), ok = nodes.filter((q) => q.out > 0.8 && q.y > s.h * low), H = s.near ? [...g.attributes.aHi.array] : null; g.deleteAttribute('aHi'); if (!ok.length) return g;
   const P = [...g.attributes.position.array], N = [...g.attributes.normal.array], T = [...g.attributes.uv.array], I = [...g.index.array];
   for (let i = 0; i < n; i++) { const q = ok[(rq() ** 0.8 * ok.length) | 0], L = len * (0.75 + 0.45 * rq()), w = wide * (0.85 + 0.3 * rq()), a = rq() * 6.283, b = P.length / 3, o = 0.16 / Math.max(0.2, Math.hypot(q.x, q.z)), x = q.x * (1 + o) + (rq() - 0.5) * 0.14, z = q.z * (1 + o) + (rq() - 0.5) * 0.14, y = q.y - 0.05, lx = (rq() - 0.5) * 0.3 * L, lz = (rq() - 0.5) * 0.3 * L;
     P.push(x, y, z, x + lx, y - L, z + lz); N.push(0, 1, 0, 0, -1, 0); T.push(50.5, 0, 50.5, 1); for (let k = 0; k < 4; k++) { const c = Math.cos(a + k * 2.0944), e = Math.sin(a + k * 2.0944); P.push(x + lx * 0.42 + c * w, y - L * 0.42, z + lz * 0.42 + e * w); N.push(c, 0, e); T.push(50 + k / 3, 0.42); }
+    if (H) H.push(12, 12, 12, 12, 12, 12);
     for (let k = 0; k < 3; k++) I.push(b, b + 3 + k, b + 2 + k, b + 1, b + 2 + k, b + 3 + k); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); return g;
+  if (H) g.setAttribute('aHi', new THREE.Float32BufferAttribute(H, 1)); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); return g;
 }
 export function cardGeometry(cards, crown, fold) {
   const n = cards.length, nv = fold ? 6 : 4, pos = new Float32Array(n * nv * 3), nor = new Int8Array(n * nv * 4), uv = new Float32Array(n * nv * 2), aC = new Float32Array(n * nv * 4), aV = new Uint8Array(n * nv * 4), aS = cards[0]?.sun && new Uint8Array(n * nv * 4), aD = aS && new Int8Array(n * nv * 4), aN = aS && new Int8Array(n * nv * 4), idx = new Uint32Array(n * (fold ? 12 : 6)), e = V3(0, 0, 0), N = V3(0, 0, 0), D = V3(0, 0, 0), b = V3(0, 0, 0); let v = 0, ii = 0;
@@ -384,15 +416,18 @@ export function cardGeometry(cards, crown, fold) {
   return g;
 }
 
+// the near trunk by species. wave: how uneven its outline is, scars: healed-over scars and swellings in the first metres
+const NEAR = { oak: { wave: 0.075, scars: 3 }, pinoak: { wave: 0.05, scars: 4 }, maple: { wave: 0.085, scars: 3 }, elm: { wave: 0.08, scars: 2 }, linden: { wave: 0.06, scars: 3 }, locust: { wave: 0.08, scars: 2 }, sycamore: { wave: 0.06, scars: 3 }, beech: { wave: 0.07, scars: 4 }, birch: { wave: 0.05, scars: 3 }, pine: { wave: 0.05, scars: 3 } };
 export function growTree(s, i, share = 1, sunY = 0.5, small = false) {
   const rng = mulberry(s.seed || 1013 + i * 77), con = s.con && (s.sp === 'pine' ? pines : conifer)(s, rng), nodes = con ? con.nodes : outsideIn(s, rng), kid = radii(nodes, s.rt, s.con), lh = s.con || limbHeights(nodes, kid), all = sprays(s, nodes, rng, share, con ? con.cards : []); if (s.fine || s.needle) sunDepth(s, all, sunY); const cards = seen(all), keep = Math.min(KEEP, (s.mid || 1e9) / cards.length); for (const c of cards) c.rank = c.rank < keep ? c.rank / keep * KEEP : KEEP + (c.rank - keep) / (1 - keep) * (1 - KEEP);         // the share kept differs from tree to tree, the shader sees one scale
  
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = 0, z0 = 1e9, z1 = -1e9; for (const c of cards) { x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); z0 = Math.min(z0, c.cz); z1 = Math.max(z1, c.cz); }
   const crown = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: (x1 - x0 + z1 - z0) / 4 + s.tw * 0.4, ry: (y1 - y0) / 2 + s.tw * 0.4 };
   // the last twigs are 8 mm thick: on broadleaved trees they are drawn too, or the sprays at the edge of the crown hang in the air
-  const withCones = (g) => s.cones ? cones(g, nodes, s, 71 + i) : g;
+  const own = !small && !s.stems && !s.fans && s.cb > 0.9 && s.rt >= 0.07 ? { foot: s.foot, ...(NEAR[s.sp] || {}) } : null, k0 = [nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.sp === 'pine' ? (s.h < 18 ? 0.017 : 0.021) : s.con ? 0.0115 : 0.0079, true, 0.75 + Math.max(0, s.rt - 0.16) * 2];
+  const withCones = (g) => s.cones ? cones(g, nodes, { ...s, near: own }, 71 + i) : g;
   const P = small ? pack : (g) => g, leaf0 = P(cardGeometry(cards, crown, false)); // sprays lie in the order of their rank: the simplified level is the first part of the full one
-  return { ...s, baked: true, i, grow: GROW * Math.sqrt(KEEP / keep) * (s.fans ? 1.3 : 1), crown, top: y1 + s.tw * 0.3, wood0: P(withCones(wood(nodes, kid, 0, i * 1.7, s.stems ? 0.12 : 1.4, s.sp === 'pine' ? (s.h < 18 ? 0.017 : 0.021) : s.con ? 0.0115 : 0.0079, true, 0.75 + Math.max(0, s.rt - 0.16) * 2)), ['uv', 'aHi']), wood1: P(withCones(wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4, 0.022, true)), ['uv', 'aHi']), leaf0, leaf1: first(leaf0, cards.filter((c) => c.rank < KEEP).length), nodes: nodes.length };
+  return { ...s, baked: true, i, grow: GROW * Math.sqrt(KEEP / keep) * (s.fans ? 1.3 : 1), crown, top: y1 + s.tw * 0.3, wood0: P(withCones(wood(...k0, own)), ['uv', 'aHi']), trunk: own && wood(...k0, { ...own, fine: true }), wood1: P(withCones(wood(nodes, kid, 1, i * 1.7, s.stems ? 0.12 : 1.4, 0.022, true, 0.8, small ? null : { foot: s.foot })), ['uv', 'aHi']), leaf0, leaf1: first(leaf0, cards.filter((c) => c.rank < KEEP).length), nodes: nodes.length };
 }
 
 // A clipped shrub as a shell of sprays, 1 m high: outer leaves over a darker layer that hides the middle
